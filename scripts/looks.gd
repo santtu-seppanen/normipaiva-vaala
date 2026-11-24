@@ -610,7 +610,7 @@ static func add_gown(c: Node3D, col: Color) -> void:
 	var sk: Skeleton3D = c.skeleton
 	var body: MeshInstance3D = null
 	for mi in sk.get_children():
-		if mi is MeshInstance3D and (mi as MeshInstance3D).material_override == c.body_mat:
+		if mi is MeshInstance3D and mi == c.body_mi:
 			if body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0):
 				body = mi
 	if body == null:
@@ -642,7 +642,7 @@ static func add_towel_wrap(c: Node3D, col: Color) -> MeshInstance3D:
 	var sk: Skeleton3D = c.skeleton
 	var body: MeshInstance3D = null
 	for mi in sk.get_children():
-		if mi is MeshInstance3D and (mi as MeshInstance3D).material_override == c.body_mat:
+		if mi is MeshInstance3D and mi == c.body_mi:
 			if body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0):
 				body = mi
 	if body == null:

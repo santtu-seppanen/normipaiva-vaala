@@ -56,8 +56,8 @@ static func limb_points(ch: Node3D, space: Node3D, bones: Array, meshes := 0, we
 			bare_v[i] = float(bv)
 	var skel: Skeleton3D = ch.skeleton
 	for mi in skel.get_children():
-		if not mi is MeshInstance3D or (mi as MeshInstance3D).skin == null:
-			continue
+		if not mi is MeshInstance3D or (mi as MeshInstance3D).skin == null or not (mi as MeshInstance3D).visible:
+			continue  # piilotetut osat (MPFB: vaihtoehtoiset hiukset, kengät, vaatteet) eivät ole pinta
 		var is_hair: bool = mi.has_meta("hair_press")
 		if (meshes == 1 and is_hair) or (meshes == 2 and not is_hair):
 			continue

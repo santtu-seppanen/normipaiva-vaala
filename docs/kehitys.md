@@ -275,15 +275,27 @@ animaation jälkeen). Käytössä oletuksena aikuisilla (pituus >= 1,5 m); `look
 - Tanssin selkäkäden peukalo: kangas painuu vain kämmenen tasolle, joten `PariOte.valssi` asettaa `set_open_hand(lb, w, true)`:
   `Character._flat_thumb` kiertää peukaloa tyvestä kämmenselän suuntaan, kunnes kärki on etusormen rystysen tasolla - 4 mm (käden avaruudessa).
 
-## Päähahmon runko MPFB 2:lla (kokeilu)
+## Hahmot MPFB 2:lla (MakeHuman)
 
-`tools/blender/luo_paahahmo.py` luo pelaajan paljaan rungon MakeHumanilla (MPFB 2.0.18, Blender 4.5 LTS) ja vie sen
-`assets/characters/mpfb/paahahmo.glb`:ksi (game_engine-rigi, UE-luunimet kuten Quaterniuksella). Ajo:
-`blender --background --python tools/blender/luo_paahahmo.py`. Skriptiä ei ole vielä ajettu: ensimmäisellä ajolla
-API-kutsujen nimet voivat vaatia korjausta. Seuraavat vaiheet: (1) animaatioiden uudelleenkohdennus (BoneMap,
-`Head` vs `head`), (2) `character.gd` on sidottu Quaterniuksen verkkoon (vaatteet shaderissa, kengät, Anatomia), joten
-uusi runko otetaan käyttöön ensin testikohtauksessa ennen kuin sillä korvataan pelaaja. Lisenssit tarkistetaan ja
-kirjataan `docs/tekijanoikeudet.md`:hen ennen käyttöä (MPFB-koodi GPL, mallit ja base mesh CC0).
+Kaikki hahmot ovat realistisia MakeHuman-ihmisiä. `tools/blender/luo_hahmot.py` (Blender 4.5 LTS, MPFB 2.0.18
+laajennuksena, MakeHuman system assets -paketti purettu `~/Library/Application Support/Blender/4.5/extensions/.user/blender_org/mpfb/data/`)
+tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm`, `f_slim`, `f_heavy`, `f_old`) tiedostoihin
+`assets/characters/mpfb/<tyyppi>.glb` ja jaetut tekstuurit kansioon `assets/characters/mpfb/tex/`. Ajo:
+`~/Applications/Blender.app/Contents/MacOS/Blender --background --python tools/blender/luo_hahmot.py [-- tyyppi ...]`, sitten
+`godot --headless --path . --import`.
 
-Tyylivalinta: päähahmo tehdään **realistisena** (ei Quaterniuksen sarjakuvamaisena). Muut minipelien ja maailman hahmot
-pysyvät ennallaan, kunnes päähahmon testikohtaus on hyväksytty; ristiriita tyylin kanssa ratkaistaan silloin yhdessä.
+- **Luuranko** on game_engine-rigi, jonka lepoasento on käännetty T-asentoon (`tpose`) kuten Quaterniuksen UAL-animaatioilla.
+  `scripts/mpfb_rig.gd` siistii luunimet (`root`, `Head`, lehtiluut `ball_leaf`, `*_04_leaf`), siirtää luuston niin, että lantio on
+  Quaterniuksen paikalla, ja sovittaa kaikki UAL-animaatiot luurankoon (maailmankierron muutos lepoasennosta, 30 Hz) kerran
+  per tyyppi. Pään asusteet (lippis, lasit) siirretään absoluuttiseen paikkaan (`attach_shift`).
+- **Osat glb:ssä**: `Body`, silmät, kulmat, ripset sekä vaihdettavat `Shirt_short|long|tube`, `Pants_long|short|brief`,
+  `Shoes_01|03|04|05` ja `Human_<hius>`. Paita ja housut leikataan rungon pinnasta (`make_clothes`), joten ne sopivat jokaiseen
+  vartaloon. `character.gd _setup_mpfb` näyttää look-arvojen mukaiset osat ja sävyttää ne (`shaders/mpfb_cloth.gdshader`
+  tuulipuvun raidat, `shaders/mpfb_hair.gdshader` hiusten väri).
+- **Look-avaimet**: `model` (male/female), `belly`/`bulk` (tyyppi: heavy/slim), `old` tai `perm_col` (old), `mpfb_kind` pakottaa
+  tyypin, `mpfb_shirt` (short/long/tube/none), `mpfb_pants` (long/short/brief/none), `hair`, `shoe`, `string_bikini`. Vanha
+  shader-vaatejärjestelmä (Quaternius) on edelleen `character.gd:ssä`; `look.mpfb = false` käyttää sitä.
+- **Kuvat ja mittaus**: `tools/testit/aja.sh tscn tools/testit/mpfb_hahmot.tscn [rivi|maa]`. `maa` mittaa jalkapohjan nostot
+  (`SOLE` `mpfb_rig.gd`:ssä) jokaiselle tyypille.
+- **Lisenssit**: MPFB-koodi on GPL, mutta sitä käytetään vain työkaluna eikä se kuulu peliin. MakeHuman-mallit, tekstuurit ja
+  system assets ovat CC0 (`docs/tekijanoikeudet.md`).

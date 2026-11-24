@@ -132,7 +132,7 @@ func _build() -> void:
 	_build_kiuas()
 	# Nainen ylälauteen vasemmassa päässä kiukaan puolella, pitkävartinen kauha kädessä, bikineissä kuten Helena Uiton saunassa.
 	var w := Looks.make(_room, _bikini_look(people[3].look))
-	w.body_mat.set_shader_parameter("topless", true)  # kuten Helena Uiton saunassa: ilman bikinien yläosaa
+	w.set_topless()  # kuten Helena Uiton saunassa: ilman bikinien yläosaa
 	w.rotation.y = PI
 	w.play("Sitting_Idle", 0.0)
 	w.anim.advance(0.01)

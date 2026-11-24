@@ -42,7 +42,11 @@
 - Uudet repliikit, jotka `--aanisynteesi`-ajo tekee Macin `say`-äänellä (`tools/aanet/syntetisoi.sh`), ovat
   väliaikaisia: ne tehdään uudelleen `tools/aanet/puheaani.py`:llä ennen kuin ne viedään peliin (Applen lisenssi ei
   välttämättä salli `say`-äänten jakelua).
-- Hahmot ja animaatiot: [Quaternius](https://quaternius.com) — Universal Base Characters ja
+- Hahmot: [MakeHuman](https://makehumancommunity.org) ja MPFB 2 (Blender-laajennus, koodi GPL, käytössä vain työkaluna
+  `tools/blender/luo_hahmot.py`, ei kuulu peliin). Rungot, vaatteiden pohjat, hiukset, kengät, silmät ja tekstuurit
+  (`assets/characters/mpfb/`) ovat MakeHuman system assets -paketista, lisenssi **CC0** (base mesh, targetit ja assetit), ja ne on
+  muokattu (pienennetyt tekstuurit, rungosta leikatut paidat ja housut).
+- Animaatiot (ja vanhat Superhero-hahmomallit): [Quaternius](https://quaternius.com) — Universal Base Characters ja
   Universal Animation Library, **CC0** (lisenssit kansiossa `assets/characters/`).
 - Pentin BangBus -mainosjuliste (`docs/kuvat/pentin_bangbus_juliste.png`): pelin omista 3D-malleista renderöity kuva,
   tekstit [Inter](https://rsms.me/inter/)-fontilla (**SIL Open Font License 1.1**; kuvaan piirretty teksti, fonttia ei

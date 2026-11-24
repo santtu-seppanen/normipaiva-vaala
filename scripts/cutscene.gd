@@ -672,7 +672,7 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	var s: Node3D = Looks.make(_props, helena_bikini() if helena else sauna_look(load("res://scripts/mokki.gd").SANTTU_LOOK))
 	if helena:
 		_hoops(s)
-		s.body_mat.set_shader_parameter("topless", true)  # saunassa ilman bikinien yläosaa
+		s.set_topless()  # saunassa ilman bikinien yläosaa
 	var path: Array = L.door + [L.stand]
 	s.global_position = at.call(path[0])
 	s.play("Walk", 0.0)

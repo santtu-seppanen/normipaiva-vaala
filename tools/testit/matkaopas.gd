@@ -86,7 +86,6 @@ func run() -> void:
 	await _frames(10)
 	var mo: Control = main._matkaopas
 	var firsts: Array = main.tilat.firsts
-		main._toggle_mount()
 	main.money = 80.0
 	main.clock_min = 12 * 60.0
 	# Puhdas lähtö: ei opasta, ei käyntejä, ei legendoja.
