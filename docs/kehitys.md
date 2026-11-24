@@ -583,3 +583,13 @@ animaation jälkeen). Käytössä oletuksena aikuisilla (pituus >= 1,5 m); `look
   ja kuvat edestä, takaa, kasvot ja hartia.
 - Tanssin selkäkäden peukalo: kangas painuu vain kämmenen tasolle, joten `PariOte.valssi` asettaa `set_open_hand(lb, w, true)`:
   `Character._flat_thumb` kiertää peukaloa tyvestä kämmenselän suuntaan, kunnes kärki on etusormen rystysen tasolla - 4 mm (käden avaruudessa).
+
+## Päähahmon runko MPFB 2:lla (kokeilu)
+
+`tools/blender/luo_paahahmo.py` luo pelaajan paljaan rungon MakeHumanilla (MPFB 2.0.18, Blender 4.5 LTS) ja vie sen
+`assets/characters/mpfb/paahahmo.glb`:ksi (game_engine-rigi, UE-luunimet kuten Quaterniuksella). Ajo:
+`blender --background --python tools/blender/luo_paahahmo.py`. Skriptiä ei ole vielä ajettu: ensimmäisellä ajolla
+API-kutsujen nimet voivat vaatia korjausta. Seuraavat vaiheet: (1) animaatioiden uudelleenkohdennus (BoneMap,
+`Head` vs `head`), (2) `character.gd` on sidottu Quaterniuksen verkkoon (vaatteet shaderissa, kengät, Anatomia), joten
+uusi runko otetaan käyttöön ensin testikohtauksessa ennen kuin sillä korvataan pelaaja. Lisenssit tarkistetaan ja
+kirjataan `docs/tekijanoikeudet.md`:hen ennen käyttöä (MPFB-koodi GPL, mallit ja base mesh CC0).
