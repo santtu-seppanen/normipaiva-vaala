@@ -81,9 +81,11 @@ def main():
     log("rigi game_engine")
     rig = HumanService.add_builtin_rig(base, "game_engine", import_weights=True)
 
+    # Realistinen tyyli: tarkka ihotekstuuri (ENHANCED_SSS), kasvoille subdiv 1 (pehmeämpi leuka ja nenä) ja kulmat/ripset
+    # mukana. Normaalikartat viedään glTF:ään, jotta ihon huokoset ja ryppyjen syvyys näkyvät Godotissa.
     log("iho, silmät, kulmat, ripset")
     try:
-        HumanService.set_character_skin("middleage_caucasian_male", base, skin_type="GAMEENGINE")
+        HumanService.set_character_skin("middleage_caucasian_male", base, skin_type="ENHANCED_SSS")
     except Exception as e:
         log("iho: %s" % e)
     for kind, asset in (("Eyes", "low-poly"), ("Eyebrows", "eyebrow001"), ("Eyelashes", "Eyelashes02")):
@@ -106,7 +108,7 @@ def main():
     log("vienti " + path)
     bpy.ops.export_scene.gltf(
         filepath=path, export_format="GLB", use_selection=True, export_apply=False,
-        export_yup=True, export_skins=True, export_animations=False, export_image_format="AUTO")
+        export_yup=True, export_skins=True, export_animations=False, export_image_format="AUTO", export_tangents=True)
     log("valmis; pituus %.3f m, tavoite %.2f m" % (base.dimensions.z, HEIGHT_M))
 
 

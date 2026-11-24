@@ -593,3 +593,6 @@ API-kutsujen nimet voivat vaatia korjausta. Seuraavat vaiheet: (1) animaatioiden
 `Head` vs `head`), (2) `character.gd` on sidottu Quaterniuksen verkkoon (vaatteet shaderissa, kengät, Anatomia), joten
 uusi runko otetaan käyttöön ensin testikohtauksessa ennen kuin sillä korvataan pelaaja. Lisenssit tarkistetaan ja
 kirjataan `docs/tekijanoikeudet.md`:hen ennen käyttöä (MPFB-koodi GPL, mallit ja base mesh CC0).
+
+Tyylivalinta: päähahmo tehdään **realistisena** (ei Quaterniuksen sarjakuvamaisena). Muut minipelien ja maailman hahmot
+pysyvät ennallaan, kunnes päähahmon testikohtaus on hyväksytty; ristiriita tyylin kanssa ratkaistaan silloin yhdessä.
