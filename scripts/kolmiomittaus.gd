@@ -6,7 +6,7 @@ extends RefCounted
 ## kukin yhden lahjan (mansikat, kermavaahto, ruusut) kuin itämaan tietäjät; ilman kaikkia kolmea ovi ei aukea.
 ## Ilta päättyy erikoissääntöiseen Rasvanappiin (rasvanappi_game.gd rules) ja aamu onnelliseen loppuun.
 ## Kaksi kohdetta: Vaala (Joni ja Esa, Minttu) ja Vaala (Hevari-Tero ja Sivikki-Timo, Katja). Luvun 6 kolmas kohde
-## "koti" (Kesäheila -96) johtaa pelaajan omalle ovelle, jossa odottaa Päivi.
+## "koti" (Kesäheila -96) johtaa pelaajan omalle ovelle, jossa odottaa Santtu.
 ## Tämä tiedosto on tehtävän tila ja data; main.gd kytkee sen maailmaan (_kolmio_*), Sytkäri on sytkari.gd ja
 ## ovi- ja aamukohtaukset kolmio_kohtaus.gd.
 ##
@@ -23,7 +23,7 @@ const GIFT_PRICE := 9.0
 const END_MORAALI := 0.25
 const END_STRESSI := 0.3
 const END_VIREYS := 0.3
-## Aamun maito: unohtunut maito kotiin tultaessa (Päivi motkottaa).
+## Aamun maito: unohtunut maito kotiin tultaessa (Santtu motkottaa).
 const MAITO_STRESSI := -0.25
 const MAITO_MORAALI := -0.1
 
@@ -35,17 +35,6 @@ const SITES := {
 		"gifts": [["Timo", "kermavaahdon"], ["Tero", "ruusut"], ["Sinä", "mansikat"]],
 		"age": 37, "bio": "Moottoripyörä tallissa, kahvi kuumana. Löydä, jos uskallat. Tuo jotain makeaa.",
 		"job": "Rekkakuski, Vaala", "ending": "katja",
-	},
-	# Luku 6 "Päivi epäilee" (#326): mätsi tulee vasta, kun Päivin huipennus on auki (rikos/paivi.gd huipennus_auki).
-	# Profiilikuva on Päivi kesältä -96 Vaalan lavalla (sytkari.gd), ja ympyrät leikkaavat pelaajan oman kodin.
-	# Ei lahjoja: ovella Päivi itse pitää kerma- ja mansikkalaatikkoa (kolmio_kohtaus.gd). age 0 = otsikossa paikka.
-	"koti": {
-		"woman": "Kesäheila -96", "gen": "Kesäheilan", "talker": "kolmio_koti", "friends": ["Joni", "Esa"],
-		"gift_me": "", "gift_part": "", "start_place": "kaupan parkkipaikalla",
-		"remote": "Esa", "remote_place": "kirkon parkkipaikalta",
-		"gifts": [],
-		"age": 0, "bio": "Muistatko lavan? Mää muistan. Tuo kermaa ja mansikoita, niin kuin silloin.", "job": "Vaala",
-		"ending": "kulissit",
 	},
 }
 
@@ -59,26 +48,10 @@ const WRONG_DOORS := {
 		{"who": "Unenpöpperöinen yövuorolainen", "line": "Katja asuu jossain tuolla päin. Ja hiljempaa sen Hondan kanssa.",
 			"after": "Timo kääntää Sivikin avainta: VTEC kytkeytyy kahvinkeiton tahtiin."},
 	],
-	"koti": [
-		{"who": "Mummo kepin kanssa", "line": "Kesäheilaa etsitte? Kolme miestä ja harppi? Päivihän se asuu tuossa naapurissa!",
-			"after": "Perääntyt portaita alas. Mummo jää ovelle katsomaan, mihin suuntaan lähdette."},
-		{"who": "Pannu-Sulo", "line": "Täällä ei oo kesäheiloja. Täällä on Sulo, ja Sulon kesäheila oli kanisteri. Ostatko?",
-			"after": "Esa tekstaa: \"Ympyrä meni ohi. Mittaa lähempää. Ja kato tarkkaan, kenen pihassa seisot.\""},
-		{"who": "Pieni poika", "line": "ÄITI! Täällä on se setä, joka asuu tuolla isossa tiilitalossa!",
-			"after": "Ovi pamahtaa kiinni. Joni: \"Se tunsi sut. Huono merkki.\""},
-	],
 }
 
 ## Kaverien jutut (puhekuplat ja Mitä kuuluu?). Vaalassa Joni ja Esa, Vaalassa Tero ja Timo.
 const LINES := {
-	"koti": [
-		"Esa: Kesäheila -96. Erämies muistaa jokaisen kesän. Tää kesä oli kuiva.",
-		"Joni: Vaala taas? Mää luulin, että täällä on kaikki jo kolmiomitattu.",
-		"Esa: Ympyrät vetää tännepäin. Ihan ku metso palais vanhalle soitimelle.",
-		"Joni: Toi profiilikuva. Mää oon nähny tuon hatun jossain.",
-		"Esa: Harppi ei valehtele. Mutta joskus se näyttää paikan, jota ei haluais nähdä.",
-		"Joni: Hcp kakskytkuus, mutta tää tuntuu jo vesiesteeltä.",
-	],
 	"vaala": [
 		"Tero: Etäisyys pyöristetään ylöspäin. Ihan ku verot. Valtio varmaan kolmiomittaa mua koko ajan.",
 		"Timo: Kolme kilsaa? Sivikillä se on kakkosvaihde ja VTEC. Pidä Terosta kiinni.",
@@ -103,13 +76,6 @@ const DRIVE_LINES := [
 
 ## Mittauksen kommentit (tekstiviesti kaverilta joka mittauksen jälkeen), kierrätetään järjestyksessä.
 const MEASURE_LINES := {
-	"koti": [
-		"Esa: Merkkaan harpilla. Ympyrä kulkee kumman läheltä sun kotia.",
-		"Joni: Tää on niinku golffia, mutta reikä on sun omalla pihalla.",
-		"Esa: Kolme ympyrää ja leikkauspiste. Sää tiedät kyllä jo, missä se on.",
-		"Joni: Mää en sano mitään. Mää vaan kannan rinkkaa.",
-		"Esa: Jäljet lumessa johtaa aina kotiin. Erämiehen sääntö.",
-	],
 	"vaala": [
 		"Tero: Taas pyöristys. Ihan ku verottaja olis tehny tän sovelluksen.",
 		"Timo: Mää ajoin Sivikillä sinne ja takas. VTEC kytkeytyi kolme kertaa. Tuli mittaus siinä samalla.",
@@ -118,9 +84,6 @@ const MEASURE_LINES := {
 		"Tero: Lähempää mittaat, tarkempi on. Ainoo asia, mikä tässä maassa toimii.",
 	],
 }
-
-## Päivin puhelu kesken Rasvanapin.
-const PAIVI_CALL := [["Päivi", "Missä sää oot?"], ["Sinä", "Kolmiomittaamassa."], ["Päivi", "No tuo maitoa tullessas."]]
 
 ## Erikoissääntöinen Rasvanappi naisen pimennetyssä olohuoneessa (rasvanappi_game.gd people ja rules): viisi pelaajaa
 ## (pelaaja, nainen, kaksi kaveria ja naisen ystävätär), kermavaahto margariinin tilalla, mansikka oikeasta arvauksesta.
@@ -238,7 +201,7 @@ const KARAOKE_LINES := {
 		"sakeet": {
 			"tero": ["Valtio vie rahat ja valtio vie naiset", "mutta tätä yötä ei verottaja saa",
 				"nahkaliivi narisee ja Katja nauraa", "pantu tuppeen ja perintäkulut perään"],
-			"pelaaja": ["Päivi soitti yöllä ja kysy missä mää oon", "mittaamassa kulta ihan oikeesti mittaamassa",
+			"pelaaja": ["Santtu soitti yöllä ja kysy missä mää oon", "mittaamassa kulta ihan oikeesti mittaamassa",
 				"harppi oli pitkä ja kynä oli terävä", "ympyrät leikkas just sängyn kohdalla"],
 			"timo": ["Sivikki keulii ja VTEC kytkeytyy", "takapenkki huurussa ja kalsarit hukassa",
 				"seitsemäntuhatta kierrosta ja Katja kyydissä", "ohitus oikealta ja suoraan perille"]},
@@ -252,7 +215,7 @@ const KARAOKE_LINES := {
 }
 
 var state := {}  # kohde -> {stage, rings, remote_t, gift, wrong, done_day}
-var maito_day := -1  # päivä, jona Päivi odottaa maitoa (aamu kolmiomittauksen jälkeen)
+var maito_day := -1  # päivä, jona Santtu odottaa maitoa (aamu kolmiomittauksen jälkeen)
 var _measure_i := {}
 
 

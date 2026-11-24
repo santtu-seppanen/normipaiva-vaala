@@ -250,7 +250,7 @@ func _credits(from: String) -> void:
 	for t in ["Normipäivä Vaalassa – tehty Godot 4 -pelimoottorilla", "Kartta: Neittävä, Vaala",
 			"Hahmot ja animaatiot: Quaternius (CC0)", "Äänet: OpenGameArt ja Kenney (CC0)",
 
-			"Kiitos Päiville, Pirjolle, Artolle ja Pekalle"]:
+			"Kiitos Santulle, Pirjolle ja Pekalle"]:
 		_box.add_child(_label(t, 18, Color.WHITE))
 	_button("Takaisin", func() -> void: _back(from))
 

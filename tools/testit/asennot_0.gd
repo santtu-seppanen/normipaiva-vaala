@@ -51,7 +51,7 @@ func run() -> void:
 	for i in 3:
 		await main.get_tree().process_frame
 	if main._talk_box.is_open():
-		main._talk_box.close()  # päivän alun puhe (Päivin kuulustelu) peitti kuvat
+		main._talk_box.close()  # päivän alun puhe (Santun kuulustelu) peitti kuvat
 	var cam := Camera3D.new()
 	room.add_child(cam)
 	cam.current = true

@@ -260,10 +260,10 @@ func loop_on(node: Node3D, sound: String, volume_db := 0.0) -> AudioStreamPlayer
 
 ## Puhekupla-höpötys: kutsujat antavat puhujan äänen nimen (voice) ja repliikin; ääni on syntetisoitu puhe (speak).
 func babble(_node: Node3D, voice: String, text: String) -> void:
-	speak("paivi" if voice == "paivi" else "muu", text)
+	speak("muu", text)
 
 
-## Puheäänet: assets/aanet/<ryhmä>/<repliikin tiiviste>.mp3, ryhmä "paivi" tai "muu" (muut hahmot, puhuja valitaan
+## Puheäänet: assets/aanet/<ryhmä>/<repliikin tiiviste>.mp3, ryhmä "muu" tai hahmon oma ryhmä (muut hahmot, puhuja valitaan
 ## tekstistä tools/aanet/puheaani.py:ssä). Äänet tekee Chatterbox-puhemalli hahmon malliäänellä (puheaani.py).
 ## Tiedosto haetaan repliikin tekstin SHA-1:stä; puuttuva repliikki on hiljainen. Uusi repliikki katkaisee edellisen.
 ## `--aanisynteesi`-lipulla ajettaessa (tools/aanet/syntetisoi.sh, vain macOS) jokainen vastaan tuleva repliikki saa
@@ -280,14 +280,12 @@ static func voice_key(text: String) -> String:
 	return text.strip_edges().sha1_text().substr(0, 12)
 
 
-## Repliikin ryhmä ja puhdas teksti: "Nimi: repliikki" -> pelkkä repliikki; Päivin nimi valitsee Päivin äänen
+## Repliikin ryhmä ja puhdas teksti: "Nimi: repliikki" -> pelkkä repliikki; Santun nimi valitsee Santun äänen
 ## (kupla ja babble antavat saman tekstin).
 func _voice_target(group: String, text: String) -> Array:
 	text = text.strip_edges()
 	var colon := text.find(": ")
 	if colon > 0 and colon <= 24 and text.unicode_at(0) != 0x2A and not text.substr(0, colon).contains(" 0"):
-		if text.substr(0, colon) == "Päivi":
-			group = "paivi"
 		text = text.substr(colon + 2).strip_edges()
 	return [group, text]
 

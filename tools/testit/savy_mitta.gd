@@ -10,7 +10,7 @@ const Game := preload("res://scripts/rasvanappi_game.gd")
 var out := "user://savy"
 var anat := true
 var face := 1.0  # --face=0: ennen-vertailu (face_match pois)
-var names := ["pelaaja", "paivi", "juntti", "sinikka", "sinikka_bikini", "helena", "pekka_r", "arto_r", "raimo_r", "helena_r", "sinikka_r"]
+var names := ["pelaaja", "sinikka", "sinikka_bikini", "helena", "pekka_r", "arto_r", "raimo_r", "helena_r", "sinikka_r"]
 var cam: Camera3D
 
 
@@ -51,7 +51,6 @@ func _look(n: String) -> Dictionary:
 	var l: Dictionary
 	match n:
 		"pelaaja": l = Looks.player()
-		"paivi": l = Looks.PAIVI.duplicate()
 		"juntti": l = Looks.JUNTTI.duplicate()
 		"sinikka": l = Looks.SINIKKA.duplicate()
 		"sinikka_bikini": l = Looks.sinikka_bikini()

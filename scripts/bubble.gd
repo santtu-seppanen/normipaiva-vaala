@@ -13,7 +13,7 @@ static var far_limit := 0.0
 
 var rest := Vector3.ZERO  # kuplan paikka hahmon kehyksessä ilman siirtoa
 var guard := true
-var voice := ""  # puhujan ääni ("paivi"); tyhjä = tekstin "Nimi: " -etuliite tai muu ääni
+var voice := ""  # puhujan ääni ("muu"); tyhjä = tekstin "Nimi: " -etuliite tai muu ääni
 var _culled := false
 var _spoken := ""
 var _wrap_chars := 17.0  # merkkiä riville (leveys 520 px, fontti 40)

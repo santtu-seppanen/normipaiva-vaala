@@ -28,7 +28,7 @@ var values := {}
 var chosen: Array = []
 ## Ensikerrat, jotka on jo tehty (kokemus kasvaa vain ensimmäisellä kerralla). Tallentuu.
 var firsts: Array = []
-## Kutsutaan uuden ensikerran avaimella (main.gd: rikos-osien "first"-tapahtuma, Päivin jäljet). Lataus ei kutsu.
+## Kutsutaan uuden ensikerran avaimella (main.gd: rikos-osien "first"-tapahtuma). Lataus ei kutsu.
 var on_first := Callable()
 
 

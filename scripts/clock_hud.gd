@@ -1,5 +1,5 @@
 extends Control
-## Vuorokausikello HUD:n vasemmassa yläkulmassa (Päivin lappu saa mennä päälle): 90-luvun digitaalinen rannekello (musta muovikehys, vihertävä
+## Vuorokausikello HUD:n vasemmassa yläkulmassa: 90-luvun digitaalinen rannekello (musta muovikehys, vihertävä
 ## LCD, 7-segmenttinumerot, sammuneet segmentit haaleina, kaksoispiste vilkkuu sekunnin tahdissa). Vasemmalla
 ## viikonpäivä (MA–SU kuten rannekellon LCD:ssä), päivän numero ja aurinko tai kuu vuorokaudenajan mukaan. Juhannusaattona
 ## viikonpäivän vieressä palaa kokko (lavalla juhannustanssit ja TV). main.gd asettaa minutes (0–1439), day, weekday

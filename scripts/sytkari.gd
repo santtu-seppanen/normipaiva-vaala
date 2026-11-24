@@ -5,7 +5,7 @@ extends CanvasLayer
 ##   "matka"  profiili ja etäisyys tästä paikasta, alla kaverin tekstiviesti (kolmiomittaus.gd MEASURE_LINES)
 ## Puhelin nousee ruudun alalaidasta, E tai Esc sulkee (closed). Kuvat ovat piirrettyjä profiilikuvia
 ## Profiilikuvat ovat 3D-hahmoista otettuja kuvia (_photo: oma pieni studio SubViewportissa, Looks.make-hahmo):
-## Minttu kesäpihalla, Katja iltakadulla, Kesäheila -96 (Päivi nuorena, luku 6) seepiasävyisenä Vaalan lavalla ja
+## Minttu kesäpihalla ja Katja iltakadulla;
 ## pelaaja harmaata taustaa vasten.
 
 signal closed
@@ -49,21 +49,9 @@ func _ready() -> void:
 			_photos[who] = _photo(Looks.MINTTU, Color(0.62, 0.82, 0.98), Color(0.35, 0.6, 0.28), "kesa")
 		"Katja":
 			_photos[who] = _photo(Looks.KATJA, Color(0.16, 0.18, 0.26), Color(0.2, 0.2, 0.22), "ilta")
-		"Kesäheila -96":
-			_photos[who] = _photo(kesaheila_look(), Color(0.3, 0.42, 0.62), Color(0.55, 0.4, 0.26), "lava")
 	_photos["me"] = _photo(Looks.player(), Color(0.62, 0.66, 0.72), Color(0.5, 0.5, 0.52), "")
 	Sfx.play("bell", -12.0, 2.4)
 	Sfx.play("bell", -14.0, 3.0)
-
-
-## Päivi kesällä -96 (luku 6, kolmiomittaus.gd "koti"): vaaleammiksi haalistuneet pitkät hiukset, valkoinen
-## ysärin turkoosi tuubitoppi ja farkut; olkihattu ja isot aurinkolasit (Looks.add_glam) piilottavat kasvot puoliksi, joten
-## pelaaja ei tunnista omaa vaimoaan.
-static func kesaheila_look() -> Dictionary:
-	var look: Dictionary = Looks.PAIVI.duplicate()
-	look.merge({"hair_color": Color(0.62, 0.42, 0.24), "shirt": Color(0.5, 0.74, 0.8), "pants": Color(0.38, 0.5, 0.7),
-		"denim": true, "glam": true, "tube_y": 1.35, "crop_y": 1.18, "sleeve_x": 0.2, "bare_skin": Color(0.92, 0.72, 0.58)}, true)
-	return look
 
 
 ## Otsikko: "Nimi, ikä"; ilman ikää (age 0, Kesäheila -96) "Nimi, paikka" ja paikkarivi jää pois.

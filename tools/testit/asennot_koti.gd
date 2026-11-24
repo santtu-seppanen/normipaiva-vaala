@@ -1,6 +1,6 @@
 extends Node
-## Luku 6 (#326, erä E1): kodin ovikohtauksen (kolmio_kohtaus.gd, site "koti") ja Päivin keittiöaamun läpimenotarkistus
-## pelin sisällä (Asento.solids): Päivi kerma- ja mansikkalaatikon kanssa kynnyksellä, Sinikka eteisessä, kolmikko
+## Luku 6 (#326, erä E1): kodin ovikohtauksen (kolmio_kohtaus.gd, site "koti") ja Santun keittiöaamun läpimenotarkistus
+## pelin sisällä (Asento.solids): Santtu kerma- ja mansikkalaatikon kanssa kynnyksellä, Sinikka eteisessä, kolmikko
 ## portailla. Kohtauksen lavastus siirretään 300 m ylös, jotta pelimaailman kappaleet eivät osu tarkistukseen
 ## (lavastus on omassa 3D-maailmassaan samoissa koordinaateissa kuin pelimaailma).
 ## tools/testit/aja.sh scene asennot --asento=koti

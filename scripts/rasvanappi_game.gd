@@ -37,7 +37,7 @@ const NPC_CRAWL := 0.5
 const HUNT_SPEED := 0.82
 const LIGHT_R := 1.7  # näkyvyys pimeässä (m)
 const REACH := 0.45
-const ME_NAME := "Päivin äijä"
+const ME_NAME := "Santun kaveri"
 const SKIN_DARK := Color(0.62, 0.5, 0.45)  # pimeässä kaikki ovat saman värisiä
 const HAIR_DARK := Color(0.16, 0.13, 0.12)
 
@@ -89,10 +89,10 @@ const OBST := [
 var drunk := 0.0
 ## Erikoissäännöt (kolmiomittaus.gd, #255): peli naisen pimennetyssä olohuoneessa ilman takaovea ja portsaria.
 ## Avaimet: host (emännän nimi portsarin repliikeissä), kerma (kermavaahto margariinin tilalla), mansikka (oikeasta
-## arvauksesta mansikka palkinnoksi), call (Päivin puhelu kesken pelin: [[puhuja, teksti], ...]), end_quote
+## arvauksesta mansikka palkinnoksi), call (puhelu kesken pelin: [[puhuja, teksti], ...]), end_quote
 ## (loppurepliikki), style (hallin värit, rasvanappi_hall.gd). Tyhjä = makasiinin tavallinen peli.
 var rules := {}
-var people: Array = PEOPLE  # pelaajat (ilman Päivin äijää), enintään viisi
+var people: Array = PEOPLE  # pelaajat (ilman Santun kaveria), enintään viisi
 var anchor: Node3D  # ilman ovea: halli rakennetaan tämän solmun yläpuolelle ja peli alkaa esittelystä
 var strawberries := 0
 var _call_done := false
@@ -251,7 +251,7 @@ func _kerma() -> bool:
 	return rules.get("kerma", false)
 
 
-## Päivin puhelu pimeässä (rules.call): repliikit vuorotellen, E jatkaa, sitten peli jatkuu.
+## Puhelu pimeässä (rules.call): repliikit vuorotellen, E jatkaa, sitten peli jatkuu.
 func _call_step() -> void:
 	var lines: Array = rules["call"]
 	if _t > 0.5 and (_pressed_ok() or _t > 2.6):
@@ -273,14 +273,14 @@ func _draw_call() -> void:
 	MG.grad_rect(_top, sr, Color(0.15, 0.3, 0.45), Color(0.05, 0.1, 0.18))
 	var font := ThemeDB.fallback_font
 	var ring := 1.0 + 0.08 * sin(_t * 18.0) if _call_line == 0 else 1.0
-	_top.draw_string(font, sr.position + Vector2(0, 50 * k), "PÄIVI", HORIZONTAL_ALIGNMENT_CENTER, sr.size.x, int(34 * k * ring),
+	_top.draw_string(font, sr.position + Vector2(0, 50 * k), "SANTTU", HORIZONTAL_ALIGNMENT_CENTER, sr.size.x, int(34 * k * ring),
 		Color(1.0, 0.85, 0.85))
 	_top.draw_string(font, sr.position + Vector2(0, 78 * k), "puhelu 0:%02d" % mini(59, int(_game_t) % 60), HORIZONTAL_ALIGNMENT_CENTER,
 		sr.size.x, int(15 * k), Color(0.75, 0.8, 0.9))
 	var y := 120.0
 	for i in mini(_call_line + 1, lines.size()):
 		var l: Array = lines[i]
-		var mine: bool = l[0] != "Päivi"
+		var mine: bool = l[0] != "Santtu"
 		var br := Rect2(sr.position + Vector2(16 if not mine else 70, y) * k, Vector2(sr.size.x - 86 * k, 62 * k))
 		MG.box(_top, br, Color(0.95, 0.95, 0.92) if not mine else Color(0.62, 0.9, 0.6), int(14 * k), 0, MG.OUTLINE, 1)
 		_top.draw_string(font, br.position + Vector2(10, 20) * k, l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), Color(0.35, 0.3, 0.3))

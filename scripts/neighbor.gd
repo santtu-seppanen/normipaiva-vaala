@@ -100,7 +100,7 @@ func _look(delta: float) -> void:
 			suspicion = 100.0
 			has_busted = true
 			Sfx.play("alert")
-			_say("Kyllä mää tästä Päiville kerron!")
+			_say("Kyllä mää tästä Santulle kerron!")
 			busted.emit()
 
 	if has_busted:

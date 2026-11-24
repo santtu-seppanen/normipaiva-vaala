@@ -150,10 +150,6 @@ const ARTO := {
 	"shirt": Color(0.62, 0.12, 0.1), "pants": Color(0.22, 0.3, 0.5), "shoes": Color(0.3, 0.22, 0.15),
 	"shoe": "tyokenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.45, 0.38, 0.3), "beard": true, "height": 1.8,
 }
-const PAIVI := {
-	"model": "female", "shirt": Color(0.75, 0.2, 0.35), "pants": Color(0.12, 0.12, 0.16), "shoes": Color(0.2, 0.15, 0.12),
-	"shoe": "kavelykenka", "hair": "Hair_Long", "hair_color": Color(0.45, 0.28, 0.16), "height": 1.68,
-}
 const JEMMARI := {
 	"shirt": Color(0.2, 0.3, 0.55), "pants": Color(0.2, 0.3, 0.55), "shoes": Color(0.12, 0.1, 0.08),
 	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.4, 0.3), "beard": true, "height": 1.84, "skin": Color(1.0, 0.85, 0.78), "belly": 0.8, "bulk": 0.35, "shoulders": 0.3,

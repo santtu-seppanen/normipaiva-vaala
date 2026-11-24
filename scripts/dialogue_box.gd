@@ -165,7 +165,7 @@ func _first_enabled() -> int:
 func _refresh() -> void:
 	if _line != "" and (_line != _spoken or not visible):
 		_spoken = _line
-		Sfx.speak("paivi" if speaker == "Päivi" else "muu", _line)
+		Sfx.speak("muu", _line)
 	_name.text = speaker.to_upper()
 	_name.add_theme_color_override("font_color", _color)
 	_text.text = "“%s”" % _line if _line != "" else ""

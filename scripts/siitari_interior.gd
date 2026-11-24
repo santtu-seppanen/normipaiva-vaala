@@ -4,7 +4,7 @@ extends Node3D
 ## (naisilla perinteiset samettihameet ja pitsipuserot, miehillä tummat puvut; välillä joku heistä laulaa
 ## karaokea), pari paikallista korttipelissä ja naapurin Sinikka baaritiskillä.
 ## Kävely player_walker.gd:llä ylhäältä kuvattuna. Toiminnot ilmoitetaan acted-signaalilla (valikot, karaoke,
-## Sinikka ja Päivin motkotus main.gd:ssä), ulko-ovelta exited (mopolla takaisin Paapeliin).
+## Sinikka main.gd:ssä), ulko-ovelta exited (mopolla takaisin Paapeliin).
 ## Paikallinen +X = ulko-ovi ja parkkipaikka, -Z = baaritiski takaseinällä, +Z = tien puoli (kamera).
 ## Hotelli (HOTEL, samassa taskussa, mutta Vaalassa oma rakennus ravintolan takana): vastaanotto, käytävän ovet ja
 ## huone 12, jossa Dingo-yhtye kiertueellaan hajottaa hotellihuonetta (tuoli lentää, telkkari lattialla, patja
@@ -64,7 +64,7 @@ const SEURUE_LINES := [
 	"Istu vaan! Mistäs päin sitä ollaan?", "Paapelista mopolla? Sehän on ihan tuossa lähellä.",
 	"Täällä on karaokessa hyvä äänentoisto. Laula sinäkin jotain!", "Meillä on serkun synttärit, tultiin koko porukalla.",
 	"Oulujoen rannalla on kaunista näin iltaisin.", "Kahvia ja pullaa, se on parasta.",
-	"Siitarissa on aina hyvä tunnelma, kun joku laulaa.", "Onko sulla Päivi kotona? Kannattaa soittaa sille välillä!",
+	"Siitarissa on aina hyvä tunnelma, kun joku laulaa.", "Onko Santtu mökillä? Kannattaa soittaa sille välillä!",
 ]
 const SINGER_LINES := ["♪ Vaalan illassa joki virtaa hiljaa... ♪", "♪ Sä olit mun kesäni ja syksyni myös... ♪",
 	"♪ Mopolla kotiin kuutamossa... ♪", "♪ Tanssi kanssani vielä kerran... ♪"]

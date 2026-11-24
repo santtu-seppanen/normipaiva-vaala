@@ -1,5 +1,5 @@
 extends Node
-## Päivin vanha kännykkä (#16): löytyy kodin makuuhuoneen yöpöydältä. Soittaa iskelmiä (iskelmat.gd: vanhat
+## Vanha kännykkä (#16): löytyy kodin makuuhuoneen yöpöydältä. Soittaa iskelmiä (iskelmat.gd: vanhat
 ## 78 kierroksen levyt Raita-kokoelmasta ja kansioon lisätyt biisit, esim. Eräät Jormat) pienestä kaiuttimesta:
 ## oma ääniväylä "Puhelin" (Music-väylän alla, joten Musiikki-asetus pätee) kaistanpäästöllä ja säröllä, jotta
 ## ääni on ohut ja rätisevä kuin taskusta. P esiin ja soimaan / tauko ja taskuun, N seuraava biisi (kun kuulokkeet
@@ -225,7 +225,7 @@ func _draw_phone() -> void:
 		if kr.end.y > vs.y + 4:
 			continue
 		_key(kr, labels[i], false)
-	# Tarra: Päivin sydän.
+	# Tarra: sydän.
 	var hc := Vector2(o.x + w - 22, o.y + 34)
 	_view.draw_circle(hc + Vector2(-3, 0), 4.0, Color(0.9, 0.2, 0.35))
 	_view.draw_circle(hc + Vector2(3, 0), 4.0, Color(0.9, 0.2, 0.35))

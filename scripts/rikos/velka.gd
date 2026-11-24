@@ -91,7 +91,7 @@ func _kuittaa() -> void:
 	otettu = 0
 
 
-## Korko ja eräpäivän laskuri kerran päivässä; Päivin lappuun ei mitään (Päivi ei tiedä velasta).
+## Korko ja eräpäivän laskuri kerran päivässä; aamulappuun ei mitään.
 func aamu(_at_m: bool) -> String:
 	if velka > 0:
 		velka = roundi(velka * (1.0 + KORKO))

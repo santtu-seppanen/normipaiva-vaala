@@ -44,7 +44,7 @@ func on_event(_ev: String, _data: Dictionary) -> void:
 	pass
 
 
-## Uuden päivän alku (_new_day): palauttaa Päivin aamulapun lisärivin ("" = ei mitään). at_m = herätys mökillä.
+## Uuden päivän alku (_new_day): palauttaa aamulapun lisärivin ("" = ei mitään). at_m = herätys mökillä.
 func aamu(_at_m: bool) -> String:
 	return ""
 
@@ -79,7 +79,7 @@ func load_from(_cfg: ConfigFile) -> void:
 	pass
 
 
-## ConfigFile-sanakirjan arvot kokonaisluvuiksi (huume_saloinen.gd _ints).
+## ConfigFile-sanakirjan arvot kokonaisluvuiksi .
 static func _ints(d: Dictionary) -> Dictionary:
 	var out := {}
 	for k in d:

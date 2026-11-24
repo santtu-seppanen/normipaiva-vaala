@@ -86,8 +86,6 @@ func run() -> void:
 	await _frames(10)
 	var mo: Control = main._matkaopas
 	var firsts: Array = main.tilat.firsts
-	if main.player == main.bike:
-		main.bike.speed = 0.0
 		main._toggle_mount()
 	main.money = 80.0
 	main.clock_min = 12 * 60.0

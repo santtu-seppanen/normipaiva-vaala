@@ -9,7 +9,7 @@ tie.json:iin merkitään "satamatie": true, ja uusi ajo kieltäytyy. Uusi läht�
   kokonaan: tie, sen pohja (piha-koodi takaisin ympäröivään maahan) ja tasoristeys.
 - Uusi Satamantie lähtee Vaalantieltä K-Marketin länsipuolelta, ylittää radan tasoristeyksellä ja liittyy vanhaan
   Satamantiehen (864,9, -564). Kiertotie Zabukilta asemalle (Aseman piha, Ratatie, Veturitallintie, Kätkötie) jää.
-- Uusi katu on Saloisten "street": 5,5 m, ei piennarta eikä keskiviivaa ("street": 1 tie.jsonissa, vaala.gd _side_style).
+- Uusi katu on kapea asfalttikatu ("street": 5,5 m, ei piennarta eikä keskiviivaa ("street": 1 tie.jsonissa, vaala.gd _side_style).
   Satamantie, Sahanrannantie ja Uitontie ovat kaikki tätä katua.
 - Tielle jäävät pienet rakennukset (talot ja vajat) poistetaan; puut pois tieltä.
 """

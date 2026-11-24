@@ -7,7 +7,7 @@ extends CharacterBody3D
 const B := preload("res://scripts/build.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 
-const SPEED := 12.5  # perusnopeus (m/s), kuten Päivin HUNT_SPEED; kerrotaan heat_mult:lla
+const SPEED := 12.5  # perusnopeus (m/s), kuten Santun HUNT_SPEED; kerrotaan heat_mult:lla
 const NEAR := 40.0
 const CATCH_DIST := 4.8  # keskipisteiden väli: auto (4,2 m) ei mene pelaajan auton sisään (ei törmäysmuotoa pelaajaan)
 const STOP_DIST := 4.5

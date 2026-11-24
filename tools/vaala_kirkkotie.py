@@ -13,7 +13,7 @@ Suunnat (x itään, z etelään): ympyrästä a = Torintien suunta (pohjoiseen-l
 - K-Market kääntyy 90 astetta myötäpäivään: pitkä sivu tien suuntaan, julkisivu (ovi ja parkkipaikka) tielle luoteeseen, tien
   kaakkoispuolelle. Vaalantie (kauppatie) jatkuu kaupan ohi.
 - Torintie jatkuu torin ja matkakeskuksen ohi kirkon pihaan; kirkko (tie.json keskusta.kirkko, vaala.gd _build_kirkko) seisoo
-  tien päässä torni tielle päin (Saloisten kirkon malli).
+  tien päässä torni tielle päin.
 - Tontit tasoitetaan, puut pois, vapautuneet pihat takaisin maastoksi, tieltä ja tonteilta häviävät pienet talot.
 """
 import math

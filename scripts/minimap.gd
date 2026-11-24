@@ -1,6 +1,6 @@
 extends Control
 ## GTA-tyylinen tutka: pelaaja keskellä, pohjoinen ylös, näyttää ympäristön RANGE metrin säteellä.
-## Tiet, metsät, pellot, vesistöt, Päivi, tavoite ja laavu. Kaukana olevat merkit näytetään reunalla.
+## Tiet, metsät, pellot, vesistöt, tavoite ja laavu. Kaukana olevat merkit näytetään reunalla.
 
 const Mokki := preload("res://scripts/mokki.gd")
 
@@ -11,10 +11,7 @@ const MOKKI_RANGE := 90.0  # mökin tutka on lähempänä tarkka, koska tasku on
 const MOKKI_SHOW_DIST := 650.0  # etäisyys mökin keskeltä, jolloin tutka vaihtaa mökin lähikarttaan
 
 var player: Node3D
-var wife: Node3D
-var police: Node3D  # jahtaava poliisiauto: sininen pylpyrä, kun Päivi on punainen
 var nimismies: Node3D  # jalan jahtaava nimismies (Vaala, mökki): sama pylpyrä
-var bike: Node3D  # näytetään kun liikutaan jalan
 var mokki: Node3D
 var game: Node  # main.gd: cache_markers()
 var target := Vector3.ZERO
@@ -119,12 +116,6 @@ func _draw() -> void:
 	if show_target:
 		var t := _clamp_edge(_w(target))
 		draw_arc(t, 8.0, 0, TAU, 20, Color(1, 0.9, 0.1), 2.5)
-	if bike != null and bike != player:
-		_bike_icon(_clamp_edge(_w(bike.global_position)))
-	if wife != null and wife.is_inside_tree() and wife.visible:  # töissä auto on piilossa origon alla
-		draw_circle(_clamp_edge(_w(wife.global_position)), 4.5, Color(0.95, 0.1, 0.1))
-	if police != null and is_instance_valid(police) and police.is_inside_tree():
-		_police_icon(_clamp_edge(_w(police.global_position)))
 	if _nimismies_ok():
 		_police_icon(_clamp_edge(_w(nimismies.global_position)))
 	if player != null:
@@ -175,7 +166,7 @@ func _draw_vaala() -> void:
 				_cache_icon(_clamp_edge(vl.call(m[1])))
 	if vaala_mopo != null and vaala_mopo != player:
 		var mp: Vector3 = vaala.to_local(vaala_mopo.global_position)
-		_bike_icon(_clamp_edge(vl.call(Vector2(mp.x, mp.z))))
+		_mopo_icon(_clamp_edge(vl.call(Vector2(mp.x, mp.z))))
 	if _nimismies_ok():
 		var np: Vector3 = vaala.to_local(nimismies.global_position)
 		_police_icon(_clamp_edge(vl.call(Vector2(np.x, np.z))))
@@ -372,14 +363,6 @@ func _police_icon(p: Vector2) -> void:
 	draw_arc(p, rad, 0, TAU, 16, Color.WHITE, 1.5)
 
 
-func _bike_icon(p: Vector2) -> void:
-	draw_circle(p, 8.0, Color(0.1, 0.55, 0.9))
-	for o in [-3.5, 3.5]:
-		draw_arc(p + Vector2(o, 1.5), 2.6, 0, TAU, 10, Color.WHITE, 1.3)
-	draw_line(p + Vector2(-3.5, 1.5), p + Vector2(0, -2.5), Color.WHITE, 1.3)
-	draw_line(p + Vector2(0, -2.5), p + Vector2(3.5, 1.5), Color.WHITE, 1.3)
-
-
 ## Rahakätkö: kultainen €-merkki.
 func _cache_icon(p: Vector2) -> void:
 	draw_circle(p, 7.5, Color(0.1, 0.1, 0.1))
@@ -391,3 +374,11 @@ func _marker(p: Vector2, col: Color, txt: String) -> void:
 	p = _clamp_edge(p)
 	draw_circle(p, 7.0, col)
 	draw_string(ThemeDB.fallback_font, p + Vector2(-4, 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.BLACK)
+
+
+func _mopo_icon(p: Vector2) -> void:
+	draw_circle(p, 8.0, Color(0.1, 0.55, 0.9))
+	for o in [-3.5, 3.5]:
+		draw_arc(p + Vector2(o, 1.5), 2.6, 0, TAU, 10, Color.WHITE, 1.3)
+	draw_line(p + Vector2(-3.5, 1.5), p + Vector2(0, -2.5), Color.WHITE, 1.3)
+	draw_line(p + Vector2(0, -2.5), p + Vector2(3.5, 1.5), Color.WHITE, 1.3)

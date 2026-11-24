@@ -27,7 +27,6 @@ const VZOOM_MAX_KYLA := 2.0  # kyläkartan talot ovat merkkejä, ei pohjia: tät
 
 var world: Node3D
 var player: Node3D
-var bike: Node3D
 var game: Node  # main.gd: stash_markers()
 var mokki: Node3D
 var mopo_trip: Node3D  # main.gd asettaa ensimmäisellä mopomatkalla

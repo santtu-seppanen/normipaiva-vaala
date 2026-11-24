@@ -10,12 +10,6 @@ const ROUND_TIME := 45.0
 const HIT_WORDS := ["POW!", "BAM!", "KRAK!", "TÖKS!", "PLÄTS!", "HUI!"]
 ## Vastustajat: ulkonäkö, nimi, ääni, repliikit, erikoisaallon teksti ja tekoälyn luonne.
 const FOES := {
-	"juntti": {
-		"look": Looks.JUNTTI, "name": "JUNTTI – Raahen karateklubin perustaja", "short": "JUNTTI", "voice": "juntti",
-		"intro": ["Mää perustin Raahen karateklubin!", "Nyt sää saat kyytiä!", "Tuu tänne ni puhutaan!"],
-		"win": ["Tuosta sait, hienohelma!", "Raahen karateklubi, vuodesta -87!"],
-		"wave": "HAI-JAAH!", "wave_cry": "HAI-JAAH-KEN!", "hp": 100.0, "dmg": 1.0, "aggr": 1.0,
-	},
 	"akka": {
 		"look": Looks.AKKA, "name": "LAAVUN AKKA – Tää on MEIDÄN laavu!", "short": "AKKA", "voice": "akka",
 		"intro": ["Tää on MEIDÄN laavu!", "Täällä ei kaljoitella!", "Mää varasin tän koko kesäks!"],
@@ -36,7 +30,7 @@ const FOES := {
 		"wave": "KASSAJONO!", "wave_cry": "SEURAAVA!", "hp": 75.0, "dmg": 1.35, "aggr": 1.2, "throw_only": true,
 	},
 	"raahelainen": {
-		"look": Looks.RAAHEN_JATKAT[0], "name": "RAAHEN JÄTKÄ – Pajatso on meiän!", "short": "RAAHELAINEN", "voice": "juntti",
+		"look": Looks.RAAHEN_JATKAT[0], "name": "RAAHEN JÄTKÄ – Pajatso on meiän!", "short": "RAAHELAINEN", "voice": "muu",
 		"intro": ["Pajatso on meiän koko illan!", "Ulos siitä, äijä, ni katotaan!", "Raahessa tällaset hoidetaan pihalla!"],
 		"win": ["Pajatso on meiän, sanoin mää!", "Mene muualle pelaamaan!"],
 		"wave": "KOLIKKOSADE!", "wave_cry": "JACKPOT!", "hp": 105.0, "dmg": 1.05, "aggr": 1.05,
@@ -50,7 +44,7 @@ const FOES := {
 	"jarkkari": {
 		"look": {"shirt": Color(0.06, 0.06, 0.07), "pants": Color(0.08, 0.08, 0.1), "shoes": Color(0.05, 0.05, 0.05), "shoe": "tyokenka", "hair": "Hair_Buzzed",
 			"hair_color": Color(0.2, 0.15, 0.1), "height": 1.92, "bulk": 0.6, "shoulders": 0.6, "muscle": 0.4, "belly": 0.4},
-		"name": "JÄRKKÄRI – Ei tapella lavan pihalla!", "short": "JÄRKKÄRI", "voice": "juntti",
+		"name": "JÄRKKÄRI – Ei tapella lavan pihalla!", "short": "JÄRKKÄRI", "voice": "muu",
 		"intro": ["Täällä ei tapella lavan pihalla!", "Rauhallisesti nyt, pojat. Tai ei niin rauhallisesti.", "Ulos pihalta, ni katotaan!"],
 		"win": ["Ja pysy poissa portilta!", "Lavan järjestys pysyy."],
 		"wave": "LIPPUKONTTORI!", "wave_cry": "LEIMAT NÄKYVIIN!", "hp": 115.0, "dmg": 1.0, "aggr": 0.9,
@@ -178,7 +172,7 @@ func _make_foe(key: String) -> void:
 
 
 ## player_hp ja player_dmg: päivän tilojen vaikutus pelaajaan (main.gd _start_fight).
-func start(beer_count: int, foe_key := "juntti", player_hp := 100.0, player_dmg := 1.0) -> void:
+func start(beer_count: int, foe_key := "jarkkari", player_hp := 100.0, player_dmg := 1.0) -> void:
 	_make_foe(foe_key)
 	_p.max_hp = player_hp
 	_p.dmg_mult = player_dmg
@@ -743,7 +737,7 @@ func _update_effects(delta: float) -> void:
 func _say(lbl: Label3D, who: Node3D, text: String) -> void:
 	lbl.text = text
 	lbl.set_meta("t", 2.2)
-	Sfx.babble(who, foe.get("voice", "juntti") if who == _j else "kassa", text)
+	Sfx.babble(who, foe.get("voice", "muu") if who == _j else "kassa", text)
 
 
 func _update_camera(delta: float) -> void:
@@ -896,7 +890,7 @@ func _build_hud() -> void:
 	_bar_p = _health_bar(root, true)
 	_bar_j = _health_bar(root, false)
 	_name(root, "SÄÄ", true)
-	_foe_name = _name(root, "JUNTTI – Raahen karateklubin perustaja", false)
+	_foe_name = _name(root, "VASTUSTAJA", false)
 
 	_timer_label = _big_label(root, 54)
 	_timer_label.anchor_left = 0.5

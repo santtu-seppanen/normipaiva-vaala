@@ -166,7 +166,7 @@ const LINES := {
 const HERMO_LINES := [
 	["Joko ne hommat alkaa? Mää kattelen täältä.", "Superhost en oo ilmaseks.", "Hommat ei tee itteään."],
 	["Kahvikin loppu, ku joku vaan makoilee.", "Tää ei oo mikään hotelli. Hommiin!", "Mää alan kohta hermostua."],
-	["Viimenen varotus: hommat tehdään tai lähetään!", "Pekka on yhen puhelun päässä!", "Mää soitan kohta Päiville."],
+	["Viimenen varotus: hommat tehdään tai lähetään!", "Pekka on yhen puhelun päässä!", "Mää soitan kohta Pekalle."],
 ]
 ## Santun arvostelut (tähdet -> teksti).
 const REVIEWS := {
@@ -185,15 +185,9 @@ const BEER_LINES := [
 	"Kalja ja homma vaihtaa omistajaa. Tämä jää meidän välille.",
 	"No olkoon. Teen ite, ku kerran kaljan toit. Puolittain.",
 ]
-## Mopolla Siitariin hommat kesken: Santtu huutaa perään ja soittaa Päiville.
-const LEAVE_LINES := ["Mihinkäs sitä? Hommat kesken!", "Siitariin, ja hommat tekemättä! Mää soitan Päiville!",
-	"Ai Vaalaan? No mää soitan kyllä Päiville."]
-const PAIVI_SANTTU_CALLS := [
-	"\"Santtu soitti. Se sano, että sää lähit baariin ja hommat jäi tekemättä. Hävettää!\"",
-	"\"Mökin isäntä soitti mulle. Mitä sää siellä Siitarissa teet, ku pitäs olla hommissa?!\"",
-	"\"Santtu kerto kaiken. Huomenna on sitte kotona hommia, usko pois!\"",
-]
-
+## Mopolla Siitariin hommat kesken: Santtu huutaa perään.
+const LEAVE_LINES := ["Mihinkäs sitä? Hommat kesken!", "Siitariin, ja hommat tekemättä! Mää en tykkää tästä!",
+	"Ai Vaalaan? No kyllä sää vielä tänne palaat."]
 var tasks: Array = []  # päivän hommat (id:t)
 var done: Array = []
 var hermo := 0.0
@@ -201,7 +195,7 @@ var active := false
 ## Mökillä vietetyt yöt putkeen (kotiinlähtö nollaa). Hommat alkavat ensimmäisen yön jälkeen.
 var nights := 0
 var beer_used := false
-var snitched := false  # Santtu soitti jo tänään Päiville
+var snitched := false  # Santtu soitti jo tänään Santulle
 ## Hommien välivaiheet: id -> arvo (esim. "huussi_sangot", "kahvi_vietu").
 var progress := {}
 ## Santun arvostelut: [{day, stars, text}]. Tallentuu.

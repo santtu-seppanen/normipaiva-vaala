@@ -1,6 +1,6 @@
 extends RefCounted
 ## Iskelmät ja lavamusiikki vanhoilta 78 kierroksen levyiltä (Kansalliskirjaston Raita-kokoelma, Public Domain,
-## https://www.doria.fi/handle/10024/66373): Päivin vanhan puhelimen soittolista (phone.gd) sekä lavabändin
+## https://www.doria.fi/handle/10024/66373): vanhan puhelimen soittolista (phone.gd) sekä lavabändin
 ## ohjelmisto ja toivekappaleet Oulujärven lavalla (humppa_band.gd, lava_game.gd). Tiedostot on uudelleenkoodattu
 ## (mono, MP3 48 kbps 22 kHz, hiljaiset alut pois). bpm on tanssin ja bändin tahti (iskua/min), arvioitu äänitteestä; nopeista
 ## valsseista ja jenkoista se on puolet iskuista, jotta tahtiin ehtii askeltaa.
@@ -44,7 +44,7 @@ static func available() -> Array:
 
 
 ## Saapasjalkojen biisit (tanssibiisit.gd: seuraintalon tanssit) kuten SONGS-rivit ja "path"; lava = vain
-## lavabändin toivelistalle merkityt. Jukeboksi, Päivin kännykkä ja lavabändi; ei mykkäelokuvan 78-levyksi.
+## lavabändin toivelistalle merkityt. Jukeboksi, kännykkä ja lavabändi; ei mykkäelokuvan 78-levyksi.
 static func saapasjalat(lava := false) -> Array:
 	var out := []
 	for sg: Dictionary in Tanssibiisit.SONGS:

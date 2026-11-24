@@ -19,7 +19,7 @@ const VIRHE_P := 1.0 / 150.0
 
 var owned := {}  # "merkki:taso" -> kpl
 var palkitut: Array = []
-var piilossa := false  # kansio kotijemmassa: Päivi ei näe sitä (main.gd _paivi_korkit)  # merkit, joiden täysi aukeama on jo palkittu (kerran)
+var piilossa := false  # kansio kotijemmassa:   # merkit, joiden täysi aukeama on jo palkittu (kerran)
 
 
 ## Arpoo korkin lajista ("kalja" / "limu"): palauttaa avaimen "merkki:taso".

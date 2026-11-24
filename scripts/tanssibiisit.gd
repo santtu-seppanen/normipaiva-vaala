@@ -4,7 +4,7 @@ extends RefCounted
 ## Iskut on mitattu äänitteestä (tools/tanssibiisi.py), koska Sunon biisin tempo heittelee hieman: nuotti osuu aina
 ## oikeaan iskuun. Osat (alkusoitto, säkeistö, kertosäe) on tunnistettu äänitteen stereokuvasta (säkeistössä laulaja
 ## yksin keskellä, kertosäkeessä koko bändi ja kuoro leveänä) ja sointujen toistosta; HEI!-huudon iskun voi siirtää.
-## Biisit soivat myös Siitarin jukeboksissa ja Päivin kännykässä, lava-merkityt myös Oulujärven lavalla (iskelmat.gd).
+## Biisit soivat myös Siitarin jukeboksissa ja kännykässä, lava-merkityt myös Oulujärven lavalla (iskelmat.gd).
 ## Tahti = 4 iskua; osien ja tuplien numerot ovat tahteja (0 = ensimmäinen isku), hei on iskun numero ja huuto sen teksti.
 
 const SONGS := [

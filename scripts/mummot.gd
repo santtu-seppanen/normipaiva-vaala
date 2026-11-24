@@ -19,7 +19,7 @@ const HIT_DIST := 1.1
 const PICK_DIST := 0.9
 const CANDY_LIFE := 40.0
 const ANGRY_LINES := ["Hullu!", "Nuoriso nykyään!", "Katos pyörääs!", "Poliisi pittää kutsua!", "Senki pölijä!"]
-const CALM_LINES := ["Kattokaa ny tuota.", "Ennen oli kaikki paremmin.", "Kallistunu taas maito.", "Onko se Päivin mies?"]
+const CALM_LINES := ["Kattokaa ny tuota.", "Ennen oli kaikki paremmin.", "Kallistunu taas maito.", "Onko se Santun vieras?"]
 const SWING_LINES := ["Mitäs siinä notkut?!", "Hus siitä!", "Pois tieltä, nulikka!", "Älä tuu siihen!", "Kyllä mää sulle näytän!"]
 
 # Penkki: istuimen yläpinta ja syvyys (z -SEAT_D/2 .. +SEAT_D/2), selkänoja takareunassa.

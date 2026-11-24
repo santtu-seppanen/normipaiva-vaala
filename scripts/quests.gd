@@ -28,7 +28,7 @@ const CHAPTERS := [
 		{"id": "kiihdytys", "text": "Voita Zabukin mopopojat kiihdytyksessä.", "done": "first:mopokisa_voitto",
 			"hint": "nuoret|Zabukin pihalla mopopojat haastaa kaikki kiihdytykseen. Pakoputki-Pete on nopein."},
 	]},
-	# Luku 6 (#326): rinnakkainen luku, avautuu Päivin ensimmäisestä jäljestä, kun luku 5 on aloitettu (juna Vaalaan). "k18":
+	# Luku 6 (#326): rinnakkainen luku, avautuu Santun ensimmäisestä jäljestä, kun luku 5 on aloitettu (juna Vaalaan). "k18":
 	# vaihe piiloon, kun K-18-sisältö on pois. "optional": ei estä seuraavaa vaihetta eikä luvun valmistumista.
 ]
 
@@ -57,7 +57,7 @@ const SIDE := [
 	# Retkien legendat (#250, retket.gd): tiedoksi perillä ensimmäisestä kohdasta, edistyminen main.gd quest_progress.
 	{"id": "wanharaahe", "title": "Wanhan Raahen kierros", "text": "Raahen Wanhan kaupungin kävelykierros: viisi pysähdystä järjestyksessä ja jokaisesta valokuva. Ovikuva kelpaisi Päiville.",
 		"known": "firstp:wanharaahe_", "done": "first:wanharaahe_valmis", "progress": "wanharaahe",
-		"idea": "Wanhan Raahen puutalot ja kapeat kujat. Kuva joka pysähdyksestä, ja yksi ovikuva Päiville."},
+		"idea": "Wanhan Raahen puutalot ja kapeat kujat. Kuva joka pysähdyksestä."},
 	{"id": "kuvakirkko", "title": "Kuvakirkon piilokuvat", "text": "Paltaniemen kirkon maalauksissa sanotaan olevan kuusi piilokuvaa. Suntio vihjaa, mistä katsoa.",
 		"known": "first:kuvakirkko_suntio|firstp:kuvakirkko_", "done": "first:kuvakirkko_valmis", "progress": "kuvakirkko",
 		"idea": "Kuvakirkon katto on täynnä maalauksia. Suntion mukaan niissä on piilokuvia, kuusi kappaletta."},
@@ -203,9 +203,9 @@ func active_step(firsts: Array, flag: Callable) -> Array:
 	return []
 
 
-## Vaihe näkyy, ellei se ole K-18-vaihe ja K-18-sisältö ole pois (flag paivi_k18_pois).
+## Vaihe näkyy, ellei se ole K-18-vaihe ja K-18-sisältö ole pois (flag k18_pois).
 static func step_visible(st: Dictionary, flag: Callable) -> bool:
-	return not (st.get("k18", false) and flag.call("paivi_k18_pois"))
+	return not (st.get("k18", false) and flag.call("k18_pois"))
 
 
 ## Avoimet vaiheet: pääpolun vaihe ja avatun rinnakkaisen luvun ensimmäinen tekemätön pakollinen vaihe.

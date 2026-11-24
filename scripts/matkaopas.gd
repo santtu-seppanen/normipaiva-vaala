@@ -254,7 +254,7 @@ func _title_page(pg: Rect2) -> void:
 	var x0 := pg.position.x + 34
 	var tw := pg.size.x - 68
 	_compass(Vector2(pg.end.x - 70, pg.position.y + 70), 36.0)
-	draw_string(font, Vector2(x0, pg.position.y + 62), "Retkiä Saloisista", HORIZONTAL_ALIGNMENT_LEFT, tw - 80, 28, RED)
+	draw_string(font, Vector2(x0, pg.position.y + 62), "Retkiä Vaalasta", HORIZONTAL_ALIGNMENT_LEFT, tw - 80, 28, RED)
 	# kaksi riviä: yhdelle riville kompassin vasemmalle puolelle ei mahdu
 	draw_string(_hand, Vector2(x0, pg.position.y + 90), "Taksikuskin oma kappale.", HORIZONTAL_ALIGNMENT_LEFT, tw - 80, 16,
 		Color(0.4, 0.35, 0.3))
@@ -405,7 +405,7 @@ func _stamp(c: Vector2, id: String) -> void:
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(-r, 9), "KÄYTY", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 24, Color(STAMP, 0.82))
 	draw_string(font, Vector2(-r, -24), "MATKAOPAS", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 9, Color(STAMP, 0.7))
-	draw_string(font, Vector2(-r, 31), "SALOINEN", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 9, Color(STAMP, 0.7))
+	draw_string(font, Vector2(-r, 31), "VAALA", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 9, Color(STAMP, 0.7))
 	# Kulunut kumi: paperinvärisiä pilkkuja musteen päällä ja muutama roiske reunan yli.
 	for k in 26:
 		var p := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, r)

@@ -22,7 +22,7 @@ const NAMES := {"kirsikka": "Kirsikka", "sitruuna": "Sitruuna", "appelsiini": "A
 const SYM_H := 110.0       # yhden symbolin korkeus rullassa
 const STOP_AT := [0.9, 1.35, 1.8]
 const TUPLA_MAX := 50.0
-const LINES := ["Vanha kunnon hedelmäpeli. Kolme kirsikkaa ja Päivi saa uuden kahvinkeittimen.",
+const LINES := ["Vanha kunnon hedelmäpeli. Kolme kirsikkaa ja Santtu saa uuden kahvinkeittimen.",
 	"Seurue sano, että tänään se on ollu nuuka. Ehkä sulle se on armollinen.",
 	"Lukitse kaksi samaa ja toivo kolmatta. Niin ne vanhat konkarit pelaa."]
 

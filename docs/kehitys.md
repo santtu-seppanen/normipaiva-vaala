@@ -50,14 +50,12 @@ godot --path . -- --shot=/polku/kuva.png --scene=<nimi> [--nohud]
 
 Kuvia ottavat testit tarvitsevat näytön (tai Xvfb:n); pelkkää logiikkaa voi ajaa `--headless`.
 `--scene=kainuulista`: Gasthausin ruokalista (valinnat, nälän nollaus, köyhänä pois käytöstä).
-`--scene=ronttonen`: rönttösten leivonta (kolme vaihetta, kuva kustakin, valmis erä), vienti Päiville ja kahvipöytä (kuvat; `--shot=`).
 `--scene=kalalampi`: retkirunko ja Teeriniemen kalalampi (taksivalikko, matka, lupa, onkiminen, paluu ja kello; kuvat `_alue`, `_tiski`, `_ranta`, `_koho`, `_kirjolohi`, `_taimen`; `--shot=`).
 `--scene=matkaopas`: matkaopas B (`tools/testit/matkaopas.gd`: ei opasta, saaminen taksikuskilta kerran ja tallennus, tyhjä opas, osa kuultu, kaikki käyty: hinnat = taksivalikko ja leimat latauksen jälkeen, uusi rekisteririvi, Esc sekä O ja M oppaan kanssa; kuvat `_ei_opasta`, `_saatu`, `_tyhja_<aukeama>`, `_osa_<aukeama>`, `_kaikki_<aukeama>`, `_vertailu`, `_rajaus_sivu`, `_rajaus_leima`, `_rajaus_sisallys`; `--shot=`).
 `--scene=hanhikivi`: Hanhikiven rajakivi (taksikuski, kapteeni ja kyltti vihjeinä, loppu kivellä, tallennus, paluu; kuvat `_alue`, `_kivi`, `_kyltti`, `_onkija`; `--shot=`).
 `--scene=pakkahuone`: Pakkahuoneen veistos (taksikuski, veistos katoaa, kuraattori ja vierailijakirja vihjeinä, luukulla löytyy, tallennus, paluu; kuvat `_sali_ennen`, `_sali_poissa`, `_kuraattori`, `_luukku_auki`, `_sali_loppu`; `--shot=`).
 `--scene=peruskivi`: Rautaruukin peruskivi (taksikuski, vartija ja kyltti vihjeinä, laatta avaa kätkön vain kerran, tallennus, paluu; kuvat `_alue`, `_laatta_kiinni`, `_vartija`, `_kyltti`, `_laatta_auki`; `--shot=`).
 `--scene=manamansalo`: Manamansalon muistokirkko (taksikuski, opas ja infotaulu vihjeinä, kivijalka avaa legendan lopun kerran, tallennus, paluu; kuvat `_alue`, `_opas`, `_infotaulu`, `_kirkko_edesta`, `_kirkko_sivusta`, `_kivijalka_ennen`, `_kivijalka_jalkeen`, `_ylhaalta`; `--shot=`).
-`--scene=wanharaahe`: Wanha Raahe -kävelykierros (väärä järjestys ja katse eivät ota kuvaa, viisi pysähdystä, ovikuva Päiville kerran, tallennus, paluu; kuvat `_alue`, `_peli_<pysähdys>`, `_patsas_edesta/_sivusta/_ylhaalta`, `_ovet`, `_ovet_vino`, `_talorivi`, `_kauppiaantalo`, `_kuja_makasiini`, `_makasiini`, `_ylhaalta`; `--shot=`).
 `--scene=kuvakirkko`: Paltaniemen kuvakirkko (taksivalinta, suntio, piilokuvapeli: huti, kolme löytöä, Esc kesken ja jatko, kaikki kuusi ja palkinto vain kerran, tallennus, paluu; kuvat `_alue`, `_alue_tyhja`, `_peli_kyltti`, `_peli_maalaukset`, `_suntio_edesta/_paadysta/_ylhaalta`, `_penkki_paadysta/_ylhaalta/_vino`, `_maalaukset`, `_ylhaalta`, `_peli_tyhja/_huti/_kolme/_valmis`; `--shot=`).
 `--scene=vanhaherra`: Raahen satama (taksivalinta, vitriini, pumppaaja, sukellus A/D-pumppauksella, Esc, kuvat `_alue`, `_sukellus`, `_sukellus2`; `--shot=`).
 `--scene=karhut`: Kuhmon karhukätkö (taksivalinta, opas, karhukuvaus: pystyssä keskellä oleva karhu antaa hyvän kuvan, palkinto kerran, tallennus; kuvat `_alue`, `_peli`; `--shot=`).
@@ -77,74 +75,12 @@ Uusi Satamantie (kapea asfalttikatu K-Marketilta satamaan ja Uitolle, vanha sora
 Vaalan asematie (Vaalantie torille, Aseman piha suoraan asemalle, Satamantie soraksi, tori laajennettu): `python3 tools/vaala_asematie.py` (kerran, `vaala_risteys.py`:n jälkeen; uusi lähtö `git checkout assets/vaala`). `--scene=vaala_ajo --ajo=yhteys`: kaikki Vaalan tiet tavoitettavissa mökiltä (ajoalueen tulvatäyttö; irralliset saarekkeet listataan). `--ajo=venelava`: veneen reitti lavan laituriin. `--ajo=portti`: mopo ei pääse lavan portista eikä aidan läpi (parkki aidan ulkopuolella). Tieverkon siistii ja suoristaa `python3 tools/vaala_suorat.py` (bake-ketjun viimeinen vaihe, ajetaan kerran; sivutiet, jalkakäytävät ja umpikujahaarat pois, jäljelle suorat tiet kohteisiin).
 Vaalan Ratatie (asfalttikierros aseman edestä Zabukin taakse Aseman pihaan, 3 pientä rakennusta pois): `python3 tools/vaala_kierros.py` (kerran, `vaala_asematie.py`:n jälkeen; uusi lähtö `git checkout assets/vaala`). `--scene=vaalakierros`: paperikartta keskustasta kahdella zoomilla sekä vapaan kameran kuvat `_ylhaalta`, `_ymparyra`, `_tori`, `_zabuki`, `_asemalle`.
 
-`tools/testit/aja.sh scene aloitusruutu`: päävalikko kuten käynnistyksessä (kuva) ja tarkistus, ettei taustalla näy pelin
-HUD-laatikoita (autovarkauden tähtilaatikko `rikos/tahdet_hud.gd` on piilossa, kun valikko on auki tai tähtiä ei ole).
-
-Iltakivat (kolmiomittauksen toinen ilta eteenpäin): `godot --headless --path . -s tools/testit/tuppi_logiikka.gd` (tupin
-säännöt ja tekoäly 30 jaolla, laittomat kortit ja tikkimäärät = TESTI VIKA), `tools/testit/aja.sh tscn tools/testit/tuppi_kuvat.tscn`
-(räsytupin vaiheet, riisuminen, pöydän kortti vähintään 40 px ja läpimenot), `tools/testit/aja.sh scene kolmio_tuppi`
-(räsytuppi pelimaailmassa ovelta aamuun, legenda ja sivutehtävän "iltakivat" edistyminen), `tools/testit/aja.sh scene kolmio_iltakivat` (lettukisa, löylykisa, disko ja karaoke
-pelimaailmassa peräkkäin ovelta aamuun, sivutehtävän kirjaus jokaisesta) ja `tools/testit/aja.sh tscn tools/testit/iltakivat_kuvat.tscn
-[lettu,loyly,disko,karaoke]` (lettukisa, löylykisa, Sivikki-disko ja karaoke tekoälyllä molemmissa kohteissa: alku,
-toiminta, lähikuva, loppu, toiminnan kohteen koko pikseleinä `test_target`, läpimenot `Asento.views` ja tulos). Diskon
-biisien tempot (`disko_game.gd BIISIT`) mitattiin iskuenergian autokorrelaatiolla 30 s:n jaksoissa; vain biisit, joiden
-iskuvaihe pysyy samana jaksosta toiseen (30–120 s), ovat listalla. Yhteiset palat (olohuone, istuminen, puhekupla
-puhujaan): `scripts/ilta_room.gd`.
-
-Vaalan itäisen asuinalueen (Katjan talo) kadut: `venv/bin/python tools/vaala_kadut.py` (kerran, viimeisenä `vaala_kirkkotie.py`:n jälkeen; kuiva-ajo `--kuiva kuva.png`; uusi lähtö `git checkout assets/vaala`). Alueen MML-talot ovat aseman suuntaisia rivejä ilman katuja, joten skripti lisää Vaalantien jatkeen, Mäntytien, Rekkatien, Pihlajatien ja umpikadut Koivukuja ja Rinnetie (kapeita asfalttikatuja, `street`), tasaa maaston ja raivaa puut. Kadut ovat `tie.json`:ssa merkillä `_kadut`: `vaala.gd _route_build` käsittelee ne ydinreittinä, joten talot niiden ympärillä säilyvät karsinnassa. Koulukeskuksen möhkäle (OSM 472392144) on pois (`vaala_bake.py DROP_BUILDING_IDS`). `vaala.gd _build_street_details`: katuvalot ja kadunnimikyltit asfalttikaduille sekä sorapolku ja postilaatikko jokaiselle ovelle tien suuntaan. Katujen vierukset muutetaan nurmeksi vaiheella `tools/vaala_kadut.py --nurmi` (kerran). Isot tasakattoiset talot saavat `vaala.gd _flat_details`:ssa otsapellin, sokkelin, syöksytorvet, sisäänkäyntikatoksen ja kattokoneet; Veturitalli on tiiliseinäinen (`bricks.gdshader`) peltikattoinen ja siinä on pääty- ja ovidetaljit. `--scene=kolmiomittaus_vaala` tarkistaa, että paperikartan hahmomerkki on kävelijän paikalla (ero alle 0,5 m; `paper_map.gd _vaala_me` käyttää jalan kävelijää, ei parkissa olevaa mopoa) ja ottaa kuvat `_kartta_merkki`, `_katja_ylhaalta`, `_katu_*`.
-Vaalan tori ja Zabuki kauemmaksi Siitarista, liikenneympyrä kauimmaiseen risteykseen (oikealle Aseman piha asemalle, vasemmalle Torintie torille; Ratatien kierros pois): `venv/bin/python tools/vaala_torisiirto.py` (kerran, `vaala_satamatie.py`:n jälkeen; uusi lähtö `git checkout assets/vaala`). Kuvat `--scene=vaalakierros`.
-Kunnantalo Siitarin viereen tien oikealle puolelle (OSM:n Kunnanvirasto korvataan omalla mallilla): `venv/bin/python tools/vaala_kunnantalo.py` (kerran, `vaala_torisiirto.py`:n jälkeen; uusi lähtö `git checkout assets/vaala`). Alikulku Satamantielle radan alle: `tools/vaala_alikulku.py`, apteekki sen jälkeen: `tools/vaala_apteekki.py`. Koko ketju puhtaasta lähtötilasta: `vaala_satamatie.py`, `vaala_torisiirto.py`, `vaala_kunnantalo.py`, `vaala_alikulku.py`, `vaala_apteekki.py` (`vaala_sahanranta.py Terrain.save` päivittää kaukomaaston muuttuneille ruuduille). `--scene=apteekki`: apteekin ulkokuva, sisätila, tiskin valikko ja ostot (ilman reseptiä, reseptillä, reseptin saanti kätköstä). Kuvat `--scene=vaalakierros --nohud` (`_alikulku*`, `_apteekki*`). K-Market ympyrän suoraan eteen ja kaksikaistainen tie sinne (`vaala_apteekki.py`:n jälkeen, kerran): `venv/bin/python tools/vaala_kmarket_ymparyra.py` (uusi lähtö `git checkout assets/vaala`). Tori, matkakeskus ja Zabuki 90 astetta vastapäivään, K-Market 90 astetta myötäpäivään tien varteen, tie jatkuu kaupan ohi ja Torintie kirkolle (`vaala_kmarket_ymparyra.py`:n jälkeen, kerran): `venv/bin/python tools/vaala_kirkkotie.py` (kuiva-ajo kuvaksi: `--kuiva <kuva.png>`; uusi lähtö `git checkout assets/vaala`). Alikulun siivous (`vaala_alikulku.py`:n jälkeen, kerran): `venv/bin/python tools/vaala_kaukomaasto.py` painaa kaukomaaston leikkauksen alle (muuten sen "katto" peittää tien ja luiskat) ja `tools/vaala_alikulku_nurmi.py` yhtenäistää luiskat nurmeksi.
-Pelisisällön kuvauksissa ([pelin-sisalto.md](pelin-sisalto.md)) kerrotaan kunkin ominaisuuden testi
-(`Testi --scene=...`). Lisäksi `tools/testit/` sisältää kuvatestikohtaukset (esim. `mummo_kuvat.tscn`).
-`--scene=sinikkaranta` tarkistaa myös iltapäivän aurinko-Sinikan (rivit `AS`, viat `TESTI VIKA aurinko-Sinikka`):
-näkyvyys klo 11/13/18, vihje (pyörä viereen: Sinikan juttelu voittaa pyörän vihjeen), repliikit ilman toistoa, mittarit
-kerran päivässä, kantelun arpa (0 ja 1) ja ruutuaika; kuva `_aurinko_huomaa`. Asento ja rekvisiitta (kuva `huomaa_kasvot`:
-pää kääntyy kameraan, lasit otsalla): `tools/testit/aja.sh tscn tools/testit/aurinko_sinikka_kuvat.tscn`. Pihan
-glam-Sinikan aurinkolasit kasvoilla: `sinikka_mitat.tscn`, kuvat `piha_kasvot_*` ja rivi `PIHA lasit pään edessä`.
-`--scene=sinikanlappu` (rivit `SL`): Sinikan ovilappu klo 7–17.5, tekstit, paperin rako oveen, kehote ja E, kartan
-merkki ja tallennus, korin rako portaaseen, kori → marjat → piirakka (ei synny lähellä), puhereitti ja ruutuaika; kuvat
-`_aamu`, `_ilta`, `_tyhja_ovi`, `_kori_*`, `_kuisti_edesta/_sivusta/_ylhaalta` ja `_kartta`. Mallit ilman maailmaa:
-`tools/testit/aja.sh tscn tools/testit/sinikan_kuisti_kuvat.tscn`.
-
-Päivin Hyundai Pony (`vehicles.gd pony()`): `tools/testit/aja.sh tscn tools/testit/pony_kuvat.tscn` (Pony ja `car()` rinnakkain
-edestä, takaa, vinosti ylhäältä ja sivusta sekä keula ja perä lähikuvina; mittaa korin leveyden ilman peilejä, korkeuden ja pituuden
-(1,60 × 1,38 × 4,0 ±5 %), akselivälin 2,38 ja pyörän alimman pisteen 0 ± 0,01, kori ei maan alla).
-Saab 900 (`vehicles.gd saab()`, #283): 4-ovinen pystykeulainen sedan, sama kori liikenteessä ja poliisilla
-(`police = true`: tummansininen, valkoiset lokasuojat, POLIISI ovissa, vilkkupalkki ja lisävalot). `tools/testit/aja.sh tscn
-tools/testit/saab_kuvat.tscn` (siviili- ja poliisi-Saab rinnakkain samoista kulmista ja poliisin lähikuvat; mittaa
-1,693 × 1,42 × 4,69 ±5 %, akselivälin 2,517 ja pyörän alimman pisteen 0 ± 0,01). Ponyn sisustus ja pyöränkaaret ovat
-yhteisiä apufunktioita (`_cabin`, `_wheel_arch`).
-Saabin muoto (#286): kori on pyöristetty sivuprofiili (`_round`: reunakohtainen säde, olka vyölinjalla ja konepellin
-reunoilla 0,09, helma ja päädyt 0,03–0,04; konepellin etureuna kaarena profiilissa) ja tuulilasi kiertää kulman ympäri
-A-pilariin (`_wrap_glass`). Korin yläosa esikuvien mukaan (`.claude/tyo/saab/esikuva_poliisi_*.jpg`, blueprint 1981 GLS):
-sivulasit ja pilarit kallistuvat sisäänpäin 0,10 m kattoa kohti (`_lean_panel`, TUMBLE), katto on kaareva
-sivuprofiili (`_round`), ikkunoiden yläkulmat pyöristetty, konepelti kupera (HOOD_BULGE), helma nousee keulassa ja
-perässä (SILL_RISE) ja peräkulma on kaari (TAIL_R). `_round`: lähes samansuuntaisilla vierekkäisillä reunoilla sama
-säde, muuten sisennysten leikkaus karkaa piikiksi. `slab()` tekee suorakulmaisen kannan myös kallistetulle laatalle. Poliisi-Saabissa mustat pyöränkaaren reunat, ja valkoinen helma puskurin alla
-(POLIISI-teksti ennallaan); `saab(..., peltivanteet = true)` antaa hopeiset peltivanteet (ratsia ja Vaalan poliisi). Lähikuvat
-`p_kaari`, `p_kylki`, `p_keula_ala`, `keula_sivu`, `ws_kulma`, `ws_matala`, `ws_ylhaalta`, `olka_edesta` ja `olka_takaa`.
-Lada 2105 (`vehicles.gd lada()`, #283; Suomessa Lada 1500 S): `tools/testit/aja.sh tscn tools/testit/lada_kuvat.tscn` (Lada ja
-Saab rinnakkain samoista kulmista ja katon kulmat lähikuvina; mittaa 1,62 × 1,446 × 4,145 ±5 %, akselivälin 2,424 ja pyörän
-alimman pisteen 0 ± 0,01). Liikenne ja pysäköidyt autot arpovat mallin (`Vehicles.MALLIT`, `henkiloauto()`), ja kaapattu ja
-hylätty auto perii sen (`traffic_car.gd malli`).
-Timon punainen Honda Civic 3-ovinen (`vehicles.gd civic()`, kolmiomittauksen Sivikki): `tools/testit/aja.sh tscn
-tools/testit/civic_kuvat.tscn` (Civic ja Saab rinnakkain ja katon kulmat lähikuvina; mittaa 1,666 × 1,331 × 3,965 ±5 %,
-akselivälin 2,50 ja pyörän alimman pisteen 0 ± 0,01).
-Volvo 240 sedan ja 245 farmari (`vehicles.gd volvo(..., farmari)`; liikenteessä molemmat, Pekan vihreä farmari
-`cutscene.gd _pekka_car`): `tools/testit/aja.sh tscn tools/testit/volvo_kuvat.tscn` (sedan ja farmari rinnakkain, farmarin perä,
-katon kulmat; mittaa sedanin 1,715 × 1,435 × 4,785 ±5 %, akselivälin 2,64). Auton istujat lasketaan istuimesta
-(`Vehicles.istuta`, `Vehicles.ISTUIMET`): istuin säädetään kuin oikeassa autossa (korkeus, pituussuunta, selkänojan kallistus),
-jalat ojennetaan jalkatilan lattialle korin sisään ja kuljettajan kädet IK:lla ratin kehälle; ratin paikka on säädetty kuljettajan
-mukaan. `tools/testit/aja.sh tscn tools/testit/autossa_kuvat.tscn` mittaa paistetusta verkosta pään (ja lippiksen) raon katon
-alapintaan, jalkojen alimman pisteen helmaan ja vartalon etäisyyden ratin kehästä (TESTI VIKA, jos pää < 2 cm katosta, jalat
-helmassa tai kehä < 4 cm vartalosta). Pään luu on `Head`.
-Taksi: kermanvärinen Mercedes-Benz W123 (`vehicles.gd mercedes()`, `taxi()`; #283) keltaisella TAXI-kuvulla,
 `tools/testit/aja.sh tscn tools/testit/taksi_kuvat.tscn` (W123 ja taksi rinnakkain; mittaa 1,786 × 1,438 × 4,725 ±5 %, akselivälin
-2,795). Liikenteen, poliisin ja Päivin autoissa on kuskit (`Vehicles.kuski`: arvottu tai annettu ulkonäkö, Driving, `istuta`); istuimet myös Ponylle, Saabille ja Ladalle (`ISTUIMET`). Taksikuskit istutetaan `Vehicles.istuta(..., "mercedes", "kuski")`; `autossa_kuvat.tscn` mittaa myös taksikuskin.
+2,795). Liikenteen ja poliisin autoissa on kuskit (`Vehicles.kuski`: arvottu tai annettu ulkonäkö, Driving, `istuta`); istuimet myös Saabille ja Ladalle (`ISTUIMET`). Taksikuskit istutetaan `Vehicles.istuta(..., "mercedes", "kuski")`;  myös taksikuskin.
 Pakettiauto: 90-luvun Toyota HiAce H100 (`vehicles.gd hiace()`, `van()` kutsuu sitä; mitat H100-blueprintista,
 getoutlines.com), nokaton kori kallistuvin kyljin, ohjaamon sisusta lasien läpi, liukuovi oikealla ja takaluukku; `korkea = true`
 korotettu katto (ambulanssi, kauppa-auto). Kylkikuviot sovitetaan kylkeen `Vehicles.hiace_kylki(y)`:llä.
-Liikenteen pakettiautoissa on kuski (`Vehicles.kuski(..., "hiace")`, istuin etupyörän päällä); `autossa_kuvat.tscn` mittaa
+Liikenteen pakettiautoissa on kuski (`Vehicles.kuski(..., "hiace")`, istuin etupyörän päällä); 
 sen pään raon kattoon, jalat ja kädet ratilla sekä ottaa leikkauskuvat (`paku_*`).
 Kuskit ovat myös kaapatussa autossa (pelaajan hahmo, mopomatkan kyytiläinen etupenkillä), Roivaisen Saabissa, kauppa-autossa
 (Eila ajaa, luukulla myy), taksimatkan ja kotipihan välianimaatioiden takseissa sekä retkikohteiden odottavissa takseissa.
@@ -158,14 +94,9 @@ ruudussa jää mainilta näkemättä, jos testisolmu ajetaan mainin jälkeen. Ru
   Katja id -101209 len 25,4 ennallaan.
 - Kuvat tallentuvat `/tmp/normipaiva_ajot/<testi>_<aika>/`. Luvut ovat arvontaa pohjista: pienet muutokset DIST-painoissa siirtävät niitä.
 
-## Pyörän ja hengityksen äänet
+## Hengityksen äänet
 
-Polkupyörän räminä on vanhan vaihteettoman pyörän ajoäänite (`bike_ride.ogg`, 28 s silmukka, kolina korostettu), jonka
-alla renkaan suhina (`bike_roll`) soi hiljaa (`player_bike.gd _update_roll_sound`). Räminä kovenee vauhdin ja alustan
-mukaan: metsässä noin 5 dB ja niityllä noin 3 dB kovempaa kuin asfaltilla, ja saman pyörän kolahduksia (`bike_clunk_*`)
-tulee asfaltilla noin kerran sekunnissa täydessä vauhdissa, metsässä noin kolme kertaa tiheämmin. Juurakko metsässä
-(`_apply_bumps`) soittaa ison rämähdyksen (`bike_root_*`: tömähdys, irrallisten osien räminä, pomppu ja kellon
-helähdys), jotta ääni ohjaa ajamaan tiellä. Mopolla ja autolla räminää ei ole. Hengästyminen (`on_foot.gd tire`):
+Hengästyminen (`on_foot.gd tire`):
 ihan poikki nopeaa puuskutusta (`pant_*`), kunnon palatessa raskaita hengityskierroksia (`breath_*`) ja toivuttua vielä
 kaksi hiljaisempaa; seuraava alkaa vasta, kun edellinen on soinut (`Sfx.play_len`). Äänet rakennetaan lähteistä
 skripteillä `tools/aanet/rakenna_pyora_hengitys.py`, `korosta_kolina.py` ja `rakenna_ramahdys.py` (lähteet ja lisenssit
@@ -175,23 +106,15 @@ skripteillä `tools/aanet/rakenna_pyora_hengitys.py`, `korosta_kolina.py` ja `ra
 
 Kaikki repliikit tehdään avoimella puhemallilla Chatterbox Multilingual (MIT, Resemble AI) hahmon malliäänen
 pohjalta (`tools/aanet/malliaanet/`, suomalaisia äänityksiä Googlen FLEURS-aineistosta, CC BY 4.0; lähteet
-`docs/tekijanoikeudet.md`). Hahmot: Päivi (vihainen, huutomerkkirepliikit huutaen), pelaaja (Päivin ripityksessä
-nöyrä "Kyllä kulta", junassa iloinen), baarimikko, Ruukin porukka, kapteeni, auton omistaja, Anna-Liisa sekä junan
-Helena (flirttaileva), Marja, Liisa ja tarjoilija; muut kuin Päivi ja pelaaja ripityksessä ovat iloisia. Hahmolla voi
-olla oma ryhmä (junassa `cutscene.gd TRAIN_VOICES`: `Sfx.speak("helena", ...)`), muuten muu-ryhmän repliikin puhuja
-valitaan tekstin alusta (`puheaani.py PUHUJAT`, oletus Ruukin mies). Junan jutustelussa repliikki kestää vähintään
-2,3 s mutta aina äänen verran. Äänet ovat valmiita mp3-tiedostoja `assets/aanet/<ryhmä>/<tiiviste>.mp3`, joissa tiiviste on repliikin tekstin SHA-1:n 12 ensimmäistä
+`docs/tekijanoikeudet.md`). Hahmot: pelaaja, baarimikko, Ruukin porukka, kapteeni, auton omistaja sekä Helena, Marja, Liisa ja tarjoilija. Hahmolla voi
+olla oma ryhmä (`Sfx.speak("helena", ...)`), muuten muu-ryhmän repliikin puhuja valitaan tekstin alusta (`puheaani.py PUHUJAT`, oletus Ruukin mies). Äänet ovat valmiita mp3-tiedostoja `assets/aanet/<ryhmä>/<tiiviste>.mp3`, joissa tiiviste on repliikin tekstin SHA-1:n 12 ensimmäistä
 merkkiä (`Sfx.voice_key`); `assets/aanet/hakemisto.json` kertoo, mikä tiiviste on mikä repliikki. Soitto:
-`Sfx.speak(ryhmä, teksti)` (`audio.gd`); puhekuplat (`bubble.gd`, `voice`-ominaisuus tai "Päivi: "-etuliite) ja
+`Sfx.speak(ryhmä, teksti)` (`audio.gd`); puhekuplat (`bubble.gd`, `voice`-ominaisuus) ja
 dialogiruutu (`dialogue_box.gd`, puhujan nimi) kutsuvat sitä itse, joten uusi repliikki saa äänen ilman koodimuutosta.
 Puuttuva ääni on hiljaisuutta.
 
 Laatu: jokaisesta repliikistä tehdään kolme versiota, ja suomen puheentunnistus (wav2vec2) valitsee selvimmän, koska
-puhemalli sotkee välillä tavuja. Päivin huuto on jälkikäsittelyä (`puheaani.py HUUTO`): sävelkorko ylös
-WORLD-vokooderilla, jolloin äänen sointi säilyy, sekä kirkkaus ja puristus kuin huudossa. Malliäänen voimakas
-käsittely (sävelkorko, kirkkaus) teki puheesta sotkuista, joten huuto tehdään valmiiseen repliikkiin.
-Hiljaisuus leikataan alusta ja lopusta äänitteen oman huipun mukaan (`puheaani.py trim`): ffmpegin kiinteä
--45 dB:n raja leikkasi hiljaa loppuvan viimeisen tavun.
+puhemalli sotkee välillä tavuja.
 
 Äänten teko (macOS:llä Applen näytönohjaimella noin 20 s repliikki, Linuxilla CPU:lla hitaammin): asenna kerran
 `uv venv -p python3.11 ~/chatterbox && uv pip install -p ~/chatterbox/bin/python chatterbox-tts pyworld "setuptools<81"`.
@@ -205,14 +128,7 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
 
 ## Karttadata ja maasto
 
-- Kylän kartta: koko alueen tiet, rakennukset, metsät, pellot, suot ja vedet OpenStreetMapista
-  (`scripts/map_osm.gd`, generoitu `tools/kartta/kyla_osm.ps1`:llä); kota, lintutorni, K-Market ja Kiilinlammen
-  taukopaikka (grillikatos) OSM:n kohdissa. Käsin vain se, mitä OSM:ssä ei ole (Antinsuonkankaan laavu ja sen
-  polut) sekä pelin paikat. Maaston korkeuserot: Maanmittauslaitoksen 2 m
-  korkeusmalli (lehdet R4132H, R4134B, R4141G ja R4143A, CC BY 4.0, Kapsin peilistä) n. 5 m ruudukkona,
-  leivottu komennolla `godot --headless --path . -s tools/bake_terrain.gd`. Ylämäessä pyörä hidastuu, alamäessä
-  rullaa. Karttadatan lähteet ja päivitysohjeet: `tools/kartta/LUEMINUT.md` (työkalut sekä PowerShell- että
-  Python-versioina, jotka tuottavat samat tiedostot).
+- Karttadata: mökin ja Vaalan tiet, rakennukset, metsät ja vedet OpenStreetMapista, korkeudet Maanmittauslaitoksen 2 m korkeusmallista (CC BY 4.0). Lähteet ja päivitysohjeet: `tools/kartta/LUEMINUT.md`.
 ## Päivittäiset tilat
 
 Kun peliin tulee uusi toiminto, sen vaikutukset tiloihin kirjataan taulukkoon tiedostossa [tilat.md](tilat.md).
@@ -298,147 +214,6 @@ Läpimenotestin jäännös lasketaan ilman `deep_fade`a (`_raw_pen`), ja `Asento
 ja päälle). Kutsuja ajaa joka ruutu `Contact.pair_fit(a, pa, b, pb, move_b)` (vartalot erilleen siirtämällä b:tä vaakasuunnassa, IK-ketjujen
 loppupää liukuu pinnalle ja alkupää kiertää polea) -> `pair_contacts` (painumalaatikot kosketuskohtiin, enintään 6) -> `set_contacts`;
 `overlap_pairs` mittaa kapseliparien päällekkäisyyden ja `surface_point` antaa IK-kohteen kapselin pinnalta. Mittari:
-`tools/testit/aja.sh tscn tools/testit/hahmot_kontakti.tscn` (halaus Sinikan kanssa, iskut Juntin vatsaan, painiote) tulostaa vaiheen pahimman
-kapseliparin (`PARI <vaihe> <a>:<kapseli> <b>:<kapseli> <mm> (t)`, kuusi syvintä `PARIT`), kohteen raon pintaan (`KOHDE`: kämmenkapseli
-`Contact._pt_depth`illa ja kuvahetkellä kämmenen verkko toisen verkkoon, joka ratkaisee, koska hartialla kapseli on 2-6 cm verkon alla), ranteen kulman
-(`RANNE`, raja 70 astetta), jalkojen ja rinnan suunnan (`SUUNTA`), painuman luuttain ilman leviämistä (`PAINUMA`, luiset 0, muut enintään
-5 cm) sekä kapselimallin ja verkon eron hartioilla, vatsassa ja selässä (`MALLI`, tiedoksi; `MALLI <vaihe> <kuka> selka <kapseli>`:
-kapselin pinta - verkon uloin piste vartalokapseleilla kolmella asemalla ja suunnilla selästä kylkiin 0...±90°, ka/max/min ja selän ±30° max). Raja 1 cm: yli -> `TESTI VIKA`. Vaihe `vanha` (halaus
-kiinteillä kohteilla) ajetaan aina ja todistaa mittarin (`MITTARI`; ellei se ylitä rajaa, `TESTI VIKA mittari ei havaitse`); argumentti
-`vanha` ajaa halauksen vanhalla tavalla mittarin alla, jolloin VIKA-rivi on odotettu. Yksinäinen hahmo (toinen 30 m päässä) ei saa muuttua
-(`YKSIN`, raja 0,1 mm). Kuvat `<vaihe>_<hetki>_koottu.png` (iskut: ennen, osuma, palautuu). Halauksessa kädet ovat eri korkeuksilla,
-ettei käsivarsia tarvitse ristiin: Sinikan kädet päähahmon vyötärölle, päähahmon kädet Sinikan hartioiden yli (kyynärpäät ylhäällä). Painiote
-(Juntti leveäharteinen, joten hartiaote ei mahdu): päähahmon kämmenet Juntin kyljille (`spine_01`), Juntti tarttuu päältä päähahmon
-kyynärvarsista kyynärpään läheltä. Kämmenkohteet lasketaan samalla kämmensäteellä kuin tanssissa (`PariOte.palm_r`,
-muototaulu kämmenpuolelle), ja kädet asetetaan samalla `PariOte.hand_to`lla (avoin kämmen); iskuissa sormet ovat suorina iskun painolla
-(kämmenisku). `KOHDE`-rivi kirjaa säteen (`säde <mm> (pyöreä <mm>)`). Argumentit `hali`, `iskut` ja `paini` ajavat vain sen vaiheen (nopea
-kokeilu). `PROFIILI`-rivi tulostaa kummankin kämmenkapselin säteen ja pituuden ja vaatii vasemman ja oikean eron alle 2 mm; lisähahmo
-(päähahmon ulkonäkö, pituus 1,83 m, oma profiiliavain) mitataan ensimmäistä kertaa `Sitting_Idle`-asennossa ja merkitään `(istuen)`.
-
-**Tanssin suljettu ote:** `scripts/pari_ote.gd` (`PariOte.valssi`) asettaa tanssin `_hold`issa viejän selkäkäden (lyhyellä parilla
-vyötärölle; jos mikään selän kohta ei ulotu, esim. pelaajan maha välissä, lähimmän vartalokapselin pinnalle ulottuman päähän), seuraajan olkakäden ja vapaat kädet kämmen kämmentä vasten; kämmenkohde on pinta + `PariOte.palm_r` (kämmenpuolen säde
-muototaulusta). Vapaissa käsissä kämmenten keskukset (ei ranteet) ovat vastakkain, ja yhteinen kämmenten normaali kallistuu enintään
-30° (`KAMMEN_KALLISTUS`), jotta kummankin ranne pysyy suorempana. Raajojen ja kämmenen kapseleilla on muototaulu (`Contact._bin_table`: säde suunnan mukaan luun kehyksessä), joten
-kapselimalli seuraa ohutta kyynärvartta ja litteää kämmentä. Vartalokapseleilla (pelvis, spine_01-03) on napakoordinaattitaulu
-(`Contact._polar_table`, 5 asemaa x 12 sektoria; `_rad_polar`): säde on sektorin suuntaan lähtevän säteen osuma aseman poikkileikkauksen
-kuperaan verhoon (vartalon verkko ilman hiuksia, spine_03 katkaistuna hartioiden alle), joten selkäkäsi on selän pinnassa eikä hartioiden
-leveydessä. Taulu on elävä (`Contact._anchors`, `_live_polar`): solun säde on aseman keskeltä sektorin suuntaan lähtevän säteen kaukaisin osuma
-lepoverkon vartalokolmioihin, ja osuma tallennetaan ankkuriksi luupainoineen (`Pose.limb_points(..., weights, tris)`; vartalo, solisluut ja
-reidet). Nykyasennossa ankkurit siirretään samalla painotetulla luusiirrolla kuin verkko, ja säde luetaan sektorin ankkureista aseman kohdalta
-(iho liukuu akselia pitkin 1-6 cm). Välimuisti on kapseleittain hahmon metassa `live_polar` (avain = painoluiden asennot), ja aika kertyy
-laskuriin `Contact.stat_live_us` (`RUUTU`-rivi). Sektorien keskisuunnat ovat selästä ±15°, joten selkärangan uurre siltautuu (kämmen
-lepää lihasten päällä). `MALLI selka` mittaa painumattomasta verkosta ja tulostaa pahimman kohdan (t, kulma), saman eron verkon kolmion
-osumasta (`kolmio`) ja kulmittain 0/±15/±30° (0° on uurteen syvyys); `<pari>_lepo` mittaa lepoasennon ennen tanssia. Painumalla on yhteinen raja (`Elastic.press` ja `press.gdshaderinc`
-pitävät käytetyn painuman summaa, enintään `Elastic.MAX_LIMIT` 5 cm), joten päällekkäiset laatikot eivät painu yli rajan. Mittari:
-`tools/testit/aja.sh --kiintea tscn tools/testit/tanssi_kontakti.tscn [sinikka_seura|hilkka|annaliisa] [pois]` ajaa kolme paria vaiheissa alku,
-rata, horja (kompastus) ja loppu (kaikki tahdit osutuiksi) ja tulostaa `PARI`, `KOHDE` (selkä- ja olkakäsi, verkko ±1 cm etumerkillisenä:
-negatiivinen = käsi verkon sisällä), `SORMI`/`TOPPI` (viejän selkäkäden kämmen ja sormet seuraajan ihoon / paidan ulkopintaan:
-`Pose.limb_points` `shirt` lisää `shirt_puff`-pöyhennyksen paidan peittämille pisteille), `MALLI selka`, `KÄSI KÄDESSÄ`
-(kapselirako näytteistä kuten `_fit_chains` ja verkko ≤ 1 cm, kämmenet vastakkain ≤ −0,7), `RANNE` (≤ 70°), `SUUNTA` (jalat lantioon ja toisiinsa nähden, `jalkojen väli` > 0,
-horjahduksen kallistus asteina, rinnat vastakkain hartialinjoista), `MITTARI suunta` (pari käännettynä 180° antaa < 0,7: mittarin itsetarkistus),
-`LÄPI <vaihe> me <n> pari <n>` (`Asento.solids` horjassa ja lopussa, 0),
-`PAINUMA` (≤ 5 cm), `RUUTU` (ka ja p95 < 16,7 ms, seinäkellosta) ja `JÄÄNTEET` (0 lopetuksen jälkeen). Ajo on toistettava: testi siementää
-satunnaisuuden (`seed(258)` parin alussa: horjahdus ja repliikit), valitsee ensimmäisen kappaleen (`tanssi_game.gd song_index`) ja vie
-biisin kelloa ruuduista eikä soivasta musiikista (`frame_clock`); `--kiintea` tekee ruudun ajasta vakion. Kuvat `<pari>_<vaihe>_koottu.png`, `_jalat`, `_kadet`
-(vapaat kädet suurennettuna), `_selka` (viejän selkäkäsi suurennettuna) ja Sinikalla `_rinta`. `pois` ajaa ilman kontakteja (vertailu).
-`PARI`-rivi kertoo pahimman ruudun ja otteen painon w; `PARIRUUDUT` (alku) listaa ruuduittain `ruutu:w:syvin mm`, ja `ULOTTUMA` vertaa
-seuraajan olkakäden olka-kohde-väliä `PariOte.arm_len`iin ja kertoo kohteen korkeuden viejän kyynärpään yllä. Argumentti `nousu` ajaa
-ennen alkua vaiheen `<pari>_nousu` (w 0 -> 1 ruutu ruudulta ilman hyppyä), joka näyttää otteen nousun.
-
-**Kontaktit, otteet ja jalkaterät:** `PariOte.hand_to(..., open, from_out)`: `from_out = true` (valssin olkakäsi) vie kohteen nousussa
-pinnan normaalin suunnassa kohteen tasolle (kun w ≥ 0,5), jottei käsi nouse viejän olkavarren läpi. Kädet, jotka kiertävät vartalon taakse
-(halaus, selkäkäsi), nousevat suoraan. `hand_to` merkitsee kämmenen tarkoitukselliseksi kosketukseksi (`set_meta("kosketus_luut", {"hand_r": syy})`,
-`Character.clear_ik` poistaa); `Asento.solids` (`_chars_touch`) ei laske merkityn kämmenen ja sen sormien osumaa toisen hahmon pintaan
-läpimenoksi (kämmenen syvyys mitataan `KOHDE`-rivillä). Kämmenkapselin pituus otteessa (`open = 0`, sormet koukussa) seuraa sormenpäitä
-(`_hand_cap` [6] = lepoasennon sormenpäiden projektio, `_cap_ends`: 0,5-1,0 x pituus); avautuva käsi pitää lepopituuden. Jalkaterällä
-on kaksi kapselia (`_foot_cap`, raajamuodossa napataululla): `foot_l`/`foot_r` nilkasta päkiään ja varvaskapseli `ball_l`/`ball_r` päkiästä
-varpaankärkeen (`ball_leaf`; negatiivinen katkaisu jatkaa kapselia, jos varpaat ulottuvat pidemmälle). `_fit_chains` työntää jalkaketjun
-myös niistä (vaakasuunnassa) ja pitää kenkien väliin `FOOT_GAP` 6 mm (läpimenotarkistus laskee alle 5 mm:n verkot kosketukseksi);
-`pair_contacts` ohittaa ne (kengät eivät painu). `hahmot_kontakti` tulostaa `MALLI jalka` (verkko - lähempi kapseli kantapäässä, keskellä
-ja varpaissa, p90 ≤ 10 mm) ja `PROFIILI ... luun +Y vs akseli` (< 10°, napataulu olettaa akselin luun +Y:ksi) ja painissa `VIERAS` (viejän käsivarren syvin kohta Juntin jokaista kapselia vasten); painiotteessa Juntin sormet jäävät
-koukkuun (`open = 0`), ja kämmenen normaali kallistuu enintään 30°, kunnes ranne on ≤ 60°.
-
-**Kengät:** `scripts/shoes.gd` rakentaa kengän omaksi skinnatuksi verkoksi (luuston lapsi `Kengat`, meta `"kenka"`) jalkaterän
-lepoverkon poikkileikkauksista: kuori 3 mm ihon ulkopuolella, tasainen pohja (`TYPES[tyyppi].sole`) ja painot kolmesta lähimmästä
-vartalon kärjestä, joten kenkä taipuu päkiästä kuten iho. Tyypit (`Shoes.TYPES`, varjostimen `style`): `lenkkari` (0, valkoinen
-pohja), `kavelykenka` (2, matala suljettu varsi `top` 0,07, vaalea kumipohja, pyöreä leveä kärki, mokka `shoe_rough`) ja
-`tyokenka` (3, varsi nilkan yli `shaft`, turvakärkikupu, paksu tumma pohja); `paljas` = ei kenkää. Tyyppi valitaan
-`Shoes.type_for(look)`: `look.shoe` voittaa, muuten `shoes`-väri (vaaleat ja kirkkaat = `lenkkari`, muut `paljas` = vanha
-värjätty jalkaterä). Käyttäjät (`looks.gd`): mummot `kavelykenka`, Seppo ja Reijo (`Looks.SEPPO`/`REIJO`) `tyokenka`, pelaaja asun
-mukaan (tuulipuku `lenkkari`, hiihtohaalari `kuukenka`, farkut ja tyovaatteet `tyokenka`; kumisaappaat jalassa `Looks.boots != ""` kaikissa muissa paitsi hiihtohaalarissa, ks. alla), tanssijat Hilkka ja Anna-Liisa `kavelykenka`, Sinikka `sandaali`.
-Kumisaapas (#273, `style` 4): kaksi jäykkää osaa, matala kuori jalkaterän luissa ja leveä varsiputki (`shaft`, `rigid`,
-yläreuna ~0,24 m nilkasta) säären luussa; varren alareuna levenee 8 mm suun kohdalla, jotta alaosan suu jää sen sisään
-kaikissa asennoissa (`KENKA ... suu_ulkona`, `reisi_sisalla`). Lahje kavennetaan varren sisään (`shoe_top`). Väri tulee
-`shoes`-väristä (klassinen vihreä 0.13, 0.3, 0.14). Varsi ei jousta (käyttäjän päätös). Käyttäjät: Santtu, Hanhikiven kalastaja.
-Pitkävartinen nahkasaapas (`saapas`, `style` 5): sama kaksiosainen rakenne, varsi lähelle polvea (`top_k` 0,84), ohut tumma
-pohja ja pieni korko (`waist`), mattanahka, takasauma ja päärme; käyttäjät Esa ja Katja. Sandaali (`sandaali`, `style` 6, #273):
-ei kuorta, vaan tasainen korkkipohjalaatta (sama 23 mm nosto, ei jalkaterän kallistusta) ja hihnat ihon pinnassa
-(`_build_straps`: poikkileikkauksen kärkien kupera kuori = kiristetyn hihnan muoto; varvashihna, nilkkahihna ja kantahihna).
-Jalkaterä näkyy ihona (`character.gdshader foot_skin`), ja varpaankynnet lakataan (`nails`: varpaat erotellaan k-meansilla,
-väri `look.nails` tai `shoes`). Käyttäjät: Sinikka (punaiset; bikinissä ja aurinkoa ottaessa `paljas`, tanssiessa `sandaali`)
-ja Minttu (valkoiset). Nopea ajo vain näille: `aja.sh tscn tools/testit/kengat.tscn --e3` (`KENKA ... hihnat`).
-Saunassa ja uidessa paljas: `cutscene.gd sauna_look` poistaa `shoe`- ja `shoe_rough`-avaimet. #279: työkengän varsi on sama kaksiosainen jäykkä rakenne kuin kumisaappaassa (matala nilkkavarsi, `join` 0,09; vanha suun
-ääriviivasta noussut varsi jätti portaan). Kuukenkä (`kuukenka`, `style` 7, esikuva Moon Boot): pullea toppavarsi puoleen sääreen,
-paksu kyljille nouseva pohja, turkoosi nyöritys ja kiristysnyöri stopparilla (`cord_col`); pelaajan hiihtohaalari. Nauhakenkä
-(`nauhakenka`, `style` 1): oma lestimuoto, kenkä 4,5 cm jalkaa pidempi ja kärki kapenee vasta varpaiden edessä (`toe_room`,
-`toe_round`) ja madaltuu leveyttään nopeammin (`toe_flat` 1,8, esikuva oxford), ohut nahkapohja ja korko; huutokaupan
-Erkki. Työkengän nauhat ja koukut kullanruskea ja messinki (esikuva Caterpillar-turvakenkä); varren rako suuhun
-pienempi (`gap` 0,006, `wrap` 0,003 = varren pullistuma suun alla), ettei varsi näytä erilliseltä mansetilta. Kuukengän
-jalkaosa pulleampi (`toe_h` 1,35, `margin` 0,016); nyöritys vain varressa (jalkaosan kapealla kaistaleella se hajosi). Nopea ajo: `kengat.tscn --e4`. Tunnettu puute: kävelykengän suun
-kannessa kärjen päällä näkyy kuoppa (hyväksytty #272:ssa, syy tuntematon). Kengällä vartalon jalkaterä painuu varjostimessa 6 mm kengän
-sisään (`shoe_on`, rajataso `shoe_cut`), ja `Pose.limb_points` ohittaa piilotetut kärjet ja lukee kenkäverkon, joten kontaktiprofiili
-(`profile_key` päättyy tyyppiin), jalkalaatikko ja läpimenot mittaavat kenkää. Malli nousee seistessä pohjan verran (`_lift_sole` +
-meta `"pohja"`, `Character.shoe_sole`), ja `Pose.feet_to_floor` lisää sen `FOOT_H`:hon. Testi: `aja.sh tscn tools/testit/kengat.tscn`
-(`KENKA ... alin` ±5 mm, `iho_ulkona` < 0, kuvat ja vertailukuvat kuvakulmista ja kävelystä, `RUUTU` 24 hahmolla, `KENKA jakauma` tarkistaa yllä olevan jaon 25 riville (hahmot, asut, tanssijat ja saappaat jalassa), myös sauna ja uinti = paljas).
-Kuori kaavasta: jalasta mitataan asemittain vain mittakäyrät (keskiviiva, puolileveys, yläpuoliskon korkeus, suun raja), jotka
-tasoitetaan pituuden suunnassa tarpeen yläpuolelle (`_envelope`), ja jokainen poikkileikkaus on sama superellipsi (`_ring_at`,
-`SE_N`, alapuolisko `B_LOW`, alin piste tasan pohjan päällä). Mitään ei leikata renkaittain, joten kuoreen ei tule ryppyjä (vanha
-renkaittain litistetty ja skaalattu kuori rypisti pohjan yläreunan ja kärjen). Kärki: `toe_room` (15 mm) varpaiden edessä, rengas
-kutistuu kärkipisteen (`TOE_LOW`) ympäri superellipsinä (`TOE_N`): ylhäältä puoliellipsi, sivulta kaareva nokka; pohja kiertää
-kärjen samalla käyrällä `flare`-mitan edempänä. Kärkiosa on jäykästi päkiän luulla (`TOE_BLEND` ±15 mm sekoitus); pohjan alapinta
-nousee kärjessä `spring` (5 mm). Lähikuvat `<nimi>_edesta_lahi`, `_vino_lahi`, `_sivu_lahi`, `_ylhaalta_lahi` (`vertailu_karki_lahi`)
-ja `_vino_lahi_varjoton` (varjokartan sahalaita valon rajalla ei ole muotovika). Suu: kuoren yläreuna `collar` (12 mm) lahkeen alimman
-kärjen alla, ja suun yläpuolinen jalkaterä (meta `"suu"`) jää lahkeen värisenä näkyviin (`skin_outside` ohittaa sen). Kuvat:
-`<nimi>_paalta` (ylhäältä ilman vartaloa), `vertailu_karki` ja `vertailu_asut` (pelaaja, hiihtohaalari, Minttu helmassa).
-**Kumisaappaat ja `Looks.boots` (#274):** `scripts/kumisaappaat.gd` rakentaa kodin eteisen ja mökin (punaisen uunin vieressä) saapaspari-esineen umpinaisista paloista ja loftatusta jalkaosasta (pitkä matala kärki) vaalealle kuramatolle (`build`, maton koko parametrina, vihje `hint`; korkeus 0,375 m mitattu pelin saappaasta). `Looks.boots` (`""` tai `"jalassa"`) on staattinen muuttuja, jonka kirjoittaa vain `main.gd` (`_toggle_boots`/`_set_boots`, kuten hattu); `Looks.player()` asettaa sen ollessa asetettuna `shoe: kumisaapas` paitsi hiihtohaalarissa. Tallennus `pelaaja/saappaat`. Sisätilat lähettävät `acted("saappaat")`, ja E avaa valikon (`_toggle_boots`/`_on_boots_menu`: jalkaan, reppuun, tähän). Saappaat ovat yksi pari, joka odottaa kummallakin matolla: repussa `Saappaat.bag = "repussa"` (`kumisaappaat.gd`, tallennus `pelaaja/saappaat_repussa`), ja matoilla pari näkyy vain, kun se ei ole jalassa eikä repussa (`Saappaat.at_mat`). Vanhat tallennukset (`"koti"`/`"mokki"`) luetaan jalassa olevaksi. Repusta ja T:llä `_bag_boots` (repun tavara `kumisaappaat`, `use: saappaat`). Testit: `aja.sh scene saappaat`, `kengat.tscn` (jakauma), `hahmot_kontakti`/`tanssi_kontakti` argumentilla `saappaat`.
-**Satunnaisten joukkojen kengät (#274):** `Shoes.random_type(rng, age, female)` arpoo tyypin iän ja sukupuolen mukaan (vanha `kavelykenka`; nainen 40 % `sandaali`, muuten `lenkkari`; aikuinen mies 40 % `tyokenka`, muuten `lenkkari`; nuori mies `lenkkari`). Arpa on `hash(rng.state)`, joten rng:tä ei kuluteta ja joukkojen asettelu pysyy ennallaan; sama siemen antaa samat kengät (`vaala.gd _build_lava_crowd`, `lava_game.gd`).
-**Tanssijoiden kengät:** Hilkka ja Anna-Liisa `kavelykenka`, Sinikka `sandaali`. Eri tyypin pohjat eroavat enintään 3,3 mm (`KENKA ... pohja`: lenkkari ja kumisaapas 23,0, kävelykenkä 19,7-23,0, sandaali 21,5-22,5 mm), mikä ei rikkoisi otetta (raja 5 mm). `tanssi_kontakti --kiintea`: 7 löytöä sekä mainissa että muutoksen jälkeen (myös `saappaat`). Kun tulee uusia kenkätyyppejä, tarkista tanssijoiden korkeusero.
-**Ruutuaika:** `kengat.tscn` `RUUTU`-rivi on ohjelmistorenderöinnin luku. Kenkien GPU-ruutuaikaa (lava, seuraintalo; tavoite alle 16,7 ms) ei ole mitattu: pilviympäristössä ei ole näytönohjainta, joten mittaus on testaamatta ja jää käyttäjän koneelle.
-
-**Hiukset ja pää (elastiset):** hiukset ovat skinnattuja verkkoja oma varjostin `shaders/hair.gdshader` (painumasilmukka jaettu
-`shaders/press.gdshaderinc`-tiedostossa vartalon kanssa); painumaraja on 0,9 x etäisyys kallon pintaan (`CUSTOM0.w`), leviäminen suuntautuu
-pois pään keskuksesta (`press_origin`), ja latvat heilahtavat jousella (`hair_sway`, `CUSTOM0.x` paino). `Pose.limb_points(..., meshes)`:
-0 = vartalo ja hiukset, 1 = vain vartalo, 2 = vain hiukset (painuneina). `Contact.fit_back` mittaa selkänojalaatikon jalanjäljen kohdalta
-erikseen kallon (`Head`), niskan juuren (`neck_01`, raja 0), painumattomat hiukset ja hatun (`head_extras`): tavoite on litistynyt tukka
-(10 % paksuudesta + 1 mm) juuri nojassa. Hattu kallistuu ensin (`_tilt_hat`, enintään 0,5 rad etureunan ympäri), sitten kaula; nojan
-ylä- tai sivureunan yli menevä pää ei taivu nojan äärettömään tasoon (sen takia mitataan vain jalanjäljeltä). Janttu: kassin yläpinta
-lasketaan pään alimmasta jäykästä pisteestä ja kassi on painumakontakti (`janttu.gd _add_bag`). Pimeässä `crawler3d.disguise` värittää hiukset
-`hair_col`-uniformilla. Kokeilu: `tools/testit/hiukset.tscn` (Sinikka rantatuolilla pää nojassa: kallo, hiusten jäännös ja rako, hattu;
-`TESTI VIKA` -rivit). `Pose.sit`: korkea polvi (> 10 cm lonkan yläpuolella) yritetään saada alas siirtämällä jalkaterää (`_knees_down`);
-jos jalka menisi kappaleeseen (matala askelma), asento jää, ja kädet menevät polvien päälle (`hands_on_thighs`: kohde reidellä tai polvella
-niin, että olkapää yltää, sormet vaakaan).
-
-**Hyllyntä liikkeessä (rinnat, vatsa, pakarat):** jokaisella osalla on oma vaimennettu jousi (`Elastic.JIGGLE`: luu, piste, taajuus,
-vaimennus, vaakakiihtyvyyden osuus, suurin siirto): rinnat 3,5 Hz / ζ 0,12 (spine_03), vatsa 3,8 Hz / ζ 0,13 (spine_01, iso maha hyllyy kuten rinnat; pelaajalla belly 0,75, joten hyllyntä toimii kaikissa vaiheissa, joissa hahmo näkyy alle 35 m päässä: kävely, mopo, välianimaatiot, minipelit), pakarat ja reiden yläosa
-12 Hz / ζ 0,25 (pelvis). `Character._update_jiggle` ajaa jouset luun pisteen kiihtyvyydestä vain lähellä (LOD-väli 1, piilossa nollaan) ja
-syöttää siirrot uniformeina `jiggle_rinta/vatsa/pakara` (pehmeä raja tanh). Voimakkuus vartalosta (`Elastic.jiggle_gain`: bust, belly, bulk,
-curves); verteksipainot `CUSTOM1` (`Elastic.jiggle_weights`, vain paikasta). Siirto lisätään ennen painumaa, joten kontaktilaatikko pitää
-pinnan ulkona. `jiggle_debug = true` värittää painot (magenta rinta, syaani vatsa, vihreä pakara). Kokeilu: `aja.sh --video tscn
-tools/testit/sinikka_video.tscn` (HYLLYNTA-rivit lokissa, `_lahi.png`-vertailut samasta asennosta ilman hyllyntää, Juntti vatsana).
-
-**Rintamus (`bust`, naismalli):** `Character._bust` pullistaa rinnat ellipsoideiksi; arvo 1,4 asti (Mirkku) koko kasvaa
-tasaisesti, sen yli (Sinikka 2.7, DD hoikalla) kasvaa vain ulkonema eteen, ei leveys kylkien yli. Yli 1,4:llä
-`_subdivide_bust` tihentää pohjaverkon rinnan alueella kahdesti ennen muotoilua (muuten iso muoto on särmikäs ja
-lappubikinien reuna porrastuu). Mittaus: `aja.sh tscn tools/testit/sinikka_mitat.tscn [--bust=2.4,3.0]` (rinnan- ja
-alaympärys, ulkonema rintakehästä cm, MITAT-rivit lokissa; kuvat edestä, sivulta ja lähikuvat).
-
-Pullonkorkit (#290): `tools/testit/aja.sh scene korkit` (kalja antaa korkin, harvinaisuusjakauma, juhannuskorkit vain
-juhannuksena, voittokorkit, tallennus, kansiokuva, Korkki-Raimon vaihto ja kuva kirppiksellä, MM-korkin löytö, Päivin
-korkkiläpsy Vaalan lavan pihalla: panos, lyönti,
-lopetus ja kuvat).
-
-## Latausaika (lataus-testi)
-
 `tools/testit/aja.sh --ei-kuvia --kiintea tscn tools/testit/lataus.tscn <kansio> --ajastus` mittaa Vaalan latauksen (`LATAUS Vaala`, jaettuna rakennukseen, `_start_mopo`:on ja viiteen ensimmäiseen ruutuun) ja vaihekohtaiset ajat (`VAALA vaiheet`). Testi tallentaa yhden kuvan (`lataus.png`, Vaalan ensiruutu) tulostekansioon, joten `--ei-kuvia` ei ole pakollinen (se käy silti, jos kuvaa ei tarvita). Kylmä mittaus: poista ajon `HOME`:n `.local/share/godot/app_userdata/Normipäivä/cache`. Lisävalitsimet: `--avaintesti` (ajoalueen välimuistiavaimen kattavuus: syötteen muutos muuttaa maskin ja avaimen), `--tarkista-ajomaski` (välimuistista ladattu maski vs. laskettu), `--ei-valimuistia` (ohita ajomaskin levyvälimuisti `vaala_ajo`). Luvut ennen/jälkeen: työkansion `03-baseline.md`.
 
 ## Vaalan reitin vyöhyke (150 m)
@@ -488,7 +263,7 @@ animaation jälkeen). Käytössä oletuksena aikuisilla (pituus >= 1,5 m); `look
   Isoilla mahoilla (belly >= 0,6 tai sag) verkko tihennetään mahan alueella kerran (`_subdivide_belly`, sama kuin rinnoilla),
   koska pohjamallin 2,5 cm:n rivit venyvät huipulla 5 cm:n väleiksi ja siluetti näkyi monitahoisena.
 - Testi: `tools/testit/aja.sh tscn tools/testit/anatomia_kuvat.tscn [--osa=a|b|c|d] [--anat=0|1] [--luokka] [--anim=Idle]`
-  ottaa lähikuvat (kasvot, kädet, jalat, vartalo, 4 kulmaa) pelaajasta, Sinikasta, Päivistä ja Juntista ja tulostaa ANAT-rivit
+  ottaa lähikuvat (kasvot, kädet, jalat, vartalo, 4 kulmaa) pelaajasta ja Sinikasta ja tulostaa ANAT-rivit
   (jalan alin y, kämmenen ja jalan säteet, luokan 3 lepo-y). `--luokka` värjää jalkaterän luokan magentalla.
 - Kasvojen sävy (`look.face_match` = 1, vain Rasvanapin hahmot, `crawler3d.setup`): pohjatekstuurin pään ja kaulan iho on paljasta
   vartaloa tummempaa ja punaisempaa (`character.gdshader`: `face_match`-lohko luokan 0 haarassa): ihon värinen pikseli saa vartalon

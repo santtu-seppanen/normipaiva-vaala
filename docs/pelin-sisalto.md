@@ -7,14 +7,14 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 
 ## Pelin kulku
 
-- **Alku:** uusi peli alkaa Paapelin mökin kuistilta: Päivi ajoi pelaajan mökille asumaan ("Asu siellä, kunnes opit.").
+- **Alku:** uusi peli alkaa Paapelin mökin kuistilta ("Sinut jätettiin Paapelin mökin pihaan vain kassi mukana.").
   Peli tallentuu ja jatkuu aina mökin pihasta (`main.gd ALKU_TEKSTI`, `_alku_mokki`, `_resume_at_mokki`). Testikohtaukset
   (`--scene=`, `--shot=`) alkavat samoin mökiltä.
 - **Päivä:** kello kulkee, ja päivän tilat (stressi, nälkä, humala ym.) vaikuttavat pelaamiseen (ks. [tilat.md](tilat.md)).
   Yön raja sammuttaa pelaajan siihen, missä hän on: mökillä tuvan penkille, Vaalassa herätään Gasthausista tai mökiltä
   (Santtu hakee). Gasthausissa voi yöpyä kympillä, ja muuten nukutaan mökillä.
 - **WASTED:** jos kuolet (auto, juna, tappelu), uusi päivä alkaa lähimmästä turvapaikasta: Vaalassa Gasthausista tai
-  mökiltä. Päivi soittaa aamulla, ja pelaaja vastaa kännykkään pää painuksissa ("Kyllä kulta...").
+  mökiltä. Santtu soittaa aamulla, ja pelaaja vastaa kännykkään pää painuksissa.
 - **Kantaminen:** jalan jaksaa kantaa 12 kaljaa. Kalja kädessä kauppaan ei pääse (kauppias kieltää).
 - Esc avaa valikon: asetukset (grafiikan laatu, koko näyttö, V-Sync, renderöintiskaala, FOV, FPS-näyttö, leijuvat opasteet
   eli paikkojen ja hahmojen nimet (oletuksena pois), äänenvoimakkuudet, hiiren herkkyys, käänteinen Y, kameran
@@ -159,7 +159,7 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
 - **Riskit-sivu:** päiväkirjan seitsemäs välilehti (näppäin 7): velat, vihjeet, mittarit ja rivit. Riskit ovat omia osiaan
   (`scripts/rikos/`, `osa.gd`-pohja): **Velka** (V1: torin mopopojat antavat annoksen myyntiin luotolla, ja perintä alkaa
   Vaalassa), **Valeostaja** (V2: torille tulee joskus poliisi valeostajan hahmossa, ja siitä seuraa PIDÄTETTY) ja **Yliannos**
-  (S2: lääkkeen otot kerryttävät kuormaa; liika johtaa yliannokseen, ELVYTETTY, jolloin Santtu elvyttää ja Päivi soittaa).
+  (S2: lääkkeen otot kerryttävät kuormaa; liika johtaa yliannokseen, ELVYTETTY, jolloin Santtu elvyttää).
   Yliannos on vakava eikä vitsi: pelin loppuruudussa lukee "HUUMEET ON VAARALLISIA. OIKEASTI."
 
 ## Retket (taksilla Vaalan K-Marketilta)
@@ -275,9 +275,7 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   voimamittari, tilanne ja näppäinhatut asetusten näppäimistä.
 - **Juhannuskorkit** arpoutuvat vain juhannuksena (`_juhannus()`); muulloin arpa antaa tavallisen.
 - **Voittokorkki:** joka 25. kaljakorkin alla lukee "VOITIT PULLON", ja kassalla se vaihdetaan: kalja +1.
-- **Päivi ja kansio:** kerran päivässä, jos kansiossa on kuusi tai enemmän kaljakorkkia, Päivi laskee ne ääneen
-  puhelimessa ("Montako kaljaa tässä kansiossa on, häh?"); moraali laskee kaljakorkkien suhteessa limukorkkeihin.
-  Korkit-välilehden linkki piilottaa kansion, jolloin Päivi ei näe sitä.
+- **Piilotus:** Korkit-välilehden linkki piilottaa kansion ja tuo sen takaisin esiin.
 
 ## Normipäiväkirja: tehtävät, onnelliset loput ja legendaariset hetket (O)
 
@@ -294,7 +292,7 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   sivutehtävä, kun siitä on kerrottu. Uusista vihjeistä tulee ilmoitus "Päiväkirjaan tuli uutta". Tehtävän alla "→ näytä
   kartalla" asettaa kompassin: retkitehtävät osoittavat Vaalan K-Marketin taksitolpalle.
 - **Onnelliset loput** (päivä päättyy loppukohtaukseen): viinibileet, mökkibileet, savusaunan löylyt, Kesäillan valssi,
-  erämaan laavu, kolmiomittaus. Ilmoitus "ONNELLINEN LOPPU".
+  kolmiomittaus. Ilmoitus "ONNELLINEN LOPPU".
 - **Legendaariset hetket** (saavutukset, peli jatkuu): savusaunan löylyt, lavatanssit, karaokekuningas, kiihdytyksen voittaja
   sekä retkien legendat. Ilmoitus "LEGENDAARINEN HETKI". Loput-välilehdellä onnelliset loput vasemmalla ja legendaariset
   hetket oikealla, löytämättömät ???. Testi `--scene=paivakirja`.

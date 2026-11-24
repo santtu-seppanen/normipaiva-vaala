@@ -1,10 +1,10 @@
 extends Node3D
 ## Hahmojen anatomia (scripts/anatomia.gd): lähikuvat kasvoista, käsistä, jaloista ja vartalosta pelaajalle, Sinikalle,
-## Päiville ja Juntille, 4 kulmaa per osa, Idle-asennossa ja samalla kameralla kuin .claude/tyo/hahmot-anatomia/02-nykytila-kuvat.
+## Santulle ja Juntille, 4 kulmaa per osa, Idle-asennossa ja samalla kameralla kuin .claude/tyo/hahmot-anatomia/02-nykytila-kuvat.
 ## "$(tools/testit/godot.sh)" --path . --resolution 1280x720 tools/testit/anatomia_kuvat.tscn -- <kansio> [valinnat]
 ## Valinnat: --osa=a|b|c|d|kaikki (a kädet, b jalat, c kasvot, d vartalo; oletus kaikki),
 ##   --anat=0|1 (look.anat; 0 = ennen/jälkeen-vertailu, oletus 1), --anim=Idle|Walk|Sitting_Idle|Dance (oletus Idle),
-##   --hahmot=pelaaja,sinikka,paivi,juntti, --luokka (jalkaterän luokka 3 magentalla: mittaa sukkavuoto/raja),
+##   --hahmot=pelaaja,sinikka, --luokka (jalkaterän luokka 3 magentalla: mittaa sukkavuoto/raja),
 ##   --paljas=0 (ei shoe=paljas-avainta: vanha shoes-väri), --kengat (näytä kengät: look.shoe lenkkari).
 ## Tulostaa ANAT-rivit (jalan alin y, kämmenen ja jalan säteet, sormen ja varpaan paksuus) ja kuvat <hahmo>_<osa>_<kulma>.png.
 
@@ -22,7 +22,7 @@ var luokka := false
 var paljas := true
 var kengat := false
 var paaalasti := false  # osa c: ei lippistä eikä laseja (silmät ja kallo näkyviin)
-var names := ["pelaaja", "sinikka", "paivi", "juntti"]
+var names := ["pelaaja", "sinikka"]
 
 
 func _ready() -> void:
@@ -73,7 +73,6 @@ func _look(n: String) -> Dictionary:
 	match n:
 		"pelaaja": l = Looks.player()
 		"sinikka": l = Looks.sinikka_bikini()
-		"paivi": l = Looks.PAIVI.duplicate()
 		_: l = Looks.JUNTTI.duplicate()
 	if n != "sinikka":
 		if kengat:

@@ -15,7 +15,7 @@
   - "Bitten by the Rave Spider" – Woolly Jammoth, OpenGameArt (CC BY 4.0)
 - Junamatkan taustabiisi (`assets/music/slow_stride.ogg`, ravintolavaunun välikuva ja kuulokkeiden varasoittolista):
   "Slow Stride" – isaiah658, [OpenGameArt](https://opengameart.org/content/slow-stride) (CC0; maininta ei pakollinen).
-- Iskelmät ja lavamusiikki (`assets/music/iskelma/`, Päivin kännykkä ja Oulujärven lavan bändi): Kansalliskirjaston
+- Iskelmät ja lavamusiikki (`assets/music/iskelma/`, vanha kännykkä ja Oulujärven lavan bändi): Kansalliskirjaston
   [Raita](https://www.doria.fi/handle/10024/66373) – musiikkia vanhoilta äänilevyiltä, Public Domain. Uudelleenkoodattu
   (mono, MP3 48 kbps 22 kHz, hiljaiset alut pois); esittäjät, vuodet ja Doria-tunnisteet `scripts/iskelmat.gd`:ssä:
   Säkkijärven polkka (Willy Larsen 1928), Orpopojan valssi ja Kulkurin valssi (J. Alfred Tanner 1926),
@@ -35,10 +35,8 @@
   https://github.com/resemble-ai/chatterbox; malli upottaa ääniin kuulumattoman Perth-vesileiman) hahmojen
   malliäänten (`tools/aanet/malliaanet/`) pohjalta. Malliäänet ovat Googlen FLEURS-aineiston suomenkielisiä
   äänityksiä (fi_fi, testijoukko), lisenssi **CC BY 4.0** (https://huggingface.co/datasets/google/fleurs); muokattu
-  (leikattu, voimakkuus tasattu, Päivillä kolme yhdistetty). Päivi (`paivi.ogg`): 10194815671252164859,
-  18137089313608381153 ja 2700047567934299806; pelaaja 10772246021666258053; baarimikko 13934801708313451415; Ruukin
-  porukka 8545712725895207763; kapteeni 10781673539025773231; auton omistaja 8848259419208340883; Anna-Liisa
-  10830659772621843268; Helena 16131237497116072634; Marja 7335397981314150308; Liisa 2988836301653288389;
+  (leikattu, voimakkuus tasattu). Pelaaja 10772246021666258053; baarimikko 13934801708313451415; Ruukin
+  porukka 8545712725895207763; kapteeni 10781673539025773231; auton omistaja 8848259419208340883; Helena 16131237497116072634; Marja 7335397981314150308; Liisa 2988836301653288389;
   tarjoilija 16857047576276620248. Repliikkien valinnassa käytetty puheentunnistusmalli jonatasgrosman/wav2vec2-large-xlsr-53-finnish
   (Apache 2.0) ei päädy peliin.
 - Uudet repliikit, jotka `--aanisynteesi`-ajo tekee Macin `say`-äänellä (`tools/aanet/syntetisoi.sh`), ovat

@@ -1,5 +1,5 @@
 extends Control
-## Päivin heippalappu: päivän alun ohjeet keltaisena muistilappuna ruudun vasemmalla (vinossa, teippi yläreunassa,
+## Aamulappu: päivän alun ohjeet keltaisena muistilappuna ruudun vasemmalla (vinossa, teippi yläreunassa,
 ## käsialafontti, allekirjoitus; kauppalistan tuotteet värikynillä). Häipyy itsestään; show_note() korvaa edellisen.
 
 const PAPER := Color(1.0, 0.95, 0.55)
@@ -63,7 +63,7 @@ func _ready() -> void:
 
 ## Uusi lappu: rivit (tyhjät ohitetaan; "• " alkavat listana), allekirjoitus ja näkymisaika sekunteina.
 ## Rivi voi olla myös [teksti, väri]: kirjoitettu värikynällä (ohut tumma reunus, jotta keltainenkin erottuu).
-func show_note(lines: Array, sign := "– Päivi", seconds := 12.0) -> void:
+func show_note(lines: Array, sign := "– Santtu", seconds := 12.0) -> void:
 	for c in _box.get_children():
 		c.queue_free()
 	var first := true

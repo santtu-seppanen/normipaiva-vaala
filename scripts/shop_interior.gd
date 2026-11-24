@@ -31,8 +31,7 @@ const BREW := {"turbohiiva": ["turbohiiva", 4.90], "sokeri": ["sokeri 1 kg", 1.6
 const TARVIKE_SPOT := Vector3(-6.6, 0, 7.2)
 const TARVIKE := {"teippi": ["jeesusteippi", 4.90, 3], "nippu": ["nippusiteet 50 kpl", 2.50, 4],
 	"sahkoteippi": ["sähköteippi", 2.20, 2]}
-## Päivin hylly oikealla seinällä (kauppalistan muistipeli, #12): jokaisella tuotteella oma lokero, jossa kaikki
-## värit. Tuotteet maksetaan Päivin rahoilla. Tuote -> laatikon koko (muoto erottaa tuotteet toisistaan).
+## Tuote -> laatikon koko (muoto erottaa tuotteet toisistaan).
 const PRODUCTS := {
 	"tamponi": Vector3(0.1, 0.12, 0.07), "maito": Vector3(0.09, 0.24, 0.09), "ristikkolehti": Vector3(0.14, 0.02, 0.2),
 	"voi": Vector3(0.12, 0.06, 0.08), "jogurtti": Vector3(0.09, 0.1, 0.09), "tiskiaine": Vector3(0.07, 0.22, 0.05),
@@ -76,7 +75,7 @@ var stolen := false  # juoksukaljat: rahat ei riittäneet, kaljat ja viinat viet
 var cart := {}  # grillituotteet: avain -> hinta
 ## Moraali-tilan palkinto/haitta (main.gd _stat_effects): kassan loppusumman kerroin (0,9 / 1,1).
 var price_mult := 1.0
-var bag := {}  # Päivin hyllyn tuotteet: tuote -> väri
+var bag := {}  # (ei käytössä)
 var _sel := {}  # lokeron valittu väri: tuote -> värin indeksi
 var _items := {}  # tuote -> väri -> MeshInstance3D (valittu nostetaan esiin)
 var money := 20.0  # main päivittää ennen sisääntuloa
@@ -106,7 +105,6 @@ var _neighbor_spawned := false
 func _ready() -> void:
 	_build_room()
 	_build_checkout()
-	_build_paivi_shelf()
 	_build_alko()
 	walker = Walker.new()
 	walker.position = DOOR
@@ -287,7 +285,7 @@ Rahat ei riitä (%s / %s €): palauta tavaraa samaan hyllyyn, josta otit" % [_e
 
 ## Mistä mitäkin löytyy (vihje ja kauppiaan neuvo).
 func where_text() -> String:
-	return "Kaljat takaseinältä, grillitarvikkeet oven vierestä, teipit rautahyllystä, Päivin tuotteet oikealta seinältä" + \
+	return "Kaljat takaseinältä, grillitarvikkeet oven vierestä, teipit rautahyllystä" + \
 		(", Alko vasemmalta seinältä" if vaala and alko else "")
 
 
@@ -319,7 +317,7 @@ func pay() -> void:
 	paid.emit(total)
 
 
-## Omat ostokset (kalja, kori) jätetään tiskille, Päivin tavarat jäävät kassiin.
+## Omat ostokset (kalja, kori) jätetään tiskille.
 func leave_own() -> void:
 	has_beer = false
 	cart.clear()
@@ -327,7 +325,7 @@ func leave_own() -> void:
 	Sfx.play("rattle", -10.0, 0.8)
 
 
-## Maksamatta ulos: kaikki korin tavarat ja Päivin kassi lähtevät mukaan, kauppias tulee perään.
+## Maksamatta ulos: kaikki korin tavarat lähtevät mukaan, kauppias tulee perään.
 func _run_out() -> void:
 	stolen = true
 	has_paid = true
@@ -631,29 +629,6 @@ func _build_room() -> void:
 		l.omni_range = 12.0
 		l.light_energy = 0.25
 		add_child(l)
-
-
-## Päivin hylly oikealla seinällä: lokero per tuote, kaikki värit rivissä, nimikyltti hyllyn reunassa.
-func _build_paivi_shelf() -> void:
-	var n := PRODUCTS.size()
-	B.box(self, Vector3(0.8, 1.0, n), Vector3(SHELF_X, 0.5, SHELF_Z0 + n / 2.0), Color(0.85, 0.86, 0.88))
-	var head := B.sign_plate(self, "PÄIVIN HYLLY", Color(0.75, 0.2, 0.35), Color.WHITE, 0.3, 48, Color.WHITE)
-	head.position = Vector3(11.8, 2.4, SHELF_Z0 + n / 2.0)
-	head.rotation.y = PI / 2.0
-	var cols: Array = COLORS.keys()
-	for i in n:
-		var prod: String = PRODUCTS.keys()[i]
-		var z := SHELF_Z0 + i + 0.5
-		B.box(self, Vector3(0.84, 0.3, 0.03), Vector3(SHELF_X, 1.12, SHELF_Z0 + i), Color(0.7, 0.72, 0.74), false)
-		var tag := B.sign_plate(self, prod.to_upper(), Color.WHITE, Color(0.1, 0.1, 0.1), 0.1, 22, Color(0.75, 0.2, 0.35))
-		tag.position = Vector3(SHELF_X - 0.42, 0.85, z)
-		tag.rotation.y = PI / 2.0
-		_items[prod] = {}
-		var size: Vector3 = PRODUCTS[prod] * 1.5
-		for c in cols.size():
-			var mi := B.mesh(self, B.boxm(size), Vector3(SHELF_X - 0.15, 1.0 + size.y / 2.0, z - 0.38 + c * 0.19), COLORS[cols[c]])
-			mi.set_meta("y0", mi.position.y)
-			_items[prod][cols[c]] = mi
 
 
 func _build_checkout() -> void:

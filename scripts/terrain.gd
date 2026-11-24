@@ -25,7 +25,7 @@ static func ensure() -> void:
 	_loaded = true
 	var f := FileAccess.open(BIN, FileAccess.READ)
 	if f == null:
-		return  # ei Saloisten korkeusmallia: mökki ja Vaala käyttävät omia korkeuksiaan, tämä on tasainen 0
+		return  # ei korkeusmallia: mökki ja Vaala käyttävät omia korkeuksiaan, tämä on tasainen 0
 	nx = f.get_32()
 	nz = f.get_32()
 	origin = Vector2(f.get_float(), f.get_float())

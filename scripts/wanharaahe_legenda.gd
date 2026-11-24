@@ -1,14 +1,14 @@
 extends RefCounted
 ## Wanha Raahe -kävelykierros (#250 P8): viisi pysähdystä järjestyksessä, jokaisesta otetaan valokuva (retki_wanharaahe.gd).
-## Ovikuva (pysähdys 2) viedään Päiville kotiin: kerran, mielihyvä. Koko kierroksesta maine. Nimet ja vuodet "sanotaan"-muodossa, tarkistettava.
+## Koko kierroksesta maine. Nimet ja vuodet "sanotaan"-muodossa, tarkistettava.
 
 const MAINE := 2.0
 const OVIKUVA_MIELIHYVA := 8.0
 const STOPS := ["patsas", "ovet", "kauppiaantalo", "kuja", "makasiini"]  # kiertojärjestys
 
 var kuvat: Array = []  # otetut pysähdykset (id:t)
-var ovikuva := false  # ovikuva taskussa (ei vielä annettu Päiville)
-var annettu := false  # ovikuva annettu Päiville
+var ovikuva := false  # ovikuva otettu
+var annettu := false  # (ei käytössä)
 var valmis := false  # kaikki viisi kuvattu, palkkio annettu
 
 

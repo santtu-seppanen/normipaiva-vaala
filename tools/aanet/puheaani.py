@@ -1,16 +1,16 @@
 # Hahmojen repliikit avoimella puhemallilla (Chatterbox Multilingual, MIT, Resemble AI): malli matkii hahmon
 # malliäänen (tools/aanet/malliaanet/, lähteet docs/tekijanoikeudet.md) soinnin, suomeksi. Tiedostot samoilla nimillä
-# kuin pelin haku (assets/aanet/<paivi|muu>/<repliikin tiiviste>.mp3, ks. audio.gd voice_key), joten koodi ei muutu.
+# kuin pelin haku (assets/aanet/<muu|helena|...>/<repliikin tiiviste>.mp3, ks. audio.gd voice_key), joten koodi ei muutu.
 #
 # Jokaisesta repliikistä tehdään EHDOKKAAT versiota, ja niistä valitaan se, jonka suomen puheentunnistus
 # (wav2vec2-large-xlsr-53-finnish) kuulee lähimmäs tekstiä: puhemalli sotkee välillä tavuja, ja tämä karsii ne.
-# Sävy tehdään jälkikäsittelynä (ks. SAVY): Päivi on vihainen ja huutaa huutomerkkirepliikit, pelaaja on ripityksessä
+# Sävy tehdään jälkikäsittelynä (ks. SAVY): Santtu on vihainen ja huutaa huutomerkkirepliikit, pelaaja on ripityksessä
 # nöyrä ja muut hahmot iloisia.
 #
 # Asennus (kerran, erillinen ympäristö, ei pelin mukana):
 #   uv venv -p python3.11 ~/chatterbox && uv pip install -p ~/chatterbox/bin/python chatterbox-tts pyworld "setuptools<81"
 # Käyttö:
-#   ~/chatterbox/bin/python tools/aanet/puheaani.py [--ryhma paivi|muu|helena|...] [--vain "repliikki" ...] [--testi]
+#   ~/chatterbox/bin/python tools/aanet/puheaani.py [--ryhma muu|helena|...] [--vain "repliikki" ...] [--testi]
 #   ilman valintoja: kaikki hakemisto.json:n repliikit uudelleen (vanhat korvataan), sitten `godot --headless --import`.
 #   --vain: vain annetut repliikit (ryhmä --ryhma, oletus muu; lisätään myös hakemisto.json:iin)
 #   --ehdokkaat N: versioita repliikkiä kohden (oletus 3; heikoille repliikeille enemmän)
@@ -25,8 +25,7 @@ SR = 24000
 
 ## Hahmon malliääni ja puhetapa: exaggeration = tunteen voimakkuus (0,5 neutraali), cfg pienempi = vapaampi rytmi.
 HAHMOT = {
-	"paivi": {"ref": "paivi.ogg", "ex": 1.5, "cfg": 0.3},
-	"pelaaja_nolo": {"ref": "pelaaja.flac", "ex": 0.3, "cfg": 0.5},  # Päivin ripitys puhelimessa: hiljainen ja nöyrä
+	"pelaaja_nolo": {"ref": "pelaaja.flac", "ex": 0.3, "cfg": 0.5},  # Santun ripitys puhelimessa: hiljainen ja nöyrä
 	"pelaaja": {"ref": "pelaaja.flac", "ex": 0.8, "cfg": 0.4},  # junassa naisten seurassa: iloinen ja itsevarma
 	"helena": {"ref": "helena.flac", "ex": 0.7, "cfg": 0.3},  # junan Helena: flirttaileva, hidas ja lämmin
 	"marja": {"ref": "marja.flac", "ex": 0.9, "cfg": 0.4},
@@ -47,14 +46,13 @@ PUHUJAT = [
 	("Kas, täällähän on väkeä", "anna_liisa"),
 ]
 ## Sävy jälkikäsittelynä (puhemallin exaggeration yksin muuttaa ääntä vähän): [sävelkorko kertaa, intonaation laajuus
-## (1 = ennallaan, < 1 latteampi, > 1 eloisampi), ffmpeg-suodatin]. Päivi huutaa huutomerkkirepliikit ja puhuu muut
+## (1 = ennallaan, < 1 latteampi, > 1 eloisampi), ffmpeg-suodatin]. Santtu huutaa huutomerkkirepliikit ja puhuu muut
 ## kiukkuisesti; pelaaja on ripityksessä nöyrä (matalampi, latteampi, hitaampi, pehmeämpi); Helena
 ## flirttailee (hieman matalampi, eloisa, hidas ja lämmin); muut ovat iloisia (korkeampi, eloisampi, kirkkaampi).
 ## Auton omistaja ilman: hänen huutonsa oli käsiteltynä yhtä epäselvä.
 HUUTO_AF = "highshelf=f=1800:g=%.1f,acompressor=threshold=-22dB:ratio=5:attack=4:release=60:makeup=%.1f,alimiter=limit=0.95"
 ILO = [1.06, 1.35, "highshelf=f=2500:g=2,alimiter=limit=0.95"]
 SAVY = {
-	"paivi": ([1.3, 1.0, HUUTO_AF % (6.0, 7.0)], [1.15, 1.0, HUUTO_AF % (3.0, 4.0)]),
 	"pelaaja_nolo": ([0.93, 0.6, "atempo=0.9,highshelf=f=2500:g=-4,acompressor=threshold=-30dB:ratio=3:attack=5:release=80,volume=9dB,alimiter=limit=0.9"],) * 2,
 	"helena": ([0.95, 1.25, "atempo=0.92,lowshelf=f=250:g=2,highshelf=f=3000:g=-2,alimiter=limit=0.95"],) * 2,
 	"pelaaja": (ILO,) * 2, "marja": (ILO,) * 2, "liisa": (ILO,) * 2, "tarjoilija": (ILO,) * 2,
@@ -138,7 +136,7 @@ def apply_tone(y, level):
 
 def main() -> None:
 	ap = argparse.ArgumentParser()
-	ap.add_argument("--ryhma", default=None, help="paivi, muu tai hahmon oma ryhmä (esim. helena)")
+	ap.add_argument("--ryhma", default=None, help="muu tai hahmon oma ryhmä (esim. helena)")
 	ap.add_argument("--testi", action="store_true")
 	ap.add_argument("--vain", nargs="*", default=None)
 	ap.add_argument("--ehdokkaat", type=int, default=EHDOKKAAT)

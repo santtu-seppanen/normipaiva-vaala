@@ -1,63 +1,29 @@
 extends RefCounted
 ## Onnellisten loppujen kokoelma (#132): erilaiset onnelliset loput, kerrat ja ensimmäisen kerran päivä.
 ## Päiväkirjassa (journal.gd) näkyy "Erilaisia onnellisia loppuja X / Y" (löytämättömät ???) ja kaikkien loppujen
-## yhteismäärä. main.gd kirjaa lopun _ending(id):llä. Vanhat laskurit (jemma_endings, wine_endings) muunnetaan
-## ensimmäisellä latauksella.
-
+## yhteismäärä. main.gd kirjaa lopun _ending(id):llä. 
 ## Järjestyksessä: [id, nimi, kuvaus].
 const ENDINGS := [
-	["juhlat", "Juhlat autotallissa", "Kotijemmassa 24 kaljaa, ja kaverit kylään."],
-	["viinibileet", "Viinibileet", "Kotiviini kypsyi saavissa: Pekka, Arto ja Sinikka autotalliin."],
-	["laavu", "Laavulla kaljoilla", "Laavu vallattu, kalja auki Antinsuonkankaalla."],
-	["legendaarinen", "Legendaarinen normipäivä", "Nuotio, makkara ja kalja laavulla auringonlaskussa."],
 	["mokkibileet", "Mökkibileet", "Paapelin kotiviini, Santtu, Sinikka ja Korpi-Kalle. Herätys jostain krapulassa."],
-	["paapeli", "Paapeliin Pekan kyydillä", "Naapurin hommat tehty, avaimet löytyi, ja Volvo kaahaa mökille."],
 	["savusauna", "Savusaunan löylyt", "Korjattu savusauna, pehmeät löylyt ja järvi perään."],
 	["lavatanssit", "Lavatanssit Oulujärvellä", "Humppaveikot soitti, ja jalka nousi kuin nuorena."],
 	["karaoke", "Karaokekuningas", "Yleisö taputti, ja baarimikko tarjosi."],
 	["kiihdytys", "Kiihdytyksen voittaja", "Vaalantien suoralla mopopojat jäi toiseksi."],
-	["sahkopyora", "Sähköpyörä", "Ruuveilla, teipillä ja toivolla kasattu sähköpyörä kulkee."],
-	["tanssit", "Seuraintalon tanssit", "Saapasjalat soitti, ja tanssi sujui."],
-	["kinkku", "Bingon jättipotti", "Joulukinkku seuraintalon bingosta. Mummot ei anna ikinä anteeks."],
-	["tokolan_aarre", "Tokolan kauppiaan aarre", "Legenda todistettu: Aaro oli oikeassa."],
-	["sulon_pannu", "Vanhan Sulon pannu", "Kuparipannu nousi Pilkkarinnevalta, ja Sulo myönsi."],
-	["piirakkakuningas", "Lihapiirakkakuningas", "Reipparin ennätystauluun uusi nimi. Juntti ei usko."],
-	["eramaan_laavu", "Erämaan laavu", "Viitajärven laavulla nuotio, makkara ja kalja. Kukaan ei tiedä, missä oot."],
-	["uutiset", "Kymppiuutiset nauhalta", "Video ajastettu, kalja eteisen kaapista ja sohvalle. Päivi nukkuu jo."],
-	["aarnivalkea", "Isonvihan hopeat", "Lapinraunion aarnivalkea paloi oikean aarteen päällä. Hilkka oli oikeassa."],
-	["kertun_rauta", "Viimeisen sepän kirves", "Kertunkankaan legenda todistettu: Raimo oli oikeassa, ja Veikko tarjosi."],
-	["tekojarven_ukko", "Tekojärven Ukko", "18,4 kilon hauki täytettynä. Tauno itki vähän."],
-	["drakkar", "Drakkar Noir", "Ysärin legendaarinen tuoksu Railin kirppispöydältä. Puolikas pullo, ja koko Vaala haistaa."],
-	["palon_pyhimys", "Palon yön pyhimys", "Pieni puinen pyhimys palasi kirkkoon 1930-luvun palon jälkeen. Suvun nimi pysyi salassa, ja kynttilä sammui."],
-	["olavinmarkkinat", "Olavinmarkkinat palasivat", "Kauppias Skytän hopea löytyi 1616 vuoden taalereina. Olavi-pappa avasi markkinat, ja Pekka osti tervatuopin."],
-	["kuninkaan_tapuli", "Kuninkaan tapuli", "Kustaa III:n sinetöity piirustus löytyi tapulin palkista. Raahen museo vahvisti, ja Pekka tarjosi kierroksen."],
 	["pakkahuoneen_veistos", "Pakkahuoneen veistos", "Raahen Pakkahuoneen kadonnut veistos löytyi kellarin laatikosta, ja sanotaan, että kuraattori kantoi sen itse jalustalle."],
 	["hanhikiven_rajakivi", "Hanhikiven rajakivi", "Pyhäjoen Hanhikivi seisoo rannalla, ja tarina sen siirtämisestä elää. Kukaan ei voi todistaa mitään, ja hyvä niin."],
 	["peruskiven_kapseli", "Peruskiven kapseli", "Rojuniemen peruskiven eteen jäänyt kuparikapseli löytyi laatan alta. Sanotaan, että se on tarina, jonka vartija on kertonut kerran liikaa."],
 	["manamansalon_kirkko", "Manamansalon kivijalka", "Manamansalon hautausmaasaaren kivijalalla paloi kynttilä. Sanotaan, että ensimmäinen kirkko seisoi tässä, ja nimestä saa kiistellä."],
-	["kanttorin_virsi", "Kanttorin virsi", "Kanttorilan yösävel löysi nuottinsa: Sinikan kuoro lauloi virren seuraintalolla, ja urut vaikenivat."],
-	["porron_kyltti", "Pörrön muistokyltti", "Pojat saivat hamsterilleen muistokyltin Lemmikki Enkelien lehtoon, eivätkä heitä enää kiviä. Setä on ihan ok."],
-	["ukko_vapaa", "Ukko vapaaksi", "Tekojärven Ukko ui takaisin ladon raunioille. Tauno tarjosi kahvit."],
-	["mirkku", "Mirkun teltassa", "Päivin kukkakimppu Mirkulle, nuotio laavulla ja kesäyö teltassa. Päivi luulee, että olit kalassa."],
-	["minttu", "Kolmiomittaus", "Kolme ympyrää, kolme lahjaa ja Mintun pimennetty olohuone. Esa paistoi aamulla mansikkaletut."],
-	["pentin_kyyti", "Pentin kyydissä", "PENTIN BANGBUS keinui parkkipaikalla humpan tahtiin. Mitä tapahtui, jää Pentin ja verhojen väliin."],
-	["pentin_kiertue", "Pentin kiertueella", "Kajaani, Kuhmo ja Suomussalmi yhdessä yössä PENTIN BANGBUSILLA. Päivi luulee, että olit kalassa."],
 	["katja", "Kolmiomittaus Vaalassa", "Sivikki, harppi ja Katjan rivitalo aseman takana. Tero valitti verottajasta vielä aamukahvilla."],
-	# Luku 6 (#326): kesäheila -96 -huipennuksen loput (main.gd _kesaheila_*) ja legendaarinen hetki kummassakin.
-	["kulissit", "Kulissit kunnossa", "Kesäheila -96 oli Päivi. Naurettiin yhdessä, ja aamulla kerma ja mansikat syötiin keittiössä."],
-	["avoin_pelikortti", "Avoin pelikortti", "Kaikki kortit pöytään: sinun syntisi ja Päivin Zabukin tanssit. Kukaan ei lähtenyt."],
 	["rasytuppi", "Räsytuppi", "Kaverit pantiin tuppeen kalsareissa naisen olohuoneessa. Kortit jäivät pöydälle, kalsarit päälle."],
 	["lettukunkku", "Lettukunkku", "Eniten kermalettuja minuutissa naisen pöydässä. Voittaja nuoli vatkaimen."],
 	["loylykunkku", "Löylykunkku", "Viimeisenä lauteilla, kun kaverit pakenivat pyyhkeet kourassa. Pyyhe putosi, ego ei."],
 	["sivikkidisko", "Sivikki-disko", "Pihadisko Sivikin bassojen tahtiin. Katja tanssi sinun kanssasi, ja Timon akku loppui."],
 	["karaokekunkku", "Karaokekunkku", "Olohuoneen karaokessa parhaat pisteet rivoimmalla laululla. Naapurit kuulivat sanat."],
-	["kesaheila", "Kesäheila -96", "Kolme ympyrää leikkasi oman kodin. Ovella seisoi Päivi kerman ja mansikoiden kanssa."],
 ]
 
-## Oikeat onnelliset loput: päivä päättyy loppukohtaukseen (juhlat tallissa, viinibileet, laavu). Muut ovat
+## Oikeat onnelliset loput: päivä päättyy loppukohtaukseen (mökkibileet). Muut ovat
 ## legendaarisia hetkiä: saavutuksia, joiden jälkeen peli jatkuu.
-const LOPUT := ["juhlat", "viinibileet", "laavu", "legendaarinen", "mokkibileet", "eramaan_laavu", "uutiset", "mirkku",
-	"minttu", "katja", "pentin_kiertue", "kulissit", "avoin_pelikortti"]
+const LOPUT := ["mokkibileet"]
 
 var counts := {}  # id -> kerrat
 var first_day := {}  # id -> päivä, jolloin saatu ensimmäisen kerran
@@ -110,16 +76,10 @@ func save_to(cfg: ConfigFile) -> void:
 
 
 ## Lataus; ilman tallennettua kokoelmaa vanhat laskurit muunnetaan (päivää ei tiedetä: 0).
-func load_from(cfg: ConfigFile, jemma_endings: int, wine_endings: int) -> void:
+func load_from(cfg: ConfigFile) -> void:
 	if cfg.has_section_key("loput", "kerrat"):
 		counts = cfg.get_value("loput", "kerrat", {})
 		first_day = cfg.get_value("loput", "eka_paiva", {})
 		return
 	counts = {}
 	first_day = {}
-	if jemma_endings > 0:
-		counts["juhlat"] = jemma_endings
-		first_day["juhlat"] = 0
-	if wine_endings > 0:
-		counts["viinibileet"] = wine_endings
-		first_day["viinibileet"] = 0

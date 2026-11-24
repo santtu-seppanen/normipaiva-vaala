@@ -1,6 +1,6 @@
 extends Node
 ## Valcon kuulokkeet (#15): löytyvät autotallin työkalukaapin päältä pölyisestä pahvilaatikosta. Päässä ollessaan
-## ympäristöäänet (linnut, varikset, koirat, tuuli) vaimenevat selvästi ja kaikki muut äänet (Päivin auto, poliisi,
+## ympäristöäänet (linnut, varikset, koirat, tuuli) vaimenevat selvästi ja kaikki muut äänet (poliisi,
 ## juntti) kuuluvat heikommin ja tunkkaisemmin: kuulokkeissa on riskinsä. Samalla soi soittolista: Suno-biisit
 ## kansiosta MUSIC_DIR (ogg/mp3/wav, lataa omasta Suno-soittolistasta), tai jos kansio on tyhjä, pelin omat biisit.
 ## Ruudun vasemmassa alakulmassa näkyy soiva biisi. main.gd: found tallennukseen, toggle() ja next() näppäimistä.
