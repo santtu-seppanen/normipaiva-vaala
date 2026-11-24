@@ -1,10 +1,9 @@
-# Normipäivä Saloisissa
+# Normipäivä Vaalassa
 
-GTA-tyylinen 3D-peli: aja pyörällä Järvikuja 1:stä K-Marketille, osta kuutonen ja aja kotiin.
-Matkalla vaanii vaimo Päivin punainen Hyundai, kassalla harmaapäät laskevat kolikoita, naapurin Anna-Liisa
-voi käräyttää ja paikallinen juntti (Raahen karateklubin perustaja) haastaa Street Fighter -tappeluun.
+3D-peli Vaalan Neittävästä: Päivi ajaa pelaajan Paapelin mökille asumaan. Tee Santun hommia, lämmitä savusauna,
+aja mopolla Vaalaan Siitariin, lavatansseihin ja K-Marketille, ja kokeile retkiä taksilla.
 
-![Normipäivä Saloisissa](juliste.png)
+![Normipäivä Vaalassa](juliste.png)
 
 ## Pelaa
 
@@ -21,11 +20,10 @@ Loki: `%APPDATA%\Godot\app_userdata\Normipäivä\logs\godot.log`.
 
 ## Lyhyesti
 
-- Saloisten kylä OpenStreetMapista: kauppareissu pyörällä, Päivin kauppalista värikynillä ja kaljajemmat.
-- Vaarat: Päivin punainen Hyundai, naapurin Anna-Liisa, juntti ja mummot kettukarkkeineen.
-- Tarina "Paapeliin pääsee, kunhan…" ja sen jatko: Paapelin mökki, mopolla Vaalaan ja junalla kotiin.
-- Kymmeniä minipelejä: marjat, nurmikko, sahaus, kalastus, kädenvääntö, tanssit, bingo, Street Fighter -tappelut…
-- Kylän legendat, sivutehtävät ja onnelliset loput Normipäiväkirjassa (O).
+- Paapelin mökki ja Vaala OpenStreetMapista: Santun hommat, savusauna, kalastus, metsästys ja marjastus.
+- Mopolla Vaalaan: Siitari, Zabukin pihan kiihdytykset, Oulujärven lava, K-Market Tervaportti, asema ja satama.
+- Kymmeniä minipelejä: sahaus, kalastus, kädenveto, karaoke, tanssit, tikat, pingis, Street Fighter -tappelut…
+- Retket taksilla (Raahe, Kajaani, Kuhmo, Hanhikivi ym.), sivutehtävät ja onnelliset loput Normipäiväkirjassa (O).
 
 ## Ohjaus lyhyesti
 

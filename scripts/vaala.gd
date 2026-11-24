@@ -4012,7 +4012,7 @@ func _tori_prep() -> void:
 ## Rautatieasema radan varressa Siitarin kaakkoispuolella, liikenneympyrästä oikealle Ratatietä ja aseman ajotietä
 ## (vaala_keskusta.py place_station; oikea asema jää piirtämättä): keltainen puinen asemarakennus valkoisine
 ## nurkkalautoineen ja ikkunanpuitteineen, punainen harjakatto, laiturin puolella katos, VAALA-kyltti, betonilaituri
-## valkoisella reunaviivalla, penkit ja valaisimet sekä asemaraiteen puskimet. Ovi päädyssä (E: junalla Saloisiin).
+## valkoisella reunaviivalla, penkit ja valaisimet sekä asemaraiteen puskimet. Ovi päädyssä (E: laiturille, juna ei enää vie Saloisiin).
 ## Lisäksi Vaalantien liikenneympyrä: asfalttirengas ja reunakivetty nurmisaareke.
 var station_door := Vector3.ZERO
 var station_plat := Vector3.ZERO  # laiturin keskikohta (aikataulun juna pysähtyy tähän)
@@ -4130,7 +4130,7 @@ func _build_station() -> void:
 	var u := clampf(Vector2(station_back.x - pc.x, station_back.z - pc.y).dot(Vector2(pax.x, pax.z)), -PL / 2.0 + 3.0, PL / 2.0 - 3.0)
 	var bp := Vector2(pc.x, pc.y) + Vector2(pax.x, pax.z) * u
 	station_board = Vector3(bp.x, h(bp.x, bp.y) + 0.3, bp.y)
-	doors.append({"id": "laituri", "pos": station_board, "out": -dout, "r": 7.0, "walk": true, "hint": "laiturille", "text": "Odota junaa Saloisiin"})
+	doors.append({"id": "laituri", "pos": station_board, "out": -dout, "r": 7.0, "walk": true, "hint": "laiturille", "text": "Laituri"})
 	# Narkkarin rahakätkö ratapölkkypinon alla radan varressa, kuivalla maalla (main.gd piilottaa oven, kunnes paikka
 	# on kuultu odotussalissa).
 	if train != null:

@@ -2,7 +2,6 @@ extends CanvasLayer
 ## Alkuvalikko, taukovalikko (Esc) ja asetukset: grafiikka, ääni, ohjaus. Tekijät.
 ## Peli on pysäytetty valikon ollessa auki; alkuvalikon taustalla kamera kiertää Järvikujaa.
 
-const M := preload("res://scripts/map_data.gd")
 const SAVE_PATH := "user://normipaiva.cfg"  # automaattitallennus (Jatka peliä)
 const SLOTS_N := 5  # omat tallennuspaikat automaattitallennuksen lisäksi: user://tallennus_<n>.cfg
 const YELLOW := Color(1.0, 0.8, 0.1)
@@ -69,7 +68,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif _mode == "sub_pause":
 				open_pause()
 			get_viewport().set_input_as_handled()
-		elif game != null and game.state in ["ulkona", "in_shop", "in_mokki", "in_home", "in_garage", "minigame"] and not game._paper.visible \
+		elif game != null and game.state in ["ulkona", "in_shop", "in_mokki", "minigame"] and not game._paper.visible \
 				and not game._inventory.visible and not game._journal.visible and not game._matkaopas.visible \
 				and get_tree().get_nodes_in_group("esc_lopettaa").is_empty():  # minipelin Esc lopettaa pelin
 			open_pause()
@@ -79,7 +78,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if _menu_cam != null and _menu_cam.current:
 		_cam_t += delta
-		var c: Vector3 = M.w(M.HOME_BUILDING)
+		var c: Vector3 = game.mokki.global_position + Vector3(0, 0, 0)
 		var a := _cam_t * 0.08
 		_menu_cam.global_position = c + Vector3(cos(a) * 28.0, 9.0, sin(a) * 28.0)
 		_menu_cam.look_at(c + Vector3(0, 2.0, 0), Vector3.UP)
@@ -97,9 +96,8 @@ func open_main() -> void:
 		game.add_child(_menu_cam)
 	_menu_cam.current = true
 	game._hud.visible = false
-	Sfx.music_play()
 	var has_save := FileAccess.file_exists(SAVE_PATH)
-	_title("NORMIPÄIVÄ", "S A L O I S I S S A")
+	_title("NORMIPÄIVÄ", "V A A L A S S A")
 	_button("Jatka peliä" if has_save else "Aloita peli", close)
 	if has_save:
 		_button("Uusi peli", _confirm_new)

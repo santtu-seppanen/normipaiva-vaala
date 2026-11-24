@@ -8,7 +8,7 @@ extends RefCounted
 
 const Tanssibiisit := preload("res://scripts/tanssibiisit.gd")
 const DIR := "res://assets/music/iskelma"
-const SAAPASJALAT := "Saloisten Saapasjalat"
+const SAAPASJALAT := "Saapasjalat"
 const SONGS := [
 	{"file": "01_Sakkijarven_polkka", "title": "Säkkijärven polkka", "artist": "Willy Larsen", "year": 1928, "bpm": 128.0, "doria": 66409},
 	{"file": "02_Orpopojan_valssi", "title": "Orpopojan valssi", "artist": "J. Alfred Tanner", "year": 1926, "bpm": 104.0, "doria": 66566},
@@ -43,7 +43,7 @@ static func available() -> Array:
 	return out
 
 
-## Saloisten Saapasjalkojen biisit (tanssibiisit.gd: seuraintalon tanssit) kuten SONGS-rivit ja "path"; lava = vain
+## Saapasjalkojen biisit (tanssibiisit.gd: seuraintalon tanssit) kuten SONGS-rivit ja "path"; lava = vain
 ## lavabändin toivelistalle merkityt. Jukeboksi, Päivin kännykkä ja lavabändi; ei mykkäelokuvan 78-levyksi.
 static func saapasjalat(lava := false) -> Array:
 	var out := []

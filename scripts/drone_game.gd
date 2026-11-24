@@ -16,7 +16,6 @@ signal finished(result: String)  # "landed" | "crashed"
 
 const B := preload("res://scripts/build.gd")
 const Terrain := preload("res://scripts/terrain.gd")
-const M := preload("res://scripts/map_data.gd")
 
 const SPEED := 11.0
 const SPORT := 19.0
@@ -99,10 +98,6 @@ func _ready() -> void:
 	_buzz.volume_db = -20.0
 	body.add_child(_buzz)
 	_buzz.play()
-	if not in_bounds.is_valid():
-		for p in M.PLAY_AREA:
-			_play_poly.append(M.w2(p))
-		in_bounds = func(p: Vector2) -> bool: return Geometry2D.is_point_in_polygon(p, _play_poly)
 	_saved_fps = CamCtl.fps
 	CamCtl.fps = true
 	CamCtl.need_mouse = true

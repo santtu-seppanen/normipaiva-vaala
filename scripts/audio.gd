@@ -105,8 +105,7 @@ func stream(sound: String) -> AudioStream:
 # Pelin biisi (esim. Sunolla tehty) tiedostoon assets/music/normipaiva.ogg/.mp3/.wav.
 # Soi päävalikossa ja onnellisissa lopuissa; jos tiedostoa ei ole, mitään ei soi.
 
-const MUSIC_FILES := ["res://assets/music/normipaiva.ogg", "res://assets/music/normipaiva.mp3",
-	"res://assets/music/normipaiva.wav"]
+const MUSIC_FILES: Array[String] = []  # tunnarin biisi poistettu (Vaala-peli); Rasvanapin biisi on tanssibiiseissä
 const MUSIC_DB := -4.0
 ## Junan ravintolavaunun taustabiisi: "Slow Stride" (isaiah658, CC0; docs/tekijanoikeudet.md).
 const SONG_JUNA := "res://assets/music/slow_stride.ogg"

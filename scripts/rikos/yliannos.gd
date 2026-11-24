@@ -308,7 +308,7 @@ func aloita() -> void:
 	var wp: Vector3 = r.center() + lp
 	holder = Node3D.new()
 	holder.name = "YliannosTeini"
-	game.world.add_child(holder)
+	game.add_child(holder)
 	holder.global_position = Vector3(wp.x, T.h(wp.x, wp.z), wp.z)
 	holder.rotation.y = r.rotation.y + 0.9  # pää vinottain kaukalosta poispäin
 	teini = build_teen(holder)
@@ -466,7 +466,7 @@ func _ambulanssi_tulee() -> void:
 	var p := _ambu_paikka()
 	ambu = Node3D.new()
 	ambu.name = "Ambulanssi"
-	game.world.add_child(ambu)
+	game.add_child(ambu)
 	ambu.global_position = Vector3(p.x, T.h(p.x, p.z), p.z)
 	var to := teini.global_position - ambu.global_position
 	ambu.rotation.y = B.yaw_to(-to) if to.length() > 0.1 else 0.0  # takaovet (+Z) poikaa kohti

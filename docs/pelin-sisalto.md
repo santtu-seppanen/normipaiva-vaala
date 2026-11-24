@@ -5,6 +5,9 @@
 Kaikki, mitä Saloisissa, Paapelin mökillä, Vaalassa ja Raahessa voi tehdä. Ohjaus: [ohjaus.md](ohjaus.md),
 päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md).
 
+> **Huom. (normipaiva-vaala):** Saloisten kartta, koti, K-Market, Päivin vaarat, seuraintalo ja kylän legendat on poistettu koodista.
+> Tämän tiedoston Saloisia koskevat osat ovat vanhentuneita ja odottavat siivousta; pelin sisältö on mökki, Vaala ja retket.
+
 ## Mitä pelissä voi tehdä
 
 - **Alku (normipaiva-vaala):** uusi peli alkaa Paapelin mökin kuistilta: Päivi ajoi pelaajan mökille asumaan

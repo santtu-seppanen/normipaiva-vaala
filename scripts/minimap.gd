@@ -2,7 +2,6 @@ extends Control
 ## GTA-tyylinen tutka: pelaaja keskellä, pohjoinen ylös, näyttää ympäristön RANGE metrin säteellä.
 ## Tiet, metsät, pellot, vesistöt, Päivi, tavoite ja laavu. Kaukana olevat merkit näytetään reunalla.
 
-const M := preload("res://scripts/map_data.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 
 const SIZE_PX := 210.0
@@ -15,7 +14,6 @@ var player: Node3D
 var wife: Node3D
 var police: Node3D  # jahtaava poliisiauto: sininen pylpyrä, kun Päivi on punainen
 var nimismies: Node3D  # jalan jahtaava nimismies (Vaala, mökki): sama pylpyrä
-var world: Node3D
 var bike: Node3D  # näytetään kun liikutaan jalan
 var mokki: Node3D
 var game: Node  # main.gd: cache_markers()
@@ -45,8 +43,6 @@ class _Painter extends Control:
 		fn.call(self)
 
 
-var _village_tex: Texture2D
-var _village_origin := Vector2.ZERO  # tekstuurin vasen yläkulma maailman metreinä
 var mokki_forage: Array = []  # Santun kertomat marja- ja sienipaikat (main.gd), tyhjä = ei näytetä
 var _mokki_tex: Texture2D
 var _mokki_origin := Vector2.ZERO  # tekstuurin vasen yläkulma mökin karttametreinä (Mokki.to_map2)
@@ -66,7 +62,6 @@ func _ready() -> void:
 	size = custom_minimum_size
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bake_village()
 
 
 func _process(_delta: float) -> void:
@@ -75,64 +70,6 @@ func _process(_delta: float) -> void:
 
 func _w(v: Vector3) -> Vector2:
 	return (Vector2(v.x, v.z) - _origin) * _k + _center
-
-
-func _px(p: Vector2) -> Vector2:
-	return (M.w2(p) - _origin) * _k + _center
-
-
-func _pts(arr: Array) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for p in arr:
-		out.append(_px(p))
-	return out
-
-
-## Kylän staattinen kartta tekstuuriksi (kerran käynnistyksessä): kattaa koko pelialueen ja reunalle FAR_RANGE + 10 m
-## marginaalin, jotta leike ei koskaan ulotu tekstuurin ulkopuolelle.
-func _bake_village() -> void:
-	var pad := FAR_RANGE + 10.0
-	var lo := M.w2(M.MAP_MIN) - Vector2(pad, pad)
-	var hi := M.w2(M.SIZE) + Vector2(pad, pad)
-	_village_origin = lo
-	var tex_size := Vector2i(((hi - lo) * TEX_SCALE).ceil())
-	var tp := func(p: Vector2) -> Vector2:
-		return (M.w2(p) - lo) * TEX_SCALE
-	var wscale := TEX_SCALE / _k  # viivanleveys: lopullinen leveys pysyy samana, kun tekstuuri pienennetään
-	var paint := func(c: Control) -> void:
-		var pts := func(arr: Array) -> PackedVector2Array:
-			var out := PackedVector2Array()
-			for q in arr:
-				out.append(tp.call(q))
-			return out
-		c.draw_rect(Rect2(Vector2.ZERO, Vector2(tex_size)), Color(0.35, 0.45, 0.28, 0.9))
-		for f in M.FIELDS:
-			c.draw_colored_polygon(pts.call(f), Color(0.62, 0.6, 0.38, 0.95))
-		for f in M.FORESTS:
-			c.draw_colored_polygon(pts.call(f), Color(0.2, 0.32, 0.16, 0.95))
-		for cl in M.CLEARINGS:
-			c.draw_colored_polygon(pts.call(cl), Color(0.35, 0.45, 0.28, 0.95))
-		for b in M.BOGS:
-			c.draw_colored_polygon(pts.call(b), Color(0.45, 0.43, 0.3, 0.95))
-		for w in M.WATER:
-			c.draw_colored_polygon(pts.call(w), Color(0.3, 0.5, 0.75))
-		for st in M.STREAMS:
-			c.draw_polyline(pts.call(st), Color(0.3, 0.5, 0.75), 1.5 * wscale)
-		for r in M.ROADS:
-			var col := Color(0.88, 0.88, 0.85)
-			var width := 2.0
-			match r.type:
-				"highway":
-					col = Color(0.95, 0.8, 0.2)
-					width = 4.0
-				"road":
-					width = 3.0
-				"path":
-					col = Color(0.85, 0.7, 0.5)
-					width = 1.5
-			c.draw_polyline(pts.call(r.pts), col, width * wscale)
-		c.draw_polyline(pts.call(Array(M.railway())), Color(0.15, 0.13, 0.12), 2.5 * wscale)  # rata
-	_village_tex = await _render(tex_size, paint)
 
 
 ## Piirtää paint-kutsun SubViewportissa kerran ja palauttaa valmiin tekstuurin.
@@ -178,28 +115,7 @@ func _draw() -> void:
 	if mokki != null and player != null and _near_mokki():
 		_draw_mokki()
 		return
-	if _village_tex != null:
-		var src := Rect2((_origin - _village_origin) * TEX_SCALE - Vector2.ONE * range_m * TEX_SCALE, Vector2.ONE * 2.0 * range_m * TEX_SCALE)
-		_draw_tex_region(_village_tex, src, Color(0.35, 0.45, 0.28, 0.9))
-	else:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.35, 0.45, 0.28, 0.9))
-	_marker(_px(M.HOME_ZONE), Color(0.3, 1.0, 0.4), "K")
-	_marker(_px(M.SHOP_ZONE), Color(1.0, 0.5, 0.0), "M")
-	_marker(_px(M.LAAVU), Color(0.75, 0.5, 0.25), "L")
-	_marker(_px(M.GRILLIKATOS), Color(0.35, 0.8, 0.35), "G")
-	_marker(_px(M.KOTA), Color(0.85, 0.6, 0.3), "Ko")
-	if world != null and world.apteekki_s.has("knock"):
-		_marker(_px(M.to_px(world.apteekki_s.knock)), Color(0.1, 0.55, 0.25), "A")
-	if world != null and world.forage_revealed:
-		for f in world.forage:
-			if not f.taken:
-				var fp := _w(f.pos)
-				if Rect2(Vector2.ZERO, size).has_point(fp):
-					draw_circle(fp, 3.0, world.FORAGE_KINDS[f.kind].color)
-	if game != null:
-		for m in game.cache_markers():
-			if m[0] == "saloinen":
-				_cache_icon(_clamp_edge(_w(Vector3(m[1].x, 0, m[1].y))))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.35, 0.45, 0.28, 0.9))
 	if show_target:
 		var t := _clamp_edge(_w(target))
 		draw_arc(t, 8.0, 0, TAU, 20, Color(1, 0.9, 0.1), 2.5)

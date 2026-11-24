@@ -16,7 +16,6 @@ const RetkiRojuniemi := preload("res://scripts/retki_rojuniemi.gd")
 const RetkiManamansalo := preload("res://scripts/retki_manamansalo.gd")
 const RetkiWanharaahe := preload("res://scripts/retki_wanharaahe.gd")
 const RetkiPaltaniemi := preload("res://scripts/retki_paltaniemi.gd")
-const RetkiTietokonemuseo := preload("res://scripts/retki_tietokonemuseo.gd")
 const RetkiVanhaherra := preload("res://scripts/retki_vanhaherra.gd")
 const RetkiKuhmo := preload("res://scripts/retki_kuhmo.gd")
 const RetkiHiidenportti := preload("res://scripts/retki_hiidenportti.gd")
@@ -98,15 +97,6 @@ const LISTA := {
 		"hop_min": 10.0, "hinta": 4.0, "tasku": RetkiVanhaherra, "sammuit": "Raahen laiturin pollarille pumpun viereen",
 		"opas": "Kruununmakasiinin vitriinissä on Vanha herra, sanotaan maailman vanhin säilynyt sukelluspuku. Laiturilla pumpataan joskus ilmaa sukeltajalle.",
 	},
-	"tietokonemuseo": {
-		"nimi": "Saloisten tietokonemuseoon", "lahto": "taksi", "otsikko": "SALOISTEN MUSEOLLE",
-		"sub": "Taksi ajaa lyhyen matkan Saloisissa. Museon kyltti vilahtaa tien varressa.",
-		"lines": ["Tietokonemuseoon vai? Siellä on se iso Datasaab, sanotaan vuodelta 1971.", "Mun poika pelasi siellä Pongia. Ei se voittanut.",
-			"Heinäkuussa se on kuulemma auki, sanotaan. Kokeile onneasi."],
-		"perilla": "Saloisten tietokonemuseo. Datasaabin kaapit seisovat rivissä, Pong-kone odottaa nurkassa.",
-		"hop_min": 10.0, "hinta": 4.0, "tasku": RetkiTietokonemuseo, "sammuit": "museon konsolipöydän ääreen Datasaabin humistessa",
-		"opas": "Pieni museo Saloisissa: Datasaab D22, sanotaan vuodelta 1971, ja huoneellinen vanhoja mikroja. Nurkan pelikoneella saa haastaa koneen.",
-	},
 	"kuhmo": {
 		"nimi": "Kuhmon karhukätköön", "lahto": "taksi", "otsikko": "KUHMOON",
 		"sub": "Taksi ajaa itään, Kuhmon korpeen. Mänty seisoo tien molemmin puolin.",
@@ -168,13 +158,10 @@ const LISTA := {
 ## Hinta ja kesto lähtöpaikan mukaan, sama laskutapa molemmista: matka km x 1,05 min (pyöristys 5 min, vähintään 10 min) ja 0,40 €/min,
 ## meno-paluu. Saloisten ja Vaalan väli 150 min / 60 € on mittapuu. LISTA:n hop_min ja hinta ovat Saloisten tolpan luvut (tämän laskun
 ## tulos); Vaalasta lasketaan VAALASTA_KM:stä. Raahen baari: RAAHE_KM.
-const SALOISISTA_KM := {"lampi": 15, "hanhikivi": 35, "pakkahuone": 8, "rojuniemi": 10, "manamansalo": 150, "wanharaahe": 8,
-	"paltaniemi": 190, "vanhaherra": 8, "tietokonemuseo": 2, "kuhmo": 280, "hiidenportti": 245, "pyhakoski": 100, "kajaani": 200,
-	"kalajoki": 65, "raate": 300}
 const VAALASTA_KM := {"lampi": 145, "hanhikivi": 170, "pakkahuone": 140, "rojuniemi": 142, "manamansalo": 25, "wanharaahe": 140,
-	"paltaniemi": 65, "vanhaherra": 140, "tietokonemuseo": 145, "kuhmo": 150, "hiidenportti": 110, "pyhakoski": 45, "kajaani": 75,
+	"paltaniemi": 65, "vanhaherra": 140, "kuhmo": 150, "hiidenportti": 110, "pyhakoski": 45, "kajaani": 75,
 	"kalajoki": 210, "raate": 130}
-const RAAHE_KM := {"saloinen": 8, "vaala": 143}
+const RAAHE_KM := {"vaala": 143}
 const MIN_PER_KM := 1.05
 const EUR_PER_MIN := 0.4
 
@@ -184,16 +171,16 @@ static func _laske(km: float) -> Dictionary:
 	return {"hop_min": hop, "hinta": roundf(hop * EUR_PER_MIN)}
 
 
-static func tarjous(id: String, vaalasta := false) -> Dictionary:
-	var km: Dictionary = VAALASTA_KM if vaalasta else SALOISISTA_KM
+static func tarjous(id: String, _vaalasta := true) -> Dictionary:
+	var km: Dictionary = VAALASTA_KM
 	if not km.has(id):
 		return {"hop_min": LISTA[id].hop_min, "hinta": LISTA[id].hinta}
 	return _laske(float(km[id]))
 
 
-## Raahen baarin taksi (Kapteenin Kulma): lähtöpaikasta Saloinen tai Vaala.
-static func raahe_tarjous(vaalasta := false) -> Dictionary:
-	return _laske(float(RAAHE_KM["vaala" if vaalasta else "saloinen"]))
+## Raahen baarin taksi (Kapteenin Kulma) Vaalasta.
+static func raahe_tarjous(_vaalasta := true) -> Dictionary:
+	return _laske(float(RAAHE_KM["vaala"]))
 
 
 static func lahdosta(lahto: String) -> Array:

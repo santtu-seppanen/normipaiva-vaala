@@ -4,7 +4,6 @@ extends Node3D
 ## Ajastukset reaaliajassa (Engine.time_scale hidastaa vain WASTED-hetken).
 
 const B := preload("res://scripts/build.gd")
-const M := preload("res://scripts/map_data.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 
