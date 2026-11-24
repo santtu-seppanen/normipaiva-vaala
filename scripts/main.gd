@@ -1386,7 +1386,10 @@ func _ready() -> void:
 	jemma_note = bike_note + jemma_note + _lawn_nag() + _hedge_nag()
 	if not _restore_today():
 		_roll_list()
-	if _resume_mokki and not debug_shot:
+	if _alku_mokki and not debug_shot:
+		_list_pending = true
+		_show_message(ALKU_TEKSTI, 9.0)
+	elif _resume_mokki and not debug_shot:
 		_list_pending = true  # Päivin lista näytetään, kun palataan kotiin (kuten mökkiaamuna)
 		_show_message("Jatkat Paapelista.", 2.5)
 	else:
@@ -21953,6 +21956,8 @@ func _away_at_mokki() -> bool:
 
 
 var _resume_mokki := false
+const ALKU_TEKSTI := "Päivi ajoi sinut Paapelin mökille ja jätti kyytiin vain kassin: \"Asu siellä, kunnes opit.\" Rengasäänet häipyvät soratielle. Mökin kuisti odottaa."
+var _alku_mokki := false  # uusi peli: alkuteksti, jossa Päivi ajaa pelaajan Paapelin mökille
 var _resume_hommat := {}
 
 
@@ -21997,6 +22002,16 @@ func _apply_saved_bike() -> String:
 	_resume_hommat = {}
 	if not resume:
 		hommat.nights = 0  # "Aloita päivä alusta" tai ei paikkaa: kotoa, mökin yöputki katkeaa
+		# Vaala-peli alkaa Paapelin mökiltä: Päivi on ajanut pelaajan sinne asumaan (ei tallennettua paikkaa).
+		var testi := false
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--shot=") or arg.begins_with("--scene="):
+				testi = true  # testikohtaukset alkavat kuten ennenkin
+		if not testi:
+			_alku_mokki = true
+			_resume_hommat = {}
+			_resume_at_mokki()
+			return ""
 	if resume:
 		_resume_spot = _resume_saved
 		if _resume_saved[2] and _bike_saved != null and not _bike_garage_saved:

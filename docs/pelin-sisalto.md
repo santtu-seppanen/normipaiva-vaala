@@ -7,6 +7,9 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 
 ## Mitä pelissä voi tehdä
 
+- **Alku (normipaiva-vaala):** uusi peli alkaa Paapelin mökin kuistilta: Päivi ajoi pelaajan mökille asumaan
+  (`main.gd ALKU_TEKSTI`, `_alku_mokki`). Testikohtaukset (`--scene=`, `--shot=`) alkavat kuten ennen.
+
 - **Tarina "Paapeliin pääsee, kunhan…":** ohjaa naapurilta toiselle, mutta kaikki muu pysyy vapaana. Ensin
   kuutonen kotijemmoihin (eteinen, talli ja komposti yhteensä), sitten Pekka huikkaa pihalta ja antaa kolme tehtävää vapaassa järjestyksessä: 3 l sieniä
   Pekalle (Arto tietää paikat), 5 l puolukoita Artolle ja Sinikan takapihan nurmikko niin, ettei Päivi näe
