@@ -12099,15 +12099,6 @@ func _maybe_screenshot() -> void:
 	if nohud:
 		get_tree().process_frame.connect(func() -> void: _hud.visible = false)
 	await get_tree().process_frame
-	# Traileri (tools/traileri/renderoi.gd): --trailer=otos1,otos2 kuvaa otokset ja sulkee pelin.
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--trailer="):
-			var ohjaaja: Node = load("res://tools/traileri/ohjaaja.gd").new(self, arg.substr(10).split(","),
-				"--trailer-preview" in OS.get_cmdline_user_args(), path.get_base_dir())
-			add_child(ohjaaja)
-			await ohjaaja.run()
-			get_tree().quit()
-			return
 	if scene.begins_with("mokki") or scene == "kuisti":
 		var tb := Time.get_ticks_msec()
 		mokki.ensure_built()  # testikohtaukset menevät mökille ilman taksia

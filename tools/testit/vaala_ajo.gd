@@ -17,53 +17,11 @@ var problems: Array[String] = []
 func run() -> void:
 	for i in 10:
 		await get_tree().process_frame
-	if "--ajo=runko" in OS.get_cmdline_user_args():
-		await _trunk_test()
-		return
-	if "--ajo=kuolema_saloinen" in OS.get_cmdline_user_args():
-		# Kuolema kaukana kotoa (laavulla): herätys kotona ja Päivi motkottaa pihalla.
-		var M := preload("res://scripts/map_data.gd")
-		var w2: Vector2 = M.w2(M.LAAVU)
-		main.laavu_conquered = true
-		main.player.global_position = Vector3(w2.x, 2.0, w2.y)
-		for i in 10:
-			await get_tree().process_frame
-		main._lose("Rollaattorimummo huitaisi kepillä päähän.", "mummo")
-		var t := 0.0
-		var k := 0
-		while main.state == "cutscene" and t < 40.0:
-			await get_tree().process_frame
-			t += get_process_delta_time()
-			if t > 7.0 + k * 2.0 and k < 2:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(_shot_path("_s%d" % k))
-				k += 1
-		print("KUOLEMA saloinen: tila %s, kotiin %.0f m" % [main.state, main.player.global_position.distance_to(main.home_zone)])
-		return
-	if "--ajo=kuolema" in OS.get_cmdline_user_args():
-		await _death_test()
-		return
-	if "--ajo=muistivuoto" in OS.get_cmdline_user_args():
-		await _leak_test()
-		get_tree().quit()
-		return
-	if "--ajo=vapautus" in OS.get_cmdline_user_args():
-		await _unload_test()
-		return
 	if "--ajo=muisti" in OS.get_cmdline_user_args():
 		await _memory_parts()
 		return
-	if "--ajo=kylakuvat" in OS.get_cmdline_user_args():
-		await _village_shots()
-		return
-	if "--ajo=meshit" in OS.get_cmdline_user_args():
-		_world_meshes()
-		return
 	if "--ajo=metsa" in OS.get_cmdline_user_args():
 		await _forest_probe()
-		return
-	if "--ajo=mittaa" in OS.get_cmdline_user_args():
-		await _measure()
 		return
 	main.mokki.ensure_built()
 	main._start_mopo()
@@ -771,29 +729,6 @@ func _lava_shots(mode: String) -> void:
 		await _snap(cam, c + Vector3(-1.5, 2.6, -float(lv.l) / 2.0 + 9.0), c + Vector3(0, 1.6, -float(lv.l) / 2.0 + 2.0), "_toive", 10)
 
 
-# --- Saloisten puunrungot (world.gd lähilohkot) -------------------------------------------------------------------
-
-## Kävelijä lähimmän rungon viereen ja kävellen sitä päin: rungon pitää pysäyttää.
-func _trunk_test() -> void:
-	var w: Node3D = main.world
-	var pl: Node3D = main.player
-	var c := Vector2i(floori(pl.global_position.x / w.TRUNK_CELL), floori(pl.global_position.z / w.TRUNK_CELL))
-	var best := Vector3.INF
-	for dz in range(-2, 3):
-		for dx in range(-2, 3):
-			for p in w._trunk_grid.get(c + Vector2i(dx, dz), PackedVector3Array()):
-				if best == Vector3.INF or p.distance_to(pl.global_position) < best.distance_to(pl.global_position):
-					best = p
-	print("RUNKO lähin %s, kappaleita %d" % [best, w._trunk_bodies.size()])
-	if best == Vector3.INF:
-		return
-	var space := pl.get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(best + Vector3(-3, -0.5, 0), best + Vector3(3, -0.5, 0))
-	var hit := space.intersect_ray(q)
-	print("RUNKO säde osui: %s %s" % [not hit.is_empty(), hit.get("collider")])
-
-
-# --- Ajonaikaiset kustannukset paikoittain ------------------------------------------------------------------------
 
 ## Keskimääräinen ruutuaika, skriptien ja fysiikan aika, piirtokutsut, kolmiot ja solmut 180 ruudun ajalta.
 func _sample(name: String) -> void:
@@ -844,94 +779,6 @@ func _sample(name: String) -> void:
 	print("MITTA %-16s ruutu %5.1f ms (pahin %5.1f) · koko ruutu (TIME_PROCESS) %5.2f ms · fysiikka %5.2f ms · piirtoja %5d · objekteja %5d · kolmioita %6.0f k · solmuja %d · muisti %d Mt" % [
 		name, acc.ms / n, worst, acc.proc / n, acc.phys / n, roundi(acc.draw / n), roundi(acc.obj / n), acc.prim / n / 1000.0,
 		Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576])
-
-
-func _measure() -> void:
-	main._note.visible = false
-	# Todellinen ruutuaika ilman pystytahdistusta; --mitta-skaala=0.5 puolittaa 3D-resoluution (näytönohjainraja?).
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	Engine.max_fps = 0
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--mitta-laatu="):
-			# Laatutaso (0–3) kuten asetuksista, tallentamatta asetuksia.
-			Settings.values.quality = int(a.substr(14))
-			Settings.apply()
-			main._apply_settings()
-		elif a.begins_with("--mitta-skaala="):
-			get_viewport().scaling_3d_scale = float(a.substr(15))
-		elif a.begins_with("--mitta-varjo="):
-			# Kokeilu: suodatin:N (pehmeiden varjojen laatu 0–5), jaot:2|4 (kaskadit), koko:N (atlas), matka:N (m)
-			for kv in a.substr(14).split(","):
-				var p := kv.split(":")
-				match p[0]:
-					"suodatin":
-						RenderingServer.directional_soft_shadow_filter_set_quality(int(p[1]))
-					"jaot":
-						main._sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if p[1] == "2" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-					"koko":
-						RenderingServer.directional_shadow_atlas_set_size(int(p[1]), true)
-					"matka":
-						main._sun.directional_shadow_max_distance = float(p[1])
-					"sumeus":
-						main._sun.shadow_blur = float(p[1])
-	var M := preload("res://scripts/map_data.gd")
-	var T := preload("res://scripts/terrain.gd")
-	var pl: Node3D = main.player
-	await _sample("koti")
-	for spot in [["kauppa", M.SHOP_BUILDING + Vector2(0, 30)], ["laavu (metsä)", M.LAAVU + Vector2(10, 10)]]:
-		var w: Vector2 = M.w2(spot[1])
-		pl.global_position = Vector3(w.x, T.h(w.x, w.y) + 0.5, w.y)
-		await _sample(spot[0])
-	main.mokki.ensure_built()
-	main._start_mopo()
-	trip = main.mopo_trip
-	vl = trip.vaala
-	mp = trip.mopo
-	await _sample("mökki (mopo)")
-	var sc: Vector3 = vl.siitari_park
-	mp.position = sc + Vector3(0, 0.6, 0)
-	await _sample("Vaala keskusta")
-	main.clock_min = 21.0 * 60.0
-	mp.position = vl.lava_door + Vector3(0, 0.6, 0) + vl.lava_out * 10.0
-	await _sample("Vaala lava")
-
-
-## Piirtokutsujen ja kolmioiden jakautuma: piilotetaan solmuryhmä kerrallaan ja katsotaan, paljonko lukemat putoavat.
-func _attribute(name: String) -> void:
-	var groups := {}
-	for c in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
-		var gi := c as GeometryInstance3D
-		if not gi.is_visible_in_tree():
-			continue
-		var owner_name := "?"
-		var n: Node = gi
-		while n != null:
-			if n.get_script() != null:
-				owner_name = (n.get_script() as Script).resource_path.get_file()
-				break
-			n = n.get_parent()
-		var kind := gi.get_class()
-		if gi is MultiMeshInstance3D:
-			kind = "MultiMesh"
-		var key := "%s / %s" % [owner_name, kind]
-		if not groups.has(key):
-			groups[key] = []
-		groups[key].append(gi)
-	var base := await _frame_stats()
-	var rows: Array = []
-	for key in groups:
-		for gi in groups[key]:
-			gi.visible = false
-		var st := await _frame_stats()
-		for gi in groups[key]:
-			gi.visible = true
-		rows.append([key, base[0] - st[0], base[1] - st[1], groups[key].size()])
-	rows.sort_custom(func(a, b) -> bool: return a[1] > b[1])
-	for r in rows.slice(0, 10):
-		print("MITTA %-16s   %-40s piirtoja %5d · kolmioita %7.0f k · solmuja %d" % [name, r[0], r[1], r[2] / 1000.0, r[3]])
-	rows.sort_custom(func(a, b) -> bool: return a[2] > b[2])
-	for r in rows.slice(0, 5):
-		print("MITTA %-16s   kolmiot: %-31s %7.0f k" % [name, r[0], r[2] / 1000.0])
 
 
 func _frame_stats() -> Array:
@@ -992,47 +839,42 @@ func _forest_probe() -> void:
 	print("METSÄ keskitaso ilman varjoja: piirtoja -%d, kolmioita -%.0f k" % [base[0] - ms[0], (base[1] - ms[1]) / 1000.0])
 
 
-## Kylän (world.gd) erilliset MeshInstance3D-solmut maailman suorien lasten mukaan: mistä rakenteesta niitä tulee.
-func _world_meshes() -> void:
-	var w: Node3D = main.world
-	var rows: Array = []
-	var total := 0
-	var direct := 0
-	for c in w.get_children():
-		if c is MeshInstance3D:
-			direct += 1
+## Piirtokutsujen ja kolmioiden jakautuma: piilotetaan solmuryhmä kerrallaan ja katsotaan, paljonko lukemat putoavat.
+func _attribute(name: String) -> void:
+	var groups := {}
+	for c in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var gi := c as GeometryInstance3D
+		if not gi.is_visible_in_tree():
 			continue
-		var n := c.find_children("*", "MeshInstance3D", true, false).size()
-		total += n
-		if n > 0:
-			rows.append([n, c.get_class(), str((c as Node3D).global_position.round()) if c is Node3D else "", c.name])
-	rows.sort_custom(func(a, b) -> bool: return a[0] > b[0])
-	print("MESHIT suoraan maailmassa %d, alisolmuissa %d (%d alisolmua)" % [direct, total, rows.size()])
-	for r in rows.slice(0, 25):
-		print("MESHIT %5d  %-14s %-22s %s" % r)
-
-
-## Kiinteät kuvat kylästä (sama kellonaika): rakennusten yhdistämisen ja metsän muutosten vertailuun.
-func _village_shots() -> void:
-	var M := preload("res://scripts/map_data.gd")
-	var T := preload("res://scripts/terrain.gd")
-	main.clock_min = 12.0 * 60.0
-	main._hud.visible = false
-	var cam := Camera3D.new()
-	cam.far = 2000.0
-	main.add_child(cam)
-	var spots := [["koti", M.HOME_BUILDING], ["kauppa", M.SHOP_BUILDING], ["laavu", M.LAAVU], ["kota", M.KOTA]]
-	for sp in spots:
-		var w: Vector2 = M.w2(sp[1])
-		var g := Vector3(w.x, T.h(w.x, w.y), w.y)
-		for v in [[Vector3(18, 9, 22), "a"], [Vector3(-25, 14, -20), "b"]]:
-			cam.look_at_from_position(g + v[0], g + Vector3(0, 1.5, 0))
-			cam.current = true
-			for i in 20:
-				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(_shot_path("_%s_%s" % [sp[0], v[1]]))
-
+		var owner_name := "?"
+		var n: Node = gi
+		while n != null:
+			if n.get_script() != null:
+				owner_name = (n.get_script() as Script).resource_path.get_file()
+				break
+			n = n.get_parent()
+		var kind := gi.get_class()
+		if gi is MultiMeshInstance3D:
+			kind = "MultiMesh"
+		var key := "%s / %s" % [owner_name, kind]
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(gi)
+	var base := await _frame_stats()
+	var rows: Array = []
+	for key in groups:
+		for gi in groups[key]:
+			gi.visible = false
+		var st := await _frame_stats()
+		for gi in groups[key]:
+			gi.visible = true
+		rows.append([key, base[0] - st[0], base[1] - st[1], groups[key].size()])
+	rows.sort_custom(func(a, b) -> bool: return a[1] > b[1])
+	for r in rows.slice(0, 10):
+		print("MITTA %-16s   %-40s piirtoja %5d · kolmioita %7.0f k · solmuja %d" % [name, r[0], r[1], r[2] / 1000.0, r[3]])
+	rows.sort_custom(func(a, b) -> bool: return a[2] > b[2])
+	for r in rows.slice(0, 5):
+		print("MITTA %-16s   kolmiot: %-31s %7.0f k" % [name, r[0], r[2] / 1000.0])
 
 ## Pelin osien koko: solmut ja muisti, kun osa vapautetaan (mökki ja Vaala rakennettuina kuten matkan jälkeen).
 func _memory_parts() -> void:
@@ -1062,109 +904,3 @@ func _memory_parts() -> void:
 		print("MUISTI vapautus %-12s  -%4d Mt  -%6d objektia" % [target, (m0 - Performance.get_monitor(Performance.MEMORY_STATIC)) / 1048576,
 			o0 - Performance.get_monitor(Performance.OBJECT_COUNT)])
 		main.set(target, null)
-
-
-## Kaukaisten paikkojen vapautus (main.gd _unload_far_places): Vaalaan, kuolema ja koti, junalla takaisin, Raaheen.
-## Muistivuodot: mopomatka Vaalaan ja junalla takaisin Saloisiin (Vaala vapautuu) useita kertoja peräkkäin.
-## Joka kierroksen jälkeen muisti, oliot, solmut, resurssit ja orvot solmut: kasvu kierros kierrokselta = vuoto.
-func _leak_test() -> void:
-	var stats := func(label: String) -> void:
-		for i in 60:
-			await get_tree().process_frame
-		print("VUOTO %-22s muisti %4d Mt · olioita %6d · solmuja %6d · resursseja %5d · orpoja %4d · video %4d Mt" % [label,
-			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576, Performance.get_monitor(Performance.OBJECT_COUNT),
-			Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
-			Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576])
-		var B := preload("res://scripts/build.gd")
-		var Ch := preload("res://scripts/character.gd")
-		var L := preload("res://scripts/looks.gd")
-		var V := preload("res://scripts/vehicles.gd")
-		print("VUOTO   säiliöt: erät disk %d used %d cache %d · prims %d · mats %d · shaders %d · vaatemeshit %d · lippikset %d · ajoneuvot %d/%d" % [
-			B.Batch.disk.size(), B.Batch.used.size(), B.Batch._cache.size(), B._prims.values().filter(func(w): return w.get_ref() != null).size(), B._mats.size(), B._shaders.size(),
-			Ch._meshes.size(), L._cap_cache.size(), V._mats.size(), V._merged.size()])
-	main.mokki.ensure_built()
-	await stats.call("alussa")
-	var rounds := 4
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--kierroksia="):
-			rounds = int(a.substr(13))
-	for k in rounds:
-		main._start_mopo()
-		for i in 30:
-			await get_tree().process_frame
-		await stats.call("kierros %d Vaalassa" % (k + 1))
-		main.money = 100.0
-		main._train_trip("saloinen")
-		var t := 0.0
-		while main.mopo_trip != null and t < 120.0:
-			await get_tree().process_frame
-			t += get_process_delta_time()
-		await stats.call("kierros %d Saloisissa" % (k + 1))
-		var Bp := preload("res://scripts/build.gd")
-		if k == 0:
-			set_meta("prims0", Bp._prims.keys())
-		elif k == 1:
-			var before: Array = get_meta("prims0")
-			var seen := {}
-			for kk in before:
-				seen[kk] = true
-			var fresh := Bp._prims.keys().filter(func(kk): return not seen.has(kk))
-			print("VUOTO   uudet primitiivit kierroksella 2: %d, esim. %s" % [fresh.size(), fresh.slice(0, 12)])
-	if "--orvot" in OS.get_cmdline_user_args():
-		Node.print_orphan_nodes()
-
-
-func _unload_test() -> void:
-	var mem := func() -> String:
-		return "%d Mt, %d oliota" % [Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576, Performance.get_monitor(Performance.OBJECT_COUNT)]
-	print("VAPAUTUS alussa: Vaala %s, Raahe %s, %s" % [main.mopo_trip != null, main.raahe_int != null, mem.call()])
-	main.mokki.ensure_built()
-	main._start_mopo()
-	for i in 10:
-		await get_tree().process_frame
-	print("VAPAUTUS Vaalassa: Vaala %s, Raahe %s, %s" % [main.mopo_trip != null, main.raahe_int != null, mem.call()])
-	main.money = 100.0
-	main._train_trip("saloinen")  # junalla takaisin Saloisiin (välianimaatio ravintolavaunussa)
-	var t := 0.0
-	while main.mopo_trip != null and t < 90.0:
-		await get_tree().process_frame
-		t += get_process_delta_time()
-	print("VAPAUTUS Saloisissa %.0f s: Vaala %s, tila %s, %s" % [t, main.mopo_trip != null, main.state, mem.call()])
-	main._enter_raahe()
-	for i in 30:
-		await get_tree().process_frame
-	print("VAPAUTUS Raaheen: tila %s, Raahe %s, vihje '%s'" % [main.state, main.raahe_int != null, main._hint.text])
-	main.raahe_int.leave()
-	main.state = "ulkona"
-	main._arrive_vaala_by_train()
-	for i in 60:
-		await get_tree().process_frame
-	print("VAPAUTUS junalla Vaalaan: Vaala %s, rakennettu %s, Vaalassa %s, Raahe %s" % [main.mopo_trip != null,
-		main.mopo_trip.vaala.built if main.mopo_trip != null else false, main._in_vaala, main.raahe_int != null])
-
-
-## Kuolema Vaalassa (--kohta=gasthaus tai mokki): WASTED, puhelinkohtaus ja herätys. Kuvat kohtauksen aikana.
-func _death_test() -> void:
-	var where := "gasthaus"
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--kohta="):
-			where = a.substr(8)
-	main.mokki.ensure_built()
-	main._start_mopo()
-	var vl2: Node3D = main.mopo_trip.vaala
-	var mp2: CharacterBody3D = main.mopo_trip.mopo
-	mp2.position = (vl2.door_pos("gasthaus") + Vector3(8, 0.6, 0)) if where == "gasthaus" else (vl2.mokki_mopo + Vector3(0, 0.6, 30))
-	for i in 20:
-		await get_tree().process_frame
-	main.mopo_trip._on_hit()
-	var k := 0
-	var t := 0.0
-	while main.state == "cutscene" and t < 60.0:
-		await get_tree().process_frame
-		t += get_process_delta_time()
-		if t > 9.3 + k * 1.8 and k < 9:
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(_shot_path("_%s%d" % [where, k]))
-			k += 1
-	print("KUOLEMA %s: tila %s, Vaalassa %s, mökillä %s, pelaaja %s, viesti '%s'" % [where, main.state, main._in_vaala,
-		main._at_mokki(), main.player.global_position.round(), main._msg.text.replace("\n", " ")])

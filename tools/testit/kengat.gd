@@ -10,7 +10,6 @@ const Pose := preload("res://scripts/pose.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Shoes := preload("res://scripts/shoes.gd")
 const B := preload("res://scripts/build.gd")
-const KI := preload("res://scripts/kirppis_interior.gd")  # #274: tanssijoiden PEOPLE-rivit
 const RUUTU := 1000.0 / 60.0
 const COL := {"kavelykenka": Color(0.3, 0.19, 0.11), "tyokenka": Color(0.42, 0.27, 0.13)}  # testirivin päällisen väri
 const NEW := ["kavelykenka", "tyokenka"]  # erän 2 tyypit (lenkkarin lisäksi), rivit <tyyppi>_m ja _f
@@ -195,95 +194,6 @@ func _run() -> void:
 	fk["shoe"] = "kumisaapas"
 	fk["shoes"] = SAAPAS
 	looks.append(["farkut_kumisaapas", fk])
-	# #274 osa B: seuraintalon tanssijat sellaisinaan (K6: kenkä tunnistettava lähikuvasta).
-	for pd in KI.PEOPLE:
-		if pd.id in ["hilkka", "annaliisa"] and "tanssit" in pd.modes:
-			looks.append([pd.id, pd.look])
-	looks.append(["sinikka_seura", Looks.sinikka_seura()])
-	_jakauma()
-	for i in looks.size():
-		var ch: Node3D = Looks.make(self, looks[i][1])
-		ch.position = Vector3(i * 1.2 + (SAAPAS_X if i >= n_old else 0.0), 0, 0)
-		ch.play("Idle", 0.0, 0.0)
-		ch.anim.seek(0.5, true)
-		row.append([looks[i][0], ch])
-	for i in 6:
-		await get_tree().process_frame
-	_measure()
-	for r in row:
-		await _views(r[0], r[1])
-	await _walk(row[0][1], "lenkkari_m")
-	await _walk(row[1][1], "lenkkari_f")
-	await _tiptoe(row[0][1], "lenkkari_m")
-	for r in row:
-		if NEW.has(r[1].shoe_type):
-			await _walk(r[1], r[0])
-			await _tiptoe(r[1], r[0])
-	for r in row:
-		if r[1].shoe_type == "kumisaapas":
-			await _boot(r[1], r[0])
-	_sheet("vertailu_tanssijat", ["hilkka_edesta", "hilkka_sivu", "annaliisa_edesta", "annaliisa_sivu",
-		"sinikka_seura_edesta", "sinikka_seura_sivu", "hilkka_ylhaalta", "sinikka_seura_ylhaalta"])
-	_sheet("vertailu_kuvakulmat", ["lenkkari_m_edesta", "lenkkari_m_sivu", "lenkkari_m_ylhaalta", "lenkkari_m_takaa",
-		"lenkkari_f_edesta", "lenkkari_f_sivu", "lenkkari_f_ylhaalta", "punainen_f_sivu"])
-	_sheet("vertailu_asut", ["pelaaja_edesta", "pelaaja_sivu", "pelaaja_kolmeneljannes", "lenkkari_f_ylhaalta",
-		"haalari_edesta", "haalari_sivu", "minttu_edesta", "minttu_sivu"])
-	_sheet("vertailu_karki", ["lenkkari_m_paalta", "lenkkari_m_kolmeneljannes", "lenkkari_m_sivu", "lenkkari_m_osat",
-		"lenkkari_f_paalta", "lenkkari_f_kolmeneljannes", "lenkkari_f_sivu", "punainen_f_kolmeneljannes"])
-	_sheet("vertailu_karki_lahi", ["lenkkari_m_edesta_lahi", "lenkkari_m_vino_lahi", "lenkkari_m_sivu_lahi", "lenkkari_m_ylhaalta_lahi",
-		"lenkkari_f_edesta_lahi", "lenkkari_f_vino_lahi", "lenkkari_f_sivu_lahi", "lenkkari_f_ylhaalta_lahi"])
-	_sheet("vertailu_kavely", ["lenkkari_m_kavely_0", "lenkkari_m_kavely_1", "lenkkari_m_kavely_2", "lenkkari_m_varpaat",
-		"lenkkari_f_kavely_0", "lenkkari_f_kavely_1", "lenkkari_f_kavely_2", "lenkkari_m_varpaat_edesta"])
-	var sivu := ["lenkkari_m_sivu"]
-	var edesta := ["lenkkari_m_edesta"]
-	var ylha := ["lenkkari_m_paalta"]
-	var lahi := []
-	var kav := []
-	for ty: String in NEW:
-		for g in ["_m", "_f"]:
-			sivu.append(ty + g + "_sivu")
-			edesta.append(ty + g + "_edesta")
-			ylha.append(ty + g + "_paalta")
-		lahi.append_array([ty + "_m_sivu_lahi", ty + "_m_edesta_lahi", ty + "_m_vino_lahi", ty + "_m_ylhaalta_lahi"])
-		kav.append_array([ty + "_m_kavely_0", ty + "_m_kavely_1", ty + "_m_kavely_2", ty + "_m_varpaat"])
-	_sheet("vertailu_tyypit_sivu", sivu)
-	_sheet("vertailu_tyypit_edesta", edesta)
-	_sheet("vertailu_tyypit_ylhaalta", ylha)
-	_sheet("vertailu_tyypit_takaa", ["lenkkari_m_takaa"] + NEW.map(func(x): return x + "_m_takaa") + NEW.map(func(x): return x + "_f_takaa"))
-	_sheet("vertailu_tyypit_lahi", lahi)
-	_sheet("vertailu_tyypit_osat", ["lenkkari_m_osat"] + NEW.map(func(x): return x + "_m_osat") + NEW.map(func(x): return x + "_f_osat"))
-	_sheet("vertailu_tyypit_kavely", kav)
-	_sheet("vertailu_jakauma", ["seppo_sivu", "seppo_edesta", "mummo1_sivu", "mummo1_edesta", "mummo3_sivu", "mummo3_kolmeneljannes",
-		"farkut_tyokenka_sivu", "farkut_tyokenka_edesta"])
-	for nm in ["kumisaapas_m", "kumisaapas_f", "farkut_kumisaapas"]:
-		_sheet(nm + "_kuvat", [nm + "_edesta", nm + "_nilkka_lahi", nm + "_takaa", nm + "_varsi_ylhaalta",
-			nm + "_kavely_0", nm + "_kavely_1", nm + "_kavely_2", nm + "_istuu"])
-	_sheet("kumisaapas_eka", ["kumisaapas_m_edesta", "kumisaapas_m_sivu", "kumisaapas_m_takaa", "kumisaapas_m_kolmeneljannes",
-		"kumisaapas_f_edesta", "kumisaapas_f_sivu", "farkut_kumisaapas_sivu", "farkut_kumisaapas_takaa"])
-	_sheet("vertailu_varsi", ["tyokenka_m_varsi_sivu", "tyokenka_m_varsi_edesta", "tyokenka_m_varsi_takaa", "tyokenka_m_varsi_ylhaalta",
-		"farkut_tyokenka_varsi_sivu", "farkut_tyokenka_varsi_edesta", "tyokenka_f_varsi_sivu", "farkut_tyokenka_kolmeneljannes"])
-	await _ruutu()
-	print("KENKA valmis ", ProjectSettings.globalize_path(out))
-	get_tree().quit()
-
-
-## K6: look -> kenkätyyppi (Shoes.type_for) jaetuille hahmoille ja pelaajan asuille; väärä tyyppi on vika.
-func _jakauma() -> void:
-	var Cutscene = load("res://scripts/cutscene.gd")  # tyypitön: staattiset sauna_look/swim_look
-	var want := [["MUMMOT[0]", Looks.MUMMOT[0], "kavelykenka"], ["MUMMOT[1]", Looks.MUMMOT[1], "kavelykenka"],
-		["MUMMOT[2]", Looks.MUMMOT[2], "kavelykenka"], ["SEPPO", Looks.SEPPO, "tyokenka"], ["REIJO", Looks.REIJO, "tyokenka"],
-		["tuulipuku", Looks.player("tuulipuku"), "lenkkari"], ["farkut", Looks.player("farkut"), "tyokenka"],
-		["tyovaatteet", Looks.player("tyovaatteet"), "tyokenka"], ["hiihtohaalari", Looks.player("hiihtohaalari"), "kuukenka"],
-		["sauna(farkut)", Cutscene.sauna_look(Looks.player("farkut")), "paljas"],
-		["uinti(tyovaatteet)", Cutscene.swim_look(Looks.player("tyovaatteet")), "paljas"],
-		["SINIKKA", Looks.SINIKKA, "sandaali"], ["sinikka_bikini", Looks.sinikka_bikini(), "paljas"],
-		["sinikka_aurinko", Looks.sinikka_aurinko(), "paljas"], ["sinikka_seura", Looks.sinikka_seura(), "sandaali"],
-		["MINTTU", Looks.MINTTU, "sandaali"], ["KATJA", Looks.KATJA, "saapas"], ["ESA", Looks.ESA, "saapas"],
-		["sauna(SINIKKA)", Cutscene.sauna_look(Looks.SINIKKA), "paljas"]]
-	# #274 osa B: seuraintalon tanssijat (kirppis_interior.gd PEOPLE) kävelykengissä, Hilkka kaikissa tiloissa.
-	for pd in KI.PEOPLE:
-		if pd.id in ["hilkka", "annaliisa"]:
-			want.append(["%s %s" % [pd.id, pd.modes[0]], pd.look, "kavelykenka"])
 	# #274: kodin tai mökin kumisaappaat jalassa (Looks.boots) kaikissa asuissa paitsi hiihtohaalarissa.
 	Looks.boots = "koti"
 	want.append_array([["saappaat tuulipuku", Looks.player("tuulipuku"), "kumisaapas"],

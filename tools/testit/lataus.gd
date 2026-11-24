@@ -1,6 +1,6 @@
 extends Node
-## Latausaika: Saloinen (main.tscn -> mokki valmis) ja Vaala (_start_mopo), vaihekohtaiset luvut tulevat
-## --ajastus-tulosteista (AJASTUS main/maailma, VAALA vaiheet). Tulostaa rivit "LATAUS Saloinen N ms" ja "LATAUS Vaala N ms".
+## Latausaika: mökki (main.tscn -> mokki valmis) ja Vaala (_start_mopo), vaihekohtaiset luvut tulevat
+## --ajastus-tulosteista (AJASTUS main/maailma, VAALA vaiheet). Tulostaa rivit "LATAUS Mökki N ms" ja "LATAUS Vaala N ms".
 ## tools/testit/aja.sh --kiintea tscn tools/testit/lataus.tscn <kansio> -- --ajastus
 ## Tuottaa yhden kuvan (lataus.png tulostekansioon); logiikkaa varten myös `aja.sh --ei-kuvia tscn ...` käy.
 ## Kylmä aloitus: poista $HOME/.local/share/godot/app_userdata/Normipäivä/cache ennen ajoa (aja.sh:n HOME on eristetty).
@@ -18,7 +18,7 @@ func _ready() -> void:
 func _run(t0: int) -> void:
 	while main.get("mokki") == null and Time.get_ticks_msec() - t0 < 400000:
 		await get_tree().process_frame
-	print("LATAUS Saloinen %d ms" % (Time.get_ticks_msec() - t0))
+	print("LATAUS Mökki %d ms" % (Time.get_ticks_msec() - t0))
 	for i in 30:
 		await get_tree().process_frame
 	main.clock_min = 12 * 60

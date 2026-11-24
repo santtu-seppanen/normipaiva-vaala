@@ -1,5 +1,5 @@
 extends Node
-## Uusi juliste koko pelistä: Saloinen, mökki Neittävällä ja Vaala. Kuvat ovat oikeita pelikuvia testikohtauksista
+## Uusi juliste koko pelistä: mökki Neittävällä ja Vaala. Kuvat ovat oikeita pelikuvia testikohtauksista
 ## (--scene=... --nohud), ja tämä sommittelee ne GTA-sarjakuvaksi. Puuttuvat kuvat otetaan ajon alussa pelistä
 ## (yksi kohtaus kerrallaan, n. minuutti kappale); valmiit kuvat käytetään uudelleen.
 ## Ajo: godot --path . tools/juliste.tscn -- --out=/polku/juliste.png [--shots=/polku/kuvat]
@@ -22,7 +22,6 @@ const PANELS := [
 	["juntti", "shot.png", Vector2(0.5, 0.4), 1.15, 0, 0, -0.8, "STREET FIGHTER", "Juntti haastaa riitaa"],
 	["shop", "shot.png", Vector2(0.52, 0.62), 1.8, 0, 1, 0.7, "KAUPPA", "Harmaapäät laskee kolikoita"],
 	["laavufire", "shot.png", Vector2(0.45, 0.4), 1.2, 0, 2, -0.6, "LAAVU", "Makkara, nuotio ja kalja"],
-	["tractor", "shot.png", Vector2(0.4, 0.55), 1.4, 0, 3, 0.9, "VAARA", "\"Mää ajan sut kumoon!\""],
 	["mokkifish", "shot_1.png", Vector2(0.5, 0.55), 1.4, 1, 0, 0.6, "KALAAN", "Soutuveneellä virveliä"],
 	["mokkipingis", "shot_rally.png", Vector2(0.45, 0.55), 1.3, 1, 1, -0.7, "PIHAPINGIS", "Santtu – pihapingismestari"],
 	["mokkijahti", "shot_aim.png", Vector2(0.5, 0.58), 1.3, 1, 2, 0.8, "METSÄSTYS", "Hirveen ei oo lupaa!"],
@@ -166,7 +165,7 @@ func _layout() -> void:
 	tag.position = Vector2(0, 2262)
 	tag.size = Vector2(SIZE.x, 80)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var credit := _text(root, "Saloinen · Raahe · Neittävä · Vaala  ·  Tehty Godotilla  ·  Hahmot: Quaternius (CC0)", 26, Color(0.75, 0.72, 0.68), 5)
+	var credit := _text(root, "Neittävä · Vaala  ·  Tehty Godotilla  ·  Hahmot: Quaternius (CC0)", 26, Color(0.75, 0.72, 0.68), 5)
 	credit.position = Vector2(0, 2342)
 	credit.size = Vector2(SIZE.x, 44)
 	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

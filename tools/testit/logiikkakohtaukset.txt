@@ -1,15 +1,10 @@
 # main.gd:n testikohtaukset, jotka tarkistavat vain logiikan ja lopettavat ilman kuvaa (aja.sh ei vaadi niiltä kuvia).
-autovarkaus_kahdesti
 hupihommat
-junttikierto
 k18
 kainuulista
-kanttorinyosavel
 karaokesim
 kolmio_juttu
-kuninkaantapuli
 lavatappelu
-mokkiaukiolot
 mokkibotti
 mokkijarvi_e
 mokkijuna
@@ -18,11 +13,4 @@ mokkikahlaus
 mokkimopo_paluu
 mokkiperf
 mokkisiitariovi
-olavinmarkkinat
-paivihalytys
-paivihyvitys
-paivipartio
-palonpyhimys
-rankkubotti
-turvapaikat
 vaala_ajo

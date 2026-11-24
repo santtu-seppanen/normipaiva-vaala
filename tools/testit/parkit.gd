@@ -1,7 +1,7 @@
 extends Node
 ## Pysäköidyt autot eivät saa olla toistensa sisällä (#bugi Zabukin parkissa): B.parked_car-autojen pohjat (1,8 × 4,2 m,
-## lepoasennon suorakaiteet xz-tasossa) tarkistetaan pareittain Saloisissa (main.world) ja Vaalassa (mopo_trip.vaala),
-## Vaalassa myös Pentin pakettiauton paikkaa (vaala.gd pentti_spot, 1,8 × 4,7 m) vasten. Päällekkäisyys (SAT, 5 cm
+## lepoasennon suorakaiteet xz-tasossa) tarkistetaan pareittain Vaalassa (mopo_trip.vaala),
+Päällekkäisyys (SAT, 5 cm
 ## toleranssi) = TESTI VIKA. Kuvat Zabukin parkista. Ajo: tools/testit/aja.sh scene parkit
 
 var main: Node3D
@@ -73,17 +73,11 @@ func _tarkista(autot: Array, nimi: String) -> void:
 func run() -> void:
 	for i in 20:
 		await get_tree().process_frame
-	_tarkista(_autot(main.world, "Saloinen"), "Saloinen")
 	main._start_mopo()
 	for i in 40:
 		await get_tree().process_frame
 	var vl: Node3D = main.mopo_trip.vaala
 	var autot := _autot(vl, "Vaala")
-	if vl.pentti_spot != Vector3.INF:
-		var ps: Vector3 = vl.to_global(vl.pentti_spot)
-		var g := Transform3D(vl.global_basis * Basis(Vector3.UP, vl.pentti_yaw), ps)
-		var fw: Vector3 = -g.basis.z
-		autot.append([Vector2(ps.x, ps.z), atan2(-fw.x, -fw.z), Vector2(0.9, 2.35), "Pentin paikka %s" % Vector2(ps.x, ps.z).round()])
 	_tarkista(autot, "Vaala")
 	# Kuva Zabukin parkista ylhäältä viistosti.
 	if vl._zabuki != Vector3.INF:
@@ -108,7 +102,7 @@ func run() -> void:
 		while main._weekday() != 4:
 			main.day += 1
 		main.clock_min = 20 * 60
-		var pt: Object = main.rikos_osa("pentti")
+		var pt: Object = null  # Pentti poistettu
 		for i in 10:
 			if pt != null:
 				pt.tick(false)
