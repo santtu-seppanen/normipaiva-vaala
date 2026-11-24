@@ -1,22 +1,20 @@
 # Ohjaus
 
 
-| Pyörällä | |
+| Kävellessä ja mopolla | |
 |---|---|
-| W / S | polje / jarruta ja peruuta |
-| A / D | ohjaa |
-| Välilyönti | jarru (pyörällä) / hyppy (jalan) |
-| Q | soittokello |
-| E | toiminto (kauppaan, osta, maksa, ulos) |
-| F | nouse pyörän selästä / takaisin pyörälle (pyörä jää parkkiin ja näkyy kartassa) |
-| E (jalan pysähtyneen auton kuljettajan ovella) | kaappaa auto (tähtijahti; F nousee autosta, auto jää tien varteen) |
+| W / A / S / D | liiku (mopolla: kaasu, ohjaus, jarru ja peruutus) |
+| Välilyönti | hyppy (jalan) / jarru (mopolla) |
+| Shift | juokse (jalan) |
+| E | toiminto (puhu, osta, ovet, poimi, aloita minipeli) |
+| F | nouse mopon selästä / takaisin mopolle (mopo jää parkkiin) |
+| Q | piippari (mopolla) |
 | T | syö ja juo: valikko mukana olevista eväistä (korvapuusti, lihapiirakka, suklaa, marjat ämpäristä) ja kaljoista |
-| Shift | juokse (jalan) / spurtti (pyörällä) |
 | E (kolmiomittauksen aikana) | Sytkäri: lue etäisyys tästä paikasta (vihje näkyy, kun muuta toimintoa ei ole) |
-| M | paperikartta (W/S vierittää, klikkaus asettaa kompassin kohteen; mökillä ja Vaalan matkalla Neittävä–Vaala-kartta: rulla tai Q/E zoomaa, WASD tai vetäminen siirtää) |
+| M | kartta: Neittävä–Vaala-kartta (rulla tai Q/E zoomaa, WASD tai vetäminen siirtää) |
 | B | matkaopas (kun sen on saanut taksikuskilta): retkikohteet, hinnat, kestot ja leimat; A/D tai nuolet selaavat, Esc / B sulkee |
 | I / Tab, O | reppu ja Normipäiväkirja ovat yksi vihko: I avaa sen reppusivulta, O päiväkirjan sivulta. Auki ollessa I / O vaihtaa sivua, saman sivun näppäin ja Esc sulkevat. Välilehti: klikkaus, 1–7 tai ←/→ (5 = Korkit, korkkikansio; 7 = Riskit, huumekaupan riskit) |
-| G | kellon kiihdytys päälle / pois (kello kulkee 8-kertaisella nopeudella, rannekellon yläreunassa nuolet; välikuvat ja minipelit sammuttavat) |
+| G | kellon kiihdytys päälle / pois (kello kulkee 8-kertaisella nopeudella; välikuvat ja minipelit sammuttavat) |
 | V | FPS-näkymä / kolmas persoona |
 | Hiiri | kamera (Esc vapauttaa hiiren valikkoon) |
 | Esc | valikko (myös päivän aloitus alusta, tallennus ja lataus); minipelissä Esc lopettaa pelin kuten F |
@@ -96,7 +94,7 @@ Napit syöttävät samat näppäinpainallukset kuin näppäimistö, joten kaikki
 |---|---|
 | Vasen puoli | tatti ilmestyy sormen kohdalle: polje/kävele ja ohjaa, reunaan asti = spurtti/juoksu |
 | Oikea puoli, veto | kamera (metsästyksessä ja droonilla tähtäys) |
-| Toiminto / Pyörä / Hyppy-Jarru / Syö | E / F / välilyönti / T |
+| Toiminto / Mopo / Hyppy-Jarru / Syö | E / F / välilyönti / T |
 | Oikea reuna | Valikko (Esc), Kartta, Reppu, Kello, Kamera (V) |
 | Minipeleissä | omat napit: tappelu Lyö/Potkaise/Erikois, pingis Lyönti/Smash, drooni Kuva/Alas/Kotiin, metsästys Tähtää |
 | Valikot, kartta, sahaus ym. | napautus toimii hiiren klikkauksena |
@@ -106,6 +104,5 @@ Työpöydällä ohjaimia voi kokeilla käynnistämällä pelin `godot --path . -
 **Valikot:** kaikissa valikoissa (esinevalikko, keskusteluvalinnat, päävalikko ja taukovalikko, kappale- ja toivelistat) rivit on numeroitu, ja numeronäppäin 1-9 (esinevalikossa ja toivelistoissa 0 = kymmenes) valitsee rivin suoraan. W/S ja rulla selaavat, E valitsee.
 
 **Asetukset, Sisältö-välilehti:** "K-18-sisältö pois" (oletuksena pois päältä, eli kaikki sallittu) piilottaa
-Rasvanapin (makasiinin takaovi Vaalassa), Pentin BangBusin ja kolmiomittauksen (Joni ja Esa, Tero ja
-Timo, ovet). Ne katoavat myös päiväkirjan tehtävistä ja Loput-sivulta. Asetuksen saa takaisin milloin vain, ja tallennus
-säilyy. Testi `--ei-kuvia scene k18`.
+Rasvanapin (makasiinin takaovi Vaalassa) ja kolmiomittauksen (Tero ja Timo, ovet). Ne katoavat myös päiväkirjan tehtävistä ja Loput-sivulta. Asetuksen saa takaisin milloin vain, ja tallennus
+säilyy. 

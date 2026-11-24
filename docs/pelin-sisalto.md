@@ -1,41 +1,143 @@
 # Pelin sisältö
 
-> **Juonipaljastuksia.** Tämä opas kertoo pelin kaikki paikat, tehtävät, salasanat ja legendojen ratkaisut. Peli itse ei paljasta mitään etukäteen (päiväkirja näyttää vain sen, mistä on kuultu).
+> **Juonipaljastuksia.** Tämä opas kertoo pelin paikat, tehtävät ja legendojen ratkaisut. Peli itse ei paljasta mitään etukäteen (päiväkirja näyttää vain sen, mistä on kuultu).
 
-Kaikki, mitä Paapelin mökillä, Vaalassa ja Raahessa voi tehdä. Ohjaus: [ohjaus.md](ohjaus.md),
+Normipäivä Vaalassa: Paapelin mökki Neittävällä, Vaalan keskusta ja taksiretket muualle. Ohjaus: [ohjaus.md](ohjaus.md),
 päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md).
 
-## Mitä pelissä voi tehdä
+## Pelin kulku
 
-- **Alku (normipaiva-vaala):** uusi peli alkaa Paapelin mökin kuistilta: Päivi ajoi pelaajan mökille asumaan
-  (`main.gd ALKU_TEKSTI`, `_alku_mokki`). Testikohtaukset (`--scene=`, `--shot=`) alkavat kuten ennen.
+- **Alku:** uusi peli alkaa Paapelin mökin kuistilta: Päivi ajoi pelaajan mökille asumaan ("Asu siellä, kunnes opit.").
+  Peli tallentuu ja jatkuu aina mökin pihasta (`main.gd ALKU_TEKSTI`, `_alku_mokki`, `_resume_at_mokki`). Testikohtaukset
+  (`--scene=`, `--shot=`) alkavat samoin mökiltä.
+- **Päivä:** kello kulkee, ja päivän tilat (stressi, nälkä, humala ym.) vaikuttavat pelaamiseen (ks. [tilat.md](tilat.md)).
+  Yön raja sammuttaa pelaajan siihen, missä hän on: mökillä tuvan penkille, Vaalassa herätään Gasthausista tai mökiltä
+  (Santtu hakee). Gasthausissa voi yöpyä kympillä, ja muuten nukutaan mökillä.
+- **WASTED:** jos kuolet (auto, juna, tappelu), uusi päivä alkaa lähimmästä turvapaikasta: Vaalassa Gasthausista tai
+  mökiltä. Päivi soittaa aamulla, ja pelaaja vastaa kännykkään pää painuksissa ("Kyllä kulta...").
+- **Kantaminen:** jalan jaksaa kantaa 12 kaljaa. Kalja kädessä kauppaan ei pääse (kauppias kieltää).
+- Esc avaa valikon: asetukset (grafiikan laatu, koko näyttö, V-Sync, renderöintiskaala, FOV, FPS-näyttö, leijuvat opasteet
+  eli paikkojen ja hahmojen nimet (oletuksena pois), äänenvoimakkuudet, hiiren herkkyys, käänteinen Y, kameran
+  automaattikeskitys), ohjaimet ja tekijät.
 
-- **Tarina "Paapeliin pääsee, kunhan…":** ohjaa naapurilta toiselle, mutta kaikki muu pysyy vapaana. Ensin
-  kuutonen kotijemmoihin (eteinen, talli ja komposti yhteensä), sitten Pekka huikkaa pihalta ja antaa kolme tehtävää vapaassa järjestyksessä: 3 l sieniä
-  Pekalle (Arto tietää paikat), 5 l puolukoita Artolle ja Sinikan takapihan nurmikko niin, ettei Päivi näe
-  (jos näkee, Päivi suuttuu ja lähtee jahtiin, mutta leikkuuta voi jatkaa karkuun päästyä). Lopuksi Pekan
-  autonavaimet ovat hukassa kodalla: Pekka kävi lintutornilla kaverin kyydillä niin kännissä, että ampui
-  luvallisia ja luvattomia lintuja osumatta yhteenkään. Avaimet Pekalle, niin Pekan kyyti Paapeliin aukeaa.
-  Tehtävät näkyvät repussa (R) sitä mukaa kuin niitä löytyy. Paapeliin ei pääse taksilla (taksi ajaa vain retkille ja
-  Raahen baariin). Paapeli on välietappi: tarina jatkuu myöhemmin.
+## Paapelin mökki
 
-- **Koti sisältä:** etuovelta vasemmalla kaksi makuuhuonetta (kerrossänky ja parisänky), oikealla kylpyhuone
-  (suihku, pönttö, peili) ja sauna, suoraan edessä tupakeittiö (kahvit, jääkaappi, telkkari, nokoset sohvalla),
-  joka jatkuu vasemmalle nörtin huoneeseen (kolme näyttöä, raidi kesken). Tupakeittiöstä etuovea vastapäätä
-  takaovi takapihalle. Päivä päättyy vasta, kun menee nukkumaan parisänkyyn.
-  Kylän teillä on liikennettä: henkilöautoja ja pakettiautoja, maanteillä kovempaa kuin asuinkaduilla. Autot
-  pysyvät pelaajan ympärillä, ajavat jonossa toistensa (ja Päivin) perässä ja jarruttavat pelaajalle, mutta
-  pysähtymismatka on pitkä. Arto asuu heti kodin vasemmalla puolella ja Pekka Lehtikujan päässä.
-  Leipähyllystä saa korvapuusteja ja lihapiirakoita evääksi: T syö ne (tai suklaan tai marjat ämpäristä) ja juo kannossa olevan kaljan.
-- **Kaupan mummot:** K-Marketin edustan penkillä istuu kaksi permanenttipäistä mummoa, ja vieressä seisoo kolmas
-  rollaattorinsa takana keppi kahvassa. Jos kurvaat pyörällä lujaa aivan vierestä tai soitat kelloa (Q), penkin
-  mummot suuttuvat ja heittelevät kettukarkkeja: osuma heilauttaa pyörää tai horjauttaa. Maahan jääneet karkit voi
-  poimia jalan (kunto +15). Rollaattorimummon eteen ei kannata mennä: hän nostaa kepin olan yli ja huitaisee.
-  Ehdit perääntyä, kun keppi nousee. Osuma päähän on kuolema, ja Päivi motkottaa: "Älä kiusaa mummoja! Ne tappaa!"
-  Testit `--scene=mummokeppi` ja `tools/testit/mummo_kuvat.tscn`.
-- **Rasvanappi (vain aikuisille; piiloon asetuksella "K-18-sisältö pois", ks. docs/ohjaus.md):** aseman länsipuolella (noin 21 m) on rapistunut tavaramakasiini. Länsipäädyn takaovella palaa punainen
+- **Mökki** on mallinnettu oikean paikan mukaan (Kaisuantie 62, Neittävä): tumma pystylautarakennus metsän keskellä,
+  kuisti järven puolella, savusauna, puulämmitteinen palju, kesäkeittiö (avoin katos offset-savustimineen), tikanheittotaulu,
+  laituri soutuveneineen sekä isäntä Santtu kahvikuppeineen. Maisema, tiet, vedet ja rakennukset ovat OpenStreetMapista ja
+  korkeudet Maanmittauslaitoksen 2 m korkeusmallista; puut perustuvat laserkeilaukseen. Data: `tools/kartta/mokki.ps1`,
+  `mokki.py`. Kävelyalue ulottuu Salmisille asti, ja maisema jatkuu horisonttiin.
+- **Santun hommat:** kun mökillä on oltu yksi yö, Santtu kirjoittaa aamulappuun päivän hommat (savusaunan korjaus,
+  nurmikko, halot, huussin sanko, kahvit ym.). Santtu seuraa työtä ja kommentoi, hermot kuluvat huonosta työstä, ja päivän
+  lopuksi hän arvostelee hommat (1–5 tähteä). Liian huono arvostelu tai pettymys saa Santun häätämään pelaajan:
+  silloin yö vietetään Vaalan Gasthausissa. Täydet tähdet ovat päiväkirjan tehtävä "Viisi tähteä Santulta".
+- **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi), jonka jälkeen se
+  lämmitetään halkopinosta tuoduilla halolla. Löylyt ovat välianimaatio, jossa Santtu tulee kylmien kaljojen kanssa
+  (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu.
+- **Palju, laituri ja uinti:** palju lämmitetään ja täytetään (vesi voi vuotaa yli), laiturilta hypätään Keskimmäiseen.
+  Salmisen uimaranta (kahlaus, uinti, sukellus ahvenparven joukkoon), Ranta-Rosvo ja Keskimmäisen laavu tynnyrisaunoineen
+  ovat kävelyllä tai mopolla; laavun nuotiolla paistetaan makkara. Ranta-Rosvon jalustan takana on viskikätkö.
+- **Kalastus soutuveneellä:** laiturilla E vie veneeseen. W/S soutaa ja A/D kääntää, kalaparvet näkyvät renkaina. E heittää
+  virvelin (pidempi painallus heittää kauemmas), ja väsytyksessä E kelaa: pidä siiman kireys vihreällä. Isommat kalat ovat
+  parvien luona ja kauempana rannasta. Humala heiluttaa kättä. Saalis viedään savustimeen.
+- **Offset-savustin:** laiturin kalat ja jahdin riista savustetaan (E, enintään 4 kerralla) halkojen lämmöllä: sopiva lämpö
+  (80–120 °C) savustaa, yli 135 °C saalis palaa karrelle.
+- **Metsästys:** metsän riistapolulla on metsästyslava (E), josta ammutaan haulikolla (FPS) aukealle tulevaa riistaa, kaksi
+  piippua ja lataus. Oikea nappi pohjassa tarkentaa.
+- **Pihapelit:** tikanheittotaulun viereen on naulattu mökkitikkataulu (kolme kierrosta, Santtu heittää vastaan; ennätykset
+  talteen, päiväkirjassa "Tikkamestari"). Pihapingis Santtua vastaan (mailat kannolla) on Street Fighter -tyylinen sivulta
+  nähty ottelu. Kainuun rönttösten leivonta tehdään mökin keittiössä (kolme vaihetta).
+- **Santtu puuhastelee:** kannolla kahvikupin kanssa istumisen välillä Santtu kävelee pihan puuhapaikoille ja palaa
+  kannolle. Hänen PA-laitteensa tuvassa soittavat musiikkia, ja Korpi-Kalle keittää pontikkaa: hän myy sitä päivän aikana.
+- **Kauppa-auto:** Neittävän kyläkauppa lopetti laman alla, joten kerran päivässä mökin pihatien päähän tulee vanha
+  kauppa-auto (KAUPPA-AUTO-kyltti), josta ostetaan kauppatavaraa.
+- **Viiniä ja viinakätköjä:** pihan saaviin tehdään kotiviiniä (marjat ämpäristä, hiiva, sokeri); valmis viini on mökkibileet
+  (onnellinen loppu, jonka jälkeen viinin teko lukitaan lupauksella). Mökin metsissä on vanhoja viinakätköjä (seitsemäs
+  Ranta-Rosvolla), joiden paikat näkyvät minikartalla löydettyään.
+- **Drooni:** mökin takana pysäköintipaikan vieressä on droonin laskeutumisalusta (jalan E). W/S/A/D liikkuu, hiiri tai Q/E
+  kääntää, Space nousee, C laskee, Shift = sport-tila, V vaihtaa FPV- ja seurantakameran. Vasen nappi ottaa ilmakuvan:
+  kuvattavia on mökki, savusauna, palju, kesäkeittiö, laituri, metsästyslava, Santtu, Korpi-Kallen pannu ja lähijärvet.
+  Akku kestää 5 min ja latautuu alustalla, korkeusraja on 120 m ja lentoalue noin 600 m; heikolla akulla drooni palaa
+  itse (H palaa, F laskeutuu). Kova törmäys rikkoo droonin päiväksi, ja järveen tipahtanut drooni on mennyttä.
+
+### Sahaus ja halonhakkuu
+
+- **Sahaus** on FPS-minipeli: tähtää tukkiin ja merkkaa katkaisukohta (pölkyn mitta näkyy, pukin välistä ei sahata), sitten
+  sahaa hiiren eteen-taakse-liikkeellä. Kädet ja tuulenpuuskat kallistavat sahaa: pidä se suorassa hiiren sivuliikkeellä,
+  muuten saha kiilaa. Liian kiivas riuhtominen saa sahan hyppäämään uralta.
+- **Halonhakkuu** on FPS-minipeli: nosta pölkky läjästä, käännä se oikein päin ja aseta keskelle halkaisupölliä. Pölkky
+  pysyy pystyssä vain tasainen pää alaspäin: väärin päin tai reunalle asetettu pölkky pyörähtää pois. Sitten tähtää
+  kirveellä hiirellä ja iske. Keskelle osunut isku halkaisee pölkyn neljäksi haloksi, vähän sivuun osunut jää kiinni ja
+  reunaan osunut lennättää pölkyn pölliltä. Mökin halot kuluvat saunaan, pesään ja savustimeen.
+
+## Vaala
+
+Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h): Uutelanperäntien sora, Neittäväntie, Vuolijoentie radan
+ali, Oulujoen silta ja Vaalantie Siitarille. Mopo pysyy teillä (metsään, pellolle ja pihoille ei ajeta), ja reunalla mopo
+liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin samalla. Taksia mökille ei ole.
+
+- **Liikenne ja rata:** teillä on liikennettä (henkilö- ja pakettiautoja), ja autot jarruttavat pelaajan eteen, mutta
+  pysähtymismatka on pitkä. Radalla kulkee juna (punavalkoinen Sr1 ja sinisiä VR:n vaunuja): radalla ei kannata seistä,
+  koska liikkuva juna tappaa. Seisovan junan läpi ei kävellä eikä ajeta. Radan alikulut ovat betonisiltoja.
+- **Poliisin moporatsia:** mopomatkalla poliisi pitää välillä ratsiaa tien varressa (iltaisin useammin). Ratsupoliisi
+  Roivainen viittaa mopon sivuun, ja edessä on puhalluskoe ja mopon tarkastus. Vaalan poliisiasema on Oulujoen sillan
+  Vaalan puoleisessa päässä, ja siellä päivystää Janttu.
+- **Siitari (Hotelli-Ravintola):** baari (auki 11–02, hotellin vastaanotto aina auki), karaoke ja tanssilattia sekä pajatso
+  ja hedelmäpeli. Pajatso (RAY:n 50 pennin mallin mukainen) pelataan kolikoilla: kolikko lyödään liipaisimella rakoihin
+  (pintalyönti, peukalotuki, voimalyönti, snaiffaus, tönäisy tilt-riskillä), ja voitto tulee rakojen kolikkoputkista.
+  Hedelmäpelissä on kolme rullaa, voitto, tuplaus pieni/suuri. Lauantaisin pajatsolla pelaa kaksi Raahen jätkää, jotka
+  haastavat riitaa (Street Fighter -tappelu pihalla). Jukeboksissa (50 snt/biisi) on iskelmiä (78-levyt), Saapasjalkojen
+  biisejä ja ysäreitä; väärä biisi suututtaa jätkät tai hedelmäpelin miehen. Hotellissa voi yöpyä.
+- **Karaoke (Frets on Fire -näppäily):** Siitarin ja Kapteenin Kellarin karaokessa kappale valitaan ennen laulua (W/S ja E);
+  nuotit tulevat A S K L -näppäimillä tai nuolilla.
+- **Zabuki ja tori:** Siitarin ohi liikenneympyrästä vasemmalle Torintie vie torille (Zabuki: olut ja hampurilaiset, mopopojat,
+  Pakoputki-Pete) ja oikealle Aseman piha asemalle. Siitaria vastapäätä on Gasthaus (yöpyminen 10 €, aamukahvi kuuluu
+  hintaan; emäntä vihjaa seuraavista paikoista). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.
+- **Kiihdytys:** Zabukin pihan mopopojat haastavat kiihdytykseen Vaalantien suoralla (Tunturi-Jani 5 € tai Pakoputki-Pete
+  20 €); kolme punaista, vihreä ja ajo.
+- **K-Market Tervaportti:** Siitarin vieressä Vaalantien varressa. Kaupasta saa kuutosen, grillimakkaran ja tulitikut, ja
+  vasemmalla seinällä on Alkon hylly (Koskenkorva). Pankkiautomaatti (Otto., 20 € kerran päivässä, joskus oikuttelee)
+  on kaupan seinällä. Maksamatta ulos juoksemalla (juoksukaljat) kauppias lähtee perään ja nimismies tulee
+  jalan. Kaupan edustan penkillä istuu kaksi mummoa, ja vieressä seisoo kolmas rollaattorinsa takana keppi kahvassa.
+  Jos ajat mopolla lujaa vierestä, mummot heittelevät kettukarkkeja (osuma horjauttaa), ja maahan jääneet karkit voi
+  poimia jalan. Rollaattorimummon eteen ei kannata mennä: hän huitaisee kepillä, ja osuma päähän on kuolema.
+- **Rautatieasema:** keltainen puuasema (punainen peltikatto, laituri ja katos). Kadun puoleisesta ovesta (E) pääsee
+  odotussaliin: ruutulattia, puupenkit, suljettu lippuluukku, kahviautomaatti (1 €). Penkeillä notkuvat juopot ja
+  narkkarit (Nisse ja Jonna) pyytävät viinahörppyä (kalja, Koskenkorva tai pontikka), ja hörpyn jälkeen kerrotaan
+  rahakätkön paikka (merkki minikarttaan; radan varressa pölkkypinon alla on 100 €). Junat eivät enää vie minnekään
+  ("Ei vuoroja"), mutta laiturille pääsee ja siellä voi katsella ohikulkevia junia. Aseman vieressä on vanha
+  makasiini (Rasvanappi, ks. alla).
+- **Apteekki:** Satamantien varrella radan jälkeen (vihreä APTEEKKI-kyltti). Tiskiltä saa käsikauppalääkkeitä (Burana,
+  Panadol ym.), ja takaovesta (teräsovi kurkistusluukulla) myydään reseptilääkkeitä ilman reseptiä (Oksikodoni 249 €,
+  Pervitiini 199 €), kun luukulle koputtaa ja hoitaja on paikalla. Apteekin vieressä on klaffipöytä (ks. Huumekauppa).
+- **Kunnantalo, kirkko ja koulu:** kunnantalo on Vaalantien jatkeella Siitarin vieressä, ja kirkko on Torintien päässä
+  (valkoinen puukirkko, jyrkkä tumma katto). Satamantie on kapea asfalttikatu, ja Satamantien alikulku kulkee radan alta.
+- **Lama:** Siitarin lounaispuolella on työvoimatoimisto, jonka ovella jonottaa kuusi ihmistä ("Sahalta..."): aamulla 8–12
+  kesäduuni (rantojen siivous 4 h, 28 €).
+- **Satama ja Sahanranta:** Satamantie (sora) vie satamaan ja Uiton saunalle (hirsisauna Oulujoen uiton jäljiltä, löylyt ja
+  uinti välianimaationa). Satamassa laiturin juuressa E ajaa **muskeliveneen** vesille: W/S kaasu (huippu n. 60 km/h),
+  A/D ohjaa, E nousee laiturille (aja ensin laiturin viereen ja hidasta). Vene pysyy vedessä ja pysähtyy kartan reunalle.
+  Sahanrannan teiden varrella on pientaloja, aittoja ja rantamökkejä.
+- **Oulujärven lava:** Pahalahdentien päässä niemen kärjessä 90-luvun asussaan (punamullatut seinät) lautatarha-aidan
+  sisällä. Lippu (12 €) ostetaan portilta, jossa portsari leimaa käden. Lavalla soittaa Humppaveikot (laulaja, harmonikka,
+  kitara, basso, rummut) ja yleisö tanssii. Iltaisin klo 20–24 pihalla käy järkkäri, jonka kanssa voi tapella (kerran
+  päivässä), ja parkkipaikalla seisoo muutama auto. **Juhannusaattona** (perjantai) niemen rannassa palaa kokko, lavalla on
+  juhannustanssit ja TV-ryhmä kuvaa Kesäillan valssia (onnistunut humppa on onnellinen loppu).
+- **Pummi lavalle ja rakaleima:** rahaton pääsee pihalle pummilla kahlaamalla aidan järvenpuoleisen pään ohi (portsarin
+  näkökenttä, riski joutua ulos), tai kopioimalla tuoreen leiman teinin kädestä (Räkäleima: oikein päin ja tarpeeksi tumma).
+- **Nuoret lavan pihalla (hupihommat):** pullonkeräys aamulla 6–11 (pantti 0,15 €/kpl), uutta purukumia portailla
+  istuville lapsille illalla (1,50 €), kasetin äänitys (tyhjä kasetti 1 €, 20 min radiosta) ja sen soitto teinien soittimella,
+  uimakilpailu Oulujokeen ponkkarilta iltapäivällä (hyppy ja 100 m A/D vuorotellen; voitto maine +4), kioskilla hengailu
+  ja Pakoputki-Peten kiihdytys. Kasetti ja purukumi nostavat mainetta.
+- **Rasvanappi (vain aikuisille):** ks. omasta kohdasta alla.
+- **Kolmiomittaus (Sytkäri-mätsi, vain aikuisille):** Vaalan Tero ja Timo (Hevari-Tero ja Sivikki-Timo) auttavat mittaamaan
+  Sytkäri-mätsin osoitteen: pelaaja mittaa etäisyyden eri paikoista, ympyrät piirretään paperikarttaan (M), ja ympyröiden
+  leikkaus paljastaa talon. Lahjat (kerma, ruusut, mansikat) pitää tuoda, ja ovella koputetaan. Toisen illan jälkeen tulee
+  iltakivat (tuppi, disko, löyly, lettu, karaoke).
+
+- **Rasvanappi (vain aikuisille; piiloon asetuksella "K-18-sisältö pois"):** aseman länsipuolella (noin 21 m) on rapistunut tavaramakasiini. Länsipäädyn takaovella palaa punainen
   lamppu häkissä: koputa (E), niin kurkistusluukku aukeaa ja portsari kysyy salasanan. Oikea on "Rasvanappi", ja
-  väärästä luukku paukahtaa kiinni. Sisällä pelaajat (Pekka, Arto, Sinikka, Raimo ja Helena) esittäytyvät pyyhkeissään.
+  väärästä luukku paukahtaa kiinni. Sisällä pelaajat (pelaajat) esittäytyvät pyyhkeissään.
   Muista, kuka kiroilee, hyräilee, kikattaa, niiskuttaa tai huokailee, sillä pimeässä muut tunnistaa vain äänestä.
   Valojen sammuttua kontataan (WASD, Shift ripeästi mutta kolisten). Rasvanappi tökkää jotakuta takaapäin peppuun
   (E) ja huutaa nimen. Jos arvaus osuu, tökätty nuolee sormen ja on seuraava nappi. Jos ei, tökkääjä nuolee itse.
@@ -43,38 +145,31 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   eteen ja taakse, A/D kääntyy. Jos asetuksista on valittu hiiri ohjaa kulkusuuntaa (FPS-tyyli), hiiri lukitaan:
   sivuliike kääntää, pystyliike kallistaa katsetta, A/D konttaa sivuttain ja klikkaus tökkää. Valinta muistetaan seuraavaan kierrokseen ja lopussa palataan yleiskuvaan.
   Testit `--scene=rasvanappi` ja `tools/testit/rasvanappi_kuvat.tscn`.
-- **Päivin kauppalista:** aamulla ruudun laidassa on Päivin heippalappu (kauppalista ja Päivin omin sanoin
-  kirjoittamat muistutukset; mökillä lapun kirjoittaa Santtu). Pelin tiedot, kuten jemmojen tilanne ja varoitukset,
-  tulevat ruudun viesteinä. Kauppalistan neljä tuotetta on kirjoitettu kukin omanvärisellä kynällä ("vihreä tamponi,
-  punainen maito..."), mutta lappu näkyy vain hetken, ja repun kauppalistassa on pelkät tuotteet. Kaupan oikealla seinällä on Päivin hylly, jossa jokaisesta tuotteesta
-  on viisi väriä: Q vaihtaa väriä, E ottaa, vaihtaa tai palauttaa. Päivin ostokset maksetaan Päivin rahoilla.
-  Kotona Päivi tarkistaa ostokset: kaikki oikein = kaljarauha (Päivi ei etsi jemmoja seuraavana aamuna), muuten
-  motkotus jokaisesta virheestä.
-- **Laavu Antinsuonkankaalla:** sytytä nuotio, paista makkara ja avaa kalja, jos pääset laavun
-  valtaajien (vittumainen akka tai teinijengi) ohi. Tästä tulee "LEGENDAARINEN NORMIPÄIVÄ". Laavu oikean
-  Tarpion laavun valokuvien mukaan: haalistuneet hirret nurkkasalvoksineen, "TARPION LAAVU" -kyltti etupalkissa,
-  teräksinen tulirengas ja kääntyvä grilliritilä, halkopenkit sivuilla ja lautapenkki edessä, pölkyt ja hirsinen
-  puuvaja lankkuovineen. Testi `--scene=tarpio`.
-- **Metsän antimet:** poimi puolukoita, mustikoita, kantarelleja ja herkkutatteja. Naapurin Arto
-  (lähekkö puolukkaan?) merkitsee paikat karttaan ja ostaa marjat, ja Pekka (14 kyyhkyä!) ostaa sienet.
-  Marjoja poimitaan kyykkyyn (A) ja ylös (D) vuorotellen tasaiseen tahtiin: räpellys ja väärä nappi pudottavat
-  marjoja, ja pitkä kyykkiminen käy selkään (kunto): ähinä tihenee, ja lopulta pitää pitää tauko. W/S lopettaa poiminnan.
-- **Kaljajemma:** kotiinpaluun saalis piilotetaan itse jemmaan (jalan E), joka säilyy pelikerrasta toiseen.
-  Kotiovi ei aukea kaljat tai kanisteri kädessä. Jos jemma kasvaa isoksi, Päivi saattaa löytää sen...
-- **Taksi Raahen baariin:** K-Marketin taksitolpalla odottaa taksi (4 € meno-paluu, 10 min suuntaansa, jalan E) Kapteenin Kulmaan
-  ja Kellariin (Kirkkokatu 32, Kirkkokadun ja kävelykadun kulma). Ylhäällä Kulmassa merihenkinen pubi
-  (ruori, pelastusrengas, laivataulu Raahen purjelaivojen ajoilta, kuva Pekkatorin Brahen patsaasta) ja
-  kesäterassi kävelykadulla: tiskiltä tuoppi, kossu tai kaffet, ikkunapöydässä vanha kapteeni muistelee
-  retarien aikoja, ja terästehtaan porukka yövuoron jälkeen: Tero haastaa kädenvääntöön (häviäjä tarjoaa
-  kierroksen). Illan pubivisassa kolme kysymystä Raahesta (kaikki oikein: visajuoma talon piikkiin).
-  Portaat alas Kellariin (ent. Kajuutta): karaoke "Ruukin valot". Puhe on raahelaista (räknätä, skooli, kööki,
-  retari, seeli). Ulko-ovelta taksi kotiin: Päivi odottaa, eikä seuraavana aamuna tule rahaa kauppaan.
-  Pyörä jää kaupan pihaan.
+
+## Huumekauppa ja riskit (vain aikuisille)
+
+- **Lääkkeet:** reseptilääkkeitä ostetaan Vaalan apteekin takaovelta. Oksikodoni (vahva opioidi) helpottaa kipua ja nostaa
+  humalan täysille heti, Pervitiini piristää. Reppu (I) näyttää annokset, T-valikosta voi ottaa.
+- **Klaffipöytä (jatkaminen):** taitettava pöytä nojaa Vaalassa matkakeskuksen päätyseinällä Zabukin luukun vieressä.
+  Esine poimitaan kerran ja pystytetään repusta. Minecraft-tyylinen 3×3-askartelu (`klaffipoyta.gd`, reseptit
+  `reseptit.gd`): esine repusta kouraan ja ruutuun, ja kun muoto täsmää, jatke syntyy. Jatketun voi jatkaa uudestaan (teho
+  100 → 50 → 25 → 13 → 6 %). Sokeri ja turbohiiva ovat K-auton tarvikkeita. Reseptikirja on pöydän levyllä.
+- **Myynti teineille:** lavan pihan teineiltä ja bileporukalta sekä torin mopopojilta voi myydä lääkkeitä. Paljastumisriski
+  riippuu annoksen vahvuudesta ja jatkamisasteesta (`TEINI_KIINNI`).
+- **Riskit-sivu:** päiväkirjan seitsemäs välilehti (näppäin 7): velat, vihjeet, mittarit ja rivit. Riskit ovat omia osiaan
+  (`scripts/rikos/`, `osa.gd`-pohja): **Velka** (V1: torin mopopojat antavat annoksen myyntiin luotolla, ja perintä alkaa
+  Vaalassa), **Valeostaja** (V2: torille tulee joskus poliisi valeostajan hahmossa, ja siitä seuraa PIDÄTETTY) ja **Yliannos**
+  (S2: lääkkeen otot kerryttävät kuormaa; liika johtaa yliannokseen, ELVYTETTY, jolloin Santtu elvyttää ja Päivi soittaa).
+  Yliannos on vakava eikä vitsi: pelin loppuruudussa lukee "HUUMEET ON VAARALLISIA. OIKEASTI."
+
+## Retket (taksilla Vaalan K-Marketilta)
+
+- **Taksi Raahen baariin:** Vaalan K-Marketin taksitolpalla odottaa taksi (jalan E) Kapteenin Kulmaan ja Kellariin (Kirkkokatu 32, Raahe). Ylhäällä Kulmassa merihenkinen pubi (ruori, laivataulu, kuva Brahen patsaasta) ja kesäterassi: tiskiltä tuoppi, kossu tai kaffet, ikkunapöydässä vanha kapteeni muistelee, ja terästehtaan porukka: Tero haastaa kädenvääntöön (häviäjä tarjoaa kierroksen). Illan pubivisassa kolme kysymystä Raahesta (kaikki oikein: visajuoma talon piikkiin). Portaat alas Kellariin: karaoke "Ruukin valot". Puhe on raahelaista. Ulko-ovelta taksi vie takaisin lähtöpaikkaan.
 - **Retket (retkirunko):** taksikuski vie Raahen lisäksi muihinkin kohteisiin (taksivalikko generoidaan rekisteristä
   `scripts/retket.gd`: nimi, lähtöpaikka, matkan kesto, meno-paluu-hinta ja kohtaus). Kohde on oma taskukohtaus (`retki_*.gd`), jossa
   kävellään kuten Raahen baarissa. Ovelta (taksille) E vie takaisin **lähtöpaikkaan** samaan paikkaan, josta lähdettiin: päivä ei vaihdu,
   paluumatka on jo maksettu ja kello siirtyy matkan keston verran sekä menossa että tullessa. Yöllä sammutaan kuten muuallakin
-  (herätys kotona). Uusi kohde = yksi rivi rekisteriin ja yksi tiedosto; Vaalan aseman matkavalikko (`lahto: "vaala_asema"`)
+  (herätys mökillä). Uusi kohde = yksi rivi rekisteriin ja yksi tiedosto; Vaalan aseman matkavalikko (`lahto: "vaala_asema"`)
   generoidaan samasta rekisteristä, kun ensimmäinen Vaalan kohde tulee.
 - **Matkaopas (B):** taksikuskilta saa kerran pehmeäkantisen taskuoppaan (taksivalikon valinta "Onko sulla mitään esitettä näistä
   retkipaikoista?"; tallentuu ensikertana `matkaopas`, näkyy repussa). Opas on aukeama (`scripts/matkaopas.gd`): kansilehti ja
@@ -89,34 +184,6 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   istutettu kala syö nopeasti (tärppi 1-3 s), ei roskaa eikä parvirenkaita (toisin kuin soutuveneessä). Saalis on kirjolohi
   (vaaleanharmaa, punertava kylkiraita, mustat pilkut) tai harvinaisempi ja väkevämpi taimen (ruskea, punaiset pilkut vaaleissa
   renkaissa), ja se menee reppuun kuten muukin saalis. Testi `--scene=kalalampi`.
-- **Väinö karkuteillä:** joskus Pekan koira Väinö karkaa ("VÄINÖ PERKELE!"). Se nuuhkii ja pakenee: juoksijan
-  ja pyöräilijän se kuulee kaukaa, joten nuuhkivan Väinön viereen hiivitään kävellen ja se otetaan kiinni E:llä.
-  Grillimakkara houkuttelee sen luo. Palautuksesta Pekka antaa vitosen ja kaljan.
-- **Vieras koira:** metsänreunassa kuljeskelee tumma vieras koira, joka murisee ja puree liian lähelle tulevaa.
-  Purtu jalka ontuu, pyöräily on raskasta ja kunto palautuu hitaasti. Haava hoidetaan kotikonstein: Pekka sitoo
-  sen ja kaataa päälle koskenkorvaa (kalja tai 3 €), tai Päivi kotona laittaa laastarin ja motkottaa. Hoitamaton
-  haava paranee yön aikana.
-- **Pontikka:** jossain metsässä Pannu-Sulo keittää pontikkaa. Paikka ei näy kartalla, mutta kodan tarinoista
-  saattaa kuulla vihjeen. Sulo myy päivässä yhden kanisterin (20 €), joka vastaa kotijemmassa 24 kaljaa.
-- **Reppu:** 4 × 4 taskua (`inventory.gd`, 16); tavarat, eväät, lääkkeet, huumeet (myös jatketut annokset), klaffipöytä ja lääkelaukku ovat samassa ruudukossa. Klikkaus ottaa annoksen, T-valikko toimii ennallaan.
-- **Legenda: Kuninkaan tapuli (#126):** oikea tausta (Visit Raahe): kellotapuli on vuodelta 1783 ja "sanotaan" Kustaa III:n
-  suunnittelemaksi (varmistamaton; OSM antaa 1786). Legenda keksitty ja pelissä totta: kuninkaan sinetöity piirustus
-  muurattiin rakenteisiin, minkä vuoksi tapuli säästyi kirkon palossa. Kello kumahtaa yöllä, koska kylän teinit pitävät
-  tapulissa bileitä. Ketju: suntio kertoo -> yöllä kello kumahtaa (22–4, ei ennen kuin legenda on kuultu) -> tapulin juurella
-  teinit pakenevat ja pudottavat avaimen kopion (tai suntio antaa avaimen, kun kirkon palon legenda #125 on selvitetty) ->
-  Pirtin rakennusasiakirja "G. R." tai droonin ilmakuva räystään kruunusta -> lyijykotelo ylimmän palkin kolosta.
-  Valinta: Pirtin oppaalle (70 €, maine +12, loppu "Kuninkaan tapuli", Arton ja Pekan repliikit vaihtuvat) tai takaisin
-  koloon suntion luona (maine +4, avain pysyvästi): tapuli on silloin jemma (24 kaljaa) ja kello varoittaa, kun poliisi
-  on liikkeellä. Teinien bileiden jatkuminen tai loppuminen ei ole mukana. Testi `--scene=kuninkaantapuli` (headless).
-- **Pieneläintuhkaamo Lemmikki Enkelit (#148):** kylän länsiosassa (OSM office=company) lämminhenkinen, rauhallinen paikka
-  (pastellikyltti enkelinsiipineen, piippu, valkoinen aita). Rakennuksen edessä muistolehto: sorapolku, penkki, kynttilälyhdyt
-  ja lemmikkien nimikyltit (Misu, Rekku, Nalle). Penkillä E: stressi laskee kerran päivässä (20 min), kaljaa ei avata. Iltaisin
-  (16–19) portilla käy Pekka "vaan katsomassa": ensin kömpelö vitsi piipusta (luuli yleiseksi saunaksi), sitten lämmin hetki
-  vanhan Väinön pelosta. Sivutehtävä (jalkapallopojat, vain jos pojat ovat kentällä): pojat kertovat pikkuveljen hamsteri Pörrön
-  kuolleen, ja pelaaja maalaa lehtoon muistokyltin pienellä minipelillä (muistokyltti_game.gd: kirjaimet P, Ö, R, R, Ö
-  näppäimillä, sydän, käpälä ja lauta tolppaan; ei aikapainetta). Valmistuttua Pörrön kyltti näkyy lehdossa, pojat eivät heitä
-  enää koskaan kiviä ("Setä on ihan ok") ja maine +5. Sävy on kunnioittava: ei vitsejä kuolleista lemmikeistä. Testi
-  `--scene=lemmikkienkelit`.
 - **Legenda: Hanhikiven rajakivi (#250 P4, tarkistettava):** Pyhäjoen Hanhikivi, Koskipuisto ja Hourunkosken kosket ovat
   oikeita paikkoja; rajakiviteoria ("kivi oli ennen rajamerkki ja joku siirsi sen") on epävarma ja esitetään vain huhuna
   ("sanotaan", "kuulemma"), kukaan ei tiedä kuka. Ketju: taksikuski kertoo (valinta "Mikä se Hanhikivi oikein on?") ->
@@ -136,7 +203,7 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 - **Retki: Wanha Raahe, kävelykierros (#250 P8, tarkistettava):** taksilla Raahen vanhaan puutalokaupunkiin (valinta "Raahen Wanhaan kaupunkiin", 12 €, 20 min,
   `retki_wanharaahe.gd`). Viisi pysähdystä järjestyksessä: Brahen patsas Pekkatorilla (sanotaan 1888, Raahen perustaja 1649), vanhat ovet, kauppiaan kaksikerroksinen talo,
   rantakuja ja katulyhty sekä punamullattu makasiini. Pysähdyspaikalla E ottaa valokuvan, jos hahmo katsoo kohdetta kohti (sama kulma- ja etäisyystarkistus kuin
-  dronen kuvissa, `PHOTO_RANGE`/`PHOTO_CONE`); väärä järjestys tai suunta ei ota kuvaa. Ovien kuva tulee reppuun ja viedään kotiin Päiville (kerran, mielihyvä +8);
+  dronen kuvissa, `PHOTO_RANGE`/`PHOTO_CONE`); väärä järjestys tai suunta ei ota kuvaa. Ovien kuva tulee reppuun;
   kaikki viisi kuvaa: maine +2. Näkyy päiväkirjassa. Patsas ja talot ovat tyylitelty, ei tarkka kopio esikuvasta. Tila `wanharaahe_legenda.gd`. Testi `--scene=wanharaahe`.
 - **Retki: Paltaniemen kuvakirkko, piilokuvaetsintä (#250 P9, tarkistettava):** taksilla Kajaanin Paltaniemen kuvakirkkoon (valinta "Paltaniemen kuvakirkkoon", 28 €, 55 min,
   `retki_paltaniemi.gd`). Kirkon sisällä on penkkirivit, alttari, saarnastuoli ja takaseinällä kolme maalausta; suntio kertoo kirkosta (sanotaan: seinät maalattu 1700-luvulla).
@@ -167,81 +234,71 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   Juhannusaattona (perjantai, `_juhannus()`) voitto on turnausvoitto: mielihyvä +6 ja maine +1 kerran (`kalajoki_legenda.gd`), ja kentälle ilmestyvät koivut ja siimalippu. Muina päivinä saa harjoitella ilman palkkiota. Turnauksen koko ja tiedot "sanotaan"-muodossa, tarkistettava. Testi `--scene=kalajoki`.
 - **Retki: Raatteen Portti, Suomussalmi (#250 P20, tarkistettava):** taksilla itään (valinta "Raatteen Portille", 30 €, 100 min, `retki_raate.gd`). Kunnioittava tarinaetappi talvisodan muistopaikalle: ei minipeliä eikä vitsejä. Kivipylväsportti Raatteentien päällä, muistokivi soihtuineen ja vanha vierailija puhekuplineen (kyltit fontti 60-72).
   Kolme kohtaa (vierailija/tie, portti, muistokivi), kaikki "sanotaan"-muodossa; aukioloa tai museota ei esitetä varmana. Kun kaikki on käyty: mielihyvä +3 ja maine +1 kerran (`raate_legenda.gd`). Näkyy päiväkirjassa ensimmäisen kohdan jälkeen. Testi `--scene=raate`.
+- **Legenda: Rautaruukin peruskivi (#250 P6, tarkistettava):** Rautaruukin Raahen terästehtaan Rojuniemen peruskiveä sanotaan paljastetun
+  25.8.1962 (Kekkonen) ja ensimmäinen lähetys sanotaan 5.9.1964 (päivämäärät tarkistettava, esitetään "sanotaan"-muodossa). Kätkö (kuparikapseli
+  laatan alla) on keksitty, kuten Tokolan aarre. Ketju: taksikuski kertoo (valinta "Mikä se Rautaruukin peruskivi oikein on?") -> vihje 1: vartija
+  Rojuniemessä (retki taksilla 4 €, 10 min, `retki_rojuniemi.gd`: tehdas, aita, vartijakoppi, peruskivi, laatta) -> vihje 2: opaskyltti ->
+  laatta kiven edessä, kun molemmat on kuultu: kätkö aukeaa, löytäjäispalkkio 30 € ja maine +3, loppu "Peruskiven kapseli". Palkkio vain kerran
+  (`found`-lippu). Näkyy päiväkirjassa. Tila `peruskivi_legenda.gd`. Testi `--scene=peruskivi`.
 - **Valentin Vaala -elokuvapäivät (#250 P14, ohjelma ja päivät tarkistettava):** Vaalan Veturitalli (punatiilinen vaja OSM:n "Vanhan veturitallin" paikalla radan ja Satamantien välisellä aukiolla, etuseinä lähimmälle tielle päin, kyltti "VAALAN VETURITALLI") on auki esityksiin kolmena viimeisenä päivänä 28 päivän jaksossa (päivät 26-28) klo 13-17; muulloin ovella kerrotaan syy. Ovella banderolli. E ovella: mykkäelokuvan tyylinen sepiaesitys (ohjelma yleinen, ei väitettyjä elokuvanimiä) ja 78-levyn iskelmä (`iskelmat.gd`); kello +40 min, stressi -0,1, mielihyvä +4. Esc poistuu kesken. Hotelli Siitarin ulko-ovi on samassa päädyssä kuin baarin ulko-ovi (ulkona +ax, sisänäkymässä +X, z 3,4; hotellin sisätilat peilattu `siitari_interior.gd _hp`). Tiedostot `vaala.gd _build_veturitalli`, `vaala_esitys.gd`. Testi `--scene=valentinvaala`.
-- **Etelän erämaa:** Viitajärven laavu kartan lounaiskulmassa: tulitikuilla nuotio, makkara ja kalja tuovat
-  onnellisen lopun "Erämaan laavu" (18 loppua), ja Viitajärvessä voi uida. Kaitasaaren kärjestä auringonlasku
-  tekojärvellä (19–23), luonnonsuojelualueen kyltit (maastopyöräily paheksutaan) ja metson soidin aamuisin (8–10),
-  Puntarimäeltä maisema.
-- **Oravajärven uimaranta:** hiekkaranta, laituri, pukukoppi (uusi kaljajemma penkin alla), rantagrilli, penkki,
-  huussi ja rantakyltti. Uinti kuten Salmisessa, ja joka päivä pohjasta voi löytyä jotain (aurinkolasit, vanha
-  Nokia, kultasormus Sinikalle 20 €:lla). Aamuisin mummot, iltapäivisin perheet: kalja penkillä perheiden edessä
-  maksaa mainetta. Aamuisin (8–10) Sinikka käy uimassa pienissä punaisissa lappubikineissä: hänen näkemisensä piristää kerran
-  päivässä (moraali, vireys, stressi), rannalla voi jutella ja antaa sormuksen, mutta jos jäät tuijottamaan mummojen
-  nähden, Päivi kuulee siitä aamulla. Iltapäivisin (12–17) Sinikka ottaa samalla rannalla aurinkoa selällään
-  pyyhkeellä (aurinkolasit silmillä; lähestyessä lasit nousevat otsalle ja hän kääntää päänsä). Juttelu avaa
-  kaksimielisiä repliikkejä (`ranta_flirtti.gd`, eivät toistu samalla kerralla) ja kolme vastausta: rasvan levitys
-  (flirtti), vitsi tai torjunta. Vastaus nostaa moraalia, vireyttä tai stressiä kerran päivässä. Jos flirttaat perheiden
-  nähden (15 m), perhe kertoo siitä Päiville noin joka toisella kerralla (arpa kerran päivässä), ja Päivi ottaa asian
-  puheeksi aamulla. Pihalla Sinikkaa ei iltapäivällä näy. Testi `--scene=sinikkaranta`.
-  Kun Sinikka on poissa, hänen ulko-ovessaan on teipattu käsinkirjoitettu lappu (aamulla uinti, iltapäivällä
-  aurinko, kaksimielisesti ja päivän mukaan vaihtuen). E lukee lapun; ensimmäinen luku merkitsee Sinikan sydämen
-  paperikartalle Oravajärven rannalle (M). Kuistin portaalla on pajukori: kun mustikkatehtävä on auki, E koriin jättää
-  ämpäristä 2 l mustikoita (tehtävä sulkeutuu). Kun Sinikka on käynyt kotona ja olet ollut poissa kuistilta (yli 20 m),
-  korin vieressä odottaa vadilla mustikkapiirakka; E ottaa sen (sama palkka kuin puheluovutuksessa, kerran
-  päivässä). Kun korissa on marjoja tai piirakka odottaa, Sinikalta ei voi pyytää uutta tehtävää (`sinikan_kuisti.gd`).
-  Testi `--scene=sinikanlappu`.
-- **Reppu (I tai Tab):** sama nahkakantinen kierrevihko kuin Normipäiväkirja (`mg_draw.gd notebook`: kansi, viivapaperi,
-  marginaali, kierrerenkaat, tahrat, otsikkokyltti, välilehti ja käsiala). Oikealla sivulla on **9 taskua** 3 x 3 -ruudukossa:
-  tavarat, kaljat, ostokset, sienet, kalat, saaliit ja eväät (T, klikkaus syö tai juo) pikselikuvakkeina ja pinoina. Täyden repun
-  viimeisessä taskussa näkyy "+N"-lappu, ja sen selitys kertoo, mitä repun pohjalla on; hiiren alla olevan tavaran nimi ja kuvaus
-  kirjoitetaan ruudukon alle. Vasemmalla sivulla ovat rahat, päivän tilanne, kauppalista, jemmat ja tehtävät käsin kirjoitettuina
-  sekä polaroid pelaajan omasta 3D-hahmosta, joka kääntyy katsomaan hiirtä. Päänäkymän HUD:ssa näkyvät enää aika ja alusta (sekä varoitus, jos kotijemma on
-  vaarassa).
-- **Vaatekaapit ja asut:** pelaaja on vaaleahiuksinen ja pukinpartainen, ja hänellä on kello, rannekoru ja tatuointi
-  vasemmassa olkavarressa. Oletuksena tuulipuku, Karhu-lippis ja peililasiset pilottilasit. Kodin makuuhuoneen
-  vaatekaapista vaihdetaan repaleiseen verkkopaitaan, ruskeisiin henkseleihin ja tummiin työhousuihin (rispaantuneet
-  repeämät, vyö, nokiset tahrat iholla ja tuprukka vaalea tukka, viitteenä Uuno kyntämässä; `character.gdshader` net_shirt, grime), Paapelin makuuhuoneen kaapista työhousuihin, flanelliin ja Karjala-lippikseen. Kodin
-  kaapista saa myös Stetson-cowboyhatun lippiksen tilalle (ruskea huopa, keskiura, kaareva lieri, nauha ja hopeinen
-  koristelaatta); se pysyy päässä asusta riippumatta, kunnes lippis vaihdetaan takaisin. Kirppikseltä ostettu
-  hiihtohaalari tulee kodin kaappiin neljänneksi asuksi. Pentin kiertueen jälkeen aamulla kassissa on Pentin nahkaliivi
-  lapun kanssa ("Pidä tää. Sää oot nyt kiertuemiehiä."), ja se tulee kodin kaappiin asuksi **Nahkaliivi ja farkut**:
-  avonainen ruskea nahkaliivi paljaan karvaisen rinnan päällä, farkut mustalla vyöllä ja cowboybootsit, kuten Pentillä
-  mutta ilman viiksiä ja ketjua (`looks.gd OUTFITS`, main.gd has_liivi). Kaikki asut rinnakkain:
-  `tools/testit/aja.sh tscn tools/testit/pelaaja_asut.tscn`. Ensimmäisestä kaupasta ostetusta kutosesta (K-Market,
-  Vaalan K-Market tai kauppa-auto, ei juoksukaljoista) jää Karhu-kutosen pahvikoppa, ja pää pujotetaan heti sen sivun
-  aukosta: koppa seisoo pystyssä päässä, edessä kansi pullonkaulojen rei'illä, sivuilla tuima karhu kyljellään
-  päälaki eteenpäin ja takana pohja. Alareuna sovitetaan pään muotoon (ylimäärä pullistuu eteen ja taakse). Painatus on oma
-  piirros (`tools/karhu_koppa.gd` -> `assets/karhu_koppa.png`). Koppa vaihdetaan kodin kaapilla, ja Päivi
-  ihmettelee sitä kotiovella. Asu ja hattu vaihtuvat
-  kaikkiin pelaajan malleihin paikallaan (pyörä, kävely, mopo, sisätilat) ja säilyvät tallennuksessa. Vaatteet
-  piirretään varjostimessa pikseleinä (`shaders/character.gdshader`), asusteet ovat muutama pieni mesh luissa
-  (`looks.gd`, testit `--scene=asut`, `--scene=vaatekaappi`, `--scene=stetson`, `--scene=haalari` ja `--scene=koppa`).
-  Aikuisilla hahmoilla on nännit: nännipiha ja oikeasti pinnasta kohoava nuppi (tiheä pintapala vartalon verkon päällä,
-  `character.gd _nipple_patch`). Naisella ne ovat rinnan etupinnan keskellä, miehellä rintalihaksen alareunassa, ja
-  nännipiha pysyy pyöreänä rinnan muotoilusta huolimatta. Näkyvät paljaalla rinnalla (sauna, bikinit ilman yläosaa,
-  verkkopaidan silmukat, avoin liivi), ja kohouma erottuu myös ohuen ja tiukan kankaan läpi (bikinit, tuubitoppi;
-  `nipple_cloth`). Lapsilla ja nuorilla niitä ei ole (pituus alle 1,5 m tai lookin `nipples: false`).
-### Kota, sahaus ja halonhakkuu
 
-- **Haapajärven tekoaltaan kota** (sijainti OpenStreetMapista) on n. 2 km laavulta etelään Kotapolkua pitkin.
-  Sahaa tukki pölkyiksi pokasahalla ja halko pölkyt kirveellä (jalan, E), sytytä tuli kotaan ja kuuntele
-  vakiovieraiden Raimon ja Veikon tarinoita (12 kpl, kuullut tallentuvat). Kota on täynnä kieltokylttejä.
-  Vieressä lintutorni: kävele portaat ylös ja katsele lintuja tekojärvellä.
-- **Sahaus** on FPS-minipeli: tähtää tukkiin ja merkkaa katkaisukohta (pölkyn mitta näkyy, pukin välistä ei
-  sahata), sitten sahaa hiiren eteen-taakse-liikkeellä. Kädet ja tuulenpuuskat kallistavat sahaa: pidä se suorassa
-  hiiren sivuliikkeellä, muuten saha kiilaa. Liian kiivas riuhtominen saa sahan hyppäämään uralta. Raimo ja
-  Veikko arvioivat mitan ja suoruuden.
-- **Halonhakkuu** on FPS-minipeli: nosta pölkky läjästä, käännä se oikein päin ja aseta keskelle halkaisupölliä.
-  Pölkky pysyy pystyssä vain tasainen pää alaspäin (toinen pää on vino ja runko pyöreä): väärin päin tai
-  reunalle asetettu pölkky pyörähtää pois. Sitten tähtää kirveellä hiirellä ja iske. Kädet huojuvat ja
-  tuulenpuuskat heittävät tähtäystä. Keskelle osunut isku halkaisee pölkyn neljäksi haloksi, vähän sivuun
-  osunut jää kiinni ja reunaan osunut lennättää pölkyn pölliltä. Raimo ja Veikko tulevat ulos kommentoimaan.
-- Kartan reunalla hahmo kommentoi, miksi pidemmälle ei kannata lähteä.
+## Esineet ja asut
 
-### Mökin esikuva
+- **Reppu (I tai Tab):** sama nahkakantinen kierrevihko kuin Normipäiväkirja. Oikealla sivulla on 4 × 4 taskua (16):
+  tavarat, kaljat, ostokset, sienet, kalat, saaliit, eväät (T, klikkaus syö tai juo), lääkkeet, huumeet ja klaffipöytä
+  pikselikuvakkeina ja pinoina. Täyden repun viimeisessä taskussa näkyy "+N"-lappu. Vasemmalla sivulla ovat rahat, päivän
+  tilanne, tehtävät käsin kirjoitettuina sekä polaroid pelaajan 3D-hahmosta.
+- **Vaatteet:** pelaaja on vaaleahiuksinen ja pukinpartainen (kello, rannekoru ja tatuointi vasemmassa olkavarressa).
+  Oletuksena tuulipuku, Karhu-lippis ja peililasiset pilottilasit. Paapelin makuuhuoneen kaapista saa työhousut, flanellin ja
+  Karjala-lippiksen. Ensimmäisestä kaupasta ostetusta kutosesta jää Karhu-kutosen pahvikoppa, ja pää pujotetaan sen sivun
+  aukosta: koppa seisoo pystyssä päässä (kuvitus `assets/karhu_koppa.png`, tekijä `tools/karhu_koppa.gd`). Asu ja hattu
+  vaihtuvat kaikkiin pelaajan malleihin paikallaan ja säilyvät tallennuksessa. Vaatteet piirretään varjostimessa pikseleinä
+  (`shaders/character.gdshader`), asusteet ovat pieniä meshejä luissa (`looks.gd`).
+- **Kengät:** jokaisella hahmolla on oma kenkätyyppi (`scripts/shoes.gd`); kumisaappaat odottavat mökin ovensuun matolla ja
+  vaihdetaan T-valikosta.
 
-- **Mökki** on mallinnettu oikean Airbnb-vuokramökin ("The warmth of a smoke sauna and cottage life",
-  Neittävä) valokuvien mukaan. Se on erillinen alue, jonne pääsee naapurin Pekan kyydillä tai kaupan taksilla.
+## Pullonkorkit (#290)
+
+- Jokaisesta juodusta kaljasta jää korkki (`korkit.gd`, `main.gd _korkki`). Merkit ovat parodioita: Kontio, Lapin Kuuma ja
+  Koffi (kalja) sekä Jaffis, Kolaa ja Pantteri-limu (limu). Tasot: tavallinen, kesäkorkki (n. 1/15) ja virhepainos
+  (n. 1/150). Ensimmäinen korkki aloittaa kansion, ja uusi harvinainen kerrotaan. Päiväkirjan tehtävä "Korkkikansio"
+  (kansiossa X / 18, tuplia). Tallennus `[korkit]`. Testi `scene korkit` (kuva kansiosta).
+- **Korkkikansio:** päiväkirjan Korkit-välilehti (5): vasemmalla kaljat, oikealla limut, merkin rivillä tavallinen,
+  kesäkorkki (aurinkorengas) ja virhepainos (logo ylösalaisin, väärä väri). Puuttuva: katkoviiva ja vihje. Täysi
+  merkki palkitaan kerran (moraali, maine +2, tähti).
+- **Limukorkit:** pullonkeräyksestä (Vaalan lavan pihalla) jää talteen 1–3 korkkia, kaljoja ja limuja. Pelissä ei juoda
+  limua, joten limukorkit tulevat täältä.
+- **Korkkiläpsy** (`korkki_game.gd`): pelataan pelimaailmassa 3D:nä Vaalan lavan pihalla teinien vieressä illalla
+  18–23 kerran päivässä (kansio aloitettu, 3 tuplaa). Pino oikeita 3D-korkkeja (rihlattu kylki, kannessa kansion logo
+  tekstuurina), vastassa teini Jere kyykyssä ja pelaajan oma hahmo pinon vieressä. Tähtäys A/D tai hiiri, voima
+  ajoituksella; kääntyneet korkit lentävät pyörien lyöjän eteen, liian kova lyönti lennättää ne maahan. Ruudun päällä
+  voimamittari, tilanne ja näppäinhatut asetusten näppäimistä.
+- **Juhannuskorkit** arpoutuvat vain juhannuksena (`_juhannus()`); muulloin arpa antaa tavallisen.
+- **Voittokorkki:** joka 25. kaljakorkin alla lukee "VOITIT PULLON", ja kassalla se vaihdetaan: kalja +1.
+- **Päivi ja kansio:** kerran päivässä, jos kansiossa on kuusi tai enemmän kaljakorkkia, Päivi laskee ne ääneen
+  puhelimessa ("Montako kaljaa tässä kansiossa on, häh?"); moraali laskee kaljakorkkien suhteessa limukorkkeihin.
+  Korkit-välilehden linkki piilottaa kansion, jolloin Päivi ei näe sitä.
+
+## Normipäiväkirja: tehtävät, onnelliset loput ja legendaariset hetket (O)
+
+- **Tarina** etenee luvuittain: 1. Paapelin isäntä (Santun hommat ja savusaunan korjaus), 2. Mopolla Vaalaan (Siitari,
+  Oulujärven lava, kiihdytys). Seuraavaan vaiheeseen vihjataan puheissa (Santtu, Siitarin baarimikko, aidan takana porukka).
+- **Sivutehtävät:** pontikka, ilmakuvat, Teron kädenveto Kapteenin Kulmassa, Santun viisi tähteä, viina- ja rahakätköt,
+  eräjorma (kalaa ja riistaa savustimeen), tikkamestari, pihapingismestari, pummilla lavalle, rasvanappi, rakaleiman kopio,
+  nyrkit puhuu (tappelut), kolmiomittaus Vaalassa, korkit ja kultainen MM-korkki. Retkien legendat (Hanhikivi,
+  Pakkahuone, Peruskivi, Manamansalo, Wanhan Raahen kierros, kuvakirkon piilokuvat, kapteenin taskukello, Kuhmon karhukuva,
+  Hiidenportti, Pyhäkosken tarinat, Kajaanin linna ja Raatteen Portti, Kalajoen rantafutis) tulevat tiedoksi perillä.
+  Lisäksi Teeriniemen kalalampi, Kapteenin Kulman pubivisa, ponkkarin uimakisa, Valentin Vaalan elokuvapäivät, hanttihommat
+  ja Kylän tekemisiä (lintu, rönttöset, hedelmäpeli, pajatso, muskelivene, juhannuskokko).
+- **Päiväkirja (O)** ei paljasta mitään etukäteen: luku näkyy, kun siihen päästään, vaihe, kun siitä on kuultu, ja
+  sivutehtävä, kun siitä on kerrottu. Uusista vihjeistä tulee ilmoitus "Päiväkirjaan tuli uutta". Tehtävän alla "→ näytä
+  kartalla" asettaa kompassin: retkitehtävät osoittavat Vaalan K-Marketin taksitolpalle.
+- **Onnelliset loput** (päivä päättyy loppukohtaukseen): viinibileet, mökkibileet, savusaunan löylyt, Kesäillan valssi,
+  erämaan laavu, kolmiomittaus. Ilmoitus "ONNELLINEN LOPPU".
+- **Legendaariset hetket** (saavutukset, peli jatkuu): savusaunan löylyt, lavatanssit, karaokekuningas, kiihdytyksen voittaja
+  sekä retkien legendat. Ilmoitus "LEGENDAARINEN HETKI". Loput-välilehdellä onnelliset loput vasemmalla ja legendaariset
+  hetket oikealla, löytämättömät ???. Testi `--scene=paivakirja`.
+- **K-18-sisältö pois** (asetus) piilottaa Rasvanapin ja kolmiomittauksen (ks. [ohjaus.md](ohjaus.md)).
 
 ## Maiseman täyttö: talot (K1–K8)
 
@@ -261,73 +318,3 @@ Wanha Raahe -retken talot ovat ennallaan. Keltainen Raahen puutalo (K5) esiintyy
 - **Sokkeli:** rinteessä K8:n rungon alla korkeusero saa olla enintään 1,5 m (`FILL_DROP_MAX`): halli lyhennetään, ja jos ei vielä
   riitä, ylärinteen puoli uppoaa maahan.
 
-## Pullonkorkit (#290)
-
-- Jokaisesta juodusta kaljasta jää korkki (`korkit.gd`, `main.gd _korkki`). Merkit ovat parodioita: Kontio, Lapin Kuuma ja
-  Koffi (kalja) sekä Jaffis, Kolaa ja Pantteri-limu (limu). Tasot: tavallinen, kesäkorkki (n. 1/15) ja virhepainos
-  (n. 1/150). Ensimmäinen korkki aloittaa kansion, ja uusi harvinainen kerrotaan. Päiväkirjan tehtävä "Korkkikansio"
-  (kansiossa X / 18, tuplia). Tallennus `[korkit]`. Testi `scene korkit` (kuva kansiosta).
-- **Korkkikansio:** päiväkirjan Korkit-välilehti (5): vasemmalla kaljat, oikealla limut, merkin rivillä tavallinen,
-  kesäkorkki (aurinkorengas) ja virhepainos (logo ylösalaisin, väärä väri). Puuttuva: katkoviiva ja vihje. Täysi
-  merkki palkitaan kerran (moraali, maine +2, tähti).
-- **Limukorkit ja muut lähteet:** pullonkeräyksestä (Vaala) jää talteen 1–3 korkkia, kaljoja ja limuja. Kirppiksellä
-  Veksin korkkilaatikosta saa satunnaisen korkin 0,10 €:lla (kun kansio on aloitettu). Pelissä ei juoda limua, joten
-  limukorkit tulevat näistä.
-- **Korkki-Raimo** (kirppiksen salissa, keltainen paita): vaihtaa kaksi tuplaa puuttuvaan korkkiin (ei virhepainoksia),
-  ostaa tupla-virhepainoksen 15 €:lla (kansion korkkeja ei koskaan viedä) ja kertoo kultaisen MM-korkin legendan
-  (`mmkorkki_legenda`). Testi `scene korkit` (vaihto, kuva Raimosta).
-- **Legenda: kultainen MM-korkki (1995):** Korkki-Raimo kertoo juhlaerästä. Pekalta kysytään ("Joitko sää
-  kultakorkkisen kaljan?"): hän heitti korkin saunan jälkeen talonsa päädyn kivikkoon (`neighbor_yards.pekka[3]`).
-  Siellä [E] nostaa korkin kerran: maine +3, kansion kansilehteen kultainen korkki. Raimo ostaa sen 200 €:lla, jos
-  haluaa. Päiväkirjassa "Kultainen MM-korkki" (karttalinkki Pekan pihaan, kun Pekka on kertonut).
-- **Korkkiläpsy** (`korkki_game.gd`): pelataan pelimaailmassa 3D:nä Vaalan lavan pihalla teinien vieressä illalla
-  18–23 kerran päivässä (kansio aloitettu, 3 tuplaa). Pino oikeita 3D-korkkeja (rihlattu kylki, kannessa kansion logo
-  tekstuurina, nurjalla puolella tiiviste), vastassa teini Jere kyykyssä ja pelaajan oma hahmo pinon vieressä
-  (Looks-hahmot), tinanappi-lyöjä. Kamera rajataan laskemalla (pino alakolmannekseen, Jeren pää yläosaan). Tähtäys A/D
-  tai hiiri, voima ajoituksella; kääntyneet korkit lentävät pyörien lyöjän eteen, liian kova lyönti lennättää ne
-  maahan. Ruudun päällä voimamittari, tilanne ja näppäinhatut asetusten näppäimistä. Testi `scene korkit` (Vaala ladataan,
-  kuvat tähtäyksestä ja lyönnistä).
-- **Juhannuskorkit** (ennen kesäkorkki) arpoutuvat vain juhannuksena (`_juhannus()`); muulloin arpa antaa tavallisen.
-- **Voittokorkki:** joka 25. kaljakorkin alla lukee "VOITIT PULLON", ja kassalla se vaihdetaan: kalja +1.
-- **Kiiltävät korkit maastosta:** uimarannan penkin vierestä, Antinsuon laavulta ja Viitajärven laavulta "[E] Jokin
-  kiiltää maassa", kerran päivässä paikkaa kohden.
-- **Korkki-Raimo** on kirppiksellä vain lauantaisin. **Kansio kotijemmaan:** Korkit-välilehden linkki piilottaa kansion,
-  jolloin Päivi ei näe sitä. **MM-korkin lappu:** kun legenda on kuultu, korkkilaatikon pohjalta löytyy Raimon lappu
-  ("KYSY PEKALTA"). Ensimmäinen kampanjakorkki voi olla "UUSI YRITYS".
-- **Päivi ja kansio:** kotiin tullessa kerran päivässä, jos kansiossa on kuusi tai enemmän kaljakorkkia, Päivi laskee ne
-  ääneen ("Montako kaljaa tässä kansiossa on, häh?"); moraali laskee kaljakorkkien suhteessa limukorkkeihin.
-  kultainen MM-korkki.
-
-## Normipäiväkirja: tarina, tehtävät, onnelliset loput ja legendaariset hetket (O)
-
-- **Jemmat**-välilehti: kaikki löydetyt jemmapaikat täyttöpalkkeineen (kaljat / tila), kotijemma tavoitteeseen
-  nähden tölkkiriveinä, ulkojemmat ja yhteensä sekä riskit: Päivi voi löytää liian täyden
-  kotijemman, ja teinit voivat pölliä ulkojemmasta. Reppu (I) näyttää myös tyhjät löydetyt jemmat. Testi `--scene=jemmat`.
-- **Päiväkirja (O)** ei paljasta mitään etukäteen: luku näkyy, kun siihen päästään, vaihe, kun siitä on kuultu, ja
-  sivutehtävä, kun siitä on kerrottu. Uusista vihjeistä tulee ilmoitus "Päiväkirjaan tuli uutta".
-- Päiväkirjan Loput-välilehdellä onnelliset loput vasemmalla (X / 10, kerrat yhteensä; matalat kortit tiiviinä riveinä) ja legendaariset hetket oikealla
-  (X / 16, tähtirivi), löytämättömät ???. Testi `--scene=paivakirja`.
-
-## Jalan vai pyörällä?
-
-- **Vain jalan:** kauppaan meno, marjojen ja sienten poiminta, laavun toiminnot, kaupat naapureiden kanssa
-  ja kotiin meno. Nouse pyörän selästä F:llä.
-- **Pyörä** on asfaltilla nopea, mutta metsässä ja pellolla pääset jalan nopeammin.
-- **Lukitsematon pyörä:** jos jätät sen pitkäksi aikaa kauas (ei kotipihaan), teini voi pölliä sen. Varas ajaa
-  pyörällä oikeasti teitä ja polkuja pitkin: ensin kohti sinua ja 100 m:n päästä sinne tänne enintään 100 m:n
-  päässä, kunnes hylkää pyörän (sieltä sen voi taas pölliä). Kartta (M) näyttää pyörän koko ajan; kun ehdit
-  pyörän viereen, teini hyppää selästä ja juoksee karkuun.
-- **Kunto:** juoksu ja pyörän spurtti (Shift) kuluttavat kuntoa. Tyhjänä pitää kävellä tai polkea rauhassa,
-  kunnes kunto palautuu. Spurtin alussa saattaa päästä miehekäs pieru.
-
-## Päivät, turvapaikat ja välianimaatiot
-
-- Peli jatkuu päivästä toiseen. Kun jäät kiinni, tulee **WASTED** ja Päivin motkotus, ja uusi päivä alkaa
-  lähimmästä turvapaikasta: kotoa, laavulta (kun olet vallannut sen) tai Viitajärven laavulta (kun olet saanut
-  erämaan laavun lopun).
-- **Kantoraja:** jalan jaksaa kantaa 12 kaljaa, pyörän kyytiin mahtuu 6. Liian täysin käsin ei pääse pyörän
-  selkään, ja kalja kädessä ei pääse kauppaan (kauppias kieltää).
-- **Turvapaikat Päiviltä:** Kiilinlammen grillikatos, Viitajärven laavu ja länsilaidan rauniot. Niihin Päivi ei tule
-  Hyundailla perään. Testi `--scene=turvapaikat`.
-- Esc avaa valikon: asetukset (grafiikan laatu, koko näyttö, V-Sync, renderöintiskaala, FOV, FPS-näyttö,
-  leijuvat opasteet eli paikkojen ja hahmojen nimet (oletuksena pois), äänenvoimakkuudet, hiiren herkkyys, käänteinen Y, kameran automaattikeskitys), ohjaimet ja tekijät.

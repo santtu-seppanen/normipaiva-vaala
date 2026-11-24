@@ -14,15 +14,15 @@ vaikuttavat; poikkeuksena humalan ohjaushaitta, joka on aina päällä kuten mop
 | Tila | Palkinto (≥ +0,5) | Haitta (≤ −0,5) |
 |---|---|---|
 | Stressi | mummot suuttuvat hitaammin | Päivi ajaa 10 % nopeammin |
-| Nälkä | kävely, juoksu ja pyöräily +10 % | kävely, juoksu ja pyöräily −10 % |
+| Nälkä | kävely, juoksu ja ajo +10 % | kävely, juoksu ja ajo −10 % |
 | Väsymys | juoksu ja spurtti kuluttavat kuntoa 30 % hitaammin | kunto palautuu puolet hitaammin |
 | Kipu | tappelussa 120 hp (tilanne ennen tappelun iskuja) | juoksu −15 %, hyppy matalampi |
-| Stamina | pyörän spurtti rajumpi (1,4 → 1,6) | juoksu ja spurtti eivät toimi |
+| Stamina | juoksu rajumpi | juoksu ja spurtti eivät toimi |
 | Vireys | tutka näkee kauemmas (320 → 450 m) | usva tihenee, näkyvyys puolittuu |
 | Moraali | K-Marketin kassa −10 % | K-Marketin kassa +10 % |
 | Keskittyminen | repun kauppalistassa näkyy ensimmäisen tuotteen väri | viimeinen tuote unohtuu listasta (???) |
 | Kokemus | minipeleissä vakaampi käsi (humalan huojunta −0,15) | minipeleissä huojuntaa +0,15 |
-| Humala | 0,3–0,6: tappelussa iskut +20 % | yli 0,8: pyörän ja kävelyn ohjaus heittelee |
+| Humala | 0,3–0,6: tappelussa iskut +20 % | yli 0,8: mopon ja kävelyn ohjaus heittelee |
 
 Toimintojen vaikutukset tiloihin:
 
@@ -30,7 +30,7 @@ Toimintojen vaikutukset tiloihin:
 |---|---|
 | Aika ulkona | nälkä −, kipu + (hellittää), humala − |
 | Liikkuminen | nälkä − (enemmän kuin paikallaan) |
-| Sprintti (juoksu, pyörän spurtti) | väsymys −, stamina − |
+| Sprintti (juoksu) | väsymys −, stamina − |
 | Tauko (paikallaan yli 3 s) | väsymys +, stamina + |
 | Paikallaan yli 10 s | kokemus − |
 | Oma kirppispöytä: kauppoja tehty | moraali + (vähän) |
@@ -65,7 +65,6 @@ Toimintojen vaikutukset tiloihin:
 | Marjojen tai sienten poiminta | väsymys −, stamina −, vireys + |
 | Nurmikon leikkuu (leikatessa) | väsymys −, nälkä − |
 | Siili leikkurin alle | moraali −−, stressi − |
-| Leikkuri hajoaa, teinit vievät pyörän | stressi − |
 | Päivi löytää jemman | stressi −−, moraali − |
 | Suklaa lepyttää Päivin | stressi + |
 | Mummot suuttuvat | moraali − |
