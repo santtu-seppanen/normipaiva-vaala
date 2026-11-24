@@ -1,5 +1,5 @@
 extends RefCounted
-## Maiseman täytetalot (Saloinen ja Vaala): kahdeksan tunnistettavaa tyyppiä esikuvien mukaan
+## Maiseman täytetalot (Vaala): kahdeksan tunnistettavaa tyyppiä esikuvien mukaan
 ## (.claude/tyo/rakennukset-maisema/01-esikuvat.md ja 02-arkkitehtuuri.md Korjaus 2; docs/pelin-sisalto.md).
 ##   K1 rintamamiestalo, K2 matala 70–80-luvun omakotitalo, K3 aitta, K4 lato, K5 Raahen keltainen puutalo,
 ##   K6 rivitalo, K7 kerrostalo, K8 halli (kone, teollisuus, liike, suoja). K6–K8 venyvät pohjan pituuteen

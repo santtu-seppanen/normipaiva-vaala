@@ -29,7 +29,7 @@ const TRICK_PAUSE := 1.1
 ## Paikat myötäpäivään ylhäältä katsottuna (kamera +Z:n puolella): 0 pelaaja +Z, 1 vasen -X, 2 nainen -Z, 3 oikea +X.
 const DIRS := [Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(1, 0, 0)]
 
-var site := "saloinen"
+var site := "vaala"
 var anchor: Node3D
 var sun: DirectionalLight3D
 var style := {}

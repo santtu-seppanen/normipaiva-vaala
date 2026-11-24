@@ -6,8 +6,7 @@ extends CanvasLayer
 ## painalluksia. Tulos 0…1 (osumien laatu / nuotit, pitkistä pitämisen bonus) finished-signaalilla; line-signaali
 ## päivittää baarin ruudun.
 ## Kappale valitaan valikosta (menu_titles): paikan oma kappale (nuotit tavuista, sävelkorkeus → kaista, melodia
-## syntetisoidaan: osuma laulaa nuotin) tai tunnari "Normipäivä Saloisissa" lyhennettynä oikealla soittoraidalla
-## (normipaiva_lyhyt.mp3, sanat sana sanalta normipaiva_sanat_lyhyt.json; kaista arvotaan sanasta).
+## syntetisoidaan: osuma laulaa nuotin).
 
 signal finished(score: float)
 signal line(text: String)
@@ -139,8 +138,7 @@ func _ready() -> void:
 
 ## Kappalevalikko: paikan oma kappale ja aito versio.
 static func menu_for(own_title: String) -> Array:
-	return [["oma", own_title, "Oma sävellys: näppäile nuotit tahtiin (A S K L tai nuolet), melodia syntetisoidaan."],
-		["aito", "Normipäivä Saloisissa (lyhennetty aito versio)", "Tunnari oikealla soittoraidalla, noin minuutti: näppäile sanat tahtiin (A S K L tai nuolet), pitkät sanat pidetään pohjassa."]]
+	return [["oma", own_title, "Oma sävellys: näppäile nuotit tahtiin (A S K L tai nuolet), melodia syntetisoidaan."]]
 
 
 # --- Kappaleen rakennus --------------------------------------------------------------------------------------------

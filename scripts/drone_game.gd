@@ -1,5 +1,5 @@
 extends Node3D
-## Drooninlennätys kotipihalta: kauko-ohjattava kuvauskopteri, jolla tutkitaan Saloisia ilmasta.
+## Drooninlennätys kotipihalta: kauko-ohjattava kuvauskopteri, jolla tutkitaan Vaalaa ilmasta.
 ## W/S eteen ja taakse, A/D sivuttain, hiiri tai Q/E kääntää, Space nousee, C/Ctrl laskee, Shift = sport-tila
 ## (kaikki näppäinasetuksista: kääntö = kello ja toiminto, nousu = hyppy, lasku/kuva/kotiin = droonin omat rivit).
 ## Hiiren pystyliike kallistaa kameran gimbaalia. Vasen nappi / Enter ottaa ilmakuvan: tunnetut paikat ja hahmot
@@ -8,8 +8,8 @@ extends Node3D
 ## Akku riittää viideksi minuutiksi; 20 %:ssa varoitus, 8 %:ssa automaattinen paluu kotiin. Yli kantaman
 ## signaali heikkenee ja drooni palaa itse. Kova törmäys maahan, taloon tai puuhun rikkoo droonin.
 ## main.gd:n lapsi, paikka = laskeutumisalusta; body liikkuu maailmassa (tutka, kompassi ja kartta seuraavat sitä).
-## Lennetään kotipihalta Saloisissa tai mökin pihalta: maanpinta, vesi ja lentoalue annetaan kutsuttavina
-## (oletuksena Saloisten maasto ja pelialue).
+## Lennetään kotipihalta Vaalassa tai mökin pihalta: maanpinta, vesi ja lentoalue annetaan kutsuttavina
+## (oletuksena Vaalan maasto ja pelialue).
 
 signal photographed(id: String)
 signal finished(result: String)  # "landed" | "crashed"
@@ -37,7 +37,7 @@ var photo_total := 0
 var hud: CanvasLayer  # pelin HUD, piilotetaan kuvan ottamisen ajaksi
 var ground := func(x: float, z: float) -> float: return Terrain.h(x, z)  # pinnan korkeus maailmassa (vesi = pinta)
 var is_water := func(_x: float, _z: float) -> bool: return false
-var in_bounds := Callable()  # (Vector2 maailman x/z) -> bool; oletuksena Saloisten pelialue
+var in_bounds := Callable()  # (Vector2 maailman x/z) -> bool; oletuksena Vaalan pelialue
 
 var body: CharacterBody3D
 var _model: Node3D

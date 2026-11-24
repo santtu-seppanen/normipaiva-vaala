@@ -31,7 +31,7 @@ const THROW_EVERY := 6.5
 const BREATH := 2.2  # hengityksen jakso (s)
 const EXHALE := Vector2(0.55, 0.85)  # uloshengitys jakson osuutena (vihreä kaari)
 
-var site := "saloinen"
+var site := "vaala"
 var anchor: Node3D
 var sun: DirectionalLight3D
 var style := {}

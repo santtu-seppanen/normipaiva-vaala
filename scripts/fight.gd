@@ -38,7 +38,7 @@ const FOES := {
 	"raahelainen": {
 		"look": Looks.RAAHEN_JATKAT[0], "name": "RAAHEN JÄTKÄ – Pajatso on meiän!", "short": "RAAHELAINEN", "voice": "juntti",
 		"intro": ["Pajatso on meiän koko illan!", "Ulos siitä, äijä, ni katotaan!", "Raahessa tällaset hoidetaan pihalla!"],
-		"win": ["Pajatso on meiän, sanoin mää!", "Mene Saloisiin pelaamaan!"],
+		"win": ["Pajatso on meiän, sanoin mää!", "Mene muualle pelaamaan!"],
 		"wave": "KOLIKKOSADE!", "wave_cry": "JACKPOT!", "hp": 105.0, "dmg": 1.05, "aggr": 1.05,
 	},
 	"hedelmamies": {

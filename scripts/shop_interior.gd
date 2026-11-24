@@ -80,7 +80,7 @@ var bag := {}  # Päivin hyllyn tuotteet: tuote -> väri
 var _sel := {}  # lokeron valittu väri: tuote -> värin indeksi
 var _items := {}  # tuote -> väri -> MeshInstance3D (valittu nostetaan esiin)
 var money := 20.0  # main päivittää ennen sisääntuloa
-## Vaalan K-Market Tervaportti: Alkon hylly näkyvissä, eikä Saloisten naapuri (Anna-Liisa) tule kauppaan.
+## Vaalan K-Market Tervaportti: Alkon hylly näkyvissä, eikä Vaalan naapuri (Anna-Liisa) tule kauppaan.
 var vaala := false
 var alko := true  # Vaalassa: Alkon hylly (Tervaportti)
 var _alko: Node3D

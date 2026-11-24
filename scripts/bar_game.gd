@@ -26,7 +26,7 @@ const CURL := 1.4  # sormien taivutus nivelessä (rad)
 const CURL_JOINT := [1.0, 0.9, 0.45]  # tyvi-, keski- ja kärkinivelen osuus taivutuksesta
 const HAND_TILT := 0.87  # kämmenen kallistus vastustajaa kohti (50°)
 const THUMB_CURL := 0.9  # peukalon taivutus vastustajan peukalon yli
-const TERO_LINES := ["Hnnngh!", "Saloisista vai? Heh.", "Terästehtaalla nostellaan isompia!", "Nyt se lähtee!"]
+const TERO_LINES := ["Hnnngh!", "Vaalasta vai? Heh.", "Terästehtaalla nostellaan isompia!", "Nyt se lähtee!"]
 
 var _phase := "intro"  # intro | count | wrestle | result
 var _t := 0.0

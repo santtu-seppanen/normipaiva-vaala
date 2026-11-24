@@ -24,7 +24,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Gifts := preload("res://scripts/kolmio_lahjat_mallit.gd")
 
 var mode := "ovi"
-var site := "saloinen"
+var site := "vaala"
 var woman := "Minttu"
 var friends: Array = ["Joni", "Esa"]
 var gifts: Array = []  # [[antaja, lahja], ...]
@@ -145,7 +145,7 @@ func _ready() -> void:
 			_door = 0.0
 			_door_to = 0.0
 			Sfx.play("punch", -6.0, 0.7)
-			var smell := "Sandelsille" if site == "saloinen" else "bensalle ja Sivikin kytkimelle"
+			var smell := "bensalle ja Sivikin kytkimelle"
 			lines = [["", "KOP KOP KOP"], [woman, "Kolme miestä, kolme lahjaa. Te ootte niinku itämaan tietäjät, paitsi että te haisette %s." % smell]]
 			for g: Array in gifts:
 				if g[0] == "Sinä" and missing != "":
@@ -192,7 +192,7 @@ func _koti_lines() -> Array:
 	return [["", "KOP KOP KOP"],
 		["Päivi", "No niin. Kolme miestä, harppi ja Sytkäri. Kesäheila -96 avaa oven."],
 		["Sinikka", "HAHAHAHAA! Mää sanoin Päiville, että se pyyhkäsee oikealle eikä tunnista omaa vaimoaan!"],
-		["Päivi", "Kuva on Saloisten lavalta, sinä kesänä ku me tavattiin. Sää et tunnistanu mua hatun alta."],
+		["Päivi", "Kuva on lavalta, sinä kesänä ku me tavattiin. Sää et tunnistanu mua hatun alta."],
 		[friends[1], "Ympyrät ei valehtele. Leikkauspiste oli koko ajan tässä."],
 		[friends[0], "Tää on niinku ois lyöny pallon omaan ikkunaan."],
 		["Sinikka", "Hihhih! Mää näin ikkunasta, ku te mittasitte meidän pihalla harpin kanssa!"],
@@ -201,15 +201,6 @@ func _koti_lines() -> Array:
 
 ## Aamun kaverirepliikit iltakivan mukaan (Rasvanapin rivit ovat _morning_lines-perusrivit): [kohde][kiva] = kaksi riviä.
 const KIVA_AAMU := {
-	"saloinen": {
-		"tuppi": [["Esa", "Mää heräsin sohvalta kalsareissa. Tupessa nukkuu hyvin, se on vanha erämiesten tieto."],
-			["Joni", "Rami ryöstettiin, ja housut lähti. Bogey, mutta tyylikäs bogey."]],
-		"lettu": [["Esa", "Kakstoista lettua ja niin paljon kermaa, että Minttu joutu ravistaan purkkia kahella kädellä."],
-			["Joni", "Mää otin kermat suoraan suuhun. Se on eagle, sitä ei hävetä."]],
-		"loyly": [["Esa", "Pyyhe putos kolmannella heitolla, eikä kukaan ees kattonut. Se vähän harmitti."],
-			["Joni", "Sadan asteen lauteilla mun putteri kutistu tiiksi asti."]],
-		"karaoke": [["Esa", "Mää lauloin Mintulle rakkauslaulun hirven kiimasta. Ei kuulemma ollut romanttinen."],
-			["Joni", "Mun falsetti kuulosti siltä, ku pallo ois osunu nivusiin."]]},
 	"vaala": {
 		"tuppi": [["Hevari-Tero", "Valtio ei saa tietää, kuka meni tuppeen. Kalsarit on yksityisasia."],
 			["Sivikki-Timo", "Mun kalsarit on vieläki Katjan sohvalla. Sivikissä on lämmitys, ei haittaa."]],
@@ -239,12 +230,6 @@ func _morning_base() -> Array:
 			["Joni", "Mansikkaletut kotona. Tää on ku hole-in-one omalle pihalle."],
 			["Päivi", "Syökää. Ja sää: seuraavan kerran pyyhkäset oikealle vaan mua."],
 			["", "Sytkäri poistettu puhelimesta. Kesäheilan kuva on jääkaapin ovessa."]]
-	if site == "saloinen":
-		return [["", "Aamulla Minttu keittää kahvit. Ruusut on maljakossa ikkunalla."],
-			["Esa", "Rasvanapin jälkeen pitää syödä rasvasta. Se on luonnon kiertokulku."],
-			["Joni", "Mansikkaletut ja kermavaahto. Tää on kuin birdie avausreiällä."],
-			["Minttu", "Tulkaa uudestaan. Mutta ens kerralla ilman harppia."],
-			["", "Puhelimessa vastaamaton puhelu: Päivi. Ja viesti: \"MAITOA.\""]]
 	return [["", "Aamulla Katja keittää kahvit. Ruusut on maitopurkissa, koska maljakkoa ei löytynyt."],
 		["Hevari-Tero", "Valtio ei saa näistä letuista senttiäkään. Ei senttiäkään."],
 		["Sivikki-Timo", "Sivikki lämpiää pihassa. Kuka tarvii kyydin? VTEC on jo hereillä."],
@@ -465,7 +450,7 @@ func _camera(eye: Vector3, look: Vector3, fov: float, env: Environment) -> void:
 ## saranoineen, lämmin eteinen oven takana, kuistin lamppu, portaat, talon numero kylttinä, nurmikko ja laatoitettu
 ## polku. Avaaja ovella, kolmiomittaajat (tai vain pelaaja) portaiden juurella, lahjoille pöytä kuistin vieressä.
 func _build_porch() -> void:
-	var wall := Color(0.86, 0.76, 0.5) if site == "saloinen" else Color(0.55, 0.3, 0.24)
+	var wall := Color(0.55, 0.3, 0.24)
 	var koti := site == "koti"  # pelaajan oma talo (world.gd _build_home): punatiili, ruskea ovi, numero 1
 	var white := Color(0.95, 0.95, 0.92)
 	# Maa: nurmikko ja polku portaille.
@@ -526,7 +511,7 @@ func _build_porch() -> void:
 	hinge.position = Vector3(-0.53, 0.52, 0.0)
 	_stage.add_child(hinge)
 	_leaf = hinge
-	var door_col := Color(0.55, 0.2, 0.12) if site == "saloinen" else Color(0.15, 0.32, 0.26)
+	var door_col := Color(0.15, 0.32, 0.26)
 	if koti:
 		door_col = Color(0.55, 0.38, 0.22)
 	B.mesh(hinge, B.boxm(Vector3(1.04, 2.06, 0.06)), Vector3(0.52, 1.03, 0), door_col)
@@ -547,7 +532,7 @@ func _build_porch() -> void:
 	bm.emission_enabled = true
 	bm.emission = Color(1.0, 0.85, 0.55)
 	bm.emission_energy_multiplier = 3.0
-	var plate := B.sign_plate(_stage, {"saloinen": "7", "koti": "1"}.get(site, "B 3"), Color(0.1, 0.25, 0.5), Color.WHITE, 0.22, 60)
+	var plate := B.sign_plate(_stage, "B 3", Color(0.1, 0.25, 0.5), Color.WHITE, 0.22, 60)
 	plate.position = Vector3(-0.95, 2.3, 0.04)
 	# Portaat ja kuistin taso.
 	for i in 3:
@@ -680,7 +665,7 @@ func _mesh_pts(n: Node, xf: Transform3D, out: PackedVector3Array) -> void:
 ## Naisen keittiö aamulla: aurinkoinen ikkuna, tapetti, puulattia, pöytä kahvikuppeineen, lettupino mansikoineen ja
 ## kermavaahtoineen, ruusut maljakossa. Nainen kaataa kahvia, toinen kaveri paistaa lettuja pannulla.
 func _build_kitchen() -> void:
-	var paper := Color(0.95, 0.88, 0.7) if site == "saloinen" else Color(0.72, 0.78, 0.82)
+	var paper := Color(0.72, 0.78, 0.82)
 	B.mesh(_stage, B.boxm(Vector3(7, 0.1, 6)), Vector3(0, -0.05, 1.0), Color(0.62, 0.45, 0.28))
 	for i in 12:
 		B.mesh(_stage, B.boxm(Vector3(7, 0.005, 0.01)), Vector3(0, 0.002, -1.6 + i * 0.5), Color(0.45, 0.32, 0.2))
@@ -724,8 +709,6 @@ func _build_kitchen() -> void:
 	var vase := t + Vector3(-1.05, 0, -0.15)
 	if site == "koti":
 		pass  # Päivin kotona ei ole lahjakukkia (gifts []): ei maljakkoa eikä ruusuja
-	elif site == "saloinen":
-		B.mesh(_stage, B.cyl(0.05, 0.07, 0.22, 14), vase + Vector3(0, 0.11, 0), Color(0.45, 0.7, 0.85))
 	else:
 		B.mesh(_stage, B.boxm(Vector3(0.09, 0.22, 0.09)), vase + Vector3(0, 0.11, 0), Color(0.95, 0.95, 0.95))
 		B.mesh(_stage, B.boxm(Vector3(0.092, 0.08, 0.092)), vase + Vector3(0, 0.09, 0), Color(0.2, 0.4, 0.8))

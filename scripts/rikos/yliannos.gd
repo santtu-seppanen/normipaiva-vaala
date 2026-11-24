@@ -1,5 +1,5 @@
 extends "res://scripts/rikos/osa.gd"
-## S2 Yliannos (Saloinen ja Vaala). Kaksi puolta, molemmat vakavia eikä kumpikaan vitsi:
+## S2 Yliannos (Vaala). Kaksi puolta, molemmat vakavia eikä kumpikaan vitsi:
 ## 1) Pelaajan oma olo: jokainen lääkkeen otto (tapahtuma "otto") lisää pelin "kuormaa" lääkkeen mukaan (KUORMA, kerrottuna
 ##    jatkamisen teholla), muu humala kertoo sen kaksinkertaiseksi ja kuorma laskee ajan myötä. VAROITUS-rajalla tulee
 ##    varoitus, RAJA-rajalla pelaaja lyyhistyy: game._rikos_loppu("yliannos") (ELVYTETTY, Päivi: "HUUMEET ON VAARALLISIA.

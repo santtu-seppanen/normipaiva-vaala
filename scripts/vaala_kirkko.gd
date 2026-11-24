@@ -1,5 +1,5 @@
 extends RefCounted
-## Vaalan kirkko Torintien päässä (tie.json keskusta.kirkko; tools/vaala_kirkkotie.py). Malli on Saloisten kirkko (world.gd _build_kirkko):
+## Vaalan kirkko Torintien päässä (tie.json keskusta.kirkko; tools/vaala_kirkkotie.py). Malli on Vaalan kirkko (world.gd _build_kirkko):
 ## valkoinen puukirkko, jyrkkä tumma harjakatto, korkeat kaarikattoiset ikkunat, kuparinvihreä tornin huippu kultaristeineen ja
 ## nimikyltti tien puolella. Lisäksi alttarin pääty (kuori), tornin kello, kivetty reitti tielle ja pieni hautausmaa laivan vieressä.
 ## Paikallinen kehys: +Z = julkisivu (torni ja pääovi, tielle päin), -Z = alttarin pääty, X = laivan leveys (juuri-solmun +X on
@@ -54,7 +54,7 @@ static func build(v: Node3D, kd: Dictionary) -> Vector3:
 	prism.size = Vector3(w + 1.8, 5.4, l + 1.8)
 	B.mesh(root, prism, Vector3(0, WALL_H + 2.7, 0), ROOF)
 	body.add_child(B.box_shape(Vector3(w, WALL_H, l), Vector3(0, WALL_H / 2.0, 0)))
-	# Korkeat ikkunat pitkillä sivuilla (kuten Saloisten kirkossa: valkoinen karmi, tumma lasi, kaarimainen yläosa).
+	# Korkeat ikkunat pitkillä sivuilla (kuten Vaalan kirkossa: valkoinen karmi, tumma lasi, kaarimainen yläosa).
 	for z in [-7.5, -3.5, 0.5, 4.5]:
 		_window(root, Vector3(w / 2.0, 0, z), 90.0)
 		_window(root, Vector3(-w / 2.0, 0, z), -90.0)

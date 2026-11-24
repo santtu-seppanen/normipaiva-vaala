@@ -1610,7 +1610,7 @@ func taxi_home(home: Vector3, stats: String, done: Callable) -> void:
 		if not faded:
 			faded = true
 			_fade_to(0.0, 0.6)
-			_title.text = "TAKAISIN SALOISIIN"
+			_title.text = "TAKAISIN MÖKILLE"
 			_sub.text = stats
 		_sub.text = stats if t < 4.0 else TAXI_HOME_LINES[mini(int((t - 4.0) / 1.2), TAXI_HOME_LINES.size() - 1)]
 		await get_tree().process_frame
@@ -1875,10 +1875,10 @@ func _pekka_car(parent: Node3D) -> Dictionary:
 	return {"car": car, "pekka": pekka, "hero": hero, "wheels": wheels}
 
 
-## Kyyti naapurin Pekan kanssa Saloisista Vaalaan: kesäinen maantie peltojen, säilörehupaalien ja männikön
+## Kyyti naapurin Pekan kanssa Vaalasta Vaalaan: kesäinen maantie peltojen, säilörehupaalien ja männikön
 ## halki, Pekka puhuu kyyhkyistä. Kolme kuvaa: perästä, edestä tuulilasin läpi (Pekka ratissa, sankari
 ## kalja kädessä) ja tienvarresta, kun auto kaartaa Neittävän kyltin ohi. done kutsutaan pimeällä.
-## kind: "meno" (Vaalaan), "koti" (kotiin Saloisiin) tai "haato" (Santtu soitti Pekan hakemaan).
+## kind: "meno" (Vaalaan), "koti" (kotiin Vaalaan) tai "haato" (Santtu soitti Pekan hakemaan).
 func pekka_ride(sub: String, done: Callable, kind := "meno") -> void:
 	var home := kind != "meno"
 	var lines: Array = PEKKA_RIDE_LINES if not home else (PEKKA_EVICT_LINES if kind == "haato" else PEKKA_HOME_LINES)
@@ -1886,7 +1886,7 @@ func pekka_ride(sub: String, done: Callable, kind := "meno") -> void:
 	Sfx.play("door_close", -3.0)
 	Sfx.music_play(0.8)
 	await _fade_to(1.0, 0.4)
-	var road := _build_ride_road("Raahe 108\nSaloinen 106" if home else "Vaala 12\nNeittävä 4", "SALOINEN" if home else "NEITTÄVÄ")
+	var road := _build_ride_road("Vaala 12\nNeittävä 4", "NEITTÄVÄ")
 	var rig := _pekka_car(road)
 	var car: Node3D = rig.car
 	var wheels: Array = rig.wheels
@@ -1944,7 +1944,7 @@ func pekka_ride(sub: String, done: Callable, kind := "meno") -> void:
 
 
 ## Kesäinen maantie Vaalaan: kapea asfaltti sorapientareineen, pellot ja säilörehupaalit, ladot, männikkö,
-## sähkölinja, Oulujärven sininen kaistale ja lopussa kylän nimikyltti (Neittävä tai kotimatkalla Saloinen).
+## sähkölinja, Oulujärven sininen kaistale ja lopussa kylän nimikyltti (Neittävä tai kotimatkalla Vaala).
 func _build_ride_road(guide: String, village: String) -> Node3D:
 	var r := Node3D.new()
 	r.position = RIDE_ROAD
@@ -2075,7 +2075,7 @@ const TRAIN_TALK_SALOINEN := [
 ]
 ## Junan puhujien äänet (Sfx.speak-ryhmä = assets/aanet/<ryhmä>/, tehdään tools/aanet/puheaani.py:llä).
 const TRAIN_VOICES := {"minä": "pelaaja", "marja": "marja", "liisa": "liisa", "helena": "helena"}
-const TRAIN_OUTSIDE_SHORT := 4.5  # Saloisista Vaalaan: ulkokuvien kesto (s)
+const TRAIN_OUTSIDE_SHORT := 4.5  # Vaalasta Vaalaan: ulkokuvien kesto (s)
 const TRAIN_NO_TREAT := "Tarjoaisin teille paukut, mutta lompakko on laiha. Ottakaa vaikka kahvit itse."
 ## Verkkopaidassa (Looks.outfit "farkut") Helena ei peittele: repliikit vaihtuvat näihin (puhuja ja vanha repliikki
 ## -> uusi), ja kosketuksen jälkeen hän liukuu pelaajaa vasten ja painaa päänsä tämän olalle.
@@ -2088,7 +2088,7 @@ const TRAIN_NET_LINES := {
 	"Hyvää kotimatkaa! Oli ilo jutella.": "Soita joskus. Ja tule samassa paidassa.",
 }
 ## Verkkopaidassa lisärepliikit kosketusta seuraavan repliikin jälkeen: Helena ihailee asua, rohkeampi pelaaja
-## vihjailee ("flirt" = lähikuva: pää Helenaan, kulmakarvat nousevat kahdesti ja suukko ohimolle) ja tarjoutuu oppaaksi määränpäähän (%s = Vaalassa tai Saloisissa).
+## vihjailee ("flirt" = lähikuva: pää Helenaan, kulmakarvat nousevat kahdesti ja suukko ohimolle) ja tarjoutuu oppaaksi määränpäähän (%s = Vaalassa tai Vaalassa).
 const TRAIN_NET_EXTRA := [
 	["helena", "Ja nuo henkselit ja repeytynyt paita... Ihan kuin suoraan pellolta."],
 	["minä", "Mmm...", "flirt"],
@@ -2097,9 +2097,9 @@ const TRAIN_NET_EXTRA := [
 ]
 
 
-## Junamatka Saloisten ja Vaalan asemien välillä kolmessa osassa: lähtö (Saloisista Raahen terästehtaan ohi,
+## Junamatka Vaalan asemien välillä kolmessa osassa: lähtö (Vaalasta Raahen terästehtaan ohi,
 ## Vaalasta Oulujoen ristikkosillan yli), ravintolavaunussa jutellaan mukavia naismatkustajien kanssa (kahvia ja
-## pullaa, maisema vilistää ikkunoissa) ja saapuminen (Vaalaan sillan yli, Saloisiin terästehtaan ohi).
+## pullaa, maisema vilistää ikkunoissa) ja saapuminen (Vaalaan sillan yli, Vaalaan terästehtaan ohi).
 ## Taustalla soi rauhallinen junabiisi (Sfx.SONG_JUNA). done kutsutaan pimeällä.
 func train_ride(to_vaala: bool, done: Callable, treat := true) -> void:
 	_begin()
@@ -2129,7 +2129,7 @@ func train_ride(to_vaala: bool, done: Callable, treat := true) -> void:
 	var scenery: Node3D = cast.scenery
 	var faded := false  # häivytys vasta, kun kamera on vaunussa (muuten näkyi hetken tyhjä tehdaskohtauksen paikka)
 	var lines: Array = TRAIN_TALK_VAALA if to_vaala else TRAIN_TALK_SALOINEN
-	# Erikoiskohtaus (riisuminen, flirtti, vihje Uiton saunalle) vain verkkopaidassa ja tarjotuilla paukuilla Saloisista
+	# Erikoiskohtaus (riisuminen, flirtti, vihje Uiton saunalle) vain verkkopaidassa ja tarjotuilla paukuilla Vaalasta
 	# Vaalaan. Muuten paukkujen tarjoaminen tuo vain käden reidelle; ilman paukkuja ei kättäkään.
 	var special := treat and to_vaala and Looks.outfit == "farkut"
 	const LINE := 2.3
@@ -2314,7 +2314,7 @@ func train_ride(to_vaala: bool, done: Callable, treat := true) -> void:
 					hand.h0 = hl.position
 				var lean := smoothstep(0.0, 1.0, minf(1.0, hand.w * 0.6 + hand.slide * 0.6))
 				if to_vaala:
-					lean = 0.0  # Saloisista Vaalaan Helena istuu paikallaan: ei liu'u viereen eikä nojaa olalle
+					lean = 0.0  # Vaalasta Vaalaan Helena istuu paikallaan: ei liu'u viereen eikä nojaa olalle
 				elif closer_k >= 0:
 					lean = smoothstep(0.0, 1.0, clampf((t - starts[closer_k]) / 1.8, 0.0, 1.0))
 				var toward: Vector3 = hero.position - (hand.h0 as Vector3)
@@ -3626,7 +3626,7 @@ func news_tape(stats: String, done: Callable) -> void:
 	var tw := _tween()
 	tw.tween_property(_cam, "global_position", o + Vector3(0.1, 1.05, -1.4), 2.8).set_trans(Tween.TRANS_SINE)
 	await _wait(2.8)
-	# 4) Sää: Saloisiin sadetta. Sankari on tyytyväinen.
+	# 4) Sää: Vaalaan sadetta. Sankari on tyytyväinen.
 	news.seg = "saa"
 	_sub.text = "Meteorologi: \"Pohjois-Pohjanmaalle sadetta. Saloisissa huomenna +12.\""
 	await _wait(2.4)

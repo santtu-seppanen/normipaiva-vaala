@@ -302,11 +302,11 @@ func testi(_arg: String) -> void:
 	await _kuva("_riskit")
 	game._journal.toggle()
 	await _frames(4)
-	# Ei perintää ennen eräpäivää eikä Saloisissa.
+	# Ei perintää ennen eräpäivää eikä Vaalassa.
 	paivat = 3
 	await _frames(10)
 	if game.state == "fight":
-		_vika("perintä alkoi Saloisissa")
+		_vika("perintä alkoi Vaalassa")
 	# V1.3 perintä Vaalassa: voitto.
 	game._start_mopo()
 	await _frames(30)

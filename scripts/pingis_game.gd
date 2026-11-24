@@ -530,7 +530,7 @@ func _build_school_backdrop() -> void:
 		B.box(self, Vector3(1.6, 1.5, 0.05), Vector3(float(wx), 2.6, -10.47), Color(0.94, 0.94, 0.9), false)
 		B.box(self, Vector3(1.4, 1.3, 0.06), Vector3(float(wx), 2.6, -10.48), Color(0.4, 0.55, 0.65), false)
 	B.box(self, Vector3(2.4, 2.4, 0.08), Vector3(5.5, 1.3, -10.46), Color(0.3, 0.2, 0.12), false)  # ovi
-	var sign := B.sign_plate(self, "SALOISTEN KOULUKESKUS", Color(0.96, 0.94, 0.88), Color(0.15, 0.2, 0.4), 0.4, 48, Color(0.15, 0.2, 0.4))
+	var sign := B.sign_plate(self, "VAALAN KOULU", Color(0.96, 0.94, 0.88), Color(0.15, 0.2, 0.4), 0.4, 48, Color(0.15, 0.2, 0.4))
 	sign.position = Vector3(-2.0, 3.9, -10.44)
 	# Verkkoaita tuolla puolen pihaa ja jalkapallomaali.
 	for i in 20:

@@ -22,7 +22,7 @@ var walker: CharacterBody3D
 var hint := ""
 var spot := ""
 var spots := {
-	"ovi": [Vector3(-12.0, 0, 6.4), "[E] Taksille: takaisin Saloisiin"],
+	"ovi": [Vector3(-12.0, 0, 6.4), "[E] Taksille: takaisin Vaalaan"],
 	"tiski": [Vector3(-7.0, 0, -3.4), "[E] Leirintäalueen tiski: kalalupa"],
 	"lampi": [Vector3(5.5, 0, 2.6), "[E] Onkimaan kalalammelle"],
 }

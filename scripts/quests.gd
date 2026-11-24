@@ -28,7 +28,7 @@ const CHAPTERS := [
 		{"id": "kiihdytys", "text": "Voita Zabukin mopopojat kiihdytyksessä.", "done": "first:mopokisa_voitto",
 			"hint": "nuoret|Zabukin pihalla mopopojat haastaa kaikki kiihdytykseen. Pakoputki-Pete on nopein."},
 	]},
-	# Luku 6 (#326): rinnakkainen luku, avautuu Päivin ensimmäisestä jäljestä, kun luku 5 on aloitettu (juna Saloisiin). "k18":
+	# Luku 6 (#326): rinnakkainen luku, avautuu Päivin ensimmäisestä jäljestä, kun luku 5 on aloitettu (juna Vaalaan). "k18":
 	# vaihe piiloon, kun K-18-sisältö on pois. "optional": ei estä seuraavaa vaihetta eikä luvun valmistumista.
 ]
 
@@ -39,7 +39,7 @@ const SIDE := [
 	{"id": "pontikka", "title": "Pontikkaa kuusikossa", "text": "Joku keittää kuusikossa pontikkaa. Kodan tarinat ja ilmakuvat auttaa.",
 		"known": "flag:pontikka_found|first:pontikka|first:juoru_pontikka", "done": "first:pontikka",
 		"idea": "Kuusikosta tuoksahti tuttu haju. Joku keittää siellä! Ilmasta näkis savun."},
-	{"id": "drooni", "title": "Saloinen ilmasta", "text": "Kuvauskopterilla ilmakuvat kylän kohteista.",
+	{"id": "drooni", "title": "Mökki ilmasta", "text": "Kuvauskopterilla ilmakuvat kylän kohteista.",
 		"known": "first:drooni", "done": "flag:drone_all", "progress": "drooni",
 		"idea": "Kopteri lentää! Tällä sais koko kylän ilmasta. Kuvat talteen."},
 	{"id": "hanhikiven_rajakivi", "title": "Hanhikiven rajakivi", "text": "Pyhäjoen Hanhikivestä sanotaan, että se oli ennen rajamerkki ja joku siirsi sen. Kukaan ei tiedä, kuka.",
@@ -94,7 +94,7 @@ const SIDE := [
 	{"id": "vvaala", "title": "Valentin Vaalan elokuvapäivät", "text": "Vaalan Veturitallilla näytetään vanhoja arkistoelokuvia ja soitetaan 78-levyjä kesäkuun lopun päivinä klo 13–17.",
 		"known": "first:vvaala_ovi|first:valentin_vaala", "done": "first:valentin_vaala",
 		"idea": "Veturitallin ovessa elokuvapäivien aikataulu. Mykkäelokuva ja levymusiikkia, siihen on mentävä."},
-	{"id": "hanttihommat", "title": "Hanttihommat", "text": "Keikkatyö soramontulla aamuisin (Saloinen). Vaalassa: kesäduuni työkkärin kautta aamulla 8–12, pullonkeräys aamulla 6–11 ja hengailu Zabukin kioskilla illalla 18–23.",
+	{"id": "hanttihommat", "title": "Hanttihommat", "text": "Vaalassa: kesäduuni työkkärin kautta aamulla 8–12, pullonkeräys aamulla 6–11 ja hengailu Zabukin kioskilla illalla 18–23.",
 		"known": "first:keikkatyo|first:kesaduuni|first:tyokkari|first:pullonkeraus|first:kioski_hengailu",
 		"done": "first:keikkatyo&first:kesaduuni&first:tyokkari&first:pullonkeraus&first:kioski_hengailu", "progress": "hanttihommat",
 		"idea": "Rahaa saa muutenkin kuin kaupoilla. Hanttihommia riittää, kun herää aamulla."},
@@ -104,7 +104,7 @@ const SIDE := [
 	{"id": "mmkorkki", "title": "Kultainen MM-korkki", "text": "Keväällä 1995 panimo teki MM-kullan kunniaksi juhlaerän kultaisilla korkeilla. Korkki-Raimon mukaan viimeinen on pitäjässä, ja Pekka joi sen kaljan.",
 		"known": "first:mmkorkki_legenda", "done": "first:mmkorkki",
 		"idea": "Kultainen korkki pitäjässä? Pekalta voisi kysyä, kun se kerran joi sen kaljan."},
-	{"id": "tekemiset", "title": "Kylän tekemisiä", "text": "Juoksulenkki Saloisten kentän ympäri, lintutorni kodan vieressä, rönttösten leivonta mökin keittiössä. Vaalassa Siitarin hedelmäpeli ja pajatso, muskelivene satamasta ja juhannuskokko.",
+	{"id": "tekemiset", "title": "Kylän tekemisiä", "text": "lintutorni kodan vieressä, rönttösten leivonta mökin keittiössä. Vaalassa Siitarin hedelmäpeli ja pajatso, muskelivene satamasta ja juhannuskokko.",
 		"known": "first:juoksulenkki|first:lintutorni|first:ronttonen|first:hedelmapeli|first:pajatso|first:muskelivene|first:juhannuskokko",
 		"done": "first:juoksulenkki&first:lintutorni&first:ronttonen&first:hedelmapeli&first:pajatso&first:muskelivene&first:juhannuskokko",
 		"progress": "tekemiset", "idea": "Kylällä on kaikenlaista pientä tekemistä. Kokeilenpa kaikkea kerran."},
@@ -143,7 +143,7 @@ const SIDE := [
 		"known": "first:nuoret_kalja|first:pummi_lava", "done": "first:pummi_lava",
 		"idea": "Porukka aidan takana kuiskaa: lavalle pääsee ilman lippua, ku tietää reitin."},
 	{"id": "pentti", "title": "Pentin kyydissä",
-		"text": "Pentti ja tuunattu pakettiauto PENTIN BANGBUS pe–la klo 19–23 Saloisten K-Marketin pihassa ja Vaalan Zabukin parkissa. Penkit on lämpimät ja musiikki kovalla. Joka kolmas kyyti on Pentin kiertue.",
+		"text": "Pentti ja tuunattu pakettiauto PENTIN BANGBUS pe–la klo 19–23  Vaalan Zabukin parkissa. Penkit on lämpimät ja musiikki kovalla. Joka kolmas kyyti on Pentin kiertue.",
 		"known": "first:pentti_tavattu", "done": "first:pentti_kyyti",
 		"idea": "Viiksimies nahkaliivissä huutelee viikonloppuiltaisin kaupan pihassa pakettiautonsa vierestä. Lämpimät penkit?"},
 	{"id": "kolmio_vaala", "title": "Kolmiomittaus Vaalassa",

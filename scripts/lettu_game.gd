@@ -28,7 +28,7 @@ const KISA_AIKA := 60.0
 const START := 5  # lettuja lautasella alussa
 const WOMAN_AT := Vector3(1.4, 0.017, -0.12)  # y: maton paksuus (jalkapohjat eivät painu mattoon)
 
-var site := "saloinen"
+var site := "vaala"
 var anchor: Node3D
 var sun: DirectionalLight3D
 var style := {}

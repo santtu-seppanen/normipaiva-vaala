@@ -1,5 +1,5 @@
 extends CharacterBody3D
-## Oulujärven lavan portsari (kuten Saloisten K-Marketin naapuri Anna-Liisa, neighbor.gd): kiertää lavan pihaa
+## Oulujärven lavan portsari (kuten Vaalan K-Marketin naapuri Anna-Liisa, neighbor.gd): kiertää lavan pihaa
 ## portilta ovelle ja takaisin, näkökenttä maassa. Pummilla pihalle tullut (main.gd asettaa watch) kerää
 ## epäilyä, kun portsari näkee hänet: liian pitkä katse = "Leimaa ei näy!" ja busted (main.gd heittää portista ulos).
 ## Leimallisista ei välitetä. Solmu Vaalan kehyksessä, maan korkeus ground-kutsulla (vaala.gd h).

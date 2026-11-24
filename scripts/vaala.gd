@@ -308,7 +308,7 @@ func _drive_ellipse(c: Vector2, rx: float, rz: float) -> void:
 	_drive_poly(pts, 0.0)
 
 
-## Saman istunnon seuraavat mopomatkat: Vaala vapautetaan Saloisissa ja rakennetaan uudelleen, ja rakennus on
+## Saman istunnon seuraavat mopomatkat: Vaala vapautetaan Vaalassa ja rakennetaan uudelleen, ja rakennus on
 ## siemennettyä ja siis joka kerta sama, joten ajoalue (0,23 s) ja makasiinin paikka lasketaan vain kerran.
 static var _memo := {}
 
@@ -1052,7 +1052,7 @@ func _road_mats() -> void:
 
 
 ## Tien jaksot pintalajeittain: sora, asfaltti ja silta (kansi leivotulla korkeudella). Sora ja asfaltti piirretään
-## maastoon sovitettuna kuten kaikki muutkin tiet (_ribbon): asfaltti piennarineen ja katkoviivoineen kuten Saloisissa.
+## maastoon sovitettuna kuten kaikki muutkin tiet (_ribbon): asfaltti piennarineen ja katkoviivoineen kuten Vaalassa.
 func _road_strip(pts: Array, hws: Array, grav: Array, bridge: Array) -> void:
 	var kind := func(k: int) -> String:
 		if bridge[k] and bridge[k + 1]:
@@ -1882,7 +1882,7 @@ func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> v
 		st.add_vertex(v)
 
 
-## Tienpinta maastoon sovitettuna kuten Saloisissa (world.gd _strip + _conform): nauha murtoviivaa pitkin, nivelet
+## Tienpinta maastoon sovitettuna kuten Vaalassa (world.gd _strip + _conform): nauha murtoviivaa pitkin, nivelet
 ## täytetään kiekoilla (ei kiiloja mutkiin), ja kolmiot leikataan maastoruudukon viivoilla, jolloin jokainen pala on
 ## täsmälleen yhden maastokolmion tasossa eikä maa pistä läpi eikä pinta roiku ilmassa. lift = korkeus maanpinnasta.
 ## Päät ovat suorat (risteyksessä toisen tien päälle ei jää pyöristystä); round_ends pyöristää ne.
@@ -1926,7 +1926,7 @@ func _conform(a: Vector3, b: Vector3, c: Vector3, out: PackedVector3Array) -> vo
 	Terrain.conform_tri(a, b, c, out, Vector2(_x0, _z0), _cell)
 
 
-## Keskiviivan katkoviiva (Saloisten tapaan 3 m viiva / 6 m väli, leveys 0,24 m) tien päälle, päistä marginaali
+## Keskiviivan katkoviiva (Vaalan tapaan 3 m viiva / 6 m väli, leveys 0,24 m) tien päälle, päistä marginaali
 ## (risteyksessä ei viivaa toisen tien päällä).
 func _dashes(st: SurfaceTool, pts: PackedVector2Array, lift: float, margin := 6.0) -> void:
 	var total := 0.0
@@ -2776,7 +2776,7 @@ func _bridge_deck(body: StaticBody3D, i0: int, i1: int) -> void:
 
 ## Sivutiet, pihatiet, kevyen liikenteen väylät ja rautatie (OSM, tien mukana siirrettyinä).
 ## Sivutien pinta ja puolileveys: [kind, half]. Piirto (_build_side_roads) ja ajoalue (_build_drive_mask_calc) käyttävät
-## samaa, jotta mopo ajaa täsmälleen tien pinnalla. Asfaltti kuten Saloisten kaksikaistainen maantie (world.gd STYLES.road,
+## samaa, jotta mopo ajaa täsmälleen tien pinnalla. Asfaltti kuten Vaalan kaksikaistainen maantie (world.gd STYLES.road,
 ## leveys 8 m); sora kuten Keskimmäisentie ja Paapelin soratiet: 2,6 m (service 1,8 m).
 func _side_style(r: Dictionary) -> Array:
 	var hw: String = r.hw
@@ -2784,7 +2784,7 @@ func _side_style(r: Dictionary) -> Array:
 		return ["rail", 1.6]
 	if hw in ["footway", "cycleway", "path", "pedestrian", "steps"]:
 		return ["path" if r.surface != "asphalt" else "asphalt", 1.3]
-	if r.get("street", 0) == 1:  # kapea asfalttikatu kuten Saloisten "street" (world.gd STYLES): ei piennarta eikä keskiviivaa
+	if r.get("street", 0) == 1:  # kapea asfalttikatu kuten Vaalan "street" (world.gd STYLES): ei piennarta eikä keskiviivaa
 		return ["street", STREET_HALF]
 	if hw in ["secondary", "tertiary", "residential"] or r.surface in ["asphalt", "paved"]:
 		return ["asphalt", ROAD_HALF]
@@ -2799,7 +2799,7 @@ func _st_empty(st: SurfaceTool) -> bool:
 	return va == null or (va as PackedVector3Array).is_empty()
 
 
-## Tienpintojen materiaalit kuten Saloisten SURFACES (world.gd); sora kuten Paapelin soratiet (mokki.gd).
+## Tienpintojen materiaalit kuten Vaalan SURFACES (world.gd); sora kuten Paapelin soratiet (mokki.gd).
 func _surf_mat(kind: String) -> Material:
 	if not _surf_mats.has(kind):
 		_surf_mats[kind] = {
@@ -2825,10 +2825,10 @@ func _poly_surface(st: SurfaceTool, poly: PackedVector2Array, lift: float) -> vo
 		st.add_vertex(Vector3(v.x, h(v.x, v.z) + lift, v.z))
 
 
-const ROAD_HALF := 4.0  # asfaltin puolileveys (Saloisten road, 8 m)
-const STREET_HALF := 2.75  # asfalttikadun puolileveys (Saloisten street, 5,5 m)
+const ROAD_HALF := 4.0  # asfaltin puolileveys (Vaalan road, 8 m)
+const STREET_HALF := 2.75  # asfalttikadun puolileveys (Vaalan street, 5,5 m)
 const GRAVEL_HALF := 2.6  # soratien puolileveys (Paapelin ja Keskimmäisentien sora)
-const ROAD_SHOULDER := 1.2  # asfaltin piennar (Saloisten "shoulder") molemmin puolin
+const ROAD_SHOULDER := 1.2  # asfaltin piennar (Vaalan "shoulder") molemmin puolin
 const LIFT_SHOULDER := 0.03
 const LIFT_ASPHALT := 0.045
 const LIFT_DASH := 0.06
@@ -4012,7 +4012,7 @@ func _tori_prep() -> void:
 ## Rautatieasema radan varressa Siitarin kaakkoispuolella, liikenneympyrästä oikealle Ratatietä ja aseman ajotietä
 ## (vaala_keskusta.py place_station; oikea asema jää piirtämättä): keltainen puinen asemarakennus valkoisine
 ## nurkkalautoineen ja ikkunanpuitteineen, punainen harjakatto, laiturin puolella katos, VAALA-kyltti, betonilaituri
-## valkoisella reunaviivalla, penkit ja valaisimet sekä asemaraiteen puskimet. Ovi päädyssä (E: laiturille, juna ei enää vie Saloisiin).
+## valkoisella reunaviivalla, penkit ja valaisimet sekä asemaraiteen puskimet. Ovi päädyssä (E: laiturille, juna ei enää vie Vaalaan).
 ## Lisäksi Vaalantien liikenneympyrä: asfalttirengas ja reunakivetty nurmisaareke.
 var station_door := Vector3.ZERO
 var station_plat := Vector3.ZERO  # laiturin keskikohta (aikataulun juna pysähtyy tähän)
@@ -4184,7 +4184,7 @@ var klaffi_prop: Node3D  # taitettava klaffipöytä Zabukin takana (piiloon, kun
 var apteekki_back: Node3D  # apteekin takaovi (main.gd _taka_hatch liikuttaa luukkua)
 
 
-## Rasvanappimakasiini (makasiini.gd) aseman viereen kuten Saloisissa: aseman kehyksessä (X radan suuntaan, -Z
+## Rasvanappimakasiini (makasiini.gd) aseman viereen kuten Vaalassa: aseman kehyksessä (X radan suuntaan, -Z
 ## laiturille) radan suuntaan aseman päätyjen ohi, ensimmäiseen kuivaan ja tasaiseen kohtaan, jossa ei ole
 ## rakennuksia, teitä, raiteita eikä rahakätköä. Pihan puut raivataan ja pohja jää ajoalueen ulkopuolelle.
 func _build_makasiini(station: Node3D, station_l: float, c: Vector2) -> void:
@@ -6068,7 +6068,7 @@ func _lot_build(c: Vector2, ax: Vector2, front: Vector2, ua: float, nb: int, v0:
 	return placed
 
 
-## K-Marketin piha (kuten Saloisissa): merkitty parkkipaikka kadun puolella, penkin mummot ja rollaattorimummo oven vieressä
+## K-Marketin piha (kuten Vaalassa): merkitty parkkipaikka kadun puolella, penkin mummot ja rollaattorimummo oven vieressä
 ## sekä taksitolppa parkin Siitarista kauimmaisessa päässä (kuski ratissa, radio). Ovi "vtaksi": taksivalikko (main.gd).
 var vtaxi_pos := Vector3.ZERO
 var mummot: Node3D

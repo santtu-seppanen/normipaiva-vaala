@@ -117,7 +117,7 @@ func _build_spots() -> void:
 		{"id": "nurmi", "task": "nurmi", "use": [M.LAWN_MOWER_LOCAL, 1.6],
 			"steps": [{"at": Vector3(lawn.position.x + lawn.size.x * randf_range(0.3, 0.7), 0, lawn.position.y + lawn.size.y * randf_range(0.3, 0.7)),
 				"look": Vector3(lawn.get_center().x + 3.0, 0, lawn.get_center().y), "anim": "Fixing_Kneeling", "beat": 4.0, "sound": "cloth"}],
-			"lines": ["Voikukat pois, ennen ku ne leviää.", "Rikkaruohot on sitkeitä ku Saloisten mummot.", "Nurmikko on mökin käyntikortti."]},
+			"lines": ["Voikukat pois, ennen ku ne leviää.", "Rikkaruohot on sitkeitä ku Vaalan mummot.", "Nurmikko on mökin käyntikortti."]},
 		{"id": "ranni", "task": "ranni", "use": [M.LADDER_LOCAL, 1.5],
 			"steps": [{"at": M.LADDER_LOCAL + Vector3(0.9, 0, -0.7), "look": M.LADDER_LOCAL + Vector3(0.0, 0, 0.8), "anim": "Idle",
 				"beat_anim": "Interact", "beat": 5.0, "sound": "rattle"}],

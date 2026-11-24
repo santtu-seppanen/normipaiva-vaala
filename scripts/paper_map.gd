@@ -46,7 +46,7 @@ var _vtex: ImageTexture  # tarkan maaston maankäyttökoodit (R8), piirretään 
 var _vland: Control  # maanpeite kartan alla (show_behind_parent), oma materiaali
 var _vgrid := {}  # maastoruudukon nx, nz, x0, z0, cell
 var _vcodes := PackedByteArray()
-var _vtree_pts := PackedVector2Array()  # puumerkit metsään (Saloisten tapaan)
+var _vtree_pts := PackedVector2Array()  # puumerkit metsään (Vaalan tapaan)
 var _vaala_rect := Rect2()  # Neittävä–Vaala-kartan alue
 const VROAD_HALF := 4.0  # Vaalan asfalttitien puolileveys (vaala.gd ROAD_HALF)
 const VROAD_STREET_HALF := 2.75  # kapea asfalttikatu (vaala.gd STREET_HALF)
@@ -514,7 +514,7 @@ func _vaala_load() -> void:
 	_vgrid = {"nx": nx, "nz": nz, "x0": x0, "z0": z0, "cell": cell}
 	_vcodes = codes
 	# Koodit kuten vaala.gd: metsä, pelto, suo, vesi, piha, piennar, tie, rata. Väri ja reunaviivat piirretään shaderilla
-	# (shaders/vaala_kartta.gdshader) Saloisten kartan tyyliin; tekstuurina ovat vain koodit.
+	# (shaders/vaala_kartta.gdshader) Vaalan kartan tyyliin; tekstuurina ovat vain koodit.
 	_vtex = ImageTexture.create_from_image(Image.create_from_data(nx, nz, false, Image.FORMAT_R8, codes))
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/vaala_kartta.gdshader")
@@ -541,7 +541,7 @@ func _vaala_load() -> void:
 		var tris := Geometry2D.triangulate_polygon(pts)
 		if tris.is_empty():
 			continue
-		var col := INK  # tavalliset talot mustina kuten Saloisten kartalla
+		var col := INK  # tavalliset talot mustina kuten Vaalan kartalla
 		if bd.name != "" or bd.type in ["church", "train_station", "civic", "school", "library", "hotel", "retail", "commercial"]:
 			col = Color(0.55, 0.22, 0.16)
 		var base := _vbld_pts.size()
@@ -793,7 +793,7 @@ func _vaala_tori() -> Array:
 	return [c, at if at != Vector2.INF else c + Vector2(0, -12.0)]
 
 
-## Vaalan maanpeite (kartan alla): ruutukoodit shaderilla Saloisten kartan väreihin ja reunaviivoihin.
+## Vaalan maanpeite (kartan alla): ruutukoodit shaderilla Vaalan kartan väreihin ja reunaviivoihin.
 func _draw_vaala_land() -> void:
 	if _vtex == null or not _vaala or _vland.material == null:
 		return
@@ -804,7 +804,7 @@ func _draw_vaala_land() -> void:
 func _draw_vaala_map() -> void:
 	var v := _view
 	var font := ThemeDB.fallback_font
-	v.draw_rect(Rect2(Vector2.ZERO, v.size), Color(0.95, 0.92, 0.82, 0.55))  # paperi, kuten Saloisten kartalla
+	v.draw_rect(Rect2(Vector2.ZERO, v.size), Color(0.95, 0.92, 0.82, 0.55))  # paperi, kuten Vaalan kartalla
 	if _vtex == null:
 		return
 	# Maanpeite piirretään _vland-lapsella (show_behind_parent, shaders/vaala_kartta.gdshader) tämän alle.
@@ -817,7 +817,7 @@ func _draw_vaala_map() -> void:
 				v.draw_circle(tp, rad, Color(0.35, 0.5, 0.28, 0.7))
 	_draw_mokki_overlay(v)
 
-	# Tiet kuten Saloisten kartalla (ruskea reunus, keltainen täyttö), mutta leveys metreinä (_draw_vaala_roads).
+	# Tiet kuten Vaalan kartalla (ruskea reunus, keltainen täyttö), mutta leveys metreinä (_draw_vaala_roads).
 	var rw := clampf(_vzoom / 0.4, 1.0, 3.0)
 	_draw_vaala_ground(v)
 	if _vd.has("satama"):
@@ -1204,7 +1204,7 @@ func _laavu_icon_on(ci: CanvasItem, p: Vector2) -> void:
 
 ## Kylän julkiset paikat, joissa on jotain tekemistä: [nimi, paikka, käyty]. Kartalla vain yhteinen pieni kynäympyrä
 ## (ei kerrota, mitä paikassa on), nimi hiiren alla (_place_at). Käyty = paikan ensikäynti (tilat.first) kirjattu.
-## Paikat, jotka kuka tahansa saloislainen tietää; Sepon varasto ja rossirata vasta kun niistä kuulee (main.gd
+## Paikat, jotka kuka tahansa vaalalainen tietää; Sepon varasto ja rossirata vasta kun niistä kuulee (main.gd
 ## HEARD_PLACES). Salaiset ja syrjäiset löytyvät kuulemalla tehtävinä (lyijykynämerkinnät, _pencil_ring_on).
 ## Naapurit kartalla: [paikka (karttapikseli), nimi, tapaamisen merkintä (main.gd _talk_open)].
 

@@ -451,7 +451,7 @@ func _draw_map() -> void:
 		_ellipse(_map, c, Vector2(absf(rr.x), absf(rr.y)), Color(0.22, 0.45, 0.78))
 	# Kaupungit ja sää.
 	var spots := [["Helsinki", Vector2(24.95, 60.17), "aurinko", "+17"], ["Kuopio", Vector2(27.68, 62.9), "puolipilvi", "+14"],
-		["Saloinen", Vector2(24.55, 64.6), "sade", "+12"], ["Rovaniemi", Vector2(25.73, 66.5), "pilvi", "+9"],
+		["Vaala", Vector2(26.67, 64.5), "sade", "+12"], ["Rovaniemi", Vector2(25.73, 66.5), "pilvi", "+9"],
 		["Inari", Vector2(27.03, 68.9), "pilvi", "+7"]]
 	var f := ThemeDB.fallback_font
 	for sp in spots:

@@ -46,7 +46,7 @@ const LINES := {
 		["raimo", "Siinä on miestä."], ["veikko", "Kuivaa koivua. Halkeaa ku ajatus."],
 		["", "No nyt! Tuosta tulee hyvä tuli."]],
 	"perfect": [["raimo", "Ristiin halki yhellä iskulla! Tuota ei oo nähty sitte -78."],
-		["veikko", "Paras isku koko Saloisissa. Kerron tästä tarinan."],
+		["veikko", "Paras isku koko Neittävällä. Kerron tästä tarinan."],
 		["raimo", "Täydellinen. Ihan ku minä nuorena."]],
 	"stuck": [["raimo", "Jäi kiinni. Nykäise irti ja uusiks."], ["veikko", "Kirves jäi puuhun ku Pekka kyyhkyjahtiin."],
 		["raimo", "Keskemmälle, keskemmälle."], ["veikko", "Sitkeä on. Ihan ku Raimo."]],

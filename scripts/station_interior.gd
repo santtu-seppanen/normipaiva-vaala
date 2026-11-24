@@ -1,5 +1,5 @@
 extends Node3D
-## Rautatieaseman odotussali sisältä (Saloinen ja Vaala, sama tasku; enter() vaihtaa nimen): ruutulattia, ruskea
+## Rautatieaseman odotussali sisältä (Vaala, sama tasku; enter() vaihtaa nimen): ruutulattia, ruskea
 ## paneloitu seinän alaosa ja vaaleanvihreä yläosa, selkä selkää vasten olevat puupenkit, suljettu lippuluukku,
 ## lähtevien junien taulu, kaakeliuuni, seinäkello, kahviautomaatti ja VR:n juliste. Loisteputket, yksi välkkyy.
 ## Penkeillä ja nurkissa kaksi juoppoa ja kaksi narkkaria, jotka pyytävät viinahörppyä ja kertovat palkaksi
@@ -64,7 +64,7 @@ var active := false
 var busy := false
 var walker: CharacterBody3D
 var hint := ""
-var town := "Saloinen"
+var town := "Vaala"
 var _enter_frame := -1
 var _people: Array[Node3D] = []
 var _bubbles := {}
@@ -109,7 +109,7 @@ func enter(town_name: String, from := "ovi") -> void:
 	walker.position = at + (Vector3(0, 0, -1.0) if from == "ovi" else Vector3(0, 0, 1.0))
 	walker.rotation.y = B.yaw_to(Vector3(0, 0, -1) if from == "ovi" else Vector3(0, 0, 1))
 	walker.activate()
-	say(_people[1], "No terve! Tervetuloa %s asemalle. Palvelu pelaa." % ("Saloisten" if town == "Saloinen" else "Vaalan"))
+	say(_people[1], "No terve! Tervetuloa %s asemalle. Palvelu pelaa." % "Vaalan")
 
 
 func leave() -> void:
@@ -272,7 +272,7 @@ func _build_room() -> void:
 	B.mesh(self, B.boxm(Vector3(2.0, 0.08, 0.15)), Vector3(spots.ovi[0].x, 0.04, HALF.y), Color(0.3, 0.3, 0.3))
 	B.label(self, "ULOS", Vector3(spots.ovi[0].x, 0.9, HALF.y), 40, Color(0.3, 1.0, 0.4), true)
 	# Nimikyltti takaseinällä ja seinäkello.
-	_sign = B.label(self, "SALOINEN", Vector3(-5.0, 3.12, -HALF.y + 0.2), 44, Color(0.1, 0.18, 0.4))
+	_sign = B.label(self, "VAALA", Vector3(-5.0, 3.12, -HALF.y + 0.2), 44, Color(0.1, 0.18, 0.4))
 	_sign.outline_modulate = Color(0.95, 0.95, 0.9)
 	var clock := B.mesh(self, B.cyl(0.32, 0.32, 0.05, 20), Vector3(-3.3, 2.3, -HALF.y + 0.16), Color.WHITE, Vector3(90, 0, 0))
 	clock.material_override = B.unshaded(Color(0.97, 0.97, 0.93))

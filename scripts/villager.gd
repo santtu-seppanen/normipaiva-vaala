@@ -19,7 +19,7 @@ var voice := "mummo"
 var target: Node3D
 ## Seuraa tätä (kolmiomittauksen kaverit): kävelee tai hölkkää gap metrin päähän ja kääntyy sitä kohti. Yli
 ## CATCH_UP metrin päästä (pelaaja ajoi pyörällä) siirtyy suoraan perään. ground_fn: (globaali piste) -> maan y;
-## oletuksena Saloisten maasto.
+## oletuksena Vaalan maasto.
 var follow: Node3D
 var gap := 2.2
 var ground_fn: Callable

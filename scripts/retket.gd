@@ -3,7 +3,7 @@ extends RefCounted
 ## main.gd tekee valikon ja matkan rekisteristä (`_taxi_retki`, `_enter_retki`, `_on_retki_exited`); kohde ei tunne main.gd:tä.
 ## Kohtauksen rajapinta (kuten raahe_interior.gd): signaalit `exited` ja `acted(kind)`, jäsenet `walker`, `hint`, `busy`,
 ## `spot`, `_enter_frame` ja funktiot `enter()`, `leave()`, `block_interact()`.
-## Kenttä: nimi (kohde), lahto ("taksi" = K-Marketin taksitolppa Saloisissa | "vaala_asema" = Vaalan asema),
+## Kenttä: nimi (kohde), lahto ("taksi" = K-Marketin taksitolppa Vaalassa | "vaala_asema" = Vaalan asema),
 ## otsikko, sub ja lines (matkakohtaus: tekstit ja kuskin repliikit), perilla (viesti saapuessa), hop_min (matkan kesto, kello siirtyy sen verran sekä menossa että tullessa),
 ## hinta (meno-paluu, maksetaan lähtiessä), tasku (kohtauksen skripti).
 ## Matkaopas (matkaopas.gd, valinnaiset): opas (kohdesivun kuvaus, puuttuessa sub) ja kuultu (quests.gd-ehto, jolla kuvaus
@@ -156,7 +156,7 @@ const LISTA := {
 
 ## Kohteiden id:t annetusta lähtöpaikasta rekisterin järjestyksessä.
 ## Hinta ja kesto lähtöpaikan mukaan, sama laskutapa molemmista: matka km x 1,05 min (pyöristys 5 min, vähintään 10 min) ja 0,40 €/min,
-## meno-paluu. Saloisten ja Vaalan väli 150 min / 60 € on mittapuu. LISTA:n hop_min ja hinta ovat Saloisten tolpan luvut (tämän laskun
+## meno-paluu. Vaalan väli 150 min / 60 € on mittapuu. LISTA:n hop_min ja hinta ovat Vaalan tolpan luvut (tämän laskun
 ## tulos); Vaalasta lasketaan VAALASTA_KM:stä. Raahen baari: RAAHE_KM.
 const VAALASTA_KM := {"lampi": 145, "hanhikivi": 170, "pakkahuone": 140, "rojuniemi": 142, "manamansalo": 25, "wanharaahe": 140,
 	"paltaniemi": 65, "vanhaherra": 140, "kuhmo": 150, "hiidenportti": 110, "pyhakoski": 45, "kajaani": 75,

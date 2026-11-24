@@ -199,7 +199,7 @@ static func sinikka_aurinko() -> Dictionary:
 	look["glam_hat"] = false
 	return look
 
-## Mirkku Saloisten luontopolulla (laavupolku, main.gd): punertavan vaaleat hiukset kammattu sivulle paksuksi
+## Mirkku Vaalan luontopolulla (laavupolku, main.gd): punertavan vaaleat hiukset kammattu sivulle paksuksi
 ## palmikoksi oikean olan yli rinnalle (add_braid), pisamainen vaalea iho, valkoinen väljä paita ja farkut.
 const MIRKKU := {
 	"model": "female", "shirt": Color(0.95, 0.93, 0.88), "pants": Color(0.32, 0.42, 0.6), "shoes": Color(0.55, 0.42, 0.3),
@@ -267,7 +267,7 @@ const PENTTI := {
 	"pentti": true,
 }
 
-## Kolmiomittaus (#255): Saloisten Joni ja Esa, Vaalan Hevari-Tero ja Sivikki-Timo sekä Sytkäri-mätsit Minttu ja Katja.
+## Kolmiomittaus (#255): Vaalan Joni ja Esa, Vaalan Hevari-Tero ja Sivikki-Timo sekä Sytkäri-mätsit Minttu ja Katja.
 ## Joni: tummatukkainen golfari (valkoinen pikee, vaaleat chinot), selässä Sandels-päkkirinkka (add_sandels_rinkka).
 const JONI := {
 	"shirt": Color(0.95, 0.95, 0.92), "pants": Color(0.82, 0.75, 0.58), "shoes": Color(0.92, 0.92, 0.9),

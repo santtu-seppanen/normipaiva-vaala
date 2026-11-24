@@ -20,7 +20,7 @@ const STOOL_H := 0.475
 ## Säkeistön rivien melodiat (puolisävelinä G3:sta, kuten karaoke_game.gd SONG).
 const MELODY := [[4, 4, 5, 7, 7, 9, 7, 5], [4, 5, 7, 5, 4, 2, 4, 0], [7, 7, 9, 7, 11, 9, 7, 5], [4, 5, 7, 9, 7, 5, 4, 0]]
 
-var site := "saloinen"
+var site := "vaala"
 var anchor: Node3D
 var sun: DirectionalLight3D
 var style := {}

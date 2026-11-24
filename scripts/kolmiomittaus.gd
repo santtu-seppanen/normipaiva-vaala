@@ -5,19 +5,19 @@ extends RefCounted
 ## alueen: lisämittaukset lähempää tarkentavat sitä. Väärällä ovella avaa joku muu. Kolme kolmiomittaajaa tuovat
 ## kukin yhden lahjan (mansikat, kermavaahto, ruusut) kuin itämaan tietäjät; ilman kaikkia kolmea ovi ei aukea.
 ## Ilta päättyy erikoissääntöiseen Rasvanappiin (rasvanappi_game.gd rules) ja aamu onnelliseen loppuun.
-## Kaksi kohdetta: Saloinen (Joni ja Esa, Minttu) ja Vaala (Hevari-Tero ja Sivikki-Timo, Katja). Luvun 6 kolmas kohde
+## Kaksi kohdetta: Vaala (Joni ja Esa, Minttu) ja Vaala (Hevari-Tero ja Sivikki-Timo, Katja). Luvun 6 kolmas kohde
 ## "koti" (Kesäheila -96) johtaa pelaajan omalle ovelle, jossa odottaa Päivi.
 ## Tämä tiedosto on tehtävän tila ja data; main.gd kytkee sen maailmaan (_kolmio_*), Sytkäri on sytkari.gd ja
 ## ovi- ja aamukohtaukset kolmio_kohtaus.gd.
 ##
-## Koordinaatit: Saloisissa maailman x/z (main.gd world), Vaalassa Vaalan paikallinen x/z (vaala.gd, sama kuin
+## Koordinaatit: Vaalassa maailman x/z (main.gd world), Vaalassa Vaalan paikallinen x/z (vaala.gd, sama kuin
 ## paperikartan Neittävä–Vaala-kehys).
 
 ## Mittauspisteiden vähimmäisväli: samasta paikasta mitattu ympyrä ei kerro mitään uutta.
 const MIN_GAP := 35.0
 ## Kaverin etämittaus (Esa kirkolta, Timo Veturitallilta) tulee tekstiviestinä tämän ajan päästä (s).
 const REMOTE_DELAY := 40.0
-## Oma lahja kaupan tiskiltä (Saloisissa ruusut, Vaalassa mansikat).
+## Oma lahja kaupan tiskiltä (Vaalassa ruusut, Vaalassa mansikat).
 const GIFT_PRICE := 9.0
 ## Onnellinen loppu tiloihin (day_stats.gd: suurempi on parempi): maine = moraali, stressi helpottaa, mielihyvä = vireys.
 const END_MORAALI := 0.25
@@ -28,14 +28,6 @@ const MAITO_STRESSI := -0.25
 const MAITO_MORAALI := -0.1
 
 const SITES := {
-	"saloinen": {
-		"woman": "Minttu", "gen": "Mintun", "talker": "kolmio_saloinen", "friends": ["Joni", "Esa"],
-		"gift_me": "ruusut", "gift_part": "ruusuja", "start_place": "kaupan parkkipaikalla",
-		"remote": "Esa", "remote_place": "kirkon parkkipaikalta",
-		"gifts": [["Esa", "mansikat"], ["Joni", "kermavaahdon"], ["Sinä", "ruusut"]],
-		"age": 34, "bio": "Etsi minut, jos osaat ;) Tuo jotain makeaa.", "job": "Kampaaja, Saloinen",
-		"ending": "minttu",
-	},
 	"vaala": {
 		"woman": "Katja", "gen": "Katjan", "talker": "kolmio_vaala", "friends": ["Hevari-Tero", "Sivikki-Timo"],
 		"gift_me": "mansikat", "gift_part": "mansikoita", "start_place": "aseman pihassa",
@@ -45,28 +37,20 @@ const SITES := {
 		"job": "Rekkakuski, Vaala", "ending": "katja",
 	},
 	# Luku 6 "Päivi epäilee" (#326): mätsi tulee vasta, kun Päivin huipennus on auki (rikos/paivi.gd huipennus_auki).
-	# Profiilikuva on Päivi kesältä -96 Saloisten lavalla (sytkari.gd), ja ympyrät leikkaavat pelaajan oman kodin.
+	# Profiilikuva on Päivi kesältä -96 Vaalan lavalla (sytkari.gd), ja ympyrät leikkaavat pelaajan oman kodin.
 	# Ei lahjoja: ovella Päivi itse pitää kerma- ja mansikkalaatikkoa (kolmio_kohtaus.gd). age 0 = otsikossa paikka.
 	"koti": {
 		"woman": "Kesäheila -96", "gen": "Kesäheilan", "talker": "kolmio_koti", "friends": ["Joni", "Esa"],
 		"gift_me": "", "gift_part": "", "start_place": "kaupan parkkipaikalla",
 		"remote": "Esa", "remote_place": "kirkon parkkipaikalta",
 		"gifts": [],
-		"age": 0, "bio": "Muistatko lavan? Mää muistan. Tuo kermaa ja mansikoita, niin kuin silloin.", "job": "Saloinen",
+		"age": 0, "bio": "Muistatko lavan? Mää muistan. Tuo kermaa ja mansikoita, niin kuin silloin.", "job": "Vaala",
 		"ending": "kulissit",
 	},
 }
 
 ## Väärät ovet (main.gd valitsee talot): kuka avaa, mitä sanoo ja mitä sen jälkeen tapahtuu.
 const WRONG_DOORS := {
-	"saloinen": [
-		{"who": "Mummo kepin kanssa", "line": "Mansikoita ja ruusuja? Kolme miestä? No tulkaa sisään vaan, mutta kengät pois.",
-			"after": "Perääntyt portaita alas ennen kuin keppi nousee."},
-		{"who": "Pannu-Sulo", "line": "Täällä ei oo mitään Minttua. Täällä on Sulo, ja Sulo on siskon saunalla. Ostatko kanisterin?",
-			"after": "Esa tekstaa: \"Ympyrä meni ohi. Mittaa lähempää.\""},
-		{"who": "Pieni poika", "line": "ÄITI! Täällä on taas joku setä ruusujen kanssa!",
-			"after": "Ovi pamahtaa kiinni. Jossain sisällä haukkuu koira."},
-	],
 	"vaala": [
 		{"who": "Mummo kepin kanssa", "line": "Kolme miestä ja kermavaahtoa? Minä soitan Roivaiselle!",
 			"after": "Perääntyt ennen kuin keppi nousee. Tero: \"Ihan ku verottaja.\""},
@@ -85,22 +69,11 @@ const WRONG_DOORS := {
 	],
 }
 
-## Kaverien jutut (puhekuplat ja Mitä kuuluu?). Saloisissa Joni ja Esa, Vaalassa Tero ja Timo.
+## Kaverien jutut (puhekuplat ja Mitä kuuluu?). Vaalassa Joni ja Esa, Vaalassa Tero ja Timo.
 const LINES := {
-	"saloinen": [
-		"Joni: Tää rinkka on testattu Hailuodon golfkentällä. Kolme Sandelsia, yks pallo. Pallo hävis.",
-		"Esa: Kolme ympyrää ja yks leikkauspiste. Ihan ku metsoja kuunnellessa, siinä missä soitimet risteää, siinä on kana.",
-		"Joni: Tänään meni pari ylikin. Mutta draivi oli kaunis.",
-		"Esa: Erämies ei tarvi lautasta. Eikä lusikkaa. Eikä paitaa.",
-		"Joni: Kattokaa, Sandelsin kyljessä lukee mitä kenraali sano. Ei se sanonu mitään kolmiomittauksesta, mutta varmaan aatteli.",
-		"Esa: Harppi on erämiehen paras kaveri. Kompassi toinen. Kolmas on mansikkapaikka.",
-		"Joni: Hcp kakskytkuus, mutta Sytkärissä mää oon kymppi.",
-		"Esa: Mää laitan illalla ruokaa. Nuotiolla tai naisen keittiössä, kumpi vaan.",
-		"Joni: Rinkka on jesarilla kasassa. Jesari pitää kaiken kasassa, paitsi mun golfkierroksen.",
-	],
 	"koti": [
 		"Esa: Kesäheila -96. Erämies muistaa jokaisen kesän. Tää kesä oli kuiva.",
-		"Joni: Saloinen taas? Mää luulin, että täällä on kaikki jo kolmiomitattu.",
+		"Joni: Vaala taas? Mää luulin, että täällä on kaikki jo kolmiomitattu.",
 		"Esa: Ympyrät vetää tännepäin. Ihan ku metso palais vanhalle soitimelle.",
 		"Joni: Toi profiilikuva. Mää oon nähny tuon hatun jossain.",
 		"Esa: Harppi ei valehtele. Mutta joskus se näyttää paikan, jota ei haluais nähdä.",
@@ -130,13 +103,6 @@ const DRIVE_LINES := [
 
 ## Mittauksen kommentit (tekstiviesti kaverilta joka mittauksen jälkeen), kierrätetään järjestyksessä.
 const MEASURE_LINES := {
-	"saloinen": [
-		"Esa: Hyvä. Merkkaan harpilla. Erämies ei arvaa, erämies mittaa.",
-		"Joni: Tää on niinku golffia: lähestymislyönti ensin, sitten putti.",
-		"Esa: Ympyrät risteää. Siellä se kana on.",
-		"Joni: Rinkassa on vielä kaks Sandelsia. Mittaa sää, mää vahdin kermavaahtoa.",
-		"Esa: Lähempää mitattu ympyrä on terävämpi. Ihan ku jäljet lumessa.",
-	],
 	"koti": [
 		"Esa: Merkkaan harpilla. Ympyrä kulkee kumman läheltä sun kotia.",
 		"Joni: Tää on niinku golffia, mutta reikä on sun omalla pihalla.",
@@ -160,25 +126,6 @@ const PAIVI_CALL := [["Päivi", "Missä sää oot?"], ["Sinä", "Kolmiomittaamas
 ## (pelaaja, nainen, kaksi kaveria ja naisen ystävätär), kermavaahto margariinin tilalla, mansikka oikeasta arvauksesta.
 ## Tunnusäänet: naisen kikatus tai matala nauru, Esan hyräily, Jonin golfjutut, Teron valitus ja Timon VTEC.
 const RASVA_PEOPLE := {
-	"saloinen": [
-		{"id": "minttu", "name": "Minttu", "gen": "Mintun", "desc": "kikattaa", "bulk": 0.9, "col": Color(1.0, 0.5, 0.35),
-			"tics": ["Hihii!", "Kuka siellä kermassa?", "Hihihii, löysitte mut!", "Mansikkaa kellekään?"],
-			"snd": ["grunt", 1.8], "lick": "Hihii! Makeaa!", "towel": Color(1.0, 0.8, 0.25), "woman": true,
-			"look": {"hair": "long", "hair_col": Color(0.72, 0.2, 0.07), "skin": Color(1.0, 0.9, 0.84), "bust": 2.7, "curves": 1.0,
-				"curls": true}},
-		{"id": "joni", "name": "Joni", "gen": "Jonin", "desc": "kertoo golfjuttuja", "bulk": 1.0, "col": Color(0.6, 0.8, 1.0),
-			"tics": ["Tää on niinku pimeä par kolmonen.", "Fore! FORE!", "Hcp ei tässä auta.", "Mun rinkka jäi eteiseen, älkää astuko."],
-			"snd": ["grunt", 1.0], "lick": "Birdie.", "towel": Color(0.2, 0.45, 0.8),
-			"look": {"hair": "parted", "hair_col": Color(0.07, 0.05, 0.04), "skin": Color(0.98, 0.84, 0.74)}},
-		{"id": "esa", "name": "Esa", "gen": "Esan", "desc": "hyräilee", "bulk": 1.1, "col": Color(0.55, 0.9, 0.45),
-			"tics": ["Hmm-hmm-hmmm…", "Ei tää oo eka kerta, ku mua tökätään pimeässä metsässä.", "♪ Hmm-hmmm ♪", "Metso soitimella… hmm."],
-			"snd": ["grunt", 0.85], "lick": "Hmm. Metsämansikkaa.", "towel": Color(0.3, 0.5, 0.25),
-			"look": {"hair": "short", "hair_col": Color(0.42, 0.3, 0.18), "beard": true, "skin": Color(0.95, 0.76, 0.64)}},
-		{"id": "pirjo", "name": "Pirjo", "gen": "Pirjon", "desc": "huokailee", "bulk": 0.95, "col": Color(0.95, 0.6, 0.8),
-			"tics": ["Huoh…", "Minttu, kuka nää on?", "Ai että.", "Huuuoh."],
-			"snd": ["groan", 1.4], "lick": "Ai että, kermaa.", "towel": Color(0.9, 0.45, 0.6), "woman": true,
-			"look": {"hair": "long", "hair_col": Color(0.6, 0.45, 0.28), "skin": Color(0.97, 0.8, 0.72), "bust": 2.0, "curves": 0.6}},
-	],
 	"vaala": [
 		{"id": "katja", "name": "Katja", "gen": "Katjan", "desc": "nauraa matalalla", "bulk": 0.92, "col": Color(0.85, 0.85, 0.95),
 			"tics": ["Heh-heh.", "Ei tarvinnu ees koskee, se valitti jo valtiosta.", "Kuka teistä haisee bensalle? Ai kaikki.", "Heh. Löydän teidät kyllä."],
@@ -200,10 +147,6 @@ const RASVA_PEOPLE := {
 	],
 }
 const RASVA_RULES := {
-	"saloinen": {"end_quote": "Esa: \"Rasvanapin jälkeen pitää syödä rasvasta.\"",
-		"end_lines": ["Minttu sytyttää kynttilän. Kaikki jähmettyvät.", "Joni: \"Tasan par.\""],
-		"style": {"olohuone": true, "floor": Color(0.66, 0.5, 0.32), "wall": Color(0.82, 0.72, 0.58),
-			"sofa": Color(0.36, 0.45, 0.3), "rug": Color(0.62, 0.2, 0.18)}},
 	"vaala": {"end_quote": "Tero: \"Tästäkin menee vero.\"",
 		"end_lines": ["Katja vetää verhot auki. Kaikki jähmettyvät.", "Timo: \"Sivikki lämpiää jo.\""],
 		"style": {"olohuone": true, "floor": Color(0.5, 0.38, 0.27), "wall": Color(0.42, 0.48, 0.58),
@@ -212,26 +155,6 @@ const RASVA_RULES := {
 
 ## Räsytupin repliikit (tuppi_game.gd, vain aikuisille): rivoja mutta hauskoja. riisuu: id -> [kengät, paita, housut].
 const TUPPI_LINES := {
-	"saloinen": {
-		"alku": ["Räsytuppi. Häviäjät riisuu. Erämies ei häviä.", "Tää on niinku strip-golf, mutta korteilla."],
-		"rami": ["Rami! Nyt otetaan tikkiä niinku Joni ottaa mailaa.", "Hihii, rami! Mää haluun nähä Esan karvat."],
-		"nolo": ["Nolo. Hiljaa ja varovasti, niinku metsossa.", "Nolo. Kukaan ei ota, kaikki menettää."],
-		"tikki": {"joni": ["Birdie!", "Suoraan reikään.", "Hole in one, kulta."], "esa": ["Erämies saalisti.", "Hmm. Mun.",
-			"Tää tikki on lihava ku metso."], "minttu": ["Hihii, mun!", "Kato ny, mää otin sen.", "Hihii, tikki kädessä!"]},
-		"riisuu": {"joni": ["Golfsukat pois. Hcp nousee.", "Paita pois. Rusketusraja on golfhanskan mallinen.",
-			"Housut pois… Älkää kattoko mailakassia."],
-			"esa": ["Villasukat pois. Erämies ei tarvi sukkia.", "Paita pois. Erämies ei tarvi paitaakaan.",
-			"Housut… Erämies ei tarvi housuja. Hmm."],
-			"minttu": ["Sandaalit pois, hihii!", "Hihii, paita pois! Älkää tuijottako, pojat!", "Hihii… nyt on viileä."],
-			"pelaaja": ["", "", ""]},
-		"kommentti": ["Hihii! Kato ny noita!", "Esa, sulla on enemmän karvaa ku karhulla.", "Tää on parempi ku Rasvanappi.",
-			"Fore! Valkoset näkyy!", "Hmm. Kauniit kintut."],
-		"voitto": ["Joni ja Esa kalsareissa: pantu tuppeen! Minttu kaataa viimeiset kaljat ja kikattaa koko illan.",
-			"Kaverit tupessa! Esa ottaa pyyhkeen ja sanoo, että erämies on aina vähän kalsareissa."],
-		"tuppeen": ["Te tupessa! Minttu nauraa kyyneleet silmissä, ja Joni ottaa kuvan kertakäyttökameralla.",
-			"Pantu tuppeen kalsareissa. Esa: \"Erämies ei koskaan unohda tätä näkyä.\""],
-		"loppu": ["Hihii. No niin, nukkumaan. Kaikki samaan sänkyyn vai?", "Kerma ja mansikat aamulla, pojat."],
-	},
 	"vaala": {
 		"alku": ["Räsytuppi. Häviäjä maksaa veroa vaatteina.", "Tero: Valtio vie paidan, vie ny sitte."],
 		"rami": ["Rami! VTEC kytkeytyy!", "Rami. Rekkakuski ottaa mitä tahtoo."],
@@ -257,20 +180,6 @@ const TUPPI_LINES := {
 
 ## Lettukisan repliikit (lettu_game.gd, vain aikuisille). "%s" havio-rivissä = voittajan nimi.
 const LETTU_LINES := {
-	"saloinen": {
-		"alku": ["Lettukisa! Kuka syö eniten, saa kermaa niin paljon ku jaksaa. Ja vähän muutakin, hihii.",
-			"Minuutti aikaa, pojat. Kerma suuhun ja nielkää. Ei mussuteta!"],
-		"kerma": ["Lisää kermaa! Mää ruiskutan, älkää pyristelkö.", "Kenellä on vielä suu auki? Hihii.",
-			"Nielkää, pojat! Mää en jaksa odottaa koko yötä.", "Kuumia lettuja! Varokaa, ne on rasvasia."],
-		"tukehtuu": {"joni": ["Hhkk! Kerma meni väärään reikään!", "Fore! Kerma tulee nenästä!"],
-			"esa": ["Hhkk… erämies ei niele kaikkea kerralla.", "Kerma nenästä! Ihan ku hirvellä kiima-aikaan."]},
-		"tukehtuu_sina": ["Hihii, liian iso suullinen! Kerma tuli nenästä.", "Hitaasti, kulta. Ei kaikkea kerralla."],
-		"kommentti": {"joni": ["Tää on ku mailan varsi: liukas ja pitkä.", "Mää oon nielly isompiaki. Golfpalloja siis."],
-			"esa": ["Hirvi syö kakskymmentä kiloa päivässä. Mää oon hirvi.", "Kerma suupielessä on erämiehen meikki."]},
-		"voitto": ["Sää nielit kaikki. Mää tykkään miehistä, jotka ei jätä mitään lautaselle.",
-			"Voittaja nuolee vatkaimen. Tuu tänne, kulta."],
-		"havio": ["%s voitti! Voittaja nuolee vatkaimen, ja häviäjät tiskaa kalsareissa.", "%s voitti. Hihii, sulla on kermaa poskessa."],
-	},
 	"vaala": {
 		"alku": ["Lettukisa! Minuutti aikaa, ja voittaja saa kermat siitä mistä haluaa.",
 			"Rekkakuskin letut: isoja, rasvasia ja niitä tulee koko ajan."],
@@ -289,19 +198,6 @@ const LETTU_LINES := {
 
 ## Löylykisan repliikit (loyly_game.gd, vain aikuisille). "%s" havio-rivissä = voittajan nimi.
 const LOYLY_LINES := {
-	"saloinen": {
-		"alku": ["Löylykisa! Viimeinen lauteilla saa nukkua keskellä. Pyyhkeet tiukalle, pojat, hihii.",
-			"Mää heitän, te kestätte. Kuka lähtee ekana, nuolee kiukaan. Ei oikeesti. Ehkä."],
-		"heitto": ["Lisää löylyä! Katotaan, kenen pyyhe kestää.", "Hihii, nyt sihisee! Pitäkää kiinni pyyhkeistä.",
-			"Toinen kauhallinen. Esa, sun karvat kihartuu.", "Kuumaa? Mää en ees aloittanu."],
-		"pakenee": {"joni": ["Mää lähen! Mailat sulaa!", "Fore! Pyyhe jäi, älkää kattoko!"],
-			"esa": ["Erämies… lähtee hakemaan… vettä.", "Hmm. Pyyhe jäi. Erämies ei tarvi pyyhettä."]},
-		"pakenee_sina": ["Hihii! Pyyhe jäi lauteille, ja kaikki näki. Kaikki.", "Sää lähdit ekana! Ja ilman pyyhettä."],
-		"kommentti": {"joni": ["Tää on kuumempi ku Floridan kenttä.", "Mun pallot kiehuu."],
-			"esa": ["Erämies saunoo savusaunassa sata kertaa kuumemmassa.", "Hmm. Vasta lämmintä."]},
-		"voitto": ["Sää kestit! Tuu alalauteelle, mää heitän sulle henkilökohtasen löylyn.", "Viimeinen lauteilla. Mää tykkään sisukkaista."],
-		"havio": ["%s voitti! Ja sun pyyhe makaa vieläkin lauteilla.", "%s kesti pisimpään. Hihii, sun pakarat oli punasemmat ku kiuas."],
-	},
 	"vaala": {
 		"alku": ["Löylykisa! Rekkakuskin sauna lämpiää sataan kahteenkymppiin. Pyyhkeet tiukalle.",
 			"Mää heitän, te kestätte. Timo, ota ne sukat pois."],
@@ -336,22 +232,6 @@ const DISKO_LINES := {
 ## Karaoke-illan repliikit ja säkeistöt (ilta_karaoke.gd, vain aikuisille): "sakeet" laulajan id -> neljä riviä
 ## (omat sanat, laulettavat karaoke_game.gd:n nuottikaistoilla), "nimet_<id>" kappaleen nimi. "%s" = laulajan nimi.
 const KARAOKE_LINES := {
-	"saloinen": {
-		"alku": ["Karaoke! Paras laulaja saa valita, kenen viereen nukkuu. Hihii.", "Mikki on lämmin, pojat. Älkää nuolko sitä."],
-		"sakeet": {
-			"joni": ["Mää puttasin sun pihalla koko yön", "pallot oli märät ja maila oli kova",
-				"Minttu huusi fore ja mää tähtäsin reikään", "Päivi luulee että mää oon kalassa"],
-			"pelaaja": ["Päivi soitti yöllä ja kysy missä mää oon", "mittaamassa kulta ihan oikeesti mittaamassa",
-				"harppi oli pitkä ja kynä oli terävä", "ympyrät leikkas just sängyn kohdalla"],
-			"esa": ["Erämies tuli metsästä harpin kanssa", "kolme ympyrää ja yksi iso keppi",
-				"kermaa ja mansikkaa en tarvi lusikkaa", "hirvi kiimassa ei kysy lupaa"]},
-		"nimet_joni": ["Hole in one"], "nimet_pelaaja": ["Kolmiomittauksen blues"], "nimet_esa": ["Erämiehen kiima"],
-		"kehu": ["Hihii, %s lauloi niin, että mun pikkuhousut lähti kiertoon!", "Kultakurkku! Nyt mää vähän punastun."],
-		"pilkka": ["Hihii, %s kuulosti hirveltä, jolla on pallit puristuksissa.", "Naapurit hakkaa seinää. Ei se mitään."],
-		"kommentti": {"joni": ["Tää on mun ainoo hole in one tänä vuonna."], "esa": ["Erämies laulaa harvoin. Ja kovaa."]},
-		"voitto": ["Sää lauloit parhaiten. Mää valitsen sut, ja Esa nukkuu saunassa.", "Kultakurkku. Tuu tänne, mää kuiskaan sulle jotain."],
-		"havio": ["%s voitti! Se nukkuu mun vieressä, ja sää sohvalla mikki kainalossa.", "%s lauloi parhaiten. Hihii, sori."],
-	},
 	"vaala": {
 		"alku": ["Karaoke! Rekkakuskin äänilaitteet, pojat. Paras laulaja saa valita vierustoverin.",
 			"Mikki on lämmin. Tero, älä laula verottajalle."],
@@ -386,7 +266,7 @@ func _fresh() -> Dictionary:
 
 
 ## Iltakivat Rasvanapin jälkeen kiertävässä järjestyksessä (kohde -> lista); Sivikki-disko vain Vaalassa (Timon auto).
-const KIVAT := {"saloinen": ["tuppi", "lettu", "karaoke", "loyly"], "vaala": ["tuppi", "disko", "loyly", "lettu", "karaoke"]}
+const KIVAT := {"vaala": ["tuppi", "disko", "loyly", "lettu", "karaoke"]}
 
 
 ## Seuraavan illan iltakiva: ensimmäinen ilta on aina Rasvanappi, sen jälkeen KIVAT kiertäen.

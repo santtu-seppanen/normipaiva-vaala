@@ -247,9 +247,9 @@ func _credits(from: String) -> void:
 	_mode = from
 	_clear()
 	_title("TEKIJÄT", "")
-	for t in ["Normipäivä Saloisissa – tehty Godot 4 -pelimoottorilla", "Kartta: Saloinen, Raahe",
+	for t in ["Normipäivä Vaalassa – tehty Godot 4 -pelimoottorilla", "Kartta: Neittävä, Vaala",
 			"Hahmot ja animaatiot: Quaternius (CC0)", "Äänet: OpenGameArt ja Kenney (CC0)",
-			"Tunnusbiisi: Normipäivä Saloisissa (rautalanka, tehty Sunolla)",
+
 			"Kiitos Päiville, Pirjolle, Artolle ja Pekalle"]:
 		_box.add_child(_label(t, 18, Color.WHITE))
 	_button("Takaisin", func() -> void: _back(from))

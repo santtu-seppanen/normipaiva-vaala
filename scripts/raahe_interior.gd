@@ -22,7 +22,7 @@ const STAGE := Rect2(-7.0, 0.6, 3.4, 3.9)  # karaokelava Kellarissa (CELLAR-suht
 ## Toimintopisteet: id -> [paikka, vihje].
 var spot := ""  # lähin toimintopiste (main.gd näyttää puhuttaville puhevihjeen)
 var spots := {
-	"ovi": [Vector3(-8.2, 0, 4.2), "[E] Ulos Kirkkokadulle: taksi kotiin Saloisiin"],
+	"ovi": [Vector3(-8.2, 0, 4.2), "[E] Ulos Kirkkokadulle: taksi mökille"],
 	"tiski": [Vector3(0.2, 0, -3.0), "[E] Tilaa tiskiltä"],
 	"tero": [Vector3(4.2, 0, 1.6), "[E] Haasta Tero kädenvääntöön (häviäjä tarjoaa)"],
 	"ruukki": [Vector3(6.4, 0, 0.0), "[E] Juttele ruukin porukan kanssa"],
@@ -41,7 +41,7 @@ const BARTENDER_LINES := ["Mitäs laitetaan? Hanasta tullee kaikki mitä tarviit
 const RUUKKI_LINES := ["Yövuoro takana, nyt mennää!", "Masuunilla oli taas kuuma. Ei siellä tarvii saunaa.",
 	"Kolmivuorossa ei tiiä mikä päivä on. Kalenterista räknätään.", "Skooli! Seuraavan vuoron puolesta.",
 	"Tehtaan piippu savuaa, Raahessa kaikki hyvin.", "Tero vääntää kättä joka perjantai. Ei sitä kukaan oo voittanu... melkein.",
-	"Ko Ruukilta pääsee, niin tänne. Ko täältä pääsee, niin Ruukille.", "Saloisista vai? No, istu vaan, naapuri."]
+	"Ko Ruukilta pääsee, niin tänne. Ko täältä pääsee, niin Ruukille.", "Vaalasta vai? No, istu vaan, naapuri."]
 const KAPTEENI_LINES := ["Raahe oli aikoinaan Suomen suurin laivakaupunki. Retarit räknäs rahaa ko roskaa.",
 	"Ko mää olin nuori, nostettiin seelit ja lähettiin Lontooseen asti.", "Pekka seisoo torilla ja kattoo merelle. Se tietää, mistä tää kaupunki tullee.",
 	"Tää kellari oli ennen Kajuutta. Siellä laulettiin merimiesvalssia, ei mitään iskelmää.",

@@ -59,7 +59,6 @@ Kuvia ottavat testit tarvitsevat näytön (tai Xvfb:n); pelkkää logiikkaa voi 
 `--scene=manamansalo`: Manamansalon muistokirkko (taksikuski, opas ja infotaulu vihjeinä, kivijalka avaa legendan lopun kerran, tallennus, paluu; kuvat `_alue`, `_opas`, `_infotaulu`, `_kirkko_edesta`, `_kirkko_sivusta`, `_kivijalka_ennen`, `_kivijalka_jalkeen`, `_ylhaalta`; `--shot=`).
 `--scene=wanharaahe`: Wanha Raahe -kävelykierros (väärä järjestys ja katse eivät ota kuvaa, viisi pysähdystä, ovikuva Päiville kerran, tallennus, paluu; kuvat `_alue`, `_peli_<pysähdys>`, `_patsas_edesta/_sivusta/_ylhaalta`, `_ovet`, `_ovet_vino`, `_talorivi`, `_kauppiaantalo`, `_kuja_makasiini`, `_makasiini`, `_ylhaalta`; `--shot=`).
 `--scene=kuvakirkko`: Paltaniemen kuvakirkko (taksivalinta, suntio, piilokuvapeli: huti, kolme löytöä, Esc kesken ja jatko, kaikki kuusi ja palkinto vain kerran, tallennus, paluu; kuvat `_alue`, `_alue_tyhja`, `_peli_kyltti`, `_peli_maalaukset`, `_suntio_edesta/_paadysta/_ylhaalta`, `_penkki_paadysta/_ylhaalta/_vino`, `_maalaukset`, `_ylhaalta`, `_peli_tyhja/_huti/_kolme/_valmis`; `--shot=`).
-`--scene=tietokonemuseo`: Saloisten tietokonemuseo (taksivalinta, intendentti, D22 ja mikrot, Pong: pelaaja jäljittää palloa ja voittaa, palkinto vain kerran, tappio ja Esc, tallennus, paluu ja yöllä nukahtaminen museossa; kuvat `_alue`, `_peli_*`, `_d22*`, `_mikrot*`, `_pong_*`, `_intendentti_*`, `_ylhaalta`, `_yo_*`; `--shot=`).
 `--scene=vanhaherra`: Raahen satama (taksivalinta, vitriini, pumppaaja, sukellus A/D-pumppauksella, Esc, kuvat `_alue`, `_sukellus`, `_sukellus2`; `--shot=`).
 `--scene=karhut`: Kuhmon karhukätkö (taksivalinta, opas, karhukuvaus: pystyssä keskellä oleva karhu antaa hyvän kuvan, palkinto kerran, tallennus; kuvat `_alue`, `_peli`; `--shot=`).
 `--scene=hiidenportti`: Sotkamon Hiidenportti (taksivalinta, retkeilijä, kyltti, kiipeily: otteet, putoaminen lavalle, ylälava, palkinto kerran; kuvat `_alue`, `_peli`; `--shot=`).
@@ -67,16 +66,7 @@ Kuvia ottavat testit tarvitsevat näytön (tai Xvfb:n); pelkkää logiikkaa voi 
 `--scene=kalajoki`: Kalajoen Hiekkasärkät ja rantapallo (taksivalinta, järjestäjä, peli juhannuksena, turnausvoitto antaa palkkion kerran; kuvat `_alue`, `_peli`, `_loppu`; `--shot=`).
 `--scene=raate`: Raatteen Portti (taksivalinta, vierailija, portti, muistokivi, kolmen kohdan palkinto kerran; kuva `_alue`; `--shot=`).
 `--scene=kajaani`: Kajaanin linna ja Messenius (taksivalinta, rauniot, tervavene-kohtaus, Messenius, kolmen palkinto kerran; kuva `_alue`; `--shot=`).
-`--scene=kolmio_juttu` (headless): jalan kulkija Teron ja Timon vieressä 1,5–4,5 m:n päässä, vihjeen on oltava "Juttele Teron ja Timon kanssa" eikä aseman odotussalin (juttelupisteen säde 7). `--scene=kolmiomittaus` / `--scene=kolmiomittaus_vaala`: kolmiomittaus (#255, `tools/testit/kolmiomittaus.gd`): pyöristys ja ympyrät (oikea etäisyys aina vyöhykkeellä, kohde leikkauksessa), lisämittaus pienentää aluetta (viiden mittauksen leikkaus 10 m:n ruudukolla alle puolet kolmen alueesta, kulmat kohteesta tulostetaan), tallennus, kaverit ja hahmot kolmesta suunnasta (`_hahmo_*`, Jonin rinkka rajattuna `_rinkka_*`), Sytkäri (`_sytkari_matsi`, `_sytkari_matka`), etämittaus, kaverit pelaajan perässä (`_kaverit_mukana`), Sivikki-ajo (`_sivikki_*`; reitti aseman pihasta tielle suosii teitä ja kiertää rakennukset (painotettu haku: maasto 5 × kalliimpi), `_kolmio_sivikki_route`, ja Civicin kokoinen laatikko reitillä ei saa osua esteisiin: TESTI VIKA läpimenoista), paperikartta (`_kartta`), väärä ovi, ovi ilman lahjaa, lahjan osto kauppiaalta, ovi lahjoineen, erikoisrasvanappi (`_rasva_esittely`, `_rasva_pimea`, `_rasva_puhelu`, `_rasva_loppu`), aamu (`_aamu`), päivän vaihto, loppu ja maito. Kohtaukset ilman pelimaailmaa: `tools/testit/aja.sh tscn tools/testit/kolmio_kuvat.tscn` (ovet, väärä ovi kepin
-molemmissa asennoissa, aamu, Sytkäri, lahjojen pitely lähikuvina edestä, sivulta ja ylhäältä, lahjat kuistin pöydällä,
-rinkka, Mintun kiharat, mummo ja naisen olohuone viidestä suunnasta); jokaisen kohtauksen hahmoille ja Jonin rinkalle
-ajetaan läpimenotarkistus (`Asento.solids`). Numeroina: otteen rako (`KOLMIO rako`: käden pinta lahjan kylkeen nyrkin ala-,
-keski- ja yläosassa; sisällä tai lähin yli 1,5 cm = vika), kädet vartalosta (`KOLMIO käsi`, alle 2,5 cm = vika) ja
-Jonin rinkka seisten ja kävelyn kahdeksassa vaiheessa (`KOLMIO rinkka`: selän rako, kädet pakkaukseen ja olkahihnat
-vartaloon). Lahjojen mallit: `scripts/kolmio_lahjat_mallit.gd`.
-Saloisten huumekauppa: `tools/testit/aja.sh tscn tools/testit/apteekki_s_kuvat.tscn [--vain-hoitaja]` (apteekin paikka ja raot tiehen, halliin ja puihin, hoitajan raot luukussa ja `Asento.solids`, kuvat ulkoa, takaa ja luukulta), `tools/testit/aja.sh tscn tools/testit/saloinen_teinit_kuvat.tscn` (kaukalon iltateinit, kellonaika 20–01, läpimenot, kääntyminen pelaajaan, laavun `peaceful`; repliikeissä ei sanoja Vaala/Siitari) ja `tools/testit/aja.sh tscn tools/testit/laakelaukku_kuvat.tscn` (paljastumisporras, laukku 3. ostolla kerran, tallennus, 3D-laukku portaalla, ikoni, laukun ja klaffipöydän minipelit). Vaalan regressio: `--scene=apteekki` (APTEEKKI- ja KLAFFI-rivit).
 `--scene=valentinvaala`: Vaalan Veturitalli (ovi, päiväehto joka 28. päivän 26.-28. päivä klo 13-17, banderolli, esitys, kello +40 min; kuvat `_talli`, `_esitys`; `--shot=`).
-`--scene=kmarket_vaala`: Vaalan K-Marketin parkki, mummot ja taksitolppa; taksivalikon hinnat Vaalasta ja Saloisista, retki Manamansaloon ja paluu tolpalle, mummojen suuttuminen mopon ohituksesta (kuvat `_mummot`, `_taksi`, `_retki`, `_karkit`).
 `--scene=sahanranta`: siirretty asema ja Satamantien risteys, uusi satama ja Uiton sauna; E saunan ovella ja laiturilla (välianimaatiot), kuvat `_asema`, `_risteys`, `_risteys_ylhaalta`, `_uitto_*`, `_satama`, `_sauna_0..3`, `_uinti_0..4`. Tie- ja maastodata: `venv/bin/python tools/vaala_sahanranta.py` (kerran, `vaala_suorat.py`:n jälkeen; uusi lähtö `git checkout assets/vaala`); `--scene=vaala_ajo --ajo=yhteys` tarkistaa tiet.
 `--scene=uittorinne`: Uiton saunan rinne; törmäyskorkeus vs. `h()` saunan ovelta rantaan, hahmo neljässä kohdassa (jalan korkeus ja rinteen kulma lokiin) ja kuvat `_t1`…`_t10`. Törmä on loivennettu ~20° (maasto 4 m ruudukossa; ennen 39°, jolloin jalka upposi rinteeseen). Rinne on lisäksi loivennettu `tools/vaala_uitto_rinne.py`:llä (piha 1,6 m vedenpinnan yläpuolella, terassin reunalta vesirajaan ~16–18°, rannan vesiruudut maaksi; vesiruutujen pohjaa ei saa nostaa, koska se määrää vedenpinnan). Ajo: `venv/bin/python tools/vaala_uitto_rinne.py`; jos ajaa uudestaan, aja ensin `git checkout assets/vaala`.
 `--scene=satama`: mopolla Vaalan satamaan, E laiturilla, autopilotti ajaa muskeliveneen kaakkoon kartan reunaan ja
@@ -158,83 +148,11 @@ Liikenteen pakettiautoissa on kuski (`Vehicles.kuski(..., "hiace")`, istuin etup
 sen pään raon kattoon, jalat ja kädet ratilla sekä ottaa leikkauskuvat (`paku_*`).
 Kuskit ovat myös kaapatussa autossa (pelaajan hahmo, mopomatkan kyytiläinen etupenkillä), Roivaisen Saabissa, kauppa-autossa
 (Eila ajaa, luukulla myy), taksimatkan ja kotipihan välianimaatioiden takseissa sekä retkikohteiden odottavissa takseissa.
-`--scene=mokkikauppaauto`: kauppa-auto mökillä (kuvat `_tulee` Eila ratissa, `_luukku`, `_luukku_lahi` luukku auki hyllyineen);
-ajo ja lähtö nopeutetaan `Engine.time_scale`:lla, jotta hitaalla renderöinnillä auto ehtii perille.
-`tools/testit/aja.sh tscn tools/testit/hiace_kuvat.tscn` (matala, korkea ja ambulanssi; mittaa 1,69 × 1,93/2,20 × 4,60 ±5 %,
-akselivälin 2,56).
-Pentin BangBus (#299, `scripts/rikos/pentti.gd`, osa-rajapinnalla vaikka ei ole huumekauppaa; auto `Vehicles.pentin_auto`,
-hahmo `Looks.PENTTI`, kyyti `cutscene.gd pentti_ride`, Vaalan paikka `vaala.gd pentti_spot`): `tools/testit/aja.sh scene bangbus`
-ja `scene bangbus_vaala` tarkistavat aikataulun (to ei, pe 18 ei, pe 20 kyllä), liikenteen Pentin piilotuksen, valinnat, päiväkirjan,
-repliikkipakan, kyydin (päivä vaihtuu, raha ja maine laskevat, legendaarinen hetki vain ensimmäisestä, herätyspaikka), toisen kyydin
-kiertuevihjeen ja kolmannen kyydin kiertueen (`cutscene.gd pentti_tour`, onnellinen loppu `pentin_kiertue`, herätys kotipihalta),
-Päivin aamurivin ja tallennuksen; kuvat auto viistosti, kyljet, perä, ohjaamo, Pentti, juttelu, kyyti, aamu, kiertue ja kiertueen aamu.
-Pentin ulkonäkö: `tools/testit/aja.sh tscn tools/testit/pentti_kuvat.tscn` (edestä, vino, sivu, takaa, rinta, liivin reuna, kasvot).
-Avonainen nahkaliivi ja rintakarvat ovat hahmon varjostimen asuvalintoja (`look.vest_open`, `chest_hair`, `body_hair`;
-`shaders/character.gdshader vest_half`, `chest_hair_amt`): liivin aukko lepoasennon koordinaateista, esikuvana biker-liivi
-auki paljaan rinnan päällä.
-Kaikki mallit rivissä: `tools/testit/aja.sh tscn tools/testit/autot_kuvat.tscn`.
-Tappelun alun ohjetauko: `tools/testit/aja.sh scene fight_ohjeet` (paneeli näkyy, tappelu ei ala itsestään, lyöntinappi aloittaa;
-kuva `_ohjeet`). Testiajoissa (`B.diag`) ohjetauko ohitetaan, ellei testi aseta `Fight.ohjeet_testissa`.
-Puhekuplien vuorottelu (`bubble.gd`: lähekkäin alle 5 m yksi kupla kerrallaan, vähimmäisaika tekstin pituudesta):
-`tools/testit/aja.sh tscn tools/testit/kuplat.tscn`.
-Pysäköidyt autot: `tools/testit/aja.sh scene parkit` tarkistaa, ettei yksikään `B.parked_car` ole toisen sisällä Saloisissa eikä Vaalassa
-(Vaalassa myös Pentin paikkaa vasten), ja kuvaa Zabukin joka suunnasta (`_zabuki_*`).
-
-**Luku 6 Päivi epäilee (#326):** `--scene=riskit --riski=paivi` (epäluulo, jäljet ensikerroista `tilat.on_first`-koukulla,
-aamun jono, K-18-rajaus, tallennus), `--riski=paivi_puhe` (puheeksiotto pihalla, Päivi ja kamera rajattuna, selitykset,
-tunnustus, vastahyökkäys; kuvat `_paivi_puhe_valinta`, `_paivi_puhe_vastaus`), `--riski=paivi_hyvitys`, `--riski=paivi_tutkii`
-(jumppa seuraintalon pihaan `_jumppa_parkki`, seuranta 30 m ja 35 m, kyläläiset, jemma ja kansio; kuvat `_seuranta`,
-`_perilla`, `_parkki`) ja `--riski=paivi_tarina` (päiväkirja ja ilmeet). `--scene=kolmiomittaus_koti`
-(`tools/testit/kolmiomittaus_koti.gd`): mätsi vain huipennuksen ollessa auki, mittaus kotiin (oma ovi leikkausalueella),
-koputus etuoveen, ovikohtaus, valinnat suuttua, kukat, tunnustaa, viikon paluu ja nauraa sekä tallennus. Kohtaukset ilman
-maailmaa: `tools/testit/aja.sh tscn tools/testit/kolmio_koti_kuvat.tscn` (Sytkäri, ovi, rasian ote ja aamu) ja
 `--scene=asennot --asento=koti`. Testin E-painallus lähetetään `Input.parse_input_event`illa, koska `action_press` testin
 ruudussa jää mainilta näkemättä, jos testisolmu ajetaan mainin jälkeen. Ruutuaikaa ei ole mitattu näytönohjaimella.
 
-`--scene=riskit --riski=<nimi> [--arg=...]` (rivit `RISKIT`, `tools/testit/riskit.gd`): huumekaupan riskit. `perus`: osa 0:n
-koukut testiosalla (`tools/testit/rikos_koe_osa.gd`): puhe, tapahtumat, luukun vihje, tallennus edestakaisin, päiväkirjan data,
-tappelun loppu, PIDÄTETTY Saloisissa (menetykset, kuvat `_pidatetty`, `_pidatys_paivi0–2`), uusi päivä ja ELVYTETTY Vaalassa
-(`_elvytetty_vaala`, `_elvytetty_puhelin0–2`). Hitaalla koneella WASTED-kierron kamera jää motkotuksen alkuun (ruudun delta
-rajautuu); oikea kuva `--kiintea`-valinnalla, mutta se ei mahdu aikarajaan. `paivakirja`: Riskit-sivu 1280×720 ja välilehtien
-mitat (`_riskit`, `_riskit_tyhja`). Muut nimet ajavat osan oman `testi(arg)`-funktion (`scripts/rikos/<nimi>.gd`).
-`velka` (rivit `VELKA`): luotto (kaksi, kolmas estetty syyn kanssa), maksu ilman rahaa (estetty, ei muuta tilaa), Riskit-data,
-korko, tallennus edestakaisin, maksu, perintä Vaalassa voitolla ja häviöllä (kuvat `_velka_riskit`, `_velka_tappelu`, `_velka_tappelu2`).
-`valeostaja` (rivit `VALEOSTAJA`): arvonta (ei ilman myytävää, kerran päivässä), paikka torilla, puhevihje jalan, aito myynti,
-kieltäytyminen, väärä ja oikea "Sää oot kyttä", Riskit-rivit, yö, tallennus ja pidätys Vaalassa (kuvat `_valeostaja_pelikamera`,
-`_aito_keskustelu`, `_korvanappi`, `_kengat`, `_vale_kokonaan`, `_tori_ja_mopopojat`, `_pidatetty`). Lähikuvat:
-`aja.sh tscn tools/testit/valeostaja_kuvat.tscn` (aito, poliisi ja mopopoika edestä, sivulta, ylhäältä, korvanappi ja kengät).
-`epaluulo` (rivit `EPALUULO`): kasvu tapahtumista (Vaalan myynti ei kasvata), yön lasku, Irman valinnat ja pullakahvit (kerran
-päivässä), hälytys apteekin takaovella (Irma puhelimessa, kupla, partio, luukun vihje), partio ilman lääkkeitä ei pysäytä, Riskit-sivu,
-tallennus, aamun nollaus ja pidätys lääkkeiden kanssa (kuvat `_epaluulo_soitto_peli`, `_irma_edesta`, `_irma_sivu`, `_irma_ylha`, `_riskit`).
-`yliannos` (rivit `YLIANNOS`): naloksoni Railin luukulta kerran, kuorma kahdesta otosta ja varoitus, lasku ajassa, humalakerroin,
-Riskit-osio, tallennus, kaukalon laukaisuehto (ei samana iltana eikä alle 3 päivän välein), puhevihje, kolme valintaa seurauksineen
-(naloksoni, soitto, apu ilman naloksonia, häivy ja epäluulo +30, aamun viesti, pois kävely), ambulanssi ja lähtö sekä oma yliannos
-(ELVYTETTY). Kuvat `_yliannos_pelikamera`, `_valinnat`, `_naloksoni`, `_ambulanssi`, `_elvytetty`. Ajastin kulkee pelin ajassa, joten
-hitaalla xvfb-koneella varoitus tulee vasta noin 12 s:n päästä. Mallit: `aja.sh tscn tools/testit/yliannos_kuvat.tscn` (makaava teini
-kaukalon paikalla: rako maahan pitkin raajoja, `Asento.solids`, kuvat edestä/päädyistä/ylhäältä; ensihoitajien rako ihosta;
-ambulanssi takaa ja kyljistä; naloksonisuihke pystyssä ja kyljellään).
-`huijari` (rivit `HUIJARI`): automaatti itäpäädyn seinässä, huijarin paikka (ei törmäysmuotoja, etäisyys automaatista), puhevihje,
-valinnat ja tervehdysten vihjeet, väärä raha (myynti, tallennus, paljastus luukkuostossa), ryöstö ja pako, "Rahat ensin", kieltäytyminen,
-väärä päivä ja Riskit-sivu (kuvat `_huijari_pelikamera`, `_automaatti_edesta`, `_automaatti_paadysta`, `_automaatti_ylha`, `_naytto`,
-`_huijari`, `_keskustelu`, `_pako`, `_riskit`).
-`--scene=autovarkaus_kahdesti` (headless): auto ajaa oikeasti, jalankulkija pysäyttää sen, kävely ovelle, E kaappaa, viisi tähteä heti (Päivi 1,5 ×, poliisi), F ja uudelleen kolme kertaa; toisella kierroksella pyörä on oven vieressä ja pelaaja siirretään jalan ilman F:ää (autossa-lipun itsekorjaus). `autovarkaus` (rivit `AUTOVARKAUS`, `--arg=saloinen|vaala`): liikenneauton pysähtyminen jalankulkijan eteen, vihje ja odotus ovella,
-kaappaus E:llä (kuski, tähti, pyörän kotipaikka, liikenneauto siirtyy muualle), auton huippunopeus pisimmällä suoralla vs. Päivin
-jahtinopeus × 1,5, tähdet ajosta, seinä- ja liikennekolarista, 4 tähteä (Päivi turvapaikkojen ohi, poliisi, kuminauha), pako 2 tähdestä
-(24 s), nousu (hylätty auto, pyörä kotona) ja Päivin kiinniotto autossa; Vaala: kaappaus mopomatkalla, Roivaisen lähestyminen ja
-pidätys (mopo kotona). Kuvat `_autovarkaus_pysahtyi`, `_ovella`, `_kaappaus`, `_kuski_soittaa`, `_auto_edesta/_sivulta/_ylhaalta`,
-`_jahti`, `_poliisi`, `_hylatty`, `_kiinni`, `_vaala_ovella`, `_vaala_kaappaus`, `_vaala_roivainen(_peli)`, `_roivainen_sivulta`,
-`_vaala_kiinni`. Ajetaan ilman `--kiintea`-valintaa: tähtien ajat kulkevat pelin ajassa, ja hitaalla koneella kiinteä tahti ei mahdu aikarajaan.
-
 ### Maiseman täytetalot
 
-- `tools/testit/aja.sh tscn tools/testit/rakennukset_kuvat.tscn`: mallit K1-K8 ilman pelimaailmaa. Kattokulma, räystäs, mitat pohjaan,
-  primitiivibudjetti, tyypitysrivit (`Taytto.classify`, ero odotuksesta = `TESTI VIKA`) ja täyte kaikille Saloisten pohjille
-  (jakauma K1-K8 ja VANHA, täyttöaste, enintään 3 taloa pohjaa kohti, talot pohjan sisällä). Kuvat: `vertailu.png`, `vertailu_iso.png`
-  (K6-K8), `rivi.png`, `siluetit.png`, `K8_variantit.png`, `<K>_vino.png` ja 6 m:n silmänkorkeuskuvat `<K>_6m_*.png`.
-  Viimeksi: löydöt 0, tyypitys 25/25, täyttöaste K1 ja K2 noin 0,8.
-- `tools/testit/aja.sh tscn tools/testit/saloinen_taytto_b.tscn`: Saloinen pelimaailmassa. Tyyppimäärät, puita sisällä / tiellä /
-  päällekkäin (tulee olla 0), `FILL_KEEP`-talot ennallaan, pohjat ilman taloa syittäin (raja, tie, päällekkäin), ruutuaika. Kuvat
-  kylästä, reunasta, kaukomaisemasta ja yläkuvasta. Viimeksi: 1186 päätaloa, K1 31,5 / K2 43,2 / K3 19,6 / K4 0,4 / K5 3,4 / K6 0,8 / K8 1,2 %.
 - `tools/testit/aja.sh tscn tools/testit/vaala_taytto_g.tscn`: Vaala. Jakauma, paikkojen tyypit (koulu ja kerrostalot), Katjan
   valinta (pisin `house_doors`-pituus on Katja), rungot päällekkäin (0), latausaika, ruutuaika ja kuvat. Viimeksi: 204 taloa, päällekkäin 0,
   Katja id -101209 len 25,4 ennallaan.
@@ -295,8 +213,6 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   leivottu komennolla `godot --headless --path . -s tools/bake_terrain.gd`. Ylämäessä pyörä hidastuu, alamäessä
   rullaa. Karttadatan lähteet ja päivitysohjeet: `tools/kartta/LUEMINUT.md` (työkalut sekä PowerShell- että
   Python-versioina, jotka tuottavat samat tiedostot).
-- Tunnusbiisi "Normipäivä Saloisissa" (rautalanka, tehty Sunolla) soi päävalikossa ja onnellisissa lopuissa
-
 ## Päivittäiset tilat
 
 Kun peliin tulee uusi toiminto, sen vaikutukset tiloihin kirjataan taulukkoon tiedostossa [tilat.md](tilat.md).
@@ -518,12 +434,12 @@ alaympärys, ulkonema rintakehästä cm, MITAT-rivit lokissa; kuvat edestä, siv
 
 Pullonkorkit (#290): `tools/testit/aja.sh scene korkit` (kalja antaa korkin, harvinaisuusjakauma, juhannuskorkit vain
 juhannuksena, voittokorkit, tallennus, kansiokuva, Korkki-Raimon vaihto ja kuva kirppiksellä, MM-korkin löytö, Päivin
-motkotus ja jemma, maastolöytöjen paikat, korkkiläpsy Saloisten kaukalolla ja Vaalan lavan pihalla: panos, lyönti,
+korkkiläpsy Vaalan lavan pihalla: panos, lyönti,
 lopetus ja kuvat).
 
 ## Latausaika (lataus-testi)
 
-`tools/testit/aja.sh --ei-kuvia --kiintea tscn tools/testit/lataus.tscn <kansio> --ajastus` mittaa Saloisten latauksen (`LATAUS Saloinen`), Vaalan latauksen (`LATAUS Vaala`, jaettuna rakennukseen, `_start_mopo`:on ja viiteen ensimmäiseen ruutuun) ja vaihekohtaiset ajat (`VAALA vaiheet`). Testi tallentaa yhden kuvan (`lataus.png`, Vaalan ensiruutu) tulostekansioon, joten `--ei-kuvia` ei ole pakollinen (se käy silti, jos kuvaa ei tarvita). Kylmä mittaus: poista ajon `HOME`:n `.local/share/godot/app_userdata/Normipäivä/cache`. Lisävalitsimet: `--avaintesti` (ajoalueen välimuistiavaimen kattavuus: syötteen muutos muuttaa maskin ja avaimen), `--tarkista-ajomaski` (välimuistista ladattu maski vs. laskettu), `--ei-valimuistia` (ohita ajomaskin levyvälimuisti `vaala_ajo`). Luvut ennen/jälkeen: työkansion `03-baseline.md`.
+`tools/testit/aja.sh --ei-kuvia --kiintea tscn tools/testit/lataus.tscn <kansio> --ajastus` mittaa Vaalan latauksen (`LATAUS Vaala`, jaettuna rakennukseen, `_start_mopo`:on ja viiteen ensimmäiseen ruutuun) ja vaihekohtaiset ajat (`VAALA vaiheet`). Testi tallentaa yhden kuvan (`lataus.png`, Vaalan ensiruutu) tulostekansioon, joten `--ei-kuvia` ei ole pakollinen (se käy silti, jos kuvaa ei tarvita). Kylmä mittaus: poista ajon `HOME`:n `.local/share/godot/app_userdata/Normipäivä/cache`. Lisävalitsimet: `--avaintesti` (ajoalueen välimuistiavaimen kattavuus: syötteen muutos muuttaa maskin ja avaimen), `--tarkista-ajomaski` (välimuistista ladattu maski vs. laskettu), `--ei-valimuistia` (ohita ajomaskin levyvälimuisti `vaala_ajo`). Luvut ennen/jälkeen: työkansion `03-baseline.md`.
 
 ## Vaalan reitin vyöhyke (150 m)
 
