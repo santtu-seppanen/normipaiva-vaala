@@ -1,8 +1,7 @@
 extends Node
 ## Pysäköidyt autot eivät saa olla toistensa sisällä (#bugi Zabukin parkissa): B.parked_car-autojen pohjat (1,8 × 4,2 m,
-## lepoasennon suorakaiteet xz-tasossa) tarkistetaan pareittain Vaalassa (mopo_trip.vaala),
-Päällekkäisyys (SAT, 5 cm
-## toleranssi) = TESTI VIKA. Kuvat Zabukin parkista. Ajo: tools/testit/aja.sh scene parkit
+## lepoasennon suorakaiteet xz-tasossa) tarkistetaan pareittain Vaalassa (mopo_trip.vaala).
+## Päällekkäisyys (SAT, 5 cm toleranssi) = TESTI VIKA. Kuvat Zabukin parkista. Ajo: tools/testit/aja.sh scene parkit
 
 var main: Node3D
 var vikoja := 0
