@@ -96,6 +96,7 @@ func open_main() -> void:
 		game.add_child(_menu_cam)
 	_menu_cam.current = true
 	game._hud.visible = false
+	Sfx.music_play(1.0)  # tunnari soi päävalikossa
 	var has_save := FileAccess.file_exists(SAVE_PATH)
 	_title("NORMIPÄIVÄ", "V A A L A S S A")
 	_button("Jatka peliä" if has_save else "Aloita peli", close)

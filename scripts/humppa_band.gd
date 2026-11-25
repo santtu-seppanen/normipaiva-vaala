@@ -39,7 +39,7 @@ var _song_left := -1.0  # äänitteen jäljellä oleva aika (s); -1 = syntetisoi
 ## Bändin ohjelmisto (toivelista): iskelmäaänitteet ja Saapasjalkojen lavabiisit, tai syntetisoitu humppa, jos
 ## tiedostoja ei ole.
 static func repertoire() -> Array:
-	var songs := Iskelmat.available() + Iskelmat.saapasjalat(true)
+	var songs := Iskelmat.tunnari() + Iskelmat.available() + Iskelmat.saapasjalat(true)
 	return songs if not songs.is_empty() else Synth.SONGS
 
 

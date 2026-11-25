@@ -55,6 +55,15 @@ static func saapasjalat(lava := false) -> Array:
 	return out
 
 
+## Pelin tunnari "Normipäivä Vaala" (Sunolla): lavabändin, jukeboksin ja kännykän biisi. bpm on arvio (ei mitattu).
+static func tunnari() -> Array:
+	var p := "res://assets/music/normipaiva.mp3"
+	if not ResourceLoader.exists(p):
+		return []
+	return [{"file": "normipaiva", "title": "Normipäivä Vaala", "artist": "Vaalan humppaveikot", "year": 2026, "bpm": 120.0,
+		"path": p}]
+
+
 ## Äänite kertasoittona (ei silmukkaa): bändi ja puhelin vaihtavat biisiä sen loputtua.
 static func stream(p: String) -> AudioStream:
 	var st: AudioStream = load(p).duplicate()
@@ -68,7 +77,7 @@ static func stream(p: String) -> AudioStream:
 ## Puhelimen soittolista: iskelmät ja kansioon lisätyt biisit (vientipaketissa .import/.remap-päätteisinä).
 static func playlist() -> Array[String]:
 	var out: Array[String] = []
-	for sg in available() + saapasjalat():
+	for sg in tunnari() + available() + saapasjalat():
 		out.append(sg.path)
 	var d := DirAccess.open(DIR)
 	if d != null:

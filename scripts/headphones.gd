@@ -9,6 +9,7 @@ const MUSIC_DIR := "res://assets/music/kuulokkeet"
 const FALLBACK := ["res://assets/music/slow_stride.ogg"]
 ## 90-luvun tyyliset CC BY -biisit (docs/tekijanoikeudet.md: tekijät ja lisenssit). Tiedostonimi -> näytettävä nimi.
 const TITLES := {
+	"00_Normipaiva_90s": "Normipäivä 90s – Vaala",  # pelin oma 90-luvun versio: lavan disko ja Siitari
 	"01_Robotertanz": "Robotertanz – Shane Ivers",
 	"02_90s_Racer_Techno": "90s Racer Techno – Bogart VGM",
 	"03_Acid_Action": "Acid Action – Bogart VGM",
@@ -17,6 +18,7 @@ const TITLES := {
 	"06_Dance_and_Jump": "Dance and Jump – Snabisch",
 	"07_Bitten_by_the_Rave_Spider": "Bitten by the Rave Spider – Woolly Jammoth",
 }
+const TUNNARI_90S := "00_Normipaiva_90s"  # "Normipäivä 90s": diskon, Siitarin ja kasettisoittimien biisi
 const AMB_DB := -20.0     # ympäristöäänet kuulokkeiden läpi
 const AMB_CUTOFF := 700.0
 const SFX_DB := -9.0      # vaarat ja muut äänet kuuluvat heikommin
@@ -136,6 +138,8 @@ func _apply() -> void:
 static func random_90s() -> AudioStream:
 	var keys := TITLES.keys()
 	keys.shuffle()
+	keys.erase(TUNNARI_90S)
+	keys.push_front(TUNNARI_90S)  # pelin oma biisi aina ensin
 	for k in keys:
 		for ext in ["mp3", "ogg"]:
 			var path := MUSIC_DIR.path_join("%s.%s" % [k, ext])
@@ -149,7 +153,8 @@ static func random_90s() -> AudioStream:
 
 static func random_90s_path() -> String:
 	var tracks := disco_tracks()
-	return tracks.pick_random() if not tracks.is_empty() else ""
+	var own := MUSIC_DIR.path_join(TUNNARI_90S + ".mp3")  # DJ soittaa oletuksena pelin oman 90s-biisin
+	return own if own in tracks else (tracks.pick_random() if not tracks.is_empty() else "")
 
 
 ## Pelin 90-luvun biisit (TITLES) järjestyksessä: lavan DJ:n toivelista.
