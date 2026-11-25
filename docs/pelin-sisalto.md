@@ -26,7 +26,10 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   kuisti järven puolella, savusauna, puulämmitteinen palju, kesäkeittiö (avoin katos offset-savustimineen), tikanheittotaulu,
   laituri soutuveneineen sekä isäntä Santtu kahvikuppeineen. Maisema, tiet, vedet ja rakennukset ovat OpenStreetMapista ja
   korkeudet Maanmittauslaitoksen 2 m korkeusmallista; puut perustuvat laserkeilaukseen. Data: `tools/kartta/mokki.ps1`,
-  `mokki.py`. Kävelyalue ulottuu Salmisille asti, ja maisema jatkuu horisonttiin.
+  `mokki.py`. Mökki ja Vaala ovat **yksi yhtenäinen maailma** (Vaalan kehys, `vaala.gd`): mökin piha ja Likanen ovat
+  mökin omaa maastoa mökin päässä, tie jatkuu mopolla Vaalan keskustaan ilman siirtymää, ja Salmiset, Ranta-Rosvo ja
+  Keskimmäinen ovat samassa maailmassa tien varressa. Jalan mökillä kävelyalue on 210 m mökin ympärillä (Kaisuantie,
+  piha, Likanen ja metsä); kauemmas mennään mopolla. Maisema jatkuu horisonttiin.
 - **Santun hommat:** kun mökillä on oltu yksi yö, Santtu kirjoittaa aamulappuun päivän hommat (savusaunan korjaus,
   nurmikko, halot, huussin sanko, kahvit ym.). Santtu seuraa työtä ja kommentoi, hermot kuluvat huonosta työstä, ja päivän
   lopuksi hän arvostelee hommat (1–5 tähteä). Liian huono arvostelu tai pettymys saa Santun häätämään pelaajan:
@@ -36,7 +39,8 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu.
 - **Palju, laituri ja uinti:** palju lämmitetään ja täytetään (vesi voi vuotaa yli), laiturilta hypätään Keskimmäiseen.
   Salmisen uimaranta (kahlaus, uinti, sukellus ahvenparven joukkoon), Ranta-Rosvo ja Keskimmäisen laavu tynnyrisaunoineen
-  ovat kävelyllä tai mopolla; laavun nuotiolla paistetaan makkara. Ranta-Rosvon jalustan takana on viskikätkö.
+  ovat järviseudulla mopolla tai jalan mopon luota (E-kohteet); laavun nuotiolla paistetaan makkara. Ranta-Rosvon laatan
+  lukeminen on E:llä patsaan edessä. Ranta-Rosvon jalustan takana on viskikätkö.
 - **Kalastus soutuveneellä:** laiturilla E vie veneeseen. W/S soutaa ja A/D kääntää, kalaparvet näkyvät renkaina. E heittää
   virvelin (pidempi painallus heittää kauemmas), ja väsytyksessä E kelaa: pidä siiman kireys vihreällä. Isommat kalat ovat
   parvien luona ja kauempana rannasta. Humala heiluttaa kättä. Saalis viedään savustimeen.
@@ -72,8 +76,9 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 
 ## Vaala
 
-Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h): Uutelanperäntien sora, Neittäväntie, Vuolijoentie radan
-ali, Oulujoen silta ja Vaalantie Siitarille. Mopo pysyy teillä (metsään, pellolle ja pihoille ei ajeta), ja reunalla mopo
+Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h) samassa maailmassa, ilman latausta tai siirtymää:
+Uutelanperäntien sora, Neittäväntie, Vuolijoentie radan ali, Oulujoen silta ja Vaalantie Siitarille. Todellinen 11,6 km
+tie on tiivistetty n. 2 km:iin, mutta mökin pää ja Vaalan keskusta ovat 1:1. Mopo pysyy teillä (metsään, pellolle ja pihoille ei ajeta), ja reunalla mopo
 liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin samalla. Taksia mökille ei ole.
 
 - **Liikenne ja rata:** teillä on liikennettä (henkilö- ja pakettiautoja), ja autot jarruttavat pelaajan eteen, mutta

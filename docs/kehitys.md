@@ -216,6 +216,29 @@ loppupää liukuu pinnalle ja alkupää kiertää polea) -> `pair_contacts` (pai
 `overlap_pairs` mittaa kapseliparien päällekkäisyyden ja `surface_point` antaa IK-kohteen kapselin pinnalta. Mittari:
 `tools/testit/aja.sh --ei-kuvia --kiintea tscn tools/testit/lataus.tscn <kansio> --ajastus` mittaa Vaalan latauksen (`LATAUS Vaala`, jaettuna rakennukseen, `_start_mopo`:on ja viiteen ensimmäiseen ruutuun) ja vaihekohtaiset ajat (`VAALA vaiheet`). Testi tallentaa yhden kuvan (`lataus.png`, Vaalan ensiruutu) tulostekansioon, joten `--ei-kuvia` ei ole pakollinen (se käy silti, jos kuvaa ei tarvita). Kylmä mittaus: poista ajon `HOME`:n `.local/share/godot/app_userdata/Normipäivä/cache`. Lisävalitsimet: `--avaintesti` (ajoalueen välimuistiavaimen kattavuus: syötteen muutos muuttaa maskin ja avaimen), `--tarkista-ajomaski` (välimuistista ladattu maski vs. laskettu), `--ei-valimuistia` (ohita ajomaskin levyvälimuisti `vaala_ajo`). Luvut ennen/jälkeen: työkansion `03-baseline.md`.
 
+## Yhteinen maailma: mökki Vaalan kehyksessä
+
+Mökki ja Vaala ovat yksi maailma, Vaalan kehys (`vaala.gd`: origo mökin osoitepisteessä, x itään, z etelään). Ennen mökillä oli
+oma 1,9 km:n tasku (6000, 0, 0) ja mopomatkalla Vaalan tasku (13000, 0, 6000) ja pelaaja siirrettiin niiden välillä.
+
+- **Sijoitus:** `main.gd MOKKI_POS` = `VAALA_POS + YARD_C`; mökki-solmu on kiertynyt `-YARD_ROT_DEG` ja `y = Mokki.base_y()`
+  (mökin maanpinta N2000:ssa). `Mokki.gpos/to_global` toimivat sellaisenaan.
+- **Maasto:** `vaala.gd _patch_mokki_ground` leipoo Vaalan maaston (`_h`, `_codes`) mökin omaksi kävelyalueella
+  (`Mokki.WALK_C`, `WALK_R` = 210 m; liuku 40 m) mökin 2 m korkeusmallista ja järvistä. Likasen pinta on 125,34 m
+  (pohja = pinta - 1,2, `_build_water`). Mökki ei rakenna omaa maastoa, metsää, naapureita eikä teitä: `Mokki.shared`
+  (asettaa `world_builder`, joka rakentaa Vaalan ensin) ohittaa `_build_ground`, `_build_neighbors`, `_build_forest`,
+  `_build_waters_and_roads` ja `_build_north_sites`. Vaalan `_build_mokki_yard` tekee vain pihan hiekan ja männikön.
+- **Kävelyalue:** jalan mökillä pysytään ympyrässä (`main.gd _mokki_zone_clamp`, ei törmäysseiniä, jotta mopo ajaa vapaasti
+  ulos); `Mokki.in_area` on sama ympyrä, joten viinakätköt, marjapaikat ja Korpi-Kallen pannu valitaan sen sisältä.
+- **Järviseutu:** Salmisen ranta, Ranta-Rosvo, Keskimmäisen laavu, tynnyrisauna ja laituri ovat vain Vaalan kehyksessä
+  (`vaala.gd _build_north`, ovet `salminen`, `rosvo`, `viski`, `tynnyrisauna`, `laavu`, `kalastus`).
+- **Mopo:** `mopo_trip.start` lähtee `vaala.mokki_mopo`sta eli mökin parkkipaikalta samassa maailmassa; `finished("home")`
+  palauttaa kävelijän pihalle.
+- **Testit:** `--scene=yhteinenmaailma` (kuvat `_piha`, `_ranta`, `_laituri`, `_tie_pohjoiseen`, `_ylhaalta`,
+  `_ylhaalta_laaja`; mökin ja Vaalan maaston ero ja tien korkeus maastoon nähden numeroina) ja `--scene=yhteinenajo` (mopo
+  lähtee pihalta, paluu pihaan, kävelijä ei pääse ympyrän ulkopuolelle). `tools/testit/maastovertailu.tscn` vertaa
+  maastoja. Vanhat `mokkipohjoinen` ja `mokkisalminen` poistettiin (järviseutua testaa `mokkijarvi_e`).
+
 ## Vaalan reitin vyöhyke (150 m)
 
 `vaala.gd`: `VAALA_RAJA_M = 150`; `route_dist`/`route_nearest` (50 m ruudukko reitin jänteistä: tiet, haarat, sivutiet ja radat, parkit, keskusta, lava, satama, Uitto, järviseutu, mökki, ovet). `_cull_buildings` poistaa `data.buildings`-listasta talot, jotka ovat yli rajan YDINREITISTÄ (`_core_grid`: päätie, keskustan tiet ja kohteet, lava, satama, Uitto, mökki, Siitari, asema; ei sivu-, haara- eikä pohjoisteitä eikä parkkeja; `route_dist(p, true)`). Kulun este (`reach_clamp`) ja ilmoitus käyttävät koko verkkoa (`_route_grid`), jottei pelaaja jää jumiin eikä menetä tehtäviä (suojatut: nimetyt, hotelli, Gasthaus, työkkäri, Katja, Siitari, asema, `Taytto.keep_old`; ne ovat itse reitin pisteitä). `reach_clamp` projisoi pelaajan levyn reunalle (liuku); `mopo_trip.gd` kutsuu sitä joka ruutu ja lähettää `reach_blocked` enintään 8 s välein; `main.gd` näyttää "Vaalan metsään ei ulkopuolisen kannata vaeltaa. Tulee puukosta." 4,5 s. Testi: `tools/testit/aja.sh tscn tools/testit/vaala_raja.tscn` (karsinta, route_dist vs raaka silmukka, ovet, kulku jalan ja mopolla, ilmoituksen toisto, kuvat). Paperikartan oma esiavausjäsennys näyttää karsimattomat talot.

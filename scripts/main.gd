@@ -200,7 +200,9 @@ const SINIKKA_BERRIES := 2
 const SAVE_PATH := "user://normipaiva.cfg"
 
 const INTERIOR_POS := Vector3(3000, 0, 0)
-const MOKKI_POS := Vector3(6000, 0, 0)  # erillinen tasku, tavoitettavissa vain taksilla kotoa
+## Mökki on yhteisessä maailmassa Vaalan kehyksessä (vaala.gd): mökin paikallinen origo on kartan osoitepisteen kehyksessä
+## kohdassa YARD_C ja kiertynyt YARD_ROT_DEG. y asetetaan mökin maanpinnan korkeudelle (Mokki.base_y()).
+const MOKKI_POS := VAALA_POS + Vector3(Mokki.YARD_C.x, 0, Mokki.YARD_C.y)
 ## Mökki on Vaalan Neittävän kylällä (Kaisuantie 62, 64,5055 N 26,6672 E) ja koti Vaalassa (Järvikuja 1, 64,6431 N
 ## 24,4766 E). Pelissä mökki on erillinen tasku, joten välimatka niiden välillä on oikea linnuntie (n. 106 km itään).
 ## Mökillä pääpelin tehtävät (kauppareissu, jemmat, aika, vaarat) eivät etene eivätkä näy HUD:ssa.
@@ -716,7 +718,11 @@ func _ready() -> void:
 	_spawn_interior()
 	_ajastus("pelaaja")
 	mokki = Mokki.new()
-	mokki.position = MOKKI_POS
+	mokki.position = MOKKI_POS + Vector3(0, Mokki.base_y(), 0)
+	mokki.rotation.y = -deg_to_rad(Mokki.YARD_ROT_DEG)
+	mokki.world_builder = func() -> Node3D:
+		_ensure_mopo_trip()
+		return mopo_trip.vaala
 	add_child(mokki)
 	var kp := Mokki.still_position()
 	kalle = Korpikeittaja.new()
@@ -1042,6 +1048,8 @@ func _outside_logic() -> void:
 	if _in_vaala:
 		_vaala_logic()
 		return
+	if state == "ulkona" and player == walker_out and mokki.built:
+		_mokki_zone_clamp()
 	# Mökillä vain mökin omat toiminnot: kauppareissu, jemmat ja kylän tapahtumat odottavat Vaalassa.
 	if _at_mokki():
 		_drone_logic()
@@ -1050,6 +1058,25 @@ func _outside_logic() -> void:
 		_kauppa_auto_logic()
 		_mokki_logic()
 		return
+
+
+## Jalan mökillä kävelijä pysyy mökin kävelyalueella (Mokki.WALK_R, ympyrä Vaalan kehyksessä): reunalla paikka palautetaan
+## rajalle ja ulospäin menevä vauhti nollataan. Kauemmas (Salmiset, Vaala) mennään mopolla.
+func _mokki_zone_clamp() -> void:
+	var l: Vector3 = mokki.to_local(walker_out.global_position)
+	var m := Mokki.to_map2(Vector2(l.x, l.z))
+	var d := m.distance_to(Mokki.WALK_C)
+	var lim: float = Mokki.WALK_R - 1.0
+	if d <= lim:
+		return
+	var out := (m - Mokki.WALK_C) / d
+	var lq := Mokki.to_local2(Mokki.WALK_C + out * lim)
+	var above := l.y - Mokki.h(l.x, l.z)
+	walker_out.global_position = mokki.to_global(Vector3(lq.x, Mokki.h(lq.x, lq.y) + above, lq.y))
+	var vout := Vector2(walker_out.velocity.x, walker_out.velocity.z).dot(out)
+	if vout > 0.0:
+		walker_out.velocity.x -= out.x * vout
+		walker_out.velocity.z -= out.y * vout
 
 
 func _mwine_ready() -> bool:
@@ -2280,7 +2307,7 @@ func _mokki_drone_names() -> Dictionary:
 			if nm == "" or out.has(id):
 				continue
 			var c: Vector2 = data.water_bbox[i].get_center()
-			if c.length() < MOKKI_DRONE_R - 80.0 and Geometry2D.is_point_in_polygon(c, data.water[i]):
+			if Mokki.in_area(c.x, c.y) and Geometry2D.is_point_in_polygon(c, data.water[i]):  # vain kävelyalueen järvet: muualla Vaalan maasto on eri
 				out[id] = nm
 				_mokki_lakes[id] = Vector3(c.x, Mokki.water_level(i), c.y)
 		_mokki_drone_cache = out
@@ -2304,12 +2331,15 @@ func _start_drone() -> void:
 	d.photo_total = names.size()
 	d.photo_count = _drone_photo_count(names)
 	if at_m:
-		# Mökin maasto: järvien kohdalla pinta on vesi (sinne pudonnut drooni on mennyttä).
+		# Yhteisen maailman maasto (Vaalan kehys): järvien kohdalla pinta on vesi (sinne pudonnut drooni on mennyttä).
+		var vlw: Node3D = mopo_trip.vaala
 		var surface := func(x: float, z: float) -> Vector2:
-			var l: Vector3 = mokki.to_local(Vector3(x, 0, z))
-			var wi := Mokki.water_at(l.x, l.z)
-			return Vector2(wi, Mokki.water_level(wi) if wi >= 0 else Mokki.h(l.x, l.z))
-		d.ground = func(x: float, z: float) -> float: return mokki.global_position.y + surface.call(x, z).y
+			var l: Vector3 = vlw.to_local(Vector3(x, 0, z))
+			var hh: float = vlw.h(l.x, l.z)
+			var code: int = vlw.code_at(l.x, l.z)
+			var wet: bool = code == vlw.WATER or (code == vlw.OUTSIDE and hh < vlw.water_level - 0.3)
+			return Vector2(1.0 if wet else -1.0, vlw.to_global(Vector3(l.x, (hh + 1.2 if code == vlw.WATER else maxf(hh, vlw.water_level)) if wet else hh, l.z)).y)
+		d.ground = func(x: float, z: float) -> float: return surface.call(x, z).y
 		d.is_water = func(x: float, z: float) -> bool: return surface.call(x, z).x >= 0.0
 		d.in_bounds = func(q: Vector2) -> bool: return q.distance_to(Vector2(MOKKI_POS.x, MOKKI_POS.z)) < MOKKI_DRONE_R
 	d.photographed.connect(_on_drone_photo)
@@ -5572,7 +5602,6 @@ func _mokki_logic() -> void:
 	var p := player.global_position
 	var mc := mokki.global_position
 	if Vector2(p.x - mc.x, p.z - mc.z).length() > 60.0:
-		_north_logic(p)
 		return
 	var dt := get_process_delta_time()
 	mokki.sauna_cutaway(p)  # katto pois näkyvistä, kun pelaaja on saunan sisällä
@@ -7706,8 +7735,8 @@ func _pa_off() -> void:
 
 
 ## Kalastus soutuveneellä (fish_game.gd): soutu Likasella, heitto, tärppi ja väsytys. Saalis savustimeen.
-func _start_fishing(north := false) -> void:
-	var boat: Node3D = mokki.north_boat if north else mokki.boat_parked
+func _start_fishing() -> void:
+	var boat: Node3D = mokki.boat_parked
 	_minigame_prev = state
 	state = "minigame"
 	player.controls_enabled = false
@@ -7716,9 +7745,6 @@ func _start_fishing(north := false) -> void:
 	boat.visible = false
 	_hud.visible = false
 	var game := FishGame.new()
-	if north:
-		game.dock = mokki.north_dock
-		game.dock_dir = mokki.north_dock_dir
 	game.drunk = _hand_shake()
 	game.finished.connect(func(got: Array) -> void:
 		state = _minigame_prev
@@ -7745,48 +7771,9 @@ func _after_fishing(got: Array) -> void:
 	_show_message("Saalis: %s. %s" % [", ".join(names), "Vie kesäkeittiön savustimeen." if _at_mokki() else "Kalat kassissa."], 3.5)
 
 
-## Mökin pohjoispuoli: Salmisen uimaranta, Ranta-Rosvo, Keskimmäisen laavu, tynnyrisauna ja laituri (mokki.gd).
+## Järviseutu (Salmisen uimaranta, Ranta-Rosvo, Keskimmäisen laavu, tynnyrisauna ja laituri) on Vaalan kehyksessä (vaala.gd
+## _build_north): E-kohteet ovat Vaalan ovia (_on_vaala_door), jalan tai mopolla.
 const ROSVO_TEXT := "RANTA-ROSVO. Kerrotaan, että Salmisten rannoilla liikkui aikanaan rosvo, joka vei uimareiden eväät ja jätti tilalle kiitoskirjeen. Laatassa lukee: \"Älä jätä eväitä rannalle.\""
-
-
-func _north_logic(p: Vector3) -> void:
-	if not mokki.built or _hint.text != "" or player.is_stunned() or state != "ulkona":
-		return
-	var e := Input.is_action_just_pressed("interact")
-	var f := Input.is_action_just_pressed("mount")
-	var near := func(local: Vector3, r: float) -> bool:
-		if local == Vector3.ZERO:
-			return false
-		var g: Vector3 = mokki.to_global(local)
-		return Vector2(p.x - g.x, p.z - g.z).length() < r
-	if near.call(mokki.north_dock, 2.4):
-		_hint.text = "[E] Soutuveneellä kalaan Keskimmäiselle · %s Hyppää uimaan" % Settings.cap("mount")
-		if e:
-			_start_fishing(true)
-		elif f:
-			_swim("Keskimmäinen", mokki.barrel_door)
-		return
-	if near.call(mokki.barrel_door, 2.6):
-		_hint.text = "[E] Tynnyrisaunan löylyt ja pulahdus Keskimmäiseen"
-		if e:
-			_barrel_sauna()
-		return
-	if near.call(mokki.laavu_fire, 3.0):
-		_hint.text = "[E] Istahda laavun nuotiolle%s" % (" (paista makkara)" if has_sausage else "")
-		if e:
-			_laavu_rest()
-		return
-	if near.call(mokki.beach_pos, 6.0):
-		_hint.text = "[E] Uimaan: Salminen, maailman paras uimaranta"
-		if e:
-			_swim("Salminen", Vector3.ZERO)
-		return
-	if near.call(mokki.rosvo_pos, 2.5):
-		_hint.text = "[E] Lue Ranta-Rosvon laatta"
-		if e:
-			tilat.first("ranta_rosvo", 0.2)
-			_show_message(ROSVO_TEXT + ("" if "viski" in viina_found else
-				"\nJalustan takana kivien välissä kiiltää jotain..."), 6.0)
 
 
 ## Uinti (Salminen tai laiturilta): kunto palautuu, stressi laskee; saunan jälkeen vilvoittelu tuntuu parhaalta.
@@ -7850,22 +7837,12 @@ func _act_end() -> void:
 ## Salmisen uinti välianimaationa: kahlaus hiekkapohjalle, uintia ja sukeltelua kirkkaassa vedessä.
 func _salminen_swim() -> void:
 	_act_begin()
-	var frame: Transform3D
-	var wl: float
-	var ground: Callable
-	if _in_vaala:
-		var vl: Node3D = mopo_trip.vaala
-		frame = vl.beach_frame()
-		wl = vl.to_global(Vector3(0, vl.beach_wl, 0)).y
-		ground = func(g: Vector3) -> float:
-			var l: Vector3 = vl.to_local(g)
-			return vl.to_global(Vector3(l.x, vl.h(l.x, l.z), l.z)).y
-	else:
-		frame = mokki.beach_frame()
-		wl = mokki.beach_water_y()
-		ground = func(g: Vector3) -> float:
-			var l: Vector3 = mokki.to_local(g)
-			return mokki.to_global(Vector3(l.x, Mokki.h(l.x, l.z), l.z)).y
+	var vl: Node3D = mopo_trip.vaala
+	var frame: Transform3D = vl.beach_frame()
+	var wl: float = vl.to_global(Vector3(0, vl.beach_wl, 0)).y
+	var ground := func(g: Vector3) -> float:
+		var l: Vector3 = vl.to_local(g)
+		return vl.to_global(Vector3(l.x, vl.h(l.x, l.z), l.z)).y
 	cutscene.swim_dive(frame, wl, ground, func() -> void:
 		_act_end()
 		_show_message("Pulahdit Salmiseen ja sukeltelit hiekkapohjalla. Lämmin pintavesi ja hiljaisuus: maailman paras uimaranta, ei epäilystäkään.", 4.0))
@@ -7875,7 +7852,7 @@ func _salminen_swim() -> void:
 ## kanssa kuten savusaunassa, sitten pulahdus laiturilta.
 func _barrel_sauna() -> void:
 	_act_begin()
-	var frame: Transform3D = mopo_trip.vaala.barrel_frame() if _in_vaala else mokki.barrel_frame()
+	var frame: Transform3D = mopo_trip.vaala.barrel_frame()
 	cutscene.sauna_relax(frame, false, func() -> void:
 		walker_out.stamina = 100.0
 		walker_out.exhausted = false
@@ -7887,9 +7864,8 @@ func _barrel_sauna() -> void:
 		tilat.first("tynnyrisauna", 0.3)
 		tilat.add("moraali", 0.1)  # Santun kylmä kalja löylyn päälle
 		_act_end()
-		_show_message("Tynnyrisaunan löylyt ja Santun kaljat! %s" % ("Salmisessa pääsee vilvoittelemaan." if _in_vaala else
-			"Laiturilta pääsee vilvoittelemaan (%s)." % Settings.cap("mount")), 4.0),
-		Cutscene.SAUNA_TYNNYRI, true, [] if _in_vaala else mokki.santtu_nodes())
+		_show_message("Tynnyrisaunan löylyt ja Santun kaljat! Salmisessa pääsee vilvoittelemaan.", 4.0),
+		Cutscene.SAUNA_TYNNYRI, true, [])
 
 
 var _uitto_sauna_t := -1.0
@@ -7949,16 +7925,9 @@ func _laavu_rest() -> void:
 	if has_sausage:
 		has_sausage = false
 		_act_begin()
-		var pit: Vector3
-		var lake: Vector3
-		if _in_vaala:
-			var vl: Node3D = mopo_trip.vaala
-			pit = vl.to_global(vl.laavu_fire)
-			lake = vl.global_basis * Vector3(vl.laavu_lake.x, 0, vl.laavu_lake.y)
-		else:
-			var lay: Dictionary = Mokki.keskimmainen_layout()
-			pit = mokki.to_global(mokki.laavu_fire)
-			lake = mokki.global_basis * Vector3(lay.d.x, 0, lay.d.y)
+		var vl: Node3D = mopo_trip.vaala
+		var pit: Vector3 = vl.to_global(vl.laavu_fire)
+		var lake: Vector3 = vl.global_basis * Vector3(vl.laavu_lake.x, 0, vl.laavu_lake.y)
 		cutscene.makkara(pit, lake, func() -> void:
 			_eat(0.5)
 			tilat.first("makkaranpaisto", 0.3)
@@ -8356,6 +8325,10 @@ func _on_vaala_door(id: String) -> void:
 			_start_boat_vaala("lava")
 		"salminen":
 			_swim("Salminen", Vector3.ZERO)
+		"rosvo":
+			tilat.first("ranta_rosvo", 0.2)
+			_show_message(ROSVO_TEXT + ("" if "viski" in viina_found else
+				"\nJalustan takana kivien välissä kiiltää jotain..."), 6.0)
 		"viski":
 			for i in Mokki.VIINA.size():
 				if Mokki.VIINA[i].id == "viski":
@@ -10564,7 +10537,7 @@ func _at_mokki_pos(p: Vector3) -> bool:
 	if mokki == null:
 		return Vector2(p.x - MOKKI_POS.x, p.z - MOKKI_POS.z).length() < MOKKI_AREA_R
 	var l: Vector3 = mokki.to_local(p)
-	return Mokki.in_area(l.x, l.z, -60.0)  # kävelyalue (myös Salmiset ja Keskimmäinen) ja vähän reunan yli
+	return Mokki.in_area(l.x, l.z, -20.0)  # kävelyalue (ympyrä Vaalan kehyksessä) ja vähän reunan yli
 
 
 ## Ollaanko mökillä (pihalla, sisällä tai mökin minipeleissä)?
@@ -12546,9 +12519,9 @@ func _maybe_screenshot() -> void:
 			print("LAVA aitaa päin: aidan pohjoispuolella %.1f m (negatiivinen = läpi)" % (beside.z - mp.position.z))
 			get_tree().quit()
 		"mokkivaalakartta":
-			# Neittävä–Vaala-kartta (M): ensin mökillä jalan Salmisen uimarannalla (_jalan), sitten mopolla lavan luona:
+			# Neittävä–Vaala-kartta (M): ensin mökillä jalan kuistilla (_jalan), sitten mopolla lavan luona:
 			# koko alue, keskusta lähempää, lava ja mökin piha.
-			walker_out.global_position = mokki.gpos(mokki.beach_pos + Vector3(0, 1.0, 3.0))
+			walker_out.global_position = mokki.porch_pos(1.5)
 			for i in 5:
 				await get_tree().process_frame
 			_paper.toggle()
@@ -12931,13 +12904,15 @@ func _maybe_screenshot() -> void:
 				Vector2(sc.x - vl.kmarket_door.x, sc.z - vl.kmarket_door.z).length()])
 			get_tree().quit()
 		"mokkiperf":
-			# Suorituskyky mökillä: pelaajan kamera 5 kohdassa (piha, Salmisen ranta, Ranta-Rosvo, laavu, laituri).
+			# Suorituskyky mökillä ja järviseudulla: pelaajan kamera 5 kohdassa (piha, Salmisen ranta, Ranta-Rosvo, laavu, laituri).
+			mokki.ensure_built()
+			var pvl: Node3D = mopo_trip.vaala
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 			_msg.text = ""
 			_note.visible = false
 			var tot := 0.0
-			var spots := [["piha", mokki.porch_pos(3.0)], ["ranta", mokki.to_global(mokki.beach_pos)], ["rosvo", mokki.to_global(mokki.rosvo_pos)],
-				["laavu", mokki.to_global(mokki.laavu_fire)], ["laituri", mokki.to_global(mokki.north_dock)]]
+			var spots := [["piha", mokki.porch_pos(3.0)], ["ranta", pvl.to_global(pvl.beach_pos)], ["rosvo", pvl.to_global(pvl.rosvo_pos)],
+				["laavu", pvl.to_global(pvl.laavu_fire)], ["laituri", mokki.to_global(Mokki.DOCK_LOCAL + Vector3(0, 0.5, -3.0))]]
 			for sp in spots:
 				walker_out.global_position = sp[1] + Vector3(0, 0.5, 0)
 				for f in 40:
@@ -14487,8 +14462,10 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 		"mokkitynnyri", "mokkiuinti":
 			# Tynnyrisaunan löylyt (Santtu tuo kaljat) tai Salmisen uinti ja sukeltelu: välianimaatio kuvina.
-			var spot: Vector3 = mokki.barrel_door if scene == "mokkitynnyri" else mokki.beach_pos - Vector3(0, 0, 0)
-			walker_out.global_position = mokki.gpos(spot + Vector3(0, 1.0, 0))
+			mokki.ensure_built()
+			var tvl: Node3D = mopo_trip.vaala
+			var spot: Vector3 = tvl.barrel_door if scene == "mokkitynnyri" else tvl.beach_pos
+			walker_out.global_position = tvl.to_global(spot + Vector3(0, 1.0, 0))
 			for i in 30:
 				await get_tree().physics_frame
 			if scene == "mokkiuinti":
@@ -14513,32 +14490,6 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			print("VÄLIKUVA %s loppui: tila %s, ohjaus %s, viesti '%s', viski %s" % [scene, state, player.controls_enabled,
 				_msg.text.replace("\n", " | "), Mokki.viina_positions()[-1]])
-			get_tree().quit()
-		"mokkisalminen":
-			# Jalan Salmisen rannalla, Ranta-Rosvolla ja Keskimmäisen laavulla: soratiet perille ja minikartta näkyvissä.
-			for spot in [["_ranta", mokki.beach_pos], ["_rosvo", mokki.rosvo_pos], ["_laavu", mokki.laavu_fire]]:
-				var lp: Vector3 = spot[1]
-				walker_out.global_position = mokki.gpos(lp + Vector3(0, 1.0, 0))
-				var sp := Vector2(lp.x, lp.z)
-				var data: Dictionary = Mokki.map_data()
-				var best := INF
-				var near := Vector2.ZERO
-				for r in data.roads:
-					var pts: PackedVector2Array = r.pts
-					for k in pts.size() - 1:
-						var q := Geometry2D.get_closest_point_to_segment(sp, pts[k], pts[k + 1])
-						if q.distance_to(sp) < best:
-							best = q.distance_to(sp)
-							near = q
-				var face := Vector3(near.x - lp.x, 0, near.y - lp.z)
-				walker_out.global_rotation.y = atan2(face.x, face.z) + mokki.global_rotation.y
-				walker_out.activate_camera()
-				for i in 30:
-					await get_tree().process_frame
-				print("SALMINEN %s: tiestä %.1f m, minikartta näkyy %s (mökin kartta %s), tila %s" % [spot[0], best, _minimap.visible,
-					_minimap._near_mokki(), state])
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", spot[0] + ".png"))
 			get_tree().quit()
 		"mokkiajoalue":
 			# Mopon ajoalue (vaala.gd drivable) kuvaksi ja kokeet: tieltä suoraan ja viistosti metsään, sekä
@@ -16784,54 +16735,6 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			print("SANTTU kotona: kyydissä %s, pihalla näkyy %s" % [_santtu_riding, mokki.santtu.visible])
 			get_tree().quit()
-		"mokkipohjoinen":
-			# Mökin pohjoiset kohteet: Salmisen uimaranta, Ranta-Rosvo, Keskimmäisen laavu, tynnyrisauna, laituri ja vene.
-			var cam := Camera3D.new()
-			cam.far = 2000.0
-			add_child(cam)
-			var shot := func(name: String, at: Vector3, from: Vector3) -> void:
-				cam.look_at_from_position(mokki.to_global(at + from), mokki.to_global(at + Vector3(0, 1.0, 0)))
-				cam.current = true
-				for i in 20:
-					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
-			_msg.text = ""
-			_note.visible = false
-			print("POHJOINEN laavu %s sauna %s laituri %s vene %s rosvo %s ranta %s" % [mokki.laavu_fire, mokki.barrel_door,
-				mokki.north_dock, mokki.north_boat.position if mokki.north_boat else null, mokki.rosvo_pos, mokki.beach_pos])
-			var dd := Vector3(mokki.north_dock_dir.x, 0, mokki.north_dock_dir.y)
-			await shot.call("_laavu.png", mokki.laavu_fire, dd * 3.0 - dd.cross(Vector3.UP) * 4.0 + Vector3(0, 1.5, 0))
-			await shot.call("_sauna.png", mokki.barrel_door, dd * 4.5 + dd.cross(Vector3.UP) * 3.5 + Vector3(0, 0.8, 0))
-			await shot.call("_laituri.png", mokki.north_dock, dd * 12.0 + dd.cross(Vector3.UP) * 8.0 + Vector3(0, 4, 0))
-			await shot.call("_rosvo.png", mokki.rosvo_pos, Vector3(2.5, 1.2, 4.5))
-			await shot.call("_ranta.png", mokki.beach_pos, Vector3(14, 6, 10))
-			var ref := Vector3(120, 0, -250)
-			ref.y = Mokki.h(ref.x, ref.z)
-			await shot.call("_vertailu.png", ref, Vector3(14, 6, 10))
-			# Kävely: pelaaja laiturille, kalastus ja uinti.
-			for spot in [["ranta", mokki.beach_pos], ["rosvo", mokki.rosvo_pos], ["laavu", mokki.laavu_fire], ["sauna", mokki.barrel_door], ["laituri", mokki.north_dock]]:
-				walker_out.global_position = mokki.to_global(spot[1] + Vector3(0, 0.6, 0))
-				walker_out.velocity = Vector3.ZERO
-				for i in 20:
-					await get_tree().physics_frame
-				_hint.text = ""
-				for i in 3:
-					await get_tree().process_frame
-				print("POHJOINEN %s: alueella %s, vihje '%s', y %.2f" % [spot[0], Mokki.in_area(spot[1].x, spot[1].z), _hint.text, mokki.to_local(walker_out.global_position).y])
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_kavely.png"))
-			_paper.toggle()
-			_paper._vcenter = Vector2(20, -900)
-			_paper._vzoom = 0.3
-			_paper._view.queue_redraw()
-			_paper.queue_redraw()
-			for i in 3:
-				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_kartta.png"))
-			_paper.toggle()
-			get_tree().quit()
 		"vaalakoodi":
 			# Huijauskoodi: "vaala" kotipihalla vie Vaalaan Gasthausin pihaan seuraavaan aamuun, mopo pihassa.
 			var d0 := day
@@ -18433,6 +18336,98 @@ func _maybe_screenshot() -> void:
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_ranta.png"))
 			ac.look_at_from_position(mokki.gpos(Vector3(0, 170, 30)), mokki.gpos(Vector3(0, 0, 0)))
+		"yhteinenmaailma":
+			# Mökki ja Vaala yhtenä maailmana (Vaalan kehys): kuvat pihalta, rannalta, laiturilta, tieltä ja ylhäältä sekä
+			# mökin ja Vaalan maaston täsmäys numeroina (patch: Vaalan h vs mökin h pihan ympärillä, tie vs maasto).
+			mokki.ensure_built()
+			var vl: Node3D = mopo_trip.vaala
+			var worst := 0.0
+			var worst_at := Vector2.ZERO
+			for ix in range(-9, 10):
+				for iz in range(-9, 10):
+					var lp := Vector2(ix, iz) * 20.0
+					if not Mokki.in_area(lp.x, lp.y, 4.0):
+						continue
+					var mp := Mokki.to_map2(lp)
+					var dh: float = absf(vl.h(mp.x, mp.y) - (Mokki.base_y() + Mokki.h(lp.x, lp.y)) + (0.2 if Mokki.water_at(lp.x, lp.y) >= 0 else 0.0))
+					if dh > worst:
+						worst = dh
+						worst_at = lp
+			print("YHTEINEN maasto: suurin ero Vaalan ja mökin korkeuden välillä kävelyalueella %.2f m kohdassa %s" % [worst, worst_at])
+			var road_bad := 0
+			var road_worst := 0.0
+			for r in vl.road:
+				var rp := Vector2(r[0], r[2])
+				if rp.distance_to(Mokki.WALK_C) > Mokki.WALK_R:
+					continue
+				var dy: float = float(r[1]) - vl.h(rp.x, rp.y)
+				road_worst = maxf(road_worst, absf(dy))
+				if absf(dy) > 0.6:
+					road_bad += 1
+					print("YHTEINEN tie-ero %.2f m kohdassa %s (etäisyys keskeltä %.0f m)" % [dy, rp, rp.distance_to(Mokki.WALK_C)])
+			print("YHTEINEN tie: kävelyalueella tienäytteitä, joiden korkeus eroaa maastosta yli 0,6 m: %d, suurin ero %.2f m" % [road_bad, road_worst])
+			print("YHTEINEN mökin y %.2f, kierto %.1f°, vesi_y abs %.2f, Vaalan veden pinta Likasella %.2f" % [mokki.global_position.y, rad_to_deg(mokki.global_rotation.y),
+				Mokki.base_y() + Mokki.water_y(), vl.h(Mokki.to_map2(Vector2(9, 60)).x, Mokki.to_map2(Vector2(9, 60)).y) + 1.2])
+			walker_out.visible = false
+			var yc := Camera3D.new()
+			add_child(yc)
+			yc.far = 3000.0
+			yc.current = true
+			for v in [["_piha", Vector3(-5, 60, -45), Vector3(0, 0, 25)], ["_ranta", Vector3(9, 3.0, 110), Vector3(2, 3, 0)],
+					["_laituri", Vector3(4, 3.0, 40), Vector3(9, 0, 60)], ["_tie_pohjoiseen", Vector3(0, 3.0, -25), Vector3(40, 2, -140)],
+					["_ylhaalta", Vector3(0, 380, 60), Vector3(0, 0, 40)], ["_ylhaalta_laaja", Vector3(0, 900, 300), Vector3(0, 0, 0)]]:
+				yc.look_at_from_position(mokki.gpos(Vector3(v[1].x, 0, v[1].z)) + Vector3(0, v[1].y, 0), mokki.gpos(Vector3(v[2].x, 0, v[2].z)) + Vector3(0, v[2].y, 0))
+				for i in 6:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", v[0] + ".png"))
+			get_tree().quit()
+		"yhteinenajo":
+			# Yhteinen maailma: mopo lähtee mökin pihasta ilman siirtymää (ei taskun vaihtoa), ajo pihasta ulos ja takaisin
+			# pihaan, kävelijän paluu mökin pihalle sekä kävelyalueen raja (jalan ei pääse ulos).
+			mokki.ensure_built()
+			var vl: Node3D = mopo_trip.vaala
+			var parked: Vector3 = mokki.mopo_parked.global_position
+			walker_out.global_position = mokki.porch_pos(1.5)
+			for i in 5:
+				await get_tree().physics_frame
+			var wp0 := walker_out.global_position
+			print("YAJO jalan pihalla %s, mopo parkissa %s" % [wp0, parked])
+			_start_mopo(false)
+			var mp: CharacterBody3D = mopo_trip.mopo
+			print("YAJO mopolla: etäisyys parkkipaikasta %.1f m, _in_vaala %s, tila %s" % [mp.global_position.distance_to(parked), _in_vaala, state])
+			if mp.global_position.distance_to(parked) > 6.0:
+				print("TESTI VIKA mopo ei lähde mökin parkkipaikalta vaan %.1f m päästä" % mp.global_position.distance_to(parked))
+			var d0 := mp.global_position
+			Input.action_press("forward")
+			var t := 0.0
+			while t < 14.0:
+				await get_tree().create_timer(0.5).timeout
+				t += 0.5
+				if fmod(t, 2.0) < 0.1:
+					print("YAJO t=%.0f paikka %s nopeus %.1f km/h koodi %d" % [t, mp.global_position, mp.speed * 3.6, vl.code_at(mp.position.x, mp.position.z)])
+			Input.action_release("forward")
+			print("YAJO 14 s ajettu: %.0f m pihasta, nopeus %.1f km/h, y %.2f (maa %.2f)" % [mp.global_position.distance_to(d0), mp.speed * 3.6, mp.global_position.y, vl.h(mp.position.x, mp.position.z)])
+			if mp.global_position.distance_to(d0) < 20.0:  # ohjaus vain eteen: mopo ajaa tien mutkasta suoraan metsään
+				print("TESTI VIKA mopo ei päässyt etenemään pihasta (%.0f m)" % mp.global_position.distance_to(d0))
+			mp.global_position = vl.to_global(vl.mokki_mopo + Vector3(0, 0.6, 0)) + Vector3(6, 0, 0)
+			mopo_trip._left_yard = true
+			mp.speed = 3.0
+			for i in 90:
+				await get_tree().physics_frame
+			print("YAJO pihaan palattu: _in_vaala %s, tila %s, kävelijä %s etäisyys parkista %.1f m" % [_in_vaala, state, walker_out.visible, walker_out.global_position.distance_to(parked)])
+			if _in_vaala:
+				print("TESTI VIKA matka ei päättynyt pihaan palattaessa")
+			var out := mokki.to_global(Vector3(300, 0, 0))
+			walker_out.global_position = out + Vector3(0, 3, 0)
+			for i in 20:
+				await get_tree().physics_frame
+			var lq := mokki.to_local(walker_out.global_position)
+			var md := Mokki.to_map2(Vector2(lq.x, lq.z)).distance_to(Mokki.WALK_C)
+			print("YAJO rajalla: kävelijä %.1f m ympyrän keskeltä (raja %.0f m)" % [md, Mokki.WALK_R])
+			if md > Mokki.WALK_R + 1.0:
+				print("TESTI VIKA kävelijä pääsi kävelyalueen ulkopuolelle: %.1f m" % md)
+			get_tree().quit()
 		"mokkisavusauna":
 			# Savusauna: ovi ja terassi järvelle yhteisen harjakaton alla, kävely terassilta sisään ja löylyvälianimaatio.
 			var sc0 := Mokki.SAUNA_C

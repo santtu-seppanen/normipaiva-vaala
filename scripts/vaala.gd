@@ -152,6 +152,18 @@ func _patch_mokki_ground() -> void:
 					_codes[q] = WATER
 				elif _codes[q] == WATER:
 					_codes[q] = FOREST
+	# Tiet maastoon: tien korkeus seuraa leivottua maastoa samalla liu'ulla (muuten tie hautautuu tai leijuu).
+	var fix := func(pt: Array) -> void:
+		var q := Vector2(pt[0], pt[2])
+		var d := q.distance_to(c)
+		if d >= reach:
+			return
+		pt[1] = lerpf(float(pt[1]), h(q.x, q.y), 1.0 - smoothstep(float(M.WALK_R), reach, d))
+	for r in road:
+		fix.call(r)
+	for br in data.get("branches", []):
+		for pt in br.pts:
+			fix.call(pt)
 
 
 ## OSM:n ravintolan pohja koskettaa tietä (seinä 0–0,3 m kaistasta ja terassi tiellä): rakennus siirretään SIITARI_SHIFT metriä

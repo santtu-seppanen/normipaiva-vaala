@@ -74,6 +74,7 @@ func _ready() -> void:
 	_view.clip_contents = true
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_view)
+	_view.draw.connect(_draw_vaala_map)
 	_vland = Control.new()
 	_vland.show_behind_parent = true
 	_vland.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -467,12 +468,11 @@ func _vaala_me() -> Array:
 		var lp: Vector3 = mopo_trip.vaala.to_local(m.global_position)
 		var f: Vector3 = mopo_trip.vaala.global_transform.basis.inverse() * (-m.global_transform.basis.z)
 		return [Vector2(lp.x, lp.z), atan2(f.z, f.x) + PI / 2.0]
-	if mokki != null and player != null:
-		var lp: Vector3 = mokki.to_local(player.global_position)
-		var f := -player.global_transform.basis.z
-		var at := Mokki.to_map2(Vector2(lp.x, lp.z))
-		var fm := _mokki_trip(at + (Mokki.to_map2(Vector2(f.x, f.z)) - Mokki.to_map2(Vector2.ZERO)) * 5.0) - _mokki_trip(at)
-		return [_mokki_trip(at), atan2(fm.y, fm.x) + PI / 2.0]
+	if mopo_trip != null and mopo_trip.vaala.built and player != null:
+		# Mökillä jalan: sama maailma, paikka suoraan Vaalan kehyksessä.
+		var lp: Vector3 = mopo_trip.vaala.to_local(player.global_position)
+		var f: Vector3 = mopo_trip.vaala.global_transform.basis.inverse() * (-player.global_transform.basis.z)
+		return [Vector2(lp.x, lp.z), atan2(f.z, f.x) + PI / 2.0]
 	return []
 
 
@@ -1042,22 +1042,25 @@ func _draw_mokki_overlay(v: Control) -> void:
 		v.draw_string(font, hunt_p + Vector2(8, 4), "Riistapolku", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
 
 
-## Mökin kävelyalueen kohteet (mokki.gd, paikallinen kehys) aina näkyviin, myös mopomatkalla: Salmisen uimaranta,
-## Ranta-Rosvo, Keskimmäisen laavu, tynnyrisauna ja laituri soutuveneineen. Kaukaa laavu ja sauna yhtenä merkkinä.
+## Järviseudun kohteet (vaala.gd _build_north, Vaalan kehys) aina näkyviin: Salmisen uimaranta, Ranta-Rosvo, Keskimmäisen
+## laavu, tynnyrisauna ja laituri soutuveneineen. Kaukaa laavu ja sauna yhtenä merkkinä.
 func _draw_mokki_sites(v: Control) -> void:
-	if mokki == null or not mokki.built:
+	if mopo_trip == null or not mopo_trip.vaala.built:
 		return
+	var vl: Node3D = mopo_trip.vaala
 	var apart := _vzoom >= 0.8
-	var sites := [["Salmisen uimaranta", mokki.beach_pos, "beach", Vector2(10, 5)], ["Ranta-Rosvo", mokki.rosvo_pos, "statue", Vector2(10, 5)],
-		["Keskimmäisen laavu" if apart else "Laavu ja tynnyrisauna", mokki.laavu_fire, "laavu", Vector2(10, 5)]]
+	var sites := [["Salmisen uimaranta", vl.beach_pos, "beach", Vector2(10, 5)], ["Ranta-Rosvo", vl.rosvo_pos, "statue", Vector2(10, 5)],
+		["Keskimmäisen laavu" if apart else "Laavu ja tynnyrisauna", vl.laavu_fire, "laavu", Vector2(10, 5)]]
 	if apart:
-		sites.append(["Tynnyrisauna", mokki.barrel_door, "barrel", Vector2(10, 16)])
-		sites.append(["Laituri ja soutuvene", mokki.north_dock, "dock", Vector2(10, -6)])
+		sites.append(["Tynnyrisauna", vl.barrel_door, "barrel", Vector2(10, 16)])
+		var dk: Array = vl.north_dock_local()
+		var dp: Vector3 = vl.north_frame * (dk[0] as Vector3)
+		sites.append(["Laituri ja soutuvene", dp, "dock", Vector2(10, -6)])
 	for st in sites:
 		var p3: Vector3 = st[1]
 		if p3 == Vector3.ZERO:
 			continue
-		var sp := _pxl(Vector2(p3.x, p3.z))
+		var sp := _vpx(Vector2(p3.x, p3.z))
 		if not Rect2(Vector2(-60, -20), v.size + Vector2(120, 40)).has_point(sp):
 			continue
 		_poi_icon_on(v, sp, st[2])

@@ -30,6 +30,11 @@ const YARD_ROT_DEG := 17.6
 ## pohjoiseen Salmisille ja Keskimmäiselle (Salmisen uimaranta, Ranta-Rosvo, laavu ja tynnyrisauna) asti.
 const AREA_MIN := Vector2(-400.0, -1750.0)
 const AREA_MAX := Vector2(600.0, 400.0)
+## Mökin kävelyalue yhteisessä maailmassa (Vaalan kehys, karttakehys): ympyrä, jonka sisällä Vaalan maasto on leivottu
+## mökin omaan maastoon (vaala.gd _patch_mokki_ground). Kävelijä ei pääse sen ulkopuolelle (main.gd _mokki_zone_clamp);
+## kauemmas pääsee mopolla (Salmiset, Vaala). Ks. AREA_MIN/MAX: karttadatan (map_data) ja maskin rajaus, ei kävelyalue.
+const WALK_C := Vector2(0.0, 90.0)
+const WALK_R := 210.0
 const VIEW_PAD := 550.0  # maasto, metsä ja kohteet näkyvät näin kauas kävelyalueen ulkopuolelle
 const INNER_HALF := 144.0  # tarkka 2 m maastoverkko pihan ympärillä (2 m korkeusmallin alue)
 const FAR_GRID := 8.0  # kauempana maastoverkon ruutu
@@ -214,14 +219,30 @@ var cottage_base := 0.0  # mökin lattiatason maan korkeus (rännipelin kehys)
 var sauna_base := 0.0  # savusaunan ja terassin lattiataso (ampiaispelin kehys)
 
 
+## Yhteinen maailma: Vaalan maailma (vaala.gd), jonka kehykseen mökki on sijoitettu (main.gd asettaa world_builder:in).
+## Maasto, vedet, tiet, naapurit ja metsä tulevat Vaalasta (se leipoo maaston mökin omaksi, vaala.gd _patch_mokki_ground);
+## mökki rakentaa vain oman pihansa, laiturin ja kohteensa. Salmisten ja Keskimmäisen kohteet ovat Vaalan järviseudulla.
+var world_builder := Callable()
+var shared: Node3D = null
+
+
 func ensure_built() -> void:
 	if built:
 		return
 	built = true
-	_build_ground()
+	if world_builder.is_valid():
+		shared = world_builder.call()
+	if shared == null:
+		_build_ground()
+	else:
+		# Vaalan puolen pihan männikkö on Santun reitinhaun este kuten mökin oma metsä (sama paikallinen kehys).
+		var pm := shared.get_node_or_null("MokinPiha/PihanMannikko")
+		if pm != null:
+			_forests.append(pm)
 	_build_lake_and_dock()
-	_build_neighbors()
-	_build_forest()
+	if shared == null:
+		_build_neighbors()
+		_build_forest()
 	_build_cottage()
 	_build_summer_kitchen()
 	_build_savusauna()
@@ -234,7 +255,8 @@ func ensure_built() -> void:
 	_build_trees()
 	_build_santtu()
 	_build_chore_spots()
-	_build_north_sites()
+	if shared == null:
+		_build_north_sites()
 	# Kaikki pihan rakennukset ja esineet maanpinnalle (maasto ja vesi ovat jo oikealla korkeudella).
 	for c in get_children():
 		if c is Node3D and not c.has_meta("ground"):
@@ -1010,8 +1032,7 @@ static func still_position() -> Vector2:
 
 ## Onko paikallinen piste kävelyalueella (reunan sisäpuolella margin m).
 static func in_area(x: float, z: float, margin := 0.0) -> bool:
-	var m := to_map2(Vector2(x, z))
-	return m.x > AREA_MIN.x + margin and m.x < AREA_MAX.x - margin and m.y > AREA_MIN.y + margin and m.y < AREA_MAX.y - margin
+	return to_map2(Vector2(x, z)).distance_to(WALK_C) < WALK_R - margin
 
 
 ## Korkeusmallin arvo (m merenpinnasta) paikallisessa pisteessä: pihan ympärillä MML:n 2 m malli 2 m ruudukkona,
@@ -1058,6 +1079,11 @@ static func water_level(i: int) -> float:
 
 
 static var _base_cache := NAN
+
+
+## Mökin paikallisen tason (y = 0) korkeus merenpinnasta (N2000): mökki-solmu sijoitetaan Vaalan kehykseen tälle korkeudelle.
+static func base_y() -> float:
+	return _base()
 
 
 static func _base() -> float:
@@ -1373,7 +1399,10 @@ func _build_forest() -> void:
 
 
 func _build_lake_and_dock() -> void:
-	_build_waters_and_roads()
+	if shared == null:
+		_build_waters_and_roads()
+	else:
+		Sfx.loop_on(self, "water", -14.0).position = Vector3(DOCK_LOCAL.x, water_y(), DOCK_LOCAL.z - 4.0)
 	# Laituri: pukit ja lankut rannasta Likaselle (+Z). Rantapää maastoverkon kuivan maan pisteeseen: verkko
 	# viettää rantaviivan ruudussa suoraan järven pohjaan, joten sen keskeltä alkava laituri leijuisi ilmassa.
 	# Laituri nostetaan rantaan (ensure_built lisää y:hyn h:n); pukit ulottuvat järven pohjaan asti.
