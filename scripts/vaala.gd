@@ -10,6 +10,7 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
+const Pose := preload("res://scripts/pose.gd")
 const Atm := preload("res://scripts/atm.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const TIE := "res://assets/vaala/tie.json"
@@ -115,6 +116,42 @@ func _init() -> void:
 			_road_grid[key] = []
 		_road_grid[key].append(i)
 	_move_hotel()
+	_patch_mokki_ground()
+
+
+## Mökin ympäristö yhteisessä maailmassa: Vaalan maasto leivotaan mökin omaksi (MML:n 2 m korkeusmalli ja OSM:n
+## järvet mokki.gd:stä) mökin kävelyalueella (WALK_R) ja liu'utetaan Vaalan omaan maastoon FADE metrin matkalla, jotta
+## pihan rakennukset, laituri ja Likasen pinta (125,3 m) ovat oikealla korkeudella ja kävelijän maapinta täsmää niihin.
+## Järven pohja on 1,2 m pinnan alla (_build_water piirtää pinnan pohja + 1,2), maankäyttökoodit seuraavat mökin vesiä.
+const MOKKI_FADE := 40.0
+
+
+func _patch_mokki_ground() -> void:
+	var M: GDScript = load(MOKKI_PATH)
+	var c: Vector2 = M.WALK_C
+	var reach: float = M.WALK_R + MOKKI_FADE
+	var base: float = M._base()
+	var i0 := maxi(0, floori((c.x - reach - _x0) / _cell))
+	var i1 := mini(_nx - 1, ceili((c.x + reach - _x0) / _cell))
+	var j0 := maxi(0, floori((c.y - reach - _z0) / _cell))
+	var j1 := mini(_nz - 1, ceili((c.y + reach - _z0) / _cell))
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
+			var p := Vector2(_x0 + i * _cell, _z0 + j * _cell)
+			var d := p.distance_to(c)
+			if d >= reach:
+				continue
+			var w := 1.0 - smoothstep(float(M.WALK_R), reach, d)
+			var lp: Vector2 = M.to_local2(p)
+			var wet: bool = M.water_at(lp.x, lp.y) >= 0
+			var y: float = base + M.h(lp.x, lp.y) - (0.2 if wet else 0.0)
+			var q := j * _nx + i
+			_h[q] = lerpf(_h[q], y, w)
+			if w > 0.5:
+				if wet:
+					_codes[q] = WATER
+				elif _codes[q] == WATER:
+					_codes[q] = FOREST
 
 
 ## OSM:n ravintolan pohja koskettaa tietä (seinä 0–0,3 m kaistasta ja terassi tiellä): rakennus siirretään SIITARI_SHIFT metriä
@@ -1469,9 +1506,12 @@ func _build_lava_crowd(root: Node3D, w: float, l: float, side: float) -> void:
 				B.mesh(_lava_crowd, B.boxm(Vector3(0.4, 0.42, 0.06)), Vector3(bx, 0.21, z + lz), Color(0.4, 0.26, 0.14))
 			for p in 2:
 				var c := Looks.make(_lava_crowd, person.call(rng.randf() < 0.5))
-				c.position = Vector3(bx - sx * 0.08, 0.08, z - 0.7 + p * 1.3)
-				c.rotation.y = sx * PI / 2.0  # kasvot salin keskelle
 				c.play("Sitting_Talking" if p == 0 else "Sitting_Idle", 0.0)
+				# Kuten asentotestin tuoli: lantio lankun päälle ja reidet vaakaan jalka-IK:lla (pelkkä animaatio jätti reisien alapinnan
+				# 4 cm lankun sisään; lankun yläpinta 0,48, lattia 0,06). Kasvot salin keskelle.
+				var bench_front := Vector3(-sx, 0, 0)
+				Pose.seat(c, bench_front, Vector3(bx - sx * 0.08, 0.48, z - 0.7 + p * 1.3))
+				Pose.feet_to_floor(c, 0.06, bench_front)
 
 
 func _build_lava() -> void:
@@ -6712,6 +6752,7 @@ func _build_north() -> void:
 		var stash: Vector3 = to_game.call("rosvo", Vector3(vs.x, 0, vs.y))
 		doors.append({"id": "viski", "pos": stash, "out": Vector3.ZERO, "text": "Avaa viinakätkö (Ranta-Rosvon jalustan takana)",
 			"walk": true})
+		doors.append({"id": "rosvo", "pos": rosvo_pos, "out": Vector3.ZERO, "text": "Lue Ranta-Rosvon laatta", "walk": true})
 	if _north_anchor.has("beach"):
 		var bd: Vector2 = _site_dir(rep._beach_dir).normalized()
 		beach_tf = Transform3D(Basis(Vector3.UP, atan2(bd.x, bd.y)), beach_pos)
@@ -6766,9 +6807,8 @@ func _mokki_c() -> Vector2:
 	return load(MOKKI_PATH).YARD_C
 
 
-## Mökki, savusauna, kesäkeittiö, palju ja huussi mökin omilla rakennusfunktioilla oikealle paikalleen ja
-## kiertoon (mokki.gd YARD_C, YARD_ROT_DEG), Vaalan maaston korkeudelle. Pihan männyt ja ympärille männikkö
-## (Vaalan puudatassa pihan ympärys on niittyä), piha hiekkaa. Mopo lähtee mökin takaa samasta paikasta.
+## Mökin pihan hiekka ja ympärille männikkö (Vaalan puudatassa pihan ympärys on niittyä). Rakennukset tekee mökki
+## itse (mokki.gd), joka on sijoitettu tähän kehykseen (YARD_C, YARD_ROT_DEG). Mopo lähtee mökin takaa samasta paikasta.
 func _build_mokki_yard() -> void:
 	var MokkiScript: GDScript = load(MOKKI_PATH)
 	var yard := Node3D.new()
@@ -6797,16 +6837,7 @@ func _build_mokki_yard() -> void:
 	sand.mesh = st.commit()
 	sand.material_override = _ground_mat(Color(0.58, 0.52, 0.38), Color(0.7, 0.63, 0.47), 0.06, 1.2)
 	yard.add_child(sand)
-	# Rakennukset: mökin rakennusfunktiot lisäävät lapset y = 0 -tasoon, nostetaan Vaalan maastoon.
-	var rep: Node3D = MokkiScript.new()
-	rep.set_process(false)
-	yard.add_child(rep)
-	for f in ["_build_cottage", "_build_savusauna", "_build_summer_kitchen", "_build_hottub", "_build_huussi", "_build_ladder"]:
-		rep.call(f)
-	for ch in rep.get_children():
-		if ch is Node3D:
-			var g: Vector3 = to_vaala.call((ch as Node3D).position)
-			(ch as Node3D).position.y += g.y
+	# Rakennukset, laituri ja pihan esineet tekee mökki itse (mokki.gd, sijoitettu tähän kehykseen): ei kopiota.
 	# Männyt: pihan omat ja ympärille rengas männikköä, ei tielle eikä veteen.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1762
@@ -6828,11 +6859,6 @@ func _build_mokki_yard() -> void:
 			if Geometry2D.get_closest_point_to_segment(q, sg[0], sg[1]).distance_to(q) < 4.5:
 				return true
 		return false
-	for tp in MokkiScript.YARD_PINES:
-		var g: Vector3 = to_vaala.call(Vector3(tp.x, 0, tp.y))
-		if on_path.call(g):
-			continue
-		trees.append({"pos": Vector3(tp.x, g.y, tp.y), "h": rng.randf_range(9.5, 13.5), "sp": Forest.PINE})
 	for i in 1400:  # mökin männikön tiheys (n. puu / 20 m²)
 		var a := rng.randf() * TAU
 		var r := sqrt(rng.randf_range(24.0 * 24.0, 110.0 * 110.0))
