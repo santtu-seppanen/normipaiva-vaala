@@ -44,7 +44,8 @@ func _run() -> void:
 		await get_tree().process_frame
 	var centre := Vector3(0, 0.55, 0)
 	await Asento.views(cam, out, "uni", centre, 2.1, Vector3(0, 0, -1))
-	var torso := ["pelvis", "spine_01", "spine_02", "spine_03"]
+	# spine_03 ei mukana: MPFB:n olkalihas on painotettu osin siihen, jolloin käsivarren oma pinta mitattaisiin vartaloksi
+	var torso := ["pelvis", "spine_01", "spine_02"]
 	var bad := Asento.report(j.body, self, [["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"]], torso)
 	var hand: Vector3 = j.body.global_transform * j.body.bone_position("hand_l")
 	await _shot("kasi_lahi", hand + Vector3(0.1, 0.35, -0.6), hand)

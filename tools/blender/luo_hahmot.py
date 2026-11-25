@@ -159,7 +159,8 @@ def make_clothes(rig, body):
     log("kaula z %.3f (olkapää %.3f)" % (neck, sh_top))
 
     def neck_hole(bm):
-        """Kaula-aukko: pinnat |x| < 0.085 ja neck - 0.035 yläpuolella pois. Reunat leikataan tasoilla, joten rajalinja on siisti."""
+        """Kaula-aukko pelkillä leikkaustasoilla (reunat suoria, ei sirpaleita): keskellä (|x| < 0,085) kaikki neck - 0,035:n
+        yläpuolella pois, sivuilla leikkaus nousee olkapäälle kallistetulla tasolla (loiva V; aiempi pystyseinä jätti sarvia)."""
         z0 = neck - 0.035
         for sx in (0.085, -0.085):
             geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
@@ -168,6 +169,12 @@ def make_clothes(rig, body):
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=Vector((0, 0, z0)), plane_no=Vector((0, 0, 1)))
         dead = [f for f in bm.faces if abs(f.calc_center_median().x) < 0.085 and f.calc_center_median().z > z0 - 0.001]
         bmesh.ops.delete(bm, geom=dead, context="FACES")
+        for sx in (1.0, -1.0):
+            side = [f for f in bm.faces if sx * f.calc_center_median().x > 0.085 and f.calc_center_median().z > z0 - 0.001]
+            verts = {v for f in side for v in f.verts}
+            edges = {e for f in side for e in f.edges}
+            bmesh.ops.bisect_plane(bm, geom=list(verts) + list(edges) + side, plane_co=Vector((sx * 0.085, 0, z0)),
+                                   plane_no=Vector((-sx * 0.8, 0, 1)).normalized(), clear_outer=True)
 
     def shirt(bm, xcut):
         inflate(bm, 0.017)  # ensin paksuus (pintanormaalit täydestä verkosta), sitten leikkaus: reunat pysyvät siisteinä
@@ -201,6 +208,28 @@ def make_clothes(rig, body):
         mat.use_nodes = True
         p.data.materials.append(mat)
     return parts
+
+
+def shoe_delete_verts(path):
+    """mhclo:n delete_verts-lohkon pisteindeksit (muodot 'a - b' ja 'a')."""
+    out = set()
+    on = False
+    for line in open(path):
+        t = line.split()
+        if not on:
+            on = bool(t) and t[0] == "delete_verts"
+            continue
+        if not t:
+            break
+        i = 0
+        while i < len(t):
+            if i + 2 < len(t) and t[i + 1] == "-":
+                out.update(range(int(t[i]), int(t[i + 2]) + 1))
+                i += 3
+            else:
+                out.add(int(t[i]))
+                i += 1
+    return out
 
 
 def build(kind):
@@ -255,6 +284,25 @@ def build(kind):
                                                       subdiv_levels=0, material_type="MAKESKIN"))
         except Exception as e:
             log("kenkä %s: %s" % (s, e))
+
+    # Kenkien alta pois rungon jalkaterä (mhclo delete_verts): paljas jalka pisteli kengän läpi. Kenkä vaihtuu pelissä, joten
+    # poistetaan vain pisteet, jotka jokainen käytetty kenkä peittää (leikkaus): matalan kengän yli ei jää reikää.
+    keep = None
+    for s_ in SHOES:
+        idx = shoe_delete_verts(asset("clothes/%s/%s.mhclo" % (s_, s_)))
+        keep = idx if keep is None else keep & idx
+    keep = {i for i in keep if i < len(base.data.vertices)}
+    log("jalkaterän pisteitä poistetaan %d (z %.3f..%.3f)" % (
+        len(keep), min(base.data.vertices[i].co.z for i in keep), max(base.data.vertices[i].co.z for i in keep)))
+    sel(base)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="DESELECT")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for v in base.data.vertices:
+        v.select = v.index in keep
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.delete(type="VERT")
+    bpy.ops.object.mode_set(mode="OBJECT")
 
     # Apugeometria pois rungosta ("body"-ryhmä jää).
     sel(base)

@@ -299,3 +299,12 @@ tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm
   (`SOLE` `mpfb_rig.gd`:ssä) jokaiselle tyypille.
 - **Lisenssit**: MPFB-koodi on GPL, mutta sitä käytetään vain työkaluna eikä se kuulu peliin. MakeHuman-mallit, tekstuurit ja
   system assets ovat CC0 (`docs/tekijanoikeudet.md`).
+
+### MPFB-hahmojen tarkistuskuvat
+
+- `tools/testit/aja.sh tscn tools/testit/hahmogalleria.tscn`: kaikki `Looks`-hahmot ja asut riveinä edestä ja takaa (8 / kuva).
+- `tools/testit/aja.sh tscn tools/testit/jalat_kuvat.tscn`: kengät ja paidan kaula-aukko lähikuvina.
+- `luo_hahmot.py` poistaa rungosta kenkien alle jäävän jalkaterän (kaikkien kenkien `delete_verts`-leikkaus), muuten paljas jalka
+  pistää kengän läpi, ja leikkaa paidan kaula-aukon pelkillä tasoilla (keskellä vaakataso, sivuilla kallistettu taso).
+- Janttu-testin vartalopinta on `pelvis`, `spine_01`, `spine_02` (ei `spine_03`): MPFB:n olkalihas on painotettu osin siihen,
+  jolloin käsivarren oma pinta mitattiin vartaloksi (väärä läpimeno).
