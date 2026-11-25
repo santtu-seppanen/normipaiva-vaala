@@ -155,7 +155,10 @@ static func _chars(n: Node, out: Array) -> void:
 
 
 static func _meshes(n: Node, out: Array) -> void:
-	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and (n as MeshInstance3D).is_visible_in_tree():
+	# Näkyvyysalue: karkeat maastotasot (visibility_range_begin > 100 m) eivät ole näkyvissä hahmon luona, joten niiden
+	# hieman korkeampi pinta ei ole läpimeno.
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and (n as MeshInstance3D).is_visible_in_tree() \
+			and (n as MeshInstance3D).visibility_range_begin < 100.0:
 		out.append(n)
 	for c in n.get_children():
 		_meshes(c, out)

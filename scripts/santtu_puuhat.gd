@@ -92,7 +92,7 @@ func _build_spots() -> void:
 			"lines": ["Melkein! Kakskymppi on tuolla ylhäällä.", "Harjottelen, ettet sää voita mua.", "Bullseye! No ei ihan.",
 				"Tikka on keskittymislaji. Ja kaljalaji."]},
 		{"id": "onki", "use": [dock, 2.2], "weight": 1.2,
-			"steps": [{"via": dock_in, "at": dock + Vector3(0.45, 0, -0.2), "look": dock + Vector3(0.45, 0, 6.0), "anim": "Sitting_Idle",
+			"steps": [{"via": dock_in, "at": dock + Vector3(0.45, 0, 0.75), "look": dock + Vector3(0.45, 0, 6.0), "anim": "Sitting_Idle",
 				"sit_deck": true, "beat": 7.0, "sound": "water", "fx": "kala", "prop": "onki"}],
 			"back": dock_out,
 			"lines": ["Tärppää, tärppää... ei tärppää.", "Ahvenet on syvällä tänään.", "Onkiminen on meditaatiota.",

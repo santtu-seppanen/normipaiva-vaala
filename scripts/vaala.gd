@@ -6188,7 +6188,7 @@ func _build_kmarket_yard() -> void:
 	var mu := clampf(door_u + (-7.0 if door_u > 0.0 else 7.0), -hx + 4.0, hx - 4.0)
 	var mq := c + ax * mu + front * (hy + 0.7)
 	mummot = Mummot.new()
-	mummot.position = Vector3(mq.x, h(mq.x, mq.y), mq.y)
+	mummot.position = Vector3(mq.x, h(mq.x, mq.y) + LIFT_ASPHALT, mq.y)  # pihan asfaltti on maan päällä LIFT_ASPHALT
 	mummot.rotation.y = yaw
 	add_child(mummot)
 
@@ -6838,12 +6838,21 @@ func _build_mokki_yard() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var mid := Vector3(-2.0, 0, 6.0)
 	var n := 28
-	for i in n:
-		var a0 := TAU * i / n
-		var a1 := TAU * (i + 1) / n
-		for lp in [mid, mid + Vector3(cos(a0) * 19.0, 0, sin(a0) * 17.0), mid + Vector3(cos(a1) * 19.0, 0, sin(a1) * 17.0)]:
-			var g: Vector3 = to_vaala.call(lp)
-			st.add_vertex(Vector3(lp.x, g.y + 0.05, lp.z))
+	var rings := 12  # tiheä rengasverkko: pinta seuraa maastoa, ei venyvää viuhkaa (viuhkan pitkät kolmiot leikkasivat maan 2-3 cm)
+	for ri in rings:
+		for i in n:
+			var a0 := TAU * i / n
+			var a1 := TAU * (i + 1) / n
+			var f0 := float(ri) / rings
+			var f1 := float(ri + 1) / rings
+			var pt := func(f: float, a: float) -> Vector3:
+				return mid + Vector3(cos(a) * 19.0 * f, 0, sin(a) * 17.0 * f)
+			var tri: Array = [pt.call(f0, a0), pt.call(f1, a0), pt.call(f1, a1)]
+			if ri > 0:
+				tri.append_array([pt.call(f0, a0), pt.call(f1, a1), pt.call(f0, a1)])
+			for lp in tri:
+				var g: Vector3 = to_vaala.call(lp)
+				st.add_vertex(Vector3(lp.x, g.y + 0.05, lp.z))
 	st.generate_normals()
 	var sand := MeshInstance3D.new()
 	sand.mesh = st.commit()

@@ -62,7 +62,7 @@ const KITCHEN_LOCAL := Vector3(-12.6, 0, 16.2) # kesäkeittiön savustimen edess
 const SANTTU_LOCAL := Vector3(-1.5, 0, 6.5)    # pihatuolilla kuistin edessä
 ## Istuessa hahmon juuri kannon keskeltä: Sitting_Idlen lantio on 0,33 m juuren takana ja 0,54 m sen yläpuolella,
 ## joten juuri kannon eteen (kohti mökkiä, -Z) ja maan tasalle, niin takapuoli osuu kannon (0,42 m) päälle.
-const SANTTU_SEAT := Vector3(0, 0.0, -0.33)
+const SANTTU_SEAT := Vector3(0, 0.05, -0.33)  # y: Sitting_Idle:n jalkaterät ovat juurta 5 cm alempana, joten juuri 5 cm maan päälle (kanto +5 cm)
 const HUNT_LOCAL := Vector3(-30.0, 0, 5.0)     # metsästyslava syvemmällä metsässä, tien ja polun ulkopuolella
 ## Metsästyslavan edessä (lännessä) oleva aukea, jolle riista tulee (hunt_game.gd): metsä ei kasva sille.
 const HUNT_GLADE := Vector2(HUNT_LOCAL.x - 14.0, HUNT_LOCAL.z)
@@ -2102,7 +2102,9 @@ const COTTAGE_DOOR_SPOT := DOOR_LOCAL  # PA-homma: Santtu tulee ovelle
 
 func _build_santtu() -> void:
 	var look := SANTTU_LOOK
-	B.mesh(self, B.cyl(0.22, 0.26, 0.42, 12), SANTTU_LOCAL + Vector3(0, 0.21, 0), Color(0.4, 0.28, 0.17))  # pihatuoli (kanto)
+	# Kanto: ensure_built lisää y:hyn h:n, joten korkeuteen lisätään vain istuinmaan ja h:n ero (hiekkapinta on h + 5 cm)
+	var stump_lift := seat_ground(SANTTU_LOCAL.x, SANTTU_LOCAL.z) - h(SANTTU_LOCAL.x, SANTTU_LOCAL.z)
+	B.mesh(self, B.cyl(0.22, 0.26, 0.47, 12), SANTTU_LOCAL + Vector3(0, 0.235 + stump_lift, 0), Color(0.4, 0.28, 0.17))  # pihatuoli (kanto)
 	santtu = Looks.make(self, look)
 	santtu.position = santtu_seat()
 	santtu.set_meta("ground", true)  # korkeus jo kannon maasta (_build ei lisää maata uudestaan)
@@ -2445,8 +2447,17 @@ func santtu_nodes() -> Array:
 
 
 ## Santun paikka kannolla istuessa (mökin kehys).
+## Maan korkeus, jolla pihassa seisotaan: yhteisessä maailmassa Vaalan hiekkapinta (vaala.gd _build_mokki_yard, maasto + 5 cm),
+## muuten h. Mökin h ja pelaajan jalkojen alla oleva pinta eroavat siis 5 cm + ruudukon eron verran.
+func seat_ground(x: float, z: float) -> float:
+	if shared == null:
+		return h(x, z)
+	var m := to_map2(Vector2(x, z))
+	return shared.h(m.x, m.y) - base_y() + 0.05
+
+
 func santtu_seat() -> Vector3:
-	return SANTTU_LOCAL + SANTTU_SEAT + Vector3(0, h(SANTTU_LOCAL.x, SANTTU_LOCAL.z), 0)
+	return SANTTU_LOCAL + SANTTU_SEAT + Vector3(0, seat_ground(SANTTU_LOCAL.x, SANTTU_LOCAL.z), 0)
 
 
 func santtu_go_home(via: Array = []) -> void:
@@ -2497,7 +2508,7 @@ func santtu_prop(kind: String) -> void:
 
 ## Kävelykorkeus: laiturilla kansi, vedessä pinta (ei pohja), muuten maa.
 func walk_y(x: float, z: float) -> float:
-	if dock_body != null and absf(x - DOCK_LOCAL.x) < 0.9 and z > dock_body.position.z - 0.6 and z < DOCK_LOCAL.z + 0.7:
+	if dock_body != null and absf(x - DOCK_LOCAL.x) < 0.9 and z > dock_body.position.z - 0.6 and z < DOCK_LOCAL.z + 1.2:
 		return dock_body.position.y + 0.27
 	var wi := water_at(x, z)
 	if wi >= 0:

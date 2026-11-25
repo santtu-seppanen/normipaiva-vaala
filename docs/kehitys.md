@@ -331,3 +331,13 @@ tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm
   pistää kengän läpi, ja leikkaa paidan kaula-aukon pelkillä tasoilla (keskellä vaakataso, sivuilla kallistettu taso).
 - Janttu-testin vartalopinta on `pelvis`, `spine_01`, `spine_02` (ei `spine_03`): MPFB:n olkalihas on painotettu osin siihen,
   jolloin käsivarren oma pinta mitattiin vartaloksi (väärä läpimeno).
+
+### Asentotestin `f`-löydöt (istujat Vaalassa ja mökillä): syyt ja korjaukset
+
+- Pihan hiekkapinta (`vaala.gd _build_mokki_yard`) on maasto + 5 cm ja asfaltti `LIFT_ASPHALT` (4,5 cm); mökin `h()` ei sisällä niitä.
+  Kanto ja Santtu lasketaan `mokki.gd seat_ground()`:lla (Vaalan `h()` + 5 cm), hiekkapinta on tiheä rengasverkko (viuhkan pitkät kolmiot
+  leikkasivat maan 2-3 cm). `Sitting_Idle`:n jalkaterät ovat juurta 5 cm alempana, joten `SANTTU_SEAT.y` on 0,05 ja kanto 5 cm korkeampi.
+- Laituri: kansi jatkuu 1,1 m `DOCK_LOCAL.z`:n yli, joten onkiva Santtu istuu kansi pään kohdalla (`at` z +0,75), jotta jalat roikkuvat
+  reunan yli (aiemmin jalat lankkujen sisällä); `walk_y` ulottuu +1,2 m.
+- K-Marketin penkin mummot seisoivat asfaltin sisässä: `mummot.position` + `LIFT_ASPHALT`.
+- `asento.gd` ohittaa karkeat maastotasot (`visibility_range_begin` > 100 m): ne eivät näy hahmon luona.
