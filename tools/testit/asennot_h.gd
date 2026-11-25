@@ -79,7 +79,7 @@ func _asento(cs: Node, out: String, tag: String) -> int:
 	var mid: Vector3 = (hl.global_position + hero.global_position) * 0.5 + Vector3(0, 0.3, 0)
 	await Asento.views(cam, out, "pari_" + tag, mid, 0.9, front)
 	var bad: int = Asento.report(hl, car, [["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"]],
-		["pelvis", "spine_01", "spine_02", "spine_03", "thigh_l", "thigh_r"])
+		["pelvis", "spine_01", "spine_02", "thigh_l", "thigh_r"])  # ei spine_03: MPFB:n olkalihas on painotettu siihen (käsivarren oma pinta)
 	bad += Asento.solids(hl, car)
 	cam.current = false
 	cam.queue_free()

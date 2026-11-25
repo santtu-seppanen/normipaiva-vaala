@@ -59,5 +59,5 @@ func run() -> void:
 	await Asento.views(cam, out, "tuoli", room.global_position + Vector3(0, 0.6, 0), 1.6, front)
 	var bad := Asento.seat_report(ch, room, SEAT_Y, 0.0, front)
 	bad += Asento.report(ch, room, [["upperarm_l", "lowerarm_l", "hand_l"], ["upperarm_r", "lowerarm_r", "hand_r"]],
-		["pelvis", "spine_01", "spine_02", "spine_03", "thigh_l", "thigh_r"])
+		["pelvis", "spine_01", "spine_02", "thigh_l", "thigh_r"])  # ei spine_03: MPFB:n olkalihas on painotettu siihen (käsivarren oma pinta)
 	print("ASENTO yhteensä virheitä: ", bad, " kuvat: ", ProjectSettings.globalize_path(out))
