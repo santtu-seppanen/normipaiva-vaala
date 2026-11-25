@@ -6,6 +6,7 @@ extends Node
 ## mokki.gd:n lapsi; paikat mökin kehyksessä.
 
 const B := preload("res://scripts/build.gd")
+const Pose := preload("res://scripts/pose.gd")
 ## Esineet hahmon kehyksessä (eivät käden luussa): onki osoittaa järvelle istuessa.
 const BODY_PROPS := ["onki"]
 
@@ -297,7 +298,11 @@ func _begin_step() -> void:
 	s.rotation.y = B.yaw_to(st.look - s.position)
 	s.play(st.anim, 0.3)
 	if st.get("sit_deck", false):
-		s.position.y = mokki.walk_y(s.position.x, s.position.z) - 0.22  # laiturin reunalla, jalat roikkuu
+		# Laiturin reunalla: pakarat kannen pinnalle ja jalat reunan yli roikkumaan (Pose.seat + jalka-IK lattiana vesi).
+		var deck_y: float = mokki.walk_y(s.position.x, s.position.z)
+		var front := Vector3(0, 0, 1)
+		Pose.seat(s, front, Vector3(s.position.x, deck_y, s.position.z + 0.1))
+		Pose.feet_to_floor(s, deck_y - 0.4, front)
 	if st.has("prop"):
 		mokki.santtu_prop(st.prop)
 	if st.has("once"):

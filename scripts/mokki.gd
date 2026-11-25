@@ -2461,6 +2461,7 @@ func santtu_seat() -> Vector3:
 
 
 func santtu_go_home(via: Array = []) -> void:
+	santtu.clear_ik()  # istumisen jalka-IK (laituri) pois, kun hän nousee
 	if not built or not _santtu_away:
 		return
 	_santtu_away = false
@@ -2474,6 +2475,7 @@ func santtu_go_home(via: Array = []) -> void:
 
 ## Santtu kävelee tarkalleen pisteeseen (välipisteiden kautta, esim. laiturille) ja katsoo kohti look.
 func santtu_walk(points: Array, look: Vector3) -> void:
+	santtu.clear_ik()  # istumisen jalka-IK (laituri) pois, kun hän nousee
 	if not built or points.is_empty():
 		return
 	_santtu_look = look
