@@ -29,6 +29,8 @@ static var outfit := "tuulipuku"
 ## Pelaajan päähine lippiksen tilalle (kodin vaatekaappi): "" = asun oma lippis, "stetson" = cowboyhattu,
 ## "koppa" = Karhu-kutosen pahvikoppa (ensimmäisestä kaupasta ostetusta kutosesta).
 static var hat := ""
+## Pelaajan aurinkolasit (vaatekaappi): oletuksena pois, puetaan kaapista (main.gd _set_shades).
+static var shades := false
 ## Pelaajan kumisaappaat (#274, main.gd _set_boots): "" = asun omat kengät, "jalassa" = kumisaappaat jalassa (yksi pari,
 ## joka odottaa kodin ja mökin matolla, kumisaappaat.gd). Hiihtohaalarissa pidetään aina kuukengät.
 static var boots := ""
@@ -39,7 +41,7 @@ static func player(which := "") -> Dictionary:
 	var o := which if which != "" else outfit
 	var look: Dictionary = PLAYER.duplicate(true)
 	look.merge({"player": true, "outfit": o, "hair_color": PLAYER_HAIR, "skin": Color(1.0, 0.92, 0.84), "tattoo": true,
-		"cap": "karhu", "shades": "pilotti", "bare_skin": Color(0.95, 0.75, 0.6)}, true)
+		"cap": "karhu", "shades": "", "bare_skin": Color(0.95, 0.75, 0.6)}, true)
 	match o:
 		"nahkaliivi":
 			# Kuten Pentti (PENTTI): avonainen ruskea nahkaliivi paljaan karvaisen rinnan päällä, paljaat käsivarret, farkut
@@ -72,6 +74,8 @@ static func player(which := "") -> Dictionary:
 				look.erase(k)
 			look.merge({"shirt": HAALARI_PINK, "pants": HAALARI_PINK, "ski_suit": true, "shirt_puff": 0.04,
 				"pants_puff": 0.046, "shoes": Color(0.9, 0.9, 0.93), "shoe": "kuukenka", "stripes": false, "shine": 0.55, "cap": "panta"}, true)
+	if shades:
+		look.shades = "pilotti"  # vaatekaapista puettavat aurinkolasit sopivat jokaiseen asuun
 	if boots != "" and o != "hiihtohaalari":
 		look.merge({"shoe": "kumisaapas", "shoes": Color(0.13, 0.3, 0.14)}, true)  # sama vihreä kuin kumisaappaat.gd COLOR
 	return look

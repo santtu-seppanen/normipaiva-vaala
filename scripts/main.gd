@@ -3258,6 +3258,9 @@ func _open_wardrobe(ids: Array, title: String) -> void:
 		if id == "hattu":  # päähine erikseen: Stetson lippiksen tilalle tai takaisin
 			items.append([id, "Lippis takaisin päähän" if Looks.hat == "stetson" else "Stetson päähän"])
 			continue
+		if id == "lasit":
+			items.append([id, "Aurinkolasit pois" if Looks.shades else "Aurinkolasit päähän"])
+			continue
 		if id == "koppa":
 			items.append([id, "Lippis takaisin päähän" if Looks.hat == "koppa" else "Karhu-koppa päähän"])
 			continue
@@ -3273,6 +3276,12 @@ func _on_wardrobe(id: String) -> void:
 		_set_hat("" if Looks.hat == "stetson" else "stetson")
 		Sfx.play("cloth", -2.0)
 		_show_message("Stetson päähän. Vaalan kovin cowboy." if Looks.hat == "stetson" else "Lippis takaisin päähän.", 3.0)
+		_save_game()
+		return
+	if id == "lasit":
+		_set_shades(not Looks.shades)
+		Sfx.play("cloth", -2.0)
+		_show_message("Peililasit nenälle. Aurinko paistaa, vaikka ei paistaisikaan." if Looks.shades else "Aurinkolasit takaisin kaappiin.", 3.0)
 		_save_game()
 		return
 	if id == "koppa":
@@ -3317,6 +3326,17 @@ func _koppa_first() -> void:
 	tilat.first("karhu_koppa", 0.2)
 	_queue_message("Kutosen pahvikoppa jäi käteen. Pää sivun aukosta sisään: Karhu-koppa päässä! (Kotona vaatekaapilla voi vaihtaa.)", 4.0)
 	_save_game()
+
+
+## Pelaajan aurinkolasit (Looks.shades): kaikki pelaajan mallit päivittyvät paikallaan kuten asun vaihdossa.
+func _set_shades(on: bool) -> void:
+	if on == Looks.shades:
+		return
+	Looks.shades = on
+	var bodies := get_tree().root.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool:
+		return n.has_meta("player_body"))
+	for n in bodies:
+		Looks.restyle_player(n)
 
 
 ## Pelaajan päähine (Looks.hat): kaikki pelaajan mallit päivittyvät paikallaan kuten asun vaihdossa.
@@ -7625,7 +7645,7 @@ func _on_mokki_acted(kind: String) -> void:
 		"saappaat":
 			_toggle_boots("mokki")
 		"vaatekaappi":
-			_open_wardrobe(["tyovaatteet", "tuulipuku"], "Paapelin vaatekaappi: työvaatteet vai tuulipuku?")
+			_open_wardrobe(["tyovaatteet", "tuulipuku", "lasit"], "Paapelin vaatekaappi: asu vai aurinkolasit?")
 		"kahvi":
 			_coffee()
 			tilat.first("suodatinkahvi")
@@ -10109,6 +10129,7 @@ func _load_game() -> void:
 	phone.found = cfg.get_value("puhelin", "loydetty", false)
 	_set_outfit(cfg.get_value("pelaaja", "asu", "tuulipuku"))
 	_set_hat(cfg.get_value("pelaaja", "hattu", ""))
+	_set_shades(cfg.get_value("pelaaja", "lasit", false))
 	# Yksi pari: vanhat tallennukset ("koti" / "mokki") luetaan jalassa olevaksi, ja jalassa oleva voittaa repun.
 	_set_boots("jalassa" if cfg.get_value("pelaaja", "saappaat", "") != "" else "")
 	Saappaat.bag = "repussa" if Looks.boots == "" and cfg.get_value("pelaaja", "saappaat_repussa", "") != "" else ""
@@ -10273,6 +10294,7 @@ func _save_game() -> void:
 	cfg.set_value("puhelin", "loydetty", phone.found)
 	cfg.set_value("pelaaja", "asu", Looks.outfit)
 	cfg.set_value("pelaaja", "hattu", Looks.hat)
+	cfg.set_value("pelaaja", "lasit", Looks.shades)
 	cfg.set_value("pelaaja", "saappaat", Looks.boots)
 	cfg.set_value("pelaaja", "saappaat_repussa", Saappaat.bag)
 	cfg.set_value("puhelin", "voimakkuus", phone.volume)
@@ -17708,6 +17730,40 @@ func _maybe_screenshot() -> void:
 			add_child(oc)
 			oc.look_at_from_position(mokki.porch2_pos(4.5) + Vector3(1.5, 0.6, 0), mokki.porch2_pos(-0.6) + Vector3(0, 0.3, 0), Vector3.UP)
 			oc.current = true
+		"vaatekaappi":
+			# Mökin makuuhuoneen vaatekaappi: pelaajalla ei ole lasseja alussa, kaapista voi pukea ne (kuvat _kaappi, _ennen, _lasit).
+			walker_out.global_position = mokki.porch_pos(0.4)
+			for i in 10:
+				await get_tree().physics_frame
+			await get_tree().process_frame
+			Input.action_press("interact")
+			await get_tree().process_frame
+			Input.action_release("interact")
+			await get_tree().process_frame
+			var shot2 := func(tag: String) -> void:
+				for i in 20:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % tag))
+			mokki_int.walker.position = mokki_int.SPOTS.vaatekaappi[0]
+			await shot2.call("kaappi")
+			print("VAATEKAAPPI vihje '%s', lasit alussa %s" % [mokki_int.hint, Looks.shades])
+			_on_wardrobe("lasit")
+			await shot2.call("lasit")
+			print("VAATEKAAPPI lasit päällä %s" % Looks.shades)
+			var hc := Camera3D.new()
+			add_child(hc)
+			hc.fov = 30.0
+			for side in [-1.0, 1.0]:
+				var hp: Vector3 = mokki_int.walker.global_position + Vector3(0, 1.62, 0)
+				hc.look_at_from_position(hp + Vector3(0, 0.05, side * 1.2), hp, Vector3.UP)
+				hc.current = true
+				await shot2.call("paa_%d" % int(side))
+			hc.queue_free()
+			_on_wardrobe("lasit")
+			await shot2.call("pois")
+			print("VAATEKAAPPI lasit päällä %s" % Looks.shades)
+			get_tree().quit()
 		"mokkisisalla":
 			# Mökin sisätila: ovelta sisään, toiminnot, kuva, ulos ja nukkumaan (päivä vaihtuu). Tallennus palautetaan.
 			var saved := FileAccess.get_file_as_bytes(SAVE_PATH)
