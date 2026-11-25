@@ -369,14 +369,14 @@ const SAUNA_SANTTU_SIT := ["Kippis! Tää on mökin paras hetki.", "Aaah. Tätä
 	"Heitä vielä yks, ei se meitä tapa."]
 
 
-## Saunavaatteet: paljas, löylystä punertava iho ja valkoinen pyyhe lanteilla.
+## Saunavaatteet: paljas yläruumis, löylystä punertava iho ja siniset uimahousut.
 static func sauna_look(base: Dictionary) -> Dictionary:
 	var look: Dictionary = base.duplicate()
 	for k in ["tracksuit", "jeans", "belt_y", "net_shirt", "suspenders", "workwear", "flannel", "chain", "shirt_puff", "pants_puff",
 			"shoe", "shoe_rough"]:  # ei kenkiä saunassa (shoes = ihonväri -> paljas)
 		look.erase(k)
-	look.merge({"stripes": false, "shine": 0.0, "tube_y": 0.01, "shorts_y": 0.72,
-		"pants": Color(0.9, 0.88, 0.84), "shoes": Color(0.86, 0.62, 0.52), "bare_skin": Color(0.96, 0.68, 0.58)}, true)
+	look.merge({"stripes": false, "shine": 0.0, "shorts_y": 0.72, "mpfb_shirt": "none",  # miehillä vain uimahousut, ei toppia
+		"pants": Color(0.12, 0.3, 0.55), "shoes": Color(0.86, 0.62, 0.52), "bare_skin": Color(0.96, 0.68, 0.58)}, true)
 	return look
 
 
@@ -1273,6 +1273,7 @@ const HELENA := {
 	"model": "female", "shirt": Color(0.82, 0.03, 0.12), "pants": Color(0.82, 0.03, 0.12), "shoes": Color(0.78, 0.02, 0.08), "shoe": "sandaali",
 	"hair": "Hair_Long", "hair_color": Color(0.1, 0.08, 0.07), "height": 1.72, "shine": 0.9, "tube_y": 1.41, "sleeve_x": 0.2,
 	"shorts_y": 0.8, "bare_skin": Color(0.84, 0.62, 0.5), "curves": 1.0, "bulk": -0.2,
+	"mpfb_kind": "f_bust",  # iso rintakehä (luo_hahmot.py f_bust, cupsize 1,0)
 	"bust": 2.7,  # kuten Sinikalla: hyllyntä (Elastic.jiggle_gain) vaatii rinnan painon, joka tulee bust-muodosta
 }
 const HELENA_LACE := Color(0.03, 0.03, 0.04)  # junan riisunnan alusvaatteet: musta pitsi (shader lace)

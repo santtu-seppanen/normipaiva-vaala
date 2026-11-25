@@ -5,10 +5,10 @@ extends RefCounted
 
 const DIR := "res://assets/characters/mpfb/"
 const ANIM_FILE := "res://assets/characters/UAL1_Standard.glb"
-const KINDS := ["m_norm", "m_heavy", "m_slim", "m_old", "f_norm", "f_slim", "f_heavy", "f_old"]
+const KINDS := ["m_norm", "m_heavy", "m_slim", "m_old", "f_norm", "f_slim", "f_heavy", "f_old", "f_bust"]
 const TEX := DIR + "tex/"
 ## Runkojen pituudet (m, luo_hahmot.py:n loki); look.height skaalaa niistä.
-const HEIGHT := {"m_norm": 1.793, "m_heavy": 1.781, "m_slim": 1.736, "m_old": 1.724, "f_norm": 1.603, "f_slim": 1.557, "f_heavy": 1.603, "f_old": 1.567}
+const HEIGHT := {"m_norm": 1.793, "m_heavy": 1.781, "m_slim": 1.736, "m_old": 1.724, "f_norm": 1.603, "f_slim": 1.557, "f_heavy": 1.603, "f_old": 1.567, "f_bust": 1.609}
 ## Jalkapohjan nosto (m, mallin mittakaava) animaatioryhmittäin, mitattu `mpfb_hahmot.tscn maa` (alin jalan/kengän piste y = 0:n alla).
 ## Avain on animaation nimen alku, "" = muut jaloilla tehtävät. Istuessa, ajaessa ja uidessa ei nostoa (sovitus kontaktilla).
 const SOLE := {
@@ -19,6 +19,7 @@ const SOLE := {
 	"f_norm": {"": 0.022, "Walk": 0.033, "Jog": 0.025, "Sprint": 0.004, "Crouch": 0.004},
 	"f_slim": {"": 0.020, "Walk": 0.032, "Jog": 0.024, "Sprint": 0.004, "Crouch": 0.004},
 	"f_heavy": {"": 0.021, "Walk": 0.033, "Jog": 0.024, "Sprint": 0.003, "Crouch": 0.004},
+	"f_bust": {"": 0.022, "Walk": 0.033, "Jog": 0.025, "Sprint": 0.004, "Crouch": 0.004},  # kuten f_norm, mittaa tarkistuksella
 	"f_old": {"": 0.020, "Walk": 0.030, "Jog": 0.022, "Sprint": 0.001, "Crouch": 0.004},
 }
 ## look.hair (Quaternius-nimi) -> MPFB-hiusverkko (glb:n verkon nimi). "" = kalju.

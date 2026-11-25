@@ -341,3 +341,8 @@ tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm
   reunan yli (aiemmin jalat lankkujen sisällä); `walk_y` ulottuu +1,2 m.
 - K-Marketin penkin mummot seisoivat asfaltin sisässä: `mummot.position` + `LIFT_ASPHALT`.
 - `asento.gd` ohittaa karkeat maastotasot (`visibility_range_begin` > 100 m): ne eivät näy hahmon luona.
+
+### Helenan runko (f_bust) ja saunan miehet
+
+- Helenalla on oma ruumiintyyppi `f_bust` (`luo_hahmot.py`, cupsize 1,0; `HELENA.mpfb_kind`): isommat rinnat kuin muilla naisilla. Uusi glb: `Blender --background --python tools/blender/luo_hahmot.py -- f_bust`.
+- `Cutscene.sauna_look` (miehet saunassa): ei toppia (`mpfb_shirt: none`), vain siniset uimahousut.

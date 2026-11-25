@@ -2,7 +2,7 @@
 
 Ajo (Blender 4.5 LTS, MPFB 2.0.18 laajennuksena, MakeHuman system assets purettu MPFB:n käyttäjädataan):
     blender --background --python tools/blender/luo_hahmot.py -- [tyyppi ...]
-Tyypit (ARKKITYYPIT): m_norm, m_heavy, m_slim, m_old, f_norm, f_slim, f_heavy, f_old. Ilman argumentteja kaikki.
+Tyypit (ARKKITYYPIT): m_norm, m_heavy, m_slim, m_old, f_norm, f_slim, f_heavy, f_old, f_bust. Ilman argumentteja kaikki.
 Tulos: assets/characters/mpfb/<tyyppi>.glb
 
 Jokaisessa glb:ssä: luuranko (game_engine-rigi, T-asentoon leivottu lepoasento kuten Quaterniuksen UAL-animaatioilla,
@@ -37,6 +37,8 @@ ARKKITYYPIT = {
                "targets": {}},
     "f_heavy": {"macro": {"gender": 0.0, "age": 0.58, "muscle": 0.3, "weight": 0.78, "height": 0.5, "cupsize": 0.7}, "skin": "middleage_caucasian_female",
                 "targets": {}},
+    "f_bust": {"macro": {"gender": 0.0, "age": 0.5, "muscle": 0.3, "weight": 0.5, "height": 0.5, "cupsize": 1.0}, "skin": "middleage_caucasian_female",
+               "targets": {}},  # Helena: iso rintakehä (cupsize 1,0)
     "f_old": {"macro": {"gender": 0.0, "age": 0.85, "muscle": 0.2, "weight": 0.5, "height": 0.45, "cupsize": 0.5}, "skin": "old_caucasian_female",
               "targets": {}},
 }
