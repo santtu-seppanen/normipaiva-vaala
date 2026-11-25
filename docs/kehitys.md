@@ -351,3 +351,22 @@ tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm
 
 - Helenalla on oma ruumiintyyppi `f_bust` (`luo_hahmot.py`, cupsize 1,0; `HELENA.mpfb_kind`): isommat rinnat kuin muilla naisilla. Uusi glb: `Blender --background --python tools/blender/luo_hahmot.py -- f_bust`.
 - `Cutscene.sauna_look` (miehet saunassa): ei toppia (`mpfb_shirt: none`), vain siniset uimahousut.
+
+## Kaisuan tila (portattu normipaiva-reposta)
+
+Maatila tehtiin `normipaiva`-repossa (`origin/main`, WilliZilliW, 22.–25.11.), ja se tuotiin tähän repoon ilman Altaan tilaa (Saloinen).
+Tiedostot: `kaisua.gd`, `kaisua_ajoneuvo.gd`, `kaisua_koneet.gd`, `kaisua_pelto.gd`, `kaisua_tila.gd`, `maatila_paikka.gd` (vain `kaisua()`),
+varjostimet `kaisua_piha`, `pelto_kasvi`, `pelto_maa`, työkoneäänet (`tools/aanet/rakenna_tyokoneet.py`) ja kohtaukset `cutscene.gd maatila_*`.
+
+- **Maasto:** Vaalan maasto on leivottu mökin omaksi kahden ympyrän yhdisteessä (`Mokki.WALK_ZONES`, `vaala.gd _patch_mokki_ground`).
+  Tarkka maastoruudukko (`maasto.bin`) alkoi x -468:sta, joten `_pad_grid_west` laajentaa sitä länteen latauksessa.
+  Pellot ja pihat seuraavat `mokki.gd ground_h`:ta (Vaalan `h()` miinus mökin taso), ja puut raivataan `_tree_clear`-ruudukosta.
+  `--scene=maastovertailu` (`tools/testit/aja.sh --ei-kuvia tscn tools/testit/maastovertailu.tscn`) vertaa maastoa mökin omaan; kävelyalueella
+  ero on vakio (n. 0,3 m, mökin tason ero).
+- **Kytkentä:** `mokki.gd` (`kaisua`, `rebuild_kaisua`, `santtu_away`, `KAISUA_YARD`), `main.gd` (`_kaisua_logic`/`_farm_logic`,
+  `_farm_legend`, keskustelu `isanta_kaisua`, tallennus `kaisua_tila`, sade taivaalla), `quests.gd` (luku 7), `endings.gd` (`STAGED`).
+- **Hahmot:** isäntä, emäntä ja Raija ovat tämän pelin MPFB-hahmoja (`maatila_paikka.gd`; `old`, ihon sävy). Tarkistus:
+  `tools/testit/aja.sh tscn tools/testit/kaisua_hahmot.tscn`.
+- **Testit:** `--scene=kaisua_kuvat` (kuvat ylhäältä, pihalta, pellolta) ja `--scene=kaisua_peli` (isännän puhe, valinnat, nousu
+  traktoriin, ajo, tallennus). Alkuperäisen repon laajat `mokkikaisua*`-kohtaukset (ketjut, apumies, kytkentä, sade) puuttuvat vielä.
+

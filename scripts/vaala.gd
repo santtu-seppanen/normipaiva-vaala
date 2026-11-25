@@ -128,20 +128,25 @@ const MOKKI_FADE := 40.0
 
 func _patch_mokki_ground() -> void:
 	var M: GDScript = load(MOKKI_PATH)
-	var c: Vector2 = M.WALK_C
-	var reach: float = M.WALK_R + MOKKI_FADE
 	var base: float = M._base()
-	var i0 := maxi(0, floori((c.x - reach - _x0) / _cell))
-	var i1 := mini(_nx - 1, ceili((c.x + reach - _x0) / _cell))
-	var j0 := maxi(0, floori((c.y - reach - _z0) / _cell))
-	var j1 := mini(_nz - 1, ceili((c.y + reach - _z0) / _cell))
+	# Leivonta-alue: kävelyalueen ympyröiden yhteinen laatikko + liukuma.
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	for z in M.WALK_ZONES:
+		lo = lo.min(z[0] - Vector2.ONE * (float(z[1]) + MOKKI_FADE))
+		hi = hi.max(z[0] + Vector2.ONE * (float(z[1]) + MOKKI_FADE))
+	_pad_grid_west(lo.x)
+	var i0 := maxi(0, floori((lo.x - _x0) / _cell))
+	var i1 := mini(_nx - 1, ceili((hi.x - _x0) / _cell))
+	var j0 := maxi(0, floori((lo.y - _z0) / _cell))
+	var j1 := mini(_nz - 1, ceili((hi.y - _z0) / _cell))
 	for j in range(j0, j1 + 1):
 		for i in range(i0, i1 + 1):
 			var p := Vector2(_x0 + i * _cell, _z0 + j * _cell)
-			var d := p.distance_to(c)
-			if d >= reach:
+			var sd: float = M.zone_sd(p)
+			if sd >= MOKKI_FADE:
 				continue
-			var w := 1.0 - smoothstep(float(M.WALK_R), reach, d)
+			var w := 1.0 - smoothstep(0.0, MOKKI_FADE, sd)
 			var lp: Vector2 = M.to_local2(p)
 			var wet: bool = M.water_at(lp.x, lp.y) >= 0
 			var y: float = base + M.h(lp.x, lp.y) - (0.2 if wet else 0.0)
@@ -150,20 +155,51 @@ func _patch_mokki_ground() -> void:
 			if w > 0.5:
 				if wet:
 					_codes[q] = WATER
+				elif M.in_field(lp):
+					_codes[q] = FIELD  # mökin OSM-pellot (Kaisuan tila): ei puita, pellon maankäyttö
 				elif _codes[q] == WATER:
 					_codes[q] = FOREST
 	# Tiet maastoon: tien korkeus seuraa leivottua maastoa samalla liu'ulla (muuten tie hautautuu tai leijuu).
 	var fix := func(pt: Array) -> void:
 		var q := Vector2(pt[0], pt[2])
-		var d := q.distance_to(c)
-		if d >= reach:
+		var sd: float = M.zone_sd(q)
+		if sd >= MOKKI_FADE:
 			return
-		pt[1] = lerpf(float(pt[1]), h(q.x, q.y), 1.0 - smoothstep(float(M.WALK_R), reach, d))
+		pt[1] = lerpf(float(pt[1]), h(q.x, q.y), 1.0 - smoothstep(0.0, MOKKI_FADE, sd))
 	for r in road:
 		fix.call(r)
 	for br in data.get("branches", []):
 		for pt in br.pts:
 			fix.call(pt)
+
+
+## Tarkka maastoruudukko (maasto.bin) alkaa x -468:sta, mutta Kaisuan tilan pellot ulottuvat x -568:aan: ruudukkoa laajennetaan
+## länteen min_x:ään asti. Uudet ruudut saavat korkeuden kaukoruudukosta (_far_h) ja koodin FOREST; _patch_mokki_ground
+## leipoo ne sitten mökin omasta maastosta ja pelloista.
+func _pad_grid_west(min_x: float) -> void:
+	var k := ceili((_x0 - min_x) / _cell)
+	if k <= 0:
+		return
+	var nx2 := _nx + k
+	var x2 := _x0 - k * _cell
+	var h2 := PackedFloat32Array()
+	var c2 := PackedByteArray()
+	for j in _nz:
+		var row_h := PackedFloat32Array()
+		row_h.resize(k)
+		for i in k:
+			row_h[i] = _far_h(x2 + i * _cell, _z0 + j * _cell)
+		h2.append_array(row_h)
+		h2.append_array(_h.slice(j * _nx, (j + 1) * _nx))
+		var row_c := PackedByteArray()
+		row_c.resize(k)
+		row_c.fill(FOREST)
+		c2.append_array(row_c)
+		c2.append_array(_codes.slice(j * _nx, (j + 1) * _nx))
+	_h = h2
+	_codes = c2
+	_nx = nx2
+	_x0 = x2
 
 
 ## OSM:n ravintolan pohja koskettaa tietä (seinä 0–0,3 m kaistasta ja terassi tiellä): rakennus siirretään SIITARI_SHIFT metriä
@@ -6637,6 +6673,45 @@ func _north_ground() -> void:
 		_drive_poly(poly, 2.0)
 	_tree_clear = _drive
 	_drive = keep
+	_clear_farm_trees()
+
+
+## Kaisuan tilan pellot (mökin OSM-pellot) ja pihan sorakentät puuttomiksi (kaisua.gd piirtää ne): Vaalan puut raivataan
+## _tree_clear-ruudukosta pellon ja pihan ympyröiden kohdalta.
+func _clear_farm_trees() -> void:
+	var M: GDScript = load(MOKKI_PATH)
+	var data_m: Dictionary = M.map_data()
+	var polys: Array = []  # karttakehyksessä [monikulmio, laatikko]
+	for i in data_m.fields.size():
+		var ids: String = data_m.field_ids[i]
+		if ids in ["1074444652", "1074444653", "1074444678", "1074444679"]:
+			var pm := PackedVector2Array()
+			for q: Vector2 in data_m.fields[i]:
+				pm.append(M.to_map2(q))
+			var bb := Rect2(pm[0], Vector2.ZERO)
+			for q in pm:
+				bb = bb.expand(q)
+			polys.append([pm, bb.grow(3.0)])
+	var circles: Array = []
+	for y in M.KAISUA_YARD:
+		circles.append([M.to_map2(y[0]), float(y[1]) + 1.0])
+	var lo := Vector2(-720.0, -250.0)
+	var hi := Vector2(-80.0, 420.0)
+	for j in range(maxi(0, int((lo.y - _z0) / DRIVE_CELL)), mini(_dnz - 1, int((hi.y - _z0) / DRIVE_CELL)) + 1):
+		for i in range(maxi(0, int((lo.x - _x0) / DRIVE_CELL)), mini(_dnx - 1, int((hi.x - _x0) / DRIVE_CELL)) + 1):
+			var p := Vector2(_x0 + i * DRIVE_CELL, _z0 + j * DRIVE_CELL)
+			var clear := false
+			for c in circles:
+				if p.distance_to(c[0]) < c[1]:
+					clear = true
+					break
+			if not clear:
+				for pl in polys:
+					if (pl[1] as Rect2).has_point(p) and Geometry2D.is_point_in_polygon(p, pl[0]):
+						clear = true
+						break
+			if clear:
+				_tree_clear[j * _dnx + i] = 1
 
 
 ## Lisää puita Salmisten (Etu- ja Taka-Salminen sekä niiden lähin lampi) ympärille: rantaviivan jokaisesta ruudusta kasvaa

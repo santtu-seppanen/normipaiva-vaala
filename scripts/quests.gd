@@ -28,8 +28,25 @@ const CHAPTERS := [
 		{"id": "kiihdytys", "text": "Voita Zabukin mopopojat kiihdytyksessä.", "done": "first:mopokisa_voitto",
 			"hint": "nuoret|Zabukin pihalla mopopojat haastaa kaikki kiihdytykseen. Pakoputki-Pete on nopein."},
 	]},
-	# Luku 6 (#326): rinnakkainen luku, avautuu Santun ensimmäisestä jäljestä, kun luku 5 on aloitettu (juna Vaalaan). "k18":
-	# vaihe piiloon, kun K-18-sisältö on pois. "optional": ei estä seuraavaa vaihetta eikä luvun valmistumista.
+	# Luku 7: maatilan hommat (Kaisuan tila mökin naapurissa, Kaisuantie 38). Rinnakkainen ja aina auki, mutta näkyy vasta,
+	# kun ensimmäinen rivi on kuultu tai tehty: Santtu vinkkaa tilasta. Työt ovat pakollisia ja kuittautuvat, kun pelaaja on
+	# tehnyt ne itse (apumiehen ajama ei käy; kaisua.gd progress -> main.gd tilat.first("maatila_kaisua_<työ>")).
+	{"id": "luku7", "title": "7. Talkoissa", "parallel": true, "open": "always", "steps": [
+		{"id": "m_kaisua", "text": "Kaisuan tilalla Neittävällä, mökiltä vähän länteen, kaivataan talkooapua. Käy isännän puheilla.",
+			"done": "first:maatila_kaisua_isanta", "rinnakkain": true,
+			"hint": "santtu|Kaisuan isäntä tossa tien varressa kaipais talkooapua. Traktori ja puimuri, kyllä sää pärjäät. Mökiltä länteen, KAISUA-kyltti tien varressa."},
+		{"id": "m_niitto", "text": "Niitä nurmi traktorin sivuniittokoneella.", "tilat": "niitto", "done": "first:maatila_kaisua_niitto", "hint": "auto"},
+		{"id": "m_karhous", "text": "Karhota niitetty heinä karhoille.", "tilat": "karhous", "done": "first:maatila_kaisua_karhous", "hint": "auto"},
+		{"id": "m_paalaus", "text": "Paalaa karhot pyöröpaalaimella.", "tilat": "paalaus", "done": "first:maatila_kaisua_paalaus", "hint": "auto"},
+		{"id": "m_latoon", "text": "Vie paalit etukuormaajan piikillä latoon.", "tilat": "latoon", "done": "first:maatila_kaisua_latoon", "hint": "auto"},
+		{"id": "m_puinti", "text": "Pui kypsä ohra puimurilla.", "tilat": "puinti", "done": "first:maatila_kaisua_puinti", "hint": "auto"},
+		{"id": "m_kuivuri", "text": "Vie vilja kuivurin suppilolle.", "tilat": "kuivuri", "done": "first:maatila_kaisua_kuivuri", "hint": "auto"},
+		{"id": "m_kynto", "text": "Kynnä sänki kääntöauralla.", "tilat": "kynto", "done": "first:maatila_kaisua_kynto", "hint": "auto"},
+		{"id": "m_kivet", "text": "Kerää kynnöstä nousseet kivet kasaan.", "tilat": "kivet", "done": "first:maatila_kaisua_kivet", "hint": "auto"},
+		{"id": "m_aestys", "text": "Äestä kynnös.", "tilat": "aestys", "done": "first:maatila_kaisua_aestys", "hint": "auto"},
+		{"id": "m_kylvo", "text": "Kylvä ohra konevajan siemenillä.", "tilat": "kylvo", "done": "first:maatila_kaisua_kylvo", "hint": "auto"},
+		{"id": "m_paalikauppa", "text": "Vie Kaisuan naapurin Raijan paalitilaus lehmille.", "done": "first:maatila_kaisua_paalikauppa", "hint": "auto"},
+	]},
 ]
 
 ## Sivutehtävät: id, otsikko, kuvaus (kun tiedossa), tiedossa-ehto, valmis-ehto ja valinnainen edistymisavain
@@ -318,10 +335,13 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 				var by_flag := h.begins_with("flag:")
 				if not d and ((open and h == "auto") or (by_flag and check(h, firsts, flag))):
 					heard[st.id] = true
-				if d or ((open or by_flag) and heard.has(st.id)):
+				var rinn: bool = st.get("rinnakkain", false)  # luku 7: tilan vinkki näkyy kuultuna heti
+				if d or ((open or by_flag or rinn) and heard.has(st.id)):
 					rows.append([st.text, d, done_day.get(st.id, 0) if d else 0])
 				if not d and not st.get("optional", false):
 					open = false
+		if par and rows.is_empty():
+			continue  # aina auki oleva rinnakkainen luku (7) näkyy vasta, kun siitä on kuultu
 		var entry := {"title": ch.title, "rows": rows, "done": ch_done}
 		if ch.has("ilme"):
 			entry["ilme"] = int(progress.call(ch.ilme))

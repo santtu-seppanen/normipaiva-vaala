@@ -64,6 +64,26 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   Akku kestää 5 min ja latautuu alustalla, korkeusraja on 120 m ja lentoalue noin 600 m; heikolla akulla drooni palaa
   itse (H palaa, F laskeutuu). Kova törmäys rikkoo droonin päiväksi, ja järveen tipahtanut drooni on mennyttä.
 
+### Kaisuan tila (Kaisuantie 38)
+
+Maatilan hommat Farming Simulatorin tapaan mökin vieressä, noin 230 m länteen (`kaisua.gd`, `maatila_paikka.gd`, `kaisua_*.gd`).
+Tila on samassa Vaalan maailmassa kuin mökki: kävelyalue on mökin ympyrän lisäksi tilan ympyrä (`Mokki.WALK_ZONES`), ja Vaalan
+maasto on leivottu mökin omaksi myös tilan alueella.
+
+- **Piha:** OSM-talon kohdalla keltamullattu päärakennus lasikuisteineen, konevaja työkoneineen, lato, punainen viljankuivuri
+  vastaanottosuppiloineen, KAISUA-kyltti, polttoainesäiliö, isäntä ja emäntä. Pellot ovat oikeat OSM-pellot: Kotipelto ja Ojanvarsi
+  (nurmi), Tienvarsipelto ja Isopelto (ohra). Vaalan puut on raivattu pihan ja peltojen kohdalta (`vaala.gd _clear_farm_trees`).
+- **Koneet:** vanha traktori etukuormaimineen ja leikkuupuimuri. Traktoriin kytketään peruuttamalla (Q) niittokone, karhotin,
+  pyöröpaalain, kääntöaura, äes, kylvökone tai viljakärry; nostimen koneet nousevat ja laskeutuvat E:llä. Kytkentää ja suppiloa
+  opastetaan nuolilla ja renkailla. Koneisiin noustaan F:llä (ks. [ohjaus.md](ohjaus.md)).
+- **Työketjut:** heinä (niitto, karhous, paalaus, paalit latoon), vilja (puinti, kuivuri) ja kevättyöt (kyntö, kivien keruu,
+  äestys, kylvö). Isäntä maksaa valmiista työstä, emäntä tarjoaa talkooruoan, ja Raijan paalikauppa vie paaleja naapuriin.
+  Apumieheksi pyydetään Santtu (Q traktorin vieressä, 15 €). Diesel kuluu, ja noin joka kolmas päivä sataa (märkää ei paalata eikä puida).
+- **Luku 7 Talkoissa** (`quests.gd luku7`): rinnakkainen luku, joka avautuu, kun Santtu on vinkannut tilasta tai isäntä on tavattu.
+  Jokainen työ on pakollinen vaihe ja kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
+- **Legendaariset hetket** koetaan kohtauksina (`cutscene.gd maatila_*`): Kaisuan heinätalkoot, Kaisuan sato ja Kaisuan kylvöt.
+  Ketjun jälkeen isäntä kutsuu pelaajan, ja keskusteluikkunan valinta aloittaa kohtauksen.
+
 ### Sahaus ja halonhakkuu
 
 - **Sahaus** on FPS-minipeli: tähtää tukkiin ja merkkaa katkaisukohta (pölkyn mitta näkyy, pukin välistä ei sahata), sitten

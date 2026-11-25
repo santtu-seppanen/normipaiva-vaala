@@ -15,7 +15,7 @@ func _ready() -> void:
 	print("MV vaala h mökillä %.2f, mökki rel %.2f, off %.2f" % [v.h(c.x, c.y), Mokki.h(0, -1), off])
 	for z in [-200, -120, -60, 0, 40, 80, 120, 200, 300]:
 		var row := ""
-		for x in [-200, -120, -60, -20, 0, 20, 60, 120, 200]:
+		for x in [-560, -480, -400, -320, -240, -200, -120, -60, 0, 60, 200]:
 			var m: Vector2 = Mokki.to_map2(Vector2(x, z))
 			row += " %5.1f/%5.1f" % [v.h(m.x, m.y) - off, Mokki.h(x, z)]
 		print("MV z=%4d" % z, row)

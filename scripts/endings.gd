@@ -13,20 +13,38 @@ const ENDINGS := [
 	["hanhikiven_rajakivi", "Hanhikiven rajakivi", "Pyhäjoen Hanhikivi seisoo rannalla, ja tarina sen siirtämisestä elää. Kukaan ei voi todistaa mitään, ja hyvä niin."],
 	["peruskiven_kapseli", "Peruskiven kapseli", "Rojuniemen peruskiven eteen jäänyt kuparikapseli löytyi laatan alta. Sanotaan, että se on tarina, jonka vartija on kertonut kerran liikaa."],
 	["manamansalon_kirkko", "Manamansalon kivijalka", "Manamansalon hautausmaasaaren kivijalalla paloi kynttilä. Sanotaan, että ensimmäinen kirkko seisoi tässä, ja nimestä saa kiistellä."],
+	["pentin_kyyti", "Pentin kyydissä", "PENTIN BANGBUS keinui parkkipaikalla humpan tahtiin. Mitä tapahtui, jää Pentin ja verhojen väliin."],
+	["pentin_kiertue", "Pentin kiertueella", "Kajaani, Kuhmo ja Suomussalmi yhdessä yössä PENTIN BANGBUSILLA. Santtu luulee, että olit kalassa."],
 	["katja", "Kolmiomittaus Vaalassa", "Sivikki, harppi ja Katjan rivitalo aseman takana. Tero valitti verottajasta vielä aamukahvilla."],
 	["rasytuppi", "Räsytuppi", "Kaverit pantiin tuppeen kalsareissa naisen olohuoneessa. Kortit jäivät pöydälle, kalsarit päälle."],
 	["lettukunkku", "Lettukunkku", "Eniten kermalettuja minuutissa naisen pöydässä. Voittaja nuoli vatkaimen."],
 	["loylykunkku", "Löylykunkku", "Viimeisenä lauteilla, kun kaverit pakenivat pyyhkeet kourassa. Pyyhe putosi, ego ei."],
 	["sivikkidisko", "Sivikki-disko", "Pihadisko Sivikin bassojen tahtiin. Katja tanssi sinun kanssasi, ja Timon akku loppui."],
 	["karaokekunkku", "Karaokekunkku", "Olohuoneen karaokessa parhaat pisteet rivoimmalla laululla. Naapurit kuulivat sanat."],
+	# Kaisuan tila (kaisua.gd): työketjut loppuun.
+	["kaisuan_heinatalkoot", "Kaisuan heinätalkoot", "Niitetty, karhottu, paalattu ja paalit latoon. Emännän lihakeitto ja isännän saunakaljat."],
+	["kaisuan_sato", "Kaisuan sato", "Ohra puitu vanhalla puimurilla ja kuivurissa. Isäntä haistoi jyviä ja nyökkäsi."],
+	["kaisuan_kylvot", "Kaisuan kylvöt", "Sänki äestetty ja ohra kylvetty suorin rivein. Isäntä sanoi, että ens kesänä nähdään."],
 ]
 
 ## Oikeat onnelliset loput: päivä päättyy loppukohtaukseen (mökkibileet). Muut ovat
 ## legendaarisia hetkiä: saavutuksia, joiden jälkeen peli jatkuu.
 const LOPUT := ["mokkibileet"]
 
+## Legendaariset hetket, jotka koetaan lavastettuna kohtauksena (cutscene.gd): ei erillistä ilmoitusta, vaan kohtauksen
+## jälkeen hillitty rivi päiväkirjan uudesta tarinasta.
+const STAGED := ["kaisuan_sato", "kaisuan_heinatalkoot", "kaisuan_kylvot"]
+
 var counts := {}  # id -> kerrat
 var first_day := {}  # id -> päivä, jolloin saatu ensimmäisen kerran
+
+
+## [id, nimi, kuvaus] -> kuvaus.
+static func desc_of(id: String) -> String:
+	for e in ENDINGS:
+		if e[0] == id:
+			return e[2]
+	return ""
 
 
 static func name_of(id: String) -> String:

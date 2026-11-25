@@ -23,6 +23,7 @@ const DATA_PATH := "res://assets/mokki/kartta.json"
 const HEIGHTS_PATH := "res://assets/mokki/rakennukset.json"
 const TREES_PATH := "res://assets/mokki/puut.bin"
 const Forest := preload("res://scripts/forest.gd")
+const Kaisua := preload("res://scripts/kaisua.gd")
 ## Mökin kehys karttakehyksessä: paikallisen origon paikka (m osoitepisteestä) ja kierto (OSM:n mökin mukaan).
 const YARD_C := Vector2(1.0, 2.35)
 const YARD_ROT_DEG := 17.6
@@ -35,6 +36,38 @@ const AREA_MAX := Vector2(600.0, 400.0)
 ## kauemmas pääsee mopolla (Salmiset, Vaala). Ks. AREA_MIN/MAX: karttadatan (map_data) ja maskin rajaus, ei kävelyalue.
 const WALK_C := Vector2(0.0, 90.0)
 const WALK_R := 210.0
+## Kävelyalue = mökin ympyrä + Kaisuan tilan ympyrä (Kaisuantie 38, 200 m länteen: piha x -213, pellot x -568:aan asti).
+## [keskipiste (karttakehys), säde]; ympyrät menevät päällekkäin, joten alue on yhtenäinen.
+const KAISUA_HOUSE := "1074444651"  # Kaisuan päärakennus: oma malli (kaisua.gd _build_house)
+## Kaisuan pihan sorakenttä paikallisessa kehyksessä (keskipiste, säde); kaisua.gd piirtää soran, Vaalan puut raivataan.
+const KAISUA_YARD := [[Vector2(-213.0, 121.0), 25.0], [Vector2(-236.0, 104.0), 7.0], [Vector2(-186.0, 104.0), 10.0]]
+const WALK_ZONES := [[Vector2(0.0, 90.0), 210.0], [Vector2(-370.0, 40.0), 260.0]]
+
+
+## Etumerkillinen etäisyys kävelyalueen reunaan (karttakehys): negatiivinen sisällä, positiivinen ulkona.
+static func zone_sd(p: Vector2) -> float:
+	var best := INF
+	for z in WALK_ZONES:
+		best = minf(best, p.distance_to(z[0]) - float(z[1]))
+	return best
+
+
+## Lähin piste kävelyalueen sisällä (reunasta inset m sisään), jos p on ulkona; muuten p.
+static func zone_clamp(p: Vector2, inset := 1.0) -> Vector2:
+	if zone_sd(p) <= -inset:
+		return p
+	var best := p
+	var bd := INF
+	for z in WALK_ZONES:
+		var c: Vector2 = z[0]
+		var q: Vector2 = c + (p - c).normalized() * (float(z[1]) - inset) if p != c else c
+		if zone_sd(q) > -inset + 0.01:
+			continue
+		var d := p.distance_to(q)
+		if d < bd:
+			bd = d
+			best = q
+	return best
 const VIEW_PAD := 550.0  # maasto, metsä ja kohteet näkyvät näin kauas kävelyalueen ulkopuolelle
 const INNER_HALF := 144.0  # tarkka 2 m maastoverkko pihan ympärillä (2 m korkeusmallin alue)
 const FAR_GRID := 8.0  # kauempana maastoverkon ruutu
@@ -217,6 +250,7 @@ var ladder: Node3D
 var _forests: Array = []  # metsä ja pihan männyt (Santun reitinhaun esteet)
 var cottage_base := 0.0  # mökin lattiatason maan korkeus (rännipelin kehys)
 var sauna_base := 0.0  # savusaunan ja terassin lattiataso (ampiaispelin kehys)
+var kaisua: Node3D  # Kaisuan tila (kaisua.gd), rakennetaan mökin mukana
 
 
 ## Yhteinen maailma: Vaalan maailma (vaala.gd), jonka kehykseen mökki on sijoitettu (main.gd asettaa world_builder:in).
@@ -264,6 +298,8 @@ func ensure_built() -> void:
 	cottage_base = h(0.0, -1.0)
 	sauna_base = _sauna_body.position.y + 0.15  # terassin kansi
 	_build_hose()
+	# Kaisuan tila (kaisua.gd) kaikkien jälkeen: maassa valmiiksi, ei siirretä.
+	rebuild_kaisua()
 
 
 # --- Pohjoiset kohteet: Salmisen uimaranta, Ranta-Rosvo ja Keskimmäisen laavu --------------------------------
@@ -691,7 +727,7 @@ static func map_data() -> Dictionary:
 	if not _map.is_empty():
 		return _map
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
-	var out := {"water": [], "water_names": [], "water_levels": [], "water_bbox": [], "fields": [], "field_bbox": [],
+	var out := {"water": [], "water_names": [], "water_levels": [], "water_bbox": [], "fields": [], "field_bbox": [], "field_ids": [],
 		"bogs": [], "sands": [], "forests": [], "roads": [], "buildings": [], "streams": [], "dem": d.dem,
 		"dem_far": d.get("dem_far", {})}
 	var keep := Rect2(AREA_MIN, AREA_MAX - AREA_MIN).grow(VIEW_PAD + 400.0)
@@ -717,6 +753,7 @@ static func map_data() -> Dictionary:
 			"field":
 				out.fields.append(pts)
 				out.field_bbox.append(lb)
+				out.field_ids.append(str(f.id))  # OSM-tunniste: Kaisuan tilan pellot (kaisua.gd)
 			"bog":
 				out.bogs.append(pts)
 			"forest":
@@ -1032,7 +1069,7 @@ static func still_position() -> Vector2:
 
 ## Onko paikallinen piste kävelyalueella (reunan sisäpuolella margin m).
 static func in_area(x: float, z: float, margin := 0.0) -> bool:
-	return to_map2(Vector2(x, z)).distance_to(WALK_C) < WALK_R - margin
+	return zone_sd(to_map2(Vector2(x, z))) < -margin
 
 
 ## Korkeusmallin arvo (m merenpinnasta) paikallisessa pisteessä: pihan ympärillä MML:n 2 m malli 2 m ruudukkona,
@@ -2289,6 +2326,30 @@ func _build_pump() -> void:
 
 
 ## Täyttöletku pumpulta paljulle maaston myötäisesti (näkyy, kun palju täytetään).
+## Kaisuan tila (uudelleen) Kaisua.mokki_tila:sta: mökin rakennuksessa ja testeissä (tallennuksesta ladattu tila).
+func rebuild_kaisua() -> void:
+	if kaisua != null:
+		remove_child(kaisua)
+		kaisua.queue_free()
+	kaisua = Kaisua.new()
+	add_child(kaisua)
+	kaisua.build()
+
+
+## Maan korkeus mökin paikallisessa kehyksessä (suhteessa mökin tasoon): yhteisessä maailmassa Vaalan maasto (se on leivottu
+## mökin omaksi kävelyalueella), muuten mökin oma. Kaisuan pellot ja koneet seuraavat tätä.
+func ground_h(x: float, z: float) -> float:
+	if shared == null:
+		return h(x, z)
+	var m := to_map2(Vector2(x, z))
+	return shared.h(m.x, m.y) - _base()
+
+
+## Entinen maastoverkon pinta (Kaisuan oletusarvo): nyt sama kuin h.
+static func mesh_h(x: float, z: float) -> float:
+	return h(x, z)
+
+
 func _build_hose() -> void:
 	_hose = Node3D.new()
 	_hose.visible = false
@@ -2565,6 +2626,15 @@ func _santtu_tick(delta: float) -> void:
 	_bubble.rest = santtu.position + Vector3(0, 1.4 if sitting else 2.05, 0)  # bubble.gd palauttaa paikan restiin
 	_bubble.position = _bubble.rest
 	_name_label.position = santtu.position + Vector3(0, 1.1 if sitting else 1.85, 0)
+
+
+## Santtu Kaisuan pellolla apumiehenä (kaisua.gd helper_changed): mökin Santtu, kupla ja nimi piiloon ajon ajaksi.
+func santtu_away(on: bool) -> void:
+	if santtu == null:
+		return
+	santtu.visible = not on
+	_bubble.visible = not on
+	_name_label.visible = not on
 
 
 ## Kävely seis (minipeli ottaa Santun katsojaksi).
