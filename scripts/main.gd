@@ -55,7 +55,7 @@ const Phone := preload("res://scripts/phone.gd")
 const Iskelmat := preload("res://scripts/iskelmat.gd")
 var phone: Node
 var _hp_label: Label
-## Raahen baari: Kapteenin Kulma ja Kellari (raahe_interior.gd), taksilla kotoa.
+## Kajaanin baari: Kapteenin Kulma ja Kellari (raahe_interior.gd, tiedostonimi historiallinen), taksilla kotoa.
 const RaaheInterior := preload("res://scripts/raahe_interior.gd")
 ## Retkirunko: valikkomatkat kohteisiin (retket.gd rekisteri, retki_*.gd kohtaukset), taksilla kotoa.
 const Retket := preload("res://scripts/retket.gd")
@@ -64,22 +64,22 @@ const RETKI_INT_POS := Vector3(-16000, 0, -16000)  # retkikohteen taskukohtaus (
 const RAAHE_MENU := {
 	"tuoppi": ["Tuoppi hanasta 0,5 l", 7.5, 0.14, 0.1, 0.05],
 	"lonkero": ["Lonkero", 7.9, 0.14, 0.1, 0.05],
-	"kossu": ["Kossupaukku 4 cl (\"ruukin lääke\")", 6.9, 0.12, 0.08, 0.03],
+	"kossu": ["Kossupaukku 4 cl (\"paperimiehen lääke\")", 6.9, 0.12, 0.08, 0.03],
 	"kahvi": ["Kaffet ja korvapuusti", 3.9, 0.0, 0.05, 0.05],
 }
-const RAAHE_LINES := ["Ruukin porukka nostaa lasit: \"Skooli!\"", "Kapteeni nyökkää ikkunapöydästä.",
-	"Baarimikko: \"Ko lasi on tyhjä, tiiät mistä saa lisää.\"", "Kävelykadulla kulkee iltaväkeä kohti Pekkatoria.",
-	"Joku räknää tiskillä kolikoita tuopin hintaan.", "Kellarista kuuluu karaokea portaita ylös."]
+const RAAHE_LINES := ["Paperitehtaan porukka nostaa lasit: \"Kippis!\"", "Kapteeni nyökkää ikkunapöydästä.",
+	"Baarimikko: \"Ko lasi on tyhjä, tiiät mistä saa lisää.\"", "Kävelykadulla kulkee iltaväkeä kohti jokea.",
+	"Joku laskee tiskillä kolikoita tuopin hintaan.", "Kellarista kuuluu karaokea portaita ylös."]
 ## Illan pubivisa: kysymys, oikea vastaus ensin, sitten väärät (järjestys sekoitetaan).
 const RAAHE_QUIZ := [
-	["Kuka perusti Raahen vuonna 1649?", ["Pietari Brahe", "Kustaa Vaasa", "J. L. Runeberg"]],
-	["Mikä on Raahen vanhan torin nimi?", ["Pekkatori", "Kauppatori", "Rantatori"]],
-	["Mitä raahelainen tekee, kun hän \"räknää\"?", ["Laskee", "Ruokkii lehmät", "Nukkuu päiväunet"]],
-	["Mitä terästehtaan masuunissa tehdään?", ["Raakarautaa", "Paperia", "Sahatavaraa"]],
-	["Mitä raahelainen sanoo nostaessaan lasin?", ["Skooli!", "Kippis ja kulaus!", "Hölökyn kölökyn!"]],
-	["Mikä oli \"retari\" vanhassa Raahessa?", ["Laivanisäntä", "Kalastaja", "Lukkari"]],
-	["Kuka veisti Pekkatorin Brahen patsaan (1888)?", ["Walter Runeberg", "Wäinö Aaltonen", "Emil Wikström"]],
-	["Mitä raahelainen tarkoittaa sanalla \"kööki\"?", ["Keittiö", "Kuisti", "Kellari"]],
+	["Kuka perusti Kajaanin vuonna 1651?", ["Pietari Brahe", "Kustaa Vaasa", "J. L. Runeberg"]],
+	["Minkä joen rannalla Kajaanin linnan rauniot ovat?", ["Kajaaninjoen", "Kemijoen", "Kokemäenjoen"]],
+	["Kuka keräsi Kalevalan runoja ja toimi lääkärinä Kajaanissa?", ["Elias Lönnrot", "Aleksis Kivi", "Juhani Aho"]],
+	["Mitä paperitehtaassa tehdään?", ["Paperia", "Raakarautaa", "Sahatavaraa"]],
+	["Minkä järven rannalla Vaala sijaitsee?", ["Oulujärven", "Päijänteen", "Saimaan"]],
+	["Mikä on Kainuun maakuntakeskus?", ["Kajaani", "Kuhmo", "Sotkamo"]],
+	["Mikä historioitsija istui vankina Kajaanin linnassa?", ["Johannes Messenius", "Anders Chydenius", "Mikael Agricola"]],
+	["Mitä Kajaaninjoella kuljetettiin ennen tervaveneillä?", ["Tervaa", "Kalkkia", "Kahvia"]],
 ]
 const RAAHE_KARAOKE_PRICE := 2.0
 const KaraokeGame := preload("res://scripts/karaoke_game.gd")
@@ -217,14 +217,9 @@ const MokkiInterior := preload("res://scripts/mokki_interior.gd")
 const SaunaKorjaus := preload("res://scripts/saunakorjaus_game.gd")
 const RonttonenGame := preload("res://scripts/ronttonen_game.gd")
 const HanhikiviLegenda := preload("res://scripts/hanhikivi_legenda.gd")
-const PakkahuoneLegenda := preload("res://scripts/pakkahuone_legenda.gd")
-const PeruskiviLegenda := preload("res://scripts/peruskivi_legenda.gd")
 const ManamansaloLegenda := preload("res://scripts/manamansalo_legenda.gd")
-const WanharaaheLegenda := preload("res://scripts/wanharaahe_legenda.gd")
 const KuvakirkkoLegenda := preload("res://scripts/kuvakirkko_legenda.gd")
 const KuvakirkkoGame := preload("res://scripts/kuvakirkko_game.gd")
-const VanhaherraLegenda := preload("res://scripts/vanhaherra_legenda.gd")
-const SukellusGame := preload("res://scripts/sukellus_game.gd")
 const KarhutLegenda := preload("res://scripts/karhut_legenda.gd")
 const KarhuGame := preload("res://scripts/karhu_game.gd")
 const VaalaEsitys := preload("res://scripts/vaala_esitys.gd")
@@ -291,8 +286,6 @@ var kaisua_tila := KaisuaTila.new()  # Kaisuan tilan pellot, paalit, koneet ja p
 var _fog_density0 := -1.0  # usvan perustiheys (sadepäivä sakeuttaa)
 var pannu: RefCounted  # legenda: Sulon isän kadonnut pannu (sulo_pannu.gd, #130)
 var kuningas: RefCounted  # legenda: Kuninkaan tapuli (kuningas_legenda.gd, #126)
-var pakkahuone: RefCounted  # legenda: Pakkahuoneen veistos (pakkahuone_legenda.gd, #250 P5)
-var peruskivi: RefCounted  # legenda: Rautaruukin peruskivi (peruskivi_legenda.gd, #250 P6)
 var kuvakirkko: RefCounted  # Paltaniemen kuvakirkon piilokuvat (kuvakirkko_legenda.gd, #250 P9)
 var karhut: RefCounted  # Kuhmon karhukätkö (karhut_legenda.gd, #250 P12)
 var hiidenportti: RefCounted  # Hiidenportin rotko (hiidenportti_legenda.gd, #250 P13)
@@ -301,8 +294,6 @@ var messenius: RefCounted  # Kajaanin linna ja Messenius (messenius_legenda.gd, 
 var kalajoki: RefCounted  # Kalajoen Hiekkasärkät, rantajalkapallo (kalajoki_legenda.gd, #250 P19)
 var korkit: RefCounted  # pullonkorkkien keräily (korkit.gd, #290)
 var raate: RefCounted  # Raatteen Portti, talvisodan muistopaikka (raate_legenda.gd, #250 P20)
-var vanhaherra: RefCounted  # Raahen satama: Vanha herra ja sukellus (vanhaherra_legenda.gd, #250 P11)
-var wanharaahe: RefCounted  # Wanha Raahe -kävelykierros ja ovikuva (wanharaahe_legenda.gd, #250 P8)
 var manamansalo: RefCounted  # legenda: Manamansalon muistokirkko (manamansalo_legenda.gd, #250 P7)
 var hanhikivi: RefCounted  # legenda: Hanhikiven rajakivi (hanhikivi_legenda.gd, #250 P4)
 var suntio: CharacterBody3D
@@ -342,7 +333,7 @@ const CLOCK_RATE := 1440.0 / 3600.0
 const CLOCK_FAST := 8.0  # kiihdytyksen kerroin (time_fast-näppäin): vain kello, ei fysiikka
 var _clock_fast := false
 const DAY_START := 8.0 * 60.0
-const HOP_RAAHE := 10.0  # taksi Vaalasta Raaheen (8 km)
+const HOP_RAAHE := 10.0  # taksi Vaalasta Kajaanin baariin
 const HOP_MOPO := 20.0  # mopomatka Neittävältä Vaalaan tai takaisin
 ## Tappelun häviö ei päätä päivää: tyrmäys vie aikaa, kipu, moraali ja maine kärsivät.
 const KO_MINUTES := 60.0
@@ -816,12 +807,8 @@ func _ready() -> void:
 	tilat = DayStats.new()
 	hommat = Hommat.new()
 	hanhikivi = HanhikiviLegenda.new()
-	pakkahuone = PakkahuoneLegenda.new()
-	peruskivi = PeruskiviLegenda.new()
 	manamansalo = ManamansaloLegenda.new()
-	wanharaahe = WanharaaheLegenda.new()
 	kuvakirkko = KuvakirkkoLegenda.new()
-	vanhaherra = VanhaherraLegenda.new()
 	karhut = KarhutLegenda.new()
 	hiidenportti = HiidenporttiLegenda.new()
 	pyhakoski = PyhakoskiLegenda.new()
@@ -1186,13 +1173,13 @@ const WEEKDAYS := ["maanantai", "tiistai", "keskiviikko", "torstai", "perjantai"
 func _hanhikivi_tasks() -> Array:
 	if not hanhikivi.heard or hanhikivi.found:
 		return []
-	var step := "kysy vihjeitä: Kapteenin Kulman kapteeni Raahessa ja Koskipuiston kyltti Pyhäjoella (taksi)"
+	var step := "kysy vihjeitä: Kapteenin Kulman kapteeni Kajaanissa ja Koskipuiston kyltti Pyhäjoella (taksi)"
 	if hanhikivi.kapteeni and hanhikivi.kyltti:
 		step = "mene Hanhikivelle Pyhäjoen Koskipuistoon (taksilla) ja tutki kiveä"
 	elif hanhikivi.kapteeni:
 		step = "lue Koskipuiston kyltti Pyhäjoella (taksi)"
 	elif hanhikivi.kyltti:
-		step = "kysy kapteenilta Kapteenin Kulmassa Raahessa"
+		step = "kysy kapteenilta Kapteenin Kulmassa Kajaanissa"
 	return [["Hanhikivi: " + step, false]]
 
 
@@ -1204,8 +1191,8 @@ func _talk_hanhikivi(id: String) -> void:
 			tilat.first("hanhikivi_legenda", 0.2)
 			_save_game()
 			_talk_box.reply("Hanhikivi? Pyhäjoella on sellainen kivi, ja kuulemma sama hanhi on vaakunassakin. Sanotaan, että kivi oli ennen "
-				+ "rajamerkki ja joku siirsi sen. Kuka? Ei kukaan tiedä. Kysy kapteenilta Raahessa, ja käy Koskipuistossa.", _talk_options("taksi"),
-				"Legenda: Hanhikiven rajakivi. Vihjeitä: Kapteenin Kulman kapteeni (Raahe) ja Koskipuiston kyltti (taksi Pyhäjoelle).")
+				+ "rajamerkki ja joku siirsi sen. Kuka? Ei kukaan tiedä. Kysy kapteenilta Kajaanissa, ja käy Koskipuistossa.", _talk_options("taksi"),
+				"Legenda: Hanhikiven rajakivi. Vihjeitä: Kapteenin Kulman kapteeni (Kajaani) ja Koskipuiston kyltti (taksi Pyhäjoelle).")
 
 
 ## Matkaopas (matkaopas.gd): taksikuski antaa oman kappaleensa kerran; tallentuu ensikertana "matkaopas".
@@ -1255,196 +1242,6 @@ func _hanhikivi_kivi() -> void:
 			+ "Ehkä juuri siksi tarina elää. Maine +%d." % int(HanhikiviLegenda.MAINE), 7.5)
 	else:
 		_show_message("Hanhikivi. Sanotaan, että joku siirsi sen. Kukaan ei tiedä, kuka.", 4.0)
-
-
-func _pakkahuone_tasks() -> Array:
-	if not pakkahuone.heard or pakkahuone.found:
-		return []
-	var step := "mene Raahen Pakkahuoneen museoon (taksi) ja kysy kuraattorilta ja vierailijakirjasta"
-	if pakkahuone.clues():
-		step = "avaa kellarin luukku Pakkahuoneessa (taksi)"
-	elif pakkahuone.kuraattori:
-		step = "lue vierailijakirja Pakkahuoneessa (taksi)"
-	elif pakkahuone.kirja:
-		step = "kysy kuraattorilta Pakkahuoneessa (taksi)"
-	return [["Pakkahuoneen veistos: " + step, false]]
-
-
-## Pakkahuoneen veistos (pakkahuone_legenda.gd): kadonnut veistos on keksitty, muu huhua.
-func _talk_pakkahuone(id: String) -> void:
-	if id != "pakkahuone_kerro":
-		return
-	pakkahuone.heard = true
-	tilat.first("pakkahuone_legenda", 0.2)
-	_save_game()
-	_talk_box.reply("Pakkahuone? Raahen museo, sanotaan Suomen vanhin paikallismuseo. Siellä on 1600-luvun veistoksia. Kuulemma yksi niistä on "
-		+ "kadonnut jalustaltaan. Käy kysymässä kuraattorilta.", _talk_options("taksi"),
-		"Legenda: Pakkahuoneen veistos. Taksilla Raahen Pakkahuoneeseen: kuraattori, vierailijakirja ja kellarin luukku.")
-
-
-func _pakkahuone_acted(kind: String) -> void:
-	if not pakkahuone.heard:
-		match kind:
-			"kuraattori":
-				retki_int.say("Tervetuloa! Veistokset ovat vanhoja, sanotaan 1600-luvulta. Ei koskea.", 4.0)
-			"kirja":
-				_show_message("Vierailijakirja: \"Kaunis talo. Kiitos.\" \"Hyvä museo.\" Ei mitään erikoista.", 3.5)
-			"veistos":
-				_show_message("Puupyhimys jalustallaan, kyltin mukaan 1600-luvulta (kuulemma).", 3.5)
-			"luukku":
-				_show_message("Lukittu luukku lattiassa: kellariin. Ei asiaa.", 3.0)
-		return
-	match kind:
-		"kuraattori":
-			if not pakkahuone.kuraattori:
-				pakkahuone.kuraattori = true
-				tilat.first("pakkahuone_kuraattori", 0.2)
-				_save_game()
-				retki_int.say("Veistos on poissa! Vitriini oli lukossa, eikä kukaan tiedä, miten. Kellarin avain on ollut kadoksissa viikon.", 7.0)
-				_show_message("Kuraattori kertoi veistoksen katoamisesta. Vierailijakirjassa voi olla jotain. (Päiväkirjaan tuli uutta.)", 5.0)
-			elif pakkahuone.found:
-				retki_int.say("Veistos on taas paikallaan! Kiitos. Sanotaan, että Pakkahuone pitää omansa.", 5.0)
-			else:
-				retki_int.say("Veistos on edelleen poissa. Kellari on ainoa paikka, jota en ole tarkistanut.", 5.0)
-		"kirja":
-			if not pakkahuone.kirja:
-				pakkahuone.kirja = true
-				tilat.first("pakkahuone_kirja", 0.2)
-				_save_game()
-				_show_message("Vierailijakirja: \"Kunnostaja: vein pienen puupyhimyksen kellariin laatikkoon, avain taskussa. Palaan perjantaina.\" "
-					+ "Päivämäärä on viikon takaa. (Päiväkirjaan tuli uutta.)", 7.0)
-			else:
-				_show_message("Kunnostaja vei pienen puupyhimyksen kellariin laatikkoon viikko sitten.", 4.0)
-		"veistos":
-			if pakkahuone.on_display():
-				_show_message("Puupyhimys, kaapu vihreää maalia. Kyltin mukaan 1600-luvulta (kuulemma).", 4.0)
-			else:
-				_show_message("Tyhjä jalusta. Pölyssä näkyy veistoksen jalan jälki.", 4.0)
-		"luukku":
-			if pakkahuone.found:
-				_show_message("Kellarin luukku on auki. Laatikko on tyhjä.", 3.0)
-			elif not pakkahuone.clues():
-				_show_message("Luukku on lukossa. Jotain pitää vielä selvittää (kuraattori, vierailijakirja).", 4.5)
-			else:
-				pakkahuone.found = true
-				maine = clampf(maine + PakkahuoneLegenda.MAINE, 0.0, 100.0)
-				tilat.first("pakkahuone_loppu", 0.5)
-				tilat.add("moraali", 0.2)
-				Sfx.play("win_small", -4.0)
-				_ending("pakkahuoneen_veistos")
-				_save_game()
-				_show_message("Kunnostajan avain oli vierailijakirjan välissä. Kellarin laatikossa oli puupyhimys, ja kuraattori kantoi sen takaisin jalustalle. "
-					+ "Sanotaan, että niin kävi. Maine +%d." % int(PakkahuoneLegenda.MAINE), 7.5)
-
-
-func _peruskivi_tasks() -> Array:
-	if not peruskivi.heard or peruskivi.found:
-		return []
-	var step := "mene Rojuniemeen (taksi): juttele vartijan kanssa ja lue opaskyltti"
-	if peruskivi.clues():
-		step = "tutki laattaa peruskiven edessä Rojuniemessä (taksi)"
-	elif peruskivi.vartija:
-		step = "lue Rojuniemen opaskyltti (taksi)"
-	elif peruskivi.kyltti:
-		step = "juttele Rojuniemen vartijan kanssa (taksi)"
-	return [["Rautaruukin peruskivi: " + step, false]]
-
-
-## Rautaruukin peruskivi (peruskivi_legenda.gd): vuosiluvut "sanotaan", kätkö on keksitty.
-func _talk_peruskivi(id: String) -> void:
-	if id != "peruskivi_kerro":
-		return
-	peruskivi.heard = true
-	tilat.first("peruskivi_legenda", 0.2)
-	_save_game()
-	_talk_box.reply("Rautaruukin peruskivi? Rojuniemessä on sellainen, sanotaan, että Kekkonen paljasti sen 1962. Kuulemma kiven eteen jäi jotain "
-		+ "piiloon. Kysy vartijalta ja lue kyltti.", _talk_options("taksi"),
-		"Legenda: Rautaruukin peruskivi. Taksilla Rojuniemeen: vartija, opaskyltti ja laatta kiven edessä.")
-
-
-func _peruskivi_acted(kind: String) -> void:
-	if not peruskivi.heard:
-		match kind:
-			"vartija":
-				retki_int.say("Rautaruukki on iso työnantaja, kuulemma. Peruskivi on tuossa.", 4.0)
-			"kyltti":
-				_show_message("Kyltti: Rojuniemi, Rautaruukin peruskivi. Vuosiluvut: sanotaan 1962 ja 1964.", 4.0)
-			"kivi":
-				_show_message("Graniittilohkare, laatta: Peruskivi. Sanotaan, että Kekkonen paljasti sen 1962.", 4.0)
-			"laatta":
-				_show_message("Laatta kiven edessä. Ei kai tässä mitään.", 3.0)
-		return
-	match kind:
-		"vartija":
-			if not peruskivi.vartija:
-				peruskivi.vartija = true
-				tilat.first("peruskivi_vartija", 0.2)
-				_save_game()
-				retki_int.say("Kiven edessä laatta on joskus ollut löysällä. Kuulemma sen alle jäi jotain 1962. Kyltti kertoo lisää.", 7.0)
-				_show_message("Vartija muistaa löysän laatan kiven edessä. Lue vielä opaskyltti. (Päiväkirjaan tuli uutta.)", 5.0)
-			else:
-				retki_int.say("Laatta on kiven edessä. En ole koskenut, ei kuulu minulle.", 4.0)
-		"kyltti":
-			if not peruskivi.kyltti:
-				peruskivi.kyltti = true
-				tilat.first("peruskivi_kyltti", 0.2)
-				_save_game()
-				_show_message("Kyltti: peruskivi sanotaan paljastetun 25.8.1962 ja ensimmäinen lähetys 5.9.1964. Kuulemma kiven eteen jäi kapseli. (Päiväkirjaan tuli uutta.)", 7.0)
-			else:
-				_show_message("Kyltti: sanotaan 1962 ja 1964. Kuulemma kapseli on laatan alla.", 4.0)
-		"kivi":
-			_show_message("Kiillotettu graniitti, laatta etupinnassa: Peruskivi. Sanotaan, että Kekkonen paljasti sen 1962.", 4.0)
-		"laatta":
-			if peruskivi.found:
-				_show_message("Laatta on sivussa ja kolo tyhjä. Kapseli on jo otettu.", 3.5)
-			elif not peruskivi.clues():
-				_show_message("Raskas laatta. Jotain pitää vielä selvittää (vartija, opaskyltti).", 4.5)
-			else:
-				peruskivi.found = true
-				money += PeruskiviLegenda.RAHA
-				maine = clampf(maine + PeruskiviLegenda.MAINE, 0.0, 100.0)
-				tilat.first("peruskivi_loppu", 0.5)
-				tilat.add("moraali", 0.2)
-				Sfx.play("coin", -4.0)
-				_ending("peruskiven_kapseli")
-				_save_game()
-				_show_message("Laatta liikkui. Kolossa oli kuparikapseli: lehtileike, vanha kolikko ja kirje. Löytäjäispalkkio +%s €, maine +%d. "
-					% [_eur(PeruskiviLegenda.RAHA), int(PeruskiviLegenda.MAINE)] + "Sanotaan, että niin kävi.", 7.5)
-
-
-func _wanharaahe_acted(kind: String) -> void:
-	if kind == "viesti":
-		_show_message(retki_int.note, 4.0)
-		return
-	if not kind.begins_with("kuva:"):
-		return
-	var id := kind.substr(5)
-	if wanharaahe.kuvat.has(id):
-		return
-	wanharaahe.kuvat.append(id)
-	tilat.first("wanharaahe_" + id, 0.1)
-	var n: int = wanharaahe.kuvat.size()
-	var msg := "Kuva otettu (%d/%d): %s." % [n, WanharaaheLegenda.STOPS.size(), retki_int.STOPS[id].nimi]
-	match id:
-		"patsas":
-			msg += " Sanotaan, että patsas pystytettiin 1888 Raahen perustajalle Pietari Brahelle."
-		"ovet":
-			if not wanharaahe.annettu:
-				wanharaahe.ovikuva = true
-		"kauppiaantalo":
-			msg += " Sanotaan, että kauppiaat rakensivat tällaisia taloja satamaan."
-		"kuja":
-			msg += " Katulyhty valaisee kujan, joka vie rantaan."
-		"makasiini":
-			msg += " Punamullattu makasiini on kuulemma vanha satamavarasto."
-	if n >= WanharaaheLegenda.STOPS.size() and not wanharaahe.valmis:
-		wanharaahe.valmis = true
-		maine = clampf(maine + WanharaaheLegenda.MAINE, 0.0, 100.0)
-		tilat.first("wanharaahe_valmis", 0.3)
-		Sfx.play("win_small", -4.0)
-		msg += " Koko kierros kuvattu! Maine +%d." % int(WanharaaheLegenda.MAINE)
-	_save_game()
-	_show_message(msg, 6.0)
 
 
 ## Paltaniemen kuvakirkko (kuvakirkko_legenda.gd, kuvakirkko_game.gd): kuusi piilokuvaa maalauksissa, palkkio kerran.
@@ -1498,69 +1295,6 @@ func _start_kuvakirkko() -> void:
 		_save_game()
 		if msg != "":
 			_show_message(msg, 4.0))
-	add_child(g)
-
-
-## Raahen satama, Vanha herra (vanhaherra_legenda.gd, sukellus_game.gd): vitriini, pumppaaja ja sukeltaja kertovat; pumpulla pumpataan ilmaa ja etsitään kapteenin taskukello.
-func _vanhaherra_tasks() -> Array:
-	var v: RefCounted = vanhaherra
-	if v.puhuttu and not v.loytyi:
-		return [["Raahen satama (taksi): pumppaa sukeltajalle ilmaa ja etsi kapteenin taskukello pohjasta", false]]
-	return []
-
-
-func _vanhaherra_acted(kind: String) -> void:
-	match kind:
-		"vitriini":
-			vanhaherra.nahty = true
-			_show_message("Vanha herra: kuparikypärä, kangaspuku ja lyijykengät. Sanotaan maailman vanhimmaksi säilyneeksi sukelluspuvuksi (tarkistettava).", 5.0)
-		"pumppaaja":
-			if not vanhaherra.puhuttu:
-				vanhaherra.puhuttu = true
-				tilat.first("vanhaherra_puhuttu", 0.2)
-				_save_game()
-			retki_int.say(retki_int.next_line("p"), "p", 5.0)
-		"sukeltaja":
-			retki_int.say(retki_int.next_line("d"), "d", 5.0)
-		"pumppu":
-			_start_sukellus()
-
-
-func _start_sukellus() -> void:
-	var rt := retki_int
-	rt.busy = true
-	rt.walker.controls_enabled = false
-	state = "minigame"
-	_hud.visible = false
-	_hint.text = ""
-	var g := SukellusGame.new()
-	g.finished.connect(func(found: bool, junk: int, pumps: int) -> void:
-		if state == "minigame" and retki_int == rt:
-			state = "in_retki"
-			_hud.visible = true
-			rt.walker.activate()
-			rt.busy = false
-			rt.block_interact()
-		var msg := ""
-		if pumps > 0:
-			vanhaherra.sukelluksia += 1
-			vanhaherra.paras_roina = maxi(vanhaherra.paras_roina, junk)
-		if found:
-			if not vanhaherra.loytyi:
-				vanhaherra.loytyi = true
-				mielihyva = clampf(mielihyva + VanhaherraLegenda.MIELIHYVA, 0.0, 100.0)
-				maine = clampf(maine + VanhaherraLegenda.MAINE, 0.0, 100.0)
-				tilat.first("vanhaherra_kello", 0.3)
-				msg = "Kapteenin taskukello löytyi! Pumppaaja huutaa laiturilta: \"Tästä tulee kapteenille juhla.\""
-			else:
-				msg = "Taskukello löytyi taas pohjasta. Se on nyt vitriinin hyllyllä."
-			if retki_int == rt:
-				rt.refresh()
-		elif pumps > 0:
-			msg = "Sukellus keskeytyi. Roinaa löytyi %d kpl. Uusi yritys käy aina." % junk
-		_save_game()
-		if msg != "":
-			_show_message(msg, 4.5))
 	add_child(g)
 
 
@@ -2058,12 +1792,8 @@ func quest_progress(key: String) -> String:
 			return "%d / %d" % [viina_found.size(), Mokki.VIINA.size()]
 		"asemakatkot":
 			return "%d / 1" % (1 if asema_katkot.get("vaala", 0) == 2 else 0)
-		"wanharaahe":
-			return "kuvat %d / %d" % [wanharaahe.kuvat.size(), WanharaaheLegenda.STOPS.size()]
 		"kuvakirkko":
 			return "löydetty %d / %d" % [kuvakirkko.found.size(), KuvakirkkoLegenda.TOTAL]
-		"vanhaherra":
-			return "sukelluksia %d" % vanhaherra.sukelluksia if vanhaherra.sukelluksia > 0 else ""
 		"karhut":
 			return "paras kuva %d / 100" % karhut.paras if karhut.yrityksia > 0 else ""
 		"hiidenportti":
@@ -2127,8 +1857,8 @@ func journal_data() -> Dictionary:
 ## niistä ei piirretä omia renkaita (kaikki samassa paikassa), vain kompassi.
 const TEKEMISET := ["juoksulenkki", "lintutorni", "ronttonen", "hedelmapeli", "pajatso", "muskelivene", "juhannuskokko"]  # quests.gd tekemiset
 const HANTTIHOMMAT := ["keikkatyo", "kesaduuni", "tyokkari", "pullonkeraus", "kioski_hengailu"]  # quests.gd hanttihommat
-const TAXI_QUESTS := ["kalajoki", "kalalampi", "pubivisa", "hanhikiven_rajakivi", "pakkahuoneen_veistos", "peruskiven_kapseli", "manamansalon_kirkko", "tietokonemuseo",
-	"wanharaahe", "kuvakirkko", "vanhaherra", "karhut", "hiidenportti", "pyhakoski", "messenius", "raate"]
+const TAXI_QUESTS := ["kalajoki", "kalalampi", "pubivisa", "hanhikiven_rajakivi", "manamansalon_kirkko", "tietokonemuseo",
+	"kuvakirkko", "karhut", "hiidenportti", "pyhakoski", "messenius", "raate"]
 
 
 ## Sivutehtävän paikat (maailman x/z) kartan lyijykynämerkintöihin ja päiväkirjan "Näytä kartalla" -linkkiin.
@@ -4681,7 +4411,7 @@ func _enter_retki(id: String) -> void:
 	retki_int.acted.connect(_on_retki_acted)
 	tilat.first("retki_" + id, 0.4)
 	if "legenda" in retki_int:
-		retki_int.legenda = {"rojuniemi": peruskivi, "manamansalo": manamansalo, "wanharaahe": wanharaahe, "paltaniemi": kuvakirkko, "vanhaherra": vanhaherra, "kuhmo": karhut, "hiidenportti": hiidenportti, "pyhakoski": pyhakoski, "kajaani": messenius, "kalajoki": kalajoki, "raate": raate}.get(id, pakkahuone)
+		retki_int.legenda = {"manamansalo": manamansalo, "paltaniemi": kuvakirkko, "kuhmo": karhut, "hiidenportti": hiidenportti, "pyhakoski": pyhakoski, "kajaani": messenius, "kalajoki": kalajoki, "raate": raate}.get(id, hanhikivi)
 	if id == "kalajoki":
 		retki_int.set_juhannus(_juhannus())
 	retki_int.enter()
@@ -4757,28 +4487,12 @@ func _on_retki_acted(kind: String) -> void:
 		_hiidenportti_acted(kind)
 		retki_int.block_interact()
 		return
-	if _retki_id == "vanhaherra":
-		_vanhaherra_acted(kind)
-		retki_int.block_interact()
-		return
-	if _retki_id == "wanharaahe":
-		_wanharaahe_acted(kind)
-		retki_int.block_interact()
-		return
 	match kind:
 		"kyltti", "kivi":
-			if _retki_id == "rojuniemi":
-				_peruskivi_acted(kind)
-			elif kind == "kyltti":
+			if kind == "kyltti":
 				_hanhikivi_kyltti()
 			else:
 				_hanhikivi_kivi()
-			retki_int.block_interact()
-		"kuraattori", "kirja", "veistos", "luukku":
-			_pakkahuone_acted(kind)
-			retki_int.block_interact()
-		"vartija", "laatta":
-			_peruskivi_acted(kind)
 			retki_int.block_interact()
 		"opas", "infotaulu", "jaanteet":
 			_manamansalo_acted(kind)
@@ -4854,7 +4568,7 @@ func _enter_raahe() -> void:
 	_ensure_raahe()
 	raahe_int.kapteeni_vihje = hanhikivi.heard and not hanhikivi.kapteeni
 	raahe_int.enter()
-	_show_message("Kapteenin Kulma, Kirkkokatu 32, Raahe. Kellarissa karaoke, iltaisin visa ja Tero odottaa kädenvääntöä.", 4.0)
+	_show_message("Kapteenin Kulma, Kirkkokatu 32, Kajaani. Kellarissa karaoke, iltaisin visa ja Tero odottaa kädenvääntöä.", 4.0)
 
 
 func _on_raahe_exited() -> void:
@@ -4881,7 +4595,7 @@ func _on_raahe_exited() -> void:
 	var stats := "%s %s\nMielihyvä %d · Maine %d" % [" ".join(parts), fare, roundi(mielihyva), roundi(maine)]
 	_day_end = "raahe"
 	cutscene.taxi_home(_koti_spawn(), stats, func() -> void:
-		_new_day(_koti_spawn(), false, "Pää on kipeä Raahen reissusta.\n"))
+		_new_day(_koti_spawn(), false, "Pää on kipeä Kajaanin reissusta.\n"))
 
 
 func _on_raahe_acted(kind: String) -> void:
@@ -4895,7 +4609,7 @@ func _on_raahe_acted(kind: String) -> void:
 		"visa":
 			if _raahe.quiz >= 0:
 				_quiz.clear()
-				_talk_open("visa", null, "Tämän illan visa on jo räknätty. Tuu huomenna uudestaan!")
+				_talk_open("visa", null, "Tämän illan visa on jo laskettu. Tuu huomenna uudestaan!")
 				return
 			_quiz.clear()
 			var pool := RAAHE_QUIZ.duplicate()
@@ -4906,7 +4620,7 @@ func _on_raahe_acted(kind: String) -> void:
 				_quiz.append([q[0], opts, q[1][0]])
 			_quiz_i = 0
 			_quiz_right = 0
-			_talk_open("visa", null, "Illan visa! Kolme kysymystä Raahesta. Kaikki oikein, niin visajuoma on talon.\n\n"
+			_talk_open("visa", null, "Illan visa! Kolme kysymystä Kajaanista. Kaikki oikein, niin visajuoma on talon.\n\n"
 				+ _quiz_question())
 		"karaoke":
 			if money < RAAHE_KARAOKE_PRICE:
@@ -4940,14 +4654,14 @@ func _raahe_wrestle() -> void:
 		if won:
 			raahe_int.tero_say("Perkele, sää oot vahva! Skooli, mää tarjoan.")
 			tilat.add("humala", 0.14)
-			_show_message("Voitit Teron! Ruukin porukka hakkaa pöytää. Tero tarjoaa tuopin.", 3.5)
+			_show_message("Voitit Teron! Paperitehtaan porukka hakkaa pöytää. Tero tarjoaa tuopin.", 3.5)
 		else:
 			var paid := minf(BAR_ROUND, money)
 			money -= paid
 			_raahe.paid += paid
 			tilat.add("humala", 0.14)
-			raahe_int.tero_say("Heh. Masuunilla nostellaan isompia. Sää tarjoot.")
-			_show_message("Hävisit. Tarjosit ruukin porukalle kierroksen (%s €)." % _eur(paid), 3.5))
+			raahe_int.tero_say("Heh. Paperikoneella nostellaan isompia. Sää tarjoot.")
+			_show_message("Hävisit. Tarjosit paperitehtaan porukalle kierroksen (%s €)." % _eur(paid), 3.5))
 
 
 func _quiz_question() -> String:
@@ -4981,18 +4695,18 @@ func _quiz_answer(k: int) -> void:
 		tilat.add("moraali", 0.2)
 		tilat.add("humala", 0.14)
 		_talk_box.reply(res + " Kaikki oikein! Visajuoma talon piikkiin.", _talk_options(),
-			"Visa 3/3! Ruukin porukka: \"Vaalasta ja tietää Raahen!\"")
+			"Visa 3/3! Paperitehtaan porukka: \"Vaalasta ja tietää Kajaanin!\"")
 	else:
 		_talk_box.reply(res + " Huomenna uudestaan!", _talk_options(), "Visa %d/3." % _quiz_right)
 
 
-## Karaoke Kapteenin Kellarissa: "Ruukin valot".
+## Karaoke Kapteenin Kellarissa: "Joen valot".
 func _raahe_karaoke() -> void:
 	raahe_int.to_stage()
 	_hud.visible = false
 	var game := KaraokeGame.new()
 	game.song = KaraokeGame.SONG_RAAHE
-	game.menu_titles = KaraokeGame.menu_for("Ruukin valot")
+	game.menu_titles = KaraokeGame.menu_for("Joen valot")
 	game.drunk = _hand_shake()
 	game.line.connect(raahe_int.set_screen)
 	game.finished.connect(func(score: float) -> void:
@@ -5016,11 +4730,11 @@ func _raahe_karaoke() -> void:
 		elif score >= KARAOKE_KELPO:
 			Sfx.play("win_small", -6.0)
 			tilat.add("moraali", 0.1)
-			_show_message("Karaoke %d %%: kelpo veto. Joku ruukkilainen taputti." % pct, 3.0)
+			_show_message("Karaoke %d %%: kelpo veto. Joku paperitehtaalainen taputti." % pct, 3.0)
 		else:
 			Sfx.play("lose", -6.0)
 			tilat.add("moraali", -0.1)
-			_show_message("Karaoke %d %%: nuotin vierestä. Kellarissa ei räknätä, mutta kuultiin kyllä." % pct, 3.5))
+			_show_message("Karaoke %d %%: nuotin vierestä. Kellarissa ei lasketa pisteitä, mutta kuultiin kyllä." % pct, 3.5))
 	add_child(game)
 
 
@@ -5271,16 +4985,12 @@ func _talk_options(who := "") -> Array:
 				var raahe_hop: float = raahe_offer.hop_min
 				var raahe_fare: float = raahe_offer.hinta
 				var shut := closed_text("raahe", fposmod(clock_min + raahe_hop, 1440.0))
-				o.append(_opt("raahe", "Raahen baariin (%s €, meno-paluu)%s" % [_eur(raahe_fare), _late_note(raahe_hop)], money >= raahe_fare and shut == "",
+				o.append(_opt("raahe", "Kajaanin baariin (%s €, meno-paluu)%s" % [_eur(raahe_fare), _late_note(raahe_hop)], money >= raahe_fare and shut == "",
 					"baari on kiinni perillä, aukeaa klo %d" % int(OPEN_HOURS.raahe.x / 60.0) if shut != "" else "rahat ei riitä"))
 			for rid in Retket.lahdosta("taksi"):
 				var r: Dictionary = Retket.LISTA[rid]
 				var offer := Retket.tarjous(rid, _in_vaala)
 				o.append(_opt("retki_" + rid, "%s (%s €, meno-paluu)%s" % [r.nimi, _eur(offer.hinta), _late_note(offer.hop_min)], money >= offer.hinta, "rahat ei riitä"))
-			if not pakkahuone.heard:
-				o.append(_opt("pakkahuone_kerro", "Mikä se Pakkahuone oikein on?", true, "", true))
-			if not peruskivi.heard:
-				o.append(_opt("peruskivi_kerro", "Mikä se Rautaruukin peruskivi oikein on?", true, "", true))
 			if not manamansalo.heard:
 				o.append(_opt("manamansalo_kerro", "Mikä se Manamansalon kuolemansaari oikein on?", true, "", true))
 			if not hanhikivi.heard:
@@ -5460,12 +5170,6 @@ func _talk_choose(id: String) -> void:
 		"taksi":
 			if id.begins_with("hanhikivi_"):
 				_talk_hanhikivi(id)
-				return
-			if id == "pakkahuone_kerro":
-				_talk_pakkahuone(id)
-				return
-			if id == "peruskivi_kerro":
-				_talk_peruskivi(id)
 				return
 			if id == "manamansalo_kerro":
 				_talk_manamansalo(id)
@@ -7172,7 +6876,7 @@ func _on_mopo_arrived() -> void:
 	_own_drink_warned = false
 	_mopo_label.visible = false
 	_compass.visible = false
-	# Lauantaina Raahen jätkät pelaavat pajatsoa ja haastavat riitaa (kerran päivässä tappelu pihalla).
+	# Lauantaina Kajaanin jätkät pelaavat pajatsoa ja haastavat riitaa (kerran päivässä tappelu pihalla).
 	siitari_int.raahe_on = _weekday() == 5 and not ("siitari_tappelu" in _today)
 	siitari_int.enter()
 
@@ -9672,14 +9376,14 @@ func _start_fight(foe_key: String, source: String, direction: Vector3) -> void:
 	fight.start(beers, foe_key, hp, dmg)
 
 
-## Lauantain pajatsoriita Siitarissa: Raahen jätkät eivät anna pelivuoroa. Valikosta pihalle tai antaa olla.
+## Lauantain pajatsoriita Siitarissa: Kajaanin jätkät eivät anna pelivuoroa. Valikosta pihalle tai antaa olla.
 func _raahe_quarrel() -> void:
 	siitari_int.raahe_say("Ei oo sun vuoro, äijä. Painu muualle!", 0)
 	siitari_int.raahe_say("Vai haluutko pihalle?", 1)
 	_quarrel_foe = "raahelainen"
 	_quarrel_cause = "pajatso"
 	_quarrel_menu([["tappele", "\"Pihalle siitä, ni katotaan kenen pajatso on!\""],
-		["anna", "Anna pojille pelivuoro"]], "Raahen jätkät pajatsolla haastaa riitaa")
+		["anna", "Anna pojille pelivuoro"]], "Kajaanin jätkät pajatsolla haastaa riitaa")
 
 
 ## Riita Siitarissa: kuka haastaa (fight.gd vastustaja) ja mistä (pajatso tai jukeboksin biisi).
@@ -9720,7 +9424,7 @@ func _on_raahe_choice(id: String) -> void:
 
 
 ## Jukeboksi (siitari_interior.gd "jukeboksi"): iskelmät (iskelmat.gd), Saapasjalat (tanssibiisit.gd) ja
-## ysärit (kuulokkeiden soittolista, headphones.gd). Lauantaina iskelmä suututtaa Raahen jätkät, ja ysäri suututtaa aina hedelmäpelin miehen:
+## ysärit (kuulokkeiden soittolista, headphones.gd). Lauantaina iskelmä suututtaa Kajaanin jätkät, ja ysäri suututtaa aina hedelmäpelin miehen:
 ## riita ratkaistaan Street Fighter -tappelulla pihalla (kerran päivässä). Häviäjä maksaa vitosen, voittaja saa kaljan.
 const JUKEBOX_PRICE := 0.5
 var _jukebox_songs := {}  # valikon id -> [polku, nimi, laji]
@@ -9787,7 +9491,7 @@ func _on_jukebox(id: String) -> void:
 		await get_tree().create_timer(1.2).timeout
 		if state == "in_siitari" and not siitari_int.busy:
 			_quarrel_menu([["tappele", "\"Pihalle siitä, ni katotaan kuka valitsee biisit!\""],
-				["anna", "Pysäytä polkka"]], "Raahen jätkät suuttui iskelmästä")
+				["anna", "Pysäytä polkka"]], "Kajaanin jätkät suuttui iskelmästä")
 	elif sg[2] == "ysari":
 		siitari_int.hedelma_say("Mitä tümpsytystä tää on? Tää on iskelmäilta!", 1)
 		if fought:
@@ -10131,7 +9835,7 @@ func _siitari_fight_end(won: bool, bags_used: int, thrown: int) -> void:
 		maine = clampf(maine + 3.0, 0.0, 100.0)
 		Sfx.play("pour" if Sfx.FILES.has("pour") else "glass", -6.0)
 		siitari_int.bartender_say("Tuosta hyvästä talo tarjoaa! Kalja voittajalle.")
-		_show_message(("K.O.! Raahen jätkät häipyi pihalta. Baarimikko tarjoaa voittajalle kaljan, ja pajatso on vapaa." if raahe
+		_show_message(("K.O.! Kajaanin jätkät häipyi pihalta. Baarimikko tarjoaa voittajalle kaljan, ja pajatso on vapaa." if raahe
 			else "K.O.! Hedelmäpelin mies istui seurueen pöytään nuolemaan haavojaan. Baarimikko tarjoaa voittajalle kaljan."), 4.0)
 	else:
 		var took := minf(5.0, money)
@@ -10142,7 +9846,7 @@ func _siitari_fight_end(won: bool, bags_used: int, thrown: int) -> void:
 		var lost := "%s €" % _eur(took) if took > 0.0 else "ylpeyden"
 		if raahe:
 			siitari_int.raahe_say("Pajatso on meiän, sanoin mää!", 0)
-			_show_message("Hävisit! Raahen jätkät vei %s ja jatkaa pajatsoa." % lost, 3.5)
+			_show_message("Hävisit! Kajaanin jätkät vei %s ja jatkaa pajatsoa." % lost, 3.5)
 		else:
 			siitari_int.hedelma_say("Ja nyt soi iskelmä. Kiitos vitosesta!", 1)
 			_show_message("Hävisit! Hedelmäpelin mies vei %s ja jatkaa peliä." % lost, 3.5)
@@ -10413,12 +10117,8 @@ func _load_game() -> void:
 			if "asema" in tilat.firsts:
 				tilat.first("asema_vaala", 0.0)
 	hanhikivi.load_from(cfg)
-	pakkahuone.load_from(cfg)
-	peruskivi.load_from(cfg)
 	manamansalo.load_from(cfg)
-	wanharaahe.load_from(cfg)
 	kuvakirkko.load_from(cfg)
-	vanhaherra.load_from(cfg)
 	karhut.load_from(cfg)
 	hiidenportti.load_from(cfg)
 	pyhakoski.load_from(cfg)
@@ -12022,7 +11722,7 @@ func _maybe_screenshot() -> void:
 			_sf.close()
 			get_tree().quit()
 		"mokkisiitaritappelu":
-			# Lauantai Siitarissa: Raahen jätkät pajatsolla, riita, Street Fighter -tappelu pihalla ja voittajan kalja.
+			# Lauantai Siitarissa: Kajaanin jätkät pajatsolla, riita, Street Fighter -tappelu pihalla ja voittajan kalja.
 			var _save_bak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			day = 6  # lauantai
 			clock_min = 20.0 * 60.0
@@ -12064,7 +11764,7 @@ func _maybe_screenshot() -> void:
 			_sf.close()
 			get_tree().quit()
 		"siitarijukeboksi":
-			# Jukeboksi lauantaina: _valikko, iskelmä -> Raahen jätkien riita (_riita_r) ja tappelu (_tappelu_r),
+			# Jukeboksi lauantaina: _valikko, iskelmä -> Kajaanin jätkien riita (_riita_r) ja tappelu (_tappelu_r),
 			# sitten ysäri -> hedelmäpelin miehen riita (_riita_h), tappelu (_tappelu_h) ja häviö (_jalkeen_h).
 			var _save_bak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			day = 6
@@ -15873,161 +15573,6 @@ func _maybe_screenshot() -> void:
 			await get_tree().create_timer(14.0).timeout
 			print("HK takaisin: state %s, etäisyys lähtöpaikasta %.2f m, kello +%.0f min" % [state, player.global_position.distance_to(_retki_from), fposmod(clock_min - hk_t0, 1440.0)])
 			get_tree().quit()
-		"pakkahuone":
-			# Pakkahuoneen veistos (#250 P5): taksikuski kertoo, veistos katoaa, kuraattori ja vierailijakirja vihjeinä, luukulla löytyy; tallennus; kuvat.
-			_note.visible = false
-			var ph_shot := func(name: String) -> void:
-				for i in 3:
-					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % name))
-			money = 80.0
-			clock_min = 12 * 60.0
-			pakkahuone = PakkahuoneLegenda.new()
-			print("PH taksivalinnat: %s" % [_talk_options("taksi").filter(func(o): return o.id == "pakkahuone_kerro" or o.id == "retki_pakkahuone").map(func(o): return [o.id, o.enabled, o.text])])
-			print("PH tehtävät ennen: %s" % [_pakkahuone_tasks()])
-			var ph_t0 := clock_min
-			_retki_from = player.global_position
-			_enter_retki("pakkahuone")
-			print("PH perillä: state %s, kello +%.0f min, veistos esillä %s" % [state, clock_min - ph_t0, retki_int._special.visible])
-			retki_int.walker.position = retki_int.spots.veistos[0]
-			retki_int.walker.rotation.y = B.yaw_to(Vector3(0, 0, -1))
-			await ph_shot.call("sali_ennen")
-			_on_retki_acted("luukku")
-			_talk_open("taksi", null, "Kyytiä?")
-			_talk_pakkahuone("pakkahuone_kerro")
-			_talk_box.close()
-			for i in 3:
-				await get_tree().process_frame
-			print("PH kuultu %s, tehtävät %s, veistos esillä %s, valinta pois %s" % [pakkahuone.heard, _pakkahuone_tasks(), retki_int._special.visible, _talk_options("taksi").filter(func(o): return o.id == "pakkahuone_kerro").is_empty()])
-			await ph_shot.call("sali_poissa")
-			_on_retki_acted("luukku")
-			print("PH luukku ilman vihjeitä: found %s (false)" % pakkahuone.found)
-			retki_int.walker.position = retki_int.spots.kuraattori[0]
-			for i in 3:
-				await get_tree().process_frame
-			print("PH kuraattorilla: spot '%s', vihje '%s'" % [retki_int.spot, _hint.text])
-			_on_retki_acted("kuraattori")
-			await ph_shot.call("kuraattori")
-			print("PH kuraattori %s, tehtävät %s" % [pakkahuone.kuraattori, _pakkahuone_tasks()])
-			retki_int.walker.position = retki_int.spots.kirja[0]
-			for i in 3:
-				await get_tree().process_frame
-			print("PH kirjalla: spot '%s'" % retki_int.spot)
-			_on_retki_acted("kirja")
-			print("PH kirja %s, tehtävät %s" % [pakkahuone.kirja, _pakkahuone_tasks()])
-			retki_int.walker.position = retki_int.spots.luukku[0]
-			for i in 3:
-				await get_tree().process_frame
-			print("PH luukulla: spot '%s'" % retki_int.spot)
-			var ph_m0 := maine
-			_on_retki_acted("luukku")
-			for i in 3:
-				await get_tree().process_frame
-			print("PH loppu: found %s, esillä %s, maine %.0f -> %.0f, loppu kirjattu %s, tehtävät %s" % [pakkahuone.found, retki_int._special.visible, ph_m0, maine, endings.counts.has("pakkahuoneen_veistos"), _pakkahuone_tasks()])
-			await ph_shot.call("luukku_auki")
-			retki_int.walker.position = retki_int.spots.veistos[0]
-			for i in 3:
-				await get_tree().process_frame
-			await ph_shot.call("sali_loppu")
-			_on_retki_acted("luukku")
-			print("PH toistokerta: maine %.0f (ei kasva)" % maine)
-			var ph_cfg := ConfigFile.new()
-			pakkahuone.save_to(ph_cfg)
-			var ph_l: RefCounted = PakkahuoneLegenda.new()
-			ph_l.load_from(ph_cfg)
-			print("PH tallennus: heard %s kuraattori %s kirja %s found %s" % [ph_l.heard, ph_l.kuraattori, ph_l.kirja, ph_l.found])
-			_on_retki_exited()
-			await get_tree().create_timer(14.0).timeout
-			print("PH takaisin: state %s, etäisyys lähtöpaikasta %.2f m, kello +%.0f min" % [state, player.global_position.distance_to(_retki_from), fposmod(clock_min - ph_t0, 1440.0)])
-			get_tree().quit()
-		"peruskivi":
-			# Rautaruukin peruskivi (#250 P6): taksikuski kertoo, vartija ja kyltti vihjeinä, laatta kiven edessä avaa kätkön (kerran); tallennus; kuvat.
-			_note.visible = false
-			var pk_shot := func(name: String) -> void:
-				for i in 3:
-					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % name))
-			money = 80.0
-			clock_min = 12 * 60.0
-			peruskivi = PeruskiviLegenda.new()
-			print("PK taksivalinnat: %s" % [_talk_options("taksi").filter(func(o): return o.id == "peruskivi_kerro" or o.id == "retki_rojuniemi").map(func(o): return [o.id, o.enabled, o.text])])
-			print("PK tehtävät ennen: %s" % [_peruskivi_tasks()])
-			_talk_open("taksi", null, "Kyytiä?")
-			_talk_peruskivi("peruskivi_kerro")
-			_talk_box.close()
-			print("PK kuultu %s, tehtävät %s, valinta pois %s" % [peruskivi.heard, _peruskivi_tasks(), _talk_options("taksi").filter(func(o): return o.id == "peruskivi_kerro").is_empty()])
-			print("PK päiväkirja: %s" % [quests.hint_for("taksi", tilat.firsts, quest_flag)])
-			var pk_t0 := clock_min
-			var pk_m0 := money
-			_retki_from = player.global_position
-			_enter_retki("rojuniemi")
-			print("PK perillä: state %s, kello +%.0f min" % [state, clock_min - pk_t0])
-			await pk_shot.call("alue")
-			retki_int.walker.position = retki_int.spots.laatta[0]
-			retki_int.walker.rotation.y = B.yaw_to(Vector3(0, 0, -1))
-			for i in 3:
-				await get_tree().process_frame
-			print("PK laatalla: spot '%s', vihje '%s'" % [retki_int.spot, _hint.text])
-			_on_retki_acted("laatta")
-			print("PK laatta ilman vihjeitä: found %s (false)" % peruskivi.found)
-			await pk_shot.call("laatta_kiinni")
-			retki_int.walker.position = retki_int.spots.vartija[0]
-			for i in 3:
-				await get_tree().process_frame
-			print("PK vartijalla: spot '%s'" % retki_int.spot)
-			_on_retki_acted("vartija")
-			await pk_shot.call("vartija")
-			print("PK vartija %s, tehtävät %s" % [peruskivi.vartija, _peruskivi_tasks()])
-			retki_int.walker.position = retki_int.spots.kyltti[0]
-			for i in 3:
-				await get_tree().process_frame
-			print("PK kyltillä: spot '%s'" % retki_int.spot)
-			_on_retki_acted("kyltti")
-			await pk_shot.call("kyltti")
-			print("PK kyltti %s, tehtävät %s" % [peruskivi.kyltti, _peruskivi_tasks()])
-			retki_int.walker.position = retki_int.spots.kivi[0]
-			for i in 3:
-				await get_tree().process_frame
-			print("PK kivellä: spot '%s'" % retki_int.spot)
-			retki_int.walker.position = retki_int.spots.laatta[0]
-			for i in 3:
-				await get_tree().process_frame
-			var pk_maine0 := maine
-			var pk_cam := get_viewport().get_camera_3d()
-			var pk_close := func(name: String, from: Vector3, to: Vector3) -> void:
-				var c := Camera3D.new()
-				c.fov = 45.0
-				retki_int.add_child(c)
-				c.look_at_from_position(retki_int.global_position + from, retki_int.global_position + to)
-				c.current = true
-				_hud.visible = false
-				await pk_shot.call(name)
-				_hud.visible = true
-				pk_cam.make_current()
-				c.queue_free()
-			await pk_close.call("kivi_kiinni", Vector3(5.5, 2.4, 3.2), Vector3(5.8, 0.6, -2.2))
-			await pk_close.call("kivi_ylhaalta", Vector3(5.5, 7.0, 0.5), Vector3(5.5, 0.0, -2.0))
-			_on_retki_acted("laatta")
-			for i in 3:
-				await get_tree().process_frame
-			await pk_close.call("kivi_auki", Vector3(5.5, 2.4, 3.2), Vector3(5.8, 0.6, -2.2))
-			await pk_close.call("tehdas", Vector3(-2.0, 2.0, 8.0), Vector3(-2.0, 4.0, -10.0))
-			print("PK loppu: found %s, maine %.0f -> %.0f, raha %s -> %s, loppu kirjattu %s, tehtävät %s" % [peruskivi.found, pk_maine0, maine, _eur(pk_m0), _eur(money), endings.counts.has("peruskiven_kapseli"), _peruskivi_tasks()])
-			await pk_shot.call("laatta_auki")
-			var pk_m1 := money
-			_on_retki_acted("laatta")
-			print("PK toistokerta: maine %.0f, raha %s -> %s (ei kasva)" % [maine, _eur(pk_m1), _eur(money)])
-			var pk_cfg := ConfigFile.new()
-			peruskivi.save_to(pk_cfg)
-			var pk_l: RefCounted = PeruskiviLegenda.new()
-			pk_l.load_from(pk_cfg)
-			print("PK tallennus: heard %s vartija %s kyltti %s found %s" % [pk_l.heard, pk_l.vartija, pk_l.kyltti, pk_l.found])
-			_on_retki_exited()
-			await get_tree().create_timer(14.0).timeout
-			print("PK takaisin: state %s, etäisyys lähtöpaikasta %.2f m, kello +%.0f min" % [state, player.global_position.distance_to(_retki_from), fposmod(clock_min - pk_t0, 1440.0)])
-			get_tree().quit()
 		"kuvakirkko":
 			# Paltaniemen kuvakirkko (#250 P9): suntio, maalaukset, piilokuvaetsintä (6 kohdetta, osittainen löytö säilyy, palkinto kerran); tallennus; kuvat.
 			_note.visible = false
@@ -16359,40 +15904,6 @@ func _maybe_screenshot() -> void:
 			hp_g._end()
 			await get_tree().process_frame
 			print("HP valmis: state %s, ylhäällä %s, nousuja %d, putoamisia %d, tehtävät %s, minipeli auki %s" % [state, hiidenportti.ylhaalla, hiidenportti.nousuja, hiidenportti.putoamisia, _hiidenportti_tasks(), _minigame_open()])
-			get_tree().quit()
-		"vanhaherra":
-			# Vanha herra (#250 P11): taksivalinta, vitriini, pumppaaja, sukellus (A/D-pumppaus, kaivaus), tallennus; kuvat.
-			_note.visible = false
-			var vh_shot := func(name: String) -> void:
-				for i in 4:
-					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % name))
-			money = 80.0
-			clock_min = 12 * 60.0
-			vanhaherra = VanhaherraLegenda.new()
-			mielihyva = 50.0
-			print("VH taksivalinta: %s" % [_talk_options("taksi").filter(func(o): return o.id == "retki_vanhaherra").map(func(o): return [o.id, o.enabled, o.text])])
-			_retki_from = player.global_position
-			_enter_retki("vanhaherra")
-			print("VH perillä: state %s, tehtävät %s" % [state, _vanhaherra_tasks()])
-			await vh_shot.call("alue")
-			_vanhaherra_acted("vitriini")
-			_vanhaherra_acted("pumppaaja")
-			print("VH puhuttu %s, tehtävät %s" % [vanhaherra.puhuttu, _vanhaherra_tasks()])
-			_start_sukellus()
-			var vh_g: Node = get_children().filter(func(c: Node) -> bool: return c.get_script() == SukellusGame)[0]
-			print("VH minipeli auki %s, state %s" % [_minigame_open(), state])
-			var vh_keys := ["a", "d"]
-			for i in 40:
-				vh_g._pump(vh_keys[i % 2])
-				await get_tree().create_timer(0.4).timeout
-				if i == 12:
-					await vh_shot.call("sukellus")
-			await vh_shot.call("sukellus2")
-			vh_g._end(false)
-			await get_tree().process_frame
-			print("VH Esc: state %s, sukelluksia %d, minipeli auki %s" % [state, vanhaherra.sukelluksia, _minigame_open()])
 			get_tree().quit()
 		"manamansalo":
 			# Manamansalon muistokirkko (#250 P7): taksikuski kertoo, opas ja infotaulu vihjeinä, kivijalka avaa legendan lopun (kerran); tallennus; kuvat.

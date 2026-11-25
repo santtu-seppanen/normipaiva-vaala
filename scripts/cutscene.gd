@@ -1109,20 +1109,20 @@ func _bubbles() -> CPUParticles3D:
 	return p
 
 
-# --- Taksireissu Raaheen ----------------------------------------------------------
+# --- Taksireissu Kajaanin baariin ----------------------------------------------------------
 
 const TAXI_ROAD := Vector3(0, 0, -3400)
-const TAXI_OUT_LINES := ["Raaheen vai? No mennään.", "Kuutonen jää kotiin, baarissa juodaan hanasta.",
-	"Siellä on terästehtaan porukka taas liikkeellä..."]
+const TAXI_OUT_LINES := ["Kajaaniin vai? No mennään.", "Kuutonen jää kotiin, baarissa juodaan hanasta.",
+	"Siellä on paperitehtaan porukka taas liikkeellä..."]
 const TAXI_HOME_LINES := ["No, oliko reissu rahan arvoinen?", "Paapelin pihaan asti. Onnea vaan.", "Santtu taitaa olla hereillä..."]
 
 
-## Menomatka: taksi kaahaa katuvalojen alla kohti Raahen valoja, kuski juttelee ja radiosta soi biisi.
+## Menomatka: taksi kaahaa katuvalojen alla kohti Kajaanin valoja, kuski juttelee ja radiosta soi biisi.
 func taxi_to_raahe(done: Callable) -> void:
-	taxi_ride("RAAHEEN", "Taksi kaahaa kohti Raahen valoja.", TAXI_OUT_LINES, done)
+	taxi_ride("KAJAANIIN", "Taksi kaahaa kohti Kajaanin valoja.", TAXI_OUT_LINES, done)
 
 
-## Taksimatka (title ja sub ruudulla, kuskin repliikit lines): Raaheen, Paapeliin tai Paapelista kotiin.
+## Taksimatka (title ja sub ruudulla, kuskin repliikit lines): Kajaaniin, Paapeliin tai Paapelista kotiin.
 func taxi_ride(title: String, sub: String, lines: Array, done: Callable, truck := false) -> void:
 	_begin()
 	Sfx.music_play(0.8)
@@ -1167,7 +1167,7 @@ func taxi_ride(title: String, sub: String, lines: Array, done: Callable, truck :
 	_title.add_theme_font_size_override("font_size", 150)
 
 
-## Paluumatka Raahesta mökin pihaan. stats näytetään matkalla.
+## Paluumatka Kajaanista mökin pihaan. stats näytetään matkalla.
 func taxi_home(home: Vector3, stats: String, done: Callable) -> void:
 	_begin()
 	Sfx.music_play(0.8, Sfx.MUSIC_CHORUS)
@@ -1189,7 +1189,7 @@ func taxi_home(home: Vector3, stats: String, done: Callable) -> void:
 	while _now_ms() - t0 < 6500:
 		var t := (_now_ms() - t0) / 1000.0
 		taxi.position.z = -150.0 + t * 16.0
-		# Edestä viistosti: kuski ratissa ja Raahen valot taustalla.
+		# Edestä viistosti: kuski ratissa ja Kajaanin valot taustalla.
 		_cam.global_position = taxi.to_global(Vector3(lerpf(2.8, 1.8, t / 6.5), 1.5, -7.5))
 		_cam.look_at(taxi.to_global(Vector3(0.0, 0.9, 0.0)), Vector3.UP)
 		if not faded:
@@ -1231,7 +1231,7 @@ func taxi_home(home: Vector3, stats: String, done: Callable) -> void:
 	_title.add_theme_font_size_override("font_size", 150)
 
 
-## Ilta-tie Raaheen: asfalttia, katuvaloja, metsänreunaa ja lopussa Raahen valot ja terästehtaan piiput.
+## Ilta-tie Kajaaniin: asfalttia, katuvaloja, metsänreunaa ja lopussa Kajaanin valot ja paperitehtaan piiput.
 func _build_taxi_road() -> Node3D:
 	var r := Node3D.new()
 	r.position = TAXI_ROAD
@@ -1247,7 +1247,7 @@ func _build_taxi_road() -> Node3D:
 			B.mesh(r, B.boxm(Vector3(0.9, 0.12, 0.3)), Vector3(sx * 0.85, 6.0, z), Color(1.0, 0.9, 0.6))
 		for sx in [-14.0, 14.0]:
 			B.mesh(r, B.cyl(0.0, 2.2, 8.0, 7), Vector3(sx + randf_range(-3, 3), 4.0, z + randf_range(-6, 6)), Color(0.1, 0.22, 0.12))
-	# Raahen valot ja terästehtaan piiput horisontissa.
+	# Kajaanin valot ja paperitehtaan piiput horisontissa.
 	for i in 12:
 		B.box(r, Vector3(8, randf_range(6, 16), 8), Vector3(-50 + i * 9, 5, -380), Color(0.25, 0.25, 0.3), false)
 	for x in [-20.0, -8.0, 15.0]:

@@ -92,7 +92,7 @@ func run() -> void:
 	for f in firsts.duplicate():
 		if f == "matkaopas" or String(f).begins_with("retki_") or String(f).ends_with("_legenda"):
 			firsts.erase(f)
-	for k in ["hanhikivi", "pakkahuone", "peruskivi", "manamansalo"]:
+	for k in ["hanhikivi", "manamansalo"]:
 		main.get(k).heard = false
 
 	# 1. Ei opasta: B ei avaa, taksivalikossa valinta.
@@ -161,7 +161,7 @@ func run() -> void:
 		var price: String = "%s €" % main._eur(p.hinta)
 		if Retket.LISTA[p.id].lahto == "taksi" and (o.is_empty() or not price in String(o[0].text) or not String(p.nimi) in String(o[0].text)):
 			bad_price.append(p.id)
-		if p.hop_min != Retket.LISTA[p.id].hop_min:
+		if p.hop_min != Retket.tarjous(p.id).hop_min:
 			bad_price.append(p.id + " kesto")
 	stamps = pages.filter(func(p): return p.kayty).size()
 	var loaded := Matkaopas.sivut(Retket.LISTA, _reload_firsts(), _flag())

@@ -43,12 +43,12 @@ const SONG := [
 	[["Nor-", 4, 1], ["mi-", 5, 1], ["päi-", 7, 2], ["vä,", 9, 2], ["nor-", 7, 1], ["mi-", 5, 1], ["yyyy-", 4, 2], ["öö", 0, 4]],
 ]
 
-## Raahen Kapteenin Kellarin kappale "Ruukin valot" (oma sävellys, raahelaisittain).
+## Kajaanin Kapteenin Kellarin kappale "Joen valot" (oma sävellys).
 const SONG_RAAHE := [
-	[["Ruu-", 4, 1], ["kin", 4, 1], ["va-", 5, 1], ["lot", 7, 2], ["syt-", 7, 1], ["tyy", 5, 1], ["yö-", 4, 2], ["hön", 2, 3]],
-	[["Pek-", 4, 1], ["ka", 5, 1], ["to-", 7, 2], ["ril-", 5, 1], ["la", 4, 1], ["vah-", 2, 1], ["tii", 4, 1], ["merta", 0, 3]],
-	[["Skoo-", 7, 1], ["li,", 7, 1], ["ka-", 9, 2], ["ve-", 7, 1], ["rit,", 11, 1], ["Kel-", 9, 1], ["la-", 7, 2], ["rissa", 5, 3]],
-	[["Raa-", 4, 1], ["hen", 5, 1], ["yö", 7, 2], ["on", 9, 2], ["te-", 7, 1], ["rästä", 5, 1], ["ja", 4, 2], ["laulua", 0, 4]],
+	[["Jo-", 4, 1], ["en", 4, 1], ["va-", 5, 1], ["lot", 7, 2], ["syt-", 7, 1], ["tyy", 5, 1], ["yö-", 4, 2], ["hön", 2, 3]],
+	[["Lin-", 4, 1], ["nan", 5, 1], ["rau-", 7, 2], ["ni-", 5, 1], ["ot", 4, 1], ["vah-", 2, 1], ["tii", 4, 1], ["jokea", 0, 3]],
+	[["Kip-", 7, 1], ["pis,", 7, 1], ["ka-", 9, 2], ["ve-", 7, 1], ["rit,", 11, 1], ["Kel-", 9, 1], ["la-", 7, 2], ["rissa", 5, 3]],
+	[["Kaa-", 4, 1], ["ja-", 5, 1], ["nin", 7, 2], ["yö", 9, 2], ["on", 7, 1], ["tuu-", 5, 1], ["len", 4, 2], ["laulua", 0, 4]],
 ]
 
 var drunk := 0.0

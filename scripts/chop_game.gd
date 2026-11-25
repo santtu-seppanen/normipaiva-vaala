@@ -42,7 +42,7 @@ const LINES := {
 	"edge": [["raimo", "Keskelle, keskelle! Ei reunalle."], ["veikko", "Pölkky on isompi ku luulet."],
 		["raimo", "Reunalla ei pysy mikään. Kysy vaikka Pekalta."]],
 	"no_pile": [["", "Pölkyt on tuossa läjässä. Oikealla."], ["veikko", "Läjästä otetaan, ei ilmasta."]],
-	"clean": [["raimo", "Kunnon isku! Halki ku Raahen karateklubi."], ["veikko", "Nyt tuli halkoja."],
+	"clean": [["raimo", "Kunnon isku! Halki ku Kajaanin karateklubi."], ["veikko", "Nyt tuli halkoja."],
 		["raimo", "Siinä on miestä."], ["veikko", "Kuivaa koivua. Halkeaa ku ajatus."],
 		["", "No nyt! Tuosta tulee hyvä tuli."]],
 	"perfect": [["raimo", "Ristiin halki yhellä iskulla! Tuota ei oo nähty sitte -78."],

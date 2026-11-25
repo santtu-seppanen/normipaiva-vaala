@@ -12,9 +12,9 @@ if [ ${#KOHTAUKSET[@]} -eq 0 ]; then
     pekkakyyti taxitest taxistand taxipaapeli lappupekka lappupekka2 tarina tarinamyynti mummot mummotesti mummokeppi
     vaino wife hedgeclose pensasaita karaokeaito kirppismyynti kauppalista kauppapalautus kauppaovi maksamatta
     junttikierto juntti seppo mirkku mirkku_loppu sinikka sinikkatehtava poliisi tractor mokkiratsia mokkihotelli
-    siitarihotelli mokkisiitari mokkisiitaritappelu mokkikaatuminen mokkijuhannus junamatka asema satama vanhaherra
-    hanhikivi pakkahuone peruskivi kuvakirkko tietokonemuseo karhut hiidenportti kajaani kalajoki raate pyhakoski
-    wanharaahe manamansalo kalalampi ronttonen valentinvaala uutiset rasvanappi pekka kuutonen yo kello)
+    siitarihotelli mokkisiitari mokkisiitaritappelu mokkikaatuminen mokkijuhannus junamatka asema satama
+    hanhikivi kuvakirkko tietokonemuseo karhut hiidenportti kajaani kalajoki raate pyhakoski
+    manamansalo kalalampi ronttonen valentinvaala uutiset rasvanappi pekka kuutonen yo kello)
 fi
 export GODOT_AIKARAJA="${GODOT_AIKARAJA:-150}"
 for k in "${KOHTAUKSET[@]}"; do

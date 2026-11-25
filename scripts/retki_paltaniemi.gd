@@ -1,5 +1,5 @@
 extends Node3D
-## Paltaniemen kuvakirkko (retket.gd "paltaniemi"): taskukohtaus kuten retki_pakkahuone.gd. Kävely player_walker.gd:llä.
+## Paltaniemen kuvakirkko (retket.gd "paltaniemi"): taskukohtaus kuten retki_hanhikivi.gd. Kävely player_walker.gd:llä.
 ## Kirkon sisus: penkkirivit, alttari, saarnastuoli ja takaseinällä kolme maalausta. Maalauksille E avaa piilokuvaetsinnän
 ## (kuvakirkko_game.gd, main.gd käynnistää). Suntio kertoo kirkosta. Faktat (1700-luvun maalaukset, Kajaanin Paltaniemi) "sanotaan"-muodossa,
 ## tarkistettava; maalaukset ovat tyyliteltyjä, eivät kopioita.

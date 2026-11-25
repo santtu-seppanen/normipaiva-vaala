@@ -73,7 +73,7 @@ const SIIMA_CUT := 0.3     # siimaleikkuri katkaisee siiman nykäisyssä
 const SIIMA_SEEN := 0.15   # isäntä huomaa nykäisyn (kasvaa joka nykäisyllä ja humalassa)
 const LINES := ["Kolikko pesään ja sormella liipaisimesta. Pajatso ei tykkää raakuudesta.",
 	"Seiskan rako keskellä. Tapit on taivutettu niin, ettei sinne kukaan osu.",
-	"Kuulemma Raahessa joku osui seiskaan kolme kertaa samana iltana."]
+	"Kuulemma Kajaanissa joku osui seiskaan kolme kertaa samana iltana."]
 
 var money := 10.0
 var coins := -1            # euron kolikot (tasku, voittokouru ja vaihtokoneen kuppi; osa rahoista); -1 = alussa rahoista

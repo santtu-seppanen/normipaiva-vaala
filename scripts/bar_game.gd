@@ -1,5 +1,5 @@
 extends Node3D
-## Raahen baari: kädenvääntö terästehtaan Teron kanssa. A ja D vuorotellen tasaiseen tahtiin vääntää
+## Kajaanin baari: kädenvääntö paperitehtaan Teron kanssa. A ja D vuorotellen tasaiseen tahtiin vääntää
 ## kättä omalle puolelle, Tero vääntää vastaan kasvavin aalloin. Liian hätäinen räpellys ja väärä nappi
 ## eivät auta. Voittaja on se, jonka puolelle käsi kaatuu (tai joka johtaa ajan loppuessa).
 ## Häviäjä tarjoaa kierroksen. finished(won) lopuksi; kutsuja poistaa solmun.
@@ -26,7 +26,7 @@ const CURL := 1.4  # sormien taivutus nivelessä (rad)
 const CURL_JOINT := [1.0, 0.9, 0.45]  # tyvi-, keski- ja kärkinivelen osuus taivutuksesta
 const HAND_TILT := 0.87  # kämmenen kallistus vastustajaa kohti (50°)
 const THUMB_CURL := 0.9  # peukalon taivutus vastustajan peukalon yli
-const TERO_LINES := ["Hnnngh!", "Vaalasta vai? Heh.", "Terästehtaalla nostellaan isompia!", "Nyt se lähtee!"]
+const TERO_LINES := ["Hnnngh!", "Vaalasta vai? Heh.", "Paperikoneella nostellaan isompia!", "Nyt se lähtee!"]
 
 var _phase := "intro"  # intro | count | wrestle | result
 var _t := 0.0
@@ -58,7 +58,7 @@ func _ready() -> void:
 	_cam.current = true
 	_build_hud()
 	_title.text = "RAAHEN BAARI"
-	_info.text = "Terästehtaan Tero haastaa kädenvääntöön. Häviäjä tarjoaa kierroksen.\n" \
+	_info.text = "Paperitehtaan Tero haastaa kädenvääntöön. Häviäjä tarjoaa kierroksen.\n" \
 		+ "Vuorottele %s ja %s tasaiseen tahtiin. Räpellys ei auta.\n\n%s Tartu Teron kättä" % [
 			Settings.action_key("left"), Settings.action_key("right"), Settings.cap("interact")]
 	_update_arms()

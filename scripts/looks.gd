@@ -91,7 +91,7 @@ static func restyle_player(c: Node3D) -> void:
 		add_cap(c)
 
 
-## Lauantain Raahen jätkät Siitarin pajatsolla (siitari_interior.gd, fight.gd "raahelainen"): takatukka ja
+## Lauantain Kajaanin jätkät Siitarin pajatsolla (siitari_interior.gd, fight.gd "raahelainen"): takatukka ja
 ## farkkuliivi, toisella hevirokkipaita ja parta.
 const RAAHEN_JATKAT := [
 	{"shirt": Color(0.36, 0.48, 0.66), "pants": Color(0.08, 0.08, 0.1), "shoes": Color(0.92, 0.92, 0.9), "shoe": "lenkkari", "hair": "Hair_Long",
@@ -158,7 +158,7 @@ const JEMMARI := {
 	"shirt": Color(0.2, 0.3, 0.55), "pants": Color(0.2, 0.3, 0.55), "shoes": Color(0.12, 0.1, 0.08),
 	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.4, 0.3), "beard": true, "height": 1.84, "skin": Color(1.0, 0.85, 0.78), "belly": 0.8, "bulk": 0.35, "shoulders": 0.3,
 }
-## Taksikuski ja Raahen baarin kädenvääntäjä (terästehtaan duunari).
+## Taksikuski ja Kajaanin baarin kädenvääntäjä (paperitehtaan duunari).
 const TAXI_DRIVER := {
 	"shirt": Color(0.9, 0.9, 0.88), "pants": Color(0.12, 0.12, 0.14), "shoes": Color(0.08, 0.08, 0.08),
 	"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.6, 0.58, 0.55), "height": 1.76, "belly": 0.5,
@@ -1323,7 +1323,7 @@ static func add_army_uniform(c: Node3D) -> void:
 	B.mesh(belt, B.boxm(Vector3(0.05, 0.03, 0.012)), Vector3(0, 0, -0.231), brass.darkened(0.25))
 	c.attach("spine_01", belt, Vector3(0, -0.04, 0.0))
 	# Punainen käsivarsinauha vasempaan olkavarteen, nauhassa valkoinen pyöreä laatta olkavarren ulkosivulla ja siinä
-	# Raahen karateklubin tunnus.
+	# Kajaanin karateklubin tunnus.
 	# Lepoasennossa (T) vasen käsi osoittaa -X:ään: nauhan akseli X:n suuntaan, ulkosivu (+Y) kääntyy käden
 	# laskiessa sivulle.
 	var arm := Node3D.new()
@@ -1332,7 +1332,7 @@ static func add_army_uniform(c: Node3D) -> void:
 	arm.add_child(band2)
 	B.mesh(band2, B.cyl(0.068, 0.068, 0.075, 18), Vector3.ZERO, Color(0.72, 0.06, 0.06))
 	B.mesh(arm, B.cyl(0.03, 0.03, 0.006, 20), Vector3(0, 0.069, 0), Color(0.96, 0.95, 0.92))
-	# Raahen karateklubin tunnus: kaksi mustaa karatevyötä vinoristissä ja solmu keskellä.
+	# Kajaanin karateklubin tunnus: kaksi mustaa karatevyötä vinoristissä ja solmu keskellä.
 	var emblem := Node3D.new()
 	emblem.position = Vector3(0, 0.0725, 0)
 	arm.add_child(emblem)

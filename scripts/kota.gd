@@ -42,7 +42,7 @@ const STORIES := [
 	[["raimo", "Tässä kodassa on enemmän kieltokylttejä kuin halkoja."],
 		["raimo", "Yhdistyksen puheenjohtaja teki niitä koko talven, kun ei ollut muuta tekemistä."],
 		["veikko", "Viimeisin kieltää kieltokylttien kieltämisen. Siinä on logiikkaa."]],
-	[["veikko", "Raahen karateklubin perustaja kävi täälläkin."],
+	[["veikko", "Kajaanin karateklubin perustaja kävi täälläkin."],
 		["veikko", "Yritti pilkkoa halon paljaalla kädellä. HAI-JAAH!"],
 		["raimo", "Käsi oli kipsissä kuusi viikkoa. Halko on vieläkin ehjä. Tuolla vajassa muistona."]],
 	[["raimo", "Anna-Liisa näki kerran tuolla järvellä joutsenen."],

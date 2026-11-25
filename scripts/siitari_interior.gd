@@ -20,7 +20,7 @@ const STAGE := Rect2(-8.0, 1.2, 3.6, 4.3)  # karaokelava vasemmassa etunurkassa
 const DANCE := Vector3(-2.6, 0, 3.2)       # tanssilattian keskikohta lavan edessä
 ## Toimintopisteet: id -> [paikka, vihje]. Sinikan paikka päivittyy (tanssilattialla eri kohdassa).
 var spot := ""  # lähin toimintopiste (main.gd näyttää puhuttaville puhevihjeen)
-## Lauantaina pajatsolla Raahen jätkät (main.gd asettaa ennen enter-kutsua): pelaavat, kiroilevat ja haastavat
+## Lauantaina pajatsolla Kajaanin jätkät (main.gd asettaa ennen enter-kutsua): pelaavat, kiroilevat ja haastavat
 ## riitaa; pajatsolla E avaa riidan (main.gd), tappelu Siitarin pihalla (fight.gd).
 var raahe_on := false
 var _raahe: Array[Node3D] = []
@@ -34,7 +34,7 @@ const HEDELMA_LINES := ["Kirsikka, kirsikka... ja sitruuna. Voi että!", "Lukits
 const HEDELMA_AT := [[Vector3(1.4, 0, -4.35), Vector3(0, 0, -1)], [Vector3(2.15, 0, -4.05), Vector3(-0.8, 0, -0.6)]]
 const HEDELMA_AWAY := [[Vector3(0.9, 0, 2.3), Vector3(1, 0, 0.2)], [Vector3(1.0, 0, 3.2), Vector3(1, 0, -0.2)]]
 const RAAHE_LINES := ["Perkele, taas meni ohi!", "Tää kone on viritetty, sanon mää!", "Mitä sää siinä tuijotat?",
-	"Ei oo sun vuoro, äijä. Me pelataan tätä koko ilta.", "Raahessa on paremmat pajatsot.", "Anna sitä kolikkoa, Make!"]
+	"Ei oo sun vuoro, äijä. Me pelataan tätä koko ilta.", "Kajaanissa on paremmat pajatsot.", "Anna sitä kolikkoa, Make!"]
 var spots := {
 	"ovi": [Vector3(7.2, 0, 3.4), "[E] Ulos ja mopolla takaisin Paapeliin"],
 	"tiski": [Vector3(-4.2, 0, -3.3), "[E] Tilaa baaritiskiltä"],
@@ -131,7 +131,7 @@ func enter() -> void:
 	say(_bartender, "Iltaa! Tervetuloa Siitariin.")
 
 
-## Raahen jätkät pajatson ääreen tai pois (raahe_on).
+## Kajaanin jätkät pajatson ääreen tai pois (raahe_on).
 func _apply_raahe() -> void:
 	if raahe_on and _raahe.is_empty():
 		var spots_r := [[Vector3(6.6, 0, -4.05), Vector3(0, 0, -1)], [Vector3(7.6, 0, -3.5), Vector3(-0.8, 0, -0.6)]]
@@ -284,7 +284,7 @@ func _process(delta: float) -> void:
 				who.play("Sitting_Idle", 0.3)
 			elif not (who == _singer and _singing > 0.0):
 				who.play("Idle", 0.3)
-	# Raahen jätkät kiroilevat pajatsolle ja huutelevat (lauantaisin).
+	# Kajaanin jätkät kiroilevat pajatsolle ja huutelevat (lauantaisin).
 	if not _raahe.is_empty():
 		_raahe_t -= delta
 		if _raahe_t <= 0.0:
@@ -358,7 +358,7 @@ func _process(delta: float) -> void:
 		return
 	hint = spots[best][1]
 	if best == "pajatso" and raahe_on:
-		hint = "[E] Raahen jätkät pajatsolla: \"Ei oo sun vuoro, äijä!\""
+		hint = "[E] Kajaanin jätkät pajatsolla: \"Ei oo sun vuoro, äijä!\""
 	if best == "hedelmapeli" and hedelma_busy:
 		hint = "[E] Seurue pelaa hedelmäpeliä: kysy vuoroa"
 	if not Input.is_action_just_pressed("interact") or Engine.get_process_frames() == _enter_frame:

@@ -1,5 +1,5 @@
 extends Node3D
-## Manamansalon muistokirkko ja hautausmaasaari (retket.gd "manamansalo"): taskukohtaus kuten retki_rojuniemi.gd. Kävely player_walker.gd:llä.
+## Manamansalon muistokirkko ja hautausmaasaari (retket.gd "manamansalo"): taskukohtaus kuten retki_hanhikivi.gd. Kävely player_walker.gd:llä.
 ## Legenda (manamansalo_legenda.gd, main.gd): `legenda` asetetaan ennen enter()iä, ja kivijalan kynttilä seuraa sen tilaa.
 ## Faktat (hautausmaasaari, Kainuun ensimmäinen kirkko 1559, nimen "kuolemansaari" tulkinta) "sanotaan"-muodossa, tarkistettava.
 ## Paikallinen -Z = Oulujärvi (takaseinä), +Z = tie ja parkki (kamera). Kirkko on x -3, hautausmaa x 3..13.

@@ -37,7 +37,8 @@ static func sivut(lista: Dictionary, firsts: Array, flag: Callable) -> Array:
 		var r: Dictionary = lista[id]
 		var kayty: bool = ("retki_" + id) in firsts
 		var ehto: String = "first:retki_" + id + ("|" + String(r.kuultu) if r.has("kuultu") else "")
-		out.append({"id": id, "nimi": r.nimi, "lahto": r.lahto, "hop_min": r.hop_min, "hinta": r.hinta,
+		var tarjous: Dictionary = Retket.tarjous(id) if Retket.LISTA.has(id) else r  # halvempi hinta (kesto mukana), sama kuin taksivalikossa
+		out.append({"id": id, "nimi": r.nimi, "lahto": r.lahto, "hop_min": tarjous.hop_min, "hinta": tarjous.hinta,
 			"kuvaus": String(r.get("opas", r.get("sub", ""))), "tiedossa": Quests.check(ehto, firsts, flag), "kayty": kayty})
 	return out
 
@@ -317,9 +318,6 @@ func _dest_page(pg: Rect2, p: Dictionary, n: int) -> void:
 	y += 16
 	var facts := [["taksi", LAHTO.get(p.lahto, String(p.lahto))], ["kello", "%d min suuntaansa" % int(p.hop_min)],
 		["kolikko", "%s € meno-paluu" % _eur(p.hinta)]]
-	if Retket.LISTA.has(String(p.id)):
-		var vo: Dictionary = Retket.tarjous(String(p.id), true)
-		facts.append(["taksi", "Vaalasta: %d min, %s € meno-paluu" % [int(vo.hop_min), _eur(vo.hinta)]])
 	for f in facts:
 		_icon(f[0], Vector2(x0 + 11, y + 10))
 		draw_string(font, Vector2(x0 + 30, y + 16), f[1], HORIZONTAL_ALIGNMENT_LEFT, tw - 30, 17, INK)

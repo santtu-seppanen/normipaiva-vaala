@@ -1,11 +1,10 @@
 extends Node3D
-## Raahen baari: Kapteenin Kulma ja Kellari (Kirkkokatu 32, Kirkkokadun ja kävelykadun kulma, Raahe).
+## Kajaanin baari: Kapteenin Kulma ja Kellari (Kirkkokatu 32, Kirkkokadun ja kävelykadun kulma, Kajaani; tiedostonimi historiallinen).
 ## Erillinen tasku kuten Siitari: ylhäällä Kulma (isot ikkunat kävelykadulle ja Kirkkokadulle, kesäterassi,
-## baaritiski merihenkisine koristeineen: ruori, pelastusrengas, laivataulu Raahen purjelaivojen ajoilta ja kuva
-## Pekkatorin Brahen patsaasta), illan pubivisa, ikkunapöydässä vanha kapteeni ja terästehtaan porukka
+## baaritiski merihenkisine koristeineen: ruori, pelastusrengas, tervaveneiden aikataulu Kajaaninjoelta ja kuva
+## Kajaanin perustajan Brahen patsaasta), illan pubivisa, ikkunapöydässä vanha kapteeni ja paperitehtaan porukka
 ## yövuoron jälkeen (Tero haastaa kädenvääntöön). Portaat alas Kapteenin Kellariin (ent. Kajuutta): karaoke,
-## pyöreät "kajuutan" ikkunat, köydet ja ankkuri. Puhe on raahelaista: ruotsalaisperäiset murresanat (räknätä,
-## skooli, kööki, talriikki, retari, seeli) ja ruukin vuorotyö.
+## pyöreät "kajuutan" ikkunat, köydet ja ankkuri. Puhe on kainuulaista murretta (mää, sää) ja paperitehtaan vuorotyötä.
 ## Kävely player_walker.gd:llä ylhäältä kuvattuna; toiminnot acted-signaalilla (tiski, kädenvääntö, visa,
 ## karaoke main.gd:ssä), ulko-ovelta exited (taksi kotiin).
 ## Paikallinen -Z = takaseinä (tiski), +Z = kävelykatu (kamera), -X = Kirkkokatu. Kellari on taskussa sivussa (CELLAR).
@@ -25,7 +24,7 @@ var spots := {
 	"ovi": [Vector3(-8.2, 0, 4.2), "[E] Ulos Kirkkokadulle: taksi mökille"],
 	"tiski": [Vector3(0.2, 0, -3.0), "[E] Tilaa tiskiltä"],
 	"tero": [Vector3(4.2, 0, 1.6), "[E] Haasta Tero kädenvääntöön (häviäjä tarjoaa)"],
-	"ruukki": [Vector3(6.4, 0, 0.0), "[E] Juttele ruukin porukan kanssa"],
+	"ruukki": [Vector3(6.4, 0, 0.0), "[E] Juttele paperitehtaan porukan kanssa"],
 	"kapteeni": [Vector3(-6.0, 0, 1.4), "[E] Juttele kapteenin kanssa"],
 	"visa": [Vector3(-1.6, 0, 2.6), "[E] Osallistu illan pubivisaan"],
 	"alas": [Vector3(7.8, 0, 4.0), "[E] Portaat alas Kapteenin Kellariin (karaoke)"],
@@ -35,24 +34,24 @@ var spots := {
 	"kellari_porukka": [CELLAR + Vector3(2.4, 0, 1.0), "[E] Juttele karaokeporukan kanssa"],
 }
 const BARTENDER_LINES := ["Mitäs laitetaan? Hanasta tullee kaikki mitä tarviit.",
-	"Illalla on visa. Tuu räknäämään pisteitä!", "Kapteeni istuu tuossa ikkunan vieressä joka päivä, se on sen paikka.",
+	"Illalla on visa. Tuu laskemaan pisteitä!", "Kapteeni istuu tuossa ikkunan vieressä joka päivä, se on sen paikka.",
 	"Kellarissa lauletaan, täällä ylhäällä vaan puhutaan. Ja juuaan.", "Kesällä terassi on täynnä, koko kävelykatu kattoo.",
-	"Ruukin porukka tullee aina vuoronvaihdon jälkeen.", "Skooli vaan, mutta lasit takasin tiskille, ei talriikeille."]
-const RUUKKI_LINES := ["Yövuoro takana, nyt mennää!", "Masuunilla oli taas kuuma. Ei siellä tarvii saunaa.",
-	"Kolmivuorossa ei tiiä mikä päivä on. Kalenterista räknätään.", "Skooli! Seuraavan vuoron puolesta.",
-	"Tehtaan piippu savuaa, Raahessa kaikki hyvin.", "Tero vääntää kättä joka perjantai. Ei sitä kukaan oo voittanu... melkein.",
-	"Ko Ruukilta pääsee, niin tänne. Ko täältä pääsee, niin Ruukille.", "Vaalasta vai? No, istu vaan, naapuri."]
-const KAPTEENI_LINES := ["Raahe oli aikoinaan Suomen suurin laivakaupunki. Retarit räknäs rahaa ko roskaa.",
-	"Ko mää olin nuori, nostettiin seelit ja lähettiin Lontooseen asti.", "Pekka seisoo torilla ja kattoo merelle. Se tietää, mistä tää kaupunki tullee.",
+	"Paperitehtaan porukka tullee aina vuoronvaihdon jälkeen.", "Kippis vaan, mutta lasit takasin tiskille, ei pöydille unohtumaan."]
+const RUUKKI_LINES := ["Yövuoro takana, nyt mennää!", "Paperikoneella oli taas kuuma. Ei siellä tarvii saunaa.",
+	"Kolmivuorossa ei tiiä mikä päivä on. Kalenterista katotaan.", "Kippis! Seuraavan vuoron puolesta.",
+	"Tehtaan piippu savuaa, Kajaanissa kaikki hyvin.", "Tero vääntää kättä joka perjantai. Ei sitä kukaan oo voittanu... melkein.",
+	"Ko tehtaalta pääsee, niin tänne. Ko täältä pääsee, niin tehtaalle.", "Vaalasta vai? No, istu vaan, naapuri."]
+const KAPTEENI_LINES := ["Kajaanijoella kulki ennen tervaveneitä, ja niitä oli jonoksi asti. Tervaa riitti ko roskaa.",
+	"Ko mää olin nuori, lähettiin veneellä Oulun satamaan asti.", "Linnan rauniot seisoo joen saaressa ja kattoo virtaan. Ne tietää, mistä tää kaupunki tullee.",
 	"Tää kellari oli ennen Kajuutta. Siellä laulettiin merimiesvalssia, ei mitään iskelmää.",
-	"Skooli, poika! Merellä ei räknätä tunteja, vaan aaltoja.", "Vanhassa Raahessa joka talossa oli kööki ja kammari, ja retarilla sali.",
+	"Kippis, poika! Joella ei lasketa tunteja, vaan koskia.", "Vanhassa Kajaanissa joka talossa oli keittiö ja kamari, ja kauppiaalla sali.",
 	"Kapteenin kulma, kapteenin paikka. Mää istun tässä vaikka myrsky tulis."]
-const KELLARI_LINES := ["Kellarissa on Raahen paras karaoke, sanoo kaikki.", "Laula sinäkin! Täällä ei kukaan räknää nuotteja.",
-	"Ruukin Raija laulo eilen kolme kertaa saman biisin.", "Kajuutan aikaan täällä oli tanssit joka lauantai.",
-	"Skooli laulajalle!"]
+const KELLARI_LINES := ["Kellarissa on Kajaanin paras karaoke, sanoo kaikki.", "Laula sinäkin! Täällä ei kukaan laske nuotteja.",
+	"Tehtaan Raija laulo eilen kolme kertaa saman biisin.", "Kajuutan aikaan täällä oli tanssit joka lauantai.",
+	"Kippis laulajalle!"]
 const VIEW_DIST := 9.0
-const SINGER_LINES := ["♪ Ruukin valot syttyy yöhön... ♪", "♪ Pekka torilla vahtii, merelle kattoo... ♪",
-	"♪ Seelit ylös, retari huutaa... ♪", "♪ Skooli, kaverit, Kellarissa... ♪"]
+const SINGER_LINES := ["♪ Joen valot syttyy yöhön... ♪", "♪ Linnan rauniot vahtii jokea... ♪",
+	"♪ Tervavene lipuu, kuski huutaa... ♪", "♪ Kippis, kaverit, Kellarissa... ♪"]
 
 signal exited
 signal acted(kind: String)
@@ -259,9 +258,9 @@ func from_stage(cheer: bool, quiet := false) -> void:
 	if cheer:
 		for s in _kellari:
 			s.play("Sitting_Talking", 0.2)
-		say(_kellari[0], "Skooli! Vielä toinen!")
+		say(_kellari[0], "Kippis! Vielä toinen!")
 	else:
-		say(_kellari[1], "No... ei sitä kaikki voi olla Ruukin Raijoja.")
+		say(_kellari[1], "No... ei sitä kaikki voi olla tehtaan Raijoja.")
 
 
 # --- Rakennus ---------------------------------------------------------------------
@@ -323,7 +322,7 @@ func _build_kulma() -> void:
 	_wall(Vector2(HALF.x, -HALF.y), Vector2(HALF.x, HALF.y), WALL_H, panel)
 	_wall(Vector2(-HALF.x, -HALF.y), Vector2(-HALF.x, HALF.y), 1.0, panel, WALL_H)  # ikkunaseinä ja ovi (E vie ulos)
 	_wall(Vector2(-HALF.x, HALF.y), Vector2(HALF.x, HALF.y), 0.6, panel, WALL_H)
-	# Isot ikkunat: karmit kävelykadun puolella ja Kirkkokadun puolella; ikkunoista näkyy ilta-Raahe.
+	# Isot ikkunat: karmit kävelykadun puolella ja Kirkkokadun puolella; ikkunoista näkyy ilta-Kajaani.
 	for wx in [-6.0, -2.0, 2.0, 6.0]:
 		B.mesh(self, B.boxm(Vector3(3.4, 0.08, 0.12)), Vector3(wx, 0.62, HALF.y), Color(0.9, 0.88, 0.8))
 	for wz in [-3.5, -0.5, 2.0]:
@@ -331,7 +330,7 @@ func _build_kulma() -> void:
 	B.mesh(self, B.boxm(Vector3(0.1, 2.2, 1.3)), Vector3(-HALF.x + 0.02, 1.1, 4.25), Color(0.25, 0.18, 0.1))  # ulko-ovi
 	var ulos := B.label(self, "ULOS · KIRKKOKATU", Vector3(-HALF.x + 0.2, 2.45, 4.25), 30, Color(0.3, 1.0, 0.4))
 	ulos.rotation.y = PI / 2.0
-	# Kadut ikkunoiden takana: kävelykadun kiveys ja Kirkkokadun asfaltti, vastapäätä vanhan Raahen puutaloja.
+	# Kadut ikkunoiden takana: kävelykadun kiveys ja Kirkkokadun asfaltti, vastapäätä vanhan Kajaanin puutaloja.
 	B.mesh(self, B.boxm(Vector3(HALF.x * 2.0 + 8.0, 0.02, 7.0)), Vector3(-2.0, 0.01, HALF.y + 3.5), Color(0.55, 0.52, 0.48))
 	B.mesh(self, B.boxm(Vector3(7.0, 0.02, HALF.y * 2.0 + 8.0)), Vector3(-HALF.x - 3.5, 0.0, 2.0), Color(0.22, 0.22, 0.24))
 	for i in 4:
@@ -374,9 +373,9 @@ func _build_kulma() -> void:
 	bl.outline_size = 6
 	B.mesh(self, B.boxm(Vector3(1.6, 1.0, 0.04)), Vector3(-3.6, 2.0, -HALF.y + 0.12), Color(0.55, 0.42, 0.2))
 	B.mesh(self, B.boxm(Vector3(1.45, 0.85, 0.05)), Vector3(-3.6, 2.0, -HALF.y + 0.13), Color(0.35, 0.5, 0.65))
-	B.label(self, "Raahelainen parkki\nlähtee Lontooseen 1870", Vector3(-3.6, 2.0, -HALF.y + 0.17), 18, Color(0.98, 0.95, 0.85))
+	B.label(self, "Tervaveneet\nKajaani–Oulu", Vector3(-3.6, 2.0, -HALF.y + 0.17), 18, Color(0.98, 0.95, 0.85))
 	B.mesh(self, B.boxm(Vector3(0.7, 0.9, 0.04)), Vector3(3.6, 2.1, -HALF.y + 0.12), Color(0.15, 0.12, 0.1))
-	B.label(self, "PEKKA\nPekkatori 1888", Vector3(3.6, 2.1, -HALF.y + 0.16), 18, Color(0.95, 0.9, 0.75))
+	B.label(self, "BRAHE\nKajaani 1651", Vector3(3.6, 2.1, -HALF.y + 0.16), 18, Color(0.95, 0.9, 0.75))
 	B.mesh(self, B.boxm(Vector3(1.2, 1.4, 0.05)), Vector3(HALF.x - 0.12, 1.6, -2.0), Color(0.08, 0.1, 0.08), Vector3(0, 90, 0))
 	var chalk := B.label(self, "JOKA ILTA\nPUBIVISA!\nVisajuoma\n& palkintoja", Vector3(HALF.x - 0.18, 1.6, -2.0), 20, Color(0.95, 0.95, 0.9))
 	chalk.rotation.y = -PI / 2.0
@@ -405,7 +404,7 @@ func _build_kulma() -> void:
 		B.mesh(self, B.cyl(0.1, 0.12, 0.28, 8), Vector3(lx, 2.55, -HALF.y + 0.3), brass)
 		var lamp := B.mesh(self, B.sphere(0.08, 8), Vector3(lx, 2.5, -HALF.y + 0.3), Color.WHITE)
 		lamp.material_override = B.unshaded(Color(1.0, 0.85, 0.5))
-	# Pöydät: kapteenin ikkunapöytä, ruukin porukan pöytä (Teron kädenvääntöpöytä), visapöytä ja pari muuta.
+	# Pöydät: kapteenin ikkunapöytä, paperitehtaan porukan pöytä (Teron kädenvääntöpöytä), visapöytä ja pari muuta.
 	for t in [Vector3(-7.0, 0, 1.4), Vector3(5.2, 0, 0.6), Vector3(-1.6, 0, 1.4), Vector3(-4.2, 0, -1.4), Vector3(1.6, 0, 3.4)]:
 		_table(t)
 	for ch in [Vector3(-7.8, 0, 1.4), Vector3(-6.2, 0, 1.4), Vector3(5.2, 0, -0.2), Vector3(4.4, 0, 0.6), Vector3(6.0, 0, 0.6),

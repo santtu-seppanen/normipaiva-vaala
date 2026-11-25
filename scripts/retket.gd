@@ -11,12 +11,8 @@ extends RefCounted
 
 const RetkiLampi := preload("res://scripts/retki_lampi.gd")
 const RetkiHanhikivi := preload("res://scripts/retki_hanhikivi.gd")
-const RetkiPakkahuone := preload("res://scripts/retki_pakkahuone.gd")
-const RetkiRojuniemi := preload("res://scripts/retki_rojuniemi.gd")
 const RetkiManamansalo := preload("res://scripts/retki_manamansalo.gd")
-const RetkiWanharaahe := preload("res://scripts/retki_wanharaahe.gd")
 const RetkiPaltaniemi := preload("res://scripts/retki_paltaniemi.gd")
-const RetkiVanhaherra := preload("res://scripts/retki_vanhaherra.gd")
 const RetkiKuhmo := preload("res://scripts/retki_kuhmo.gd")
 const RetkiHiidenportti := preload("res://scripts/retki_hiidenportti.gd")
 const RetkiPyhakoski := preload("res://scripts/retki_pyhakoski.gd")
@@ -43,24 +39,6 @@ const LISTA := {
 		"hop_min": 35.0, "hinta": 14.0, "tasku": RetkiHanhikivi, "sammuit": "Koskipuiston rantapenkille Hourunkosken kohinaan",
 		"opas": "Pyhäjoen Koskipuistossa kohisee Hourunkoski, ja rannalla on Hanhikivi. Kivestä kerrotaan monta juttua, sanotaan, eikä kukaan tiedä, mikä niistä on totta. Puistossa on hyvä kävellä.", "kuultu": "first:hanhikivi_legenda",
 	},
-	"pakkahuone": {
-		"nimi": "Raahen Pakkahuoneen museoon", "lahto": "taksi", "otsikko": "RAAHEEN",
-		"sub": "Taksi ajaa Raahen satamaan. Punainen Pakkahuone kohoaa rantaan.",
-		"lines": ["Museoon vai? Pakkahuone on Raahen vanhimpia taloja, sanotaan.", "Siellä on veistoksia 1600-luvulta. En oo koskaan käynyt.",
-			"Kuulemma sieltä on yksi ihan kadonnut. Tai en tiedä."],
-		"perilla": "Raahen Pakkahuone. Museo on auki, kuraattori on pöytänsä takana.",
-		"hop_min": 10.0, "hinta": 4.0, "tasku": RetkiPakkahuone, "sammuit": "Pakkahuoneen museon penkille veistosten keskelle",
-		"opas": "Punainen Pakkahuone Raahen rannassa on museo, sanotaan Suomen vanhimpia paikallismuseoita. Kokoelmassa on 1600-luvun veistoksia, ja kuraattori kertoo niistä mielellään.", "kuultu": "first:pakkahuone_legenda",
-	},
-	"rojuniemi": {
-		"nimi": "Rautaruukin Rojuniemeen (peruskivi)", "lahto": "taksi", "otsikko": "ROJUNIEMEEN",
-		"sub": "Taksi ajaa Raahen teollisuusalueelle. Piippu nousee tehtaan yllä.",
-		"lines": ["Ruukille vai? Peruskivi on portin vieressä, sanotaan.", "Kekkonen sen paljasti, kuulemma. Mä en ollut vielä syntynyt.",
-			"Vartija tietää kivestä enemmän. Se tietää kaikesta."],
-		"perilla": "Rautaruukin Rojuniemi. Peruskivi on aidan vieressä, vartija kopissaan.",
-		"hop_min": 10.0, "hinta": 4.0, "tasku": RetkiRojuniemi, "sammuit": "Rojuniemen rantakivelle",
-		"opas": "Rautaruukin Raahen terästehtaan peruskiven sanotaan paljastetun 1962. Kivi seisoo aidan vieressä, ja portin vartija tuntee paikan historian.", "kuultu": "first:peruskivi_legenda",
-	},
 	"manamansalo": {
 		"nimi": "Manamansalon muistokirkolle", "lahto": "taksi", "otsikko": "MANAMANSALOON",
 		"sub": "Taksi ajaa Vaalan taakse, tie 8823:lle. Oulujärvi välkkyy puiden välistä.",
@@ -70,15 +48,6 @@ const LISTA := {
 		"hop_min": 160.0, "hinta": 64.0, "tasku": RetkiManamansalo, "sammuit": "Manamansalon muistokirkon portaille",
 		"opas": "Oulujärven suurin saari. Kainuun ensimmäisen kirkon sanotaan rakennetun sinne 1559, ja saarta kutsutaan kuolemansaareksi. Muistokirkolla on opas, ja laiturilta kulkee lossi.", "kuultu": "first:manamansalo_legenda",
 	},
-	"wanharaahe": {
-		"nimi": "Raahen Wanhaan kaupunkiin (kävelykierros)", "lahto": "taksi", "otsikko": "WANHAAN RAAHEEN",
-		"sub": "Taksi ajaa Pekkatorille. Puutalot seisovat rivissä kuin postikortissa.",
-		"lines": ["Wanhaan Raaheen vai? Pekkatorilla on se Brahen patsas, sanotaan.", "Ota kamera mukaan. Ne vanhat ovet on kuulemma kuvauksen arvoisia.",
-			"Kävele rauhassa, ei siellä ole kiire. Tori on kivetty."],
-		"perilla": "Wanha Raahe. Brahen patsas Pekkatorilla ja puutalot rivissä.",
-		"hop_min": 10.0, "hinta": 4.0, "tasku": RetkiWanharaahe, "sammuit": "Pekkatorin penkille Brahen patsaan juurelle",
-		"opas": "Raahen vanha puutalokaupunki Pekkatorin ympärillä: Brahen patsas, vanhat ovet ja kapeat kujat. Kameralle riittää kuvattavaa, sanotaan.",
-	},
 	"paltaniemi": {
 		"nimi": "Paltaniemen kuvakirkkoon (Kajaani)", "lahto": "taksi", "otsikko": "PALTANIEMEEN",
 		"sub": "Taksi ajaa Kajaanin suuntaan. Oulujärven rannalla seisoo vanha puukirkko.",
@@ -87,15 +56,6 @@ const LISTA := {
 		"perilla": "Paltaniemen kuvakirkko. Seinät ovat maalauksia täynnä, suntio on alttarin luona.",
 		"hop_min": 200.0, "hinta": 80.0, "tasku": RetkiPaltaniemi, "sammuit": "Paltaniemen kirkon penkille maalausten alle",
 		"opas": "Oulujärven rannan puukirkko, jonka seinät sanotaan maalatun täyteen 1700-luvulla. Maalauksissa riittää katsottavaa, ja suntio kertoo kirkosta.",
-	},
-	"vanhaherra": {
-		"nimi": "Raahen satamaan (Vanha herra, sukellus)", "lahto": "taksi", "otsikko": "RAAHEN SATAMAAN",
-		"sub": "Taksi ajaa Raahen satamaan. Kruununmakasiini kohoaa laiturin takana ja vesi välkkyy.",
-		"lines": ["Satamaan vai? Kruununmakasiinissa on se vanha sukelluspuku, sanotaan maailman vanhin.", "Laiturilla pumpataan joskus ilmaa sukeltajalle. Hirveä homma.",
-			"Kapteeni kuulemma pudotti sinne kellonsa. Pohjassa on kaikenlaista."],
-		"perilla": "Raahen satama. Kruununmakasiini, vitriini ja laiturin ilmapumppu.",
-		"hop_min": 10.0, "hinta": 4.0, "tasku": RetkiVanhaherra, "sammuit": "Raahen laiturin pollarille pumpun viereen",
-		"opas": "Kruununmakasiinin vitriinissä on Vanha herra, sanotaan maailman vanhin säilynyt sukelluspuku. Laiturilla pumpataan joskus ilmaa sukeltajalle.",
 	},
 	"kuhmo": {
 		"nimi": "Kuhmon karhukätköön", "lahto": "taksi", "otsikko": "KUHMOON",
@@ -157,11 +117,11 @@ const LISTA := {
 ## Kohteiden id:t annetusta lähtöpaikasta rekisterin järjestyksessä.
 ## Hinta ja kesto lähtöpaikan mukaan, sama laskutapa molemmista: matka km x 1,05 min (pyöristys 5 min, vähintään 10 min) ja 0,40 €/min,
 ## meno-paluu. Vaalan väli 150 min / 60 € on mittapuu. LISTA:n hop_min ja hinta ovat Vaalan tolpan luvut (tämän laskun
-## tulos); Vaalasta lasketaan VAALASTA_KM:stä. Raahen baari: RAAHE_KM.
-const VAALASTA_KM := {"lampi": 145, "hanhikivi": 170, "pakkahuone": 140, "rojuniemi": 142, "manamansalo": 25, "wanharaahe": 140,
-	"paltaniemi": 65, "vanhaherra": 140, "kuhmo": 150, "hiidenportti": 110, "pyhakoski": 45, "kajaani": 75,
+## tulos); Vaalasta lasketaan VAALASTA_KM:stä. Jokaiselle kohteelle otetaan halvempi hinta: LISTA:n luku tai lasku (kesto kulkee hinnan mukana), esim. kalalampi 6 € / 15 min. Kajaanin baari: RAAHE_KM (nimi historiallinen).
+const VAALASTA_KM := {"lampi": 145, "hanhikivi": 170, "manamansalo": 25, 
+	"paltaniemi": 65, "kuhmo": 150, "hiidenportti": 110, "pyhakoski": 45, "kajaani": 75,
 	"kalajoki": 210, "raate": 130}
-const RAAHE_KM := {"vaala": 143}
+const RAAHE_KM := {"vaala": 75}  # Vaalasta Kajaanin baariin (kuten retki "kajaani")
 const MIN_PER_KM := 1.05
 const EUR_PER_MIN := 0.4
 
@@ -172,10 +132,13 @@ static func _laske(km: float) -> Dictionary:
 
 
 static func tarjous(id: String, _vaalasta := true) -> Dictionary:
-	var km: Dictionary = VAALASTA_KM
-	if not km.has(id):
-		return {"hop_min": LISTA[id].hop_min, "hinta": LISTA[id].hinta}
-	return _laske(float(km[id]))
+	var base := {"hop_min": LISTA[id].hop_min, "hinta": LISTA[id].hinta}
+	if not VAALASTA_KM.has(id):
+		return base
+	var calc := _laske(float(VAALASTA_KM[id]))
+	if calc.hinta < base.hinta or (calc.hinta == base.hinta and calc.hop_min < base.hop_min):
+		return calc
+	return base
 
 
 ## Raahen baarin taksi (Kapteenin Kulma) Vaalasta.
