@@ -7,7 +7,7 @@
 | Välilyönti | hyppy (jalan) / jarru (mopolla) |
 | Shift | juokse (jalan) |
 | E | toiminto (puhu, osta, ovet, poimi, aloita minipeli) |
-| F | nouse mopon selästä / takaisin mopolle (mopo jää parkkiin) |
+| F | nouse mopon selästä / takaisin mopolle (mopo jää parkkiin); mökin pihalla mopon luona F tai E nousee selkään |
 | Q | piippari (mopolla) |
 | T | syö ja juo: valikko mukana olevista eväistä (korvapuusti, lihapiirakka, suklaa, marjat ämpäristä) ja kaljoista |
 | E (kolmiomittauksen aikana) | Sytkäri: lue etäisyys tästä paikasta (vihje näkyy, kun muuta toimintoa ei ole) |

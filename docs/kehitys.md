@@ -223,9 +223,12 @@ oma 1,9 km:n tasku (6000, 0, 0) ja mopomatkalla Vaalan tasku (13000, 0, 6000) ja
   (mökin maanpinta N2000:ssa). `Mokki.gpos/to_global` toimivat sellaisenaan.
 - **Maasto:** `vaala.gd _patch_mokki_ground` leipoo Vaalan maaston (`_h`, `_codes`) mökin omaksi kävelyalueella
   (`Mokki.WALK_C`, `WALK_R` = 210 m; liuku 40 m) mökin 2 m korkeusmallista ja järvistä. Likasen pinta on 125,34 m
-  (pohja = pinta - 1,2, `_build_water`). Mökki ei rakenna omaa maastoa, metsää, naapureita eikä teitä: `Mokki.shared`
-  (asettaa `world_builder`, joka rakentaa Vaalan ensin) ohittaa `_build_ground`, `_build_neighbors`, `_build_forest`,
-  `_build_waters_and_roads` ja `_build_north_sites`. Vaalan `_build_mokki_yard` tekee vain pihan hiekan ja männikön.
+  (pohja = pinta - 1,2, `_build_water`). Mökki ei rakenna omaa maastoa eikä vesiä: `Mokki.shared`
+  (asettaa `world_builder`, joka rakentaa Vaalan ensin) ohittaa `_build_ground`, `_build_waters_and_roads` ja `_build_north_sites`.
+  Kävelyalueella ympäristö on silti kuin ennen: mökki rakentaa oman laserkeilatun metsänsä (`_build_forest`, raivausruudukko
+  `_forest_clear`: vain vyöhykkeellä, ei Kaisuan pihalla eikä Vaalan teillä), sora- ja metsätiet ja purot (`_build_shared_roads`,
+  Kaisuantie ja kauppa-auton reitti) ja naapuritalot, joita Vaalalla ei ole (`_build_neighbors(true)`). Vaala raivaa omat puunsa
+  vyöhykkeeltä (`vaala.gd _clear_mokki_zone_trees`) eikä istuta pihalle keksittyä männikköä; `_build_mokki_yard` tekee vain hiekan.
 - **Kävelyalue:** jalan mökillä pysytään ympyrässä (`main.gd _mokki_zone_clamp`, ei törmäysseiniä, jotta mopo ajaa vapaasti
   ulos); `Mokki.in_area` on sama ympyrä, joten viinakätköt, marjapaikat ja Korpi-Kallen pannu valitaan sen sisältä.
 - **Järviseutu:** Salmisen ranta, Ranta-Rosvo, Keskimmäisen laavu, tynnyrisauna ja laituri ovat vain Vaalan kehyksessä
@@ -234,11 +237,15 @@ oma 1,9 km:n tasku (6000, 0, 0) ja mopomatkalla Vaalan tasku (13000, 0, 6000) ja
   Vaalan kehykseen) ja paperikartta piirtää Vaalan aineistoa ilman mökin omaa OSM-kerrosta tai kuvausta (`paper_map.gd _pxl`).
 - **Välitön lähtö:** `mopo_trip.gd _prewarm` luo mopon ja autot maailman latauksessa; `start()` vain nollaa ne (`yhteinenajo` tulostaa
   `YAJO lähtö mökiltä`, n. 2 ms).
-- **Mopo:** `mopo_trip.start` lähtee `vaala.mokki_mopo`sta eli mökin parkkipaikalta samassa maailmassa; `finished("home")`
-  palauttaa kävelijän pihalle.
+- **Mopo kuten pyörä:** mopo on pelaajan hahmo, ei matka. F nostaa selkään (`main.gd _mopo_board`, kotipaikalta `mopo_trip.place_home`,
+  muuten sieltä minne mopo jäi) ja pois (`_mopo_dismount`); ei latausta, kellon hyppyä eikä siirtoa. Kävelyalueella ympäristö toimii kuten
+  jalan (`_mopo_zone_logic`: F ja mittari, mökin omat toiminnot). Kun mopo ajaa alueen reunan yli (`_at_mokki()` epätosi), Vaalan tila
+  (`_in_vaala`: ovet, liikenne, kompassi, kyselyt) alkaa mopon kohdalta (`_start_mopo(false, true)`, `mopo_trip.start(keep)`); alueelle
+  tultaessa (ajaen tai jalan, `zone_sd < -5`) se päättyy itsestään (`finished("home")` -> `_on_mopo_finished`, `mopo_trip.end_trip`) ja
+  mopo jää minne jäi. Yö, sammuminen ja kyyti kotiin vievät mopon takaisin kotipaikalle (`_mopo_home`).
 - **Testit:** `--scene=yhteinenmaailma` (kuvat `_piha`, `_ranta`, `_laituri`, `_tie_pohjoiseen`, `_ylhaalta`,
-  `_ylhaalta_laaja`; mökin ja Vaalan maaston ero ja tien korkeus maastoon nähden numeroina) ja `--scene=yhteinenajo` (mopo
-  lähtee pihalta, paluu pihaan, kävelijä ei pääse ympyrän ulkopuolelle). `tools/testit/maastovertailu.tscn` vertaa
+  `_ylhaalta_laaja`; mökin ja Vaalan maaston ero ja tien korkeus maastoon nähden numeroina) ja `--scene=yhteinenajo` (F mopon
+  luona, ajo pihalla, Vaalan tila alueen ulkopuolella, jalan paluu ja ovi, kävelijä ei pääse ympyrän ulkopuolelle). `tools/testit/maastovertailu.tscn` vertaa
   maastoja. Vanhat `mokkipohjoinen` ja `mokkisalminen` poistettiin (järviseutua testaa `mokkijarvi_e`).
 
 ## Vaalan reitin vyöhyke (150 m)

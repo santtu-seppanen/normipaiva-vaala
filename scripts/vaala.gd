@@ -6319,6 +6319,7 @@ func _build_trees() -> void:
 	var f := Forest.new()
 	add_child(f)
 	var clear := {"thin": {"c": TOWN_THIN_C, "r": TOWN_THIN_R, "keep": TOWN_THIN_KEEP}}
+	_clear_mokki_zone_trees()
 	if not _tree_clear.is_empty():
 		clear.merge({"mask": _tree_clear, "x0": _x0, "z0": _z0, "cell": DRIVE_CELL, "nx": _dnx, "nz": _dnz})
 	f.load_data(TREES, clear)
@@ -6676,6 +6677,21 @@ func _north_ground() -> void:
 	_clear_farm_trees()
 
 
+## Mökin kävelyalueella metsä on mökin oma (mokki.gd _build_forest, MML:n laserkeilaus mökin kartta-aineiston mukaan: oikeat
+## tiet, pellot ja pihat auki): Vaalan puut raivataan sieltä, ettei puita ole kahteen kertaan.
+func _clear_mokki_zone_trees() -> void:
+	if _tree_clear.is_empty():
+		return
+	var M: GDScript = load(MOKKI_PATH)
+	for z in M.WALK_ZONES:
+		var c: Vector2 = z[0]
+		var r: float = float(z[1])
+		for j in range(maxi(0, int((c.y - r - _z0) / DRIVE_CELL)), mini(_dnz - 1, int((c.y + r - _z0) / DRIVE_CELL)) + 1):
+			for i in range(maxi(0, int((c.x - r - _x0) / DRIVE_CELL)), mini(_dnx - 1, int((c.x + r - _x0) / DRIVE_CELL)) + 1):
+				if M.zone_sd(Vector2(_x0 + i * DRIVE_CELL, _z0 + j * DRIVE_CELL)) <= 0.0:
+					_tree_clear[j * _dnx + i] = 1
+
+
 ## Kaisuan tilan pellot (mökin OSM-pellot) ja pihan sorakentät puuttomiksi (kaisua.gd piirtää ne): Vaalan puut raivataan
 ## _tree_clear-ruudukosta pellon ja pihan ympyröiden kohdalta.
 func _clear_farm_trees() -> void:
@@ -6920,7 +6936,7 @@ func _mokki_c() -> Vector2:
 	return load(MOKKI_PATH).YARD_C
 
 
-## Mökin pihan hiekka ja ympärille männikkö (Vaalan puudatassa pihan ympärys on niittyä). Rakennukset tekee mökki
+## Mökin pihan hiekka. Metsä ympärillä on mökin oma laserkeilattu metsä (mokki.gd _build_forest), ei tehty täällä. Rakennukset tekee mökki
 ## itse (mokki.gd), joka on sijoitettu tähän kehykseen (YARD_C, YARD_ROT_DEG). Mopo lähtee mökin takaa samasta paikasta.
 func _build_mokki_yard() -> void:
 	var MokkiScript: GDScript = load(MOKKI_PATH)
@@ -6960,43 +6976,6 @@ func _build_mokki_yard() -> void:
 	sand.material_override = _ground_mat(Color(0.58, 0.52, 0.38), Color(0.7, 0.63, 0.47), 0.06, 1.2)
 	yard.add_child(sand)
 	# Rakennukset, laituri ja pihan esineet tekee mökki itse (mokki.gd, sijoitettu tähän kehykseen): ei kopiota.
-	# Männyt: pihan omat ja ympärille rengas männikköä, ei tielle eikä veteen.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1762
-	var trees: Array = []
-	# Pihan läpi ja ohi kulkevat OSM-tiet ja polut (mopolla ajettavia): männyt eivät kasva niillä.
-	var near_segs: Array = []
-	var yc := c
-	for r in data.side_roads:
-		if r.kind == "rail" or r.pts.size() < 2:
-			continue
-		for k in r.pts.size() - 1:
-			var a := Vector2(r.pts[k][0], r.pts[k][1])
-			var b := Vector2(r.pts[k + 1][0], r.pts[k + 1][1])
-			if Geometry2D.get_closest_point_to_segment(yc, a, b).distance_to(yc) < 160.0:
-				near_segs.append([a, b])
-	var on_path := func(g: Vector3) -> bool:
-		var q := Vector2(g.x, g.z)
-		for sg in near_segs:
-			if Geometry2D.get_closest_point_to_segment(q, sg[0], sg[1]).distance_to(q) < 4.5:
-				return true
-		return false
-	for i in 1400:  # mökin männikön tiheys (n. puu / 20 m²)
-		var a := rng.randf() * TAU
-		var r := sqrt(rng.randf_range(24.0 * 24.0, 110.0 * 110.0))
-		var lp := Vector3(cos(a) * r, 0, sin(a) * r + 6.0)
-		var g: Vector3 = to_vaala.call(lp)
-		var code := code_at(g.x, g.z)
-		if code in [ROAD, SHOULDER, WATER, OUTSIDE] or g.y < water_level + 0.5:
-			continue
-		var ni: Array = nearest(g)
-		if ni[0] >= 0 and ni[1] < float(road[ni[0]][4]) + 4.0 or on_path.call(g):
-			continue
-		trees.append({"pos": Vector3(lp.x, g.y, lp.z), "h": rng.randf_range(10.0, 17.0), "sp": Forest.PINE})
-	var forest := Forest.new()
-	forest.name = "PihanMannikko"
-	yard.add_child(forest)
-	forest.load_list(trees)
 	# Mopon lähtöpaikka: sama kuin mökin parkkipaikka (mokki.gd _build_mopo: kierto PI * 0.9 mökin kehyksessä).
 	mokki_mopo = to_vaala.call(MokkiScript.MOPO_LOCAL)
 	mokki_mopo_yaw = PI * 0.9 + rot

@@ -502,8 +502,8 @@ func _vaala_load() -> void:
 			var p := Vector2(x0 + (i + rng.randf() * 9.0) * cell, z0 + (j + rng.randf() * 9.0) * cell)
 			var ci := clampi(int(roundf((p.x - x0) / cell)), 0, nx - 1)
 			var cj := clampi(int(roundf((p.y - z0) / cell)), 0, nz - 1)
-			if codes[cj * nx + ci] == 0 and rng.randf() < 0.7:
-				_vtree_pts.append(p)
+			if codes[cj * nx + ci] == 0 and rng.randf() < 0.7 and Mokki.zone_sd(p) > 0.0:
+				_vtree_pts.append(p)  # kävelyalueella (Paapeli, Kaisua) ei puumerkkejä: tiet ja pellot kertovat riittävästi
 	# Rakennukset: kolmiot kerralla, nimetyt julkiset ja kaupat tummemman punaisina.
 	for bd in _vd.buildings:
 		var pts := PackedVector2Array()
@@ -915,10 +915,47 @@ func _draw_vaala_map() -> void:
 		_you_icon_on(v, _vpx(me[0]), me[1])
 
 
+## Paapelin ja Kaisuan sora- ja metsätiet, polut ja purot mökin kartta-aineistosta (OSM) kävelyalueella: Vaalan siistitty
+## tieverkko ei sisällä niitä (Kaisuantie, kauppa-auton reitti, pihatiet). Tyyli kuten Vaalan soratiet ja polut.
+func _draw_mokki_tracks(v: Control) -> void:
+	var data: Dictionary = Mokki.map_data()
+	var z := _vzoom
+	for st in data.streams:
+		for pts in _mokki_runs(st):
+			v.draw_polyline(pts, Color(0.2, 0.4, 0.65, 0.8), 1.0)
+	for r in data.roads:
+		if r.type in ["tertiary", "secondary"]:
+			continue  # Vaalan asfaltti piirtyy sellaisenaan
+		for pts in _mokki_runs(r.pts):
+			if r.type in ["path", "footway"]:
+				if z > 0.6:
+					for i in pts.size() - 1:
+						v.draw_dashed_line(pts[i], pts[i + 1], INK, 1.5, 5.0)
+			else:
+				v.draw_polyline(pts, INK.lightened(0.15), clampf(2.0 * z / 0.4, 2.0, 5.0))
+
+
+## Mökin paikallisen tien pätkät kartan pikseleinä vain kävelyalueen sisältä (ulkopuolella Vaalan oma aineisto).
+func _mokki_runs(pts: PackedVector2Array) -> Array:
+	var runs: Array = []
+	var cur := PackedVector2Array()
+	for p in pts:
+		if Mokki.zone_sd(Mokki.to_map2(p)) < 0.0:
+			cur.append(_pxl(p))
+		else:
+			if cur.size() > 1:
+				runs.append(cur)
+			cur = PackedVector2Array()
+	if cur.size() > 1:
+		runs.append(cur)
+	return runs
+
+
 ## Mökin piha merkkeineen Vaalan kartan päällä (zoomatessa). Maasto, vedet, tiet ja talot tulevat Vaalan aineistosta:
 ## mökki on samassa maailmassa, eikä sillä ole omaa karttakerrosta.
 func _draw_mokki_overlay(v: Control) -> void:
 	var font := ThemeDB.fallback_font
+	_draw_mokki_tracks(v)
 	if _vzoom < 1.2:
 		return
 	# Piha lähempää: mökki, savusauna, palju, kesäkeittiö, tikkataulu, laituri, Pekan auto, Santtu ja riistapolku.

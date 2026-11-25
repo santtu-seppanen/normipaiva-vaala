@@ -1051,7 +1051,7 @@ func _outside_logic() -> void:
 	if _beast_tick():
 		return  # huuto sudelle vei E:n
 	if Input.is_action_just_pressed("eat") and not player.is_stunned():
-		if _in_vaala and player == mopo_trip.mopo and absf(player.speed) > 3.0:
+		if mopo_trip != null and player == mopo_trip.mopo and absf(player.speed) > 3.0:
 			_show_message("Hidasta ensin!", 1.2)
 		else:
 			_open_eat_menu()
@@ -1059,12 +1059,17 @@ func _outside_logic() -> void:
 	if _in_vaala:
 		_vaala_logic()
 		return
+	# Mopolla kävelyalueen reunan yli: Vaalan asiat (ovet, liikenne, kompassi) alkavat mopon kohdalta ilman matkaa tai latausta.
+	if state == "ulkona" and mopo_trip != null and player == mopo_trip.mopo and not _at_mokki():
+		_start_mopo(false, true)
+		return
 	if state == "ulkona" and player == walker_out and mokki.built:
 		_mokki_zone_clamp()
 	# Mökillä vain mökin omat toiminnot: kauppareissu, jemmat ja kylän tapahtumat odottavat Vaalassa.
 	if _at_mokki():
 		if _kaisua_logic():
 			return
+		_mopo_zone_logic()
 		_drone_logic()
 		_viina_logic()
 		_kalle_logic()
@@ -5541,11 +5546,11 @@ func _mokki_logic() -> void:
 		return Vector2(p.x - g.x, p.z - g.z).length() < r
 	if _hommat_logic(e, near):
 		return
-	if near.call(Mokki.MOPO_LOCAL, 1.8):
+	if mokki.mopo_parked.visible and near.call(Mokki.MOPO_LOCAL, 1.8):
 		# Mopon selkään F:llä kuten pyörän (_mount_logic); E toimii myös.
 		_hint.text = "%s Mopon selkään: Vaalaan Siitariin 11,6 km%s" % [Settings.cap("mount"),
 			"  · Santun hommat kesken!" if hommat.active and not hommat.all_done() else ""]
-		if e:
+		if e or Input.is_action_just_pressed("mount"):
 			_mount_mopo()
 		return
 	if near.call(Mokki.HUUSSI_LOCAL + Vector3(0, 0, 1.3), 1.0):
@@ -6610,7 +6615,68 @@ func _atm_use() -> void:
 func _mount_mopo() -> void:
 	if hommat.active and not hommat.all_done():
 		_hommat_snitch()
-	_start_mopo()
+	_mopo_board()
+
+
+## Mopon selkään mökin kävelyalueella kuten pyörän: ei matkaa eikä latausta, mopo on pelaajan hahmo ja ympäristö toimii
+## samoin kuin jalan (mökin omat toiminnot; Vaalan asiat alkavat vasta kävelyalueen reunan yli, _start_mopo keep).
+## Kotipaikalta (mökin takaa) mopo tuodaan esiin ensimmäisellä kerralla; muuten noustaan sinne, minne mopo jäi.
+func _mopo_board() -> void:
+	_ensure_mopo_trip()
+	var mp: CharacterBody3D = mopo_trip.mopo
+	var home := not mp.visible
+	if home:
+		mopo_trip.place_home()
+	mp.drunk = tilat.value("humala")
+	mp.process_mode = Node.PROCESS_MODE_INHERIT
+	mp.visible = true
+	if mokki.mopo_parked != null:
+		mokki.mopo_parked.visible = false
+	_mopo_remount()
+	tilat.first("mopo", 0.3)
+	_santtu_riding = _santtu_lava_day == day and home and _at_mokki()
+	mp.set_passenger(Mokki.SANTTU_LOOK if _santtu_riding else {})
+	for nd in mokki.santtu_nodes():
+		if nd != null:
+			nd.visible = not _santtu_riding
+	if _santtu_riding:
+		_show_message("Santtu hyppäsi mopon taakse: \"Lavalle! Oulujärven lava on Vuolijoentien varressa ennen Vaalaa, Pahalahdentietä niemen kärkeen.\"", 5.0)
+
+
+## Mopo mökin kävelyalueella (ei Vaalan tilaa): F nousee selästä ja takaisin selkään, mopon mittari ja tila.
+func _mopo_zone_logic() -> void:
+	if mopo_trip == null or mopo_trip.mopo == null or _talk_box.is_open():
+		return
+	var mp: CharacterBody3D = mopo_trip.mopo
+	var f: bool = Input.is_action_just_pressed("mount") and not player.is_stunned()
+	if player == mp:
+		_mopo_zone_label = true
+		_mopo_label.visible = true
+		_mopo_label.text = "Mopo %d km/h" % roundi(absf(mp.speed) * 3.6)
+		if f and not mp.fallen and mp.controls_enabled:
+			if absf(mp.speed) > 3.0:
+				_show_message("Hidasta ensin!", 1.2)
+			else:
+				_mopo_dismount()
+				_mopo_label.visible = false
+				_mopo_zone_label = false
+		return
+	if _mopo_zone_label:
+		_mopo_zone_label = false
+		_mopo_label.visible = false
+	if player != walker_out or not mp.visible or not walker_out.controls_enabled:
+		return
+	var d := walker_out.global_position.distance_to(mp.global_position)
+	if d < 2.6:
+		if _hint.text == "":
+			_hint.text = "%s Nouse mopon selkään" % Settings.cap("mount")
+		if f:
+			_mopo_board()
+	elif f and _hint.text == "" and mokki.mopo_parked != null and not mokki.mopo_parked.visible:
+		_show_message("Mopo on %s päässä." % _dist_text(walker_out.global_position, mp.global_position), 1.5)
+
+
+var _mopo_zone_label := false
 
 
 ## Mopomatkan maailma (vaala.gd, ~1,2 s) valmiiksi, kun mökille saavutaan ruudun ollessa pimeänä: selkään noustessa
@@ -6695,8 +6761,8 @@ func _ensure_mopo_trip() -> void:
 
 
 ## guide: reittiohje Paapelista Vaalaan (ei junalla tai Gasthausista lähdettäessä: matka alkaa Vaalasta).
-func _start_mopo(guide := true) -> void:
-	var from_mokki := _at_mokki()
+func _start_mopo(guide := true, keep := false) -> void:
+	var from_mokki := _at_mokki() and not keep
 	_mopo_hop = from_mokki
 	_vaala_state = state
 	_in_vaala = true
@@ -6706,11 +6772,14 @@ func _start_mopo(guide := true) -> void:
 	if mokki.mopo_parked != null:  # mökki rakentuu vasta ensikäynnillä
 		mokki.mopo_parked.visible = false
 	walker_out.visible = false
-	mopo_trip.start("siitari", tilat.value("humala"))
+	mopo_trip.start("siitari", tilat.value("humala"), keep)
 	_ratsia_roll()
 	_tutka_roll()
-	_set_avatar(mopo_trip.mopo)
+	_mopo_zone_label = false
 	_mopo_label.visible = true
+	if keep:
+		return  # mopo jatkaa kuljettajalleen paikallaan: kyyti (Santtu), hahmo ja kamera ennallaan
+	_set_avatar(mopo_trip.mopo)
 	tilat.first("mopo", 0.3)
 	# Santtu lupasi lähteä lavalle: hyppää taakse mökin pihasta.
 	_santtu_riding = _santtu_lava_day == day and from_mokki
@@ -7418,17 +7487,35 @@ func _on_mopo_crashed(reason: String) -> void:
 
 func _mopo_restore_hud() -> void:
 	_in_vaala = false
-	if mokki.mopo_parked != null:
-		mokki.mopo_parked.visible = true
 	_mopo_label.visible = false
 	_compass.cache_text = ""
 	_compass.has_cache = false
 
 
+## Mopo takaisin kotipaikalleen mökin taakse (yö, sammuminen tai kyyti kotiin): oikea mopo piiloon, pihan malli näkyviin.
+func _mopo_home() -> void:
+	if mopo_trip != null and mopo_trip.mopo != null:
+		mopo_trip.on_foot = null
+		mopo_trip.mopo.visible = false
+		mopo_trip.mopo.process_mode = Node.PROCESS_MODE_DISABLED
+		mopo_trip.mopo.set_passenger({})
+	if mokki != null and mokki.mopo_parked != null:
+		mokki.mopo_parked.visible = true
+
+
+## Kävelyalueelle tultaessa (ajaen tai jalan) Vaalan tila päättyy paikallaan: ei viestiä, siirtoa eikä kellon hyppyä.
+## Mopo jatkaa kuljettajalleen tai jää minne jäi, kuten pyörä.
 func _on_mopo_finished(_result: String) -> void:
-	_advance_clock(HOP_MOPO)
-	_show_message("Mopo parkissa Paapelin pihassa.", 2.5)
-	_mopo_end()
+	_santtu_home()
+	mopo_trip.end_trip()
+	_mopo_restore_hud()
+	state = _vaala_state
+	if player == mopo_trip.mopo:
+		_mopo_label.visible = true
+		_mopo_zone_label = true
+	else:
+		_mopo_label.visible = false
+	_save_game()
 
 
 ## Mopomatka loppuu ilman viestiä ja tallennusta (päivä vaihtuu heti perään).
@@ -7436,6 +7523,7 @@ func _mopo_end_quiet() -> void:
 	_santtu_home()
 	mopo_trip.stop()
 	_mopo_restore_hud()
+	_mopo_home()
 	walker_out.velocity = Vector3.ZERO
 	walker_out.visible = true
 	_set_avatar(walker_out)
@@ -7445,6 +7533,7 @@ func _mopo_end() -> void:
 	_santtu_home()
 	mopo_trip.stop()
 	_mopo_restore_hud()
+	_mopo_home()
 	state = _vaala_state
 	walker_out.global_position = mokki.gpos(Mokki.MOPO_LOCAL + Vector3(1.2, 0.4, 0.3))
 	walker_out.velocity = Vector3.ZERO
@@ -10857,7 +10946,7 @@ func _update_hud() -> void:
 	preload("res://scripts/bubble.gd").far_limit = 30.0 if _in_vaala and _minimap.vaala_on else 0.0
 	if _minimap.vaala_on:
 		_minimap.vaala = mopo_trip.vaala
-		_minimap.vaala_mopo = mopo_trip.mopo if _in_vaala else null  # mökillä jalan ei esilämmitettyä mopoa kartalle
+		_minimap.vaala_mopo = mopo_trip.mopo if _in_vaala or mopo_trip.mopo.visible else null  # kotipaikalla piilossa oleva mopo ei kartalle
 	_minimap.mokki_forage = mokki_forage if mokki_forage_revealed else []
 	_minimap.show_target = false  # ei tehtäväkohdetta: kauppa ja koti näkyvät kartalla merkkeinä
 	_compass.visible = state == "ulkona"
@@ -18266,43 +18355,106 @@ func _maybe_screenshot() -> void:
 			print("KPELI tallennus: pellot %d, talked %s" % [kaisua_tila.fields.size() if "fields" in kaisua_tila else -1, back.talked])
 			get_tree().quit()
 		"yhteinenajo":
-			# Yhteinen maailma: mopo lähtee mökin pihasta ilman siirtymää (ei taskun vaihtoa), ajo pihasta ulos ja takaisin
-			# pihaan, kävelijän paluu mökin pihalle sekä kävelyalueen raja (jalan ei pääse ulos).
+			# Mopo kuten pyörä: F nostaa selkään mökin pihassa ilman matkaa tai siirtoa, mopolla ajetaan kävelyalueella mökin
+			# omilla säännöillä, Vaalan asiat alkavat alueen reunan yli ja päättyvät sinne tultaessa (ajaen tai jalan);
+			# jalan kävelijä ei pääse alueen ulkopuolelle.
 			mokki.ensure_built()
 			var vl: Node3D = mopo_trip.vaala
 			var parked: Vector3 = mokki.mopo_parked.global_position
-			walker_out.global_position = mokki.porch_pos(1.5)
+			walker_out.global_position = parked + Vector3(1.0, 0.3, 0.0)
 			for i in 5:
 				await get_tree().physics_frame
-			var wp0 := walker_out.global_position
-			print("YAJO jalan pihalla %s, mopo parkissa %s" % [wp0, parked])
 			var t_start := Time.get_ticks_usec()
-			_start_mopo(false)
-			print("YAJO lähtö mökiltä: _start_mopo %.0f ms" % ((Time.get_ticks_usec() - t_start) / 1000.0))
+			Input.action_press("mount")
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			Input.action_release("mount")
+			for i in 5:
+				await get_tree().physics_frame
 			var mp: CharacterBody3D = mopo_trip.mopo
-			print("YAJO mopolla: etäisyys parkkipaikasta %.1f m, _in_vaala %s, tila %s" % [mp.global_position.distance_to(parked), _in_vaala, state])
+			print("YAJO F mopon luona: pelaaja mopo %s, _in_vaala %s, %.0f ms, mopo %.1f m parkkipaikasta" % [player == mp, _in_vaala,
+				(Time.get_ticks_usec() - t_start) / 1000.0, mp.global_position.distance_to(parked)])
+			if player != mp:
+				print("TESTI VIKA F ei nostanut mökin mopon selkään")
+			if _in_vaala:
+				print("TESTI VIKA mökin pihalla mopolla ei pitäisi olla Vaalan tilaa")
 			if mp.global_position.distance_to(parked) > 6.0:
-				print("TESTI VIKA mopo ei lähde mökin parkkipaikalta vaan %.1f m päästä" % mp.global_position.distance_to(parked))
+				print("TESTI VIKA mopo ei ole mökin parkkipaikalla vaan %.1f m päässä" % mp.global_position.distance_to(parked))
+			# Mopo tottelee ohjausta kävelyalueella.
 			var d0 := mp.global_position
 			Input.action_press("forward")
-			var t := 0.0
-			while t < 14.0:
-				await get_tree().create_timer(0.5).timeout
-				t += 0.5
-				if fmod(t, 2.0) < 0.1:
-					print("YAJO t=%.0f paikka %s nopeus %.1f km/h koodi %d" % [t, mp.global_position, mp.speed * 3.6, vl.code_at(mp.position.x, mp.position.z)])
-			Input.action_release("forward")
-			print("YAJO 14 s ajettu: %.0f m pihasta, nopeus %.1f km/h, y %.2f (maa %.2f)" % [mp.global_position.distance_to(d0), mp.speed * 3.6, mp.global_position.y, vl.h(mp.position.x, mp.position.z)])
-			if mp.global_position.distance_to(d0) < 20.0:  # ohjaus vain eteen: mopo ajaa tien mutkasta suoraan metsään
-				print("TESTI VIKA mopo ei päässyt etenemään pihasta (%.0f m)" % mp.global_position.distance_to(d0))
-			mp.global_position = vl.to_global(vl.mokki_mopo + Vector3(0, 0.6, 0)) + Vector3(6, 0, 0)
-			mopo_trip._left_yard = true
-			mp.speed = 3.0
 			for i in 90:
 				await get_tree().physics_frame
-			print("YAJO pihaan palattu: _in_vaala %s, tila %s, kävelijä %s etäisyys parkista %.1f m" % [_in_vaala, state, walker_out.visible, walker_out.global_position.distance_to(parked)])
+			Input.action_release("forward")
+			print("YAJO pihalla ajettu %.1f m, nopeus %.1f km/h, _in_vaala %s" % [mp.global_position.distance_to(d0), mp.speed * 3.6, _in_vaala])
+			if mp.global_position.distance_to(d0) < 3.0:
+				print("TESTI VIKA mopo ei liiku mökin pihalla")
+			mp.speed = 0.0
+			# F jalan ja takaisin selkään mopon vieressä.
+			Input.action_press("mount")
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			Input.action_release("mount")
+			for i in 5:
+				await get_tree().physics_frame
+			print("YAJO F selästä: pelaaja kävelijä %s" % [player == walker_out])
+			if player != walker_out:
+				print("TESTI VIKA F ei nostanut mopon selästä mökin pihalla")
+			Input.action_press("mount")
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			Input.action_release("mount")
+			for i in 5:
+				await get_tree().physics_frame
+			if player != mp:
+				print("TESTI VIKA F ei nostanut takaisin mopon selkään")
+			# Kävelyalueen reunan yli: Vaalan asiat alkavat mopon kohdalta (ei siirtoa), takaisin tultaessa päättyvät.
+			var far := Vector3(0, 0, 0)
+			var found := false
+			for i in range(0, vl.road.size(), 4):
+				var q := Vector2(vl.road[i][0], vl.road[i][2])
+				if Mokki.zone_sd(q) > 40.0 and Mokki.zone_sd(q) < 120.0:
+					far = vl.road_pos(i)
+					found = true
+					break
+			if not found:
+				print("TESTI VIKA tietä ei löytynyt kävelyalueen ulkopuolelta")
+			mp.global_position = vl.to_global(far) + Vector3(0, 0.6, 0)
+			mp.speed = 0.0
+			for i in 20:
+				await get_tree().physics_frame
+			print("YAJO alueen ulkopuolella: _in_vaala %s, trip.active %s, pelaaja mopo %s, siirtymä %.1f m" % [_in_vaala, mopo_trip.active, player == mp,
+				mp.global_position.distance_to(vl.to_global(far) + Vector3(0, 0.6, 0))])
+			if not _in_vaala or player != mp:
+				print("TESTI VIKA Vaalan tila ei alkanut alueen ulkopuolella")
+			# Jalan ulos ja takaisin kävelemällä alueelle: matka päättyy, mopo jää tielle.
+			mp.speed = 0.0
+			_mopo_dismount()
+			for i in 5:
+				await get_tree().physics_frame
+			var mopo_left := mp.global_position
+			walker_out.global_position = mokki.porch_pos(6.0)
+			for i in 30:
+				await get_tree().physics_frame
+			print("YAJO jalan alueelle: _in_vaala %s, kävelijä %s, mopo jäi %.1f m päähän (ei siirtynyt %s)" % [_in_vaala, walker_out.visible,
+				walker_out.global_position.distance_to(mopo_left), mp.global_position.distance_to(mopo_left) < 0.5])
 			if _in_vaala:
-				print("TESTI VIKA matka ei päättynyt pihaan palattaessa")
+				print("TESTI VIKA jalan alueelle palannut jäi Vaalan tilaan")
+			if mp.global_position.distance_to(mopo_left) > 0.5:
+				print("TESTI VIKA mopo siirtyi, vaikka sen piti jäädä minne jäi")
+			walker_out.global_position = mokki.to_global(Mokki.DOOR_LOCAL + Vector3(0, 0.1, 0.5))
+			for i in 5:
+				await get_tree().physics_frame
+			Input.action_press("interact")
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			Input.action_release("interact")
+			for i in 5:
+				await get_tree().physics_frame
+			print("YAJO ovella E: tila %s" % state)
+			if state != "in_mokki":
+				print("TESTI VIKA mökin ovi ei avautunut jalan paluun jälkeen (tila %s)" % state)
+			_on_mokki_exited()
 			var out := mokki.to_global(Vector3(300, 0, 0))
 			walker_out.global_position = out + Vector3(0, 3, 0)
 			for i in 20:

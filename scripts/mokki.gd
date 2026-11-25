@@ -268,15 +268,15 @@ func ensure_built() -> void:
 		shared = world_builder.call()
 	if shared == null:
 		_build_ground()
-	else:
-		# Vaalan puolen pihan männikkö on Santun reitinhaun este kuten mökin oma metsä (sama paikallinen kehys).
-		var pm := shared.get_node_or_null("MokinPiha/PihanMannikko")
-		if pm != null:
-			_forests.append(pm)
 	_build_lake_and_dock()
+	# Yhteisessä maailmassa Vaalan maasto ja vedet ovat jo paikallaan; mökin omat tiet, naapurit ja metsä (laserkeilattu,
+	# kuten ennen) rakennetaan kävelyalueelle, ja Vaalan puut raivataan sieltä pois (vaala.gd _clear_mokki_zone_trees).
 	if shared == null:
 		_build_neighbors()
-		_build_forest()
+	else:
+		_build_shared_roads()
+		_build_neighbors(true)
+	_build_forest()
 	_build_cottage()
 	_build_summer_kitchen()
 	_build_savusauna()
@@ -1297,7 +1297,7 @@ func _ground_body(g: Dictionary) -> void:
 
 
 ## Maaston myötäinen nauha (tie, puro) murtoviivaa pitkin (mesh; _build_waters_and_roads tekee solmut).
-func _strip_mesh(pts: PackedVector2Array, half_w: float, lift: float) -> ArrayMesh:
+func _strip_mesh(pts: PackedVector2Array, half_w: float, lift: float, on_world := false) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in pts.size() - 1:
@@ -1309,7 +1309,7 @@ func _strip_mesh(pts: PackedVector2Array, half_w: float, lift: float) -> ArrayMe
 			var p0 := a.lerp(b, float(s) / segs)
 			var p1 := a.lerp(b, float(s + 1) / segs)
 			for v in [p0 + nrm, p1 + nrm, p1 - nrm, p0 + nrm, p1 - nrm, p0 - nrm]:
-				st.add_vertex(Vector3(v.x, h(v.x, v.y) + lift, v.y))
+				st.add_vertex(Vector3(v.x, (ground_h(v.x, v.y) if on_world else h(v.x, v.y)) + lift, v.y))
 	st.generate_normals()
 	return st.commit()
 
@@ -1378,18 +1378,21 @@ func _build_waters_and_roads() -> void:
 
 
 ## Naapurit OSM-rakennuksina: seinät, harjakatto ja törmäys (oma mökki ja vaja mallinnetaan erikseen).
-func _build_neighbors() -> void:
+func _build_neighbors(only_zone := false) -> void:
 	# Harjan korkeudet laserkeilauksesta (tools/kartta/mokki_puut.py -> assets/mokki/rakennukset.json).
 	var heights := {}
 	if FileAccess.file_exists(HEIGHTS_PATH):
 		heights = JSON.parse_string(FileAccess.get_file_as_string(HEIGHTS_PATH)).get("height", {})
 	var walls := [Color(0.6, 0.15, 0.11), Color(0.9, 0.8, 0.45), Color(0.86, 0.8, 0.66), Color(0.92, 0.91, 0.87),
 		Color(0.45, 0.3, 0.2), Color(0.58, 0.7, 0.78)]
+	var vaala_c: Array = _vaala_building_centers() if only_zone else []
 	for bd in map_data().buildings:
 		if bd.id in OWN_BUILDINGS:
 			continue
 		var poly: PackedVector2Array = bd.poly
 		if poly.size() < 4:
+			continue
+		if only_zone and not _neighbor_wanted(bd, vaala_c):
 			continue
 		# Suorakaide kahdesta ensimmäisestä sivusta; epäsäännöllisille rajaava laatikko samassa suunnassa.
 		var e1 := poly[1] - poly[0]
@@ -1426,13 +1429,149 @@ func _build_neighbors() -> void:
 		body.add_child(B.box_shape(Vector3(size.x, wall_h, size.y), Vector3(0, wall_h / 2.0, 0)))
 
 
+## Yhteinen maailma: Vaalan talojen keskipisteet karttakehyksessä (mökin naapureista rakennetaan vain ne, joita Vaalalla ei ole).
+func _vaala_building_centers() -> Array:
+	var out: Array = []
+	for bd in shared.data.buildings:
+		var c := Vector2.ZERO
+		for q in bd.pts:
+			c += Vector2(q[0], q[1])
+		out.append(c / maxf(1.0, bd.pts.size()))
+	return out
+
+
+## Naapuritalo kävelyalueella, jota Vaalan taloissa ei ole (8 m sisällä) eikä ole Kaisuan oma päärakennus tai piha.
+func _neighbor_wanted(bd: Dictionary, vaala_c: Array) -> bool:
+	if bd.id == KAISUA_HOUSE:
+		return false
+	var c := Vector2.ZERO
+	for p in bd.poly:
+		c += p
+	c /= bd.poly.size()
+	var m := to_map2(c)
+	if zone_sd(m) > -3.0:
+		return false
+	for y in KAISUA_YARD:
+		if to_map2(y[0]).distance_to(m) < float(y[1]) + 25.0:
+			return false
+	for vc in vaala_c:
+		if (vc as Vector2).distance_to(m) < 8.0:
+			return false
+	return true
+
+
 ## Metsä oikeista puista: MML:n laserkeilaus (paikka, pituus, latvus) ja Luken VMI (laji), forest.gd. Puut on
 ## jo leivottu pois vesistä, pelloilta, teiltä, rakennuksilta ja pelin aukoista (tools/kartta/mokki_puut.py).
 func _build_forest() -> void:
 	var f := Forest.new()
 	add_child(f)
-	f.load_data(TREES_PATH)
+	f.load_data(TREES_PATH, _forest_clear() if shared != null else {})
 	_forests.append(f)
+
+
+## Yhteisessä maailmassa mökin metsä vain kävelyalueella (muualla Vaalan oma metsä) ja ilman Kaisuan pihan soraa: raivausruudukko
+## mökin paikallisessa kehyksessä (5 m ruudut), 1 = puu pois.
+func _forest_clear() -> Dictionary:
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	for c in [AREA_MIN, Vector2(AREA_MAX.x, AREA_MIN.y), AREA_MAX, Vector2(AREA_MIN.x, AREA_MAX.y)]:
+		var l := to_local2(c)
+		lo = lo.min(l)
+		hi = hi.max(l)
+	lo -= Vector2.ONE * 60.0
+	hi += Vector2.ONE * 60.0
+	var cell := 5.0
+	var nx := int((hi.x - lo.x) / cell) + 1
+	var nz := int((hi.y - lo.y) / cell) + 1
+	var mask := PackedByteArray()
+	mask.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			var m := to_map2(lo + Vector2(i, j) * cell)
+			var gone := zone_sd(m) > 0.0
+			if not gone:
+				for y in KAISUA_YARD:
+					if to_map2(y[0]).distance_to(m) < float(y[1]) + 1.0:
+						gone = true
+						break
+			mask[j * nx + i] = 1 if gone else 0
+	# Vaalan tiet (mopon reitti pihasta, pääreitti ja sivutiet) kävelyalueella: puuta ei saa jäädä ajouralle.
+	var clear_at := func(m: Vector2, r: float) -> void:
+		var l := to_local2(m)
+		for j in range(maxi(0, int((l.y - r - lo.y) / cell)), mini(nz - 1, int((l.y + r - lo.y) / cell)) + 1):
+			for i in range(maxi(0, int((l.x - r - lo.x) / cell)), mini(nx - 1, int((l.x + r - lo.x) / cell)) + 1):
+				if (lo + Vector2(i, j) * cell).distance_to(l) < r:
+					mask[j * nx + i] = 1
+	var along := func(pts: Array, r: float) -> void:
+		for k in pts.size():
+			var a: Vector2 = pts[k]
+			if zone_sd(a) > 20.0 and (k == 0 or zone_sd(pts[k - 1]) > 20.0):
+				continue
+			if k == 0:
+				clear_at.call(a, r)
+				continue
+			var b: Vector2 = pts[k - 1]
+			for st in maxi(1, int(a.distance_to(b) / 2.5)):
+				clear_at.call(b.lerp(a, float(st + 1) / maxi(1, int(a.distance_to(b) / 2.5))), r)
+	var rd: Array = []
+	for r in shared.road:
+		rd.append(Vector2(r[0], r[2]))
+	along.call(rd, 5.0)
+	for r in shared.data.side_roads:
+		if r.kind == "rail":
+			continue
+		var sp: Array = []
+		for q in r.pts:
+			sp.append(Vector2(q[0], q[1]))
+		along.call(sp, 4.0)
+	for br in shared.data.get("branches", []):
+		var bp: Array = []
+		for q in br.pts:
+			bp.append(Vector2(q[0], q[2]))
+		along.call(bp, 4.0)
+	return {"mask": mask, "x0": lo.x, "z0": lo.y, "cell": cell, "nx": nx, "nz": nz}
+
+
+## Mökin OSM-tiet ja purot kävelyalueella (yhteinen maailma): Vaala piirtää päällystetyt tiet (Neittäväntie) ja pääreitin,
+## mutta sen siistitystä tieverkosta puuttuvat sora- ja metsätiet (Kaisuantie ja kauppa-auton reitti, pihatiet, polut).
+## Nauhat maaston (Vaalan korkeus = mökin korkeus kävelyalueella) myötäisinä, pätkittäin vyöhykkeen sisältä.
+func _build_shared_roads() -> void:
+	var data := map_data()
+	var mats := {"water": B.shader_mat("res://shaders/water.gdshader"),
+		"gravel": _ground_mat(Color(0.53, 0.47, 0.37), Color(0.64, 0.57, 0.45), 0.08, 1.1)}
+	var key := "y%d/%d" % [GROUND_CACHE_VERSION, hash(data)]
+	var strips: Array = MeshBundle.load_dict("mokki_tiet_yhteinen", key).get("strips", [])
+	if strips.is_empty():
+		var lines: Array = []  # [pisteet (paikallinen), puoli leveys, nostoa, materiaali]
+		for st in data.streams:
+			lines.append([st, 0.8, 0.04, "water"])
+		for r in data.roads:
+			match r.type:
+				"tertiary", "secondary":
+					continue  # Vaalan asfaltti
+				"path", "footway":
+					lines.append([r.pts, 0.6, 0.05, "gravel"])
+				_:
+					lines.append([r.pts, 2.6 if r.type == "unclassified" else (1.4 if r.type == "service" else 1.8), 0.06, "gravel"])
+		for ln in lines:
+			var run := PackedVector2Array()
+			var pts: PackedVector2Array = ln[0]
+			for k in pts.size():
+				if zone_sd(to_map2(pts[k])) < 0.0:
+					run.append(pts[k])
+				else:
+					if run.size() > 1:
+						strips.append([_strip_mesh(run, ln[1], ln[2], true), ln[3]])
+					run = PackedVector2Array()
+			if run.size() > 1:
+				strips.append([_strip_mesh(run, ln[1], ln[2], true), ln[3]])
+		MeshBundle.save_dict("mokki_tiet_yhteinen", key, {"strips": strips})
+	for e in strips:
+		var mi := MeshInstance3D.new()
+		mi.mesh = e[0]
+		mi.material_override = mats[e[1]]
+		mi.set_meta("ground", true)
+		add_child(mi)
 
 
 func _build_lake_and_dock() -> void:

@@ -12,7 +12,7 @@ const TrafficCar := preload("res://scripts/traffic_car.gd")
 const CARS := 6
 
 const ARRIVE_R := 7.0
-const HOME_YARD_R := 12.0  # mökin parkkipaikasta: pihaan ajettaessa matka päättyy (vaala.gd mokki_mopo)
+const Mokki := preload("res://scripts/mokki.gd")
 
 signal arrived
 signal finished(result: String)
@@ -79,7 +79,8 @@ func _prewarm() -> void:
 
 ## Matka alkaa: "siitari" = Paapelin päästä Vaalaan, "paapeli" = Siitarin pihasta takaisin.
 ## drunk = humala (0…1): omalla kylällä saa ajaa kännissä, mutta ohjaus on sen mukainen (mopo.gd).
-func start(to: String, drunk := 0.0) -> void:
+## keep: mopo jää paikalleen (mökin kävelyalueen reunan yli ajettaessa Vaalan tila alkaa mopon kohdalta, ei lähdetä "matkalle").
+func start(to: String, drunk := 0.0, keep := false) -> void:
 	ensure_built()
 	target = to
 	_resume_frame = Engine.get_process_frames()  # Siitarin ovesta ulos tullut E ei saa viedä heti takaisin sisälle
@@ -90,9 +91,19 @@ func start(to: String, drunk := 0.0) -> void:
 	mopo.reset_drunk()
 	_down = 0.0
 	_safe.clear()
-	_left_yard = false
+	_left_yard = keep
 	var at: Vector3
 	var dir: Vector3
+	if keep:
+		_sample = maxi(vaala.nearest(mopo.position)[0], 3)
+		target = "paapeli" if _sample > vaala.road.size() / 2 else "siitari"
+		mopo.speed = 0.0 if on_foot != null else mopo.speed
+		mopo.controls_enabled = true
+		mopo.set_engine(true)
+		mopo.process_mode = Node.PROCESS_MODE_INHERIT
+		active = true
+		_spawn_cars()
+		return
 	if to == "siitari":
 		# Lähtö mökin takaa samasta paikasta, jossa mopo oli parkissa (vaala.gd _build_mokki_yard), nokka tielle
 		# päin (parkissa se katsoo mökin seinään).
@@ -119,6 +130,26 @@ func start(to: String, drunk := 0.0) -> void:
 	mopo.process_mode = Node.PROCESS_MODE_INHERIT
 	active = true
 	_spawn_cars()
+
+
+## Mopo kotipaikalleen mökin taakse (samaan paikkaan kuin start("siitari") ennen), nokka tielle päin; ei matkaa.
+func place_home() -> void:
+	ensure_built()
+	var at: Vector3 = vaala.mokki_mopo
+	var s0: int = maxi(vaala.nearest(at)[0], 3)
+	var dir: Vector3 = vaala.road_pos(s0 + 4) - at
+	dir.y = 0.0
+	dir = dir.normalized()
+	at += dir * 2.5  # kamera mahtuu mopon taakse (mökin takaseinä on muuten heti selän takana)
+	at.y = vaala.h(at.x, at.z)
+	mopo.position = at + Vector3(0, 0.6, 0)
+	mopo.rotation.y = atan2(-dir.x, -dir.z)
+	mopo.speed = 0.0
+	mopo.velocity = Vector3.ZERO
+	mopo.fallen = false
+	mopo.reset_drunk()
+	mopo.set_rider_visible(true)
+	on_foot = null
 
 
 ## Liikenne: autoja molempiin suuntiin tien varrelle (ei aivan mopon viereen); tien päähän ajanut siirtyy
@@ -253,6 +284,18 @@ func _dismount_hint(what: String) -> String:
 	return "%s Nouse mopolta ja mene jalan %s" % [Settings.cap("mount"), what]  # cap() antaa jo hakasulkeet
 
 
+## Vaalan tila päättyy mökin kävelyalueelle tultaessa: mopo jatkaa kuljettajalleen (ajaen) tai jää parkkiin minne jäi (jalan).
+func end_trip() -> void:
+	active = false
+	for car in _cars:
+		car.process_mode = Node.PROCESS_MODE_DISABLED
+		car.visible = false
+	if mopo != null and on_foot == null:
+		mopo.controls_enabled = true
+		mopo.set_engine(true)
+		mopo.process_mode = Node.PROCESS_MODE_INHERIT
+
+
 func stop() -> void:
 	active = false
 	if mopo != null:
@@ -361,7 +404,8 @@ func _process(delta: float) -> void:
 	if fx != pos:
 		_push_back(pos, fx)
 		pos = fx
-	if pos.distance_to(vaala.mokki_mopo) > HOME_YARD_R + 8.0:
+	var zsd: float = Mokki.zone_sd(Vector2(pos.x, pos.z))
+	if zsd > 5.0:
 		_left_yard = true
 	if vaala.train != null and vaala.train.hits(on_foot.global_position if on_foot != null else mopo.global_position):
 		active = false
@@ -446,7 +490,7 @@ func _process(delta: float) -> void:
 			mopo.speed = 0.0
 			stop()
 			arrived.emit()
-	elif (target != "siitari" or _left_yard) and on_foot == null and not mopo.car and pos.distance_to(vaala.mokki_mopo) < HOME_YARD_R:
-		# Mökin pihaan ajettaessa kartta vaihtuu mökille itsestään (mopo parkkiin kuten lähtiessä).
-		stop()
+	elif _left_yard and not mopo.car and zsd < -5.0:
+		# Mökin kävelyalueelle tultaessa (ajaen tai jalan) Vaalan tila päättyy itsestään: ei matkaa, ei parkkiin siirtoa.
+		# Mopo jää minne jäi (kuten pyörä), mökin omat toiminnot ottavat vallan (main.gd _on_mopo_finished).
 		finished.emit("home")
