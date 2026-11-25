@@ -717,6 +717,12 @@ func _ready() -> void:
 	_spawn_player()
 	_spawn_interior()
 	_ajastus("pelaaja")
+	if loading:  # Vaala (ja mökin maasto) vaiheittain, jotta latauspalkki liikkuu
+		_make_mopo_trip()
+		await mopo_trip.vaala.build_stepwise(_loading_step, 0.1, 0.85)
+		await _loading_step.call("Mopo ja liikenne", 0.86)
+		_ensure_mopo_trip()
+		await _loading_step.call("Mökki", 0.9)
 	mokki = Mokki.new()
 	mokki.position = MOKKI_POS + Vector3(0, Mokki.base_y(), 0)
 	mokki.rotation.y = -deg_to_rad(Mokki.YARD_ROT_DEG)
@@ -779,6 +785,8 @@ func _ready() -> void:
 	paper.mokki = mokki
 	map_layer.add_child(paper)
 	_paper = paper
+	if mopo_trip != null:
+		paper.mopo_trip = mopo_trip  # Vaala rakennettiin jo latausruudussa
 	_inventory = Inventory.new()  # repun sivu on päiväkirjan lapsi: yksi vihko (journal.gd)
 	_inventory.game = self
 	_journal = Journal.new()
@@ -918,6 +926,15 @@ func _loading_show() -> void:
 	_loading_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_loading_text.add_theme_font_size_override("font_size", 20)
 	box.add_child(_loading_text)
+
+
+## Rakennusvaihe: teksti ja palkki päivittyvät, ja odotetaan kaksi ruutua, jotta ne ehtivät näkyä.
+var _loading_step := func(text: String, frac: float) -> void:
+	_ajastus("  " + text)  # edellinen vaihe valmis
+	_loading_text.text = text + "..."
+	_loading_bar.value = frac * 100.0
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 
 func _loading_hide() -> void:
@@ -6755,7 +6772,8 @@ func _connect_vaala_mummot() -> void:
 			_on_mopo_killed("mummo"))
 
 
-func _ensure_mopo_trip() -> void:
+## Mopomatkan solmu (ja sen Vaala) luodaan, mutta ei vielä rakenneta: latausruutu rakentaa Vaalan vaiheittain.
+func _make_mopo_trip() -> void:
 	if mopo_trip == null:
 		mopo_trip = MopoTrip.new()
 		mopo_trip.position = VAALA_POS
@@ -6781,7 +6799,12 @@ func _ensure_mopo_trip() -> void:
 			(id == "katko" and asema_katkot.get("vaala", 0) != 1) or (id == "portti" and _lava_pass_now() != "") or (id == "klaffipoyta" and klaffipoyta) or \
 			(id.begins_with("kolmio_") and _kolmio_door_hidden(id)) or \
 			(Settings.get_v("k18_pois") and (id == "makasiini" or id.begins_with("kolmio_")))
-		_paper.mopo_trip = mopo_trip
+		if _paper != null:
+			_paper.mopo_trip = mopo_trip
+
+
+func _ensure_mopo_trip() -> void:
+	_make_mopo_trip()
 	mopo_trip.ensure_built()
 	_klaffi_sync()
 	_kolmio_vaala_setup()
@@ -10944,11 +10967,11 @@ func _update_hud() -> void:
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
 	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "lava", "mopokisa", "rakaleima", "cutscene"])
-	_minimap.vaala_on = _in_vaala and mopo_trip != null
-	preload("res://scripts/bubble.gd").far_limit = 30.0 if _minimap.vaala_on else 0.0
+	_minimap.vaala_on = (_in_vaala or _at_mokki()) and mopo_trip != null  # mökki on osa Vaalan maailmaa: sama tutka
+	preload("res://scripts/bubble.gd").far_limit = 30.0 if _in_vaala and _minimap.vaala_on else 0.0
 	if _minimap.vaala_on:
 		_minimap.vaala = mopo_trip.vaala
-		_minimap.vaala_mopo = mopo_trip.mopo
+		_minimap.vaala_mopo = mopo_trip.mopo if _in_vaala else null  # mökillä jalan ei esilämmitettyä mopoa kartalle
 	_minimap.mokki_forage = mokki_forage if mokki_forage_revealed else []
 	_minimap.show_target = false  # ei tehtäväkohdetta: kauppa ja koti näkyvät kartalla merkkeinä
 	_compass.visible = state == "ulkona"
@@ -18449,7 +18472,9 @@ func _maybe_screenshot() -> void:
 				await get_tree().physics_frame
 			var wp0 := walker_out.global_position
 			print("YAJO jalan pihalla %s, mopo parkissa %s" % [wp0, parked])
+			var t_start := Time.get_ticks_usec()
 			_start_mopo(false)
+			print("YAJO lähtö mökiltä: _start_mopo %.0f ms" % ((Time.get_ticks_usec() - t_start) / 1000.0))
 			var mp: CharacterBody3D = mopo_trip.mopo
 			print("YAJO mopolla: etäisyys parkkipaikasta %.1f m, _in_vaala %s, tila %s" % [mp.global_position.distance_to(parked), _in_vaala, state])
 			if mp.global_position.distance_to(parked) > 6.0:

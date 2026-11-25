@@ -233,6 +233,10 @@ oma 1,9 km:n tasku (6000, 0, 0) ja mopomatkalla Vaalan tasku (13000, 0, 6000) ja
   ulos); `Mokki.in_area` on sama ympyrä, joten viinakätköt, marjapaikat ja Korpi-Kallen pannu valitaan sen sisältä.
 - **Järviseutu:** Salmisen ranta, Ranta-Rosvo, Keskimmäisen laavu, tynnyrisauna ja laituri ovat vain Vaalan kehyksessä
   (`vaala.gd _build_north`, ovet `salminen`, `rosvo`, `viski`, `tynnyrisauna`, `laavu`, `kalastus`).
+- **Kartat:** mökillä minikartta on Vaalan tutka (`main.gd`: `vaala_on = _in_vaala or _at_mokki()`, mökin kohteet `Mokki.to_map2`:lla
+  Vaalan kehykseen) ja paperikartta piirtää Vaalan aineistoa ilman mökin omaa OSM-kerrosta tai kuvausta (`paper_map.gd _pxl`).
+- **Välitön lähtö:** `mopo_trip.gd _prewarm` luo mopon ja autot maailman latauksessa; `start()` vain nollaa ne (`yhteinenajo` tulostaa
+  `YAJO lähtö mökiltä`, n. 2 ms).
 - **Mopo:** `mopo_trip.start` lähtee `vaala.mokki_mopo`sta eli mökin parkkipaikalta samassa maailmassa; `finished("home")`
   palauttaa kävelijän pihalle.
 - **Testit:** `--scene=yhteinenmaailma` (kuvat `_piha`, `_ranta`, `_laituri`, `_tie_pohjoiseen`, `_ylhaalta`,

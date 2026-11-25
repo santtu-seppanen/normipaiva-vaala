@@ -57,6 +57,24 @@ func _ready() -> void:
 
 func ensure_built() -> void:
 	vaala.ensure_built()
+	_prewarm()
+
+
+## Mopo ja liikenne luodaan valmiiksi maailman latauksessa (pois päältä ja piilossa), jotta lähtö mökin pihasta on
+## välitön: start() vain nollaa ne (mopon luonti ~80 ms ja autojen ~340 ms hidasti lähtöä).
+func _prewarm() -> void:
+	if mopo == null:
+		mopo = Mopo.new()
+		mopo.vaala = vaala
+		mopo.crashed.connect(_on_crash)
+		mopo.process_mode = Node.PROCESS_MODE_DISABLED
+		add_child(mopo)
+		mopo.visible = false
+	if _cars.is_empty():
+		_make_cars()
+		for car in _cars:
+			car.process_mode = Node.PROCESS_MODE_DISABLED
+			car.visible = false
 
 
 ## Matka alkaa: "siitari" = Paapelin päästä Vaalaan, "paapeli" = Siitarin pihasta takaisin.
@@ -65,12 +83,8 @@ func start(to: String, drunk := 0.0) -> void:
 	ensure_built()
 	target = to
 	_resume_frame = Engine.get_process_frames()  # Siitarin ovesta ulos tullut E ei saa viedä heti takaisin sisälle
-	if mopo == null:
-		mopo = Mopo.new()
-		mopo.vaala = vaala
-		mopo.crashed.connect(_on_crash)
-		add_child(mopo)
 	on_foot = null
+	mopo.visible = true
 	mopo.set_rider_visible(true)
 	mopo.drunk = drunk
 	mopo.reset_drunk()
@@ -113,16 +127,7 @@ func _spawn_cars() -> void:
 	if _line.is_empty():
 		for i in vaala.road.size():
 			_line.append(vaala.road_pos(i))
-	if _cars.is_empty():
-		for i in CARS:
-			var car := TrafficCar.new()
-			car.cruise = randf_range(15.0, 18.5)
-			car.lane = 1.6
-			car.target_fn = func() -> Node3D: return on_foot if on_foot != null else mopo
-			car.line_ended = _respawn_car
-			car.hit.connect(_on_hit)
-			add_child(car)
-			_cars.append(car)
+	_make_cars()
 	for i in _cars.size():
 		var car: Node3D = _cars[i]
 		car.process_mode = Node.PROCESS_MODE_INHERIT
@@ -131,6 +136,20 @@ func _spawn_cars() -> void:
 		if absf(t - _sample) < 60.0:
 			t = fposmod(t + 120.0, _line.size() - 4.0) + 2.0
 		car.setup_line(_line, t, 1 if i % 3 == 0 else -1)
+
+
+func _make_cars() -> void:
+	if not _cars.is_empty():
+		return
+	for i in CARS:
+		var car := TrafficCar.new()
+		car.cruise = randf_range(15.0, 18.5)
+		car.lane = 1.6
+		car.target_fn = func() -> Node3D: return on_foot if on_foot != null else mopo
+		car.line_ended = _respawn_car
+		car.hit.connect(_on_hit)
+		add_child(car)
+		_cars.append(car)
 
 
 func _respawn_car(car: Node3D) -> void:

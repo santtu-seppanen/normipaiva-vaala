@@ -18,9 +18,6 @@ const PAPER := Color(0.93, 0.88, 0.74)
 const VAALA_MAASTO := "res://assets/vaala/maasto.bin"
 const VAALA_TIE := "res://assets/vaala/tie.json"
 const GASTHAUS_ID := 534430535  # vaala.gd
-## Mökin oma kartta-aineisto (mokki.gd) piirretään tähän asti osoitepisteestä: mopomatkan maailma on 1:1 vain mökin
-## pihassa (soratie on tiivistetty jo pihan jälkeen), joten kauempana näkyy mopomatkan oma maasto.
-const MOKKI_DETAIL_R := 90.0
 const VZOOM_MAX := 4.0  # px/m (Neittävä–Vaala)
 const VZOOM_MAX_KYLA := 2.0  # kyläkartan talot ovat merkkejä, ei pohjia: tätä lähemmäs ei kannata
 ## Mopomatkan tilat (main.gd state), joissa näytetään Neittävä–Vaala-kartta.
@@ -241,33 +238,10 @@ func clear_target() -> void:
 	_view.queue_redraw()
 
 
-## Mökin paikallinen koordinaatti (metrit mökin origosta) Neittävä–Vaala-kartan pikseleiksi (pohjoinen ylös).
+## Mökin paikallinen koordinaatti (metrit mökin origosta) Neittävä–Vaala-kartan pikseleiksi (pohjoinen ylös). Mökki on
+## Vaalan kehyksessä (Mokki.to_map2 = Vaalan x/z), joten ei kuvausta.
 func _pxl(local: Vector2) -> Vector2:
-	return _vpx(_mokki_trip(Mokki.to_map2(local)))
-
-
-## Mökin kävelyalueen (1:1, karttakehys) piste mopomatkan kehykseen: lähellä mökkiä maaston kuvauksella
-## (tie.json "mokki_warp", leivonnan käänteishaku), pohjoisessa Neittävän järviseudun kuvauksella ("mokki_map",
-## vaala_bake.py NORTH_LAKES), jolloin Salmiset, Ranta-Rosvo ja laavu ovat kartalla omien järviensä rannoilla
-## Neittävällä eivätkä 1:1-paikallaan Vaalassa. Väli liukuu pehmeästi.
-func _mokki_trip(p: Vector2) -> Vector2:
-	var mw = _vd.get("mokki_warp")
-	var mm = _vd.get("mokki_map")
-	if mw == null or mm == null:
-		return p
-	var fx := clampf((p.x - float(mw.x0)) / float(mw.step), 0.0, float(mw.nx) - 1.001)
-	var fz := clampf((p.y - float(mw.z0)) / float(mw.step), 0.0, float(mw.nz) - 1.001)
-	var i := int(fx)
-	var j := int(fz)
-	var g: Array = mw.g
-	var at := func(ii: int, jj: int) -> Vector2:
-		var q := (jj * int(mw.nx) + ii) * 2
-		return Vector2(g[q], g[q + 1])
-	var wp: Vector2 = (at.call(i, j) as Vector2).lerp(at.call(i + 1, j), fx - i).lerp(
-		(at.call(i, j + 1) as Vector2).lerp(at.call(i + 1, j + 1), fx - i), fz - j)
-	var tp := Vector2(mm.c[0] + (p.x - mm.ref[0]) * mm.s[0], mm.c[1] + (p.y - mm.ref[1]) * mm.s[1])
-	var t := smoothstep(float(mm.blend[0]), float(mm.blend[1]), p.y)
-	return wp.lerp(tp, t)
+	return _vpx(Mokki.to_map2(local))
 
 
 ## Mopomatkan kehyksen (x itään, z etelään, origo mökin osoitepisteessä) piste näkymän pikseleiksi.
@@ -572,7 +546,7 @@ func _vaala_load() -> void:
 		for k in 4:
 			_vbld_cols.append(Color(0.55, 0.16, 0.11))
 	# Kohteet: [nimi, paikka, laji, aina nimellä].
-	_vpois = [["Mökki Paapeli", _mokki_trip(Mokki.to_map2(Mokki.COTTAGE_LOCAL)), "home", true],
+	_vpois = [["Mökki Paapeli", Mokki.to_map2(Mokki.COTTAGE_LOCAL), "home", true],
 		["Siitari", Vector2(_vd.siitari[0], _vd.siitari[1]), "siitari", true]]
 	if _vd.has("lava"):
 		_vpois.append(["Oulujärven lava", Vector2(_vd.lava.x, _vd.lava.z), "lava", true])
@@ -941,59 +915,10 @@ func _draw_vaala_map() -> void:
 		_you_icon_on(v, _vpx(me[0]), me[1])
 
 
-## Mökin oma kartta-aineisto (mokki.gd, 1:1) osoitepisteen ympäriltä: järvet nimineen, pellot, suot, tiet ja
-## naapurit; zoomatessa mökin piha merkkeineen.
+## Mökin piha merkkeineen Vaalan kartan päällä (zoomatessa). Maasto, vedet, tiet ja talot tulevat Vaalan aineistosta:
+## mökki on samassa maailmassa, eikä sillä ole omaa karttakerrosta.
 func _draw_mokki_overlay(v: Control) -> void:
 	var font := ThemeDB.fallback_font
-	var data: Dictionary = Mokki.map_data()
-	# Mökin lähiympäristö mökin omasta 1:1-aineistosta (myös mökillä: muu kävelyalue näkyy mopomatkan maastossa,
-	# pohjoisen järvet Neittävän järviseutuna).
-	var inside := func(p: Vector2) -> bool:
-		return Mokki.to_map2(p).length() < MOKKI_DETAIL_R
-	var near := func(poly: PackedVector2Array) -> bool:
-		var cen := Vector2.ZERO
-		for p in poly:
-			cen += p
-		cen /= maxf(1.0, poly.size())
-		return inside.call(cen)
-	var tr := func(poly: PackedVector2Array) -> PackedVector2Array:
-		var out := PackedVector2Array()
-		for p in poly:
-			out.append(_pxl(p))
-		return out
-	for fl in data.fields:
-		if near.call(fl):
-			v.draw_colored_polygon(tr.call(fl), Color(0.93, 0.82, 0.5))
-	for b in data.bogs:
-		if near.call(b):
-			v.draw_colored_polygon(tr.call(b), Color(0.78, 0.84, 0.82))
-	for i in data.water.size():
-		if not near.call(data.water[i]):
-			continue
-		var wp: PackedVector2Array = tr.call(data.water[i])
-		v.draw_colored_polygon(wp, Color(0.55, 0.72, 0.86))
-		v.draw_polyline(wp + PackedVector2Array([wp[0]]), Color(0.2, 0.4, 0.65), 1.0)
-		var cen := Vector2.ZERO
-		for p in wp:
-			cen += p
-		cen /= maxf(1.0, wp.size())
-		if data.water_names[i] != "" and (_vzoom >= 0.5 or wp.size() > 40):
-			_place(v, data.water_names[i], cen, 12, Color(0.15, 0.3, 0.55))
-	for r in data.roads:
-		var seg := PackedVector2Array()
-		for p in r.pts:
-			if inside.call(p):
-				seg.append(_pxl(p))
-			elif seg.size() > 1:
-				v.draw_polyline(seg, Color(0.55, 0.42, 0.26), 2.5)
-				seg = PackedVector2Array()
-			else:
-				seg = PackedVector2Array()
-		if seg.size() > 1:
-			v.draw_polyline(seg, Color(0.62, 0.52, 0.36), 2.0)
-	for bd in data.buildings:
-		if not (bd.id in Mokki.OWN_BUILDINGS) and near.call(bd.poly):
-			v.draw_colored_polygon(tr.call(bd.poly), Color(0.42, 0.38, 0.34))
 	if _vzoom < 1.2:
 		return
 	# Piha lähempää: mökki, savusauna, palju, kesäkeittiö, tikkataulu, laituri, Pekan auto, Santtu ja riistapolku.

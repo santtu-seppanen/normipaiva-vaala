@@ -733,24 +733,50 @@ func real_s(i: int) -> float:
 
 # --- Rakentaminen ---------------------------------------------------------------------------------------------
 
+## Rakennusvaiheet [nimi latausruudulle, funktio] järjestyksessä.
+func _build_steps() -> Array:
+	return [["Maasto", _plan_north], ["Maasto", _build_terrain], ["Horisontti", _build_far], ["Tiet", _build_road],
+		["Sillat", _build_bridges], ["Sivutiet", _build_side_roads], ["Alikulku", _build_underpass], ["Tori", _tori_prep],
+		["Talot", _build_buildings], ["Parkit", _build_parkings], ["Tori", _build_tori], ["Kunnantalo", _build_kunnantalo],
+		["Kirkko", _build_kirkko], ["Apteekki", _build_apteekki], ["Asema", _build_station], ["Poliisi", _build_poliisi],
+		["Kyltit", _build_signs], ["Puut", _build_trees], ["Katuvalot", _build_lamps], ["Kadun varusteet", _build_street_details],
+		["Pankkiautomaatti", _build_atm], ["K-Market", _build_kmarket_yard], ["Lava", _build_lava], ["Satama", _build_satama],
+		["Uitto", _build_uitto], ["Lavan laituri", _build_lava_pier], ["Mökin piha", _build_mokki_yard],
+		["Järviseutu", _build_north], ["Salmisen puut", _build_salminen_trees], ["Ajoalue", _build_drive_mask],
+		["Lavan pihat", _build_lava_grounds], ["Yhdistetään", _merge_static_meshes]]
+
+
 func ensure_built() -> void:
 	if built:
 		return
 	built = true
 	var t0 := Time.get_ticks_msec()
 	var times: Array[String] = []
-	for step: Callable in [_plan_north, _build_terrain, _build_far, _build_road, _build_bridges, _build_side_roads,
-			_build_underpass, _tori_prep, _build_buildings, _build_parkings, _build_tori, _build_kunnantalo, _build_kirkko, _build_apteekki, _build_station, _build_poliisi, _build_signs,
-			_build_trees, _build_lamps, _build_street_details, _build_atm, _build_kmarket_yard, _build_lava, _build_satama, _build_uitto, _build_lava_pier, _build_mokki_yard, _build_north, _build_salminen_trees, _build_drive_mask,
-			_build_lava_grounds, _merge_static_meshes]:
+	for st: Array in _build_steps():
 		var ts := Time.get_ticks_msec()
-		step.call()
+		(st[1] as Callable).call()
 		if Time.get_ticks_msec() - ts > 60:
-			times.append("%s %d" % [step.get_method().trim_prefix("_build_"), Time.get_ticks_msec() - ts])
+			times.append("%s %d" % [(st[1] as Callable).get_method().trim_prefix("_build_"), Time.get_ticks_msec() - ts])
+	_finish_build(t0, times)
+
+
+## Sama rakennus vaiheittain latausruudun alla: step_cb(teksti, osuus) odottaa ruudunpäivityksen ennen jokaista vaihetta.
+func build_stepwise(step_cb: Callable, from_frac: float, to_frac: float) -> void:
+	if built:
+		return
+	built = true
+	var t0 := Time.get_ticks_msec()
+	var steps := _build_steps()
+	for i in steps.size():
+		await step_cb.call("Rakennetaan Vaalaa: %s" % steps[i][0], lerpf(from_frac, to_frac, float(i) / steps.size()))
+		(steps[i][1] as Callable).call()
+	_finish_build(t0, [])
+
+
+func _finish_build(t0: int, times: Array[String]) -> void:
 	route_add_doors()
 	if B.diag():  # vain testiajoissa
 		print("VAALA vaiheet (ms): ", ", ".join(times))
-	if B.diag():  # vain testiajoissa
 		print("VAALA rakennettu %d ms" % (Time.get_ticks_msec() - t0))
 
 
