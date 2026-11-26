@@ -398,7 +398,7 @@ func _drive_ellipse(c: Vector2, rx: float, rz: float) -> void:
 static var _memo := {}
 
 
-const DRIVE_CACHE_VERSION := 1  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
+const DRIVE_CACHE_VERSION := 3  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
 
 
 func _build_drive_mask() -> void:
@@ -451,7 +451,7 @@ func _drive_key() -> String:
 		[hash(north_roads), hash(north_areas), hash(dkeys), hash(_bld_polys), hash(_yard_lines)],
 		[siitari_park, siitari_door, kmarket_door, atm_pos, lava_park, mokki_mopo],
 		[MokkiScript.to_map2(Vector2(0, 0)), MokkiScript.to_map2(Vector2(1, 0)), MokkiScript.to_map2(Vector2(0, 1))],
-		hash(_obstacle_polys()),
+		hash(_obstacle_polys()), hash(MokkiScript.map_data().roads),
 	]
 	return "v%d/%d/%d" % [DRIVE_CACHE_VERSION, hash(parts), hash(str(parts))]
 
@@ -464,8 +464,12 @@ func _build_drive_mask_calc() -> void:
 	_drive.fill(0)
 	_surf.resize(_dnx * _dnz)
 	_surf.fill(0)
+	var MokkiScript: GDScript = load(MOKKI_PATH)
 	for i in road.size() - 1:
+		# Mökin kävelyalueella reitti on soratietä (Kaisuantie): ajopinta tie eikä metsä, vaikka maaston väri olisi muuta.
+		_surf_val = 2 if MokkiScript.zone_sd(Vector2(road[i][0], road[i][2])) < 0.0 else 0
 		_drive_seg(Vector2(road[i][0], road[i][2]), Vector2(road[i + 1][0], road[i + 1][2]), float(road[i][4]) + 1.5)
+	_surf_val = 0
 	# Jyrkät mutkat ja risteysten käännökset leveämmiksi (kulman ulkopuolelle ei jää taskua, johon mopo juuttuu).
 	for i in range(4, road.size() - 4):
 		var turn := road_dir(i - 4).angle_to(road_dir(i + 4))
@@ -494,6 +498,7 @@ func _build_drive_mask_calc() -> void:
 			# Reunan yli 0,6 m: tienvarren puut ovat vähintään 0,8 m reunasta (puut_teilta.py), runkoon ei ajeta.
 			_drive_seg(Vector2(r.pts[k][0], r.pts[k][1]), Vector2(r.pts[k + 1][0], r.pts[k + 1][1]), half + 0.6)
 		_surf_val = 0
+	_drive_mokki_roads()
 	_surf_val = 2  # parkit ja liikenneympyrä
 	var polys: Array = data.parkings.duplicate()
 	var ks: Dictionary = data.get("keskusta", {})
@@ -560,7 +565,6 @@ func _build_drive_mask_calc() -> void:
 				if wet(cx, cz, 0.35) and nearest(Vector3(cx, 0, cz))[1] > 12.0:
 					_drive[j * _dnx + i] = 0
 	# Mökin piha (hiekkasoikio) ja mopon parkkipaikka tielle asti.
-	var MokkiScript: GDScript = load(MOKKI_PATH)
 	var yard := PackedVector2Array()
 	for k in 24:
 		var a := TAU * k / 24
@@ -594,6 +598,32 @@ func _build_drive_mask_calc() -> void:
 	_clear_lava_yard()
 	if B.diag():  # vain testiajoissa
 		print("VAALA ajoalue %d ms, %.0f %% ruuduista, tiiviste %d/%d" % [Time.get_ticks_msec() - t0, 100.0 * _drive.count(1) / _drive.size(), hash(_drive), hash(_surf)])
+
+
+## Mökin OSM-tiet kävelyalueella (kartalla ja maastossa näkyvät sora- ja metsätiet, pihatiet ja polut, mokki.gd
+## _build_shared_roads) ovat kaikki ajettavia: Vaalan siistitty tieverkko ei sisällä niitä, joten ne merkitään tässä.
+## Asfaltoidut (Neittäväntie) tulevat Vaalan haarasta. Vedessä ei ajeta.
+func _drive_mokki_roads() -> void:
+	var M: GDScript = load(MOKKI_PATH)
+	_surf_val = 1
+	for r in M.map_data().roads:
+		if r.type in ["tertiary", "secondary"]:
+			continue
+		var half := 2.6 if r.type == "unclassified" else (1.3 if r.type in ["path", "footway"] else 1.8)
+		var pts: PackedVector2Array = r.pts
+		for k in pts.size() - 1:
+			var a: Vector2 = M.to_map2(pts[k])
+			var b: Vector2 = M.to_map2(pts[k + 1])
+			var segs := maxi(1, int(a.distance_to(b) / 2.0))
+			for st in segs + 1:
+				var p := a.lerp(b, float(st) / segs)
+				if M.zone_sd(p) < 0.0 and not wet(p.x, p.y, 0.2):
+					_drive_seg(p, p, half + 0.6)
+	# Kaisuan tilan piha (sorakenttä): mopolla pihaan asti.
+	for yd in M.KAISUA_YARD:
+		var yc: Vector2 = M.to_map2(yd[0])
+		_drive_seg(yc, yc, float(yd[1]))
+	_surf_val = 0
 
 
 ## Lavan aidan sisäpuoli on kävelyaluetta: autoja ja mopoja ei päästetä portista (parkki on aidan ulkopuolella, lava_park).
@@ -5722,6 +5752,8 @@ func route_dist(p: Vector2, core := false) -> float:
 ## ympärille piirretyn levyn reunalle (tangentiaalinen liike säilyy: liukuu reunaa pitkin). p: Vaalan kehys.
 func reach_clamp(p: Vector3) -> Vector3:
 	var xz := Vector2(p.x, p.z)
+	if (load(MOKKI_PATH) as GDScript).zone_sd(xz) < 0.0:
+		return p  # mökin kävelyalue (Paapeli, Kaisua) ja sen tiet ovat vapaasti ajettavia, vaikka reitti on yli rajan päässä
 	var n := route_nearest(xz)
 	if n == Vector2.INF:
 		return p

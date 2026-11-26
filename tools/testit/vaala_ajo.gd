@@ -145,6 +145,8 @@ func run() -> void:
 	Engine.time_scale = TIME_SCALE
 	for i in 5:
 		await get_tree().physics_frame
+	if only == "mokki":
+		await _mokki_roads()
 	if only in ["kaikki", "tiet"]:
 		await _roads()
 	if only in ["kaikki", "kohteet"]:
@@ -187,6 +189,34 @@ func _connectivity() -> void:
 		lines.append(["sataman tie", sp2])
 	for r in vl.north_roads:
 		lines.append(["järviseutu " + str(r.name), r.pts])
+	# Mökin OSM-tiet kävelyalueella (kartalla näkyvät sora- ja metsätiet ja polut): jokainen piste ajettava ja tavoitettavissa.
+	var Mokki := preload("res://scripts/mokki.gd")
+	var n_before := lines.size()
+	for r in Mokki.map_data().roads:
+		if r.type in ["tertiary", "secondary"]:
+			continue
+		var mp := PackedVector2Array()
+		for q in r.pts:
+			var m: Vector2 = Mokki.to_map2(q)
+			if Mokki.zone_sd(m) < 0.0 and not vl.wet(m.x, m.y, 0.2):
+				mp.append(m)
+		if mp.size() > 1:
+			lines.append(["mökin tie %s %s (%s)" % [r.get("id", ""), r.name if r.name != "" else "nimetön", r.type], mp])
+	for yd in Mokki.KAISUA_YARD:
+		var yc: Vector2 = Mokki.to_map2(yd[0])
+		var ok := 0
+		var tot := 0
+		var reached := 0
+		for k in 16:
+			var q := yc + Vector2.from_angle(TAU * k / 16.0) * float(yd[1]) * 0.7
+			tot += 1
+			var c: int = vl._dcell(q)
+			if c >= 0 and vl._drive[c] != 0:
+				ok += 1
+				if reach[c] != 0:
+					reached += 1
+		print("YHTEYS Kaisuan piha %s: ajettavia %d/%d, tavoitettavia %d" % [yc.round(), ok, tot, reached])
+	print("YHTEYS mökin teitä kävelyalueella %d" % (lines.size() - n_before))
 	var bad := 0
 	for ln in lines:
 		var pts: PackedVector2Array = _resample(ln[1], 2.0)
@@ -264,6 +294,39 @@ func _roads() -> void:
 		print("AJO %-48s %6.0f m  huippu %3d km/h  aika %5.1f s  %s" % [ln[0], res.len, roundi(res.top * 3.6), res.t,
 			"OK" if res.issues.is_empty() else ", ".join(res.issues)])
 	print("AJO tiet: %d viivaa, %.1f km" % [lines.size(), total / 1000.0])
+
+
+## Mopomatkan alku pihasta Kaisuantietä Uutelanperäntielle (reitin 60 ensimmäistä näytettä) ja mökin OSM-tiet kävelyalueella:
+## kaikki ajetaan päästä päähän (kartalla näkyvät tiet ovat ajettavia).
+func _mokki_roads() -> void:
+	var lines: Array = []
+	var start := PackedVector2Array()
+	for i in range(0, 60):
+		var p: Vector3 = vl.road_pos(i) + vl.road_dir(i).cross(Vector3.UP) * 1.2
+		start.append(Vector2(p.x, p.z))
+	lines.append(["pihasta Uutelanperäntielle", start])
+	var Mokki := preload("res://scripts/mokki.gd")
+	for r in Mokki.map_data().roads:
+		if r.type in ["tertiary", "secondary"]:
+			continue
+		var mp2 := PackedVector2Array()
+		for q in r.pts:
+			var m: Vector2 = Mokki.to_map2(q)
+			if Mokki.zone_sd(m) < 0.0 and not vl.wet(m.x, m.y, 0.2):
+				mp2.append(m)
+		if mp2.size() > 2:
+			lines.append(["mökin tie %s %s (%s)" % [r.get("id", ""), r.name if r.name != "" else "nimetön", r.type], mp2])
+	for ln in lines:
+		var pts: PackedVector2Array = _resample(ln[1], 2.0)
+		if pts.size() < 3:
+			continue
+		var res: Dictionary = await _drive(pts, ln[0], false)
+		print("AJO %-52s %6.0f m  huippu %3d km/h  aika %5.1f s  %s" % [ln[0], res.len, roundi(res.top * 3.6), res.t,
+			"OK" if res.issues.is_empty() else ", ".join(res.issues)])
+	print("AJO yhteenveto: %d ongelmaa" % problems.size())
+	for p in problems:
+		print("AJO  ✗ ", p)
+	get_tree().quit()
 
 
 # --- Kohteet -----------------------------------------------------------------------------------------------------
