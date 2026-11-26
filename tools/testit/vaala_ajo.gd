@@ -316,6 +316,12 @@ func _mokki_roads() -> void:
 				mp2.append(m)
 		if mp2.size() > 2:
 			lines.append(["mökin tie %s %s (%s)" % [r.get("id", ""), r.name if r.name != "" else "nimetön", r.type], mp2])
+	# Haara viimeisenä: kävelyalueelta ulos ajettaessa mopomatka päättyy tai jatkuu (_left_yard), mikä sotkisi seuraavat ajot.
+	for b in vl.data.branches:
+		var bp := PackedVector2Array()
+		for k in b.pts.size() - 3:  # umpitien puomi lopussa
+			bp.append(Vector2(b.pts[k][0], b.pts[k][2]))
+		lines.append(["haara " + b.name, bp])
 	for ln in lines:
 		var pts: PackedVector2Array = _resample(ln[1], 2.0)
 		if pts.size() < 3:

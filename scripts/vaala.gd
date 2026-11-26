@@ -159,6 +159,34 @@ func _patch_mokki_ground() -> void:
 					_codes[q] = FIELD  # mökin OSM-pellot (Kaisuan tila): ei puita, pellon maankäyttö
 				elif _codes[q] == WATER:
 					_codes[q] = FOREST
+	# Haarat (Neittäväntie) kulkevat mökin järvien ja lampien poikki: tie nostetaan penkereelle (korkeus = tien oma, koodi
+	# piennar), muuten se hautautuu veden alle eikä ole ajettava. Ennen tien korkeuden sovitusta alla (se seuraa maastoa).
+	for br in data.get("branches", []):
+		var bpts: Array = br.pts
+		for k in bpts.size() - 1:
+			var a: Array = bpts[k]
+			var b: Array = bpts[k + 1]
+			if M.zone_sd(Vector2(a[0], a[2])) >= MOKKI_FADE:
+				continue
+			for st in 2:
+				var f := st / 2.0
+				var cx: float = lerpf(a[0], b[0], f)
+				var cz: float = lerpf(a[2], b[2], f)
+				var cy: float = lerpf(a[1], b[1], f) - 0.12
+				for dj in range(-2, 3):
+					for di in range(-2, 3):
+						var ci := roundi((cx - _x0) / _cell) + di
+						var cj := roundi((cz - _z0) / _cell) + dj
+						if ci < 0 or cj < 0 or ci >= _nx or cj >= _nz:
+							continue
+						var d := Vector2(_x0 + ci * _cell - cx, _z0 + cj * _cell - cz).length()
+						if d > float(br.hw) + 3.0:
+							continue
+						var q := cj * _nx + ci
+						if _h[q] < cy:
+							_h[q] = lerpf(cy, _h[q], smoothstep(float(br.hw), float(br.hw) + 3.0, d))
+							if d <= float(br.hw) + 1.0 and _codes[q] in [WATER, FOREST, BOG, FIELD]:
+								_codes[q] = SHOULDER
 	# Tiet maastoon: tien korkeus seuraa leivottua maastoa samalla liu'ulla (muuten tie hautautuu tai leijuu).
 	var fix := func(pt: Array) -> void:
 		var q := Vector2(pt[0], pt[2])
@@ -398,7 +426,7 @@ func _drive_ellipse(c: Vector2, rx: float, rz: float) -> void:
 static var _memo := {}
 
 
-const DRIVE_CACHE_VERSION := 3  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
+const DRIVE_CACHE_VERSION := 4  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
 
 
 func _build_drive_mask() -> void:
