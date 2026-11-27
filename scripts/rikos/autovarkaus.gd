@@ -211,7 +211,7 @@ func nouse(pakko := false, jalkaan := true) -> void:
 	var ulos: Vector3 = tr * Vector3(-1.7, 0.3, -0.1)
 	var mt: Node3D = game.mopo_trip
 	var lt: Transform3D = mt.global_transform.affine_inverse() * tr
-	_hylkaa(mt, lt, Callable(mt.vaala, "h"))
+	_hylkaa(mt, lt, Callable(mt.world, "h"))
 	_auto.set_car(false)
 	_auto.transform = _koti
 	_auto.velocity = Vector3.ZERO
@@ -295,7 +295,7 @@ func _kuski_tick(delta: float) -> void:
 
 func _maahan(n: Node3D) -> void:
 	var l: Vector3 = n.position
-	n.position.y = game.mopo_trip.vaala.h(l.x, l.z)
+	n.position.y = game.mopo_trip.world.h(l.x, l.z)
 
 
 func _poista_kuski() -> void:
@@ -432,13 +432,13 @@ func _luo_roivainen() -> void:
 	_poista_roivainen()
 	var mt: Node3D = game.mopo_trip
 	_roivainen = RoivainenAuto.new()
-	_roivainen.vaala = mt.vaala
+	_roivainen.vaala = mt.world
 	_roivainen.line = mt._line
 	_roivainen.target = game.player
 	mt.add_child(_roivainen)
 	_roivainen.caught.connect(_on_kiinni_poliisi)
 	var lp: Vector3 = mt.to_local(game.player.global_position)
-	var ni: Array = mt.vaala.nearest(lp)
+	var ni: Array = mt.world.nearest(lp)
 	var i: int = ni[0] if ni[0] >= 0 else mt._sample
 	# 70 näytettä (140 m) taaksepäin tai eteenpäin, kumpi mahtuu tielle.
 	var back := i - 70 if i - 70 > 2 else i + 70
@@ -456,7 +456,7 @@ func _kumilla(a: Node3D) -> void:
 	if a != _roivainen:
 		return
 	var mt: Node3D = game.mopo_trip
-	var ni: Array = mt.vaala.nearest(mt.to_local(game.player.global_position))
+	var ni: Array = mt.world.nearest(mt.to_local(game.player.global_position))
 	if ni[0] < 0:
 		return
 	var i: int = ni[0]
@@ -602,7 +602,7 @@ func _testi_vaala() -> void:
 	game._start_mopo()
 	var mt: Node3D = game.mopo_trip
 	await _tf(20)
-	var vl: Node3D = mt.vaala
+	var vl: Node3D = mt.world
 	var mp: CharacterBody3D = mt.mopo
 	# Mopo tielle mökiltä (näyte 60), jalan viereen.
 	var i0 := 60

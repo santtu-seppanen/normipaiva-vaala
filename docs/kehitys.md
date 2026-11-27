@@ -215,39 +215,52 @@ loppupää liukuu pinnalle ja alkupää kiertää polea) -> `pair_contacts` (pai
 `overlap_pairs` mittaa kapseliparien päällekkäisyyden ja `surface_point` antaa IK-kohteen kapselin pinnalta. Mittari:
 `tools/testit/aja.sh --ei-kuvia --kiintea tscn tools/testit/lataus.tscn <kansio> --ajastus` mittaa Vaalan latauksen (`LATAUS Vaala`, jaettuna rakennukseen, `_start_mopo`:on ja viiteen ensimmäiseen ruutuun) ja vaihekohtaiset ajat (`VAALA vaiheet`). Testi tallentaa yhden kuvan (`lataus.png`, Vaalan ensiruutu) tulostekansioon, joten `--ei-kuvia` ei ole pakollinen (se käy silti, jos kuvaa ei tarvita). Kylmä mittaus: poista ajon `HOME`:n `.local/share/godot/app_userdata/Normipäivä/cache`. Lisävalitsimet: `--avaintesti` (ajoalueen välimuistiavaimen kattavuus: syötteen muutos muuttaa maskin ja avaimen), `--tarkista-ajomaski` (välimuistista ladattu maski vs. laskettu), `--ei-valimuistia` (ohita ajomaskin levyvälimuisti `vaala_ajo`). Luvut ennen/jälkeen: työkansion `03-baseline.md`.
 
-## Yhteinen maailma: mökki Vaalan kehyksessä
+## Kaksi karttaa: Neittävä ja Vaala
 
-Mökki ja Vaala ovat yksi maailma, Vaalan kehys (`vaala.gd`: origo mökin osoitepisteessä, x itään, z etelään). Ennen mökillä oli
-oma 1,9 km:n tasku (6000, 0, 0) ja mopomatkalla Vaalan tasku (13000, 0, 6000) ja pelaaja siirrettiin niiden välillä.
+Mökki ja Vaala ovat kaksi erillistä karttaa samassa kehyksessä (`vaala.gd`: origo mökin osoitepisteessä, x itään, z etelään).
+`mopo_trip.gd` luo kaksi `vaala.gd`-instanssia: `neittava` (`Vaala.new("neittava")`: mökin leivonta ja oikea Neittävä rajalle B asti,
+ei Vaalan kohteita) ja `vaala` (`Vaala.new("vaala")`: Vaalan aineisto ilman mökin leivontaa ja järviseutua). Näkyvissä ja
+prosessoitavana on vain aktiivinen (`mopo_trip.world`, `mopo_trip.alue`); toinen on piilossa ja `PROCESS_MODE_DISABLED` (törmäykset
+poistuvat), ja mökki-solmu piilotetaan Vaalassa (`main.gd _on_maailma_vaihtui`). Ennen (yhteinen maailma) mökki ja Vaala olivat
+yksi maailma, jossa tiivistetty tie yhdisti ne.
 
-- **Sijoitus:** `main.gd MOKKI_POS` = `VAALA_POS + YARD_C`; mökki-solmu on kiertynyt `-YARD_ROT_DEG` ja `y = Mokki.base_y()`
-  (mökin maanpinta N2000:ssa). `Mokki.gpos/to_global` toimivat sellaisenaan.
-- **Maasto:** `vaala.gd _patch_mokki_ground` leipoo Vaalan maaston (`_h`, `_codes`) mökin omaksi kävelyalueella
-  (`Mokki.WALK_C`, `WALK_R` = 210 m; liuku 40 m) mökin 2 m korkeusmallista ja järvistä. Likasen pinta on 125,34 m
-  (pohja = pinta - 1,2, `_build_water`). Mökki ei rakenna omaa maastoa eikä vesiä: `Mokki.shared`
-  (asettaa `world_builder`, joka rakentaa Vaalan ensin) ohittaa `_build_ground`, `_build_waters_and_roads` ja `_build_north_sites`.
-  Kävelyalueella ympäristö on silti kuin ennen: mökki rakentaa oman laserkeilatun metsänsä (`_build_forest`, raivausruudukko
-  `_forest_clear`: vain vyöhykkeellä, ei Kaisuan pihalla eikä Vaalan teillä), sora- ja metsätiet ja purot (`_build_shared_roads`,
-  Kaisuantie ja kauppa-auton reitti) ja naapuritalot, joita Vaalalla ei ole (`_build_neighbors(true)`). Vaala raivaa omat puunsa
-  vyöhykkeeltä (`vaala.gd _clear_mokki_zone_trees`) eikä istuta pihalle keksittyä männikköä; `_build_mokki_yard` tekee vain hiekan.
-- **Kävelyalue:** jalan mökillä pysytään ympyrässä (`main.gd _mokki_zone_clamp`, ei törmäysseiniä, jotta mopo ajaa vapaasti
-  ulos); `Mokki.in_area` on sama ympyrä, joten viinakätköt, marjapaikat ja Korpi-Kallen pannu valitaan sen sisältä.
-- **Järviseutu:** Salmisen ranta, Ranta-Rosvo, Keskimmäisen laavu, tynnyrisauna ja laituri ovat vain Vaalan kehyksessä
-  (`vaala.gd _build_north`, ovet `salminen`, `rosvo`, `viski`, `tynnyrisauna`, `laavu`, `kalastus`).
-- **Kartat:** mökillä minikartta on Vaalan tutka (`main.gd`: `vaala_on = _in_vaala or _at_mokki()`, mökin kohteet `Mokki.to_map2`:lla
-  Vaalan kehykseen) ja paperikartta piirtää Vaalan aineistoa ilman mökin omaa OSM-kerrosta tai kuvausta (`paper_map.gd _pxl`).
-- **Välitön lähtö:** `mopo_trip.gd _prewarm` luo mopon ja autot maailman latauksessa; `start()` vain nollaa ne (`yhteinenajo` tulostaa
-  `YAJO lähtö mökiltä`, n. 2 ms).
-- **Mopo kuten pyörä:** mopo on pelaajan hahmo, ei matka. F nostaa selkään (`main.gd _mopo_board`, kotipaikalta `mopo_trip.place_home`,
-  muuten sieltä minne mopo jäi) ja pois (`_mopo_dismount`); ei latausta, kellon hyppyä eikä siirtoa. Kävelyalueella ympäristö toimii kuten
-  jalan (`_mopo_zone_logic`: F ja mittari, mökin omat toiminnot). Kun mopo ajaa alueen reunan yli (`_at_mokki()` epätosi), Vaalan tila
-  (`_in_vaala`: ovet, liikenne, kompassi, kyselyt) alkaa mopon kohdalta (`_start_mopo(false, true)`, `mopo_trip.start(keep)`); alueelle
-  tultaessa (ajaen tai jalan, `zone_sd < -5`) se päättyy itsestään (`finished("home")` -> `_on_mopo_finished`, `mopo_trip.end_trip`) ja
-  mopo jää minne jäi. Yö, sammuminen ja kyyti kotiin vievät mopon takaisin kotipaikalle (`_mopo_home`).
-- **Testit:** `--scene=yhteinenmaailma` (kuvat `_piha`, `_ranta`, `_laituri`, `_tie_pohjoiseen`, `_ylhaalta`,
-  `_ylhaalta_laaja`; mökin ja Vaalan maaston ero ja tien korkeus maastoon nähden numeroina) ja `--scene=yhteinenajo` (F mopon
-  luona, ajo pihalla, Vaalan tila alueen ulkopuolella, jalan paluu ja ovi, kävelijä ei pääse ympyrän ulkopuolelle). `tools/testit/maastovertailu.tscn` vertaa
-  maastoja. Vanhat `mokkipohjoinen` ja `mokkisalminen` poistettiin (järviseutua testaa `mokkijarvi_e`).
+- **Sijoitus:** `main.gd MOKKI_POS` = `VAALA_POS + YARD_C`; mökki-solmu on kiertynyt `-YARD_ROT_DEG` ja `y = Mokki.base_y()`.
+  Molemmat kartat ovat `mopo_trip`:n lapsia origossa, joten `mopo_trip.to_global(p)` toimii kummankin kartan pisteille.
+- **Neittävän kartta** (`vaala.gd _trim_to_neittava`): päätie katkaistaan ennen lavan risteyksen J (362, -610) liittymäkaarta
+  (siihen asti se kulkee oikeaa Neittäväntietä) ja jatketaan OSM:n Neittäväntietä pitkin rajan B yli käytävän reunaan
+  (`_extend_to_raja_b`); matka `s` lasketaan uudelleen pelin metreinä (koko tie on 1:1). Vaalan talot, sivutiet, radat, parkit ja kohteet (lava, keskusta, satama, Uitto, alikulku) pois; Vaalan tiet
+  maastokoodeista metsäksi oikean alueen ulkopuolella. `_build_steps` ohittaa Vaalan rakentajat. Oikea alue (`Mokki.REAL_RECTS`) sai
+  neljännen suorakulmion: Neittäväntien käytävä J:stä rajalle B (600, -714) ja 100 m sen yli (OSM `kartta.json` 5107824, maasto `dem_far`, mökin metsä).
+  Kulku rajataan oikeaan alueeseen (`reach_clamp`: `Mokki.real_sd`-gradientti).
+- **Vaalan kartta:** `_patch_mokki_ground`, `_plan_north`, mökin piha ja järviseutu ohitetaan; puut raivataan päätieltä
+  (`_road_tree_clear`). Tiivistetty tie J:n länsipuolella on yhä datassa (V2: Vaalan 1:1-leivonta), mutta sinne ei pääse paluuviivan yli.
+- **Raja ja siirto:** mopolla suunnattu ylitys (`mopo_trip.gd _raja_check`): Neittävällä rajaviiva B (`vaala.gd RAJA_B`, suunta
+  `RAJA_B_DIR` itään), Vaalassa paluuviiva päätiellä `PALUU_VAALA_M` = 110 m ennen J:tä länteen. Ylitys -> signaali `raja(suunta)` ->
+  `main.gd _on_mopo_raja` ajaa välianimaation `cutscene.gd mopo_ride` (mopo, kuski ja kyytiläinen maantiellä, tienviitta), siirtää kellon
+  kerran `HOP_MOPO` (20 min) ja kutsuu `mopo_trip.siirra(alue, paikka, suunta)` (`saapuminen`: Vaalaan päätielle `SAAPUMINEN_VAALA_M` =
+  70 m ennen J:tä nokka J:tä kohti, Neittävälle Neittäväntielle (58, -477) ~150 m Uutelanperäntien risteyksestä itään nokka länteen).
+  Jäähdytys 5 s; jalan ja autolla rajalta takaisin (`raja_esto`, viesti). Hyppy (juna, kyyti, testit) toisen kartan alueelle vaihtaa
+  kartan hiljaa (`sync_world`, kutsutaan `main.gd _process`issa ulkona; `world_at`: Neittävä = `Mokki.real_sd < 0`, paitsi Vaalan ovet
+  oikean alueen sisällä, esim. urheilutalo).
+- **Viittaukset:** `mopo_trip.vaala` = Vaalan kohteet (lava, keskusta, asema, satama, Uitto, rikokset Vaalassa), `mopo_trip.neittava` =
+  mökki ja järviseutu (Salminen, tynnyrisauna, laavu, kalastus, drooni, mökin mopopaikka), `mopo_trip.world` = pelaajan kohdan kyselyt
+  (maasto, vesi, kahlaus, autovarkaus, takaa-ajon maa). `main.gd _alue()` palauttaa kartan.
+- **Maasto:** `vaala.gd _patch_mokki_ground` (vain Neittävä) leipoo maaston mökin omaksi kävelyalueella ja oikealla alueella.
+  Likasen pinta on 125,34 m. Mökki ei rakenna omaa maastoa eikä vesiä: `Mokki.shared` (asettaa `world_builder`, joka palauttaa
+  Neittävän kartan). Kävelyalueella mökki rakentaa oman metsänsä, sora- ja metsätiet ja naapuritalot.
+- **Kävelyalue:** jalan mökillä pysytään ympyrässä (`main.gd _mokki_zone_clamp`); `Mokki.in_area` on sama ympyrä.
+- **Kartat:** minikartta ja paperikartta (M) piirtävät pelaajan kartan (`_minimap.vaala = mopo_trip.world`, `paper_map.gd _v_alue`):
+  Neittävä (mökki, järviseutu, mökin OSM-tiet, otsikko NEITTÄVÄ, rajattu B:n itäpuolelta) tai Vaala (keskusta, lava, otsikko VAALA,
+  rajattu paluuviivan länsipuolelta). Rajalla on merkki ("Vaalaan (mopolla)", "Neittävälle (mopolla)"; tutkassa V ja N).
+- **Mopo kuten pyörä:** F nostaa selkään (`main.gd _mopo_board`) ja pois (`_mopo_dismount`). Kävelyalueella ympäristö toimii kuten jalan
+  (`_mopo_zone_logic`); alueen reunan yli Vaalan tila (`_in_vaala`: ovet, liikenne, kompassi) alkaa mopon kohdalta Neittävän kartassa
+  (`_start_mopo(false, true)`), ja alueelle tultaessa se päättyy (`finished("home")`). Kompassi näyttää toisen kartan kohteeseen
+  rajan kautta (`target_global`).
+- **Testit:** `--scene=kaksikarttaa` (mopolla B:n yli ja takaisin: kartta, kello, saapumispaikka, mökin näkyvyys, kuvat välianimaatiosta,
+  saapumisista, minikartoista ja paperikartoista; jalan rajalla), `tools/testit/aja.sh --ei-kuvia tscn tools/testit/kaksi_karttaa.tscn`
+  (molempien karttojen rakennus: ovet, raja B ajettava), `--scene=yhteinenmaailma`, `--scene=yhteinenajo`, `--scene=vaala_ajo --ajo=yhteys`
+  (molemmat kartat) ja `neittavan_tiet`. Mitatut luvut: J = Pahalahdentien alku (362,35, -609,52), päätien näyte 459-460 (s 9772-9847);
+  raja B (600, -714); Neittäväntie OSM (-79,-416) -> (159,-521) -> (709,-762).
 
 ## Vaalan reitin vyöhyke (150 m)
 

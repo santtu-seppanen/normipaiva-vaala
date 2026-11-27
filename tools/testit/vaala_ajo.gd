@@ -27,6 +27,10 @@ func run() -> void:
 	main._start_mopo()
 	trip = main.mopo_trip
 	vl = trip.vaala
+	# Kaksi karttaa: mökin ja järviseudun ajot Neittävän kartassa, muut Vaalan.
+	for a in OS.get_cmdline_user_args():
+		if a in ["--ajo=mokki", "--ajo=pistotiet", "--ajo=ranta", "--ajo=sauma"]:
+			vl = trip.neittava
 	mp = trip.mopo
 	if main._ratsia != null and is_instance_valid(main._ratsia):
 		main._ratsia.queue_free()
@@ -122,7 +126,14 @@ func run() -> void:
 		get_tree().quit()
 		return
 	if only == "yhteys":
-		_connectivity()
+		var total := 0
+		for w in [trip.neittava, trip.vaala]:
+			vl = w
+			total += _connectivity()
+		print("YHTEYS molemmat kartat: ongelmia %d" % total)
+		if total > 0:
+			print("TESTI VIKA yhteys: %d tietä ei ajettavissa tai irrallaan" % total)
+		get_tree().quit()
 		return
 	if only == "hahmot":
 		# Hahmot (CharacterBody3D) 15 m:n sisällä kohdasta --x=, --z=: nimi, skripti, paikka.
@@ -248,7 +259,8 @@ func run() -> void:
 
 ## Jokainen tie on tavoitettavissa mökiltä: ajoalueen tulvatäyttö reitin keskeltä, ja jokaisen tien (OSM-viivat,
 ## järviseutu, lavan tie, satama) pisteistä kirjataan, kuinka moni ei ole tavoitettavissa tai ajettavaa.
-func _connectivity() -> void:
+func _connectivity() -> int:
+	print("YHTEYS kartta %s" % vl.alue)
 	var mid: Array = vl.road[vl.road.size() / 2]
 	var reach: PackedByteArray = vl._drive_flood(Vector2(mid[0], mid[2]))
 	var lines: Array = []
@@ -279,7 +291,7 @@ func _connectivity() -> void:
 	# Mökin OSM-tiet kävelyalueella (kartalla näkyvät sora- ja metsätiet ja polut): jokainen piste ajettava ja tavoitettavissa.
 	var Mokki := preload("res://scripts/mokki.gd")
 	var n_before := lines.size()
-	for r in Mokki.map_data().roads:
+	for r in (Mokki.map_data().roads if vl.alue != "vaala" else []):
 		for mp in _osm_runs(r, -8.0):  # alueen reunalla tien päässä on puomi (vaala.gd _mokki_road_ends)
 			# Reunaan päättyvä pätkä, jonka jatko on alueen ulkopuolella, ei voi olla yhteydessä muuhun: ei virhe.
 			if Mokki.real_sd(mp[0]) > -9.0 or Mokki.real_sd(mp[mp.size() - 1]) > -9.0:
@@ -288,7 +300,7 @@ func _connectivity() -> void:
 			if mp.size() <= 10 and (Mokki.real_sd(mp[0]) > -20.0 or Mokki.real_sd(mp[mp.size() - 1]) > -20.0):
 				continue
 			lines.append(["mökin tie %s %s (%s)" % [r.get("id", ""), r.name if r.name != "" else "nimetön", r.type], mp])
-	for yd in Mokki.KAISUA_YARD:
+	for yd in (Mokki.KAISUA_YARD if vl.alue != "vaala" else []):
 		var yc: Vector2 = Mokki.to_map2(yd[0])
 		var ok := 0
 		var tot := 0
@@ -323,7 +335,7 @@ func _connectivity() -> void:
 			bad += 1
 			print("YHTEYS ✗ %-44s %4d pistettä: ei ajettava %d %s, irrallinen %d, ensimmäinen irrallinen %s, alku %s loppu %s" % [ln[0], pts.size(), off, str(off_at.slice(0, 4)), island, first.round(), pts[0].round(), pts[pts.size() - 1].round()])
 	print("YHTEYS %d tietä, joista ongelmia %d" % [lines.size(), bad])
-	get_tree().quit()
+	return bad
 
 
 # --- Tiet --------------------------------------------------------------------------------------------------------

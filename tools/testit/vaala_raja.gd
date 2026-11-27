@@ -68,6 +68,7 @@ func _run() -> void:
 	print("LATAUS Vaala %d ms" % (Time.get_ticks_msec() - tl))
 	mt = main.mopo_trip
 	vl = mt.vaala
+	mt.set_world("vaala")  # kaksi karttaa: reitin vyöhyke koskee Vaalan karttaa (Neittävällä raja on oikean alueen reuna)
 	mt.reach_blocked.connect(func() -> void: _blocked += 1)
 	for car in mt._cars:
 		car.process_mode = Node.PROCESS_MODE_DISABLED
@@ -162,10 +163,10 @@ func _walk() -> void:
 		return
 	var starts: Array = []
 	var n: int = vl.road.size()
-	for k in [0.15, 0.45, 0.8]:
+	# Vaalan kartan alueelta (lavan risteyksestä itään; mökki ja Neittävä ovat toisella kartalla).
+	for k in [0.64, 0.7, 0.8]:
 		var m: Array = vl.road[int(n * k)]
 		starts.append(Vector2(m[0], m[2]))
-	starts.append(vl._mokki_c())
 	starts.append(Vector2(vl.data.lava.x, vl.data.lava.z))
 	var ang := 0.3
 	for s: Vector2 in starts:
@@ -173,7 +174,9 @@ func _walk() -> void:
 		for k in 24:
 			ang = 0.3 + k * TAU / 24.0 + s.x * 0.001
 			var far := s + Vector2.from_angle(ang) * 260.0
-			if vl.route_dist(far) > 170.0 and not vl.wet(far.x, far.y, 0.3):
+			# ei paluuviivan yli (Neittävän puolelle vie mopolla välianimaatio, jalan raja_esto)
+			var west: bool = (far - mt.raja_point()).dot(mt.raja_dir()) > -20.0
+			if vl.route_dist(far) > 170.0 and not vl.wet(far.x, far.y, 0.3) and not west:
 				break
 		var dir := Vector2.from_angle(ang)
 		var pos := s
@@ -229,7 +232,7 @@ func _walk() -> void:
 func _mopo() -> void:
 	main._mopo_remount()
 	var m: CharacterBody3D = mt.mopo
-	var base: Array = vl.road[vl.road.size() / 2]
+	var base: Array = vl.road[int(vl.road.size() * 0.75)]
 	var p := Vector2(base[0], base[2])
 	var bad := 0
 	var tried := 0

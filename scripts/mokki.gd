@@ -49,7 +49,9 @@ const WALK_ZONES := [[Vector2(0.0, 90.0), 210.0], [Vector2(-370.0, 40.0), 260.0]
 ## Vaalan tilaa eikä kävelyaluetta): Uutelanperäntie ja Neittäväntie kunnes tie liittyy tiivistettyyn Vaalan reittiin kohdassa
 ## (362, -608), Nuojuankoskentie, Keskimmäisentie ja Taka-Salmisentie sekä Salmiset, Ranta-Rosvo ja Keskimmäisen laavu ja
 ## tynnyrisauna. Suorakulmiot (karttakehys: x itään, z etelään) ovat ympyröiden (WALK_ZONES) lisäksi "oikeaa aluetta".
-const REAL_RECTS := [Rect2(-560.0, -1000.0, 680.0, 900.0), Rect2(-560.0, -2200.0, 1460.0, 1200.0), Rect2(-1200.0, -760.0, 640.0, 840.0)]
+## Neljäs suorakulmio on Neittäväntien itäkäytävä rajalle B (600, -714) ja 100 m sen yli (tie ei pääty näkyviin ennen rajaa; vaala.gd RAJA_B).
+const REAL_RECTS := [Rect2(-560.0, -1000.0, 680.0, 900.0), Rect2(-560.0, -2200.0, 1460.0, 1200.0), Rect2(-1200.0, -760.0, 640.0, 840.0),
+	Rect2(120.0, -800.0, 600.0, 330.0)]
 
 
 ## Etumerkillinen etäisyys kävelyalueen reunaan (karttakehys): negatiivinen sisällä, positiivinen ulkona.
@@ -1678,7 +1680,9 @@ func _build_shared_roads() -> void:
 	var mats := {"water": B.shader_mat("res://shaders/water.gdshader"),
 		"gravel": _ground_mat(Color(0.53, 0.47, 0.37), Color(0.64, 0.57, 0.45), 0.08, 1.1)}
 	mats["asphalt"] = _ground_mat(Color(0.2, 0.2, 0.21), Color(0.3, 0.3, 0.31), 0.1, 1.5)
-	var key := "z%d/%d/%d" % [GROUND_CACHE_VERSION, hash(data), hash([WALK_ZONES, REAL_RECTS, SHARED_ROADS_REV])]
+	# Avaimeen myös reitti (_off_route jättää reitin kohdat pois): Neittävän kartan päätie jatkuu rajalle B.
+	var key := "z%d/%d/%d" % [GROUND_CACHE_VERSION, hash(data), hash([WALK_ZONES, REAL_RECTS, SHARED_ROADS_REV,
+		hash(shared.road) if shared != null else 0])]
 	var strips: Array = MeshBundle.load_dict("mokki_tiet_yhteinen", key).get("strips", [])
 	if strips.is_empty():
 		var lines: Array = []  # [pisteet (paikallinen), puoli leveys, nostoa, materiaali]

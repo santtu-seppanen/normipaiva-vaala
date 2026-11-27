@@ -26,9 +26,8 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   kuisti järven puolella, savusauna, puulämmitteinen palju, kesäkeittiö (avoin katos offset-savustimineen), tikanheittotaulu,
   laituri soutuveneineen sekä isäntä Santtu kahvikuppeineen. Maisema, tiet, vedet ja rakennukset ovat OpenStreetMapista ja
   korkeudet Maanmittauslaitoksen 2 m korkeusmallista; puut perustuvat laserkeilaukseen. Data: `tools/kartta/mokki.ps1`,
-  `mokki.py`. Mökki ja Vaala ovat **yksi yhtenäinen maailma** (Vaalan kehys, `vaala.gd`): mökin piha ja Likanen ovat
-  mökin omaa maastoa mökin päässä, tie jatkuu mopolla Vaalan keskustaan ilman siirtymää, ja Salmiset, Ranta-Rosvo ja
-  Keskimmäinen ovat samassa maailmassa oikeilla paikoillaan (Neittävä on 1:1 kartan mukaan: Nuojuankoskentie kulkee noin
+  `mokki.py`. Neittävä ja Vaala ovat **kaksi erillistä karttaa** (kumpikin `vaala.gd`, sama kehys): Neittävän kartassa ovat mökin
+  piha, Likanen, Kaisua, Neittäväntie rajalle asti sekä Salmiset, Ranta-Rosvo ja Keskimmäinen oikeilla paikoillaan (Neittävä on 1:1 kartan mukaan: Nuojuankoskentie kulkee noin
   2 km pohjoiseen Salmisten ja Ranta-Rosvon ohi Keskimmäisen laavulle). Jalan mökillä kävelyalue on 210 m mökin ympärillä (Kaisuantie,
   piha, Likanen ja metsä) sekä Kaisuan tila ja Neittävän kylätie: Neittäväntie (asfaltti) kulkee poikittain Kaisuantien
   päässä 300 m Kaisuan takana, ja siitä lähtee Mökkiperäntie; kauemmas mennään mopolla. Maisema jatkuu horisonttiin.
@@ -98,10 +97,13 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 
 ## Vaala
 
-Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h) samassa maailmassa, ilman latausta tai siirtymää:
-Uutelanperäntien sora, Neittäväntie, Vuolijoentie radan ali, Oulujoen silta ja Vaalantie Siitarille. Todellinen 11,6 km
-tie on tiivistetty n. 1,5 km:iin: vain tie Vaalaan on tiivistetty, sillä mökin pää (Neittävä: Uutelanperäntie, Neittäväntie,
-Nuojuankoskentie ja järviseutu) ja Vaalan keskusta ovat 1:1. Km-kyltit ja jäljellä oleva matka näyttävät todellisen matkan. Mopo pysyy teillä (metsään, pellolle ja pihoille ei ajeta), ja reunalla mopo
+Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h): Uutelanperäntien sora ja Neittäväntie itään Neittävän
+kartan rajalle. Rajalla alkaa **mopomatka välianimaationa** (mopo ja kuski, kyytiläinen mukana, maantie metsän läpi ja
+tienviitta "Vaala 9"), kello siirtyy 20 min, ja matka jatkuu Vaalan kartassa Vuolijoentiellä vähän ennen lavan risteystä
+(Pahalahdentie lavalle), sitten radan ali, Oulujoen silta ja Vaalantie Siitarille. Takaisin samoin: Vuolijoentietä lavan
+risteyksen ohi länteen, välianimaatio ja Neittäväntie Uutelanperäntien risteyksen itäpuolelta. Rajan yli mennään vain mopolla
+(jalan ja kaapatulla autolla ei). Kartta (M) ja tutka näyttävät sen kartan, jolla pelaaja on. Neittävä (Uutelanperäntie,
+Neittäväntie, Nuojuankoskentie ja järviseutu) ja Vaalan keskusta ovat 1:1. Km-kyltit ja jäljellä oleva matka näyttävät todellisen matkan. Mopo pysyy teillä (metsään, pellolle ja pihoille ei ajeta), ja reunalla mopo
 liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin samalla. Taksia mökille ei ole.
 
 - **Liikenne ja rata:** teillä on liikennettä (henkilö- ja pakettiautoja), ja autot jarruttavat pelaajan eteen, mutta

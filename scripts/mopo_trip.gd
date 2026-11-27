@@ -26,7 +26,26 @@ const LAVA_TICKET := 12.0
 signal reach_blocked  # pelaaja yritti reitin vyöhykkeen (VAALA_RAJA_M) ulkopuolelle: näytetään ilmoitus (enintään 8 s välein)
 signal crashed(reason: String)  # kännissä kumoon: "ditch" tai "wall"; mopo nostetaan tielle
 
-var vaala: Node3D
+## Kaksi karttaa (docs/kehitys.md "Kaksi karttaa: Neittävä ja Vaala"): kaksi vaala.gd-instanssia samassa kehyksessä,
+## näkyvissä ja prosessoitavana vain aktiivinen (world). neittava = mökki, oikea Neittävä rajalle B asti; vaala = Vaala.
+## Mopolla rajan yli (suunnattu ylitys) -> signaali raja(suunta), main.gd ajaa välianimaation ja kutsuu siirra().
+## Hyppy (teleport: juna, kyyti, testit) toisen kartan alueelle vaihtaa kartan hiljaa (sync_world).
+var vaala: Node3D     # Vaalan kartta (Vaalan kohteet: lava, keskusta, asema, satama, Uitto)
+var neittava: Node3D  # Neittävän kartta (mökki, järviseutu, Neittäväntie)
+var world: Node3D     # aktiivinen kartta (pelaajan kyselyt: maasto, tiet, ovet)
+var alue := "neittava"
+signal raja(suunta: String)  # mopo ylitti rajan: suunta = kartta, johon mennään ("vaala" tai "neittava")
+signal raja_esto  # jalan tai autolla rajalle: takaisin (mopomatka vain mopolla)
+signal maailma_vaihtui(alue: String)
+const RAJA_JAAHDYTYS := 5.0
+const SAAPUMINEN_VAALA_M := 70.0  # Vaalaan saavutaan päätielle näin monta metriä ennen lavan risteystä
+const PALUU_VAALA_M := 110.0      # paluun laukaisuviiva lavan risteyksen länsipuolella
+const SAAPUMINEN_NEITTAVA := Vector2(58.0, -477.0)  # Neittäväntie ~150 m Uutelanperäntien risteyksestä itään
+var _raja_t := 0.0
+var _raja_prev := Vector3.INF
+var _raja_kesken := false
+var _sync_prev := Vector3.INF
+var _vaala_saaret: Array = []  # Vaalan kohteet, jotka ovat oikean alueen suorakulmion sisällä (urheilutalo): [keskipiste, säde]
 var mopo: CharacterBody3D
 var target := "siitari"  # "siitari" tai "paapeli"
 var hint := ""
@@ -51,13 +70,200 @@ var _reach_msg_t := 0.0
 
 
 func _ready() -> void:
-	vaala = Vaala.new()
+	neittava = Vaala.new("neittava")
+	add_child(neittava)
+	vaala = Vaala.new("vaala")
 	add_child(vaala)
+	world = neittava
+	_apply_world()
 
 
 func ensure_built() -> void:
+	neittava.ensure_built()
 	vaala.ensure_built()
+	if _vaala_saaret.is_empty():
+		for d: Dictionary in vaala.doors:
+			if Mokki.real_sd(Vector2(d.pos.x, d.pos.z)) < 0.0:
+				_vaala_saaret.append([Vector2(d.pos.x, d.pos.z), 120.0])
+		_vaala_saaret.append([Vector2(1e6, 1e6), 0.0])
 	_prewarm()
+
+
+## Kartta pisteelle (tämän solmun kehys): Neittävä oikealla alueella (Mokki.real_sd), muuten Vaala; Vaalan kohteet
+## oikean alueen suorakulmion sisällä (urheilutalo) kuuluvat Vaalaan.
+func world_at(p: Vector3) -> String:
+	var q := Vector2(p.x, p.z)
+	for sr: Array in _vaala_saaret:
+		if q.distance_to(sr[0]) < float(sr[1]):
+			return "vaala"
+	return "neittava" if Mokki.real_sd(q) < 0.0 else "vaala"
+
+
+func world_node(nimi: String) -> Node3D:
+	return vaala if nimi == "vaala" else neittava
+
+
+## Aktiivinen kartta näkyviin ja prosessiin, toinen piiloon ja pois prosessista (törmäykset poistuvat, disable_mode REMOVE).
+func _apply_world() -> void:
+	for w: Node3D in [neittava, vaala]:
+		var on := w == world
+		w.visible = on
+		w.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+
+
+func set_world(nimi: String) -> void:
+	var w := world_node(nimi)
+	if w == world:
+		return
+	world = w
+	alue = nimi
+	_apply_world()
+	if mopo != null:
+		mopo.vaala = world
+	_line.clear()
+	_safe.clear()
+	if active:
+		_spawn_cars()
+	maailma_vaihtui.emit(alue)
+
+
+## Pelaajan paikka (globaali) joka ruutu main.gd:stä: hyppy toisen kartan alueelle vaihtaa kartan hiljaa. Ajaen rajan yli
+## mennään vain välianimaation kautta (_raja_check), joten pieni liike ei vaihda karttaa. Sisätilat (muut taskut) ohitetaan.
+func sync_world(global_p: Vector3) -> void:
+	var p := to_local(global_p)
+	if absf(p.x) > 6000.0 or absf(p.z) > 6000.0:
+		_sync_prev = Vector3.INF
+		return
+	var jump := _sync_prev == Vector3.INF or p.distance_to(_sync_prev) > 30.0
+	_sync_prev = p
+	if jump and not _raja_kesken and world_at(p) != alue:
+		set_world(world_at(p))
+
+
+## Siirto toiseen karttaan välianimaation jälkeen: kartta vaihtuu ja mopo saapumispisteeseen nokka tien suuntaan.
+func siirra(nimi: String, pos: Vector3, yaw: float) -> void:
+	set_world(nimi)
+	mopo.position = pos + Vector3(0, 0.6, 0)
+	mopo.rotation.y = yaw
+	mopo.velocity = Vector3.ZERO
+	mopo.speed = 0.0
+	mopo.fallen = false
+	_sync_prev = pos
+	_raja_prev = Vector3.INF
+	_raja_t = RAJA_JAAHDYTYS
+	_raja_kesken = false
+	var ni: Array = world.nearest(pos)
+	_sample = maxi(ni[0], 3)
+	target = "siitari" if nimi == "vaala" else "paapeli"
+	_left_yard = true
+	mopo.controls_enabled = true
+	mopo.set_engine(true)
+	mopo.process_mode = Node.PROCESS_MODE_INHERIT
+	if active:
+		for car in _cars:
+			car.process_mode = Node.PROCESS_MODE_INHERIT
+			car.visible = true
+
+
+## Lavan risteystä lähin päätien näyte ja näyte metres metriä ennen sitä (pelin metreinä tietä pitkin) Vaalan kartassa.
+var _j_cache := {}
+
+
+func _vaala_before_j(metres: float) -> int:
+	if _j_cache.has(metres):
+		return _j_cache[metres]
+	var jv := 0
+	var best := INF
+	for i in vaala.road.size():
+		var d := Vector2(vaala.road[i][0], vaala.road[i][2]).distance_to(Vaala.LAVAN_RISTEYS)
+		if d < best:
+			best = d
+			jv = i
+	var acc := 0.0
+	var i := jv
+	while i > 1 and acc < metres:
+		acc += Vector2(vaala.road[i][0] - vaala.road[i - 1][0], vaala.road[i][2] - vaala.road[i - 1][2]).length()
+		i -= 1
+	_j_cache[metres] = i
+	return i
+
+
+## Saapumispaikka ja suunta [paikka, yaw] karttaan nimi (mopo_ride-välianimaation jälkeen).
+func saapuminen(nimi: String) -> Array:
+	if nimi == "vaala":
+		var i := _vaala_before_j(SAAPUMINEN_VAALA_M)
+		var dir: Vector3 = vaala.road_pos(i + 1) - vaala.road_pos(i)
+		dir.y = 0.0
+		dir = dir.normalized()
+		var right := dir.cross(Vector3.UP)
+		var at: Vector3 = vaala.road_pos(i) + right * 1.6
+		at.y = vaala.h(at.x, at.z)
+		return [at, atan2(-dir.x, -dir.z)]
+	var ni: Array = neittava.nearest(Vector3(SAAPUMINEN_NEITTAVA.x, 0, SAAPUMINEN_NEITTAVA.y))
+	var k: int = clampi(ni[0], 1, neittava.road.size() - 2)
+	var d2: Vector3 = neittava.road_pos(k - 1) - neittava.road_pos(k)  # länteen: kohti mökkiä (näytteet pienenevät)
+	d2.y = 0.0
+	d2 = d2.normalized()
+	var at2: Vector3 = neittava.road_pos(k) + d2.cross(Vector3.UP) * 1.6
+	at2.y = neittava.h(at2.x, at2.z)
+	return [at2, atan2(-d2.x, -d2.z)]
+
+
+## Rajaviiva aktiivisessa kartassa: [piste, ylityksen suunta ulos, puolipituus].
+func _raja_line() -> Array:
+	if alue == "neittava":
+		return [Vaala.RAJA_B, Vaala.RAJA_B_DIR, 400.0]  # koko itäkäytävän leveydeltä (ei ohi metsän kautta)
+	var i := _vaala_before_j(PALUU_VAALA_M)
+	var p: Vector3 = vaala.road_pos(i)
+	var d: Vector3 = vaala.road_pos(i - 1) - vaala.road_pos(i + 1)
+	return [Vector2(p.x, p.z), Vector2(d.x, d.z).normalized(), 260.0]
+
+
+## Rajaviivan keskipiste aktiivisessa kartassa (kartat: paluun merkki).
+func raja_point() -> Vector2:
+	return _raja_line()[0]
+
+
+func raja_dir() -> Vector2:
+	return _raja_line()[1]
+
+
+## Suunnattu ylitys: edellisellä ruudulla viivan sisäpuolella, nyt ulkopuolella ja viivan pituuden sisällä. Mopolla
+## raja-signaali (kerran, jäähdytys), jalan tai autolla takaisin edelliseen paikkaan.
+func _raja_check(pos: Vector3, delta: float) -> bool:
+	_raja_t -= delta
+	var prev := _raja_prev
+	_raja_prev = pos
+	if prev == Vector3.INF or _raja_kesken or prev.distance_to(pos) > 30.0:
+		return false  # hyppy (teleport) ei ole ylitys
+	var ln := _raja_line()
+	var c: Vector2 = ln[0]
+	var n: Vector2 = ln[1]
+	var a := Vector2(prev.x, prev.z) - c
+	var b := Vector2(pos.x, pos.z) - c
+	if not (a.dot(n) < 0.0 and b.dot(n) >= 0.0) or absf(b.cross(n)) > float(ln[2]):
+		return false
+	if alue == "neittava" and not (Mokki.REAL_RECTS[3] as Rect2).grow(5.0).has_point(Vector2(pos.x, pos.z)):
+		return false  # B:n viiva vain itäkäytävässä (pohjoisempi oikea alue on Neittävää)
+	if on_foot != null or mopo.car or _raja_t > 0.0:
+		_raja_prev = prev
+		if on_foot != null:
+			on_foot.global_position = to_global(prev)
+			on_foot.velocity = Vector3.ZERO
+		else:
+			mopo.position = prev + Vector3(0, 0.3, 0)
+			mopo.velocity = Vector3.ZERO
+			mopo.speed = 0.0
+		if _raja_t <= 0.0:
+			raja_esto.emit()
+			_raja_t = 2.0
+		return true
+	_raja_kesken = true
+	mopo.controls_enabled = false
+	mopo.speed = 0.0
+	mopo.velocity = Vector3.ZERO
+	raja.emit("vaala" if alue == "neittava" else "neittava")
+	return true
 
 
 ## Mopo ja liikenne luodaan valmiiksi maailman latauksessa (pois päältä ja piilossa), jotta lähtö mökin pihasta on
@@ -65,7 +271,7 @@ func ensure_built() -> void:
 func _prewarm() -> void:
 	if mopo == null:
 		mopo = Mopo.new()
-		mopo.vaala = vaala
+		mopo.vaala = world
 		mopo.crashed.connect(_on_crash)
 		mopo.process_mode = Node.PROCESS_MODE_DISABLED
 		add_child(mopo)
@@ -95,8 +301,9 @@ func start(to: String, drunk := 0.0, keep := false) -> void:
 	var at: Vector3
 	var dir: Vector3
 	if keep:
-		_sample = maxi(vaala.nearest(mopo.position)[0], 3)
-		target = "paapeli" if _sample > vaala.road.size() / 2 else "siitari"
+		set_world(world_at(mopo.position))
+		_sample = maxi(world.nearest(mopo.position)[0], 3)
+		target = "siitari" if alue == "neittava" else ("paapeli" if _sample > world.road.size() / 2 else "siitari")
 		mopo.speed = 0.0 if on_foot != null else mopo.speed
 		mopo.controls_enabled = true
 		mopo.set_engine(true)
@@ -107,18 +314,20 @@ func start(to: String, drunk := 0.0, keep := false) -> void:
 	if to == "siitari":
 		# Lähtö mökin takaa samasta paikasta, jossa mopo oli parkissa (vaala.gd _build_mokki_yard), nokka tielle
 		# päin (parkissa se katsoo mökin seinään).
-		at = vaala.mokki_mopo
-		_sample = maxi(vaala.nearest(at)[0], 3)
-		dir = vaala.road_pos(_sample + 4) - at
+		set_world("neittava")
+		at = world.mokki_mopo
+		_sample = maxi(world.nearest(at)[0], 3)
+		dir = world.road_pos(_sample + 4) - at
 		dir.y = 0.0
 		dir = dir.normalized()
 		at += dir * 2.5  # kamera mahtuu mopon taakse (mökin takaseinä on muuten heti selän takana)
-		at.y = vaala.h(at.x, at.z)
+		at.y = world.h(at.x, at.z)
 	else:
-		at = vaala.siitari_park
-		var ni: Array = vaala.nearest(at)
+		set_world("vaala")
+		at = world.siitari_park
+		var ni: Array = world.nearest(at)
 		_sample = ni[0]
-		dir = (vaala.road_pos(_sample) - at).normalized()
+		dir = (world.road_pos(_sample) - at).normalized()
 		dir.y = 0.0
 	mopo.position = at + Vector3(0, 0.6, 0)
 	mopo.rotation.y = atan2(-dir.x, -dir.z)
@@ -135,13 +344,14 @@ func start(to: String, drunk := 0.0, keep := false) -> void:
 ## Mopo kotipaikalleen mökin taakse (samaan paikkaan kuin start("siitari") ennen), nokka tielle päin; ei matkaa.
 func place_home() -> void:
 	ensure_built()
-	var at: Vector3 = vaala.mokki_mopo
-	var s0: int = maxi(vaala.nearest(at)[0], 3)
-	var dir: Vector3 = vaala.road_pos(s0 + 4) - at
+	set_world("neittava")
+	var at: Vector3 = world.mokki_mopo
+	var s0: int = maxi(world.nearest(at)[0], 3)
+	var dir: Vector3 = world.road_pos(s0 + 4) - at
 	dir.y = 0.0
 	dir = dir.normalized()
 	at += dir * 2.5  # kamera mahtuu mopon taakse (mökin takaseinä on muuten heti selän takana)
-	at.y = vaala.h(at.x, at.z)
+	at.y = world.h(at.x, at.z)
 	mopo.position = at + Vector3(0, 0.6, 0)
 	mopo.rotation.y = atan2(-dir.x, -dir.z)
 	mopo.speed = 0.0
@@ -156,8 +366,8 @@ func place_home() -> void:
 ## mopon eteen uudelleen, joten vastaan tulee autoja koko matkan.
 func _spawn_cars() -> void:
 	if _line.is_empty():
-		for i in vaala.road.size():
-			_line.append(vaala.road_pos(i))
+		for i in world.road.size():
+			_line.append(world.road_pos(i))
 	_make_cars()
 	for i in _cars.size():
 		var car: Node3D = _cars[i]
@@ -218,7 +428,7 @@ func _on_crash(reason: String) -> void:
 
 
 func _get_up() -> void:
-	var ni: Array = vaala.nearest(mopo.position)
+	var ni: Array = world.nearest(mopo.position)
 	if (ni[0] < 0 or ni[1] > ROAD_GETUP_R) and not _safe.is_empty():
 		# Sivutiellä: ajetulle reitille muutama metri ennen kaatumista, nokka ajosuuntaan.
 		var crash := mopo.position
@@ -231,9 +441,9 @@ func _get_up() -> void:
 		mopo.rotation.y = pick[1]
 	else:
 		var i: int = maxi(ni[0], 3)
-		var dir: Vector3 = vaala.road_dir(i) * (1.0 if target == "siitari" else -1.0)
+		var dir: Vector3 = world.road_dir(i) * (1.0 if target == "siitari" else -1.0)
 		var right := dir.cross(Vector3.UP)
-		mopo.position = vaala.road_pos(i) + right * 1.6 + Vector3(0, 0.6, 0)
+		mopo.position = world.road_pos(i) + right * 1.6 + Vector3(0, 0.6, 0)
 		mopo.rotation.y = atan2(-dir.x, -dir.z)
 	mopo.velocity = Vector3.ZERO
 	_safe.clear()
@@ -248,13 +458,13 @@ func park_safe() -> void:
 	if mopo == null:
 		return
 	var p := mopo.position
-	if not vaala.wet(p.x, p.z, 0.25) and vaala.drivable(p.x, p.z):
+	if not world.wet(p.x, p.z, 0.25) and world.drivable(p.x, p.z):
 		return
 	if not _safe.is_empty():
 		var s: Array = _safe[-1]
 		for k in range(_safe.size() - 1, -1, -1):
 			var q: Vector3 = _safe[k][0]
-			if not vaala.wet(q.x, q.z, 0.25):
+			if not world.wet(q.x, q.z, 0.25):
 				s = _safe[k]
 				break
 		mopo.position = s[0] + Vector3(0, 0.6, 0)
@@ -265,16 +475,16 @@ func park_safe() -> void:
 		for r in range(2, 60, 2):
 			for k in 16:
 				var q := p + Vector3(cos(TAU * k / 16.0), 0, sin(TAU * k / 16.0)) * float(r)
-				if vaala.drivable(q.x, q.z) and not vaala.wet(q.x, q.z, 0.25):
+				if world.drivable(q.x, q.z) and not world.wet(q.x, q.z, 0.25):
 					dry = q
 					break
 			if dry != Vector3.INF:
 				break
 		if dry != Vector3.INF:
-			mopo.position = Vector3(dry.x, vaala.h(dry.x, dry.z) + 0.6, dry.z)
+			mopo.position = Vector3(dry.x, world.h(dry.x, dry.z) + 0.6, dry.z)
 		else:
-			var i: int = maxi(vaala.nearest(p)[0], 3)
-			mopo.position = vaala.road_pos(i) + vaala.road_dir(i).cross(Vector3.UP) * 1.6 + Vector3(0, 0.6, 0)
+			var i: int = maxi(world.nearest(p)[0], 3)
+			mopo.position = world.road_pos(i) + world.road_dir(i).cross(Vector3.UP) * 1.6 + Vector3(0, 0.6, 0)
 	mopo.velocity = Vector3.ZERO
 	mopo.speed = 0.0
 
@@ -380,13 +590,29 @@ func _actor_still() -> bool:
 
 ## Kohteen paikka maailmassa (kompassia varten).
 func target_global() -> Vector3:
-	return to_global(vaala.siitari_door if target == "siitari" else vaala.road_pos(0))
+	# Kohde toisessa kartassa: kompassi näyttää rajalle (B Neittävällä, paluuviiva Vaalassa).
+	if alue == "neittava" and target == "siitari":
+		return to_global(Vector3(Vaala.RAJA_B.x, 0.0, Vaala.RAJA_B.y))
+	if alue == "vaala" and target != "siitari":
+		var ln := _raja_line()
+		return to_global(Vector3(ln[0].x, 0.0, ln[0].y))
+	return to_global(world.siitari_door if target == "siitari" else world.road_pos(0))
 
 
 ## Todellinen matka kohteeseen metreinä mopon kohdalta tietä pitkin.
+## Kaksi karttaa: toisen kartan kohteeseen = matka rajalle + mopomatkan välianimaatio (MOPO_MATKA_M) + toisen kartan
+## saapumisesta kohteeseen.
+const MOPO_MATKA_M := 9000.0
 func real_left() -> float:
-	var s: float = vaala.real_s(_sample)
-	return (vaala.real_total - s) if target == "siitari" else s
+	var s: float = world.real_s(_sample)
+	if alue == "neittava" and target == "siitari":
+		var ia := _vaala_before_j(SAAPUMINEN_VAALA_M)
+		return (world.real_total - s) + MOPO_MATKA_M + (vaala.real_total - vaala.real_s(ia))
+	if alue == "vaala" and target != "siitari":
+		var ip := _vaala_before_j(PALUU_VAALA_M)
+		var k: int = neittava.nearest(Vector3(SAAPUMINEN_NEITTAVA.x, 0, SAAPUMINEN_NEITTAVA.y))[0]
+		return maxf(s - vaala.real_s(ip), 0.0) + MOPO_MATKA_M + neittava.real_s(k)
+	return (world.real_total - s) if target == "siitari" else s
 
 
 func _process(delta: float) -> void:
@@ -400,14 +626,17 @@ func _process(delta: float) -> void:
 		return
 	var pos := _actor_pos()
 	_reach_msg_t -= delta
-	var fx: Vector3 = vaala.reach_clamp(pos)
+	if _raja_check(pos, delta):
+		hint = ""
+		return
+	var fx: Vector3 = world.reach_clamp(pos)
 	if fx != pos:
 		_push_back(pos, fx)
 		pos = fx
 	var zsd: float = Mokki.zone_sd(Vector2(pos.x, pos.z))
 	if zsd > 5.0:
 		_left_yard = true
-	if vaala.train != null and vaala.train.hits(on_foot.global_position if on_foot != null else mopo.global_position):
+	if world.train != null and world.train.hits(on_foot.global_position if on_foot != null else mopo.global_position):
 		active = false
 		mopo.controls_enabled = false
 		mopo.speed = 0.0
@@ -416,19 +645,19 @@ func _process(delta: float) -> void:
 		Sfx.play("bike_fall", 0.0)
 		train_hit.emit()
 		return
-	var ni: Array = vaala.nearest(pos)
+	var ni: Array = world.nearest(pos)
 	if ni[0] >= 0:
 		_sample = ni[0]
 	_safe_t -= delta
-	if on_foot == null and _safe_t <= 0.0 and not mopo.fallen and absf(mopo.speed) > 1.0 and vaala.drivable(pos.x, pos.z) \
-			and not vaala.wet(pos.x, pos.z, 0.25):
+	if on_foot == null and _safe_t <= 0.0 and not mopo.fallen and absf(mopo.speed) > 1.0 and world.drivable(pos.x, pos.z) \
+			and not world.wet(pos.x, pos.z, 0.25):
 		_safe_t = SAFE_EVERY
-		_safe.append([Vector3(pos.x, vaala.h(pos.x, pos.z), pos.z), mopo.rotation.y])
+		_safe.append([Vector3(pos.x, world.h(pos.x, pos.z), pos.z), mopo.rotation.y])
 		if _safe.size() > SAFE_KEEP:
 			_safe.pop_front()
 	var kmh := absf(mopo.speed) * 3.6
 	var left := real_left()
-	var name: String = vaala.road_names[_sample] if ni[0] >= 0 and ni[1] < 12.0 else vaala.north_road_name(pos)
+	var name: String = world.road_names[_sample] if ni[0] >= 0 and ni[1] < 12.0 else world.north_road_name(pos)
 	if name == "":
 		name = "maastossa"
 	status = "%s\n%s · %s %s" % ["Jalan" if on_foot != null else "Mopo %d km/h" % roundi(kmh), name, "Siitari" if target == "siitari" else "Paapeli",
@@ -436,15 +665,15 @@ func _process(delta: float) -> void:
 	hint = ""
 	var near_door := {}
 	var d_shop := INF
-	for d in vaala.doors:
+	for d in world.doors:
 		if door_hidden.call(d.id):
 			continue
 		var dd: float = pos.distance_to(d.pos) - (d.get("r", 5.0) - 5.0)
 		if dd < d_shop:
 			d_shop = dd
 			near_door = d
-	var d_atm: float = pos.distance_to(vaala.atm_pos)
-	if d_atm < 4.5 and d_atm <= d_shop and _actor_still():
+	var d_atm: float = pos.distance_to(world.atm_pos)
+	if world.atm_pos != Vector3.ZERO and d_atm < 4.5 and d_atm <= d_shop and _actor_still():
 		if on_foot == null:
 			hint = _dismount_hint("pankkiautomaatille")
 			return
@@ -452,13 +681,13 @@ func _process(delta: float) -> void:
 		if _interact():
 			atm.emit()
 		return
-	if vaala.lava_door != Vector3.ZERO and pos.distance_to(vaala.lava_door) < 6.0 and _actor_still() and closed.call("lava") != "":
+	if world.lava_door != Vector3.ZERO and pos.distance_to(world.lava_door) < 6.0 and _actor_still() and closed.call("lava") != "":
 		hint = closed.call("lava")
 		return
-	if vaala.lava_door != Vector3.ZERO and pos.distance_to(vaala.lava_door) < 6.0 and _actor_still() and on_foot == null:
+	if world.lava_door != Vector3.ZERO and pos.distance_to(world.lava_door) < 6.0 and _actor_still() and on_foot == null:
 		hint = _dismount_hint("lavalle")
 		return
-	if vaala.lava_door != Vector3.ZERO and pos.distance_to(vaala.lava_door) < 6.0 and _actor_still():
+	if world.lava_door != Vector3.ZERO and pos.distance_to(world.lava_door) < 6.0 and _actor_still():
 		hint = lava_hint if lava_hint != "" else "[E] Oulujärven lava: lavatanssit (lippu %s €)" % ("%.2f" % LAVA_TICKET).replace(".", ",")
 		if _interact():
 			mopo.speed = 0.0
@@ -477,8 +706,8 @@ func _process(delta: float) -> void:
 			door.emit(near_door.id)
 		return
 	# Siitariin pääsee aina (myös junalla tai Gasthausista tultaessa ja toisella käynnillä, kun matka on jo kotiin).
-	var at_siitari := pos.distance_to(vaala.siitari_park) < ARRIVE_R + 6.0 or \
-			Vector2(pos.x - vaala.siitari_door.x, pos.z - vaala.siitari_door.z).length() < ARRIVE_R
+	var at_siitari: bool = world.siitari_park != Vector3.ZERO and (pos.distance_to(world.siitari_park) < ARRIVE_R + 6.0 or \
+			Vector2(pos.x - world.siitari_door.x, pos.z - world.siitari_door.z).length() < ARRIVE_R)
 	if at_siitari and closed.call("siitari") != "":
 		hint = closed.call("siitari")
 	elif at_siitari and on_foot == null:
@@ -486,7 +715,7 @@ func _process(delta: float) -> void:
 	elif at_siitari:
 		hint = "[E] Mene Siitariin"
 		if _interact():
-			mopo.position = vaala.siitari_park + Vector3(0, 0.3, 0)
+			mopo.position = world.siitari_park + Vector3(0, 0.3, 0)
 			mopo.speed = 0.0
 			stop()
 			arrived.emit()

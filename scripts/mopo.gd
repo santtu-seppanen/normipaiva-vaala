@@ -74,14 +74,8 @@ func _ready() -> void:
 	_visual = Node3D.new()
 	add_child(_visual)
 	_wheels = build_model(_visual)
-	_rider = Looks.make(_visual, Looks.player())
-	Looks.add_cap(_rider)
+	_rider = make_rider(_visual)
 	CamCtl.mark_own_body(_rider)
-	_rider.play("Driving", 0.0)
-	_rider.anim.advance(0.01)
-	var seat := Vector3(0, 0.82, 0.25)
-	_rider.position = seat + Vector3(0, 0.1, 0.0) - _rider.bone_position("pelvis")
-	_rider.set_override("spine_01", Vector3.RIGHT, -0.15)
 	_cam = Camera3D.new()
 	_cam.fov = 72.0
 	_cam.far = 1600.0
@@ -128,18 +122,24 @@ func set_passenger(look: Dictionary) -> void:
 		_passenger = null
 	if look.is_empty():
 		return
-	_passenger = Looks.make(_visual, look)
-	_passenger.play("Driving", 0.0)
-	_passenger.anim.advance(0.01)
-	_passenger.position = Vector3(0, 0.84 + 0.1, 0.58) - _passenger.bone_position("pelvis")
-	_passenger.set_override("spine_01", Vector3.RIGHT, -0.1)
-	var inv := _passenger.transform.affine_inverse()
+	_passenger = make_passenger(_visual, look)
+
+
+## Kyytiläinen satulan takaosaan (myös välianimaation mopo).
+static func make_passenger(parent: Node3D, look: Dictionary) -> Node3D:
+	var ps := Looks.make(parent, look)
+	ps.play("Driving", 0.0)
+	ps.anim.advance(0.01)
+	ps.position = Vector3(0, 0.84 + 0.1, 0.58) - ps.bone_position("pelvis")
+	ps.set_override("spine_01", Vector3.RIGHT, -0.1)
+	var inv := ps.transform.affine_inverse()
 	for side in [["_l", -1.0], ["_r", 1.0]]:
 		var s: float = side[1]
-		_passenger.set_ik("arm" + side[0], "upperarm" + side[0], "lowerarm" + side[0], "hand" + side[0],
+		ps.set_ik("arm" + side[0], "upperarm" + side[0], "lowerarm" + side[0], "hand" + side[0],
 			inv * Vector3(0.2 * s, 1.15, 0.3), inv * Vector3(0.5 * s, 1.2, 0.5))
-		_passenger.set_ik("leg" + side[0], "thigh" + side[0], "calf" + side[0], "foot" + side[0],
+		ps.set_ik("leg" + side[0], "thigh" + side[0], "calf" + side[0], "foot" + side[0],
 			inv * Vector3(0.24 * s, 0.4, 0.45), inv * Vector3(0.24 * s, 0.9, -0.1))
+	return ps
 
 
 ## Autotila päälle (väri, pakettiauto) tai pois (mopo ja kuski takaisin).
@@ -405,8 +405,24 @@ func reset_drunk() -> void:
 	_steer_lag = 0.0
 
 
-## Kädet tangolle ja jalat jalkatapeille (IK kuten pyörällä).
+## Kuski satulaan (pelaajan hahmo ja lippis, ajoasento); myös välianimaatioiden mopo (cutscene.gd mopo_ride).
+static func make_rider(parent: Node3D, look := {}) -> Node3D:
+	var rider := Looks.make(parent, Looks.player() if look.is_empty() else look)
+	Looks.add_cap(rider)
+	rider.play("Driving", 0.0)
+	rider.anim.advance(0.01)
+	var seat := Vector3(0, 0.82, 0.25)
+	rider.position = seat + Vector3(0, 0.1, 0.0) - rider.bone_position("pelvis")
+	rider.set_override("spine_01", Vector3.RIGHT, -0.15)
+	return rider
+
+
 func _pose_rider() -> void:
+	pose_rider(_rider)
+
+
+## Kädet tangolle ja jalat jalkatapeille (IK kuten pyörällä).
+static func pose_rider(_rider: Node3D) -> void:
 	var inv := _rider.transform.affine_inverse()
 	for side in [["_l", -1.0], ["_r", 1.0]]:
 		var s: float = side[1]

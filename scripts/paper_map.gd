@@ -38,12 +38,15 @@ var target := Vector2.ZERO
 const SNAP_PX := 14.0
 var _vaala := false  # avattaessa: mökki tai Vaalan matka -> Neittävä–Vaala-kartta kyläkartan sijaan
 var _vd := {}  # tie.json
+## Kaksi karttaa: paperikartta piirtää pelaajan kartan (mopo_trip.world: "neittava" tai "vaala"), ladattu alue.
+var _v_alue := "-"
 var _vtex: ImageTexture  # tarkan maaston maankäyttökoodit (R8), piirretään vaala_kartta.gdshaderilla (_vland)
 var _vland: Control  # maanpeite kartan alla (show_behind_parent), oma materiaali
 var _vgrid := {}  # maastoruudukon nx, nz, x0, z0, cell
 var _vcodes := PackedByteArray()
 var _vtree_pts := PackedVector2Array()  # puumerkit metsään (Vaalan tapaan)
-var _vaala_rect := Rect2()  # Neittävä–Vaala-kartan alue
+var _vaala_rect := Rect2()  # Neittävä–Vaala-kartan alue (kahden kartan rajaus, _vaala_load)
+var _vgrid_rect := Rect2()  # maastoruudukon koko alue (maanpeitteen tekstuuri piirretään tähän)
 const VROAD_HALF := 4.0  # Vaalan asfalttitien puolileveys (vaala.gd ROAD_HALF)
 const VROAD_STREET_HALF := 2.75  # kapea asfalttikatu (vaala.gd STREET_HALF)
 const VROAD_GRAVEL_HALF := 2.6
@@ -296,8 +299,11 @@ func _draw() -> void:
 	draw_rect(mv.grow(5), INK, false, 1.0)
 
 	var font := ThemeDB.fallback_font
-	draw_string(font, r.position + Vector2(40, 46), "NEITTÄVÄ – VAALA", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, INK)
-	draw_string(font, r.position + Vector2(40, 68), "Mökki Paapeli (Kaisuantie 62) ja mopotie Vaalan keskustaan · OpenStreetMap, MML", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK.lightened(0.2))
+	var head: Array = {"neittava": ["NEITTÄVÄ", "Mökki Paapeli (Kaisuantie 62), Salmiset ja Neittäväntie · OpenStreetMap, MML"],
+		"vaala": ["VAALA", "Vaalan keskusta, lava ja Vuolijoentie · OpenStreetMap, MML"]}.get(_v_alue,
+		["NEITTÄVÄ – VAALA", "Mökki Paapeli (Kaisuantie 62) ja mopotie Vaalan keskustaan · OpenStreetMap, MML"])
+	draw_string(font, r.position + Vector2(40, 46), head[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, INK)
+	draw_string(font, r.position + Vector2(40, 68), head[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK.lightened(0.2))
 
 	var side := Vector2(_view.position.x + MAP_W + 30, _view.position.y)
 	_compass(side + Vector2(100, 70))
@@ -469,10 +475,17 @@ func _vzoom_by(f: float, at: Vector2) -> void:
 ## Kerran: tie.json (mopomatkan oma, jos se on jo ladattu), maankäyttö ja rinnevarjostus maasto.bin:stä
 ## kuvaksi, rakennukset kolmioiksi ja kohteet.
 func _vaala_load() -> void:
-	if _vtex != null:
+	var alue: String = mopo_trip.alue if mopo_trip != null else ""
+	if _vtex != null and alue == _v_alue:
 		return
+	_v_alue = alue
+	_vtree_pts = PackedVector2Array()
+	_vbld_pts = PackedVector2Array()
+	_vbld_idx = PackedInt32Array()
+	_vbld_cols = PackedColorArray()
+	_vpois = []
 	if mopo_trip != null:
-		_vd = mopo_trip.vaala.data
+		_vd = mopo_trip.world.data
 	else:
 		_vd = JSON.parse_string(FileAccess.get_file_as_string(VAALA_TIE))
 	var nx := 0
@@ -481,9 +494,9 @@ func _vaala_load() -> void:
 	var z0 := 0.0
 	var cell := 0.0
 	var codes := PackedByteArray()
-	if mopo_trip != null and mopo_trip.vaala.built:
+	if mopo_trip != null and mopo_trip.world.built:
 		# Ajonaikainen ruudukko: laajennettu länteen (Neittävän kylän tiet) ja leivottu mökin maastoksi (vaala.gd _patch_mokki_ground).
-		var vl: Node3D = mopo_trip.vaala
+		var vl: Node3D = mopo_trip.world
 		nx = vl._nx
 		nz = vl._nz
 		x0 = vl._x0
@@ -500,6 +513,14 @@ func _vaala_load() -> void:
 		f.get_buffer(nx * nz * 4)  # korkeudet (kartta on litteä, ei rinnevarjostusta)
 		codes = f.get_buffer(nx * nz)
 	_vaala_rect = Rect2(x0 - cell / 2.0, z0 - cell / 2.0, nx * cell, nz * cell)
+	_vgrid_rect = _vaala_rect
+	# Kaksi karttaa: kartta rajataan rajan kohdalta (Neittävä päättyy rajaan B, Vaala alkaa paluuviivalta), toisen kartan
+	# alue jää paperiksi (_mask_outside).
+	if mopo_trip != null and _v_alue == "neittava":
+		_vaala_rect = _vaala_rect.intersection(Rect2(_vaala_rect.position, Vector2(mopo_trip.raja_point().x + 250.0 - _vaala_rect.position.x, _vaala_rect.size.y)))
+	elif mopo_trip != null and _v_alue == "vaala":
+		var cut: float = mopo_trip.raja_point().x - 60.0  # tiivistetty tie paluuviivan takana ei kuulu Vaalan karttaan
+		_vaala_rect = Rect2(Vector2(maxf(cut, _vaala_rect.position.x), _vaala_rect.position.y), Vector2(_vaala_rect.end.x - maxf(cut, _vaala_rect.position.x), _vaala_rect.size.y))
 	_vgrid = {"nx": nx, "nz": nz, "x0": x0, "z0": z0, "cell": cell}
 	_vcodes = codes
 	# Koodit kuten vaala.gd: metsä, pelto, suo, vesi, piha, piennar, tie, rata. Väri ja reunaviivat piirretään shaderilla
@@ -562,8 +583,11 @@ func _vaala_load() -> void:
 		for k in 4:
 			_vbld_cols.append(Color(0.55, 0.16, 0.11))
 	# Kohteet: [nimi, paikka, laji, aina nimellä].
-	_vpois = [["Mökki Paapeli", Mokki.to_map2(Mokki.COTTAGE_LOCAL), "home", true],
-		["Siitari", Vector2(_vd.siitari[0], _vd.siitari[1]), "siitari", true]]
+	_vpois = []
+	if _v_alue != "vaala":
+		_vpois.append(["Mökki Paapeli", Mokki.to_map2(Mokki.COTTAGE_LOCAL), "home", true])
+	if _v_alue != "neittava":
+		_vpois.append(["Siitari", Vector2(_vd.siitari[0], _vd.siitari[1]), "siitari", true])
 	if _vd.has("lava"):
 		_vpois.append(["Oulujärven lava", Vector2(_vd.lava.x, _vd.lava.z), "lava", true])
 	if _vd.has("satama"):
@@ -657,13 +681,13 @@ func _draw_vaala_roads(v: Control) -> void:
 			bpts.append(_vpx(Vector2(q[0], q[2])))
 		items.append([bpts, VROAD_HALF if br.gravel != 1 else VROAD_GRAVEL_HALF, 0 if br.gravel != 1 else 2, false])
 	# Mökin kävelyalueen asfaltti (Neittäväntie Kaisuantien päässä): Vaalan tieverkossa sitä ei ole.
-	for mr in Mokki.map_data().roads:
+	for mr in (Mokki.map_data().roads if _v_alue != "vaala" else []):
 		if mr.type in ["tertiary", "secondary"]:
 			for run in _mokki_runs(mr.pts):
 				items.append([run, 3.2, 0, false])
 	# Järviseudun tiet (vaala.gd _plan_north): Nuojuankoskentie, Keskimmäisentie ja Salmisentie eivät ole datassa.
-	if mopo_trip != null:
-		for r in mopo_trip.vaala.north_roads:
+	if mopo_trip != null and _v_alue != "vaala":
+		for r in mopo_trip.neittava.north_roads:
 			var npts := PackedVector2Array()
 			for q: Vector2 in r.pts:
 				npts.append(_vpx(q))
@@ -792,7 +816,7 @@ func _draw_vaala_land() -> void:
 	if _vtex == null or not _vaala or _vland.material == null:
 		return
 	(_vland.material as ShaderMaterial).set_shader_parameter("px_per_cell", float(_vgrid.cell) * _vzoom)
-	_vland.draw_texture_rect(_vtex, Rect2(_vpx(_vrect.position), _vrect.size * _vzoom), false)
+	_vland.draw_texture_rect(_vtex, Rect2(_vpx(_vgrid_rect.position), _vgrid_rect.size * _vzoom), false)
 
 
 func _draw_vaala_map() -> void:
@@ -809,7 +833,8 @@ func _draw_vaala_map() -> void:
 			var tp := _vpx(t)
 			if view_r.has_point(tp):
 				v.draw_circle(tp, rad, Color(0.35, 0.5, 0.28, 0.7))
-	_draw_mokki_overlay(v)
+	if _v_alue != "vaala":
+		_draw_mokki_overlay(v)
 
 	# Tiet kuten Vaalan kartalla (ruskea reunus, keltainen täyttö), mutta leveys metreinä (_draw_vaala_roads).
 	var rw := clampf(_vzoom / 0.4, 1.0, 3.0)
@@ -875,14 +900,19 @@ func _draw_vaala_map() -> void:
 		_road_label(v, _vpx(Vector2(r.pts[k - 1][0], r.pts[k - 1][1])), _vpx(Vector2(r.pts[k][0], r.pts[k][1])), r.name,
 			Color(0.35, 0.18, 0.08), 11, -6.0)
 
+	if _v_alue in ["neittava", "vaala"]:
+		_mask_outside(v)  # toisen kartan alue paperiksi (nimet ja merkit saavat jatkua reunan yli)
 	# Paikannimet.
 	var sx: float = _vd.siitari[0]
 	var sz: float = _vd.siitari[1]
-	_place(v, "VAALA", _vpx(Vector2(sx + 150.0, sz - 260.0)), 26)
-	_place(v, "NEITTÄVÄ", _vpx(Vector2(-120.0, 120.0)), 20)
+	if _v_alue != "neittava":
+		_place(v, "VAALA", _vpx(Vector2(sx + 150.0, sz - 260.0)), 26)
+	if _v_alue != "vaala":
+		_place(v, "NEITTÄVÄ", _vpx(Vector2(-120.0, 120.0)), 20)
 	# Järvet: Oulujärvi luoteessa ja kaakossa, Neittävän järviseutu (vaala_bake.py NORTH_LAKES).
 	for lk in [["Oulujärvi", Vector2(1380.0, 260.0)], ["Likanen", Vector2(80.0, 300.0)]]:
-		_place(v, lk[0], _vpx(lk[1]), 15, Color(0.15, 0.3, 0.55))
+		if _v_alue == "" or _vrect.has_point(lk[1]):
+			_place(v, lk[0], _vpx(lk[1]), 15, Color(0.15, 0.3, 0.55))
 	if _vzoom >= 0.45:
 		for nl in _vd.get("north_lakes", []):
 			_place(v, nl.name, _vpx(Vector2(nl.c[0], nl.c[1])), 12, Color(0.15, 0.3, 0.55))
@@ -917,16 +947,18 @@ func _draw_vaala_map() -> void:
 				else INK)
 			var tw := font.get_string_size(poi[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 			_outlined(v, p + (Vector2(-12 - tw, 5) if p.x + 12 + tw > v.size.x - 4 else Vector2(12, 5)), poi[0], 13, col)
-	if mopo_trip != null and mopo_trip.vaala.atm_pos != Vector3.ZERO:
-		var ap: Vector3 = mopo_trip.vaala.atm_pos
+	if mopo_trip != null and mopo_trip.world.atm_pos != Vector3.ZERO:
+		var ap: Vector3 = mopo_trip.world.atm_pos
 		_poi_icon_on(v, _vpx(Vector2(ap.x, ap.z)) + Vector2(0, 14), "atm")
 
 	if game != null:
 		for m in game.cache_markers():
-			if m[0] == "vaala":
+			if m[0] == "vaala" and _v_alue != "neittava":
 				_cache_icon_on(v, _vpx(m[1]))
 		_kolmio_rings_on(v, game.kolmio_rings("vaala"), _vpx)
-	_draw_mokki_sites(v)
+	if _v_alue != "vaala":
+		_draw_mokki_sites(v)
+	_draw_raja(v, font)
 	# Mopo: mökin pihassa tai Vaalassa parkissa; pelaaja.
 	var me := _vaala_me()
 	if mokki != null and not _vaala_trip() and mokki.mopo_parked != null and mokki.mopo_parked.visible:
@@ -934,6 +966,25 @@ func _draw_vaala_map() -> void:
 		_mopo_icon_on(v, _pxl(Vector2(lp.x, lp.z)))
 	if not me.is_empty():
 		_you_icon_on(v, _vpx(me[0]), me[1])
+
+
+## Kartan raja (kaksi karttaa): Neittävän kartassa rajan B kohdalla "Vaalaan", Vaalan kartassa paluuviivalla
+## "Neittävälle". Mopolla rajan yli mennään välianimaation kautta toiselle kartalle (mopo_trip.gd raja).
+func _draw_raja(v: Control, font: Font) -> void:
+	if mopo_trip == null or _v_alue == "":
+		return
+	var p := _vpx(mopo_trip.raja_point())
+	if not Rect2(Vector2(-60, -20), v.size + Vector2(120, 40)).has_point(p):
+		return
+	var to_vaala := _v_alue == "neittava"
+	var dir: Vector2 = mopo_trip.raja_dir()
+	var col := Color(0.6, 0.08, 0.05)
+	v.draw_line(p - dir * 10.0, p + dir * 14.0, col, 3.0)
+	v.draw_colored_polygon(PackedVector2Array([p + dir * 22.0, p + dir * 12.0 + dir.orthogonal() * 6.0,
+		p + dir * 12.0 - dir.orthogonal() * 6.0]), col)
+	var text := "Vaalaan (mopolla)" if to_vaala else "Neittävälle (mopolla)"
+	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	_outlined(v, p + (Vector2(-tw - 8, -12) if p.x + 12 + tw > v.size.x - 4 else Vector2(8, -12)), text, 13, col)
 
 
 ## Paapelin ja Kaisuan sora- ja metsätiet, polut ja purot mökin kartta-aineistosta (OSM) kävelyalueella: Vaalan siistitty
@@ -1040,9 +1091,9 @@ func _draw_mokki_overlay(v: Control) -> void:
 ## Järviseudun kohteet (vaala.gd _build_north, Vaalan kehys) aina näkyviin: Salmisen uimaranta, Ranta-Rosvo, Keskimmäisen
 ## laavu, tynnyrisauna ja laituri soutuveneineen. Kaukaa laavu ja sauna yhtenä merkkinä.
 func _draw_mokki_sites(v: Control) -> void:
-	if mopo_trip == null or not mopo_trip.vaala.built:
+	if mopo_trip == null or not mopo_trip.neittava.built:
 		return
-	var vl: Node3D = mopo_trip.vaala
+	var vl: Node3D = mopo_trip.neittava
 	var apart := _vzoom >= 0.8
 	var sites := [["Salmisen uimaranta", vl.beach_pos, "beach", Vector2(10, 5)], ["Ranta-Rosvo", vl.rosvo_pos, "statue", Vector2(10, 5)],
 		["Keskimmäisen laavu" if apart else "Laavu ja tynnyrisauna", vl.laavu_fire, "laavu", Vector2(10, 5)]]

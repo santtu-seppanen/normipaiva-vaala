@@ -20,9 +20,9 @@ var vaala_mopo: Node3D
 var vaala_on := false
 const VAALA_RANGE := 220.0
 const VAALA_TEX_SCALE := 0.5
-var _vaala_tex: Texture2D
-var _vaala_origin := Vector2.ZERO
-var _vaala_building := false
+## Kaksi karttaa (Neittävä ja Vaala, vaala.gd alue): kummallekin oma tekstuuri, [tekstuuri, origo] alueen mukaan.
+var _vaala_texs := {}
+var _vaala_building := {}
 
 ## Staattinen kartta (pellot, metsät, vedet, tiet, rakennukset) piirretään kerran tekstuuriksi (SubViewport) ja
 ## joka ruudulla näytetään vain pelaajan ympärille leikattu pala. Ennen kartta piirrettiin kokonaan uudelleen joka
@@ -125,16 +125,23 @@ func _draw_vaala() -> void:
 	var lp: Vector3 = vaala.to_local(player.global_position)
 	var o := Vector2(lp.x, lp.z)
 	var vl := func(p: Vector2) -> Vector2: return (p - o) * k + _center
-	if _vaala_tex == null:
-		if not _vaala_building:
-			_vaala_building = true
+	var alue: String = vaala.alue
+	if not _vaala_texs.has(alue):
+		if not _vaala_building.get(alue, false):
+			_vaala_building[alue] = true
 			_bake_vaala()
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.3, 0.16, 0.95))
 	else:
-		var src := Rect2((o - _vaala_origin) * VAALA_TEX_SCALE - Vector2.ONE * VAALA_RANGE * VAALA_TEX_SCALE,
+		var tx: Array = _vaala_texs[alue]
+		var src := Rect2((o - (tx[1] as Vector2)) * VAALA_TEX_SCALE - Vector2.ONE * VAALA_RANGE * VAALA_TEX_SCALE,
 			Vector2.ONE * 2.0 * VAALA_RANGE * VAALA_TEX_SCALE)
-		_draw_tex_region(_vaala_tex, src, Color(0.2, 0.3, 0.16, 0.95))
-	var marks := [[vaala.siitari, Color(0.7, 0.1, 0.08), "S"]]
+		_draw_tex_region(tx[0], src, Color(0.2, 0.3, 0.16, 0.95))
+	var marks := [] if alue == "neittava" else [[vaala.siitari, Color(0.7, 0.1, 0.08), "S"]]
+	# Rajan merkki: Neittävän kartassa itään Vaalaan (B), Vaalan kartassa paluuviiva Neittävälle.
+	if alue == "neittava":
+		marks.append([vaala.RAJA_B, Color(0.95, 0.85, 0.2), "V"])
+	elif alue == "vaala" and game != null and game.mopo_trip != null:
+		marks.append([game.mopo_trip.raja_point(), Color(0.95, 0.85, 0.2), "N"])
 	if vaala.kmarket_door != Vector3.ZERO:
 		marks.append([Vector2(vaala.kmarket_door.x, vaala.kmarket_door.z), Color(1.0, 0.5, 0.0), "K"])
 	if vaala.station_door != Vector3.ZERO:
@@ -148,9 +155,10 @@ func _draw_vaala() -> void:
 	if vaala.door_pos("apteekki") != Vector3.ZERO:
 		var ad: Vector3 = vaala.door_pos("apteekki")
 		marks.append([Vector2(ad.x, ad.z), Color(0.1, 0.55, 0.25), "A"])
-	marks.append([Vector2(vaala.mokki_mopo.x, vaala.mokki_mopo.z), Color(0.8, 0.15, 0.1), "P"])
+	if alue != "vaala":
+		marks.append([Vector2(vaala.mokki_mopo.x, vaala.mokki_mopo.z), Color(0.8, 0.15, 0.1), "P"])
 	# Mökin pihan kohteet (mokki.gd, paikallinen kehys; Mokki.to_map2 = Vaalan kehys), kun mökki on rakennettu.
-	if mokki != null and mokki.built:
+	if mokki != null and mokki.built and alue != "vaala":
 		for m in [[Mokki.SAUNA_LOCAL, Color(0.55, 0.3, 0.16), "S"], [Mokki.TUB_LOCAL, Color(0.2, 0.5, 0.55), "A"],
 				[Mokki.KITCHEN_LOCAL, Color(0.6, 0.72, 0.82), "K"], [Mokki.DART_LOCAL, Color(0.85, 0.15, 0.1), "Ti"],
 				[Mokki.DOCK_LOCAL, Color(0.5, 0.38, 0.24), "L"], [Mokki.RIDE_LOCAL, Color(0.3, 0.42, 0.24), "Pk"],
@@ -166,7 +174,7 @@ func _draw_vaala() -> void:
 		_marker(_clamp_edge(vl.call(m[0])), m[1], m[2])
 	if game != null:
 		for m in game.cache_markers():
-			if m[0] == "vaala":
+			if m[0] == "vaala" and alue != "neittava":
 				_cache_icon(_clamp_edge(vl.call(m[1])))
 	if vaala_mopo != null and vaala_mopo != player:
 		var mp: Vector3 = vaala.to_local(vaala_mopo.global_position)
@@ -186,11 +194,11 @@ func _draw_vaala() -> void:
 ## Vaalan maailman staattinen tutkakartta tekstuuriksi (kerran): maankäyttö vaala.gd:n ruudukosta, mopotie, sivutiet,
 ## rata ja rakennukset.
 func _bake_vaala() -> void:
+	var alue: String = vaala.alue
 	var nx: int = vaala._nx
 	var nz: int = vaala._nz
 	var cell: float = vaala._cell
 	var lo := Vector2(vaala._x0, vaala._z0) - Vector2.ONE * cell / 2.0
-	_vaala_origin = lo
 	var tex_size := Vector2i((Vector2(nx, nz) * cell * VAALA_TEX_SCALE).ceil())
 	var pal := [Color(0.2, 0.32, 0.16), Color(0.62, 0.6, 0.38), Color(0.45, 0.43, 0.3), Color(0.3, 0.5, 0.75),
 		Color(0.4, 0.48, 0.32), Color(0.5, 0.5, 0.42), Color(0.5, 0.5, 0.42), Color(0.45, 0.42, 0.38)]
@@ -246,7 +254,7 @@ func _bake_vaala() -> void:
 			c.draw_polyline(np, Color(0.95, 0.94, 0.88) if nr.asphalt else Color(0.78, 0.64, 0.42), 3.0 * wscale)
 		# Mökin OSM-tiet kävelyalueella (Kaisuantie, Mökkiperäntie, kylän tiet ja asfaltoitu Neittäväntie): Vaalan
 		# tieverkossa ei ole niitä. Tyyli kuten muilla teillä (asfaltti vaalea, sora ruskea), polut ohuita.
-		for mr in Mokki.map_data().roads:
+		for mr in (Mokki.map_data().roads if alue != "vaala" else []):
 			var asph: bool = mr.type in ["tertiary", "secondary"]
 			var fill_w := 3.0 if asph else (1.2 if mr.type in ["path", "footway"] else 2.2)
 			for run: PackedVector2Array in Mokki.zone_runs(mr.pts):
@@ -261,7 +269,7 @@ func _bake_vaala() -> void:
 			line.append(tp.call(Vector2(q[0], q[2])))
 		c.draw_polyline(line, Color(0.3, 0.26, 0.22), 4.4 * wscale)
 		c.draw_polyline(line, Color(0.95, 0.94, 0.88), 3.0 * wscale)
-	_vaala_tex = await _render(tex_size, paint)
+	_vaala_texs[alue] = [await _render(tex_size, paint), lo]
 
 
 ## Tutkan ulkopuolella oleva merkki pysyy reunalla oikeassa suunnassa.

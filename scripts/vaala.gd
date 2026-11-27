@@ -85,7 +85,19 @@ var _bld_polys: Array[PackedVector2Array] = []  # rakennusten pohjat (törmäys)
 var _win_glass: Array[Transform3D] = []
 
 
-func _init() -> void:
+## Kaksi karttaa (docs/kehitys.md "Kaksi karttaa: Neittävä ja Vaala"): sama kehys, kaksi instanssia (mopo_trip.gd).
+## "neittava" = mökin leivonta ja oikea Neittävä rajalle B asti, ei Vaalan sisältöä; "vaala" = Vaalan aineisto ilman
+## mökin leivontaa ja järviseutua; "" = vanha yhteinen maailma (testit, jotka luovat Vaalan suoraan).
+var alue := ""
+## Neittävän itäraja B Neittäväntiellä (karttakehys) ja ylityksen suunta itään (mitattu OSM:stä: kartta.json 5107824).
+const RAJA_B := Vector2(600.0, -714.0)
+const RAJA_B_DIR := Vector2(0.915, -0.403)
+## Pahalahdentien alku eli lavan risteys J (tie.json side_roads "Pahalahdentie" pts[0]).
+const LAVAN_RISTEYS := Vector2(362.35, -609.52)
+
+
+func _init(p_alue := "") -> void:
+	alue = p_alue
 	data = JSON.parse_string(FileAccess.get_file_as_string(TIE))
 	road = data.road
 	road_names = data.road_names
@@ -116,7 +128,143 @@ func _init() -> void:
 			_road_grid[key] = []
 		_road_grid[key].append(i)
 	_move_hotel()
-	_patch_mokki_ground()
+	if alue != "vaala":
+		_patch_mokki_ground()
+	if alue == "neittava":
+		_trim_to_neittava()
+
+
+## Neittävän päätie J:stä rajalle B: tie katkaistaan siihen, missä se vielä seuraa OSM:n Neittäväntietä (J:n edellä on
+## liittymäkaari alikulkuun), ja jatketaan OSM-viivaa pitkin 2 m näyttein oikean alueen reunaan asti (B:n yli). Pääreitin
+## nauha, nimet, ajoalue ja liikenne kulkevat siis rajalle asti (mökin OSM-nauha jää pois reitin kohdalta, mokki.gd _off_route).
+func _extend_to_raja_b(M: GDScript, jn: int) -> int:
+	var line := PackedVector2Array()
+	for r in M.map_data().roads:
+		if r.name != "Neittäväntie" or r.type not in ["tertiary", "secondary"]:
+			continue
+		var pts := PackedVector2Array()
+		for q: Vector2 in r.pts:
+			pts.append(M.to_map2(q))
+		var near := INF
+		for k in pts.size() - 1:
+			near = minf(near, LAVAN_RISTEYS.distance_to(Geometry2D.get_closest_point_to_segment(LAVAN_RISTEYS, pts[k], pts[k + 1])))
+		if near < 20.0:
+			line = pts
+			break
+	if line.size() < 2:
+		road = road.slice(0, jn)
+		road_names = road_names.slice(0, jn)
+		return jn
+	if line[0].x > line[line.size() - 1].x:
+		line.reverse()  # lännestä itään
+	var dist := func(p: Vector2) -> float:
+		var best := INF
+		for k in line.size() - 1:
+			best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, line[k], line[k + 1])))
+		return best
+	var cut := jn
+	while cut > 1 and dist.call(Vector2(road[cut][0], road[cut][2])) > 1.0:
+		cut -= 1
+	var last: Array = road[cut]
+	var a := Vector2(last[0], last[2])
+	# Projektio viivalle: jana ja paikka, josta jatketaan itään.
+	var seg := 0
+	var bestd := INF
+	var proj := a
+	for k in line.size() - 1:
+		var q := Geometry2D.get_closest_point_to_segment(a, line[k], line[k + 1])
+		if a.distance_to(q) < bestd:
+			bestd = a.distance_to(q)
+			seg = k
+			proj = q
+	road = road.slice(0, cut + 1)
+	road_names = road_names.slice(0, cut + 1)
+	var pts := PackedVector2Array([proj])
+	for k in range(seg + 1, line.size()):
+		pts.append(line[k])
+	var sv: float = last[3]
+	var prev := a
+	var carry := 2.0
+	for k in pts.size() - 1:
+		var p0 := pts[k]
+		var p1 := pts[k + 1]
+		var l := p0.distance_to(p1)
+		var t := carry
+		while t <= l:
+			var p := p0.lerp(p1, t / l)
+			if M.real_sd(p) > -2.0:
+				return cut + 1  # oikean alueen reuna (B:n itäpuolella); vanhat näytteet < cut + 1
+			sv += p.distance_to(prev)
+			prev = p
+			road.append([p.x, h(p.x, p.y), p.y, sv, last[4], 0, 0])
+			road_names.append("Neittäväntie")
+			t += 2.0
+		carry = t - l
+	return cut + 1
+
+
+## Neittävän kartta: päätie katkaistaan lavan risteykseen J (siihen asti se kulkee oikeaa Neittäväntietä), ja Vaalan
+## omat kohteet, talot, sivutiet, radat ja parkit oikean alueen ulkopuolelta pois. Vaalan tiet ja radat maastokoodeista
+## metsäksi oikean alueen ulkopuolella ja itäkäytävässä (J:n itäpuolella tie on mökin OSM-tie, mokki.gd _build_shared_roads).
+func _trim_to_neittava() -> void:
+	var M: GDScript = load(MOKKI_PATH)
+	var jn := 0
+	var best := INF
+	for i in road.size():
+		var d := Vector2(road[i][0], road[i][2]).distance_to(LAVAN_RISTEYS)
+		if d < best:
+			best = d
+			jn = i
+	var cut := _extend_to_raja_b(M, jn)
+	# Neittävän päätie on kokonaan 1:1 (mökki -> Uutelanperäntie -> Neittäväntie -> B): matka = pelin metrit.
+	var acc := 0.0
+	for i in road.size():
+		if i > 0:
+			acc += Vector2(road[i][0] - road[i - 1][0], road[i][2] - road[i - 1][2]).length()
+		road[i][3] = acc
+	real_total = acc
+	data.road = road
+	data.road_names = road_names
+	_road_grid.clear()
+	for i in road.size():
+		var key := Vector2i(floori(road[i][0] / 20.0), floori(road[i][2] / 20.0))
+		if not _road_grid.has(key):
+			_road_grid[key] = []
+		_road_grid[key].append(i)
+	var inside := func(pts: Array) -> bool:
+		for q in pts:
+			if M.real_sd(Vector2(q[0], q[1])) >= 0.0:
+				return false
+		return true
+	data.buildings = data.buildings.filter(func(bd: Dictionary) -> bool: return inside.call(bd.pts))
+	data.side_roads = []
+	data.branches = []
+	data.parkings = data.parkings.filter(func(p: Array) -> bool: return inside.call(p))
+	data.bridges = data.bridges.filter(func(br: Array) -> bool: return int(br[1]) < cut)
+	# Vuolijoentie on Vaalan kartassa: Neittävän päätie on J:hin asti Neittäväntietä (nimet ja kyltit).
+	for i in road_names.size():
+		if road_names[i] == "Vuolijoentie":
+			road_names[i] = "Neittäväntie"
+	data.signs = data.signs.filter(func(sg: Dictionary) -> bool: return int(sg.i) < cut and sg.kind == "street" and str(sg.get("text", "")) != "Vuolijoentie")  # km-kyltit olivat tiivistetyn tien
+	data.s_b = INF  # ei Vaalan taajamamerkkiä eikä katuvaloja
+	for key in ["lava", "satama", "uitto", "keskusta", "underpass", "underpass2", "alikulku2", "urheilutalo", "apteekki",
+			"kunnantalo", "kmarket_ymparyra", "kirkkotie", "kadut", "torisiirto", "sahanranta"]:
+		data.erase(key)
+	siitari = Vector2(1e6, 1e6)  # ei Siitaria Neittävällä
+	for j in _nz:
+		for i in _nx:
+			var q := j * _nx + i
+			if _codes[q] != ROAD and _codes[q] != SHOULDER and _codes[q] != RAIL and _codes[q] != YARD:
+				continue
+			var p := Vector2(_x0 + i * _cell, _z0 + j * _cell)
+			if M.real_sd(p) < 0.0 and p.x < 120.0:
+				continue  # vanha oikea alue: mökin aineisto sellaisenaan
+			if _codes[q] == YARD and M.real_sd(p) >= 0.0:
+				continue  # pihat vain itäkäytävästä (Vaalan talot poistettu sieltä)
+			var ni := nearest(Vector3(p.x, 0.0, p.y))
+			if ni[0] >= 0 and ni[1] < float(road[ni[0]][4]) + 4.0:
+				continue
+			_codes[q] = FOREST
 
 
 ## Mökin ympäristö yhteisessä maailmassa: Vaalan maasto leivotaan mökin omaksi (MML:n 2 m korkeusmalli ja OSM:n
@@ -510,8 +658,8 @@ const DRIVE_CACHE_VERSION := 5  # nosta, kun _build_drive_mask_calc:n laskentata
 
 
 func _build_drive_mask() -> void:
-	if _memo.has("drive"):
-		var m: Array = _memo.drive
+	if _memo.has(alue + "/drive"):
+		var m: Array = _memo[alue + "/drive"]
 		_dnx = m[0]
 		_dnz = m[1]
 		_drive = (m[2] as PackedByteArray).duplicate()
@@ -540,7 +688,7 @@ func _build_drive_mask() -> void:
 		_build_drive_mask_calc()
 		if use_cache:
 			MeshBundle.save_dict("vaala_ajo", key, {"m": [_dnx, _dnz, _drive, _surf]})
-	_memo.drive = [_dnx, _dnz, _drive.duplicate(), _surf.duplicate()]
+	_memo[alue + "/drive"] = [_dnx, _dnz, _drive.duplicate(), _surf.duplicate()]
 
 
 ## Ajomaskin välimuistiavain: kaikki syötteet, joista _build_drive_mask_calc riippuu (tiet, ovet, pysäkit, rakennusten
@@ -908,6 +1056,21 @@ func real_s(i: int) -> float:
 
 ## Rakennusvaiheet [nimi latausruudulle, funktio] järjestyksessä.
 func _build_steps() -> Array:
+	var steps := _all_build_steps()
+	if alue == "neittava":
+		var skip := [_build_underpass, _tori_prep, _build_tori, _build_kunnantalo, _build_kirkko, _build_apteekki,
+			_build_urheilutalo, _build_station, _build_poliisi, _build_atm, _build_kmarket_yard, _build_lava, _build_satama,
+			_build_uitto, _build_lava_pier, _build_lava_grounds, _build_lamps, _build_street_details]
+		return steps.filter(func(st: Array) -> bool: return not skip.has(st[1]))
+	if alue == "vaala":
+		var skip2 := [_plan_north, _build_mokki_yard, _build_north, _build_salminen_trees]
+		steps = steps.filter(func(st: Array) -> bool: return not skip2.has(st[1]))
+		steps.push_front(["Maasto", _road_tree_clear])
+		return steps
+	return steps
+
+
+func _all_build_steps() -> Array:
 	return [["Maasto", _plan_north], ["Maasto", _build_terrain], ["Horisontti", _build_far], ["Tiet", _build_road],
 		["Sillat", _build_bridges], ["Sivutiet", _build_side_roads], ["Alikulku", _build_underpass], ["Tori", _tori_prep],
 		["Talot", _build_buildings], ["Parkit", _build_parkings], ["Tori", _build_tori], ["Kunnantalo", _build_kunnantalo],
@@ -2288,8 +2451,8 @@ func boat_free(x: float, z: float) -> bool:
 ## Veneen alue: vesiruudut, joihin pääsee laiturilta 4-naapuruudun täytöllä, kun rannan ja kaikkien ei-vesiruutujen
 ## viereiset ruudut, lavan aidan (3 m) ja Oulujoen sillan (20 m) ympäristö on jätetty pois.
 func _boat_mask() -> PackedByteArray:
-	if _memo.has("boat"):
-		return _memo.boat
+	if _memo.has(alue + "/boat"):
+		return _memo[alue + "/boat"]
 	var sd: Dictionary = data.satama
 	var near := PackedByteArray()
 	near.resize(_nx * _nz)
@@ -2333,7 +2496,7 @@ func _boat_mask() -> PackedByteArray:
 		stack.append_array([Vector2i(c.x + 1, c.y), Vector2i(c.x - 1, c.y), Vector2i(c.x, c.y + 1), Vector2i(c.x, c.y - 1)])
 	if B.diag():  # vain testiajoissa
 		print("VAALA venemaski %d ruutua, saavuttaa tarkan alueen kaakkoisreunan: %s" % [count, edge])
-	_memo.boat = mask
+	_memo[alue + "/boat"] = mask
 	return mask
 
 
@@ -4461,9 +4624,9 @@ func _build_makasiini(station: Node3D, station_l: float, c: Vector2) -> void:
 	var fp := Makasiini.FOOTPRINT
 	var best := Transform3D()
 	var best_base := INF
-	if _memo.has("makasiini"):
-		best = _memo.makasiini[0]
-		best_base = _memo.makasiini[1]
+	if _memo.has(alue + "/makasiini"):
+		best = _memo[alue + "/makasiini"][0]
+		best_base = _memo[alue + "/makasiini"][1]
 	for gap in ([] if best_base != INF else [6.0, 10.0, 15.0, 22.0, 30.0, 40.0]):
 		for side in [-1.0, 1.0]:
 			for dz in [0.0, 3.0, 6.0, -3.0]:
@@ -4498,7 +4661,7 @@ func _build_makasiini(station: Node3D, station_l: float, c: Vector2) -> void:
 	if best_base == INF:
 		push_warning("Vaalan makasiinille ei löytynyt paikkaa aseman vierestä")
 		return
-	_memo.makasiini = [best, best_base]
+	_memo[alue + "/makasiini"] = [best, best_base]
 	var root := Node3D.new()
 	root.transform = Transform3D(best.basis, Vector3(best.origin.x, best_base + 0.05, best.origin.z))
 	add_child(root)
@@ -6053,7 +6216,19 @@ func route_dist(p: Vector2, core := false) -> float:
 ## ympärille piirretyn levyn reunalle (tangentiaalinen liike säilyy: liukuu reunaa pitkin). p: Vaalan kehys.
 func reach_clamp(p: Vector3) -> Vector3:
 	var xz := Vector2(p.x, p.z)
-	if (load(MOKKI_PATH) as GDScript).real_sd(xz) < 0.0:
+	var M: GDScript = load(MOKKI_PATH)
+	if alue == "neittava":
+		# Neittävän kartta päättyy oikean alueen reunaan (ulos vain rajalta B mopolla, mopo_trip.gd): reunalle takaisin
+		# etäisyyskentän gradienttia pitkin.
+		var sd: float = M.real_sd(xz)
+		if sd <= 0.0:
+			return p
+		var e := 0.5
+		var g := Vector2(M.real_sd(xz + Vector2(e, 0)) - M.real_sd(xz - Vector2(e, 0)),
+			M.real_sd(xz + Vector2(0, e)) - M.real_sd(xz - Vector2(0, e))).normalized()
+		var qn := xz - g * (sd + 0.5)
+		return Vector3(qn.x, h(qn.x, qn.y) + maxf(p.y - h(p.x, p.z), 0.0), qn.y)
+	if alue != "vaala" and M.real_sd(xz) < 0.0:
 		return p  # mökin kävelyalue (Paapeli, Kaisua) ja sen tiet ovat vapaasti ajettavia, vaikka reitti on yli rajan päässä
 	var n := route_nearest(xz)
 	if n == Vector2.INF:
@@ -7012,10 +7187,25 @@ func _north_ground() -> void:
 	_clear_farm_trees()
 
 
+## Vaalan kartta (ei järviseutua, _plan_north): puiden raivausruudukko vain päätielle (tie.json:n puut ovat vanhan reitin
+## mukaan, vaala_neittava.py siirsi reitin oikealle Neittäväntielle).
+func _road_tree_clear() -> void:
+	_dnx = int(_nx * _cell / DRIVE_CELL) + 1
+	_dnz = int(_nz * _cell / DRIVE_CELL) + 1
+	_tree_clear.resize(_dnx * _dnz)
+	_tree_clear.fill(0)
+	var keep := _drive
+	_drive = _tree_clear  # piirtoapurit kirjoittavat _driveen
+	for i in road.size() - 1:
+		_drive_seg(Vector2(road[i][0], road[i][2]), Vector2(road[i + 1][0], road[i + 1][2]), float(road[i][4]) + 2.0)
+	_tree_clear = _drive
+	_drive = keep
+
+
 ## Mökin kävelyalueella metsä on mökin oma (mokki.gd _build_forest, MML:n laserkeilaus mökin kartta-aineiston mukaan: oikeat
 ## tiet, pellot ja pihat auki): Vaalan puut raivataan sieltä, ettei puita ole kahteen kertaan.
 func _clear_mokki_zone_trees() -> void:
-	if _tree_clear.is_empty():
+	if _tree_clear.is_empty() or alue == "vaala":
 		return
 	var M: GDScript = load(MOKKI_PATH)
 	var boxes: Array[Rect2] = []

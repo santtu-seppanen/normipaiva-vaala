@@ -1231,6 +1231,143 @@ func taxi_home(home: Vector3, stats: String, done: Callable) -> void:
 	_title.add_theme_font_size_override("font_size", 150)
 
 
+# --- Mopomatka Neittävän ja Vaalan välillä (kaksi karttaa, main.gd _on_mopo_raja) --------------------------------
+
+const MOPO_STAGE := Vector3(-3000, 0, -3400)
+const MOPO_RIDE_SEC := 7.0
+const MOPO_RIDE_V := 12.0  # m/s (43 km/h)
+## [otsikko, alateksti, kyltin teksti] suunnan mukaan.
+const MOPO_RIDE_TEXT := {
+	"vaala": ["VAALAAN", "Neittäväntie ja Vuolijoentie, 9 km. Kypärä on kotona.", "Vaala 9"],
+	"neittava": ["NEITTÄVÄLLE", "Vuolijoentie ja Neittäväntie takaisin, 9 km.", "Neittävä 9"],
+}
+
+
+## Mopomatka kartalta toiselle: mopo ja kuski (ja kyytiläinen) maantiellä metsän läpi, kamera sivulta ja edestä,
+## tienviitta ohi. done kutsutaan pimeässä (kartan vaihto ja saapuminen main.gd:ssä).
+func mopo_ride(suunta: String, passenger: Dictionary, done: Callable) -> void:
+	_begin()
+	Sfx.music_play(0.8)
+	await _fade_to(1.0, 0.4)
+	var road := _build_mopo_road(suunta)
+	var Mopo: GDScript = load("res://scripts/mopo.gd")
+	var bike := Node3D.new()
+	road.add_child(bike)
+	bike.position = Vector3(1.6, 0.0, 10.0)
+	var wheels: Array = Mopo.build_model(bike)
+	var rider: Node3D = Mopo.make_rider(bike)
+	if not passenger.is_empty():
+		Mopo.make_passenger(bike, passenger)
+	var txt: Array = MOPO_RIDE_TEXT.get(suunta, MOPO_RIDE_TEXT.vaala)
+	_cam.current = true
+	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
+	_title.add_theme_font_size_override("font_size", 90)
+	var engine := AudioStreamPlayer.new()
+	engine.stream = Sfx.stream("engine")
+	engine.bus = "SFX"
+	engine.volume_db = -10.0
+	_props.add_child(engine)
+	engine.play()
+	var t0 := _now_ms()
+	var faded := false
+	var posed := false
+	while _now_ms() - t0 < MOPO_RIDE_SEC * 1000.0:
+		var t := (_now_ms() - t0) / 1000.0
+		bike.position.z = 10.0 - t * MOPO_RIDE_V
+		bike.rotation.z = sin(t * 1.7) * 0.03  # pieni kallistelu
+		for w: Node3D in wheels:
+			w.rotation.x -= MOPO_RIDE_V / 0.3 * get_process_delta_time()
+		if not posed:
+			posed = true
+			Mopo.pose_rider(rider)  # IK vasta, kun malli on puussa
+		var bp := bike.global_position
+		if t < 3.6:  # sivulta rinnalla: koko mopo ja kuski
+			_cam.global_position = bp + Vector3(lerpf(5.5, 4.2, t / 3.6), 1.5, lerpf(2.0, -1.0, t / 3.6))
+			_cam.look_at(bp + Vector3(0, 0.95, -0.4), Vector3.UP)
+		else:  # edestä viistosti: kasvot, tanko ja tie taakse
+			var u := (t - 3.6) / (MOPO_RIDE_SEC - 3.6)
+			_cam.global_position = bp + Vector3(lerpf(2.4, 1.8, u), 1.6, lerpf(-6.5, -5.0, u))
+			_cam.look_at(bp + Vector3(0, 1.1, 0), Vector3.UP)
+		if not faded:
+			faded = true
+			_fade_to(0.0, 0.6)
+			_title.text = txt[0]
+			_sub.text = txt[1]
+		if t > 2.5:
+			_title.text = ""
+		await get_tree().process_frame
+	engine.stop()
+	_title.text = ""
+	_sub.text = ""
+	await _end(done)
+	_title.add_theme_font_size_override("font_size", 150)
+
+
+## Kesäinen maantie metsän läpi: asfaltti keskiviivoineen, sorapientareet, kuusia, mäntyjä ja koivuja, pelto ja
+## tienviitta (kyltti levyllä ja reunuksella, kameraan päin). Vaalan suunnassa taustalla Oulujärven selkä.
+func _build_mopo_road(suunta: String) -> Node3D:
+	var r := Node3D.new()
+	r.position = MOPO_STAGE
+	_props.add_child(r)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7 if suunta == "vaala" else 11
+	B.box(r, Vector3(500, 0.1, 500), Vector3(0, -0.06, -150), Color(0.3, 0.38, 0.18), false)
+	B.box(r, Vector3(7.0, 0.02, 400), Vector3(0, 0.0, -150), Color(0.24, 0.24, 0.25), false)
+	for sx in [-4.1, 4.1]:
+		B.box(r, Vector3(1.2, 0.015, 400), Vector3(sx, -0.005, -150), Color(0.55, 0.5, 0.4), false)  # sorapiennar
+		B.box(r, Vector3(0.12, 0.022, 400), Vector3(sx * 0.82, 0.001, -150), Color(0.92, 0.92, 0.88), false)  # reunaviiva
+	for i in 70:
+		B.box(r, Vector3(0.14, 0.022, 3.0), Vector3(0, 0.002, 40.0 - i * 6.0), Color(0.95, 0.85, 0.35), false)
+	# Pelto oikealla tien alkupäässä, metsää muualla.
+	B.box(r, Vector3(120, 0.04, 90), Vector3(70, -0.02, -40), Color(0.55, 0.58, 0.28), false)
+	for i in 420:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := side * (6.5 + pow(rng.randf(), 1.6) * 55.0)  # tiheämpi metsänreuna tien vieressä
+		var z := rng.randf_range(-320.0, 50.0)
+		if side > 0.0 and x > 12.0 and z > -85.0 and z < 5.0:
+			continue  # pelto
+		var kind := rng.randf()
+		if kind < 0.55:
+			_spruce(r, Vector3(x, 0, z), rng.randf_range(9.0, 17.0))
+		elif kind < 0.85:
+			_pine(r, Vector3(x, 0, z), rng.randf_range(12.0, 19.0))
+		else:
+			_birch(r, Vector3(x, 0, z), rng.randf_range(8.0, 13.0))
+	if suunta == "vaala":  # Oulujärven selkä ja vastaranta horisontissa
+		B.box(r, Vector3(600, 0.05, 160), Vector3(0, 0.02, -420), Color(0.35, 0.5, 0.68), false)
+		B.box(r, Vector3(600, 6.0, 20), Vector3(0, 2.0, -510), Color(0.16, 0.26, 0.16), false)
+	# Tienviitta tien oikealla puolella: sininen levy, valkoinen teksti ja reunus, kallistettu kohti tulevaa kameraa.
+	var pole := B.sign_pole(r, Vector3(5.6, 0, -40.0), 2.8)
+	var txt: Array = MOPO_RIDE_TEXT.get(suunta, MOPO_RIDE_TEXT.vaala)
+	var plate := B.sign_plate(pole, txt[2], Color(0.0, 0.3, 0.6), Color.WHITE, 0.55, 96, Color(0.95, 0.95, 0.95), "Helvetica Neue")
+	plate.position.y = 2.5
+	plate.rotation.y = deg_to_rad(-25.0)  # levy kohti tietä ja sivukameraa
+	return r
+
+
+func _spruce(r: Node3D, at: Vector3, hgt: float) -> void:
+	B.mesh(r, B.cyl(0.1, 0.18, hgt * 0.2, 6), at + Vector3(0, hgt * 0.1, 0), Color(0.3, 0.22, 0.15))
+	for k in 4:  # neljä kerrosta maasta latvaan: alin leveä ja tumma, latva kapea ja vaalea
+		var f := float(k) / 4.0
+		var ch := hgt * 0.36
+		B.mesh(r, B.cyl(0.0, hgt * lerpf(0.26, 0.1, f), ch, 8), at + Vector3(0, hgt * (0.06 + f * 0.62) + ch / 2.0, 0),
+			Color(0.06, 0.18, 0.09).lerp(Color(0.15, 0.33, 0.17), f))
+
+
+func _pine(r: Node3D, at: Vector3, hgt: float) -> void:
+	B.mesh(r, B.cyl(0.13, 0.2, hgt * 0.75, 6), at + Vector3(0, hgt * 0.375, 0), Color(0.62, 0.38, 0.22))
+	var crown := B.mesh(r, B.sphere(hgt * 0.17, 10), at + Vector3(0, hgt * 0.84, 0), Color(0.16, 0.3, 0.14))
+	crown.scale = Vector3(1.0, 0.6, 1.0)  # männyn litteä latvus
+
+
+func _birch(r: Node3D, at: Vector3, hgt: float) -> void:
+	B.mesh(r, B.cyl(0.08, 0.13, hgt * 0.7, 6), at + Vector3(0, hgt * 0.35, 0), Color(0.92, 0.92, 0.88))
+	for k in 3:
+		B.mesh(r, B.boxm(Vector3(0.27, 0.06, 0.27)), at + Vector3(0, hgt * (0.15 + k * 0.17), 0), Color(0.12, 0.12, 0.12))
+	var crown := B.mesh(r, B.sphere(hgt * 0.2, 10), at + Vector3(0, hgt * 0.78, 0), Color(0.36, 0.55, 0.2))
+	crown.scale = Vector3(0.9, 1.3, 0.9)  # koivun pystysoikea latvus
+
+
 ## Ilta-tie Kajaaniin: asfalttia, katuvaloja, metsänreunaa ja lopussa Kajaanin valot ja paperitehtaan piiput.
 func _build_taxi_road() -> Node3D:
 	var r := Node3D.new()
