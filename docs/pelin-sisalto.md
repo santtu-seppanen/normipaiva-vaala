@@ -214,6 +214,14 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   ilman mitään näytettävää. Aamulla herää Gasthausin pihalta: moraali nousee, vireys ja raha kärsivät, ja jos joku näki kyytiin
   nousun, Santtu kuulee siitä ja maine laskee. Ensimmäinen kyyti on legendaarinen hetki (Pentin kyydissä) ja joka kolmas kiertue
   (Kajaani, Kuhmo, Suomussalmi) onnellinen loppu. Testi `--scene=pentti`.
+- **Helena asemalaiturilla (`rikos/helena.gd`, vain aikuisille):** iltaisin klo 18–21 Vaalan asemalaiturilla seisoo Helena
+  (punainen tuubitoppi ja shortsit) matkalaukkunsa vieressä: kaveri ei tullut hakemaan Kajaaniin, ja puhelin on tyhjä. Hän pyytää kyydin
+  "johonki, missä on lämmintä ja kylmää juotavaa", kunhan kylmät tuodaan ensin. Kylmät ostetaan K-Market Tervaportista pyynnön
+  jälkeen (kuutonen tai Koskenkorva; repun vanhat kaljat ovat lämpimiä), ja Helena nousee mopon takapenkille (sama istuma-asento kuin
+  Santulla) ja ottaa kylmät mukaan. Uiton saunalla (Satamantien päässä Sahanrannassa) löylyvälikohtaus on Helenan kanssa Santun sijaan.
+  Kerran päivässä: saunan jälkeen hän ei ole enää laiturilla samana iltana. Jos kylmiä ei tuoda, klo 21 hän lähtee illan viimeisellä
+  junalla. Kyyti päättyy, jos mopolla poistutaan Vaalan kartalta. Päiväkirjan sivutehtävä "Helena asemalaiturilla". Testi
+  `--scene=helena_vaala`.
 
 ## Retket (taksilla Vaalan K-Marketilta)
 

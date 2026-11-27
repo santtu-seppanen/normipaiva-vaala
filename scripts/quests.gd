@@ -155,6 +155,10 @@ const SIDE := [
 		"text": "Sytkäri-mätsi Katjan kanssa, mutta osoitetta ei kerrota. Mittaa lisää, Timo ajaa Sivikillä toiselle puolelle kylää. Tero ja Timo tuo ruusut ja kermavaahdon, sää mansikat.",
 		"known": "first:kolmio_tavattu_vaala|first:kolmio_vaala", "done": "flag:ending_katja",
 		"idea": "Hevari-Tero ja Sivikki-Timo aseman pihassa Sytkärin kanssa. Kolmiomittaus Sivikillä?"},
+	{"id": "helena", "title": "Helena asemalaiturilla",
+		"text": "Iltaisin klo 18–21 Vaalan asemalaiturilla odottaa Helena matkalaukun kanssa: kyyti Kajaaniin jäi tulematta. Kylmät K-Market Tervaportista, niin hän nousee mopon taakse, ja Uiton saunassa on lämmintä. Yheksältä lähtee viimenen juna.",
+		"known": "first:helena_tavattu", "done": "first:helena_sauna",
+		"idea": "Punaisiin pukeutunut nainen laiturilla matkalaukun vieressä. Kyyti jätti, puhelin tyhjä. Lämmintä ja kylmää juotavaa, se sanoi."},
 	# Iltakivat (main.gd KOLMIO_KIVAT, tilat.first("kiva_<nimi>") aamulla): kaikki kuusi koettu. Sivikki-disko vain Vaalassa.
 ]
 

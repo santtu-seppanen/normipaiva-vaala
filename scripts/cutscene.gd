@@ -358,9 +358,9 @@ const SAUNA_TYNNYRI := {
 	"seat": Vector3(-0.45, 0.68, -1.15),
 	"santtu_shot": [Vector3(0.72, 1.75, -1.05), Vector3(0.7, 1.78, -0.95), Vector3(-0.12, 1.6, 1.4), Vector3(-0.3, 1.6, -0.5), 6.0],
 }
-## Jos Vaalaan ajettiin junan erikoiskohtauksella (kossut naisille), Uiton saunalle tulee Santun sijaan Helena bikineissä
+## Jos Helena tuli mopon takana asemalaiturilta (rikos/helena.gd), Uiton saunalle tulee Santun sijaan Helena bikineissä
 ## (main.gd helena_vaalassa -> sauna_guest = "helena").
-const SAUNA_HELENA_IN := ["Täällä on kuuma... ja kylmät kaljat. Mahdutaanko?", "Tiesin, että löydän sut täältä. Otin kylmät mukaan."]
+const SAUNA_HELENA_IN := ["Täällä on kuuma... ja kylmät kaljat. Mahdutaanko?", "Lämmintä ja kylmää, ihan niinku mää toivoin. Tässä, sun kylmä."]
 const SAUNA_HELENA_SIT := ["Kippis, komistus. Tää on parempaa kuin ravintolavaunu.", "Aaah. Lämmintä on, mutta sun vieressä lämpimämpää."]
 var sauna_guest := ""  # "" = Santtu, "helena" = Helena bikineissä
 const SAUNA_SANTTU_IN := ["Mahtuuko tänne? Otin kylmät mukaan.", "Löylyä ilman kaljaa? Ei meidän mökillä.",

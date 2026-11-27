@@ -115,22 +115,23 @@ var _passenger: Node3D
 var _passenger_look := {}  # kyytiläinen siirtyy kaapatun auton etupenkille (set_car)
 
 
-func set_passenger(look: Dictionary) -> void:
+## lift/back: istuma-asennon siirto ylös ja taakse (m) isompirintaiselle kyytiläiselle (Helena), oletus ennallaan.
+func set_passenger(look: Dictionary, lift := 0.0, back := 0.0) -> void:
 	_passenger_look = look
 	if _passenger != null:
 		_passenger.queue_free()
 		_passenger = null
 	if look.is_empty():
 		return
-	_passenger = make_passenger(_visual, look)
+	_passenger = make_passenger(_visual, look, lift, back)
 
 
 ## Kyytiläinen satulan takaosaan (myös välianimaation mopo).
-static func make_passenger(parent: Node3D, look: Dictionary) -> Node3D:
+static func make_passenger(parent: Node3D, look: Dictionary, lift := 0.0, back := 0.0) -> Node3D:
 	var ps := Looks.make(parent, look)
 	ps.play("Driving", 0.0)
 	ps.anim.advance(0.01)
-	ps.position = Vector3(0, 0.84 + 0.1, 0.58) - ps.bone_position("pelvis")
+	ps.position = Vector3(0, 0.84 + 0.1 + lift, 0.58 + back) - ps.bone_position("pelvis")
 	ps.set_override("spine_01", Vector3.RIGHT, -0.1)
 	var inv := ps.transform.affine_inverse()
 	for side in [["_l", -1.0], ["_r", 1.0]]:
@@ -203,7 +204,8 @@ static func build_model(parent: Node3D) -> Array[Node3D]:
 	B.mesh(parent, B.cyl(0.09, 0.09, 0.24, 10), Vector3(0.0, 0.38, -0.1), Color(0.55, 0.55, 0.57), Vector3(0, 0, 90))
 	B.tube(parent, Vector3(0.1, 0.32, 0.1), Vector3(0.12, 0.3, 0.75), 0.035, chrome)  # pakoputki
 	B.mesh(parent, B.boxm(Vector3(0.22, 0.2, 0.42)), Vector3(0, 0.78, -0.2), red)  # tankki
-	B.mesh(parent, B.boxm(Vector3(0.24, 0.1, 0.5)), Vector3(0, 0.84, 0.25), black)  # satula
+	# Satula: pehmuste painuu istujan alla ja reidet kiertävät sen reunat (Asento.solids ohittaa, meta "pehmea").
+	B.mesh(parent, B.boxm(Vector3(0.24, 0.1, 0.5)), Vector3(0, 0.84, 0.25), black).set_meta("pehmea", true)
 	B.mesh(parent, B.boxm(Vector3(0.3, 0.03, 0.34)), Vector3(0, 0.82, 0.62), chrome)  # tavarateline
 	B.mesh(parent, B.boxm(Vector3(0.26, 0.24, 0.1)), Vector3(0, 0.72, 0.52), red)
 	# Ohjaustanko, peilit ja ajovalo.

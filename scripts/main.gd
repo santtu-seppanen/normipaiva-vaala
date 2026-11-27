@@ -596,6 +596,7 @@ const TALKERS := {
 	"suntio": ["Suntio", Color(0.85, 0.85, 0.95)],
 	"vahtimestari": ["Vahtimestari Reijo", Color(0.7, 0.75, 0.8)],
 	"pentti": ["Pentti", Color(1.0, 0.5, 0.35)],  # Pentin BangBus (#299, rikos/pentti.gd)
+	"helena": ["Helena", Color(1.0, 0.42, 0.5)],  # Vaalan asemalaiturilla illalla (rikos/helena.gd)
 	"kolmio_vaala": ["Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45)],
 	"isanta_kaisua": ["Kaisuan isäntä", Color(0.85, 0.75, 0.45)]}  # maatila (kaisua.gd talk_*), luku 7
 const TALK_HELLO := {
@@ -3343,7 +3344,7 @@ func _kolmio_remote_point(site: String) -> Vector2:
 
 ## K-18-sisältö pois (asetus k18_pois): hahmot piiloon ja pysähdyksiin; palauttaa true, kun piilossa. Asetuksen
 ## vaihtuessa takaisin hahmot palaavat näkyviin (kolmiomittauksen Esan poissaolon hoitaa _kolmio_logic itse).
-const K18_SIDE := ["rasvanappi", "pentti", "kolmio_vaala", "iltakivat"]  # päiväkirjan tehtävät
+const K18_SIDE := ["rasvanappi", "pentti", "kolmio_vaala", "iltakivat", "helena"]  # päiväkirjan tehtävät
 const K18_LOPUT := ["katja", "pentin_kyyti", "pentin_kiertue", "rasytuppi", "lettukunkku", "loylykunkku", "sivikkidisko", "karaokekunkku"]  # onnelliset loput ja legendaariset hetket
 func _k18_hide(npcs: Array) -> bool:
 	var off: bool = Settings.get_v("k18_pois")
@@ -4348,7 +4349,7 @@ func _on_asema_give(id: String) -> void:
 			" Kätkö on jo kerrottu." if asema_katkot.get(_asema_town, 0) == 1 else ""], 2.5)
 
 
-var helena_vaalassa := false  # Vaalaan ajettu junan erikoiskohtauksella (kossut naisille): Helena bikineissä Uiton saunalla Santun sijaan
+var helena_vaalassa := false  # Helena mopon takana asemalaiturilta (rikos/helena.gd) tai testin --helena: Helena bikineissä Uiton saunalla Santun sijaan; pois saunan jälkeen
 ## Huijauskoodi: "vaala" ulkona (Vaalassa, mökillä tai Vaalan matkalla) vie Vaalaan Gasthausin pihaan kuin yön
 ## jälkeen: päivä vaihtuu kuten Gasthausissa nukkuessa (ilmaiseksi) ja mopo odottaa pihassa.
 const CHEAT_VAALA := "vaala"
@@ -7969,7 +7970,10 @@ var _uitto_sauna_t := -1.0
 func _uitto_sauna() -> void:
 	_act_begin()
 	var vl: Node3D = mopo_trip.vaala
+	var hosa: Object = rikos_osa("helena")
+	helena_vaalassa = helena_vaalassa or (hosa != null and hosa.saunaan())  # Helena mopon takana asemalta
 	cutscene.sauna_guest = "helena" if helena_vaalassa else ""
+	var with_helena := helena_vaalassa
 	cutscene.sauna_relax(vl.uitto_sauna_frame(), false, func() -> void:
 		walker_out.stamina = 100.0
 		walker_out.exhausted = false
@@ -7981,7 +7985,11 @@ func _uitto_sauna() -> void:
 		tilat.first("uittosauna", 0.3)
 		tilat.add("moraali", 0.1)  # Santun kylmä kalja löylyn päälle
 		_act_end()
-		_show_message("Uiton saunan löylyt ja %s kylmät kaljat! Laiturilta pääsee vilvoittelemaan Oulujärveen." % ("Helenan" if helena_vaalassa else "Santun"), 4.0),
+		_show_message("Uiton saunan löylyt ja %s kylmät kaljat! Laiturilta pääsee vilvoittelemaan Oulujärveen." % ("Helenan" if with_helena else "Santun"), 4.0)
+		helena_vaalassa = false
+		cutscene.sauna_guest = ""
+		if with_helena and hosa != null:
+			hosa.sauna_ohi(),
 		{"title": "UITON SAUNA", "intro": "Vanha hirsisauna Oulujärven rannalla. Kiuas hehkuu ja piipusta nousee savu."}, true)
 
 
@@ -8479,6 +8487,8 @@ func _on_vaala_shop_exited(bought: bool) -> void:
 		got.push_front("kuutonen")
 		if not interior.stolen:
 			_koppa_first.call_deferred()
+	if not interior.stolen:  # Helena asemalla odottaa kylmiä (rikos/helena.gd)
+		_rikos_event("vaala_osto", {"kalja": bought, "pullot": interior.alko_count() if interior.has_paid else 0})
 	var ran: bool = interior.stolen
 	if ran:
 		_chase_loot = {"kalja": bought, "cart": interior.cart.keys(), "bag": interior.bag.duplicate()}
@@ -9913,7 +9923,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti"]
+const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena"]  # helena: asemalaiturilta Uiton saunaan
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -11556,6 +11566,17 @@ func _maybe_screenshot() -> void:
 			await mo.run()
 			if not saved_mo.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_mo)
+			get_tree().quit()
+			return
+		"helena_vaala":
+			# Helena asemalaiturilta Uiton saunaan (rikos/helena.gd testi): aikaikkuna, pyyntö, kylmät, kyyti, sauna,
+			# kerran päivässä, junalla lähtö ja tallennus; kuvat (asema, dialogi, kyyti, sauna).
+			var saved_he := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			await rikos_osa("helena").testi("vaala")
+			if not saved_he.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_he)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
 		"bangbus_vaala":
