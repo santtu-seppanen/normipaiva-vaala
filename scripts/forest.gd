@@ -98,7 +98,10 @@ static func _clear_trees(raw_a: PackedByteArray, clear: Dictionary) -> PackedByt
 		if not mask.is_empty():
 			var ii := int((x - x0) / cell)
 			var jj := int((z - z0) / cell)
-			gone = ii >= 0 and jj >= 0 and ii < nx and jj < nz and mask[jj * nx + ii] != 0
+			if ii >= 0 and jj >= 0 and ii < nx and jj < nz:
+				gone = mask[jj * nx + ii] != 0
+			else:
+				gone = clear.get("outside_gone", false)  # raivausruudukon ulkopuoli (yhteisessä maailmassa Vaalan oma metsä)
 		if not gone and not thin.is_empty():
 			var d: float = Vector2(x, z).distance_to(thin.c) / float(thin.r)
 			if d < 1.0:

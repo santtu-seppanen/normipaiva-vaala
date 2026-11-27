@@ -15206,7 +15206,7 @@ func _maybe_screenshot() -> void:
 			# Oikea Neittävä: tiet ovat OSM:n omat (testit vaala_ajo --ajo=mokki|yhteys), tässä ajetaan pistotiet kohteille.
 			var legs := [
 				["rosvo", rspur, Vector2(vl.rosvo_pos.x, vl.rosvo_pos.z)],
-				["ranta", bspur, Vector2(vl.beach_pos.x, vl.beach_pos.z)],
+				["ranta", bspur, bspur[bspur.size() - 1]],  # rannalle uidaan ja kävellään: mopo ajaa pistotien päähän
 				# Tynnyrisaunan ovelle kuljetaan jalan (doors: walk): mopo ajaa pistotien päähän laavun pihaan.
 				["sauna", roads["Keskimmäisentie"], roads["Keskimmäisentie"][roads["Keskimmäisentie"].size() - 1]],
 			]

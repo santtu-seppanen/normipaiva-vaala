@@ -1622,7 +1622,30 @@ func _forest_clear() -> Dictionary:
 		for q in br.pts:
 			bp.append(Vector2(q[0], q[2]))
 		along.call(bp, 4.0)
-	return {"mask": mask, "x0": lo.x, "z0": lo.y, "cell": cell, "nx": nx, "nz": nz}
+	# Mökin kartan ajettavat tiet (myös ajonaikaiset sivuraiteet laavulle, rannalle ja Rosvolle): metsän puut on leivottu
+	# pois vain tunnetuilta teiltä, joten raivataan ajoura erikseen (puun kapselikolari tien päällä).
+	for r in map_data().roads:
+		if r.type in ["path", "footway", "steps"]:
+			continue
+		var mp: Array = []
+		for q in r.pts:
+			mp.append(to_map2(q))
+		along.call(mp, 6.0)
+	# Pistotiet (Ranta-Rosvo, uimaranta, laavu): Vaalan pohjoistiet kulkevat mökin metsän läpi.
+	for nr in shared.north_roads:
+		along.call(Array(nr.pts), float(nr.half) + 5.0)  # ruutu raivataan kulmapisteen etäisyydellä (5 m ruutu): reuna-alan puut mukaan
+	# Pistoteiden päiden pihat ja rantaruudut (north_areas, karttakehys): puuton alue.
+	for poly in shared.north_areas:
+		var pp: PackedVector2Array = poly
+		var bb := Rect2(pp[0], Vector2.ZERO)
+		for q in pp:
+			bb = bb.expand(q)
+		for j in nz:
+			for i in nx:
+				var m := to_map2(lo + Vector2(i, j) * cell)
+				if bb.has_point(m) and Geometry2D.is_point_in_polygon(m, pp):
+					mask[j * nx + i] = 1
+	return {"mask": mask, "x0": lo.x, "z0": lo.y, "cell": cell, "nx": nx, "nz": nz, "outside_gone": true}
 
 
 ## Mökin OSM-tiet ja purot kävelyalueella (yhteinen maailma): Vaala piirtää päällystetyt tiet (Neittäväntie) ja pääreitin,

@@ -124,6 +124,45 @@ func run() -> void:
 	if only == "yhteys":
 		_connectivity()
 		return
+	if only == "pistotiet":
+		for r in vl.north_roads:
+			print("PISTOTIE %s half %s pts %s" % [r.name, r.half, r.pts])
+		get_tree().quit()
+		return
+	if only == "esine":
+		# Mikä on kohdassa? --x=..., --z=...: vaakasäteet 8 suuntaan 8 m ja niiden osumat (nimi, luokka, polku, muoto).
+		var qx := 0.0
+		var qz := 0.0
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--x="):
+				qx = float(a.substr(4))
+			if a.begins_with("--z="):
+				qz = float(a.substr(4))
+		mp.position = Vector3(qx, vl.h(qx, qz) + 1.0, qz)  # lähellä olevat esineet rakentuvat mopon paikan mukaan
+		for i in 120:
+			await get_tree().physics_frame
+		var space := vl.get_world_3d().direct_space_state
+		var y0: float = vl.h(qx, qz) + 0.8
+		for k in 8:
+			var dir := Vector3(cos(TAU * k / 8), 0, sin(TAU * k / 8))
+			var q := PhysicsRayQueryParameters3D.create(Vector3(qx, y0, qz), Vector3(qx, y0, qz) + dir * 8.0)
+			var hit := space.intersect_ray(q)
+			if hit.is_empty():
+				continue
+			var co: Object = hit.collider
+			var path := ""
+			var nd := co as Node
+			while nd != null and path.count("/") < 5:
+				path = nd.name + "/" + path
+				nd = nd.get_parent()
+			var sh := ""
+			if co is CollisionObject3D:
+				var so: Object = (co as CollisionObject3D).shape_owner_get_owner((co as CollisionObject3D).shape_find_owner(hit.shape))
+				if so is CollisionShape3D:
+					sh = "%s %s" % [(so as CollisionShape3D).shape.get_class(), str((so as CollisionShape3D).shape.get("size"))]
+			print("ESINE suunta %d etäisyys %.1f paikka %s %s %s mj=%s" % [k, Vector3(qx, y0, qz).distance_to(hit.position), (hit.position).snapped(Vector3.ONE * 0.1), path, sh, (co as Node).get_meta_list() if co is Node else []])
+		get_tree().quit()
+		return
 	if only == "ranta":
 		# Syväjärven länsiosa (x -1177...-480): koodi (3 = vesi) ja korkeus länteen mentäessä.
 		for z in [-600, -400, -200, 0]:
@@ -217,6 +256,9 @@ func _connectivity() -> void:
 			# Reunaan päättyvä pätkä, jonka jatko on alueen ulkopuolella, ei voi olla yhteydessä muuhun: ei virhe.
 			if Mokki.real_sd(mp[0]) > -9.0 or Mokki.real_sd(mp[mp.size() - 1]) > -9.0:
 				continue
+			# Alle 20 m:n pätkä, jonka pää on alle 20 m reunasta: tien loppuosa on alueen ulkopuolella eikä pätkä voi yhdistyä.
+			if mp.size() <= 10 and (Mokki.real_sd(mp[0]) > -20.0 or Mokki.real_sd(mp[mp.size() - 1]) > -20.0):
+				continue
 			lines.append(["mökin tie %s %s (%s)" % [r.get("id", ""), r.name if r.name != "" else "nimetön", r.type], mp])
 	for yd in Mokki.KAISUA_YARD:
 		var yc: Vector2 = Mokki.to_map2(yd[0])
@@ -276,7 +318,7 @@ func _roads() -> void:
 			bp.append(Vector2(b.pts[k][0], b.pts[k][2]))
 		lines.append(["haara " + b.name, bp])
 	for r in vl.data.side_roads:
-		if r.kind == "rail" or r.hw == "steps" or r.pts.size() < 2:
+		if r.kind == "rail" or r.hw == "steps" or r.hw == "pedestrian" or r.pts.size() < 2:  # kävelykatu (tori) ei ole ajoväylä
 			continue
 		var sp := PackedVector2Array()
 		for q in r.pts:
@@ -583,10 +625,18 @@ func _place(p: Vector2, dir: Vector2) -> void:
 	trip._left_yard = false  # paikalleen siirto kävelyalueelle ei ole matkan päättävä paluu
 
 
+## Herättää mopon (matka päättyi kävelyalueelle), mutta liikenneautot pysyvät pois: ne tukkisivat tien satunnaisesti.
+func _resume_quiet() -> void:
+	trip.resume()
+	for car in trip._cars:
+		car.process_mode = Node.PROCESS_MODE_DISABLED
+		car.visible = false
+
+
 ## Ajaa viivan päästä päähän. Palauttaa {len, top, t, issues}.
 func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionary:
 	if mp.process_mode == Node.PROCESS_MODE_DISABLED:
-		trip.resume()  # edellinen ajo päättyi mökin pihaan (stop)
+		_resume_quiet()  # edellinen ajo päättyi mökin pihaan (stop)
 	var cum := PackedFloat32Array([0.0])
 	for k in range(1, pts.size()):
 		cum.append(cum[k - 1] + pts[k].distance_to(pts[k - 1]))
@@ -606,7 +656,7 @@ func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionar
 	while t < limit:
 		await get_tree().physics_frame
 		if mp.process_mode == Node.PROCESS_MODE_DISABLED:
-			trip.resume()  # ajo palasi kävelyalueelle: matka päättyi itsestään, jatketaan testiä
+			_resume_quiet()  # ajo palasi kävelyalueelle: matka päättyi itsestään, jatketaan testiä
 		var dt := 1.0 / 60.0
 		t += dt
 		var p := Vector2(mp.position.x, mp.position.z)
@@ -673,7 +723,12 @@ func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionar
 							shp = "%s %s" % [(so as CollisionShape3D).shape.get_class(), str((so as CollisionShape3D).global_position.snapped(Vector3.ONE * 0.1))]
 							if (so as CollisionShape3D).shape is BoxShape3D:
 								shp += " koko %s" % str(((so as CollisionShape3D).shape as BoxShape3D).size.snapped(Vector3.ONE * 0.1))
-					issues.append("törmäys %s (%.1f, %.1f, %.1f) %s" % [nm, lp.x, lp.y, lp.z, shp])
+					var pth3 := ""
+					var nd3 := who as Node
+					while nd3 != null and pth3.count("/") < 5:
+						pth3 = "%s(%s %s)/%s" % [nd3.name, nd3.get_class(), (nd3.get_script() as Script).resource_path.get_file() if nd3.get_script() != null else "", pth3]
+						nd3 = nd3.get_parent()
+					issues.append("törmäys %s (%.1f, %.1f, %.1f) %s polku %s" % [nm, lp.x, lp.y, lp.z, shp, pth3])
 		if mp._curb > 0.6 and sp > 6.0 and not noted.has("curb" + cell):
 			noted["curb" + cell] = true
 			issues.append("reuna @%s" % cell)
@@ -690,7 +745,17 @@ func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionar
 			for c in mp.get_slide_collision_count():
 				var cc := mp.get_slide_collision(c)
 				var who2 := cc.get_collider()
-				issues[issues.size() - 1] += " | osuu %s/%s n=%s" % [(who2 as Node).get_parent().name if who2 is Node and (who2 as Node).get_parent() != null else "?", (who2 as Node).name if who2 is Node else "?", cc.get_normal().snapped(Vector3.ONE * 0.1)]
+				var pth := ""
+				var nd2 := who2 as Node
+				while nd2 != null and pth.count("/") < 4:
+					pth = "%s(%s)/%s" % [nd2.name, nd2.get_class(), pth]
+					nd2 = nd2.get_parent()
+				var shp2 := ""
+				if who2 is CollisionObject3D:
+					var so2: Object = (who2 as CollisionObject3D).shape_owner_get_owner((who2 as CollisionObject3D).shape_find_owner(cc.get_collider_shape_index()))
+					if so2 is CollisionShape3D:
+						shp2 = "%s %s @%s" % [(so2 as CollisionShape3D).shape.get_class(), str((so2 as CollisionShape3D).shape.get("size")), (so2 as CollisionShape3D).global_position.snapped(Vector3.ONE * 0.1)]
+				issues[issues.size() - 1] += " | osuu %s n=%s %s" % [pth, cc.get_normal().snapped(Vector3.ONE * 0.1), shp2]
 			# Jatketaan 12 m edempää.
 			var nk := idx
 			while nk < pts.size() - 2 and cum[nk] - s < 12.0:
