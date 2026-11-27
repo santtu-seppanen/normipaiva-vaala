@@ -911,7 +911,7 @@ func _build_steps() -> Array:
 	return [["Maasto", _plan_north], ["Maasto", _build_terrain], ["Horisontti", _build_far], ["Tiet", _build_road],
 		["Sillat", _build_bridges], ["Sivutiet", _build_side_roads], ["Alikulku", _build_underpass], ["Tori", _tori_prep],
 		["Talot", _build_buildings], ["Parkit", _build_parkings], ["Tori", _build_tori], ["Kunnantalo", _build_kunnantalo],
-		["Kirkko", _build_kirkko], ["Apteekki", _build_apteekki], ["Asema", _build_station], ["Poliisi", _build_poliisi],
+		["Kirkko", _build_kirkko], ["Apteekki", _build_apteekki], ["Urheilutalo", _build_urheilutalo], ["Asema", _build_station], ["Poliisi", _build_poliisi],
 		["Kyltit", _build_signs], ["Puut", _build_trees], ["Katuvalot", _build_lamps], ["Kadun varusteet", _build_street_details],
 		["Pankkiautomaatti", _build_atm], ["K-Market", _build_kmarket_yard], ["Lava", _build_lava], ["Satama", _build_satama],
 		["Uitto", _build_uitto], ["Lavan laituri", _build_lava_pier], ["Mökin piha", _build_mokki_yard],
@@ -5120,6 +5120,181 @@ func _build_apteekki() -> void:
 	for k in 6:
 		var bp: Vector3 = ground.call(bl / 2.0 - 1.0 - k * 0.9, front + 0.5, 0.0)
 		B.mesh(self, B.sphere(0.4, 8), bp + Vector3(0, 0.3, 0), Color(0.2 + rng.randf() * 0.08, 0.42, 0.18)).scale = Vector3(1.2, 0.8, 1.0)
+
+
+## Vaalan Karhun urheilutalo (Niskantie 2 / Kolehmaisentie 12; OSM:ssä "Seurantalo", tie.json urheilutalo, tools/vaala_keskusta_oikea.py):
+## iso vaalea saliosa (sisäliikuntasali, katolla ikkunakaista) ja matalampi sisäänkäyntisiipi, jonka lasiovet ovat katoksen alla.
+## Julkisivun suunta f on kohti lähintä tietä; paikallinen +u = katsojasta vasemmalle, +v = tielle päin. Ovi (id "urheilutalo")
+## vie diskoon (urheilutalo_interior.gd) iltaisin. Pihalla iltaisin teinejä (urheilutalo_yard, main.gd näyttää vain ilta-aikaan).
+## HUOM: rakennuksen todellista ulkoasua ei saatu netistä (kunnan sivuilla ei kuvia): väritys ja muoto ovat tyypillinen 70-luvun
+## urheilutalo (vaalea rapattu salirunko, ruskea puuverhous sisäänkäynnissä).
+var urheilutalo_yard: Node3D
+var urheilutalo_door := Vector3.INF
+var urheilutalo_lights: Array[OmniLight3D] = []
+var urheilutalo_win: StandardMaterial3D  # ikkunat: päivällä tummaa lasia, illalla hehkuvat (main.gd _urheilutalo_yard_tick)
+
+
+func _build_urheilutalo() -> void:
+	var ut = data.get("urheilutalo")
+	if ut == null:
+		return
+	var f := Vector2(ut.face[0], ut.face[1]).normalized()
+	var ax := Vector2(-f.y, f.x)
+	var c := Vector2(ut.c[0], ut.c[1])
+	var bl: float = ut.len
+	var bd: float = ut.depth
+	var base := INF
+	for u in [-bl / 2.0, bl / 2.0]:
+		for v in [-bd / 2.0, bd / 2.0]:
+			var q: Vector2 = c + ax * u + f * v
+			base = minf(base, h(q.x, q.y))
+	base -= 0.1
+	var yaw := atan2(f.x, f.y)
+	var deg := rad_to_deg(yaw)
+	var rot := Vector3(0, deg, 0)
+	var at := func(u: float, v: float, y: float) -> Vector3:
+		var q := c + ax * u + f * v
+		return Vector3(q.x, base + y, q.y)
+	var ground := func(u: float, v: float, up: float) -> Vector3:
+		var q := c + ax * u + f * v
+		return Vector3(q.x, h(q.x, q.y) + up, q.y)
+	var wall := Color(0.87, 0.83, 0.69)       # rapattu seinä: lämmin vaalea
+	var wood := Color(0.42, 0.27, 0.15)       # ruskea puuverhous
+	var dark := Color(0.22, 0.23, 0.26)
+	var glass := Color(0.55, 0.7, 0.76)
+	var hall_d := bd * 0.62                   # saliosa takana, sisäänkäyntisiipi edessä
+	var wing_d := bd - hall_d
+	var hall_v := -bd / 2.0 + hall_d / 2.0
+	var wing_v := bd / 2.0 - wing_d / 2.0
+	var front := bd / 2.0
+	var hall_h := 8.4
+	var wing_h := 4.6
+	# Runko: saliosa, sisäänkäyntisiipi, sokkelit ja kattoreunukset.
+	B.mesh(self, B.boxm(Vector3(bl, hall_h, hall_d)), at.call(0, hall_v, hall_h / 2.0), wall, rot)
+	B.mesh(self, B.boxm(Vector3(bl + 0.1, 0.7, hall_d + 0.1)), at.call(0, hall_v, 0.35), Color(0.4, 0.4, 0.42), rot)
+	B.mesh(self, B.boxm(Vector3(bl + 0.6, 0.4, hall_d + 0.6)), at.call(0, hall_v, hall_h + 0.2), dark, rot)
+	B.mesh(self, B.boxm(Vector3(bl, wing_h, wing_d)), at.call(0, wing_v, wing_h / 2.0), wall, rot)
+	B.mesh(self, B.boxm(Vector3(bl + 0.1, 0.7, wing_d + 0.1)), at.call(0, wing_v, 0.35), Color(0.4, 0.4, 0.42), rot)
+	B.mesh(self, B.boxm(Vector3(bl + 0.6, 0.35, wing_d + 0.6)), at.call(0, wing_v, wing_h + 0.17), dark, rot)
+	# Puuverhoiluraita sisäänkäyntisiiven seinissä ja ikkunakaista salin sivuilla (valaistu: sali on illalla täynnä valoa).
+	B.mesh(self, B.boxm(Vector3(bl + 0.08, 1.5, wing_d + 0.08)), at.call(0, wing_v, 3.2), wood, rot)
+	var win_glow := StandardMaterial3D.new()
+	win_glow.albedo_color = Color(0.2, 0.27, 0.33)
+	win_glow.metallic = 0.3
+	win_glow.roughness = 0.2
+	win_glow.emission_enabled = true
+	win_glow.emission = Color(1.0, 0.78, 0.45)
+	win_glow.emission_energy_multiplier = 0.0
+	urheilutalo_win = win_glow
+	for sx in [-1.0, 1.0]:
+		var mi := B.mesh(self, B.boxm(Vector3(0.12, 1.3, hall_d * 0.78)), at.call(sx * (bl / 2.0 + 0.02), hall_v, 6.6), glass, rot)
+		mi.material_override = win_glow
+	var back_win := B.mesh(self, B.boxm(Vector3(bl * 0.7, 1.3, 0.12)), at.call(0, -bd / 2.0 - 0.02, 6.6), glass, rot)
+	back_win.material_override = win_glow
+	# Julkisivu: lasiovet katoksen alla ja kaksi ikkunaa kummallakin puolella, tummat karmit.
+	B.mesh(self, B.boxm(Vector3(3.6, 3.0, 0.1)), at.call(0, front + 0.03, 1.55), dark, rot)
+	B.mesh(self, B.boxm(Vector3(3.3, 2.8, 0.11)), at.call(0, front + 0.04, 1.5), glass, rot).material_override = win_glow
+	B.mesh(self, B.boxm(Vector3(0.08, 2.8, 0.13)), at.call(0, front + 0.06, 1.5), dark, rot)
+	for wu in [-1.0, 1.0]:
+		for k in 2:
+			var wx: float = wu * (4.6 + k * 3.2)
+			if absf(wx) > bl / 2.0 - 1.5:
+				continue
+			B.mesh(self, B.boxm(Vector3(2.7, 1.7, 0.1)), at.call(wx, front + 0.03, 2.5), dark, rot)
+			B.mesh(self, B.boxm(Vector3(2.5, 1.5, 0.11)), at.call(wx, front + 0.04, 2.5), glass, rot).material_override = win_glow
+	B.mesh(self, B.boxm(Vector3(7.0, 0.22, 2.6)), at.call(0, front + 1.2, 3.35), Color(0.55, 0.55, 0.56), rot)  # katos
+	for pu in [-3.2, 3.2]:
+		B.mesh(self, B.cyl(0.11, 0.11, 3.3, 8), at.call(pu, front + 2.3, 1.65), Color(0.45, 0.45, 0.47))
+	B.mesh(self, B.boxm(Vector3(4.6, 0.12, 2.0)), at.call(0, front + 1.0, 0.06), Color(0.6, 0.6, 0.6), rot)  # kynnys
+	# Kyltit: VAALAN URHEILUTALO salin etuseinällä, VAALAN KARHU ry ovella ja diskojuliste oven vieressä.
+	var plate := B.sign_plate(self, "VAALAN URHEILUTALO", Color(0.62, 0.1, 0.1), Color(1, 0.97, 0.9), 0.9, 110, Color(0.95, 0.9, 0.8), "Helvetica Neue")
+	plate.position = at.call(0, -bd / 2.0 + hall_d + 0.06, 6.9)
+	plate.rotation.y = yaw
+	var club := B.sign_plate(self, "VAALAN KARHU ry", Color(0.1, 0.25, 0.5), Color.WHITE, 0.4, 56, Color(0.95, 0.95, 0.95), "Helvetica Neue")
+	club.position = at.call(0, front + 0.06, 3.95)
+	club.rotation.y = yaw
+	var poster := B.sign_plate(self, "DISKO\niltaisin klo 19-23\nnuorille 13-17 v", Color(0.12, 0.1, 0.22), Color(1.0, 0.45, 0.85), 0.22, 36, Color(0.95, 0.85, 0.2), "Helvetica Neue")
+	poster.position = at.call(-3.9, front + 0.06, 1.7)
+	poster.rotation.y = yaw
+	# Törmäys: saliosa ja sisäänkäyntisiipi.
+	var body := StaticBody3D.new()
+	add_child(body)
+	for part in [[hall_v, hall_d, hall_h], [wing_v, wing_d, wing_h]]:
+		var cs := B.box_shape(Vector3(bl, part[2], part[1]), Vector3.ZERO)
+		cs.transform = Transform3D(Basis(Vector3.UP, yaw), at.call(0, part[0], part[2] / 2.0))
+		body.add_child(cs)
+	# Ovi: oven eteen parkin puolelle, mopolla ajetaan lähelle.
+	urheilutalo_door = ground.call(0.0, front + 2.4, 0.0)
+	doors.append({"id": "urheilutalo", "pos": urheilutalo_door, "out": Vector3(f.x, 0, f.y), "hint": "Urheilutalolle (iltaisin disko)"})
+	# Parkki: ruutuviivat, pyörätelineessä pyöriä ja parkissa pari autoa (asfaltti piirtyy data.parkings-listasta).
+	var pv := front + 9.0
+	for k in 8:
+		var ln := B.mesh(self, B.boxm(Vector3(0.12, 0.012, 5.0)), ground.call(-bl / 2.0 - 1.0 + k * 3.8, pv, 0.07), Color(0.95, 0.95, 0.95), rot)
+		ln.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	B.parked_car(self, ground.call(-9.0, pv, 0.0), deg, Color(0.25, 0.3, 0.5))
+	B.parked_car(self, ground.call(8.0, pv, 0.0), deg, Color(0.75, 0.75, 0.78))
+	var rack_at: Vector2 = Vector2(5.6, front + 3.2)
+	B.mesh(self, B.boxm(Vector3(4.0, 0.06, 0.06)), ground.call(rack_at.x, rack_at.y, 0.45), Color(0.4, 0.4, 0.43), rot)
+	for k in 6:
+		B.mesh(self, B.boxm(Vector3(0.05, 0.45, 0.05)), ground.call(rack_at.x - 1.8 + k * 0.72, rack_at.y, 0.22), Color(0.4, 0.4, 0.43), rot)
+	for k in 4:
+		var bike := Node3D.new()  # paikallinen +Z = ulospäin (f): pyörät ovat X-akselin ympäri, runko Z-suunnassa
+		bike.position = ground.call(rack_at.x - 1.4 + k * 0.9, rack_at.y + 0.5, 0.0)
+		bike.rotation.y = yaw + (0.0 if k % 2 == 0 else 0.25)
+		add_child(bike)
+		for wz in [-0.42, 0.42]:
+			var wheel := B.mesh(bike, B.cyl(0.32, 0.32, 0.035, 14), Vector3(0, 0.32, wz), Color(0.08, 0.08, 0.09))
+			wheel.rotation = Vector3(0, 0, PI / 2.0)
+		B.mesh(bike, B.boxm(Vector3(0.04, 0.04, 0.84)), Vector3(0, 0.55, 0), [Color(0.8, 0.15, 0.15), Color(0.2, 0.4, 0.8), Color(0.2, 0.6, 0.3), Color(0.9, 0.8, 0.2)][k])
+		B.mesh(bike, B.boxm(Vector3(0.04, 0.3, 0.04)), Vector3(0, 0.45, 0.25), Color(0.3, 0.3, 0.32))
+		B.mesh(bike, B.boxm(Vector3(0.45, 0.04, 0.04)), Vector3(0, 0.92, 0.42), Color(0.2, 0.2, 0.22))
+	# Valot: kaksi pihavaloa ja ovelta värivalo, joka vaihtaa väriä (main.gd ei tarvitse ohjata: _process ei ole, joten pysyvä sävy).
+	for lu in [-bl / 2.0 + 1.5, bl / 2.0 - 1.5]:
+		var post := ground.call(lu, front + 6.0, 0.0) as Vector3
+		B.mesh(self, B.cyl(0.07, 0.09, 5.0, 8), post + Vector3(0, 2.5, 0), Color(0.3, 0.3, 0.33))
+		B.mesh(self, B.sphere(0.25, 8), post + Vector3(0, 5.1, 0), Color(1, 0.9, 0.6)).material_override = B.unshaded(Color(1.0, 0.9, 0.6))
+		var lamp := OmniLight3D.new()
+		lamp.position = post + Vector3(0, 5.0, 0)
+		lamp.omni_range = 16.0
+		lamp.light_energy = 0.9
+		lamp.light_color = Color(1.0, 0.88, 0.62)
+		add_child(lamp)
+		urheilutalo_lights.append(lamp)
+	var spill := OmniLight3D.new()
+	spill.position = at.call(0, front + 2.0, 2.4)
+	spill.omni_range = 12.0
+	spill.light_energy = 1.1
+	spill.light_color = Color(0.95, 0.4, 0.85)
+	add_child(spill)
+	urheilutalo_lights.append(spill)
+	# Teinit pihalla iltaisin.
+	urheilutalo_yard = Node3D.new()
+	urheilutalo_yard.name = "UrheilutalonPiha"
+	urheilutalo_yard.visible = false
+	add_child(urheilutalo_yard)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7717
+	var shirts := [Color(0.85, 0.2, 0.3), Color(0.2, 0.35, 0.75), Color(0.95, 0.85, 0.3), Color(0.25, 0.55, 0.3), Color(0.95, 0.95, 0.95),
+		Color(0.5, 0.2, 0.55), Color(0.12, 0.12, 0.14), Color(0.85, 0.5, 0.2), Color(0.9, 0.45, 0.65)]
+	var hairs := ["Hair_SimpleParted", "Hair_Buzzed", "Hair_Long", "Hair_Buns"]
+	# Ryhmät: [u, v, joukon koko, tyttöjä] (ovensuussa tytöt vasemmalla, pojat oikealla, pari erillään pyörätelineellä).
+	var groups := [[-5.5, front + 4.0, 4, 4], [6.5, front + 5.2, 4, 0], [-1.0, front + 6.4, 2, 1], [9.2, front + 2.0, 2, 1]]
+	for g in groups:
+		var n: int = g[2]
+		for k in n:
+			var female: bool = k < int(g[3])
+			var a := TAU * k / n + rng.randf() * 0.3
+			var look := {"model": "female" if female else "male", "shirt": shirts[rng.randi() % shirts.size()],
+				"pants": Color(0.16, 0.18, 0.3) if rng.randf() < 0.7 else Color(0.12, 0.12, 0.14),
+				"hair": hairs[rng.randi() % hairs.size()] if female else hairs[rng.randi() % 2],
+				"hair_color": Color(rng.randf_range(0.1, 0.85), rng.randf_range(0.08, 0.65), 0.1),
+				"height": rng.randf_range(1.55, 1.66) if female else rng.randf_range(1.62, 1.78), "belly": 0.0}
+			look["shoe"] = Shoes.random_type(rng, "nuori", female)
+			var tp := Looks.make(urheilutalo_yard, look)
+			var gp: Vector3 = ground.call(g[0] + cos(a) * 1.0, g[1] + sin(a) * 1.0, 0.0)
+			tp.position = gp
+			tp.rotation.y = B.yaw_to(ground.call(g[0], g[1], 0.0) - gp)
+			tp.play("Idle_Talking" if k % 3 != 2 else "Idle", 0.0, rng.randf_range(0.9, 1.1))
 
 
 ## Torikojut torin keskelle riviin: pöytä, neljä tolppaa ja raidallinen katos, kojuittain eri värit.

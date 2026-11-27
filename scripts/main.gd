@@ -39,6 +39,7 @@ const Klaffipoyta := preload("res://scripts/klaffipoyta.gd")
 ## Siitarin baari sisältä (siitari_interior.gd) ja karaoke (karaoke_game.gd).
 const SiitariInterior := preload("res://scripts/siitari_interior.gd")
 const ApteekkiInterior := preload("res://scripts/apteekki_interior.gd")
+const UrheilutaloInterior := preload("res://scripts/urheilutalo_interior.gd")
 ## Rautatieasemien odotussali (station_interior.gd): juopot ja narkkarit, rahakätkö viinahörpystä.
 const StationInterior := preload("res://scripts/station_interior.gd")
 const ASEMA_INT_POS := Vector3(0, 0, -16000)
@@ -87,6 +88,7 @@ const PajatsoGame := preload("res://scripts/pajatso_game.gd")
 const HedelmapeliGame := preload("res://scripts/hedelmapeli_game.gd")
 const SIITARI_INT_POS := Vector3(16000, 0, 0)
 const APTEEKKI_INT_POS := Vector3(18000, 0, 0)
+const URHEILUTALO_INT_POS := Vector3(20000, 0, 0)
 ## Karaoken rajat (simulaatio --scene=karaokesim: hyvä 92–96 %, keskiverto 79–85 %, rento 60–77 %): "raikuu" vaatii
 ## keskiverron pelaajan hyvän suorituksen, "kelpo" erottaa rennon pelaajan mokaajasta.
 const KARAOKE_RAIKUU := 0.85
@@ -280,6 +282,7 @@ var mokki_forage: Array = []
 var mokki_forage_revealed := false
 var siitari_int: Node3D
 var apteekki_int: Node3D
+var urheilutalo_int: Node3D
 var asema_int: Node3D
 var kolmio := Kolmio.new()  # kolmiomittauksen tila (#255)
 var kaisua_tila := KaisuaTila.new()  # Kaisuan tilan pellot, paalit, koneet ja palkat (kaisua.gd, kaisua_tila.gd)
@@ -349,8 +352,9 @@ const OPEN_HOURS := {
 	"raahe": Vector2(14 * 60, 2 * 60),    # Kapteenin Kulma ja Kellari
 	"lava": Vector2(20 * 60, 1 * 60),     # Oulujärven lavan tanssit
 	"apteekki": Vector2(9 * 60, 17 * 60), # Vaalan apteekki
+	"urheilutalo": Vector2(19 * 60, 23 * 60),  # Vaalan Karhun nuorisodisko urheilutalolla (iltaisin)
 }
-const OPEN_NAMES := {"kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "raahe": "Kapteenin Kulma", "lava": "Lavatanssit", "apteekki": "Apteekki"}
+const OPEN_NAMES := {"kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "raahe": "Kapteenin Kulma", "lava": "Lavatanssit", "apteekki": "Apteekki", "urheilutalo": "Urheilutalon disko"}
 const CLOSE_GRACE := 15.0
 var _closing_at := -1.0  # sulkemisvaroituksen kellonaika (sisällä), -1 = ei varoitettu
 var _closing_nag := 0.0
@@ -758,6 +762,11 @@ func _ready() -> void:
 	add_child(apteekki_int)
 	apteekki_int.exited.connect(_on_apteekki_exited)
 	apteekki_int.acted.connect(_on_apteekki_acted)
+	urheilutalo_int = UrheilutaloInterior.new()
+	urheilutalo_int.position = URHEILUTALO_INT_POS
+	add_child(urheilutalo_int)
+	urheilutalo_int.exited.connect(_on_urheilutalo_exited)
+	urheilutalo_int.acted.connect(_on_urheilutalo_acted)
 	headphones = Headphones.new()
 	add_child(headphones)
 	phone = Phone.new()
@@ -939,7 +948,8 @@ func _loading_hide() -> void:
 
 
 func _process(delta: float) -> void:
-	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_raahe", "in_asema", "in_retki"]
+	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki"]
+	_urheilutalo_yard_tick()
 	var at_mokki := _at_mokki()
 	_clock_fast_keys()
 	clock_min = fmod(clock_min + delta * CLOCK_RATE * (CLOCK_FAST if _clock_fast else 1.0), 1440.0)
@@ -995,6 +1005,11 @@ func _process(delta: float) -> void:
 			if not _item_menu.is_open():
 				_hint.text = apteekki_int.hint
 				_bar_prompt(apteekki_int, {"tiski": "apteekki"})
+		"in_urheilutalo":
+			if not _item_menu.is_open():
+				_hint.text = urheilutalo_int.hint
+			_closing_logic("urheilutalo", "Valvoja: \"Disko loppui. Kaikki ulos, kotiin vaan.\"",
+				func() -> void: _on_urheilutalo_exited())
 		"in_raahe":
 			if not _item_menu.is_open():
 				_hint.text = raahe_int.hint
@@ -2214,6 +2229,8 @@ func _active_walker() -> CharacterBody3D:
 			return siitari_int.walker
 		"in_apteekki":
 			return apteekki_int.walker
+		"in_urheilutalo":
+			return urheilutalo_int.walker
 		"in_asema":
 			return asema_int.walker
 		"in_raahe":
@@ -2227,7 +2244,7 @@ func _active_walker() -> CharacterBody3D:
 
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
 func _indoor_eat() -> void:
-	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_raahe", "in_mokki", "in_asema", "in_retki"] or _item_menu.is_open() \
+	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki"] or _item_menu.is_open() \
 			or _talk_box.is_open():
 		return
 	if Input.is_action_just_pressed("eat") and _active_walker().controls_enabled:
@@ -2312,7 +2329,7 @@ func _own_drink_in_bar() -> void:
 ## toimia hyllyllä. Suljettaessa vielä saman ruudun yli (_enter_frame).
 func _interior_busy(on: bool) -> void:
 	var it: Node = {"in_mokki": mokki_int, "in_shop": interior,
-		"in_raahe": raahe_int, "in_retki": retki_int, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_asema": asema_int}.get(state)
+		"in_raahe": raahe_int, "in_retki": retki_int, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int}.get(state)
 	if it == null:
 		return
 	it.busy = on
@@ -3421,7 +3438,7 @@ func _kolmio_vaala_setup() -> void:
 	var asema: Array = vl.doors.filter(func(d: Dictionary) -> bool: return d.id == "asema")
 	var out: Vector3 = asema[0].out if not asema.is_empty() else Vector3.FORWARD
 	var side := Vector3(-out.z, 0, out.x)
-	var base: Vector3 = station + out * 7.0
+	var base: Vector3 = _kolmio_free_base(vl, station, out, side)
 	_kolmio_vaala_spots["start"] = Vector2(base.x, base.z)
 	var tgt := Vector2(bp.x, bp.z)
 	var start := Vector2(base.x, base.z)
@@ -3456,6 +3473,26 @@ func _kolmio_vaala_setup() -> void:
 	# r 7: lähin ovi voittaa (mopo_trip.gd), ja aseman odotussalin ovi on heidän vieressään; pienemmällä säteellä E avasi odotussalin.
 	vl.doors.append({"id": "kolmio_kaverit", "pos": base - side * 1.8, "out": out, "r": 7.0, "walk": true,
 		"hint": "Teron ja Timon luo", "text": "Juttele Teron ja Timon kanssa"})
+
+
+## Teron, Timon ja Civicin paikka aseman pihassa: lähin kohta oven edestä, jossa kukaan ei seiso tien päällä
+## (Aseman piha -tie päättyy pihaan: hahmot tukkivat sen; reittiruudukko = tiet, pysäköinnit ja rakennusten reunat). Ehdokkaat 7 m ovesta ja sieltä ulos/sivulle.
+func _kolmio_free_base(vl: Node3D, station: Vector3, out: Vector3, side: Vector3) -> Vector3:
+	var best := station + out * 7.0
+	for d in [7.0, 9.0, 11.0, 13.0, 16.0]:
+		for sd in [0.0, 5.0, -5.0, 10.0, -10.0]:
+			var b: Vector3 = station + out * d + side * sd
+			var free := true
+			# Civic (4,2 x 1,8 m) side-suunnassa ja hahmot sen vastakkaisella puolella: laatikko b - 4 m ... b + 4 m side-suunnassa.
+			for u in [-4.5, -2.5, 0.0, 2.0, 4.0, 5.0]:
+				for w in [-1.5, 0.0, 1.5]:
+					var q: Vector3 = b + side * u + out * w
+					var rn: Vector2 = vl.route_nearest(Vector2(q.x, q.z))
+					if rn != Vector2.INF and rn.distance_to(Vector2(q.x, q.z)) < 3.5:
+						free = false
+			if free:
+				return b
+	return best
 
 
 ## Timon mittauspiste Vaalantien varrella: tien näyte, joka on kauimpana aseman pihasta mutta alle 700 m Katjan
@@ -4919,6 +4956,8 @@ func _talk_end() -> void:
 			siitari_int.block_interact()
 		elif state == "in_apteekki":
 			apteekki_int.block_interact()
+		elif state == "in_urheilutalo":
+			urheilutalo_int.block_interact()
 		elif state == "in_retki":
 			retki_int.block_interact()
 	if _talk_who == "poliisi" and _ratsia_stage in ["puhallus", "tulos"]:
@@ -6744,7 +6783,7 @@ func _make_mopo_trip() -> void:
 			if id == "veturitalli":
 				tilat.first("vvaala_ovi", 0.0)  # päiväkirjaan: elokuvapäivistä kuultu (ovella aikataulu)
 				return "" if _vvaala_auki() else _vvaala_kiinni_teksti()
-			return closed_text({"kmarket": "kauppa", "siitari": "siitari", "lava": "lava", "apteekki": "apteekki"}[id]) if id in ["kmarket", "siitari", "lava", "apteekki"] else ""
+			return closed_text({"kmarket": "kauppa", "siitari": "siitari", "lava": "lava", "apteekki": "apteekki", "urheilutalo": "urheilutalo"}[id]) if id in ["kmarket", "siitari", "lava", "apteekki", "urheilutalo"] else ""
 		mopo_trip.door_hidden = func(id: String) -> bool: return (id == "kokko" and not _juhannus()) or (id == "viski" and "viski" in viina_found) or \
 			(id == "katko" and asema_katkot.get("vaala", 0) != 1) or (id == "portti" and _lava_pass_now() != "") or (id == "klaffipoyta" and klaffipoyta) or \
 			(id.begins_with("kolmio_") and _kolmio_door_hidden(id)) or \
@@ -8290,6 +8329,8 @@ func _on_vaala_door(id: String) -> void:
 			_enter_vaala_shop(id)
 		"apteekki":
 			_enter_apteekki()
+		"urheilutalo":
+			_enter_urheilutalo()
 		"asema":
 			_enter_asema("vaala")
 		"laituri":
@@ -8458,6 +8499,55 @@ func _on_apteekki_exited() -> void:
 	_compass.visible = true
 	_mopo_resume()
 	_show_message("Takaisin ulos.", 2.0)
+
+
+## Urheilutalon disko (urheilutalo_interior.gd): ovi vie diskoon iltaisin; kahvio ja DJ ovat tiskillä.
+func _enter_urheilutalo() -> void:
+	mopo_trip.stop()
+	_mopo_foot_inside()
+	state = "in_urheilutalo"
+	_mopo_label.visible = false
+	_compass.visible = false
+	urheilutalo_int.enter()
+	Sfx.play("door", -3.0)
+	_show_message("Vaalan Karhun nuorisodisko. Tytöt tanssivat, pojat kiertävät rinkiä.", 3.5)
+
+
+func _on_urheilutalo_exited() -> void:
+	urheilutalo_int.leave()
+	Sfx.play("door_close", -3.0)
+	state = _vaala_state
+	_mopo_label.visible = true
+	_compass.visible = true
+	_mopo_resume()
+	_show_message("Takaisin pihalle.", 2.0)
+
+
+func _on_urheilutalo_acted(kind: String) -> void:
+	if kind == "kahvio":
+		if money < 2.5:
+			_show_message("Limsaan tarvitaan 2,50 €. Rahaa %s €." % _eur(money), 3.0)
+			return
+		money -= 2.5
+		tilat.add("stressi", -0.04)
+		Sfx.play("glass", -4.0)
+		_show_message("Limsa 2,50 €. Kylmää ja hieman liian makeaa. Rahaa %s €." % _eur(money), 3.0)
+	elif kind == "dj":
+		_show_message("DJ: \"Toivebiisit täytyy kysyä edellisellä viikolla. Tänään soi tää.\"", 3.5)
+
+
+## Teinit urheilutalon pihalla vain disko-aikaan (vaala.gd urheilutalo_yard).
+func _urheilutalo_yard_tick() -> void:
+	if mopo_trip == null or mopo_trip.vaala == null:
+		return
+	var vl: Node3D = mopo_trip.vaala
+	var yard: Node3D = vl.urheilutalo_yard
+	if yard != null:
+		var evening := is_open("urheilutalo")
+		yard.visible = evening
+		vl.urheilutalo_win.emission_energy_multiplier = 1.6 if evening else 0.0
+		for l in vl.urheilutalo_lights:
+			l.visible = evening
 
 
 func _on_apteekki_acted(kind: String) -> void:
@@ -11152,6 +11242,8 @@ func closed_text(place: String, at := -1.0) -> String:
 	if is_open(place, at):
 		return ""
 	var span: Vector2 = OPEN_HOURS[place]
+	if place == "urheilutalo":
+		return "Urheilutalolla on disko iltaisin: ovet aukeavat klo %d, disko loppuu klo %d." % [int(span.x / 60.0), int(span.y / 60.0)]
 	var verb := "alkaa" if place == "lava" else "aukeaa"
 	return "%s on kiinni: %s klo %d (auki %d–%02d)." % [OPEN_NAMES[place], verb, int(span.x / 60.0), int(span.x / 60.0),
 		int(span.y / 60.0)] if place != "lava" else "Lavatanssit alkaa klo %d (tanssit %d–%02d)." % [int(span.x / 60.0),
@@ -12738,6 +12830,84 @@ func _maybe_screenshot() -> void:
 					await get_tree().process_frame
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(path.replace(".png", vw[0] + ".png"))
+			get_tree().quit()
+		"urheilutalo":
+			# Vaalan Karhun urheilutalo: ulkokuvat illalla (teinit pihalla), päivällä kiinni, sisällä disko (tanssijat, rinki, kahvio).
+			_start_mopo()
+			var uv: Node3D = mopo_trip.vaala
+			var ut = uv.data.get("urheilutalo")
+			var uf := Vector2(ut.face[0], ut.face[1]).normalized()
+			var uc := Vector2(ut.c[0], ut.c[1])
+			var ud: Vector3 = uv.urheilutalo_door
+			print("URHEILUTALO ovi ", ud, " keskipiste ", uc, " julkisivu ", uf, " mitat ", ut.len, "x", ut.depth)
+			clock_min = 12.0 * 60.0
+			mopo_trip.mopo.position = ud + Vector3(0, 0.6, 0)
+			mopo_trip.mopo.speed = 0.0
+			for i in 40:
+				await get_tree().process_frame
+			print("URHEILUTALO päivällä: vihje '", mopo_trip.hint, "' piha näkyy ", uv.urheilutalo_yard.visible)
+			var ucam := Camera3D.new()
+			ucam.far = 3000.0
+			add_child(ucam)
+			var ushot := func(name: String, from: Vector3, to: Vector3) -> void:
+				ucam.look_at_from_position(mopo_trip.to_global(from), mopo_trip.to_global(to))
+				ucam.current = true
+				for i in 25:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", name + ".png"))
+			var uside := Vector2(-uf.y, uf.x)
+			var ufront: Vector2 = uc + uf * (ut.depth / 2.0)
+			await ushot.call("_paivalla", Vector3(ufront.x + uf.x * 22.0 + uside.x * 10.0, uv.h(ufront.x, ufront.y) + 5.0, ufront.y + uf.y * 22.0 + uside.y * 10.0),
+				Vector3(ufront.x, uv.h(ufront.x, ufront.y) + 3.0, ufront.y))
+			clock_min = 20.5 * 60.0
+			for i in 40:
+				await get_tree().process_frame
+			print("URHEILUTALO illalla: vihje '", mopo_trip.hint, "' piha näkyy ", uv.urheilutalo_yard.visible)
+			await ushot.call("_ulko", Vector3(ufront.x + uf.x * 24.0 + uside.x * 12.0, uv.h(ufront.x, ufront.y) + 4.5, ufront.y + uf.y * 24.0 + uside.y * 12.0),
+				Vector3(ufront.x, uv.h(ufront.x, ufront.y) + 3.0, ufront.y))
+			await ushot.call("_ovi", Vector3(ufront.x + uf.x * 9.0 + uside.x * 4.0, uv.h(ufront.x, ufront.y) + 2.0, ufront.y + uf.y * 9.0 + uside.y * 4.0),
+				Vector3(ufront.x, uv.h(ufront.x, ufront.y) + 1.5, ufront.y))
+			await ushot.call("_piha_teinit", Vector3(ufront.x + uf.x * 14.0 - uside.x * 9.0, uv.h(ufront.x, ufront.y) + 2.2, ufront.y + uf.y * 14.0 - uside.y * 9.0),
+				Vector3(ufront.x + uf.x * 5.0, uv.h(ufront.x, ufront.y) + 1.2, ufront.y + uf.y * 5.0))
+			await ushot.call("_ylhaalta", Vector3(uc.x + uf.x * 8.0, uv.h(uc.x, uc.y) + 70.0, uc.y + uf.y * 8.0), Vector3(uc.x + uf.x * 8.0, uv.h(uc.x, uc.y), uc.y + uf.y * 8.0 - 0.1))
+			await ushot.call("_sivusta", Vector3(uc.x + uside.x * 45.0, uv.h(uc.x, uc.y) + 10.0, uc.y + uside.y * 45.0), Vector3(uc.x, uv.h(uc.x, uc.y) + 4.0, uc.y))
+			money = 50.0
+			_enter_urheilutalo()
+			for i in 60:
+				await get_tree().process_frame
+			print("URHEILUTALO sisällä tila ", state, " vihje '", urheilutalo_int.hint, "'")
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_sisalla.png"))
+			ucam.current = true
+			var ui := func(name: String, from: Vector3, to: Vector3) -> void:
+				ucam.look_at_from_position(urheilutalo_int.to_global(from), urheilutalo_int.to_global(to))
+				ucam.current = true
+				for i in 20:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", name + ".png"))
+			await ui.call("_sali_ylhaalta", Vector3(0, 24.0, 6.0), Vector3(0, 0, -0.5))
+			await ui.call("_tanssijat", Vector3(-1.5, 4.5, 6.0), Vector3(-1.5, 1.0, 0.8))
+			await ui.call("_rinki", Vector3(-6.5, 3.4, 8.0), Vector3(-1.0, 1.0, 0.0))
+			await ui.call("_kahvio", Vector3(6.0, 3.0, 3.0), Vector3(11.5, 1.2, -4.2))
+			await ui.call("_dj", Vector3(-3.5, 2.6, -1.5), Vector3(-6.2, 1.2, -7.2))
+			await ui.call("_ovella", Vector3(6.0, 2.6, 6.0), Vector3(11.0, 1.2, 1.5))
+			# Poikien rinki liikkuu: kaksi kuvaa viiden sekunnin välein samasta ylhäältä kuvasta.
+			await ui.call("_rinki_t0", Vector3(-1.5, 16.0, 7.0), Vector3(-1.5, 0, 0.5))
+			for i in 300:
+				await get_tree().process_frame
+			await ui.call("_rinki_t5", Vector3(-1.5, 16.0, 7.0), Vector3(-1.5, 0, 0.5))
+			urheilutalo_int.walker.position = urheilutalo_int.spots.kahvio[0]
+			for i in 20:
+				await get_tree().process_frame
+			print("URHEILUTALO kahvion vihje '", urheilutalo_int.hint, "'")
+			_on_urheilutalo_acted("kahvio")
+			print("URHEILUTALO kahvion osto: raha ", money)
+			_on_urheilutalo_exited()
+			for i in 20:
+				await get_tree().process_frame
+			print("URHEILUTALO ulos tila ", state)
 			get_tree().quit()
 		"apteekki":
 			# Vaalan apteekki: ulkokuva, sisälle, tiski ja valikko; ostot ilman reseptiä ja reseptillä.

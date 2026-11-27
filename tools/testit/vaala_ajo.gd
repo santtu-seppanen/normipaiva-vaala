@@ -124,6 +124,34 @@ func run() -> void:
 	if only == "yhteys":
 		_connectivity()
 		return
+	if only == "hahmot":
+		# Hahmot (CharacterBody3D) 15 m:n sisällä kohdasta --x=, --z=: nimi, skripti, paikka.
+		var hx := 0.0
+		var hz := 0.0
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--x="):
+				hx = float(a.substr(4))
+			if a.begins_with("--z="):
+				hz = float(a.substr(4))
+		mp.position = Vector3(hx, vl.h(hx, hz) + 1.0, hz)
+		for i in 180:
+			await get_tree().physics_frame
+		var stack: Array[Node] = [get_tree().root]
+		while not stack.is_empty():
+			var n: Node = stack.pop_back()
+			stack.append_array(n.get_children())
+			if n is CharacterBody3D and n != mp:
+				var g: Vector3 = vl.to_local((n as Node3D).global_position)
+				if Vector2(g.x - hx, g.z - hz).length() < 15.0:
+					var sp := ""
+					var par := n
+					while par != null and sp == "":
+						if par.get_script() != null:
+							sp = (par.get_script() as Script).resource_path.get_file()
+						par = par.get_parent()
+					print("HAHMO %s %s %s paikka %s ajettavalla %s" % [n.name, n.get_class(), sp, g.snapped(Vector3.ONE * 0.1), vl.drivable(g.x, g.z)])
+		get_tree().quit()
+		return
 	if only == "pistotiet":
 		for r in vl.north_roads:
 			print("PISTOTIE %s half %s pts %s" % [r.name, r.half, r.pts])
@@ -293,7 +321,7 @@ func _connectivity() -> void:
 					first = p
 		if off > 0 or island > 0:
 			bad += 1
-			print("YHTEYS ✗ %-44s %4d pistettä: ei ajettava %d %s, irrallinen %d, ensimmäinen irrallinen %s" % [ln[0], pts.size(), off, str(off_at.slice(0, 4)), island, first.round()])
+			print("YHTEYS ✗ %-44s %4d pistettä: ei ajettava %d %s, irrallinen %d, ensimmäinen irrallinen %s, alku %s loppu %s" % [ln[0], pts.size(), off, str(off_at.slice(0, 4)), island, first.round(), pts[0].round(), pts[pts.size() - 1].round()])
 	print("YHTEYS %d tietä, joista ongelmia %d" % [lines.size(), bad])
 	get_tree().quit()
 
@@ -356,7 +384,18 @@ func _roads() -> void:
 
 ## Mopomatkan alku pihasta Kaisuantietä Uutelanperäntielle (reitin 60 ensimmäistä näytettä) ja mökin OSM-tiet kävelyalueella:
 ## kaikki ajetaan päästä päähän (kartalla näkyvät tiet ovat ajettavia).
+## Poistaa pelin liikkuvat esteet (kauppa-auto pysähdyspaikallaan Kaisuantiellä): ne tukkisivat testiajon satunnaisesti.
+func _remove_movers(n: Node) -> void:
+	for c in n.get_children():
+		var sc: Script = c.get_script()
+		if sc != null and sc.resource_path.ends_with("kauppa_auto.gd"):
+			c.queue_free()
+		else:
+			_remove_movers(c)
+
+
 func _mokki_roads() -> void:
+	_remove_movers(get_tree().root)
 	var lines: Array = []
 	var start := PackedVector2Array()
 	for i in range(0, 60):
@@ -729,12 +768,15 @@ func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionar
 						pth3 = "%s(%s %s)/%s" % [nd3.name, nd3.get_class(), (nd3.get_script() as Script).resource_path.get_file() if nd3.get_script() != null else "", pth3]
 						nd3 = nd3.get_parent()
 					issues.append("törmäys %s (%.1f, %.1f, %.1f) %s polku %s" % [nm, lp.x, lp.y, lp.z, shp, pth3])
-		if mp._curb > 0.6 and sp > 6.0 and not noted.has("curb" + cell):
+		var at_end: bool = total - s < 12.0  # tien pää: puomi, rakennus tai umpikuja pysäyttää, ei vika
+		if mp._curb > 0.6 and sp > 6.0 and not at_end and not noted.has("curb" + cell):
 			noted["curb" + cell] = true
 			issues.append("reuna @%s" % cell)
 		if lateral > 9.0 and not noted.has("lat" + cell):
 			noted["lat" + cell] = true
 			issues.append("eksyi %.0f m @%s" % [lateral, cell])
+		if stall_t > 4.0 and not to_end and at_end:
+			break  # perillä: tien päähän pysähtyminen
 		if stall_t > 4.0 and not (to_end and total - s < 6.0):  # reitin päässä pysähtyminen on perillä olo, ei jumi
 			var ahead := p + fwd * 2.0
 			issues.append("JUMI (%.1f, %.1f) %.0f/%.0f m, edessä ajettava %s, koodi %d, kaltevuus %.2f" % [p.x, p.y, s, total,

@@ -866,7 +866,8 @@ static func _add_site_tracks(out: Dictionary) -> void:
 						best = q
 		if best == Vector2.INF or bd < 8.0:
 			continue
-		var end := goal + (best - goal).normalized() * 5.0
+		# Laavun rakenne (katos, tulisija) ulottuu ~10 m: raide päättyy sen eteen (13 m), ei jalanjäljen sisään.
+		var end := goal + (best - goal).normalized() * (13.0 if site == LAAVU_MAP else 5.0)
 		var line := PackedVector2Array([best, best.lerp(end, 0.5), end])
 		var bb := Rect2(best, Vector2.ZERO).expand(end)
 		out.roads.append({"type": "track", "name": "", "pts": line, "bbox": bb.grow(6.0)})
@@ -1609,19 +1610,19 @@ func _forest_clear() -> Dictionary:
 	var rd: Array = []
 	for r in shared.road:
 		rd.append(Vector2(r[0], r[2]))
-	along.call(rd, 5.0)
+	along.call(rd, 8.0)  # 5 m:n ruutu raivataan kulmapisteen etäisyydellä: säde = tien puolileveys + ~4
 	for r in shared.data.side_roads:
 		if r.kind == "rail":
 			continue
 		var sp: Array = []
 		for q in r.pts:
 			sp.append(Vector2(q[0], q[1]))
-		along.call(sp, 4.0)
+		along.call(sp, 7.5)
 	for br in shared.data.get("branches", []):
 		var bp: Array = []
 		for q in br.pts:
 			bp.append(Vector2(q[0], q[2]))
-		along.call(bp, 4.0)
+		along.call(bp, 7.5)
 	# Mökin kartan ajettavat tiet (myös ajonaikaiset sivuraiteet laavulle, rannalle ja Rosvolle): metsän puut on leivottu
 	# pois vain tunnetuilta teiltä, joten raivataan ajoura erikseen (puun kapselikolari tien päällä).
 	for r in map_data().roads:

@@ -138,6 +138,19 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
 - **Apteekki:** Satamantien varrella radan jälkeen (vihreä APTEEKKI-kyltti). Tiskiltä saa käsikauppalääkkeitä (Burana,
   Panadol ym.), ja takaovesta (teräsovi kurkistusluukulla) myydään reseptilääkkeitä ilman reseptiä (Oksikodoni 249 €,
   Pervitiini 199 €), kun luukulle koputtaa ja hoitaja on paikalla. Apteekin vieressä on klaffipöytä (ks. Huumekauppa).
+- **Vaalan Karhun urheilutalo (Niskantie 2 / Kolehmaisentie 12):** keskustan luoteisreunalla Niskantien varrella (OSM:ssä
+  "Seurantalo"; kunnan sivujen mukaan urheilutalo). Vaalea saliosa, ruskea puuverhoiltu sisäänkäyntisiipi ja katos, edessä
+  parkki ja pyörateline. Iltaisin klo 19–23 on nuorisodisko: pihalla teinit seisoskelevat ryhmissä (tytöt ja pojat
+  erikseen), ovi vie hämärään saliin, jossa pyörivä peilipallo ja värivalot valaisevat tanssilattiaa. Tytöt tanssivat
+  keskellä ryhmänä ja pojat kiertävät rinkiä kävellen (välillä pysähtyen juttelemaan), seinillä on teinejä, takaseinällä
+  DJ-pöytä kaiuttimineen, oikeassa takanurkassa kahvio (limsa 2,50 €) ja ovella kaksi Karhun valvojaa. Päivällä ovi on kiinni.
+  Rakennuksen todellista ulkoasua ei löytynyt netistä, joten muoto ja värit ovat tyypillinen 70-luvun urheilutalo.
+- **Keskustan tiet ja talot oikean kartan mukaan:** keskustan portin itäpuolella (alikulun ja joen jälkeen) kaikki OSM:n
+  kadut ja talot ovat oikeilla paikoillaan Siitarin ympärillä noin 640 m:n säteellä (Niskantie, Koulutie, Käpytie, Ratatie,
+  Järvikyläntie ym.), eikä pelaaja ole enää sidottu 150 m:n käytävään reitin ympärillä. Pelin omat paikat (Zabuki, torin
+  Gasthaus, K-Market, kunnantalo, kirkko, apteekki) pysyvät suunnitelluilla paikoillaan; joen ylitys ja itäranta portille
+  ovat edelleen tiivistettyjä, joten terveysasema on siirretty sillan taakse. Tiivistys on muuten vain mökiltä Vaalaan
+  johtava tie.
 - **Kunnantalo, kirkko ja koulu:** kunnantalo on Vaalantien jatkeella Siitarin vieressä, ja kirkko on Torintien päässä
   (valkoinen puukirkko, jyrkkä tumma katto). Satamantie on kapea asfalttikatu, ja Satamantien alikulku kulkee radan alta.
 - **Lama:** Siitarin lounaispuolella on työvoimatoimisto, jonka ovella jonottaa kuusi ihmistä ("Sahalta..."): aamulla 8–12
