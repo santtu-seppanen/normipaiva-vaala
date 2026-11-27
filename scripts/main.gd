@@ -12623,6 +12623,62 @@ func _maybe_screenshot() -> void:
 					if not mopo_trip.hint.contains("Juttele Teron ja Timon"):
 						print("TESTI VIKA %s %.1f m päässä: vihje '%s' (odotettiin juttelua)" % [npc.display_name, off.length(), mopo_trip.hint])
 			get_tree().quit()
+		"neittavan_tiet":
+			# Kaisuan takana poikittain kulkeva asfalttitie (Neittäväntie) ja kylän tiet: paperikartta kolmella zoomilla
+			# ja minikartta tien päällä ja Kaisuantien päässä.
+			mokki.ensure_built()
+			_start_mopo()
+			mopo_trip.mopo.speed = 0.0
+			for i in 10:
+				await get_tree().process_frame
+			_paper.toggle()
+			for vw in [["_kartta_laaja.png", Vector2(100, -1000), 0.25], ["_kartta_kaisua.png", Vector2(-420, -30), 1.2],
+					["_kartta_risteys.png", Vector2(-570, -64), 3.0]]:
+				_paper._vcenter = vw[1]
+				_paper._vzoom = vw[2]
+				_paper._view.queue_redraw()
+				_paper.queue_redraw()
+				for i in 3:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", vw[0]))
+			_paper.toggle()
+			var layer := CanvasLayer.new()
+			add_child(layer)
+			_minimap.reparent(layer, false)  # --nohud piilottaa HUDin: minikartta omalle tasolle
+			var vcam := Camera3D.new()
+			vcam.far = 3000.0
+			add_child(vcam)
+			var vh := func(x: float, z: float, up: float) -> Vector3:
+				return mopo_trip.vaala.to_global(Vector3(x, mopo_trip.vaala.h(x, z) + up, z))
+			for pw in [["_t_risteys", Vector2(-70, -400), Vector3(-30, 6, -330), Vector3(-75, 1, -415)],
+					["_t_ylhaalta", Vector2(-70, -400), Vector3(-70, 90, -398), Vector3(-70, 0, -400)],
+					["_neittavantie", Vector2(60, -470), Vector3(10, 4, -440), Vector3(110, 1, -490)],
+					["_tiivistys_ylhaalta", Vector2(240, -570), Vector3(240, 120, -568), Vector3(240, 0, -570)],
+					["_liittyma_ylhaalta", Vector2(340, -600), Vector3(340, 90, -598), Vector3(340, 0, -600)],
+					["_alikulku", Vector2(330, -590), Vector3(300, 6, -575), Vector3(362, 1, -609)],
+					["_tiivistys", Vector2(200, -560), Vector3(170, 8, -530), Vector3(260, 1, -585)],
+					["_nuojuankoski", Vector2(-385, -400), Vector3(-380, 5, -330), Vector3(-387, 1, -470)],
+					["_rosvo", Vector2(-346, -1250), Vector3(-330, 5, -1230), Vector3(-340, 1, -1256)],
+					["_uimaranta", Vector2(-352, -1450), Vector3(-345, 5, -1425), Vector3(-315, 1, -1450)],
+					["_laavu", Vector2(440, -1600), Vector3(420, 6, -1590), Vector3(456, 1, -1653)],
+					["_ylhaalta_laavu", Vector2(456, -1640), Vector3(456, 110, -1640), Vector3(456, 0, -1650)]]:
+				mopo_trip.mopo.position = Vector3(pw[1].x, mopo_trip.vaala.h(pw[1].x, pw[1].y) + 0.6, pw[1].y)
+				mopo_trip.mopo.speed = 0.0
+				for i in 30:
+					await get_tree().process_frame
+				vcam.look_at_from_position(vh.call(pw[2].x, pw[2].z, pw[2].y), vh.call(pw[3].x, pw[3].z, pw[3].y),
+					Vector3.UP if pw[0] != "_ylhaalta" else Vector3(0, 0, -1))
+				vcam.current = true
+				for i in 20:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				var img := get_viewport().get_texture().get_image()
+				img.save_png(path.replace(".png", pw[0] + ".png"))
+				var mm := img.get_region(Rect2i(img.get_width() - 230, img.get_height() - 230, 214, 214))
+				mm.resize(428, 428, Image.INTERPOLATE_NEAREST)
+				mm.save_png(path.replace(".png", pw[0] + "_mini.png"))
+			get_tree().quit()
 		"vaalakierros":
 			# Vaalan liikenneympyrä, tori ja Zabuki: paperikartta keskustasta kahdella zoomilla,
 			# sitten vapaa kamera ylhäältä ja tien tasolta kulmissa ja liittymässä.
@@ -15140,30 +15196,19 @@ func _maybe_screenshot() -> void:
 			var roads := {}
 			for r in vl.north_roads:
 				roads[r.name] = r.pts
-			var branch := PackedVector2Array()
-			for br in vl.data.branches:
-				if br.name == "Neittäväntie":
-					for q in br.pts:
-						branch.append(Vector2(q[0], q[2]))
-			var upto := func(line: PackedVector2Array, goal: Vector2) -> PackedVector2Array:
-				var bi := 0
-				for i in line.size():
-					if line[i].distance_to(goal) < line[bi].distance_to(goal):
-						bi = i
-				return line.slice(0, bi + 1)
 			# Jokainen tien näyte ajoalueella ja kuivalla (tiivistetyllä järviseudulla tie kulkee järvien pintaa alempana).
 			for rn in roads:
 				var pl: PackedVector2Array = roads[rn]
 				var bad := Array(pl).filter(func(q: Vector2) -> bool: return not vl.drivable(q.x, q.y) or vl.wet(q.x, q.y, 0.25))
 				print("JARVI tie %s: %d / %d näytettä ajokelvottomia" % [rn, bad.size(), pl.size()])
-			var asph: PackedVector2Array = roads["Nuojuankoskentie"]
 			var rspur: PackedVector2Array = roads["Ranta-Rosvo"]
 			var bspur: PackedVector2Array = roads["Salmisen uimaranta"]
+			# Oikea Neittävä: tiet ovat OSM:n omat (testit vaala_ajo --ajo=mokki|yhteys), tässä ajetaan pistotiet kohteille.
 			var legs := [
-				["rosvo", branch + upto.call(asph, rspur[0]) + rspur, Vector2(vl.rosvo_pos.x, vl.rosvo_pos.z)],
-				["ranta", upto.call(asph, bspur[0]).slice(upto.call(asph, rspur[0]).size()) + bspur, Vector2(vl.beach_pos.x, vl.beach_pos.z)],
-				["sauna", roads["Keskimmäisentie"] + PackedVector2Array([Vector2(vl.barrel_door.x, vl.barrel_door.z)]),
-					Vector2(vl.barrel_door.x, vl.barrel_door.z)],
+				["rosvo", rspur, Vector2(vl.rosvo_pos.x, vl.rosvo_pos.z)],
+				["ranta", bspur, Vector2(vl.beach_pos.x, vl.beach_pos.z)],
+				# Tynnyrisaunan ovelle kuljetaan jalan (doors: walk): mopo ajaa pistotien päähän laavun pihaan.
+				["sauna", roads["Keskimmäisentie"], roads["Keskimmäisentie"][roads["Keskimmäisentie"].size() - 1]],
 			]
 			for leg in legs:
 				var line: PackedVector2Array = leg[1]
@@ -15173,6 +15218,9 @@ func _maybe_screenshot() -> void:
 					mp.position = Vector3(line[0].x, vl.h(line[0].x, line[0].y) + 0.6, line[0].y)
 					mp.rotation.y = atan2(-d0.x, -d0.y)
 					mp.speed = 0.0
+					mp.velocity = Vector3.ZERO
+					mopo_trip._down = 0.0  # edellinen osuus voi päättyä kaatumiseen (veteen ajo): ei kuulu seuraavaan osuuteen
+					mopo_trip._safe.clear()
 				var at := 0
 				var stuck := 0
 				var off := 0
@@ -15204,19 +15252,21 @@ func _maybe_screenshot() -> void:
 				print("JARVI %s: perillä %s (%.1f m kohteesta), aika %.0f s, jumissa %s, ajoalueen ulkona %d ruutua, tie '%s'" % [leg[0],
 					p2.distance_to(goal) < 4.5, p2.distance_to(goal), (Time.get_ticks_msec() - t0) / 1000.0, stuck > 240, off,
 					mopo_trip.status.replace("\n", " / ")])
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % leg[0]))
+				if DisplayServer.get_name() != "headless":  # frame_post_draw ei tule ilman ruutua
+					await RenderingServer.frame_post_draw
+					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % leg[0]))
 			# Yleiskuva järviseudusta ylhäältä.
 			var oc := Camera3D.new()
 			oc.far = 3000.0
 			add_child(oc)
-			oc.global_position = mopo_trip.to_global(Vector3(-120, 420, -330))
-			oc.look_at(mopo_trip.to_global(Vector3(-120, 130, -520)), Vector3.FORWARD)
+			oc.global_position = mopo_trip.to_global(Vector3(-300, 500, -1000))
+			oc.look_at(mopo_trip.to_global(Vector3(-100, 130, -1400)), Vector3.FORWARD)
 			oc.current = true
 			for i in 30:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_ylhaalta.png"))
+			if DisplayServer.get_name() != "headless":
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_ylhaalta.png"))
 			get_tree().quit()
 		"mokkimopo_paluu":
 			# Paluu Siitarista mökille täysillä oikealla kaistalla (ilman liikennettä): pysähdykset ja seinäosumat,

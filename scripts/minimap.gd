@@ -237,6 +237,24 @@ func _bake_vaala() -> void:
 				bp.append(tp.call(Vector2(q[0], q[2])))
 			c.draw_polyline(bp, Color(0.3, 0.26, 0.22), 4.4 * wscale)
 			c.draw_polyline(bp, Color(0.78, 0.64, 0.42) if br.gravel else Color(0.95, 0.94, 0.88), 3.0 * wscale)
+		# Järviseudun tiet (Nuojuankoskentie, Keskimmäisentie, Salmisentie: vaala.gd _plan_north) eivät ole tie.json:ssa.
+		for nr in vaala.north_roads:
+			var np := PackedVector2Array()
+			for q: Vector2 in nr.pts:
+				np.append(tp.call(q))
+			c.draw_polyline(np, Color(0.3, 0.26, 0.22), 4.4 * wscale)
+			c.draw_polyline(np, Color(0.95, 0.94, 0.88) if nr.asphalt else Color(0.78, 0.64, 0.42), 3.0 * wscale)
+		# Mökin OSM-tiet kävelyalueella (Kaisuantie, Mökkiperäntie, kylän tiet ja asfaltoitu Neittäväntie): Vaalan
+		# tieverkossa ei ole niitä. Tyyli kuten muilla teillä (asfaltti vaalea, sora ruskea), polut ohuita.
+		for mr in Mokki.map_data().roads:
+			var asph: bool = mr.type in ["tertiary", "secondary"]
+			var fill_w := 3.0 if asph else (1.2 if mr.type in ["path", "footway"] else 2.2)
+			for run: PackedVector2Array in Mokki.zone_runs(mr.pts):
+				var rp := PackedVector2Array()
+				for q in run:
+					rp.append(tp.call(Mokki.to_map2(q)))
+				c.draw_polyline(rp, Color(0.3, 0.26, 0.22), (fill_w + 1.4) * wscale)
+				c.draw_polyline(rp, Color(0.95, 0.94, 0.88) if asph else Color(0.78, 0.64, 0.42), fill_w * wscale)
 		# Pääreitti piirretään kuten muutkin tiet (asfaltti vaalea, sora ruskea), ei keltaisena ohjeena Siitariin.
 		var line := PackedVector2Array()
 		for q in data.road:

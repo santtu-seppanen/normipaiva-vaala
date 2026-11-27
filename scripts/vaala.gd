@@ -124,18 +124,26 @@ func _init() -> void:
 ## pihan rakennukset, laituri ja Likasen pinta (125,3 m) ovat oikealla korkeudella ja kävelijän maapinta täsmää niihin.
 ## Järven pohja on 1,2 m pinnan alla (_build_water piirtää pinnan pohja + 1,2), maankäyttökoodit seuraavat mökin vesiä.
 const MOKKI_FADE := 40.0
+## Maaston korkeusliukuma levenee tähän, kun reitti on kauempana (oikean alueen reunassa mökin korkeusmalli ja Vaalan
+## maasto eroavat jopa 10 m: 40 m:n liukumasta tuli jyrkänne). Koodit (vesi, pelto) käyttävät silti MOKKI_FADE:a.
+const MOKKI_FADE_WIDE := 160.0
 
 
 func _patch_mokki_ground() -> void:
 	var M: GDScript = load(MOKKI_PATH)
 	var base: float = M._base()
+	_drop_vaala_things_in_real_area(M)
 	# Leivonta-alue: kävelyalueen ympyröiden yhteinen laatikko + liukuma.
 	var lo := Vector2(INF, INF)
 	var hi := -lo
 	for z in M.WALK_ZONES:
-		lo = lo.min(z[0] - Vector2.ONE * (float(z[1]) + MOKKI_FADE))
-		hi = hi.max(z[0] + Vector2.ONE * (float(z[1]) + MOKKI_FADE))
+		lo = lo.min(z[0] - Vector2.ONE * (float(z[1]) + MOKKI_FADE_WIDE))
+		hi = hi.max(z[0] + Vector2.ONE * (float(z[1]) + MOKKI_FADE_WIDE))
+	for r: Rect2 in M.REAL_RECTS:
+		lo = lo.min(r.position - Vector2.ONE * MOKKI_FADE_WIDE)
+		hi = hi.max(r.end + Vector2.ONE * MOKKI_FADE_WIDE)
 	_pad_grid_west(lo.x)
+	_pad_grid_north(lo.y)
 	var i0 := maxi(0, floori((lo.x - _x0) / _cell))
 	var i1 := mini(_nx - 1, ceili((hi.x - _x0) / _cell))
 	var j0 := maxi(0, floori((lo.y - _z0) / _cell))
@@ -143,15 +151,16 @@ func _patch_mokki_ground() -> void:
 	for j in range(j0, j1 + 1):
 		for i in range(i0, i1 + 1):
 			var p := Vector2(_x0 + i * _cell, _z0 + j * _cell)
-			var sd: float = M.zone_sd(p)
-			if sd >= MOKKI_FADE:
+			var sd: float = M.real_sd(p)
+			if sd >= MOKKI_FADE_WIDE:
 				continue
+			var wh := _fade_w(p, sd)
 			var w := 1.0 - smoothstep(0.0, MOKKI_FADE, sd)
 			var lp: Vector2 = M.to_local2(p)
-			var wet: bool = M.water_at(lp.x, lp.y) >= 0
+			var wet: bool = M.water_at(lp.x, lp.y) >= 0 and sd < MOKKI_FADE
 			var y: float = base + M.h(lp.x, lp.y) - (0.2 if wet else 0.0)
 			var q := j * _nx + i
-			_h[q] = lerpf(_h[q], y, w)
+			_h[q] = lerpf(_h[q], y, wh)
 			if w > 0.5:
 				if wet:
 					_codes[q] = WATER
@@ -166,7 +175,7 @@ func _patch_mokki_ground() -> void:
 		for k in bpts.size() - 1:
 			var a: Array = bpts[k]
 			var b: Array = bpts[k + 1]
-			if M.zone_sd(Vector2(a[0], a[2])) >= MOKKI_FADE:
+			if M.real_sd(Vector2(a[0], a[2])) >= MOKKI_FADE:
 				continue
 			for st in 2:
 				var f := st / 2.0
@@ -190,15 +199,58 @@ func _patch_mokki_ground() -> void:
 	# Tiet maastoon: tien korkeus seuraa leivottua maastoa samalla liu'ulla (muuten tie hautautuu tai leijuu).
 	var fix := func(pt: Array) -> void:
 		var q := Vector2(pt[0], pt[2])
-		var sd: float = M.zone_sd(q)
-		if sd >= MOKKI_FADE:
+		var sd: float = M.real_sd(q)
+		if sd >= MOKKI_FADE_WIDE:
 			return
-		pt[1] = lerpf(float(pt[1]), h(q.x, q.y), 1.0 - smoothstep(0.0, MOKKI_FADE, sd))
+		pt[1] = lerpf(float(pt[1]), h(q.x, q.y), _fade_w(q, sd))
 	for r in road:
 		fix.call(r)
 	for br in data.get("branches", []):
 		for pt in br.pts:
 			fix.call(pt)
+
+
+## Maaston liukuman paino reunan ulkopuolella (sd > 0): reitin lähellä 40 m (tien korkeudet on leivottu siihen), kauempana
+## MOKKI_FADE_WIDE m, jotta korkeusmallien ero ei muodosta jyrkännettä.
+var _fade_route_d := {}
+
+
+func _fade_w(p: Vector2, sd: float) -> float:
+	if sd <= 0.0:
+		return 1.0
+	var ck := Vector2i(floori(p.x / 20.0), floori(p.y / 20.0))
+	if not _fade_route_d.has(ck):
+		# Etäisyys reitin näytteisiin 20 m:n ruuduittain (reittiruudukkoa ei voi rakentaa vielä: pohjoistiet puuttuvat).
+		var best := 1e9
+		for dj in range(-9, 10):
+			for di in range(-9, 10):
+				for ri in _road_grid.get(Vector2i(ck.x + di, ck.y + dj), []):
+					best = minf(best, Vector2(road[ri][0], road[ri][2]).distance_to(p))
+		_fade_route_d[ck] = best
+	var dr: float = _fade_route_d[ck]
+	var f := lerpf(MOKKI_FADE, MOKKI_FADE_WIDE, smoothstep(40.0, 160.0, dr))
+	return 1.0 - smoothstep(0.0, f, sd)
+
+
+## Oikealla alueella (REAL_RECTS, ei kävelyalueen ympyröissä) mökin aineisto on totuus: Vaalan aineiston loivennetut talot
+## poistetaan (mokki.gd _build_neighbors(true) rakentaa oikeat) ja ratapätkät, jotka alkavat alueelta, katkaistaan.
+func _drop_vaala_things_in_real_area(M: GDScript) -> void:
+	var keep: Array = []
+	for bd in data.buildings:
+		var c := Vector2.ZERO
+		for q in bd.pts:
+			c += Vector2(q[0], q[1])
+		c /= maxf(1.0, bd.pts.size())
+		if M.real_sd(c) < 0.0 and M.zone_sd(c) >= 0.0:
+			continue
+		keep.append(bd)
+	data.buildings = keep
+	var roads: Array = []
+	for r in data.side_roads:
+		if r.kind == "rail" and r.pts.size() > 0 and M.real_sd(Vector2(r.pts[0][0], r.pts[0][1])) < 0.0 and M.zone_sd(Vector2(r.pts[0][0], r.pts[0][1])) >= 0.0:
+			continue
+		roads.append(r)
+	data.side_roads = roads
 
 
 ## Tarkka maastoruudukko (maasto.bin) alkaa x -468:sta, mutta Kaisuan tilan pellot ulottuvat x -568:aan: ruudukkoa laajennetaan
@@ -228,6 +280,28 @@ func _pad_grid_west(min_x: float) -> void:
 	_codes = c2
 	_nx = nx2
 	_x0 = x2
+
+
+## Maastoruudukko alkaa z -1756:sta, mutta oikea Neittävä (Keskimmäinen, laavu) ulottuu z -2200:aan: ruudukkoon lisätään rivejä
+## pohjoiseen min_z:ään asti (korkeus kaukoruudukosta, koodi FOREST; _patch_mokki_ground leipoo ne mökin maastoksi).
+func _pad_grid_north(min_z: float) -> void:
+	var k := ceili((_z0 - min_z) / _cell)
+	if k <= 0:
+		return
+	var h2 := PackedFloat32Array()
+	h2.resize(k * _nx)
+	for j in k:
+		for i in _nx:
+			h2[j * _nx + i] = _far_h(_x0 + i * _cell, _z0 - (k - j) * _cell)
+	h2.append_array(_h)
+	var c2 := PackedByteArray()
+	c2.resize(k * _nx)
+	c2.fill(FOREST)
+	c2.append_array(_codes)
+	_h = h2
+	_codes = c2
+	_nz += k
+	_z0 -= k * _cell
 
 
 ## OSM:n ravintolan pohja koskettaa tietä (seinä 0–0,3 m kaistasta ja terassi tiellä): rakennus siirretään SIITARI_SHIFT metriä
@@ -329,6 +403,12 @@ func drive_code(p: Vector3) -> int:
 
 ## Järviseudun järven pinta kohdassa (lähimmän järven taso), -INF jos järveä ei ole lähellä.
 func lake_level_at(x: float, z: float) -> float:
+	var M: GDScript = load(MOKKI_PATH)
+	if M.real_sd(Vector2(x, z)) < 0.0:
+		var lp: Vector2 = M.to_local2(Vector2(x, z))
+		var wi: int = M.water_at(lp.x, lp.y)
+		if wi >= 0:
+			return M.water_level(wi) + M._base()  # oikean alueen järvi: mökin aineiston pinta
 	var best := INF
 	var lvl := -INF
 	for nl in data.get("north_lakes", []):
@@ -426,7 +506,7 @@ func _drive_ellipse(c: Vector2, rx: float, rz: float) -> void:
 static var _memo := {}
 
 
-const DRIVE_CACHE_VERSION := 4  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
+const DRIVE_CACHE_VERSION := 5  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
 
 
 func _build_drive_mask() -> void:
@@ -479,7 +559,7 @@ func _drive_key() -> String:
 		[hash(north_roads), hash(north_areas), hash(dkeys), hash(_bld_polys), hash(_yard_lines)],
 		[siitari_park, siitari_door, kmarket_door, atm_pos, lava_park, mokki_mopo],
 		[MokkiScript.to_map2(Vector2(0, 0)), MokkiScript.to_map2(Vector2(1, 0)), MokkiScript.to_map2(Vector2(0, 1))],
-		hash(_obstacle_polys()), hash(MokkiScript.map_data().roads),
+		hash(_obstacle_polys()), hash(MokkiScript.map_data().roads), hash(MokkiScript.WALK_ZONES), hash(MokkiScript.REAL_RECTS), hash(road),
 	]
 	return "v%d/%d/%d" % [DRIVE_CACHE_VERSION, hash(parts), hash(str(parts))]
 
@@ -495,7 +575,7 @@ func _build_drive_mask_calc() -> void:
 	var MokkiScript: GDScript = load(MOKKI_PATH)
 	for i in road.size() - 1:
 		# Mökin kävelyalueella reitti on soratietä (Kaisuantie): ajopinta tie eikä metsä, vaikka maaston väri olisi muuta.
-		_surf_val = 2 if MokkiScript.zone_sd(Vector2(road[i][0], road[i][2])) < 0.0 else 0
+		_surf_val = 2 if MokkiScript.real_sd(Vector2(road[i][0], road[i][2])) < 0.0 else 0
 		_drive_seg(Vector2(road[i][0], road[i][2]), Vector2(road[i + 1][0], road[i + 1][2]), float(road[i][4]) + 1.5)
 	_surf_val = 0
 	# Jyrkät mutkat ja risteysten käännökset leveämmiksi (kulman ulkopuolelle ei jää taskua, johon mopo juuttuu).
@@ -630,14 +710,13 @@ func _build_drive_mask_calc() -> void:
 
 ## Mökin OSM-tiet kävelyalueella (kartalla ja maastossa näkyvät sora- ja metsätiet, pihatiet ja polut, mokki.gd
 ## _build_shared_roads) ovat kaikki ajettavia: Vaalan siistitty tieverkko ei sisällä niitä, joten ne merkitään tässä.
-## Asfaltoidut (Neittäväntie) tulevat Vaalan haarasta. Vedessä ei ajeta.
+## Neittäväntie (asfaltti) mukana: se kulkee Kaisuantien päässä poikittain kävelyalueen länsiosassa (kolmas ympyrä). Vedessä ei ajeta.
 func _drive_mokki_roads() -> void:
 	var M: GDScript = load(MOKKI_PATH)
-	_surf_val = 1
-	for r in M.map_data().roads:
-		if r.type in ["tertiary", "secondary"]:
-			continue
-		var half := 2.6 if r.type == "unclassified" else (1.3 if r.type in ["path", "footway"] else 1.8)
+	for r in M.map_data().roads:  # _drive_seg vain korottaa pintaa, joten risteyksessä soratie ei peitä asfalttia
+		var asphalt: bool = r.type in ["tertiary", "secondary"]  # Neittäväntie kävelyalueen länsiosassa: ajopinta tie
+		_surf_val = 2 if asphalt else 1
+		var half := 3.2 if asphalt else (2.6 if r.type == "unclassified" else (1.3 if r.type in ["path", "footway"] else 1.8))
 		var pts: PackedVector2Array = r.pts
 		for k in pts.size() - 1:
 			var a: Vector2 = M.to_map2(pts[k])
@@ -645,7 +724,7 @@ func _drive_mokki_roads() -> void:
 			var segs := maxi(1, int(a.distance_to(b) / 2.0))
 			for st in segs + 1:
 				var p := a.lerp(b, float(st) / segs)
-				if M.zone_sd(p) < 0.0 and not wet(p.x, p.y, 0.2):
+				if M.real_sd(p) < 0.0 and not wet(p.x, p.y, 0.2):
 					_drive_seg(p, p, half + 0.6)
 	# Kaisuan tilan piha (sorakenttä): mopolla pihaan asti.
 	for yd in M.KAISUA_YARD:
@@ -1199,6 +1278,7 @@ func _build_road() -> void:
 		if br.name == "Neittäväntie" and not north_roads.is_empty():
 			continue  # haara jatkuu Nuojuankoskentienä Ranta-Rosvolle ja Salmiselle (_plan_north): ei puomia
 		_dead_end(bp[-1], (bp[-1] - bp[-2]).normalized(), br.hw)
+	_mokki_road_ends()
 	for key in _strips:
 		var st: SurfaceTool = _strips[key]
 		if _st_empty(st):
@@ -1269,6 +1349,24 @@ func _bridge_surface(run: Array, half: float) -> void:
 
 
 ## Umpitie: puna-valkoinen puomi tolppineen ja liikennemerkki "Umpitie"; puomille törmäys.
+## Mökin kävelyalueen asfalttitiet (Neittäväntie) päättyvät alueen reunaan: tien päähän puomi, kuten umpiteillä.
+## Puomi pätkän leikkauskohtaan (mokki.gd zone_runs, sama kuin nauhoilla ja kartoilla), ei tien oikeaan päähän.
+func _mokki_road_ends() -> void:
+	var M: GDScript = load(MOKKI_PATH)
+	for r in M.map_data().roads:
+		if r.type not in ["tertiary", "secondary"]:
+			continue
+		var pts: PackedVector2Array = r.pts
+		for run in M.zone_runs(pts):
+			for e in [[0, 1, pts[0]], [run.size() - 1, run.size() - 2, pts[pts.size() - 1]]]:
+				var a: Vector2 = M.to_map2(run[e[0]])
+				if run[e[0]].is_equal_approx(e[2]) or route_dist(a) < 8.0:
+					continue  # tien oikea pää alueen sisällä tai reitti jatkaa tietä
+				var b: Vector2 = M.to_map2(run[e[1]])
+				var dir := Vector3(a.x - b.x, 0, a.y - b.y).normalized()
+				_dead_end(Vector3(a.x, h(a.x, a.y), a.y), dir, 3.2)
+
+
 func _dead_end(at: Vector3, dir: Vector3, hw: float) -> void:
 	var right := dir.cross(Vector3.UP)
 	var root := Node3D.new()
@@ -5780,7 +5878,7 @@ func route_dist(p: Vector2, core := false) -> float:
 ## ympärille piirretyn levyn reunalle (tangentiaalinen liike säilyy: liukuu reunaa pitkin). p: Vaalan kehys.
 func reach_clamp(p: Vector3) -> Vector3:
 	var xz := Vector2(p.x, p.z)
-	if (load(MOKKI_PATH) as GDScript).zone_sd(xz) < 0.0:
+	if (load(MOKKI_PATH) as GDScript).real_sd(xz) < 0.0:
 		return p  # mökin kävelyalue (Paapeli, Kaisua) ja sen tiet ovat vapaasti ajettavia, vaikka reitti on yli rajan päässä
 	var n := route_nearest(xz)
 	if n == Vector2.INF:
@@ -6472,21 +6570,11 @@ func _build_street_details() -> void:
 
 # --- Neittävän järviseutu mopolla: Ranta-Rosvo, Salminen ja Keskimmäisen laavu ----------------------------------
 
-## Mökin pohjoiset järvet ovat tässä maailmassa loivalla kuvauksella T (vaala_bake.py NL_*, tie.json mokki_map:
-## todellinen karttapiste p -> c + (p - ref) * s). Tiet kuvataan T:llä, kohteet tehdään mökin rakennusfunktioilla
-## 1:1 ankkuripisteen ympärille (rakennukset eivät veny):
-## - Risteyksessä, jossa Siitariin käännytään oikealle, vasemmalle kääntyvä asfaltti (Neittäväntien haara) jatkuu
-##   Nuojuankoskentienä pohjoiseen: varrella Ranta-Rosvo ja Taka-Salmisen uimaranta.
-## - Samasta risteyksestä lähtee asfaltin yli suoraan soratie Keskimmäisen laavulle ja tynnyrisaunalle (pihaan asti
-##   ajettava). Tiet tasoitetaan maastoon, metsä raivataan ja pinta on ajettavaa (drive_code, drivable).
-const NUOJUA_Z := Vector2(-1560.0, -430.0)  # Nuojuankoskentie todellisessa kehyksessä tällä z-välillä (8794)
-## Soratien kulku risteyksestä laavulle (pelin kehys): Etu-Salmisen itäpuolelta ja suon (Keskimmäisen etelärannan
-## räme) itäpuolelta kaartaen laavun taakse. Päätepiste lasketaan laavun asettelusta (mokki.gd keskimmainen_layout).
-## Salmisentie: laavun ja tynnyrisaunan pihasta Taka-Salmisen pohjoisrantaa (tasaista metsää, 11-14 m järven pohjoispuolella)
-## Nuojuankoskentien päähän uimarannan kohdalle: yhdessä Keskimmäisentien kanssa kierros Salmisen ympäri. Suora ja tasainen,
-## ja soraa kuten Keskimmäisentie (testi `--scene=vaala_ajo --ajo=tiet --kohdat=-250,-445`).
-const SALMINEN_ROAD := [Vector2(-135, -446), Vector2(-200, -448), Vector2(-270, -445), Vector2(-320, -443), Vector2(-345, -439)]
-const LAAVU_ROAD := [Vector2(-22, -280), Vector2(-40, -320), Vector2(-62, -360), Vector2(-82, -395), Vector2(-95, -425)]
+## Neittävä on tässä maailmassa oikealla paikallaan (Mokki.REAL_RECTS, kuvaus T eli tie.json mokki_map on identiteetti):
+## maasto, järvet, metsä ja tiet (Nuojuankoskentie, Keskimmäisentie, Taka-Salmisentie, Salmisentie) ovat mökin OSM- ja
+## korkeusaineistoa. Kohteet tehdään mökin rakennusfunktioilla 1:1 ankkuripisteen ympärille, ja niiden pistotiet (Ranta-Rosvo,
+## uimaranta, Keskimmäisen laavu ja tynnyrisauna) tulevat lähimmältä OSM-tieltä (north_roads); piha tasoitetaan maastoon,
+## metsä raivataan ja pinta on ajettavaa (drive_code, drivable). Tiivistetty on vain tie Vaalaan (tie.json road).
 const NORTH_ASPHALT_HALF := 4.0
 const NORTH_GRAVEL_HALF := 2.6
 const NORTH_SPUR_HALF := 2.6
@@ -6508,7 +6596,28 @@ func north_road_name(p: Vector3) -> String:
 		for i in pts.size() - 1:
 			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, pts[i], pts[i + 1])) < float(r.half) + 3.0:
 				return r.name
+	# Oikean alueen OSM-tiet (Nuojuankoskentie, Neittäväntie, Salmisentie...): nimet mökin aineistosta.
+	var M: GDScript = load(MOKKI_PATH)
+	if M.real_sd(Vector2(p.x, p.z)) >= 0.0:
+		return ""
+	if _osm_named.is_empty():
+		for r in M.map_data().roads:
+			if r.name == "":
+				continue
+			var pts := PackedVector2Array()
+			for lp in r.pts:
+				pts.append(M.to_map2(lp))
+			_osm_named.append({"name": r.name, "pts": pts, "half": 2.6 if r.type in ["unclassified", "tertiary", "secondary"] else 1.8})
+	var q2 := Vector2(p.x, p.z)
+	for r in _osm_named:
+		var pts: PackedVector2Array = r.pts
+		for i in pts.size() - 1:
+			if q2.distance_to(Geometry2D.get_closest_point_to_segment(q2, pts[i], pts[i + 1])) < float(r.half) + 3.0:
+				return r.name
 	return ""
+
+
+var _osm_named: Array = []  # mökin nimetyt OSM-tiet Vaalan kehyksessä (north_road_name)
 
 
 ## Todellinen karttapiste mopomaailmaan järviseudun kuvauksella T.
@@ -6573,37 +6682,26 @@ static func _smooth_line(raw: Array, step := 4.0, rounds := 2) -> PackedVector2A
 ## tieksi (asfaltti ROAD, sora SHOULDER), puut raivataan teiltä ja pihoilta.
 func _plan_north() -> void:
 	var M: GDScript = load(MOKKI_PATH)
-	var neitt: Dictionary = {}
-	for br in data.branches:
-		if br.name == "Neittäväntie":
-			neitt = br
-	if neitt.is_empty():
-		push_warning("Neittäväntien haaraa ei löydy: järviseudun tiet jäävät pois")
-		return
-	var bp: Array = neitt.pts
-	var junction := Vector2(bp[0][0], bp[0][2])
-	var bend := Vector2(bp[-1][0], bp[-1][2])
-	var bprev := Vector2(bp[-4][0], bp[-4][2])
-	# Asfaltti: haaran päästä Nuojuankoskentietä pohjoiseen.
-	var raw: Array = [bprev, bend]
+	# Oikea Neittävä (Mokki.REAL_RECTS): tiet ovat OSM:n omat (mokki.gd _build_shared_roads, vaala.gd _drive_mokki_roads) ja
+	# kuvaus T on identiteetti (tie.json mokki_map). Tässä vain kohteet ja niiden pistotiet OSM-tielle.
+	var asphalt := PackedVector2Array()  # Nuojuankoskentie, Ranta-Rosvon ja uimarannan kohdalta
+	var gravel := PackedVector2Array()  # kaikki sorat ja polut: laavun pistotie
 	for r in M.map_data().roads:
-		if r.name != "Nuojuankoskentie":
-			continue
 		for lp in r.pts:
 			var mp: Vector2 = M.to_map2(lp)
-			if mp.y > NUOJUA_Z.x and mp.y < NUOJUA_Z.y:
-				raw.append(nl_t(mp))
-		break
-	var asphalt := _smooth_line(raw)
-	asphalt.remove_at(0)  # haaran oma pätkä
-	north_roads.append({"pts": asphalt, "half": NORTH_ASPHALT_HALF, "asphalt": true, "name": "Nuojuankoskentie"})
+			if M.real_sd(mp) >= 0.0:
+				continue
+			if r.name == "Nuojuankoskentie":
+				asphalt.append(mp)
+			elif r.type in ["track", "unclassified", "service"]:
+				gravel.append(mp)
 	# Ranta-Rosvo tien varressa: levike patsaan eteen.
 	var ra: Vector2 = M.to_local2(M.ROSVO_MAP)
 	var rg := nl_t(M.ROSVO_MAP)
 	_north_anchor.rosvo = [ra, rg]
 	var rface: Vector2 = M.to_local2(M.ROSVO_FACE_MAP) - M.to_local2(Vector2.ZERO)
 	var rfront := _site_pt(ra, rg, ra + rface.normalized() * 2.5)
-	north_roads.append({"pts": _smooth_line([_closest_on(asphalt, rfront), rfront], 2.0, 0), "half": NORTH_SPUR_HALF, "asphalt": false,
+	north_roads.append({"pts": _smooth_line([_closest_pt(asphalt, rfront), rfront], 2.0, 0), "half": NORTH_SPUR_HALF, "asphalt": false,
 		"name": "Ranta-Rosvo"})
 	north_areas.append(_circle(rfront, 4.0))
 	# Uimaranta: rantapiste ankkurina, levike rannan puolelle.
@@ -6614,14 +6712,14 @@ func _plan_north() -> void:
 		var bg := _shore_anchor(q, d)
 		_north_anchor.beach = [q, bg]
 		var bc := _site_pt(q, bg, q - d * 7.0)
-		north_roads.append({"pts": _smooth_line([_closest_on(asphalt, bc), bc], 2.0, 0), "half": NORTH_SPUR_HALF, "asphalt": false,
+		north_roads.append({"pts": _smooth_line([_closest_pt(asphalt, bc), bc], 2.0, 0), "half": NORTH_SPUR_HALF, "asphalt": false,
 			"name": "Salmisen uimaranta"})
 		var ring := PackedVector2Array()
 		for k in 16:
 			var lp: Vector2 = q - d * 6.0 + d * cos(TAU * k / 16) * 6.0 + d.orthogonal() * sin(TAU * k / 16) * 9.0
 			ring.append(_site_pt(q, bg, lp))
 		north_areas.append(ring)
-	# Soratie risteyksestä suoraan asfaltin yli laavulle; päättyy laavun ja saunan pihaan.
+	# Keskimmäisen laavu ja tynnyrisauna: pistotie lähimmältä OSM-soratieltä pihaan.
 	var lay: Dictionary = M.keskimmainen_layout()
 	if not lay.is_empty():
 		var q: Vector2 = lay.q
@@ -6631,21 +6729,21 @@ func _plan_north() -> void:
 		var lg := _shore_anchor(q, d)
 		_north_anchor.laavu = [q, lg]
 		var end := _site_pt(q, lg, lp - d * 6.0 + side * 2.6)
-		var g: Array = [junction]
-		g.append_array(LAAVU_ROAD)
-		g.append(end)
-		north_roads.append({"pts": _smooth_line(g), "half": NORTH_GRAVEL_HALF, "asphalt": false, "name": "Keskimmäisentie"})
-		# Salmisentie: pihan takaa länteen ja Nuojuankoskentien päähän (asfaltin viimeinen piste).
-		var sg: Array = [end]
-		sg.append_array(SALMINEN_ROAD)
-		sg.append(asphalt[-1])
-		north_roads.append({"pts": _smooth_line(sg), "half": NORTH_GRAVEL_HALF, "asphalt": false, "name": "Salmisentie"})
+		north_roads.append({"pts": _smooth_line([_closest_pt(gravel, end), end], 2.0, 0), "half": NORTH_GRAVEL_HALF, "asphalt": false,
+			"name": "Keskimmäisentie"})
 		# Piha laavun takaa saunan ovelle ja rantaan: laavun ja saunan ympäri.
 		var yard := PackedVector2Array()
 		for c in [Vector2(-4.5, -7.0), Vector2(9.5, -7.0), Vector2(9.5, 11.0), Vector2(-4.5, 11.0)]:
 			yard.append(_site_pt(q, lg, lp + side * c.x + d * c.y))
 		north_areas.append(yard)
 	_north_ground()
+
+
+## Viivan (kehyksen pisteet) lähin piste p:hen (pisteiden välillä janoina); p, jos viiva on tyhjä.
+func _closest_pt(line: PackedVector2Array, p: Vector2) -> Vector2:
+	if line.size() < 2:
+		return p
+	return _closest_on(line, p)
 
 
 func _closest_on(line: PackedVector2Array, p: Vector2) -> Vector2:
@@ -6732,6 +6830,8 @@ func _north_ground() -> void:
 			_drive_seg(pts[i], pts[i + 1], float(r.half) + 2.0)
 	for poly in north_areas:
 		_drive_poly(poly, 2.0)
+	for i in road.size() - 1:  # reitti: puut pois myös uudelta (oikean Neittäväntien jälkeiseltä) osuudelta
+		_drive_seg(Vector2(road[i][0], road[i][2]), Vector2(road[i + 1][0], road[i + 1][2]), float(road[i][4]) + 2.0)
 	_tree_clear = _drive
 	_drive = keep
 	_clear_farm_trees()
@@ -6743,12 +6843,15 @@ func _clear_mokki_zone_trees() -> void:
 	if _tree_clear.is_empty():
 		return
 	var M: GDScript = load(MOKKI_PATH)
+	var boxes: Array[Rect2] = []
 	for z in M.WALK_ZONES:
 		var c: Vector2 = z[0]
-		var r: float = float(z[1])
-		for j in range(maxi(0, int((c.y - r - _z0) / DRIVE_CELL)), mini(_dnz - 1, int((c.y + r - _z0) / DRIVE_CELL)) + 1):
-			for i in range(maxi(0, int((c.x - r - _x0) / DRIVE_CELL)), mini(_dnx - 1, int((c.x + r - _x0) / DRIVE_CELL)) + 1):
-				if M.zone_sd(Vector2(_x0 + i * DRIVE_CELL, _z0 + j * DRIVE_CELL)) <= 0.0:
+		boxes.append(Rect2(c - Vector2.ONE * float(z[1]), Vector2.ONE * float(z[1]) * 2.0))
+	boxes.append_array(M.REAL_RECTS)
+	for bx in boxes:
+		for j in range(maxi(0, int((bx.position.y - _z0) / DRIVE_CELL)), mini(_dnz - 1, int((bx.end.y - _z0) / DRIVE_CELL)) + 1):
+			for i in range(maxi(0, int((bx.position.x - _x0) / DRIVE_CELL)), mini(_dnx - 1, int((bx.end.x - _x0) / DRIVE_CELL)) + 1):
+				if M.real_sd(Vector2(_x0 + i * DRIVE_CELL, _z0 + j * DRIVE_CELL)) <= 0.0:
 					_tree_clear[j * _dnx + i] = 1
 
 

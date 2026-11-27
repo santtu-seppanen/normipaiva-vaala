@@ -475,14 +475,30 @@ func _vaala_load() -> void:
 		_vd = mopo_trip.vaala.data
 	else:
 		_vd = JSON.parse_string(FileAccess.get_file_as_string(VAALA_TIE))
-	var f := FileAccess.open(VAALA_MAASTO, FileAccess.READ)
-	var nx := f.get_32()
-	var nz := f.get_32()
-	var x0 := f.get_float()
-	var z0 := f.get_float()
-	var cell := f.get_float()
-	f.get_buffer(nx * nz * 4)  # korkeudet (kartta on litteä, ei rinnevarjostusta)
-	var codes := f.get_buffer(nx * nz)
+	var nx := 0
+	var nz := 0
+	var x0 := 0.0
+	var z0 := 0.0
+	var cell := 0.0
+	var codes := PackedByteArray()
+	if mopo_trip != null and mopo_trip.vaala.built:
+		# Ajonaikainen ruudukko: laajennettu länteen (Neittävän kylän tiet) ja leivottu mökin maastoksi (vaala.gd _patch_mokki_ground).
+		var vl: Node3D = mopo_trip.vaala
+		nx = vl._nx
+		nz = vl._nz
+		x0 = vl._x0
+		z0 = vl._z0
+		cell = vl._cell
+		codes = vl._codes
+	else:
+		var f := FileAccess.open(VAALA_MAASTO, FileAccess.READ)
+		nx = f.get_32()
+		nz = f.get_32()
+		x0 = f.get_float()
+		z0 = f.get_float()
+		cell = f.get_float()
+		f.get_buffer(nx * nz * 4)  # korkeudet (kartta on litteä, ei rinnevarjostusta)
+		codes = f.get_buffer(nx * nz)
 	_vaala_rect = Rect2(x0 - cell / 2.0, z0 - cell / 2.0, nx * cell, nz * cell)
 	_vgrid = {"nx": nx, "nz": nz, "x0": x0, "z0": z0, "cell": cell}
 	_vcodes = codes
@@ -640,6 +656,11 @@ func _draw_vaala_roads(v: Control) -> void:
 		for q in br.pts:
 			bpts.append(_vpx(Vector2(q[0], q[2])))
 		items.append([bpts, VROAD_HALF if br.gravel != 1 else VROAD_GRAVEL_HALF, 0 if br.gravel != 1 else 2, false])
+	# Mökin kävelyalueen asfaltti (Neittäväntie Kaisuantien päässä): Vaalan tieverkossa sitä ei ole.
+	for mr in Mokki.map_data().roads:
+		if mr.type in ["tertiary", "secondary"]:
+			for run in _mokki_runs(mr.pts):
+				items.append([run, 3.2, 0, false])
 	# Järviseudun tiet (vaala.gd _plan_north): Nuojuankoskentie, Keskimmäisentie ja Salmisentie eivät ole datassa.
 	if mopo_trip != null:
 		for r in mopo_trip.vaala.north_roads:
@@ -860,7 +881,7 @@ func _draw_vaala_map() -> void:
 	_place(v, "VAALA", _vpx(Vector2(sx + 150.0, sz - 260.0)), 26)
 	_place(v, "NEITTÄVÄ", _vpx(Vector2(-120.0, 120.0)), 20)
 	# Järvet: Oulujärvi luoteessa ja kaakossa, Neittävän järviseutu (vaala_bake.py NORTH_LAKES).
-	for lk in [["Oulujärvi", Vector2(-120.0, -1480.0)], ["Oulujärvi", Vector2(1380.0, 260.0)], ["Likanen", Vector2(80.0, 300.0)]]:
+	for lk in [["Oulujärvi", Vector2(1380.0, 260.0)], ["Likanen", Vector2(80.0, 300.0)]]:
 		_place(v, lk[0], _vpx(lk[1]), 15, Color(0.15, 0.3, 0.55))
 	if _vzoom >= 0.45:
 		for nl in _vd.get("north_lakes", []):
@@ -924,8 +945,9 @@ func _draw_mokki_tracks(v: Control) -> void:
 		for pts in _mokki_runs(st):
 			v.draw_polyline(pts, Color(0.2, 0.4, 0.65, 0.8), 1.0)
 	for r in data.roads:
+		_mokki_road_name(v, r)
 		if r.type in ["tertiary", "secondary"]:
-			continue  # Vaalan asfaltti piirtyy sellaisenaan
+			continue  # asfaltti piirtyy Vaalan teiden mukana (_draw_vaala_roads)
 		for pts in _mokki_runs(r.pts):
 			if r.type in ["path", "footway"]:
 				if z > 0.6:
@@ -935,19 +957,30 @@ func _draw_mokki_tracks(v: Control) -> void:
 				v.draw_polyline(pts, INK.lightened(0.15), clampf(2.0 * z / 0.4, 2.0, 5.0))
 
 
+## Mökin OSM-tien nimi tien suuntaisesti (kävelyalueen pisin pätkä): Neittäväntie ja Mökkiperäntie jo kaukaa, muut zoomatessa.
+func _mokki_road_name(v: Control, r: Dictionary) -> void:
+	if r.name == "" or _vzoom < (0.4 if r.name in ["Neittäväntie", "Mökkiperäntie"] else 0.9):
+		return
+	var best := PackedVector2Array()
+	for run in _mokki_runs(r.pts):
+		if run.size() > best.size():
+			best = run
+	if best.size() < 3:
+		return
+	var k := best.size() / 2
+	if best[k - 1].distance_to(best[k + 1]) < 8.0 or best[0].distance_to(best[best.size() - 1]) < r.name.length() * 5.5:
+		return  # pätkä liian lyhyt nimelle
+	_road_label(v, best[k - 1], best[k + 1], r.name, Color(0.35, 0.18, 0.08), 11, -7.0)
+
+
 ## Mökin paikallisen tien pätkät kartan pikseleinä vain kävelyalueen sisältä (ulkopuolella Vaalan oma aineisto).
 func _mokki_runs(pts: PackedVector2Array) -> Array:
 	var runs: Array = []
-	var cur := PackedVector2Array()
-	for p in pts:
-		if Mokki.zone_sd(Mokki.to_map2(p)) < 0.0:
-			cur.append(_pxl(p))
-		else:
-			if cur.size() > 1:
-				runs.append(cur)
-			cur = PackedVector2Array()
-	if cur.size() > 1:
-		runs.append(cur)
+	for run: PackedVector2Array in Mokki.zone_runs(pts):
+		var px := PackedVector2Array()
+		for q in run:
+			px.append(_pxl(q))
+		runs.append(px)
 	return runs
 
 

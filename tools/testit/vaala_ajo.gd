@@ -124,6 +124,26 @@ func run() -> void:
 	if only == "yhteys":
 		_connectivity()
 		return
+	if only == "ranta":
+		# Syväjärven länsiosa (x -1177...-480): koodi (3 = vesi) ja korkeus länteen mentäessä.
+		for z in [-600, -400, -200, 0]:
+			var row := ""
+			for x in range(-1150, -450, 50):
+				row += " %d:%.0f" % [vl.code_at(x, z), vl.h(x, z)]
+			print("RANTA z=%d:%s" % [z, row])
+		get_tree().quit()
+		return
+	if only == "sauma":
+		# Oikean alueen itäreuna (x=120): maaston korkeus ja suurin kaltevuus x-suunnassa eri z:ssä.
+		for z in range(-1000, 0, 100):
+			var row := ""
+			var worst := 0.0
+			for x in range(60, 200, 10):
+				row += " %.1f" % vl.h(x, z)
+				worst = maxf(worst, absf(vl.h(x + 10, z) - vl.h(x, z)) / 10.0)
+			print("SAUMA z=%d:%s  max kaltevuus %.2f" % [z, row, worst])
+		get_tree().quit()
+		return
 	if only == "kohdelista":
 		# Kohteiden paikat (tools/vaala_suorat.py käyttää): id x z
 		print("KOHDE mokki %.1f %.1f" % [vl.mokki_mopo.x, vl.mokki_mopo.z])
@@ -193,14 +213,10 @@ func _connectivity() -> void:
 	var Mokki := preload("res://scripts/mokki.gd")
 	var n_before := lines.size()
 	for r in Mokki.map_data().roads:
-		if r.type in ["tertiary", "secondary"]:
-			continue
-		var mp := PackedVector2Array()
-		for q in r.pts:
-			var m: Vector2 = Mokki.to_map2(q)
-			if Mokki.zone_sd(m) < 0.0 and not vl.wet(m.x, m.y, 0.2):
-				mp.append(m)
-		if mp.size() > 1:
+		for mp in _osm_runs(r, -8.0):  # alueen reunalla tien päässä on puomi (vaala.gd _mokki_road_ends)
+			# Reunaan päättyvä pätkä, jonka jatko on alueen ulkopuolella, ei voi olla yhteydessä muuhun: ei virhe.
+			if Mokki.real_sd(mp[0]) > -9.0 or Mokki.real_sd(mp[mp.size() - 1]) > -9.0:
+				continue
 			lines.append(["mökin tie %s %s (%s)" % [r.get("id", ""), r.name if r.name != "" else "nimetön", r.type], mp])
 	for yd in Mokki.KAISUA_YARD:
 		var yc: Vector2 = Mokki.to_map2(yd[0])
@@ -306,23 +322,30 @@ func _mokki_roads() -> void:
 		start.append(Vector2(p.x, p.z))
 	lines.append(["pihasta Uutelanperäntielle", start])
 	var Mokki := preload("res://scripts/mokki.gd")
+	var asphalt_lines: Array = []  # Neittäväntie päättyy kävelyalueen reunaan: viimeisiksi (reunan yli ajettaessa Vaalan tila alkaa)
 	for r in Mokki.map_data().roads:
-		if r.type in ["tertiary", "secondary"]:
-			continue
-		var mp2 := PackedVector2Array()
-		for q in r.pts:
-			var m: Vector2 = Mokki.to_map2(q)
-			if Mokki.zone_sd(m) < 0.0 and not vl.wet(m.x, m.y, 0.2):
-				mp2.append(m)
-		if mp2.size() > 2:
-			lines.append(["mökin tie %s %s (%s)" % [r.get("id", ""), r.name if r.name != "" else "nimetön", r.type], mp2])
+		for mp2 in _osm_runs(r, 0.0):
+			if mp2.size() < 3:
+				continue
+			var entry := ["mökin tie %s %s (%s)" % [r.get("id", ""), r.name if r.name != "" else "nimetön", r.type], mp2]
+			if r.type in ["tertiary", "secondary"]:
+				asphalt_lines.append(entry)
+			else:
+				lines.append(entry)
+	lines.append_array(asphalt_lines)
 	# Haara viimeisenä: kävelyalueelta ulos ajettaessa mopomatka päättyy tai jatkuu (_left_yard), mikä sotkisi seuraavat ajot.
 	for b in vl.data.branches:
 		var bp := PackedVector2Array()
 		for k in b.pts.size() - 3:  # umpitien puomi lopussa
 			bp.append(Vector2(b.pts[k][0], b.pts[k][2]))
 		lines.append(["haara " + b.name, bp])
+	var only_name := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--nimi="):
+			only_name = a.substr(7)
 	for ln in lines:
+		if only_name != "" and ln != lines[0] and not (ln[0] as String).contains(only_name):
+			continue
 		var pts: PackedVector2Array = _resample(ln[1], 2.0)
 		if pts.size() < 3:
 			continue
@@ -504,6 +527,25 @@ func _path_to(dist: Array, cell: int) -> PackedVector2Array:
 
 # --- Autopilotti -------------------------------------------------------------------------------------------------
 
+## Mökin OSM-tien kuivat pätkät (Vaalan kehys) oikean alueen sisällä vähintään -margin m reunasta; viiva tihennetään 3 m:iin
+## ennen suodatusta, jotta harvat OSM-pisteet eivät jätä pätkiä alueen reunan yli.
+func _osm_runs(r: Dictionary, margin: float) -> Array:
+	var Mokki := preload("res://scripts/mokki.gd")
+	var runs: Array = []
+	var cur := PackedVector2Array()
+	for q in _resample(r.pts, 3.0):
+		var m: Vector2 = Mokki.to_map2(q)
+		if Mokki.real_sd(m) < margin and not vl.wet(m.x, m.y, 0.2):
+			cur.append(m)
+			continue
+		if cur.size() > 1:
+			runs.append(cur)
+		cur = PackedVector2Array()
+	if cur.size() > 1:
+		runs.append(cur)
+	return runs
+
+
 func _resample(pts: PackedVector2Array, step: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if pts.size() < 2:
@@ -538,6 +580,7 @@ func _place(p: Vector2, dir: Vector2) -> void:
 	mp.rotation.y = atan2(-dir.x, -dir.y)
 	mp.velocity = Vector3.ZERO
 	mp.speed = 0.0
+	trip._left_yard = false  # paikalleen siirto kävelyalueelle ei ole matkan päättävä paluu
 
 
 ## Ajaa viivan päästä päähän. Palauttaa {len, top, t, issues}.
@@ -548,6 +591,7 @@ func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionar
 	for k in range(1, pts.size()):
 		cum.append(cum[k - 1] + pts[k].distance_to(pts[k - 1]))
 	var total := cum[cum.size() - 1]
+	print("AJOTILA %s car=%s boost=%s scale=%s tps=%s fallen=%s" % [name, mp.car, mp.boost, Engine.time_scale, Engine.physics_ticks_per_second, mp.fallen])
 	_place(pts[0], pts[1] - pts[0])
 	for i in 3:
 		await get_tree().physics_frame
@@ -561,6 +605,8 @@ func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionar
 	var limit := total / 4.0 + 30.0
 	while t < limit:
 		await get_tree().physics_frame
+		if mp.process_mode == Node.PROCESS_MODE_DISABLED:
+			trip.resume()  # ajo palasi kävelyalueelle: matka päättyi itsestään, jatketaan testiä
 		var dt := 1.0 / 60.0
 		t += dt
 		var p := Vector2(mp.position.x, mp.position.z)
@@ -641,6 +687,10 @@ func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionar
 				(vl.h(ahead.x, ahead.y) - vl.h(p.x, p.y)) / 2.0])
 			issues[issues.size() - 1] += " [kaatunut %s, ohjaus %s, käytössä %s, matka aktiivinen %s, vauhti %.1f, autopilotti %s]" % [
 				mp.fallen, mp.controls_enabled, mp.process_mode != Node.PROCESS_MODE_DISABLED, trip.active, mp.speed, mp.autopilot]
+			for c in mp.get_slide_collision_count():
+				var cc := mp.get_slide_collision(c)
+				var who2 := cc.get_collider()
+				issues[issues.size() - 1] += " | osuu %s/%s n=%s" % [(who2 as Node).get_parent().name if who2 is Node and (who2 as Node).get_parent() != null else "?", (who2 as Node).name if who2 is Node else "?", cc.get_normal().snapped(Vector3.ONE * 0.1)]
 			# Jatketaan 12 m edempää.
 			var nk := idx
 			while nk < pts.size() - 2 and cum[nk] - s < 12.0:

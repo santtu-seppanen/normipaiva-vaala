@@ -41,7 +41,15 @@ const WALK_R := 210.0
 const KAISUA_HOUSE := "1074444651"  # Kaisuan päärakennus: oma malli (kaisua.gd _build_house)
 ## Kaisuan pihan sorakenttä paikallisessa kehyksessä (keskipiste, säde); kaisua.gd piirtää soran, Vaalan puut raivataan.
 const KAISUA_YARD := [[Vector2(-213.0, 121.0), 25.0], [Vector2(-236.0, 104.0), 7.0], [Vector2(-186.0, 104.0), 10.0]]
-const WALK_ZONES := [[Vector2(0.0, 90.0), 210.0], [Vector2(-370.0, 40.0), 260.0]]
+## Kolmas ympyrä: Neittävän kylätie (Neittäväntie, asfaltti, kulkee poikittain Kaisuantien päässä 300 m Kaisuan takana, ja
+## Mökkiperäntien alku). OSM:n tiet ovat siellä oikeilla paikoillaan; laserkeilattu metsä riittää tiheänä x -650:een asti.
+const SHARED_ROADS_REV := 7  # nosta, kun _build_shared_roads:n nauhojen muoto (leveys, nosto, materiaali) muuttuu
+const WALK_ZONES := [[Vector2(0.0, 90.0), 210.0], [Vector2(-370.0, 40.0), 260.0], [Vector2(-680.0, 100.0), 240.0]]
+## Oikea Neittävä 1:1 karttaa vastaavana (maasto, metsä, tiet ja rakennukset leivotaan mökin aineistosta, mutta alue on
+## Vaalan tilaa eikä kävelyaluetta): Uutelanperäntie ja Neittäväntie kunnes tie liittyy tiivistettyyn Vaalan reittiin kohdassa
+## (362, -608), Nuojuankoskentie, Keskimmäisentie ja Taka-Salmisentie sekä Salmiset, Ranta-Rosvo ja Keskimmäisen laavu ja
+## tynnyrisauna. Suorakulmiot (karttakehys: x itään, z etelään) ovat ympyröiden (WALK_ZONES) lisäksi "oikeaa aluetta".
+const REAL_RECTS := [Rect2(-560.0, -1000.0, 680.0, 900.0), Rect2(-560.0, -2200.0, 1460.0, 1200.0), Rect2(-1200.0, -760.0, 640.0, 840.0)]
 
 
 ## Etumerkillinen etäisyys kävelyalueen reunaan (karttakehys): negatiivinen sisällä, positiivinen ulkona.
@@ -50,6 +58,52 @@ static func zone_sd(p: Vector2) -> float:
 	for z in WALK_ZONES:
 		best = minf(best, p.distance_to(z[0]) - float(z[1]))
 	return best
+
+
+## Etumerkillinen etäisyys oikean alueen reunaan: kävelyalue (ympyrät) ja REAL_RECTS. Sisällä maasto, metsä, tiet ja talot
+## ovat mökin aineistosta (vaala.gd _patch_mokki_ground); kävelyalue (zone_sd) ratkaisee vain mökin ja Vaalan tilan.
+static func real_sd(p: Vector2) -> float:
+	var best := zone_sd(p)
+	for r: Rect2 in REAL_RECTS:
+		var dx := maxf(r.position.x - p.x, p.x - r.end.x)
+		var dz := maxf(r.position.y - p.y, p.y - r.end.y)
+		best = minf(best, maxf(dx, dz) if dx < 0.0 and dz < 0.0 else Vector2(maxf(dx, 0.0), maxf(dz, 0.0)).length())
+	return best
+
+
+## Mökin paikallisen viivan pätkät oikean alueen (real_sd) sisältä: leikkauskohta on alueen reunassa (inset m sisässä), ei viimeisessä
+## sisäpuolisessa pisteessä, joten tie ulottuu reunaan asti (puomi, kartat). Palauttaa paikallisen kehyksen pätkät.
+static func zone_runs(pts: PackedVector2Array, inset := 0.5) -> Array:
+	var runs: Array = []
+	var cur := PackedVector2Array()
+	for k in pts.size():
+		var inside := real_sd(to_map2(pts[k])) < -inset
+		if inside:
+			if cur.is_empty() and k > 0:
+				cur.append(_zone_edge(pts[k], pts[k - 1], inset))
+			cur.append(pts[k])
+			continue
+		if not cur.is_empty():
+			cur.append(_zone_edge(pts[k - 1], pts[k], inset))
+		if cur.size() > 1:
+			runs.append(cur)
+		cur = PackedVector2Array()
+	if cur.size() > 1:
+		runs.append(cur)
+	return runs
+
+
+## Alueen reunan piste janalla sisäpisteestä a ulkopisteeseen b (puolitushaku, paikallinen kehys).
+static func _zone_edge(a: Vector2, b: Vector2, inset: float) -> Vector2:
+	var lo := 0.0  # sisällä
+	var hi := 1.0  # ulkona (tai reunan sisäpuolella inset:n verran)
+	for i in 14:
+		var mid := (lo + hi) / 2.0
+		if real_sd(to_map2(a.lerp(b, mid))) < -inset:
+			lo = mid
+		else:
+			hi = mid
+	return a.lerp(b, lo)
 
 
 ## Lähin piste kävelyalueen sisällä (reunasta inset m sisään), jos p on ulkona; muuten p.
@@ -774,6 +828,7 @@ static func map_data() -> Dictionary:
 		area.append(to_local2(c))
 	out.area = area
 	_add_site_tracks(out)
+	_drop_buildings_on_roads(out)
 	_map = out
 	return _map
 
@@ -815,6 +870,31 @@ static func _add_site_tracks(out: Dictionary) -> void:
 		var line := PackedVector2Array([best, best.lerp(end, 0.5), end])
 		var bb := Rect2(best, Vector2.ZERO).expand(end)
 		out.roads.append({"type": "track", "name": "", "pts": line, "bbox": bb.grow(6.0)})
+
+
+## OSM:n vaja tai talo, jonka päältä ajettava tie kulkee, poistuu (tie voittaa: muuten rakennuksen törmäyslaatikko
+## tukkii tien). Polut ja jalkakäytävät eivät poista mitään.
+static func _drop_buildings_on_roads(out: Dictionary) -> void:
+	for bi in range(out.buildings.size() - 1, -1, -1):
+		var poly: PackedVector2Array = out.buildings[bi].poly
+		var bb := Rect2(poly[0], Vector2.ZERO)
+		for q in poly:
+			bb = bb.expand(q)
+		var hit := false
+		for r in out.roads:
+			if hit or r.type in ["path", "footway", "steps"] or not (r.bbox as Rect2).intersects(bb):
+				continue
+			var pts: PackedVector2Array = r.pts
+			for k in pts.size() - 1:
+				var n := int(pts[k].distance_to(pts[k + 1]) / 2.0) + 1
+				for st in n + 1:
+					if Geometry2D.is_point_in_polygon(pts[k].lerp(pts[k + 1], float(st) / n), poly):
+						hit = true
+						break
+				if hit:
+					break
+		if hit:
+			out.buildings.remove_at(bi)
 
 
 ## Onko paikallinen piste järvessä (tai lammessa).
@@ -1300,16 +1380,22 @@ func _ground_body(g: Dictionary) -> void:
 func _strip_mesh(pts: PackedVector2Array, half_w: float, lift: float, on_world := false) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Maailmassa (Vaalan maasto) nauhaan tulee poikkisuuntaisia rivejä: maasto on 4 m ruuduissa, joten pelkkä reunapisteiden
+	# korkeus jättäisi keskelle maastoa nauhan läpi, kun poikkileikkaus on kupera (rinteen taite).
+	var lat: Array = [-1.0, -0.5, 0.0, 0.5, 1.0] if on_world else [-1.0, 1.0]
 	for k in pts.size() - 1:
 		var a := pts[k]
 		var b := pts[k + 1]
-		var segs := maxi(1, int(a.distance_to(b) / 3.0))
+		var segs := maxi(1, int(a.distance_to(b) / (1.5 if on_world else 3.0)))
 		var nrm := (b - a).normalized().orthogonal() * half_w
 		for s in segs:
 			var p0 := a.lerp(b, float(s) / segs)
 			var p1 := a.lerp(b, float(s + 1) / segs)
-			for v in [p0 + nrm, p1 + nrm, p1 - nrm, p0 + nrm, p1 - nrm, p0 - nrm]:
-				st.add_vertex(Vector3(v.x, (ground_h(v.x, v.y) if on_world else h(v.x, v.y)) + lift, v.y))
+			for li in lat.size() - 1:
+				var l0: float = lat[li]
+				var l1: float = lat[li + 1]
+				for v in [p0 + nrm * l1, p1 + nrm * l1, p1 + nrm * l0, p0 + nrm * l1, p1 + nrm * l0, p0 + nrm * l0]:
+					st.add_vertex(Vector3(v.x, (ground_h(v.x, v.y) if on_world else h(v.x, v.y)) + lift, v.y))
 	st.generate_normals()
 	return st.commit()
 
@@ -1449,7 +1535,7 @@ func _neighbor_wanted(bd: Dictionary, vaala_c: Array) -> bool:
 		c += p
 	c /= bd.poly.size()
 	var m := to_map2(c)
-	if zone_sd(m) > -3.0:
+	if real_sd(m) > -3.0:
 		return false
 	for y in KAISUA_YARD:
 		if to_map2(y[0]).distance_to(m) < float(y[1]) + 25.0:
@@ -1474,7 +1560,14 @@ func _build_forest() -> void:
 func _forest_clear() -> Dictionary:
 	var lo := Vector2(INF, INF)
 	var hi := -lo
-	for c in [AREA_MIN, Vector2(AREA_MAX.x, AREA_MIN.y), AREA_MAX, Vector2(AREA_MIN.x, AREA_MAX.y)]:
+	var corners: Array = [AREA_MIN, Vector2(AREA_MAX.x, AREA_MIN.y), AREA_MAX, Vector2(AREA_MIN.x, AREA_MAX.y)]
+	for z in WALK_ZONES:  # kävelyalueen ympyrät voivat ulottua suorakaiteen (AREA) ulkopuolelle
+		for sg in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			corners.append(z[0] + sg * float(z[1]))
+	for r: Rect2 in REAL_RECTS:
+		corners.append(r.position)
+		corners.append(r.end)
+	for c in corners:
 		var l := to_local2(c)
 		lo = lo.min(l)
 		hi = hi.max(l)
@@ -1488,7 +1581,7 @@ func _forest_clear() -> Dictionary:
 	for j in nz:
 		for i in nx:
 			var m := to_map2(lo + Vector2(i, j) * cell)
-			var gone := zone_sd(m) > 0.0
+			var gone := real_sd(m) > 0.0
 			if not gone:
 				for y in KAISUA_YARD:
 					if to_map2(y[0]).distance_to(m) < float(y[1]) + 1.0:
@@ -1505,7 +1598,7 @@ func _forest_clear() -> Dictionary:
 	var along := func(pts: Array, r: float) -> void:
 		for k in pts.size():
 			var a: Vector2 = pts[k]
-			if zone_sd(a) > 20.0 and (k == 0 or zone_sd(pts[k - 1]) > 20.0):
+			if real_sd(a) > 20.0 and (k == 0 or real_sd(pts[k - 1]) > 20.0):
 				continue
 			if k == 0:
 				clear_at.call(a, r)
@@ -1535,11 +1628,33 @@ func _forest_clear() -> Dictionary:
 ## Mökin OSM-tiet ja purot kävelyalueella (yhteinen maailma): Vaala piirtää päällystetyt tiet (Neittäväntie) ja pääreitin,
 ## mutta sen siistitystä tieverkosta puuttuvat sora- ja metsätiet (Kaisuantie ja kauppa-auton reitti, pihatiet, polut).
 ## Nauhat maaston (Vaalan korkeus = mökin korkeus kävelyalueella) myötäisinä, pätkittäin vyöhykkeen sisältä.
+## Viivan pätkät, jotka eivät ole Vaalan reitin (shared.road) päällä: reitti piirtää omat asfalttinsa ja keskiviivansa.
+func _off_route(pts: PackedVector2Array) -> Array:
+	var pieces: Array = []
+	var cur := PackedVector2Array()
+	for k in pts.size() - 1:
+		var a := pts[k]
+		var b := pts[k + 1]
+		var segs := maxi(1, int(a.distance_to(b) / 2.0))
+		for st in segs + 1:
+			var p := a.lerp(b, float(st) / segs)
+			if shared != null and shared.route_dist(to_map2(p)) < 5.0:
+				if cur.size() > 1:
+					pieces.append(cur)
+				cur = PackedVector2Array()
+			elif cur.is_empty() or cur[cur.size() - 1].distance_to(p) > 0.01:
+				cur.append(p)
+	if cur.size() > 1:
+		pieces.append(cur)
+	return pieces
+
+
 func _build_shared_roads() -> void:
 	var data := map_data()
 	var mats := {"water": B.shader_mat("res://shaders/water.gdshader"),
 		"gravel": _ground_mat(Color(0.53, 0.47, 0.37), Color(0.64, 0.57, 0.45), 0.08, 1.1)}
-	var key := "y%d/%d" % [GROUND_CACHE_VERSION, hash(data)]
+	mats["asphalt"] = _ground_mat(Color(0.2, 0.2, 0.21), Color(0.3, 0.3, 0.31), 0.1, 1.5)
+	var key := "z%d/%d/%d" % [GROUND_CACHE_VERSION, hash(data), hash([WALK_ZONES, REAL_RECTS, SHARED_ROADS_REV])]
 	var strips: Array = MeshBundle.load_dict("mokki_tiet_yhteinen", key).get("strips", [])
 	if strips.is_empty():
 		var lines: Array = []  # [pisteet (paikallinen), puoli leveys, nostoa, materiaali]
@@ -1548,22 +1663,14 @@ func _build_shared_roads() -> void:
 		for r in data.roads:
 			match r.type:
 				"tertiary", "secondary":
-					continue  # Vaalan asfaltti
+					for piece in _off_route(r.pts):  # Neittäväntie: asfalttia; reitti (Vaalan nauha) kulkee sen itäosaa
+						lines.append([piece, 3.2, 0.08, "asphalt"])
 				"path", "footway":
 					lines.append([r.pts, 0.6, 0.05, "gravel"])
 				_:
 					lines.append([r.pts, 2.6 if r.type == "unclassified" else (1.4 if r.type == "service" else 1.8), 0.06, "gravel"])
 		for ln in lines:
-			var run := PackedVector2Array()
-			var pts: PackedVector2Array = ln[0]
-			for k in pts.size():
-				if zone_sd(to_map2(pts[k])) < 0.0:
-					run.append(pts[k])
-				else:
-					if run.size() > 1:
-						strips.append([_strip_mesh(run, ln[1], ln[2], true), ln[3]])
-					run = PackedVector2Array()
-			if run.size() > 1:
+			for run in zone_runs(ln[0]):
 				strips.append([_strip_mesh(run, ln[1], ln[2], true), ln[3]])
 		MeshBundle.save_dict("mokki_tiet_yhteinen", key, {"strips": strips})
 	for e in strips:

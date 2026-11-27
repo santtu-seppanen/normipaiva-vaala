@@ -28,8 +28,10 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   korkeudet Maanmittauslaitoksen 2 m korkeusmallista; puut perustuvat laserkeilaukseen. Data: `tools/kartta/mokki.ps1`,
   `mokki.py`. Mökki ja Vaala ovat **yksi yhtenäinen maailma** (Vaalan kehys, `vaala.gd`): mökin piha ja Likanen ovat
   mökin omaa maastoa mökin päässä, tie jatkuu mopolla Vaalan keskustaan ilman siirtymää, ja Salmiset, Ranta-Rosvo ja
-  Keskimmäinen ovat samassa maailmassa tien varressa. Jalan mökillä kävelyalue on 210 m mökin ympärillä (Kaisuantie,
-  piha, Likanen ja metsä); kauemmas mennään mopolla. Maisema jatkuu horisonttiin.
+  Keskimmäinen ovat samassa maailmassa oikeilla paikoillaan (Neittävä on 1:1 kartan mukaan: Nuojuankoskentie kulkee noin
+  2 km pohjoiseen Salmisten ja Ranta-Rosvon ohi Keskimmäisen laavulle). Jalan mökillä kävelyalue on 210 m mökin ympärillä (Kaisuantie,
+  piha, Likanen ja metsä) sekä Kaisuan tila ja Neittävän kylätie: Neittäväntie (asfaltti) kulkee poikittain Kaisuantien
+  päässä 300 m Kaisuan takana, ja siitä lähtee Mökkiperäntie; kauemmas mennään mopolla. Maisema jatkuu horisonttiin.
 - **Santun hommat:** kun mökillä on oltu yksi yö, Santtu kirjoittaa aamulappuun päivän hommat (savusaunan korjaus,
   nurmikko, halot, huussin sanko, kahvit ym.). Santtu seuraa työtä ja kommentoi, hermot kuluvat huonosta työstä, ja päivän
   lopuksi hän arvostelee hommat (1–5 tähteä). Liian huono arvostelu tai pettymys saa Santun häätämään pelaajan:
@@ -98,7 +100,8 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 
 Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h) samassa maailmassa, ilman latausta tai siirtymää:
 Uutelanperäntien sora, Neittäväntie, Vuolijoentie radan ali, Oulujoen silta ja Vaalantie Siitarille. Todellinen 11,6 km
-tie on tiivistetty n. 2 km:iin, mutta mökin pää ja Vaalan keskusta ovat 1:1. Mopo pysyy teillä (metsään, pellolle ja pihoille ei ajeta), ja reunalla mopo
+tie on tiivistetty n. 1,5 km:iin: vain tie Vaalaan on tiivistetty, sillä mökin pää (Neittävä: Uutelanperäntie, Neittäväntie,
+Nuojuankoskentie ja järviseutu) ja Vaalan keskusta ovat 1:1. Km-kyltit ja jäljellä oleva matka näyttävät todellisen matkan. Mopo pysyy teillä (metsään, pellolle ja pihoille ei ajeta), ja reunalla mopo
 liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin samalla. Taksia mökille ei ole.
 
 - **Liikenne ja rata:** teillä on liikennettä (henkilö- ja pakettiautoja), ja autot jarruttavat pelaajan eteen, mutta
