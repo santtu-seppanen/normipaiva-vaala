@@ -46,6 +46,14 @@ const SIGNS := {
 	516817389: ["KAINUUN MUSEO", Color(0.3, 0.22, 0.15), Color(0.95, 0.9, 0.8)],
 	121529266: ["KAJAANIN KAUPUNGINKIRJASTO", Color(0.15, 0.3, 0.25), Color(0.95, 0.95, 0.9)],
 }
+## Talokohtainen ulkoasu lähteiden mukaan (OSM-tunniste -> ohitukset): "col" seinän väri, "kind" materiaali (WOOD,
+## BOARD, BRICK, PLASTER, CONCRETE), "levels" kerrokset, "flat" tasakatto, "shop" näyteikkunat, "awn" markiisin väri
+## (AWNINGS-indeksi). Täytetään legendaaristen paikkojen tutkimuksen mukaan (docs/pelin-sisalto.md).
+const BUILDING_LOOKS := {}
+## Julkisivun kyltit (OSM-tunniste -> lista): {"text", "bg", "fg", "style": "lauta" (oven tai näyteikkunoiden yllä),
+## "pysty" (seinästä ulkoneva pystykyltti) tai "katto" (iso kyltti räystäällä), "katu": seinä, jonka edessä on tämä
+## katu (muuten oven seinä), "x": siirto seinän suunnassa (m), "y": korkeus maasta (lauta)}.
+const FACADE_SIGNS := {}
 const POI_SIGNS := {
 	"Kajaanin kaupunginteatteri": ["KAJAANIN KAUPUNGINTEATTERI", Color(0.12, 0.12, 0.14), Color(0.95, 0.8, 0.3)],
 	"Hotel Kajanus": ["HOTELLI KAJANUS", Color(0.1, 0.2, 0.4), Color(1.0, 1.0, 1.0)],
@@ -1261,6 +1269,8 @@ func _build_buildings() -> void:
 					else:
 						levels = 2 + int(r0 * 2.0)
 		levels = clampi(levels, 1, 9)
+		var lk: Dictionary = BUILDING_LOOKS.get(id, {})
+		levels = int(lk.get("levels", levels))
 		var small := type in ["garage", "garages", "shed", "roof", "carport"] or area < 40.0
 		var storey := 2.4 if small else (3.0 if levels > 1 else 3.2)
 		if type in ["industrial", "warehouse", "sports_hall"]:
@@ -1286,6 +1296,12 @@ func _build_buildings() -> void:
 			kind = CONCRETE  # 60–70-luvun elementtitalo
 		else:
 			col = PLASTER_COLS[int(r0 * PLASTER_COLS.size()) % PLASTER_COLS.size()]
+		if lk.has("col"):
+			col = lk.col
+		if lk.has("kind"):
+			kind = lk.kind
+		if lk.has("flat"):
+			gable = not bool(lk.flat)
 		if type == "roof":
 			# Katos: pylväät ja kevyt kate.
 			for q in pts:
@@ -1300,7 +1316,8 @@ func _build_buildings() -> void:
 		var dout: Vector2 = door[1]
 		var shop: bool = core and not house and levels >= 2 and type in ["yes", "commercial", "retail", "apartments", "office"] \
 				and float(nearest_street(dm + dout * 1.0, true)[2]) < 12.0
-		_windows(pts, base + 0.25, levels, storey, shop, door[0], Vector2(1.0, 1.0) if not small else Vector2(0.7, 0.7), absi(id) % 4)
+		shop = bool(lk.get("shop", shop))
+		_windows(pts, base + 0.25, levels, storey, shop, door[0], Vector2(1.0, 1.0) if not small else Vector2(0.7, 0.7), int(lk.get("awn", absi(id) % 4)))
 		var roof_col: Color = [Color(0.2, 0.2, 0.22), Color(0.45, 0.15, 0.1), Color(0.3, 0.31, 0.33), Color(0.24, 0.3, 0.26)][int(r0 * 4.0) % 4]
 		if gable:
 			var obb := _obb(pts)
@@ -1316,7 +1333,10 @@ func _build_buildings() -> void:
 				continue
 			_flat_roof(pts, top + 0.05, Color(0.24, 0.24, 0.25))
 			_parapet(pts, top, col, kind)
-		if SIGNS.has(id):
+		if FACADE_SIGNS.has(id):
+			for spec: Dictionary in FACADE_SIGNS[id]:
+				_facade_sign(pts, door, base, top, spec)
+		elif SIGNS.has(id):
 			_sign_on(door, base, top, SIGNS[id])
 		elif shop:
 			_shopfront(door, base, top, id)
@@ -1374,6 +1394,66 @@ func _sign_on(door: Array, base: float, top: float, spec: Array) -> void:
 	var out: Vector2 = door[1]
 	plate.position = Vector3(m.x, minf(base + 3.6, top - 0.6), m.y) + Vector3(out.x, 0, out.y) * 0.12
 	plate.rotation.y = atan2(out.x, out.y)
+
+
+## Seinä, jonka edessä on katu nimeltä street (pisin sellainen): [keskipiste, ulos, pituus], tyhjä jos ei löydy.
+func _edge_facing(pts: PackedVector2Array, street: String) -> Array:
+	var best: Array = []
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		var L := a.distance_to(b)
+		if L < 3.0:
+			continue
+		var out := (b - a).normalized().orthogonal()
+		if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, pts):
+			out = -out
+		var ns: Array = nearest_street((a + b) / 2.0 + out * 2.0, false)
+		var ns_car: Array = nearest_street((a + b) / 2.0 + out * 2.0, true)
+		if (ns[1] == street and float(ns[2]) < 25.0) or (ns_car[1] == street and float(ns_car[2]) < 25.0):
+			if best.is_empty() or L > float(best[2]):
+				best = [(a + b) / 2.0, out, L]
+	return best
+
+
+## Julkisivun kyltti FACADE_SIGNS-määrityksen mukaan (ks. vakion kommentti).
+func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float, spec: Dictionary) -> void:
+	var m: Vector2 = door[0]
+	var out: Vector2 = door[1]
+	if spec.has("katu"):
+		var e := _edge_facing(pts, spec.katu)
+		if not e.is_empty():
+			m = e[0]
+			out = e[1]
+	var along := out.orthogonal()
+	m += along * float(spec.get("x", 0.0))
+	var yaw := atan2(out.x, out.y)
+	match str(spec.get("style", "lauta")):
+		"pysty":
+			# Pystykyltti seinästä ulospäin: kirjaimet allekkain, molemmin puolin luettava, kiinnikkeet seinään.
+			var vt := "\n".join(str(spec.text).split(""))
+			var plate := B.sign_plate(self, vt, spec.bg, spec.fg, 0.32, 56)
+			var hgt: float = plate.get_meta("height")
+			var y := clampf(float(spec.get("y", base + 3.0 + hgt / 2.0)), base + 2.6 + hgt / 2.0, top - hgt / 2.0 - 0.2)
+			plate.position = Vector3(m.x, y, m.y) + Vector3(out.x, 0, out.y) * 0.55
+			plate.rotation.y = yaw + PI / 2.0
+			for dy: float in [-hgt * 0.35, hgt * 0.35]:
+				B.mesh(self, B.boxm(Vector3(0.05, 0.05, 0.5)), Vector3(m.x, y + dy, m.y) + Vector3(out.x, 0, out.y) * 0.25, Color(0.3, 0.3, 0.32),
+					Vector3(0, rad_to_deg(yaw), 0))
+		"katto":
+			# Iso kyltti räystäällä tukijaloilla (kuten 1989 kuvan VALJUS).
+			var plate2 := B.sign_plate(self, spec.text, spec.bg, spec.fg, 1.1, 190)
+			var h2: float = plate2.get_meta("height")
+			plate2.position = Vector3(m.x, top + 0.3 + h2 / 2.0, m.y) + Vector3(out.x, 0, out.y) * 0.1
+			plate2.rotation.y = yaw
+			var w2: float = plate2.get_meta("width")
+			for sx: float in [-0.4, 0.4]:
+				var lp := m + along * (w2 * sx)
+				B.mesh(self, B.boxm(Vector3(0.08, 0.5, 0.08)), Vector3(lp.x, top + 0.25, lp.y) - Vector3(out.x, 0, out.y) * 0.1, Color(0.3, 0.3, 0.32))
+		_:
+			var plate3 := B.sign_plate(self, spec.text, spec.bg, spec.fg, float(spec.get("koko", 0.5)), int(spec.get("font", 80)))
+			plate3.position = Vector3(m.x, minf(float(spec.get("y", base + 3.6)), top - 0.6), m.y) + Vector3(out.x, 0, out.y) * 0.12
+			plate3.rotation.y = yaw
 
 
 func _finish_buildings() -> void:
