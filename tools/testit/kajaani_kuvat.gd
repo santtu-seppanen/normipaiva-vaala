@@ -130,7 +130,7 @@ func _run() -> void:
 		shots.append(["patsas_" + nm.split(" ")[0].to_lower(), Vector3(cam_p.x, k.h(cam_p.x, cam_p.y) + 2.6, cam_p.y), Vector3(pp.x, k.h(pp.x, pp.y) + 2.2, pp.y), 60.0])
 	# Legendaariset paikat: kyltti ja ovi kadulta.
 	print("KAJAANI legendat %d" % k.legend_places.size())
-	if k.legend_places.size() < 7:
+	if k.legend_places.size() < 4:
 		print("TESTI VIKA legendaarisia paikkoja liian vähän: %d" % k.legend_places.size())
 	for lp: Array in k.legend_places:
 		var lpos: Vector3 = lp[1]

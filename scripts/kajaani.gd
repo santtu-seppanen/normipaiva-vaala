@@ -2904,44 +2904,19 @@ var legend_places: Array = []  # [nimi ja kuvaus, paikka (paikallinen, maan taso
 
 
 # --- Legendaariset paikat ----------------------------------------------------------------------------------------
-## 80–90-luvun Kajaanin legendaariset liikkeet, baarit ja grillit (Yle Vintage Kajaani, Kaleva, Kajaanin
-## kulttuuriympäristöselvitys 2017, Visit Kajaani; forumimuistot merkitty "kerrotaan"). Paikka: OSM-tunniste, nimetty
-## piste tai katujen kulma; kyltti oven yläpuolelle ja E-kohde, jonka tarina näytetään (main.gd _on_kajaani_acted).
-## Mantan Grilliä (Suomen paras grilli 2005) ja Huparia ei ole kartalla: niiden 90-luvun paikka ei selvinnyt.
+## 80–90-luvun Kajaanin legendaariset liikkeet, joiden paikka ja toiminta 90-luvulla on lähteistä varma (Kajaanin
+## kulttuuriympäristöselvitys 2017, Visit Kajaani, Yle, Kaleva, Fonecta). Kyltti vain, jos liike oli oikeasti siellä;
+## ei tarinoita eikä E-kohteita. Seurahuoneen ja Hotelli Valjuksen kyltit tulevat SIGNS/POI_SIGNS-tauluista (1989 kuvat).
+## Pois jätetyt (paikka tai ulkoasu epävarma, forumimuistot): Domino, Pitkä Taneli, Kruunun Grilli, Night Valjus,
+## Kajanuksen yökerhon kyltti, Anttila, Mantan Grilli ja Hupari.
 const LEGENDS := [
-	{"id": "seurahuone", "bld": 37901713, "nimi": "Seurahuone",
-		"tarina": "Seurahuone, Kauppakatu 11 (1945). Hotelli-ravintola ja tanssit, alakerrassa baari. Kerrotaan, että 90-luvun alussa alabaari oli kaupungin mukavimpia."},
-	{"id": "valjus", "poi": "Original Sokos Hotel Valjus", "nimi": "Hotelli Valjus ja Night Valjus", "kyltti": "NIGHT VALJUS",
-		"bg": Color(0.1, 0.08, 0.2), "fg": Color(0.95, 0.4, 0.8),
-		"tarina": "Hotelli Valjus, Kauppakatu 20. Hotelliksi 70-luvulla, ja sen ravintolat olivat \"the place to be\". Yökerho Night Valjus (ennen Rosamunde), ovella portsarit."},
-	{"id": "kajanus", "poi": "Hotel Kajanus", "nimi": "Kajanuksen yökerho", "kyltti": "YÖKERHO",
-		"bg": Color(0.05, 0.05, 0.08), "fg": Color(0.3, 0.85, 1.0),
-		"tarina": "Hotelli Kajanus, Koskikatu 3. \"Kajanuksen yökerhosta on moni rakkautensa löytänyt\" (Yle). Lauantaina jono kiertää nurkan taakse."},
-	{"id": "pekkis", "poi": "Leipomon Historia", "nimi": "Pekka Heikkisen leipomo (Pekkis)", "kyltti": "PEKKA HEIKKINEN\nLEIPOMO · KAHVILA",
-		"bg": Color(0.95, 0.92, 0.82), "fg": Color(0.45, 0.2, 0.1),
-		"tarina": "Pekka Heikkisen leipomo ja kahvila, Välikatu 7. Perustettu 1913, leipomorakennus 1945. Kajaanin ikoni: tuoreen pullan haju kadulle asti."},
-	{"id": "anttila", "kulma": ["Lönnrotinkatu", "Kauppakatu"], "nimi": "Anttila", "kyltti": "ANTTILA",
-		"bg": Color(0.75, 0.1, 0.12), "fg": Color(1, 1, 1),
-		"tarina": "Anttila, Lönnrotinkadun ja Kauppakadun kulma (Eliaksen kulman paikalla). Kaksi kerrosta, yli 3 000 m², auki vuoteen 2016. Ennen samalla tontilla Ipatti, Heps ja Saastamoisen tavaratalo."},
-	{"id": "domino", "piste": Vector2(-470.0, -720.0), "nimi": "Domino (kerrotaan)", "kyltti": "DOMINO",
-		"bg": Color(0.08, 0.08, 0.08), "fg": Color(0.98, 0.98, 0.98),
-		"tarina": "Domino, nykyisen Raatikeskuksen kohdalla. Kerrotaan: viiden markan tuopit 90-luvun lopulla, yläkerrassa rockpuoli, jossa soittivat Kotiteollisuus ja Sonata Arctica. Lopetti 2000."},
-	{"id": "taneli", "bld": 232773152, "nimi": "Pitkä Taneli (kerrotaan)", "kyltti": "PITKÄ TANELI",
-		"bg": Color(0.2, 0.12, 0.08), "fg": Color(0.98, 0.85, 0.45),
-		"tarina": "Pitkä Taneli, Kauppakatu 21 (talo 1939). Kerrotaan: kansanomainen paikka, yläkerrassa ikäraja 18 ja lauluillat."},
-	{"id": "kruunu", "grilli": Vector2(-539.0, -888.0), "nimi": "Kruunun Grilli (kerrotaan)", "kyltti": "KRUUNUN GRILLI\nmakkaraperunat · lihapiirakka · kebab",
-		"tarina": "Kruunun Grilli parkkipaikan laidalla. Kerrotaan: yöllä baarien jälkeen jono, lihapiirakka kahdella nakilla ja kaikilla mausteilla."},
+	{"id": "seurahuone", "bld": 37901713, "nimi": "Seurahuone"},
+	{"id": "valjus", "poi": "Original Sokos Hotel Valjus", "nimi": "Hotelli Valjus"},
+	{"id": "pekkis", "poi": "Leipomon Historia", "nimi": "Pekka Heikkisen leipomo", "kyltti": "PEKKA HEIKKINEN\nLEIPOMO · KAHVILA",
+		"bg": Color(0.95, 0.92, 0.82), "fg": Color(0.45, 0.2, 0.1)},
 	{"id": "hesburger", "bld": 264416741, "nimi": "Hesburger, Sissikatu", "kyltti": "HESBURGER",
-		"bg": Color(0.85, 0.1, 0.1), "fg": Color(1.0, 0.9, 0.2),
-		"tarina": "Hesburgerin drive-in, Sissikatu 14 (yritys perustettu 1997). Uusi ihme 90-luvun lopun Kajaanissa: hampurilainen auton ikkunasta."},
+		"bg": Color(0.85, 0.1, 0.1), "fg": Color(1.0, 0.9, 0.2)},
 ]
-
-
-func legend_text(id: String) -> String:
-	for lg: Dictionary in LEGENDS:
-		if "liike_" + str(lg.id) == id:
-			return lg.tarina
-	return ""
 
 
 func _legend_building(lg: Dictionary) -> int:
@@ -2955,8 +2930,6 @@ func _legend_building(lg: Dictionary) -> int:
 		target = _poi(lg.poi)
 	elif lg.has("piste"):
 		target = lg.piste
-	elif lg.has("kulma"):
-		target = _corner(lg.kulma[0], lg.kulma[1])
 	if target == Vector2.INF:
 		return -1
 	var bi := -1
@@ -2971,76 +2944,21 @@ func _legend_building(lg: Dictionary) -> int:
 	return bi if bd < 45.0 else -1
 
 
-func _corner(a: String, b: String) -> Vector2:
-	var best := INF
-	var corner := Vector2.INF
-	for ra: Dictionary in data.roads:
-		if ra.name != a:
-			continue
-		for rb: Dictionary in data.roads:
-			if rb.name != b:
-				continue
-			for p in ra.pts:
-				for q in rb.pts:
-					var d := Vector2(p[0], p[1]).distance_to(Vector2(q[0], q[1]))
-					if d < best:
-						best = d
-						corner = (Vector2(p[0], p[1]) + Vector2(q[0], q[1])) / 2.0
-	return corner
-
-
 func _build_legends() -> void:
 	for lg: Dictionary in LEGENDS:
-		var m: Vector2
-		var out: Vector2
-		var base: float
-		if lg.has("grilli"):
-			# Grillikoju lähimmän parkin laitaan.
-			var gp: Vector2 = lg.grilli
-			var best := INF
-			for pk: Dictionary in data.parkings:
-				var poly := _pts(pk.pts)
-				var c := Vector2.ZERO
-				for q in poly:
-					c += q
-				c /= poly.size()
-				if c.distance_to(gp) < best:
-					best = c.distance_to(gp)
-					m = c
-			if best > 120.0:
-				continue
-			var ns: Vector2 = nearest_street(m, true)[0]
-			out = (ns - m).normalized()
-			m = m + out * 4.0
-			base = h(m.x, m.y)
-			var kn := Node3D.new()
-			kn.position = Vector3(m.x, base, m.y)
-			kn.rotation.y = atan2(out.x, out.y)
-			add_child(kn)
-			_tori_kiosk(kn, "grilli", lg.kyltti)
-			for k in 3:
-				var cu := Looks.make(kn, _tori_look(_rng, true))
-				cu.position = Vector3(-0.8 + k * 0.8, 0, 2.2 + k * 0.7)
-				cu.play("Idle_Talking" if k == 0 else "Idle", 0.0)
-				cu.anim.advance(_rng.randf())
-				_crowd.append(cu)
-			m = m + out * 2.5
-		else:
-			var bi := _legend_building(lg)
-			if bi < 0:
-				continue
-			var poly2: PackedVector2Array = _bld_polys[bi]
-			base = _base_of(poly2)
-			var door := _door_for(poly2, base + 0.25)
-			m = door[0]
-			out = door[1]
-			if lg.has("kyltti"):
-				var plate := B.sign_plate(self, lg.kyltti, lg.bg, lg.fg, 0.8, 130)
-				var off := out.orthogonal() * 3.0 if lg.id in ["valjus", "kajanus"] else Vector2.ZERO  # hotellin oma kyltti on jo keskellä
-				plate.position = Vector3(m.x + off.x, base + (3.0 if lg.id in ["valjus", "kajanus"] else 3.9), m.y + off.y) + Vector3(out.x, 0, out.y) * 0.14
-				plate.rotation.y = atan2(out.x, out.y)
-			m = m + out * 1.8
-		spots["liike_" + str(lg.id)] = [Vector3(m.x, h(m.x, m.y), m.y), "[E] " + str(lg.nimi), 2.6]
+		var bi := _legend_building(lg)
+		if bi < 0:
+			continue
+		var poly2: PackedVector2Array = _bld_polys[bi]
+		var base := _base_of(poly2)
+		var door := _door_for(poly2, base + 0.25)
+		var m: Vector2 = door[0]
+		var out: Vector2 = door[1]
+		if lg.has("kyltti"):
+			var plate := B.sign_plate(self, lg.kyltti, lg.bg, lg.fg, 0.8, 130)
+			plate.position = Vector3(m.x, base + 3.9, m.y) + Vector3(out.x, 0, out.y) * 0.14
+			plate.rotation.y = atan2(out.x, out.y)
+		m = m + out * 1.8
 		legend_places.append([str(lg.nimi), Vector3(m.x, 0, m.y), Vector3(out.x, 0, out.y)])
 
 
