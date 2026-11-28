@@ -247,7 +247,7 @@ func ensure_built() -> void:
 	_rng.seed = 1904
 	for step: Array in [["maasto", _build_terrain], ["vesi", _build_water], ["kadut", _build_streets],
 			["rata", _build_rail], ["talot", _build_buildings], ["maamerkit", _build_landmarks],
-			["puut", _build_trees], ["kalusteet", _build_furniture], ["ihmiset", _build_people]]:
+			["puut", _build_trees], ["kalusteet", _build_furniture], ["ihmiset", _build_people], ["liikenne", _build_traffic]]:
 		var ts := Time.get_ticks_msec()
 		(step[1] as Callable).call()
 		times.append("%s %d" % [step[0], Time.get_ticks_msec() - ts])
@@ -1506,6 +1506,11 @@ func _build_landmarks() -> void:
 	_build_statues()
 	_build_kapteeni()
 	_build_tori()
+	var tr := find_child("Kauppatori", false, false)
+	if tr != null:
+		for c in tr.find_children("*", "Node3D", true, false):
+			if c.has_method("play") and c.get("anim") != null:
+				_crowd.append(c)
 	for poi: Dictionary in data.pois:
 		if POI_SIGNS.has(poi.name):
 			var p := Vector2(poi.p[0], poi.p[1])
@@ -3122,39 +3127,227 @@ func _build_furniture() -> void:
 				cars += 1
 
 
-## Kävelijöitä keskustan kaduilla: hahmo kulkee jalkakäytävän reunaa edestakaisin (oikeat 3D-hahmot, kävelyanimaatio).
+## Kävelijöitä keskustan jalkakäytävillä ja poluilla: oikeat 3D-hahmot kävelyanimaatiolla edestakaisin viivaa pitkin,
+## osa pareittain. Keskustassa (torin ja aseman ympäristö) tiheämmin, kauempana harvemmin.
+const PEOPLE_MAX := 70
+const CULL_R := 170.0  # tätä kauempana olevat hahmot ja autot piiloon ja pois prosessista
+var _crowd: Array[Node3D] = []  # paikallaan olevat hahmot (tori, kioskit): piilotetaan kaukana
+
+
 func _build_people() -> void:
 	var lines: Array = []
 	for r: Dictionary in data.roads:
-		if not r.type in ["footway", "cycleway", "pedestrian", "residential", "tertiary"]:
+		if not r.type in ["footway", "cycleway", "pedestrian", "path"]:
 			continue
 		var pts := _pts(r.pts)
-		if pts[0].distance_to(TORI) > 420.0:
+		var mid := pts[pts.size() / 2]
+		var dc := minf(mid.distance_to(TORI), mid.length() + 150.0)
+		if dc > 850.0 or not play_rect().has_point(mid):
 			continue
 		var len := 0.0
 		for i in pts.size() - 1:
 			len += pts[i].distance_to(pts[i + 1])
-		if len > 60.0:
-			lines.append([pts, len, float(r.w) / 2.0 + (0.8 if r.type in ["residential", "tertiary"] else 0.0)])
+		if len < 40.0:
+			continue
+		# Painotus: keskustan viivat useammin (kaksi kertaa listassa).
+		lines.append([pts, len])
+		if dc < 400.0:
+			lines.append([pts, len])
 	lines.shuffle()
-	var shirts := [Color(0.7, 0.15, 0.2), Color(0.15, 0.3, 0.6), Color(0.85, 0.75, 0.3), Color(0.2, 0.5, 0.35), Color(0.5, 0.2, 0.5),
-		Color(0.9, 0.9, 0.88), Color(0.3, 0.3, 0.32)]
-	for k in mini(16, lines.size()):
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1990
+	var n := 0
+	var k := 0
+	while n < PEOPLE_MAX and k < lines.size():
 		var ln: Array = lines[k]
-		var look := {"shirt": shirts[k % shirts.size()], "pants": [Color(0.15, 0.2, 0.4), Color(0.2, 0.2, 0.22), Color(0.45, 0.4, 0.3)][k % 3],
-			"hair": ["Hair_Buzzed", "Hair_Long", "Hair_Buzzed"][k % 3], "hair_color": [Color(0.3, 0.2, 0.1), Color(0.7, 0.6, 0.35), Color(0.15, 0.12, 0.1)][k % 3],
-			"height": _rng.randf_range(1.6, 1.85)}
-		if k % 2 == 1:
-			look["model"] = "female"
-		var ch := Looks.make(self, look)
-		ch.play("Walk", 0.0)
-		_people.append([ch, ln[0], _rng.randf_range(0.0, float(ln[1])), 1.0 if k % 2 == 0 else -1.0, _rng.randf_range(1.1, 1.5), float(ln[1]), float(ln[2])])
+		k += 1
+		var group := 2 if rng.randf() < 0.3 else 1
+		var s0 := rng.randf_range(0.0, float(ln[1]))
+		var dir := 1.0 if rng.randf() < 0.5 else -1.0
+		var spd := rng.randf_range(1.0, 1.45)
+		for g in group:
+			var look := _tori_look(rng, true)
+			if rng.randf() < 0.12:
+				look["height"] = rng.randf_range(1.25, 1.45)  # lapsi
+			var ch := Looks.make(self, look)
+			ch.play("Walk", 0.0)
+			ch.anim.advance(rng.randf())
+			_people.append([ch, ln[0], s0 - g * 0.3, dir, spd, float(ln[1]), 0.45 * (g * 2 - 1) if group == 2 else 0.0])
+			n += 1
+
+
+# --- Autoliikenne -------------------------------------------------------------------------------------------------
+
+## Liikenne katuverkossa (traffic_car.gd setup_graph): autokatujen OSM-pisteet solmuiksi (samat koordinaatit = risteys),
+## autot valitsevat risteyksissä satunnaisen suunnan ja ajavat oikeaa kaistaa. 90-luvun autot ja pakettiautot.
+## Autot ovat top_level: solmut maailmankoordinaateissa, korkeus drive_y:stä (sillan kansi tai maasto).
+const TrafficCar := preload("res://scripts/traffic_car.gd")
+const CARS := 22
+var cars: Array = []
+var _g_nodes: Array[Vector3] = []
+var _g_adj: Array = []
+var _g_fast: Array = []
+signal car_hit
+
+
+func drive_y(x: float, z: float) -> float:
+	var q := Vector2(x, z)
+	for br: Array in _bridges:
+		var a: Vector3 = br[0]
+		var b: Vector3 = br[1]
+		var a2 := Vector2(a.x, a.z)
+		var b2 := Vector2(b.x, b.z)
+		var c := Geometry2D.get_closest_point_to_segment(q, a2, b2)
+		if c.distance_to(q) < float(br[2]) + 0.5:
+			return lerpf(a.y, b.y, a2.distance_to(c) / maxf(a2.distance_to(b2), 0.01))
+	return h(x, z)
+
+
+func _build_traffic() -> void:
+	var idx := {}
+	var nodes_l: Array[Vector2] = []
+	var adj: Array = []
+	var fast: Array = []
+	var pr := play_rect().grow(40.0)
+	var key := func(p: Vector2) -> Vector2i: return Vector2i(roundi(p.x * 2.0), roundi(p.y * 2.0))
+	for r: Dictionary in data.roads:
+		if not r.type in ["trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link",
+				"unclassified", "residential", "living_street"]:
+			continue
+		var pts := _pts(r.pts)
+		var prev := -1
+		var prev_p := Vector2.INF
+		for q in pts:
+			if not pr.has_point(q):
+				prev = -1
+				continue
+			# Pitkät välit tihennetään 25 m:iin, jotta kääntyminen pysyy kaistalla.
+			var seq: Array[Vector2] = []
+			if prev >= 0 and prev_p.distance_to(q) > 25.0:
+				var m := int(prev_p.distance_to(q) / 25.0)
+				for t in range(1, m + 1):
+					seq.append(prev_p.lerp(q, float(t) / (m + 1)))
+			seq.append(q)
+			for sq: Vector2 in seq:
+				var kk: Vector2i = key.call(sq)
+				var id: int
+				if idx.has(kk):
+					id = idx[kk]
+				else:
+					id = nodes_l.size()
+					idx[kk] = id
+					nodes_l.append(sq)
+					adj.append([])
+					fast.append(r.type in ["trunk", "primary", "secondary"])
+				if prev >= 0 and prev != id and not id in adj[prev]:
+					adj[prev].append(id)
+					adj[id].append(prev)
+				prev = id
+			prev_p = q
+	# Suurin yhtenäinen osa (pienet irralliset pätkät pois, ettei auto juutu).
+	var comp := []
+	comp.resize(nodes_l.size())
+	comp.fill(-1)
+	var best_c := -1
+	var best_n := 0
+	var cc := 0
+	for s0 in nodes_l.size():
+		if comp[s0] != -1:
+			continue
+		var stack := [s0]
+		comp[s0] = cc
+		var cnt := 0
+		while not stack.is_empty():
+			var v: int = stack.pop_back()
+			cnt += 1
+			for w: int in adj[v]:
+				if comp[w] == -1:
+					comp[w] = cc
+					stack.append(w)
+		if cnt > best_n:
+			best_n = cnt
+			best_c = cc
+		cc += 1
+	var remap := {}
+	for v in nodes_l.size():
+		if comp[v] == best_c:
+			remap[v] = _g_nodes.size()
+			var gp := to_global(Vector3(nodes_l[v].x, drive_y(nodes_l[v].x, nodes_l[v].y), nodes_l[v].y))
+			_g_nodes.append(gp)
+			_g_fast.append(fast[v])
+	for v in nodes_l.size():
+		if remap.has(v):
+			var a2: Array = []
+			for w: int in adj[v]:
+				if remap.has(w):
+					a2.append(remap[w])
+			_g_adj.append(a2)
+	if _g_nodes.size() < 10:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1994
+	for k in CARS:
+		var car := TrafficCar.new()
+		car.van = rng.randf() < 0.18
+		car.cruise = rng.randf_range(10.0, 13.0)  # 36–47 km/h kaupungissa
+		car.lane = 1.7
+		car.top_level = true
+		car.ground_fn = func(x: float, z: float) -> float:
+			var l := to_local(Vector3(x, 0, z))
+			return to_global(Vector3(l.x, drive_y(l.x, l.z), l.z)).y
+		car.target_fn = func() -> Node3D: return walker if walker != null and walker.visible else null
+		car.hit.connect(func() -> void: car_hit.emit())
+		add_child(car)
+		var start := rng.randi() % _g_nodes.size()
+		# Alku lähelle keskustaa puolelle autoista.
+		if k % 2 == 0:
+			for tries in 40:
+				var c2 := rng.randi() % _g_nodes.size()
+				var lp := to_local(_g_nodes[c2])
+				if Vector2(lp.x, lp.z).distance_to(TORI) < 450.0:
+					start = c2
+					break
+		car.setup_graph(_g_nodes, _g_adj, start, _g_fast)
+		car.global_position = _g_nodes[start]
+		cars.append(car)
+	if B.diag():
+		print("KAJAANI liikenne: %d solmua, %d autoa" % [_g_nodes.size(), cars.size()])
+
+
+## Kaukana olevat hahmot ja autot piiloon ja pois prosessista (animaatio ja liike vievät suoritinta).
+var _cull_t := 0.0
+
+
+func _cull(delta: float) -> void:
+	_cull_t -= delta
+	if _cull_t > 0.0:
+		return
+	_cull_t = 0.4
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var cp := cam.global_position
+	for pe: Array in _people:
+		var ch: Node3D = pe[0]
+		var on := ch.global_position.distance_to(cp) < CULL_R
+		ch.visible = on
+		ch.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	for ch: Node3D in _crowd:
+		var on2 := ch.global_position.distance_to(cp) < CULL_R
+		ch.visible = on2
+		ch.process_mode = Node.PROCESS_MODE_INHERIT if on2 else Node.PROCESS_MODE_DISABLED
+	for car: Node3D in cars:
+		car.visible = car.global_position.distance_to(cp) < CULL_R * 2.0  # ajaa myös piilossa (liikenne kiertää)
 
 
 func _process(delta: float) -> void:
 	if not active:
 		return
+	_cull(delta)
 	for pe: Array in _people:
+		if not (pe[0] as Node3D).visible:
+			pe[2] = fposmod(float(pe[2]) + float(pe[3]) * float(pe[4]) * delta, float(pe[5]))
+			continue
 		var ch: Node3D = pe[0]
 		var s: float = float(pe[2]) + float(pe[3]) * float(pe[4]) * delta
 		if s < 0.0 or s > pe[5]:

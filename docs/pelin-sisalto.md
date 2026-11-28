@@ -255,7 +255,13 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   linja-autoaseman ja Raatikeskuksen paikalla olleen talon ulkoasu (tontit ovat nyt tyhjinä), Kapteenin Kulman talo
   (Kirkkokatu 32 ei ole OSM:ssä; valittu kulmatalo). Talojen kerrosluvut ovat arvioita (OSM:ssä harvoin), samoin värit.
 - **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
-  J = asema, K = Kapteenin Kulma). Kävelijöitä keskustan kaduilla, autoja parkeissa, katuvalot ja kadunnimikyltit.
+  J = asema, K = Kapteenin Kulma). Katuvalot ja kadunnimikyltit.
+- **Ihmiset ja liikenne:** 70 kävelijää jalkakäytävillä ja poluilla (keskustassa tiheämmin, osa pareittain, joukossa
+  lapsia, 90-luvun vaatteet), torin kauppiaat ja asiakkaat sekä 22 liikkuvaa autoa ja pakettiautoa katuverkossa
+  (`traffic_car.gd setup_graph`: OSM-autokatujen pisteet solmuina, risteyksissä satunnainen suunta, oikea kaista,
+  kuski ratissa, sillalla kannen korkeudella). Autot jarruttavat ja tööttäävät jalankulkijalle; kovaa osuessaan auto
+  kaataa pelaajan (kipu, viesti), kaupungissa ei kuolla. Parkeissa seisovat autot. Yli 170 m päässä olevat hahmot
+  piilotetaan ja pysäytetään (suorituskyky).
 - **Sammuminen Kajaanissa:** herätys mökillä ("Santtu haki Vaalan asemalta").
 - Testit: `--scene=kajaani_juna` (koko matka Vaalasta Kajaaniin, baari ja takaisin) ja
   `tools/testit/kajaani_kuvat.tscn` (kartan kuvat ja rakennusaika).

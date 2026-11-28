@@ -131,6 +131,41 @@ func _run() -> void:
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])
+	# Liikenne ja kävelijät: kaupunki käyntiin 6 s ennen katukuvia, sitten autoja ja ihmisiä pitää näkyä.
+	k.active = true
+	for i in 360:
+		await get_tree().process_frame
+	var near_cars := 0
+	for car: Node3D in k.cars:
+		var lp := k.to_local(car.global_position)
+		if Vector2(lp.x, lp.z).distance_to(Vector2(-163, -500)) < 450.0:
+			near_cars += 1
+	print("KAJAANI autoja %d (keskustassa %d), kävelijöitä %d" % [k.cars.size(), near_cars, k._people.size()])
+	if k.cars.size() < 10 or k._people.size() < 30:
+		print("TESTI VIKA liian vähän autoja tai ihmisiä")
+	var c0: Node3D = k.cars[0]
+	var cl := k.to_local(c0.global_position)
+	# Kuva heti (auto liikkuu): keskustassa ajava auto takaviistosta ja lähin kävelijä.
+	var cc0: Node3D = c0
+	for car: Node3D in k.cars:
+		var lp2 := k.to_local(car.global_position)
+		if Vector2(lp2.x, lp2.z).distance_to(Vector2(-163, -500)) < 450.0:
+			cc0 = car
+			break
+	var cb := cc0.global_transform.basis
+	await _shot("liikenne_auto", cc0.global_position + cb.z * 9.0 + cb.x * 3.0 + Vector3(0, 3.0, 0), cc0.global_position + Vector3(0, 1.0, 0), 60.0)
+	var pe0: Node3D = null
+	var pd := INF
+	for pe: Array in k._people:
+		var lp3 := k.to_local((pe[0] as Node3D).global_position)
+		var dd := Vector2(lp3.x, lp3.z).distance_to(Vector2(-250, -560))
+		if dd < pd:
+			pd = dd
+			pe0 = pe[0]
+	if pe0 != null:
+		var pb := pe0.global_transform.basis
+		await _shot("kavelijat", pe0.global_position - pb.z * 5.0 + pb.x * 2.0 + Vector3(0, 1.8, 0), pe0.global_position + Vector3(0, 1.0, 0), 60.0)
+	print("KAJAANI auto 0 paikallinen %s maa %.2f" % [cl, k.drive_y(cl.x, cl.z)])
 	for s in shots:
 		if only != "" and not str(s[0]).contains(only):
 			continue

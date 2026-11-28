@@ -3131,6 +3131,7 @@ func _ensure_kajaani() -> void:
 	kajaani.position = KAJAANI_POS
 	add_child(kajaani)
 	kajaani.acted.connect(_on_kajaani_acted)
+	kajaani.car_hit.connect(_on_kajaani_car_hit)
 	kajaani.visible = false
 	kajaani.process_mode = Node.PROCESS_MODE_DISABLED
 
@@ -3206,6 +3207,17 @@ func _on_kajaani_acted(kind: String) -> void:
 		"linna":
 			tilat.first("kajaanin_linna", 0.3)
 			_show_message("Kajaanin linna. Sanotaan, että linnaa rakennettiin 1604 alkaen ja se räjäytettiin 1716. Messenius istui täällä vankina ja kirjoitti historiaa. Silta kulkee raunioiden yli.", 6.0)
+
+
+## Kajaanin liikenteessä auto osui kovaa (traffic_car.gd hit): kaatuu, kipu ja viesti; ei kuolemaa kaupunkikadulla.
+func _on_kajaani_car_hit() -> void:
+	if state != "in_kajaani" or kajaani.walker.is_stunned():
+		return
+	kajaani.walker.stun(-kajaani.walker.global_transform.basis.z)
+	tilat.add("kipu", -0.3)
+	Sfx.play("punch_heavy", 0.0)
+	_show_message(["Auto tööttäsi ja töytäisi kumoon. Kajaanissa katsotaan ennen kuin astutaan kadulle.",
+		"\"Etkö nää, mihin kävelet!\" kuski huutaa ikkunasta. Polvi on ruvella."].pick_random(), 3.5)
 
 
 ## Kapteenin Kulma kävellen Kajaanin kadulta: sisälle ilman taksia, ulos takaisin kadulle.
