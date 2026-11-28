@@ -2,7 +2,7 @@ extends Node3D
 ## Kajaanin keskustan kartta (scripts/kajaani.gd) kuvina: ylhäältä, asema ja laituri, Kauppatori, Kauppakatu, kirkko,
 ## Raatihuone, linnan rauniot Linnansillalta, joki ja koski sekä kävelijä kadulla. Mittaa rakennusajan ja tarkistaa,
 ## että asema, laituri, juna ja kohteet löytyivät.
-## Ajo: tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn [kansio] [--vain=<nimen osa>]
+## Ajo: tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn [kansio] [--vain=<nimen osa>[,<nimen osa>...]]
 
 const Kajaani := preload("res://scripts/kajaani.gd")
 const B := preload("res://scripts/build.gd")
@@ -199,7 +199,7 @@ func _run() -> void:
 		await _shot("kavelijat", pe0.global_position - pb.z * 5.0 + pb.x * 2.0 + Vector3(0, 1.8, 0), pe0.global_position + Vector3(0, 1.0, 0), 60.0)
 	print("KAJAANI auto 0 paikallinen %s maa %.2f" % [cl, k.drive_y(cl.x, cl.z)])
 	for s in shots:
-		if only != "" and not str(s[0]).contains(only):
+		if not _wanted(str(s[0])):
 			continue
 		await _shot(s[0], s[1], s[2], s[3])
 	# Kävelijä laiturilla (junasta tultu).
@@ -224,3 +224,13 @@ func _shot(name: String, from: Vector3, to: Vector3, fov: float) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")
 	print("KAJAANI_KUVAT kuva " + out + "/" + name + ".png")
+
+
+## Kuvan nimi --vain-suodattimen mukaan (pilkuilla erotetut nimen osat, mikä tahansa riittää).
+func _wanted(n: String) -> bool:
+	if only == "":
+		return true
+	for o in only.split(","):
+		if o != "" and n.contains(o):
+			return true
+	return false
