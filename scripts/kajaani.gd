@@ -43,40 +43,66 @@ const MILL := Vector2(-2503.0, -1545.0)
 const SIGNS := {
 	571430612: ["KAJAANIN KAUPUNGINTALO", Color(0.15, 0.2, 0.35), Color(0.95, 0.95, 0.9)],
 	516817389: ["KAINUUN MUSEO", Color(0.3, 0.22, 0.15), Color(0.95, 0.9, 0.8)],
-	121529266: ["KAJAANIN KAUPUNGINKIRJASTO", Color(0.15, 0.3, 0.25), Color(0.95, 0.95, 0.9)],
 }
 ## Talokohtainen ulkoasu lähteiden mukaan (OSM-tunniste -> ohitukset): "col" seinän väri, "kind" materiaali (WOOD,
 ## BOARD, BRICK, PLASTER, CONCRETE), "levels" kerrokset, "flat" tasakatto, "shop" näyteikkunat, "awn" markiisin väri
-## (AWNINGS-indeksi), "win_levels" monessako alimmassa kerroksessa on ikkunat. Lähteet docs/pelin-sisalto.md.
+## (AWNINGS-indeksi, -1 = ei markiiseja), "awn_y" markiisien korkeus, "win_levels" monessako alimmassa kerroksessa
+## on ikkunat. Lähteet docs/pelin-sisalto.md.
 const BUILDING_LOOKS := {
 	# Seurahuone, Kauppakatu 11 (Eino Pitkänen 1945): valkoinen 4-kerroksinen funkis, tasakatto (kuva 2021).
 	37901713: {"col": Color(0.94, 0.94, 0.91), "kind": PLASTER, "levels": 4, "flat": true, "shop": true},
 	# Hotelli Valjus, Kauppakatu 20 (kuva 1989): vaalea profiilipelti, ylin kerros ilman ikkunoita, 2. kerroksessa
 	# mustat ROSIS CLUB -markiisit, katutasossa näyteikkunat.
-	706391238: {"col": Color(0.84, 0.85, 0.84), "kind": BOARD, "levels": 3, "win_levels": 2, "flat": true, "shop": true, "awn": 0},
+	706391238: {"col": Color(0.84, 0.85, 0.84), "kind": BOARD, "levels": 3, "win_levels": 2, "flat": true, "shop": true, "awn": 0, "awn_y": 6.1},
 	# Hotelli Kajanus, Koskikatu 3 (1986): beige tiili, 4 kerrosta, tasakatto (kuvat 2022 ja 2024).
-	173780332: {"col": Color(0.84, 0.74, 0.56), "kind": BRICK, "levels": 4, "flat": true},
+	173780332: {"col": Color(0.9, 0.81, 0.62), "kind": BRICK, "levels": 4, "flat": true},
 	# Kauppakatu 21 (Valde Aulanko 1939, hotelli-ravintola ja liiketalo): valkoinen funkis, tasakatto (kuva 2014).
 	232773152: {"col": Color(0.93, 0.93, 0.9), "kind": PLASTER, "flat": true},
 	232773031: {"col": Color(0.93, 0.93, 0.9), "kind": PLASTER, "flat": true},
 	# Kauppakatu 24, Wuoren kirjakauppa (kuva 1989): valkoinen klinkkerijulkisivu, näyteikkunat.
-	233176822: {"col": Color(0.92, 0.92, 0.89), "kind": BRICK, "levels": 4, "flat": true, "shop": true},
+	233176822: {"col": Color(0.92, 0.92, 0.89), "kind": BRICK, "levels": 3, "flat": true, "shop": true, "awn": -1},
+	# Kauppakatu 26, Wuoren naapuri luoteeseen (kuvat 1989): okrankeltainen 2-kerroksinen, ruskeat ikkunanpuitteet,
+	# punavalkoiset markiisit. Pohja on OSM:n nykyinen (talo on voinut vaihtua).
+	37901712: {"col": Color(0.86, 0.72, 0.42), "kind": PLASTER, "levels": 2, "flat": true, "shop": true, "awn": 1},
+	# Anttila, Kauppakatu 5 (Heps 1978 -> Anttila -2016; kuvat 2008 ja 2014): 2 kerrosta, harmaa metallikasetti,
+	# katutasossa lasinauha.
+	232553552: {"col": Color(0.82, 0.84, 0.86), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1},
+	# Kainuun Kansanpirtti, Linnankatu 2 (Kino Sisu 1981–2003): okra rappaus, 2 kerrosta, satulakatto (kuva 2025).
+	670307938: {"col": Color(0.86, 0.76, 0.52), "kind": PLASTER, "levels": 2, "flat": false},
 }
 ## Julkisivun kyltit (OSM-tunniste -> lista): {"text", "bg", "fg", "style": "lauta" (oven tai näyteikkunoiden yllä),
 ## "pysty" (seinästä ulkoneva pystykyltti) tai "katto" (iso kyltti räystäällä), "katu": seinä, jonka edessä on tämä
 ## katu (muuten oven seinä), "x": siirto seinän suunnassa (m), "y": korkeus talon alareunasta (m), "koko", "font"}.
 const FACADE_SIGNS := {
-	37901713: [{"text": "SEURAHUONE", "bg": Color(0.55, 0.08, 0.1), "fg": Color(1.0, 0.92, 0.7), "katu": "Kauppakatu"}],
+	37901713: [{"text": "SEURAHUONE", "bg": Color(0.55, 0.08, 0.1), "fg": Color(1.0, 0.92, 0.7), "katu": "Kauppakatu", "koko": 0.7, "font": 120}],
 	# Valjus 1989 kuvan mukaan: sininen "hotelli VALJUS" räystäällä, pystykyltti APTEEKKI, otsalaudoissa punaiset
 	# "Vaatehuone" ja "APTEEKKI", toisen kerroksen markiiseissa ROSIS CLUB.
 	706391238: [
 		{"text": "hotelli VALJUS", "bg": Color(0.86, 0.87, 0.86), "fg": Color(0.12, 0.25, 0.62), "style": "katto", "katu": "Kauppakatu", "x": 7.0},
 		{"text": "APTEEKKI", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.8, 0.1, 0.1), "style": "pysty", "katu": "Kauppakatu", "x": 3.0},
-		{"text": "Vaatehuone", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.8, 0.1, 0.1), "katu": "Kauppakatu", "x": -9.0, "y": 3.3, "font": 100},
-		{"text": "APTEEKKI", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.8, 0.1, 0.1), "katu": "Kauppakatu", "x": 4.5, "y": 3.3},
-		{"text": "ROSIS CLUB", "bg": Color(0.06, 0.06, 0.07), "fg": Color(0.97, 0.97, 0.97), "katu": "Kauppakatu", "x": -2.0, "y": 6.6, "koko": 0.32, "font": 60},
+		{"text": "Vaatehuone", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.8, 0.1, 0.1), "katu": "Kauppakatu", "x": -9.0, "y": 3.0, "koko": 0.6, "font": 130},
+		{"text": "APTEEKKI", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.8, 0.1, 0.1), "katu": "Kauppakatu", "x": 5.0, "y": 3.0, "koko": 0.55, "font": 110},
+		{"text": "ROSIS CLUB", "bg": Color(0.06, 0.06, 0.07), "fg": Color(0.97, 0.97, 0.97), "katu": "Kauppakatu", "x": -2.0, "y": 6.75, "koko": 0.4, "font": 80},
 	],
-	233176822: [{"text": "WUOREN KIRJAKAUPPA", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu"}],
+	233176822: [{"text": "WUOREN KIRJAKAUPPA", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "y": 3.0, "koko": 0.6, "font": 120}],
+	# Kauppakatu 26 (kuvat 1989): pystykyltti SUUTARI, otsalaudat SUUTARI-ESKO ja KIOSKI · GRILLI, Matto-Pekan kyltti.
+	37901712: [
+		{"text": "SUUTARI", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "style": "pysty", "katu": "Kauppakatu", "x": 6.0},
+		{"text": "SUUTARI-ESKO", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "x": 3.0, "y": 3.5, "font": 90},
+		{"text": "KIOSKI · GRILLI", "bg": Color(0.78, 0.1, 0.1), "fg": Color(0.98, 0.98, 0.98), "katu": "Kauppakatu", "x": -5.0, "y": 3.5, "font": 90},
+		{"text": "MATTO-PEKKA", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.78, 0.1, 0.1), "katu": "Kauppakatu", "x": -6.0, "y": 4.6, "koko": 0.3, "font": 50},
+	],
+	# Anttila (kuvat 2008–2014): punaiset ANTTILA-kirjaimet torin puolella, A-logo katolla. 90-luvun kyltin asu arvio.
+	232553552: [
+		{"text": "ANTTILA", "bg": Color(0.82, 0.84, 0.86), "fg": Color(0.82, 0.08, 0.1), "katu": "Lönnrotinkatu", "y": 5.0, "koko": 1.3, "font": 240},
+		{"text": "A", "bg": Color(0.82, 0.08, 0.1), "fg": Color(0.98, 0.98, 0.98), "style": "katto", "katu": "Lönnrotinkatu", "x": 12.0},
+	],
+	# Pääkirjasto, jonka salissa toimi Kino Kalevala 1986–1998.
+	121529266: [
+		{"text": "KAJAANIN KAUPUNGINKIRJASTO", "bg": Color(0.15, 0.3, 0.25), "fg": Color(0.95, 0.95, 0.9), "y": 4.2, "koko": 0.6, "font": 100},
+		{"text": "KINO KALEVALA", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "x": 7.0, "y": 3.0, "koko": 0.5, "font": 100},
+	],
+	670307938: [{"text": "KINO SISU", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "koko": 0.6, "font": 120}],
 }
 const POI_SIGNS := {
 	"Kajaanin kaupunginteatteri": ["KAJAANIN KAUPUNGINTEATTERI", Color(0.12, 0.12, 0.14), Color(0.95, 0.8, 0.3)],
@@ -1132,11 +1158,10 @@ func _gable(obb: Dictionary, y: float, rise: float, col: Color, wall_col: Color,
 
 
 var _awnings: Array = [[], [], [], [], []]  # markiisit väreittäin (AWNINGS-indeksi; 4 = raidan valkoinen)
-var _shop_edge: Array = []  # viimeisimmän talon näyteikkunaseinä [keskipiste, ulos, pituus]
 
 
-func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, shop: bool, door: Vector2, size := Vector2.ONE, awn := 0) -> void:
-	_shop_edge = []
+func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, shop: bool, door: Vector2, size := Vector2.ONE, awn := 0,
+		awn_y := 3.05) -> void:
 	var c := Vector2.ZERO
 	for p in pts:
 		c += p
@@ -1157,14 +1182,13 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 		for lv in levels:
 			if shop and lv == 0 and L > 8.0 and float(nearest_street((a + b) / 2.0 + out * 1.0, true)[2]) < 12.0:
 				var m := int(L / 3.2)
-				if _shop_edge.is_empty() or L > float(_shop_edge[2]):
-					_shop_edge = [(a + b) / 2.0, out, L]
 				for w in m:
 					var q := a + dir * (L * (w + 0.5) / m) + out * 0.04
 					# Markiisi näyteikkunan yllä (1989 kuvat): kalteva kangas 1,3 m ulos; raidallisessa joka toinen valkoinen.
 					var ab := Basis(Vector3.UP, atan2(out.x, out.y)) * Basis(Vector3.RIGHT, deg_to_rad(22.0))
-					var ap := Vector3(q.x, y0 + 3.05, q.y) + Vector3(out.x, 0, out.y) * 0.62
-					(_awnings[4 if awn == 1 and w % 2 == 1 else awn] as Array).append(Transform3D(ab, ap))
+					var ap := Vector3(q.x, y0 + awn_y, q.y) + Vector3(out.x, 0, out.y) * 0.62
+					if awn >= 0:
+						(_awnings[4 if awn == 1 and w % 2 == 1 else awn] as Array).append(Transform3D(ab, ap))
 					if q.distance_to(door) < 1.6:
 						continue
 					var sb := Basis(Vector3.UP, atan2(out.x, out.y))
@@ -1340,7 +1364,8 @@ func _build_buildings() -> void:
 		var shop: bool = core and not house and levels >= 2 and type in ["yes", "commercial", "retail", "apartments", "office"] \
 				and float(nearest_street(dm + dout * 1.0, true)[2]) < 12.0
 		shop = bool(lk.get("shop", shop))
-		_windows(pts, base + 0.25, int(lk.get("win_levels", levels)), storey, shop, door[0], Vector2(1.0, 1.0) if not small else Vector2(0.7, 0.7), int(lk.get("awn", absi(id) % 4)))
+		_windows(pts, base + 0.25, int(lk.get("win_levels", levels)), storey, shop, door[0], Vector2(1.0, 1.0) if not small else Vector2(0.7, 0.7),
+			int(lk.get("awn", absi(id) % 4)), float(lk.get("awn_y", 3.05)))
 		var roof_col: Color = [Color(0.2, 0.2, 0.22), Color(0.45, 0.15, 0.1), Color(0.3, 0.31, 0.33), Color(0.24, 0.3, 0.26)][int(r0 * 4.0) % 4]
 		if gable:
 			var obb := _obb(pts)
@@ -1361,56 +1386,13 @@ func _build_buildings() -> void:
 				_facade_sign(pts, door, base, top, spec)
 		elif SIGNS.has(id):
 			_sign_on(door, base, top, SIGNS[id])
-		elif shop:
-			_shopfront(door, base, top, id)
 	_finish_buildings()
 
 
-## Kauppakadun ja keskustan liiketalojen kadunpuoli 1989 valokuvien mukaan (Wikimedia Commons, Kospo75): markiisit
-## (musta, punavalkoinen raita, vihreä, sininen) näyteikkunoiden yllä ja liikkeiden kyltit. Kylttien nimet ovat
-## kuvista (Wuoren kirjakauppa, SYP, Yhdyspankki, Suutari-Esko, Matto-Pekka, Texman, Säästömarket, City Bingo...);
-## paikat Kauppakadulla on arvioitu (Wuoren kirjakauppa Kauppakatu 24 ja Hotelli Valjus OSM:stä), ks. docs.
-const SHOP_SIGNS := [
-	["SYP", Color(0.97, 0.97, 0.95), Color(0.1, 0.45, 0.25)],
-	["YHDYSPANKKI", Color(0.97, 0.97, 0.95), Color(0.1, 0.45, 0.25)],
-	["SUUTARI-ESKO", Color(0.97, 0.97, 0.95), Color(0.1, 0.1, 0.12)],
-	["MATTO-PEKKA · GRILLI", Color(0.8, 0.1, 0.1), Color(1, 1, 1)],
-	["TEXMAN", Color(0.15, 0.3, 0.65), Color(1, 1, 1)],
-	["SÄÄSTÖMARKET", Color(0.95, 0.85, 0.2), Color(0.1, 0.2, 0.5)],
-	["CITY BINGO", Color(0.15, 0.3, 0.65), Color(0.98, 0.85, 0.2)],
-	["INSTRUMENTARIUM", Color(0.97, 0.97, 0.95), Color(0.2, 0.3, 0.55)],
-	["SÄÄSTÖPANKKI", Color(0.97, 0.97, 0.95), Color(0.75, 0.1, 0.1)],
-	["OSUUSKAUPPA MAAKUNTA", Color(0.1, 0.4, 0.25), Color(1, 1, 1)],
-	["PARTURI-KAMPAAMO", Color(0.97, 0.97, 0.95), Color(0.1, 0.1, 0.12)],
-	["KUKKAKAUPPA", Color(0.2, 0.5, 0.25), Color(1, 1, 1)],
-	["KELLOSEPPÄ", Color(0.1, 0.1, 0.12), Color(0.95, 0.85, 0.5)],
-	["KAHVILA", Color(0.55, 0.25, 0.12), Color(1.0, 0.92, 0.75)],
-]
+## Liiketalojen markiisit (musta, punavalkoinen raita, vihreä, sininen) näyteikkunoiden yllä 1989 kuvien mukaan.
+## Liikkeiden kyltit vain taloihin, joiden liike on lähteistä varmistettu (FACADE_SIGNS); arvattuja paikkoja ei ole.
 const AWNINGS := [[Color(0.08, 0.08, 0.09), Color(0.08, 0.08, 0.09)], [Color(0.75, 0.1, 0.1), Color(0.96, 0.96, 0.94)],
 	[Color(0.12, 0.4, 0.22), Color(0.12, 0.4, 0.22)], [Color(0.15, 0.25, 0.55), Color(0.92, 0.92, 0.9)]]
-const WUORI_ID := 233176822  # Kauppakatu 24
-var _shop_i := 0
-
-
-func _shopfront(door: Array, base: float, top: float, id: int) -> void:
-	if _shop_edge.is_empty():
-		return
-	var m: Vector2 = _shop_edge[0]
-	var out: Vector2 = _shop_edge[1]
-	var yaw := atan2(out.x, out.y)
-	var spec: Array
-	if id == WUORI_ID:
-		spec = ["WUOREN KIRJAKAUPPA", Color(0.97, 0.97, 0.95), Color(0.08, 0.08, 0.1)]
-	else:
-		if _shop_i >= SHOP_SIGNS.size() or nearest_street(m + out * 4.0, true)[1] != "Kauppakatu":
-			return
-		spec = SHOP_SIGNS[_shop_i]
-		_shop_i += 1
-	var plate := B.sign_plate(self, spec[0], spec[1], spec[2], 0.4, 70)
-	plate.position = Vector3(m.x, minf(base + 4.0, top - 0.4), m.y) + Vector3(out.x, 0, out.y) * 0.12
-	plate.rotation.y = yaw
-
-
 func _sign_on(door: Array, base: float, top: float, spec: Array) -> void:
 	var plate := B.sign_plate(self, spec[0], spec[1], spec[2], 0.5, 80)
 	var m: Vector2 = door[0]
@@ -3008,18 +2990,20 @@ var legend_places: Array = []  # [nimi ja kuvaus, paikka (paikallinen, maan taso
 
 
 # --- Legendaariset paikat ----------------------------------------------------------------------------------------
-## 80–90-luvun Kajaanin legendaariset liikkeet, joiden paikka ja toiminta 90-luvulla on lähteistä varma (Kajaanin
-## kulttuuriympäristöselvitys 2017, Visit Kajaani, Yle, Kaleva, Fonecta). Kyltti vain, jos liike oli oikeasti siellä;
-## ei tarinoita eikä E-kohteita. Seurahuoneen ja Hotelli Valjuksen kyltit tulevat SIGNS/POI_SIGNS-tauluista (1989 kuvat).
-## Pois jätetyt (paikka tai ulkoasu epävarma, forumimuistot): Domino, Pitkä Taneli, Kruunun Grilli, Night Valjus,
-## Kajanuksen yökerhon kyltti, Anttila, Mantan Grilli ja Hupari.
+## 80–90-luvun Kajaanin legendaariset paikat, joiden paikka ja toiminta 90-luvulla on lähteistä varma (Yle, Kaleva,
+## Wikipedia, Commons-kuvat 1989, RKY ja kulttuuriympäristöselvitys 2017; ks. docs/pelin-sisalto.md). Ei tarinoita eikä
+## E-kohteita. Julkisivut ja kyltit: BUILDING_LOOKS ja FACADE_SIGNS; tämä lista antaa esittelyvideolle paikat ja
+## Pekka Heikkisen kyltin (leipomorakennus Välikatu 7 purettiin palon jälkeen 2018, joten kyltti on Välikadun ja
+## Koivukoskenkadun kulman talossa). Hupari: _build_hupari. Pois (paikka tai 90-luvun toiminta epävarma): Domino,
+## Pitkä Taneli, Monttu/Harlekiini, Black Horse, Marilyn/Vanha Välskäri, Brahen tupa, Puubaari, Kruunun Grilli,
+## Mantan Grilli, Hesburger (avausvuosi), Sokos (90-luvun paikka), linja-autoasema (osoite vain yhdestä lähteestä).
 const LEGENDS := [
 	{"id": "seurahuone", "bld": 37901713, "nimi": "Seurahuone"},
 	{"id": "valjus", "poi": "Original Sokos Hotel Valjus", "nimi": "Hotelli Valjus"},
 	{"id": "pekkis", "poi": "Leipomon Historia", "nimi": "Pekka Heikkisen leipomo", "kyltti": "PEKKA HEIKKINEN\nLEIPOMO · KAHVILA",
 		"bg": Color(0.95, 0.92, 0.82), "fg": Color(0.45, 0.2, 0.1)},
-	{"id": "hesburger", "bld": 264416741, "nimi": "Hesburger, Sissikatu", "kyltti": "HESBURGER",
-		"bg": Color(0.85, 0.1, 0.1), "fg": Color(1.0, 0.9, 0.2)},
+	{"id": "anttila", "bld": 232553552, "nimi": "Anttila"},
+	{"id": "kino_sisu", "bld": 670307938, "nimi": "Kino Sisu (Kansanpirtti)"},
 ]
 
 

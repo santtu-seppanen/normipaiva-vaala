@@ -138,19 +138,21 @@ func _run() -> void:
 		var cpos := lpos + lout * 11.0 + lout.cross(Vector3.UP) * 3.0
 		shots.append(["liike_" + str(lp[0]).split(" ")[0].to_lower(), Vector3(cpos.x, k.h(cpos.x, cpos.z) + 2.2, cpos.z), Vector3(lpos.x, k.h(lpos.x, lpos.z) + 3.0, lpos.z), 60.0])
 	# Julkisivut (BUILDING_LOOKS ja FACADE_SIGNS): kadun puolelta 16 m päästä.
-	for fid: int in [37901713, 706391238, 173780332, 233176822, 232773152]:
+	for fe: Array in [[37901713, "Kauppakatu"], [706391238, "Kauppakatu"], [173780332, ""], [233176822, "Kauppakatu"], [232773152, "Kauppakatu"],
+			[37901712, "Kauppakatu"], [232553552, "Lönnrotinkatu"], [670307938, ""], [121529266, ""]]:
+		var fid: int = fe[0]
 		var bi: int = k._bld_ids.find(fid)
 		if bi < 0:
 			print("TESTI VIKA julkisivun talo puuttuu: %d" % fid)
 			continue
 		var poly: PackedVector2Array = k._bld_polys[bi]
-		var e: Array = k._edge_facing(poly, "Kauppakatu")
+		var e: Array = k._edge_facing(poly, fe[1]) if fe[1] != "" else []
 		if e.is_empty():
 			var dr: Array = k._door_for(poly, 0.0)
 			e = [dr[0], dr[1], 10.0]
 		var em: Vector2 = e[0]
 		var eo: Vector2 = e[1]
-		var cp := em + eo * 18.0 + eo.orthogonal() * 4.0
+		var cp := em + eo * (11.0 if fid == 37901712 else 18.0) + eo.orthogonal() * 4.0
 		shots.append(["julkisivu_%d" % fid, Vector3(cp.x, k.h(cp.x, cp.y) + 2.5, cp.y), Vector3(em.x, k.h(em.x, em.y) + 5.0, em.y), 65.0])
 	for lp: Array in k.legend_places:
 		if lp[0] == "Hupari":
