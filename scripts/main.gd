@@ -3204,9 +3204,6 @@ func _on_kajaani_acted(kind: String) -> void:
 			_show_message("Kajaanin kirkko, 1896. Puinen pitkäkirkko ja hoikka torni: kaupungin korkein kohta joen rannalla.", 4.5)
 		"raatihuone":
 			_show_message("Raatihuone, Engelin piirtämä 1831. Kaupungin vanhin talo, keltainen ja kellotornillinen.", 4.5)
-		_ when kind.begins_with("liike_"):
-			tilat.first("kajaani_legendat", 0.1)
-			_show_message(kajaani.legend_text(kind), 6.0)
 		"linna":
 			tilat.first("kajaanin_linna", 0.3)
 			_show_message("Kajaanin linna. Sanotaan, että linnaa rakennettiin 1604 alkaen ja se räjäytettiin 1716. Messenius istui täällä vankina ja kirjoitti historiaa. Silta kulkee raunioiden yli.", 6.0)
