@@ -68,6 +68,9 @@ func run() -> void:
 	main._ensure_mopo_trip()
 	main.mopo_trip.ensure_built()
 	var vl: Node3D = main.mopo_trip.vaala
+	# Kaksi karttaa: Vaalan kartta näkyviin (piilossa olevan kartan istujat eivät ole puussa näkyvissä). Pelaaja mopolla
+	# Vaalaan (main.gd _test_mopo), ettei sync_world vaihda takaisin: jalan kävelijä pysyy mökin kävelyalueella.
+	main._test_mopo("vaala")
 	vl.set_lava_live(true)  # bändi, yleisö ja pihan väki rakennetaan vasta tanssien alkaessa
 	for n in ["_lava_outside", "_lava_crowd", "_kokko_people", "_kokko"]:
 		var g: Node3D = vl.get(n)
@@ -78,7 +81,10 @@ func run() -> void:
 	await _wait(10)
 	var found := []
 	_sitters(vl, found)
-	print("ASENTO vaala: %d istujaa" % found.size())
+	print("ASENTO vaala: %d istujaa (kartta %s, näkyy %s, ryhmät %s)" % [found.size(), main.mopo_trip.alue, vl.is_visible_in_tree(),
+		["_lava_outside", "_lava_crowd", "_kokko_people", "_kokko"].map(func(n: String) -> String:
+			var g: Node3D = vl.get(n)
+			return "%s:%s" % [n, "-" if g == null else str(g.get_child_count())])])
 	for ch in found:
 		await _wait(6)
 		_cam.current = true

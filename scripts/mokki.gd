@@ -43,7 +43,7 @@ const KAISUA_HOUSE := "1074444651"  # Kaisuan päärakennus: oma malli (kaisua.g
 const KAISUA_YARD := [[Vector2(-213.0, 121.0), 25.0], [Vector2(-236.0, 104.0), 7.0], [Vector2(-186.0, 104.0), 10.0]]
 ## Kolmas ympyrä: Neittävän kylätie (Neittäväntie, asfaltti, kulkee poikittain Kaisuantien päässä 300 m Kaisuan takana, ja
 ## Mökkiperäntien alku). OSM:n tiet ovat siellä oikeilla paikoillaan; laserkeilattu metsä riittää tiheänä x -650:een asti.
-const SHARED_ROADS_REV := 7  # nosta, kun _build_shared_roads:n nauhojen muoto (leveys, nosto, materiaali) muuttuu
+const SHARED_ROADS_REV := 8  # nosta, kun _build_shared_roads:n nauhojen muoto (leveys, nosto, materiaali) muuttuu
 const WALK_ZONES := [[Vector2(0.0, 90.0), 210.0], [Vector2(-370.0, 40.0), 260.0], [Vector2(-680.0, 100.0), 240.0]]
 ## Oikea Neittävä 1:1 karttaa vastaavana (maasto, metsä, tiet ja rakennukset leivotaan mökin aineistosta, mutta alue on
 ## Vaalan tilaa eikä kävelyaluetta): Uutelanperäntie ja Neittäväntie kunnes tie liittyy tiivistettyyn Vaalan reittiin kohdassa
@@ -1381,6 +1381,8 @@ func _ground_body(g: Dictionary) -> void:
 
 ## Maaston myötäinen nauha (tie, puro) murtoviivaa pitkin (mesh; _build_waters_and_roads tekee solmut).
 func _strip_mesh(pts: PackedVector2Array, half_w: float, lift: float, on_world := false) -> ArrayMesh:
+	if on_world and shared != null:
+		return _strip_mesh_conform(pts, half_w, lift)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Maailmassa (Vaalan maasto) nauhaan tulee poikkisuuntaisia rivejä: maasto on 4 m ruuduissa, joten pelkkä reunapisteiden
@@ -1400,6 +1402,50 @@ func _strip_mesh(pts: PackedVector2Array, half_w: float, lift: float, on_world :
 				for v in [p0 + nrm * l1, p1 + nrm * l1, p1 + nrm * l0, p0 + nrm * l1, p1 + nrm * l0, p0 + nrm * l0]:
 					st.add_vertex(Vector3(v.x, (ground_h(v.x, v.y) if on_world else h(v.x, v.y)) + lift, v.y))
 	st.generate_normals()
+	return st.commit()
+
+
+## Nauha jaetun maailman maastoon sovitettuna kuten Vaalan _ribbon: kolmiot leikataan karttakehyksessä maastoruudukon
+## viivoilla (Terrain.conform_tri), joten nauha on joka kohdassa tasan lift metriä maaston yllä. Pelkät pistekorkeudet
+## (1,5 m välein) jättivät nauhan rinteen taitteissa jopa 6 cm maan alle.
+func _strip_mesh_conform(pts: PackedVector2Array, half_w: float, lift: float) -> ArrayMesh:
+	var org := Vector2(shared._x0, shared._z0)
+	var cell: float = shared._cell
+	var base := _base()
+	var out := PackedVector3Array()
+	for k in pts.size() - 1:
+		var a := pts[k]
+		var b := pts[k + 1]
+		if a.distance_to(b) < 0.01:
+			continue
+		var nrm := (b - a).normalized().orthogonal() * half_w
+		var q := [to_map2(a + nrm), to_map2(b + nrm), to_map2(b - nrm), to_map2(a - nrm)]
+		for tri in [[0, 1, 2], [0, 2, 3]]:
+			Terrain.conform_tri(Vector3(q[tri[0]].x, 0, q[tri[0]].y), Vector3(q[tri[1]].x, 0, q[tri[1]].y),
+				Vector3(q[tri[2]].x, 0, q[tri[2]].y), out, org, cell)
+		if k > 0:
+			# Mutkan ulkokulma: kiekko pisteen ympärille (kuten _ribbon), ettei kulmaan jää rakoa.
+			var c := to_map2(a)
+			for i in 8:
+				var a0 := TAU * i / 8.0
+				var a1 := TAU * (i + 1) / 8.0
+				Terrain.conform_tri(Vector3(c.x, 0, c.y), Vector3(c.x + cos(a1) * half_w, 0, c.y + sin(a1) * half_w),
+					Vector3(c.x + cos(a0) * half_w, 0, c.y + sin(a0) * half_w), out, org, cell)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	for t in range(0, out.size() - 2, 3):
+		# Kiertosuunta kuten _ribbon (ylhäältä myötäpäivään, ristitulon y < 0); kiekon kolmiot käännetään tarvittaessa.
+		var p0 := out[t]
+		var p1 := out[t + 1]
+		var p2 := out[t + 2]
+		if (p1 - p0).cross(p2 - p0).y > 0.0:
+			var tmp := p1
+			p1 = p2
+			p2 = tmp
+		for v in [p0, p1, p2]:
+			var l := to_local2(Vector2(v.x, v.z))
+			st.add_vertex(Vector3(l.x, shared.h(v.x, v.z) - base + lift, l.y))
 	return st.commit()
 
 
@@ -1682,7 +1728,7 @@ func _build_shared_roads() -> void:
 	mats["asphalt"] = _ground_mat(Color(0.2, 0.2, 0.21), Color(0.3, 0.3, 0.31), 0.1, 1.5)
 	# Avaimeen myös reitti (_off_route jättää reitin kohdat pois): Neittävän kartan päätie jatkuu rajalle B.
 	var key := "z%d/%d/%d" % [GROUND_CACHE_VERSION, hash(data), hash([WALK_ZONES, REAL_RECTS, SHARED_ROADS_REV,
-		hash(shared.road) if shared != null else 0])]
+		hash(shared.road) if shared != null else 0, hash(shared._h) if shared != null else 0])]  # nauhat seuraavat maastoa
 	var strips: Array = MeshBundle.load_dict("mokki_tiet_yhteinen", key).get("strips", [])
 	if strips.is_empty():
 		var lines: Array = []  # [pisteet (paikallinen), puoli leveys, nostoa, materiaali]
@@ -1693,10 +1739,12 @@ func _build_shared_roads() -> void:
 				"tertiary", "secondary":
 					for piece in _off_route(r.pts):  # Neittäväntie: asfalttia; reitti (Vaalan nauha) kulkee sen itäosaa
 						lines.append([piece, 3.2, 0.08, "asphalt"])
+				# Sora Vaalan soran tasolle (LIFT_GRAVEL 0,04: sama materiaali, ei näkyvää kerrosta) ja polku sen alle:
+				# päätien asfaltti (LIFT_ASPHALT 0,045) jää risteyksissä päälle, eikä sora katkaise sitä.
 				"path", "footway":
-					lines.append([r.pts, 0.6, 0.05, "gravel"])
+					lines.append([r.pts, 0.6, 0.035, "gravel"])
 				_:
-					lines.append([r.pts, 2.6 if r.type == "unclassified" else (1.4 if r.type == "service" else 1.8), 0.06, "gravel"])
+					lines.append([r.pts, 2.6 if r.type == "unclassified" else (1.4 if r.type == "service" else 1.8), 0.04, "gravel"])
 		for ln in lines:
 			for run in zone_runs(ln[0]):
 				strips.append([_strip_mesh(run, ln[1], ln[2], true), ln[3]])
@@ -2262,20 +2310,24 @@ func _build_yard_extras() -> void:
 		"color_a": Color(0.53, 0.47, 0.37), "color_b": Color(0.64, 0.57, 0.45), "scale": 0.08,
 		"fine_scale": 1.1, "bump": 0.6, "roughness_v": 1.0, "stripes": 0.0,
 	})
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_normal(Vector3.UP)
 	var a := Vector2(RIDE_LOCAL.x, RIDE_LOCAL.z)
 	var b := Vector2(1.0, -4.5)  # mökin takaseinälle (pysäköinti mökin takana, kuten drone-kuvassa)
-	var n := (b - a).normalized().orthogonal() * 1.6
-	var segs := 10
-	for s in segs:
-		var p0 := a.lerp(b, float(s) / segs)
-		var p1 := a.lerp(b, float(s + 1) / segs)
-		for v in [p0 + n, p1 + n, p1 - n, p0 + n, p1 - n, p0 - n]:
-			st.add_vertex(Vector3(v.x, h(v.x, v.y) + 0.04, v.y))  # maaston myötäinen sora
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	if shared != null:
+		# Jaetun maailman maastoon sovitettuna (mökin oma h() poikkeaa leivotusta maastosta: sora oli 6 cm maan alla).
+		mi.mesh = _strip_mesh(PackedVector2Array([a, b]), 1.6, 0.04, true)
+	else:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_normal(Vector3.UP)
+		var n := (b - a).normalized().orthogonal() * 1.6
+		var segs := 10
+		for s in segs:
+			var p0 := a.lerp(b, float(s) / segs)
+			var p1 := a.lerp(b, float(s + 1) / segs)
+			for v in [p0 + n, p1 + n, p1 - n, p0 + n, p1 - n, p0 - n]:
+				st.add_vertex(Vector3(v.x, h(v.x, v.y) + 0.04, v.y))  # maaston myötäinen sora
+		mi.mesh = st.commit()
 	mi.material_override = road_mat
 	mi.set_meta("ground", true)
 	add_child(mi)

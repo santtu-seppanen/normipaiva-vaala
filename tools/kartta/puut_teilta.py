@@ -179,8 +179,8 @@ def site_tracks(k, to_local):
     return out
 
 
-def vaala_segments():
-    d = json.load(open(VAALA_ROAD, encoding="utf-8"))
+def vaala_segments(road_path=VAALA_ROAD):
+    d = json.load(open(road_path, encoding="utf-8"))
     road = d["road"]  # [x, y, z, s, puolileveys, ...]
     segs = [((road[i][0], road[i][2]), (road[i + 1][0], road[i + 1][2]), road[i][4]) for i in range(len(road) - 1)]
     for br in d["branches"]:
@@ -231,16 +231,22 @@ def filter_mokki():
     filter_file(MOKKI_TREES, mokki_segments(), "mökki")
 
 
-def filter_vaala():
-    parkings = json.load(open(VAALA_ROAD, encoding="utf-8")).get("parkings", [])
-    filter_file(VAALA_TREES, vaala_segments(), "Vaala", parkings)
+def filter_vaala(road_path=VAALA_ROAD, trees_path=VAALA_TREES):
+    """Vaalan puut pois teiltä (oletus assets/vaala; 1:1-kartta: assets/vaala/yksi, --yksi)."""
+    parkings = json.load(open(road_path, encoding="utf-8")).get("parkings", [])
+    filter_file(trees_path, vaala_segments(road_path), "Vaala", parkings)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mokki", action="store_true")
     ap.add_argument("--vaala", action="store_true")
+    ap.add_argument("--yksi", action="store_true", help="Vaalan 1:1-kartta (assets/vaala/yksi)")
     a = ap.parse_args()
+    if a.yksi:
+        yd = os.path.join(ROOT, "assets", "vaala", "yksi")
+        filter_vaala(os.path.join(yd, "tie.json"), os.path.join(yd, "puut.bin"))
+        return
     both = not a.mokki and not a.vaala
     if a.mokki or both:
         filter_mokki()

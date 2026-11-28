@@ -234,21 +234,40 @@ yksi maailma, jossa tiivistetty tie yhdisti ne.
   neljännen suorakulmion: Neittäväntien käytävä J:stä rajalle B (600, -714) ja 100 m sen yli (OSM `kartta.json` 5107824, maasto `dem_far`, mökin metsä).
   Kulku rajataan oikeaan alueeseen (`reach_clamp`: `Mokki.real_sd`-gradientti).
 - **Vaalan kartta:** `_patch_mokki_ground`, `_plan_north`, mökin piha ja järviseutu ohitetaan; puut raivataan päätieltä
-  (`_road_tree_clear`). Tiivistetty tie J:n länsipuolella on yhä datassa (V2: Vaalan 1:1-leivonta), mutta sinne ei pääse paluuviivan yli.
+  (`_road_tree_clear`). Data on 1:1 omassa kansiossaan (`assets/vaala/yksi/`, ks. "Vaalan kartta 1:1" alla).
 - **Raja ja siirto:** mopolla suunnattu ylitys (`mopo_trip.gd _raja_check`): Neittävällä rajaviiva B (`vaala.gd RAJA_B`, suunta
   `RAJA_B_DIR` itään), Vaalassa paluuviiva päätiellä `PALUU_VAALA_M` = 110 m ennen J:tä länteen. Ylitys -> signaali `raja(suunta)` ->
   `main.gd _on_mopo_raja` ajaa välianimaation `cutscene.gd mopo_ride` (mopo, kuski ja kyytiläinen maantiellä, tienviitta), siirtää kellon
   kerran `HOP_MOPO` (20 min) ja kutsuu `mopo_trip.siirra(alue, paikka, suunta)` (`saapuminen`: Vaalaan päätielle `SAAPUMINEN_VAALA_M` =
   70 m ennen J:tä nokka J:tä kohti, Neittävälle Neittäväntielle (58, -477) ~150 m Uutelanperäntien risteyksestä itään nokka länteen).
-  Jäähdytys 5 s; jalan ja autolla rajalta takaisin (`raja_esto`, viesti). Hyppy (juna, kyyti, testit) toisen kartan alueelle vaihtaa
+  Jäähdytys 5 s (U-käännös saapumisesta työnnetään hiljaa); jalan ja autolla rajalta takaisin (`raja_esto`, viesti), samoin mopolla, kun
+  `mopo_trip.raja_kielto` antaa syyn (Helena kyydissä: "Helena haluaa Uiton saunaan"). Välianimaation aikana auto tai juna ei osu
+  piilossa olevaan mopoon, ja `siirra` palauttaa matkan (`active`). Gasthaus-aamu (`main.gd _gasthaus_morning`: yöpyminen,
+  kuolema, huijauskoodi, Katjan loppu) vaihtaa Vaalan kartan mopon sijoituksen jälkeen; `set_world` nollaa `_sync_prev` ja
+  `_raja_prev`. Ratsia, tutka ja Janttu toimivat vain Vaalan kartalla (`_ratsia_logic`, `_poliisi_logic`). Hyppy (juna, kyyti, testit) toisen kartan alueelle vaihtaa
   kartan hiljaa (`sync_world`, kutsutaan `main.gd _process`issa ulkona; `world_at`: Neittävä = `Mokki.real_sd < 0`, paitsi Vaalan ovet
   oikean alueen sisällä, esim. urheilutalo).
 - **Viittaukset:** `mopo_trip.vaala` = Vaalan kohteet (lava, keskusta, asema, satama, Uitto, rikokset Vaalassa), `mopo_trip.neittava` =
   mökki ja järviseutu (Salminen, tynnyrisauna, laavu, kalastus, drooni, mökin mopopaikka), `mopo_trip.world` = pelaajan kohdan kyselyt
   (maasto, vesi, kahlaus, autovarkaus, takaa-ajon maa). `main.gd _alue()` palauttaa kartan.
+- **Testikohtaukset:** `_start_mopo()` lähtee aina Neittävän kartalta, joten Vaalan paikkoja kuvaava testi aloittaa
+  `main.gd _test_mopo("vaala")`:lla (mopo Siitarin ovelle, Vaalan kartta aktiiviseksi). Pelkkä kameran siirto ei vaihda karttaa:
+  `sync_world` seuraa pelaajaa, joten hypyssä toiseen karttaan siirretään myös pelaaja tai kutsutaan `set_world` (esim.
+  `mokkireitti`, `asennot_f.gd`, `vaala_ajo.gd`, jossa `raja_kielto` pitää Vaalan ajot Vaalan kartalla).
 - **Maasto:** `vaala.gd _patch_mokki_ground` (vain Neittävä) leipoo maaston mökin omaksi kävelyalueella ja oikealla alueella.
   Likasen pinta on 125,34 m. Mökki ei rakenna omaa maastoa eikä vesiä: `Mokki.shared` (asettaa `world_builder`, joka palauttaa
   Neittävän kartan). Kävelyalueella mökki rakentaa oman metsänsä, sora- ja metsätiet ja naapuritalot.
+- **Tie ja maasto:** Neittävän päätien maasto tasataan tielle (`vaala.gd _grade_neittava_road`: profiili poikkileikkauksesta,
+  tasoitus pitkin tietä, 4 m:n liukuma; mökin piha ja Kaisuan tila ennallaan), mökin OSM-nauhat ja pihatie leikataan
+  maastoruudukolla kuten Vaalan nauhat (`mokki.gd _strip_mesh_conform`), ja harvojen maastotasojen pisteet laskettiin tiekäytävässä
+  tiepisteiden alimpaan korkeuteen (`vaala.gd _coarse_road_low`), ettei kaukaa katsottu tie uppoa. Mittaus
+  `--scene=vaala_ajo --ajo=tienmaa` (nauhan pinta vs. maastolohkot ja törmäyspinta 2 m välein, poikkileikkaus), kuvat
+  `--ajo=tienkuvat[:s1,s2,...]` (tien tasolta, ylhäältä ja viistosti matkan s kohdalta; `--vari` värjää pientareen magentaksi
+  ja soran vihreäksi, jolloin asfaltin raot näkyvät). `vaala.gd _ribbon` täyttää loivat nivelet kiiloilla ja jyrkät
+  kiekoilla: ilman kiiloja pätkien väliin jäi kapea rako, josta piennar näkyi vaaleana poikkiviivana. `--ajo=mokki --alku=N` ajaa tiet N:stä alkaen.
+  `--ajo=mokki` katkaisee tiet 15 m ennen rajaviivaa B itäkäytävässä (`vaala_ajo.gd _before_b`): käytävän pohjoisreunan metsäautotie
+  ylittää viivan (564, -795), ja ylitys aloitti matkan Vaalaan kesken testin (mopo Vaalaan, aikaskaala 1,0, loput tiet jumissa ketjuna).
+  Jos ajo silti ylittää rajan, testi kirjaa ongelman ja lopettaa yhteenvetoon.
 - **Kävelyalue:** jalan mökillä pysytään ympyrässä (`main.gd _mokki_zone_clamp`); `Mokki.in_area` on sama ympyrä.
 - **Kartat:** minikartta ja paperikartta (M) piirtävät pelaajan kartan (`_minimap.vaala = mopo_trip.world`, `paper_map.gd _v_alue`):
   Neittävä (mökki, järviseutu, mökin OSM-tiet, otsikko NEITTÄVÄ, rajattu B:n itäpuolelta) tai Vaala (keskusta, lava, otsikko VAALA,
@@ -262,6 +281,47 @@ yksi maailma, jossa tiivistetty tie yhdisti ne.
   (molempien karttojen rakennus: ovet, raja B ajettava), `--scene=yhteinenmaailma`, `--scene=yhteinenajo`, `--scene=vaala_ajo --ajo=yhteys`
   (molemmat kartat) ja `neittavan_tiet`. Mitatut luvut: J = Pahalahdentien alku (362,35, -609,52), päätien näyte 459-460 (s 9772-9847);
   raja B (600, -714); Neittäväntie OSM (-79,-416) -> (159,-521) -> (709,-762).
+
+## Vaalan kartta 1:1
+
+Vaalan kartta (`Vaala.new("vaala")`) lukee oman datansa `assets/vaala/yksi/` (`tie.json`, `maasto.bin`, `puut.bin`;
+`vaala.gd tie_path`, `maasto_path`, `trees_path`). Kehys on sama karttakehys kuin mökillä (origo Kaisuantie 62, x itään,
+z etelään), eikä mitään ole tiivistetty eikä siirretty: tie, kadut, rakennukset, vedet, maankäyttö ja puut ovat
+oikeilla paikoillaan (OSM, MML:n 2 m korkeusmalli, maastotietokanta, laser 2011, VMI 2023). Tien näytteiden `s` on
+todellinen reittimatka mökiltä (s_J = 10 242 m lavan risteyksessä, Siitari 11 582 m). Neittävä ja yhteinen maailma (`alue`
+"neittava" ja "") käyttävät vielä vanhaa tiivistettyä `assets/vaala/*`-dataa (Neittävän kartta siitä vain mökin ja J:n välin).
+
+- **Leivonta** (järjestys; lähdeaineiston välimuisti n. 550 Mt, haetaan automaattisesti, `tools/kartta/LUEMINUT.md`):
+  1. `venv/bin/python tools/vaala_bake.py --yksi --cache <välimuisti>` (n. 5 min): `YKSI`-tila: kertoimet 1, ei `lake_cut`ia,
+     `BUILDING_SCALE`a, `DROP_BUILDINGS`ia, haaroja eikä reunan rantaleikkausta; `to_game` on identiteetti suorakulmiossa
+     `YKSI_RECT`; tien näytteet alkavat `YKSI_S0` = 400 m ennen J:tä. Lopuksi samassa ajossa:
+  2. `tools/vaala_lava.py` (lava lat/lonin kohdalle, `SHORE_GAP` (0, ∞): ei siirtoa rantaan, Pahalahdentie ja aita),
+  3. `tools/vaala_yksi.py` (pelin mallit OSM-pohjille, ks. alla; satama ja uiton laituri `tools/vaala_satama.py`:llä),
+  4. `tools/kartta/puut_teilta.py --yksi` (puut pois teiltä).
+  Vanhan datan jälkikäsittelyskriptejä (`vaala_keskusta*.py`, `_torisiirto`, `_kadut`, `_kunnantalo`, `_apteekki`, `_asematie`,
+  `_satamatie`, `_kierros`, `_sahanranta`, `_alikulku*`, `_silta_jarvi`, `_kmarket_ymparyra`, `_kirkkotie`) ei ajeta 1:1-dataan:
+  niiden siirrot ja kadut (Satamantie, Mäntytie, Rekkatie, Pihlajatie, Koivukuja, Rinnetie, liikenneympyrä) olivat keksittyjä.
+- **Kohteet** (`tools/vaala_yksi.py`): kirkko (OSM 178199719), kunnantalo (Kunnanvirasto 225699563), urheilutalo
+  (Seurantalo 571067397) ja apteekki (OSM-piste 4683319176, lähin rakennus 20 m) saavat keskipisteen, pitkän sivun ja mitat
+  pohjan pienimmästä ympäröivästä suorakaiteesta ja julkisivun lähimmälle kadulle; pohja poistetaan rakennuslistasta, malli
+  tulee tilalle. Asema on oikean asemarakennuksen (178199720) päällä, laituri OSM:n laiturista (454541778). Satama on Venesataman
+  laiturin (225699613) juuressa, laituri sen suuntaan ja pituinen (48,5 m). Uiton laituri ei ole OSM-kohde: lähin loiva
+  rantapaikka Uitontien päästä (185 m). K-Market, Gasthaus, Siitari, hotelli ja Veturitalli ovat omilla pohjillaan
+  (vaala.gd ei siirrä hotellia eikä Siitaria 1:1-datassa, `yksi`). Matkakeskusta ja Zabukia ei ole: Zabuki tulee torin
+  laidan pikkurakennukseen (`_tori_prep`). Lavan risteys `risteys_j` (Pahalahdentien alku) ja keskustan puiden harvennus
+  `town_thin` ovat datassa. Lavan parkki on aidan ulkopuolella portin edessä (`lava.lot`, kuten vanhassa datassa) ja
+  Pahalahdentie päättyy sen ajokaistalle. Sivuteistä leikataan pois ruudukon reunan 10 m, päätien alun eteläpuoli
+  (sinne pääsee vain kartan ulkopuolelta), mallien suorakaiteet etupihoineen (polut) ja polkujen päät rakennusten
+  seinillä (OSM:n polku vie ovelle; ajoalue ei ulotu seinään).
+- **Siirto:** `mopo_trip.gd` laskee saapumisen ja paluuviivan J:stä tietä pitkin (`vaala.risteys`), ja välianimaation matka
+  (`mopo_matka()`) on Vaalan saapumisen todellinen `s` miinus Neittävän tien pituus. Paperikartta rajataan paluuviivan
+  takaa sen suunnassa (1:1: etelään Vuolijoentietä).
+- **Sijainti maailmassa:** Vaalan kartta on paikallisesti x 6 600-9 000, z -6 800..-4 500, joten maailmassa (`VAALA_POS`)
+  x n. 19 600-22 700. Hyppy karttojen välillä (`mopo_trip.sync_world`) tunnistaa kartan karttojen ruudukoista (ennen |x|, |z| < 6 000),
+  ja urheilutalon sisätila on siirretty pois Vaalan alueelta (`URHEILUTALO_INT_POS` x 24 000). Testikohtaukset, jotka kuvaavat
+  Vaalaa (sahanranta, satama, uittorinne, valentinvaala, vaalakierros), siirtävät mopon Vaalaan ja aktivoivat kartan.
+- **Tarkistuskuva datasta** ilman peliä: maankäyttö, tiet, talot ja kohteet kuvaksi (kehittäjän oma skripti; peli:
+  `--scene=kaksikarttaa`).
 
 ## Vaalan reitin vyöhyke (150 m)
 

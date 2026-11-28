@@ -28,6 +28,10 @@ const VALI_LAITURI := 11.0  # vähintään näin kaukana junaan nousun kohdasta 
 ## (Asento.solids), joten ylemmäs ja vähän taakse. Kädet ja jalat ovat mopon kehyksessä, eivät siirry.
 const KYYTI_NOSTO := 0.07
 const KYYTI_TAAKSE := 0.04
+## Helena nousee kyytiin vain, kun mopo on enintään näin kaukana pelaajasta: aseman oven edestä laiturin Helenalle on
+## 1:1-Vaalassa ~65 m (testi helena_vaala), joten aseman piha kelpaa, satojen metrien päässä oleva mopo ei.
+const KYYTI_R := 90.0
+const SAUNA_MOPO_R := 40.0  # Helena saunaan vain, kun mopo on Uiton pihassa (enintään näin kaukana saunan ovesta)
 
 const HELLO_EKA := "No moikka. Kaveri lupas hakea mut tästä Kajaaniin, eikä sitä kuulu. Ja puhelin on ihan tyhjä. Seison tässä laukun kanssa ku mikäki unohtunut matkatavara."
 const HELLO_TAAS := "Taas mää tässä. Kyyti jätti taas tulematta. Ei kai sulla sattuis olemaan mopoa?"
@@ -215,15 +219,18 @@ func tick(_e: bool) -> void:
 
 
 ## Kyydissä: mopo pois Vaalan kartalta tai kyytiläinen vaihtui (mopo kotiin, Santtu) = Helena jää pois.
+## K-18-sisältö pois kesken kyydin (asetus k18_pois): Helena pois hiljaa, ei viestiä.
 func _tick_kyyti(mt: Node) -> void:
+	var k18_pois: bool = Settings.get_v("k18_pois")
 	var ok: bool = mt != null and mt.active and mt.alue == "vaala" and mt.mopo != null and mt.mopo._passenger_look == Cut.HELENA
-	if ok:
+	if ok and not k18_pois:
 		return
 	kyydissa = false
 	lahti_day = game.day
 	if mt != null and mt.mopo != null and mt.mopo._passenger_look == Cut.HELENA:
 		mt.mopo.set_passenger({})
-	game._queue_message(PUDOTUS, 4.0)
+	if not k18_pois:
+		game._queue_message(PUDOTUS, 4.0)
 
 
 ## Helena kääntyy tulijaan, huikkaa joskus ja tarjoaa juttelua PUHE_R:n päässä.
@@ -275,6 +282,8 @@ func options(who: String, o: Array) -> void:
 			syy = "Santtu istuu jo mopon takana"
 		elif not kylmat():
 			syy = "Kylmät puuttuu: K-Market Tervaportti"
+		elif not mopo_lahella():
+			syy = "Mopo on liian kaukana: tuo se aseman pihaan"
 		o.append(game._opt("helena_lahe", "Kylmät on kassissa. Hyppää mopon taakse!", syy == "", syy, true))
 		if syy != "" and kylmat_day != game.day and (game.beers > 0 or game.viina_pullot > 0):
 			o.append(game._opt("helena_lampimat", "Repussa ois kaljaa..."))
@@ -323,9 +332,25 @@ func _kyytiin() -> void:
 	game._show_message("Helena: \"%s\"\nHelena odottaa mopon takana: Uiton saunalle Sahanrantaan." % LAHE, 5.0)
 
 
-## Uiton sauna alkaa (main.gd _uitto_sauna): Helena mukaan, jos hän on kyydissä.
+## Mopo (jalan ollessa parkissa) enintään KYYTI_R:n päässä pelaajasta: Helena ei nouse kaukana olevan mopon taakse.
+## Pelaaja on puhuessaan Helenan vieressä, joten etäisyys pelaajasta = etäisyys Helenasta.
+func mopo_lahella() -> bool:
+	var mt: Node = game.mopo_trip
+	if mt == null or mt.mopo == null:
+		return false
+	var walk: Node3D = mt.on_foot if mt.on_foot != null else mt.mopo
+	return walk.global_position.distance_to(mt.mopo.global_position) <= KYYTI_R
+
+
+## Uiton sauna alkaa (main.gd _uitto_sauna): Helena mukaan, jos hän on kyydissä, mopo on Uiton pihassa ja K-18 on sallittu.
 func saunaan() -> bool:
-	return kyydissa
+	if not kyydissa or Settings.get_v("k18_pois"):
+		return false
+	var mt: Node = game.mopo_trip
+	if mt == null or mt.mopo == null or mt.vaala == null or mt.alue != "vaala":
+		return false
+	var ud: Vector3 = mt.vaala.to_global(mt.vaala.uitto_door)
+	return Vector2(mt.mopo.global_position.x - ud.x, mt.mopo.global_position.z - ud.z).length() <= SAUNA_MOPO_R
 
 
 ## Saunan jälkeen: Helena jää Uitolle, ei enää asemalla tänään. Päiväkirjan tehtävä valmis.
@@ -595,8 +620,16 @@ func testi(_arg: String) -> void:
 	await _tf(10, kc)
 	game._talk_open("helena", hl)
 	await _tf(3, kc)
+	print("HELENA mopo %.1f m pelaajasta" % walk.global_position.distance_to(mp.global_position))
 	if not _enabled("helena_lahe"):
 		_vika("kyyti ei tarjolla kylmien kanssa")
+	# Mopo kaukana (satoja metrejä): Helena ei nouse kyytiin, valinnalla syy.
+	var mp0: Vector3 = mp.global_position
+	mp.global_position = mp0 + Vector3(200.0, 0, 0)
+	print("HELENA mopo kaukana: lähe %s" % _enabled("helena_lahe"))
+	if _enabled("helena_lahe"):
+		_vika("kyyti tarjolla, vaikka mopo on 200 m päässä")
+	mp.global_position = mp0
 	await _kuva("6_dialogi_kylmat")
 	game._talk_choose("helena_lahe")
 	await _tf(5, kc)
@@ -634,6 +667,14 @@ func testi(_arg: String) -> void:
 	_rauhoita(mt)
 	if not kyydissa:
 		_vika("Helena putosi kyydistä matkalla Uitolle")
+	# Sauna Helenan kanssa vain, kun mopo on Uiton pihassa.
+	var up0: Vector3 = mp.global_position
+	mp.global_position = up0 + Vector3(300.0, 0, 0)
+	var kaukana := saunaan()
+	mp.global_position = up0
+	print("HELENA saunaan: mopo pihassa %s, mopo 300 m päässä %s" % [saunaan(), kaukana])
+	if kaukana or not saunaan():
+		_vika("saunaan() ei katso mopon etäisyyttä Uiton ovelle")
 	await _kuva("8_uitto_perilla")
 	game._mopo_dismount()
 	await _tf(5, kc)
@@ -691,6 +732,16 @@ func testi(_arg: String) -> void:
 	_tick_kyyti(mt)
 	if kyydissa:
 		_vika("kyyti ei päättynyt, kun kyytiläinen katosi")
+	# K-18 pois kesken kyydin: Helena pois hiljaa, ei saunaan.
+	kyydissa = true
+	mp.set_passenger(Cut.HELENA, KYYTI_NOSTO, KYYTI_TAAKSE)
+	Settings.values["k18_pois"] = true
+	var k18_sauna := saunaan()
+	_tick_kyyti(mt)
+	print("HELENA k18_pois kyydissä: saunaan %s, kyydissä %s, takana %s" % [k18_sauna, kyydissa, mp._passenger_look == Cut.HELENA])
+	if k18_sauna or kyydissa or mp._passenger_look == Cut.HELENA:
+		_vika("k18_pois ei pudottanut Helenaa kyydistä tai sauna alkaisi")
+	Settings.values["k18_pois"] = false
 	# Tallennus edestakaisin.
 	var cfg := ConfigFile.new()
 	save_to(cfg)

@@ -164,9 +164,30 @@ func _walk() -> void:
 	var starts: Array = []
 	var n: int = vl.road.size()
 	# Vaalan kartan alueelta (lavan risteyksestä itään; mökki ja Neittävä ovat toisella kartalla).
-	for k in [0.64, 0.7, 0.8]:
-		var m: Array = vl.road[int(n * k)]
-		starts.append(Vector2(m[0], m[2]))
+	if not vl.yksi:
+		for k in [0.64, 0.7, 0.8]:
+			var m: Array = vl.road[int(n * k)]
+			starts.append(Vector2(m[0], m[2]))
+	else:
+		# 1:1-Vaalassa päätien varrella on jokea, järveä ja tiheä katuverkko: lähdöt päätieltä, joilta jokin suunta johtaa
+		# kuivaa maata pitkin suoraan vyöhykkeen yli (reitin etäisyys 200 m:n kohdalla yli 155 m).
+		for i in range(0, n, 20):
+			if starts.size() >= 3:
+				break
+			var s0 := Vector2(vl.road[i][0], vl.road[i][2])
+			if s0.distance_to(mt.raja_point()) < 150.0:
+				continue
+			for k in 24:
+				var a := 0.3 + k * TAU / 24.0
+				var ok: bool = vl.route_dist(s0 + Vector2.from_angle(a) * 200.0) > 155.0
+				for t in range(10, 261, 10):
+					var q := s0 + Vector2.from_angle(a) * float(t)
+					if not ok or vl.wet(q.x, q.y, 0.3) or (q - mt.raja_point()).dot(mt.raja_dir()) > -20.0:
+						ok = false
+						break
+				if ok:
+					starts.append(s0)
+					break
 	starts.append(Vector2(vl.data.lava.x, vl.data.lava.z))
 	var ang := 0.3
 	for s: Vector2 in starts:
@@ -176,7 +197,14 @@ func _walk() -> void:
 			var far := s + Vector2.from_angle(ang) * 260.0
 			# ei paluuviivan yli (Neittävän puolelle vie mopolla välianimaatio, jalan raja_esto)
 			var west: bool = (far - mt.raja_point()).dot(mt.raja_dir()) > -20.0
-			if vl.route_dist(far) > 170.0 and not vl.wet(far.x, far.y, 0.3) and not west:
+			# Koko linja kuivaa (1:1-Vaalassa joki ja järvi ovat lähellä: vesi pysäyttää kävelijän ennen vyöhykkeen rajaa).
+			var dry := true
+			for t in range(10, 261, 10):
+				var q := s + Vector2.from_angle(ang) * float(t)
+				if vl.wet(q.x, q.y, 0.3):
+					dry = false
+					break
+			if vl.route_dist(far) > 170.0 and dry and not west:
 				break
 		var dir := Vector2.from_angle(ang)
 		var pos := s

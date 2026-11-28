@@ -630,11 +630,18 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		# 3b. Santtu tulee ovesta pyyhe lanteilla, ojentaa kylmän kaljan ja istuu viereen.
 		glide.call("back", 0.0, 0.6)
 		shot.call(-1)
-		await _sauna_santtu(frame, L, hero, st)
+		# Kuva 4 alkaa jo, kun vieras istuu: ovikuvassa (santtu_shot) istumapaikka jää kuvan ulkopuolelle ja etualalle
+		# hahmon olkapää, joten istuessa sanottu repliikki jäisi ilman puhujaa. Liike alkaa puolivälistä: kuvan 4 alussa
+		# istujan pää jää kuvan yläreunan yli.
+		var sit_shot := func() -> void:
+			var s4: Array = L.shots[3]
+			cam_move.call((s4[0] as Vector3).lerp(s4[1], 0.5), s4[1], (s4[2] as Vector3).lerp(s4[3], 0.5), s4[3], s4[4])
+		await _sauna_santtu(frame, L, hero, st, sit_shot)
 		has_beer = true
 	# 4. Toinen kauhallinen ja hörppy kaljaa, kamera vetäytyy hitaasti.
 	glide.call("back", 0.0, 0.6)
-	shot.call(3)
+	if not santtu:
+		shot.call(3)
 	await throw.call(["Toinen kauhallinen. Lämpö nousee korviin."])
 	if has_beer:
 		_sub.text = "Hörppy kylmää kaljaa löylyn päälle."
@@ -665,7 +672,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 
 ## Santtu löylyihin: ovelta sisään (L.door), ojentaa kaljan hahmolle (st.can, IK:n kalja) ja istuu viereen (L.seat)
 ## oma kalja kädessä.
-func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictionary) -> void:
+func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictionary, on_sit := Callable()) -> void:
 	var at := func(p: Vector3) -> Vector3: return frame * p
 	var helena := sauna_guest == "helena"
 	var who := "Helena" if helena else "Santtu"
@@ -717,6 +724,8 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	s.global_rotation.y = frame.basis.get_euler().y + B.yaw_to(L.face)
 	s.play("Sitting_Idle", 0.3)
 	Sfx.play("pickup", -4.0, 0.8)
+	if on_sit.is_valid():
+		on_sit.call()  # kamera kuvaan, jossa istuva puhuja näkyy
 	_sub.text = "%s: \"%s\"" % [who, (SAUNA_HELENA_SIT if helena else SAUNA_SANTTU_SIT).pick_random()]
 	await _wait(2.4)
 

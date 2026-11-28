@@ -126,6 +126,15 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   (`--scene=mokkiasema`, junamatka `--scene=junamatka`).
   Molemmat ovat toistettavia ilman välimuistia (alkuarvot tie.json:ssa). Tarkistuskuvat:
   `--scene=mokkitori` (tori, Zabuki, Gasthaus) ja `--scene=mokkivaala` (silta `_silta*`, alikulku, keskusta).
+- **Vaalan kartta 1:1** (kaksi karttaa: Vaalan kartta erikseen, docs/kehitys.md "Vaalan kartta 1:1"):
+  `venv/bin/python tools/vaala_bake.py --yksi --cache <välimuisti>` → `assets/vaala/yksi/` (tie.json, maasto.bin, puut.bin).
+  Sama aineisto ja koodi kuin yllä, mutta ilman tiivistystä ja siirtoja: kehys on karttakehys, tien näytteet alkavat
+  400 m ennen lavan risteystä ja kohteet ovat suorakulmiossa `YKSI_RECT`. Ajo jatkaa samassa prosessissa:
+  `vaala_lava.py` (lava lat/lonissa), `tools/vaala_yksi.py` (kirkko, kunnantalo, apteekki, urheilutalo ja asema OSM-pohjille,
+  satama Venesataman laiturille, uiton laituri lähimpään loivaan rantaan Uitontien päästä) ja `puut_teilta.py --yksi`.
+  Välimuisti (n. 550 Mt: korkeusmallilehdet, 9 laserlehteä, maastotietokanta, VMI) haetaan ajossa itsestään
+  Kapsista, Funetista ja Luken palvelusta. OSM-pisteet, joita reitti.json ei sisällä (apteekki, laiturit, aseman laituri),
+  ovat `vaala_yksi.py`:ssä lat/lon-vakioina OSM-tunnisteineen. Uusi lähtö: aja bake uudelleen (`vaala_yksi.py` ei ole toistettava).
 - **Puut pois teiltä**: molemmat leivonnat ajavat lopuksi `tools/kartta/puut_teilta.py`:n, joka poistaa valmiista
   `puut.bin`:stä puut piirretyiltä teiltä, kaduilta, poluilta, radoilta ja parkkipaikoilta (rungon etäisyys tien reunasta
   vähintään 0,8 m). Ajettavissa myös erikseen ilman välimuistia: `venv/bin/python tools/kartta/puut_teilta.py`.
