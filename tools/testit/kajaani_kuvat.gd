@@ -2,7 +2,7 @@ extends Node3D
 ## Kajaanin keskustan kartta (scripts/kajaani.gd) kuvina: ylhäältä, asema ja laituri, Kauppatori, Kauppakatu, kirkko,
 ## Raatihuone, linnan rauniot Linnansillalta, joki ja koski sekä kävelijä kadulla. Mittaa rakennusajan ja tarkistaa,
 ## että asema, laituri, juna ja kohteet löytyivät.
-## Ajo: tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn [kansio] [--vain=<nimen osa>]
+## Ajo: tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn [kansio] [--vain=<nimen osa>[,<nimen osa>...]]
 
 const Kajaani := preload("res://scripts/kajaani.gd")
 const B := preload("res://scripts/build.gd")
@@ -137,6 +137,46 @@ func _run() -> void:
 		var lout: Vector3 = lp[2]
 		var cpos := lpos + lout * 11.0 + lout.cross(Vector3.UP) * 3.0
 		shots.append(["liike_" + str(lp[0]).split(" ")[0].to_lower(), Vector3(cpos.x, k.h(cpos.x, cpos.z) + 2.2, cpos.z), Vector3(lpos.x, k.h(lpos.x, lpos.z) + 3.0, lpos.z), 60.0])
+	# Julkisivut (BUILDING_LOOKS ja FACADE_SIGNS): kadun puolelta 16 m päästä.
+	for fe: Array in [[37901713, "Kauppakatu"], [706391238, "Kauppakatu"], [173780332, ""], [233176822, "Kauppakatu"], [232773152, "Kauppakatu"],
+			[37901712, "Kauppakatu"], [232553552, "Lönnrotinkatu"], [670307938, ""], [121529266, ""]]:
+		var fid: int = fe[0]
+		var bi: int = k._bld_ids.find(fid)
+		if bi < 0:
+			print("TESTI VIKA julkisivun talo puuttuu: %d" % fid)
+			continue
+		var poly: PackedVector2Array = k._bld_polys[bi]
+		var e: Array = k._edge_facing(poly, fe[1]) if fe[1] != "" else []
+		if e.is_empty():
+			var dr: Array = k._door_for(poly, 0.0)
+			e = [dr[0], dr[1], 10.0]
+		var em: Vector2 = e[0]
+		var eo: Vector2 = e[1]
+		var cp := em + eo * (11.0 if fid == 37901712 else 18.0) + eo.orthogonal() * 4.0
+		shots.append(["julkisivu_%d" % fid, Vector3(cp.x, k.h(cp.x, cp.y) + 2.5, cp.y), Vector3(em.x, k.h(em.x, em.y) + 5.0, em.y), 65.0])
+	for lp: Array in k.legend_places:
+		if lp[0] == "Hupari":
+			var hp: Vector3 = lp[1]
+			var ho: Vector3 = lp[2]
+			var hc := hp + ho * 22.0 + ho.cross(Vector3.UP) * 10.0
+			shots.append(["julkisivu_hupari", Vector3(hc.x, k.h(hc.x, hc.z) + 6.0, hc.z), Vector3(hp.x, k.h(hp.x, hp.z) + 1.5, hp.z) - ho * 10.0, 65.0])
+	# Vanha linja-autoasema: kuvat aseman paikallisessa kehyksessä (+X kaakkoon, +Z laitureille), ilmakuva 2018 kuvan
+	# suunnasta, laiturilta, katto, bussi, pääty ja ylhäältä.
+	var la: Node3D = k.get_node_or_null("Linja-autoasema")
+	if la == null:
+		print("TESTI VIKA linja-autoasema puuttuu")
+	else:
+		var lx := la.global_transform
+		for sh: Array in [["linja_ilma", Vector3(-4, 22, 52), Vector3(-2, 3, 2), 55.0],
+				["linja_laituri", Vector3(-19, 2.2, 21), Vector3(-12, 2.8, 6.5), 65.0],
+				["linja_katto", Vector3(-8, 12, 27), Vector3(-6, 5.5, 0), 50.0],
+				["linja_bussi", Vector3(-33, 2.2, 19), Vector3(-25, 1.6, 12.3), 60.0],
+				["linja_paaty", Vector3(-56, 6, 6), Vector3(-20, 4, 6), 50.0],
+				["linja_matkahuolto", Vector3(15, 7.5, 17), Vector3(10, 5.6, 5.7), 50.0],
+				["linja_grilli", Vector3(3.5, 2.3, 13.5), Vector3(-0.5, 2.0, 6.5), 55.0],
+				["linja_grilli_luukku", Vector3(1.2, 2.1, 9.6), Vector3(-0.6, 1.9, 5.8), 50.0],
+				["linja_ylha", Vector3(0, 75, 28), Vector3(0, 0, 24), 55.0]]:
+			shots.append([sh[0], lx * (sh[1] as Vector3), lx * (sh[2] as Vector3), sh[3]])
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])
@@ -176,7 +216,7 @@ func _run() -> void:
 		await _shot("kavelijat", pe0.global_position - pb.z * 5.0 + pb.x * 2.0 + Vector3(0, 1.8, 0), pe0.global_position + Vector3(0, 1.0, 0), 60.0)
 	print("KAJAANI auto 0 paikallinen %s maa %.2f" % [cl, k.drive_y(cl.x, cl.z)])
 	for s in shots:
-		if only != "" and not str(s[0]).contains(only):
+		if not _wanted(str(s[0])):
 			continue
 		await _shot(s[0], s[1], s[2], s[3])
 	# Kävelijä laiturilla (junasta tultu).
@@ -201,3 +241,13 @@ func _shot(name: String, from: Vector3, to: Vector3, fov: float) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")
 	print("KAJAANI_KUVAT kuva " + out + "/" + name + ".png")
+
+
+## Kuvan nimi --vain-suodattimen mukaan (pilkuilla erotetut nimen osat, mikä tahansa riittää).
+func _wanted(n: String) -> bool:
+	if only == "":
+		return true
+	for o in only.split(","):
+		if o != "" and n.contains(o):
+			return true
+	return false

@@ -165,4 +165,7 @@ Tuotos: `maasto.bin` (4 m ruudukko: maanpinta, vedenpinta ja maankäyttö; vesir
 vedenpinta mallin tasoitetusta pinnasta, joten Ämmäkosken ja Koivukosken portaat ovat oikein), `kartta.json` (tiet,
 radat, rakennukset, laiturit, parkit, aukiot ja kauppatori (`squares`, `market`), aidat, puut, nimetyt paikat ja pois jätetyt) ja `kartta.png` (tutka ja
 paperikartta, 1 px = 1 m). 90-luvun tila: `DROP_BUILDINGS` (OSM-tunniste: syy) ja `start_date` >= 2000 pois.
-Tarkistuskuvat: `tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn`.
+Vanha linja-autoasema (purettu 2018) ei ole OSM:ssä: `bus_station()` laskee hallin pohjan (rakennus `-17`,
+`bus_station`) ja asfalttipihan (`parkings`, `"bus": 1`) Sammonkadun vinosta osuudesta ja tasoittaa pihan maaston
+korkeusmallin uudisrakennuskaivannon yli sovitettuun tasoon.
+Tarkistuskuvat: `tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn` (`--vain=linja,julkisivu` rajaa kuvat).
