@@ -247,17 +247,29 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - Pekka Heikkisen leipomo ja kahvila, Välikatu 7 (1913): rakennus purettiin palon jälkeen 2018, joten kyltti on
     Välikadun ja Koivukoskenkadun kulman talossa.
   - Asemaravintola asemarakennuksessa.
+  - Vanha linja-autoasema, Sammonkatu 14 (arkkitehti Kauko Tiihonen 1968, purettiin 2018): Sammonkadun, Lönnrotinkadun
+    ja Sotkamontien välinen tontti (kaavaselostus Sammonkaari 2020: kortteli 17, LA-alue, I krs, 1000 k-m²). Ulkoasu
+    ilmakuvasta 2018: pitkä yksikerroksinen halli Sammonkadun varressa, tasakatto, jonka poikittaiset harjanteet tekevät
+    räystäästä aaltoilevan, hallipään katolla kattolyhdyt tummin kolmioikkunoin, hallipäässä katos pylväineen ja
+    lasiseinä ruskein puittein, toimistopäässä valkoiset paneelit. Katolla LINJA-AUTOASEMA-kirjaimet ja Matkahuollon
+    pyöreä merkki. Laiturit 1–4 katoksen reunassa ja 5–8 pihan saarekkeella, kolme 90-luvun linja-autoa (Oulu, Kuhmo,
+    Sotkamo) ja taksit; asfalttipiha ja ajoliittymä Lönnrotinkadulle. Tontin 2020-luvun kerrostalo on poistettu ja
+    pihan maasto tasoitettu leivonnassa (korkeusmallissa on uudisrakennuksen kaivanto). Kioskien ja kahvion nimiä ei
+    ole, koska niitä ei saatu varmistettua.
   - Hupari (Kajaanin Huvipuisto, työväenyhdistyksen tanssipaikka, Setti Vuorelan bändi-illat 70-luvun lopulta):
     Onnelan alueella joen rannalla Onnelantien varressa; tanssilava, vanhoista junavaunuista kootut rakennukset ja
     hiekkaparkki. Tarkka paikka ei selvinnyt, ei kylttiä.
   - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Domino (Raatikeskuksen kohdalla, purettu), Pitkä Taneli
     (Linnankatu 21?), Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Marilyn/Vanha Välskäri
     (Kauppakatu 21:n yläkerta?), Brahen tupa, Puubaari, Kruunun Grilli, Mantan Grilli (1990-luvun paikka), Hesburger
-    (avausvuosi), Sokos (90-luvun paikka), vanha linja-autoasema (osoite vain yhdestä lähteestä), Meijerin baari
+    (avausvuosi), Sokos (90-luvun paikka), linja-autoaseman Gulf-huoltoasema (mainitaan kaavaselostuksessa, paikka
+    tontilla ei selvinnyt), Meijerin baari
     (purettu noin 1989–90).
   - Lähteet: Commons (Kospo75 1989, Anttila 2008 ja 2014, Seurahuone 2021, Raatihuoneentori 2014), Yle (Vintage
-    Kajaani, Anttila 2016, Hupari 2014 ja 2019, linja-autoasema 2018), Kaleva, fi.wikipedia (Heps, Kainuun Kansanpirtti,
-    hotelliluettelo), Kajaanin elokuvakerhon historiikki, RKY, Kajaanin kulttuuriympäristöselvitys 2017, suomi24.
+    Kajaani, Anttila 2016, Hupari 2014 ja 2019, linja-autoaseman purku 2018), Kaleva, fi.wikipedia (Heps, Kainuun Kansanpirtti,
+    hotelliluettelo), Kajaanin elokuvakerhon historiikki, RKY, Kajaanin kulttuuriympäristöselvitys 2017, suomi24,
+    Kajaanin kaupungin kaavaselostus Sammonkaari 2020, Rakennettu hyvinvointi -sivusto (Suomalaiset linja-autoasemat:
+    Tiihosen asemat), YouTube "Kajaanin linja-autoasema 2018" (ilmakuva), Foursquare ja Fonecta (osoite Sammonkatu 14).
 - **Esittelyvideo:** `--scene=kajaani_esittely` Movie Makerilla (`--fixed-fps 30 --write-movie <kansio>/kajaani.avi`):
   pelkkä kamera-ajo ilman selitystekstejä: junamatka, asema, kaupunki ilmasta, joki, Kauppakatu, tori, patsaat, kirkko,
   legendaariset paikat, kävely ja kartta sekä Kapteenin Kulma.
@@ -282,8 +294,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   OSM:ssä erillisenä talona. Nykyisten liikkeiden nimiä ei näytetä. Paperitehdas (UPM, suljettiin 2008) on kartan
   länsipuolella Renforsin Rannassa: piiput savuineen horisontissa. 2000-luvun muistomerkit (Porapoika 2004,
   Aurinkokello 2001, Savolainen ja Renfors 2007) puuttuvat.
-- **Tarkistamatta:** aseman väritys 1990-luvulla (1978 kaksivärinen, nyt kerma; mallissa 1978), Prisman rakennusvuosi, vanhan
-  linja-autoaseman ja Raatikeskuksen paikalla olleen talon ulkoasu (tontit ovat nyt tyhjinä), Kapteenin Kulman talo
+- **Tarkistamatta:** aseman väritys 1990-luvulla (1978 kaksivärinen, nyt kerma; mallissa 1978), Prisman rakennusvuosi,
+  linja-autoaseman 90-luvun asu (malli on vuoden 2018 kuvasta) ja Raatikeskuksen paikalla olleen talon ulkoasu (tontti on
+  nyt tyhjänä), Kapteenin Kulman talo
   (Kirkkokatu 32 ei ole OSM:ssä; valittu kulmatalo). Talojen kerrosluvut ovat arvioita (OSM:ssä harvoin), samoin värit.
 - **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
   J = asema, K = Kapteenin Kulma). Katuvalot ja kadunnimikyltit.

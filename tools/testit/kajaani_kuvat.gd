@@ -160,6 +160,21 @@ func _run() -> void:
 			var ho: Vector3 = lp[2]
 			var hc := hp + ho * 22.0 + ho.cross(Vector3.UP) * 10.0
 			shots.append(["julkisivu_hupari", Vector3(hc.x, k.h(hc.x, hc.z) + 6.0, hc.z), Vector3(hp.x, k.h(hp.x, hp.z) + 1.5, hp.z) - ho * 10.0, 65.0])
+	# Vanha linja-autoasema: kuvat aseman paikallisessa kehyksessä (+X kaakkoon, +Z laitureille), ilmakuva 2018 kuvan
+	# suunnasta, laiturilta, katto, bussi, pääty ja ylhäältä.
+	var la: Node3D = k.get_node_or_null("Linja-autoasema")
+	if la == null:
+		print("TESTI VIKA linja-autoasema puuttuu")
+	else:
+		var lx := la.global_transform
+		for sh: Array in [["linja_ilma", Vector3(-4, 22, 52), Vector3(-2, 3, 2), 55.0],
+				["linja_laituri", Vector3(-19, 2.2, 21), Vector3(-12, 2.8, 6.5), 65.0],
+				["linja_katto", Vector3(-8, 12, 27), Vector3(-6, 5.5, 0), 50.0],
+				["linja_bussi", Vector3(-33, 2.2, 19), Vector3(-25, 1.6, 12.3), 60.0],
+				["linja_paaty", Vector3(-56, 6, 6), Vector3(-20, 4, 6), 50.0],
+				["linja_matkahuolto", Vector3(15, 7.5, 17), Vector3(10, 5.6, 5.7), 50.0],
+				["linja_ylha", Vector3(0, 75, 28), Vector3(0, 0, 24), 55.0]]:
+			shots.append([sh[0], lx * (sh[1] as Vector3), lx * (sh[2] as Vector3), sh[3]])
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])

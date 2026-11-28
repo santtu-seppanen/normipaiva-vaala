@@ -52,6 +52,8 @@ DROP_BUILDINGS = {
     336869005: "Vesiliikuntakeskus Kaukavesi (Jokikatu 5), 2013",
     121260111: "Prisma (Veturitie 1), 2000-luku: 90-luvulla ratapihaa (VARMISTA vuosi)",
     121260113: "ABC-katos (Veturitie 1), 2000-luku",
+    1109034010: "Sammonkaaren kerrostalo (Sammonkatu 14), 2020-luku: 90-luvulla linja-autoasema",
+    826153646: "Sammonkaaren pikkurakennus (Sammonkatu 14), 2020-luku: 90-luvulla linja-autoaseman piha",
 }
 # Nimen osat, joiden rakennukset ovat 2000-luvulta (varmistettu lähteistä, ks. docs).
 DROP_NAMES = []
@@ -140,6 +142,53 @@ def r1(v):
 
 def pl(p):
     return [[r1(q[0]), r1(q[1])] for q in p]
+
+
+# Vanha linja-autoasema (Kauko Tiihonen 1968, purettiin 2018), Sammonkatu 14: Sammonkadun, Lönnrotinkadun ja
+# Sotkamontien välinen LA-tontti (kortteli 17, kaavaselostus Sammonkaari 2020). Yksikerroksinen halli Sammonkadun
+# varressa, julkisivu ja laiturit lounaaseen asfalttipihalle (ilmakuva 2018). Mitat lasketaan Sammonkadun vinosta
+# osuudesta: s = matka Lönnrotinkadun risteyksestä kaakkoon kadun suuntaan, t = etäisyys kadun keskilinjasta
+# lounaaseen. Halli s 30..94, t 11..24 (64 x 13 m, kaavan rakennusoikeus 1000 k-m2, I krs); piha t 8..76 ja
+# ajoliittymä Lönnrotinkadulle t 32..44.
+BUS_SAMMON = 22990638  # Sammonkatu, päättyy Lönnrotinkadun risteykseen
+BUS_ID = -17  # oma tunniste (kortteli 17); pelissä kajaani.gd BUS_ID
+
+
+def bus_station(d):
+    w = d.way.get(str(BUS_SAMMON)) or d.way.get(BUS_SAMMON)
+    if w is None:
+        return None
+    p = d.pts(w["nd"])
+    j = p[-1]
+    # Vinon osuuden suunta: janoja taaksepäin risteyksestä niin kauan kuin jana poikkeaa ensimmäisestä alle 15 astetta;
+    # suunta on risteyksestä viimeiseen suoran osuuden pisteeseen.
+    e0 = None
+    end = j
+    k = len(p) - 2
+    while k >= 0:
+        dx, dz = p[k][0] - p[k + 1][0], p[k][1] - p[k + 1][1]
+        ln = math.hypot(dx, dz)
+        if ln > 0.5:
+            u = (dx / ln, dz / ln)
+            if e0 is None:
+                e0 = u
+            elif e0[0] * u[0] + e0[1] * u[1] < math.cos(math.radians(15.0)):
+                break
+            end = p[k]
+        k -= 1
+    ln = math.hypot(end[0] - j[0], end[1] - j[1])
+    e = ((end[0] - j[0]) / ln, (end[1] - j[1]) / ln)
+    # Lounas on Sammonkadun oikea puoli kaakkoon kuljettaessa (x itään, z etelään).
+    n = (-e[1], e[0])
+    if n[0] > 0.0:
+        n = (-n[0], -n[1])
+
+    def at(s_, t_):
+        return (j[0] + e[0] * s_ + n[0] * t_, j[1] + e[1] * s_ + n[1] * t_)
+    hall = [at(30, 11), at(94, 11), at(94, 24), at(30, 24)]
+    # Piha ja ajoliittymä Lönnrotinkadulle hallin luoteispään edestä (ilmakuvassa väistämisvelvollisuusmerkki).
+    yard = [at(25, 8), at(125, 8), at(125, 76), at(40, 76), at(25, 62), at(25, 44), at(4, 44), at(4, 32), at(25, 32)]
+    return {"hall": hall, "yard": yard}
 
 
 def area(p):
@@ -267,6 +316,9 @@ def main():
                 areas.append((abs(area(d.pts(ring))), c, d.pts(ring)))
     for _, c, p in sorted(areas, key=lambda e: -e[0]):
         fill(p, CODES[c])
+    bus = bus_station(d)
+    if bus:
+        fill(bus["yard"], CODES["paved"])
 
     # Vedet: ulkorenkaat vedeksi, sisärenkaat (saaret) takaisin maaksi.
     water_polys = []
@@ -328,6 +380,29 @@ def main():
     # Ranta: vesiruudun naapuri ei saa olla pinnan alla (muuten maa kuultaa veden läpi tai vesi tulvii kadulle).
     shore = (~water) & (wl > -999)
     ground[shore] = np.maximum(ground[shore], wl[shore] + 0.15)
+    # Linja-autoaseman piha oli tasainen asfalttikenttä: korkeusmallissa (2020-luku) on uudisrakennuksen kaivanto.
+    # Pihan ja hallin ruuduille taso, joka sovitetaan pienimmän neliösumman mukaan mallin pisteisiin (kuopat pois),
+    # ja yhden ruudun reunus puoliksi tasoon.
+    if bus:
+        mimg = Image.new("L", (nx, nz), 0)
+        mdr = ImageDraw.Draw(mimg)
+        mdr.polygon(px(bus["yard"]), fill=255)
+        mdr.polygon(px(bus["hall"]), fill=255)
+        mask = np.array(mimg) > 0
+        js, is_ = np.nonzero(mask)
+        hv = h[js, is_]
+        ok = hv > float(np.median(hv)) - 0.6
+        A = np.stack([np.ones(int(ok.sum())), is_[ok] * CELL, js[ok] * CELL], axis=1)
+        coef, *_ = np.linalg.lstsq(A, hv[ok], rcond=None)
+        jj, ii = np.mgrid[0:nz, 0:nx]
+        plane = (coef[0] + coef[1] * ii * CELL + coef[2] * jj * CELL).astype(np.float32)
+        rim = np.zeros_like(mask)
+        for dj, di in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)):
+            rim |= np.roll(np.roll(mask, dj, 0), di, 1)
+        rim &= ~mask & ~water
+        ground[rim] = (ground[rim] + plane[rim]) / 2.0
+        ground[mask] = plane[mask]
+        print("linja-autoaseman piha: %d ruutua tasoon %.2f..%.2f m" % (int(mask.sum()), float(plane[mask].min()), float(plane[mask].max())))
 
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "maasto.bin"), "wb") as fh:
@@ -400,6 +475,10 @@ def main():
                               "roof": t.get("roof:shape", ""), "amenity": t.get("amenity", ""), "shop": t.get("shop", ""),
                               "addr": (t.get("addr:street", "") + " " + t.get("addr:housenumber", "")).strip(),
                               "pts": pl(p[:-1])})
+    if bus:
+        buildings.append({"id": BUS_ID, "type": "bus_station", "name": "Linja-autoasema", "levels": 1, "height": 0.0,
+                          "roof": "flat", "amenity": "bus_station", "shop": "", "addr": "Sammonkatu 14", "pts": pl(bus["hall"])})
+        parkings.append({"id": BUS_ID, "bus": 1, "pts": pl(bus["yard"] + bus["yard"][:1])})
     # Puut ja nimetyt pisteet (nimiä ei näytetä peliin sellaisenaan: nykyiset liikkeet eivät ole 90-luvulta).
     trees, pois = [], []
     for nid, t in d.node_tag.items():
