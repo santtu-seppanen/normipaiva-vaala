@@ -114,6 +114,18 @@ def place(tie, pts, extra=None):
     return out
 
 
+def kirkko(tie, pts):
+    """Vaalan kirkko (Dag Englund 1961, laajennus 1988: seurakuntakeskus ja kellotapuli; fi.wikipedia, Commons
+    "Vaala church.JPG"): tiilinen pitkäkirkko (346 m², tässä 27 x 13 m) OSM-pohjan keskellä pitkän akselin suuntaan, julkisivu
+    (+face) lähimmälle kadulle; muu pohja (pts) on matala seurakuntakeskus (vaala_kirkko.gd)."""
+    c, u, L, D = obb(pts)
+    _d, q = nearest_street(tie, c)
+    if (q[0] - c[0]) * u[0] + (q[1] - c[1]) * u[1] < 0.0:
+        u = (-u[0], -u[1])
+    return {"c": [round(c[0], 2), round(c[1], 2)], "face": [round(u[0], 4), round(u[1], 4)], "len": 27.0, "depth": 13.0,
+            "tower": 4.2, "pts": [[round(p[0], 2), round(p[1], 2)] for p in pts], "foot": [round(L, 1), round(D, 1)]}
+
+
 def centroid(pts):
     return (sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts))
 
@@ -180,6 +192,11 @@ def trim_roads(tie, models):
         if not (lo[0] <= q[0] <= hi[0] and lo[1] <= q[1] <= hi[1]) or q[1] > south:
             return True
         for m in models:
+            if "pts" in m:  # kirkko: koko pohja (seurakuntakeskus)
+                pp = m["pts"]
+                if in_poly(q, pp) or min(seg_closest(q, a, b)[0] for a, b in zip(pp, pp[1:] + pp[:1])) < 1.5:
+                    return True
+                continue
             f = m["face"]
             u = (-f[1], f[0])
             dx, dz = q[0] - m["c"][0], q[1] - m["c"][1]
@@ -256,7 +273,7 @@ def main():
         sys.exit("tie.json on jo käsitelty (yksi_kohteet); aja vaala_bake.py --yksi uudelleen")
     lava_lot(tie)
     ks = {}
-    ks["kirkko"] = place(tie, take(tie, KIRKKO_ID), {"tower": 5.4})
+    ks["kirkko"] = kirkko(tie, take(tie, KIRKKO_ID))
     ks["kunnantalo"] = place(tie, take(tie, KUNNANTALO_ID))
     ap_pts, ap_id, ap_d = take_at(tie, VL.to_xz(*APTEEKKI))
     ks["apteekki"] = place(tie, ap_pts, {"park_depth": 6.0})

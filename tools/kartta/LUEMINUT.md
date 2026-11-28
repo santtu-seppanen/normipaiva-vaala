@@ -82,7 +82,7 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
 - **Mökki**: `venv/bin/python tools/kartta/mokki_puut.py --cache <välimuisti>` → `assets/mokki/puut.bin`
   (puut mökin paikallisessa kehyksessä, maanpinta kuten `mokki.gd`:n `h()`) ja `assets/mokki/rakennukset.json`
   (naapurirakennusten harjakorkeudet OSM-tunnisteittain).
-- **Vaala**: `venv/bin/python tools/vaala_bake.py --cache <välimuisti>` (tarkka aineisto `tools/kartta/vaala_tarkka.py`)
+- **Vaala (vanha tiivistetty yhteinen maailma, poistettu; alla historiaa, skriptit `tools/vanhat/`)**: `venv/bin/python tools/vaala_bake.py --cache <välimuisti>` (tarkka aineisto `tools/kartta/vaala_tarkka.py`)
   → `assets/vaala/tie.json`, `maasto.bin` ja `puut.bin`. Puut siirretään tien suhteen pelin kehykseen kuten muutkin
   kohteet, tiivistetyllä välillä harvennettuna tiivistyksen suhteessa (metsän tiheys säilyy). Kaukomaaston metsä
   (650 m tiestä) on laserin valtapuita. Soratie mökiltä Neittäväntielle on tiivistetty `GRAVEL_K`-kertaisesti.
@@ -126,6 +126,9 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   (`--scene=mokkiasema`, junamatka `--scene=junamatka`).
   Molemmat ovat toistettavia ilman välimuistia (alkuarvot tie.json:ssa). Tarkistuskuvat:
   `--scene=mokkitori` (tori, Zabuki, Gasthaus) ja `--scene=mokkivaala` (silta `_silta*`, alikulku, keskusta).
+- **Neittävän kartta 1:1**: `venv/bin/python tools/vaala_bake.py --neittava --cache <välimuisti>` → `assets/vaala/neittava/`
+  (sama koodi kuin Vaalan kartalla; mökiltä tietä pitkin rajan B yli, suorakulmio `NEITTAVA_RECT`), lopuksi `puut_teilta.py`.
+  Ilman `--yksi`/`--neittava` bake lopettaa: vanha tiivistetty leivonta ja sen skriptit ovat `tools/vanhat/`:ssa.
 - **Vaalan kartta 1:1** (kaksi karttaa: Vaalan kartta erikseen, docs/kehitys.md "Vaalan kartta 1:1"):
   `venv/bin/python tools/vaala_bake.py --yksi --cache <välimuisti>` → `assets/vaala/yksi/` (tie.json, maasto.bin, puut.bin).
   Sama aineisto ja koodi kuin yllä, mutta ilman tiivistystä ja siirtoja: kehys on karttakehys, tien näytteet alkavat

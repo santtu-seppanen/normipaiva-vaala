@@ -20,8 +20,8 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MOKKI_TREES = os.path.join(ROOT, "assets", "mokki", "puut.bin")
 MOKKI_MAP = os.path.join(ROOT, "assets", "mokki", "kartta.json")
-VAALA_TREES = os.path.join(ROOT, "assets", "vaala", "puut.bin")
-VAALA_ROAD = os.path.join(ROOT, "assets", "vaala", "tie.json")
+VAALA_TREES = os.path.join(ROOT, "assets", "vaala", "yksi", "puut.bin")
+VAALA_ROAD = os.path.join(ROOT, "assets", "vaala", "yksi", "tie.json")
 
 MARGIN = 0.8  # rungon etäisyys tien reunasta vähintään (latvus saa ulottua tien ylle)
 SPECIES = 5
@@ -232,7 +232,7 @@ def filter_mokki():
 
 
 def filter_vaala(road_path=VAALA_ROAD, trees_path=VAALA_TREES):
-    """Vaalan puut pois teiltä (oletus assets/vaala; 1:1-kartta: assets/vaala/yksi, --yksi)."""
+    """Vaalan puut pois teiltä (oletus Vaalan kartta assets/vaala/yksi; Neittävän kartta assets/vaala/neittava, --neittava)."""
     parkings = json.load(open(road_path, encoding="utf-8")).get("parkings", [])
     filter_file(trees_path, vaala_segments(road_path), "Vaala", parkings)
 
@@ -242,7 +242,12 @@ def main():
     ap.add_argument("--mokki", action="store_true")
     ap.add_argument("--vaala", action="store_true")
     ap.add_argument("--yksi", action="store_true", help="Vaalan 1:1-kartta (assets/vaala/yksi)")
+    ap.add_argument("--neittava", action="store_true", help="Neittävän 1:1-kartta (assets/vaala/neittava)")
     a = ap.parse_args()
+    if a.neittava:
+        nd = os.path.join(ROOT, "assets", "vaala", "neittava")
+        filter_vaala(os.path.join(nd, "tie.json"), os.path.join(nd, "puut.bin"))
+        return
     if a.yksi:
         yd = os.path.join(ROOT, "assets", "vaala", "yksi")
         filter_vaala(os.path.join(yd, "tie.json"), os.path.join(yd, "puut.bin"))
