@@ -29,7 +29,7 @@ func run() -> void:
 	vl = trip.vaala
 	# Kaksi karttaa: mökin ja järviseudun ajot Neittävän kartassa, muut Vaalan.
 	for a in OS.get_cmdline_user_args():
-		if a in ["--ajo=mokki", "--ajo=pistotiet", "--ajo=ranta", "--ajo=sauma"]:
+		if a in ["--ajo=mokki", "--ajo=pistotiet", "--ajo=ranta", "--ajo=sauma", "--ajo=tienmaa"] or a.begins_with("--ajo=tienkuvat"):
 			vl = trip.neittava
 	mp = trip.mopo
 	if main._ratsia != null and is_instance_valid(main._ratsia):
@@ -41,6 +41,12 @@ func run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ajo="):
 			only = a.substr(6)
+	if only in ["kaikki", "tiet", "kohteet"]:
+		# Kaksi karttaa: Vaalan ajot Vaalan kartalla (main.gd _test_mopo). Paluuviivan ylitys veisi mopon välianimaatiolla
+		# Neittävälle kesken ajojen: kielto työntää mopon takaisin kuten pelissä (raja_esto), ja reitit päättyvät ennen viivaa.
+		mp.position = vl.siitari_door + Vector3(0, 0.6, 0)
+		trip.set_world("vaala")
+		trip.raja_kielto = func() -> String: return "vaala_ajo: ajot pysyvät Vaalan kartalla"
 	if only.begins_with("kuva:"):
 		# Kuvat kohdasta x,z (ikkunallinen ajo): ylhäältä ja viistosti.
 		var q := only.substr(5).split(",")
@@ -222,6 +228,14 @@ func run() -> void:
 			print("SAUMA z=%d:%s  max kaltevuus %.2f" % [z, row, worst])
 		get_tree().quit()
 		return
+	if only.begins_with("tienkuvat"):
+		await _road_shots(only)
+		get_tree().quit()
+		return
+	if only == "tienmaa":
+		_road_vs_ground()
+		get_tree().quit()
+		return
 	if only == "kohdelista":
 		# Kohteiden paikat (tools/vaala_suorat.py käyttää): id x z
 		print("KOHDE mokki %.1f %.1f" % [vl.mokki_mopo.x, vl.mokki_mopo.z])
@@ -344,12 +358,19 @@ func _roads() -> void:
 	vl.open_gate(true)  # lavan portti on kiinni ilman lippua (portsari): tie ajetaan portin läpi
 	var lines: Array = []  # [nimi, PackedVector2Array]
 	var main_pts := PackedVector2Array()
-	for i in range(6, vl.road.size()):
+	# Vaalan kartalla päätie alkaa saapumispisteestä ja paluu päättyy 15 m ennen paluuviivaa (mopo_trip.gd); sen takana on
+	# Neittävän kartta (välianimaatio).
+	var i_from := 6
+	var i_back := 5
+	if vl == trip.vaala:
+		i_from = maxi(trip._vaala_before_j(trip.SAAPUMINEN_VAALA_M), 6)
+		i_back = maxi(trip._vaala_before_j(trip.PALUU_VAALA_M - 15.0), 5)
+	for i in range(i_from, vl.road.size()):
 		var p: Vector3 = vl.road_pos(i) + vl.road_dir(i).cross(Vector3.UP) * 1.6  # oikea kaista
 		main_pts.append(Vector2(p.x, p.z))
 	lines.append(["reitti Siitarille", main_pts])
 	var back := PackedVector2Array()
-	for i in range(vl.road.size() - 1, 5, -1):
+	for i in range(vl.road.size() - 1, i_back, -1):
 		var p: Vector3 = vl.road_pos(i) - vl.road_dir(i).cross(Vector3.UP) * 1.6
 		back.append(Vector2(p.x, p.z))
 	for b in vl.data.branches:
@@ -387,6 +408,9 @@ func _roads() -> void:
 		if not spots.is_empty() and not spots.any(func(sp: Vector2) -> bool:
 				return Array(pts).any(func(q: Vector2) -> bool: return q.distance_to(sp) < 25.0)):
 			continue
+		if vl == trip.vaala and trip.world_at(Vector3(pts[0].x, 0, pts[0].y)) != "vaala":
+			print("AJO %-48s ohitettu: alkaa Neittävän kartan alueelta" % ln[0])
+			continue
 		var res: Dictionary = await _drive(pts, ln[0], ln[0] == "reitti mökille")  # pihaan saapuessa matka päättyy
 		total += res.len
 		print("AJO %-48s %6.0f m  huippu %3d km/h  aika %5.1f s  %s" % [ln[0], res.len, roundi(res.top * 3.6), res.t,
@@ -417,7 +441,7 @@ func _mokki_roads() -> void:
 	var Mokki := preload("res://scripts/mokki.gd")
 	var asphalt_lines: Array = []  # Neittäväntie päättyy kävelyalueen reunaan: viimeisiksi (reunan yli ajettaessa Vaalan tila alkaa)
 	for r in Mokki.map_data().roads:
-		for mp2 in _osm_runs(r, 0.0):
+		for mp2 in _before_b(_osm_runs(r, 0.0)):
 			if mp2.size() < 3:
 				continue
 			var entry := ["mökin tie %s %s (%s)" % [r.get("id", ""), r.name if r.name != "" else "nimetön", r.type], mp2]
@@ -433,11 +457,17 @@ func _mokki_roads() -> void:
 			bp.append(Vector2(b.pts[k][0], b.pts[k][2]))
 		lines.append(["haara " + b.name, bp])
 	var only_name := ""
+	var first := 0  # --alku=N: ajetaan vain tiet N... (pihan ajo aina), esim. katkenneen ajon jatkoksi
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--nimi="):
 			only_name = a.substr(7)
-	for ln in lines:
-		if only_name != "" and ln != lines[0] and not (ln[0] as String).contains(only_name):
+		if a.begins_with("--alku="):
+			first = int(a.substr(7))
+	for li in lines.size():
+		var ln: Array = lines[li]
+		if only_name != "" and li > 0 and not (ln[0] as String).contains(only_name):
+			continue
+		if li > 0 and li < first:
 			continue
 		var pts: PackedVector2Array = _resample(ln[1], 2.0)
 		if pts.size() < 3:
@@ -445,6 +475,9 @@ func _mokki_roads() -> void:
 		var res: Dictionary = await _drive(pts, ln[0], false)
 		print("AJO %-52s %6.0f m  huippu %3d km/h  aika %5.1f s  %s" % [ln[0], res.len, roundi(res.top * 3.6), res.t,
 			"OK" if res.issues.is_empty() else ", ".join(res.issues)])
+		if trip._raja_kesken or trip.alue != vl.alue:  # rajan ylitys: välianimaatio siirtäisi mopon Vaalaan kesken seuraavien ajojen
+			_bad("%s: ylitti rajan B (%.0f, %.0f), matka Vaalaan alkoi; loput tiet ajamatta" % [ln[0], mp.position.x, mp.position.z])
+			break
 	print("AJO yhteenveto: %d ongelmaa" % problems.size())
 	for p in problems:
 		print("AJO  ✗ ", p)
@@ -457,7 +490,9 @@ func _targets() -> void:
 	var goals: Array = [["siitari", vl.siitari_park, false], ["lava", vl.lava_park, false], ["atm", vl.atm_pos, false]]
 	for d in vl.doors:
 		goals.append([d.id, d.pos, d.get("walk", false) or vl.in_lava_yard(d.pos)])  # lavan piha on kävelyaluetta
-	var dist := _dijkstra(Vector2(vl.mokki_mopo.x, vl.mokki_mopo.z))
+	# Reittihaun alku: Vaalan kartalla saapumispiste (mökki on Neittävän kartalla), muuten mökin mopopaikka.
+	var from: Vector3 = trip.saapuminen("vaala")[0] if vl == trip.vaala else vl.mokki_mopo
+	var dist := _dijkstra(Vector2(from.x, from.z))
 	for g in goals:
 		var at: Vector3 = g[1]
 		if at == Vector3.ZERO or at == Vector3.INF:
@@ -525,7 +560,7 @@ func _dijkstra(from: Vector2) -> Array:
 	prev.fill(-1)
 	var c := DRIVE_cell(from)
 	if c < 0 or drive[c] == 0:
-		_bad("mökin parkki ei ole ajoalueella")
+		_bad("reittihaun alku (%.0f, %.0f) ei ole ajoalueella" % [from.x, from.y])
 		return [d, prev]
 	var buckets := {}
 	d[c] = 0
@@ -637,6 +672,27 @@ func _osm_runs(r: Dictionary, margin: float) -> Array:
 	if cur.size() > 1:
 		runs.append(cur)
 	return runs
+
+
+## Pätkät katkaistuna rajan B (vaala.gd RAJA_B) Neittävän puolelle 15 m ennen viivaa: viivan ylitys mopolla on matka
+## Vaalaan (mopo_trip.gd _raja_check, välianimaatio), joten B:n takainen osa itäkäytävää ei ole Neittävän ajettavaa
+## tietä. Itäkäytävän pohjoisreunan metsäautotie ylittää viivan (564, -795): ajo vei mopon Vaalaan kesken testin.
+func _before_b(runs: Array) -> Array:
+	var Mokki := preload("res://scripts/mokki.gd")
+	var corridor: Rect2 = (Mokki.REAL_RECTS[3] as Rect2).grow(5.0)  # sama käytävä kuin _raja_check
+	var out: Array = []
+	for run: PackedVector2Array in runs:
+		var cur := PackedVector2Array()
+		for m in run:
+			if corridor.has_point(m) and (m - vl.RAJA_B).dot(vl.RAJA_B_DIR) > -15.0:
+				if cur.size() > 1:
+					out.append(cur)
+				cur = PackedVector2Array()
+				continue
+			cur.append(m)
+		if cur.size() > 1:
+			out.append(cur)
+	return out
 
 
 func _resample(pts: PackedVector2Array, step: float) -> PackedVector2Array:
@@ -1142,3 +1198,248 @@ func _memory_parts() -> void:
 		print("MUISTI vapautus %-12s  -%4d Mt  -%6d objektia" % [target, (m0 - Performance.get_monitor(Performance.MEMORY_STATIC)) / 1048576,
 			o0 - Performance.get_monitor(Performance.OBJECT_COUNT)])
 		main.set(target, null)
+
+
+# --- Tie vs. maasto ------------------------------------------------------------------------------------------------
+
+## Neittävän päätie (mökin piha -> Uutelanperäntie -> Neittäväntie -> raja B): näkyvien tienauhojen (Vaalan nauha ja mökin
+## OSM-nauhat) ylin pinta vs. maastolohkojen pinta (tarkka ja harvat tasot) ja törmäyspinta 2 m välein, viisi kohtaa
+## tien poikki. Vika: tie yli 3 cm maan alla tarkalla tasolla.
+func _road_vs_ground() -> void:
+	var M := preload("res://scripts/mokki.gd")
+	var inv: Transform3D = vl.global_transform.affine_inverse()
+	var near := {}  # 20 m ruudut reitin lähellä
+	for r in vl.road:
+		for dj in range(-1, 2):
+			for di in range(-1, 2):
+				near[Vector2i(floori(r[0] / 20.0) + di, floori(r[2] / 20.0) + dj)] = true
+	var kinds := {}
+	for k in vl._surf_mats:
+		kinds[vl._surf_mats[k]] = k
+	var strip_under := 0
+	var strip_worst := INF
+	var bins := [{}, {}, {}, {}]  # tie, maasto taso 0, 1, 2: 4 m ruutu -> [kolmiot]
+	var names := []
+	var cands: Array[Node] = vl.find_children("*", "MeshInstance3D", true, false) + main.mokki.find_children("*", "MeshInstance3D", true, false)
+	for node in cands:
+		var mi := node as MeshInstance3D
+		if not mi.is_visible_in_tree() or not (mi.mesh is ArrayMesh):
+			continue
+		var mat := mi.material_override
+		var layer := -1
+		var nm := ""
+		if mat is ShaderMaterial and (mat as ShaderMaterial).shader.resource_path.ends_with("ground_blend.gdshader"):
+			layer = 1 if mi.visibility_range_begin == 0.0 else (2 if mi.visibility_range_end > 0.0 else 3)
+		elif kinds.has(mat) and kinds[mat] in ["asphalt", "shoulder", "gravel", "path"]:
+			layer = 0
+			nm = "vaala_" + kinds[mat]
+		elif mi.get_meta("ground", false) and not (mat is ShaderMaterial and (mat as ShaderMaterial).shader.resource_path.ends_with("water.gdshader")):
+			layer = 0
+			nm = "mokki_%s/%s_%d" % [mi.get_parent().name, mi.name, mi.mesh.get_surface_count()]
+		else:
+			continue
+		var xf: Transform3D = inv * mi.global_transform
+		var ab: AABB = xf * mi.get_aabb()
+		var hit := false
+		for cj in range(floori(ab.position.z / 20.0), floori(ab.end.z / 20.0) + 1):
+			for ci in range(floori(ab.position.x / 20.0), floori(ab.end.x / 20.0) + 1):
+				if near.has(Vector2i(ci, cj)):
+					hit = true
+					break
+			if hit:
+				break
+		if not hit:
+			continue
+		var ni := names.size()
+		names.append(nm if layer == 0 else "maasto%d" % (layer - 1))
+		var mesh := mi.mesh as ArrayMesh
+		for si in mesh.get_surface_count():
+			var arr := mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			var n := idx.size() if idx.size() > 0 else v.size()
+			for t in range(0, n - 2, 3):
+				var a: Vector3 = xf * v[idx[t] if idx.size() > 0 else t]
+				var b: Vector3 = xf * v[idx[t + 1] if idx.size() > 0 else t + 1]
+				var c: Vector3 = xf * v[idx[t + 2] if idx.size() > 0 else t + 2]
+				if not near.has(Vector2i(floori(a.x / 20.0), floori(a.z / 20.0))):
+					continue
+				if absf((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)) < 1e-6:
+					continue  # pystysuora (helma) tai surkastunut
+				if layer == 0 and nm.begins_with("mokki"):
+					for e in [a, b, c, (a + b + c) / 3.0, (a + b) / 2.0, (b + c) / 2.0, (a + c) / 2.0]:
+						var dm: float = e.y - vl.h(e.x, e.z)
+						strip_worst = minf(strip_worst, dm)
+						if dm < -0.03:
+							strip_under += 1
+							if strip_under <= 40:
+								print("TIENMAA mökin nauha maan alla (%.1f, %.1f) %+.3f %s" % [e.x, e.z, dm, nm])
+				var lo := Vector2(minf(a.x, minf(b.x, c.x)), minf(a.z, minf(b.z, c.z)))
+				var hi := Vector2(maxf(a.x, maxf(b.x, c.x)), maxf(a.z, maxf(b.z, c.z)))
+				for bj in range(floori(lo.y / 4.0), floori(hi.y / 4.0) + 1):
+					for bi in range(floori(lo.x / 4.0), floori(hi.x / 4.0) + 1):
+						var key := Vector2i(bi, bj)
+						if not bins[layer].has(key):
+							bins[layer][key] = []
+						bins[layer][key].append([a, b, c, ni])
+	# Pinnan korkeus pisteessä: ylin kolmio (tie) tai ylin (maasto), -INF jos ei osu.
+	var at := func(layer: int, p: Vector2) -> Array:
+		var best := -INF
+		var who := -1
+		for tr in bins[layer].get(Vector2i(floori(p.x / 4.0), floori(p.y / 4.0)), []):
+			var a: Vector3 = tr[0]
+			var b: Vector3 = tr[1]
+			var c: Vector3 = tr[2]
+			var d := (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)
+			var u := ((p.x - a.x) * (c.z - a.z) - (c.x - a.x) * (p.y - a.z)) / d
+			var w := ((b.x - a.x) * (p.y - a.z) - (p.x - a.x) * (b.z - a.z)) / d
+			if u < -1e-4 or w < -1e-4 or u + w > 1.0001:
+				continue
+			var y: float = a.y + u * (b.y - a.y) + w * (c.y - a.y)
+			if y > best:
+				best = y
+				who = tr[3]
+		return [best, who]
+	var space: PhysicsDirectSpaceState3D = vl.get_world_3d().direct_space_state
+	var worst := INF
+	var under := 0
+	var thin := 0
+	var far1 := 0
+	var far2 := 0
+	var col_bad := 0
+	var side_max := -INF
+	var tilt_max := 0.0
+	var side_bad := 0
+	var tilt_bad := 0
+	var side_s := {}
+	var far1_max := 0.0
+	var far2_max := 0.0
+	var far_s := {}
+	var tops := {}
+	var nohit := 0
+	var count := 0
+	var prev_s := -INF
+	print("TIENMAA reitti %d näytettä, %.0f m, alku (%.1f, %.1f), loppu (%.1f, %.1f)" % [vl.road.size(), vl.real_total,
+		vl.road[0][0], vl.road[0][2], vl.road[-1][0], vl.road[-1][2]])
+	for i in vl.road.size() - 1:
+		var r0: Array = vl.road[i]
+		var r1: Array = vl.road[i + 1]
+		var a := Vector2(r0[0], r0[2])
+		var b := Vector2(r1[0], r1[2])
+		var l := a.distance_to(b)
+		if l < 0.01:
+			continue
+		var nrm := (b - a).normalized().orthogonal()
+		var steps := maxi(1, int(l / 2.0))
+		for st in steps:
+			var c := a.lerp(b, float(st) / steps)
+			var sv: float = float(r0[3]) + l * st / steps
+			var hw: float = r0[4]
+			var row := ""
+			var rw_min := INF
+			for lat in [-0.9, -0.5, 0.0, 0.5, 0.9]:
+				var p: Vector2 = c + nrm * hw * lat
+				var rt: Array = at.call(0, p)
+				var g0: Array = at.call(1, p)
+				var gy: float = g0[0] if g0[0] > -INF else vl.h(p.x, p.y)
+				count += 1
+				if rt[0] == -INF:
+					nohit += 1
+					row += " [%+.1f ei nauhaa]" % lat
+					continue
+				var dd: float = rt[0] - gy
+				tops[names[rt[1]]] = tops.get(names[rt[1]], 0) + 1
+				rw_min = minf(rw_min, dd)
+				worst = minf(worst, dd)
+				if dd < -0.03:
+					under += 1
+					row += " [%+.1f %s %.2f]" % [lat, names[rt[1]], dd]
+				elif dd < 0.01:
+					thin += 1
+				var g1: Array = at.call(2, p)
+				if g1[0] > -INF and g1[0] - rt[0] > 0.03:
+					far1 += 1
+					far1_max = maxf(far1_max, g1[0] - rt[0])
+					far_s[int(sv / 50.0)] = maxf(far_s.get(int(sv / 50.0), 0.0), g1[0] - rt[0])
+				var g2: Array = at.call(3, p)
+				if g2[0] > -INF and g2[0] - rt[0] > 0.03:
+					far2 += 1
+					far2_max = maxf(far2_max, g2[0] - rt[0])
+				var q := PhysicsRayQueryParameters3D.create(vl.to_global(Vector3(p.x, gy + 5.0, p.y)), vl.to_global(Vector3(p.x, gy - 5.0, p.y)), preload("res://scripts/terrain.gd").COLLISION_LAYER)
+				var hit := space.intersect_ray(q)
+				if not hit.is_empty() and absf(vl.to_local(hit.position).y - gy) > 0.05:
+					col_bad += 1
+			# Poikkileikkaus: maasto pientareen takana (hw + 2...4 m) vs. tien keskikorkeus ja tien kallistus reunasta reunaan.
+			var yc: float = vl.h(c.x, c.y)
+			var side := -INF
+			for sgn in [-1.0, 1.0]:
+				for off in [2.0, 3.0, 4.0]:
+					var ps: Vector2 = c + nrm * sgn * (hw + off)
+					side = maxf(side, vl.h(ps.x, ps.y) - yc)
+			var tilt: float = absf(vl.h(c.x + nrm.x * hw, c.y + nrm.y * hw) - vl.h(c.x - nrm.x * hw, c.y - nrm.y * hw))
+			side_max = maxf(side_max, side)
+			tilt_max = maxf(tilt_max, tilt)
+			if side > 0.15:
+				side_bad += 1
+				side_s[int(sv / 50.0)] = maxf(side_s.get(int(sv / 50.0), 0.0), side)
+			if tilt > 0.25:
+				tilt_bad += 1
+			if row != "" or sv - prev_s >= 50.0:
+				var sd: float = M.real_sd(c)
+				print("TIENMAA s %7.1f i %4d (%7.1f, %7.1f) %s sd %6.1f h %.2f min ero %+.3f%s" % [sv, i, c.x, c.y, vl.road_names[i], sd, vl.h(c.x, c.y), rw_min, row])
+				prev_s = sv
+	print("TIENMAA yhteenveto: %d pistettä, maan alla (> 3 cm) %d, ohut (< 1 cm) %d, ei nauhaa %d, pahin %+.3f m, harva taso 1 tien päällä %d, taso 2 %d, törmäys != maasto %d" % [count, under, thin, nohit, worst, far1, far2, col_bad])
+	print("TIENMAA harvat tasot: taso 1 pahin %.2f m, taso 2 pahin %.2f m; taso 1 50 m pätkittäin (s: m) %s; ylin nauha %s" % [far1_max, far2_max, far_s, tops])
+	print("TIENMAA poikkileikkaus: maasto pientareen takana yli tien (> 15 cm) %d kohtaa, pahin %+.2f m, 50 m pätkittäin %s; kallistus > 25 cm %d, pahin %.2f m" % [side_bad, side_max, side_s, tilt_bad, tilt_max])
+	print("TIENMAA mökin nauhat reitin lähellä: maan alla (> 3 cm) %d pistettä, pahin %+.3f m" % [strip_under, strip_worst])
+	under += strip_under
+	if under > 0:
+		print("TESTI VIKA tienmaa: %d pistettä tie maan alla" % under)
+
+
+## Kuvat Neittävän päätieltä tien tasolta (silmä 1,4 m, katse 80 m eteen) ja ylhäältä: --ajo=tienkuvat[:s1,s2,...] (matka s, m).
+func _road_shots(only: String) -> void:
+	var out := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			out = a.substr(7)
+	var ss := [100.0, 300.0, 500.0, 700.0, 900.0, 1100.0, 1300.0]
+	if only.contains(":"):
+		ss = []
+		for t in only.split(":")[1].split(","):
+			ss.append(float(t))
+	if "--vari" in OS.get_cmdline_user_args():
+		# Tunnistus: piennar magentaksi ja maasto syaaniksi (mikä pilkottaa asfaltin raoista).
+		for mi in vl.find_children("*", "MeshInstance3D", true, false):
+			for kv in [["shoulder", Color(1, 0, 1)], ["gravel", Color(0, 1, 0)]]:
+				if mi.material_override == vl._surf_mat(kv[0]):
+					var m := StandardMaterial3D.new()
+					m.albedo_color = kv[1]
+					m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+					mi.material_override = m
+	var cam := Camera3D.new()
+	cam.far = 3000.0
+	add_child(cam)
+	cam.current = true
+	var at_s := func(s: float) -> Vector3:
+		for i in vl.road.size() - 1:
+			if float(vl.road[i + 1][3]) >= s:
+				var f := (s - float(vl.road[i][3])) / maxf(float(vl.road[i + 1][3]) - float(vl.road[i][3]), 0.01)
+				var p := Vector2(vl.road[i][0], vl.road[i][2]).lerp(Vector2(vl.road[i + 1][0], vl.road[i + 1][2]), f)
+				return Vector3(p.x, vl.h(p.x, p.y), p.y)
+		return vl.road_pos(vl.road.size() - 1)
+	for s in ss:
+		var p: Vector3 = at_s.call(s)
+		var q: Vector3 = at_s.call(s + 80.0)
+		var back: Vector3 = at_s.call(maxf(s - 8.0, 0.0))
+		mp.position = back + Vector3(0, 0.6, 0)
+		mp.velocity = Vector3.ZERO
+		for v in [["tie", p + Vector3(0, 1.4, 0), q + Vector3(0, 0.6, 0)], ["ylla", p + Vector3(0.1, 45.0, 0), p + Vector3(0, 0, 0.01)],
+				["vino", p + (p - q).normalized() * 12.0 + Vector3(0, 9.0, 0), p]]:
+			cam.look_at_from_position(vl.to_global(v[1]), vl.to_global(v[2]))
+			for i in 40:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var fn := out.replace(".png", "_s%04d_%s.png" % [int(s), v[0]])
+			get_viewport().get_texture().get_image().save_png(fn)
+			print("TIENKUVA s %.0f %s (%.1f, %.1f) %s" % [s, v[0], p.x, p.z, fn])

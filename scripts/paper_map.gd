@@ -361,7 +361,7 @@ func _legend_vaala(p: Vector2) -> float:
 	draw_string(font, p, "SELITE", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 	var items := [
 		["home", "Mökki Paapeli"], ["siitari", "Hotelli-Ravintola Siitari"], ["shop", "K-Market Tervaportti"],
-		["zabuki", "Zabuki (olut, burgerit)"], ["gasthaus", "Gasthaus (yö 10 €)"], ["apteekki", "Apteekki (Satamantie)"],
+		["zabuki", "Zabuki (olut, burgerit)"], ["gasthaus", "Gasthaus (yö 10 €)"], ["apteekki", "Apteekki"],
 		["atm", "Pankkiautomaatti"], ["lava", "Oulujärven lava"], ["church", "Kirkko"], ["station", "Rautatieasema"],
 		["beach", "Salmisen uimaranta"], ["statue", "Ranta-Rosvo"], ["laavu", "Keskimmäisen laavu"],
 		["barrel", "Tynnyrisauna"], ["dock", "Laituri ja soutuvene"], ["harbor", "Vaalan satama (muskelivene)"],
@@ -499,6 +499,7 @@ func _vaala_load() -> void:
 		_vd = mopo_trip.world.data
 	else:
 		_vd = JSON.parse_string(FileAccess.get_file_as_string(VAALA_TIE))
+	var maasto_path: String = mopo_trip.world.maasto_path if mopo_trip != null else VAALA_MAASTO
 	var nx := 0
 	var nz := 0
 	var x0 := 0.0
@@ -515,7 +516,7 @@ func _vaala_load() -> void:
 		cell = vl._cell
 		codes = vl._codes
 	else:
-		var f := FileAccess.open(VAALA_MAASTO, FileAccess.READ)
+		var f := FileAccess.open(maasto_path, FileAccess.READ)
 		nx = f.get_32()
 		nz = f.get_32()
 		x0 = f.get_float()
@@ -529,9 +530,23 @@ func _vaala_load() -> void:
 	# alue jää paperiksi (_mask_outside).
 	if mopo_trip != null and _v_alue == "neittava":
 		_vaala_rect = _vaala_rect.intersection(Rect2(_vaala_rect.position, Vector2(mopo_trip.raja_point().x + 250.0 - _vaala_rect.position.x, _vaala_rect.size.y)))
-	elif mopo_trip != null and _v_alue == "vaala":
-		var cut: float = mopo_trip.raja_point().x - 60.0  # tiivistetty tie paluuviivan takana ei kuulu Vaalan karttaan
-		_vaala_rect = Rect2(Vector2(maxf(cut, _vaala_rect.position.x), _vaala_rect.position.y), Vector2(_vaala_rect.end.x - maxf(cut, _vaala_rect.position.x), _vaala_rect.size.y))
+	elif mopo_trip != null and _v_alue == "vaala" and not mopo_trip.vaala.yksi:
+		# Paluuviivan takainen tiivistetty tie (Neittävän suunta) ei kuulu Vaalan karttaan: rajaus 60 m viivan taakse sen
+		# suunnassa. 1:1-datassa kartta on oikea alue kokonaan (lava ja satama ovat paluuviivan eteläpuolella).
+		var rp: Vector2 = mopo_trip.raja_point()
+		var rd: Vector2 = mopo_trip.raja_dir()
+		var r0 := _vaala_rect.position
+		var r1 := _vaala_rect.end
+		if absf(rd.x) >= absf(rd.y):
+			if rd.x < 0.0:
+				r0.x = maxf(r0.x, rp.x - 60.0)
+			else:
+				r1.x = minf(r1.x, rp.x + 60.0)
+		elif rd.y > 0.0:
+			r1.y = minf(r1.y, rp.y + 60.0)
+		else:
+			r0.y = maxf(r0.y, rp.y - 60.0)
+		_vaala_rect = Rect2(r0, r1 - r0)
 	_vgrid = {"nx": nx, "nz": nz, "x0": x0, "z0": z0, "cell": cell}
 	_vcodes = codes
 	# Koodit kuten vaala.gd: metsä, pelto, suo, vesi, piha, piennar, tie, rata. Väri ja reunaviivat piirretään shaderilla
@@ -645,7 +660,14 @@ func _draw_vaala_ground(v: Control) -> void:
 	for pk in _vd.parkings:
 		var pp := PackedVector2Array()
 		for q in pk:
-			pp.append(_vpx(Vector2(q[0], q[1])))
+			var pq := _vpx(Vector2(q[0], q[1]))
+			if not pq.is_finite():
+				pp.clear()  # ääretön piste (vaala.gd _road_link ei löytänyt tietä): ei ääretöntä monikulmiota piirtoon
+				break
+			if pp.is_empty() or pq.distance_to(pp[pp.size() - 1]) > 0.5:
+				pp.append(pq)  # OSM:n parkeissa toistuvia pisteitä: draw_polyline ei osaa nollapituista janaa
+		if pp.size() > 3 and pp[0].distance_to(pp[pp.size() - 1]) <= 0.5:
+			pp.remove_at(pp.size() - 1)
 		if pp.size() >= 3 and not Geometry2D.triangulate_polygon(pp).is_empty():
 			v.draw_colored_polygon(pp, Color(0.9, 0.88, 0.74))
 			v.draw_polyline(pp + PackedVector2Array([pp[0]]), INK.lightened(0.15), 1.0)

@@ -112,6 +112,14 @@ THIN_CROSS = 120.0  # tiivistetyllä välillä reitin poikki menevät sivutiet v
 FAR_CELL = 32.0
 FAR_MARGIN = 700.0
 SIDE_D = 60.0      # sivukorkeuksien etäisyys tiestä (reitti.json "side")
+# --yksi: Vaalan kartta 1:1 (docs/kehitys.md "Vaalan kartta 1:1"): ei tiivistystä, siirtoja eikä keksittyjä muutoksia,
+# kehys = karttakehys (origo mökki). Näytteet vasta YKSI_S0 m ennen lavan risteystä J (Neittävän kartta on oma),
+# kohteet suorakulmiosta YKSI_RECT (x0, z0, x1, z1) sellaisinaan; tulos assets/vaala/yksi/.
+YKSI = False
+YKSI_J = (7153.0, -5317.0)  # Pahalahdentien alku (OSM 178199687 pts[0])
+YKSI_S0 = 400.0
+YKSI_RECT = (6600.0, -6800.0, 9100.0, -4500.0)
+YKSI_DIR = os.path.join(ROOT, "assets", "vaala", "yksi")
 
 # Maankäyttökoodit (maasto.bin): 0 metsä, 1 pelto, 2 suo, 3 vesi, 4 piha/nurmi, 5 piennar/sora, 6 tie, 7 rata.
 FOREST, FIELD, BOG, WATER, YARD, SHOULDER, ROAD, RAIL = range(8)
@@ -186,6 +194,8 @@ def lake_cut(x, z):
     """Pelin pisteet (taulukot), joissa Oulujärven lounainen lahti muuttuu maaksi (LAKE_CUT_X, LAKE_CUT_Z)."""
     x = np.asarray(x, np.float64)
     z = np.asarray(z, np.float64)
+    if YKSI:
+        return np.zeros(np.broadcast(x, z).shape, bool)
     west = x < LAKE_CUT_X + 45.0 * np.sin(z / 95.0 + 0.7) + 18.0 * np.sin(z / 37.0 + 2.1)
     south = z > LAKE_CUT_Z + 35.0 * np.sin(x / 80.0 + 1.1) + 14.0 * np.sin(x / 29.0)
     return west & south
@@ -237,7 +247,17 @@ class Grid:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", required=True, help="MML:n ja Luken lähdeaineiston välimuisti")
+    ap.add_argument("--yksi", action="store_true", help="Vaalan kartta 1:1 (assets/vaala/yksi/)")
     args = ap.parse_args()
+    global K, GRAVEL_K, TOWN_K, EAST_K, BUILDING_SCALE, DROP_BUILDINGS, DROP_BUILDING_IDS, YKSI, OUT_JSON, OUT_BIN, OUT_TREES
+    if args.yksi:
+        YKSI = True
+        K = GRAVEL_K = TOWN_K = EAST_K = 1.0
+        BUILDING_SCALE, DROP_BUILDINGS, DROP_BUILDING_IDS = {}, (), ()
+        os.makedirs(YKSI_DIR, exist_ok=True)
+        OUT_JSON = os.path.join(YKSI_DIR, "tie.json")
+        OUT_BIN = os.path.join(YKSI_DIR, "maasto.bin")
+        OUT_TREES = os.path.join(YKSI_DIR, "puut.bin")
     d = json.load(open(SRC))
     fd, laser = VT.refine(d, args.cache, TOWN_R)
     feats = d["features"]
@@ -385,7 +405,7 @@ def main():
         return ag * TOWN_K if ag <= BAND_W1 / TOWN_K else BAND_W1 + (ag - BAND_W1 / TOWN_K) * EAST_K
 
     def in_east(p):
-        return BAND_W1 < band_a(p) < BAND_W
+        return not YKSI and BAND_W1 < band_a(p) < BAND_W
 
     def band_g(p):
         """Todellinen piste kaistalla (tai sen jälkeen keskustassa) pelin kehykseen."""
@@ -399,7 +419,7 @@ def main():
     # kaarre muuttuisi koukuksi: tie sillan päästä keskustan portille sujuvaksi käyräksi (Hermite, suunnat säilyvät).
     i0 = next(i for i in range(ib, len(real)) if band_a(real[i]) >= BAND_W1)
     i1 = next(i for i in range(i0, len(real)) if band_a(real[i]) >= BAND_W) + 25
-    if i1 < len(real) - 30:
+    if i1 < len(real) - 30 and not YKSI:
         p0, p1 = game[i0], game[i1]
         t0 = (game[i0][0] - game[i0 - 8][0], game[i0][1] - game[i0 - 8][1])
         t1 = (game[i1 + 8][0] - game[i1][0], game[i1 + 8][1] - game[i1][1])
@@ -432,6 +452,10 @@ def main():
         rp = (lerp(real[j][0], real[j + 1][0], t), lerp(real[j][1], real[j + 1][1], t))
         samples.append({"g": gp, "s": s, "r": rp, "c": scale(s)})
         g += STEP
+    if YKSI:
+        s_j = arc_at(YKSI_J)
+        samples = [smp for smp in samples if smp["s"] >= s_j - YKSI_S0]
+        print("1:1: lavan risteys J s = %.1f m, näytteet %.1f..%.1f m" % (s_j, samples[0]["s"], samples[-1]["s"]))
     n = len(samples)
     for i, smp in enumerate(samples):
         a = samples[max(i - 1, 0)]["g"]
@@ -537,6 +561,9 @@ def main():
         """Todellinen piste pelin kehykseen lähimmän tien kohdan mukaan (tien suunnassa näytteen mittakaava,
         sivusuunnassa 1:1), None jos kaukana tiestä. Keskusta ja lavan niemi (VL.AREA) ovat 1:1: pelkkä siirto,
         mökin pihapiiri paikallaan (samat ankkurit kuin maaston kuvauksessa)."""
+        if YKSI:
+            rx0, rz0, rx1, rz1 = YKSI_RECT
+            return (p[0], p[1]) if rx0 <= p[0] <= rx1 and rz0 <= p[1] <= rz1 else None
         ar = VL.AREA
         wp = (p[0] + west_off[0], p[1] + west_off[1])
         in_area = ar[0] + 60.0 <= wp[0] <= ar[2] and ar[1] <= wp[1] <= ar[3]
@@ -585,7 +612,7 @@ def main():
         return (sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts))
 
     def in_band(p):
-        return not west_of_bridge(p) and not past_gate(p)
+        return not YKSI and not west_of_bridge(p) and not past_gate(p)
 
     # Itärannan palvelut (terveysasema, ...) ensin: muut väistävät niitä. Sitten kaistan ulkopuoliset,
     # jotta kaistan talot väistävät niitäkin; kussakin isoimmat ensin.
@@ -667,7 +694,7 @@ def main():
 
     branches = []
     branch_ways = set()
-    for st in steps[1:5]:
+    for st in ([] if YKSI else steps[1:5]):  # 1:1: risteysten tiet ovat tavallisia sivuteitä
         J = tuple(st["at"])
         ji = min(range(n), key=lambda i: math.dist(samples[i]["r"], J))
         gj = samples[ji]["g"]
@@ -765,7 +792,7 @@ def main():
         pts = resample(f["pts"], 6.0)
         for p in pts:
             gp = to_game(p, 130.0)
-            if gp is None or (f["kind"] == "road" and (on_route(p) or bgrid.nearest(gp, 20.0)[0] >= 0 or in_protected(gp)
+            if gp is None or (f["kind"] == "road" and (on_route(p) or bgrid.nearest(gp, 4.0 if YKSI else 20.0)[0] >= 0 or in_protected(gp)
                                                        or (in_band(p) and in_east(p)))):  # itärannan pätkä: ei katuja
                 if len(cur) > 1:
                     side_roads.append({"kind": f["kind"], "hw": hw, "name": f.get("name", ""), "surface": f.get("surface", ""),
@@ -1000,7 +1027,7 @@ def main():
     xa, za = x0, z0
     xb, zb = x0 + (nx - 1) * CELL, z0 + (nz - 1) * CELL
     edge_cut = np.zeros_like(main_w)
-    for side in ("w", "e", "n", "s"):
+    for side in (() if YKSI else ("w", "e", "n", "s")):  # 1:1: vedet sellaisinaan reunaan asti
         if side in ("w", "e"):
             t_ = np.arange(za, zb + 1.0, 32.0)
             ox = np.full_like(t_, xa - 24.0 if side == "w" else xb + 24.0)
@@ -1085,6 +1112,8 @@ def main():
     MW = (-900.0, -2100.0, 20.0, 96, 141)  # x0, z0, askel, nx, nz todellisessa kehyksessä
     mx, mz = np.meshgrid(MW[0] + np.arange(MW[3]) * MW[2], MW[1] + np.arange(MW[4]) * MW[2])
     mg, merr = fwd(np.c_[mx.ravel(), mz.ravel()])
+    if YKSI:
+        mg, merr = np.c_[mx.ravel(), mz.ravel()], np.zeros(mx.size)  # 1:1: kuvaus on identiteetti
     mokki_warp = {"x0": MW[0], "z0": MW[1], "step": MW[2], "nx": MW[3], "nz": MW[4],
                   "g": [round(float(v), 1) for v in mg.ravel()]}
     for nm, q in (("Salmisen uimaranta", (16.0, -931.0)), ("Ranta-Rosvo", (-327.0, -1242.0)), ("Keskimmäisen laavu", (456.0, -1653.0)),
@@ -1378,12 +1407,15 @@ def main():
         return min(range(n), key=lambda i: abs(samples[i]["s"] - s))
 
     signs = []
+    s_first = samples[0]["s"]
     for st in steps[1:5]:
+        if arc_at(st["at"]) < s_first:
+            continue  # 1:1: risteys Neittävän kartassa
         si = sample_at_real(arc_at(st["at"]))
         signs.append({"i": si, "text": st["name"], "kind": "street"})
     for km in range(1, int(total / 1000) + 1):
         left = int(round((total - km * 1000) / 1000))
-        if left >= 1:
+        if left >= 1 and km * 1000.0 >= s_first:
             signs.append({"i": sample_at_real(km * 1000.0), "text": "Vaala %d" % left, "kind": "km"})
     sgn = min(range(n), key=lambda i: math.dist(samples[i]["r"], (7300, -5560)))
     signs.append({"i": sgn, "text": "Oulujoki", "kind": "river"})
@@ -1409,6 +1441,15 @@ def main():
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     print("kirjoitettu", OUT_JSON, os.path.getsize(OUT_JSON) // 1024, "kt;", OUT_BIN, os.path.getsize(OUT_BIN) // 1024, "kt;",
           "rakennuksia", len(out_buildings), "sivuteitä", len(side_roads), "kylttejä", len(signs))
+    if YKSI:
+        # 1:1: lava todelliselle paikalleen samalla skriptillä (lava_off = 0), muut kohteet tools/vaala_yksi.py:llä.
+        VL.TIE, VL.MAASTO, VL.PUUT = OUT_JSON, OUT_BIN, OUT_TREES
+        VL.SHORE_GAP = (0.0, 1e9)  # lava todellisessa paikassaan (lat/lon), ei siirtoa rantaan
+        VL.apply(args.cache)
+        import vaala_yksi
+        vaala_yksi.main()
+        PT.filter_vaala(OUT_JSON, OUT_TREES)
+        return
     # Oulujärven lava oikealle paikalleen (tarkan alueen ulkopuolella): tontti, Pahalahdentie ja puut.
     VL.apply(args.cache)
     # Oulujoen silta suoraksi ja tasaiseksi, Oulujärvi kaukomaaston luoteiskulmaan.

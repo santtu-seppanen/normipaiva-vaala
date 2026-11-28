@@ -50,10 +50,11 @@ def smooth(a, b, x):
 
 
 def apply(target=None, key="satama", name=ROAD_NAME, tag="_satama", search_r=SEARCH_R, dock_len=DOCK_LEN,
-          park_back=PARK_BACK, park_r=PARK_R, hw="unclassified", avoid=(), avoid_d=60.0, max_bank=None):
+          park_back=PARK_BACK, park_r=PARK_R, hw="unclassified", avoid=(), avoid_d=60.0, max_bank=None, fixed=None):
     """Rantapaikka, sorapätkä sinne ja parkki. target = hakukeskus pelin koordinaateissa (oletus: todellinen Venesatama);
     key = tie.json-avain (satama tai uitto); tag = sorapätkän merkintä (aiempi samanniminen ajo poistetaan);
-    avoid = pisteet, joista paikan pitää olla vähintään avoid_d m päässä."""
+    avoid = pisteet, joista paikan pitää olla vähintään avoid_d m päässä; fixed = (laiturin juuri, suunta järvelle):
+    ei hakua, laituri tähän (Vaalan 1:1-kartta: OSM:n laituri, tools/vaala_yksi.py)."""
     tie = json.load(open(TIE))
     off = tie["town_off"]
     wl = tie["water_level"]
@@ -154,7 +155,9 @@ def apply(target=None, key="satama", name=ROAD_NAME, tag="_satama", search_r=SEA
         return out
 
     best = None
-    for dz in range(-int(search_r), int(search_r) + 1, 4):
+    if fixed is not None:
+        best = (0.0, fixed[0], fixed[1], 0.0, 3.0)
+    for dz in range(-int(search_r), int(search_r) + 1, 4) if fixed is None else ():
         for dx in range(-int(search_r), int(search_r) + 1, 4):
             p = (round((real_game[0] + dx) / cell) * cell, round((real_game[1] + dz) / cell) * cell)
             score = math.hypot(dx, dz)

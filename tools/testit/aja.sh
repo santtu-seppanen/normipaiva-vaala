@@ -19,7 +19,8 @@
 # Ympäristö: AJO_KANSIO (oletus ${TMPDIR:-/tmp}/normipaiva_ajot), GODOT_AIKARAJA (oletus 600 s).
 set -uo pipefail
 
-LOYDOT='TESTI VIKA|RAKO LÄPI|KONTAKTI JÄÄ|LÄPI .* -> |[^A-ZÄÖ]VIRHE|RISTISSÄ|EI YHTÄÄN ISTUJAA|\[[0-9]+ vikaa\]|[1-9][0-9]* vikaa'
+LOYDOT='TESTI VIKA|RAKO LÄPI|KONTAKTI JÄÄ|LÄPI .* -> |[^A-ZÄÖ]VIRHE|RISTISSÄ|EI YHTÄÄN ISTUJAA|\[[0-9]+ vikaa\]|[1-9][0-9]* vikaa|✗|JUMI \('
+# ✗ ja "JUMI (x, z)": vaala_ajo.gd:n ongelmarivit (AJO  ✗, YHTEYS ✗, tien JUMI); ehjässä ajossa niitä ei tulostu.
 
 dir="$(cd "$(dirname "$0")" && pwd)"
 cd "$dir/../.."
@@ -111,7 +112,7 @@ varoitukset=$(grep -c "ei tarkistettu" "$loki" || true)
 # Kuvat: --shot-kansio tai tscn-tulostekansio, muuten lokin "kuvat: <kansio>"-rivi (user://-kansio).
 kuvia=$(find "$ulos" -name "*.png" | wc -l)
 if [[ $kuvia -eq 0 ]]; then
-	ukansio=$(grep -oE "kuvat: [^ ]+" "$loki" | tail -1 | cut -d' ' -f2)
+	ukansio=$(grep -oE "kuvat: .+" "$loki" | tail -1 | sed -e 's/^kuvat: //' -e 's/[[:space:]]*$//')  # polussa voi olla välilyönti (Application Support)
 	if [[ -n "$ukansio" && -d "$ukansio" ]]; then
 		kuvia=$(find "$ukansio" -name "*.png" -newer "$loki" | wc -l)
 		[[ $kuvia -eq 0 ]] && kuvia=$(find "$ukansio" -name "*.png" -mmin -30 | wc -l)

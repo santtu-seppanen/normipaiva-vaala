@@ -35,7 +35,9 @@ var neittava: Node3D  # Neittävän kartta (mökki, järviseutu, Neittäväntie)
 var world: Node3D     # aktiivinen kartta (pelaajan kyselyt: maasto, tiet, ovet)
 var alue := "neittava"
 signal raja(suunta: String)  # mopo ylitti rajan: suunta = kartta, johon mennään ("vaala" tai "neittava")
-signal raja_esto  # jalan tai autolla rajalle: takaisin (mopomatka vain mopolla)
+signal raja_esto  # jalan tai autolla rajalle: takaisin (mopomatka vain mopolla); myös raja_kielto
+## main.gd: syy, miksi mopolla ei nyt saa ylittää rajaa (esim. Helena kyydissä), tai "" = saa.
+var raja_kielto := Callable()
 signal maailma_vaihtui(alue: String)
 const RAJA_JAAHDYTYS := 5.0
 const SAAPUMINEN_VAALA_M := 70.0  # Vaalaan saavutaan päätielle näin monta metriä ennen lavan risteystä
@@ -122,6 +124,8 @@ func set_world(nimi: String) -> void:
 		mopo.vaala = world
 	_line.clear()
 	_safe.clear()
+	_sync_prev = Vector3.INF  # edellisen kartan paikat eivät ole ylitys eivätkä hyppy uudessa kartassa
+	_raja_prev = Vector3.INF
 	if active:
 		_spawn_cars()
 	maailma_vaihtui.emit(alue)
@@ -131,7 +135,12 @@ func set_world(nimi: String) -> void:
 ## mennään vain välianimaation kautta (_raja_check), joten pieni liike ei vaihda karttaa. Sisätilat (muut taskut) ohitetaan.
 func sync_world(global_p: Vector3) -> void:
 	var p := to_local(global_p)
-	if absf(p.x) > 6000.0 or absf(p.z) > 6000.0:
+	# Muut paikat (Raahe, retket) ovat kaukana: vain karttojen tarkkojen ruudukkojen sisällä (1:1-Vaala on x 6600-9000).
+	var inside := false
+	for w: Node3D in [neittava, vaala]:
+		if w != null and Rect2(w._x0, w._z0, w._nx * w._cell, w._nz * w._cell).grow(200.0).has_point(Vector2(p.x, p.z)):
+			inside = true
+	if not inside:
 		_sync_prev = Vector3.INF
 		return
 	var jump := _sync_prev == Vector3.INF or p.distance_to(_sync_prev) > 30.0
@@ -142,6 +151,7 @@ func sync_world(global_p: Vector3) -> void:
 
 ## Siirto toiseen karttaan välianimaation jälkeen: kartta vaihtuu ja mopo saapumispisteeseen nokka tien suuntaan.
 func siirra(nimi: String, pos: Vector3, yaw: float) -> void:
+	active = true  # matka jatkuu toisessa kartassa (myös jos jokin pysäytti sen välianimaation aikana)
 	set_world(nimi)
 	mopo.position = pos + Vector3(0, 0.6, 0)
 	mopo.rotation.y = yaw
@@ -175,7 +185,7 @@ func _vaala_before_j(metres: float) -> int:
 	var jv := 0
 	var best := INF
 	for i in vaala.road.size():
-		var d := Vector2(vaala.road[i][0], vaala.road[i][2]).distance_to(Vaala.LAVAN_RISTEYS)
+		var d := Vector2(vaala.road[i][0], vaala.road[i][2]).distance_to(vaala.risteys)
 		if d < best:
 			best = d
 			jv = i
@@ -245,7 +255,8 @@ func _raja_check(pos: Vector3, delta: float) -> bool:
 		return false
 	if alue == "neittava" and not (Mokki.REAL_RECTS[3] as Rect2).grow(5.0).has_point(Vector2(pos.x, pos.z)):
 		return false  # B:n viiva vain itäkäytävässä (pohjoisempi oikea alue on Neittävää)
-	if on_foot != null or mopo.car or _raja_t > 0.0:
+	var kielto: String = raja_kielto.call() if on_foot == null and raja_kielto.is_valid() else ""
+	if on_foot != null or mopo.car or _raja_t > 0.0 or kielto != "":
 		_raja_prev = prev
 		if on_foot != null:
 			on_foot.global_position = to_global(prev)
@@ -402,8 +413,8 @@ func _respawn_car(car: Node3D) -> void:
 
 
 func _on_hit() -> void:
-	if not active:
-		return
+	if not active or _raja_kesken:
+		return  # rajan välianimaation aikana mopo on piilossa: auto ei osu (muuten matka kuolisi cutscenen alle)
 	active = false
 	mopo.controls_enabled = false
 	mopo.speed = 0.0
@@ -603,15 +614,25 @@ func target_global() -> Vector3:
 ## Kaksi karttaa: toisen kartan kohteeseen = matka rajalle + mopomatkan välianimaatio (MOPO_MATKA_M) + toisen kartan
 ## saapumisesta kohteeseen.
 const MOPO_MATKA_M := 9000.0
+
+
+## Välianimaation matka: 1:1-Vaalassa tien näytteiden s on todellinen reittimatka mökiltä, joten matka Neittävän tien
+## päästä (rajan B takaa) Vaalan saapumiseen on niiden erotus; vanhassa tiivistetyssä datassa MOPO_MATKA_M.
+func mopo_matka() -> float:
+	if not vaala.yksi:
+		return MOPO_MATKA_M
+	return maxf(vaala.real_s(_vaala_before_j(SAAPUMINEN_VAALA_M)) - neittava.real_total, 0.0)
+
+
 func real_left() -> float:
 	var s: float = world.real_s(_sample)
 	if alue == "neittava" and target == "siitari":
 		var ia := _vaala_before_j(SAAPUMINEN_VAALA_M)
-		return (world.real_total - s) + MOPO_MATKA_M + (vaala.real_total - vaala.real_s(ia))
+		return (world.real_total - s) + mopo_matka() + (vaala.real_total - vaala.real_s(ia))
 	if alue == "vaala" and target != "siitari":
 		var ip := _vaala_before_j(PALUU_VAALA_M)
 		var k: int = neittava.nearest(Vector3(SAAPUMINEN_NEITTAVA.x, 0, SAAPUMINEN_NEITTAVA.y))[0]
-		return maxf(s - vaala.real_s(ip), 0.0) + MOPO_MATKA_M + neittava.real_s(k)
+		return maxf(s - vaala.real_s(ip), 0.0) + mopo_matka() + neittava.real_s(k)
 	return (world.real_total - s) if target == "siitari" else s
 
 
@@ -636,7 +657,7 @@ func _process(delta: float) -> void:
 	var zsd: float = Mokki.zone_sd(Vector2(pos.x, pos.z))
 	if zsd > 5.0:
 		_left_yard = true
-	if world.train != null and world.train.hits(on_foot.global_position if on_foot != null else mopo.global_position):
+	if not _raja_kesken and world.train != null and world.train.hits(on_foot.global_position if on_foot != null else mopo.global_position):
 		active = false
 		mopo.controls_enabled = false
 		mopo.speed = 0.0
