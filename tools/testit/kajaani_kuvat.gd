@@ -137,6 +137,27 @@ func _run() -> void:
 		var lout: Vector3 = lp[2]
 		var cpos := lpos + lout * 11.0 + lout.cross(Vector3.UP) * 3.0
 		shots.append(["liike_" + str(lp[0]).split(" ")[0].to_lower(), Vector3(cpos.x, k.h(cpos.x, cpos.z) + 2.2, cpos.z), Vector3(lpos.x, k.h(lpos.x, lpos.z) + 3.0, lpos.z), 60.0])
+	# Julkisivut (BUILDING_LOOKS ja FACADE_SIGNS): kadun puolelta 16 m päästä.
+	for fid: int in [37901713, 706391238, 173780332, 233176822, 232773152]:
+		var bi: int = k._bld_ids.find(fid)
+		if bi < 0:
+			print("TESTI VIKA julkisivun talo puuttuu: %d" % fid)
+			continue
+		var poly: PackedVector2Array = k._bld_polys[bi]
+		var e: Array = k._edge_facing(poly, "Kauppakatu")
+		if e.is_empty():
+			var dr: Array = k._door_for(poly, 0.0)
+			e = [dr[0], dr[1], 10.0]
+		var em: Vector2 = e[0]
+		var eo: Vector2 = e[1]
+		var cp := em + eo * 18.0 + eo.orthogonal() * 4.0
+		shots.append(["julkisivu_%d" % fid, Vector3(cp.x, k.h(cp.x, cp.y) + 2.5, cp.y), Vector3(em.x, k.h(em.x, em.y) + 5.0, em.y), 65.0])
+	for lp: Array in k.legend_places:
+		if lp[0] == "Hupari":
+			var hp: Vector3 = lp[1]
+			var ho: Vector3 = lp[2]
+			var hc := hp + ho * 22.0 + ho.cross(Vector3.UP) * 10.0
+			shots.append(["julkisivu_hupari", Vector3(hc.x, k.h(hc.x, hc.z) + 6.0, hc.z), Vector3(hp.x, k.h(hp.x, hp.z) + 1.5, hp.z) - ho * 10.0, 65.0])
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])
