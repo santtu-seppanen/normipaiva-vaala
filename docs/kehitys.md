@@ -232,9 +232,10 @@ yksi maailma, jossa tiivistetty tie yhdisti ne.
 
 - **Sijoitus:** `main.gd MOKKI_POS` = `VAALA_POS + YARD_C`; mökki-solmu on kiertynyt `-YARD_ROT_DEG` ja `y = Mokki.base_y()`.
   Molemmat kartat ovat `mopo_trip`:n lapsia origossa, joten `mopo_trip.to_global(p)` toimii kummankin kartan pisteille.
-- **Neittävän kartta** (`vaala.gd _trim_to_neittava`): päätie katkaistaan ennen lavan risteyksen J (362, -610) liittymäkaarta
-  (siihen asti se kulkee oikeaa Neittäväntietä) ja jatketaan OSM:n Neittäväntietä pitkin rajan B yli käytävän reunaan
-  (`_extend_to_raja_b`); matka `s` lasketaan uudelleen pelin metreinä (koko tie on 1:1). Vaalan talot, sivutiet, radat, parkit ja kohteet (lava, keskusta, satama, Uitto, alikulku) pois; Vaalan tiet
+- **Neittävän kartta** (`vaala.gd _trim_to_neittava`): oma 1:1-data `assets/vaala/neittava/` (`tools/vaala_bake.py --neittava`:
+  OSM, MML:n 2 m korkeusmalli, maastotietokanta, laserpuut; suorakulmio x -1300..1300, z -2500..700; tie mökiltä rajan B yli
+  250 m). Päätie katkaistaan Neittäväntiellä kohdassa (362, -610) (`LAVAN_RISTEYS`, nimi vanhasta datasta) ja jatketaan OSM:n
+  Neittäväntietä pitkin rajan B yli käytävän reunaan (`_extend_to_raja_b`); matka `s` lasketaan uudelleen pelin metreinä. Vaalan talot, sivutiet, radat, parkit ja kohteet (lava, keskusta, satama, Uitto, alikulku) pois; Vaalan tiet
   maastokoodeista metsäksi oikean alueen ulkopuolella. `_build_steps` ohittaa Vaalan rakentajat. Oikea alue (`Mokki.REAL_RECTS`) sai
   neljännen suorakulmion: Neittäväntien käytävä J:stä rajalle B (600, -714) ja 100 m sen yli (OSM `kartta.json` 5107824, maasto `dem_far`, mökin metsä).
   Kulku rajataan oikeaan alueeseen (`reach_clamp`: `Mokki.real_sd`-gradientti).
@@ -293,8 +294,9 @@ Vaalan kartta (`Vaala.new("vaala")`) lukee oman datansa `assets/vaala/yksi/` (`t
 `vaala.gd tie_path`, `maasto_path`, `trees_path`). Kehys on sama karttakehys kuin mökillä (origo Kaisuantie 62, x itään,
 z etelään), eikä mitään ole tiivistetty eikä siirretty: tie, kadut, rakennukset, vedet, maankäyttö ja puut ovat
 oikeilla paikoillaan (OSM, MML:n 2 m korkeusmalli, maastotietokanta, laser 2011, VMI 2023). Tien näytteiden `s` on
-todellinen reittimatka mökiltä (s_J = 10 242 m lavan risteyksessä, Siitari 11 582 m). Neittävä ja yhteinen maailma (`alue`
-"neittava" ja "") käyttävät vielä vanhaa tiivistettyä `assets/vaala/*`-dataa (Neittävän kartta siitä vain mökin ja J:n välin).
+todellinen reittimatka mökiltä (s_J = 10 242 m lavan risteyksessä, Siitari 11 582 m). Neittävällä (ja testien `alue` "")
+on oma 1:1-datansa `assets/vaala/neittava/` (`--neittava`, ks. "Kaksi karttaa"). Vanha tiivistetty data ja sen
+jälkikäsittelyskriptit on poistettu (`tools/vanhat/`).
 
 - **Leivonta** (järjestys; lähdeaineiston välimuisti n. 550 Mt, haetaan automaattisesti, `tools/kartta/LUEMINUT.md`):
   1. `venv/bin/python tools/vaala_bake.py --yksi --cache <välimuisti>` (n. 5 min): `YKSI`-tila: kertoimet 1, ei `lake_cut`ia,
@@ -306,6 +308,11 @@ todellinen reittimatka mökiltä (s_J = 10 242 m lavan risteyksessä, Siitari 11
   Vanhan datan jälkikäsittelyskriptejä (`vaala_keskusta*.py`, `_torisiirto`, `_kadut`, `_kunnantalo`, `_apteekki`, `_asematie`,
   `_satamatie`, `_kierros`, `_sahanranta`, `_alikulku*`, `_silta_jarvi`, `_kmarket_ymparyra`, `_kirkkotie`) ei ajeta 1:1-dataan:
   niiden siirrot ja kadut (Satamantie, Mäntytie, Rekkatie, Pihlajatie, Koivukuja, Rinnetie, liikenneympyrä) olivat keksittyjä.
+- **Kirkko ja apteekki:** kirkko ei veny pohjaan: OSM-pohja (58 x 35 m) on matala seurakuntakeskus (valkoinen tiili, ikkunarivi,
+  tasakatto), sen pitkällä akselilla 27 x 13 m:n kirkkosali loivalla peltiharjakatolla ja kapeilla korkeilla ikkunoilla,
+  pääty kadulle, ja vieressä erillinen kellotapuli jyrkällä pyramidihuipulla (`vaala_kirkko.gd build_yksi`; esikuva Commons
+  "Vaala church.JPG": Dag Englund 1961, laajennus 1988). Apteekki on OSM-pohjan kokoisessa liikerakennuksessa, jolla on loiva
+  aumakatto ja ikkunarivit (`vaala.gd _hip_roof`); apteekin lasijulkisivu ja kyltit julkisivun keskellä (esikuvaa ei löytynyt).
 - **Kohteet** (`tools/vaala_yksi.py`): kirkko (OSM 178199719), kunnantalo (Kunnanvirasto 225699563), urheilutalo
   (Seurantalo 571067397) ja apteekki (OSM-piste 4683319176, lähin rakennus 20 m) saavat keskipisteen, pitkän sivun ja mitat
   pohjan pienimmästä ympäröivästä suorakaiteesta ja julkisivun lähimmälle kadulle; pohja poistetaan rakennuslistasta, malli

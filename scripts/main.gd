@@ -13170,6 +13170,14 @@ func _maybe_screenshot() -> void:
 			for a in anchors:
 				var c: Vector2 = a[1]
 				views.append(["_" + a[0], vh.call(c + Vector2(28, 22), 12.0), vh.call(c, 2.0)])
+				if ks.has(a[0]) and ks[a[0]] is Dictionary and ks[a[0]].has("face"):
+					# Julkisivu kadulta: rakennuksen koon mukaan (1:1-Vaalan kirkko ja apteekki ovat 60 m:n pohjilla).
+					var kf := Vector2(ks[a[0]].face[0], ks[a[0]].face[1]).normalized()
+					var dim: float = maxf(float(ks[a[0]].len), float(ks[a[0]].depth)) / 2.0
+					if ks[a[0]].has("foot"):
+						dim = float(ks[a[0]].foot[0]) / 2.0
+					var eye: Vector2 = c + kf * (dim + 16.0) + Vector2(-kf.y, kf.x) * 8.0
+					views.append(["_" + a[0] + "_julkisivu", vh.call(eye, 5.0), vh.call(c, 4.0)])
 				views.append(["_" + a[0] + "_ylos", vh.call(c, 70.0), vh.call(c + Vector2(0, -2), 0.0)])
 			for vw in views:
 				vcam.look_at_from_position(vw[1], vw[2], Vector3.UP if vw[0] != "_ylhaalta" else Vector3(0, 0, -1))

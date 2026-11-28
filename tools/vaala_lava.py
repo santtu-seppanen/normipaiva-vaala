@@ -25,9 +25,9 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "assets", "vaala", "reitti.json")
-TIE = os.path.join(ROOT, "assets", "vaala", "tie.json")
-MAASTO = os.path.join(ROOT, "assets", "vaala", "maasto.bin")
-PUUT = os.path.join(ROOT, "assets", "vaala", "puut.bin")
+TIE = os.path.join(ROOT, "assets", "vaala", "yksi", "tie.json")  # Vaalan 1:1-kartta (vaala_bake.py --yksi)
+MAASTO = os.path.join(ROOT, "assets", "vaala", "yksi", "maasto.bin")
+PUUT = os.path.join(ROOT, "assets", "vaala", "yksi", "puut.bin")
 
 LAT0, LON0 = 64.5054523, 26.6672225  # Kaisuantie 62 (vaala_reitti.py)
 M_PER_DEG = 111320.0

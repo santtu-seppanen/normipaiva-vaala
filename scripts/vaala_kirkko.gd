@@ -22,6 +22,8 @@ const TOWER_D := 5.2    # torni Z-suunnassa
 
 ## Rakentaa kirkon ja palauttaa pääoven edustan (maan tasossa).
 static func build(v: Node3D, kd: Dictionary) -> Vector3:
+	if kd.has("pts"):
+		return build_yksi(v, kd)
 	var f := Vector2(kd.face[0], kd.face[1]).normalized()
 	var c := Vector2(kd.c[0], kd.c[1])
 	var l: float = kd.len
@@ -196,3 +198,207 @@ static func _graveyard(v: Node3D, root: Node3D, c: Vector2, f: Vector2, ax: Vect
 				var gh := 0.7 + rng.randf() * 0.3
 				B.mesh(v, B.boxm(Vector3(0.55, gh, 0.14)), gp + Vector3(0, gh / 2.0, 0), Color(0.36, 0.37, 0.4).lightened(rng.randf() * 0.12), rot)
 			B.mesh(v, B.boxm(Vector3(0.7, 0.06, 1.7)), gp + Vector3(0, 0.03, 0) - Vector3(f.x, 0, f.y) * 0.9, Color(0.42, 0.38, 0.32), rot)  # kumpu kiven takana
+
+
+# --- 1:1-Vaala (tools/vaala_yksi.py kirkko): oikea Vaalan kirkko OSM-pohjalla ------------------------------------------
+## Esikuva: Vaalan kirkko (Dag Englund 1961, laajennus Matti Leiber 1988; fi.wikipedia, Commons "Vaala church.JPG"):
+## valkoiseksi maalattu tiilinen pitkäkirkko loivalla vaaleanharmaalla peltiharjakatolla ja kapeilla korkeilla ikkunoilla,
+## sen ympärillä matala tasakattoinen seurakuntakeskus (koko OSM-pohja, valkoinen tiili, ikkunarivi) ja erillinen neliskanttinen
+## valkoinen kellotapuli jyrkällä pelti-pyramidihuipulla, ylhäällä säleiköt ja alhaalla kaariaukko. Kirkkosali on pohjan
+## pitkällä akselilla julkisivu kadulle (kd.face), sen pääty pohjan reunassa; tapuli sen vieressä pohjan ulkopuolella.
+const Y_WALL := Color(0.93, 0.92, 0.88)
+const Y_ROOF := Color(0.7, 0.72, 0.74)
+const Y_FASCIA := Color(0.62, 0.64, 0.66)
+const Y_SOCKLE := Color(0.46, 0.46, 0.47)
+const Y_GLASS := Color(0.16, 0.22, 0.3)
+const WING_H := 3.8    # seurakuntakeskuksen seinä
+const NAVE_H := 7.2    # kirkkosalin seinä
+const NAVE_RISE := 2.6 # harjan nousu (loiva)
+const BELL_H := 15.0
+const BELL_W := 4.2
+const SPIRE_H := 9.0
+
+
+static func build_yksi(v: Node3D, kd: Dictionary) -> Vector3:
+	var f := Vector2(kd.face[0], kd.face[1]).normalized()
+	var ax := Vector2(-f.y, f.x)
+	var c0 := Vector2(kd.c[0], kd.c[1])
+	var l: float = kd.len
+	var w: float = kd.depth
+	var poly := PackedVector2Array()
+	for q in kd.pts:
+		poly.append(Vector2(q[0], q[1]))
+	if poly.size() > 3 and poly[0].distance_to(poly[poly.size() - 1]) < 0.01:
+		poly.remove_at(poly.size() - 1)
+	# Pohjan etureuna kirkkosalin akselilla (julkisivun suuntaan): sali päättyy siihen.
+	var t_edge := 0.0
+	for k in poly.size():
+		var hit = Geometry2D.segment_intersects_segment(c0, c0 + f * 200.0, poly[k], poly[(k + 1) % poly.size()])
+		if hit != null:
+			t_edge = maxf(t_edge, c0.distance_to(hit))
+	var c := c0 + f * (t_edge - l / 2.0)
+	var base := INF
+	for q in poly:
+		base = minf(base, v.h(q.x, q.y))
+	base -= 0.05
+	var yaw := atan2(f.x, f.y)
+	var body := StaticBody3D.new()
+	v.add_child(body)
+	_wings(v, body, poly, base)
+	# Kirkkosali: sokkeli, valkoinen tiiliseinä, päätykolmiot, loiva peltikatto ja kapeat korkeat ikkunat.
+	var root := Node3D.new()
+	root.position = Vector3(c.x, base, c.y)
+	root.rotation.y = yaw
+	v.add_child(root)
+	B.mesh(root, B.boxm(Vector3(w + 0.3, 0.6, l + 0.3)), Vector3(0, 0.3, 0), Y_SOCKLE)
+	B.mesh(root, B.boxm(Vector3(w, NAVE_H - 0.6, l)), Vector3(0, 0.6 + (NAVE_H - 0.6) / 2.0, 0), Y_WALL)
+	var gable := PrismMesh.new()
+	gable.size = Vector3(w, NAVE_RISE, l)
+	B.mesh(root, gable, Vector3(0, NAVE_H + NAVE_RISE / 2.0, 0), Y_WALL)
+	var a := atan2(NAVE_RISE, w / 2.0)
+	var plate_w := (w / 2.0 + 0.7) / cos(a)
+	for sx in [-1.0, 1.0]:
+		var px: float = sx * (w / 2.0 + 0.7) / 2.0 - sx * 0.35
+		var py: float = NAVE_H + NAVE_RISE / 2.0 - (0.7 / 2.0) * tan(a) + 0.12
+		B.mesh(root, B.boxm(Vector3(plate_w, 0.16, l + 0.5)), Vector3(px, py, 0), Y_ROOF, Vector3(0, 0, -sx * rad_to_deg(a)))
+	B.mesh(root, B.boxm(Vector3(0.3, 0.3, l + 0.6)), Vector3(0, NAVE_H + NAVE_RISE + 0.08, 0), Y_FASCIA)
+	body.add_child(_shape_at(root, Vector3(w, NAVE_H, l), Vector3(0, NAVE_H / 2.0, 0)))
+	var nwin := int((l - 4.0) / 3.0)
+	for k in nwin:
+		var z := -l / 2.0 + 2.0 + (k + 0.5) * (l - 4.0) / nwin
+		for sx in [-1.0, 1.0]:
+			B.mesh(root, B.boxm(Vector3(0.12, 4.9, 1.0)), Vector3(sx * (w / 2.0 + 0.04), 3.6, z), Color.WHITE)
+			B.mesh(root, B.boxm(Vector3(0.14, 4.6, 0.75)), Vector3(sx * (w / 2.0 + 0.05), 3.6, z), Y_GLASS)
+	# Pääty kadulle: korkea ristikkoikkuna ja pääovi katoksineen.
+	var front := l / 2.0
+	B.mesh(root, B.boxm(Vector3(3.0, 3.6, 0.12)), Vector3(0, NAVE_H - 0.4, front + 0.04), Color.WHITE)
+	B.mesh(root, B.boxm(Vector3(2.7, 3.3, 0.14)), Vector3(0, NAVE_H - 0.4, front + 0.05), Y_GLASS)
+	B.mesh(root, B.boxm(Vector3(0.12, 3.3, 0.16)), Vector3(0, NAVE_H - 0.4, front + 0.06), Color.WHITE)
+	B.mesh(root, B.boxm(Vector3(2.7, 0.12, 0.16)), Vector3(0, NAVE_H - 0.4, front + 0.06), Color.WHITE)
+	B.mesh(root, B.boxm(Vector3(2.6, 3.0, 0.14)), Vector3(0, 1.5 + 0.6, front + 0.04), Color.WHITE)
+	B.mesh(root, B.boxm(Vector3(1.1, 2.7, 0.16)), Vector3(-0.58, 1.35 + 0.6, front + 0.06), Color(0.42, 0.26, 0.14))
+	B.mesh(root, B.boxm(Vector3(1.1, 2.7, 0.16)), Vector3(0.58, 1.35 + 0.6, front + 0.06), Color(0.42, 0.26, 0.14))
+	B.mesh(root, B.boxm(Vector3(4.6, 0.16, 2.2)), Vector3(0, 3.6, front + 1.1), Y_FASCIA)
+	for sx in [-2.0, 2.0]:
+		B.mesh(root, B.boxm(Vector3(0.18, 3.0, 0.18)), Vector3(sx, 2.1, front + 2.0), Color.WHITE)
+	B.mesh(root, B.boxm(Vector3(3.6, 0.3, 1.6)), Vector3(0, 0.15, front + 0.8), Y_SOCKLE.lightened(0.2))
+	B.mesh(root, B.boxm(Vector3(0.14, 1.5, 0.14)), Vector3(0, NAVE_H + NAVE_RISE + 0.9, front - 0.3), GOLD)
+	B.mesh(root, B.boxm(Vector3(0.8, 0.14, 0.14)), Vector3(0, NAVE_H + NAVE_RISE + 1.2, front - 0.3), GOLD)
+	# Kellotapuli julkisivun vieressä pohjan ulkopuolella.
+	var tq := Vector3(w / 2.0 + 4.0, 0, front + 3.5)
+	var tw := Vector2(c.x, c.y) + ax * -tq.x + f * tq.z  # juuren +X = -ax (yaw = atan2(f.x, f.y))
+	var tb: float = v.h(tw.x, tw.y) - 0.05
+	var tower := Node3D.new()
+	tower.position = Vector3(tw.x, tb, tw.y)
+	tower.rotation.y = yaw
+	v.add_child(tower)
+	B.mesh(tower, B.boxm(Vector3(BELL_W + 0.2, 0.5, BELL_W + 0.2)), Vector3(0, 0.25, 0), Y_SOCKLE)
+	B.mesh(tower, B.boxm(Vector3(BELL_W, BELL_H, BELL_W)), Vector3(0, BELL_H / 2.0, 0), Y_WALL)
+	B.mesh(tower, B.boxm(Vector3(BELL_W + 1.0, 0.3, BELL_W + 1.0)), Vector3(0, BELL_H + 0.1, 0), Y_FASCIA)
+	for side in 4:
+		var r := Node3D.new()
+		r.rotation.y = side * PI / 2.0
+		tower.add_child(r)
+		for sx in [-0.8, 0.8]:
+			B.mesh(r, B.boxm(Vector3(0.9, 3.0, 0.1)), Vector3(sx, BELL_H - 2.6, BELL_W / 2.0 + 0.03), Color(0.3, 0.31, 0.33))
+			for k in 8:
+				B.mesh(r, B.boxm(Vector3(0.9, 0.05, 0.12)), Vector3(sx, BELL_H - 3.9 + k * 0.36, BELL_W / 2.0 + 0.06), Color(0.55, 0.56, 0.58))
+		# Kaariaukko alhaalla (läpikulku kellojen alta).
+		B.mesh(r, B.boxm(Vector3(1.8, 2.8, 0.1)), Vector3(0, 1.9, BELL_W / 2.0 + 0.02), Color(0.2, 0.2, 0.21))
+		B.mesh(r, B.cyl(0.9, 0.9, 0.1, 16), Vector3(0, 3.3, BELL_W / 2.0 + 0.02), Color(0.2, 0.2, 0.21), Vector3(90, 0, 0))
+	B.mesh(tower, B.cyl(0.0, (BELL_W + 0.9) * 0.7071, SPIRE_H, 4), Vector3(0, BELL_H + 0.25 + SPIRE_H / 2.0, 0), Y_ROOF, Vector3(0, 45, 0))
+	B.mesh(tower, B.boxm(Vector3(0.16, 2.0, 0.16)), Vector3(0, BELL_H + SPIRE_H + 1.2, 0), GOLD)
+	B.mesh(tower, B.boxm(Vector3(1.0, 0.16, 0.16)), Vector3(0, BELL_H + SPIRE_H + 1.6, 0), GOLD)
+	var tbody := StaticBody3D.new()
+	tower.add_child(tbody)
+	tbody.add_child(B.box_shape(Vector3(BELL_W, BELL_H, BELL_W), Vector3(0, BELL_H / 2.0, 0)))
+	# Nimikyltti kadun puolella (taustalevy ja reunus).
+	var stand := Node3D.new()
+	stand.position = Vector3(-(w / 2.0 + 2.0), 0, front + 7.0)
+	root.add_child(stand)
+	stand.position.y = v.h(c.x + f.x * (front + 7.0), c.y + f.y * (front + 7.0)) - base
+	for x in [-1.1, 1.1]:
+		B.mesh(stand, B.boxm(Vector3(0.1, 1.8, 0.1)), Vector3(x, 0.9, 0), Color(0.3, 0.3, 0.32))
+	var plate := B.sign_plate(stand, "VAALAN KIRKKO", Color(0.96, 0.94, 0.88), Color(0.2, 0.15, 0.1), 0.45, 64,
+		Color(0.2, 0.15, 0.1), "Helvetica Neue")
+	plate.position = Vector3(0, 1.45, 0)
+	var dq := c + f * (front + 2.6)
+	return Vector3(dq.x, v.h(dq.x, dq.y), dq.y)
+
+
+## Seurakuntakeskus: OSM-pohja pystyseininä (sokkeli, valkoinen tiili, ikkunarivi), tasakatto peltireunuksella.
+static func _wings(v: Node3D, body: StaticBody3D, poly: PackedVector2Array, base: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := poly.size()
+	for k in n:
+		var a := poly[k]
+		var b := poly[(k + 1) % n]
+		var seg := b - a
+		var L := seg.length()
+		if L < 0.05:
+			continue
+		var out := Vector2(seg.y, -seg.x) / L
+		if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, poly):
+			out = -out  # ulospäin kiertosuunnasta riippumatta
+		for band in [[0.0, 0.5, Y_SOCKLE], [0.5, WING_H, Y_WALL]]:
+			st.set_color(band[2])
+			st.set_normal(Vector3(out.x, 0, out.y))
+			var p0 := Vector3(a.x, base + band[0], a.y)
+			var p1 := Vector3(b.x, base + band[0], b.y)
+			var p2 := Vector3(b.x, base + band[1], b.y)
+			var p3 := Vector3(a.x, base + band[1], a.y)
+			var o3 := Vector3(out.x, 0, out.y)
+			var quad := [p0, p2, p1, p0, p3, p2]
+			if (p2 - p0).cross(p1 - p0).dot(o3) > 0.0:
+				quad = [p0, p1, p2, p0, p2, p3]  # etupinta ulospäin (ristitulo seinän sisään)
+			for q in quad:
+				st.add_vertex(q)
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(L, WING_H, 0.4)
+		cs.shape = bs
+		var mid := (a + b) / 2.0 - out * 0.2
+		cs.transform = Transform3D(Basis(Vector3.UP, atan2(-seg.y, seg.x)), Vector3(mid.x, base + WING_H / 2.0, mid.y))
+		body.add_child(cs)
+		# Ikkunarivi 3,4 m välein.
+		var cnt := int((L - 1.5) / 3.4)
+		for i in cnt:
+			var t := (i + 0.5) / cnt
+			var wp := a.lerp(b, t) + out * 0.05
+			var yaw := atan2(out.x, out.y)
+			B.mesh(v, B.boxm(Vector3(1.9, 1.5, 0.1)), Vector3(wp.x, base + 2.0, wp.y), Color.WHITE, Vector3(0, rad_to_deg(yaw), 0))
+			B.mesh(v, B.boxm(Vector3(1.7, 1.3, 0.12)), Vector3(wp.x, base + 2.0, wp.y), Y_GLASS, Vector3(0, rad_to_deg(yaw), 0))
+	# Tasakatto ja reunus.
+	var tris := Geometry2D.triangulate_polygon(poly)
+	st.set_color(Y_ROOF.darkened(0.05))
+	st.set_normal(Vector3.UP)
+	for i in range(0, tris.size(), 3):
+		var t0 := poly[tris[i]]
+		var t1 := poly[tris[i + 1]]
+		var t2 := poly[tris[i + 2]]
+		# Etupinta ylöspäin (Godot: myötäpäivään ylhäältä katsottuna, ristitulon y < 0).
+		var order := [t0, t1, t2] if (Vector3(t1.x - t0.x, 0, t1.y - t0.y).cross(Vector3(t2.x - t0.x, 0, t2.y - t0.y))).y < 0.0 else [t0, t2, t1]
+		for q: Vector2 in order:
+			st.add_vertex(Vector3(q.x, base + WING_H, q.y))
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 0.9
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED  # kiertosuunta vaihtelee OSM-pohjissa
+	m.material_override = mat
+	v.add_child(m)
+	for k in n:
+		var a2 := poly[k]
+		var b2 := poly[(k + 1) % n]
+		var mid2 := (a2 + b2) / 2.0
+		B.mesh(v, B.boxm(Vector3(a2.distance_to(b2) + 0.3, 0.35, 0.3)), Vector3(mid2.x, base + WING_H + 0.1, mid2.y), Y_FASCIA,
+			Vector3(0, rad_to_deg(atan2(-(b2 - a2).y, (b2 - a2).x)), 0))
+
+
+static func _shape_at(root: Node3D, size: Vector3, pos: Vector3) -> CollisionShape3D:
+	var cs := B.box_shape(size, pos)
+	cs.transform = root.transform * Transform3D(Basis(), pos)
+	return cs

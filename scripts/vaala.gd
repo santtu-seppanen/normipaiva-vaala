@@ -1,10 +1,8 @@
 extends Node3D
 ## Mopomatkan maailma Paapelista Vaalan keskustaan Hotelli-Ravintola Siitarille (erillinen tasku kuten mökki).
-## Data: tools/vaala_reitti.py (OSM, OSRM-reitti, EU-DEM) -> tools/vaala_bake.py -> assets/vaala/tie.json ja
-## maasto.bin. Todellinen 11,6 km on tiivistetty n. 2 km:iin: mökin pää, alikulku lavan niemineen ja Vaalan keskusta
-## ovat 1:1, välillä jokainen tien pala on lyhennetty samassa suhteessa (suunnat ja risteykset säilyvät); Oulujoen
-## ylitys keskustaan on lievemmin tiivistetty kaista. Tien näytteissä on todellinen matka, joten mittari näyttää
-## oikeat kilometrit.
+## Data: tools/vaala_reitti.py (OSM, OSRM-reitti) -> tools/vaala_bake.py --yksi/--neittava -> assets/vaala/yksi|neittava/
+## (tie.json, maasto.bin, puut.bin). Kaksi karttaa, molemmat 1:1: Neittävä (mökiltä rajan B yli) ja Vaala (lavan risteyksen
+## eteläpuolelta Siitarille); välimatka ajetaan välianimaationa. Tien näytteissä on todellinen matka mökiltä.
 ## Paikallinen kehys = leivonnan kehys: origo mökin osoitepisteessä (Kaisuantie 62), x itään, z etelään, y mpy.
 
 const B := preload("res://scripts/build.gd")
@@ -13,11 +11,13 @@ const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Atm := preload("res://scripts/atm.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
-const TIE := "res://assets/vaala/tie.json"
-const MAASTO := "res://assets/vaala/maasto.bin"
-const TREES := "res://assets/vaala/puut.bin"
+## Neittävän kartta 1:1 (alue "neittava" ja testien "", docs/kehitys.md "Kaksi karttaa"): tools/vaala_bake.py --neittava.
+## Vanha tiivistetty mopomatkan data (assets/vaala/tie.json ym.) on poistettu.
+const TIE := "res://assets/vaala/neittava/tie.json"
+const MAASTO := "res://assets/vaala/neittava/maasto.bin"
+const TREES := "res://assets/vaala/neittava/puut.bin"
 ## Vaalan kartta 1:1 (alue "vaala", docs/kehitys.md "Vaalan kartta 1:1"): oma leivonta oikeassa karttakehyksessä
-## (tools/vaala_bake.py --yksi, tools/vaala_yksi.py). Neittävä ja yhteinen maailma käyttävät yllä olevia.
+## (tools/vaala_bake.py --yksi, tools/vaala_yksi.py).
 const YKSI_DIR := "res://assets/vaala/yksi/"
 const Forest := preload("res://scripts/forest.gd")
 const Train := preload("res://scripts/train.gd")
@@ -95,7 +95,8 @@ var alue := ""
 ## Neittävän itäraja B Neittäväntiellä (karttakehys) ja ylityksen suunta itään (mitattu OSM:stä: kartta.json 5107824).
 const RAJA_B := Vector2(600.0, -714.0)
 const RAJA_B_DIR := Vector2(0.915, -0.403)
-## Pahalahdentien alku eli lavan risteys J (tie.json side_roads "Pahalahdentie" pts[0]) vanhassa tiivistetyssä datassa.
+## Neittävän päätien katkaisukohta Neittäväntiellä (OSM 5107824 kulkee tästä; vanhassa tiivistetyssä datassa lavan risteys J):
+## _trim_to_neittava jatkaa tien tästä OSM-viivaa pitkin rajan B yli.
 const LAVAN_RISTEYS := Vector2(362.35, -609.52)
 ## Tämän kartan lavan risteys J: 1:1-datassa tie.json "risteys_j" (OSM 178199687), muuten LAVAN_RISTEYS.
 var risteys := LAVAN_RISTEYS
@@ -5411,8 +5412,29 @@ func _build_apteekki() -> void:
 	# Runko: vaalea seinä, tumma sokkeli, tasakatto ja kattoreunus.
 	B.mesh(self, B.boxm(Vector3(bl, 4.2, bd)), at.call(0, 0, 2.1), wall, rot)
 	B.mesh(self, B.boxm(Vector3(bl + 0.1, 0.5, bd + 0.1)), at.call(0, 0, 0.25), Color(0.35, 0.35, 0.37), rot)
-	B.mesh(self, B.boxm(Vector3(bl + 0.5, 0.35, bd + 0.5)), at.call(0, 0, 4.35), Color(0.36, 0.37, 0.4), rot)
-	B.mesh(self, B.boxm(Vector3(2.0, 0.9, 1.4)), at.call(-5.0, -2.5, 5.0), Color(0.62, 0.64, 0.66), rot)
+	if bl > 25.0:
+		# 1:1-Vaala: apteekki on ison liikerakennuksen (OSM-pohja n. 60 x 37 m) päädyssä: koko rakennukselle loiva aumakatto
+		# räystäineen ja ikkunarivit muille seinille; apteekin lasijulkisivu ja kyltit julkisivun keskellä kuten ennen.
+		_hip_roof(c, f, ax, bl, bd, base + 4.2, 0.7, deg_to_rad(14.0), Color(0.34, 0.33, 0.35))
+		for side in 4:
+			var sn: Vector2 = [f, -f, ax, -ax][side]
+			var span: float = bl if side < 2 else bd
+			var dist: float = (bd if side < 2 else bl) / 2.0 + 0.04
+			var along: Vector2 = Vector2(-sn.y, sn.x)
+			var cnt := int((span - 2.0) / 3.6)
+			for i in cnt:
+				var t := -span / 2.0 + 1.0 + (i + 0.5) * (span - 2.0) / cnt
+				if side == 0 and absf(t) < 10.5:
+					continue  # apteekin lasijulkisivu
+				if side == 1 and absf(t) < 2.0:
+					continue  # takaovi
+				var wp := c + sn * dist + along * t
+				var wy := atan2(sn.x, sn.y)
+				B.mesh(self, B.boxm(Vector3(2.0, 1.6, 0.08)), Vector3(wp.x, base + 2.3, wp.y), Color(0.95, 0.95, 0.93), Vector3(0, rad_to_deg(wy), 0))
+				B.mesh(self, B.boxm(Vector3(1.8, 1.4, 0.1)), Vector3(wp.x, base + 2.3, wp.y), Color(0.2, 0.26, 0.32), Vector3(0, rad_to_deg(wy), 0))
+	else:
+		B.mesh(self, B.boxm(Vector3(bl + 0.5, 0.35, bd + 0.5)), at.call(0, 0, 4.35), Color(0.36, 0.37, 0.4), rot)
+		B.mesh(self, B.boxm(Vector3(2.0, 0.9, 1.4)), at.call(-5.0, -2.5, 5.0), Color(0.62, 0.64, 0.66), rot)
 	# Lasijulkisivu: kaksi näyteikkunaa ja lasiovi keskellä, tummat karmit.
 	for wu in [-5.4, 5.4]:
 		B.mesh(self, B.boxm(Vector3(6.2, 2.7, 0.08)), at.call(wu, front + 0.03, 1.8), frame, rot)
@@ -5474,6 +5496,51 @@ func _build_apteekki() -> void:
 	for k in 6:
 		var bp: Vector3 = ground.call(bl / 2.0 - 1.0 - k * 0.9, front + 0.5, 0.0)
 		B.mesh(self, B.sphere(0.4, 8), bp + Vector3(0, 0.3, 0), Color(0.2 + rng.randf() * 0.08, 0.42, 0.18)).scale = Vector3(1.2, 0.8, 1.0)
+
+
+## Aumakatto suorakaiteelle (keskipiste c, julkisivu f, pituus bl akselilla ax, syvyys bd): räystäs korkeudella y0, ulottuma over,
+## kattokulma ang; harja pitkän sivun suuntaan (bl >= bd). Kolmiot kumpaankin suuntaan näkyviksi (cull pois).
+func _hip_roof(c: Vector2, f: Vector2, ax: Vector2, bl: float, bd: float, y0: float, over: float, ang: float, col: Color) -> void:
+	var hl := bl / 2.0 + over
+	var hd := bd / 2.0 + over
+	var rise := hd * tan(ang)
+	var p := func(u: float, v: float, y: float) -> Vector3:
+		var q := c + ax * u + f * v
+		return Vector3(q.x, y, q.y)
+	var e0: Vector3 = p.call(-hl, -hd, y0)
+	var e1: Vector3 = p.call(hl, -hd, y0)
+	var e2: Vector3 = p.call(hl, hd, y0)
+	var e3: Vector3 = p.call(-hl, hd, y0)
+	var r0: Vector3 = p.call(-hl + hd, 0.0, y0 + rise)
+	var r1: Vector3 = p.call(hl - hd, 0.0, y0 + rise)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_color(col)
+	for tri in [[e0, e1, r1], [e0, r1, r0], [e2, e3, r0], [e2, r0, r1], [e1, e2, r1], [e3, e0, r0]]:
+		var nrm: Vector3 = ((tri[1] - tri[0]) as Vector3).cross(tri[2] - tri[0]).normalized()
+		if nrm.y > 0.0:  # etupinta ylöspäin: Godotissa myötäpäivään ylhäältä katsottuna (risti alaspäin)
+			tri = [tri[0], tri[2], tri[1]]
+			nrm = -nrm
+		st.set_normal(-nrm)
+		for q in tri:
+			st.add_vertex(q)
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 0.75
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.material_override = mat
+	add_child(m)
+	# Räystäslauta ja seinän ja katon väli (päätyräystään alla tumma reunus).
+	for side in 4:
+		var sn: Vector2 = [f, -f, ax, -ax][side]
+		var span: float = (bl if side < 2 else bd) + over * 2.0
+		var dist: float = (bd if side < 2 else bl) / 2.0 + over
+		var q := c + sn * dist
+		B.mesh(self, B.boxm(Vector3(span, 0.28, 0.12)), Vector3(q.x, y0 - 0.1, q.y), Color(0.9, 0.9, 0.88),
+			Vector3(0, rad_to_deg(atan2(sn.x, sn.y)), 0))
 
 
 ## Vaalan Karhun urheilutalo (Niskantie 2 / Kolehmaisentie 12; OSM:ssä "Seurantalo", tie.json urheilutalo, tools/vaala_keskusta_oikea.py):

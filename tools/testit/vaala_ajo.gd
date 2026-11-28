@@ -12,6 +12,7 @@ var vl: Node3D
 var mp: CharacterBody3D
 var trip: Node3D
 var problems: Array[String] = []
+var _estot := 0  # paluuviivalla käännytykset (raja_kielto): tie jatkuu viivan yli Neittävän kartalle
 
 
 func run() -> void:
@@ -47,6 +48,7 @@ func run() -> void:
 		mp.position = vl.siitari_door + Vector3(0, 0.6, 0)
 		trip.set_world("vaala")
 		trip.raja_kielto = func() -> String: return "vaala_ajo: ajot pysyvät Vaalan kartalla"
+		trip.raja_esto.connect(func() -> void: _estot += 1)
 	if only.begins_with("kuva:"):
 		# Kuvat kohdasta x,z (ikkunallinen ajo): ylhäältä ja viistosti.
 		var q := only.substr(5).split(",")
@@ -411,7 +413,15 @@ func _roads() -> void:
 		if vl == trip.vaala and trip.world_at(Vector3(pts[0].x, 0, pts[0].y)) != "vaala":
 			print("AJO %-48s ohitettu: alkaa Neittävän kartan alueelta" % ln[0])
 			continue
+		if vl == trip.vaala and not Rect2(vl._x0, vl._z0, vl._nx * vl._cell, vl._nz * vl._cell).has_point(pts[0]):
+			# Vaalan kartan 1:1-aineistossa on teitä Vaalan maastoruudukon ulkopuolella (esim. Järvikyläntie mökin pohjoispuolella):
+			# siellä ei ole maastoa eikä törmäyksiä. Ajo sinne jätti mopon (900, -2200):aan ja kaikki seuraavat ajot jäivät siihen.
+			print("AJO %-48s ohitettu: alkaa Vaalan maastoruudukon ulkopuolelta" % ln[0])
+			continue
+		var e0 := _estot
 		var res: Dictionary = await _drive(pts, ln[0], ln[0] == "reitti mökille")  # pihaan saapuessa matka päättyy
+		if _estot > e0:
+			_bad("%s: ylittää paluuviivan (Vaalan kartalta Neittävälle), mopo käännytettiin %d kertaa" % [ln[0], _estot - e0])
 		total += res.len
 		print("AJO %-48s %6.0f m  huippu %3d km/h  aika %5.1f s  %s" % [ln[0], res.len, roundi(res.top * 3.6), res.t,
 			"OK" if res.issues.is_empty() else ", ".join(res.issues)])
