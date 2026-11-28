@@ -256,12 +256,16 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     Sotkamo) ja taksit; asfalttipiha ja ajoliittymä Lönnrotinkadulle. Tontin 2020-luvun kerrostalo on poistettu ja
     pihan maasto tasoitettu leivonnassa (korkeusmallissa on uudisrakennuksen kaivanto). Kioskien ja kahvion nimiä ei
     ole, koska niitä ei saatu varmistettua.
+  - Mantan Grillin toinen piste linja-autoasemalla: rakennuksen keskellä laitureille päin (muistitieto, pelin tekijä;
+    verkkolähteistä ei löytynyt). Grillihuone hallin rungossa, myyntiluukku katoksen alle, ulkotiski, MANTAN GRILLI
+    -kyltti luukun yllä, sisällä tiski, grilli ja huuva, myyjä ja kaksi asiakasta jonossa. Kyltin asu on arvio.
+    Pääpiste on nykyään Palokankaalla (Sudenpolku 15), kartta-alueen ulkopuolella.
   - Hupari (Kajaanin Huvipuisto, työväenyhdistyksen tanssipaikka, Setti Vuorelan bändi-illat 70-luvun lopulta):
     Onnelan alueella joen rannalla Onnelantien varressa; tanssilava, vanhoista junavaunuista kootut rakennukset ja
     hiekkaparkki. Tarkka paikka ei selvinnyt, ei kylttiä.
   - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Domino (Raatikeskuksen kohdalla, purettu), Pitkä Taneli
     (Linnankatu 21?), Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Marilyn/Vanha Välskäri
-    (Kauppakatu 21:n yläkerta?), Brahen tupa, Puubaari, Kruunun Grilli, Mantan Grilli (1990-luvun paikka), Hesburger
+    (Kauppakatu 21:n yläkerta?), Brahen tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka), Hesburger
     (avausvuosi), Sokos (90-luvun paikka), linja-autoaseman Gulf-huoltoasema (mainitaan kaavaselostuksessa, paikka
     tontilla ei selvinnyt), Meijerin baari
     (purettu noin 1989–90).

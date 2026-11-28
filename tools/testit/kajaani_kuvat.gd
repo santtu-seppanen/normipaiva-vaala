@@ -173,6 +173,8 @@ func _run() -> void:
 				["linja_bussi", Vector3(-33, 2.2, 19), Vector3(-25, 1.6, 12.3), 60.0],
 				["linja_paaty", Vector3(-56, 6, 6), Vector3(-20, 4, 6), 50.0],
 				["linja_matkahuolto", Vector3(15, 7.5, 17), Vector3(10, 5.6, 5.7), 50.0],
+				["linja_grilli", Vector3(3.5, 2.3, 13.5), Vector3(-0.5, 2.0, 6.5), 55.0],
+				["linja_grilli_luukku", Vector3(1.2, 2.1, 9.6), Vector3(-0.6, 1.9, 5.8), 50.0],
 				["linja_ylha", Vector3(0, 75, 28), Vector3(0, 0, 24), 55.0]]:
 			shots.append([sh[0], lx * (sh[1] as Vector3), lx * (sh[2] as Vector3), sh[3]])
 	var ka := Vector2(-532.6, -501.7)
