@@ -3204,6 +3204,9 @@ func _on_kajaani_acted(kind: String) -> void:
 			_show_message("Kajaanin kirkko, 1896. Puinen pitkäkirkko ja hoikka torni: kaupungin korkein kohta joen rannalla.", 4.5)
 		"raatihuone":
 			_show_message("Raatihuone, Engelin piirtämä 1831. Kaupungin vanhin talo, keltainen ja kellotornillinen.", 4.5)
+		_ when kind.begins_with("liike_"):
+			tilat.first("kajaani_legendat", 0.1)
+			_show_message(kajaani.legend_text(kind), 6.0)
 		"linna":
 			tilat.first("kajaanin_linna", 0.3)
 			_show_message("Kajaanin linna. Sanotaan, että linnaa rakennettiin 1604 alkaen ja se räjäytettiin 1716. Messenius istui täällä vankina ja kirjoitti historiaa. Silta kulkee raunioiden yli.", 6.0)
@@ -18908,12 +18911,16 @@ func _maybe_screenshot() -> void:
 			print("KPELI tallennus: pellot %d, talked %s" % [kaisua_tila.fields.size() if "fields" in kaisua_tila else -1, back.talked])
 			get_tree().quit()
 		"kajaani_esittely":
-			# Esittelyvideo Kajaanista (ei mainos): mitä tehtiin ja mistä aineistosta. Ajo Movie Makerilla, 30 fps:
+			# Esittelyvideo Kajaanista (ei mainos, ei selitystekstejä): pelkkä kamera-ajo siitä, mitä tehtiin. Ajo Movie Makerilla, 30 fps:
 			# godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie <kansio>/kajaani.avi -- --shot=<kansio>/k.png --scene=kajaani_esittely
 			# Kuvat ja tekstit: junamatka Vaalasta, asema, kaupunki ilmasta, joki ja rauniot, Kauppakatu ja liikenne, tori,
 			# patsaat, kirkko ja Raatihuone, legendaariset paikat, pelattava kävely tutkineen ja paperikarttoineen,
 			# Kapteenin Kulma, lopuksi lähteet ja puutteet.
 			trailer_safe = true
+			_msg.modulate.a = 0.0  # pelin omat viestit eivät peitä selitystekstejä
+			# Ilmakuviin vähemmän usvaa (pelissä 90–700 m), muuten kaupunki hukkuu valkoiseen.
+			_env.fog_depth_begin = 450.0
+			_env.fog_depth_end = 2600.0
 			var lay := CanvasLayer.new()
 			lay.layer = 120
 			add_child(lay)
@@ -18952,16 +18959,20 @@ func _maybe_screenshot() -> void:
 			cap.add_theme_color_override("font_color", Color(0.97, 0.96, 0.92))
 			panel.add_child(cap)
 			var head := Label.new()
-			head.position = Vector2(30, 24)
+			head.anchor_top = 1.0
+			head.anchor_bottom = 1.0
+			head.offset_left = 34
+			head.offset_top = -196
+			head.offset_bottom = -154
 			head.add_theme_font_size_override("font_size", 30)
 			head.add_theme_color_override("font_color", Color(1.0, 0.82, 0.3))
 			head.add_theme_constant_override("outline_size", 8)
 			head.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 			lay.add_child(head)
-			var say := func(h: String, t: String) -> void:
-				head.text = h
-				cap.text = t
-				panel.visible = t != ""
+			# Ei selitystekstejä (käyttäjän toive): pelkkä kamera-ajo. say-kutsujen tekstit kertovat koodissa, mitä kuvataan.
+			var say := func(_h: String, _t: String) -> void:
+				panel.visible = false
+				head.text = ""
 			var frames := func(n: int) -> void:
 				for i in n:
 					await get_tree().process_frame
@@ -19004,7 +19015,7 @@ func _maybe_screenshot() -> void:
 			await frames.call(5)
 			_on_asema_exited("laituri")
 			await frames.call(20)
-			await card.call("KAJAANI 1990-LUVULLA\n\nMitä Normipäivään tehtiin: karttatarkka keskusta, junayhteys Vaalasta,\ntori, patsaat, legendaariset paikat, liikenne ja ihmiset\n\n(esittely pelistä sellaisenaan, ei mainos)", 6.0)
+			black.visible = false
 			# 1. Junalla Vaalasta.
 			_hud.visible = true
 			walker_out.activate_camera()
@@ -19035,7 +19046,7 @@ func _maybe_screenshot() -> void:
 			await fly.call(Kv.call(stc + Vector3(-30, 0, -28), 6.0), Kv.call(stc + Vector3(28, 0, -26), 5.0), Kv.call(stc + Vector3(0, 0, 12), 5.0), Kv.call(stc + Vector3(0, 0, 12), 5.0), 7.0)
 			# 3. Ilmasta.
 			say.call("Kaupunki ilmasta", "Noin 1 650 rakennusta, kadut, rata ja Kajaaninjoki oikeilla paikoillaan. 2000-luvun rakennukset (Raatikeskus, Kaukavesi, Prisma) on jätetty pois.")
-			await fly.call(K.call(150, 150, 160), K.call(-100, -300, 230), K.call(-150, -400, 0), K.call(-300, -800, 0), 9.0)
+			await fly.call(K.call(120, 60, 110), K.call(-60, -250, 140), K.call(-150, -350, 0), K.call(-280, -700, 0), 9.0)
 			say.call("Kajaaninjoki ja linnan rauniot", "Vedenpinta on korkeusmallista, joten Ämmäkosken ja Koivukosken portaat ovat oikein. Rauniot ja Linnansillan betonikaide 1985–1991 kuvien mukaan.")
 			var lin: Vector3 = kajaani.spots.linna[0]
 			await fly.call(Kv.call(lin + Vector3(90, 0, 60), 40.0), Kv.call(lin + Vector3(25, 0, 20), 9.0), Kv.call(lin, 0.0), Kv.call(lin, 1.0), 8.0)
@@ -19116,7 +19127,8 @@ func _maybe_screenshot() -> void:
 			await frames.call(150)
 			_on_raahe_exited()
 			await frames.call(30)
-			await card.call("LÄHTEET\n\nKartta © OpenStreetMap-tekijät (ODbL) · Korkeudet © Maanmittauslaitos, korkeusmalli 2 m (CC BY 4.0)\nValokuvat esikuvina: Rautatiemuseo (asema 1978, 1983), Wikimedia Commons (Kauppakatu 1989, kirkko 1975 ja 1994),\nLusto (paperitehdas 1985), Kajaanin kaupunki (tori 2011), Visit Kajaani ja Wikipedia (patsaat)\n\nEPÄVARMAA: talojen kerrosluvut ja värit ovat arvioita, kylttien paikat Kauppakadulla osin arvioita,\naseman 90-luvun väritys, vanhan linja-autoaseman paikka ja 90-luvun torikuvat puuttuvat.", 9.0)
+			black.visible = true
+			await frames.call(20)
 			get_tree().quit()
 		"kajaani_juna":
 			# Junalla Vaalasta Kajaaniin ja takaisin (docs/pelin-sisalto.md "Kajaani"): Vaalan laiturilla lippu, juna

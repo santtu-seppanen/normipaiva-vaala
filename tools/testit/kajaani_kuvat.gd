@@ -128,6 +128,15 @@ func _run() -> void:
 		var dv := (sp2 - pp).normalized() if sp2.distance_to(pp) > 0.5 else Vector2(0, 1)
 		var cam_p := pp + dv * 7.0 + dv.orthogonal() * 2.0
 		shots.append(["patsas_" + nm.split(" ")[0].to_lower(), Vector3(cam_p.x, k.h(cam_p.x, cam_p.y) + 2.6, cam_p.y), Vector3(pp.x, k.h(pp.x, pp.y) + 2.2, pp.y), 60.0])
+	# Legendaariset paikat: kyltti ja ovi kadulta.
+	print("KAJAANI legendat %d" % k.legend_places.size())
+	if k.legend_places.size() < 7:
+		print("TESTI VIKA legendaarisia paikkoja liian vähän: %d" % k.legend_places.size())
+	for lp: Array in k.legend_places:
+		var lpos: Vector3 = lp[1]
+		var lout: Vector3 = lp[2]
+		var cpos := lpos + lout * 11.0 + lout.cross(Vector3.UP) * 3.0
+		shots.append(["liike_" + str(lp[0]).split(" ")[0].to_lower(), Vector3(cpos.x, k.h(cpos.x, cpos.z) + 2.2, cpos.z), Vector3(lpos.x, k.h(lpos.x, lpos.z) + 3.0, lpos.z), 60.0])
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])

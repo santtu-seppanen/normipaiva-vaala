@@ -229,6 +229,17 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   pronssin värein. 2000-luvun teokset (Porapoika, Puunkaatoon, Sotilaspojat, Heikki Savolainen, Herman Renfors,
   Fieandt, Aurinkokello, Kainuun Ukko, Uuden ajan muistomerkki) puuttuvat tarkoituksella. Pronssiveistosten asennot
   ovat lähimpiä pelin animaatioista, eivät tarkkoja kopioita.
+- **Legendaariset paikat (E kertoo tarinan):** Seurahuone (Kauppakatu 11), Hotelli Valjus ja yökerho Night Valjus
+  (Kauppakatu 20), Kajanuksen yökerho (Koskikatu 3, "moni on löytänyt rakkautensa", Yle), Pekka Heikkisen leipomo ja
+  kahvila (Välikatu 7, 1913), Anttila (Lönnrotinkadun ja Kauppakadun kulma), Domino (Raatikeskuksen kohdalla, rock-
+  yläkerta), Pitkä Taneli (Kauppakatu 21), Kruunun Grilli (grillikoju parkin laidalla) ja Hesburgerin drive-in
+  (Sissikatu, 1997). Lähteet: Yle (Vintage Kajaani), Kaleva, Kajaanin kulttuuriympäristöselvitys 2017, Visit Kajaani;
+  Domino, Pitkä Taneli ja Kruunun Grilli ovat forumimuistoja ("kerrotaan", paikat likimääräisiä). Mantan Grilli (Suomen
+  paras grilli 2005) ja Hupari (tanssipaikka joen rannalla) puuttuvat, koska niiden 90-luvun paikka ei selvinnyt.
+  Anttilan kyltin väri on arvio.
+- **Esittelyvideo:** `--scene=kajaani_esittely` Movie Makerilla (`--fixed-fps 30 --write-movie <kansio>/kajaani.avi`):
+  pelkkä kamera-ajo ilman selitystekstejä: junamatka, asema, kaupunki ilmasta, joki, Kauppakatu, tori, patsaat, kirkko,
+  legendaariset paikat, kävely ja kartta sekä Kapteenin Kulma.
 - **Kohteet (E):** Kapteenin Kulma ja Kellari (Kirkkokadun ja Kauppakadun kulma; kävellen sisään ja ulos kadulle,
   sama baari kuin taksireissulla, auki klo 14–2), Kajaanin linnan rauniot (muurit ja kaksi pyöreää tykkitornia,
   kyltti, muurien päällä nurmea, mustat putkikaiteet ja valkoinen lipputanko kuten 1985 kuvassa), Kajaanin kirkko
