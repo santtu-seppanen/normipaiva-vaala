@@ -128,6 +128,11 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
 
 ## Karttadata ja maasto
 
+- Kajaani (`scripts/kajaani.gd`, `assets/kajaani/`, leivonta `tools/kartta/kajaani.py`): oma 1:1-kartta kaukana muista
+  (`main.gd KAJAANI_POS`), rakennetaan ensimmäisellä junamatkalla (latausruutu; maasto ja kadut levyvälimuistiin
+  `kajaani_maasto`, `kajaani_kadut`). Tila `in_kajaani`, kävelijä `on_foot.gd` (world = kajaani). Juna: `main.gd _juna_*`,
+  välianimaatio `cutscene.gd train_ride`, veturi `train.gd build_diesel` (`loco = "diesel"`, myös Vaalassa: 90-luvulla
+  rata oli sähköistämätön). Testit `--scene=kajaani_juna` ja `tools/testit/kajaani_kuvat.tscn`.
 - Karttadata: mökin ja Vaalan tiet, rakennukset, metsät ja vedet OpenStreetMapista, korkeudet Maanmittauslaitoksen 2 m korkeusmallista (CC BY 4.0). Lähteet ja päivitysohjeet: `tools/kartta/LUEMINUT.md`.
 ## Päivittäiset tilat
 

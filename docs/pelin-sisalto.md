@@ -189,6 +189,94 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   sivuliike kääntää, pystyliike kallistaa katsetta, A/D konttaa sivuttain ja klikkaus tökkää. Valinta muistetaan seuraavaan kierrokseen ja lopussa palataan yleiskuvaan.
   Testit `--scene=rasvanappi` ja `tools/testit/rasvanappi_kuvat.tscn`.
 
+## Kajaani (junalla Vaalasta)
+
+Kajaanin keskusta 1990-luvulla karttatarkkana (`scripts/kajaani.gd`, aineisto `assets/kajaani/`): kadut, polut, rata,
+noin 1 650 rakennusta, Kajaaninjoki koskineen ja Kaupunginlampi ovat OpenStreetMapista ja maasto MML:n 2 m
+korkeusmallista 1:1 (ei tiivistyksiä), alue noin 2,1 × 2,2 km aseman ympäriltä. Kävelyalue on 70 m karttaruudukon
+reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli) kantavat.
+
+- **Junalla:** Vaalan asemalla laiturille (odotussalin laituriovesta tai ulkoa) ja laiturin kohdalla E: lippu
+  Kajaaniin 9,40 €. Kello siirtyy seuraavaan lähtöön (Vaalasta 6.40, 9.50, 13.05, 16.25, 19.40, 22.15; Kajaanista
+  7.30, 10.45, 14.00, 17.20, 20.35, 23.05), dieseljuna (Dv12 ja siniset vaunut) saapuu laiturille ja pelaaja nousee
+  kyytiin, kun se seisoo. Välianimaatio (Kontiomäellä veturi vaihtaa päätä) ja matka 65 min. Odotussalin taulu näyttää
+  seuraavat lähdöt. Mopo jää Vaalan aseman eteen. Paluu samoin Kajaanin laiturilta: perillä Vaalan laiturilla jalan.
+  90-luvulla rata oli sähköistämätön (Oulu–Kontiomäki sähköistettiin 2006), joten junissa on dieselveturi.
+- **Asema** (G. Nyström 1904) valokuvien mukaan (Rautatiemuseo 1978 ja 1983): kaksikerroksinen jugend-puurakennus,
+  kaksivärinen verhous (tummanoliivinruskea laudoitus, keltaokrat suomupaanuvyöt), punainen konesaumattu peltikatto
+  koristekaitein ja tiilipiipuin, keskipäädyt kadulle ja laiturille, kadun puolella pyöreä erkkeritorni kartiokatolla,
+  matalammat siivet, valkoiset ruudutetut ikkunat, punaiset pariovet betoniportain ja putkikaitein, pyöreä kello ja
+  kyltti KAJAANI. Ei laiturikatosta: matala asfalttilaituri, puomivalaisimet, penkit, kukka-astiat ja pieni koju;
+  kadun puolella kaksihaarainen valaisinpylväs ja polkupyöriä. Asemanbaarin kyltti. Kaksi laituria OSM:n mukaan.
+- **Kauppatori kesälauantaina:** 90-luvun torikuvia ei löytynyt (Finna ei ollut haettavissa), mutta tori kunnostettiin
+  1976 ja seuraavan kerran vasta 2025, joten asu on kaupungin yleissuunnitelman 2011 kuvista ja torikuvauksista:
+  keskellä asfaltti valkoisin pysäköintiviivoin ja asiakkaiden autoja, reunoilla nupukiveys, korkeat mastovalaisimet,
+  vihreävalkoraitaiset harjakattoteltat kukkatelineineen, valkoiset vaateteltat, harmaat puiset pukkipöydät (marjat,
+  perunat, muikut jäillä, herneet, vihannekset, leipä, käsityöt) käsin maalatuin kyltein ("SUKEVAN MANSIKKAA SUORAAN
+  TILALTA" pikku Suomen lipuin), kauppiaiden pakettiautot pöytien takana, kahvikoju ja grillikioski (makkaraperunat,
+  lihapiirakka, höyrynakit), penkit ja roska-astiat sekä kauppiaat, asiakkaat ja kulkijat. Rannan puolella lehtipuurivi
+  ja kaksi isoa kuusta. Hinnat markoissa.
+- **Patsaat ja muistomerkit (ennen vuotta 2000, Visit Kajaani ja Wikipedian luettelo, Commons-kuvat):** Pietari Brahe
+  (Liipola 1954, torin rannassa 1976 alkaen: leveälierinen hattu, miekka, graniittikuutio, kukkapenkit), Eino Leino
+  (Sailo 1980, pitkä takki ja vihko, musta graniitti), Elias Lönnrot (Oittinen 1942, istuu jakkaralla kirja polvella),
+  Suuri aika eli Kekkosen muistomerkki (Kauhanen 1990, 8 m pronssikartio ja kierteinen nauha, tiilikiveys ja penkit),
+  vapaussodan muistomerkki (1921, graniittipaasi ja ristikkäiset kiväärit), Hyvästijättö (Manninen 1955, sotilas ja
+  polvistuva, punainen graniitti) sekä Pirttijärven (1997) ja Karjalaan jääneiden (1995) laatat, veteraanimuistomerkki
+  (Vähämaa 1990, aaltoileva graniittilippu siniristein), jääkärimuistomerkki (Seppänen 1983, kaksi jääkäriä punaisella
+  järkäleellä), Saattue (Hutri, seitsemän pronssikurkea), Konstruktio 92 (Kujasalo 1992, mustavalkoiset palkit),
+  Hiljaiset päivät II (Kivijärvi 1985, 90-luvulla Kainuun museon pihalla), Unkarilaisten ääni (Krupiczer 1991, kaksi
+  10 m tammipylvästä ja kello), Kekkosreliefit (1975 ja 1980) ja Evakkokivi (1991). Hahmot ovat oikeita 3D-hahmoja
+  pronssin värein. 2000-luvun teokset (Porapoika, Puunkaatoon, Sotilaspojat, Heikki Savolainen, Herman Renfors,
+  Fieandt, Aurinkokello, Kainuun Ukko, Uuden ajan muistomerkki) puuttuvat tarkoituksella. Pronssiveistosten asennot
+  ovat lähimpiä pelin animaatioista, eivät tarkkoja kopioita.
+- **Legendaariset paikat (E kertoo tarinan):** Seurahuone (Kauppakatu 11), Hotelli Valjus ja yökerho Night Valjus
+  (Kauppakatu 20), Kajanuksen yökerho (Koskikatu 3, "moni on löytänyt rakkautensa", Yle), Pekka Heikkisen leipomo ja
+  kahvila (Välikatu 7, 1913), Anttila (Lönnrotinkadun ja Kauppakadun kulma), Domino (Raatikeskuksen kohdalla, rock-
+  yläkerta), Pitkä Taneli (Kauppakatu 21), Kruunun Grilli (grillikoju parkin laidalla) ja Hesburgerin drive-in
+  (Sissikatu, 1997). Lähteet: Yle (Vintage Kajaani), Kaleva, Kajaanin kulttuuriympäristöselvitys 2017, Visit Kajaani;
+  Domino, Pitkä Taneli ja Kruunun Grilli ovat forumimuistoja ("kerrotaan", paikat likimääräisiä). Mantan Grilli (Suomen
+  paras grilli 2005) ja Hupari (tanssipaikka joen rannalla) puuttuvat, koska niiden 90-luvun paikka ei selvinnyt.
+  Anttilan kyltin väri on arvio.
+- **Esittelyvideo:** `--scene=kajaani_esittely` Movie Makerilla (`--fixed-fps 30 --write-movie <kansio>/kajaani.avi`):
+  pelkkä kamera-ajo ilman selitystekstejä: junamatka, asema, kaupunki ilmasta, joki, Kauppakatu, tori, patsaat, kirkko,
+  legendaariset paikat, kävely ja kartta sekä Kapteenin Kulma.
+- **Kohteet (E):** Kapteenin Kulma ja Kellari (Kirkkokadun ja Kauppakadun kulma; kävellen sisään ja ulos kadulle,
+  sama baari kuin taksireissulla, auki klo 14–2), Kajaanin linnan rauniot (muurit ja kaksi pyöreää tykkitornia,
+  kyltti, muurien päällä nurmea, mustat putkikaiteet ja valkoinen lipputanko kuten 1985 kuvassa), Kajaanin kirkko
+  (1896, puinen pitkäkirkko, vaalean harmaankermat seinät, tumma katto ja lähes musta tornin huippu ja kulmatornien
+  lyhdyt kuten 1975 ja 1994 kuvissa), Raatihuone (Engel 1831, keltainen, kellotorni
+  mustalla kellokatolla) ja asema. Patsaat 90-luvun paikoillaan: Pietari Brahe (1954), Eino Leino (1980) ja Elias
+  Lönnrot (1942). Kyltit: Seurahuone (hotelli-ravintola 90-luvulla), Kaupungintalo, Kainuun museo, kaupunginkirjasto,
+  kaupunginteatteri, Hotelli Kajanus.
+- **Kauppakatu ja keskustan liiketalot (1989 kuvat, Wikimedia Commons):** Kauppakatu on ajokatu (kävelypainotteinen
+  vasta 2015). Liiketalojen kadunpuolella näyteikkunat ja markiisit (musta, punavalkoinen raita, vihreä, sininen) ja
+  kyltit kuvista: Wuoren kirjakauppa (Kauppakatu 24), hotelli Valjus ja apteekki, SYP, Yhdyspankki, Suutari-Esko,
+  Matto-Pekka grilli, Texman, Säästömarket, City Bingo, Instrumentarium ym. Muiden kuin Wuoren ja Valjuksen kylttien
+  paikat Kauppakadulla on arvioitu. Katuvalot ovat 70–80-luvun puomivalaisimia. Linnansillalla umpinainen
+  vaaleanharmaa betonikaide ja korkeat valopylväät (1991 kuva); linnasaaren kävelysilta (2000-luku) puuttuu.
+  Paperitehtaalla korkea betonipiippu ja kapeampi toinen, vaalea voimalarakennus nauhaikkunoin ja punatiilipiippu
+  (Lusto 1985).
+- **90-luvun tila:** leivonta (`tools/kartta/kajaani.py`, `DROP_BUILDINGS`) jättää pois Raatikeskuksen ja sen
+  parkkihallin (2021), vesiliikuntakeskus Kaukaveden (2013) ja Prisman ja ABC:n (Veturitie, 2000-luku; vuosi
+  varmistettava), sekä kaikki rakennukset, joiden OSM:n `start_date` on 2000 tai myöhemmin. Matkakeskus (2019) ei ole
+  OSM:ssä erillisenä talona. Nykyisten liikkeiden nimiä ei näytetä. Paperitehdas (UPM, suljettiin 2008) on kartan
+  länsipuolella Renforsin Rannassa: piiput savuineen horisontissa. 2000-luvun muistomerkit (Porapoika 2004,
+  Aurinkokello 2001, Savolainen ja Renfors 2007) puuttuvat.
+- **Tarkistamatta:** aseman väritys 1990-luvulla (1978 kaksivärinen, nyt kerma; mallissa 1978), Prisman rakennusvuosi, vanhan
+  linja-autoaseman ja Raatikeskuksen paikalla olleen talon ulkoasu (tontit ovat nyt tyhjinä), Kapteenin Kulman talo
+  (Kirkkokatu 32 ei ole OSM:ssä; valittu kulmatalo). Talojen kerrosluvut ovat arvioita (OSM:ssä harvoin), samoin värit.
+- **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
+  J = asema, K = Kapteenin Kulma). Katuvalot ja kadunnimikyltit.
+- **Ihmiset ja liikenne:** 70 kävelijää jalkakäytävillä ja poluilla (keskustassa tiheämmin, osa pareittain, joukossa
+  lapsia, 90-luvun vaatteet), torin kauppiaat ja asiakkaat sekä 22 liikkuvaa autoa ja pakettiautoa katuverkossa
+  (`traffic_car.gd setup_graph`: OSM-autokatujen pisteet solmuina, risteyksissä satunnainen suunta, oikea kaista,
+  kuski ratissa, sillalla kannen korkeudella). Autot jarruttavat ja tööttäävät jalankulkijalle; kovaa osuessaan auto
+  kaataa pelaajan (kipu, viesti), kaupungissa ei kuolla. Parkeissa seisovat autot. Yli 170 m päässä olevat hahmot
+  piilotetaan ja pysäytetään (suorituskyky).
+- **Sammuminen Kajaanissa:** herätys mökillä ("Santtu haki Vaalan asemalta").
+- Testit: `--scene=kajaani_juna` (koko matka Vaalasta Kajaaniin, baari ja takaisin) ja
+  `tools/testit/kajaani_kuvat.tscn` (kartan kuvat ja rakennusaika).
+
 ## Huumekauppa ja riskit (vain aikuisille)
 
 - **Lääkkeet:** reseptilääkkeitä ostetaan Vaalan apteekin takaovelta. Oksikodoni (vahva opioidi) helpottaa kipua ja nostaa

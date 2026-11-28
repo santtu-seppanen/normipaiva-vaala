@@ -1240,6 +1240,121 @@ func taxi_home(home: Vector3, stats: String, done: Callable) -> void:
 	_title.add_theme_font_size_override("font_size", 150)
 
 
+# --- Junamatka Vaalan ja Kajaanin välillä (main.gd _juna_*) --------------------------------------------------------
+
+const TRAIN_STAGE := Vector3(-9000, 0, -3400)
+const TRAIN_RIDE_SEC := 8.5
+## Konnarin ja matkan repliikit suunnan mukaan (Oulu–Kontiomäki-rataa Kontiomäelle ja siellä suunnanvaihto Kajaaniin).
+const TRAIN_LINES := {
+	"kajaani": ["Konnari: \"Liput, olkaa hyvä. Kajaaniin? Kontiomäellä veturi vaihtaa päätä.\"",
+		"Paltamon kohdalla Oulujärvi välkkyy puiden takaa.", "Kontiomäki. Veturi irrotetaan ja kytketään toiseen päähän.",
+		"Paperitehtaan piiput näkyy jo. Kajaani!"],
+	"vaala": ["Konnari: \"Vaalaan? Vaihto ei tarvita, mutta Kontiomäellä seistään hetki.\"",
+		"Kajaaninjoki jää taakse. Tehtaan savu nousee suoraan ylös.", "Kontiomäki. Veturi kiertää junan toiseen päähän.",
+		"Oulujärvi oikealla, sitten Vaalan asema."],
+}
+
+
+## Junamatka: dieseljuna (Dv12 ja siniset vaunut) kulkee metsän ja järven välissä, kamera seuraa sivulta ja
+## edestä, alarivillä konnarin ja matkan repliikit. kohde = "kajaani" tai "vaala".
+func train_ride(kohde: String, done: Callable) -> void:
+	_begin()
+	Sfx.music_play(0.6)
+	await _fade_to(1.0, 0.4)
+	var stage := Node3D.new()
+	stage.position = TRAIN_STAGE
+	_props.add_child(stage)
+	B.box(stage, Vector3(80, 0.1, 900), Vector3(-20, -0.06, -300), Color(0.25, 0.33, 0.17), false)
+	B.box(stage, Vector3(400, 0.1, 900), Vector3(230, -0.3, -300), Color(0.2, 0.36, 0.5), false)  # Oulujärvi
+	B.box(stage, Vector3(4.2, 0.4, 900), Vector3(0, 0.1, -300), Color(0.42, 0.4, 0.37), false)  # ratapenger
+	for sx: float in [-0.76, 0.76]:
+		B.box(stage, Vector3(0.08, 0.14, 900), Vector3(sx, 0.37, -300), Color(0.45, 0.42, 0.4), false)
+	for k in 300:
+		B.box(stage, Vector3(2.6, 0.1, 0.24), Vector3(0, 0.3, 140.0 - k * 3.0), Color(0.3, 0.24, 0.2), false)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1904
+	for k in 160:
+		var z := 140.0 - k * 5.5
+		var x := -rng.randf_range(9.0, 50.0)
+		var hh := rng.randf_range(9.0, 17.0)
+		if rng.randf() < 0.6:
+			B.mesh(stage, B.cyl(0.0, hh * 0.22, hh, 7), Vector3(x, hh / 2.0, z), Color(0.12, 0.24, 0.13))
+		else:
+			B.mesh(stage, B.cyl(0.12, 0.15, hh * 0.6, 6), Vector3(x, hh * 0.3, z), Color(0.9, 0.9, 0.86))
+			B.mesh(stage, B.sphere(hh * 0.22, 8), Vector3(x, hh * 0.7, z), Color(0.36, 0.52, 0.22))
+	for k in 40:  # puhelinpylväät radan varressa
+		B.box(stage, Vector3(0.18, 7.0, 0.18), Vector3(-4.5, 3.5, 140.0 - k * 22.0), Color(0.35, 0.26, 0.18), false)
+	var tr := Node3D.new()
+	stage.add_child(tr)
+	var specs := [["loco", 14.0], ["coach", 26.4], ["coach", 26.4], ["coach", 26.4]]
+	var off := 0.0
+	for sp: Array in specs:
+		var n := Node3D.new()
+		tr.add_child(n)
+		var ln: float = sp[1]
+		if sp[0] == "loco":
+			Train.build_diesel(n, ln)
+		else:
+			Train.build_coach(n, ln)
+		n.position = Vector3(0, 0.2, off + ln / 2.0)
+		off += ln + 0.8
+	var smoke := CPUParticles3D.new()
+	smoke.position = Vector3(0, 3.9, 3.0)  # Dv12:n pakoputki pitkän konepeiton päällä
+	smoke.amount = 16
+	smoke.lifetime = 1.4
+	smoke.local_coords = false
+	smoke.direction = Vector3(0, 1, 0)
+	smoke.spread = 15.0
+	smoke.initial_velocity_min = 2.0
+	smoke.initial_velocity_max = 3.0
+	smoke.scale_amount_min = 0.3
+	smoke.scale_amount_max = 0.8
+	var sm := SphereMesh.new()
+	sm.radius = 0.5
+	sm.height = 1.0
+	sm.radial_segments = 8
+	sm.rings = 4
+	var smat := StandardMaterial3D.new()
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.albedo_color = Color(0.3, 0.3, 0.32, 0.22)
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.material = smat
+	smoke.mesh = sm
+	tr.add_child(smoke)
+	var rumble := AudioStreamPlayer.new()
+	rumble.stream = Sfx.stream("tractor_engine")
+	rumble.pitch_scale = 0.45
+	rumble.volume_db = -6.0
+	rumble.bus = "SFX"
+	_props.add_child(rumble)
+	rumble.play()
+	_cam.current = true
+	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
+	_title.add_theme_font_size_override("font_size", 90)
+	var lines: Array = TRAIN_LINES.get(kohde, TRAIN_LINES.kajaani)
+	var t0 := _now_ms()
+	var faded := false
+	while _now_ms() - t0 < TRAIN_RIDE_SEC * 1000.0:
+		var t := (_now_ms() - t0) / 1000.0
+		tr.position.z = -t * 22.0
+		var tp := tr.global_position
+		if t < TRAIN_RIDE_SEC / 2.0:
+			_cam.global_position = tp + Vector3(lerpf(14.0, 10.0, t / 4.0), 3.0, -30.0)  # edestä viistosti: veturi ja vaunut
+			_cam.look_at(tp + Vector3(0, 2.2, 8.0), Vector3.UP)
+		else:
+			_cam.global_position = tp + Vector3(-12.0, 5.0, 40.0 - (t - TRAIN_RIDE_SEC / 2.0) * 4.0)  # metsän puolelta, järvi takana
+			_cam.look_at(tp + Vector3(0, 2.4, 20.0), Vector3.UP)
+		if not faded:
+			faded = true
+			_fade_to(0.0, 0.6)
+			_title.text = "KAJAANIIN" if kohde == "kajaani" else "VAALAAN"
+		_sub.text = lines[mini(int(t / (TRAIN_RIDE_SEC / lines.size())), lines.size() - 1)]
+		await get_tree().process_frame
+	rumble.stop()
+	await _end(done)
+	_title.add_theme_font_size_override("font_size", 150)
+
+
 # --- Mopomatka Neittävän ja Vaalan välillä (kaksi karttaa, main.gd _on_mopo_raja) --------------------------------
 
 const MOPO_STAGE := Vector3(-3000, 0, -3400)

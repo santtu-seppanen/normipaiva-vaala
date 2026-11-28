@@ -26,6 +26,8 @@ var _train_len := 0.0
 var _rumble: AudioStreamPlayer3D
 var _honked := false
 var random := true
+## Veturi: "diesel" (Dv12, 90-luvun sähköistämätön rata: Oulu–Kontiomäki ja Kajaani sähköistettiin 2006) tai "sr1".
+var loco := "diesel"
 var _phase := ""                   # "" vapaa tai satunnainen, "in" saapuu, "stop" asemalla, "out" lähtee
 var _stop_s := 0.0                 # _s, jolla junan keskikohta on laiturilla
 var _dwell := 0.0
@@ -111,7 +113,7 @@ func _spawn(passenger: bool, from_start := -1) -> void:
 		from_start = 1 if c.distance_to(path[0]) > c.distance_to(path[path.size() - 1]) else 0
 	_dir = 1 if from_start == 1 else -1
 	_speed = 25.0 if passenger else 19.0
-	var specs: Array = [["loco", 18.96], ["coach", 26.4], ["coach", 26.4], ["dining", 26.4], ["coach", 26.4]]
+	var specs: Array = [["loco", 14.0 if loco == "diesel" else 18.96], ["coach", 26.4], ["coach", 26.4], ["dining", 26.4], ["coach", 26.4]]
 	var off := 0.0
 	for sp in specs:
 		var n := Node3D.new()
@@ -119,7 +121,10 @@ func _spawn(passenger: bool, from_start := -1) -> void:
 		var ln: float = sp[1]
 		match sp[0]:
 			"loco":
-				build_loco(n, ln)
+				if loco == "diesel":
+					build_diesel(n, 14.0)
+				else:
+					build_loco(n, ln)
 			_:
 				build_coach(n, ln, sp[0] == "dining")
 		# Törmäyslaatikko: seisovan junan läpi ei kävellä eikä ajeta (liikkuva tappaa, ks. hits).
@@ -158,7 +163,10 @@ func _despawn() -> void:
 
 ## Aikataulun juna asemalle: stop_t = laiturin kohta reitillä (path-koordinaatti, ks. nearest_t). Tulee siitä
 ## päästä, joka on kauempana kamerasta, APPROACH m:n päästä laiturista.
-func call_station(stop_t: float) -> void:
+## force: lähtevä juna poistetaan heti (pelaaja osti lipun ja kello on jo siirretty lähtöön; ei odoteta sen ajoa ulos).
+func call_station(stop_t: float, force := false) -> void:
+	if force and _active and _phase == "out":
+		_despawn()
 	if _active and _phase == "out":
 		_pending = stop_t  # edellinen lähtee ensin laiturilta pois näkyvistä
 		return
@@ -367,6 +375,48 @@ static func build_loco(n: Node3D, ln := 18.96) -> void:
 		B.tube(n, pc + Vector3(0.6, 0.3, 0), pc + Vector3(0, 0.9, lean), 0.035, steel)
 		B.tube(n, pc + Vector3(0, 0.9, lean), pc + Vector3(0, 1.5, 0.0), 0.035, steel)
 		B.mesh(n, B.boxm(Vector3(1.7, 0.05, 0.25)), pc + Vector3(0, 1.53, 0.0), Color(0.15, 0.15, 0.15))
+
+
+## VR:n Dv12-dieselveturi (90-luvun Oulu–Kajaani-junat): punainen kori, vaaleanharmaa raita konepeittojen
+## yläreunassa, ohjaamo keskeltä hieman sivuun (korkeampi kuin konepeitot), musta alusta, pakoputki ja
+## säleiköt konepeitoissa. Ei virroittimia.
+static func build_diesel(n: Node3D, ln := 14.0) -> void:
+	_bogies(n, ln, 2.6)
+	B.mesh(n, B.boxm(Vector3(2.95, 0.35, ln - 0.4)), Vector3(0, 1.2, 0), DARK)  # alusta
+	B.mesh(n, B.boxm(Vector3(3.05, 0.12, ln - 0.3)), Vector3(0, 1.43, 0), Color(0.2, 0.2, 0.2))  # kävelytaso
+	var cab_z := ln * 0.08
+	var cab_l := 2.6
+	var long_l := ln / 2.0 + cab_z - cab_l / 2.0 - 0.6
+	var short_l := ln / 2.0 - cab_z - cab_l / 2.0 - 0.6
+	var grey := Color(0.78, 0.79, 0.8)
+	for hood: Array in [[long_l, -ln / 2.0 + 0.6 + long_l / 2.0], [short_l, cab_z + cab_l / 2.0 + short_l / 2.0]]:
+		var hl: float = hood[0]
+		var hz: float = hood[1]
+		B.mesh(n, B.boxm(Vector3(2.3, 1.9, hl)), Vector3(0, 2.45, hz), VR_RED)  # konepeitto
+		B.mesh(n, B.boxm(Vector3(2.32, 0.22, hl + 0.02)), Vector3(0, 3.3, hz), grey)  # vaalea raita
+		B.mesh(n, B.boxm(Vector3(2.1, 0.1, hl - 0.1)), Vector3(0, 3.45, hz), VR_RED.darkened(0.2))  # katto
+		for sx: float in [-1.0, 1.0]:
+			var nl := int(hl / 1.4)
+			for k in nl:
+				B.mesh(n, B.boxm(Vector3(0.04, 0.8, 0.9)), Vector3(sx * 1.16, 2.4, hz - hl / 2.0 + (k + 0.5) * hl / nl), Color(0.3, 0.06, 0.05))
+		var ze: float = hz + signf(hz - cab_z) * hl / 2.0
+		B.mesh(n, B.boxm(Vector3(2.1, 0.35, 0.06)), Vector3(0, 2.0, ze + signf(hz - cab_z) * 0.02), grey)  # päädyn raita
+		for lx: float in [-0.6, 0.6]:
+			B.mesh(n, B.cyl(0.12, 0.12, 0.06, 12), Vector3(lx, 1.8, ze + signf(hz - cab_z) * 0.03), Color(1.0, 0.96, 0.85), Vector3(90, 0, 0))
+	# Pakoputki pitkän konepeiton päällä.
+	B.mesh(n, B.cyl(0.14, 0.16, 0.5, 10), Vector3(0, 3.7, -ln / 2.0 + 0.6 + long_l * 0.6), Color(0.15, 0.15, 0.15))
+	# Ohjaamo: korkeampi, ikkunat joka suuntaan, valkoiset kehykset.
+	B.mesh(n, B.boxm(Vector3(3.0, 2.6, cab_l)), Vector3(0, 2.8, cab_z), VR_RED)
+	B.mesh(n, B.boxm(Vector3(3.1, 0.15, cab_l + 0.2)), Vector3(0, 4.15, cab_z), grey)
+	for zs: float in [-1.0, 1.0]:
+		for wx: float in [-0.75, 0.75]:
+			B.mesh(n, B.boxm(Vector3(1.0, 0.8, 0.05)), Vector3(wx, 3.45, cab_z + zs * (cab_l / 2.0 + 0.01)), GLASS)
+	for sx: float in [-1.0, 1.0]:
+		B.mesh(n, B.boxm(Vector3(0.05, 0.8, 1.6)), Vector3(sx * 1.51, 3.45, cab_z), GLASS)
+		var logo := B.label(n, "VR", Vector3(sx * 1.53, 2.3, cab_z), 90, VR_WHITE)
+		logo.rotation.y = sx * PI / 2.0
+	for zs: float in [-1.0, 1.0]:
+		_buffers(n, zs * (ln / 2.0 - 0.1), zs)
 
 
 const COACH_BLUE := Color(0.27, 0.38, 0.5)
