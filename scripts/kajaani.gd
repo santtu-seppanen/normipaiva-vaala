@@ -2896,6 +2896,7 @@ func _build_statues() -> void:
 
 
 var statues: Array[String] = []
+var legend_places: Array = []  # [nimi ja kuvaus, paikka (paikallinen, maan taso), ulos] (esittelyvideo)
 
 
 ## Kapteenin Kulma (Kirkkokatu 32; OSM:ssä ei osoitetta): pelin baari (raahe_interior.gd) Kirkkokadun ja Kauppakadun

@@ -18907,6 +18907,217 @@ func _maybe_screenshot() -> void:
 			back.load_from(save_cfg)
 			print("KPELI tallennus: pellot %d, talked %s" % [kaisua_tila.fields.size() if "fields" in kaisua_tila else -1, back.talked])
 			get_tree().quit()
+		"kajaani_esittely":
+			# Esittelyvideo Kajaanista (ei mainos): mitä tehtiin ja mistä aineistosta. Ajo Movie Makerilla, 30 fps:
+			# godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie <kansio>/kajaani.avi -- --shot=<kansio>/k.png --scene=kajaani_esittely
+			# Kuvat ja tekstit: junamatka Vaalasta, asema, kaupunki ilmasta, joki ja rauniot, Kauppakatu ja liikenne, tori,
+			# patsaat, kirkko ja Raatihuone, legendaariset paikat, pelattava kävely tutkineen ja paperikarttoineen,
+			# Kapteenin Kulma, lopuksi lähteet ja puutteet.
+			trailer_safe = true
+			var lay := CanvasLayer.new()
+			lay.layer = 120
+			add_child(lay)
+			var black := ColorRect.new()
+			black.color = Color(0.04, 0.05, 0.07)
+			black.set_anchors_preset(Control.PRESET_FULL_RECT)
+			lay.add_child(black)
+			var big := Label.new()
+			big.set_anchors_preset(Control.PRESET_FULL_RECT)
+			big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			big.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			big.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			big.add_theme_font_size_override("font_size", 30)
+			big.add_theme_color_override("font_color", Color(0.95, 0.93, 0.88))
+			lay.add_child(big)
+			var panel := PanelContainer.new()
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.05, 0.06, 0.08, 0.78)
+			sb.set_corner_radius_all(6)
+			sb.content_margin_left = 18
+			sb.content_margin_right = 18
+			sb.content_margin_top = 10
+			sb.content_margin_bottom = 12
+			panel.add_theme_stylebox_override("panel", sb)
+			panel.anchor_top = 1.0
+			panel.anchor_bottom = 1.0
+			panel.offset_left = 30
+			panel.offset_right = 1250
+			panel.offset_top = -150
+			panel.offset_bottom = -24
+			lay.add_child(panel)
+			var cap := Label.new()
+			cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cap.custom_minimum_size = Vector2(1180, 0)
+			cap.add_theme_font_size_override("font_size", 22)
+			cap.add_theme_color_override("font_color", Color(0.97, 0.96, 0.92))
+			panel.add_child(cap)
+			var head := Label.new()
+			head.position = Vector2(30, 24)
+			head.add_theme_font_size_override("font_size", 30)
+			head.add_theme_color_override("font_color", Color(1.0, 0.82, 0.3))
+			head.add_theme_constant_override("outline_size", 8)
+			head.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+			lay.add_child(head)
+			var say := func(h: String, t: String) -> void:
+				head.text = h
+				cap.text = t
+				panel.visible = t != ""
+			var frames := func(n: int) -> void:
+				for i in n:
+					await get_tree().process_frame
+			var card := func(t: String, secs: float) -> void:
+				black.visible = true
+				big.text = t
+				panel.visible = false
+				head.text = ""
+				for i in int(secs * 30.0):
+					await get_tree().process_frame
+				black.visible = false
+				big.text = ""
+			var cam := Camera3D.new()
+			cam.far = 5000.0
+			cam.fov = 62.0
+			add_child(cam)
+			var fly := func(a: Vector3, b: Vector3, la: Vector3, lb: Vector3, secs: float) -> void:
+				cam.current = true
+				_hud.visible = false
+				var n := maxi(1, int(secs * 30.0))
+				for i in n + 1:
+					var t := smoothstep(0.0, 1.0, float(i) / n)
+					cam.global_position = a.lerp(b, t)
+					cam.look_at(la.lerp(lb, t), Vector3.UP)
+					await get_tree().process_frame
+			var K := func(x: float, z: float, up: float) -> Vector3:
+				return kajaani.to_global(Vector3(x, kajaani.h(x, z) + up, z))
+			var Kv := func(p: Vector3, up: float) -> Vector3:
+				return kajaani.to_global(Vector3(p.x, kajaani.h(p.x, p.z) + up, p.z))
+			black.visible = true
+			_start_mopo()
+			for car in mopo_trip._cars:
+				car.process_mode = Node.PROCESS_MODE_DISABLED
+				car.visible = false
+			clock_min = 9.0 * 60.0 + 30.0
+			money = 50.0
+			_ensure_kajaani()
+			kajaani.ensure_built()
+			_enter_asema("vaala")
+			await frames.call(5)
+			_on_asema_exited("laituri")
+			await frames.call(20)
+			await card.call("KAJAANI 1990-LUVULLA\n\nMitä Normipäivään tehtiin: karttatarkka keskusta, junayhteys Vaalasta,\ntori, patsaat, legendaariset paikat, liikenne ja ihmiset\n\n(esittely pelistä sellaisenaan, ei mainos)", 6.0)
+			# 1. Junalla Vaalasta.
+			_hud.visible = true
+			walker_out.activate_camera()
+			say.call("Junalla Vaalasta", "Vaalan asemalla laiturille ja E: lippu Kajaaniin 9,40 €. Kello siirtyy seuraavaan lähtöön (kuusi vuoroa kumpaankin suuntaan).")
+			await frames.call(120)
+			_juna_laituri("kajaani")
+			await frames.call(45)
+			_item_menu.visible = false
+			_item_menu.chosen.emit("osta")
+			var vt: Node3D = mopo_trip.vaala.train
+			if vt._active and vt._phase == "in":
+				vt._s = maxf(vt._s, vt._stop_s - 140.0)
+			say.call("Junalla Vaalasta", "Dieseljuna (Dv12 ja siniset vaunut) tulee laiturille ja pysähtyy: kyytiin noustaan, kun se seisoo. 90-luvulla rata oli sähköistämätön.")
+			var t0 := 0
+			while not cutscene.busy and t0 < 30 * 40:
+				await get_tree().process_frame
+				t0 += 1
+			say.call("Junamatka", "Välianimaatio: Oulu–Kontiomäki-rataa, Kontiomäellä veturi vaihtaa päätä. Matka 65 minuuttia.")
+			while (cutscene.busy or state != "in_kajaani") and t0 < 30 * 80:
+				await get_tree().process_frame
+				t0 += 1
+			# 2. Perillä.
+			_hud.visible = true
+			say.call("Kajaanin asema", "Perillä. Kajaani on oma karttansa 1:1: kadut, rata, rakennukset ja vedet OpenStreetMapista, maasto Maanmittauslaitoksen 2 m korkeusmallista.")
+			await frames.call(150)
+			var stc: Vector3 = kajaani.spots.asema[0]
+			say.call("Rautatieasema (G. Nyström 1904)", "Tehty Rautatiemuseon 1978 ja 1983 valokuvien mukaan: tummanoliivi ja okra verhous, punainen konesaumakatto koristekaitein, erkkeritorni, kello ja punaiset ovet. Ei laiturikatosta.")
+			await fly.call(Kv.call(stc + Vector3(-30, 0, -28), 6.0), Kv.call(stc + Vector3(28, 0, -26), 5.0), Kv.call(stc + Vector3(0, 0, 12), 5.0), Kv.call(stc + Vector3(0, 0, 12), 5.0), 7.0)
+			# 3. Ilmasta.
+			say.call("Kaupunki ilmasta", "Noin 1 650 rakennusta, kadut, rata ja Kajaaninjoki oikeilla paikoillaan. 2000-luvun rakennukset (Raatikeskus, Kaukavesi, Prisma) on jätetty pois.")
+			await fly.call(K.call(150, 150, 160), K.call(-100, -300, 230), K.call(-150, -400, 0), K.call(-300, -800, 0), 9.0)
+			say.call("Kajaaninjoki ja linnan rauniot", "Vedenpinta on korkeusmallista, joten Ämmäkosken ja Koivukosken portaat ovat oikein. Rauniot ja Linnansillan betonikaide 1985–1991 kuvien mukaan.")
+			var lin: Vector3 = kajaani.spots.linna[0]
+			await fly.call(Kv.call(lin + Vector3(90, 0, 60), 40.0), Kv.call(lin + Vector3(25, 0, 20), 9.0), Kv.call(lin, 0.0), Kv.call(lin, 1.0), 8.0)
+			say.call("Paperitehdas", "UPM:n tehdas oli käynnissä koko 90-luvun (suljettiin 2008): piiput savuineen kaupungin länsilaidalla, Lusto 1985 kuvien mukaan.")
+			await fly.call(Kv.call(lin + Vector3(-60, 0, 0), 25.0), Kv.call(lin + Vector3(-90, 0, -10), 30.0), K.call(-2500, -1540, 60), K.call(-2500, -1540, 80), 5.0)
+			# 4. Kauppakatu, liikenne ja ihmiset.
+			var kk := Vector3.ZERO
+			var kd := Vector3.ZERO
+			var best := INF
+			for r: Dictionary in kajaani.data.roads:
+				if r.name != "Kauppakatu":
+					continue
+				for i in r.pts.size() - 1:
+					var a := Vector2(r.pts[i][0], r.pts[i][1])
+					var dd := a.distance_to(Vector2(-250, -560))
+					if dd < best:
+						best = dd
+						kk = Vector3(a.x, 0, a.y)
+						var b2 := Vector2(r.pts[i + 1][0], r.pts[i + 1][1])
+						kd = Vector3((b2 - a).normalized().x, 0, (b2 - a).normalized().y)
+			say.call("Kauppakatu ja liikenne", "Kauppakatu oli 90-luvulla ajokatu. Liiketaloissa näyteikkunat, markiisit ja 1989 kuvien kyltit. Katuverkossa ajaa 22 autoa, jalkakäytävillä kulkee 70 kävelijää.")
+			await fly.call(Kv.call(kk - kd * 30.0, 4.5), Kv.call(kk + kd * 40.0, 3.5), Kv.call(kk, 1.5), Kv.call(kk + kd * 80.0, 2.0), 9.0)
+			# 5. Tori.
+			var tc := Vector3(-161, 0, -528)
+			say.call("Kauppatori kesälauantaina", "Asfaltti pysäköintiviivoin, nupukivireunat, mastovalot, vihreävalkoiset teltat, harmaat pukkipöydät ja käsin maalatut marjakyltit, kauppiaiden pakettiautot, kahvikoju ja grilli.")
+			await fly.call(Kv.call(tc + Vector3(45, 0, 50), 35.0), Kv.call(tc + Vector3(14, 0, 16), 5.0), Kv.call(tc, 0.0), Kv.call(tc, 1.0), 8.0)
+			await fly.call(Kv.call(tc + Vector3(14, 0, 16), 5.0), Kv.call(tc + Vector3(-12, 0, 12), 3.0), Kv.call(tc, 1.0), Kv.call(tc + Vector3(-5, 0, 0), 1.0), 6.0)
+			# 6. Patsaat.
+			for st: Array in [["Pietari Brahe", "Pietari Brahe (Liipola 1954), torin rannassa vuodesta 1976"], ["Eino Leino", "Eino Leino (Sailo 1980), Rantapuisto"],
+					["Sankaripatsas", "Hyvästijättö (Manninen 1955), Kirkkopuisto"], ["Jääkärimuistomerkki", "Jääkärimuistomerkki (Seppänen 1983)"],
+					["Saattue", "Saattue (Hutri): seitsemän pronssikurkea"], ["Unkarilaisten ääni", "Unkarilaisten ääni (Krupiczer 1991): tammipylväät ja kello"]]:
+				var pp: Vector2 = kajaani._poi(st[0])
+				if pp == Vector2.INF:
+					continue
+				var sp: Vector2 = kajaani.nearest_street(pp, false)[0]
+				var dv := (sp - pp).normalized() if sp.distance_to(pp) > 0.5 else Vector2(0, 1)
+				var c1 := pp + dv * 9.0 + dv.orthogonal() * 4.0
+				var c2 := pp + dv * 6.0 - dv.orthogonal() * 3.0
+				say.call("Patsaat ja muistomerkit (15, kaikki ennen vuotta 2000)", st[1])
+				await fly.call(K.call(c1.x, c1.y, 3.0), K.call(c2.x, c2.y, 2.6), K.call(pp.x, pp.y, 2.2), K.call(pp.x, pp.y, 2.2), 3.2)
+			var ka := Vector2(-532.6, -501.7)
+			say.call("Patsaat ja muistomerkit (15, kaikki ennen vuotta 2000)", "Suuri aika, Urho Kekkosen muistomerkki (Kauhanen 1990), Kirkkopuisto")
+			await fly.call(K.call(ka.x + 14, ka.y + 8, 3.0), K.call(ka.x + 8, ka.y - 10, 5.0), K.call(ka.x, ka.y, 4.0), K.call(ka.x, ka.y, 5.0), 4.0)
+			# 7. Kirkko ja Raatihuone.
+			var kir: Vector3 = kajaani.spots.kirkko[0]
+			say.call("Kirkko ja Raatihuone", "Kajaanin kirkko (Ahrenberg 1896) vaalean kerman ja tumman katon värein 1975 ja 1994 kuvien mukaan; Raatihuone (Engel 1831) kellotorneineen.")
+			await fly.call(Kv.call(kir + Vector3(-25, 0, 20), 6.0), Kv.call(kir + Vector3(-30, 0, -15), 8.0), Kv.call(kir + Vector3(15, 0, 0), 12.0), Kv.call(kir + Vector3(15, 0, 0), 10.0), 5.0)
+			var raa: Vector3 = kajaani.spots.raatihuone[0]
+			await fly.call(Kv.call(raa + Vector3(14, 0, 10), 3.0), Kv.call(raa + Vector3(-12, 0, 12), 3.0), Kv.call(raa, 3.5), Kv.call(raa, 3.5), 4.0)
+			# 8. Legendaariset paikat.
+			for lp: Array in kajaani.legend_places:
+				var lpos: Vector3 = lp[1]
+				var lout: Vector3 = lp[2]
+				say.call("Legendaariset paikat", lp[0])
+				await fly.call(Kv.call(lpos + lout * 14.0 + lout.cross(Vector3.UP) * 5.0, 3.0), Kv.call(lpos + lout * 9.0 - lout.cross(Vector3.UP) * 3.0, 2.4),
+					Kv.call(lpos, 3.0), Kv.call(lpos, 3.0), 3.0)
+			# 9. Pelattavuus: kävely tutkalla ja paperikartta.
+			var kw: CharacterBody3D = kajaani.walker
+			var ws: Vector2 = kajaani.nearest_street(Vector2(kk.x, kk.z), false)[0]
+			kw.position = Vector3(ws.x, kajaani.h(ws.x, ws.y) + 0.4, ws.y)
+			kw.rotation.y = atan2(-kd.x, -kd.z)
+			kw.activate_camera()
+			_hud.visible = true
+			say.call("Pelattavuus", "Kaupungissa kävellään kuten Vaalassa: tutka näyttää Kajaanin kartan, autot jarruttavat ja tööttäävät, kovaa osuva auto kaataa.")
+			await frames.call(20)
+			Input.action_press("forward")
+			await frames.call(150)
+			Input.action_release("forward")
+			say.call("Paperikartta (M)", "Leivottu Kajaanin kartta: asema, Kapteenin Kulma, linna, kirkko ja Raatihuone merkittyinä.")
+			_paper.toggle()
+			for i in 120:
+				await RenderingServer.frame_post_draw
+			_paper.toggle()
+			# 10. Kapteenin Kulma.
+			clock_min = 15.0 * 60.0
+			say.call("Kapteenin Kulma", "Pelin baari Kirkkokadun ja Kauppakadun kulmassa: nyt kävellen sisään kadulta (ennen vain taksilla), ulos takaisin Kirkkokadulle.")
+			_on_kajaani_acted("kapteeni")
+			await frames.call(150)
+			_on_raahe_exited()
+			await frames.call(30)
+			await card.call("LÄHTEET\n\nKartta © OpenStreetMap-tekijät (ODbL) · Korkeudet © Maanmittauslaitos, korkeusmalli 2 m (CC BY 4.0)\nValokuvat esikuvina: Rautatiemuseo (asema 1978, 1983), Wikimedia Commons (Kauppakatu 1989, kirkko 1975 ja 1994),\nLusto (paperitehdas 1985), Kajaanin kaupunki (tori 2011), Visit Kajaani ja Wikipedia (patsaat)\n\nEPÄVARMAA: talojen kerrosluvut ja värit ovat arvioita, kylttien paikat Kauppakadulla osin arvioita,\naseman 90-luvun väritys, vanhan linja-autoaseman paikka ja 90-luvun torikuvat puuttuvat.", 9.0)
+			get_tree().quit()
 		"kajaani_juna":
 			# Junalla Vaalasta Kajaaniin ja takaisin (docs/pelin-sisalto.md "Kajaani"): Vaalan laiturilla lippu, juna
 			# saapuu ja pelaaja nousee kyytiin, välianimaatio, Kajaanin laituri (tutka ja paperikartta), Kapteenin
