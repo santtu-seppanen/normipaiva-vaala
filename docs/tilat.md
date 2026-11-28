@@ -88,7 +88,7 @@ Toimintojen vaikutukset tiloihin:
 | Kolmiomittaus: väärä ovi | moraali − (vähän) |
 | Kolmiomittaus: onnellinen loppu (Rasvanappi naisen luona ja aamukahvit) | moraali +, stressi +, vireys +, kokemus + (ensikerrat) |
 | WASTED | moraali −−, stressi −− |
-| Ensimmäinen kerta (sahaus, halkominen, pontikka, Raahe, tappelut, myynti `hs_ensimyynti`…) | kokemus + |
+| Ensimmäinen kerta (sahaus, halkominen, pontikka, Raahe, tappelut, myynti `hs_ensimyynti`, junamatka `juna`, Kajaani `kajaani`, linnan rauniot `kajaanin_linna`…) | kokemus + |
 
 **Kehittäjille:** kun peliin tulee uusi toiminto, määritä sille vaikutukset tiloihin (`tilat.add(...)`, `_drink()`,
 `_eat()`, `_task_done()`, `_task_failed()`, `tilat.first(...)` main.gd:ssä) ja lisää ne tähän taulukkoon. Kirjaa vain

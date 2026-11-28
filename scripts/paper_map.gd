@@ -27,6 +27,7 @@ var player: Node3D
 var game: Node  # main.gd: stash_markers()
 var mokki: Node3D
 var mopo_trip: Node3D  # main.gd asettaa ensimmäisellä mopomatkalla
+var city: Node3D  # Kajaani (main.gd, tila in_kajaani): leivottu kartta (kajaani.gd map_texture) kävelijän ympäriltä
 
 var _view: Control
 var _paper_tex: ImageTexture
@@ -111,9 +112,15 @@ func toggle() -> void:
 		size = get_viewport_rect().size
 		_layout()
 		_vaala = true
-		_vaala_load()
-		_vrect = _vaala_rect
-		_vfit()
+		if city != null:
+			_vrect = city.grid_rect()
+			_vfit()
+			_vzoom = 0.7
+			_center_on_me()
+		else:
+			_vaala_load()
+			_vrect = _vaala_rect
+			_vfit()
 		Sfx.play("whoosh", -8.0, 1.6)
 	queue_redraw()
 	_view.queue_redraw()
@@ -299,9 +306,9 @@ func _draw() -> void:
 	draw_rect(mv.grow(5), INK, false, 1.0)
 
 	var font := ThemeDB.fallback_font
-	var head: Array = {"neittava": ["NEITTÄVÄ", "Mökki Paapeli (Kaisuantie 62), Salmiset ja Neittäväntie · OpenStreetMap, MML"],
+	var head: Array = ["KAJAANI", "Keskusta 1990-luvulla: asema, tori, Kauppakatu ja linnan rauniot · OpenStreetMap, MML"] if city != null else {"neittava": ["NEITTÄVÄ", "Mökki Paapeli (Kaisuantie 62), Salmiset ja Neittäväntie · OpenStreetMap, MML"],
 		"vaala": ["VAALA", "Vaalan keskusta, lava ja Vuolijoentie · OpenStreetMap, MML"]}.get(_v_alue,
-		["NEITTÄVÄ – VAALA", "Mökki Paapeli (Kaisuantie 62) ja mopotie Vaalan keskustaan · OpenStreetMap, MML"])
+		["NEITTÄVÄ – VAALA", "Mökki Paapeli (Kaisuantie 62) ja mopotie Vaalan keskustaan · OpenStreetMap, MML"]) as Array
 	draw_string(font, r.position + Vector2(40, 46), head[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, INK)
 	draw_string(font, r.position + Vector2(40, 68), head[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK.lightened(0.2))
 
@@ -312,7 +319,7 @@ func _draw() -> void:
 		if cand * _vzoom <= 100.0:
 			m = cand
 	_scale_bar(side + Vector2(10, 180), m, _vzoom)
-	var end_y := _legend_vaala(side + Vector2(10, 228))
+	var end_y := _legend_vaala(side + Vector2(10, 228)) if city == null else side.y + 228.0  # Vaalan selite ei koske Kajaania
 	# Ohjeet heti selitteen alle (ei päällekkäin), näppäimet asetuksista.
 	var k := func(a: String) -> String: return Settings.action_key(a)
 	var help := ["Rulla / %s %s: zoomaa · %s%s%s%s / vedä: siirrä" % [k.call("bell"), k.call("interact"), k.call("forward"),
@@ -442,6 +449,10 @@ func _vaala_trip() -> bool:
 ## Pelaajan paikka ja suunta kartan kehyksessä: mopolla (tai sen luona sisällä) mopon paikka, mökillä mökin
 ## paikallisesta kehyksestä osoitepisteen kehykseen.
 func _vaala_me() -> Array:
+	if city != null and player != null:
+		var cp: Vector3 = city.to_local(player.global_position)
+		var cf: Vector3 = -player.global_transform.basis.z
+		return [Vector2(cp.x, cp.z), atan2(cf.z, cf.x) + PI / 2.0]
 	if _vaala_trip():
 		# Jalan (mopo parkissa) merkki on kävelijän paikalla: kolmiomittauksen ympyrät mitataan kävelijästä (main.gd _kolmio_me).
 		var m: Node3D = mopo_trip.on_foot if is_instance_valid(mopo_trip.on_foot) else mopo_trip.mopo
@@ -813,6 +824,8 @@ func _vaala_tori() -> Array:
 
 ## Vaalan maanpeite (kartan alla): ruutukoodit shaderilla Vaalan kartan väreihin ja reunaviivoihin.
 func _draw_vaala_land() -> void:
+	if city != null:
+		return
 	if _vtex == null or not _vaala or _vland.material == null:
 		return
 	(_vland.material as ShaderMaterial).set_shader_parameter("px_per_cell", float(_vgrid.cell) * _vzoom)
@@ -823,6 +836,20 @@ func _draw_vaala_map() -> void:
 	var v := _view
 	var font := ThemeDB.fallback_font
 	v.draw_rect(Rect2(Vector2.ZERO, v.size), Color(0.95, 0.92, 0.82, 0.55))  # paperi, kuten Vaalan kartalla
+	if city != null:
+		var gr: Rect2 = city.grid_rect()
+		v.draw_texture_rect(city.map_texture(), Rect2(_vpx(gr.position), gr.size * _vzoom), false, Color(1, 1, 1, 0.92))
+		if city.platform_board != Vector3.ZERO:
+			_place(v, "Rautatieasema", _vpx(Vector2(city.platform_board.x, city.platform_board.z)) + Vector2(8, -10), 14)
+		for sp: Array in [["kapteeni", "Kapteenin Kulma"], ["linna", "Linnan rauniot"], ["kirkko", "Kirkko"], ["raatihuone", "Raatihuone"]]:
+			if city.spots.has(sp[0]):
+				var q: Vector3 = city.spots[sp[0]][0]
+				v.draw_circle(_vpx(Vector2(q.x, q.z)), 4.0, INK)
+				_place(v, sp[1], _vpx(Vector2(q.x, q.z)) + Vector2(7, 4), 14)
+		var me0 := _vaala_me()
+		if not me0.is_empty():
+			_you_icon_on(v, _vpx(me0[0]), me0[1])
+		return
 	if _vtex == null:
 		return
 	# Maanpeite piirretään _vland-lapsella (show_behind_parent, shaders/vaala_kartta.gdshader) tämän alle.

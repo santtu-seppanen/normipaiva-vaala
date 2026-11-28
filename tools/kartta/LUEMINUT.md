@@ -135,3 +135,22 @@ R4334R). Korkeusmallin lehtijako alkaa idässä 308 000:sta (lehdet 2000 mod 600
 Puut piirtää `scripts/forest.gd` (kolme tarkkuustasoa, paikat varjostimessa datatekstuurista, rungot törmäävät
 kameran lähellä). Tarkistuskuvat: `godot --path . -s tools/testit/tarkka_kuvat.gd -- <kansio>` (mökki) ja
 `godot --path . -- --shot=<kansio>/v.png --scene=mokkivaala` (Vaala).
+
+## Kajaani (scripts/kajaani.gd, assets/kajaani/)
+
+Kajaanin keskusta on oma karttansa 1:1 (ei tiivistyksiä kuten Vaalan mopomatkalla): kehyksen origo on Kajaanin
+rautatieaseman keskellä (64.2199934 N, 27.7385040 E; OSM 157295018), x itään, z etelään, metreinä kuten mökin
+kartta.json. Ajo (Python 3, numpy, pillow, tifffile, imagecodecs):
+
+1. OSM-ote ja vesialueiden relaatiot kokonaisina (kartan API palauttaa relaatiosta vain otteen sisäiset jäsenet;
+   Kajaaninjoen uoma kuuluu Oulujärven relaatioon):
+   `https://api.openstreetmap.org/api/0.6/map?bbox=27.712,64.214,27.756,64.234`,
+   `.../api/0.6/relation/444013/full` ja `.../api/0.6/relation/18103441/full`.
+2. Korkeusmallilehdet Q5214D, Q5214F, Q5223C, Q5223E Kapsin peilistä (`.../etrs-tm35fin-n2000/Q5/Q52/<lehti>.tif`).
+3. `python3 tools/kartta/kajaani.py --lehdet <kansio> --osm kajaani.osm --osm-lisa rel_444013.osm rel_18103441.osm`
+
+Tuotos: `maasto.bin` (4 m ruudukko: maanpinta, vedenpinta ja maankäyttö; vesiruuduissa pohja 1,2 m pinnan alla,
+vedenpinta mallin tasoitetusta pinnasta, joten Ämmäkosken ja Koivukosken portaat ovat oikein), `kartta.json` (tiet,
+radat, rakennukset, laiturit, parkit, aidat, puut, nimetyt paikat ja pois jätetyt) ja `kartta.png` (tutka ja
+paperikartta, 1 px = 1 m). 90-luvun tila: `DROP_BUILDINGS` (OSM-tunniste: syy) ja `start_date` >= 2000 pois.
+Tarkistuskuvat: `tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn`.

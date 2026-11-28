@@ -22,6 +22,9 @@ const VAALA_RANGE := 220.0
 const VAALA_TEX_SCALE := 0.5
 ## Kaksi karttaa (Neittävä ja Vaala, vaala.gd alue): kummallekin oma tekstuuri, [tekstuuri, origo] alueen mukaan.
 var _vaala_texs := {}
+## Kajaanin kartta (main.gd, tila in_kajaani): kajaani.gd, jonka leivottu kuva (1 px = 1 m) piirretään tutkaan.
+var city: Node3D
+const CITY_RANGE := 220.0
 var _vaala_building := {}
 
 ## Staattinen kartta (pellot, metsät, vedet, tiet, rakennukset) piirretään kerran tekstuuriksi (SubViewport) ja
@@ -100,6 +103,9 @@ func _draw_tex_region(tex: Texture2D, src: Rect2, bg: Color) -> void:
 func _draw() -> void:
 	if player != null:
 		_origin = Vector2(player.global_position.x, player.global_position.z)
+	if city != null and player != null:
+		_draw_city()
+		return
 	if vaala_on and vaala != null and player != null:
 		_draw_vaala()
 		return
@@ -117,6 +123,29 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([p + f * 8.0, p - f * 5.0 + r * 5.0, p - f * 5.0 - r * 5.0]), Color.WHITE)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.85), false, 3.0)
 	draw_string(ThemeDB.fallback_font, Vector2(size.x / 2.0 - 4, 14), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+
+
+## Kajaanin tutka: leivottu kartta pelaajan ympäriltä, pohjoinen ylös; asema ja Kapteenin Kulma merkkeinä.
+func _draw_city() -> void:
+	var tex: Texture2D = city.map_texture()
+	var gr: Rect2 = city.grid_rect()
+	var lp: Vector3 = city.to_local(player.global_position)
+	var src := Rect2(Vector2(lp.x, lp.z) - gr.position - Vector2.ONE * CITY_RANGE, Vector2.ONE * CITY_RANGE * 2.0)
+	_draw_tex_region(tex, src, Color(0.55, 0.68, 0.45))
+	var k := (SIZE_PX / 2.0) / CITY_RANGE
+	var to_px := func(q: Vector3) -> Vector2: return (Vector2(q.x, q.z) - Vector2(lp.x, lp.z)) * k + _center
+	if city.platform_board != Vector3.ZERO:
+		_marker(to_px.call(city.platform_board), Color(0.3, 0.6, 1.0), "J")
+	if city.spots.has("kapteeni"):
+		_marker(to_px.call(city.spots.kapteeni[0]), Color(1.0, 0.8, 0.2), "K")
+	var fwd3 := -player.global_transform.basis.z
+	var f := Vector2(fwd3.x, fwd3.z).normalized()
+	var r := f.orthogonal()
+	var p := _center
+	draw_colored_polygon(PackedVector2Array([p + f * 8.0, p - f * 5.0 + r * 5.0, p - f * 5.0 - r * 5.0]), Color(0.9, 0.1, 0.1))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.85), false, 3.0)
+	draw_string(ThemeDB.fallback_font, Vector2(size.x / 2.0 - 4, 14), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.BLACK)
+	draw_string(ThemeDB.fallback_font, Vector2(8, size.y - 8), "KAJAANI", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.BLACK)
 
 
 ## Vaalan matkan tutka (mopolla tai jalan): Vaalan maailman kartta pelaajan ympäriltä, pohjoinen ylös.

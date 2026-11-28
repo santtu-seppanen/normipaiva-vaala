@@ -189,6 +189,56 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   sivuliike kääntää, pystyliike kallistaa katsetta, A/D konttaa sivuttain ja klikkaus tökkää. Valinta muistetaan seuraavaan kierrokseen ja lopussa palataan yleiskuvaan.
   Testit `--scene=rasvanappi` ja `tools/testit/rasvanappi_kuvat.tscn`.
 
+## Kajaani (junalla Vaalasta)
+
+Kajaanin keskusta 1990-luvulla karttatarkkana (`scripts/kajaani.gd`, aineisto `assets/kajaani/`): kadut, polut, rata,
+noin 1 650 rakennusta, Kajaaninjoki koskineen ja Kaupunginlampi ovat OpenStreetMapista ja maasto MML:n 2 m
+korkeusmallista 1:1 (ei tiivistyksiä), alue noin 2,1 × 2,2 km aseman ympäriltä. Kävelyalue on 70 m karttaruudukon
+reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli) kantavat.
+
+- **Junalla:** Vaalan asemalla laiturille (odotussalin laituriovesta tai ulkoa) ja laiturin kohdalla E: lippu
+  Kajaaniin 9,40 €. Kello siirtyy seuraavaan lähtöön (Vaalasta 6.40, 9.50, 13.05, 16.25, 19.40, 22.15; Kajaanista
+  7.30, 10.45, 14.00, 17.20, 20.35, 23.05), dieseljuna (Dv12 ja siniset vaunut) saapuu laiturille ja pelaaja nousee
+  kyytiin, kun se seisoo. Välianimaatio (Kontiomäellä veturi vaihtaa päätä) ja matka 65 min. Odotussalin taulu näyttää
+  seuraavat lähdöt. Mopo jää Vaalan aseman eteen. Paluu samoin Kajaanin laiturilta: perillä Vaalan laiturilla jalan.
+  90-luvulla rata oli sähköistämätön (Oulu–Kontiomäki sähköistettiin 2006), joten junissa on dieselveturi.
+- **Asema** (G. Nyström 1904) valokuvien mukaan (Rautatiemuseo 1978 ja 1983): kaksikerroksinen jugend-puurakennus,
+  kaksivärinen verhous (tummanoliivinruskea laudoitus, keltaokrat suomupaanuvyöt), punainen konesaumattu peltikatto
+  koristekaitein ja tiilipiipuin, keskipäädyt kadulle ja laiturille, kadun puolella pyöreä erkkeritorni kartiokatolla,
+  matalammat siivet, valkoiset ruudutetut ikkunat, punaiset pariovet betoniportain ja putkikaitein, pyöreä kello ja
+  kyltti KAJAANI. Ei laiturikatosta: matala asfalttilaituri, puomivalaisimet, penkit, kukka-astiat ja pieni koju;
+  kadun puolella kaksihaarainen valaisinpylväs ja polkupyöriä. Asemanbaarin kyltti. Kaksi laituria OSM:n mukaan.
+- **Kohteet (E):** Kapteenin Kulma ja Kellari (Kirkkokadun ja Kauppakadun kulma; kävellen sisään ja ulos kadulle,
+  sama baari kuin taksireissulla, auki klo 14–2), Kajaanin linnan rauniot (muurit ja kaksi pyöreää tykkitornia,
+  kyltti, muurien päällä nurmea, mustat putkikaiteet ja valkoinen lipputanko kuten 1985 kuvassa), Kajaanin kirkko
+  (1896, puinen pitkäkirkko, vaalean harmaankermat seinät, tumma katto ja lähes musta tornin huippu ja kulmatornien
+  lyhdyt kuten 1975 ja 1994 kuvissa), Raatihuone (Engel 1831, keltainen, kellotorni
+  mustalla kellokatolla) ja asema. Patsaat 90-luvun paikoillaan: Pietari Brahe (1954), Eino Leino (1980) ja Elias
+  Lönnrot (1942). Kyltit: Seurahuone (hotelli-ravintola 90-luvulla), Kaupungintalo, Kainuun museo, kaupunginkirjasto,
+  kaupunginteatteri, Hotelli Kajanus.
+- **Kauppakatu ja keskustan liiketalot (1989 kuvat, Wikimedia Commons):** Kauppakatu on ajokatu (kävelypainotteinen
+  vasta 2015). Liiketalojen kadunpuolella näyteikkunat ja markiisit (musta, punavalkoinen raita, vihreä, sininen) ja
+  kyltit kuvista: Wuoren kirjakauppa (Kauppakatu 24), hotelli Valjus ja apteekki, SYP, Yhdyspankki, Suutari-Esko,
+  Matto-Pekka grilli, Texman, Säästömarket, City Bingo, Instrumentarium ym. Muiden kuin Wuoren ja Valjuksen kylttien
+  paikat Kauppakadulla on arvioitu. Katuvalot ovat 70–80-luvun puomivalaisimia. Linnansillalla umpinainen
+  vaaleanharmaa betonikaide ja korkeat valopylväät (1991 kuva); linnasaaren kävelysilta (2000-luku) puuttuu.
+  Paperitehtaalla korkea betonipiippu ja kapeampi toinen, vaalea voimalarakennus nauhaikkunoin ja punatiilipiippu
+  (Lusto 1985).
+- **90-luvun tila:** leivonta (`tools/kartta/kajaani.py`, `DROP_BUILDINGS`) jättää pois Raatikeskuksen ja sen
+  parkkihallin (2021), vesiliikuntakeskus Kaukaveden (2013) ja Prisman ja ABC:n (Veturitie, 2000-luku; vuosi
+  varmistettava), sekä kaikki rakennukset, joiden OSM:n `start_date` on 2000 tai myöhemmin. Matkakeskus (2019) ei ole
+  OSM:ssä erillisenä talona. Nykyisten liikkeiden nimiä ei näytetä. Paperitehdas (UPM, suljettiin 2008) on kartan
+  länsipuolella Renforsin Rannassa: piiput savuineen horisontissa. 2000-luvun muistomerkit (Porapoika 2004,
+  Aurinkokello 2001, Savolainen ja Renfors 2007) puuttuvat.
+- **Tarkistamatta:** aseman väritys 1990-luvulla (1978 kaksivärinen, nyt kerma; mallissa 1978), Prisman rakennusvuosi, vanhan
+  linja-autoaseman ja Raatikeskuksen paikalla olleen talon ulkoasu (tontit ovat nyt tyhjinä), Kapteenin Kulman talo
+  (Kirkkokatu 32 ei ole OSM:ssä; valittu kulmatalo). Talojen kerrosluvut ovat arvioita (OSM:ssä harvoin), samoin värit.
+- **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
+  J = asema, K = Kapteenin Kulma). Kävelijöitä keskustan kaduilla, autoja parkeissa, katuvalot ja kadunnimikyltit.
+- **Sammuminen Kajaanissa:** herätys mökillä ("Santtu haki Vaalan asemalta").
+- Testit: `--scene=kajaani_juna` (koko matka Vaalasta Kajaaniin, baari ja takaisin) ja
+  `tools/testit/kajaani_kuvat.tscn` (kartan kuvat ja rakennusaika).
+
 ## Huumekauppa ja riskit (vain aikuisille)
 
 - **Lääkkeet:** reseptilääkkeitä ostetaan Vaalan apteekin takaovelta. Oksikodoni (vahva opioidi) helpottaa kipua ja nostaa

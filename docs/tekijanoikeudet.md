@@ -26,6 +26,8 @@
 - Seuraintalon tanssibiisit (`assets/music/tanssit/`): "Pihalla tavataan" ja "Rasvanappi", sanat tehty tätä peliä
   varten, musiikki tehty pelin tekijän Suno-tunnuksilla. Sunon alkuperäinen MP3 (stereo, 48 kHz) ilman uudelleenkoodausta, vain kansikuva ja tiedot poistettu; iskut mitattu
   `tools/tanssibiisi.py`:llä.
+- Kajaanin keskusta (`assets/kajaani/`): © OpenStreetMap-tekijät (ODbL) ja korkeudet Maanmittauslaitoksen korkeusmalli
+  2 m (CC BY 4.0, lehdet Q5214D, Q5214F, Q5223C, Q5223E; Kapsin peilistä).
 - Mökin ympäristö (`assets/mokki/kartta.json`): © OpenStreetMap-tekijät (ODbL) ja korkeudet Maanmittauslaitoksen
   korkeusmalli 2 m (CC BY 4.0, lehti R4333D, 2023; Kapsin peilistä).
   (`assets/music/normipaiva.mp3`; voimakkuus Asetukset → Ääni → Musiikki).

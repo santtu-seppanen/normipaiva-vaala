@@ -4563,7 +4563,7 @@ func _build_station() -> void:
 	var u := clampf(Vector2(station_back.x - pc.x, station_back.z - pc.y).dot(Vector2(pax.x, pax.z)), -PL / 2.0 + 3.0, PL / 2.0 - 3.0)
 	var bp := Vector2(pc.x, pc.y) + Vector2(pax.x, pax.z) * u
 	station_board = Vector3(bp.x, h(bp.x, bp.y) + 0.3, bp.y)
-	doors.append({"id": "laituri", "pos": station_board, "out": -dout, "r": 7.0, "walk": true, "hint": "laiturille", "text": "Laituri"})
+	doors.append({"id": "laituri", "pos": station_board, "out": -dout, "r": 7.0, "walk": true, "hint": "laiturille", "text": "Laituri: juna Kajaaniin"})
 	# Narkkarin rahakätkö ratapölkkypinon alla radan varressa, kuivalla maalla (main.gd piilottaa oven, kunnes paikka
 	# on kuultu odotussalissa).
 	if train != null:

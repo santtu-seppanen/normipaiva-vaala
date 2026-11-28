@@ -1,0 +1,141 @@
+extends Node3D
+## Kajaanin keskustan kartta (scripts/kajaani.gd) kuvina: ylhäältä, asema ja laituri, Kauppatori, Kauppakatu, kirkko,
+## Raatihuone, linnan rauniot Linnansillalta, joki ja koski sekä kävelijä kadulla. Mittaa rakennusajan ja tarkistaa,
+## että asema, laituri, juna ja kohteet löytyivät.
+## Ajo: tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn [kansio] [--vain=<nimen osa>]
+
+const Kajaani := preload("res://scripts/kajaani.gd")
+const B := preload("res://scripts/build.gd")
+
+var out := "user://kajaani"
+var only := ""
+var cam: Camera3D
+var k: Node3D
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--vain="):
+			only = a.trim_prefix("--vain=")
+		elif not a.begins_with("--"):
+			out = a
+	DirAccess.make_dir_recursive_absolute(out)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	var sky := Sky.new()
+	sky.sky_material = ProceduralSkyMaterial.new()
+	env.environment.background_mode = Environment.BG_SKY
+	env.environment.sky = sky
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.environment.fog_enabled = true
+	env.environment.fog_density = 0.0006
+	add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-38, 140, 0)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 250.0
+	add_child(sun)
+	cam = Camera3D.new()
+	cam.far = 5000.0
+	add_child(cam)
+	cam.current = true
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var t0 := Time.get_ticks_msec()
+	k = Kajaani.new()
+	add_child(k)
+	k.ensure_built()
+	print("KAJAANI_KUVAT rakennus %d ms" % (Time.get_ticks_msec() - t0))
+	if k.platform_board == Vector3.ZERO:
+		print("TESTI VIKA laituria ei löytynyt")
+	if k.train == null:
+		print("TESTI VIKA junaa ei rakennettu")
+	for s in ["asema", "kirkko", "raatihuone", "linna", "kapteeni"]:
+		if not k.spots.has(s):
+			print("TESTI VIKA kohde puuttuu: " + s)
+	print("KAJAANI laituri %s, juna t %.0f, vesi %.2f" % [k.platform_board, k.station_t, k.water_level])
+	var g := func(x: float, z: float, up: float) -> Vector3: return Vector3(x, k.h(x, z) + up, z)
+	# Kadulta: lähin katu pisteen (x, z) kohdalla, silmän korkeudella.
+	var st := func(x: float, z: float, up := 1.7) -> Vector3:
+		var q: Vector2 = k.nearest_street(Vector2(x, z), false)[0]
+		return Vector3(q.x, k.h(q.x, q.y) + up, q.y)
+	# Kohteen edestä: kohdepisteestä (spots) poispäin rakennuksen keskeltä, dist m päähän ja up m korkeuteen.
+	var front := func(id: String, center: Vector2, dist: float, up: float) -> Array:
+		var sp: Vector3 = k.spots[id][0]
+		var d := (Vector2(sp.x, sp.z) - center).normalized()
+		var at := Vector2(sp.x, sp.z) + d * dist
+		return [Vector3(at.x, k.h(at.x, at.y) + up, at.y), Vector3(center.x, k.h(center.x, center.y) + up + 2.0, center.y)]
+	# Kauppakatu: lähin Kauppakadun piste torin kohdalla ja katse kadun suuntaan.
+	var kk := Vector3.ZERO
+	var kd := Vector3.ZERO
+	var best := INF
+	for r: Dictionary in k.data.roads:
+		if r.name != "Kauppakatu":
+			continue
+		for i in r.pts.size() - 1:
+			var a := Vector2(r.pts[i][0], r.pts[i][1])
+			var b := Vector2(r.pts[i + 1][0], r.pts[i + 1][1])
+			var dd := a.distance_to(Vector2(-300, -620))
+			if dd < best:
+				best = dd
+				kk = Vector3(a.x, k.h(a.x, a.y) + 1.8, a.y)
+				var dv := (b - a).normalized()
+				kd = Vector3(dv.x, 0, dv.y)
+	var kir: Array = front.call("kirkko", Vector2(-462, -565), 30.0, 5.0)
+	var raa: Array = front.call("raatihuone", Vector2(-505, -778), 16.0, 2.0)
+	# Liikekatu: torin lähin näyteikkuna, kamera 14 m kadulle päin ja hieman sivuun.
+	var sf := Transform3D()
+	var sb := INF
+	for xf: Transform3D in k._shop_frames:
+		var dd := Vector2(xf.origin.x, xf.origin.z).distance_to(Vector2(-250, -560))
+		if dd < sb:
+			sb = dd
+			sf = xf
+	var sout := sf.basis.z.normalized()
+	var sside := sout.cross(Vector3.UP)
+	var shops := [sf.origin + sout * 14.0 + sside * 6.0 + Vector3(0, 0.6, 0), sf.origin + Vector3(0, 1.2, 0) - sside * 4.0]
+	var shots := [
+		["liikekatu", shops[0], shops[1], 70.0],
+		["kauppakatu_pitkin", kk, kk + kd * 40.0 + Vector3(0, 1.0, 0), 65.0],
+		["kauppakatu_toisin", kk + kd * 60.0, kk + Vector3(0, 1.0, 0), 65.0],
+		["kirkko_edesta", kir[0], kir[1], 70.0],
+		["raatihuone_edesta", raa[0], raa[1], 70.0],
+		["asema_erkkeri", st.call(-5, -45) + Vector3(0, 2.0, 0), g.call(3, -2, 6), 45.0],
+		["ylhaalta", Vector3(-150, 900, 400), Vector3(-200, 140, -500), 50.0],
+		["keskusta_ilmasta", g.call(150, 120, 0) + Vector3(0, 140, 0), g.call(-250, -550, 0), 55.0],
+		["asema_laiturilta", k.platform_board + Vector3(40, 1.7, 8), k.platform_board + Vector3(-10, 3, -15), 60.0],
+		["asema_kadulta", st.call(-5, -45), g.call(3, -2, 5), 65.0],
+		["tori", st.call(-130, -460), g.call(-163, -500, 3), 65.0],
+		["linna", st.call(-250, -1000, 4.0), g.call(-279, -1030, 2), 70.0],
+		["joki", st.call(-150, -780, 8.0), g.call(-350, -1050, 0), 60.0],
+		["omakotialue", st.call(220, 320), st.call(300, 380, 2.0), 60.0],
+	]
+	for s in shots:
+		if only != "" and not str(s[0]).contains(only):
+			continue
+		await _shot(s[0], s[1], s[2], s[3])
+	# Kävelijä laiturilla (junasta tultu).
+	if only == "" or "kavelija".contains(only):
+		k.arrive()
+		for i in 60:
+			await get_tree().process_frame
+		var w: Node3D = k.walker
+		print("KAJAANI kävelijä %s maa %.2f" % [w.position, k.h(w.position.x, w.position.z)])
+		if w.position.y < k.h(w.position.x, w.position.z) - 0.5:
+			print("TESTI VIKA kävelijä maan alla")
+		await _shot("kavelija", w.global_position + Vector3(3, 2.2, 5), w.global_position + Vector3(0, 1.2, 0), 60.0)
+	get_tree().quit()
+
+
+func _shot(name: String, from: Vector3, to: Vector3, fov: float) -> void:
+	cam.current = true
+	cam.fov = fov
+	cam.look_at_from_position(from, to)
+	for i in 6:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")
+	print("KAJAANI_KUVAT kuva " + out + "/" + name + ".png")
