@@ -359,8 +359,9 @@ def main():
                           if str(t.get("layer", "0")).lstrip("-").isdigit() else 0,
                           "foot": 1 if hw in ("footway", "cycleway", "path", "steps", "pedestrian", "track", "bridleway") else 0,
                           "pts": pl(p)})
-        elif hw == "pedestrian" and t.get("area") == "yes" or t.get("place") == "square":
-            squares.append({"id": int(w["id"]), "name": t.get("name", ""), "pts": pl(p)})
+        elif hw == "pedestrian" and t.get("area") == "yes" or t.get("place") == "square" or t.get("amenity") == "marketplace":
+            squares.append({"id": int(w["id"]), "name": t.get("name", ""), "market": 1 if t.get("amenity") == "marketplace" else 0,
+                            "pts": pl(p)})
         if t.get("railway") == "rail":
             rails.append({"id": int(w["id"]), "service": t.get("service", ""), "bridge": 1 if t.get("bridge") == "yes" else 0,
                           "name": t.get("name", ""), "pts": pl(p)})

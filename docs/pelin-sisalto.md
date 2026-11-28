@@ -208,6 +208,27 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   matalammat siivet, valkoiset ruudutetut ikkunat, punaiset pariovet betoniportain ja putkikaitein, pyöreä kello ja
   kyltti KAJAANI. Ei laiturikatosta: matala asfalttilaituri, puomivalaisimet, penkit, kukka-astiat ja pieni koju;
   kadun puolella kaksihaarainen valaisinpylväs ja polkupyöriä. Asemanbaarin kyltti. Kaksi laituria OSM:n mukaan.
+- **Kauppatori kesälauantaina:** 90-luvun torikuvia ei löytynyt (Finna ei ollut haettavissa), mutta tori kunnostettiin
+  1976 ja seuraavan kerran vasta 2025, joten asu on kaupungin yleissuunnitelman 2011 kuvista ja torikuvauksista:
+  keskellä asfaltti valkoisin pysäköintiviivoin ja asiakkaiden autoja, reunoilla nupukiveys, korkeat mastovalaisimet,
+  vihreävalkoraitaiset harjakattoteltat kukkatelineineen, valkoiset vaateteltat, harmaat puiset pukkipöydät (marjat,
+  perunat, muikut jäillä, herneet, vihannekset, leipä, käsityöt) käsin maalatuin kyltein ("SUKEVAN MANSIKKAA SUORAAN
+  TILALTA" pikku Suomen lipuin), kauppiaiden pakettiautot pöytien takana, kahvikoju ja grillikioski (makkaraperunat,
+  lihapiirakka, höyrynakit), penkit ja roska-astiat sekä kauppiaat, asiakkaat ja kulkijat. Rannan puolella lehtipuurivi
+  ja kaksi isoa kuusta. Hinnat markoissa.
+- **Patsaat ja muistomerkit (ennen vuotta 2000, Visit Kajaani ja Wikipedian luettelo, Commons-kuvat):** Pietari Brahe
+  (Liipola 1954, torin rannassa 1976 alkaen: leveälierinen hattu, miekka, graniittikuutio, kukkapenkit), Eino Leino
+  (Sailo 1980, pitkä takki ja vihko, musta graniitti), Elias Lönnrot (Oittinen 1942, istuu jakkaralla kirja polvella),
+  Suuri aika eli Kekkosen muistomerkki (Kauhanen 1990, 8 m pronssikartio ja kierteinen nauha, tiilikiveys ja penkit),
+  vapaussodan muistomerkki (1921, graniittipaasi ja ristikkäiset kiväärit), Hyvästijättö (Manninen 1955, sotilas ja
+  polvistuva, punainen graniitti) sekä Pirttijärven (1997) ja Karjalaan jääneiden (1995) laatat, veteraanimuistomerkki
+  (Vähämaa 1990, aaltoileva graniittilippu siniristein), jääkärimuistomerkki (Seppänen 1983, kaksi jääkäriä punaisella
+  järkäleellä), Saattue (Hutri, seitsemän pronssikurkea), Konstruktio 92 (Kujasalo 1992, mustavalkoiset palkit),
+  Hiljaiset päivät II (Kivijärvi 1985, 90-luvulla Kainuun museon pihalla), Unkarilaisten ääni (Krupiczer 1991, kaksi
+  10 m tammipylvästä ja kello), Kekkosreliefit (1975 ja 1980) ja Evakkokivi (1991). Hahmot ovat oikeita 3D-hahmoja
+  pronssin värein. 2000-luvun teokset (Porapoika, Puunkaatoon, Sotilaspojat, Heikki Savolainen, Herman Renfors,
+  Fieandt, Aurinkokello, Kainuun Ukko, Uuden ajan muistomerkki) puuttuvat tarkoituksella. Pronssiveistosten asennot
+  ovat lähimpiä pelin animaatioista, eivät tarkkoja kopioita.
 - **Kohteet (E):** Kapteenin Kulma ja Kellari (Kirkkokadun ja Kauppakadun kulma; kävellen sisään ja ulos kadulle,
   sama baari kuin taksireissulla, auki klo 14–2), Kajaanin linnan rauniot (muurit ja kaksi pyöreää tykkitornia,
   kyltti, muurien päällä nurmea, mustat putkikaiteet ja valkoinen lipputanko kuten 1985 kuvassa), Kajaanin kirkko

@@ -20,6 +20,7 @@ const OnFoot := preload("res://scripts/on_foot.gd")
 const Forest := preload("res://scripts/forest.gd")
 const Train := preload("res://scripts/train.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
+const Vehicles := preload("res://scripts/vehicles.gd")
 
 const DATA := "res://assets/kajaani/kartta.json"
 const MAASTO := "res://assets/kajaani/maasto.bin"
@@ -50,13 +51,6 @@ const POI_SIGNS := {
 	"Hotel Kajanus": ["HOTELLI KAJANUS", Color(0.1, 0.2, 0.4), Color(1.0, 1.0, 1.0)],
 	"Original Sokos Hotel Valjus": ["hotelli VALJUS · APTEEKKI", Color(0.95, 0.95, 0.93), Color(0.1, 0.25, 0.6)],  # 1989 kuva
 }
-## Patsaat, jotka olivat paikallaan jo 90-luvulla (Visit Kajaani): nimi, jalustan laatta, ulkonäkö.
-const STATUES := {
-	"Pietari Brahe": {"txt": "PIETARI BRAHE", "look": {"hair": "Hair_Long", "beard": true, "height": 1.9, "bulk": 0.3}},
-	"Eino Leino": {"txt": "EINO LEINO", "look": {"hair": "Hair_Buzzed", "height": 1.8}},
-	"Elias Lönnrot": {"txt": "ELIAS LÖNNROT", "look": {"hair": "Hair_Long", "height": 1.75, "bulk": -0.2}},
-}
-
 signal exited(where: String)
 signal acted(kind: String)
 
@@ -1511,6 +1505,7 @@ func _build_landmarks() -> void:
 	_build_mill()
 	_build_statues()
 	_build_kapteeni()
+	_build_tori()
 	for poi: Dictionary in data.pois:
 		if POI_SIGNS.has(poi.name):
 			var p := Vector2(poi.p[0], poi.p[1])
@@ -2153,33 +2148,749 @@ func _build_mill() -> void:
 		root.add_child(smoke)
 
 
-func _build_statues() -> void:
+# --- Kauppatori 90-luvulla --------------------------------------------------------------------------------------
+
+## Kauppatori (OSM 571430614) kesälauantaina. 90-luvun torikuvia ei löytynyt; tori kunnostettiin 1976 ja seuraavan
+## kerran vasta 2025, joten asu on kaupungin yleissuunnitelman 2011 kuvista ja torikuvauksista (docs/pelin-sisalto.md):
+## keskellä kulunut asfaltti valkoisin pysäköintiviivoin, reunoilla leveä nupukiveys, korkeat mastovalaisimet
+## litteine kupuineen, vihreävalkoraitaiset harjakattoteltat kukkatelineineen, valkoinen vaateteltta, harmaaksi
+## maalatut puiset pukkipöydät käsin maalatuin kyltein ("SUKEVAN MANSIKKAA SUORAAN TILALTA"), kauppiaiden
+## pakettiautot kojujen vieressä, pieni harjakattoinen kahvikoju ja grillikioski. Rannan puolella iso lehtipuurivi
+## ja kaksi isoa kuusta (toisessa jouluvalot talvella; Yle 2025). Kesälauantaina 14–16 myyntipaikkaa.
+var tori_people: Array = []  # [hahmo, x0, x1, matka, suunta, z, juuri, maa]
+
+
+func _build_tori() -> void:
+	var poly := PackedVector2Array()
+	for sq: Dictionary in data.squares:
+		if int(sq.get("market", 0)) == 1:
+			poly = _pts(sq.pts)
+	if poly.size() < 4:
+		return
+	if poly[0].distance_to(poly[-1]) < 0.1:
+		poly.remove_at(poly.size() - 1)
+	var obb := _obb(poly)
+	var c: Vector2 = obb.center
+	var ax: Vector2 = obb.ax
+	var ay: Vector2 = obb.ay
+	var sz: Vector2 = obb.size
+	# Rannan puoli (+Z paikallisesti): kohti lähintä vettä.
+	var to_water := Vector2.ZERO
+	for k in 16:
+		var d := Vector2(cos(TAU * k / 16.0), sin(TAU * k / 16.0))
+		for r in range(10, 140, 6):
+			if is_water(c.x + d.x * r, c.y + d.y * r):
+				if to_water == Vector2.ZERO or r < to_water.length():
+					to_water = d * r
+				break
+	if to_water != Vector2.ZERO and ay.dot(to_water) < 0.0:
+		ay = -ay
+		ax = -ax
+	var root := Node3D.new()
+	root.name = "Kauppatori"
+	root.transform = Transform3D(Basis(Vector3(ax.x, 0, ax.y), Vector3.UP, Vector3(ay.x, 0, ay.y)), Vector3(c.x, 0, c.y))
+	add_child(root)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1651
+	var ground := func(lx: float, lz: float) -> float:
+		var g: Vector3 = root.transform * Vector3(lx, 0, lz)
+		return h(g.x, g.z)
+	var at := func(lx: float, lz: float) -> Vector3: return Vector3(lx, ground.call(lx, lz), lz)
+	var hx := sz.x / 2.0
+	var hz := sz.y / 2.0
+	# Pinta: asfalttikeskusta (nupukiveys jää 4 m reunaksi) ja pysäköintiviivat.
+	var inner := PackedVector2Array()
+	for q: Vector2 in [Vector2(-hx + 4, -hz + 4), Vector2(hx - 4, -hz + 4), Vector2(hx - 4, hz - 4), Vector2(-hx + 4, hz - 4)]:
+		var g: Vector3 = root.transform * Vector3(q.x, 0, q.y)
+		inner.append(Vector2(g.x, g.z))
+	_poly_surface(_strip("asphalt"), inner, 0.095)
+	for side: float in [-1.0, 1.0]:
+		var lz := side * (hz - 9.5)
+		var x := -hx + 6.0
+		while x < hx - 6.0:
+			var a: Vector3 = root.transform * Vector3(x, 0, lz)
+			var b: Vector3 = root.transform * Vector3(x, 0, lz + side * 4.8)
+			_ribbon(_strip("dash"), PackedVector2Array([Vector2(a.x, a.z), Vector2(b.x, b.z)]), 0.06, 0.11)
+			x += 2.6
+	_add_strips(_commit_strips_only())
+	# Mastovalaisimet: korkea sinertävänharmaa pylväs ja litteä kupu.
+	for q: Vector2 in [Vector2(-hx * 0.5, -hz + 2.5), Vector2(hx * 0.5, -hz + 2.5), Vector2(-hx * 0.5, hz - 2.5), Vector2(hx * 0.5, hz - 2.5)]:
+		var p: Vector3 = at.call(q.x, q.y)
+		B.mesh(root, B.cyl(0.1, 0.16, 12.0, 10), p + Vector3(0, 6.0, 0), Color(0.55, 0.6, 0.66))
+		B.mesh(root, B.cyl(0.7, 0.55, 0.22, 16), p + Vector3(0, 12.1, 0), Color(0.5, 0.55, 0.6))
+		var lens := B.mesh(root, B.cyl(0.5, 0.5, 0.03, 16), p + Vector3(0, 11.98, 0), Color(1.0, 0.95, 0.8))
+		lens.material_override = B.unshaded(Color(1.0, 0.95, 0.82))
+	# Myyntipaikat: kaksi riviä torin pitkän akselin suuntaan, käytävä välissä.
+	var used := 0
+	# Kesälauantaina 14–16 myyntipaikkaa (torikuvaus 2011): kolme riviä, käytävät välissä.
+	var rows := [-hz * 0.5, -hz * 0.05, hz * 0.4]
+	var plan := [["teltta_kukat", 8.0], ["poyta", 3.2], ["poyta", 3.2], ["auto", 6.5], ["poyta", 3.2], ["teltta_vaatteet", 7.0],
+		["poyta", 3.2], ["auto", 6.5], ["poyta", 3.2], ["poyta", 3.2], ["teltta_kukat", 8.0], ["poyta", 3.2], ["auto", 6.5],
+		["poyta", 3.2], ["poyta", 3.2], ["teltta_vaatteet", 7.0], ["poyta", 3.2], ["auto", 6.5], ["poyta", 3.2], ["poyta", 3.2]]
+	var goods := ["mansikka", "peruna", "kala", "mustikka", "vihannes", "herne", "leipa", "mansikka", "kasityo", "puolukka"]
+	var gi := 0
+	var pi := 0
+	for rz: float in rows:
+		var x := -hx + 6.0
+		while pi < plan.size():
+			var item: Array = plan[pi]
+			var w: float = item[1]
+			if x + w > hx - 6.0:
+				break
+			var cx := x + w / 2.0
+			var node := Node3D.new()
+			node.position = at.call(cx, rz)
+			node.rotation.y = 0.0 if rz < 0.0 else PI  # myyntipuoli käytävälle
+			root.add_child(node)
+			match item[0]:
+				"teltta_kukat":
+					_tori_tent(node, w, true, rng)
+				"teltta_vaatteet":
+					_tori_tent(node, w, false, rng)
+				"auto":
+					var vn := Node3D.new()
+					vn.position = Vector3(0, 0, -2.6)
+					vn.rotation.y = PI / 2.0
+					node.add_child(vn)
+					Vehicles.van(vn, [Color(0.92, 0.92, 0.9), Color(0.75, 0.15, 0.12), Color(0.2, 0.35, 0.6)][used % 3], "KAJ-%d" % (101 + used * 77))
+					var tb := Node3D.new()
+					node.add_child(tb)
+					_market_stall(tb, ["kala", "peruna", "mansikka"][used % 3], rng)
+					used += 1
+				_:
+					_market_stall(node, goods[gi % goods.size()], rng)
+					gi += 1
+			if item[0] != "teltta_vaatteet":
+				var seller := Looks.make(node, _tori_look(rng, false))
+				seller.position = Vector3(rng.randf_range(-0.6, 0.6), 0, -1.1)
+				seller.rotation.y = PI  # hahmot katsovat oletuksena -Z:aan: kauppias asiakkaisiin päin
+				seller.play("Idle_Talking" if rng.randf() < 0.5 else "Idle", 0.0)
+				seller.anim.advance(rng.randf_range(0.0, 2.0))
+			if rng.randf() < 0.6:
+				var buyer := Looks.make(node, _tori_look(rng, true))
+				buyer.position = Vector3(rng.randf_range(-1.0, 1.0), 0, 1.6)
+				buyer.play("Interact" if rng.randf() < 0.3 else "Idle_Talking", 0.0)
+				buyer.anim.advance(rng.randf_range(0.0, 2.0))
+			x += w + 1.4
+			pi += 1
+	# Asiakkaiden autoja pysäköintiruuduissa torin laidoilla (90-luvun autot).
+	var car_cols := [Color(0.6, 0.1, 0.1), Color(0.85, 0.85, 0.82), Color(0.15, 0.25, 0.45), Color(0.25, 0.35, 0.2), Color(0.55, 0.5, 0.42),
+		Color(0.1, 0.1, 0.12), Color(0.7, 0.6, 0.2)]
+	for side: float in [-1.0, 1.0]:
+		var x2 := -hx + 7.3
+		while x2 < hx - 7.0:
+			if rng.randf() < 0.45:
+				var cp: Vector3 = at.call(x2, side * (hz - 7.1))
+				var cg: Vector3 = root.transform * cp
+				B.parked_car(self, cg, root.rotation.y + (PI if side > 0.0 else 0.0), car_cols[rng.randi() % car_cols.size()])
+			x2 += 2.6
+	# Kahvikoju ja grillikioski katujen puoleisissa kulmissa.
+	for e: Array in [[-hx + 3.5, "kahvi"], [hx - 3.5, "grilli"]]:
+		var kx: float = e[0]
+		var kz := -hz + 6.0
+		var kn := Node3D.new()
+		kn.position = at.call(kx, kz)
+		kn.rotation.y = -PI / 2.0 if kx < 0.0 else PI / 2.0  # luukku torille päin
+		root.add_child(kn)
+		_tori_kiosk(kn, e[1])
+		for q in 3:
+			var cu := Looks.make(kn, _tori_look(rng, true))
+			cu.position = Vector3(-0.8 + q * 0.8, 0, 2.2 + q * 0.6)
+			cu.play("Idle", 0.0)
+			cu.anim.advance(rng.randf_range(0.0, 2.0))
+	# Penkit ja roska-astiat rannan puoleiselle reunalle, juttelijat seisaaltaan.
+	for k in 4:
+		var bx := -hx * 0.6 + k * hx * 0.4
+		var bn := Node3D.new()
+		bn.position = at.call(bx, hz - 1.6)
+		bn.rotation.y = PI  # penkin etupuoli (+Z) torin keskelle
+		root.add_child(bn)
+		_bench(bn, Vector3.ZERO, 0.0)
+		B.mesh(bn, B.cyl(0.25, 0.22, 0.8, 10), Vector3(-1.4, 0.4, 0), Color(0.2, 0.32, 0.22))  # roska-astia
+		B.mesh(bn, B.cyl(0.27, 0.27, 0.05, 10), Vector3(-1.4, 0.82, 0), Color(0.15, 0.15, 0.15))
+		if k % 2 == 0:
+			for q in 2:
+				var tk := Looks.make(bn, _tori_look(rng, true))
+				tk.position = Vector3(-0.5 + q * 1.0, 0, 1.3)
+				tk.rotation.y = -PI / 2.0 if q == 0 else PI / 2.0
+				tk.play("Idle_Talking", 0.0)
+				tk.anim.advance(rng.randf_range(0.0, 2.0))
+	# Rannan puolella iso lehtipuurivi ja kaksi isoa kuusta.
+	var trees: Array = []
+	for k in 9:
+		var tx := -hx + k * sz.x / 8.0
+		var tz := hz + 6.0 + rng.randf_range(-1.5, 1.5)
+		var g: Vector3 = root.transform * Vector3(tx, 0, tz)
+		if not is_water(g.x, g.z):
+			trees.append({"pos": Vector3(g.x, h(g.x, g.z), g.z), "h": rng.randf_range(14.0, 19.0), "sp": Forest.BIRCH if k % 3 else Forest.ASPEN})
+	for tx: float in [-hx * 0.25, hx * 0.25]:
+		var g2: Vector3 = root.transform * Vector3(tx, 0, hz + 3.0)
+		trees.append({"pos": Vector3(g2.x, h(g2.x, g2.z), g2.z), "h": 22.0, "sp": Forest.SPRUCE})
+	var f := Forest.new()
+	f.name = "TorinPuut"
+	add_child(f)
+	f.load_list(trees, 1976)
+	# Kulkijoita käytävällä.
+	for k in 10:
+		var lz: float = -hz * 0.15 + rng.randf_range(-1.2, 1.2) if k % 2 == 0 else hz * 0.45 + rng.randf_range(-1.0, 1.0)
+		var ch := Looks.make(root, _tori_look(rng, true))
+		ch.play("Walk", 0.0)
+		tori_people.append([ch, -hx + 5.0, hx - 5.0, rng.randf_range(0.0, sz.x - 10.0), 1.0 if k % 3 else -1.0, lz, root, ground])
+	if B.diag():
+		print("KAJAANI tori %.0f x %.0f m, pöytiä %d, autoja %d" % [sz.x, sz.y, gi, used])
+
+
+## Nauhat meshiksi ilman välimuistiin tallennusta (torin pinta lisätään katujen jälkeen).
+func _commit_strips_only() -> Dictionary:
+	var meshes := {}
+	for kind: String in _strips:
+		meshes[kind] = (_strips[kind] as SurfaceTool).commit()
+	_strips.clear()
+	return meshes
+
+
+## Harjakattoinen torikatos (+Z asiakkaan puoli): vihreävalkoraitainen kangas putkirungolla. kukat: alla
+## metallitelineet ja kukkaruukut (taimikauppa); muuten valkoinen vaateteltta vaaterekkeineen.
+func _tori_tent(n: Node3D, w: float, kukat: bool, rng: RandomNumberGenerator) -> void:
+	var d := 4.0
+	var eave := 2.2
+	var ridge := 3.1
+	var pipe := Color(0.75, 0.76, 0.78)
+	for x: float in [-w / 2.0, 0.0, w / 2.0]:
+		for z: float in [-d / 2.0, d / 2.0]:
+			B.mesh(n, B.cyl(0.03, 0.03, eave, 6), Vector3(x, eave / 2.0, z), pipe)
+	var cols: Array = [Color(0.12, 0.45, 0.3), Color(0.97, 0.97, 0.95)] if kukat else [Color(0.96, 0.96, 0.95), Color(0.85, 0.86, 0.88)]
+	var stripes := int(w / 0.5)
+	var slope := atan2(ridge - eave, d / 2.0)
+	for k in stripes:
+		var x := -w / 2.0 + (k + 0.5) * w / stripes
+		var col: Color = cols[k % 2]
+		for sd: float in [-1.0, 1.0]:
+			var m := B.mesh(n, B.boxm(Vector3(w / stripes, 0.03, d / 2.0 / cos(slope) + 0.1)), Vector3(x, (eave + ridge) / 2.0, sd * d / 4.0), col)
+			m.rotation.x = sd * slope
+			B.mesh(n, B.boxm(Vector3(w / stripes, 0.3, 0.02)), Vector3(x, eave - 0.1, sd * (d / 2.0 + 0.02)), col)  # helma
+	for ex: float in [-w / 2.0, w / 2.0]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for v in [Vector3(ex, eave, -d / 2.0), Vector3(ex, eave, d / 2.0), Vector3(ex, ridge, 0)]:
+			st.add_vertex(v)
+		st.generate_normals()
+		var gm_i := MeshInstance3D.new()
+		gm_i.mesh = st.commit()
+		var gm := B.mat(cols[0])
+		gm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		gm_i.material_override = gm
+		n.add_child(gm_i)
+	if kukat:
+		# Porrastetut metallitelineet ja ruukut: pelargonit, orvokit, petuniat, taimet.
+		for row in 3:
+			var y := 0.4 + row * 0.3
+			var z := 0.6 - row * 0.5
+			B.mesh(n, B.boxm(Vector3(w - 1.0, 0.04, 0.45)), Vector3(0, y, z), Color(0.5, 0.52, 0.55))
+			var k := 0
+			var x := -w / 2.0 + 0.8
+			while x < w / 2.0 - 0.6:
+				B.mesh(n, B.cyl(0.09, 0.07, 0.14, 8), Vector3(x, y + 0.09, z), Color(0.6, 0.3, 0.18))
+				var fc: Color = [Color(0.92, 0.12, 0.2), Color(0.95, 0.85, 0.2), Color(0.85, 0.4, 0.75), Color(0.95, 0.95, 0.95), Color(0.3, 0.55, 0.25)][(k + row) % 5]
+				B.mesh(n, B.sphere(0.12, 6), Vector3(x, y + 0.24, z), Color(0.2, 0.45, 0.2))
+				var bl := B.mesh(n, B.sphere(0.08, 6), Vector3(x + 0.03, y + 0.3, z), fc)
+				bl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				x += 0.32
+				k += 1
+		for sx: float in [-w / 2.0 + 0.5, w / 2.0 - 0.5]:
+			B.mesh(n, B.boxm(Vector3(0.05, 0.8, 1.6)), Vector3(sx, 0.4, 0.1), Color(0.5, 0.52, 0.55))
+	else:
+		# Vaaterekit: verryttelyasuja, collegepaitoja ja farkkutakkeja henkareissa.
+		for z: float in [-0.8, 0.6]:
+			B.mesh(n, B.boxm(Vector3(w - 1.4, 0.04, 0.04)), Vector3(0, 1.75, z), pipe)
+			var x := -w / 2.0 + 1.0
+			var k := 0
+			while x < w / 2.0 - 1.0:
+				var col: Color = [Color(0.15, 0.3, 0.7), Color(0.85, 0.2, 0.4), Color(0.2, 0.6, 0.5), Color(0.1, 0.1, 0.12), Color(0.3, 0.45, 0.7), Color(0.9, 0.8, 0.2)][(k * 7 + int(z * 10)) % 6]
+				B.mesh(n, B.boxm(Vector3(0.05, 0.75, 0.45)), Vector3(x, 1.32, z), col)
+				x += 0.14
+				k += 1
+		_market_stall(n, "kasityo", rng)
+	var body := StaticBody3D.new()
+	for x: float in [-w / 2.0, 0.0, w / 2.0]:
+		for z: float in [-d / 2.0, d / 2.0]:
+			body.add_child(B.box_shape(Vector3(0.1, eave, 0.1), Vector3(x, eave / 2.0, z)))
+	n.add_child(body)
+
+
+## Torin pukkipöytä (+Z asiakkaan puoli): harmaaksi maalattu puinen pöytälevy kahdella pukilla ja tavarat
+## laatikoissa; marjapöydissä käsin maalattu kyltti pöydän edessä (vrt. "SUKEVAN MANSIKKAA SUORAAN TILALTA").
+func _market_stall(st: Node3D, goods: String, rng: RandomNumberGenerator) -> void:
+	var grey := Color(0.66, 0.68, 0.66)
+	for k in 4:
+		B.mesh(st, B.boxm(Vector3(2.6, 0.04, 0.24)), Vector3(0, 0.8, -0.36 + k * 0.24), grey.darkened(0.04 * (k % 2)))  # laudat
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var leg := B.mesh(st, B.boxm(Vector3(0.06, 0.85, 0.06)), Vector3(sx * 0.95, 0.4, sz * 0.32), grey.darkened(0.15))
+			leg.rotation.z = sx * 0.12
+		B.mesh(st, B.boxm(Vector3(0.08, 0.06, 0.9)), Vector3(sx * 0.95, 0.75, 0), grey.darkened(0.1))
+	var body := StaticBody3D.new()
+	body.add_child(B.box_shape(Vector3(2.6, 0.85, 1.0), Vector3(0, 0.42, 0)))
+	st.add_child(body)
+	for k in 6:
+		var gx := -1.0 + (k % 3) * 1.0
+		var gz := -0.22 + (k / 3) * 0.44
+		var p := Vector3(gx, 0.82, gz)
+		match goods:
+			"mansikka", "mustikka", "puolukka", "herne":
+				var col: Color = {"mansikka": Color(0.85, 0.08, 0.1), "mustikka": Color(0.15, 0.16, 0.35),
+					"puolukka": Color(0.75, 0.05, 0.08), "herne": Color(0.35, 0.6, 0.2)}[goods]
+				B.mesh(st, B.boxm(Vector3(0.6, 0.12, 0.38)), p + Vector3(0, 0.06, 0), Color(0.9, 0.85, 0.7))  # pahvirasia
+				B.mesh(st, B.boxm(Vector3(0.58, 0.06, 0.36)), p + Vector3(0, 0.12, 0), col.darkened(0.25))  # marjapinta
+				for b in 10:
+					var bp := p + Vector3(rng.randf_range(-0.24, 0.24), 0.16, rng.randf_range(-0.14, 0.14))
+					var be := B.mesh(st, B.sphere(0.05 if goods == "mansikka" else 0.03, 6), bp, col)
+					be.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			"peruna":
+				B.mesh(st, B.cyl(0.24, 0.2, 0.32, 10), p + Vector3(0, 0.16, 0), Color(0.55, 0.42, 0.25))  # kori
+				B.mesh(st, B.sphere(0.24, 10), p + Vector3(0, 0.3, 0), Color(0.78, 0.66, 0.42)).scale = Vector3(1, 0.4, 1)
+				if k == 0:
+					B.mesh(st, B.cyl(0.22, 0.25, 0.65, 10), Vector3(1.6, 0.33, 0.2), Color(0.68, 0.6, 0.44))  # perunasäkki maassa
+			"kala":
+				if k == 0:
+					B.mesh(st, B.boxm(Vector3(2.4, 0.08, 0.9)), Vector3(0, 0.86, 0), Color(0.88, 0.92, 0.95))  # jäämurska
+				for f in 3:
+					var fish := B.mesh(st, B.sphere(0.06, 8), p + Vector3(-0.15 + f * 0.15, 0.12, 0), Color(0.6, 0.62, 0.6))
+					fish.scale = Vector3(1.0, 0.6, 3.2)
+					fish.rotation.y = rng.randf_range(-0.3, 0.3)
+			"vihannes":
+				var vc: Color = [Color(0.9, 0.45, 0.1), Color(0.4, 0.65, 0.25), Color(0.85, 0.15, 0.12)][k % 3]
+				B.mesh(st, B.boxm(Vector3(0.6, 0.15, 0.38)), p + Vector3(0, 0.075, 0), Color(0.6, 0.45, 0.3))
+				for b in 6:
+					B.mesh(st, B.sphere(0.07, 6), p + Vector3(rng.randf_range(-0.22, 0.22), 0.19, rng.randf_range(-0.12, 0.12)), vc)
+			"leipa":
+				for b in 3:
+					var lo := B.mesh(st, B.sphere(0.1, 8), p + Vector3(-0.2 + b * 0.2, 0.08, 0), Color(0.55, 0.35, 0.18))
+					lo.scale = Vector3(1.4, 0.7, 1.0)
+			_:
+				# Käsityöt: villasukkia ja patalappuja pinossa.
+				var kc: Color = [Color(0.85, 0.85, 0.8), Color(0.6, 0.12, 0.12), Color(0.2, 0.3, 0.55)][k % 3]
+				B.mesh(st, B.boxm(Vector3(0.5, 0.12, 0.3)), p + Vector3(0, 0.06, 0), kc)
+	var signs := {"mansikka": "SUKEVAN MANSIKKAA\nSUORAAN TILALTA", "mustikka": "MUSTIKKAA\n15 mk/l", "puolukka": "PUOLUKKAA",
+		"peruna": "UUSIA PERUNOITA\n4 mk/kg", "kala": "TUORETTA MUIKKUA\nOulujärveltä", "herne": "HERNETTÄ"}
+	if signs.has(goods):
+		var txt: String = signs[goods]
+		var pl := B.sign_plate(st, txt, Color(0.97, 0.96, 0.92), Color(0.85, 0.1, 0.12), 0.22, 38, Color(0.9, 0.9, 0.88))
+		pl.position = Vector3(0, 0.55, 0.56)
+		pl.rotation.x = -0.15
+		if goods == "mansikka":
+			# Pieni Suomen lippu kyltin kulmassa.
+			var fx := -float(pl.get_meta("width")) / 2.0 + 0.16
+			B.mesh(pl, B.boxm(Vector3(0.24, 0.16, 0.035)), Vector3(fx, 0.06, 0.0), Color(0.97, 0.97, 0.97))
+			B.mesh(pl, B.boxm(Vector3(0.24, 0.035, 0.04)), Vector3(fx, 0.06, 0.0), Color(0.1, 0.25, 0.65))
+			B.mesh(pl, B.boxm(Vector3(0.035, 0.16, 0.04)), Vector3(fx - 0.04, 0.06, 0.0), Color(0.1, 0.25, 0.65))
+
+
+## Torin kioski: pieni harjakattoinen kahvikoju (2011 kuva) tai grilli (valkoinen koju punaisin reunoin, luukku).
+func _tori_kiosk(kn: Node3D, kind: String) -> void:
+	if kind == "kahvi":
+		_box_at(kn, Vector3(2.6, 2.3, 2.2), Vector3(0, 1.15, 0), Color(0.62, 0.18, 0.12))
+		_roof_box(kn, Vector3(2.6, 2.3, 2.2), Vector3(0, 1.15, 0), Color(0.25, 0.25, 0.27), 0.7, Color(0.62, 0.18, 0.12))
+		B.mesh(kn, B.boxm(Vector3(1.6, 0.9, 0.05)), Vector3(0, 1.45, 1.12), Color(0.12, 0.15, 0.18))
+		B.mesh(kn, B.boxm(Vector3(1.8, 0.05, 0.45)), Vector3(0, 1.0, 1.3), Color(0.95, 0.95, 0.92))
+		var kp := B.sign_plate(kn, "KAHVI · PULLA · MUNKKI", Color(0.95, 0.95, 0.92), Color(0.55, 0.12, 0.08), 0.3, 48)
+		kp.position = Vector3(0, 2.1, 1.14)
+		var ks := Looks.make(kn, {"shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Long",
+			"hair_color": Color(0.6, 0.45, 0.25), "model": "female", "height": 1.65})
+		ks.position = Vector3(0, 0, 0.5)
+		ks.rotation.y = PI
+		ks.play("Idle_Talking", 0.0)
+		return
+	var body_col := Color(0.95, 0.95, 0.92)
+	var trim := Color(0.8, 0.12, 0.1)
+	_box_at(kn, Vector3(3.6, 2.5, 2.4), Vector3(0, 1.25, 0), body_col)
+	B.mesh(kn, B.boxm(Vector3(3.7, 0.3, 2.5)), Vector3(0, 0.15, 0), trim)
+	B.mesh(kn, B.boxm(Vector3(3.9, 0.15, 2.8)), Vector3(0, 2.6, 0.1), trim)
+	B.mesh(kn, B.boxm(Vector3(2.4, 0.9, 0.05)), Vector3(0, 1.45, 1.22), Color(0.12, 0.15, 0.18))  # myyntiluukku
+	B.mesh(kn, B.boxm(Vector3(2.6, 0.05, 0.5)), Vector3(0, 1.0, 1.42), Color(0.7, 0.7, 0.72))  # tiski
+	B.mesh(kn, B.boxm(Vector3(2.6, 0.05, 0.7)), Vector3(0, 2.05, 1.55), trim, Vector3(-25, 0, 0))  # luukun lippa
+	var pl := B.sign_plate(kn, "GRILLI\nmakkaraperunat · lihapiirakka · höyrynakit", trim, Color(1, 1, 1), 0.35, 52)
+	pl.position = Vector3(0, 3.0, 1.0)
+	var seller := Looks.make(kn, {"shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Buzzed",
+		"hair_color": Color(0.3, 0.22, 0.15), "height": 1.78, "belly": 0.6})
+	seller.position = Vector3(0, 0, 0.6)
+	seller.rotation.y = PI
+	seller.play("Idle_Talking", 0.0)
+
+
+## Torikansa: 90-luvun kesävaatteet (tuulipuvut, farkut, kukkamekot), satunnaisesti mies tai nainen.
+func _tori_look(rng: RandomNumberGenerator, buyer: bool) -> Dictionary:
+	var shirts := [Color(0.85, 0.2, 0.3), Color(0.2, 0.35, 0.7), Color(0.95, 0.95, 0.92), Color(0.3, 0.6, 0.55), Color(0.9, 0.7, 0.2),
+		Color(0.55, 0.25, 0.6), Color(0.15, 0.15, 0.18), Color(0.82, 0.76, 0.6)]
+	var pants := [Color(0.18, 0.25, 0.45), Color(0.25, 0.25, 0.28), Color(0.55, 0.5, 0.4), Color(0.12, 0.3, 0.5)]
+	var look := {"shirt": shirts[rng.randi() % shirts.size()], "pants": pants[rng.randi() % pants.size()],
+		"hair": ["Hair_Buzzed", "Hair_Long", "Hair_SimpleParted"][rng.randi() % 3],
+		"hair_color": [Color(0.3, 0.2, 0.1), Color(0.75, 0.65, 0.4), Color(0.6, 0.6, 0.58), Color(0.15, 0.12, 0.1)][rng.randi() % 4],
+		"height": rng.randf_range(1.58, 1.88), "belly": rng.randf_range(0.0, 0.8) if not buyer else rng.randf_range(0.0, 0.5)}
+	if rng.randf() < 0.5:
+		look["model"] = "female"
+	if rng.randf() < 0.25:
+		look["tracksuit"] = {"a": shirts[rng.randi() % shirts.size()], "b": Color(0.95, 0.95, 0.95)}
+	return look
+
+
+# --- Patsaat ja muistomerkit -------------------------------------------------------------------------------------
+## Ennen vuotta 2000 pystytetyt teokset kuvien ja kuvausten mukaan (Visit Kajaani, Wikipedian luettelo Kajaanin
+## julkisista taideteoksista, Commons; ks. docs/pelin-sisalto.md). Paikat OSM:n pisteistä tai Wikipedian
+## koordinaateista. 2000-luvun teokset (Porapoika, Puunkaatoon, Sotilaspojat, Savolainen, Renfors, Fieandt,
+## Aurinkokello, Kainuun Ukko) puuttuvat tarkoituksella.
+const BRONZE := Color(0.32, 0.36, 0.26)  # patinoitunut pronssi
+const BRONZE_DARK := Color(0.36, 0.25, 0.15)  # ruskea pronssi (Suuri aika)
+const GRANITE := Color(0.58, 0.57, 0.55)
+const RED_GRANITE := Color(0.55, 0.32, 0.28)
+const BLACK_GRANITE := Color(0.1, 0.1, 0.11)
+
+
+## Kaiverrettu teksti jalustaan: mahtuu leveyteen width (m), rivi enintään 0,14 m korkea.
+func _engrave(parent: Node3D, text: String, pos: Vector3, width: float, col: Color) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = 48
+	var longest := 1
+	for line in text.split("\n"):
+		longest = maxi(longest, line.length())
+	l.pixel_size = minf(0.14 / 48.0, width / (longest * 48.0 * 0.62))
+	l.modulate = col
+	l.outline_size = 0
+	l.double_sided = false
+	l.position = pos
+	parent.add_child(l)
+	return l
+
+
+func _poi(name: String) -> Vector2:
 	for poi: Dictionary in data.pois:
-		if not STATUES.has(poi.name):
+		if poi.name == name:
+			return Vector2(poi.p[0], poi.p[1])
+	return Vector2.INF
+
+
+## Paikallinen kehys pisteessä p: +Z kohti lähintä katua tai polkua (katsojan puoli).
+func _monument_root(p: Vector2, toward := Vector2.INF) -> StaticBody3D:
+	var face := (toward if toward != Vector2.INF else (nearest_street(p, false)[0] as Vector2)) - p
+	if face.length() < 0.5:
+		face = Vector2(0, 1)
+	var body := StaticBody3D.new()
+	body.position = Vector3(p.x, h(p.x, p.y), p.y)
+	body.rotation.y = atan2(face.x, face.y)
+	add_child(body)
+	return body
+
+
+func _bronze_mat(col := BRONZE) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.metallic = 0.55
+	m.roughness = 0.45
+	return m
+
+
+func _bmesh(parent: Node3D, mesh: Mesh, pos: Vector3, col := BRONZE, rot := Vector3.ZERO) -> MeshInstance3D:
+	var mi := B.mesh(parent, mesh, pos, col, rot)
+	mi.material_override = _bronze_mat(col)
+	return mi
+
+
+## Pronssihahmo (oikea 3D-hahmo pronssin värein, animaatio pysäytettynä) jalustan päälle; kasvot +Z.
+func _bronze_figure(parent: Node3D, look: Dictionary, anim: String, pos: Vector3, yaw := 0.0, t := 0.4) -> Node3D:
+	var l := {"shirt": BRONZE, "pants": BRONZE, "shoes": BRONZE, "hair_color": BRONZE, "skin": BRONZE, "shine": 0.6}
+	l.merge(look, true)
+	var fig := Looks.make(parent, l)
+	fig.position = pos
+	fig.rotation.y = PI + yaw  # hahmo katsoo oletuksena -Z:aan
+	fig.play(anim, 0.0)
+	fig.anim.advance(t)
+	fig.anim.speed_scale = 0.0
+	return fig
+
+
+func _plinth(parent: Node3D, size: Vector3, col: Color, text: String, text_col := Color(0.92, 0.9, 0.85), y0 := 0.0) -> void:
+	B.mesh(parent, B.boxm(size), Vector3(0, y0 + size.y / 2.0, 0), col)
+	parent.add_child(B.box_shape(size, Vector3(0, y0 + size.y / 2.0, 0)))
+	if text != "":
+		_engrave(parent, text, Vector3(0, y0 + size.y * 0.55, size.z / 2.0 + 0.01), size.x * 0.9, text_col)
+
+
+func _paving_disc(parent: Node3D, r: float, col: Color, square := false) -> void:
+	var m := B.mesh(parent, B.boxm(Vector3(r * 2.0, 0.08, r * 2.0)) if square else B.cyl(r, r, 0.08, 24), Vector3(0, 0.02, 0), col)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _build_statues() -> void:
+	var made: Array[String] = []
+	# Pietari Brahe (Yrjö Liipola 1954, torin rantaan 1976): leveälierinen hattu, pitkät kiharat, nuttu ja
+	# olkavyö, vasen käsi miekan kahvalla; harmaa graniittikuutio, nupukivialusta ja kukkapenkki.
+	var p := _poi("Pietari Brahe")
+	if p != Vector2.INF:
+		var b := _monument_root(p, TORI)
+		_paving_disc(b, 2.6, Color(0.5, 0.49, 0.47), true)
+		for sx: float in [-1.0, 1.0]:
+			B.mesh(b, B.boxm(Vector3(0.8, 0.25, 3.0)), Vector3(sx * 2.0, 0.12, 0), Color(0.3, 0.22, 0.15))
+			for k in 6:
+				for q in 4:
+					var fl := B.mesh(b, B.sphere(0.05, 6), Vector3(sx * 2.0 - 0.25 + q * 0.17, 0.3, -1.25 + k * 0.5), [Color(0.9, 0.15, 0.2), Color(0.95, 0.85, 0.2)][(k + q) % 2])
+					fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					B.mesh(b, B.sphere(0.08, 6), Vector3(sx * 2.0 - 0.25 + q * 0.17, 0.25, -1.25 + k * 0.5), Color(0.2, 0.42, 0.18)).scale = Vector3(1, 0.5, 1)
+		_plinth(b, Vector3(1.5, 1.9, 1.5), GRANITE, "PIETARI BRAHE", Color(0.2, 0.2, 0.2))
+		var fig := _bronze_figure(b, {"hair": "Hair_Long", "beard": true, "height": 1.95, "bulk": 0.35, "belly": 0.3}, "Idle", Vector3(0, 1.9, 0))
+		var hp: Vector3 = fig.bone_position("Head")
+		var hat := Node3D.new()
+		hat.position = hp + Vector3(0, 0.2, 0)
+		fig.add_child(hat)
+		_bmesh(hat, B.cyl(0.38, 0.38, 0.03, 18), Vector3.ZERO)
+		_bmesh(hat, B.cyl(0.14, 0.15, 0.16, 14), Vector3(0, 0.09, 0))
+		_bmesh(b, B.boxm(Vector3(0.05, 0.05, 0.9)), Vector3(-0.32, 1.9 + 0.95, -0.15), BRONZE, Vector3(55, 0, 0))  # miekka
+		_bmesh(b, B.boxm(Vector3(0.62, 0.06, 0.08)), Vector3(0, 1.9 + 1.25, 0.05), BRONZE, Vector3(0, 0, 40))  # olkavyö
+		made.append("Brahe")
+	# Eino Leino (Alpo ja Nina Sailo 1980, Rantapuisto): pitkätakkinen seisova hahmo lukee vihkoa; musta
+	# kiillotettu graniittijalusta, punertava nupukiveys.
+	p = _poi("Eino Leino")
+	if p != Vector2.INF:
+		var b := _monument_root(p)
+		_paving_disc(b, 2.4, Color(0.6, 0.42, 0.36))
+		_plinth(b, Vector3(1.2, 1.5, 1.2), BLACK_GRANITE, "EINO LEINO 1878 – 1926", Color(0.85, 0.75, 0.45))
+		var fig := _bronze_figure(b, {"hair": "Hair_SimpleParted", "height": 1.85, "bulk": -0.1}, "Interact", Vector3(0, 1.5, 0), 0.0, 0.6)
+		_bmesh(b, B.cyl(0.25, 0.42, 1.25, 12), Vector3(0, 1.5 + 0.62, 0))  # pitkä takki helmoineen
+		var hr: Vector3 = fig.bone_position("hand_r")
+		var book := Node3D.new()
+		book.position = hr
+		fig.add_child(book)
+		_bmesh(book, B.boxm(Vector3(0.18, 0.24, 0.03)), Vector3(0, 0.05, 0.05), BRONZE, Vector3(-30, 0, 0))
+		made.append("Leino")
+	# Elias Lönnrot (Mauno Oittinen 1942, Kajaanin ensimmäinen julkinen veistos): nuori mies istuu matalalla
+	# jakkaralla, nojaa eteenpäin, kirja pystyssä polvea vasten; matala pronssilaattajalusta.
+	p = _poi("Elias Lönnrot")
+	if p != Vector2.INF:
+		var b := _monument_root(p)
+		_plinth(b, Vector3(1.8, 0.5, 1.8), GRANITE, "ELIAS LÖNNROT", Color(0.2, 0.2, 0.2))
+		var fig := _bronze_figure(b, {"hair": "Hair_SimpleParted", "height": 1.78, "bulk": -0.3}, "Sitting_Idle", Vector3(0, 0.5, 0))
+		var pel: Vector3 = fig.bone_position("pelvis")
+		var seat_y := 0.5 + pel.y - 0.14
+		_bmesh(b, B.boxm(Vector3(0.55, seat_y - 0.5, 0.45)), Vector3(0, 0.5 + (seat_y - 0.5) / 2.0, -pel.z - 0.05))  # jakkara lantion alle
+		b.add_child(B.box_shape(Vector3(0.8, 1.6, 0.8), Vector3(0, 1.3, 0)))
+		var hr: Vector3 = fig.bone_position("hand_r")
+		var book := Node3D.new()
+		book.position = hr
+		fig.add_child(book)
+		_bmesh(book, B.boxm(Vector3(0.04, 0.3, 0.22)), Vector3(0, -0.1, 0.05))
+		made.append("Lönnrot")
+	# Suuri aika, Urho Kekkosen muistomerkki (Pekka Kauhanen 1990, Kirkkopuisto, 8 m): ruskea pronssikartio, joka
+	# kapenee kierteiseksi nauhaksi ja päättyy suppiloon; pyöreä tiilikiveys, penkit ja lipputanko.
+	var ka := Vector2(-532.6, -501.7)  # Wikipedia 64.2245 N 27.7275 E
+	if code_at(ka.x, ka.y) != WATER:
+		var b := _monument_root(ka)
+		_paving_disc(b, 5.0, Color(0.6, 0.34, 0.26))
+		for k in 6:
+			var a := TAU * k / 6.0
+			B.mesh(b, B.boxm(Vector3(0.05, 0.02, 5.0)), Vector3(cos(a) * 2.5, 0.07, sin(a) * 2.5), Color(0.5, 0.48, 0.46), Vector3(0, -rad_to_deg(a) + 90, 0))
+		_bmesh(b, B.cyl(0.55, 1.4, 2.2, 20), Vector3(0, 1.1, 0), BRONZE_DARK)
+		var lbl := _engrave(b, "U.K. KEKKONEN 1900–1986", Vector3(0, 0.55, 1.22), 1.6, Color(0.92, 0.85, 0.6))
+		lbl.rotation.x = -0.35
+		var prev := Vector3(0, 2.2, 0)
+		for k in range(1, 25):
+			var t := k / 24.0
+			var q := Vector3(cos(t * TAU * 1.5) * 0.45 * (1.0 - t * 0.5), 2.2 + t * 4.8, sin(t * TAU * 1.5) * 0.45 * (1.0 - t * 0.5))
+			var seg := B.tube(b, prev, q, 0.22 - t * 0.1, BRONZE_DARK)
+			seg.material_override = _bronze_mat(BRONZE_DARK)
+			prev = q
+		_bmesh(b, B.cyl(0.75, 0.1, 1.0, 16), prev + Vector3(0, 0.5, 0), BRONZE_DARK)
+		b.add_child(B.box_shape(Vector3(2.4, 8.0, 2.4), Vector3(0, 4.0, 0)))
+		for k in 3:
+			var a2 := PI * 0.75 + k * PI * 0.25
+			var bn := Node3D.new()
+			bn.position = Vector3(cos(a2) * 4.3, 0, sin(a2) * 4.3)
+			bn.rotation.y = atan2(-cos(a2), -sin(a2))
+			b.add_child(bn)
+			_bench(bn, Vector3.ZERO, 0.0)
+		B.mesh(b, B.cyl(0.05, 0.07, 10.0, 8), Vector3(4.4, 5.0, -2.0), Color(0.95, 0.95, 0.95))
+		made.append("Suuri aika")
+	# Vapaussodassa kaatuneiden muistomerkki (Graniitti Oy 1921, Kirkkopuisto): karkea vaalea graniittipaasi,
+	# kohokuvana ristikkäiset kiväärit ja havuja.
+	p = _poi("Vapaussodan muistomerkki")
+	if p != Vector2.INF:
+		var b := _monument_root(p)
+		B.mesh(b, B.boxm(Vector3(2.0, 0.3, 1.2)), Vector3(0, 0.15, 0), GRANITE.darkened(0.1))
+		B.mesh(b, B.boxm(Vector3(1.5, 2.6, 0.7)), Vector3(0, 1.6, 0), GRANITE.lightened(0.15))
+		B.mesh(b, B.boxm(Vector3(1.2, 0.5, 0.6)), Vector3(0, 3.0, 0), GRANITE.lightened(0.1), Vector3(0, 0, 8))  # lohkottu yläreuna
+		b.add_child(B.box_shape(Vector3(1.6, 3.2, 0.8), Vector3(0, 1.6, 0)))
+		for sd: float in [-1.0, 1.0]:
+			B.mesh(b, B.boxm(Vector3(0.06, 1.1, 0.05)), Vector3(0, 2.1, 0.37), GRANITE, Vector3(0, 0, sd * 35))
+		for k in 5:
+			B.mesh(b, B.boxm(Vector3(0.25, 0.08, 0.04)), Vector3(-0.5 + k * 0.25, 1.55, 0.37), GRANITE.darkened(0.12), Vector3(0, 0, 25 - k * 12))
+		_engrave(b, "KUNNIA SANKAREILLE\nISÄNMAA MUISTOANNE\nSIUNAA!", Vector3(0, 1.0, 0.37), 1.3, Color(0.25, 0.25, 0.25))
+		made.append("Vapaussota")
+	# Hyvästijättö, sankarimuistomerkki (Jooseppi Manninen 1955, Kirkkopuisto): seisova pronssisotilas, käsi
+	# vierellä polvistuvan nuoren olalla; punainen graniittiharkko. Vieressä Pirttijärven sankarimuistomerkki (1997)
+	# ja Karjalaan jääneiden vainajien muistomerkki (1995) matalina laattoina.
+	p = _poi("Sankaripatsas")
+	if p != Vector2.INF:
+		var b := _monument_root(p)
+		_plinth(b, Vector3(2.0, 1.5, 1.3), RED_GRANITE, "ISÄNMAAN PUOLESTA 1939–1944")
+		_bronze_figure(b, {"hair": "Hair_Buzzed", "height": 1.85, "army": true}, "Idle", Vector3(-0.35, 1.5, 0))
+		_bronze_figure(b, {"hair": "Hair_Long", "height": 1.6, "model": "female"}, "Crouch_Idle", Vector3(0.45, 1.5, 0.15), -0.4)
+		for k in 2:
+			var sl := Node3D.new()
+			sl.position = Vector3(-4.5 + k * 9.0, 0, 2.0)
+			b.add_child(sl)
+			B.mesh(sl, B.boxm(Vector3(1.4, 0.35, 0.9)), Vector3(0, 0.17, 0), GRANITE.lightened(0.2) if k == 0 else BLACK_GRANITE, Vector3(-12, 0, 0))
+			var t2 := _engrave(sl, "SUOMEN VALTIO" if k == 0 else "KARJALAAN JÄÄNEET", Vector3(0, 0.37, 0.05), 1.2, Color(0.2, 0.2, 0.2) if k == 0 else Color(0.85, 0.72, 0.35))
+			t2.rotation.x = -PI / 2.0 + 0.2
+		made.append("Hyvästijättö")
+	# Veteraanimuistomerkki (Erkki Vähämaa 1990, Veteraanipuisto): aaltoileva graniittilevy liehuvana lippuna,
+	# siniristi tummempana nauhana, teräsjaloilla lohkotun graniittialustan päällä.
+	p = _poi("Veteraanimuistomerkki")
+	if p != Vector2.INF:
+		var b := _monument_root(p)
+		B.mesh(b, B.boxm(Vector3(3.2, 0.5, 1.4)), Vector3(0, 0.25, 0), GRANITE.darkened(0.15))
+		b.add_child(B.box_shape(Vector3(3.2, 2.6, 1.4), Vector3(0, 1.3, 0)))
+		for sx: float in [-1.0, 1.0]:
+			B.mesh(b, B.cyl(0.05, 0.05, 0.9, 8), Vector3(sx * 1.0, 0.95, 0), Color(0.3, 0.3, 0.32))
+		for k in 8:
+			var x := -1.4 + k * 0.4
+			var wave := sin(k * 0.9) * 0.18
+			var col := GRANITE.lightened(0.2)
+			B.mesh(b, B.boxm(Vector3(0.42, 1.2, 0.12)), Vector3(x, 1.95 + wave * 0.5, wave), col, Vector3(0, rad_to_deg(cos(k * 0.9) * 0.3), 0))
+			if k == 2:
+				B.mesh(b, B.boxm(Vector3(0.36, 1.2, 0.14)), Vector3(x, 1.95 + wave * 0.5, wave), Color(0.32, 0.38, 0.5))
+			B.mesh(b, B.boxm(Vector3(0.42, 0.25, 0.14)), Vector3(x, 1.95 + wave * 0.5, wave), Color(0.32, 0.38, 0.5))
+		made.append("Veteraanit")
+	# Jääkärimuistomerkki (Ensio Seppänen 1983, Lussituvan luona): kaksi pronssijääkäriä vierekkäin, toinen
+	# osoittaa eteenpäin; karkea punainen graniittijärkäle ja kolmiolaatta jääkäriristein.
+	p = _poi("Jääkärimuistomerkki")
+	if p != Vector2.INF:
+		var b := _monument_root(p)
+		var rock := B.mesh(b, B.sphere(1.3, 10), Vector3(0, 0.55, 0), RED_GRANITE)
+		rock.scale = Vector3(1.5, 0.75, 1.0)  # järkäleen huippu 0,55 + 0,98 = 1,53
+		B.mesh(b, B.boxm(Vector3(2.2, 0.12, 1.3)), Vector3(0, 1.5, 0), RED_GRANITE.darkened(0.1))  # tasattu yläpinta jaloille
+		b.add_child(B.box_shape(Vector3(3.0, 3.4, 2.0), Vector3(0, 1.7, 0)))
+		_bronze_figure(b, {"hair": "Hair_Buzzed", "height": 1.8, "army": true}, "Idle", Vector3(-0.45, 1.56, 0))
+		_bronze_figure(b, {"hair": "Hair_Buzzed", "height": 1.82, "army": true}, "Interact", Vector3(0.45, 1.56, 0), 0.0, 0.5)
+		var tri := B.mesh(b, B.cyl(0.0, 0.5, 0.06, 3), Vector3(0, 0.75, 1.02), Color(0.6, 0.6, 0.6), Vector3(90, 0, 0))
+		tri.rotation_degrees.z = 180
+		_engrave(b, "JÄÄKÄRILIIKE 1915–1918\nITSENÄISEN SUOMEN PUOLESTA", Vector3(0, 0.72, 1.06), 0.7, Color(0.15, 0.15, 0.15))
+		made.append("Jääkärit")
+	# Saattue (Armas Hutri 1970-luku, Suvantoranta): seitsemän pitkäkaulaista pronssikurkea vihertävällä patinalla.
+	p = _poi("Saattue")
+	if p != Vector2.INF:
+		var b := _monument_root(p)
+		for k in 7:
+			var bp := Vector3(-2.4 + k * 0.8 + sin(k * 1.7) * 0.3, 0, cos(k * 2.3) * 0.7)
+			var hgt := 1.6 + (k % 3) * 0.25
+			var cr := Node3D.new()
+			cr.position = bp
+			cr.rotation.y = 0.3 * sin(k)
+			b.add_child(cr)
+			for sx: float in [-0.07, 0.07]:
+				_bmesh(cr, B.cyl(0.025, 0.02, hgt * 0.45, 6), Vector3(sx, hgt * 0.225, 0), Color(0.3, 0.42, 0.34))
+			var body2 := _bmesh(cr, B.sphere(0.22, 10), Vector3(0, hgt * 0.5, -0.05), Color(0.3, 0.42, 0.34))
+			body2.scale = Vector3(0.9, 0.8, 1.6)
+			_bmesh(cr, B.cyl(0.03, 0.05, hgt * 0.5, 6), Vector3(0, hgt * 0.78, 0.12), Color(0.3, 0.42, 0.34), Vector3(12, 0, 0))
+			_bmesh(cr, B.sphere(0.06, 8), Vector3(0, hgt * 1.03, 0.17), Color(0.3, 0.42, 0.34))
+			_bmesh(cr, B.cyl(0.0, 0.025, 0.2, 6), Vector3(0, hgt * 1.03, 0.3), Color(0.3, 0.42, 0.34), Vector3(90, 0, 0))
+		b.add_child(B.box_shape(Vector3(5.6, 2.0, 1.6), Vector3(0, 1.0, 0)))
+		made.append("Saattue")
+	# Konstruktio 92 (Matti Kujasalo 1992, Suvantoranta): kymmeniä mustia ja valkoisia nelikanttisia teräspalkkeja
+	# kallellaan viuhkana nurmikolla.
+	p = _poi("Konstruktio 92")
+	if p != Vector2.INF:
+		var b := _monument_root(p)
+		for k in 24:
+			var a := -0.7 + k * 1.4 / 23.0
+			var bar := B.mesh(b, B.boxm(Vector3(0.12, 3.6 - absf(a) * 1.2, 0.12)), Vector3(sin(a) * 1.2 + (k - 12) * 0.12, 1.4, cos(a) * 0.3),
+				Color(0.08, 0.08, 0.09) if k % 2 == 0 else Color(0.95, 0.95, 0.94), Vector3(0, 0, rad_to_deg(a) * 0.9))
+			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		b.add_child(B.box_shape(Vector3(4.0, 3.0, 0.8), Vector3(0, 1.5, 0)))
+		made.append("Konstruktio 92")
+	# Hiljaiset päivät II (Harry Kivijärvi 1985): 90-luvulla Kainuun museon pihalla; kaksi mustaa lohkopintaista
+	# graniittipylvästä mustalla laatalla.
+	p = _poi("Kainuun Museo")
+	if p != Vector2.INF:
+		var ns: Vector2 = nearest_street(p, false)[0]
+		var q := p + (ns - p).normalized() * minf(ns.distance_to(p) * 0.6, 8.0)
+		var b := _monument_root(q, ns)
+		B.mesh(b, B.boxm(Vector3(2.2, 0.15, 1.4)), Vector3(0, 0.08, 0), BLACK_GRANITE)
+		for sx: float in [-0.5, 0.5]:
+			B.mesh(b, B.boxm(Vector3(0.55, 2.3 + sx * 0.4, 0.55)), Vector3(sx, 1.2 + sx * 0.2, 0), Color(0.14, 0.14, 0.15))
+		b.add_child(B.box_shape(Vector3(2.2, 2.6, 1.4), Vector3(0, 1.3, 0)))
+		made.append("Hiljaiset päivät II")
+	# Unkarilaisten ääni (Antal Krupiczer 1991, Kaukametsä): kaksi 10 m kaiverrettua punaruskeaa tammipylvästä,
+	# välissä pronssikello, jalustana ristikkäisten hirsien porraskehikko.
+	p = _poi("Unkarilaisten ääni")
+	if p != Vector2.INF:
+		var b := _monument_root(p)
+		var oak := Color(0.4, 0.22, 0.14)
+		for k in 4:
+			for d2 in 2:
+				var ln := 3.4 - k * 0.6
+				var lg := B.mesh(b, B.cyl(0.16, 0.16, ln, 8), Vector3(0 if d2 == 0 else (ln / 2.0 - 0.2) * (1 if k % 2 else -1) * 0.0, 0.16 + k * 0.3, 0), oak.darkened(0.2),
+					Vector3(0, 90 * d2, 90))
+				lg.position = Vector3((ln / 2.0 - 0.2) * (1.0 if d2 == 0 else 0.0) * 0.0, 0.16 + k * 0.3, 0)
+				lg.position += Vector3(0, 0, (1.0 if d2 == 0 else -1.0) * (1.4 - k * 0.3)) if d2 == 0 else Vector3((1.4 - k * 0.3), 0, 0)
+		for sx: float in [-0.9, 0.9]:
+			B.mesh(b, B.cyl(0.32, 0.38, 10.0, 10), Vector3(sx, 6.2, 0), oak)
+			for k in 8:
+				B.mesh(b, B.cyl(0.4, 0.4, 0.12, 10), Vector3(sx, 2.0 + k * 1.1, 0), oak.darkened(0.25))  # kaiverrukset
+		B.mesh(b, B.cyl(0.08, 0.08, 2.2, 8), Vector3(0, 10.0, 0), oak, Vector3(0, 0, 90))
+		_bmesh(b, B.cyl(0.18, 0.45, 0.7, 14), Vector3(0, 9.4, 0), Color(0.55, 0.42, 0.2))
+		b.add_child(B.box_shape(Vector3(2.6, 11.0, 0.9), Vector3(0, 5.5, 0)))
+		made.append("Unkarilaisten ääni")
+	# Kekkosreliefit (Matti Koskela 1975, Väinämöisenkatu 22; Matti Hynynen 1980, Kalliokatu 7): pronssilaatta,
+	# profiili silmälaseissa, talon seinässä kadun puolella.
+	for nm: String in ["Kekkosreliefi (koulu)", "Kekkosreliefi (koti)"]:
+		p = _poi(nm)
+		if p == Vector2.INF:
 			continue
-		var sp: Dictionary = STATUES[poi.name]
-		var p := Vector2(poi.p[0], poi.p[1])
-		var ns := nearest_street(p, false)
-		var face: Vector2 = (ns[0] as Vector2) - p
-		if face.length() < 0.5:
-			face = Vector2(0, 1)
-		var body := StaticBody3D.new()
-		body.position = Vector3(p.x, h(p.x, p.y), p.y)
-		body.rotation.y = atan2(face.x, face.y)
-		add_child(body)
-		B.mesh(body, B.boxm(Vector3(1.4, 1.8, 1.4)), Vector3(0, 0.9, 0), Color(0.42, 0.4, 0.4))
-		B.mesh(body, B.boxm(Vector3(1.7, 0.2, 1.7)), Vector3(0, 0.1, 0), Color(0.35, 0.34, 0.33))
-		body.add_child(B.box_shape(Vector3(1.4, 3.8, 1.4), Vector3(0, 1.9, 0)))
-		var bronze := Color(0.3, 0.33, 0.24)  # patinoitunut pronssi
-		var look := {"shirt": bronze, "pants": bronze, "shoes": bronze, "hair_color": bronze, "skin": bronze}
-		look.merge(sp.look)
-		var fig := Looks.make(body, look)
-		fig.position = Vector3(0, 1.8, 0)
-		fig.play("Idle", 0.0)
-		fig.anim.advance(0.4)
-		fig.anim.speed_scale = 0.0
-		var lbl := B.label(body, sp.txt, Vector3(0, 1.2, 0.71), 36, Color(0.85, 0.75, 0.45))
-		lbl.outline_size = 0
+		var bi := -1
+		var bd := INF
+		for i in _bld_polys.size():
+			for q: Vector2 in _bld_polys[i]:
+				if q.distance_to(p) < bd:
+					bd = q.distance_to(p)
+					bi = i
+		if bi < 0 or bd > 40.0:
+			continue
+		var poly: PackedVector2Array = _bld_polys[bi]
+		var door := _door_for(poly, _base_of(poly) + 0.25)
+		var m: Vector2 = (door[0] as Vector2) + ((door[0] as Vector2) - p).normalized() * 0.0
+		var out: Vector2 = door[1]
+		var sideways := out.orthogonal() * 2.2
+		var wp := m + sideways + out * 0.06
+		var plate := Node3D.new()
+		plate.position = Vector3(wp.x, _base_of(poly) + 2.0, wp.y)
+		plate.rotation.y = atan2(out.x, out.y)
+		add_child(plate)
+		_bmesh(plate, B.boxm(Vector3(0.7, 0.9, 0.05)), Vector3.ZERO, Color(0.4, 0.3, 0.18))
+		_bmesh(plate, B.sphere(0.16, 10), Vector3(0, 0.15, 0.04), Color(0.4, 0.3, 0.18)).scale = Vector3(0.8, 1.1, 0.35)
+		_engrave(plate, "URHO KALEVA KEKKONEN", Vector3(0, -0.25, 0.04), 0.6, Color(0.9, 0.82, 0.55))
+		made.append(nm)
+	# Evakkokivi (1991, ortodoksisen kirkon piha): punainen graniittikivi ja teksti.
+	var ob := _bld(ORTODOKSI_ID)
+	if not ob.is_empty():
+		var opts := _pts(ob.pts)
+		var oc := Vector2.ZERO
+		for q in opts:
+			oc += q
+		oc /= opts.size()
+		var ns2: Vector2 = nearest_street(oc, false)[0]
+		var ep := ns2 + (oc - ns2).normalized() * 3.0
+		if _no_building(ep, 1.0):
+			var b := _monument_root(ep, ns2)
+			var st := B.mesh(b, B.sphere(0.7, 9), Vector3(0, 0.5, 0), RED_GRANITE)
+			st.scale = Vector3(1.2, 0.9, 0.7)
+			b.add_child(B.box_shape(Vector3(1.6, 1.2, 1.0), Vector3(0, 0.6, 0)))
+			_engrave(b, "EVAKKOTIE 1939–1944", Vector3(0, 0.6, 0.5), 1.0, Color(0.95, 0.9, 0.8))
+			made.append("Evakkokivi")
+	if B.diag():
+		print("KAJAANI patsaat %d: %s" % [made.size(), ", ".join(made)])
+	statues = made
+
+
+var statues: Array[String] = []
 
 
 ## Kapteenin Kulma (Kirkkokatu 32; OSM:ssä ei osoitetta): pelin baari (raahe_interior.gd) Kirkkokadun ja Kauppakadun
@@ -2461,9 +3172,22 @@ func _process(delta: float) -> void:
 				var p: Vector2 = pts[i].lerp(pts[i + 1], clampf((s - acc) / maxf(seg, 0.01), 0.0, 1.0)) + side
 				ch.position = Vector3(p.x, h(p.x, p.y), p.y)
 				var dd: Vector2 = d * dirs
-				ch.rotation.y = atan2(dd.x, dd.y)
+				ch.rotation.y = atan2(-dd.x, -dd.y)  # hahmon eteenpäin on -Z
 				break
 			acc += seg
+	for tp: Array in tori_people:
+		var ch: Node3D = tp[0]
+		var dist: float = tp[3] + tp[4] * 1.2 * delta
+		var span: float = tp[2] - tp[1]
+		if dist < 0.0 or dist > span:
+			tp[4] = -tp[4]
+			dist = clampf(dist, 0.0, span)
+		tp[3] = dist
+		var lx: float = tp[1] + dist
+		var lz: float = tp[5]
+		var rt: Node3D = tp[6]
+		ch.position = Vector3(lx, (tp[7] as Callable).call(lx, lz) - rt.position.y, lz)
+		ch.rotation.y = -PI / 2.0 if tp[4] > 0.0 else PI / 2.0  # hahmon eteenpäin on -Z
 	_walker_logic()
 
 

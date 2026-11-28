@@ -151,6 +151,6 @@ kartta.json. Ajo (Python 3, numpy, pillow, tifffile, imagecodecs):
 
 Tuotos: `maasto.bin` (4 m ruudukko: maanpinta, vedenpinta ja maankäyttö; vesiruuduissa pohja 1,2 m pinnan alla,
 vedenpinta mallin tasoitetusta pinnasta, joten Ämmäkosken ja Koivukosken portaat ovat oikein), `kartta.json` (tiet,
-radat, rakennukset, laiturit, parkit, aidat, puut, nimetyt paikat ja pois jätetyt) ja `kartta.png` (tutka ja
+radat, rakennukset, laiturit, parkit, aukiot ja kauppatori (`squares`, `market`), aidat, puut, nimetyt paikat ja pois jätetyt) ja `kartta.png` (tutka ja
 paperikartta, 1 px = 1 m). 90-luvun tila: `DROP_BUILDINGS` (OSM-tunniste: syy) ja `start_date` >= 2000 pois.
 Tarkistuskuvat: `tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn`.

@@ -97,7 +97,11 @@ func _run() -> void:
 	var sout := sf.basis.z.normalized()
 	var sside := sout.cross(Vector3.UP)
 	var shops := [sf.origin + sout * 14.0 + sside * 6.0 + Vector3(0, 0.6, 0), sf.origin + Vector3(0, 1.2, 0) - sside * 4.0]
+	var tc := Vector2(-161, -528)  # Kauppatorin keskusta (OSM 571430614)
 	var shots := [
+		["tori_ylhaalta", g.call(tc.x + 30, tc.y + 45, 30), g.call(tc.x, tc.y, 0), 60.0],
+		["tori_kojut", g.call(tc.x + 22, tc.y + 22, 6.0), g.call(tc.x, tc.y, 1.0), 60.0],
+		["tori_lahella", g.call(tc.x + 9, tc.y - 9, 3.2), g.call(tc.x - 3, tc.y + 2, 0.8), 65.0],
 		["liikekatu", shops[0], shops[1], 70.0],
 		["kauppakatu_pitkin", kk, kk + kd * 40.0 + Vector3(0, 1.0, 0), 65.0],
 		["kauppakatu_toisin", kk + kd * 60.0, kk + Vector3(0, 1.0, 0), 65.0],
@@ -113,6 +117,20 @@ func _run() -> void:
 		["joki", st.call(-150, -780, 8.0), g.call(-350, -1050, 0), 60.0],
 		["omakotialue", st.call(220, 320), st.call(300, 380, 2.0), 60.0],
 	]
+	# Patsaat: kustakin kuva lähimmän kadun puolelta 7 m päästä.
+	for nm: String in ["Pietari Brahe", "Eino Leino", "Elias Lönnrot", "Sankaripatsas", "Vapaussodan muistomerkki", "Veteraanimuistomerkki",
+			"Jääkärimuistomerkki", "Saattue", "Konstruktio 92", "Unkarilaisten ääni"]:
+		var pp: Vector2 = k._poi(nm)
+		if pp == Vector2.INF:
+			print("TESTI VIKA patsaan paikka puuttuu: " + nm)
+			continue
+		var sp2: Vector2 = k.nearest_street(pp, false)[0]
+		var dv := (sp2 - pp).normalized() if sp2.distance_to(pp) > 0.5 else Vector2(0, 1)
+		var cam_p := pp + dv * 7.0 + dv.orthogonal() * 2.0
+		shots.append(["patsas_" + nm.split(" ")[0].to_lower(), Vector3(cam_p.x, k.h(cam_p.x, cam_p.y) + 2.6, cam_p.y), Vector3(pp.x, k.h(pp.x, pp.y) + 2.2, pp.y), 60.0])
+	var ka := Vector2(-532.6, -501.7)
+	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
+	print("KAJAANI patsaat: %s" % [k.statues])
 	for s in shots:
 		if only != "" and not str(s[0]).contains(only):
 			continue
