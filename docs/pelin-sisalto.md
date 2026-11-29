@@ -313,7 +313,21 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Tarkistamatta:** aseman väritys 1990-luvulla (1978 kaksivärinen, nyt kerma; mallissa 1978), Prisman rakennusvuosi,
   linja-autoaseman 90-luvun asu (malli on vuoden 2018 kuvasta) ja Raatikeskuksen paikalla olleen talon ulkoasu (tontti on
   nyt tyhjänä), Kapteenin Kulman talo
-  (Kirkkokatu 32 ei ole OSM:ssä; valittu kulmatalo). Talojen kerrosluvut ovat arvioita (OSM:ssä harvoin), samoin värit.
+  (Kirkkokatu 32 ei ole OSM:ssä; valittu kulmatalo). Talojen värit ovat arvioita (paitsi lähteistä tutkitut talot).
+- **Puut laserkeilauksen mukaan:** noin 49 000 puuta oikeilla paikoillaan (MML:n laserkeilaus kesä 2020): latvusmallin
+  latvat ovat valtapuut (paikka ja pituus), metsissä latvuston aukot täydennetään, laji Luken monilähde-VMI:stä
+  (2023) ja pihojen ja katujen puille, joilla VMI-tietoa ei ole, koivuvaltainen jakauma. Puistot, esplanadit,
+  katupuurivit ja pihapuut ovat siellä missä ne 2020 olivat; taloille, kaduille, parkeille, aukioille, radalle ja
+  vesille ei tule puita, eikä Huparin ja patsaiden kohdalle. Tori ja sen puurivit ovat 90-luvun asussa käsin.
+  Vuoden 2020 puusto: 90-luvun jälkeen istutetut puut ovat mukana ja kaadetut puuttuvat.
+- **Talojen korkeudet ja katot:** Maanmittauslaitoksen laserkeilauksesta (kesä 2020) noin 1500 talolle räystään ja
+  harjan korkeus, kerrosluku niistä, kattotyyppi (tasa-, harja- tai aumakatto) ja harjan suunta. Pienet vajat (liian
+  vähän osumia) ja puiden tai isomman naapurin peittämät pikkutalot saavat kerrosluvun arviona kuten ennenkin; jos katon
+  muoto ei erotu (puut reunoilla), laserista otetaan vain räystäs ja kattotyyppi on arvio.
+  Monimuotoisen pohjan harjakattoinen talo on tasakattoinen puolivälin korkeudella. Lähteistä tutkituilla taloilla
+  (BUILDING_LOOKS) kerrosluku ja katto ovat tutkimuksen mukaiset; laserkorkeus jätetään pois, jos se poikkeaa tutkitusta
+  yli 1,25 kerrosta (Valjuksen OSM-pohjassa on mukana korkeampi hotelliosa). Laser kuvaa vuoden 2020 tilaa: 90-luvun jälkeen
+  korotettu tai muutettu talo näkyy nykyisen korkuisena.
 - **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
   J = asema, K = Kapteenin Kulma). Katuvalot ja kadunnimikyltit.
 - **Ihmiset ja liikenne:** 70 kävelijää jalkakäytävillä ja poluilla (keskustassa tiheämmin, osa pareittain, joukossa

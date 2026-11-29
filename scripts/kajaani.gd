@@ -92,7 +92,7 @@ const FACADE_SIGNS := {
 		{"text": "SUUTARI", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "style": "pysty", "katu": "Kauppakatu", "x": 6.0},
 		{"text": "SUUTARI-ESKO", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "x": 3.0, "y": 3.72, "koko": 0.5, "font": 80},
 		{"text": "KIOSKI · GRILLI", "bg": Color(0.78, 0.1, 0.1), "fg": Color(0.98, 0.98, 0.98), "katu": "Kauppakatu", "x": -5.0, "y": 3.72, "koko": 0.5, "font": 80},
-		{"text": "MATTO-PEKKA", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.78, 0.1, 0.1), "katu": "Kauppakatu", "x": -6.0, "y": 5.72, "koko": 0.3, "font": 50},
+		{"text": "MATTO-PEKKA", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.78, 0.1, 0.1), "katu": "Kauppakatu", "x": -6.0, "y": 6.55, "koko": 0.3, "font": 50},
 	],
 	# Anttila (kuvat 2008–2014): punaiset ANTTILA-kirjaimet torin puolella, A-logo katolla. 90-luvun kyltin asu arvio.
 	232553552: [
@@ -1366,15 +1366,49 @@ func _build_buildings() -> void:
 		levels = clampi(levels, 1, 9)
 		var lk: Dictionary = BUILDING_LOOKS.get(id, {})
 		levels = int(lk.get("levels", levels))
+		# Laserkeilauksen räystäs- ja harjakorkeus (N2000, tools/kartta/kajaani.py laser_heights): seinä räystääseen,
+		# kerrosluku ja kerroskorkeus siitä, kattotyyppi ja harjan suunta laserista. Lähteistä tutkitulla talolla
+		# (BUILDING_LOOKS) kerrosluku ja katto tutkimuksen mukaan; laserkorkeus hylätään, jos se poikkeaa tutkitusta yli
+		# 1,25 kerrosta (OSM-pohjassa myös toinen, korkeampi osa, esim. Valjuksen hotelliosa).
+		var ez := float(bd.get("ez", 0.0))
+		var gmean := 0.0
+		for q in pts:
+			gmean += h(q.x, q.y)
+		gmean /= pts.size()
+		var laser := ez > gmean + 2.0
+		var lv_f := (ez - gmean - 0.3) / 3.1
+		if laser and lk.has("levels") and absf(lv_f - float(lk.levels)) > 1.25:
+			laser = false
+		if laser and not lk.has("levels"):
+			levels = clampi(int(round(lv_f)), 1, 12)
+		var obb0 := _obb(pts)
+		var osz: Vector2 = obb0.size
+		var rect_ok := absf(area - osz.x * osz.y) < osz.x * osz.y * 0.18
+		var lroof := str(bd.get("lroof", "flat")) if laser else ""
+		var rise_l := clampf(float(bd.get("rz", ez)) - ez, 0.6, 9.0) if laser else 0.0
+		var top_l := ez
+		if laser and lroof == "flat":
+			top_l = ez - 0.5  # tasakaton reunalista nousee 0,6 m seinän yli
+		elif laser and not rect_ok and lroof != "unknown":
+			top_l = ez + rise_l * 0.5  # monimuotoinen pohja: harjakaton sijaan tasakatto puolivälin korkeudella
+			lroof = "flat"
 		var small := type in ["garage", "garages", "shed", "roof", "carport"] or area < 40.0
 		var storey := 2.4 if small else (3.0 if levels > 1 else 3.2)
 		if type in ["industrial", "warehouse", "sports_hall"]:
 			storey = 6.0
 		var wall_h := storey * levels + 0.3 + (hi - base - 0.25)
 		var top := base + wall_h
+		if laser:
+			top = maxf(top_l, base + 2.2)
+			wall_h = top - base
+			storey = clampf((top - gmean - 0.4) / levels, 2.4, 6.0)
 		var house := type in ["detached", "house", "semidetached_house"] or (type == "yes" and area < 260.0 and not core) \
 				or (small and type != "roof")
 		var gable := (house or (levels <= 2 and area < 350.0 and r1 < 0.55)) and not type in ["commercial", "retail"]
+		var hip := levels >= 2 and r0 < 0.4
+		if laser and lroof != "unknown":  # unknown: katto ei erottunut laserista, vain räystäs
+			gable = lroof != "flat"
+			hip = lroof == "hip"
 		var col: Color
 		var kind := PLASTER
 		if house:
@@ -1397,6 +1431,7 @@ func _build_buildings() -> void:
 			kind = lk.kind
 		if lk.has("flat"):
 			gable = not bool(lk.flat)
+			hip = false
 		if type == "roof":
 			# Katos: pylväät ja kevyt kate.
 			for q in pts:
@@ -1452,12 +1487,19 @@ func _build_buildings() -> void:
 					_sign_on(door, base, top, SIGNS[id])
 				continue
 		if gable:
-			var obb := _obb(pts)
+			var obb := obb0
 			var sz: Vector2 = obb.size
 			var rise := clampf(sz.y * 0.32, 1.0, 4.5)
-			var rect_ok := absf(area - sz.x * sz.y) < sz.x * sz.y * 0.18
+			if laser and lroof == "unknown":
+				rise = clampf(rise_l, 1.0, 4.5)
+			elif laser and lroof != "flat":
+				rise = rise_l
+				if int(bd.get("lridge", 0)) == 1:
+					# Harja lyhyen sivun suuntaan: kehys käännetään 90° (kierto, ei peilaus, joten pinnat eivät käänny).
+					obb = {"center": obb0.center, "size": Vector2(sz.y, sz.x), "angle": float(obb0.angle) + PI / 2.0,
+						"ax": obb0.ay, "ay": -(obb0.ax as Vector2)}
 			if rect_ok:
-				_gable(obb, top, rise, roof_col, col, kind, SEAM_ROOF if r1 < 0.7 else TILE_ROOF, levels >= 2 and r0 < 0.4)
+				_gable(obb, top, rise, roof_col, col, kind, SEAM_ROOF if r1 < 0.7 else TILE_ROOF, hip)
 			else:
 				_flat_roof(pts, top, roof_col.darkened(0.2))
 		else:
@@ -2956,6 +2998,7 @@ func _poi(name: String) -> Vector2:
 
 ## Paikallinen kehys pisteessä p: +Z kohti lähintä katua tai polkua (katsojan puoli).
 func _monument_root(p: Vector2, toward := Vector2.INF) -> StaticBody3D:
+	_tree_clear_spots.append([p, 3.5])
 	var face := (toward if toward != Vector2.INF else (nearest_street(p, false)[0] as Vector2)) - p
 	if face.length() < 0.5:
 		face = Vector2(0, 1)
@@ -3414,6 +3457,7 @@ func _build_hupari() -> void:
 	var face := (ns - c).normalized()  # +Z kadulle
 	var root := Node3D.new()
 	root.name = "Hupari"
+	_tree_clear_spots.append([c + face * 4.0, 30.0])
 	root.position = Vector3(c.x, h(c.x, c.y), c.y)
 	root.rotation.y = atan2(face.x, face.y)
 	add_child(root)
@@ -3987,7 +4031,37 @@ func _no_building(p: Vector2, r: float) -> bool:
 
 ## Puut: OSM:n yksittäiset puut, puistoihin ja nurmille koivuja ja vaahteroita harvakseltaan, metsiköihin tiheämmin
 ## mäntyä ja kuusta (Kajaaninjoen rantametsät). Puistoissa puut eivät seiso polulla.
+## Puut laserkeilauksesta (MML 2020) ja lajit VMI:stä: tools/kartta/kajaani_puut.py -> assets/kajaani/puut.bin
+## (ONP3, kuten mökin ja Vaalan metsät). Leivonta rajaa talot, kadut, parkit ja aukiot; käsin sijoitetut kohteet
+## (Hupari niityllä, patsaat) raivataan tässä _tree_clear_spots-ympyröistä. Ilman tiedostoa vanha arvonta.
+const TREES_PATH := "res://assets/kajaani/puut.bin"
+var _tree_clear_spots: Array = []  # [keskipiste Vector2, säde m]: ei laserpuita (maamerkit rakennetaan ennen puita)
+
+
 func _build_trees() -> void:
+	if FileAccess.file_exists(TREES_PATH):
+		var lf := Forest.new()
+		lf.name = "KajaaninPuut"
+		add_child(lf)
+		var gr := grid_rect()
+		var cell := 2.0
+		var cnx := int(gr.size.x / cell) + 1
+		var cnz := int(gr.size.y / cell) + 1
+		var mask := PackedByteArray()
+		mask.resize(cnx * cnz)
+		for sp: Array in _tree_clear_spots:
+			var c: Vector2 = sp[0]
+			var r: float = sp[1]
+			for j in range(maxi(0, int((c.y - r - gr.position.y) / cell)), mini(cnz, int((c.y + r - gr.position.y) / cell) + 1)):
+				for i in range(maxi(0, int((c.x - r - gr.position.x) / cell)), mini(cnx, int((c.x + r - gr.position.x) / cell) + 1)):
+					if (gr.position + Vector2(i + 0.5, j + 0.5) * cell).distance_to(c) < r:
+						mask[j * cnx + i] = 1
+		var clear := {"mask": mask, "x0": gr.position.x, "z0": gr.position.y, "cell": cell, "nx": cnx, "nz": cnz}
+		if lf.load_data(TREES_PATH, clear):
+			if B.diag():
+				print("KAJAANI puita laserista %d" % lf.count)
+			return
+		lf.queue_free()
 	var trees: Array = []
 	for t in data.trees:
 		var p := Vector2(t[0], t[1])

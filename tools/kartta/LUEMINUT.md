@@ -159,7 +159,15 @@ kartta.json. Ajo (Python 3, numpy, pillow, tifffile, imagecodecs):
    `https://api.openstreetmap.org/api/0.6/map?bbox=27.712,64.214,27.756,64.234`,
    `.../api/0.6/relation/444013/full` ja `.../api/0.6/relation/18103441/full`.
 2. Korkeusmallilehdet Q5214D, Q5214F, Q5223C, Q5223E Kapsin peilistä (`.../etrs-tm35fin-n2000/Q5/Q52/<lehti>.tif`).
-3. `python3 tools/kartta/kajaani.py --lehdet <kansio> --osm kajaani.osm --osm-lisa rel_444013.osm rel_18103441.osm`
+3. Laserkeilauksen ruudut (talojen korkeudet, valinnainen): Kapsin peilistä
+   `.../files/laser/automaattinen/2020/20200103_Swissphoto_Kajaani_kesa/Harvennettu/<ruutu>.laz`, ruudut Q5214D4,
+   Q5214F2, Q5223C3 ja Q5223E1 (yhteensä noin 160 Mt; lukemiseen `pip install "laspy[lazrs]"`).
+4. `python3 tools/kartta/kajaani.py --lehdet <kansio> --osm kajaani.osm --osm-lisa rel_444013.osm rel_18103441.osm --laser <laz-kansio>`
+5. Puut: `python3 tools/kartta/kajaani_puut.py --lehdet <kansio> --laser <laz-kansio> --cache <välimuisti>` (vaiheen 4
+   jälkeen; riippuvuudet `tools/kartta/requirements.txt`). Tuotos `puut.bin` (ONP3, `scripts/forest.gd`): latvusmallin
+   valtapuut ja metsissä aukkojen täydennys `tarkka.py`:n tapaan, lajit VMI 2023:sta (haetaan Funetista välimuistiin),
+   pihapuille ilman VMI-tietoa koivuvaltainen jakauma. Talot (1,5 m levennettynä), kadut, parkit, aukiot, laiturit,
+   rata ja vedet rajataan pois.
 
 Tuotos: `maasto.bin` (4 m ruudukko: maanpinta, vedenpinta ja maankäyttö; vesiruuduissa pohja 1,2 m pinnan alla,
 vedenpinta mallin tasoitetusta pinnasta, joten Ämmäkosken ja Koivukosken portaat ovat oikein), `kartta.json` (tiet,
@@ -168,6 +176,12 @@ paperikartta, 1 px = 1 m). 90-luvun tila: `DROP_BUILDINGS` (OSM-tunniste: syy) j
 Vanha linja-autoasema (purettu 2018) ei ole OSM:ssä: `bus_station()` laskee hallin pohjan (rakennus `-17`,
 `bus_station`) ja asfalttipihan (`parkings`, `"bus": 1`) Sammonkadun vinosta osuudesta ja tasoittaa pihan maaston
 korkeusmallin uudisrakennuskaivannon yli sovitettuun tasoon.
+Laserista (`laser_heights`): talon pisteet OSM-pohjan sisältä (0,75 m kavennettu, vain yksikaikuiset pulssit, jolloin
+puiden latvukset jäävät pois) TM35:stä paikalliseen kehykseen toisen asteen sovituksella. Rakennukselle `ez` (räystäs) ja
+`rz` (harja) N2000-korkeuksina, `lroof` (`flat`, `gable`, `hip` tai `unknown`, jos katto ei erotu: silloin vain
+räystäs laserista), `lridge` (harja 0 = pisimmän seinän suunta, 1 = poikki)
+ja `ln` (pisteitä). Harjakatto vaatii, että molemmat lappeet laskevat harjalta yhtä korkealta (porrastettu talo jää
+tasakatoksi).
 Tarkistuskuvat: `tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn` (`--vain=linja,julkisivu` rajaa kuvat).
 
 ### Hoikankankaan varuskunta (assets/kajaani/varuskunta.json)

@@ -191,6 +191,174 @@ def bus_station(d):
     return {"hall": hall, "yard": yard}
 
 
+# --- Talojen korkeudet laserkeilauksesta ----------------------------------------------------------------------
+# MML:n laserkeilausaineisto (automaattisesti luokiteltu, CC BY 4.0), Kajaani kesä 2020 (Swissphoto, harvennettu,
+# noin 0,6 pistettä/m2), ruudut Q5214D4, Q5214F2, Q5223C3 ja Q5223E1 Kapsin peilistä. Luokat: 2 maanpinta, 3–5
+# kasvillisuus korkeuden mukaan; katot ovat korkeusluokissa, joten talon pisteet poimitaan OSM-pohjan sisältä
+# (pohjaa kavennettu 0,75 m, ettei räystäs ja seinänvierustan puut sekoitu; vain yksikaikuiset pulssit, jolloin
+# puiden latvukset jäävät pois; alle 120 m2 talolla yli 9 m korkeus hylätään). Talolle lasketaan räystään ja harjan
+# korkeus (N2000, sama kuin korkeusmalli) ja kattotyyppi pelin _obb-kehyksessä (ax = pisimmän seinän suunta):
+# tasakatto, harjakatto tai aumakatto ja harjan suunta (0 = ax, 1 = ay); "unknown", jos katto ei erotu (vain räystäs).
+LASER_RES = 0.5  # rasterin ruutu (m)
+LASER_MIN_PTS = 6
+
+
+def obb(pts):
+    best, ang = 0.0, 0.0
+    for i in range(len(pts)):
+        ex, ez = pts[(i + 1) % len(pts)][0] - pts[i][0], pts[(i + 1) % len(pts)][1] - pts[i][1]
+        ln = math.hypot(ex, ez)
+        if ln > best:
+            best, ang = ln, math.atan2(ez, ex)
+    ax = (math.cos(ang), math.sin(ang))
+    ay = (-ax[1], ax[0])
+    us = [p[0] * ax[0] + p[1] * ax[1] for p in pts]
+    vs = [p[0] * ay[0] + p[1] * ay[1] for p in pts]
+    cu, cv = (min(us) + max(us)) / 2.0, (min(vs) + max(vs)) / 2.0
+    return {"c": (ax[0] * cu + ay[0] * cv, ax[1] * cu + ay[1] * cv), "ax": ax, "ay": ay,
+            "hx": (max(us) - min(us)) / 2.0, "hy": (max(vs) - min(vs)) / 2.0}
+
+
+def laser_heights(folder, buildings, bounds, ground_at):
+    import glob
+    import laspy
+    x0, z0, x1, z1 = bounds
+    # TM35 -> paikallinen: toisen asteen sovitus 9 x 9 pisteen verkosta (pelkkä affiininen jää 0,4 m, koska kehyksen
+    # pituusasteen mittakaava on vakio cos(lat0)).
+    src, dst = [], []
+    e0, n0 = tm35(LAT0, LON0)
+
+    def terms(e, n):
+        de, dn = (e - e0) / 1000.0, (n - n0) / 1000.0
+        return [np.ones_like(de), de, dn, de * de, de * dn, dn * dn]
+    for i in range(9):
+        for j in range(9):
+            x = x0 + (x1 - x0) * i / 8.0
+            z = z0 + (z1 - z0) * j / 8.0
+            lat = LAT0 - z / M_PER_DEG
+            lon = LON0 + x / (math.cos(LAT0 * math.pi / 180.0) * M_PER_DEG)
+            e, n = tm35(lat, lon)
+            src.append([float(t) for t in terms(np.float64(e), np.float64(n))])
+            dst.append((x, z))
+    A = np.array(src)
+    D = np.array(dst)
+    coef, res, *_ = np.linalg.lstsq(A, D, rcond=None)
+    err = float(np.abs(A @ coef - D).max())
+    xs, zs, hs = [], [], []
+    files = sorted(glob.glob(os.path.join(folder, "*.laz")))
+    for f in files:
+        las = laspy.read(f)
+        c = np.asarray(las.classification)
+        # Vain yksikaikuiset pulssit: katto palauttaa yhden kaiun, puu useita (luokassa 5 yksikaikuisia vain 19 %).
+        keep = (c != 2) & (c != 7) & (np.asarray(las.number_of_returns) == 1)
+        e = np.asarray(las.x)[keep]
+        n = np.asarray(las.y)[keep]
+        z = np.asarray(las.z)[keep]
+        loc = np.stack(terms(e, n), axis=1) @ coef
+        inb = (loc[:, 0] >= x0) & (loc[:, 0] < x1) & (loc[:, 1] >= z0) & (loc[:, 1] < z1)
+        xs.append(loc[inb, 0])
+        zs.append(loc[inb, 1])
+        hs.append(z[inb])
+    px_ = np.concatenate(xs)
+    pz_ = np.concatenate(zs)
+    ph_ = np.concatenate(hs)
+    print("laser: %d tiedostoa, %d muuta kuin maanpistettä alueella, sovitusvirhe %.3f m" % (len(files), len(px_), err))
+    # Talojen tunnisteet rasteriin (iso ensin, pienet päälle), reunat nollaan 0,75 m sisään.
+    W = int((x1 - x0) / LASER_RES) + 1
+    H = int((z1 - z0) / LASER_RES) + 1
+    img = Image.new("I", (W, H), 0)
+    dr = ImageDraw.Draw(img)
+    order = sorted(range(len(buildings)), key=lambda k: -abs(area(buildings[k]["pts"])))
+    for k in order:
+        q = [((p[0] - x0) / LASER_RES, (p[1] - z0) / LASER_RES) for p in buildings[k]["pts"]]
+        if len(q) >= 3:
+            dr.polygon(q, fill=k + 1)
+    for k in order:
+        q = [((p[0] - x0) / LASER_RES, (p[1] - z0) / LASER_RES) for p in buildings[k]["pts"]]
+        if len(q) >= 3:
+            dr.line(q + q[:1], fill=0, width=3)
+    ras = np.array(img, dtype=np.int32)
+    ix = ((px_ - x0) / LASER_RES).astype(np.int64)
+    iz = ((pz_ - z0) / LASER_RES).astype(np.int64)
+    bid = ras[np.clip(iz, 0, H - 1), np.clip(ix, 0, W - 1)]
+    sel = bid > 0
+    bid, px_, pz_, ph_ = bid[sel], px_[sel], pz_[sel], ph_[sel]
+    srt = np.argsort(bid, kind="stable")
+    bid, px_, pz_, ph_ = bid[srt], px_[srt], pz_[srt], ph_[srt]
+    cuts = np.flatnonzero(np.diff(bid)) + 1
+    starts = np.concatenate([[0], cuts])
+    ends = np.concatenate([cuts, [len(bid)]])
+    stats = {"flat": 0, "gable": 0, "hip": 0, "unknown": 0}
+    for s0, s1 in zip(starts, ends):
+        b = buildings[int(bid[s0]) - 1]
+        pts = b["pts"]
+        g = min(ground_at(p[0], p[1]) for p in pts)
+        z = ph_[s0:s1]
+        m = z > g + 1.5  # maata ja matalaa kasvillisuutta pois
+        if int(m.sum()) < LASER_MIN_PTS:
+            continue
+        x, zz, z = px_[s0:s1][m], pz_[s0:s1][m], z[m]
+        # Pieni talo ison vieressä tai puun alla saa naapurin katon tai latvuksen: korkeus ei kelpaa.
+        if abs(area(pts)) < 120.0 and float(np.percentile(z, 60)) - g > 9.0:
+            continue
+        o = obb(pts)
+        u = (x - o["c"][0]) * o["ax"][0] + (zz - o["c"][1]) * o["ax"][1]
+        v = (x - o["c"][0]) * o["ay"][0] + (zz - o["c"][1]) * o["ay"][1]
+        hx, hy = max(o["hx"], 1.0), max(o["hy"], 1.0)
+        top = float(np.percentile(z, 92))
+        # Harjan suunta: kumpi etäisyys keskilinjasta selittää korkeuden paremmin (korrelaatio -|v| vs -|u|).
+        def corr(t):
+            if t.std() < 1e-6 or z.std() < 1e-6:
+                return 0.0
+            return float(np.corrcoef(-t, z)[0, 1])
+        cv, cu = corr(np.abs(v) / hy), corr(np.abs(u) / hx)
+        ridge_ax = 0 if cv >= cu else 1
+        across, along = (np.abs(v), np.abs(u)) if ridge_ax == 0 else (np.abs(u), np.abs(v))
+        h_across, h_along = (hy, hx) if ridge_ax == 0 else (hx, hy)
+        eave_pts = z[across > h_across - 1.5]
+        eave = float(np.percentile(eave_pts, 30)) if len(eave_pts) >= 3 else float(np.percentile(z, 15))
+        ridge_pts = z[across < 1.2]
+        ridge = float(np.percentile(ridge_pts, 90)) if len(ridge_pts) >= 3 else top
+        rise = ridge - eave
+        # Harjakatto vain, jos molemmat lappeet laskevat harjalta ja ovat yhtä korkealla (porrastettu talo, jonka
+        # korkeampi osa on toisella puolella, korreloi myös, mutta vain toinen puoli laskee).
+        sx_ = v if ridge_ax == 0 else u
+        sym = False
+        fits = []
+        for side in (sx_ > 0.0, sx_ < 0.0):
+            msk = side & (np.abs(sx_) < h_across - 0.3)
+            if int(msk.sum()) >= 4 and float(np.ptp(np.abs(sx_[msk]))) > 1.0:
+                bb, aa = np.polyfit(np.abs(sx_[msk]), z[msk], 1)
+                fits.append((float(aa), float(bb)))
+        if len(fits) == 2:
+            sym = fits[0][1] < -0.08 and fits[1][1] < -0.08 and abs(fits[0][0] - fits[1][0]) < max(1.0, 0.6 * rise)
+        best = max(cv, cu)
+        roof = "flat"
+        need = 0.55 if h_across > 8.0 else 0.3  # leveä talo: harjan pitää selittää korkeus selvästi (monimuotoiset katot)
+        if sym and ((rise > 0.9 and best > need) or (rise > 0.45 and best > 0.6)):  # loiva katto: selvä korrelaatio
+            # Aumakatto: harjan päätyjen kohdalla katto on lähellä räystästä (harjakatossa päätykolmio on korkea).
+            endz = z[(along > h_along - 1.5) & (across < h_across * 0.35)]
+            roof = "gable"
+            if len(endz) >= 3 and float(np.median(endz)) < eave + 0.45 * rise:
+                roof = "hip"
+        if roof == "flat" and rise > 1.5 and best < 0.2:
+            # Epäselvä: korkeus ei laske harjalta (reunoille ulottuvat puut, liittyvä talo). Räystäs laserista,
+            # kattotyyppi pelin arviona.
+            roof = "unknown"
+            eave = float(np.percentile(z, 30))
+            ridge = float(np.percentile(z, 90))
+        elif roof == "flat":
+            eave = float(np.percentile(z, 60))  # porrastetussa talossa välikorkeus; tasakatolla laitteet eivät nosta
+            ridge = eave
+        stats[roof] += 1
+        b["ez"] = round(eave, 1)
+        b["rz"] = round(max(ridge, eave), 1)
+        b["lroof"] = roof
+        b["lridge"] = ridge_ax
+        b["ln"] = int(len(z))
+    print("laser: korkeus %d talolle / %d, katot %s" % (sum(stats.values()), len(buildings), stats))
+
+
 def area(p):
     a = 0.0
     for i in range(len(p)):
@@ -259,6 +427,7 @@ def main():
     ap.add_argument("--osm", required=True)
     ap.add_argument("--osm-lisa", nargs="*", default=[])
     ap.add_argument("--sheets", nargs="+", default=["Q5214D", "Q5214F", "Q5223C", "Q5223E"])
+    ap.add_argument("--laser", default="", help="kansio, jossa laserkeilauksen .laz-ruudut (talojen korkeudet)")
     a = ap.parse_args()
 
     d = Data()
@@ -479,6 +648,14 @@ def main():
         buildings.append({"id": BUS_ID, "type": "bus_station", "name": "Linja-autoasema", "levels": 1, "height": 0.0,
                           "roof": "flat", "amenity": "bus_station", "shop": "", "addr": "Sammonkatu 14", "pts": pl(bus["hall"])})
         parkings.append({"id": BUS_ID, "bus": 1, "pts": pl(bus["yard"] + bus["yard"][:1])})
+    if a.laser:
+        def ground_at(x, z):
+            fx = min(max((x - x0) / CELL, 0.0), nx - 1.001)
+            fz = min(max((z - z0) / CELL, 0.0), nz - 1.001)
+            i, j = int(fx), int(fz)
+            u, w = fx - i, fz - j
+            return float((ground[j, i] * (1 - u) + ground[j, i + 1] * u) * (1 - w) + (ground[j + 1, i] * (1 - u) + ground[j + 1, i + 1] * u) * w)
+        laser_heights(a.laser, [b for b in buildings if b["id"] != BUS_ID], (x0, z0, x1, z1), ground_at)
     # Puut ja nimetyt pisteet (nimiä ei näytetä peliin sellaisenaan: nykyiset liikkeet eivät ole 90-luvulta).
     trees, pois = [], []
     for nid, t in d.node_tag.items():
