@@ -39,7 +39,7 @@ const HELLO_ODOTTAA := "Joko? Kylmät Tervaportin K-Marketista. Mää ootan täs
 const HELLO_KYLMAT := "Kilisekö se kassi? Kuulosti kylmältä."
 const PYYNTO := "Kyytiä mää tarviin. Vie mut johonki, missä on lämmintä ja kylmää juotavaa. Mut kylmät ensin, en mää tyhjin käsin lähe. Tervaportin K-Marketista saa, ja yheksältä lähtee viimenen juna."
 const LAMPIMAT := "Noi sun repun kaljat on haaleeta lientä. Kylmät mää sanoin, suoraan kaupan kylmiöstä."
-const LAHE := "No niin! Laukku tarakalle ja mää taakse. Lämmintä ja kylmää... Uiton sauna Satamantien päässä, ois siinä."
+const LAHE := "No niin! Laukku tarakalle ja mää taakse. Lämmintä ja kylmää... Uiton sauna Uitontien päässä, ois siinä."
 const EI := "No mee sitte. Mää jäätyn tähän laiturille."
 const LINES := [
 	"Mää oon Helena. Kajaanista, ku tiedät sen paikan. Paperitehdas, linna ja kaks baaria.",
@@ -329,7 +329,7 @@ func _kyytiin() -> void:
 	_nayta(false)
 	game._talk_box.close()
 	game.tilat.first("helena_kyyti", 0.0)
-	game._show_message("Helena: \"%s\"\nHelena odottaa mopon takana: Uiton saunalle Sahanrantaan." % LAHE, 5.0)
+	game._show_message("Helena: \"%s\"\nHelena odottaa mopon takana: Uiton saunalle Uitontien päähän." % LAHE, 5.0)
 
 
 ## Mopo (jalan ollessa parkissa) enintään KYYTI_R:n päässä pelaajasta: Helena ei nouse kaukana olevan mopon taakse.

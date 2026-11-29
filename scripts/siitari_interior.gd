@@ -12,6 +12,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 
 const HALF := Vector2(8.0, 5.5)
@@ -302,13 +303,13 @@ func _process(delta: float) -> void:
 		if _singing > 0.0:
 			_singing -= delta
 			if _singing <= 0.0:
-				_singer.position = Vector3(2.0, 0, 3.4)
-				_singer.rotation.y = B.yaw_to(Vector3(0, 0, -1))
 				_singer.play("Sitting_Idle", 0.3)
+				_sit(_singer)
 				_screen.text = "KARAOKE\nValitse biisi"
 		elif _sing_t <= 0.0:
 			_sing_t = randf_range(25.0, 40.0)
 			_singing = 9.0
+			_singer.clear_ik()
 			_singer.position = Vector3(-6.0, 0.35, 3.0)
 			_singer.rotation.y = B.yaw_to(Vector3(1, 0, 0.3))
 			_singer.play("Idle_Talking", 0.3)
@@ -604,15 +605,25 @@ func _build_tables() -> void:
 ## Istuva hahmo tuolille (katse pöytään päin) törmäyksellä.
 func _seat(look: Dictionary, at: Vector3, face: Vector3) -> Node3D:
 	var c := Looks.make(self, look)
-	c.position = at + Vector3(0, 0.02, 0)
-	c.rotation.y = B.yaw_to(face)
 	c.play("Sitting_Idle", 0.0)
+	c.set_meta("seat", [at, face])
+	_sit(c)
 	var body := StaticBody3D.new()
 	body.position = at
 	body.add_child(B.capsule_shape(0.3, 1.4))
 	add_child(body)
 	_add_bubble(c)
 	return c
+
+
+## Istuja tuolille (istuimen yläpinta 0,48, lattia 0, meta "seat" = [tuolin keskikohta, katse]): lantio istuimelle hieman
+## keskeltä eteen ja jalat lattialle Pose-apujen avulla. Pelkkä Sitting_Idle tuolin keskellä jätti reidet 4 cm istuimen
+## sisään ja nilkat tuolin etujalkoihin (asennot c).
+func _sit(c: Node3D) -> void:
+	var at: Vector3 = c.get_meta("seat")[0]
+	var face: Vector3 = c.get_meta("seat")[1]
+	Pose.seat(c, face, at + face * 0.08 + Vector3(0, 0.48, 0))
+	Pose.feet_to_floor(c, at.y, face)
 
 
 func _add_bubble(c: Node3D) -> void:

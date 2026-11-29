@@ -49,6 +49,7 @@ godot --path . -- --shot=/polku/kuva.png --scene=<nimi> [--nohud]
 ```
 
 Kuvia ottavat testit tarvitsevat näytön (tai Xvfb:n); pelkkää logiikkaa voi ajaa `--headless`.
+`--scene=kranaatinheitin`: kertausharjoitus (`tools/testit/kranaatinheitin.gd`): aikaikkuna (viikonloppu, ilta, humala, kerran päivässä), johtaja (varustus, rooli, pystytys, väärä järjestys, väärä toisto ja KORJAA, haarukointi, tehoammunta, kolme maalia, tulos, palkka ja tehtävä), suuntaaja (toisto, ruuvit näppäimillä ja hienosäätö, liian aikainen VALMIS), rikkeet (LATAA, ei suojaimia, turvakulma), Esc, osuman johdonmukaisuus (K10), ruutuaika ja `Asento.solids` sekä kuvat `_krh_01_varustus` … `_krh_33_rike_turvakulma` ja `user://kranaatinheitin/krh_*_koottu.png`; `--shot=`.
 `--scene=kainuulista`: Gasthausin ruokalista (valinnat, nälän nollaus, köyhänä pois käytöstä).
 `--scene=kalalampi`: retkirunko ja Teeriniemen kalalampi (taksivalikko, matka, lupa, onkiminen, paluu ja kello; kuvat `_alue`, `_tiski`, `_ranta`, `_koho`, `_kirjolohi`, `_taimen`; `--shot=`).
 `--scene=matkaopas`: matkaopas B (`tools/testit/matkaopas.gd`: ei opasta, saaminen taksikuskilta kerran ja tallennus, tyhjä opas, osa kuultu, kaikki käyty: hinnat = taksivalikko ja leimat latauksen jälkeen, uusi rekisteririvi, Esc sekä O ja M oppaan kanssa; kuvat `_ei_opasta`, `_saatu`, `_tyhja_<aukeama>`, `_osa_<aukeama>`, `_kaikki_<aukeama>`, `_vertailu`, `_rajaus_sivu`, `_rajaus_leima`, `_rajaus_sisallys`; `--shot=`).
@@ -133,6 +134,9 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   `kajaani_maasto`, `kajaani_kadut`). Tila `in_kajaani`, kävelijä `on_foot.gd` (world = kajaani). Juna: `main.gd _juna_*`,
   välianimaatio `cutscene.gd train_ride`, veturi `train.gd build_diesel` (`loco = "diesel"`, myös Vaalassa: 90-luvulla
   rata oli sähköistämätön). Testit `--scene=kajaani_juna` ja `tools/testit/kajaani_kuvat.tscn`.
+  Hoikankankaan varuskunta on erillinen retkikartta (`scripts/retki_varuskunta.gd`, `assets/kajaani/varuskunta.json`,
+  leivonta `tools/kartta/varuskunta.py`) Kajaanin kehyksessä 1:1; taksi Kajaanin aseman tolpalta (`main.gd _varuskunta_*`,
+  tila `in_retki`, `_retki_id = "varuskunta"`), heitinpaikan E kutsuu `_start_kranaatinheitin`. Testi `--scene=varuskunta`.
 - Karttadata: mökin ja Vaalan tiet, rakennukset, metsät ja vedet OpenStreetMapista, korkeudet Maanmittauslaitoksen 2 m korkeusmallista (CC BY 4.0). Lähteet ja päivitysohjeet: `tools/kartta/LUEMINUT.md`.
 ## Päivittäiset tilat
 
@@ -158,9 +162,21 @@ yhden ruudun). Tarkistus: `tools/testit/asento.gd` (`seat_report` lantion rako, 
 kalusteen osien akselit; `report` raajojen rako pintaan). Testikohtaus: `-- --shot=x.png --scene=asennot --asento=<osa>`
 ajaa `tools/testit/asennot_<osa>.gd`:n (osa 0 = apujen oma kokeilu tuolilla; kuvat `user://asennot_<osa>/`). `asennot_b` pitää
 välianimaation auki testin ajan (`cutscene.gd test_hold`: `_end` odottaa ennen häivytystä ja `_props`in vapautusta).
-`asennot_h` (junan riisunta, Helenan mustat pitsialusvaatteet): `aja.sh --kiintea scene asennot --asento=h` (xvfb:llä ilman näyttöä)
-kuvaa pelikameralta riisunnan 10 vaihetta (`riisunta_*.png`) ja kaksi asentoa edestä/päädystä/ylhäältä (`helena_*_koottu.png`)
-rako- ja läpimenotarkistuksineen (`RISSUNTA asentovirheitä`); `--kohta=pitsi` kuvaa alusvaatteet edestä, sivulta, takaa ja lähikuvina.
+Osat: `0` (apujen kokeilu tuolilla), `c` (sisätilat: Kapteenin Kulma, Siitari, asema), `f` (mökki: Santtu kannolla ja
+laiturilla; Vaala: lavan ulkopöytä, yleisö, nuotio, pihabileet) ja `koti` (kolmiomittauksen kohtaukset `kolmio_kohtaus.gd`
+Vaalan kohteella: Katja ovella, Tero ja Timo lahjat käsissä, lahjat kuistin pöydällä, väärä ovi mummon kepin kanssa ja
+Katjan keittiöaamu; `Asento.solids` jokaiselle hahmolle ja käsien kuvat edestä, päädyistä ja ylhäältä,
+`koti_<tila>_<rivi>_<nimi>_koottu.png`). Aja `tools/testit/aja.sh --kiintea scene asennot --asento=<osa>`.
+Poistetut osat: `h` (junan riisunta; riisunta ja Helenan junakohtaus poistuivat 3d30b56:ssa, uusi `cutscene.train_ride(kohde,
+done)` on Vaalan ja Kajaanin välinen junamatka ilman Helenaa) ja `lapimenot` (`Seat.registry`-istumapaikat: kaikki `Seat.spot`-kalusteet
+olivat Saloisissa ja poistuivat a04b905:ssa, joten testi ei tarkistanut mitään; istujien läpimenot katetaan osissa `c` ja `f`
+`Asento.views`-tarkistuksella). Kirppis ja Saloisten kota poistuivat osasta `c` samasta syystä. Luvun 6 "koti"-kohde
+(Päivi ovella) poistui 3d30b56:ssa; samassa muutoksessa poistuivat vahingossa myös Vaalan ovi- ja aamukohtausten
+lavastukset (`_build_porch`, `_build_kitchen`, `_camera`), jolloin pelissä koputus näytti tyhjän ruudun. Ne on palautettu.
+Sisätilojen istujat (Kapteenin Kulma `raahe_interior.gd _sit`, Siitari `siitari_interior.gd _sit`, aseman penkki
+`station_interior.gd _build_people`) istutetaan `Pose.seat` + `Pose.feet_to_floor` (istuimen yläpinta 0,48, lattia 0):
+pelkkä `Sitting_Idle` tuolin keskellä jätti reidet 4 cm istuimen sisään ja nilkat tuolin jalkoihin (asennot c: 44 läpimenoa).
+Karaokelaulaja vapauttaa jalka-IK:n noustessaan (`clear_ik`) ja palaa omalle tuolilleen (meta `seat`).
 
 Asentotarkastuksen korjaukset (alkuperäiset istuma-asennot säilytetään, vain viat korjataan): mummojen polvien edestä pois
 irrallinen hameen levy (`mummot.gd`), uimarannan tuolit kohti vettä, selkänoja taakse ja rento asento (nilkat ristissä, kädet
@@ -191,10 +207,7 @@ varjostimen peili GDScriptinä (testit, `Pose.limb_points`): pidä kaavat samoin
 **Testit (kontaktit ja elastisuus):** `tools/testit/kontakti_a.tscn -- <kansio>` mittaa jalkapohjan rakoa, käsivarren rakoa reiteen ja
 vartalon rakoa pöydän reunaan, ja vertaa lopuksi Sinikkaa (`Looks.sinikka_bikini()`), hoikkaa ja kaljamahaa saman pöydän ääressä
 (`PAINUMA`, `POYTA`, `K12`, `K14` -rivit: rinta vs vatsa mm, vatsa hoikka vs kaljamaha, painuma nousun jälkeen 0). Läpimenotesti:
-`godot_jono.sh --path . -- --shot=x.png --nohud --scene=asennot --asento=lapimenot` (`tools/testit/asennot_lapimenot.gd`) käy läpi
-`Seat.registry`-paikat, ajaa jokaiselle istujalle `Asento.solids`, tarkistaa jalkapohjan (alin piste >= -0,005 m) ja pehmeän
-painuman jäännöksen (`KONTAKTI JÄÄ`, raja 1 mm yli painumarajan) ja kuvaa istujan ennen (painumat pois) ja jälkeen
-(`<tag>_ennen_koottu.png`, `<tag>_jalkeen_koottu.png`). Tulee 0 istujaa = testi ei tarkistanut mitään.
+`asennot_lapimenot` (`Seat.registry`-paikat) on poistettu: pelissä ei ole enää `Seat.spot`-kalusteita (ks. "Asennot ja kalusteet").
 
 **Kontaktit, jatko:** rento istuja pitää kädet sylissä (`Pose.hands_on_thighs(..., lap)`), hattu ja hiukset otetaan selkänojan mittaukseen
 (`Contact.head_extras`), portaiden jalat ojompana (`opts.jalat_ulos`, `Contact.place_foot` liu'uttaa jalan yhdelle askelmalle,
@@ -334,6 +347,18 @@ jälkikäsittelyskriptit on poistettu (`tools/vanhat/`).
   Vaalaa (sahanranta, satama, uittorinne, valentinvaala, vaalakierros), siirtävät mopon Vaalaan ja aktivoivat kartan.
 - **Tarkistuskuva datasta** ilman peliä: maankäyttö, tiet, talot ja kohteet kuvaksi (kehittäjän oma skripti; peli:
   `--scene=kaksikarttaa`).
+- **Zabukin liittymät** (`vaala.gd _road_link`): vanhan datan tienimet (Vaalantie, Torintie); jos nimettyä tietä ei ole
+  30 m:n sisällä (1:1-datassa ei ole Torintietä), liittymä tehdään lähimpään ajotiehen (ei kevyen liikenteen väylä), ja
+  jos sitäkään ei ole, liittymä jää pois (ennen `best = INF` ja ääretön monikulmio parkkeihin).
+- **Asema ajoalueelta pois:** asemarakennuksen malli (pohjan obb) lisätään `_bld_polys`-listaan (`_build_station`), koska
+  rakennussilmukka ohittaa `station_id`:n; ennen ajoalue jatkui aseman läpi ja mopo juuttui seinään.
+- **Testit 1:1-Vaalassa** (`vaala_ajo.gd`): `--ajo=tiet` asettaa kellon 12:een jokaisen viivan alussa. Ajo kestää
+  aikaskaalalla 6 n. 18 pelituntia, ja klo 2 nukahdus (`main.gd _pass_out`) vei pelaajan Neittävän kartalle; sen jälkeen
+  Vaalan viivat ajettiin Neittävän kartalla, jonka `reach_clamp` työnsi mopon oikean alueen kulmaan (900, -2200), ja ajo
+  päättyi aikarajaan. Kartan vaihto kesken testin kirjataan viaksi ja palautetaan. `--ajo=kohteet`: reittihaku ei kulje
+  puunrunkojen (forest.gd, törmäävät puut) 1,2 m:n sisältä: tien ja rinnakkaisen pyörätien välissä on katupuita ajoalueen
+  sisällä, ja reitti kulki niiden läpi (K-Market, apteekki, urheilutalo). `vaala_raja.gd` hakee 1:1-lähdöt myös sivuteiden
+  päistä (taajaman reunat), koska päätieltä löytyi kuiva suora linja vyöhykkeen yli vain lavalta.
 
 ## Vaalan reitin vyöhyke (150 m)
 

@@ -169,3 +169,15 @@ Vanha linja-autoasema (purettu 2018) ei ole OSM:ssä: `bus_station()` laskee hal
 `bus_station`) ja asfalttipihan (`parkings`, `"bus": 1`) Sammonkadun vinosta osuudesta ja tasoittaa pihan maaston
 korkeusmallin uudisrakennuskaivannon yli sovitettuun tasoon.
 Tarkistuskuvat: `tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn` (`--vain=linja,julkisivu` rajaa kuvat).
+
+### Hoikankankaan varuskunta (assets/kajaani/varuskunta.json)
+
+Kainuun prikaatin varuskunta (Prikaatintie 97, OSM way 26309074) on Kajaanin kartan eteläpuolella, joten se on oma
+retkikartta samassa kehyksessä (origo Kajaanin asema). Ajo (venv, numpy ja tifffile):
+
+1. OSM-ote `https://api.openstreetmap.org/api/0.6/map?bbox=27.690,64.184,27.735,64.207`.
+2. Korkeusmallilehti Q5214D (E 530000–536000, N 7116000–7122000) Kapsin peilistä.
+3. `venv/bin/python tools/kartta/varuskunta.py --lehdet <kansio> --osm hoikka.osm`
+
+Tuotos: maanpinta 8 m ruudukkona (`h`, metrejä alueen alimmasta kohdasta, N2000-taso `base_n2000`), tiet, rakennukset,
+alueet (kentät, nurmet, metsät), aidat ja portit. 90-luvun tila: `DROP` (Kasarmi 5, 1998) ja `start_date` > 1999 pois.

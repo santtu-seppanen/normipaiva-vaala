@@ -6,6 +6,7 @@ extends Node
 ## godot --headless --path . -- --shot=x.png --scene=vaala_ajo [--ajo=tiet|kohteet|juna]
 
 const TIME_SCALE := 6.0
+const Forest := preload("res://scripts/forest.gd")
 
 var main: Node3D
 var vl: Node3D
@@ -49,6 +50,7 @@ func run() -> void:
 		trip.set_world("vaala")
 		trip.raja_kielto = func() -> String: return "vaala_ajo: ajot pysyvät Vaalan kartalla"
 		trip.raja_esto.connect(func() -> void: _estot += 1)
+		_remove_movers(vl)
 	if only.begins_with("kuva:"):
 		# Kuvat kohdasta x,z (ikkunallinen ajo): ylhäältä ja viistosti.
 		var q := only.substr(5).split(",")
@@ -403,6 +405,21 @@ func _roads() -> void:
 		if a.begins_with("--kohdat="):
 			for q in a.substr(9).split(";"):
 				spots.append(Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1))))
+	if vl == trip.vaala:
+		# Sivutiet katkaistaan 15 m ennen paluuviivaa kuten päätie (mopo_trip.gd _raja_line: 260 m molemmin puolin
+		# päätietä, jottei viivaa kierretä): sen takana on pelissä matka Neittävälle (välianimaatio). 1:1-datassa
+		# Rimpitie ylittää viivan 181 m päätiestä (6963, -5245), ja testin kielto käännytti mopon siinä (JUMI).
+		var cut: Array = []
+		for ln in lines:
+			if ln[0] == "reitti mökille" or ln[0] == "reitti Siitarille":
+				cut.append(ln)
+				continue
+			var runs := _before_paluu(_resample(ln[1], 2.0))
+			if runs.size() != 1 or (runs[0] as PackedVector2Array).size() < _resample(ln[1], 2.0).size():
+				print("AJO %-48s katkaistu paluuviivalle: %d pätkää Vaalan puolella" % [ln[0], runs.size()])
+			for run in runs:
+				cut.append([ln[0], run])
+		lines = cut
 	for ln in lines:
 		var pts: PackedVector2Array = _resample(ln[1], 2.0)
 		if pts.size() < 3:
@@ -430,11 +447,15 @@ func _roads() -> void:
 
 ## Mopomatkan alku pihasta Kaisuantietä Uutelanperäntielle (reitin 60 ensimmäistä näytettä) ja mökin OSM-tiet kävelyalueella:
 ## kaikki ajetaan päästä päähän (kartalla näkyvät tiet ovat ajettavia).
-## Poistaa pelin liikkuvat esteet (kauppa-auto pysähdyspaikallaan Kaisuantiellä): ne tukkisivat testiajon satunnaisesti.
+## Poistaa pelin liikkuvat esteet (kauppa-auto pysähdyspaikallaan Kaisuantiellä, Vaalan kävelevät kyläläiset): ne tukkisivat
+## testiajon satunnaisesti (kyläläinen asematiellä: törmäys, ei tien vika).
 func _remove_movers(n: Node) -> void:
 	for c in n.get_children():
 		var sc: Script = c.get_script()
-		if sc != null and sc.resource_path.ends_with("kauppa_auto.gd"):
+		if sc != null and sc.resource_path.ends_with("villager.gd"):
+			c.process_mode = Node.PROCESS_MODE_DISABLED  # main.gd viittaa kyläläisiin (kolmio): ei vapauteta, törmäys pois
+			c.visible = false
+		elif sc != null and sc.resource_path.ends_with("kauppa_auto.gd"):
 			c.queue_free()
 		else:
 			_remove_movers(c)
@@ -537,7 +558,8 @@ func _targets() -> void:
 		var issues: Array = res.issues
 		var ok: bool = issues.is_empty() and miss < (16.0 if walk else 7.5)
 		print("AJO kohde %-14s %5.0f m  huippu %3d km/h  perillä %4.1f m  %s" % [g[0], res.len, roundi(res.top * 3.6), miss,
-			"OK" if ok else ", ".join(issues + (["jäi %.1f m päähän" % miss] if miss >= (16.0 if walk else 7.5) else []))])
+			"OK" if ok else ", ".join(issues + (["jäi %.1f m päähän" % miss] if miss >= (16.0 if walk else 7.5) else [])) +
+			" [kohde (%.1f, %.1f), mopo (%.1f, %.1f), reitin pää (%.1f, %.1f)]" % [at.x, at.z, end.x, end.y, tail[-1].x, tail[-1].y]])
 		if miss >= (16.0 if walk else 7.5):
 			_bad("kohde %s: mopo jäi %.1f m päähän" % [g[0], miss])
 
@@ -562,6 +584,27 @@ func _dijkstra(from: Vector2) -> Array:
 					if drive[id + dj * nx + di] == 0:
 						edge = maxi(edge, 3 - maxi(absi(di), absi(dj)))
 			cost[id] = 1 + edge * 3
+	# Puiden rungot (forest.gd: törmäyskapseli, kun puu on vähintään MIN_COLLIDE_H) eivät ole reittiä: 1:1-datassa tien ja
+	# rinnakkaisen pyörätien välissä on katupuita ajoalueen sisällä (ruudukon pyöristys), ja reitti kulki niiden läpi
+	# (kohteet kmarket, apteekki, urheilutalo: törmäys tai JUMI kapseliin).
+	for f in vl.find_children("*", "Node3D", true, false):
+		if f.get_script() != Forest:
+			continue
+		var a: PackedFloat32Array = f.data_a
+		for t in a.size() / 4:
+			if a[t * 4 + 3] < Forest.MIN_COLLIDE_H or a[t * 4 + 1] < -500.0:
+				continue
+			var tp := Vector2(a[t * 4], a[t * 4 + 2])
+			var tc := DRIVE_cell(tp)
+			if tc < 0:
+				continue
+			for dj in [-1, 0, 1]:
+				for di in [-1, 0, 1]:
+					var id: int = tc + dj * nx + di
+					# 1,2 m: runko 0,22 m + mopon puolileveys n. 0,4 m + varaa; 1,5 m sulki K-Marketin pankkiautomaatin
+					# (puut 2,7-3,5 m automaatista) yli 7,5 m:n päähän.
+					if id >= 0 and id < n and _cell_pos(id).distance_to(tp) < 1.2:
+						cost[id] = 0
 	var d := PackedInt32Array()
 	d.resize(n)
 	d.fill(0x7fffffff)
@@ -659,7 +702,10 @@ func _path_to(dist: Array, cell: int) -> PackedVector2Array:
 			var q := clampi(k + o, 0, out.size() - 1)
 			acc += out[q]
 			cnt += 1
-		sm.append(acc / cnt)
+		# Keskiarvo ei saa oikaista kulmaa ajoalueen ulkopuolelle (aseman päädyn ohi kulkeva kapea polku laiturille:
+		# oikaistu piste oli aseman pohjalla, ja mopo pysähtyi reunaan nokka edellä, kohde laituri JUMI).
+		var smq := acc / cnt
+		sm.append(smq if vl.drivable(smq.x, smq.y) else out[k])
 	return sm
 
 
@@ -702,6 +748,26 @@ func _before_b(runs: Array) -> Array:
 			cur.append(m)
 		if cur.size() > 1:
 			out.append(cur)
+	return out
+
+
+## Vaalan kartan viivan pätkät paluuviivan (trip._raja_line) Vaalan puolelta: pisteet, jotka ovat alle 15 m viivasta
+## ulospäin tai sen takana viivan pituuden (+15 m) kohdalla, jäävät pois.
+func _before_paluu(pts: PackedVector2Array) -> Array:
+	var ln: Array = trip._raja_line()
+	var c: Vector2 = ln[0]
+	var n: Vector2 = ln[1]
+	var out: Array = []
+	var cur := PackedVector2Array()
+	for q in pts:
+		if (q - c).dot(n) > -15.0 and absf((q - c).cross(n)) < float(ln[2]) + 15.0:
+			if cur.size() > 1:
+				out.append(cur)
+			cur = PackedVector2Array()
+			continue
+		cur.append(q)
+	if cur.size() > 1:
+		out.append(cur)
 	return out
 
 
@@ -754,11 +820,19 @@ func _resume_quiet() -> void:
 func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionary:
 	if mp.process_mode == Node.PROCESS_MODE_DISABLED:
 		_resume_quiet()  # edellinen ajo päättyi mökin pihaan (stop)
+	# Kello keskipäivään joka viivalla: tiet-ajo kestää aikaskaalalla 6 n. 18 pelitunnin verran, ja klo 2 nukahdus
+	# (main.gd _pass_out) vei pelaajan Neittävän kartalle. Sen jälkeen Vaalan viivat ajettiin Neittävän kartalla, jonka
+	# reach_clamp työnsi mopon oikean alueen kulmaan (900, -2200) (viivan 206 jälkeen kaikki eksyivät ja ajo aikarajaan).
+	main.clock_min = 12.0 * 60.0
+	if trip.world != vl:
+		_bad("%s: kartta vaihtui kesken testin (%s), palautetaan" % [name, trip.alue])
+		trip.set_world("vaala" if vl == trip.vaala else "neittava")
 	var cum := PackedFloat32Array([0.0])
 	for k in range(1, pts.size()):
 		cum.append(cum[k - 1] + pts[k].distance_to(pts[k - 1]))
 	var total := cum[cum.size() - 1]
-	print("AJOTILA %s car=%s boost=%s scale=%s tps=%s fallen=%s" % [name, mp.car, mp.boost, Engine.time_scale, Engine.physics_ticks_per_second, mp.fallen])
+	print("AJOTILA %s car=%s boost=%s scale=%s tps=%s fallen=%s alue=%s alku=%s" % [name, mp.car, mp.boost, Engine.time_scale,
+		Engine.physics_ticks_per_second, mp.fallen, trip.alue, pts[0]])
 	_place(pts[0], pts[1] - pts[0])
 	for i in 3:
 		await get_tree().physics_frame
@@ -770,8 +844,14 @@ func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionar
 	var issues: Array[String] = []
 	var noted := {}
 	var limit := total / 4.0 + 30.0
+	var st0: String = main.state
+	if st0 != "ulkona":
+		print("AJOTILA %s: pelin tila jo %s ennen ajoa" % [name, st0])
 	while t < limit:
 		await get_tree().physics_frame
+		if main.state != st0:
+			print("AJOTILA %s: pelin tila %s -> %s @(%.0f, %.0f) %.1f s" % [name, st0, main.state, mp.position.x, mp.position.z, t])
+			st0 = main.state
 		if mp.process_mode == Node.PROCESS_MODE_DISABLED:
 			_resume_quiet()  # ajo palasi kävelyalueelle: matka päättyi itsestään, jatketaan testiä
 		var dt := 1.0 / 60.0
@@ -852,7 +932,7 @@ func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionar
 			issues.append("reuna @%s" % cell)
 		if lateral > 9.0 and not noted.has("lat" + cell):
 			noted["lat" + cell] = true
-			issues.append("eksyi %.0f m @%s" % [lateral, cell])
+			issues.append("eksyi %.0f m @%s (kartta %s)" % [lateral, cell, trip.alue])
 		if stall_t > 4.0 and not to_end and at_end:
 			break  # perillä: tien päähän pysähtyminen
 		if stall_t > 4.0 and not (to_end and total - s < 6.0):  # reitin päässä pysähtyminen on perillä olo, ei jumi
@@ -860,8 +940,9 @@ func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionar
 			issues.append("JUMI (%.1f, %.1f) %.0f/%.0f m, edessä ajettava %s, koodi %d, kaltevuus %.2f" % [p.x, p.y, s, total,
 				vl.drivable(ahead.x, ahead.y), vl.drive_code(Vector3(ahead.x, 0, ahead.y)),
 				(vl.h(ahead.x, ahead.y) - vl.h(p.x, p.y)) / 2.0])
-			issues[issues.size() - 1] += " [kaatunut %s, ohjaus %s, käytössä %s, matka aktiivinen %s, vauhti %.1f, autopilotti %s]" % [
-				mp.fallen, mp.controls_enabled, mp.process_mode != Node.PROCESS_MODE_DISABLED, trip.active, mp.speed, mp.autopilot]
+			issues[issues.size() - 1] += " [kaatunut %s, ohjaus %s, käytössä %s, matka aktiivinen %s, vauhti %.1f, autopilotti %s, kohdalla ajettava %s, mopon kartta oikea %s, humala %.2f, tila %s, ratsia %s, kello %.0f]" % [
+				mp.fallen, mp.controls_enabled, mp.process_mode != Node.PROCESS_MODE_DISABLED, trip.active, mp.speed, mp.autopilot,
+				vl.drivable(p.x, p.y), mp.vaala == vl, mp.drunk, main.state, is_instance_valid(main._ratsia), main.clock_min]
 			for c in mp.get_slide_collision_count():
 				var cc := mp.get_slide_collision(c)
 				var who2 := cc.get_collider()

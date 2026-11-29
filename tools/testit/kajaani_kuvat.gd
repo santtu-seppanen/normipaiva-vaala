@@ -177,6 +177,31 @@ func _run() -> void:
 				["linja_grilli_luukku", Vector3(1.2, 2.1, 9.6), Vector3(-0.6, 1.9, 5.8), 50.0],
 				["linja_ylha", Vector3(0, 75, 28), Vector3(0, 0, 24), 55.0]]:
 			shots.append([sh[0], lx * (sh[1] as Vector3), lx * (sh[2] as Vector3), sh[3]])
+	# Kirkko kolmesta kulmasta lähempää (pääty ja torni, sivulaiva, ylhäältä) ja jääkärimuistomerkki lähikuvana.
+	var kc: Vector3 = k.spots["kirkko"][0]
+	var kb: Dictionary = k._bld(k.CHURCH_ID)
+	var kcen := Vector3.ZERO
+	for q in kb.pts:
+		kcen += Vector3(q[0], 0, q[1]) / float(kb.pts.size())
+	var kdir := (kcen - Vector3(kc.x, 0, kc.z)).normalized()  # pääovelta kirkon keskelle (pituussuunta)
+	var kside := kdir.cross(Vector3.UP)
+	var ky: float = k.h(kcen.x, kcen.z)
+	var kp1 := kcen - kdir * 45.0 + kside * 18.0
+	shots.append(["kirkko_paaty", Vector3(kp1.x, ky + 3.0, kp1.z), Vector3(kcen.x, ky + 12.0, kcen.z) - kdir * 12.0, 60.0])
+	var kp2 := kcen + kside * 40.0 + kdir * 5.0
+	shots.append(["kirkko_sivu", Vector3(kp2.x, ky + 4.0, kp2.z), Vector3(kcen.x, ky + 10.0, kcen.z), 60.0])
+	var kp3 := kcen - kside * 30.0 - kdir * 35.0
+	shots.append(["kirkko_ylhaalta", Vector3(kp3.x, ky + 45.0, kp3.z), Vector3(kcen.x, ky + 5.0, kcen.z), 55.0])
+	var kp4 := kcen - kdir * 34.0 - kside * 7.0
+	shots.append(["kirkko_ovet", Vector3(kp4.x, ky + 2.0, kp4.z), Vector3(kcen.x, ky + 4.0, kcen.z) - kdir * 20.0, 55.0])
+	var jp: Vector2 = k._poi("Jääkärimuistomerkki")
+	if jp != Vector2.INF:
+		var js: Vector2 = k.nearest_street(jp, false)[0]
+		var jd := (js - jp).normalized() if js.distance_to(jp) > 0.5 else Vector2(0, 1)
+		var jc := jp + jd * 6.0
+		shots.append(["jaakari_lahi", Vector3(jc.x, k.h(jc.x, jc.y) + 2.4, jc.y), Vector3(jp.x, k.h(jp.x, jp.y) + 2.6, jp.y), 45.0])
+		var jc2 := jp + jd.rotated(1.2) * 6.0
+		shots.append(["jaakari_sivu", Vector3(jc2.x, k.h(jc2.x, jc2.y) + 2.4, jc2.y), Vector3(jp.x, k.h(jp.x, jp.y) + 2.6, jp.y), 45.0])
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])

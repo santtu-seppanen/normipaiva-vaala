@@ -4722,6 +4722,13 @@ func _build_station() -> void:
 	root.basis = Basis.looking_at(Vector3(back.x, 0, back.y), Vector3.UP)  # -Z laiturille, X radan suuntaan
 	add_child(root)
 	var sdoors: Dictionary = StationBuild.build(root, L, D, 4.0, "Vaala", 0.0, 0.0)
+	# Pohja ajoalueen ulkopuolelle (_clear_buildings): rakennussilmukka ohittaa aseman (station_id), joten ilman tätä
+	# ajoalue jatkui asemarakennuksen läpi ja mopo juuttui sen seinään (vaala_ajo kohde laituri, 1:1-data). Malli on
+	# pohjan ympäröivän suorakaiteen (obb) kokoinen, joten pois otetaan suorakaide.
+	var sq := PackedVector2Array()
+	for k in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		sq.append(c + (obb.ax as Vector2) * k.x * ((obb.size as Vector2).x / 2.0 + 0.1) + (obb.ay as Vector2) * k.y * ((obb.size as Vector2).y / 2.0 + 0.1))
+	_bld_polys.append(sq)
 	var white := Color(0.95, 0.94, 0.9)
 	var dp := Vector2(st.door[0], st.door[1])
 	var dout := Vector3(st.out[0], 0, st.out[1])
@@ -5792,7 +5799,9 @@ func _build_zabuki_lot() -> void:
 	# Liittymät: [paikka (u, v) pihalla, tie, leveys].
 	for l: Array in [[Vector2(-6.0, 17.0), "Vaalantie", 6.5], [Vector2(15.0, 17.0), "Vaalantie", 6.5],
 			[Vector2(-24.0, -23.0), "Torintie", 7.0], [Vector2(-24.0, 5.0), "Torintie", 7.0]]:
-		rects.append(_road_link(st, q.call(l[0].x, l[0].y), l[1], l[2]))
+		var link := _road_link(st, q.call(l[0].x, l[0].y), l[1], l[2])
+		if not link.is_empty():
+			rects.append(link)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = _surf_mat("asphalt")
@@ -5824,15 +5833,27 @@ func _build_zabuki_lot() -> void:
 
 ## Liittymä: asfalttikaista pisteestä a (pihalla) lähimmän tien (nimi) asfaltin reunaan, leveys w. Palauttaa kaistan
 ## nelikulmion (ajoalue). Kaista päättyy asfaltin reunan sisäpuolelle (0,3 m limitys), joten saumaa ei jää.
+## Nimetty tie yli ROAD_LINK_MAX m päässä tai puuttuu (1:1-datassa ei ole Torintietä): lähin ajotie (ei kevyen liikenteen
+## väylä); jos sitäkään ei ole, liittymää ei tehdä (tyhjä).
+const ROAD_LINK_MAX := 30.0
+const ROAD_LINK_FOOT := ["footway", "path", "cycleway", "pedestrian", "steps", "bridleway"]
+
+
 func _road_link(st: SurfaceTool, a: Vector2, road_name: String, w: float) -> PackedVector2Array:
 	var best := Vector2.INF
-	for r in data.side_roads:
-		if r.name != road_name or r.kind == "rail":
-			continue
-		for k in r.pts.size() - 1:
-			var p := Geometry2D.get_closest_point_to_segment(a, Vector2(r.pts[k][0], r.pts[k][1]), Vector2(r.pts[k + 1][0], r.pts[k + 1][1]))
-			if best == Vector2.INF or p.distance_to(a) < best.distance_to(a):
-				best = p
+	for any in [false, true]:
+		for r in data.side_roads:
+			if r.kind == "rail" or (r.name != road_name if not any else str(r.get("hw", "")) in ROAD_LINK_FOOT):
+				continue
+			for k in r.pts.size() - 1:
+				var p := Geometry2D.get_closest_point_to_segment(a, Vector2(r.pts[k][0], r.pts[k][1]), Vector2(r.pts[k + 1][0], r.pts[k + 1][1]))
+				if best == Vector2.INF or p.distance_to(a) < best.distance_to(a):
+					best = p
+		if best != Vector2.INF and best.distance_to(a) <= ROAD_LINK_MAX:
+			break
+		best = Vector2.INF
+	if best == Vector2.INF or best.distance_to(a) < 0.5:
+		return PackedVector2Array()
 	var n := (a - best).normalized()
 	var b := best + n * (ROAD_HALF - 0.3)
 	_ribbon(st, PackedVector2Array([a, b]), w / 2.0, LIFT_ASPHALT)

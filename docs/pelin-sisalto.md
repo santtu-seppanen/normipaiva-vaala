@@ -120,8 +120,8 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   biisejä ja ysäreitä; väärä biisi suututtaa jätkät tai hedelmäpelin miehen. Hotellissa voi yöpyä.
 - **Karaoke (Frets on Fire -näppäily):** Siitarin ja Kapteenin Kellarin karaokessa kappale valitaan ennen laulua (W/S ja E);
   nuotit tulevat A S K L -näppäimillä tai nuolilla.
-- **Zabuki ja tori:** Siitarin ohi liikenneympyrästä vasemmalle Torintie vie torille (Zabuki: olut ja hampurilaiset, mopopojat,
-  Pakoputki-Pete) ja oikealle Aseman piha asemalle. Siitaria vastapäätä on Gasthaus (yöpyminen 10 €, aamukahvi kuuluu
+- **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki torin eteläreunan pikkurakennuksessa: olut ja
+  hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Siitaria vastapäätä on Gasthaus (yöpyminen 10 €, aamukahvi kuuluu
   hintaan; emäntä vihjaa seuraavista paikoista). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.
 - **Kiihdytys:** Zabukin pihan mopopojat haastavat kiihdytykseen Vaalantien suoralla (Tunturi-Jani 5 € tai Pakoputki-Pete
   20 €); kolme punaista, vihreä ja ajo.
@@ -137,7 +137,7 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   rahakätkön paikka (merkki minikarttaan; radan varressa pölkkypinon alla on 100 €). Junat eivät enää vie minnekään
   ("Ei vuoroja"), mutta laiturille pääsee ja siellä voi katsella ohikulkevia junia. Aseman vieressä on vanha
   makasiini (Rasvanappi, ks. alla).
-- **Apteekki:** Satamantien varrella radan jälkeen (vihreä APTEEKKI-kyltti). Tiskiltä saa käsikauppalääkkeitä (Burana,
+- **Apteekki:** Sahanrannantien ja Vaalankurkuntien kulmassa (vihreä APTEEKKI-kyltti). Tiskiltä saa käsikauppalääkkeitä (Burana,
   Panadol ym.), ja takaovesta (teräsovi kurkistusluukulla) myydään reseptilääkkeitä ilman reseptiä (Oksikodoni 249 €,
   Pervitiini 199 €), kun luukulle koputtaa ja hoitaja on paikalla. Apteekin vieressä on klaffipöytä (ks. Huumekauppa).
 - **Vaalan Karhun urheilutalo (Niskantie 2 / Kolehmaisentie 12):** keskustan luoteisreunalla Niskantien varrella (OSM:ssä
@@ -153,11 +153,12 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   Gasthaus, K-Market, kunnantalo, kirkko, apteekki) pysyvät suunnitelluilla paikoillaan; joen ylitys ja itäranta portille
   ovat edelleen tiivistettyjä, joten terveysasema on siirretty sillan taakse. Tiivistys on muuten vain mökiltä Vaalaan
   johtava tie.
-- **Kunnantalo, kirkko ja koulu:** kunnantalo on Vaalantien jatkeella Siitarin vieressä, ja kirkko on Torintien päässä
-  (valkoinen puukirkko, jyrkkä tumma katto). Satamantie on kapea asfalttikatu, ja Satamantien alikulku kulkee radan alta.
+- **Kunnantalo, kirkko ja koulu:** kunnantalo on Vaalantien ja Ratatien välissä Siitarin kaakkoispuolella, ja kirkko
+  Järvikyläntien varrella (valkoinen seurakuntakeskus, kirkkosali ja kellotapuli). Vaalantie alittaa radan keskustan
+  länsipuolella (alikulku).
 - **Lama:** Siitarin lounaispuolella on työvoimatoimisto, jonka ovella jonottaa kuusi ihmistä ("Sahalta..."): aamulla 8–12
   kesäduuni (rantojen siivous 4 h, 28 €).
-- **Satama ja Sahanranta:** Satamantie (sora) vie satamaan ja Uiton saunalle (hirsisauna Oulujoen uiton jäljiltä, löylyt ja
+- **Satama ja Sahanranta:** Sahanrannantie vie satamaan ja Uitontie Uiton saunalle (hirsisauna Oulujoen uiton jäljiltä, löylyt ja
   uinti välianimaationa). Satamassa laiturin juuressa E ajaa **muskeliveneen** vesille: W/S kaasu (huippu n. 60 km/h),
   A/D ohjaa, E nousee laiturille (aja ensin laiturin viereen ja hidasta). Vene pysyy vedessä ja pysähtyy kartan reunalle.
   Sahanrannan teiden varrella on pientaloja, aittoja ja rantamökkejä.
@@ -206,8 +207,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kaksivärinen verhous (tummanoliivinruskea laudoitus, keltaokrat suomupaanuvyöt), punainen konesaumattu peltikatto
   koristekaitein ja tiilipiipuin, keskipäädyt kadulle ja laiturille, kadun puolella pyöreä erkkeritorni kartiokatolla,
   matalammat siivet, valkoiset ruudutetut ikkunat, punaiset pariovet betoniportain ja putkikaitein, pyöreä kello ja
-  kyltti KAJAANI. Ei laiturikatosta: matala asfalttilaituri, puomivalaisimet, penkit, kukka-astiat ja pieni koju;
-  kadun puolella kaksihaarainen valaisinpylväs ja polkupyöriä. Asemanbaarin kyltti. Kaksi laituria OSM:n mukaan.
+  kyltti KAJAANI (oven yllä molemmin puolin, iso fontti; saapuessa katse aseman keskelle). Ei laiturikatosta: matala asfalttilaituri, puomivalaisimet, penkit, kukka-astiat ja pieni koju;
+  kadun puolella kaksihaarainen valaisinpylväs (sivussa, ei kyltin edessä) ja polkupyöriä. Asemanbaarin kyltti. Kaksi laituria OSM:n mukaan.
 - **Kauppatori kesälauantaina:** 90-luvun torikuvia ei löytynyt (Finna ei ollut haettavissa), mutta tori kunnostettiin
   1976 ja seuraavan kerran vasta 2025, joten asu on kaupungin yleissuunnitelman 2011 kuvista ja torikuvauksista:
   keskellä asfaltti valkoisin pysäköintiviivoin ja asiakkaiden autoja, reunoilla nupukiveys, korkeat mastovalaisimet,
@@ -222,15 +223,17 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Suuri aika eli Kekkosen muistomerkki (Kauhanen 1990, 8 m pronssikartio ja kierteinen nauha, tiilikiveys ja penkit),
   vapaussodan muistomerkki (1921, graniittipaasi ja ristikkäiset kiväärit), Hyvästijättö (Manninen 1955, sotilas ja
   polvistuva, punainen graniitti) sekä Pirttijärven (1997) ja Karjalaan jääneiden (1995) laatat, veteraanimuistomerkki
-  (Vähämaa 1990, aaltoileva graniittilippu siniristein), jääkärimuistomerkki (Seppänen 1983, kaksi jääkäriä punaisella
-  järkäleellä), Saattue (Hutri, seitsemän pronssikurkea), Konstruktio 92 (Kujasalo 1992, mustavalkoiset palkit),
+  (Vähämaa 1990, aaltoileva graniittilippu siniristein), jääkärimuistomerkki (Seppänen 1983, Commons-kuvan
+  mukaan: harmaa jalusta, kaksi punagraniittipaatta ketjuineen, välissä alaspäin osoittava harmaa kolmiolaatta tekstein ja
+  jääkäriristein, päällä kaksi pronssijääkäriä), Saattue (Hutri, seitsemän pronssikurkea), Konstruktio 92 (Kujasalo 1992, mustavalkoiset palkit),
   Hiljaiset päivät II (Kivijärvi 1985, 90-luvulla Kainuun museon pihalla), Unkarilaisten ääni (Krupiczer 1991, kaksi
   10 m tammipylvästä ja kello), Kekkosreliefit (1975 ja 1980) ja Evakkokivi (1991). Hahmot ovat oikeita 3D-hahmoja
   pronssin värein. 2000-luvun teokset (Porapoika, Puunkaatoon, Sotilaspojat, Heikki Savolainen, Herman Renfors,
   Fieandt, Aurinkokello, Kainuun Ukko, Uuden ajan muistomerkki) puuttuvat tarkoituksella. Pronssiveistosten asennot
   ovat lähimpiä pelin animaatioista, eivät tarkkoja kopioita.
 - **Legendaariset paikat ja julkisivut (lähteet ja kuvat, ei tarinoita eikä E-kohteita):** kyltti vain, jos liike oli
-  90-luvulla varmasti siinä talossa.
+  90-luvulla varmasti siinä talossa. Kyltit ja POI-kyltit valitsevat talon samalla tavalla (OSM-pisteen lähin talon
+  kulma, ei keskipiste), joten Valjuksen kyltti on Kauppakatu 20:ssä eikä viereisessä osoitteettomassa talossa.
   - Hotelli Valjus, Kauppakatu 20 (kuva 1989): vaalea profiilipelti, ylin kerros ilman ikkunoita, sininen "hotelli
     VALJUS" räystäällä, pystykyltti APTEEKKI, Vaatehuone- ja APTEEKKI-otsalaudat, toisen kerroksen mustat markiisit ja
     yökerho ROSIS CLUB.
@@ -276,12 +279,15 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     Tiihosen asemat), YouTube "Kajaanin linja-autoasema 2018" (ilmakuva), Foursquare ja Fonecta (osoite Sammonkatu 14).
 - **Esittelyvideo:** `--scene=kajaani_esittely` Movie Makerilla (`--fixed-fps 30 --write-movie <kansio>/kajaani.avi`):
   pelkkä kamera-ajo ilman selitystekstejä: junamatka, asema, kaupunki ilmasta, joki, Kauppakatu, tori, patsaat, kirkko,
-  legendaariset paikat, kävely ja kartta sekä Kapteenin Kulma.
+  legendaariset paikat, kävely ja kartta sekä Kapteenin Kulma. Kuva jokaisen kamera-ajon puolivälistä (`kuva_NN.png`),
+  ilmakuvissa ei usvaa, legendakamerat siirretään irti seinistä.
 - **Kohteet (E):** Kapteenin Kulma ja Kellari (Kirkkokadun ja Kauppakadun kulma; kävellen sisään ja ulos kadulle,
   sama baari kuin taksireissulla, auki klo 14–2), Kajaanin linnan rauniot (muurit ja kaksi pyöreää tykkitornia,
   kyltti, muurien päällä nurmea, mustat putkikaiteet ja valkoinen lipputanko kuten 1985 kuvassa), Kajaanin kirkko
-  (1896, puinen pitkäkirkko, vaalean harmaankermat seinät, tumma katto ja lähes musta tornin huippu ja kulmatornien
-  lyhdyt kuten 1975 ja 1994 kuvissa), Raatihuone (Engel 1831, keltainen, kellotorni
+  (Ahrenberg 1896, päätytornillinen kolmilaivainen puinen pitkäkirkko, fi.wikipedia ja Commons-kuvat 1975, 1994 ja
+  nykyinen: kermanvalkea laudoitus, punaruskeat pilarit ja listat, korkea keskilaiva jyrkin tummin katoin, pulpettikattoiset
+  sivulaivat, joka ikkunavälin päällä pieni koristepääty, päädyssä iso suippokaari-ikkuna ja kolme ovea päätyineen, torni
+  päädyn kulmassa: kellokerros neljällä päädyllä, kellolyhty ja suippo ristillä, harjalla kattoratsastaja), Raatihuone (Engel 1831, keltainen, kellotorni
   mustalla kellokatolla) ja asema. Patsaat 90-luvun paikoillaan: Pietari Brahe (1954), Eino Leino (1980) ja Elias
   Lönnrot (1942). Kyltit: Seurahuone, Kaupungintalo, Kainuun museo, kaupunginkirjasto (ja Kino Kalevala),
   kaupunginteatteri, Hotelli Kajanus, Kino Sisu.
@@ -298,6 +304,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   OSM:ssä erillisenä talona. Nykyisten liikkeiden nimiä ei näytetä. Paperitehdas (UPM, suljettiin 2008) on kartan
   länsipuolella Renforsin Rannassa: piiput savuineen horisontissa. 2000-luvun muistomerkit (Porapoika 2004,
   Aurinkokello 2001, Savolainen ja Renfors 2007) puuttuvat.
+- **Talojen vaihtelu:** talon tunnisteesta (sama talo aina samanlainen) ikkunan koko ja jako rakennustavan mukaan
+  (elementtitalojen leveät ikkunat, rapattujen kapeat ja korkeat), puitteiden väri (valkoinen, 70-luvun ruskea, tumma),
+  ovien väri, parvekkeet kerrostalojen pihan puolella (betonilaatta ja värillinen kaidelevy), loivat aumakatot keskustan
+  vanhemmille 3–4-kerroksisille ja kuusi katon väriä (parvekkeita ja aumakattoja ei lähteiden mukaan mallinnetuille
+  taloille, `BUILDING_LOOKS`). Ikkunat, ovet ja markiisit piirretään 120 m ruuduittain, jotta ne
+  näkyvät myös keskustan ulkopuolella (yksi koko kaupungin multimesh katosi yli 220–450 m keskeltä).
 - **Tarkistamatta:** aseman väritys 1990-luvulla (1978 kaksivärinen, nyt kerma; mallissa 1978), Prisman rakennusvuosi,
   linja-autoaseman 90-luvun asu (malli on vuoden 2018 kuvasta) ja Raatikeskuksen paikalla olleen talon ulkoasu (tontti on
   nyt tyhjänä), Kapteenin Kulman talo
@@ -310,8 +322,46 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kuski ratissa, sillalla kannen korkeudella). Autot jarruttavat ja tööttäävät jalankulkijalle; kovaa osuessaan auto
   kaataa pelaajan (kipu, viesti), kaupungissa ei kuolla. Parkeissa seisovat autot. Yli 170 m päässä olevat hahmot
   piilotetaan ja pysäytetään (suorituskyky).
-- **Sammuminen Kajaanissa:** herätys mökillä ("Santtu haki Vaalan asemalta").
-- Testit: `--scene=kajaani_juna` (koko matka Vaalasta Kajaaniin, baari ja takaisin) ja
+- **Sammuminen Kajaanissa:** herätys mökillä ("Santtu haki Vaalan asemalta"). Junalippu raukeaa aina päivän vaihtuessa
+  (sammuminen tai yöpyminen missä tahansa: `main.gd _juna_reset`), ja asemien junat palaavat satunnaisiksi.
+- **Hoikankankaan varuskunta (Kainuun prikaati, Prikaatintie 97; `retki_varuskunta.gd`, `assets/kajaani/varuskunta.json`):**
+  Kajaanin aseman kadun puolella on taksitolppa (kyltti TAKSI ja "Hoikankangas · Kainuun prikaati"): E vie taksilla
+  (8 € meno-paluu, 10 min suuntaansa) pääportin pysäkille ja takaisin samalle tolpalle. Varuskunta on oma retkikartta
+  samassa 1:1-kehyksessä kuin Kajaani (1,2–3 km kartan eteläreunan ulkopuolella; kartan laajentaminen sinne olisi
+  kolminkertaistanut Kajaanin maaston ja latauksen). OSM-pohjilta: kasarmit puolikuun kehässä punatiilisinä ja
+  betonilistoin (Kasarmi 1, Tykistökasarmi, Jääkärikomppania, Huoltokasarmi; kasarmi 5 valmistui 1998 ja puuttuu),
+  keskusryhmä (Varuskuntaravintola Hoikanhovi, Sotilaskoti, Heikinhalli), terveysasema, paloasema, varusvarasto,
+  autohallit ja katokset, Lippukenttä kolmella lipputangolla, Prikaatinkenttä juoksuratoineen, Prikaatintie ja
+  sisätiet. Maasto MML:n korkeusmallista (harju, 35 m korkeuseroa), kangasmäntyjä. Portilla kyltti KAINUUN PRIKAATI
+  tiilimuurissa, puna-valkoinen vartiopuomi, PÄÄPORTTI-kyltti, vartiosto ja vartiomies M62-asussa baretti päässä ja
+  kivääri olalla (E: neuvoo heitinpaikalle). Sotilaskodissa munkkikahvit (2 €), Hoikanhovi vain varusmiehille.
+  Prikaatinkentän laidalla heitinpaikka (kuoppa hiekkasäkkivallein, kevyt heitin, ammuslaatikot, kyltti HEITINHARJOITUS):
+  E käynnistää kertausharjoituksen (alla). Nimet ovat 90-luvun mukaan arvioituja (Pioneeri- ja viestipataljoona tuli 1998,
+  joten sen kasarmi on "Kasarmi 1"); rakennusten korkeudet ovat arvioita (OSM: kasarmeilla 3 kerrosta). Testi
+  `--scene=varuskunta`.
+- **Kertausharjoitus: kevyt kranaatinheitin (Hoikankankaan varuskunta, `kranaatinheitin_game.gd`):** varuskunnan
+  "Heitinharjoitus"-kohteesta (main.gd `_start_kranaatinheitin`) arkisin klo 8–16, kerran päivässä; humalassa portilta
+  käännytetään ("Puhallappa tähän"). Oma 3D-lavastus (ampuma-alue: mäntykangas, heitinkuoppa hiekkasäkkeineen, ampuma-alueen
+  kyltti, kuorma-auto ja avoin rinne 480–760 m päässä, maaleina romuauto, tynnyrit ja pressutaulu). Heitin on 81 KRH 71
+  -tyyppinen "kevyt heitin" (putki, vastin, kaksijalkainen tuki suunta- ja korotusruuvein, suuntain kahden libellin kera
+  ja kollimaattori kiintopisteenä); 60 KRH 92:sta ei löytynyt lähteitä. Vääpeli antaa M91-tyylisen maastopuvun, kypärän ja
+  kuulosuojaimet (pelaajan hahmo vaihtuu lavastuksessa, oma asu palaa lopuksi), suojaimet päähän itse (Q). Roolit:
+  **heittimenjohtaja** antaa tulikomennon osat järjestyksessä (HEITIN, TULITEHTÄVÄ! – harjoitus, panos 2 – yksi laukaus /
+  tehoammunta – SUUNTA – KOROTUS – TULI tai KOMENNOSTANI); väärä järjestys tuo "Häh?" eikä laukausta, NPC-suuntaaja
+  toistaa jokaisen osan ja toistaa joskus suunnan väärin (KORJAA!). Kiikarissa piiruasteikko, havainto "LYHYT/PITKÄ" ja
+  sivupoikkeama; jatkokomennossa vain muuttuneet osat, korotus aina, ja maalialueella (30 m) tehoammunta (3 laukausta)
+  päättää maalin. **Suuntaaja** toistaa NPC-johtajan komennot (E) ja suuntaa: suuntaruuvi, korotusruuvi, kallistus ja
+  hienosäätö, mittareina suuntaimen näkymä, suuntaimen asteikko turvakulmineen, kaksi libelliä ja aikapalkki; liian aikainen
+  VALMIS hajottaa osumat ja vie pisteitä. Kolme maalia (haarukointi, toinen suunta, kiireellinen). Turvallisuusrikkeet
+  (LATAA ennen TULI-komentoa, laukaus ilman kuulosuojaimia, suunta turvakulman 2750–3250 ulkopuolelle) keskeyttävät
+  ammunnan heti ("SEIS! AMMUNTA KESKEYTETTY"), tulitoiminnan valvoja tulee paikalle, harjoitus hylätään ja maine −2.
+  Tulos: arvosana (Kiitettävä / Hyvä / Tyydyttävä / Uusinta ensi kertauksessa), laukaukset ja aika per maali, vääpelin
+  kommentti; palkka 15 € (Kiitettävä 20 €), maine +3 (+5), kokemus ensikerroilla. Harjoitus vie kellosta 6 h (kesken
+  lopetus 1 h, rike 3 h). Päiväkirjan sivutehtävä "Kertausharjoitus" (ilmoittautumisesta; tehty läpäisyllä, kumpikin rooli
+  kirjataan). **Komentosanat** ("TULEE ULOS!", "VALMIS!", "KOMENNOSTANI", "KORJAA!") ja piiruluvut (perussuunta 3000,
+  kantama = 2200 − 1,5 × korotus) ovat pelin keksimiä, eivät ammuntataulukoita. Testi `--scene=kranaatinheitin`.
+- Testit: `--scene=kajaani_juna` (koko matka Vaalasta Kajaaniin, baari ja takaisin, lippu ei jää yön yli),
+  `--scene=varuskunta` ja
   `tools/testit/kajaani_kuvat.tscn` (kartan kuvat ja rakennusaika).
 
 ## Huumekauppa ja riskit (vain aikuisille)
@@ -343,7 +393,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   (punainen tuubitoppi ja shortsit) matkalaukkunsa vieressä: kaveri ei tullut hakemaan Kajaaniin, ja puhelin on tyhjä. Hän pyytää kyydin
   "johonki, missä on lämmintä ja kylmää juotavaa", kunhan kylmät tuodaan ensin. Kylmät ostetaan K-Market Tervaportista pyynnön
   jälkeen (kuutonen tai Koskenkorva; repun vanhat kaljat ovat lämpimiä), ja Helena nousee mopon takapenkille (sama istuma-asento kuin
-  Santulla) ja ottaa kylmät mukaan. Uiton saunalla (Satamantien päässä Sahanrannassa) löylyvälikohtaus on Helenan kanssa Santun sijaan.
+  Santulla) ja ottaa kylmät mukaan. Uiton saunalla (Uitontien päässä) löylyvälikohtaus on Helenan kanssa Santun sijaan.
   Kerran päivässä: saunan jälkeen hän ei ole enää laiturilla samana iltana. Jos kylmiä ei tuoda, klo 21 hän lähtee illan viimeisellä
   junalla. Kyyti päättyy, jos mopolla poistutaan Vaalan kartalta. Päiväkirjan sivutehtävä "Helena asemalaiturilla". Testi
   `--scene=helena_vaala`.
@@ -406,7 +456,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Juhannusaattona (perjantai, `_juhannus()`) voitto on turnausvoitto: mielihyvä +6 ja maine +1 kerran (`kalajoki_legenda.gd`), ja kentälle ilmestyvät koivut ja siimalippu. Muina päivinä saa harjoitella ilman palkkiota. Turnauksen koko ja tiedot "sanotaan"-muodossa, tarkistettava. Testi `--scene=kalajoki`.
 - **Retki: Raatteen Portti, Suomussalmi (#250 P20, tarkistettava):** taksilla itään (valinta "Raatteen Portille", 30 €, 100 min, `retki_raate.gd`). Kunnioittava tarinaetappi talvisodan muistopaikalle: ei minipeliä eikä vitsejä. Kivipylväsportti Raatteentien päällä, muistokivi soihtuineen ja vanha vierailija puhekuplineen (kyltit fontti 60-72).
   Kolme kohtaa (vierailija/tie, portti, muistokivi), kaikki "sanotaan"-muodossa; aukioloa tai museota ei esitetä varmana. Kun kaikki on käyty: mielihyvä +3 ja maine +1 kerran (`raate_legenda.gd`). Näkyy päiväkirjassa ensimmäisen kohdan jälkeen. Testi `--scene=raate`.
-- **Valentin Vaala -elokuvapäivät (#250 P14, ohjelma ja päivät tarkistettava):** Vaalan Veturitalli (punatiilinen vaja OSM:n "Vanhan veturitallin" paikalla radan ja Satamantien välisellä aukiolla, etuseinä lähimmälle tielle päin, kyltti "VAALAN VETURITALLI") on auki esityksiin kolmena viimeisenä päivänä 28 päivän jaksossa (päivät 26-28) klo 13-17; muulloin ovella kerrotaan syy. Ovella banderolli. E ovella: mykkäelokuvan tyylinen sepiaesitys (ohjelma yleinen, ei väitettyjä elokuvanimiä) ja 78-levyn iskelmä (`iskelmat.gd`); kello +40 min, stressi -0,1, mielihyvä +4. Esc poistuu kesken. Hotelli Siitarin ulko-ovi on samassa päädyssä kuin baarin ulko-ovi (ulkona +ax, sisänäkymässä +X, z 3,4; hotellin sisätilat peilattu `siitari_interior.gd _hp`). Tiedostot `vaala.gd _build_veturitalli`, `vaala_esitys.gd`. Testi `--scene=valentinvaala`.
+- **Valentin Vaala -elokuvapäivät (#250 P14, ohjelma ja päivät tarkistettava):** Vaalan Veturitalli (punatiilinen vaja OSM:n "Vanhan veturitallin" paikalla Siitarin pohjoispuolella radan lähellä, etuseinä lähimmälle tielle päin, kyltti "VAALAN VETURITALLI") on auki esityksiin kolmena viimeisenä päivänä 28 päivän jaksossa (päivät 26-28) klo 13-17; muulloin ovella kerrotaan syy. Ovella banderolli. E ovella: mykkäelokuvan tyylinen sepiaesitys (ohjelma yleinen, ei väitettyjä elokuvanimiä) ja 78-levyn iskelmä (`iskelmat.gd`); kello +40 min, stressi -0,1, mielihyvä +4. Esc poistuu kesken. Hotelli Siitarin ulko-ovi on samassa päädyssä kuin baarin ulko-ovi (ulkona +ax, sisänäkymässä +X, z 3,4; hotellin sisätilat peilattu `siitari_interior.gd _hp`). Tiedostot `vaala.gd _build_veturitalli`, `vaala_esitys.gd`. Testi `--scene=valentinvaala`.
 
 ## Esineet ja asut
 

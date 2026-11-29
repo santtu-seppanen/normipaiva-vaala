@@ -1,5 +1,5 @@
 extends Node
-## Asentojen tarkistus, osa C (sisätilat): Kapteenin Kulma, Siitari, asema, kirppis ja kota; kuvat jokaisesta istujasta.
+## Asentojen tarkistus, osa C (sisätilat): Kapteenin Kulma, Siitari ja asema; kuvat jokaisesta istujasta.
 ## "$(tools/testit/godot.sh)" --path . --resolution 1280x720 -- --shot=x.png --nohud --scene=asennot --asento=c
 
 const Asento := preload("res://tools/testit/asento.gd")
@@ -54,19 +54,5 @@ func run() -> void:
 	await _node(main.siitari_int, "siitari")
 	main.asema_int.ensure_built()
 	await _node(main.asema_int, "asema")
-	var modes := {}
-	for p in main.kirppis_int.PEOPLE:
-		for m in p.modes:
-			modes[m] = true
-	for m in modes:
-		main.kirppis_int.mode = m
-		main.kirppis_int._apply_mode()
-		for i in 3:
-			await main.get_tree().process_frame
-		await _node(main.kirppis_int, "kirppis_" + m)
-	var kota: Node3D = main.world.kota
-	main.player.global_position = kota.global_position + Vector3(0, 1, 8)
-	for i in 20:
-		await main.get_tree().process_frame
-	await _node(kota, "kota")
+	# Kirppis ja kota olivat Saloisissa (pois a04b905/3d30b56); mökin ja Vaalan ulkoistujat: asennot_f.
 	print("ASENTO osa C kuvat: ", ProjectSettings.globalize_path(_out))

@@ -73,6 +73,17 @@ asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (oh
 | eteen + K | kiertopotku |
 | K ilmassa | lentopotku |
 
+| Kertausharjoituksessa (kranaatinheitin) | |
+|---|---|
+| E | jatka, toista komento (suuntaaja), anna valittu komento (johtaja), VALMIS (suuntaaja) |
+| Q | kuulosuojaimet päähän / pois |
+| W / S, 1–0 | roolin tai komennon valinta (numerot suoraan) / suuntaajana korotusruuvi |
+| A / D | johtajana valitun luvun (suunta, korotus) ±10; suuntaajana suuntaruuvi |
+| J / K | kallistus (sivulibelli), suuntaaja |
+| Shift | tarkka säätö (±1, ruuvit hitaasti) |
+| Välilyönti pohjassa | kiikari (johtaja) |
+| F / Esc | lopeta kesken (ei palkintoa) |
+
 | Pihapingiksessä | |
 |---|---|
 | A / D | liiku |

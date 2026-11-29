@@ -156,6 +156,11 @@ func _end(done: Callable) -> void:
 	env.adjustment_saturation = 1.12
 	_layer.visible = false
 	busy = false
+	# Otsikko ja tekstitys pois mustassa: muuten ne näkyvät pelin päällä vielä häivytyksen ajan (0,8 s) ja
+	# peittävät saapumisviestin (junamatka KAJAANIIN/VAALAAN).
+	_title.text = ""
+	_sub.text = ""
+	_band.visible = false
 	done.call()
 	var tw2 := _tween()
 	_layer.visible = true

@@ -9,6 +9,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 
 const HALF := Vector2(7.0, 4.5)
@@ -361,6 +362,11 @@ func _build_people() -> void:
 		c.play(pd.pose, 0.0)
 		if pd.kind == "juoppo":
 			Looks.hunch(c, 0.25)
+		if pd.pose == "Sitting_Idle":
+			# Penkillä (istuimen yläpinta 0,48, lattia 0): lantio istuimelle ja jalat lattialle Pose-apujen avulla. Pelkkä
+			# animaatio jätti reidet 4 cm istuimen sisään ja nilkat penkin jalkoihin (asennot c).
+			Pose.seat(c, pd.face, Vector3(pd.at.x, 0.48, pd.at.z))
+			Pose.feet_to_floor(c, 0.0, pd.face)
 		var body := StaticBody3D.new()
 		body.position = pd.at
 		body.add_child(B.capsule_shape(0.3, 1.4))

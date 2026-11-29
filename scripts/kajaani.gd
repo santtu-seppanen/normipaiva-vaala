@@ -149,6 +149,14 @@ var _wall_faces := PackedVector3Array()
 var _win_frames: Array[Transform3D] = []
 var _win_glass: Array[Transform3D] = []
 var _win_mull: Array[Transform3D] = []
+## Talojen vaihtelu (#kajaani-testi K14): ikkunoiden puitteet, ovien värit ja parvekkeet tyyleittäin (FRAME_COLS,
+## DOOR_COLS, BALCONY_COLS); _style ja _door_style asetetaan talo kerrallaan ennen _windows/_door_for-kutsuja.
+var _frames_s: Array = [[], [], []]
+var _mull_s: Array = [[], [], []]
+var _doors_s: Array = [[], [], []]
+var _balc_s: Array = [[], [], []]
+var _style := 0
+var _door_style := 0
 var _shop_frames: Array[Transform3D] = []
 var _shop_glass: Array[Transform3D] = []
 var _doors: Array[Transform3D] = []
@@ -1163,7 +1171,7 @@ var _awnings: Array = [[], [], [], [], []]  # markiisit väreittäin (AWNINGS-in
 
 
 func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, shop: bool, door: Vector2, size := Vector2.ONE, awn := 0,
-		awn_y := 3.05) -> void:
+		awn_y := 3.05, gap := 1.0) -> void:
 	var c := Vector2.ZERO
 	for p in pts:
 		c += p
@@ -1180,7 +1188,7 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 			out = -out
 		var sy := minf(size.y, storey * 0.62 / 1.3)
 		var basis := Basis(Vector3.UP, atan2(out.x, out.y)) * Basis.from_scale(Vector3(size.x, sy, 1.0))
-		var n := int(L / (1.4 + 1.3 * size.x))
+		var n := int(L / ((1.4 + 1.3 * size.x) * gap))
 		for lv in levels:
 			if shop and lv == 0 and L > 8.0 and float(nearest_street((a + b) / 2.0 + out * 1.0, true)[2]) < 12.0:
 				var m := int(L / 3.2)
@@ -1203,12 +1211,49 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 					continue
 				var xf := Transform3D(basis, Vector3(q.x, y0 + minf(1.5, storey * 0.55) + lv * storey, q.y))
 				_win_frames.append(xf)
+				(_frames_s[_style] as Array).append(xf)
 				_win_glass.append(xf.translated_local(Vector3(0, 0, 0.01)))
-				_win_mull.append(xf.translated_local(Vector3(0, 0, 0.02)))
+				(_mull_s[_style] as Array).append(xf.translated_local(Vector3(0, 0, 0.02)))
+
+
+## Parvekkeet kerrostalon pisimmälle seinälle, joka ei ole ovi- tai katuseinä (pihan puoli), joka toiseen
+## ikkunasarakkeeseen 2. kerroksesta ylös. door_out = oviseinän ulkonormaali.
+func _balconies(pts: PackedVector2Array, y0: float, levels: int, storey: float, door_out: Vector2, style: int) -> void:
+	var best := -1
+	var bl := 0.0
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		var L := a.distance_to(b)
+		var out := (b - a).normalized().orthogonal()
+		if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, pts):
+			out = -out
+		if out.dot(door_out) > 0.5 or L < 9.0:
+			continue
+		if float(nearest_street((a + b) / 2.0 + out * 2.0, true)[2]) < 15.0:  # ei katujulkisivuun (Kauppakatu)
+			continue
+		if L > bl:
+			bl = L
+			best = i
+	if best < 0:
+		return
+	var a2 := pts[best]
+	var b2 := pts[(best + 1) % pts.size()]
+	var dir := (b2 - a2) / bl
+	var out2 := dir.orthogonal()
+	if Geometry2D.is_point_in_polygon((a2 + b2) / 2.0 + out2 * 0.3, pts):
+		out2 = -out2
+	var cols := int(bl / 6.0)
+	var bas := Basis(Vector3.UP, atan2(out2.x, out2.y))
+	for c in cols:
+		var q := a2 + dir * (bl * (c + 0.5) / cols) + out2 * 0.02
+		for lv in range(1, levels):
+			(_balc_s[style] as Array).append(Transform3D(bas, Vector3(q.x, y0 + lv * storey - 0.05, q.y)))
 
 
 ## Ovi kadun puolelle: lähimmän kadun pisteen puoleinen pitkä seinä, ovi seinän keskelle.
-func _door_for(pts: PackedVector2Array, y0: float) -> Array:
+## add = false: vain paikka (maamerkit ja legendat _finish_buildingsin jälkeen; talon ovi on jo samalla seinällä).
+func _door_for(pts: PackedVector2Array, y0: float, add := true) -> Array:
 	var c := Vector2.ZERO
 	for p in pts:
 		c += p
@@ -1239,7 +1284,8 @@ func _door_for(pts: PackedVector2Array, y0: float) -> Array:
 	var out := (b2 - a2).normalized().orthogonal()
 	if Geometry2D.is_point_in_polygon(m + out * 0.3, pts):
 		out = -out
-	_doors.append(Transform3D(Basis(Vector3.UP, atan2(out.x, out.y)), Vector3(m.x, y0, m.y) + Vector3(out.x, 0, out.y) * 0.05))
+	if add:
+		(_doors_s[_door_style] as Array).append(Transform3D(Basis(Vector3.UP, atan2(out.x, out.y)), Vector3(m.x, y0, m.y) + Vector3(out.x, 0, out.y) * 0.05))
 	return [m, out]
 
 
@@ -1360,15 +1406,51 @@ func _build_buildings() -> void:
 		_bld_polys.append(pts)
 		_bld_ids.append(id)
 		_prism(pts, base, top, col, kind, storey if levels > 1 else 0.0)
+		# Vaihtelu talon tunnisteesta (ei satunnaisesti: sama talo näyttää aina samalta): ikkunan muoto ja jako
+		# rakennustavan mukaan, puitteiden ja oven väri, parvekkeet 60–70-luvun kerrostaloihin.
+		var r2 := _hash01(id, 3)
+		var r3 := _hash01(id, 4)
+		var win := Vector2(0.7, 0.7) if small else Vector2(1.0, 1.0)
+		var gap := 1.0
+		if house:
+			win = Vector2(0.85, 0.95) if not small else win
+			gap = lerpf(1.0, 1.5, r2)
+		elif kind == CONCRETE and levels >= 3:
+			win = Vector2(1.55, 1.0)  # elementtitalon leveät ikkunat
+			gap = lerpf(0.85, 1.05, r2)
+		elif kind == BRICK:
+			win = Vector2(1.0, 1.1)
+			gap = lerpf(0.9, 1.3, r2)
+		elif not small:
+			win = Vector2(lerpf(0.85, 1.25, r2), lerpf(1.0, 1.2, r3))  # rapattu: kapeat korkeat tai leveät
+			gap = lerpf(0.85, 1.35, r3)
+		_style = 0 if r3 < 0.55 or house else (1 if r3 < 0.85 else 2)
+		_door_style = int(r2 * 3.0) % 3
 		var door: Array = _door_for(pts, base + 0.25)
 		var dm: Vector2 = door[0]
 		var dout: Vector2 = door[1]
 		var shop: bool = core and not house and levels >= 2 and type in ["yes", "commercial", "retail", "apartments", "office"] \
 				and float(nearest_street(dm + dout * 1.0, true)[2]) < 12.0
 		shop = bool(lk.get("shop", shop))
-		_windows(pts, base + 0.25, int(lk.get("win_levels", levels)), storey, shop, door[0], Vector2(1.0, 1.0) if not small else Vector2(0.7, 0.7),
-			int(lk.get("awn", absi(id) % 4)), float(lk.get("awn_y", 3.05)))
-		var roof_col: Color = [Color(0.2, 0.2, 0.22), Color(0.45, 0.15, 0.1), Color(0.3, 0.31, 0.33), Color(0.24, 0.3, 0.26)][int(r0 * 4.0) % 4]
+		_windows(pts, base + 0.25, int(lk.get("win_levels", levels)), storey, shop, door[0], win, int(lk.get("awn", absi(id) % 4)),
+			float(lk.get("awn_y", 3.05)), gap)
+		# Lähteiden mukaan mallinnetut talot (BUILDING_LOOKS) eivät saa arvottuja parvekkeita eikä aumakattoa.
+		if lk.is_empty() and not house and not shop and not small and levels >= 3 and type in ["apartments", "residential", "yes"] and r2 < 0.6:
+			_balconies(pts, base + 0.25, levels, storey, dout, int(r3 * 3.0) % 3)
+		var roof_col: Color = [Color(0.2, 0.2, 0.22), Color(0.45, 0.15, 0.1), Color(0.3, 0.31, 0.33), Color(0.24, 0.3, 0.26),
+			Color(0.55, 0.22, 0.13), Color(0.34, 0.22, 0.15)][int(r0 * 6.0) % 6]
+		# Keskustan vanhemmat 3–4-kerroksiset (1920–50-l.) saavat loivan aumakaton tasakaton sijaan.
+		if lk.is_empty() and not gable and not shop and kind != CONCRETE and levels <= 4 and r1 > 0.6:
+			var obb2 := _obb(pts)
+			var sz2: Vector2 = obb2.size
+			if absf(area - sz2.x * sz2.y) < sz2.x * sz2.y * 0.12 and sz2.y < 26.0:
+				_gable(obb2, top, clampf(sz2.y * 0.22, 1.2, 3.5), roof_col, col, kind, SEAM_ROOF, true)
+				if FACADE_SIGNS.has(id):
+					for spec: Dictionary in FACADE_SIGNS[id]:
+						_facade_sign(pts, door, base, top, spec)
+				elif SIGNS.has(id):
+					_sign_on(door, base, top, SIGNS[id])
+				continue
 		if gable:
 			var obb := _obb(pts)
 			var sz: Vector2 = obb.size
@@ -1396,7 +1478,7 @@ func _build_buildings() -> void:
 const AWNINGS := [[Color(0.08, 0.08, 0.09), Color(0.08, 0.08, 0.09)], [Color(0.75, 0.1, 0.1), Color(0.96, 0.96, 0.94)],
 	[Color(0.12, 0.4, 0.22), Color(0.12, 0.4, 0.22)], [Color(0.15, 0.25, 0.55), Color(0.92, 0.92, 0.9)]]
 func _sign_on(door: Array, base: float, top: float, spec: Array) -> void:
-	var plate := B.sign_plate(self, spec[0], spec[1], spec[2], 0.5, 80)
+	var plate := B.sign_plate(self, spec[0], spec[1], spec[2], 0.6, 110)  # luettava kadun toiselta puolelta
 	var m: Vector2 = door[0]
 	var out: Vector2 = door[1]
 	plate.position = Vector3(m.x, minf(base + 3.6, top - 0.6), m.y) + Vector3(out.x, 0, out.y) * 0.12
@@ -1480,20 +1562,30 @@ func _finish_buildings() -> void:
 	cs.shape = shape
 	body.add_child(cs)
 	add_child(body)
-	_multimesh(B.boxm(Vector3(1.1, 1.3, 0.06)), _win_frames, B.mat(Color(0.93, 0.93, 0.9)), 450.0)
+	for k in 3:
+		var fr: Array[Transform3D] = []
+		fr.assign(_frames_s[k])
+		_multimesh(B.boxm(Vector3(1.1, 1.3, 0.06)), fr, B.mat(FRAME_COLS[k]), 450.0)
+		var mu: Array[Transform3D] = []
+		mu.assign(_mull_s[k])
+		_multimesh(_mullion_mesh(), mu, B.mat(FRAME_COLS[k]), 160.0)
+		var dr: Array[Transform3D] = []
+		dr.assign(_doors_s[k])
+		_multimesh(_door_mesh(DOOR_COLS[k]), dr, null, 220.0)
+		var bl: Array[Transform3D] = []
+		bl.assign(_balc_s[k])
+		_multimesh(_balcony_mesh(BALCONY_COLS[k]), bl, null, 400.0)
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = Color(0.1, 0.14, 0.2)
 	glass.metallic = 0.7
 	glass.roughness = 0.08
 	_multimesh(B.boxm(Vector3(0.94, 1.14, 0.07)), _win_glass, glass, 600.0)
-	_multimesh(_mullion_mesh(), _win_mull, B.mat(Color(0.93, 0.93, 0.9)), 160.0)
 	var shop_glass := StandardMaterial3D.new()
 	shop_glass.albedo_color = Color(0.22, 0.32, 0.4)
 	shop_glass.metallic = 0.5
 	shop_glass.roughness = 0.05
 	_multimesh(B.boxm(Vector3(3.1, 2.6, 0.05)), _shop_frames, B.mat(Color(0.85, 0.86, 0.85)), 400.0)
 	_multimesh(B.boxm(Vector3(2.7, 2.2, 0.07)), _shop_glass, shop_glass, 400.0)
-	_multimesh(_door_mesh(), _doors, null, 220.0)
 	var awn_cols := [AWNINGS[0][0], AWNINGS[1][0], AWNINGS[2][0], AWNINGS[3][0], AWNINGS[1][1]]
 	for k in 5:
 		var am := _parts_mesh([[B.boxm(Vector3(3.0, 0.04, 1.35)), Vector3.ZERO, awn_cols[k]],
@@ -1503,23 +1595,38 @@ func _finish_buildings() -> void:
 		_multimesh(am, xs, null, 300.0)
 
 
+const MM_CHUNK := 120.0  # multimeshit ruutuihin: näkyvyysetäisyys lasketaan ruudun keskeltä, ei koko kaupungin
+
+
 func _multimesh(mesh: Mesh, xfs: Array[Transform3D], m: Material, vis := 0.0) -> void:
 	if xfs.is_empty():
 		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = xfs.size()
-	for i in xfs.size():
-		mm.set_instance_transform(i, xfs[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	if m != null:
-		mmi.material_override = m
-	if vis > 0.0:
-		mmi.visibility_range_end = vis
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mmi)
+	# Yksi koko kaupungin multimesh mittaisi visibility_rangen koko kaupungin keskeltä: keskustan ulkopuolella
+	# (Hesburger 690 m, Seurahuone 290 m) ikkunat ja ovet eivät näkyneet koskaan. Ruutu kerrallaan näkyvyys on oikea.
+	var cells := {}
+	for xf in xfs:
+		var k := Vector2i(floori(xf.origin.x / MM_CHUNK), floori(xf.origin.z / MM_CHUNK)) if vis > 0.0 else Vector2i.ZERO
+		if not cells.has(k):
+			cells[k] = []
+		cells[k].append(xf)
+	for k: Vector2i in cells:
+		var arr: Array = cells[k]
+		var o := Vector3((k.x + 0.5) * MM_CHUNK, 0, (k.y + 0.5) * MM_CHUNK) if vis > 0.0 else Vector3.ZERO
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = arr.size()
+		for i in arr.size():
+			mm.set_instance_transform(i, (arr[i] as Transform3D).translated(-o))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.position = o  # näkyvyysetäisyys mitataan solmun paikasta tai rajauslaatikon keskeltä: kumpikin ruudun keskellä
+		mmi.multimesh = mm
+		if m != null:
+			mmi.material_override = m
+		if vis > 0.0:
+			mmi.visibility_range_end = vis + MM_CHUNK * 0.7
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
 
 
 func _parts_mesh(parts: Array) -> ArrayMesh:
@@ -1540,10 +1647,26 @@ func _mullion_mesh() -> ArrayMesh:
 	return st.commit()
 
 
-func _door_mesh() -> ArrayMesh:
+const FRAME_COLS := [Color(0.93, 0.93, 0.9), Color(0.4, 0.27, 0.16), Color(0.3, 0.32, 0.33)]  # valkoinen, ruskea (70-l.), tumma
+const DOOR_COLS := [Color(0.36, 0.22, 0.12), Color(0.16, 0.3, 0.22), Color(0.22, 0.3, 0.45)]  # tammi, vihreä, sininen
+const BALCONY_COLS := [Color(0.9, 0.9, 0.86), Color(0.8, 0.62, 0.32), Color(0.5, 0.3, 0.22)]  # valkoinen, okra, ruskea
+
+
+## Parveke (60–70-luvun kerrostalo): betonilaatta, umpinainen kaidelevy ja sivulevyt; origo seinässä laatan alla.
+func _balcony_mesh(col: Color) -> ArrayMesh:
+	return _parts_mesh([
+		[B.boxm(Vector3(2.6, 0.16, 1.25)), Vector3(0, 0.08, 0.62), Color(0.62, 0.62, 0.6)],
+		[B.boxm(Vector3(2.6, 0.95, 0.07)), Vector3(0, 0.62, 1.22), col],
+		[B.boxm(Vector3(0.07, 0.95, 1.2)), Vector3(-1.27, 0.62, 0.62), col],
+		[B.boxm(Vector3(0.07, 0.95, 1.2)), Vector3(1.27, 0.62, 0.62), col],
+		[B.boxm(Vector3(2.7, 0.05, 0.1)), Vector3(0, 1.12, 1.22), Color(0.2, 0.2, 0.21)],
+	])
+
+
+func _door_mesh(leaf := Color(0.36, 0.22, 0.12)) -> ArrayMesh:
 	return _parts_mesh([
 		[B.boxm(Vector3(1.2, 2.25, 0.08)), Vector3(0, 1.12, 0), Color(0.93, 0.93, 0.9)],
-		[B.boxm(Vector3(1.0, 2.1, 0.1)), Vector3(0, 1.05, 0), Color(0.36, 0.22, 0.12)],
+		[B.boxm(Vector3(1.0, 2.1, 0.1)), Vector3(0, 1.05, 0), leaf],
 		[B.boxm(Vector3(0.25, 1.1, 0.11)), Vector3(0.22, 1.3, 0), Color(0.55, 0.7, 0.8)],
 		[B.boxm(Vector3(1.6, 0.18, 1.0)), Vector3(0, -0.12, 0.45), Color(0.55, 0.55, 0.53)],
 		[B.boxm(Vector3(1.8, 0.08, 1.2)), Vector3(0, 2.55, 0.5), Color(0.25, 0.25, 0.27)],
@@ -1596,6 +1719,7 @@ func _build_landmarks() -> void:
 	_build_mill()
 	_build_statues()
 	_build_kapteeni()
+	_build_prikaati_taksi()
 	_build_legends()
 	_build_hupari()
 	_build_bus_station()
@@ -1607,21 +1731,12 @@ func _build_landmarks() -> void:
 				_crowd.append(c)
 	for poi: Dictionary in data.pois:
 		if POI_SIGNS.has(poi.name):
-			var p := Vector2(poi.p[0], poi.p[1])
-			var best := -1
-			var bd := INF
-			for i in _bld_polys.size():
-				var poly: PackedVector2Array = _bld_polys[i]
-				var c := Vector2.ZERO
-				for q in poly:
-					c += q
-				c /= poly.size()
-				if c.distance_to(p) < bd:
-					bd = c.distance_to(p)
-					best = i
-			if best >= 0 and bd < 50.0:
+			# Sama talon valinta kuin legendoilla (lähin kulma, ei keskipiste): Valjuksen piste on Kauppakatu 20:n
+			# kulmalla, ja keskipisteestä valittiin viereinen osoitteeton talo.
+			var best := _legend_building({"poi": poi.name})
+			if best >= 0:
 				var poly2: PackedVector2Array = _bld_polys[best]
-				var door := _door_for(poly2, _base_of(poly2) + 0.25)
+				var door := _door_for(poly2, _base_of(poly2) + 0.25, false)
 				_sign_on(door, _base_of(poly2), _base_of(poly2) + 6.0, POI_SIGNS[poi.name])
 
 
@@ -1721,15 +1836,16 @@ func _build_station() -> void:
 			B.tube(root, Vector3(rx, 0.1, side * (D / 2.0 + 1.4)), Vector3(rx, 1.0, side * (D / 2.0 + 1.4)), 0.03, Color(0.15, 0.15, 0.15))
 			B.tube(root, Vector3(rx, 1.0, side * (D / 2.0 + 1.4)), Vector3(rx, 1.0, side * (D / 2.0 + 0.2)), 0.03, Color(0.15, 0.15, 0.15))
 		# Kello julkisivussa oven yläpuolella ja kyltti KAJAANI laiturin puolella.
-		B.mesh(root, B.cyl(0.55, 0.55, 0.1, 24), Vector3(1.6, plinth + 3.3, side * (D / 2.0 + 0.12)), Color(0.97, 0.97, 0.95), Vector3(90, 0, 0))
-		B.mesh(root, B.cyl(0.6, 0.6, 0.06, 24), Vector3(1.6, plinth + 3.3, side * (D / 2.0 + 0.09)), Color(0.15, 0.15, 0.15), Vector3(90, 0, 0))
-		B.mesh(root, B.boxm(Vector3(0.04, 0.42, 0.04)), Vector3(1.6, plinth + 3.45, side * (D / 2.0 + 0.18)), Color(0.05, 0.05, 0.05))
-		B.mesh(root, B.boxm(Vector3(0.3, 0.04, 0.04)), Vector3(1.73, plinth + 3.3, side * (D / 2.0 + 0.18)), Color(0.05, 0.05, 0.05))
-	var plate := B.sign_plate(root, "KAJAANI", Color(0.95, 0.95, 0.92), Color(0.08, 0.1, 0.2), 0.45, 90, Color(0.2, 0.25, 0.4))
-	plate.position = Vector3(0, plinth + 3.35, D / 2.0 + 0.16)
-	var plate2 := B.sign_plate(root, "KAJAANI", Color(0.95, 0.95, 0.92), Color(0.08, 0.1, 0.2), 0.45, 90, Color(0.2, 0.25, 0.4))
-	plate2.position = Vector3(0, plinth + 3.35, -D / 2.0 - 0.16)
-	plate2.rotation.y = PI
+		# KAJAANI-kyltti oven yllä kerrosten välissä (fontti 150: luettavissa laiturin päästä ja kadulta 30 m),
+		# kello kyltin vieressä.
+		var plate := B.sign_plate(root, "KAJAANI", Color(0.95, 0.95, 0.92), Color(0.08, 0.1, 0.2), 0.7, 150, Color(0.2, 0.25, 0.4))
+		plate.position = Vector3(0, plinth + 3.45, side * (D / 2.0 + 0.16))
+		plate.rotation.y = 0.0 if side > 0.0 else PI
+		var cx: float = float(plate.get_meta("width")) / 2.0 + 0.9
+		B.mesh(root, B.cyl(0.55, 0.55, 0.1, 24), Vector3(cx, plinth + 3.3, side * (D / 2.0 + 0.12)), Color(0.97, 0.97, 0.95), Vector3(90, 0, 0))
+		B.mesh(root, B.cyl(0.6, 0.6, 0.06, 24), Vector3(cx, plinth + 3.3, side * (D / 2.0 + 0.09)), Color(0.15, 0.15, 0.15), Vector3(90, 0, 0))
+		B.mesh(root, B.boxm(Vector3(0.04, 0.42, 0.04)), Vector3(cx, plinth + 3.45, side * (D / 2.0 + 0.18)), Color(0.05, 0.05, 0.05))
+		B.mesh(root, B.boxm(Vector3(0.3, 0.04, 0.04)), Vector3(cx + 0.13, plinth + 3.3, side * (D / 2.0 + 0.18)), Color(0.05, 0.05, 0.05))
 	var bar := B.sign_plate(root, "ASEMARAVINTOLA", Color(0.5, 0.12, 0.1), Color(1.0, 0.92, 0.7), 0.35, 60)
 	bar.position = Vector3((main_l + wing_l) / 2.0, plinth + 2.9, D * 0.41 + 0.14)
 	# Laiturin varusteet: puomivalaisimet, penkit, kukka-astiat, pyöräteline ja pieni laiturikoju.
@@ -1747,11 +1863,27 @@ func _build_station() -> void:
 	_box_at(kiosk, Vector3(2.4, 2.4, 1.8), Vector3(0, 1.2, 0), ST_DARK)
 	B.mesh(kiosk, B.boxm(Vector3(2.7, 0.15, 2.1)), Vector3(0, 2.5, 0), ST_ROOF)
 	B.mesh(kiosk, B.boxm(Vector3(1.2, 0.8, 0.06)), Vector3(0, 1.4, 0.93), Color(0.12, 0.16, 0.2))
-	# Kadun puolen piha: kaksihaarainen valaisinpylväs keskellä ja kukka-astiat.
-	_boom_lamp(root, Vector3(0, 0, -D / 2.0 - 12.0), Vector3(1, 0, 0), 9.0, true)
+	# Kadun puolen piha: kaksihaarainen valaisinpylväs sivussa (ei oven ja kyltin edessä) ja kukka-astiat.
+	_boom_lamp(root, Vector3(main_l * 0.5 + 2.0, 0, -D / 2.0 - 12.0), Vector3(1, 0, 0), 9.0, true)
 	for x: float in [-3.0, 3.0]:
 		_flower_pot(root, Vector3(x, 0, -D / 2.0 - 2.0))
 	spots["asema"] = [root.transform * Vector3(0, 0, -D / 2.0 - 2.0), "Kajaanin rautatieasema (1904): odotussali, lipunmyynti ja Asemanbaari", 3.0]
+	# Laiturikyltti KAJAANI kahdella tolpalla junasta tulijan edessä (saapumiskohta arrive(): laiturilla aseman
+	# puolella), kasvot tulijaan: saapuessa pelikamera näkee sen heti. Sivussa, ei aseman ja kameran välissä.
+	if platform_board != Vector3.ZERO:
+		var ap := platform_board - platform_dir * 1.2
+		var sc := _station_center()
+		var to_st := Vector2(sc.x - ap.x, sc.y - ap.z).normalized()
+		var at := Vector2(ap.x, ap.z) + to_st * 8.0 + to_st.orthogonal() * 4.5
+		var ps := B.sign_plate(self, "KAJAANI", Color(0.97, 0.97, 0.95), Color(0.08, 0.1, 0.2), 0.8, 160, Color(0.08, 0.1, 0.2))
+		var yaw := atan2(-to_st.x, -to_st.y)
+		var w: float = float(ps.get_meta("width"))
+		var y := maxf(h(at.x, at.y), platform_board.y - 0.1)
+		for sd: float in [-1.0, 1.0]:
+			var q := at + to_st.orthogonal() * sd * (w / 2.0 - 0.3)
+			B.mesh(self, B.cyl(0.05, 0.05, 2.9, 8), Vector3(q.x, y + 1.45, q.y), Color(0.25, 0.27, 0.3))
+		ps.position = Vector3(at.x, y + 2.5, at.y) - Vector3(to_st.x, 0, to_st.y) * 0.08
+		ps.rotation = Vector3(-0.08, yaw, 0)
 
 
 ## Kaksivärinen seinälaatikko: tummanoliivi runko ja okrat paanuvyöt (kerrosten välissä ja räystään alla) sekä
@@ -1990,9 +2122,12 @@ func _roof_box(root: Node3D, s: Vector3, c: Vector3, col: Color, steep: float, g
 	B.mesh(root, B.boxm(Vector3(s.x + 1.6, 0.18, 0.18)), Vector3(c.x, y0 + rise + 0.08, c.z), Color(0.93, 0.88, 0.72))
 
 
-## Kajaanin kirkko (J. Ahrenberg 1896): puinen uusgoottilainen pitkäkirkko, jyrkkä katto ja hoikka torni päätyseinässä.
-## Värit valokuvista (1975 ja 1994, Wikimedia Commons): vaalean harmaankermat seinät, tumma harmaa peltikatto, tornin
-## huippu ja kattolyhdyt lähes mustat, harjalla koristeristit; kolme päätyä pääoven yllä.
+## Kajaanin kirkko (J. Ahrenberg 1896): päätytornillinen kolmilaivainen puinen pitkäkirkko, uusgotiikka (fi.wikipedia).
+## Esikuvat Wikimedia Commons (Kajaani Church 01, Kajaanin kirkko 1994, Kajaani-Kirche 1975): kermanvalkea laudoitus ja
+## punaruskeat listat ja pilarit, keskilaiva korkea ja jyrkkä tumma peltikatto, matalammat sivulaivat pulpettikatoin,
+## jokaisen ikkunavälin päällä pieni koristepääty (wimperg), päätyseinässä iso suippokaari-ikkuna ja kolme pientä päätyä
+## kolmen oven yllä, torni päätyseinän kulmassa: neliörunko, kellokerros neljällä päädyllä, kellolyhty ja suippo ristillä.
+## Kattoharjalla tumma kattoratsastaja. Kehys: +X kirkon pituus (torni ja pääovet -X-päädyssä), +Z kohti toria.
 func _build_church() -> void:
 	var bd := _bld(CHURCH_ID)
 	if bd.is_empty():
@@ -2004,56 +2139,206 @@ func _build_church() -> void:
 	var root := Node3D.new()
 	root.transform = xf
 	add_child(root)
-	var L: float = (obb.size as Vector2).x * 0.92
+	var L: float = (obb.size as Vector2).x * 0.9
 	var D: float = (obb.size as Vector2).y * 0.9
-	var brown := Color(0.84, 0.82, 0.74)  # seinät (nimi historiallinen)
-	var white := Color(0.97, 0.96, 0.92)
-	var roof := Color(0.24, 0.25, 0.27)
-	_box_at(root, Vector3(L, 8.0, D), Vector3(0, 4.0, 0), brown)
-	_roof_box(root, Vector3(L, 8.0, D), Vector3(0, 4.0, 0), roof, 1.5, brown)
-	# Suippokaari-ikkunat sivuilla.
-	for side: float in [-1.0, 1.0]:
-		var n := int(L / 3.5)
+	var cols := {"cream": Color(0.9, 0.86, 0.77), "trim": Color(0.6, 0.43, 0.35), "roof": Color(0.22, 0.23, 0.25),
+		"glass": Color(0.16, 0.2, 0.28), "door": Color(0.55, 0.37, 0.2), "stone": Color(0.5, 0.48, 0.45), "gold": Color(0.85, 0.7, 0.3)}
+	var sts := {}
+	var tri_used := {}
+	var tris := {}  # kolmiot omiin pintoihinsa: samaan SurfaceTooliin append_from:lla lisätyt laatikot hävittivät ne (katto puuttui)
+	for k: String in cols:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		sts[k] = st
+		var st2 := SurfaceTool.new()
+		st2.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tris[k] = st2
+	# Laatikko ja kolmio yhteisiin pintoihin (vähän piirtokutsuja): rot = Euler-asteet.
+	var box := func(k: String, size: Vector3, pos: Vector3, rot := Vector3.ZERO) -> void:
+		(sts[k] as SurfaceTool).append_from(B.boxm(size), 0, Transform3D(Basis.from_euler(rot * PI / 180.0), pos))
+	var tri := func(k: String, a: Vector3, b: Vector3, c: Vector3) -> void:
+		var st: SurfaceTool = tris[k]
+		tri_used[k] = true
+		var n := (b - a).cross(c - a).normalized()  # materiaali kaksipuolinen: kiertosuunnalla ei väliä
+		for v in [a, b, c]:
+			st.set_normal(n)
+			st.add_vertex(v)
+	var quad := func(k: String, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+		tri.call(k, a, b, c)
+		tri.call(k, a, c, d)
+	# Suippokaari-ikkuna: listakehys, lasi ja kärki (45° kierretty neliö), seinän normaali n (+X, -X, +Z tai -Z).
+	var lancet := func(at: Vector3, n: Vector3, w: float, hgt: float) -> void:
+		box.call("trim", Vector3(w + 0.3, hgt + 0.2, 0.08) if absf(n.z) > 0.5 else Vector3(0.08, hgt + 0.2, w + 0.3), at + n * 0.04)
+		box.call("glass", Vector3(w, hgt, 0.1) if absf(n.z) > 0.5 else Vector3(0.1, hgt, w), at + n * 0.05)
+		var tip := at + Vector3(0, hgt / 2.0, 0) + n * 0.05
+		var zf := absf(n.z) > 0.5  # seinä Z- vai X-suuntaan: neliö kierretään seinän tasossa 45° (kärki ylös)
+		var s1 := (w + 0.3) * 0.72
+		var s2 := w * 0.72
+		box.call("trim", Vector3(s1, s1, 0.08) if zf else Vector3(0.08, s1, s1), tip + n * -0.01, Vector3(0, 0, 45) if zf else Vector3(45, 0, 0))
+		box.call("glass", Vector3(s2, s2, 0.1) if zf else Vector3(0.1, s2, s2), tip, Vector3(0, 0, 45) if zf else Vector3(45, 0, 0))
+		box.call("trim", Vector3(0.06, hgt, 0.12) if absf(n.z) > 0.5 else Vector3(0.12, hgt, 0.06), at + n * 0.07)  # keskipuite
+	var Wc := D * 0.5  # keskilaiva
+	var wall_a := 6.0  # sivulaivojen räystäs
+	var wall_c := 10.5  # keskilaivan räystäs
+	var meet := 8.6  # sivulaivan katto keskilaivan seinässä
+	# Sokkeli, sivulaivat ja keskilaiva (seinät), törmäys koko jalanjäljelle.
+	box.call("stone", Vector3(L + 0.4, 0.6, D + 0.4), Vector3(0, 0.3, 0))
+	box.call("cream", Vector3(L, wall_a, D), Vector3(0, 0.6 + wall_a / 2.0 - 0.3, 0))
+	box.call("cream", Vector3(L, wall_c, Wc), Vector3(0, wall_c / 2.0 + 0.3, 0))
+	var body := StaticBody3D.new()
+	body.add_child(B.box_shape(Vector3(L, wall_c, D), Vector3(0, wall_c / 2.0, 0)))
+	root.add_child(body)
+	# Sivulaivojen pulpettikatot ja niiden päätykolmiot.
+	for sz: float in [-1.0, 1.0]:
+		var o := sz * (D / 2.0 + 0.5)
+		var i := sz * Wc / 2.0
+		quad.call("roof", Vector3(-L / 2.0 - 0.4, wall_a + 0.15, o), Vector3(L / 2.0 + 0.4, wall_a + 0.15, o),
+			Vector3(L / 2.0 + 0.4, meet, i), Vector3(-L / 2.0 - 0.4, meet, i))
+		for sx: float in [-1.0, 1.0]:
+			tri.call("cream", Vector3(sx * L / 2.0, wall_a + 0.3, sz * D / 2.0), Vector3(sx * L / 2.0, wall_a + 0.3, i), Vector3(sx * L / 2.0, meet, i))
+	# Keskilaivan jyrkkä harjakatto ja päätykolmiot.
+	var rise := Wc / 2.0 * 1.7
+	var ytop := wall_c + 0.3
+	for sz: float in [-1.0, 1.0]:
+		quad.call("roof", Vector3(-L / 2.0 - 0.5, ytop - 0.2, sz * (Wc / 2.0 + 0.6)), Vector3(L / 2.0 + 0.5, ytop - 0.2, sz * (Wc / 2.0 + 0.6)),
+			Vector3(L / 2.0 + 0.5, ytop + rise, 0), Vector3(-L / 2.0 - 0.5, ytop + rise, 0))
+	for sx: float in [-1.0, 1.0]:
+		tri.call("cream", Vector3(sx * L / 2.0, ytop, -Wc / 2.0), Vector3(sx * L / 2.0, ytop, Wc / 2.0), Vector3(sx * L / 2.0, ytop + rise - 0.3, 0))
+		# Päätylaudat (vaakalistat ja vinot räystäslaudat).
+		for sz: float in [-1.0, 1.0]:
+			var a := Vector3(sx * (L / 2.0 + 0.45), ytop - 0.2, sz * (Wc / 2.0 + 0.6))
+			var b := Vector3(sx * (L / 2.0 + 0.45), ytop + rise, 0)
+			var mid := (a + b) / 2.0
+			box.call("trim", Vector3(0.12, 0.35, a.distance_to(b)), mid, Vector3(-rad_to_deg(atan2(b.y - a.y, b.z - a.z)), 0, 0))
+		box.call("trim", Vector3(0.12, 0.25, Wc + 0.4), Vector3(sx * (L / 2.0 + 0.06), ytop + 0.05, 0))
+	box.call("trim", Vector3(L + 1.2, 0.2, 0.2), Vector3(0, ytop + rise + 0.08, 0))  # harjalista
+	# Sivuseinät: ikkunavälit pilarein, kahdet suippokaari-ikkunat, pieni pääty (wimperg) välin yllä ja ylälaivan pyöröikkunat.
+	var n := maxi(3, int(L / 4.4))
+	for sz: float in [-1.0, 1.0]:
+		var zw := sz * (D / 2.0)
+		for k in n + 1:
+			var x := -L / 2.0 + k * L / n
+			box.call("trim", Vector3(0.35, wall_a + 1.6, 0.35), Vector3(x, (wall_a + 1.6) / 2.0 + 0.3, zw + sz * 0.12))
+			box.call("roof", Vector3(0.5, 0.9, 0.5), Vector3(x, wall_a + 2.35, zw + sz * 0.12), Vector3(0, 45, 0))
 		for k in n:
 			var x := -L / 2.0 + (k + 0.5) * L / n
-			B.mesh(root, B.boxm(Vector3(1.3, 3.6, 0.08)), Vector3(x, 4.2, side * (D / 2.0 + 0.04)), white)
-			B.mesh(root, B.boxm(Vector3(1.0, 3.3, 0.1)), Vector3(x, 4.1, side * (D / 2.0 + 0.05)), Color(0.2, 0.25, 0.35))
-			B.mesh(root, B.boxm(Vector3(0.75, 0.75, 0.1)), Vector3(x, 5.9, side * (D / 2.0 + 0.05)), Color(0.2, 0.25, 0.35), Vector3(0, 0, 45))
-		for k in n + 1:
-			B.mesh(root, B.boxm(Vector3(0.25, 8.0, 0.3)), Vector3(-L / 2.0 + k * L / n, 4.0, side * (D / 2.0 + 0.1)), white)
-	# Itäpääty: kolme suippokaari-ikkunaa ja pyöreä ruusuikkuna (1975 kuva: koristeellinen pääty).
+			for dx: float in [-0.65, 0.65]:
+				lancet.call(Vector3(x + dx, 3.0, zw), Vector3(0, 0, sz), 0.8, 3.0)
+			# Wimperg: kolmio räystään yli, punaruskeat reunalaudat.
+			var g0 := Vector3(x - 1.5, wall_a - 0.1, zw + sz * 0.1)
+			var g1 := Vector3(x + 1.5, wall_a - 0.1, zw + sz * 0.1)
+			var g2 := Vector3(x, wall_a + 2.0, zw + sz * 0.1)
+			tri.call("cream", g0, g1, g2)
+			for e: Array in [[g0, g2], [g1, g2]]:
+				var a: Vector3 = e[0]
+				var b: Vector3 = e[1]
+				box.call("trim", Vector3(a.distance_to(b), 0.22, 0.1), (a + b) / 2.0 + Vector3(0, 0, sz * 0.03), Vector3(0, 0, rad_to_deg(atan2(b.y - a.y, b.x - a.x))))
+			box.call("trim", Vector3(3.0, 0.2, 0.12), Vector3(x, wall_a - 0.1, zw + sz * 0.1))
+			# Ylälaivan pieni pyöröikkuna (kvadrifolio) sivulaivan katon yllä.
+			B.mesh(root, B.cyl(0.42, 0.42, 0.08, 12), Vector3(x, (meet + ytop) / 2.0 + 0.3, sz * (Wc / 2.0 + 0.04)), cols.trim, Vector3(90, 0, 0))
+			B.mesh(root, B.cyl(0.32, 0.32, 0.1, 12), Vector3(x, (meet + ytop) / 2.0 + 0.3, sz * (Wc / 2.0 + 0.05)), cols.glass, Vector3(90, 0, 0))
+		box.call("trim", Vector3(L + 0.2, 0.18, 0.12), Vector3(0, 0.75, zw + sz * 0.06))  # sokkelilista
+		box.call("trim", Vector3(L + 0.2, 0.18, 0.12), Vector3(0, wall_a - 0.2, zw + sz * 0.06))
+	# Pääty (-X): iso kolmiosainen suippokaari-ikkuna, ruusuke, kolme ovea pienine päätyineen ja portaat.
+	var fx := -L / 2.0
+	var fn := Vector3(-1, 0, 0)
+	lancet.call(Vector3(fx, 7.6, 0), fn, 1.1, 4.2)
+	for dz: float in [-1.3, 1.3]:
+		lancet.call(Vector3(fx, 7.2, dz), fn, 0.7, 3.4)
+	B.mesh(root, B.cyl(0.6, 0.6, 0.08, 14), Vector3(fx - 0.05, ytop + rise * 0.45, 0), cols.trim, Vector3(0, 0, 90))
+	B.mesh(root, B.cyl(0.45, 0.45, 0.1, 14), Vector3(fx - 0.06, ytop + rise * 0.45, 0), cols.glass, Vector3(0, 0, 90))
+	box.call("trim", Vector3(0.12, 0.25, D + 0.2), Vector3(fx - 0.06, 5.0, 0))  # vyölista ovien yllä
 	for k in 3:
-		var zz := (k - 1) * 2.2
-		B.mesh(root, B.boxm(Vector3(0.1, 4.0 if k == 1 else 3.2, 1.3)), Vector3(L / 2.0 + 0.05, 4.4, zz), white)
-		B.mesh(root, B.boxm(Vector3(0.12, 3.7 if k == 1 else 2.9, 1.0)), Vector3(L / 2.0 + 0.06, 4.3, zz), Color(0.2, 0.25, 0.35))
-	B.mesh(root, B.cyl(1.1, 1.1, 0.1, 16), Vector3(L / 2.0 + 0.07, 8.6, 0), white, Vector3(0, 0, 90))
-	B.mesh(root, B.cyl(0.9, 0.9, 0.12, 16), Vector3(L / 2.0 + 0.08, 8.6, 0), Color(0.2, 0.25, 0.35), Vector3(0, 0, 90))
-	# Torni länsipäädyssä: neliö runko, kellokerros ja hoikka suippo kattoineen.
-	var tx := -L / 2.0 - 2.6
-	_box_at(root, Vector3(5.4, 22.0, 5.4), Vector3(tx, 11.0, 0), brown)
+		var dz := (k - 1) * 2.0
+		box.call("trim", Vector3(0.1, 2.9, 1.5), Vector3(fx - 0.05, 1.95, dz))
+		box.call("door", Vector3(0.12, 2.6, 1.2), Vector3(fx - 0.07, 1.85, dz))
+		box.call("trim", Vector3(0.14, 2.6, 0.06), Vector3(fx - 0.08, 1.85, dz))
+		var a := Vector3(fx - 0.12, 3.45, dz - 0.95)
+		var b := Vector3(fx - 0.12, 3.45, dz + 0.95)
+		var c := Vector3(fx - 0.12, 4.75, dz)
+		tri.call("cream", a, b, c)
+		for e: Array in [[a, c], [b, c]]:
+			var p0: Vector3 = e[0]
+			var p1: Vector3 = e[1]
+			box.call("trim", Vector3(0.1, 0.2, p0.distance_to(p1)), (p0 + p1) / 2.0 + Vector3(-0.03, 0, 0), Vector3(-rad_to_deg(atan2(p1.y - p0.y, p1.z - p0.z)), 0, 0))
+		box.call("gold", Vector3(0.05, 0.5, 0.05), c + Vector3(-0.04, 0.3, 0))
 	for k in 4:
-		var a := k * PI / 2.0
-		var o := Vector3(sin(a), 0, cos(a)) * 2.74
-		B.mesh(root, B.boxm(Vector3(1.0, 2.6, 0.1)), Vector3(tx, 19.5, 0) + o, Color(0.12, 0.1, 0.08), Vector3(0, rad_to_deg(a), 0))
-		B.mesh(root, B.boxm(Vector3(1.2, 2.8, 0.06)), Vector3(tx, 19.5, 0) + o * 0.99, white, Vector3(0, rad_to_deg(a), 0))
-	B.mesh(root, B.boxm(Vector3(5.0, 0.4, 5.0)), Vector3(tx, 22.1, 0), white)
-	# Lyhty kellokerroksen päällä ja lähes musta suippo, kulmissa pienet tornit tummin kattolyhdyin.
-	B.mesh(root, B.cyl(1.5, 1.8, 3.0, 8), Vector3(tx, 23.8, 0), brown)
-	B.mesh(root, B.cyl(0.0, 2.2, 14.0, 8), Vector3(tx, 32.3, 0), Color(0.1, 0.1, 0.11))
-	for cx: float in [-L / 2.0, L / 2.0]:
-		for cz: float in [-D / 2.0, D / 2.0]:
-			B.mesh(root, B.cyl(0.6, 0.6, 2.5, 8), Vector3(cx, 9.0, cz), brown)
-			B.mesh(root, B.cyl(0.0, 0.8, 2.2, 8), Vector3(cx, 11.3, cz), Color(0.1, 0.1, 0.11))
-	for k in 3:
-		var gx := -L / 2.0 + L * (k + 1) / 4.0
-		B.mesh(root, B.boxm(Vector3(0.08, 1.4, 0.08)), Vector3(gx, 8.0 + D * 0.75 + 0.7, 0), Color(0.1, 0.1, 0.11))
-		B.mesh(root, B.boxm(Vector3(0.7, 0.08, 0.08)), Vector3(gx, 8.0 + D * 0.75 + 1.05, 0), Color(0.1, 0.1, 0.11))
-	B.mesh(root, B.cyl(0.06, 0.06, 2.2, 6), Vector3(tx, 40.2, 0), Color(0.85, 0.7, 0.3))
-	B.mesh(root, B.boxm(Vector3(0.9, 0.08, 0.08)), Vector3(tx, 40.6, 0), Color(0.85, 0.7, 0.3))
-	# Pääovi tornissa.
-	B.mesh(root, B.boxm(Vector3(1.8, 3.2, 0.1)), Vector3(tx - 2.75, 1.6, 0), white, Vector3(0, 90, 0))
-	B.mesh(root, B.boxm(Vector3(1.5, 3.0, 0.12)), Vector3(tx - 2.76, 1.5, 0), Color(0.3, 0.18, 0.1), Vector3(0, 90, 0))
-	spots["kirkko"] = [root.transform * Vector3(tx - 4.0, 0, 0), "Kajaanin kirkko (1896)", 4.0]
+		box.call("stone", Vector3(1.4 - k * 0.3, 0.16, 6.8 - k * 0.2), Vector3(fx - 1.0 + k * 0.3, 0.08 + k * 0.16, 0))
+	# Kuori (+X): kapeampi ja matalampi jatke harjakatolla.
+	var cl := 3.4
+	box.call("cream", Vector3(cl, 6.5, Wc), Vector3(L / 2.0 + cl / 2.0, 3.55, 0))
+	lancet.call(Vector3(L / 2.0 + cl, 3.6, 0), Vector3(1, 0, 0), 0.9, 3.0)
+	for sz: float in [-1.0, 1.0]:
+		quad.call("roof", Vector3(L / 2.0, 6.7, sz * (Wc / 2.0 + 0.5)), Vector3(L / 2.0 + cl + 0.4, 6.7, sz * (Wc / 2.0 + 0.5)),
+			Vector3(L / 2.0 + cl + 0.4, 6.7 + Wc * 0.75, 0), Vector3(L / 2.0, 6.7 + Wc * 0.75, 0))
+	tri.call("cream", Vector3(L / 2.0 + cl, 6.8, -Wc / 2.0), Vector3(L / 2.0 + cl, 6.8, Wc / 2.0), Vector3(L / 2.0 + cl, 6.6 + Wc * 0.75, 0))
+	# Kattoratsastaja harjan keskellä: kahdeksankulmainen lyhty ja tumma suippo ristillä.
+	var rr := Vector3(L * 0.1, ytop + rise, 0)
+	B.mesh(root, B.cyl(0.7, 0.8, 1.6, 8), rr + Vector3(0, 0.6, 0), cols.cream)
+	B.mesh(root, B.cyl(0.0, 0.95, 4.0, 8), rr + Vector3(0, 3.4, 0), cols.roof)
+	box.call("gold", Vector3(0.07, 1.2, 0.07), rr + Vector3(0, 6.0, 0))
+	box.call("gold", Vector3(0.07, 0.07, 0.6), rr + Vector3(0, 6.2, 0))
+	# Torni päätyseinän kulmassa (-X, -Z): runko 5 m, kellokerros neljällä päädyllä, kellolyhty, suippo.
+	var tc := Vector3(fx + 1.4, 0, -D / 2.0 + 2.4)
+	var tw := 5.0
+	var t1 := 17.0  # rungon yläreuna
+	box.call("stone", Vector3(tw + 0.4, 0.6, tw + 0.4), tc + Vector3(0, 0.3, 0))
+	box.call("cream", Vector3(tw, t1, tw), tc + Vector3(0, t1 / 2.0, 0))
+	var tbody := StaticBody3D.new()
+	tbody.add_child(B.box_shape(Vector3(tw, t1, tw), tc + Vector3(0, t1 / 2.0, 0)))
+	root.add_child(tbody)
+	for cx: float in [-1.0, 1.0]:
+		for cz: float in [-1.0, 1.0]:
+			box.call("trim", Vector3(0.4, t1, 0.4), tc + Vector3(cx * tw / 2.0, t1 / 2.0, cz * tw / 2.0))
+	for yy: float in [6.0, 12.0, t1 - 0.2]:
+		box.call("trim", Vector3(tw + 0.3, 0.25, tw + 0.3), tc + Vector3(0, yy, 0))
+	for dir: Vector3 in [Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, 0, 1)]:
+		var face := tc + dir * (tw / 2.0)
+		lancet.call(face + Vector3(0, 9.0, 0), dir, 0.8, 3.2)
+		# Kello kellokerroksessa.
+		B.mesh(root, B.cyl(0.75, 0.75, 0.1, 20), face + dir * 0.06 + Vector3(0, 14.6, 0), Color(0.96, 0.95, 0.9), Vector3(90, 0, 0) if absf(dir.z) > 0.5 else Vector3(0, 0, 90))
+		B.mesh(root, B.cyl(0.82, 0.82, 0.06, 20), face + dir * 0.03 + Vector3(0, 14.6, 0), cols.trim, Vector3(90, 0, 0) if absf(dir.z) > 0.5 else Vector3(0, 0, 90))
+		box.call("roof", Vector3(0.05, 0.55, 0.05), face + dir * 0.13 + Vector3(0, 14.8, 0))
+		# Pääty kunkin sivun yllä.
+		var side := Vector3(dir.z, 0, -dir.x)
+		var a := face + side * (tw / 2.0) + Vector3(0, t1, 0) + dir * 0.02
+		var b := face - side * (tw / 2.0) + Vector3(0, t1, 0) + dir * 0.02
+		var c := face + Vector3(0, t1 + 3.2, 0) + dir * 0.02
+		tri.call("cream", a, b, c)
+		lancet.call(face + Vector3(0, t1 + 1.1, 0), dir, 0.6, 1.4)
+	# Ristikatto päätyjen yllä: kaksi harjakattoa ristiin.
+	for ax: int in 2:
+		for sg: float in [-1.0, 1.0]:
+			var u := Vector3(1, 0, 0) if ax == 0 else Vector3(0, 0, 1)
+			var v := Vector3(0, 0, 1) if ax == 0 else Vector3(1, 0, 0)
+			quad.call("roof", tc + u * (tw / 2.0 + 0.3) + v * sg * (tw / 2.0 + 0.3) + Vector3(0, t1 - 0.1, 0),
+				tc - u * (tw / 2.0 + 0.3) + v * sg * (tw / 2.0 + 0.3) + Vector3(0, t1 - 0.1, 0),
+				tc - u * (tw / 2.0 + 0.3) + Vector3(0, t1 + 3.3, 0), tc + u * (tw / 2.0 + 0.3) + Vector3(0, t1 + 3.3, 0))
+	# Kellolyhty (avoimet kaarit) ja suippo.
+	var ly := t1 + 3.3
+	box.call("cream", Vector3(2.2, 2.6, 2.2), tc + Vector3(0, ly + 1.3, 0))
+	for dir: Vector3 in [Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, 0, 1)]:
+		box.call("glass", Vector3(0.8, 1.6, 0.06) if absf(dir.z) > 0.5 else Vector3(0.06, 1.6, 0.8), tc + dir * 1.12 + Vector3(0, ly + 1.3, 0))
+	box.call("trim", Vector3(2.6, 0.25, 2.6), tc + Vector3(0, ly + 2.7, 0))
+	B.mesh(root, B.cyl(0.0, 1.5, 6.5, 4), tc + Vector3(0, ly + 2.8 + 3.25, 0), cols.roof, Vector3(0, 45, 0))
+	box.call("gold", Vector3(0.08, 1.6, 0.08), tc + Vector3(0, ly + 9.9, 0))
+	box.call("gold", Vector3(0.08, 0.08, 0.8), tc + Vector3(0, ly + 10.2, 0))
+	box.call("gold", Vector3(0.8, 0.08, 0.08), tc + Vector3(0, ly + 10.2, 0))
+	for k: String in sts:
+		var am := ArrayMesh.new()
+		(sts[k] as SurfaceTool).commit(am)
+		if tri_used.has(k):
+			(tris[k] as SurfaceTool).commit(am)
+		var mi := MeshInstance3D.new()
+		mi.mesh = am
+		var m := B.mat(cols[k])
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if k == "glass":
+			m.metallic = 0.5
+			m.roughness = 0.15
+		mi.material_override = m
+		root.add_child(mi)
+	spots["kirkko"] = [root.transform * Vector3(fx - 4.0, 0, 0), "Kajaanin kirkko (1896)", 4.0]
 
 
 ## Raatihuone (C. L. Engel 1831): yksikerroksinen keltainen puutalo, aumakatto ja kellotorni mustalla kellokatolla.
@@ -2858,20 +3143,65 @@ func _build_statues() -> void:
 				B.mesh(b, B.boxm(Vector3(0.36, 1.2, 0.14)), Vector3(x, 1.95 + wave * 0.5, wave), Color(0.32, 0.38, 0.5))
 			B.mesh(b, B.boxm(Vector3(0.42, 0.25, 0.14)), Vector3(x, 1.95 + wave * 0.5, wave), Color(0.32, 0.38, 0.5))
 		made.append("Veteraanit")
-	# Jääkärimuistomerkki (Ensio Seppänen 1983, Lussituvan luona): kaksi pronssijääkäriä vierekkäin, toinen
-	# osoittaa eteenpäin; karkea punainen graniittijärkäle ja kolmiolaatta jääkäriristein.
+	# Jääkärimuistomerkki (Ensio Seppänen 1983, Lussituvan luona, Kalkkisillantie 2), esikuva fi.wikipedia
+	# "Jääkärimuistomerkki Kajaani by Ensio Seppänen.JPG": matala harmaa graniittijalusta, sen päällä kaksi
+	# karkeaa punagraniittipaatta rinnakkain (hieman kapenevat ylöspäin, ketju kummassakin) ja niiden välissä
+	# alaspäin osoittava kiillotettu harmaa kolmiolaatta (teksti ja jääkäriristi). Paasien päällä kaksi
+	# pronssijääkäriä: vasen osoittaa ylös, oikealla kivääri olalla. Kehys: +Z = etupuoli (kadulle).
 	p = _poi("Jääkärimuistomerkki")
 	if p != Vector2.INF:
 		var b := _monument_root(p)
-		var rock := B.mesh(b, B.sphere(1.3, 10), Vector3(0, 0.55, 0), RED_GRANITE)
-		rock.scale = Vector3(1.5, 0.75, 1.0)  # järkäleen huippu 0,55 + 0,98 = 1,53
-		B.mesh(b, B.boxm(Vector3(2.2, 0.12, 1.3)), Vector3(0, 1.5, 0), RED_GRANITE.darkened(0.1))  # tasattu yläpinta jaloille
-		b.add_child(B.box_shape(Vector3(3.0, 3.4, 2.0), Vector3(0, 1.7, 0)))
-		_bronze_figure(b, {"hair": "Hair_Buzzed", "height": 1.8, "army": true}, "Idle", Vector3(-0.45, 1.56, 0))
-		_bronze_figure(b, {"hair": "Hair_Buzzed", "height": 1.82, "army": true}, "Interact", Vector3(0.45, 1.56, 0), 0.0, 0.5)
-		var tri := B.mesh(b, B.cyl(0.0, 0.5, 0.06, 3), Vector3(0, 0.75, 1.02), Color(0.6, 0.6, 0.6), Vector3(90, 0, 0))
-		tri.rotation_degrees.z = 180
-		_engrave(b, "JÄÄKÄRILIIKE 1915–1918\nITSENÄISEN SUOMEN PUOLESTA", Vector3(0, 0.72, 1.06), 0.7, Color(0.15, 0.15, 0.15))
+		var grey := Color(0.46, 0.47, 0.48)
+		# Jalusta: etureuna viistetty (kaksi laatikkoa), 0,55 m.
+		B.mesh(b, B.boxm(Vector3(3.7, 0.3, 1.9)), Vector3(0, 0.15, 0), grey.darkened(0.1))
+		B.mesh(b, B.boxm(Vector3(3.3, 0.25, 1.5)), Vector3(0, 0.42, -0.05), grey)
+		var top := 0.55 + 2.45
+		for sx: float in [-1.0, 1.0]:
+			# Paasi: nelisivuinen kapeneva särmiö (CylinderMesh 4 sivua, kierretty 45°), litistetty syvyyssuunnassa.
+			var blk := B.mesh(b, B.cyl(0.8, 0.98, 2.45, 4), Vector3(sx * 0.74, 0.55 + 1.225, 0), RED_GRANITE.lightened(0.18), Vector3(0, 45, 0))
+			blk.scale = Vector3(1.0, 1.0, 0.72)
+			# Karkea yläpinta ja tummempi alareuna (sävytys).
+			B.mesh(b, B.boxm(Vector3(1.08, 0.08, 0.7)), Vector3(sx * 0.74, top - 0.02, 0), RED_GRANITE.lightened(0.28), Vector3(0, 0, sx * 3.0))
+			B.mesh(b, B.boxm(Vector3(1.36, 0.3, 0.98)), Vector3(sx * 0.74, 0.7, 0), RED_GRANITE.darkened(0.05))
+			# Ketju: kuusi lenkkiä vuorotellen, ruostumaton teräs.
+			for k in 6:
+				var lk := B.mesh(b, B.boxm(Vector3(0.05 if k % 2 == 0 else 0.11, 0.13, 0.05 if k % 2 == 1 else 0.11)), Vector3(sx * 1.08, 2.0 - k * 0.11, 0.45), Color(0.78, 0.78, 0.8))
+				lk.rotation_degrees.y = sx * 20.0
+		b.add_child(B.box_shape(Vector3(3.0, top, 1.4), Vector3(0, top / 2.0, 0)))
+		# Kolmiolaatta paasien edessä: kärki alas jalustaan, yläreuna paasien tasalla.
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var zf := 0.52
+		var zb := 0.38
+		var tl := Vector3(-0.78, top + 0.02, 0)
+		var tr := Vector3(0.78, top + 0.02, 0)
+		var bt := Vector3(0, 0.58, 0)
+		for v in [tl + Vector3(0, 0, zf), bt + Vector3(0, 0, zf), tr + Vector3(0, 0, zf)]:
+			st.add_vertex(v)
+		for e: Array in [[tl, tr], [tr, bt], [bt, tl]]:
+			var e0: Vector3 = e[0]
+			var e1: Vector3 = e[1]
+			for v in [e0 + Vector3(0, 0, zf), e1 + Vector3(0, 0, zf), e1 + Vector3(0, 0, zb), e0 + Vector3(0, 0, zf), e1 + Vector3(0, 0, zb), e0 + Vector3(0, 0, zb)]:
+				st.add_vertex(v)
+		st.generate_normals()
+		var plate := MeshInstance3D.new()
+		plate.mesh = st.commit()
+		var pm := B.mat(Color(0.52, 0.54, 0.56))
+		pm.roughness = 0.25
+		pm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		plate.material_override = pm
+		b.add_child(plate)
+		var t1 := _engrave(b, "JÄÄKÄRILIIKE\n1915 – 1918", Vector3(0, top - 0.32, zf + 0.01), 1.15, Color(0.12, 0.12, 0.12))
+		t1.modulate = Color(0.12, 0.12, 0.12)
+		_engrave(b, "ITSENÄISEN\nSUOMEN\nPUOLESTA", Vector3(0, 1.75, zf + 0.01), 0.62, Color(0.12, 0.12, 0.12))
+		# Jääkäriristi (pronssi) laatan keskellä.
+		for r: float in [0.0, 90.0]:
+			_bmesh(b, B.boxm(Vector3(0.36, 0.12, 0.04)), Vector3(0, 2.3, zf + 0.02), BRONZE, Vector3(0, 0, r))
+		_bmesh(b, B.cyl(0.13, 0.13, 0.03, 12), Vector3(0, 2.3, zf + 0.03), BRONZE, Vector3(90, 0, 0))
+		# Ei "army"-asua: sen punaiset kauluslaatat ja olkalaput eivät ole pronssia (ja asu on venäläinen).
+		_bronze_figure(b, {"hair": "Hair_Buzzed", "height": 1.8}, "Interact", Vector3(-0.42, top, 0), 0.0, 0.5)
+		_bronze_figure(b, {"hair": "Hair_Buzzed", "height": 1.82}, "Idle", Vector3(0.42, top, 0))
+		_bmesh(b, B.cyl(0.02, 0.02, 1.15, 6), Vector3(0.62, top + 1.15, -0.08), BRONZE)  # kivääri olalla
 		made.append("Jääkärit")
 	# Saattue (Armas Hutri 1970-luku, Suvantoranta): seitsemän pitkäkaulaista pronssikurkea vihertävällä patinalla.
 	p = _poi("Saattue")
@@ -2954,7 +3284,7 @@ func _build_statues() -> void:
 		if bi < 0 or bd > 40.0:
 			continue
 		var poly: PackedVector2Array = _bld_polys[bi]
-		var door := _door_for(poly, _base_of(poly) + 0.25)
+		var door := _door_for(poly, _base_of(poly) + 0.25, false)
 		var m: Vector2 = (door[0] as Vector2) + ((door[0] as Vector2) - p).normalized() * 0.0
 		var out: Vector2 = door[1]
 		var sideways := out.orthogonal() * 2.2
@@ -3044,7 +3374,7 @@ func _build_legends() -> void:
 			continue
 		var poly2: PackedVector2Array = _bld_polys[bi]
 		var base := _base_of(poly2)
-		var door := _door_for(poly2, base + 0.25)
+		var door := _door_for(poly2, base + 0.25, false)
 		var m: Vector2 = door[0]
 		var out: Vector2 = door[1]
 		if lg.has("kyltti"):
@@ -3574,7 +3904,7 @@ func _build_kapteeni() -> void:
 	_kapteeni_bi = bi
 	var poly2: PackedVector2Array = _bld_polys[bi]
 	var base := _base_of(poly2)
-	var door := _door_for(poly2, base + 0.25)
+	var door := _door_for(poly2, base + 0.25, false)
 	var m: Vector2 = door[0]
 	var out: Vector2 = door[1]
 	var plate := B.sign_plate(self, "KAPTEENIN KULMA", Color(0.08, 0.15, 0.32), Color(0.98, 0.85, 0.35), 0.5, 80)
@@ -3582,6 +3912,34 @@ func _build_kapteeni() -> void:
 	plate.rotation.y = atan2(out.x, out.y)
 	var at := m + out * 1.6
 	spots["kapteeni"] = [Vector3(at.x, h(at.x, at.y), at.y), "[E] Kapteenin Kulma: baari ja Kellari", 2.5]
+
+
+## Taksitolppa aseman kadun puolella: E -> taksi Hoikankankaan varuskuntaan (main.gd _varuskunta_taksi,
+## retki_varuskunta.gd). Tolppa ajoradan reunassa 14 m aseman ovesta sivuun, kyltti TAKSI ja Hoikankangas-lisäkilpi.
+func _build_prikaati_taksi() -> void:
+	if not spots.has("asema"):
+		return
+	var a: Vector3 = spots.asema[0]
+	var ns: Array = nearest_street(Vector2(a.x, a.z), true)
+	var q: Vector2 = ns[0]
+	if float(ns[2]) > 60.0:
+		return
+	var to_st := (q - Vector2(a.x, a.z)).normalized()
+	var along := to_st.orthogonal()
+	var at := q - to_st * 3.0 + along * 14.0
+	if not _no_building(at, 1.0):
+		at = q - to_st * 3.0 - along * 14.0
+	var y := h(at.x, at.y)
+	B.mesh(self, B.cyl(0.05, 0.05, 2.8, 8), Vector3(at.x, y + 1.4, at.y), Color(0.6, 0.6, 0.62))
+	var plate := B.sign_plate(self, "TAKSI", Color(0.98, 0.85, 0.15), Color(0.08, 0.08, 0.1), 0.45, 110, Color(0.1, 0.1, 0.1))
+	var fwd := Vector3(-to_st.x, 0, -to_st.y) * 0.08  # levyt tolpan etupuolelle: tolppa ei kulje tekstin läpi
+	plate.position = Vector3(at.x, y + 2.75, at.y) + fwd
+	plate.rotation.y = atan2(-to_st.x, -to_st.y)  # luettava jalkakäytävältä ja asemalta
+	var sub := B.sign_plate(self, "Hoikankangas · Kainuun prikaati", Color(0.97, 0.97, 0.95), Color(0.1, 0.2, 0.12), 0.28, 60)
+	sub.position = Vector3(at.x, y + 2.05, at.y) + fwd
+	sub.rotation.y = plate.rotation.y
+	var sp := at - to_st * 1.2
+	spots["prikaati"] = [Vector3(sp.x, h(sp.x, sp.y), sp.y), "[E] Taksi Hoikankankaalle, Kainuun prikaatin portille (8 € meno-paluu)", 2.2]
 
 
 # --- Puut, kalusteet ja ihmiset ----------------------------------------------------------------------------------
@@ -4042,7 +4400,11 @@ func enter_at(pos: Vector3, yaw: float) -> void:
 func arrive() -> void:
 	ensure_built()
 	var p := platform_board - platform_dir * 1.2
-	enter_at(p, atan2(platform_dir.x, platform_dir.z))
+	# Katse aseman keskelle (laiturin puolen KAJAANI-kyltti): kävelijän eteenpäin on -Z, joten yaw = atan2(-d.x, -d.z).
+	var sc := _station_center()
+	var d := Vector2(sc.x - p.x, sc.y - p.z)
+	var yaw := atan2(-d.x, -d.y) if d.length() > 2.0 else atan2(platform_dir.x, platform_dir.z)
+	enter_at(p, yaw)
 	if train != null:
 		train.random = false
 		train.arrive_stopped(station_t, 10.0)

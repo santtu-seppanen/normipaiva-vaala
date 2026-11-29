@@ -1823,6 +1823,9 @@ func quest_progress(key: String) -> String:
 			return "%d / 1" % (1 if asema_katkot.get("vaala", 0) == 2 else 0)
 		"kuvakirkko":
 			return "löydetty %d / %d" % [kuvakirkko.found.size(), KuvakirkkoLegenda.TOTAL]
+		"kranaatinheitin":
+			return "läpäisty: johtaja %s, suuntaaja %s" % ["kyllä" if "kranaatinheitin_johtaja" in tilat.firsts else "ei",
+				"kyllä" if "kranaatinheitin_suuntaaja" in tilat.firsts else "ei"]
 		"karhut":
 			return "paras kuva %d / 100" % karhut.paras if karhut.yrityksia > 0 else ""
 		"hiidenportti":
@@ -2639,6 +2642,78 @@ func _on_korkkilapsy_finished(won: Array, quit: bool) -> void:
 		(", uusi: " + ", ".join(uudet)) if not uudet.is_empty() else ""], 4.0)
 
 
+## Kevyen kranaatinheittimen kertausharjoitus (kranaatinheitin_game.gd): Hoikankankaan varuskunnan "Heitinharjoitus"-kohde
+## (id "kranaatinheitin", Kajaanin varuskunta kutsuu tätä) arkisin klo 8–16, kerran päivässä, ei humalassa. Harjoitus vie
+## kellosta 6 h (kesken lopetus 1 h). Palkka ja maine läpäisystä, rike hylkää (maine −2), Esc ei anna palkintoa.
+const KranaatinheitinGame := preload("res://scripts/kranaatinheitin_game.gd")
+var _krh_day := -1
+var _krh_game: CanvasLayer
+
+
+func _start_kranaatinheitin() -> bool:
+	if _krh_game != null:
+		return false
+	if _weekday() >= 5 or clock_min < 8.0 * 60.0 or clock_min >= 16.0 * 60.0:
+		_show_message("Portin vartija: \"Heitinharjoitus on arkisin kahdeksasta neljään. Tuu sillon uudestaan.\"", 4.0)
+		return false
+	if _krh_day == day:
+		_show_message("Portin vartija: \"Sää olit jo tänään. Korvat lepää huomiseen.\"", 3.5)
+		return false
+	if tilat.value("humala") > 0.3:
+		_show_message("Portin vartija: \"Puhallappa tähän... Ei tänään, kaveri. Kotiin nukkumaan.\"", 4.0)
+		return false
+	_krh_day = day
+	tilat.first("kranaatinheitin_ilmoittautui", 0.2)
+	_minigame_prev = state
+	state = "minigame"
+	var w: Node = _active_walker()
+	if w != null and "controls_enabled" in w:
+		w.controls_enabled = false
+	_hud.visible = false
+	_hint.text = ""
+	CamCtl.free_mouse = true
+	var g := KranaatinheitinGame.new()
+	g.drunk = _hand_shake()
+	g.finished.connect(_on_kranaatinheitin_finished)
+	_krh_game = g
+	add_child(g)
+	_save_game()
+	return true
+
+
+func _on_kranaatinheitin_finished(r: Dictionary) -> void:
+	_krh_game = null
+	CamCtl.free_mouse = false
+	state = _minigame_prev
+	var w: Node = _active_walker()
+	if w != null and "controls_enabled" in w:
+		w.controls_enabled = true
+	_hud.visible = true
+	var msg := ""
+	if r.get("quit", false):
+		_advance_clock(60.0)
+		msg = "Lopetit kertauksen kesken. Varusteet palautettiin varusvarastoon, palkkaa ei tule."
+	elif String(r.get("rike", "")) != "":
+		_advance_clock(180.0)
+		maine = clampf(maine - 2.0, 0.0, 100.0)
+		tilat.add("moraali", -0.2)
+		msg = "Ammunta keskeytettiin: %s. Harjoitus hylätty, maine −2. Varusteet palautettu." % r.rike
+	else:
+		_advance_clock(360.0)
+		var g := String(r.get("grade", ""))
+		var pay := 20.0 if g == "Kiitettävä" else 15.0
+		var fame := 5.0 if g == "Kiitettävä" else 3.0 if r.get("pass", false) else 0.0
+		money += pay
+		maine = clampf(maine + fame, 0.0, 100.0)
+		if r.get("pass", false):
+			tilat.first("kranaatinheitin_" + String(r.get("role", "")), 0.3)
+			tilat.add("moraali", 0.2)
+		msg = "Kertausharjoitus (%s): %s. Reserviläispalkka %s €, maine +%d. Varusteet palautettu, olet taas portilla." % [
+			"heittimenjohtaja" if r.get("role", "") == "johtaja" else "suuntaaja", g, _eur(pay), int(fame)]
+	_save_game()
+	_show_message(msg, 6.0)
+
+
 func _eat(amount: float) -> void:
 	tilat.add("nalka", amount)
 	tilat.add("stamina", amount * 0.5)
@@ -3098,6 +3173,18 @@ func _on_juna_menu(id: String) -> void:
 		+ ("Odotit laiturilla. " if wait > 2.0 else "") + "Juna saapuu, kello %s." % _hhmm(clock_min + 2.0), 4.0)
 
 
+## Päivän vaihtuessa (sammuminen tai yöpyminen missä tahansa) lippu raukeaa ja asemien junat palaavat
+## satunnaisiksi: muuten seuraavana päivänä _juna_tick veisi junaan ilman ostoa tai kutsu jäisi voimaan.
+func _juna_reset() -> void:
+	_juna_lippu = ""
+	var trains: Array = [kajaani.train if kajaani != null else null,
+		mopo_trip.vaala.train if mopo_trip != null and mopo_trip.vaala != null else null]
+	for tr in trains:
+		if tr != null:
+			tr.random = true
+			tr._pending = -1.0
+
+
 ## Joka ruutu: lippu ostettu ja juna seisoo laiturilla -> pelaaja nousee kyytiin, jos on laiturilla.
 func _juna_tick() -> void:
 	if _juna_lippu == "" or cutscene.busy:
@@ -3204,6 +3291,8 @@ func _on_kajaani_acted(kind: String) -> void:
 			_show_message("Kajaanin kirkko, 1896. Puinen pitkäkirkko ja hoikka torni: kaupungin korkein kohta joen rannalla.", 4.5)
 		"raatihuone":
 			_show_message("Raatihuone, Engelin piirtämä 1831. Kaupungin vanhin talo, keltainen ja kellotornillinen.", 4.5)
+		"prikaati":
+			_varuskunta_taksi()
 		"linna":
 			tilat.first("kajaanin_linna", 0.3)
 			_show_message("Kajaanin linna. Sanotaan, että linnaa rakennettiin 1604 alkaen ja se räjäytettiin 1716. Messenius istui täällä vankina ja kirjoitti historiaa. Silta kulkee raunioiden yli.", 6.0)
@@ -3221,6 +3310,84 @@ func _on_kajaani_car_hit() -> void:
 
 
 ## Kapteenin Kulma kävellen Kajaanin kadulta: sisälle ilman taksia, ulos takaisin kadulle.
+# --- Hoikankankaan varuskunta (retki_varuskunta.gd): taksilla Kajaanin aseman tolpalta ja takaisin ----------------
+## Erillinen retkikartta (ei Kajaanin kartan laajennus: varuskunta on 1,2–3 km kartan ulkopuolella, ja ruudukon
+## kasvattaminen sinne kolminkertaistaisi Kajaanin maaston, talot ja latauksen). Sama 1:1-kehys kuin Kajaanissa.
+const RetkiVaruskunta := preload("res://scripts/retki_varuskunta.gd")
+const VARUSKUNTA_HINTA := 8.0  # meno-paluu, 4 km suuntaansa
+const VARUSKUNTA_MIN := 10.0
+var _varuskunta_from := Vector3.ZERO  # Kajaanin kävelijän paikka (paikallinen) taksiin noustessa
+
+
+func _varuskunta_taksi() -> void:
+	if money < VARUSKUNTA_HINTA:
+		_show_message("Kuski: \"Hoikankankaalle ja takaisin %s €. Ei riitä.\"" % _eur(VARUSKUNTA_HINTA), 3.0)
+		return
+	money -= VARUSKUNTA_HINTA
+	_varuskunta_from = kajaani.walker.position
+	kajaani.leave()
+	state = "cutscene"
+	_hud.visible = false
+	Sfx.play("door_close", -3.0)
+	cutscene.taxi_ride("HOIKANKANKAALLE", "Taksi ajaa Sotkamontietä etelään ja kääntyy Prikaatintielle. Männikkö kasvaa harjulla.",
+		["Varuskuntaan vai? Kertaamaan, vai muuten vaan?", "Pojat tulee perjantaisin lomille, silloin on ruuhkaa.",
+			"Portilla on vartiomies. Ei sinne ihan noin vain kävellä."], _enter_varuskunta)
+
+
+func _enter_varuskunta() -> void:
+	kajaani.visible = false
+	kajaani.process_mode = Node.PROCESS_MODE_DISABLED
+	_advance_clock(VARUSKUNTA_MIN)
+	_retki_close()
+	_retki_id = "varuskunta"
+	state = "in_retki"
+	_hud.visible = true
+	retki_int = RetkiVaruskunta.new()
+	retki_int.position = RETKI_INT_POS
+	add_child(retki_int)
+	retki_int.exited.connect(_on_retki_exited)
+	retki_int.acted.connect(_on_retki_acted)
+	tilat.first("varuskunta", 0.4)
+	retki_int.enter()
+	_show_message("Hoikankangas, Kainuun prikaatin pääportti. Prikaatinkentän laidalla on heitinpaikka: kertausharjoitus arkisin 8–16.", 5.0)
+
+
+func _varuskunta_acted(kind: String) -> void:
+	match kind:
+		"kranaatinheitin":
+			if has_method("_start_kranaatinheitin"):
+				call("_start_kranaatinheitin")
+			else:
+				_show_message("Heitinharjoitus: kertausharjoitus alkaa pian (minipeli tulossa).", 3.0)
+		"vartija":
+			_show_message("Vartiomies: \"Kertaamaan? Heitinpaikka on prikaatinkentän laidalla, siitä suoraan. Kasarmeille ei ole asiaa.\"", 4.5)
+		"sotilaskoti":
+			if money < 2.0:
+				_show_message("Sotilaskotisisar: \"Munkkikahvit kaks markkaa... siis euroa. Ei riitä?\"", 3.0)
+				return
+			money -= 2.0
+			_eat(0.2)
+			Sfx.play("coin", -4.0)
+			_show_message("Sotilaskodin munkkikahvit, 2 €. Munkki on vielä lämmin.", 3.5)
+		"hoikanhovi":
+			_show_message("Varuskuntaravintola Hoikanhovi: ruokailu on varusmiehille ja henkilökunnalle. Hernekeiton tuoksu leijuu ulos asti.", 4.0)
+	retki_int.block_interact()
+
+
+## Takaisin Kajaanin aseman taksitolpalle (ruutu pimeänä).
+func _varuskunta_return() -> void:
+	_advance_clock(VARUSKUNTA_MIN)
+	_retki_id = ""
+	state = "in_kajaani"
+	_hud.visible = true
+	kajaani.visible = true
+	kajaani.process_mode = Node.PROCESS_MODE_INHERIT
+	var sp: Vector3 = kajaani.spots.prikaati[0] if kajaani.spots.has("prikaati") else _varuskunta_from
+	kajaani.enter_at(sp, kajaani.walker.rotation.y)
+	_show_message("Takaisin Kajaanin asemalla, kello %s." % _hhmm(clock_min), 3.0)
+	_save_game()
+
+
 func _kajaani_baari() -> void:
 	kajaani.leave()
 	_raahe_kajaani = true
@@ -4717,6 +4884,9 @@ func _on_retki_exited() -> void:
 	Sfx.play("door_close", -3.0)
 	state = "cutscene"
 	_hud.visible = false
+	if _retki_id == "varuskunta":
+		cutscene.taxi_ride("KAJAANIIN", "Taksi vie takaisin Kajaanin asemalle. Paluu oli jo maksettu.", Cutscene.TAXI_HOME_LINES, _varuskunta_return)
+		return
 	cutscene.taxi_ride("TAKAISIN", "Taksi vie takaisin lähtöpaikkaan. Paluu oli jo maksettu.", Cutscene.TAXI_HOME_LINES, _retki_return)
 
 
@@ -4742,6 +4912,9 @@ func _retki_return() -> void:
 
 
 func _on_retki_acted(kind: String) -> void:
+	if _retki_id == "varuskunta":
+		_varuskunta_acted(kind)
+		return
 	if _retki_id == "paltaniemi":
 		_kuvakirkko_acted(kind)
 		retki_int.block_interact()
@@ -7033,7 +7206,7 @@ func _make_mopo_trip() -> void:
 		mopo_trip.maailma_vaihtui.connect(_on_maailma_vaihtui)
 		mopo_trip.raja_kielto = func() -> String:
 			var hosa: Object = rikos_osa("helena")
-			return "Helena haluaa Uiton saunaan, ei Neittävälle: Satamantien päähän Sahanrantaan." if hosa != null and hosa.kyydissa else ""
+			return "Helena haluaa Uiton saunaan, ei Neittävälle: Uitontien päähän." if hosa != null and hosa.kyydissa else ""
 		mopo_trip.raja_esto.connect(func() -> void:
 			var syy: String = mopo_trip.raja_kielto.call() if mopo_trip.on_foot == null else ""
 			_show_message(syy if syy != "" else ("Vaalaan ajetaan mopolla Neittäväntietä ja Vuolijoentietä." if mopo_trip.alue == "neittava"
@@ -10601,6 +10774,7 @@ func _load_game() -> void:
 	_kuutonen_day = cfg.get_value("paivarajat", "kuutonen", -1)
 	_tv_day = cfg.get_value("paivarajat", "tv_lahetys", -1)
 	_kokko_day = cfg.get_value("paivarajat", "kokko", -1)
+	_krh_day = cfg.get_value("paivarajat", "kranaatinheitin", -1)
 	_tv_gossip = cfg.get_value("peli", "juoru_tv", false)
 	_resume_mokki = cfg.get_value("mokki", "jatka_mokilta", false)
 	hommat.nights = cfg.get_value("mokki", "yot", 0)
@@ -10665,6 +10839,7 @@ func _save_game() -> void:
 	cfg.set_value("paivarajat", "kuutonen", _kuutonen_day)
 	cfg.set_value("paivarajat", "tv_lahetys", _tv_day)
 	cfg.set_value("paivarajat", "kokko", _kokko_day)
+	cfg.set_value("paivarajat", "kranaatinheitin", _krh_day)
 	# Seuraavan aamun juorut ja Santun vauhti: eivät saa kadota tallennuksen yli.
 	cfg.set_value("peli", "juoru_tv", _tv_gossip)
 	# Mökillä tai Vaalassa tallennettu peli jatkuu mökin pihasta (_resume_at_mokki), Santun hommat samana päivänä.
@@ -10795,6 +10970,7 @@ func _apply_settings() -> void:
 func _new_day(spawn: Vector3, lost: bool, intro := "", where := "") -> void:
 	_clock_fast = false
 	day += 1
+	_juna_reset()
 	var stats_note := _end_day_stats(true)
 	_regrow_forage()
 	beers = 0
@@ -11746,6 +11922,10 @@ func _pass_out() -> void:
 			intro = "Sammuit Kajaanin aseman penkille. Konnari herätti, ja Santtu haki sut Vaalan asemalta mökille.\n"
 		"in_retki":
 			_retki_close()
+			if _retki_id == "varuskunta":  # Kajaanista tultu: Kajaani piiloon ja Vaalan tila (mopo asemalla) nollaan
+				kajaani.visible = false
+				kajaani.process_mode = Node.PROCESS_MODE_DISABLED
+				_mopo_end_quiet()
 			spawn = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
 			var sam: String = str(Retket.LISTA.get(_retki_id, {}).get("sammuit", "retkipaikan penkille"))
 			intro = (sam.trim_prefix("!") if sam.begins_with("!") else "Sammuit " + sam) + ". Taksikuski kuljetti sut mökille eikä sanonut mitään.\n"
@@ -11850,6 +12030,19 @@ func _maybe_screenshot() -> void:
 			await as_node.run()
 			if not saved_as.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_as)
+			get_tree().quit()
+			return
+		"kranaatinheitin":
+			# Kertausharjoitus (kranaatinheitin_game.gd, tools/testit/kranaatinheitin.gd): kaikki vaiheet, rikkeet, kuvat ja läpimenot.
+			var saved_krh := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			var krh: Node = load("res://tools/testit/kranaatinheitin.gd").new()
+			krh.main = self
+			add_child(krh)
+			await krh.run()
+			if not saved_krh.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_krh)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
 		"matkaopas":
@@ -19037,6 +19230,12 @@ func _maybe_screenshot() -> void:
 			cam.far = 5000.0
 			cam.fov = 62.0
 			add_child(cam)
+			# Kuva jokaisen kamera-ajon puolivälistä (aja.sh tarkistaa, että kuvia syntyy; testaaja katsoo ne).
+			var shot_n := [0]
+			var vshot := func() -> void:
+				await RenderingServer.frame_post_draw
+				shot_n[0] += 1
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%02d.png" % shot_n[0]))
 			var fly := func(a: Vector3, b: Vector3, la: Vector3, lb: Vector3, secs: float) -> void:
 				cam.current = true
 				_hud.visible = false
@@ -19045,7 +19244,14 @@ func _maybe_screenshot() -> void:
 					var t := smoothstep(0.0, 1.0, float(i) / n)
 					cam.global_position = a.lerp(b, t)
 					cam.look_at(la.lerp(lb, t), Vector3.UP)
-					await get_tree().process_frame
+					# Ilmakuvissa ei usvaa: pelin kaukousva (näkyvyysasetuksen mukaan) peittäisi kaupungin harmaaseen.
+					var gl: Vector3 = kajaani.to_local(cam.global_position)
+					_env.fog_enabled = gl.y - kajaani.h(gl.x, gl.z) < 20.0
+					if i == n / 2:
+						await vshot.call()
+					else:
+						await get_tree().process_frame
+				_env.fog_enabled = true
 			var K := func(x: float, z: float, up: float) -> Vector3:
 				return kajaani.to_global(Vector3(x, kajaani.h(x, z) + up, z))
 			var Kv := func(p: Vector3, up: float) -> Vector3:
@@ -19143,13 +19349,29 @@ func _maybe_screenshot() -> void:
 			say.call("Kirkko ja Raatihuone", "Kajaanin kirkko (Ahrenberg 1896) vaalean kerman ja tumman katon värein 1975 ja 1994 kuvien mukaan; Raatihuone (Engel 1831) kellotorneineen.")
 			await fly.call(Kv.call(kir + Vector3(-25, 0, 20), 6.0), Kv.call(kir + Vector3(-30, 0, -15), 8.0), Kv.call(kir + Vector3(15, 0, 0), 12.0), Kv.call(kir + Vector3(15, 0, 0), 10.0), 5.0)
 			var raa: Vector3 = kajaani.spots.raatihuone[0]
-			await fly.call(Kv.call(raa + Vector3(14, 0, 10), 3.0), Kv.call(raa + Vector3(-12, 0, 12), 3.0), Kv.call(raa, 3.5), Kv.call(raa, 3.5), 4.0)
+			# Kamera Raatihuoneen ovelta ulospäin (talon keskeltä ovelle -suunta), ettei se osu taloon.
+			var rc := Vector3.ZERO
+			var rb: Dictionary = kajaani._bld(kajaani.RAATIHUONE_ID)
+			for q in rb.get("pts", []):
+				rc += Vector3(q[0], 0, q[1]) / float(rb.pts.size())
+			var rout := (Vector3(raa.x, 0, raa.z) - rc).normalized() if rc != Vector3.ZERO else Vector3(0, 0, 1)
+			var rside := rout.cross(Vector3.UP)
+			await fly.call(Kv.call(raa + rout * 16.0 + rside * 7.0, 3.0), Kv.call(raa + rout * 14.0 - rside * 6.0, 3.0), Kv.call(raa, 3.5), Kv.call(raa, 3.5), 4.0)
 			# 8. Legendaariset paikat.
 			for lp: Array in kajaani.legend_places:
 				var lpos: Vector3 = lp[1]
 				var lout: Vector3 = lp[2]
 				say.call("Legendaariset paikat", lp[0])
-				await fly.call(Kv.call(lpos + lout * 14.0 + lout.cross(Vector3.UP) * 5.0, 3.0), Kv.call(lpos + lout * 9.0 - lout.cross(Vector3.UP) * 3.0, 2.4),
+				# Kamerapaikat kadun puolelle irti seinistä: jos paikka osuu taloon (tai 1,5 m lähemmäs seinää), siirretään
+				# ulospäin, kunnes vapaa (n. 120 s ja 129 s kamera oli talon seinässä).
+				var free := func(q: Vector3) -> Vector3:
+					var r := q
+					for k in 30:
+						if kajaani._no_building(Vector2(r.x, r.z), 1.5):
+							break
+						r += lout * 1.0
+					return r
+				await fly.call(Kv.call(free.call(lpos + lout * 14.0 + lout.cross(Vector3.UP) * 5.0), 3.0), Kv.call(free.call(lpos + lout * 9.0 - lout.cross(Vector3.UP) * 3.0), 2.4),
 					Kv.call(lpos, 3.0), Kv.call(lpos, 3.0), 3.0)
 			# 9. Pelattavuus: kävely tutkalla ja paperikartta.
 			var kw: CharacterBody3D = kajaani.walker
@@ -19177,6 +19399,141 @@ func _maybe_screenshot() -> void:
 			await frames.call(30)
 			black.visible = true
 			await frames.call(20)
+			get_tree().quit()
+		"varuskunta":
+			# Hoikankankaan varuskunta (retki_varuskunta.gd, docs/pelin-sisalto.md "Kajaani"): Kajaanin aseman taksitolppa,
+			# taksi portille, portti (KAINUUN PRIKAATI, puomi, vartiomies), kasarmit, Sotilaskoti ja Hoikanhovi, Prikaatinkenttä,
+			# Lippukenttä ja heitinpaikka (E -> _start_kranaatinheitin, arkena klo 9), paluu taksilla Kajaanin kadulle.
+			# Kuvat _<vaihe>.png (lähikuvat kapealla kuvakulmalla).
+			var vshot := func(suffix: String) -> void:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+			var frames := func(n: int) -> void:
+				for i in n:
+					await get_tree().process_frame
+			var vcam := Camera3D.new()
+			vcam.far = 3000.0
+			add_child(vcam)
+			var look := func(suffix: String, from: Vector3, to: Vector3, fov: float) -> void:
+				vcam.fov = fov
+				vcam.current = true
+				vcam.look_at_from_position(from, to)
+				_env.fog_enabled = from.y - to.y < 20.0
+				for i in 6:
+					await get_tree().process_frame
+				await vshot.call(suffix)
+				_env.fog_enabled = true
+			while _weekday() >= 5:
+				day += 1
+			clock_min = 9.0 * 60.0
+			money = 50.0
+			_ensure_kajaani()
+			kajaani.ensure_built()
+			_enter_kajaani()
+			await frames.call(30)
+			if not kajaani.spots.has("prikaati"):
+				print("TESTI VIKA Kajaanin taksitolppaa (prikaati) ei ole")
+			var tp: Vector3 = kajaani.spots.prikaati[0]
+			kajaani.walker.position = tp + Vector3(0, 0.4, 0)
+			await frames.call(40)
+			print("VK Kajaanin kohde '%s' vihje '%s'" % [kajaani.spot, kajaani.hint])
+			if kajaani.spot != "prikaati":
+				print("TESTI VIKA taksitolpan E-kohde ei löydy kävellen (%s)" % kajaani.spot)
+			await vshot.call("_kajaani_tolppa.png")
+			var t0 := Time.get_ticks_msec()
+			_on_kajaani_acted("prikaati")
+			var w0 := 0
+			while (cutscene.busy or state != "in_retki") and w0 < 60 * 60:
+				await get_tree().process_frame
+				w0 += 1
+			print("VK perillä %d ms, tila %s, kello %s, rahat %.2f" % [Time.get_ticks_msec() - t0, state, _hhmm(clock_min), money])
+			if state != "in_retki" or retki_int == null or _retki_id != "varuskunta":
+				print("TESTI VIKA varuskuntaan ei päästy (tila %s)" % state)
+				get_tree().quit()
+				return
+			await frames.call(60)
+			var vk: Node3D = retki_int
+			var vw: CharacterBody3D = vk.walker
+			print("VK kävelijä %s maa %.2f" % [vw.position, vk.h(vw.position.x, vw.position.z)])
+			if vw.position.y < vk.h(vw.position.x, vw.position.z) - 0.5:
+				print("TESTI VIKA kävelijä maan alla varuskunnassa")
+			await vshot.call("_saapuminen.png")
+			for sid: String in ["bussi", "vartija", "kranaatinheitin", "sotilaskoti", "hoikanhovi"]:
+				if not vk.spots.has(sid):
+					print("TESTI VIKA varuskunnan kohde puuttuu: " + sid)
+			if vk.guard == null:
+				print("TESTI VIKA vartiomies puuttuu")
+			var G := func(k: Vector2, up: float) -> Vector3:
+				return vk.to_global(vk.kp(k, up))
+			var L := func(p: Vector3, up: float) -> Vector3:
+				return vk.to_global(Vector3(p.x, vk.h(p.x, p.z) + up, p.z))
+			var gate: Vector2 = vk.GATE
+			var stop: Vector2 = vk.STOP
+			var out := (stop - gate).normalized()
+			await look.call("_portti.png", G.call(gate + out * 45.0 + out.orthogonal() * 6.0, 3.0), G.call(gate, 1.5), 60.0)
+			var gd: Node3D = vk.guard
+			var gfwd := -gd.global_transform.basis.z
+			await look.call("_vartiomies.png", gd.global_position + gfwd * 3.2 + Vector3(0, 1.6, 0) + gd.global_transform.basis.x * 0.8, gd.global_position + Vector3(0, 1.2, 0), 40.0)
+			await look.call("_vartiomies_sivu.png", gd.global_position + gd.global_transform.basis.x * 3.0 + Vector3(0, 1.5, 0), gd.global_position + Vector3(0, 1.1, 0), 40.0)
+			await look.call("_puomi.png", G.call(gate + out * 10.0 - out.orthogonal() * 7.0, 2.0), G.call(gate, 0.8), 45.0)
+			var sw: Vector2 = vk.sign_wall
+			await look.call("_kyltti.png", G.call(sw + out * 9.0 + out.orthogonal() * 2.0, 1.8), G.call(sw, 1.0), 50.0)
+			await look.call("_ilmasta.png", G.call(Vector2(-950, 1900), 260.0), G.call(Vector2(-1300, 2350), 0.0), 55.0)
+			await look.call("_kasarmit.png", G.call(Vector2(-1290, 2250), 30.0), G.call(Vector2(-1420, 2320), 5.0), 60.0)
+			for sid: String in ["sotilaskoti", "hoikanhovi"]:
+				var sp: Vector3 = vk.spots[sid][0]
+				var c := Vector3(sp.x, 0, sp.z)
+				await look.call("_" + sid + ".png", L.call(c + Vector3(6, 0, 6), 3.0), L.call(c, 2.5), 60.0)
+			var po: Dictionary = vk.pitch_obb
+			if po.is_empty():
+				print("TESTI VIKA Prikaatinkenttää ei löytynyt")
+			else:
+				var pc: Vector2 = po.center
+				await look.call("_kentta.png", G.call(pc + (po.ay as Vector2) * 70.0, 25.0), G.call(pc, 0.0), 60.0)
+			var hp: Vector3 = vk.heitin
+			var hs: Vector3 = vk.spots.kranaatinheitin[0]
+			var hd := (hs - hp).normalized()
+			await look.call("_heitinpaikka.png", L.call(hp + hd * 9.0 + hd.cross(Vector3.UP) * 4.0, 3.5), L.call(hp, 0.5), 50.0)
+			await look.call("_heitin_lahi.png", L.call(hp + hd * 2.6 + hd.cross(Vector3.UP) * 1.6, 1.6), L.call(hp + hd * 0.2, 0.4), 40.0)
+			await look.call("_heitin_ylhaalta.png", L.call(hp + hd * 0.5, 9.0), L.call(hp, 0.0), 45.0)
+			# Kävellen heitinpaikalle ja E.
+			vw.position = hs + Vector3(0, 0.4, 0)
+			vw.rotation.y = atan2(hd.x, hd.z)
+			vw.activate_camera()
+			await frames.call(40)
+			await vshot.call("_heitin_pelaaja.png")
+			print("VK heitinpaikka kohde '%s' vihje '%s'" % [vk.spot, vk.hint])
+			if vk.spot != "kranaatinheitin":
+				print("TESTI VIKA heitinpaikan E-kohde ei löydy kävellen (%s)" % vk.spot)
+			if "_krh_day" in self:
+				set("_krh_day", -1)  # tallennus voi muistaa edellisen ajon harjoituksen samalta päivältä
+			_on_retki_acted("kranaatinheitin")
+			await frames.call(30)
+			print("VK heitinharjoitus: tila %s, peli %s" % [state, get("_krh_game") != null])
+			if has_method("_start_kranaatinheitin") and state != "minigame":
+				print("TESTI VIKA heitinharjoitus ei käynnistynyt arkena klo 9 (tila %s)" % state)
+			await vshot.call("_heitinharjoitus.png")
+			if get("_krh_game") != null:
+				var gm: Node = get("_krh_game")
+				gm.queue_free()
+				call("_on_kranaatinheitin_finished", {"quit": true})
+				await frames.call(30)
+			if state != "in_retki":
+				print("TESTI VIKA harjoituksesta ei palattu varuskuntaan (tila %s)" % state)
+			await vshot.call("_harjoituksen_jalkeen.png")
+			vw.position = vk.spots.bussi[0] + Vector3(0, 0.4, 0)
+			await frames.call(20)
+			_on_retki_exited()
+			w0 = 0
+			while (cutscene.busy or state != "in_kajaani") and w0 < 60 * 60:
+				await get_tree().process_frame
+				w0 += 1
+			await frames.call(40)
+			print("VK takaisin: tila %s, kello %s, kävelijä %s" % [state, _hhmm(clock_min), kajaani.walker.position])
+			if state != "in_kajaani" or not kajaani.visible:
+				print("TESTI VIKA paluu Kajaanin kadulle epäonnistui (tila %s)" % state)
+			await vshot.call("_takaisin.png")
+			print("VK valmis")
 			get_tree().quit()
 		"kajaani_juna":
 			# Junalla Vaalasta Kajaaniin ja takaisin (docs/pelin-sisalto.md "Kajaani"): Vaalan laiturilla lippu, juna
@@ -19268,6 +19625,18 @@ func _maybe_screenshot() -> void:
 			if d > 15.0 or not _in_vaala:
 				print("TESTI VIKA paluu ei Vaalan laiturille")
 			await shot.call("_takaisin.png")
+			# Lippu ei jää voimaan yön yli: osta lippu Vaalan laiturilla ja sammu ennen junaa.
+			money = 50.0
+			_juna_laituri("kajaani")
+			_item_menu.visible = false
+			_item_menu.chosen.emit("osta")
+			var day0 := day
+			mokki.ensure_built()  # herätys mökillä: mökin pihan kohteet (mopo_parked) on oltava rakennettuina
+			_pass_out()
+			await get_tree().process_frame
+			print("KJ yön yli: päivä %d -> %d, lippu '%s', Vaalan juna satunnainen %s" % [day0, day, _juna_lippu, vt.random])
+			if day == day0 or _juna_lippu != "" or not vt.random:
+				print("TESTI VIKA junalippu jäi voimaan yön yli")
 			print("KJ valmis")
 			get_tree().quit()
 		"kaksikarttaa":

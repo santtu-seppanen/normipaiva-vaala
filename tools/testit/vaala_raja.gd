@@ -162,6 +162,7 @@ func _walk() -> void:
 		_vika("ei jalkaa")
 		return
 	var starts: Array = []
+	var start_ang := {}  # 1:1: lähtö -> suunta, jonka kuiva suora linja haussa löytyi
 	var n: int = vl.road.size()
 	# Vaalan kartan alueelta (lavan risteyksestä itään; mökki ja Neittävä ovat toisella kartalla).
 	if not vl.yksi:
@@ -169,14 +170,26 @@ func _walk() -> void:
 			var m: Array = vl.road[int(n * k)]
 			starts.append(Vector2(m[0], m[2]))
 	else:
-		# 1:1-Vaalassa päätien varrella on jokea, järveä ja tiheä katuverkko: lähdöt päätieltä, joilta jokin suunta johtaa
-		# kuivaa maata pitkin suoraan vyöhykkeen yli (reitin etäisyys 200 m:n kohdalla yli 155 m).
+		# 1:1-Vaalassa päätien varrella on jokea, järveä ja tiheä katuverkko: lähdöt reitiltä (päätie joka 20. näyte ja
+		# sivuteiden päät, jotka ovat taajaman reunoilla), joilta jokin suunta johtaa kuivaa maata pitkin suoraan vyöhykkeen
+		# yli (reitin etäisyys 200 m:n kohdalla yli 155 m). Päätieltä yksin löytyi vain lava: keskustan katuverkko on
+		# vyöhykkeen sisällä joka suuntaan, ja joki ja järvi katkaisevat päätien varren suorat linjat.
+		var cands: Array[Vector2] = []
 		for i in range(0, n, 20):
+			cands.append(Vector2(vl.road[i][0], vl.road[i][2]))
+		for r in vl.data.side_roads:
+			if r.kind != "rail" and r.pts.size() >= 2:
+				cands.append(Vector2(r.pts[0][0], r.pts[0][1]))
+				cands.append(Vector2(r.pts[-1][0], r.pts[-1][1]))
+		for s0 in cands:
 			if starts.size() >= 3:
 				break
-			var s0 := Vector2(vl.road[i][0], vl.road[i][2])
-			if s0.distance_to(mt.raja_point()) < 150.0:
+			if s0.distance_to(mt.raja_point()) < 150.0 or vl.route_dist(s0) > 5.0 or vl.wet(s0.x, s0.y, 0.3):
 				continue
+			if not Rect2(vl._x0, vl._z0, vl._nx * vl._cell, vl._nz * vl._cell).grow(-300.0).has_point(s0):
+				continue  # linja kulkisi maastoruudukon ulkopuolelle (ei maastoa eikä vettä)
+			if starts.any(func(o: Vector2) -> bool: return o.distance_to(s0) < 400.0):
+				continue  # eri puolilta taajamaa
 			for k in 24:
 				var a := 0.3 + k * TAU / 24.0
 				var ok: bool = vl.route_dist(s0 + Vector2.from_angle(a) * 200.0) > 155.0
@@ -187,6 +200,7 @@ func _walk() -> void:
 						break
 				if ok:
 					starts.append(s0)
+					start_ang[s0] = a
 					break
 	starts.append(Vector2(vl.data.lava.x, vl.data.lava.z))
 	var ang := 0.3
@@ -206,6 +220,7 @@ func _walk() -> void:
 					break
 			if vl.route_dist(far) > 170.0 and dry and not west:
 				break
+		ang = start_ang.get(s, ang)
 		var dir := Vector2.from_angle(ang)
 		var pos := s
 		var maxd := 0.0

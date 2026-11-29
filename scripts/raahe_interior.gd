@@ -11,6 +11,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 
 const HALF := Vector2(9.0, 5.5)
@@ -148,15 +149,15 @@ func _process(delta: float) -> void:
 		if _singing > 0.0:
 			_singing -= delta
 			if _singing <= 0.0:
-				_singer.position = CELLAR + Vector3(2.4, 0, 2.0)
-				_singer.rotation.y = B.yaw_to(Vector3(-1, 0, 0))
 				_singer.play("Sitting_Idle", 0.3)
+				_sit(_singer)  # takaisin omalle tuolille (ennen CELLAR + (2,4; 2,0) = pöydän paikka)
 				_singer.set_meta("sitting", true)
 				_screen.text = "KAPTEENIN KELLARI\nKaraoke · valitse biisi"
 		elif _sing_t <= 0.0:
 			_sing_t = randf_range(22.0, 35.0)
 			_singing = 9.0
 			_singer.remove_meta("sitting")
+			_singer.clear_ik()
 			_singer.position = CELLAR + Vector3(-5.4, 0.3, 2.6)
 			_singer.rotation.y = B.yaw_to(Vector3(1, 0, 0.3))
 			_singer.play("Idle_Talking", 0.3)
@@ -342,7 +343,8 @@ func _build_kulma() -> void:
 		var tp := Vector3(tx, 0, HALF.y + 2.0)
 		_table(tp, 0.45, Color(0.85, 0.85, 0.82))
 		B.mesh(self, B.cyl(0.03, 0.03, 2.2, 6), tp + Vector3(0, 1.1, 0), Color(0.9, 0.9, 0.9))
-		B.mesh(self, B.cyl(0.05, 1.2, 0.35, 12), tp + Vector3(0, 2.25, 0), Color(0.12, 0.25, 0.55))
+		# Varjo suljettuna (kapea kangasrulla): avoimena 2,4 m korkea kupu peitti yläkameralta ikkunan puoleisen salin.
+		B.mesh(self, B.cyl(0.04, 0.16, 1.3, 10), tp + Vector3(0, 1.65, 0), Color(0.12, 0.25, 0.55))
 	B.mesh(self, B.boxm(Vector3(14.0, 0.8, 0.05)), Vector3(-1.0, 0.4, HALF.y + 3.4), Color(0.12, 0.25, 0.55))
 	# Merihenkiset koristeet takaseinällä: ruori, pelastusrengas, laivataulu, Pekan kuva, liitutaulu.
 	var wheel := Node3D.new()
@@ -496,16 +498,27 @@ func _build_kellari() -> void:
 ## Istuva hahmo (katse face-suuntaan) törmäyksellä.
 func _seat(look: Dictionary, at: Vector3, face: Vector3) -> Node3D:
 	var c := Looks.make(self, look)
-	c.position = at + Vector3(0, 0.02, 0)
-	c.rotation.y = B.yaw_to(face)
 	c.play("Sitting_Idle", 0.0)
 	c.set_meta("sitting", true)
+	c.set_meta("seat", [at, face])
+	_sit(c)
 	var body := StaticBody3D.new()
 	body.position = at
 	body.add_child(B.capsule_shape(0.3, 1.4))
 	add_child(body)
 	_add_bubble(c)
 	return c
+
+
+## Istuja tuolille (_chair: istuimen yläpinta 0,48, lattia 0, meta "seat" = [tuolin keskikohta, katse]): lantio istuimelle
+## tuolin keskelle ja jalat lattialle Pose-apujen avulla. Pelkkä Sitting_Idle tuolin keskellä jätti reidet 4 cm
+## istuimen sisään ja nilkat tuolin etujalkoihin (asennot c). Ei siirtoa eteen (kuten Siitarissa 0,08): Teron pienen pöydän
+## ääressä Teron ja työkaverin jalkaterät koskivat toisiinsa pöydän alla (2 mm).
+func _sit(c: Node3D) -> void:
+	var at: Vector3 = c.get_meta("seat")[0]
+	var face: Vector3 = c.get_meta("seat")[1]
+	Pose.seat(c, face, at + Vector3(0, 0.48, 0))
+	Pose.feet_to_floor(c, at.y, face)
 
 
 func _stand(look: Dictionary, at: Vector3, face: Vector3) -> Node3D:

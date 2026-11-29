@@ -87,6 +87,7 @@ Toimintojen vaikutukset tiloihin:
 | Poliisilta pakoon | stressi + |
 | Kolmiomittaus: väärä ovi | moraali − (vähän) |
 | Kolmiomittaus: onnellinen loppu (Rasvanappi naisen luona ja aamukahvit) | moraali +, stressi +, vireys +, kokemus + (ensikerrat) |
+| Kertausharjoitus (kranaatinheitin): läpäisy / rike | moraali +, kokemus + (ensikerta, kumpikin rooli) / moraali − |
 | WASTED | moraali −−, stressi −− |
 | Ensimmäinen kerta (sahaus, halkominen, pontikka, Raahe, tappelut, myynti `hs_ensimyynti`, junamatka `juna`, Kajaani `kajaani`, linnan rauniot `kajaanin_linna`…) | kokemus + |
 
