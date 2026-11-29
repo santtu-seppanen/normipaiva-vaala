@@ -106,6 +106,14 @@ SPLITS = {
     37901712: {"a": 444825326, "b": 444825331, "osat": [
         {"id": -261, "name": "", "rect": [(-60.0, 3.5, -10.0, 200.0), (3.5, 100.0, 15.5, 200.0)]},
     ]},
+    # Kaupungintalo (Pohjolankatu 13): Kauppakadun ja Pohjolankadun kulman vanha puinen kaupungintalo, nykyinen
+    # kaupunginteatteri (OSM-piste Kauppakatu 14), on OSM:ssä samaa pohjaa. Ilmakuvassa 1987 (Kajaanin WMS) kulma on
+    # harjakattoinen puutalo: Kauppakadun siipi (kulmasta s 0–42,5, syvyys 16,9 m) ja Pohjolankadun siipi (s 0–14,3,
+    # syvyys 39,5 m); rajat OSM-solmujen kohdalla, ettei pohjaan jää porrastuksia (aumakatto). Loppu on tasakattoinen
+    # kaupungintalo. s Pohjolankadun kulmasta Kauppakatua pitkin.
+    571430612: {"a": 5491862882, "b": 5491862883, "osat": [
+        {"id": -611, "name": "Kajaanin kaupunginteatteri", "rect": [(-5.0, 50.0, -5.0, 16.9), (-5.0, 14.3, 16.9, 39.5)]},
+    ]},
 }
 # Purkujen jälkeen tehdyt parkit (OSM-tunniste: syy); talot palautetaan puretut.json:sta (kajaani_puretut.py).
 DROP_PARKINGS = {

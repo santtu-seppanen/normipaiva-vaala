@@ -436,9 +436,11 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   julistepylväät Kauppatorin ja Raatihuoneentorin laidalla (kaupungintalo 1961), parturitolpat City Bingon talon
   ovella ja pyöreät ulokekyltit (MATTO PEKKA, PEPSI; Suutari 1989). Kainuun Sanomien katolla irtokirjaimet tumman
   teräskehikon edessä ilman taustalevyä (kyltin tyyli "kirjaimet") ja seinässä lämpömittaritaulu; kaupungintalolla
-  punainen sisäänkäyntikatos, jonka otsassa KAUPUNGINTALO (2011, 2021). Teatteri (vanha puinen kaupungintalo, OSM-piste
-  Kauppakatu 14) on OSM:ssä osa kaupungintalon pohjaa 571430612 (kaakkoiskulma): sen erottaminen omaksi puutaloksi
-  vaatii `SPLITS`-jaon ja uuden leivonnan.
+  punainen sisäänkäyntikatos, jonka otsassa KAUPUNGINTALO (2011, 2021). Kaupunginteatteri (vanha puinen kaupungintalo, OSM-piste
+  Kauppakatu 14) on OSM:ssä osa kaupungintalon pohjaa 571430612: leivonnan `SPLITS` jakaa Kauppakadun ja Pohjolankadun
+  kulman omaksi taloksi -611 ilmakuvan 1987 (Kajaanin WMS) harjakattoisen osan mukaan (sovellettu nykyiseen
+  `kartta.json`:iin samalla funktiolla ilman täyttä leivontaa). Teatteri on vaalea laudoitettu kaksikerroksinen puutalo
+  korkealla kivijalalla ja aumakatolla, ja kulmassa on kahdeksankulmainen suippokattoinen torni (kuvat 1961 ja 2019).
 - **Puut laserkeilauksen mukaan:** noin 49 000 puuta oikeilla paikoillaan (MML:n laserkeilaus kesä 2020): latvusmallin
   latvat ovat valtapuut (paikka ja pituus), metsissä latvuston aukot täydennetään, laji Luken monilähde-VMI:stä
   (2023) ja pihojen ja katujen puille, joilla VMI-tietoa ei ole, koivuvaltainen jakauma. Puistot, esplanadit,
