@@ -1,10 +1,11 @@
 {
- "source": "MML laserkeilaus 2016 (CC BY 4.0), Q5223C3.laz",
+ "source": "MML laserkeilaus 2016 (CC BY 4.0), Q5223C3.laz; aukot: OSM-naapurit, Kajaanin WMS ilmakuva 1987 ja Commons-kuvat 1989",
  "buildings": [
   {
    "id": -7,
    "name": "Pekka Heikkisen leipomo",
    "addr": "Välikatu 7",
+   "type": "yes",
    "osm_site": 37896116,
    "pts": [
     [
@@ -48,6 +49,7 @@
    "id": -107,
    "name": "Pekka Heikkisen leipomo (matala osa)",
    "addr": "Välikatu 7",
+   "type": "yes",
    "osm_site": 37896116,
    "pts": [
     [
@@ -83,6 +85,7 @@
    "id": -30,
    "name": "",
    "addr": "Kauppakatu 30",
+   "type": "retail",
    "osm_site": 953685013,
    "pts": [
     [
@@ -213,6 +216,94 @@
    "src": "1971 rakennettu liiketalo (myöhemmin S-market) Raatihuoneen vieressä, purettiin 2020 (Yle 2019, 2020)",
    "h50": 5.1,
    "h90": 6.4
+  },
+  {
+   "id": -369,
+   "name": "",
+   "addr": "Raatihuoneentori",
+   "type": "yes",
+   "osm_site": 580159369,
+   "pts": [
+    [
+     -546.9,
+     -776.7
+    ],
+    [
+     -525.4,
+     -796.8
+    ],
+    [
+     -528.7,
+     -799.9
+    ],
+    [
+     -525.5,
+     -802.7
+    ],
+    [
+     -516.7,
+     -792.8
+    ],
+    [
+     -541.1,
+     -770.1
+    ]
+   ],
+   "src": "matala liiketalo Kainuun Sanomien talon ja Pohjolankatu 35:n välissä, purettiin 2020-luvulla (laser 2011–2020)",
+   "h50": 4.0,
+   "h90": 4.7
+  },
+  {
+   "id": -126,
+   "name": "Pekka Pietarin tori",
+   "addr": "Kauppakatu 26",
+   "pts": [
+    [
+     -370.3,
+     -644.3
+    ],
+    [
+     -372.4,
+     -646.5
+    ],
+    [
+     -361.1,
+     -657.1
+    ],
+    [
+     -359.0,
+     -654.9
+    ]
+   ],
+   "src": "2-kerroksinen liiketalo Wuoren ja STS-pankin välissä (kuvat 1989), purettiin 1989–2001 (ilmakuvat 1987, 2001)",
+   "laser": "ei",
+   "korkeus": 7.5
+  },
+  {
+   "id": -26,
+   "name": "",
+   "addr": "Kauppakatu 26",
+   "pts": [
+    [
+     -372.4,
+     -646.5
+    ],
+    [
+     -382.2,
+     -656.7
+    ],
+    [
+     -370.7,
+     -667.1
+    ],
+    [
+     -361.1,
+     -657.1
+    ]
+   ],
+   "src": "2-kerroksinen liiketalo Wuoren ja STS-pankin välissä (kuvat 1989), purettiin 1989–2001 (ilmakuvat 1987, 2001)",
+   "laser": "ei",
+   "korkeus": 7.5
   }
  ]
 }

@@ -320,8 +320,16 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kohdalla, ja Raatihuoneentori on asfalttinen pysäköintikenttä autoineen: kävelyalue (noppakivi, suihkulähde, lava)
   tehtiin 1998–2000 (Raatihuoneen torin yleissuunnitelma 1997, keskustan yleissuunnitelma 2011, ortokuva 1987), joten
   peli on 1990–97 asussa. Kauppakadun osuus Kirkkokadulta Koivukoskenkadulle muuttui kävelypainotteiseksi 2015. Liiketalojen kadunpuolella näyteikkunat ja markiisit (musta, punavalkoinen raita, vihreä, sininen).
-  Liikkeiden kyltit vain varmistettuihin taloihin (ks. legendaariset paikat); 1989 kuvien muut liikkeet (SYP,
-  Yhdyspankki, Texman, Säästömarket, City Bingo, Instrumentarium) puuttuvat, koska niiden taloa ei tunneta. Katuvalot ovat 70–80-luvun puomivalaisimia. Linnansillalla umpinainen
+  Liikkeiden kyltit vain varmistettuihin taloihin (ks. legendaariset paikat). 1989 kuvien talot Kauppakadun
+  lounaispuolella kaakosta luoteeseen (talojen järjestys kuvista, jakopaikat ja korkeudet laserista 2011–2020):
+  Lönnrotinkadun kulmassa 2-kerroksinen City Bingo (sininen pystykyltti, keltainen BINGO oven pielessä), sitten Suomen
+  Yhdyspankki (katutaso ja 4 lasikerrosta, YHDYSPANKKI-pystykyltti ja otsakirjaimet, kultainen SYP valkoisella
+  päätyseinällä Bingon katon yllä), hotelli Valjus Koivukoskenkadulle asti; Koivukoskenkadun toisella puolella Texmanin
+  ruskea tiilitalo aumakatolla (TEXMAN-pystykyltti, sinivalkoiset markiisit), 2-kerroksinen Wuoren kirjakauppa,
+  kapea kerma osa (PEKKA PIETARIN TORI, vihreä markiisi), keltainen 2-kerroksinen Suutari-talo (VAPO, Matto-Pekka,
+  kioski-grilli, Suutari-Esko, SUUTARI) ja valkoinen 4-kerroksinen nauhaikkunatalo (INSTRUMENTARIUM). Säästömarketin
+  paikka ei selvinnyt. Pois: STS-pankin kattokuutio (pankki liitettiin KOP:hen 90-luvun alussa), parturitolpat ja
+  Wuoren "Hot' spot". Katuvalot ovat 70–80-luvun puomivalaisimia. Linnansillalla umpinainen
   vaaleanharmaa betonikaide ja korkeat valopylväät (1991 kuva); linnasaaren kävelysilta (2000-luku) puuttuu.
   Paperitehtaalla korkea betonipiippu ja kapeampi toinen, vaalea voimalarakennus nauhaikkunoin ja punatiilipiippu
   (Lusto 1985).
@@ -331,6 +339,31 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   OSM:ssä erillisenä talona. Nykyisten liikkeiden nimiä ei näytetä. Paperitehdas (UPM, suljettiin 2008) on kartan
   länsipuolella Renforsin Rannassa: piiput savuineen horisontissa. 2000-luvun muistomerkit (Porapoika 2004,
   Aurinkokello 2001, Savolainen ja Renfors 2007) puuttuvat.
+- **90-luvun pohjat ja purkuperusteet (2026):** syy on kirjattu kunkin talon kohdalle `DROP_BUILDINGS`iin.
+  - Vuosi lähteestä: BioRex, Kauppakatu 38 (avattu 2004, fi.wikipedia; kulttuuriympäristöselvitys 2017 H8; ilmakuvassa
+    2001 paikalla pysäköinti), Kaukametsän musiikkiopisto (1998, selvitys H5: peli on 1990–97), Kajaanin paloasema
+    ja kaupungin varikko Vimpelinlaaksossa (rakennettu 2023–24, Yle 2023) ja uusi keskussairaala (2021).
+  - Laserista: talot, joita MML:n laserkeilauksessa 2011 ei ole mutta 2020 on (Pohjolankatu 37:n 6-kerroksinen,
+    ilmakuvissa 1987 ja 2001 parkki; Ilmarintie 2a ja 4, Suksikatu 1, Jauhokalliontien ja Kauppakatu 23–25:n
+    pihan talot) tai joita 2020 aineistossa ei ole lainkaan (McDonald's ja muut Kasarminkadun, Ainonkadun,
+    Savonkadun, Kivitien ja Sotkamontien uudet talot). Raatihuoneentorin länsilaidan 7-kerroksinen asuintalo on
+    2020-luvulta: sen paikalla ollut matala liiketalo (laser 2011–2020 4,5 m) on palautettu (`-369`).
+  - Puretut ja palautetut: Wuoren ja Kauppakatu 26:n välinen keltainen 2-kerroksinen Suutari-talo (`-26`, kapea
+    kerma osa `-126`) seisoi 1989 kuvissa ja ilmakuvassa 1987 nykyisen piha-ajon kohdalla (2001 pysäköinnin ajoaukko,
+    laser 2011–2020 tyhjä): pohja naapurien päätyseinistä ja 1987 katon syvyydestä (15,5 m), räystäs 7,5 m kuvasta.
+    Aukon pikkurakennus, piha-ajo ja polku pois.
+  - Jaetut OSM-pohjat (`SPLITS`, korkeudet laserista 2011): Valjuksen pohja hotelliksi, Yhdyspankiksi (`-201`, 14 m),
+    City Bingoksi (`-202`, 8 m) ja Lönnrotinkadun siiveksi (`-203`, 12 m); Kauppakatu 24:stä Texmanin kulmatalo
+    (`-241`, aumakatto 9–11 m) ja Wuori (7–8 m, 2 kerrosta); Kauppakatu 26:sta 13 m:n Kauppakadun siipi (valkoinen
+    nauhaikkunatalo, OSM-tunniste) ja matala Kirkkokadun siipi (`-261`, 4–7 m).
+  - Puut: Kauppakadun ja Linnankadun kävelykadun puut Raatihuoneentorin kohdalla istutettiin 1998–2000 (2009 kuva:
+    nuoret puut) ja Kauppakadun Lönnrotinkadulta Kirkkokadulle kävelypainotteiseksi 2015 (1989 kuvissa ei katupuita):
+    niiden koko katutila on ilman puita. Pudotettujen talojen kattoja ei enää tulkita laserista puiksi (Prisman,
+    Kaukaveden ja Raatikeskuksen katoilla oli noin 230 näennäistä puuta).
+  - Tarkistamatta: Kauppakatu 38:n paikalla 1974 ja 1987 ilmakuvissa ollut talo (purettu ennen 2001, purkuvuosi ja
+    korkeus eivät selvinneet, ei palautettu), vanhan keskussairaalan päärakennus (2020 laserissa, OSM:stä poistettu;
+    kartan etelälaidalla, ei palautettu) ja sen viereiset 1987 jälkeen rakennetut osat, Onnelan talot (ilmakuvassa
+    1987 metsää, 2001 kuva ei kata aluetta; asuntomessut 2001) ja Linnankatu 17:n pihatalo.
 - **Talojen vaihtelu:** talon tunnisteesta (sama talo aina samanlainen) ikkunan koko ja jako rakennustavan mukaan
   (elementtitalojen leveät ikkunat, rapattujen kapeat ja korkeat), puitteiden väri (valkoinen, 70-luvun ruskea, tumma),
   ovien väri, parvekkeet kerrostalojen pihan puolella (betonilaatta ja värillinen kaidelevy), loivat aumakatot keskustan

@@ -145,7 +145,8 @@ func _run() -> void:
 		shots.append(["liike_" + str(lp[0]).split(" ")[0].to_lower(), Vector3(cpos.x, k.h(cpos.x, cpos.z) + 2.2, cpos.z), Vector3(lpos.x, k.h(lpos.x, lpos.z) + 3.0, lpos.z), 60.0])
 	# Julkisivut (BUILDING_LOOKS ja FACADE_SIGNS): kadun puolelta 16 m päästä.
 	for fe: Array in [[37901713, "Kauppakatu"], [706391238, "Kauppakatu"], [173780332, ""], [233176822, "Kauppakatu"], [232773152, "Kauppakatu"],
-			[37901712, "Kauppakatu"], [232553552, "Lönnrotinkatu"], [670307938, ""], [121529266, ""], [-7, "Välikatu"], [-30, "Kauppakatu"]]:
+			[37901712, "Kauppakatu"], [232553552, "Lönnrotinkatu"], [670307938, ""], [121529266, ""], [-7, "Välikatu"], [-30, "Kauppakatu"],
+			[-26, "Kauppakatu"], [-241, "Kauppakatu"], [-201, "Kauppakatu"], [-202, "Kauppakatu"]]:
 		var fid: int = fe[0]
 		var bi: int = k._bld_ids.find(fid)
 		if bi < 0:
@@ -158,8 +159,16 @@ func _run() -> void:
 			e = [dr[0], dr[1], 10.0]
 		var em: Vector2 = e[0]
 		var eo: Vector2 = e[1]
-		var cp := em + eo * (11.0 if fid == 37901712 else 18.0) + eo.orthogonal() * 4.0
+		var cp := em + eo * (11.0 if fid in [37901712, -26, -241] else 18.0) + eo.orthogonal() * 4.0
 		shots.append(["julkisivu_%d" % fid, Vector3(cp.x, k.h(cp.x, cp.y) + 2.5, cp.y), Vector3(em.x, k.h(em.x, em.y) + 5.0, em.y), 65.0])
+	# 90-luvun pohjat: Commonsin 1989 kuvien kuvakulmat (Suutari, Wuoren kirjakauppa, Yhdyspankki, Hotelli Valjus) ja
+	# SYP:n päätyseinä Lönnrotinkadulta: [nimi, kamera (x, z), katse (x, z), katseen korkeus, näkökenttä].
+	for vk: Array in [["vrt_suutari", Vector2(-351.5, -668.5), Vector2(-367.5, -662.5), 4.0, 62.0],
+			["vrt_wuori", Vector2(-336.0, -652.5), Vector2(-349.0, -641.0), 4.5, 72.0],
+			["vrt_yhdyspankki", Vector2(-232.5, -528.0), Vector2(-262.0, -546.0), 7.0, 60.0],
+			["vrt_valjus", Vector2(-277.0, -586.0), Vector2(-295.0, -582.0), 5.0, 72.0],
+			["vrt_syp_paaty", Vector2(-226.0, -515.0), Vector2(-258.0, -525.0), 9.0, 60.0]]:
+		shots.append([vk[0], g.call(vk[1].x, vk[1].y, 1.7), g.call(vk[2].x, vk[2].y, vk[3]), vk[4]])
 	for lp: Array in k.legend_places:
 		if lp[0] == "Hupari":
 			var hp: Vector3 = lp[1]
