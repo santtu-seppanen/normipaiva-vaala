@@ -118,8 +118,12 @@ const BUILDING_LOOKS := {
 	# Kaupunginteatteri (vanha puinen kaupungintalo, Kauppakatu 14; kaupungintalon pohjasta jaettu -611): kuvat 1961
 	# (JOKAKAL3B-9658) ja 2019 (KajaaniTheatre01.jpg), ilmakuva 1987: kaksikerroksinen vaalea vaakalaudoitus korkealla
 	# harmaakivijalalla, tummemmat oliivinvihreät listat, peltinen aumakatto; kulmatorni _build_teatteri_torni.
-	-611: {"col": Color(0.82, 0.8, 0.72), "kind": WOOD, "levels": 2, "flat": false, "hip": true, "korkeus": 8.0, "sokkeli": 1.3,
-		"rise": 4.0, "roof": Color(0.42, 0.44, 0.42), "shop": false, "awn": -1, "frame": 0},
+	# Kuva Kauppakadulta (käyttäjän kuva, talvi): yksi korkea kerros korkealla graniittijalalla, korkeat valkoiset
+	# ikkunat, poikkipääty Kauppakadulle (suippokaari-ikkuna, harjatanko), oliivinvihreät pilasterit ja vaakalistat,
+	# kulmatorni kaartuvalla katolla ja korkealla tangolla (_build_teatteri_torni).
+	-611: {"col": Color(0.84, 0.82, 0.72), "kind": WOOD, "levels": 1, "flat": false, "hip": true, "korkeus": 6.8, "sokkeli": 1.3,
+		"rise": 4.0, "lape": 4.5, "roof": Color(0.48, 0.5, 0.5), "shop": false, "awn": -1, "frame": 0, "win": Vector2(1.1, 1.5),
+		"kuisti": {"katu": "Kauppakatu", "x": -10.0, "w": 8.5, "d": 0.6, "h": 6.8, "rise": 4.2}},
 	643094591: {"col": Color(0.9, 0.85, 0.66), "kind": WOOD, "levels": 2, "flat": false, "hip": true, "rise": 4.0, "lape": 5.0,
 		"roof": Color(0.55, 0.57, 0.6), "shop": false, "awn": -1, "frame": 0},
 	# Kajaanin seminaarin päärakennus (1930), Seminaarinkatu 2: Kajaanin_seminaari_p__rakennus_20210421_01.jpg ja _20210623.jpg
@@ -6702,15 +6706,57 @@ func _build_legends() -> void:
 const HUPARI_NEAR := Vector2(640.0, -330.0)
 
 
-## Kaupunginteatterin kulmatorni (kuva 1961: Kauppakadun ja Pohjolankadun kulmassa suippokattoinen torni) teatterin
-## pohjan (-611) jyrkimmässä kulmassa Kauppakadun puolella: kahdeksankulmainen laudoitettu runko räystään yli, ikkunat,
-## oliivinvihreät listat ja peltisuippo.
+## Kaupunginteatterin koristeet ja kulmatorni (kuva Kauppakadulta): oliivinvihreät pilasterit 4,5 m välein, vaakalistat
+## jalan päällä ja friisin rajoilla seinän kiertäen, poikkipäädyn harjatanko ja kulmatorni Kauppakadun ja Pohjolankadun
+## kulmassa: kahdeksankulmainen runko räystään yli yhden ikkunakerroksen verran, kaartuva katto ja korkea tanko.
 func _build_teatteri_torni() -> void:
 	var bi := _bld_ids.find(-611)
 	if bi < 0:
 		return
 	var pts := _bld_polys[bi]
-	var corner := Vector2(-213.0, -498.7)  # OSM-solmu 5491862882 (kulma)
+	var lk: Dictionary = BUILDING_LOOKS[-611]
+	var gmean := 0.0
+	for q in pts:
+		gmean += h(q.x, q.y)
+	gmean /= pts.size()
+	var eave := gmean + float(lk.korkeus)
+	var sok := gmean + float(lk.sokkeli)
+	var olive := Color(0.45, 0.47, 0.3)
+	var wood := Color(0.84, 0.82, 0.72)
+	var root := Node3D.new()
+	root.name = "Teatterin koristeet"
+	add_child(root)
+	var sgn := 1.0 if _poly_area(pts) > 0.0 else -1.0
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		var ln := a.distance_to(b)
+		if ln < 1.0:
+			continue
+		var dir := (b - a) / ln
+		var out := Vector2(dir.y, -dir.x)
+		if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, pts):
+			out = -out
+		var oa := a + out * 0.07
+		var ob := b + out * 0.07
+		for band: Array in [[sok - 0.05, sok + 0.12], [eave - 1.25, eave - 1.1], [eave - 0.2, eave]]:
+			_seg_box(root, oa, ob, band[0], band[1], 0.1, olive, false)
+		var npil := maxi(1, int(ln / 4.5))
+		for k in npil + 1:
+			var q := oa + dir * (ln * k / npil)
+			_seg_box(root, q - dir * 0.14, q + dir * 0.14, sok, eave, 0.12, olive, false)
+	# Poikkipäädyn harjatanko (päädyn kärki: kuistin keskikohta seinän ulkopuolella, räystäs + nousu).
+	var e := _edge_facing(pts, "Kauppakatu")
+	if not e.is_empty():
+		var eo: Vector2 = e[1]
+		var kp: Dictionary = lk.kuisti
+		var c: Vector2 = (e[0] as Vector2) + eo.orthogonal() * float(kp.x) + eo * (float(kp.d) + 0.1)
+		var apex := h(c.x, c.y) + float(kp.h) + float(kp.rise)
+		B.mesh(root, B.cyl(0.03, 0.08, 3.2, 6), Vector3(c.x, apex + 1.5, c.y), Color(0.9, 0.9, 0.88))
+		# Suippokaari-ikkuna päätykolmioon.
+		var win := B.mesh(root, B.boxm(Vector3(1.6, 1.5, 0.06)), Vector3(c.x, apex - 2.0, c.y), Color(0.12, 0.14, 0.17), Vector3(0, rad_to_deg(atan2(eo.x, eo.y)), 0))
+		win.position += Vector3(eo.x, 0, eo.y) * 0.05
+	var corner := Vector2(-213.0, -498.7)  # OSM-solmu 5491862882 (Kauppakadun ja Pohjolankadun kulma)
 	var best := pts[0]
 	for q in pts:
 		if q.distance_to(corner) < best.distance_to(corner):
@@ -6719,34 +6765,33 @@ func _build_teatteri_torni() -> void:
 	for q in pts:
 		cen += q
 	cen /= pts.size()
-	var c := best + (cen - best).normalized() * 2.6
-	var base := _base_of(pts)
-	var root := Node3D.new()
-	root.name = "Teatterin torni"
-	root.position = Vector3(c.x, base, c.y)
-	add_child(root)
-	var wood := Color(0.82, 0.8, 0.72)
-	var olive := Color(0.42, 0.44, 0.3)
-	var top := 12.5
-	B.mesh(root, B.cyl(2.3, 2.3, 1.3, 8), Vector3(0, 0.65, 0), Color(0.5, 0.5, 0.49))  # kivijalka
-	B.mesh(root, B.cyl(2.1, 2.1, top - 1.3, 8), Vector3(0, 1.3 + (top - 1.3) / 2.0, 0), wood)
-	for y: float in [1.35, 4.6, 8.3, top - 0.1]:
-		B.mesh(root, B.cyl(2.18, 2.18, 0.18, 8), Vector3(0, y, 0), olive)
+	var tc := best + (cen - best).normalized() * 1.0
+	var tower := Node3D.new()
+	tower.name = "Teatterin torni"
+	tower.position = Vector3(tc.x, gmean, tc.y)
+	add_child(tower)
+	var top := float(lk.korkeus) + 3.6
+	B.mesh(tower, B.cyl(1.75, 1.75, float(lk.sokkeli), 8), Vector3(0, float(lk.sokkeli) / 2.0, 0), Color(0.48, 0.44, 0.42))
+	B.mesh(tower, B.cyl(1.6, 1.6, top - float(lk.sokkeli), 8), Vector3(0, (top + float(lk.sokkeli)) / 2.0, 0), wood)
+	for y: float in [float(lk.sokkeli) + 0.05, float(lk.korkeus) - 1.2, float(lk.korkeus), top - 0.15]:
+		B.mesh(tower, B.cyl(1.66, 1.66, 0.16, 8), Vector3(0, y, 0), olive)
 	for k in 8:
-		var a := TAU * (k + 0.5) / 8.0
-		var dir := Vector3(sin(a), 0, cos(a))
-		for y: float in [3.0, 6.6, 10.4]:
-			var win := B.mesh(root, B.boxm(Vector3(0.7, 1.3, 0.06)), dir * 1.98 + Vector3(0, y, 0), olive)
-			win.rotation.y = a
-			var gl := B.mesh(root, B.boxm(Vector3(0.55, 1.15, 0.06)), dir * 2.0 + Vector3(0, y, 0), Color(0.12, 0.14, 0.17))
-			gl.rotation.y = a
-	B.mesh(root, B.cyl(2.45, 2.45, 0.15, 8), Vector3(0, top + 0.05, 0), olive)  # räystäs
-	B.mesh(root, B.cyl(0.05, 2.4, 6.5, 8), Vector3(0, top + 3.3, 0), Color(0.38, 0.4, 0.39))  # suippo
-	B.mesh(root, B.cyl(0.03, 0.03, 1.4, 6), Vector3(0, top + 7.2, 0), Color(0.3, 0.3, 0.3))
-	B.mesh(root, B.sphere(0.14, 8), Vector3(0, top + 6.7, 0), Color(0.72, 0.6, 0.25))
+		var an := TAU * (k + 0.5) / 8.0
+		var dv := Vector3(sin(an), 0, cos(an))
+		var yw := float(lk.korkeus) + 1.6
+		var fr := B.mesh(tower, B.boxm(Vector3(0.62, 1.6, 0.05)), dv * 1.5 + Vector3(0, yw, 0), olive)
+		fr.rotation.y = an
+		var gl := B.mesh(tower, B.boxm(Vector3(0.44, 1.35, 0.05)), dv * 1.52 + Vector3(0, yw, 0), Color(0.12, 0.14, 0.17))
+		gl.rotation.y = an
+		var pil := B.mesh(tower, B.boxm(Vector3(0.14, top - float(lk.sokkeli), 0.05)), Vector3(sin(an + PI / 8.0), 0, cos(an + PI / 8.0)) * 1.55 + Vector3(0, (top + float(lk.sokkeli)) / 2.0, 0), olive)
+		pil.rotation.y = an + PI / 8.0
+	# Kaartuva katto: leveä matala räystäskartio ja jyrkkä kärkikartio, päällä korkea valkoinen tanko.
+	B.mesh(tower, B.cyl(1.25, 2.1, 0.7, 8), Vector3(0, top + 0.35, 0), Color(0.48, 0.5, 0.5))
+	B.mesh(tower, B.cyl(0.06, 1.25, 2.4, 8), Vector3(0, top + 1.9, 0), Color(0.48, 0.5, 0.5))
+	B.mesh(tower, B.cyl(0.025, 0.05, 6.0, 6), Vector3(0, top + 5.9, 0), Color(0.92, 0.92, 0.9))
 	var body := StaticBody3D.new()
-	body.add_child(B.box_shape(Vector3(4.0, top, 4.0), Vector3(0, top / 2.0, 0)))
-	root.add_child(body)
+	body.add_child(B.box_shape(Vector3(3.2, top, 3.2), Vector3(0, top / 2.0, 0)))
+	tower.add_child(body)
 
 
 func _build_hupari() -> void:
