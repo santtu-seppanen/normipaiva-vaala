@@ -348,9 +348,13 @@ def laser_heights(folder, buildings, bounds, ground_at):
         need = 0.55 if h_across > 8.0 else 0.3  # leveä talo: harjan pitää selittää korkeus selvästi (monimuotoiset katot)
         if sym and ((rise > 0.9 and best > need) or (rise > 0.45 and best > 0.6)):  # loiva katto: selvä korrelaatio
             # Aumakatto: harjan päätyjen kohdalla katto on lähellä räystästä (harjakatossa päätykolmio on korkea).
-            endz = z[(along > h_along - 1.5) & (across < h_across * 0.35)]
+            # Kummankin päädyn pitää olla matala: liittyvä matalampi siipi toisessa päässä (Kansanpirtti) ei ole aumaa.
+            # Harvennetussa 2020-aineistossa päätykaistalle osuu vain muutama piste: alle 2 pisteen pääty ei ratkaise.
+            sal = u if ridge_ax == 0 else v
             roof = "gable"
-            if len(endz) >= 3 and float(np.median(endz)) < eave + 0.45 * rise:
+            ends = [z[(end * sal > h_along - 2.0) & (across < h_across * 0.4)] for end in (1.0, -1.0)]
+            ends = [e for e in ends if len(e) >= 2]
+            if ends and sum(len(e) for e in ends) >= 3 and all(float(np.median(e)) < eave + 0.45 * rise for e in ends):
                 roof = "hip"
         if roof == "flat" and rise > 1.5 and best < 0.2 and abs(area(pts)) < 300.0:
             # Epäselvä pientalo: korkeus ei laske harjalta (reunoille ulottuvat puut, liittyvä talo). Räystäs laserista,
