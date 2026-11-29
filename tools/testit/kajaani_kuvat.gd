@@ -105,13 +105,12 @@ func _run() -> void:
 	var ag := func(dx: float, dz: float, up: float) -> Vector3: return g.call(asc.x + dx, asc.y + dz, up)
 	var shots := [
 		# Padot ja Tervakanava (kajaani.gd DAMS, CANAL_*): Koivukoski alavirrasta (kuva 2014) ja ylhäältä, Ämmäkoski
-		# alavirrasta ja ylhäältä, kanava ylhäältä ja alapäästä.
+		# alavirrasta ja ylhäältä, kanava ylhäältä.
 		["pato_koivu", Vector3(-88, 132.5, -768), Vector3(-92, 134.5, -695), 58.0],
 		["pato_koivu_ylha", Vector3(-30, 165, -790), Vector3(-100, 133, -705), 55.0],
 		["pato_amma", Vector3(-445, 126.0, -1090), Vector3(-386, 128.5, -1072), 58.0],
 		["pato_amma_ylha", Vector3(-470, 158, -1120), Vector3(-388, 126, -1072), 55.0],
 		["kanava_ylha", Vector3(-372, 148, -1090), Vector3(-415, 123, -1132), 55.0],
-		["kanava_pohja", Vector3(-474, 131.0, -1162), Vector3(-405, 123.5, -1124), 50.0],
 		["asema_c_katu_2023", ag.call(0, -40, 1.7), ag.call(0, 0, 6.0), 36.0],
 		["asema_c_kaakko_2006", ag.call(26, 13, 1.7), ag.call(2, 2, 6.0), 52.0],
 		["asema_c_kaakko_2016", ag.call(19, 12.5, 1.5), ag.call(6, 0, 7.5), 62.0],
