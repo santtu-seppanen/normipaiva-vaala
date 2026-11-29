@@ -48,13 +48,14 @@ const SIGNS := {
 ## Talokohtainen ulkoasu lähteiden mukaan (OSM-tunniste -> ohitukset): "col" seinän väri, "kind" materiaali (WOOD,
 ## BOARD, BRICK, PLASTER, CONCRETE), "levels" kerrokset, "flat" tasakatto, "shop" näyteikkunat, "awn" markiisin väri
 ## (AWNINGS-indeksi, -1 = ei markiiseja), "awn_y" markiisien korkeus, "win_levels" monessako alimmassa kerroksessa
-## on ikkunat. Lähteet docs/pelin-sisalto.md.
+## on ikkunat, "hip" aumakatto (flat false). Kuvan kerrosluku ja katto voittavat laserin (_build_buildings). Lähteet docs/pelin-sisalto.md.
 const BUILDING_LOOKS := {
-	# Seurahuone, Kauppakatu 11 (Eino Pitkänen 1945): valkoinen 4-kerroksinen funkis, tasakatto (kuva 2021).
-	37901713: {"col": Color(0.94, 0.94, 0.91), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn_y": 2.85},
-	# Hotelli Valjus, Kauppakatu 20 (kuva 1989): vaalea profiilipelti, ylin kerros ilman ikkunoita, 2. kerroksessa
-	# mustat ROSIS CLUB -markiisit, katutasossa näyteikkunat.
-	706391238: {"col": Color(0.84, 0.85, 0.84), "kind": BOARD, "levels": 3, "win_levels": 3, "flat": true, "shop": true, "awn": 0, "awn_y": 6.1},
+	# Seurahuone, Kauppakatu 11 (Eino Pitkänen 1945): valkoinen funkis, tasakatto (kuva 2021): Kauppakadun siivessä
+	# liikekerros, lasinauhakerros ja kolme ikkunariviä = 5 kerrosta (laser 15,9 m).
+	37901713: {"col": Color(0.94, 0.94, 0.91), "kind": PLASTER, "levels": 5, "flat": true, "shop": true, "awn_y": 2.85},
+	# Hotelli Valjus, Kauppakatu 20 (kuva 1989): katutason näyteikkunat, kaksi ikkunakerrosta (2. kerroksessa mustat
+	# ROSIS CLUB -markiisit) ja niiden yllä kerroksen korkuinen vaalea profiilipeltiotsa ilman ikkunoita.
+	706391238: {"col": Color(0.84, 0.85, 0.84), "kind": BOARD, "levels": 4, "win_levels": 3, "flat": true, "shop": true, "awn": 0, "awn_y": 6.1},
 	# Hotelli Kajanus, Koskikatu 3 (1986): beige tiili, 4 kerrosta, tasakatto (kuvat 2022 ja 2024).
 	173780332: {"col": Color(0.9, 0.81, 0.62), "kind": BRICK, "levels": 4, "flat": true},
 	# Kauppakatu 21 (Valde Aulanko 1939, hotelli-ravintola ja liiketalo): valkoinen funkis, tasakatto (kuva 2014).
@@ -1400,9 +1401,10 @@ func _build_buildings() -> void:
 		var lk: Dictionary = BUILDING_LOOKS.get(id, {})
 		levels = int(lk.get("levels", levels))
 		# Laserkeilauksen räystäs- ja harjakorkeus (N2000, tools/kartta/kajaani.py laser_heights): seinä räystääseen,
-		# kerrosluku ja kerroskorkeus siitä, kattotyyppi ja harjan suunta laserista. Laser voittaa: myös lähteistä tutkitulla
-		# talolla (BUILDING_LOOKS) korkeus, kerrosluku ja katto tulevat laserista; tutkimuksesta väri, materiaali,
-		# näyteikkunat, ikkunarivit (win_levels) ja kyltit. Katto tutkimuksesta vain, jos laser ei erota sitä (unknown).
+		# kerrosluku ja kerroskorkeus siitä, kattotyyppi ja harjan suunta laserista. Kuva ennen laseria: kuvista tutkitulla
+		# talolla (BUILDING_LOOKS) kerrosluku ja katto tulevat kuvasta; laserista vain seinän korkeus, jos se sopii kuvan
+		# kerroksiin (alle 1,6 kerroksen ero; ylimääräinen korkeus on ikkunatonta otsaa, esim. Valjuksen profiilipelti).
+		# Isompi ero = laser on toisesta osasta tai myöhemmästä talosta, ja korkeus lasketaan kuvan kerroksista.
 		var ez := float(bd.get("ez", 0.0))
 		var gmean := 0.0
 		for q in pts:
@@ -1410,7 +1412,9 @@ func _build_buildings() -> void:
 		gmean /= pts.size()
 		var laser := ez > gmean + 2.0
 		var lv_f := (ez - gmean - 0.3) / 3.1
-		if laser:
+		if laser and lk.has("levels") and absf(lv_f - float(lk.levels)) > 1.6:
+			laser = false
+		if laser and not lk.has("levels"):
 			levels = clampi(int(round(lv_f)), 1, 12)
 		var obb0 := _obb(pts)
 		var osz: Vector2 = obb0.size
@@ -1460,9 +1464,9 @@ func _build_buildings() -> void:
 			col = lk.col
 		if lk.has("kind"):
 			kind = lk.kind
-		if lk.has("flat") and (not laser or lroof == "unknown"):
+		if lk.has("flat"):  # kuva ennen laseria
 			gable = not bool(lk.flat)
-			hip = false
+			hip = gable and bool(lk.get("hip", false))
 		if type == "roof":
 			# Katos: pylväät ja kevyt kate.
 			for q in pts:
