@@ -247,8 +247,16 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - Hotelli Kajanus, Koskikatu 3 (1986): beige tiili, 4 kerrosta.
   - Kino Sisu Kansanpirtissä, Linnankatu 2 (1981–2003): okra rappaus, satulakatto. Kino Kalevala pääkirjastossa
     (1986–1998).
-  - Pekka Heikkisen leipomo ja kahvila, Välikatu 7 (1913): rakennus purettiin palon jälkeen 2018, joten kyltti on
-    Välikadun ja Koivukoskenkadun kulman talossa.
+  - Pekka Heikkisen leipomo, Välikatu 7 (yritys 1913, talo 1940-luvun lopulta; paloi toukokuussa 2018, purettiin 2021;
+    Yle 2018, 2021 ja 2025): palautettu omalle paikalleen. Pohja ja korkeus MML:n laserkeilauksesta 2016 ennen paloa
+    (12 x 17 m, räystäs noin 9 m, loiva harjakatto, takana matala siipi), ulkoasu Ylen kuvasta 2021: kaksikerroksinen
+    vaalea rapattu tiilitalo, katutasossa näyteikkunat ja tumma markiisi, sen yllä PEKKA HEIKKINEN & KUMPP., katolla
+    tiilipiippu. Tontin nykyinen parkki on poistettu.
+  - Kauppakatu 30: vuonna 1971 rakennettu liiketalo Raatihuoneen vieressä (myöhemmin S-market, purettiin 2020
+    Raatikeskuksen tieltä; Yle 2019–2020), pohja ja korkeus 2016 laserista (noin 3 000 m², 5 m, tasakatto), vaalean
+    punertavanbeige sävy Raatihuoneen kuvasta 2009. Kellarissa Domino-baari (90-luvun loppu, suomi24-muistelut;
+    kellarin paikka kehittäjän liittämästä hakutuloksesta), DOMINO-kyltti Kauppakadun puolella (oven paikka arvio).
+    Raatikeskuksen pysäköintihallin parkki on poistettu.
   - Asemaravintola asemarakennuksessa.
   - Vanha linja-autoasema, Sammonkatu 14 (arkkitehti Kauko Tiihonen 1968, purettiin 2018): Sammonkadun, Lönnrotinkadun
     ja Sotkamontien välinen tontti (kaavaselostus Sammonkaari 2020: kortteli 17, LA-alue, I krs, 1000 k-m²). Ulkoasu
@@ -266,7 +274,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - Hupari (Kajaanin Huvipuisto, työväenyhdistyksen tanssipaikka, Setti Vuorelan bändi-illat 70-luvun lopulta):
     Onnelan alueella joen rannalla Onnelantien varressa; tanssilava, vanhoista junavaunuista kootut rakennukset ja
     hiekkaparkki. Tarkka paikka ei selvinnyt, ei kylttiä.
-  - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Domino (Raatikeskuksen kohdalla, purettu), Pitkä Taneli
+  - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Pitkä Taneli
     (Linnankatu 21?), Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Marilyn/Vanha Välskäri
     (Kauppakatu 21:n yläkerta?), Brahen tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka), Hesburger
     (avausvuosi), Sokos (90-luvun paikka), linja-autoaseman Gulf-huoltoasema (mainitaan kaavaselostuksessa, paikka
@@ -317,8 +325,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   taloille, `BUILDING_LOOKS`). Ikkunat, ovet ja markiisit piirretään 120 m ruuduittain, jotta ne
   näkyvät myös keskustan ulkopuolella (yksi koko kaupungin multimesh katosi yli 220–450 m keskeltä).
 - **Tarkistamatta:** aseman väritys 1990-luvulla (1978 kaksivärinen, nyt kerma; mallissa 1978), Prisman rakennusvuosi,
-  linja-autoaseman 90-luvun asu (malli on vuoden 2018 kuvasta) ja Raatikeskuksen paikalla olleen talon ulkoasu (tontti on
-  nyt tyhjänä), Kapteenin Kulman talo
+  linja-autoaseman 90-luvun asu (malli on vuoden 2018 kuvasta), Kauppakatu 30:n liiketalon julkisivu (vain laserin
+  pohja ja korkeus sekä sävy), Kapteenin Kulman talo
   (Kirkkokatu 32 ei ole OSM:ssä; valittu kulmatalo). Talojen värit ovat arvioita (paitsi lähteistä tutkitut talot).
 - **Puut laserkeilauksen mukaan:** noin 49 000 puuta oikeilla paikoillaan (MML:n laserkeilaus kesä 2020): latvusmallin
   latvat ovat valtapuut (paikka ja pituus), metsissä latvuston aukot täydennetään, laji Luken monilähde-VMI:stä

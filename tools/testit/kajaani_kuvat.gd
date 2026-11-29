@@ -139,7 +139,7 @@ func _run() -> void:
 		shots.append(["liike_" + str(lp[0]).split(" ")[0].to_lower(), Vector3(cpos.x, k.h(cpos.x, cpos.z) + 2.2, cpos.z), Vector3(lpos.x, k.h(lpos.x, lpos.z) + 3.0, lpos.z), 60.0])
 	# Julkisivut (BUILDING_LOOKS ja FACADE_SIGNS): kadun puolelta 16 m päästä.
 	for fe: Array in [[37901713, "Kauppakatu"], [706391238, "Kauppakatu"], [173780332, ""], [233176822, "Kauppakatu"], [232773152, "Kauppakatu"],
-			[37901712, "Kauppakatu"], [232553552, "Lönnrotinkatu"], [670307938, ""], [121529266, ""]]:
+			[37901712, "Kauppakatu"], [232553552, "Lönnrotinkatu"], [670307938, ""], [121529266, ""], [-7, "Välikatu"], [-30, "Kauppakatu"]]:
 		var fid: int = fe[0]
 		var bi: int = k._bld_ids.find(fid)
 		if bi < 0:

@@ -70,6 +70,14 @@ const BUILDING_LOOKS := {
 	232553552: {"col": Color(0.82, 0.84, 0.86), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1},
 	# Kainuun Kansanpirtti, Linnankatu 2 (Kino Sisu 1981–2003): okra rappaus, 2 kerrosta, satulakatto (kuva 2025).
 	670307938: {"col": Color(0.86, 0.76, 0.52), "kind": PLASTER, "levels": 2, "flat": false},
+	# Puretut (tools/kartta/kajaani_puretut.py, pohja ja korkeus 2016 laserista):
+	# Pekka Heikkisen leipomo, Välikatu 7 (1940-luvun loppu, paloi 2018, purettu 2021; Yle 2021 kuva): kaksikerroksinen
+	# rapattu tiilitalo, vaalea harmaanbeige rappaus, katutasossa näyteikkunat ja tumma markiisi, katolla tiilipiippu.
+	-7: {"col": Color(0.84, 0.82, 0.77), "kind": PLASTER, "levels": 2, "shop": true, "awn": 0, "awn_y": 2.85, "piippu": true},
+	-107: {"col": Color(0.8, 0.78, 0.73), "kind": PLASTER, "levels": 1, "flat": true},
+	# Kauppakatu 30: 1971 liiketalo Raatihuoneen vieressä (myöhemmin S-market, purettu 2020; Yle 2019–2020), laserissa
+	# noin 5 m korkea tasakattoinen; harmaat elementit, näyteikkunat. Domino-baari kellarissa (90-luvun lopulla).
+	-30: {"col": Color(0.8, 0.74, 0.7), "kind": CONCRETE, "levels": 1, "flat": true, "shop": true, "awn": -1},  # sävy Raatihuoneen kuvasta 2009
 }
 ## Julkisivun kyltit (OSM-tunniste -> lista): {"text", "bg", "fg", "style": "lauta" (oven tai näyteikkunoiden yllä),
 ## "pysty" (seinästä ulkoneva pystykyltti) tai "katto" (iso kyltti räystäällä), "katu": seinä, jonka edessä on tämä
@@ -104,7 +112,15 @@ const FACADE_SIGNS := {
 		{"text": "KAJAANIN KAUPUNGINKIRJASTO", "bg": Color(0.15, 0.3, 0.25), "fg": Color(0.95, 0.95, 0.9), "y": 2.8, "maasta": true, "koko": 0.6, "font": 100},
 		{"text": "KINO KALEVALA", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "x": 6.5, "y": 2.8, "maasta": true, "koko": 0.5, "font": 100},
 	],
-	670307938: [{"text": "KINO SISU", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "koko": 0.6, "font": 120}],
+	# Kansanpirtti on rinteessä: kyltti maanpinnasta (talon alareunasta mitattuna se jäi maan alle).
+	670307938: [{"text": "KINO SISU", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "y": 2.9, "maasta": true, "koko": 0.6,
+		"font": 120}],
+	# Leipomon kirjaimet markiisin yllä (Yle 2021 kuva: "PEKKA HEIKKINEN & KUMPP.").
+	-7: [{"text": "PEKKA HEIKKINEN & KUMPP.", "bg": Color(0.84, 0.82, 0.77), "fg": Color(0.2, 0.15, 0.12), "katu": "Välikatu", "y": 3.75,
+		"koko": 0.5, "font": 90}],
+	# Domino kellarissa: kyltti kellarin oven yllä Kauppakadun puolella (oven paikka arvio).
+	-30: [{"text": "DOMINO", "bg": Color(0.08, 0.08, 0.1), "fg": Color(0.98, 0.85, 0.35), "katu": "Kauppakatu", "x": 6.0, "y": 2.9,
+		"koko": 0.5, "font": 100}],
 }
 const POI_SIGNS := {
 	"Kajaanin kaupunginteatteri": ["KAJAANIN KAUPUNGINTEATTERI", Color(0.12, 0.12, 0.14), Color(0.95, 0.8, 0.3)],
@@ -1301,7 +1317,20 @@ const WOOD_COLS := [Color(0.62, 0.17, 0.12), Color(0.88, 0.76, 0.44), Color(0.92
 const CUSTOM := [STATION_ID, CHURCH_ID, RAATIHUONE_ID, LINNA_ID, BUS_ID]
 
 
+## Kattojen värit ortokuvasta (tools/kartta/kajaani_katot.py -> katot.json: {"katot": {id: [r, g, b]}}); ilman
+## tiedostoa arvottu väri kuten ennen.
+const ROOFS_PATH := "res://assets/kajaani/katot.json"
+
+
+func _load_roof_colors() -> Dictionary:
+	if not FileAccess.file_exists(ROOFS_PATH):
+		return {}
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROOFS_PATH))
+	return (d as Dictionary).get("katot", {}) if d is Dictionary else {}
+
+
 func _build_buildings() -> void:
+	var roof_cols := _load_roof_colors()
 	_walls = SurfaceTool.new()
 	_walls.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_walls.set_smooth_group(-1)  # tasainen normaali: seinien kulmat eivät pyöristy
@@ -1474,8 +1503,14 @@ func _build_buildings() -> void:
 			_balconies(pts, base + 0.25, levels, storey, dout, int(r3 * 3.0) % 3)
 		var roof_col: Color = [Color(0.2, 0.2, 0.22), Color(0.45, 0.15, 0.1), Color(0.3, 0.31, 0.33), Color(0.24, 0.3, 0.26),
 			Color(0.55, 0.22, 0.13), Color(0.34, 0.22, 0.15)][int(r0 * 6.0) % 6]
+		var flat_col := Color(0.24, 0.24, 0.25)
+		if roof_cols.has(str(id)):
+			var rc: Array = roof_cols[str(id)]
+			roof_col = Color(float(rc[0]), float(rc[1]), float(rc[2]))
+			flat_col = roof_col
 		# Keskustan vanhemmat 3–4-kerroksiset (1920–50-l.) saavat loivan aumakaton tasakaton sijaan.
-		if lk.is_empty() and not gable and not shop and kind != CONCRETE and levels <= 4 and r1 > 0.6:
+		# Ei laserin tasakatolle: arvonta vain, jos laser ei kerro kattoa.
+		if lk.is_empty() and not gable and not shop and kind != CONCRETE and levels <= 4 and r1 > 0.6 and (not laser or lroof == "unknown"):
 			var obb2 := _obb(pts)
 			var sz2: Vector2 = obb2.size
 			if absf(area - sz2.x * sz2.y) < sz2.x * sz2.y * 0.12 and sz2.y < 26.0:
@@ -1505,8 +1540,16 @@ func _build_buildings() -> void:
 		else:
 			if Geometry2D.triangulate_polygon(pts).is_empty():
 				continue
-			_flat_roof(pts, top + 0.05, Color(0.24, 0.24, 0.25))
+			_flat_roof(pts, top + 0.05, flat_col)
 			_parapet(pts, top, col, kind)
+		if bool(lk.get("piippu", false)):
+			# Tiilipiippu harjalla neljänneksen päässä päädystä (leipomon kuva).
+			var ob: Dictionary = obb0
+			var pc: Vector2 = (ob.center as Vector2) + (ob.ax as Vector2) * ((ob.size as Vector2).x * 0.22)
+			var py := top + (rise_l if laser else 1.5) + 1.0
+			B.mesh(self, B.boxm(Vector3(0.9, py - top + 0.5, 1.1)), Vector3(pc.x, (top - 0.5 + py) / 2.0, pc.y), Color(0.55, 0.3, 0.24),
+				Vector3(0, rad_to_deg(-float(ob.angle)), 0))
+			B.mesh(self, B.boxm(Vector3(1.05, 0.15, 1.25)), Vector3(pc.x, py, pc.y), Color(0.45, 0.44, 0.42), Vector3(0, rad_to_deg(-float(ob.angle)), 0))
 		if FACADE_SIGNS.has(id):
 			for spec: Dictionary in FACADE_SIGNS[id]:
 				_facade_sign(pts, door, base, top, spec)
@@ -1542,8 +1585,11 @@ func _edge_facing(pts: PackedVector2Array, street: String) -> Array:
 		var ns: Array = nearest_street((a + b) / 2.0 + out * 2.0, false)
 		var ns_car: Array = nearest_street((a + b) / 2.0 + out * 2.0, true)
 		if (ns[1] == street and float(ns[2]) < 25.0) or (ns_car[1] == street and float(ns_car[2]) < 25.0):
-			if best.is_empty() or L > float(best[2]):
-				best = [(a + b) / 2.0, out, L]
+			# Lähin seinä (pituus painaa vähän): kapeassa talossa myös takaseinä on 25 m sisällä (Välikatu 7).
+			var dist := minf(float(ns[2]) if ns[1] == street else INF, float(ns_car[2]) if ns_car[1] == street else INF)
+			var score := dist - 0.15 * L
+			if best.is_empty() or score < float(best[3]):
+				best = [(a + b) / 2.0, out, L, score]
 	return best
 
 
@@ -3525,17 +3571,17 @@ var legend_places: Array = []  # [nimi ja kuvaus, paikka (paikallinen, maan taso
 # --- Legendaariset paikat ----------------------------------------------------------------------------------------
 ## 80–90-luvun Kajaanin legendaariset paikat, joiden paikka ja toiminta 90-luvulla on lähteistä varma (Yle, Kaleva,
 ## Wikipedia, Commons-kuvat 1989, RKY ja kulttuuriympäristöselvitys 2017; ks. docs/pelin-sisalto.md). Ei tarinoita eikä
-## E-kohteita. Julkisivut ja kyltit: BUILDING_LOOKS ja FACADE_SIGNS; tämä lista antaa esittelyvideolle paikat ja
-## Pekka Heikkisen kyltin (leipomorakennus Välikatu 7 purettiin palon jälkeen 2018, joten kyltti on Välikadun ja
-## Koivukoskenkadun kulman talossa). Hupari: _build_hupari, vanha linja-autoasema: _build_bus_station. Pois (paikka tai
-## 90-luvun toiminta epävarma): Domino, Pitkä Taneli, Monttu/Harlekiini, Black Horse, Marilyn/Vanha Välskäri, Brahen
+## E-kohteita. Julkisivut ja kyltit: BUILDING_LOOKS ja FACADE_SIGNS; tämä lista antaa esittelyvideolle paikat.
+## Puretut Pekka Heikkisen leipomo (Välikatu 7) ja Kauppakatu 30 (Domino kellarissa) palautettu
+## (tools/kartta/kajaani_puretut.py). Hupari: _build_hupari, vanha linja-autoasema: _build_bus_station. Pois (paikka tai
+## 90-luvun toiminta epävarma): Pitkä Taneli, Monttu/Harlekiini, Black Horse, Marilyn/Vanha Välskäri, Brahen
 ## tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka; linja-autoaseman piste: _grill_room),
 ## Hesburger (avausvuosi), Sokos (90-luvun paikka).
 const LEGENDS := [
 	{"id": "seurahuone", "bld": 37901713, "nimi": "Seurahuone"},
 	{"id": "valjus", "poi": "Original Sokos Hotel Valjus", "nimi": "Hotelli Valjus"},
-	{"id": "pekkis", "poi": "Leipomon Historia", "nimi": "Pekka Heikkisen leipomo", "kyltti": "PEKKA HEIKKINEN\nLEIPOMO · KAHVILA",
-		"bg": Color(0.95, 0.92, 0.82), "fg": Color(0.45, 0.2, 0.1)},
+	{"id": "pekkis", "bld": -7, "nimi": "Pekka Heikkisen leipomo"},  # Välikatu 7 palautettu (puretut.json), kyltti FACADE_SIGNS
+	{"id": "domino", "bld": -30, "nimi": "Domino"},
 	{"id": "anttila", "bld": 232553552, "nimi": "Anttila"},
 	{"id": "kino_sisu", "bld": 670307938, "nimi": "Kino Sisu (Kansanpirtti)"},
 ]

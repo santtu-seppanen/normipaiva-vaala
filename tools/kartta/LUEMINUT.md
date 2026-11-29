@@ -163,7 +163,12 @@ kartta.json. Ajo (Python 3, numpy, pillow, tifffile, imagecodecs):
    `.../files/laser/automaattinen/2020/20200103_Swissphoto_Kajaani_kesa/Harvennettu/<ruutu>.laz`, ruudut Q5214D4,
    Q5214F2, Q5223C3 ja Q5223E1 (yhteensä noin 160 Mt; lukemiseen `pip install "laspy[lazrs]"`).
 4. `python3 tools/kartta/kajaani.py --lehdet <kansio> --osm kajaani.osm --osm-lisa rel_444013.osm rel_18103441.osm --laser <laz-kansio>`
-5. Puut: `python3 tools/kartta/kajaani_puut.py --lehdet <kansio> --laser <laz-kansio> --cache <välimuisti>` (vaiheen 4
+5. Puretut 90-luvun talot (ennen vaihetta 4): `python3 tools/kartta/kajaani_puretut.py --osm kajaani.osm --laser-vanha
+   <kansio>` purkuja edeltävästä laserista (Kajaani 2016: `.../laser/automaattinen/2016/20160009_MML_Kajaani_Finavia_kesa/1/
+   Q5223C3.laz`) -> `puretut.json` (pohja suorakulmaisena monikulmiona, kaksi korkeustasoa omiksi osikseen); vaihe 4
+   lukee sen ja laskee korkeudet ja katot `--laser-vanha`-kansiosta. Tontit `SITES`: nykyinen OSM-kohde rajaa haun,
+   pystyssä olevat talot pois; purun jälkeiset parkit `DROP_PARKINGS`.
+6. Puut: `python3 tools/kartta/kajaani_puut.py --lehdet <kansio> --laser <laz-kansio> --cache <välimuisti>` (vaiheen 4
    jälkeen; riippuvuudet `tools/kartta/requirements.txt`). Tuotos `puut.bin` (ONP3, `scripts/forest.gd`): latvusmallin
    valtapuut ja metsissä aukkojen täydennys `tarkka.py`:n tapaan, lajit VMI 2023:sta (haetaan Funetista välimuistiin),
    pihapuille ilman VMI-tietoa koivuvaltainen jakauma. Talot (1,5 m levennettynä), kadut, parkit, aukiot, laiturit,

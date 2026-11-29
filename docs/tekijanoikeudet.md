@@ -30,7 +30,8 @@
   2 m (CC BY 4.0, lehdet Q5214D, Q5214F, Q5223C, Q5223E; Kapsin peilistä). Talojen räystäs- ja harjakorkeudet ja
   kattotyypit Maanmittauslaitoksen laserkeilausaineistosta (CC BY 4.0, Kajaani kesä 2020, harvennettu; ruudut Q5214D4,
   Q5214F2, Q5223C3, Q5223E1; Kapsin peilistä). Pistepilviä ei ole repossa, vain niistä lasketut luvut `kartta.json`:ssa.
-  Puut (`assets/kajaani/puut.bin`) samasta laserkeilauksesta ja puulajit Luonnonvarakeskuksen monilähteisestä
+  Puretut talot (`assets/kajaani/puretut.json`) MML:n laserkeilauksesta 2016 (CC BY 4.0, Kajaani Finavia kesä 2016,
+  ruutu Q5223C3; Kapsin peilistä). Puut (`assets/kajaani/puut.bin`) vuoden 2020 laserkeilauksesta ja puulajit Luonnonvarakeskuksen monilähteisestä
   valtakunnan metsien inventoinnista (VMI 2023, CC BY 4.0; Funetin peilistä).
 - Mökin ympäristö (`assets/mokki/kartta.json`): © OpenStreetMap-tekijät (ODbL) ja korkeudet Maanmittauslaitoksen
   korkeusmalli 2 m (CC BY 4.0, lehti R4333D, 2023; Kapsin peilistä).

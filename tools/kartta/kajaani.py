@@ -55,6 +55,11 @@ DROP_BUILDINGS = {
     1109034010: "Sammonkaaren kerrostalo (Sammonkatu 14), 2020-luku: 90-luvulla linja-autoasema",
     826153646: "Sammonkaaren pikkurakennus (Sammonkatu 14), 2020-luku: 90-luvulla linja-autoaseman piha",
 }
+# Purkujen jälkeen tehdyt parkit (OSM-tunniste: syy); talot palautetaan puretut.json:sta (kajaani_puretut.py).
+DROP_PARKINGS = {
+    37896116: "Pekka Heikkisen leipomon tontti (Välikatu 7), parkki purun 2021 jälkeen",
+    953685013: "Raatikeskuksen pysäköintihalli (Kauppakatu 30), 2021; 90-luvulla 1971 liiketalo",
+}
 # Nimen osat, joiden rakennukset ovat 2000-luvulta (varmistettu lähteistä, ks. docs).
 DROP_NAMES = []
 
@@ -428,6 +433,7 @@ def main():
     ap.add_argument("--osm-lisa", nargs="*", default=[])
     ap.add_argument("--sheets", nargs="+", default=["Q5214D", "Q5214F", "Q5223C", "Q5223E"])
     ap.add_argument("--laser", default="", help="kansio, jossa laserkeilauksen .laz-ruudut (talojen korkeudet)")
+    ap.add_argument("--laser-vanha", default="", help="kansio, jossa purkuja edeltävän laserin ruudut (puretut talot)")
     a = ap.parse_args()
 
     d = Data()
@@ -611,7 +617,8 @@ def main():
                           "name": t.get("name", ""), "pts": pl(p)})
         if t.get("railway") == "platform" or (t.get("public_transport") == "platform" and t.get("train") == "yes"):
             platforms.append({"id": int(w["id"]), "ref": t.get("ref", ""), "closed": 1 if w["nd"][0] == w["nd"][-1] else 0, "pts": pl(p)})
-        if t.get("amenity") == "parking" and w["nd"][0] == w["nd"][-1] and t.get("parking") != "underground":
+        if t.get("amenity") == "parking" and w["nd"][0] == w["nd"][-1] and t.get("parking") != "underground" \
+                and int(w["id"]) not in DROP_PARKINGS:
             parkings.append({"id": int(w["id"]), "pts": pl(p)})
         if t.get("barrier") in ("fence", "wall", "hedge", "retaining_wall"):
             barriers.append({"type": t["barrier"], "pts": pl(p)})
@@ -648,14 +655,26 @@ def main():
         buildings.append({"id": BUS_ID, "type": "bus_station", "name": "Linja-autoasema", "levels": 1, "height": 0.0,
                           "roof": "flat", "amenity": "bus_station", "shop": "", "addr": "Sammonkatu 14", "pts": pl(bus["hall"])})
         parkings.append({"id": BUS_ID, "bus": 1, "pts": pl(bus["yard"] + bus["yard"][:1])})
+    def ground_at(x, z):
+        fx = min(max((x - x0) / CELL, 0.0), nx - 1.001)
+        fz = min(max((z - z0) / CELL, 0.0), nz - 1.001)
+        i, j = int(fx), int(fz)
+        u, w = fx - i, fz - j
+        return float((ground[j, i] * (1 - u) + ground[j, i + 1] * u) * (1 - w) + (ground[j + 1, i] * (1 - u) + ground[j + 1, i + 1] * u) * w)
     if a.laser:
-        def ground_at(x, z):
-            fx = min(max((x - x0) / CELL, 0.0), nx - 1.001)
-            fz = min(max((z - z0) / CELL, 0.0), nz - 1.001)
-            i, j = int(fx), int(fz)
-            u, w = fx - i, fz - j
-            return float((ground[j, i] * (1 - u) + ground[j, i + 1] * u) * (1 - w) + (ground[j + 1, i] * (1 - u) + ground[j + 1, i + 1] * u) * w)
         laser_heights(a.laser, [b for b in buildings if b["id"] != BUS_ID], (x0, z0, x1, z1), ground_at)
+    # Puretut 90-luvun talot (tools/kartta/kajaani_puretut.py): pohja purkua edeltävästä laserista, korkeudet ja
+    # kattotyyppi samasta (--laser-vanha) kuten muilla taloilla.
+    pur = os.path.join(OUT, "puretut.json")
+    if os.path.exists(pur):
+        restored = []
+        for r in json.load(open(pur))["buildings"]:
+            restored.append({"id": int(r["id"]), "type": "retail" if r["addr"] == "Kauppakatu 30" else "yes", "name": r["name"],
+                             "levels": 0, "height": 0.0, "roof": "", "amenity": "", "shop": "", "addr": r["addr"], "pts": r["pts"]})
+        if a.laser_vanha:
+            laser_heights(a.laser_vanha, restored, (x0, z0, x1, z1), ground_at)
+        buildings += restored
+        print("puretut talot palautettu: %s" % ", ".join("%s %s" % (b["addr"], b.get("lroof", "")) for b in restored))
     # Puut ja nimetyt pisteet (nimiä ei näytetä peliin sellaisenaan: nykyiset liikkeet eivät ole 90-luvulta).
     trees, pois = [], []
     for nid, t in d.node_tag.items():
