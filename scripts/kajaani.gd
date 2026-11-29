@@ -54,7 +54,7 @@ const BUILDING_LOOKS := {
 	37901713: {"col": Color(0.94, 0.94, 0.91), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn_y": 2.85},
 	# Hotelli Valjus, Kauppakatu 20 (kuva 1989): vaalea profiilipelti, ylin kerros ilman ikkunoita, 2. kerroksessa
 	# mustat ROSIS CLUB -markiisit, katutasossa näyteikkunat.
-	706391238: {"col": Color(0.84, 0.85, 0.84), "kind": BOARD, "levels": 3, "win_levels": 2, "flat": true, "shop": true, "awn": 0, "awn_y": 6.1},
+	706391238: {"col": Color(0.84, 0.85, 0.84), "kind": BOARD, "levels": 3, "win_levels": 3, "flat": true, "shop": true, "awn": 0, "awn_y": 6.1},
 	# Hotelli Kajanus, Koskikatu 3 (1986): beige tiili, 4 kerrosta, tasakatto (kuvat 2022 ja 2024).
 	173780332: {"col": Color(0.9, 0.81, 0.62), "kind": BRICK, "levels": 4, "flat": true},
 	# Kauppakatu 21 (Valde Aulanko 1939, hotelli-ravintola ja liiketalo): valkoinen funkis, tasakatto (kuva 2014).
@@ -1400,9 +1400,9 @@ func _build_buildings() -> void:
 		var lk: Dictionary = BUILDING_LOOKS.get(id, {})
 		levels = int(lk.get("levels", levels))
 		# Laserkeilauksen räystäs- ja harjakorkeus (N2000, tools/kartta/kajaani.py laser_heights): seinä räystääseen,
-		# kerrosluku ja kerroskorkeus siitä, kattotyyppi ja harjan suunta laserista. Lähteistä tutkitulla talolla
-		# (BUILDING_LOOKS) kerrosluku ja katto tutkimuksen mukaan; laserkorkeus hylätään, jos se poikkeaa tutkitusta yli
-		# 1,25 kerrosta (OSM-pohjassa myös toinen, korkeampi osa, esim. Valjuksen hotelliosa).
+		# kerrosluku ja kerroskorkeus siitä, kattotyyppi ja harjan suunta laserista. Laser voittaa: myös lähteistä tutkitulla
+		# talolla (BUILDING_LOOKS) korkeus, kerrosluku ja katto tulevat laserista; tutkimuksesta väri, materiaali,
+		# näyteikkunat, ikkunarivit (win_levels) ja kyltit. Katto tutkimuksesta vain, jos laser ei erota sitä (unknown).
 		var ez := float(bd.get("ez", 0.0))
 		var gmean := 0.0
 		for q in pts:
@@ -1410,9 +1410,7 @@ func _build_buildings() -> void:
 		gmean /= pts.size()
 		var laser := ez > gmean + 2.0
 		var lv_f := (ez - gmean - 0.3) / 3.1
-		if laser and lk.has("levels") and absf(lv_f - float(lk.levels)) > 1.25:
-			laser = false
-		if laser and not lk.has("levels"):
+		if laser:
 			levels = clampi(int(round(lv_f)), 1, 12)
 		var obb0 := _obb(pts)
 		var osz: Vector2 = obb0.size
@@ -1462,7 +1460,7 @@ func _build_buildings() -> void:
 			col = lk.col
 		if lk.has("kind"):
 			kind = lk.kind
-		if lk.has("flat"):
+		if lk.has("flat") and (not laser or lroof == "unknown"):
 			gable = not bool(lk.flat)
 			hip = false
 		if type == "roof":
@@ -1500,7 +1498,7 @@ func _build_buildings() -> void:
 		var shop: bool = core and not house and levels >= 2 and type in ["yes", "commercial", "retail", "apartments", "office"] \
 				and float(nearest_street(dm + dout * 1.0, true)[2]) < 12.0
 		shop = bool(lk.get("shop", shop))
-		_windows(pts, base + 0.25, int(lk.get("win_levels", levels)), storey, shop, door[0], win, int(lk.get("awn", absi(id) % 4)),
+		_windows(pts, base + 0.25, mini(int(lk.get("win_levels", levels)), levels), storey, shop, door[0], win, int(lk.get("awn", absi(id) % 4)),
 			float(lk.get("awn_y", 3.05)), gap)
 		# Lähteiden mukaan mallinnetut talot (BUILDING_LOOKS) eivät saa arvottuja parvekkeita eikä aumakattoa.
 		if lk.is_empty() and not house and not shop and not small and levels >= 3 and type in ["apartments", "residential", "yes"] and r2 < 0.6:

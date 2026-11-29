@@ -352,9 +352,9 @@ def laser_heights(folder, buildings, bounds, ground_at):
             roof = "gable"
             if len(endz) >= 3 and float(np.median(endz)) < eave + 0.45 * rise:
                 roof = "hip"
-        if roof == "flat" and rise > 1.5 and best < 0.2:
-            # Epäselvä: korkeus ei laske harjalta (reunoille ulottuvat puut, liittyvä talo). Räystäs laserista,
-            # kattotyyppi pelin arviona.
+        if roof == "flat" and rise > 1.5 and best < 0.2 and abs(area(pts)) < 300.0:
+            # Epäselvä pientalo: korkeus ei laske harjalta (reunoille ulottuvat puut, liittyvä talo). Räystäs laserista,
+            # kattotyyppi pelin arviona. Iso talo (monta korkeutta) on tasakatto p60:llä alla.
             roof = "unknown"
             eave = float(np.percentile(z, 30))
             ridge = float(np.percentile(z, 90))

@@ -345,9 +345,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   harjan korkeus, kerrosluku niistä, kattotyyppi (tasa-, harja- tai aumakatto) ja harjan suunta. Pienet vajat (liian
   vähän osumia) ja puiden tai isomman naapurin peittämät pikkutalot saavat kerrosluvun arviona kuten ennenkin; jos katon
   muoto ei erotu (puut reunoilla), laserista otetaan vain räystäs ja kattotyyppi on arvio.
-  Monimuotoisen pohjan harjakattoinen talo on tasakattoinen puolivälin korkeudella. Lähteistä tutkituilla taloilla
-  (BUILDING_LOOKS) kerrosluku ja katto ovat tutkimuksen mukaiset; laserkorkeus jätetään pois, jos se poikkeaa tutkitusta
-  yli 1,25 kerrosta (Valjuksen OSM-pohjassa on mukana korkeampi hotelliosa). Laser kuvaa vuoden 2020 tilaa: 90-luvun jälkeen
+  Monimuotoisen pohjan harjakattoinen talo on tasakattoinen puolivälin korkeudella. Laser voittaa myös lähteistä
+  tutkituilla taloilla (BUILDING_LOOKS): korkeus, kerrosluku ja katto laserista, tutkimuksesta väri, materiaali,
+  näyteikkunat, ikkunarivit ja kyltit. Laser kuvaa vuoden 2020 tilaa: 90-luvun jälkeen
   korotettu tai muutettu talo näkyy nykyisen korkuisena.
 - **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
   J = asema, K = Kapteenin Kulma). Katuvalot ja kadunnimikyltit.
