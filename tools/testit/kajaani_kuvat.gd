@@ -85,7 +85,7 @@ func _run() -> void:
 				var dv := (b - a).normalized()
 				kd = Vector3(dv.x, 0, dv.y)
 	var kir: Array = front.call("kirkko", Vector2(-462, -565), 30.0, 5.0)
-	var raa: Array = front.call("raatihuone", Vector2(-505, -778), 16.0, 2.0)
+	var raa: Array = front.call("raatihuone", Vector2(-505, -778), 8.0, 2.0)  # Linnankadun yli on Kauppakatu 30 (palautettu)
 	# Liikekatu: torin lähin näyteikkuna, kamera 14 m kadulle päin ja hieman sivuun.
 	var sf := Transform3D()
 	var sb := INF
@@ -107,6 +107,7 @@ func _run() -> void:
 		["kauppakatu_toisin", kk + kd * 60.0, kk + Vector3(0, 1.0, 0), 65.0],
 		["kirkko_edesta", kir[0], kir[1], 70.0],
 		["raatihuone_edesta", raa[0], raa[1], 70.0],
+		["raatihuoneentori", g.call(-430, -760, 22.0), g.call(-480, -800, 0.0), 60.0],
 		["asema_erkkeri", st.call(-5, -45) + Vector3(0, 2.0, 0), g.call(3, -2, 6), 45.0],
 		["ylhaalta", Vector3(-150, 900, 400), Vector3(-200, 140, -500), 50.0],
 		["keskusta_ilmasta", g.call(150, 120, 0) + Vector3(0, 140, 0), g.call(-250, -550, 0), 55.0],

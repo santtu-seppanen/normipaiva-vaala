@@ -173,6 +173,10 @@ kartta.json. Ajo (Python 3, numpy, pillow, tifffile, imagecodecs):
    valtapuut ja metsissä aukkojen täydennys `tarkka.py`:n tapaan, lajit VMI 2023:sta (haetaan Funetista välimuistiin),
    pihapuille ilman VMI-tietoa koivuvaltainen jakauma. Talot (1,5 m levennettynä), kadut, parkit, aukiot, laiturit,
    rata ja vedet rajataan pois.
+7. Kattojen värit: `python3 tools/kartta/kajaani_katot.py --orto <2023-lehdet> --orto-vanha <2015-lehdet>` MML:n
+   värillisestä ortokuvasta (`.../orto/etrs-tm35fin/mara_v_25000_50/2023/Q52/02m/1/<lehti>.jp2`, lehdet Q5214D, Q5214F,
+   Q5223C, Q5223E; puretuille taloille 2015) -> `katot.json`. Katon kallistussiirtymä ja kuvan utu korjataan (ks.
+   työkalun alku). Pelissä vähäkylläinen sininen (taivaanvalo varjossa) muutetaan harmaaksi.
 
 Tuotos: `maasto.bin` (4 m ruudukko: maanpinta, vedenpinta ja maankäyttö; vesiruuduissa pohja 1,2 m pinnan alla,
 vedenpinta mallin tasoitetusta pinnasta, joten Ämmäkosken ja Koivukosken portaat ovat oikein), `kartta.json` (tiet,

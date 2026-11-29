@@ -24,9 +24,12 @@ avointa dataa (CC BY 4.0, Kapsin peili `https://kartat.kapsi.fi/files/`) ja täy
   HTML-sivut (`commons.wikimedia.org/wiki/Category:...`) toimivat ja alkuperäiset tiedostot saa your.org-peilistä
   `https://ftpmirror.your.org/pub/wikimedia/images/wikipedia/commons/<a>/<ab>/<Tiedosto>` (a, ab = tiedostonimen
   md5:n alku; peili on jäänyt jälkeen, uudemmat tiedostot 404). Myös luokkasivut antavat 429 muutaman haun jälkeen:
-  pidä väliä. Muita lähteitä: Ylen kuvat (`images.cdn.yle.fi/image/upload/<39-...>.jpg`, tunnisteet artikkelin
-  HTML:stä), matkailusivut (Visit Kajaani, trip.com). Katunäkymiä: Mapillary (CC BY-SA, vaatii tunnuksen), KartaView
-  (avoin rajapinta, Kajaanissa harva).
+  pidä väliä. Esikatselukuvat (myös uudet) saa `thumb.wikimedia.org/wikipedia/commons/thumb/<a>/<ab>/<Tiedosto>/1280px-
+  <Tiedosto>`. Muita lähteitä: Ylen kuvat (`images.cdn.yle.fi/image/upload/c_limit,w_1200/<39-... tai 13-3-...>.jpg`,
+  tunnisteet artikkelin HTML:stä), matkailusivut (Visit Kajaani, trip.com), kuntien WMS-palvelujen vanhat ortokuvat
+  (Kajaani: `kartta.kajaani.fi/TeklaOGCWeb/WMS.ashx`, vuodet 1939–2021, mm. 1987 ja 2001, EPSG:3067) ja
+  rakennushistoria- ja kaavaselvitykset. Katunäkymiä: Mapillary (CC BY-SA, vaatii tunnuksen), KartaView (avoin
+  rajapinta, Kajaanissa harva).
 
 ## Skriptien lataus
 

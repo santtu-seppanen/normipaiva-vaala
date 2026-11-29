@@ -253,9 +253,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     vaalea rapattu tiilitalo, katutasossa näyteikkunat ja tumma markiisi, sen yllä PEKKA HEIKKINEN & KUMPP., katolla
     tiilipiippu. Tontin nykyinen parkki on poistettu.
   - Kauppakatu 30: vuonna 1971 rakennettu liiketalo Raatihuoneen vieressä (myöhemmin S-market, purettiin 2020
-    Raatikeskuksen tieltä; Yle 2019–2020), pohja ja korkeus 2016 laserista (noin 3 000 m², 5 m, tasakatto), vaalean
-    punertavanbeige sävy Raatihuoneen kuvasta 2009. Kellarissa Domino-baari (90-luvun loppu, suomi24-muistelut;
-    kellarin paikka kehittäjän liittämästä hakutuloksesta), DOMINO-kyltti Kauppakadun puolella (oven paikka arvio).
+    Raatikeskuksen tieltä; Yle 2019–2020), pohja ja korkeus 2016 laserista (noin 3 000 m², 5 m, tasakatto), ulkoasu
+    kuvista 2003–2019 (Yle 2010 ja 2019, Commons 2018, reijoheikkinen.fi 2003 ja 2009): matala vaalea laatikko, torin ja
+    Linnankadun puolella yhtenäiset näyteikkunat, niiden yllä vaalea profiilipeltinen otsanauha, kattoreunalla
+    lipputangot. 90-luvun liikkeiden kylttejä ei tiedetä (S MARKET -kyltti näkyy 2003 alkaen). Kellarissa Domino-baari
+    (suomi24: "nykyisen Raatikeskuksen parkkihallin kohdalla", lopetti vuoden 2000 lopussa; portaat alas), DOMINO-kyltti
+    Kauppakadun puolella (oven paikka ei selvinnyt, arvio).
     Raatikeskuksen pysäköintihallin parkki on poistettu.
   - Asemaravintola asemarakennuksessa.
   - Vanha linja-autoasema, Sammonkatu 14 (arkkitehti Kauko Tiihonen 1968, purettiin 2018): Sammonkadun, Lönnrotinkadun
@@ -305,8 +308,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   mustalla kellokatolla) ja asema. Patsaat 90-luvun paikoillaan: Pietari Brahe (1954), Eino Leino (1980) ja Elias
   Lönnrot (1942). Kyltit: Seurahuone, Kaupungintalo, Kainuun museo, kaupunginkirjasto (ja Kino Kalevala),
   kaupunginteatteri, Hotelli Kajanus, Kino Sisu.
-- **Kauppakatu ja keskustan liiketalot (1989 kuvat, Wikimedia Commons):** Kauppakatu on ajokatu (kävelypainotteinen
-  vasta 2015). Liiketalojen kadunpuolella näyteikkunat ja markiisit (musta, punavalkoinen raita, vihreä, sininen).
+- **Kauppakatu ja keskustan liiketalot (1989 kuvat, Wikimedia Commons):** Kauppakatu on ajokatu myös Raatihuoneentorin
+  kohdalla, ja Raatihuoneentori on asfalttinen pysäköintikenttä autoineen: kävelyalue (noppakivi, suihkulähde, lava)
+  tehtiin 1998–2000 (Raatihuoneen torin yleissuunnitelma 1997, keskustan yleissuunnitelma 2011, ortokuva 1987), joten
+  peli on 1990–97 asussa. Kauppakadun osuus Kirkkokadulta Koivukoskenkadulle muuttui kävelypainotteiseksi 2015. Liiketalojen kadunpuolella näyteikkunat ja markiisit (musta, punavalkoinen raita, vihreä, sininen).
   Liikkeiden kyltit vain varmistettuihin taloihin (ks. legendaariset paikat); 1989 kuvien muut liikkeet (SYP,
   Yhdyspankki, Texman, Säästömarket, City Bingo, Instrumentarium) puuttuvat, koska niiden taloa ei tunneta. Katuvalot ovat 70–80-luvun puomivalaisimia. Linnansillalla umpinainen
   vaaleanharmaa betonikaide ja korkeat valopylväät (1991 kuva); linnasaaren kävelysilta (2000-luku) puuttuu.
@@ -334,6 +339,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   katupuurivit ja pihapuut ovat siellä missä ne 2020 olivat; taloille, kaduille, parkeille, aukioille, radalle ja
   vesille ei tule puita, eikä Huparin ja patsaiden kohdalle. Tori ja sen puurivit ovat 90-luvun asussa käsin.
   Vuoden 2020 puusto: 90-luvun jälkeen istutetut puut ovat mukana ja kaadetut puuttuvat.
+- **Kattojen värit:** jokaisen talon katon väri Maanmittauslaitoksen ortokuvasta (2023, puretuille 2015), katon
+  kallistussiirtymä korjattuna; harmaiden kattojen sinertävä taivaanvalo poistetaan.
 - **Talojen korkeudet ja katot:** Maanmittauslaitoksen laserkeilauksesta (kesä 2020) noin 1500 talolle räystään ja
   harjan korkeus, kerrosluku niistä, kattotyyppi (tasa-, harja- tai aumakatto) ja harjan suunta. Pienet vajat (liian
   vähän osumia) ja puiden tai isomman naapurin peittämät pikkutalot saavat kerrosluvun arviona kuten ennenkin; jos katon

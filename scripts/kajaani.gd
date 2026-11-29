@@ -75,9 +75,13 @@ const BUILDING_LOOKS := {
 	# rapattu tiilitalo, vaalea harmaanbeige rappaus, katutasossa näyteikkunat ja tumma markiisi, katolla tiilipiippu.
 	-7: {"col": Color(0.84, 0.82, 0.77), "kind": PLASTER, "levels": 2, "shop": true, "awn": 0, "awn_y": 2.85, "piippu": true},
 	-107: {"col": Color(0.8, 0.78, 0.73), "kind": PLASTER, "levels": 1, "flat": true},
-	# Kauppakatu 30: 1971 liiketalo Raatihuoneen vieressä (myöhemmin S-market, purettu 2020; Yle 2019–2020), laserissa
-	# noin 5 m korkea tasakattoinen; harmaat elementit, näyteikkunat. Domino-baari kellarissa (90-luvun lopulla).
-	-30: {"col": Color(0.8, 0.74, 0.7), "kind": CONCRETE, "levels": 1, "flat": true, "shop": true, "awn": -1},  # sävy Raatihuoneen kuvasta 2009
+	# Kauppakatu 30: 1971 liiketalo Raatihuoneen vieressä (myöhemmin S-market, purettu 2020; Yle 2010, 2019, Commons 2018,
+	# kuvat 2003 ja 2009): matala tasakattoinen laatikko, torin ja Linnankadun puolella yhtenäiset näyteikkunat, niiden
+	# yllä vaalea profiilipeltinen otsanauha, kattoreunalla lipputangot; Pohjolankadun puoli umpinainen huoltopiha.
+	# Domino-baari kellarissa (90-luvun loppu, suljettiin 2000; suomi24).
+	-30: {"col": Color(0.86, 0.86, 0.84), "kind": BOARD, "levels": 1, "flat": true, "shop": true, "awn": -1, "liput": 10},
+	# Pääkirjasto, Seminaarinkatu 15 (Seppo Valjus Ky 1985; kajaani.fi, Commons 2020): hiekanvärinen puhtaaksimuurattu tiili.
+	121529266: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK},
 }
 ## Julkisivun kyltit (OSM-tunniste -> lista): {"text", "bg", "fg", "style": "lauta" (oven tai näyteikkunoiden yllä),
 ## "pysty" (seinästä ulkoneva pystykyltti) tai "katto" (iso kyltti räystäällä), "katu": seinä, jonka edessä on tämä
@@ -109,7 +113,7 @@ const FACADE_SIGNS := {
 	],
 	# Pääkirjasto, jonka salissa toimi Kino Kalevala 1986–1998.
 	121529266: [
-		{"text": "KAJAANIN KAUPUNGINKIRJASTO", "bg": Color(0.15, 0.3, 0.25), "fg": Color(0.95, 0.95, 0.9), "y": 2.8, "maasta": true, "koko": 0.6, "font": 100},
+		{"text": "KAJAANIN KAUPUNGINKIRJASTO", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.15, 0.15, 0.18), "y": 2.8, "maasta": true, "koko": 0.6, "font": 100},
 		{"text": "KINO KALEVALA", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "x": 6.5, "y": 2.8, "maasta": true, "koko": 0.5, "font": 100},
 	],
 	# Kansanpirtti on rinteessä: kyltti maanpinnasta (talon alareunasta mitattuna se jäi maan alle).
@@ -1507,6 +1511,11 @@ func _build_buildings() -> void:
 		if roof_cols.has(str(id)):
 			var rc: Array = roof_cols[str(id)]
 			roof_col = Color(float(rc[0]), float(rc[1]), float(rc[2]))
+			# Ortokuvan taivaanvalo sinertää harmaat ja varjoiset katot (kajaani_katot.py): vähäkylläinen sininen harmaaksi,
+			# selvä sininen pelti jää.
+			if roof_col.h > 0.5 and roof_col.h < 0.72 and roof_col.s < 0.45:
+				var lum := roof_col.get_luminance()
+				roof_col = Color(lum, lum, lum).lerp(roof_col, 0.15)
 			flat_col = roof_col
 		# Keskustan vanhemmat 3–4-kerroksiset (1920–50-l.) saavat loivan aumakaton tasakaton sijaan.
 		# Ei laserin tasakatolle: arvonta vain, jos laser ei kerro kattoa.
@@ -1542,6 +1551,17 @@ func _build_buildings() -> void:
 				continue
 			_flat_roof(pts, top + 0.05, flat_col)
 			_parapet(pts, top, col, kind)
+		if int(lk.get("liput", 0)) > 0:
+			# Lipputangot kattoreunalla kadun puoleisen pisimmän seinän mitalla (Kauppakatu 30:n kuvat 2003–2019).
+			var le := _edge_facing(pts, "Kauppakatu")
+			if not le.is_empty():
+				var lm: Vector2 = le[0]
+				var lo: Vector2 = le[1]
+				var la := lo.orthogonal()
+				var nl := int(lk.liput)
+				for k in nl:
+					var q := lm + la * ((k - (nl - 1) / 2.0) * float(le[2]) * 0.8 / maxf(nl - 1, 1)) - lo * 0.4
+					B.mesh(self, B.cyl(0.04, 0.05, 6.0, 6), Vector3(q.x, top + 3.0, q.y), Color(0.92, 0.92, 0.9))
 		if bool(lk.get("piippu", false)):
 			# Tiilipiippu harjalla neljänneksen päässä päädystä (leipomon kuva).
 			var ob: Dictionary = obb0
@@ -4370,10 +4390,21 @@ func _build_furniture() -> void:
 	var cols := [Color(0.6, 0.1, 0.1), Color(0.85, 0.85, 0.82), Color(0.15, 0.25, 0.45), Color(0.25, 0.35, 0.2),
 		Color(0.55, 0.5, 0.42), Color(0.1, 0.1, 0.12), Color(0.7, 0.6, 0.2)]
 	var cars := 0
-	for pk: Dictionary in data.parkings:
+	# Lähimmät parkit ensin (Raatihuoneentorin 90-luvun parkki ja keskusta), ettei raja täyty laitamilla.
+	var pks: Array = data.parkings.duplicate()
+	var mid := Vector2(-330.0, -660.0)  # Kauppakadun puoliväli Kauppatorin ja Raatihuoneentorin välissä
+	pks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ra := int(a.id) == 41674483  # Raatihuoneentori (90-luvun parkki) aina ensin
+		var rb := int(b.id) == 41674483
+		if ra != rb:
+			return ra
+		return Vector2(a.pts[0][0], a.pts[0][1]).distance_to(mid) < Vector2(b.pts[0][0], b.pts[0][1]).distance_to(mid))
+	var raati := 0
+	for pk: Dictionary in pks:
 		var poly := _pts(pk.pts)
-		if poly.size() < 4 or cars > 90 or int(pk.get("bus", 0)) == 1:
+		if poly.size() < 4 or cars > 200 or int(pk.get("bus", 0)) == 1:
 			continue
+		var before := cars
 		var c := Vector2.ZERO
 		for q in poly:
 			c += q
@@ -4396,6 +4427,10 @@ func _build_furniture() -> void:
 				var yaw := atan2(ay.x, ay.y) + (PI if rr == 1 else 0.0)
 				B.parked_car(self, Vector3(p.x, h(p.x, p.y), p.y), rad_to_deg(yaw), cols[_rng.randi() % cols.size()])
 				cars += 1
+		if int(pk.id) == 41674483:
+			raati = cars - before
+	if B.diag():
+		print("KAJAANI parkkiautoja %d, Raatihuoneentorilla %d" % [cars, raati])
 
 
 ## Kävelijöitä keskustan jalkakäytävillä ja poluilla: oikeat 3D-hahmot kävelyanimaatiolla edestakaisin viivaa pitkin,

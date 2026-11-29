@@ -60,6 +60,12 @@ DROP_PARKINGS = {
     37896116: "Pekka Heikkisen leipomon tontti (Välikatu 7), parkki purun 2021 jälkeen",
     953685013: "Raatikeskuksen pysäköintihalli (Kauppakatu 30), 2021; 90-luvulla 1971 liiketalo",
 }
+# Raatihuoneentorin kävelyalue tehtiin 1998–2000 (Raatihuoneen torin yleissuunnitelma 1997, toteutus 1998 ja 2000;
+# keskustan yleissuunnitelma 2011, ortokuva 1987): ennen sitä tori oli asfalttinen pysäköintikenttä ja Kauppakatu ja
+# Linnankatu torin kohdalla ajokatuja. 1990–97 asu: kävelykadut ajokaduiksi, aukio parkiksi, aukion polut pois.
+PEDESTRIAN_90S = {22990642: "Kauppakatu", 706819935: "Kauppakatu", 22990644: "Linnankatu", 706819934: "Linnankatu"}
+SQUARE_TO_PARKING = {41674483: "Raatihuoneentori"}
+DROP_WAYS_90S = {706819932, 706819933}  # Raatihuoneentorin 2000-luvun kävelypolut
 # Nimen osat, joiden rakennukset ovat 2000-luvulta (varmistettu lähteistä, ks. docs).
 DROP_NAMES = []
 
@@ -598,6 +604,10 @@ def main():
         if len(p) < 2 or not in_box(p, 50):
             continue
         hw = t.get("highway")
+        if int(w["id"]) in DROP_WAYS_90S:
+            continue
+        if int(w["id"]) in PEDESTRIAN_90S and hw == "pedestrian":
+            hw = "residential"
         if hw in ROAD_W and ROAD_W[hw] > 0 and t.get("area") != "yes" and t.get("tunnel") not in ("yes", "building_passage"):
             w_m = ROAD_W[hw]
             try:
@@ -609,6 +619,8 @@ def main():
                           if str(t.get("layer", "0")).lstrip("-").isdigit() else 0,
                           "foot": 1 if hw in ("footway", "cycleway", "path", "steps", "pedestrian", "track", "bridleway") else 0,
                           "pts": pl(p)})
+        elif int(w["id"]) in SQUARE_TO_PARKING:
+            parkings.append({"id": int(w["id"]), "pts": pl(p)})
         elif hw == "pedestrian" and t.get("area") == "yes" or t.get("place") == "square" or t.get("amenity") == "marketplace":
             squares.append({"id": int(w["id"]), "name": t.get("name", ""), "market": 1 if t.get("amenity") == "marketplace" else 0,
                             "pts": pl(p)})
