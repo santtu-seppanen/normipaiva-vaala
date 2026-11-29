@@ -89,7 +89,9 @@ Toimintojen vaikutukset tiloihin:
 | Kolmiomittaus: onnellinen loppu (Rasvanappi naisen luona ja aamukahvit) | moraali +, stressi +, vireys +, kokemus + (ensikerrat) |
 | Kertausharjoitus (kranaatinheitin): läpäisy / rike | moraali +, kokemus + (ensikerta, kumpikin rooli) / moraali − |
 | WASTED | moraali −−, stressi −− |
-| Ensimmäinen kerta (sahaus, halkominen, pontikka, Raahe, tappelut, myynti `hs_ensimyynti`, junamatka `juna`, Kajaani `kajaani`, linnan rauniot `kajaanin_linna`…) | kokemus + |
+| Mantan Grilli (linja-autoasema): makkaraperunat, lihapiirakka, hampurilainen, ranskalaiset, höyrynakit | nälkä + (0,25–0,6), moraali + ja stressi + (vähän) |
+| Linja-autoaseman kioski: kahvi / kahvi ja munkki / Iltalehti | vireys (kahvi siirtää iltaa) / nälkä + (vähän) / moraali + (vähän) |
+| Ensimmäinen kerta (sahaus, halkominen, pontikka, Raahe, tappelut, myynti `hs_ensimyynti`, junamatka `juna`, bussimatka `bussi`, bussilippu `bussilippu`, linja-autoasema `linja_autoasema`, Kajaani `kajaani`, linnan rauniot `kajaanin_linna`…) | kokemus + |
 
 **Kehittäjille:** kun peliin tulee uusi toiminto, määritä sille vaikutukset tiloihin (`tilat.add(...)`, `_drink()`,
 `_eat()`, `_task_done()`, `_task_failed()`, `tilat.first(...)` main.gd:ssä) ja lisää ne tähän taulukkoon. Kirjaa vain

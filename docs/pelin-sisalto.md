@@ -190,7 +190,7 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   sivuliike kääntää, pystyliike kallistaa katsetta, A/D konttaa sivuttain ja klikkaus tökkää. Valinta muistetaan seuraavaan kierrokseen ja lopussa palataan yleiskuvaan.
   Testit `--scene=rasvanappi` ja `tools/testit/rasvanappi_kuvat.tscn`.
 
-## Kajaani (junalla Vaalasta)
+## Kajaani (junalla tai linja-autolla Vaalasta)
 
 Kajaanin keskusta 1990-luvulla karttatarkkana (`scripts/kajaani.gd`, aineisto `assets/kajaani/`): kadut, polut, rata,
 noin 1 650 rakennusta, Kajaaninjoki koskineen ja Kaupunginlampi ovat OpenStreetMapista ja maasto MML:n 2 m
@@ -203,6 +203,27 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kyytiin, kun se seisoo. Välianimaatio (Kontiomäellä veturi vaihtaa päätä) ja matka 65 min. Odotussalin taulu näyttää
   seuraavat lähdöt. Mopo jää Vaalan aseman eteen. Paluu samoin Kajaanin laiturilta: perillä Vaalan laiturilla jalan.
   90-luvulla rata oli sähköistämätön (Oulu–Kontiomäki sähköistettiin 2006), joten junissa on dieselveturi.
+- **Linja-autolla:** 90-luvulla Kajaanista lähti linja-autoja Vaalan kautta Ouluun (vt 22 Oulujärven pohjoisrantaa).
+  Kajaanissa vuoro lähtee vanhan linja-autoaseman laiturilta 1 (Kajaanista 6.45, 9.15, 11.50, 14.20, 16.40, 19.30) ja
+  Vaalassa matkakeskuksen pysäkiltä katoksen edestä (sininen PYSÄKKI-kyltti; Vaalasta 8.10, 10.35, 13.10, 15.45, 18.05,
+  20.50; aikataulu on keksitty). Lippu 11,20 € Matkahuollon tiskiltä tai kuljettajalta; pummilla ei pääse. Pysäkillä E:
+  kello siirtyy lähtöön. Kajaanissa Oulun auto ajaa pihalle laituriin 1 ja odottaa ovet auki, ja pelaaja nousee
+  etuovesta (jos ei ehdi, bussi lähtee ja lippu raukeaa); Vaalassa bussi tulee suoraan. Välianimaatio (pelaaja
+  ikkunapaikalla, Oulujärvi tien vieressä) ja matka 70 min. Perillä Kajaanissa pelaaja on laiturilla 1 bussin ovella
+  (bussi lähtee hetken kuluttua) ja Vaalassa jalan pysäkillä; mopo on siellä, mihin se jäi. Lippu raukeaa yön yli.
+- **Linja-autoaseman piha:** bussit ajavat pihalle, seisovat laitureissa ovet auki ja lähtevät (`linja_autoliikenne.gd`).
+  Lönnrotinkatu on aseman kohdalla kaksiajoratainen, ja piha on yksisuuntainen kierto: hallin laitureille (1–4, ovet
+  halliin päin) tullaan Lönnrotinkadun itäistä ajorataa, Sammonkatua ja hallin itäpään ohi ja lähdetään ajoliittymästä
+  Lönnrotinkadun läntiselle ajoradalle; saarekkeen laitureille (5–8) tullaan ajoliittymästä ja lähdetään hallin itäpään
+  ja Sammonkadun kautta. Laiturit 3, 5 ja 7 täyttyvät vakiovuoroilla Kainuun pitäjiin (Kuhmo, Sotkamo, Suomussalmi,
+  Nurmes, Paltamo, Vuolijoki, Iisalmi, Puolanka, Ristijärvi) eri väreissä, laituri 1 on Oulun vuoron. Yöllä
+  (23.30–5.30) uusia vuoroja ei tule. Bussi jarruttaa ja tööttää, jos pelaaja kävelee eteen. Bussi on 90-luvun 12 m
+  pikavuoroauto: taittuvat etu- ja keskiovet, valkoiset vanteet, jäniksenkorvapeilit, kohdekyltti oranssein kirjaimin,
+  ikkunoista näkyvät penkit ja kuljettaja (`linja_auto.gd`).
+- **Odotushalli ja Matkahuolto:** hallin pariovista (E) odotushalliin (`linja_autoasema_interior.gd`, auki 6–23):
+  terrazzolattia, ruskea rimapaneeli, oranssit 70-luvun tuolirivit ja odottajia (mummo, varusmies, opiskelija,
+  matkalaukkumies), Matkahuollon tiski (auki 7–19: lippu Vaalaan, aikataulut, muut kohteet), lähtevien vuorojen
+  taulu, kioski (kahvi 1,20 €, kahvi ja munkki 2,20 €, Iltalehti 1 €), säilytyslokerot ja WC.
 - **Asema** (G. Nyström 1904) valokuvien mukaan (Rautatiemuseo 1978 ja 1983): kaksikerroksinen jugend-puurakennus,
   kaksivärinen verhous (tummanoliivinruskea laudoitus, keltaokrat suomupaanuvyöt), punainen konesaumattu peltikatto
   koristekaitein ja tiilipiipuin, keskipäädyt kadulle ja laiturille, kadun puolella pyöreä erkkeritorni kartiokatolla,
@@ -266,14 +287,16 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     ilmakuvasta 2018: pitkä yksikerroksinen halli Sammonkadun varressa, tasakatto, jonka poikittaiset harjanteet tekevät
     räystäästä aaltoilevan, hallipään katolla kattolyhdyt tummin kolmioikkunoin, hallipäässä katos pylväineen ja
     lasiseinä ruskein puittein, toimistopäässä valkoiset paneelit. Katolla LINJA-AUTOASEMA-kirjaimet ja Matkahuollon
-    pyöreä merkki. Laiturit 1–4 katoksen reunassa ja 5–8 pihan saarekkeella, kolme 90-luvun linja-autoa (Oulu, Kuhmo,
-    Sotkamo) ja taksit; asfalttipiha ja ajoliittymä Lönnrotinkadulle. Tontin 2020-luvun kerrostalo on poistettu ja
+    pyöreä merkki. Laiturit 1–4 katoksen reunassa ja 5–8 pihan saarekkeella, linja-autot ajossa (ks. yllä) ja
+    taksit; asfalttipiha ja ajoliittymä Lönnrotinkadulle. Tontin 2020-luvun kerrostalo on poistettu ja
     pihan maasto tasoitettu leivonnassa (korkeusmallissa on uudisrakennuksen kaivanto). Kioskien ja kahvion nimiä ei
     ole, koska niitä ei saatu varmistettua.
   - Mantan Grillin toinen piste linja-autoasemalla: rakennuksen keskellä laitureille päin (muistitieto, pelin tekijä;
     verkkolähteistä ei löytynyt). Grillihuone hallin rungossa, myyntiluukku katoksen alle, ulkotiski, MANTAN GRILLI
     -kyltti luukun yllä, sisällä tiski, grilli ja huuva, myyjä ja kaksi asiakasta jonossa. Kyltin asu on arvio.
-    Pääpiste on nykyään Palokankaalla (Sudenpolku 15), kartta-alueen ulkopuolella.
+    Pääpiste on nykyään Palokankaalla (Sudenpolku 15), kartta-alueen ulkopuolella. Luukulla E (auki 9–03):
+    makkaraperunat 5,60 €, lihapiirakka kahdella nakilla 3,90 €, hampurilainen 4,70 €, ranskalaiset 2,80 € ja
+    höyrynakit ja muusi 4,20 €; syödään heti (nälkä hellittää).
   - Hupari (Kajaanin Huvipuisto, työväenyhdistyksen tanssipaikka, Setti Vuorelan bändi-illat 70-luvun lopulta):
     Onnelan alueella joen rannalla Onnelantien varressa; tanssilava, vanhoista junavaunuista kootut rakennukset ja
     hiekkaparkki. Tarkka paikka ei selvinnyt, ei kylttiä.

@@ -4630,6 +4630,8 @@ func _tori_prep() -> void:
 ## valkoisella reunaviivalla, penkit ja valaisimet sekä asemaraiteen puskimet. Ovi päädyssä (E: laiturille, juna ei enää vie Vaalaan).
 ## Lisäksi Vaalantien liikenneympyrä: asfalttirengas ja reunakivetty nurmisaareke.
 var station_door := Vector3.ZERO
+var bus_stop := Vector3.ZERO  # matkakeskuksen linja-autopysäkki (maan taso), _build_matkakeskus
+var bus_stop_out := Vector3.FORWARD  # pysäkiltä torille päin
 var station_plat := Vector3.ZERO  # laiturin keskikohta (aikataulun juna pysähtyy tähän)
 var station_t := 0.0  # laiturin kohta junan reitillä (train.nearest_t)
 var station_back := Vector3.ZERO  # odotussalin laiturin puoleisen oven edusta
@@ -5121,10 +5123,86 @@ func _build_tori() -> void:
 		mi.material_override = _surf_mat("asphalt")  # torin kenttä on asfalttia (Vaalan matkakeskuksen piha)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+	_build_bus_stop()
 	_build_stalls()
 	_build_zabuki()
 	_build_zabuki_lot()
 	_build_matkakeskus()
+
+
+## Linja-autopysäkki Vaalantien varressa torin kohdalla (90-luvulla Kajaanin ja Oulun väliset vuorot pysähtyivät
+## keskustassa torin laidalla; matkakeskus on vasta 2019): lähin päätien kohta torin keskeltä, pysäkki tien torin
+## puoleisella reunalla. Sininen PYSÄKKI-kyltti tolpassa ja 90-luvun katos (teräsrunko, lasiseinät, penkki) selkä torille.
+## E pysäkillä (doors "bussi") -> main.gd _bussi_pysakki. Matkakeskusdatan kanssa pysäkki on matkakeskuksen katoksella.
+func _build_bus_stop() -> void:
+	if data.get("keskusta", {}).get("matkakeskus") != null:
+		return
+	var tc := Vector3(_tori_c.x, 0, _tori_c.y)
+	var ni := nearest(tc)
+	var rp := Vector2.INF
+	var rd := Vector2.ZERO
+	var hw := 4.0
+	if ni[0] >= 0:
+		var i: int = ni[0]
+		rp = Vector2(road[i][0], road[i][2])
+		var d3 := road_dir(i)
+		rd = Vector2(d3.x, d3.z)
+		hw = float(road[i][4])
+	else:
+		for r in data.side_roads:
+			if r.name != "Vaalantie":
+				continue
+			for k in r.pts.size() - 1:
+				var a := Vector2(r.pts[k][0], r.pts[k][1])
+				var b := Vector2(r.pts[k + 1][0], r.pts[k + 1][1])
+				var q := Geometry2D.get_closest_point_to_segment(_tori_c, a, b)
+				if rp == Vector2.INF or q.distance_to(_tori_c) < rp.distance_to(_tori_c):
+					rp = q
+					rd = (b - a).normalized()
+	if rp == Vector2.INF:
+		return
+	var side := rd.orthogonal()
+	if side.dot(_tori_c - rp) < 0.0:
+		side = -side
+	var sp := rp + side * (hw + 1.6)
+	bus_stop = Vector3(sp.x, h(sp.x, sp.y), sp.y)
+	bus_stop_out = Vector3(-side.x, 0, -side.y)
+	var blue := Color(0.1, 0.3, 0.7)
+	var pole := rp + side * (hw + 0.7) + rd * 3.0
+	var py := h(pole.x, pole.y)
+	B.mesh(self, B.cyl(0.04, 0.04, 2.7, 8), Vector3(pole.x, py + 1.35, pole.y), Color(0.6, 0.6, 0.62))
+	var ps := B.sign_plate(self, "PYSÄKKI\nKajaani · Oulu", blue, Color.WHITE, 0.26, 50)
+	ps.position = Vector3(pole.x, py + 2.45, pole.y) + Vector3(rd.x, 0, rd.y) * 0.06
+	ps.rotation.y = atan2(rd.x, rd.y)
+	B.mesh(self, B.boxm(Vector3(0.42, 0.55, 0.04)), Vector3(pole.x, py + 1.45, pole.y) + Vector3(rd.x, 0, rd.y) * 0.06,
+		Color(0.93, 0.93, 0.9), Vector3(0, rad_to_deg(atan2(rd.x, rd.y)), 0))  # aikataulukotelo
+	# Katos: avoin puoli tielle (paikallinen +Z = tielle), takaseinä ja päädyt lasia, katto ja penkki.
+	var sh := StaticBody3D.new()
+	var shp := rp + side * (hw + 3.0) - rd * 1.5
+	sh.position = Vector3(shp.x, h(shp.x, shp.y), shp.y)
+	sh.rotation.y = atan2(-side.x, -side.y)
+	add_child(sh)
+	var steel := Color(0.25, 0.32, 0.4)
+	var glass := Color(0.62, 0.72, 0.78)
+	B.mesh(sh, B.boxm(Vector3(3.4, 0.08, 1.7)), Vector3(0, 2.35, 0.05), steel)
+	B.mesh(sh, B.boxm(Vector3(3.3, 0.02, 1.6)), Vector3(0, 2.4, 0.05), Color(0.85, 0.88, 0.9))
+	for sx: float in [-1.65, 1.65]:
+		for sz: float in [-0.75, 0.75]:
+			B.mesh(sh, B.boxm(Vector3(0.07, 2.35, 0.07)), Vector3(sx, 1.17, sz), steel)
+		var gm := B.mesh(sh, B.boxm(Vector3(0.03, 1.9, 1.4)), Vector3(sx, 1.2, 0), glass)
+		gm.material_override = B.unshaded(Color(0.7, 0.8, 0.85, 0.35))
+	var back := B.mesh(sh, B.boxm(Vector3(3.2, 1.9, 0.03)), Vector3(0, 1.2, -0.75), glass)
+	back.material_override = B.unshaded(Color(0.7, 0.8, 0.85, 0.35))
+	B.mesh(sh, B.boxm(Vector3(3.2, 0.06, 0.07)), Vector3(0, 2.18, -0.75), steel)
+	B.mesh(sh, B.boxm(Vector3(2.4, 0.05, 0.38)), Vector3(0, 0.48, -0.5), Color(0.5, 0.33, 0.18))
+	B.mesh(sh, B.boxm(Vector3(2.4, 0.3, 0.04)), Vector3(0, 0.72, -0.7), Color(0.5, 0.33, 0.18))
+	for sx: float in [-1.0, 1.0]:
+		B.mesh(sh, B.boxm(Vector3(0.05, 0.46, 0.3)), Vector3(sx, 0.23, -0.5), steel)
+	sh.add_child(B.box_shape(Vector3(3.4, 2.3, 0.15), Vector3(0, 1.15, -0.75)))
+	for sx: float in [-1.65, 1.65]:
+		sh.add_child(B.box_shape(Vector3(0.15, 2.3, 1.6), Vector3(sx, 1.15, 0)))
+	doors.append({"id": "bussi", "pos": bus_stop, "out": bus_stop_out, "r": 5.0, "walk": true, "hint": "pysäkille",
+		"text": "Linja-autopysäkki: bussi Kajaaniin"})
 
 
 ## Vaalan matkakeskus torin takana (tie.json keskusta.matkakeskus; tools/vaala_torisiirto.py): pitkä matala rakennus, jonka
@@ -5195,6 +5273,21 @@ func _build_matkakeskus() -> void:
 	while pu > tu - 3.0 - cl:
 		B.mesh(self, B.cyl(0.07, 0.07, 3.1, 8), at.call(pu, front + 2.5, 1.55), blue)
 		pu -= 4.2
+	# Linja-autopysäkki katoksen edessä (Kajaani–Vaala–Oulu-vuorot, main.gd _bussi_*): sininen PYSÄKKI-kyltti tolpassa
+	# ja aikataulukotelo; E pysäkin kohdalla (doors "bussi").
+	var sp_pole: Vector3 = at.call(-1.2, front + 3.1, 0.0)
+	sp_pole.y = h(sp_pole.x, sp_pole.z)
+	B.mesh(self, B.cyl(0.04, 0.04, 2.7, 8), sp_pole + Vector3(0, 1.35, 0), Color(0.6, 0.6, 0.62))
+	var ps := B.sign_plate(self, "PYSÄKKI\nKajaani · Oulu", blue, Color.WHITE, 0.26, 50)
+	ps.position = sp_pole + Vector3(0, 2.45, 0) + Vector3(f.x, 0, f.y) * 0.06
+	ps.rotation.y = yaw
+	var tt := B.mesh(self, B.boxm(Vector3(0.42, 0.55, 0.05)), sp_pole + Vector3(0, 1.45, 0) + Vector3(f.x, 0, f.y) * 0.06, Color(0.92, 0.92, 0.9), rot)
+	tt.name = "Aikataulu"
+	bus_stop = at.call(-6.0, front + 3.4, 0.0)
+	bus_stop.y = h(bus_stop.x, bus_stop.z)
+	bus_stop_out = Vector3(f.x, 0, f.y)
+	doors.append({"id": "bussi", "pos": bus_stop, "out": bus_stop_out, "r": 5.0, "walk": true, "hint": "pysäkille",
+		"text": "Linja-autopysäkki: bussi Kajaaniin"})
 	# Vasen pää: pieni katos Zabukin viereen ja valkoinen kaide (kuten kuvassa).
 	B.mesh(self, B.boxm(Vector3(4.0, 0.12, 1.8)), at.call(bl / 2.0 - 1.0, front + 0.9, 3.0), Color(0.88, 0.92, 0.96), rot)
 	var body := StaticBody3D.new()
@@ -5745,6 +5838,8 @@ func _build_stalls() -> void:
 			var clear: bool = ni[0] < 0 or ni[1] > float(road[ni[0]][4]) + 3.5
 			if clear and _zabuki != Vector3.INF:
 				clear = c.distance_to(Vector2(_zabuki.x, _zabuki.z)) > 9.0
+			if clear and bus_stop != Vector3.ZERO:
+				clear = c.distance_to(Vector2(bus_stop.x, bus_stop.z)) > 8.0  # linja-autopysäkin katos
 			for o in spots:
 				clear = clear and (absf((c - o).dot(ax)) >= 4.0 or absf((c - o).dot(ay)) >= 5.0)
 			for q in [ax * 2.0, -ax * 2.0, ay * 1.5, -ay * 1.5]:
