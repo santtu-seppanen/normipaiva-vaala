@@ -138,23 +138,42 @@ func _run() -> void:
 		var lout: Vector3 = lp[2]
 		var cpos := lpos + lout * 11.0 + lout.cross(Vector3.UP) * 3.0
 		shots.append(["liike_" + str(lp[0]).split(" ")[0].to_lower(), Vector3(cpos.x, k.h(cpos.x, cpos.z) + 2.2, cpos.z), Vector3(lpos.x, k.h(lpos.x, lpos.z) + 3.0, lpos.z), 60.0])
-	# Julkisivut (BUILDING_LOOKS ja FACADE_SIGNS): kadun puolelta 16 m päästä.
+	# Julkisivut (BUILDING_LOOKS ja FACADE_SIGNS): kadun puolelta 18 m päästä. [id, katu tai ilmansuunta (COMPASS), etäisyys,
+	# katseen korkeus]; tyhjä katu = oven seinä.
 	for fe: Array in [[37901713, "Kauppakatu"], [706391238, "Kauppakatu"], [173780332, ""], [233176822, "Kauppakatu"], [232773152, "Kauppakatu"],
-			[37901712, "Kauppakatu"], [232553552, "Lönnrotinkatu"], [670307938, ""], [121529266, ""], [-7, "Välikatu"], [-30, "Kauppakatu"]]:
+			[37901712, "Kauppakatu"], [232553552, "Lönnrotinkatu"], [670307938, ""], [121529266, ""], [-7, "Välikatu"], [-30, "Kauppakatu"],
+			# Commons-kuvat 2026
+			[516817389, "Pohjolankatu", 22.0], [230941730, "Linnankatu", 22.0], [643094591, "Asemakatu", 24.0], [643050656, "SE", 40.0, 9.0],
+			[1058190719, "NW", 34.0, 8.0], [532271490, "Sammonkatu", 20.0], [243278927, "", 24.0], [116907604, "E", 30.0, 7.0],
+			[173780333, "", 14.0, 3.0], [828268026, "", 26.0], [230941731, "SE", 32.0, 10.0], [230997611, "Kauppakatu", 26.0, 8.0],
+			[233174789, "Kauppakatu", 26.0, 9.0], [643078092, "Kauppakatu", 24.0], [643051581, "", 30.0, 8.0], [643051579, "", 24.0],
+			[232773030, "Linnankatu", 22.0], [232772371, "", 30.0, 8.0], [643092538, "", 26.0], [243285134, "Kalevankatu", 24.0],
+			[825128390, "", 24.0], [344276331, "", 34.0, 8.0], [826195063, "", 30.0], [1339100487, "", 40.0, 9.0], [173780335, "", 26.0],
+			# katot ylhäältä (5. kenttä: kameran korkeus)
+			[643094591, "Asemakatu", 30.0, 0.0, 22.0], [643050656, "SE", 50.0, 6.0, 30.0], [1058190719, "NW", 50.0, 6.0, 30.0],
+			[643078092, "Kauppakatu", 30.0, 2.0, 20.0], [643051579, "", 30.0, 2.0, 20.0], [828268026, "", 30.0, 2.0, 22.0],
+			[516817389, "Pohjolankatu", 26.0, 3.0, 16.0], [532271490, "Sammonkatu", 24.0, 4.0, 14.0], [643051581, "", 34.0, 6.0, 24.0]]:
 		var fid: int = fe[0]
 		var bi: int = k._bld_ids.find(fid)
 		if bi < 0:
 			print("TESTI VIKA julkisivun talo puuttuu: %d" % fid)
 			continue
 		var poly: PackedVector2Array = k._bld_polys[bi]
-		var e: Array = k._edge_facing(poly, fe[1]) if fe[1] != "" else []
+		var e: Array = [] if fe[1] == "" else (k._edge_toward(poly, fe[1]) if Kajaani.COMPASS.has(fe[1]) else k._edge_facing(poly, fe[1]))
 		if e.is_empty():
 			var dr: Array = k._door_for(poly, 0.0)
 			e = [dr[0], dr[1], 10.0]
 		var em: Vector2 = e[0]
 		var eo: Vector2 = e[1]
-		var cp := em + eo * (11.0 if fid == 37901712 else 18.0) + eo.orthogonal() * 4.0
-		shots.append(["julkisivu_%d" % fid, Vector3(cp.x, k.h(cp.x, cp.y) + 2.5, cp.y), Vector3(em.x, k.h(em.x, em.y) + 5.0, em.y), 65.0])
+		var dist: float = fe[2] if fe.size() > 2 else (11.0 if fid == 37901712 else 18.0)
+		var cp := em + eo * dist + eo.orthogonal() * 4.0
+		while dist > 7.0 and _in_building(cp):  # kamera ei toisen talon sisään: lähemmäs
+			dist -= 2.0
+			cp = em + eo * dist + eo.orthogonal() * 4.0
+		var look: float = fe[3] if fe.size() > 3 else 5.0
+		var up: float = fe[4] if fe.size() > 4 else 2.5
+		shots.append(["julkisivu_%d%s" % [fid, "_ylhaalta" if fe.size() > 4 else ""], Vector3(cp.x, k.h(cp.x, cp.y) + up, cp.y),
+			Vector3(em.x, k.h(em.x, em.y) + look, em.y), 65.0])
 	for lp: Array in k.legend_places:
 		if lp[0] == "Hupari":
 			var hp: Vector3 = lp[1]
@@ -278,6 +297,13 @@ func _shot(name: String, from: Vector3, to: Vector3, fov: float) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")
 	print("KAJAANI_KUVAT kuva " + out + "/" + name + ".png")
+
+
+func _in_building(p: Vector2) -> bool:
+	for poly: PackedVector2Array in k._bld_polys:
+		if Geometry2D.is_point_in_polygon(p, poly):
+			return true
+	return false
 
 
 ## Kuvan nimi --vain-suodattimen mukaan (pilkuilla erotetut nimen osat, mikä tahansa riittää).
