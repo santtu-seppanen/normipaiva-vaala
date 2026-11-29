@@ -122,7 +122,7 @@ const BUILDING_LOOKS := {
 	# ikkunat, poikkipääty Kauppakadulle (suippokaari-ikkuna, harjatanko), oliivinvihreät pilasterit ja vaakalistat,
 	# kulmatorni kaartuvalla katolla ja korkealla tangolla (_build_teatteri_torni).
 	-611: {"col": Color(0.84, 0.82, 0.72), "kind": WOOD, "levels": 1, "flat": false, "hip": true, "korkeus": 6.8, "sokkeli": 1.3,
-		"rise": 4.0, "lape": 4.5, "roof": Color(0.48, 0.5, 0.5), "shop": false, "awn": -1, "frame": 0, "win": Vector2(1.1, 1.5),
+		"rise": 4.0, "lape": 4.5, "roof": Color(0.48, 0.5, 0.5), "shop": false, "awn": -1, "frame": 0, "win": Vector2(1.35, 2.6),
 		"kuisti": {"katu": "Kauppakatu", "x": -10.0, "w": 8.5, "d": 0.6, "h": 6.8, "rise": 4.2}},
 	643094591: {"col": Color(0.9, 0.85, 0.66), "kind": WOOD, "levels": 2, "flat": false, "hip": true, "rise": 4.0, "lape": 5.0,
 		"roof": Color(0.55, 0.57, 0.6), "shop": false, "awn": -1, "frame": 0},
