@@ -203,12 +203,17 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kyytiin, kun se seisoo. Välianimaatio (Kontiomäellä veturi vaihtaa päätä) ja matka 65 min. Odotussalin taulu näyttää
   seuraavat lähdöt. Mopo jää Vaalan aseman eteen. Paluu samoin Kajaanin laiturilta: perillä Vaalan laiturilla jalan.
   90-luvulla rata oli sähköistämätön (Oulu–Kontiomäki sähköistettiin 2006), joten junissa on dieselveturi.
-- **Asema** (G. Nyström 1904) valokuvien mukaan (Rautatiemuseo 1978 ja 1983): kaksikerroksinen jugend-puurakennus,
-  kaksivärinen verhous (tummanoliivinruskea laudoitus, keltaokrat suomupaanuvyöt), punainen konesaumattu peltikatto
-  koristekaitein ja tiilipiipuin, keskipäädyt kadulle ja laiturille, kadun puolella pyöreä erkkeritorni kartiokatolla,
-  matalammat siivet, valkoiset ruudutetut ikkunat, punaiset pariovet betoniportain ja putkikaitein, pyöreä kello ja
-  kyltti KAJAANI (oven yllä molemmin puolin, iso fontti; saapuessa katse aseman keskelle). Ei laiturikatosta: matala asfalttilaituri, puomivalaisimet, penkit, kukka-astiat ja pieni koju;
-  kadun puolella kaksihaarainen valaisinpylväs (sivussa, ei kyltin edessä) ja polkupyöriä. Asemanbaarin kyltti. Kaksi laituria OSM:n mukaan.
+- **Asema** (G. Nyström 1904): muoto Commons-kuvista (2006–2026) ja korkeudet laserkeilauksesta 2020, väritys
+  Rautatiemuseon kuvista 1978 ja 1983. Kaksikerroksinen jugend-puurakennus, harjakatto päätyineen ja koristekaitein,
+  keskellä jyrkkä poikkipääty kadulle ja laiturille (huipulla shakkiruutuikkuna ja koristeristikko), laiturin puolella
+  toinen pääty idempänä, kadun puolella monikulmainen erkkeri matalalla kellomaisella katolla, itäpäädyssä uloke, jonka
+  yläkerta on konsolien varassa leveämpi kolmitahkoinen erkkeri aumakatolla, länsipäässä korkea yksikerroksinen siipi
+  ja sen päässä matalampi lisäosa. Kaksivärinen verhous (tummanoliivinruskea laudoitus, keltaokrat suomupaanuvyöt),
+  vaaleat syöksytorvet ja rännit, tiilipiiput, tuuletusikkunat, punaiset pariovet betoniportain ja putkikaitein. Kadun
+  puolella kello keskipäädyn paanuvyössä ja KAJAANI siiven seinässä, laiturin puolella KAJAANI oven yllä (saapuessa
+  katse aseman keskelle), ASEMARAVINTOLA siivessä ja kaksipuolinen laiturikello siiven nurkassa. Ei laiturikatosta:
+  matala asfalttilaituri, puomivalaisimet, penkit, kukka-astiat ja pieni koju; kadun puolella kaksihaarainen
+  valaisinpylväs siiven edessä ja polkupyöriä itäpäädyssä. Kaksi laituria OSM:n mukaan.
 - **Kauppatori kesälauantaina:** 90-luvun torikuvia ei löytynyt (Finna ei ollut haettavissa), mutta tori kunnostettiin
   1976 ja seuraavan kerran vasta 2025, joten asu on kaupungin yleissuunnitelman 2011 kuvista ja torikuvauksista:
   keskellä asfaltti valkoisin pysäköintiviivoin ja asiakkaiden autoja, reunoilla nupukiveys, korkeat mastovalaisimet,
@@ -375,9 +380,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   vanhemmille 3–4-kerroksisille ja kuusi katon väriä (parvekkeita ja aumakattoja ei lähteiden mukaan mallinnetuille
   taloille, `BUILDING_LOOKS`). Ikkunat, ovet ja markiisit piirretään 120 m ruuduittain, jotta ne
   näkyvät myös keskustan ulkopuolella (yksi koko kaupungin multimesh katosi yli 220–450 m keskeltä).
-- **Tarkistamatta:** aseman väritys 1990-luvulla (1978 kaksivärinen, nyt kerma; mallissa 1978), Prisman rakennusvuosi,
-  linja-autoaseman 90-luvun asu (malli on vuoden 2018 kuvasta), Kauppakatu 30:n liiketalon julkisivu (vain laserin
-  pohja ja korkeus sekä sävy), Kapteenin Kulman talo
+- **Tarkistamatta:** aseman väritys 1990-luvulla (1978 ja 1983 kaksivärinen, 2006 alkaen kerma ja harmaansininen;
+  mallissa 1978, 80–90-luvun kuvaa ei löytynyt) ja aseman länsipään matalan lisäosan rakennusvuosi, Prisman
+  rakennusvuosi, linja-autoaseman 90-luvun asu (malli on vuoden 2018 kuvasta), Kauppakatu 30:n liiketalon julkisivu
+  (vain laserin pohja ja korkeus sekä sävy), Kapteenin Kulman talo
   (Kirkkokatu 32 ei ole OSM:ssä; valittu kulmatalo). Talojen värit ovat arvioita (paitsi lähteistä tutkitut talot).
 - **Puut laserkeilauksen mukaan:** noin 49 000 puuta oikeilla paikoillaan (MML:n laserkeilaus kesä 2020): latvusmallin
   latvat ovat valtapuut (paikka ja pituus), metsissä latvuston aukot täydennetään, laji Luken monilähde-VMI:stä

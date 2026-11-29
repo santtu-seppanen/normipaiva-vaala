@@ -1892,20 +1892,31 @@ func _build_landmarks() -> void:
 				_sign_on(door, _base_of(poly2), _base_of(poly2) + 6.0, POI_SIGNS[poi.name])
 
 
-## Kajaanin rautatieasema (G. Nyström 1904) valokuvien mukaan (Rautatiemuseo 1978 ja 1983, ks. docs/pelin-sisalto.md):
-## kaksikerroksinen jugend-puurakennus, kaksivärinen verhous (tummanoliivinruskea pystylaudoitus, keltaokrat
-## suomupaanuvyöt kerrosten välissä ja räystään alla), punainen konesaumattu peltikatto koristekaitein ja tiilipiipuin,
-## keskellä korkea poikkipääty kumpaankin suuntaan, kadun puolella pyöreä erkkeritorni kartiokatolla, matalammat
-## siivet päätyineen, valkoiset ruudutetut ikkunat, punaiset pariovet ja pyöreä valkoinen kello. Ei laiturikatosta:
+## Kajaanin rautatieasema (G. Nyström 1904), Asemakatu 1 (OSM 157295018). Muoto Commons-kuvista (2006, 2016, 2017,
+## 2018, 2023 ja 2026, ks. docs/pelin-sisalto.md) ja korkeudet MML:n laserkeilauksesta 2020: kaksikerroksinen
+## jugend-puurakennus harjakatolla (päädyt itään ja länteen), keskellä jyrkkä poikkipääty kadulle ja laiturille
+## (päätykolmion huipulla shakkiruutuikkuna ja harjan koristeristikko), laiturin puolella toinen pienempi pääty idempänä,
+## kadun puolella monikulmainen erkkeri (puolikas kahdeksankulmio) matalalla kellomaisella telttakatolla, itäpäädyssä
+## uloke, jonka yläkerta on konsolien varassa leveämpi kolmitahkoinen erkkeri omalla aumakatollaan, länsipäässä korkea
+## yksikerroksinen siipi ja sen päässä matalampi lisäosa. Vaaleat syöksytorvet ja rännit, harjakaiteet, tiilipiiput,
+## katon tuuletusikkunat, graniittisokkeli, betoniportaat ja laiturikello siiven nurkassa. Väritys on Rautatiemuseon
+## 1978 ja 1983 kuvien kaksivärinen (tummanoliivinruskea laudoitus, keltaokrat suomupaanuvyöt kerrosten välissä ja
+## räystään alla): 80–90-luvun kuvaa ei löytynyt, ja 2006 alkaen asema on kerma ja harmaansininen. Ei laiturikatosta:
 ## laituri on matala asfalttikenttä, jolla puomivalaisimet, penkit ja kukka-astiat.
 const ST_DARK := Color(0.36, 0.33, 0.2)    # tummanoliivinruskea laudoitus
 const ST_OCHRE := Color(0.86, 0.72, 0.4)   # keltaokra paanu
 const ST_TRIM := Color(0.93, 0.89, 0.76)   # vaaleat listat ja puitteet
 const ST_ROOF := Color(0.62, 0.17, 0.13)   # punainen pelti
 const ST_DOOR := Color(0.62, 0.12, 0.1)
+const ST_GLASS := Color(0.1, 0.13, 0.17)
+const ST_STONE := Color(0.52, 0.46, 0.44)  # punertavanharmaa graniittisokkeli
+const ST_STEP := Color(0.62, 0.6, 0.57)
+const ST_PIPE := Color(0.93, 0.93, 0.9)    # syöksytorvet ja rännit
+const ST_BRICK := Color(0.6, 0.26, 0.2)
 
 
 func _build_station() -> void:
+	var t0_dbg := Time.get_ticks_usec()
 	var bd := _bld(STATION_ID)
 	if bd.is_empty():
 		return
@@ -1913,113 +1924,254 @@ func _build_station() -> void:
 	var obb := _obb(pts)
 	var base := _base_of(pts)
 	var plat := Vector2(platform_board.x, platform_board.z) if platform_board != Vector3.ZERO else (obb.center as Vector2) + Vector2(0, 20)
-	var xf := _frame(obb, base, plat)  # +Z laiturille, -Z kadulle
+	# Oma kehys: +Z laiturille ja +X = UP × Z eli itään. _frame antaisi tälle talolle peilikuvakehyksen (pisin sivu
+	# osoittaa länteen), jolloin itä ja länsi vaihtuisivat. Origo OSM-pohjan suunnatun laatikon keskellä maan alla.
+	var cen: Vector2 = obb.center
+	var ay: Vector2 = obb.ay
+	if ay.dot(plat - cen) < 0.0:
+		ay = -ay
+	var bz := Vector3(ay.x, 0, ay.y)
 	var root := Node3D.new()
-	root.transform = xf
+	root.name = "Rautatieasema"
+	root.transform = Transform3D(Basis(Vector3.UP.cross(bz), Vector3.UP, bz), Vector3(cen.x, base, cen.y))
 	add_child(root)
-	var L: float = (obb.size as Vector2).x
-	var D: float = minf((obb.size as Vector2).y, 15.0)
-	var main_l := L * 0.5
-	var wing_l := (L - main_l) / 2.0
-	var plinth := 0.6
-	_box_at(root, Vector3(L, plinth, D), Vector3(0, plinth / 2.0, 0), Color(0.45, 0.44, 0.42))
-	# Päärunko 2 krs ja siivet 1,5 krs.
-	var main_h := 7.4
-	var wing_h := 4.6
-	_two_tone(root, Vector3(main_l, main_h, D), Vector3(0, plinth + main_h / 2.0, 0), 2)
-	for sx: float in [-1.0, 1.0]:
-		_two_tone(root, Vector3(wing_l + 0.2, wing_h, D * 0.82), Vector3(sx * (main_l + wing_l) / 2.0, plinth + wing_h / 2.0, 0), 1)
-	# Katot: päärungolla aumakatto ja koristekaide harjalla, siivillä harjakatto päätykolmioin (päädyt X-suuntaan).
-	var mtop := plinth + main_h
-	_hip_roof(root, Vector3(main_l + 1.0, 0, D + 1.0), Vector3(0, mtop, 0), D * 0.36, main_l * 0.18)
-	_ridge_rail(root, Vector3(-main_l * 0.32, mtop + D * 0.36 + 0.05, 0), Vector3(main_l * 0.32, mtop + D * 0.36 + 0.05, 0))
-	for sx: float in [-1.0, 1.0]:
-		var c := Vector3(sx * (main_l + wing_l) / 2.0 + sx * 0.1, plinth + wing_h, 0)
-		_gable_roof_x(root, Vector3(wing_l + 0.9, 0, D * 0.82 + 1.0), c, D * 0.3, sx)
-	# Poikkipäädyt: keskellä kadun ja laiturin puolella korkea pääty (ikkunat ja suomupaanu).
-	for sz: float in [-1.0, 1.0]:
-		var gw := 6.2 if sz < 0.0 else 5.0
-		var gc := Vector3(0 if sz < 0.0 else main_l * 0.22, mtop, sz * (D / 2.0 + 0.25))
-		_cross_gable(root, gc, gw, 3.6, sz)
-	# Laiturin puolella toinen pääty vasemmalle (kuva 1983: kaksi päätyä laiturille).
-	_cross_gable(root, Vector3(-main_l * 0.22, mtop, D / 2.0 + 0.25), 5.0, 3.6, 1.0)
-	# Pyöreä erkkeritorni kadun puolella keskipäädyn vasemmalla puolella.
-	var tc := Vector3(-main_l * 0.3, 0, -D / 2.0 - 0.6)
-	var cyl := B.mesh(root, B.cyl(1.9, 1.9, main_h, 16), tc + Vector3(0, plinth + main_h / 2.0, 0), ST_DARK)
-	cyl.name = "erkkeri"
-	B.mesh(root, B.cyl(1.96, 1.96, 1.2, 16), tc + Vector3(0, plinth + 3.6, 0), ST_OCHRE)
-	B.mesh(root, B.cyl(1.96, 1.96, 0.9, 16), tc + Vector3(0, plinth + main_h - 0.5, 0), ST_OCHRE)
-	B.mesh(root, B.cyl(0.0, 2.3, 3.2, 16), tc + Vector3(0, plinth + main_h + 1.6, 0), ST_ROOF)
-	B.mesh(root, B.cyl(0.03, 0.03, 1.2, 6), tc + Vector3(0, plinth + main_h + 3.6, 0), Color(0.2, 0.2, 0.2))
-	for k in 4:
-		var ang := -PI / 2.0 + (k - 1.5) * 0.55
-		var wp := tc + Vector3(cos(ang) * 1.95, 0, sin(ang) * 1.95)
-		for fl in 2:
-			_station_window(root, wp + Vector3(0, plinth + 1.0 + fl * 3.7, 0), Vector3(cos(ang), 0, sin(ang)), 0.9)
-	# Piiput (punatiili) katolla.
-	for cx: float in [-main_l * 0.25, main_l * 0.05, main_l * 0.3, -(main_l + wing_l) / 2.0, (main_l + wing_l) / 2.0]:
-		var top: float = mtop + D * 0.3 if absf(cx) < main_l / 2.0 else plinth + wing_h + D * 0.22
-		B.mesh(root, B.boxm(Vector3(0.7, 2.2, 0.7)), Vector3(cx, top + 0.6, -D * 0.12), Color(0.6, 0.26, 0.2))
-		B.mesh(root, B.boxm(Vector3(0.85, 0.12, 0.85)), Vector3(cx, top + 1.75, -D * 0.12), Color(0.4, 0.38, 0.36))
-	# Ikkunat: valkoiset ruudutetut puitteet kerroksittain, ovien kohdalla ei ikkunaa.
-	for side: float in [-1.0, 1.0]:
-		var n_main := int(main_l / 2.6)
-		for fl in 2:
-			for k in n_main:
-				var x := -main_l / 2.0 + (k + 0.5) * main_l / n_main
-				if fl == 0 and absf(x) < 1.6:
-					continue
-				if side < 0.0 and absf(x - tc.x) < 2.4:
-					continue
-				_station_window(root, Vector3(x, plinth + 1.0 + fl * 3.7, side * (D / 2.0 + 0.04)), Vector3(0, 0, side), 1.0)
-		for sx: float in [-1.0, 1.0]:
-			var n_w := int(wing_l / 2.8)
-			for k in n_w:
-				var x: float = sx * (main_l / 2.0 + (k + 0.5) * wing_l / n_w)
-				_station_window(root, Vector3(x, plinth + 1.0, side * (D * 0.41 + 0.04)), Vector3(0, 0, side), 1.0)
-		# Punainen pariovi vaaleine kehyksineen ja betoniportaat putkikaiteineen.
-		var dz := side * (D / 2.0 + 0.06)
-		B.mesh(root, B.boxm(Vector3(2.4, 3.1, 0.1)), Vector3(0, plinth + 1.5, dz), ST_TRIM)
-		B.mesh(root, B.boxm(Vector3(1.9, 2.7, 0.12)), Vector3(0, plinth + 1.35, dz), ST_DOOR)
-		B.mesh(root, B.boxm(Vector3(0.05, 2.7, 0.14)), Vector3(0, plinth + 1.35, dz), Color(0.35, 0.07, 0.06))
-		for k in 3:
-			B.mesh(root, B.boxm(Vector3(3.2 - k * 0.3, 0.2, 1.4 - k * 0.4)), Vector3(0, 0.1 + k * 0.2, side * (D / 2.0 + 0.7 - k * 0.2)), Color(0.6, 0.6, 0.58))
-		for rx: float in [-1.6, 1.6]:
-			B.tube(root, Vector3(rx, 0.1, side * (D / 2.0 + 1.4)), Vector3(rx, 1.0, side * (D / 2.0 + 1.4)), 0.03, Color(0.15, 0.15, 0.15))
-			B.tube(root, Vector3(rx, 1.0, side * (D / 2.0 + 1.4)), Vector3(rx, 1.0, side * (D / 2.0 + 0.2)), 0.03, Color(0.15, 0.15, 0.15))
-		# Kello julkisivussa oven yläpuolella ja kyltti KAJAANI laiturin puolella.
-		# KAJAANI-kyltti oven yllä kerrosten välissä (fontti 150: luettavissa laiturin päästä ja kadulta 30 m),
-		# kello kyltin vieressä.
-		var plate := B.sign_plate(root, "KAJAANI", Color(0.95, 0.95, 0.92), Color(0.08, 0.1, 0.2), 0.7, 150, Color(0.2, 0.25, 0.4))
-		plate.position = Vector3(0, plinth + 3.45, side * (D / 2.0 + 0.16))
-		plate.rotation.y = 0.0 if side > 0.0 else PI
-		var cx: float = float(plate.get_meta("width")) / 2.0 + 0.9
-		B.mesh(root, B.cyl(0.55, 0.55, 0.1, 24), Vector3(cx, plinth + 3.3, side * (D / 2.0 + 0.12)), Color(0.97, 0.97, 0.95), Vector3(90, 0, 0))
-		B.mesh(root, B.cyl(0.6, 0.6, 0.06, 24), Vector3(cx, plinth + 3.3, side * (D / 2.0 + 0.09)), Color(0.15, 0.15, 0.15), Vector3(90, 0, 0))
-		B.mesh(root, B.boxm(Vector3(0.04, 0.42, 0.04)), Vector3(cx, plinth + 3.45, side * (D / 2.0 + 0.18)), Color(0.05, 0.05, 0.05))
-		B.mesh(root, B.boxm(Vector3(0.3, 0.04, 0.04)), Vector3(cx + 0.13, plinth + 3.3, side * (D / 2.0 + 0.18)), Color(0.05, 0.05, 0.05))
-	var bar := B.sign_plate(root, "ASEMARAVINTOLA", Color(0.5, 0.12, 0.1), Color(1.0, 0.92, 0.7), 0.35, 60)
-	bar.position = Vector3((main_l + wing_l) / 2.0, plinth + 2.9, D * 0.41 + 0.14)
-	# Laiturin varusteet: puomivalaisimet, penkit, kukka-astiat, pyöräteline ja pieni laiturikoju.
-	for k in 4:
-		var x := -L * 0.7 + k * L * 0.47
-		_boom_lamp(root, Vector3(x, 0, D / 2.0 + 6.0), Vector3(0, 0, 1), 8.0)
-	for x: float in [-4.5, 4.5]:
-		_bench(root, Vector3(x, 0, D / 2.0 + 1.6), 0.0)
-		_flower_pot(root, Vector3(x + (1.6 if x > 0.0 else -1.6), 0, D / 2.0 + 1.3))
+	# Korkeudet N2000-metreinä MML:n laserkeilauksesta 2020 (ruutu Q5214D4, maa aseman ympärillä 148,4): päärungon
+	# seinän yläreuna 157,2 ja harja 161,2 (lappeen kulma 27°), keskipäädyn harja 160,4, kadun erkkerin räystäs 156,1 ja
+	# huippu 157,9 (seinän kohdalla; 0,6 m ulompana 157,4), itäpään erkkerin katon huippu 159,4, siiven seinä 154,6 ja harja 157,8, lisäosan seinä 154,4
+	# (pohjoinen) ja 152,9 (etelä) ja harja 157,0. Lattia ja sokkelin yläpinta 5 askelmaa maan yläpuolella.
+	# Pohja OSM:stä kehyksen koordinaatteina (u = x itään, v = z laiturille): päärunko u -6,3…12,9, v -6,6…9,0;
+	# siipi u -12,5…-6,3 ja lisäosa -15,9…-12,5 (v -6,7…7,5); kadun erkkeri u -0,3…3,7; itäpään uloke u 12,9…15,8.
+	var gmax := -INF
+	for q in pts:
+		gmax = maxf(gmax, h(q.x, q.y))
+	var ny := func(n: float) -> float: return n - base
+	var fl: float = maxf(149.25, gmax + 0.45) - base
+	var top: float = ny.call(157.2)
+	var ridge: float = ny.call(161.2)
+	var band: Array = [ny.call(152.75), ny.call(154.1)]  # kerrosten välinen paanuvyö
+	var frieze: Array = [ny.call(156.55), top]           # paanu räystään alla
+	var gw: float = ny.call(150.25)  # alakerran ikkunoiden alareuna
+	var uw: float = ny.call(154.45)  # yläkerran
+	var sill: float = ny.call(150.1)  # lista pystylaudoitetun alaosan yllä
+	var o_n := Vector3(0, 0, -1)
+	var o_s := Vector3(0, 0, 1)
+	var o_e := Vector3(1, 0, 0)
+	var o_w := Vector3(-1, 0, 0)
+
+	# --- Rungot: päärunko ja keskipäädyn matalat ulkonemat kummallekin puolelle, siipi ja lisäosa.
+	_st_block(root, Vector2(-6.3, -6.6), Vector2(12.9, 9.0), fl, top, [band, frieze], [sill])
+	_st_block(root, Vector2(-5.3, -6.9), Vector2(-0.3, -6.4), fl, top, [band, frieze], [sill])
+	_st_block(root, Vector2(-5.3, 8.8), Vector2(-0.3, 9.3), fl, top, [band, frieze], [sill])
+	var w_top: float = ny.call(154.6)
+	var w_ridge: float = ny.call(157.8)
+	var w_band: Array = [ny.call(153.0), w_top]
+	_st_block(root, Vector2(-12.5, -6.7), Vector2(-6.25, 7.5), fl, w_top, [w_band], [sill])
+	var a_s: float = ny.call(152.9)
+	var a_n: float = ny.call(154.4)
+	var a_ridge: float = ny.call(157.0)
+	_st_block(root, Vector2(-15.9, -6.7), Vector2(-12.45, 7.5), fl, a_s, [], [sill])
+	B.mesh(root, B.boxm(Vector3(3.45, a_n - a_s, 0.15)), Vector3(-14.175, (a_s + a_n) / 2.0, -6.625), ST_DARK)
+	_st_poly(root, [Vector3(-15.9, a_s, -6.7), Vector3(-15.9, a_s, 7.5), Vector3(-15.9, a_ridge, -1.5), Vector3(-15.9, a_n, -6.7)], ST_DARK)
+
+	# --- Katot: päärungon harjakatto päätyineen, keskipääty läpi rungon, laiturin itäpääty, siipi ja lisäosa.
+	var k_m := (ridge - top) / 7.8
+	var m_eave := top - 0.6 * k_m
+	_st_gable(root, true, -6.8, 13.4, 1.2, ridge, -7.2, m_eave, 9.6, m_eave)
+	for ue: float in [-6.3, 12.9]:
+		var sg := signf(ue)
+		_st_poly(root, [Vector3(ue, top, -6.6), Vector3(ue, top, 9.0), Vector3(ue, ridge, 1.2)], ST_DARK)
+		var ub := ue + sg * 0.5
+		_st_barge(root, Vector3(ub, m_eave, -7.2), Vector3(ub, ridge, 1.2), Vector3(ub, m_eave, 9.6), Vector3(sg, 0, 0))
+	_st_lattice(root, Vector3(-6.3, top + 1.5, -0.6), o_w, 0.75, 0.55)
+	_st_lattice(root, Vector3(-6.3, top + 1.5, 3.0), o_w, 0.75, 0.55)
+	_st_lattice(root, Vector3(12.9, top + 2.75, 1.2), o_e, 0.75, 0.5)
+	_ridge_rail(root, Vector3(-6.3, ridge + 0.03, 1.2), Vector3(12.9, ridge + 0.03, 1.2))
+	var c_r: float = ny.call(160.4)
+	var k_c := (c_r - top) / 2.5
+	var c_eave := top - 0.4 * k_c
+	_st_gable(root, false, -7.5, 9.9, -2.8, c_r, -5.7, c_eave, 0.1, c_eave)
+	for sd: float in [-1.0, 1.0]:
+		var gv := -6.9 if sd < 0.0 else 9.3
+		var fv := gv + sd * 0.6
+		var o3 := Vector3(0, 0, sd)
+		_st_gable_face(root, Vector3(-5.3, top, gv), Vector3(-0.3, top, gv), Vector3(-2.8, c_r, gv), o3)
+		_st_barge(root, Vector3(-5.7, c_eave, fv), Vector3(-2.8, c_r, fv), Vector3(0.1, c_eave, fv), o3)
+		_st_chess(root, Vector3(-2.8, top + 0.95, gv), o3)
+		_st_apex(root, Vector3(-2.8, c_r - 0.12, gv + sd * 0.4), o3, 1.0)
+	var p2_r: float = ny.call(160.0)
+	var k_p := (p2_r - top) / 2.3
+	var p_eave := top - 0.4 * k_p
+	_st_gable(root, false, 1.2, 9.6, 10.2, p2_r, 7.5, p_eave, 12.9, p_eave)
+	_st_gable_face(root, Vector3(7.9, top, 9.0), Vector3(12.5, top, 9.0), Vector3(10.2, p2_r, 9.0), o_s)
+	_st_barge(root, Vector3(7.5, p_eave, 9.6), Vector3(10.2, p2_r, 9.6), Vector3(12.9, p_eave, 9.6), o_s)
+	_st_lattice(root, Vector3(10.2, top + 1.2, 9.0), o_s, 0.95, 0.55)
+	_st_apex(root, Vector3(10.2, p2_r - 0.12, 9.4), o_s, 0.85)
+	var k_w := (w_ridge - w_top) / 7.1
+	var w_eave := w_top - 0.5 * k_w
+	_st_gable(root, true, -13.0, -6.3, 0.4, w_ridge, -7.2, w_eave, 8.0, w_eave)
+	_st_poly(root, [Vector3(-12.5, w_top, -6.7), Vector3(-12.5, w_top, 7.5), Vector3(-12.5, w_ridge, 0.4)], ST_DARK)
+	_st_barge(root, Vector3(-13.0, w_eave, -7.2), Vector3(-13.0, w_ridge, 0.4), Vector3(-13.0, w_eave, 8.0), o_w)
+	_st_lattice(root, Vector3(-12.5, w_top + 2.05, 0.5), o_w, 0.75, 0.5)
+	_ridge_rail(root, Vector3(-12.6, w_ridge + 0.03, 0.4), Vector3(-6.4, w_ridge + 0.03, 0.4))
+	var k_an := (a_ridge - a_n) / 5.2
+	var k_as := (a_ridge - a_s) / 9.0
+	_st_gable(root, true, -16.4, -12.5, -1.5, a_ridge, -7.2, a_n - 0.5 * k_an, 8.0, a_s - 0.5 * k_as)
+	_st_barge(root, Vector3(-16.4, a_n - 0.5 * k_an, -7.2), Vector3(-16.4, a_ridge, -1.5), Vector3(-16.4, a_s - 0.5 * k_as, 8.0), o_w)
+	_st_lattice(root, Vector3(-15.9, a_s + 2.3, -1.5), o_w, 0.6, 0.45)
+	# Piiput (kadun puolella kaksi pääkatolla, yksi siiven harjalla) ja kaksi tuuletusikkunaa pohjoislappeella.
+	_st_chimney(root, 6.6, -1.4, ridge - k_m * 2.6, ridge + 0.75)
+	_st_chimney(root, 2.4, -0.2, ridge - k_m * 1.4, ridge + 0.4)
+	_st_chimney(root, -9.4, 0.4, w_ridge - 0.2, w_ridge + 1.0)
+	for vu: float in [8.1, 5.0]:
+		_st_vent(root, vu, -3.4, ridge - k_m * 4.6, o_n)
+
+	# --- Kadun erkkeri: puolikas kahdeksankulmio, alakerrassa umpinaiset kehystetyt paneelit, paanuvyö kerrosten
+	# välissä, yläkerrassa kapea ikkuna joka tahkossa ja kellomainen matala telttakatto.
+	var er: Array = [Vector2(-0.3, -6.6), Vector2(-0.3, -7.5), Vector2(0.7, -8.5), Vector2(2.7, -8.5), Vector2(3.7, -7.5), Vector2(3.7, -6.6)]
+	var ec := Vector2(1.7, -6.6)
+	var e_top: float = ny.call(156.1)
+	_st_facets(root, er, ec, 0.0, fl, ST_STONE, 0.04)
+	var ef := _st_facets(root, er, ec, fl, e_top, ST_DARK)
+	_st_shingle_facets(root, er, ec, band[0], band[1])
+	for f: Array in ef:
+		var fm: Vector2 = f[0]
+		var fn: Vector2 = f[1]
+		var fd: Vector2 = f[2]
+		var ln: float = f[3]
+		var cnt := 2 if ln > 1.8 else 1
+		for j in cnt:
+			var p: Vector2 = fm + fd * ((j - (cnt - 1) / 2.0) * 0.95)
+			_st_win(root, Vector3(p.x, uw, p.y), Vector3(fn.x, 0, fn.y), 0.45 if ln < 1.0 else 0.55, 1.4)
+		_st_panel(root, fm, fn, ln - 0.3, fl + 0.4, band[0] - 0.3)
+	_st_tent(root, er, ec, Vector3(1.7, ny.call(157.9), -6.6), [[0.55, ny.call(156.0)], [0.1, ny.call(156.18)]], false)
+	_st_collider(root, Vector3(1.7, e_top / 2.0, -7.55), Vector3(4.0, e_top, 1.9))
+
+	# --- Itäpään uloke: alakerta umpinainen (pieni ristikkoikkuna etelään), yläkerta konsolien varassa leveämpi
+	# kolmitahkoinen erkkeri aumakatolla.
+	var bay_b: float = ny.call(153.0)
+	var gp: Array = [Vector2(12.9, 0.1), Vector2(15.3, 0.1), Vector2(15.8, 0.6), Vector2(15.8, 2.6), Vector2(15.3, 3.1), Vector2(12.9, 3.1)]
+	var bp: Array = [Vector2(12.9, -0.9), Vector2(14.3, -0.9), Vector2(15.8, 0.6), Vector2(15.8, 2.6), Vector2(14.3, 4.1), Vector2(12.9, 4.1)]
+	var bc := Vector2(12.9, 1.6)
+	_st_facets(root, gp, bc, 0.0, fl, ST_STONE, 0.04)
+	_st_facets(root, gp, bc, fl, bay_b, ST_DARK)
+	_st_collider(root, Vector3(14.35, bay_b / 2.0, 1.6), Vector3(2.9, bay_b, 3.0))
+	var bf := _st_facets(root, bp, bc, bay_b, top, ST_DARK)
+	_st_shingle_facets(root, bp, bc, bay_b, band[1])
+	_st_shingle_facets(root, bp, bc, frieze[0], top)
+	var under: Array = []
+	for q: Vector2 in bp:
+		under.append(Vector3(q.x, bay_b, q.y))
+	_st_poly(root, under, ST_DARK)
+	for f: Array in bf:
+		var fm: Vector2 = f[0]
+		var fn: Vector2 = f[1]
+		var fd: Vector2 = f[2]
+		var ln: float = f[3]
+		var chamfer := absf(fn.x) > 0.3 and absf(fn.y) > 0.3
+		for j in (2 if chamfer else 1):
+			var p: Vector2 = fm + fd * ((j - 0.5) * 0.7 if chamfer else 0.0)
+			_st_win(root, Vector3(p.x, uw, p.y), Vector3(fn.x, 0, fn.y), 0.5 if chamfer else (0.8 if ln > 1.8 else 0.6), 1.85)
+	for cv: float in [3.6, -0.4]:  # konsolit ulokkeen alla
+		_st_beam(root, Vector3(12.95, bay_b - 1.2, cv), Vector3(14.1, bay_b - 0.08, cv), 0.16, 0.16, ST_TRIM, o_s)
+		B.mesh(root, B.boxm(Vector3(1.35, 0.16, 0.18)), Vector3(13.6, bay_b - 0.08, cv), ST_TRIM)
+	_st_tent(root, bp, bc, Vector3(13.8, ny.call(159.4), 1.6), [[0.45, top - 0.25]], true)
+	_st_grid_win(root, Vector3(14.0, ny.call(151.2), 3.1), o_s, 0.95, 0.8, 5, 4)
+	B.mesh(root, B.boxm(Vector3(1.4, 0.07, 0.45)), Vector3(14.0, ny.call(152.15), 3.3), ST_TRIM, Vector3(-12, 0, 0))
+
+	# --- Ikkunat [u, v, ulos, leveys, alareuna, korkeus, pari]. Kadun puoli idästä (2023), laiturin puoli (2017, 2026).
+	var wins: Array = [
+		[11.4, -6.6, o_n, 1.0, gw, 2.1, false], [8.1, -6.6, o_n, 0.85, gw, 2.1, true], [5.2, -6.6, o_n, 0.85, gw, 2.1, true],
+		[11.4, -6.6, o_n, 1.0, uw, 1.85, false], [8.1, -6.6, o_n, 0.85, uw, 1.85, true], [5.2, -6.6, o_n, 1.0, uw, 1.85, false],
+		[1.6, 9.0, o_s, 0.85, gw, 2.1, true], [5.8, 9.0, o_s, 0.85, gw, 2.1, true], [10.2, 9.0, o_s, 0.85, gw, 2.1, true],
+		[1.6, 9.0, o_s, 0.85, uw, 1.85, true], [5.8, 9.0, o_s, 0.85, uw, 1.85, true], [10.2, 9.0, o_s, 0.85, uw, 1.85, true],
+	]
+	for sd: float in [-1.0, 1.0]:  # keskipääty: ovi, kapeat sivuikkunat ja yläkerran kolmen ikkunan ryhmä
+		var gv := -6.9 if sd < 0.0 else 9.3
+		var o3 := Vector3(0, 0, sd)
+		wins.append_array([[-4.2, gv, o3, 0.55, gw, 1.9, false], [-1.4, gv, o3, 0.55, gw, 1.9, false],
+			[-2.8, gv, o3, 1.1, uw, 1.85, false], [-4.05, gv, o3, 0.6, uw, 1.85, false], [-1.55, gv, o3, 0.6, uw, 1.85, false]])
+	for k in 6:  # siiven korkea ikkunarivi kummallakin puolella
+		wins.append([-9.7 + (k - 2.5) * 0.72, -6.7, o_n, 0.48, ny.call(150.3), 2.45, false])
+		wins.append([-9.3 + (k - 2.5) * 0.72, 7.5, o_s, 0.48, ny.call(150.3), 2.45, false])
+	for wv: Array in wins:
+		var at := Vector3(wv[0], wv[4], wv[1])
+		var o3: Vector3 = wv[2]
+		if wv[6]:
+			var side := Vector3(-o3.z, 0, o3.x) * (float(wv[3]) / 2.0 + 0.06)
+			_st_win(root, at + side, o3, wv[3], wv[5])
+			_st_win(root, at - side, o3, wv[3], wv[5])
+		else:
+			_st_win(root, at, o3, wv[3], wv[5])
+	for wy: Array in [[gw, 2.1], [uw, 1.85]]:  # itäseinä uloketta pohjoiseen, lisäosan länsipääty
+		_st_win(root, Vector3(12.9, wy[0], -4.6), o_e, 0.9, wy[1])
+	for av: float in [-3.6, 1.2]:
+		_st_win(root, Vector3(-15.9, gw, av), o_w, 0.9, 2.1)
+
+	# --- Ovet ja portaat: keskipäädyn pariovet ylälasein kadulle ja laiturille, itäpäädyn ovi lippakatoksineen.
+	_st_door(root, Vector3(-2.8, fl, -6.9), o_n, 1.6, 2.3, true)
+	_st_steps(root, Vector2(-2.8, -6.9), Vector2(0, -1), 3.4, fl, 1.2, 1.45)
+	_st_door(root, Vector3(-2.8, fl, 9.3), o_s, 1.6, 2.3, true)
+	_st_steps(root, Vector2(-2.8, 9.3), Vector2(0, 1), 4.6, fl, 1.2, 0.9)
+	_st_door(root, Vector3(12.9, fl, -2.3), o_e, 1.0, 2.2, false)
+	_st_steps(root, Vector2(12.9, -2.3), Vector2(1, 0), 1.8, fl, 1.0, 0.8)
+	B.mesh(root, B.boxm(Vector3(1.0, 0.07, 1.7)), Vector3(13.45, fl + 2.75, -2.3), ST_ROOF, Vector3(0, 0, -14))
+	for cz: float in [-3.05, -1.55]:
+		_st_beam(root, Vector3(12.95, fl + 2.2, cz), Vector3(13.85, fl + 2.66, cz), 0.08, 0.08, ST_TRIM, o_s)
+
+	# --- Syöksytorvet räystäältä maahan (alapää ulospäin) ja rännit.
+	for pp: Array in [
+			[12.75, -6.6, o_n, top], [6.7, -6.6, o_n, top], [3.85, -6.6, o_n, top], [-0.45, -6.9, o_n, top], [-5.15, -6.9, o_n, top],
+			[12.75, 9.0, o_s, top], [7.75, 9.0, o_s, top], [3.7, 9.0, o_s, top], [-0.45, 9.3, o_s, top], [-5.15, 9.3, o_s, top],
+			[-6.15, 9.0, o_s, top], [-6.45, 7.5, o_s, w_top], [-12.35, 7.5, o_s, w_top], [-12.35, -6.7, o_n, w_top],
+			[-15.75, 7.5, o_s, a_s], [-15.75, -6.7, o_n, a_n],
+			[14.3, 4.1, o_s, top], [15.8, 0.75, o_e, top], [15.8, 2.45, o_e, top], [14.3, -0.9, o_n, top]]:
+		var po: Vector3 = pp[2]
+		_st_pipe(root, Vector2(pp[0], pp[1]), Vector2(po.x, po.z), pp[3])
+	for gt: Array in [[Vector3(4.3, m_eave - 0.08, -7.2), Vector3(13.4, m_eave - 0.08, -7.2)],
+			[Vector3(0.15, m_eave - 0.08, 9.6), Vector3(7.45, m_eave - 0.08, 9.6)],
+			[Vector3(-13.0, w_eave - 0.08, -7.2), Vector3(-6.3, w_eave - 0.08, -7.2)],
+			[Vector3(-12.5, w_eave - 0.08, 8.0), Vector3(-6.3, w_eave - 0.08, 8.0)],
+			[Vector3(-16.4, a_s - 0.5 * k_as - 0.08, 8.0), Vector3(-12.5, a_s - 0.5 * k_as - 0.08, 8.0)]]:
+		B.tube(root, gt[0], gt[1], 0.07, ST_PIPE)
+
+	# --- Kello ja kyltit: kadulle kello keskipäädyn paanuvyössä oven yllä vähän länteen (2023), laiturille KAJAANI
+	# oven yllä (saapuessa katse aseman keskelle) ja kaksipuolinen laiturikello konsolissa siiven länsinurkassa.
+	var by := (float(band[0]) + float(band[1])) / 2.0
+	_st_clock(root, Vector3(-3.2, by, -6.9), o_n, 0.5, false)
+	var plate := B.sign_plate(root, "KAJAANI", Color(0.95, 0.95, 0.92), Color(0.08, 0.1, 0.2), 0.7, 150, Color(0.2, 0.25, 0.4))
+	plate.position = Vector3(-2.8, by, 9.3 + 0.1)
+	var plate2 := B.sign_plate(root, "KAJAANI", Color(0.95, 0.95, 0.92), Color(0.08, 0.1, 0.2), 0.6, 120, Color(0.2, 0.25, 0.4))
+	plate2.position = Vector3(-9.7, (float(w_band[0]) + w_top) / 2.0, -6.7 - 0.1)
+	plate2.rotation.y = PI
+	var bar := B.sign_plate(root, "ASEMARAVINTOLA", Color(0.5, 0.12, 0.1), Color(1.0, 0.92, 0.7), 0.38, 64)
+	bar.position = Vector3(-9.3, (float(w_band[0]) + w_top) / 2.0, 7.5 + 0.1)
+	var cy: float = ny.call(153.0)
+	B.tube(root, Vector3(-12.0, cy, 7.5), Vector3(-12.0, cy, 8.05), 0.045, Color(0.15, 0.15, 0.15))
+	B.tube(root, Vector3(-12.0, cy - 0.55, 7.5), Vector3(-12.0, cy - 0.05, 7.95), 0.03, Color(0.15, 0.15, 0.15))
+	_st_clock(root, Vector3(-12.0, cy, 8.5), o_e, 0.42, true)
+
+	# --- Laiturin varusteet: puomivalaisimet, penkit, kukka-astiat, pyöräteline ja pieni laiturikoju.
+	for x: float in [-22.0, -7.0, 8.0, 23.0]:
+		_boom_lamp(root, Vector3(x, 0, 14.5), Vector3(0, 0, 1), 8.0)
+	for x: float in [-8.0, 3.0]:
+		_bench(root, Vector3(x, 0, 10.6), 0.0)
+		_flower_pot(root, Vector3(x + (1.6 if x > 0.0 else -1.6), 0, 10.3))
 	for k in 6:
-		_bicycle(root, Vector3(-L / 2.0 - 1.5, 0, -D / 2.0 + 2.0 + k * 0.7), PI / 2.0, k)
+		_bicycle(root, Vector3(17.4, 0, -5.5 + k * 0.7), PI / 2.0, k)
 	var kiosk := Node3D.new()
-	kiosk.position = Vector3(L * 0.75, 0, D / 2.0 + 4.0)
+	kiosk.position = Vector3(-24.0, 0, 11.5)
 	root.add_child(kiosk)
 	_box_at(kiosk, Vector3(2.4, 2.4, 1.8), Vector3(0, 1.2, 0), ST_DARK)
 	B.mesh(kiosk, B.boxm(Vector3(2.7, 0.15, 2.1)), Vector3(0, 2.5, 0), ST_ROOF)
 	B.mesh(kiosk, B.boxm(Vector3(1.2, 0.8, 0.06)), Vector3(0, 1.4, 0.93), Color(0.12, 0.16, 0.2))
-	# Kadun puolen piha: kaksihaarainen valaisinpylväs sivussa (ei oven ja kyltin edessä) ja kukka-astiat.
-	_boom_lamp(root, Vector3(main_l * 0.5 + 2.0, 0, -D / 2.0 - 12.0), Vector3(1, 0, 0), 9.0, true)
-	for x: float in [-3.0, 3.0]:
-		_flower_pot(root, Vector3(x, 0, -D / 2.0 - 2.0))
-	spots["asema"] = [root.transform * Vector3(0, 0, -D / 2.0 - 2.0), "Kajaanin rautatieasema (1904): odotussali, lipunmyynti ja Asemanbaari", 3.0]
+	# Kadun puolen piha: kaksihaarainen valaisinpylväs siiven edessä (ei oven ja kyltin edessä) ja kukka-astiat.
+	_boom_lamp(root, Vector3(-10.0, 0, -19.5), Vector3(1, 0, 0), 9.0, true)
+	for x: float in [-5.4, -0.2]:
+		_flower_pot(root, Vector3(x, 0, -9.7))
+	var t1_dbg := Time.get_ticks_usec()
+	_st_merge(root)
+	print("ASEMA_DBG rakennus %d us, yhdistys %d us, base %.2f, fl %.2f, gmax %.2f" % [t1_dbg - t0_dbg, Time.get_ticks_usec() - t1_dbg, base, fl, gmax])
+	spots["asema"] = [root.transform * Vector3(-2.8, 0, -9.8), "Kajaanin rautatieasema (1904): odotussali, lipunmyynti ja Asemanbaari", 3.0]
 	# Laiturikyltti KAJAANI kahdella tolpalla junasta tulijan edessä (saapumiskohta arrive(): laiturilla aseman
 	# puolella), kasvot tulijaan: saapuessa pelikamera näkee sen heti. Sivussa, ei aseman ja kameran välissä.
 	if platform_board != Vector3.ZERO:
@@ -2038,55 +2190,417 @@ func _build_station() -> void:
 		ps.rotation = Vector3(-0.08, yaw, 0)
 
 
-## Kaksivärinen seinälaatikko: tummanoliivi runko ja okrat paanuvyöt (kerrosten välissä ja räystään alla) sekä
-## vaaleat nurkkalaudat. floors = kerroksia.
-func _two_tone(root: Node3D, s: Vector3, c: Vector3, floors: int) -> void:
-	_box_at(root, s, c, ST_DARK)
-	var bottom := c.y - s.y / 2.0
-	var bands: Array = [[s.y - 0.55, 1.1]] if floors == 1 else [[3.0, 1.2], [s.y - 0.5, 1.0]]
+## Aseman seinälaatikko (a, b vastakkaiset kulmat kehyksen u, v -tasossa): graniittisokkeli lattiaan fl asti, tumma
+## laudoitus y1:een, okrat suomupaanuvyöt (bands: [ala, ylä]) varjoviivoineen ja reunalistoineen, vaaleat vaakalistat
+## (trims), nurkkalaudat ja alalista. Sokkeli ja seinä törmäävät.
+func _st_block(root: Node3D, a: Vector2, b: Vector2, fl: float, y1: float, bands: Array, trims: Array) -> void:
+	var c := (a + b) / 2.0
+	var s := (b - a).abs()
+	_box_at(root, Vector3(s.x + 0.1, fl + 0.3, s.y + 0.1), Vector3(c.x, (fl - 0.3) / 2.0, c.y), ST_STONE)
+	_box_at(root, Vector3(s.x, y1 - fl, s.y), Vector3(c.x, (fl + y1) / 2.0, c.y), ST_DARK)
 	for bnd: Array in bands:
-		B.mesh(root, B.boxm(Vector3(s.x + 0.06, bnd[1], s.z + 0.06)), Vector3(c.x, bottom + float(bnd[0]), c.z), ST_OCHRE)
-		# Suomupaanun varjoviivat.
-		for k in int(float(bnd[1]) / 0.2):
-			B.mesh(root, B.boxm(Vector3(s.x + 0.08, 0.025, s.z + 0.08)), Vector3(c.x, bottom + float(bnd[0]) - float(bnd[1]) / 2.0 + 0.1 + k * 0.2, c.z), ST_OCHRE.darkened(0.2))
+		var y0: float = bnd[0]
+		var yb: float = bnd[1]
+		B.mesh(root, B.boxm(Vector3(s.x + 0.06, yb - y0, s.y + 0.06)), Vector3(c.x, (y0 + yb) / 2.0, c.y), ST_OCHRE)
+		var k := 1
+		while y0 + k * 0.2 < yb - 0.06:
+			B.mesh(root, B.boxm(Vector3(s.x + 0.1, 0.035, s.y + 0.1)), Vector3(c.x, y0 + k * 0.2, c.y), ST_OCHRE.darkened(0.22))
+			k += 1
+		for yy: float in [y0, yb]:
+			B.mesh(root, B.boxm(Vector3(s.x + 0.1, 0.07, s.y + 0.1)), Vector3(c.x, yy, c.y), ST_TRIM)
+	for ty: float in trims:
+		B.mesh(root, B.boxm(Vector3(s.x + 0.08, 0.07, s.y + 0.08)), Vector3(c.x, ty, c.y), ST_TRIM)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			B.mesh(root, B.boxm(Vector3(0.2, s.y, 0.2)), Vector3(c.x + sx * s.x / 2.0, c.y, c.z + sz * s.z / 2.0), ST_TRIM)
-	B.mesh(root, B.boxm(Vector3(s.x + 0.12, 0.16, s.z + 0.12)), Vector3(c.x, bottom + 0.1, c.z), ST_TRIM)
+			B.mesh(root, B.boxm(Vector3(0.2, y1 - fl, 0.2)), Vector3(c.x + sx * s.x / 2.0, (fl + y1) / 2.0, c.y + sz * s.y / 2.0), ST_TRIM)
+	B.mesh(root, B.boxm(Vector3(s.x + 0.12, 0.14, s.y + 0.12)), Vector3(c.x, fl + 0.07, c.y), ST_TRIM)
 
 
-func _station_window(root: Node3D, at: Vector3, out: Vector3, w: float) -> void:
-	var yaw := atan2(out.x, out.z)
-	var b := Basis(Vector3.UP, yaw)
-	var mk := func(size: Vector3, off: Vector3, col: Color) -> void:
-		var mi := MeshInstance3D.new()
-		mi.mesh = B.boxm(size)
-		mi.material_override = B.mat(col)
-		mi.transform = Transform3D(b, at + b * off)
-		root.add_child(mi)
-	mk.call(Vector3(1.25 * w, 2.0, 0.08), Vector3(0, 0.95, 0), ST_TRIM)
-	mk.call(Vector3(1.0 * w, 1.75, 0.1), Vector3(0, 0.95, 0.01), Color(0.1, 0.13, 0.17))
-	mk.call(Vector3(0.05, 1.75, 0.13), Vector3(0, 0.95, 0.02), ST_TRIM)
-	for k in 2:
-		mk.call(Vector3(1.0 * w, 0.05, 0.13), Vector3(0, 1.45 + k * 0.22, 0.02), ST_TRIM)  # ylälasiruudukko
-	for k in 3:
-		mk.call(Vector3(0.04, 0.44, 0.13), Vector3((k - 1) * 0.25 * w, 1.56, 0.02), ST_TRIM)
-	mk.call(Vector3(1.4 * w, 0.08, 0.2), Vector3(0, -0.06, 0.06), ST_TRIM)  # vesipelti
-
-
-## Aumakatto: alareuna size (x, z) korkeudella c.y, harja X:n suuntaan (harjan puolipituus ridge_half), nousu rise.
-func _hip_roof(root: Node3D, size: Vector3, c: Vector3, rise: float, ridge_half: float) -> void:
-	var hx := size.x / 2.0
-	var hz := size.z / 2.0
-	var y0 := c.y - 0.25
-	var k := [Vector3(-hx, y0, -hz), Vector3(hx, y0, -hz), Vector3(hx, y0, hz), Vector3(-hx, y0, hz)]
-	var r0 := Vector3(-ridge_half, c.y + rise, 0)
-	var r1 := Vector3(ridge_half, c.y + rise, 0)
+## Kupera tasomonikulmio (pisteet kehän järjestyksessä) molemmin puolin näkyväksi: kolmiot kumpaankin kiertosuuntaan ja
+## tasaiset normaalit, jolloin kumpikin puoli valaistaan oikein.
+func _st_poly(root: Node3D, vs: Array, col: Color) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v in [k[0], k[1], r1, k[0], r1, r0, k[2], k[3], r0, k[2], r0, r1, k[1], k[2], r1, k[3], k[0], r0]:
-		st.add_vertex(v + Vector3(c.x, 0, c.z))
+	st.set_smooth_group(-1)
+	for i in range(1, vs.size() - 1):
+		for q in [vs[0], vs[i], vs[i + 1], vs[0], vs[i + 1], vs[i]]:
+			st.add_vertex(q)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = B.mat(col)
+	root.add_child(mi)
+
+
+## Harjakatto kahtena lappeena: along_x = harja X:n suuntaan (a = x, c = z), muuten Z:n suuntaan (a = z, c = x). Harja
+## kohdassa c = rc korkeudella ry, räystäät kohdissa e0 ja e1 korkeuksilla y0 ja y1, päät a0 ja a1.
+func _st_gable(root: Node3D, along_x: bool, a0: float, a1: float, rc: float, ry: float, e0: float, y0: float, e1: float, y1: float) -> void:
+	var p := func(a: float, c: float, y: float) -> Vector3: return Vector3(a, y, c) if along_x else Vector3(c, y, a)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for e: Array in [[e0, y0], [e1, y1]]:
+		_quad(st, p.call(a0, e[0], e[1]), p.call(a1, e[0], e[1]), p.call(a1, rc, ry), p.call(a0, rc, ry))
 	_roof_mesh(root, st)
+
+
+## Poikkipäädyn kolmio (p0, p1 alakulmat, apex huippu symmetrisesti keskellä) okrana suomupaanuna: vaakasuorat
+## varjoviivat 0,2 m välein kolmion leveydeltä.
+func _st_gable_face(root: Node3D, p0: Vector3, p1: Vector3, apex: Vector3, out: Vector3) -> void:
+	_st_poly(root, [p0 + out * 0.02, p1 + out * 0.02, apex + out * 0.02], ST_OCHRE)
+	var d := (p1 - p0).normalized()
+	var hgt := apex.y - p0.y
+	var hw := p0.distance_to(p1) / 2.0
+	var mid := (p0 + p1) / 2.0
+	var yaw := rad_to_deg(atan2(-d.z, d.x))
+	var k := 1
+	while k * 0.2 < hgt - 0.3:
+		var half := hw * (1.0 - k * 0.2 / hgt) - 0.05
+		B.mesh(root, B.boxm(Vector3(half * 2.0, 0.035, 0.03)), mid + Vector3(0, k * 0.2, 0) + out * 0.04, ST_OCHRE.darkened(0.22), Vector3(0, yaw, 0))
+		k += 1
+
+
+## Vaaleat otsalaudat päädyn räystäältä harjalle (e0 ja e1 räystäsnurkat, apex harja) katon reunan alle.
+func _st_barge(root: Node3D, e0: Vector3, apex: Vector3, e1: Vector3, out: Vector3) -> void:
+	for e: Vector3 in [e0, e1]:
+		_st_beam(root, e - Vector3(0, 0.13, 0), apex - Vector3(0, 0.13, 0), 0.26, 0.06, ST_TRIM, out)
+
+
+## Laatikkopalkki pisteestä a pisteeseen b: leveys w seinän tasossa ja paksuus t suuntaan out (kohtisuorassa palkkiin).
+func _st_beam(root: Node3D, a: Vector3, b: Vector3, w: float, t: float, col: Color, out: Vector3) -> void:
+	var x := (b - a).normalized()
+	var z := (out - x * out.dot(x)).normalized()
+	var mi := MeshInstance3D.new()
+	mi.mesh = B.boxm(Vector3(a.distance_to(b), w, t))
+	mi.material_override = B.mat(col)
+	mi.transform = Transform3D(Basis(x, z.cross(x), z), (a + b) / 2.0)
+	root.add_child(mi)
+
+
+## Solmu seinän pintaan: origo at, paikallinen +Z ulos (out), +Y ylös.
+func _st_node(root: Node3D, at: Vector3, out: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.transform = Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), at)
+	root.add_child(n)
+	return n
+
+
+## Ikkuna: at = alareunan keskikohta seinän pinnassa, out ulos. Vaaleat vuorilaudat, vesipelti ja otsalauta;
+## alapuitteissa yksi lasi, välipuitteen yllä pienet ruudut (leveässä 2 × 2 kummassakin puitteessa).
+func _st_win(root: Node3D, at: Vector3, out: Vector3, w: float, hgt: float) -> void:
+	var n := _st_node(root, at, out)
+	var t := 0.1
+	B.mesh(n, B.boxm(Vector3(w, hgt, 0.04)), Vector3(0, hgt / 2.0, 0.0), ST_GLASS)
+	for sx: float in [-1.0, 1.0]:
+		B.mesh(n, B.boxm(Vector3(t, hgt + t, 0.07)), Vector3(sx * (w + t) / 2.0, (hgt + t) / 2.0, 0.035), ST_TRIM)
+	B.mesh(n, B.boxm(Vector3(w + 2.0 * t, t, 0.07)), Vector3(0, hgt + t / 2.0, 0.035), ST_TRIM)
+	B.mesh(n, B.boxm(Vector3(w + 2.0 * t + 0.1, 0.06, 0.16)), Vector3(0, -0.03, 0.07), ST_TRIM)
+	B.mesh(n, B.boxm(Vector3(w + 2.0 * t + 0.14, 0.07, 0.13)), Vector3(0, hgt + t + 0.035, 0.06), ST_TRIM)
+	B.mesh(n, B.boxm(Vector3(w, 0.06, 0.05)), Vector3(0, 0.03, 0.03), ST_TRIM)
+	var ty := hgt * 0.7
+	B.mesh(n, B.boxm(Vector3(w, 0.06, 0.05)), Vector3(0, ty, 0.03), ST_TRIM)
+	var uy := (ty + hgt) / 2.0
+	B.mesh(n, B.boxm(Vector3(w, 0.045, 0.04)), Vector3(0, uy, 0.03), ST_TRIM)
+	if w >= 0.62:
+		B.mesh(n, B.boxm(Vector3(0.06, hgt, 0.05)), Vector3(0, hgt / 2.0, 0.03), ST_TRIM)
+		for sx: float in [-1.0, 1.0]:
+			B.mesh(n, B.boxm(Vector3(0.045, hgt - ty, 0.04)), Vector3(sx * w / 4.0, uy, 0.03), ST_TRIM)
+	else:
+		B.mesh(n, B.boxm(Vector3(0.045, hgt - ty, 0.04)), Vector3(0, uy, 0.03), ST_TRIM)
+
+
+## Pieni ristikkoikkuna (päätykolmiot, tuuletusikkunat): keskipiste c, ruudukko vaaleista puitteista tummalla.
+func _st_lattice(root: Node3D, c: Vector3, out: Vector3, w: float, hgt: float) -> void:
+	_st_grid_win(root, c - Vector3(0, hgt / 2.0, 0), out, w, hgt, 4, 3)
+
+
+## Ristikkoikkuna alareunan keskeltä at: cols × rows ruutua, vaalea kehys ja otsalauta.
+func _st_grid_win(root: Node3D, at: Vector3, out: Vector3, w: float, hgt: float, cols: int, rows: int) -> void:
+	var n := _st_node(root, at, out)
+	B.mesh(n, B.boxm(Vector3(w, hgt, 0.04)), Vector3(0, hgt / 2.0, 0.0), ST_GLASS)
+	B.mesh(n, B.boxm(Vector3(w + 0.16, hgt + 0.16, 0.03)), Vector3(0, hgt / 2.0, -0.005), ST_TRIM)
+	for i in range(1, cols):
+		B.mesh(n, B.boxm(Vector3(0.035, hgt, 0.05)), Vector3(-w / 2.0 + i * w / cols, hgt / 2.0, 0.025), ST_TRIM)
+	for j in range(1, rows):
+		B.mesh(n, B.boxm(Vector3(w, 0.035, 0.05)), Vector3(0, j * hgt / rows, 0.025), ST_TRIM)
+	for e: Array in [[Vector3(w + 0.16, 0.08, 0.07), Vector3(0, hgt + 0.04, 0.035)], [Vector3(w + 0.16, 0.08, 0.07), Vector3(0, -0.04, 0.035)],
+			[Vector3(0.08, hgt, 0.07), Vector3(-w / 2.0 - 0.04, hgt / 2.0, 0.035)], [Vector3(0.08, hgt, 0.07), Vector3(w / 2.0 + 0.04, hgt / 2.0, 0.035)]]:
+		B.mesh(n, B.boxm(e[0]), e[1], ST_TRIM)
+
+
+## Keskipäädyn shakkiruutuikkuna (2023 kuva): kolme osaa, kussakin 4 riviä × 3 ruutua vuorotellen lasia ja vaaleaa
+## levyä, kehys ja välipuitteet, yllä hammaslistarivi. at = keskipiste päätykolmion pinnassa.
+func _st_chess(root: Node3D, at: Vector3, out: Vector3) -> void:
+	var n := _st_node(root, at, out)
+	var q := 0.22
+	var sw := 3.0 * q
+	var tot := 3.0 * sw + 0.16
+	B.mesh(n, B.boxm(Vector3(tot + 0.2, 4.0 * q + 0.2, 0.05)), Vector3(0, 0, 0.025), ST_TRIM)
+	for s in 3:
+		var x0 := -tot / 2.0 + 0.04 + s * (sw + 0.04)
+		for r in 4:
+			for cc in 3:
+				var col := ST_GLASS if (r + cc + s) % 2 == 0 else Color(0.96, 0.95, 0.9)
+				B.mesh(n, B.boxm(Vector3(q - 0.025, q - 0.025, 0.03)), Vector3(x0 + (cc + 0.5) * q, (r - 1.5) * q, 0.06), col)
+	for x: float in [-tot / 2.0, tot / 2.0]:
+		B.mesh(n, B.boxm(Vector3(0.08, 4.0 * q + 0.2, 0.08)), Vector3(x, 0, 0.05), ST_TRIM)
+	for y: float in [-2.0 * q - 0.06, 2.0 * q + 0.06]:
+		B.mesh(n, B.boxm(Vector3(tot + 0.2, 0.08, 0.1)), Vector3(0, y, 0.05), ST_TRIM)
+	for k in 7:
+		B.mesh(n, B.boxm(Vector3(0.13, 0.13, 0.08)), Vector3((k - 3) * 0.3, 2.0 * q + 0.42, 0.04), ST_TRIM)
+
+
+## Päädyn harjan koristeristikko (kuningaspylväs, vaakapuu ja vinotuet) ja harjan piikki. s = koko.
+func _st_apex(root: Node3D, apex: Vector3, out: Vector3, s: float) -> void:
+	var n := _st_node(root, apex, out)
+	B.mesh(n, B.boxm(Vector3(0.11, 1.35 * s, 0.11)), Vector3(0, -0.62 * s, 0), ST_TRIM)
+	B.mesh(n, B.boxm(Vector3(1.3 * s, 0.1, 0.09)), Vector3(0, -1.05 * s, 0), ST_TRIM)
+	for sx: float in [-1.0, 1.0]:
+		B.mesh(n, B.boxm(Vector3(0.08, 0.78 * s, 0.08)), Vector3(sx * 0.27 * s, -0.78 * s, 0), ST_TRIM, Vector3(0, 0, sx * 42.0))
+		B.mesh(n, B.boxm(Vector3(0.12, 0.12, 0.05)), Vector3(sx * 0.33 * s, -0.86 * s, -0.02), ST_GLASS)
+	B.mesh(n, B.cyl(0.0, 0.05, 0.7, 6), Vector3(0, 0.45, -0.3), ST_TRIM)
+
+
+## Tiilipiippu katolla (juuri y0 katon sisällä, yläpää y1): ulkoneva tiilivyö ja harmaa pelti.
+func _st_chimney(root: Node3D, u: float, v: float, y0: float, y1: float) -> void:
+	B.mesh(root, B.boxm(Vector3(0.75, y1 - y0 + 0.6, 0.75)), Vector3(u, (y0 - 0.6 + y1) / 2.0, v), ST_BRICK)
+	B.mesh(root, B.boxm(Vector3(0.9, 0.16, 0.9)), Vector3(u, y1 - 0.3, v), ST_BRICK.darkened(0.08))
+	B.mesh(root, B.boxm(Vector3(0.96, 0.08, 0.96)), Vector3(u, y1 + 0.04, v), Color(0.35, 0.34, 0.33))
+
+
+## Matala tuuletusikkuna lappeella (2023: kaksi kadun puolella): laatikko, ristikko ulos ja oma peltikatto.
+func _st_vent(root: Node3D, u: float, v: float, y: float, out: Vector3) -> void:
+	B.mesh(root, B.boxm(Vector3(1.1, 0.75, 1.0)), Vector3(u, y + 0.05, v), ST_DARK)
+	_st_lattice(root, Vector3(u, y + 0.2, v) + out * 0.5, out, 0.85, 0.32)
+	B.mesh(root, B.boxm(Vector3(1.25, 0.06, 1.2)), Vector3(u, y + 0.45, v), ST_ROOF, Vector3(-8.0 * out.z, 0, 8.0 * out.x))
+
+
+## Seinän ulkonormaali sivulle a–b (poispäin keskustasta c).
+func _st_normal(a: Vector2, b: Vector2, c: Vector2) -> Vector2:
+	var d := (b - a).normalized()
+	var n := Vector2(d.y, -d.x)
+	return n if n.dot((a + b) / 2.0 - c) >= 0.0 else -n
+
+
+## Seinästä seinään kulkevan monikulmion (poly, keskusta c) sivut seinälaatikoina y0:sta y1:een, ulkopinta grow m
+## monikulmion viivan ulkopuolella. Palauttaa sivut: [keskikohta, ulkonormaali, suunta, pituus].
+func _st_facets(root: Node3D, poly: Array, c: Vector2, y0: float, y1: float, col: Color, grow := 0.0) -> Array:
+	var res: Array = []
+	var th := 0.12
+	for i in poly.size() - 1:
+		var a: Vector2 = poly[i]
+		var b: Vector2 = poly[i + 1]
+		var d := (b - a).normalized()
+		var n := _st_normal(a, b, c)
+		var ln := a.distance_to(b)
+		var m := (a + b) / 2.0
+		var p := m + n * (grow - th / 2.0)
+		B.mesh(root, B.boxm(Vector3(ln + 0.06 + grow * 2.0, y1 - y0, th)), Vector3(p.x, (y0 + y1) / 2.0, p.y), col, Vector3(0, rad_to_deg(atan2(-d.y, d.x)), 0))
+		res.append([m, n, d, ln])
+	return res
+
+
+## Suomupaanuvyö monikulmion sivuille (y0–y1): okra kaista, varjoviivat ja reunalistat.
+func _st_shingle_facets(root: Node3D, poly: Array, c: Vector2, y0: float, y1: float) -> void:
+	_st_facets(root, poly, c, y0, y1, ST_OCHRE, 0.03)
+	var k := 1
+	while y0 + k * 0.2 < y1 - 0.06:
+		_st_facets(root, poly, c, y0 + k * 0.2 - 0.0175, y0 + k * 0.2 + 0.0175, ST_OCHRE.darkened(0.22), 0.05)
+		k += 1
+	for yy: float in [y0, y1]:
+		_st_facets(root, poly, c, yy - 0.035, yy + 0.035, ST_TRIM, 0.05)
+
+
+## Monikulmion siirto ulospäin d m (keskustasta c poispäin), kulmissa jiiri; päätepisteet siirtyvät seinää pitkin.
+func _st_offset(poly: Array, c: Vector2, d: float) -> Array:
+	var ns: Array = []
+	for i in poly.size() - 1:
+		ns.append(_st_normal(poly[i], poly[i + 1], c))
+	var res: Array = []
+	for i in poly.size():
+		var nv: Vector2
+		if i == 0:
+			nv = ns[0]
+		elif i == poly.size() - 1:
+			nv = ns[ns.size() - 1]
+		else:
+			var a: Vector2 = ns[i - 1]
+			var b: Vector2 = ns[i]
+			nv = (a + b) / (1.0 + a.dot(b))
+		res.append((poly[i] as Vector2) + nv * d)
+	return res
+
+
+## Monitahoinen telttakatto seinään liittyvän monikulmion päälle: rings = [[ulospäin m, korkeus], ...] ulkoreunasta
+## sisään (kellomainen loivempi räystäs), sitten lappeet huippuun apex. close: myös seinän puoleinen lape.
+func _st_tent(root: Node3D, poly: Array, c: Vector2, apex: Vector3, rings: Array, close: bool) -> void:
+	var rs: Array = []
+	for r: Array in rings:
+		var ring: Array = []
+		for q: Vector2 in _st_offset(poly, c, r[0]):
+			ring.append(Vector3(q.x, r[1], q.y))
+		rs.append(ring)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in rs.size() - 1:
+		var ra: Array = rs[k]
+		var rb: Array = rs[k + 1]
+		for i in ra.size() - 1:
+			_quad(st, ra[i], ra[i + 1], rb[i + 1], rb[i])
+	var last: Array = rs[rs.size() - 1]
+	for i in last.size() - 1:
+		for q in [last[i], last[i + 1], apex]:
+			st.add_vertex(q)
+	if close:
+		for q in [last[last.size() - 1], last[0], apex]:
+			st.add_vertex(q)
+	_roof_mesh(root, st)
+
+
+## Umpinainen kehystetty paneeli (erkkerin alakerta): vaalea kehys sivun keskelle m, leveys w, korkeudet y0–y1.
+func _st_panel(root: Node3D, m: Vector2, n: Vector2, w: float, y0: float, y1: float) -> void:
+	var node := _st_node(root, Vector3(m.x, y0, m.y), Vector3(n.x, 0, n.y))
+	var hh := y1 - y0
+	for sx: float in [-1.0, 1.0]:
+		B.mesh(node, B.boxm(Vector3(0.1, hh, 0.05)), Vector3(sx * (w / 2.0 - 0.05), hh / 2.0, 0.02), ST_TRIM)
+	B.mesh(node, B.boxm(Vector3(w, 0.1, 0.05)), Vector3(0, 0.05, 0.02), ST_TRIM)
+	B.mesh(node, B.boxm(Vector3(w, 0.1, 0.05)), Vector3(0, hh - 0.05, 0.02), ST_TRIM)
+
+
+func _st_collider(root: Node3D, c: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.position = c
+	body.add_child(B.box_shape(size))
+	root.add_child(body)
+
+
+## Punaiset pariovet (at = kynnyksen keskikohta seinän pinnassa): ovilehdissä kaksi lasiruutua ja peili, vaaleat
+## vuorilaudat ja otsalauta, transom = yläikkuna 2 × 4 ruutua (2023 kuva).
+func _st_door(root: Node3D, at: Vector3, out: Vector3, w: float, hgt: float, transom: bool) -> void:
+	var n := _st_node(root, at, out)
+	var t := 0.12
+	var th := 0.6 if transom else 0.0
+	var tot := hgt + th
+	B.mesh(n, B.boxm(Vector3(w, tot, 0.04)), Vector3(0, tot / 2.0, -0.03), Color(0.06, 0.05, 0.05))
+	for sx: float in [-1.0, 1.0]:
+		B.mesh(n, B.boxm(Vector3(t, tot + t, 0.08)), Vector3(sx * (w + t) / 2.0, (tot + t) / 2.0, 0.04), ST_TRIM)
+		var lc := sx * w / 4.0
+		var lw := w / 2.0 - 0.04
+		B.mesh(n, B.boxm(Vector3(lw, hgt, 0.06)), Vector3(lc, hgt / 2.0, 0.0), ST_DOOR)
+		B.mesh(n, B.boxm(Vector3(lw - 0.2, hgt * 0.4, 0.07)), Vector3(lc, hgt * 0.68, 0.0), ST_GLASS)
+		B.mesh(n, B.boxm(Vector3(0.04, hgt * 0.4, 0.08)), Vector3(lc, hgt * 0.68, 0.0), ST_DOOR)
+		B.mesh(n, B.boxm(Vector3(lw - 0.22, hgt * 0.3, 0.075)), Vector3(lc, hgt * 0.22, 0.0), ST_DOOR.darkened(0.25))
+		B.mesh(n, B.boxm(Vector3(0.04, 0.22, 0.06)), Vector3(sx * 0.09, hgt * 0.46, 0.05), Color(0.78, 0.7, 0.45))
+	B.mesh(n, B.boxm(Vector3(w + 2.0 * t, t, 0.08)), Vector3(0, tot + t / 2.0, 0.04), ST_TRIM)
+	B.mesh(n, B.boxm(Vector3(w + 2.0 * t + 0.16, 0.08, 0.14)), Vector3(0, tot + t + 0.04, 0.06), ST_TRIM)
+	if transom:
+		B.mesh(n, B.boxm(Vector3(w, 0.09, 0.08)), Vector3(0, hgt + 0.045, 0.03), ST_TRIM)
+		B.mesh(n, B.boxm(Vector3(w, th - 0.09, 0.04)), Vector3(0, hgt + 0.09 + (th - 0.09) / 2.0, 0.0), ST_GLASS)
+		for i in range(1, 4):
+			B.mesh(n, B.boxm(Vector3(0.035, th - 0.09, 0.05)), Vector3(-w / 2.0 + i * w / 4.0, hgt + 0.09 + (th - 0.09) / 2.0, 0.02), ST_TRIM)
+		B.mesh(n, B.boxm(Vector3(w, 0.035, 0.05)), Vector3(0, hgt + 0.09 + (th - 0.09) / 2.0, 0.02), ST_TRIM)
+
+
+## Paikallinen maan korkeus kehyksen pisteessä (u, v).
+func _st_ground(root: Node3D, p: Vector2) -> float:
+	var w := root.transform * Vector3(p.x, 0, p.y)
+	return h(w.x, w.z) - root.transform.origin.y
+
+
+## Betoniportaat ovelta (at seinässä, out2 ulos) maahan: yläpäässä tasanne land m, askelmat 0,32 m ja nousu enintään
+## 0,17 m, putkikaiteet kohdissa ±rail sivulle.
+func _st_steps(root: Node3D, at: Vector2, out2: Vector2, width: float, fl: float, land: float, rail: float) -> void:
+	var g := _st_ground(root, at + out2 * (land + 1.5))
+	var n := maxi(1, ceili((fl - g) / 0.17))
+	var rise := (fl - g) / n
+	var yaw := rad_to_deg(atan2(out2.x, out2.y))
+	for k in n:
+		var y := fl - k * rise
+		var d := land + k * 0.32
+		var c := at + out2 * (d / 2.0)
+		B.mesh(root, B.boxm(Vector3(width, y + 0.3, d)), Vector3(c.x, (y - 0.3) / 2.0, c.y), ST_STEP, Vector3(0, yaw, 0))
+	var side := Vector2(-out2.y, out2.x)
+	var dark := Color(0.15, 0.15, 0.15)
+	var d_end := land + (n - 1) * 0.32 + 0.16
+	for sd: float in [-1.0, 1.0]:
+		var p0 := at + out2 * (land - 0.15) + side * sd * rail
+		var p1 := at + out2 * d_end + side * sd * rail
+		var top0 := Vector3(p0.x, fl + 0.95, p0.y)
+		var top1 := Vector3(p1.x, fl - (n - 1) * rise + 0.95, p1.y)
+		B.tube(root, Vector3(p0.x, fl, p0.y), top0, 0.03, dark)
+		B.tube(root, Vector3(p1.x, top1.y - 0.95, p1.y), top1, 0.03, dark)
+		B.tube(root, top0, top1, 0.03, dark)
+		B.tube(root, top0 - _st_v3(out2) * 0.9, top0, 0.03, dark)
+
+
+func _st_v3(v: Vector2) -> Vector3:
+	return Vector3(v.x, 0, v.y)
+
+
+## Syöksytorvi seinän vierellä (at seinässä, out2 ulos) räystäältä y_top maahan: yläpäässä mutka rännille ja alapäässä
+## ulospäin kääntyvä suu.
+func _st_pipe(root: Node3D, at: Vector2, out2: Vector2, y_top: float) -> void:
+	var p := at + out2 * 0.14
+	var g := _st_ground(root, p)
+	var y0 := g + 0.45
+	var q := p + out2 * 0.4
+	var r := 0.065
+	B.tube(root, Vector3(p.x, y0, p.y), Vector3(p.x, y_top - 0.35, p.y), r, ST_PIPE)
+	B.tube(root, Vector3(p.x, y_top - 0.38, p.y), Vector3(q.x, y_top - 0.1, q.y), r, ST_PIPE)
+	B.mesh(root, B.cyl(0.11, 0.07, 0.22, 8), Vector3(q.x, y_top - 0.05, q.y), ST_PIPE)
+	var e := p + out2 * 0.32
+	B.tube(root, Vector3(p.x, y0 + 0.03, p.y), Vector3(e.x, g + 0.12, e.y), r + 0.01, ST_PIPE)
+	for k in int((y_top - y0) / 1.6):
+		B.mesh(root, B.cyl(r + 0.015, r + 0.015, 0.05, 8), Vector3(p.x, y0 + 0.8 + k * 1.6, p.y), Color(0.6, 0.6, 0.58))
+
+
+## Pyöreä kello (at keskipiste, out kellotaulun suunta): valkoinen taulu, tunti- ja minuuttimerkit, viisarit ja musta
+## kehys; both = kaksipuolinen laiturikello.
+func _st_clock(root: Node3D, at: Vector3, out: Vector3, r: float, both: bool) -> void:
+	var n := _st_node(root, at, out)
+	var dark := Color(0.08, 0.08, 0.08)
+	B.mesh(n, B.cyl(r + 0.05, r + 0.05, 0.14 if both else 0.07, 28), Vector3(0, 0, 0.0 if both else 0.035), Color(0.12, 0.12, 0.13), Vector3(90, 0, 0))
+	for sd: float in ([1.0, -1.0] if both else [1.0]):
+		var z := sd * (0.072 if both else 0.075)
+		B.mesh(n, B.cyl(r, r, 0.02, 28), Vector3(0, 0, z), Color(0.97, 0.97, 0.95), Vector3(90, 0, 0))
+		var zf := z + sd * 0.015
+		for k in 12:
+			var a := k * PI / 6.0
+			var ln := r * (0.16 if k % 3 == 0 else 0.1)
+			B.mesh(n, B.boxm(Vector3(r * 0.06, ln, 0.01)), Vector3(sin(a) * sd, cos(a), 0) * (r * 0.86 - ln / 2.0) + Vector3(0, 0, zf), dark, Vector3(0, 0, -rad_to_deg(a) * sd))
+		for hd: Array in [[deg_to_rad(-60.0), 0.5, 0.06], [deg_to_rad(36.0), 0.78, 0.04]]:  # noin 10.06
+			var a: float = hd[0]
+			var ln: float = r * float(hd[1])
+			B.mesh(n, B.boxm(Vector3(r * float(hd[2]) * 1.4, ln, 0.012)), Vector3(sin(a) * sd, cos(a), 0) * (ln / 2.0 - r * 0.08) + Vector3(0, 0, zf + sd * 0.01), dark, Vector3(0, 0, -rad_to_deg(a) * sd))
+
+
+## Aseman staattiset laatikko-, sylinteri- ja palloosat yhdeksi verteksivärimeshiksi (noin 3 000 erillistä osaa olisi
+## yhtä monta piirtokutsua). Kyltit (Label3D), katot (varjostin), valaisinten hehku ja törmäyskappaleet jäävät.
+func _st_merge(root: Node3D) -> void:
+	var batch := B.Batch.new()
+	var done: Array[MeshInstance3D] = []
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var m := mi.material_override as StandardMaterial3D
+		if not (mi.mesh is PrimitiveMesh) or m == null or m.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL \
+				or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.emission_enabled or m.cull_mode != BaseMaterial3D.CULL_BACK:
+			continue
+		var xf := mi.transform
+		var p := mi.get_parent()
+		while p != root:
+			xf = (p as Node3D).transform * xf
+			p = p.get_parent()
+		batch.add(mi.mesh, xf, m.albedo_color)
+		done.append(mi)
+	if done.is_empty():
+		return
+	var merged := MeshInstance3D.new()
+	merged.name = "Osat"
+	merged.mesh = batch.commit()
+	merged.material_override = B.vcol_srgb_mat()
+	root.add_child(merged)
+	for mi in done:
+		mi.get_parent().remove_child(mi)
+		mi.free()
 
 
 ## Katto molemmin puolin näkyväksi (metal_roof.gdshader ei ohita taustapintoja): kolmiot myös käännettyinä.
@@ -2104,66 +2618,6 @@ func _roof_mesh(root: Node3D, st: SurfaceTool) -> void:
 	mi.mesh = both.commit()
 	mi.material_override = B.shader_mat("res://shaders/metal_roof.gdshader", {"color": ST_ROOF})
 	root.add_child(mi)
-
-
-## Harjakatto, harja X:n suuntaan, päätykolmio ulkopäädyssä (end = -1 tai 1) okrana.
-func _gable_roof_x(root: Node3D, size: Vector3, c: Vector3, rise: float, end: float) -> void:
-	var hx := size.x / 2.0
-	var hz := size.z / 2.0
-	var y0 := c.y - 0.25
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var p := func(u: float, v: float, y: float) -> Vector3: return Vector3(c.x + u, y, c.z + v)
-	for v in [p.call(-hx, -hz, y0), p.call(hx, -hz, y0), p.call(hx, 0, c.y + rise), p.call(-hx, -hz, y0), p.call(hx, 0, c.y + rise), p.call(-hx, 0, c.y + rise),
-			p.call(-hx, hz, y0), p.call(-hx, 0, c.y + rise), p.call(hx, 0, c.y + rise), p.call(-hx, hz, y0), p.call(hx, 0, c.y + rise), p.call(hx, hz, y0)]:
-		st.add_vertex(v)
-	_roof_mesh(root, st)
-	var gst := SurfaceTool.new()
-	gst.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ex := end * (hx - 0.45)
-	for v in [p.call(ex, -hz + 0.5, c.y), p.call(ex, hz - 0.5, c.y), p.call(ex, 0, c.y + rise - 0.3)]:
-		gst.add_vertex(v)
-	gst.generate_normals()
-	var gi := MeshInstance3D.new()
-	gi.mesh = gst.commit()
-	var gm := B.mat(ST_OCHRE)
-	gm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	gi.material_override = gm
-	root.add_child(gi)
-	_station_window(root, p.call(ex + end * 0.03, 0, c.y + 0.1), Vector3(end, 0, 0), 0.8)
-
-
-## Poikkipääty räystään päällä: harja Z:n suuntaan (out = -1 kadulle, 1 laiturille), okra päätykolmio, ikkuna ja
-## vaaleat otsalaudat.
-func _cross_gable(root: Node3D, c: Vector3, w: float, rise: float, out: float) -> void:
-	var hw := w / 2.0
-	var depth := 4.0
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var front := c.z + out * 0.6
-	var back := c.z - out * depth
-	var y0 := c.y - 0.3
-	var top := c.y + rise
-	for v in [Vector3(c.x - hw, y0, front), Vector3(c.x, top, front), Vector3(c.x, top, back), Vector3(c.x - hw, y0, front), Vector3(c.x, top, back), Vector3(c.x - hw, y0, back),
-			Vector3(c.x + hw, y0, front), Vector3(c.x + hw, y0, back), Vector3(c.x, top, back), Vector3(c.x + hw, y0, front), Vector3(c.x, top, back), Vector3(c.x, top, front)]:
-		st.add_vertex(v)
-	_roof_mesh(root, st)
-	var face := c.z + out * 0.15
-	var gst := SurfaceTool.new()
-	gst.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v in [Vector3(c.x - hw + 0.4, c.y, face), Vector3(c.x + hw - 0.4, c.y, face), Vector3(c.x, top - 0.35, face)]:
-		gst.add_vertex(v)
-	gst.generate_normals()
-	var gi := MeshInstance3D.new()
-	gi.mesh = gst.commit()
-	var gm := B.mat(ST_OCHRE)
-	gm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	gi.material_override = gm
-	root.add_child(gi)
-	_station_window(root, Vector3(c.x, c.y + 0.2, face + out * 0.03), Vector3(0, 0, out), 1.1)
-	for sx: float in [-1.0, 1.0]:
-		B.tube(root, Vector3(c.x + sx * (hw + 0.05), y0 + 0.05, face + out * 0.5), Vector3(c.x, top + 0.1, face + out * 0.5), 0.09, ST_TRIM)
-	B.mesh(root, B.cyl(0.04, 0.04, 1.2, 6), Vector3(c.x, top + 0.6, face + out * 0.5), Color(0.2, 0.2, 0.2))
 
 
 ## Harjan koristekaide (pienet pystypinnat ja kaksi johdetta).
