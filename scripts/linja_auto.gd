@@ -188,7 +188,7 @@ static func _strip(bn: Node3D, sx: float, z0: float, z1: float, y0: float, y1: f
 static func _interior(bn: Node3D, driver: bool) -> void:
 	var hw := WIDTH / 2.0
 	# Matkustamon lattia kuljettajan takaa, kuljettajan ja etuoven kohdalla matalampi lattia (yläpinnat FLOOR ja DRIVER_FLOOR).
-	var fz0 := DRIVER_Z + 0.5
+	var fz0 := DRIVER_Z + 0.7  # kuljettajan istuimen takareunan takana
 	Vehicles.part(bn, B.boxm(Vector3(WIDTH - 0.16, 0.06, LENGTH / 2.0 - 0.3 - fz0)), Vector3(0, FLOOR - 0.03, (fz0 + LENGTH / 2.0 - 0.3) / 2.0), B.mat(Color(0.3, 0.3, 0.32)))
 	Vehicles.part(bn, B.boxm(Vector3(WIDTH - 0.16, 0.06, fz0 + LENGTH / 2.0 - 0.15)), Vector3(0, DRIVER_FLOOR - 0.03, (fz0 - LENGTH / 2.0 + 0.15) / 2.0), B.mat(Color(0.3, 0.3, 0.32)))
 	Vehicles.part(bn, B.boxm(Vector3(WIDTH - 0.16, FLOOR - DRIVER_FLOOR, 0.06)), Vector3(0, (FLOOR + DRIVER_FLOOR) / 2.0, fz0), B.mat(Color(0.26, 0.26, 0.28)))
