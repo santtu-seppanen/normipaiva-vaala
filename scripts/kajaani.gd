@@ -3283,7 +3283,7 @@ func _build_statues() -> void:
 	var p := _poi("Pietari Brahe")
 	if p != Vector2.INF:
 		var b := _monument_root(p, TORI)
-		var bz := Color(0.36, 0.37, 0.34)
+		var bz := Color(0.24, 0.25, 0.23)  # tumman harmaa pronssi (kuvassa auringossa 0,4–0,5; kiilto vaalentaa)
 		_paving_disc(b, 3.0, Color(0.5, 0.49, 0.47), true)
 		B.mesh(b, B.boxm(Vector3(4.5, 0.25, 0.9)), Vector3(0, 0.12, 2.35), Color(0.62, 0.6, 0.57))  # betonireunus
 		B.mesh(b, B.boxm(Vector3(4.3, 0.2, 0.7)), Vector3(0, 0.16, 2.35), Color(0.3, 0.22, 0.15))
@@ -3304,6 +3304,14 @@ func _build_statues() -> void:
 		fig.add_child(hat)
 		_bmesh(hat, B.cyl(0.38, 0.38, 0.03, 18), Vector3.ZERO, bz)
 		_bmesh(hat, B.cyl(0.14, 0.15, 0.16, 14), Vector3(0, 0.09, 0), bz)
+		# Polviin ulottuvat pöhöt housut ja lantiolle ulottuva nuttu (kuvassa): pullistumat reisiluun puoliväliin.
+		for sd: String in ["_l", "_r"]:
+			var th: Vector3 = fig.bone_position("thigh" + sd)
+			var kn: Vector3 = fig.bone_position("calf" + sd)
+			var pu := _bmesh(fig, B.sphere(0.13, 10), th.lerp(kn, 0.5), bz)
+			pu.scale = Vector3(1.0, maxf(th.distance_to(kn) / 0.26, 1.0), 1.0)
+		var pv: Vector3 = fig.bone_position("pelvis")
+		_bmesh(fig, B.cyl(0.17, 0.21, 0.42, 14), pv + Vector3(0, 0.12, 0), bz)
 		_bmesh(b, B.boxm(Vector3(0.06, 0.06, 1.13)), Vector3(-0.4, 1.71 + 1.19, -0.19), bz, Vector3(55, 0, 0))  # miekka
 		_bmesh(b, B.boxm(Vector3(0.78, 0.07, 0.1)), Vector3(0, 1.71 + 1.57, 0.06), bz, Vector3(0, 0, 40))  # olkavyö
 		made.append("Brahe")
@@ -3318,7 +3326,7 @@ func _build_statues() -> void:
 		_plinth(b, Vector3(1.45, 0.3, 1.45), BLACK_GRANITE, "")
 		_plinth(b, Vector3(1.0, 1.1, 1.0), BLACK_GRANITE, "EINO LEINO\n1878 – 1926", Color(0.78, 0.78, 0.75), 0.3)
 		var fig := _bronze_figure(b, {"hair": "Hair_SimpleParted", "height": 1.85, "bulk": -0.1}, "Interact", Vector3(0, 1.4, 0), 0.0, 0.6)
-		_bmesh(b, B.cyl(0.25, 0.42, 1.25, 12), Vector3(0, 1.4 + 0.62, 0))  # pitkä takki helmoineen
+		_bmesh(b, B.cyl(0.19, 0.3, 0.95, 12), Vector3(0, 1.4 + 0.3 + 0.48, 0))  # pitkä takki pohkeisiin, vartalo näkyy
 		var hr: Vector3 = fig.bone_position("hand_l")
 		var book := Node3D.new()
 		book.position = hr
