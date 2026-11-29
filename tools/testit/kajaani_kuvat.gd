@@ -104,6 +104,18 @@ func _run() -> void:
 	var asc: Vector2 = k._station_center()
 	var ag := func(dx: float, dz: float, up: float) -> Vector3: return g.call(asc.x + dx, asc.y + dz, up)
 	var shots := [
+		# Padot ja Tervakanava (kajaani.gd DAMS, CANAL_*): Koivukoski alavirrasta (kuva 2014) ja ylhäältä, Ämmäkoski
+		# alavirrasta ja ylhäältä, kanava ylhäältä ja alapäästä.
+		# Katukalusteet (kajaani.gd _build_street_props): Kauppakatu keskustassa ja torien julistepylväät ylhäältä.
+		["kalusteet_kauppakatu", st.call(-300, -628), st.call(-350, -676, 1.0), 55.0],
+		["kalusteet_tori", g.call(-200, -470, 14.0), g.call(-189, -482, 0.0), 60.0],
+		["kalusteet_raati", g.call(-430, -830, 14.0), g.call(-452, -806, 0.0), 60.0],
+		["pato_koivu", Vector3(-88, 132.5, -768), Vector3(-92, 134.5, -695), 58.0],
+		["pato_koivu_ylha", Vector3(-30, 165, -790), Vector3(-100, 133, -705), 55.0],
+		["pato_amma", Vector3(-445, 126.0, -1090), Vector3(-386, 128.5, -1072), 58.0],
+		["pato_amma_ylha", Vector3(-470, 158, -1120), Vector3(-388, 126, -1072), 55.0],
+		["kanava_ylha", Vector3(-372, 148, -1090), Vector3(-415, 123, -1132), 55.0],
+		["kanava_pohja", Vector3(-474, 131.0, -1162), Vector3(-405, 123.5, -1124), 50.0],
 		["asema_c_katu_2023", ag.call(0, -40, 1.7), ag.call(0, 0, 6.0), 36.0],
 		["asema_c_kaakko_2006", ag.call(26, 13, 1.7), ag.call(2, 2, 6.0), 52.0],
 		["asema_c_kaakko_2016", ag.call(19, 12.5, 1.5), ag.call(6, 0, 7.5), 62.0],
@@ -301,7 +313,7 @@ func _run() -> void:
 				["orto_julkisivu", Vector3(0.15, 2.0, 22.0), Vector3(0.15, 4.6, 11.8), 55.0],
 				["orto_ovet", Vector3(0.15, 1.7, 16.5), Vector3(0.15, 3.4, 11.8), 50.0],
 				["orto_kylki", Vector3(28.0, 1.7, 2.0), Vector3(6.0, 9.5, -5.0), 62.0],
-				["orto_torni", Vector3(36.0, 2.0, -2.0), Vector3(8.0, 7.5, -4.0), 38.0],
+				["orto_torni", Vector3(28.0, 6.0, 14.0), Vector3(8.0, 9.0, -4.0), 42.0],
 				["orto_kupoli", Vector3(-12.0, 13.0, 20.0), Vector3(0.0, 11.0, -1.0), 40.0],
 				["orto_takaa", Vector3(-20.0, 3.0, -32.0), Vector3(2.0, 7.0, -6.0), 60.0],
 				["orto_ylhaalta", Vector3(-26.0, 42.0, 30.0), Vector3(1.0, 5.0, -2.0), 55.0]]:
@@ -317,11 +329,11 @@ func _run() -> void:
 		var rx := rh.global_transform
 		for sh: Array in [["raati_tori", Vector3(0, 1.7, 34), Vector3(0, 5.5, 0), 50.0],
 				["raati_viisto_a", Vector3(-22, 1.7, 27), Vector3(-1, 5.5, 0), 55.0],
-				["raati_viisto_b", Vector3(22, 1.7, 27), Vector3(1, 5.5, 0), 55.0],
+				["raati_viisto_b", Vector3(15, 1.7, 31), Vector3(1, 5.5, 0), 55.0],
 				["raati_torni", Vector3(12, 1.8, 11), Vector3(0, 11.5, 0), 28.0],
 				["raati_keski", Vector3(-2, 2.2, 13), Vector3(-1, 4.6, 4.6), 50.0],
-				["raati_paaty", Vector3(26, 2.0, 4), Vector3(9, 4.5, 0), 55.0],
-				["raati_taka", Vector3(-6, 1.8, -24), Vector3(0, 4.5, 0), 60.0],
+				["raati_paaty", Vector3(17, 10.0, 12), Vector3(8, 4.5, 0), 60.0],
+				["raati_taka", Vector3(-8, 14.0, -20), Vector3(0, 4.5, 0), 60.0],
 				["raati_ylha", Vector3(-16, 32, 24), Vector3(0, 6, 0), 50.0]]:
 			shots.append([sh[0], rx * (sh[1] as Vector3), rx * (sh[2] as Vector3), sh[3]])
 	var ka := Vector2(-532.6, -501.7)
@@ -364,6 +376,20 @@ func _run() -> void:
 		var pb := pe0.global_transform.basis
 		await _shot("kavelijat", pe0.global_position - pb.z * 5.0 + pb.x * 2.0 + Vector3(0, 1.8, 0), pe0.global_position + Vector3(0, 1.0, 0), 60.0)
 	print("KAJAANI auto 0 paikallinen %s maa %.2f" % [cl, k.drive_y(cl.x, cl.z)])
+	# Suojatiet ja liikennevalot (kajaani.gd CROSSINGS): Anttilan kulma jalkakäytävältä ja ylhäältä, Kirkkokadun kulma.
+	for jpair: Array in [["valot_anttila", "Kauppakatu", "Lönnrotinkatu"], ["suojatie_kirkkokatu", "Kauppakatu", "Kirkkokatu"]]:
+		if not _wanted(str(jpair[0])):
+			continue
+		var js: Array = k._junctions(jpair[1], jpair[2])
+		if js.is_empty():
+			print("TESTI VIKA risteystä ei löytynyt: %s × %s" % [jpair[1], jpair[2]])
+			continue
+		var jp: Vector2 = js[0][0]
+		var jd: Vector2 = js[0][1]
+		var jy := k.h(jp.x, jp.y)
+		var eye := jp + jd * 22.0 + jd.orthogonal() * 7.0
+		await _shot(str(jpair[0]), Vector3(eye.x, k.h(eye.x, eye.y) + 1.7, eye.y), Vector3(jp.x, jy + 2.0, jp.y), 60.0)
+		await _shot(str(jpair[0]) + "_ylha", Vector3(jp.x + 18.0, jy + 22.0, jp.y + 18.0), Vector3(jp.x, jy, jp.y), 55.0)
 	for s in shots:
 		if not _wanted(str(s[0])):
 			continue
