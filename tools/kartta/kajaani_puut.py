@@ -33,6 +33,14 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "asse
 MASK_RES = 0.5
 VEG_CLASSES = (1, 3, 4, 5)
 URBAN = np.array([0.12, 0.13, 0.55, 0.2], np.float32)  # pihojen ja katujen puut ilman VMI-tietoa: koivuvaltainen
+# Kadut, joiden puut ovat 90-luvun jälkeen istutettuja (koko katutila talojen väliin rajataan pois):
+# - Kauppakatu ja Linnankatu Raatihuoneentorin kohdalla (kajaani.PEDESTRIAN_90S): kävelykatu tehtiin 1998–2000, ja
+#   sen puut istutettiin silloin (2009 talvikuva Kauppakatu_Kajaani_20090116: nuoret puut ja lautasvalaisimet); 1990–97
+#   katu oli ajokatu ilman puita.
+# - Kauppakatu Lönnrotinkadulta Kirkkokadulle (825208115): kävelypainotteiseksi 2015; 1989 kuvissa (Suutari, Wuoren
+#   kirjakauppa, Yhdyspankki, Hotelli Valjus) ei katupuita.
+KATUTILA_90S = set(K.PEDESTRIAN_90S) | {825208115}
+KATUTILA_MAX = 14.0  # m keskilinjasta, jos talo ei rajaa (aukio, risteys)
 _to_tm = Transformer.from_crs(4326, 3067, always_xy=True)
 _to_ll = Transformer.from_crs(3067, 4326, always_xy=True)
 
@@ -134,6 +142,12 @@ def main():
         if len(q) >= 3:
             dr.polygon(q, fill=255)
             dr.line(q + q[:1], fill=255, width=int(3.0 / MASK_RES))
+    # 90-luvun jälkeen rakennetut (kajaani.py DROP_BUILDINGS) ovat laserissa katon korkeudella: katto ei ole puu.
+    for dp in data.get("dropped", []):
+        if len(dp) > 3 and len(dp[3]) >= 3:
+            q = px(dp[3])
+            dr.polygon(q, fill=255)
+            dr.line(q + q[:1], fill=255, width=int(3.0 / MASK_RES))
     for r in data["roads"]:
         if not r.get("bridge"):
             dr.line(px(r["pts"]), fill=255, width=max(1, int((float(r["w"]) + 1.0) / MASK_RES)))
@@ -144,6 +158,38 @@ def main():
                 dr.polygon(q, fill=255)
     for r in data["rails"]:
         dr.line(px(r["pts"]), fill=255, width=int(6.0 / MASK_RES))
+    # 90-luvun ajokadut, joiden puut ovat myöhempiä istutuksia: koko katutila seinästä seinään pois (keskilinjasta
+    # kumpaankin suuntaan lähimpään taloon, enintään KATUTILA_MAX m), ei vain ajoradan leveyttä.
+    bmask = Image.new("L", (W, H), 0)
+    bd = ImageDraw.Draw(bmask)
+    for b in data["buildings"]:
+        if len(b["pts"]) >= 3:
+            bd.polygon(px(b["pts"]), fill=255)
+    bmask = np.array(bmask) > 0
+    for r in data["roads"]:
+        if r["id"] not in KATUTILA_90S:
+            continue
+        p = np.array(r["pts"], float)
+        for k in range(len(p) - 1):
+            a_, b_ = p[k], p[k + 1]
+            ln = float(np.linalg.norm(b_ - a_))
+            if ln < 0.1:
+                continue
+            u = (b_ - a_) / ln
+            nrm = np.array([-u[1], u[0]])
+            for s in np.arange(0.0, ln + 0.01, 0.5):
+                c = a_ + u * s
+                ends = []
+                for sg in (1.0, -1.0):
+                    d = KATUTILA_MAX
+                    for t in np.arange(0.5, KATUTILA_MAX + 0.01, 0.5):
+                        q = c + nrm * sg * t
+                        i, j = int((q[0] - x0) / MASK_RES), int((q[1] - z0) / MASK_RES)
+                        if 0 <= i < W and 0 <= j < H and bmask[j, i]:
+                            d = t
+                            break
+                    ends.append(c + nrm * sg * d)
+                dr.line(px([ends[0], ends[1]]), fill=255, width=int(1.2 / MASK_RES))
     mask = np.array(img) > 0
 
     def exclude_local(x, z):

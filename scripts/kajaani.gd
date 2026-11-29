@@ -60,11 +60,12 @@ const BUILDING_LOOKS := {
 	# Kauppakatu 21 (Valde Aulanko 1939, hotelli-ravintola ja liiketalo): valkoinen funkis, tasakatto (kuva 2014).
 	232773152: {"col": Color(0.93, 0.93, 0.9), "kind": PLASTER, "flat": true},
 	232773031: {"col": Color(0.93, 0.93, 0.9), "kind": PLASTER, "flat": true},
-	# Kauppakatu 24, Wuoren kirjakauppa (kuva 1989): valkoinen klinkkerijulkisivu, näyteikkunat.
-	233176822: {"col": Color(0.92, 0.92, 0.89), "kind": BRICK, "levels": 3, "flat": true, "shop": true, "awn": -1},
-	# Kauppakatu 26, Wuoren naapuri luoteeseen (kuvat 1989): okrankeltainen 2-kerroksinen, ruskeat ikkunanpuitteet,
-	# punavalkoiset markiisit. Pohja on OSM:n nykyinen (talo on voinut vaihtua).
-	37901712: {"col": Color(0.86, 0.72, 0.42), "kind": PLASTER, "levels": 2, "flat": true, "shop": true, "awn": 1, "awn_y": 2.85},
+	# Kauppakatu 24, Wuoren kirjakauppa (kuva 1989): valkoinen klinkkerijulkisivu, näyteikkunat, 2 kerrosta (laser 7–8 m;
+	# Koivukoskenkadun kulman Texman-talo on oma osansa -241).
+	233176822: {"col": Color(0.92, 0.92, 0.89), "kind": BRICK, "levels": 2, "flat": true, "shop": true, "awn": -1},
+	# Kauppakatu 26:n Kauppakadun siipi (kuvat Suutari ja Wuori 1989, laser 2011–2020 13 m): valkoinen 4-kerroksinen
+	# nauhaikkunatalo, tasakatto, katutasossa Instrumentarium. Keltainen Suutari-talo oli sen ja Wuoren välissä (-26).
+	37901712: {"col": Color(0.95, 0.95, 0.9), "kind": CONCRETE, "levels": 4, "flat": true, "shop": true, "awn": -1},
 	# Anttila, Kauppakatu 5 (Heps 1978 -> Anttila -2016; kuvat 2008 ja 2014): 2 kerrosta, harmaa metallikasetti,
 	# katutasossa lasinauha.
 	232553552: {"col": Color(0.82, 0.84, 0.86), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1},
@@ -82,6 +83,20 @@ const BUILDING_LOOKS := {
 	-30: {"col": Color(0.86, 0.86, 0.84), "kind": BOARD, "levels": 1, "flat": true, "shop": true, "awn": -1, "liput": 10},
 	# Pääkirjasto, Seminaarinkatu 15 (Seppo Valjus Ky 1985; kajaani.fi, Commons 2020): hiekanvärinen puhtaaksimuurattu tiili.
 	121529266: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK},
+	# 90-luvun pohjat 2026 (tools/kartta/kajaani.py SPLITS ja kajaani_puretut.py GAPS, docs/pelin-sisalto.md):
+	# Kauppakatu 26:n ja Wuoren välinen keltainen 2-kerroksinen liiketalo (kuvat Suutari ja Wuoren kirjakauppa 1989,
+	# purettu 1989–2001): okrankeltainen rappaus, ruskeat puitteet, punavalkoinen markiisi; kaakkoispäässä kapea kerma
+	# osa (Pekka Pietarin tori), vihreä Millatuulia-markiisi.
+	-26: {"col": Color(0.86, 0.72, 0.42), "kind": PLASTER, "levels": 2, "flat": true, "shop": true, "awn": 1, "awn_y": 2.85},
+	-126: {"col": Color(0.9, 0.86, 0.78), "kind": PLASTER, "levels": 2, "flat": true, "shop": true, "awn": 2, "awn_y": 2.85},
+	# Texman, Kauppakadun ja Koivukoskenkadun kulma (kuvat Wuoren kirjakauppa ja Valjus 1989, laser aumakatto 9–11 m):
+	# ruskeanbeige tiili, katutasossa sinivalkoiset markiisit. Kattomuoto laserista (ei "flat").
+	-241: {"col": Color(0.62, 0.5, 0.38), "kind": BRICK, "levels": 3, "shop": true, "awn": 3, "awn_y": 2.85},
+	# Suomen Yhdyspankki (kuva 1989, laser 14,4 m): katutaso ja 4 lasikerrosta, tummat rintapellit ja leveät ikkunat
+	# (päätyseinän valkoinen SYP-kenttä on kylttinä).
+	-201: {"col": Color(0.25, 0.27, 0.27), "kind": CONCRETE, "levels": 5, "flat": true, "shop": true, "awn": -1},
+	# City Bingo Lönnrotinkadun kulmassa (kuva 1989, laser 8 m): 2 kerrosta, yläkerrassa korkeat ikkunat.
+	-202: {"col": Color(0.72, 0.7, 0.66), "kind": CONCRETE, "levels": 2, "flat": true, "shop": true, "awn": -1},
 }
 ## Julkisivun kyltit (OSM-tunniste -> lista): {"text", "bg", "fg", "style": "lauta" (oven tai näyteikkunoiden yllä),
 ## "pysty" (seinästä ulkoneva pystykyltti) tai "katto" (iso kyltti räystäällä), "katu": seinä, jonka edessä on tämä
@@ -99,12 +114,11 @@ const FACADE_SIGNS := {
 		{"text": "ROSIS CLUB", "bg": Color(0.06, 0.06, 0.07), "fg": Color(0.97, 0.97, 0.97), "katu": "Kauppakatu", "x": -2.0, "y": 6.75, "koko": 0.4, "font": 80},
 	],
 	233176822: [{"text": "WUOREN KIRJAKAUPPA", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "y": 3.0, "koko": 0.6, "font": 120}],
-	# Kauppakatu 26 (kuvat 1989): pystykyltti SUUTARI, otsalaudat SUUTARI-ESKO ja KIOSKI · GRILLI, Matto-Pekan kyltti.
+	# Kauppakatu 26 (kuva Suutari 1989): INSTRUMENTARIUM-optiikan punaiset kirjaimet otsassa talon kaakkoispäässä.
+	# Suutari-talon kyltit ovat sen naapurissa (-26).
 	37901712: [
-		{"text": "SUUTARI", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "style": "pysty", "katu": "Kauppakatu", "x": 6.0},
-		{"text": "SUUTARI-ESKO", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "x": 3.0, "y": 3.72, "koko": 0.5, "font": 80},
-		{"text": "KIOSKI · GRILLI", "bg": Color(0.78, 0.1, 0.1), "fg": Color(0.98, 0.98, 0.98), "katu": "Kauppakatu", "x": -5.0, "y": 3.72, "koko": 0.5, "font": 80},
-		{"text": "MATTO-PEKKA", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.78, 0.1, 0.1), "katu": "Kauppakatu", "x": -6.0, "y": 6.55, "koko": 0.3, "font": 50},
+		{"text": "INSTRUMENTARIUM", "bg": Color(0.95, 0.95, 0.93), "fg": Color(0.8, 0.12, 0.12), "katu": "Kauppakatu", "x": -12.0, "y": 3.4,
+			"koko": 0.45, "font": 90},
 	],
 	# Anttila (kuvat 2008–2014): punaiset ANTTILA-kirjaimet torin puolella, A-logo katolla. 90-luvun kyltin asu arvio.
 	232553552: [
@@ -125,6 +139,33 @@ const FACADE_SIGNS := {
 	# Domino kellarissa: kyltti kellarin oven yllä Kauppakadun puolella (oven paikka arvio).
 	-30: [{"text": "DOMINO", "bg": Color(0.08, 0.08, 0.1), "fg": Color(0.98, 0.85, 0.35), "katu": "Kauppakatu", "x": 6.0, "y": 2.9,
 		"koko": 0.5, "font": 100}],
+	# 90-luvun pohjat 2026: kyltit 1989 kuvien mukaan (paikat kuvista, x kaakosta luoteeseen kasvaa).
+	# Suutari-talo (kuva Suutari 1989): VAPO-pystykyltti yläkerrassa kaakkoispäässä, Matto-Pekan kiekko ja grilli,
+	# kioskin markiisi, Suutari-Eskon ikkuna ja SUUTARI-pystykyltti luoteispäässä.
+	-26: [
+		{"text": "SUUTARI", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "style": "pysty", "katu": "Kauppakatu", "x": 4.6, "y": 4.3},
+		{"text": "VAPO", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.1, 0.5, 0.25), "style": "pysty", "katu": "Kauppakatu", "x": -5.4, "y": 6.0},
+		{"text": "SUUTARI-ESKO", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "x": 2.0, "y": 3.72, "koko": 0.5, "font": 80},
+		{"text": "KIOSKI · GRILLI", "bg": Color(0.78, 0.1, 0.1), "fg": Color(0.98, 0.98, 0.98), "katu": "Kauppakatu", "x": -3.2, "y": 3.72, "koko": 0.5, "font": 80},
+		{"text": "MATTO-PEKKA", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.78, 0.1, 0.1), "katu": "Kauppakatu", "x": -2.4, "y": 4.75, "koko": 0.3, "font": 50},
+	],
+	-126: [{"text": "PEKKA\nPIETARIN TORI", "bg": Color(0.95, 0.95, 0.93), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "y": 4.3, "koko": 0.3,
+		"font": 56}],
+	-241: [{"text": "TEXMAN", "bg": Color(0.15, 0.3, 0.65), "fg": Color(0.97, 0.97, 0.97), "style": "pysty", "katu": "Kauppakatu", "x": 6.0, "y": 6.0}],
+	# Yhdyspankki 1989: YHDYSPANKKI-pystykyltti päätyseinän kulmassa ja kirjaimet otsassa, kultainen SYP valkoisella
+	# päätyseinällä City Bingon katon yllä (Lönnrotinkadun puoli).
+	-201: [
+		{"text": "YHDYSPANKKI", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.1, 0.5, 0.25), "style": "pysty", "katu": "Kauppakatu", "x": -11.8, "y": 7.5},
+		{"text": "YHDYSPANKKI", "bg": Color(0.75, 0.75, 0.73), "fg": Color(0.15, 0.15, 0.15), "katu": "Kauppakatu", "x": -3.0, "y": 3.3, "koko": 0.45, "font": 90},
+		{"text": "SYP", "bg": Color(0.93, 0.93, 0.89), "fg": Color(0.72, 0.58, 0.25), "katu": "Lönnrotinkatu", "x": 5.5, "y": 12.0, "koko": 0.9,
+			"font": 170},
+	],
+	# City Bingo 1989: sininen CITY BINGO -pystykyltti ja keltainen BINGO oven pielessä Lönnrotinkadun kulman puolella.
+	-202: [
+		{"text": "CITY BINGO", "bg": Color(0.2, 0.3, 0.7), "fg": Color(0.97, 0.97, 0.97), "style": "pysty", "katu": "Kauppakatu", "x": -4.6, "y": 4.6},
+		{"text": "B\nI\nN\nG\nO", "bg": Color(0.95, 0.8, 0.15), "fg": Color(0.15, 0.2, 0.6), "katu": "Kauppakatu", "x": -3.4, "y": 1.7, "koko": 0.2,
+			"font": 40},
+	],
 }
 const POI_SIGNS := {
 	"Kajaanin kaupunginteatteri": ["KAJAANIN KAUPUNGINTEATTERI", Color(0.12, 0.12, 0.14), Color(0.95, 0.8, 0.3)],

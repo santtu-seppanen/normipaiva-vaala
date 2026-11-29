@@ -167,12 +167,19 @@ kartta.json. Ajo (Python 3, numpy, pillow, tifffile, imagecodecs):
    <kansio>` purkuja edeltävästä laserista (Kajaani 2016: `.../laser/automaattinen/2016/20160009_MML_Kajaani_Finavia_kesa/1/
    Q5223C3.laz`) -> `puretut.json` (pohja suorakulmaisena monikulmiona, kaksi korkeustasoa omiksi osikseen); vaihe 4
    lukee sen ja laskee korkeudet ja katot `--laser-vanha`-kansiosta. Tontit `SITES`: nykyinen OSM-kohde rajaa haun,
-   pystyssä olevat talot pois; purun jälkeiset parkit `DROP_PARKINGS`.
+   pystyssä olevat talot (paitsi `DROP_BUILDINGS` ja tontin oma nykyinen talo) pois; `"pohja": "osm"`, kun vanha talo
+   täytti nykyisen OSM-pohjan (tarkistettu tiheämmästä 2011 laserista). Purun jälkeiset parkit `DROP_PARKINGS`.
+   Ennen vanhinta laseria puretut (`GAPS`): pohja naapuritalojen OSM-kulmasolmuista ja päätyseinistä, syvyys Kajaanin
+   WMS:n ilmakuvasta 1987, räystään korkeus 1989 kuvista (`"laser": "ei"`, `"korkeus"`); osat kadun suunnassa.
+   Kajaani.py jakaa nykyisen OSM-pohjan 90-luvun taloiksi taulukolla `SPLITS` (shapely): suorakaiteet seinän kehyksessä
+   (s pitkin seinää OSM-solmusta a solmuun b, t sisään), jakopaikat vanhan laserin korkeusprofiileista. Jaetut osat
+   ja puretut talot saavat negatiivisen tunnisteen (`kajaani.gd` `BUILDING_LOOKS`, `FACADE_SIGNS`).
 6. Puut: `python3 tools/kartta/kajaani_puut.py --lehdet <kansio> --laser <laz-kansio> --cache <välimuisti>` (vaiheen 4
    jälkeen; riippuvuudet `tools/kartta/requirements.txt`). Tuotos `puut.bin` (ONP3, `scripts/forest.gd`): latvusmallin
    valtapuut ja metsissä aukkojen täydennys `tarkka.py`:n tapaan, lajit VMI 2023:sta (haetaan Funetista välimuistiin),
-   pihapuille ilman VMI-tietoa koivuvaltainen jakauma. Talot (1,5 m levennettynä), kadut, parkit, aukiot, laiturit,
-   rata ja vedet rajataan pois.
+   pihapuille ilman VMI-tietoa koivuvaltainen jakauma. Talot (1,5 m levennettynä), pudotetut 90-luvun jälkeiset talot
+   (`kartta.json` `dropped`: laserissa niiden katto näyttäisi puulta), kadut, parkit, aukiot, laiturit, rata ja vedet
+   rajataan pois, ja kaduilta `KATUTILA_90S` (kävelykatujen 1998–2015 istutukset) koko katutila seinästä seinään.
 7. Kattojen värit: `python3 tools/kartta/kajaani_katot.py --orto <2023-lehdet> --orto-vanha <2015-lehdet>` MML:n
    värillisestä ortokuvasta (`.../orto/etrs-tm35fin/mara_v_25000_50/2023/Q52/02m/1/<lehti>.jp2`, lehdet Q5214D, Q5214F,
    Q5223C, Q5223E; puretuille taloille 2015) -> `katot.json`. Katon kallistussiirtymä ja kuvan utu korjataan (ks.
@@ -182,6 +189,19 @@ Tuotos: `maasto.bin` (4 m ruudukko: maanpinta, vedenpinta ja maankäyttö; vesir
 vedenpinta mallin tasoitetusta pinnasta, joten Ämmäkosken ja Koivukosken portaat ovat oikein), `kartta.json` (tiet,
 radat, rakennukset, laiturit, parkit, aukiot ja kauppatori (`squares`, `market`), aidat, puut, nimetyt paikat ja pois jätetyt) ja `kartta.png` (tutka ja
 paperikartta, 1 px = 1 m). 90-luvun tila: `DROP_BUILDINGS` (OSM-tunniste: syy) ja `start_date` >= 2000 pois.
+
+90-luvun pohjien tarkistusaineisto (2026; ei leivonnan syötettä, vain päätösten pohjana, luvut kirjattu koodin
+kommentteihin):
+- MML:n laserkeilaus 2011 (`.../laser/automaattinen/2011/20110025_BLOM_kajaani_pohj/1/Q5223C3.laz`, 1,4 p/m², kartan
+  luoteisneljännes x < 166, z < -261) ja 2016 (vaihe 5): talot, jotka puuttuvat 2011 aineistosta mutta ovat 2020
+  aineistossa, ja talot, joita 2020 aineistossa ei ole lainkaan (kaikki kaiut, yli 2,5 m:n pintaa alle 2 % pohjasta),
+  ovat 90-luvun jälkeisiä (`DROP_BUILDINGS`). Korkeusprofiilit seinien suuntaan (`SPLITS`, Valjuksen kortteli,
+  Kauppakatu 24 ja 26).
+- Kajaanin kaupungin WMS (`https://kartta.kajaani.fi/TeklaOGCWeb/WMS.ashx`, EPSG:3067, tasot "Ilmakuva 1974",
+  "Ilmakuva 1987" ja "Ilmakuva 2001 keskusta"; 2001 ei kata Onnelaa eikä varuskuntaa): talo 1987 ja pysäköinti 2001
+  = purettu 1987–2001 (Kauppakatu 26:n aukko, Kauppakatu 38:n vanha talo), pysäköinti 2001 = myöhempi talo (BioRex).
+- Wikimedia Commonsin kuvat 1989 (Kospo75: Suutari, Wuoren kirjakauppa, Yhdyspankki, Hotelli Valjus): talojen
+  järjestys, kerrosluvut, värit ja kyltit.
 Vanha linja-autoasema (purettu 2018) ei ole OSM:ssä: `bus_station()` laskee hallin pohjan (rakennus `-17`,
 `bus_station`) ja asfalttipihan (`parkings`, `"bus": 1`) Sammonkadun vinosta osuudesta ja tasoittaa pihan maaston
 korkeusmallin uudisrakennuskaivannon yli sovitettuun tasoon.

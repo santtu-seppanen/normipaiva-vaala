@@ -8,6 +8,9 @@ monikulmiona talon oman kehyksen (pienin suorakaide) 1 m ruudukossa; selvästi k
 Räystäs, harja ja kattotyyppi: tools/kartta/kajaani.py laser_heights samoista pisteistä (kajaani.py tekee sen leivottaessa,
 kun --laser-vanha annetaan).
 
+Ennen vanhinta laserkeilausta (2011) puretut talot (GAPS): pohja naapuritalojen OSM-solmuista (aukko kahden talon
+päätyseinien välissä, syvyys Kajaanin WMS:n ilmakuvasta 1987) ja räystään korkeus vuoden 1989 kuvista ("laser": "ei").
+
 Ajo: python3 tools/kartta/kajaani_puretut.py --osm kajaani.osm --laser-vanha <kansio, jossa 2016 .laz-ruudut>
 """
 import argparse
@@ -32,8 +35,26 @@ RES = 0.5
 SITES = [
     {"osm": 37896116, "grow": 4.0, "id": -7, "name": "Pekka Heikkisen leipomo", "addr": "Välikatu 7", "hmin": 3.0,
      "hmax": 14.0, "src": "1940-luvun lopun leipomo, paloi 23.5.2018, purettiin 2021 (Yle 2018, 2021, 2025)"},
-    {"osm": 953685013, "grow": 3.0, "id": -30, "name": "", "addr": "Kauppakatu 30", "hmin": 2.5, "hmax": 11.0,
+    {"osm": 953685013, "grow": 3.0, "id": -30, "name": "", "addr": "Kauppakatu 30", "hmin": 2.5, "hmax": 11.0, "type": "retail",
      "src": "1971 rakennettu liiketalo (myöhemmin S-market) Raatihuoneen vieressä, purettiin 2020 (Yle 2019, 2020)"},
+    # Raatihuoneentorin länsilaidan matala talo: laser 2011, 2016 ja 2020 4,5 m; OSM:n 7-kerroksinen asuintalo on
+    # rakennettu 2020 jälkeen (kajaani.py DROP_BUILDINGS). Ilmakuvissa 1987 ja 2001 sama matala talo, joka täyttää
+    # 2011 laserissa nykyisen OSM-pohjan (harvasta 2016 laserista jäljitetty pohja olisi rosoinen).
+    {"osm": 580159369, "grow": 1.5, "id": -369, "name": "", "addr": "Raatihuoneentori", "hmin": 2.0, "hmax": 7.5, "pohja": "osm",
+     "src": "matala liiketalo Kainuun Sanomien talon ja Pohjolankatu 35:n välissä, purettiin 2020-luvulla (laser 2011–2020)"},
+]
+# Aukot: talo kahden pystyssä olevan talon välissä, purettu ennen vanhinta laseria. Etukulmat ovat naapurien kadun
+# puoleiset kulmasolmut ("etu"), takakulmat naapurien päätyseinää pitkin ("paaty": solmu, jonka suuntaan) syvyyden
+# päässä. Osat ("osat": leveys m ensimmäisen naapurin päästä, tunniste, nimi) jakavat aukon kadun suunnassa.
+GAPS = [
+    # Kauppakatu 26:n ja Wuoren (Kauppakatu 24) välinen 2-kerroksinen keltainen liiketalo (kuvat Suutari ja Wuoren
+    # kirjakauppa 1989: VAPO, Matto-Pekka, kioski-grilli, Suutari-Esko; kaakkoispäässä kapea kerma osa, jossa
+    # Pekka Pietarin tori ja Millatuulia-markiisi). Ilmakuva 1987: katto ulottuu 37901712:n siiven syvyyteen (15,5 m);
+    # ilmakuva 2001 ja laser 2011–2020: pysäköinnin ajoaukko. Purettiin 1989–2001. Räystäs 7,5 m (kuva: 2 kerrosta ja
+    # otsa, hieman Wuoren 8,3 m:n räystästä matalampi).
+    {"etu": (2415292352, 444825331), "paaty": (2415292340, 444825332), "syvyys": 15.5, "korkeus": 7.5,
+     "addr": "Kauppakatu 26", "osat": [(3.0, -126, "Pekka Pietarin tori"), (None, -26, "")],
+     "src": "2-kerroksinen liiketalo Wuoren ja STS-pankin välissä (kuvat 1989), purettiin 1989–2001 (ilmakuvat 1987, 2001)"},
 ]
 
 
@@ -46,6 +67,42 @@ def osm_way(path, wid):
         elif el.tag == "way" and el.get("id") == str(wid):
             nd = [r.get("ref") for r in el.iter("nd")]
     return [nodes[r] for r in nd] if nd else None
+
+
+def osm_nodes(path, ids):
+    import xml.etree.ElementTree as ET
+    want, out = {str(i) for i in ids}, {}
+    for ev, el in ET.iterparse(path, events=("end",)):
+        if el.tag == "node" and el.get("id") in want:
+            out[int(el.get("id"))] = K.local(float(el.get("lat")), float(el.get("lon")))
+    return out
+
+
+def gap_buildings(osm):
+    """GAPS: aukon pohja naapurien kulmasolmuista, osat kadun suunnassa."""
+    out = []
+    for gp in GAPS:
+        nd = osm_nodes(osm, list(gp["etu"]) + list(gp["paaty"]))
+        p1, p2 = np.array(nd[gp["etu"][0]]), np.array(nd[gp["etu"][1]])
+        e1 = np.array(nd[gp["paaty"][0]]) - p1
+        e2 = np.array(nd[gp["paaty"][1]]) - p2
+        p4 = p1 + e1 / np.linalg.norm(e1) * gp["syvyys"]
+        p3 = p2 + e2 / np.linalg.norm(e2) * gp["syvyys"]
+        f, b = (p2 - p1) / np.linalg.norm(p2 - p1), (p3 - p4) / np.linalg.norm(p3 - p4)
+        s = 0.0
+        for w, bid, name in gp["osat"]:
+            s1 = float(np.linalg.norm(p2 - p1)) if w is None else s + w
+            sb = s / np.linalg.norm(p2 - p1) * np.linalg.norm(p3 - p4)
+            sb1 = s1 / np.linalg.norm(p2 - p1) * np.linalg.norm(p3 - p4)
+            poly = [p1 + f * s, p1 + f * s1, p4 + b * sb1, p4 + b * sb]
+            a2 = sum(poly[k][0] * poly[(k + 1) % 4][1] - poly[(k + 1) % 4][0] * poly[k][1] for k in range(4))
+            if a2 < 0:
+                poly = poly[::-1]
+            out.append({"id": bid, "name": name, "addr": gp["addr"], "pts": [[round(float(q[0]), 1), round(float(q[1]), 1)] for q in poly],
+                        "src": gp["src"], "laser": "ei", "korkeus": gp["korkeus"]})
+            print("%s %s: aukosta %.1f m leveä, %.0f m2" % (gp["addr"], name or bid, s1 - s, abs(a2) / 2.0))
+            s = s1
+    return out
 
 
 def trace(mask):
@@ -151,7 +208,9 @@ def main():
                              np.asarray(las.number_of_returns)], 1))
     allp = np.concatenate(pts)
     data = json.load(open(os.path.join(os.path.dirname(OUT), "kartta.json")))
-    standing = [bd for bd in data["buildings"] if int(bd["id"]) > 0]
+    # Pystyssä olevat: kartan OSM-talot paitsi 90-luvun jälkeiset (DROP_BUILDINGS) ja tontin oma nykyinen talo.
+    standing = [bd for bd in data["buildings"] if int(bd["id"]) > 0 and int(bd["id"]) not in K.DROP_BUILDINGS
+                and int(bd["id"]) not in [s["osm"] for s in SITES]]
     out = []
     for s in SITES:
         site = osm_way(a.osm, s["osm"])
@@ -186,6 +245,19 @@ def main():
         for bd in standing:
             if any(x0 < q[0] < x1 and z0 < q[1] < z1 for q in bd["pts"]):
                 sd.polygon([((q[0] - x0) / RES, (q[1] - z0) / RES) for q in bd["pts"]], fill=1)
+        if s.get("pohja") == "osm":
+            # Vanha talo täytti nykyisen OSM-pohjan (tarkistettu tiheämmästä 2011 laserista): pohja OSM:stä, korkeus
+            # laserista (kajaani.py laser_heights).
+            own = np.array(img) > 0
+            hv = top[own & (top > s["hmin"]) & (top < s["hmax"])]
+            poly = [[round(float(q[0]), 1), round(float(q[1]), 1)] for q in site[:-1]]
+            a2 = sum(poly[k][0] * poly[(k + 1) % len(poly)][1] - poly[(k + 1) % len(poly)][0] * poly[k][1] for k in range(len(poly)))
+            out.append({"id": s["id"], "name": s["name"], "addr": s["addr"], "type": s.get("type", "yes"), "osm_site": s["osm"],
+                        "pts": poly if a2 > 0 else poly[::-1], "src": s["src"],
+                        "h50": round(float(np.percentile(hv, 50)), 1), "h90": round(float(np.percentile(hv, 90)), 1)})
+            print("%s: OSM-pohja, %d kulmaa, %.0f m2, korkeus p50 %.1f p90 %.1f m" % (s["addr"], len(poly), abs(a2) / 2.0,
+                                                                                  np.percentile(hv, 50), np.percentile(hv, 90)))
+            continue
         bm = (top > s["hmin"]) & (top < s["hmax"]) & inside & ~ndimage.binary_dilation(np.array(stand) > 0, iterations=1)
         bm = ndimage.binary_opening(ndimage.binary_closing(bm, iterations=2), iterations=2)
         lab, n = ndimage.label(bm)
@@ -220,11 +292,13 @@ def main():
             poly, ar = res
             hv = top[pc]
             out.append({"id": s["id"] - k * 100, "name": s["name"] + suffix if s["name"] else "", "addr": s["addr"],
-                        "osm_site": s["osm"], "pts": poly, "src": s["src"],
+                        "type": s.get("type", "yes"), "osm_site": s["osm"], "pts": poly, "src": s["src"],
                         "h50": round(float(np.percentile(hv, 50)), 1), "h90": round(float(np.percentile(hv, 90)), 1)})
             print("%s%s: %d kulmaa, %.0f m2, korkeus p50 %.1f p90 %.1f m" % (s["addr"], suffix, len(poly), ar,
                                                                            np.percentile(hv, 50), np.percentile(hv, 90)))
-    json.dump({"source": "MML laserkeilaus 2016 (CC BY 4.0), %s" % ", ".join(os.path.basename(f) for f in files),
+    out += gap_buildings(a.osm)
+    json.dump({"source": "MML laserkeilaus 2016 (CC BY 4.0), %s; aukot: OSM-naapurit, Kajaanin WMS ilmakuva 1987 ja "
+                         "Commons-kuvat 1989" % ", ".join(os.path.basename(f) for f in files),
                "buildings": out}, open(OUT, "w"), ensure_ascii=False, indent=1)
     print("kirjoitettu", os.path.relpath(OUT))
 

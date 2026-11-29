@@ -2,8 +2,9 @@
 
 Kajaani on 1:1 ilman tiivistyksiä: kehyksen origo on Kajaanin rautatieaseman (OSM 157295018) keskellä, x itään,
 z etelään, metreinä (lon x 111 320 x cos(lat0), lat x 111 320 kuten mökin kartta.json). 90-luvun tila: OSM:n
-nykyisistä kohteista pudotetaan vuoden 1999 jälkeen rakennetut (DROP_*-taulukot ja start_date), ks.
-docs/pelin-sisalto.md "Kajaani".
+nykyisistä kohteista pudotetaan vuoden 1999 jälkeen rakennetut (DROP_*-taulukot ja start_date), useamman 90-luvun
+talon OSM-pohjat jaetaan (SPLITS) ja puretut palautetaan (puretut.json, kajaani_puretut.py), ks. docs/pelin-sisalto.md
+"Kajaani".
 
 Lähteet (ks. LUEMINUT.md):
 - OSM-ote https://api.openstreetmap.org/api/0.6/map?bbox=27.712,64.214,27.756,64.234 (--osm) sekä vesialueiden
@@ -17,7 +18,7 @@ Tuotos:
 - kartta.json: tiet, radat, rakennukset, laiturit, parkit, kävelyalueet, puut, nimetyt paikat ja leikkiala.
 
 Ajo: python3 tools/kartta/kajaani.py --lehdet <kansio> --osm <kajaani.osm> --osm-lisa <rel_444013.osm> <rel_18103441.osm>
-Riippuvuudet: numpy, pillow, tifffile, imagecodecs (requirements.txt).
+Riippuvuudet: numpy, pillow, tifffile, imagecodecs, shapely (talojaot SPLITS; requirements.txt).
 """
 import argparse
 import json
@@ -54,6 +55,57 @@ DROP_BUILDINGS = {
     121260113: "ABC-katos (Veturitie 1), 2000-luku",
     1109034010: "Sammonkaaren kerrostalo (Sammonkatu 14), 2020-luku: 90-luvulla linja-autoasema",
     826153646: "Sammonkaaren pikkurakennus (Sammonkatu 14), 2020-luku: 90-luvulla linja-autoaseman piha",
+    # 90-luvun pohjat 2026: vuosi lähteestä (KAKE = Kajaanin kulttuuriympäristöselvitys 2017, rakennusvuosiluettelo),
+    # tai vanhoista laserkeilauksista (MML 2011 ruutu Q5223C3 ja 2020 kaikki ruudut: talon pohjassa ei ole
+    # yli 2,5 m:n pintaa) ja Kajaanin WMS:n ilmakuvista 1987 ja 2001.
+    580159368: "BioRex (Kauppakatu 38), avattu 2004 (fi.wikipedia Bio Rex; KAKE H8 2011); ilmakuva 2001: pysäköinti",
+    580159369: "7-kerroksinen asuintalo (OSM), 2020-luku: laser 2011 ja 2020 vain 4,5 m (vanha matala talo -369)",
+    243279760: "Pohjolankatu 37, 6-kerroksinen, 2010-luku: laser 2011 ei taloa (2020 22 m); ilmakuvat 1987 ja 2001: parkki",
+    1339100488: "Kaukametsän musiikkiopisto (Koskikatu 2), 1998 (KAKE H5); peli on vuosilta 1990–97",
+    1323522356: "Kajaanin paloasema (Vimpelinlaakso), rakennettu 2023–24 (Yle 2023); laser 2020: tyhjä kenttä",
+    1544521856: "paloaseman ja kaupungin varikon talo, 2023–24 (Yle 2023); laser 2020 ja ilmakuva 1987: ei taloa",
+    1544521857: "paloaseman ja kaupungin varikon talo, 2023–24 (Yle 2023); laser 2020: vain puita",
+    1544521858: "paloaseman ja kaupungin varikon talo, 2023–24 (Yle 2023); laser 2020 ja ilmakuva 1987: ei taloa",
+    824870998: "uusi Kainuun keskussairaala (Sotkamontie 13), valmistui 2021; ilmakuva 1987: metsää",
+    532271568: "Ilmarintie 2a: laser 2011 ei taloa, 2020 on (rakennettu 2011–2020)",
+    1058223485: "Ilmarintie 4: laser 2011 ei taloa, 2020 on (rakennettu 2011–2020)",
+    828528696: "Jauhokalliontien talo: laser 2011 ei taloa, 2020 on (rakennettu 2011–2020)",
+    708515472: "Suksikatu 1 (omakotitalo): laser 2011 ei taloa, 2020 on (rakennettu 2011–2020)",
+    1544521015: "Kauppakatu 23–25:n pihatalo: laser 2011 ei taloa, 2020 on (rakennettu 2011–2020)",
+    1420091753: "pikkurakennus Kauppakatu 26:n ja Wuoren välisessä aukossa: 90-luvulla paikalla talo -26 (puretut.json)",
+    1375620169: "McDonald's (Kasarminkatu 2b): laser 2020 ei taloa (rakennettu 2020 jälkeen)",
+    1375620170: "Kasarminkatu 2b:n pikkutalo: laser 2020 ei taloa (rakennettu 2020 jälkeen)",
+    1423090184: "Ainonkatu 6: laser 2020 ei taloa (rakennettu 2020 jälkeen)",
+    1544515949: "Ainonkadun asuintalo: laser 2020 ei taloa (rakennettu 2020 jälkeen)",
+    825143759: "Savonkatu 10: laser 2020 ei taloa (rakennettu 2020 jälkeen)",
+    1544521874: "Sotkamontien liiketalo: laser 2020 ei taloa (rakennettu 2020 jälkeen)",
+    1544521855: "laser 2020 ei taloa (rakennettu 2020 jälkeen)",
+    828763328: "Kivitie 16: laser 2020 ei taloa (rakennettu 2020 jälkeen)",
+    828763381: "Kivitien talo: laser 2020 ei taloa (rakennettu 2020 jälkeen)",
+}
+# 90-luvun talojaot (OSM-tunniste: seinä ja osat): nykyinen OSM-pohja kattaa useamman 90-luvun talon (1989 kuvat ja
+# laserkeilaukset 2011, 2016 ja 2020: eri korkeudet, julkisivun porras). Osa on pohjan ja suorakaiteiden leikkaus;
+# suorakaide (s0, s1, t0, t1) on seinän kehyksessä: s metreinä seinää pitkin OSM-solmusta "a" solmuun "b", t metreinä
+# talon sisään. Osat leikataan järjestyksessä (myöhempi ei mene aiemman päälle), loppu jää OSM-tunnisteelle.
+SPLITS = {
+    # Kauppakatu 20 (Valjus): Koivukoskenkadun kulmasta s 0–71 hotelli 14,5–15 m (julkisivun porras OSM:ssä s 71),
+    # s 72–97 Suomen Yhdyspankki 12,8–15,7 m (syvyys s 72–85 12 m, s 85–97 24 m), s 97–109 City Bingo 8 m
+    # (syvyys 22 m) ja Lönnrotinkadun siipi 11,4 m (laser 2011; kuva Yhdyspankki 1989: Bingo, SYP ja Valjus rivissä).
+    706391238: {"a": 6637674751, "b": 6637674756, "osat": [
+        {"id": -201, "name": "Suomen Yhdyspankki", "rect": [(71.5, 85.0, -5.0, 12.5), (85.0, 97.0, -5.0, 24.5)]},
+        {"id": -202, "name": "City Bingo", "rect": [(97.0, 130.0, -5.0, 22.5)]},
+        {"id": -203, "name": "", "rect": [(88.0, 130.0, 22.5, 70.0)]},
+    ]},
+    # Kauppakatu 24: Koivukoskenkadun kulman Texman-talo s 0–17,5 ja syvyys 14,5 m, aumakatto 9–11 m (laser 2011–2020;
+    # kuvat Wuoren kirjakauppa ja Hotelli Valjus 1989, ilmakuva 2001: tiilikatto). Wuoren osa 7–8 m jää OSM-tunnisteelle.
+    233176822: {"a": 2415292337, "b": 2415292352, "osat": [
+        {"id": -241, "name": "Texman", "rect": [(-5.0, 17.5, -5.0, 14.5)]},
+    ]},
+    # Kauppakatu 26: Kauppakadun siipi (Kirkkokadun kulmasta s 3,5–38, syvyys 15,5 m) on 13 m eli 1989 kuvien valkoinen
+    # 4-kerroksinen nauhaikkunatalo (laser 2011–2020); kulman 3,5 m ja Kirkkokadun siipi ovat 4–7 m (osa -261).
+    37901712: {"a": 444825326, "b": 444825331, "osat": [
+        {"id": -261, "name": "", "rect": [(-60.0, 3.5, -10.0, 200.0), (3.5, 100.0, 15.5, 200.0)]},
+    ]},
 }
 # Purkujen jälkeen tehdyt parkit (OSM-tunniste: syy); talot palautetaan puretut.json:sta (kajaani_puretut.py).
 DROP_PARKINGS = {
@@ -66,6 +118,8 @@ DROP_PARKINGS = {
 PEDESTRIAN_90S = {22990642: "Kauppakatu", 706819935: "Kauppakatu", 22990644: "Linnankatu", 706819934: "Linnankatu"}
 SQUARE_TO_PARKING = {41674483: "Raatihuoneentori"}
 DROP_WAYS_90S = {706819932, 706819933}  # Raatihuoneentorin 2000-luvun kävelypolut
+# Kauppakatu 26:n ja Wuoren välisen aukon piha-ajo ja polku: aukossa oli 90-luvulla talo (puretut.json -26, -126).
+DROP_WAYS_90S |= {233176823, 233176825}
 # Nimen osat, joiden rakennukset ovat 2000-luvulta (varmistettu lähteistä, ks. docs).
 DROP_NAMES = []
 
@@ -212,6 +266,76 @@ def bus_station(d):
 # tasakatto, harjakatto tai aumakatto ja harjan suunta (0 = ax, 1 = ay); "unknown", jos katto ei erotu (vain räystäs).
 LASER_RES = 0.5  # rasterin ruutu (m)
 LASER_MIN_PTS = 6
+
+
+def split_buildings(d, buildings):
+    """SPLITS: OSM-pohja osiin. Osa = pohja ∩ suorakaiteet seinän (a -> b) kehyksessä, miinus aiemmat osat; loppu jää
+    alkuperäiselle tunnisteelle. Kiertosuunta pysyy alkuperäisen pohjan mukaisena."""
+    from shapely.geometry import Polygon
+    from shapely.geometry.polygon import orient
+    from shapely.ops import unary_union
+
+    def biggest(g):
+        # Avaus suorin kulmin: leikkauksen alle 0,4 m:n suikaleet (pohjan pyöristys 0,1 m) pois.
+        g = g.buffer(-0.2, join_style=2).buffer(0.2, join_style=2)
+        gs = [g] if g.geom_type == "Polygon" else [q for q in getattr(g, "geoms", []) if q.geom_type == "Polygon"]
+        gs = sorted(gs, key=lambda q: -q.area)
+        for q in gs[1:]:
+            if q.area > 2.0:
+                print("talojako: %.0f m2 pala jää pois" % q.area)
+        return gs[0] if gs else None
+
+    def ring(g, orig):
+        # Alkuperäisen pohjan solmut, jotka ovat uuden reunan suoralla, palautetaan: seinäjako (ja sen mukana
+        # FACADE_SIGNS-kylttien paikka seinän keskeltä) pysyy ennallaan.
+        q = [tuple(p) for p in list(orient(g, sign).exterior.coords)[:-1]]
+        out_ = []
+        for k in range(len(q)):
+            a_, b_ = np.array(q[k]), np.array(q[(k + 1) % len(q)])
+            out_.append(q[k])
+            ab = b_ - a_
+            L2 = float(ab @ ab)
+            mids = []
+            for o_ in orig:
+                t_ = float((np.array(o_) - a_) @ ab) / L2 if L2 > 0 else 0.0
+                if 0.02 < t_ < 0.98 and np.linalg.norm(a_ + ab * t_ - np.array(o_)) < 0.08:
+                    mids.append((t_, tuple(o_)))
+            out_ += [m[1] for m in sorted(mids)]
+        return pl(out_)
+    out = []
+    for b in buildings:
+        sp = SPLITS.get(b["id"])
+        if sp is None:
+            out.append(b)
+            continue
+        a, c = d.node[str(sp["a"])], d.node[str(sp["b"])]
+        ln = math.hypot(c[0] - a[0], c[1] - a[1])
+        u = ((c[0] - a[0]) / ln, (c[1] - a[1]) / ln)
+        poly = Polygon(b["pts"]).buffer(0)
+        n = (-u[1], u[0])
+        if (poly.centroid.x - a[0]) * n[0] + (poly.centroid.y - a[1]) * n[1] < 0:
+            n = (u[1], -u[0])  # t kasvaa talon sisään
+
+        def rect(s0, s1, t0, t1):
+            return Polygon([(a[0] + u[0] * s + n[0] * t, a[1] + u[1] * s + n[1] * t) for s, t in ((s0, t0), (s1, t0), (s1, t1), (s0, t1))])
+        sign = 1.0 if area(b["pts"]) > 0 else -1.0
+        taken = None
+        for o in sp["osat"]:
+            g = poly.intersection(unary_union([rect(*q) for q in o["rect"]]))
+            if taken is not None:
+                g = g.difference(taken)
+            g = biggest(g)
+            if g is None or g.area < 4.0:
+                print("talojako %d: osa %d tyhjä" % (b["id"], o["id"]))
+                continue
+            g = g.simplify(0.05)
+            taken = g if taken is None else taken.union(g)
+            out.append(dict(b, id=o["id"], name=o["name"], pts=ring(g, b["pts"])))
+            print("talojako %d -> %d %s: %.0f m2" % (b["id"], o["id"], o["name"], g.area))
+        rest = biggest(poly.difference(taken)) if taken is not None else poly
+        b["pts"] = ring(rest.simplify(0.05), b["pts"])
+        out.append(b)
+    return out
 
 
 def obb(pts):
@@ -647,7 +771,7 @@ def main():
             if reason is None and any(s in name for s in DROP_NAMES):
                 reason = "nimi " + name
             if reason:
-                dropped.append([int(w["id"]), name, reason])
+                dropped.append([int(w["id"]), name, reason, pl(p[:-1])])  # pohja: kajaani_puut.py rajaa katon pois
                 continue
             lv = t.get("building:levels")
             try:
@@ -667,6 +791,8 @@ def main():
         buildings.append({"id": BUS_ID, "type": "bus_station", "name": "Linja-autoasema", "levels": 1, "height": 0.0,
                           "roof": "flat", "amenity": "bus_station", "shop": "", "addr": "Sammonkatu 14", "pts": pl(bus["hall"])})
         parkings.append({"id": BUS_ID, "bus": 1, "pts": pl(bus["yard"] + bus["yard"][:1])})
+    buildings = split_buildings(d, buildings)
+
     def ground_at(x, z):
         fx = min(max((x - x0) / CELL, 0.0), nx - 1.001)
         fz = min(max((z - z0) / CELL, 0.0), nz - 1.001)
@@ -676,15 +802,23 @@ def main():
     if a.laser:
         laser_heights(a.laser, [b for b in buildings if b["id"] != BUS_ID], (x0, z0, x1, z1), ground_at)
     # Puretut 90-luvun talot (tools/kartta/kajaani_puretut.py): pohja purkua edeltävästä laserista, korkeudet ja
-    # kattotyyppi samasta (--laser-vanha) kuten muilla taloilla.
+    # kattotyyppi samasta (--laser-vanha) kuten muilla taloilla. Ennen vanhinta laseria puretut ("laser": "ei", pohja
+    # ilmakuvasta 1987): räystäs kuvasta mitatusta korkeudesta ("korkeus" m maasta), tasakatto.
     pur = os.path.join(OUT, "puretut.json")
     if os.path.exists(pur):
-        restored = []
+        restored, old = [], []
         for r in json.load(open(pur))["buildings"]:
-            restored.append({"id": int(r["id"]), "type": "retail" if r["addr"] == "Kauppakatu 30" else "yes", "name": r["name"],
-                             "levels": 0, "height": 0.0, "roof": "", "amenity": "", "shop": "", "addr": r["addr"], "pts": r["pts"]})
+            rb = {"id": int(r["id"]), "type": r.get("type", "yes"), "name": r["name"], "levels": 0, "height": 0.0, "roof": "",
+                  "amenity": "", "shop": "", "addr": r["addr"], "pts": r["pts"]}
+            if r.get("laser", "vanha") == "ei":
+                g = min(ground_at(p[0], p[1]) for p in r["pts"])
+                rb.update({"ez": round(g + float(r["korkeus"]), 1), "rz": round(g + float(r["korkeus"]), 1), "lroof": "flat",
+                           "lridge": 0, "ln": 0})
+            else:
+                old.append(rb)
+            restored.append(rb)
         if a.laser_vanha:
-            laser_heights(a.laser_vanha, restored, (x0, z0, x1, z1), ground_at)
+            laser_heights(a.laser_vanha, old, (x0, z0, x1, z1), ground_at)
         buildings += restored
         print("puretut talot palautettu: %s" % ", ".join("%s %s" % (b["addr"], b.get("lroof", "")) for b in restored))
     # Puut ja nimetyt pisteet (nimiä ei näytetä peliin sellaisenaan: nykyiset liikkeet eivät ole 90-luvulta).
