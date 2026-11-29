@@ -201,7 +201,7 @@ func _run() -> void:
 			[173780333, "", 14.0, 3.0], [828268026, "", 26.0], [230941731, "SE", 32.0, 10.0], [230997611, "Kauppakatu", 26.0, 8.0],
 			[233174789, "Kauppakatu", 26.0, 9.0], [643078092, "Kauppakatu", 24.0], [643051581, "", 30.0, 8.0], [643051579, "", 24.0],
 			[232773030, "Linnankatu", 22.0], [232772371, "", 30.0, 8.0], [643092538, "", 26.0], [243285134, "Kalevankatu", 24.0],
-			[825128390, "", 24.0], [571430612, "Pohjolankatu", 22.0, 4.0], [-611, "Kauppakatu", 30.0, 5.0], [-611, "Kauppakatu", 40.0, 4.0, 26.0], [-126, "Kauppakatu", 12.0, 3.5], [344276331, "", 34.0, 8.0], [826195063, "", 30.0], [1339100487, "", 40.0, 9.0], [173780335, "", 26.0],
+			[825128390, "", 24.0], [571430612, "Pohjolankatu", 22.0, 4.0], [-611, "Kauppakatu", 30.0, 5.0], [-611, "Kauppakatu", 12.0, 2.0, 1.7, "_ovet"], [-611, "Kauppakatu", 40.0, 4.0, 26.0], [-126, "Kauppakatu", 12.0, 3.5], [344276331, "", 34.0, 8.0], [826195063, "", 30.0], [1339100487, "", 40.0, 9.0], [173780335, "", 26.0],
 			# katot ylhäältä (5. kenttä: kameran korkeus)
 			[643094591, "Asemakatu", 30.0, 0.0, 22.0], [643050656, "SE", 50.0, 6.0, 30.0], [1058190719, "NW", 50.0, 6.0, 30.0],
 			[643078092, "Kauppakatu", 30.0, 2.0, 20.0], [643051579, "", 30.0, 2.0, 20.0], [828268026, "", 30.0, 2.0, 22.0],
@@ -225,7 +225,7 @@ func _run() -> void:
 			cp = em + eo * dist + eo.orthogonal() * 4.0
 		var look: float = fe[3] if fe.size() > 3 else 5.0
 		var up: float = fe[4] if fe.size() > 4 else 2.5
-		shots.append(["julkisivu_%d%s" % [fid, "_ylhaalta" if fe.size() > 4 else ""], Vector3(cp.x, k.h(cp.x, cp.y) + up, cp.y),
+		shots.append(["julkisivu_%d%s" % [fid, str(fe[5]) if fe.size() > 5 else ("_ylhaalta" if fe.size() > 4 else "")], Vector3(cp.x, k.h(cp.x, cp.y) + up, cp.y),
 			Vector3(em.x, k.h(em.x, em.y) + look, em.y), 65.0])
 	# 90-luvun pohjat: Commonsin 1989 kuvien kuvakulmat (Suutari, Wuoren kirjakauppa, Yhdyspankki, Hotelli Valjus) ja
 	# SYP:n päätyseinä Lönnrotinkadulta: [nimi, kamera (x, z), katse (x, z), katseen korkeus, näkökenttä].

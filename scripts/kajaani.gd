@@ -123,7 +123,7 @@ const BUILDING_LOOKS := {
 	# kulmatorni kaartuvalla katolla ja korkealla tangolla (_build_teatteri_torni).
 	-611: {"col": Color(0.84, 0.82, 0.72), "kind": WOOD, "levels": 1, "flat": false, "hip": true, "korkeus": 6.8, "sokkeli": 1.3,
 		"rise": 4.0, "lape": 4.5, "roof": Color(0.48, 0.5, 0.5), "shop": false, "awn": -1, "frame": 0, "win": Vector2(1.35, 2.6),
-		"kuisti": {"katu": "Kauppakatu", "x": -10.0, "w": 8.5, "d": 0.6, "h": 6.8, "rise": 4.2}},
+		"ovet": false, "kuisti": {"katu": "Kauppakatu", "x": -10.0, "w": 8.5, "d": 0.6, "h": 6.8, "rise": 4.2, "ovi": false}},
 	643094591: {"col": Color(0.9, 0.85, 0.66), "kind": WOOD, "levels": 2, "flat": false, "hip": true, "rise": 4.0, "lape": 5.0,
 		"roof": Color(0.55, 0.57, 0.6), "shop": false, "awn": -1, "frame": 0},
 	# Kajaanin seminaarin päärakennus (1930), Seminaarinkatu 2: Kajaanin_seminaari_p__rakennus_20210421_01.jpg ja _20210623.jpg
@@ -313,7 +313,6 @@ const FACADE_SIGNS := {
 		"y": 4.4, "koko": 0.7, "font": 120}],
 }
 const POI_SIGNS := {
-	"Kajaanin kaupunginteatteri": ["KAJAANIN KAUPUNGINTEATTERI", Color(0.12, 0.12, 0.14), Color(0.95, 0.8, 0.3)],
 	"Hotel Kajanus": ["HOTELLI KAJANUS", Color(0.1, 0.2, 0.4), Color(1.0, 1.0, 1.0)],
 }
 signal exited(where: String)
@@ -2127,7 +2126,7 @@ func _build_buildings() -> void:
 		win = lk.get("win", win)
 		gap = float(lk.get("gap", gap))
 		_style = int(lk.get("frame", _style))
-		var door: Array = _door_for(pts, base + 0.25)
+		var door: Array = _door_for(pts, base + 0.25, bool(lk.get("ovet", true)))  # "ovet": false = omat ovet (teatteri)
 		var dm: Vector2 = door[0]
 		var dout: Vector2 = door[1]
 		var shop: bool = core and not house and levels >= 2 and type in ["yes", "commercial", "retail", "apartments", "office"] \
@@ -2495,7 +2494,8 @@ func _kuisti(pts: PackedVector2Array, base: float, spec: Dictionary, wall_col: C
 		(_doors_s[_door_style] as Array).append(Transform3D(Basis(Vector3.UP, yaw), Vector3(c.x, h(c.x, c.y), c.y) + out3 * 0.15))
 	else:
 		_prism(rect, base, y1, col, wall_kind)
-		(_doors_s[_door_style] as Array).append(Transform3D(Basis(Vector3.UP, yaw), Vector3(front.x, g, front.y) + out3 * 0.05))
+		if spec.get("ovi", true):  # "ovi": false = pelkkä pääty ilman ovea (teatterin poikkipääty)
+			(_doors_s[_door_style] as Array).append(Transform3D(Basis(Vector3.UP, yaw), Vector3(front.x, g, front.y) + out3 * 0.05))
 	var obb := {"center": c + out * ((d + 0.1) / 2.0), "size": Vector2(d + 0.1, w), "angle": atan2(out.y, out.x), "ax": out,
 		"ay": out.orthogonal()}
 	_gable(obb, y1, float(spec.get("rise", 1.2)), spec.get("katto", roof_col), col, wall_kind)
@@ -6757,6 +6757,42 @@ func _build_teatteri_torni() -> void:
 		var win := B.mesh(root, B.boxm(Vector3(1.6, 1.5, 0.06)), Vector3(c.x, apex - 2.0, c.y), Color(0.12, 0.14, 0.17), Vector3(0, rad_to_deg(atan2(eo.x, eo.y)), 0))
 		win.position += Vector3(eo.x, 0, eo.y) * 0.05
 	var corner := Vector2(-213.0, -498.7)  # OSM-solmu 5491862882 (Kauppakadun ja Pohjolankadun kulma)
+	# Ovet kuvan mukaan Kauppakadun julkisivulla (kauempi pää -> kulma): katutasossa kivijalan läpi valkoiset
+	# ruudutetut lasiovet, vasen poikkipäädyn vasemmassa reunassa peltikatoksen alla, keskiovi päädyn oikealla
+	# puolella; niiden välissä punainen julistevitriini. Kyltti puuttuu kuvasta (vain julisteet).
+	var far := Vector2(-184.2, -467.4)  # OSM-solmu 5491862883 (Kauppakadun julkisivun kauempi pää)
+	var fdir := (corner - far).normalized()
+	var fout := Vector2(fdir.y, -fdir.x)
+	if Geometry2D.is_point_in_polygon((corner + far) / 2.0 + fout * 0.3, pts):
+		fout = -fout
+	var fyaw := atan2(fout.x, fout.y)
+	for dd: Array in [[8.4, 2.7, true], [19.4, 2.9, false]]:
+		var dp: Vector2 = far + fdir * float(dd[0]) + fout * 0.1
+		var dy := h(dp.x, dp.y)
+		var dh: float = dd[1]
+		var dn := Node3D.new()
+		dn.position = Vector3(dp.x, dy, dp.y)
+		dn.rotation.y = fyaw
+		root.add_child(dn)
+		B.mesh(dn, B.boxm(Vector3(1.5, dh + 0.12, 0.14)), Vector3(0, (dh + 0.12) / 2.0, 0), Color(0.95, 0.95, 0.93))  # karmi
+		B.mesh(dn, B.boxm(Vector3(1.2, dh - 0.25, 0.05)), Vector3(0, dh / 2.0, 0.06), Color(0.11, 0.13, 0.16))  # lasi
+		for k in 4:  # ruudutus: pystypuitteet ja vaakapuitteet
+			B.mesh(dn, B.boxm(Vector3(0.05, dh - 0.25, 0.04)), Vector3(-0.6 + k * 0.4, dh / 2.0, 0.09), Color(0.95, 0.95, 0.93))
+		for k in 7:
+			B.mesh(dn, B.boxm(Vector3(1.2, 0.05, 0.04)), Vector3(0, 0.12 + k * (dh - 0.25) / 6.0, 0.09), Color(0.95, 0.95, 0.93))
+		B.mesh(dn, B.boxm(Vector3(1.7, 0.08, 0.5)), Vector3(0, 0.04, 0.25), Color(0.5, 0.48, 0.46))  # kynnyskivi
+		if dd[2]:
+			B.mesh(dn, B.boxm(Vector3(1.9, 0.08, 0.95)), Vector3(0, dh + 0.35, 0.48), Color(0.62, 0.64, 0.65))  # peltikatos
+			for sx: float in [-0.85, 0.85]:
+				B.tube(dn, Vector3(sx, dh + 0.39, 0.9), Vector3(sx, dh + 1.1, 0.06), 0.015, Color(0.3, 0.3, 0.32))
+	var vp: Vector2 = far + fdir * 11.8 + fout * 0.12
+	var vit := Node3D.new()
+	vit.position = Vector3(vp.x, h(vp.x, vp.y) + 1.05, vp.y)
+	vit.rotation.y = fyaw
+	root.add_child(vit)
+	B.mesh(vit, B.boxm(Vector3(3.1, 0.95, 0.12)), Vector3.ZERO, Color(0.45, 0.08, 0.08))
+	for k in 3:
+		B.mesh(vit, B.boxm(Vector3(0.85, 0.75, 0.02)), Vector3(-1.0 + k * 1.0, 0, 0.07), [Color(0.85, 0.2, 0.2), Color(0.9, 0.85, 0.75), Color(0.2, 0.2, 0.3)][k])
 	var best := pts[0]
 	for q in pts:
 		if q.distance_to(corner) < best.distance_to(corner):
