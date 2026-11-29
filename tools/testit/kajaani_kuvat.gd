@@ -380,16 +380,16 @@ func _run() -> void:
 	for jpair: Array in [["valot_anttila", "Kauppakatu", "Lönnrotinkatu"], ["suojatie_kirkkokatu", "Kauppakatu", "Kirkkokatu"]]:
 		if not _wanted(str(jpair[0])):
 			continue
-		var js: Array = k._junctions(jpair[1], jpair[2])
-		if js.is_empty():
+		var xs: Array = k._junctions(jpair[1], jpair[2])
+		if xs.is_empty():
 			print("TESTI VIKA risteystä ei löytynyt: %s × %s" % [jpair[1], jpair[2]])
 			continue
-		var jp: Vector2 = js[0][0]
-		var jd: Vector2 = js[0][1]
-		var jy := k.h(jp.x, jp.y)
-		var eye := jp + jd * 22.0 + jd.orthogonal() * 7.0
-		await _shot(str(jpair[0]), Vector3(eye.x, k.h(eye.x, eye.y) + 1.7, eye.y), Vector3(jp.x, jy + 2.0, jp.y), 60.0)
-		await _shot(str(jpair[0]) + "_ylha", Vector3(jp.x + 18.0, jy + 22.0, jp.y + 18.0), Vector3(jp.x, jy, jp.y), 55.0)
+		var xp: Vector2 = xs[0][0]
+		var xd: Vector2 = xs[0][1]
+		var xy: float = k.h(xp.x, xp.y)
+		var xeye := xp + xd * 22.0 + xd.orthogonal() * 7.0
+		await _shot(str(jpair[0]), Vector3(xeye.x, float(k.h(xeye.x, xeye.y)) + 1.7, xeye.y), Vector3(xp.x, xy + 2.0, xp.y), 60.0)
+		await _shot(str(jpair[0]) + "_ylha", Vector3(xp.x + 18.0, xy + 22.0, xp.y + 18.0), Vector3(xp.x, xy, xp.y), 55.0)
 	for s in shots:
 		if not _wanted(str(s[0])):
 			continue
