@@ -214,6 +214,27 @@ func _run() -> void:
 		shots.append(["kirkko_torni", kx * Vector3(-30, 6.0, -22), kx * Vector3(-12, 26.0, -8), 50.0])
 		shots.append(["kirkko_lansi", kx * Vector3(-42, 1.8, -2), kx * Vector3(-14, 12.0, -1), 60.0])
 		shots.append(["kirkko_kylki2", kx * Vector3(-14, 1.8, 22), kx * Vector3(4, 8.0, 6), 65.0])
+	# Ortodoksinen kirkko esikuvien suunnista (kehys: origo kupolin akselilla, +Z eteisen julkisivu, +X oikealle edestä
+	# katsoen, torni +X/-Z): edestä sorapihalta (Commons 2011 ja 2016), julkisivu lähempää, kylki ja torni lounaasta
+	# (Commons 2021), kupoli ja lyhty, takaa ja ylhäältä.
+	var ok_n: Node3D = k.get_node_or_null("Ortodoksinen kirkko")
+	if ok_n == null:
+		print("TESTI VIKA ortodoksinen kirkko puuttuu")
+	else:
+		var ox := ok_n.global_transform
+		# Kameran korkeus maasta (y), kohde kirkon kehyksessä. orto_edesta kuten 2011 kuva (sovitettu: n. 47 m päästä).
+		for sh: Array in [["orto_edesta", Vector3(5.0, 1.6, 47.0), Vector3(0.8, 8.0, 0.0), 40.0],
+				["orto_edesta_lahi", Vector3(3.0, 1.7, 32.0), Vector3(1.0, 7.0, 0.0), 55.0],
+				["orto_julkisivu", Vector3(0.15, 2.0, 22.0), Vector3(0.15, 4.6, 11.8), 55.0],
+				["orto_ovet", Vector3(0.15, 1.7, 16.5), Vector3(0.15, 3.4, 11.8), 50.0],
+				["orto_kylki", Vector3(28.0, 1.7, 2.0), Vector3(6.0, 9.5, -5.0), 62.0],
+				["orto_torni", Vector3(36.0, 2.0, -2.0), Vector3(8.0, 7.5, -4.0), 38.0],
+				["orto_kupoli", Vector3(-12.0, 13.0, 20.0), Vector3(0.0, 11.0, -1.0), 40.0],
+				["orto_takaa", Vector3(-20.0, 3.0, -32.0), Vector3(2.0, 7.0, -6.0), 60.0],
+				["orto_ylhaalta", Vector3(-26.0, 42.0, 30.0), Vector3(1.0, 5.0, -2.0), 55.0]]:
+			var cp: Vector3 = ox * (sh[1] as Vector3)
+			cp.y = k.h(cp.x, cp.z) + (sh[1] as Vector3).y
+			shots.append([sh[0], cp, ox * (sh[2] as Vector3), sh[3]])
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])
