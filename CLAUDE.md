@@ -6,6 +6,31 @@ README on lyhyt esittely. Pelin sisältö (kaikki paikat, tehtävät ja legendat
 päivän tilat `docs/tilat.md`, ohjaus `docs/ohjaus.md`, kehitys ja testikohtaukset `docs/kehitys.md` ja lisenssit
 `docs/tekijanoikeudet.md`. Uusi ominaisuus kuvataan `docs/`-tiedostoon; README:hen korkeintaan rivi.
 
+## Alueiden aineisto: MML ja laserkeilaus
+
+Kun alue tehdään tai sitä parannetaan, pohjana on oikea aineisto, ei arvio. Käytä laajasti Maanmittauslaitoksen
+avointa dataa (CC BY 4.0, Kapsin peili `https://kartat.kapsi.fi/files/`) ja täydennä OSM:llä:
+
+- **Laserkeilaus** (`laser/automaattinen/<vuosi>/<kampanja>/`, .laz, `laspy[lazrs]`): talojen räystäs- ja harjakorkeudet
+  ja kattotyypit (`tools/kartta/kajaani.py laser_heights`) sekä puut paikoilleen latvusmallista ja lajit Luken VMI:stä
+  (`tools/kartta/tarkka.py`, `kajaani_puut.py`). Vanhemmat kampanjat (esim. Kajaani 2011 ja 2016) näyttävät sittemmin
+  puretut talot: purettu rakennus tehdään niiden mukaan.
+- **Korkeusmalli 2 m** maastoon, **maastotietokanta** (rakennukset, tiet päällysteineen, pellot, suot, vedet),
+  **ortokuvat** ja **3D-rakennukset** (`3D-rakennukset/`, vain osa paikkakunnista), kun niitä on alueelle.
+- Kirjaa aineisto, vuosi ja ruudut `tools/kartta/LUEMINUT.md`:hen ja lisenssi `docs/tekijanoikeudet.md`:hen.
+- Pelin aika on 90-luku: aineisto kuvaa keilaus- tai kuvausvuotta, joten myöhemmät talot pudotetaan ja puretut
+  palautetaan (vanha laser, lähteet).
+- **Esikuvat:** Wikimedia Commonsin rajapinta ja `upload.wikimedia.org` antavat tästä ympäristöstä 429, mutta luokkien
+  HTML-sivut (`commons.wikimedia.org/wiki/Category:...`) toimivat ja alkuperäiset tiedostot saa your.org-peilistä
+  `https://ftpmirror.your.org/pub/wikimedia/images/wikipedia/commons/<a>/<ab>/<Tiedosto>` (a, ab = tiedostonimen
+  md5:n alku; peili on jäänyt jälkeen, uudemmat tiedostot 404). Myös luokkasivut antavat 429 muutaman haun jälkeen:
+  pidä väliä. Esikatselukuvat (myös uudet) saa `thumb.wikimedia.org/wikipedia/commons/thumb/<a>/<ab>/<Tiedosto>/1280px-
+  <Tiedosto>`. Muita lähteitä: Ylen kuvat (`images.cdn.yle.fi/image/upload/c_limit,w_1200/<39-... tai 13-3-...>.jpg`,
+  tunnisteet artikkelin HTML:stä), matkailusivut (Visit Kajaani, trip.com), kuntien WMS-palvelujen vanhat ortokuvat
+  (Kajaani: `kartta.kajaani.fi/TeklaOGCWeb/WMS.ashx`, vuodet 1939–2021, mm. 1987 ja 2001, EPSG:3067) ja
+  rakennushistoria- ja kaavaselvitykset. Katunäkymiä: Mapillary (CC BY-SA, vaatii tunnuksen), KartaView (avoin
+  rajapinta, Kajaanissa harva).
+
 ## Skriptien lataus
 
 Ei `class_name`-luokkia: skriptit ladataan `preload`:lla (`const MeshBundle := preload("res://scripts/mesh_bundle.gd")`).
