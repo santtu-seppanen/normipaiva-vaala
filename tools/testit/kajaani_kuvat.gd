@@ -129,6 +129,11 @@ func _run() -> void:
 		var dv := (sp2 - pp).normalized() if sp2.distance_to(pp) > 0.5 else Vector2(0, 1)
 		var cam_p := pp + dv * 7.0 + dv.orthogonal() * 2.0
 		shots.append(["patsas_" + nm.split(" ")[0].to_lower(), Vector3(cam_p.x, k.h(cam_p.x, cam_p.y) + 2.6, cam_p.y), Vector3(pp.x, k.h(pp.x, pp.y) + 2.2, pp.y), 60.0])
+	# Louis Sparren muistokivi (ei POI:ta; paikka kajaani.gd _build_statues): lähikuva kadun puolelta.
+	var spk := Vector2(-412.4, -1119.1)
+	var spd: Vector2 = ((k.nearest_street(spk, false)[0] as Vector2) - spk).normalized()
+	var spc := spk + spd * 3.5 + spd.orthogonal() * 1.0
+	shots.append(["patsas_sparre", Vector3(spc.x, k.h(spc.x, spc.y) + 1.4, spc.y), Vector3(spk.x, k.h(spk.x, spk.y) + 0.7, spk.y), 50.0])
 	# Legendaariset paikat: kyltti ja ovi kadulta.
 	print("KAJAANI legendat %d" % k.legend_places.size())
 	if k.legend_places.size() < 4:

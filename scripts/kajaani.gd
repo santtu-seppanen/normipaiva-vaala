@@ -2261,7 +2261,9 @@ func _build_church() -> void:
 	add_child(root)
 	var L: float = (obb.size as Vector2).x * 0.9
 	var D: float = (obb.size as Vector2).y * 0.9
-	var cols := {"cream": Color(0.95, 0.94, 0.9), "trim": Color(0.76, 0.55, 0.46), "roof": Color(0.29, 0.26, 0.25),
+	# 90-luvun väritys (Commons KajaaniKirche.jpg, heinäkuu 1998): vaalea kermankeltainen seinä ja keskiruskeat listat;
+	# nykyinen valkoinen ja lohenpunainen on 2010-luvun asu.
+	var cols := {"cream": Color(0.92, 0.85, 0.68), "trim": Color(0.55, 0.4, 0.26), "roof": Color(0.29, 0.26, 0.25),
 		"glass": Color(0.16, 0.2, 0.28), "door": Color(0.55, 0.37, 0.2), "stone": Color(0.5, 0.48, 0.45), "gold": Color(0.85, 0.7, 0.3),
 		"iron": Color(0.17, 0.16, 0.16)}
 	var sts := {}
@@ -3275,28 +3277,35 @@ func _paving_disc(parent: Node3D, r: float, col: Color, square := false) -> void
 func _build_statues() -> void:
 	var made: Array[String] = []
 	# Pietari Brahe (Yrjö Liipola 1954, torin rantaan 1976): leveälierinen hattu, pitkät kiharat, nuttu ja
-	# olkavyö, vasen käsi miekan kahvalla; harmaa graniittikuutio, nupukivialusta ja kukkapenkki.
+	# olkavyö, vasen käsi miekan kahvalla; harmaa graniittijalusta kahtena lohkona ja yli-ihmiskokoinen hahmo (n. 1,5 ×
+	# jalustan korkeus), tumman harmaa pronssi, edessä yksi pitkä matala kukkapenkki (Commons
+	# The_statue_of_Per_Brahe_in_Kajaani.JPG).
 	var p := _poi("Pietari Brahe")
 	if p != Vector2.INF:
 		var b := _monument_root(p, TORI)
-		_paving_disc(b, 2.6, Color(0.5, 0.49, 0.47), true)
-		for sx: float in [-1.0, 1.0]:
-			B.mesh(b, B.boxm(Vector3(0.8, 0.25, 3.0)), Vector3(sx * 2.0, 0.12, 0), Color(0.3, 0.22, 0.15))
-			for k in 6:
-				for q in 4:
-					var fl := B.mesh(b, B.sphere(0.05, 6), Vector3(sx * 2.0 - 0.25 + q * 0.17, 0.3, -1.25 + k * 0.5), [Color(0.9, 0.15, 0.2), Color(0.95, 0.85, 0.2)][(k + q) % 2])
-					fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					B.mesh(b, B.sphere(0.08, 6), Vector3(sx * 2.0 - 0.25 + q * 0.17, 0.25, -1.25 + k * 0.5), Color(0.2, 0.42, 0.18)).scale = Vector3(1, 0.5, 1)
-		_plinth(b, Vector3(1.5, 1.9, 1.5), GRANITE, "PIETARI BRAHE", Color(0.2, 0.2, 0.2))
-		var fig := _bronze_figure(b, {"hair": "Hair_Long", "beard": true, "height": 1.95, "bulk": 0.35, "belly": 0.3}, "Idle", Vector3(0, 1.9, 0))
+		var bz := Color(0.36, 0.37, 0.34)
+		_paving_disc(b, 3.0, Color(0.5, 0.49, 0.47), true)
+		B.mesh(b, B.boxm(Vector3(4.5, 0.25, 0.9)), Vector3(0, 0.12, 2.35), Color(0.62, 0.6, 0.57))  # betonireunus
+		B.mesh(b, B.boxm(Vector3(4.3, 0.2, 0.7)), Vector3(0, 0.16, 2.35), Color(0.3, 0.22, 0.15))
+		for k in 16:
+			for q in 3:
+				var fp := Vector3(-2.0 + k * 0.267, 0.32, 2.12 + q * 0.23)
+				var fl := B.mesh(b, B.sphere(0.06, 6), fp, [Color(0.95, 0.55, 0.1), Color(0.95, 0.8, 0.15), Color(0.72, 0.75, 0.72)][(k + q) % 3])
+				fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				B.mesh(b, B.sphere(0.09, 6), fp - Vector3(0, 0.05, 0), Color(0.2, 0.42, 0.18)).scale = Vector3(1, 0.5, 1)
+		_plinth(b, Vector3(1.45, 0.7, 1.45), GRANITE.lightened(0.1), "")
+		_plinth(b, Vector3(1.4, 0.95, 1.4), GRANITE.lightened(0.1), "PIETARI BRAHE", Color(0.2, 0.2, 0.2), 0.7)
+		_bmesh(b, B.boxm(Vector3(1.0, 0.06, 0.8)), Vector3(0, 1.68, 0), bz)  # pronssilaatta hahmon alla
+		var fig := _bronze_figure(b, {"hair": "Hair_Long", "beard": true, "height": 2.45, "bulk": 0.35, "belly": 0.3,
+			"shirt": bz, "pants": bz, "shoes": bz, "hair_color": bz, "skin": bz}, "Idle", Vector3(0, 1.71, 0))
 		var hp: Vector3 = fig.bone_position("Head")
 		var hat := Node3D.new()
 		hat.position = hp + Vector3(0, 0.2, 0)
 		fig.add_child(hat)
-		_bmesh(hat, B.cyl(0.38, 0.38, 0.03, 18), Vector3.ZERO)
-		_bmesh(hat, B.cyl(0.14, 0.15, 0.16, 14), Vector3(0, 0.09, 0))
-		_bmesh(b, B.boxm(Vector3(0.05, 0.05, 0.9)), Vector3(-0.32, 1.9 + 0.95, -0.15), BRONZE, Vector3(55, 0, 0))  # miekka
-		_bmesh(b, B.boxm(Vector3(0.62, 0.06, 0.08)), Vector3(0, 1.9 + 1.25, 0.05), BRONZE, Vector3(0, 0, 40))  # olkavyö
+		_bmesh(hat, B.cyl(0.38, 0.38, 0.03, 18), Vector3.ZERO, bz)
+		_bmesh(hat, B.cyl(0.14, 0.15, 0.16, 14), Vector3(0, 0.09, 0), bz)
+		_bmesh(b, B.boxm(Vector3(0.06, 0.06, 1.13)), Vector3(-0.4, 1.71 + 1.19, -0.19), bz, Vector3(55, 0, 0))  # miekka
+		_bmesh(b, B.boxm(Vector3(0.78, 0.07, 0.1)), Vector3(0, 1.71 + 1.57, 0.06), bz, Vector3(0, 0, 40))  # olkavyö
 		made.append("Brahe")
 	# Eino Leino (Alpo ja Nina Sailo 1980, Rantapuisto): pitkätakkinen seisova hahmo lukee vihkoa; musta
 	# kiillotettu graniittijalusta, punertava nupukiveys.
@@ -3304,10 +3313,13 @@ func _build_statues() -> void:
 	if p != Vector2.INF:
 		var b := _monument_root(p)
 		_paving_disc(b, 2.4, Color(0.6, 0.42, 0.36))
-		_plinth(b, Vector3(1.2, 1.5, 1.2), BLACK_GRANITE, "EINO LEINO 1878 – 1926", Color(0.85, 0.75, 0.45))
-		var fig := _bronze_figure(b, {"hair": "Hair_SimpleParted", "height": 1.85, "bulk": -0.1}, "Interact", Vector3(0, 1.5, 0), 0.0, 0.6)
-		_bmesh(b, B.cyl(0.25, 0.42, 1.25, 12), Vector3(0, 1.5 + 0.62, 0))  # pitkä takki helmoineen
-		var hr: Vector3 = fig.bone_position("hand_r")
+		# Jalusta kaksiosainen (kuutio leveämmän laatan päällä), teksti kahdella rivillä vaalean harmaana, vihko
+		# vasemmassa kädessä (Commons Eino_Leino_1878_-_1926_Statue_in_Kajaani.jpg).
+		_plinth(b, Vector3(1.45, 0.3, 1.45), BLACK_GRANITE, "")
+		_plinth(b, Vector3(1.0, 1.1, 1.0), BLACK_GRANITE, "EINO LEINO\n1878 – 1926", Color(0.78, 0.78, 0.75), 0.3)
+		var fig := _bronze_figure(b, {"hair": "Hair_SimpleParted", "height": 1.85, "bulk": -0.1}, "Interact", Vector3(0, 1.4, 0), 0.0, 0.6)
+		_bmesh(b, B.cyl(0.25, 0.42, 1.25, 12), Vector3(0, 1.4 + 0.62, 0))  # pitkä takki helmoineen
+		var hr: Vector3 = fig.bone_position("hand_l")
 		var book := Node3D.new()
 		book.position = hr
 		fig.add_child(book)
@@ -3581,6 +3593,17 @@ func _build_statues() -> void:
 			b.add_child(B.box_shape(Vector3(1.6, 1.2, 1.0), Vector3(0, 0.6, 0)))
 			_engrave(b, "EVAKKOTIE 1939–1944", Vector3(0, 0.6, 0.5), 1.0, Color(0.95, 0.9, 0.8))
 			made.append("Evakkokivi")
+	# Louis Sparren muistokivi (1980, Kalkkisillantie Ämmäkosken rannassa; Commons Louis_Sparren_muistokivi_Kajaani.jpg,
+	# paikka sivun koordinaateista): harmaa luonnonkivilohkare, etupinnassa pronssilaatta neljällä niitillä.
+	var sp := Vector2(-412.4, -1119.1)
+	if _no_building(sp, 1.0):
+		var b := _monument_root(sp)
+		var st := B.mesh(b, B.sphere(0.75, 9), Vector3(0, 0.55, 0), Color(0.55, 0.54, 0.5))
+		st.scale = Vector3(0.95, 0.8, 0.42)
+		b.add_child(B.box_shape(Vector3(1.4, 1.2, 0.6), Vector3(0, 0.6, 0)))
+		_bmesh(b, B.boxm(Vector3(0.5, 0.4, 0.03)), Vector3(0, 0.75, 0.33), BRONZE_DARK, Vector3(-8, 0, 0))
+		_engrave(b, "LOUIS SPARRE\nKAINUUSSA\n1892–1894", Vector3(0, 0.76, 0.35), 0.42, Color(0.85, 0.78, 0.55)).rotation_degrees.x = -8.0
+		made.append("Sparre")
 	if B.diag():
 		print("KAJAANI patsaat %d: %s" % [made.size(), ", ".join(made)])
 	statues = made
