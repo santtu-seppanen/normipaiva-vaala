@@ -115,6 +115,11 @@ const BUILDING_LOOKS := {
 		"win": Vector2(1.5, 0.9)},
 	# Sissilinna (suojeluskuntatalo 1925), Asemakatu 6: KajaaniSissilinna.jpg (2011; 2025 kuvissa korjattu, musta katto):
 	# vaaleankeltainen vaakalaudoitus, valkoiset listat ja puitteet, aumakatot vaaleaa peltiä.
+	# Kaupunginteatteri (vanha puinen kaupungintalo, Kauppakatu 14; kaupungintalon pohjasta jaettu -611): kuvat 1961
+	# (JOKAKAL3B-9658) ja 2019 (KajaaniTheatre01.jpg), ilmakuva 1987: kaksikerroksinen vaalea vaakalaudoitus korkealla
+	# harmaakivijalalla, tummemmat oliivinvihreät listat, peltinen aumakatto; kulmatorni _build_teatteri_torni.
+	-611: {"col": Color(0.82, 0.8, 0.72), "kind": WOOD, "levels": 2, "flat": false, "hip": true, "korkeus": 8.0, "sokkeli": 1.3,
+		"rise": 4.0, "roof": Color(0.42, 0.44, 0.42), "shop": false, "awn": -1, "frame": 0},
 	643094591: {"col": Color(0.9, 0.85, 0.66), "kind": WOOD, "levels": 2, "flat": false, "hip": true, "rise": 4.0, "lape": 5.0,
 		"roof": Color(0.55, 0.57, 0.6), "shop": false, "awn": -1, "frame": 0},
 	# Kajaanin seminaarin päärakennus (1930), Seminaarinkatu 2: Kajaanin_seminaari_p__rakennus_20210421_01.jpg ja _20210623.jpg
@@ -2671,6 +2676,7 @@ func _build_landmarks() -> void:
 	_build_prikaati_taksi()
 	_build_legends()
 	_build_hupari()
+	_build_teatteri_torni()
 	_build_bus_station()
 	_build_tori()
 	var tr := find_child("Kauppatori", false, false)
@@ -6694,6 +6700,53 @@ func _build_legends() -> void:
 ## 2010, purettu viimeistään 2019). 70-luvun lopulta Setti Vuorelan bändi-illat ja diskot. Tarkka paikka ei selvinnyt:
 ## Onnelantien ja joen välinen niitty. Ei kylttiä (ei tietoa).
 const HUPARI_NEAR := Vector2(640.0, -330.0)
+
+
+## Kaupunginteatterin kulmatorni (kuva 1961: Kauppakadun ja Pohjolankadun kulmassa suippokattoinen torni) teatterin
+## pohjan (-611) jyrkimmässä kulmassa Kauppakadun puolella: kahdeksankulmainen laudoitettu runko räystään yli, ikkunat,
+## oliivinvihreät listat ja peltisuippo.
+func _build_teatteri_torni() -> void:
+	var bi := _bld_ids.find(-611)
+	if bi < 0:
+		return
+	var pts := _bld_polys[bi]
+	var corner := Vector2(-213.0, -498.7)  # OSM-solmu 5491862882 (kulma)
+	var best := pts[0]
+	for q in pts:
+		if q.distance_to(corner) < best.distance_to(corner):
+			best = q
+	var cen := Vector2.ZERO
+	for q in pts:
+		cen += q
+	cen /= pts.size()
+	var c := best + (cen - best).normalized() * 2.6
+	var base := _base_of(pts)
+	var root := Node3D.new()
+	root.name = "Teatterin torni"
+	root.position = Vector3(c.x, base, c.y)
+	add_child(root)
+	var wood := Color(0.82, 0.8, 0.72)
+	var olive := Color(0.42, 0.44, 0.3)
+	var top := 12.5
+	B.mesh(root, B.cyl(2.3, 2.3, 1.3, 8), Vector3(0, 0.65, 0), Color(0.5, 0.5, 0.49))  # kivijalka
+	B.mesh(root, B.cyl(2.1, 2.1, top - 1.3, 8), Vector3(0, 1.3 + (top - 1.3) / 2.0, 0), wood)
+	for y: float in [1.35, 4.6, 8.3, top - 0.1]:
+		B.mesh(root, B.cyl(2.18, 2.18, 0.18, 8), Vector3(0, y, 0), olive)
+	for k in 8:
+		var a := TAU * (k + 0.5) / 8.0
+		var dir := Vector3(sin(a), 0, cos(a))
+		for y: float in [3.0, 6.6, 10.4]:
+			var win := B.mesh(root, B.boxm(Vector3(0.7, 1.3, 0.06)), dir * 1.98 + Vector3(0, y, 0), olive)
+			win.rotation.y = a
+			var gl := B.mesh(root, B.boxm(Vector3(0.55, 1.15, 0.06)), dir * 2.0 + Vector3(0, y, 0), Color(0.12, 0.14, 0.17))
+			gl.rotation.y = a
+	B.mesh(root, B.cyl(2.45, 2.45, 0.15, 8), Vector3(0, top + 0.05, 0), olive)  # räystäs
+	B.mesh(root, B.cyl(0.05, 2.4, 6.5, 8), Vector3(0, top + 3.3, 0), Color(0.38, 0.4, 0.39))  # suippo
+	B.mesh(root, B.cyl(0.03, 0.03, 1.4, 6), Vector3(0, top + 7.2, 0), Color(0.3, 0.3, 0.3))
+	B.mesh(root, B.sphere(0.14, 8), Vector3(0, top + 6.7, 0), Color(0.72, 0.6, 0.25))
+	var body := StaticBody3D.new()
+	body.add_child(B.box_shape(Vector3(4.0, top, 4.0), Vector3(0, top / 2.0, 0)))
+	root.add_child(body)
 
 
 func _build_hupari() -> void:
