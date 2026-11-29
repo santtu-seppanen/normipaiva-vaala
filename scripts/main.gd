@@ -20130,7 +20130,7 @@ func _maybe_screenshot() -> void:
 				if not shot_in and l1.bus != null and float(l1.stop_s) - float(l1.bus.s) < 30.0:
 					shot_in = true
 					var bg2: Vector3 = bxf * (l1.bus.body as Node3D).position
-					await look.call(bxf * Vector3(-36.0, 4.5, 4.0), bg2 + Vector3(0, 1.2, 0), "_bussi_saapuu.png", 55.0)
+					await look.call(bxf * Vector3(-30.0, 3.5, 24.0), bg2 + Vector3(0, 1.2, 0), "_bussi_saapuu.png", 55.0)
 			Engine.time_scale = 1.0
 			if not cutscene.busy:
 				print("TESTI VIKA bussiin ei noustu laiturilla 1 (bussi %s)" % ("ei" if l1.bus == null else "%s s %.0f/%.0f" % [l1.bus.state, l1.bus.s, l1.stop_s]))

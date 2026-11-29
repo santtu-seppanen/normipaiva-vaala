@@ -20,6 +20,7 @@ const AXLES := [-3.6, 2.4]  # etu- ja taka-akseli (z)
 const DOORS := [[-5.55, -4.5], [0.0, 1.05]]  # etuovi ja keskiovi (z0, z1) oikealla kyljellä
 const BELT := 1.24  # vyölinja (ikkunanauhan alareuna)
 const WIN_TOP := 2.42  # ikkunanauhan yläreuna
+const ROOF_Y := 2.95  # kattokuoren alapinta (matkustamon katto)
 const FLOOR := 1.12  # matkustamon lattia
 const DOOR_FRONT := -5.02  # etuoven keskikohta (z): nousukohta
 const DRIVER_FLOOR := 0.78  # kuljettajan paikan lattia (matkustamoa matalampi, kuten 90-luvun pikavuoroautoissa)
@@ -89,7 +90,8 @@ static func build(parent: Node3D, body: Color, stripe: Color, stripe2: Color, de
 			Vehicles.part(bn, B.boxm(Vector3(0.06, 0.8, 1.5)), Vector3(sx * (hw - 0.6), 0.7, az), inner)
 			Vehicles.part(bn, B.boxm(Vector3(0.58, 0.04, 1.5)), Vector3(sx * (hw - 0.28), 1.07, az), inner)
 	# Vyölinjan lista, ikkunanauha (lasi), pilarit ja sisätila.
-	Vehicles.part(bn, B.boxm(Vector3(WIDTH + 0.01, 0.1, LENGTH - 0.12)), Vector3(0, BELT + 0.03, 0), paint)
+	for sx: float in [-1.0, 1.0]:  # vyölistat kyljissä (matkustamo jää vapaaksi)
+		Vehicles.part(bn, B.boxm(Vector3(0.1, 0.1, LENGTH - 0.12)), Vector3(sx * (hw - 0.045), BELT + 0.03, 0), paint)
 	var wh := WIN_TOP - BELT - 0.06
 	var wy := BELT + 0.06 + wh / 2.0
 	for sx: float in [-1.0, 1.0]:
@@ -136,9 +138,14 @@ static func build(parent: Node3D, body: Color, stripe: Color, stripe2: Color, de
 		B.tube(bn, Vector3(hw - 0.5, FLOOR, d[1] - 0.05), Vector3(hw - 0.5, WIN_TOP - 0.1, d[1] - 0.05), 0.02, Color(0.8, 0.8, 0.82))
 	bn.set_meta("doors", doors)
 	# Katto: pyöristetty poikkileikkaus koko pituudelta, kattoluukut ja ilmastointikotelo.
-	var sec := PackedVector2Array([Vector2(-hw, WIN_TOP), Vector2(hw, WIN_TOP), Vector2(hw, 2.95), Vector2(hw - 0.07, 3.1),
+	# Kattokuori: kyljet ja päädyt ikkunoiden yläpuolelta ROOF_Y:hyn, umpinainen pyöristetty katto vasta sen yllä
+	# (matkustamon sisäkorkeus: istuvan pää ei osu kattoon).
+	for sx: float in [-1.0, 1.0]:
+		_side(bn, sx, zf + 0.05, zb - 0.05, WIN_TOP, ROOF_Y, paint)
+	Vehicles.part(bn, B.boxm(Vector3(WIDTH, ROOF_Y - WIN_TOP, 0.1)), Vector3(0, (WIN_TOP + ROOF_Y) / 2.0, zf + 0.1), paint)
+	var sec := PackedVector2Array([Vector2(-hw, ROOF_Y), Vector2(hw, ROOF_Y), Vector2(hw, 2.98), Vector2(hw - 0.07, 3.1),
 		Vector2(hw - 0.23, 3.2), Vector2(hw - 0.45, HEIGHT), Vector2(-hw + 0.45, HEIGHT), Vector2(-hw + 0.23, 3.2), Vector2(-hw + 0.07, 3.1),
-		Vector2(-hw, 2.95)])
+		Vector2(-hw, 2.98)])
 	Vehicles._loft(bn, sec, Vector2(zf + 0.05, 0), Vector2(zb, 0), paint)
 	for hz: float in [-2.2, 1.8]:
 		Vehicles.part(bn, B.boxm(Vector3(0.85, 0.08, 0.85)), Vector3(0, HEIGHT + 0.04, hz), B.mat(Color(0.72, 0.74, 0.76)))
@@ -192,7 +199,7 @@ static func _interior(bn: Node3D, driver: bool) -> void:
 	Vehicles.part(bn, B.boxm(Vector3(WIDTH - 0.16, 0.06, LENGTH / 2.0 - 0.3 - fz0)), Vector3(0, FLOOR - 0.03, (fz0 + LENGTH / 2.0 - 0.3) / 2.0), B.mat(Color(0.3, 0.3, 0.32)))
 	Vehicles.part(bn, B.boxm(Vector3(WIDTH - 0.16, 0.06, fz0 + LENGTH / 2.0 - 0.15)), Vector3(0, DRIVER_FLOOR - 0.03, (fz0 - LENGTH / 2.0 + 0.15) / 2.0), B.mat(Color(0.3, 0.3, 0.32)))
 	Vehicles.part(bn, B.boxm(Vector3(WIDTH - 0.16, FLOOR - DRIVER_FLOOR, 0.06)), Vector3(0, (FLOOR + DRIVER_FLOOR) / 2.0, fz0), B.mat(Color(0.26, 0.26, 0.28)))
-	Vehicles.part(bn, B.boxm(Vector3(WIDTH - 0.16, 0.04, LENGTH - 0.4)), Vector3(0, WIN_TOP - 0.02, 0.1), B.mat(Color(0.85, 0.84, 0.8)))
+	Vehicles.part(bn, B.boxm(Vector3(WIDTH - 0.16, 0.04, LENGTH - 0.4)), Vector3(0, ROOF_Y - 0.02, 0.1), B.mat(Color(0.85, 0.84, 0.8)))
 	var fabric := B.mat(Color(0.22, 0.3, 0.55))
 	var z := -3.7
 	while z < 5.3:
@@ -268,7 +275,7 @@ static func _front(bn: Node3D, paint: Material, stripe_m: Material, glass: Mater
 static func _rear(bn: Node3D, paint: Material, stripe_m: Material, glass: Material, plate: String) -> void:
 	var hw := WIDTH / 2.0
 	var zb := LENGTH / 2.0
-	Vehicles.part(bn, B.boxm(Vector3(WIDTH, WIN_TOP - 0.3, 0.1)), Vector3(0, (WIN_TOP + 0.3) / 2.0, zb - 0.05), paint)
+	Vehicles.part(bn, B.boxm(Vector3(WIDTH, ROOF_Y - 0.3, 0.1)), Vector3(0, (ROOF_Y + 0.3) / 2.0, zb - 0.05), paint)
 	Vehicles.part(bn, B.boxm(Vector3(WIDTH + 0.01, 0.22, 0.012)), Vector3(0, 0.89, zb + 0.001), stripe_m)
 	Vehicles.part(bn, B.boxm(Vector3(1.8, 0.62, 0.03)), Vector3(0, 1.78, zb + 0.005), glass)
 	var grille := B.mat(Color(0.14, 0.14, 0.15))

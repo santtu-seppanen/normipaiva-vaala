@@ -262,11 +262,10 @@ func _build_counter() -> void:
 	B.mesh(self, B.boxm(Vector3(2.4, 1.5, 0.07)), Vector3(bx, 2.1, -HALF.y + 0.15), Color(0.04, 0.06, 0.16))
 	var head := B.sign_plate(self, "LÄHTEVÄT · AVGÅENDE", MH_BLUE, Color.WHITE, 0.2, 30)
 	head.position = Vector3(bx, 3.08, -HALF.y + 0.15)
-	_board = B.label(self, "", Vector3(bx, 2.1, -HALF.y + 0.2), 26, Color(1.0, 0.85, 0.2))
+	# Vasen tasaus ankkuroituu sijaintiin (ei rivitystä): teksti alkaa levyn vasemmasta reunasta.
+	_board = B.label(self, "", Vector3(bx - 1.1, 2.1, -HALF.y + 0.2), 26, Color(1.0, 0.85, 0.2))
 	_board.pixel_size = 0.0045  # 2,3 m levy: 27 merkin rivi mahtuu
 	_board.outline_size = 0
-	_board.width = 2.25 / 0.0045
-	_board.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_board.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_board.font = SystemFont.new()
 	(_board.font as SystemFont).font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "Courier New", "monospace"])
