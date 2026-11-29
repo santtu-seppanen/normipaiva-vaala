@@ -27,7 +27,14 @@
   varten, musiikki tehty pelin tekijän Suno-tunnuksilla. Sunon alkuperäinen MP3 (stereo, 48 kHz) ilman uudelleenkoodausta, vain kansikuva ja tiedot poistettu; iskut mitattu
   `tools/tanssibiisi.py`:llä.
 - Kajaanin keskusta (`assets/kajaani/`): © OpenStreetMap-tekijät (ODbL) ja korkeudet Maanmittauslaitoksen korkeusmalli
-  2 m (CC BY 4.0, lehdet Q5214D, Q5214F, Q5223C, Q5223E; Kapsin peilistä).
+  2 m (CC BY 4.0, lehdet Q5214D, Q5214F, Q5223C, Q5223E; Kapsin peilistä). Talojen räystäs- ja harjakorkeudet ja
+  kattotyypit Maanmittauslaitoksen laserkeilausaineistosta (CC BY 4.0, Kajaani kesä 2020, harvennettu; ruudut Q5214D4,
+  Q5214F2, Q5223C3, Q5223E1; Kapsin peilistä). Pistepilviä ei ole repossa, vain niistä lasketut luvut `kartta.json`:ssa.
+  Puretut talot (`assets/kajaani/puretut.json`) MML:n laserkeilauksesta 2016 (CC BY 4.0, Kajaani Finavia kesä 2016,
+  ruutu Q5223C3; Kapsin peilistä). Puut (`assets/kajaani/puut.bin`) vuoden 2020 laserkeilauksesta ja puulajit Luonnonvarakeskuksen monilähteisestä
+  valtakunnan metsien inventoinnista (VMI 2023, CC BY 4.0; Funetin peilistä). Kattojen värit
+  (`assets/kajaani/katot.json`) Maanmittauslaitoksen ortokuvasta (värikuva 0,5 m 2023, puretuille taloille 2015,
+  CC BY 4.0; Kapsin peilistä).
 - Mökin ympäristö (`assets/mokki/kartta.json`): © OpenStreetMap-tekijät (ODbL) ja korkeudet Maanmittauslaitoksen
   korkeusmalli 2 m (CC BY 4.0, lehti R4333D, 2023; Kapsin peilistä).
   (`assets/music/normipaiva.mp3`; voimakkuus Asetukset → Ääni → Musiikki).

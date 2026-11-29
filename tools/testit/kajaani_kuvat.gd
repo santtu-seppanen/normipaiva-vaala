@@ -85,7 +85,7 @@ func _run() -> void:
 				var dv := (b - a).normalized()
 				kd = Vector3(dv.x, 0, dv.y)
 	var kir: Array = front.call("kirkko", Vector2(-462, -565), 30.0, 5.0)
-	var raa: Array = front.call("raatihuone", Vector2(-505, -778), 16.0, 2.0)
+	var raa: Array = front.call("raatihuone", Vector2(-505, -778), 8.0, 2.0)  # Linnankadun yli on Kauppakatu 30 (palautettu)
 	# Liikekatu: torin lähin näyteikkuna, kamera 14 m kadulle päin ja hieman sivuun.
 	var sf := Transform3D()
 	var sb := INF
@@ -107,6 +107,7 @@ func _run() -> void:
 		["kauppakatu_toisin", kk + kd * 60.0, kk + Vector3(0, 1.0, 0), 65.0],
 		["kirkko_edesta", kir[0], kir[1], 70.0],
 		["raatihuone_edesta", raa[0], raa[1], 70.0],
+		["raatihuoneentori", g.call(-430, -760, 22.0), g.call(-480, -800, 0.0), 60.0],
 		["asema_erkkeri", st.call(-5, -45) + Vector3(0, 2.0, 0), g.call(3, -2, 6), 45.0],
 		["ylhaalta", Vector3(-150, 900, 400), Vector3(-200, 140, -500), 50.0],
 		["keskusta_ilmasta", g.call(150, 120, 0) + Vector3(0, 140, 0), g.call(-250, -550, 0), 55.0],
@@ -139,7 +140,7 @@ func _run() -> void:
 		shots.append(["liike_" + str(lp[0]).split(" ")[0].to_lower(), Vector3(cpos.x, k.h(cpos.x, cpos.z) + 2.2, cpos.z), Vector3(lpos.x, k.h(lpos.x, lpos.z) + 3.0, lpos.z), 60.0])
 	# Julkisivut (BUILDING_LOOKS ja FACADE_SIGNS): kadun puolelta 16 m päästä.
 	for fe: Array in [[37901713, "Kauppakatu"], [706391238, "Kauppakatu"], [173780332, ""], [233176822, "Kauppakatu"], [232773152, "Kauppakatu"],
-			[37901712, "Kauppakatu"], [232553552, "Lönnrotinkatu"], [670307938, ""], [121529266, ""]]:
+			[37901712, "Kauppakatu"], [232553552, "Lönnrotinkatu"], [670307938, ""], [121529266, ""], [-7, "Välikatu"], [-30, "Kauppakatu"]]:
 		var fid: int = fe[0]
 		var bi: int = k._bld_ids.find(fid)
 		if bi < 0:
@@ -202,6 +203,17 @@ func _run() -> void:
 		shots.append(["jaakari_lahi", Vector3(jc.x, k.h(jc.x, jc.y) + 2.4, jc.y), Vector3(jp.x, k.h(jp.x, jp.y) + 2.6, jp.y), 45.0])
 		var jc2 := jp + jd.rotated(1.2) * 6.0
 		shots.append(["jaakari_sivu", Vector3(jc2.x, k.h(jc2.x, jc2.y) + 2.4, jc2.y), Vector3(jp.x, k.h(jp.x, jp.y) + 2.6, jp.y), 45.0])
+	# Kirkko esikuvien suunnista (Visit Kajaani 2022): alttaripääty viistosti tornin puolelta ja kylki tornin puolelta.
+	var kk_n: Node3D = k.get_node_or_null("Kirkko")
+	if kk_n != null:
+		var kx := kk_n.global_transform
+		# Torni on kirkon kehyksen -Z-kulmassa: alttaripääty ja kylki tornin puolelta, toinen kylki kulmatornin puolelta
+		# (trip.com 1), tornipääty edestä (trip.com 5).
+		shots.append(["kirkko_alttari", kx * Vector3(34, 2.0, -16), kx * Vector3(8, 9.0, -1), 60.0])
+		shots.append(["kirkko_kylki", kx * Vector3(-2, 2.5, -48), kx * Vector3(-6, 14.0, 0), 60.0])
+		shots.append(["kirkko_torni", kx * Vector3(-30, 6.0, -22), kx * Vector3(-12, 26.0, -8), 50.0])
+		shots.append(["kirkko_lansi", kx * Vector3(-42, 1.8, -2), kx * Vector3(-14, 12.0, -1), 60.0])
+		shots.append(["kirkko_kylki2", kx * Vector3(-14, 1.8, 22), kx * Vector3(4, 8.0, 6), 65.0])
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])

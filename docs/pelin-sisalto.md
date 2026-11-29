@@ -247,8 +247,19 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - Hotelli Kajanus, Koskikatu 3 (1986): beige tiili, 4 kerrosta.
   - Kino Sisu Kansanpirtissä, Linnankatu 2 (1981–2003): okra rappaus, satulakatto. Kino Kalevala pääkirjastossa
     (1986–1998).
-  - Pekka Heikkisen leipomo ja kahvila, Välikatu 7 (1913): rakennus purettiin palon jälkeen 2018, joten kyltti on
-    Välikadun ja Koivukoskenkadun kulman talossa.
+  - Pekka Heikkisen leipomo, Välikatu 7 (yritys 1913, talo 1940-luvun lopulta; paloi toukokuussa 2018, purettiin 2021;
+    Yle 2018, 2021 ja 2025): palautettu omalle paikalleen. Pohja ja korkeus MML:n laserkeilauksesta 2016 ennen paloa
+    (12 x 17 m, räystäs noin 9 m, loiva harjakatto, takana matala siipi), ulkoasu Ylen kuvasta 2021: kaksikerroksinen
+    vaalea rapattu tiilitalo, katutasossa näyteikkunat ja tumma markiisi, sen yllä PEKKA HEIKKINEN & KUMPP., katolla
+    tiilipiippu. Tontin nykyinen parkki on poistettu.
+  - Kauppakatu 30: vuonna 1971 rakennettu liiketalo Raatihuoneen vieressä (myöhemmin S-market, purettiin 2020
+    Raatikeskuksen tieltä; Yle 2019–2020), pohja ja korkeus 2016 laserista (noin 3 000 m², 5 m, tasakatto), ulkoasu
+    kuvista 2003–2019 (Yle 2010 ja 2019, Commons 2018, reijoheikkinen.fi 2003 ja 2009): matala vaalea laatikko, torin ja
+    Linnankadun puolella yhtenäiset näyteikkunat, niiden yllä vaalea profiilipeltinen otsanauha, kattoreunalla
+    lipputangot. 90-luvun liikkeiden kylttejä ei tiedetä (S MARKET -kyltti näkyy 2003 alkaen). Kellarissa Domino-baari
+    (suomi24: "nykyisen Raatikeskuksen parkkihallin kohdalla", lopetti vuoden 2000 lopussa; portaat alas), DOMINO-kyltti
+    Kauppakadun puolella (oven paikka ei selvinnyt, arvio).
+    Raatikeskuksen pysäköintihallin parkki on poistettu.
   - Asemaravintola asemarakennuksessa.
   - Vanha linja-autoasema, Sammonkatu 14 (arkkitehti Kauko Tiihonen 1968, purettiin 2018): Sammonkadun, Lönnrotinkadun
     ja Sotkamontien välinen tontti (kaavaselostus Sammonkaari 2020: kortteli 17, LA-alue, I krs, 1000 k-m²). Ulkoasu
@@ -266,7 +277,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - Hupari (Kajaanin Huvipuisto, työväenyhdistyksen tanssipaikka, Setti Vuorelan bändi-illat 70-luvun lopulta):
     Onnelan alueella joen rannalla Onnelantien varressa; tanssilava, vanhoista junavaunuista kootut rakennukset ja
     hiekkaparkki. Tarkka paikka ei selvinnyt, ei kylttiä.
-  - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Domino (Raatikeskuksen kohdalla, purettu), Pitkä Taneli
+  - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Pitkä Taneli
     (Linnankatu 21?), Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Marilyn/Vanha Välskäri
     (Kauppakatu 21:n yläkerta?), Brahen tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka), Hesburger
     (avausvuosi), Sokos (90-luvun paikka), linja-autoaseman Gulf-huoltoasema (mainitaan kaavaselostuksessa, paikka
@@ -284,15 +295,23 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Kohteet (E):** Kapteenin Kulma ja Kellari (Kirkkokadun ja Kauppakadun kulma; kävellen sisään ja ulos kadulle,
   sama baari kuin taksireissulla, auki klo 14–2), Kajaanin linnan rauniot (muurit ja kaksi pyöreää tykkitornia,
   kyltti, muurien päällä nurmea, mustat putkikaiteet ja valkoinen lipputanko kuten 1985 kuvassa), Kajaanin kirkko
-  (Ahrenberg 1896, päätytornillinen kolmilaivainen puinen pitkäkirkko, fi.wikipedia ja Commons-kuvat 1975, 1994 ja
-  nykyinen: kermanvalkea laudoitus, punaruskeat pilarit ja listat, korkea keskilaiva jyrkin tummin katoin, pulpettikattoiset
-  sivulaivat, joka ikkunavälin päällä pieni koristepääty, päädyssä iso suippokaari-ikkuna ja kolme ovea päätyineen, torni
-  päädyn kulmassa: kellokerros neljällä päädyllä, kellolyhty ja suippo ristillä, harjalla kattoratsastaja), Raatihuone (Engel 1831, keltainen, kellotorni
+  (Ahrenberg 1896, päätytornillinen kolmilaivainen puinen pitkäkirkko; fi.wikipedia, Commons-kuvat 1975, 1994 ja
+  nykyinen, Visit Kajaanin kuvat 2022 ja trip.comin matkailijakuvat: valkoinen laudoitus, lohenpunertavan ruskeat
+  pilarit ja listat, korkea keskilaiva jyrkin tumman ruskeanharmain katoin ja harjakaiteella, pulpettikattoiset
+  sivulaivat, joiden jokaisessa ikkunavälissä kaksi ikkunariviä ja iso pääty ristillä, pilarien päissä koristepiikit ja
+  vinot tukipilarit, tuuliluudissa koristehampaat ja päätyjen huipuilla ristit; tornipäädyssä kaarivyö, kolmiosainen
+  suippokaari-ikkuna ja kolme ovea jyrkin portaalipäädyin, toisessa kulmassa kulmatorni tummalla suippokatolla;
+  alttaripäädyssä kolmiosainen suippokaari-ikkuna, ruutukoristeet ja matala sakaristo aumakatoin, pienin päädyin ja
+  portain; torni pääovilta katsoen vasemmassa kulmassa (toria kohti), hoikka ja noin 1,8 kertaa harjan korkuinen:
+  runko ruusuikkunoin ja suippokaariryhmin, kellokerros säleaukoin ja kulmapiikein, neljä koristepäätyä räystäsylityksin,
+  avoin kellolyhty levenevin katoin, lyhyt suippo ja rengasristi; ei kattoratsastajaa eikä tornikelloa nykykuvissa), Raatihuone (Engel 1831, keltainen, kellotorni
   mustalla kellokatolla) ja asema. Patsaat 90-luvun paikoillaan: Pietari Brahe (1954), Eino Leino (1980) ja Elias
   Lönnrot (1942). Kyltit: Seurahuone, Kaupungintalo, Kainuun museo, kaupunginkirjasto (ja Kino Kalevala),
   kaupunginteatteri, Hotelli Kajanus, Kino Sisu.
-- **Kauppakatu ja keskustan liiketalot (1989 kuvat, Wikimedia Commons):** Kauppakatu on ajokatu (kävelypainotteinen
-  vasta 2015). Liiketalojen kadunpuolella näyteikkunat ja markiisit (musta, punavalkoinen raita, vihreä, sininen).
+- **Kauppakatu ja keskustan liiketalot (1989 kuvat, Wikimedia Commons):** Kauppakatu on ajokatu myös Raatihuoneentorin
+  kohdalla, ja Raatihuoneentori on asfalttinen pysäköintikenttä autoineen: kävelyalue (noppakivi, suihkulähde, lava)
+  tehtiin 1998–2000 (Raatihuoneen torin yleissuunnitelma 1997, keskustan yleissuunnitelma 2011, ortokuva 1987), joten
+  peli on 1990–97 asussa. Kauppakadun osuus Kirkkokadulta Koivukoskenkadulle muuttui kävelypainotteiseksi 2015. Liiketalojen kadunpuolella näyteikkunat ja markiisit (musta, punavalkoinen raita, vihreä, sininen).
   Liikkeiden kyltit vain varmistettuihin taloihin (ks. legendaariset paikat); 1989 kuvien muut liikkeet (SYP,
   Yhdyspankki, Texman, Säästömarket, City Bingo, Instrumentarium) puuttuvat, koska niiden taloa ei tunneta. Katuvalot ovat 70–80-luvun puomivalaisimia. Linnansillalla umpinainen
   vaaleanharmaa betonikaide ja korkeat valopylväät (1991 kuva); linnasaaren kävelysilta (2000-luku) puuttuu.
@@ -311,9 +330,25 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   taloille, `BUILDING_LOOKS`). Ikkunat, ovet ja markiisit piirretään 120 m ruuduittain, jotta ne
   näkyvät myös keskustan ulkopuolella (yksi koko kaupungin multimesh katosi yli 220–450 m keskeltä).
 - **Tarkistamatta:** aseman väritys 1990-luvulla (1978 kaksivärinen, nyt kerma; mallissa 1978), Prisman rakennusvuosi,
-  linja-autoaseman 90-luvun asu (malli on vuoden 2018 kuvasta) ja Raatikeskuksen paikalla olleen talon ulkoasu (tontti on
-  nyt tyhjänä), Kapteenin Kulman talo
-  (Kirkkokatu 32 ei ole OSM:ssä; valittu kulmatalo). Talojen kerrosluvut ovat arvioita (OSM:ssä harvoin), samoin värit.
+  linja-autoaseman 90-luvun asu (malli on vuoden 2018 kuvasta), Kauppakatu 30:n liiketalon julkisivu (vain laserin
+  pohja ja korkeus sekä sävy), Kapteenin Kulman talo
+  (Kirkkokatu 32 ei ole OSM:ssä; valittu kulmatalo). Talojen värit ovat arvioita (paitsi lähteistä tutkitut talot).
+- **Puut laserkeilauksen mukaan:** noin 49 000 puuta oikeilla paikoillaan (MML:n laserkeilaus kesä 2020): latvusmallin
+  latvat ovat valtapuut (paikka ja pituus), metsissä latvuston aukot täydennetään, laji Luken monilähde-VMI:stä
+  (2023) ja pihojen ja katujen puille, joilla VMI-tietoa ei ole, koivuvaltainen jakauma. Puistot, esplanadit,
+  katupuurivit ja pihapuut ovat siellä missä ne 2020 olivat; taloille, kaduille, parkeille, aukioille, radalle ja
+  vesille ei tule puita, eikä Huparin ja patsaiden kohdalle. Tori ja sen puurivit ovat 90-luvun asussa käsin.
+  Vuoden 2020 puusto: 90-luvun jälkeen istutetut puut ovat mukana ja kaadetut puuttuvat.
+- **Kattojen värit:** jokaisen talon katon väri Maanmittauslaitoksen ortokuvasta (2023, puretuille 2015), katon
+  kallistussiirtymä korjattuna; harmaiden kattojen sinertävä taivaanvalo poistetaan.
+- **Talojen korkeudet ja katot:** Maanmittauslaitoksen laserkeilauksesta (kesä 2020) noin 1500 talolle räystään ja
+  harjan korkeus, kerrosluku niistä, kattotyyppi (tasa-, harja- tai aumakatto) ja harjan suunta. Pienet vajat (liian
+  vähän osumia) ja puiden tai isomman naapurin peittämät pikkutalot saavat kerrosluvun arviona kuten ennenkin; jos katon
+  muoto ei erotu (puut reunoilla), laserista otetaan vain räystäs ja kattotyyppi on arvio.
+  Monimuotoisen pohjan harjakattoinen talo on tasakattoinen puolivälin korkeudella. Lähteistä tutkituilla taloilla
+  (BUILDING_LOOKS) kerrosluku ja katto ovat tutkimuksen mukaiset; laserkorkeus jätetään pois, jos se poikkeaa tutkitusta
+  yli 1,25 kerrosta (Valjuksen OSM-pohjassa on mukana korkeampi hotelliosa). Laser kuvaa vuoden 2020 tilaa: 90-luvun jälkeen
+  korotettu tai muutettu talo näkyy nykyisen korkuisena.
 - **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
   J = asema, K = Kapteenin Kulma). Katuvalot ja kadunnimikyltit.
 - **Ihmiset ja liikenne:** 70 kävelijää jalkakäytävillä ja poluilla (keskustassa tiheämmin, osa pareittain, joukossa
