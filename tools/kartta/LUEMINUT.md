@@ -217,6 +217,10 @@ Ortodoksinen kirkko (`_build_orthodox`, OSM 643101568): massat ja korkeudet mita
 pisteet kirkon kehykseen ja 1 m ruutujen maksimit (eteinen 6,4/7,8 m, sali 8,3 m, kupoli 11,2 m, lyhty 13,5 m, torni
 8,6 m ja suippo yli 22,5 m maasta). Kirkko on laserissa 3 m luoteeseen OSM-pohjasta (naapuritalot osuvat ilman siirtoa),
 ja kellotorni ja sakaristo ovat pohjan ulkopuolella; malli on laserin paikalla.
+Raatihuone (`_build_raatihuone`) on mitattu käsin ruudun Q5223C3 laserpisteistä (2020 harvennettu, 2016 Kajaani Finavia
+ja 2011 Funetista `mml/laserkeilaus/2008_latest/2011/`): räystään ulkoreuna 6,0 m ja harja 8,2–8,3 m maasta, lappeet
+n. 25°, katon ääriviiva n. 18,7 x 10,1 m (OSM-pohja 19,6 x 11 m on liian iso), tornin räystäslista 11,0 m (säde n.
+2,3 m) ja lyhty n. 14,7 m. Muodot, ikkunat ja värit Wikimedia Commonsin kuvista (1890-luku ja 2009–2022).
 
 ### Hoikankankaan varuskunta (assets/kajaani/varuskunta.json)
 

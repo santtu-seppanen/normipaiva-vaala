@@ -3233,6 +3233,24 @@ func _build_orthodox() -> void:
 
 
 ## Raatihuone (C. L. Engel 1831): yksikerroksinen keltainen puutalo, aumakatto ja kellotorni mustalla kellokatolla.
+## Raatihuone (C. L. Engel 1831) Wikimedia Commonsin kuvien (1890-luku, 2009, 2014, 2017, 2018, 2021 ja 2022; ks.
+## docs/pelin-sisalto.md) ja laserkeilauksen (MML 2011, 2016 ja 2020) mukaan. Yksikerroksinen okrankeltainen
+## vaakalaudoitettu puutalo harmaalla kivisokkelilla, tumman harmaa saumapeltinen aumakatto (laser: räystäs 6,0 m ja
+## harja 8,3 m maasta, lappeet n. 25°; katon ääriviiva n. 18,7 x 10,1 m, joten seinät 18 x 9,3 m: OSM-pohja on liian
+## iso). Torin puolella ei ovea vaan viisi ikkunaa: keskiosassa kolme neljän valkoisen pilasterin välissä, yllä matala
+## frontoni lunette-ikkunoineen ja räystäsfriisissä valkoiset pystykonsolit, keskimmäisen ikkunan yllä pieni kello.
+## Ikkunoissa kaksi puitetta ja 2 x 3 ruutua, valkoiset vuorilaudat ja koristeelliset otsalistat. Päädyissä kolme
+## ikkunaa ja friisissä kolme pientä ikkunaa. Harjan keskellä kahdeksankulmainen kellotorni (laser: räystäslista
+## 11,0 m ja säde n. 2,3 m, lyhty 14,7 m): keltainen pystylaudoitus, kellon numerot ja viisarit maalattu laudalle
+## pääsuuntien tahkoille, välitahkoilla ikkunat, tumma kahdeksantahkoinen kellokupoli, valkoinen avoin lyhty
+## kelloineen, suippo, pallo ja tähtiviiri. Takasivu on kuvaamatta: ovi sinne (arvio).
+## Kehys oikeakätinen: +Z torille (Raatihuoneentori), +X pitkä sivu, origo pohjan keskellä alimman maan alla.
+const RH_TORI := Vector2(-474.0, -792.0)  # Raatihuoneentorin keskikohta (OSM 41674483)
+const RH_YELLOW := Color(0.88, 0.72, 0.5)  # lämmin okra (2014 aurinko 0.88, 0.72, 0.51; 2021 pilvi 0.78, 0.65, 0.49)
+const RH_WHITE := Color(0.95, 0.94, 0.9)
+const RH_METAL := Color(0.3, 0.31, 0.34)
+
+
 func _build_raatihuone() -> void:
 	var bd := _bld(RAATIHUONE_ID)
 	if bd.is_empty():
@@ -3240,62 +3258,425 @@ func _build_raatihuone() -> void:
 	var pts := _pts(bd.pts)
 	var obb := _obb(pts)
 	var base := _base_of(pts)
-	var ns := nearest_street(obb.center, true)
-	var xf := _frame(obb, base, ns[0])
+	var xf := _frame(obb, base, RH_TORI)
+	# _frame antaa peilatun kehyksen: X käännetään, jolloin +Z pysyy torilla ja kiertosuunnat ja normaalit ovat oikein.
+	if xf.basis.determinant() < 0.0:
+		xf.basis.x = -xf.basis.x
 	var root := Node3D.new()
+	root.name = "Raatihuone"
 	root.transform = xf
 	add_child(root)
-	var L: float = (obb.size as Vector2).x * 0.95
-	var D: float = (obb.size as Vector2).y * 0.95
-	var yellow := Color(0.93, 0.78, 0.38)
-	var white := Color(0.95, 0.94, 0.9)
-	_box_at(root, Vector3(L, 0.6, D), Vector3(0, 0.3, 0), Color(0.5, 0.48, 0.45))
-	_box_at(root, Vector3(L, 4.4, D), Vector3(0, 0.6 + 2.2, 0), yellow)
-	# Aumakatto: harja lyhyempi kuin runko.
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var hx := L / 2.0 + 0.5
-	var hz := D / 2.0 + 0.5
-	var y0 := 5.0
-	var rise := D * 0.3
-	var rx := maxf(hx - hz, 0.5)
-	var c := [Vector3(-hx, y0, -hz), Vector3(hx, y0, -hz), Vector3(hx, y0, hz), Vector3(-hx, y0, hz)]
-	var r0 := Vector3(-rx, y0 + rise, 0)
-	var r1 := Vector3(rx, y0 + rise, 0)
-	for v in [c[0], c[1], r1, c[0], r1, r0, c[2], c[3], r0, c[2], r0, r1, c[1], c[2], r1, c[3], c[0], r0]:
-		st.add_vertex(v)
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	var m := B.mat(Color(0.25, 0.25, 0.27))
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
-	root.add_child(mi)
-	for side: float in [-1.0, 1.0]:
-		var n := int(L / 2.6)
-		for k in n:
-			var x := -L / 2.0 + (k + 0.5) * L / n
-			if side > 0.0 and absf(x) < 1.3:
-				continue
-			B.mesh(root, B.boxm(Vector3(1.2, 1.9, 0.08)), Vector3(x, 3.0, side * (D / 2.0 + 0.04)), white)
-			B.mesh(root, B.boxm(Vector3(0.95, 1.65, 0.1)), Vector3(x, 3.0, side * (D / 2.0 + 0.05)), Color(0.12, 0.16, 0.2))
-			B.mesh(root, B.boxm(Vector3(0.05, 1.65, 0.12)), Vector3(x, 3.0, side * (D / 2.0 + 0.06)), white)
-		for k in [-1.0, 1.0]:
-			B.mesh(root, B.boxm(Vector3(0.3, 4.4, 0.3)), Vector3(k * L / 2.0, 2.8, side * D / 2.0), white)
-	B.mesh(root, B.boxm(Vector3(1.8, 3.0, 0.1)), Vector3(0, 2.1, D / 2.0 + 0.06), white)
-	B.mesh(root, B.boxm(Vector3(1.5, 2.7, 0.12)), Vector3(0, 1.95, D / 2.0 + 0.07), Color(0.35, 0.25, 0.15))
-	# Kellotorni harjalla: keltainen runko, kellotaulu ja musta kaksiosainen kellokatto tuuliviireineen.
-	var ty := y0 + rise
-	B.mesh(root, B.boxm(Vector3(2.4, 2.6, 2.4)), Vector3(0, ty + 1.0, 0), yellow)
-	B.mesh(root, B.cyl(0.55, 0.55, 0.06, 20), Vector3(0, ty + 1.4, 1.23), white, Vector3(90, 0, 0))
-	B.mesh(root, B.boxm(Vector3(0.05, 0.45, 0.04)), Vector3(0, ty + 1.55, 1.27), Color(0.05, 0.05, 0.05))
-	B.mesh(root, B.boxm(Vector3(0.32, 0.05, 0.04)), Vector3(0.12, ty + 1.4, 1.27), Color(0.05, 0.05, 0.05))
-	B.mesh(root, B.sphere(1.5, 12), Vector3(0, ty + 2.4, 0), Color(0.08, 0.08, 0.09))
-	B.mesh(root, B.cyl(0.6, 1.0, 0.8, 12), Vector3(0, ty + 3.6, 0), Color(0.08, 0.08, 0.09))
-	B.mesh(root, B.sphere(0.6, 10), Vector3(0, ty + 4.1, 0), Color(0.08, 0.08, 0.09))
-	B.mesh(root, B.cyl(0.04, 0.04, 1.4, 6), Vector3(0, ty + 5.0, 0), Color(0.2, 0.2, 0.2))
-	B.mesh(root, B.boxm(Vector3(0.6, 0.3, 0.02)), Vector3(0.3, ty + 5.4, 0), Color(0.8, 0.65, 0.3))
+	var oc: Vector2 = obb.center
+	var g := maxf(h(oc.x, oc.y) - base, 0.25)  # maan pinta kehyksessä
+	var L := 18.0
+	var D := 9.3
+	var cols := {"white": RH_WHITE, "glass": Color(0.12, 0.15, 0.19), "curtain": Color(0.74, 0.74, 0.72),
+		"stone": Color(0.3, 0.3, 0.3), "paint": Color(0.27, 0.26, 0.25), "dark": Color(0.12, 0.12, 0.13),
+		"door": Color(0.45, 0.3, 0.2), "metal": RH_METAL, "chimney": Color(0.88, 0.87, 0.83)}
+	var bx := {}  # laatikot ja lieriöt väreittäin (append_from)
+	var tr := {}  # kolmiot omiin pintoihinsa: samaan SurfaceTooliin append_from:lla lisätyt laatikot hävittivät ne (ks. kirkko)
+	for k: String in cols:
+		var s1 := SurfaceTool.new()
+		s1.begin(Mesh.PRIMITIVE_TRIANGLES)
+		bx[k] = s1
+	for k: String in ["white", "glass", "metal"]:
+		var s2 := SurfaceTool.new()
+		s2.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tr[k] = s2
+	var wall := SurfaceTool.new()  # laudoitus facade.gdshaderilla: väri verteksistä, alfa = laji (WOOD vaaka, BOARD pysty)
+	wall.begin(Mesh.PRIMITIVE_TRIANGLES)
+	wall.set_uv(Vector2.ZERO)
+	wall.set_color(Color(RH_YELLOW.r, RH_YELLOW.g, RH_YELLOW.b, WOOD))
+	var roof := SurfaceTool.new()  # saumapelti roof.gdshaderilla
+	roof.begin(Mesh.PRIMITIVE_TRIANGLES)
+	roof.set_color(Color(RH_METAL.r, RH_METAL.g, RH_METAL.b, SEAM_ROOF))
+	var box := func(k: String, size: Vector3, pos: Vector3, rot := Basis()) -> void:
+		(bx[k] as SurfaceTool).append_from(B.boxm(size), 0, Transform3D(rot, pos))
+	var hl := L / 2.0
+	var hd := D / 2.0
+	var sok := g + 0.65  # sokkelin yläpinta
+	var band := g + 4.62  # pilasterien kapiteelit, niiden päällä kiertävä vaakalista
+	var fr := g + 5.6  # friisin yläreuna, räystäslista alkaa
+	var eave := g + 5.92  # räystään yläpinta (laser 6,0 m kourun kanssa)
+	var ridge := g + 8.3  # harja (laser 8,2–8,3 m)
+	var ov := 0.45  # räystään ulottuma
+	# Sokkeli, laudoitetut seinät ja törmäys rungolle.
+	box.call("stone", Vector3(L + 0.12, sok, D + 0.12), Vector3(0, sok / 2.0, 0))
+	var cn := [Vector3(-hl, 0, hd), Vector3(hl, 0, hd), Vector3(hl, 0, -hd), Vector3(-hl, 0, -hd)]
+	for i in 4:
+		var a: Vector3 = cn[i]
+		var b: Vector3 = cn[(i + 1) % 4]
+		_rh_quad(wall, a + Vector3(0, sok - 0.05, 0), b + Vector3(0, sok - 0.05, 0), b + Vector3(0, fr + 0.02, 0),
+			a + Vector3(0, fr + 0.02, 0), (a + b) / 2.0)
+	var body := StaticBody3D.new()
+	body.add_child(B.box_shape(Vector3(L + 0.12, eave, D + 0.12), Vector3(0, eave / 2.0, 0)))
+	root.add_child(body)
+	# Nurkkapilasterit kapiteeleineen ja jalustoineen, kapiteelien päällä kiertävä vaakalista, friisin yläpuolella
+	# profiloitu räystäslista ja tumma kouru.
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var p := Vector3(sx * (hl - 0.185), 0, sz * (hd - 0.185))
+			box.call("white", Vector3(0.53, band - sok, 0.53), p + Vector3(0, (band + sok) / 2.0, 0))
+			box.call("white", Vector3(0.63, 0.14, 0.63), p + Vector3(0, band - 0.07, 0))
+			box.call("white", Vector3(0.6, 0.22, 0.6), p + Vector3(0, sok + 0.11, 0))
+	for sz: float in [-1.0, 1.0]:
+		box.call("white", Vector3(L + 0.2, 0.18, 0.1), Vector3(0, band + 0.09, sz * (hd + 0.05)))
+		box.call("white", Vector3(L + 0.3, 0.08, 0.16), Vector3(0, fr + 0.04, sz * (hd + 0.08)))
+		box.call("white", Vector3(L + 2.0 * ov, 0.24, ov), Vector3(0, eave - 0.12, sz * (hd + ov / 2.0)))
+		box.call("dark", Vector3(L + 2.0 * ov + 0.04, 0.09, 0.1), Vector3(0, eave + 0.04, sz * (hd + ov - 0.03)))
+	for sx: float in [-1.0, 1.0]:
+		box.call("white", Vector3(0.1, 0.18, D + 0.2), Vector3(sx * (hl + 0.05), band + 0.09, 0))
+		box.call("white", Vector3(0.16, 0.08, D + 0.3), Vector3(sx * (hl + 0.08), fr + 0.04, 0))
+		box.call("white", Vector3(ov, 0.24, D + 2.0 * ov), Vector3(sx * (hl + ov / 2.0), eave - 0.12, 0))
+		box.call("dark", Vector3(0.1, 0.09, D + 2.0 * ov + 0.04), Vector3(sx * (hl + ov - 0.03), eave + 0.04, 0))
+	# Aumakatto räystään ulkoreunalta harjalle (kaikki lappeet samassa kulmassa: harjan puolipituus = ex - ez).
+	var ex := hl + ov
+	var ez := hd + ov
+	var rx := ex - ez
+	var slope := (ridge - eave) / ez
+	var e := [Vector3(-ex, eave, ez), Vector3(ex, eave, ez), Vector3(ex, eave, -ez), Vector3(-ex, eave, -ez)]
+	var r0 := Vector3(-rx, ridge, 0)
+	var r1 := Vector3(rx, ridge, 0)
+	_rh_quad(roof, e[0], e[1], r1, r0, Vector3(0, 1, 1))
+	_rh_quad(roof, e[2], e[3], r0, r1, Vector3(0, 1, -1))
+	_rh_tri(roof, e[1], e[2], r1, Vector3(1, 1, 0))
+	_rh_tri(roof, e[3], e[0], r0, Vector3(-1, 1, 0))
+	box.call("metal", Vector3(2.0 * rx, 0.07, 0.14), Vector3(0, ridge + 0.02, 0))
+	# Torin puoli: viisi ikkunaa (karmi 1,5 x 2,25 m, alareuna 1,65 m), keskiosassa neljä pilasteria, friisissä
+	# kymmenen pystykonsolia ja keskimmäisen ikkunan otsalistan päällä kello.
+	var wy := g + 2.775
+	var ww := 1.5
+	var wh := 2.25
+	for x: float in [-6.5, -2.1, 0.0, 2.1, 6.5]:
+		_rh_window(bx, tr, Vector3(x, wy, hd), Vector3(0, 0, 1), ww, wh, 3, 1 if x == 0.0 else 0)
+	for x: float in [-3.85, -1.05, 1.05, 3.85]:
+		box.call("white", Vector3(0.48, band - sok, 0.08), Vector3(x, (band + sok) / 2.0, hd + 0.04))
+		box.call("white", Vector3(0.62, 0.14, 0.14), Vector3(x, band - 0.07, hd + 0.07))
+		box.call("white", Vector3(0.56, 0.22, 0.12), Vector3(x, sok + 0.11, hd + 0.06))
+	var c0 := band + 0.18
+	for i in 10:
+		var x := (i - 4.5) * 0.83
+		box.call("white", Vector3(0.14, fr - c0, 0.08), Vector3(x, (fr + c0) / 2.0, hd + 0.04))
+		box.call("white", Vector3(0.2, 0.08, 0.11), Vector3(x, c0 + 0.04, hd + 0.055))
+	_rh_wall_clock(bx, Vector3(0, wy + wh / 2.0 + 0.23 + 0.24, hd), Vector3(0, 0, 1))
+	# Frontoni: laudoitettu kolmio räystäslistan päällä, valkoiset vinot listat ja niiden päällä poikkikatto, joka
+	# jatkuu harjaltaan pääkaton lappeeseen (laakso räystään kulmasta lappeen ja poikkiharjan leikkaukseen).
+	var pw := 4.75
+	var pt := eave + 1.65
+	var zf := hd + 0.5
+	_rh_tri(wall, Vector3(-pw, eave, hd), Vector3(pw, eave, hd), Vector3(0, pt - 0.1, hd), Vector3(0, 0, 1))
+	var apex := Vector2(0, pt)
+	for s: float in [-1.0, 1.0]:
+		var foot := Vector2(s * (pw + 0.1), eave + 0.06)
+		var d := apex - foot
+		var dn := Vector2(-d.y, d.x).normalized()
+		if dn.y > 0.0:
+			dn = -dn
+		var mid := (apex + foot) / 2.0 + dn * 0.12
+		box.call("white", Vector3(d.length() + 0.1, 0.24, zf - hd), Vector3(mid.x, mid.y, hd + (zf - hd) / 2.0),
+			Basis(Vector3.BACK, atan2(d.y, d.x)))
+		var zq := ez - (pt - eave) / slope
+		_rh_tri(roof, Vector3(foot.x, foot.y, zf), Vector3(0, pt, zf), Vector3(0, pt, zq), Vector3(s, 2.0, 0))
+	_rh_lunette(bx, tr, Vector3(0, eave + 0.02, hd), 0.82)
+	# Takasivu (kuvaamatta): neljä ikkunaa ja keskellä pariovi kiviportaineen (arvio).
+	for x: float in [-6.5, -2.1, 2.1, 6.5]:
+		_rh_window(bx, tr, Vector3(x, wy, -hd), Vector3(0, 0, -1), ww, wh, 3, 0)
+	_rh_door(bx, tr, Vector3(0, sok, -hd), Vector3(0, 0, -1))
+	for i in 3:
+		var top := sok - 0.215 * i
+		var dep := 0.55 + 0.35 * i
+		var sz := Vector3(2.4 + 0.25 * i, top, dep)
+		var sp := Vector3(0, top / 2.0, -hd - dep / 2.0)
+		box.call("stone", sz, sp)
+		body.add_child(B.box_shape(sz, sp))
+	# Päädyt: kolme ikkunaa ja friisissä niiden yllä kolme pientä ikkunaa (2009 kuva ja 1890-luvun kuva).
+	for sx: float in [-1.0, 1.0]:
+		for z: float in [-2.4, 0.0, 2.4]:
+			_rh_window(bx, tr, Vector3(sx * hl, wy, z), Vector3(sx, 0, 0), ww, wh, 3, 0)
+			_rh_window(bx, tr, Vector3(sx * hl, (c0 + fr) / 2.0, z), Vector3(sx, 0, 0), 0.55, 0.6, 2, 2)
+	# Syöksytorvet: torin puolella ulommilla pilastereilla ja nurkissa, takana nurkissa; yläpäässä mutka kouruun.
+	for p: Vector2 in [Vector2(-3.85, 1), Vector2(3.85, 1), Vector2(-hl + 0.25, 1), Vector2(hl - 0.25, 1),
+			Vector2(-hl + 0.25, -1), Vector2(hl - 0.25, -1)]:
+		var zz := p.y * (hd + 0.2)
+		_rh_tube(bx, "white", Vector3(p.x, g + 0.12, zz), Vector3(p.x, fr - 0.15, zz), 0.055)
+		_rh_tube(bx, "white", Vector3(p.x, fr - 0.15, zz), Vector3(p.x, eave - 0.02, p.y * (hd + ov - 0.05)), 0.055)
+	# Savupiippu takalappeella kaakkoispäädyn puolella (2009 ja 2017 kuvissa vasemmalla torilta katsoen).
+	var se := Vector2(0.7, 0.7)  # kaakko pelin koordinaateissa (x itään, z etelään)
+	var csx := signf(Vector2(xf.basis.x.x, xf.basis.x.z).dot(se))
+	box.call("chimney", Vector3(0.6, 1.5, 0.6), Vector3(csx * (hl - 2.8), g + 7.75, -2.0))
+	box.call("dark", Vector3(0.72, 0.08, 0.72), Vector3(csx * (hl - 2.8), g + 8.54, -2.0))
+	# Kellotorni harjan keskellä: kahdeksankulmio, tahkon apoteemi 2 m (kuvissa leveys n. 4 m), alaosassa hieman
+	# levenevä jalka ja valkoinen vesilista, pystylaudoitus. Kello pääsuuntien tahkoilla (edessä torille),
+	# ikkunat välitahkoilla heti räystäslistan alla.
+	var t0 := g + 7.0
+	var t1 := g + 10.62
+	wall.set_color(Color(RH_YELLOW.r, RH_YELLOW.g, RH_YELLOW.b, BOARD))
+	_rh_lathe(wall, [Vector2(2.1, t0), Vector2(2.04, g + 8.47)])
+	_rh_lathe(wall, [Vector2(2.0, g + 8.55), Vector2(2.0, t1)])
+	_rh_lathe(tr["white"], [Vector2(2.07, g + 8.47), Vector2(2.07, g + 8.55)], true, true)
+	for i in 8:
+		var a := i * PI / 4.0
+		var n := Vector3(sin(a), 0, cos(a))
+		if i % 2 == 0:
+			_rh_painted_clock(bx, n * 2.0 + Vector3(0, t1 - 0.92, 0), n, 0.43)
+		else:
+			_rh_window(bx, tr, n * 2.0 + Vector3(0, t1 - 0.5, 0), n, 0.7, 0.88, 3, 2)
+	# Tornin räystäslista (laser 11,0 m, säde n. 2,3 m) ja kellomainen kahdeksantahkoinen kupoli (kuvista mitattu
+	# profiili, laser: 12,3–12,5 m säteellä 1,4–2 m), kulmissa tummat saumat.
+	var hc := g + 11.0
+	_rh_lathe(tr["white"], [Vector2(2.0, t1), Vector2(2.07, t1), Vector2(2.07, t1 + 0.08), Vector2(2.32, hc - 0.12),
+		Vector2(2.32, hc), Vector2(2.2, hc)])
+	# Profiili 2021 kuvasta (pystykyljet ja pyöreä olka, alareunassa ulospäin taittuva lista).
+	var cup := [Vector2(2.25, 0.0), Vector2(2.17, 0.08), Vector2(2.12, 0.25), Vector2(2.08, 0.55), Vector2(2.03, 0.85),
+		Vector2(1.96, 1.1), Vector2(1.85, 1.35), Vector2(1.68, 1.58), Vector2(1.45, 1.78), Vector2(1.18, 1.93),
+		Vector2(0.9, 2.02), Vector2(0.8, 2.05)]
+	for j in cup.size():
+		cup[j] = cup[j] + Vector2(0, hc)
+	_rh_lathe(tr["metal"], cup, false, true)
+	var kc := 1.0 / cos(PI / 8.0)
+	for i in 8:
+		var ac := (i + 0.5) * PI / 4.0
+		var rad := Vector3(sin(ac), 0, cos(ac))
+		for j in cup.size() - 1:
+			var p: Vector2 = cup[j]
+			var q: Vector2 = cup[j + 1]
+			var A := rad * p.x * kc + Vector3(0, p.y, 0)
+			var Bq := rad * q.x * kc + Vector3(0, q.y, 0)
+			var yv := (Bq - A).normalized()
+			var xv := yv.cross(rad).normalized()
+			var zv := xv.cross(yv)
+			box.call("dark", Vector3(0.05, A.distance_to(Bq) + 0.02, 0.04), (A + Bq) / 2.0 + zv * 0.01, Basis(xv, yv, zv))
+	# Avoin lyhty: valkoinen lattia, kahdeksan valkoista pylvästä mustin jaloin, sisällä tumma kello, valkoinen
+	# räystäslista (laser n. 14,7 m, kuvan mittasuhteilla 14,4 m), tumma kovera suippo, pallo, sauva, viiri ja tähti.
+	var hl0 := hc + 2.05
+	_rh_lathe(tr["white"], [Vector2(0.86, hl0), Vector2(0.86, hl0 + 0.08)], true, true)
+	for i in 8:
+		var ac := (i + 0.5) * PI / 4.0
+		var p := Vector3(sin(ac), 0, cos(ac)) * 0.74
+		box.call("dark", Vector3(0.14, 0.2, 0.14), p + Vector3(0, hl0 + 0.18, 0), Basis(Vector3.UP, ac))
+		box.call("white", Vector3(0.13, 0.67, 0.13), p + Vector3(0, hl0 + 0.615, 0), Basis(Vector3.UP, ac))
+	(bx["dark"] as SurfaceTool).append_from(B.cyl(0.12, 0.24, 0.32, 12), 0, Transform3D(Basis(), Vector3(0, hl0 + 0.55, 0)))
+	(bx["dark"] as SurfaceTool).append_from(B.cyl(0.05, 0.05, 0.25, 6), 0, Transform3D(Basis(), Vector3(0, hl0 + 0.8, 0)))
+	var hs := hl0 + 1.37
+	_rh_lathe(tr["white"], [Vector2(0.8, hl0 + 0.95), Vector2(0.86, hl0 + 0.95), Vector2(0.86, hl0 + 1.02),
+		Vector2(1.04, hl0 + 1.2), Vector2(1.04, hl0 + 1.32), Vector2(0.75, hs)], true)
+	var spire := [Vector2(0.75, 0.0), Vector2(0.5, 0.07), Vector2(0.32, 0.2), Vector2(0.21, 0.38), Vector2(0.14, 0.6),
+		Vector2(0.1, 0.82), Vector2(0.07, 0.98), Vector2(0.05, 1.03)]
+	for j in spire.size():
+		spire[j] = spire[j] + Vector2(0, hs)
+	_rh_lathe(tr["metal"], spire, false, true)
+	(bx["dark"] as SurfaceTool).append_from(B.sphere(0.13, 12), 0, Transform3D(Basis(), Vector3(0, hs + 1.15, 0)))
+	_rh_tube(bx, "dark", Vector3(0, hs + 1.2, 0), Vector3(0, hs + 2.52, 0), 0.022)
+	box.call("dark", Vector3(0.5, 0.2, 0.02), Vector3(0.27, hs + 2.05, 0))
+	for i in 5:
+		var a := i * TAU / 5.0
+		var rb := Basis(Vector3.BACK, -a)
+		box.call("dark", Vector3(0.05, 0.16, 0.02), Vector3(0, hs + 2.65, 0) + rb * Vector3(0, 0.08, 0), rb)
+	# Pinnat väreittäin (vähän piirtokutsuja): laatikot ja kolmiot samaan meshiin omina pintoinaan.
+	for k: String in cols:
+		var am := ArrayMesh.new()
+		(bx[k] as SurfaceTool).commit(am)
+		if tr.has(k):
+			(tr[k] as SurfaceTool).commit(am)
+		var m := StandardMaterial3D.new()
+		m.albedo_color = cols[k]
+		m.roughness = 0.85
+		if k == "glass":
+			m.metallic = 0.4
+			m.roughness = 0.18
+		elif k == "metal" or k == "dark":
+			m.metallic = 0.15
+			m.roughness = 0.55
+		var mi := MeshInstance3D.new()
+		mi.mesh = am
+		mi.material_override = m
+		root.add_child(mi)
+	for pair: Array in [[wall, "res://shaders/facade.gdshader"], [roof, "res://shaders/roof.gdshader"]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = (pair[0] as SurfaceTool).commit()
+		mi.material_override = B.shader_mat(pair[1])
+		root.add_child(mi)
 	spots["raatihuone"] = [root.transform * Vector3(0, 0, D / 2.0 + 2.0), "Raatihuone (Engel 1831)", 3.0]
+
+
+## Kolmio, jonka normaali osoittaa puolelle out (Godot: etupinta myötäpäivään, ks. kirkon tri_r).
+func _rh_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, out: Vector3) -> void:
+	var n := (b - a).cross(c - a).normalized()
+	var vs := [a, b, c]
+	if n.dot(out) < 0.0:
+		n = -n
+	else:
+		vs = [a, c, b]
+	for v: Vector3 in vs:
+		st.set_normal(n)
+		st.add_vertex(v)
+
+
+func _rh_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, out: Vector3) -> void:
+	_rh_tri(st, a, b, c, out)
+	_rh_tri(st, a, c, d, out)
+
+
+## Kahdeksankulmainen pyörähdyskappale profiilista [Vector2(tahkon apoteemi, y), ...] alhaalta ylös: tahko kohti +Z,
+## tasainen normaali tahkoittain; cap_bot ja cap_top sulkevat päät.
+func _rh_lathe(st: SurfaceTool, prof: Array, cap_bot := false, cap_top := false) -> void:
+	var kc := 1.0 / cos(PI / 8.0)
+	var first: Vector2 = prof[0]
+	var last: Vector2 = prof[prof.size() - 1]
+	for i in 8:
+		var a0 := (i - 0.5) * PI / 4.0
+		var a1 := (i + 0.5) * PI / 4.0
+		var rad := Vector3(sin(i * PI / 4.0), 0, cos(i * PI / 4.0))
+		var pt := func(r: float, y: float, a: float) -> Vector3: return Vector3(sin(a) * r * kc, y, cos(a) * r * kc)
+		for j in prof.size() - 1:
+			var p: Vector2 = prof[j]
+			var q: Vector2 = prof[j + 1]
+			var out := rad * (q.y - p.y) + Vector3.UP * (p.x - q.x)
+			if out.length() < 1e-4:
+				continue
+			if q.x < 1e-3:
+				_rh_tri(st, pt.call(p.x, p.y, a0), pt.call(p.x, p.y, a1), Vector3(0, q.y, 0), out)
+			else:
+				_rh_quad(st, pt.call(p.x, p.y, a0), pt.call(p.x, p.y, a1), pt.call(q.x, q.y, a1), pt.call(q.x, q.y, a0), out)
+		if cap_bot and first.x > 1e-3:
+			_rh_tri(st, Vector3(0, first.y, 0), pt.call(first.x, first.y, a0), pt.call(first.x, first.y, a1), Vector3.DOWN)
+		if cap_top and last.x > 1e-3:
+			_rh_tri(st, Vector3(0, last.y, 0), pt.call(last.x, last.y, a0), pt.call(last.x, last.y, a1), Vector3.UP)
+
+
+## Lieriö kahden pisteen välille (syöksytorvet, sauva).
+func _rh_tube(bx: Dictionary, k: String, a: Vector3, b: Vector3, r: float) -> void:
+	var yv := (b - a).normalized()
+	var ref := Vector3.FORWARD if absf(yv.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT
+	var xv := yv.cross(ref).normalized()
+	var zv := xv.cross(yv)
+	(bx[k] as SurfaceTool).append_from(B.cyl(r, r, a.distance_to(b), 8), 0, Transform3D(Basis(xv, yv, zv), (a + b) / 2.0))
+
+
+## Ikkuna seinään: at = karmin keskikohta seinän pinnassa, n = ulkonormaali (vaaka), w x hh karmin ulkomitat, kaksi
+## puitetta ja rows ruuturiviä. kind 0: otsalista ja matala koristekolmio (kuvissa leikattu koristelauta), 1: otsalista
+## ilman kolmiota (julkisivukello yllä), 2: pieni ikkuna ilman otsalistaa, verhoja ja vesipeltiä (friisi, torni).
+func _rh_window(bx: Dictionary, tr: Dictionary, at: Vector3, n: Vector3, w: float, hh: float, rows: int, kind: int) -> void:
+	var b := Basis(Vector3.UP.cross(n), Vector3.UP, n)
+	var put := func(k: String, size: Vector3, p: Vector3) -> void:
+		(bx[k] as SurfaceTool).append_from(B.boxm(size), 0, Transform3D(b, at + b * p))
+	var f := 0.12 if kind < 2 else 0.07
+	var dz := 0.08 if kind < 2 else 0.05
+	put.call("white", Vector3(w, f, dz), Vector3(0, hh / 2.0 - f / 2.0, dz / 2.0))
+	put.call("white", Vector3(w, f, dz), Vector3(0, -hh / 2.0 + f / 2.0, dz / 2.0))
+	for s: float in [-1.0, 1.0]:
+		put.call("white", Vector3(f, hh - 2.0 * f, dz), Vector3(s * (w / 2.0 - f / 2.0), 0, dz / 2.0))
+	var gw := w - 2.0 * f
+	var gh := hh - 2.0 * f
+	put.call("glass", Vector3(gw, gh, 0.02), Vector3.ZERO)
+	if kind < 2:
+		for s: float in [-1.0, 1.0]:
+			put.call("curtain", Vector3(gw * 0.18, gh * 0.96, 0.01), Vector3(s * gw * 0.39, 0, 0.016))
+	# Puitteet: keskipuite ja ruutujen vaakapienat.
+	var mz := dz * 0.5
+	put.call("white", Vector3(0.07 if kind < 2 else 0.045, gh, mz), Vector3(0, 0, mz / 2.0))
+	for j in range(1, rows):
+		put.call("white", Vector3(gw, 0.035 if kind < 2 else 0.025, mz * 0.8), Vector3(0, -gh / 2.0 + j * gh / rows, mz * 0.4))
+	if kind == 2:
+		return
+	put.call("white", Vector3(w + 0.12, 0.06, 0.16), Vector3(0, -hh / 2.0 - 0.03, 0.08))
+	put.call("white", Vector3(w, 0.16, 0.05), Vector3(0, hh / 2.0 + 0.08, 0.025))
+	put.call("white", Vector3(w + 0.24, 0.07, 0.15), Vector3(0, hh / 2.0 + 0.195, 0.075))
+	if kind == 1:
+		return
+	var hw := w / 2.0 + 0.06
+	var y0 := hh / 2.0 + 0.23
+	var q := func(x: float, y: float, z: float) -> Vector3: return at + b * Vector3(x, y, z)
+	_rh_tri(tr["white"], q.call(-hw, y0, 0.12), q.call(hw, y0, 0.12), q.call(0, y0 + 0.2, 0.12), n)
+	_rh_quad(tr["white"], q.call(-hw, y0, 0.12), q.call(0, y0 + 0.2, 0.12), q.call(0, y0 + 0.2, 0.0), q.call(-hw, y0, 0.0),
+		b * Vector3(-0.2, 1, 0))
+	_rh_quad(tr["white"], q.call(0, y0 + 0.2, 0.12), q.call(hw, y0, 0.12), q.call(hw, y0, 0.0), q.call(0, y0 + 0.2, 0.0),
+		b * Vector3(0.2, 1, 0))
+
+
+## Lunette-ikkuna frontonissa: puoliympyrä c:n päällä (c seinän pinnassa), lasi, valkoinen kehys ja puitteet
+## (2021 kuva: kolme pystypuitetta ja vaakapuite puolivälissä).
+func _rh_lunette(bx: Dictionary, tr: Dictionary, c: Vector3, r: float) -> void:
+	var n := 18
+	var fw := 0.13
+	for i in n:
+		var a0 := PI * i / n
+		var a1 := PI * (i + 1) / n
+		var p := func(a: float, rr: float, z: float) -> Vector3: return c + Vector3(cos(a) * rr, sin(a) * rr, z)
+		_rh_tri(tr["glass"], c + Vector3(0, 0, 0.01), p.call(a0, r, 0.01), p.call(a1, r, 0.01), Vector3.BACK)
+		_rh_quad(tr["white"], p.call(a0, r, 0.07), p.call(a1, r, 0.07), p.call(a1, r + fw, 0.07), p.call(a0, r + fw, 0.07), Vector3.BACK)
+		var mid := (a0 + a1) / 2.0
+		_rh_quad(tr["white"], p.call(a0, r + fw, 0.0), p.call(a1, r + fw, 0.0), p.call(a1, r + fw, 0.07), p.call(a0, r + fw, 0.07),
+			Vector3(cos(mid), sin(mid), 0))
+		_rh_quad(tr["white"], p.call(a0, r, 0.0), p.call(a1, r, 0.0), p.call(a1, r, 0.07), p.call(a0, r, 0.07),
+			-Vector3(cos(mid), sin(mid), 0))
+	var put := func(size: Vector3, pos: Vector3) -> void:
+		(bx["white"] as SurfaceTool).append_from(B.boxm(size), 0, Transform3D(Basis(), c + pos))
+	put.call(Vector3(2.0 * (r + fw) + 0.1, 0.08, 0.1), Vector3(0, 0.0, 0.05))
+	put.call(Vector3(0.05, r, 0.04), Vector3(0, r / 2.0, 0.03))
+	for s: float in [-1.0, 1.0]:
+		var hgt := r * sqrt(0.75)
+		put.call(Vector3(0.05, hgt, 0.04), Vector3(s * r * 0.5, hgt / 2.0, 0.03))
+	put.call(Vector3(2.0 * r * sqrt(0.75), 0.05, 0.04), Vector3(0, r * 0.5, 0.03))
+
+
+## Pariovi kuvaamattomalle takasivulle (arvio): at = kynnyksen keskikohta seinän pinnassa, n = ulkonormaali. Peiliovet,
+## valkoinen vuorilauta, ylävalo ja otsalista kuten ikkunoissa.
+func _rh_door(bx: Dictionary, tr: Dictionary, at: Vector3, n: Vector3) -> void:
+	var b := Basis(Vector3.UP.cross(n), Vector3.UP, n)
+	var put := func(k: String, size: Vector3, p: Vector3) -> void:
+		(bx[k] as SurfaceTool).append_from(B.boxm(size), 0, Transform3D(b, at + b * p))
+	var dw := 1.6
+	var dh := 2.3
+	put.call("door", Vector3(dw, dh, 0.04), Vector3(0, dh / 2.0, 0.02))
+	for s: float in [-1.0, 1.0]:
+		for pp: Vector2 in [Vector2(0.55, 0.62), Vector2(1.55, 0.95)]:
+			put.call("door", Vector3(dw / 2.0 - 0.24, pp.y, 0.03), Vector3(s * dw / 4.0, pp.x, 0.045))
+		put.call("dark", Vector3(0.03, 0.14, 0.04), Vector3(s * 0.08, 1.05, 0.07))
+		put.call("white", Vector3(0.16, dh + 0.62, 0.09), Vector3(s * (dw / 2.0 + 0.08), (dh + 0.62) / 2.0, 0.045))
+	put.call("dark", Vector3(0.02, dh, 0.05), Vector3(0, dh / 2.0, 0.03))
+	put.call("white", Vector3(dw, 0.08, 0.07), Vector3(0, dh + 0.04, 0.035))
+	put.call("glass", Vector3(dw, 0.42, 0.02), Vector3(0, dh + 0.29, 0.0))
+	for x: float in [-0.4, 0.0, 0.4]:
+		put.call("white", Vector3(0.04, 0.42, 0.04), Vector3(x, dh + 0.29, 0.02))
+	put.call("white", Vector3(dw + 0.32, 0.12, 0.09), Vector3(0, dh + 0.56, 0.045))
+	put.call("white", Vector3(dw + 0.32, 0.16, 0.05), Vector3(0, dh + 0.7, 0.025))
+	put.call("white", Vector3(dw + 0.56, 0.07, 0.15), Vector3(0, dh + 0.815, 0.075))
+
+
+## Julkisivun pieni kello: tumma kehys, valkoinen taulu, tuntimerkit ja viisarit (kymmentä yli kymmenen).
+func _rh_wall_clock(bx: Dictionary, at: Vector3, n: Vector3) -> void:
+	var b := Basis(Vector3.UP.cross(n), Vector3.UP, n)
+	var rot := b * Basis(Vector3.RIGHT, PI / 2.0)  # lieriön akseli (Y) seinän normaaliksi
+	(bx["paint"] as SurfaceTool).append_from(B.cyl(0.24, 0.24, 0.05, 24), 0, Transform3D(rot, at + b * Vector3(0, 0, 0.025)))
+	(bx["white"] as SurfaceTool).append_from(B.cyl(0.2, 0.2, 0.06, 24), 0, Transform3D(rot, at + b * Vector3(0, 0, 0.03)))
+	for i in 12:
+		var rb := b * Basis(Vector3.BACK, -i * TAU / 12.0)
+		(bx["dark"] as SurfaceTool).append_from(B.boxm(Vector3(0.018, 0.045, 0.01)), 0,
+			Transform3D(rb, at + rb * Vector3(0, 0.165, 0.062)))
+	_rh_hands(bx, at + b * Vector3(0, 0, 0.065), b, 0.11, 0.16, 0.02)
+
+
+## Viisarit: tunti ja minuutti (10.10), keskipiste at, kanta b (z = taulun normaali).
+func _rh_hands(bx: Dictionary, at: Vector3, b: Basis, lh: float, lm: float, w: float) -> void:
+	for hv: Vector2 in [Vector2((10.0 + 10.0 / 60.0) / 12.0, lh), Vector2(10.0 / 60.0, lm)]:
+		var rb := b * Basis(Vector3.BACK, -hv.x * TAU)
+		(bx["dark"] as SurfaceTool).append_from(B.boxm(Vector3(w if hv.y == lm else w * 1.4, hv.y, 0.012)), 0,
+			Transform3D(rb, at + rb * Vector3(0, hv.y / 2.0 - 0.03, 0.0)))
+
+
+## Tornin kello maalattuna suoraan laudoitukselle (ei taulua): numeroiden paikalla tummat pystyvedot (kaksinumeroisissa
+## kaksi) ja viisarit. at = keskikohta tahkon pinnassa, n = tahkon normaali, r = numerokehän säde.
+func _rh_painted_clock(bx: Dictionary, at: Vector3, n: Vector3, r: float) -> void:
+	var b := Basis(Vector3.UP.cross(n), Vector3.UP, n)
+	for i in range(1, 13):
+		var a := i * TAU / 12.0
+		var digits := 2 if i >= 10 else 1
+		for d in digits:
+			var off := (d - (digits - 1) / 2.0) * 0.055
+			var p := Vector3(sin(a) * r + off, cos(a) * r, 0.006)
+			(bx["paint"] as SurfaceTool).append_from(B.boxm(Vector3(0.028, 0.11, 0.012)), 0, Transform3D(b, at + b * p))
+	_rh_hands(bx, at + b * Vector3(0, 0, 0.012), b, 0.24, 0.36, 0.03)
 
 
 ## Kajaanin linnan rauniot saarella: harmaat luonnonkivimuurit pohjan reunoilla ja kaksi pyöreää tykkitornia;

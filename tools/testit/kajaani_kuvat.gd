@@ -249,6 +249,22 @@ func _run() -> void:
 			var cp: Vector3 = ox * (sh[1] as Vector3)
 			cp.y = k.h(cp.x, cp.z) + (sh[1] as Vector3).y
 			shots.append([sh[0], cp, ox * (sh[2] as Vector3), sh[3]])
+	# Raatihuone esikuvien suunnista (Commons 2009–2022) raatihuoneen kehyksessä (+Z torille, +X pitkä sivu): torilta
+	# edestä, viistosti molemmista kulmista, tornin lähikuva, julkisivun keskiosa, pääty, takaa ja ylhäältä.
+	var rh: Node3D = k.get_node_or_null("Raatihuone")
+	if rh == null:
+		print("TESTI VIKA raatihuone puuttuu")
+	else:
+		var rx := rh.global_transform
+		for sh: Array in [["raati_tori", Vector3(0, 1.7, 34), Vector3(0, 5.5, 0), 50.0],
+				["raati_viisto_a", Vector3(-22, 1.7, 27), Vector3(-1, 5.5, 0), 55.0],
+				["raati_viisto_b", Vector3(22, 1.7, 27), Vector3(1, 5.5, 0), 55.0],
+				["raati_torni", Vector3(12, 1.8, 11), Vector3(0, 11.5, 0), 28.0],
+				["raati_keski", Vector3(-2, 2.2, 13), Vector3(-1, 4.6, 4.6), 50.0],
+				["raati_paaty", Vector3(26, 2.0, 4), Vector3(9, 4.5, 0), 55.0],
+				["raati_taka", Vector3(-6, 1.8, -24), Vector3(0, 4.5, 0), 60.0],
+				["raati_ylha", Vector3(-16, 32, 24), Vector3(0, 6, 0), 50.0]]:
+			shots.append([sh[0], rx * (sh[1] as Vector3), rx * (sh[2] as Vector3), sh[3]])
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])
