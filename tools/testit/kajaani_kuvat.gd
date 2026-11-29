@@ -378,6 +378,17 @@ func _run() -> void:
 		for pi in mini(k.prop_spots.size(), 4):
 			var pp: Vector3 = k.prop_spots[pi if pi < 2 else k.prop_spots.size() - 4 + pi]
 			await _shot("kalusteet_%d" % pi, pp + Vector3(3.2, 1.9, 3.2), pp + Vector3(0, 1.0, 0), 55.0)
+	# Kaupunginteatteri samasta kulmasta kuin vertailukuva (Kauppakadun toiselta puolelta, tornin pää lähempänä).
+	if _wanted("teatteri_vrt"):
+		var tfar := Vector2(-184.2, -467.4)
+		var tcor := Vector2(-213.0, -498.7)
+		var tfd := (tcor - tfar).normalized()
+		var tfo := Vector2(tfd.y, -tfd.x)  # ulos Kauppakadulle (koillinen)
+		if tfo.dot(Vector2(1, -1)) < 0.0:
+			tfo = -tfo
+		var tcam := tfar + tfd * 30.0 + tfo * 21.0
+		var tlook := tfar + tfd * 19.0
+		await _shot("teatteri_vrt", Vector3(tcam.x, k.h(tcam.x, tcam.y) + 1.6, tcam.y), Vector3(tlook.x, k.h(tlook.x, tlook.y) + 4.0, tlook.y), 62.0)
 	# Suojatiet ja liikennevalot (kajaani.gd CROSSINGS): Anttilan kulma jalkakäytävältä ja ylhäältä, Kirkkokadun kulma.
 	for jpair: Array in [["valot_anttila", "Kauppakatu", "Lönnrotinkatu"], ["suojatie_kirkkokatu", "Kauppakatu", "Kirkkokatu"]]:
 		if not _wanted(str(jpair[0])):
