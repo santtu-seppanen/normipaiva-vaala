@@ -204,6 +204,10 @@ const BUILDING_LOOKS := {
 ## katu (muuten oven seinä), "x": siirto seinän suunnassa (m), "y": korkeus talon alareunasta (m), "maasta": true = "y"
 ## mitataan kyltin kohdan maanpinnasta (rinnetalo, jonka alareuna on katua alempana), "koko", "font"}.
 const FACADE_SIGNS := {
+	# Kaupungintalo: punainen sisäänkäyntikatos, jonka otsassa valkoiset kirjaimet KAUPUNGINTALO (KajaaniTownHall.jpg 2011,
+	# City_Hall_Pohjolankatu_13_Kajaani_20210623.jpg 2021).
+	571430612: [{"text": "KAUPUNGINTALO", "bg": Color(0.72, 0.12, 0.11), "fg": Color(0.97, 0.97, 0.95), "reuna": Color(0.72, 0.12, 0.11),
+		"katu": "Pohjolankatu", "y": 3.3, "koko": 0.42, "font": 90, "katos": true}],
 	37901713: [{"text": "SEURAHUONE", "bg": Color(0.55, 0.08, 0.1), "fg": Color(1.0, 0.92, 0.7), "katu": "Kauppakatu", "y": 3.72, "koko": 0.5, "font": 90}],
 	# Valjus 1989 kuvan mukaan: sininen "hotelli VALJUS" räystäällä, pystykyltti APTEEKKI, otsalaudoissa punaiset
 	# "Vaatehuone" ja "APTEEKKI", toisen kerroksen markiiseissa ROSIS CLUB.
@@ -248,10 +252,13 @@ const FACADE_SIGNS := {
 		{"text": "VAPO", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.1, 0.5, 0.25), "style": "pysty", "katu": "Kauppakatu", "x": -5.4, "y": 6.0},
 		{"text": "SUUTARI-ESKO", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "x": 2.0, "y": 3.72, "koko": 0.5, "font": 80},
 		{"text": "KIOSKI · GRILLI", "bg": Color(0.78, 0.1, 0.1), "fg": Color(0.98, 0.98, 0.98), "katu": "Kauppakatu", "x": -3.2, "y": 3.72, "koko": 0.5, "font": 80},
-		{"text": "MATTO-PEKKA", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.78, 0.1, 0.1), "katu": "Kauppakatu", "x": -2.4, "y": 4.75, "koko": 0.3, "font": 50},
+		{"text": "MATTO\nPEKKA", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.08, 0.08, 0.1), "reuna": Color(0.8, 0.1, 0.1), "style": "kiekko",
+			"katu": "Kauppakatu", "x": -2.4, "y": 4.9, "koko": 0.42, "font": 40},
 	],
 	-126: [{"text": "PEKKA\nPIETARIN TORI", "bg": Color(0.95, 0.95, 0.93), "fg": Color(0.08, 0.08, 0.1), "katu": "Kauppakatu", "y": 4.3, "koko": 0.3,
-		"font": 56}],
+		"font": 56},
+		{"text": "PEPSI", "bg": Color(0.95, 0.95, 0.95), "fg": Color(0.1, 0.2, 0.6), "reuna": Color(0.82, 0.1, 0.12), "style": "kiekko",
+			"katu": "Kauppakatu", "x": 3.0, "y": 3.4, "koko": 0.38, "font": 46}],
 	-241: [{"text": "TEXMAN", "bg": Color(0.15, 0.3, 0.65), "fg": Color(0.97, 0.97, 0.97), "style": "pysty", "katu": "Kauppakatu", "x": 6.0, "y": 6.0}],
 	# Yhdyspankki 1989: YHDYSPANKKI-pystykyltti päätyseinän kulmassa ja kirjaimet otsassa, kultainen SYP valkoisella
 	# päätyseinällä City Bingon katon yllä (Lönnrotinkadun puoli).
@@ -266,6 +273,9 @@ const FACADE_SIGNS := {
 		{"text": "CITY BINGO", "bg": Color(0.2, 0.3, 0.7), "fg": Color(0.97, 0.97, 0.97), "style": "pysty", "katu": "Kauppakatu", "x": -4.6, "y": 4.6},
 		{"text": "B\nI\nN\nG\nO", "bg": Color(0.95, 0.8, 0.15), "fg": Color(0.15, 0.2, 0.6), "katu": "Kauppakatu", "x": -3.4, "y": 1.7, "koko": 0.2,
 			"font": 40},
+		# Parturitolpat oven molemmin puolin (havainnot 1989: parturi samassa talossa).
+		{"text": "", "style": "tolppa", "katu": "Kauppakatu", "x": -1.9, "y": 1.9},
+		{"text": "", "style": "tolppa", "katu": "Kauppakatu", "x": -4.9, "y": 1.9},
 	],
 	# Commons-kuvat 2026. Lisäavaimet: "suunta" seinä ilmansuunnan mukaan (COMPASS), "ulos" siirto seinästä ulos (kuistin
 	# friisi), "reuna" reunuksen väri (seinän värinen = kirjaimet suoraan rappauksessa); "katto"-kyltti käyttää "koko" ja "font".
@@ -282,7 +292,13 @@ const FACADE_SIGNS := {
 	# Kainuun Sanomat: valkoiset kirjaimet tummassa teräskehikossa katolla torin (kaakon) puolella koko julkisivun
 	# levyisenä (Kainuun_Sanomat_20090116.jpg 2009, Old_office_of_newspaper_Kainuun_Sanomat_in_Kajaani.jpg 2014).
 	230941731: [{"text": "KAINUUN SANOMAT", "bg": Color(0.18, 0.18, 0.19), "fg": Color(0.96, 0.96, 0.94), "reuna": Color(0.18, 0.18, 0.19),
-		"style": "katto", "suunta": "SE", "koko": 1.6, "font": 340}],
+		"style": "kirjaimet", "suunta": "SE", "font": 300},
+		# Lämpömittaritaulu (punaiset numerot mustalla) ja sen yllä valkoinen KAINUUN SANOMAT -laatta 2. kerroksen tasolla
+		# torin puoleisessa seinässä Kauppakadun kulman vieressä (2014).
+		{"text": "+18°", "bg": Color(0.04, 0.04, 0.05), "fg": Color(1.0, 0.16, 0.1), "reuna": Color(0.2, 0.2, 0.22), "suunta": "SE",
+			"x": 7.2, "y": 5.6, "koko": 0.45, "font": 110},
+		{"text": "KAINUUN SANOMAT", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.1, 0.1, 0.12), "suunta": "SE", "x": 7.2, "y": 6.35,
+			"koko": 0.26, "font": 50}],
 	# Hotelli Kajaani: keltainen kyltti vihreällä reunuksella sisäänkäynnin katoksen yllä (Hotel_Kajaani_..._Kajaani.jpg 2014).
 	825128390: [{"text": "Hotelli Kajaani", "bg": Color(0.96, 0.78, 0.12), "fg": Color(0.08, 0.08, 0.06), "reuna": Color(0.15, 0.5, 0.2),
 		"y": 4.4, "koko": 0.7, "font": 120}],
@@ -375,6 +391,8 @@ func _init() -> void:
 	_h = f.get_buffer(_nx * _nz * 4).to_float32_array()
 	_wl = f.get_buffer(_nx * _nz * 4).to_float32_array()
 	_codes = f.get_buffer(_nx * _nz)
+	_fix_dam_water()
+	_dig_canal()
 
 
 # --- Kyselyt (paikallinen kehys) ------------------------------------------------------------------------------
@@ -748,6 +766,11 @@ func _build_water() -> void:
 					ref = maxf(ref, _wl[k])
 			for k: int in qs:
 				ys.append(_wl[k] if _wl[k] > NO_WATER else ref)
+			# Padon kohdalla ruutu ylittää vedenpinnan portaan: koko ruutu alatasoon (yläaltaan reuna on padon
+			# yläjuoksun puolella omana kaistanaan, _build_dams), ettei vino pinta pistä patoseinän läpi.
+			var ymin: float = ys.min()
+			if float(ys.max()) - ymin > 2.5:
+				ys = [ymin, ymin, ymin, ymin]
 			lo = minf(lo, ref)
 			var a := Vector3(_x0 + i * _cell, ys[0], _z0 + j * _cell)
 			var b := Vector3(a.x + _cell, ys[1], a.z)
@@ -775,6 +798,8 @@ func _build_water() -> void:
 			if dl < 0.6 or _wl[q + 1] < NO_WATER or _wl[q - 1] < NO_WATER or _wl[q + _nx] < NO_WATER or _wl[q - _nx] < NO_WATER:
 				continue
 			var c := Vector3(_x0 + i * _cell, _wl[q] + 0.06, _z0 + j * _cell)
+			if _dam_upper_near(Vector2(c.x, c.z)):
+				continue  # padon yläpuolella allas on tyyni, kuohu vain padon alla
 			var r := _cell * _rng.randf_range(0.5, 0.8)
 			for k in 6:
 				var a0 := TAU * k / 6.0
@@ -2258,11 +2283,100 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 			for sx: float in [-0.4, 0.4]:
 				var lp := m + along * (w2 * sx)
 				B.mesh(self, B.boxm(Vector3(0.08, 0.5, 0.08)), Vector3(lp.x, top + 0.25, lp.y) - Vector3(out.x, 0, out.y) * 0.1, Color(0.3, 0.3, 0.32))
+		"kiekko":
+			# Pyöreä kaksipuolinen ulokekyltti (Suutari 1989: MATTO PEKKA, PEPSI): kiekko reunarenkaineen konsolissa
+			# seinästä ulospäin, teksti kummallakin puolella.
+			var r5 := float(spec.get("koko", 0.45))
+			var y5 := base + float(spec.get("y", 3.5))
+			var c5 := Vector3(m.x, y5, m.y) + Vector3(out.x, 0, out.y) * (0.35 + r5)
+			# Lieriön akseli (paikallinen Y) kadun suuntaan, eli kiekon pinnat katsovat pitkin katua.
+			var ax5 := Vector3(along.x, 0, along.y)
+			var bx5 := Vector3.UP.cross(ax5).normalized()
+			var disc := B.mesh(self, B.cyl(r5, r5, 0.06, 24), c5, reuna)
+			disc.basis = Basis(bx5, ax5, bx5.cross(ax5))
+			var face5 := B.mesh(self, B.cyl(r5 - 0.05, r5 - 0.05, 0.08, 24), c5, spec.bg)
+			face5.basis = disc.basis
+			for side5: float in [0.0, PI]:
+				var l5 := Label3D.new()
+				l5.text = spec.text
+				l5.font_size = int(spec.get("font", 48))
+				l5.pixel_size = 0.005
+				l5.outline_size = 0
+				l5.modulate = spec.fg
+				l5.double_sided = false
+				l5.rotation.y = atan2(along.x, along.y) + side5
+				l5.position = c5 + Vector3(along.x, 0, along.y) * (0.045 if side5 == 0.0 else -0.045)
+				add_child(l5)
+			B.mesh(self, B.boxm(Vector3(0.05, 0.05, 0.4 + r5)), Vector3(m.x, y5 + r5 + 0.05, m.y) + Vector3(out.x, 0, out.y) * (0.2 + r5 / 2.0),
+				Color(0.2, 0.2, 0.22), Vector3(0, rad_to_deg(yaw), 0))
+			B.mesh(self, B.boxm(Vector3(0.03, r5 * 0.3, 0.03)), Vector3(m.x, y5 + r5 * 0.85, m.y) + Vector3(out.x, 0, out.y) * (0.35 + r5),
+				Color(0.2, 0.2, 0.22))
+		"tolppa":
+			# Parturitolppa: puna-valko-sininen kierreraitainen lieriö lasikuvussa seinäkiinnikkeessä (City Bingon talo 1989).
+			var y6 := base + float(spec.get("y", 1.7))
+			var c6 := Vector3(m.x, y6, m.y) + Vector3(out.x, 0, out.y) * 0.25
+			var pole6 := Node3D.new()
+			pole6.position = c6
+			pole6.rotation.y = yaw
+			add_child(pole6)
+			var cols6 := [Color(0.85, 0.1, 0.1), Color(0.97, 0.97, 0.97), Color(0.12, 0.25, 0.7), Color(0.97, 0.97, 0.97)]
+			for k6 in 12:
+				var ring := B.mesh(pole6, B.cyl(0.075, 0.075, 0.07, 12), Vector3(0, -0.38 + k6 * 0.07, 0), cols6[k6 % 4])
+				ring.rotation.z = deg_to_rad(18.0)
+			for yy6: float in [-0.46, 0.46]:
+				B.mesh(pole6, B.cyl(0.1, 0.1, 0.08, 12), Vector3(0, yy6, 0), Color(0.75, 0.75, 0.72))
+			B.mesh(pole6, B.boxm(Vector3(0.04, 0.04, 0.22)), Vector3(0, 0.3, -0.13), Color(0.3, 0.3, 0.32))
+			B.mesh(pole6, B.boxm(Vector3(0.04, 0.04, 0.22)), Vector3(0, -0.3, -0.13), Color(0.3, 0.3, 0.32))
+		"kirjaimet":
+			# Irtokirjaimet katolla ilman taustalevyä tumman teräskehikon edessä (Kainuun Sanomat 2009 ja 2014):
+			# kirjaimet Label3D:nä, takana tummempi kopio paksuudeksi, kehikko vaakaputkin, pystytolpin ja vinotuin.
+			var font4 := int(spec.get("font", 300))
+			var sf4: Font = ThemeDB.fallback_font
+			var w4 := sf4.get_string_size(spec.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font4).x * 0.005
+			var h4 := sf4.get_height(font4) * 0.005 * 0.72
+			var base4 := top + 0.45
+			var c4 := Vector3(m.x, base4 + h4 / 2.0, m.y) + Vector3(out.x, 0, out.y) * 0.25
+			for layer: int in 3:
+				var l4 := Label3D.new()
+				l4.text = spec.text
+				l4.font_size = font4
+				l4.pixel_size = 0.005
+				l4.outline_size = 0
+				l4.double_sided = layer > 0
+				l4.modulate = spec.fg if layer == 0 else Color(spec.fg).darkened(0.35 + layer * 0.1)
+				l4.position = c4 - Vector3(out.x, 0, out.y) * (layer * 0.05)
+				l4.rotation.y = yaw
+				add_child(l4)
+			var steel: Color = spec.get("bg", Color(0.18, 0.18, 0.19))
+			var back := Vector3(m.x, 0, m.y) - Vector3(out.x, 0, out.y) * 0.05
+			var al := Vector3(along.x, 0, along.y)
+			for hy: float in [base4 + 0.1, base4 + h4 * 0.85]:
+				B.tube(self, back + al * (-w4 / 2.0) + Vector3(0, hy, 0), back + al * (w4 / 2.0) + Vector3(0, hy, 0), 0.05, steel)
+			var nv := maxi(2, int(w4 / 1.4))
+			for k4 in nv + 1:
+				var px := back + al * (-w4 / 2.0 + w4 * k4 / nv)
+				B.tube(self, px + Vector3(0, top - 0.1, 0), px + Vector3(0, base4 + h4 * 0.95, 0), 0.05, steel)
+				if k4 < nv:
+					var nx4 := back + al * (-w4 / 2.0 + w4 * (k4 + 1) / nv)
+					B.tube(self, px + Vector3(0, base4 + 0.1, 0), nx4 + Vector3(0, base4 + h4 * 0.85, 0), 0.03, steel)
+				# Takatuki katolle (kehikko ei kaadu): vino tolppa taaksepäin.
+				B.tube(self, px + Vector3(0, base4 + h4 * 0.8, 0), px - Vector3(out.x, 0, out.y) * 1.6 + Vector3(0, top - 0.1, 0), 0.035, steel)
 		_:
 			var plate3 := B.sign_plate(self, spec.text, spec.bg, spec.fg, float(spec.get("koko", 0.5)), int(spec.get("font", 80)), reuna)
 			var ref := maxf(base, h(m.x + out.x * 0.5, m.y + out.y * 0.5)) if spec.get("maasta", false) else base
 			plate3.position = Vector3(m.x, minf(ref + float(spec.get("y", 3.6)), top - 0.6), m.y) + Vector3(out.x, 0, out.y) * 0.12
 			plate3.rotation.y = yaw
+			if spec.get("katos", false):
+				# Sisäänkäyntikatos kyltin alla (kaupungintalo 2011 ja 2021: punainen katos, kirjaimet sen otsassa).
+				var wk: float = float(plate3.get_meta("width")) + 1.2
+				var cy := plate3.position.y - float(plate3.get_meta("height")) / 2.0 - 0.08
+				var cpos := Vector3(m.x, cy, m.y) + Vector3(out.x, 0, out.y) * 0.8
+				B.mesh(self, B.boxm(Vector3(wk, 0.16, 1.6)), cpos, spec.bg, Vector3(0, rad_to_deg(yaw), 0))
+				plate3.position += Vector3(out.x, 0, out.y) * 1.5
+				plate3.position.y = cy + float(plate3.get_meta("height")) / 2.0 + 0.08
+				for sx2: float in [-0.45, 0.45]:
+					var tp := m + along * (wk * sx2) + out * 1.5
+					B.mesh(self, B.cyl(0.05, 0.05, cy - ref, 8), Vector3(tp.x, ref + (cy - ref) / 2.0, tp.y), Color(0.25, 0.25, 0.27))
 
 
 const COMPASS := {"N": Vector2(0, -1), "NE": Vector2(0.707, -0.707), "E": Vector2(1, 0), "SE": Vector2(0.707, 0.707),
@@ -2550,6 +2664,8 @@ func _build_landmarks() -> void:
 	_build_raatihuone()
 	_build_ruins()
 	_build_mill()
+	_build_dams()
+	_build_canal()
 	_build_statues()
 	_build_kapteeni()
 	_build_prikaati_taksi()
@@ -5291,6 +5407,372 @@ func _build_mill() -> void:
 		root.add_child(smoke)
 
 
+# --- Padot ja Tervakanava ---------------------------------------------------------------------------------------
+
+## Kajaaninjoen padot OSM:stä (waterway=dam): Koivukoski (alue 116914790, voimalaitos 116907604, 1943) ja Ämmäkoski
+## (viiva 116908395 ja alue 827706269, voimalaitos 828152690, 1917). Korkeusmallissa vedenpinta laskee porrasta pitkin
+## 10–30 m vinona rinteenä; pato tekee siitä pystysuoran: yläallas tyyneksi padon harjaan asti ja alapuoli alakanavan
+## tasoon (_fix_dam_water). Ulkoasu Koivukosken kuvista 2014 ja 2016 (Commons; havainnot ks. docs/pelin-sisalto.md):
+## betoninen patoseinä, juoksutusaukot teräsluukkuineen, niiden päällä valkoiset tasakattoiset luukkukopit ruskein ovin
+## ja ikkunanauhoin sekä musta putkikaide harjalla. Ämmäkosken padosta ei löytynyt kuvaa, joten se on samaa tyyppiä.
+## line: padon akseli (x, z), upper: piste yläaltaan puolella, gates: luukkujen paikat akselilla (0..1).
+const DAMS := [
+	{"name": "Koivukoski", "line": [Vector2(-150, -727), Vector2(-122, -727), Vector2(-110, -706), Vector2(-100, -692),
+		Vector2(-58, -689)], "upper": Vector2(-90, -670), "up": 137.5, "lo": 129.9, "gates": [0.62, 0.76, 0.9]},
+	{"name": "Ämmäkoski", "line": [Vector2(-404, -1036), Vector2(-395, -1053), Vector2(-392, -1060), Vector2(-386, -1080),
+		Vector2(-380, -1098), Vector2(-377, -1112)], "upper": Vector2(-360, -1070), "up": 130.0, "lo": 122.9,
+		"gates": [0.42, 0.6, 0.78]},
+]
+const DAM_CONCRETE := Color(0.6, 0.58, 0.55)
+const DAM_DECK := Color(0.59, 0.53, 0.46)
+const DAM_HUT := Color(0.93, 0.92, 0.88)
+const DAM_DOOR := Color(0.42, 0.26, 0.16)
+const DAM_STEEL := Color(0.24, 0.26, 0.27)
+const DAM_RAIL := Color(0.08, 0.08, 0.09)
+
+## Tervakanava (OSM 116908396, waterway=canal, historic): Ämmäkosken ohittava tervaveneiden kanava joen etelärannalla
+## Kalkkisillantien vieressä. Matkailijakuvasta 1976 (Commons KK5575-12824): kapea syvä kaivanto suorin
+## graniittilohkoseinin, pohjalla vähän vettä, puiset sulkuportit ja polku vartta pitkin. Kaksi osaa: yläpää (portit
+## joen puolella) ja sulun jälkeen alaosa, joka on alajuoksun tasossa (vesi 122,9 m).
+const CANAL_A := Vector2(-367.3, -1112.2)
+const CANAL_B := Vector2(-456.8, -1149.2)
+const CANAL_T0 := 0.1   # kaivanto alkaa rannalta (sitä ennen joki)
+const CANAL_LOCK := 0.45  # sulkuportit ylä- ja alaosan välissä
+const CANAL_HALF := 2.6  # puolileveys seinästä seinään
+const CANAL_UP_BED := 124.6
+const CANAL_UP_WATER := 125.1
+const CANAL_LO_BED := 121.0
+const CANAL_LO_WATER := 122.9
+const CANAL_STONE := Color(0.5, 0.49, 0.47)
+var _canal_top := PackedFloat32Array()  # kaivannon reunan alkuperäinen maa 4 m paloittain (seinien yläreuna)
+
+
+## Etumerkillinen etäisyys padon akselista (positiivinen yläaltaan puolella) ja lähin kohta akselilla (0..1).
+func _dam_side(dam: Dictionary, p: Vector2) -> Vector2:
+	var pts: Array = dam.line
+	var best := INF
+	var sd := 0.0
+	var along := 0.0
+	var total := 0.0
+	var lens: Array[float] = []
+	for i in pts.size() - 1:
+		lens.append((pts[i + 1] as Vector2).distance_to(pts[i]))
+		total += lens[i]
+	var acc := 0.0
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var c := Geometry2D.get_closest_point_to_segment(p, a, b)
+		var d := p.distance_to(c)
+		if d < best:
+			best = d
+			var n := (b - a).orthogonal().normalized()
+			var up_sign := signf(((dam.upper as Vector2) - a).dot(n))
+			sd = d * signf((p - a).dot(n)) * up_sign
+			along = (acc + c.distance_to(a)) / total
+		acc += lens[i]
+	return Vector2(sd, along)
+
+
+## Vedenpinnan porras padon kohdalle: rinteen solut (tasojen välissä) ja akselin lähisolut saavat ylä- tai alatason
+## sen mukaan, kummalla puolella akselia ne ovat.
+func _fix_dam_water() -> void:
+	for dam: Dictionary in DAMS:
+		var pts: Array = dam.line
+		var lo_x := INF
+		var hi_x := -INF
+		var lo_z := INF
+		var hi_z := -INF
+		for p: Vector2 in pts:
+			lo_x = minf(lo_x, p.x)
+			hi_x = maxf(hi_x, p.x)
+			lo_z = minf(lo_z, p.y)
+			hi_z = maxf(hi_z, p.y)
+		var up: float = dam.up
+		var lo: float = dam.lo
+		for j in range(maxi(0, int((lo_z - 30.0 - _z0) / _cell)), mini(_nz, int((hi_z + 30.0 - _z0) / _cell) + 1)):
+			for i in range(maxi(0, int((lo_x - 30.0 - _x0) / _cell)), mini(_nx, int((hi_x + 30.0 - _x0) / _cell) + 1)):
+				var q := j * _nx + i
+				var v := _wl[q]
+				if v <= NO_WATER:
+					continue
+				var s := _dam_side(dam, Vector2(_x0 + i * _cell, _z0 + j * _cell))
+				if absf(s.x) > 26.0:
+					continue
+				var ramp := v > lo + 0.25 and v < up - 0.25
+				if not ramp and absf(s.x) > 6.0:
+					continue
+				_wl[q] = up if s.x > 0.0 else lo
+
+
+func _dam_upper_near(p: Vector2) -> bool:
+	for dam: Dictionary in DAMS:
+		var s := _dam_side(dam, p)
+		if s.x > -1.0 and s.x < 30.0:
+			return true
+	return false
+
+
+## Laatikko janan a-b suuntaisena (pituus janasta), poikkimitta t, korkeudet y0..y1.
+func _seg_box(parent: Node3D, a: Vector2, b: Vector2, y0: float, y1: float, t: float, col: Color, collide := true) -> Node3D:
+	var c := (a + b) / 2.0
+	var d := b - a
+	var n: Node3D = B.box(parent, Vector3(d.length(), y1 - y0, t), Vector3(c.x, (y0 + y1) / 2.0, c.y), col, collide)
+	n.rotation.y = atan2(-d.y, d.x)
+	return n
+
+
+func _build_dams() -> void:
+	for dam: Dictionary in DAMS:
+		var root := Node3D.new()
+		root.name = "Pato " + str(dam.name)
+		add_child(root)
+		var pts: Array = dam.line
+		var up: float = dam.up
+		var lo: float = dam.lo
+		var crest := up + 1.2
+		var thick := 4.6
+		# Patoseinä: alakanavan pohjasta harjaan, ja harjalla vähän leveämpi kansi.
+		for i in pts.size() - 1:
+			var a: Vector2 = pts[i]
+			var b: Vector2 = pts[i + 1]
+			var dir := (b - a).normalized()
+			var ea := a - dir * (0.3 if i > 0 else 0.0)
+			var eb := b + dir * (0.3 if i < pts.size() - 2 else 0.0)
+			_seg_box(root, ea, eb, lo - 3.0, crest, thick, DAM_CONCRETE)
+			_seg_box(root, ea, eb, crest, crest + 0.25, thick + 0.4, DAM_DECK, false)
+			# Yläallas padon yläjuoksun puolelle 6 m kaistana (vesiruudukon portaan ruudut ovat alatasossa).
+			var nu := (b - a).normalized().orthogonal()
+			if ((dam.upper as Vector2) - a).dot(nu) < 0.0:
+				nu = -nu
+			var wa := ea + nu * (thick / 2.0 + 3.0)
+			var wb := eb + nu * (thick / 2.0 + 3.0)
+			var ws := _seg_box(root, wa, wb, up - 0.06, up, 6.2, Color(0.2, 0.3, 0.4), false) as MeshInstance3D
+			ws.material_override = B.shader_mat("res://shaders/water.gdshader")
+			ws.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# Kaide kummallakin reunalla: tolpat 2 m välein ja kaksi putkea.
+			var n := dir.orthogonal()
+			var ln := a.distance_to(b)
+			for side: float in [-1.0, 1.0]:
+				var off: Vector2 = n * (thick / 2.0 + 0.05) * side
+				for k in int(ln / 2.0) + 1:
+					var p := a + dir * minf(k * 2.0, ln) + off
+					B.mesh(root, B.cyl(0.03, 0.03, 1.05, 6), Vector3(p.x, crest + 0.25 + 0.52, p.y), DAM_RAIL)
+				for hy: float in [0.55, 1.05]:
+					B.tube(root, Vector3(a.x + off.x, crest + 0.25 + hy, a.y + off.y), Vector3(b.x + off.x, crest + 0.25 + hy, b.y + off.y), 0.03, DAM_RAIL)
+		# Juoksutusaukot: tumma aukko patoseinän alajuoksun puolella, teräsluukku nostoruuvein ja valkoinen luukkukoppi
+		# harjalla aukon kohdalla. Aukon alla kuohu.
+		for g: float in dam.gates:
+			var at := _dam_point(dam, g)
+			var p: Vector2 = at[0]
+			var dir: Vector2 = at[1]
+			var n := dir.orthogonal()
+			if (p + n * 5.0).distance_to(dam.upper) < (p - n * 5.0).distance_to(dam.upper):
+				n = -n  # n osoittaa alajuoksulle
+			var face := p + n * (thick / 2.0 + 0.02)
+			var yaw := atan2(-dir.y, dir.x)
+			var hole := B.mesh(root, B.boxm(Vector3(3.4, 3.2, 0.1)), Vector3(face.x, lo + 1.4, face.y), Color(0.07, 0.07, 0.08))
+			hole.rotation.y = yaw
+			var gate := B.mesh(root, B.boxm(Vector3(3.0, 2.2, 0.16)), Vector3(face.x + n.x * 0.1, lo + 2.3, face.y + n.y * 0.1), DAM_STEEL)
+			gate.rotation.y = yaw
+			for k in 4:
+				var rib := B.mesh(root, B.boxm(Vector3(3.0, 0.12, 0.08)), Vector3(face.x + n.x * 0.2, lo + 1.4 + k * 0.6, face.y + n.y * 0.2), Color(0.18, 0.19, 0.2))
+				rib.rotation.y = yaw
+			for side: float in [-1.0, 1.0]:
+				# Pilarit luukun sivuilla ja kuohu alla.
+				var pp: Vector2 = face + dir * 1.85 * side + n * 0.35
+				var pil := B.mesh(root, B.boxm(Vector3(0.5, crest - lo + 1.0, 0.8)), Vector3(pp.x, (lo - 1.0 + crest) / 2.0, pp.y), DAM_CONCRETE)
+				pil.rotation.y = yaw
+			_hut(root, p, yaw, crest + 0.25)
+			_spill(root, face + n * 1.5, n, dir, lo)
+
+
+## Kohta padon akselilla (0..1): [paikka, suunta].
+func _dam_point(dam: Dictionary, t: float) -> Array:
+	var pts: Array = dam.line
+	var total := 0.0
+	for i in pts.size() - 1:
+		total += (pts[i + 1] as Vector2).distance_to(pts[i])
+	var want := t * total
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var ln := a.distance_to(b)
+		if want <= ln or i == pts.size() - 2:
+			return [a + (b - a).normalized() * minf(want, ln), (b - a).normalized()]
+		want -= ln
+	return [pts[0], Vector2.RIGHT]
+
+
+## Luukkukoppi (noin 3 × 3 × 2,5 m): valkoinen rappaus, tasakatto pienellä räystäällä, ruskea ovi ja ikkunanauha.
+func _hut(parent: Node3D, p: Vector2, yaw: float, y: float) -> void:
+	var hut := Node3D.new()
+	hut.position = Vector3(p.x, y, p.y)
+	hut.rotation.y = yaw
+	parent.add_child(hut)
+	B.box(hut, Vector3(3.0, 2.5, 3.0), Vector3(0, 1.25, 0), DAM_HUT)
+	B.mesh(hut, B.boxm(Vector3(3.4, 0.2, 3.4)), Vector3(0, 2.6, 0), Color(0.3, 0.3, 0.31))
+	B.mesh(hut, B.boxm(Vector3(3.3, 0.12, 3.3)), Vector3(0, 2.46, 0), Color(0.85, 0.84, 0.8))
+	B.mesh(hut, B.boxm(Vector3(0.9, 2.0, 0.06)), Vector3(-0.6, 1.0, 1.52), DAM_DOOR)
+	B.mesh(hut, B.boxm(Vector3(0.05, 0.05, 0.08)), Vector3(-0.25, 1.0, 1.56), Color(0.75, 0.72, 0.6))
+	for side: float in [-1.0, 1.0]:
+		B.mesh(hut, B.boxm(Vector3(2.4, 0.5, 0.06)), Vector3(0, 1.9, -1.52 * side if side < 0.0 else -1.52), Color(0.16, 0.2, 0.24))
+		B.mesh(hut, B.boxm(Vector3(0.06, 0.5, 2.2)), Vector3(1.52 * side, 1.9, 0), Color(0.16, 0.2, 0.24))
+	B.mesh(hut, B.boxm(Vector3(0.5, 0.5, 0.06)), Vector3(0.7, 1.9, 1.52), Color(0.16, 0.2, 0.24))
+
+
+## Kuohu luukun alla: valkoiset laikat ja roiske.
+func _spill(parent: Node3D, p: Vector2, n: Vector2, dir: Vector2, lo: float) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.93, 0.96, 0.97, 0.8)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for k in 7:
+		var q := p + n * _rng.randf_range(0.0, 6.0) + dir * _rng.randf_range(-1.6, 1.6)
+		var f := B.mesh(parent, B.cyl(_rng.randf_range(0.8, 1.6), _rng.randf_range(0.8, 1.6), 0.05, 10), Vector3(q.x, lo + 0.07, q.y), Color.WHITE)
+		f.material_override = mat
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var spray := CPUParticles3D.new()
+	spray.position = Vector3(p.x, lo + 0.4, p.y)
+	spray.amount = 24
+	spray.lifetime = 1.6
+	spray.direction = Vector3(n.x, 0.6, n.y)
+	spray.spread = 25.0
+	spray.initial_velocity_min = 1.5
+	spray.initial_velocity_max = 3.0
+	spray.gravity = Vector3(0, -3.0, 0)
+	spray.scale_amount_min = 0.4
+	spray.scale_amount_max = 0.9
+	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	spray.emission_box_extents = Vector3(1.3, 0.1, 1.3)
+	var sm := SphereMesh.new()
+	sm.radius = 0.5
+	sm.height = 1.0
+	sm.radial_segments = 6
+	sm.rings = 3
+	var smat := StandardMaterial3D.new()
+	smat.albedo_color = Color(0.95, 0.97, 0.98, 0.45)
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.material = smat
+	spray.mesh = sm
+	parent.add_child(spray)
+
+
+## Kanavan pohja kohdassa t (0..1 janalla A–B).
+func _canal_bed(t: float) -> float:
+	return CANAL_UP_BED if t < CANAL_LOCK else CANAL_LO_BED
+
+
+## Kaivanto maastoon: kanavan akselin lähellä olevat maaston pisteet lasketaan pohjaan (ei joen soluja). Alkuperäinen
+## reunan korkeus talteen 4 m paloittain seinien yläreunaksi.
+func _dig_canal() -> void:
+	var d := CANAL_B - CANAL_A
+	var ln := d.length()
+	var n_parts := int(ceilf(ln / 4.0))
+	_canal_top.resize(n_parts)
+	for k in n_parts:
+		var t := (k + 0.5) / n_parts
+		var c := CANAL_A + d * t
+		var nn := d.orthogonal().normalized()
+		var top := -INF
+		for side: float in [-1.0, 1.0]:
+			for off: float in [3.0, 5.0]:
+				top = maxf(top, h(c.x + nn.x * off * side, c.y + nn.y * off * side))
+		_canal_top[k] = top
+	for j in _nz:
+		var z := _z0 + j * _cell
+		if z < minf(CANAL_A.y, CANAL_B.y) - 8.0 or z > maxf(CANAL_A.y, CANAL_B.y) + 8.0:
+			continue
+		for i in _nx:
+			var x := _x0 + i * _cell
+			if x < minf(CANAL_A.x, CANAL_B.x) - 8.0 or x > maxf(CANAL_A.x, CANAL_B.x) + 8.0:
+				continue
+			var p := Vector2(x, z)
+			var t := clampf((p - CANAL_A).dot(d) / (ln * ln), 0.0, 1.0)
+			if t < CANAL_T0 or t > 0.97:
+				continue
+			if p.distance_to(CANAL_A + d * t) > 3.9:
+				continue
+			var q := j * _nx + i
+			if _codes[q] == WATER:
+				continue
+			_h[q] = minf(_h[q], _canal_bed(t))
+
+
+func _build_canal() -> void:
+	var root := Node3D.new()
+	root.name = "Tervakanava"
+	add_child(root)
+	var d := CANAL_B - CANAL_A
+	var ln := d.length()
+	var dir := d / ln
+	var nn := dir.orthogonal()
+	var yaw := atan2(-dir.y, dir.x)
+	var n_parts := _canal_top.size()
+	# Seinän yläreuna tasaisemmaksi: liukuva maksimi kolmen palan yli, ettei kansikivi porrastu joka palassa.
+	var tops := PackedFloat32Array()
+	tops.resize(n_parts)
+	for k in n_parts:
+		tops[k] = maxf(_canal_top[k], maxf(_canal_top[maxi(k - 1, 0)], _canal_top[mini(k + 1, n_parts - 1)]))
+	# Graniittilohkoseinät 4 m paloina: pohjasta reunan maahan, päällä leveä kansikivi (peittää kaivannon luiskan).
+	for k in n_parts:
+		var t0 := float(k) / n_parts
+		var t1 := float(k + 1) / n_parts
+		if t1 <= CANAL_T0:
+			continue
+		t0 = maxf(t0, CANAL_T0)
+		var tm := (t0 + t1) / 2.0
+		var bed := _canal_bed(tm)
+		var top: float = tops[k] + 0.15
+		for side: float in [-1.0, 1.0]:
+			var a := CANAL_A + d * t0 + nn * (CANAL_HALF + 0.4) * side
+			var b := CANAL_A + d * t1 + nn * (CANAL_HALF + 0.4) * side
+			_seg_box(root, a, b, bed - 0.5, top, 0.8, CANAL_STONE)
+			# Lohkojen saumat: tummat vaakaraidat seinän kanavan puoleisessa pinnassa.
+			var face_a := CANAL_A + d * t0 + nn * (CANAL_HALF - 0.01) * side
+			var face_b := CANAL_A + d * t1 + nn * (CANAL_HALF - 0.01) * side
+			var y := bed + 0.55
+			while y < top - 0.2:
+				_seg_box(root, face_a, face_b, y, y + 0.05, 0.02, Color(0.34, 0.33, 0.31), false)
+				y += 0.6
+			var ca := CANAL_A + d * t0 + nn * (CANAL_HALF + 1.6) * side
+			var cb := CANAL_A + d * t1 + nn * (CANAL_HALF + 1.6) * side
+			_seg_box(root, ca, cb, top - 0.25, top, 2.6, Color(0.47, 0.46, 0.43))
+		# Pohja ja vesi.
+		var pa := CANAL_A + d * t0
+		var pb := CANAL_A + d * t1
+		_seg_box(root, pa, pb, bed - 0.3, bed, CANAL_HALF * 2.0, Color(0.32, 0.29, 0.24))
+		var wy := CANAL_UP_WATER if tm < CANAL_LOCK else CANAL_LO_WATER
+		var wm := _seg_box(root, pa, pb, wy - 0.05, wy, CANAL_HALF * 2.0, Color(0.16, 0.15, 0.12), false) as MeshInstance3D
+		wm.material_override = B.shader_mat("res://shaders/water.gdshader")
+	# Päätyseinät: rannan puoleinen pää (yläportin takana joki) ja sulun porras.
+	for t: float in [CANAL_T0, CANAL_LOCK]:
+		var c := CANAL_A + d * t
+		var top: float = tops[mini(int(t * n_parts), n_parts - 1)] + 0.15
+		var low := CANAL_LO_BED if t == CANAL_LOCK else CANAL_UP_BED
+		var wall := B.box(root, Vector3(0.8, top - low + 0.5, CANAL_HALF * 2.0 + 1.6), Vector3(c.x, (top + low - 0.5) / 2.0, c.y), CANAL_STONE)
+		wall.rotation.y = yaw
+		# Puiset sulkuportit (kaksi lehteä V:nä yläjuoksulle päin) seinän alajuoksun puolella.
+		var gy0 := CANAL_LO_BED if t == CANAL_LOCK else CANAL_UP_BED
+		for side: float in [-1.0, 1.0]:
+			var hinge := c + dir * 0.6 + nn * CANAL_HALF * side
+			var tip := c + dir * 1.4 + nn * 0.05 * side
+			_seg_box(root, hinge, tip, gy0, top - 0.1, 0.3, Color(0.3, 0.22, 0.15))
+			for k in 4:
+				var yy := gy0 + 0.5 + k * (top - gy0 - 0.6) / 3.5
+				_seg_box(root, hinge + dir * 0.02, tip + dir * 0.02, yy, yy + 0.12, 0.34, Color(0.18, 0.15, 0.12), false)
+			# Kääntöpuomi (balance beam) portin yläpäästä rannalle.
+			var beam_end := hinge + dir * 0.2 + nn * 3.2 * side
+			_seg_box(root, hinge, beam_end, top + 0.1, top + 0.35, 0.28, Color(0.32, 0.24, 0.16), false)
+	# Kyltti kanavan alkuun Kalkkisillantien puolelle (-nn: tie on kanavan pohjoispuolella), teksti tielle päin.
+	var sp := CANAL_A + d * (CANAL_T0 + 0.06) - nn * (CANAL_HALF + 3.4)
+	var gy := h(sp.x, sp.y)
+	B.sign_pole(root, Vector3(sp.x, gy, sp.y), 1.6)
+	var plate := B.sign_plate(root, "TERVAKANAVA", Color(0.36, 0.22, 0.12), Color(0.96, 0.92, 0.82), 0.34, 52, Color(0.96, 0.92, 0.82))
+	plate.position = Vector3(sp.x, gy + 1.75, sp.y)
+	plate.rotation.y = atan2(-nn.x, -nn.y)
+
+
 # --- Kauppatori 90-luvulla --------------------------------------------------------------------------------------
 
 ## Kauppatori (OSM 571430614) kesälauantaina. 90-luvun torikuvia ei löytynyt; tori kunnostettiin 1976 ja seuraavan
@@ -5753,6 +6235,34 @@ func _bronze_figure(parent: Node3D, look: Dictionary, anim: String, pos: Vector3
 	return fig
 
 
+## Patsaan käsi IK:lla (Character.set_ik) hahmon omassa kehyksessä: "lanne" (käsi lanteella, kyynärpää ulos),
+## "kahva" (miekan kahva kupeella), "leuka" (käsi leualla) tai "rinta" (vihko rinnan edessä). Puoli ja etusuunta
+## luista: hahmo katsoo omassa kehyksessään -Z:aan, ja puoli on olkaluun x:n etumerkki. Palauttaa käden kohteen.
+func _statue_arm(fig: Node3D, lr: String, pose: String) -> Vector3:
+	var sh: Vector3 = fig.bone_position("upperarm" + lr)
+	var side := Vector3(signf(sh.x), 0, 0)
+	var fwd := Vector3(0, 0, -1)
+	var pv: Vector3 = fig.bone_position("pelvis")
+	var head: Vector3 = fig.bone_position("Head")
+	var tgt := Vector3.ZERO
+	var pole := Vector3.ZERO
+	match pose:
+		"lanne":
+			tgt = pv + side * 0.2 + Vector3(0, 0.1, 0) - fwd * 0.02
+			pole = sh + side * 0.6 - fwd * 0.25 + Vector3(0, -0.2, 0)
+		"kahva":
+			tgt = pv + side * 0.24 + fwd * 0.08 + Vector3(0, 0.0, 0)
+			pole = sh + side * 0.4 - fwd * 0.3 + Vector3(0, -0.3, 0)
+		"leuka":
+			tgt = head + fwd * 0.11 + Vector3(0, -0.12, 0) + side * 0.02
+			pole = sh + Vector3(0, -0.45, 0) + fwd * 0.25 + side * 0.15
+		_:
+			tgt = Vector3(sh.x * 0.3, sh.y - 0.28, sh.z) + fwd * 0.32
+			pole = sh + Vector3(0, -0.45, 0) + side * 0.25
+	fig.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, tgt, pole)
+	return tgt
+
+
 func _plinth(parent: Node3D, size: Vector3, col: Color, text: String, text_col := Color(0.92, 0.9, 0.85), y0 := 0.0) -> void:
 	B.mesh(parent, B.boxm(size), Vector3(0, y0 + size.y / 2.0, 0), col)
 	parent.add_child(B.box_shape(size, Vector3(0, y0 + size.y / 2.0, 0)))
@@ -5804,6 +6314,9 @@ func _build_statues() -> void:
 		var pv: Vector3 = fig.bone_position("pelvis")
 		_bmesh(fig, B.cyl(0.17, 0.21, 0.42, 14), pv + Vector3(0, 0.12, 0), bz)
 		_bmesh(b, B.boxm(Vector3(0.06, 0.06, 1.13)), Vector3(-0.4, 1.71 + 1.19, -0.19), bz, Vector3(55, 0, 0))  # miekka
+		# Asento kuvan mukaan: oikea käsi lanteella kyynärpää ulospäin, vasen miekan kahvalla vasemmalla kupeella.
+		_statue_arm(fig, "_r", "lanne")
+		_statue_arm(fig, "_l", "kahva")
 		_bmesh(b, B.boxm(Vector3(0.78, 0.07, 0.1)), Vector3(0, 1.71 + 1.57, 0.06), bz, Vector3(0, 0, 40))  # olkavyö
 		made.append("Brahe")
 	# Eino Leino (Alpo ja Nina Sailo 1980, Rantapuisto): pitkätakkinen seisova hahmo lukee vihkoa; musta
@@ -5816,13 +6329,15 @@ func _build_statues() -> void:
 		# vasemmassa kädessä (Commons Eino_Leino_1878_-_1926_Statue_in_Kajaani.jpg).
 		_plinth(b, Vector3(1.45, 0.3, 1.45), BLACK_GRANITE, "")
 		_plinth(b, Vector3(1.0, 1.1, 1.0), BLACK_GRANITE, "EINO LEINO\n1878 – 1926", Color(0.78, 0.78, 0.75), 0.3)
-		var fig := _bronze_figure(b, {"hair": "Hair_SimpleParted", "height": 1.85, "bulk": -0.1}, "Interact", Vector3(0, 1.4, 0), 0.0, 0.6)
+		var fig := _bronze_figure(b, {"hair": "Hair_SimpleParted", "height": 1.85, "bulk": -0.1}, "Idle", Vector3(0, 1.4, 0), 0.0, 0.6)
 		_bmesh(b, B.cyl(0.19, 0.3, 0.95, 12), Vector3(0, 1.4 + 0.3 + 0.48, 0))  # pitkä takki pohkeisiin, vartalo näkyy
-		var hr: Vector3 = fig.bone_position("hand_l")
+		# Oikea käsi leualla (mietteliäs), vasemmassa kädessä avoin vihko rinnan korkeudella.
+		_statue_arm(fig, "_r", "leuka")
+		var hl: Vector3 = _statue_arm(fig, "_l", "rinta")
 		var book := Node3D.new()
-		book.position = hr
+		book.position = hl
 		fig.add_child(book)
-		_bmesh(book, B.boxm(Vector3(0.18, 0.24, 0.03)), Vector3(0, 0.05, 0.05), BRONZE, Vector3(-30, 0, 0))
+		_bmesh(book, B.boxm(Vector3(0.2, 0.26, 0.025)), Vector3(0.0, 0.06, -0.06), BRONZE, Vector3(-55, 0, 0))
 		made.append("Leino")
 	# Elias Lönnrot (Mauno Oittinen 1942, Kajaanin ensimmäinen julkinen veistos): nuori mies istuu matalalla
 	# jakkaralla, nojaa eteenpäin, kirja pystyssä polvea vasten; matala pronssilaattajalusta.
@@ -6872,6 +7387,7 @@ func _build_furniture() -> void:
 				signs += 1
 				B.street_sign(self, Vector3(sp.x, h(sp.x, sp.y), sp.y), r.name, atan2(d2.x, d2.y) - PI / 2.0)
 	_multimesh(lamp_mesh, _lamps, null, 350.0)
+	_build_crossings()
 	# Parkkipaikoille autoja (90-luvun värit), osa paikoista tyhjinä.
 	var cols := [Color(0.6, 0.1, 0.1), Color(0.85, 0.85, 0.82), Color(0.15, 0.25, 0.45), Color(0.25, 0.35, 0.2),
 		Color(0.55, 0.5, 0.42), Color(0.1, 0.1, 0.12), Color(0.7, 0.6, 0.2)]
@@ -6917,6 +7433,339 @@ func _build_furniture() -> void:
 			raati = cars - before
 	if B.diag():
 		print("KAJAANI parkkiautoja %d, Raatihuoneentorilla %d" % [cars, raati])
+
+
+# --- Suojatiet, suojatiemerkit ja liikennevalot -----------------------------------------------------------------
+
+## Keskustan risteykset, joihin suojatiet maalataan (katukuvat 2009–2021: leveät valkoiset raidat ja siniset
+## suojatiemerkit molemmin puolin; havainnot ks. docs/pelin-sisalto.md). Liikennevalot vain Anttilan kulmassa
+## (Kauppakatu × Lönnrotinkatu, Anttila 2008 ja 2014: keltamustat opastinpylväät ja ulokepuomi), joka oli jo
+## 90-luvulla keskustan vilkkain risteys.
+const CROSSINGS := [["Kauppakatu", "Kirkkokatu"], ["Kauppakatu", "Koivukoskenkatu"], ["Kauppakatu", "Lönnrotinkatu"],
+	["Kauppakatu", "Linnankatu"], ["Kauppakatu", "Pohjolankatu"], ["Kirkkokatu", "Pohjolankatu"]]
+const SIGNAL_CROSSING := ["Kauppakatu", "Lönnrotinkatu"]
+const SIGN_BLUE := Color(0.05, 0.3, 0.68)
+var signal_heads: Array = []  # [punainen, keltainen, vihreä, suunta 0/1] valojen vaihtoon
+
+
+## Nimettyjen katujen leikkauspisteet: [piste, suunta a, leveys a, suunta b, leveys b].
+func _junctions(na: String, nb: String) -> Array:
+	var out: Array = []
+	for ra: Dictionary in data.roads:
+		if ra.name != na:
+			continue
+		var pa := _pts(ra.pts)
+		for rb: Dictionary in data.roads:
+			if rb.name != nb:
+				continue
+			var pb := _pts(rb.pts)
+			for i in pa.size() - 1:
+				for j in pb.size() - 1:
+					var x: Variant = Geometry2D.segment_intersects_segment(pa[i], pa[i + 1], pb[j], pb[j + 1])
+					if x == null:
+						continue
+					var p: Vector2 = x
+					var dup := false
+					for o: Array in out:
+						if (o[0] as Vector2).distance_to(p) < 20.0:
+							dup = true
+					if not dup:
+						out.append([p, (pa[i + 1] - pa[i]).normalized(), float(ra.w), (pb[j + 1] - pb[j]).normalized(), float(rb.w)])
+	return out
+
+
+## Onko kadulla name ajorataa kohdassa p (keskiviivan etäisyys alle puolen leveyden).
+func _on_named(p: Vector2, name: String) -> bool:
+	for r: Dictionary in data.roads:
+		if r.name != name:
+			continue
+		var pts := _pts(r.pts)
+		for i in pts.size() - 1:
+			if Geometry2D.get_closest_point_to_segment(p, pts[i], pts[i + 1]).distance_to(p) < float(r.w) / 2.0:
+				return true
+	return false
+
+
+func _build_crossings() -> void:
+	var root := Node3D.new()
+	root.name = "Suojatiet"
+	add_child(root)
+	var stripe_parts: Array[Transform3D] = []
+	var sign_at: Array[Transform3D] = []
+	var n_cross := 0
+	for pair: Array in CROSSINGS:
+		for jn: Array in _junctions(pair[0], pair[1]):
+			var p: Vector2 = jn[0]
+			# Kummankin kadun kummallekin haaralle suojatie toisen kadun reunan taakse.
+			for arm: Array in [[jn[1], jn[2], jn[4], pair[0]], [jn[3], jn[4], jn[2], pair[1]]]:
+				var d: Vector2 = arm[0]
+				var w: float = arm[1]
+				var other_w: float = arm[2]
+				for s: float in [-1.0, 1.0]:
+					var c: Vector2 = p + d * s * (other_w / 2.0 + 2.2)
+					if not _on_named(c + d * s * 3.0, arm[3]):
+						continue
+					n_cross += 1
+					var n := d.orthogonal()
+					# Raidat ajosuunnan suuntaisina 0,5 m leveinä 1,0 m välein, suojatien leveys 3 m.
+					var k := -w / 2.0 + 0.6
+					while k < w / 2.0 - 0.5:
+						# Maastoon sovitettu nauha asfaltin (nosto 0,08) päälle kuten torin pysäköintiviivat.
+						var q := c + n * k
+						_ribbon(_strip("dash"), PackedVector2Array([q - d * 1.5, q + d * 1.5]), 0.25, 0.11)
+						stripe_parts.append(Transform3D())
+						k += 1.0
+					# Suojatiemerkit kummallekin reunalle, kuva tulevaa liikennettä kohti.
+					for side: float in [-1.0, 1.0]:
+						var sp := c + n * side * (w / 2.0 + 0.7)
+						if not _no_building(sp, 0.4):
+							continue
+						sign_at.append(Transform3D(Basis(Vector3.UP, atan2(d.x * s, d.y * s)), Vector3(sp.x, h(sp.x, sp.y), sp.y)))
+	if not stripe_parts.is_empty():
+		_add_strips(_commit_strips_only())
+	if not sign_at.is_empty():
+		_multimesh(_crossing_sign_mesh(), sign_at, null, 200.0)
+	_build_signals()
+	_build_street_props()
+	if B.diag():
+		print("KAJAANI suojateitä %d, merkkejä %d" % [n_cross, sign_at.size()])
+
+
+## Keskustan katukalusteet katukuvien mukaan (Kauppakatu 2012–2014, Suutari 1989, kaupungintalo 1961): pylväisiin
+## kiinnitetyt mustat roska-astiat, A-mainostelineet liikkeiden edessä ja pyöreät julistepylväät torien laidalla.
+## Aiheet 90-luvun mukaan (ei kuvista): LOUNAS, VEIKKAUS · LOTTO, KAHVIA + PULLA 8 mk.
+const AD_TEXTS := ["LOUNAS\n35 mk", "VEIKKAUS\nLOTTO", "KAHVIA +\nPULLA 8 mk", "ALE\n-30 %", "AVOINNA\nARK 9–18\nLA 9–14"]
+const KESKUSTA := Vector2(-330.0, -660.0)
+var prop_spots: Array[Vector3] = []  # A-telineiden ja julistepylväiden paikat (testikuvat)
+
+
+func _build_street_props() -> void:
+	# Roska-astiat joka toiseen keskustan valopylvääseen jalkakäytävän puolelle (puomi osoittaa kadulle, astia taakse).
+	var bin_mesh := _parts_mesh([[B.cyl(0.18, 0.17, 0.6, 12), Vector3(0, 1.0, -0.24), Color(0.08, 0.08, 0.09)],
+		[B.cyl(0.19, 0.19, 0.04, 12), Vector3(0, 1.31, -0.24), Color(0.15, 0.15, 0.16)],
+		[B.boxm(Vector3(0.06, 0.3, 0.12)), Vector3(0, 1.1, -0.08), Color(0.55, 0.57, 0.57)]])
+	var bins: Array[Transform3D] = []
+	var i := 0
+	for xf: Transform3D in _lamps:
+		if Vector2(xf.origin.x, xf.origin.z).distance_to(KESKUSTA) > 420.0:
+			continue
+		i += 1
+		if i % 2 == 0:
+			bins.append(xf)
+	_multimesh(bin_mesh, bins, null, 160.0)
+	# A-telineet Kauppakadulle Kauppatorin ja Raatihuoneentorin välille, 35 m välein vuoroin kummallekin puolelle.
+	var n_ad := 0
+	for r: Dictionary in data.roads:
+		if r.name != "Kauppakatu":
+			continue
+		var pts := _pts(r.pts)
+		var half := float(r.w) / 2.0
+		var acc := 0.0
+		for j in pts.size() - 1:
+			var a := pts[j]
+			var b := pts[j + 1]
+			var seg := a.distance_to(b)
+			if seg < 1.0:
+				continue
+			var d := (b - a) / seg
+			var t := fposmod(-acc, 35.0) + 8.0
+			while t < seg:
+				var side := 1.0 if (n_ad % 2 == 0) else -1.0
+				var p := a + d * t + d.orthogonal() * side * (half + 2.3)
+				# Jalkakäytävällä liikkeen edessä: ei talon sisällä, mutta talo alle 4 m päässä ulospäin.
+				if p.distance_to(KESKUSTA) < 330.0 and _no_building(p, 0.8) and not _no_building(p + d.orthogonal() * side * 3.0, 1.2):
+					_a_board(p, atan2(d.x, d.y), AD_TEXTS[n_ad % AD_TEXTS.size()])
+					prop_spots.append(Vector3(p.x, h(p.x, p.y), p.y))
+				n_ad += 1
+				t += 35.0
+			acc += seg
+	# Julistepylväät: Kauppatorin ja Raatihuoneentorin laidalle vapaaseen kohtaan.
+	for c: Vector2 in [TORI + Vector2(-26, 18), RH_TORI + Vector2(22, -14)]:
+		var best := Vector2.INF
+		for k in 24:
+			var q := c + Vector2.from_angle(TAU * k / 24.0) * (4.0 + k * 0.5)
+			if _no_building(q, 1.5) and _paved_at(q.x, q.y) != 2 and not is_water(q.x, q.y):
+				best = q
+				break
+		if best != Vector2.INF:
+			_poster_column(best)
+			prop_spots.append(Vector3(best.x, h(best.x, best.y), best.y))
+	if B.diag():
+		print("KAJAANI A-telineitä ja julistepylväitä %d, roska-astioita %d" % [prop_spots.size(), bins.size()])
+
+
+## A-mainosteline: kaksi kallistettua taulua kärjestään kiinni, kummassakin liitutaulu valkoisin kirjaimin.
+func _a_board(p: Vector2, yaw: float, text: String) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(p.x, h(p.x, p.y), p.y)
+	root.rotation.y = yaw
+	add_child(root)
+	for s: float in [-1.0, 1.0]:
+		var leaf := Node3D.new()
+		leaf.position = Vector3(0, 0.95, 0)
+		leaf.rotation.x = deg_to_rad(13.0) * s
+		root.add_child(leaf)
+		B.mesh(leaf, B.boxm(Vector3(0.62, 0.95, 0.04)), Vector3(0, -0.47, 0), Color(0.55, 0.12, 0.1))
+		B.mesh(leaf, B.boxm(Vector3(0.52, 0.72, 0.01)), Vector3(0, -0.45, 0.025 * s), Color(0.1, 0.13, 0.11))
+		var l := Label3D.new()
+		l.text = text
+		l.font_size = 36
+		l.pixel_size = 0.004
+		l.outline_size = 0
+		l.modulate = Color(0.95, 0.95, 0.9)
+		l.double_sided = false
+		l.position = Vector3(0, -0.45, 0.035 * s)
+		l.rotation.y = 0.0 if s > 0.0 else PI
+		leaf.add_child(l)
+
+
+## Pyöreä julistepylväs (kaupungintalon edessä 1961): tummanvihreä jalka ja kupukatto, kyljessä värikkäitä julisteita.
+func _poster_column(p: Vector2) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(p.x, h(p.x, p.y), p.y)
+	add_child(root)
+	var green := Color(0.15, 0.28, 0.2)
+	B.box(root, Vector3(1.0, 2.9, 1.0), Vector3(0, 1.45, 0), Color(0, 0, 0, 0)).visible = false
+	B.mesh(root, B.cyl(0.62, 0.66, 0.3, 20), Vector3(0, 0.15, 0), green)
+	B.mesh(root, B.cyl(0.55, 0.55, 2.4, 20), Vector3(0, 1.5, 0), Color(0.92, 0.9, 0.84))
+	B.mesh(root, B.cyl(0.7, 0.62, 0.18, 20), Vector3(0, 2.78, 0), green)
+	B.mesh(root, B.sphere(0.5, 16), Vector3(0, 2.86, 0), green).scale = Vector3(1, 0.45, 1)
+	B.mesh(root, B.sphere(0.07, 8), Vector3(0, 3.12, 0), Color(0.75, 0.62, 0.25))
+	var posters := [["KESÄ-\nTEATTERI", Color(0.95, 0.8, 0.2)], ["RUNO-\nVIIKKO", Color(0.2, 0.35, 0.65)], ["TANSSIT\nLA 21–01", Color(0.8, 0.15, 0.15)],
+		["KIRPPIS", Color(0.25, 0.55, 0.3)], ["SIRKUS", Color(0.95, 0.5, 0.15)], ["ELOKUVA", Color(0.15, 0.15, 0.18)]]
+	for k in posters.size():
+		var a := TAU * k / posters.size()
+		var dir := Vector3(sin(a), 0, cos(a))
+		var pnl := B.mesh(root, B.boxm(Vector3(0.5, 0.75, 0.02)), Vector3(0, 1.55, 0) + dir * 0.56, posters[k][1])
+		pnl.rotation.y = a
+		var l := Label3D.new()
+		l.text = posters[k][0]
+		l.font_size = 34
+		l.pixel_size = 0.004
+		l.outline_size = 0
+		l.modulate = Color(0.08, 0.08, 0.1) if (posters[k][1] as Color).get_luminance() > 0.5 else Color(0.97, 0.97, 0.95)
+		l.double_sided = false
+		l.position = Vector3(0, 1.55, 0) + dir * 0.575
+		l.rotation.y = a
+		root.add_child(l)
+
+
+## Suojatiemerkki (E1, 90-luvun malli): harmaa pylväs ja sininen neliö, jossa valkoinen kolmio ja musta kävelijä.
+## Kuva +Z:n suuntaan.
+func _crossing_sign_mesh() -> ArrayMesh:
+	var grey := Color(0.6, 0.62, 0.62)
+	var parts := [[B.cyl(0.03, 0.03, 2.6, 8), Vector3(0, 1.3, 0), grey],
+		[B.boxm(Vector3(0.62, 0.62, 0.03)), Vector3(0, 2.35, 0.05), Color(0.95, 0.95, 0.95)],
+		[B.boxm(Vector3(0.58, 0.58, 0.035)), Vector3(0, 2.35, 0.055), SIGN_BLUE]]
+	# Valkoinen kolmio kärki ylöspäin: kolme kapenevaa kaistaa.
+	for k in 6:
+		var wk := 0.46 * (1.0 - k / 6.0)
+		parts.append([B.boxm(Vector3(wk, 0.07, 0.01)), Vector3(0, 2.14 + k * 0.07, 0.075), Color(0.97, 0.97, 0.97)])
+	# Kävelijä: pää, vartalo, jalat haralla ja kädet.
+	var blk := Color(0.06, 0.06, 0.07)
+	parts.append([B.boxm(Vector3(0.05, 0.05, 0.01)), Vector3(0.0, 2.47, 0.082), blk])
+	parts.append([B.boxm(Vector3(0.04, 0.11, 0.01)), Vector3(0.0, 2.38, 0.082), blk])
+	parts.append([B.boxm(Vector3(0.03, 0.12, 0.01)), Vector3(-0.035, 2.28, 0.082), blk, Vector3(0, 0, deg_to_rad(-25))])
+	parts.append([B.boxm(Vector3(0.03, 0.12, 0.01)), Vector3(0.035, 2.28, 0.082), blk, Vector3(0, 0, deg_to_rad(25))])
+	parts.append([B.boxm(Vector3(0.025, 0.1, 0.01)), Vector3(-0.04, 2.39, 0.082), blk, Vector3(0, 0, deg_to_rad(-30))])
+	parts.append([B.boxm(Vector3(0.025, 0.1, 0.01)), Vector3(0.04, 2.39, 0.082), blk, Vector3(0, 0, deg_to_rad(30))])
+	return _parts_mesh(parts)
+
+
+## Liikennevalot Anttilan kulmaan: neljä keltamustaa opastinpylvästä kulmissa, kussakin opastin tulevaa liikennettä
+## kohti, ja ulokepuomi Lönnrotinkadun yli. Valot vaihtuvat (process: Kauppakatu ja Lönnrotinkatu vuorotellen).
+func _build_signals() -> void:
+	var js := _junctions(SIGNAL_CROSSING[0], SIGNAL_CROSSING[1])
+	if js.is_empty():
+		return
+	var jn: Array = js[0]
+	var p: Vector2 = jn[0]
+	var da: Vector2 = jn[1]
+	var db: Vector2 = jn[3]
+	var wa: float = jn[2]
+	var wb: float = jn[4]
+	var root := Node3D.new()
+	root.name = "Liikennevalot"
+	add_child(root)
+	for sa: float in [-1.0, 1.0]:
+		for sb: float in [-1.0, 1.0]:
+			# Kulma: Kauppakadun haara sa ja Lönnrotinkadun reuna sb (oikea puoli tulevalle liikenteelle).
+			var cp := p + da * sa * (wb / 2.0 + 1.2) + db * sb * (wa / 2.0 + 1.2)
+			if not _no_building(cp, 0.5):
+				continue
+			var gy := h(cp.x, cp.y)
+			var pole := Node3D.new()
+			pole.position = Vector3(cp.x, gy, cp.y)
+			root.add_child(pole)
+			for k in 6:  # keltamustat raidat
+				B.mesh(pole, B.cyl(0.07, 0.07, 0.6, 8), Vector3(0, 0.3 + k * 0.6, 0), Color(0.95, 0.78, 0.1) if k % 2 == 0 else Color(0.08, 0.08, 0.08))
+			# Opastin Kauppakadulta tulevaa liikennettä kohti (haaralta sa katsottuna) ja toinen Lönnrotinkadulle.
+			_signal_head(pole, Vector3(0, 3.0, 0), da * sa, 0)
+			_signal_head(pole, Vector3(0, 3.0, 0), db * sb, 1)
+	# Ulokepuomi Lönnrotinkadun yli (Anttila 2008).
+	var bp := p + da * (wb / 2.0 + 1.2) - db * (wa / 2.0 + 1.2)
+	if _no_building(bp, 0.5):
+		var gy2 := h(bp.x, bp.y)
+		var arm := Node3D.new()
+		arm.position = Vector3(bp.x, gy2, bp.y)
+		root.add_child(arm)
+		B.mesh(arm, B.cyl(0.1, 0.13, 6.0, 8), Vector3(0, 3.0, 0), Color(0.95, 0.78, 0.1))
+		var reach := wa / 2.0 + 1.0
+		var tip := Vector3(db.x, 0, db.y) * reach
+		B.tube(arm, Vector3(0, 5.6, 0), tip + Vector3(0, 5.6, 0), 0.07, Color(0.08, 0.08, 0.08))
+		_signal_head(arm, tip + Vector3(0, 5.0, 0), da, 1)
+
+
+## Opastin: musta kotelo kolmella valolla ja häikäisysuojilla, kasvot suuntaan face (xz). Ryhmä 0 = Kauppakatu, 1 = Lönnrotinkatu.
+func _signal_head(parent: Node3D, pos: Vector3, face: Vector2, group: int) -> void:
+	var head := Node3D.new()
+	head.position = pos + Vector3(face.x, 0, face.y) * 0.16
+	head.rotation.y = atan2(face.x, face.y)
+	parent.add_child(head)
+	B.mesh(head, B.boxm(Vector3(0.32, 0.92, 0.22)), Vector3(0, 0.46, 0), Color(0.07, 0.07, 0.07))
+	B.mesh(head, B.boxm(Vector3(0.5, 1.08, 0.02)), Vector3(0, 0.46, -0.11), Color(0.95, 0.78, 0.1))  # keltainen taustalevy
+	var lamps: Array = []
+	for k in 3:
+		var col: Color = [Color(0.9, 0.1, 0.08), Color(0.95, 0.65, 0.05), Color(0.1, 0.85, 0.35)][k]
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col.darkened(0.75)
+		m.emission = col
+		m.emission_energy_multiplier = 0.0
+		m.emission_enabled = true
+		var lamp := B.mesh(head, B.cyl(0.1, 0.1, 0.03, 12), Vector3(0, 0.76 - k * 0.3, 0.115), col, Vector3(90, 0, 0))
+		lamp.material_override = m
+		B.mesh(head, B.boxm(Vector3(0.26, 0.02, 0.14)), Vector3(0, 0.88 - k * 0.3, 0.18), Color(0.07, 0.07, 0.07))  # lippa
+		lamps.append(m)
+	signal_heads.append([lamps, group])
+	_set_signal(signal_heads.size() - 1, 0.0)
+
+
+## Valojen tila hetkellä t (s): Kauppakatu vihreä 20 s, keltainen 3 s, punainen 26 s; Lönnrotinkatu päinvastoin.
+func _set_signal(i: int, t: float) -> void:
+	var lamps: Array = signal_heads[i][0]
+	var group: int = signal_heads[i][1]
+	var cyc := fposmod(t + (0.0 if group == 0 else 26.0), 52.0)
+	var on := 2 if cyc < 20.0 else (1 if cyc < 23.0 else 0)
+	if cyc >= 49.0:
+		on = 0
+	for k in 3:
+		(lamps[k] as StandardMaterial3D).emission_energy_multiplier = 2.5 if k == on else 0.0
+
+
+var _signal_t := 0.0
+var _signal_state := -1
+
+
+func _update_signals(delta: float) -> void:
+	if signal_heads.is_empty():
+		return
+	_signal_t += delta
+	var st := int(_signal_t)
+	if st == _signal_state:
+		return
+	_signal_state = st
+	for i in signal_heads.size():
+		_set_signal(i, _signal_t)
 
 
 ## Kävelijöitä keskustan jalkakäytävillä ja poluilla: oikeat 3D-hahmot kävelyanimaatiolla edestakaisin viivaa pitkin,
@@ -7136,6 +7985,7 @@ func _process(delta: float) -> void:
 	if not active:
 		return
 	_cull(delta)
+	_update_signals(delta)
 	for pe: Array in _people:
 		if not (pe[0] as Node3D).visible:
 			pe[2] = fposmod(float(pe[2]) + float(pe[3]) * float(pe[4]) * delta, float(pe[5]))

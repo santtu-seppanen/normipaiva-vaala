@@ -244,8 +244,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   lihapiirakka, höyrynakit), penkit ja roska-astiat sekä kauppiaat, asiakkaat ja kulkijat. Rannan puolella lehtipuurivi
   ja kaksi isoa kuusta. Hinnat markoissa.
 - **Patsaat ja muistomerkit (ennen vuotta 2000, Visit Kajaani ja Wikipedian luettelo, Commons-kuvat):** Pietari Brahe
-  (Liipola 1954, torin rannassa 1976 alkaen: leveälierinen hattu, miekka, graniittikuutio, kukkapenkit), Eino Leino
-  (Sailo 1980, pitkä takki ja vihko, musta graniitti), Elias Lönnrot (Oittinen 1942, istuu jakkaralla kirja polvella),
+  (Liipola 1954, torin rannassa 1976 alkaen: leveälierinen hattu, miekka, graniittikuutio, kukkapenkit; oikea käsi
+  lanteella ja vasen miekan kahvalla), Eino Leino (Sailo 1980, pitkä takki, oikea käsi leualla ja vihko vasemmassa
+  kädessä, musta graniitti; asennot `_statue_arm`, käsien IK), Elias Lönnrot (Oittinen 1942, istuu jakkaralla kirja polvella),
   Suuri aika eli Kekkosen muistomerkki (Kauhanen 1990, 8 m pronssikartio ja kierteinen nauha, tiilikiveys ja penkit),
   vapaussodan muistomerkki (1921, graniittipaasi ja ristikkäiset kiväärit), Hyvästijättö (Manninen 1955, sotilas ja
   polvistuva, punainen graniitti) sekä Pirttijärven (1997) ja Karjalaan jääneiden (1995) laatat, veteraanimuistomerkki
@@ -417,6 +418,27 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   rakennusvuosi, linja-autoaseman 90-luvun asu (malli on vuoden 2018 kuvasta), Kauppakatu 30:n liiketalon julkisivu
   (vain laserin pohja ja korkeus sekä sävy), Kapteenin Kulman talo
   (Kirkkokatu 32 ei ole OSM:ssä; valittu kulmatalo). Talojen värit ovat arvioita (paitsi lähteistä tutkitut talot).
+- **Padot ja Tervakanava (`_build_dams`, `_build_canal`; OSM waterway=dam ja canal):** Koivukosken pato (alue
+  116914790) ja Ämmäkosken pato (116908395, 827706269) tekevät korkeusmallin vinosta vedenpinnasta pystysuoran portaan
+  (`_fix_dam_water`: rinteen solut ylä- tai alatasoon padon akselin puolen mukaan, yläallas tyyni). Ulkoasu Koivukosken
+  kuvista 2014 ja 2016: betoninen patoseinä, kolme juoksutusaukkoa teräsluukkuineen ja kuohuineen, valkoiset
+  tasakattoiset luukkukopit ruskein ovin ja musta putkikaide harjalla; Ämmäkosken padosta ei löytynyt kuvaa, joten se on
+  samaa tyyppiä. Tervakanava (116908396) Kalkkisillantien vieressä: graniittilohkoseinäinen kaivanto (matkailijakuva
+  1976), puiset sulkuportit kääntöpuomeineen joen puoleisessa päässä ja sulun portaassa keskellä (alaosa alajuoksun
+  tasossa), TERVAKANAVA-kyltti tien puolella. Ämmäkosken voimalan (1917) ulkoasu on yhä tavallinen talo: kuvaa ei löytynyt.
+- **Suojatiet ja liikennevalot (`_build_crossings`, `_build_signals`):** keskustan risteyksiin (Kauppakatu ×
+  Kirkkokatu, Koivukoskenkatu, Lönnrotinkatu, Linnankatu ja Pohjolankatu, Kirkkokatu × Pohjolankatu) valkoiset
+  suojatieraidat jokaiselle haaralle ja siniset suojatiemerkit kummallekin reunalle (katukuvat 2009–2021). Anttilan
+  kulmassa (Kauppakatu × Lönnrotinkatu, 2008 ja 2014) keltamustat opastinpylväät ja ulokepuomi; valot vaihtuvat 52 s
+  jaksossa. Risteysten paikat lasketaan katujen leikkauksista.
+- **Katukalusteet (`_build_street_props`, kyltit `FACADE_SIGNS`):** mustat roska-astiat joka toisessa keskustan
+  valopylväässä, A-mainostelineet Kauppakadulla liikkeiden edessä (aiheet 90-luvun mukaan keksittyjä), pyöreät
+  julistepylväät Kauppatorin ja Raatihuoneentorin laidalla (kaupungintalo 1961), parturitolpat City Bingon talon
+  ovella ja pyöreät ulokekyltit (MATTO PEKKA, PEPSI; Suutari 1989). Kainuun Sanomien katolla irtokirjaimet tumman
+  teräskehikon edessä ilman taustalevyä (kyltin tyyli "kirjaimet") ja seinässä lämpömittaritaulu; kaupungintalolla
+  punainen sisäänkäyntikatos, jonka otsassa KAUPUNGINTALO (2011, 2021). Teatteri (vanha puinen kaupungintalo, OSM-piste
+  Kauppakatu 14) on OSM:ssä osa kaupungintalon pohjaa 571430612 (kaakkoiskulma): sen erottaminen omaksi puutaloksi
+  vaatii `SPLITS`-jaon ja uuden leivonnan.
 - **Puut laserkeilauksen mukaan:** noin 49 000 puuta oikeilla paikoillaan (MML:n laserkeilaus kesä 2020): latvusmallin
   latvat ovat valtapuut (paikka ja pituus), metsissä latvuston aukot täydennetään, laji Luken monilähde-VMI:stä
   (2023) ja pihojen ja katujen puille, joilla VMI-tietoa ei ole, koivuvaltainen jakauma. Puistot, esplanadit,
