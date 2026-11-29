@@ -12,7 +12,8 @@ Avaa `project.godot` Godot 4.7:llä tai aja `godot --path .`. Windowsin ja Macin
 - Paapelin mökki ja Vaala OpenStreetMapista: Santun hommat, savusauna, kalastus, metsästys ja marjastus.
 - Mopolla Vaalaan: Siitari, Zabukin pihan kiihdytykset, Oulujärven lava, K-Market Tervaportti, asema ja satama.
 - Kymmeniä minipelejä: sahaus, kalastus, kädenveto, karaoke, tikat, pingis, Street Fighter -tappelut…
-- Junalla Vaalasta 90-luvun Kajaaniin: karttatarkka keskusta, asema, tori, linnan rauniot ja Kapteenin Kulma.
+- Junalla tai linja-autolla Vaalasta 90-luvun Kajaaniin: karttatarkka keskusta, asema, tori, linnan rauniot, Kapteenin Kulma
+  ja linja-autoasema (Matkahuolto, Mantan Grilli, bussit pihalla).
 - Retket taksilla (Raahe, Kajaani, Kuhmo, Hanhikivi ym.), sivutehtävät ja onnelliset loput Normipäiväkirjassa (O).
 
 ## Ohjaus lyhyesti
