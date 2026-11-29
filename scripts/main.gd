@@ -20002,6 +20002,8 @@ func _maybe_screenshot() -> void:
 			add_child(tbn)
 			tbn.position = Vector3(0, -500, 0)
 			var tbus: Node3D = load("res://scripts/linja_auto.gd").build(tbn, Color.WHITE, Color.RED, Color.ORANGE, "TESTI", "TES-1", true, false)
+			for i in 3:  # jalkojen IK asettuu ruudun käsittelyssä
+				await get_tree().process_frame
 			if Asento.solids(tbus.get_meta("driver"), tbn, 2.0) > 0:
 				print("TESTI VIKA kuljettaja menee kappaleiden läpi")
 			tbn.queue_free()
