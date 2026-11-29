@@ -49,7 +49,8 @@ const WALK_ZONES := [[Vector2(0.0, 90.0), 210.0], [Vector2(-370.0, 40.0), 260.0]
 ## Vaalan tilaa eikä kävelyaluetta): Uutelanperäntie ja Neittäväntie kunnes tie liittyy tiivistettyyn Vaalan reittiin kohdassa
 ## (362, -608), Nuojuankoskentie, Keskimmäisentie ja Taka-Salmisentie sekä Salmiset, Ranta-Rosvo ja Keskimmäisen laavu ja
 ## tynnyrisauna. Suorakulmiot (karttakehys: x itään, z etelään) ovat ympyröiden (WALK_ZONES) lisäksi "oikeaa aluetta".
-## Neljäs suorakulmio on Neittäväntien itäkäytävä rajalle B (600, -714) ja 100 m sen yli (tie ei pääty näkyviin ennen rajaa; vaala.gd RAJA_B).
+## Neljäs suorakulmio on Neittäväntien itäkäytävä varaviivalle (600, -714) ja 100 m sen yli (vaala.gd RAJA_B_KAYTAVA; raja B on
+## nyt käytävän länsipuolella Keisarintien risteyksen jälkeen, joten tie jatkuu näkyvissä rajan yli).
 const REAL_RECTS := [Rect2(-560.0, -1000.0, 680.0, 900.0), Rect2(-560.0, -2200.0, 1460.0, 1200.0), Rect2(-1200.0, -760.0, 640.0, 840.0),
 	Rect2(120.0, -800.0, 600.0, 330.0)]
 

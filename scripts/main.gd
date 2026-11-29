@@ -976,6 +976,7 @@ func _process(delta: float) -> void:
 		drone_battery = minf(drone_battery + delta / DRONE_CHARGE_S, 1.0)  # latautuu alustalla
 	if mokki != null and mokki.built:
 		_puuhat_tick(at_mokki)
+	_kajaani_mopo_hud()
 
 	_hint.text = ""
 	if mopo_trip != null and player != null and state == "ulkona":
@@ -3236,6 +3237,7 @@ func _ensure_kajaani() -> void:
 	add_child(kajaani)
 	kajaani.acted.connect(_on_kajaani_acted)
 	kajaani.car_hit.connect(_on_kajaani_car_hit)
+	kajaani.mopo_fell.connect(_on_kajaani_mopo_fell)
 	kajaani.visible = false
 	kajaani.process_mode = Node.PROCESS_MODE_DISABLED
 
@@ -3265,7 +3267,7 @@ func _enter_kajaani() -> void:
 	kajaani.process_mode = Node.PROCESS_MODE_INHERIT
 	kajaani.arrive()
 	tilat.first("kajaani", 0.5)
-	_show_message("Kajaanin asema, kello %s. Keskusta on aseman pohjoispuolella: Kauppakatu, tori ja joen rannassa linnan rauniot." % _hhmm(clock_min), 5.0)
+	_show_message("Kajaanin asema, kello %s. Keskusta on aseman pohjoispuolella: Kauppakatu, tori ja joen rannassa linnan rauniot. Mopo tuli tavaravaunussa ja odottaa aseman edessä." % _hhmm(clock_min), 5.5)
 	_save_game()
 
 
@@ -3325,14 +3327,46 @@ func _on_kajaani_acted(kind: String) -> void:
 
 
 ## Kajaanin liikenteessä auto osui kovaa (traffic_car.gd hit): kaatuu, kipu ja viesti; ei kuolemaa kaupunkikadulla.
+## Mopolla kajaani.gd on jo pudottanut kuskin kadulle ja kaatanut mopon (_mopo_fall).
 func _on_kajaani_car_hit() -> void:
 	if state != "in_kajaani" or kajaani.walker.is_stunned():
 		return
 	kajaani.walker.stun(-kajaani.walker.global_transform.basis.z)
 	tilat.add("kipu", -0.3)
 	Sfx.play("punch_heavy", 0.0)
+	if kajaani.mopo != null and kajaani.mopo.fallen:
+		_show_message("Auto kolhaisi mopon kumoon ja kuski lensi asfaltille. Mopo makaa kyljellään: %s pystyyn ja selkään." % Settings.cap("mount"), 4.0)
+		return
 	_show_message(["Auto tööttäsi ja töytäisi kumoon. Kajaanissa katsotaan ennen kuin astutaan kadulle.",
 		"\"Etkö nää, mihin kävelet!\" kuski huutaa ikkunasta. Polvi on ruvella."].pick_random(), 3.5)
+
+
+## Kajaanin mopo kännissä kumoon (mopo.gd crashed): kuski kadulle, kipu ja viesti; mopo nostetaan selkään noustessa.
+func _on_kajaani_mopo_fell(reason: String) -> void:
+	if state != "in_kajaani" or reason == "car":
+		return
+	kajaani.walker.stun(-kajaani.walker.global_transform.basis.z)
+	tilat.add("kipu", -0.2)
+	_show_message(("Mopo kolahti seinään ja kaatui. Kajaanin talot eivät väistä." if reason == "wall"
+		else "Etupyörä lipsahti reunakiveltä ja mopo kaatui.") + " %s pystyyn ja selkään." % Settings.cap("mount"), 3.5)
+
+
+## Kajaanin mopon mittari (_mopo_label) ja humala: näkyvissä vain selässä Kajaanin tilassa.
+var _kajaani_mopo_shown := false
+
+
+func _kajaani_mopo_hud() -> void:
+	var on: bool = state == "in_kajaani" and kajaani != null and kajaani.riding
+	if on:
+		var mp: CharacterBody3D = kajaani.mopo
+		mp.drunk = tilat.value("humala")
+		var katu: String = kajaani.street_name(mp.global_position)
+		_mopo_label.visible = true
+		_mopo_label.text = "Mopo %d km/h%s\n%s Pois selästä" % [roundi(absf(mp.speed) * 3.6), (" · " + katu) if katu != "" else "",
+			Settings.cap("mount")]
+	elif _kajaani_mopo_shown:
+		_mopo_label.visible = false
+	_kajaani_mopo_shown = on
 
 
 ## Kapteenin Kulma kävellen Kajaanin kadulta: sisälle ilman taksia, ulos takaisin kadulle.
@@ -3761,9 +3795,6 @@ func _open_wardrobe(ids: Array, title: String) -> void:
 		if id == "hattu":  # päähine erikseen: Stetson lippiksen tilalle tai takaisin
 			items.append([id, "Lippis takaisin päähän" if Looks.hat == "stetson" else "Stetson päähän"])
 			continue
-		if id == "lasit":
-			items.append([id, "Aurinkolasit pois" if Looks.shades else "Aurinkolasit päähän"])
-			continue
 		if id == "koppa":
 			items.append([id, "Lippis takaisin päähän" if Looks.hat == "koppa" else "Karhu-koppa päähän"])
 			continue
@@ -3779,12 +3810,6 @@ func _on_wardrobe(id: String) -> void:
 		_set_hat("" if Looks.hat == "stetson" else "stetson")
 		Sfx.play("cloth", -2.0)
 		_show_message("Stetson päähän. Vaalan kovin cowboy." if Looks.hat == "stetson" else "Lippis takaisin päähän.", 3.0)
-		_save_game()
-		return
-	if id == "lasit":
-		_set_shades(not Looks.shades)
-		Sfx.play("cloth", -2.0)
-		_show_message("Peililasit nenälle. Aurinko paistaa, vaikka ei paistaisikaan." if Looks.shades else "Aurinkolasit takaisin kaappiin.", 3.0)
 		_save_game()
 		return
 	if id == "koppa":
@@ -3829,17 +3854,6 @@ func _koppa_first() -> void:
 	tilat.first("karhu_koppa", 0.2)
 	_queue_message("Kutosen pahvikoppa jäi käteen. Pää sivun aukosta sisään: Karhu-koppa päässä! (Kotona vaatekaapilla voi vaihtaa.)", 4.0)
 	_save_game()
-
-
-## Pelaajan aurinkolasit (Looks.shades): kaikki pelaajan mallit päivittyvät paikallaan kuten asun vaihdossa.
-func _set_shades(on: bool) -> void:
-	if on == Looks.shades:
-		return
-	Looks.shades = on
-	var bodies := get_tree().root.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool:
-		return n.has_meta("player_body"))
-	for n in bodies:
-		Looks.restyle_player(n)
 
 
 ## Pelaajan päähine (Looks.hat): kaikki pelaajan mallit päivittyvät paikallaan kuten asun vaihdossa.
@@ -8522,7 +8536,7 @@ func _on_mokki_acted(kind: String) -> void:
 		"saappaat":
 			_toggle_boots("mokki")
 		"vaatekaappi":
-			_open_wardrobe(["tyovaatteet", "tuulipuku"] + (["nahkaliivi"] if has_liivi else []) + ["lasit"], "Paapelin vaatekaappi: asu vai aurinkolasit?")
+			_open_wardrobe(["tyovaatteet", "tuulipuku"] + (["nahkaliivi"] if has_liivi else []), "Paapelin vaatekaappi: mikä asu?")
 		"kahvi":
 			_coffee()
 			tilat.first("suodatinkahvi")
@@ -11075,7 +11089,6 @@ func _load_game() -> void:
 	_set_outfit(cfg.get_value("pelaaja", "asu", "tuulipuku"))
 	_set_hat(cfg.get_value("pelaaja", "hattu", ""))
 	has_liivi = cfg.get_value("pelaaja", "liivi", false)
-	_set_shades(cfg.get_value("pelaaja", "lasit", false))
 	# Yksi pari: vanhat tallennukset ("koti" / "mokki") luetaan jalassa olevaksi, ja jalassa oleva voittaa repun.
 	_set_boots("jalassa" if cfg.get_value("pelaaja", "saappaat", "") != "" else "")
 	Saappaat.bag = "repussa" if Looks.boots == "" and cfg.get_value("pelaaja", "saappaat_repussa", "") != "" else ""
@@ -11242,7 +11255,8 @@ func _save_game() -> void:
 	cfg.set_value("pelaaja", "asu", Looks.outfit)
 	cfg.set_value("pelaaja", "hattu", Looks.hat)
 	cfg.set_value("pelaaja", "liivi", has_liivi)
-	cfg.set_value("pelaaja", "lasit", Looks.shades)
+	if cfg.has_section_key("pelaaja", "lasit"):
+		cfg.erase_section_key("pelaaja", "lasit")  # aurinkolasit poistettiin pelistä: vanhan tallennuksen avain sivuutetaan
 	cfg.set_value("pelaaja", "saappaat", Looks.boots)
 	cfg.set_value("pelaaja", "saappaat_repussa", Saappaat.bag)
 	cfg.set_value("puhelin", "voimakkuus", phone.volume)
@@ -12386,7 +12400,7 @@ func _maybe_screenshot() -> void:
 	if nohud:
 		get_tree().process_frame.connect(func() -> void: _hud.visible = false)
 	await get_tree().process_frame
-	if scene.begins_with("mokki") or scene == "kuisti":
+	if scene.begins_with("mokki") or scene in ["kuisti", "vaatekaappi"]:
 		var tb := Time.get_ticks_msec()
 		mokki.ensure_built()  # testikohtaukset menevät mökille ilman taksia
 		print("MOKKI rakennettu %d ms" % (Time.get_ticks_msec() - tb))
@@ -12417,6 +12431,22 @@ func _maybe_screenshot() -> void:
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_krh)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"kajaani_mopo":
+			# Kajaanin mopo (tools/testit/kajaani_mopo.gd): asemalta selkään, torille ja takaisin ilman talotörmäyksiä.
+			var km: Node = load("res://tools/testit/kajaani_mopo.gd").new()
+			km.main = self
+			add_child(km)
+			await km.run()
+			get_tree().quit()
+			return
+		"kajaani_fps":
+			# Kajaanin ruudunpäivitys Keski-asetuksella (tools/testit/kajaani_fps.gd): kamera kulkee keskustan katuja.
+			var kf: Node = load("res://tools/testit/kajaani_fps.gd").new()
+			kf.main = self
+			add_child(kf)
+			await kf.run()
 			get_tree().quit()
 			return
 		"matkaopas":
@@ -13667,7 +13697,13 @@ func _maybe_screenshot() -> void:
 			add_child(vcam)
 			var vh := func(x: float, z: float, up: float) -> Vector3:
 				return mopo_trip.neittava.to_global(Vector3(x, mopo_trip.neittava.h(x, z) + up, z))
-			for pw in [["_t_risteys", Vector2(-70, -400), Vector3(-30, 6, -330), Vector3(-75, 1, -415)],
+			# Mökin pihasta lähtevä tie: pohjoiseen auton ohi Kaisuantielle (ei suoraan itään metsän läpi).
+			for pw in [["_piha_ylhaalta", Vector2(20, -30), Vector3(22, 75, -26), Vector3(22, 0, -28)],
+					["_piha_tie", Vector2(-3, -6), Vector3(-1, 2.2, -4), Vector3(6, 1, -36)],
+					["_piha_ita", Vector2(-3, -6), Vector3(2, 2.2, -3), Vector3(45, 1, -24)],
+					["_raja_b", Vector2(-60, -425), Vector3(-80, 3, -416), Vector3(-10, 1, -447)],
+					["_raja_ylhaalta", Vector2(-40, -430), Vector3(-40, 110, -428), Vector3(-40, 0, -430)],
+					["_t_risteys", Vector2(-70, -400), Vector3(-30, 6, -330), Vector3(-75, 1, -415)],
 					["_t_ylhaalta", Vector2(-70, -400), Vector3(-70, 90, -398), Vector3(-70, 0, -400)],
 					["_neittavantie", Vector2(60, -470), Vector3(10, 4, -440), Vector3(110, 1, -490)],
 					["_tiivistys_ylhaalta", Vector2(240, -570), Vector3(240, 120, -568), Vector3(240, 0, -570)],
@@ -13705,9 +13741,12 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			var ks: Dictionary = kv.data.get("keskusta", {})
 			var anchors: Array = [["siitari", kv.siitari], ["tori", kv._tori_c], ["kmarket", Vector2(kv.kmarket_center.x, kv.kmarket_center.z)]]
-			for key in ["kunnantalo", "kirkko", "apteekki"]:
+			for key in ["kunnantalo", "kirkko", "apteekki", "matkakeskus"]:
 				if ks.has(key):
 					anchors.append([key, Vector2(ks[key].c[0], ks[key].c[1])])
+			var gd: Vector3 = kv.door_pos("gasthaus")
+			if gd != Vector3.ZERO:
+				anchors.append(["gasthaus", Vector2(gd.x, gd.z)])
 			if ks.get("asema") != null:
 				anchors.append(["asema", Vector2(ks.asema.door[0], ks.asema.door[1])])
 			if kv._zabuki != Vector3.INF:
@@ -13745,6 +13784,9 @@ func _maybe_screenshot() -> void:
 						dim = float(ks[a[0]].foot[0]) / 2.0
 					var eye: Vector2 = c + kf * (dim + 16.0) + Vector2(-kf.y, kf.x) * 8.0
 					views.append(["_" + a[0] + "_julkisivu", vh.call(eye, 5.0), vh.call(c, 4.0)])
+				if a[0] == "zabuki":  # luukku ja ZABUKI-kyltti matkakeskuksen päädystä
+					var zf: Vector2 = kv._zabuki_face
+					views.append(["_zabuki_julkisivu", vh.call(c + zf * 18.0 + Vector2(-zf.y, zf.x) * 5.0, 2.5), vh.call(c, 2.5)])
 				views.append(["_" + a[0] + "_ylos", vh.call(c, 70.0), vh.call(c + Vector2(0, -2), 0.0)])
 			for vw in views:
 				vcam.look_at_from_position(vw[1], vw[2], Vector3.UP if vw[0] != "_ylhaalta" else Vector3(0, 0, -1))
@@ -18743,7 +18785,7 @@ func _maybe_screenshot() -> void:
 			oc.look_at_from_position(mokki.porch2_pos(4.5) + Vector3(1.5, 0.6, 0), mokki.porch2_pos(-0.6) + Vector3(0, 0.3, 0), Vector3.UP)
 			oc.current = true
 		"vaatekaappi":
-			# Mökin makuuhuoneen vaatekaappi: pelaajalla ei ole lasseja alussa, kaapista voi pukea ne (kuvat _kaappi, _ennen, _lasit).
+			# Mökin makuuhuoneen vaatekaappi: asut (aurinkolasit poistettiin pelistä; kuvat _kaappi, _valikko, _paa_-1, _paa_1).
 			walker_out.global_position = mokki.porch_pos(0.4)
 			for i in 10:
 				await get_tree().physics_frame
@@ -18759,10 +18801,18 @@ func _maybe_screenshot() -> void:
 				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % tag))
 			mokki_int.walker.position = mokki_int.SPOTS.vaatekaappi[0]
 			await shot2.call("kaappi")
-			print("VAATEKAAPPI vihje '%s', lasit alussa %s" % [mokki_int.hint, Looks.shades])
-			_on_wardrobe("lasit")
-			await shot2.call("lasit")
-			print("VAATEKAAPPI lasit päällä %s" % Looks.shades)
+			print("VAATEKAAPPI vihje '%s'" % mokki_int.hint)
+			_on_mokki_acted("vaatekaappi")
+			await shot2.call("valikko")
+			var lasit := 0
+			for n in get_tree().root.find_children("*", "Node3D", true, false):
+				if n.name.contains("lasit") or n.name.contains("Lasit"):
+					lasit += 1
+			print("VAATEKAAPPI lasisolmuja %d %s" % [lasit, "OK" if lasit == 0 else "TESTI VIKA aurinkolasit näkyvissä"])
+			var ids: Array = _item_menu._items.map(func(it: Array) -> String: return it[0])
+			print("VAATEKAAPPI valikko %s %s" % [ids, "TESTI VIKA lasit valikossa" if ids.has("lasit") else "OK"])
+			_item_menu.visible = false
+			_on_wardrobe("tuulipuku")
 			var hc := Camera3D.new()
 			add_child(hc)
 			hc.fov = 30.0
@@ -18772,9 +18822,6 @@ func _maybe_screenshot() -> void:
 				hc.current = true
 				await shot2.call("paa_%d" % int(side))
 			hc.queue_free()
-			_on_wardrobe("lasit")
-			await shot2.call("pois")
-			print("VAATEKAAPPI lasit päällä %s" % Looks.shades)
 			get_tree().quit()
 		"mokkisisalla":
 			# Mökin sisätila: ovelta sisään, toiminnot, kuva, ulos ja nukkumaan (päivä vaihtuu). Tallennus palautetaan.
@@ -20226,6 +20273,10 @@ func _maybe_screenshot() -> void:
 			print("KJ Kajaanissa: kello %s, kävelijä %s, maa %.2f, laituri %s" % [_hhmm(clock_min), kw.position, kajaani.h(kw.position.x, kw.position.z), kajaani.platform_board])
 			if kw.position.y < kajaani.h(kw.position.x, kw.position.z) - 0.5:
 				print("TESTI VIKA kävelijä maan alla Kajaanissa")
+			var kmp: CharacterBody3D = kajaani.mopo
+			print("KJ mopo aseman edessä %s (parkki %s)" % [kmp.position.round() if kmp != null else null, kajaani.mopo_park.round()])
+			if kmp == null or kajaani.riding or Vector2(kmp.position.x - kajaani.mopo_park.x, kmp.position.z - kajaani.mopo_park.z).length() > 1.0:
+				print("TESTI VIKA mopo ei odota Kajaanin aseman edessä")
 			await shot.call("_kajaani.png")
 			_paper.toggle()  # pysäyttää puun: odotetaan piirtoja, ei ruutuja
 			for i in 4:
@@ -20483,6 +20534,83 @@ func _maybe_screenshot() -> void:
 			for kn: String in kohteet:
 				if mopo_trip.world_at(kohteet[kn]) != "vaala":
 					print("KK world_at Neittävä Vaalan kohteelle %s %s" % [kn, (kohteet[kn] as Vector3).round()])
+			get_tree().quit()
+		"paperikartat":
+			# Paperikartat samalla piirtokoodilla (paper_map.gd, docs/kehitys.md "Paperikartat"): --osa=nv Neittävä ja Vaala,
+			# --osa=kaj Kajaani ja Hoikankankaan varuskunta. Kustakin koko kartta ja 1,0 ja 2,5 px/m pelaajan kohdalta;
+			# 1,0 px/m:n karttanäkymät vierekkäin _vertailu_<osa>.png.
+			var pk_osa := "nv"
+			for arg in OS.get_cmdline_user_args():
+				if arg.begins_with("--osa="):
+					pk_osa = arg.substr(6)
+			var pk_cmp: Array[Image] = []
+			var pk_take := func(nimi: String) -> void:
+				_paper.toggle()
+				var vr := Rect2i(Vector2i(_paper._view.global_position), Vector2i(_paper._view.size))
+				print("PK %s: alue '%s', kartta %s, rakennuksia %d, teitä %d, kohteita %d, vesinimiä %d, minä %s" % [nimi, _paper._v_alue,
+					_paper._vrect, _paper._vd.buildings.size(), _paper._vd.side_roads.size(), _paper._vpois.size(),
+					_paper._vwater_names.size(), _paper._vaala_me()])
+				for z: Array in [["_laaja", 0.0], ["_1", 1.0], ["_25", 2.5]]:
+					if z[1] == 0.0:
+						_paper._vfit()
+					else:
+						_paper._vzoom = z[1]
+						_paper._center_on_me()
+					_paper._view.queue_redraw()
+					_paper.queue_redraw()
+					for i in 3:
+						await RenderingServer.frame_post_draw
+					var im := get_viewport().get_texture().get_image()
+					im.save_png(path.replace(".png", "_%s%s.png" % [nimi, z[0]]))
+					if z[1] == 1.0:
+						pk_cmp.append(im.get_region(vr))
+				_paper.toggle()
+			if pk_osa == "nv":
+				mokki.ensure_built()
+				_start_mopo()
+				mopo_trip.mopo.speed = 0.0
+				for i in 20:
+					await get_tree().process_frame
+				await pk_take.call("neittava")
+				var kv: Node3D = mopo_trip.vaala
+				mopo_trip.set_world("vaala")
+				mopo_trip.mopo.position = kv.kmarket_door + Vector3(0, 0.6, 0)
+				mopo_trip.mopo.speed = 0.0
+				for i in 20:
+					await get_tree().process_frame
+				await pk_take.call("vaala")
+			else:
+				money = 50.0
+				_ensure_kajaani()
+				kajaani.ensure_built()
+				_enter_kajaani()
+				for i in 40:
+					await get_tree().process_frame
+				await pk_take.call("kajaani")
+				_on_kajaani_acted("prikaati")
+				var w0 := 0
+				while (cutscene.busy or state != "in_retki") and w0 < 60 * 60:
+					await get_tree().process_frame
+					w0 += 1
+				if state != "in_retki" or _retki_id != "varuskunta":
+					print("TESTI VIKA varuskuntaan ei päästy (tila %s)" % state)
+				for i in 40:
+					await get_tree().process_frame
+				await pk_take.call("varuskunta")
+			var cw := 0
+			var ch := 0
+			for im in pk_cmp:
+				cw += im.get_width() + 8
+				ch = maxi(ch, im.get_height())
+			if cw > 0:
+				var out := Image.create(cw, ch, false, Image.FORMAT_RGBA8)
+				out.fill(Color.WHITE)
+				var x := 0
+				for im in pk_cmp:
+					im.convert(Image.FORMAT_RGBA8)
+					out.blit_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i(x, 0))
+					x += im.get_width() + 8
+				out.save_png(path.replace(".png", "_vertailu_%s.png" % pk_osa))
 			get_tree().quit()
 		"yhteinenajo":
 			# Mopo kuten pyörä: F nostaa selkään mökin pihassa ilman matkaa tai siirtoa, mopolla ajetaan kävelyalueella mökin

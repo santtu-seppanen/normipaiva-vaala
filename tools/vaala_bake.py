@@ -122,7 +122,7 @@ YKSI_DIR = os.path.join(ROOT, "assets", "vaala", "yksi")
 # --neittava: Neittävän kartta 1:1 samalla tavalla (YKSI-tila): mökiltä tietä pitkin rajan B (OSM Neittäväntie x = 600) yli
 # NEITTAVA_PAST m, kohteet ja maasto suorakulmiosta NEITTAVA_RECT; tulos assets/vaala/neittava/ (vaala.gd alue "neittava").
 NEITTAVA = False
-NEITTAVA_B = (600.0, -714.0)  # vaala.gd RAJA_B
+NEITTAVA_B = (600.0, -714.0)  # vaala.gd RAJA_B_KAYTAVA (itäkäytävän pää; raja B on lännempänä)
 NEITTAVA_PAST = 250.0
 NEITTAVA_RECT = (-1300.0, -2500.0, 1300.0, 700.0)
 NEITTAVA_DIR = os.path.join(ROOT, "assets", "vaala", "neittava")

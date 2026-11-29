@@ -7,7 +7,7 @@
 | Välilyönti | hyppy (jalan) / jarru (mopolla) |
 | Shift | juokse (jalan) |
 | E | toiminto (puhu, osta, ovet, poimi, aloita minipeli) |
-| F | nouse mopon selästä / takaisin mopolle (mopo jää parkkiin); mökin pihalla mopon luona F tai E nousee selkään |
+| F | nouse mopon selästä / takaisin mopolle (mopo jää parkkiin); mökin pihalla ja Kajaanissa mopon luona F tai E nousee selkään |
 | Q | piippari (mopolla) |
 | T | syö ja juo: valikko mukana olevista eväistä (korvapuusti, lihapiirakka, suklaa, marjat ämpäristä) ja kaljoista |
 | E (kolmiomittauksen aikana) | Sytkäri: lue etäisyys tästä paikasta (vihje näkyy, kun muuta toimintoa ei ole) |
@@ -75,14 +75,15 @@ asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (oh
 
 | Kertausharjoituksessa (kranaatinheitin) | |
 |---|---|
-| E | jatka, toista komento (suuntaaja), anna valittu komento (johtaja), VALMIS (suuntaaja) |
+| E | jatka, toista komento (suuntaaja), anna valittu komento (johtaja), VALMIS (suuntaaja), ohita sarjan cutscene |
 | Q | kuulosuojaimet päähän / pois |
 | W / S, 1–0 | roolin tai komennon valinta (numerot suoraan) / suuntaajana korotusruuvi |
-| A / D | johtajana valitun luvun (suunta, korotus) ±10; suuntaajana suuntaruuvi |
-| J / K | kallistus (sivulibelli), suuntaaja |
+| A / D | johtajana valitun luvun muutos: panos ±1, sivuttaissuunnan loppuosa ±10, koro ±10; suuntaajana suuntaruuvi |
+| J / K | johtajana sivuttaissuunnan satojen osa ±1 (12-20 → 13-20); suuntaajana kallistus (sivulibelli) |
 | Shift | tarkka säätö (±1, ruuvit hitaasti) |
 | Välilyönti pohjassa | kiikari (johtaja) |
-| F / Esc | lopeta kesken (ei palkintoa) |
+| Esc | ohita sarjan cutscene; muulloin lopeta kesken (ei palkintoa) |
+| F | lopeta kesken (ei palkintoa) |
 
 | Pihapingiksessä | |
 |---|---|

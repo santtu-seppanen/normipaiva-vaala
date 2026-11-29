@@ -134,7 +134,7 @@ static func sparks_draw(ci: CanvasItem, list: Array) -> void:
 
 
 ## Sarjakuvahahmo edestä: pää (iho, hiukset tyylin mukaan, silmät katseen suuntaan, suu), vartalo paidassa ja kädet.
-## look: {skin, hair, hair_col, shirt, pants, cap, beard, glasses, tie}. eye_dir = katseen suunta (-1..1), talk = suu auki.
+## look: {skin, hair, hair_col, shirt, pants, cap, beard, tie}. eye_dir = katseen suunta (-1..1), talk = suu auki.
 ## arm_up: oikea käsi ylhäällä (huuto), paddle = huutolappu kädessä.
 static func person(ci: CanvasItem, c: Vector2, s: float, look: Dictionary, eye_dir := Vector2.ZERO, talk := false,
 		arm_up := 0.0, paddle := "") -> void:
@@ -191,10 +191,6 @@ static func person(ci: CanvasItem, c: Vector2, s: float, look: Dictionary, eye_d
 		ci.draw_circle(e, 6.0 * s, Color.WHITE)
 		ci.draw_circle(e + eye_dir * 3.0 * s, 3.0 * s, Color(0.1, 0.08, 0.06))
 		ci.draw_line(e + Vector2(-6, -9) * s, e + Vector2(6, -10) * s, hair.darkened(0.3), 2.5 * s)
-	if look.get("glasses", false):
-		for ex in [-11.0, 11.0]:
-			ci.draw_arc(c + Vector2(ex, -4) * s, 8.5 * s, 0, TAU, 16, Color(0.2, 0.2, 0.2), 2.0 * s)
-		ci.draw_line(c + Vector2(-3, -4) * s, c + Vector2(3, -4) * s, Color(0.2, 0.2, 0.2), 2.0 * s)
 	ci.draw_line(c + Vector2(0, 0) * s, c + Vector2(-3, 8) * s, skin.darkened(0.25), 2.0 * s)
 	if look.get("beard", false):
 		ci.draw_arc(c + Vector2(0, 6) * s, 24.0 * s, PI * 0.1, PI * 0.9, 16, hair.lightened(0.1), 12.0 * s)

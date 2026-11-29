@@ -5,6 +5,20 @@
 README on lyhyt esittely. Pelin sisältö (kaikki paikat, tehtävät ja legendat) on tiedostossa `docs/pelin-sisalto.md`,
 päivän tilat `docs/tilat.md`, ohjaus `docs/ohjaus.md`, kehitys ja testikohtaukset `docs/kehitys.md` ja lisenssit
 `docs/tekijanoikeudet.md`. Uusi ominaisuus kuvataan `docs/`-tiedostoon; README:hen korkeintaan rivi.
+Avoimet viat ja puutteet ovat tiedostossa `docs/avoimet-viat.md`.
+
+## Avoimet löydökset
+
+Mikään tiedossa oleva korjaamaton vika tai puute ei saa jäädä vain keskusteluun, agentin raporttiin tai commit-viestiin.
+
+- **Kirjaa ennen kuin lopetat.** Jokainen avoin löydös (testi punaisella, "jäi huonoksi", epävarma syy, tarkistamatta jäänyt
+  kohta, hyväksytty pieni puute) kirjataan `docs/avoimet-viat.md`:hen: tunnus (V-nn), alue, oire, syy tai arvaus (merkitse
+  arvaus arvaukseksi), toisto (testi tai paikka) ja vakavuus (iso, keski, pieni). Tämä koskee myös aliagentin raporttia: se,
+  joka ottaa raportin vastaan, kirjaa sen avoimet kohdat, jos agentti ei ole kirjannut.
+- **Lue ennen aloitusta.** Aloittaessasi työn jollakin alueella lue siihen liittyvät rivit; jos korjaat jonkin, poista rivi
+  samassa commitissa. Älä poista riviä, ellei vika ole todennettu korjatuksi (testi tai kuva).
+- **Hyväksytty puute on silti kirjattava.** "Pieni, hyväksytty" tarkoittaa vain, ettei se estä mainiin vientiä.
+- **Älä kirjaa duplikaatteja.** Päivitä olemassa oleva rivi, kun löydät lisätietoa.
 
 ## Alueiden aineisto: MML ja laserkeilaus
 

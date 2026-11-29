@@ -81,7 +81,6 @@ func _look(n: String) -> Dictionary:
 			l["shoe"] = "paljas"
 	l["anat"] = anat
 	if paaalasti:
-		l["shades"] = ""
 		l["cap"] = ""
 	return l
 

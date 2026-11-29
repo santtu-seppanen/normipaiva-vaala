@@ -29,8 +29,6 @@ static var outfit := "tuulipuku"
 ## Pelaajan päähine lippiksen tilalle (kodin vaatekaappi): "" = asun oma lippis, "stetson" = cowboyhattu,
 ## "koppa" = Karhu-kutosen pahvikoppa (ensimmäisestä kaupasta ostetusta kutosesta).
 static var hat := ""
-## Pelaajan aurinkolasit (vaatekaappi): oletuksena pois, puetaan kaapista (main.gd _set_shades).
-static var shades := false
 ## Pelaajan kumisaappaat (#274, main.gd _set_boots): "" = asun omat kengät, "jalassa" = kumisaappaat jalassa (yksi pari,
 ## joka odottaa kodin ja mökin matolla, kumisaappaat.gd). Hiihtohaalarissa pidetään aina kuukengät.
 static var boots := ""
@@ -41,11 +39,11 @@ static func player(which := "") -> Dictionary:
 	var o := which if which != "" else outfit
 	var look: Dictionary = PLAYER.duplicate(true)
 	look.merge({"player": true, "outfit": o, "hair_color": PLAYER_HAIR, "skin": Color(1.0, 0.92, 0.84), "tattoo": true,
-		"cap": "karhu", "shades": "", "bare_skin": Color(0.95, 0.75, 0.6)}, true)
+		"cap": "karhu", "bare_skin": Color(0.95, 0.75, 0.6)}, true)
 	match o:
 		"nahkaliivi":
 			# Kuten Pentti (PENTTI): avonainen ruskea nahkaliivi paljaan karvaisen rinnan päällä, paljaat käsivarret, farkut
-			# mustalla vyöllä, cowboybootsit. Ei Pentin viiksiä, ketjua eikä laseja: pelaaja pysyy omana itsenään.
+			# mustalla vyöllä, cowboybootsit. Ei Pentin viiksiä eikä ketjua: pelaaja pysyy omana itsenään.
 			for k in ["tracksuit", "stripe_color"]:
 				look.erase(k)
 			look.merge({"shirt": Color(0.3, 0.17, 0.08), "shine": 0.6, "sleeve_x": 0.18, "vest_open": true, "chest_hair": true,
@@ -56,26 +54,23 @@ static func player(which := "") -> Dictionary:
 			for k in ["tracksuit", "stripe_color"]:
 				look.erase(k)
 			# Rähjäinen maamies kuten Uuno kyntämässä (viitekuva): rispaantunut valkoinen verkkopaita isoine repeämineen,
-			# ruskeat henkselit, tummat kuluneet työhousut, tuprukka vaalea tukka, nokinen iho, ei laseja eikä ketjua.
+			# ruskeat henkselit, tummat kuluneet työhousut, tuprukka vaalea tukka, nokinen iho, ei ketjua.
 			look.merge({"shirt": Color(0.88, 0.86, 0.8), "net_shirt": true, "shirt_puff": 0.006, "suspenders": true,
 				"strap_col": Color(0.26, 0.19, 0.13), "grime": 0.8,
 				"pants": Color(0.2, 0.21, 0.25), "jeans": true, "belt_y": 0.99, "pants_puff": 0.016,
 				"shoes": Color(0.3, 0.2, 0.12), "shoe": "tyokenka", "stripes": false, "shine": 0.0, "hair": "Hair_SimpleParted",
-				"shades": "", "cap": ""}, true)
+				"cap": ""}, true)
 		"tyovaatteet":
 			for k in ["tracksuit", "stripe_color"]:
 				look.erase(k)
 			look.merge({"shirt": Color(0.62, 0.1, 0.08), "flannel": true, "pants": Color(0.24, 0.25, 0.27), "workwear": true,
-				"shoes": Color(0.1, 0.09, 0.08), "shoe": "tyokenka", "stripes": false, "shine": 0.0, "cap": "karjala",
-				"shades": ""}, true)
+				"shoes": Color(0.1, 0.09, 0.08), "shoe": "tyokenka", "stripes": false, "shine": 0.0, "cap": "karjala"}, true)
 		"hiihtohaalari":
 			# Kasarin neonpinkki toppahaalari (kuviot varjostimessa, ski_suit), valkoiset kuukengät (#279) ja frotee-otsapanta.
 			for k in ["tracksuit", "stripe_color"]:
 				look.erase(k)
 			look.merge({"shirt": HAALARI_PINK, "pants": HAALARI_PINK, "ski_suit": true, "shirt_puff": 0.04,
 				"pants_puff": 0.046, "shoes": Color(0.9, 0.9, 0.93), "shoe": "kuukenka", "stripes": false, "shine": 0.55, "cap": "panta"}, true)
-	if shades:
-		look.shades = "pilotti"  # vaatekaapista puettavat aurinkolasit sopivat jokaiseen asuun
 	if boots != "" and o != "hiihtohaalari":
 		look.merge({"shoe": "kumisaapas", "shoes": Color(0.13, 0.3, 0.14)}, true)  # sama vihreä kuin kumisaappaat.gd COLOR
 	return look
@@ -169,8 +164,8 @@ const TERO := {
 	"belly": 0.6, "bulk": 0.6, "shoulders": 0.6, "muscle": 0.3,
 }
 ## Naapurin Sinikka, kylän seksipommi Salosten tapaan: platinablondi, tiimalasivartalo, punainen ysärin
-## tuubitoppi, revityt minifarkkushortsit ja punaiset korkokengät, kesärusketus; leveälierinen olkihattu,
-## isot aurinkolasit ja kultaiset rengaskorvakorut (glam, ks. add_glam).
+## tuubitoppi, revityt minifarkkushortsit ja punaiset korkokengät, kesärusketus; leveälierinen olkihattu
+## ja kultaiset rengaskorvakorut (glam, ks. add_glam).
 const SINIKKA := {
 	"model": "female", "shirt": Color(0.82, 0.02, 0.1), "pants": Color(0.38, 0.5, 0.7), "shoes": Color(0.78, 0.02, 0.08),
 	"hair": "Hair_Long", "hair_color": Color(0.98, 0.92, 0.72), "height": 1.76, "shine": 0.85, "bulk": -0.2,
@@ -222,19 +217,19 @@ const POJAT := [
 		"hair": "Hair_Buzzed", "hair_color": Color(0.15, 0.1, 0.08), "height": 1.3, "bulk": -0.8, "shoulders": -0.85},
 ]
 ## Kaupan edustan mummot (kettukarkit taskussa): suomalaisen mummon esikuvan mukaan tiivis valkoinen permanentti,
-## silmälasit, villatakki, polvipituinen hame ja ruskeat sukkahousut (shorts_y polvessa, bare_skin = sukkahousut)
+## villatakki, polvipituinen hame ja ruskeat sukkahousut (shorts_y polvessa, bare_skin = sukkahousut)
 ## tai housut ja kävelykengät (kaikilla "shoe": "kavelykenka", kolmannella mokka: shoe_rough). Kaksi ensimmäistä istuu penkillä, kolmas seisoo rollaattorin takana kävelytakissa
-## ja huopahatussa. Asusteet (perm, glasses, hat, skirt, lap_skirt) rakentaa mummot.gd.
+## ja huopahatussa. Asusteet (perm, hat, skirt, lap_skirt) rakentaa mummot.gd.
 const MUMMOT := [
 	{"model": "female", "shirt": Color(0.56, 0.36, 0.55), "pants": Color(0.32, 0.24, 0.2), "shoes": Color(0.22, 0.14, 0.1),
-		"shoe": "kavelykenka", "hair": "", "perm": Color(0.93, 0.92, 0.9), "glasses": true, "lap_skirt": true, "shorts_y": 0.5,
+		"shoe": "kavelykenka", "hair": "", "perm": Color(0.93, 0.92, 0.9), "lap_skirt": true, "shorts_y": 0.5,
 		"bare_skin": Color(0.62, 0.48, 0.4), "hair_color": Color(0.85, 0.85, 0.83), "height": 1.56,
 		"skin": Color(1.0, 0.9, 0.86), "bulk": 0.35, "belly": 0.3, "shoulders": -0.4, "muscle": -1.0},
 	{"model": "female", "shirt": Color(0.36, 0.5, 0.66), "pants": Color(0.4, 0.4, 0.42), "shoes": Color(0.15, 0.12, 0.1),
-		"shoe": "kavelykenka", "hair": "", "perm": Color(0.78, 0.78, 0.8), "glasses": true, "hair_color": Color(0.75, 0.75, 0.75), "height": 1.6,
+		"shoe": "kavelykenka", "hair": "", "perm": Color(0.78, 0.78, 0.8), "hair_color": Color(0.75, 0.75, 0.75), "height": 1.6,
 		"skin": Color(1.0, 0.9, 0.86), "bulk": 0.15, "belly": 0.2, "shoulders": -0.4, "muscle": -1.0},
 	{"model": "female", "shirt": Color(0.66, 0.58, 0.44), "pants": Color(0.2, 0.24, 0.32), "shoes": Color(0.12, 0.1, 0.1),
-		"shoe": "kavelykenka", "shoe_rough": 0.95, "hair": "", "perm": Color(0.95, 0.94, 0.92), "glasses": true, "hat": Color(0.45, 0.1, 0.16),
+		"shoe": "kavelykenka", "shoe_rough": 0.95, "hair": "", "perm": Color(0.95, 0.94, 0.92), "hat": Color(0.45, 0.1, 0.16),
 		"skirt": Color(0.2, 0.24, 0.32), "coat_hem": true, "shorts_y": 0.62, "bare_skin": Color(0.62, 0.48, 0.4),
 		"hair_color": Color(0.85, 0.85, 0.83), "height": 1.54, "skin": Color(1.0, 0.9, 0.86), "bulk": 0.25, "belly": 0.35, "shoulders": -0.5, "muscle": -1.0},
 ]
@@ -258,7 +253,7 @@ const SULO := {
 }
 
 ## Pentti (#299): keski-ikäinen viiksimies, avonainen ruskea nahkaliivi paljaan karvaisen rinnan päällä, paljaat käsivarret, farkut vyöllä, cowboybootsit,
-## harveneva tukka. Viikset, pilottilasit ja kultaketju: add_pentti. Keksitty hahmo, ei oikea henkilö.
+## harveneva tukka. Viikset ja kultaketju: add_pentti. Keksitty hahmo, ei oikea henkilö.
 const PENTTI := {
 	"shirt": Color(0.3, 0.17, 0.08), "shine": 0.6, "sleeve_x": 0.18, "pants": Color(0.2, 0.26, 0.4), "jeans": true,
 	"belt_y": 0.99, "belt_col": Color(0.06, 0.05, 0.04), "shoes": Color(0.25, 0.15, 0.08), "shoe": "saapas", "hair": "Hair_SimpleParted",
@@ -346,8 +341,6 @@ static func make(parent: Node3D, look: Dictionary) -> Node3D:
 		add_gown(c, look.gown)
 	if look.has("perm_col"):
 		add_perm(c, look.perm_col, float(look.get("height", 1.8)) / 1.8)
-	if look.get("round_glasses", false):
-		add_round_glasses(c, float(look.get("height", 1.8)) / 1.8)
 	if look.get("sandels", false):
 		add_sandels_rinkka(c)
 	if look.get("pentti", false):
@@ -355,8 +348,8 @@ static func make(parent: Node3D, look: Dictionary) -> Node3D:
 	return c
 
 
-## Pentti (#299, rikos/pentti.gd): 80-luvun tuuheat mursunviikset suupielistä alas, kultasankaiset pilottilasit
-## ruskein linssein ja kultaketju avonaisen nahkaliivin kaula-aukossa. Mitat pääluun lepopaikasta kuten add_chaplin.
+## Pentti (#299, rikos/pentti.gd): 80-luvun tuuheat mursunviikset suupielistä alas ja kultaketju avonaisen nahkaliivin
+## kaula-aukossa. Mitat pääluun lepopaikasta kuten add_chaplin.
 static func add_pentti(c: Node3D) -> void:
 	var hair := Color(0.2, 0.13, 0.08)
 	var m := Node3D.new()
@@ -369,43 +362,9 @@ static func add_pentti(c: Node3D) -> void:
 	for k in 9:  # karvan suunta: tummemmat urat alaspäin
 		B.mesh(m, B.boxm(Vector3(0.0018, 0.02, 0.002)), Vector3(-0.028 + k * 0.007, -0.002, -0.0105), hair.darkened(0.35))
 	c.attach("Head", m, Vector3(0, 0.035, -0.1))
-	# Pilottilasit: pisaranmuotoiset ruskeat linssit, kultasilta ja -sangat.
 	var gold := B.mat(Color(0.95, 0.76, 0.3)).duplicate() as StandardMaterial3D
 	gold.metallic = 0.95
 	gold.roughness = 0.22
-	var lens := StandardMaterial3D.new()
-	lens.albedo_color = Color(0.22, 0.13, 0.06)
-	lens.metallic = 0.6
-	lens.roughness = 0.08
-	var sh := Node3D.new()
-	sh.name = "Aurinkolasit"
-	for sx in [-1.0, 1.0]:
-		var rim := MeshInstance3D.new()  # kultareunus linssin takana
-		rim.mesh = B.sphere(0.5, 14)
-		rim.material_override = gold
-		rim.position = Vector3(sx * 0.034, -0.004, 0.003)
-		rim.scale = Vector3(0.055, 0.051, 0.01)
-		rim.rotation.z = sx * -0.25
-		sh.add_child(rim)
-		var l := MeshInstance3D.new()
-		l.mesh = B.sphere(0.5, 14)
-		l.material_override = lens
-		l.position = Vector3(sx * 0.034, -0.004, 0)
-		l.scale = Vector3(0.05, 0.046, 0.012)
-		l.rotation.z = sx * -0.25
-		sh.add_child(l)
-		var tm := MeshInstance3D.new()  # sanka korvan taakse
-		tm.mesh = B.boxm(Vector3(0.003, 0.003, 0.1))
-		tm.material_override = gold
-		tm.position = Vector3(sx * 0.068, 0.008, 0.048)
-		sh.add_child(tm)
-	for y in [0.012, 0.0]:
-		var br := MeshInstance3D.new()  # kaksoissilta
-		br.mesh = B.boxm(Vector3(0.022, 0.0025, 0.003))
-		br.material_override = gold
-		br.position = Vector3(0, y, -0.002)
-		sh.add_child(br)
-	c.attach("Head", sh, Vector3(0, 0.07, -0.105))
 	# Paksu kultaketju kaulassa.
 	var ch := MeshInstance3D.new()
 	var tmc := TorusMesh.new()
@@ -420,8 +379,7 @@ static func add_pentti(c: Node3D) -> void:
 	c.attach("neck_01", ch, Vector3(0, -0.035, -0.012))
 
 
-## Glamour-asusteet päähän: leveälierinen olkihattu punaisella nauhalla, isot tummat aurinkolasit ja kultaiset
-## rengaskorvakorut. Mitat hahmon avaruudessa pääluun lepopaikasta (kuten lippis, CAP_OFFSET). with_hat = false: ilman hattua.
+## Glamour-asusteet päähän: leveälierinen olkihattu punaisella nauhalla ja kultaiset rengaskorvakorut. Mitat hahmon avaruudessa pääluun lepopaikasta (kuten lippis, CAP_OFFSET). with_hat = false: ilman hattua.
 static func add_glam(c: Node3D, with_hat := true) -> void:
 	var straw := Color(0.93, 0.85, 0.62)
 	if with_hat:
@@ -430,17 +388,8 @@ static func add_glam(c: Node3D, with_hat := true) -> void:
 		B.mesh(hat, B.cyl(0.1, 0.115, 0.11, 24), Vector3(0, 0.055, 0), straw)
 		B.mesh(hat, B.cyl(0.117, 0.117, 0.035, 24), Vector3(0, 0.02, 0), Color(0.8, 0.03, 0.1))
 		hat.rotation.x = deg_to_rad(-8)  # lieri hieman kallellaan taaksepäin
-		hat.set_meta("hattu", true)  # leveä lierihattu: Contact.fit_back saa kallistaa sitä nojaa vasten (lasit ja korut eivät)
+		hat.set_meta("hattu", true)  # leveä lierihattu: Contact.fit_back saa kallistaa sitä nojaa vasten (korut eivät)
 		c.attach("Head", hat, Vector3(0, 0.15, -0.01))
-	var shades := Node3D.new()
-	shades.name = "Aurinkolasit"  # aurinko_sinikka.gd nostaa lasit otsalle
-	var dark := Color(0.04, 0.03, 0.03)
-	for s in [-1.0, 1.0]:
-		B.mesh(shades, B.sphere(0.5, 12), Vector3(s * 0.037, 0, 0), dark).scale = Vector3(0.066, 0.052, 0.02)
-		B.mesh(shades, B.sphere(0.5, 12), Vector3(s * 0.037, 0, 0.002), Color(0.85, 0.7, 0.3)).scale = Vector3(0.073, 0.059, 0.016)  # kehys linssin takana
-		B.mesh(shades, B.boxm(Vector3(0.006, 0.006, 0.09)), Vector3(s * 0.07, 0.008, 0.045), Color(0.85, 0.7, 0.3))  # sanka korvalle
-	B.mesh(shades, B.boxm(Vector3(0.05, 0.004, 0.005)), Vector3(0, 0.02, -0.014), Color(0.85, 0.7, 0.3))  # silta nenänvarren edessä, päät linssien päällä
-	c.attach("Head", shades, Vector3(0, 0.098, -0.092))  # kasvot -Z:ssa (kuten parta); linssit silmien kohdalla (0,07 jäi poskille)
 	for s in [-1.0, 1.0]:
 		var ring := MeshInstance3D.new()
 		var tm := TorusMesh.new()
@@ -1191,35 +1140,6 @@ static func add_perm(g: Node3D, col: Color, k := 1.0, under_hat := false) -> voi
 	g.attach("Head", mi, Vector3(0, 0.088, -0.01) * k)
 
 
-## Mummon pyöreät kultasankaiset lasit ja ketju sangoista niskaan.
-static func add_round_glasses(g: Node3D, k := 1.0) -> void:
-	var gl := Node3D.new()
-	var gold := Color(0.78, 0.62, 0.3)
-	for s in [-1.0, 1.0]:
-		var ring := MeshInstance3D.new()
-		var tm := TorusMesh.new()
-		tm.inner_radius = 0.019
-		tm.outer_radius = 0.023
-		tm.rings = 16
-		tm.ring_segments = 6
-		ring.mesh = tm
-		ring.material_override = B.mat(gold).duplicate()
-		(ring.material_override as StandardMaterial3D).metallic = 0.8
-		ring.rotation = Vector3(PI / 2.0, 0, 0)
-		ring.position = Vector3(s * 0.034, 0, 0)
-		gl.add_child(ring)
-		var lens := B.mesh(gl, B.cyl(0.02, 0.02, 0.002, 14), Vector3(s * 0.034, 0, 0.0), Color(0.8, 0.9, 1.0), Vector3(90, 0, 0))
-		var lm := lens.material_override as StandardMaterial3D
-		lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		lm.albedo_color.a = 0.25
-		lm.metallic_specular = 1.0
-		lm.roughness = 0.05
-		B.tube(gl, Vector3(s * 0.057, 0.003, 0), Vector3(s * 0.07, 0.008, 0.085), 0.003, gold)
-	B.tube(gl, Vector3(-0.014, 0.004, 0), Vector3(0.014, 0.004, 0), 0.0025, gold)
-	gl.scale = Vector3.ONE * k * 1.05
-	g.attach("Head", gl, Vector3(0, 0.074, -0.112) * k)  # kiinnityksessä kasvot -Z:aan (kuten kiharoiden aukko)
-
-
 ## Charlie Chaplinin hammasharjaviikset nenän alle: pieni musta, hieman pyöristetty töyhtö (mitat kuten glam-asusteissa
 ## pääluun lepopaikasta hahmon avaruudessa, kasvot -Z).
 static func add_chaplin(c: Node3D) -> void:
@@ -1393,7 +1313,7 @@ static func hang_bag(c: Node3D, bag: Node3D, delta: float) -> void:
 
 
 ## Pelaajan omat yksityiskohdat (inspiraatio: vaaleat hiukset, pukinparta, kello ja rannekoru, asun mukaan
-## peililasiset pilottilasit tai valkoiset ovaalit lasit, kultaketju ja rasvaletti). Muutama pieni mesh luissa.
+## kultaketju ja rasvaletti). Muutama pieni mesh luissa.
 static func _add_player_gear(c: Node3D, look: Dictionary) -> void:
 	c.set_meta("cap", look.get("cap", "karhu"))
 	var gold := B.mat(Color(0.95, 0.76, 0.3)).duplicate() as StandardMaterial3D  # jaettu materiaali: kopio ennen muokkausta
@@ -1407,64 +1327,6 @@ static func _add_player_gear(c: Node3D, look: Dictionary) -> void:
 	B.mesh(beard, B.sphere(0.5, 8), Vector3(0, 0.02, -0.004), bc).scale = Vector3(0.014, 0.014, 0.008)
 	B.mesh(beard, B.sphere(0.5, 10), Vector3(0, 0.046, -0.009), bc).scale = Vector3(0.044, 0.008, 0.009)
 	c.attach("Head", beard, Vector3(0, -0.005, -0.088))
-	match String(look.get("shades", "")):
-		"pilotti":
-			# Peililasiset pilottilasit: pisaranmuotoiset linssit (kirkas metalli heijastaa taivaan), kultasanka.
-			var sh := Node3D.new()
-			var lens := StandardMaterial3D.new()
-			lens.albedo_color = Color(0.9, 0.62, 0.8)
-			lens.metallic = 1.0
-			lens.roughness = 0.04
-			for sx in [-1.0, 1.0]:
-				var l := MeshInstance3D.new()
-				l.mesh = B.sphere(0.5, 14)
-				l.material_override = lens
-				l.position = Vector3(sx * 0.034, -0.004, 0)
-				l.scale = Vector3(0.05, 0.046, 0.012)
-				l.rotation.z = sx * -0.25
-				sh.add_child(l)
-				var tm := MeshInstance3D.new()  # sanka korvan taakse
-				tm.mesh = B.boxm(Vector3(0.003, 0.003, 0.1))
-				tm.material_override = gold
-				tm.position = Vector3(sx * 0.068, 0.008, 0.048)
-				sh.add_child(tm)
-			for y in [0.012, 0.0]:
-				var br := MeshInstance3D.new()  # kaksoissilta
-				br.mesh = B.boxm(Vector3(0.022, 0.0025, 0.003))
-				br.material_override = gold
-				br.position = Vector3(0, y, -0.002)
-				sh.add_child(br)
-			c.attach("Head", sh, Vector3(0, 0.07, -0.105))
-		"valkoiset":
-			# Valkoiset ovaalit lasit (ysärin rantalasit): paksu kiiltävä kehys, tummat linssit.
-			var sh := Node3D.new()
-			var frame := B.mat(Color(0.96, 0.96, 0.94)).duplicate() as StandardMaterial3D
-			frame.roughness = 0.2
-			for sx in [-1.0, 1.0]:
-				var f := MeshInstance3D.new()
-				f.mesh = B.sphere(0.5, 14)
-				f.material_override = frame
-				f.position = Vector3(sx * 0.036, 0, 0.002)
-				f.scale = Vector3(0.056, 0.032, 0.014)
-				sh.add_child(f)
-				var l := MeshInstance3D.new()
-				l.mesh = B.sphere(0.5, 14)
-				l.material_override = B.mat(Color(0.05, 0.05, 0.06)).duplicate()
-				(l.material_override as StandardMaterial3D).roughness = 0.05
-				l.position = Vector3(sx * 0.036, 0, -0.004)
-				l.scale = Vector3(0.042, 0.022, 0.006)
-				sh.add_child(l)
-				var tm := MeshInstance3D.new()
-				tm.mesh = B.boxm(Vector3(0.006, 0.006, 0.1))
-				tm.material_override = frame
-				tm.position = Vector3(sx * 0.068, 0.006, 0.048)
-				sh.add_child(tm)
-			var bridge := MeshInstance3D.new()
-			bridge.mesh = B.boxm(Vector3(0.02, 0.006, 0.006))
-			bridge.material_override = frame
-			bridge.position = Vector3(0, 0.006, 0)
-			sh.add_child(bridge)
-			c.attach("Head", sh, Vector3(0, 0.07, -0.105))
 	if look.get("chain", false):
 		# Kultaketju kaulassa paidan päällä.
 		var ch := MeshInstance3D.new()

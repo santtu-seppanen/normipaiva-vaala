@@ -238,13 +238,11 @@ func _cane() -> Node3D:
 	return c
 
 
-## Mummon asusteet: permanenttikiharat, silmälasit, huivi tai huopahattu, käsilaukku tai kaulahuivi.
+## Mummon asusteet: permanenttikiharat, huivi tai huopahattu, käsilaukku tai kaulahuivi.
 func _dress(g: Node3D, look: Dictionary) -> void:
 	var k := float(look.get("height", 1.8)) / 1.8
 	if look.has("perm"):
 		Looks.add_perm(g, look.perm, k, look.has("hat"))
-	if look.get("glasses", false):
-		Looks.add_round_glasses(g, k)
 	if look.has("hat"):
 		var hat := Node3D.new()
 		var col: Color = look.hat

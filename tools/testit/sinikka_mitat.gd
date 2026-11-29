@@ -35,7 +35,7 @@ func _ready() -> void:
 	var sk := Looks.make(self, Looks.sinikka_bikini())
 	var mir := Looks.make(self, Looks.MIRKKU)
 	mir.position = Vector3(3, 0, 0)
-	var piha := Looks.make(self, Looks.SINIKKA)  # regressio: pihan glam-Sinikan aurinkolasit kasvoilla (add_glam)
+	var piha := Looks.make(self, Looks.SINIKKA)  # pihan glam-Sinikka: olkihattu ja korvakorut, ei aurinkolaseja (add_glam)
 	piha.position = Vector3(-8, 0, 0)
 	# Lisäargumentti "--bust=2.2,2.6": samat mitat Sinikalle näillä bust-arvoilla (piilossa, ei kuviin).
 	var extra := []
@@ -72,7 +72,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(out.path_join("rinnat_%s.png" % v[0]))
-	# Pihan Sinikan kasvot lähikuvina edestä ja vinosti: lasit silmillä, sangat korville (ei takaraivolla).
+	# Pihan Sinikan kasvot lähikuvina edestä ja vinosti: ei aurinkolaseja (poistettu pelistä).
 	sk.visible = false
 	piha.visible = true
 	var hd: Vector3 = piha.to_global(piha.bone_position("Head")) + Vector3(0, 0.08, 0)
@@ -84,10 +84,8 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(out.path_join("%s.png" % v[0]))
-	var sh := piha.find_child("Aurinkolasit", true, false) as Node3D
-	var face := (piha.global_transform.basis * Vector3.FORWARD).normalized()  # hahmon etu -Z
-	var ahead: float = (sh.global_position - piha.to_global(piha.bone_position("Head"))).dot(face) if sh != null else -INF
-	print("PIHA lasit pään edessä %.3f m %s" % [ahead, "OK" if ahead > 0.03 else "TESTI VIKA lasit eivät ole kasvoilla"])
+	var sh := piha.find_child("Aurinkolasit", true, false)
+	print("PIHA aurinkolasit %s" % ["TESTI VIKA lasit päässä" if sh != null else "poissa OK"])
 	print("kuvat: ", out)
 	get_tree().quit()
 

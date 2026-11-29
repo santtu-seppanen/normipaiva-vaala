@@ -97,11 +97,12 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 
 ## Vaala
 
-Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h): Uutelanperäntien sora ja Neittäväntie itään Neittävän
-kartan rajalle. Rajalla alkaa **mopomatka välianimaationa** (mopo ja kuski, kyytiläinen mukana, maantie metsän läpi ja
+Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h): pihasta pohjoiseen Pekan auton ohi Kaisuantielle,
+Uutelanperäntien sora ja Neittäväntie itään Neittävän kartan rajalle heti Keisarintien risteyksen jälkeen (noin 0,5 km pihasta).
+Rajalla alkaa **mopomatka välianimaationa** (mopo ja kuski, kyytiläinen mukana, maantie metsän läpi ja
 tienviitta "Vaala 9"), kello siirtyy 20 min, ja matka jatkuu Vaalan kartassa Vuolijoentiellä vähän ennen lavan risteystä
 (Pahalahdentie lavalle), sitten radan ali, Oulujoen silta ja Vaalantie Siitarille. Takaisin samoin: Vuolijoentietä lavan
-risteyksen ohi länteen, välianimaatio ja Neittäväntie Uutelanperäntien risteyksen itäpuolelta. Rajan yli mennään vain mopolla
+risteyksen ohi länteen, välianimaatio ja Neittäväntie rajan länsipuolelta, Uutelanperäntien risteyksen kohdalta. Rajan yli mennään vain mopolla
 (jalan ja kaapatulla autolla ei). Kartta (M) ja tutka näyttävät sen kartan, jolla pelaaja on. Neittävä (Uutelanperäntie,
 Neittäväntie, Nuojuankoskentie ja järviseutu) ja Vaalan keskusta ovat 1:1. Km-kyltit ja jäljellä oleva matka näyttävät todellisen matkan. Mopo pysyy teillä (metsään, pellolle ja pihoille ei ajeta), ja reunalla mopo
 liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin samalla. Taksia mökille ei ole.
@@ -120,7 +121,7 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   biisejä ja ysäreitä; väärä biisi suututtaa jätkät tai hedelmäpelin miehen. Hotellissa voi yöpyä.
 - **Karaoke (Frets on Fire -näppäily):** Siitarin ja Kapteenin Kellarin karaokessa kappale valitaan ennen laulua (W/S ja E);
   nuotit tulevat A S K L -näppäimillä tai nuolilla.
-- **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki torin eteläreunan pikkurakennuksessa: olut ja
+- **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki matkakeskuksen eteläpäädyssä torin laidalla: olut ja
   hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Siitaria vastapäätä on Gasthaus (yöpyminen 10 €, aamukahvi kuuluu
   hintaan; emäntä vihjaa seuraavista paikoista). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.
 - **Kiihdytys:** Zabukin pihan mopopojat haastavat kiihdytykseen Vaalantien suoralla (Tunturi-Jani 5 € tai Pakoputki-Pete
@@ -201,7 +202,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Kajaaniin 9,40 €. Kello siirtyy seuraavaan lähtöön (Vaalasta 6.40, 9.50, 13.05, 16.25, 19.40, 22.15; Kajaanista
   7.30, 10.45, 14.00, 17.20, 20.35, 23.05), dieseljuna (Dv12 ja siniset vaunut) saapuu laiturille ja pelaaja nousee
   kyytiin, kun se seisoo. Välianimaatio (Kontiomäellä veturi vaihtaa päätä) ja matka 65 min. Odotussalin taulu näyttää
-  seuraavat lähdöt. Mopo jää Vaalan aseman eteen. Paluu samoin Kajaanin laiturilta: perillä Vaalan laiturilla jalan.
+  seuraavat lähdöt. Mopo kulkee junan tavaravaunussa: Kajaanissa se odottaa aseman edessä, Vaalassa aseman edessä,
+  mihin se jätettiin. Paluu samoin Kajaanin laiturilta: perillä Vaalan laiturilla jalan.
   90-luvulla rata oli sähköistämätön (Oulu–Kontiomäki sähköistettiin 2006), joten junissa on dieselveturi.
 - **Linja-autolla:** 90-luvulla Kajaanista lähti linja-autoja Vaalan kautta Ouluun (vt 22 Oulujärven pohjoisrantaa).
   Kajaanissa vuoro lähtee vanhan linja-autoaseman laiturilta 1 (Kajaanista 6.45, 9.15, 11.50, 14.20, 16.40, 19.30) ja
@@ -477,6 +479,18 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kuski ratissa, sillalla kannen korkeudella). Autot jarruttavat ja tööttäävät jalankulkijalle; kovaa osuessaan auto
   kaataa pelaajan (kipu, viesti), kaupungissa ei kuolla. Parkeissa seisovat autot. Yli 170 m päässä olevat hahmot
   piilotetaan ja pysäytetään (suorituskyky).
+- **Mopo Kajaanissa** (`kajaani.gd`, osio "Pelaajan mopo"): Paapelin mopo (`mopo.gd`) odottaa junalla saavuttaessa
+  aseman edessä kadun reunassa (taksitolpan vieressä, ei sen kohdalla). Vieressä F tai E nousee selkään, F hiljaa
+  ajaessa (alle 11 km/h) pois; kaikki kohteet (laituri, baari, taksi, kirkko) käytetään jalan. Samat säännöt kuin
+  Vaalassa: 60 km/h, mäet, kallistus, takaa seuraava kamera, moottorin ääni, piippari Q ja mittari (nopeus ja katu).
+  Ajoalue on kadut, jalkakäytävät ja polut, pysäköintialueet, kauppatori ja sillat; muualla (nurmi, pihat) mopo
+  matelee 9 km/h, talojen, patsaiden ja torikojujen seinät pysäyttävät, joki ja kartan reuna palauttavat viimeiseen
+  ajopaikkaan. Autot jarruttavat ja tööttäävät mopon edessä; kovaa osuessaan auto kaataa mopon ja kuski lentää
+  kadulle (kipu, viesti, ei kuolemaa). Kännissä mopo kaatuu reunaan tai seinään kuten Vaalassa. Mopo jää Kajaanissa
+  siihen, mihin se jätettiin (baari, varuskunnan taksi), ja palaa junan mukana; seuraavalla junamatkalla se on taas
+  aseman edessä. Varuskunnalle mennään taksilla ilman mopoa. Taksilla Kajaanin baariin (Vaalasta) mopoa ei tarvita:
+  sieltä ei ole kadulle pääsyä. Oletuksia: mopo kulkee junassa ilmaiseksi; kaupungissa ei ole tutkaa eikä
+  kuuloetäisyyden sääntöjä (Vaalan poliisi ja vaimo eivät ole Kajaanissa).
 - **Sammuminen Kajaanissa:** herätys mökillä ("Santtu haki Vaalan asemalta"). Junalippu raukeaa aina päivän vaihtuessa
   (sammuminen tai yöpyminen missä tahansa: `main.gd _juna_reset`), ja asemien junat palaavat satunnaisiksi.
 - **Hoikankankaan varuskunta (Kainuun prikaati, Prikaatintie 97; `retki_varuskunta.gd`, `assets/kajaani/varuskunta.json`):**
@@ -497,26 +511,45 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Kertausharjoitus: kevyt kranaatinheitin (Hoikankankaan varuskunta, `kranaatinheitin_game.gd`):** varuskunnan
   "Heitinharjoitus"-kohteesta (main.gd `_start_kranaatinheitin`) arkisin klo 8–16, kerran päivässä; humalassa portilta
   käännytetään ("Puhallappa tähän"). Oma 3D-lavastus (ampuma-alue: mäntykangas, heitinkuoppa hiekkasäkkeineen, ampuma-alueen
-  kyltti, kuorma-auto ja avoin rinne 480–760 m päässä, maaleina romuauto, tynnyrit ja pressutaulu). Heitin on 81 KRH 71
-  -tyyppinen "kevyt heitin" (putki, vastin, kaksijalkainen tuki suunta- ja korotusruuvein, suuntain kahden libellin kera
-  ja kollimaattori kiintopisteenä); 60 KRH 92:sta ei löytynyt lähteitä. Vääpeli antaa M91-tyylisen maastopuvun, kypärän ja
-  kuulosuojaimet (pelaajan hahmo vaihtuu lavastuksessa, oma asu palaa lopuksi), suojaimet päähän itse (Q). Roolit:
-  **heittimenjohtaja** antaa tulikomennon osat järjestyksessä (HEITIN, TULITEHTÄVÄ! – harjoitus, panos 2 – yksi laukaus /
-  tehoammunta – SUUNTA – KOROTUS – TULI tai KOMENNOSTANI); väärä järjestys tuo "Häh?" eikä laukausta, NPC-suuntaaja
-  toistaa jokaisen osan ja toistaa joskus suunnan väärin (KORJAA!). Kiikarissa piiruasteikko, havainto "LYHYT/PITKÄ" ja
-  sivupoikkeama; jatkokomennossa vain muuttuneet osat, korotus aina, ja maalialueella (30 m) tehoammunta (3 laukausta)
-  päättää maalin. **Suuntaaja** toistaa NPC-johtajan komennot (E) ja suuntaa: suuntaruuvi, korotusruuvi, kallistus ja
-  hienosäätö, mittareina suuntaimen näkymä, suuntaimen asteikko turvakulmineen, kaksi libelliä ja aikapalkki; liian aikainen
-  VALMIS hajottaa osumat ja vie pisteitä. Kolme maalia (haarukointi, toinen suunta, kiireellinen). Turvallisuusrikkeet
-  (LATAA ennen TULI-komentoa, laukaus ilman kuulosuojaimia, suunta turvakulman 2750–3250 ulkopuolelle) keskeyttävät
-  ammunnan heti ("SEIS! AMMUNTA KESKEYTETTY"), tulitoiminnan valvoja tulee paikalle, harjoitus hylätään ja maine −2.
-  Tulos: arvosana (Kiitettävä / Hyvä / Tyydyttävä / Uusinta ensi kertauksessa), laukaukset ja aika per maali, vääpelin
-  kommentti; palkka 15 € (Kiitettävä 20 €), maine +3 (+5), kokemus ensikerroilla. Harjoitus vie kellosta 6 h (kesken
-  lopetus 1 h, rike 3 h). Päiväkirjan sivutehtävä "Kertausharjoitus" (ilmoittautumisesta; tehty läpäisyllä, kumpikin rooli
-  kirjataan). **Komentosanat** ("TULEE ULOS!", "VALMIS!", "KOMENNOSTANI", "KORJAA!") ja piiruluvut (perussuunta 3000,
-  kantama = 2200 − 1,5 × korotus) ovat pelin keksimiä, eivät ammuntataulukoita. Testi `--scene=kranaatinheitin`.
+  kyltti, jonka paikka lasketaan projisoimalla niin, että levy näkyy kokonaan, kuorma-auto ja avoin rinne 480–760 m päässä).
+  Maalina on kolme **vihollisryhmää**: kuusi pahvista kokohahmomaalia (kypäräpäinen siluetti, valkoinen maalipiste, kaatuu
+  osumasta kuten ampumaradalla) maamerkin (romuauto, tynnyrit, pressutaulu) edessä. Heitin on 81 KRH 71 -tyyppinen "kevyt
+  heitin" (putki, vastin, kaksijalkainen tuki suunta- ja korotusruuvein, suuntain kollimaattorin ja kahden libellin kera);
+  heittimen takana on **suuntalaatta** (ampumahiihtotaulun kaltainen valkoinen levy, viisi mustaa palloa rivissä,
+  keskimmäinen = keskusta) ja niiden välissä puna-valkoinen **apukeppi**. Vääpeli antaa M91-tyylisen maastopuvun, kypärän ja
+  kuulosuojaimet (suojaimet päähän itse, Q). Roolit:
+  - **Heittimenjohtaja** antaa tulikomennon osat järjestyksessä: HEITIN, TULITEHTÄVÄ! – "Harjoitus, panos nolla" (panos 0–4,
+    suurempi panos = pidempi kantama) – **SIVUTTAISSUUNTA** – **KORO** – **KERTA LATAA / KAKSI KERTAA LATAA / KOLME KERTAA
+    LATAA** (sarjan koko 1–3) – TULI tai KOMENNOSTANI. Sivuttaissuunta kirjoitetaan kahtena lukuna väliviivalla, esim.
+    **12-20**, ja sanotaan "kaksitoista-kaksi-nolla" (satojen osa lukuna, loppuosa numero kerrallaan); väliviiva kuuluu
+    merkintään, eikä "1220" ilman sitä kelpaa. Koro on yksi kokonaisluku ja sanotaan kokonaan ("neljäsataaviisikymmentä").
+    Suuntaaja toistaa suunnan ja koron, ammusmies panoksen ja **polvillaan oleva lataaja** latauksen muodossa "Lataan kaksi
+    kertaa nollannella" (viimeinen sana = aiemmin käsketty panos). Väärä järjestys tuo "Häh?" eikä laukausta; lataus ennen
+    panosta saa lataajan kysymään panosta. NPC-suuntaaja toistaa joskus suunnan väärin ja lataaja panoksen väärin: KORJAA!
+    Kiikarissa piiruasteikko; jatkokomennossa vain muuttuneet osat, koro ja lataus aina; maalialueella (30 m) seuraava sarja
+    on tehoammunta ja päättää maalin.
+  - **Suuntaaja** toistaa NPC-johtajan komennot (E) ja suuntaa: suuntaruuvi, korotusruuvi, kallistus ja hienosäätö.
+    Mittaripaneelissa käsky sanoina ja numeroina, **kollimaattorinäkymä** (suuntalaatta, apukeppi ja hiusristikko 3D-kuvana),
+    suunnan karkea asteikko turvakulmineen, kaksi libelliä ja aikapalkki. Tuli osuu, kun **hiusristikko ja apukeppi ovat yhtä
+    kaukana laatan keskustasta** eri puolilla (pelin tulkinta kompensoidusta tähtäyskuvasta; välimatka vaihtuu joka
+    komennolla, kun vastin painuu). Tarkkuus 0–100 % näkyy mittarina; epäsymmetria on suoraan suuntavirhettä piiruina ja
+    siirtää osumaa sivulle. Liian aikainen VALMIS (libellit) hajottaa osumat.
+  - **Sarjan cutscene:** kun komennon mukainen määrä (1, 2 tai 3) on ammuttu, kamera siirtyy vihollisryhmään: osumat näkyvät
+    yksi kerrallaan (multa ja savu, 8 m:n säteellä hahmot kaatuvat), lopuksi tilasto (kaatuneet, lähin osuma, suuntauksen
+    tarkkuus ja osumien etäisyys käskyn mukaisesta pisteestä). E tai Esc ohittaa. Suuntaajan pisteet = 0,7 × suuntaus
+    (virhe, libellit, aika) + 30 × osumat käskyn pisteeseen; johtajan pisteet komentojen oikeellisuudesta (järjestys, väärät
+    toistot korjaamatta), laukausmäärästä, ajasta ja kaatuneista.
+  Turvallisuusrikkeet (lataus ennen kuin heitin on suunnattu, laukaus ilman kuulosuojaimia, suunta turvakulman 27-50 – 32-50
+  ulkopuolelle) keskeyttävät ammunnan heti ("SEIS! AMMUNTA KESKEYTETTY"), tulitoiminnan valvoja tulee paikalle, harjoitus
+  hylätään ja maine −2. Tulos: arvosana (Kiitettävä / Hyvä / Tyydyttävä / Uusinta ensi kertauksessa), laukaukset, kaatuneet ja
+  aika per maali, vääpelin kommentti; palkka 15 € (Kiitettävä 20 €), maine +3 (+5), kokemus ensikerroilla. Harjoitus vie
+  kellosta 6 h (kesken lopetus 1 h, rike 3 h). Päiväkirjan sivutehtävä "Kertausharjoitus" (ilmoittautumisesta; tehty
+  läpäisyllä, kumpikin rooli kirjataan). **Komentosanat** ("TULEE ULOS!", "VALMIS!", "KOMENNOSTANI", "KORJAA!"), piiruluvut
+  (perussuunta 30-00, kantama = (2200 − 1,5 × koro) × panoksen kerroin 0,55 / 0,78 / 1,0 / 1,2 / 1,4) ja suuntalaatan ja
+  apukepin geometria ovat pelin keksimiä, eivät ammuntataulukoita; lataus- ja suuntamuodot ("kerta lataa", "lataan 2 kertaa
+  nollannella", "kaksitoista-kaksi-nolla", koro sanoina) ovat käyttäjän kuvauksesta. Testi `--scene=kranaatinheitin`.
 - Testit: `--scene=kajaani_juna` (koko matka Vaalasta Kajaaniin, baari ja takaisin, lippu ei jää yön yli),
-  `--scene=varuskunta` ja
+  `--scene=kajaani_mopo` (mopo aseman edestä torille ja takaisin, ei talotörmäyksiä, ruutuaika), `--scene=varuskunta` ja
   `tools/testit/kajaani_kuvat.tscn` (kartan kuvat ja rakennusaika).
 
 ## Huumekauppa ja riskit (vain aikuisille)
@@ -620,7 +653,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   pikselikuvakkeina ja pinoina. Täyden repun viimeisessä taskussa näkyy "+N"-lappu. Vasemmalla sivulla ovat rahat, päivän
   tilanne, tehtävät käsin kirjoitettuina sekä polaroid pelaajan 3D-hahmosta.
 - **Vaatteet:** pelaaja on vaaleahiuksinen ja pukinpartainen (kello, rannekoru ja tatuointi vasemmassa olkavarressa).
-  Oletuksena tuulipuku, Karhu-lippis ja peililasiset pilottilasit. Paapelin makuuhuoneen kaapista saa työhousut, flanellin ja
+  Oletuksena tuulipuku ja Karhu-lippis (aurinkolaseja tai silmälaseja ei ole pelissä kenelläkään). Paapelin makuuhuoneen kaapista saa työhousut, flanellin ja
   Karjala-lippiksen. Ensimmäisestä kaupasta ostetusta kutosesta jää Karhu-kutosen pahvikoppa, ja pää pujotetaan sen sivun
   aukosta: koppa seisoo pystyssä päässä (kuvitus `assets/karhu_koppa.png`, tekijä `tools/karhu_koppa.gd`). Asu ja hattu
   vaihtuvat kaikkiin pelaajan malleihin paikallaan ja säilyvät tallennuksessa. Vaatteet piirretään varjostimessa pikseleinä

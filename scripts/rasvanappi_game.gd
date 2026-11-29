@@ -50,7 +50,7 @@ const PEOPLE := [
 	{"id": "arto", "name": "Arto", "gen": "Arton", "desc": "hyräilee", "bulk": 0.95, "col": Color(0.55, 0.9, 0.45),
 		"tics": ["Hmm-hmm-hmm…", "Lähekkö puolukkaan?", "Hmm-hm… hmm.", "♪ Hmm-hmmm ♪"],
 		"snd": ["grunt", 1.15], "lick": "Hmm. Suolatonta.", "towel": Color(0.85, 0.75, 0.3),
-		"look": {"hair": "parted", "hair_col": Color(0.55, 0.52, 0.48), "glasses": true, "skin": Color(0.96, 0.78, 0.68)}},
+		"look": {"hair": "parted", "hair_col": Color(0.55, 0.52, 0.48), "skin": Color(0.96, 0.78, 0.68)}},
 	{"id": "sinikka", "name": "Sinikka", "gen": "Sinikan", "desc": "kikattaa", "bulk": 0.9, "col": Color(1.0, 0.55, 0.75),
 		"tics": ["Hihii!", "Voi kulta…", "Hihihii, kuka siellä?", "Ihan kuin piirakkaa…"],
 		"snd": ["grunt", 1.75], "lick": "Hihii! Lisää!", "towel": Color(0.9, 0.4, 0.55), "woman": true,

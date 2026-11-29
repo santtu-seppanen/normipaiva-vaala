@@ -5,12 +5,14 @@ Ajo: venv/bin/python tools/vaala_bake.py --yksi --cache <välimuisti> (ajaa täm
 venv/bin/python tools/vaala_yksi.py, kun bake on jo tehnyt pohjan (ajo ei ole toistettava: aja bake uudelleen).
 
 Vaalan kartta on 1:1 (docs/kehitys.md "Vaalan kartta 1:1"): kehys on karttakehys (origo mökin osoitepiste, x itään,
-z etelään) eikä mitään siirretä. Pelin omat mallit (kirkko, kunnantalo, apteekki, urheilutalo, asema) tehdään oikean
+z etelään) eikä mitään siirretä. Pelin omat mallit (kirkko, kunnantalo, apteekki, urheilutalo, asema, matkakeskus
+Zabukeineen) tehdään oikean
 rakennuksen pohjan päälle: keskipiste, pitkä sivu ja mitat pienimmästä ympäröivästä suorakaiteesta (obb), julkisivu
 lähimmälle kadulle. Oikea pohja poistetaan rakennuslistasta (vaala.gd piirtää mallin sen tilalle). Satama ja uiton
 laituri haetaan oikean paikan viereen rantaan (tools/vaala_satama.py, lähin rantaruutu), lava on bakessa
 (tools/vaala_lava.py, lat/lon). Pisteet, joille OSM:ssä ei ole rakennusta (apteekki ja linja-autoasema ovat
-pistekohteita), haetaan pisteen sisältävästä tai lähimmästä maastotietokannan rakennuksesta.
+pistekohteita), haetaan pisteen sisältävästä tai lähimmästä maastotietokannan rakennuksesta. Gasthausille piha ja
+pihatie Vaalantielle, puut pois ympäriltä (keskusta_lisat). Valmiiseen dataan erikseen: vaala_yksi.py --lisat.
 """
 import json
 import math
@@ -293,9 +295,11 @@ def main():
     tori = next((r for r in tie["side_roads"] if r.get("name") == "Vaalan tori"), None)
     pts = [tuple(tie["siitari"]), tuple(ks["kirkko"]["c"]), tuple(ks["kunnantalo"]["c"])] + ([centroid(tori["pts"])] if tori else [])
     tie["town_thin"] = {"c": [round(v, 1) for v in centroid(pts)], "r": TOWN_THIN_R}
+    clear = keskusta_lisat(tie)
     tie["yksi_kohteet"] = True
     with open(TIE, "w") as f:
         json.dump(tie, f, ensure_ascii=False, separators=(",", ":"))
+    clear_trees(clear, "matkakeskus ja Gasthaus")
     for k, v in ks.items():
         if isinstance(v, dict) and "c" in v:
             print("%s c %s len %s depth %s face %s" % (k, v["c"], v.get("len"), v.get("depth"), v.get("face")))
@@ -360,6 +364,169 @@ def shore_spots(p0, max_bank):
 
 VL_GASTHAUS = 534430535
 KMARKET_ID = 225699583
+# Vaalan matkakeskus: OSM way 508285476 (Järvikyläntie 1, sama osoite kuin torilla), jonka vieressä (5 m) on
+# OSM:n linja-autoasema (node 9843226558 amenity=bus_station "Vaala"), taksiasema (node 4977182671 "Vaalan taksiasema")
+# ja pysäkki "Vaalan tori" (node 4683340403). Pohja on taittunut: 32 m:n pohjoissiipi ja Vaalantien puolella kaakkoon
+# kääntyvä siipi. Pelin malli (vaala.gd _build_matkakeskus) on suora: MK_LEN m pohjoissiiven suuntaan pohjoispäädystä,
+# leveys pohjoissiiven leveys; Zabuki on sen eteläpäädyssä (+u, Vaalantien puoli) ja julkisivu itään torille.
+MATKAKESKUS_ID = 508285476
+MK_LEN = 46.0                  # mallin ikkunarivit, torni ja katos on mitoitettu 46 m:n rungolle (vanha data)
+# Zabukin piha ja parkki eteläpäädyn edessä (vaala.gd _build_zabuki_lot, kehys: u = sivuun (+ länteen Gasthausin
+# puolelle), v = ulos päädystä): parkki 8 ruutua u -14..6,8, ettei se ulotu Gasthausin seinään (lännessä) eikä torille
+# (idässä); liittymä parkin ajokaistalta lähimpään ajotiehen (huoltotie Vaalantielle, nimi "-" = ei nimettyä tietä).
+ZABUKI_LOT = {"u0": -14.0, "nb": 8, "links": [[-5.0, 19.0, 6.0]]}
+GH_YARD = 12.0                 # Gasthausin piha julkisivusta ulospäin (m)
+GH_CLEAR = 8.0                 # puut pois Gasthausin seinistä näin kauas
+SMALL_PATHS = ("footway", "path", "steps")
+
+
+def rect(c, u, v, u0, u1, v0, v1):
+    return [[round(c[0] + u[0] * a + v[0] * b, 2), round(c[1] + u[1] * a + v[1] * b, 2)]
+            for a, b in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
+
+
+def grow(poly, d):
+    """Kupera monikulmio (myötä- tai vastapäivään) kasvatettuna d m keskipisteestä poispäin (riittää suorakaiteille)."""
+    c = centroid(poly)
+    out = []
+    for q in poly:
+        dx, dz = q[0] - c[0], q[1] - c[1]
+        L = math.hypot(dx, dz) or 1.0
+        out.append([q[0] + dx / L * d * 1.42, q[1] + dz / L * d * 1.42])
+    return out
+
+
+def cut_paths(tie, polys):
+    """Polut (footway, path, steps) pois mallin ja pihojen alta (asfaltti tai seinä tulee tilalle)."""
+    out = []
+    cut = 0
+    for r in tie["side_roads"]:
+        if r["kind"] != "road" or r["hw"] not in SMALL_PATHS:
+            out.append(r)
+            continue
+        dense = []
+        for a, b in zip(r["pts"], r["pts"][1:]):
+            m = max(1, int(math.dist(a, b) / 1.0))
+            dense += [[round(a[0] + (b[0] - a[0]) * t / m, 2), round(a[1] + (b[1] - a[1]) * t / m, 2)] for t in range(m)]
+        dense.append(r["pts"][-1])
+        cur = []
+        for q in dense:
+            if any(in_poly(q, p) for p in polys):
+                if len(cur) > 1:
+                    out.append(dict(r, pts=cur))
+                cur = []
+                cut += 1
+            else:
+                cur.append(q)
+        if len(cur) > 1:
+            out.append(dict(r, pts=cur))
+    tie["side_roads"] = out
+    return cut
+
+
+def matkakeskus(tie):
+    """Matkakeskus OSM-pohjalle (keskusta.matkakeskus: c, face, len, depth, zabuki_lot) ja Zabuki sen eteläpäätyyn
+    (vaala.gd _tori_prep: Zabukin luukku mallin +u-päädyssä). Palauttaa mallin, pihan ja parkin monikulmiot (puut ja polut pois)."""
+    pts = take(tie, MATKAKESKUS_ID)
+    ring = [tuple(q) for q in pts] + [tuple(pts[0])]
+    a, b = max(zip(ring, ring[1:]), key=lambda e: math.dist(*e))  # pisin sivu: pohjoissiiven länsiseinä
+    L = math.dist(a, b)
+    ax = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+    if ax[1] < 0.0:
+        ax = (-ax[0], -ax[1])  # +ax etelään (Vaalantien puoli, Zabukin pääty)
+    n = (ax[1], -ax[0])  # itään (torille): vaala.gd +u = (-f.y, f.x) = ax
+    tori = next(r for r in tie["side_roads"] if r.get("name") == "Vaalan tori")
+    tc = centroid(tori["pts"])
+    if (tc[0] - a[0]) * n[0] + (tc[1] - a[1]) * n[1] < 0.0:
+        sys.exit("matkakeskus: tori ei ole pohjoissiiven itäpuolella, Zabukin pääty olisi väärä")
+    s = [q[0] * ax[0] + q[1] * ax[1] for q in pts]
+    s0 = min(s)
+    arm = [q for q, sq in zip(pts, s) if sq <= s0 + L * 0.95]  # pohjoissiiven kulmat
+    w = [q[0] * n[0] + q[1] * n[1] for q in arm]
+    depth, w0 = max(w) - min(w), (max(w) + min(w)) / 2.0
+    sc = s0 + MK_LEN / 2.0
+    c = (ax[0] * sc + n[0] * w0, ax[1] * sc + n[1] * w0)
+    mk = {"c": [round(c[0], 2), round(c[1], 2)], "face": [round(n[0], 4), round(n[1], 4)], "len": MK_LEN,
+          "depth": round(depth, 1), "id": MATKAKESKUS_ID, "zabuki_lot": ZABUKI_LOT}
+    tie["keskusta"]["matkakeskus"] = mk
+    body = rect(c, ax, n, -MK_LEN / 2.0, MK_LEN / 2.0, -depth / 2.0, depth / 2.0)
+    front = rect(c, ax, n, -MK_LEN / 2.0, MK_LEN / 2.0, depth / 2.0, depth / 2.0 + 12.0)  # torni, katos, autot, kukkapenkki
+    # Zabukin kehys (vaala.gd _build_zabuki_lot): c = eteläpäädyn seinä, f = ax, u-akseli (-f.y, f.x).
+    zc = (c[0] + ax[0] * MK_LEN / 2.0, c[1] + ax[1] * MK_LEN / 2.0)
+    zu = (-ax[1], ax[0])
+    lot_u1 = ZABUKI_LOT["u0"] + ZABUKI_LOT["nb"] * 2.6
+    yard = rect(zc, zu, ax, -27.0, 8.0, 0.0, 10.0)
+    lot = rect(zc, zu, ax, ZABUKI_LOT["u0"], lot_u1, 9.0, 9.0 + 5.0 + 5.5)
+    gh = next(b for b in tie["buildings"] if b["id"] == VL_GASTHAUS)["pts"]
+    for nm, poly in (("piha", yard), ("parkki", lot)):
+        d = min(min(seg_closest(q, p0, p1)[0] for p0, p1 in zip(poly, poly[1:] + poly[:1])) for q in gh)
+        hit = [b["id"] for b in tie["buildings"] if any(in_poly(q, poly) for q in b["pts"]) or any(in_poly(q, b["pts"]) for q in poly)]
+        print("Zabukin %s: Gasthausin kulmat %.1f m reunasta, päällä rakennukset %s" % (nm, d, hit))
+    print("matkakeskus: OSM-pohja %d kulmaa, pohjoissiipi %.1f m, malli %.0f x %.1f m c %s julkisivu %s; Zabuki %s" % (
+        len(pts), L, MK_LEN, depth, mk["c"], mk["face"], [round(v, 1) for v in zc]))
+    return body, front, yard, lot
+
+
+def gasthaus_yard(tie):
+    """Gasthausin piha (asfaltti, tie.json parkings) julkisivun eteen ja pihatie (sora, side_roads service) pihan
+    etureunan keskeltä lähimpään Vaalantien kohtaan. Palauttaa raivattavat monikulmiot (talon ympärys, piha, pihatie)."""
+    gh = next(b for b in tie["buildings"] if b["id"] == VL_GASTHAUS)
+    c, u, L, D = obb(gh["pts"])
+    f = tie["keskusta"]["gasthaus_face"]
+    v = (f[0], f[1])
+    if abs(u[0] * v[0] + u[1] * v[1]) > 0.5:  # julkisivu on pitkä sivu: u pitkin julkisivua
+        u, L, D = (-u[1], u[0]), D, L
+    yard = rect(c, u, v, -L / 2.0 - 3.0, L / 2.0 + 3.0, D / 2.0 - 0.5, D / 2.0 + GH_YARD)
+    tie["parkings"].append(yard)
+    p0 = (c[0] + v[0] * (D / 2.0 + GH_YARD - 1.0), c[1] + v[1] * (D / 2.0 + GH_YARD - 1.0))
+    vt = [r for r in tie["side_roads"] if r.get("name") == "Vaalantie" and r["kind"] == "road"]
+    d, q = min((seg_closest(p0, a, b) for r in vt for a, b in zip(r["pts"], r["pts"][1:])), key=lambda t: t[0])
+    tie["side_roads"].append({"kind": "road", "hw": "service", "name": "", "surface": "unpaved",
+                              "pts": [[round(p0[0], 2), round(p0[1], 2)], [round(q[0], 2), round(q[1], 2)]]})
+    dn = ((q[0] - p0[0]) / d, (q[1] - p0[1]) / d)
+    drive = [[p0[0] - dn[1] * 5.0, p0[1] + dn[0] * 5.0], [q[0] - dn[1] * 5.0, q[1] + dn[0] * 5.0],
+             [q[0] + dn[1] * 5.0, q[1] - dn[0] * 5.0], [p0[0] + dn[1] * 5.0, p0[1] - dn[0] * 5.0]]
+    house = rect(c, u, v, -L / 2.0 - GH_CLEAR, L / 2.0 + GH_CLEAR, -D / 2.0 - GH_CLEAR, D / 2.0 + GH_CLEAR)
+    hit = [b["id"] for b in tie["buildings"] if b["id"] != VL_GASTHAUS and
+           (any(in_poly(q2, yard) or in_poly(q2, drive) for q2 in b["pts"]))]
+    print("Gasthaus: %.0f x %.0f m, piha %.0f m, pihatie %.1f m Vaalantielle %s, pihan ja tien alla rakennuksia %s" % (
+        L, D, GH_YARD, d, [round(x, 1) for x in q], hit))
+    return [house, grow(yard, 3.0), drive]
+
+
+def clear_trees(polys, label):
+    """Puut pois monikulmioista (puut.bin, sama muoto kuin puut_teilta.py)."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kartta"))
+    import puut_teilta as PT
+    PT.filter_file(PUUT, [], label, polys)
+
+
+def keskusta_lisat(tie):
+    """Matkakeskus, Zabuki ja Gasthausin piha (ajetaan main():n lopuksi tai erikseen --lisat valmiiseen dataan)."""
+    body, front, yard, lot = matkakeskus(tie)
+    gh = gasthaus_yard(tie)
+    # Polut pois rungon, julkisivun edustan (torni, kukkapenkki ja autot 9 m:iin) ja Zabukin pihan alta.
+    f = tie["keskusta"]["matkakeskus"]
+    ax, n = (-f["face"][1], f["face"][0]), f["face"]
+    strip = rect(f["c"], ax, n, -MK_LEN / 2.0, MK_LEN / 2.0, f["depth"] / 2.0, f["depth"] / 2.0 + 9.0)
+    cut = cut_paths(tie, [grow(body, 1.5), strip, yard, lot])
+    print("polkuja pois matkakeskuksen ja Zabukin pihan alta %d pistettä" % cut)
+    return [grow(body, 2.0), front, grow(yard, 2.0), grow(lot, 2.0)] + gh
+
+
+def lisat():
+    """Valmiiseen 1:1-dataan (bake + main jo ajettu): matkakeskus, Zabuki ja Gasthausin piha, puut pois."""
+    tie = json.load(open(TIE))
+    if tie["keskusta"].get("matkakeskus"):
+        sys.exit("tie.json:ssa on jo matkakeskus; aja vaala_bake.py --yksi uudelleen")
+    polys = keskusta_lisat(tie)
+    with open(TIE, "w") as f:
+        json.dump(tie, f, ensure_ascii=False, separators=(",", ":"))
+    clear_trees(polys, "matkakeskus ja Gasthaus")
+
 
 if __name__ == "__main__":
-    main()
+    if "--lisat" in sys.argv:
+        lisat()
+    else:
+        main()

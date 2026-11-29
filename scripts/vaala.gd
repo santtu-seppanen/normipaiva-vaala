@@ -93,8 +93,15 @@ var _win_glass: Array[Transform3D] = []
 ## mökin leivontaa ja järviseutua; "" = vanha yhteinen maailma (testit, jotka luovat Vaalan suoraan).
 var alue := ""
 ## Neittävän itäraja B Neittäväntiellä (karttakehys) ja ylityksen suunta itään (mitattu OSM:stä: kartta.json 5107824).
-const RAJA_B := Vector2(600.0, -714.0)
+## B on 50 m Keisarintien risteyksen (-66, -422) itäpuolella eli noin 65 m Uutelanperäntien risteyksestä (-79, -416): ensimmäinen
+## kohta, jossa mökiltä tullut on kääntynyt Vaalaan päin (Neittäväntien länsihaara vie Nuojuankoskelle, Keskimmäiselle ja
+## Salmisille). Viiva on lyhyt (RAJA_B_HALF), koska Keisarintie kulkee 36 m etelämpänä ja ylittäisi pidemmän viivan.
+const RAJA_B := Vector2(-20.0, -442.0)
 const RAJA_B_DIR := Vector2(0.915, -0.403)
+const RAJA_B_HALF := 22.0
+## Varaviiva itäkäytävässä (entinen B): Neittäväntielle B:n itäpuolelle pääsee myös Keskimmäisentieltä polkua (159, -521)
+## pitkin tai metsän kautta; käytävän päässä ylitys vie silti Vaalaan. Data (vaala_bake.py NEITTAVA_B) on leivottu tänne asti.
+const RAJA_B_KAYTAVA := Vector2(600.0, -714.0)
 ## Neittävän päätien katkaisukohta Neittäväntiellä (OSM 5107824 kulkee tästä; vanhassa tiivistetyssä datassa lavan risteys J):
 ## _trim_to_neittava jatkaa tien tästä OSM-viivaa pitkin rajan B yli.
 const LAVAN_RISTEYS := Vector2(362.35, -609.52)
@@ -149,10 +156,166 @@ func _init(p_alue := "") -> void:
 	if not yksi:
 		_move_hotel()
 	if alue != "vaala":
+		_mokki_yard_road()
 		_patch_mokki_ground()
 	if alue == "neittava":
 		_trim_to_neittava()
 		_grade_neittava_road()
+
+
+## Mökin pihasta lähtevä tie: leivottu reitti (vaala_bake.py --neittava, reitin lähde) lähtee pihasta suoraan koilliseen
+## metsän läpi Uutelanperäntielle, mutta oikea tie kulkee pihasta pohjoiseen Pekan auton itäpuolelta OSM:n Kaisuantielle
+## (656000119) ja sitä itään Uutelanperäntien risteykseen. Tämä korjattiin ennen dataan (tools/vanhat/vaala_mokkitie.py,
+## commit 7876528), ja 1:1-uudelleenleivonta (052c08d) toi vanhan tien takaisin; siksi alku rakennetaan nyt tässä OSM-viivoista
+## joka latauksessa. Näytteet 0...j-1 korvataan (määrä säilyy, välimatka ~2,7 m), j = reitin näyte Uutelanperäntiellä
+## (49, -54), ja vanhan tien maastokoodit (tie, piennar) metsäksi, paitsi pihassa ja mökin OSM-teillä.
+const MOKKITIE_JOIN := Vector2(49.0, -54.0)
+const KAISUA_JOIN := Vector2(59.0, -26.0)  # OSM: Kaisuantien ja Uutelanperäntien risteys
+const MOKKITIE_CORNER := 10.0  # risteyksen pyöristys kumpaakin tietä pitkin
+
+
+func _mokki_yard_road() -> void:
+	var M: GDScript = load(MOKKI_PATH)
+	var j := 0
+	for i in road.size():
+		if Vector2(road[i][0], road[i][2]).distance_to(MOKKITIE_JOIN) < Vector2(road[j][0], road[j][2]).distance_to(MOKKITIE_JOIN):
+			j = i
+	if j < 4 or Vector2(road[j][0], road[j][2]).distance_to(MOKKITIE_JOIN) > 3.0:
+		return
+	var kaisua := PackedVector2Array()
+	var uutela := PackedVector2Array()
+	var others: Array[PackedVector2Array] = []
+	for r in M.map_data().roads:
+		var pts := PackedVector2Array()
+		for q: Vector2 in r.pts:
+			pts.append(M.to_map2(q))
+		var near := INF
+		for q in pts:
+			near = minf(near, q.distance_to(KAISUA_JOIN))
+		if r.name == "Kaisuantie" and near < 2.0:
+			kaisua = pts
+		elif r.name == "Uutelanperäntie" and near < 2.0:
+			uutela = pts
+		others.append(pts)
+	if kaisua.size() < 2 or uutela.size() < 2:
+		push_warning("Mökin tie: Kaisuantie tai Uutelanperäntie puuttuu mökin kartasta")
+		return
+	if kaisua[0].distance_to(KAISUA_JOIN) < kaisua[kaisua.size() - 1].distance_to(KAISUA_JOIN):
+		kaisua.reverse()  # lännestä risteykseen
+	var ju := 0
+	for k in uutela.size():
+		if uutela[k].distance_to(KAISUA_JOIN) < uutela[ju].distance_to(KAISUA_JOIN):
+			ju = k
+	var north := PackedVector2Array([uutela[ju]])  # risteyksestä pohjoiseen (z pienenee)
+	var step := -1 if ju > 0 and uutela[ju - 1].y < uutela[ju].y else 1
+	var k2 := ju + step
+	while k2 >= 0 and k2 < uutela.size():
+		north.append(uutela[k2])
+		k2 += step
+	# Pihatie: mopon paikalta pohjoiseen auton itäpuolelta (auto paikallisessa (-9,6; -28)) Kaisuantielle.
+	var path := PackedVector2Array()
+	for q in [Vector2(-1.2, -8.0), Vector2(-1.5, -14.0), Vector2(-2.5, -22.0), Vector2(-3.5, -29.0)]:
+		path.append(M.to_map2(q))
+	var end := path[path.size() - 1]
+	var seg := 0
+	var meet := kaisua[0]
+	for k in kaisua.size() - 1:
+		var q := Geometry2D.get_closest_point_to_segment(end, kaisua[k], kaisua[k + 1])
+		if q.distance_to(end) < meet.distance_to(end):
+			meet = q
+			seg = k
+	var east := PackedVector2Array([meet])
+	for k in range(seg + 1, kaisua.size()):
+		east.append(kaisua[k])
+	var p_in := _poly_at(east, _poly_len(east) - MOKKITIE_CORNER)
+	var p_out := _poly_at(north, MOKKITIE_CORNER)
+	var east_len := _poly_len(east) - MOKKITIE_CORNER
+	var acc := 0.0
+	for k in east.size():
+		if k > 0:
+			acc += east[k - 1].distance_to(east[k])
+		if acc < east_len:
+			path.append(east[k])
+	path.append(p_in)
+	for c in range(1, 9):
+		var t := c / 8.0
+		path.append(p_in * (1 - t) * (1 - t) + KAISUA_JOIN * 2.0 * (1 - t) * t + p_out * t * t)
+	path.append(Vector2(road[j][0], road[j][2]))
+	var clean := PackedVector2Array([path[0]])
+	for q in path:
+		if q.distance_to(clean[clean.size() - 1]) > 0.3:
+			clean.append(q)
+	var total := _poly_len(clean)
+	var old: Array = road.slice(0, j)
+	var jn_i := 0
+	for i in j:
+		var p := _poly_at(clean, total * i / j)
+		var row: Array = (road[mini(i, j - 1)] as Array).duplicate()
+		row[0] = p.x
+		row[2] = p.y
+		road[i] = row
+		if p.distance_to(KAISUA_JOIN) < Vector2(road[jn_i][0], road[jn_i][2]).distance_to(KAISUA_JOIN):
+			jn_i = i
+	for i in j:
+		road_names[i] = "Kaisuantie" if i < jn_i else "Uutelanperäntie"
+		road[i][4] = 2.2 if i < jn_i else road[j][4]
+	data.road = road
+	data.road_names = road_names
+	# Vanhan tien maastokoodit (tie, piennar ja leivonnan avoin tienvarsi FIELD) metsäksi; pihan soikio ja mökin OSM-tiet
+	# ennallaan, mökin oikeat pellot palauttaa _patch_mokki_ground.
+	var yard_c: Vector2 = M.to_map2(Vector2(-2.0, 6.0))
+	var cleared := 0
+	for jj in range(maxi(0, floori((-130.0 - _z0) / _cell)), mini(_nz, ceili((30.0 - _z0) / _cell))):
+		for ii in range(maxi(0, floori((-30.0 - _x0) / _cell)), mini(_nx, ceili((100.0 - _x0) / _cell))):
+			var q := jj * _nx + ii
+			if _codes[q] != ROAD and _codes[q] != SHOULDER and _codes[q] != FIELD:
+				continue
+			var p := Vector2(_x0 + ii * _cell, _z0 + jj * _cell)
+			var dg := INF
+			for row in old:
+				dg = minf(dg, p.distance_to(Vector2(row[0], row[2])))
+			if dg > 9.0 or p.distance_to(yard_c) < 16.0:
+				continue
+			var keep := false
+			for i in j + 12:
+				if p.distance_to(Vector2(road[i][0], road[i][2])) < 6.5:
+					keep = true
+					break
+			if not keep:
+				for pts in others:
+					for k in pts.size() - 1:
+						if p.distance_to(Geometry2D.get_closest_point_to_segment(p, pts[k], pts[k + 1])) < 5.0:
+							keep = true
+							break
+					if keep:
+						break
+			if not keep:
+				_codes[q] = FOREST
+				cleared += 1
+	_road_grid.clear()
+	for i in road.size():
+		var key := Vector2i(floori(road[i][0] / 20.0), floori(road[i][2] / 20.0))
+		if not _road_grid.has(key):
+			_road_grid[key] = []
+		_road_grid[key].append(i)
+	print("MOKKITIE näytteet 0..%d, %.1f m, risteys %d, maaruutuja metsäksi %d" % [j, total, jn_i, cleared])
+
+
+static func _poly_len(pts: PackedVector2Array) -> float:
+	var l := 0.0
+	for k in pts.size() - 1:
+		l += pts[k].distance_to(pts[k + 1])
+	return l
+
+
+## Piste polyviivalla kaarenpituudella t.
+static func _poly_at(pts: PackedVector2Array, t: float) -> Vector2:
+	for k in pts.size() - 1:
+		var d := pts[k].distance_to(pts[k + 1])
+		if t <= d or k == pts.size() - 2:
+			return pts[k].lerp(pts[k + 1], clampf(t / d, 0.0, 1.0) if d > 0.0 else 0.0)
+		t -= d
+	return pts[pts.size() - 1]
 
 
 ## Neittävän päätie J:stä rajalle B: tie katkaistaan siihen, missä se vielä seuraa OSM:n Neittäväntietä (J:n edellä on
@@ -749,7 +912,7 @@ func _drive_ellipse(c: Vector2, rx: float, rz: float) -> void:
 static var _memo := {}
 
 
-const DRIVE_CACHE_VERSION := 5  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
+const DRIVE_CACHE_VERSION := 7  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
 
 
 func _build_drive_mask() -> void:
@@ -924,6 +1087,7 @@ func _build_drive_mask_calc() -> void:
 	var mm := Vector2(mokki_mopo.x, mokki_mopo.z)
 	_drive_seg(mm, mm, 4.0)
 	_drive_seg(mm, Vector2(road[0][0], road[0][2]), 2.5)
+	_fill_notches()
 	_clear_buildings()
 	# Ovien ja pysäköintipaikkojen edustat: ovelle ja sieltä lähimmälle tielle.
 	var stops: Array[Vector3] = [siitari_park, siitari_door, kmarket_door, atm_pos, lava_park]
@@ -974,6 +1138,47 @@ func _drive_mokki_roads() -> void:
 		var yc: Vector2 = M.to_map2(yd[0])
 		_drive_seg(yc, yc, float(yd[1]))
 	_surf_val = 0
+
+
+## Yhden ruudun lovet ajoalueen reunassa umpeen: ruutu, jonka molemmin puolin (pohjoinen ja etelä tai itä ja länsi) on
+## ajoaluetta. Maalattujen teiden (_drive_seg) reunat jäävät rosoisiksi, ja lovi teki taskun, johon mopo pysähtyi nokka
+## edellä: _keep_on_road katsoo liukusuunnan 1 m:n päästä, eikä se yllä naapuriruutuun (vaala_ajo kohde laituri,
+## JUMI aseman itäpäädyssä, 1:1-data). Ajetaan ennen rakennusten ja esteiden poistoa, joten seinät ja esteet jäävät
+## ajoalueen ulkopuolelle; vesi ja puunrungot (katupuut tien ja pyörätien välissä, mopo törmäsi) eivät täyty.
+## Vain ajettavat ruudut käydään läpi (n. 1 % ruudukosta, PackedByteArray.find).
+func _fill_notches() -> void:
+	var fill := {}
+	var n := _drive.size()
+	var c := _drive.find(1)
+	while c >= 0:
+		for step in [1, _dnx]:
+			var a: int = c + step
+			var b: int = c + 2 * step
+			if b < n and _drive[a] == 0 and _drive[b] == 1 and (step != 1 or b % _dnx > c % _dnx):
+				var cx := _x0 + (a % _dnx + 0.5) * DRIVE_CELL
+				var cz := _z0 + (a / _dnx + 0.5) * DRIVE_CELL
+				if not wet(cx, cz, 0.2):
+					fill[a] = true
+		c = _drive.find(1, c + 1)
+	# Runko (forest.gd: törmäyskapseli, kun puu on vähintään MIN_COLLIDE_H) alle 1,6 m ruudun keskeltä: lovi jää.
+	for f in get_children():
+		if f.get_script() != Forest:
+			continue
+		var fa: PackedFloat32Array = f.data_a
+		for t in fa.size() / 4:
+			if fa[t * 4 + 3] < Forest.MIN_COLLIDE_H or fa[t * 4 + 1] < -500.0:
+				continue
+			var tp := Vector2(fa[t * 4], fa[t * 4 + 2])
+			var tc := _dcell(tp)
+			if tc < 0:
+				continue
+			for dj in [-1, 0, 1]:
+				for di in [-1, 0, 1]:
+					var id: int = tc + dj * _dnx + di
+					if fill.has(id) and Vector2(_x0 + (id % _dnx + 0.5) * DRIVE_CELL, _z0 + (id / _dnx + 0.5) * DRIVE_CELL).distance_to(tp) < 1.6:
+						fill.erase(id)
+	for a: int in fill:
+		_drive[a] = 1
 
 
 ## Lavan aidan sisäpuoli on kävelyaluetta: autoja ja mopoja ei päästetä portista (parkki on aidan ulkopuolella, lava_park).
@@ -5298,6 +5503,15 @@ func _build_matkakeskus() -> void:
 	var ct := B.box_shape(Vector3(5.2, 6.3, 3.0), Vector3.ZERO)
 	ct.transform = Transform3D(Basis(Vector3.UP, yaw), at.call(tu, front + 1.2, 3.15))
 	body.add_child(ct)
+	# Runko ja torni ajoalueen ulkopuolelle (_clear_buildings): 1:1-datassa Zabukin piha ja parkki ovat päädyn vieressä.
+	var mpoly := PackedVector2Array()
+	for kq: Vector2 in [Vector2(-bl / 2.0, -bd / 2.0), Vector2(bl / 2.0, -bd / 2.0), Vector2(bl / 2.0, bd / 2.0), Vector2(-bl / 2.0, bd / 2.0)]:
+		mpoly.append(c + ax * kq.x + f * kq.y)
+	_bld_polys.append(mpoly)
+	var tpoly := PackedVector2Array()
+	for kq: Vector2 in [Vector2(tu - 2.6, front - 0.3), Vector2(tu + 2.6, front - 0.3), Vector2(tu + 2.6, front + 2.7), Vector2(tu - 2.6, front + 2.7)]:
+		tpoly.append(c + ax * kq.x + f * kq.y)
+	_bld_polys.append(tpoly)
 	# Pihan kalusteet: kivetty kävelyreitti tornin eteen, kukkapenkki, valaisin ja pysäköityjä autoja.
 	var walk := B.mesh(self, B.boxm(Vector3(3.4, 0.03, 9.0)), at.call(tu, front + 2.9 + 4.5, 0.0), Color(0.64, 0.62, 0.58), rot)
 	walk.position.y = h(walk.position.x, walk.position.z) + 0.07
@@ -5321,7 +5535,8 @@ func _build_matkakeskus() -> void:
 	B.mesh(self, B.sphere(0.3, 10), lp + Vector3(0, 3.95, 0), Color(1, 1, 1)).material_override = B.unshaded(Color(1.0, 0.98, 0.9))
 	# Autot rinnakkain 3,2 m välein nokka rakennukseen päin (pituus v-suuntaan): +90° käänsi ne rivin suuntaisiksi,
 	# jolloin 4,2 m autot olivat toistensa sisässä (tools/testit/parkit.gd).
-	for cu2 in [-5.0, -8.2, -11.4]:
+	# 1:1-datassa (mk.id = OSM-pohja) julkisivun edessä kulkee OSM:n huoltotie (bussien lenkki): autot jäisivät tielle.
+	for cu2 in ([] if mk.has("id") else [-5.0, -8.2, -11.4]):
 		var cp: Vector3 = at.call(cu2, front + 6.0, 0.0)
 		cp.y = h(cp.x, cp.z)
 		B.parked_car(self, cp, deg, [Color(0.15, 0.3, 0.7), Color(0.7, 0.12, 0.1), Color(0.75, 0.75, 0.78)][int(absf(cu2)) % 3])
@@ -5885,6 +6100,17 @@ func _build_zabuki_lot() -> void:
 	var c := Vector2(_zabuki.x, _zabuki.z)
 	var q := func(u: float, v: float) -> Vector2: return c + ax * u + f * v
 	var rects: Array[PackedVector2Array] = []
+	# 1:1-data (tools/vaala_yksi.py ZABUKI_LOT): parkin alku, ruutujen määrä ja liittymät [u, v, leveys] lähimpään ajotiehen
+	# (Gasthaus on parkin länsipuolella ja tori idässä); vanhassa datassa 12 ruutua u -11:stä ja nimettyjen teiden liittymät.
+	var zl: Dictionary = data.get("keskusta", {}).get("matkakeskus", {}).get("zabuki_lot", {})
+	var lot_u0 := float(zl.get("u0", -11.0))
+	var lot_nb := int(zl.get("nb", 12))
+	var links: Array = [[Vector2(-6.0, 17.0), "Vaalantie", 6.5], [Vector2(15.0, 17.0), "Vaalantie", 6.5],
+		[Vector2(-24.0, -23.0), "Torintie", 7.0], [Vector2(-24.0, 5.0), "Torintie", 7.0]]
+	if zl.has("links"):
+		links = []
+		for l in zl.links:
+			links.append([Vector2(l[0], l[1]), "-", float(l[2])])  # "-": ei nimettyä tietä, lähin ajotie
 	# Piha: torin eteläpäästä tiskin eteen ja parkkirivin alkuun (sama kierto kuin _lot_build).
 	var yard := PackedVector2Array([q.call(-27.0, 0.0), q.call(8.0, 0.0), q.call(8.0, ZABUKI_LOT_V0 + 1.0), q.call(-27.0, ZABUKI_LOT_V0 + 1.0)])
 	var st := SurfaceTool.new()
@@ -5892,8 +6118,7 @@ func _build_zabuki_lot() -> void:
 	_poly_surface(st, yard, LIFT_ASPHALT)
 	rects.append(yard)
 	# Liittymät: [paikka (u, v) pihalla, tie, leveys].
-	for l: Array in [[Vector2(-6.0, 17.0), "Vaalantie", 6.5], [Vector2(15.0, 17.0), "Vaalantie", 6.5],
-			[Vector2(-24.0, -23.0), "Torintie", 7.0], [Vector2(-24.0, 5.0), "Torintie", 7.0]]:
+	for l: Array in links:
 		var link := _road_link(st, q.call(l[0].x, l[0].y), l[1], l[2])
 		if not link.is_empty():
 			rects.append(link)
@@ -5903,14 +6128,15 @@ func _build_zabuki_lot() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	# Asiakasparkki pihan eteen (ruutuviivat, P-kyltti ja pari autoa: _lot_build).
-	_lot_build(c, ax, f, -11.0, 12, ZABUKI_LOT_V0, ZABUKI_LOT_AISLE, [])
-	# Pentin pakettiauton paikka (#299, rikos/pentti.gd): parkin kaukaisin ruutu (_lot_build jättää 4.–12. tyhjiksi),
-	# nokka ajokaistalle (+f). pentti_yaw = auton rotation.y (keula -Z).
-	var pq: Vector2 = q.call(-11.0 + 10.5 * LOT_BAY_W, ZABUKI_LOT_V0 + LOT_BAY_D / 2.0)
+	_lot_build(c, ax, f, lot_u0, lot_nb, ZABUKI_LOT_V0, ZABUKI_LOT_AISLE, [])
+	# Pentin pakettiauton paikka (#299, rikos/pentti.gd): parkin toiseksi kaukaisin ruutu (_lot_build jättää 4. ruudusta
+	# alkaen tyhjiksi), nokka ajokaistalle (+f). pentti_yaw = auton rotation.y (keula -Z).
+	var pq: Vector2 = q.call(lot_u0 + (lot_nb - 1.5) * LOT_BAY_W, ZABUKI_LOT_V0 + LOT_BAY_D / 2.0)
 	pentti_spot = Vector3(pq.x, h(pq.x, pq.y), pq.y)
 	pentti_yaw = atan2(-f.x, -f.y)
-	var lot := PackedVector2Array([q.call(-11.0, ZABUKI_LOT_V0), q.call(-11.0 + 12 * LOT_BAY_W, ZABUKI_LOT_V0),
-		q.call(-11.0 + 12 * LOT_BAY_W, ZABUKI_LOT_V0 + LOT_BAY_D + ZABUKI_LOT_AISLE), q.call(-11.0, ZABUKI_LOT_V0 + LOT_BAY_D + ZABUKI_LOT_AISLE)])
+	var lot_u1 := lot_u0 + lot_nb * LOT_BAY_W
+	var lot := PackedVector2Array([q.call(lot_u0, ZABUKI_LOT_V0), q.call(lot_u1, ZABUKI_LOT_V0),
+		q.call(lot_u1, ZABUKI_LOT_V0 + LOT_BAY_D + ZABUKI_LOT_AISLE), q.call(lot_u0, ZABUKI_LOT_V0 + LOT_BAY_D + ZABUKI_LOT_AISLE)])
 	for poly in rects:
 		var arr: Array = []
 		for pt in poly:

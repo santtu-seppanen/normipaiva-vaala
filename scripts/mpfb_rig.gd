@@ -253,7 +253,7 @@ static func mesh_key(mi: MeshInstance3D) -> String:
 	return String(mi.name).trim_prefix("Human_")
 
 
-## Pään ja kaulan asusteiden (lippis, lasit, hatut) mitat on sovitettu Quaterniuksen hahmomallin (male/female) luiden
+## Pään ja kaulan asusteiden (lippis, hatut) mitat on sovitettu Quaterniuksen hahmomallin (male/female) luiden
 ## lepopaikkoihin; MPFB:n pääluu on eri korkeudella. Kohde on absoluuttinen (Quaterniuksen paikka), joten siirtymä on
 ## Q-luun paikka - M-luun paikka (luuston siirto mukana).
 static var _model_origins := {}  # "male"/"female" -> {luu: origo}

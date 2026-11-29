@@ -133,7 +133,7 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   `venv/bin/python tools/vaala_bake.py --yksi --cache <välimuisti>` → `assets/vaala/yksi/` (tie.json, maasto.bin, puut.bin).
   Sama aineisto ja koodi kuin yllä, mutta ilman tiivistystä ja siirtoja: kehys on karttakehys, tien näytteet alkavat
   400 m ennen lavan risteystä ja kohteet ovat suorakulmiossa `YKSI_RECT`. Ajo jatkaa samassa prosessissa:
-  `vaala_lava.py` (lava lat/lonissa), `tools/vaala_yksi.py` (kirkko, kunnantalo, apteekki, urheilutalo ja asema OSM-pohjille,
+  `vaala_lava.py` (lava lat/lonissa), `tools/vaala_yksi.py` (kirkko, kunnantalo, apteekki, urheilutalo, asema ja matkakeskus Zabukeineen OSM-pohjille, Gasthausin piha,
   satama Venesataman laiturille, uiton laituri lähimpään loivaan rantaan Uitontien päästä) ja `puut_teilta.py --yksi`.
   Välimuisti (n. 550 Mt: korkeusmallilehdet, 9 laserlehteä, maastotietokanta, VMI) haetaan ajossa itsestään
   Kapsista, Funetista ja Luken palvelusta. OSM-pisteet, joita reitti.json ei sisällä (apteekki, laiturit, aseman laituri),

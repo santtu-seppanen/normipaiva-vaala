@@ -843,7 +843,7 @@ static func clear_legs(ch: Node3D, node: Node3D, prof: Dictionary, seat_y: float
 	return worst
 
 
-## Päähän kiinnitettyjen esineiden (hattu, lasit) verkon pisteet maailman avaruudessa.
+## Päähän kiinnitettyjen esineiden (hattu, lippis) verkon pisteet maailman avaruudessa.
 static func head_extras(ch: Node3D) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for ba in ch.skeleton.get_children():

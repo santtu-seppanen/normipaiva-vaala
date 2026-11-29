@@ -34,6 +34,33 @@ func run() -> void:
 		if a in ["--ajo=mokki", "--ajo=pistotiet", "--ajo=ranta", "--ajo=sauma", "--ajo=tienmaa"] or a.begins_with("--ajo=tienkuvat"):
 			vl = trip.neittava
 	mp = trip.mopo
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--ajo=este"):  # --ajo=este --x= --z=: törmäyslaatikot 6 m:n säteellä (ajoalueen loven syy)
+			var ex := 8411.0
+			var ez := -5873.0
+			for b in OS.get_cmdline_user_args():
+				if b.begins_with("--x="):
+					ex = float(b.substr(4))
+				elif b.begins_with("--z="):
+					ez = float(b.substr(4))
+			for body in vl.find_children("*", "StaticBody3D", true, false):
+				for cs in (body as Node).get_children():
+					if cs is CollisionShape3D:
+						var gp: Vector3 = vl.to_local((cs as CollisionShape3D).global_position)
+						if Vector2(gp.x, gp.z).distance_to(Vector2(ex, ez)) < 6.0:
+							print("ESTE %s %s %s koko %s, maa %.1f" % [body.get_path(), (cs as CollisionShape3D).shape.get_class(),
+								gp.snapped(Vector3.ONE * 0.1), (cs as CollisionShape3D).shape.get("size"), vl.h(gp.x, gp.z)])
+			var cnt := 0
+			for poly in vl._obstacle_polys():
+				if Geometry2D.is_point_in_polygon(Vector2(ex, ez), poly):
+					print("ESTE monikulmio (este) %s" % poly)
+					cnt += 1
+			for poly in vl._bld_polys:
+				if Geometry2D.is_point_in_polygon(Vector2(ex, ez), poly):
+					print("ESTE monikulmio (rakennus) %s" % poly)
+					cnt += 1
+			print("ESTE ajettava %s, monikulmioita %d" % [vl.drivable(ex, ez), cnt])
+			return
 	if main._ratsia != null and is_instance_valid(main._ratsia):
 		main._ratsia.queue_free()
 	for car in trip._cars:
@@ -653,6 +680,21 @@ func _dijkstra(from: Vector2) -> Array:
 	return [d, prev]
 
 
+## Diagnostiikka: ajoalueen ruudukko keskipisteen ympäriltä (# ei ajettava, . ajettava, * reitin piste, rivi = z).
+func _dump_mask(c: Vector2, half: int, pts: PackedVector2Array) -> void:
+	var on := {}
+	for q in pts:
+		on[DRIVE_cell(q)] = true
+	var c0 := DRIVE_cell(c)
+	print("MASKI %s, ruutu %.0f m, x0 %.1f z0 %.1f" % [c, vl.DRIVE_CELL, _cell_pos(c0 - half * vl._dnx - half).x, _cell_pos(c0 - half * vl._dnx - half).y])
+	for dj in range(-half, half + 1):
+		var row := ""
+		for di in range(-half, half + 1):
+			var id: int = c0 + dj * vl._dnx + di
+			row += "*" if on.has(id) else ("." if vl._drive[id] != 0 else "#")
+		print("MASKI ", row)
+
+
 func DRIVE_cell(p: Vector2) -> int:
 	var i := int((p.x - vl._x0) / vl.DRIVE_CELL)
 	var j := int((p.y - vl._z0) / vl.DRIVE_CELL)
@@ -733,6 +775,8 @@ func _osm_runs(r: Dictionary, margin: float) -> Array:
 ## Pätkät katkaistuna rajan B (vaala.gd RAJA_B) Neittävän puolelle 15 m ennen viivaa: viivan ylitys mopolla on matka
 ## Vaalaan (mopo_trip.gd _raja_check, välianimaatio), joten B:n takainen osa itäkäytävää ei ole Neittävän ajettavaa
 ## tietä. Itäkäytävän pohjoisreunan metsäautotie ylittää viivan (564, -795): ajo vei mopon Vaalaan kesken testin.
+## B on Keisarintien risteyksen itäpuolella (lyhyt viiva, vaala.gd RAJA_B_HALF): Neittäväntie B:stä itään pois; varaviiva
+## RAJA_B_KAYTAVA katkaisee käytävän muut tiet kuten ennen.
 func _before_b(runs: Array) -> Array:
 	var Mokki := preload("res://scripts/mokki.gd")
 	var corridor: Rect2 = (Mokki.REAL_RECTS[3] as Rect2).grow(5.0)  # sama käytävä kuin _raja_check
@@ -740,7 +784,9 @@ func _before_b(runs: Array) -> Array:
 	for run: PackedVector2Array in runs:
 		var cur := PackedVector2Array()
 		for m in run:
-			if corridor.has_point(m) and (m - vl.RAJA_B).dot(vl.RAJA_B_DIR) > -15.0:
+			var b: Vector2 = m - vl.RAJA_B
+			var past_b: bool = b.dot(vl.RAJA_B_DIR) > -15.0 and absf(b.cross(vl.RAJA_B_DIR)) < vl.RAJA_B_HALF + 5.0  # Keisarintie kulkee 29 m sivussa
+			if past_b or (corridor.has_point(m) and (m - vl.RAJA_B_KAYTAVA).dot(vl.RAJA_B_DIR) > -15.0):
 				if cur.size() > 1:
 					out.append(cur)
 				cur = PackedVector2Array()
@@ -850,7 +896,8 @@ func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionar
 	while t < limit:
 		await get_tree().physics_frame
 		if main.state != st0:
-			print("AJOTILA %s: pelin tila %s -> %s @(%.0f, %.0f) %.1f s" % [name, st0, main.state, mp.position.x, mp.position.z, t])
+			print("AJOTILA %s: pelin tila %s -> %s @(%.0f, %.0f) %.1f s, kello %.0f, viesti '%s', välianimaatio %s" % [name, st0, main.state,
+				mp.position.x, mp.position.z, t, main.clock_min, main._msg.text, main.cutscene.busy])  # V-02: mikä välianimaatio
 			st0 = main.state
 		if mp.process_mode == Node.PROCESS_MODE_DISABLED:
 			_resume_quiet()  # ajo palasi kävelyalueelle: matka päättyi itsestään, jatketaan testiä
@@ -943,6 +990,21 @@ func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionar
 			issues[issues.size() - 1] += " [kaatunut %s, ohjaus %s, käytössä %s, matka aktiivinen %s, vauhti %.1f, autopilotti %s, kohdalla ajettava %s, mopon kartta oikea %s, humala %.2f, tila %s, ratsia %s, kello %.0f]" % [
 				mp.fallen, mp.controls_enabled, mp.process_mode != Node.PROCESS_MODE_DISABLED, trip.active, mp.speed, mp.autopilot,
 				vl.drivable(p.x, p.y), mp.vaala == vl, mp.drunk, main.state, is_instance_valid(main._ratsia), main.clock_min]
+			_dump_mask(p, 6, pts)  # ajoalueen tasku vai törmäys (laiturin JUMI oli yhden ruudun lovi, vaala.gd _fill_notches)
+			# Mitä edessä on: säteet mopon edestä (0,3 ja 0,9 m korkeudelta, suoraan ja ±25°) 3 m:n päähän.
+			var space := mp.get_world_3d().direct_space_state
+			var f3: Vector3 = -mp.global_transform.basis.z
+			issues[issues.size() - 1] += " | suunta (%.2f, %.2f), kohti %s" % [fwd.x, fwd.y, aim.normalized()]
+			for hgt in [0.3, 0.9]:
+				for ang in [0.0, 0.45, -0.45]:
+					var o: Vector3 = mp.global_position + Vector3(0, hgt, 0)
+					var rq := PhysicsRayQueryParameters3D.create(o, o + f3.rotated(Vector3.UP, ang) * 3.0, mp.collision_mask, [mp.get_rid()])
+					var hit := space.intersect_ray(rq)
+					if not hit.is_empty():
+						var hn := hit.collider as Node
+						issues[issues.size() - 1] += " | säde %.1f m %+.2f rad: %.2f m %s/%s %s" % [hgt, ang, o.distance_to(hit.position),
+							hn.get_parent().name if hn != null and hn.get_parent() != null else "?", hn.name if hn != null else "?",
+							str(vl.to_local(hit.position).snapped(Vector3.ONE * 0.1))]
 			for c in mp.get_slide_collision_count():
 				var cc := mp.get_slide_collision(c)
 				var who2 := cc.get_collider()

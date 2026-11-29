@@ -42,7 +42,7 @@ signal maailma_vaihtui(alue: String)
 const RAJA_JAAHDYTYS := 5.0
 const SAAPUMINEN_VAALA_M := 70.0  # Vaalaan saavutaan päätielle näin monta metriä ennen lavan risteystä
 const PALUU_VAALA_M := 110.0      # paluun laukaisuviiva lavan risteyksen länsipuolella
-const SAAPUMINEN_NEITTAVA := Vector2(58.0, -477.0)  # Neittäväntie ~150 m Uutelanperäntien risteyksestä itään
+const SAAPUMINEN_NEITTAVA := Vector2(-48.0, -430.0)  # Neittäväntie 30 m rajan B länsipuolella (Keisarintien risteyksen itäpuolella)
 var _raja_t := 0.0
 var _raja_prev := Vector3.INF
 var _raja_kesken := false
@@ -222,7 +222,7 @@ func saapuminen(nimi: String) -> Array:
 ## Rajaviiva aktiivisessa kartassa: [piste, ylityksen suunta ulos, puolipituus].
 func _raja_line() -> Array:
 	if alue == "neittava":
-		return [Vaala.RAJA_B, Vaala.RAJA_B_DIR, 400.0]  # koko itäkäytävän leveydeltä (ei ohi metsän kautta)
+		return [Vaala.RAJA_B, Vaala.RAJA_B_DIR, Vaala.RAJA_B_HALF]  # Neittäväntien levyinen (Keisarintie 36 m etelämpänä)
 	var i := _vaala_before_j(PALUU_VAALA_M)
 	var p: Vector3 = vaala.road_pos(i)
 	var d: Vector3 = vaala.road_pos(i - 1) - vaala.road_pos(i + 1)
@@ -238,6 +238,19 @@ func raja_dir() -> Vector2:
 	return _raja_line()[1]
 
 
+## Kaikki laukaisuviivat: pääviiva ja Neittävällä varaviiva itäkäytävän päässä (vaala.gd RAJA_B_KAYTAVA, vain käytävässä:
+## pohjoisempi oikea alue on Neittävää), jos Neittäväntielle B:n taakse on tultu polkua tai metsän kautta.
+func _raja_lines() -> Array:
+	if alue == "neittava":
+		return [_raja_line(), [Vaala.RAJA_B_KAYTAVA, Vaala.RAJA_B_DIR, 400.0, (Mokki.REAL_RECTS[3] as Rect2).grow(5.0)]]
+	return [_raja_line()]
+
+
+## Neittävän päätien matka rajalla B (pelin metrit mökiltä): HUD-etäisyydet ja välianimaation matka.
+func raja_s() -> float:
+	return neittava.real_s(neittava.nearest(Vector3(Vaala.RAJA_B.x, 0, Vaala.RAJA_B.y))[0])
+
+
 ## Suunnattu ylitys: edellisellä ruudulla viivan sisäpuolella, nyt ulkopuolella ja viivan pituuden sisällä. Mopolla
 ## raja-signaali (kerran, jäähdytys), jalan tai autolla takaisin edelliseen paikkaan.
 func _raja_check(pos: Vector3, delta: float) -> bool:
@@ -246,15 +259,18 @@ func _raja_check(pos: Vector3, delta: float) -> bool:
 	_raja_prev = pos
 	if prev == Vector3.INF or _raja_kesken or prev.distance_to(pos) > 30.0:
 		return false  # hyppy (teleport) ei ole ylitys
-	var ln := _raja_line()
-	var c: Vector2 = ln[0]
-	var n: Vector2 = ln[1]
-	var a := Vector2(prev.x, prev.z) - c
-	var b := Vector2(pos.x, pos.z) - c
-	if not (a.dot(n) < 0.0 and b.dot(n) >= 0.0) or absf(b.cross(n)) > float(ln[2]):
+	var over := false
+	for ln: Array in _raja_lines():
+		var c: Vector2 = ln[0]
+		var n: Vector2 = ln[1]
+		var a := Vector2(prev.x, prev.z) - c
+		var b := Vector2(pos.x, pos.z) - c
+		if a.dot(n) < 0.0 and b.dot(n) >= 0.0 and absf(b.cross(n)) <= float(ln[2]) \
+				and (ln.size() < 4 or (ln[3] as Rect2).has_point(Vector2(pos.x, pos.z))):
+			over = true
+			break
+	if not over:
 		return false
-	if alue == "neittava" and not (Mokki.REAL_RECTS[3] as Rect2).grow(5.0).has_point(Vector2(pos.x, pos.z)):
-		return false  # B:n viiva vain itäkäytävässä (pohjoisempi oikea alue on Neittävää)
 	var kielto: String = raja_kielto.call() if on_foot == null and raja_kielto.is_valid() else ""
 	if on_foot != null or mopo.car or _raja_t > 0.0 or kielto != "":
 		_raja_prev = prev
@@ -617,18 +633,18 @@ const MOPO_MATKA_M := 9000.0
 
 
 ## Välianimaation matka: 1:1-Vaalassa tien näytteiden s on todellinen reittimatka mökiltä, joten matka Neittävän tien
-## päästä (rajan B takaa) Vaalan saapumiseen on niiden erotus; vanhassa tiivistetyssä datassa MOPO_MATKA_M.
+## rajalta B (raja_s) Vaalan saapumiseen on niiden erotus; vanhassa tiivistetyssä datassa MOPO_MATKA_M.
 func mopo_matka() -> float:
 	if not vaala.yksi:
 		return MOPO_MATKA_M
-	return maxf(vaala.real_s(_vaala_before_j(SAAPUMINEN_VAALA_M)) - neittava.real_total, 0.0)
+	return maxf(vaala.real_s(_vaala_before_j(SAAPUMINEN_VAALA_M)) - raja_s(), 0.0)
 
 
 func real_left() -> float:
 	var s: float = world.real_s(_sample)
 	if alue == "neittava" and target == "siitari":
 		var ia := _vaala_before_j(SAAPUMINEN_VAALA_M)
-		return (world.real_total - s) + mopo_matka() + (vaala.real_total - vaala.real_s(ia))
+		return maxf(raja_s() - s, 0.0) + mopo_matka() + (vaala.real_total - vaala.real_s(ia))
 	if alue == "vaala" and target != "siitari":
 		var ip := _vaala_before_j(PALUU_VAALA_M)
 		var k: int = neittava.nearest(Vector3(SAAPUMINEN_NEITTAVA.x, 0, SAAPUMINEN_NEITTAVA.y))[0]

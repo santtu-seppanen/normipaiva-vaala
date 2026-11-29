@@ -536,6 +536,7 @@ func ensure_built() -> void:
 	walker.visible = false
 	walker.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(walker)
+	_build_mopo()
 	if B.diag():
 		print("KAJAANI vaiheet (ms): ", ", ".join(times))
 		print("KAJAANI rakennettu %d ms, taloja %d, ikkunoita %d" % [Time.get_ticks_msec() - t0, _bld_polys.size(), _win_frames.size()])
@@ -8034,8 +8035,14 @@ func _build_traffic() -> void:
 		car.ground_fn = func(x: float, z: float) -> float:
 			var l := to_local(Vector3(x, 0, z))
 			return to_global(Vector3(l.x, drive_y(l.x, l.z), l.z)).y
-		car.target_fn = func() -> Node3D: return walker if walker != null and walker.visible else null
-		car.hit.connect(func() -> void: car_hit.emit())
+		car.target_fn = func() -> Node3D:
+			if riding:
+				return mopo
+			return walker if walker != null and walker.visible else null
+		car.hit.connect(func() -> void:
+			if riding:
+				_mopo_fall("car")  # kuski lentää selästä kadulle, main.gd stun ja viesti (car_hit)
+			car_hit.emit())
 		add_child(car)
 		var start := rng.randi() % _g_nodes.size()
 		# Alku lähelle keskustaa puolelle autoista.
@@ -8121,6 +8128,7 @@ func _process(delta: float) -> void:
 		var rt: Node3D = tp[6]
 		ch.position = Vector3(lx, (tp[7] as Callable).call(lx, lz) - rt.position.y, lz)
 		ch.rotation.y = -PI / 2.0 if tp[4] > 0.0 else PI / 2.0  # hahmon eteenpäin on -Z
+	_mopo_logic()
 	_walker_logic()
 
 
@@ -8128,6 +8136,8 @@ func _process(delta: float) -> void:
 
 func enter_at(pos: Vector3, yaw: float) -> void:
 	ensure_built()
+	if riding:
+		_mopo_off(false)
 	active = true
 	busy = false
 	_enter_frame = Engine.get_process_frames()
@@ -8150,12 +8160,15 @@ func arrive() -> void:
 	var d := Vector2(sc.x - p.x, sc.y - p.z)
 	var yaw := atan2(-d.x, -d.y) if d.length() > 2.0 else atan2(platform_dir.x, platform_dir.z)
 	enter_at(p, yaw)
+	park_mopo()  # mopo tuli samalla junalla (tavaravaunussa): odottaa aseman edessä
 	if train != null:
 		train.random = false
 		train.arrive_stopped(station_t, 10.0)
 
 
 func leave() -> void:
+	if riding:
+		_mopo_off(false)
 	active = false
 	if walker != null:
 		walker.controls_enabled = false
@@ -8200,6 +8213,12 @@ func _walker_logic() -> void:
 			spot = id
 	if platform_board != Vector3.ZERO and Vector2(p.x - platform_board.x, p.z - platform_board.z).length() < 9.0 and p.y > platform_board.y - 0.3:
 		spot = "laituri"
+	if spot == "" and mopo != null and Vector2(p.x - mopo.position.x, p.z - mopo.position.z).length() < 2.2:
+		hint = "%s Mopon selkään" % Settings.cap("mount")
+		if (Input.is_action_just_pressed("mount") or Input.is_action_just_pressed("interact")) and walker.controls_enabled \
+				and not walker.is_stunned() and Engine.get_process_frames() != _enter_frame:
+			_mopo_on()
+		return
 	if spot == "":
 		return
 	var text: String = "[E] Laituri: juna Vaalaan" if spot == "laituri" else str(spots[spot][1])
@@ -8208,6 +8227,215 @@ func _walker_logic() -> void:
 	hint = text
 	if Input.is_action_just_pressed("interact") and Engine.get_process_frames() != _enter_frame:
 		acted.emit(spot)
+
+
+# --- Pelaajan mopo Kajaanissa ------------------------------------------------------------------------------------
+## Paapelin mopo (mopo.gd) kulkee junan tavaravaunussa: saapuessa se odottaa aseman edessä kadun reunassa
+## (park_mopo). F tai E mopon vieressä = selkään, F hiljaa ajaessa = pois. Mopo ajaa kaduilla, jalkakäytävillä,
+## pysäköintialueilla ja torilla (drivable); talojen seinät ovat törmäyspintaa, ja ajoalueen ulkopuolella mopo
+## matelee (mopo.gd _keep_on_road). Autot jarruttavat mopon edessä ja kovaa osuessaan kaatavat sen (car_hit),
+## kännissä mopo kaatuu reunaan tai seinään (mopo.gd crashed). Selässä piilossa oleva kävelijä kulkee mopon
+## mukana, joten tutka, paperikartta ja laiturin tarkistus (main.gd) lukevat edelleen kävelijän paikan.
+signal mopo_fell(reason: String)  # main.gd: kaatuminen ("wall", "ditch"; auto: car_hit), kipu ja viesti
+var mopo: CharacterBody3D
+var riding := false
+var mopo_park := Vector3.ZERO  # aseman edessä (paikallinen, maan taso)
+var mopo_park_yaw := 0.0
+var _mopo_dry := Vector3.INF  # viimeisin kuiva ajopaikka kartan sisällä
+var _walker_layer := 1
+## Vaalan pintakoodit (vaala.gd ROAD, FOREST…) ajon aikana: mopo.gd ja vaala.gd ladataan vasta mopoa luotaessa, ettei
+## kajaani.gd:n preload-ketju kasva (main.gd -> kajaani.gd -> mopo.gd -> vaala.gd).
+var _vc := {}
+
+
+## Mopon pinta (mopo.gd: vauhti ja tärinä Vaala.SURF-taulusta): kadut, polut, aukiot ja sillat ovat asfalttia.
+func drive_code(p: Vector3) -> int:
+	if _paved_at(p.x, p.z) > 0 or on_bridge(p):
+		return _vc.ROAD
+	match code_at(p.x, p.z):
+		PAVED:
+			return _vc.ROAD
+		FOREST:
+			return _vc.FOREST
+		WATER:
+			return _vc.WATER
+		RAIL:
+			return _vc.RAIL
+		GRAVEL:
+			return _vc.SHOULDER
+	return _vc.YARD
+
+
+## Ajoalue (mopo.gd _keep_on_road): kadut ja jalkakäytävät (_paved), aukiot ja pysäköintialueet (PAVED) ja sillat.
+func drivable(x: float, z: float) -> bool:
+	return _paved_at(x, z) > 0 or code_at(x, z) == PAVED or on_bridge(Vector3(x, 0, z))
+
+
+func _build_mopo() -> void:
+	_vc = (load("res://scripts/vaala.gd") as GDScript).get_script_constant_map()
+	mopo = (load("res://scripts/mopo.gd") as GDScript).new()
+	mopo.name = "Mopo"
+	mopo.vaala = self  # pinta ja ajoalue: drive_code, drivable ja h kuten vaala.gd:ssä
+	add_child(mopo)
+	mopo.controls_enabled = false
+	mopo.set_engine(false)
+	mopo.set_rider_visible(false)
+	mopo.crashed.connect(_mopo_fall)
+	# Korkeusmallin 2 m:n ruuduissa kadun mäessä on paikoin yli 45° porras (rautatien alikulku Asemakadulla): lattiaksi
+	# kelpaa jyrkempi pinta, ettei mopo pysähdy sitä vasten kuin seinään.
+	mopo.floor_max_angle = deg_to_rad(62.0)
+	_walker_layer = walker.collision_layer
+	# Parkkipaikka: aseman edustan kadun reuna (kuten taksitolppa), ei talon, veden eikä taksitolpan kohdalla.
+	var a: Vector3 = spots.asema[0] if spots.has("asema") else platform_board
+	var ns: Array = nearest_street(Vector2(a.x, a.z), true)
+	var q: Vector2 = ns[0]
+	var to_st := (q - Vector2(a.x, a.z)).normalized() if float(ns[2]) < 60.0 and float(ns[2]) > 0.5 else Vector2(0, -1)
+	var along := to_st.orthogonal()
+	var at := Vector2(a.x, a.z) + to_st * 2.0
+	var taxi: Vector3 = spots.prikaati[0] if spots.has("prikaati") else Vector3.INF
+	for c: Vector2 in [q - to_st * 4.5 - along * 8.0, q - to_st * 4.5 + along * 6.0, q - to_st * 3.5 - along * 18.0,
+			q - to_st * 3.5 + along * 22.0]:
+		if _no_building(c, 1.5) and not is_water(c.x, c.y) and (taxi == Vector3.INF or c.distance_to(Vector2(taxi.x, taxi.z)) > 5.0):
+			at = c
+			break
+	mopo_park = Vector3(at.x, h(at.x, at.y), at.y)
+	mopo_park_yaw = atan2(-along.x, -along.y)  # nokka kadun suuntaan (mopon eteenpäin on -Z)
+	park_mopo()
+
+
+## Mopo parkkiin aseman eteen (junalla saavuttaessa): pystyyn, moottori sammuksissa.
+func park_mopo() -> void:
+	if mopo == null:
+		return
+	if riding:
+		_mopo_off(false)
+	mopo.position = mopo_park + Vector3(0, 0.05, 0)
+	mopo.rotation = Vector3(0, mopo_park_yaw, 0)
+	mopo.velocity = Vector3.ZERO
+	mopo.speed = 0.0
+	mopo.reset_drunk()
+	_mopo_dry = mopo.position
+
+
+func _mopo_on() -> void:
+	riding = true
+	walker.controls_enabled = false
+	walker.visible = false
+	walker.velocity = Vector3.ZERO
+	walker.process_mode = Node.PROCESS_MODE_DISABLED
+	walker.collision_layer = 0  # piilossa mopon kohdalla: mopo ei saa törmätä omaan kuljettajaansa
+	mopo.reset_drunk()  # kaatunut mopo nostetaan pystyyn
+	mopo.speed = 0.0
+	mopo.velocity = Vector3.ZERO
+	mopo.controls_enabled = true
+	mopo.set_engine(true)
+	mopo.set_rider_visible(true)
+	mopo.activate_camera()
+	_mopo_dry = mopo.position
+	Sfx.play("cloth", -6.0)
+	block_interact()
+
+
+## Selästä pois: kävelijä mopon oikealle puolelle (seinän puolella vasemmalle). show = false: leave() piilottaa.
+func _mopo_off(show := true) -> void:
+	riding = false
+	mopo.controls_enabled = false
+	mopo.speed = 0.0
+	mopo.velocity = Vector3.ZERO
+	mopo.set_engine(false)
+	mopo.set_rider_visible(false)
+	walker.collision_layer = _walker_layer
+	var side := mopo.transform.basis.x
+	var p := mopo.position + side * 1.1
+	if not _no_building(Vector2(p.x, p.z), 0.5):
+		p = mopo.position - side * 1.1
+	walker.position = Vector3(p.x, maxf(h(p.x, p.z), mopo.position.y) + 0.3, p.z)
+	walker.rotation.y = mopo.rotation.y
+	walker.velocity = Vector3.ZERO
+	walker.process_mode = Node.PROCESS_MODE_INHERIT
+	if show:
+		walker.visible = true
+		walker.controls_enabled = true
+		walker.activate_camera()
+	_last_dry = walker.position
+	block_interact()
+
+
+## Kumoon (auto, kännissä reuna tai seinä): kuski kadulle, mopo jää kyljelleen kunnes noustaan taas selkään.
+func _mopo_fall(reason: String) -> void:
+	if not riding:
+		return
+	Sfx.play("bike_fall", 0.0)
+	_mopo_off(true)
+	mopo.fallen = true
+	mopo_fell.emit(reason)
+
+
+## Selässä: kartan reuna ja joki palauttavat viimeiseen kuivaan ajopaikkaan, kävelijä kulkee mukana, F pois.
+func _mopo_logic() -> void:
+	if mopo == null or not riding:
+		return
+	hint = ""
+	spot = ""
+	var p := mopo.position
+	var wet := is_water(p.x, p.z) and not on_bridge(p)
+	if not play_rect().has_point(Vector2(p.x, p.z)) or wet:
+		if _mopo_dry != Vector3.INF:
+			mopo.position = _mopo_dry
+		mopo.velocity = Vector3.ZERO
+		mopo.speed = 0.0
+		hint = "Kajaaninjoki virtaa kovaa. Kierretään siltaa pitkin." if wet else "Kaupunki loppuu tähän. Käännetään takaisin keskustaan."
+	elif mopo.is_on_floor():
+		_mopo_dry = p
+	if p.y < h(p.x, p.z) - 3.0 and not on_bridge(p):
+		mopo.position = Vector3(p.x, h(p.x, p.z) + 0.5, p.z)  # pudonnut maan läpi
+	walker.position = mopo.position + Vector3(0, 0.3, 0)
+	walker.rotation.y = mopo.rotation.y
+	if Input.is_action_just_pressed("mount") and Engine.get_process_frames() != _enter_frame and mopo.controls_enabled:
+		if absf(mopo.speed) > 3.0:
+			hint = "Hidasta ensin!"
+		else:
+			_mopo_off(true)
+
+
+## Testit (main.gd kajaani_mopo): katuverkon reitti a -> b liikenteen solmuja pitkin (leveyshaku), paikalliset pisteet.
+func street_route(a: Vector2, b: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if _g_nodes.is_empty():
+		return out
+	var near := func(p: Vector2) -> int:
+		var best := 0
+		var bd := INF
+		for i in _g_nodes.size():
+			var l := to_local(_g_nodes[i])
+			var d := Vector2(l.x, l.z).distance_squared_to(p)
+			if d < bd:
+				bd = d
+				best = i
+		return best
+	var s: int = near.call(a)
+	var t: int = near.call(b)
+	var prev := {s: -1}
+	var queue := [s]
+	var qi := 0
+	while qi < queue.size():
+		var v: int = queue[qi]
+		qi += 1
+		if v == t:
+			break
+		for w: int in _g_adj[v]:
+			if not prev.has(w):
+				prev[w] = v
+				queue.append(w)
+	if not prev.has(t):
+		return out
+	var v2 := t
+	while v2 != -1:
+		var l := to_local(_g_nodes[v2])
+		out.append(Vector2(l.x, l.z))
+		v2 = prev[v2]
+	out.reverse()
+	return out
 
 
 ## Kartan kuva (leivottu, tools/kartta/kajaani.py): 1 px = 1 m, vasen yläkulma grid_rect().position.
