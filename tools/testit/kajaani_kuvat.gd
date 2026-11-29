@@ -131,6 +131,33 @@ func _run() -> void:
 		["joki", st.call(-150, -780, 8.0), g.call(-350, -1050, 0), 60.0],
 		["omakotialue", st.call(220, 320), st.call(300, 380, 2.0), 60.0],
 	]
+	# Kajaanin linna ja Linnansilta Commons-kuvien suunnista (kajaani.gd _build_ruins, _build_linnansilta). Linnan
+	# kehys: u pitkää akselia kaakkoon, v koilliseen (k._lk_world); korkeus maasta tai vedestä. Sillan kehys: t m
+	# pohjoispäästä, s m itään (k._ls_pt).
+	var lw := func(u: float, v: float, up: float) -> Vector3:
+		var q: Vector2 = k._lk_world(u, v)
+		return Vector3(q.x, maxf(k.h(q.x, q.y), k.water_y(q.x, q.y)) + up, q.y)
+	if k._ls_built:
+		var wl: float = k.water_y(k._lk_world(0, 26).x, k._lk_world(0, 26).y)
+		var gm: float = (k._ls_gap.x + k._ls_gap.y) / 2.0
+		var under: Vector3 = k._ls_pt(104.0, 13.0)
+		shots.append_array([
+			["linna_joelta_ita", lw.call(85, -4, 1.6), lw.call(-6, 0, 3.0), 50.0],  # 1985 tervavene, 2013 joelta
+			["linna_joelta_lansi", lw.call(-95, 6, 1.6), lw.call(0, 0, 3.0), 50.0],
+			["linna_etelasta", lw.call(8, -58, 2.0), lw.call(2, 0, 2.5), 55.0],  # 2004 panoramio, 2013 ruins_1
+			["linna_sillalta", k._ls_pt(72.0, 4.0, 1.7), lw.call(16, -3, 0.0), 60.0],  # 1985 HK-4744 lipputanko
+			["linna_sillan_alta", lw.call(1.5, 1.0, 1.6), lw.call(-14, 0.5, 2.2), 70.0],  # 2010 Castle_4
+			["linna_huoneet", lw.call(12, -6, 6.8), lw.call(0, 8, 1.0), 60.0],  # 2003 ja 2016 ylhäältä huoneisiin
+			["linna_torni", lw.call(-15.5, 3.0, 1.6), lw.call(-28.6, 0.4, 2.6), 65.0],  # 2021_06 ja 2018 torni ovelta
+			["linna_itatorni", lw.call(36, -8, 1.6), lw.call(23.7, 1.5, 3.0), 60.0],
+			["linna_ylhaalta", lw.call(-4, -32, 48.0), lw.call(-3, 0, 0.0), 50.0],
+			["linna_portaat", lw.call(-24, -24, 1.7), lw.call(-13, -14, 3.0), 60.0],
+			["linnansilta_alta", Vector3(under.x, wl + 1.0, under.z), k._ls_pt(90.0, -2.0, -3.0), 60.0],  # 2021_01
+			["linnansilta_kansi", k._ls_pt(150.0, 1.5, 3.0), k._ls_pt(80.0, 0.0, 1.0), 50.0],  # 2021_02
+			["linnansilta_kaide", k._ls_pt(gm + 4.0, -3.0, 1.6), k._ls_pt(gm - 6.0, -4.8, 0.8), 60.0],
+		])
+	else:
+		print("TESTI VIKA Linnansiltaa ei rakennettu")
 	# Patsaat: kustakin kuva lähimmän kadun puolelta 7 m päästä.
 	for nm: String in ["Pietari Brahe", "Eino Leino", "Elias Lönnrot", "Sankaripatsas", "Vapaussodan muistomerkki", "Veteraanimuistomerkki",
 			"Jääkärimuistomerkki", "Saattue", "Konstruktio 92", "Unkarilaisten ääni"]:
@@ -285,6 +312,8 @@ func _run() -> void:
 	k.active = true
 	for i in 360:
 		await get_tree().process_frame
+	if k._ls_built:
+		_linna_reitti()
 	var near_cars := 0
 	for car: Node3D in k.cars:
 		var lp := k.to_local(car.global_position)
@@ -342,6 +371,61 @@ func _shot(name: String, from: Vector3, to: Vector3, fov: float) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")
 	print("KAJAANI_KUVAT kuva " + out + "/" + name + ".png")
+
+
+## Linnansaarelle pääsee kävellen: sillan jalkakäytävältä kaiteen aukon, tasanteen ja portaiden kautta nurmelle,
+## etelämuurin ovesta sisään ja sillan alle sisäpihalle (kohde "linna"). Säteet alas 0,3 m välein (askel < 0,4 m,
+## pinta löytyy) ja vaakasäteet 0,5 ja 1,4 m korkeudella (ei esteitä).
+func _linna_reitti() -> void:
+	var space := k.get_world_3d().direct_space_state
+	var gm: float = (k._ls_gap.x + k._ls_gap.y) / 2.0
+	var s_end: float = -k.LS_HALF - k.LS_LANDING - k.LS_STAIR_RUN
+	var way: Array[Vector2] = []
+	for p3: Vector3 in [k._ls_pt(gm, -3.9), k._ls_pt(gm, -k.LS_HALF - 0.6), k._ls_pt(gm, s_end - 0.6), k._ls_pt(k._ls_gap.x - 0.8, s_end - 0.4)]:
+		way.append(Vector2(p3.x, p3.z))
+	# Portaiden juurelta etelämuurin länsiovelle (u -20,9), sisään ja itään sillan alle sisäpihalle.
+	for uv: Vector2 in [Vector2(-20.9, -12.6), Vector2(-20.9, -8.0), Vector2(-20.9, -4.2), Vector2(-10.0, -4.0), Vector2(-6.5, 0.5)]:
+		way.append(k._lk_world(uv.x, uv.y))
+	var prev_y := INF
+	var prev := Vector3.INF
+	var bad := 0
+	var n := 0
+	for i in way.size() - 1:
+		var steps := ceili(way[i].distance_to(way[i + 1]) / 0.3)
+		for j in steps:
+			var q := way[i].lerp(way[i + 1], float(j) / steps)
+			# Ylin pinta voi olla sillan kansi tai oviaukon kaari: kävelypinta on ylin, joka on enintään 0,5 m edellistä
+			# ylempänä.
+			var hit := {}
+			var y := INF
+			var from := 150.0
+			while true:
+				hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q.x, from, q.y), Vector3(q.x, 100.0, q.y)))
+				if hit.is_empty():
+					y = INF
+					break
+				y = hit.position.y
+				if prev_y == INF or y < prev_y + 0.5:
+					break
+				from = y - 0.05
+			n += 1
+			if y == INF:
+				print("TESTI VIKA linnan reitti: ei pintaa kohdassa %s" % q)
+				bad += 1
+				continue
+			if prev_y != INF and absf(y - prev_y) > 0.4:
+				print("TESTI VIKA linnan reitti: askel %.2f m kohdassa %s (osa %d)" % [y - prev_y, q, i])
+				bad += 1
+			var here := Vector3(q.x, y, q.y)
+			if prev != Vector3.INF:
+				for up: float in [0.5, 1.4]:
+					var blk := space.intersect_ray(PhysicsRayQueryParameters3D.create(prev + Vector3(0, up, 0), here + Vector3(0, up, 0)))
+					if not blk.is_empty():
+						print("TESTI VIKA linnan reitti: este %.1f m korkeudella kohdassa %s (osa %d)" % [up, blk.position, i])
+						bad += 1
+			prev_y = y
+			prev = here
+	print("LINNA reitti %d pistettä, vikoja %d, loppu %.2f (sisäpihan maa %.2f)" % [n, bad, prev_y, k.h(way[-1].x, way[-1].y)])
 
 
 ## Kuvan nimi --vain-suodattimen mukaan (pilkuilla erotetut nimen osat, mikä tahansa riittää).

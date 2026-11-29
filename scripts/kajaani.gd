@@ -848,10 +848,16 @@ func _bridge(pts: PackedVector2Array, half: float, car: bool) -> void:
 	if pts.size() < 2:
 		return
 	var linna := _bld(LINNA_ID)
-	if not car and not linna.is_empty():
+	if not linna.is_empty():
+		# Linnansilta (Ahontie linnan yli) omana rakenteenaan; OSM:ssä se on kahtena samana tienä: tehdään kerran.
+		var lmid: Vector2 = _obb(_pts(linna.pts)).center
+		if car and Geometry2D.get_closest_point_to_segment(lmid, pts[0], pts[-1]).distance_to(lmid) < 25.0:
+			if not _ls_built:
+				_build_linnansilta(pts)
+			return
 		var lc := _pts(linna.pts)[0]
-		if pts[0].distance_to(lc) < 90.0 or pts[-1].distance_to(lc) < 90.0:
-			return  # kävelysilta linnasaarelle on 2000-luvulta
+		if not car and (pts[0].distance_to(lc) < 90.0 or pts[-1].distance_to(lc) < 90.0):
+			return  # kävelysilta linnasaarelle on 2000-luvulta; Linnansillan jalkakäytävät ovat _build_linnansillassa
 	var total := 0.0
 	for i in pts.size() - 1:
 		total += pts[i].distance_to(pts[i + 1])
@@ -860,7 +866,7 @@ func _bridge(pts: PackedVector2Array, half: float, car: bool) -> void:
 	var body := StaticBody3D.new()
 	add_child(body)
 	var deck_col := Color(0.6, 0.6, 0.58)
-	# Linnansilta 1991 kuvassa: leveä umpinainen vaaleanharmaa betonikaide ja korkeat valopylväät.
+	# Muut autosillat: umpinainen vaaleanharmaa betonikaide (Linnansillan kaide kuvista: _build_linnansilta).
 	var rail_col := Color(0.72, 0.72, 0.7) if car else Color(0.45, 0.32, 0.22)
 	var rail_w := 0.4 if car else 0.12
 	var at := 0.0
@@ -928,6 +934,419 @@ func _bridge(pts: PackedVector2Array, half: float, car: bool) -> void:
 			var ph := (y0 + y1) / 2.0 - bottom
 			B.mesh(self, B.boxm(Vector3(half * 2.0, ph, 1.2)), Vector3(m.x, bottom + ph / 2.0, m.y), Color(0.55, 0.55, 0.53),
 				Vector3(0, rad_to_deg(atan2(dir.x, dir.z)), 0))
+
+
+## Linnansilta eli Ämmäkosken silta (Ahontie linnasaaren yli) 90-luvun asussa. Esikuvat Wikimedia Commonsista:
+## Kajaanin linna 1985 (HK19950323-4748, tervavene), Kajaani_Castle_ruins_-_panoramio (2004), Kajaani_Castle_4 (2010,
+## sillan alta), Kajaani_Castle_Ruins_Finland (2013, joelta), The_castle_ruins_of_Kajaani (2014) ja
+## Ämmäkoski_Bridge_Kajaani_20210421_01/02. Mitat laserkeilauksesta (MML 2011 ja 2016, ruutu Q5223C3): kannen pinta
+## pohjoispäässä 136,3 m, saaren kohdalla 135,5 m ja etelärannalla 135,2 m (tie jatkuu samassa tasossa, joten kansi
+## jatkuu 8 m rantatörmän yli); kaiteet noin ±4,6 m tien keskiviivasta; linnan itätornin yläreuna noin 2 m kantta ylempänä.
+## - Pilarit: koko sillan levyiset seinämät hakatusta vaalean punertavasta graniitista (lohkot noin 0,9 × 0,5 m),
+##   puoliympyräpäät, 2,5 m paksut, betonipalkki päällä; joessa kaksi saaren kummallakin puolella (joelta 2013) ja
+##   saarella kaksi graniittista tukiseinää linnan sisäpihan päädyissä (2010 kuva sillan alta). Maatuet betonia.
+## - Kansi: ohut betonilaatta teräspalkkien päällä (2021; 1985 kuvassa tumma palkki vaalean reunapalkin alla).
+## - Kaide: betoninen reunapalkki, betonipylväät 3,5 m välein ja niiden välissä siniset teräspinnakaiteet (2004 ja
+##   2010). Päätös: aiempi "umpinainen vaaleanharmaa betonikaide (1991 kuva)" hylättiin: lähdekuvaa ei löytynyt, ja jo
+##   1985 kuvassa (HK19950323-4748, suurennettu) kaide on läpinäkyvä pinnakaide pylväineen, joten 90-luvun asu on
+##   2004 ja 2010 kuvien kaltainen. 2021 harmaa teräskaide on myöhempi.
+## - Jalkakäytävät ajoradan kummallakin puolella reunakivin (OSM:n jalkakäytävät ±4 m tiestä jäävät pois).
+## - Korkeat valopylväät yhdellä reunalla (1985, 2004). Portaat länsireunalta saaren eteläiselle nurmelle: pelin kulku
+##   saarelle (kävelysilta on 2000-luvulta); portaiden paikka on oletus, kuvaa 90-luvun portaista ei ole.
+const LS_HALF := 4.95  # kannen puolileveys reunapalkin ulkopintaan
+const LS_ROAD := 3.3  # ajoradan puolileveys; jalkakäytävä reunakivineen kummallakin puolella
+const LS_BEAM := 0.42  # reunapalkin leveys
+const LS_DEPTH := 1.15  # kannen pinnasta teräspalkkien alapintaan
+const LS_PIERS := [34.0, 55.5, 97.0, 115.0]  # graniittipilarit joessa (m pohjoispäästä)
+const LS_SUPPORTS := [67.4, 81.4]  # graniittiset tukiseinät saarella (linnan sisäpihan päädyt)
+const LS_ABUT := [[3.0, 13.5], [130.5, 138.0]]  # betoniset maatuet
+const LS_LAMPS := [17.0, 52.0, 88.0, 124.0]  # valopylväät länsireunalla
+const LS_EXTEND := 8.0  # kansi jatkuu eteläpäässä OSM-sillan päästä
+const LS_STAIR_V := Vector2(-14.8, -13.2)  # portaiden leveys linnan kehyksen v-välinä (S-muurin eteläpuolella)
+const LS_STAIR_RUN := 9.4  # porrasvarren pituus (tasanteen jälkeen) länteen
+const LS_LANDING := 1.2
+const LS_BLUE := Color(0.26, 0.36, 0.58)  # pinnakaiteet (2004 ja 2010)
+const LS_CONCRETE := Color(0.68, 0.68, 0.66)
+var _ls_built := false
+var _ls_a := Vector2.ZERO  # pohjoispää
+var _ls_d := Vector2.ZERO  # suunta etelään
+var _ls_n := Vector2.ZERO  # itään
+var _ls_len := 0.0
+var _ls_knots: Array = []  # [[t, kannen pinnan korkeus]]
+var _ls_gap := Vector2.ZERO  # länsikaiteen aukko portaille (t-väli)
+
+
+func _ls_top(t: float) -> float:
+	if t <= float(_ls_knots[0][0]):
+		return _ls_knots[0][1]
+	for i in _ls_knots.size() - 1:
+		var k1: Array = _ls_knots[i + 1]
+		if t <= float(k1[0]):
+			var k0: Array = _ls_knots[i]
+			return lerpf(k0[1], k1[1], (t - float(k0[0])) / (float(k1[0]) - float(k0[0])))
+	return _ls_knots[-1][1]
+
+
+## Sillan kehyksestä maailmaan: t m pohjoispäästä, s m keskiviivasta itään (+) tai länteen (-), dy kannen pinnasta.
+func _ls_pt(t: float, s: float, dy := 0.0) -> Vector3:
+	var q := _ls_a + _ls_d * t + _ls_n * s
+	return Vector3(q.x, _ls_top(t) + dy, q.y)
+
+
+## Maailmasta sillan kehykseen: Vector2(t, s).
+func _ls_ts(p: Vector2) -> Vector2:
+	return Vector2((p - _ls_a).dot(_ls_d), (p - _ls_a).dot(_ls_n))
+
+
+## Kannen suuntainen laatikko: t-väli, s-väli ja korkeusväli kannen pinnasta (kallistuu kannen mukana).
+## Palauttaa [Transform3D, koko]; paikallinen X = itään, Z = etelään.
+func _ls_box(t0: float, t1: float, s0: float, s1: float, y0: float, y1: float) -> Array:
+	var p0 := _ls_pt(t0, (s0 + s1) / 2.0, (y0 + y1) / 2.0)
+	var p1 := _ls_pt(t1, (s0 + s1) / 2.0, (y0 + y1) / 2.0)
+	var z := (p1 - p0).normalized()
+	var x := Vector3(_ls_n.x, 0, _ls_n.y)
+	return [Transform3D(Basis(x, z.cross(x), z), (p0 + p1) / 2.0), Vector3(s1 - s0, y1 - y0, p0.distance_to(p1))]
+
+
+## Vaakasuora laatikko sillan suunnassa (pilarit, portaat): keskipiste maailmassa, koko (s, y, t).
+func _ls_flat(c: Vector3, size: Vector3) -> Array:
+	return [Transform3D(Basis(Vector3(_ls_n.x, 0, _ls_n.y), Vector3.UP, Vector3(_ls_d.x, 0, _ls_d.y)), c), size]
+
+
+## Linnan kehyksen v (s-reunalla) sillan t:ksi.
+func _ls_t_at_v(v: float, s: float) -> float:
+	var base := (_ls_a + _ls_n * s - LINNA_C).dot(LINNA_AY)
+	return (v - base) / _ls_d.dot(LINNA_AY)
+
+
+func _build_linnansilta(pts: PackedVector2Array) -> void:
+	var a := pts[0]
+	var e := pts[-1]
+	if a.y > e.y:
+		var tmp := a
+		a = e
+		e = tmp
+	_ls_built = true
+	_ls_a = a
+	_ls_d = (e - a).normalized()
+	_ls_n = _ls_d.orthogonal()
+	_ls_len = a.distance_to(e) + LS_EXTEND
+	var ee := a + _ls_d * _ls_len
+	_ls_knots = [[0.0, h(a.x, a.y) + 0.08], [30.0, 135.82], [77.0, 135.52], [_ls_len, h(ee.x, ee.y) + 0.08]]
+	var g0 := _ls_t_at_v(LS_STAIR_V.y, -LS_HALF)
+	var g1 := _ls_t_at_v(LS_STAIR_V.x, -LS_HALF)
+	_ls_gap = Vector2(minf(g0, g1), maxf(g0, g1))
+	var root := Node3D.new()
+	root.name = "Linnansilta"
+	add_child(root)
+	var body := StaticBody3D.new()
+	root.add_child(body)
+	var sts := {}
+	var add := func(key: String, bx: Array) -> void:
+		if not sts.has(key):
+			var s := SurfaceTool.new()
+			s.begin(Mesh.PRIMITIVE_TRIANGLES)
+			sts[key] = s
+		_lk_box(sts[key], bx[0], bx[1], Color.WHITE)
+	var collide := func(bx: Array) -> void:
+		var cs := B.box_shape(bx[1])
+		cs.transform = bx[0]
+		body.add_child(cs)
+	# Kansi paloina (enintään 7 m) taitekohtien ja portaiden aukon välillä.
+	var cuts: Array[float] = [0.0, 30.0, 77.0, _ls_gap.x, _ls_gap.y, _ls_len]
+	cuts.sort()
+	var ts: Array[float] = []
+	for i in cuts.size() - 1:
+		var n := ceili((cuts[i + 1] - cuts[i]) / 7.0)
+		for k in n:
+			ts.append(lerpf(cuts[i], cuts[i + 1], float(k) / n))
+	ts.append(_ls_len)
+	for i in ts.size() - 1:
+		var t0 := ts[i]
+		var t1 := ts[i + 1]
+		if t1 - t0 < 0.01:
+			continue
+		var in_gap := t0 >= _ls_gap.x - 0.01 and t1 <= _ls_gap.y + 0.01
+		add.call("deck", _ls_box(t0, t1, -LS_HALF, LS_HALF, -0.34, -0.04))
+		add.call("asphalt", _ls_box(t0, t1, -LS_ROAD, LS_ROAD, -0.04, 0.0))
+		for sd: float in [-1.0, 1.0]:
+			var w0 := LS_ROAD
+			var w1 := LS_HALF - LS_BEAM
+			add.call("walk", _ls_box(t0, t1, minf(sd * w0, sd * w1), maxf(sd * w0, sd * w1), -0.04, 0.15))
+			add.call("kerb", _ls_box(t0, t1, minf(sd * w0, sd * (w0 + 0.16)), maxf(sd * w0, sd * (w0 + 0.16)), -0.04, 0.165))
+			# Reunapalkki: alas kannen reunaksi ja jalkakäytävää 0,2 m ylemmäs (aukon kohdalla jalkakäytävän tasoon).
+			var top := 0.15 if in_gap and sd < 0.0 else 0.38
+			add.call("beam", _ls_box(t0, t1, minf(sd * (LS_HALF - LS_BEAM), sd * LS_HALF), maxf(sd * (LS_HALF - LS_BEAM), sd * LS_HALF), -0.78, top))
+			# Teräspalkit kannen alla (reunimmaiset näkyvät reunapalkin alta).
+			for gs: float in [1.3, 3.75]:
+				add.call("steel", _ls_box(t0, t1, sd * gs - 0.2, sd * gs + 0.2, -LS_DEPTH, -0.34))
+			# Jalkakäytävän korotus ja kaide törmäyksenä (aukossa ei kaidetta).
+			collide.call(_ls_box(t0, t1, minf(sd * w0, sd * LS_HALF), maxf(sd * w0, sd * LS_HALF), -0.2, 0.15))
+			if not (in_gap and sd < 0.0):
+				collide.call(_ls_box(t0, t1, minf(sd * (LS_HALF - LS_BEAM), sd * LS_HALF), maxf(sd * (LS_HALF - LS_BEAM), sd * LS_HALF), 0.0, 1.35))
+		collide.call(_ls_box(t0, t1, -LS_HALF, LS_HALF, -0.5, 0.0))
+	# Autot ja kävely: kannen pinta taitekohtien välisinä suorina (drive_y, on_bridge).
+	for i in _ls_knots.size() - 1:
+		_bridges.append([_ls_pt(_ls_knots[i][0], 0.0), _ls_pt(_ls_knots[i + 1][0], 0.0), LS_HALF])
+	# Kaide: betonipylväät 3,5 m välein, välissä siniset pinnakaiteet (ylä-, väli- ja alajohde, pinnat 0,11 m välein).
+	var bars: Array[Transform3D] = []
+	for sd: float in [-1.0, 1.0]:
+		var posts: Array[float] = []
+		var t := 0.4
+		while t < _ls_len - 0.3:
+			if sd > 0.0 or t < _ls_gap.x - 0.5 or t > _ls_gap.y + 0.5:
+				posts.append(t)
+			t += 3.5
+		if sd < 0.0:
+			posts.append(_ls_gap.x - 0.18)
+			posts.append(_ls_gap.y + 0.18)
+			posts.sort()
+		var rs := sd * (LS_HALF - LS_BEAM / 2.0)
+		for k in posts.size():
+			var pt := posts[k]
+			add.call("beam", _ls_box(pt - 0.17, pt + 0.17, rs - 0.17, rs + 0.17, 0.38, 1.3))
+			if k == posts.size() - 1:
+				break
+			var q0 := pt + 0.17
+			var q1 := posts[k + 1] - 0.17
+			if q1 - q0 < 0.3 or (sd < 0.0 and q0 >= _ls_gap.x - 0.4 and q1 <= _ls_gap.y + 0.4):
+				continue
+			for ry: Vector2 in [Vector2(1.13, 1.19), Vector2(0.76, 0.8), Vector2(0.44, 0.48)]:
+				add.call("blue", _ls_box(q0, q1, rs - 0.03, rs + 0.03, ry.x, ry.y))
+			var nb := int((q1 - q0) / 0.11)
+			for b in nb:
+				var bt := q0 + (b + 0.5) * (q1 - q0) / nb
+				bars.append(Transform3D(Basis.IDENTITY, _ls_pt(bt, rs, 0.81)))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = B.boxm(Vector3(0.02, 0.66, 0.02))
+	mm.instance_count = bars.size()
+	for i in bars.size():
+		mm.set_instance_transform(i, bars[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = B.mat(LS_BLUE)
+	root.add_child(mmi)
+	# Valopylväät länsireunalla, puomi ajoradalle päin.
+	for lt: float in LS_LAMPS:
+		if lt > _ls_gap.x - 1.5 and lt < _ls_gap.y + 1.5:
+			continue
+		_boom_lamp(root, _ls_pt(lt, -(LS_HALF - LS_BEAM / 2.0), 0.38), Vector3(_ls_n.x, 0, _ls_n.y), 10.0)
+	# Graniittipilarit joessa: seinämä koko kannen levyinen, puoliympyräpäät ja betonipalkki päällä.
+	var granite := SurfaceTool.new()
+	granite.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for pt: float in LS_PIERS:
+		var c := _ls_a + _ls_d * pt
+		var bottom := h(c.x, c.y) - 0.6
+		var cap_y := _ls_top(pt) - LS_DEPTH
+		var sh: Array = _ls_stadium(c, _ls_n, LS_HALF, 1.25)
+		_lk_prism(granite, sh[0], sh[1], bottom, cap_y - 0.45, Color.WHITE)
+		var ch: Array = _ls_stadium(c, _ls_n, LS_HALF, 1.4)
+		if not sts.has("cap"):
+			var cs := SurfaceTool.new()
+			cs.begin(Mesh.PRIMITIVE_TRIANGLES)
+			sts["cap"] = cs
+		_lk_prism(sts["cap"], ch[0], ch[1], cap_y - 0.45, cap_y, Color.WHITE)
+	# Tukiseinät saarella: samaa graniittia, maasta palkkien alle, törmäyksellä.
+	for pt: float in LS_SUPPORTS:
+		var c := _ls_a + _ls_d * pt
+		var g := INF
+		for s: float in [-LS_HALF, 0.0, LS_HALF]:
+			var q := c + _ls_n * s
+			g = minf(g, h(q.x, q.y))
+		var top := _ls_top(pt) - LS_DEPTH
+		var bx := _ls_flat(Vector3(c.x, (g - 0.4 + top - 0.3) / 2.0, c.y), Vector3(LS_HALF * 2.0 + 0.5, top - 0.3 - (g - 0.4), 1.4))
+		_lk_box(granite, bx[0], bx[1], Color.WHITE)
+		collide.call(bx)
+		add.call("beam", _ls_flat(Vector3(c.x, top - 0.15, c.y), Vector3(LS_HALF * 2.0 + 0.7, 0.3, 1.6)))
+	var gmi := MeshInstance3D.new()
+	gmi.mesh = granite.commit()
+	gmi.material_override = B.shader_mat("res://shaders/linna_kivi.gdshader", {"stone_a": Color(0.78, 0.7, 0.63), "stone_b": Color(0.72, 0.63, 0.57),
+		"stone_c": Color(0.7, 0.64, 0.6), "b_share": 0.45, "c_share": 0.2, "mortar": Color(0.6, 0.56, 0.52), "row_h": 0.5, "stone_len": 0.9,
+		"irregular": 0.0, "joint_w": 0.016, "tone_var": 0.06, "rim": 0.07, "use_vcol": false})
+	root.add_child(gmi)
+	# Betoniset maatuet päissä (maan sisään upotettuina).
+	for ab: Array in LS_ABUT:
+		var tm := (float(ab[0]) + float(ab[1])) / 2.0
+		var c := _ls_a + _ls_d * tm
+		var g := INF
+		for tt: float in [float(ab[0]), tm, float(ab[1])]:
+			var q := _ls_a + _ls_d * tt
+			g = minf(g, h(q.x, q.y))
+		var top := minf(_ls_top(float(ab[0])), _ls_top(float(ab[1]))) - 0.34
+		add.call("abut", _ls_flat(Vector3(c.x, (g - 1.0 + top) / 2.0, c.y), Vector3(LS_HALF * 2.0 + 0.6, top - g + 1.0, float(ab[1]) - float(ab[0]))))
+	# Portaat: tasanne kaiteen aukosta ja porrasvarsi länteen (kohtisuoraan siltaa vastaan) nurmelle.
+	var d3 := Vector3(_ls_d.x, 0, _ls_d.y)
+	var gm := (_ls_gap.x + _ls_gap.y) / 2.0
+	var gw := _ls_gap.y - _ls_gap.x
+	var y_land := _ls_top(gm) + 0.15
+	var s_start := -LS_HALF - LS_LANDING
+	var s_end := s_start - LS_STAIR_RUN
+	var bot := _ls_a + _ls_d * gm + _ls_n * (s_end - 0.5)
+	var y_ground := h(bot.x, bot.y)
+	var land_c := _ls_a + _ls_d * gm + _ls_n * ((s_start - LS_HALF + 0.1) / 2.0)
+	var land := _ls_flat(Vector3(land_c.x, y_land - 0.15, land_c.y), Vector3(LS_LANDING + 0.1, 0.3, gw))
+	add.call("stair", land)
+	collide.call(land)
+	var nsteps := ceili((y_land - y_ground) / 0.18)
+	var rise := (y_land - y_ground) / nsteps
+	var tread := LS_STAIR_RUN / nsteps
+	for k in nsteps:
+		var s_mid := s_start - (k + 0.5) * tread
+		var top := y_land - (k + 1) * rise
+		var sc := _ls_a + _ls_d * gm + _ls_n * s_mid
+		add.call("stair", _ls_flat(Vector3(sc.x, top - 0.3, sc.y), Vector3(tread + 0.02, 0.6, gw)))
+	# Kävely: luiska portaiden kärkien tasossa.
+	var p_top := _ls_a + _ls_d * gm + _ls_n * s_start
+	var p_bot := _ls_a + _ls_d * gm + _ls_n * s_end
+	var A3 := Vector3(p_top.x, y_land, p_top.y)
+	var B3 := Vector3(p_bot.x, y_ground, p_bot.y)
+	var along := (B3 - A3).normalized()
+	var ramp_up := along.cross(d3).normalized()  # Y = Z × X: oikeakätinen, osoittaa ylös
+	var rcs := B.box_shape(Vector3(gw, 0.3, A3.distance_to(B3) + 0.4))
+	rcs.transform = Transform3D(Basis(d3, ramp_up, along), (A3 + B3) / 2.0 - ramp_up * 0.15)
+	body.add_child(rcs)
+	# Tolpat tasanteen alla ja portaiden mustat putkikaiteet kummallakin sivulla.
+	for tt: float in [_ls_gap.x + 0.25, _ls_gap.y - 0.25]:
+		var pc := _ls_a + _ls_d * tt + _ls_n * (s_start + 0.2)
+		var gy := h(pc.x, pc.y)
+		add.call("abut", _ls_flat(Vector3(pc.x, (gy - 0.3 + y_land - 0.3) / 2.0, pc.y), Vector3(0.35, y_land - gy, 0.35)))
+	var black := Color(0.06, 0.06, 0.06)
+	for tt: float in [_ls_gap.x + 0.05, _ls_gap.y - 0.05]:
+		var prev := Vector3.INF
+		var s := -LS_HALF + 0.05
+		var steps2 := ceili((s - s_end) / 1.5)
+		for k in steps2 + 1:
+			var sk := lerpf(s, s_end, float(k) / steps2)
+			var yk := y_land if sk >= s_start else lerpf(y_land, y_ground, (s_start - sk) / LS_STAIR_RUN)
+			var q := _ls_a + _ls_d * tt + _ls_n * sk
+			var top := Vector3(q.x, yk + 1.0, q.y)
+			B.tube(root, Vector3(q.x, yk, q.y), top, 0.025, black)
+			if prev != Vector3.INF:
+				B.tube(root, prev, top, 0.03, black)
+				B.tube(root, prev - Vector3(0, 0.5, 0), top - Vector3(0, 0.5, 0), 0.02, black)
+			prev = top
+		var r0 := _ls_a + _ls_d * tt + _ls_n * (-LS_HALF)
+		var r1 := _ls_a + _ls_d * tt + _ls_n * s_end
+		var ra := Vector3(r0.x, y_land + 0.55, r0.y)
+		var rb := Vector3(r1.x, y_ground + 0.55, r1.y)
+		var rcs2 := B.box_shape(Vector3(0.1, 1.2, ra.distance_to(rb)))
+		var rz := (rb - ra).normalized()
+		var rx := rz.cross(Vector3.UP).normalized()
+		rcs2.transform = Transform3D(Basis(rx, rz.cross(rx), rz), (ra + rb) / 2.0)
+		body.add_child(rcs2)
+	_tree_clear_spots.append([_ls_a + _ls_d * gm + _ls_n * ((s_start + s_end) / 2.0), 7.0])
+	var mats := {
+		"deck": B.mat(Color(0.6, 0.6, 0.58)), "asphalt": _surf_mat("asphalt"), "walk": _surf_mat("walk"), "kerb": _surf_mat("kerb"),
+		"beam": B.mat(LS_CONCRETE), "steel": B.mat(Color(0.36, 0.4, 0.42)), "blue": B.mat(LS_BLUE), "abut": B.mat(Color(0.6, 0.6, 0.57)),
+		"stair": B.mat(Color(0.62, 0.61, 0.58)), "cap": B.mat(LS_CONCRETE),
+	}
+	for key: String in sts:
+		var s: SurfaceTool = sts[key]
+		var mi := MeshInstance3D.new()
+		mi.mesh = s.commit()
+		mi.material_override = mats[key]
+		root.add_child(mi)
+
+
+## Laatikko SurfaceTooliin (normaalit, väri ja UV metreinä), muunnos xf ja koko size (BoxMeshin kärkijärjestys).
+## UV linna_kivi.gdshaderille: pystypinnoilla (vaakasuunta pinnan suuntaan, y), vaakapinnoilla (x, z), joten kivet
+## jatkuvat samansuuntaisten laatikoiden yli.
+var _lk_unit: Array = []
+
+
+func _lk_box(st: SurfaceTool, xf: Transform3D, size: Vector3, col: Color) -> void:
+	if _lk_unit.is_empty():
+		var bm := BoxMesh.new()
+		_lk_unit = bm.get_mesh_arrays()
+	var vs: PackedVector3Array = _lk_unit[Mesh.ARRAY_VERTEX]
+	var ns: PackedVector3Array = _lk_unit[Mesh.ARRAY_NORMAL]
+	var ix: PackedInt32Array = _lk_unit[Mesh.ARRAY_INDEX]
+	st.set_color(col)
+	for i in ix:
+		var nw := (xf.basis * ns[i]).normalized()
+		var pw := xf * (vs[i] * size)
+		st.set_normal(nw)
+		st.set_uv(_lk_uv(pw, nw))
+		st.add_vertex(pw)
+
+
+func _lk_uv(pw: Vector3, nw: Vector3) -> Vector2:
+	if absf(nw.y) > 0.7:
+		return Vector2(pw.x, pw.z)
+	var t := Vector2(-nw.z, nw.x).normalized()
+	return Vector2(pw.x * t.x + pw.z * t.y, pw.y)
+
+
+## Kolmio etupuoli normaalin n suuntaan (Godot: etupinta myötäpäivään katsojasta, eli ristitulo poispäin katsojasta).
+func _lk_tri(st: SurfaceTool, v: Array, nv: Array, uv: Array) -> void:
+	var order := [0, 1, 2]
+	if ((v[1] as Vector3) - v[0]).cross((v[2] as Vector3) - v[0]).dot((nv[0] as Vector3) + nv[1] + nv[2]) > 0.0:
+		order = [0, 2, 1]
+	for k: int in order:
+		st.set_normal(nv[k])
+		st.set_uv(uv[k])
+		st.add_vertex(v[k])
+
+
+func _lk_quad(st: SurfaceTool, v: Array, nv: Array, uv: Array) -> void:
+	_lk_tri(st, [v[0], v[1], v[2]], [nv[0], nv[1], nv[2]], [uv[0], uv[1], uv[2]])
+	_lk_tri(st, [v[0], v[2], v[3]], [nv[0], nv[2], nv[3]], [uv[0], uv[2], uv[3]])
+
+
+## Pystysuora särmiö ääriviivasta (suljettu monikulmio xz:ssä, vastapäivään tai myötäpäivään) korkeuksien yb..yt
+## välille: kyljet pehmein normaalein kaarissa (smooth[i] = kärki i on kaarella) ja UV.x kehän pituutena, kansi
+## keskipisteestä viuhkana.
+func _lk_prism(st: SurfaceTool, outline: PackedVector2Array, smooth: Array, yb: float, yt: float, col: Color) -> void:
+	st.set_color(col)
+	var m := outline.size()
+	var cen := Vector2.ZERO
+	for q in outline:
+		cen += q / m
+	var area := 0.0
+	for i in m:
+		var a := outline[i]
+		var b := outline[(i + 1) % m]
+		area += a.x * b.y - b.x * a.y
+	var sgn := 1.0 if area > 0.0 else -1.0
+	var acc := 0.0
+	var vn := PackedVector2Array()  # kärkien normaalit (kaarilla keskiarvo)
+	for i in m:
+		var e0 := outline[i] - outline[(i + m - 1) % m]
+		var e1 := outline[(i + 1) % m] - outline[i]
+		var n0 := Vector2(e0.y, -e0.x).normalized() * sgn
+		var n1 := Vector2(e1.y, -e1.x).normalized() * sgn
+		vn.append((n0 + n1).normalized())
+	for i in m:
+		var j := (i + 1) % m
+		var a := outline[i]
+		var b := outline[j]
+		var e := b - a
+		var fnv := Vector2(e.y, -e.x).normalized() * sgn
+		var na: Vector2 = vn[i] if smooth[i] else fnv
+		var nb: Vector2 = vn[j] if smooth[j] else fnv
+		var l := e.length()
+		var NA := Vector3(na.x, 0, na.y)
+		var NB := Vector3(nb.x, 0, nb.y)
+		_lk_quad(st, [Vector3(a.x, yb, a.y), Vector3(b.x, yb, b.y), Vector3(b.x, yt, b.y), Vector3(a.x, yt, a.y)], [NA, NB, NB, NA],
+			[Vector2(acc, yb), Vector2(acc + l, yb), Vector2(acc + l, yt), Vector2(acc, yt)])
+		acc += l
+		_lk_tri(st, [Vector3(cen.x, yt, cen.y), Vector3(a.x, yt, a.y), Vector3(b.x, yt, b.y)], [Vector3.UP, Vector3.UP, Vector3.UP],
+			[cen, a, b])
+
+
+## Sillan pilarin ääriviiva: suora osa puolipituudella hl akselin ax suuntaan ja puoliympyräpäät säteellä r.
+func _ls_stadium(c: Vector2, ax: Vector2, hl: float, r: float) -> Array:
+	var pts := PackedVector2Array()
+	var sm: Array = []
+	var side := ax.orthogonal()
+	for e: float in [1.0, -1.0]:
+		for k in 13:
+			var ang := PI * k / 12.0
+			var d := side * cos(ang) * e + ax * sin(ang) * e
+			pts.append(c + ax * hl * e + d * r)
+			sm.append(k > 0 and k < 12)
+	return [pts, sm]
 
 
 # --- Rata ja laiturit --------------------------------------------------------------------------------------------
@@ -4133,84 +4552,436 @@ func _rh_painted_clock(bx: Dictionary, at: Vector3, n: Vector3, r: float) -> voi
 	_rh_hands(bx, at + b * Vector3(0, 0, 0.012), b, 0.24, 0.36, 0.03)
 
 
-## Kajaanin linnan rauniot saarella: harmaat luonnonkivimuurit pohjan reunoilla ja kaksi pyöreää tykkitornia;
-## Linnansilta kulkee raunioiden yli (OSM-silta).
+## Kajaanin linnan rauniot (OSM 711601524) Linnansaarella 90-luvun asussa. Pohjana laserkeilaus (MML 2011 ja 2016,
+## ruutu Q5223C3: muurien ja tornien paikat ja korkeudet 0,5 m ruudukosta linnan kehyksessä) ja ortokuva 2023; asu
+## Wikimedia Commonsin kuvista Kajaani_Castle_1–6 (2010), Kajaani_Castle_Ruins_20210421_01–07, Kajaani_Castle_ruins_-
+## _panoramio (2004), Kajaanin_linna (2003) ja Kajaanin_linna2 (2016), Kajaani_Castle_ruins_-_tower_remains (2018) ja
+## Kajaanin linna 1985 (HK19950323-4744 ja -4748).
+## - Kaksi pyöreää tykkitornia pitkän akselin päissä (pohjapiirros 1729): itätorni ulkohalkaisijaltaan 11 m ja noin
+##   7 m korkea (laser 137–138 m, piha 130,4 m), itäreuna korkeampi; länsitorni 12 m ja noin 5,5 m (laser
+##   135–136,5 m). Rikkonainen yläreuna irtokivin, matala oviaukko vaalealla kivipalkilla, ampuma-aukot ja ylhäällä
+##   ikkuna-aukko (2021_06 ja 2018).
+## - Muurit 3–5 m korkeita ja paksuja; sisällä poikkimuurit kellarihuoneiksi ja holvikaariset aukot (puoliympyrä,
+##   1,2 m leveä). Muurien päällä paksu turve, joka roikkuu reunoilla (ei sillan alla).
+## - Kivi sekaladottua harmaata ja punertavaa graniittia vaalein saumoin (shaders/linna_kivi.gdshader): auringossa
+##   seinän mediaani Color(0.67, 0.62, 0.56), punertavimmat Color(0.75, 0.64, 0.54), harmaimmat Color(0.58, 0.58, 0.57).
+## - Saaren ympäri matala hakatun graniitin laiturimuuri (0,8 m vedestä) ja sillan alla mukulakivipiha (2010).
+## - 90-luku: mustat putkikaiteet ja valkoinen lipputanko (1985); 2010-luvun infotolpat ja harmaat kaiteet puuttuvat.
+## Linnansilta kulkee raunioiden yli (_build_linnansilta): kannen alle jäävät muurit leikataan palkkien alle, ja
+## sillan portaat vievät saaren eteläiselle nurmelle, josta muurien oviaukoista pääsee sisään.
+## Linnan kehys: u pitkää akselia kaakkoon, v koilliseen (sillan pohjoispäätä kohti), origo LINNA_C. Laserin
+## sillankansi on 1,3 m OSM-tiestä länteen, joten kehys on siirretty niin, että muurit ovat oikein siltaan nähden.
+const LINNA_C := Vector2(-279.9, -1030.3)
+const LINNA_AX := Vector2(0.83612, 0.54854)
+const LINNA_AY := Vector2(0.54854, -0.83612)
+## Muurit [u0, v0, u1, v1, paksuus, korkeus maasta, aukot]; aukko [kohta 0..1, leveys, yläreuna, 1 = holvikaari /
+## 0 = suora, alareuna] (korkeudet maasta).
+const LINNA_WALLS := [
+	[-27.6, 12.4, -16.0, 12.4, 1.7, 3.1, [[0.5, 1.2, 2.1, 1, 0.0]]],  # länsiosan pohjoismuuri
+	[-16.0, 12.5, 8.5, 12.8, 1.8, 4.0, [[0.62, 1.0, 1.5, 0, 0.6]]],  # pohjoismuuri sillan ali, ikkuna-aukko
+	[-27.0, 6.0, -27.0, 12.4, 1.6, 3.0, []],
+	# Länsitornin poikkimuuri sivuaa tornin itäkylkeä (laser): tornin oven kohdalla sama aukko kivipalkkeineen.
+	[-22.6, 12.4, -22.6, -10.3, 1.6, 3.3, [[0.28, 1.2, 2.1, 1, 0.0], [0.529, 1.0, 1.95, 0, 0.0], [0.83, 1.2, 2.1, 1, 0.0]]],
+	[-23.3, -2.6, -15.0, -2.6, 1.5, 3.0, [[0.5, 1.2, 2.1, 1, 0.0]]],
+	[-25.5, -10.3, 17.7, -10.3, 2.6, 4.4, [[0.106, 1.2, 2.2, 1, 0.0], [0.66, 1.2, 2.2, 1, 0.0]]],  # etelämuuri, ovet nurmelle
+	[-25.5, -10.3, -27.4, -5.2, 2.0, 4.4, []],
+	[-1.3, 5.0, 15.5, 5.0, 1.6, 4.0, [[0.29, 1.2, 2.1, 1, 0.0], [0.79, 1.2, 2.1, 1, 0.0]]],  # itäosan pitkät muurit
+	[-1.5, -2.8, 15.5, -2.8, 1.6, 4.0, [[0.44, 1.2, 2.1, 1, 0.0]]],
+	[8.5, 12.8, 8.5, -10.3, 1.7, 4.2, [[0.165, 1.2, 2.1, 1, 0.0], [0.51, 1.2, 2.1, 1, 0.0], [0.835, 1.2, 2.1, 1, 0.0]]],
+	[15.5, 12.8, 15.5, -10.3, 1.7, 4.4, [[0.165, 1.2, 2.1, 1, 0.0], [0.51, 1.2, 2.1, 1, 0.0]]],
+	[8.5, 12.8, 19.0, 12.8, 1.8, 5.4, [[0.45, 1.2, 2.1, 1, 0.0]]],  # koillisosan korkea rakennus (laser 6 m)
+	[10.0, 18.0, 21.5, 18.0, 2.0, 5.9, [[0.4, 0.6, 1.6, 0, 1.0]]],
+	[10.0, 12.8, 10.0, 18.0, 2.0, 5.6, []],
+	[21.5, 12.8, 21.5, 18.0, 2.0, 5.6, []],
+	[19.0, 12.8, 21.0, 6.8, 1.8, 4.6, []],  # yhdysmuurit itätorniin
+	[17.7, -10.3, 21.0, -3.8, 1.8, 4.4, []],
+]
+## Tornit [u, v, ulkosäde, paksuus, korkeus, oven suunta (astetta u-akselilta v:hen), itäreunan lisäkorkeus].
+const LINNA_TOWERS := [[-28.6, 0.4, 6.0, 2.2, 5.5, 0.0, 0.0], [23.7, 1.5, 5.6, 2.0, 6.7, 180.0, 0.6]]
+const LINNA_RAILS := [4, 7]  # muurit, joiden päällä mustat putkikaiteet (1985)
+
+
+func _lk_world(u: float, v: float) -> Vector2:
+	return LINNA_C + LINNA_AX * u + LINNA_AY * v
+
+
 func _build_ruins() -> void:
 	var bd := _bld(LINNA_ID)
 	if bd.is_empty():
 		return
-	var pts := _pts(bd.pts)
-	var base := _base_of(pts)
-	var stone := Color(0.5, 0.49, 0.46)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1604
+	var root := Node3D.new()
+	root.name = "LinnanRauniot"
+	add_child(root)
 	var body := StaticBody3D.new()
-	add_child(body)
-	var mesh_st := SurfaceTool.new()
-	mesh_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in pts.size():
-		var a := pts[i]
-		var b := pts[(i + 1) % pts.size()]
-		var seg := a.distance_to(b)
-		var n := maxi(1, int(seg / 1.6))
-		for k in n:
-			var p := a.lerp(b, (k + 0.5) / n)
-			var hh := 1.2 + 1.8 * absf(sin(p.x * 0.37 + p.y * 0.21)) + _rng.randf_range(0.0, 0.6)
-			var yaw := atan2(b.x - a.x, b.y - a.y)
-			var y := h(p.x, p.y)
-			var sz := Vector3(1.6, hh, seg / n + 0.1)
-			var xf := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, y + hh / 2.0 - 0.3, p.y))
-			mesh_st.append_from(B.boxm(sz), 0, xf)
-			var cs := B.box_shape(sz)
-			cs.transform = xf
-			body.add_child(cs)
-	mesh_st.generate_normals()
+	root.add_child(body)
+	var stone := SurfaceTool.new()
+	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var turf := SurfaceTool.new()
+	turf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tops: Array = []
+	for w: Array in LINNA_WALLS:
+		tops.append(_lk_wall(stone, turf, body, rng, _lk_world(w[0], w[1]), _lk_world(w[2], w[3]), w[4], w[5], w[6], true, 1.5))
+	for tw: Array in LINNA_TOWERS:
+		_lk_tower(stone, body, rng, tw)
+	var smi := MeshInstance3D.new()
+	smi.mesh = stone.commit()
+	smi.material_override = B.shader_mat("res://shaders/linna_kivi.gdshader", {})
+	root.add_child(smi)
+	var tmi := MeshInstance3D.new()
+	tmi.mesh = turf.commit()
+	tmi.material_override = B.vcol_srgb_mat()
+	root.add_child(tmi)
+	_lk_quay(root)
+	_lk_cobbles(root)
+	# Mustat putkikaiteet muurien päällä (1985 ja 2003): tolpat 2 m välein, ylä- ja välijohde.
+	var black := Color(0.05, 0.05, 0.05)
+	for wi: int in LINNA_RAILS:
+		var w: Array = LINNA_WALLS[wi]
+		var a := _lk_world(w[0], w[1])
+		var b := _lk_world(w[2], w[3])
+		var wt: Array = tops[wi]
+		var prev := Vector3.INF
+		var n := int(a.distance_to(b) / 2.0)
+		for k in range(1, n):
+			var x := float(k) / n
+			var top := INF
+			for pc: Array in wt:
+				if absf(float(pc[0]) - x * a.distance_to(b)) < 1.0:
+					top = minf(top, pc[1])
+			if top == INF:
+				prev = Vector3.INF
+				continue
+			var q := a.lerp(b, x)
+			var p := Vector3(q.x, top + 0.05, q.y)
+			B.tube(root, p - Vector3(0, 0.2, 0), p + Vector3(0, 1.0, 0), 0.025, black)
+			if prev != Vector3.INF and absf(prev.y - p.y) < 0.6:
+				B.tube(root, prev + Vector3(0, 1.0, 0), p + Vector3(0, 1.0, 0), 0.025, black)
+				B.tube(root, prev + Vector3(0, 0.5, 0), p + Vector3(0, 0.5, 0), 0.02, black)
+			prev = p
+	# Valkoinen lipputanko itäosan huoneessa sillan vieressä (1985) ja Suomen lippu.
+	var fc := _lk_world(2.5, 1.0)
+	var fy := h(fc.x, fc.y)
+	B.mesh(root, B.cyl(0.06, 0.08, 12.0, 8), Vector3(fc.x, fy + 6.0, fc.y), Color(0.95, 0.95, 0.95))
+	var flag := B.mesh(root, B.boxm(Vector3(0.02, 1.1, 1.8)), Vector3(fc.x, fy + 11.3, fc.y + 0.95), Color(0.95, 0.95, 0.97))
+	B.mesh(root, B.boxm(Vector3(0.025, 0.25, 1.8)), flag.position, Color(0.1, 0.25, 0.65))
+	B.mesh(root, B.boxm(Vector3(0.025, 1.1, 0.25)), flag.position + Vector3(0, 0, -0.25), Color(0.1, 0.25, 0.65))
+	# Kyltti sillan kaiteella portaiden vieressä ja kohde sisäpihalla sillan alla (näkyy myös sillalta).
+	if _ls_built:
+		var sp := _ls_pt(_ls_gap.y + 1.1, -(LS_HALF - LS_BEAM / 2.0), 0.38)
+		B.mesh(root, B.cyl(0.04, 0.04, 1.5, 6), sp + Vector3(0, 0.75, 0), Color(0.3, 0.3, 0.3))
+		var plate := B.sign_plate(root, "KAJAANIN LINNA\n1604–1716", Color(0.25, 0.2, 0.15), Color(0.95, 0.9, 0.75), 0.35, 50)
+		plate.position = sp + Vector3(0, 1.95, 0)
+		plate.rotation.y = atan2(_ls_n.x, _ls_n.y)
+	var cp := _lk_world(-6.5, 0.5)
+	spots["linna"] = [Vector3(cp.x, h(cp.x, cp.y), cp.y), "Kajaanin linnan rauniot", 4.5]
+	_tree_clear_spots.append([_lk_world(-8.0, 1.0), 8.0])
+
+
+## Muuri pisteestä a pisteeseen b (maailman xz) paloina (enintään seg m): rikkonainen yläreuna (rag), aukot
+## holvikaarin tai suorina, turve päällä (grass). Kannen alle jäävät palat leikataan palkkien alle (ei turvetta);
+## tornien sisään (paitsi oman, own) ja portaiden kohdalle ei muuria. Palauttaa [[kohta muurilla, yläreuna], ...].
+func _lk_wall(stone: SurfaceTool, turf: SurfaceTool, body: StaticBody3D, rng: RandomNumberGenerator, a: Vector2, b: Vector2,
+		thick: float, hgt: float, openings: Array, grass: bool, seg: float, rag := true, own := Vector2.INF) -> Array:
+	var out: Array = []
+	var L := a.distance_to(b)
+	if L < 0.05:
+		return out
+	var dir := (b - a) / L
+	var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))  # paikallinen Z muurin suuntaan, X paksuus
+	var ops := openings.duplicate()
+	ops.sort_custom(func(p: Array, q: Array) -> bool: return float(p[0]) < float(q[0]))
+	var pieces: Array = []  # [x0, x1, aukko tai []]
+	var x := 0.0
+	for o: Array in ops:
+		var ox0 := float(o[0]) * L - float(o[1]) / 2.0
+		var ox1 := float(o[0]) * L + float(o[1]) / 2.0
+		_lk_split(pieces, x, ox0, seg)
+		var ns := 6 if int(o[3]) == 1 else 1
+		for k in ns:
+			pieces.append([lerpf(ox0, ox1, float(k) / ns), lerpf(ox0, ox1, float(k + 1) / ns), o])
+		x = ox1
+	_lk_split(pieces, x, L, seg)
+	var tint := rng.randf_range(0.82, 0.92)  # varjostimessa vcol_scale 1,12: kivipalkki (1,0) erottuu vaaleana
+	var phase := rng.randf() * 10.0
+	for pc: Array in pieces:
+		var x0: float = pc[0]
+		var x1: float = pc[1]
+		var xm := (x0 + x1) / 2.0
+		var p := a + dir * xm
+		var top_rel := hgt
+		if rag:
+			top_rel += 0.25 * sin(xm * 0.55 + phase) + 0.12 * sin(xm * 1.7 + phase * 2.0) + rng.randf_range(-0.1, 0.1)
+			if rng.randf() < 0.05:
+				top_rel -= rng.randf_range(0.4, 0.8)
+		if _lk_skip(p, own):
+			continue
+		var g := h(p.x, p.y)
+		var top := g + top_rel
+		var under := false
+		if _ls_built:
+			var ts := _ls_ts(p)
+			if ts.x > -1.0 and ts.x < _ls_len + 1.0 and absf(ts.y) < LS_HALF + 0.2 + thick / 2.0:
+				var lim := _ls_top(ts.x) - LS_DEPTH - 0.06
+				if top > lim:
+					top = lim
+					under = true
+		var y0 := g - 0.4
+		var lx := x1 - x0 + 0.03
+		var col := Color(tint * rng.randf_range(0.96, 1.05), tint, tint * rng.randf_range(0.94, 1.02))
+		var parts: Array = []  # [alareuna, yläreuna, törmäyksen alareuna]
+		var o: Array = pc[2]
+		if o.is_empty():
+			parts.append([y0, top, y0])
+		else:
+			var o_top := g + float(o[2])
+			var o_bot := g + float(o[4])
+			if int(o[3]) == 1:
+				var r := float(o[1]) / 2.0
+				var xs := xm - float(o[0]) * L
+				o_top = g + float(o[2]) - r + sqrt(maxf(r * r - xs * xs, 0.0))
+			if float(o[4]) > 0.0:
+				parts.append([y0, o_bot, y0])
+			if not under and top < o_top + 0.35:
+				top = o_top + 0.35
+			if top > o_top + 0.05:
+				parts.append([o_top, top, maxf(o_top, g + 2.05)])
+			if int(o[3]) == 0 and float(o[4]) <= 0.0:
+				# Suoran oviaukon kivipalkki (vaalea, aukkoa leveämpi; suoralla aukolla on yksi pala).
+				var lc := a + dir * float(o[0]) * L
+				_lk_box(stone, Transform3D(basis, Vector3(lc.x, o_top + 0.15, lc.y)), Vector3(thick + 0.06, 0.3, float(o[1]) + 0.5), Color(1.0, 0.97, 0.92))
+		for pt: Array in parts:
+			var yb: float = pt[0]
+			var yt: float = pt[1]
+			if yt - yb < 0.05:
+				continue
+			var xf := Transform3D(basis, Vector3(p.x, (yb + yt) / 2.0, p.y))
+			_lk_box(stone, xf, Vector3(thick, yt - yb, lx), col)
+			var cb: float = pt[2]
+			if yt - cb > 0.1:
+				var cs := B.box_shape(Vector3(thick, yt - cb, lx))
+				cs.transform = Transform3D(basis, Vector3(p.x, (cb + yt) / 2.0, p.y))
+				body.add_child(cs)
+		out.append([xm, top])
+		if grass and not under:
+			var gc := Color(rng.randf_range(0.22, 0.29), rng.randf_range(0.31, 0.38), rng.randf_range(0.11, 0.15))
+			if rng.randf() < 0.12:
+				gc = Color(0.42, 0.4, 0.24)
+			_lk_box(turf, Transform3D(basis, Vector3(p.x, top - 0.04, p.y)), Vector3(thick + 0.3, 0.3, lx + 0.06), gc)
+	return out
+
+
+func _lk_split(pieces: Array, x0: float, x1: float, seg: float) -> void:
+	if x1 - x0 < 0.02:
+		return
+	var n := maxi(1, ceili((x1 - x0) / seg))
+	for k in n:
+		pieces.append([lerpf(x0, x1, float(k) / n), lerpf(x0, x1, float(k + 1) / n), []])
+
+
+## Ei muuria tornien sisällä (paitsi tornin omat palat) eikä sillan portaiden kohdalla.
+func _lk_skip(p: Vector2, own: Vector2) -> bool:
+	for tw: Array in LINNA_TOWERS:
+		var c := _lk_world(tw[0], tw[1])
+		if c.distance_to(own) > 0.1 and p.distance_to(c) < float(tw[2]) - 0.25:
+			return true
+	if _ls_built:
+		var ts := _ls_ts(p)
+		if ts.x > _ls_gap.x - 1.0 and ts.x < _ls_gap.y + 1.0 and ts.y < -LS_HALF + 0.2 and ts.y > -LS_HALF - LS_LANDING - LS_STAIR_RUN - 1.5:
+			return true
+	return false
+
+
+## Pyöreä tykkitorni kehän sektoreina (pyöreä ulko- ja sisäpinta): oviaukko kivipalkkeineen, ampuma-aukot, ylhäällä
+## ikkuna-aukko, rikkonainen yläreuna ja irtokiviä (hampaat). Törmäys sektoreittain, joten oviaukosta pääsee sisään.
+func _lk_tower(stone: SurfaceTool, body: StaticBody3D, rng: RandomNumberGenerator, tw: Array) -> void:
+	var c := _lk_world(tw[0], tw[1])
+	var R: float = tw[2]
+	var th: float = tw[3]
+	var H: float = tw[4]
+	var r0 := R - th
+	var rm := R - th / 2.0
+	var n := int(round(TAU * R / 1.4))
+	var door := deg_to_rad(float(tw[5]))
+	var win := door + deg_to_rad(35.0)
+	var embr := [door + deg_to_rad(95.0), door + deg_to_rad(150.0), door - deg_to_rad(100.0)]
+	var close := func(x: float, y: float) -> bool: return absf(wrapf(x - y, -PI, PI)) < PI / n
+	var tint := rng.randf_range(0.82, 0.9)
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var am := (a0 + a1) / 2.0
+		var dm := LINNA_AX * cos(am) + LINNA_AY * sin(am)
+		var pm := c + dm * rm
+		var g := h(pm.x, pm.y)
+		var y0 := g - 0.4
+		var hh := H + float(tw[6]) * cos(am) + rng.randf_range(-0.6, 0.1)
+		var col := Color(tint * rng.randf_range(0.96, 1.05), tint, tint * rng.randf_range(0.94, 1.02))
+		var ha := 0.0
+		var o_top := 0.0
+		var o_bot := 0.0
+		var is_door: bool = close.call(am, door)
+		if is_door:
+			hh = maxf(hh, H - 0.2)
+			ha = 0.5 / rm
+			o_top = 1.95
+		elif close.call(am, win):
+			hh = maxf(hh, H + float(tw[6]) * cos(am))
+			ha = 0.4 / rm
+			o_top = hh - 0.5
+			o_bot = hh - 1.5
+		else:
+			for e: float in embr:
+				if close.call(am, e):
+					ha = 0.225 / rm
+					o_top = 1.5
+					o_bot = 1.1
+		if ha == 0.0:
+			_lk_ring(stone, body, c, r0, R, a0, a1, y0, g + hh, y0, col)
+		else:
+			_lk_ring(stone, body, c, r0, R, a0, am - ha, y0, g + hh, y0, col)
+			_lk_ring(stone, body, c, r0, R, am + ha, a1, y0, g + hh, y0, col)
+			if o_bot > 0.0:
+				_lk_ring(stone, body, c, r0, R, am - ha, am + ha, y0, g + o_bot, y0, col)
+			_lk_ring(stone, body, c, r0, R, am - ha, am + ha, g + o_top, g + hh, maxf(g + o_top, g + 2.05), col)
+			if is_door:
+				# Oviaukon vaalea kivipalkki (2021_06 ja 2018).
+				var tm := -LINNA_AX * sin(am) + LINNA_AY * cos(am)
+				_lk_box(stone, Transform3D(Basis(Vector3.UP, atan2(tm.x, tm.y)), Vector3(pm.x, g + o_top + 0.15, pm.y)),
+					Vector3(th + 0.06, 0.3, 2.0 * ha * rm + 0.5), Color(1.0, 0.97, 0.92))
+		# Irtokiviä yläreunalla (hammastus).
+		if rng.randf() < 0.45:
+			var aq := am + rng.randf_range(-0.6, 0.6) * PI / n
+			var q := c + (LINNA_AX * cos(aq) + LINNA_AY * sin(aq)) * (rm + rng.randf_range(-0.4, 0.4))
+			var sz := Vector3(rng.randf_range(0.45, 0.8), rng.randf_range(0.3, 0.6), rng.randf_range(0.45, 0.8))
+			_lk_box(stone, Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(q.x, g + hh + sz.y / 2.0 - 0.05, q.y)), sz, Color(0.88, 0.86, 0.84))
+
+
+## Tornin kehän sektori kulmien a0..a1 (linnan kehyksessä u-akselilta) ja säteiden r0..r1 välillä korkeuksille yb..yt:
+## kyljet pehmein normaalein ja UV.x kaaren pituutena (kivet jatkuvat kaarella); törmäys jänteen suuntaisena
+## laatikkona korkeudesta cb ylöspäin.
+func _lk_ring(st: SurfaceTool, body: StaticBody3D, c: Vector2, r0: float, r1: float, a0: float, a1: float, yb: float, yt: float,
+		cb: float, col: Color) -> void:
+	if yt - yb < 0.05 or a1 - a0 < 0.001:
+		return
+	st.set_color(col)
+	var m := maxi(1, ceili((a1 - a0) * r1 / 0.7))
+	var U := Vector3.UP
+	for k in m:
+		var b0 := lerpf(a0, a1, float(k) / m)
+		var b1 := lerpf(a0, a1, float(k + 1) / m)
+		var d0 := LINNA_AX * cos(b0) + LINNA_AY * sin(b0)
+		var d1 := LINNA_AX * cos(b1) + LINNA_AY * sin(b1)
+		for side: int in [0, 1]:
+			var r := r1 if side == 0 else r0
+			var sg := 1.0 if side == 0 else -1.0
+			var p0 := c + d0 * r
+			var p1 := c + d1 * r
+			var N0 := Vector3(d0.x, 0, d0.y) * sg
+			var N1 := Vector3(d1.x, 0, d1.y) * sg
+			_lk_quad(st, [Vector3(p0.x, yb, p0.y), Vector3(p1.x, yb, p1.y), Vector3(p1.x, yt, p1.y), Vector3(p0.x, yt, p0.y)], [N0, N1, N1, N0],
+				[Vector2(r * b0, yb), Vector2(r * b1, yb), Vector2(r * b1, yt), Vector2(r * b0, yt)])
+		var o0 := c + d0 * r1
+		var o1 := c + d1 * r1
+		var i0 := c + d0 * r0
+		var i1 := c + d1 * r0
+		_lk_quad(st, [Vector3(o0.x, yt, o0.y), Vector3(o1.x, yt, o1.y), Vector3(i1.x, yt, i1.y), Vector3(i0.x, yt, i0.y)], [U, U, U, U], [o0, o1, i1, i0])
+	# Päätypinnat (näkyvät aukkojen reunoissa ja matalamman naapurin kohdalla).
+	for e: int in [0, 1]:
+		var a := a0 if e == 0 else a1
+		var d := LINNA_AX * cos(a) + LINNA_AY * sin(a)
+		var tg := -LINNA_AX * sin(a) + LINNA_AY * cos(a)
+		var N := Vector3(tg.x, 0, tg.y) * (-1.0 if e == 0 else 1.0)
+		var v: Array = []
+		for q: Vector3 in [Vector3(r0, yb, 0), Vector3(r1, yb, 0), Vector3(r1, yt, 0), Vector3(r0, yt, 0)]:
+			var pp := c + d * q.x
+			v.append(Vector3(pp.x, q.y, pp.y))
+		_lk_quad(st, v, [N, N, N, N], [_lk_uv(v[0], N), _lk_uv(v[1], N), _lk_uv(v[2], N), _lk_uv(v[3], N)])
+	if yt - cb > 0.1:
+		var am := (a0 + a1) / 2.0
+		var dm := LINNA_AX * cos(am) + LINNA_AY * sin(am)
+		var tm := -LINNA_AX * sin(am) + LINNA_AY * cos(am)
+		var pc := c + dm * (r0 + r1) / 2.0 * cos((a1 - a0) / 2.0)
+		var cs := B.box_shape(Vector3(r1 - r0, yt - cb, 2.0 * r1 * sin((a1 - a0) / 2.0) + 0.05))
+		cs.transform = Transform3D(Basis(Vector3.UP, atan2(tm.x, tm.y)), Vector3(pc.x, (cb + yt) / 2.0, pc.y))
+		body.add_child(cs)
+
+
+## Hakatun graniitin laiturimuuri saaren ympäri (2004, 2013 ja 2021: tasainen, noin 0,8 m vedenpinnasta): rantaviiva
+## säteittäin saaren keskeltä maaston korkeuskäyrästä (vesi + 0,1 m) ja tasoitettuna.
+func _lk_quay(root: Node3D) -> void:
+	var cen := _lk_world(0.0, -2.0)
+	var wq := _lk_world(0.0, 26.0)
+	var wl := water_y(wq.x, wq.y)
+	if wl <= NO_WATER:
+		wl = 129.7
+	var n := 144
+	var rad := PackedFloat32Array()
+	for i in n:
+		var dv := Vector2(cos(TAU * i / n), sin(TAU * i / n))
+		var r := 4.0
+		while r < 80.0:
+			var p := cen + dv * r
+			if is_water(p.x, p.y) or h(p.x, p.y) < wl + 0.1:
+				break
+			r += 0.25
+		rad.append(r)
+	for pass_i in 2:
+		var sm := PackedFloat32Array()
+		for i in n:
+			sm.append((rad[(i + n - 1) % n] + 2.0 * rad[i] + rad[(i + 1) % n]) / 4.0)
+		rad = sm
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top := wl + 0.78
+	var bot := wl - 1.2
+	for i in n:
+		var j := (i + 1) % n
+		var pa := cen + Vector2(cos(TAU * i / n), sin(TAU * i / n)) * (rad[i] - 0.3)
+		var pb := cen + Vector2(cos(TAU * j / n), sin(TAU * j / n)) * (rad[j] - 0.3)
+		var dv := pb - pa
+		var m := (pa + pb) / 2.0
+		_lk_box(st, Transform3D(Basis(Vector3.UP, atan2(dv.x, dv.y)), Vector3(m.x, (top + bot) / 2.0, m.y)), Vector3(1.0, top - bot, dv.length() + 0.08), Color.WHITE)
 	var mi := MeshInstance3D.new()
-	mi.mesh = mesh_st.commit()
-	mi.material_override = B.mat(stone)
-	add_child(mi)
-	# 1985 kuvassa: muurien päällä nurmea, sisällä mustat putkikaiteet ja valkoinen lipputanko.
-	for i in pts.size():
-		var a := pts[i]
-		var b := pts[(i + 1) % pts.size()]
-		var n := maxi(1, int(a.distance_to(b) / 1.6))
-		for k in n:
-			var p := a.lerp(b, (k + 0.5) / n)
-			var hh := 1.2 + 1.8 * absf(sin(p.x * 0.37 + p.y * 0.21))
-			B.mesh(self, B.boxm(Vector3(1.5, 0.12, a.distance_to(b) / n)), Vector3(p.x, h(p.x, p.y) + hh - 0.25, p.y), Color(0.36, 0.5, 0.22),
-				Vector3(0, rad_to_deg(atan2(b.x - a.x, b.y - a.y)), 0))
-		var ia := a.lerp(b, 0.1) + ((_obb(pts).center as Vector2) - a).normalized() * 2.0
-		var ib := a.lerp(b, 0.9) + ((_obb(pts).center as Vector2) - b).normalized() * 2.0
-		var ya := h(ia.x, ia.y)
-		var yb := h(ib.x, ib.y)
-		B.tube(self, Vector3(ia.x, ya + 1.0, ia.y), Vector3(ib.x, yb + 1.0, ib.y), 0.03, Color(0.05, 0.05, 0.05))
-		B.tube(self, Vector3(ia.x, ya, ia.y), Vector3(ia.x, ya + 1.0, ia.y), 0.03, Color(0.05, 0.05, 0.05))
-	var obb := _obb(pts)
-	var fc: Vector2 = obb.center
-	B.mesh(self, B.cyl(0.06, 0.08, 12.0, 8), Vector3(fc.x, h(fc.x, fc.y) + 6.0, fc.y), Color(0.95, 0.95, 0.95))
-	var flag := B.mesh(self, B.boxm(Vector3(0.02, 1.1, 1.8)), Vector3(fc.x, h(fc.x, fc.y) + 11.3, fc.y + 0.95), Color(0.95, 0.95, 0.97))
-	B.mesh(self, B.boxm(Vector3(0.025, 0.25, 1.8)), flag.position, Color(0.1, 0.25, 0.65))
-	B.mesh(self, B.boxm(Vector3(0.025, 1.1, 0.25)), flag.position + Vector3(0, 0, -0.25), Color(0.1, 0.25, 0.65))
-	var ax: Vector2 = obb.ax
-	var sz2: Vector2 = obb.size
-	for s: float in [-0.38, 0.38]:
-		var tp: Vector2 = (obb.center as Vector2) + ax * sz2.x * s
-		var y := h(tp.x, tp.y)
-		_box_at(self, Vector3(0.1, 0.1, 0.1), Vector3(tp.x, y, tp.y), stone, false)
-		B.mesh(self, B.cyl(3.4, 3.8, 3.6, 14), Vector3(tp.x, y + 1.5, tp.y), stone.darkened(0.08))
-		var tb := StaticBody3D.new()
-		tb.position = Vector3(tp.x, y + 1.5, tp.y)
-		var cyl := CylinderShape3D.new()
-		cyl.radius = 3.8
-		cyl.height = 3.6
-		var tcs := CollisionShape3D.new()
-		tcs.shape = cyl
-		tb.add_child(tcs)
-		add_child(tb)
-	var plate := B.sign_plate(self, "KAJAANIN LINNA\n1604–1716", Color(0.25, 0.2, 0.15), Color(0.95, 0.9, 0.75), 0.35, 50)
-	var pc: Vector2 = (obb.center as Vector2) + (obb.ay as Vector2) * (sz2.y / 2.0 + 3.0)
-	plate.position = Vector3(pc.x, h(pc.x, pc.y) + 1.2, pc.y)
-	plate.rotation.y = atan2((obb.ay as Vector2).x, (obb.ay as Vector2).y)
-	B.mesh(self, B.cyl(0.05, 0.05, 1.2, 6), Vector3(pc.x, h(pc.x, pc.y) + 0.5, pc.y), Color(0.3, 0.3, 0.3))
-	spots["linna"] = [Vector3(pc.x, h(pc.x, pc.y), pc.y), "Kajaanin linnan rauniot", 4.0]
+	mi.mesh = st.commit()
+	mi.material_override = B.shader_mat("res://shaders/linna_kivi.gdshader", {"stone_a": Color(0.5, 0.49, 0.47), "stone_b": Color(0.55, 0.53, 0.5),
+		"stone_c": Color(0.44, 0.44, 0.43), "b_share": 0.35, "c_share": 0.25, "mortar": Color(0.34, 0.33, 0.31), "row_h": 0.42,
+		"stone_len": 1.7, "irregular": 0.25, "joint_w": 0.022, "tone_var": 0.08, "rim": 0.1, "use_vcol": false})
+	root.add_child(mi)
+
+
+## Mukulakivipiha sillan alla ja sen itäpuolella (2010: Kajaani_Castle_2, 4 ja 6), maaston mukaan.
+func _lk_cobbles(root: Node3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var u0 := -15.0
+	var v0 := -6.6
+	var step := 0.8
+	var nu := int(23.0 / step)
+	var nv := int(15.0 / step)
+	var at := func(i: int, j: int) -> Vector3:
+		var q := _lk_world(u0 + i * step, v0 + j * step)
+		return Vector3(q.x, h(q.x, q.y) + 0.05, q.y)
+	for j in nv:
+		for i in nu:
+			var p00: Vector3 = at.call(i, j)
+			var p10: Vector3 = at.call(i + 1, j)
+			var p11: Vector3 = at.call(i + 1, j + 1)
+			var p01: Vector3 = at.call(i, j + 1)
+			# Etupinta ylös (Godot: myötäpäivään ylhäältä katsottuna).
+			var tris := [p00, p10, p01, p10, p11, p01] if (p10 - p00).cross(p01 - p00).y < 0.0 else [p00, p01, p10, p10, p01, p11]
+			for v: Vector3 in tris:
+				st.set_uv(Vector2(v.x, v.z))
+				st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = B.shader_mat("res://shaders/linna_kivi.gdshader", {"stone_a": Color(0.47, 0.46, 0.44), "stone_b": Color(0.55, 0.5, 0.45),
+		"stone_c": Color(0.38, 0.38, 0.38), "b_share": 0.35, "c_share": 0.25, "mortar": Color(0.33, 0.31, 0.28), "row_h": 0.2,
+		"stone_len": 0.22, "irregular": 1.0, "joint_w": 0.03, "tone_var": 0.15, "rim": 0.25, "use_vcol": false, "bump": 1.5})
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
 
 
 ## Paperitehtaan piiput ja hallit kartan länsipuolella (näkyvät joen yli ja Linnansillalta), savu nousee.

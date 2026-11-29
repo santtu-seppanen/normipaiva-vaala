@@ -221,6 +221,9 @@ Raatihuone (`_build_raatihuone`) on mitattu käsin ruudun Q5223C3 laserpisteist�
 ja 2011 Funetista `mml/laserkeilaus/2008_latest/2011/`): räystään ulkoreuna 6,0 m ja harja 8,2–8,3 m maasta, lappeet
 n. 25°, katon ääriviiva n. 18,7 x 10,1 m (OSM-pohja 19,6 x 11 m on liian iso), tornin räystäslista 11,0 m (säde n.
 2,3 m) ja lyhty n. 14,7 m. Muodot, ikkunat ja värit Wikimedia Commonsin kuvista (1890-luku ja 2009–2022).
+Kajaanin linnan rauniot ja Linnansilta (`scripts/kajaani.gd` `LINNA_WALLS`, `LINNA_TOWERS`, `_build_linnansilta`) on
+mitattu käsin laserkeilauksesta 2011 ja 2016 (ruutu Q5223C3; muurit, tornit ja sillan kannen korkeus 0,5 m
+maksimikorkeusruudukosta linnan kehyksessä) ja ortokuvasta 2023; ei leivontaa.
 
 ### Hoikankankaan varuskunta (assets/kajaani/varuskunta.json)
 

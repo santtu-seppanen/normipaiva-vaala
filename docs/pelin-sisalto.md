@@ -298,8 +298,13 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   legendaariset paikat, kävely ja kartta sekä Kapteenin Kulma. Kuva jokaisen kamera-ajon puolivälistä (`kuva_NN.png`),
   ilmakuvissa ei usvaa, legendakamerat siirretään irti seinistä.
 - **Kohteet (E):** Kapteenin Kulma ja Kellari (Kirkkokadun ja Kauppakadun kulma; kävellen sisään ja ulos kadulle,
-  sama baari kuin taksireissulla, auki klo 14–2), Kajaanin linnan rauniot (muurit ja kaksi pyöreää tykkitornia,
-  kyltti, muurien päällä nurmea, mustat putkikaiteet ja valkoinen lipputanko kuten 1985 kuvassa), Kajaanin kirkko
+  sama baari kuin taksireissulla, auki klo 14–2), Kajaanin linnan rauniot (laserkeilauksen
+  2011 ja 2016 ja Commons-kuvien 1985–2021 mukaan: kaksi pyöreää tykkitornia, itätorni 11 m ja 7 m, länsitorni 12 m
+  ja 5,5 m, rikkonainen yläreuna, oviaukot vaalein kivipalkein, ampuma- ja ikkuna-aukot; 3–6 m paksut muurit, sisällä
+  poikkimuurit kellarihuoneiksi ja holvikaaret, turve muurien päällä; harmaa ja punertava sekaladottu graniitti
+  (`shaders/linna_kivi.gdshader`); saaren ympäri hakatun graniitin laiturimuuri ja sillan alla mukulakivipiha;
+  mustat putkikaiteet ja valkoinen lipputanko kuten 1985 kuvassa; kyltti sillalla, portaat sillan länsireunalta
+  saaren nurmelle ja etelämuurin ovista sisään), Kajaanin kirkko
   (Ahrenberg 1896, päätytornillinen kolmilaivainen puinen pitkäkirkko; fi.wikipedia, Commons-kuvat 1975, 1994 ja
   nykyinen, Visit Kajaanin kuvat 2022 ja trip.comin matkailijakuvat: valkoinen laudoitus, lohenpunertavan ruskeat
   pilarit ja listat, korkea keskilaiva jyrkin tumman ruskeanharmain katoin ja harjakaiteella, pulpettikattoiset
@@ -339,8 +344,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kapea kerma osa (PEKKA PIETARIN TORI, vihreä markiisi), keltainen 2-kerroksinen Suutari-talo (VAPO, Matto-Pekka,
   kioski-grilli, Suutari-Esko, SUUTARI) ja valkoinen 4-kerroksinen nauhaikkunatalo (INSTRUMENTARIUM). Säästömarketin
   paikka ei selvinnyt. Pois: STS-pankin kattokuutio (pankki liitettiin KOP:hen 90-luvun alussa), parturitolpat ja
-  Wuoren "Hot' spot". Katuvalot ovat 70–80-luvun puomivalaisimia. Linnansillalla umpinainen
-  vaaleanharmaa betonikaide ja korkeat valopylväät (1991 kuva); linnasaaren kävelysilta (2000-luku) puuttuu.
+  Wuoren "Hot' spot". Katuvalot ovat 70–80-luvun puomivalaisimia.  Linnansilta (Commons 1985, 2004,
+  2010, 2013 ja 2021, korkeudet laserista): koko sillan levyiset vaalean punertavat graniittipilarit puoliympyräpäin
+  ja betonipalkein (kaksi joessa saaren kummallakin puolella ja kaksi tukiseinää saarella), ohut kansi teräspalkein,
+  jalkakäytävät molemmin puolin, betoninen reunapalkki, betonipylväät 3,5 m välein ja siniset teräspinnakaiteet
+  (2004 ja 2010; jo 1985 kuvassa pinnakaide, joten aiempi "umpinainen betonikaide, 1991 kuva" hylättiin) ja korkeat
+  valopylväät; linnasaaren kävelysilta (2000-luku) puuttuu.
   Paperitehtaalla korkea betonipiippu ja kapeampi toinen, vaalea voimalarakennus nauhaikkunoin ja punatiilipiippu
   (Lusto 1985).
 - **90-luvun tila:** leivonta (`tools/kartta/kajaani.py`, `DROP_BUILDINGS`) jättää pois Raatikeskuksen ja sen
