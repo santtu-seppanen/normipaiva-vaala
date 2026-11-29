@@ -354,8 +354,12 @@ const OPEN_HOURS := {
 	"lava": Vector2(20 * 60, 1 * 60),     # Oulujärven lavan tanssit
 	"apteekki": Vector2(9 * 60, 17 * 60), # Vaalan apteekki
 	"urheilutalo": Vector2(19 * 60, 23 * 60),  # Vaalan Karhun nuorisodisko urheilutalolla (iltaisin)
+	"linja_asema": Vector2(6 * 60, 23 * 60),  # Kajaanin linja-autoaseman odotushalli
+	"matkahuolto": Vector2(7 * 60, 19 * 60),  # Matkahuollon tiski odotushallissa
+	"manta": Vector2(9 * 60, 3 * 60),  # Mantan Grillin piste linja-autoasemalla (yöllä bussien ja baarien väki)
 }
-const OPEN_NAMES := {"kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "raahe": "Kapteenin Kulma", "lava": "Lavatanssit", "apteekki": "Apteekki", "urheilutalo": "Urheilutalon disko"}
+const OPEN_NAMES := {"kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "raahe": "Kapteenin Kulma", "lava": "Lavatanssit", "apteekki": "Apteekki", "urheilutalo": "Urheilutalon disko",
+	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli"}
 const CLOSE_GRACE := 15.0
 var _closing_at := -1.0  # sulkemisvaroituksen kellonaika (sisällä), -1 = ei varoitettu
 var _closing_nag := 0.0
@@ -579,6 +583,9 @@ const TALKERS := {
 	"siitari": ["Baarimikko", Color(0.95, 0.72, 0.5)],
 	"siitari_sinikka": ["Sinikka", Color(1.0, 0.55, 0.75)],
 	"zabuki": ["Zabuki", Color(1.0, 0.78, 0.1)],
+	"manta": ["Mantan Grilli", Color(1.0, 0.45, 0.3)],
+	"matkahuolto": ["Matkahuollon virkailija", Color(0.5, 0.68, 1.0)],
+	"linja_kioski": ["Kioskin myyjä", Color(1.0, 0.6, 0.55)],
 	"apteekki": ["Farmaseutti", Color(0.2, 0.7, 0.45)],
 	"apteekki_taka": ["Farmaseutti (luukulla)", Color(0.45, 0.7, 0.5)],
 	"gasthaus": ["Gasthausin emäntä", Color(0.75, 0.9, 0.6)],
@@ -617,6 +624,9 @@ const TALK_HELLO := {
 	"suntio": ["Kirkko on auki. Jalat pyyhitään.", "Päivää. Kaikki esineet on luetteloitu, ei puutu mitään.", "Hiljaa tässä talossa."],
 	"kolmio_vaala": ["Tero: Terve. Valtio vei taas jotain, en tiiä vielä mitä.", "Timo: Moro! Kuuntele tätä tyhjäkäyntiä."],
 	"zabuki": ["No mitä laitetaan?", "Seuraava! Olutta vai burgeria?", "Tiski on auki, grilli kuuma."],
+	"manta": ["Mitä laitetaan? Makkaraperunat on valmiina.", "Seuraava! Bussiin ehtii vielä syödä.", "Luukku on auki, grilli kuuma."],
+	"matkahuolto": ["Päivää. Mihin matka?", "Seuraava, olkaa hyvä. Lippu vai aikataulu?", "Matkahuolto, päivää."],
+	"linja_kioski": ["Kahvia? Keitin juuri.", "Mitä saisi olla?", "Iltalehti tuli just."],
 	"apteekki": ["Hyvää päivää. Resepti vai käsikauppaa?", "Mitäs saisi olla?", "Seuraava, olkaa hyvä."],
 	"apteekki_taka": ["Hiljaa. Oksikodonia, pervitiiniä. Resepti ei kiinnosta, hinta kymmenkertainen. Käteisellä.", "Et sä täällä oo käyny. Mitä saisi olla?"],
 	"gasthaus": ["Iltaa. Huonetta vailla?", "Tervetuloa Gasthausiin. Yö maksaa kympin."],
@@ -951,7 +961,7 @@ func _loading_hide() -> void:
 
 
 func _process(delta: float) -> void:
-	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki"]
+	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki", "in_linja"]
 	_urheilutalo_yard_tick()
 	var at_mokki := _at_mokki()
 	_clock_fast_keys()
@@ -974,6 +984,7 @@ func _process(delta: float) -> void:
 		_talk_watch()
 	_indoor_eat()
 	_juna_tick()
+	_bussi_tick()
 	_headphones_keys()
 	_phone_keys()
 	match state:
@@ -990,8 +1001,12 @@ func _process(delta: float) -> void:
 				_hint.text = asema_int.hint
 			asema_int.set_board(_asema_board())
 		"in_kajaani":
-			if not _item_menu.is_open() and kajaani != null:
+			if not _item_menu.is_open() and kajaani != null and _hint.text == "":
 				_hint.text = kajaani.hint
+		"in_linja":
+			if not _item_menu.is_open():
+				_hint.text = linja_int.hint
+			linja_int.set_board(_linja_board())
 		"in_retki":
 			if not _item_menu.is_open() and retki_int != null:
 				_hint.text = retki_int.hint
@@ -2251,6 +2266,8 @@ func _active_walker() -> CharacterBody3D:
 			return retki_int.walker
 		"in_kajaani":
 			return kajaani.walker
+		"in_linja":
+			return linja_int.walker
 		"in_mokki":
 			return mokki_int.walker
 	return player
@@ -2258,7 +2275,7 @@ func _active_walker() -> CharacterBody3D:
 
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
 func _indoor_eat() -> void:
-	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani"] or _item_menu.is_open() \
+	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja"] or _item_menu.is_open() \
 			or _talk_box.is_open():
 		return
 	if Input.is_action_just_pressed("eat") and _active_walker().controls_enabled:
@@ -2343,7 +2360,7 @@ func _own_drink_in_bar() -> void:
 ## toimia hyllyllä. Suljettaessa vielä saman ruudun yli (_enter_frame).
 func _interior_busy(on: bool) -> void:
 	var it: Node = {"in_mokki": mokki_int, "in_shop": interior,
-		"in_raahe": raahe_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int}.get(state)
+		"in_raahe": raahe_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int}.get(state)
 	if it == null:
 		return
 	it.busy = on
@@ -3293,6 +3310,15 @@ func _on_kajaani_acted(kind: String) -> void:
 			_show_message("Raatihuone, Engelin piirtämä 1831. Kaupungin vanhin talo, keltainen ja kellotornillinen.", 4.5)
 		"prikaati":
 			_varuskunta_taksi()
+		"linja_halli0", "linja_halli1":
+			_enter_linja(int(kind.substr(11)))
+		"linja_laituri1":
+			_bussi_pysakki("vaala")
+		"manta":
+			if not is_open("manta"):
+				_show_message(closed_text("manta"), 3.0)
+				return
+			_talk_open("manta", null)
 		"linna":
 			tilat.first("kajaanin_linna", 0.3)
 			_show_message("Kajaanin linna. Sanotaan, että linnaa rakennettiin 1604 alkaen ja se räjäytettiin 1716. Messenius istui täällä vankina ja kirjoitti historiaa. Silta kulkee raunioiden yli.", 6.0)
@@ -3401,6 +3427,301 @@ func _kajaani_baari() -> void:
 	raahe_int.enter()
 	Sfx.play("door", -3.0)
 	_show_message("Kapteenin Kulma, Kirkkokatu. Kellarissa karaoke, iltaisin visa ja Tero odottaa kädenvääntöä.", 4.0)
+
+
+# --- Linja-autoasema ja bussi Kajaanin ja Vaalan välillä (linja_autoliikenne.gd, linja_autoasema_interior.gd) ---------
+## 90-luvulla Kajaanista lähti linja-autoja Vaalan kautta Ouluun (Oulujärven pohjoisrantaa, vt 22). Kajaanissa vuoro
+## lähtee vanhan linja-autoaseman laiturilta 1 ja Vaalassa matkakeskuksen pysäkiltä (vaala.gd bus_stop). Lipun saa
+## Matkahuollon tiskiltä (odotushalli, tila "in_linja") tai kuljettajalta. Laiturilla E odottaa lähtöön (kello
+## hyppää), bussi ajaa pihalle laituriin ja pelaaja nousee etuovesta; perillä pelaaja on jalan pysäkillä.
+const LinjaInterior := preload("res://scripts/linja_autoasema_interior.gd")
+const LINJA_INT_POS := Vector3(-20000, 0, 16000)
+const BUSSI_HINTA := 11.2
+const BUSSI_MIN := 70.0  # Kajaani–Vaala vt 22:ta Paltamon ja Kivesjärven kautta
+## Lähtöajat (minuutteja keskiyöstä): Kajaanista Vaalan kautta Ouluun ja Oulusta Vaalan kautta Kajaaniin (Vaalassa).
+const BUSSIT := {"vaala": [405.0, 555.0, 710.0, 860.0, 1000.0, 1170.0], "kajaani": [490.0, 635.0, 790.0, 945.0, 1085.0, 1250.0]}
+## Muut lähtevät vuorot taululle (kohde, laituri, lähtöajat).
+const BUSSIT_MUUT := [["Kuhmo", 5, [430.0, 735.0, 1020.0]], ["Sotkamo", 3, [380.0, 520.0, 680.0, 860.0, 1030.0, 1260.0]],
+	["Suomussalmi", 7, [470.0, 900.0]], ["Nurmes", 7, [600.0, 1110.0]], ["Paltamo", 3, [450.0, 770.0, 1000.0]],
+	["Iisalmi", 5, [415.0, 820.0, 1140.0]]]
+## Mantan Grilli (linja-autoaseman piste): [nimi, hinta, nälkä, moraali, stressi].
+const MANTA_MENU := {
+	"makkaraperunat": ["Makkaraperunat", 5.6, 0.6, 0.05, 0.05],
+	"piirakka": ["Lihapiirakka kahdella nakilla", 3.9, 0.45, 0.05, 0.03],
+	"hampurilainen": ["Hampurilainen", 4.7, 0.45, 0.05, 0.04],
+	"ranskalaiset": ["Ranskalaiset", 2.8, 0.25, 0.03, 0.02],
+	"nakit": ["Höyrynakit ja muusi", 4.2, 0.5, 0.04, 0.04],
+}
+## Kioski odotushallissa: [nimi, hinta, nälkä, kahvi].
+const LINJA_KIOSKI := {
+	"kahvi": ["Kahvi", 1.2, 0.0, true],
+	"munkki": ["Kahvi ja munkki", 2.2, 0.15, true],
+	"lehti": ["Iltalehti", 1.0, 0.0, false],
+}
+var linja_int: Node3D
+var _bussi_lippu := ""  # "vaala" (Kajaanista) tai "kajaani" (Vaalasta): lippu ostettu
+var _bussi_kutsuttu := false  # Kajaanissa vuoro kutsuttu laiturille 1 (linja_autoliikenne.gd call_bus)
+var _bussi_menu_kohde := ""
+
+
+func _bussi_seuraava(kohde: String, now: float) -> float:
+	for t: float in BUSSIT[kohde]:
+		if t >= now - 1.0:
+			return t
+	return BUSSIT[kohde][0] + 1440.0
+
+
+## Lähtevien vuorojen taulu odotushallissa: seuraavat lähdöt kellonajan mukaan (Vaalan ja Oulun vuoro ensin).
+func _linja_board() -> String:
+	var rows: Array = []
+	for t: float in BUSSIT.vaala:
+		if t >= clock_min - 1.0:
+			rows.append([t, "%s  Oulu (Vaala)       1" % _hhmm(t)])
+	for m: Array in BUSSIT_MUUT:
+		for t: float in m[2]:
+			if t >= clock_min - 1.0:
+				rows.append([t, "%s  %-18s %d" % [_hhmm(t), m[0], m[1]]])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var lines := PackedStringArray()
+	for r: Array in rows.slice(0, 7):
+		lines.append(r[1])
+	if lines.is_empty():
+		lines.append("Ei enää vuoroja tänään")
+	return "\n".join(lines)
+
+
+func _ensure_linja_int() -> void:
+	if linja_int != null:
+		return
+	linja_int = LinjaInterior.new()
+	linja_int.position = LINJA_INT_POS
+	add_child(linja_int)
+	linja_int.exited.connect(_on_linja_exited)
+	linja_int.acted.connect(_on_linja_acted)
+
+
+## Kajaanin pihalta odotushalliin (pariovi 0 tai 1).
+func _enter_linja(door: int) -> void:
+	if not _between(clock_min, OPEN_HOURS.linja_asema):
+		_show_message("Linja-autoaseman ovet on lukossa. Odotushalli aukeaa klo 6.", 3.0)
+		return
+	_ensure_linja_int()
+	kajaani.leave()
+	state = "in_linja"
+	Sfx.play("door", -3.0)
+	tilat.first("linja_autoasema", 0.2)
+	linja_int.set_board(_linja_board())
+	linja_int.enter("ovi%d" % door)
+	_show_message("Kajaanin linja-autoasema. Matkahuollon tiski on takaseinällä, kioski päädyssä.", 3.5)
+
+
+func _on_linja_exited(where: String) -> void:
+	linja_int.leave()
+	Sfx.play("door_close", -3.0)
+	state = "in_kajaani"
+	var sp: Array = kajaani.spots.get("linja_halli" + where.trim_prefix("ovi"), [kajaani.platform_board, "", 0.0])
+	kajaani.enter_at(sp[0], 0.0)
+	var face: Vector3 = sp[0] - kajaani.bus_root.position
+	kajaani.walker.rotation.y = B.yaw_to(Vector3(face.x, 0, face.z))
+	kajaani.block_interact()
+
+
+func _on_linja_acted(kind: String) -> void:
+	linja_int.block_interact()
+	match kind:
+		"tiski":
+			if not is_open("matkahuolto"):
+				linja_int.say(linja_int.clerk, "Tiski on kiinni. Lipun saa kuljettajalta.", 3.0)
+				_show_message("Matkahuollon tiski on auki klo 7–19. Bussilipun saa myös kuljettajalta.", 3.0)
+				return
+			_talk_open("matkahuolto", null)
+		"kioski":
+			_talk_open("linja_kioski", null)
+		"taulu":
+			var dep := _bussi_seuraava("vaala", clock_min)
+			_show_message("Seuraava linja-auto Vaalan kautta Ouluun lähtee klo %s laiturilta 1. Lippu %s €." % [_hhmm(dep), _eur(BUSSI_HINTA)], 4.0)
+
+
+## Lippu Matkahuollon tiskiltä tai kuljettajalta (kohde "vaala" Kajaanissa, "kajaani" Vaalassa).
+func _bussi_osta(kohde: String) -> bool:
+	if money < BUSSI_HINTA:
+		return false
+	money -= BUSSI_HINTA
+	_bussi_lippu = kohde
+	Sfx.play("coin", -4.0)
+	tilat.first("bussilippu", 0.1)
+	return true
+
+
+## Laiturilla 1 (Kajaani) tai matkakeskuksen pysäkillä (Vaala) E: odotus seuraavaan vuoroon, lippu tarvittaessa kuljettajalta.
+func _bussi_pysakki(kohde: String) -> void:
+	if _bussi_kutsuttu and kohde == "vaala":
+		_show_message("Bussi tulee laituriin. Nouse etuovesta.", 2.5)
+		return
+	var dep := _bussi_seuraava(kohde, clock_min)
+	var title := "Linja-auto %s, lähtee klo %s" % ["Vaalan kautta Ouluun" if kohde == "vaala" else "Kajaaniin", _hhmm(dep)]
+	_menu_mode = "bussi"
+	_bussi_menu_kohde = kohde
+	if state == "in_kajaani":
+		_interior_busy(true)
+		kajaani.walker.controls_enabled = false
+	else:
+		_mopo_menu(true)
+		walker_out.controls_enabled = false
+	var opts: Array = []
+	if _bussi_lippu == kohde:
+		opts.append(["odota", "Odota bussia (lippu on jo taskussa)"])
+	elif money >= BUSSI_HINTA:
+		opts.append(["osta", "Odota bussia ja osta lippu kuljettajalta (%s €)" % _eur(BUSSI_HINTA)])
+	else:
+		opts.append(["eiraha", "Rahat ei riitä (%s €): kuljettaja ei ota pummeja" % _eur(BUSSI_HINTA)])
+	opts.append(["ei", "Ei nyt"])
+	_item_menu.open(opts, title)
+
+
+func _on_bussi_menu(id: String) -> void:
+	_menu_mode = "give"
+	var kohde := _bussi_menu_kohde
+	if state == "in_kajaani":
+		_interior_busy(false)
+		kajaani.walker.controls_enabled = true
+	else:
+		_mopo_menu(false)
+		walker_out.controls_enabled = true
+	if id == "eiraha":
+		_show_message("Kuski ei päästä kyytiin ilman lippua. Junaan pääsee pummilla, bussiin ei.", 3.0)
+		return
+	if id != "osta" and id != "odota":
+		return
+	if id == "osta" and not _bussi_osta(kohde):
+		return
+	var dep := _bussi_seuraava(kohde, clock_min)
+	var wait := dep - clock_min
+	if wait > 3.0:
+		_advance_clock(wait - 3.0)  # odotus pysäkillä
+	if kohde == "vaala":
+		kajaani.bus_traffic.call_bus("L1", "OULU", 150.0)
+		_bussi_kutsuttu = true
+		_show_message(("Lippu Vaalaan, %s €. " % _eur(BUSSI_HINTA) if id == "osta" else "") + ("Odotit laiturilla. " if wait > 3.0 else "")
+			+ "Oulun auto kääntyy pihalle, kello %s. Nouse etuovesta." % _hhmm(clock_min), 4.0)
+	else:
+		_show_message(("Lippu Kajaaniin, %s €. " % _eur(BUSSI_HINTA) if id == "osta" else "") + ("Odotit pysäkillä. " if wait > 3.0 else "")
+			+ "Bussi pysähtyy matkakeskuksen eteen.", 3.0)
+		_bussi_lippu = ""
+		_bussi_kajaaniin()
+
+
+## Joka ruutu: kutsuttu bussi laiturissa 1 ja pelaaja etuoven luona -> kyytiin. Lähti ilman pelaajaa -> lippu raukeaa.
+func _bussi_tick() -> void:
+	if kajaani == null or kajaani.bus_traffic == null:
+		return
+	kajaani.bus_traffic.night = not _between(clock_min, Vector2(5.5 * 60.0, 23.5 * 60.0))
+	if not _bussi_kutsuttu or cutscene.busy or state != "in_kajaani":
+		return
+	if kajaani.bus_traffic.boarding("L1"):
+		var dp: Vector3 = kajaani.bus_root.transform * kajaani.bus_traffic.door_point("L1")
+		var w: Vector3 = kajaani.walker.position
+		if Vector2(w.x - dp.x, w.z - dp.z).length() < 3.2:
+			_bussi_kutsuttu = false
+			_bussi_lippu = ""
+			_bussi_vaalaan()
+		else:
+			_hint.text = "Bussi Vaalan kautta Ouluun odottaa laiturilla 1: kävele etuovelle."
+	elif kajaani.bus_traffic.gone("L1"):
+		_bussi_kutsuttu = false
+		_bussi_lippu = ""
+		_show_message("Oulun auto lähti laiturista ilman sinua. Lippu meni.", 3.5)
+
+
+func _bussi_reset() -> void:
+	_bussi_lippu = ""
+	_bussi_kutsuttu = false
+
+
+## Kajaanin laiturilta 1 bussiin: välianimaatio ja perillä Vaalan matkakeskuksen pysäkillä jalan.
+func _bussi_vaalaan() -> void:
+	state = "cutscene"
+	_hud.visible = false
+	kajaani.leave()
+	kajaani.bus_traffic.depart("L1")
+	Sfx.play("door_close", -3.0)
+	tilat.first("bussi", 0.3)
+	cutscene.bus_ride("vaala", func() -> void:
+		kajaani.visible = false
+		kajaani.process_mode = Node.PROCESS_MODE_DISABLED
+		_advance_clock(BUSSI_MIN)
+		var vl: Node3D = mopo_trip.vaala
+		var stop: Vector3 = vl.bus_stop if vl.bus_stop != Vector3.ZERO else vl.station_board
+		walker_out.global_position = mopo_trip.to_global(stop + Vector3(0, 0.4, 0))
+		walker_out.global_rotation.y = B.yaw_to(vl.bus_stop_out) + mopo_trip.global_rotation.y
+		walker_out.velocity = Vector3.ZERO
+		_act_prev = "ulkona"
+		_act_end()  # Vaalan tila jatkuu jalan pysäkiltä; mopo on siellä, mihin se jäi
+		_show_message("Vaalan matkakeskus, kello %s. Bussi jatkaa Ouluun." % _hhmm(clock_min), 4.0)
+		_save_game())
+
+
+## Vaalan matkakeskuksen pysäkiltä bussiin: välianimaatio ja perillä Kajaanin linja-autoaseman laiturilla 1.
+func _bussi_kajaaniin() -> void:
+	_act_begin("cutscene")
+	_hud.visible = false
+	var first: bool = kajaani == null or not kajaani.built
+	_ensure_kajaani()
+	if first:
+		_loading_show()
+		await _loading_step.call("Kajaani 1990-luvulla", 0.3)
+		kajaani.ensure_built()
+		_loading_hide()
+	Sfx.play("door_close", -3.0)
+	tilat.first("bussi", 0.3)
+	cutscene.bus_ride("kajaani", func() -> void:
+		_advance_clock(BUSSI_MIN)
+		state = "in_kajaani"
+		_hud.visible = true
+		kajaani.visible = true
+		kajaani.process_mode = Node.PROCESS_MODE_INHERIT
+		kajaani.bus_traffic.park_now("L1", "KAJAANI", 25.0)
+		var dp: Vector3 = kajaani.bus_root.transform * kajaani.bus_traffic.door_point("L1")
+		var face: Vector3 = kajaani.bus_root.transform.basis * Vector3(-1, 0, 0)  # laituria pitkin bussin keulan suuntaan (kamera ei jää bussin ja hallin väliin)
+		kajaani.enter_at(dp, B.yaw_to(face))
+		kajaani.block_interact()
+		tilat.first("kajaani", 0.5)
+		_show_message("Kajaanin linja-autoasema, kello %s. Rautatieasema on pohjoisempana, keskusta Kauppakadulla." % _hhmm(clock_min), 5.0)
+		_save_game())
+
+
+## Mantan Grillin luukku (Kajaanin linja-autoasema) ja hallin kioski: syödään saman tien.
+func _on_manta(id: String) -> Array:
+	var m: Array = MANTA_MENU[id]
+	if money < m[1]:
+		return ["Ei riitä, kaveri. Tuu takas ku on kolikoita.", "Rahaa %s €." % _eur(money)]
+	money -= m[1]
+	_eat(m[2])
+	tilat.add("moraali", m[3])
+	tilat.add("stressi", m[4])
+	Sfx.play("pickup", -6.0, 0.6)
+	tilat.first("manta_" + id, 0.1)
+	return [["Ole hyvä! Sinappia ja ketsuppia saa ottaa.", "Tässä. Kuuma on, varo.", "Makkaraperunat on tänään erityisen rapeita."
+		if id == "makkaraperunat" else "Kainuun paras, sanoo kaikki.", "Syö nyt jotain kunnollista ennen bussia."].pick_random(),
+		"%s, −%s €. Nälkä hellittää." % [m[0], _eur(m[1])]]
+
+
+func _on_linja_kioski(id: String) -> Array:
+	var m: Array = LINJA_KIOSKI[id]
+	if money < m[1]:
+		return ["Ei riitä. Pullon palautuksesta saa vähän.", "Rahaa %s €." % _eur(money)]
+	money -= m[1]
+	Sfx.play("coin", -6.0)
+	if m[2] > 0.0:
+		_eat(m[2])
+	if m[3]:
+		_coffee()
+	if id == "lehti":
+		tilat.add("moraali", 0.05)
+		return ["Ole hyvä. Tänään on horoskoopit.", "Iltalehti: \"Lama hellittää?\" Ei hellitä. Horoskooppi lupaa rakkautta. −%s €." % _eur(m[1])]
+	return ["Kahvi on tuoretta, keitin juuri.", "%s, −%s €. Herättää." % [m[0], _eur(m[1])]]
+
+
 ## Kuulokkeet päähän / pois (H) ja seuraava biisi (N): kävellen, pyörällä, mopolla ja sisätiloissa, ei minipeleissä
 ## tai valikoissa. HUD-rivi näyttää soivan biisin.
 ## Kellon kiihdytys päälle tai pois. Vain ulkona ja sisätiloissa; välikuvat ja minipelit sammuttavat sen.
@@ -5386,6 +5707,10 @@ func _talk_end() -> void:
 			urheilutalo_int.block_interact()
 		elif state == "in_retki":
 			retki_int.block_interact()
+		elif state == "in_linja":
+			linja_int.block_interact()
+		elif state == "in_kajaani":
+			kajaani.block_interact()
 	if _talk_who == "poliisi" and _ratsia_stage in ["puhallus", "tulos"]:
 		# Ikkuna suljettiin kesken (Esc): puhaltamatta ei lähdetä, tulos luetaan viestinä ja matka jatkuu.
 		if _ratsia_stage == "puhallus":
@@ -5563,6 +5888,22 @@ func _talk_options(who := "") -> Array:
 			for id in APTEEKKI_TAKA:
 				var price: float = APTEEKKI_MENU[id][1] * APTEEKKI_TAKA_MULT
 				o.append(_opt("osta_" + id, "%s (%s €)" % [APTEEKKI_MENU[id][0].trim_suffix(" ▲"), _eur(price)], money >= price, "rahat ei riitä"))
+		"manta":
+			for id in MANTA_MENU:
+				var mm: Array = MANTA_MENU[id]
+				o.append(_opt("osta_" + id, "%s (%s €)" % [mm[0], _eur(mm[1])], money >= mm[1], "rahat ei riitä"))
+		"linja_kioski":
+			chat = false
+			for id in LINJA_KIOSKI:
+				var km: Array = LINJA_KIOSKI[id]
+				o.append(_opt("osta_" + id, "%s (%s €)" % [km[0], _eur(km[1])], money >= km[1], "rahat ei riitä"))
+		"matkahuolto":
+			chat = false
+			var has := _bussi_lippu == "vaala"
+			o.append(_opt("lippu", "Lippu Vaalaan (%s €, laituri 1, seuraava klo %s)" % [_eur(BUSSI_HINTA), _hhmm(_bussi_seuraava("vaala", clock_min))],
+				money >= BUSSI_HINTA and not has, "lippu on jo taskussa" if has else "rahat ei riitä", true))
+			o.append(_opt("aikataulu", "Mihin aikaan Vaalan kautta lähtee?"))
+			o.append(_opt("muut", "Mihin muualle täältä pääsee?"))
 		"zabuki":
 			for id in ZABUKI_MENU:
 				var m: Array = ZABUKI_MENU[id]
@@ -5727,6 +6068,29 @@ func _talk_choose(id: String) -> void:
 		"apteekki", "apteekki_taka":
 			var ar := _on_apteekki(id.trim_prefix("osta_"), _talk_who == "apteekki_taka")
 			_talk_box.reply(ar[0], _talk_options(), ar[1] + "   Rahaa %s €." % _eur(money))
+		"manta":
+			var mr := _on_manta(id.trim_prefix("osta_"))
+			_talk_box.reply(mr[0], _talk_options(), mr[1] + "   Rahaa %s €." % _eur(money))
+		"linja_kioski":
+			var kr := _on_linja_kioski(id.trim_prefix("osta_"))
+			_talk_box.reply(kr[0], _talk_options(), kr[1] + "   Rahaa %s €." % _eur(money))
+		"matkahuolto":
+			match id:
+				"lippu":
+					if _bussi_osta("vaala"):
+						_talk_box.reply("Ole hyvä, lippu Vaalaan. Oulun auto lähtee laiturilta 1 kello %s. Kuljettajalle näytetään." % _hhmm(_bussi_seuraava("vaala", clock_min)),
+							_talk_options(), "Bussilippu Vaalaan −%s €. Rahaa %s €." % [_eur(BUSSI_HINTA), _eur(money)])
+					else:
+						_talk_box.reply("Ei riitä, valitettavasti.", _talk_options(), "Rahaa %s €." % _eur(money))
+				"aikataulu":
+					var times := PackedStringArray()
+					for t: float in BUSSIT.vaala:
+						times.append(_hhmm(t))
+					_talk_box.reply("Oulun pikavuorot lähtee Vaalan kautta kello %s. Laituri 1. Matka Vaalaan kestää vähän yli tunnin." % ", ".join(times),
+						_talk_options(), "Vaalasta takaisin matkakeskuksen pysäkiltä: %s." % ", ".join(BUSSIT.kajaani.map(func(t: float) -> String: return _hhmm(t))))
+				"muut":
+					_talk_box.reply("Kuhmoon, Sotkamoon, Suomussalmelle, Nurmekseen, Paltamoon ja Iisalmeen. Lähdöt näkyy taululta. Junat lähtee rautatieasemalta.",
+						_talk_options(), "")
 		"zabuki":
 			if id == "hengaile":
 				_hengaile_kioskilla()
@@ -8821,6 +9185,8 @@ func _on_vaala_door(id: String) -> void:
 			_enter_asema("vaala")
 		"laituri":
 			_juna_laituri("kajaani")
+		"bussi":
+			_bussi_pysakki("kajaani")
 		"katko":
 			_take_cache("vaala")
 		"apteekki_taka":
@@ -10971,6 +11337,7 @@ func _new_day(spawn: Vector3, lost: bool, intro := "", where := "") -> void:
 	_clock_fast = false
 	day += 1
 	_juna_reset()
+	_bussi_reset()
 	var stats_note := _end_day_stats(true)
 	_regrow_forage()
 	beers = 0
@@ -11174,7 +11541,7 @@ var _hint_shown := ""
 ## Näppäimet asetuksista.
 func _help_text() -> String:
 	if cutscene.busy or not state in ["ulkona", "in_shop", "in_mokki", "in_raahe",
-			"in_siitari", "in_asema", "in_retki", "in_kajaani"]:
+			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja"]:
 		return ""  # minipeleillä ja välianimaatioilla omat ohjeensa
 	var k := func(action: String, what: String) -> String:
 		return "[%s] %s" % [Settings.action_key(action), what]
@@ -11444,7 +11811,9 @@ func _build_hud() -> void:
 		elif _menu_mode == "jukeboksi":
 			_on_jukebox(id)
 		elif _menu_mode == "juna":
-			_on_juna_menu(id))
+			_on_juna_menu(id)
+		elif _menu_mode == "bussi":
+			_on_bussi_menu(id))
 	_item_menu.cancelled.connect(func() -> void:
 		if _menu_mode == "wc":
 			_menu_mode = "give"
@@ -11453,6 +11822,8 @@ func _build_hud() -> void:
 			_mopo_menu(false)
 			if _menu_mode == "juna":
 				_on_juna_menu("ei")
+			elif _menu_mode == "bussi":
+				_on_bussi_menu("ei")
 			elif _menu_mode in ["eat", "viini", "asema", "asu", "raahe", "jukeboksi"]:
 				_menu_mode = "give"
 				_interior_busy(false)
@@ -11530,7 +11901,7 @@ func _update_hud() -> void:
 	_clock_hud.juhannus = _juhannus()
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
-	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "lava", "mopokisa", "rakaleima", "cutscene"])
+	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_linja", "lava", "mopokisa", "rakaleima", "cutscene"])
 	_minimap.vaala_on = (_in_vaala or _at_mokki()) and mopo_trip != null and state != "in_kajaani"  # mökki on osa Vaalan maailmaa: sama tutka
 	_minimap.city = kajaani if state == "in_kajaani" else null
 	_paper.city = _minimap.city
@@ -11559,7 +11930,7 @@ func _update_hud() -> void:
 
 	var nb: CharacterBody3D = interior.neighbor
 	_sus_box.visible = state == "in_shop" and nb != null
-	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani"]
+	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja"]
 	_stat_bars.offset_top = 90 if _sus_box.visible else 36
 	if _sus_box.visible:
 		_sus_bar.value = nb.suspicion
@@ -11852,7 +12223,7 @@ func _coffee() -> void:
 	_night_coffee += 1
 
 
-const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani"]
+const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja"]
 
 
 func _night_tick(delta: float) -> void:
@@ -11912,11 +12283,14 @@ func _pass_out() -> void:
 				_mopo_end_quiet()
 			spawn = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
 			intro = "Sammuit Kapteenin Kulman nurkkapöytään. Baarimikko soitti taksin, ja Santtu maksoi sen.\n"
-		"in_kajaani":
+		"in_kajaani", "in_linja":
 			kajaani.leave()
+			if linja_int != null:
+				linja_int.leave()
 			kajaani.visible = false
 			kajaani.process_mode = Node.PROCESS_MODE_DISABLED
 			_juna_lippu = ""
+			_bussi_reset()
 			_mopo_end_quiet()  # mopo jäi Vaalan aseman eteen: Vaala-tila nollataan
 			spawn = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
 			intro = "Sammuit Kajaanin aseman penkille. Konnari herätti, ja Santtu haki sut Vaalan asemalta mökille.\n"
@@ -19534,6 +19908,257 @@ func _maybe_screenshot() -> void:
 				print("TESTI VIKA paluu Kajaanin kadulle epäonnistui (tila %s)" % state)
 			await vshot.call("_takaisin.png")
 			print("VK valmis")
+			get_tree().quit()
+		"linja_auto":
+			# Kajaanin linja-autoasema ja bussi Vaalaan (docs/pelin-sisalto.md "Kajaani"): Vaalan matkakeskuksen pysäkki,
+			# lippu kuljettajalta, bussimatka, Kajaanin laituri 1 (bussi laiturissa ja lähtee), pihan bussit ajossa, Mantan
+			# Grilli, odotushalli (Matkahuollon tiski, kioski, taulu), lippu tiskiltä, laituri 1, bussi ajaa pihalle, nousu
+			# ja paluu Vaalan pysäkille; lippu raukeaa yön yli. Kuvat _vaala_pysakki, _matka_kajaaniin, _kajaani_laituri,
+			# _bussi_lahella, _piha_ylhaalta, _bussi_lahtee, _piha_ajossa_*, _grilli, _halli, _tiski, _kioski, _laituri1,
+			# _bussi_saapuu, _matka_vaalaan, _vaala_perilla ja läpimenotarkistus (Asento.solids) istuville hahmoille.
+			var Asento = load("res://tools/testit/asento.gd")
+			var shot := func(suffix: String) -> void:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+			# Odotus pelin ajassa (ohjelmistopiirrolla peli kulkee reaaliaikaa hitaammin: ruudun askel on rajattu).
+			var wait_for := func(cond: Callable, secs: float) -> bool:
+				var g := 0.0
+				var t0 := Time.get_ticks_msec()
+				while not cond.call():
+					if g > secs or Time.get_ticks_msec() - t0 > 900000:
+						return false
+					await get_tree().process_frame
+					g += get_process_delta_time()
+				return true
+			var free_cam := Camera3D.new()
+			free_cam.far = 3000.0
+			add_child(free_cam)
+			var look := func(from: Vector3, to: Vector3, suffix: String, fov := 55.0) -> void:
+				var prev := get_viewport().get_camera_3d()
+				free_cam.fov = fov
+				free_cam.look_at_from_position(from, to)
+				free_cam.current = true
+				for i in 3:
+					await get_tree().process_frame
+				await shot.call(suffix)
+				if prev != null:
+					prev.current = true
+			_start_mopo()
+			for i in 30:
+				await get_tree().process_frame
+			for car in mopo_trip._cars:
+				car.process_mode = Node.PROCESS_MODE_DISABLED
+				car.visible = false
+			clock_min = 9.0 * 60.0
+			money = 60.0
+			var vl: Node3D = mopo_trip.vaala
+			print("LA Vaalan pysäkki %s, ulos %s" % [vl.bus_stop, vl.bus_stop_out])
+			if vl.bus_stop == Vector3.ZERO or vl.door_pos("bussi") == Vector3.ZERO:
+				print("TESTI VIKA Vaalan pysäkkiä ei rakennettu")
+			_mopo_dismount()
+			walker_out.global_position = mopo_trip.to_global(vl.bus_stop + vl.bus_stop_out * 1.5 + Vector3(0, 0.4, 0))
+			walker_out.global_rotation.y = B.yaw_to(-vl.bus_stop_out) + mopo_trip.global_rotation.y
+			for i in 20:
+				await get_tree().process_frame
+			await shot.call("_vaala_pysakki.png")
+			var bsg: Vector3 = mopo_trip.to_global(vl.bus_stop)
+			var bso: Vector3 = mopo_trip.global_transform.basis * vl.bus_stop_out
+			await look.call(bsg + bso * 9.0 + bso.cross(Vector3.UP) * 4.0 + Vector3(0, 2.5, 0), bsg + Vector3(0, 1.8, 0), "_vaala_pysakki_kyltti.png")
+			_on_vaala_door("bussi")
+			_item_menu.visible = false
+			var m0 := money
+			_item_menu.chosen.emit("osta")
+			print("LA Vaalasta: rahat %.2f -> %.2f, kello %s, tila %s" % [m0, money, _hhmm(clock_min), state])
+			if absf(m0 - money - BUSSI_HINTA) > 0.01:
+				print("TESTI VIKA bussilippua ei veloitettu Vaalassa")
+			if not await wait_for.call(func() -> bool: return cutscene.busy, 120.0):
+				print("TESTI VIKA bussimatka Kajaaniin ei alkanut")
+			for i in 90:
+				await get_tree().process_frame
+			await shot.call("_matka_kajaaniin.png")
+			if not await wait_for.call(func() -> bool: return state == "in_kajaani" and not cutscene.busy, 120.0):
+				print("TESTI VIKA ei saavuttu Kajaaniin bussilla (tila %s)" % state)
+			for i in 30:
+				await get_tree().process_frame
+			var bt: Node3D = kajaani.bus_traffic
+			var br: Node3D = kajaani.bus_root
+			var kw: Node3D = kajaani.walker
+			var dp: Vector3 = br.transform * bt.door_point("L1")
+			print("LA Kajaanissa: kello %s, kävelijä %s, ovi %s (%.1f m), bussi laiturissa %s" % [_hhmm(clock_min), kw.position.round(), dp.round(),
+				Vector2(kw.position.x - dp.x, kw.position.z - dp.z).length(), bt.boarding("L1")])
+			if not bt.boarding("L1"):
+				print("TESTI VIKA saapunut bussi ei ole laiturissa 1")
+			if Vector2(kw.position.x - dp.x, kw.position.z - dp.z).length() > 2.0:
+				print("TESTI VIKA pelaaja ei ole bussin ovella")
+			await shot.call("_kajaani_laituri.png")
+			var bxf: Transform3D = br.global_transform
+			var l1: Dictionary = bt.slots.L1
+			var bus_g: Vector3 = bxf * (bt.slots.L1.bus.body as Node3D).position
+			await look.call(bus_g + bxf.basis * Vector3(-9.0, 2.2, -5.0), bus_g + Vector3(0, 1.4, 0), "_bussi_lahella.png", 50.0)
+			await look.call(bus_g + bxf.basis * Vector3(-7.5, 1.6, 4.0), bus_g + bxf.basis * Vector3(-4.6, 1.2, -1.0), "_bussi_ovi.png", 45.0)
+			await look.call(bxf * Vector3(0, 70, 30), bxf * Vector3(0, 0, 22), "_piha_ylhaalta.png", 70.0)
+			if Asento.solids(bt.slots.L1.bus.node.get_meta("driver"), br, 2.0) > 0:
+				print("TESTI VIKA kuljettaja menee kappaleiden läpi")
+			# Bussi lähtee laiturista (dwell 25 s): ovet kiinni ja pois pihasta.
+			Engine.time_scale = 4.0
+			if not await wait_for.call(func() -> bool: return l1.bus == null or l1.bus.state == "out", 60.0):
+				print("TESTI VIKA saapunut bussi ei lähtenyt laiturista")
+			Engine.time_scale = 1.0
+			for i in 60:
+				await get_tree().process_frame
+			if l1.bus != null:
+				var bg: Vector3 = bxf * (l1.bus.body as Node3D).position
+				await look.call(bg + bxf.basis * Vector3(-6.0, 4.0, 14.0), bg + Vector3(0, 1.2, 0), "_bussi_lahtee.png", 55.0)
+			# Pihan liike: kaikkien bussien paikat ja tilat kolmesti, ja reitit kaduilla.
+			var moved := false
+			var p0 := {}
+			for a: Dictionary in bt.buses:
+				p0[a.slot] = a.s
+			for k in 3:
+				Engine.time_scale = 4.0
+				var g0 := 0.0
+				while g0 < 12.0:
+					await get_tree().process_frame
+					g0 += get_process_delta_time()
+				Engine.time_scale = 1.0
+				var st := PackedStringArray()
+				for a: Dictionary in bt.buses:
+					st.append("%s %s s %.0f v %.1f" % [a.slot, a.state, a.s, a.v])
+					if p0.has(a.slot) and absf(float(a.s) - float(p0[a.slot])) > 3.0:
+						moved = true
+				print("LA piha %d: %s" % [k, ", ".join(st)])
+				await look.call(bxf * Vector3(10, 55, 55), bxf * Vector3(-5, 0, 10), "_piha_ajossa_%d.png" % k, 65.0)
+			if not moved:
+				print("TESTI VIKA pihan bussit eivät liiku")
+			var off_road := 0
+			for id: String in bt.slots:
+				var sl: Dictionary = bt.slots[id]
+				for q: Vector2 in sl.pts:
+					if bt._on_street(q):
+						var kq: Vector3 = br.transform * Vector3(q.x, 0, q.y)
+						var ns: Array = kajaani.nearest_street(Vector2(kq.x, kq.z), false)
+						if float(ns[2]) > 6.5:
+							off_road += 1
+							if off_road < 6:
+								print("LA reitti %s kadun ulkopuolella %s (%.1f m kadusta %s)" % [id, q.round(), ns[2], ns[1]])
+			print("LA reittipisteitä kadun ulkopuolella: %d" % off_road)
+			if off_road > 0:
+				print("TESTI VIKA bussien reitti kulkee kadun ulkopuolella")
+			# Mantan Grilli: luukulle, makkaraperunat.
+			clock_min = 12.0 * 60.0
+			var gs: Vector3 = kajaani.spots.manta[0]
+			kajaani.enter_at(gs, B.yaw_to(br.transform.basis * Vector3(0, 0, -1)))
+			for i in 20:
+				await get_tree().process_frame
+			print("LA grilli: vihje '%s'" % kajaani.hint)
+			if not kajaani.hint.contains("Mantan"):
+				print("TESTI VIKA grillin luukulla ei vihjettä")
+			var n0: float = tilat.value("nalka")
+			m0 = money
+			_on_kajaani_acted("manta")
+			await shot.call("_grilli.png")
+			_talk_choose("osta_makkaraperunat")
+			print("LA grilli: rahat %.2f -> %.2f, nälkä %.2f -> %.2f" % [m0, money, n0, tilat.value("nalka")])
+			if absf(m0 - money - MANTA_MENU.makkaraperunat[1]) > 0.01 or tilat.value("nalka") <= n0:
+				print("TESTI VIKA makkaraperunoita ei ostettu")
+			_talk_box.close()
+			for i in 10:
+				await get_tree().process_frame
+			var gg: Vector3 = br.global_transform * Vector3(-0.5, 0, 6.5)
+			await look.call(gg + br.global_transform.basis * Vector3(3.5, 2.2, 7.0), gg + Vector3(0, 1.6, 0), "_grilli_ulkoa.png", 55.0)
+			# Odotushalli: ovesta sisään, tiski, kioski, taulu ja ulos.
+			_on_kajaani_acted("linja_halli0")
+			for i in 30:
+				await get_tree().process_frame
+			if state != "in_linja":
+				print("TESTI VIKA odotushalliin ei päästy (tila %s)" % state)
+			await shot.call("_halli.png")
+			var lw: Node3D = linja_int.walker
+			lw.position = linja_int.spots.tiski[0]
+			for i in 20:
+				await get_tree().process_frame
+			print("LA halli: vihje '%s', taulu:\n%s" % [linja_int.hint, _linja_board()])
+			if not linja_int.hint.contains("Matkahuollon"):
+				print("TESTI VIKA tiskin vihje puuttuu")
+			m0 = money
+			_on_linja_acted("tiski")
+			await shot.call("_tiski.png")
+			_talk_choose("lippu")
+			print("LA tiski: lippu '%s', rahat %.2f -> %.2f" % [_bussi_lippu, m0, money])
+			if _bussi_lippu != "vaala" or absf(m0 - money - BUSSI_HINTA) > 0.01:
+				print("TESTI VIKA lippua ei saatu tiskiltä")
+			_talk_box.close()
+			lw.position = linja_int.spots.kioski[0]
+			for i in 10:
+				await get_tree().process_frame
+			_on_linja_acted("kioski")
+			_talk_choose("osta_munkki")
+			await shot.call("_kioski.png")
+			_talk_box.close()
+			lw.position = linja_int.spots.taulu[0]
+			for i in 10:
+				await get_tree().process_frame
+			await shot.call("_taulu.png")
+			for i in linja_int.PEOPLE.size():
+				if linja_int.PEOPLE[i].pose == "Sitting_Idle" and Asento.solids(linja_int._people[i], linja_int, 2.0) > 0:
+					print("TESTI VIKA odottaja %s menee kappaleiden läpi" % linja_int.PEOPLE[i].name)
+			var ic: Vector3 = linja_int.global_position
+			await look.call(ic + Vector3(1.0, 3.0, 4.0), ic + Vector3(1.0, 0.6, 0.0), "_istujat.png", 55.0)
+			_on_linja_exited("ovi0")
+			for i in 20:
+				await get_tree().process_frame
+			if state != "in_kajaani":
+				print("TESTI VIKA hallista ei palattu pihalle (tila %s)" % state)
+			# Laituri 1: odotus, bussi ajaa pihalle ja nousu.
+			kw.position = kajaani.spots.linja_laituri1[0] + Vector3(0, 0.3, 0)
+			for i in 10:
+				await get_tree().process_frame
+			await shot.call("_laituri1.png")
+			var c0 := clock_min
+			_bussi_pysakki("vaala")
+			_item_menu.visible = false
+			_item_menu.chosen.emit("odota")
+			print("LA laituri 1: kello %s -> %s, kutsuttu %s, seuraava %s" % [_hhmm(c0), _hhmm(clock_min), _bussi_kutsuttu, _hhmm(_bussi_seuraava("vaala", c0))])
+			if not _bussi_kutsuttu or l1.bus == null:
+				print("TESTI VIKA bussia ei kutsuttu laituriin 1")
+			var shot_in := false
+			var g_in := 0.0
+			Engine.time_scale = 4.0
+			while not cutscene.busy and g_in < 180.0:
+				await get_tree().process_frame
+				g_in += get_process_delta_time()
+				if not shot_in and l1.bus != null and float(l1.stop_s) - float(l1.bus.s) < 30.0:
+					shot_in = true
+					var bg2: Vector3 = bxf * (l1.bus.body as Node3D).position
+					await look.call(bxf * Vector3(-36.0, 4.5, 4.0), bg2 + Vector3(0, 1.2, 0), "_bussi_saapuu.png", 55.0)
+			Engine.time_scale = 1.0
+			if not cutscene.busy:
+				print("TESTI VIKA bussiin ei noustu laiturilla 1 (bussi %s)" % ("ei" if l1.bus == null else "%s s %.0f/%.0f" % [l1.bus.state, l1.bus.s, l1.stop_s]))
+			for i in 90:
+				await get_tree().process_frame
+			await shot.call("_matka_vaalaan.png")
+			var cme: Node3D = cutscene._props.find_child("Matkustaja", true, false)
+			if cme != null and Asento.solids(cme, cme.get_parent(), 1.5) > 0:
+				print("TESTI VIKA matkustaja menee penkin läpi")
+			if not await wait_for.call(func() -> bool: return state == "ulkona" and not cutscene.busy, 120.0):
+				print("TESTI VIKA ei palattu Vaalaan bussilla (tila %s)" % state)
+			for i in 40:
+				await get_tree().process_frame
+			var lp: Vector3 = mopo_trip.to_local(walker_out.global_position)
+			var dv := Vector2(lp.x - vl.bus_stop.x, lp.z - vl.bus_stop.z).length()
+			print("LA takaisin Vaalassa: kello %s, pysäkiltä %.1f m, lippu '%s'" % [_hhmm(clock_min), dv, _bussi_lippu])
+			if dv > 4.0 or not _in_vaala:
+				print("TESTI VIKA paluu ei Vaalan pysäkille")
+			await shot.call("_vaala_perilla.png")
+			# Lippu ei jää voimaan yön yli.
+			_bussi_lippu = "vaala"
+			var day0 := day
+			mokki.ensure_built()
+			_pass_out()
+			await get_tree().process_frame
+			if day == day0 or _bussi_lippu != "":
+				print("TESTI VIKA bussilippu jäi voimaan yön yli")
+			print("LA valmis")
 			get_tree().quit()
 		"kajaani_juna":
 			# Junalla Vaalasta Kajaaniin ja takaisin (docs/pelin-sisalto.md "Kajaani"): Vaalan laiturilla lippu, juna

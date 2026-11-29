@@ -1360,6 +1360,108 @@ func train_ride(kohde: String, done: Callable) -> void:
 	_title.add_theme_font_size_override("font_size", 150)
 
 
+# --- Bussimatka Kajaanin ja Vaalan välillä (main.gd _bussi_*) ---------------------------------------------------
+
+const BUS_STAGE := Vector3(-12000, 0, -3400)
+const BUS_RIDE_SEC := 9.0
+const LinjaAuto := preload("res://scripts/linja_auto.gd")
+## Matkan repliikit suunnan mukaan (vt 22 Oulujärven pohjoisrantaa: Paltamo, Kivesjärvi, Mieslahti).
+const BUS_LINES := {
+	"vaala": ["Kuski leimaa lipun ja nyökkää: \"Istu vaan.\"", "Paltamon kirkko vilahtaa. Oulujärvi välkkyy vasemmalla.",
+		"Mieslahden kohdalla tie mutkittelee rantaa pitkin.", "VAALA 5. Kuski hidastaa matkakeskuksen kohdalle."],
+	"kajaani": ["Kuski repäisee lipun: \"Kajaaniin. Asema on päätepysäkki.\"", "Oulujärvi oikealla, laineet harmaina.",
+		"Paltamon jälkeen metsää ja peltoa, kuski kuuntelee Radio Kajaania.", "Paperitehtaan piiput näkyy jo. KAJAANI."],
+}
+
+
+## Bussimatka: 90-luvun pikavuoroauto ajaa valtatietä järven ja metsän välissä, pelaaja istuu ikkunapaikalla (näkyy
+## lasin läpi), kamera seuraa ovikyljen puolelta ja sitten edestä; alarivillä matkan repliikit. kohde = "vaala" tai "kajaani".
+func bus_ride(kohde: String, done: Callable) -> void:
+	_begin()
+	Sfx.music_play(0.6)
+	await _fade_to(1.0, 0.4)
+	var stage := Node3D.new()
+	stage.position = BUS_STAGE
+	_props.add_child(stage)
+	var lake := -1.0 if kohde == "vaala" else 1.0  # Kajaanista Vaalaan järvi vasemmalla (-X), takaisin oikealla
+	B.box(stage, Vector3(140, 0.1, 900), Vector3(-lake * 50.0, -0.06, -300), Color(0.27, 0.36, 0.18), false)  # pelto ja metsä
+	B.box(stage, Vector3(400, 0.1, 900), Vector3(lake * 215.0, -0.35, -300), Color(0.22, 0.38, 0.52), false)  # Oulujärvi
+	B.box(stage, Vector3(30, 0.1, 900), Vector3(lake * 20.0, -0.08, -300), Color(0.55, 0.5, 0.4), false)  # rantakaistale
+	B.box(stage, Vector3(8.0, 0.08, 900), Vector3(0, -0.02, -300), Color(0.2, 0.2, 0.21), false)  # asfaltti
+	for k in 140:
+		B.box(stage, Vector3(0.14, 0.01, 3.0), Vector3(0, 0.03, 140.0 - k * 6.5), Color(0.92, 0.92, 0.86), false)
+	for sx: float in [-3.8, 3.8]:
+		B.box(stage, Vector3(0.12, 0.01, 900), Vector3(sx, 0.03, -300), Color(0.9, 0.9, 0.85), false)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 22
+	for k in 180:
+		var z := 140.0 - k * 5.0
+		var side := -lake if rng.randf() < 0.8 else lake
+		var x := side * rng.randf_range(9.0, 60.0) if side == -lake else side * rng.randf_range(8.0, 14.0)
+		var hh := rng.randf_range(8.0, 16.0)
+		if rng.randf() < 0.6:
+			B.mesh(stage, B.cyl(0.0, hh * 0.22, hh, 7), Vector3(x, hh / 2.0, z), Color(0.12, 0.24, 0.13))
+		else:
+			B.mesh(stage, B.cyl(0.12, 0.15, hh * 0.6, 6), Vector3(x, hh * 0.3, z), Color(0.9, 0.9, 0.86))
+			B.mesh(stage, B.sphere(hh * 0.22, 8), Vector3(x, hh * 0.7, z), Color(0.36, 0.52, 0.22))
+	for k in 30:  # sähkölinja tien varressa
+		B.box(stage, Vector3(0.2, 8.0, 0.2), Vector3(-lake * 7.5, 4.0, 140.0 - k * 30.0), Color(0.35, 0.26, 0.18), false)
+		B.box(stage, Vector3(1.6, 0.12, 0.12), Vector3(-lake * 7.5, 7.6, 140.0 - k * 30.0), Color(0.35, 0.26, 0.18), false)
+	# Etäisyyskyltti: sininen levy kahdella tolpalla tien oikealla puolella.
+	var sign_z := -210.0
+	for k in 2:
+		B.box(stage, Vector3(0.08, 2.4, 0.08), Vector3(5.2 + k * 1.6, 1.2, sign_z), Color(0.6, 0.6, 0.62), false)
+	var sg := B.sign_plate(stage, "VAALA  35\nOULU  110" if kohde == "vaala" else "KAJAANI  40\nPALTAMO  15", Color(0.1, 0.3, 0.7), Color.WHITE, 0.34, 60)
+	sg.position = Vector3(6.0, 2.6, sign_z)
+	var bus := Node3D.new()
+	stage.add_child(bus)
+	var lv: Array = LinjaAuto.LIVERIES[0]
+	var bn := LinjaAuto.build(bus, lv[0], lv[1], lv[2], "OULU" if kohde == "vaala" else "KAJAANI", "KAJ-412")
+	# Pelaaja ikkunapaikalla ovien puolella (+X), kolmannella penkkirivillä.
+	var me := Looks.make(bn, Looks.player())
+	me.name = "Matkustaja"
+	me.play("Sitting_Idle", 0.0)
+	var Pose = load("res://scripts/pose.gd")
+	Pose.seat(me, Vector3(0, 0, -1), Vector3(0.92, LinjaAuto.FLOOR + 0.48, -1.98))
+	Pose.feet_to_floor(me, LinjaAuto.FLOOR, Vector3(0, 0, -1))
+	var rumble := AudioStreamPlayer.new()
+	rumble.stream = Sfx.stream("tractor_engine")
+	rumble.pitch_scale = 0.55
+	rumble.volume_db = -8.0
+	rumble.bus = "SFX"
+	_props.add_child(rumble)
+	rumble.play()
+	_cam.current = true
+	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
+	_title.add_theme_font_size_override("font_size", 90)
+	var lines: Array = BUS_LINES.get(kohde, BUS_LINES.vaala)
+	var t0 := _now_ms()
+	var faded := false
+	var half := BUS_RIDE_SEC / 2.0
+	while _now_ms() - t0 < BUS_RIDE_SEC * 1000.0:
+		var t := (_now_ms() - t0) / 1000.0
+		var dist := t * 18.0
+		bus.position = Vector3(1.9, 0, -dist)  # oikea kaista
+		LinjaAuto.roll(bn, dist)
+		bn.position.y = sin(t * 7.0) * 0.012  # tien epätasaisuus
+		var bp := bus.global_position
+		if t < half:
+			_cam.global_position = bp + Vector3(lerpf(5.5, 4.2, t / half), 1.9, lerpf(-1.0, -4.0, t / half))  # ovikylki ja ikkunapaikka
+			_cam.look_at(bp + Vector3(0.6, 1.7, -1.5), Vector3.UP)
+		else:
+			_cam.global_position = bp + Vector3(-lake * 3.0 + 2.0, 3.2, -24.0 + (t - half) * 1.5)  # edestä viistosti, järvi taustalla
+			_cam.look_at(bp + Vector3(0, 1.6, 0), Vector3.UP)
+		if not faded:
+			faded = true
+			_fade_to(0.0, 0.6)
+			_title.text = "VAALAAN" if kohde == "vaala" else "KAJAANIIN"
+		_sub.text = lines[mini(int(t / (BUS_RIDE_SEC / lines.size())), lines.size() - 1)]
+		await get_tree().process_frame
+	rumble.stop()
+	await _end(done)
+	_title.add_theme_font_size_override("font_size", 150)
+
+
 # --- Mopomatka Neittävän ja Vaalan välillä (kaksi karttaa, main.gd _on_mopo_raja) --------------------------------
 
 const MOPO_STAGE := Vector3(-3000, 0, -3400)

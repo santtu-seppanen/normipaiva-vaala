@@ -21,6 +21,7 @@ const Forest := preload("res://scripts/forest.gd")
 const Train := preload("res://scripts/train.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
+const BusTraffic := preload("res://scripts/linja_autoliikenne.gd")
 
 const DATA := "res://assets/kajaani/kartta.json"
 const MAASTO := "res://assets/kajaani/maasto.bin"
@@ -127,6 +128,8 @@ var platform_dir := Vector3.FORWARD  # laiturilta radalle
 var arrive_pos := Vector3.ZERO
 var arrive_yaw := 0.0
 var spots := {}  # id -> [paikka, vihje, säde]
+var bus_root: Node3D  # vanhan linja-autoaseman juuri (aseman paikallinen kehys, _build_bus_station)
+var bus_traffic: Node3D  # pihan linja-autot (linja_autoliikenne.gd)
 var water_level := 0.0
 
 var _nx := 0
@@ -3663,10 +3666,22 @@ func _build_bus_station() -> void:
 		var pole := B.sign_pole(root, pp[1], 2.4)
 		var pl := B.sign_plate(pole, str(pp[0]), Color(0.1, 0.25, 0.55), Color(0.97, 0.97, 0.97), 0.42, 70)
 		pl.position = Vector3(0, 2.2, 0)
-	# Bussit laitureilla (90-luvun pikavuoro- ja vakiovuoroautot): ovet laituriin päin.
-	_bus(root, Vector3(-23.0, gl.call(-23.0, zw + 1.6), zw + 1.6), -PI / 2.0, Color(0.93, 0.93, 0.9), Color(0.75, 0.12, 0.12), "OULU")
-	_bus(root, Vector3(-19.0, gl.call(-19.0, zi - 3.0), zi - 3.0), PI / 2.0, Color(0.92, 0.9, 0.8), Color(0.12, 0.3, 0.6), "KUHMO")
-	_bus(root, Vector3(1.0, gl.call(1.0, zi - 3.0), zi - 3.0), PI / 2.0, Color(0.93, 0.93, 0.9), Color(0.15, 0.45, 0.25), "SOTKAMO")
+	# Linja-autot ajavat pihalle, seisovat laitureissa ja lähtevät (linja_autoliikenne.gd): hallin laiturit ovet halliin
+	# päin (bussi kohti -X), saarekkeen laiturit ovet saarekkeelle (kohti +X).
+	bus_root = root
+	bus_traffic = BusTraffic.new()
+	bus_traffic.name = "Bussiliikenne"
+	root.add_child(bus_traffic)
+	var inv := root.transform.affine_inverse()
+	bus_traffic.setup(zw + 1.6, zi - 3.0, func(x: float, z: float) -> float:
+		var q := root.transform * Vector3(x, 0, z)
+		return drive_y(q.x, q.z) - base,
+		func() -> Vector3:
+			return inv * walker.position if walker != null and walker.visible else Vector3.INF)
+	# Toimintopisteet: hallin pariovet (odotushalli ja Matkahuolto), laituri 1 (Vaalan ja Oulun vuoro) ja grillin luukku.
+	for k in 2:
+		spots["linja_halli%d" % k] = [root.transform * Vector3([-21.0, -9.0][k], fy, fz + 0.9), "[E] Linja-autoasema: odotushalli ja Matkahuolto", 1.6]
+	spots["linja_laituri1"] = [root.transform * Vector3(-28.0, fy, zw - 0.6), "[E] Laituri 1: linja-auto Vaalan kautta Ouluun", 2.6]
 	# Taksit pihan perällä.
 	for k in 3:
 		var tp := Vector3(14.0 + k * 3.0, 0, zw + 30.0)
@@ -3736,9 +3751,11 @@ func _grill_room(root: Node3D, x0: float, x1: float, gd: float, fz: float, fy: f
 	seller.rotation.y = PI
 	seller.play("Idle_Talking", 0.0)
 	_crowd.append(seller)
+	# Luukun oikea puoli jää pelaajalle (spots "manta").
+	spots["manta"] = [root.transform * Vector3(cx + 0.8, fy, fz + 0.8), "[E] Mantan Grilli: luukulta syötävää", 1.3]
 	for q in 2:
 		var cu := Looks.make(root, _tori_look(rng, true))
-		cu.position = Vector3(cx - 0.4 + q * 0.9, fy, fz + 0.85 + q * 0.95)
+		cu.position = Vector3(cx - 0.9 - q * 0.15, fy, fz + 0.85 + q * 0.95)
 		cu.play("Idle", 0.0)
 		cu.anim.advance(rng.randf_range(0.0, 2.0))
 		_crowd.append(cu)
@@ -3810,58 +3827,6 @@ func _glass_box(parent: Node3D, size: Vector3, pos: Vector3, col: Color) -> Mesh
 	m.roughness = 0.08
 	mi.material_override = m
 	return mi
-
-
-## 90-luvun linja-auto (12 m, kaksiakselinen): keula +Z, oikea kylki (ovet) -X. pos maan tasolla, yaw Y-akselin ympäri.
-## Kori: vaalea pohjaväri ja raita, ikkunanauha tummin pilarein, tuulilasi kallistettuna, kohdekyltti, peilit,
-## pyörät napoineen ja pyöräkotelot, ajo- ja takavalot. Yksi laatikkotörmäys.
-func _bus(parent: Node3D, pos: Vector3, yaw: float, body: Color, stripe: Color, dest: String) -> void:
-	var bn := StaticBody3D.new()
-	bn.position = pos
-	bn.rotation.y = yaw
-	parent.add_child(bn)
-	bn.add_child(B.box_shape(Vector3(2.5, 3.2, 12.0), Vector3(0, 1.75, 0)))
-	var glass := Color(0.1, 0.13, 0.17)
-	var dark := Color(0.12, 0.12, 0.13)
-	B.mesh(bn, B.boxm(Vector3(2.5, 1.2, 12.0)), Vector3(0, 0.95, 0), body)
-	B.mesh(bn, B.boxm(Vector3(2.52, 0.28, 11.96)), Vector3(0, 0.55, 0), stripe)
-	B.mesh(bn, B.boxm(Vector3(2.52, 0.12, 11.96)), Vector3(0, 1.5, 0), stripe)
-	_glass_box(bn, Vector3(2.46, 1.15, 11.5), Vector3(0, 2.13, -0.1), glass)
-	for k in 9:  # ikkunapilarit
-		B.mesh(bn, B.boxm(Vector3(2.5, 1.15, 0.12)), Vector3(0, 2.13, -5.6 + k * 1.33), body)
-	B.mesh(bn, B.boxm(Vector3(2.5, 0.5, 12.0)), Vector3(0, 2.95, 0), body)
-	B.mesh(bn, B.boxm(Vector3(2.3, 0.14, 11.7)), Vector3(0, 3.25, -0.05), body.darkened(0.04))
-	B.mesh(bn, B.boxm(Vector3(0.9, 0.12, 0.9)), Vector3(0, 3.35, -2.0), Color(0.7, 0.72, 0.74))  # kattoluukku
-	# Keula: tuulilasi, kohdekyltti, maski, ajovalot, puskuri, peilit.
-	var wind := _glass_box(bn, Vector3(2.3, 1.45, 0.06), Vector3(0, 1.95, 6.02), glass)
-	wind.rotation_degrees.x = -8.0
-	B.mesh(bn, B.boxm(Vector3(2.5, 0.12, 0.1)), Vector3(0, 2.7, 6.0), body)
-	var dp := B.sign_plate(bn, dest, Color(0.05, 0.05, 0.05), Color(1.0, 0.62, 0.1), 0.26, 46)
-	dp.position = Vector3(0, 2.92, 6.04)
-	B.mesh(bn, B.boxm(Vector3(1.5, 0.32, 0.06)), Vector3(0, 0.8, 6.02), dark)  # säleikkö
-	for sx: float in [-1.0, 1.0]:
-		B.mesh(bn, B.boxm(Vector3(0.42, 0.16, 0.06)), Vector3(sx * 0.9, 0.72, 6.03), Color(1.0, 0.98, 0.85))
-		B.mesh(bn, B.boxm(Vector3(0.16, 0.1, 0.06)), Vector3(sx * 1.15, 0.92, 6.03), Color(1.0, 0.6, 0.1))
-		B.mesh(bn, B.boxm(Vector3(0.05, 0.05, 0.55)), Vector3(sx * 1.3, 2.45, 6.1), dark)  # peilin varsi
-		B.mesh(bn, B.boxm(Vector3(0.08, 0.4, 0.22)), Vector3(sx * 1.32, 2.2, 6.38), dark)
-		B.mesh(bn, B.boxm(Vector3(0.24, 0.36, 0.06)), Vector3(sx * 0.95, 0.9, -6.02), Color(0.7, 0.08, 0.06))  # takavalot
-	B.mesh(bn, B.boxm(Vector3(2.56, 0.24, 0.3)), Vector3(0, 0.42, 6.0), Color(0.25, 0.25, 0.27))
-	B.mesh(bn, B.boxm(Vector3(2.56, 0.24, 0.3)), Vector3(0, 0.42, -6.0), Color(0.25, 0.25, 0.27))
-	B.mesh(bn, B.boxm(Vector3(1.8, 0.5, 0.06)), Vector3(0, 1.0, -6.02), dark)  # moottoritilan säleikkö
-	_glass_box(bn, Vector3(2.0, 0.7, 0.06), Vector3(0, 2.25, -6.02), glass)
-	# Etuovi oikealla kyljellä etuakselin edessä, keskiovi.
-	for dz: float in [4.95, 0.2]:
-		B.mesh(bn, B.boxm(Vector3(0.06, 2.45, 1.15)), Vector3(-1.27, 1.6, dz), dark)
-		_glass_box(bn, Vector3(0.08, 2.2, 0.48), Vector3(-1.28, 1.65, dz - 0.27), glass)
-		_glass_box(bn, Vector3(0.08, 2.2, 0.48), Vector3(-1.28, 1.65, dz + 0.27), glass)
-	# Pyörät: etuakseli yksi, taka-akseli paripyörät; kotelot tummina.
-	for az: float in [3.7, -2.9]:
-		B.mesh(bn, B.boxm(Vector3(2.54, 0.6, 1.3)), Vector3(0, 0.72, az), dark)
-		for sx: float in [-1.0, 1.0]:
-			var tw := 0.32 if az > 0.0 else 0.55
-			B.mesh(bn, B.cyl(0.5, 0.5, tw, 20), Vector3(sx * (1.25 - tw / 2.0 + 0.04), 0.5, az), Color(0.08, 0.08, 0.09), Vector3(0, 0, 90))
-			B.mesh(bn, B.cyl(0.26, 0.26, 0.04, 16), Vector3(sx * 1.3, 0.5, az), Color(0.72, 0.73, 0.75), Vector3(0, 0, 90))
-			B.mesh(bn, B.cyl(0.07, 0.07, 0.06, 8), Vector3(sx * 1.32, 0.5, az), Color(0.4, 0.4, 0.42), Vector3(0, 0, 90))
 
 
 ## Kapteenin Kulma (Kirkkokatu 32; OSM:ssä ei osoitetta): pelin baari (raahe_interior.gd) Kirkkokadun ja Kauppakadun

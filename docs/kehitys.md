@@ -134,6 +134,12 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   `kajaani_maasto`, `kajaani_kadut`). Tila `in_kajaani`, kävelijä `on_foot.gd` (world = kajaani). Juna: `main.gd _juna_*`,
   välianimaatio `cutscene.gd train_ride`, veturi `train.gd build_diesel` (`loco = "diesel"`, myös Vaalassa: 90-luvulla
   rata oli sähköistämätön). Testit `--scene=kajaani_juna` ja `tools/testit/kajaani_kuvat.tscn`.
+  Linja-autoasema: pihan bussit `scripts/linja_autoliikenne.gd` (aseman paikallisessa kehyksessä, reitit leivotun
+  kartan kaduista; paikat L1, L3, L5, L7), bussin malli `scripts/linja_auto.gd` (myös välianimaatiossa
+  `cutscene.gd bus_ride`), odotushalli `scripts/linja_autoasema_interior.gd` (tila `in_linja`, tasku `LINJA_INT_POS`),
+  logiikka `main.gd _bussi_*`, `_enter_linja`, `_on_manta`; Vaalan pysäkki `vaala.gd _build_matkakeskus` (`bus_stop`,
+  ovi `bussi`). Testi `--scene=linja_auto` (Vaalasta bussilla Kajaaniin, piha ja reitit kaduilla, grilli, halli,
+  tiski, kioski, laituri 1 ja paluu; kuvat `_vaala_pysakki` … `_vaala_perilla`).
   Hoikankankaan varuskunta on erillinen retkikartta (`scripts/retki_varuskunta.gd`, `assets/kajaani/varuskunta.json`,
   leivonta `tools/kartta/varuskunta.py`) Kajaanin kehyksessä 1:1; taksi Kajaanin aseman tolpalta (`main.gd _varuskunta_*`,
   tila `in_retki`, `_retki_id = "varuskunta"`), heitinpaikan E kutsuu `_start_kranaatinheitin`. Testi `--scene=varuskunta`.
