@@ -31,7 +31,8 @@
   kattotyypit Maanmittauslaitoksen laserkeilausaineistosta (CC BY 4.0, Kajaani kesä 2020, harvennettu; ruudut Q5214D4,
   Q5214F2, Q5223C3, Q5223E1; Kapsin peilistä). Pistepilviä ei ole repossa, vain niistä lasketut luvut `kartta.json`:ssa.
   Puretut talot (`assets/kajaani/puretut.json`) MML:n laserkeilauksesta 2016 (CC BY 4.0, Kajaani Finavia kesä 2016,
-  ruutu Q5223C3; Kapsin peilistä). Puut (`assets/kajaani/puut.bin`) vuoden 2020 laserkeilauksesta ja puulajit Luonnonvarakeskuksen monilähteisestä
+  ruutu Q5223C3; Kapsin peilistä); Raatihuoneen mitat lisäksi laserkeilauksesta 2011 (CC BY 4.0, ruutu Q5223C3;
+  Funetista). Puut (`assets/kajaani/puut.bin`) vuoden 2020 laserkeilauksesta ja puulajit Luonnonvarakeskuksen monilähteisestä
   valtakunnan metsien inventoinnista (VMI 2023, CC BY 4.0; Funetin peilistä). Kattojen värit
   (`assets/kajaani/katot.json`) Maanmittauslaitoksen ortokuvasta (värikuva 0,5 m 2023, puretuille taloille 2015,
   CC BY 4.0; Kapsin peilistä).

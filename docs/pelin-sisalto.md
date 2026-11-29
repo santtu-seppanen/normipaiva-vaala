@@ -304,8 +304,13 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   alttaripäädyssä kolmiosainen suippokaari-ikkuna, ruutukoristeet ja matala sakaristo aumakatoin, pienin päädyin ja
   portain; torni pääovilta katsoen vasemmassa kulmassa (toria kohti), hoikka ja noin 1,8 kertaa harjan korkuinen:
   runko ruusuikkunoin ja suippokaariryhmin, kellokerros säleaukoin ja kulmapiikein, neljä koristepäätyä räystäsylityksin,
-  avoin kellolyhty levenevin katoin, lyhyt suippo ja rengasristi; ei kattoratsastajaa eikä tornikelloa nykykuvissa), Raatihuone (Engel 1831, keltainen, kellotorni
-  mustalla kellokatolla) ja asema. Patsaat 90-luvun paikoillaan: Pietari Brahe (1954), Eino Leino (1980) ja Elias
+  avoin kellolyhty levenevin katoin, lyhyt suippo ja rengasristi; ei kattoratsastajaa eikä tornikelloa nykykuvissa), Raatihuone (Engel 1831; Commons
+  1890-luku ja 2009–2022, korkeudet laserista 2011, 2016 ja 2020: okrankeltainen vaakalaudoitettu puutalo, tumma
+  saumapeltinen aumakatto räystäs 6 m ja harja 8,3 m; torin puolella ei ovea vaan viisi ikkunaa, keskiosassa neljä
+  valkoista pilasteria, frontoni lunette-ikkunoineen, friisissä pystykonsolit ja pieni kello; päädyissä kolme ikkunaa ja
+  friisi-ikkunat; harjalla kahdeksankulmainen keltainen kellotorni, numerot ja viisarit maalattu laudalle, välitahkoilla
+  ikkunat, tumma kellokupoli, valkoinen avoin lyhty, suippo, pallo ja tähtiviiri; ovi kuvaamattomalla takasivulla on
+  arvio) ja asema. Patsaat 90-luvun paikoillaan: Pietari Brahe (1954), Eino Leino (1980) ja Elias
   Lönnrot (1942). Kyltit: Seurahuone, Kaupungintalo, Kainuun museo, kaupunginkirjasto (ja Kino Kalevala),
   kaupunginteatteri, Hotelli Kajanus, Kino Sisu.
 - **Kauppakatu ja keskustan liiketalot (1989 kuvat, Wikimedia Commons):** Kauppakatu on ajokatu myös Raatihuoneentorin
