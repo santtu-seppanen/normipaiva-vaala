@@ -139,7 +139,10 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   `cutscene.gd bus_ride`), odotushalli `scripts/linja_autoasema_interior.gd` (tila `in_linja`, tasku `LINJA_INT_POS`),
   logiikka `main.gd _bussi_*`, `_enter_linja`, `_on_manta`; Vaalan pysäkki `vaala.gd _build_matkakeskus` (`bus_stop`,
   ovi `bussi`). Testi `--scene=linja_auto` (Vaalasta bussilla Kajaaniin, piha ja reitit kaduilla, grilli, halli,
-  tiski, kioski, laituri 1 ja paluu; kuvat `_vaala_pysakki` … `_vaala_perilla`).
+  tiski, kioski, laituri 1 ja paluu; kuvat `_vaala_pysakki` … `_vaala_perilla`). Bussin malli lähikuvina ja istujien läpimenotarkistus:
+  `tools/testit/aja.sh tscn tools/testit/linja_auto_kuvat.tscn` (pihan bussien kori on yhdistetty yhdeksi meshiksi, joten
+  tarkistus tehdään yhdistämättömästä bussista, `LinjaAuto.build(..., merge = false)`). Ohjelmistopiirrolla peli kulkee
+  reaaliaikaa hitaammin, joten testi odottaa pelin ajassa ja nopeuttaa aikaa (`Engine.time_scale`) bussien odotuksissa.
   Hoikankankaan varuskunta on erillinen retkikartta (`scripts/retki_varuskunta.gd`, `assets/kajaani/varuskunta.json`,
   leivonta `tools/kartta/varuskunta.py`) Kajaanin kehyksessä 1:1; taksi Kajaanin aseman tolpalta (`main.gd _varuskunta_*`,
   tila `in_retki`, `_retki_id = "varuskunta"`), heitinpaikan E kutsuu `_start_kranaatinheitin`. Testi `--scene=varuskunta`.

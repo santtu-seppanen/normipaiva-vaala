@@ -37,8 +37,9 @@ const LIVERIES := [
 
 ## Rakentaa bussin parentin alle ja palauttaa juurisolmun. Metat: "doors" (ovilehtien saranat: [solmu, kiertosuunta]),
 ## "wheels" (pyörivät solmut), "driver" (kuljettaja tai null), "dest" (kohdekyltin solmu).
+## merge = false jättää korin osat erillisiksi (välianimaatio ja läpimenotarkistus Asento.solids, joka tarvitsee osat).
 static func build(parent: Node3D, body: Color, stripe: Color, stripe2: Color, dest: String, plate := "KAJ-123",
-		driver := true) -> Node3D:
+		driver := true, merge := true) -> Node3D:
 	var bn := Node3D.new()
 	bn.name = "Linja-auto"
 	parent.add_child(bn)
@@ -161,7 +162,8 @@ static func build(parent: Node3D, body: Color, stripe: Color, stripe2: Color, de
 			wheels.append(Vehicles.wheel(bn, Vector3(sx * (hw - tw / 2.0 - 0.03), WHEEL_R, az), WHEEL_R, tw, 0, rim, 0.62))
 	bn.set_meta("wheels", wheels)
 	# Korin kiinteät osat yhdeksi meshiksi (pinta materiaalia kohden): ovet, pyörät, kyltit ja kuljettaja jäävät omiksi.
-	Vehicles._merge_parts(bn, 0, "linja_auto/%s/%s/%s" % [body.to_html(), stripe.to_html(), stripe2.to_html()])
+	if merge:
+		Vehicles._merge_parts(bn, 0, "linja_auto/%s/%s/%s" % [body.to_html(), stripe.to_html(), stripe2.to_html()])
 	return bn
 
 

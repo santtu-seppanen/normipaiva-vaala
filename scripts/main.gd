@@ -19997,8 +19997,14 @@ func _maybe_screenshot() -> void:
 			await look.call(bus_g + bxf.basis * Vector3(-9.0, 2.2, -5.0), bus_g + Vector3(0, 1.4, 0), "_bussi_lahella.png", 50.0)
 			await look.call(bus_g + bxf.basis * Vector3(-7.5, 1.6, 4.0), bus_g + bxf.basis * Vector3(-4.6, 1.2, -1.0), "_bussi_ovi.png", 45.0)
 			await look.call(bxf * Vector3(0, 70, 30), bxf * Vector3(0, 0, 22), "_piha_ylhaalta.png", 70.0)
-			if Asento.solids(bt.slots.L1.bus.node.get_meta("driver"), br, 2.0) > 0:
+			# Kuljettaja yhdistämättömässä bussissa (pihan bussien kori on yksi mesh, jota läpimenotarkistus ei erottele).
+			var tbn := Node3D.new()
+			add_child(tbn)
+			tbn.position = Vector3(0, -500, 0)
+			var tbus: Node3D = load("res://scripts/linja_auto.gd").build(tbn, Color.WHITE, Color.RED, Color.ORANGE, "TESTI", "TES-1", true, false)
+			if Asento.solids(tbus.get_meta("driver"), tbn, 2.0) > 0:
 				print("TESTI VIKA kuljettaja menee kappaleiden läpi")
+			tbn.queue_free()
 			# Bussi lähtee laiturista (dwell 25 s): ovet kiinni ja pois pihasta.
 			Engine.time_scale = 4.0
 			if not await wait_for.call(func() -> bool: return l1.bus == null or l1.bus.state == "out", 60.0):
