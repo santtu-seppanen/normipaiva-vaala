@@ -192,6 +192,11 @@ räystäs laserista), `lridge` (harja 0 = pisimmän seinän suunta, 1 = poikki)
 ja `ln` (pisteitä). Harjakatto vaatii, että molemmat lappeet laskevat harjalta yhtä korkealta (porrastettu talo jää
 tasakatoksi).
 Tarkistuskuvat: `tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn` (`--vain=linja,julkisivu` rajaa kuvat).
+Ortodoksinen kirkko (`_build_orthodox`, OSM 643101568): massat ja korkeudet mitattu käsin laserkeilauksesta Kajaani
+2011 (`.../laser/automaattinen/2011/20110025_BLOM_kajaani_pohj/1/Q5223C3.laz`) ja 2016 (ruutu Q5223C3, ks. vaihe 5):
+pisteet kirkon kehykseen ja 1 m ruutujen maksimit (eteinen 6,4/7,8 m, sali 8,3 m, kupoli 11,2 m, lyhty 13,5 m, torni
+8,6 m ja suippo yli 22,5 m maasta). Kirkko on laserissa 3 m luoteeseen OSM-pohjasta (naapuritalot osuvat ilman siirtoa),
+ja kellotorni ja sakaristo ovat pohjan ulkopuolella; malli on laserin paikalla.
 
 ### Hoikankankaan varuskunta (assets/kajaani/varuskunta.json)
 

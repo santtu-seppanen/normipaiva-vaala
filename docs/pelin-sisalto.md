@@ -308,6 +308,14 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   mustalla kellokatolla) ja asema. Patsaat 90-luvun paikoillaan: Pietari Brahe (1954), Eino Leino (1980) ja Elias
   Lönnrot (1942). Kyltit: Seurahuone, Kaupungintalo, Kainuun museo, kaupunginkirjasto (ja Kino Kalevala),
   kaupunginteatteri, Hotelli Kajanus, Kino Sisu.
+- **Ortodoksinen Kristuksen kirkastumisen kirkko** (Kirkkokatu 17, 1958; `_build_orthodox`, Commons-kuvat 2011, 2016
+  ja 2021): punatiilinen sali, matala punainen konesaumattu peltikupoli ja kahdeksankulmainen lasilyhty kultaisine
+  ortodoksisine risteineen; edessä matala harjakattoinen eteinen, jonka keskellä valkoinen rapattu kenttä isoine
+  ikkunoineen, Kirkastumisen ikonimosaiikki, tumma lippakatos ja puuovet, päädyn räystään alla valkoinen porrastettu
+  nauha; kyljissä kolmen kapean ikkunan ryhmät valkoisessa porrastetussa kehyksessä, takana alttariosa ja apsis;
+  oikeassa takakulmassa sakaristosiipi ja kellotorni (säleiset kelloaukot, vihreä kuparikatto ja musta neulasuippo
+  ristillä). Massat ja korkeudet MML:n laserkeilauksesta 2011 ja 2016: kupoli 11,2 m, lyhty 13,5 m ja suippo noin 24 m;
+  kirkko on laserin paikalla 3 m luoteeseen OSM-pohjasta, ja torni ja sakaristo puuttuvat OSM:stä. Evakkokivi pihalla.
 - **Kauppakatu ja keskustan liiketalot (1989 kuvat, Wikimedia Commons):** Kauppakatu on ajokatu myös Raatihuoneentorin
   kohdalla, ja Raatihuoneentori on asfalttinen pysäköintikenttä autoineen: kävelyalue (noppakivi, suihkulähde, lava)
   tehtiin 1998–2000 (Raatihuoneen torin yleissuunnitelma 1997, keskustan yleissuunnitelma 2011, ortokuva 1987), joten
