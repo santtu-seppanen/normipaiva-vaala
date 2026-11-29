@@ -106,10 +106,6 @@ func _run() -> void:
 	var shots := [
 		# Padot ja Tervakanava (kajaani.gd DAMS, CANAL_*): Koivukoski alavirrasta (kuva 2014) ja ylhäältä, Ämmäkoski
 		# alavirrasta ja ylhäältä, kanava ylhäältä ja alapäästä.
-		# Katukalusteet (kajaani.gd _build_street_props): Kauppakatu keskustassa ja torien julistepylväät ylhäältä.
-		["kalusteet_kauppakatu", st.call(-300, -628), st.call(-350, -676, 1.0), 55.0],
-		["kalusteet_tori", g.call(-200, -470, 14.0), g.call(-189, -482, 0.0), 60.0],
-		["kalusteet_raati", g.call(-430, -830, 14.0), g.call(-452, -806, 0.0), 60.0],
 		["pato_koivu", Vector3(-88, 132.5, -768), Vector3(-92, 134.5, -695), 58.0],
 		["pato_koivu_ylha", Vector3(-30, 165, -790), Vector3(-100, 133, -705), 55.0],
 		["pato_amma", Vector3(-445, 126.0, -1090), Vector3(-386, 128.5, -1072), 58.0],
@@ -206,7 +202,7 @@ func _run() -> void:
 			[173780333, "", 14.0, 3.0], [828268026, "", 26.0], [230941731, "SE", 32.0, 10.0], [230997611, "Kauppakatu", 26.0, 8.0],
 			[233174789, "Kauppakatu", 26.0, 9.0], [643078092, "Kauppakatu", 24.0], [643051581, "", 30.0, 8.0], [643051579, "", 24.0],
 			[232773030, "Linnankatu", 22.0], [232772371, "", 30.0, 8.0], [643092538, "", 26.0], [243285134, "Kalevankatu", 24.0],
-			[825128390, "", 24.0], [344276331, "", 34.0, 8.0], [826195063, "", 30.0], [1339100487, "", 40.0, 9.0], [173780335, "", 26.0],
+			[825128390, "", 24.0], [571430612, "Pohjolankatu", 22.0, 4.0], [-126, "Kauppakatu", 12.0, 3.5], [344276331, "", 34.0, 8.0], [826195063, "", 30.0], [1339100487, "", 40.0, 9.0], [173780335, "", 26.0],
 			# katot ylhäältä (5. kenttä: kameran korkeus)
 			[643094591, "Asemakatu", 30.0, 0.0, 22.0], [643050656, "SE", 50.0, 6.0, 30.0], [1058190719, "NW", 50.0, 6.0, 30.0],
 			[643078092, "Kauppakatu", 30.0, 2.0, 20.0], [643051579, "", 30.0, 2.0, 20.0], [828268026, "", 30.0, 2.0, 22.0],
@@ -376,6 +372,13 @@ func _run() -> void:
 		var pb := pe0.global_transform.basis
 		await _shot("kavelijat", pe0.global_position - pb.z * 5.0 + pb.x * 2.0 + Vector3(0, 1.8, 0), pe0.global_position + Vector3(0, 1.0, 0), 60.0)
 	print("KAJAANI auto 0 paikallinen %s maa %.2f" % [cl, k.drive_y(cl.x, cl.z)])
+	# Katukalusteet (kajaani.gd _build_street_props, prop_spots): ensimmäinen A-teline ja julistepylväät läheltä.
+	if _wanted("kalusteet"):
+		if k.prop_spots.size() < 3:
+			print("TESTI VIKA katukalusteita liian vähän: %d" % k.prop_spots.size())
+		for pi in mini(k.prop_spots.size(), 4):
+			var pp: Vector3 = k.prop_spots[pi if pi < 2 else k.prop_spots.size() - 4 + pi]
+			await _shot("kalusteet_%d" % pi, pp + Vector3(3.2, 1.9, 3.2), pp + Vector3(0, 1.0, 0), 55.0)
 	# Suojatiet ja liikennevalot (kajaani.gd CROSSINGS): Anttilan kulma jalkakäytävältä ja ylhäältä, Kirkkokadun kulma.
 	for jpair: Array in [["valot_anttila", "Kauppakatu", "Lönnrotinkatu"], ["suojatie_kirkkokatu", "Kauppakatu", "Kirkkokatu"]]:
 		if not _wanted(str(jpair[0])):

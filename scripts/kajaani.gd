@@ -7444,7 +7444,6 @@ func _build_furniture() -> void:
 const CROSSINGS := [["Kauppakatu", "Kirkkokatu"], ["Kauppakatu", "Koivukoskenkatu"], ["Kauppakatu", "Lönnrotinkatu"],
 	["Kauppakatu", "Linnankatu"], ["Kauppakatu", "Pohjolankatu"], ["Kirkkokatu", "Pohjolankatu"]]
 const SIGNAL_CROSSING := ["Kauppakatu", "Lönnrotinkatu"]
-const STRIPE_COL := Color(0.93, 0.93, 0.9)
 const SIGN_BLUE := Color(0.05, 0.3, 0.68)
 var signal_heads: Array = []  # [punainen, keltainen, vihreä, suunta 0/1] valojen vaihtoon
 
@@ -7511,9 +7510,10 @@ func _build_crossings() -> void:
 					# Raidat ajosuunnan suuntaisina 0,5 m leveinä 1,0 m välein, suojatien leveys 3 m.
 					var k := -w / 2.0 + 0.6
 					while k < w / 2.0 - 0.5:
+						# Maastoon sovitettu nauha asfaltin (nosto 0,08) päälle kuten torin pysäköintiviivat.
 						var q := c + n * k
-						var y := drive_y(q.x, q.y) + 0.035
-						stripe_parts.append(Transform3D(Basis(Vector3.UP, atan2(d.x, d.y)), Vector3(q.x, y, q.y)))
+						_ribbon(_strip("dash"), PackedVector2Array([q - d * 1.5, q + d * 1.5]), 0.25, 0.11)
+						stripe_parts.append(Transform3D())
 						k += 1.0
 					# Suojatiemerkit kummallekin reunalle, kuva tulevaa liikennettä kohti.
 					for side: float in [-1.0, 1.0]:
@@ -7522,7 +7522,7 @@ func _build_crossings() -> void:
 							continue
 						sign_at.append(Transform3D(Basis(Vector3.UP, atan2(d.x * s, d.y * s)), Vector3(sp.x, h(sp.x, sp.y), sp.y)))
 	if not stripe_parts.is_empty():
-		_multimesh(B.boxm(Vector3(0.5, 0.02, 3.0)), stripe_parts, B.mat(STRIPE_COL), 200.0)
+		_add_strips(_commit_strips_only())
 	if not sign_at.is_empty():
 		_multimesh(_crossing_sign_mesh(), sign_at, null, 200.0)
 	_build_signals()
@@ -7536,6 +7536,7 @@ func _build_crossings() -> void:
 ## Aiheet 90-luvun mukaan (ei kuvista): LOUNAS, VEIKKAUS · LOTTO, KAHVIA + PULLA 8 mk.
 const AD_TEXTS := ["LOUNAS\n35 mk", "VEIKKAUS\nLOTTO", "KAHVIA +\nPULLA 8 mk", "ALE\n-30 %", "AVOINNA\nARK 9–18\nLA 9–14"]
 const KESKUSTA := Vector2(-330.0, -660.0)
+var prop_spots: Array[Vector3] = []  # A-telineiden ja julistepylväiden paikat (testikuvat)
 
 
 func _build_street_props() -> void:
@@ -7571,9 +7572,11 @@ func _build_street_props() -> void:
 			while t < seg:
 				var side := 1.0 if (n_ad % 2 == 0) else -1.0
 				var p := a + d * t + d.orthogonal() * side * (half + 2.3)
-				if p.distance_to(KESKUSTA) < 330.0 and _no_building(p, 1.0) and _no_building(p + d.orthogonal() * side * 1.5, 0.3) == false:
+				# Jalkakäytävällä liikkeen edessä: ei talon sisällä, mutta talo alle 4 m päässä ulospäin.
+				if p.distance_to(KESKUSTA) < 330.0 and _no_building(p, 0.8) and not _no_building(p + d.orthogonal() * side * 3.0, 1.2):
 					_a_board(p, atan2(d.x, d.y), AD_TEXTS[n_ad % AD_TEXTS.size()])
-					n_ad += 1
+					prop_spots.append(Vector3(p.x, h(p.x, p.y), p.y))
+				n_ad += 1
 				t += 35.0
 			acc += seg
 	# Julistepylväät: Kauppatorin ja Raatihuoneentorin laidalle vapaaseen kohtaan.
@@ -7586,8 +7589,9 @@ func _build_street_props() -> void:
 				break
 		if best != Vector2.INF:
 			_poster_column(best)
+			prop_spots.append(Vector3(best.x, h(best.x, best.y), best.y))
 	if B.diag():
-		print("KAJAANI A-telineitä %d, roska-astioita %d" % [n_ad, bins.size()])
+		print("KAJAANI A-telineitä ja julistepylväitä %d, roska-astioita %d" % [prop_spots.size(), bins.size()])
 
 
 ## A-mainosteline: kaksi kallistettua taulua kärjestään kiinni, kummassakin liitutaulu valkoisin kirjaimin.
