@@ -18,6 +18,9 @@ avointa dataa (CC BY 4.0, Kapsin peili `https://kartat.kapsi.fi/files/`) ja täy
 - **Korkeusmalli 2 m** maastoon, **maastotietokanta** (rakennukset, tiet päällysteineen, pellot, suot, vedet),
   **ortokuvat** ja **3D-rakennukset** (`3D-rakennukset/`, vain osa paikkakunnista), kun niitä on alueelle.
 - Kirjaa aineisto, vuosi ja ruudut `tools/kartta/LUEMINUT.md`:hen ja lisenssi `docs/tekijanoikeudet.md`:hen.
+- **Kuva ennen laseria:** kun talosta on kuva (90-luvun tila tai muuttumaton talo), kerrosluku ja kattomuoto tulevat
+  kuvasta, samoin väri, materiaali, näyteikkunat, ikkunarivit ja kyltit. Laserista otetaan seinän korkeus, jos se sopii
+  kuvan kerroksiin, ja kaikki muu taloista, joista ei ole kuvaa. Laserin luokittelu voi erehtyä (liittyvä siipi, puut).
 - Pelin aika on 90-luku: aineisto kuvaa keilaus- tai kuvausvuotta, joten myöhemmät talot pudotetaan ja puretut
   palautetaan (vanha laser, lähteet).
 - **Esikuvat:** Wikimedia Commonsin rajapinta ja `upload.wikimedia.org` antavat tästä ympäristöstä 429, mutta luokkien

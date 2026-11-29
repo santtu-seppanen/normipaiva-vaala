@@ -98,7 +98,20 @@ func _run() -> void:
 	var sside := sout.cross(Vector3.UP)
 	var shops := [sf.origin + sout * 14.0 + sside * 6.0 + Vector3(0, 0.6, 0), sf.origin + Vector3(0, 1.2, 0) - sside * 4.0]
 	var tc := Vector2(-161, -528)  # Kauppatorin keskusta (OSM 571430614)
+	# Rautatieasema Commons-kuvien suunnista (x itään, z etelään laitureille, aseman keskeltä): kadulta edestä (2023),
+	# kaakosta laiturin puoli ja itäpääty (2006, 2016), lounaasta laiturilta länsipää (2017), laiturin puoli kaakosta
+	# läheltä (2026), itäpääty suoraan, erkkeri ja keskipääty lähempää ja ylhäältä.
+	var asc: Vector2 = k._station_center()
+	var ag := func(dx: float, dz: float, up: float) -> Vector3: return g.call(asc.x + dx, asc.y + dz, up)
 	var shots := [
+		["asema_c_katu_2023", ag.call(0, -40, 1.7), ag.call(0, 0, 6.0), 36.0],
+		["asema_c_kaakko_2006", ag.call(26, 13, 1.7), ag.call(2, 2, 6.0), 52.0],
+		["asema_c_kaakko_2016", ag.call(19, 12.5, 1.5), ag.call(6, 0, 7.5), 62.0],
+		["asema_c_lounas_2017", ag.call(-33, 19, 1.7), ag.call(-5, 2, 5.0), 46.0],
+		["asema_c_laituri_2026", ag.call(15, 15.5, 1.6), ag.call(-2, 7, 6.5), 60.0],
+		["asema_c_itapaaty", ag.call(32, -2, 2.0), ag.call(13, 0, 6.5), 45.0],
+		["asema_c_erkkeri", ag.call(-1, -19, 2.0), ag.call(-0.5, -8, 6.5), 48.0],
+		["asema_c_ylhaalta", ag.call(28, 34, 38.0), ag.call(0, 0, 3.0), 45.0],
 		["tori_ylhaalta", g.call(tc.x + 30, tc.y + 45, 30), g.call(tc.x, tc.y, 0), 60.0],
 		["tori_kojut", g.call(tc.x + 22, tc.y + 22, 6.0), g.call(tc.x, tc.y, 1.0), 60.0],
 		["tori_lahella", g.call(tc.x + 9, tc.y - 9, 3.2), g.call(tc.x - 3, tc.y + 2, 0.8), 65.0],
@@ -118,6 +131,33 @@ func _run() -> void:
 		["joki", st.call(-150, -780, 8.0), g.call(-350, -1050, 0), 60.0],
 		["omakotialue", st.call(220, 320), st.call(300, 380, 2.0), 60.0],
 	]
+	# Kajaanin linna ja Linnansilta Commons-kuvien suunnista (kajaani.gd _build_ruins, _build_linnansilta). Linnan
+	# kehys: u pitkää akselia kaakkoon, v koilliseen (k._lk_world); korkeus maasta tai vedestä. Sillan kehys: t m
+	# pohjoispäästä, s m itään (k._ls_pt).
+	var lw := func(u: float, v: float, up: float) -> Vector3:
+		var q: Vector2 = k._lk_world(u, v)
+		return Vector3(q.x, maxf(k.h(q.x, q.y), k.water_y(q.x, q.y)) + up, q.y)
+	if k._ls_built:
+		var wl: float = k.water_y(k._lk_world(0, 26).x, k._lk_world(0, 26).y)
+		var gm: float = (k._ls_gap.x + k._ls_gap.y) / 2.0
+		var under: Vector3 = k._ls_pt(104.0, 13.0)
+		shots.append_array([
+			["linna_joelta_ita", lw.call(85, -4, 1.6), lw.call(-6, 0, 3.0), 50.0],  # 1985 tervavene, 2013 joelta
+			["linna_joelta_lansi", lw.call(-95, 6, 1.6), lw.call(0, 0, 3.0), 50.0],
+			["linna_etelasta", lw.call(8, -58, 2.0), lw.call(2, 0, 2.5), 55.0],  # 2004 panoramio, 2013 ruins_1
+			["linna_sillalta", k._ls_pt(72.0, 4.0, 1.7), lw.call(16, -3, 0.0), 60.0],  # 1985 HK-4744 lipputanko
+			["linna_sillan_alta", lw.call(1.5, 1.0, 1.6), lw.call(-14, 0.5, 2.2), 70.0],  # 2010 Castle_4
+			["linna_huoneet", lw.call(12, -6, 6.8), lw.call(0, 8, 1.0), 60.0],  # 2003 ja 2016 ylhäältä huoneisiin
+			["linna_torni", lw.call(-15.5, 3.0, 1.6), lw.call(-28.6, 0.4, 2.6), 65.0],  # 2021_06 ja 2018 torni ovelta
+			["linna_itatorni", lw.call(36, -8, 1.6), lw.call(23.7, 1.5, 3.0), 60.0],
+			["linna_ylhaalta", lw.call(-4, -32, 48.0), lw.call(-3, 0, 0.0), 50.0],
+			["linna_portaat", lw.call(-24, -24, 1.7), lw.call(-13, -14, 3.0), 60.0],
+			["linnansilta_alta", Vector3(under.x, wl + 1.0, under.z), k._ls_pt(90.0, -2.0, -3.0), 60.0],  # 2021_01
+			["linnansilta_kansi", k._ls_pt(150.0, 1.5, 3.0), k._ls_pt(80.0, 0.0, 1.0), 50.0],  # 2021_02
+			["linnansilta_kaide", k._ls_pt(gm + 4.0, -3.0, 1.6), k._ls_pt(gm - 6.0, -4.8, 0.8), 60.0],
+		])
+	else:
+		print("TESTI VIKA Linnansiltaa ei rakennettu")
 	# Patsaat: kustakin kuva lähimmän kadun puolelta 7 m päästä.
 	for nm: String in ["Pietari Brahe", "Eino Leino", "Elias Lönnrot", "Sankaripatsas", "Vapaussodan muistomerkki", "Veteraanimuistomerkki",
 			"Jääkärimuistomerkki", "Saattue", "Konstruktio 92", "Unkarilaisten ääni"]:
@@ -129,6 +169,11 @@ func _run() -> void:
 		var dv := (sp2 - pp).normalized() if sp2.distance_to(pp) > 0.5 else Vector2(0, 1)
 		var cam_p := pp + dv * 7.0 + dv.orthogonal() * 2.0
 		shots.append(["patsas_" + nm.split(" ")[0].to_lower(), Vector3(cam_p.x, k.h(cam_p.x, cam_p.y) + 2.6, cam_p.y), Vector3(pp.x, k.h(pp.x, pp.y) + 2.2, pp.y), 60.0])
+	# Louis Sparren muistokivi (ei POI:ta; paikka kajaani.gd _build_statues): lähikuva kadun puolelta.
+	var spk := Vector2(-412.4, -1119.1)
+	var spd: Vector2 = ((k.nearest_street(spk, false)[0] as Vector2) - spk).normalized()
+	var spc := spk + spd * 3.5 + spd.orthogonal() * 1.0
+	shots.append(["patsas_sparre", Vector3(spc.x, k.h(spc.x, spc.y) + 1.4, spc.y), Vector3(spk.x, k.h(spk.x, spk.y) + 0.7, spk.y), 50.0])
 	# Legendaariset paikat: kyltti ja ovi kadulta.
 	print("KAJAANI legendat %d" % k.legend_places.size())
 	if k.legend_places.size() < 4:
@@ -138,23 +183,51 @@ func _run() -> void:
 		var lout: Vector3 = lp[2]
 		var cpos := lpos + lout * 11.0 + lout.cross(Vector3.UP) * 3.0
 		shots.append(["liike_" + str(lp[0]).split(" ")[0].to_lower(), Vector3(cpos.x, k.h(cpos.x, cpos.z) + 2.2, cpos.z), Vector3(lpos.x, k.h(lpos.x, lpos.z) + 3.0, lpos.z), 60.0])
-	# Julkisivut (BUILDING_LOOKS ja FACADE_SIGNS): kadun puolelta 16 m päästä.
+	# Julkisivut (BUILDING_LOOKS ja FACADE_SIGNS): kadun puolelta 18 m päästä. [id, katu tai ilmansuunta (COMPASS), etäisyys,
+	# katseen korkeus]; tyhjä katu = oven seinä.
 	for fe: Array in [[37901713, "Kauppakatu"], [706391238, "Kauppakatu"], [173780332, ""], [233176822, "Kauppakatu"], [232773152, "Kauppakatu"],
-			[37901712, "Kauppakatu"], [232553552, "Lönnrotinkatu"], [670307938, ""], [121529266, ""], [-7, "Välikatu"], [-30, "Kauppakatu"]]:
+			[37901712, "Kauppakatu"], [232553552, "Lönnrotinkatu"], [670307938, ""], [121529266, ""], [-7, "Välikatu"], [-30, "Kauppakatu"],
+			[-26, "Kauppakatu"], [-241, "Kauppakatu"], [-201, "Kauppakatu"], [-202, "Kauppakatu"],
+			# Commons-kuvat 2026
+			[516817389, "Pohjolankatu", 22.0], [230941730, "Linnankatu", 22.0], [643094591, "Asemakatu", 24.0], [643050656, "SE", 40.0, 9.0],
+			[1058190719, "NW", 34.0, 8.0], [532271490, "Sammonkatu", 20.0], [243278927, "", 24.0], [116907604, "E", 30.0, 7.0],
+			[173780333, "", 14.0, 3.0], [828268026, "", 26.0], [230941731, "SE", 32.0, 10.0], [230997611, "Kauppakatu", 26.0, 8.0],
+			[233174789, "Kauppakatu", 26.0, 9.0], [643078092, "Kauppakatu", 24.0], [643051581, "", 30.0, 8.0], [643051579, "", 24.0],
+			[232773030, "Linnankatu", 22.0], [232772371, "", 30.0, 8.0], [643092538, "", 26.0], [243285134, "Kalevankatu", 24.0],
+			[825128390, "", 24.0], [344276331, "", 34.0, 8.0], [826195063, "", 30.0], [1339100487, "", 40.0, 9.0], [173780335, "", 26.0],
+			# katot ylhäältä (5. kenttä: kameran korkeus)
+			[643094591, "Asemakatu", 30.0, 0.0, 22.0], [643050656, "SE", 50.0, 6.0, 30.0], [1058190719, "NW", 50.0, 6.0, 30.0],
+			[643078092, "Kauppakatu", 30.0, 2.0, 20.0], [643051579, "", 30.0, 2.0, 20.0], [828268026, "", 30.0, 2.0, 22.0],
+			[516817389, "Pohjolankatu", 26.0, 3.0, 16.0], [532271490, "Sammonkatu", 24.0, 4.0, 14.0], [643051581, "", 34.0, 6.0, 24.0]]:
 		var fid: int = fe[0]
 		var bi: int = k._bld_ids.find(fid)
 		if bi < 0:
 			print("TESTI VIKA julkisivun talo puuttuu: %d" % fid)
 			continue
 		var poly: PackedVector2Array = k._bld_polys[bi]
-		var e: Array = k._edge_facing(poly, fe[1]) if fe[1] != "" else []
+		var e: Array = [] if fe[1] == "" else (k._edge_toward(poly, fe[1]) if Kajaani.COMPASS.has(fe[1]) else k._edge_facing(poly, fe[1]))
 		if e.is_empty():
 			var dr: Array = k._door_for(poly, 0.0)
 			e = [dr[0], dr[1], 10.0]
 		var em: Vector2 = e[0]
 		var eo: Vector2 = e[1]
-		var cp := em + eo * (11.0 if fid == 37901712 else 18.0) + eo.orthogonal() * 4.0
-		shots.append(["julkisivu_%d" % fid, Vector3(cp.x, k.h(cp.x, cp.y) + 2.5, cp.y), Vector3(em.x, k.h(em.x, em.y) + 5.0, em.y), 65.0])
+		var dist: float = fe[2] if fe.size() > 2 else (11.0 if fid in [37901712, -26, -241] else 18.0)
+		var cp := em + eo * dist + eo.orthogonal() * 4.0
+		while dist > 7.0 and _in_building(cp):  # kamera ei toisen talon sisään: lähemmäs
+			dist -= 2.0
+			cp = em + eo * dist + eo.orthogonal() * 4.0
+		var look: float = fe[3] if fe.size() > 3 else 5.0
+		var up: float = fe[4] if fe.size() > 4 else 2.5
+		shots.append(["julkisivu_%d%s" % [fid, "_ylhaalta" if fe.size() > 4 else ""], Vector3(cp.x, k.h(cp.x, cp.y) + up, cp.y),
+			Vector3(em.x, k.h(em.x, em.y) + look, em.y), 65.0])
+	# 90-luvun pohjat: Commonsin 1989 kuvien kuvakulmat (Suutari, Wuoren kirjakauppa, Yhdyspankki, Hotelli Valjus) ja
+	# SYP:n päätyseinä Lönnrotinkadulta: [nimi, kamera (x, z), katse (x, z), katseen korkeus, näkökenttä].
+	for vk: Array in [["vrt_suutari", Vector2(-351.5, -668.5), Vector2(-367.5, -662.5), 4.0, 62.0],
+			["vrt_wuori", Vector2(-336.0, -652.5), Vector2(-349.0, -641.0), 4.5, 72.0],
+			["vrt_yhdyspankki", Vector2(-232.5, -528.0), Vector2(-262.0, -546.0), 7.0, 60.0],
+			["vrt_valjus", Vector2(-277.0, -586.0), Vector2(-295.0, -582.0), 5.0, 72.0],
+			["vrt_syp_paaty", Vector2(-226.0, -515.0), Vector2(-258.0, -525.0), 9.0, 60.0]]:
+		shots.append([vk[0], g.call(vk[1].x, vk[1].y, 1.7), g.call(vk[2].x, vk[2].y, vk[3]), vk[4]])
 	for lp: Array in k.legend_places:
 		if lp[0] == "Hupari":
 			var hp: Vector3 = lp[1]
@@ -214,6 +287,43 @@ func _run() -> void:
 		shots.append(["kirkko_torni", kx * Vector3(-30, 6.0, -22), kx * Vector3(-12, 26.0, -8), 50.0])
 		shots.append(["kirkko_lansi", kx * Vector3(-42, 1.8, -2), kx * Vector3(-14, 12.0, -1), 60.0])
 		shots.append(["kirkko_kylki2", kx * Vector3(-14, 1.8, 22), kx * Vector3(4, 8.0, 6), 65.0])
+	# Ortodoksinen kirkko esikuvien suunnista (kehys: origo kupolin akselilla, +Z eteisen julkisivu, +X oikealle edestä
+	# katsoen, torni +X/-Z): edestä sorapihalta (Commons 2011 ja 2016), julkisivu lähempää, kylki ja torni lounaasta
+	# (Commons 2021), kupoli ja lyhty, takaa ja ylhäältä.
+	var ok_n: Node3D = k.get_node_or_null("Ortodoksinen kirkko")
+	if ok_n == null:
+		print("TESTI VIKA ortodoksinen kirkko puuttuu")
+	else:
+		var ox := ok_n.global_transform
+		# Kameran korkeus maasta (y), kohde kirkon kehyksessä. orto_edesta kuten 2011 kuva (sovitettu: n. 47 m päästä).
+		for sh: Array in [["orto_edesta", Vector3(5.0, 1.6, 47.0), Vector3(0.8, 8.0, 0.0), 40.0],
+				["orto_edesta_lahi", Vector3(3.0, 1.7, 32.0), Vector3(1.0, 7.0, 0.0), 55.0],
+				["orto_julkisivu", Vector3(0.15, 2.0, 22.0), Vector3(0.15, 4.6, 11.8), 55.0],
+				["orto_ovet", Vector3(0.15, 1.7, 16.5), Vector3(0.15, 3.4, 11.8), 50.0],
+				["orto_kylki", Vector3(28.0, 1.7, 2.0), Vector3(6.0, 9.5, -5.0), 62.0],
+				["orto_torni", Vector3(36.0, 2.0, -2.0), Vector3(8.0, 7.5, -4.0), 38.0],
+				["orto_kupoli", Vector3(-12.0, 13.0, 20.0), Vector3(0.0, 11.0, -1.0), 40.0],
+				["orto_takaa", Vector3(-20.0, 3.0, -32.0), Vector3(2.0, 7.0, -6.0), 60.0],
+				["orto_ylhaalta", Vector3(-26.0, 42.0, 30.0), Vector3(1.0, 5.0, -2.0), 55.0]]:
+			var cp: Vector3 = ox * (sh[1] as Vector3)
+			cp.y = k.h(cp.x, cp.z) + (sh[1] as Vector3).y
+			shots.append([sh[0], cp, ox * (sh[2] as Vector3), sh[3]])
+	# Raatihuone esikuvien suunnista (Commons 2009–2022) raatihuoneen kehyksessä (+Z torille, +X pitkä sivu): torilta
+	# edestä, viistosti molemmista kulmista, tornin lähikuva, julkisivun keskiosa, pääty, takaa ja ylhäältä.
+	var rh: Node3D = k.get_node_or_null("Raatihuone")
+	if rh == null:
+		print("TESTI VIKA raatihuone puuttuu")
+	else:
+		var rx := rh.global_transform
+		for sh: Array in [["raati_tori", Vector3(0, 1.7, 34), Vector3(0, 5.5, 0), 50.0],
+				["raati_viisto_a", Vector3(-22, 1.7, 27), Vector3(-1, 5.5, 0), 55.0],
+				["raati_viisto_b", Vector3(22, 1.7, 27), Vector3(1, 5.5, 0), 55.0],
+				["raati_torni", Vector3(12, 1.8, 11), Vector3(0, 11.5, 0), 28.0],
+				["raati_keski", Vector3(-2, 2.2, 13), Vector3(-1, 4.6, 4.6), 50.0],
+				["raati_paaty", Vector3(26, 2.0, 4), Vector3(9, 4.5, 0), 55.0],
+				["raati_taka", Vector3(-6, 1.8, -24), Vector3(0, 4.5, 0), 60.0],
+				["raati_ylha", Vector3(-16, 32, 24), Vector3(0, 6, 0), 50.0]]:
+			shots.append([sh[0], rx * (sh[1] as Vector3), rx * (sh[2] as Vector3), sh[3]])
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])
@@ -221,6 +331,8 @@ func _run() -> void:
 	k.active = true
 	for i in 360:
 		await get_tree().process_frame
+	if k._ls_built:
+		_linna_reitti()
 	var near_cars := 0
 	for car: Node3D in k.cars:
 		var lp := k.to_local(car.global_position)
@@ -278,6 +390,67 @@ func _shot(name: String, from: Vector3, to: Vector3, fov: float) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")
 	print("KAJAANI_KUVAT kuva " + out + "/" + name + ".png")
+
+
+## Linnansaarelle pääsee kävellen: sillan jalkakäytävältä kaiteen aukon, tasanteen ja portaiden kautta nurmelle,
+## etelämuurin ovesta sisään ja sillan alle sisäpihalle (kohde "linna"). Säteet alas 0,3 m välein (askel < 0,4 m,
+## pinta löytyy) ja vaakasäteet 0,5 ja 1,4 m korkeudella (ei esteitä).
+func _linna_reitti() -> void:
+	var space := k.get_world_3d().direct_space_state
+	var gm: float = (k._ls_gap.x + k._ls_gap.y) / 2.0
+	var s_end: float = -k.LS_HALF - k.LS_LANDING - k.LS_STAIR_RUN
+	var way: Array[Vector2] = []
+	for p3: Vector3 in [k._ls_pt(gm, -3.9), k._ls_pt(gm, -k.LS_HALF - 0.6), k._ls_pt(gm, s_end - 0.6), k._ls_pt(k._ls_gap.x - 0.8, s_end - 0.4)]:
+		way.append(Vector2(p3.x, p3.z))
+	# Portaiden juurelta etelämuurin länsiovelle (u -20,9), sisään ja itään sillan alle sisäpihalle.
+	for uv: Vector2 in [Vector2(-20.9, -12.6), Vector2(-20.9, -8.0), Vector2(-20.9, -4.2), Vector2(-10.0, -4.0), Vector2(-6.5, 0.5)]:
+		way.append(k._lk_world(uv.x, uv.y))
+	var prev_y := INF
+	var prev := Vector3.INF
+	var bad := 0
+	var n := 0
+	for i in way.size() - 1:
+		var steps := ceili(way[i].distance_to(way[i + 1]) / 0.3)
+		for j in steps:
+			var q := way[i].lerp(way[i + 1], float(j) / steps)
+			# Ylin pinta voi olla sillan kansi tai oviaukon kaari: kävelypinta on ylin, joka on enintään 0,5 m edellistä
+			# ylempänä.
+			var hit := {}
+			var y := INF
+			var from := 150.0
+			while true:
+				hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q.x, from, q.y), Vector3(q.x, 100.0, q.y)))
+				if hit.is_empty():
+					y = INF
+					break
+				y = hit.position.y
+				if prev_y == INF or y < prev_y + 0.5:
+					break
+				from = y - 0.05
+			n += 1
+			if y == INF:
+				print("TESTI VIKA linnan reitti: ei pintaa kohdassa %s" % q)
+				bad += 1
+				continue
+			if prev_y != INF and absf(y - prev_y) > 0.4:
+				print("TESTI VIKA linnan reitti: askel %.2f m kohdassa %s (osa %d)" % [y - prev_y, q, i])
+				bad += 1
+			var here := Vector3(q.x, y, q.y)
+			if prev != Vector3.INF:
+				for up: float in [0.5, 1.4]:
+					var blk := space.intersect_ray(PhysicsRayQueryParameters3D.create(prev + Vector3(0, up, 0), here + Vector3(0, up, 0)))
+					if not blk.is_empty():
+						print("TESTI VIKA linnan reitti: este %.1f m korkeudella kohdassa %s (osa %d)" % [up, blk.position, i])
+						bad += 1
+			prev_y = y
+			prev = here
+	print("LINNA reitti %d pistettä, vikoja %d, loppu %.2f (sisäpihan maa %.2f)" % [n, bad, prev_y, k.h(way[-1].x, way[-1].y)])
+
+func _in_building(p: Vector2) -> bool:
+	for poly: PackedVector2Array in k._bld_polys:
+		if Geometry2D.is_point_in_polygon(p, poly):
+			return true
+	return false
 
 
 ## Kuvan nimi --vain-suodattimen mukaan (pilkuilla erotetut nimen osat, mikä tahansa riittää).

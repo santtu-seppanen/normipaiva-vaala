@@ -20176,12 +20176,17 @@ func _maybe_screenshot() -> void:
 			var shot := func(suffix: String) -> void:
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+			# Aikaraja on pelin aikaa (ruutujen delta), ei seinäkelloa. Ohjelmallisella renderöinnillä Vaalan laiturilla
+			# tulee 1–2 ruutua/s, ja Godot rajaa ruudun pelin ajan n. 0,15 s:iin (enintään 8 fysiikka-askelta): juna
+			# hidastui alle 6 m/s 32 s pelin aikaa mutta 137 s seinäkelloa oston jälkeen (raja 120 s). --fixed-fps
+			# (aja.sh --kiintea, --video) kiinnittää ruudun ajan samoin.
 			var wait_for := func(cond: Callable, secs: float) -> bool:
-				var t0 := Time.get_ticks_msec()
+				var t := 0.0
 				while not cond.call():
-					if Time.get_ticks_msec() - t0 > secs * 1000.0:
+					if t > secs:
 						return false
 					await get_tree().process_frame
+					t += get_process_delta_time()
 				return true
 			_start_mopo()
 			for i in 30:
