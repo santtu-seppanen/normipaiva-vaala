@@ -202,6 +202,17 @@ func _run() -> void:
 		shots.append(["jaakari_lahi", Vector3(jc.x, k.h(jc.x, jc.y) + 2.4, jc.y), Vector3(jp.x, k.h(jp.x, jp.y) + 2.6, jp.y), 45.0])
 		var jc2 := jp + jd.rotated(1.2) * 6.0
 		shots.append(["jaakari_sivu", Vector3(jc2.x, k.h(jc2.x, jc2.y) + 2.4, jc2.y), Vector3(jp.x, k.h(jp.x, jp.y) + 2.6, jp.y), 45.0])
+	# Kirkko esikuvien suunnista (Visit Kajaani 2022): alttaripääty viistosti tornin puolelta ja kylki tornin puolelta.
+	var kk_n: Node3D = k.get_node_or_null("Kirkko")
+	if kk_n != null:
+		var kx := kk_n.global_transform
+		# Torni on kirkon kehyksen -Z-kulmassa: alttaripääty ja kylki tornin puolelta, toinen kylki kulmatornin puolelta
+		# (trip.com 1), tornipääty edestä (trip.com 5).
+		shots.append(["kirkko_alttari", kx * Vector3(34, 2.0, -16), kx * Vector3(8, 9.0, -1), 60.0])
+		shots.append(["kirkko_kylki", kx * Vector3(-2, 2.5, -48), kx * Vector3(-6, 14.0, 0), 60.0])
+		shots.append(["kirkko_torni", kx * Vector3(-30, 6.0, -22), kx * Vector3(-12, 26.0, -8), 50.0])
+		shots.append(["kirkko_lansi", kx * Vector3(-42, 1.8, -2), kx * Vector3(-14, 12.0, -1), 60.0])
+		shots.append(["kirkko_kylki2", kx * Vector3(-14, 1.8, 22), kx * Vector3(4, 8.0, 6), 65.0])
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])

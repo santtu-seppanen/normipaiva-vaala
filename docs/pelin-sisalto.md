@@ -284,10 +284,16 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Kohteet (E):** Kapteenin Kulma ja Kellari (Kirkkokadun ja Kauppakadun kulma; kävellen sisään ja ulos kadulle,
   sama baari kuin taksireissulla, auki klo 14–2), Kajaanin linnan rauniot (muurit ja kaksi pyöreää tykkitornia,
   kyltti, muurien päällä nurmea, mustat putkikaiteet ja valkoinen lipputanko kuten 1985 kuvassa), Kajaanin kirkko
-  (Ahrenberg 1896, päätytornillinen kolmilaivainen puinen pitkäkirkko, fi.wikipedia ja Commons-kuvat 1975, 1994 ja
-  nykyinen: kermanvalkea laudoitus, punaruskeat pilarit ja listat, korkea keskilaiva jyrkin tummin katoin, pulpettikattoiset
-  sivulaivat, joka ikkunavälin päällä pieni koristepääty, päädyssä iso suippokaari-ikkuna ja kolme ovea päätyineen, torni
-  päädyn kulmassa: kellokerros neljällä päädyllä, kellolyhty ja suippo ristillä, harjalla kattoratsastaja), Raatihuone (Engel 1831, keltainen, kellotorni
+  (Ahrenberg 1896, päätytornillinen kolmilaivainen puinen pitkäkirkko; fi.wikipedia, Commons-kuvat 1975, 1994 ja
+  nykyinen, Visit Kajaanin kuvat 2022 ja trip.comin matkailijakuvat: valkoinen laudoitus, lohenpunertavan ruskeat
+  pilarit ja listat, korkea keskilaiva jyrkin tumman ruskeanharmain katoin ja harjakaiteella, pulpettikattoiset
+  sivulaivat, joiden jokaisessa ikkunavälissä kaksi ikkunariviä ja iso pääty ristillä, pilarien päissä koristepiikit ja
+  vinot tukipilarit, tuuliluudissa koristehampaat ja päätyjen huipuilla ristit; tornipäädyssä kaarivyö, kolmiosainen
+  suippokaari-ikkuna ja kolme ovea jyrkin portaalipäädyin, toisessa kulmassa kulmatorni tummalla suippokatolla;
+  alttaripäädyssä kolmiosainen suippokaari-ikkuna, ruutukoristeet ja matala sakaristo aumakatoin, pienin päädyin ja
+  portain; torni pääovilta katsoen vasemmassa kulmassa (toria kohti), hoikka ja noin 1,8 kertaa harjan korkuinen:
+  runko ruusuikkunoin ja suippokaariryhmin, kellokerros säleaukoin ja kulmapiikein, neljä koristepäätyä räystäsylityksin,
+  avoin kellolyhty levenevin katoin, lyhyt suippo ja rengasristi; ei kattoratsastajaa eikä tornikelloa nykykuvissa), Raatihuone (Engel 1831, keltainen, kellotorni
   mustalla kellokatolla) ja asema. Patsaat 90-luvun paikoillaan: Pietari Brahe (1954), Eino Leino (1980) ja Elias
   Lönnrot (1942). Kyltit: Seurahuone, Kaupungintalo, Kainuun museo, kaupunginkirjasto (ja Kino Kalevala),
   kaupunginteatteri, Hotelli Kajanus, Kino Sisu.
