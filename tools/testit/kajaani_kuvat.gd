@@ -98,7 +98,20 @@ func _run() -> void:
 	var sside := sout.cross(Vector3.UP)
 	var shops := [sf.origin + sout * 14.0 + sside * 6.0 + Vector3(0, 0.6, 0), sf.origin + Vector3(0, 1.2, 0) - sside * 4.0]
 	var tc := Vector2(-161, -528)  # Kauppatorin keskusta (OSM 571430614)
+	# Rautatieasema Commons-kuvien suunnista (x itään, z etelään laitureille, aseman keskeltä): kadulta edestä (2023),
+	# kaakosta laiturin puoli ja itäpääty (2006, 2016), lounaasta laiturilta länsipää (2017), laiturin puoli kaakosta
+	# läheltä (2026), itäpääty suoraan, erkkeri ja keskipääty lähempää ja ylhäältä.
+	var asc: Vector2 = k._station_center()
+	var ag := func(dx: float, dz: float, up: float) -> Vector3: return g.call(asc.x + dx, asc.y + dz, up)
 	var shots := [
+		["asema_c_katu_2023", ag.call(0, -40, 1.7), ag.call(0, 0, 6.0), 36.0],
+		["asema_c_kaakko_2006", ag.call(26, 13, 1.7), ag.call(2, 2, 6.0), 52.0],
+		["asema_c_kaakko_2016", ag.call(19, 12.5, 1.5), ag.call(6, 0, 7.5), 62.0],
+		["asema_c_lounas_2017", ag.call(-33, 19, 1.7), ag.call(-5, 2, 5.0), 46.0],
+		["asema_c_laituri_2026", ag.call(15, 15.5, 1.6), ag.call(-2, 7, 6.5), 60.0],
+		["asema_c_itapaaty", ag.call(32, -2, 2.0), ag.call(13, 0, 6.5), 45.0],
+		["asema_c_erkkeri", ag.call(-1, -19, 2.0), ag.call(-0.5, -8, 6.5), 48.0],
+		["asema_c_ylhaalta", ag.call(28, 34, 38.0), ag.call(0, 0, 3.0), 45.0],
 		["tori_ylhaalta", g.call(tc.x + 30, tc.y + 45, 30), g.call(tc.x, tc.y, 0), 60.0],
 		["tori_kojut", g.call(tc.x + 22, tc.y + 22, 6.0), g.call(tc.x, tc.y, 1.0), 60.0],
 		["tori_lahella", g.call(tc.x + 9, tc.y - 9, 3.2), g.call(tc.x - 3, tc.y + 2, 0.8), 65.0],
