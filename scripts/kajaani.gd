@@ -43,7 +43,6 @@ const MILL := Vector2(-2503.0, -1545.0)
 ## Kyltit 90-luvun nimillä (OSM-tunniste tai osoite -> kyltti). Nykyiset liikkeet jätetään nimettömiksi.
 const SIGNS := {
 	571430612: ["KAJAANIN KAUPUNGINTALO", Color(0.15, 0.2, 0.35), Color(0.95, 0.95, 0.9)],
-	516817389: ["KAINUUN MUSEO", Color(0.3, 0.22, 0.15), Color(0.95, 0.9, 0.8)],
 }
 ## Talokohtainen ulkoasu lähteiden mukaan (OSM-tunniste -> ohitukset): "col" seinän väri, "kind" materiaali (WOOD,
 ## BOARD, BRICK, PLASTER, CONCRETE), "levels" kerrokset, "flat" tasakatto, "shop" näyteikkunat, "awn" markiisin väri
@@ -59,7 +58,9 @@ const BUILDING_LOOKS := {
 	# Hotelli Kajanus, Koskikatu 3 (1986): beige tiili, 4 kerrosta, tasakatto (kuvat 2022 ja 2024).
 	173780332: {"col": Color(0.9, 0.81, 0.62), "kind": BRICK, "levels": 4, "flat": true},
 	# Kauppakatu 21 (Valde Aulanko 1939, hotelli-ravintola ja liiketalo): valkoinen funkis, tasakatto (kuva 2014).
-	232773152: {"col": Color(0.93, 0.93, 0.9), "kind": PLASTER, "flat": true},
+	# Kauppakatu_Kajaani_20090116.jpg (2009) ja Raatihuoneentori_in_Kajaani.jpg (2014): liikekerros, tummapuitteinen
+	# nauhaikkunakerros ja kaksi ikkunariviä = 4 kerrosta (laser 16,8 m: korkeat kerrokset), katolla kolme lipputankoa.
+	232773152: {"col": Color(0.93, 0.93, 0.9), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "liput": 3, "frame": 2},
 	232773031: {"col": Color(0.93, 0.93, 0.9), "kind": PLASTER, "flat": true},
 	# Kauppakatu 24, Wuoren kirjakauppa (kuva 1989): valkoinen klinkkerijulkisivu, näyteikkunat, 2 kerrosta (laser 7–8 m;
 	# Koivukoskenkadun kulman Texman-talo on oma osansa -241).
@@ -98,6 +99,104 @@ const BUILDING_LOOKS := {
 	-201: {"col": Color(0.25, 0.27, 0.27), "kind": CONCRETE, "levels": 5, "flat": true, "shop": true, "awn": -1},
 	# City Bingo Lönnrotinkadun kulmassa (kuva 1989, laser 8 m): 2 kerrosta, yläkerrassa korkeat ikkunat.
 	-202: {"col": Color(0.72, 0.7, 0.66), "kind": CONCRETE, "levels": 2, "flat": true, "shop": true, "awn": -1},
+	# Commons-kuvat 2026 (havainnot katu, talot ja historia): kuva ennen laseria. Lisäavaimet: "korkeus" räystään korkeus
+	# maasta kuvasta (laser hylätään), "sokkeli" korkea sokkeli ikkunoiden alla, "rise" katon nousu, "lape" aumakaton
+	# lappeen syvyys monikulmaisella pohjalla (_hip_any), "roof" 90-luvun kattoväri, "win" ikkunan koko (kertoimet), "gap"
+	# ikkunaväli, "frame" puitteiden väri (FRAME_COLS: 0 valkoinen, 1 ruskea, 2 tumma) ja "kuisti" (_kuisti).
+	# Kainuun museo, Asemakatu 4 (1931): Kainuun_museo.jpg (2017), Kainuu_Museum_Asemakatu_4_Kajaani_20250409.jpg (2025):
+	# kaksi korkeaa kerrosta, beige rappaus, matala vaalean pellin aumakatto, tummanruskeat puitteet; Pohjolankadun
+	# päädyssä hieman keskeltä länteen päätykolmiollinen sisäänkäyntikuisti.
+	516817389: {"col": Color(0.79, 0.72, 0.6), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "rise": 3.0, "shop": false,
+		"awn": -1, "frame": 1, "sokkeli": 1.2, "win": Vector2(0.75, 1.3), "gap": 0.75, "kuisti": {"katu": "Pohjolankatu", "x": -1.5, "w": 6.2, "d": 1.4, "h": 4.6, "rise": 1.4}},
+	# Kajaanin taidemuseo (poliisitalo, Eino Pitkänen 1934), Linnankatu 14: Kajaani_art_museum_2020-07-16.jpg (2020) ja
+	# Linnankatu_Kajaani_20090116.jpg (2009): valkoinen funkis, kaksi korkeaa kerrosta leveine ikkunoineen, tasakatto.
+	230941730: {"col": Color(0.93, 0.93, 0.91), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 0,
+		"win": Vector2(1.5, 0.9)},
+	# Sissilinna (suojeluskuntatalo 1925), Asemakatu 6: KajaaniSissilinna.jpg (2011; 2025 kuvissa korjattu, musta katto):
+	# vaaleankeltainen vaakalaudoitus, valkoiset listat ja puitteet, aumakatot vaaleaa peltiä.
+	643094591: {"col": Color(0.9, 0.85, 0.66), "kind": WOOD, "levels": 2, "flat": false, "hip": true, "rise": 4.0, "lape": 5.0,
+		"roof": Color(0.55, 0.57, 0.6), "shop": false, "awn": -1, "frame": 0},
+	# Kajaanin seminaarin päärakennus (1930), Seminaarinkatu 2: Kajaanin_seminaari_p__rakennus_20210421_01.jpg ja _20210623.jpg
+	# (2021; sama asu 2007 ja 2014): kolme korkeaa kerrosta korkealla lohenpunaisella sokkelilla, kerma rappaus, valkoiset
+	# 6-ruutuiset ikkunat, loiva aumakatto (laserin 16 m on katon keskikorkeus, räystäs kuvasta n. 14,5 m).
+	643050656: {"col": Color(0.9, 0.86, 0.8), "kind": PLASTER, "levels": 3, "flat": false, "hip": true, "korkeus": 14.5, "sokkeli": 2.0,
+		"rise": 2.0, "lape": 6.0, "shop": false, "awn": -1, "frame": 0, "win": Vector2(1.05, 1.5)},
+	# Kajaanin lyseo (1924, laajennus 1969), Väinämöisenkatu 6: Kajaani_Lyceum_1__Koulukatu_.jpg ja
+	# Lyseo_V_in_m_isenkatu_6_Kajaani_20250109_01.jpg (2025): voinkeltainen rappaus, valkoiset puitteet, neljä ikkunariviä
+	# (kolme kerrosta ja korotettu kellari), aumakatot. Väri ennen 2020-luvun korjausta on arvio.
+	1058190719: {"col": Color(0.92, 0.86, 0.68), "kind": PLASTER, "levels": 4, "flat": false, "hip": true, "korkeus": 13.5, "rise": 3.5,
+		"lape": 6.0, "shop": false, "awn": -1, "frame": 0},
+	# Kansanlähetyksen rukoushuone Lähetyskoti (1920), Sammonkatu 5: L_hetyskoti_Sammonkatu_5_Kajaani_20210623_01.jpg ja _02.jpg
+	# (2021): yksi korkea salikerros, aprikoosinkeltainen vaakalaudoitus, korkeat kaari-ikkunat tummanpunaisin kehyksin,
+	# jyrkkä punainen peltikatto, Sammonkadun päädyssä kahden valkoisen pylvään kuisti (KANSANLÄHETYS friisissä).
+	532271490: {"col": Color(0.92, 0.82, 0.66), "kind": WOOD, "levels": 1, "flat": false, "rise": 4.8, "roof": Color(0.62, 0.33, 0.31),
+		"shop": false, "awn": -1, "frame": 1, "win": Vector2(1.15, 2.8), "gap": 1.4, "sokkeli": 1.0,
+		"kuisti": {"katu": "Sammonkatu", "w": 3.4, "d": 1.7, "h": 4.8, "rise": 1.4, "pylvaat": true}},
+	# Koskikara (Eino Pitkänen 1940), Brahenkatu 5: Kajaani_Koskikara.jpg (2016), Koskikara_Kajaani_20210421.jpg (2021):
+	# funkis, harmaanbeige roiskerappaus, kaksikerroksinen päämassa ja kattoterassillinen siipi, tasakatot, ruskeat puitteet.
+	243278927: {"col": Color(0.8, 0.79, 0.72), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 1},
+	# Koivukosken voimalaitos (1943), Brahenkatu 1a: Koivukosken_voimalaitos.jpg ja Koivukoski_power_plant_on_a_winter_morning.jpg
+	# (2014): kermanvalkoinen funkis-konesali, tasakatto (laserin harja on padon laitteita), tummat ikkunat.
+	116907604: {"col": Color(0.88, 0.87, 0.8), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 2,
+		"sokkeli": 3.0, "win": Vector2(0.8, 1.6)},
+	# Lussitupa (sulunvartijan mökki 1880, kunnostettu 1985), Ämmäkosken pohjoisranta: Lussitupa.jpg (2009) ja
+	# Lussitupa_Kajaani_20210421_01.jpg (2021): yksikerroksinen vaaleanharmaa puutalo graniittisokkelilla, satulakatto
+	# mustaa peltiä (laser on puiden latvoista: korkeus kuvasta).
+	173780333: {"col": Color(0.84, 0.85, 0.84), "kind": WOOD, "levels": 1, "flat": false, "korkeus": 3.6, "rise": 2.0, "shop": false,
+		"awn": -1, "frame": 0},
+	# Karolineburgin kartano (1836), Karoliinantie 8: Karolineburg_Manor_Kajaani_20210421_01.jpg (2021), Karolineburg.jpg
+	# (2019): kaksikerroksinen okrankeltainen puukartano, valkoiset listat ja puitteet, tummanharmaa aumakatto.
+	828268026: {"col": Color(0.9, 0.75, 0.5), "kind": WOOD, "levels": 2, "flat": false, "hip": true, "rise": 3.0, "lape": 4.0,
+		"shop": false, "awn": -1, "frame": 0},
+	# Kainuun Sanomien talo, Kauppakatu 34 (1930-l.): Kainuun_Sanomat_20090116.jpg (2009) ja
+	# Old_office_of_newspaper_Kainuun_Sanomat_in_Kajaani.jpg (2014): vaaleankeltainen 4-kerroksinen funkis, tasakatto,
+	# katutasossa näyteikkunat punavalkoisin markiisein, katolla KAINUUN SANOMAT torin puolella.
+	230941731: {"col": Color(0.9, 0.84, 0.6), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn": 1, "awn_y": 2.9, "frame": 0},
+	# Kauppakatu 9 (1950-l. liike- ja toimistotalo): Kauppakatu_9_Kajaani_20210421_01.jpg ja _02.jpg (2021): 5 kerrosta,
+	# kermanvalkoiset pilasterit ja okrat rintapaneelit, pronssinruskeat puitteet, ulkoneva tasakaton lippa.
+	230997611: {"col": Color(0.91, 0.86, 0.74), "kind": PLASTER, "levels": 5, "flat": true, "shop": true, "awn": -1, "frame": 1},
+	# Kauppakatu 15 / Kirkkokatu 23 (1950-l.): Kauppakatu_15_Kajaani_20210421.jpg (2021): valkoinen 5-kerroksinen,
+	# loiva aumakatto leveine räystäineen, katutasossa näyteikkunat.
+	233174789: {"col": Color(0.92, 0.92, 0.9), "kind": PLASTER, "levels": 5, "flat": false, "hip": true, "rise": 3.2, "shop": true,
+		"awn": -1, "frame": 0},
+	# Wanha Kerho, Kauppakatu 40 (1910-l.): Wanha_Kerho_Kauppakatu_40_Kajaani_20210421_01.jpg ja _02.jpg (2021): kaksi kerrosta,
+	# persikka rappaus, korkea harmaa graniittisokkeli, jyrkkä ruskeanharmaa taitekatto (laserin 9,8 m on katon tasainen yläosa).
+	643078092: {"col": Color(0.87, 0.7, 0.56), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "korkeus": 7.4, "sokkeli": 0.6,
+		"rise": 2.4, "lape": 1.4, "shop": false, "awn": -1, "frame": 0},
+	# Satamakatu 2 (1910-l., sairaala-alue): Satamakatu_2_Kajaani_20210421.jpg (2021): lohenpunainen 3-kerroksinen rappaustalo
+	# graniittisokkelilla, valkoiset puitteet, jyrkkä harmaa aumakatto.
+	643051581: {"col": Color(0.88, 0.62, 0.55), "kind": PLASTER, "levels": 3, "flat": false, "hip": true, "korkeus": 12.0, "sokkeli": 1.2,
+		"rise": 4.5, "shop": false, "awn": -1, "frame": 0},
+	# Satamakatu 2 C (1910-l.): Satamakatu_2_C_Kajaani_20210421.jpg (2021): valkoinen 2-kerroksinen, harmaa aumakatto.
+	643051579: {"col": Color(0.94, 0.93, 0.89), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "korkeus": 7.0, "rise": 4.0,
+		"lape": 4.5, "shop": false, "awn": -1, "frame": 0},
+	# Raatihuoneentorin koillislaidan matala liiketalo (Kauppakatu 21:n ja Linnankadun välissä): Raatihuoneentori_in_Kajaani.jpg
+	# (2014): valkoinen 2-kerroksinen, loiva harmaa aumakatto, ruskeapuitteiset nauhaikkunat; markiisit ja terassi 2000-l.
+	232773030: {"col": Color(0.93, 0.91, 0.87), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "shop": true, "awn": -1, "frame": 1},
+	# Kauppakatu 25 (1970-l. toimistotalo): Raatihuoneentori_Kajaani.jpg (2017): vaaleat betoninauhat ja tummat ikkunavälit,
+	# tasakatto; kyltit 2000-l.
+	232772371: {"col": Color(0.88, 0.87, 0.83), "kind": CONCRETE, "levels": 5, "flat": true, "shop": false, "frame": 2},
+	# Kalevankadun liiketalot (1970-l.): Kalevankatu_Kajaani_20210623.jpg ja Tavarakirppis_Kalevankatu_1_Kajaani_20210623.jpg
+	# (2021): Urho Kekkosen katu 2–4 kolmikerroksinen, tummanvihreät rintapaneelit ja ruskeat lamellit; Sammonkadun kulman
+	# matalampi valkoinen; Lönnrotinkatu 3 tavaratalo, katutasossa lasinauha ja umpinainen pesubetoninen yläkerta.
+	643092538: {"col": Color(0.22, 0.3, 0.28), "kind": CONCRETE, "levels": 3, "flat": true, "shop": true, "awn": -1, "frame": 1},
+	643092539: {"col": Color(0.94, 0.94, 0.92), "kind": PLASTER, "levels": 2, "flat": true, "shop": true, "awn": -1},
+	243285134: {"col": Color(0.78, 0.76, 0.72), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1},
+	# Hotelli Kajaani (1970-l.), Onnelantie 1: Hotel_Kajaani_in_the_suburb_of_Onnela_in_Kajaani.jpg (2014): kaksikerroksinen,
+	# kermanvaalea rappaus ja tummanruskeat paneelit, ruskeat puitteet.
+	825128390: {"col": Color(0.88, 0.84, 0.74), "kind": PLASTER, "levels": 2, "shop": false, "awn": -1, "frame": 1},
+	# Kajaanin keskuskoulu (1950), Väinämöisenkatu 28: Kajaanin_keskuskoulu.jpg (2020): kermanbeige 5-kerroksinen,
+	# terrakotanpunaiset puitteet.
+	344276331: {"col": Color(0.88, 0.85, 0.76), "kind": PLASTER, "levels": 5, "shop": false, "awn": -1, "frame": 1},
+	# Teppanan koulu (1954), Eliaksentie: School_of_Teppana_in_Kajaani.jpg (2014): okrankeltainen roiskerappaus, kolme
+	# kerrosta, valkoiset puitteet.
+	826195063: {"col": Color(0.84, 0.66, 0.36), "kind": PLASTER, "levels": 3, "shop": false, "awn": -1, "frame": 0},
+	# Kaukametsä, Koskikatu 4 (opisto 1985, konserttisali 1987): Kajaanin_kulttuurikeskus__15008667565_.jpg (2010) ja
+	# A_view_to_Kaukamets__in_Kajaani.jpg (2014): salin korkea massa valkoinen ilman ikkunarivejä, opisto hiekanbeigeä
+	# tiiltä (OSM-tyyppi apartments: ei arvottuja parvekkeita), maantasossa tumma harkko; tasakatot.
+	1339100487: {"col": Color(0.9, 0.9, 0.9), "kind": PLASTER, "levels": 6, "win_levels": 0, "flat": true, "shop": false, "awn": -1},
+	173780335: {"col": Color(0.88, 0.8, 0.68), "kind": BRICK, "flat": true, "shop": false, "awn": -1, "frame": 2},
+	336866152: {"col": Color(0.3, 0.27, 0.26), "kind": CONCRETE, "flat": true, "win_levels": 1, "shop": false, "awn": -1},
 }
 ## Julkisivun kyltit (OSM-tunniste -> lista): {"text", "bg", "fg", "style": "lauta" (oven tai näyteikkunoiden yllä),
 ## "pysty" (seinästä ulkoneva pystykyltti) tai "katto" (iso kyltti räystäällä), "katu": seinä, jonka edessä on tämä
@@ -167,6 +266,25 @@ const FACADE_SIGNS := {
 		{"text": "B\nI\nN\nG\nO", "bg": Color(0.95, 0.8, 0.15), "fg": Color(0.15, 0.2, 0.6), "katu": "Kauppakatu", "x": -3.4, "y": 1.7, "koko": 0.2,
 			"font": 40},
 	],
+	# Commons-kuvat 2026. Lisäavaimet: "suunta" seinä ilmansuunnan mukaan (COMPASS), "ulos" siirto seinästä ulos (kuistin
+	# friisi), "reuna" reunuksen väri (seinän värinen = kirjaimet suoraan rappauksessa); "katto"-kyltti käyttää "koko" ja "font".
+	# Kainuun museo: tummat kohokirjaimet KAINUUN MUSEO kuistin friisissä (Kainuun_museo.jpg 2017, 2025 kuva).
+	516817389: [{"text": "KAINUUN MUSEO", "bg": Color(0.79, 0.72, 0.6), "fg": Color(0.24, 0.18, 0.13), "reuna": Color(0.79, 0.72, 0.6),
+		"katu": "Pohjolankatu", "x": -1.5, "ulos": 1.32, "y": 4.15, "maasta": true, "koko": 0.3, "font": 66}],
+	# Kajaanin taidemuseo (museona 1990-luvulta): ruskea laatta vaalein kirjaimin sisäänkäynnin pielessä
+	# (Kajaani_art_museum_2020-07-16.jpg).
+	230941730: [{"text": "KAJAANIN TAIDEMUSEO", "bg": Color(0.42, 0.3, 0.22), "fg": Color(0.95, 0.92, 0.84), "katu": "Linnankatu",
+		"y": 3.0, "koko": 0.3, "font": 56}],
+	# Lähetyskoti: KANSANLÄHETYS vaalealla laudalla kuistin friisissä (L_hetyskoti_Sammonkatu_5_Kajaani_20210623_02.jpg).
+	532271490: [{"text": "KANSANLÄHETYS", "bg": Color(0.9, 0.86, 0.72), "fg": Color(0.3, 0.28, 0.25), "reuna": Color(0.92, 0.9, 0.84),
+		"katu": "Sammonkatu", "ulos": 1.62, "y": 4.45, "maasta": true, "koko": 0.3, "font": 52}],
+	# Kainuun Sanomat: valkoiset kirjaimet tummassa teräskehikossa katolla torin (kaakon) puolella koko julkisivun
+	# levyisenä (Kainuun_Sanomat_20090116.jpg 2009, Old_office_of_newspaper_Kainuun_Sanomat_in_Kajaani.jpg 2014).
+	230941731: [{"text": "KAINUUN SANOMAT", "bg": Color(0.18, 0.18, 0.19), "fg": Color(0.96, 0.96, 0.94), "reuna": Color(0.18, 0.18, 0.19),
+		"style": "katto", "suunta": "SE", "koko": 1.6, "font": 340}],
+	# Hotelli Kajaani: keltainen kyltti vihreällä reunuksella sisäänkäynnin katoksen yllä (Hotel_Kajaani_..._Kajaani.jpg 2014).
+	825128390: [{"text": "Hotelli Kajaani", "bg": Color(0.96, 0.78, 0.12), "fg": Color(0.08, 0.08, 0.06), "reuna": Color(0.15, 0.5, 0.2),
+		"y": 4.4, "koko": 0.7, "font": 120}],
 }
 const POI_SIGNS := {
 	"Kajaanin kaupunginteatteri": ["KAJAANIN KAUPUNGINTEATTERI", Color(0.12, 0.12, 0.14), Color(0.95, 0.8, 0.3)],
@@ -1668,6 +1786,9 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 		if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, pts):
 			out = -out
 		var sy := minf(size.y, storey * 0.62 / 1.3)
+		var wy := minf(1.5, storey * 0.55)
+		if sy > 1.25:  # korkea ikkuna (BUILDING_LOOKS "win"): alareuna 0,7 m:iin, ei maahan
+			wy = maxf(wy, 0.7 + 0.65 * sy)
 		var basis := Basis(Vector3.UP, atan2(out.x, out.y)) * Basis.from_scale(Vector3(size.x, sy, 1.0))
 		var n := int(L / ((1.4 + 1.3 * size.x) * gap))
 		for lv in levels:
@@ -1690,7 +1811,7 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 				var q := a + dir * (L * (w + 0.5) / n) + out * 0.04
 				if lv == 0 and q.distance_to(door) < 1.4:
 					continue
-				var xf := Transform3D(basis, Vector3(q.x, y0 + minf(1.5, storey * 0.55) + lv * storey, q.y))
+				var xf := Transform3D(basis, Vector3(q.x, y0 + wy + lv * storey, q.y))
 				_win_frames.append(xf)
 				(_frames_s[_style] as Array).append(xf)
 				_win_glass.append(xf.translated_local(Vector3(0, 0, 0.01)))
@@ -1871,6 +1992,8 @@ func _build_buildings() -> void:
 			gmean += h(q.x, q.y)
 		gmean /= pts.size()
 		var laser := ez > gmean + 2.0
+		if lk.has("korkeus"):  # räystään korkeus kuvasta: laser on puista, toisesta osasta tai myöhemmästä talosta
+			laser = false
 		var lv_f := (ez - gmean - 0.3) / 3.1
 		if laser and lk.has("levels") and absf(lv_f - float(lk.levels)) > 1.6:
 			laser = false
@@ -1884,7 +2007,7 @@ func _build_buildings() -> void:
 		var top_l := ez
 		if laser and lroof == "flat":
 			top_l = ez - 0.5  # tasakaton reunalista nousee 0,6 m seinän yli
-		elif laser and not rect_ok and lroof != "unknown":
+		elif laser and not rect_ok and lroof != "unknown" and not lk.get("hip", false):  # kuvan auma: _hip_any räystäältä
 			top_l = ez + rise_l * 0.5  # monimuotoinen pohja: harjakaton sijaan tasakatto puolivälin korkeudella
 			lroof = "flat"
 		var small := type in ["garage", "garages", "shed", "roof", "carport"] or area < 40.0
@@ -1897,6 +2020,13 @@ func _build_buildings() -> void:
 			top = maxf(top_l, base + 2.2)
 			wall_h = top - base
 			storey = clampf((top - gmean - 0.4) / levels, 2.4, 6.0)
+		# Kuvan mitat: "korkeus" räystään korkeus maasta, "sokkeli" korkea sokkeli alimpien ikkunoiden alla (m).
+		var sokkeli := float(lk.get("sokkeli", 0.0))
+		if lk.has("korkeus"):
+			top = gmean + float(lk.korkeus)
+			wall_h = top - base
+		if lk.has("korkeus") or sokkeli > 0.0:
+			storey = clampf((top - gmean - 0.4 - sokkeli) / levels, 2.4, 6.0)
 		var house := type in ["detached", "house", "semidetached_house"] or (type == "yes" and area < 260.0 and not core) \
 				or (small and type != "roof")
 		var gable := (house or (levels <= 2 and area < 350.0 and r1 < 0.55)) and not type in ["commercial", "retail"]
@@ -1956,13 +2086,17 @@ func _build_buildings() -> void:
 			gap = lerpf(0.85, 1.35, r3)
 		_style = 0 if r3 < 0.55 or house else (1 if r3 < 0.85 else 2)
 		_door_style = int(r2 * 3.0) % 3
+		# Kuvasta: "win" ikkunan koko (leveys, korkeus kertoimina), "gap" ikkunaväli, "frame" puitteiden väri (FRAME_COLS).
+		win = lk.get("win", win)
+		gap = float(lk.get("gap", gap))
+		_style = int(lk.get("frame", _style))
 		var door: Array = _door_for(pts, base + 0.25)
 		var dm: Vector2 = door[0]
 		var dout: Vector2 = door[1]
 		var shop: bool = core and not house and levels >= 2 and type in ["yes", "commercial", "retail", "apartments", "office"] \
 				and float(nearest_street(dm + dout * 1.0, true)[2]) < 12.0
 		shop = bool(lk.get("shop", shop))
-		_windows(pts, base + 0.25, mini(int(lk.get("win_levels", levels)), levels), storey, shop, door[0], win, int(lk.get("awn", absi(id) % 4)),
+		_windows(pts, base + 0.25 + sokkeli, mini(int(lk.get("win_levels", levels)), levels), storey, shop, door[0], win, int(lk.get("awn", absi(id) % 4)),
 			float(lk.get("awn_y", 3.05)), gap)
 		# Lähteiden mukaan mallinnetut talot (BUILDING_LOOKS) eivät saa arvottuja parvekkeita eikä aumakattoa.
 		if lk.is_empty() and not house and not shop and not small and levels >= 3 and type in ["apartments", "residential", "yes"] and r2 < 0.6:
@@ -1979,6 +2113,9 @@ func _build_buildings() -> void:
 				var lum := roof_col.get_luminance()
 				roof_col = Color(lum, lum, lum).lerp(roof_col, 0.15)
 			flat_col = roof_col
+		if lk.has("roof"):  # kuvan 90-luvun katto (ortokuva on myöhemmästä uusitusta katosta)
+			roof_col = lk.roof
+			flat_col = lk.roof
 		# Keskustan vanhemmat 3–4-kerroksiset (1920–50-l.) saavat loivan aumakaton tasakaton sijaan.
 		# Ei laserin tasakatolle: arvonta vain, jos laser ei kerro kattoa.
 		if lk.is_empty() and not gable and not shop and kind != CONCRETE and levels <= 4 and r1 > 0.6 and (not laser or lroof == "unknown"):
@@ -2004,15 +2141,18 @@ func _build_buildings() -> void:
 					# Harja lyhyen sivun suuntaan: kehys käännetään 90° (kierto, ei peilaus, joten pinnat eivät käänny).
 					obb = {"center": obb0.center, "size": Vector2(sz.y, sz.x), "angle": float(obb0.angle) + PI / 2.0,
 						"ax": obb0.ay, "ay": -(obb0.ax as Vector2)}
+			rise = float(lk.get("rise", rise))  # kuvan harjakorkeus (laserin lape mitataan räystään yläpuolelta)
 			if rect_ok:
 				_gable(obb, top, rise, roof_col, col, kind, SEAM_ROOF if r1 < 0.7 else TILE_ROOF, hip)
-			else:
+			elif not (hip and lk.has("hip") and _hip_any(pts, top, float(lk.get("lape", 4.0)), rise, roof_col)):
 				_flat_roof(pts, top, roof_col.darkened(0.2))
 		else:
 			if Geometry2D.triangulate_polygon(pts).is_empty():
 				continue
 			_flat_roof(pts, top + 0.05, flat_col)
 			_parapet(pts, top, col, kind)
+		if lk.has("kuisti"):
+			_kuisti(pts, base, lk.kuisti, col, kind, roof_col)
 		if int(lk.get("liput", 0)) > 0:
 			# Lipputangot kattoreunalla kadun puoleisen pisimmän seinän mitalla (Kauppakatu 30:n kuvat 2003–2019).
 			var le := _edge_facing(pts, "Kauppakatu")
@@ -2084,14 +2224,20 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 		if not e.is_empty():
 			m = e[0]
 			out = e[1]
+	if spec.has("suunta"):  # seinä ilmansuunnan mukaan, kun edessä ei ole katua (Kainuun Sanomien torin puoli)
+		var es := _edge_toward(pts, spec.suunta)
+		if not es.is_empty():
+			m = es[0]
+			out = es[1]
 	var along := out.orthogonal()
-	m += along * float(spec.get("x", 0.0))
+	m += along * float(spec.get("x", 0.0)) + out * float(spec.get("ulos", 0.0))  # "ulos": kuistin friisiin
 	var yaw := atan2(out.x, out.y)
+	var reuna: Color = spec.get("reuna", Color.WHITE)  # reunus; seinän värinen = kirjaimet suoraan friisissä
 	match str(spec.get("style", "lauta")):
 		"pysty":
 			# Pystykyltti seinästä ulospäin: kirjaimet allekkain, molemmin puolin luettava, kiinnikkeet seinään.
 			var vt := "\n".join(str(spec.text).split(""))
-			var plate := B.sign_plate(self, vt, spec.bg, spec.fg, 0.32, 56)
+			var plate := B.sign_plate(self, vt, spec.bg, spec.fg, 0.32, 56, reuna)
 			var hgt: float = plate.get_meta("height")
 			var y := clampf(base + float(spec.get("y", 3.0 + hgt / 2.0)), base + 2.6 + hgt / 2.0, top - hgt / 2.0 - 0.2)
 			plate.position = Vector3(m.x, y, m.y) + Vector3(out.x, 0, out.y) * 0.55
@@ -2101,7 +2247,7 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 					Vector3(0, rad_to_deg(yaw), 0))
 		"katto":
 			# Iso kyltti räystäällä tukijaloilla (kuten 1989 kuvan VALJUS).
-			var plate2 := B.sign_plate(self, spec.text, spec.bg, spec.fg, 1.1, 190)
+			var plate2 := B.sign_plate(self, spec.text, spec.bg, spec.fg, float(spec.get("koko", 1.1)), int(spec.get("font", 190)), reuna)
 			var h2: float = plate2.get_meta("height")
 			plate2.position = Vector3(m.x, top + 0.3 + h2 / 2.0, m.y) + Vector3(out.x, 0, out.y) * 0.1
 			plate2.rotation.y = yaw
@@ -2110,10 +2256,123 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 				var lp := m + along * (w2 * sx)
 				B.mesh(self, B.boxm(Vector3(0.08, 0.5, 0.08)), Vector3(lp.x, top + 0.25, lp.y) - Vector3(out.x, 0, out.y) * 0.1, Color(0.3, 0.3, 0.32))
 		_:
-			var plate3 := B.sign_plate(self, spec.text, spec.bg, spec.fg, float(spec.get("koko", 0.5)), int(spec.get("font", 80)))
+			var plate3 := B.sign_plate(self, spec.text, spec.bg, spec.fg, float(spec.get("koko", 0.5)), int(spec.get("font", 80)), reuna)
 			var ref := maxf(base, h(m.x + out.x * 0.5, m.y + out.y * 0.5)) if spec.get("maasta", false) else base
 			plate3.position = Vector3(m.x, minf(ref + float(spec.get("y", 3.6)), top - 0.6), m.y) + Vector3(out.x, 0, out.y) * 0.12
 			plate3.rotation.y = yaw
+
+
+const COMPASS := {"N": Vector2(0, -1), "NE": Vector2(0.707, -0.707), "E": Vector2(1, 0), "SE": Vector2(0.707, 0.707),
+	"S": Vector2(0, 1), "SW": Vector2(-0.707, 0.707), "W": Vector2(-1, 0), "NW": Vector2(-0.707, -0.707)}
+
+
+## Pisin seinä, jonka ulkonormaali osoittaa ilmansuuntaan suunta (COMPASS, x itään, z etelään): [keskipiste, ulos, pituus].
+func _edge_toward(pts: PackedVector2Array, suunta: String) -> Array:
+	var dir: Vector2 = COMPASS.get(suunta, Vector2.ZERO)
+	var best: Array = []
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		var L := a.distance_to(b)
+		var out := (b - a).normalized().orthogonal()
+		if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, pts):
+			out = -out
+		if out.dot(dir) > 0.7 and (best.is_empty() or L > float(best[2])):
+			best = [(a + b) / 2.0, out, L]
+	return best
+
+
+## Nelikulmio katon pinnaksi niin, että normaali osoittaa ylös (generate_normals: (C - A) x (B - A)).
+func _up_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	if (b - a).cross(c - a).y > 0.0:
+		_quad(_roofs, a, d, c, b)
+	else:
+		_quad(_roofs, a, b, c, d)
+
+
+## Aumakatto monikulmaiselle pohjalle (kuvan auma, pohja ei ole suorakaide): lappeet räystäältä d m sisään ja rise m
+## ylös, sisäpohjan päällä tasainen yläpinta (pieni d = taitekatto kuten Wanha Kerho, iso d = loiva auma). Kulmat
+## siirtyvät sisään vierekkäisten seinien sisänormaalien summan suuntaan (myös sisäkulmat). Jos sisäpohja ei mahdu
+## (kapea siipi), d pienenee samalla kaltevuudella; false, jos ei onnistu (kutsuja tekee tasakaton).
+func _hip_any(pts: PackedVector2Array, y: float, d: float, rise: float, col: Color) -> bool:
+	var n := pts.size()
+	var sgn := 1.0 if _poly_area(pts) > 0.0 else -1.0
+	var mit := PackedVector2Array()
+	for i in n:
+		var e1 := (pts[i] - pts[(i - 1 + n) % n]).normalized()
+		var e2 := (pts[(i + 1) % n] - pts[i]).normalized()
+		var n1 := Vector2(-e1.y, e1.x) * sgn
+		var n2 := Vector2(-e2.y, e2.x) * sgn
+		var den := 1.0 + n1.dot(n2)
+		if den < 0.3:
+			return false
+		mit.append((n1 + n2) / den)
+	for dd: float in [d, d * 0.65, d * 0.4]:
+		var inner := PackedVector2Array()
+		for i in n:
+			inner.append(pts[i] + mit[i] * dd)
+		var ok := absf(_poly_area(inner)) < absf(_poly_area(pts)) and _poly_area(inner) * sgn > 0.0
+		for i in n:
+			if not ok:
+				break
+			var j := (i + 1) % n
+			ok = (inner[j] - inner[i]).dot(pts[j] - pts[i]) > 0.0 and Geometry2D.is_point_in_polygon(inner[i], pts)
+		var tris := Geometry2D.triangulate_polygon(inner) if ok else PackedInt32Array()
+		if tris.is_empty():
+			continue
+		var ry := y + rise * dd / d
+		var drop := 0.35 * rise / d
+		_roofs.set_color(Color(col.r, col.g, col.b, SEAM_ROOF))
+		for i in n:
+			var j := (i + 1) % n
+			var oi := pts[i] - mit[i] * 0.35
+			var oj := pts[j] - mit[j] * 0.35
+			_up_quad(Vector3(oi.x, y - drop, oi.y), Vector3(oj.x, y - drop, oj.y), Vector3(inner[j].x, ry, inner[j].y),
+				Vector3(inner[i].x, ry, inner[i].y))
+		for t in range(0, tris.size(), 3):
+			var A := Vector3(inner[tris[t]].x, ry, inner[tris[t]].y)
+			var Bv := Vector3(inner[tris[t + 1]].x, ry, inner[tris[t + 1]].y)
+			var C := Vector3(inner[tris[t + 2]].x, ry, inner[tris[t + 2]].y)
+			for v in ([A, C, Bv] if (Bv - A).cross(C - A).y > 0.0 else [A, Bv, C]):
+				_roofs.add_vertex(v)
+		return true
+	return false
+
+
+## Sisäänkäyntikuisti kuvan mukaan (BUILDING_LOOKS "kuisti"): {"katu" tai "suunta": seinä, "x": siirto seinän
+## suunnassa (m), "w" leveys, "d" syvyys, "h" räystään korkeus kuistin edustan maasta, "rise" päätykolmion korkeus,
+## "pylvaat": true = avoin kuisti kahdella valkoisella pyöreällä pylväällä ja palkistolla (muuten umpinainen laatikko
+## seinän värillä), "col", "katto"}. Harja kohtisuoraan seinää vasten: päätykolmio kadulle; ovi kuistin eteen.
+func _kuisti(pts: PackedVector2Array, base: float, spec: Dictionary, wall_col: Color, wall_kind: float, roof_col: Color) -> void:
+	var e: Array = _edge_toward(pts, spec.suunta) if spec.has("suunta") else _edge_facing(pts, str(spec.get("katu", "")))
+	if e.is_empty():
+		return
+	var out: Vector2 = e[1]
+	var along := out.orthogonal()
+	var w := float(spec.get("w", 4.0))
+	var d := float(spec.get("d", 1.5))
+	var c: Vector2 = (e[0] as Vector2) + along * float(spec.get("x", 0.0)) - out * 0.1
+	var front := c + out * (d + 0.1)
+	var g := h(front.x, front.y)
+	var y1 := g + float(spec.get("h", 3.5))
+	var col: Color = spec.get("col", wall_col)
+	var rect := PackedVector2Array([c - along * (w / 2.0), c + along * (w / 2.0), front + along * (w / 2.0), front - along * (w / 2.0)])
+	var yaw := atan2(out.x, out.y)
+	var out3 := Vector3(out.x, 0, out.y)
+	if spec.get("pylvaat", false):
+		_prism(rect, y1 - 0.65, y1, col, wall_kind, 0.0, false)  # palkisto kolmelle sivulle
+		for sx: float in [-1.0, 1.0]:
+			var q := front + along * (sx * (w / 2.0 - 0.3)) - out * 0.3
+			var ph := y1 - 0.65 - g
+			B.mesh(self, B.cyl(0.19, 0.22, ph, 14), Vector3(q.x, g + ph / 2.0, q.y), Color(0.95, 0.95, 0.93))
+			B.mesh(self, B.boxm(Vector3(0.55, 0.12, 0.55)), Vector3(q.x, y1 - 0.71, q.y), Color(0.95, 0.95, 0.93), Vector3(0, rad_to_deg(yaw), 0))
+		(_doors_s[_door_style] as Array).append(Transform3D(Basis(Vector3.UP, yaw), Vector3(c.x, h(c.x, c.y), c.y) + out3 * 0.15))
+	else:
+		_prism(rect, base, y1, col, wall_kind)
+		(_doors_s[_door_style] as Array).append(Transform3D(Basis(Vector3.UP, yaw), Vector3(front.x, g, front.y) + out3 * 0.05))
+	var obb := {"center": c + out * ((d + 0.1) / 2.0), "size": Vector2(d + 0.1, w), "angle": atan2(out.y, out.x), "ax": out,
+		"ay": out.orthogonal()}
+	_gable(obb, y1, float(spec.get("rise", 1.2)), spec.get("katto", roof_col), col, wall_kind)
 
 
 func _finish_buildings() -> void:

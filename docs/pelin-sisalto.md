@@ -411,6 +411,17 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   sopii kuvan kerroksiin (alle 1,6 kerroksen ero, ylimäärä ikkunatonta otsaa); aumakatto vain, kun laserin
   molemmat päädyt ovat matalia (liittyvä matala siipi ei tee aumaa). Laser kuvaa vuoden 2020 tilaa: 90-luvun jälkeen
   korotettu tai muutettu talo näkyy nykyisen korkuisena.
+- **Julkisivut Commons-kuvista (2026):** Wikimedia Commonsin kuvien mukaan (kerrosluku, katto, väri, puitteet ja kyltit
+  kuvasta; räystään korkeus kuvasta, kun laser on puista tai katon keskeltä): Kainuun museo (kaksi korkeaa kerrosta,
+  aumakatto, päätykolmiollinen kuisti ja KAINUUN MUSEO friisissä), taidemuseo (valkoinen funkis, laatta KAJAANIN
+  TAIDEMUSEO), Sissilinna (vaaleankeltainen puu, aumakatot 90-luvun vaaleaa peltiä), seminaarin päärakennus (kolme
+  korkeaa kerrosta korkealla sokkelilla, loiva auma), lyseo, Lähetyskoti (korkea sali kaari-ikkunoin, punainen katto,
+  pylväskuisti ja KANSANLÄHETYS), Koskikara, Koivukosken voimala (tasakatto), Lussitupa, Karolineburgin kartano,
+  Kainuun Sanomien talo (KAINUUN SANOMAT katolla torin puolella), Kauppakatu 9, 15, 21 ja 25, Wanha Kerho (taitekatto),
+  Satamakatu 2 ja 2 C, Raatihuoneentorin matala liiketalo, Kalevankadun liiketalot ja Lönnrotinkatu 3, Hotelli Kajaani,
+  keskuskoulu, Teppanan koulu ja Kaukametsä. Monikulmaisen pohjan aumakatto on lappeet räystäältä sisään ja tasainen
+  yläosa. Puuttuu: Ämmäkosken voimalan oma malli, padot ja tervakanava, kaupunginteatteri (samassa OSM-pohjassa kuin
+  kaupungintalo), Kuvakeskus Hynnisen kulmatalon pyöreät parvekkeet ja Kaukametsän musiikkiopisto (1998) pudottamatta.
 - **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
   J = asema, K = Kapteenin Kulma). Katuvalot ja kadunnimikyltit.
 - **Ihmiset ja liikenne:** 70 kävelijää jalkakäytävillä ja poluilla (keskustassa tiheämmin, osa pareittain, joukossa
