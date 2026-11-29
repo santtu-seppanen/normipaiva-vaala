@@ -34,7 +34,8 @@
   ruutu Q5223C3; Kapsin peilistä). Puut (`assets/kajaani/puut.bin`) vuoden 2020 laserkeilauksesta ja puulajit Luonnonvarakeskuksen monilähteisestä
   valtakunnan metsien inventoinnista (VMI 2023, CC BY 4.0; Funetin peilistä). Kattojen värit
   (`assets/kajaani/katot.json`) Maanmittauslaitoksen ortokuvasta (värikuva 0,5 m 2023, puretuille taloille 2015,
-  CC BY 4.0; Kapsin peilistä).
+  CC BY 4.0; Kapsin peilistä). Linnan raunioiden ja Linnansillan mitat (`scripts/kajaani.gd`) MML:n laserkeilauksista
+  2011 ja 2016 (ruutu Q5223C3) ja ortokuvasta 2023 (CC BY 4.0).
 - Mökin ympäristö (`assets/mokki/kartta.json`): © OpenStreetMap-tekijät (ODbL) ja korkeudet Maanmittauslaitoksen
   korkeusmalli 2 m (CC BY 4.0, lehti R4333D, 2023; Kapsin peilistä).
   (`assets/music/normipaiva.mp3`; voimakkuus Asetukset → Ääni → Musiikki).

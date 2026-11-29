@@ -192,6 +192,9 @@ räystäs laserista), `lridge` (harja 0 = pisimmän seinän suunta, 1 = poikki)
 ja `ln` (pisteitä). Harjakatto vaatii, että molemmat lappeet laskevat harjalta yhtä korkealta (porrastettu talo jää
 tasakatoksi).
 Tarkistuskuvat: `tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn` (`--vain=linja,julkisivu` rajaa kuvat).
+Kajaanin linnan rauniot ja Linnansilta (`scripts/kajaani.gd` `LINNA_WALLS`, `LINNA_TOWERS`, `_build_linnansilta`) on
+mitattu käsin laserkeilauksesta 2011 ja 2016 (ruutu Q5223C3; muurit, tornit ja sillan kannen korkeus 0,5 m
+maksimikorkeusruudukosta linnan kehyksessä) ja ortokuvasta 2023; ei leivontaa.
 
 ### Hoikankankaan varuskunta (assets/kajaani/varuskunta.json)
 
