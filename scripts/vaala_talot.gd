@@ -11,9 +11,9 @@ extends RefCounted
 ## - Ala-aste Alatalo, Koulutie (OSM 534430539; käyttäjän kuva, Yle 19.7.2012): keltatiilinen kaksikerroksinen kellarillinen
 ##   koulu punaisine peltikattoineen, ikkunoiden alla punatiilipaneelit, keskellä lasitettu porraskäytävä ja katos.
 ##   Laser: päärakennus räystäs 10 / harja 13 m, länsisiipi 8–10 m.
-## - Yläaste (purettu 2012, Yle): keltainen kaksikerroksinen tasakattoinen koulu, keskellä korkeampi lasitettu porrashuone
-##   kelloineen, katos ja punatiilinen kukkapenkki (käyttäjän kuva). Paikka: nykyinen lähiliikuntapaikka (OSM 1009304905)
-##   koulukeskuksen vieressä; pohja ja koko ovat arvio (docs/avoimet-viat.md). Vuoden 2012 koulu (472392144) ei ole pelissä.
+## - Yläaste (purettu 2012, Yle): keltainen kaksikerroksinen tasakattoinen koulu, korkeampi lasitettu porrashuone kelloineen,
+##   katos ja punatiilinen kukkapenkki (käyttäjän kuva). Pohja MML:n maastokartasta 1996 (ristinmuotoinen talo "K"-merkinnän
+##   kohdalla urheilukentän itäpuolella). Vuoden 2012 koulu (472392144) ei ole pelissä.
 ## - Vesitorni veturitallin länsipäässä (OSM 692940281:n neliöosa; Commons Vaala_engine_shed_20210421_04.jpg): punatiilinen
 ##   neliötorni, räystäslista, kaari-ikkunat ja aumakatto; laser 17–18 m.
 
@@ -381,59 +381,76 @@ static func _alatalo(v: Node3D) -> Array:
 
 # --- Yläaste (purettu 2012) ---------------------------------------------------------------------------------------
 
-## Arvio: 46 × 14 m lähiliikuntapaikan (OSM 1009304905, keskipiste 8157 / −6236) kohdalla sen suuntaisena,
-## julkisivu Niskantielle (etelään).
+## Pohja MML:n maastokartasta 1996 (lehti 342310 Vaala, "K"-merkintä; Paitulin georeferoitu kartta, 1,7 m/px):
+## ristinmuotoinen koulu urheilukentän itäpuolella (keskipiste 8060 / −6183; tänään leikkipaikka OSM 1009304912).
+## Kehys maailman suuntainen: u = x − 8020 (itään), v = z + 6215 (etelään). Päärakennus u 36,5–53,5, v 5–59,
+## poikkisiipi u 6–66, v 33,5–44,5, itäsiipi u 52,5–67,5, v 15–25. Korkeudet ja julkisivu käyttäjän kuvasta (kaksi
+## kerrosta, tasakatto, porrashuone kelloineen); julkisivu länteen Koulutielle.
 static func _ylaaste(v: Node3D) -> Array:
-	var c := Vector2(8157.0, -6236.0)
-	var ax := Vector2(0.6472, 0.7623)  # kentän pitkä sivu
-	var ay := Vector2(-ax.y, ax.x)
-	if ay.y < 0.0:
-		ax = -ax
-		ay = -ay
-	var o := c - ax * 23.0 - ay * 7.0
-	var root := _root(v, "Ylaaste", o, ax, [Vector2(0, 0), Vector2(46, 0), Vector2(46, 14), Vector2(0, 14)])
+	var o := Vector2(8020.0, -6215.0)
+	var ax := Vector2(1.0, 0.0)
+	var parts := [[36.5, 53.5, 5.0, 59.0], [6.0, 66.0, 33.5, 44.5], [52.5, 67.5, 15.0, 25.0]]
+	var corners: Array = []
+	for p: Array in parts:
+		corners.append(Vector2(p[0], p[2]))
+		corners.append(Vector2(p[1], p[3]))
+	var root := _root(v, "Ylaaste", o, ax, corners)
 	var walls := _st()
 	var roofs := _st()
 	var yel := Color(0.9, 0.76, 0.42)
-	KT._wall_box(walls, 0.0, 46.0, 0.0, 14.0, 0.0, 7.4, yel, 0.25)
-	_flat(roofs, -0.3, 46.3, -0.3, 14.3, 7.6, Color(0.32, 0.32, 0.33))
-	KT._wall_box(walls, 20.0, 26.0, -1.0, 14.0, 0.0, 9.6, yel, 0.25)  # porrashuone
-	_flat(roofs, 19.8, 26.2, -1.2, 14.2, 9.7, Color(0.32, 0.32, 0.33))
+	var polys: Array = []
+	for p: Array in parts:
+		KT._wall_box(walls, p[0], p[1], p[2], p[3], 0.0, 7.4, yel, 0.25)
+		_flat(roofs, p[0] - 0.3, p[1] + 0.3, p[2] - 0.3, p[3] + 0.3, 7.6, Color(0.32, 0.32, 0.33))
+		B.mesh(root, B.boxm(Vector3(p[1] - p[0] + 0.6, 0.35, p[3] - p[2] + 0.6)), Vector3((p[0] + p[1]) / 2.0, 7.55, (p[2] + p[3]) / 2.0), FRAME)
+		_box_col(root, p[0], p[1], p[2], p[3], 7.4)
+		polys.append(_world_rect(o, ax, p[0], p[1], p[2], p[3]))
+	# Porrashuone länsijulkisivussa (korkeampi, lasiseinä, kello vieressä) ja katos.
+	KT._wall_box(walls, 34.6, 40.0, 17.0, 23.0, 0.0, 9.6, yel, 0.25)
+	_flat(roofs, 34.4, 40.2, 16.8, 23.2, 9.7, Color(0.32, 0.32, 0.33))
 	_commit(root, walls, roofs)
-	B.mesh(root, B.boxm(Vector3(46.6, 0.35, 14.6)), Vector3(23.0, 7.55, 7.0), FRAME)  # valkoinen räystäslista
-	B.mesh(root, B.boxm(Vector3(6.4, 0.3, 15.4)), Vector3(23.0, 9.65, 6.5), FRAME)
-	_box_col(root, 0.0, 46.0, 0.0, 14.0, 7.4)
-	_box_col(root, 20.0, 26.0, -1.0, 14.0, 9.6)
-	# Julkisivu (v = 14, katsoo +z): ikkunanauhat kahdessa kerroksessa, porrashuoneen lasiseinä ja kello, katos.
-	for fl in 2:
-		for k in 14:
-			var x := 1.6 + k * 3.2
-			if x > 19.0 and x < 27.0:
-				continue
-			KT._win(root, x, 2.2 + fl * 3.3, 14.0, 2.4, 1.4, "z+")
-	var g := B.mesh(root, B.boxm(Vector3(4.2, 5.6, 0.08)), Vector3(23.0, 5.4, 14.05), Color.BLACK)
+	B.mesh(root, B.boxm(Vector3(6.0, 0.3, 6.4)), Vector3(37.3, 9.65, 20.0), FRAME)
+	_box_col(root, 34.6, 40.0, 17.0, 23.0, 9.6)
+	var g := B.mesh(root, B.boxm(Vector3(0.08, 5.6, 4.2)), Vector3(34.55, 5.4, 20.0), Color.BLACK)
 	g.material_override = _glass()
 	for k in 5:
-		B.mesh(root, B.boxm(Vector3(0.08, 5.6, 0.1)), Vector3(21.0 + k * 1.0, 5.4, 14.1), FRAME)
+		B.mesh(root, B.boxm(Vector3(0.1, 5.6, 0.08)), Vector3(34.5, 5.4, 18.0 + k * 1.0), FRAME)
 	for y in [3.6, 5.4, 7.2]:
-		B.mesh(root, B.boxm(Vector3(4.2, 0.08, 0.1)), Vector3(23.0, y, 14.1), FRAME)
-	var clock := B.mesh(root, B.cyl(0.55, 0.55, 0.1, 20), Vector3(28.4, 6.0, 14.06), FRAME, Vector3(90, 0, 0))
-	B.mesh(clock, B.boxm(Vector3(0.05, 0.12, 0.4)), Vector3(0, 0.06, -0.12), Color(0.1, 0.1, 0.1))
-	B.mesh(clock, B.boxm(Vector3(0.3, 0.12, 0.05)), Vector3(0.12, 0.06, 0.0), Color(0.1, 0.1, 0.1))
-	B.mesh(root, B.boxm(Vector3(5.0, 0.3, 3.0)), Vector3(23.0, 2.8, 15.5), FRAME)
+		B.mesh(root, B.boxm(Vector3(0.1, 0.08, 4.2)), Vector3(34.5, y, 20.0), FRAME)
+	var clock := B.mesh(root, B.cyl(0.55, 0.55, 0.1, 20), Vector3(36.45, 6.0, 25.4), FRAME, Vector3(0, 0, 90))
+	B.mesh(clock, B.boxm(Vector3(0.12, 0.4, 0.05)), Vector3(-0.06, 0.12, 0.0), Color(0.1, 0.1, 0.1))
+	B.mesh(clock, B.boxm(Vector3(0.12, 0.05, 0.3)), Vector3(-0.06, 0.0, 0.12), Color(0.1, 0.1, 0.1))
+	B.mesh(root, B.boxm(Vector3(3.0, 0.3, 5.0)), Vector3(33.0, 2.8, 20.0), FRAME)
 	for s in [-1.0, 1.0]:
-		B.mesh(root, B.boxm(Vector3(0.14, 2.7, 0.14)), Vector3(23.0 + s * 2.3, 1.35, 16.8), Color(0.3, 0.3, 0.3))
-	B.mesh(root, B.boxm(Vector3(2.2, 2.3, 0.08)), Vector3(23.0, 1.15, 14.06), Color(0.3, 0.22, 0.15))
-	# Punatiilinen kukkapenkki ja polkupyörätelineet pihalla (kuva).
-	B.mesh(root, B.boxm(Vector3(9.0, 0.6, 1.2)), Vector3(33.0, 0.3, 16.0), BRICK)
-	B.mesh(root, B.boxm(Vector3(8.8, 0.1, 1.0)), Vector3(33.0, 0.62, 16.0), Color(0.3, 0.42, 0.2))
+		B.mesh(root, B.boxm(Vector3(0.14, 2.7, 0.14)), Vector3(31.7, 1.35, 20.0 + s * 2.3), Color(0.3, 0.3, 0.3))
+	B.mesh(root, B.boxm(Vector3(0.08, 2.3, 2.2)), Vector3(34.5, 1.15, 20.0), Color(0.3, 0.22, 0.15))
+	# Ikkunanauhat: päärakennuksen länsi- ja itäsivu (paitsi siipien kohdalla), siipien pitkät sivut.
+	for fl in 2:
+		var y := 2.2 + fl * 3.3
+		for k in 17:
+			var vz := 6.6 + k * 3.1
+			if vz > 32.5 and vz < 45.5:
+				continue
+			if vz > 16.0 and vz < 24.0:
+				continue
+			KT._win(root, vz, y, 36.5, 2.4, 1.4, "x-")
+			if vz < 14.0 or vz > 26.0:
+				KT._win(root, vz, y, 53.5, 2.4, 1.4, "x+")
+		for k in 19:
+			var ux := 7.6 + k * 3.1
+			if ux > 35.5 and ux < 54.5:
+				continue
+			KT._win(root, ux, y, 33.5, 2.4, 1.4, "z-")
+			KT._win(root, ux, y, 44.5, 2.4, 1.4, "z+")
+	# Punatiilinen kukkapenkki ja pyörätelineet länsipihalla (kuva).
+	B.mesh(root, B.boxm(Vector3(1.2, 0.6, 9.0)), Vector3(31.0, 0.3, 10.5), BRICK)
+	B.mesh(root, B.boxm(Vector3(1.0, 0.1, 8.8)), Vector3(31.0, 0.62, 10.5), Color(0.3, 0.42, 0.2))
 	for k in 6:
-		B.mesh(root, B.boxm(Vector3(0.05, 0.6, 0.6)), Vector3(12.0 + k * 0.8, 0.3, 16.0), Color(0.6, 0.6, 0.62))
-	var yard := B.mesh(root, B.boxm(Vector3(46.0, 0.05, 10.0)), Vector3(23.0, 0.12, 20.0), Color(0.34, 0.34, 0.35))
+		B.mesh(root, B.boxm(Vector3(0.6, 0.6, 0.05)), Vector3(31.5, 0.3, 26.5 + k * 0.8), Color(0.6, 0.6, 0.62))
+	var yard := B.mesh(root, B.boxm(Vector3(12.0, 0.05, 28.0)), Vector3(29.0, 0.12, 18.0), Color(0.34, 0.34, 0.35))
 	yard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var rect := _world_rect(o, ax, 0.0, 46.0, -1.0, 14.0)
-	_clear(v, _world_rect(o, ax, -3.0, 49.0, -4.0, 26.0), 0.0)
-	return [rect]
+	_clear(v, _world_rect(o, ax, 2.0, 70.0, 1.0, 63.0), 0.0)
+	return polys
 
 
 # --- Vesitorni ----------------------------------------------------------------------------------------------------

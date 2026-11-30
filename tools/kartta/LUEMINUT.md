@@ -262,3 +262,14 @@ kellotorni n. 20 m. Terveyskeskus 3–5 m. Alatalo räystäs 10 / harja 13 m. Ur
 Vesitorni 17–18 m (keskipiste 8062,5 / −5808). Vaalantie 3: räystäs 4,6 / harja 7,8, torni 8–9 m. K-Rauta (ei OSM:ssä):
 halli tien suuntaisessa kehyksessä (O 7800 / −5730, ax 0,897 / −0,441) u 7–49, v 24–48, 6–7 m. Paikat: Commons-kuvien
 {{Location}}-kamerapisteet (Vaalantie 3 ja 4, 19, Kolehmaisentie 1) ja OSM:n osoitteet.
+
+## Vanhat kartat 90-luvun tilaan (maastokartta 1996)
+
+MML:n vanhat painetut kartat (CC BY 4.0) Paitulin/Funetin peilistä, löydetty vanhatkartat.fi:n rajapinnasta
+(`https://vanhatkartat.fi/api/maps?area=<GeoJSON-polygoni>&scale=20k`): Vaalan lehti 342310 vuosilta 1921, 1951, 1963,
+1980, 1996 ja 2012. Georeferoidut tiedostot (ETRS-TM35FIN, 1,7 m/px):
+`https://www.nic.funet.fi/index/geodata/mml/topografinen_kartta_20k/1993_2006_maastokartta/reunaton/map-42305667_502-20000-342310_maastokartta_1996_karttalehti_342310_vaala_v2.tif`
+ja `.../topografinen_kartta_20k/1980-1997/reunaton/peruskartta/k-2107410_20000-342310_peruskartta_1980_karttalehti_342310_v2.tif`.
+Rakennukset luetaan tummista täytöistä ja verrataan OSM-pohjiin: 38 kartan taloa ilman OSM-vastinetta (puretut; mm.
+yläaste 8060 / −6183 ja koulukeskuksen alla oleva talo 8005 / −6272). Apteekin kulmatalo (Vaalankurkuntie 1) puuttuu
+1980-kartalta ja on 1996-kartalla. Kartta ei ole repossa.

@@ -50,6 +50,8 @@
   Vaalantie_3/4/19 ja Kolehmaisentie_1 (2019), Vaala_engine_shed_20210421_04.jpg, Vaala_church.JPG; Muhoksen seurakunnan
   kirkkosivu; Ylen kuvat (2012, 2014); käyttäjän toimittamat kuvat (matkustajakoti, urheilutalo, koulut,
   terveyskeskus). Kuvia ei ole repossa.
+- 90-luvun tilan tarkistus: MML:n vanhat painetut kartat (CC BY 4.0; maastokartta 1996 ja peruskartta 1980, lehti 342310,
+  Paitulin aineisto Funetin peilistä, haku vanhatkartat.fi:n kautta); repossa vain niistä luetut mitat koodin kommenteissa.
 - Vaalan patsaat (`scripts/vaala_patsaat.gd`, `mokki.gd _build_rosvo`): paikat Wikidatasta (CC0; Laskumies Q136758712)
   ja OpenStreetMapista (ODbL; kääntöpöytä 474340797, raide 692940279, kunnanvirasto 225699563), ulkoasu mallinnettu
   kuvien mukaan: Wikipedian Laskumies_1_AB.JPG (käyttäjä AB 2022, sitaattikuva, veistos © Tauno Seppänen) ja

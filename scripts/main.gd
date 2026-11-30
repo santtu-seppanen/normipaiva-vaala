@@ -13826,7 +13826,7 @@ func _maybe_screenshot() -> void:
 				["_terveyskeskus", fp.call(Vector2(tv2.terveys_door.x, tv2.terveys_door.z), tv2.terveys_out, 20.0, -7.0, 1.7), fp.call(Vector2(tv2.terveys_door.x, tv2.terveys_door.z), tv2.terveys_out, 0.0, 0.0, 2.6)],
 				["_alatalo", fp.call(ao, aa, 44.0, 62.0, 1.7), fp.call(ao, aa, 40.0, 30.0, 6.0)],
 				["_alatalo_vino", fp.call(ao, aa, 75.0, 55.0, 3.0), fp.call(ao, aa, 35.0, 26.0, 6.0)],
-				["_ylaaste", tv2.to_global(Vector3(8128.0, tv2.h(8128.0, -6208.0) + 2.0, -6208.0)), tv2.to_global(Vector3(8157.0, tv2.h(8157.0, -6236.0) + 4.0, -6236.0))],
+				["_ylaaste", tv2.to_global(Vector3(8018.0, tv2.h(8018.0, -6218.0) + 2.0, -6218.0)), tv2.to_global(Vector3(8056.0, tv2.h(8056.0, -6195.0) + 4.0, -6195.0))],
 				["_vesitorni", tv2.to_global(Vector3(8050.0, tv2.h(8050.0, -5826.0) + 1.7, -5826.0)), tv2.to_global(Vector3(8068.0, tv2.h(8068.0, -5806.0) + 8.0, -5806.0))],
 				["_vaalantie3", fp.call(Vector2(7830.4, -5774.4), Vector2(0.9066, -0.4219), 26.0, 38.0, 1.7), fp.call(Vector2(7830.4, -5774.4), Vector2(0.9066, -0.4219), 21.0, 6.0, 4.0)],
 				["_krauta", fp.call(Vector2(7800.0, -5730.0), Vector2(0.897, -0.441), 34.0, -6.0, 1.7), fp.call(Vector2(7800.0, -5730.0), Vector2(0.897, -0.441), 30.0, 30.0, 3.5)],
