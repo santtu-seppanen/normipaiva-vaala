@@ -309,8 +309,13 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - Hupari (Kajaanin Huvipuisto, työväenyhdistyksen tanssipaikka, Setti Vuorelan bändi-illat 70-luvun lopulta):
     Onnelan alueella joen rannalla Onnelantien varressa; tanssilava, vanhoista junavaunuista kootut rakennukset ja
     hiekkaparkki. Tarkka paikka ei selvinnyt, ei kylttiä.
-  - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Pitkä Taneli
-    (Linnankatu 21?), Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Marilyn/Vanha Välskäri
+  - Pitkä Taneli (pubi 1968–2019, Osuuskauppa Maakunta; nimetty Daniel Cajanuksen mukaan): Kauppakatu 21, eli
+    SOK Maakunnan liiketalon kortteli Raatihuoneentorin koillislaidalla (Raflaamo, Yelp; Wikivoyage antaa saman korttelin
+    Linnankadun puolen, Linnankatu 21). Yle 2019: toiminut keskustassa vuodesta 1968 ja suljettiin 21.9.2019, eli
+    paikalla myös 90-luvulla. Commons-kuva (Pub_Pitka_Taneli_in_Kajaani.JPG, 2010-luku): tumma pystyprofiilipelti-
+    julkisivu, lasiseinä, karhunpääkyltti ja terassi kiveyksellä, valkoiset naapuritalot. Pelin talo on Kauppakatu
+    21:n OSM-pohjissa (232773152 tai 232773031); tarkka seinä ei selvinnyt, eikä kylttiä ole lisätty (V-74).
+  - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Marilyn/Vanha Välskäri
     (Kauppakatu 21:n yläkerta?), Brahen tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka), Hesburger
     (avausvuosi), Sokos (90-luvun paikka), linja-autoaseman Gulf-huoltoasema (mainitaan kaavaselostuksessa, paikka
     tontilla ei selvinnyt), Meijerin baari
@@ -424,6 +429,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Kajaanin lyseo (1925):** OSM:n koulukorttelin pohja (1058190719) jaetaan leivonnassa (`SPLITS`): vanha lyseo on
   koillissiipi -191 aumakatolla ja tummalla peltikatolla (ilmakuvat 1974 ja 1987, Commons-kuva 2025), muut siivet
   tasakattoisia laajennuksia.
+- **Julkisivujen yksityiskohdat (`_build_details`, BUILDING_LOOKS-avaimet):** `sokkeli_col` (sokkelin väri, rinteessä
+  seinän vierustan ylimmän kohdan mukaan), `raystas` (ulkoneva räystäs kattotuolien päineen), `kaaret` (alimpien
+  kerrosten kaari-ikkunat), `pystynauhat` (nauhat ikkunasarakkeiden välissä) ja `liikekerros` (tumma kaista
+  näyteikkunoiden ala- ja yläpuolella). Käytössä Commons-kuvien mukaan: Kauppakatu 9, Kauppakatu 15, Wanha Kerho ja
+  seminaari; keskuskoulun ja pääkirjaston puitteet punaruskeat. Keskustan katujen varret (Kauppatori–Raatihuoneentori)
+  ovat päällystettä ajoradan reunasta seiniin (`_pave_downtown`; katukuvat 2009–2017).
 - **Padot ja Tervakanava (`_build_dams`, `_build_canal`; OSM waterway=dam ja canal):** Koivukosken pato (alue
   116914790) ja Ämmäkosken pato (116908395, 827706269) tekevät korkeusmallin vinosta vedenpinnasta pystysuoran portaan
   (`_fix_dam_water`: rinteen solut ylä- tai alatasoon padon akselin puolen mukaan, yläallas tyyni). Ulkoasu Koivukosken
