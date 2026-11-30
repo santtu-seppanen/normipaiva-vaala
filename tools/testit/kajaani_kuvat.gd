@@ -388,6 +388,14 @@ func _run() -> void:
 			tfo = -tfo
 		var tcam := tfar + tfd * 27.0 + tfo * 22.0
 		var tlook := tfar + tfd * 21.0
+		var tbi: int = k._bld_ids.find(-611)
+		if tbi >= 0:
+			var tov: PackedVector2Array = k._teatteri_ovet(k._bld_polys[tbi])
+			if tov.size() != 2:
+				print("TESTI VIKA teatterin ovia %d (pitäisi 2)" % tov.size())
+			for oi in tov.size():
+				var oq: Vector2 = tov[oi] + tfo * 6.5 - tfd * 1.5
+				await _shot("teatteri_ovi_%d" % oi, Vector3(oq.x, k.h(oq.x, oq.y) + 1.6, oq.y), Vector3(tov[oi].x, k.h(tov[oi].x, tov[oi].y) + 1.6, tov[oi].y), 60.0)
 		await _shot("teatteri_vrt", Vector3(tcam.x, k.h(tcam.x, tcam.y) + 1.6, tcam.y), Vector3(tlook.x, k.h(tlook.x, tlook.y) + 4.5, tlook.y), 72.0)
 	# Suojatiet ja liikennevalot (kajaani.gd CROSSINGS): Anttilan kulma jalkakäytävältä ja ylhäältä, Kirkkokadun kulma.
 	for jpair: Array in [["valot_anttila", "Kauppakatu", "Lönnrotinkatu"], ["suojatie_kirkkokatu", "Kauppakatu", "Kirkkokatu"]]:
