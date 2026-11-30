@@ -7112,9 +7112,14 @@ func _build_pitka_taneli() -> void:
 	root.name = "Pitkä Taneli"
 	add_child(root)
 	var dark := Color(0.16, 0.15, 0.14)
-	var f := m + out * 0.12
-	# Lasiseinä karmeineen ja ovi.
-	_seg_box(root, f - al * (w / 2.0), f + al * (w / 2.0), gy + 0.3, gy + 3.0, 0.06, Color(0.14, 0.12, 0.1), false)
+	# Talon omat ikkunalaudat ulottuvat n. 0,2 m seinästä: julkisivu 0,3 m ulommas, jotta ne jäävät pellin taakse.
+	var f := m + out * 0.3
+	_seg_box(root, f - al * (w / 2.0) - out * 0.3, f - al * (w / 2.0), gy, ptop, 0.1, dark, false)
+	_seg_box(root, f + al * (w / 2.0) - out * 0.3, f + al * (w / 2.0), gy, ptop, 0.1, dark, false)
+	# Lasiseinä karmeineen: lasin takana lämmin valaistu sali (kuvassa ruskea sisus), ovi tummempana.
+	_seg_box(root, f - al * (w / 2.0), f + al * (w / 2.0), gy + 0.3, gy + 3.0, 0.06, Color(0.42, 0.3, 0.2), false)
+	var door_q := f + al * (w * 0.5 / 6.0) + out * 0.03
+	B.mesh(root, B.boxm(Vector3(1.0, 2.2, 0.04)), Vector3(door_q.x, gy + 1.4, door_q.y), Color(0.2, 0.17, 0.14), Vector3(0, yaw, 0))
 	for k in 7:
 		var q := f - al * (w / 2.0) + al * (w * k / 6.0) + out * 0.04
 		B.mesh(root, B.boxm(Vector3(0.1, 2.8, 0.1)), Vector3(q.x, gy + 1.65, q.y), dark, Vector3(0, yaw, 0))
@@ -7125,11 +7130,14 @@ func _build_pitka_taneli() -> void:
 		var q := f - al * (w / 2.0) + al * (0.11 + k * 0.22) + out * 0.05
 		B.mesh(root, B.boxm(Vector3(0.05, ptop - gy - 3.0, 0.04)), Vector3(q.x, (gy + 3.0 + ptop) / 2.0, q.y), Color(0.24, 0.22, 0.2), Vector3(0, yaw, 0))
 	# Musta markiisi kaltevana.
-	var aw := B.mesh(root, B.boxm(Vector3(w - 1.0, 0.05, 1.3)), Vector3(f.x, gy + 3.15, f.y) + Vector3(out.x, 0, out.y) * 0.6, Color(0.08, 0.08, 0.09))
-	aw.basis = Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, deg_to_rad(20.0))
+	var aw := B.mesh(root, B.boxm(Vector3(w - 1.0, 0.06, 1.6)), Vector3(f.x, gy + 3.05, f.y) + Vector3(out.x, 0, out.y) * 0.75, Color(0.08, 0.08, 0.09))
+	aw.basis = Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, deg_to_rad(25.0))
+	# Markiisin otsa (kappa) ulkoreunassa, jotta markiisi erottuu kadulta.
+	var vq := f + out * 1.48
+	B.mesh(root, B.boxm(Vector3(w - 1.0, 0.3, 0.04)), Vector3(vq.x, gy + 2.58, vq.y), Color(0.08, 0.08, 0.09), Vector3(0, yaw, 0))
 	# Nimikyltti markiisin otsaan, karhunpää ja Sandels-kiekot.
 	var nm := B.sign_plate(root, "Pitkä Taneli", Color(0.1, 0.09, 0.08), Color(0.93, 0.72, 0.3), 0.36, 64, Color(0.1, 0.09, 0.08))
-	nm.position = Vector3(f.x, gy + 3.35, f.y) + Vector3(out.x, 0, out.y) * 1.25
+	nm.position = Vector3(f.x, gy + 3.75, f.y) + Vector3(out.x, 0, out.y) * 0.1
 	nm.rotation.y = deg_to_rad(yaw)
 	var bear := B.sign_plate(root, "ʕ•ᴥ•ʔ", Color(0.9, 0.86, 0.76), Color(0.25, 0.16, 0.1), 0.5, 70, Color(0.2, 0.2, 0.2))
 	bear.position = Vector3(f.x, minf(gy + 5.6, ptop - 0.6), f.y) + Vector3(out.x, 0, out.y) * 0.1
