@@ -208,7 +208,9 @@ const BUILDING_LOOKS := {
 	243285134: {"col": Color(0.78, 0.76, 0.72), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1},
 	# Hotelli Kajaani (1970-l.), Onnelantie 1: Hotel_Kajaani_in_the_suburb_of_Onnela_in_Kajaani.jpg (2014): kaksikerroksinen,
 	# kermanvaalea rappaus ja tummanruskeat paneelit, ruskeat puitteet.
-	825128390: {"col": Color(0.88, 0.84, 0.74), "kind": PLASTER, "levels": 2, "shop": false, "awn": -1, "frame": 1},
+	# Ikkunaparien välissä tummat pystypaneelit pyöreine ikkunoineen ja ruskea tasakattoinen sisäänkäyntikatos.
+	825128390: {"col": Color(0.88, 0.84, 0.74), "kind": PLASTER, "levels": 2, "shop": false, "awn": -1, "frame": 1,
+		"pyoreat": Color(0.3, 0.25, 0.2), "katos": {"katu": "", "w": 8.0, "d": 4.0, "pylvaat": 2, "col": Color(0.5, 0.33, 0.24), "y": 3.0}},
 	# Kajaanin keskuskoulu (1950), Väinämöisenkatu 28: Kajaanin_keskuskoulu.jpg (2020): kermanbeige 5-kerroksinen,
 	# terrakotanpunaiset puitteet.
 	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 5, "shop": false, "awn": -1, "frame": 1, "savupiippu": {"paikka": Vector2(-740.0, -684.0), "korkeus": 32.0}},
@@ -6930,7 +6932,7 @@ func _build_details() -> void:
 	for id: int in _bld_info:
 		var lk: Dictionary = BUILDING_LOOKS.get(id, {})
 		if not (lk.has("sokkeli_col") or lk.has("raystas") or lk.has("kaaret") or lk.has("pystynauhat") or lk.has("liikekerros")
-				or lk.has("pilasterit") or lk.has("katos") or lk.has("savupiippu") or lk.has("nauhavyo") or lk.has("kulmaparvekkeet")):
+				or lk.has("pilasterit") or lk.has("katos") or lk.has("savupiippu") or lk.has("nauhavyo") or lk.has("kulmaparvekkeet") or lk.has("pyoreat")):
 			continue
 		_details_extra(root, id, lk, _bld_info[id])
 		var bi: Dictionary = _bld_info[id]
@@ -7057,6 +7059,8 @@ func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> vo
 		var hh := float(sp.get("korkeus", 25.0))
 		B.mesh(root, B.boxm(Vector3(1.8, hh, 1.8)), Vector3(q.x, gy2 + hh / 2.0, q.y), Color(0.52, 0.27, 0.2))
 		B.mesh(root, B.boxm(Vector3(2.0, 0.4, 2.0)), Vector3(q.x, gy2 + hh - 0.2, q.y), Color(0.42, 0.22, 0.17))
+	if lk.has("pyoreat"):
+		_pyoreat(root, bi, lk.pyoreat)
 	if lk.has("nauhavyo") or lk.has("kulmaparvekkeet"):
 		for i in pts.size():
 			var a := pts[i]
@@ -7087,6 +7091,50 @@ func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> vo
 							var r := q + dir * (-0.9 + kk * 0.2)
 							B.mesh(root, B.boxm(Vector3(0.025, 0.95, 0.025)), Vector3(r.x, py + 0.5, r.y), lk.kulmaparvekkeet)
 						_seg_box(root, q - dir * 0.95, q + dir * 0.95, py + 0.95, py + 1.0, 0.05, lk.kulmaparvekkeet, false)
+
+
+## "pyoreat": väri. Joka toisen ikkunavälin kohdalle alimpaan kerrokseen tumma pystypaneeli (pystyrimoin), jonka
+## keskellä pyöreä ikkuna valkoisella kehällä ja ristikolla (Hotelli Kajaani, Commons 2014).
+func _pyoreat(root: Node3D, bi: Dictionary, col: Color) -> void:
+	var pts: PackedVector2Array = bi.pts
+	var win: Vector2 = bi.win
+	var y0: float = bi.y0
+	var storey: float = bi.storey
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		var L := a.distance_to(b)
+		var dir := (b - a) / L
+		var out := dir.orthogonal()
+		if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, pts):
+			out = -out
+		var n := int(L / ((1.4 + 1.3 * win.x) * float(bi.gap)))
+		if n < 3:
+			continue
+		var yaw := rad_to_deg(atan2(out.x, out.y))
+		var ax := Vector3(dir.x, 0, dir.y)
+		var ay := Vector3(out.x, 0, out.y)
+		for k in range(1, n):
+			if k % 2 == 0:
+				continue
+			var q := a + dir * (L * k / n)
+			if q.distance_to(bi.door) < 2.5:
+				continue
+			var pw := minf(1.3, L / n * 0.5)
+			var py0 := y0 - 0.2
+			var py1 := y0 + storey - 0.2
+			var pq := q + out * 0.07
+			B.mesh(root, B.boxm(Vector3(pw, py1 - py0, 0.1)), Vector3(pq.x, (py0 + py1) / 2.0, pq.y), col, Vector3(0, yaw, 0))
+			for r in int(pw / 0.16):
+				var rq := pq + dir * (-pw / 2.0 + 0.08 + r * 0.16) + out * 0.055
+				B.mesh(root, B.boxm(Vector3(0.03, py1 - py0, 0.02)), Vector3(rq.x, (py0 + py1) / 2.0, rq.y), col.darkened(0.3), Vector3(0, yaw, 0))
+			var cy := (py0 + py1) / 2.0 + 0.1
+			var cq := q + out * 0.15
+			var ring := B.mesh(root, B.cyl(0.36, 0.36, 0.05, 20), Vector3(cq.x, cy, cq.y), Color(0.95, 0.94, 0.9))
+			ring.basis = Basis(ax, ay, ax.cross(ay))
+			var gl := B.mesh(root, B.cyl(0.27, 0.27, 0.05, 20), Vector3(cq.x, cy, cq.y) + ay * 0.02, Color(0.12, 0.14, 0.18))
+			gl.basis = ring.basis
+			B.mesh(root, B.boxm(Vector3(0.04, 0.54, 0.03)), Vector3(cq.x, cy, cq.y) + ay * 0.05, Color(0.95, 0.94, 0.9), Vector3(0, yaw, 0))
 
 
 ## Pitkä Taneli (pubi 1968–2019, Kauppakatu 21:n korttelin kaksikerroksinen liiketalo 232773030 Linnankadun varrella; käyttäjä: Linnankadulla ja terassi
