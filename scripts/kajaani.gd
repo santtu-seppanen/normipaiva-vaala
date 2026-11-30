@@ -61,7 +61,7 @@ const BUILDING_LOOKS := {
 	# Kauppakatu 21 (Valde Aulanko 1939, hotelli-ravintola ja liiketalo): valkoinen funkis, tasakatto (kuva 2014).
 	# Kauppakatu_Kajaani_20090116.jpg (2009) ja Raatihuoneentori_in_Kajaani.jpg (2014): liikekerros, tummapuitteinen
 	# nauhaikkunakerros ja kaksi ikkunariviä = 4 kerrosta (laser 16,8 m: korkeat kerrokset), katolla kolme lipputankoa.
-	232773152: {"col": Color(0.93, 0.93, 0.9), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "liput": 3, "frame": 2},
+	232773152: {"col": Color(0.93, 0.93, 0.9), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "liput": 3, "frame": 2, "nauhavyo": [1, Color(0.2, 0.2, 0.22)], "kulmaparvekkeet": Color(0.08, 0.08, 0.09)},
 	232773031: {"col": Color(0.93, 0.93, 0.9), "kind": PLASTER, "flat": true},
 	# Kauppakatu 24, Wuoren kirjakauppa (kuva 1989): valkoinen klinkkerijulkisivu, näyteikkunat, 2 kerrosta (laser 7–8 m;
 	# Koivukoskenkadun kulman Texman-talo on oma osansa -241).
@@ -71,7 +71,7 @@ const BUILDING_LOOKS := {
 	37901712: {"col": Color(0.95, 0.95, 0.9), "kind": CONCRETE, "levels": 4, "flat": true, "shop": true, "awn": -1},
 	# Anttila, Kauppakatu 5 (Heps 1978 -> Anttila -2016; kuvat 2008 ja 2014): 2 kerrosta, harmaa metallikasetti,
 	# katutasossa lasinauha.
-	232553552: {"col": Color(0.82, 0.84, 0.86), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1},
+	232553552: {"col": Color(0.82, 0.84, 0.86), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1, "liput": 3},
 	# Kainuun Kansanpirtti, Linnankatu 2 (Kino Sisu 1981–2003): okra rappaus, 2 kerrosta, satulakatto (kuva 2025).
 	670307938: {"col": Color(0.86, 0.76, 0.52), "kind": PLASTER, "levels": 2, "flat": false},
 	# Puretut (tools/kartta/kajaani_puretut.py, pohja ja korkeus 2016 laserista):
@@ -125,30 +125,30 @@ const BUILDING_LOOKS := {
 		"rise": 4.6, "lape": 4.5, "roof": Color(0.62, 0.64, 0.65), "shop": false, "awn": -1, "frame": 0, "win": Vector2(1.35, 2.6), "gap": 1.0,
 		"ovet": false, "viisto": {"kulma": Vector2(-213.0, -498.7), "pituus": 1.6}, "kuisti": {"katu": "Kauppakatu", "x": -16.6, "w": 8.5, "d": 0.6, "h": 6.8, "rise": 4.2, "ovi": false}},
 	643094591: {"col": Color(0.9, 0.85, 0.66), "kind": WOOD, "levels": 2, "flat": false, "hip": true, "rise": 4.0, "lape": 5.0,
-		"roof": Color(0.55, 0.57, 0.6), "shop": false, "awn": -1, "frame": 0},
+		"roof": Color(0.55, 0.57, 0.6), "shop": false, "awn": -1, "frame": 0, "pilasterit": Color(0.97, 0.96, 0.92)},
 	# Kajaanin seminaarin päärakennus (1930), Seminaarinkatu 2: Kajaanin_seminaari_p__rakennus_20210421_01.jpg ja _20210623.jpg
 	# (2021; sama asu 2007 ja 2014): kolme korkeaa kerrosta korkealla lohenpunaisella sokkelilla, kerma rappaus, valkoiset
 	# 6-ruutuiset ikkunat, loiva aumakatto (laserin 16 m on katon keskikorkeus, räystäs kuvasta n. 14,5 m).
 	643050656: {"col": Color(0.9, 0.86, 0.8), "kind": PLASTER, "levels": 3, "flat": false, "hip": true, "korkeus": 14.5, "sokkeli": 2.0,
 		"rise": 2.0, "lape": 6.0, "shop": false, "awn": -1, "frame": 0, "win": Vector2(1.05, 1.5),
-		"sokkeli_col": Color(0.86, 0.6, 0.52), "kaaret": 1},
+		"sokkeli_col": Color(0.86, 0.6, 0.52), "kaaret": 1, "katos": {"suunta": "SE", "w": 3.6, "d": 2.2, "pylvaat": 2, "y": 3.4}},
 	# Kajaanin lyseo (1924, laajennus 1969), Väinämöisenkatu 6: Kajaani_Lyceum_1__Koulukatu_.jpg ja
 	# Lyseo_V_in_m_isenkatu_6_Kajaani_20250109_01.jpg (2025): voinkeltainen rappaus, valkoiset puitteet, neljä ikkunariviä
 	# (kolme kerrosta ja korotettu kellari), aumakatot. Väri ennen 2020-luvun korjausta on arvio.
 	# Vanha lyseo on kortteliin jaettu koillissiipi -191 (ilmakuvat 1974 ja 1987: aumakatto); muu kortteli on
 	# tasakattoisia laajennuksia (väri arvio, kuvaa ei ole).
 	-191: {"col": Color(0.92, 0.86, 0.68), "kind": PLASTER, "levels": 4, "flat": false, "hip": true, "korkeus": 13.5, "rise": 3.5,
-		"lape": 6.0, "roof": Color(0.27, 0.28, 0.3), "shop": false, "awn": -1, "frame": 0},
+		"lape": 6.0, "roof": Color(0.27, 0.28, 0.3), "shop": false, "awn": -1, "frame": 0, "pilasterit": Color(0.96, 0.96, 0.94)},
 	1058190719: {"col": Color(0.88, 0.84, 0.72), "kind": PLASTER, "levels": 3, "flat": true, "shop": false, "awn": -1, "frame": 0},
 	# Kansanlähetyksen rukoushuone Lähetyskoti (1920), Sammonkatu 5: L_hetyskoti_Sammonkatu_5_Kajaani_20210623_01.jpg ja _02.jpg
 	# (2021): yksi korkea salikerros, aprikoosinkeltainen vaakalaudoitus, korkeat kaari-ikkunat tummanpunaisin kehyksin,
 	# jyrkkä punainen peltikatto, Sammonkadun päädyssä kahden valkoisen pylvään kuisti (KANSANLÄHETYS friisissä).
 	532271490: {"col": Color(0.92, 0.82, 0.66), "kind": WOOD, "levels": 1, "flat": false, "rise": 4.8, "roof": Color(0.62, 0.33, 0.31),
 		"shop": false, "awn": -1, "frame": 1, "win": Vector2(1.15, 2.8), "gap": 1.4, "sokkeli": 1.0,
-		"kuisti": {"katu": "Sammonkatu", "w": 3.4, "d": 1.7, "h": 4.8, "rise": 1.4, "pylvaat": true}},
+		"kuisti": {"katu": "Sammonkatu", "w": 3.4, "d": 1.7, "h": 4.8, "rise": 1.4, "pylvaat": true}, "pilasterit": Color(0.97, 0.95, 0.9)},
 	# Koskikara (Eino Pitkänen 1940), Brahenkatu 5: Kajaani_Koskikara.jpg (2016), Koskikara_Kajaani_20210421.jpg (2021):
 	# funkis, harmaanbeige roiskerappaus, kaksikerroksinen päämassa ja kattoterassillinen siipi, tasakatot, ruskeat puitteet.
-	243278927: {"col": Color(0.8, 0.79, 0.72), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 1},
+	243278927: {"col": Color(0.8, 0.79, 0.72), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 1, "katos": {"katu": "", "w": 7.0, "d": 3.0, "pylvaat": 3, "col": Color(0.85, 0.84, 0.8), "y": 3.0}},
 	# Koivukosken voimalaitos (1943), Brahenkatu 1a: Koivukosken_voimalaitos.jpg ja Koivukoski_power_plant_on_a_winter_morning.jpg
 	# (2014): kermanvalkoinen funkis-konesali, tasakatto (laserin harja on padon laitteita), tummat ikkunat.
 	# Kuvakeskus Hynnisen kulmatalo, Kauppakatu 17 / Kirkkokatu (funkis): Kajaani_Kauppakatu.jpg (2017), käyttäjän kuva ja
@@ -211,7 +211,7 @@ const BUILDING_LOOKS := {
 	825128390: {"col": Color(0.88, 0.84, 0.74), "kind": PLASTER, "levels": 2, "shop": false, "awn": -1, "frame": 1},
 	# Kajaanin keskuskoulu (1950), Väinämöisenkatu 28: Kajaanin_keskuskoulu.jpg (2020): kermanbeige 5-kerroksinen,
 	# terrakotanpunaiset puitteet.
-	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 5, "shop": false, "awn": -1, "frame": 1},
+	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 5, "shop": false, "awn": -1, "frame": 1, "savupiippu": {"paikka": Vector2(-740.0, -684.0), "korkeus": 32.0}},
 	# Teppanan koulu (1954), Eliaksentie: School_of_Teppana_in_Kajaani.jpg (2014): okrankeltainen roiskerappaus, kolme
 	# kerrosta, valkoiset puitteet.
 	826195063: {"col": Color(0.84, 0.66, 0.36), "kind": PLASTER, "levels": 3, "shop": false, "awn": -1, "frame": 0},
@@ -2716,6 +2716,7 @@ func _build_landmarks() -> void:
 	_build_teatteri_torni()
 	_build_karolineburg()
 	_build_hynninen()
+	_build_pitka_taneli()
 	_build_bus_station()
 	_build_tori()
 	var tr := find_child("Kauppatori", false, false)
@@ -6928,8 +6929,10 @@ func _build_details() -> void:
 	add_child(root)
 	for id: int in _bld_info:
 		var lk: Dictionary = BUILDING_LOOKS.get(id, {})
-		if not (lk.has("sokkeli_col") or lk.has("raystas") or lk.has("kaaret") or lk.has("pystynauhat") or lk.has("liikekerros")):
+		if not (lk.has("sokkeli_col") or lk.has("raystas") or lk.has("kaaret") or lk.has("pystynauhat") or lk.has("liikekerros")
+				or lk.has("pilasterit") or lk.has("katos") or lk.has("savupiippu") or lk.has("nauhavyo") or lk.has("kulmaparvekkeet")):
 			continue
+		_details_extra(root, id, lk, _bld_info[id])
 		var bi: Dictionary = _bld_info[id]
 		var pts: PackedVector2Array = bi.pts
 		var base: float = bi.base
@@ -6993,6 +6996,198 @@ func _build_details() -> void:
 						arc.basis = Basis(ax, ay, ax.cross(ay))
 						var gl := B.mesh(root, B.cyl(ww / 2.0 - 0.07, ww / 2.0 - 0.07, 0.08, 16), Vector3(q.x, ty - 0.02, q.y) + Vector3(out.x, 0, out.y) * 0.01, Color(0.1, 0.14, 0.2))
 						gl.basis = arc.basis
+
+
+## Lisäyksityiskohdat (_build_details): "pilasterit": väri, nurkkien leveät pilasterit sokkelista räystääseen (lyseo,
+## Sissilinna, Lähetyskoti); "katos": {"katu"/"suunta", "w", "d", "pylvaat", "col", "y"} tasakattoinen sisäänkäyntikatos
+## pylväineen oven seinälle (seminaarin portiikki, Koskikara); "savupiippu": {"x", "korkeus"} korkea erillinen
+## punatiilipiippu talon vieressä (koulujen lämpökeskukset); "nauhavyo": [kerros, väri] tumma nauha-ikkunavyö kadun
+## puolelle (Radio Kajaus); "kulmaparvekkeet": väri, mustat takorautaparvekkeet kulman ikkunasarakkeisiin.
+func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> void:
+	var pts: PackedVector2Array = bi.pts
+	var base: float = bi.base
+	var top: float = bi.top
+	var y0: float = bi.y0
+	var storey: float = bi.storey
+	var cen := Vector2.ZERO
+	for q in pts:
+		cen += q
+	cen /= pts.size()
+	if lk.has("pilasterit"):
+		for i in pts.size():
+			var c := pts[i]
+			var pv := pts[(i - 1 + pts.size()) % pts.size()]
+			var nx := pts[(i + 1) % pts.size()]
+			if c.distance_to(pv) < 2.0 or c.distance_to(nx) < 2.0:
+				continue
+			var turn := (c - pv).cross(nx - c) * (1.0 if _poly_area(pts) > 0.0 else -1.0)
+			if turn <= 0.0:
+				continue  # vain ulkonurkat
+			for e: Vector2 in [(pv - c).normalized(), (nx - c).normalized()]:
+				var out := e.orthogonal()
+				if Geometry2D.is_point_in_polygon(c + e * 0.5 + out * 0.3, pts):
+					out = -out
+				var p0 := c + out * 0.05
+				_seg_box(root, p0, p0 + e * 0.9, y0 - 0.1, top - 0.1, 0.1, lk.pilasterit, false)
+	if lk.has("katos"):
+		var k: Dictionary = lk.katos
+		var e: Array = _edge_toward(pts, k.suunta) if k.has("suunta") else _edge_facing(pts, str(k.get("katu", "")))
+		if e.is_empty():
+			e = [bi.door, (bi.door - cen).normalized(), 10.0]
+		var m: Vector2 = e[0]
+		var out: Vector2 = e[1]
+		var al := out.orthogonal()
+		m += al * float(k.get("x", 0.0))
+		var w := float(k.get("w", 4.0))
+		var d := float(k.get("d", 2.5))
+		var col: Color = k.get("col", Color(0.93, 0.93, 0.9))
+		var gy := h(m.x + out.x * d, m.y + out.y * d)
+		var ky := maxf(gy, base) + float(k.get("y", 3.2))
+		_seg_box(root, m + out * (d / 2.0) - al * (w / 2.0), m + out * (d / 2.0) + al * (w / 2.0), ky, ky + 0.3, d, col, false)
+		var np := int(k.get("pylvaat", 2))
+		for pi in np:
+			var t := -w / 2.0 + 0.3 + (w - 0.6) * (pi / maxf(np - 1, 1))
+			var q := m + out * (d - 0.3) + al * t
+			var gq := h(q.x, q.y)
+			B.mesh(root, B.cyl(0.18, 0.2, ky - gq, 12), Vector3(q.x, (ky + gq) / 2.0, q.y), col)
+	if lk.has("savupiippu"):
+		var sp: Dictionary = lk.savupiippu
+		var q: Vector2 = sp.paikka
+		var gy2 := h(q.x, q.y)
+		var hh := float(sp.get("korkeus", 25.0))
+		B.mesh(root, B.boxm(Vector3(1.8, hh, 1.8)), Vector3(q.x, gy2 + hh / 2.0, q.y), Color(0.52, 0.27, 0.2))
+		B.mesh(root, B.boxm(Vector3(2.0, 0.4, 2.0)), Vector3(q.x, gy2 + hh - 0.2, q.y), Color(0.42, 0.22, 0.17))
+	if lk.has("nauhavyo") or lk.has("kulmaparvekkeet"):
+		for i in pts.size():
+			var a := pts[i]
+			var b := pts[(i + 1) % pts.size()]
+			var L := a.distance_to(b)
+			if L < 4.0:
+				continue
+			var dir := (b - a) / L
+			var out := dir.orthogonal()
+			if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, pts):
+				out = -out
+			# Kadun tai aukion puoli: Radio Kajauksen talon nauhavyö ja parvekkeet ovat Raatihuoneentorin puolella.
+			var near_st := float(nearest_street((a + b) / 2.0 + out * 1.0, false)[2]) < 14.0
+			var near_sq := (a + b).distance_to(RH_TORI * 2.0) < 160.0
+			if not (near_st or near_sq):
+				continue
+			if lk.has("nauhavyo"):
+				var nv: Array = lk.nauhavyo
+				var ny := y0 + storey * float(nv[0])
+				_seg_box(root, a + out * 0.06, b + out * 0.06, ny + 0.5, ny + storey - 0.4, 0.1, nv[1], false)
+			if lk.has("kulmaparvekkeet"):
+				for lv in range(2, int(bi.levels)):
+					for end: float in [1.6, L - 1.6]:
+						var q := a + dir * end + out * 0.55
+						var py := y0 + storey * lv
+						_seg_box(root, q - dir * 0.9 - out * 0.5, q + dir * 0.9 - out * 0.5, py - 0.08, py + 0.05, 1.1, Color(0.6, 0.6, 0.58), false)
+						for kk in 10:
+							var r := q + dir * (-0.9 + kk * 0.2)
+							B.mesh(root, B.boxm(Vector3(0.025, 0.95, 0.025)), Vector3(r.x, py + 0.5, r.y), lk.kulmaparvekkeet)
+						_seg_box(root, q - dir * 0.95, q + dir * 0.95, py + 0.95, py + 1.0, 0.05, lk.kulmaparvekkeet, false)
+
+
+## Pitkä Taneli (pubi 1968–2019, Kauppakatu 21:n korttelin kaksikerroksinen liiketalo 232773030 Linnankadun varrella; käyttäjä: Linnankadulla ja terassi
+## jo 90-luvulla). Commons Pub_Pitka_Taneli_in_Kajaani.JPG: katutasossa lasiseinä, sen yllä tumma pystyprofiilipelti
+## noin kerroksen korkuisena, musta markiisi, karhunpääkyltti ja pyöreät Sandels-kiekot, edessä puulattiaterassi
+## metallikaitein, pöydät ja tuolit. Leveys ja paikka seinällä ovat arvio (seinän keskellä).
+func _build_pitka_taneli() -> void:
+	if not _bld_info.has(232773030):
+		return
+	var bi: Dictionary = _bld_info[232773030]
+	var pts: PackedVector2Array = bi.pts
+	var e := _edge_facing(pts, "Linnankatu")
+	if e.is_empty():
+		return
+	var m: Vector2 = e[0]
+	var out: Vector2 = e[1]
+	var al := out.orthogonal()
+	var gy := h(m.x + out.x * 2.0, m.y + out.y * 2.0)
+	var yaw := rad_to_deg(atan2(out.x, out.y))
+	var w := minf(12.0, float(e[2]) - 2.0)
+	var ptop := minf(gy + 6.6, float(bi.top) - 0.3)
+	var root := Node3D.new()
+	root.name = "Pitkä Taneli"
+	add_child(root)
+	var dark := Color(0.16, 0.15, 0.14)
+	# Talon omat ikkunalaudat ulottuvat n. 0,2 m seinästä: julkisivu 0,3 m ulommas, jotta ne jäävät pellin taakse.
+	var f := m + out * 0.3
+	_seg_box(root, f - al * (w / 2.0) - out * 0.3, f - al * (w / 2.0), gy, ptop, 0.1, dark, false)
+	_seg_box(root, f + al * (w / 2.0) - out * 0.3, f + al * (w / 2.0), gy, ptop, 0.1, dark, false)
+	# Lasiseinä karmeineen: lasin takana lämmin valaistu sali (kuvassa ruskea sisus), ovi tummempana.
+	_seg_box(root, f - al * (w / 2.0), f + al * (w / 2.0), gy + 0.3, gy + 3.0, 0.06, Color(0.42, 0.3, 0.2), false)
+	var door_q := f + al * (w * 0.5 / 6.0) + out * 0.03
+	B.mesh(root, B.boxm(Vector3(1.0, 2.2, 0.04)), Vector3(door_q.x, gy + 1.4, door_q.y), Color(0.2, 0.17, 0.14), Vector3(0, yaw, 0))
+	for k in 7:
+		var q := f - al * (w / 2.0) + al * (w * k / 6.0) + out * 0.04
+		B.mesh(root, B.boxm(Vector3(0.1, 2.8, 0.1)), Vector3(q.x, gy + 1.65, q.y), dark, Vector3(0, yaw, 0))
+	_seg_box(root, f - al * (w / 2.0), f + al * (w / 2.0), gy, gy + 0.3, 0.14, dark, false)
+	# Tumma pystyprofiilipelti lasiseinän yllä.
+	_seg_box(root, f - al * (w / 2.0), f + al * (w / 2.0), gy + 3.0, ptop, 0.08, dark, false)
+	for k in int(w / 0.22):
+		var q := f - al * (w / 2.0) + al * (0.11 + k * 0.22) + out * 0.05
+		B.mesh(root, B.boxm(Vector3(0.05, ptop - gy - 3.0, 0.04)), Vector3(q.x, (gy + 3.0 + ptop) / 2.0, q.y), Color(0.24, 0.22, 0.2), Vector3(0, yaw, 0))
+	# Musta markiisi kaltevana.
+	var aw := B.mesh(root, B.boxm(Vector3(w - 1.0, 0.06, 1.6)), Vector3(f.x, gy + 3.05, f.y) + Vector3(out.x, 0, out.y) * 0.75, Color(0.08, 0.08, 0.09))
+	aw.basis = Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, deg_to_rad(25.0))
+	# Markiisin otsa (kappa) ulkoreunassa, jotta markiisi erottuu kadulta.
+	var vq := f + out * 1.48
+	B.mesh(root, B.boxm(Vector3(w - 1.0, 0.3, 0.04)), Vector3(vq.x, gy + 2.58, vq.y), Color(0.08, 0.08, 0.09), Vector3(0, yaw, 0))
+	# Nimikyltti markiisin otsaan, karhunpää ja Sandels-kiekot.
+	var nm := B.sign_plate(root, "Pitkä Taneli", Color(0.1, 0.09, 0.08), Color(0.93, 0.72, 0.3), 0.36, 64, Color(0.1, 0.09, 0.08))
+	nm.position = Vector3(f.x, gy + 3.75, f.y) + Vector3(out.x, 0, out.y) * 0.1
+	nm.rotation.y = deg_to_rad(yaw)
+	var bear := B.sign_plate(root, "ʕ•ᴥ•ʔ", Color(0.9, 0.86, 0.76), Color(0.25, 0.16, 0.1), 0.5, 70, Color(0.2, 0.2, 0.2))
+	bear.position = Vector3(f.x, minf(gy + 5.6, ptop - 0.6), f.y) + Vector3(out.x, 0, out.y) * 0.1
+	bear.rotation.y = deg_to_rad(yaw)
+	for sx: float in [-w / 2.0 + 0.6, w / 2.0 + 0.4]:
+		var q := f + al * sx + out * 0.55
+		var disc := B.mesh(root, B.cyl(0.42, 0.42, 0.06, 20), Vector3(q.x, gy + 3.9, q.y), Color(0.92, 0.88, 0.74))
+		var ax := Vector3(al.x, 0, al.y)
+		disc.basis = Basis(Vector3(out.x, 0, out.y), ax, Vector3(out.x, 0, out.y).cross(ax))
+		for side: float in [0.0, PI]:
+			var l := Label3D.new()
+			l.text = "Sandels"
+			l.font_size = 34
+			l.pixel_size = 0.004
+			l.outline_size = 0
+			l.modulate = Color(0.2, 0.15, 0.1)
+			l.double_sided = false
+			l.rotation.y = atan2(al.x, al.y) + side
+			l.position = Vector3(q.x, gy + 3.9, q.y) + ax * (0.04 if side == 0.0 else -0.04)
+			root.add_child(l)
+	# Terassi: puulattia 3,6 m syvä, metallikaide, pöydät ja tuolit.
+	var tc := f + out * 2.0
+	_seg_box(root, tc - al * (w / 2.0), tc + al * (w / 2.0), gy, gy + 0.18, 3.6, Color(0.42, 0.33, 0.24))
+	var rail := Color(0.2, 0.21, 0.22)
+	var rp := [f + out * 3.8 - al * (w / 2.0), f + out * 3.8 + al * (w / 2.0)]
+	_seg_box(root, rp[0], rp[1], gy + 1.0, gy + 1.05, 0.05, rail, false)
+	_seg_box(root, f + out * 0.2 - al * (w / 2.0), rp[0], gy + 1.0, gy + 1.05, 0.05, rail, false)
+	_seg_box(root, f + out * 0.2 + al * (w / 2.0), rp[1], gy + 1.0, gy + 1.05, 0.05, rail, false)
+	for k in int(w / 0.25) + 1:
+		var q: Vector2 = (rp[0] as Vector2) + al * (k * 0.25)
+		B.mesh(root, B.boxm(Vector3(0.025, 0.85, 0.025)), Vector3(q.x, gy + 0.6, q.y), rail)
+	var body := StaticBody3D.new()
+	root.add_child(body)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.1, 1.1, w)
+	cs.shape = bs
+	var rc: Vector2 = ((rp[0] as Vector2) + (rp[1] as Vector2)) / 2.0
+	cs.position = Vector3(rc.x, gy + 0.55, rc.y)
+	cs.rotation.y = atan2(out.x, out.y) + PI / 2.0
+	body.add_child(cs)
+	for k in 4:
+		var q := f + out * 2.2 + al * (-w / 2.0 + 1.3 + k * (w - 2.6) / 3.0)
+		B.mesh(root, B.cyl(0.4, 0.4, 0.04, 14), Vector3(q.x, gy + 0.92, q.y), Color(0.3, 0.3, 0.3))
+		B.mesh(root, B.cyl(0.04, 0.04, 0.72, 6), Vector3(q.x, gy + 0.54, q.y), Color(0.25, 0.25, 0.25))
+		for side: float in [-0.65, 0.65]:
+			var c := q + al * side
+			B.mesh(root, B.boxm(Vector3(0.42, 0.05, 0.42)), Vector3(c.x, gy + 0.62, c.y), Color(0.75, 0.45, 0.25), Vector3(0, yaw, 0))
+			var bk := c + al * (0.2 * signf(side))
+			B.mesh(root, B.boxm(Vector3(0.42, 0.45, 0.04)), Vector3(bk.x, gy + 0.86, bk.y), Color(0.75, 0.45, 0.25), Vector3(0, rad_to_deg(atan2(al.x, al.y)), 0))
 
 
 ## Kauppakatu 17:n pyöristetty kulma (Kauppakadun ja Kirkkokadun pohjoiskulma, OSM-solmu (-386,5, -793,3)): 2. kerroksessa
