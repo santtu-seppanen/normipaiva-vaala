@@ -86,11 +86,13 @@ const BUILDING_LOOKS := {
 	-30: {"col": Color(0.86, 0.86, 0.84), "kind": BOARD, "levels": 1, "flat": true, "shop": true, "awn": -1, "liput": 10},
 	# Pääkirjasto, Seminaarinkatu 15 (Seppo Valjus Ky 1985; kajaani.fi, Commons 2020): hiekanvärinen puhtaaksimuurattu tiili,
 	# kirkkaanpunaiset ikkunapuitteet (Kajaani_main_library.jpg).
-	121529266: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1},
+	121529266: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "win": Vector2(1.7, 1.25), "gap": 0.75},
 	# Laserin mukaan (kajaani.py SPLITS): 11 m keskisali ja sen eteläkulmassa korkea osa (12 m + pulpettikatto 15 m:iin
 	# lounaisseinällä, _build_kirjasto_ovi), siivet 6 m. Käyttäjän kuvat: korkean osan lounaisseinä on umpinainen.
-	-1215: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "levels": 2, "flat": true},
-	-1216: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "levels": 1, "flat": true},
+	-1215: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "levels": 2, "flat": true,
+		"korkeus": 11.0, "win": Vector2(1.7, 1.25), "gap": 0.75},
+	-1216: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "levels": 3, "win_levels": 1,
+		"flat": true, "korkeus": 12.0, "win": Vector2(1.7, 1.25), "gap": 0.75},
 	# 90-luvun pohjat 2026 (tools/kartta/kajaani.py SPLITS ja kajaani_puretut.py GAPS, docs/pelin-sisalto.md):
 	# Kauppakatu 26:n ja Wuoren välinen keltainen 2-kerroksinen liiketalo (kuvat Suutari ja Wuoren kirjakauppa 1989,
 	# purettu 1989–2001): okrankeltainen rappaus, ruskeat puitteet, punavalkoinen markiisi; kaakkoispäässä kapea kerma
@@ -226,7 +228,8 @@ const BUILDING_LOOKS := {
 		"pyoreat": Color(0.3, 0.25, 0.2), "katos": {"katu": "", "w": 8.0, "d": 4.0, "pylvaat": 2, "col": Color(0.5, 0.33, 0.24), "y": 2.6}},
 	# Kajaanin keskuskoulu (1950), Väinämöisenkatu 28: Kajaanin_keskuskoulu.jpg (2020): kermanbeige 5-kerroksinen,
 	# terrakotanpunaiset puitteet.
-	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 5, "shop": false, "awn": -1, "frame": 1, "savupiippu": {"paikka": Vector2(-740.0, -684.0), "korkeus": 32.0}},
+	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 5, "shop": false, "awn": -1, "frame": 1, "flat": false,
+		"hip": true, "rise": 3.0, "roof": Color(0.5, 0.3, 0.24), "savupiippu": {"paikka": Vector2(-740.0, -684.0), "korkeus": 32.0}},
 	# Teppanan koulu (1954), Eliaksentie: School_of_Teppana_in_Kajaani.jpg (2014): okrankeltainen roiskerappaus, kolme
 	# kerrosta, valkoiset puitteet.
 	826195063: {"col": Color(0.84, 0.66, 0.36), "kind": PLASTER, "levels": 3, "shop": false, "awn": -1, "frame": 0},
@@ -7379,12 +7382,12 @@ func _build_kirjasto_ovi() -> void:
 		B.mesh(root, B.cyl(0.9, 0.9, 0.12, 24), Vector3(q.x, gq + hh, q.y), steel.lightened(0.1))
 	# Kaareva katos lieriöiden välissä: litistetty lieriö seinästä ulos 4 m, alareuna 2,7 m.
 	var cq := J + u * 8.5 + out * 2.0
-	var can := B.mesh(root, B.cyl(3.0, 3.0, 4.0, 28), Vector3(cq.x, gy + 3.2, cq.y), Color(0.86, 0.8, 0.66))
+	var can := B.mesh(root, B.cyl(2.4, 2.4, 4.0, 28), Vector3(cq.x, gy + 2.9, cq.y), Color(0.86, 0.8, 0.66))
 	var ax := Vector3(u.x, 0, u.y)
 	var ay := Vector3(out.x, 0, out.y)
-	can.basis = Basis(ax, ay, ax.cross(ay)) * Basis.from_scale(Vector3(1.0, 1.0, 0.18))
+	can.basis = Basis(ax, ay, ax.cross(ay)) * Basis.from_scale(Vector3(1.0, 1.0, 0.45))
 	var sp := B.sign_plate(root, "KAUPUNGINKIRJASTO", Color(0.86, 0.8, 0.66), Color(0.35, 0.28, 0.2), 0.3, 56, Color(0.86, 0.8, 0.66))
-	sp.position = Vector3(cq.x, gy + 3.55, cq.y) + ay * 2.03
+	sp.position = Vector3(cq.x, gy + 3.2, cq.y) + ay * 2.03
 	sp.rotation.y = deg_to_rad(yaw)
 	_kirjasto_katot(root, gy)
 	# Punaiset pariovet katoksen alla.
