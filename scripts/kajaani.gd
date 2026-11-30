@@ -211,7 +211,7 @@ const BUILDING_LOOKS := {
 	825128390: {"col": Color(0.88, 0.84, 0.74), "kind": PLASTER, "levels": 2, "shop": false, "awn": -1, "frame": 1},
 	# Kajaanin keskuskoulu (1950), Väinämöisenkatu 28: Kajaanin_keskuskoulu.jpg (2020): kermanbeige 5-kerroksinen,
 	# terrakotanpunaiset puitteet.
-	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 5, "shop": false, "awn": -1, "frame": 1, "savupiippu": {"paikka": Vector2(-740.0, -684.0), "korkeus": 26.0}},
+	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 5, "shop": false, "awn": -1, "frame": 1, "savupiippu": {"paikka": Vector2(-740.0, -684.0), "korkeus": 32.0}},
 	# Teppanan koulu (1954), Eliaksentie: School_of_Teppana_in_Kajaani.jpg (2014): okrankeltainen roiskerappaus, kolme
 	# kerrosta, valkoiset puitteet.
 	826195063: {"col": Color(0.84, 0.66, 0.36), "kind": PLASTER, "levels": 3, "shop": false, "awn": -1, "frame": 0},
@@ -7067,7 +7067,10 @@ func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> vo
 			var out := dir.orthogonal()
 			if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, pts):
 				out = -out
-			if float(nearest_street((a + b) / 2.0 + out * 1.0, false)[2]) > 14.0:
+			# Kadun tai aukion puoli: Radio Kajauksen talon nauhavyö ja parvekkeet ovat Raatihuoneentorin puolella.
+			var near_st := float(nearest_street((a + b) / 2.0 + out * 1.0, false)[2]) < 14.0
+			var near_sq := (a + b).distance_to(RH_TORI * 2.0) < 160.0
+			if not (near_st or near_sq):
 				continue
 			if lk.has("nauhavyo"):
 				var nv: Array = lk.nauhavyo
