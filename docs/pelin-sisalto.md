@@ -508,8 +508,13 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kaari-ikkunat punaruskein kehyksin, ohuet valkoiset nurkkalaudat, risti harjalla, päätyikkuna ja piippu (`paaty`).
   Satamakatu 2 punatiilisenä korkealla graniittisokkelilla, jyrkällä aumakatolla ja harjan piippurivein (`harjapiiput`) ja
   Satamakatu 2 C:n korkea punatiilipiippu ja Satamakadulle näkyvä jyrkkä poikkipääty (ilmakuvat 2001 ja 2021).
-- **Muodot laserista (2026):** pääkirjasto on kolmessa osassa vuoden 2016 laserin mukaan (`tools/kartta/kajaani.py`
-  SPLITS: siivet 6 m, keskisali 11 m tasakatolla ja koillisnurkan harjakattoinen sali 11–15 m).
+- **Muodot laserista (2026):** pääkirjasto on osina vuosien 2016 ja 2020 laserin mukaan (`tools/kartta/kajaani.py`
+  SPLITS): siivet 6 m, keskiosa 11 m tasakatolla, sen takana 4 m julkisivusta vetäytyvä korkea osa pulpettikatolla
+  12 -> 15 m (korkein reuna sisäänkäynnin puolella) ja koillissiiven ja keskiosan välissä 9 m kaista, jonka päällä kalteva
+  sininen lasikatto punaisin puittein nousee 13 m:iin (`_kirjasto_katot`). Sisäänkäynti (käyttäjän kuvat, ilmakuva 2021,
+  `_build_kirjasto_ovi`): kaksi poimutettua metallilieriötä, niiden välissä holvikatos KAUPUNGINKIRJASTO-tekstein,
+  punapuitteinen lasiporrashuone ja koillispäädyssä punakehyksinen lasilaajennus. Nauhaikkunat punaisin puittein.
+  Keskuskoulu sai ilmakuvien mukaiset ruskeat aumakatot.
 - **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
   J = asema, K = Kapteenin Kulma). Katuvalot ja kadunnimikyltit.
 - **Ihmiset ja liikenne:** 70 kävelijää jalkakäytävillä ja poluilla (keskustassa tiheämmin, osa pareittain, joukossa

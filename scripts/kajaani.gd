@@ -86,11 +86,15 @@ const BUILDING_LOOKS := {
 	-30: {"col": Color(0.86, 0.86, 0.84), "kind": BOARD, "levels": 1, "flat": true, "shop": true, "awn": -1, "liput": 10},
 	# Pääkirjasto, Seminaarinkatu 15 (Seppo Valjus Ky 1985; kajaani.fi, Commons 2020): hiekanvärinen puhtaaksimuurattu tiili,
 	# kirkkaanpunaiset ikkunapuitteet (Kajaani_main_library.jpg).
-	121529266: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1},
-	# Laserin mukaan (kajaani.py SPLITS): 11 m keskisali ja sen koillisnurkassa harjakattoinen korkea sali, siivet 6 m.
-	-1215: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "levels": 2, "flat": true},
-	-1216: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "levels": 2, "flat": false,
-		"rise": 4.0, "roof": Color(0.3, 0.3, 0.32)},
+	121529266: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "win": Vector2(1.7, 1.25), "gap": 0.75},
+	# Laserin mukaan (kajaani.py SPLITS): 11 m keskisali ja sen eteläkulmassa korkea osa (12 m + pulpettikatto 15 m:iin
+	# lounaisseinällä, _build_kirjasto_ovi), siivet 6 m. Käyttäjän kuvat: korkean osan lounaisseinä on umpinainen.
+	-1215: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "levels": 2, "flat": true,
+		"korkeus": 11.0, "win": Vector2(1.7, 1.25), "gap": 0.75},
+	-1217: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "levels": 2, "win_levels": 0,
+		"flat": true, "korkeus": 9.0},  # lasikaton alla oleva 9 m kaista (laser t 11–17,5)
+	-1216: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "levels": 3, "win_levels": 1,
+		"flat": true, "korkeus": 12.0, "win": Vector2(1.7, 1.25), "gap": 0.75},
 	# 90-luvun pohjat 2026 (tools/kartta/kajaani.py SPLITS ja kajaani_puretut.py GAPS, docs/pelin-sisalto.md):
 	# Kauppakatu 26:n ja Wuoren välinen keltainen 2-kerroksinen liiketalo (kuvat Suutari ja Wuoren kirjakauppa 1989,
 	# purettu 1989–2001): okrankeltainen rappaus, ruskeat puitteet, punavalkoinen markiisi; kaakkoispäässä kapea kerma
@@ -226,7 +230,8 @@ const BUILDING_LOOKS := {
 		"pyoreat": Color(0.3, 0.25, 0.2), "katos": {"katu": "", "w": 8.0, "d": 4.0, "pylvaat": 2, "col": Color(0.5, 0.33, 0.24), "y": 2.6}},
 	# Kajaanin keskuskoulu (1950), Väinämöisenkatu 28: Kajaanin_keskuskoulu.jpg (2020): kermanbeige 5-kerroksinen,
 	# terrakotanpunaiset puitteet.
-	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 5, "shop": false, "awn": -1, "frame": 1, "savupiippu": {"paikka": Vector2(-740.0, -684.0), "korkeus": 32.0}},
+	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 5, "shop": false, "awn": -1, "frame": 1, "flat": false,
+		"hip": true, "rise": 3.0, "roof": Color(0.5, 0.3, 0.24), "savupiippu": {"paikka": Vector2(-740.0, -684.0), "korkeus": 32.0}},
 	# Teppanan koulu (1954), Eliaksentie: School_of_Teppana_in_Kajaani.jpg (2014): okrankeltainen roiskerappaus, kolme
 	# kerrosta, valkoiset puitteet.
 	826195063: {"col": Color(0.84, 0.66, 0.36), "kind": PLASTER, "levels": 3, "shop": false, "awn": -1, "frame": 0},
@@ -2739,6 +2744,7 @@ func _build_landmarks() -> void:
 	_build_karolineburg()
 	_build_hynninen()
 	_build_pitka_taneli()
+	_build_kirjasto_ovi()
 	_build_bus_station()
 	_build_tori()
 	var tr := find_child("Kauppatori", false, false)
@@ -7270,6 +7276,139 @@ func _pyoreat(root: Node3D, bi: Dictionary, col: Color) -> void:
 			var gl := B.mesh(root, B.cyl(0.27, 0.27, 0.05, 20), Vector3(cq.x, cy, cq.y) + ay * 0.02, Color(0.12, 0.14, 0.18))
 			gl.basis = ring.basis
 			B.mesh(root, B.boxm(Vector3(0.04, 0.54, 0.03)), Vector3(cq.x, cy, cq.y) + ay * 0.05, Color(0.95, 0.94, 0.9), Vector3(0, yaw, 0))
+
+
+## Pääkirjaston katot (käyttäjän kuva koillisesta, laser 2016): korkean osan (-1216) pulpettikatto 12 m -> 15 m
+## lounaisseinällä, keskisalin kalteva sininen lasikatto punaisin puittein (laserin 13 m kaista) ja koillisseinän
+## pohjoispäässä punakehyksinen lasilaajennus vinokatolla. Kehys: a = (-557.2, -1069.6) -> b = (-515.1, -1025.1), s pitkin,
+## t sisään (laser SPLITS kuten kajaani.py).
+func _kirjasto_katot(root: Node3D, gy: float) -> void:
+	var red := Color(0.62, 0.14, 0.12)
+	var brick := Color(0.86, 0.76, 0.55)
+	# Pulpettikatto: kiila, korkea reuna lounaisseinällä.
+	var lo := [Vector2(-547.2, -1021.2), Vector2(-537.7, -1011.1)]  # koillisreuna 12 m
+	var hi := [Vector2(-556.3, -1012.6), Vector2(-546.9, -1002.6)]  # lounaisreuna 15 m (4 m julkisivusta, laser t 38)
+	var y0 := gy + 12.0
+	var y1 := gy + 15.0
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var A := Vector3(lo[0].x, y0, lo[0].y)
+	var Bv := Vector3(lo[1].x, y0, lo[1].y)
+	var C := Vector3(hi[1].x, y1, hi[1].y)
+	var D := Vector3(hi[0].x, y1, hi[0].y)
+	var A0 := Vector3(hi[0].x, y0, hi[0].y)
+	var B0 := Vector3(hi[1].x, y0, hi[1].y)
+	for tri in [[A, Bv, C], [A, C, D], [D, C, B0], [D, B0, A0], [A, D, A0], [Bv, B0, C]]:
+		var nrm: Vector3 = ((tri[1] - tri[0]) as Vector3).cross(tri[2] - tri[0]).normalized()
+		for v: Vector3 in tri:
+			st.set_normal(nrm)
+			st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mat := B.mat(brick)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	root.add_child(mi)
+	# Lasikatto: s 18–46, t 11–17, nousee koillissiiven puolelta 9 m -> 13 m (laser 2016 ja 2020).
+	var a := Vector2(-557.2, -1069.6)
+	var u := (Vector2(-515.1, -1025.1) - a).normalized()
+	var n := Vector2(-u.y, u.x)
+	if n.dot(Vector2(-550.0, -1034.0) - a) < 0.0:
+		n = -n
+	var ga := gy
+	var c := a + u * 32.0 + n * 14.0
+	var gl := B.mesh(root, B.boxm(Vector3(28.0, 0.08, 7.2)), Vector3(c.x, ga + 11.0, c.y), Color(0.18, 0.24, 0.5))
+	var ax := Vector3(u.x, 0, u.y)
+	var nz := Vector3(n.x, 0, n.y)
+	var tilt := -atan2(4.0, 6.0)  # u x n = alas: negatiivinen kierto nostaa sisäreunaa
+	gl.basis = Basis(ax, Vector3.UP.rotated(ax, tilt), nz.rotated(ax, tilt))
+	for k in 9:
+		var q := a + u * (18.0 + k * 3.5) + n * 14.0
+		var fr := B.mesh(root, B.boxm(Vector3(0.12, 0.14, 7.2)), Vector3(q.x, ga + 11.05, q.y), red)
+		fr.basis = gl.basis
+	# Lasikaton päätykolmiot: pystylasi 11 m katolta lasin alapintaan, punainen kehys.
+	for s0: float in [18.0, 46.0]:
+		for j in 3:
+			var tt := 13.0 + j * 1.5
+			var hh := 9.0 + (tt - 11.0) * 4.0 / 6.0 - 11.0
+			if hh <= 0.1:
+				continue
+			var q := a + u * s0 + n * tt
+			B.mesh(root, B.boxm(Vector3(0.1, hh, 1.5)), Vector3(q.x, ga + 11.0 + hh / 2.0, q.y), Color(0.25, 0.3, 0.5), Vector3(0, rad_to_deg(atan2(u.x, u.y)), 0))
+	# Lasilaajennus koillisseinän pohjoispäässä: s 3–11, 4 m ulos, korkeus 5,5 -> 7 m seinällä.
+	var cc := a + u * 7.0 - n * 2.0
+	var gc := h(cc.x, cc.y)
+	var yawc := rad_to_deg(atan2(-n.x, -n.y))
+	B.mesh(root, B.boxm(Vector3(8.0, 6.0, 4.0)), Vector3(cc.x, gc + 3.0, cc.y), Color(0.25, 0.18, 0.2), Vector3(0, yawc, 0))
+	for k in 9:
+		var q := a + u * (3.0 + k) - n * 4.05
+		B.mesh(root, B.boxm(Vector3(0.08, 6.0, 0.08)), Vector3(q.x, gc + 3.0, q.y), red)
+	for k in 5:
+		var q := cc - n * 2.05
+		B.mesh(root, B.boxm(Vector3(8.0, 0.08, 0.08)), Vector3(q.x, gc + 0.5 + k * 1.35, q.y), red, Vector3(0, yawc, 0))
+	var top := B.mesh(root, B.boxm(Vector3(8.2, 0.1, 4.4)), Vector3(cc.x, gc + 6.5, cc.y), red)
+	top.basis = Basis(ax, Vector3.UP.rotated(ax, -0.35), nz.rotated(ax, -0.35))
+
+
+## Pääkirjaston sisäänkäynti (käyttäjän kuvat): lounaisseinällä korkean laatikon (-1216) vieressä lasinen porrashuone
+## punaisin puittein, sen vieressä kaksi korkeaa poimutettua metallilieriötä ja niiden välissä kaareva katos, jonka
+## otsassa KAUPUNGINKIRJASTO. Seinälinja kulkee kulmasta J (-559.2, -1009.9) luoteeseen.
+func _build_kirjasto_ovi() -> void:
+	var J := Vector2(-559.2, -1009.9)
+	var u := (Vector2(-575.6, -1027.3) - J).normalized()  # seinää pitkin luoteeseen
+	var out := Vector2(-u.y, u.x)
+	if out.dot(Vector2(-1, 1)) < 0.0:
+		out = -out  # lounaaseen, ulos talosta
+	var yaw := rad_to_deg(atan2(out.x, out.y))
+	var gy := h(J.x + out.x * 3.0, J.y + out.y * 3.0)
+	var root := Node3D.new()
+	root.name = "Kirjaston sisäänkäynti"
+	add_child(root)
+	var red := Color(0.62, 0.14, 0.12)
+	var glass := Color(0.16, 0.2, 0.24)
+	# Lasinen porrashuone 0,6–4,6 m kulmasta, maasta 10 m:iin.
+	var gc := J + u * 2.6 + out * 0.12
+	B.mesh(root, B.boxm(Vector3(4.0, 10.0, 0.1)), Vector3(gc.x, gy + 5.0, gc.y), glass, Vector3(0, yaw, 0))
+	for k in 6:
+		var q := J + u * (0.6 + k * 0.8) + out * 0.2
+		B.mesh(root, B.boxm(Vector3(0.09, 10.0, 0.08)), Vector3(q.x, gy + 5.0, q.y), red, Vector3(0, yaw, 0))
+	for k in 9:
+		B.mesh(root, B.boxm(Vector3(4.0, 0.08, 0.08)), Vector3(gc.x, gy + 0.3 + k * 1.2, gc.y) + Vector3(out.x, 0, out.y) * 0.08, red, Vector3(0, yaw, 0))
+	# Poimutetut metallilieriöt (pystyurat) 5,4 ja 11,6 m kulmasta, 1,1 m seinän edessä.
+	var steel := Color(0.7, 0.71, 0.7)
+	# Paikat ilmakuvasta 2021 (valkoiset renkaat, halkaisija n. 1,5 m).
+	for sx: float in [6.8, 13.0]:
+		var q := J + u * sx + out * 2.6
+		var gq := h(q.x, q.y)
+		var hh := 11.8 + gy - gq
+		B.mesh(root, B.cyl(0.75, 0.75, hh, 24), Vector3(q.x, gq + hh / 2.0, q.y), steel)
+		for r in 24:
+			var a := TAU * r / 24.0
+			var rq := q + Vector2(cos(a), sin(a)) * 0.76
+			B.mesh(root, B.boxm(Vector3(0.05, hh, 0.05)), Vector3(rq.x, gq + hh / 2.0, rq.y), steel.darkened(0.25))
+		B.mesh(root, B.cyl(0.8, 0.8, 0.12, 24), Vector3(q.x, gq + hh, q.y), steel.lightened(0.1))
+	# Kaareva katos lieriöiden välissä: litistetty lieriö seinästä ulos 5 m (ilmakuva 2021).
+	var cq := J + u * 9.9 + out * 2.6
+	# Holvi lamelleista: puoliellipsi (puoliakselit 2,0 ja 1,1 m) seinän suuntaisessa pystytasossa, 5 m ulos.
+	var ay := Vector3(out.x, 0, out.y)
+	var rb := Basis(Vector3.UP, deg_to_rad(yaw))
+	var cc := Vector3(cq.x, gy + 2.7, cq.y)
+	for j in 16:
+		var a0 := PI * (j + 0.5) / 16.0
+		var lp := Vector3(cos(a0) * 2.0, sin(a0) * 1.1, 0.0)
+		var seg := B.mesh(root, B.boxm(Vector3(0.45, 0.08, 5.0)), cc + rb * lp, Color(0.86, 0.8, 0.66))
+		seg.basis = rb * Basis(Vector3(0, 0, 1), atan2(cos(a0) * 1.1, -sin(a0) * 2.0))
+	# Alapinnan reunapalkit ja valaisimet.
+	for sx: float in [-2.0, 2.0]:
+		B.mesh(root, B.boxm(Vector3(0.12, 0.25, 5.0)), cc + rb * Vector3(sx, 0.0, 0.0), Color(0.8, 0.74, 0.6), Vector3(0, yaw, 0))
+	var sp := B.sign_plate(root, "KAUPUNGINKIRJASTO", Color(0.86, 0.8, 0.66), Color(0.35, 0.28, 0.2), 0.3, 56, Color(0.86, 0.8, 0.66))
+	sp.position = Vector3(cq.x, gy + 3.3, cq.y) + ay * 2.56
+	sp.rotation.y = deg_to_rad(yaw)
+	_kirjasto_katot(root, gy)
+	# Punaiset pariovet katoksen alla.
+	var dq := J + u * 9.9 + out * 0.1
+	B.mesh(root, B.boxm(Vector3(2.4, 2.4, 0.08)), Vector3(dq.x, gy + 1.2, dq.y), red, Vector3(0, yaw, 0))
+	B.mesh(root, B.boxm(Vector3(2.1, 2.1, 0.09)), Vector3(dq.x, gy + 1.1, dq.y), glass, Vector3(0, yaw, 0))
 
 
 ## Pitkä Taneli (pubi 1968–2019, Kauppakatu 21:n korttelin kaksikerroksinen liiketalo 232773030 Linnankadun varrella; käyttäjä: Linnankadulla ja terassi
