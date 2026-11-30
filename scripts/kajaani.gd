@@ -203,9 +203,10 @@ const BUILDING_LOOKS := {
 	# Takalappeelta nouseva korkea punatiilipiippu (kuvassa harjaa n. 3 m ylempänä).
 	643051579: {"col": Color(0.94, 0.93, 0.89), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "korkeus": 7.0, "rise": 4.0,
 		"lape": 4.5, "shop": false, "awn": -1, "frame": 0, "savupiippu": {"paikka": Vector2(-928.0, -1098.0), "korkeus": 14.5, "leveys": 0.9},
-		# L-pohjan pohjoissiipi päättyy Tullikallionkadun puolella jyrkkään päätyyn (kuvassa keskeltä oikealle): risaliitti
-		# siiven kohdalle (x = siiven keskikohta seinän keskeltä, w = siiven leveys).
-		"kuisti": {"katu": "Tullikallionkatu", "w": 10.8, "d": 0.6, "h": 7.0, "rise": 5.0, "x": 3.7, "ovi": false}},
+		# Ilmakuvat 2001 ja 2021: pohjois–eteläsiiven keskellä poikkiharja, jonka jyrkkä pääty on itään Satamakadulle
+		# (Commons-kuva Satamakadulta: pääty keskeltä oikealle). Risaliitti itäseinälle z = -1101 kohdalle (x seinän
+		# keskeltä pohjoiseen).
+		"kuisti": {"suunta": "E", "w": 8.0, "d": 0.6, "h": 7.0, "rise": 5.0, "x": 6.2, "ovi": false}},
 	# Raatihuoneentorin koillislaidan matala liiketalo (Kauppakatu 21:n ja Linnankadun välissä): Raatihuoneentori_in_Kajaani.jpg
 	# (2014): valkoinen 2-kerroksinen, loiva harmaa aumakatto, ruskeapuitteiset nauhaikkunat; markiisit ja terassi 2000-l.
 	232773030: {"col": Color(0.93, 0.91, 0.87), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "shop": true, "awn": -1, "frame": 1},
