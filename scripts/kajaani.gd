@@ -7044,7 +7044,12 @@ func _build_hynninen() -> void:
 	for lv: int in [1, 2, 3, 4, 5]:
 		var sy := y0 + st * lv - 0.12
 		var disc := B.mesh(root, B.cyl(r + 0.1 if lv < 5 else r - 0.4, r + 0.1 if lv < 5 else r - 0.4, 0.2, 24), Vector3(c.x, sy, c.y), white)
-		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		# Laatan alapinta jää varjoon ja näytti ruskealta: valkoinen rappaus heijastaa katua, joten heikko omavalo.
+		var dm := B.mat(white)
+		dm.emission_enabled = true
+		dm.emission = white
+		dm.emission_energy_multiplier = 0.35
+		disc.material_override = dm
 
 
 ## Karolineburgin kartanon puutarhapuoli (Karolineburg_Manor_Kajaani_20210421_01.jpg): eteläseinän länsipäässä
