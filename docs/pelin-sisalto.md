@@ -309,8 +309,13 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - Hupari (Kajaanin Huvipuisto, työväenyhdistyksen tanssipaikka, Setti Vuorelan bändi-illat 70-luvun lopulta):
     Onnelan alueella joen rannalla Onnelantien varressa; tanssilava, vanhoista junavaunuista kootut rakennukset ja
     hiekkaparkki. Tarkka paikka ei selvinnyt, ei kylttiä.
-  - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Pitkä Taneli
-    (Linnankatu 21?), Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Marilyn/Vanha Välskäri
+  - Pitkä Taneli (pubi 1968–2019, Osuuskauppa Maakunta; nimetty Daniel Cajanuksen mukaan): Kauppakatu 21, eli
+    SOK Maakunnan liiketalon kortteli Raatihuoneentorin koillislaidalla (Raflaamo, Yelp; Wikivoyage antaa saman korttelin
+    Linnankadun puolen, Linnankatu 21). Yle 2019: toiminut keskustassa vuodesta 1968 ja suljettiin 21.9.2019, eli
+    paikalla myös 90-luvulla. Commons-kuva (Pub_Pitka_Taneli_in_Kajaani.JPG, 2010-luku): tumma pystyprofiilipelti-
+    julkisivu, lasiseinä, karhunpääkyltti ja terassi kiveyksellä, valkoiset naapuritalot. Pelin talo on Kauppakatu
+    21:n OSM-pohjissa (232773152 tai 232773031); tarkka seinä ei selvinnyt, eikä kylttiä ole lisätty (V-74).
+  - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Marilyn/Vanha Välskäri
     (Kauppakatu 21:n yläkerta?), Brahen tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka), Hesburger
     (avausvuosi), Sokos (90-luvun paikka), linja-autoaseman Gulf-huoltoasema (mainitaan kaavaselostuksessa, paikka
     tontilla ei selvinnyt), Meijerin baari
