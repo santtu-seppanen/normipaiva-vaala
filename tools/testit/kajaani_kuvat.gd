@@ -9,6 +9,7 @@ const B := preload("res://scripts/build.gd")
 
 var out := "user://kajaani"
 var only := ""
+var vrt := ""  # --vrt=<json>: vertailukuvat [{"nimi", "kamera": [x, z, korkeus maasta], "kohde": [x, z, korkeus maasta], "fov"}]
 var cam: Camera3D
 var k: Node3D
 
@@ -17,6 +18,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--vain="):
 			only = a.trim_prefix("--vain=")
+		elif a.begins_with("--vrt="):
+			vrt = a.trim_prefix("--vrt=")
 		elif not a.begins_with("--"):
 			out = a
 	DirAccess.make_dir_recursive_absolute(out)
@@ -197,13 +200,13 @@ func _run() -> void:
 			[-26, "Kauppakatu"], [-241, "Kauppakatu"], [-201, "Kauppakatu"], [-202, "Kauppakatu"],
 			# Commons-kuvat 2026
 			[516817389, "Pohjolankatu", 22.0], [230941730, "Linnankatu", 22.0], [643094591, "Asemakatu", 24.0], [643050656, "SE", 40.0, 9.0],
-			[1058190719, "NW", 34.0, 8.0], [532271490, "Sammonkatu", 20.0], [243278927, "", 24.0], [116907604, "E", 30.0, 7.0],
+			[-191, "NE", 34.0, 8.0], [532271490, "Sammonkatu", 20.0], [243278927, "", 24.0], [116907604, "E", 30.0, 7.0],
 			[173780333, "", 14.0, 3.0], [828268026, "", 26.0], [230941731, "SE", 32.0, 10.0], [230997611, "Kauppakatu", 26.0, 8.0],
 			[233174789, "Kauppakatu", 26.0, 9.0], [643078092, "Kauppakatu", 24.0], [643051581, "", 30.0, 8.0], [643051579, "", 24.0],
 			[232773030, "Linnankatu", 22.0], [232772371, "", 30.0, 8.0], [643092538, "", 26.0], [243285134, "Kalevankatu", 24.0],
 			[825128390, "", 24.0], [571430612, "Pohjolankatu", 22.0, 4.0], [-611, "Kauppakatu", 30.0, 5.0], [-611, "Kauppakatu", 12.0, 2.0, 1.7, "_ovet"], [-611, "Kauppakatu", 40.0, 4.0, 26.0], [-126, "Kauppakatu", 12.0, 3.5], [344276331, "", 34.0, 8.0], [826195063, "", 30.0], [1339100487, "", 40.0, 9.0], [173780335, "", 26.0],
 			# katot ylhäältä (5. kenttä: kameran korkeus)
-			[643094591, "Asemakatu", 30.0, 0.0, 22.0], [643050656, "SE", 50.0, 6.0, 30.0], [1058190719, "NW", 50.0, 6.0, 30.0],
+			[643094591, "Asemakatu", 30.0, 0.0, 22.0], [643050656, "SE", 50.0, 6.0, 30.0], [-191, "NE", 50.0, 6.0, 30.0],
 			[643078092, "Kauppakatu", 30.0, 2.0, 20.0], [643051579, "", 30.0, 2.0, 20.0], [828268026, "", 30.0, 2.0, 22.0],
 			[516817389, "Pohjolankatu", 26.0, 3.0, 16.0], [532271490, "Sammonkatu", 24.0, 4.0, 14.0], [643051581, "", 34.0, 6.0, 24.0]]:
 		var fid: int = fe[0]
@@ -334,6 +337,41 @@ func _run() -> void:
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])
+	# Vertailukuvat esikuvien kamerapaikoilta (tiedosto --vrt): vain ne, ei muita kuvia.
+	if vrt != "":
+		for e: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(vrt)):
+			var vk: Array = e.get("kamera", [0.0, 0.0, 1.7])
+			var vo: Array = e.get("kohde", [0.0, 0.0, 4.0])
+			if e.has("talo"):
+				# Talon seinä ilmansuunnan (COMPASS) tai kadun nimen mukaan: kamera seinän normaalin suuntaan "etaisyys" m
+				# ja "sivu" m sivuun, katse seinän keskelle korkeudella "katse".
+				var vbi: int = k._bld_ids.find(int(e.talo))
+				if vbi < 0:
+					print("TESTI VIKA vertailun talo puuttuu: %s" % e.talo)
+					continue
+				var vp: PackedVector2Array = k._bld_polys[vbi]
+				var vs := str(e.get("seina", ""))
+				var ve: Array = k._edge_toward(vp, vs) if Kajaani.COMPASS.has(vs) else k._edge_facing(vp, vs)
+				if ve.is_empty():
+					var vdr: Array = k._door_for(vp, 0.0)
+					ve = [vdr[0], vdr[1], 10.0]
+				var vm2: Vector2 = ve[0]
+				var vn: Vector2 = ve[1]
+				var vq := vm2 + vn * float(e.get("etaisyys", 25.0)) + vn.orthogonal() * float(e.get("sivu", 0.0))
+				vk = [vq.x, vq.y, float(e.get("korkeus", 1.7))]
+				vo = [vm2.x, vm2.y, float(e.get("katse", 5.0))]
+			# Kamera ei talon sisään: siirretään kohteesta poispäin, kunnes se on ulkona (enintään 40 m).
+			var vc := Vector2(vk[0], vk[1])
+			var vd := (vc - Vector2(vo[0], vo[1])).normalized()
+			var vm := 0
+			while _in_building(vc) and vm < 40:
+				vc += vd
+				vm += 1
+			vk = [vc.x, vc.y, vk[2]]
+			var vy := maxf(k.h(vk[0], vk[1]), k.water_y(vk[0], vk[1]))
+			await _shot(str(e.nimi), Vector3(vk[0], vy + float(vk[2]), vk[1]), Vector3(vo[0], k.h(vo[0], vo[1]) + float(vo[2]), vo[1]), float(e.get("fov", 55.0)))
+		get_tree().quit()
+		return
 	# Liikenne ja kävelijät: kaupunki käyntiin 6 s ennen katukuvia, sitten autoja ja ihmisiä pitää näkyä.
 	k.active = true
 	for i in 360:

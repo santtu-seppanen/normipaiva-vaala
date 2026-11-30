@@ -758,6 +758,11 @@ func _siirra(at: Vector3, look_at: Vector3) -> void:
 
 func testi(arg: String) -> void:
 	_vikoja = 0
+	# Testin HOME on ajojen yhteinen: edellisen ajon tallennus voi tuoda kassin tai tehdyn kyydin samalle päivälle.
+	rahat = false
+	kassi = false
+	kassi_day = -1
+	kyyti_day = -1
 	var k: Node3D
 	game.clock_min = 17.0 * 60.0
 	game.money = 50.0
