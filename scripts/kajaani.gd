@@ -151,6 +151,11 @@ const BUILDING_LOOKS := {
 	243278927: {"col": Color(0.8, 0.79, 0.72), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 1},
 	# Koivukosken voimalaitos (1943), Brahenkatu 1a: Koivukosken_voimalaitos.jpg ja Koivukoski_power_plant_on_a_winter_morning.jpg
 	# (2014): kermanvalkoinen funkis-konesali, tasakatto (laserin harja on padon laitteita), tummat ikkunat.
+	# Kuvakeskus Hynnisen kulmatalo, Kauppakatu 17 / Kirkkokatu (funkis): Kajaani_Kauppakatu.jpg (2017), käyttäjän kuva ja
+	# A_view_to_the_corner_of_Kauppakatu_and_Kirkkokatu_in_Kajaani.JPG (2014): valkoinen 5-kerroksinen, tasakatto, kulma
+	# pyöristetty (viisto + _build_hynninen: kaareva lasierkkeri ja kolme päällekkäistä kaarevaa umpikaideparveketta).
+	37901307: {"col": Color(0.9, 0.9, 0.86), "kind": PLASTER, "levels": 5, "flat": true, "shop": true, "awn": -1, "frame": 2,
+		"viisto": {"kulma": Vector2(-386.5, -793.3), "pituus": 2.6}, "liikekerros": Color(0.3, 0.28, 0.27)},
 	116907604: {"col": Color(0.88, 0.87, 0.8), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 2,
 		"sokkeli": 3.0, "win": Vector2(0.8, 1.6)},
 	# Lussitupa (sulunvartijan mökki 1880, kunnostettu 1985), Ämmäkosken pohjoisranta: Lussitupa.jpg (2009) ja
@@ -2710,6 +2715,7 @@ func _build_landmarks() -> void:
 	_build_hupari()
 	_build_teatteri_torni()
 	_build_karolineburg()
+	_build_hynninen()
 	_build_bus_station()
 	_build_tori()
 	var tr := find_child("Kauppatori", false, false)
@@ -6987,6 +6993,63 @@ func _build_details() -> void:
 						arc.basis = Basis(ax, ay, ax.cross(ay))
 						var gl := B.mesh(root, B.cyl(ww / 2.0 - 0.07, ww / 2.0 - 0.07, 0.08, 16), Vector3(q.x, ty - 0.02, q.y) + Vector3(out.x, 0, out.y) * 0.01, Color(0.1, 0.14, 0.2))
 						gl.basis = arc.basis
+
+
+## Kauppakatu 17:n pyöristetty kulma (Kauppakadun ja Kirkkokadun pohjoiskulma, OSM-solmu (-386,5, -793,3)): 2. kerroksessa
+## kulman kiertävä kaareva lasierkkeri valkoisin listoin, sen yllä kolmessa kerroksessa kaarevat umpikaiteiset parvekkeet
+## (valkoinen rappaus, laatta ja kaide), ylimmässä kerroksessa pieni parveke. Kaari puoliympyrää laajempi kulman
+## ulkopuolelle; keskipiste kulmasta sisään puolittajaa pitkin (käyttäjän kuva ja Kajaani_Kauppakatu.jpg 2017).
+func _build_hynninen() -> void:
+	if not _bld_info.has(37901307):
+		return
+	var bi: Dictionary = _bld_info[37901307]
+	var pts: PackedVector2Array = bi.pts
+	var corner := Vector2(-386.5, -793.3)
+	var cen := Vector2.ZERO
+	for q in pts:
+		cen += q
+	cen /= pts.size()
+	var inward := (cen - corner).normalized()
+	var r := 2.4
+	var c := corner + inward * 1.6
+	var face := atan2(-inward.y, -inward.x)  # kaaren keskisuunta ulospäin
+	var y0: float = bi.y0
+	var st: float = bi.storey
+	var white := Color(0.93, 0.93, 0.9)
+	var root := Node3D.new()
+	root.name = "Kauppakatu 17 kulma"
+	add_child(root)
+	var seg := 14
+	var span := deg_to_rad(200.0)
+	for k in seg:
+		var a0 := face - span / 2.0 + span * k / seg
+		var a1 := face - span / 2.0 + span * (k + 1) / seg
+		var p0 := c + Vector2(cos(a0), sin(a0)) * r
+		var p1 := c + Vector2(cos(a1), sin(a1)) * r
+		# Erkkeri 2. kerroksessa: lasi, ala- ja ylälistat.
+		var ey := y0 + st
+		_seg_box(root, p0, p1, ey + 0.15, ey + st - 0.35, 0.08, Color(0.12, 0.15, 0.19), false)
+		_seg_box(root, p0, p1, ey - 0.05, ey + 0.15, 0.22, white, false)
+		_seg_box(root, p0, p1, ey + st - 0.35, ey + st, 0.22, white, false)
+		# Parvekkeet 3.–5. kerroksessa: laatta ja 1,1 m umpikaide.
+		for lv: int in [2, 3, 4]:
+			var by := y0 + st * lv
+			var rr := r + (0.0 if lv < 4 else -0.6)
+			var q0 := c + Vector2(cos(a0), sin(a0)) * rr
+			var q1 := c + Vector2(cos(a1), sin(a1)) * rr
+			_seg_box(root, q0, q1, by - 0.1, by + 1.1, 0.2, white, false)
+		if k % 2 == 0:
+			B.mesh(root, B.boxm(Vector3(0.06, st - 0.5, 0.06)), Vector3(p0.x, ey + st / 2.0 - 0.1, p0.y), white)  # karmit
+	# Laatat (kiekot) erkkerin ja parvekkeiden alle ja katokseksi.
+	for lv: int in [1, 2, 3, 4, 5]:
+		var sy := y0 + st * lv - 0.12
+		var disc := B.mesh(root, B.cyl(r + 0.1 if lv < 5 else r - 0.4, r + 0.1 if lv < 5 else r - 0.4, 0.2, 24), Vector3(c.x, sy, c.y), white)
+		# Laatan alapinta jää varjoon ja näytti ruskealta: valkoinen rappaus heijastaa katua, joten heikko omavalo.
+		var dm := B.mat(white)
+		dm.emission_enabled = true
+		dm.emission = white
+		dm.emission_energy_multiplier = 0.35
+		disc.material_override = dm
 
 
 ## Karolineburgin kartanon puutarhapuoli (Karolineburg_Manor_Kajaani_20210421_01.jpg): eteläseinän länsipäässä
