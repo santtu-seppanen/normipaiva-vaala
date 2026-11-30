@@ -6945,8 +6945,11 @@ func _build_details() -> void:
 			var yaw := rad_to_deg(atan2(out.x, out.y))
 			var streetside := float(nearest_street((a + b) / 2.0 + out * 1.0, false)[2]) < 14.0
 			if lk.has("sokkeli_col"):
+				# Rinnetontilla seinän vierusmaa voi olla talon alimman kohdan (base) yläpuolella: sokkeli vähintään
+				# 0,6 m seinän vierustan ylimmästä kohdasta (Wanha Kerho: maa 1,7 m alimman kulman yläpuolella).
 				var g := minf(h(a.x, a.y), h(b.x, b.y)) - 0.3
-				_seg_box(root, a + out * 0.07 - dir * 0.07, b + out * 0.07 + dir * 0.07, g, y0 - 0.05, 0.14, lk.sokkeli_col, false)
+				var gt := maxf(y0 - 0.05, maxf(h(a.x, a.y), h(b.x, b.y)) + 0.6)
+				_seg_box(root, a + out * 0.07 - dir * 0.07, b + out * 0.07 + dir * 0.07, g, gt, 0.14, lk.sokkeli_col, false)
 			if lk.has("raystas"):
 				var rc: Color = lk.raystas
 				_seg_box(root, a + out * 0.55 - dir * 0.6, b + out * 0.55 + dir * 0.6, top - 0.18, top + 0.12, 1.2, rc, false)
