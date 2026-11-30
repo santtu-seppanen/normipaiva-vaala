@@ -123,7 +123,7 @@ const BUILDING_LOOKS := {
 	# kulmatorni kaartuvalla katolla ja korkealla tangolla (_build_teatteri_torni).
 	-611: {"col": Color(0.78, 0.77, 0.68), "kind": WOOD, "levels": 1, "flat": false, "hip": true, "korkeus": 6.8, "sokkeli": 1.3,
 		"rise": 4.6, "lape": 4.5, "roof": Color(0.62, 0.64, 0.65), "shop": false, "awn": -1, "frame": 0, "win": Vector2(1.35, 2.6), "gap": 1.0,
-		"ovet": false, "kuisti": {"katu": "Kauppakatu", "x": -16.6, "w": 8.5, "d": 0.6, "h": 6.8, "rise": 4.2, "ovi": false}},
+		"ovet": false, "viisto": {"kulma": Vector2(-213.0, -498.7), "pituus": 1.6}, "kuisti": {"katu": "Kauppakatu", "x": -16.6, "w": 8.5, "d": 0.6, "h": 6.8, "rise": 4.2, "ovi": false}},
 	643094591: {"col": Color(0.9, 0.85, 0.66), "kind": WOOD, "levels": 2, "flat": false, "hip": true, "rise": 4.0, "lape": 5.0,
 		"roof": Color(0.55, 0.57, 0.6), "shop": false, "awn": -1, "frame": 0},
 	# Kajaanin seminaarin päärakennus (1930), Seminaarinkatu 2: Kajaanin_seminaari_p__rakennus_20210421_01.jpg ja _20210623.jpg
@@ -1974,6 +1974,8 @@ func _build_buildings() -> void:
 		var pts := _pts(bd.pts)
 		if pts.size() < 3 or id in CUSTOM:
 			continue
+		if BUILDING_LOOKS.get(id, {}).has("viisto"):
+			pts = _chamfer(pts, BUILDING_LOOKS[id].viisto)
 		var ok := true
 		for q in pts:
 			if not gr.has_point(q):
@@ -6715,6 +6717,31 @@ func _build_legends() -> void:
 const HUPARI_NEAR := Vector2(640.0, -330.0)
 
 
+## Pohjan kulman viisto (BUILDING_LOOKS "viisto": {"kulma": lähin kulmapiste, "pituus": leikkaus kummastakin seinästä
+## m}): kulmasolmu korvataan kahdella pisteellä seinillä, jolloin kulmaan tulee vino seinä (teatterin tornikulma).
+func _chamfer(pts: PackedVector2Array, spec: Dictionary) -> PackedVector2Array:
+	var want: Vector2 = spec.kulma
+	var cut := float(spec.pituus)
+	var bi := 0
+	for i in pts.size():
+		if pts[i].distance_to(want) < pts[bi].distance_to(want):
+			bi = i
+	if pts[bi].distance_to(want) > 2.0:
+		return pts
+	var n := pts.size()
+	var c := pts[bi]
+	var prev := pts[(bi - 1 + n) % n]
+	var next := pts[(bi + 1) % n]
+	var out := PackedVector2Array()
+	for i in n:
+		if i == bi:
+			out.append(c + (prev - c).normalized() * cut)
+			out.append(c + (next - c).normalized() * cut)
+		else:
+			out.append(pts[i])
+	return out
+
+
 ## Teatterin ovien paikat seinällä: kuvan ovet (8,4 ja 19,4 m Kauppakadun julkisivun kauemmasta päästä) siirrettyinä
 ## lähimpään _windows-ikkunasarakkeeseen, jotta ovi on ikkunan alla kuten kuvassa.
 func _teatteri_ovet(pts: PackedVector2Array) -> PackedVector2Array:
@@ -6980,15 +7007,12 @@ func _build_teatteri_torni() -> void:
 	B.mesh(vit, B.boxm(Vector3(3.1, 0.95, 0.12)), Vector3.ZERO, Color(0.45, 0.08, 0.08))
 	for k in 3:
 		B.mesh(vit, B.boxm(Vector3(0.85, 0.75, 0.02)), Vector3(-1.0 + k * 1.0, 0, 0.07), [Color(0.85, 0.2, 0.2), Color(0.9, 0.85, 0.75), Color(0.2, 0.2, 0.3)][k])
-	var best := pts[0]
-	for q in pts:
-		if q.distance_to(corner) < best.distance_to(corner):
-			best = q
 	var cen := Vector2.ZERO
 	for q in pts:
 		cen += q
 	cen /= pts.size()
-	var tc := best + (cen - best).normalized() * 1.3  # viistetyn kulman päällä, ulkonee kummankin seinän yli (kuva)
+	# Viistetyn kulman (BUILDING_LOOKS "viisto") keskikohdan päällä; ulkonee viiston ja kummankin seinän yli (kuva).
+	var tc := corner + (cen - corner).normalized() * 1.0
 	# Torni kuvan mukaan (V-65): kahdeksankulmainen uloketorni viistetyn kulman yllä, ei maahan asti. Alapää päättyy
 	# alaspäin suippenevaan kartiokannakkeeseen noin 2/3 seinän korkeudella; alaosa paneeleina räystään yli, yläosassa
 	# kapea ikkuna joka tahkolla, ulkoneva räystäslista konsoleineen, kellomainen jyrkkä katto ja korkea ohut tanko.

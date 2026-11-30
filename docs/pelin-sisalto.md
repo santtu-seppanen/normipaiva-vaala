@@ -441,8 +441,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   punainen sisäänkäyntikatos, jonka otsassa KAUPUNGINTALO (2011, 2021). Kaupunginteatteri (vanha puinen kaupungintalo, OSM-piste
   Kauppakatu 14) on OSM:ssä osa kaupungintalon pohjaa 571430612: leivonnan `SPLITS` jakaa Kauppakadun ja Pohjolankadun
   kulman omaksi taloksi -611 ilmakuvan 1987 (Kajaanin WMS) harjakattoisen osan mukaan (sovellettu nykyiseen
-  `kartta.json`:iin samalla funktiolla ilman täyttä leivontaa). Teatteri on vaalea laudoitettu kaksikerroksinen puutalo
-  korkealla kivijalalla ja aumakatolla, ja kulmassa on kahdeksankulmainen suippokattoinen torni (kuvat 1961 ja 2019).
+  `kartta.json`:iin samalla funktiolla ilman täyttä leivontaa). Teatteri on käyttäjän kuvan mukaan yksikerroksinen korkea
+  puutalo graniittijalalla: oliivinvihreät pilasterit ja listat, ikkunoissa vuorilaudat ja puolikaaret, räystään alla
+  paneelifriisi, poikkipääty Kauppakadulle, kaksi ruudutettua lasiovea ikkunasarakkeiden alla ja viistetyn kulman
+  (BUILDING_LOOKS "viisto") päällä kahdeksankulmainen uloketorni kartiokannakkeineen.
 - **Puut laserkeilauksen mukaan:** noin 49 000 puuta oikeilla paikoillaan (MML:n laserkeilaus kesä 2020): latvusmallin
   latvat ovat valtapuut (paikka ja pituus), metsissä latvuston aukot täydennetään, laji Luken monilähde-VMI:stä
   (2023) ja pihojen ja katujen puille, joilla VMI-tietoa ei ole, koivuvaltainen jakauma. Puistot, esplanadit,
