@@ -147,6 +147,10 @@ const BUILDING_LOOKS := {
 	243278927: {"col": Color(0.8, 0.79, 0.72), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 1},
 	# Koivukosken voimalaitos (1943), Brahenkatu 1a: Koivukosken_voimalaitos.jpg ja Koivukoski_power_plant_on_a_winter_morning.jpg
 	# (2014): kermanvalkoinen funkis-konesali, tasakatto (laserin harja on padon laitteita), tummat ikkunat.
+	# Ämmäkosken voimalaitos (Onni Tarjanne 1917), Commons-luokka "Ämmäkoski power plant" (2014–2021 ja 1918):
+	# hiekanvärinen rappaus, tasakatto, pienet neliöikkunat rivissä; lisäosat _build_amma_voimala.
+	828152690: {"col": Color(0.86, 0.8, 0.64), "kind": PLASTER, "levels": 2, "flat": true, "korkeus": 14.0, "sokkeli": 4.0, "shop": false, "awn": -1, "frame": 2,
+		"win": Vector2(0.75, 0.7)},
 	116907604: {"col": Color(0.88, 0.87, 0.8), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 2,
 		"sokkeli": 3.0, "win": Vector2(0.8, 1.6)},
 	# Lussitupa (sulunvartijan mökki 1880, kunnostettu 1985), Ämmäkosken pohjoisranta: Lussitupa.jpg (2009) ja
@@ -2685,6 +2689,7 @@ func _build_landmarks() -> void:
 	_build_ruins()
 	_build_mill()
 	_build_dams()
+	_build_amma_voimala()
 	_build_canal()
 	_build_statues()
 	_build_kapteeni()
@@ -5442,7 +5447,7 @@ const DAMS := [
 		Vector2(-58, -689)], "upper": Vector2(-90, -670), "up": 137.5, "lo": 129.9, "gates": [0.62, 0.76, 0.9]},
 	{"name": "Ämmäkoski", "line": [Vector2(-404, -1036), Vector2(-395, -1053), Vector2(-392, -1060), Vector2(-386, -1080),
 		Vector2(-380, -1098), Vector2(-377, -1112)], "upper": Vector2(-360, -1070), "up": 130.0, "lo": 122.9,
-		"gates": [0.42, 0.6, 0.78]},
+		"gates": [0.42, 0.6, 0.78], "portaalit": true},
 ]
 const DAM_CONCRETE := Color(0.6, 0.58, 0.55)
 const DAM_DECK := Color(0.59, 0.53, 0.46)
@@ -5604,7 +5609,10 @@ func _build_dams() -> void:
 				var pp: Vector2 = face + dir * 1.85 * side + n * 0.35
 				var pil := B.mesh(root, B.boxm(Vector3(0.5, crest - lo + 1.0, 0.8)), Vector3(pp.x, (lo - 1.0 + crest) / 2.0, pp.y), DAM_CONCRETE)
 				pil.rotation.y = yaw
-			_hut(root, p, yaw, crest + 0.25)
+			if dam.get("portaalit", false):
+				_hoist_portal(root, p, dir, crest + 0.25, 3.4)  # Ämmäkoski (kuvat 2014–2021): mustat nostoportaalit
+			else:
+				_hut(root, p, yaw, crest + 0.25)
 			_spill(root, face + n * 1.5, n, dir, lo)
 
 
@@ -5623,6 +5631,97 @@ func _dam_point(dam: Dictionary, t: float) -> Array:
 			return [a + (b - a).normalized() * minf(want, ln), (b - a).normalized()]
 		want -= ln
 	return [pts[0], Vector2.RIGHT]
+
+
+## Nostoportaali (Ämmäkosken pato ja voimalan välppä, kuvat 2014–2021): kaksi mustaa teräspylvästä, ylhäällä palkki ja
+## kaksi nostopyörää. p padon tai seinän suuntainen keskikohta, dir portaalin leveyssuunta, y jalkojen alapää.
+func _hoist_portal(parent: Node3D, p: Vector2, dir: Vector2, y: float, w: float, h_ := 4.2) -> void:
+	var blk := Color(0.09, 0.09, 0.1)
+	for sx: float in [-1.0, 1.0]:
+		var q := p + dir * sx * w / 2.0
+		B.mesh(parent, B.boxm(Vector3(0.28, h_, 0.28)), Vector3(q.x, y + h_ / 2.0, q.y), blk)
+	var a := p - dir * (w / 2.0 + 0.2)
+	var b := p + dir * (w / 2.0 + 0.2)
+	_seg_box(parent, a, b, y + h_, y + h_ + 0.35, 0.4, blk, false)
+	for sx: float in [-0.25, 0.25]:
+		var q := p + dir * sx * w
+		var wh := B.mesh(parent, B.cyl(0.45, 0.45, 0.08, 16), Vector3(q.x, y + h_ + 0.85, q.y), blk)
+		var ax := Vector3(dir.x, 0, dir.y)
+		var bx := Vector3.UP.cross(ax).normalized()
+		wh.basis = Basis(ax, bx, ax.cross(bx))  # pyörän akseli (paikallinen Y) vaakasuoraan portaalia vasten
+		B.mesh(parent, B.cyl(0.05, 0.05, 0.6, 6), Vector3(q.x, y + h_ + 0.5, q.y), blk)
+
+
+## Ämmäkosken voimalaitoksen lisäosat kuvien mukaan (talo itse BUILDING_LOOKS 828152690): harmaa graniittijalusta
+## alajuoksun puolella (pohjois- ja länsisivu) vedestä, tumma säleikkö yläkanavan puoleisessa seinässä (kuvien
+## 2010-luvun logo jätetty pois: peli on 90-luvulla), vedessä rivi mustia nostoportaaleja välpän kohdalla kävelysiltoineen ja katolla teräsristikkoinen
+## kytkinkenttä.
+func _build_amma_voimala() -> void:
+	var bi := _bld_ids.find(828152690)
+	if bi < 0:
+		return
+	var pts := _bld_polys[bi]
+	var root := Node3D.new()
+	root.name = "Ämmäkosken voimala"
+	add_child(root)
+	var top := 141.5  # laserin räystäs (kartta.json ez)
+	var cen := Vector2.ZERO
+	for q in pts:
+		cen += q
+	cen /= pts.size()
+	var granite := Color(0.5, 0.5, 0.49)
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		var ln := a.distance_to(b)
+		if ln < 3.0:
+			continue
+		var dir := (b - a) / ln
+		var out := Vector2(dir.y, -dir.x)
+		if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, pts):
+			out = -out
+		var yaw := rad_to_deg(atan2(out.x, out.y))
+		# Kehyksessä z kasvaa etelään: yläallas on voimalan etelä- ja itäpuolella (vedenpinta 130,0), alajuoksu pohjois- ja
+		# länsipuolella (122,9).
+		if out.y < -0.3 or out.x < -0.7:
+			# Alajuoksun puoli: graniittijalusta vedestä 5 m ylös, lohkosaumat.
+			_seg_box(root, a + out * 0.25, b + out * 0.25, 121.0, 128.0, 0.5, granite, false)
+			var y := 122.9
+			while y < 128.0:
+				_seg_box(root, a + out * 0.51, b + out * 0.51, y, y + 0.05, 0.02, Color(0.36, 0.36, 0.35), false)
+				y += 0.9
+		elif out.y > 0.7:
+			# Yläkanavan puoli (etelä): vaakuna ja säleikkö seinässä, nostoportaalit vedessä 3,5 m seinästä.
+			# Kuvien sininen merkki seinässä on yhtiön logo (2000-luku), ei 90-luvulla: jätetty pois.
+			var lv := a + dir * (ln * 0.12) + out * 0.06
+			B.mesh(root, B.boxm(Vector3(3.6, 7.5, 0.06)), Vector3(lv.x, top - 6.5, lv.y), Color(0.25, 0.25, 0.26), Vector3(0, yaw, 0))
+			for k in 18:
+				B.mesh(root, B.boxm(Vector3(3.4, 0.06, 0.1)), Vector3(lv.x, top - 10.0 + k * 0.4, lv.y), Color(0.4, 0.4, 0.4), Vector3(0, yaw, 0))
+			var n := int(ln / 3.4)
+			for k in n:
+				var pp := a + dir * (ln * (k + 0.5) / n) + out * 3.5
+				_hoist_portal(root, pp, dir, 129.0, 2.8, 5.0)
+			_seg_box(root, a + out * 3.5, b + out * 3.5, 131.3, 131.5, 2.2, Color(0.4, 0.4, 0.39), false)  # kävelysilta
+			for sd: float in [2.45, 4.55]:
+				_seg_box(root, a + out * sd, b + out * sd, 132.4, 132.47, 0.06, Color(0.95, 0.95, 0.93), false)  # valkoinen kaide
+	# Kytkinkentän teräsristikkomasto katolla (kuvissa talon takana katon yllä).
+	var tw := cen + (pts[0] - cen) * 0.35
+	var steel := Color(0.72, 0.73, 0.74)
+	var hgt := 9.0
+	for cx: float in [-1.6, 1.6]:
+		for cz: float in [-1.6, 1.6]:
+			B.tube(root, Vector3(tw.x + cx, top, tw.y + cz), Vector3(tw.x + cx * 0.6, top + hgt, tw.y + cz * 0.6), 0.06, steel)
+	for k in 4:
+		var y0 := top + k * hgt / 4.0
+		var y1 := top + (k + 1) * hgt / 4.0
+		var r0 := 1.6 - k * 0.16
+		var r1 := 1.6 - (k + 1) * 0.16
+		for sd: Array in [[Vector2(-1, -1), Vector2(1, -1)], [Vector2(1, -1), Vector2(1, 1)], [Vector2(1, 1), Vector2(-1, 1)], [Vector2(-1, 1), Vector2(-1, -1)]]:
+			var p0: Vector2 = tw + (sd[0] as Vector2) * r0
+			var p1: Vector2 = tw + (sd[1] as Vector2) * r1
+			B.tube(root, Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), 0.035, steel)
+	for sx: float in [-1.0, 1.0]:
+		B.tube(root, Vector3(tw.x - 3.0, top + hgt - 0.5, tw.y + sx * 0.5), Vector3(tw.x + 3.0, top + hgt - 0.5, tw.y + sx * 0.5), 0.05, steel)
 
 
 ## Luukkukoppi (noin 3 × 3 × 2,5 m): valkoinen rappaus, tasakatto pienellä räystäällä, ruskea ovi ja ikkunanauha.
