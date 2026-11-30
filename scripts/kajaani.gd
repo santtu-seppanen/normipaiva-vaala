@@ -8523,6 +8523,40 @@ const TREES_PATH := "res://assets/kajaani/puut.bin"
 var _tree_clear_spots: Array = []  # [keskipiste Vector2, säde m]: ei laserpuita (maamerkit rakennetaan ennen puita)
 
 
+## 2001 jälkeen metsään rakennettujen talojen (kartta.json dropped, syy "ilmakuvassa 2001") paikalle 90-luvun metsä:
+## laserpuut ovat nykyisiltä pihoilta, joten pohjaan arvotaan mänty-kuusi-koivumetsä 5 m välein (ilmakuva 2001).
+func _build_dropped_forest() -> void:
+	var trees: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2001
+	for e: Array in data.dropped:
+		if str(e[2]).find("ilmakuvassa 2001") < 0 and str(e[2]).find("ilmakuva 2001: metsää") < 0:
+			continue
+		var pts := PackedVector2Array()
+		for q: Array in e[3]:
+			pts.append(Vector2(q[0], q[1]))
+		var bb := Rect2(pts[0], Vector2.ZERO)
+		for q in pts:
+			bb = bb.expand(q)
+		var z := bb.position.y + 2.0
+		while z < bb.end.y:
+			var x := bb.position.x + 2.0
+			while x < bb.end.x:
+				var p := Vector2(x + rng.randf_range(-1.8, 1.8), z + rng.randf_range(-1.8, 1.8))
+				if Geometry2D.is_point_in_polygon(p, pts) and not is_water(p.x, p.y):
+					var r := rng.randf()
+					var sp := Forest.PINE if r < 0.45 else (Forest.SPRUCE if r < 0.8 else Forest.BIRCH)
+					trees.append({"pos": Vector3(p.x, h(p.x, p.y), p.y), "h": rng.randf_range(11.0, 20.0), "sp": sp})
+				x += 5.0
+			z += 5.0
+	if trees.is_empty():
+		return
+	var f := Forest.new()
+	f.name = "PudotettujenTalojenMetsa"
+	add_child(f)
+	f.load_list(trees, 2001)
+
+
 func _build_trees() -> void:
 	if FileAccess.file_exists(TREES_PATH):
 		var lf := Forest.new()
@@ -8545,6 +8579,7 @@ func _build_trees() -> void:
 		if lf.load_data(TREES_PATH, clear):
 			if B.diag():
 				print("KAJAANI puita laserista %d" % lf.count)
+			_build_dropped_forest()
 			return
 		lf.queue_free()
 	var trees: Array = []

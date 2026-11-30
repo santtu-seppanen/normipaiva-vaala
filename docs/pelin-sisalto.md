@@ -415,8 +415,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     Kaukaveden ja Raatikeskuksen katoilla oli noin 230 näennäistä puuta).
   - Tarkistamatta: Kauppakatu 38:n paikalla 1974 ja 1987 ilmakuvissa ollut talo (purettu ennen 2001, purkuvuosi ja
     korkeus eivät selvinneet, ei palautettu), vanhan keskussairaalan päärakennus (2020 laserissa, OSM:stä poistettu;
-    kartan etelälaidalla, ei palautettu) ja sen viereiset 1987 jälkeen rakennetut osat, Onnelan talot (ilmakuvassa
-    1987 metsää, 2001 kuva ei kata aluetta; asuntomessut 2001) ja Linnankatu 17:n pihatalo.
+    kartan etelälaidalla, ei palautettu) ja sen viereiset 1987 jälkeen rakennetut osat ja Linnankatu 17:n pihatalo.
+  - Ilmakuvavertailu 2026: talon pohjan alla kasvillisuus Kajaanin WMS:n ilmakuvassa 2001 ja katto 2021 kuvassa
+    (luokittelu ja silmämääräinen tarkistus 1987, 2001 ja 2021 kuvista): 62 taloa pudotettu (`DROP_BUILDINGS`), mm. uusi
+    keskussairaala (Sotkamontie 13, 2022), Kauppakatu 31, Osmonkatu 4:n kerrostalot, Lönnrotinkatu 1c, Vuorikatu 5 ja
+    Ahtelantien, Uitontien, Karoliinantien, Metsäpellontien, Linnantaustien ja Hunajakujan 2000-luvun pientalot.
+    Paperikartasta (`kartta.png`) niiden kohdat on maalattu maaston värillä.
 - **Talojen vaihtelu:** talon tunnisteesta (sama talo aina samanlainen) ikkunan koko ja jako rakennustavan mukaan
   (elementtitalojen leveät ikkunat, rapattujen kapeat ja korkeat), puitteiden väri (valkoinen, 70-luvun ruskea, tumma),
   ovien väri, parvekkeet kerrostalojen pihan puolella (betonilaatta ja värillinen kaidelevy), loivat aumakatot keskustan
