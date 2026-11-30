@@ -396,6 +396,8 @@ func _run() -> void:
 			for oi in tov.size():
 				var oq: Vector2 = tov[oi] + tfo * 6.5 - tfd * 1.5
 				await _shot("teatteri_ovi_%d" % oi, Vector3(oq.x, k.h(oq.x, oq.y) + 1.6, oq.y), Vector3(tov[oi].x, k.h(tov[oi].x, tov[oi].y) + 1.6, tov[oi].y), 60.0)
+		var tq := tcor + tfo * 13.0 - tfd * 6.0
+		await _shot("teatteri_torni", Vector3(tq.x, k.h(tq.x, tq.y) + 2.0, tq.y), Vector3(tcor.x, k.h(tcor.x, tcor.y) + 6.5, tcor.y), 55.0)
 		await _shot("teatteri_vrt", Vector3(tcam.x, k.h(tcam.x, tcam.y) + 1.6, tcam.y), Vector3(tlook.x, k.h(tlook.x, tlook.y) + 4.5, tlook.y), 72.0)
 	# Suojatiet ja liikennevalot (kajaani.gd CROSSINGS): Anttilan kulma jalkakäytävältä ja ylhäältä, Kirkkokadun kulma.
 	for jpair: Array in [["valot_anttila", "Kauppakatu", "Lönnrotinkatu"], ["suojatie_kirkkokatu", "Kauppakatu", "Kirkkokatu"]]:
