@@ -408,6 +408,7 @@ func _init() -> void:
 	_codes = f.get_buffer(_nx * _nz)
 	_fix_dam_water()
 	_dig_canal()
+	_pave_downtown()
 
 
 # --- Kyselyt (paikallinen kehys) ------------------------------------------------------------------------------
@@ -5475,6 +5476,41 @@ const CANAL_LO_BED := 121.0
 const CANAL_LO_WATER := 122.9
 const CANAL_STONE := Color(0.5, 0.49, 0.47)
 var _canal_top := PackedFloat32Array()  # kaivannon reunan alkuperäinen maa 4 m paloittain (seinien yläreuna)
+
+
+## Keskustan jalkakäytävät talojen seiniin asti (Commons-katukuvat 2009–2017: Kauppakadulla ja sen poikkikaduilla
+## asfaltti ajoradan reunasta seinään, ei nurmikaistaa). Maankäytön ruudukossa ajoradan ja talojen välissä oli nurmea
+## (OSM:ssä ei jalkakäytäviä): Kauppatorin ja Raatihuoneentorin välisen keskustan katujen ympäriltä nurmi ja piha
+## päällysteeksi 8 m ajoradan reunasta. Puistot (kauempana kadusta) jäävät nurmeksi.
+const DOWNTOWN_A := Vector2(-163.0, -500.0)  # Kauppatori
+const DOWNTOWN_B := Vector2(-474.0, -792.0)  # Raatihuoneentori
+const DOWNTOWN_R := 170.0
+
+
+func _pave_downtown() -> void:
+	for r: Dictionary in data.roads:
+		if not str(r.type) in ["primary", "secondary", "tertiary", "residential", "pedestrian", "unclassified"]:
+			continue
+		var reach := float(r.w) / 2.0 + 8.0
+		var pts: Array = r.pts
+		for i in pts.size() - 1:
+			var a := Vector2(pts[i][0], pts[i][1])
+			var b := Vector2(pts[i + 1][0], pts[i + 1][1])
+			var mid := (a + b) / 2.0
+			if Geometry2D.get_closest_point_to_segment(mid, DOWNTOWN_A, DOWNTOWN_B).distance_to(mid) > DOWNTOWN_R:
+				continue
+			var i0 := maxi(0, int((minf(a.x, b.x) - reach - _x0) / _cell))
+			var i1 := mini(_nx - 1, int((maxf(a.x, b.x) + reach - _x0) / _cell) + 1)
+			var j0 := maxi(0, int((minf(a.y, b.y) - reach - _z0) / _cell))
+			var j1 := mini(_nz - 1, int((maxf(a.y, b.y) + reach - _z0) / _cell) + 1)
+			for j in range(j0, j1 + 1):
+				for ii in range(i0, i1 + 1):
+					var q := j * _nx + ii
+					if _codes[q] != GRASS and _codes[q] != YARD:
+						continue
+					var c := Vector2(_x0 + ii * _cell, _z0 + j * _cell)
+					if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) <= reach:
+						_codes[q] = PAVED
 
 
 ## Etumerkillinen etäisyys padon akselista (positiivinen yläaltaan puolella) ja lähin kohta akselilla (0..1).
