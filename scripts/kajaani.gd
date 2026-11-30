@@ -7285,7 +7285,7 @@ func _kirjasto_katot(root: Node3D, gy: float) -> void:
 	var brick := Color(0.86, 0.76, 0.55)
 	# Pulpettikatto: kiila, korkea reuna lounaisseinällä.
 	var lo := [Vector2(-547.2, -1021.2), Vector2(-537.7, -1011.1)]  # koillisreuna 12 m
-	var hi := [Vector2(-559.2, -1009.9), Vector2(-549.9, -1000.0)]  # lounaisreuna 15 m
+	var hi := [Vector2(-556.3, -1012.6), Vector2(-546.9, -1002.6)]  # lounaisreuna 15 m (4 m julkisivusta, laser t 38)
 	var y0 := gy + 12.0
 	var y1 := gy + 15.0
 	var st := SurfaceTool.new()
@@ -7307,28 +7307,32 @@ func _kirjasto_katot(root: Node3D, gy: float) -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = mat
 	root.add_child(mi)
-	# Lasikatto: s 34–50, t 12–18, nousee 11 m -> 13,5 m.
+	# Lasikatto: s 18–46, t 11–17, nousee koillissiiven puolelta 9 m -> 13 m (laser 2016 ja 2020).
 	var a := Vector2(-557.2, -1069.6)
 	var u := (Vector2(-515.1, -1025.1) - a).normalized()
 	var n := Vector2(-u.y, u.x)
 	if n.dot(Vector2(-550.0, -1034.0) - a) < 0.0:
 		n = -n
 	var ga := gy
-	var c := a + u * 42.0 + n * 15.0
-	var gl := B.mesh(root, B.boxm(Vector3(16.0, 0.08, 6.7)), Vector3(c.x, ga + 12.25, c.y), Color(0.18, 0.24, 0.5))
+	var c := a + u * 32.0 + n * 14.0
+	var gl := B.mesh(root, B.boxm(Vector3(28.0, 0.08, 7.2)), Vector3(c.x, ga + 11.0, c.y), Color(0.18, 0.24, 0.5))
 	var ax := Vector3(u.x, 0, u.y)
 	var nz := Vector3(n.x, 0, n.y)
-	var tilt := atan2(2.5, 6.0)
+	var tilt := -atan2(4.0, 6.0)  # u x n = alas: negatiivinen kierto nostaa sisäreunaa
 	gl.basis = Basis(ax, Vector3.UP.rotated(ax, tilt), nz.rotated(ax, tilt))
 	for k in 9:
-		var q := a + u * (34.0 + k * 2.0) + n * 15.0
-		var fr := B.mesh(root, B.boxm(Vector3(0.1, 0.12, 6.7)), Vector3(q.x, ga + 12.3, q.y), red)
+		var q := a + u * (18.0 + k * 3.5) + n * 14.0
+		var fr := B.mesh(root, B.boxm(Vector3(0.12, 0.14, 7.2)), Vector3(q.x, ga + 11.05, q.y), red)
 		fr.basis = gl.basis
-	# Lasikaton päätykolmiot punaisina kehyksinä.
-	for s0: float in [34.0, 50.0]:
-		var q := a + u * s0 + n * 15.0
-		var tr := B.mesh(root, B.boxm(Vector3(0.1, 1.3, 6.0)), Vector3(q.x, ga + 11.8, q.y), Color(0.25, 0.3, 0.5))
-		tr.basis = gl.basis
+	# Lasikaton päätykolmiot: pystylasi 11 m katolta lasin alapintaan, punainen kehys.
+	for s0: float in [18.0, 46.0]:
+		for j in 3:
+			var tt := 13.0 + j * 1.5
+			var hh := 9.0 + (tt - 11.0) * 4.0 / 6.0 - 11.0
+			if hh <= 0.1:
+				continue
+			var q := a + u * s0 + n * tt
+			B.mesh(root, B.boxm(Vector3(0.1, hh, 1.5)), Vector3(q.x, ga + 11.0 + hh / 2.0, q.y), Color(0.25, 0.3, 0.5), Vector3(0, rad_to_deg(atan2(u.x, u.y)), 0))
 	# Lasilaajennus koillisseinän pohjoispäässä: s 3–11, 4 m ulos, korkeus 5,5 -> 7 m seinällä.
 	var cc := a + u * 7.0 - n * 2.0
 	var gc := h(cc.x, cc.y)
@@ -7370,28 +7374,29 @@ func _build_kirjasto_ovi() -> void:
 		B.mesh(root, B.boxm(Vector3(4.0, 0.08, 0.08)), Vector3(gc.x, gy + 0.3 + k * 1.2, gc.y) + Vector3(out.x, 0, out.y) * 0.08, red, Vector3(0, yaw, 0))
 	# Poimutetut metallilieriöt (pystyurat) 5,4 ja 11,6 m kulmasta, 1,1 m seinän edessä.
 	var steel := Color(0.7, 0.71, 0.7)
-	for sx: float in [5.4, 11.6]:
-		var q := J + u * sx + out * 1.1
+	# Paikat ilmakuvasta 2021 (valkoiset renkaat, halkaisija n. 1,5 m).
+	for sx: float in [6.8, 13.0]:
+		var q := J + u * sx + out * 2.6
 		var gq := h(q.x, q.y)
 		var hh := 11.8 + gy - gq
-		B.mesh(root, B.cyl(0.85, 0.85, hh, 24), Vector3(q.x, gq + hh / 2.0, q.y), steel)
+		B.mesh(root, B.cyl(0.75, 0.75, hh, 24), Vector3(q.x, gq + hh / 2.0, q.y), steel)
 		for r in 24:
 			var a := TAU * r / 24.0
-			var rq := q + Vector2(cos(a), sin(a)) * 0.86
+			var rq := q + Vector2(cos(a), sin(a)) * 0.76
 			B.mesh(root, B.boxm(Vector3(0.05, hh, 0.05)), Vector3(rq.x, gq + hh / 2.0, rq.y), steel.darkened(0.25))
-		B.mesh(root, B.cyl(0.9, 0.9, 0.12, 24), Vector3(q.x, gq + hh, q.y), steel.lightened(0.1))
-	# Kaareva katos lieriöiden välissä: litistetty lieriö seinästä ulos 4 m, alareuna 2,7 m.
-	var cq := J + u * 8.5 + out * 2.0
-	var can := B.mesh(root, B.cyl(2.4, 2.4, 4.0, 28), Vector3(cq.x, gy + 2.9, cq.y), Color(0.86, 0.8, 0.66))
+		B.mesh(root, B.cyl(0.8, 0.8, 0.12, 24), Vector3(q.x, gq + hh, q.y), steel.lightened(0.1))
+	# Kaareva katos lieriöiden välissä: litistetty lieriö seinästä ulos 5 m (ilmakuva 2021).
+	var cq := J + u * 9.9 + out * 2.6
+	var can := B.mesh(root, B.cyl(2.0, 2.0, 5.0, 28), Vector3(cq.x, gy + 2.9, cq.y), Color(0.86, 0.8, 0.66))
 	var ax := Vector3(u.x, 0, u.y)
 	var ay := Vector3(out.x, 0, out.y)
 	can.basis = Basis(ax, ay, ax.cross(ay)) * Basis.from_scale(Vector3(1.0, 1.0, 0.45))
 	var sp := B.sign_plate(root, "KAUPUNGINKIRJASTO", Color(0.86, 0.8, 0.66), Color(0.35, 0.28, 0.2), 0.3, 56, Color(0.86, 0.8, 0.66))
-	sp.position = Vector3(cq.x, gy + 3.2, cq.y) + ay * 2.03
+	sp.position = Vector3(cq.x, gy + 3.2, cq.y) + ay * 2.53
 	sp.rotation.y = deg_to_rad(yaw)
 	_kirjasto_katot(root, gy)
 	# Punaiset pariovet katoksen alla.
-	var dq := J + u * 8.5 + out * 0.1
+	var dq := J + u * 9.9 + out * 0.1
 	B.mesh(root, B.boxm(Vector3(2.4, 2.4, 0.08)), Vector3(dq.x, gy + 1.2, dq.y), red, Vector3(0, yaw, 0))
 	B.mesh(root, B.boxm(Vector3(2.1, 2.1, 0.09)), Vector3(dq.x, gy + 1.1, dq.y), glass, Vector3(0, yaw, 0))
 
