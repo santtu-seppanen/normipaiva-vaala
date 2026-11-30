@@ -146,7 +146,8 @@ const BUILDING_LOOKS := {
 	# jyrkkä punainen peltikatto, Sammonkadun päädyssä kahden valkoisen pylvään kuisti (KANSANLÄHETYS friisissä).
 	532271490: {"col": Color(0.92, 0.82, 0.66), "kind": WOOD, "levels": 1, "flat": false, "rise": 4.8, "roof": Color(0.62, 0.33, 0.31),
 		"shop": false, "awn": -1, "frame": 1, "win": Vector2(1.15, 2.8), "gap": 1.4, "sokkeli": 1.0,
-		"kuisti": {"katu": "Sammonkatu", "w": 3.4, "d": 1.7, "h": 4.8, "rise": 1.4, "pylvaat": true}, "pilasterit": Color(0.97, 0.95, 0.9)},
+		"kuisti": {"katu": "Sammonkatu", "w": 3.4, "d": 1.7, "h": 4.8, "rise": 1.4, "pylvaat": true}, "pilasterit": Color(0.97, 0.95, 0.9),
+		"kaaret": 1, "paaty": {"katu": "Sammonkatu", "risti": true, "ikkuna": true, "piippu": true}},
 	# Koskikara (Eino Pitkänen 1940), Brahenkatu 5: Kajaani_Koskikara.jpg (2016), Koskikara_Kajaani_20210421.jpg (2021):
 	# funkis, harmaanbeige roiskerappaus, kaksikerroksinen päämassa ja kattoterassillinen siipi, tasakatot, ruskeat puitteet.
 	243278927: {"col": Color(0.8, 0.79, 0.72), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 1, "katos": {"katu": "", "w": 7.0, "d": 3.0, "pylvaat": 3, "col": Color(0.85, 0.84, 0.8), "y": 3.0}},
@@ -6942,7 +6943,7 @@ func _build_details() -> void:
 	for id: int in _bld_info:
 		var lk: Dictionary = BUILDING_LOOKS.get(id, {})
 		if not (lk.has("sokkeli_col") or lk.has("raystas") or lk.has("kaaret") or lk.has("pystynauhat") or lk.has("liikekerros")
-				or lk.has("pilasterit") or lk.has("katos") or lk.has("savupiippu") or lk.has("nauhavyo") or lk.has("kulmaparvekkeet") or lk.has("pyoreat") or lk.has("isot_kaaret")):
+				or lk.has("pilasterit") or lk.has("katos") or lk.has("savupiippu") or lk.has("nauhavyo") or lk.has("kulmaparvekkeet") or lk.has("pyoreat") or lk.has("isot_kaaret") or lk.has("paaty")):
 			continue
 		_details_extra(root, id, lk, _bld_info[id])
 		var bi: Dictionary = _bld_info[id]
@@ -7073,6 +7074,8 @@ func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> vo
 		_pyoreat(root, bi, lk.pyoreat)
 	if lk.has("isot_kaaret"):
 		_isot_kaaret(root, bi, lk.isot_kaaret)
+	if lk.has("paaty"):
+		_paaty(root, bi, lk, lk.paaty)
 	if lk.has("nauhavyo") or lk.has("kulmaparvekkeet"):
 		for i in pts.size():
 			var a := pts[i]
@@ -7103,6 +7106,42 @@ func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> vo
 							var r := q + dir * (-0.9 + kk * 0.2)
 							B.mesh(root, B.boxm(Vector3(0.025, 0.95, 0.025)), Vector3(r.x, py + 0.5, r.y), lk.kulmaparvekkeet)
 						_seg_box(root, q - dir * 0.95, q + dir * 0.95, py + 0.95, py + 1.0, 0.05, lk.kulmaparvekkeet, false)
+
+
+## "paaty": {"katu", "risti", "ikkuna", "piippu"}: harjakattoisen talon kadun puoleiseen päätyyn valkoinen risti harjalle,
+## päätykolmioon pieni pystyikkuna ja vastakkaiseen päähän tiilipiippu harjalle (Lähetyskoti, Commons 2021).
+## Harjan korkeus = räystäs (top) + "rise".
+func _paaty(root: Node3D, bi: Dictionary, lk: Dictionary, spec: Dictionary) -> void:
+	var pts: PackedVector2Array = bi.pts
+	var e := _edge_facing(pts, str(spec.get("katu", "")))
+	if e.is_empty():
+		return
+	var m: Vector2 = e[0]
+	var out: Vector2 = e[1]
+	var yaw := rad_to_deg(atan2(out.x, out.y))
+	var top: float = bi.top
+	var ridge := top + float(lk.get("rise", 3.0))
+	var white := Color(0.95, 0.95, 0.93)
+	if bool(spec.get("risti", false)):
+		var q := m + out * 0.1
+		B.mesh(root, B.boxm(Vector3(0.1, 1.2, 0.1)), Vector3(q.x, ridge + 0.6, q.y), white, Vector3(0, yaw, 0))
+		B.mesh(root, B.boxm(Vector3(0.6, 0.1, 0.1)), Vector3(q.x, ridge + 0.85, q.y), white, Vector3(0, yaw, 0))
+	if bool(spec.get("ikkuna", false)):
+		var q := m + out * 0.06
+		var fr: Color = FRAME_COLS[int(lk.get("frame", 0))]
+		B.mesh(root, B.boxm(Vector3(0.7, 1.3, 0.06)), Vector3(q.x, top + 1.6, q.y), fr, Vector3(0, yaw, 0))
+		var g := q + out * 0.02
+		B.mesh(root, B.boxm(Vector3(0.5, 1.1, 0.06)), Vector3(g.x, top + 1.6, g.y), Color(0.1, 0.14, 0.2), Vector3(0, yaw, 0))
+		B.mesh(root, B.boxm(Vector3(0.04, 1.1, 0.07)), Vector3(g.x, top + 1.6, g.y), white, Vector3(0, yaw, 0))
+	if bool(spec.get("piippu", false)):
+		# Takapää: kauimmainen polygonin piste etusuunnassa, piippu 2,5 m sisään harjalinjalle.
+		var far := INF
+		for p in pts:
+			far = minf(far, (p - m).dot(out))
+		var q := m + out * (far + 2.5)
+		var bc := Color(0.6, 0.3, 0.22)
+		B.mesh(root, B.boxm(Vector3(0.6, 2.4, 0.6)), Vector3(q.x, ridge - 0.6, q.y), bc)
+		B.mesh(root, B.boxm(Vector3(0.75, 0.15, 0.75)), Vector3(q.x, ridge + 0.6, q.y), bc.darkened(0.2))
 
 
 ## "isot_kaaret": {"seina": seinän keskipiste, "n", "col"}: seinän alakertaan n isoa kaari-ikkunaa (2,4 m leveä,
