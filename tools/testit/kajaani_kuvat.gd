@@ -340,10 +340,10 @@ func _run() -> void:
 	# Vertailukuvat esikuvien kamerapaikoilta (tiedosto --vrt): vain ne, ei muita kuvia.
 	if vrt != "":
 		for e: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(vrt)):
-			var kc: Array = e.kamera
-			var ko: Array = e.kohde
-			var gy := maxf(k.h(kc[0], kc[1]), k.water_y(kc[0], kc[1]))
-			await _shot(str(e.nimi), Vector3(kc[0], gy + float(kc[2]), kc[1]), Vector3(ko[0], k.h(ko[0], ko[1]) + float(ko[2]), ko[1]), float(e.get("fov", 55.0)))
+			var vk: Array = e.kamera
+			var vo: Array = e.kohde
+			var vy := maxf(k.h(vk[0], vk[1]), k.water_y(vk[0], vk[1]))
+			await _shot(str(e.nimi), Vector3(vk[0], vy + float(vk[2]), vk[1]), Vector3(vo[0], k.h(vo[0], vo[1]) + float(vo[2]), vo[1]), float(e.get("fov", 55.0)))
 		get_tree().quit()
 		return
 	# Liikenne ja kävelijät: kaupunki käyntiin 6 s ennen katukuvia, sitten autoja ja ihmisiä pitää näkyä.
