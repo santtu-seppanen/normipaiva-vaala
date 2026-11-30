@@ -6786,13 +6786,37 @@ func _build_teatteri_torni() -> void:
 		if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, pts):
 			out = -out
 		var yaw := rad_to_deg(atan2(out.x, out.y))
-		# Graniittijalka seinän edessä maasta jalan yläreunaan (kuvassa selvästi tummempi kuin laudoitus).
+		# Graniittijalka seinän edessä maasta jalan yläreunaan (kuvassa selvästi tummempi kuin laudoitus). Ovien kohdalla
+		# jalassa ja sen listassa on aukko (ovet ovat katutasossa jalan läpi, kuva), muuten jalka peittää oven.
 		var glo := minf(h(a.x, a.y), h(b.x, b.y)) - 0.4
-		_seg_box(root, a + out * 0.12 - dir * 0.12, b + out * 0.12 + dir * 0.12, glo, sok, 0.24, granite, false)
+		var cuts: Array[Vector2] = []  # [alku, loppu] metreinä a:sta
+		for dq in doors:
+			var t := (dq - a).dot(dir)
+			if t > 0.0 and t < ln and absf((dq - a).dot(out)) < 0.5:
+				cuts.append(Vector2(t - 0.85, t + 0.85))
+		var spans: Array[Vector2] = [Vector2(-0.12, ln + 0.12)]
+		for cu in cuts:
+			var nxt: Array[Vector2] = []
+			for sp in spans:
+				if cu.y <= sp.x or cu.x >= sp.y:
+					nxt.append(sp)
+					continue
+				if cu.x > sp.x:
+					nxt.append(Vector2(sp.x, cu.x))
+				if cu.y < sp.y:
+					nxt.append(Vector2(cu.y, sp.y))
+			spans = nxt
 		var oa := a + out * 0.08
 		var ob := b + out * 0.08
-		# Vaakalistat: jalan päällä, ikkunoiden alareunassa, friisin alla ja räystäällä.
-		for band: Array in [[sok, sok + 0.18], [wcy - wh / 2.0 - 0.12, wcy - wh / 2.0], [eave - 1.25, eave - 1.07], [eave - 0.22, eave]]:
+		for sp in spans:
+			_seg_box(root, a + out * 0.12 + dir * sp.x, a + out * 0.12 + dir * sp.y, glo, sok, 0.24, granite, false)
+			_seg_box(root, oa + dir * maxf(sp.x, 0.0), oa + dir * minf(sp.y, ln), sok, sok + 0.18, 0.12, olive, false)
+		for cu in cuts:  # aukon pielet graniitista
+			for ex: float in [cu.x, cu.y]:
+				var jp := a + dir * ex + out * 0.12
+				_seg_box(root, jp - dir * 0.08, jp + dir * 0.08, glo, sok + 0.18, 0.3, granite, false)
+		# Vaakalistat: ikkunoiden alareunassa, friisin alla ja räystäällä (jalan lista yllä).
+		for band: Array in [[wcy - wh / 2.0 - 0.12, wcy - wh / 2.0], [eave - 1.25, eave - 1.07], [eave - 0.22, eave]]:
 			_seg_box(root, oa, ob, band[0], band[1], 0.12, olive, false)
 		# Friisin paneelit räystään alla: pystyrimat 1,1 m välein.
 		var nf := maxi(1, int(ln / 1.1))
@@ -6918,7 +6942,7 @@ func _build_teatteri_torni() -> void:
 	for dq: Vector2 in _teatteri_ovet(pts):
 		var dp := dq + fout * 0.1
 		var dy := h(dp.x, dp.y)
-		var dh := win_bot - dy
+		var dh := maxf(win_bot - dy, 2.4)  # kuvassa ovi on ihmistä korkeampi
 		var dn := Node3D.new()
 		dn.position = Vector3(dp.x, dy, dp.y)
 		dn.rotation.y = fyaw
@@ -7877,7 +7901,7 @@ func _build_street_props() -> void:
 				t += 35.0
 			acc += seg
 	# Julistepylväät: Kauppatorin ja Raatihuoneentorin laidalle vapaaseen kohtaan.
-	for c: Vector2 in [TORI + Vector2(-26, 18), RH_TORI + Vector2(22, -14)]:
+	for c: Vector2 in [TORI + Vector2(22, 12), RH_TORI + Vector2(22, -14)]:  # Kauppatorin pylväs ei teatterin ovien eteen
 		var best := Vector2.INF
 		for k in 24:
 			var q := c + Vector2.from_angle(TAU * k / 24.0) * (4.0 + k * 0.5)
