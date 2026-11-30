@@ -87,6 +87,10 @@ const BUILDING_LOOKS := {
 	# Pääkirjasto, Seminaarinkatu 15 (Seppo Valjus Ky 1985; kajaani.fi, Commons 2020): hiekanvärinen puhtaaksimuurattu tiili,
 	# kirkkaanpunaiset ikkunapuitteet (Kajaani_main_library.jpg).
 	121529266: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1},
+	# Laserin mukaan (kajaani.py SPLITS): 11 m keskisali ja sen koillisnurkassa harjakattoinen korkea sali, siivet 6 m.
+	-1215: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "levels": 2, "flat": true},
+	-1216: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "levels": 2, "flat": false,
+		"rise": 4.0, "roof": Color(0.3, 0.3, 0.32)},
 	# 90-luvun pohjat 2026 (tools/kartta/kajaani.py SPLITS ja kajaani_puretut.py GAPS, docs/pelin-sisalto.md):
 	# Kauppakatu 26:n ja Wuoren välinen keltainen 2-kerroksinen liiketalo (kuvat Suutari ja Wuoren kirjakauppa 1989,
 	# purettu 1989–2001): okrankeltainen rappaus, ruskeat puitteet, punavalkoinen markiisi; kaakkoispäässä kapea kerma
@@ -193,8 +197,8 @@ const BUILDING_LOOKS := {
 		"isot_kaaret": {"seina": Vector2(-638.2, -950.3), "n": 2, "col": Color(0.72, 0.55, 0.22)}},
 	# Satamakatu 2 (1910-l., sairaala-alue): Satamakatu_2_Kajaani_20210421.jpg (2021): punatiilinen 3-kerroksinen talo
 	# korkealla vaaleanpunertavalla graniittisokkelilla, valkoiset puitteet, jyrkkä harmaa aumakatto, harjalla rivi piippuja.
-	643051581: {"col": Color(0.8, 0.45, 0.34), "kind": BRICK, "levels": 3, "flat": false, "hip": true, "korkeus": 13.0, "sokkeli": 1.9,
-		"rise": 4.5, "shop": false, "awn": -1, "frame": 0, "sokkeli_col": Color(0.72, 0.64, 0.6), "harjapiiput": 5},
+	643051581: {"col": Color(0.8, 0.45, 0.34), "kind": BRICK, "levels": 3, "flat": false, "hip": true, "korkeus": 12.0, "sokkeli": 1.9,
+		"rise": 6.0, "shop": false, "awn": -1, "frame": 0, "sokkeli_col": Color(0.72, 0.64, 0.6), "harjapiiput": 5},
 	# Satamakatu 2 C (1910-l.): Satamakatu_2_C_Kajaani_20210421.jpg (2021): valkoinen 2-kerroksinen, harmaa aumakatto.
 	# Takalappeelta nouseva korkea punatiilipiippu (kuvassa harjaa n. 3 m ylempänä).
 	643051579: {"col": Color(0.94, 0.93, 0.89), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "korkeus": 7.0, "rise": 4.0,
