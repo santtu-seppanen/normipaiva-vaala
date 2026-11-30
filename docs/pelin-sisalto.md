@@ -506,8 +506,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   pyöreine ikkunoineen joka toisessa ikkunavälissä, Wanha Kerhon päätyseinän kaksi isoa kaari-ikkunaa okrankeltaisin
   kaarin (seinä muuten umpinainen, `umpiseina`, `isot_kaaret`), pääkirjaston punaiset ikkunapuitteet sekä Lähetyskodin
   kaari-ikkunat punaruskein kehyksin, ohuet valkoiset nurkkalaudat, risti harjalla, päätyikkuna ja piippu (`paaty`).
-  Satamakatu 2 punatiilisenä korkealla graniittisokkelilla ja harjan piippurivein (`harjapiiput`) ja Satamakatu 2 C:n
-  korkea punatiilipiippu.
+  Satamakatu 2 punatiilisenä korkealla graniittisokkelilla, jyrkällä aumakatolla ja harjan piippurivein (`harjapiiput`) ja
+  Satamakatu 2 C:n korkea punatiilipiippu ja Satamakadulle näkyvä jyrkkä poikkipääty (ilmakuvat 2001 ja 2021).
+- **Muodot laserista (2026):** pääkirjasto on kolmessa osassa vuoden 2016 laserin mukaan (`tools/kartta/kajaani.py`
+  SPLITS: siivet 6 m, keskisali 11 m tasakatolla ja koillisnurkan harjakattoinen sali 11–15 m).
 - **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
   J = asema, K = Kapteenin Kulma). Katuvalot ja kadunnimikyltit.
 - **Ihmiset ja liikenne:** 70 kävelijää jalkakäytävillä ja poluilla (keskustassa tiheämmin, osa pareittain, joukossa
