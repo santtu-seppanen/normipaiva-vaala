@@ -109,7 +109,6 @@ func _run() -> void:
 		["pato_koivu", Vector3(-88, 132.5, -768), Vector3(-92, 134.5, -695), 58.0],
 		["pato_koivu_ylha", Vector3(-30, 165, -790), Vector3(-100, 133, -705), 55.0],
 		["pato_amma", Vector3(-445, 126.0, -1090), Vector3(-386, 128.5, -1072), 58.0],
-		["voimala_amma_ylakanava", g.call(-404, -1012, 2.5), Vector3(-424, 133.0, -1037), 60.0],
 		["pato_amma_ylha", Vector3(-470, 158, -1120), Vector3(-388, 126, -1072), 55.0],
 		["kanava_ylha", Vector3(-372, 148, -1090), Vector3(-415, 123, -1132), 55.0],
 		["asema_c_katu_2023", ag.call(0, -40, 1.7), ag.call(0, 0, 6.0), 36.0],
@@ -400,6 +399,15 @@ func _run() -> void:
 		var tq := tcor + tfo * 13.0 - tfd * 6.0
 		await _shot("teatteri_torni", Vector3(tq.x, k.h(tq.x, tq.y) + 2.0, tq.y), Vector3(tcor.x, k.h(tcor.x, tcor.y) + 6.5, tcor.y), 55.0)
 		await _shot("teatteri_vrt", Vector3(tcam.x, k.h(tcam.x, tcam.y) + 1.6, tcam.y), Vector3(tlook.x, k.h(tlook.x, tlook.y) + 4.5, tlook.y), 72.0)
+	# Ämmäkosken voimala Commons-kuvien kulmista: yläkanavan puolelta (etelä, nostoportaalit; Ämmäkoski_power_plant_
+	# Kajaani_20210623.jpg) ja alajuoksulta (länsi, graniittijalusta ja pato; Ämmäkoski_power_plant_2.jpg). Kamera aina
+	# maan tai veden yläpuolelle (pelkkä maasto jäi rannan veden kohdalla joenpohjaan tai penkan sisään).
+	if _wanted("voimala_amma"):
+		var wg := func(x: float, z: float, up: float) -> Vector3:
+			return Vector3(x, maxf(k.h(x, z), k.water_y(x, z)) + up, z)
+		var vc := Vector2(-424.0, -1048.0)  # voimalan pohjan keskikohta (OSM 828152690)
+		# Kaakkoissivu (yläallas) idästä altaan yli (ilmakuvat 1987, 2021); alajuoksun puoli näkyy kuvassa pato_amma.
+		await _shot("voimala_amma_ylakanava", wg.call(-370.0, -1030.0, 2.5), Vector3(-400.0, 133.0, -1045.0), 50.0)
 	# Suojatiet ja liikennevalot (kajaani.gd CROSSINGS): Anttilan kulma jalkakäytävältä ja ylhäältä, Kirkkokadun kulma.
 	for jpair: Array in [["valot_anttila", "Kauppakatu", "Lönnrotinkatu"], ["suojatie_kirkkokatu", "Kauppakatu", "Kirkkokatu"]]:
 		if not _wanted(str(jpair[0])):
