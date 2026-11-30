@@ -427,9 +427,11 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   tasakattoiset luukkukopit ruskein ovin ja musta putkikaide harjalla; Ämmäkosken padosta ei löytynyt kuvaa, joten se on
   samaa tyyppiä. Tervakanava (116908396) Kalkkisillantien vieressä: graniittilohkoseinäinen kaivanto (matkailijakuva
   1976), puiset sulkuportit kääntöpuomeineen joen puoleisessa päässä ja sulun portaassa keskellä (alaosa alajuoksun
-  tasossa), TERVAKANAVA-kyltti tien puolella. Ämmäkosken voimala (Onni Tarjanne 1917) Commons-kuvien
-  (2014–2021) mukaan: hiekanvärinen korkea halli, graniittijalusta alajuoksun puolella, säleikkö ja vedessä mustat
-  nostoportaalit yläkanavan puolella, kytkinkenttä katolla; Ämmäkosken padolla mustat nostoportaalit (kuvien
+  tasossa), TERVAKANAVA-kyltti tien puolella. Ämmäkosken voimala (Onni Tarjanne 1917, `_build_amma_voimala`):
+  massat MML:n laserista 2020 (halli 141,7 m, siivet 137,5 ja 134,3 m, tulokanavan kansi 130,7 m kaakkoisreunalla),
+  suunnat ilmakuvista 1987 ja 2021 ja ulkoasu Commons-kuvista (2014–2021): hiekanvärinen rappaus, alajuoksun
+  (koillis)puolella graniittijalusta, kapeat korkeat ja pyöreät ikkunat, hallin kaakkoisseinässä säleikkö, kannella
+  mustat nostoportaalit ja maalla etelässä kytkinkentän masto; Ämmäkosken padolla mustat nostoportaalit (kuvien
   2000-luvun logo jätetty pois, peli on 90-luvulla).
 - **Suojatiet ja liikennevalot (`_build_crossings`, `_build_signals`):** keskustan risteyksiin (Kauppakatu ×
   Kirkkokatu, Koivukoskenkatu, Lönnrotinkatu, Linnankatu ja Pohjolankatu, Kirkkokatu × Pohjolankatu) valkoiset
