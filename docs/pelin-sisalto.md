@@ -503,7 +503,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   (vanha lyseo, Sissilinna, Lähetyskoti), sisäänkäyntikatos pylväineen (seminaarin portiikki, Koskikara, Hotelli
   Kajaani), koulun lämpökeskuksen punatiilipiippu (keskuskoulu), tumma nauha-ikkunavyö ja mustat kulmaparvekkeet
   Raatihuoneentorin puolella (Radio Kajauksen talo), liput (Anttila) sekä Hotelli Kajaanin tummat pystypaneelit
-  pyöreine ikkunoineen joka toisessa ikkunavälissä.
+  pyöreine ikkunoineen joka toisessa ikkunavälissä, Wanha Kerhon päätyseinän kaksi isoa kaari-ikkunaa okrankeltaisin
+  kaarin (seinä muuten umpinainen, `umpiseina`, `isot_kaaret`) ja pääkirjaston punaiset ikkunapuitteet.
 - **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
   J = asema, K = Kapteenin Kulma). Katuvalot ja kadunnimikyltit.
 - **Ihmiset ja liikenne:** 70 kävelijää jalkakäytävillä ja poluilla (keskustassa tiheämmin, osa pareittain, joukossa

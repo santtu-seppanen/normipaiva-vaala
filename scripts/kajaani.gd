@@ -84,8 +84,9 @@ const BUILDING_LOOKS := {
 	# yllä vaalea profiilipeltinen otsanauha, kattoreunalla lipputangot; Pohjolankadun puoli umpinainen huoltopiha.
 	# Domino-baari kellarissa (90-luvun loppu, suljettiin 2000; suomi24).
 	-30: {"col": Color(0.86, 0.86, 0.84), "kind": BOARD, "levels": 1, "flat": true, "shop": true, "awn": -1, "liput": 10},
-	# Pääkirjasto, Seminaarinkatu 15 (Seppo Valjus Ky 1985; kajaani.fi, Commons 2020): hiekanvärinen puhtaaksimuurattu tiili.
-	121529266: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 1, "shop": false, "awn": -1},
+	# Pääkirjasto, Seminaarinkatu 15 (Seppo Valjus Ky 1985; kajaani.fi, Commons 2020): hiekanvärinen puhtaaksimuurattu tiili,
+	# kirkkaanpunaiset ikkunapuitteet (Kajaani_main_library.jpg).
+	121529266: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1},
 	# 90-luvun pohjat 2026 (tools/kartta/kajaani.py SPLITS ja kajaani_puretut.py GAPS, docs/pelin-sisalto.md):
 	# Kauppakatu 26:n ja Wuoren välinen keltainen 2-kerroksinen liiketalo (kuvat Suutari ja Wuoren kirjakauppa 1989,
 	# purettu 1989–2001): okrankeltainen rappaus, ruskeat puitteet, punavalkoinen markiisi; kaakkoispäässä kapea kerma
@@ -186,7 +187,9 @@ const BUILDING_LOOKS := {
 	# persikka rappaus, korkea harmaa graniittisokkeli, jyrkkä ruskeanharmaa taitekatto (laserin 9,8 m on katon tasainen yläosa).
 	643078092: {"col": Color(0.87, 0.7, 0.56), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "korkeus": 7.4, "sokkeli": 1.1,
 		"rise": 2.4, "lape": 1.4, "shop": false, "awn": -1, "frame": 0,
-		"sokkeli_col": Color(0.6, 0.58, 0.55), "kaaret": 1},
+		# Kulman lyhyt päätyseinä (Commons _01): umpinainen, alakerrassa kaksi isoa kaari-ikkunaa okrankeltaisin kaarin.
+		"sokkeli_col": Color(0.6, 0.58, 0.55), "umpiseina": [Vector2(-638.2, -950.3)],
+		"isot_kaaret": {"seina": Vector2(-638.2, -950.3), "n": 2, "col": Color(0.72, 0.55, 0.22)}},
 	# Satamakatu 2 (1910-l., sairaala-alue): Satamakatu_2_Kajaani_20210421.jpg (2021): lohenpunainen 3-kerroksinen rappaustalo
 	# graniittisokkelilla, valkoiset puitteet, jyrkkä harmaa aumakatto.
 	643051581: {"col": Color(0.88, 0.62, 0.55), "kind": PLASTER, "levels": 3, "flat": false, "hip": true, "korkeus": 12.0, "sokkeli": 1.2,
@@ -371,13 +374,14 @@ var _walls: SurfaceTool
 var _roofs: SurfaceTool
 var _wall_faces := PackedVector3Array()
 var _win_frames: Array[Transform3D] = []
+var _skip_edges: Array = []  # BUILDING_LOOKS "umpiseina": seinien keskipisteet, joille ei tehdä tavallisia ikkunoita
 var _skip_win := PackedVector2Array()  # ikkunasarakkeet, joiden alin ikkuna jätetään pois (teatterin ovet)
 var _win_glass: Array[Transform3D] = []
 var _win_mull: Array[Transform3D] = []
 ## Talojen vaihtelu (#kajaani-testi K14): ikkunoiden puitteet, ovien värit ja parvekkeet tyyleittäin (FRAME_COLS,
 ## DOOR_COLS, BALCONY_COLS); _style ja _door_style asetetaan talo kerrallaan ennen _windows/_door_for-kutsuja.
-var _frames_s: Array = [[], [], []]
-var _mull_s: Array = [[], [], []]
+var _frames_s: Array = [[], [], [], []]
+var _mull_s: Array = [[], [], [], []]
 var _doors_s: Array = [[], [], []]
 var _balc_s: Array = [[], [], []]
 var _style := 0
@@ -1847,6 +1851,9 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 			wy = maxf(wy, 0.7 + 0.65 * sy)
 		var basis := Basis(Vector3.UP, atan2(out.x, out.y)) * Basis.from_scale(Vector3(size.x, sy, 1.0))
 		var n := int(L / ((1.4 + 1.3 * size.x) * gap))
+		for se: Vector2 in _skip_edges:
+			if se.distance_to((a + b) / 2.0) < 1.5:
+				n = 0
 		for lv in levels:
 			if shop and lv == 0 and L > 8.0 and float(nearest_street((a + b) / 2.0 + out * 1.0, true)[2]) < 12.0:
 				var m := int(L / 3.2)
@@ -2162,6 +2169,7 @@ func _build_buildings() -> void:
 				and float(nearest_street(dm + dout * 1.0, true)[2]) < 12.0
 		shop = bool(lk.get("shop", shop))
 		_skip_win = _teatteri_ovet(pts) if id == -611 else PackedVector2Array()
+		_skip_edges = lk.get("umpiseina", [])
 		if not lk.is_empty():
 			_bld_info[id] = {"pts": pts, "base": base, "top": top, "y0": base + 0.25 + sokkeli, "storey": storey,
 				"levels": mini(int(lk.get("win_levels", levels)), levels), "win": win, "gap": gap, "shop": shop, "door": door[0]}
@@ -2551,13 +2559,15 @@ func _finish_buildings() -> void:
 	cs.shape = shape
 	body.add_child(cs)
 	add_child(body)
-	for k in 3:
+	for k in FRAME_COLS.size():
 		var fr: Array[Transform3D] = []
 		fr.assign(_frames_s[k])
 		_multimesh(B.boxm(Vector3(1.1, 1.3, 0.06)), fr, B.mat(FRAME_COLS[k]), 450.0)
 		var mu: Array[Transform3D] = []
 		mu.assign(_mull_s[k])
 		_multimesh(_mullion_mesh(), mu, B.mat(FRAME_COLS[k]), 160.0)
+		if k >= 3:
+			continue
 		var dr: Array[Transform3D] = []
 		dr.assign(_doors_s[k])
 		_multimesh(_door_mesh(DOOR_COLS[k]), dr, null, 220.0)
@@ -2636,7 +2646,7 @@ func _mullion_mesh() -> ArrayMesh:
 	return st.commit()
 
 
-const FRAME_COLS := [Color(0.93, 0.93, 0.9), Color(0.4, 0.27, 0.16), Color(0.3, 0.32, 0.33)]  # valkoinen, ruskea (70-l.), tumma
+const FRAME_COLS := [Color(0.93, 0.93, 0.9), Color(0.4, 0.27, 0.16), Color(0.3, 0.32, 0.33), Color(0.72, 0.12, 0.1)]  # valkoinen, ruskea (70-l.), tumma, punainen (pääkirjasto)
 const DOOR_COLS := [Color(0.36, 0.22, 0.12), Color(0.16, 0.3, 0.22), Color(0.22, 0.3, 0.45)]  # tammi, vihreä, sininen
 const BALCONY_COLS := [Color(0.9, 0.9, 0.86), Color(0.8, 0.62, 0.32), Color(0.5, 0.3, 0.22)]  # valkoinen, okra, ruskea
 
@@ -6932,7 +6942,7 @@ func _build_details() -> void:
 	for id: int in _bld_info:
 		var lk: Dictionary = BUILDING_LOOKS.get(id, {})
 		if not (lk.has("sokkeli_col") or lk.has("raystas") or lk.has("kaaret") or lk.has("pystynauhat") or lk.has("liikekerros")
-				or lk.has("pilasterit") or lk.has("katos") or lk.has("savupiippu") or lk.has("nauhavyo") or lk.has("kulmaparvekkeet") or lk.has("pyoreat")):
+				or lk.has("pilasterit") or lk.has("katos") or lk.has("savupiippu") or lk.has("nauhavyo") or lk.has("kulmaparvekkeet") or lk.has("pyoreat") or lk.has("isot_kaaret")):
 			continue
 		_details_extra(root, id, lk, _bld_info[id])
 		var bi: Dictionary = _bld_info[id]
@@ -7061,6 +7071,8 @@ func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> vo
 		B.mesh(root, B.boxm(Vector3(2.0, 0.4, 2.0)), Vector3(q.x, gy2 + hh - 0.2, q.y), Color(0.42, 0.22, 0.17))
 	if lk.has("pyoreat"):
 		_pyoreat(root, bi, lk.pyoreat)
+	if lk.has("isot_kaaret"):
+		_isot_kaaret(root, bi, lk.isot_kaaret)
 	if lk.has("nauhavyo") or lk.has("kulmaparvekkeet"):
 		for i in pts.size():
 			var a := pts[i]
@@ -7091,6 +7103,63 @@ func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> vo
 							var r := q + dir * (-0.9 + kk * 0.2)
 							B.mesh(root, B.boxm(Vector3(0.025, 0.95, 0.025)), Vector3(r.x, py + 0.5, r.y), lk.kulmaparvekkeet)
 						_seg_box(root, q - dir * 0.95, q + dir * 0.95, py + 0.95, py + 1.0, 0.05, lk.kulmaparvekkeet, false)
+
+
+## "isot_kaaret": {"seina": seinän keskipiste, "n", "col"}: seinän alakertaan n isoa kaari-ikkunaa (2,4 m leveä,
+## suora osa 1,6 m ja puoliympyrä), ympärillä 0,4 m levyinen kaari sokkeliin asti (Wanha Kerho, Commons 2021).
+func _isot_kaaret(root: Node3D, bi: Dictionary, spec: Dictionary) -> void:
+	var pts: PackedVector2Array = bi.pts
+	var target: Vector2 = spec.seina
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		if target.distance_to((a + b) / 2.0) > 1.5:
+			continue
+		var L := a.distance_to(b)
+		var dir := (b - a) / L
+		var out := dir.orthogonal()
+		if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, pts):
+			out = -out
+		var yaw := rad_to_deg(atan2(out.x, out.y))
+		var ax := Vector3(dir.x, 0, dir.y)
+		var ay := Vector3(out.x, 0, out.y)
+		var cb := Basis(ax, ay, ax.cross(ay))
+		var n := int(spec.get("n", 2))
+		var col: Color = spec.get("col", Color(0.72, 0.55, 0.22))
+		var R := 1.2
+		var y0: float = bi.y0
+		var rh := 1.6  # suoran osan korkeus: kaaren laki lähelle välipohjan listaa kuten kuvassa
+		var yb := maxf(y0, maxf(h(a.x, a.y), h(b.x, b.y)) + 0.6) + 0.1  # sokkelin yläpinta rinteessä (_build_details)
+		var ys := yb + rh  # jousiviiva: suoran osan yläreuna
+		for k in n:
+			var q := a + dir * (L * (k + 0.5) / n)
+			var p1 := q + out * 0.17
+			B.mesh(root, B.boxm(Vector3(2.0 * R + 0.8, ys - yb + 0.05, 0.08)), Vector3(p1.x, (yb - 0.05 + ys) / 2.0, p1.y), col, Vector3(0, yaw, 0))
+			var d1 := B.mesh(root, B.cyl(R + 0.4, R + 0.4, 0.08, 28), Vector3(p1.x, ys, p1.y), col)
+			d1.basis = cb
+			var p2 := q + out * 0.22
+			var glass := Color(0.12, 0.16, 0.22)
+			B.mesh(root, B.boxm(Vector3(2.0 * R, rh, 0.06)), Vector3(p2.x, ys - rh / 2.0, p2.y), glass, Vector3(0, yaw, 0))
+			var d2 := B.mesh(root, B.cyl(R, R, 0.06, 28), Vector3(p2.x, ys, p2.y), glass)
+			d2.basis = cb
+			# Valkoiset puitteet: kehys, poikkipuu jousiviivalla ja kolme pystypuuta.
+			var p3 := q + out * 0.27
+			var white := Color(0.95, 0.95, 0.93)
+			B.mesh(root, B.boxm(Vector3(2.0 * R + 0.1, 0.1, 0.05)), Vector3(p3.x, ys, p3.y), white, Vector3(0, yaw, 0))
+			B.mesh(root, B.boxm(Vector3(2.0 * R + 0.3, 0.12, 0.25)), Vector3(p3.x, ys - rh - 0.05, p3.y) + ay * 0.05, white, Vector3(0, yaw, 0))
+			for side: float in [-R, R]:
+				var r := p3 + dir * side
+				B.mesh(root, B.boxm(Vector3(0.1, rh, 0.05)), Vector3(r.x, ys - rh / 2.0, r.y), white, Vector3(0, yaw, 0))
+			for t: float in [-0.6, 0.0, 0.6]:
+				var r := p3 + dir * t
+				var hh := sqrt(R * R - t * t)
+				B.mesh(root, B.boxm(Vector3(0.07, rh + hh, 0.05)), Vector3(r.x, ys - rh + (rh + hh) / 2.0, r.y), white, Vector3(0, yaw, 0))
+			for j in 13:
+				var ang := PI * j / 12.0
+				# Paikka lasketaan kyltin omissa akseleissa, jotta kiertokulma ja paikka eivät peilaudu.
+				var rb := Basis(Vector3.UP, deg_to_rad(yaw))
+				var seg := B.mesh(root, B.boxm(Vector3(0.32, 0.08, 0.05)), Vector3(p3.x, ys, p3.y) + rb * (Vector3(cos(ang), sin(ang), 0) * (R - 0.04)), white)
+				seg.basis = rb * Basis(Vector3(0, 0, 1), ang + PI / 2.0)
 
 
 ## "pyoreat": väri. Joka toisen ikkunavälin kohdalle alimpaan kerrokseen tumma pystypaneeli (pystyrimoin), jonka
