@@ -429,6 +429,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Kajaanin lyseo (1925):** OSM:n koulukorttelin pohja (1058190719) jaetaan leivonnassa (`SPLITS`): vanha lyseo on
   koillissiipi -191 aumakatolla ja tummalla peltikatolla (ilmakuvat 1974 ja 1987, Commons-kuva 2025), muut siivet
   tasakattoisia laajennuksia.
+- **Julkisivujen yksityiskohdat (`_build_details`, BUILDING_LOOKS-avaimet):** `sokkeli_col` (sokkelin väri, rinteessä
+  seinän vierustan ylimmän kohdan mukaan), `raystas` (ulkoneva räystäs kattotuolien päineen), `kaaret` (alimpien
+  kerrosten kaari-ikkunat), `pystynauhat` (nauhat ikkunasarakkeiden välissä) ja `liikekerros` (tumma kaista
+  näyteikkunoiden ala- ja yläpuolella). Käytössä Commons-kuvien mukaan: Kauppakatu 9, Kauppakatu 15, Wanha Kerho ja
+  seminaari; keskuskoulun ja pääkirjaston puitteet punaruskeat. Keskustan katujen varret (Kauppatori–Raatihuoneentori)
+  ovat päällystettä ajoradan reunasta seiniin (`_pave_downtown`; katukuvat 2009–2017).
 - **Padot ja Tervakanava (`_build_dams`, `_build_canal`; OSM waterway=dam ja canal):** Koivukosken pato (alue
   116914790) ja Ämmäkosken pato (116908395, 827706269) tekevät korkeusmallin vinosta vedenpinnasta pystysuoran portaan
   (`_fix_dam_water`: rinteen solut ylä- tai alatasoon padon akselin puolen mukaan, yläallas tyyni). Ulkoasu Koivukosken
