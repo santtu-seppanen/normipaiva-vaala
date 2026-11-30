@@ -421,6 +421,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   rakennusvuosi, linja-autoaseman 90-luvun asu (malli on vuoden 2018 kuvasta), Kauppakatu 30:n liiketalon julkisivu
   (vain laserin pohja ja korkeus sekä sävy), Kapteenin Kulman talo
   (Kirkkokatu 32 ei ole OSM:ssä; valittu kulmatalo). Talojen värit ovat arvioita (paitsi lähteistä tutkitut talot).
+- **Kajaanin lyseo (1925):** OSM:n koulukorttelin pohja (1058190719) jaetaan leivonnassa (`SPLITS`): vanha lyseo on
+  koillissiipi -191 aumakatolla ja tummalla peltikatolla (ilmakuvat 1974 ja 1987, Commons-kuva 2025), muut siivet
+  tasakattoisia laajennuksia.
 - **Padot ja Tervakanava (`_build_dams`, `_build_canal`; OSM waterway=dam ja canal):** Koivukosken pato (alue
   116914790) ja Ämmäkosken pato (116908395, 827706269) tekevät korkeusmallin vinosta vedenpinnasta pystysuoran portaan
   (`_fix_dam_water`: rinteen solut ylä- tai alatasoon padon akselin puolen mukaan, yläallas tyyni). Ulkoasu Koivukosken
