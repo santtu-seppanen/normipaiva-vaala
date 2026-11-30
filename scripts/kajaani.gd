@@ -193,7 +193,7 @@ const BUILDING_LOOKS := {
 		"isot_kaaret": {"seina": Vector2(-638.2, -950.3), "n": 2, "col": Color(0.72, 0.55, 0.22)}},
 	# Satamakatu 2 (1910-l., sairaala-alue): Satamakatu_2_Kajaani_20210421.jpg (2021): punatiilinen 3-kerroksinen talo
 	# korkealla vaaleanpunertavalla graniittisokkelilla, valkoiset puitteet, jyrkkä harmaa aumakatto, harjalla rivi piippuja.
-	643051581: {"col": Color(0.78, 0.42, 0.34), "kind": BRICK, "levels": 3, "flat": false, "hip": true, "korkeus": 12.0, "sokkeli": 1.2,
+	643051581: {"col": Color(0.8, 0.45, 0.34), "kind": BRICK, "levels": 3, "flat": false, "hip": true, "korkeus": 13.0, "sokkeli": 1.9,
 		"rise": 4.5, "shop": false, "awn": -1, "frame": 0, "sokkeli_col": Color(0.72, 0.64, 0.6), "harjapiiput": 5},
 	# Satamakatu 2 C (1910-l.): Satamakatu_2_C_Kajaani_20210421.jpg (2021): valkoinen 2-kerroksinen, harmaa aumakatto.
 	# Takalappeelta nouseva korkea punatiilipiippu (kuvassa harjaa n. 3 m ylempänä).
