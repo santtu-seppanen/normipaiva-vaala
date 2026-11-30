@@ -5681,17 +5681,18 @@ func _build_amma_voimala() -> void:
 		if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, pts):
 			out = -out
 		var yaw := rad_to_deg(atan2(out.x, out.y))
-		# Kehyksessä z kasvaa etelään: yläallas on voimalan etelä- ja itäpuolella (vedenpinta 130,0), alajuoksu pohjois- ja
-		# länsipuolella (122,9).
-		if out.y < -0.3 or out.x < -0.7:
-			# Alajuoksun puoli: graniittijalusta vedestä 5 m ylös, lohkosaumat.
+		# Suunnat ilmakuvista 1987 ja 2021 (Kajaanin WMS): pohja on noin 45° kulmassa, kaakkoissivu yläallasta vasten
+		# (padon eteläpää liittyy sen kulmaan, vedenpinta 130,0), koillissivu alajuoksun jokea vasten (122,9), lounais- ja
+		# luoteissivulla maata. Kehyksessä x itään ja z etelään.
+		if out.y < -0.6 and out.x > 0.2:
+			# Alajuoksun puoli (koillinen): graniittijalusta vedestä 5 m ylös, lohkosaumat.
 			_seg_box(root, a + out * 0.25, b + out * 0.25, 121.0, 128.0, 0.5, granite, false)
 			var y := 122.9
 			while y < 128.0:
 				_seg_box(root, a + out * 0.51, b + out * 0.51, y, y + 0.05, 0.02, Color(0.36, 0.36, 0.35), false)
 				y += 0.9
-		elif out.y > 0.7:
-			# Yläkanavan puoli (etelä): vaakuna ja säleikkö seinässä, nostoportaalit vedessä 3,5 m seinästä.
+		elif out.x > 0.6 and out.y > 0.2:
+			# Yläkanavan puoli (kaakko): säleikkö seinässä, nostoportaalit vedessä 3,5 m seinästä.
 			# Kuvien sininen merkki seinässä on yhtiön logo (2000-luku), ei 90-luvulla: jätetty pois.
 			var lv := a + dir * (ln * 0.12) + out * 0.06
 			B.mesh(root, B.boxm(Vector3(3.6, 7.5, 0.06)), Vector3(lv.x, top - 6.5, lv.y), Color(0.25, 0.25, 0.26), Vector3(0, yaw, 0))

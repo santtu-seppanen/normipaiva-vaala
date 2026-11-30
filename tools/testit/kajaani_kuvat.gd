@@ -406,8 +406,9 @@ func _run() -> void:
 		var wg := func(x: float, z: float, up: float) -> Vector3:
 			return Vector3(x, maxf(k.h(x, z), k.water_y(x, z)) + up, z)
 		var vc := Vector2(-424.0, -1048.0)  # voimalan pohjan keskikohta (OSM 828152690)
-		await _shot("voimala_amma_ylakanava", wg.call(-446.0, -1004.0, 2.5), Vector3(vc.x + 4.0, 133.0, vc.y + 10.0), 48.0)
-		await _shot("voimala_amma_alajuoksu", wg.call(-470.0, -1072.0, 2.5), Vector3(vc.x - 4.0, 131.0, vc.y - 2.0), 48.0)
+		# Kaakkoissivu (yläallas) idästä altaan yli ja koillissivu (alajuoksu) luoteesta joen yli (ilmakuvat 1987, 2021).
+		await _shot("voimala_amma_ylakanava", wg.call(-370.0, -1030.0, 2.5), Vector3(-400.0, 133.0, -1045.0), 50.0)
+		await _shot("voimala_amma_alajuoksu", wg.call(-440.0, -1094.0, 2.5), Vector3(-404.0, 130.0, -1052.0), 50.0)
 	# Suojatiet ja liikennevalot (kajaani.gd CROSSINGS): Anttilan kulma jalkakäytävältä ja ylhäältä, Kirkkokadun kulma.
 	for jpair: Array in [["valot_anttila", "Kauppakatu", "Lönnrotinkatu"], ["suojatie_kirkkokatu", "Kauppakatu", "Kirkkokatu"]]:
 		if not _wanted(str(jpair[0])):
