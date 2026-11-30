@@ -2716,6 +2716,7 @@ func _build_landmarks() -> void:
 	_build_teatteri_torni()
 	_build_karolineburg()
 	_build_hynninen()
+	_build_pitka_taneli()
 	_build_bus_station()
 	_build_tori()
 	var tr := find_child("Kauppatori", false, false)
@@ -7086,6 +7087,98 @@ func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> vo
 							var r := q + dir * (-0.9 + kk * 0.2)
 							B.mesh(root, B.boxm(Vector3(0.025, 0.95, 0.025)), Vector3(r.x, py + 0.5, r.y), lk.kulmaparvekkeet)
 						_seg_box(root, q - dir * 0.95, q + dir * 0.95, py + 0.95, py + 1.0, 0.05, lk.kulmaparvekkeet, false)
+
+
+## Pitkä Taneli (pubi 1968–2019, Kauppakatu 21:n liiketalon Linnankadun puoli; käyttäjä: Linnankadulla ja terassi
+## jo 90-luvulla). Commons Pub_Pitka_Taneli_in_Kajaani.JPG: katutasossa lasiseinä, sen yllä tumma pystyprofiilipelti
+## noin kerroksen korkuisena, musta markiisi, karhunpääkyltti ja pyöreät Sandels-kiekot, edessä puulattiaterassi
+## metallikaitein, pöydät ja tuolit. Leveys ja paikka seinällä ovat arvio (seinän keskellä).
+func _build_pitka_taneli() -> void:
+	if not _bld_info.has(232773152):
+		return
+	var bi: Dictionary = _bld_info[232773152]
+	var pts: PackedVector2Array = bi.pts
+	var e := _edge_facing(pts, "Linnankatu")
+	if e.is_empty():
+		return
+	var m: Vector2 = e[0]
+	var out: Vector2 = e[1]
+	var al := out.orthogonal()
+	var gy := h(m.x + out.x * 2.0, m.y + out.y * 2.0)
+	var yaw := rad_to_deg(atan2(out.x, out.y))
+	var w := 9.0
+	var root := Node3D.new()
+	root.name = "Pitkä Taneli"
+	add_child(root)
+	var dark := Color(0.16, 0.15, 0.14)
+	var f := m + out * 0.12
+	# Lasiseinä karmeineen ja ovi.
+	_seg_box(root, f - al * (w / 2.0), f + al * (w / 2.0), gy + 0.3, gy + 3.0, 0.06, Color(0.14, 0.12, 0.1), false)
+	for k in 7:
+		var q := f - al * (w / 2.0) + al * (w * k / 6.0) + out * 0.04
+		B.mesh(root, B.boxm(Vector3(0.1, 2.8, 0.1)), Vector3(q.x, gy + 1.65, q.y), dark, Vector3(0, yaw, 0))
+	_seg_box(root, f - al * (w / 2.0), f + al * (w / 2.0), gy, gy + 0.3, 0.14, dark, false)
+	# Tumma pystyprofiilipelti lasiseinän yllä.
+	_seg_box(root, f - al * (w / 2.0), f + al * (w / 2.0), gy + 3.0, gy + 6.6, 0.08, dark, false)
+	for k in int(w / 0.22):
+		var q := f - al * (w / 2.0) + al * (0.11 + k * 0.22) + out * 0.05
+		B.mesh(root, B.boxm(Vector3(0.05, 3.6, 0.04)), Vector3(q.x, gy + 4.8, q.y), Color(0.24, 0.22, 0.2), Vector3(0, yaw, 0))
+	# Musta markiisi kaltevana.
+	var aw := B.mesh(root, B.boxm(Vector3(w - 1.0, 0.05, 1.3)), Vector3(f.x, gy + 3.15, f.y) + Vector3(out.x, 0, out.y) * 0.6, Color(0.08, 0.08, 0.09))
+	aw.basis = Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, deg_to_rad(20.0))
+	# Nimikyltti markiisin otsaan, karhunpää ja Sandels-kiekot.
+	var nm := B.sign_plate(root, "Pitkä Taneli", Color(0.1, 0.09, 0.08), Color(0.93, 0.72, 0.3), 0.36, 64, Color(0.1, 0.09, 0.08))
+	nm.position = Vector3(f.x, gy + 3.35, f.y) + Vector3(out.x, 0, out.y) * 1.25
+	nm.rotation.y = deg_to_rad(yaw)
+	var bear := B.sign_plate(root, "ʕ•ᴥ•ʔ", Color(0.9, 0.86, 0.76), Color(0.25, 0.16, 0.1), 0.5, 70, Color(0.2, 0.2, 0.2))
+	bear.position = Vector3(f.x, gy + 5.6, f.y) + Vector3(out.x, 0, out.y) * 0.1
+	bear.rotation.y = deg_to_rad(yaw)
+	for sx: float in [-w / 2.0 + 0.6, w / 2.0 + 0.4]:
+		var q := f + al * sx + out * 0.55
+		var disc := B.mesh(root, B.cyl(0.42, 0.42, 0.06, 20), Vector3(q.x, gy + 3.9, q.y), Color(0.92, 0.88, 0.74))
+		var ax := Vector3(al.x, 0, al.y)
+		disc.basis = Basis(Vector3(out.x, 0, out.y), ax, Vector3(out.x, 0, out.y).cross(ax))
+		for side: float in [0.0, PI]:
+			var l := Label3D.new()
+			l.text = "Sandels"
+			l.font_size = 34
+			l.pixel_size = 0.004
+			l.outline_size = 0
+			l.modulate = Color(0.2, 0.15, 0.1)
+			l.double_sided = false
+			l.rotation.y = atan2(al.x, al.y) + side
+			l.position = Vector3(q.x, gy + 3.9, q.y) + ax * (0.04 if side == 0.0 else -0.04)
+			root.add_child(l)
+	# Terassi: puulattia 3,6 m syvä, metallikaide, pöydät ja tuolit.
+	var tc := f + out * 2.0
+	_seg_box(root, tc - al * (w / 2.0), tc + al * (w / 2.0), gy, gy + 0.18, 3.6, Color(0.42, 0.33, 0.24))
+	var rail := Color(0.2, 0.21, 0.22)
+	var rp := [f + out * 3.8 - al * (w / 2.0), f + out * 3.8 + al * (w / 2.0)]
+	_seg_box(root, rp[0], rp[1], gy + 1.0, gy + 1.05, 0.05, rail, false)
+	_seg_box(root, f + out * 0.2 - al * (w / 2.0), rp[0], gy + 1.0, gy + 1.05, 0.05, rail, false)
+	_seg_box(root, f + out * 0.2 + al * (w / 2.0), rp[1], gy + 1.0, gy + 1.05, 0.05, rail, false)
+	for k in int(w / 0.25) + 1:
+		var q: Vector2 = (rp[0] as Vector2) + al * (k * 0.25)
+		B.mesh(root, B.boxm(Vector3(0.025, 0.85, 0.025)), Vector3(q.x, gy + 0.6, q.y), rail)
+	var body := StaticBody3D.new()
+	root.add_child(body)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.1, 1.1, w)
+	cs.shape = bs
+	var rc: Vector2 = ((rp[0] as Vector2) + (rp[1] as Vector2)) / 2.0
+	cs.position = Vector3(rc.x, gy + 0.55, rc.y)
+	cs.rotation.y = atan2(out.x, out.y) + PI / 2.0
+	body.add_child(cs)
+	for k in 4:
+		var q := f + out * 2.2 + al * (-w / 2.0 + 1.3 + k * (w - 2.6) / 3.0)
+		B.mesh(root, B.cyl(0.4, 0.4, 0.04, 14), Vector3(q.x, gy + 0.92, q.y), Color(0.3, 0.3, 0.3))
+		B.mesh(root, B.cyl(0.04, 0.04, 0.72, 6), Vector3(q.x, gy + 0.54, q.y), Color(0.25, 0.25, 0.25))
+		for side: float in [-0.65, 0.65]:
+			var c := q + al * side
+			B.mesh(root, B.boxm(Vector3(0.42, 0.05, 0.42)), Vector3(c.x, gy + 0.62, c.y), Color(0.75, 0.45, 0.25), Vector3(0, yaw, 0))
+			var bk := c + al * (0.2 * signf(side))
+			B.mesh(root, B.boxm(Vector3(0.42, 0.45, 0.04)), Vector3(bk.x, gy + 0.86, bk.y), Color(0.75, 0.45, 0.25), Vector3(0, rad_to_deg(atan2(al.x, al.y)), 0))
 
 
 ## Kauppakatu 17:n pyöristetty kulma (Kauppakadun ja Kirkkokadun pohjoiskulma, OSM-solmu (-386,5, -793,3)): 2. kerroksessa
