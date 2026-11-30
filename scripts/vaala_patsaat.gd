@@ -13,9 +13,11 @@ const M_PER_DEG := 111320.0
 
 ## Laskumies, Wikidata Q136758712 (kunnantalon edustalla, Vaalantie 14).
 const LASKUMIES_LL := Vector2(64.55889, 26.83820)
-## Kunnanvirasto, OSM way 225699563 (keskipiste): Laskumies katsoo sitä kohti (Wikipedian kuva Laskumies_1_AB.JPG:
-## kuvaaja viraston puolella, Vaalantie ja suojatie takana vasemmalla).
-const VIRASTO_LL := Vector2(64.558614, 26.838317)
+## Katse ja keula länteen Vaalantien suuntaisesti, kunnantalon sisäänkäyntiä kohti: vanhoissa kuvissa (Wikipedia 2022,
+## hannuasikainen.fi) mies katsoo kameraan, takana idässä punainen matkustajakoti (OSM Vaalantie 16, pitkä sivu länteen)
+## ja vasemmalla Vaalantie ja suojatie, eli kamera on patsaan länsipuolella. Paikka on sama kuin 90-luvulla (allas 1984,
+## matkustajakoti ja männyt näkyvät myös laserissa 2022); vuonna 2025 aukio ja allas tehtiin uusiksi uuden viraston eteen.
+const LASKUMIES_FACE := Vector2(-0.8129, 0.5824)
 ## Kääntöpöytä, OSM way 474340797 (disused:railway=turntable), keskipiste ja säde polygonista.
 const KAANTOPOYTA_LL := Vector2(64.557527, 26.836696)
 const KAANTOPOYTA_R := 10.1
@@ -58,7 +60,7 @@ static func build(v: Node3D) -> Array:
 ## keula ja miehen katse (kunnanvirastolle päin).
 static func laskumies(v: Node3D) -> Dictionary:
 	var p := to_xz(LASKUMIES_LL)
-	var face := (to_xz(VIRASTO_LL) - p).normalized()
+	var face := LASKUMIES_FACE
 	var g: float = v.h(p.x, p.y)
 	var root := StaticBody3D.new()
 	root.name = "Laskumies"

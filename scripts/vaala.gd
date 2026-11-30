@@ -30,6 +30,7 @@ const HumppaBand := preload("res://scripts/humppa_band.gd")
 const Janttu := preload("res://scripts/janttu.gd")
 const VaalaKirkko := preload("res://scripts/vaala_kirkko.gd")
 const Patsaat := preload("res://scripts/vaala_patsaat.gd")
+const Kunnantalo := preload("res://scripts/vaala_kunnantalo.gd")
 const Muskelivene := preload("res://scripts/muskelivene.gd")
 const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
@@ -5543,138 +5544,18 @@ func _build_matkakeskus() -> void:
 		B.parked_car(self, cp, deg, [Color(0.15, 0.3, 0.7), Color(0.7, 0.12, 0.1), Color(0.75, 0.75, 0.78)][int(absf(cu2)) % 3])
 
 
-## Vaalan kunnantalo (tie.json keskusta.kunnantalo; tools/vaala_kunnantalo.py): vasemmalla kaksikerroksinen vaalea siipi
-## (pienet neliöikkunat, kunnanvaakuna, puuovi), oikealla keltainen siipi lasisine matalaosineen ja valkokatoksinen
-## päätyovi, takana torni ja korkea vaalea osa. Edessä nurmikko, reitti, valaisimet ja penkit.
-## Paikallinen kehys: +u = katsojasta rakennukselle vasemmalle, +v = tielle päin (julkisivu).
+## Vaalan vanha kunnantalo (Vaalantie 14, 90-luvun asu; malli ja lähteet vaala_kunnantalo.gd): OSM-pohja ja laserin
+## korkeudet, julkisivu Vaalantielle ja Laskumieheen päin. Pohjat ajoalueesta pois (_bld_polys).
+var kunnantalo_door := Vector3.ZERO  # pääoven edusta
+
+
 func _build_kunnantalo() -> void:
-	var kt = data.get("keskusta", {}).get("kunnantalo")
-	if kt == null:
+	if data.get("keskusta", {}).get("kunnantalo") == null:
 		return
-	var f := Vector2(kt.face[0], kt.face[1]).normalized()
-	var ax := Vector2(-f.y, f.x)
-	var c := Vector2(kt.c[0], kt.c[1])
-	var bl: float = kt.len
-	var bd: float = kt.depth
-	var base := INF
-	for u in [-bl / 2.0, bl / 2.0]:
-		for v in [-bd / 2.0, bd / 2.0]:
-			var q: Vector2 = c + ax * u + f * v
-			base = minf(base, h(q.x, q.y))
-	base -= 0.1
-	var yaw := atan2(f.x, f.y)
-	var deg := rad_to_deg(yaw)
-	var rot := Vector3(0, deg, 0)
-	var rot_roof := Vector3(0, deg + 90.0, 0)  # harjan suunta u-akselille (PrismMesh: harja z-akselilla)
-	var at := func(u: float, v: float, y: float) -> Vector3:
-		var q := c + ax * u + f * v
-		return Vector3(q.x, base + y, q.y)
-	var ground := func(u: float, v: float, up: float) -> Vector3:
-		var q := c + ax * u + f * v
-		return Vector3(q.x, h(q.x, q.y) + up, q.y)
-	var cream := Color(0.92, 0.88, 0.72)
-	var yellow := Color(0.9, 0.75, 0.34)
-	var tile := Color(0.56, 0.26, 0.19)
-	var wood := Color(0.42, 0.28, 0.16)
-	var glass := Color(0.62, 0.74, 0.8)
-	var white := Color(0.95, 0.95, 0.93)
-	var green := Color(0.16, 0.36, 0.26)
-	var front := bd / 2.0
-	var roof_sz := func(depth: float, rise: float, length: float) -> PrismMesh:
-		var pm := PrismMesh.new()
-		pm.size = Vector3(depth, rise, length)
-		return pm
-	# --- Vasen siipi: u 3..23, kaksi kerrosta (7 m), tiilikatto. ---
-	var lu := 13.0
-	B.mesh(self, B.boxm(Vector3(20.0, 7.0, bd)), at.call(lu, 0, 3.5), cream, rot)
-	B.mesh(self, B.boxm(Vector3(20.0, 0.5, bd + 0.1)), at.call(lu, 0, 0.25), Color(0.7, 0.66, 0.55), rot)
-	B.mesh(self, roof_sz.call(bd + 1.2, 2.4, 21.0), at.call(lu, 0, 8.2), tile, rot_roof)
-	# Ikkunat: puukarmiset ikkunat vihreine ikkunaluukkuineen kahdessa kerroksessa, pieniä neliöikkunoita vasemmassa päässä.
-	for k in 4:
-		var wu := 8.0 + k * 3.4
-		for wy in [2.4, 5.5]:
-			B.mesh(self, B.boxm(Vector3(1.7, 1.3, 0.07)), at.call(wu, front + 0.03, wy), wood, rot)
-			B.mesh(self, B.boxm(Vector3(1.4, 1.0, 0.08)), at.call(wu, front + 0.05, wy), glass, rot)
-			B.mesh(self, B.boxm(Vector3(0.35, 1.2, 0.05)), at.call(wu + 1.0, front + 0.05, wy), green, rot)
-	for k in 4:
-		for wy in [2.0, 5.6]:
-			B.mesh(self, B.boxm(Vector3(0.6, 0.6, 0.06)), at.call(15.5 + k * 1.7, front + 0.04, wy), Color(0.3, 0.25, 0.18), rot)
-	# Pääovi (kaksoispuuovi katoksella ja portailla), vaakuna ja ilmoitustaulu.
-	B.mesh(self, B.boxm(Vector3(2.2, 2.5, 0.12)), at.call(lu + 2.0, front + 0.05, 1.3), wood, rot)
-	B.mesh(self, B.boxm(Vector3(0.06, 2.3, 0.14)), at.call(lu + 2.0, front + 0.08, 1.3), Color(0.25, 0.17, 0.1), rot)
-	B.mesh(self, B.boxm(Vector3(3.4, 0.14, 1.2)), at.call(lu + 2.0, front + 0.6, 2.9), Color(0.55, 0.5, 0.4), rot)
-	B.mesh(self, B.boxm(Vector3(2.6, 0.2, 0.7)), at.call(lu + 2.0, front + 0.5, 0.1), Color(0.55, 0.55, 0.55), rot)
-	var crest := B.mesh(self, B.boxm(Vector3(0.9, 1.1, 0.06)), at.call(21.0, front + 0.05, 4.4), Color(0.75, 0.1, 0.12), rot)
-	B.mesh(crest, B.boxm(Vector3(0.45, 0.5, 0.04)), Vector3(0, 0.1, 0.04), Color(0.92, 0.92, 0.9))
-	var kt_sign := B.sign_plate(self, "KUNNANTALO", Color(0.14, 0.28, 0.5), Color.WHITE, 0.3, 48, Color(0.9, 0.9, 0.92), "Helvetica Neue")
-	kt_sign.position = at.call(lu + 2.0, front + 0.62, 3.3)
-	kt_sign.rotation.y = yaw
-	B.mesh(self, B.boxm(Vector3(1.7, 1.1, 0.05)), at.call(21.4, front + 0.04, 1.6), Color(0.82, 0.82, 0.78), rot)
-	# --- Oikea siipi: keltainen u -17..3, matala lasiosa edessä. ---
-	var mu := -7.0
-	B.mesh(self, B.boxm(Vector3(20.0, 6.2, bd)), at.call(mu, 0, 3.1), yellow, rot)
-	B.mesh(self, roof_sz.call(bd + 1.2, 2.2, 21.0), at.call(mu, 0, 7.3), tile, rot_roof)
-	B.mesh(self, B.boxm(Vector3(20.0, 0.5, bd + 0.1)), at.call(mu, 0, 0.25), Color(0.65, 0.58, 0.4), rot)
-	for k in 5:
-		B.mesh(self, B.boxm(Vector3(1.0, 1.1, 0.07)), at.call(-15.0 + k * 3.8, front + 0.04, 4.9), wood, rot)
-		B.mesh(self, B.boxm(Vector3(0.8, 0.9, 0.08)), at.call(-15.0 + k * 3.8, front + 0.06, 4.9), glass, rot)
-	# Lasiosa: valkoiset karmit, matala punakattoinen räystäs.
-	var gu := -7.0
-	B.mesh(self, B.boxm(Vector3(12.0, 3.3, 2.4)), at.call(gu, front + 1.2, 1.65), glass, rot)
-	for k in 9:
-		B.mesh(self, B.boxm(Vector3(0.12, 3.3, 0.1)), at.call(gu - 5.4 + k * 1.35, front + 2.44, 1.65), white, rot)
-	for y in [0.1, 3.25]:
-		B.mesh(self, B.boxm(Vector3(12.2, 0.14, 0.14)), at.call(gu, front + 2.44, y), white, rot)
-	B.mesh(self, B.boxm(Vector3(13.0, 0.18, 3.4)), at.call(gu, front + 1.5, 3.6), tile, Vector3(-8.0, deg, 0))
-	# --- Päätyosa: u -23..-17, vaalea katos ja punainen ovi, luiska kaiteineen. ---
-	B.mesh(self, B.boxm(Vector3(6.0, 6.6, bd)), at.call(-20.0, 0, 3.3), yellow, rot)
-	B.mesh(self, roof_sz.call(bd + 1.0, 2.0, 6.6), at.call(-20.0, 0, 7.6), tile, rot_roof)
-	B.mesh(self, B.boxm(Vector3(1.6, 2.4, 0.1)), at.call(-20.5, front + 0.04, 1.25), Color(0.6, 0.12, 0.1), rot)
-	B.mesh(self, B.boxm(Vector3(5.4, 0.16, 2.4)), at.call(-20.0, front + 1.2, 3.0), white, rot)
-	for sx in [-22.6, -17.6]:
-		B.mesh(self, B.cyl(0.07, 0.07, 3.0, 8), at.call(sx, front + 2.2, 1.5), white)
-	B.mesh(self, B.boxm(Vector3(1.0, 1.2, 0.07)), at.call(-18.2, front + 0.04, 4.9), wood, rot)
-	B.mesh(self, B.boxm(Vector3(3.0, 0.3, 2.0)), at.call(-20.0, front + 1.4, 0.15), Color(0.55, 0.55, 0.56), rot)
-	# --- Takaosa: keltainen torni ja korkea vaalea osa harjakattoineen. ---
-	B.mesh(self, B.boxm(Vector3(4.0, 13.0, 4.0)), at.call(3.5, -bd / 2.0 - 1.0, 6.5), Color(0.82, 0.68, 0.28), rot)
-	B.mesh(self, B.boxm(Vector3(4.4, 0.4, 4.4)), at.call(3.5, -bd / 2.0 - 1.0, 13.2), Color(0.5, 0.36, 0.22), rot)
-	B.mesh(self, B.boxm(Vector3(12.0, 9.0, 7.0)), at.call(-9.0, -bd / 2.0 - 3.0, 4.5), Color(0.93, 0.92, 0.88), rot)
-	B.mesh(self, roof_sz.call(7.6, 2.4, 12.6), at.call(-9.0, -bd / 2.0 - 3.0, 10.2), tile, rot_roof)
-	# Törmäys.
-	var body := StaticBody3D.new()
-	add_child(body)
-	for part in [[Vector3(20.0, 8.0, bd), at.call(lu, 0, 4.0)], [Vector3(20.0, 6.5, bd), at.call(mu, 0, 3.25)],
-			[Vector3(6.0, 7.0, bd), at.call(-20.0, 0, 3.5)], [Vector3(12.0, 3.4, 2.4), at.call(gu, front + 1.2, 1.7)],
-			[Vector3(4.0, 13.0, 4.0), at.call(3.5, -bd / 2.0 - 1.0, 6.5)], [Vector3(12.0, 9.0, 7.0), at.call(-9.0, -bd / 2.0 - 3.0, 4.5)]]:
-		var cs := B.box_shape(part[0], Vector3.ZERO)
-		cs.transform = Transform3D(Basis(Vector3.UP, yaw), part[1])
-		body.add_child(cs)
-	# --- Piha: kivetty etureuna, reitti pääovelta tielle, suihkulähde, pensaat, valaisimet, penkit, lipputanko. ---
-	var strip := B.mesh(self, B.boxm(Vector3(bl, 0.03, 3.2)), ground.call(0.0, front + 1.6, 0.06), Color(0.62, 0.6, 0.56), rot)
-	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var path_len := 20.0
-	var path := B.mesh(self, B.boxm(Vector3(2.4, 0.03, path_len)), ground.call(lu + 2.0, front + 3.2 + path_len / 2.0, 0.07), Color(0.34, 0.34, 0.36), rot)
-	path.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Kivireunainen allas on Laskumiehen (vaala_patsaat.gd) oikealla paikallaan viraston ja Vaalantien välissä.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 6112
-	for k in 14:
-		var bp: Vector3 = ground.call(-4.0 + k * 1.4, front + 0.9 + rng.randf_range(-0.2, 0.2), 0.0)
-		B.mesh(self, B.sphere(0.5, 8), bp + Vector3(0, 0.4, 0), Color(0.18 + rng.randf() * 0.08, 0.4, 0.17)).scale = Vector3(1.2, 0.8, 1.0)
-		if k % 3 == 0:
-			B.mesh(self, B.sphere(0.13, 6), bp + Vector3(0, 0.85, 0), Color(0.85, 0.2, 0.3))
-	for lu2 in [21.0, 11.0, -4.0, -14.0]:
-		var lp: Vector3 = ground.call(lu2, front + 4.5, 0.0)
-		B.mesh(self, B.cyl(0.05, 0.06, 3.6, 8), lp + Vector3(0, 1.8, 0), Color(0.62, 0.62, 0.64))
-		B.mesh(self, B.sphere(0.32, 10), lp + Vector3(0, 3.7, 0), Color(1, 1, 1)).material_override = B.unshaded(Color(1.0, 0.97, 0.85))
-	for bu in [lu - 4.0, lu + 7.5]:
-		var bp: Vector3 = ground.call(bu, front + 6.5, 0.0)
-		B.mesh(self, B.boxm(Vector3(2.0, 0.08, 0.5)), bp + Vector3(0, 0.5, 0), Color(0.75, 0.12, 0.1), rot)
-		B.mesh(self, B.boxm(Vector3(2.0, 0.45, 0.06)), bp + Vector3(0, 0.78, -0.22), Color(0.75, 0.12, 0.1), rot)
-		for lx in [-0.8, 0.8]:
-			B.mesh(self, B.boxm(Vector3(0.06, 0.5, 0.4)), bp + Vector3(ax.x * lx, 0.25, ax.y * lx), Color(0.3, 0.3, 0.3), rot)
-	var fp: Vector3 = ground.call(24.5, front + 1.5, 0.0)
-	B.mesh(self, B.cyl(0.07, 0.1, 9.0, 8), fp + Vector3(0, 4.5, 0), Color(0.85, 0.85, 0.85))
+	var kt: Dictionary = Kunnantalo.build(self)
+	kunnantalo_door = kt.door
+	for poly: PackedVector2Array in kt.polys:
+		_bld_polys.append(poly)
 
 
 ## Patsaat ja muistomerkit (vaala_patsaat.gd): Laskumies ja Tk3 1112 kääntöpöytineen. Luettelo testeille.

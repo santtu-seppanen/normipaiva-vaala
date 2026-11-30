@@ -244,3 +244,11 @@ Paikat lat/lonina koodissa (muunnos kuten `vaala_lava.py to_xz`): Laskumies Wiki
 (OSM way 692940279) OpenStreetMapista (haettu 2026-11-30, `api/0.6/map`). Ranta-Rosvo pysyy mökin kartan
 paikallaan (`ROSVO_MAP`; Wikidatan piste on 30 m tiestä, pelin 16 m), katse lasketaan Pikku-Salmisen rannasta.
 Ulkoasu kuvista (docs/tekijanoikeudet.md); laseria tai ortokuvaa ei tarvittu.
+
+## Vaalan vanha kunnantalo (scripts/vaala_kunnantalo.gd)
+
+Pohja OSM:stä (way 225699563, versio 4, 2021: vanha talo ennen vuoden 2025 uutta virastoa). Korkeudet MML:n
+laserkeilauksesta 2022 (`laser/automaattinen/2022/20220307_Terratec_Vaala_kesa/Harvennettu/R4334E3.laz`, 2016 ja 2018
+kampanjoissa ei ole tätä ruutua): maa 132,5 m, ei-maapisteiden mediaani 2 m:n ruuduissa talon kehyksessä. Etuosa
+(x 0–28, z 0–17) räystäs 7,2 / harja 11, siipi (x 28–51, z 5,6–17,6) 7 / 10,4, korkea osa (x 1–16, z 12–35) 15 / 18,2,
+torni (x 23–27, z 12,7–16,3): runko 15 m ja harja 16,2 m (laser 16–17 m, 19 m antenneista; kuvassa räystäs korkean osan räystään tasolla). Laserin mukaan etuosa on OSM-pohjaa syvempi (OSM: 16 m), siipi OSM:n mukainen.

@@ -157,12 +157,21 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   Gasthaus, K-Market, kunnantalo, kirkko, apteekki) pysyvät suunnitelluilla paikoillaan; joen ylitys ja itäranta portille
   ovat edelleen tiivistettyjä, joten terveysasema on siirretty sillan taakse. Tiivistys on muuten vain mökiltä Vaalaan
   johtava tie.
+- **Kunnantalo (Vaalantie 14, 90-luvun asu; `vaala_kunnantalo.gd`):** vanha kunnantalo (purettu 2025) OSM-pohjalla ja
+  laserkeilauksen 2022 korkeuksin, julkisivu Vaalantielle: keltainen kaksikerroksinen etuosa ja siipi punaisine
+  aumakattoineen, päätykolmio ja kahden kerroksen lasierkkeri, alakerran lasiseinä, valkoinen tasakatos ja punaiset
+  lasiovet luiskineen, keltainen torni antenneineen, punainen ullakkolappeen ikkuna sekä takana valkoinen viisikerroksinen
+  osa harjakattoineen ja tiilipiippuineen. Edessä asfalttipiha kääntöympyrineen, kyltti VAALA KUNNANTALO VAALANTIE 14,
+  pallovalaisimet ja Laskumies; korkean osan edessä parkki. Esikuvat: Ylen kuva 2014 ja käyttäjän kuva. Testi
+  `--scene=vaalan_kunnantalo`.
 - **Kunnantalo, kirkko ja koulu:** kunnantalo on Vaalantien ja Ratatien välissä Siitarin kaakkoispuolella, ja kirkko
   Järvikyläntien varrella (valkoinen seurakuntakeskus, kirkkosali ja kellotapuli). Vaalantie alittaa radan keskustan
   länsipuolella (alikulku).
 - **Patsaat (ennen vuotta 2000; `vaala_patsaat.gd`, paikat Wikidatasta ja OSM:stä 1:1):** Laskumies (Tauno Seppänen
-  1984) kunnanviraston ja Vaalantien välissä: pronssinen koskenlaskija lätsässä istuu koskiveneen perätuhdolla melo
-  kainalossa, vene pyöreässä kuivakiviseinäisessä vesialtaassa (Wikipedian luettelon kuva). Aseman länsipuolella vanhan
+  1984) 90-luvun paikallaan kunnantalon edustalla Vaalantien varressa, mäntyjen keskellä matkustajakodin (Vaalantie 16)
+  länsipuolella: pronssinen koskenlaskija lätsässä istuu koskiveneen perätuhdolla melo kainalossa, vene pyöreässä
+  kuivakiviseinäisessä vesialtaassa, katse ja keula länteen kunnantalon ovea kohti (Wikipedian kuva 2022 ja
+  hannuasikainen.fi; vuoden 2025 aukio uuden viraston edessä ei ole pelissä). Aseman länsipuolella vanhan
   veturitallin kääntöpöydän luona muistomerkkiveturi Tk3 nro 1112 (Lokomo 1944; paikalla ainakin vuonna 2000,
   vaunut.org): musta kattila, kipinänsieppaajapiippu, harmaat domet, punainen puskinpalkki, tenderi halkohäkkeineen,
   keula kivireunaista kääntöpöytämonttua kohti, jonka ruosteinen silta on jäänyt vinoon. Ranta-Rosvo on Neittävällä

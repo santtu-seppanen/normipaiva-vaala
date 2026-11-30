@@ -13792,6 +13792,39 @@ func _maybe_screenshot() -> void:
 					var tt: Vector3 = pt.turntable
 					await pshot.call(kv, "_tk3_kaantopoyta", tt + Vector3(f.x, 0, f.y) * 16.0 + Vector3(-f.y, 0, f.x) * 6.0 + Vector3(0, 6.0, 0), tt)
 			get_tree().quit()
+		"vaalan_kunnantalo":
+			# Vanha kunnantalo (vaala_kunnantalo.gd): kuvat esikuvien suunnista (käyttäjän kuva edestä oikealta, Ylen kuva
+			# sisäänkäynnistä), sivuilta, takaa ja ylhäältä. Paikat talon kehyksessä (x julkisivun suunta, z tieltä pois).
+			clock_min = 12.0 * 60.0
+			_start_mopo()
+			var tv: Node3D = mopo_trip.vaala
+			mopo_trip.set_world("vaala")
+			mopo_trip.mopo.position = tv.kmarket_door + Vector3(0, 0.6, 0)
+			for i in 10:
+				await get_tree().process_frame
+			var KT: GDScript = load("res://scripts/vaala_kunnantalo.gd")
+			var kcam := Camera3D.new()
+			kcam.far = 3000.0
+			kcam.fov = 55.0
+			add_child(kcam)
+			var kp := func(x: float, z: float, up: float) -> Vector3:
+				var w: Vector2 = KT.to_world(x, z)
+				return tv.to_global(Vector3(w.x, tv.h(w.x, w.y) + up, w.y))
+			print("KUNNANTALO ovi %s" % tv.kunnantalo_door)
+			for vw: Array in [["_kuva", [-34.0, -26.0, 1.7], [14.0, 8.0, 7.0]], ["_edesta", [8.0, -42.0, 1.7], [20.0, 6.0, 7.0]], ["_yle", [15.0, -15.0, 1.6], [7.0, 2.0, 4.5]],
+					["_laskumies", [23.0, -11.0, 1.6], [42.0, -12.0, 2.0]],
+					["_vasen", [52.0, -30.0, 4.0], [22.0, 8.0, 6.0]], ["_oikea", [-30.0, 4.0, 4.0], [10.0, 18.0, 8.0]],
+					["_takaa", [20.0, 70.0, 8.0], [20.0, 15.0, 7.0]], ["_ylhaalta", [22.0, 12.0, 110.0], [22.0, 13.0, 0.0]],
+					["_tielta", [34.0, -30.0, 1.6], [24.0, 4.0, 5.0]]]:
+				var e: Array = vw[1]
+				var t: Array = vw[2]
+				kcam.look_at_from_position(kp.call(e[0], e[1], e[2]), kp.call(t[0], t[1], t[2]), Vector3.UP if vw[0] != "_ylhaalta" else (kp.call(22.0, 0.0, 0.0) - kp.call(22.0, 20.0, 0.0)).normalized())
+				kcam.current = true
+				for i in 6:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", vw[0] + ".png"))
+			get_tree().quit()
 		"vaalakierros":
 			# Vaalan keskusta (1:1-data, docs/kehitys.md "Vaalan kartta 1:1"): paperikartta keskustasta kahdella zoomilla ja
 			# apteekilta, sitten vapaa kamera jokaisesta kohteesta viistosti ja ylhäältä (paikat datasta, ei kiinteitä lukuja).
