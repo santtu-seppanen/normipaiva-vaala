@@ -179,9 +179,9 @@ const BUILDING_LOOKS := {
 		"awn": -1, "frame": 0, "raystas": Color(0.45, 0.3, 0.2)},
 	# Wanha Kerho, Kauppakatu 40 (1910-l.): Wanha_Kerho_Kauppakatu_40_Kajaani_20210421_01.jpg ja _02.jpg (2021): kaksi kerrosta,
 	# persikka rappaus, korkea harmaa graniittisokkeli, jyrkkä ruskeanharmaa taitekatto (laserin 9,8 m on katon tasainen yläosa).
-	643078092: {"col": Color(0.87, 0.7, 0.56), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "korkeus": 7.4, "sokkeli": 0.6,
+	643078092: {"col": Color(0.87, 0.7, 0.56), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "korkeus": 7.4, "sokkeli": 1.1,
 		"rise": 2.4, "lape": 1.4, "shop": false, "awn": -1, "frame": 0,
-		"sokkeli_col": Color(0.55, 0.53, 0.5), "kaaret": 1},
+		"sokkeli_col": Color(0.6, 0.58, 0.55), "kaaret": 1},
 	# Satamakatu 2 (1910-l., sairaala-alue): Satamakatu_2_Kajaani_20210421.jpg (2021): lohenpunainen 3-kerroksinen rappaustalo
 	# graniittisokkelilla, valkoiset puitteet, jyrkkä harmaa aumakatto.
 	643051581: {"col": Color(0.88, 0.62, 0.55), "kind": PLASTER, "levels": 3, "flat": false, "hip": true, "korkeus": 12.0, "sokkeli": 1.2,
@@ -6958,7 +6958,9 @@ func _build_details() -> void:
 			var only_street := bool(lk.get("kadulle", true))
 			var n := int(L / ((1.4 + 1.3 * win.x) * gap))
 			if lk.has("liikekerros") and (streetside or not only_street) and bool(bi.shop):
-				_seg_box(root, a + out * 0.06, b + out * 0.06, base - 0.2, y0 + storey * 0.92, 0.12, lk.liikekerros, false)
+				# Näyteikkunoiden (keskikohta y0 + 1,4, korkeus n. 2,3 m) ala- ja yläpuolelle, ei ikkunoiden eteen.
+				_seg_box(root, a + out * 0.06, b + out * 0.06, base - 0.2, y0 + 0.2, 0.12, lk.liikekerros, false)
+				_seg_box(root, a + out * 0.06, b + out * 0.06, y0 + 2.6, y0 + storey * 0.95, 0.12, lk.liikekerros, false)
 			if lk.has("pystynauhat") and (streetside or not only_street) and n > 1:
 				for k in range(1, n):
 					var q := a + dir * (L * k / n) + out * 0.08
