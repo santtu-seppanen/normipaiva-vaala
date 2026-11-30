@@ -386,9 +386,9 @@ func _run() -> void:
 		var tfo := Vector2(tfd.y, -tfd.x)  # ulos Kauppakadulle (koillinen)
 		if tfo.dot(Vector2(1, -1)) < 0.0:
 			tfo = -tfo
-		var tcam := tfar + tfd * 30.0 + tfo * 21.0
-		var tlook := tfar + tfd * 19.0
-		await _shot("teatteri_vrt", Vector3(tcam.x, k.h(tcam.x, tcam.y) + 1.6, tcam.y), Vector3(tlook.x, k.h(tlook.x, tlook.y) + 4.0, tlook.y), 62.0)
+		var tcam := tfar + tfd * 27.0 + tfo * 22.0
+		var tlook := tfar + tfd * 21.0
+		await _shot("teatteri_vrt", Vector3(tcam.x, k.h(tcam.x, tcam.y) + 1.6, tcam.y), Vector3(tlook.x, k.h(tlook.x, tlook.y) + 4.5, tlook.y), 72.0)
 	# Suojatiet ja liikennevalot (kajaani.gd CROSSINGS): Anttilan kulma jalkakäytävältä ja ylhäältä, Kirkkokadun kulma.
 	for jpair: Array in [["valot_anttila", "Kauppakatu", "Lönnrotinkatu"], ["suojatie_kirkkokatu", "Kauppakatu", "Kirkkokatu"]]:
 		if not _wanted(str(jpair[0])):

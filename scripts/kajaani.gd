@@ -6761,7 +6761,7 @@ func _build_teatteri_torni() -> void:
 	var sok := gmean + float(lk.sokkeli)
 	var olive := Color(0.36, 0.38, 0.22)  # kuvassa tumma oliivinvihreä
 	var wood := Color(0.66, 0.65, 0.57)  # tornin laudoitus (yksivärinen materiaali vaalenee valossa enemmän kuin julkisivu)
-	var granite := Color(0.4, 0.35, 0.33)  # punertavanharmaa graniittijalka
+	var granite := Color(0.31, 0.29, 0.28)  # tumma punertavanharmaa graniittijalka (vaaleampi näytti lilalta)
 	var white := Color(0.95, 0.95, 0.93)
 	var root := Node3D.new()
 	root.name = "Teatterin koristeet"
