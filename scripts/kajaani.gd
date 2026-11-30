@@ -5653,8 +5653,8 @@ func _hoist_portal(parent: Node3D, p: Vector2, dir: Vector2, y: float, w: float,
 
 
 ## Ämmäkosken voimalaitoksen lisäosat kuvien mukaan (talo itse BUILDING_LOOKS 828152690): harmaa graniittijalusta
-## alajuoksun puolella (etelä- ja länsisivu) vedestä, kaupungin vaakuna ja tumma säleikkö yläkanavan puoleisessa
-## seinässä, vedessä rivi mustia nostoportaaleja välpän kohdalla kävelysiltoineen ja katolla teräsristikkoinen
+## alajuoksun puolella (pohjois- ja länsisivu) vedestä, tumma säleikkö yläkanavan puoleisessa seinässä (kuvien
+## 2010-luvun logo jätetty pois: peli on 90-luvulla), vedessä rivi mustia nostoportaaleja välpän kohdalla kävelysiltoineen ja katolla teräsristikkoinen
 ## kytkinkenttä.
 func _build_amma_voimala() -> void:
 	var bi := _bld_ids.find(828152690)
@@ -5692,11 +5692,7 @@ func _build_amma_voimala() -> void:
 				y += 0.9
 		elif out.y > 0.7:
 			# Yläkanavan puoli (etelä): vaakuna ja säleikkö seinässä, nostoportaalit vedessä 3,5 m seinästä.
-			var sh := a + dir * (ln * 0.3) + out * 0.08
-			B.mesh(root, B.boxm(Vector3(1.6, 1.6, 0.08)), Vector3(sh.x, top - 3.0, sh.y), Color(0.12, 0.42, 0.75), Vector3(0, yaw, 0))
-			var tip := B.mesh(root, B.boxm(Vector3(1.13, 1.13, 0.08)), Vector3(sh.x, top - 3.8, sh.y), Color(0.12, 0.42, 0.75), Vector3(0, yaw, 0))
-			tip.rotate_object_local(Vector3.FORWARD, PI / 4.0)
-			B.mesh(root, B.boxm(Vector3(1.2, 0.22, 0.1)), Vector3(sh.x, top - 2.9, sh.y), Color(0.96, 0.96, 0.95), Vector3(0, yaw, 0))
+			# Kuvien sininen merkki seinässä on yhtiön logo (2000-luku), ei 90-luvulla: jätetty pois.
 			var lv := a + dir * (ln * 0.12) + out * 0.06
 			B.mesh(root, B.boxm(Vector3(3.6, 7.5, 0.06)), Vector3(lv.x, top - 6.5, lv.y), Color(0.25, 0.25, 0.26), Vector3(0, yaw, 0))
 			for k in 18:
