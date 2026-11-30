@@ -532,6 +532,10 @@ const ISTUIMET := {
 		"etu": {"p": Vector3(0.36, 0.38, 0.06), "nojaus": 0.3},  # Sitting_Idle istuu pystyssä: istuin alas ja taakse, selkänoja taakse
 		"lattia": 0.3,
 		"ratti": Vector3(-0.36, 1.0, -0.3),  # ratti eteen ja ylös polvien yltä; kuljettajan kädet IK:lla kehälle (istuta)
+		# Takapenkki (pilluralli: pelaaja kyydissä, rikos/pilluralli.gd): selkänoja z 1,02 (_cabin rear_z), lantio 0,2 sen
+		# edessä kuten etuistuimilla; jalat etupenkin alle jalkatilan lattialle.
+		"taka_v": {"p": Vector3(-0.36, 0.42, 0.82), "nojaus": 0.25},
+		"taka_o": {"p": Vector3(0.36, 0.42, 0.82), "nojaus": 0.25},
 	},
 	# Volvon mallilla: istuin katon alapinnan mukaan (Volvo 1,39 -> 0,40), ratti vyölinjan yläpuolelle ja tuulilasin taakse
 	# (WS0 + 0,47), istuin ratin taakse 0,35. Pony, Saab ja Lada: liikenteen kuskit (traffic_car.gd, Vehicles.kuski).
@@ -1083,6 +1087,154 @@ static func henkiloauto(parent: Node3D, malli: String, color: Color, plate := ""
 		"volvo_farmari":
 			return volvo(parent, color, plate, true)
 	return saab(parent, color, plate)
+
+
+## Pillurallin autojen tuunaus (#16, rikos/pilluralli.gd): mallin mitat (z keula -Z, y maasta) samoista vakioista kuin
+## saab(), lada() ja volvo(): kylki, vyölinja, katon yläpinta, keula ja perä, tavaratilan kannen alku (takalasin
+## alareuna) ja korkeus perässä, takalasin alareunan y, hattuhyllyn keskikohta, tuulilasin ala- ja yläreuna,
+## puskurin keskikorkeus ja korkeus, B-pilari ja lasien leveys.
+const TUUNAUS_MITAT := {
+	"saab": {"side": 0.81, "belt": 0.93, "roof": 1.42, "front": -2.16, "back": 2.30, "deck_z": 1.58, "tail": 0.97, "ht_y": 1.05,
+		"hat_z": 1.3, "ws0": -0.89, "ws1": -0.46, "bump_y": 0.42, "bump_h": 0.24, "bp": 0.24, "glass_w": 1.2},
+	"lada": {"side": 0.79, "belt": 0.92, "roof": 1.44, "front": -1.806, "back": 2.20, "deck_z": 1.34, "tail": 0.90, "ht_y": 0.98,
+		"hat_z": 1.15, "ws0": -0.80, "ws1": -0.40, "bump_y": 0.42, "bump_h": 0.15, "bp": 0.27, "glass_w": 1.3},
+	"volvo": {"side": 0.84, "belt": 0.99, "roof": 1.44, "front": -2.08, "back": 2.44, "deck_z": 1.60, "tail": 0.99, "ht_y": 1.04,
+		"hat_z": 1.32, "ws0": -0.75, "ws1": -0.31, "bump_y": 0.45, "bump_h": 0.22, "bp": 0.24, "glass_w": 1.44},
+}
+## Tuulilasin tekstinauhat ja kylkiraitojen värit (keksittyjä: ei merkkejä eikä oikeita nimiä).
+const TUUNAUS_NAUHAT := ["KAINUU POWER", "BASSO", "JARNO & SANNA", "TURBO", "KAJAANI CITY"]
+const TUUNAUS_RAIDAT := [Color(1.0, 0.78, 0.05), Color(0.95, 0.15, 0.1), Color(0.97, 0.97, 0.97), Color(0.1, 0.65, 0.9)]
+
+
+## Ammattikoulun taidoilla ja pienellä budjetilla tuunattu 90-luvun auto (saab, lada tai volvo): hattuhyllyllä isot
+## bassokaiuttimet koteloissaan (näkyvät takalasista), itse tehty takaspoileri tavaratilan kannessa, tuulilasin
+## yläreunassa tumma tekstinauha, kylkiraita, keltaiset lisävalot puskurin alla, pohjamaalilaikku etuovessa
+## (variantin mukaan), pehmonopat ja kuusentuoksu taustapeilissä ja iso pakoputken pää. variant valitsee nauhan,
+## raidan värin ja osat. Palauttaa {"kaiuttimet": kartiot (basso pumppaa skaalalla)}. Lisätään auton malliin
+## (henkiloauto) saman solmun alle.
+static func tuunaa(parent: Node3D, malli: String, variant := 0) -> Dictionary:
+	var m: Dictionary = TUUNAUS_MITAT.get(malli, TUUNAUS_MITAT.saab)
+	var first := parent.get_child_count()
+	var black := _mat("tuunaus_musta", Color(0.06, 0.06, 0.07), 0.1, 0.6)
+	var cone_m := _mat("tuunaus_kartio", Color(0.16, 0.16, 0.17), 0.0, 0.85)
+	var chrome_m := chrome()
+	var top: float = m.roof - 0.05
+	var side: float = m.side
+	var stripe: Color = TUUNAUS_RAIDAT[variant % TUUNAUS_RAIDAT.size()]
+	var stripe_m := _mat("tuunaus_raita" + stripe.to_html(), stripe, 0.1, 0.45)
+	# Kylkiraita: kapea raita ja sen takapäässä kiila, puskurin ja vyölinjan puolivälissä, molemmat kyljet.
+	var sy: float = (float(m.bump_y) + float(m.bump_h) / 2.0 + float(m.belt)) / 2.0 + 0.02
+	var z0: float = float(m.front) + 0.55
+	var z1: float = float(m.back) - 0.5
+	for sx in [-1.0, 1.0]:
+		_flat_panel(parent, sx * (side + 0.004), PackedVector2Array([Vector2(z0, sy - 0.025), Vector2(z1 - 0.35, sy - 0.025),
+			Vector2(z1, sy - 0.09), Vector2(z1, sy + 0.05), Vector2(z1 - 0.35, sy + 0.025), Vector2(z0, sy + 0.025)]), stripe_m)
+	# Pohjamaalilaikku etuovessa (romuttamolta vaihdettu ovi tai ruostekorjaus kesken): epäsäännöllinen harmaa.
+	if variant % 2 == 1:
+		var primer := _mat("tuunaus_pohjamaali", Color(0.5, 0.5, 0.48), 0.0, 0.95)
+		var dz0: float = float(m.ws0) + 0.15
+		var dz1: float = float(m.bp) - 0.12
+		var dy0: float = sy + 0.04
+		var dy1: float = maxf(float(m.belt) - 0.05, dy0 + 0.1)
+		var pw := dz1 - dz0
+		var ph := dy1 - dy0
+		_flat_panel(parent, side + 0.003, PackedVector2Array([Vector2(dz0, dy0 + 0.3 * ph), Vector2(dz0 + 0.25 * pw, dy0),
+			Vector2(dz1, dy0 + 0.1 * ph), Vector2(dz1 - 0.1 * pw, dy1 - 0.2 * ph), Vector2(dz1 - 0.4 * pw, dy1),
+			Vector2(dz0 + 0.08 * pw, dy1 - 0.1 * ph)]), primer)
+	# Lisävalot puskurin alla: musta kuori ja keltainen lasi (90-luvun keltaiset sumuvalot), kiinnike puskuriin.
+	var fog := lamp(Color(1.0, 0.82, 0.15))
+	var fy: float = float(m.bump_y) - float(m.bump_h) / 2.0 - 0.05
+	for sx in [-1.0, 1.0]:
+		var fx: float = sx * 0.5
+		part(parent, B.boxm(Vector3(0.04, 0.06, 0.04)), Vector3(fx, fy + 0.06, float(m.front) + 0.12), black)  # kiinnike
+		part(parent, B.cyl(0.065, 0.07, 0.09, 16), Vector3(fx, fy, float(m.front) + 0.1), black, Vector3(PI / 2.0, 0, 0))
+		part(parent, B.cyl(0.054, 0.054, 0.012, 16), Vector3(fx, fy, float(m.front) + 0.05), fog, Vector3(PI / 2.0, 0, 0))
+	# Pakoputken iso pää perän oikeassa kulmassa puskurin alla.
+	part(parent, B.cyl(0.05, 0.05, 0.24, 14), Vector3(0.48, float(m.bump_y) - float(m.bump_h) / 2.0 - 0.06, float(m.back) - 0.04), chrome_m,
+		Vector3(PI / 2.0, 0, 0))
+	part(parent, B.cyl(0.038, 0.038, 0.01, 14), Vector3(0.48, float(m.bump_y) - float(m.bump_h) / 2.0 - 0.06, float(m.back) + 0.08), black,
+		Vector3(PI / 2.0, 0, 0))
+	# Takaspoileri: kaksi jalkaa tavaratilan kannessa lähellä perää ja lappeellaan oleva siipi (kannen väri tai musta).
+	var deck_y := func(z: float) -> float:
+		return lerpf(float(m.ht_y), float(m.tail), clampf((z - float(m.deck_z)) / maxf(float(m.back) - float(m.deck_z), 0.01), 0.0, 1.0))
+	var wz: float = float(m.back) - 0.2
+	var wy: float = deck_y.call(wz) + 0.16
+	for sx in [-1.0, 1.0]:
+		part(parent, B.boxm(Vector3(0.04, 0.18, 0.12)), Vector3(sx * 0.5, wy - 0.08, wz), black)
+	var wing := part(parent, B.boxm(Vector3(minf(side * 2.0 - 0.1, 1.45), 0.035, 0.26)), Vector3(0, wy + 0.01, wz + 0.02), black)
+	wing.rotation.x = 0.12  # takareuna ylempänä
+	for sx in [-1.0, 1.0]:
+		part(parent, B.boxm(Vector3(0.02, 0.1, 0.3)), Vector3(sx * (minf(side * 2.0 - 0.1, 1.45) / 2.0), wy + 0.03, wz + 0.02), black)  # päätylevyt
+	# Hattuhyllyn kaiuttimet: kotelo hyllyllä ja kartio takalasia kohti (akseli taakse ja 30° ylös). Solmun +Y = kartion
+	# akseli: kotelo sen takana (-Y), kromikehys ja kartion leveä suu edessä, keskellä pölykupu. Kartio pumppaa bassossa.
+	var cones: Array[Node3D] = []
+	var hz: float = float(m.hat_z) - 0.06
+	var hy: float = float(m.ht_y)
+	for sx in [-1.0, 1.0]:
+		var spk := Node3D.new()
+		spk.position = Vector3(sx * 0.32, hy + 0.13, hz)
+		spk.rotation.x = PI / 3.0  # +Y -> (0; 0,5; 0,87): taakse ja ylös
+		parent.add_child(spk)
+		var box := MeshInstance3D.new()
+		box.mesh = B.boxm(Vector3(0.27, 0.12, 0.27))
+		box.position.y = -0.065
+		box.material_override = black
+		spk.add_child(box)
+		var rim := MeshInstance3D.new()
+		rim.mesh = B.cyl(0.115, 0.115, 0.012, 24)
+		rim.material_override = chrome_m
+		spk.add_child(rim)
+		var cone := Node3D.new()  # pumppaa (skaalaus akselin suunnassa)
+		spk.add_child(cone)
+		var c := MeshInstance3D.new()
+		c.mesh = B.cyl(0.1, 0.035, 0.045, 24)  # leveä suu ylöspäin (+Y), kapea pohja koteloon
+		c.position.y = -0.016
+		c.material_override = cone_m
+		cone.add_child(c)
+		var dome := MeshInstance3D.new()
+		dome.mesh = B.sphere(0.032, 12)
+		dome.position.y = -0.03
+		dome.material_override = black
+		cone.add_child(dome)
+		cones.append(cone)
+	# Pehmonopat ja kuusentuoksu taustapeilissä tuulilasin yläreunan takana.
+	var mz: float = float(m.ws1) + 0.08
+	part(parent, B.boxm(Vector3(0.18, 0.05, 0.02)), Vector3(0, top - 0.05, mz), black)  # taustapeili
+	for sx in [-1.0, 1.0]:
+		part(parent, B.boxm(Vector3(0.004, 0.1, 0.004)), Vector3(sx * 0.03, top - 0.12, mz + 0.01), black)
+		var die := part(parent, B.boxm(Vector3(0.055, 0.055, 0.055)), Vector3(sx * 0.03, top - 0.19, mz + 0.01),
+			_mat("tuunaus_noppa", Color(0.98, 0.98, 0.96) if variant % 3 != 2 else Color(0.95, 0.2, 0.55), 0.0, 0.95))
+		die.rotation = Vector3(0.3, sx * 0.5, 0.2)
+	var tree := part(parent, B.cyl(0.0, 0.035, 0.08, 3), Vector3(0.08, top - 0.15, mz + 0.01), _mat("tuunaus_kuusi", Color(0.1, 0.55, 0.2), 0.0, 0.8))
+	tree.rotation.y = 0.4
+	_merge_parts(parent, first, "tuunaus/%s/%d" % [malli, variant])
+	# Tuulilasin nauha: tumma läpikuultava tarra lasin yläreunassa (lasin tasossa), keksitty teksti valkoisena.
+	var dz: float = float(m.ws1) - float(m.ws0)
+	var dy: float = top - float(m.belt)
+	var gl := sqrt(dz * dz + dy * dy)
+	var t := Vector3(0, dy, dz) / gl  # lasia pitkin ylös
+	var n := Vector3(0, dz, -dy) / gl  # lasista ulos (eteen ja ylös)
+	var band := Node3D.new()
+	band.basis = Basis(Vector3.RIGHT, t, -n)
+	band.position = Vector3(0, float(m.belt), float(m.ws0)) + t * (gl - 0.07) + n * 0.006
+	parent.add_child(band)
+	var bw: float = float(m.glass_w) - 0.12
+	var strip := MeshInstance3D.new()
+	strip.mesh = B.boxm(Vector3(bw, 0.1, 0.003))
+	strip.material_override = _mat("tuunaus_nauha", Color(0.05, 0.12, 0.35), 0.0, 0.3, 0.88)
+	band.add_child(strip)
+	var txt := Label3D.new()
+	txt.text = TUUNAUS_NAUHAT[variant % TUUNAUS_NAUHAT.size()]
+	txt.font_size = 48
+	txt.outline_size = 0
+	txt.modulate = Color(0.96, 0.96, 0.92)
+	txt.double_sided = false
+	txt.rotation.y = PI  # lukee ulkoa (nauhan -Z = lasista ulos)
+	txt.position = Vector3(0, 0, -0.003)
+	var tw: float = ThemeDB.fallback_font.get_string_size(txt.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
+	txt.pixel_size = minf(0.075 / 48.0, (bw - 0.1) / maxf(tw, 1.0))
+	band.add_child(txt)
+	return {"kaiuttimet": cones}
 
 
 ## Lada 2105 (Suomessa Lada 1500 S, 1980–2010) -Z-suuntaan: laatikkomainen 4-ovinen sedan n. 1,62 × 1,45 × 4,15 m

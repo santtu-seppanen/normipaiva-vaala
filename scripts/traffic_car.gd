@@ -29,6 +29,15 @@ var van := false  # pakettiauto henkilöauton sijaan
 var pentti := false  # Pentin tuunattu pakettiauto, Pentti ratissa (#299, rikos/pentti.gd piilottaa sen pysäkkiaikana)
 var color := Color.WHITE  # maalin väri (rikos/autovarkaus.gd: kaapattu auto samanvärisenä)
 var malli := ""  # henkilöauton malli (Vehicles.MALLIT); kaapattu ja hylätty auto perii sen
+## Pillurallin tuunattu auto (#16, rikos/pilluralli.gd): >= 0 = Vehicles.tuunaa-variantti. Silloin malli ja color annetaan
+## valmiina (saab, lada tai volvo), kuski on kuski_look ja tuunaus sisältää kaiuttimet (basso pumppaa).
+var tuunattu := -1
+var kuski_look := {}
+var tuunaus := {}
+var kuski_node: Node3D
+const JUMI_S := 4.0
+var _jumi_t := 0.0
+var _ohita_t := 0.0
 var cruise := 11.0
 var lane := 1.7
 var ground_fn: Callable  # (x, z) -> y; oletuksena kylän maasto
@@ -54,8 +63,13 @@ func _ready() -> void:
 	collision_layer = 0  # ei tönäise pelaajaa: osuma tarkistetaan itse
 	collision_mask = 0
 	add_to_group(GROUP)
-	color = VAN_COLORS.pick_random() if van else COLORS.pick_random()
-	if pentti:
+	if tuunattu < 0:
+		color = VAN_COLORS.pick_random() if van else COLORS.pick_random()
+	if tuunattu >= 0:
+		Vehicles.henkiloauto(self, malli, color)
+		tuunaus = Vehicles.tuunaa(self, malli, tuunattu)
+		kuski_node = Vehicles.kuski(self, malli, kuski_look)
+	elif pentti:
 		van = true
 		color = Vehicles.PENTTI_VARI
 		Vehicles.pentin_auto(self)
@@ -124,7 +138,18 @@ func _physics_process(delta: float) -> void:
 				tgt.stun(to.normalized() if to.length() > 0.1 else fwd)
 				Sfx.play_on(self, "horn", 0.0, 0.8)
 			_speed = 0.0
-	want = minf(want, _follow_speed(fwd))
+	var follow := _follow_speed(fwd)
+	if tuunattu >= 0:
+		# Pillurallin autot (kierros viivalla) eivät saa jäädä jumiin risteyksen toista autoa vasten (molemmat näkevät
+		# toisensa edessä): seistyään JUMI_S sekuntia ne ajavat hetken välittämättä edellä ajavasta.
+		_jumi_t = _jumi_t + delta if _speed < 0.3 and follow < 0.5 else 0.0
+		if _jumi_t > JUMI_S:
+			_ohita_t = 2.5
+			_jumi_t = 0.0
+		if _ohita_t > 0.0:
+			_ohita_t -= delta
+			follow = INF
+	want = minf(want, follow)
 	_speed = move_toward(_speed, want, (BRAKE if want < _speed else 3.0) * delta)
 	if not _line.is_empty():
 		_place_on_line(_speed * delta)

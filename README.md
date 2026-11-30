@@ -13,7 +13,7 @@ Avaa `project.godot` Godot 4.7:llä tai aja `godot --path .`. Windowsin ja Macin
 - Mopolla Vaalaan: Siitari, Zabukin pihan kiihdytykset, Oulujärven lava, K-Market Tervaportti, asema ja satama.
 - Kymmeniä minipelejä: sahaus, kalastus, kädenveto, karaoke, tikat, pingis, Street Fighter -tappelut…
 - Junalla tai linja-autolla Vaalasta 90-luvun Kajaaniin: karttatarkka keskusta, asema, tori, linnan rauniot, Kapteenin Kulma
-  ja linja-autoasema (Matkahuolto, Mantan Grilli, bussit pihalla).
+  ja linja-autoasema (Matkahuolto, Mantan Grilli, bussit pihalla) sekä iltaisin pilluralli tuunatuilla autoilla.
 - Retket taksilla (Raahe, Kajaani, Kuhmo, Hanhikivi ym.), sivutehtävät ja onnelliset loput Normipäiväkirjassa (O).
 
 ## Ohjaus lyhyesti
