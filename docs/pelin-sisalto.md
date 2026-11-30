@@ -314,9 +314,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     Linnankadun puolen, Linnankatu 21). Yle 2019: toiminut keskustassa vuodesta 1968 ja suljettiin 21.9.2019, eli
     paikalla myös 90-luvulla. Commons-kuva (Pub_Pitka_Taneli_in_Kajaani.JPG, 2010-luku): tumma pystyprofiilipelti-
     julkisivu, lasiseinä, karhunpääkyltti ja terassi kiveyksellä, valkoiset naapuritalot. Käyttäjän mukaan pubi oli
-    Linnankadun puolella ja terassi oli jo 90-luvulla. Pelissä (`kajaani.gd _build_pitka_taneli`) talon 232773152
-    Linnankadun seinällä: lasiseinä, tumma profiilipelti, musta markiisi, nimikyltti, karhunkyltti, Sandels-kiekot ja
-    puulattiaterassi kaiteineen, pöytineen ja tuoleineen. Leveys (9 m) ja paikka seinän keskellä ovat arvio (V-74).
+    Linnankadun puolella ja terassi oli jo 90-luvulla. Pelissä (`kajaani.gd _build_pitka_taneli`) korttelin
+    kaksikerroksisen liiketalon 232773030 Linnankadun seinällä (viisikerroksinen 232773152 ei ulotu kadulle): lasiseinä, tumma profiilipelti, musta markiisi, nimikyltti, karhunkyltti, Sandels-kiekot ja
+    puulattiaterassi kaiteineen, pöytineen ja tuoleineen. Leveys (enintään 12 m) ja paikka seinän keskellä ovat arvio (V-74).
   - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Marilyn/Vanha Välskäri
     (Kauppakatu 21:n yläkerta?), Brahen tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka), Hesburger
     (avausvuosi), Sokos (90-luvun paikka), linja-autoaseman Gulf-huoltoasema (mainitaan kaavaselostuksessa, paikka

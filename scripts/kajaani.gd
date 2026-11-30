@@ -7089,14 +7089,14 @@ func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> vo
 						_seg_box(root, q - dir * 0.95, q + dir * 0.95, py + 0.95, py + 1.0, 0.05, lk.kulmaparvekkeet, false)
 
 
-## Pitkä Taneli (pubi 1968–2019, Kauppakatu 21:n liiketalon Linnankadun puoli; käyttäjä: Linnankadulla ja terassi
+## Pitkä Taneli (pubi 1968–2019, Kauppakatu 21:n korttelin kaksikerroksinen liiketalo 232773030 Linnankadun varrella; käyttäjä: Linnankadulla ja terassi
 ## jo 90-luvulla). Commons Pub_Pitka_Taneli_in_Kajaani.JPG: katutasossa lasiseinä, sen yllä tumma pystyprofiilipelti
 ## noin kerroksen korkuisena, musta markiisi, karhunpääkyltti ja pyöreät Sandels-kiekot, edessä puulattiaterassi
 ## metallikaitein, pöydät ja tuolit. Leveys ja paikka seinällä ovat arvio (seinän keskellä).
 func _build_pitka_taneli() -> void:
-	if not _bld_info.has(232773152):
+	if not _bld_info.has(232773030):
 		return
-	var bi: Dictionary = _bld_info[232773152]
+	var bi: Dictionary = _bld_info[232773030]
 	var pts: PackedVector2Array = bi.pts
 	var e := _edge_facing(pts, "Linnankatu")
 	if e.is_empty():
@@ -7106,7 +7106,8 @@ func _build_pitka_taneli() -> void:
 	var al := out.orthogonal()
 	var gy := h(m.x + out.x * 2.0, m.y + out.y * 2.0)
 	var yaw := rad_to_deg(atan2(out.x, out.y))
-	var w := 9.0
+	var w := minf(12.0, float(e[2]) - 2.0)
+	var ptop := minf(gy + 6.6, float(bi.top) - 0.3)
 	var root := Node3D.new()
 	root.name = "Pitkä Taneli"
 	add_child(root)
@@ -7119,10 +7120,10 @@ func _build_pitka_taneli() -> void:
 		B.mesh(root, B.boxm(Vector3(0.1, 2.8, 0.1)), Vector3(q.x, gy + 1.65, q.y), dark, Vector3(0, yaw, 0))
 	_seg_box(root, f - al * (w / 2.0), f + al * (w / 2.0), gy, gy + 0.3, 0.14, dark, false)
 	# Tumma pystyprofiilipelti lasiseinän yllä.
-	_seg_box(root, f - al * (w / 2.0), f + al * (w / 2.0), gy + 3.0, gy + 6.6, 0.08, dark, false)
+	_seg_box(root, f - al * (w / 2.0), f + al * (w / 2.0), gy + 3.0, ptop, 0.08, dark, false)
 	for k in int(w / 0.22):
 		var q := f - al * (w / 2.0) + al * (0.11 + k * 0.22) + out * 0.05
-		B.mesh(root, B.boxm(Vector3(0.05, 3.6, 0.04)), Vector3(q.x, gy + 4.8, q.y), Color(0.24, 0.22, 0.2), Vector3(0, yaw, 0))
+		B.mesh(root, B.boxm(Vector3(0.05, ptop - gy - 3.0, 0.04)), Vector3(q.x, (gy + 3.0 + ptop) / 2.0, q.y), Color(0.24, 0.22, 0.2), Vector3(0, yaw, 0))
 	# Musta markiisi kaltevana.
 	var aw := B.mesh(root, B.boxm(Vector3(w - 1.0, 0.05, 1.3)), Vector3(f.x, gy + 3.15, f.y) + Vector3(out.x, 0, out.y) * 0.6, Color(0.08, 0.08, 0.09))
 	aw.basis = Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, deg_to_rad(20.0))
@@ -7131,7 +7132,7 @@ func _build_pitka_taneli() -> void:
 	nm.position = Vector3(f.x, gy + 3.35, f.y) + Vector3(out.x, 0, out.y) * 1.25
 	nm.rotation.y = deg_to_rad(yaw)
 	var bear := B.sign_plate(root, "ʕ•ᴥ•ʔ", Color(0.9, 0.86, 0.76), Color(0.25, 0.16, 0.1), 0.5, 70, Color(0.2, 0.2, 0.2))
-	bear.position = Vector3(f.x, gy + 5.6, f.y) + Vector3(out.x, 0, out.y) * 0.1
+	bear.position = Vector3(f.x, minf(gy + 5.6, ptop - 0.6), f.y) + Vector3(out.x, 0, out.y) * 0.1
 	bear.rotation.y = deg_to_rad(yaw)
 	for sx: float in [-w / 2.0 + 0.6, w / 2.0 + 0.4]:
 		var q := f + al * sx + out * 0.55
