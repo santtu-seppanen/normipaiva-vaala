@@ -7106,7 +7106,7 @@ func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> vo
 
 
 ## "isot_kaaret": {"seina": seinän keskipiste, "n", "col"}: seinän alakertaan n isoa kaari-ikkunaa (2,4 m leveä,
-## suora osa 1,2 m ja puoliympyrä), ympärillä 0,4 m levyinen kaari sokkeliin asti (Wanha Kerho, Commons 2021).
+## suora osa 1,6 m ja puoliympyrä), ympärillä 0,4 m levyinen kaari sokkeliin asti (Wanha Kerho, Commons 2021).
 func _isot_kaaret(root: Node3D, bi: Dictionary, spec: Dictionary) -> void:
 	var pts: PackedVector2Array = bi.pts
 	var target: Vector2 = spec.seina
@@ -7128,7 +7128,8 @@ func _isot_kaaret(root: Node3D, bi: Dictionary, spec: Dictionary) -> void:
 		var col: Color = spec.get("col", Color(0.72, 0.55, 0.22))
 		var R := 1.2
 		var y0: float = bi.y0
-		var ys := y0 + 0.15 + 1.2  # jousiviiva: suoran osan yläreuna
+		var rh := 1.6  # suoran osan korkeus: kaaren laki lähelle välipohjan listaa kuten kuvassa
+		var ys := y0 + 0.15 + rh  # jousiviiva: suoran osan yläreuna
 		for k in n:
 			var q := a + dir * (L * (k + 0.5) / n)
 			var p1 := q + out * 0.05
@@ -7137,21 +7138,21 @@ func _isot_kaaret(root: Node3D, bi: Dictionary, spec: Dictionary) -> void:
 			d1.basis = cb
 			var p2 := q + out * 0.1
 			var glass := Color(0.12, 0.16, 0.22)
-			B.mesh(root, B.boxm(Vector3(2.0 * R, 1.2, 0.06)), Vector3(p2.x, ys - 0.6, p2.y), glass, Vector3(0, yaw, 0))
+			B.mesh(root, B.boxm(Vector3(2.0 * R, rh, 0.06)), Vector3(p2.x, ys - rh / 2.0, p2.y), glass, Vector3(0, yaw, 0))
 			var d2 := B.mesh(root, B.cyl(R, R, 0.06, 28), Vector3(p2.x, ys, p2.y), glass)
 			d2.basis = cb
 			# Valkoiset puitteet: kehys, poikkipuu jousiviivalla ja kolme pystypuuta.
 			var p3 := q + out * 0.15
 			var white := Color(0.95, 0.95, 0.93)
 			B.mesh(root, B.boxm(Vector3(2.0 * R + 0.1, 0.1, 0.05)), Vector3(p3.x, ys, p3.y), white, Vector3(0, yaw, 0))
-			B.mesh(root, B.boxm(Vector3(2.0 * R + 0.3, 0.12, 0.25)), Vector3(p3.x, ys - 1.25, p3.y) + ay * 0.05, white, Vector3(0, yaw, 0))
+			B.mesh(root, B.boxm(Vector3(2.0 * R + 0.3, 0.12, 0.25)), Vector3(p3.x, ys - rh - 0.05, p3.y) + ay * 0.05, white, Vector3(0, yaw, 0))
 			for side: float in [-R, R]:
 				var r := p3 + dir * side
-				B.mesh(root, B.boxm(Vector3(0.1, 1.2, 0.05)), Vector3(r.x, ys - 0.6, r.y), white, Vector3(0, yaw, 0))
+				B.mesh(root, B.boxm(Vector3(0.1, rh, 0.05)), Vector3(r.x, ys - rh / 2.0, r.y), white, Vector3(0, yaw, 0))
 			for t: float in [-0.6, 0.0, 0.6]:
 				var r := p3 + dir * t
 				var hh := sqrt(R * R - t * t)
-				B.mesh(root, B.boxm(Vector3(0.07, 1.2 + hh, 0.05)), Vector3(r.x, ys - 1.2 + (1.2 + hh) / 2.0, r.y), white, Vector3(0, yaw, 0))
+				B.mesh(root, B.boxm(Vector3(0.07, rh + hh, 0.05)), Vector3(r.x, ys - rh + (rh + hh) / 2.0, r.y), white, Vector3(0, yaw, 0))
 			for j in 13:
 				var ang := PI * j / 12.0
 				# Paikka lasketaan kyltin omissa akseleissa, jotta kiertokulma ja paikka eivät peilaudu.
