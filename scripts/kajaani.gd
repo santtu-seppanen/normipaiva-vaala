@@ -137,7 +137,7 @@ const BUILDING_LOOKS := {
 	# Vanha lyseo on kortteliin jaettu koillissiipi -191 (ilmakuvat 1974 ja 1987: aumakatto); muu kortteli on
 	# tasakattoisia laajennuksia (väri arvio, kuvaa ei ole).
 	-191: {"col": Color(0.92, 0.86, 0.68), "kind": PLASTER, "levels": 4, "flat": false, "hip": true, "korkeus": 13.5, "rise": 3.5,
-		"lape": 6.0, "shop": false, "awn": -1, "frame": 0},
+		"lape": 6.0, "roof": Color(0.27, 0.28, 0.3), "shop": false, "awn": -1, "frame": 0},
 	1058190719: {"col": Color(0.88, 0.84, 0.72), "kind": PLASTER, "levels": 3, "flat": true, "shop": false, "awn": -1, "frame": 0},
 	# Kansanlähetyksen rukoushuone Lähetyskoti (1920), Sammonkatu 5: L_hetyskoti_Sammonkatu_5_Kajaani_20210623_01.jpg ja _02.jpg
 	# (2021): yksi korkea salikerros, aprikoosinkeltainen vaakalaudoitus, korkeat kaari-ikkunat tummanpunaisin kehyksin,
