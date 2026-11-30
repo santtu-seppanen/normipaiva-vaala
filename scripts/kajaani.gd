@@ -149,7 +149,7 @@ const BUILDING_LOOKS := {
 	# (2014): kermanvalkoinen funkis-konesali, tasakatto (laserin harja on padon laitteita), tummat ikkunat.
 	# Ämmäkosken voimalaitos (Onni Tarjanne 1917), Commons-luokka "Ämmäkoski power plant" (2014–2021 ja 1918):
 	# hiekanvärinen rappaus, tasakatto, pienet neliöikkunat rivissä; lisäosat _build_amma_voimala.
-	828152690: {"col": Color(0.86, 0.8, 0.64), "kind": PLASTER, "levels": 3, "flat": true, "shop": false, "awn": -1, "frame": 2,
+	828152690: {"col": Color(0.86, 0.8, 0.64), "kind": PLASTER, "levels": 2, "flat": true, "korkeus": 14.0, "sokkeli": 4.0, "shop": false, "awn": -1, "frame": 2,
 		"win": Vector2(0.75, 0.7)},
 	116907604: {"col": Color(0.88, 0.87, 0.8), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 2,
 		"sokkeli": 3.0, "win": Vector2(0.8, 1.6)},
@@ -5681,15 +5681,17 @@ func _build_amma_voimala() -> void:
 		if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, pts):
 			out = -out
 		var yaw := rad_to_deg(atan2(out.x, out.y))
-		if out.y > 0.3 or out.x < -0.7:
+		# Kehyksessä z kasvaa etelään: yläallas on voimalan etelä- ja itäpuolella (vedenpinta 130,0), alajuoksu pohjois- ja
+		# länsipuolella (122,9).
+		if out.y < -0.3 or out.x < -0.7:
 			# Alajuoksun puoli: graniittijalusta vedestä 5 m ylös, lohkosaumat.
 			_seg_box(root, a + out * 0.25, b + out * 0.25, 121.0, 128.0, 0.5, granite, false)
 			var y := 122.9
 			while y < 128.0:
 				_seg_box(root, a + out * 0.51, b + out * 0.51, y, y + 0.05, 0.02, Color(0.36, 0.36, 0.35), false)
 				y += 0.9
-		elif out.y < -0.7:
-			# Yläkanavan puoli (pohjoinen): vaakuna ja säleikkö seinässä, nostoportaalit vedessä 3,5 m seinästä.
+		elif out.y > 0.7:
+			# Yläkanavan puoli (etelä): vaakuna ja säleikkö seinässä, nostoportaalit vedessä 3,5 m seinästä.
 			var sh := a + dir * (ln * 0.3) + out * 0.08
 			B.mesh(root, B.boxm(Vector3(1.6, 1.6, 0.08)), Vector3(sh.x, top - 3.0, sh.y), Color(0.12, 0.42, 0.75), Vector3(0, yaw, 0))
 			var tip := B.mesh(root, B.boxm(Vector3(1.13, 1.13, 0.08)), Vector3(sh.x, top - 3.8, sh.y), Color(0.12, 0.42, 0.75), Vector3(0, yaw, 0))
