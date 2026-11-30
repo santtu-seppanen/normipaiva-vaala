@@ -91,6 +91,8 @@ const BUILDING_LOOKS := {
 	# lounaisseinällä, _build_kirjasto_ovi), siivet 6 m. Käyttäjän kuvat: korkean osan lounaisseinä on umpinainen.
 	-1215: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "levels": 2, "flat": true,
 		"korkeus": 11.0, "win": Vector2(1.7, 1.25), "gap": 0.75},
+	-1217: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "levels": 2, "win_levels": 0,
+		"flat": true, "korkeus": 9.0},  # lasikaton alla oleva 9 m kaista (laser t 11–17,5)
 	-1216: {"col": Color(0.86, 0.76, 0.55), "kind": BRICK, "frame": 3, "shop": false, "awn": -1, "levels": 3, "win_levels": 1,
 		"flat": true, "korkeus": 12.0, "win": Vector2(1.7, 1.25), "gap": 0.75},
 	# 90-luvun pohjat 2026 (tools/kartta/kajaani.py SPLITS ja kajaani_puretut.py GAPS, docs/pelin-sisalto.md):
