@@ -118,8 +118,8 @@ SPLITS = {
         {"id": -191, "name": "Kajaanin lyseo", "rect": [(-5.0, 95.0, -5.0, 24.0)]},
     ]},
     # Pääkirjasto (1985): laser 2016 seinän 1360269447 -> 1360269435 kehyksessä (s pitkin, t sisään): siivet 6 m,
-    # keskisali s 16–58, t 12– 11 m tasakatto, sen koillisnurkassa s 42–56, t 26– harjakattoinen korkea sali 12–15 m
-    # (Commons Kajaani_main_library.jpg: korkea päätykolmio, matalat siivet; ilmakuvat 1987 ja 2001).
+    # keskisali s 16–58, t 12– 11 m tasakatto, sen eteläkulmassa s 42–56, t 26– korkea tasakattoinen laatikko 12–15 m
+    # (käyttäjän kuvat sisäänkäynnistä: porrastettu tasakattoinen massa; ilmakuvat 1987 ja 2001).
     121529266: {"a": 1360269447, "b": 1360269435, "osat": [
         {"id": -1216, "name": "Pääkirjaston sali", "rect": [(42.0, 56.0, 26.0, 60.0)]},
         {"id": -1215, "name": "Pääkirjasto", "rect": [(16.0, 58.0, 12.0, 60.0)]},
