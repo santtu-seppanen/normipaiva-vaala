@@ -7908,6 +7908,7 @@ func _build_furniture() -> void:
 			return ra
 		return Vector2(a.pts[0][0], a.pts[0][1]).distance_to(mid) < Vector2(b.pts[0][0], b.pts[0][1]).distance_to(mid))
 	var raati := 0
+	_plan_pilluralli()
 	for pk: Dictionary in pks:
 		var poly := _pts(pk.pts)
 		if poly.size() < 4 or cars > 200 or int(pk.get("bus", 0)) == 1:
@@ -7932,6 +7933,8 @@ func _build_furniture() -> void:
 				var p: Vector2 = (obb.center as Vector2) + ax * (-sz.x / 2.0 + (k + 0.5) * sz.x / nx) + ay * (row + rr * sz.y / 2.0)
 				if not Geometry2D.is_point_in_polygon(p, poly) or not _no_building(p, 1.5):
 					continue
+				if pilluralli_spot != Vector3.INF and p.distance_to(Vector2(pilluralli_spot.x, pilluralli_spot.z)) < PILLURALLI_VARAUS:
+					continue  # pillurallin autoille ja porukalle tilaa (rikos/pilluralli.gd)
 				var yaw := atan2(ay.x, ay.y) + (PI if rr == 1 else 0.0)
 				B.parked_car(self, Vector3(p.x, h(p.x, p.y), p.y), rad_to_deg(yaw), cols[_rng.randi() % cols.size()])
 				cars += 1
@@ -7939,6 +7942,133 @@ func _build_furniture() -> void:
 			raati = cars - before
 	if B.diag():
 		print("KAJAANI parkkiautoja %d, Raatihuoneentorilla %d" % [cars, raati])
+
+
+# --- Pilluralli (#16, rikos/pilluralli.gd) ----------------------------------------------------------------------
+## Nuoret ajelevat tuunatuilla autoilla keskustan kierrosta ja kokoontuvat Raatihuoneentorin parkkiin (90-luvun parkki,
+## OSM 41674483) Kauppakatu 30:n liiketalon (1971, myöhemmin S-market) eteen. Muistitieto (suomi24 "Komiahom Teboil",
+## "Ajanviettoa Kajaanin malliin"): Kauppakatua ajettiin edestakaisin, kierros Lönnrotinkadulta Kauppakadulle ja
+## Pohjolankadun kautta takaisin, ja ilta päättyi jonoon S-marketin parkkiin. Kauppakadulta Pohjolankadulle käännytään
+## Kirkkokatua (Kapteenin Kulman kulma): Linnankatu ei OSM:ssä yhdy autokatuna Kauppakatuun Raatihuoneentorin kohdalla. Paikallinen kehys: pilluralli_spot = autorivin keskikohta parkissa,
+## pilluralli_out = suunta liiketalosta parkkiin (autojen keula), pilluralli_kauppa = liiketalon ovi parkin puolella.
+const PILLURALLI_PARKKI := 41674483
+const PILLURALLI_TALO := -30
+const PILLURALLI_VARAUS := 13.0  # parkkiautot eivät tule tätä lähemmäs autorivin keskikohtaa
+## Kierroksen kulmat (paikallinen xz): Lönnrotinkatu x Kauppakatu, Kauppakatu x Kirkkokatu, Kirkkokatu x Pohjolankatu,
+## Pohjolankatu x Lönnrotinkatu (OSM-katujen yhteiset pisteet, kartta.json).
+const PILLURALLI_KULMAT := [Vector2(-216.8, -517.8), Vector2(-393.4, -705.5), Vector2(-472.7, -634.1), Vector2(-296.8, -443.4)]
+var pilluralli_spot := Vector3.INF
+var pilluralli_out := Vector3(0, 0, 1)
+var pilluralli_kauppa := Vector3.INF
+var pilluralli_kauppa_out := Vector3(0, 0, 1)
+var _pilluralli_reitti := PackedVector3Array()
+
+
+## Autorivin paikka ja kaupan ovi: parkin se reuna (vähintään 8 m), joka on lähimpänä liiketaloa, ja sen sisäänpäin
+## osoittava normaali (out). Ovi liiketalon seinään reunan keskikohtaa vastapäätä ja autorivi parkin sisään reunan
+## suuntaisesti. Ovi ja kohde "pk_kauppa" (main.gd -> rikos/pilluralli.gd).
+func _plan_pilluralli() -> void:
+	var pk := {}
+	for p0: Dictionary in data.parkings:
+		if int(p0.id) == PILLURALLI_PARKKI:
+			pk = p0
+	var bd := _bld(PILLURALLI_TALO)
+	if pk.is_empty() or bd.is_empty():
+		return
+	var poly := _pts(pk.pts)
+	var c := Vector2.ZERO
+	for q in poly:
+		c += q
+	c /= poly.size()
+	var kp := _pts(bd.pts)
+	var near_k := func(q: Vector2) -> Vector2:
+		var bq := q
+		var bdist := INF
+		for i in kp.size():
+			var cq := Geometry2D.get_closest_point_to_segment(q, kp[i], kp[(i + 1) % kp.size()])
+			if cq.distance_to(q) < bdist:
+				bdist = cq.distance_to(q)
+				bq = cq
+		return bq
+	var best := INF
+	var ea := Vector2.ZERO
+	var eb := Vector2.ZERO
+	for i in poly.size():
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		if a.distance_to(b) < 8.0:
+			continue
+		var m := (a + b) / 2.0
+		var d: float = (near_k.call(m) as Vector2).distance_to(m)
+		if d < best:
+			best = d
+			ea = a
+			eb = b
+	if best == INF:
+		return
+	var mid := (ea + eb) / 2.0
+	var along := (eb - ea).normalized()
+	var out := along.orthogonal()
+	if out.dot(c - mid) < 0.0:
+		out = -out
+	var wall: Vector2 = near_k.call(mid)
+	var door := wall + out * 0.05
+	pilluralli_kauppa = Vector3(door.x, h(door.x, door.y), door.y)
+	pilluralli_kauppa_out = Vector3(out.x, 0, out.y)
+	spots["pk_kauppa"] = [pilluralli_kauppa + pilluralli_kauppa_out * 1.4, "[E] Kauppa: kymppikassi ja muuta", 1.8]
+	# Ovi seinään: lasipariovi alumiinikarmein (liiketalon näyteikkunarivin keskellä).
+	var dr := Node3D.new()
+	dr.position = pilluralli_kauppa
+	dr.rotation.y = atan2(out.x, out.y)  # +Z ulos parkkiin
+	add_child(dr)
+	B.mesh(dr, B.boxm(Vector3(2.0, 2.3, 0.08)), Vector3(0, 1.15, 0.02), Color(0.72, 0.74, 0.76))
+	B.mesh(dr, B.boxm(Vector3(0.86, 2.08, 0.04)), Vector3(-0.45, 1.06, 0.06), Color(0.16, 0.2, 0.24))
+	B.mesh(dr, B.boxm(Vector3(0.86, 2.08, 0.04)), Vector3(0.45, 1.06, 0.06), Color(0.16, 0.2, 0.24))
+	for sx in [-1.0, 1.0]:
+		B.mesh(dr, B.boxm(Vector3(0.03, 0.5, 0.04)), Vector3(sx * 0.1, 1.05, 0.1), Color(0.85, 0.86, 0.88))  # vetimet
+	# Autorivi: reunan keskeltä parkin sisään niin, että rivi (±6 m) ja autojen keulat (4 m) ovat parkin sisällä;
+	# perien taakse jää porukalle tilaa reunan puolelle.
+	var row := mid + out * 10.0
+	for k in 20:
+		var q := mid + out * (9.5 + k * 0.5)
+		if Geometry2D.is_point_in_polygon(q + out * 3.0, poly) and Geometry2D.is_point_in_polygon(q + along * 6.0, poly) \
+				and Geometry2D.is_point_in_polygon(q - along * 6.0, poly) and Geometry2D.is_point_in_polygon(q - out * 2.5, poly):
+			row = q
+			break
+	pilluralli_spot = Vector3(row.x, h(row.x, row.y), row.y)
+	pilluralli_out = Vector3(out.x, 0, out.y)
+	if B.diag():
+		print("KAJAANI pilluralli: rivi %s, ovi %s, parkin reuna %.1f m, %.1f m talosta" % [pilluralli_spot.round(), pilluralli_kauppa.round(), ea.distance_to(eb), best])
+
+
+## Kierros (maailman kehys, 2 m:n välein, kadun keskiviiva ja korkeus drive_y): liikenteen katuverkkoa kulmasta kulmaan
+## (street_route). Ensimmäinen piste on kierroksen alku Lönnrotinkadun ja Kauppakadun kulmassa.
+func pilluralli_reitti() -> PackedVector3Array:
+	if not _pilluralli_reitti.is_empty() or _g_nodes.is_empty():
+		return _pilluralli_reitti
+	var raw := PackedVector2Array()
+	for i in PILLURALLI_KULMAT.size():
+		var seg := street_route(PILLURALLI_KULMAT[i], PILLURALLI_KULMAT[(i + 1) % PILLURALLI_KULMAT.size()])
+		for q in seg:
+			if raw.is_empty() or raw[raw.size() - 1].distance_to(q) > 0.5:
+				raw.append(q)
+	if raw.size() < 4:
+		return _pilluralli_reitti
+	raw.append(raw[0])
+	var acc := 0.0
+	var next := 0.0
+	for i in raw.size() - 1:
+		var a := raw[i]
+		var b := raw[i + 1]
+		var L := a.distance_to(b)
+		while next <= acc + L:
+			var q := a.lerp(b, (next - acc) / maxf(L, 0.001))
+			_pilluralli_reitti.append(to_global(Vector3(q.x, drive_y(q.x, q.y), q.y)))
+			next += 2.0
+		acc += L
+	if B.diag():
+		print("KAJAANI pillurallin kierros %.0f m, %d pistettä" % [acc, _pilluralli_reitti.size()])
+	return _pilluralli_reitti
 
 
 # --- Suojatiet, suojatiemerkit ja liikennevalot -----------------------------------------------------------------

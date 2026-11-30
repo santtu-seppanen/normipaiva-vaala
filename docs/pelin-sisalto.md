@@ -498,6 +498,43 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   aseman edessä. Varuskunnalle mennään taksilla ilman mopoa. Taksilla Kajaanin baariin (Vaalasta) mopoa ei tarvita:
   sieltä ei ole kadulle pääsyä. Oletuksia: mopo kulkee junassa ilmaiseksi; kaupungissa ei ole tutkaa eikä
   kuuloetäisyyden sääntöjä (Vaalan poliisi ja vaimo eivät ole Kajaanissa).
+- **Pilluralli (#16, `rikos/pilluralli.gd`):** iltaisin klo 18–24 nuoret ajelevat tuunatuilla autoilla keskustan
+  kierrosta Kauppakatu → Kirkkokatu → Pohjolankatu → Lönnrotinkatu → Kauppakatu (`kajaani.gd pilluralli_reitti`,
+  liikenteen katuverkkoa kulmasta kulmaan, noin 0,7 km) ja kokoontuvat Raatihuoneentorin 90-luvun parkkiin Kauppakatu 30:n
+  liiketalon eteen (`_plan_pilluralli`: liiketalon parkin puoleinen seinä, autorivi parkin sisään, parkkiautot pois
+  13 m:n säteeltä; rivi 10 m parkin reunasta, perien taakse jää tilaa porukalle). Parkissa kolme autoa perät liiketaloon päin (musta Saab, viininpunainen Volvo, kermanvärinen Lada) ja
+  viiden nuoren porukka perien takana, osalla pullo kädessä ja lippis päässä; Volvon takahyllyltä soi ysäribiisi
+  (kuulokkeiden CC BY -biisit), josta kauas kuuluu vain basso (3D-äänen vaimennuksen alipäästö), ja kaiuttimien kartiot
+  pumppaavat soivan biisin bassoa (spektrianalysaattori omalla väylällä). Kierrosta ajaa kaksi autoa, perjantaina ja
+  lauantaina kolme, nuoret ratissa ja musiikki kovalla; ne jarruttavat ja tööttäävät kuten muu liikenne.
+  - **Tuunaus** (`Vehicles.tuunaa`, Saab, Lada ja Volvo): ammattikoulun taidoilla ja pienellä budjetilla. Hattuhyllyllä
+    kaksi isoa kaiutinta koteloissaan (näkyvät takalasista), itse tehty takaspoileri päätylevyineen tavaratilan
+    kannessa, tuulilasin yläreunassa tumma nauha keksityin tekstein (KAINUU POWER, BASSO, JARNO & SANNA, TURBO, KAJAANI
+    CITY), kylkiraita kiilalla, keltaiset lisävalot puskurin alla, pohjamaalilaikku etuovessa (osassa), pehmonopat ja
+    kuusentuoksu taustapeilissä ja iso pakoputken pää. Muuhun ei raha riitä: kori, vanteet ja moottori ovat vakiot.
+  - **Kymppikassi:** Jarno (keksitty, porukan johtaja ja Volvon kuski) pyytää hakemaan kymppikassin, koska alaikäiset
+    eivät saa ostaa, ja antaa 20 €. Kauppakatu 30:n kaupassa (ovi parkin puolella, auki 9–21, kassan valinta
+    "Kymppikassi keskiolutta" 19,90 €) kassi ostetaan, ja se näkyy kädessä ja repussa. Jarnolle vietynä palkka on kaksi
+    pulloa olutta (kannossa, T juo), moraali +0,10. Kerran päivässä; kaupan sulkeuduttua pyyntöä ei tule.
+  - **Kyyti:** kassin jälkeen samana iltana "Hyppää takapenkille": pelaaja istuu Volvon vasemmalla takapenkillä,
+    Jarno ratissa, Sanna edessä ja Mikko vieressä. Auto ajaa kierroksen oikeilla kaduilla liikenteen seassa (36 km/h),
+    kamera vaihtaa kuvakulmaa (takaa, kyljestä takaikkunan kohdalta, edestä ja perästä), radiosta soi ysäribiisi ja
+    kuplassa juttua. E jättää kyydistä aiemmin. Lopuksi takaisin parkkiin Volvon kylkeen: kello +40 min, moraali +0,30,
+    stressi +0,20, vireys −0,10. Päiväkirjan sivutehtävä "Pilluralli" (tiedoksi tavatessa, valmis ensimmäisestä
+    kyydistä).
+  - **Lähteet ja tulkinnat:** Kielitoimiston sanakirja (pilluralli: korttelirallia, jossa nuoret miehet yrittävät saada
+    tyttöjä autoonsa), Valokuvakeskus Nykyaika (Jussi Puikkonen: Pilluralli; vanha auto, pehmonopat, kuusentuoksut,
+    kaverit takapenkillä juomassa), suomi24-muistitieto Kajaanista ("Komiahom Teboil ym.": Kauppakatua edestakaisin,
+    Kauppakatu oli kaksikaistainen, ohitustien valmistuttua huoltoasemien kokoontumiset hiipuivat; "Ajanviettoa Kajaanin
+    malliin", 2002, kertomus: kierros Lönnrotinkadulta Kauppakadulle ja Pohjolankadun kautta takaisin, ilta päättyy
+    jonoon S-marketin parkkiin ja autot lähtevät klo 23 jälkeen). Kauppakatu 30:n liiketalo oli myöhemmin S-market,
+    joten kokoontuminen on sen parkissa (Raatihuoneentori). Kertomuksen kierros vaatii toisen kääntymisen Kauppakadulta
+    Pohjolankadulle: pelissä Kirkkokatu Kapteenin Kulman kulmasta (Linnankatu ei OSM:ssä yhdy autokatuna Kauppakatuun
+    Raatihuoneentorin kohdalla). Parkki on Kauppakadulla 100 m kierroksen kulmasta lounaaseen; kyyti alkaa ja päättyy
+    pimennyksellä parkin kohdalla. Kaupan 90-luvun nimeä ei tiedetä, joten kylttiä ei
+    ole. Kymppikassin hinta on suhteutettu K-Marketin kutoseen. Nimet, repliikit ja tekstinauhat ovat keksittyjä. Muita
+    muistitiedon kokoontumispaikkoja (Komiahon Teboil, Purolan Kipsa, Heinisuon autogrilli, Kauppakadun Shell ja Esso,
+    Pohjolankadun Neste) ei ole, koska ne ovat kartan ulkopuolella tai paikkaa ei saatu varmistettua.
 - **Sammuminen Kajaanissa:** herätys mökillä ("Santtu haki Vaalan asemalta"). Junalippu raukeaa aina päivän vaihtuessa
   (sammuminen tai yöpyminen missä tahansa: `main.gd _juna_reset`), ja asemien junat palaavat satunnaisiksi.
 - **Hoikankankaan varuskunta (Kainuun prikaati, Prikaatintie 97; `retki_varuskunta.gd`, `assets/kajaani/varuskunta.json`):**

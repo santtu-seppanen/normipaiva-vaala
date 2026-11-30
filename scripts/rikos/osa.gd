@@ -23,6 +23,21 @@ func tick(_e: bool) -> void:
 	pass
 
 
+## Joka ruutu Kajaanissa (main.gd tila "in_kajaani"): e = E painettu.
+func tick_kajaani(_e: bool) -> void:
+	pass
+
+
+## Kajaanin kohteen E (kajaani.gd acted, main.gd _on_kajaani_acted): true = osa hoiti kohteen.
+func kajaani_acted(_kind: String) -> bool:
+	return false
+
+
+## Repun tavarat: [[kuvake, nimi], ...] (main.gd inventory_items).
+func tavarat() -> Array:
+	return []
+
+
 ## Tervehdys keskustelun alkuun; "" = ei omaa (seuraava osa tai pelin oma tervehdys).
 func hello(_who: String) -> String:
 	return ""

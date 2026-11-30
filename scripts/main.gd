@@ -357,9 +357,10 @@ const OPEN_HOURS := {
 	"linja_asema": Vector2(6 * 60, 23 * 60),  # Kajaanin linja-autoaseman odotushalli
 	"matkahuolto": Vector2(7 * 60, 19 * 60),  # Matkahuollon tiski odotushallissa
 	"manta": Vector2(9 * 60, 3 * 60),  # Mantan Grillin piste linja-autoasemalla (yöllä bussien ja baarien väki)
+	"kauppa30": Vector2(9 * 60, 21 * 60),  # Kauppakatu 30:n ruokakauppa Raatihuoneentorin laidalla (pilluralli, #16)
 }
 const OPEN_NAMES := {"kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "raahe": "Kapteenin Kulma", "lava": "Lavatanssit", "apteekki": "Apteekki", "urheilutalo": "Urheilutalon disko",
-	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli"}
+	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa"}
 const CLOSE_GRACE := 15.0
 var _closing_at := -1.0  # sulkemisvaroituksen kellonaika (sisällä), -1 = ei varoitettu
 var _closing_nag := 0.0
@@ -604,6 +605,8 @@ const TALKERS := {
 	"vahtimestari": ["Vahtimestari Reijo", Color(0.7, 0.75, 0.8)],
 	"pentti": ["Pentti", Color(1.0, 0.5, 0.35)],  # Pentin BangBus (#299, rikos/pentti.gd)
 	"helena": ["Helena", Color(1.0, 0.42, 0.5)],  # Vaalan asemalaiturilla illalla (rikos/helena.gd)
+	"pilluralli": ["Jarno ja porukka", Color(0.45, 0.9, 1.0)],  # Kajaanin pilluralli Raatihuoneentorin parkissa (#16)
+	"pk_kassa": ["Kassa", Color(0.6, 0.82, 1.0)],  # Kauppakatu 30:n kauppa (rikos/pilluralli.gd)
 	"kolmio_vaala": ["Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45)],
 	"isanta_kaisua": ["Kaisuan isäntä", Color(0.85, 0.75, 0.45)]}  # maatila (kaisua.gd talk_*), luku 7
 const TALK_HELLO := {
@@ -1002,6 +1005,10 @@ func _process(delta: float) -> void:
 				_hint.text = asema_int.hint
 			asema_int.set_board(_asema_board())
 		"in_kajaani":
+			if kajaani != null and not _item_menu.is_open() and not cutscene.busy:
+				var ek := Input.is_action_just_pressed("interact")
+				for r in rikos:
+					r.tick_kajaani(ek)
 			if not _item_menu.is_open() and kajaani != null and _hint.text == "":
 				_hint.text = kajaani.hint
 		"in_linja":
@@ -3324,6 +3331,10 @@ func _on_kajaani_acted(kind: String) -> void:
 		"linna":
 			tilat.first("kajaanin_linna", 0.3)
 			_show_message("Kajaanin linna. Sanotaan, että linnaa rakennettiin 1604 alkaen ja se räjäytettiin 1716. Messenius istui täällä vankina ja kirjoitti historiaa. Silta kulkee raunioiden yli.", 6.0)
+		_:
+			for r in rikos:
+				if r.kajaani_acted(kind):
+					return
 
 
 ## Kajaanin liikenteessä auto osui kovaa (traffic_car.gd hit): kaatuu, kipu ja viesti; ei kuolemaa kaupunkikadulla.
@@ -10746,7 +10757,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena"]  # helena: asemalaiturilta Uiton saunaan
+const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli"]  # helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -11961,6 +11972,9 @@ func inventory_items() -> Array:
 		out.append(it)
 	add.call("kalja", "Kalja", beers, "Jalan jaksaa kantaa %d, pyörän kyytiin mahtuu %d." % [CARRY_FOOT, CARRY_BIKE],
 		{"use": "kalja", "use_label": "juo yksi"})
+	for r in rikos:
+		for t: Array in r.tavarat():
+			add.call(t[0], t[1], 1, t[2] if t.size() > 2 else "")
 	if "matkaopas" in tilat.firsts:
 		add.call("matkaopas", "Matkaopas", 1, "Retkikohteet, hinnat ja kestot. %s avaa." % Settings.action_key("guide"))
 	if has_sausage:
@@ -12477,6 +12491,21 @@ func _maybe_screenshot() -> void:
 			await rikos_osa("pentti").testi("vaala")
 			if not saved_bb.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_bb)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"pilluralli":
+			# Kajaanin pilluralli (#16, rikos/pilluralli.gd testi): aikaikkuna, autot ja porukka parkissa, kierros kaduilla,
+			# kymppikassin haku, palkka, kyyti takapenkillä ja tallennus; kuvat. --pk=kuvat: vain asetelman kuvat.
+			var saved_pk := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			var pk_arg := ""
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--pk="):
+					pk_arg = a.substr(5)
+			await rikos_osa("pilluralli").testi(pk_arg)
+			if not saved_pk.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_pk)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
