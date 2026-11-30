@@ -9,6 +9,7 @@ const B := preload("res://scripts/build.gd")
 
 var out := "user://kajaani"
 var only := ""
+var vrt := ""  # --vrt=<json>: vertailukuvat [{"nimi", "kamera": [x, z, korkeus maasta], "kohde": [x, z, korkeus maasta], "fov"}]
 var cam: Camera3D
 var k: Node3D
 
@@ -17,6 +18,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--vain="):
 			only = a.trim_prefix("--vain=")
+		elif a.begins_with("--vrt="):
+			vrt = a.trim_prefix("--vrt=")
 		elif not a.begins_with("--"):
 			out = a
 	DirAccess.make_dir_recursive_absolute(out)
@@ -334,6 +337,15 @@ func _run() -> void:
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])
+	# Vertailukuvat esikuvien kamerapaikoilta (tiedosto --vrt): vain ne, ei muita kuvia.
+	if vrt != "":
+		for e: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(vrt)):
+			var kc: Array = e.kamera
+			var ko: Array = e.kohde
+			var gy := maxf(k.h(kc[0], kc[1]), k.water_y(kc[0], kc[1]))
+			await _shot(str(e.nimi), Vector3(kc[0], gy + float(kc[2]), kc[1]), Vector3(ko[0], k.h(ko[0], ko[1]) + float(ko[2]), ko[1]), float(e.get("fov", 55.0)))
+		get_tree().quit()
+		return
 	# Liikenne ja kävelijät: kaupunki käyntiin 6 s ennen katukuvia, sitten autoja ja ihmisiä pitää näkyä.
 	k.active = true
 	for i in 360:
