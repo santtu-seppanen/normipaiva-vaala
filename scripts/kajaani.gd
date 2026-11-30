@@ -6988,33 +6988,51 @@ func _build_teatteri_torni() -> void:
 	for q in pts:
 		cen += q
 	cen /= pts.size()
-	var tc := best + (cen - best).normalized() * 0.3  # kulmassa, puoliksi seinien ulkopuolella (kuva)
+	var tc := best + (cen - best).normalized() * 1.3  # viistetyn kulman päällä, ulkonee kummankin seinän yli (kuva)
+	# Torni kuvan mukaan (V-65): kahdeksankulmainen uloketorni viistetyn kulman yllä, ei maahan asti. Alapää päättyy
+	# alaspäin suippenevaan kartiokannakkeeseen noin 2/3 seinän korkeudella; alaosa paneeleina räystään yli, yläosassa
+	# kapea ikkuna joka tahkolla, ulkoneva räystäslista konsoleineen, kellomainen jyrkkä katto ja korkea ohut tanko.
 	var tower := Node3D.new()
 	tower.name = "Teatterin torni"
-	tower.position = Vector3(tc.x, gmean, tc.y)
+	tower.position = Vector3(tc.x, 0.0, tc.y)
 	add_child(tower)
-	var top := float(lk.korkeus) + 3.6
-	B.mesh(tower, B.cyl(1.75, 1.75, float(lk.sokkeli) + 0.4, 8), Vector3(0, (float(lk.sokkeli) - 0.4) / 2.0, 0), granite)
-	B.mesh(tower, B.cyl(1.6, 1.6, top - float(lk.sokkeli), 8), Vector3(0, (top + float(lk.sokkeli)) / 2.0, 0), wood)
-	for y: float in [float(lk.sokkeli) + 0.05, float(lk.korkeus) - 1.2, float(lk.korkeus), top - 0.15]:
-		B.mesh(tower, B.cyl(1.66, 1.66, 0.16, 8), Vector3(0, y, 0), olive)
+	var tr := 1.35  # rungon säde (leveys n. 2,7 m kuvan ikkunamitoista)
+	var y_bot := eave - 2.3  # rungon alareuna, kannakkeen yläpinta
+	var y_win := eave + 1.1  # ikkunakerroksen alareuna
+	var y_top := eave + 2.9  # rungon yläreuna, räystäslista
+	var roof_col := Color(0.62, 0.64, 0.65)
+	var tw := Color(0.6, 0.59, 0.52)  # laudoitus tummempana kuin julkisivu (yksivärinen materiaali vaalenee valossa)
+	B.mesh(tower, B.cyl(tr + 0.05, 0.08, 1.7, 8), Vector3(0, y_bot - 0.85, 0), tw)  # kartiokannake
+	B.mesh(tower, B.cyl(tr + 0.12, tr + 0.12, 0.16, 8), Vector3(0, y_bot, 0), olive)
+	B.mesh(tower, B.cyl(tr, tr, y_top - y_bot, 8), Vector3(0, (y_bot + y_top) / 2.0, 0), tw)
+	for y: float in [y_bot + 1.1, eave + 0.15, y_win, y_top - 0.1]:
+		B.mesh(tower, B.cyl(tr + 0.06, tr + 0.06, 0.14, 8), Vector3(0, y, 0), olive)
 	for k in 8:
-		var an := TAU * (k + 0.5) / 8.0
+		var an := TAU * (k + 0.5) / 8.0  # tahkon keskikohta
 		var dv := Vector3(sin(an), 0, cos(an))
-		var yw := float(lk.korkeus) + 1.6
-		var fr := B.mesh(tower, B.boxm(Vector3(0.62, 1.6, 0.05)), dv * 1.5 + Vector3(0, yw, 0), olive)
-		fr.rotation.y = an
-		var gl := B.mesh(tower, B.boxm(Vector3(0.44, 1.35, 0.05)), dv * 1.52 + Vector3(0, yw, 0), Color(0.12, 0.14, 0.17))
-		gl.rotation.y = an
-		var pil := B.mesh(tower, B.boxm(Vector3(0.14, top - float(lk.sokkeli), 0.05)), Vector3(sin(an + PI / 8.0), 0, cos(an + PI / 8.0)) * 1.55 + Vector3(0, (top + float(lk.sokkeli)) / 2.0, 0), olive)
-		pil.rotation.y = an + PI / 8.0
-	# Kaartuva katto: leveä matala räystäskartio ja jyrkkä kärkikartio, päällä korkea valkoinen tanko.
-	B.mesh(tower, B.cyl(1.25, 2.1, 0.7, 8), Vector3(0, top + 0.35, 0), Color(0.62, 0.64, 0.65))
-	B.mesh(tower, B.cyl(0.06, 1.25, 2.4, 8), Vector3(0, top + 1.9, 0), Color(0.62, 0.64, 0.65))
-	B.mesh(tower, B.cyl(0.025, 0.05, 6.0, 6), Vector3(0, top + 5.9, 0), Color(0.92, 0.92, 0.9))
-	var body := StaticBody3D.new()
-	body.add_child(B.box_shape(Vector3(3.2, top, 3.2), Vector3(0, top / 2.0, 0)))
-	tower.add_child(body)
+		var fr := tr * cos(PI / 8.0)  # tahkon etäisyys keskeltä
+		# Nurkkalauta tahkojen välissä koko rungon korkeudelta.
+		var ca := an + PI / 8.0
+		var nl := B.mesh(tower, B.boxm(Vector3(0.14, y_top - y_bot, 0.08)), Vector3(sin(ca), 0, cos(ca)) * (tr - 0.02) + Vector3(0, (y_bot + y_top) / 2.0, 0), olive)
+		nl.rotation.y = ca
+		# Alaosan paneeli (kehys) ja ikkuna yläosassa.
+		var pn := B.mesh(tower, B.boxm(Vector3(0.62, 0.9, 0.04)), dv * (fr + 0.02) + Vector3(0, eave - 0.6, 0), olive)
+		pn.rotation.y = an
+		var pi2 := B.mesh(tower, B.boxm(Vector3(0.5, 0.78, 0.04)), dv * (fr + 0.03) + Vector3(0, eave - 0.6, 0), tw)
+		pi2.rotation.y = an
+		var wc := (y_win + y_top) / 2.0
+		var wf := B.mesh(tower, B.boxm(Vector3(0.5, 1.3, 0.05)), dv * (fr + 0.02) + Vector3(0, wc, 0), Color(0.95, 0.95, 0.93))
+		wf.rotation.y = an
+		var wg := B.mesh(tower, B.boxm(Vector3(0.36, 1.15, 0.05)), dv * (fr + 0.04) + Vector3(0, wc, 0), Color(0.11, 0.13, 0.16))
+		wg.rotation.y = an
+		# Räystään konsoli nurkassa.
+		var br := B.mesh(tower, B.boxm(Vector3(0.12, 0.35, 0.4)), Vector3(sin(ca), 0, cos(ca)) * (tr + 0.15) + Vector3(0, y_top - 0.15, 0), olive)
+		br.rotation.y = ca
+	B.mesh(tower, B.cyl(tr + 0.45, tr + 0.3, 0.2, 8), Vector3(0, y_top + 0.1, 0), olive)  # räystäslista
+	# Kellomainen katto: leveä loiva alaosa ja jyrkkä yläosa, tanko.
+	B.mesh(tower, B.cyl(tr - 0.05, tr + 0.5, 0.45, 8), Vector3(0, y_top + 0.42, 0), roof_col)
+	B.mesh(tower, B.cyl(0.08, tr - 0.05, 2.4, 8), Vector3(0, y_top + 1.85, 0), roof_col)
+	B.mesh(tower, B.cyl(0.03, 0.06, 4.5, 6), Vector3(0, y_top + 5.2, 0), Color(0.92, 0.92, 0.9))
 
 
 func _build_hupari() -> void:
