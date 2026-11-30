@@ -274,7 +274,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     metallikasettitalo, lasinauha, punainen ANTTILA torin puolella ja A-logo katolla (90-luvun kyltin asu arvio).
   - Kauppakatu 21 (Aulanko 1939, hotelli-ravintola ja SOK Maakunnan liiketalo): valkoinen funkis.
   - Hotelli Kajanus, Koskikatu 3 (1986): beige tiili, 4 kerrosta.
-  - Kino Sisu Kansanpirtissä, Linnankatu 2 (1981–2003): okra rappaus, satulakatto. Kino Kalevala pääkirjastossa
+  - Kino Sisu Kansanpirtissä, Linnankatu 2 (elokuvateatteri 1981–2003 nimillä Bio Linna ja Kino Sisu, fi.wikipedia
+    Kainuun Kansanpirtti / Kainuun Sanomat 2019; kumpi nimi oli 90-luvulla, ei selvinnyt): okra rappaus, satulakatto. Kino Kalevala pääkirjastossa
     (1986–1998).
   - Pekka Heikkisen leipomo, Välikatu 7 (yritys 1913, talo 1940-luvun lopulta; paloi toukokuussa 2018, purettiin 2021;
     Yle 2018, 2021 ja 2025): palautettu omalle paikalleen. Pohja ja korkeus MML:n laserkeilauksesta 2016 ennen paloa
