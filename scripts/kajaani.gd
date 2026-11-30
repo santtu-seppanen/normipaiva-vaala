@@ -7129,20 +7129,21 @@ func _isot_kaaret(root: Node3D, bi: Dictionary, spec: Dictionary) -> void:
 		var R := 1.2
 		var y0: float = bi.y0
 		var rh := 1.6  # suoran osan korkeus: kaaren laki lähelle välipohjan listaa kuten kuvassa
-		var ys := y0 + 0.15 + rh  # jousiviiva: suoran osan yläreuna
+		var yb := maxf(y0, maxf(h(a.x, a.y), h(b.x, b.y)) + 0.6) + 0.1  # sokkelin yläpinta rinteessä (_build_details)
+		var ys := yb + rh  # jousiviiva: suoran osan yläreuna
 		for k in n:
 			var q := a + dir * (L * (k + 0.5) / n)
-			var p1 := q + out * 0.05
-			B.mesh(root, B.boxm(Vector3(2.0 * R + 0.8, ys - y0 + 0.05, 0.08)), Vector3(p1.x, (y0 - 0.05 + ys) / 2.0 + 0.0, p1.y), col, Vector3(0, yaw, 0))
+			var p1 := q + out * 0.17
+			B.mesh(root, B.boxm(Vector3(2.0 * R + 0.8, ys - yb + 0.05, 0.08)), Vector3(p1.x, (yb - 0.05 + ys) / 2.0, p1.y), col, Vector3(0, yaw, 0))
 			var d1 := B.mesh(root, B.cyl(R + 0.4, R + 0.4, 0.08, 28), Vector3(p1.x, ys, p1.y), col)
 			d1.basis = cb
-			var p2 := q + out * 0.1
+			var p2 := q + out * 0.22
 			var glass := Color(0.12, 0.16, 0.22)
 			B.mesh(root, B.boxm(Vector3(2.0 * R, rh, 0.06)), Vector3(p2.x, ys - rh / 2.0, p2.y), glass, Vector3(0, yaw, 0))
 			var d2 := B.mesh(root, B.cyl(R, R, 0.06, 28), Vector3(p2.x, ys, p2.y), glass)
 			d2.basis = cb
 			# Valkoiset puitteet: kehys, poikkipuu jousiviivalla ja kolme pystypuuta.
-			var p3 := q + out * 0.15
+			var p3 := q + out * 0.27
 			var white := Color(0.95, 0.95, 0.93)
 			B.mesh(root, B.boxm(Vector3(2.0 * R + 0.1, 0.1, 0.05)), Vector3(p3.x, ys, p3.y), white, Vector3(0, yaw, 0))
 			B.mesh(root, B.boxm(Vector3(2.0 * R + 0.3, 0.12, 0.25)), Vector3(p3.x, ys - rh - 0.05, p3.y) + ay * 0.05, white, Vector3(0, yaw, 0))
@@ -7156,9 +7157,9 @@ func _isot_kaaret(root: Node3D, bi: Dictionary, spec: Dictionary) -> void:
 			for j in 13:
 				var ang := PI * j / 12.0
 				# Paikka lasketaan kyltin omissa akseleissa, jotta kiertokulma ja paikka eivät peilaudu.
-				var yb := Basis(Vector3.UP, deg_to_rad(yaw))
-				var seg := B.mesh(root, B.boxm(Vector3(0.32, 0.08, 0.05)), Vector3(p3.x, ys, p3.y) + yb * (Vector3(cos(ang), sin(ang), 0) * (R - 0.04)), white)
-				seg.basis = yb * Basis(Vector3(0, 0, 1), ang + PI / 2.0)
+				var rb := Basis(Vector3.UP, deg_to_rad(yaw))
+				var seg := B.mesh(root, B.boxm(Vector3(0.32, 0.08, 0.05)), Vector3(p3.x, ys, p3.y) + rb * (Vector3(cos(ang), sin(ang), 0) * (R - 0.04)), white)
+				seg.basis = rb * Basis(Vector3(0, 0, 1), ang + PI / 2.0)
 
 
 ## "pyoreat": väri. Joka toisen ikkunavälin kohdalle alimpaan kerrokseen tumma pystypaneeli (pystyrimoin), jonka
