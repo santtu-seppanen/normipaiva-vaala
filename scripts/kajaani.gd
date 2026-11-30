@@ -210,7 +210,7 @@ const BUILDING_LOOKS := {
 	# kermanvaalea rappaus ja tummanruskeat paneelit, ruskeat puitteet.
 	# Ikkunaparien välissä tummat pystypaneelit pyöreine ikkunoineen ja ruskea tasakattoinen sisäänkäyntikatos.
 	825128390: {"col": Color(0.88, 0.84, 0.74), "kind": PLASTER, "levels": 2, "shop": false, "awn": -1, "frame": 1,
-		"pyoreat": Color(0.3, 0.25, 0.2), "katos": {"katu": "", "w": 8.0, "d": 4.0, "pylvaat": 2, "col": Color(0.5, 0.33, 0.24), "y": 3.0}},
+		"pyoreat": Color(0.3, 0.25, 0.2), "katos": {"katu": "", "w": 8.0, "d": 4.0, "pylvaat": 2, "col": Color(0.5, 0.33, 0.24), "y": 2.6}},
 	# Kajaanin keskuskoulu (1950), Väinämöisenkatu 28: Kajaanin_keskuskoulu.jpg (2020): kermanbeige 5-kerroksinen,
 	# terrakotanpunaiset puitteet.
 	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 5, "shop": false, "awn": -1, "frame": 1, "savupiippu": {"paikka": Vector2(-740.0, -684.0), "korkeus": 32.0}},
@@ -326,7 +326,7 @@ const FACADE_SIGNS := {
 			"koko": 0.26, "font": 50}],
 	# Hotelli Kajaani: keltainen kyltti vihreällä reunuksella sisäänkäynnin katoksen yllä (Hotel_Kajaani_..._Kajaani.jpg 2014).
 	825128390: [{"text": "Hotelli Kajaani", "bg": Color(0.96, 0.78, 0.12), "fg": Color(0.08, 0.08, 0.06), "reuna": Color(0.15, 0.5, 0.2),
-		"y": 4.4, "koko": 0.7, "font": 120}],
+		"y": 4.0, "koko": 0.7, "font": 120}],
 }
 const POI_SIGNS := {
 	"Hotel Kajanus": ["HOTELLI KAJANUS", Color(0.1, 0.2, 0.4), Color(1.0, 1.0, 1.0)],

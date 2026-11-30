@@ -496,8 +496,14 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Kainuun Sanomien talo (KAINUUN SANOMAT katolla torin puolella), Kauppakatu 9, 15, 21 ja 25, Wanha Kerho (taitekatto),
   Satamakatu 2 ja 2 C, Raatihuoneentorin matala liiketalo, Kalevankadun liiketalot ja Lönnrotinkatu 3, Hotelli Kajaani,
   keskuskoulu, Teppanan koulu ja Kaukametsä. Monikulmaisen pohjan aumakatto on lappeet räystäältä sisään ja tasainen
-  yläosa. Puuttuu: Ämmäkosken voimalan oma malli, padot ja tervakanava, kaupunginteatteri (samassa OSM-pohjassa kuin
-  kaupungintalo), Kuvakeskus Hynnisen kulmatalon pyöreät parvekkeet ja Kaukametsän musiikkiopisto (1998) pudottamatta.
+  yläosa. Puuttuu: Kaukametsän musiikkiopisto (1998) pudottamatta.
+- **Tunnistettavat yksityiskohdat (2026):** BUILDING_LOOKS-avaimista (`kajaani.gd _build_details`, `_details_extra`)
+  kuvien mukaan: sokkelin väri (Wanha Kerho harmaa graniitti, seminaari lohenpunainen), räystäs kattotuolien päineen,
+  alimman kerroksen kaari-ikkunat, pystynauhat ikkunasarakkeiden välissä, tumma liikekerros, nurkkapilasterit
+  (vanha lyseo, Sissilinna, Lähetyskoti), sisäänkäyntikatos pylväineen (seminaarin portiikki, Koskikara, Hotelli
+  Kajaani), koulun lämpökeskuksen punatiilipiippu (keskuskoulu), tumma nauha-ikkunavyö ja mustat kulmaparvekkeet
+  Raatihuoneentorin puolella (Radio Kajauksen talo), liput (Anttila) sekä Hotelli Kajaanin tummat pystypaneelit
+  pyöreine ikkunoineen joka toisessa ikkunavälissä.
 - **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
   J = asema, K = Kapteenin Kulma). Katuvalot ja kadunnimikyltit.
 - **Ihmiset ja liikenne:** 70 kävelijää jalkakäytävillä ja poluilla (keskustassa tiheämmin, osa pareittain, joukossa
