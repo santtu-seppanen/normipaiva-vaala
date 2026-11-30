@@ -111,6 +111,12 @@ SPLITS = {
     # harjakattoinen puutalo: Kauppakadun siipi (kulmasta s 0–42,5, syvyys 16,9 m) ja Pohjolankadun siipi (s 0–14,3,
     # syvyys 39,5 m); rajat OSM-solmujen kohdalla, ettei pohjaan jää porrastuksia (aumakatto). Loppu on tasakattoinen
     # kaupungintalo. s Pohjolankadun kulmasta Kauppakatua pitkin.
+    # Kajaanin lyseo (Urho Kekkosen katu 1 / Väinämöisenkatu 6): OSM-pohja on koko koulukortteli. Ilmakuvat 1974 ja
+    # 1987: koillissiipi on vanha lyseo (1925, aumakatto), muut siivet tasakattoisia laajennuksia. s solmusta
+    # 9723527906 (pohjoiskulma) solmuun 9723527897 koillisseinää pitkin, siiven syvyys 24 m.
+    1058190719: {"a": 9723527906, "b": 9723527897, "osat": [
+        {"id": -191, "name": "Kajaanin lyseo", "rect": [(-5.0, 95.0, -5.0, 24.0)]},
+    ]},
     571430612: {"a": 5491862882, "b": 5491862883, "osat": [
         {"id": -611, "name": "Kajaanin kaupunginteatteri", "rect": [(-5.0, 50.0, -5.0, 16.9), (-5.0, 14.3, 16.9, 39.5)]},
     ]},
