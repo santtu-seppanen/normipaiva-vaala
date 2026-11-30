@@ -191,13 +191,14 @@ const BUILDING_LOOKS := {
 		# Kulman lyhyt päätyseinä (Commons _01): umpinainen, alakerrassa kaksi isoa kaari-ikkunaa okrankeltaisin kaarin.
 		"sokkeli_col": Color(0.6, 0.58, 0.55), "umpiseina": [Vector2(-638.2, -950.3)],
 		"isot_kaaret": {"seina": Vector2(-638.2, -950.3), "n": 2, "col": Color(0.72, 0.55, 0.22)}},
-	# Satamakatu 2 (1910-l., sairaala-alue): Satamakatu_2_Kajaani_20210421.jpg (2021): lohenpunainen 3-kerroksinen rappaustalo
-	# graniittisokkelilla, valkoiset puitteet, jyrkkä harmaa aumakatto.
-	643051581: {"col": Color(0.88, 0.62, 0.55), "kind": PLASTER, "levels": 3, "flat": false, "hip": true, "korkeus": 12.0, "sokkeli": 1.2,
-		"rise": 4.5, "shop": false, "awn": -1, "frame": 0},
+	# Satamakatu 2 (1910-l., sairaala-alue): Satamakatu_2_Kajaani_20210421.jpg (2021): punatiilinen 3-kerroksinen talo
+	# korkealla vaaleanpunertavalla graniittisokkelilla, valkoiset puitteet, jyrkkä harmaa aumakatto, harjalla rivi piippuja.
+	643051581: {"col": Color(0.8, 0.45, 0.34), "kind": BRICK, "levels": 3, "flat": false, "hip": true, "korkeus": 13.0, "sokkeli": 1.9,
+		"rise": 4.5, "shop": false, "awn": -1, "frame": 0, "sokkeli_col": Color(0.72, 0.64, 0.6), "harjapiiput": 5},
 	# Satamakatu 2 C (1910-l.): Satamakatu_2_C_Kajaani_20210421.jpg (2021): valkoinen 2-kerroksinen, harmaa aumakatto.
+	# Takalappeelta nouseva korkea punatiilipiippu (kuvassa harjaa n. 3 m ylempänä).
 	643051579: {"col": Color(0.94, 0.93, 0.89), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "korkeus": 7.0, "rise": 4.0,
-		"lape": 4.5, "shop": false, "awn": -1, "frame": 0},
+		"lape": 4.5, "shop": false, "awn": -1, "frame": 0, "savupiippu": {"paikka": Vector2(-928.0, -1098.0), "korkeus": 14.5, "leveys": 0.9}},
 	# Raatihuoneentorin koillislaidan matala liiketalo (Kauppakatu 21:n ja Linnankadun välissä): Raatihuoneentori_in_Kajaani.jpg
 	# (2014): valkoinen 2-kerroksinen, loiva harmaa aumakatto, ruskeapuitteiset nauhaikkunat; markiisit ja terassi 2000-l.
 	232773030: {"col": Color(0.93, 0.91, 0.87), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "shop": true, "awn": -1, "frame": 1},
@@ -6943,7 +6944,7 @@ func _build_details() -> void:
 	for id: int in _bld_info:
 		var lk: Dictionary = BUILDING_LOOKS.get(id, {})
 		if not (lk.has("sokkeli_col") or lk.has("raystas") or lk.has("kaaret") or lk.has("pystynauhat") or lk.has("liikekerros")
-				or lk.has("pilasterit") or lk.has("katos") or lk.has("savupiippu") or lk.has("nauhavyo") or lk.has("kulmaparvekkeet") or lk.has("pyoreat") or lk.has("isot_kaaret") or lk.has("paaty")):
+				or lk.has("pilasterit") or lk.has("katos") or lk.has("savupiippu") or lk.has("nauhavyo") or lk.has("kulmaparvekkeet") or lk.has("pyoreat") or lk.has("isot_kaaret") or lk.has("paaty") or lk.has("harjapiiput")):
 			continue
 		_details_extra(root, id, lk, _bld_info[id])
 		var bi: Dictionary = _bld_info[id]
@@ -7068,8 +7069,26 @@ func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> vo
 		var q: Vector2 = sp.paikka
 		var gy2 := h(q.x, q.y)
 		var hh := float(sp.get("korkeus", 25.0))
-		B.mesh(root, B.boxm(Vector3(1.8, hh, 1.8)), Vector3(q.x, gy2 + hh / 2.0, q.y), Color(0.52, 0.27, 0.2))
-		B.mesh(root, B.boxm(Vector3(2.0, 0.4, 2.0)), Vector3(q.x, gy2 + hh - 0.2, q.y), Color(0.42, 0.22, 0.17))
+		var sw := float(sp.get("leveys", 1.8))
+		B.mesh(root, B.boxm(Vector3(sw, hh, sw)), Vector3(q.x, gy2 + hh / 2.0, q.y), Color(0.52, 0.27, 0.2))
+		B.mesh(root, B.boxm(Vector3(sw + 0.2, 0.4, sw + 0.2)), Vector3(q.x, gy2 + hh - 0.2, q.y), Color(0.42, 0.22, 0.17))
+	if lk.has("harjapiiput"):
+		# Pisimmän sivun suuntainen harja talon keskellä räystään + rise korkeudella; piiput tasavälein harjan
+		# keskiosalle (aumakatossa harja on lyhyempi kuin talo).
+		var li := 0
+		var ll := 0.0
+		for i in pts.size():
+			var dl := pts[i].distance_to(pts[(i + 1) % pts.size()])
+			if dl > ll:
+				ll = dl
+				li = i
+		var dd := (pts[(li + 1) % pts.size()] - pts[li]) / ll
+		var np := int(lk.harjapiiput)
+		var ridge := top + float(lk.get("rise", 3.0))
+		for k in np:
+			var q := cen + dd * ((k - (np - 1) / 2.0) * ll * 0.5 / maxf(np - 1, 1))
+			B.mesh(root, B.boxm(Vector3(0.7, 2.6, 0.9)), Vector3(q.x, ridge - 0.4, q.y), Color(0.3, 0.3, 0.31))
+			B.mesh(root, B.boxm(Vector3(0.85, 0.12, 1.05)), Vector3(q.x, ridge + 0.9, q.y), Color(0.25, 0.25, 0.26))
 	if lk.has("pyoreat"):
 		_pyoreat(root, bi, lk.pyoreat)
 	if lk.has("isot_kaaret"):

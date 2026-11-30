@@ -506,6 +506,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   pyöreine ikkunoineen joka toisessa ikkunavälissä, Wanha Kerhon päätyseinän kaksi isoa kaari-ikkunaa okrankeltaisin
   kaarin (seinä muuten umpinainen, `umpiseina`, `isot_kaaret`), pääkirjaston punaiset ikkunapuitteet sekä Lähetyskodin
   kaari-ikkunat punaruskein kehyksin, ohuet valkoiset nurkkalaudat, risti harjalla, päätyikkuna ja piippu (`paaty`).
+  Satamakatu 2 punatiilisenä korkealla graniittisokkelilla ja harjan piippurivein (`harjapiiput`) ja Satamakatu 2 C:n
+  korkea punatiilipiippu.
 - **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
   J = asema, K = Kapteenin Kulma). Katuvalot ja kadunnimikyltit.
 - **Ihmiset ja liikenne:** 70 kävelijää jalkakäytävillä ja poluilla (keskustassa tiheämmin, osa pareittain, joukossa
