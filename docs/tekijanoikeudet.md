@@ -44,6 +44,12 @@
   korkeudet Maanmittauslaitoksen laserkeilauksesta (CC BY 4.0, Terratec Vaala kesä 2022, harvennettu, ruutu R4334E3;
   Kapsin peilistä; repossa vain mitat koodissa). Ulkoasu mallinnettu Ylen kuvan (yle.fi/a/3-7440522, 2014) ja
   käyttäjän toimittaman kuvan mukaan; kuvia ei ole repossa.
+- Vaalan kylänraitti ja julkiset talot (`scripts/vaala_raitti.gd`, `scripts/vaala_talot.gd`, urheilutalo `vaala.gd`):
+  pohjat © OpenStreetMap-tekijät (ODbL), korkeudet ja OSM:stä puuttuvat pohjat (K-Rauta) MML:n laserkeilauksesta 2022
+  (CC BY 4.0, ruutu R4334E3). Ulkoasu mallinnettu kuvien mukaan: Commons Vaala_municipality.JPG (SeppVei 2008, PD),
+  Vaalantie_3/4/19 ja Kolehmaisentie_1 (2019), Vaala_engine_shed_20210421_04.jpg, Vaala_church.JPG; Muhoksen seurakunnan
+  kirkkosivu; Ylen kuvat (2012, 2014); käyttäjän toimittamat kuvat (matkustajakoti, urheilutalo, koulut,
+  terveyskeskus). Kuvia ei ole repossa.
 - Vaalan patsaat (`scripts/vaala_patsaat.gd`, `mokki.gd _build_rosvo`): paikat Wikidatasta (CC0; Laskumies Q136758712)
   ja OpenStreetMapista (ODbL; kääntöpöytä 474340797, raide 692940279, kunnanvirasto 225699563), ulkoasu mallinnettu
   kuvien mukaan: Wikipedian Laskumies_1_AB.JPG (käyttäjä AB 2022, sitaattikuva, veistos © Tauno Seppänen) ja

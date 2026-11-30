@@ -13792,6 +13792,55 @@ func _maybe_screenshot() -> void:
 					var tt: Vector3 = pt.turntable
 					await pshot.call(kv, "_tk3_kaantopoyta", tt + Vector3(f.x, 0, f.y) * 16.0 + Vector3(-f.y, 0, f.x) * 6.0 + Vector3(0, 6.0, 0), tt)
 			get_tree().quit()
+		"vaalan_talot":
+			# Julkiset rakennukset (vaala_talot.gd) esikuvien suunnista: kirkko (Commons Vaala_church.JPG ja ilmakuva), terveyskeskus,
+			# Alatalo, yläaste, vesitorni ja urheilutalo. Paikat talojen kehyksissä (O + ax·u + ay·v).
+			clock_min = 12.0 * 60.0
+			_start_mopo()
+			var tv2: Node3D = mopo_trip.vaala
+			mopo_trip.set_world("vaala")
+			mopo_trip.mopo.position = tv2.kmarket_door + Vector3(0, 0.6, 0)
+			for i in 10:
+				await get_tree().process_frame
+			var TT: GDScript = load("res://scripts/vaala_talot.gd")
+			var tcam := Camera3D.new()
+			tcam.far = 3000.0
+			tcam.fov = 55.0
+			add_child(tcam)
+			var fp := func(o: Vector2, ax: Vector2, u: float, v: float, up: float) -> Vector3:
+				var w: Vector2 = o + ax * u + Vector2(-ax.y, ax.x) * v
+				return tv2.to_global(Vector3(w.x, tv2.h(w.x, w.y) + up, w.y))
+			var ko: Vector2 = TT.KIRKKO_O
+			var ka: Vector2 = TT.KIRKKO_AX
+			var ao: Vector2 = TT.ALATALO_O
+			var aa: Vector2 = TT.ALATALO_AX
+			var to := Vector2(7774.2, -6050.5)
+			var ta := Vector2(1.0, 0.0)
+			var ut: Dictionary = tv2.data.get("urheilutalo", {})
+			var uc := Vector2(ut.c[0], ut.c[1]) if not ut.is_empty() else Vector2.ZERO
+			var uf := Vector2(ut.face[0], ut.face[1]).normalized() if not ut.is_empty() else Vector2(0, 1)
+			var shots2: Array = [
+				["_kirkko", fp.call(ko, ka, 24.0, -34.0, 1.7), fp.call(ko, ka, 16.0, 6.0, 5.0)],
+				["_kirkko_ilmasta", fp.call(ko, ka, 75.0, -30.0, 38.0), fp.call(ko, ka, 30.0, 12.0, 0.0)],
+				["_kellotorni", fp.call(ko, ka, 2.0, -15.0, 1.7), fp.call(ko, ka, 9.0, -2.0, 7.0)],
+				["_terveyskeskus", fp.call(Vector2(tv2.terveys_door.x, tv2.terveys_door.z), tv2.terveys_out, 20.0, -7.0, 1.7), fp.call(Vector2(tv2.terveys_door.x, tv2.terveys_door.z), tv2.terveys_out, 0.0, 0.0, 2.6)],
+				["_alatalo", fp.call(ao, aa, 44.0, 62.0, 1.7), fp.call(ao, aa, 40.0, 30.0, 6.0)],
+				["_alatalo_vino", fp.call(ao, aa, 75.0, 55.0, 3.0), fp.call(ao, aa, 35.0, 26.0, 6.0)],
+				["_ylaaste", tv2.to_global(Vector3(8128.0, tv2.h(8128.0, -6208.0) + 2.0, -6208.0)), tv2.to_global(Vector3(8157.0, tv2.h(8157.0, -6236.0) + 4.0, -6236.0))],
+				["_vesitorni", tv2.to_global(Vector3(8050.0, tv2.h(8050.0, -5826.0) + 1.7, -5826.0)), tv2.to_global(Vector3(8068.0, tv2.h(8068.0, -5806.0) + 8.0, -5806.0))],
+				["_vaalantie3", fp.call(Vector2(7830.4, -5774.4), Vector2(0.9066, -0.4219), 26.0, 38.0, 1.7), fp.call(Vector2(7830.4, -5774.4), Vector2(0.9066, -0.4219), 21.0, 6.0, 4.0)],
+				["_krauta", fp.call(Vector2(7800.0, -5730.0), Vector2(0.897, -0.441), 34.0, -6.0, 1.7), fp.call(Vector2(7800.0, -5730.0), Vector2(0.897, -0.441), 30.0, 30.0, 3.5)],
+				["_urheilutalo", tv2.to_global(Vector3(uc.x + uf.x * 40.0 + uf.y * 18.0, tv2.h(uc.x + uf.x * 40.0, uc.y + uf.y * 40.0) + 1.7, uc.y + uf.y * 40.0 - uf.x * 18.0)), tv2.to_global(Vector3(uc.x, tv2.h(uc.x, uc.y) + 5.0, uc.y))],
+			]
+			print("TALOT kirkon ovi %s, terveyskeskus %s, urheilutalo %s" % [tv2.kirkko_door, tv2.terveys_door, uc])
+			for sh2: Array in shots2:
+				tcam.look_at_from_position(sh2[1], sh2[2], Vector3.UP)
+				tcam.current = true
+				for i in 6:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", sh2[0] + ".png"))
+			get_tree().quit()
 		"vaalan_kunnantalo":
 			# Vanha kunnantalo (vaala_kunnantalo.gd): kuvat esikuvien suunnista (käyttäjän kuva edestä oikealta, Ylen kuva
 			# sisäänkäynnistä), sivuilta, takaa ja ylhäältä. Paikat talon kehyksessä (x julkisivun suunta, z tieltä pois).
@@ -13813,6 +13862,8 @@ func _maybe_screenshot() -> void:
 			print("KUNNANTALO ovi %s" % tv.kunnantalo_door)
 			for vw: Array in [["_kuva", [-34.0, -26.0, 1.7], [14.0, 8.0, 7.0]], ["_edesta", [8.0, -42.0, 1.7], [20.0, 6.0, 7.0]], ["_yle", [15.0, -15.0, 1.6], [7.0, 2.0, 4.5]],
 					["_laskumies", [23.0, -11.0, 1.6], [42.0, -12.0, 2.0]],
+					["_raitti", [100.0, -20.5, 1.6], [10.0, -32.0, 3.0]], ["_kelkka", [80.0, -38.0, 1.5], [76.0, -10.0, 3.5]], ["_pohjoinen", [45.0, -22.0, 1.7], [45.0, -56.0, 3.5]],
+					["_matkustajakoti", [55.0, -2.0, 2.0], [78.0, -5.0, 4.0]],
 					["_vasen", [52.0, -30.0, 4.0], [22.0, 8.0, 6.0]], ["_oikea", [-30.0, 4.0, 4.0], [10.0, 18.0, 8.0]],
 					["_takaa", [20.0, 70.0, 8.0], [20.0, 15.0, 7.0]], ["_ylhaalta", [22.0, 12.0, 110.0], [22.0, 13.0, 0.0]],
 					["_tielta", [34.0, -30.0, 1.6], [24.0, 4.0, 5.0]]]:

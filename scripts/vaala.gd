@@ -31,6 +31,8 @@ const Janttu := preload("res://scripts/janttu.gd")
 const VaalaKirkko := preload("res://scripts/vaala_kirkko.gd")
 const Patsaat := preload("res://scripts/vaala_patsaat.gd")
 const Kunnantalo := preload("res://scripts/vaala_kunnantalo.gd")
+const Raitti := preload("res://scripts/vaala_raitti.gd")
+const Talot := preload("res://scripts/vaala_talot.gd")
 const Muskelivene := preload("res://scripts/muskelivene.gd")
 const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
@@ -1362,7 +1364,7 @@ func real_s(i: int) -> float:
 func _build_steps() -> Array:
 	var steps := _all_build_steps()
 	if alue == "neittava":
-		var skip := [_build_underpass, _tori_prep, _build_tori, _build_kunnantalo, _build_patsaat, _build_kirkko, _build_apteekki,
+		var skip := [_build_underpass, _tori_prep, _build_tori, _build_kunnantalo, _build_raitti, _build_talot, _build_patsaat, _build_kirkko, _build_apteekki,
 			_build_urheilutalo, _build_station, _build_poliisi, _build_atm, _build_kmarket_yard, _build_lava, _build_satama,
 			_build_uitto, _build_lava_pier, _build_lava_grounds, _build_lamps, _build_street_details]
 		return steps.filter(func(st: Array) -> bool: return not skip.has(st[1]))
@@ -1377,7 +1379,7 @@ func _build_steps() -> Array:
 func _all_build_steps() -> Array:
 	return [["Maasto", _plan_north], ["Maasto", _build_terrain], ["Horisontti", _build_far], ["Tiet", _build_road],
 		["Sillat", _build_bridges], ["Sivutiet", _build_side_roads], ["Alikulku", _build_underpass], ["Tori", _tori_prep],
-		["Talot", _build_buildings], ["Parkit", _build_parkings], ["Tori", _build_tori], ["Kunnantalo", _build_kunnantalo], ["Patsaat", _build_patsaat],
+		["Talot", _build_buildings], ["Parkit", _build_parkings], ["Tori", _build_tori], ["Kunnantalo", _build_kunnantalo], ["Kylänraitti", _build_raitti], ["Julkiset talot", _build_talot], ["Patsaat", _build_patsaat],
 		["Kirkko", _build_kirkko], ["Apteekki", _build_apteekki], ["Urheilutalo", _build_urheilutalo], ["Asema", _build_station], ["Poliisi", _build_poliisi],
 		["Kyltit", _build_signs], ["Puut", _build_trees], ["Katuvalot", _build_lamps], ["Kadun varusteet", _build_street_details],
 		["Pankkiautomaatti", _build_atm], ["K-Market", _build_kmarket_yard], ["Lava", _build_lava], ["Satama", _build_satama],
@@ -4035,6 +4037,10 @@ func _build_buildings() -> void:
 			continue  # asemarakennus omalla mallillaan (_build_station)
 		if id == VETURITALLI_ID:
 			continue  # Veturitalli omalla mallillaan (_build_veturitalli)
+		if yksi and id in Raitti.IDS:
+			continue  # kylänraitin liiketalot kuvan mukaan (_build_raitti, vaala_raitti.gd)
+		if yksi and id in Talot.IDS:
+			continue  # terveyskeskus ja Alatalo omilla malleillaan, vuoden 2012 koulu ei 90-luvulla (vaala_talot.gd)
 		if bd.kind == "shed" and _on_side_road(pts, path_grid):
 			continue  # OSM:n vaja polun tai pihatien päällä (kartat eivät täsmää): tie jää ajettavaksi
 
@@ -5558,6 +5564,25 @@ func _build_kunnantalo() -> void:
 		_bld_polys.append(poly)
 
 
+## Kylänraitti (vaala_raitti.gd): matkustajakoti, Osuuspankki, posti ja liiketalo kuvien mukaan.
+var terveys_door := Vector3.ZERO  # terveyskeskuksen pääovi (maan tasolla)
+var terveys_out := Vector2(1, 0)  # oven ulkonormaali
+
+
+func _build_talot() -> void:
+	if not yksi:
+		return
+	for poly: PackedVector2Array in Talot.build(self):
+		_bld_polys.append(poly)
+
+
+func _build_raitti() -> void:
+	if not yksi:
+		return
+	for poly: PackedVector2Array in Raitti.build(self):
+		_bld_polys.append(poly)
+
+
 ## Patsaat ja muistomerkit (vaala_patsaat.gd): Laskumies ja Tk3 1112 kääntöpöytineen. Luettelo testeille.
 var patsaat: Array = []
 
@@ -5587,7 +5612,7 @@ var kirkko_door := Vector3.ZERO  # pääoven edusta
 func _build_kirkko() -> void:
 	var kd = data.get("keskusta", {}).get("kirkko")
 	if kd != null:
-		kirkko_door = VaalaKirkko.build(self, kd)
+		kirkko_door = Talot.kirkko(self) if yksi else VaalaKirkko.build(self, kd)
 
 
 ## Apteekki Satamantien varressa radan alikulun jälkeen oikealla (tie.json keskusta.apteekki; tools/vaala_apteekki.py):
@@ -5762,8 +5787,8 @@ func _hip_roof(c: Vector2, f: Vector2, ax: Vector2, bl: float, bd: float, y0: fl
 ## iso vaalea saliosa (sisäliikuntasali, katolla ikkunakaista) ja matalampi sisäänkäyntisiipi, jonka lasiovet ovat katoksen alla.
 ## Julkisivun suunta f on kohti lähintä tietä; paikallinen +u = katsojasta vasemmalle, +v = tielle päin. Ovi (id "urheilutalo")
 ## vie diskoon (urheilutalo_interior.gd) iltaisin. Pihalla iltaisin teinejä (urheilutalo_yard, main.gd näyttää vain ilta-aikaan).
-## HUOM: rakennuksen todellista ulkoasua ei saatu netistä (kunnan sivuilla ei kuvia): väritys ja muoto ovat tyypillinen 70-luvun
-## urheilutalo (vaalea rapattu salirunko, ruskea puuverhous sisäänkäynnissä).
+## Ulkoasu käyttäjän kuvista (parkista ja talvella) ja muoto MML:n laserkeilauksesta 2022: korkea beige peltisali loivalla
+## harjakatolla, matala etuosa ja itäsiipi punaisin räystäslistoin, punapilarinen katos.
 var urheilutalo_yard: Node3D
 var urheilutalo_door := Vector3.INF
 var urheilutalo_lights: Array[OmniLight3D] = []
@@ -5794,26 +5819,42 @@ func _build_urheilutalo() -> void:
 	var ground := func(u: float, v: float, up: float) -> Vector3:
 		var q := c + ax * u + f * v
 		return Vector3(q.x, h(q.x, q.y) + up, q.y)
-	var wall := Color(0.87, 0.83, 0.69)       # rapattu seinä: lämmin vaalea
-	var wood := Color(0.42, 0.27, 0.15)       # ruskea puuverhous
+	# Muoto laserista (MML 2022) ja kuvista (käyttäjän kuvat parkista ja talvella): korkea sali (u −7…19, v −11,4…6,6,
+	# räystäs 8,6, loiva harjakatto 10,8 m), matala etuosa sisäänkäynteineen (v 6,6…front, 6,2 m) ja matala itäsiipi
+	# (u −21…−7, 4,4 m). Seinät beigeä profiilipeltiä, punaiset räystäslistat, salin päädyssä korkea lasinauha.
+	var wall := Color(0.9, 0.86, 0.7)          # beige profiilipelti
+	var red := Color(0.6, 0.16, 0.12)          # räystäslistat ja katoksen pilarit
 	var dark := Color(0.22, 0.23, 0.26)
 	var glass := Color(0.55, 0.7, 0.76)
-	var hall_d := bd * 0.62                   # saliosa takana, sisäänkäyntisiipi edessä
-	var wing_d := bd - hall_d
-	var hall_v := -bd / 2.0 + hall_d / 2.0
-	var wing_v := bd / 2.0 - wing_d / 2.0
 	var front := bd / 2.0
-	var hall_h := 8.4
-	var wing_h := 4.6
-	# Runko: saliosa, sisäänkäyntisiipi, sokkelit ja kattoreunukset.
-	B.mesh(self, B.boxm(Vector3(bl, hall_h, hall_d)), at.call(0, hall_v, hall_h / 2.0), wall, rot)
-	B.mesh(self, B.boxm(Vector3(bl + 0.1, 0.7, hall_d + 0.1)), at.call(0, hall_v, 0.35), Color(0.4, 0.4, 0.42), rot)
-	B.mesh(self, B.boxm(Vector3(bl + 0.6, 0.4, hall_d + 0.6)), at.call(0, hall_v, hall_h + 0.2), dark, rot)
-	B.mesh(self, B.boxm(Vector3(bl, wing_h, wing_d)), at.call(0, wing_v, wing_h / 2.0), wall, rot)
-	B.mesh(self, B.boxm(Vector3(bl + 0.1, 0.7, wing_d + 0.1)), at.call(0, wing_v, 0.35), Color(0.4, 0.4, 0.42), rot)
-	B.mesh(self, B.boxm(Vector3(bl + 0.6, 0.35, wing_d + 0.6)), at.call(0, wing_v, wing_h + 0.17), dark, rot)
-	# Puuverhoiluraita sisäänkäyntisiiven seinissä ja ikkunakaista salin sivuilla (valaistu: sali on illalla täynnä valoa).
-	B.mesh(self, B.boxm(Vector3(bl + 0.08, 1.5, wing_d + 0.08)), at.call(0, wing_v, 3.2), wood, rot)
+	var hall_u := 6.0
+	var hall_l := 26.0
+	var hall_v := -2.4
+	var hall_d := 18.0
+	var hall_h := 8.6
+	var wing_h := 4.4
+	var low_h := 6.2
+	var parts := [[hall_u, hall_l, hall_v, hall_d, hall_h], [hall_u, hall_l, (6.6 + front) / 2.0, front - 6.6, low_h],
+		[-14.0, 14.0, 0.1, 19.0, wing_h]]
+	for p in parts:
+		B.mesh(self, B.boxm(Vector3(p[1], p[4], p[3])), at.call(p[0], p[2], p[4] / 2.0), wall, rot)
+		B.mesh(self, B.boxm(Vector3(p[1] + 0.1, 0.6, p[3] + 0.1)), at.call(p[0], p[2], 0.3), Color(0.42, 0.42, 0.44), rot)
+		B.mesh(self, B.boxm(Vector3(p[1] + 0.5, 0.35, p[3] + 0.5)), at.call(p[0], p[2], p[4] + 0.12), red, rot)
+	# Salin loiva harjakatto (harja u-suunnassa), päätykolmiot ja punaiset otsalaudat.
+	var rise := 10.8 - hall_h
+	var half := hall_d / 2.0 + 0.4
+	var slope := sqrt(half * half + rise * rise)
+	var ang := atan2(rise, half)
+	for sd in [-1.0, 1.0]:
+		var r := B.mesh(self, B.boxm(Vector3(hall_l + 0.8, 0.16, slope)), at.call(hall_u, hall_v + sd * half / 2.0, hall_h + rise / 2.0 + 0.2), Color(0.3, 0.3, 0.32))
+		r.rotation = Vector3(-sd * ang, yaw, 0)
+		r.rotation_order = EULER_ORDER_YXZ
+	for su in [-1.0, 1.0]:
+		var gp := PrismMesh.new()
+		gp.size = Vector3(hall_d, rise, 0.2)
+		var gm := B.mesh(self, gp, at.call(hall_u + su * hall_l / 2.0, hall_v, hall_h + rise / 2.0), wall)
+		gm.rotation.y = yaw + PI / 2.0
+	# Salin länsipäädyn korkea lasinauha (pystysuora) ja pitkän sivun ikkunarivi; ikkunat hehkuvat illalla.
 	var win_glow := StandardMaterial3D.new()
 	win_glow.albedo_color = Color(0.2, 0.27, 0.33)
 	win_glow.metallic = 0.3
@@ -5822,11 +5863,27 @@ func _build_urheilutalo() -> void:
 	win_glow.emission = Color(1.0, 0.78, 0.45)
 	win_glow.emission_energy_multiplier = 0.0
 	urheilutalo_win = win_glow
-	for sx in [-1.0, 1.0]:
-		var mi := B.mesh(self, B.boxm(Vector3(0.12, 1.3, hall_d * 0.78)), at.call(sx * (bl / 2.0 + 0.02), hall_v, 6.6), glass, rot)
-		mi.material_override = win_glow
-	var back_win := B.mesh(self, B.boxm(Vector3(bl * 0.7, 1.3, 0.12)), at.call(0, -bd / 2.0 - 0.02, 6.6), glass, rot)
+	var tall := B.mesh(self, B.boxm(Vector3(0.12, 6.0, 2.2)), at.call(hall_u + hall_l / 2.0 + 0.03, hall_v + 3.0, 4.6), glass, rot)
+	tall.material_override = win_glow
+	for k in 3:
+		B.mesh(self, B.boxm(Vector3(0.14, 0.08, 2.3)), at.call(hall_u + hall_l / 2.0 + 0.05, hall_v + 3.0, 2.6 + k * 2.0), dark, rot)
+	var back_win := B.mesh(self, B.boxm(Vector3(hall_l * 0.7, 1.2, 0.12)), at.call(hall_u, hall_v - hall_d / 2.0 - 0.02, 6.8), glass, rot)
 	back_win.material_override = win_glow
+	# Itäsiiven ikkunarivi (punaiset karmit) ja seinätikkaat salin seinällä.
+	for k in 4:
+		var wu := -19.5 + k * 3.2
+		B.mesh(self, B.boxm(Vector3(2.4, 1.2, 0.1)), at.call(wu, 9.65, 2.4), red, rot)
+		B.mesh(self, B.boxm(Vector3(2.2, 1.0, 0.12)), at.call(wu, 9.66, 2.4), glass, rot).material_override = win_glow
+	for k in 2:
+		var lu := -5.6 + k * 9.0
+		for sx in [-0.25, 0.25]:
+			B.mesh(self, B.boxm(Vector3(0.05, hall_h - low_h + 2.0, 0.05)), at.call(lu + sx, hall_v + hall_d / 2.0 + 0.15, low_h + (hall_h - low_h + 2.0) / 2.0 - 0.6), Color(0.6, 0.6, 0.62), rot)
+		for r2 in 7:
+			B.mesh(self, B.boxm(Vector3(0.5, 0.04, 0.04)), at.call(lu, hall_v + hall_d / 2.0 + 0.15, low_h + r2 * 0.4), Color(0.6, 0.6, 0.62), rot)
+	# Katos sisäänkäyntien edessä punaisin pilarein (kuvissa).
+	B.mesh(self, B.boxm(Vector3(16.0, 0.25, 2.4)), at.call(6.0, front + 1.2, 3.2), red, rot)
+	for k in 5:
+		B.mesh(self, B.boxm(Vector3(0.14, 3.1, 0.14)), at.call(-1.5 + k * 3.75, front + 2.3, 1.55), red, rot)
 	# Julkisivu: lasiovet katoksen alla ja kaksi ikkunaa kummallakin puolella, tummat karmit.
 	B.mesh(self, B.boxm(Vector3(3.6, 3.0, 0.1)), at.call(0, front + 0.03, 1.55), dark, rot)
 	B.mesh(self, B.boxm(Vector3(3.3, 2.8, 0.11)), at.call(0, front + 0.04, 1.5), glass, rot).material_override = win_glow
@@ -5838,13 +5895,10 @@ func _build_urheilutalo() -> void:
 				continue
 			B.mesh(self, B.boxm(Vector3(2.7, 1.7, 0.1)), at.call(wx, front + 0.03, 2.5), dark, rot)
 			B.mesh(self, B.boxm(Vector3(2.5, 1.5, 0.11)), at.call(wx, front + 0.04, 2.5), glass, rot).material_override = win_glow
-	B.mesh(self, B.boxm(Vector3(7.0, 0.22, 2.6)), at.call(0, front + 1.2, 3.35), Color(0.55, 0.55, 0.56), rot)  # katos
-	for pu in [-3.2, 3.2]:
-		B.mesh(self, B.cyl(0.11, 0.11, 3.3, 8), at.call(pu, front + 2.3, 1.65), Color(0.45, 0.45, 0.47))
 	B.mesh(self, B.boxm(Vector3(4.6, 0.12, 2.0)), at.call(0, front + 1.0, 0.06), Color(0.6, 0.6, 0.6), rot)  # kynnys
 	# Kyltit: VAALAN URHEILUTALO salin etuseinällä, VAALAN KARHU ry ovella ja diskojuliste oven vieressä.
 	var plate := B.sign_plate(self, "VAALAN URHEILUTALO", Color(0.62, 0.1, 0.1), Color(1, 0.97, 0.9), 0.9, 110, Color(0.95, 0.9, 0.8), "Helvetica Neue")
-	plate.position = at.call(0, -bd / 2.0 + hall_d + 0.06, 6.9)
+	plate.position = at.call(hall_u, hall_v + hall_d / 2.0 + 0.06, 7.6)
 	plate.rotation.y = yaw
 	var club := B.sign_plate(self, "VAALAN KARHU ry", Color(0.1, 0.25, 0.5), Color.WHITE, 0.4, 56, Color(0.95, 0.95, 0.95), "Helvetica Neue")
 	club.position = at.call(0, front + 0.06, 3.95)
@@ -5855,9 +5909,9 @@ func _build_urheilutalo() -> void:
 	# Törmäys: saliosa ja sisäänkäyntisiipi.
 	var body := StaticBody3D.new()
 	add_child(body)
-	for part in [[hall_v, hall_d, hall_h], [wing_v, wing_d, wing_h]]:
-		var cs := B.box_shape(Vector3(bl, part[2], part[1]), Vector3.ZERO)
-		cs.transform = Transform3D(Basis(Vector3.UP, yaw), at.call(0, part[0], part[2] / 2.0))
+	for p in parts:
+		var cs := B.box_shape(Vector3(p[1], p[4], p[3]), Vector3.ZERO)
+		cs.transform = Transform3D(Basis(Vector3.UP, yaw), at.call(p[0], p[2], p[4] / 2.0))
 		body.add_child(cs)
 	# Ovi: oven eteen parkin puolelle, mopolla ajetaan lähelle.
 	urheilutalo_door = ground.call(0.0, front + 2.4, 0.0)

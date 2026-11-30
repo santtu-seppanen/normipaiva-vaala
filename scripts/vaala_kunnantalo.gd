@@ -321,11 +321,12 @@ static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3
 		st.add_vertex(p)
 
 
-static func _wall_box(st: SurfaceTool, x0: float, x1: float, z0: float, z1: float, y0: float, y1: float, col: Color) -> void:
-	_quad(st, Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x0, y1, z0), Vector3(0, 0, -1), col, 0.25)
-	_quad(st, Vector3(x1, y0, z1), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(0, 0, 1), col, 0.25)
-	_quad(st, Vector3(x0, y0, z1), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x0, y1, z1), Vector3(-1, 0, 0), col, 0.25)
-	_quad(st, Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x1, y1, z0), Vector3(1, 0, 0), col, 0.25)
+## kind: julkisivuvarjostimen materiaali (0,25 rappaus, 0,5 tiili, 1,0 vaakapaneeli).
+static func _wall_box(st: SurfaceTool, x0: float, x1: float, z0: float, z1: float, y0: float, y1: float, col: Color, kind := 0.25) -> void:
+	_quad(st, Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x0, y1, z0), Vector3(0, 0, -1), col, kind)
+	_quad(st, Vector3(x1, y0, z1), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(0, 0, 1), col, kind)
+	_quad(st, Vector3(x0, y0, z1), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x0, y1, z1), Vector3(-1, 0, 0), col, kind)
+	_quad(st, Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x1, y1, z0), Vector3(1, 0, 0), col, kind)
 
 
 ## Aumakatto: harja pitkän sivun suuntaan, räystäät o:n verran ulkona.
@@ -361,21 +362,21 @@ static func _hip_roof(st: SurfaceTool, x0: float, x1: float, z0: float, z1: floa
 
 ## Harjakatto harja x-suunnassa, päätykolmiot molemmissa päissä seinämeshiin.
 static func _gable_roof_x(st: SurfaceTool, walls: SurfaceTool, x0: float, x1: float, z0: float, z1: float, ye: float, yr: float,
-		o: float, wall_col: Color) -> void:
+		o: float, wall_col: Color, roof_col := ROOF, roof_kind := 0.5, wall_kind := 0.25) -> void:
 	var zm := (z0 + z1) / 2.0
 	var hd := (z1 - z0) / 2.0
 	var rise := (yr - ye) * (hd + o) / hd
 	var yl := yr - rise
 	var nf := Vector3(0, hd, -(yr - ye)).normalized()
-	_quad(st, Vector3(x0 - o, yl, z0 - o), Vector3(x1 + o, yl, z0 - o), Vector3(x1 + o, yr, zm), Vector3(x0 - o, yr, zm), nf, ROOF, 0.5)
-	_quad(st, Vector3(x1 + o, yl, z1 + o), Vector3(x0 - o, yl, z1 + o), Vector3(x0 - o, yr, zm), Vector3(x1 + o, yr, zm), Vector3(0, nf.y, -nf.z), ROOF, 0.5)
-	_tri(walls, Vector3(x0, ye, z1), Vector3(x0, ye, z0), Vector3(x0, yr, zm), Vector3(-1, 0, 0), wall_col, 0.25)
-	_tri(walls, Vector3(x1, ye, z0), Vector3(x1, ye, z1), Vector3(x1, yr, zm), Vector3(1, 0, 0), wall_col, 0.25)
+	_quad(st, Vector3(x0 - o, yl, z0 - o), Vector3(x1 + o, yl, z0 - o), Vector3(x1 + o, yr, zm), Vector3(x0 - o, yr, zm), nf, roof_col, roof_kind)
+	_quad(st, Vector3(x1 + o, yl, z1 + o), Vector3(x0 - o, yl, z1 + o), Vector3(x0 - o, yr, zm), Vector3(x1 + o, yr, zm), Vector3(0, nf.y, -nf.z), roof_col, roof_kind)
+	_tri(walls, Vector3(x0, ye, z1), Vector3(x0, ye, z0), Vector3(x0, yr, zm), Vector3(-1, 0, 0), wall_col, wall_kind)
+	_tri(walls, Vector3(x1, ye, z0), Vector3(x1, ye, z1), Vector3(x1, yr, zm), Vector3(1, 0, 0), wall_col, wall_kind)
 
 
 ## Harjakatto harja z-suunnassa ja päätykolmiot seinämeshiin. front_only: vain etupääty (päätyosa etuosan katolla).
 static func _gable_roof_z(st: SurfaceTool, walls: SurfaceTool, x0: float, x1: float, z0: float, z1: float, ye: float, yr: float,
-		o: float, wall_col: Color, front_only := false) -> void:
+		o: float, wall_col: Color, front_only := false, roof_col := ROOF, roof_kind := 0.5, wall_kind := 0.25) -> void:
 	var xm := (x0 + x1) / 2.0
 	var hw := (x1 - x0) / 2.0 + o
 	var rise := (yr - ye) * hw / ((x1 - x0) / 2.0)
@@ -383,12 +384,12 @@ static func _gable_roof_z(st: SurfaceTool, walls: SurfaceTool, x0: float, x1: fl
 	var ze1 := z1 + o
 	var yl := yr - rise  # räystään korkeus ulkonemassa
 	var nl := Vector3(-(yr - ye), (x1 - x0) / 2.0, 0).normalized()
-	_quad(st, Vector3(x0 - o, yl, ze1), Vector3(x0 - o, yl, ze0), Vector3(xm, yr, ze0), Vector3(xm, yr, ze1), nl, ROOF, 0.5)
-	_quad(st, Vector3(x1 + o, yl, ze0), Vector3(x1 + o, yl, ze1), Vector3(xm, yr, ze1), Vector3(xm, yr, ze0), Vector3(-nl.x, nl.y, 0), ROOF, 0.5)
-	_tri(walls, Vector3(x0, ye, z0), Vector3(x1, ye, z0), Vector3(xm, yr, z0), Vector3(0, 0, -1), wall_col, 0.25)
+	_quad(st, Vector3(x0 - o, yl, ze1), Vector3(x0 - o, yl, ze0), Vector3(xm, yr, ze0), Vector3(xm, yr, ze1), nl, roof_col, roof_kind)
+	_quad(st, Vector3(x1 + o, yl, ze0), Vector3(x1 + o, yl, ze1), Vector3(xm, yr, ze1), Vector3(xm, yr, ze0), Vector3(-nl.x, nl.y, 0), roof_col, roof_kind)
+	_tri(walls, Vector3(x0, ye, z0), Vector3(x1, ye, z0), Vector3(xm, yr, z0), Vector3(0, 0, -1), wall_col, wall_kind)
 	if front_only:
 		_quad(walls, Vector3(x0, 0.0, z0), Vector3(x1, 0.0, z0), Vector3(x1, ye, z0), Vector3(x0, ye, z0), Vector3(0, 0, -1), wall_col, 0.25)
 		_quad(walls, Vector3(x0, 0.0, z1), Vector3(x0, 0.0, z0), Vector3(x0, ye, z0), Vector3(x0, ye, z1), Vector3(-1, 0, 0), wall_col, 0.25)
 		_quad(walls, Vector3(x1, 0.0, z0), Vector3(x1, 0.0, z1), Vector3(x1, ye, z1), Vector3(x1, ye, z0), Vector3(1, 0, 0), wall_col, 0.25)
 	else:
-		_tri(walls, Vector3(x1, ye, z1), Vector3(x0, ye, z1), Vector3(xm, yr, z1), Vector3(0, 0, 1), wall_col, 0.25)
+		_tri(walls, Vector3(x1, ye, z1), Vector3(x0, ye, z1), Vector3(xm, yr, z1), Vector3(0, 0, 1), wall_col, wall_kind)

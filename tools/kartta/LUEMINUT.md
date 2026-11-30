@@ -252,3 +252,13 @@ laserkeilauksesta 2022 (`laser/automaattinen/2022/20220307_Terratec_Vaala_kesa/H
 kampanjoissa ei ole tätä ruutua): maa 132,5 m, ei-maapisteiden mediaani 2 m:n ruuduissa talon kehyksessä. Etuosa
 (x 0–28, z 0–17) räystäs 7,2 / harja 11, siipi (x 28–51, z 5,6–17,6) 7 / 10,4, korkea osa (x 1–16, z 12–35) 15 / 18,2,
 torni (x 23–27, z 12,7–16,3): runko 15 m ja harja 16,2 m (laser 16–17 m, 19 m antenneista; kuvassa räystäs korkean osan räystään tasolla). Laserin mukaan etuosa on OSM-pohjaa syvempi (OSM: 16 m), siipi OSM:n mukainen.
+
+## Vaalan keskustan talot (scripts/vaala_raitti.gd, vaala_talot.gd)
+
+Korkeudet MML:n laserkeilauksesta 2022 (sama ruutu R4334E3): koko keskustan ruudukko 1 m (x 7500–8600, z −6600…−5200),
+ei-maapisteiden maksimi miinus maan minimi, ja talokohtaiset ruudukot OSM-pohjan pisimmän sivun kehyksessä (työkalut
+scratchpadissa, eivät repossa; tulokset koodin kommenteissa). Kirkko: länsisiipi 3,6 m, kirkkosali 5→7,4 m, sali 5,6 m,
+kellotorni n. 20 m. Terveyskeskus 3–5 m. Alatalo räystäs 10 / harja 13 m. Urheilutalo sali 9–11 m, matalat osat 4–7 m.
+Vesitorni 17–18 m (keskipiste 8062,5 / −5808). Vaalantie 3: räystäs 4,6 / harja 7,8, torni 8–9 m. K-Rauta (ei OSM:ssä):
+halli tien suuntaisessa kehyksessä (O 7800 / −5730, ax 0,897 / −0,441) u 7–49, v 24–48, 6–7 m. Paikat: Commons-kuvien
+{{Location}}-kamerapisteet (Vaalantie 3 ja 4, 19, Kolehmaisentie 1) ja OSM:n osoitteet.
