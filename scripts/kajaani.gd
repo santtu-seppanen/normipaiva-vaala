@@ -145,7 +145,7 @@ const BUILDING_LOOKS := {
 	# (2021): yksi korkea salikerros, aprikoosinkeltainen vaakalaudoitus, korkeat kaari-ikkunat tummanpunaisin kehyksin,
 	# jyrkkä punainen peltikatto, Sammonkadun päädyssä kahden valkoisen pylvään kuisti (KANSANLÄHETYS friisissä).
 	532271490: {"col": Color(0.92, 0.82, 0.66), "kind": WOOD, "levels": 1, "flat": false, "rise": 4.8, "roof": Color(0.62, 0.33, 0.31),
-		"shop": false, "awn": -1, "frame": 1, "win": Vector2(1.15, 2.8), "gap": 1.4, "sokkeli": 1.0,
+		"shop": false, "awn": -1, "frame": 4, "win": Vector2(1.15, 2.8), "gap": 1.4, "sokkeli": 1.0, "pilasteri_lev": 0.3,
 		"kuisti": {"katu": "Sammonkatu", "w": 3.4, "d": 1.7, "h": 4.8, "rise": 1.4, "pylvaat": true}, "pilasterit": Color(0.97, 0.95, 0.9),
 		"kaaret": 1, "paaty": {"katu": "Sammonkatu", "risti": true, "ikkuna": true, "piippu": true}},
 	# Koskikara (Eino Pitkänen 1940), Brahenkatu 5: Kajaani_Koskikara.jpg (2016), Koskikara_Kajaani_20210421.jpg (2021):
@@ -381,8 +381,8 @@ var _win_glass: Array[Transform3D] = []
 var _win_mull: Array[Transform3D] = []
 ## Talojen vaihtelu (#kajaani-testi K14): ikkunoiden puitteet, ovien värit ja parvekkeet tyyleittäin (FRAME_COLS,
 ## DOOR_COLS, BALCONY_COLS); _style ja _door_style asetetaan talo kerrallaan ennen _windows/_door_for-kutsuja.
-var _frames_s: Array = [[], [], [], []]
-var _mull_s: Array = [[], [], [], []]
+var _frames_s: Array = [[], [], [], [], []]
+var _mull_s: Array = [[], [], [], [], []]
 var _doors_s: Array = [[], [], []]
 var _balc_s: Array = [[], [], []]
 var _style := 0
@@ -2647,7 +2647,7 @@ func _mullion_mesh() -> ArrayMesh:
 	return st.commit()
 
 
-const FRAME_COLS := [Color(0.93, 0.93, 0.9), Color(0.4, 0.27, 0.16), Color(0.3, 0.32, 0.33), Color(0.72, 0.12, 0.1)]  # valkoinen, ruskea (70-l.), tumma, punainen (pääkirjasto)
+const FRAME_COLS := [Color(0.93, 0.93, 0.9), Color(0.4, 0.27, 0.16), Color(0.3, 0.32, 0.33), Color(0.72, 0.12, 0.1), Color(0.6, 0.28, 0.22)]  # valkoinen, ruskea (70-l.), tumma, punainen (pääkirjasto), punaruskea (Lähetyskoti)
 const DOOR_COLS := [Color(0.36, 0.22, 0.12), Color(0.16, 0.3, 0.22), Color(0.22, 0.3, 0.45)]  # tammi, vihreä, sininen
 const BALCONY_COLS := [Color(0.9, 0.9, 0.86), Color(0.8, 0.62, 0.32), Color(0.5, 0.3, 0.22)]  # valkoinen, okra, ruskea
 
@@ -7041,7 +7041,7 @@ func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> vo
 				if Geometry2D.is_point_in_polygon(c + e * 0.5 + out * 0.3, pts):
 					out = -out
 				var p0 := c + out * 0.05
-				_seg_box(root, p0, p0 + e * 0.9, y0 - 0.1, top - 0.1, 0.1, lk.pilasterit, false)
+				_seg_box(root, p0, p0 + e * float(lk.get("pilasteri_lev", 0.9)), y0 - 0.1, top - 0.1, 0.1, lk.pilasterit, false)
 	if lk.has("katos"):
 		var k: Dictionary = lk.katos
 		var e: Array = _edge_toward(pts, k.suunta) if k.has("suunta") else _edge_facing(pts, str(k.get("katu", "")))
@@ -7124,8 +7124,8 @@ func _paaty(root: Node3D, bi: Dictionary, lk: Dictionary, spec: Dictionary) -> v
 	var white := Color(0.95, 0.95, 0.93)
 	if bool(spec.get("risti", false)):
 		var q := m + out * 0.1
-		B.mesh(root, B.boxm(Vector3(0.1, 1.2, 0.1)), Vector3(q.x, ridge + 0.6, q.y), white, Vector3(0, yaw, 0))
-		B.mesh(root, B.boxm(Vector3(0.6, 0.1, 0.1)), Vector3(q.x, ridge + 0.85, q.y), white, Vector3(0, yaw, 0))
+		B.mesh(root, B.boxm(Vector3(0.12, 1.7, 0.12)), Vector3(q.x, ridge + 0.85, q.y), white, Vector3(0, yaw, 0))
+		B.mesh(root, B.boxm(Vector3(0.85, 0.12, 0.12)), Vector3(q.x, ridge + 1.2, q.y), white, Vector3(0, yaw, 0))
 	if bool(spec.get("ikkuna", false)):
 		var q := m + out * 0.06
 		var fr: Color = FRAME_COLS[int(lk.get("frame", 0))]
