@@ -340,8 +340,26 @@ func _run() -> void:
 	# Vertailukuvat esikuvien kamerapaikoilta (tiedosto --vrt): vain ne, ei muita kuvia.
 	if vrt != "":
 		for e: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(vrt)):
-			var vk: Array = e.kamera
-			var vo: Array = e.kohde
+			var vk: Array = e.get("kamera", [0.0, 0.0, 1.7])
+			var vo: Array = e.get("kohde", [0.0, 0.0, 4.0])
+			if e.has("talo"):
+				# Talon seinä ilmansuunnan (COMPASS) tai kadun nimen mukaan: kamera seinän normaalin suuntaan "etaisyys" m
+				# ja "sivu" m sivuun, katse seinän keskelle korkeudella "katse".
+				var vbi: int = k._bld_ids.find(int(e.talo))
+				if vbi < 0:
+					print("TESTI VIKA vertailun talo puuttuu: %s" % e.talo)
+					continue
+				var vp: PackedVector2Array = k._bld_polys[vbi]
+				var vs := str(e.get("seina", ""))
+				var ve: Array = k._edge_toward(vp, vs) if Kajaani.COMPASS.has(vs) else k._edge_facing(vp, vs)
+				if ve.is_empty():
+					var vdr: Array = k._door_for(vp, 0.0)
+					ve = [vdr[0], vdr[1], 10.0]
+				var vm2: Vector2 = ve[0]
+				var vn: Vector2 = ve[1]
+				var vq := vm2 + vn * float(e.get("etaisyys", 25.0)) + vn.orthogonal() * float(e.get("sivu", 0.0))
+				vk = [vq.x, vq.y, float(e.get("korkeus", 1.7))]
+				vo = [vm2.x, vm2.y, float(e.get("katse", 5.0))]
 			# Kamera ei talon sisään: siirretään kohteesta poispäin, kunnes se on ulkona (enintään 40 m).
 			var vc := Vector2(vk[0], vk[1])
 			var vd := (vc - Vector2(vo[0], vo[1])).normalized()
