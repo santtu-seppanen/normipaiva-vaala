@@ -7389,12 +7389,20 @@ func _build_kirjasto_ovi() -> void:
 		B.mesh(root, B.cyl(0.8, 0.8, 0.12, 24), Vector3(q.x, gq + hh, q.y), steel.lightened(0.1))
 	# Kaareva katos lieriöiden välissä: litistetty lieriö seinästä ulos 5 m (ilmakuva 2021).
 	var cq := J + u * 9.9 + out * 2.6
-	var can := B.mesh(root, B.cyl(2.0, 2.0, 5.0, 28), Vector3(cq.x, gy + 2.9, cq.y), Color(0.86, 0.8, 0.66))
-	var ax := Vector3(u.x, 0, u.y)
+	# Holvi lamelleista: puoliellipsi (puoliakselit 2,0 ja 1,1 m) seinän suuntaisessa pystytasossa, 5 m ulos.
 	var ay := Vector3(out.x, 0, out.y)
-	can.basis = Basis(ax, ay, ax.cross(ay)) * Basis.from_scale(Vector3(1.0, 1.0, 0.45))
+	var rb := Basis(Vector3.UP, deg_to_rad(yaw))
+	var cc := Vector3(cq.x, gy + 2.7, cq.y)
+	for j in 16:
+		var a0 := PI * (j + 0.5) / 16.0
+		var lp := Vector3(cos(a0) * 2.0, sin(a0) * 1.1, 0.0)
+		var seg := B.mesh(root, B.boxm(Vector3(0.45, 0.08, 5.0)), cc + rb * lp, Color(0.86, 0.8, 0.66))
+		seg.basis = rb * Basis(Vector3(0, 0, 1), atan2(cos(a0) * 1.1, -sin(a0) * 2.0))
+	# Alapinnan reunapalkit ja valaisimet.
+	for sx: float in [-2.0, 2.0]:
+		B.mesh(root, B.boxm(Vector3(0.12, 0.25, 5.0)), cc + rb * Vector3(sx, 0.0, 0.0), Color(0.8, 0.74, 0.6), Vector3(0, yaw, 0))
 	var sp := B.sign_plate(root, "KAUPUNGINKIRJASTO", Color(0.86, 0.8, 0.66), Color(0.35, 0.28, 0.2), 0.3, 56, Color(0.86, 0.8, 0.66))
-	sp.position = Vector3(cq.x, gy + 3.2, cq.y) + ay * 2.53
+	sp.position = Vector3(cq.x, gy + 3.3, cq.y) + ay * 2.56
 	sp.rotation.y = deg_to_rad(yaw)
 	_kirjasto_katot(root, gy)
 	# Punaiset pariovet katoksen alla.
