@@ -156,8 +156,11 @@ const BUILDING_LOOKS := {
 		"awn": -1, "frame": 0},
 	# Karolineburgin kartano (1836), Karoliinantie 8: Karolineburg_Manor_Kajaani_20210421_01.jpg (2021), Karolineburg.jpg
 	# (2019): kaksikerroksinen okrankeltainen puukartano, valkoiset listat ja puitteet, tummanharmaa aumakatto.
-	828268026: {"col": Color(0.9, 0.75, 0.5), "kind": WOOD, "levels": 2, "flat": false, "hip": true, "rise": 3.0, "lape": 4.0,
-		"shop": false, "awn": -1, "frame": 0},
+	# Vertailu 2026 (Karolineburg_Manor_Kajaani_20210421_01.jpg): vaaleampi keltainen, tiheämmät korkeat ikkunat ja
+	# lohkokivisokkeli; puutarhan (etelä)puolen länsipäässä kaksikerroksinen valkoinen kuisti ja edessä lohkokivinen
+	# tukimuuri (_build_karolineburg). Ilmakuvat 1974 ja 1987: talo paikallaan.
+	828268026: {"col": Color(0.93, 0.82, 0.56), "kind": WOOD, "levels": 2, "flat": false, "hip": true, "rise": 3.0, "lape": 4.0,
+		"shop": false, "awn": -1, "frame": 0, "sokkeli": 1.1, "win": Vector2(0.95, 1.3), "gap": 0.72},
 	# Kainuun Sanomien talo, Kauppakatu 34 (1930-l.): Kainuun_Sanomat_20090116.jpg (2009) ja
 	# Old_office_of_newspaper_Kainuun_Sanomat_in_Kajaani.jpg (2014): vaaleankeltainen 4-kerroksinen funkis, tasakatto,
 	# katutasossa näyteikkunat punavalkoisin markiisein, katolla KAINUUN SANOMAT torin puolella.
@@ -2694,6 +2697,7 @@ func _build_landmarks() -> void:
 	_build_legends()
 	_build_hupari()
 	_build_teatteri_torni()
+	_build_karolineburg()
 	_build_bus_station()
 	_build_tori()
 	var tr := find_child("Kauppatori", false, false)
@@ -6858,6 +6862,53 @@ func _build_legends() -> void:
 ## 2010, purettu viimeistään 2019). 70-luvun lopulta Setti Vuorelan bändi-illat ja diskot. Tarkka paikka ei selvinnyt:
 ## Onnelantien ja joen välinen niitty. Ei kylttiä (ei tietoa).
 const HUPARI_NEAR := Vector2(640.0, -330.0)
+
+
+## Karolineburgin kartanon puutarhapuoli (Karolineburg_Manor_Kajaani_20210421_01.jpg): eteläseinän länsipäässä
+## kaksikerroksinen avoin kuisti valkoisin pylväin ja ristikkokaitein sekä loiva kate, ja 7 m seinän edessä lohkokivinen
+## tukimuuri puutarhaterassin reunana.
+func _build_karolineburg() -> void:
+	var bi := _bld_ids.find(828268026)
+	if bi < 0:
+		return
+	var pts := _bld_polys[bi]
+	var e := _edge_toward(pts, "S")
+	if e.is_empty():
+		return
+	var m: Vector2 = e[0]
+	var out: Vector2 = e[1]
+	var ln: float = e[2]
+	var along := out.orthogonal()
+	if along.x > 0.0:
+		along = -along  # länteen
+	var base := _base_of(pts)
+	var root := Node3D.new()
+	root.name = "Karolineburg"
+	add_child(root)
+	var white := Color(0.95, 0.95, 0.92)
+	var yaw := atan2(out.x, out.y)
+	var c := m + along * (ln / 2.0 - 2.2) + out * 1.4
+	for lv in 2:
+		var y0 := base + 1.1 + lv * 3.0
+		_seg_box(root, c - along * 2.0 - out * 1.4, c + along * 2.0 - out * 1.4, y0 - 0.15, y0, 2.8, Color(0.75, 0.72, 0.66))  # lattia
+		for sx: float in [-1.9, -0.65, 0.65, 1.9]:
+			var q := c + along * sx + out * 1.3
+			B.mesh(root, B.boxm(Vector3(0.14, 3.0, 0.14)), Vector3(q.x, y0 + 1.5, q.y), white)
+		# Ristikkokaide etu- ja sivureunoille.
+		for k in 15:
+			var q := c + along * (-1.9 + k * 0.27) + out * 1.3
+			var r := B.mesh(root, B.boxm(Vector3(0.04, 0.95, 0.04)), Vector3(q.x, y0 + 0.5, q.y), white)
+			r.rotation = Vector3(0, yaw, deg_to_rad(35.0 if k % 2 == 0 else -35.0))
+		_seg_box(root, c - along * 2.0 + out * 1.3, c + along * 2.0 + out * 1.3, y0 + 0.95, y0 + 1.05, 0.1, white, false)
+	_seg_box(root, c - along * 2.2 - out * 1.4, c + along * 2.2 - out * 1.4, base + 7.2, base + 7.4, 3.2, Color(0.42, 0.43, 0.45))  # kate
+	# Tukimuuri lohkokivistä 7 m seinän edessä koko seinän mitalta.
+	var wa := m - along * (ln / 2.0 + 1.0) + out * 7.0
+	var wb := m + along * (ln / 2.0 + 1.0) + out * 7.0
+	var wy := minf(h(wa.x, wa.y), h(wb.x, wb.y))
+	_seg_box(root, wa, wb, wy - 0.4, base + 0.3, 0.9, Color(0.52, 0.51, 0.49))
+	for k in int(wa.distance_to(wb) / 0.9):
+		var q := wa + (wb - wa).normalized() * (0.45 + k * 0.9) + out * 0.46
+		B.mesh(root, B.boxm(Vector3(0.05, base + 0.3 - wy, 0.04)), Vector3(q.x, (base + 0.3 + wy) / 2.0, q.y), Color(0.38, 0.37, 0.36))
 
 
 ## Pohjan kulman viisto (BUILDING_LOOKS "viisto": {"kulma": lähin kulmapiste, "pituus": leikkaus kummastakin seinästä

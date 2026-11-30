@@ -342,6 +342,14 @@ func _run() -> void:
 		for e: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(vrt)):
 			var vk: Array = e.kamera
 			var vo: Array = e.kohde
+			# Kamera ei talon sisään: siirretään kohteesta poispäin, kunnes se on ulkona (enintään 40 m).
+			var vc := Vector2(vk[0], vk[1])
+			var vd := (vc - Vector2(vo[0], vo[1])).normalized()
+			var vm := 0
+			while _in_building(vc) and vm < 40:
+				vc += vd
+				vm += 1
+			vk = [vc.x, vc.y, vk[2]]
 			var vy := maxf(k.h(vk[0], vk[1]), k.water_y(vk[0], vk[1]))
 			await _shot(str(e.nimi), Vector3(vk[0], vy + float(vk[2]), vk[1]), Vector3(vo[0], k.h(vo[0], vo[1]) + float(vo[2]), vo[1]), float(e.get("fov", 55.0)))
 		get_tree().quit()
