@@ -29,6 +29,7 @@ const Mummot := preload("res://scripts/mummot.gd")
 const HumppaBand := preload("res://scripts/humppa_band.gd")
 const Janttu := preload("res://scripts/janttu.gd")
 const VaalaKirkko := preload("res://scripts/vaala_kirkko.gd")
+const Patsaat := preload("res://scripts/vaala_patsaat.gd")
 const Muskelivene := preload("res://scripts/muskelivene.gd")
 const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
@@ -1360,7 +1361,7 @@ func real_s(i: int) -> float:
 func _build_steps() -> Array:
 	var steps := _all_build_steps()
 	if alue == "neittava":
-		var skip := [_build_underpass, _tori_prep, _build_tori, _build_kunnantalo, _build_kirkko, _build_apteekki,
+		var skip := [_build_underpass, _tori_prep, _build_tori, _build_kunnantalo, _build_patsaat, _build_kirkko, _build_apteekki,
 			_build_urheilutalo, _build_station, _build_poliisi, _build_atm, _build_kmarket_yard, _build_lava, _build_satama,
 			_build_uitto, _build_lava_pier, _build_lava_grounds, _build_lamps, _build_street_details]
 		return steps.filter(func(st: Array) -> bool: return not skip.has(st[1]))
@@ -1375,7 +1376,7 @@ func _build_steps() -> Array:
 func _all_build_steps() -> Array:
 	return [["Maasto", _plan_north], ["Maasto", _build_terrain], ["Horisontti", _build_far], ["Tiet", _build_road],
 		["Sillat", _build_bridges], ["Sivutiet", _build_side_roads], ["Alikulku", _build_underpass], ["Tori", _tori_prep],
-		["Talot", _build_buildings], ["Parkit", _build_parkings], ["Tori", _build_tori], ["Kunnantalo", _build_kunnantalo],
+		["Talot", _build_buildings], ["Parkit", _build_parkings], ["Tori", _build_tori], ["Kunnantalo", _build_kunnantalo], ["Patsaat", _build_patsaat],
 		["Kirkko", _build_kirkko], ["Apteekki", _build_apteekki], ["Urheilutalo", _build_urheilutalo], ["Asema", _build_station], ["Poliisi", _build_poliisi],
 		["Kyltit", _build_signs], ["Puut", _build_trees], ["Katuvalot", _build_lamps], ["Kadun varusteet", _build_street_details],
 		["Pankkiautomaatti", _build_atm], ["K-Market", _build_kmarket_yard], ["Lava", _build_lava], ["Satama", _build_satama],
@@ -5544,7 +5545,7 @@ func _build_matkakeskus() -> void:
 
 ## Vaalan kunnantalo (tie.json keskusta.kunnantalo; tools/vaala_kunnantalo.py): vasemmalla kaksikerroksinen vaalea siipi
 ## (pienet neliöikkunat, kunnanvaakuna, puuovi), oikealla keltainen siipi lasisine matalaosineen ja valkokatoksinen
-## päätyovi, takana torni ja korkea vaalea osa. Edessä nurmikko, kivireunainen suihkulähde, reitti, valaisimet ja penkit.
+## päätyovi, takana torni ja korkea vaalea osa. Edessä nurmikko, reitti, valaisimet ja penkit.
 ## Paikallinen kehys: +u = katsojasta rakennukselle vasemmalle, +v = tielle päin (julkisivu).
 func _build_kunnantalo() -> void:
 	var kt = data.get("keskusta", {}).get("kunnantalo")
@@ -5654,11 +5655,7 @@ func _build_kunnantalo() -> void:
 	var path_len := 20.0
 	var path := B.mesh(self, B.boxm(Vector3(2.4, 0.03, path_len)), ground.call(lu + 2.0, front + 3.2 + path_len / 2.0, 0.07), Color(0.34, 0.34, 0.36), rot)
 	path.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var fc: Vector3 = ground.call(1.0, front + 9.0, 0.0)
-	B.mesh(self, B.cyl(2.5, 2.5, 0.7, 20), fc + Vector3(0, 0.35, 0), Color(0.45, 0.42, 0.38))
-	B.mesh(self, B.cyl(2.1, 2.1, 0.12, 20), fc + Vector3(0, 0.66, 0), Color(0.22, 0.38, 0.5))
-	B.mesh(self, B.cyl(0.35, 0.45, 0.9, 8), fc + Vector3(0, 1.0, 0), Color(0.18, 0.15, 0.12))
-	B.mesh(self, B.sphere(0.25, 8), fc + Vector3(0, 1.65, 0), Color(0.18, 0.15, 0.12))
+	# Kivireunainen allas on Laskumiehen (vaala_patsaat.gd) oikealla paikallaan viraston ja Vaalantien välissä.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6112
 	for k in 14:
@@ -5678,6 +5675,28 @@ func _build_kunnantalo() -> void:
 			B.mesh(self, B.boxm(Vector3(0.06, 0.5, 0.4)), bp + Vector3(ax.x * lx, 0.25, ax.y * lx), Color(0.3, 0.3, 0.3), rot)
 	var fp: Vector3 = ground.call(24.5, front + 1.5, 0.0)
 	B.mesh(self, B.cyl(0.07, 0.1, 9.0, 8), fp + Vector3(0, 4.5, 0), Color(0.85, 0.85, 0.85))
+
+
+## Patsaat ja muistomerkit (vaala_patsaat.gd): Laskumies ja Tk3 1112 kääntöpöytineen. Luettelo testeille.
+var patsaat: Array = []
+
+
+func _build_patsaat() -> void:
+	patsaat = Patsaat.build(self)
+	if B.diag():
+		for pt: Dictionary in patsaat:
+			print("VAALA patsas %s %s katse %s" % [pt.name, (pt.pos as Vector3).round(), (pt.face as Vector2).snapped(Vector2(0.01, 0.01))])
+
+
+## Puut pois monikulmion alueelta (_tree_clear, ennen _build_trees).
+func clear_trees_poly(poly: PackedVector2Array) -> void:
+	if _tree_clear.is_empty():
+		return
+	var keep := _drive
+	_drive = _tree_clear  # piirtoapurit kirjoittavat _driveen
+	_drive_poly(poly, 0.0)
+	_tree_clear = _drive
+	_drive = keep
 
 
 ## Vaalan kirkko Torintien päässä (tie.json keskusta.kirkko; tools/vaala_kirkkotie.py, malli vaala_kirkko.gd).
@@ -8008,7 +8027,7 @@ func _build_north() -> void:
 	if _north_anchor.has("rosvo"):
 		var vs: Vector2 = M.rosvo_stash()
 		var stash: Vector3 = to_game.call("rosvo", Vector3(vs.x, 0, vs.y))
-		doors.append({"id": "viski", "pos": stash, "out": Vector3.ZERO, "text": "Avaa viinakätkö (Ranta-Rosvon jalustan takana)",
+		doors.append({"id": "viski", "pos": stash, "out": Vector3.ZERO, "text": "Avaa viinakätkö (Ranta-Rosvon takana)",
 			"walk": true})
 		doors.append({"id": "rosvo", "pos": rosvo_pos, "out": Vector3.ZERO, "text": "Lue Ranta-Rosvon laatta", "walk": true})
 	if _north_anchor.has("beach"):

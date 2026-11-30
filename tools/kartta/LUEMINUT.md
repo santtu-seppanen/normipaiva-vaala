@@ -236,3 +236,11 @@ retkikartta samassa kehyksessä (origo Kajaanin asema). Ajo (venv, numpy ja tiff
 
 Tuotos: maanpinta 8 m ruudukkona (`h`, metrejä alueen alimmasta kohdasta, N2000-taso `base_n2000`), tiet, rakennukset,
 alueet (kentät, nurmet, metsät), aidat ja portit. 90-luvun tila: `DROP` (Kasarmi 5, 1998) ja `start_date` > 1999 pois.
+
+## Vaalan patsaat (scripts/vaala_patsaat.gd, mokki.gd _build_rosvo)
+
+Paikat lat/lonina koodissa (muunnos kuten `vaala_lava.py to_xz`): Laskumies Wikidatasta (Q136758712, 64.55889 N
+26.83820 E), kunnanvirasto (OSM way 225699563), kääntöpöytä (OSM way 474340797, säde 10,1 m) ja vanha raide
+(OSM way 692940279) OpenStreetMapista (haettu 2026-11-30, `api/0.6/map`). Ranta-Rosvo pysyy mökin kartan
+paikallaan (`ROSVO_MAP`; Wikidatan piste on 30 m tiestä, pelin 16 m), katse lasketaan Pikku-Salmisen rannasta.
+Ulkoasu kuvista (docs/tekijanoikeudet.md); laseria tai ortokuvaa ei tarvittu.
