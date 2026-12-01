@@ -449,6 +449,9 @@ def matkakeskus(tie):
     mk = {"c": [round(c[0], 2), round(c[1], 2)], "face": [round(n[0], 4), round(n[1], 4)], "len": MK_LEN,
           "depth": round(depth, 1), "id": MATKAKESKUS_ID, "zabuki_lot": ZABUKI_LOT}
     tie["keskusta"]["matkakeskus"] = mk
+    # Laituri (asfaltti, parkings) julkisivusta OSM:n huoltotiehen (bussien lenkki, 8-10 m seinästä) katoksen ja
+    # linja-autopysäkin kohdalla (vaala.gd _build_matkakeskus: katos u -22,5..2, pysäkki u -6, kukkapenkki u 1,6).
+    tie["parkings"].append(rect(c, ax, n, -24.0, 0.0, depth / 2.0 + 0.2, depth / 2.0 + 8.5))
     body = rect(c, ax, n, -MK_LEN / 2.0, MK_LEN / 2.0, -depth / 2.0, depth / 2.0)
     front = rect(c, ax, n, -MK_LEN / 2.0, MK_LEN / 2.0, depth / 2.0, depth / 2.0 + 12.0)  # torni, katos, autot, kukkapenkki
     # Zabukin kehys (vaala.gd _build_zabuki_lot): c = eteläpäädyn seinä, f = ax, u-akseli (-f.y, f.x).
