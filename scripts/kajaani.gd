@@ -199,6 +199,15 @@ const BUILDING_LOOKS := {
 		# Kulman lyhyt päätyseinä (Commons _01): umpinainen, alakerrassa kaksi isoa kaari-ikkunaa okrankeltaisin kaarin.
 		"sokkeli_col": Color(0.6, 0.58, 0.55), "umpiseina": [Vector2(-638.2, -950.3)],
 		"isot_kaaret": {"seina": Vector2(-638.2, -950.3), "n": 2, "col": Color(0.72, 0.55, 0.22)}},
+	# Pohjolankadun lounaispuoli Koulukadulta Kauppakadulle, KartaView 2017 (alexletov, CC BY-SA; talot ennallaan
+	# 1987 ja 2001 ilmakuvissa): Pohjolankatu 16 vaalea ruskeanbeige viisikerroksinen parvekkein ja edessä matala
+	# lasiseinäinen liikesiipi; Pohjolankatu 14 harmaanbeige tiilitalo ja kulmassa ruskea tiilinen yksikerroksinen siipi
+	# (Klubitalo Tönäri); Pohjolankatu 12 vaaleanharmaa rappaus, valkoiset puitteet.
+	706819959: {"col": Color(0.8, 0.72, 0.58), "kind": PLASTER, "levels": 5, "flat": true, "shop": true, "awn": -1, "frame": 1},
+	706819960: {"col": Color(0.55, 0.45, 0.36), "kind": BRICK, "levels": 1, "flat": true, "shop": true, "awn": -1, "frame": 2},
+	643094603: {"col": Color(0.72, 0.68, 0.6), "kind": BRICK, "levels": 5, "flat": true, "shop": false, "awn": -1, "frame": 2},
+	643094605: {"col": Color(0.45, 0.31, 0.24), "kind": BRICK, "levels": 1, "flat": true, "shop": true, "awn": -1, "frame": 1},
+	37974577: {"col": Color(0.8, 0.8, 0.78), "kind": PLASTER, "levels": 5, "flat": true, "shop": false, "awn": -1, "frame": 0},
 	# Satamakatu 2 (1910-l., sairaala-alue): Satamakatu_2_Kajaani_20210421.jpg (2021): punatiilinen 3-kerroksinen talo
 	# korkealla vaaleanpunertavalla graniittisokkelilla, valkoiset puitteet, jyrkkä harmaa aumakatto, harjalla rivi piippuja.
 	643051581: {"col": Color(0.8, 0.45, 0.34), "kind": BRICK, "levels": 3, "flat": false, "hip": true, "korkeus": 12.0, "sokkeli": 1.9,
