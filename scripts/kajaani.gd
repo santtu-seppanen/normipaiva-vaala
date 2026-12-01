@@ -199,6 +199,13 @@ const BUILDING_LOOKS := {
 		# Kulman lyhyt päätyseinä (Commons _01): umpinainen, alakerrassa kaksi isoa kaari-ikkunaa okrankeltaisin kaarin.
 		"sokkeli_col": Color(0.6, 0.58, 0.55), "umpiseina": [Vector2(-638.2, -950.3)],
 		"isot_kaaret": {"seina": Vector2(-638.2, -950.3), "n": 2, "col": Color(0.72, 0.55, 0.22)}},
+	# Kauppakatu 1–3 (funkiskortteli, 1930-l.; ennallaan 1987 ja 2001 ilmakuvissa), KartaView 2017: Kauppakatu 1 valkoinen
+	# kolmikerroksinen funkistalo, Pohjolankadun kulmassa pyöreä torni; Kauppakatu 3 vaalea kolmikerroksinen, ikkunarivien
+	# välissä sinertävät paneelit ja koko julkisivun levyinen sininen profiilipeltikatos näyteikkunoiden yllä.
+	706819963: {"col": Color(0.92, 0.92, 0.89), "kind": PLASTER, "levels": 3, "korkeus": 10.5, "flat": true, "shop": true, "awn": -1, "frame": 0},
+	706819964: {"col": Color(0.92, 0.92, 0.89), "kind": PLASTER, "levels": 3, "korkeus": 10.5, "flat": true, "shop": true, "awn": -1, "frame": 0},
+	580159365: {"col": Color(0.86, 0.86, 0.84), "kind": PLASTER, "levels": 3, "korkeus": 10.5, "flat": true, "shop": true, "awn": -1, "frame": 0,
+		"katos": {"katu": "Kauppakatu", "w": 34.0, "d": 1.8, "pylvaat": 0, "col": Color(0.42, 0.56, 0.7), "y": 3.1}},
 	# Pohjolankadun lounaispuoli Koulukadulta Kauppakadulle, KartaView 2017 (alexletov, CC BY-SA; talot ennallaan
 	# 1987 ja 2001 ilmakuvissa): Pohjolankatu 16 vaalea ruskeanbeige viisikerroksinen parvekkein ja edessä matala
 	# lasiseinäinen liikesiipi; Pohjolankatu 14 harmaanbeige tiilitalo ja kulmassa ruskea tiilinen yksikerroksinen siipi
