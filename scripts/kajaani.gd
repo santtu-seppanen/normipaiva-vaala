@@ -2761,6 +2761,7 @@ func _build_landmarks() -> void:
 	_build_hynninen()
 	_build_pitka_taneli()
 	_build_kirjasto_ovi()
+	_build_kauppakatu_funkis()
 	_build_bus_station()
 	_build_tori()
 	var tr := find_child("Kauppatori", false, false)
@@ -7292,6 +7293,45 @@ func _pyoreat(root: Node3D, bi: Dictionary, col: Color) -> void:
 			var gl := B.mesh(root, B.cyl(0.27, 0.27, 0.05, 20), Vector3(cq.x, cy, cq.y) + ay * 0.02, Color(0.12, 0.14, 0.18))
 			gl.basis = ring.basis
 			B.mesh(root, B.boxm(Vector3(0.04, 0.54, 0.03)), Vector3(cq.x, cy, cq.y) + ay * 0.05, Color(0.95, 0.94, 0.9), Vector3(0, yaw, 0))
+
+
+## Kauppakatu 1–3 (KartaView 2017): Kauppakatu 1:n ja 3:n rajalla Kauppakadun puolella valkoinen puolipyöreä
+## porrastorni, kerroksen verran räystästä korkeampi, pystyikkunarivi; Kauppakatu 3:n ikkunarivien välissä sinertävät
+## vaakapaneelit 2. ja 3. kerroksessa.
+func _build_kauppakatu_funkis() -> void:
+	var root := Node3D.new()
+	root.name = "Kauppakadun funkis"
+	add_child(root)
+	var white := Color(0.93, 0.93, 0.9)
+	if _bld_info.has(706819964):
+		var bi: Dictionary = _bld_info[706819964]
+		var c := Vector2(-88.6, -391.4)
+		var out := Vector2(-90.9, -395.9).direction_to(Vector2(-88.8, -390.1)).orthogonal()
+		if out.dot(Vector2(-1.0, 1.0)) < 0.0:
+			out = -out
+		c += out * 0.6
+		var g := h(c.x, c.y) - 0.3
+		var top := float(bi.top) + 2.6
+		B.mesh(root, B.cyl(2.3, 2.3, top - g, 28), Vector3(c.x, (g + top) / 2.0, c.y), white)
+		B.mesh(root, B.cyl(2.45, 2.45, 0.25, 28), Vector3(c.x, top + 0.1, c.y), Color(0.82, 0.82, 0.8))
+		var y0: float = bi.y0
+		var st: float = bi.storey
+		for k in 4:
+			var q := c + out * 2.28
+			B.mesh(root, B.boxm(Vector3(0.7, st * 0.55, 0.06)), Vector3(q.x, y0 + st * (0.7 + k), q.y), Color(0.12, 0.15, 0.2),
+				Vector3(0, rad_to_deg(atan2(out.x, out.y)), 0))
+	if _bld_info.has(580159365):
+		var bi3: Dictionary = _bld_info[580159365]
+		var a3 := Vector2(-91.1, -395.7)
+		var b3 := Vector2(-128.9, -434.2)
+		var out3 := (b3 - a3).normalized().orthogonal()
+		if out3.dot(Vector2(-1.0, 1.0)) < 0.0:
+			out3 = -out3
+		var y3: float = bi3.y0
+		var s3: float = bi3.storey
+		for lv: int in [1, 2]:
+			var yb := y3 + s3 * lv - 0.15
+			_seg_box(root, a3 + out3 * 0.06, b3 + out3 * 0.06, yb, yb + 0.85, 0.08, Color(0.55, 0.68, 0.8), false)
 
 
 ## Pääkirjaston katot (käyttäjän kuva koillisesta, laser 2016): korkean osan (-1216) pulpettikatto 12 m -> 15 m
