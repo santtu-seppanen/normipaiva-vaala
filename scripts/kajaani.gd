@@ -158,7 +158,7 @@ const BUILDING_LOOKS := {
 		"kaaret": 1, "paaty": {"katu": "Sammonkatu", "risti": true, "ikkuna": true, "piippu": true}},
 	# Koskikara (Eino Pitkänen 1940), Brahenkatu 5: Kajaani_Koskikara.jpg (2016), Koskikara_Kajaani_20210421.jpg (2021):
 	# funkis, harmaanbeige roiskerappaus, kaksikerroksinen päämassa ja kattoterassillinen siipi, tasakatot, ruskeat puitteet.
-	243278927: {"col": Color(0.8, 0.79, 0.72), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 1, "katos": {"katu": "", "w": 7.0, "d": 3.0, "pylvaat": 3, "col": Color(0.85, 0.84, 0.8), "y": 3.0}},
+	243278927: {"col": Color(0.8, 0.79, 0.72), "kind": PLASTER, "levels": 2, "korkeus": 7.8, "flat": true, "shop": false, "awn": -1, "frame": 1, "katos": {"katu": "", "w": 7.0, "d": 3.0, "pylvaat": 3, "col": Color(0.85, 0.84, 0.8), "y": 3.0}},
 	# Koivukosken voimalaitos (1943), Brahenkatu 1a: Koivukosken_voimalaitos.jpg ja Koivukoski_power_plant_on_a_winter_morning.jpg
 	# (2014): kermanvalkoinen funkis-konesali, tasakatto (laserin harja on padon laitteita), tummat ikkunat.
 	# Kuvakeskus Hynnisen kulmatalo, Kauppakatu 17 / Kirkkokatu (funkis): Kajaani_Kauppakatu.jpg (2017), käyttäjän kuva ja
@@ -204,7 +204,8 @@ const BUILDING_LOOKS := {
 	# välissä sinertävät paneelit ja koko julkisivun levyinen sininen profiilipeltikatos näyteikkunoiden yllä. Räystäs
 	# 12 m laserista 2016 ja 2020 (OSM-pohjien oma laserkorkeus jäi katoksen tasolle).
 	706819963: {"col": Color(0.92, 0.92, 0.89), "kind": PLASTER, "levels": 3, "korkeus": 12.0, "flat": true, "shop": true, "awn": -1, "frame": 0},
-	706819964: {"col": Color(0.92, 0.92, 0.89), "kind": PLASTER, "levels": 3, "korkeus": 12.0, "flat": true, "shop": true, "awn": -1, "frame": 0},
+	# 706819964 on Kauppakadun puoleinen matala liikesiipi (laser 2016 ja 2020: 4 m), ei kolmikerroksinen.
+	706819964: {"col": Color(0.92, 0.92, 0.89), "kind": PLASTER, "levels": 1, "korkeus": 4.0, "flat": true, "shop": true, "awn": -1, "frame": 0},
 	580159365: {"col": Color(0.86, 0.86, 0.84), "kind": PLASTER, "levels": 3, "korkeus": 12.0, "flat": true, "shop": true, "awn": -1, "frame": 0,
 },  # katos ja parvekkeet: _build_kauppakatu_funkis
 	# Pohjolankadun lounaispuoli Koulukadulta Kauppakadulle, KartaView 2017 (alexletov, CC BY-SA; talot ennallaan
