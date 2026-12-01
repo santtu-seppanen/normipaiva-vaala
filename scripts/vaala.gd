@@ -48,7 +48,7 @@ const OUTSIDE := 255
 ## Siitarin rakennukset (OSM): ravintola Vaalantie 12 ja hotellisiipi.
 const SIITARI_ID := 225699578
 const VETURITALLI_ID := 692940281  # OSM:n "Vanha veturitalli": Veturitalli (elokuvapäivät) rakennetaan sen paikalle
-## 90-luvun jälkeiset talot (laservertailu 2026-12, docs/avoimet-viat.md V-99): laserissa 2022, mutta 1996 peruskartalla
+## 90-luvun jälkeiset talot (laservertailu 2026-12, docs/avoimet-viat.md V-103): laserissa 2022, mutta 1996 peruskartalla
 ## (lehti 342310, siirto +5/-8 m) paikalla on tyhjää. Jokainen tarkistettu kartasta; onttona symbolina kartalla olevat
 ## (veturitalli, -101712, -100973) jäävät. Mm. halli 827476058 (1326 m²), kerrostalo 534430533 ja uusi omakotialue
 ## Vaalantien pohjoispuolella (-101687…-101722).

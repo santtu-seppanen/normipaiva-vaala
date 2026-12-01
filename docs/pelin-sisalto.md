@@ -648,7 +648,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Kertausharjoitus: kevyt kranaatinheitin (Hoikankankaan varuskunta, `kranaatinheitin_game.gd`):** varuskunnan
   "Heitinharjoitus"-kohteesta (main.gd `_start_kranaatinheitin`) arkisin klo 8–16, kerran päivässä; humalassa portilta
   käännytetään ("Puhallappa tähän"). Oma 3D-lavastus (ampuma-alue: mäntykangas, heitinkuoppa hiekkasäkkeineen, ampuma-alueen
-  kyltti, jonka paikka lasketaan projisoimalla niin, että levy näkyy kokonaan, kuorma-auto ja avoin rinne 480–760 m päässä).
+  kyltti, jonka levyn kulmat kuuluvat yleis- ja johtajakameran rajaukseen, joten se näkyy aina kokonaan, kuorma-auto ja avoin rinne 480–760 m päässä).
   Maalina on kolme **vihollisryhmää**: kuusi pahvista kokohahmomaalia (kypäräpäinen siluetti, valkoinen maalipiste, kaatuu
   osumasta kuten ampumaradalla) maamerkin (romuauto, tynnyrit, pressutaulu) edessä. Heitin on 81 KRH 71 -tyyppinen "kevyt
   heitin" (putki, vastin, kaksijalkainen tuki suunta- ja korotusruuvein, suuntain kollimaattorin ja kahden libellin kera);
