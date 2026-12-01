@@ -1,8 +1,8 @@
 extends RefCounted
 ## Kiertotien 70-luvun omakotitalot (Vaala, yksi-data). Kiertotie 3:n katukuvan (käyttäjän kuva) mukaan: yksikerroksinen
 ## matala talo, loiva peltiharjakatto (laser 2022: räystäs n. 3 m, harja 3,4–5,8 m), pystylaudoitus, leveä tummanpunainen
-## räystäslauta ja ikkunanpuitteet, kadun puolella katettu sisäänkäyntisyvennys ja sen vieressä keltatiilinen seinäosa,
-## katolla kaksi mustaa peltipiippua. Kaikkien kadun talojen laser on samanlainen (matala katto); värit muissa kuin
+## räystäslauta ja ikkunanpuitteet; kadun puolella pieni ulko-oven syvennys, keltatiilinen seinäosa, autokatos ja eteen
+## ulkoneva varasto saman lappeen alla (räystäs porrastuu), katolla kaksi mustaa peltipiippua. Kaikkien kadun talojen laser on samanlainen (matala katto); värit muissa kuin
 ## numerossa 3 ovat arvio (docs/avoimet-viat.md V-92).
 ## Paikallinen kehys talokohtaisesti: X = pohjan pitkä sivu, -Z = julkisivu lähimmälle tielle, y = 0 maassa.
 
@@ -84,22 +84,37 @@ static func _house(v: Node3D, num: int, id: int, pts: PackedVector2Array, ridge_
 		lo = minf(lo, v.h(q.x, q.y))
 		hi = maxf(hi, v.h(q.x, q.y))
 	var xf := Transform3D(Basis(Vector3(ax.x, 0, ax.y), Vector3.UP, Vector3(ay.x, 0, ay.y)), Vector3(c.x, hi, c.y))
-	# Seinäpohja paikallisena: suorakaiteeseen syvennys kadun puolelle (kuva), muu muoto aineistosta.
+	# Pohja. Kiertotie 3:n kuva kadulta vasemmalta oikealle (kadulta katsoen oikea = -X): pensaan takana pieni
+	# ulko-oven syvennys, päärungon julkisivu kolmine ikkunoineen, keltatiilinen seinäosa, autokatos (avoin, perällä
+	# ovi) ja eteen ulkoneva varasto. Räystäs porrastuu tiiliosan kohdalla: tiiliosan, autokatoksen ja varaston yllä
+	# katto jatkuu samaa lapetta ulkonevan osan eteen (matalampi räystäs). Suorakaiteen etureuna = varaston etuseinä.
 	var loc := PackedVector2Array()
 	for q in pts:
 		var d := q - c
 		loc.append(Vector2(d.dot(ax), d.dot(ay)))
 	var rect: bool = absf(v._poly_area(pts)) > 0.9 * L * D
-	var niche := Rect2()
+	var wing := false
+	var zF := -D / 2.0  # päärungon julkisivu
+	var xs := -L / 2.0  # varaston ja autokatoksen raja (kadulta katsoen varaston vasen reuna)
+	var xc1 := -L / 2.0  # autokatoksen vasen reuna = tiiliosan oikea reuna
+	var xstep := -L / 2.0 - 0.6  # räystään porras (ulkonevan katon vasen reuna)
+	var zC := zF
+	var dn0 := 0.0
+	var dn1 := 0.0
+	var zN := zF
 	if rect and L > 12.0:
-		# Syvennys julkisivun oikeassa päässä kadulta katsoen (kuva): -Z:aan katsovalle oikea on -X.
-		var xa := -L / 2.0 + 1.3
-		var xb := xa + 3.6
-		var dn := 2.4
-		niche = Rect2(xa, -D / 2.0, xb - xa, dn)
-		loc = PackedVector2Array([Vector2(-L / 2.0, -D / 2.0), Vector2(xa, -D / 2.0), Vector2(xa, -D / 2.0 + dn),
-			Vector2(xb, -D / 2.0 + dn), Vector2(xb, -D / 2.0), Vector2(L / 2.0, -D / 2.0), Vector2(L / 2.0, D / 2.0),
-			Vector2(-L / 2.0, D / 2.0)])
+		wing = true
+		zF = -D / 2.0 + 2.0
+		xs = -L / 2.0 + 2.6
+		xc1 = xs + 3.2
+		xstep = xc1 + 2.0
+		zC = zF + 1.2
+		dn1 = L / 2.0 - 1.4
+		dn0 = dn1 - 1.3
+		zN = zF + 0.9
+		loc = PackedVector2Array([Vector2(-L / 2.0, -D / 2.0), Vector2(xs, -D / 2.0), Vector2(xs, zC), Vector2(xc1, zC),
+			Vector2(xc1, zF), Vector2(dn0, zF), Vector2(dn0, zN), Vector2(dn1, zN), Vector2(dn1, zF), Vector2(L / 2.0, zF),
+			Vector2(L / 2.0, D / 2.0), Vector2(-L / 2.0, D / 2.0)])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(id)
 	var col: Color = PHOTO if num == 3 else WALLS[rng.randi() % WALLS.size()]
@@ -108,74 +123,93 @@ static func _house(v: Node3D, num: int, id: int, pts: PackedVector2Array, ridge_
 	var ye := EAVE
 	var rise := clampf(ridge_h - EAVE - 0.1, 0.5, 2.4)
 	var yr := ye + rise
-	# Seinät pystylautana (facade 0,75); ulkonormaali reunan kohtisuorasta, ulospäin pohjasta.
+	var yat := func(z: float) -> float: return yr - rise * absf(z) / (D / 2.0)  # lappeen korkeus (harja z = 0)
+	# Seinät pystylautana (facade 0,75) lappeen alle asti; ulkonormaali reunan kohtisuorasta, ulospäin pohjasta.
 	var front_edges: Array = []  # [a, b] -Z:aan katsovat reunat
 	for i in loc.size():
 		var a := loc[i]
 		var b := loc[(i + 1) % loc.size()]
-		var e := b - a
-		if e.length() < 0.05:
+		var e2 := b - a
+		if e2.length() < 0.05:
 			continue
-		var nn := Vector2(e.y, -e.x).normalized()
+		var nn := Vector2(e2.y, -e2.x).normalized()
 		if Geometry2D.is_point_in_polygon((a + b) / 2.0 + nn * 0.05, loc):
 			nn = -nn
 		var n3 := Vector3(nn.x, 0, nn.y)
-		_q(walls, xf, [Vector3(a.x, y0, a.y), Vector3(b.x, y0, b.y), Vector3(b.x, ye, b.y), Vector3(a.x, ye, a.y)], n3, col, 0.75)
+		var ya: float = yat.call(a.y)
+		var yb: float = yat.call(b.y)
+		if absf(a.y) < 0.01 or absf(b.y) < 0.01 or signf(a.y) == signf(b.y):
+			_q(walls, xf, [Vector3(a.x, y0, a.y), Vector3(b.x, y0, b.y), Vector3(b.x, yb, b.y), Vector3(a.x, ya, a.y)], n3, col, 0.75)
+		else:  # pääty harjan yli: kaksi osaa
+			var m := Vector2(a.x, 0.0)
+			_q(walls, xf, [Vector3(a.x, y0, a.y), Vector3(m.x, y0, 0), Vector3(m.x, yr, 0), Vector3(a.x, ya, a.y)], n3, col, 0.75)
+			_q(walls, xf, [Vector3(m.x, y0, 0), Vector3(b.x, y0, b.y), Vector3(b.x, yb, b.y), Vector3(m.x, yr, 0)], n3, col, 0.75)
 		if nn.y < -0.9:
 			front_edges.append([a, b])
-	# Katto: loiva harjakatto pohjan suorakaiteen yli (myös syvennyksen ja L-pohjan loven yli), räystäs 0,6 m.
+	# Katto: loiva harjakatto (harja pohjan keskellä), räystäs 0,6 m; etulappe ulottuu ulkonevan osan kohdalla pidemmälle.
 	var o := 0.6
 	var x0 := -L / 2.0 - o
 	var x1 := L / 2.0 + o
 	var zf := -D / 2.0 - o
+	var zfm := zF - o
 	var zb := D / 2.0 + o
-	var yl := ye - rise * o / (D / 2.0)
 	var nf := Vector3(0, D / 2.0, -rise).normalized()
-	_q(roofs, xf, [Vector3(x0, yl, zf), Vector3(x1, yl, zf), Vector3(x1, yr, 0), Vector3(x0, yr, 0)], nf, ROOF, 1.0)
-	_q(roofs, xf, [Vector3(x1, yl, zb), Vector3(x0, yl, zb), Vector3(x0, yr, 0), Vector3(x1, yr, 0)], Vector3(0, nf.y, -nf.z), ROOF, 1.0)
-	# Päätykolmiot laudoitettuina.
-	for sx: float in [-1.0, 1.0]:
-		var gx := sx * L / 2.0
-		_q(walls, xf, [Vector3(gx, ye, -D / 2.0), Vector3(gx, ye, D / 2.0), Vector3(gx, yr, 0), Vector3(gx, yr, 0)], Vector3(sx, 0, 0), col, 0.75)
-	# Räystäslaudat (leveä tummanpunainen kuvassa) ja räystään alapinta.
+	var nb := Vector3(0, nf.y, -nf.z)
+	if wing:
+		_q(roofs, xf, [Vector3(x0, yat.call(zf), zf), Vector3(xstep, yat.call(zf), zf), Vector3(xstep, yr, 0), Vector3(x0, yr, 0)], nf, ROOF, 1.0)
+		_q(roofs, xf, [Vector3(xstep, yat.call(zfm), zfm), Vector3(x1, yat.call(zfm), zfm), Vector3(x1, yr, 0), Vector3(xstep, yr, 0)], nf, ROOF, 1.0)
+	else:
+		_q(roofs, xf, [Vector3(x0, yat.call(zf), zf), Vector3(x1, yat.call(zf), zf), Vector3(x1, yr, 0), Vector3(x0, yr, 0)], nf, ROOF, 1.0)
+	_q(roofs, xf, [Vector3(x1, yat.call(zb), zb), Vector3(x0, yat.call(zb), zb), Vector3(x0, yr, 0), Vector3(x1, yr, 0)], nb, ROOF, 1.0)
+	# Räystäslaudat (leveä tummanpunainen kuvassa) räystäiden ja päätyjen reunoille.
 	var bw := 0.38
-	for sz2: float in [-1.0, 1.0]:
-		_box(bt, xf, Vector3(x1 - x0 + 0.06, bw, 0.05), Vector3(0, yl - bw / 2.0 + 0.06, sz2 * (D / 2.0 + o)), trim)
-	var slope_len := sqrt(pow(D / 2.0 + o, 2) + pow(yr - yl, 2))
-	var ang := atan2(yr - yl, D / 2.0 + o)
-	for sx: float in [-1.0, 1.0]:
-		for sz2: float in [-1.0, 1.0]:
-			_box(bt, xf, Vector3(0.05, bw, slope_len), Vector3(sx * (L / 2.0 + o), (yl + yr) / 2.0 - bw / 2.0 + 0.06, sz2 * (D / 2.0 + o) / 2.0),
-				trim, Basis(Vector3.RIGHT, sz2 * ang))
-	_box(bt, xf, Vector3(x1 - x0, 0.04, zb - zf), Vector3(0, ye - 0.02, 0), trim.darkened(0.25))
-	# Syvennyksen kulmatolppa (L-pohjan loven ulkokulma tai suorakaiteen syvennyksen reunat ovat seinää).
-	var bb := Rect2(Vector2(-L / 2.0, -D / 2.0), Vector2(L, D))
-	for k: Vector2 in [bb.position, Vector2(bb.end.x, bb.position.y), bb.end, Vector2(bb.position.x, bb.end.y)]:
-		var inside := false
-		for q in loc:
-			if q.distance_to(k) < 0.3:
-				inside = true
-		if not inside:
-			_box(bt, xf, Vector3(0.16, ye - y0, 0.16), Vector3(k.x - signf(k.x) * 0.1, (ye + y0) / 2.0, k.y - signf(k.y) * 0.1), trim)
-	# Kadun puoli: ikkunat (3 kpl, tummanpunaiset puitteet) ja syvennyksen vieressä tiiliosa; ovi syvennyksen perällä.
+	var edges: Array = []
+	if wing:
+		edges.append([Vector3(x0, 0, zf), Vector3(xstep, 0, zf)])
+		edges.append([Vector3(xstep, 0, zf), Vector3(xstep, 0, zfm)])
+		edges.append([Vector3(xstep, 0, zfm), Vector3(x1, 0, zfm)])
+		edges.append([Vector3(x1, 0, zfm), Vector3(x1, 0, 0)])
+	else:
+		edges.append([Vector3(x0, 0, zf), Vector3(x1, 0, zf)])
+		edges.append([Vector3(x1, 0, zf), Vector3(x1, 0, 0)])
+	edges.append([Vector3(x0, 0, zf), Vector3(x0, 0, 0)])
+	for sx: float in [x0, x1]:
+		edges.append([Vector3(sx, 0, 0), Vector3(sx, 0, zb)])
+	edges.append([Vector3(x0, 0, zb), Vector3(x1, 0, zb)])
+	for ed: Array in edges:
+		var pa: Vector3 = ed[0]
+		var pb: Vector3 = ed[1]
+		pa.y = yat.call(pa.z) + 0.06 - bw / 2.0
+		pb.y = yat.call(pb.z) + 0.06 - bw / 2.0
+		var dv := pb - pa
+		_box(bt, xf, Vector3(0.05, bw, dv.length() + 0.05), (pa + pb) / 2.0, trim, Basis.looking_at(dv.normalized(), Vector3.UP if absf(dv.normalized().y) < 0.99 else Vector3.RIGHT))
+	# Ulkonevan katon alapinta (autokatoksen katto) ja kivetys.
 	var door := Vector3.INF
-	if niche.size != Vector2.ZERO:
-		var bx := niche.end.x + 1.0
-		var bm := MeshInstance3D.new()  # keltatiili tiilivarjostimella (saumat)
-		bm.mesh = B.boxm(Vector3(2.0, ye - y0 - 0.1, 0.1))
+	if wing:
+		var ys: float = yat.call(-D / 2.0) - 0.06
+		_box(bt, xf, Vector3(xstep - x0, 0.04, zF - zf), Vector3((x0 + xstep) / 2.0, ys, (zf + zF) / 2.0), trim.darkened(0.3))
+		_box(bt, xf, Vector3(xc1 - xs, 0.12, zC + D / 2.0), Vector3((xs + xc1) / 2.0, 0.04, (zC - D / 2.0) / 2.0), Color(0.4, 0.39, 0.37))
+		# Keltatiilinen seinäosa päärungon julkisivussa autokatoksen vieressä.
+		var bm := MeshInstance3D.new()
+		bm.mesh = B.boxm(Vector3(xstep - xc1, ys - y0, 0.1))
 		bm.material_override = B.shader_mat("res://shaders/bricks.gdshader", {"brick": BRICK, "mortar": BRICK.lightened(0.3)})
-		bm.transform = xf * Transform3D(Basis(), Vector3(bx, (ye + y0) / 2.0 - 0.05, -D / 2.0 - 0.05))
+		bm.transform = xf * Transform3D(Basis(), Vector3((xc1 + xstep) / 2.0, (ys + y0) / 2.0, zF - 0.05))
 		v.add_child(bm)
-		var dz := niche.position.y + niche.size.y
-		door = Vector3(niche.get_center().x + 0.6, 0, dz)
-		_box(bt, xf, Vector3(1.0, 2.1, 0.08), Vector3(door.x, 1.05, dz - 0.04), Color(0.36, 0.22, 0.14))
-		_box(bt, xf, Vector3(0.06, 0.06, 0.06), Vector3(door.x + 0.35, 1.05, dz - 0.1), Color(0.8, 0.75, 0.6))
-		_box(bt, xf, Vector3(niche.size.x, 0.1, niche.size.y), Vector3(niche.get_center().x, 0.05, niche.get_center().y), Color(0.55, 0.54, 0.5))
-		var wx0 := L / 2.0 - 1.6
-		var wx1 := niche.end.x + 2.9
+		# Autokatoksen perällä ovi (varasto/kodinhoitohuone).
+		_box(bt, xf, Vector3(0.9, 2.0, 0.08), Vector3(xs + 1.0, 1.0, zC - 0.04), Color(0.3, 0.2, 0.13))
+		# Ulko-ovi pienessä syvennyksessä (pensaan takana kuvassa), kynnyslaatta.
+		door = Vector3((dn0 + dn1) / 2.0, 0, zN)
+		_box(bt, xf, Vector3(1.0, 2.1, 0.08), Vector3(door.x, 1.05, zN - 0.04), Color(0.36, 0.22, 0.14))
+		_box(bt, xf, Vector3(0.06, 0.06, 0.06), Vector3(door.x - 0.35, 1.05, zN - 0.1), Color(0.8, 0.75, 0.6))
+		_box(bt, xf, Vector3(dn1 - dn0 + 0.6, 0.12, 1.5), Vector3(door.x, 0.04, zN - 0.75), Color(0.55, 0.54, 0.5))
+		# Julkisivun ikkunat: kaksi isoa vasemmalla (oven puolella), pieni tiiliosan vieressä.
+		var wx0 := dn0 - 1.5
+		var wx1 := xstep + 0.9
 		for k in 3:
 			var wx := lerpf(wx0, wx1, k / 2.0)
-			_window(bt, xf, Vector3(wx, 1.65, -D / 2.0), Vector3(0, 0, -1), 1.15 if k < 2 else 1.3, 1.05 if k < 2 else 0.75, trim)
+			_window(bt, xf, Vector3(wx, 1.65, zF), Vector3(0, 0, -1), 1.15 if k < 2 else 1.3, 1.05 if k < 2 else 0.75, trim)
+		# Varaston etuseinässä ei ikkunaa (kuva); päädyssä pieni ikkuna.
+		_window(bt, xf, Vector3(-L / 2.0, 1.7, -D / 2.0 + 1.3), Vector3(-1, 0, 0), 0.7, 0.6, trim)
 	else:
 		# Aineiston muoto: ikkunat pisimmälle kadun puoleiselle reunalle, ovi lyhimmän (loven) reunan keskelle.
 		var longest: Array = []
@@ -204,20 +238,20 @@ static func _house(v: Node3D, num: int, id: int, pts: PackedVector2Array, ridge_
 			_box(bt, xf, Vector3(1.0, 2.1, 0.08), Vector3(door.x, 1.05, p.y - 0.04), Color(0.36, 0.22, 0.14))
 	# Päädyt ja takasivu: ikkunat.
 	for sx: float in [-1.0, 1.0]:
-		_window(bt, xf, Vector3(sx * L / 2.0, 1.65, D * 0.15), Vector3(sx, 0, 0), 1.1, 1.0, trim)
+		_window(bt, xf, Vector3(sx * L / 2.0, 1.65, D * 0.2), Vector3(sx, 0, 0), 1.1, 1.0, trim)
 	for k in maxi(2, int(L / 4.5)):
 		var wx := -L / 2.0 + L * (k + 0.5) / maxi(2, int(L / 4.5))
 		_window(bt, xf, Vector3(wx, 1.65, D / 2.0), Vector3(0, 0, 1), 1.3, 1.05, trim)
-	# Mustat peltipiiput (kuvassa iso matala ja pienempi).
+	# Mustat peltipiiput (kuvassa iso matala ja pienempi) lappeella.
 	for ch: Array in [[-L * 0.22, Vector3(1.1, 0.9, 0.8)], [L * 0.12, Vector3(0.55, 0.75, 0.55)]]:
-		var s: Vector3 = ch[1]
-		_box(bt, xf, s, Vector3(float(ch[0]), yr + s.y / 2.0 - 0.15, 0.5), Color(0.08, 0.08, 0.09))
+		var sv: Vector3 = ch[1]
+		_box(bt, xf, sv, Vector3(float(ch[0]), yr + sv.y / 2.0 - 0.15, 0.5), Color(0.08, 0.08, 0.09))
 	# Törmäys pohjan muodon mukaan (syvennys jää avoimeksi ovelle asti).
 	for part: PackedVector2Array in Geometry2D.decompose_polygon_in_convex(loc):
 		var hull := PackedVector3Array()
 		for q in part:
 			hull.append(Vector3(q.x, y0, q.y))
-			hull.append(Vector3(q.x, ye, q.y))
+			hull.append(Vector3(q.x, yat.call(-D / 2.0), q.y))
 		var shape := ConvexPolygonShape3D.new()
 		shape.points = hull
 		var cs := CollisionShape3D.new()
@@ -226,7 +260,7 @@ static func _house(v: Node3D, num: int, id: int, pts: PackedVector2Array, ridge_
 		body.add_child(cs)
 	# Pohja ajoalueesta pois (räystään kokoisena) ja ovi taloluetteloon (main.gd lisää out * 1,0).
 	var poly := PackedVector2Array()
-	for k: Vector2 in [Vector2(x0, zf), Vector2(x1, zf), Vector2(x1, zb), Vector2(x0, zb)]:
+	for k: Vector2 in [Vector2(x0, zf), Vector2(x1, zf), Vector2(x1, zb), Vector2(x0, zb)]:  # räystään ulkoraja
 		var w := xf * Vector3(k.x, 0, k.y)
 		poly.append(Vector2(w.x, w.z))
 	v._bld_polys.append(poly)

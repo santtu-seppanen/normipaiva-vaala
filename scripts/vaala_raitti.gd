@@ -350,7 +350,6 @@ static func _osuuspankki(v: Node3D, fr: Dictionary) -> void:
 	for hx in [-0.12, 0.12]:
 		B.mesh(root, B.boxm(Vector3(0.03, 0.5, 0.05)), Vector3(dx + hx, 1.1, zr - 0.15), Color(0.8, 0.8, 0.8))
 	_shop_window(root, bx + 5.6, zr, 2.0, 2.0)
-	B.mesh(root, B.boxm(Vector3(mx - bx, 0.4, rec + 0.1)), Vector3((bx + mx) / 2.0, 0.0, z + rec / 2.0), Color(0.5, 0.49, 0.47))  # syvennyksen laatoitus (pinta 0,2 m: maa juuren yllä)
 	_awning(root, bx + 5.6, 2.85, z - 0.05, 2.3, blue)
 	B.mesh(root, B.boxm(Vector3(mx - bx - 1.6, 0.45, rec + 1.2)), Vector3(bx + (mx - bx - 1.6) / 2.0, 3.15, z + rec / 2.0 - 0.6), dark)  # katos
 	var clock := B.sign_plate(root, "13.23", Color(0.04, 0.04, 0.04), Color(1.0, 0.55, 0.1), 0.32, 40, Color(0.15, 0.15, 0.15), "Helvetica Neue")
@@ -384,7 +383,9 @@ static func _osuuspankki(v: Node3D, fr: Dictionary) -> void:
 	var near := _road_near(Vector2(root.position.x, root.position.z))
 	var depth := clampf(Vector2(root.position.x, root.position.z).distance_to(near) - D / 2.0 - 4.5, 4.0, 16.0)
 	var lot := PackedVector2Array()
-	for k: Vector2 in [Vector2(-L / 2.0 - 2.0, z + 0.05), Vector2(L / 2.0 + 2.0, z + 0.05), Vector2(L / 2.0 + 2.0, z - depth), Vector2(-L / 2.0 - 2.0, z - depth)]:
+	# Asfaltti myös sisäänkäynnin syvennykseen (maanpinta voi olla juuren yllä, laatta jäisi sen alle).
+	for k: Vector2 in [Vector2(-L / 2.0 - 2.0, z + 0.05), Vector2(bx, z + 0.05), Vector2(bx, z + rec), Vector2(mx, z + rec), Vector2(mx, z + 0.05),
+			Vector2(L / 2.0 + 2.0, z + 0.05), Vector2(L / 2.0 + 2.0, z - depth), Vector2(-L / 2.0 - 2.0, z - depth)]:
 		var w := root.transform * Vector3(k.x, 0, k.y)
 		lot.append(Vector2(w.x, w.z))
 	var st := SurfaceTool.new()
