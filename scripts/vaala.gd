@@ -653,7 +653,7 @@ func _fade_w(p: Vector2, sd: float) -> float:
 
 ## 90-luvun yläaste (vaala_talot.gd _ylaaste, purettu 2012) seisoo paikalla, jossa OSM:ssä on nykyisen leikkipaikan
 ## kävelyteitä: ne kulkisivat koulun läpi (`aja.sh scene vaala_ajo --ajo=yhteys`). Kävelytiet katkaistaan koulun pohjan
-## (osat u0, u1, v0, v1 kehyksessä x = 8020 + u, z = -6215 + v, sama kuin _ylaaste) ja 2 m:n reunan kohdalta.
+## (osat u0, u1, v0, v1 kehyksessä x = 8020 + u, z = -6215 + v, sama kuin _ylaaste) ja 9 m:n reunan kohdalta (OSM:n leikkipaikan polut); alle 25 m pitkät jäännöspätkät pudotetaan (ne jäisivät irrallisiksi saarekkeiksi).
 const YLAASTE_PARTS := [[36.5, 53.5, 5.0, 59.0], [6.0, 66.0, 33.5, 44.5], [52.5, 67.5, 15.0, 25.0], [34.6, 40.0, 17.0, 23.0]]
 const YLAASTE_PATHS := ["footway", "cycleway", "path", "pedestrian", "steps"]
 
@@ -661,10 +661,10 @@ const YLAASTE_PATHS := ["footway", "cycleway", "path", "pedestrian", "steps"]
 func _drop_ylaaste_paths() -> void:
 	var rects: Array[PackedVector2Array] = []
 	for p: Array in YLAASTE_PARTS:
-		var x0: float = 8020.0 + p[0] - 2.0
-		var x1: float = 8020.0 + p[1] + 2.0
-		var z0: float = -6215.0 + p[2] - 2.0
-		var z1: float = -6215.0 + p[3] + 2.0
+		var x0: float = 8020.0 + p[0] - 9.0
+		var x1: float = 8020.0 + p[1] + 9.0
+		var z0: float = -6215.0 + p[2] - 9.0
+		var z1: float = -6215.0 + p[3] + 9.0
 		rects.append(PackedVector2Array([Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]))
 	var out: Array = []
 	for r in data.side_roads:
@@ -681,7 +681,7 @@ func _drop_ylaaste_paths() -> void:
 			out.append(r)  # ei osunut pohjaan
 			continue
 		for pl: PackedVector2Array in pieces:
-			if pl.size() < 2:
+			if pl.size() < 2 or _polyline_len(pl) < 25.0:
 				continue
 			var nr: Dictionary = (r as Dictionary).duplicate()
 			var arr: Array = []
@@ -690,6 +690,13 @@ func _drop_ylaaste_paths() -> void:
 			nr.pts = arr
 			out.append(nr)
 	data.side_roads = out
+
+
+func _polyline_len(pl: PackedVector2Array) -> float:
+	var l := 0.0
+	for i in range(1, pl.size()):
+		l += pl[i].distance_to(pl[i - 1])
+	return l
 
 
 func _pts_v2(pts: Array) -> Array[Vector2]:

@@ -320,6 +320,15 @@ loppupää liukuu pinnalle ja alkupää kiertää polea) -> `pair_contacts` (pai
 
 ## Kaksi karttaa: Neittävä ja Vaala
 
+**Vaala rakentuu laiskasti (V-08):** käynnistyksessä rakennetaan vain Neittävä (Mökki-lataus 13 s, aiemmin 21–25 s). Vaala rakentuu
+vaiheittain (`vaala.gd build_stepwise`) rajan, junan tai bussin välianimaation aikana (`main.gd _vaala_rakenna_taustalla`, `mopo_trip.gd
+vaala_rakenna`); animaatio odottaa valmistumista (`cutscene.gd mopo_ride/train_ride/bus_ride`, parametri `ready`, teksti "Ladataan…").
+`mopo_trip.vaala` ei ole muuttuja vaan `_get`, joka rakentaa Vaalan kerralla, jos jokin muu reitti (testi, tallennus, hyppy) koskee siihen:
+se on turvaverkko, ja diag-ajossa lokiin tulee `MOPOTRIP Vaala rakennetaan kerralla` ja pino. Pelin reiteillä sellaista ei pidä tulla:
+`aja.sh scene kaksikarttaa` (raja) ei tulosta riviä. Neittävän kartan koodi saa koskea Vaalaan vain `_vaala_valmis()`-ehdolla (ei `mopo_trip.vaala != null`).
+Raaka solmu ilman rakennusta: `mopo_trip._vaala` (vain data: `road`, `risteys`, `yksi`). Vaalan ratsia, tutka, kolmio-hahmot ja klaffipöytä
+alustuvat `vaala_valmis_signaali`:lla.
+
 Mökki ja Vaala ovat kaksi erillistä karttaa samassa kehyksessä (`vaala.gd`: origo mökin osoitepisteessä, x itään, z etelään).
 `mopo_trip.gd` luo kaksi `vaala.gd`-instanssia: `neittava` (`Vaala.new("neittava")`: mökin leivonta ja oikea Neittävä rajalle B asti,
 ei Vaalan kohteita) ja `vaala` (`Vaala.new("vaala")`: Vaalan aineisto ilman mökin leivontaa ja järviseutua). Näkyvissä ja
