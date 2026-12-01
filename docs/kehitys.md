@@ -179,6 +179,12 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   pätkän ohi ilmassa). Tarkistus `aja.sh scene kajaani_mopovideo --mv=kyltit`: markiisin alareuna vähintään 2,1 m
   maasta, kyltti seinässä, ei maassa eikä markiisin takana (tarkoitukselliset irtokyltit luettelossa). Teatteri
   Commons-kuvien suunnista: `--mv=teatteri`.
+- Kajaanin puut rakenteiden läpi (2026-12-01): laserpuut (`puut.bin`, `kajaani_puut.py`) rajattiin leivonnassa kaduilta
+  mutta ei silloilta, joten sillan alla kasvava puu nousi kannen läpi (Linnansillan alla 6, kaikkiaan 36), ja kartan reunan
+  yli menevien katujen rajattu osa (`_build_streets`) jäi maskin ulkopuolelle (123 puuta ajoradalla). `kajaani.gd
+  _build_trees` raivaa nyt `_road_grid`in ajoradat (samat rajatut janat kuin piirretty katu), siltojen kannet ja
+  tervakanavan reunuksineen; leivonta rajaa myös sillat. Tarkistus `aja.sh scene kajaani_mopovideo --mv=puut`: puu sillalla,
+  ajoradalla, talossa, vedessä tai rakenteen (törmäyskappale rungon yllä) alla on vika; kuvat `kuva_linnansilta_*`.
 - Karttadata: mökin ja Vaalan tiet, rakennukset, metsät ja vedet OpenStreetMapista, korkeudet Maanmittauslaitoksen 2 m korkeusmallista (CC BY 4.0). Lähteet ja päivitysohjeet: `tools/kartta/LUEMINUT.md`.
 
 ### Paperikartat (M)

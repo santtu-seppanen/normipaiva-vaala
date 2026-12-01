@@ -8791,6 +8791,31 @@ func _build_trees() -> void:
 				for i in range(maxi(0, int((c.x - r - gr.position.x) / cell)), mini(cnx, int((c.x + r - gr.position.x) / cell) + 1)):
 					if (gr.position + Vector2(i + 0.5, j + 0.5) * cell).distance_to(c) < r:
 						mask[j * cnx + i] = 1
+		# Rakenteiden läpi kasvavat laserpuut pois (--scene=kajaani_mopovideo --mv=puut): leivonta (kajaani_puut.py) ei
+		# rajaa siltoja (puu sillan alla kasvoi kannen läpi, mm. Linnansilta) eikä pelin omia rakenteita, ja kartan reunan
+		# kadut jäivät maskin ulkopuolelle. Raivaus: ajoradat ja siltojen kannet (+0,6 m) sekä tervakanava seinineen.
+		var segs: Array = []  # [a, b, puolileveys]
+		var seen := {}
+		for cell_segs: Array in _road_grid.values():  # samat ruudukkoon rajatut janat kuin piirretyssä kadussa
+			for sg0: Array in cell_segs:
+				if not sg0[5] or seen.has(sg0):
+					continue
+				seen[sg0] = true
+				segs.append([sg0[0], sg0[1], float(sg0[2]) + 0.3])
+		for br: Array in _bridges:
+			segs.append([Vector2((br[0] as Vector3).x, (br[0] as Vector3).z), Vector2((br[1] as Vector3).x, (br[1] as Vector3).z), float(br[2]) + 0.6])
+		segs.append([CANAL_A, CANAL_B, CANAL_HALF + 2.2])  # seinän reunus ulottuu CANAL_HALF + 1,6 m:iin
+		for sg: Array in segs:
+			var sa: Vector2 = sg[0]
+			var sb: Vector2 = sg[1]
+			var hw: float = sg[2] + cell * 0.71  # ruudun keskipisteestä: koko ruutu, jonka osa on kaistalla
+			var lo := Vector2(minf(sa.x, sb.x), minf(sa.y, sb.y)) - Vector2(hw, hw)
+			var hi := Vector2(maxf(sa.x, sb.x), maxf(sa.y, sb.y)) + Vector2(hw, hw)
+			for j in range(maxi(0, int((lo.y - gr.position.y) / cell)), mini(cnz, int((hi.y - gr.position.y) / cell) + 1)):
+				for i in range(maxi(0, int((lo.x - gr.position.x) / cell)), mini(cnx, int((hi.x - gr.position.x) / cell) + 1)):
+					var q := gr.position + Vector2(i + 0.5, j + 0.5) * cell
+					if Geometry2D.get_closest_point_to_segment(q, sa, sb).distance_to(q) < sg[2] + 0.5 * cell:
+						mask[j * cnx + i] = 1
 		var clear := {"mask": mask, "x0": gr.position.x, "z0": gr.position.y, "cell": cell, "nx": cnx, "nz": cnz}
 		if lf.load_data(TREES_PATH, clear):
 			if B.diag():

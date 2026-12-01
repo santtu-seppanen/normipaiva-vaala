@@ -322,6 +322,9 @@ func run() -> void:
 	if "--mv=teatteri" in OS.get_cmdline_user_args():
 		await _teatteri()
 		return
+	if "--mv=puut" in OS.get_cmdline_user_args():
+		await _puut()
+		return
 	if "--mv=talot" in OS.get_cmdline_user_args():
 		await _talot()
 		return
@@ -833,3 +836,77 @@ func _teatteri() -> void:
 
 func clock_set() -> void:
 	main.clock_min = 12.0 * 60.0
+
+
+## Puut rakenteiden läpi (--mv=puut): puu sillalla tai sen alla, ajoradalla, talon sisällä tai vedessä (laserpuut,
+## kajaani_puut.py rajaa leivonnassa kadut mutta ei siltoja eikä pelin omia rakenteita). Tulostaa määrät ja kuvaa.
+func _puut() -> void:
+	main._hud.visible = false
+	for c in main.get_children():
+		if c is CanvasLayer:
+			c.visible = false
+	var lf: Node = k.get_node_or_null("KajaaninPuut")
+	if lf == null:
+		print("TESTI VIKA puita ei löydy")
+		return
+	var a: PackedFloat32Array = lf.data_a
+	var cnt := {"silta": 0, "ajorata": 0, "talo": 0, "vesi": 0, "rakenne": 0}
+	var hits: Array = []
+	var space := k.get_world_3d().direct_space_state
+	for i in a.size() / 4:
+		var y := a[i * 4 + 1]
+		var th := a[i * 4 + 3]
+		if y < -500.0 or th <= 0.0:
+			continue
+		var p := Vector2(a[i * 4], a[i * 4 + 2])
+		var why := ""
+		if k.on_bridge(Vector3(p.x, 0, p.y)):
+			why = "silta"
+		elif k._on_carriageway(p, 0.0):
+			why = "ajorata"
+		elif not k._no_building(p, 0.0):
+			why = "talo"
+		elif k.is_water(p.x, p.y):
+			why = "vesi"
+		else:
+			# Rungon kohdalla jokin kiinteä rakenne (muuri, kaide, kansi) maan ja 3 m välillä.
+			var g := k.to_global(Vector3(p.x, y + 0.3, p.y))
+			var q := PhysicsRayQueryParameters3D.create(g + Vector3(0, 3.0, 0), g, 1)
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty() and (hit.position as Vector3).y > g.y + 0.2:
+				why = "rakenne"
+		if why != "":
+			cnt[why] += 1
+			hits.append([why, p, th, y])
+	print("MVP puita %d, läpi: %s" % [a.size() / 4, cnt])
+	var lin: Vector3 = k.spots.linna[0]
+	hits.sort_custom(func(u: Array, v: Array) -> bool: return (u[1] as Vector2).distance_to(Vector2(lin.x, lin.z)) < (v[1] as Vector2).distance_to(Vector2(lin.x, lin.z)))
+	for hh: Array in hits.slice(0, 30):
+		print("MVP %s %s pituus %.1f, linnasta %.0f m" % [hh[0], (hh[1] as Vector2).round(), hh[2], (hh[1] as Vector2).distance_to(Vector2(lin.x, lin.z))])
+	var total := 0
+	for v in cnt.values():
+		total += v
+	if total > 0:
+		print("TESTI VIKA %d puuta rakenteen läpi" % total)
+	cam = Camera3D.new()
+	cam.fov = 55.0
+	cam.far = 2000.0
+	add_child(cam)
+	cam.current = true
+	# Linnansilta aina (ennen korjausta sillan alla 6 puuta kannen läpi): samat kuvakulmat kuin vikakuvissa.
+	for li in 2:
+		var lp2: Vector2 = [Vector2(-278.0, -1046.0), Vector2(-293.0, -1020.0)][li]
+		var ly: float = k.h(lp2.x, lp2.y)
+		cam.global_position = k.to_global(Vector3(lp2.x + 12.0, ly + 5.0, lp2.y + 9.0))
+		cam.look_at(k.to_global(Vector3(lp2.x, ly + 3.0, lp2.y)), Vector3.UP)
+		_fog_for(cam.global_position)
+		await _frames(4)
+		await _vshot_named("linnansilta_%d" % li)
+	for i in mini(hits.size(), 8):
+		var p: Vector2 = hits[i][1]
+		var gy := float(hits[i][3])
+		cam.global_position = k.to_global(Vector3(p.x + 14.0, gy + 11.0, p.y + 10.0))
+		cam.look_at(k.to_global(Vector3(p.x, gy + 3.0, p.y)), Vector3.UP)
+		_fog_for(cam.global_position)
+		await _frames(4)
+		await _vshot_named("puu_%02d_%s" % [i, hits[i][0]])
