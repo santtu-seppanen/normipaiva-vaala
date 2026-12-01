@@ -512,7 +512,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kulman omaksi taloksi -611 ilmakuvan 1987 (Kajaanin WMS) harjakattoisen osan mukaan (sovellettu nykyiseen
   `kartta.json`:iin samalla funktiolla ilman täyttä leivontaa). Teatteri on käyttäjän kuvan mukaan yksikerroksinen korkea
   puutalo graniittijalalla: oliivinvihreät pilasterit ja listat, ikkunoissa vuorilaudat ja puolikaaret, räystään alla
-  paneelifriisi, poikkipääty Kauppakadulle, kaksi ruudutettua lasiovea ikkunasarakkeiden alla ja viistetyn kulman
+  paneelifriisi, poikkipäädyt Kauppakadulle ja Lönnrotinkadulle (KajaaniTheatre01.jpg ja 02.jpg), kaksi ruudutettua
+  lasiovea Kauppakadun päädyn kummallakin puolella (vasemman yllä peltikatos) ja viistetyn kulman
   (BUILDING_LOOKS "viisto") päällä kahdeksankulmainen uloketorni kartiokannakkeineen.
 - **Puut laserkeilauksen mukaan:** noin 49 000 puuta oikeilla paikoillaan (MML:n laserkeilaus kesä 2020): latvusmallin
   latvat ovat valtapuut (paikka ja pituus), metsissä latvuston aukot täydennetään, laji Luken monilähde-VMI:stä

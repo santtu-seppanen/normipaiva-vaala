@@ -316,6 +316,12 @@ func run() -> void:
 		if arg.begins_with("--mv=laser="):
 			_laser_vrt(arg.substr(11))
 			return
+	if "--mv=kyltit" in OS.get_cmdline_user_args():
+		await _kyltit()
+		return
+	if "--mv=teatteri" in OS.get_cmdline_user_args():
+		await _teatteri()
+		return
 	if "--mv=talot" in OS.get_cmdline_user_args():
 		await _talot()
 		return
@@ -630,3 +636,200 @@ func _laser_vrt(path: String) -> void:
 	rows.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 	for r: Array in rows.slice(0, 45):
 		print("MVL peli %.1f  laser %.1f  maasto-laser ka %+.1f max %.1f  nurkat peli %.1f laser %.1f  id %d %s ala %.0f" % [r[0], r[1], r[2], r[3], r[6], r[7], r[4], r[5], r[8]])
+
+
+func _plates(n: Node, out: Array) -> void:
+	for c in n.get_children():
+		if c is Node3D and c.has_meta("width") and c.has_meta("height"):
+			out.append(c)
+		_plates(c, out)
+
+
+func _plate_text(pl: Node3D) -> String:
+	for c in pl.get_children():
+		if c is Label3D:
+			return (c as Label3D).text.replace("\n", "")
+	return "?"
+
+
+## Kyltit ja markiisit (--mv=kyltit): markiisin alareuna maasta (vika alle 2,1 m), kyltti irti seinästä (lähin seinä
+## yli 0,6 m vaakasuunnissa), kyltti maassa, ja kyltti markiisin takana (kyltin alareuna markiisin yläreunan alla samalla
+## seinällä). Tulostaa vikarivit ja kuvaa ne.
+func _kyltit() -> void:
+	main._hud.visible = false
+	main._msg.modulate.a = 0.0
+	await _frames(10)
+	var space := k.get_world_3d().direct_space_state
+	# Markiisit: [paikka (paikallinen), ulos (2D), yläreuna seinällä, alareuna]
+	var awns: Array = []
+	var low := 0
+	for arr: Array in k._awnings:
+		for xf: Transform3D in arr:
+			var o3: Vector3 = xf.basis * Vector3(0, 0, 1)
+			var o := Vector2(o3.x, o3.z).normalized()
+			var lo_y: float = (xf * Vector3(0, -0.12 - 0.15, 0.68 + 0.06)).y
+			var top_y: float = (xf * Vector3(0, 0.02, -0.675)).y
+			var edge: Vector3 = xf * Vector3(0, 0, 0.675)
+			var g: float = k.h(edge.x, edge.z)
+			awns.append([xf.origin, o, top_y, lo_y])
+			if lo_y - g < 2.1:
+				low += 1
+				if low <= 25:
+					print("MVK markiisi matala %.2f m maasta kohdassa %s" % [lo_y - g, Vector2(xf.origin.x, xf.origin.z).round()])
+	print("MVK markiiseja %d, alle 2,1 m maasta %d" % [awns.size(), low])
+	var pls: Array = []
+	_plates(k, pls)
+	var bad: Array = []
+	var road_names := {}
+	for r: Dictionary in k.data.roads:
+		road_names[str(r.name)] = true
+	for pl: Node3D in pls:
+		if not pl.is_visible_in_tree():
+			continue
+		var t0 := _plate_text(pl)
+		if road_names.has(t0) or t0.length() <= 2:
+			continue  # katunimikyltit tolpissa ja laiturinumerot
+		# Tarkoituksella irti seinästä: kuistin friisi, katoksen otsa, kattokyltit, tolpat ja omat rakennukset ilman
+		# törmäyskappaletta (asema, kirjasto, linja-autoasema, grillikoju).
+		if t0 in ["KANSANLÄHETYS", "KAUPUNGINTALO", "hotelli VALJUS", "KAJAANI", "KAJAANIN LINNA1604–1716", "TERVAKANAVA",
+				"TAKSI", "Hoikankangas · Kainuun prikaati", "KAUPUNGINKIRJASTO", "LINJA-AUTOASEMA", "MATKAHUOLTO"] \
+				or t0.begins_with("GRILLI"):
+			continue
+		var gp: Vector3 = pl.global_position
+		var lp: Vector3 = k.to_local(gp)
+		var txt := _plate_text(pl)
+		var hh := float(pl.get_meta("height"))
+		var ww := float(pl.get_meta("width"))
+		var fwd: Vector3 = pl.global_transform.basis.z.normalized()
+		# Lähin seinä vaakasuunnissa (kyltin normaali ja sivut).
+		var dmin := INF
+		for dir: Vector3 in [fwd, -fwd, pl.global_transform.basis.x.normalized(), -pl.global_transform.basis.x.normalized()]:
+			var q := PhysicsRayQueryParameters3D.create(gp, gp + dir * 3.0, 1)
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty() and absf((hit.normal as Vector3).y) < 0.5:
+				dmin = minf(dmin, gp.distance_to(hit.position))
+		var g: float = k.h(lp.x, lp.z)
+		var why: Array = []
+		if dmin > 0.7 and lp.y - hh / 2.0 - g > 1.0:
+			why.append("irti seinästä %.1f m" % dmin if dmin < INF else "ei seinää 3 m sisällä")
+		if lp.y - hh / 2.0 < g - 0.05:
+			why.append("maassa %.2f" % (lp.y - hh / 2.0 - g))
+		var o2 := Vector2(fwd.x, fwd.z)
+		for aw: Array in awns:
+			var ap: Vector3 = aw[0]
+			var ao: Vector2 = aw[1]
+			if absf(ao.dot(o2)) < 0.9:
+				continue
+			var rel := Vector2(lp.x - ap.x, lp.z - ap.z)
+			var along := absf(rel.dot(ao.orthogonal()))
+			var depth := rel.dot(ao)  # kyltti seinällä: n. -0,5 (markiisin keskikohta 0,62 ulkona)
+			if along < 1.5 + ww / 2.0 and depth < 0.0 and depth > -1.2 and lp.y - hh / 2.0 < float(aw[2]) - 0.02 and lp.y + hh / 2.0 > float(aw[3]):
+				why.append("markiisin takana (alareuna %.2f, markiisin yläreuna %.2f)" % [lp.y - hh / 2.0, aw[2]])
+				break
+		if not why.is_empty():
+			bad.append([txt, lp, why, pl])
+	print("MVK kylttejä %d, vikoja %d" % [pls.size(), bad.size()])
+	for b: Array in bad:
+		print("MVK kyltti '%s' %s: %s" % [b[0], Vector2(b[1].x, b[1].z).round(), ", ".join(b[2])])
+	if bad.size() > 0:
+		print("TESTI VIKA %d kylttiä väärin" % bad.size())
+	if low > 0:
+		print("TESTI VIKA %d markiisia alle 2,1 m" % low)
+	cam = Camera3D.new()
+	cam.fov = 50.0
+	cam.far = 2000.0
+	add_child(cam)
+	cam.current = true
+	for c in main.get_children():  # päiväkirja ym. käyttöliittymä pois kuvista
+		if c is CanvasLayer:
+			c.visible = false
+	# Korjatut (2026-12-01): markiisin takana ja lyhyen seinän ohi ilmassa.
+	for pl: Node3D in pls:
+		var tt := _plate_text(pl)
+		if tt in ["SEURAHUONE", "ROSIS CLUB", "KAPTEENIN KULMA", "DOMINO", "PEKKA HEIKKINEN & KUMPP."]:
+			var f2: Vector3 = pl.global_transform.basis.z.normalized()
+			cam.global_position = pl.global_position + f2 * 10.0 + pl.global_transform.basis.x * 3.0 - Vector3(0, 2.0, 0)
+			cam.look_at(pl.global_position - Vector3(0, 0.8, 0), Vector3.UP)
+			_fog_for(cam.global_position)
+			await _frames(3)
+			await _vshot_named("korjattu_%s" % tt.left(8).replace(" ", "_"))
+	for i in mini(bad.size(), 12):
+		var pl: Node3D = bad[i][3]
+		var f: Vector3 = pl.global_transform.basis.z.normalized()
+		cam.global_position = pl.global_position + f * 9.0 + pl.global_transform.basis.x * 2.0 - Vector3(0, 1.2, 0)
+		cam.look_at(pl.global_position, Vector3.UP)
+		_fog_for(cam.global_position)
+		await _frames(3)
+		await _vshot_named("kyltti_%02d" % i)
+
+
+## Teatteri Commons-kuvien suunnista (--mv=teatteri): KajaaniTheatre01 (Kauppakadun julkisivu kadun toiselta puolelta,
+## torni oikealla), KajaaniTheatre02 (risteyksestä Pohjolankadun puoli, torni vasemmalla) ja lähikuvat tornin ympäriltä.
+func _teatteri() -> void:
+	main._hud.visible = false
+	main._msg.modulate.a = 0.0
+	for c in main.get_children():
+		if c is CanvasLayer:
+			c.visible = false
+	var far0 := Vector2(-184.2, -467.4)
+	var cor0 := Vector2(-213.0, -498.7)
+	var fd := (cor0 - far0).normalized()
+	var bi: int = k._bld_ids.find(-611)
+	var pts: PackedVector2Array = k._bld_polys[bi]
+	var fo := Vector2(fd.y, -fd.x)
+	if Geometry2D.is_point_in_polygon((cor0 + far0) / 2.0 + fo * 0.3, pts):
+		fo = -fo
+	print("MVTE teatteri pohja %s" % [pts])
+	print("MVTE ovet %s, kulma %s, ulos %s, pitkin %s" % [k._teatteri_ovet(pts), cor0, fo, fd])
+	var ef: Array = k._edge_facing(pts, "Kauppakatu")
+	var kp: Dictionary = k.BUILDING_LOOKS[-611].kuisti
+	var em: Vector2 = ef[0]
+	var eo: Vector2 = ef[1]
+	var kc: Vector2 = em + eo.orthogonal() * float(kp.x)
+	print("MVTE kauppakadun seinä keskellä %s (kaukaisesta päästä %.1f m), pituus %.1f, ulos %s; kuistin keskus %s = %.1f m kaukaisesta päästä, leveys %.1f" % [em, em.distance_to(far0), ef[2], eo, kc, (kc - far0).dot(fd), kp.w])
+	for i in pts.size():
+		var a2: Vector2 = pts[i]
+		var b2: Vector2 = pts[(i + 1) % pts.size()]
+		var o2 := (b2 - a2).normalized().orthogonal()
+		if Geometry2D.is_point_in_polygon((a2 + b2) / 2.0 + o2 * 0.3, pts):
+			o2 = -o2
+		print("MVTE seinä %d %s-%s %.1f m: lähin %s / auto %s" % [i, a2.round(), b2.round(), a2.distance_to(b2), k.nearest_street((a2 + b2) / 2.0 + o2 * 2.0, false).slice(1), k.nearest_street((a2 + b2) / 2.0 + o2 * 2.0, true).slice(1)])
+	var ef2: Array = k._edge_facing(pts, "Lönnrotinkatu")
+	if not ef2.is_empty():
+		var kp2: Dictionary = k.BUILDING_LOOKS[-611].kuisti2
+		var kc2: Vector2 = (ef2[0] as Vector2) + (ef2[1] as Vector2).orthogonal() * float(kp2.x)
+		print("MVTE pohjolankadun seinä %s pituus %.1f, pääty keskellä %.1f m kulmasta" % [ef2[0], ef2[2], kc2.distance_to(cor0)])
+	for dq: Vector2 in k._teatteri_ovet(pts):
+		print("MVTE ovi %.1f m kaukaisesta päästä" % (dq - far0).dot(fd))
+	cam = Camera3D.new()
+	cam.fov = 62.0
+	cam.far = 2000.0
+	add_child(cam)
+	cam.current = true
+	clock_set()
+	await _frames(20)
+	var shots := [
+		["kuva01", far0 + fd * 30.0 + fo * 26.0, 1.7, far0 + fd * 21.0, 4.0],
+		["suoraan", far0 + fd * 22.0 + fo * 24.0, 1.7, far0 + fd * 20.0, 4.5],
+		["kuva02", cor0 + fd * 16.0 + fo * 14.0 - fd.orthogonal() * 0.0, 1.7, cor0 - fo * 16.0, 4.0],
+		["torni_kauppakatu", cor0 + fo * 9.0 - fd * 6.0, 1.7, cor0, 3.0],
+		["torni_pohjolankatu", cor0 - fo * 7.0 + fd * 8.0, 1.7, cor0, 3.0],
+		["torni_kulmasta", cor0 + (fo + fd).normalized() * 8.0, 1.7, cor0, 3.0],
+		["ylhaalta", (cor0 + far0) / 2.0 + fo * 20.0 + fd * 10.0, 30.0, (cor0 + far0) / 2.0 - fo * 8.0, 0.0],
+		["lahi_kulma", cor0 + (fo + fd).normalized() * 4.5, 1.6, cor0, 1.8],
+		["lahi_kauppakatu", cor0 + fo * 4.0 - fd * 3.0, 1.6, cor0 - fd * 1.0, 1.8],
+		["lahi_pohjolankatu", cor0 + fd * 4.0 - fo * 3.0, 1.6, cor0 - fo * 1.0, 1.8],
+	]
+	for sh: Array in shots:
+		var p: Vector2 = sh[1]
+		var t: Vector2 = sh[3]
+		cam.global_position = k.to_global(Vector3(p.x, k.h(p.x, p.y) + float(sh[2]), p.y))
+		cam.look_at(k.to_global(Vector3(t.x, k.h(t.x, t.y) + float(sh[4]), t.y)), Vector3.UP)
+		_fog_for(cam.global_position)
+		await _frames(4)
+		await _vshot_named("teatteri_" + str(sh[0]))
+	print("MVTE valmis")
+
+
+func clock_set() -> void:
+	main.clock_min = 12.0 * 60.0
