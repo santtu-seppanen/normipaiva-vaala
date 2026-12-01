@@ -1942,11 +1942,16 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 		for se: Vector2 in _skip_edges:
 			if se.distance_to((a + b) / 2.0) < 1.5:
 				n = 0
-		for lv in levels:
+		# Rinteessä: seinän alin maa lattiatason alla -> kellaririvit (lv < 0), ja maan alle jäävät ikkunat pois.
+		var g_lo := minf(h(a.x + out.x * 0.5, a.y + out.y * 0.5), h(b.x + out.x * 0.5, b.y + out.y * 0.5))
+		var below := clampi(int(floor((y0 - g_lo - 0.4) / storey)), 0, 4)
+		for lv in range(-below, levels):
 			if shop and lv == 0 and L > 8.0 and float(nearest_street((a + b) / 2.0 + out * 1.0, true)[2]) < 12.0:
 				var m := int(L / 3.2)
 				for w in m:
 					var q := a + dir * (L * (w + 0.5) / m) + out * 0.04
+					if h(q.x + out.x * 0.5, q.y + out.y * 0.5) > y0 + 0.35:
+						continue  # rinteessä maan alla
 					# Markiisi näyteikkunan yllä (1989 kuvat): kalteva kangas 1,3 m ulos; raidallisessa joka toinen valkoinen.
 					var ab := Basis(Vector3.UP, atan2(out.x, out.y)) * Basis(Vector3.RIGHT, deg_to_rad(22.0))
 					var ap := Vector3(q.x, y0 + awn_y, q.y) + Vector3(out.x, 0, out.y) * 0.62
@@ -1968,7 +1973,10 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 						skip = true
 				if skip:
 					continue
-				var xf := Transform3D(basis, Vector3(q.x, y0 + wy + lv * storey, q.y))
+				var cy := y0 + wy + lv * storey
+				if cy - 0.65 * sy < h(q.x + out.x * 0.5, q.y + out.y * 0.5) + 0.15:
+					continue  # alareuna maan alla (rinne)
+				var xf := Transform3D(basis, Vector3(q.x, cy, q.y))
 				_win_frames.append(xf)
 				(_frames_s[_style] as Array).append(xf)
 				_win_glass.append(xf.translated_local(Vector3(0, 0, 0.01)))
@@ -2012,7 +2020,8 @@ func _balconies(pts: PackedVector2Array, y0: float, levels: int, storey: float, 
 
 ## Ovi kadun puolelle: lähimmän kadun pisteen puoleinen pitkä seinä, ovi seinän keskelle.
 ## add = false: vain paikka (maamerkit ja legendat _finish_buildingsin jälkeen; talon ovi on jo samalla seinällä).
-func _door_for(pts: PackedVector2Array, y0: float, add := true) -> Array:
+## on_ground: ovi maahan oven kohdalle (rinteessä lattiataso voi olla oven maata ylempänä tai alempana).
+func _door_for(pts: PackedVector2Array, y0: float, add := true, on_ground := false) -> Array:
 	var c := Vector2.ZERO
 	for p in pts:
 		c += p
@@ -2044,7 +2053,8 @@ func _door_for(pts: PackedVector2Array, y0: float, add := true) -> Array:
 	if Geometry2D.is_point_in_polygon(m + out * 0.3, pts):
 		out = -out
 	if add:
-		(_doors_s[_door_style] as Array).append(Transform3D(Basis(Vector3.UP, atan2(out.x, out.y)), Vector3(m.x, y0, m.y) + Vector3(out.x, 0, out.y) * 0.05))
+		var dy := h(m.x + out.x * 0.8, m.y + out.y * 0.8) if on_ground else y0
+		(_doors_s[_door_style] as Array).append(Transform3D(Basis(Vector3.UP, atan2(out.x, out.y)), Vector3(m.x, dy, m.y) + Vector3(out.x, 0, out.y) * 0.05))
 	return [m, out]
 
 
@@ -2188,6 +2198,15 @@ func _build_buildings() -> void:
 			wall_h = top - base
 		if lk.has("korkeus") or sokkeli > 0.0:
 			storey = clampf((top - gmean - 0.4 - sokkeli) / levels, 2.4, 6.0)
+		# Lattiataso rinteessä (laservertailu 2026: maasto on laserin maanpinnan mukainen, mutta 392 taloa näytti
+		# hautautuneelta, koska ikkunarivit ja ovi alkoivat alimmasta nurkasta ja jäivät ylärinteen puolella maan alle).
+		# Laserin tai kuvan räystäällä lattia ylimmän nurkan maahan, jos kerrokset (vähintään 2,6 m) mahtuvat räystään
+		# alle, muuten niin ylös kuin mahtuu; arvotun korkeuden talo mitattiin jo ylimmästä nurkasta (top = hi + kerrokset).
+		# Alarinteen paljas seinä saa kellaririvit ja maan alle jäävät ikkunat jäävät pois (_windows).
+		var floor_y := hi
+		if laser or lk.has("korkeus"):
+			floor_y = clampf(minf(hi, top - 0.4 - sokkeli - levels * 2.6), base + 0.25, hi)
+			storey = clampf((top - floor_y - 0.4 - sokkeli) / levels, 2.4, 6.0)
 		var house := type in ["detached", "house", "semidetached_house"] or (type == "yes" and area < 260.0 and not core) \
 				or (small and type != "roof")
 		var gable := (house or (levels <= 2 and area < 350.0 and r1 < 0.55)) and not type in ["commercial", "retail"]
@@ -2251,7 +2270,7 @@ func _build_buildings() -> void:
 		win = lk.get("win", win)
 		gap = float(lk.get("gap", gap))
 		_style = int(lk.get("frame", _style))
-		var door: Array = _door_for(pts, base + 0.25, bool(lk.get("ovet", true)))  # "ovet": false = omat ovet (teatteri)
+		var door: Array = _door_for(pts, base + 0.25, bool(lk.get("ovet", true)), true)  # "ovet": false = omat ovet (teatteri)
 		var dm: Vector2 = door[0]
 		var dout: Vector2 = door[1]
 		var shop: bool = core and not house and levels >= 2 and type in ["yes", "commercial", "retail", "apartments", "office"] \
@@ -2260,13 +2279,13 @@ func _build_buildings() -> void:
 		_skip_win = _teatteri_ovet(pts) if id == -611 else PackedVector2Array()
 		_skip_edges = lk.get("umpiseina", [])
 		if not lk.is_empty():
-			_bld_info[id] = {"pts": pts, "base": base, "top": top, "y0": base + 0.25 + sokkeli, "storey": storey,
+			_bld_info[id] = {"pts": pts, "base": base, "top": top, "y0": floor_y + sokkeli, "storey": storey,
 				"levels": mini(int(lk.get("win_levels", levels)), levels), "win": win, "gap": gap, "shop": shop, "door": door[0]}
-		_windows(pts, base + 0.25 + sokkeli, mini(int(lk.get("win_levels", levels)), levels), storey, shop, door[0], win, int(lk.get("awn", absi(sid) % 4)),
+		_windows(pts, floor_y + sokkeli, mini(int(lk.get("win_levels", levels)), levels), storey, shop, door[0], win, int(lk.get("awn", absi(sid) % 4)),
 			float(lk.get("awn_y", 3.05)), gap)
 		# Lähteiden mukaan mallinnetut talot (BUILDING_LOOKS) eivät saa arvottuja parvekkeita eikä aumakattoa.
 		if lk.is_empty() and not house and not shop and not small and levels >= 3 and type in ["apartments", "residential", "yes"] and r2 < 0.6:
-			_balconies(pts, base + 0.25, levels, storey, dout, int(r3 * 3.0) % 3)
+			_balconies(pts, floor_y, levels, storey, dout, int(r3 * 3.0) % 3)
 		var roof_col: Color = [Color(0.2, 0.2, 0.22), Color(0.45, 0.15, 0.1), Color(0.3, 0.31, 0.33), Color(0.24, 0.3, 0.26),
 			Color(0.55, 0.22, 0.13), Color(0.34, 0.22, 0.15)][int(r0 * 6.0) % 6]
 		var flat_col := Color(0.24, 0.24, 0.25)
@@ -2291,9 +2310,9 @@ func _build_buildings() -> void:
 				_gable(obb2, top, clampf(sz2.y * 0.22, 1.2, 3.5), roof_col, col, kind, SEAM_ROOF, true)
 				if FACADE_SIGNS.has(id):
 					for spec: Dictionary in FACADE_SIGNS[id]:
-						_facade_sign(pts, door, base, top, spec)
+						_facade_sign(pts, door, floor_y - 0.25, top, spec)
 				elif SIGNS.has(id):
-					_sign_on(door, base, top, SIGNS[id])
+					_sign_on(door, floor_y - 0.25, top, SIGNS[id])
 				continue
 		if gable:
 			var obb := obb0
@@ -2340,9 +2359,9 @@ func _build_buildings() -> void:
 			B.mesh(self, B.boxm(Vector3(1.05, 0.15, 1.25)), Vector3(pc.x, py, pc.y), Color(0.45, 0.44, 0.42), Vector3(0, rad_to_deg(-float(ob.angle)), 0))
 		if FACADE_SIGNS.has(id):
 			for spec: Dictionary in FACADE_SIGNS[id]:
-				_facade_sign(pts, door, base, top, spec)
+				_facade_sign(pts, door, floor_y - 0.25, top, spec)
 		elif SIGNS.has(id):
-			_sign_on(door, base, top, SIGNS[id])
+			_sign_on(door, floor_y - 0.25, top, SIGNS[id])
 	_finish_buildings()
 	_build_details()
 

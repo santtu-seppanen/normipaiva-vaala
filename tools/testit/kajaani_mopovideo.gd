@@ -312,6 +312,13 @@ func run() -> void:
 	if "--mv=paikat" in OS.get_cmdline_user_args():
 		_print_places()
 		return
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--mv=laser="):
+			_laser_vrt(arg.substr(11))
+			return
+	if "--mv=talot" in OS.get_cmdline_user_args():
+		await _talot()
+		return
 	if "--mv=tarkista" in OS.get_cmdline_user_args():
 		await _check()
 		return
@@ -469,3 +476,157 @@ func _vshot_named(tag: String) -> void:
 		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(shot_path.replace(".png", "_" + tag + ".png"))
+
+
+## Talot maan sisällä (--mv=talot): seinän vierestä (0,6 m ulkona, 1 m välein) maaston korkein kohta verrattuna talon
+## lattiaan (alin nurkka, kuten _build_buildings). Tulostaa pahimmat ja kuvaa kuusi pahinta.
+func _talot() -> void:
+	main._hud.visible = false
+	main._msg.modulate.a = 0.0
+	var rows: Array = []
+	var gr: Rect2 = k.grid_rect().grow(-6.0)
+	for bd: Dictionary in k.data.buildings:
+		var id := int(bd.id)
+		if id in k.CUSTOM:
+			continue
+		var pts: PackedVector2Array = k._pts(bd.pts)
+		if pts.size() < 3 or not gr.has_point(pts[0]) or absf(k._poly_area(pts)) < 6.0:
+			continue
+		var lo := INF
+		var hi := -INF
+		for q in pts:
+			lo = minf(lo, k.h(q.x, q.y))
+			hi = maxf(hi, k.h(q.x, q.y))
+		var cen := Vector2.ZERO
+		for q in pts:
+			cen += q
+		cen /= pts.size()
+		var mx := -INF
+		var mxp := Vector2.ZERO
+		var mn := INF
+		var mnp := Vector2.ZERO
+		for i in pts.size():
+			var a: Vector2 = pts[i]
+			var b: Vector2 = pts[(i + 1) % pts.size()]
+			var L := a.distance_to(b)
+			var n := maxi(1, int(L))
+			var out := (b - a).normalized().orthogonal()
+			if Geometry2D.is_point_in_polygon((a + b) / 2.0 + out * 0.3, pts):
+				out = -out
+			for j in n + 1:
+				var q := a.lerp(b, float(j) / n) + out * 0.6
+				var hq: float = k.h(q.x, q.y)
+				if hq > mx:
+					mx = hq
+					mxp = q
+				if hq < mn:
+					mn = hq
+					mnp = q
+		var ez := float(bd.get("ez", 0.0))
+		rows.append([mx - lo, id, str(bd.addr), lo, hi, mx, mxp, ez - lo if ez > 0.0 else -1.0, cen, absf(k._poly_area(pts)), mnp])
+	rows.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--mv-idt="):  # vain nämä talot kuviin (vertailu ennen ja jälkeen)
+			var want := Array(arg.substr(9).split(",")).map(func(t: String) -> int: return int(t))
+			var keep: Array = []
+			for w: int in want:
+				for r: Array in rows:
+					if r[1] == w:
+						keep.append(r)
+			rows = keep
+	var over := [0, 0, 0]
+	for r: Array in rows:
+		for t in 3:
+			if r[0] > [1.0, 2.0, 3.0][t]:
+				over[t] += 1
+	print("MVT taloja %d, maa seinän vieressä yli lattian: >1 m %d, >2 m %d, >3 m %d" % [rows.size(), over[0], over[1], over[2]])
+	for r: Array in rows.slice(0, 40):
+		print("MVT %.1f m  id %d  %s  nurkat %.1f..%.1f  maa max %.1f kohdassa %s  laser räystäs-lattia %.1f  ala %.0f" % [r[0], r[1], r[2], r[3], r[4], r[5], r[6].round(), r[7], r[9]])
+	cam = Camera3D.new()
+	cam.fov = 55.0
+	cam.far = 3000.0
+	add_child(cam)
+	cam.current = true
+	await _frames(20)
+	for r: Array in rows.slice(0, 8):
+		var c: Vector2 = r[8]
+		for side in 2:
+			var mp2: Vector2 = r[6] if side == 0 else r[10]
+			var dir := (mp2 - c).normalized()
+			var q := mp2 + dir * 16.0 + dir.orthogonal() * 7.0
+			cam.global_position = k.to_global(Vector3(q.x, k.h(q.x, q.y) + 2.0, q.y))
+			cam.look_at(k.to_global(Vector3(mp2.x, k.h(mp2.x, mp2.y) + 2.0, mp2.y)), Vector3.UP)
+			_fog_for(cam.global_position)
+			await _frames(4)
+			await _vshot_named("talo_%d_%s" % [r[1], ["yla", "ala"][side]])
+	print("MVT valmis")
+
+
+## Laservertailu (--mv=laser=<laser_maa.json>, scratchpadin laser_maa.py): laserin maanpinta (luokka 2) talon nurkissa ja
+## seinän vierellä vs. pelin maasto h() samoissa pisteissä ja talon lattia (alin nurkka, _build_buildings).
+func _laser_vrt(path: String) -> void:
+	var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var rows: Array = []
+	var dh_all: Array = []
+	for bd: Dictionary in k.data.buildings:
+		var id := int(bd.id)
+		if id in k.CUSTOM or not js.has(str(id)):
+			continue
+		var pts: PackedVector2Array = k._pts(bd.pts)
+		if pts.size() < 3 or not k.grid_rect().grow(-6.0).has_point(pts[0]):
+			continue
+		var L: Dictionary = js[str(id)]
+		var floor_g := INF
+		for q in pts:
+			floor_g = minf(floor_g, k.h(q.x, q.y))
+		var lc := INF
+		var lc_hi := -INF
+		for v in L.nurkat:
+			if v != null:
+				lc = minf(lc, float(v))
+				lc_hi = maxf(lc_hi, float(v))
+		var g_max := -INF
+		var l_max := -INF
+		var dsum := 0.0
+		var dmax := 0.0
+		var n := 0
+		for r: Array in L.rengas:
+			var q := Vector2(r[0], r[1])
+			if Geometry2D.is_point_in_polygon(q, pts):
+				continue
+			var hg: float = k.h(q.x, q.y)
+			var hl := float(r[2])
+			g_max = maxf(g_max, hg)
+			l_max = maxf(l_max, hl)
+			dsum += hg - hl
+			dmax = maxf(dmax, absf(hg - hl))
+			n += 1
+		if n == 0 or lc == INF:
+			continue
+		dh_all.append(dsum / n)
+		# [pelin hautautuminen, laserin oma (maa seinän vieressä - alin nurkka), keskim. maasto - laser, max |ero|, id, osoite, nurkkien vaihtelu peli, laser]
+		var ghi := -INF
+		for q in pts:
+			ghi = maxf(ghi, k.h(q.x, q.y))
+		rows.append([g_max - floor_g, l_max - lc, dsum / n, dmax, id, str(bd.addr), ghi - floor_g, lc_hi - lc, absf(k._poly_area(pts))])
+	print("MVL ruudukko %s solu %.1f" % [k.grid_rect(), k._cell])
+	for pid in [825957232, 532271583, 825957183, 1512211632, 532271653]:
+		var Lq: Dictionary = js[str(pid)]
+		for r: Array in Lq.rengas.slice(0, Lq.rengas.size(), maxi(1, Lq.rengas.size() / 6)):
+			var q := Vector2(r[0], r[1])
+			print("MVL  %d %s peli %.1f laser %.1f koodi %d vesi %s" % [pid, q.round(), k.h(q.x, q.y), float(r[2]), k.code_at(q.x, q.y), k.is_water(q.x, q.y)])
+	dh_all.sort()
+	print("MVL taloja %d; maasto - laser seinien vierellä: mediaani %.2f m, 5 %% %.2f, 95 %% %.2f" % [rows.size(), dh_all[dh_all.size() / 2],
+		dh_all[int(dh_all.size() * 0.05)], dh_all[int(dh_all.size() * 0.95)]])
+	var cnt := {"maasto": 0, "asetus": 0, "molemmat": 0}
+	for r: Array in rows:
+		if r[0] < 1.0:
+			continue
+		var terrain_bad: bool = r[3] > 1.5
+		var real_slope: bool = r[1] > 1.0
+		var key := "maasto" if terrain_bad and not real_slope else ("asetus" if real_slope and not terrain_bad else "molemmat")
+		cnt[key] += 1
+	print("MVL hautautuneet (>1 m): maasto väärin %d, oikea rinne (asetus) %d, molemmat %d" % [cnt.maasto, cnt.asetus, cnt.molemmat])
+	rows.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+	for r: Array in rows.slice(0, 45):
+		print("MVL peli %.1f  laser %.1f  maasto-laser ka %+.1f max %.1f  nurkat peli %.1f laser %.1f  id %d %s ala %.0f" % [r[0], r[1], r[2], r[3], r[6], r[7], r[4], r[5], r[8]])
