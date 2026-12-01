@@ -1262,7 +1262,7 @@ const TRAIN_LINES := {
 
 ## Junamatka: dieseljuna (Dv12 ja siniset vaunut) kulkee metsän ja järven välissä, kamera seuraa sivulta ja
 ## edestä, alarivillä konnarin ja matkan repliikit. kohde = "kajaani" tai "vaala".
-func train_ride(kohde: String, done: Callable) -> void:
+func train_ride(kohde: String, done: Callable, ready := Callable()) -> void:
 	_begin()
 	Sfx.music_play(0.6)
 	await _fade_to(1.0, 0.4)
@@ -1356,6 +1356,7 @@ func train_ride(kohde: String, done: Callable) -> void:
 		_sub.text = lines[mini(int(t / (TRAIN_RIDE_SEC / lines.size())), lines.size() - 1)]
 		await get_tree().process_frame
 	rumble.stop()
+	await _wait_ready(ready)
 	await _end(done)
 	_title.add_theme_font_size_override("font_size", 150)
 
@@ -1376,7 +1377,7 @@ const BUS_LINES := {
 
 ## Bussimatka: 90-luvun pikavuoroauto ajaa valtatietä järven ja metsän välissä, pelaaja istuu ikkunapaikalla (näkyy
 ## lasin läpi), kamera seuraa ovikyljen puolelta ja sitten edestä; alarivillä matkan repliikit. kohde = "vaala" tai "kajaani".
-func bus_ride(kohde: String, done: Callable) -> void:
+func bus_ride(kohde: String, done: Callable, ready := Callable()) -> void:
 	_begin()
 	Sfx.music_play(0.6)
 	await _fade_to(1.0, 0.4)
@@ -1458,6 +1459,7 @@ func bus_ride(kohde: String, done: Callable) -> void:
 		_sub.text = lines[mini(int(t / (BUS_RIDE_SEC / lines.size())), lines.size() - 1)]
 		await get_tree().process_frame
 	rumble.stop()
+	await _wait_ready(ready)
 	await _end(done)
 	_title.add_theme_font_size_override("font_size", 150)
 
@@ -1476,7 +1478,18 @@ const MOPO_RIDE_TEXT := {
 
 ## Mopomatka kartalta toiselle: mopo ja kuski (ja kyytiläinen) maantiellä metsän läpi, kamera sivulta ja edestä,
 ## tienviitta ohi. done kutsutaan pimeässä (kartan vaihto ja saapuminen main.gd:ssä).
-func mopo_ride(suunta: String, passenger: Dictionary, done: Callable) -> void:
+## Odottaa, kunnes ready() on tosi (kohdekartta rakentuu välianimaation aikana, V-08); ei tee mitään ilman ready-kutsua.
+func _wait_ready(ready: Callable) -> void:
+	if ready.is_valid() and not ready.call():
+		_sub.text = "Ladataan…"
+		while not ready.call():
+			await get_tree().process_frame
+		_sub.text = ""
+
+
+## ready (valinn.): palauttaa true, kun kohdekartta on rakennettu (Vaala rakentuu animaation aikana, V-08); animaation lopussa
+## odotetaan sitä tarvittaessa.
+func mopo_ride(suunta: String, passenger: Dictionary, done: Callable, ready := Callable()) -> void:
 	_begin()
 	Sfx.music_play(0.8)
 	await _fade_to(1.0, 0.4)
@@ -1530,6 +1543,11 @@ func mopo_ride(suunta: String, passenger: Dictionary, done: Callable) -> void:
 	engine.stop()
 	_title.text = ""
 	_sub.text = ""
+	if ready.is_valid() and not ready.call():
+		_sub.text = "Ladataan…"
+		while not ready.call():
+			await get_tree().process_frame
+		_sub.text = ""
 	await _end(done)
 	_title.add_theme_font_size_override("font_size", 150)
 

@@ -517,7 +517,7 @@ func _vaala_me() -> Array:
 		var lp: Vector3 = mopo_trip.vaala.to_local(m.global_position)
 		var f: Vector3 = mopo_trip.vaala.global_transform.basis.inverse() * (-m.global_transform.basis.z)
 		return [Vector2(lp.x, lp.z), atan2(f.z, f.x) + PI / 2.0]
-	if mopo_trip != null and mopo_trip.vaala.built and player != null:
+	if mopo_trip != null and mopo_trip.vaala_valmis() and player != null:
 		# Mökillä jalan: sama maailma, paikka suoraan Vaalan kehyksessä.
 		var lp: Vector3 = mopo_trip.vaala.to_local(player.global_position)
 		var f: Vector3 = mopo_trip.vaala.global_transform.basis.inverse() * (-player.global_transform.basis.z)
@@ -845,7 +845,7 @@ func _load_nv() -> void:
 	if mopo_trip != null and _v_alue == "neittava":
 		# Itäreuna itäkäytävän päästä (Keskimmäisen laavu on rajan B itäpuolella).
 		_vaala_rect = _vaala_rect.intersection(Rect2(_vaala_rect.position, Vector2(mopo_trip.neittava.RAJA_B_KAYTAVA.x + 250.0 - _vaala_rect.position.x, _vaala_rect.size.y)))
-	elif mopo_trip != null and _v_alue == "vaala" and not mopo_trip.vaala.yksi:
+	elif mopo_trip != null and _v_alue == "vaala" and not mopo_trip._vaala.yksi:  # data-lippu, ei käynnistä rakennusta
 		# Paluuviivan takainen tiivistetty tie (Neittävän suunta) ei kuulu Vaalan karttaan: rajaus 60 m viivan taakse sen
 		# suunnassa. 1:1-datassa kartta on oikea alue kokonaan (lava ja satama ovat paluuviivan eteläpuolella).
 		var rp: Vector2 = mopo_trip.raja_point()
@@ -1142,7 +1142,7 @@ func _vaala_tori() -> Array:
 	var kz = _vd.get("keskusta", {}).get("zabuki")
 	if kz != null:
 		return [c, Vector2(kz.c[0], kz.c[1])]
-	if mopo_trip != null and mopo_trip.vaala.door_pos("zabuki") != Vector3.ZERO:
+	if mopo_trip != null and mopo_trip.vaala_valmis() and mopo_trip.vaala.door_pos("zabuki") != Vector3.ZERO:
 		var zp: Vector3 = mopo_trip.vaala.door_pos("zabuki")
 		return [c, Vector2(zp.x, zp.z)]
 	var at := Vector2.INF

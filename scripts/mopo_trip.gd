@@ -7,6 +7,7 @@ extends Node3D
 ## kävelijän kohdalta, mopo seisoo parkissa ja autot väistävät (ja töytäisevät) kävelijää.
 
 const Vaala := preload("res://scripts/vaala.gd")
+const B := preload("res://scripts/build.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const TrafficCar := preload("res://scripts/traffic_car.gd")
 const CARS := 6
@@ -30,7 +31,27 @@ signal crashed(reason: String)  # kännissä kumoon: "ditch" tai "wall"; mopo no
 ## näkyvissä ja prosessoitavana vain aktiivinen (world). neittava = mökki, oikea Neittävä rajalle B asti; vaala = Vaala.
 ## Mopolla rajan yli (suunnattu ylitys) -> signaali raja(suunta), main.gd ajaa välianimaation ja kutsuu siirra().
 ## Hyppy (teleport: juna, kyyti, testit) toisen kartan alueelle vaihtaa kartan hiljaa (sync_world).
-var vaala: Node3D     # Vaalan kartta (Vaalan kohteet: lava, keskusta, asema, satama, Uitto)
+var _vaala: Node3D    # Vaalan kartta raakana (data on ladattu, rakennus voi puuttua)
+var _vaala_valmis := false  # Vaalan kartta rakennettu kokonaan
+var _vaala_rakentuu := false  # asynkroninen rakennus (vaala_rakenna) käynnissä
+signal vaala_valmis_signaali
+## Vaalan kartta (Vaalan kohteet: lava, keskusta, asema, satama, Uitto). Vaala rakennetaan vasta, kun sitä tarvitaan (V-08):
+## rajan välianimaation aikana (vaala_rakenna) tai, jos jokin muu reitti (testi, juna, tallennus) koskee siihen, tämän
+## luvun yhteydessä kerralla. Pelkkä data (road, risteys, yksi) luetaan raaka-solmusta _vaala ilman rakennusta.
+## Ei ole script-muuttuja (build.gd merge_static käy kaikkien solmujen skriptimuuttujat läpi eikä saa käynnistää rakennusta).
+func _get(property: StringName) -> Variant:
+	if property == &"vaala":
+		return vaala_solmu()
+	return null
+
+
+## Vaalan kartta rakennettuna (rakentaa kerralla, jos ei vielä ole).
+func vaala_solmu() -> Node3D:
+	if _vaala != null and not _vaala_valmis and not _vaala_rakentuu:
+		_rakenna_vaala_nyt()
+	return _vaala
+
+
 var neittava: Node3D  # Neittävän kartta (mökki, järviseutu, Neittäväntie)
 var world: Node3D     # aktiivinen kartta (pelaajan kyselyt: maasto, tiet, ovet)
 var alue := "neittava"
@@ -74,21 +95,52 @@ var _reach_msg_t := 0.0
 func _ready() -> void:
 	neittava = Vaala.new("neittava")
 	add_child(neittava)
-	vaala = Vaala.new("vaala")
-	add_child(vaala)
+	_vaala = Vaala.new("vaala")
+	add_child(_vaala)
 	world = neittava
 	_apply_world()
 
 
 func ensure_built() -> void:
 	neittava.ensure_built()
-	vaala.ensure_built()
+	_prewarm()
+
+
+## Vaala rakennetaan kerralla (blokkaa), jos jokin muu kuin rajan välianimaatio tarvitsee sitä (testit, juna, taksi,
+## tallennus): vaala-luku kutsuu tätä. Pelin tavallinen reitti on vaala_rakenna rajan välianimaation aikana.
+func _rakenna_vaala_nyt() -> void:
+	if B.diag():
+		print("MOPOTRIP Vaala rakennetaan kerralla (ei välianimaatiossa)")
+		print_stack()
+	_vaala.ensure_built()
+	_vaala_valmistui()
+
+
+## Vaala vaiheittain (korutiini): step_cb(teksti, osuus) odottaa ruudunpäivityksen ennen jokaista vaihetta. Kutsutaan
+## rajan välianimaation alussa, jolloin Vaalan rakennus ei viivytä käynnistystä (V-08). Valmistuessa vaala_valmis_signaali.
+func vaala_rakenna(step_cb: Callable) -> void:
+	if _vaala_valmis or _vaala_rakentuu:
+		return
+	_vaala_rakentuu = true
+	await _vaala.build_stepwise(step_cb, 0.0, 1.0)
+	_vaala_rakentuu = false
+	_vaala_valmistui()
+
+
+func vaala_valmis() -> bool:
+	return _vaala_valmis
+
+
+func _vaala_valmistui() -> void:
+	if _vaala_valmis:
+		return
+	_vaala_valmis = true
 	if _vaala_saaret.is_empty():
-		for d: Dictionary in vaala.doors:
+		for d: Dictionary in _vaala.doors:
 			if Mokki.real_sd(Vector2(d.pos.x, d.pos.z)) < 0.0:
 				_vaala_saaret.append([Vector2(d.pos.x, d.pos.z), 120.0])
 		_vaala_saaret.append([Vector2(1e6, 1e6), 0.0])
-	_prewarm()
+	vaala_valmis_signaali.emit()
 
 
 ## Kartta pisteelle (tämän solmun kehys): Neittävä oikealla alueella (Mokki.real_sd), muuten Vaala; Vaalan kohteet
@@ -102,12 +154,12 @@ func world_at(p: Vector3) -> String:
 
 
 func world_node(nimi: String) -> Node3D:
-	return vaala if nimi == "vaala" else neittava
+	return vaala_solmu() if nimi == "vaala" else neittava
 
 
 ## Aktiivinen kartta näkyviin ja prosessiin, toinen piiloon ja pois prosessista (törmäykset poistuvat, disable_mode REMOVE).
 func _apply_world() -> void:
-	for w: Node3D in [neittava, vaala]:
+	for w: Node3D in [neittava, _vaala]:
 		var on := w == world
 		w.visible = on
 		w.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
@@ -137,7 +189,7 @@ func sync_world(global_p: Vector3) -> void:
 	var p := to_local(global_p)
 	# Muut paikat (Raahe, retket) ovat kaukana: vain karttojen tarkkojen ruudukkojen sisällä (1:1-Vaala on x 6600-9000).
 	var inside := false
-	for w: Node3D in [neittava, vaala]:
+	for w: Node3D in [neittava, _vaala]:
 		if w != null and Rect2(w._x0, w._z0, w._nx * w._cell, w._nz * w._cell).grow(200.0).has_point(Vector2(p.x, p.z)):
 			inside = true
 	if not inside:
@@ -184,15 +236,15 @@ func _vaala_before_j(metres: float) -> int:
 		return _j_cache[metres]
 	var jv := 0
 	var best := INF
-	for i in vaala.road.size():
-		var d := Vector2(vaala.road[i][0], vaala.road[i][2]).distance_to(vaala.risteys)
+	for i in _vaala.road.size():
+		var d := Vector2(_vaala.road[i][0], _vaala.road[i][2]).distance_to(_vaala.risteys)
 		if d < best:
 			best = d
 			jv = i
 	var acc := 0.0
 	var i := jv
 	while i > 1 and acc < metres:
-		acc += Vector2(vaala.road[i][0] - vaala.road[i - 1][0], vaala.road[i][2] - vaala.road[i - 1][2]).length()
+		acc += Vector2(_vaala.road[i][0] - _vaala.road[i - 1][0], _vaala.road[i][2] - _vaala.road[i - 1][2]).length()
 		i -= 1
 	_j_cache[metres] = i
 	return i
@@ -202,12 +254,12 @@ func _vaala_before_j(metres: float) -> int:
 func saapuminen(nimi: String) -> Array:
 	if nimi == "vaala":
 		var i := _vaala_before_j(SAAPUMINEN_VAALA_M)
-		var dir: Vector3 = vaala.road_pos(i + 1) - vaala.road_pos(i)
+		var dir: Vector3 = _vaala.road_pos(i + 1) - _vaala.road_pos(i)
 		dir.y = 0.0
 		dir = dir.normalized()
 		var right := dir.cross(Vector3.UP)
-		var at: Vector3 = vaala.road_pos(i) + right * 1.6
-		at.y = vaala.h(at.x, at.z)
+		var at: Vector3 = _vaala.road_pos(i) + right * 1.6
+		at.y = vaala_solmu().h(at.x, at.z)
 		return [at, atan2(-dir.x, -dir.z)]
 	var ni: Array = neittava.nearest(Vector3(SAAPUMINEN_NEITTAVA.x, 0, SAAPUMINEN_NEITTAVA.y))
 	var k: int = clampi(ni[0], 1, neittava.road.size() - 2)
@@ -224,8 +276,8 @@ func _raja_line() -> Array:
 	if alue == "neittava":
 		return [Vaala.RAJA_B, Vaala.RAJA_B_DIR, Vaala.RAJA_B_HALF]  # Neittäväntien levyinen (Keisarintie 36 m etelämpänä)
 	var i := _vaala_before_j(PALUU_VAALA_M)
-	var p: Vector3 = vaala.road_pos(i)
-	var d: Vector3 = vaala.road_pos(i - 1) - vaala.road_pos(i + 1)
+	var p: Vector3 = _vaala.road_pos(i)
+	var d: Vector3 = _vaala.road_pos(i - 1) - _vaala.road_pos(i + 1)
 	return [Vector2(p.x, p.z), Vector2(d.x, d.z).normalized(), 260.0]
 
 
@@ -635,20 +687,20 @@ const MOPO_MATKA_M := 9000.0
 ## Välianimaation matka: 1:1-Vaalassa tien näytteiden s on todellinen reittimatka mökiltä, joten matka Neittävän tien
 ## rajalta B (raja_s) Vaalan saapumiseen on niiden erotus; vanhassa tiivistetyssä datassa MOPO_MATKA_M.
 func mopo_matka() -> float:
-	if not vaala.yksi:
+	if not _vaala.yksi:
 		return MOPO_MATKA_M
-	return maxf(vaala.real_s(_vaala_before_j(SAAPUMINEN_VAALA_M)) - raja_s(), 0.0)
+	return maxf(_vaala.real_s(_vaala_before_j(SAAPUMINEN_VAALA_M)) - raja_s(), 0.0)
 
 
 func real_left() -> float:
 	var s: float = world.real_s(_sample)
 	if alue == "neittava" and target == "siitari":
 		var ia := _vaala_before_j(SAAPUMINEN_VAALA_M)
-		return maxf(raja_s() - s, 0.0) + mopo_matka() + (vaala.real_total - vaala.real_s(ia))
+		return maxf(raja_s() - s, 0.0) + mopo_matka() + (_vaala.real_total - _vaala.real_s(ia))
 	if alue == "vaala" and target != "siitari":
 		var ip := _vaala_before_j(PALUU_VAALA_M)
 		var k: int = neittava.nearest(Vector3(SAAPUMINEN_NEITTAVA.x, 0, SAAPUMINEN_NEITTAVA.y))[0]
-		return maxf(s - vaala.real_s(ip), 0.0) + mopo_matka() + neittava.real_s(k)
+		return maxf(s - _vaala.real_s(ip), 0.0) + mopo_matka() + neittava.real_s(k)
 	return (world.real_total - s) if target == "siitari" else s
 
 

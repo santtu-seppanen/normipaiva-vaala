@@ -735,8 +735,7 @@ func _ready() -> void:
 	_ajastus("pelaaja")
 	if loading:  # Vaala (ja mökin maasto) vaiheittain, jotta latauspalkki liikkuu
 		_make_mopo_trip()
-		await mopo_trip.neittava.build_stepwise(_loading_step, 0.1, 0.45)
-		await mopo_trip.vaala.build_stepwise(_loading_step, 0.45, 0.85)
+		await mopo_trip.neittava.build_stepwise(_loading_step, 0.1, 0.85)  # Vaala rakennetaan vasta rajan välianimaation aikana (V-08)
 		await _loading_step.call("Mopo ja liikenne", 0.86)
 		_ensure_mopo_trip()
 		await _loading_step.call("Mökki", 0.9)
@@ -2616,7 +2615,7 @@ var _lapsy_game: Node3D
 
 
 func _start_korkkilapsy() -> void:
-	if mopo_trip == null or mopo_trip.vaala == null or _lapsy_game != null or korkit.tuplat() < 3:
+	if not _vaala_valmis() or _lapsy_game != null or korkit.tuplat() < 3:
 		return
 	var vl: Node3D = mopo_trip.vaala
 	var out := Vector3(0, 0, 1)
@@ -3203,7 +3202,7 @@ func _on_juna_menu(id: String) -> void:
 func _juna_reset() -> void:
 	_juna_lippu = ""
 	var trains: Array = [kajaani.train if kajaani != null else null,
-		mopo_trip.vaala.train if mopo_trip != null and mopo_trip.vaala != null else null]
+		mopo_trip.vaala.train if _vaala_valmis() else null]
 	for tr in trains:
 		if tr != null:
 			tr.random = true
@@ -3284,6 +3283,7 @@ func _juna_vaalaan() -> void:
 	_hud.visible = false
 	kajaani.leave()
 	Sfx.play("door_close", -3.0)
+	_vaala_rakenna_taustalla()
 	cutscene.train_ride("vaala", func() -> void:
 		kajaani.visible = false
 		kajaani.process_mode = Node.PROCESS_MODE_DISABLED
@@ -3296,7 +3296,8 @@ func _juna_vaalaan() -> void:
 		if vl.train != null:
 			vl.train.arrive_stopped(vl.station_t, 10.0)
 		_show_message("Vaalan asema, kello %s. Mopo odottaa aseman edessä." % _hhmm(clock_min), 4.0)
-		_save_game())
+		_save_game(),
+		_vaala_valmis)
 
 
 func _on_kajaani_acted(kind: String) -> void:
@@ -3691,6 +3692,7 @@ func _bussi_vaalaan() -> void:
 	kajaani.bus_traffic.depart("L1")
 	Sfx.play("door_close", -3.0)
 	tilat.first("bussi", 0.3)
+	_vaala_rakenna_taustalla()
 	cutscene.bus_ride("vaala", func() -> void:
 		kajaani.visible = false
 		kajaani.process_mode = Node.PROCESS_MODE_DISABLED
@@ -3703,7 +3705,8 @@ func _bussi_vaalaan() -> void:
 		_act_prev = "ulkona"
 		_act_end()  # Vaalan tila jatkuu jalan pysäkiltä; mopo on siellä, mihin se jäi
 		_show_message("Vaalan matkakeskus, kello %s. Bussi jatkaa Ouluun." % _hhmm(clock_min), 4.0)
-		_save_game())
+		_save_game(),
+		_vaala_valmis)
 
 
 ## Vaalan matkakeskuksen pysäkiltä bussiin: välianimaatio ja perillä Kajaanin linja-autoaseman laiturilla 1.
@@ -4149,7 +4152,7 @@ func _kolmio_vaala_logic() -> void:
 
 ## Vaalaan Katjan rivitalo, väärät ovet, Tero ja Timo Sivikin kanssa aseman pihaan (kerran, kun vaala on rakennettu).
 func _kolmio_vaala_setup() -> void:
-	if mopo_trip == null:
+	if not _vaala_valmis():
 		return
 	var vl: Node3D = mopo_trip.vaala
 	if vl == null or not vl.built or vl == _kolmio_vaala_built:
@@ -7551,7 +7554,20 @@ func _ensure_raahe() -> void:
 var _mummot_hooked: Node3D
 
 
+## Vaala rakentuu vaiheittain taustalla välianimaation aikana (V-08); ei tee mitään, jos se on jo valmis tai rakentumassa.
+func _vaala_rakenna_taustalla() -> void:
+	if mopo_trip != null and not _vaala_valmis():
+		mopo_trip.vaala_rakenna(func(_teksti: String, _osuus: float) -> void: await get_tree().process_frame)
+
+
+## Vaalan kartta on rakennettu (kartta rakennetaan vasta rajan välianimaatiossa; tämä ei käynnistä rakennusta).
+func _vaala_valmis() -> bool:
+	return mopo_trip != null and mopo_trip.vaala_valmis()
+
+
 func _connect_vaala_mummot() -> void:
+	if not _vaala_valmis():
+		return
 	var vl: Node3D = mopo_trip.vaala
 	if vl == null or vl.mummot == null or vl.mummot == _mummot_hooked:
 		return
@@ -7589,6 +7605,13 @@ func _make_mopo_trip() -> void:
 		mopo_trip.atm.connect(_atm_use)
 		mopo_trip.door.connect(_on_vaala_door)
 		_connect_vaala_mummot()
+		mopo_trip.vaala_valmis_signaali.connect(func() -> void:
+			_connect_vaala_mummot()
+			_klaffi_sync()
+			_kolmio_vaala_setup()
+			if _in_vaala:  # matka on käynnissä: Vaalan ratsia ja tutka arvotaan nyt (_start_mopo ohitti ne)
+				_ratsia_roll()
+				_tutka_roll())
 		mopo_trip.lava.connect(_enter_lava)
 		mopo_trip.crashed.connect(_on_mopo_crashed)
 		mopo_trip.raja.connect(_on_mopo_raja)
@@ -7683,7 +7706,7 @@ func _santtu_home() -> void:
 
 ## Vaalan omat asiat (_outside_logicista): vihje, mopon mittari, kompassin kohde ja mopon selkään/pois.
 func _vaala_logic() -> void:
-	if not mopo_trip.active:
+	if not mopo_trip.active or not _vaala_valmis():
 		return
 	_connect_vaala_mummot()
 	if mopo_trip.vaala.mummot != null:
@@ -8384,6 +8407,8 @@ func _on_mopo_raja(suunta: String) -> void:
 	var mp: CharacterBody3D = mopo_trip.mopo
 	mp.set_engine(false)
 	cutscene.hide_nodes = [mp, walker_out]
+	if suunta == "vaala":
+		_vaala_rakenna_taustalla()  # V-08: Vaala rakentuu välianimaation aikana, animaatio odottaa valmistumista
 	cutscene.mopo_ride(suunta, Mokki.SANTTU_LOOK if _santtu_riding else {}, func() -> void:
 		_advance_clock(HOP_MOPO)
 		var at: Array = mopo_trip.saapuminen(suunta)
@@ -8393,7 +8418,8 @@ func _on_mopo_raja(suunta: String) -> void:
 		_mopo_label.visible = true
 		_compass.visible = true
 		mp.activate_camera()
-		_save_game())
+		_save_game(),
+		func() -> bool: return suunta != "vaala" or _vaala_valmis())
 
 
 ## Kartta vaihtui (raja tai hyppy): mökki näkyy ja prosessoi vain Neittävän kartassa.
@@ -9361,7 +9387,7 @@ func _apteekki_taka() -> void:
 
 
 func _taka_hatch(open: bool) -> void:
-	var d: Node3D = mopo_trip.vaala.apteekki_back if mopo_trip != null and mopo_trip.vaala != null else null
+	var d: Node3D = mopo_trip.vaala.apteekki_back if _vaala_valmis() else null
 	if d == null:
 		return
 	if _taka_tween != null:
@@ -9417,7 +9443,7 @@ func _on_urheilutalo_acted(kind: String) -> void:
 
 ## Teinit urheilutalon pihalla vain disko-aikaan (vaala.gd urheilutalo_yard).
 func _urheilutalo_yard_tick() -> void:
-	if mopo_trip == null or mopo_trip.vaala == null:
+	if not _vaala_valmis():
 		return
 	var vl: Node3D = mopo_trip.vaala
 	var yard: Node3D = vl.urheilutalo_yard
@@ -9611,7 +9637,7 @@ func _start_klaffipoyta() -> void:
 
 ## Klaffipöytä (Zabukin luukun vierestä Vaalassa tai Reipparin seinältä Vaalassa): poimitaan kerran, sen jälkeen pystytetään repusta.
 func _klaffi_sync() -> void:
-	if mopo_trip != null and mopo_trip.vaala != null and mopo_trip.vaala.klaffi_prop != null:
+	if _vaala_valmis() and mopo_trip.vaala.klaffi_prop != null:
 		mopo_trip.vaala.klaffi_prop.visible = not klaffipoyta
 
 
@@ -9869,6 +9895,8 @@ func _ratsia_roll() -> void:
 	_ratsia = null
 	_ratsia_stage = ""
 	_ratsia_min_d = INF
+	if not _vaala_valmis():
+		return  # Vaala rakentuu vasta rajan välianimaatiossa: noppa heitetään silloin (vaala_valmis_signaali)
 	var night := clock_min >= 20.0 * 60.0 or clock_min < 4.0 * 60.0
 	if not ratsia_force and randf() > (RATSIA_CHANCE_NIGHT if night else RATSIA_CHANCE):
 		return
@@ -9917,8 +9945,10 @@ var tutka_force := false  # testit: tutka aina
 
 ## Matkan alussa: Roivainen asemalle (pihalle tai tutkan kanssa tien reunaan, TUTKA_CHANCE).
 func _tutka_roll() -> void:
-	var vl: Node3D = mopo_trip.vaala
 	_tutka_stage = ""
+	if not _vaala_valmis():
+		return  # heitetään, kun Vaala on rakennettu (vaala_valmis_signaali)
+	var vl: Node3D = mopo_trip.vaala
 	_tutka = tutka_force or randf() < TUTKA_CHANCE
 	if vl.poliisi_yard == Vector3.INF:
 		return
@@ -20648,7 +20678,9 @@ func _maybe_screenshot() -> void:
 					print("TESTI VIKA kartta ei vaihtunut: %s" % mopo_trip.alue)
 				if not mopo_trip.active or state == "cutscene":
 					print("TESTI VIKA matka kuoli välianimaation aikana (active %s, tila %s)" % [mopo_trip.active, state])
-				if absf(dm - HOP_MOPO) > 3.0:
+				# Toleranssi 6 min: Vaalan rakennus (pitkät ruudut) välianimaation aikana ei etene peliaikaa täysmääräisesti, vaikka
+				# testi vähentää reaaliaikaisen etenemisen.
+				if absf(dm - HOP_MOPO) > 6.0:
 					print("TESTI VIKA kello siirtyi %.1f min, pitäisi %.0f" % [dm, HOP_MOPO])
 				if Vector2(lp.x - ex[0].x, lp.z - ex[0].z).length() > 8.0:
 					print("TESTI VIKA saapuminen %.1f m odotetusta" % Vector2(lp.x - ex[0].x, lp.z - ex[0].z).length())
@@ -21335,7 +21367,7 @@ func _mokki_lawn_hit(o: Dictionary) -> void:
 ## Kätkön paikka maailmassa (Vaalassa mopomatkan kehyksestä) ja asema, josta se on kerrottu.
 func _cache_pos(town: String) -> Vector3:
 	if town == "vaala":
-		if mopo_trip == null or mopo_trip.vaala == null or mopo_trip.vaala.cache_pos == Vector3.INF:
+		if not _vaala_valmis() or mopo_trip.vaala.cache_pos == Vector3.INF:
 			return Vector3.INF
 		return mopo_trip.to_global(mopo_trip.vaala.cache_pos)
 	return Vector3.INF
@@ -21372,7 +21404,7 @@ func _take_cache(town: String) -> void:
 ## Kartan kätkömerkit: [asema, paikka (Vaalassa maailman x/z, Vaalassa Vaalan kehyksen x/z)] kerrotuille kätköille.
 func cache_markers() -> Array:
 	var out := []
-	if asema_katkot.get("vaala", 0) == 1 and mopo_trip != null and mopo_trip.vaala != null and mopo_trip.vaala.cache_pos != Vector3.INF:
+	if asema_katkot.get("vaala", 0) == 1 and _vaala_valmis() and mopo_trip.vaala.cache_pos != Vector3.INF:
 		out.append(["vaala", Vector2(mopo_trip.vaala.cache_pos.x, mopo_trip.vaala.cache_pos.z)])
 	return out
 
