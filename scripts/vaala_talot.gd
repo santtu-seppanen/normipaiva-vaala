@@ -1,0 +1,492 @@
+extends RefCounted
+## Vaalan keskustan julkiset rakennukset 90-luvun asussa kuvien, OSM:n ja laserkeilauksen (MML 2022, R4334E3) mukaan.
+## Kehykset OSM-pohjan pisimmän sivun mukaan (scratchpadin laser_talo.py): O = pohjan nurkka, u = pisin sivu (ax), v = ay;
+## juuren X = ax, Z = ay (Y × Z = X), joten talon paikallinen (u, y, v) = juuren (x, y, z).
+## - Kirkko, Järvikyläntie 3 (OSM 178199719; Dag Englund 1961, laajennus kellotorneineen Matti Leiber 1988; seurakunnan
+##   sivu ja Commons Vaala_church.JPG): valkoiset matalat osat vaaleine peltikattoineen, kirkkosalin kattoikkunanauha,
+##   seurakuntasalin päädyssä kaari-ikkunat, edessä valkoinen pergola, tien varressa erillinen valkoinen kellotorni
+##   jyrkkine peltihuippuineen (laser n. 20 m).
+## - Terveyskeskus, Kolehmaisentie 5 (OSM 508411673; käyttäjän kuva): valkoinen tiili, tumma räystäsnauha, tasakatto,
+##   VAALAN TERVEYSKESKUS -kirjaimet ja vaakuna, poliklinikan katos. OSM-pohja suoraan, laser 3–5 m.
+## - Ala-aste Alatalo, Koulutie (OSM 534430539; käyttäjän kuva, Yle 19.7.2012): keltatiilinen kaksikerroksinen kellarillinen
+##   koulu punaisine peltikattoineen, ikkunoiden alla punatiilipaneelit, keskellä lasitettu porraskäytävä ja katos.
+##   Laser: päärakennus räystäs 10 / harja 13 m, länsisiipi 8–10 m.
+## - Yläaste (purettu 2012, Yle): keltainen kaksikerroksinen tasakattoinen koulu, korkeampi lasitettu porrashuone kelloineen,
+##   katos ja punatiilinen kukkapenkki (käyttäjän kuva). Pohja MML:n maastokartasta 1996 (ristinmuotoinen talo "K"-merkinnän
+##   kohdalla urheilukentän itäpuolella). Vuoden 2012 koulu (472392144) ei ole pelissä.
+## - Vesitorni veturitallin länsipäässä (OSM 692940281:n neliöosa; Commons Vaala_engine_shed_20210421_04.jpg): punatiilinen
+##   neliötorni, räystäslista, kaari-ikkunat ja aumakatto; laser 17–18 m.
+
+const B := preload("res://scripts/build.gd")
+const KT := preload("res://scripts/vaala_kunnantalo.gd")
+
+const TERVEYSKESKUS_ID := 508411673
+const ALATALO_ID := 534430539
+const KOULU_2012_ID := 472392144
+const IDS := [TERVEYSKESKUS_ID, ALATALO_ID, KOULU_2012_ID]  # vaala.gd _build_buildings ohittaa nämä
+
+const WHITE := Color(0.93, 0.93, 0.9)
+const LIGHT_ROOF := Color(0.72, 0.74, 0.76)
+const SCHOOL_YEL := Color(0.88, 0.75, 0.38)
+const RED_ROOF := Color(0.58, 0.14, 0.14)
+const BRICK := Color(0.6, 0.27, 0.2)
+const FRAME := Color(0.95, 0.95, 0.93)
+
+
+static func build(v: Node3D) -> Array:
+	var polys: Array = []
+	polys.append_array(_terveyskeskus(v))
+	polys.append_array(_alatalo(v))
+	polys.append_array(_ylaaste(v))
+	polys.append_array(_vesitorni(v))
+	return polys
+
+
+## Talon juuri: O ja ax maailmassa, juuri alimman nurkan maahan. Palauttaa juuren.
+static func _root(v: Node3D, name: String, o: Vector2, ax: Vector2, corners: Array) -> StaticBody3D:
+	var ay := Vector2(-ax.y, ax.x)
+	var base := INF
+	for c: Vector2 in corners:
+		var w := o + ax * c.x + ay * c.y
+		base = minf(base, v.h(w.x, w.y))
+	var root := StaticBody3D.new()
+	root.name = name
+	root.transform = Transform3D(Basis(Vector3(ax.x, 0, ax.y), Vector3.UP, Vector3(ay.x, 0, ay.y)), Vector3(o.x, base - 0.1, o.y))
+	v.add_child(root)
+	return root
+
+
+static func _world_rect(o: Vector2, ax: Vector2, u0: float, u1: float, v0: float, v1: float) -> PackedVector2Array:
+	var ay := Vector2(-ax.y, ax.x)
+	var p := PackedVector2Array()
+	for c in [Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1)]:
+		p.append(o + ax * c.x + ay * c.y)
+	return p
+
+
+static func _st() -> SurfaceTool:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return st
+
+
+static func _commit(root: Node3D, walls: SurfaceTool, roofs: SurfaceTool) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = walls.commit()
+	mi.material_override = B.shader_mat("res://shaders/facade.gdshader")
+	root.add_child(mi)
+	var mr := MeshInstance3D.new()
+	mr.mesh = roofs.commit()
+	mr.material_override = B.shader_mat("res://shaders/roof.gdshader")
+	root.add_child(mr)
+
+
+static func _flat(roofs: SurfaceTool, u0: float, u1: float, v0: float, v1: float, y: float, col: Color, kind := 0.0) -> void:
+	KT._quad(roofs, Vector3(u0, y, v0), Vector3(u0, y, v1), Vector3(u1, y, v1), Vector3(u1, y, v0), Vector3.UP, col, kind)
+
+
+static func _box_col(root: Node3D, u0: float, u1: float, v0: float, v1: float, h: float) -> void:
+	root.add_child(B.box_shape(Vector3(u1 - u0, h, v1 - v0), Vector3((u0 + u1) / 2.0, h / 2.0, (v0 + v1) / 2.0)))
+
+
+static func _glass() -> StandardMaterial3D:
+	var g := StandardMaterial3D.new()
+	g.albedo_color = Color(0.14, 0.19, 0.25)
+	g.metallic = 0.6
+	g.roughness = 0.08
+	return g
+
+
+static func _clear(v: Node3D, poly: PackedVector2Array, grow: float) -> void:
+	var g := Geometry2D.offset_polygon(poly, grow)
+	if not g.is_empty():
+		v.call("clear_trees_poly", g[0])
+
+
+# --- Kirkko -------------------------------------------------------------------------------------------------------
+
+const KIRKKO_O := Vector2(8243.7, -6283.4)
+const KIRKKO_AX := Vector2(0.2259, 0.9741)  # u pohjoiseen; v < 0 = Järvikyläntien puoli (itä)
+
+
+## Rakentaa kirkon (vaala_kirkko.gd kutsuu). Palauttaa pääoven edustan maailmassa.
+static func kirkko(v: Node3D) -> Vector3:
+	var o := KIRKKO_O
+	var ax := KIRKKO_AX
+	var root := _root(v, "Kirkko", o, ax, [Vector2(0, 0), Vector2(61.6, 0), Vector2(61.6, 33.9), Vector2(0, 33.9), Vector2(9, -4)])
+	var walls := _st()
+	var roofs := _st()
+	# Länsisiipi (toimisto, nuoriso): u 1,8–26,7, v 2,5–13,9, 3,6 m tasakatto.
+	KT._wall_box(walls, 1.8, 26.7, 2.5, 13.9, 0.0, 3.6, WHITE, 0.25)
+	_flat(roofs, 1.3, 27.2, 2.0, 14.4, 3.7, LIGHT_ROOF, 1.0)
+	# Kirkkosali: u 26,5–41, v 0,5–33,9; pulpettikatto nousee itään (5 → 7,4 m), korkealla sivulla kattoikkunanauha.
+	KT._wall_box(walls, 26.5, 41.0, 0.5, 33.9, 0.0, 5.0, WHITE, 0.25)
+	KT._wall_box(walls, 39.6, 41.0, 0.5, 33.9, 5.0, 7.4, WHITE, 0.25)
+	KT._quad(roofs, Vector3(26.0, 5.1, 0.0), Vector3(26.0, 5.1, 34.4), Vector3(41.4, 7.5, 34.4), Vector3(41.4, 7.5, 0.0), Vector3(-0.15, 1, 0).normalized(), LIGHT_ROOF.lightened(0.15), 1.0)
+	# Seurakuntasali itään: u 41–60,4, v 0–17, 5,6 m tasakatto.
+	KT._wall_box(walls, 41.0, 60.4, 0.0, 17.0, 0.0, 5.6, WHITE, 0.25)
+	_flat(roofs, 40.6, 60.9, -0.5, 17.5, 5.7, LIGHT_ROOF, 1.0)
+	_commit(root, walls, roofs)
+	_box_col(root, 1.8, 26.7, 2.5, 13.9, 3.6)
+	_box_col(root, 26.5, 41.0, 0.5, 33.9, 7.0)
+	_box_col(root, 41.0, 60.4, 0.0, 17.0, 5.6)
+	for p in [[1.8, 26.7, 2.5, 13.9, 3.7], [26.0, 41.4, 0.0, 34.4, 5.1], [40.6, 60.9, -0.5, 17.5, 5.7]]:
+		B.mesh(root, B.boxm(Vector3(p[1] - p[0] + 0.3, 0.3, p[3] - p[2] + 0.3)), Vector3((p[0] + p[1]) / 2.0, p[4] - 0.1, (p[2] + p[3]) / 2.0), Color(0.8, 0.81, 0.82))
+	var glass := _glass()
+	# Kattoikkunanauha kirkkosalin itäpuolen korkealla seinällä ja salin päädyn ikkunat.
+	for k in 14:
+		var g := B.mesh(root, B.boxm(Vector3(0.06, 1.6, 1.8)), Vector3(41.05, 6.2, 2.0 + k * 2.3), Color.BLACK)
+		g.material_override = glass
+	for k in 4:
+		KT._win(root, 29.0 + k * 3.2, 2.6, 0.5, 1.0, 3.0, "z-", false)
+	# Seurakuntasalin julkisivu: neljä korkeaa kaari-ikkunaa.
+	for k in 4:
+		var x := 45.0 + k * 3.6
+		var g := B.mesh(root, B.boxm(Vector3(1.4, 2.6, 0.08)), Vector3(x, 2.2, -0.06), Color.BLACK)
+		g.material_override = glass
+		var arc := B.mesh(root, B.cyl(0.7, 0.7, 0.08, 16), Vector3(x, 3.5, -0.06), Color.BLACK, Vector3(90, 0, 0))
+		arc.material_override = glass
+		B.mesh(root, B.boxm(Vector3(0.08, 3.2, 0.1)), Vector3(x, 2.5, -0.1), FRAME)
+	# Länsisiiven ikkunat.
+	for k in 7:
+		KT._win(root, 4.0 + k * 3.2, 1.7, 2.5, 1.6, 1.2, "z-")
+	# Pergola länsisiiven ja salin edessä: valkoiset pilarit ja palkit.
+	for k in 13:
+		var x := 3.0 + k * 2.2
+		B.mesh(root, B.boxm(Vector3(0.18, 2.8, 0.18)), Vector3(x, 1.4, -1.2), WHITE)
+		B.mesh(root, B.boxm(Vector3(0.12, 0.25, 3.9)), Vector3(x, 2.9, 0.6), WHITE)
+	for vz in [-1.2, 0.4]:
+		B.mesh(root, B.boxm(Vector3(27.0, 0.22, 0.14)), Vector3(16.2, 2.75, vz), WHITE)
+	# Pääovi kirkkosalin ja siiven kulmassa.
+	B.mesh(root, B.boxm(Vector3(2.0, 2.4, 0.1)), Vector3(27.8, 1.2, 0.42), Color(0.45, 0.32, 0.2))
+	# Kellotorni tien varressa: neliörunko, kaariaukko ja ristikko alhaalla, säleiköt ylhäällä, jyrkkä peltihuippu, risti.
+	var t := Node3D.new()
+	t.position = Vector3(9.0, 0.0, -2.2)
+	root.add_child(t)
+	var tw := 3.6
+	B.mesh(t, B.boxm(Vector3(tw, 12.6, tw)), Vector3(0, 6.3, 0), WHITE)
+	root.add_child(B.box_shape(Vector3(tw, 12.6, tw), Vector3(9.0, 6.3, -2.2)))
+	B.mesh(t, B.boxm(Vector3(1.4, 2.6, 0.1)), Vector3(0, 1.3, -tw / 2.0 - 0.02), Color(0.35, 0.33, 0.3))
+	B.mesh(t, B.cyl(0.7, 0.7, 0.1, 14), Vector3(0, 2.6, -tw / 2.0 - 0.02), Color(0.35, 0.33, 0.3), Vector3(90, 0, 0))
+	for k in 4:
+		B.mesh(t, B.boxm(Vector3(1.3, 0.05, 0.06)), Vector3(0, 3.6 + k * 0.3, -tw / 2.0 - 0.05), FRAME)
+	for side in 4:
+		var s := Node3D.new()
+		s.rotation.y = side * PI / 2.0
+		t.add_child(s)
+		B.mesh(s, B.boxm(Vector3(1.0, 2.2, 0.08)), Vector3(0, 10.6, -tw / 2.0 - 0.02), Color(0.3, 0.3, 0.3))
+		for k in 7:
+			B.mesh(s, B.boxm(Vector3(0.95, 0.04, 0.1)), Vector3(0, 9.7 + k * 0.3, -tw / 2.0 - 0.05), Color(0.75, 0.75, 0.75))
+	B.mesh(t, B.boxm(Vector3(tw + 0.6, 0.25, tw + 0.6)), Vector3(0, 12.7, 0), LIGHT_ROOF)
+	var sp := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.02
+	cone.bottom_radius = (tw + 0.4) * 0.707
+	cone.height = 7.2
+	cone.radial_segments = 4
+	sp.mesh = cone
+	sp.material_override = B.mat(LIGHT_ROOF)
+	sp.position = Vector3(0, 12.8 + 3.6, 0)
+	sp.rotation.y = PI / 4.0
+	t.add_child(sp)
+	B.mesh(t, B.boxm(Vector3(0.08, 1.2, 0.08)), Vector3(0, 20.6, 0), Color(0.35, 0.33, 0.3))
+	B.mesh(t, B.boxm(Vector3(0.6, 0.08, 0.08)), Vector3(0, 20.85, 0), Color(0.35, 0.33, 0.3))
+	_clear(v, _world_rect(o, ax, 0.0, 62.0, -5.0, 34.0), 2.0)
+	var dw: Vector3 = root.transform * Vector3(27.8, 0.0, -2.5)
+	return dw
+
+
+# --- Terveyskeskus -------------------------------------------------------------------------------------------------
+
+## OSM-pohja suoraan nostettuna (4,2 m), valkoinen tiili, tumma räystäsnauha. Julkisivu ja kyltti Kolehmaisentien
+## puoleisella pitkällä sivulla (pohjan itäsivu, kehyksen u = 25,3, v 0–48,7).
+static func _terveyskeskus(v: Node3D) -> Array:
+	var pts := _poly_of(v, TERVEYSKESKUS_ID)
+	if pts.size() < 3:
+		return []
+	var h := 4.2
+	# Pohjan korkeus kulmien mediaanista (alin kulma voi olla ojassa), seinät jatkuvat 3 m maan alle.
+	var hs: Array[float] = []
+	for p in pts:
+		hs.append(v.h(p.x, p.y))
+	hs.sort()
+	var base: float = hs[hs.size() / 2]
+	var root := StaticBody3D.new()
+	root.name = "Terveyskeskus"
+	root.position = Vector3(0, base - 0.1, 0)
+	v.add_child(root)
+	var walls := _st()
+	var roofs := _st()
+	var ccw := Geometry2D.is_polygon_clockwise(pts) == false
+	var wcol := Color(0.92, 0.91, 0.87)
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		var d := (b - a).normalized()
+		var n := Vector2(d.y, -d.x) if ccw else Vector2(-d.y, d.x)  # ulospäin
+		KT._quad(walls, Vector3(a.x, -3.0, a.y), Vector3(b.x, -3.0, b.y), Vector3(b.x, h, b.y), Vector3(a.x, h, a.y), Vector3(n.x, 0, n.y), wcol, 0.5)
+		KT._quad(walls, Vector3(a.x + n.x * 0.05, h - 0.8, a.y + n.y * 0.05), Vector3(b.x + n.x * 0.05, h - 0.8, b.y + n.y * 0.05),
+			Vector3(b.x + n.x * 0.05, h + 0.15, b.y + n.y * 0.05), Vector3(a.x + n.x * 0.05, h + 0.15, a.y + n.y * 0.05), Vector3(n.x, 0, n.y), Color(0.16, 0.15, 0.14), 0.0)
+		# Ikkunat 3,2 m välein: tummanruskeat karmit.
+		var L := a.distance_to(b)
+		var cnt := int((L - 2.0) / 3.2)
+		for k in cnt:
+			var q := a + d * (1.6 + (k + 0.5) * (L - 3.2) / maxf(cnt, 1))
+			var wn := B.mesh(root, B.boxm(Vector3(1.6, 1.3, 0.1)), Vector3(q.x + n.x * 0.04, 1.8, q.y + n.y * 0.04), Color(0.2, 0.15, 0.12))
+			wn.rotation.y = atan2(n.x, n.y)
+			var g := B.mesh(wn, B.boxm(Vector3(1.3, 1.05, 0.06)), Vector3(0, 0, 0.04), Color.BLACK)
+			g.material_override = _glass()
+	var tri := Geometry2D.triangulate_polygon(pts)
+	for k in range(0, tri.size(), 3):
+		for j in 3:
+			var p := pts[tri[k + j]]
+			roofs.set_color(Color(0.3, 0.3, 0.31, 0.0))
+			roofs.set_normal(Vector3.UP)
+			roofs.set_uv(Vector2(0.7, 3.0))
+			roofs.add_vertex(Vector3(p.x, h + 0.1, p.y))
+	_commit(root, walls, roofs)
+	# Törmäys: pohja suorakaiteiksi OBB:n mukaan on liian karkea; seinäkohtaiset ohuet laatikot.
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		var cs := B.box_shape(Vector3(a.distance_to(b), h, 0.6), Vector3.ZERO)
+		cs.transform = Transform3D(Basis(Vector3.UP, -atan2(b.y - a.y, b.x - a.x)), Vector3((a.x + b.x) / 2.0, h / 2.0, (a.y + b.y) / 2.0))
+		root.add_child(cs)
+	# Pääsisäänkäynti ja kyltti Kolehmaisentien puoleisella pitkällä sivulla (pelin datan pohja on vanhempi OSM-versio).
+	var best := INF
+	var ep := Vector2.ZERO
+	var en := Vector2(1, 0)
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		if a.distance_to(b) < 12.0:
+			continue
+		var d := (b - a).normalized()
+		var n := Vector2(d.y, -d.x) if ccw else Vector2(-d.y, d.x)
+		var m := (a + b) / 2.0
+		var rd := INF
+		for k in KOLEHMAISENTIE.size() - 1:
+			rd = minf(rd, Geometry2D.get_closest_point_to_segment(m + n * 2.0, KOLEHMAISENTIE[k], KOLEHMAISENTIE[k + 1]).distance_to(m + n * 2.0))
+		if rd < best:
+			best = rd
+			ep = m
+			en = n
+	var ent := Node3D.new()
+	ent.position = Vector3(ep.x + en.x * 0.02, 0, ep.y + en.y * 0.02)
+	ent.rotation.y = atan2(en.x, en.y)  # +z ulos
+	root.add_child(ent)
+	v.set("terveys_door", Vector3(ep.x, base, ep.y))
+	v.set("terveys_out", en)
+	var sign := B.sign_plate(ent, "VAALAN\nTERVEYSKESKUS", wcol, Color(0.42, 0.24, 0.16), 0.45, 64, wcol, "Helvetica Neue")
+	sign.position = Vector3(0, 2.9, 0.06)
+	var crest := B.mesh(ent, B.boxm(Vector3(0.9, 1.1, 0.06)), Vector3(-(sign.get_meta("width") as float) / 2.0 - 0.8, 2.9, 0.06), Color(0.8, 0.12, 0.12))
+	B.mesh(crest, B.boxm(Vector3(0.42, 0.5, 0.04)), Vector3(0, 0.08, 0.03), Color(0.95, 0.95, 0.95))
+	for dz in [-4.0, 4.5]:
+		B.mesh(ent, B.boxm(Vector3(1.8, 2.2, 0.08)), Vector3(dz, 1.1, 0.05), Color(0.22, 0.2, 0.18))
+		B.mesh(ent, B.boxm(Vector3(3.2, 0.3, 2.2)), Vector3(dz, 2.6, 1.1), Color(0.18, 0.17, 0.16))
+	var pl := B.sign_plate(ent, "POLIKLINIKKA", Color(0.15, 0.3, 0.55), Color.WHITE, 0.22, 30, Color(0.15, 0.3, 0.55), "Helvetica Neue")
+	pl.position = Vector3(4.5, 2.85, 2.2)
+	var post := B.mesh(ent, B.boxm(Vector3(0.4, 0.5, 0.3)), Vector3(1.5, 1.0, 1.4), Color(0.85, 0.15, 0.12))  # postilaatikko
+	B.mesh(post, B.boxm(Vector3(0.06, 1.0, 0.06)), Vector3(0, -0.6, 0), Color(0.25, 0.25, 0.25))
+	_clear(v, pts, 3.0)
+	return [pts]
+
+
+const KOLEHMAISENTIE := [Vector2(7747.0, -6197.0), Vector2(7779.0, -6141.0), Vector2(7841.0, -6028.0), Vector2(7904.0, -5911.0), Vector2(7958.0, -5814.0)]
+
+
+static func _poly_of(v: Node3D, id: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for bd in v.data.buildings:
+		if int(bd.id) == id:
+			for q in bd.pts:
+				pts.append(Vector2(q[0], q[1]))
+	return pts
+
+
+# --- Ala-aste Alatalo ---------------------------------------------------------------------------------------------
+
+const ALATALO_O := Vector2(8183.7, -6138.4)
+const ALATALO_AX := Vector2(-0.079, 0.9969)  # v kasvaa länteen: julkisivu v = 35,8 Koulutielle (+z)
+
+
+static func _alatalo(v: Node3D) -> Array:
+	var o := ALATALO_O
+	var ax := ALATALO_AX
+	var root := _root(v, "Alatalo", o, ax, [Vector2(21.2, 17.2), Vector2(58.5, 17.2), Vector2(58.5, 35.8), Vector2(0, 38.6)])
+	var walls := _st()
+	var roofs := _st()
+	# Päärakennus u 21,2–58,5, v 17,2–35,8: kellari (harmaa pelti) + kaksi kerrosta, räystäs 9,6, harja 13.
+	KT._wall_box(walls, 21.2, 58.5, 17.2, 35.8, 0.0, 1.4, Color(0.62, 0.63, 0.63), 0.0)
+	KT._wall_box(walls, 21.2, 58.5, 17.2, 35.8, 1.4, 9.6, SCHOOL_YEL, 0.5)
+	KT._gable_roof_x(roofs, walls, 21.2, 58.5, 17.2, 35.8, 9.6, 13.0, 0.6, SCHOOL_YEL, RED_ROOF, 1.0, 0.5)
+	# Länsisiipi u 0–22,2, v 26,9–38,6: kaksi kerrosta, harja u-suunnassa.
+	KT._wall_box(walls, 0.0, 22.2, 26.9, 38.6, 0.0, 7.2, SCHOOL_YEL, 0.5)
+	KT._gable_roof_x(roofs, walls, 0.0, 22.2, 26.9, 38.6, 7.2, 9.6, 0.5, SCHOOL_YEL, RED_ROOF, 1.0, 0.5)
+	# Matala yhdyskäytävä u 16,1–21,2, v 0–17,2.
+	KT._wall_box(walls, 16.1, 21.2, 0.0, 17.2, 0.0, 3.4, SCHOOL_YEL, 0.5)
+	_flat(roofs, 15.9, 21.4, -0.2, 17.4, 3.5, Color(0.3, 0.3, 0.32))
+	_commit(root, walls, roofs)
+	_box_col(root, 21.2, 58.5, 17.2, 35.8, 9.6)
+	_box_col(root, 0.0, 22.2, 26.9, 38.6, 7.2)
+	_box_col(root, 16.1, 21.2, 0.0, 17.2, 3.4)
+	# Julkisivu (v = 35,8, katsoo +z): isot ikkunat kahdessa kerroksessa, alla punatiilipaneelit, kellari-ikkunat;
+	# keskellä lasitettu porraskäytävä ja punakattoinen katos.
+	var fz := 35.8
+	var mid := 40.0
+	for k in 11:
+		var x := 23.4 + k * 3.25
+		if absf(x - mid) < 1.8:
+			continue
+		for fl in 2:
+			var y := 3.4 + fl * 3.4
+			KT._win(root, x, y, fz, 2.3, 1.9, "z+")
+			B.mesh(root, B.boxm(Vector3(2.4, 0.9, 0.06)), Vector3(x, y - 1.55, fz + 0.04), BRICK)
+		KT._win(root, x, 0.8, fz, 1.6, 0.7, "z+", false)
+	var g := B.mesh(root, B.boxm(Vector3(2.4, 6.8, 0.08)), Vector3(mid, 5.2, fz + 0.05), Color.BLACK)
+	g.material_override = _glass()
+	for y in [2.2, 4.0, 5.6, 7.6]:
+		B.mesh(root, B.boxm(Vector3(2.5, 0.08, 0.1)), Vector3(mid, y, fz + 0.1), FRAME)
+	B.mesh(root, B.boxm(Vector3(2.5, 0.7, 0.08)), Vector3(mid, 8.5, fz + 0.05), SCHOOL_YEL.darkened(0.05))
+	var cpm := PrismMesh.new()
+	cpm.size = Vector3(4.6, 0.9, 3.4)
+	var canopy := B.mesh(root, cpm, Vector3(mid, 3.6, fz + 1.7), RED_ROOF)
+	canopy.rotation.y = 0.0
+	B.mesh(root, B.boxm(Vector3(4.6, 0.7, 0.05)), Vector3(mid, 3.2, fz + 3.4), Color(0.7, 0.71, 0.72))
+	for s in [-1.0, 1.0]:
+		B.mesh(root, B.boxm(Vector3(0.12, 3.1, 0.12)), Vector3(mid + s * 2.1, 1.55, fz + 3.2), RED_ROOF)
+	B.mesh(root, B.boxm(Vector3(2.2, 2.4, 0.08)), Vector3(mid, 1.2, fz + 0.06), Color(0.3, 0.2, 0.15))
+	for x in [23.0, 31.0, 49.0, 57.0]:
+		B.mesh(root, B.boxm(Vector3(0.14, 9.0, 0.14)), Vector3(x, 4.6, fz + 0.12), RED_ROOF)  # syöksytorvet
+	# Takasivu (v = 17,2) ja päädyt.
+	for k in 11:
+		var x := 23.4 + k * 3.25
+		for fl in 2:
+			KT._win(root, x, 3.4 + fl * 3.4, 17.2, 1.4, 1.6, "z-")
+	for vz in [22.0, 27.0, 31.0]:
+		for fl in 2:
+			KT._win(root, vz, 3.4 + fl * 3.4, 58.5, 1.4, 1.6, "x+")
+	# Siiven julkisivu (v = 38,6) ja katos.
+	for k in 6:
+		for fl in 2:
+			KT._win(root, 2.0 + k * 3.2, 2.0 + fl * 3.0, 38.6, 1.6, 1.5, "z+")
+	B.mesh(root, B.boxm(Vector3(4.0, 0.3, 2.6)), Vector3(19.5, 3.0, 39.9), RED_ROOF)
+	# Kenttä ja piha (asfaltti) julkisivun edessä.
+	var yard := B.mesh(root, B.boxm(Vector3(40.0, 0.05, 12.0)), Vector3(38.0, 0.12, 42.0), Color(0.34, 0.34, 0.35))
+	yard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var main := _world_rect(o, ax, 21.2, 58.5, 17.2, 35.8)
+	_clear(v, _world_rect(o, ax, -2.0, 60.0, -2.0, 50.0), 0.0)
+	return [main, _world_rect(o, ax, 0.0, 22.2, 26.9, 38.6), _world_rect(o, ax, 16.1, 21.2, 0.0, 17.2)]
+
+
+# --- Yläaste (purettu 2012) ---------------------------------------------------------------------------------------
+
+## Pohja MML:n maastokartasta 1996 (lehti 342310 Vaala, "K"-merkintä; Paitulin georeferoitu kartta, 1,7 m/px):
+## ristinmuotoinen koulu urheilukentän itäpuolella (keskipiste 8060 / −6183; tänään leikkipaikka OSM 1009304912).
+## Kehys maailman suuntainen: u = x − 8020 (itään), v = z + 6215 (etelään). Päärakennus u 36,5–53,5, v 5–59,
+## poikkisiipi u 6–66, v 33,5–44,5, itäsiipi u 52,5–67,5, v 15–25. Korkeudet ja julkisivu käyttäjän kuvasta (kaksi
+## kerrosta, tasakatto, porrashuone kelloineen); julkisivu länteen Koulutielle.
+static func _ylaaste(v: Node3D) -> Array:
+	var o := Vector2(8020.0, -6215.0)
+	var ax := Vector2(1.0, 0.0)
+	var parts := [[36.5, 53.5, 5.0, 59.0], [6.0, 66.0, 33.5, 44.5], [52.5, 67.5, 15.0, 25.0]]
+	var corners: Array = []
+	for p: Array in parts:
+		corners.append(Vector2(p[0], p[2]))
+		corners.append(Vector2(p[1], p[3]))
+	var root := _root(v, "Ylaaste", o, ax, corners)
+	var walls := _st()
+	var roofs := _st()
+	var yel := Color(0.9, 0.76, 0.42)
+	var polys: Array = []
+	for p: Array in parts:
+		KT._wall_box(walls, p[0], p[1], p[2], p[3], 0.0, 7.4, yel, 0.25)
+		_flat(roofs, p[0] - 0.3, p[1] + 0.3, p[2] - 0.3, p[3] + 0.3, 7.6, Color(0.32, 0.32, 0.33))
+		B.mesh(root, B.boxm(Vector3(p[1] - p[0] + 0.6, 0.35, p[3] - p[2] + 0.6)), Vector3((p[0] + p[1]) / 2.0, 7.55, (p[2] + p[3]) / 2.0), FRAME)
+		_box_col(root, p[0], p[1], p[2], p[3], 7.4)
+		polys.append(_world_rect(o, ax, p[0], p[1], p[2], p[3]))
+	# Porrashuone länsijulkisivussa (korkeampi, lasiseinä, kello vieressä) ja katos.
+	KT._wall_box(walls, 34.6, 40.0, 17.0, 23.0, 0.0, 9.6, yel, 0.25)
+	_flat(roofs, 34.4, 40.2, 16.8, 23.2, 9.7, Color(0.32, 0.32, 0.33))
+	_commit(root, walls, roofs)
+	B.mesh(root, B.boxm(Vector3(6.0, 0.3, 6.4)), Vector3(37.3, 9.65, 20.0), FRAME)
+	_box_col(root, 34.6, 40.0, 17.0, 23.0, 9.6)
+	var g := B.mesh(root, B.boxm(Vector3(0.08, 5.6, 4.2)), Vector3(34.55, 5.4, 20.0), Color.BLACK)
+	g.material_override = _glass()
+	for k in 5:
+		B.mesh(root, B.boxm(Vector3(0.1, 5.6, 0.08)), Vector3(34.5, 5.4, 18.0 + k * 1.0), FRAME)
+	for y in [3.6, 5.4, 7.2]:
+		B.mesh(root, B.boxm(Vector3(0.1, 0.08, 4.2)), Vector3(34.5, y, 20.0), FRAME)
+	var clock := B.mesh(root, B.cyl(0.55, 0.55, 0.1, 20), Vector3(36.45, 6.0, 25.4), FRAME, Vector3(0, 0, 90))
+	B.mesh(clock, B.boxm(Vector3(0.12, 0.4, 0.05)), Vector3(-0.06, 0.12, 0.0), Color(0.1, 0.1, 0.1))
+	B.mesh(clock, B.boxm(Vector3(0.12, 0.05, 0.3)), Vector3(-0.06, 0.0, 0.12), Color(0.1, 0.1, 0.1))
+	B.mesh(root, B.boxm(Vector3(3.0, 0.3, 5.0)), Vector3(33.0, 2.8, 20.0), FRAME)
+	for s in [-1.0, 1.0]:
+		B.mesh(root, B.boxm(Vector3(0.14, 2.7, 0.14)), Vector3(31.7, 1.35, 20.0 + s * 2.3), Color(0.3, 0.3, 0.3))
+	B.mesh(root, B.boxm(Vector3(0.08, 2.3, 2.2)), Vector3(34.5, 1.15, 20.0), Color(0.3, 0.22, 0.15))
+	# Ikkunanauhat: päärakennuksen länsi- ja itäsivu (paitsi siipien kohdalla), siipien pitkät sivut.
+	for fl in 2:
+		var y := 2.2 + fl * 3.3
+		for k in 17:
+			var vz := 6.6 + k * 3.1
+			if vz > 32.5 and vz < 45.5:
+				continue
+			if vz > 16.0 and vz < 24.0:
+				continue
+			KT._win(root, vz, y, 36.5, 2.4, 1.4, "x-")
+			if vz < 14.0 or vz > 26.0:
+				KT._win(root, vz, y, 53.5, 2.4, 1.4, "x+")
+		for k in 19:
+			var ux := 7.6 + k * 3.1
+			if ux > 35.5 and ux < 54.5:
+				continue
+			KT._win(root, ux, y, 33.5, 2.4, 1.4, "z-")
+			KT._win(root, ux, y, 44.5, 2.4, 1.4, "z+")
+	# Punatiilinen kukkapenkki ja pyörätelineet länsipihalla (kuva).
+	B.mesh(root, B.boxm(Vector3(1.2, 0.6, 9.0)), Vector3(31.0, 0.3, 10.5), BRICK)
+	B.mesh(root, B.boxm(Vector3(1.0, 0.1, 8.8)), Vector3(31.0, 0.62, 10.5), Color(0.3, 0.42, 0.2))
+	for k in 6:
+		B.mesh(root, B.boxm(Vector3(0.6, 0.6, 0.05)), Vector3(31.5, 0.3, 26.5 + k * 0.8), Color(0.6, 0.6, 0.62))
+	var yard := B.mesh(root, B.boxm(Vector3(12.0, 0.05, 28.0)), Vector3(29.0, 0.12, 18.0), Color(0.34, 0.34, 0.35))
+	yard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_clear(v, _world_rect(o, ax, 2.0, 70.0, 1.0, 63.0), 0.0)
+	return polys
+
+
+# --- Vesitorni ----------------------------------------------------------------------------------------------------
+
+## Punatiilinen neliötorni veturitallin länsipäässä (laser: keskipiste 8062,5 / −5808, 7 × 7 m, 17–18 m).
+static func _vesitorni(v: Node3D) -> Array:
+	var c := Vector2(8062.5, -5808.5)
+	var ax := Vector2(0.993, 0.1178)
+	var ay := Vector2(-ax.y, ax.x)
+	var w := 7.0
+	var o := c - ax * w / 2.0 - ay * w / 2.0
+	var root := _root(v, "Vesitorni", o, ax, [Vector2(0, 0), Vector2(w, 0), Vector2(w, w), Vector2(0, w)])
+	var walls := _st()
+	var roofs := _st()
+	var brick := Color(0.62, 0.3, 0.22)
+	KT._wall_box(walls, 0.0, w, 0.0, w, 0.0, 15.5, brick, 0.5)
+	KT._hip_roof(roofs, 0.0, w, 0.0, w, 15.5, 17.6, 0.5)
+	_commit(root, walls, roofs)
+	_box_col(root, 0.0, w, 0.0, w, 15.5)
+	B.mesh(root, B.boxm(Vector3(w + 0.3, 0.35, w + 0.3)), Vector3(w / 2.0, 9.9, w / 2.0), brick.darkened(0.15))  # räystäslista
+	B.mesh(root, B.boxm(Vector3(w + 0.2, 0.25, w + 0.2)), Vector3(w / 2.0, 10.3, w / 2.0), brick.darkened(0.1))
+	B.mesh(root, B.boxm(Vector3(w + 0.4, 0.6, w + 0.4)), Vector3(w / 2.0, 0.3, w / 2.0), Color(0.4, 0.39, 0.37))
+	var glass := _glass()
+	for side in 4:
+		var s := Node3D.new()
+		s.position = Vector3(w / 2.0, 0, w / 2.0)
+		s.rotation.y = side * PI / 2.0
+		root.add_child(s)
+		for x in [-1.6, 0.0, 1.6]:
+			B.mesh(s, B.boxm(Vector3(0.5, 6.0, 0.08)), Vector3(x, 5.5, -w / 2.0 - 0.03), brick.darkened(0.25))  # lisenat
+		for x in [-1.6, 1.6]:
+			var g := B.mesh(s, B.boxm(Vector3(0.7, 1.6, 0.08)), Vector3(x, 7.4, -w / 2.0 - 0.04), Color.BLACK)
+			g.material_override = glass
+			B.mesh(s, B.cyl(0.35, 0.35, 0.08, 12), Vector3(x, 8.2, -w / 2.0 - 0.04), Color(0.12, 0.14, 0.18), Vector3(90, 0, 0))
+		var g2 := B.mesh(s, B.boxm(Vector3(0.6, 1.3, 0.08)), Vector3(0, 13.4, -w / 2.0 - 0.04), Color.BLACK)
+		g2.material_override = glass
+		B.mesh(s, B.cyl(0.3, 0.3, 0.08, 12), Vector3(0, 14.05, -w / 2.0 - 0.04), Color(0.12, 0.14, 0.18), Vector3(90, 0, 0))
+	_clear(v, _world_rect(o, ax, -6.0, w + 6.0, -6.0, w + 6.0), 0.0)
+	return [_world_rect(o, ax, 0.0, w, 0.0, w)]

@@ -196,7 +196,7 @@ const VIINA := [
 	{"id": "salmari", "desc": "Salmiakkikossu 0,5 l", "spot": "kannon kolossa"},
 	{"id": "lakka", "desc": "Lakkalikööri 0,5 l", "spot": "kiven kupeessa"},
 	{"id": "pontikka", "desc": "Pontikkapullo 0,7 l", "spot": "risukasan alla"},
-	{"id": "viski", "desc": "Viskipullo 0,7 l", "spot": "Ranta-Rosvon jalustan takana", "at": "rosvo"},
+	{"id": "viski", "desc": "Viskipullo 0,7 l", "spot": "Ranta-Rosvon takana", "at": "rosvo"},
 ]
 const VIINA_R := Vector2(45.0, 220.0)  # etäisyys mökistä (min, max)
 const VIINA_GAP := 45.0                # kätköjen väli vähintään
@@ -369,7 +369,8 @@ const LAAVU_MAP := Vector2(456.0, -1653.0)
 const ROSVO_MAP := Vector2(-340.0, -1256.0)
 const BEACH_MAP := Vector2(-315.0, -1450.0)
 const BEACH_LAKE := "Taka-Salminen"
-## Nuojuankoskentie Ranta-Rosvon kohdalla on patsaasta länteen (karttakehys): patsas katsoo tielle.
+## Nuojuankoskentie Ranta-Rosvon kohdalla on patsaasta länteen (karttakehys); patsas katsoo Pikku-Salmiselle
+## (rosvo_face), tämä on varasuunta.
 const ROSVO_FACE_MAP := Vector2(-1.0, 0.0)
 var laavu_fire := Vector3.ZERO   # laavun nuotio (paikallinen, maan tasolla)
 var barrel_door := Vector3.ZERO  # tynnyrisaunan oven edusta
@@ -443,34 +444,114 @@ func _build_salminen_beach() -> void:
 		B.mesh(bench, B.boxm(Vector3(0.08, 0.45, 0.35)), Vector3(x, 0.22, 0), Color(0.35, 0.25, 0.15))
 
 
-## Ranta-Rosvo: pronssinen hahmo graniittijalustalla, laatassa nimi; patsas ja laatta tielle päin.
+## Ranta-Rosvo (fi.wikipedia Rantarosvo, kuva Tiedosto:Rantarosvo_1990.jpg): Neittävän maanomistajien lokakuussa 1990
+## kekrinä paljastama protestipatsas Holkerin hallituksen rantojensuojeluohjelmaa vastaan. Romuraudasta hitsattu
+## noin 3,5 m:n peikko suoraan maassa (ei jalustaa, juurella kivi): painesäiliö vartalona, putket jaloina ja käsinä,
+## puiset kasvot ja harmaa kesäparta (Holkeri), pyöreät suojalasit, korvat höröllä (pyöreät peltilevyt), pultattu
+## silinterihattu. Toisessa kädessä kahvikuppi ("Minä juon nyt kahvia"), toisesta roikkuu silakan ruoto ("Eläkeläiset,
+## syökää silakkaa"), rinnassa laatta. Peikko tähystää Pikku-Salmiselle (rosvo_face). Kehys: +Z = patsaan katse.
 func _build_rosvo() -> void:
 	var p := to_local2(ROSVO_MAP)
-	var face := to_local2(ROSVO_FACE_MAP) - to_local2(Vector2.ZERO)
+	var face := rosvo_face()
 	var body := StaticBody3D.new()
+	body.name = "RantaRosvo"
 	body.position = Vector3(p.x, 0, p.y)
-	body.rotation.y = atan2(face.x, face.y)  # +Z (laatta ja patsaan katse) tielle
+	body.rotation.y = atan2(face.x, face.y)
 	add_child(body)
-	B.mesh(body, B.boxm(Vector3(1.3, 1.4, 1.3)), Vector3(0, 0.7, 0), Color(0.45, 0.43, 0.42))
-	B.mesh(body, B.boxm(Vector3(1.5, 0.15, 1.5)), Vector3(0, 0.08, 0), Color(0.38, 0.36, 0.35))
-	body.add_child(B.box_shape(Vector3(1.3, 3.2, 1.3), Vector3(0, 1.6, 0)))
-	var bronze := Color(0.42, 0.3, 0.16)
-	var fig := Looks.make(body, {"shirt": bronze, "pants": bronze, "shoes": bronze, "shoe": "paljas", "foot_col": bronze, "hair": "Hair_Long", "hair_color": bronze,
-		"beard": true, "height": 1.8, "bulk": 0.2})
-	fig.position = Vector3(0, 1.4, 0)
-	fig.rotation.y = PI
-	fig.play("Idle", 0.0)
-	fig.anim.advance(0.4)
-	fig.anim.speed_scale = 0.0  # patsas ei liiku
-	Looks.add_cap(fig)
-	var plate := B.label(body, "RANTA-ROSVO", Vector3(0, 0.95, 0.67), 40, Color(0.85, 0.7, 0.35))
-	plate.outline_size = 0
-	var fp := p + face.normalized() * 1.8
+	body.add_child(B.box_shape(Vector3(1.2, 3.6, 1.2), Vector3(0, 1.8, 0)))
+	var steel := Color(0.19, 0.2, 0.21)
+	var steel2 := Color(0.25, 0.26, 0.27)
+	var rust := Color(0.48, 0.26, 0.12)
+	var wood := Color(0.86, 0.8, 0.66)
+	var beard := Color(0.56, 0.54, 0.5)
+	var black := Color(0.06, 0.06, 0.07)
+	# Juuren kivi (katsojan vasemmalla edessä) ja jalat: katsojan vasen jalka paksumpaa putkea.
+	B.mesh(body, B.sphere(0.32, 10), Vector3(-0.6, 0.12, 0.45), Color(0.5, 0.48, 0.46)).scale = Vector3(1.3, 0.75, 1.0)
+	B.mesh(body, B.cyl(0.19, 0.19, 1.55, 14), Vector3(-0.3, 0.775, 0), steel)
+	B.mesh(body, B.cyl(0.16, 0.16, 1.55, 14), Vector3(0.3, 0.775, 0), steel)
+	B.mesh(body, B.cyl(0.2, 0.2, 0.06, 14), Vector3(-0.3, 1.0, 0), rust)  # hitsisauma
+	# Vartalo: pystyssä oleva painesäiliö pyöreine päätyineen, ruostekaistaleet, kylkinippa.
+	B.mesh(body, B.cyl(0.52, 0.52, 1.2, 20), Vector3(0, 2.05, 0), steel2)
+	for y in [1.45, 2.65]:
+		B.mesh(body, B.sphere(0.52, 18), Vector3(0, y, 0), steel2).scale = Vector3(1, 0.34, 1)
+	B.mesh(body, B.cyl(0.525, 0.525, 0.05, 20), Vector3(0, 1.48, 0), rust)
+	B.mesh(body, B.boxm(Vector3(0.08, 0.5, 0.06)), Vector3(0.38, 2.1, 0.36), rust, Vector3(0, 45, 0))
+	B.mesh(body, B.cyl(0.05, 0.05, 0.12, 8), Vector3(0, 1.78, 0.55), steel, Vector3(90, 0, 0))
+	# Rintalaatta: ruosteinen kehys, valkoinen peltilaatta; teksti kyltinä (B.sign_plate) ja pieni teksti alle.
+	B.mesh(body, B.boxm(Vector3(0.74, 0.7, 0.03)), Vector3(0, 2.2, 0.53), rust)
+	var plate := B.sign_plate(body, "RANTAROSVO\n1990", Color(0.9, 0.91, 0.9), Color(0.08, 0.08, 0.1), 0.1, 22,
+		Color(0.9, 0.91, 0.9), "Helvetica Neue")
+	plate.position = Vector3(0, 2.4, 0.555)
+	var small := Label3D.new()
+	small.text = "Patsaan pystyttivät lokakuussa 1990\nyksityismaiden pakkokollektivisointia\nvastustavat vapaat talonpojat."
+	small.font_size = 24
+	small.pixel_size = 0.0011  # n. 0,55 m leveä kolmirivinen teksti levyn sisään
+	small.modulate = Color(0.1, 0.1, 0.12)
+	small.outline_size = 0
+	small.double_sided = false
+	small.position = Vector3(0, 2.0, 0.575)
+	body.add_child(small)
+	B.mesh(body, B.boxm(Vector3(0.64, 0.2, 0.02)), Vector3(0, 2.0, 0.555), Color(0.9, 0.91, 0.9))
+	# Kädet putkista (kyynärpäissä pallonivel). Katsojan vasen (-X): kyynärvarsi ojossa, kädessä silakan ruoto;
+	# katsojan oikea (+X): kyynärvarsi vatsan edessä, kädessä kahvikuppi.
+	var arm := func(pts: Array, r: float) -> void:
+		for k in pts.size() - 1:
+			B.tube(body, pts[k], pts[k + 1], r, steel)
+			B.mesh(body, B.sphere(r * 1.1, 8), pts[k + 1], steel)
+	var sh_l := Vector3(-0.5, 2.5, 0.0)
+	var hand_l := Vector3(-1.3, 2.25, 0.4)
+	arm.call([sh_l, Vector3(-0.78, 2.02, 0.12), hand_l], 0.1)
+	B.tube(body, hand_l, hand_l + Vector3(-0.22, 0.06, 0.08), 0.12, rust)  # ruostunut putkenpää (kämmen)
+	var bone_top := hand_l + Vector3(-0.15, -0.05, 0.08)
+	B.tube(body, bone_top, bone_top + Vector3(0.02, -0.55, 0.0), 0.012, Color(0.55, 0.3, 0.16))  # ruodon selkä
+	for k in 7:
+		var y := -0.1 - k * 0.065
+		for s in [-1.0, 1.0]:
+			B.tube(body, bone_top + Vector3(0.0, y, 0), bone_top + Vector3(s * (0.09 - k * 0.008), y - 0.05, 0.01), 0.006, Color(0.55, 0.3, 0.16))
+	B.mesh(body, B.boxm(Vector3(0.05, 0.08, 0.02)), bone_top + Vector3(0.02, -0.6, 0), Color(0.55, 0.3, 0.16))  # pyrstö
+	var sh_r := Vector3(0.5, 2.5, 0.0)
+	var hand_r := Vector3(0.25, 1.82, 0.62)
+	arm.call([sh_r, Vector3(0.66, 1.88, 0.12), hand_r], 0.1)
+	for k in 3:  # kierukka kämmenenä
+		B.mesh(body, B.cyl(0.11, 0.11, 0.025, 12), hand_r + Vector3(0, 0.05 - k * 0.04, 0), Color(0.35, 0.22, 0.14))
+	var cup := hand_r + Vector3(-0.03, -0.12, 0.02)
+	B.mesh(body, B.cyl(0.09, 0.075, 0.1, 14), cup, Color(0.92, 0.92, 0.9))
+	B.mesh(body, B.cyl(0.092, 0.092, 0.012, 14), cup + Vector3(0, 0.05, 0), Color(0.15, 0.2, 0.4))  # emalikupin sininen reuna
+	B.mesh(body, B.cyl(0.035, 0.035, 0.015, 8), cup + Vector3(0.1, 0, 0), Color(0.92, 0.92, 0.9), Vector3(90, 0, 0))  # korva
+	# Kaula ja pää: puiset kasvot, nenä, harmaa parta, suojalasit, korvalevyt ja silinterihattu.
+	B.mesh(body, B.cyl(0.09, 0.09, 0.42, 10), Vector3(0, 2.88, 0), steel)
+	B.mesh(body, B.boxm(Vector3(0.34, 0.46, 0.28)), Vector3(0, 3.28, 0.02), wood)
+	B.mesh(body, B.boxm(Vector3(0.07, 0.13, 0.08)), Vector3(0, 3.27, 0.19), wood.darkened(0.08))
+	B.mesh(body, B.boxm(Vector3(0.12, 0.02, 0.02)), Vector3(0, 3.15, 0.165), Color(0.25, 0.2, 0.15))  # suu
+	var bd := B.mesh(body, B.sphere(0.17, 10), Vector3(0, 3.07, 0.1), beard)
+	bd.scale = Vector3(1.05, 0.7, 0.75)
+	for s in [-1.0, 1.0]:
+		B.mesh(body, B.cyl(0.075, 0.075, 0.03, 14), Vector3(s * 0.085, 3.38, 0.17), Color(0.35, 0.33, 0.3), Vector3(90, 0, 0))
+		B.mesh(body, B.cyl(0.055, 0.055, 0.035, 14), Vector3(s * 0.085, 3.38, 0.175), Color(0.12, 0.13, 0.15), Vector3(90, 0, 0))
+		var ear := B.mesh(body, B.cyl(0.13, 0.13, 0.03, 16), Vector3(s * 0.24, 3.36, 0.0), steel, Vector3(0, 0, 90))
+		B.mesh(ear, B.cyl(0.05, 0.05, 0.035, 10), Vector3.ZERO, black)  # pultinreikä
+		B.tube(body, Vector3(s * 0.17, 3.36, 0.0), Vector3(s * 0.23, 3.36, 0.0), 0.03, steel)
+	B.mesh(body, B.cyl(0.3, 0.3, 0.04, 20), Vector3(0, 3.53, 0), black)
+	B.mesh(body, B.cyl(0.21, 0.21, 0.42, 18), Vector3(0, 3.76, 0), black)
+	for k in 8:
+		var a := TAU * k / 8.0
+		B.mesh(body, B.sphere(0.02, 6), Vector3(cos(a) * 0.26, 3.56, sin(a) * 0.26), Color(0.3, 0.3, 0.3))
+	var fp := p + face * 1.8
 	rosvo_pos = Vector3(fp.x, h(fp.x, fp.y), fp.y)
-	# Viskikätkö jalustan takana (VIINA "viski").
+	# Viskikätkö patsaan takana (VIINA "viski").
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 78
 	_viina_box(rosvo_stash(), atan2(face.x, face.y), rng)
+
+
+## Ranta-Rosvon katse (paikallinen yksikkövektori): lähimmälle Pikku-Salmisen rannalle (Wikipedia: peikko tähystää
+## Pikku-Salmiselle), varalla tielle (ROSVO_FACE_MAP).
+static func rosvo_face() -> Vector2:
+	var p := to_local2(ROSVO_MAP)
+	var sh := shore_near("Pikku-Salminen", p)
+	if not sh.is_empty() and (sh[0] as Vector2).distance_to(p) > 1.0:
+		return ((sh[0] as Vector2) - p).normalized()
+	return (to_local2(ROSVO_FACE_MAP) - to_local2(Vector2.ZERO)).normalized()
 
 
 ## Keskimmäisen laavun asettelu paikallisessa kehyksessä (myös vaala.gd:n mopomaailma käyttää): rantapiste q ja
@@ -1038,10 +1119,10 @@ static func viina_positions() -> Array[Vector2]:
 	return _viina_pos
 
 
-## Ranta-Rosvon viskikätkö: patsaan jalustan takana (tieltä katsoen), vähän sivussa.
+## Ranta-Rosvon viskikätkö: patsaan takana (katseesta poispäin), vähän sivussa.
 static func rosvo_stash() -> Vector2:
 	var p := to_local2(ROSVO_MAP)
-	var face := (to_local2(ROSVO_FACE_MAP) - to_local2(Vector2.ZERO)).normalized()
+	var face := rosvo_face()
 	return p - face * 1.7 + face.orthogonal() * 0.6
 
 

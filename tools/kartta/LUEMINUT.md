@@ -236,3 +236,40 @@ retkikartta samassa kehyksessä (origo Kajaanin asema). Ajo (venv, numpy ja tiff
 
 Tuotos: maanpinta 8 m ruudukkona (`h`, metrejä alueen alimmasta kohdasta, N2000-taso `base_n2000`), tiet, rakennukset,
 alueet (kentät, nurmet, metsät), aidat ja portit. 90-luvun tila: `DROP` (Kasarmi 5, 1998) ja `start_date` > 1999 pois.
+
+## Vaalan patsaat (scripts/vaala_patsaat.gd, mokki.gd _build_rosvo)
+
+Paikat lat/lonina koodissa (muunnos kuten `vaala_lava.py to_xz`): Laskumies Wikidatasta (Q136758712, 64.55889 N
+26.83820 E), kunnanvirasto (OSM way 225699563), kääntöpöytä (OSM way 474340797, säde 10,1 m) ja vanha raide
+(OSM way 692940279) OpenStreetMapista (haettu 2026-11-30, `api/0.6/map`). Ranta-Rosvo pysyy mökin kartan
+paikallaan (`ROSVO_MAP`; Wikidatan piste on 30 m tiestä, pelin 16 m), katse lasketaan Pikku-Salmisen rannasta.
+Ulkoasu kuvista (docs/tekijanoikeudet.md); laseria tai ortokuvaa ei tarvittu.
+
+## Vaalan vanha kunnantalo (scripts/vaala_kunnantalo.gd)
+
+Pohja OSM:stä (way 225699563, versio 4, 2021: vanha talo ennen vuoden 2025 uutta virastoa). Korkeudet MML:n
+laserkeilauksesta 2022 (`laser/automaattinen/2022/20220307_Terratec_Vaala_kesa/Harvennettu/R4334E3.laz`, 2016 ja 2018
+kampanjoissa ei ole tätä ruutua): maa 132,5 m, ei-maapisteiden mediaani 2 m:n ruuduissa talon kehyksessä. Etuosa
+(x 0–28, z 0–17) räystäs 7,2 / harja 11, siipi (x 28–51, z 5,6–17,6) 7 / 10,4, korkea osa (x 1–16, z 12–35) 15 / 18,2,
+torni (x 23–27, z 12,7–16,3): runko 15 m ja harja 16,2 m (laser 16–17 m, 19 m antenneista; kuvassa räystäs korkean osan räystään tasolla). Laserin mukaan etuosa on OSM-pohjaa syvempi (OSM: 16 m), siipi OSM:n mukainen.
+
+## Vaalan keskustan talot (scripts/vaala_raitti.gd, vaala_talot.gd)
+
+Korkeudet MML:n laserkeilauksesta 2022 (sama ruutu R4334E3): koko keskustan ruudukko 1 m (x 7500–8600, z −6600…−5200),
+ei-maapisteiden maksimi miinus maan minimi, ja talokohtaiset ruudukot OSM-pohjan pisimmän sivun kehyksessä (työkalut
+scratchpadissa, eivät repossa; tulokset koodin kommenteissa). Kirkko: länsisiipi 3,6 m, kirkkosali 5→7,4 m, sali 5,6 m,
+kellotorni n. 20 m. Terveyskeskus 3–5 m. Alatalo räystäs 10 / harja 13 m. Urheilutalo sali 9–11 m, matalat osat 4–7 m.
+Vesitorni 17–18 m (keskipiste 8062,5 / −5808). Vaalantie 3: räystäs 4,6 / harja 7,8, torni 8–9 m. K-Rauta (ei OSM:ssä):
+halli tien suuntaisessa kehyksessä (O 7800 / −5730, ax 0,897 / −0,441) u 7–49, v 24–48, 6–7 m. Paikat: Commons-kuvien
+{{Location}}-kamerapisteet (Vaalantie 3 ja 4, 19, Kolehmaisentie 1) ja OSM:n osoitteet.
+
+## Vanhat kartat 90-luvun tilaan (maastokartta 1996)
+
+MML:n vanhat painetut kartat (CC BY 4.0) Paitulin/Funetin peilistä, löydetty vanhatkartat.fi:n rajapinnasta
+(`https://vanhatkartat.fi/api/maps?area=<GeoJSON-polygoni>&scale=20k`): Vaalan lehti 342310 vuosilta 1921, 1951, 1963,
+1980, 1996 ja 2012. Georeferoidut tiedostot (ETRS-TM35FIN, 1,7 m/px):
+`https://www.nic.funet.fi/index/geodata/mml/topografinen_kartta_20k/1993_2006_maastokartta/reunaton/map-42305667_502-20000-342310_maastokartta_1996_karttalehti_342310_vaala_v2.tif`
+ja `.../topografinen_kartta_20k/1980-1997/reunaton/peruskartta/k-2107410_20000-342310_peruskartta_1980_karttalehti_342310_v2.tif`.
+Rakennukset luetaan tummista täytöistä ja verrataan OSM-pohjiin: 38 kartan taloa ilman OSM-vastinetta (puretut; mm.
+yläaste 8060 / −6183 ja koulukeskuksen alla oleva talo 8005 / −6272). Apteekin kulmatalo (Vaalankurkuntie 1) puuttuu
+1980-kartalta ja on 1996-kartalla. Kartta ei ole repossa.

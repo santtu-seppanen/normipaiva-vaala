@@ -41,7 +41,10 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 - **Palju, laituri ja uinti:** palju lämmitetään ja täytetään (vesi voi vuotaa yli), laiturilta hypätään Keskimmäiseen.
   Salmisen uimaranta (kahlaus, uinti, sukellus ahvenparven joukkoon), Ranta-Rosvo ja Keskimmäisen laavu tynnyrisaunoineen
   ovat järviseudulla mopolla tai jalan mopon luota (E-kohteet); laavun nuotiolla paistetaan makkara. Ranta-Rosvon laatan
-  lukeminen on E:llä patsaan edessä. Ranta-Rosvon jalustan takana on viskikätkö.
+  lukeminen on E:llä patsaan edessä. Ranta-Rosvon takana on viskikätkö. Patsas (1990) on Neittävän maanomistajien
+  protesti Holkerin hallituksen rantojensuojeluohjelmaa vastaan (fi.wikipedia Rantarosvo): romuraudasta hitsattu peikko
+  (painesäiliövartalo, putkijalat, puukasvot ja kesäparta, suojalasit, korvalevyt, silinterihattu), kädessä kahvikuppi ja
+  silakan ruoto, rinnassa laatta "RANTAROSVO 1990". Se katsoo Pikku-Salmiselle (`mokki.gd rosvo_face`).
 - **Kalastus soutuveneellä:** laiturilla E vie veneeseen. W/S soutaa ja A/D kääntää, kalaparvet näkyvät renkaina. E heittää
   virvelin (pidempi painallus heittää kauemmas), ja väsytyksessä E kelaa: pidä siiman kireys vihreällä. Isommat kalat ovat
   parvien luona ja kauempana rannasta. Humala heiluttaa kättä. Saalis viedään savustimeen.
@@ -138,25 +141,55 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   rahakätkön paikka (merkki minikarttaan; radan varressa pölkkypinon alla on 100 €). Junat eivät enää vie minnekään
   ("Ei vuoroja"), mutta laiturille pääsee ja siellä voi katsella ohikulkevia junia. Aseman vieressä on vanha
   makasiini (Rasvanappi, ks. alla).
-- **Apteekki:** Sahanrannantien ja Vaalankurkuntien kulmassa (vihreä APTEEKKI-kyltti). Tiskiltä saa käsikauppalääkkeitä (Burana,
+- **Apteekki:** Sahanrannantien ja Vaalankurkuntien kulmassa (Vaalankurkuntie 1, Sahanranta; apteekki oli siellä 90- ja
+  2000-luvulla ja muutti Vaalantie 19:ään n. 2019) (vihreä APTEEKKI-kyltti). Tiskiltä saa käsikauppalääkkeitä (Burana,
   Panadol ym.), ja takaovesta (teräsovi kurkistusluukulla) myydään reseptilääkkeitä ilman reseptiä (Oksikodoni 249 €,
   Pervitiini 199 €), kun luukulle koputtaa ja hoitaja on paikalla. Apteekin vieressä on klaffipöytä (ks. Huumekauppa).
 - **Vaalan Karhun urheilutalo (Niskantie 2 / Kolehmaisentie 12):** keskustan luoteisreunalla Niskantien varrella (OSM:ssä
-  "Seurantalo"; kunnan sivujen mukaan urheilutalo). Vaalea saliosa, ruskea puuverhoiltu sisäänkäyntisiipi ja katos, edessä
-  parkki ja pyörateline. Iltaisin klo 19–23 on nuorisodisko: pihalla teinit seisoskelevat ryhmissä (tytöt ja pojat
+  "Seurantalo"; kunnan sivujen mukaan urheilutalo). Edessä parkki ja pyörateline. Iltaisin klo 19–23 on nuorisodisko: pihalla teinit seisoskelevat ryhmissä (tytöt ja pojat
   erikseen), ovi vie hämärään saliin, jossa pyörivä peilipallo ja värivalot valaisevat tanssilattiaa. Tytöt tanssivat
   keskellä ryhmänä ja pojat kiertävät rinkiä kävellen (välillä pysähtyen juttelemaan), seinillä on teinejä, takaseinällä
   DJ-pöytä kaiuttimineen, oikeassa takanurkassa kahvio (limsa 2,50 €) ja ovella kaksi Karhun valvojaa. Päivällä ovi on kiinni.
-  Rakennuksen todellista ulkoasua ei löytynyt netistä, joten muoto ja värit ovat tyypillinen 70-luvun urheilutalo.
+  Ulkoasu käyttäjän kuvista ja laserkeilauksesta 2022: korkea beige peltisali loivalla harjakatolla, matalat osat
+  punaisin räystäslistoin ja punapilarinen katos.
 - **Keskustan tiet ja talot oikean kartan mukaan:** keskustan portin itäpuolella (alikulun ja joen jälkeen) kaikki OSM:n
   kadut ja talot ovat oikeilla paikoillaan Siitarin ympärillä noin 640 m:n säteellä (Niskantie, Koulutie, Käpytie, Ratatie,
   Järvikyläntie ym.), eikä pelaaja ole enää sidottu 150 m:n käytävään reitin ympärillä. Pelin omat paikat (Zabuki, torin
   Gasthaus, K-Market, kunnantalo, kirkko, apteekki) pysyvät suunnitelluilla paikoillaan; joen ylitys ja itäranta portille
   ovat edelleen tiivistettyjä, joten terveysasema on siirretty sillan taakse. Tiivistys on muuten vain mökiltä Vaalaan
   johtava tie.
+- **Kunnantalo (Vaalantie 14, 90-luvun asu; `vaala_kunnantalo.gd`):** vanha kunnantalo (purettu 2025) OSM-pohjalla ja
+  laserkeilauksen 2022 korkeuksin, julkisivu Vaalantielle: keltainen kaksikerroksinen etuosa ja siipi punaisine
+  aumakattoineen, päätykolmio ja kahden kerroksen lasierkkeri, alakerran lasiseinä, valkoinen tasakatos ja punaiset
+  lasiovet luiskineen, keltainen torni antenneineen, punainen ullakkolappeen ikkuna sekä takana valkoinen viisikerroksinen
+  osa harjakattoineen ja tiilipiippuineen. Edessä asfalttipiha kääntöympyrineen, kyltti VAALA KUNNANTALO VAALANTIE 14,
+  pallovalaisimet ja Laskumies; korkean osan edessä parkki. Esikuvat: Ylen kuva 2014 ja käyttäjän kuva. Testi
+  `--scene=vaalan_kunnantalo`.
+- **Kylänraitti (Vaalantie; `vaala_raitti.gd`):** matkustajakoti (Vaalantie 16, punainen puutalo kärrynpyörineen ja
+  markiiseineen, käyttäjän talvikuvat ja Commons 2008), Osuuspankin talo (Vaalantie 19, katolla OSUUSPANKKI, itäpäässä
+  beige osa postin merkillä), punatiilinen liiketalo (i-kyltti), Vaalantie 3 (tiilitorninen toimistotalo pyöreine
+  ikkunoineen) ja K-Rauta (Vaalantie 4, keltainen halli ja myymäläosa, K RAUTA -pylväs). Testi `--scene=vaalan_kunnantalo`.
+- **Julkiset talot (`vaala_talot.gd`, OSM-pohjat ja laserkeilaus 2022):** kirkko (Järvikyläntie 3; Dag Englund 1961,
+  laajennus ja kellotorni Matti Leiber 1988): valkoiset matalat osat, kirkkosalin kattoikkunanauha, kaari-ikkunat,
+  pergola ja erillinen kellotorni jyrkkine peltihuippuineen. Terveyskeskus (Kolehmaisentie 5): valkoinen tiili, VAALAN
+  TERVEYSKESKUS ja vaakuna, poliklinikan katos. Ala-aste Alatalo (Koulutie): keltatiilinen, punainen peltikatto,
+  punatiilipaneelit, lasitettu porraskäytävä. Yläaste (purettu 2012) koulukeskuksen vieressä: keltainen tasakattoinen,
+  porrashuone kelloineen. Vesitorni veturitallin päässä. Vuoden 2012 yhtenäiskoulu ei ole pelissä. Urheilutalo kuvien ja
+  laserin mukaan (korkea beige peltisali, punaiset räystäät, punapilarinen katos). Testi `--scene=vaalan_talot`.
 - **Kunnantalo, kirkko ja koulu:** kunnantalo on Vaalantien ja Ratatien välissä Siitarin kaakkoispuolella, ja kirkko
   Järvikyläntien varrella (valkoinen seurakuntakeskus, kirkkosali ja kellotapuli). Vaalantie alittaa radan keskustan
   länsipuolella (alikulku).
+- **Patsaat (ennen vuotta 2000; `vaala_patsaat.gd`, paikat Wikidatasta ja OSM:stä 1:1):** Laskumies (Tauno Seppänen
+  1984) 90-luvun paikallaan kunnantalon edustalla Vaalantien varressa, mäntyjen keskellä matkustajakodin (Vaalantie 16)
+  länsipuolella: pronssinen koskenlaskija lätsässä istuu koskiveneen perätuhdolla melo kainalossa, vene pyöreässä
+  kuivakiviseinäisessä vesialtaassa, katse ja keula länteen kunnantalon ovea kohti (Wikipedian kuva 2022 ja
+  hannuasikainen.fi; vuoden 2025 aukio uuden viraston edessä ei ole pelissä). Aseman länsipuolella vanhan
+  veturitallin kääntöpöydän luona muistomerkkiveturi Tk3 nro 1112 (Lokomo 1944; paikalla ainakin vuonna 2000,
+  vaunut.org): musta kattila, kipinänsieppaajapiippu, harmaat domet, punainen puskinpalkki, tenderi halkohäkkeineen,
+  keula kivireunaista kääntöpöytämonttua kohti, jonka ruosteinen silta on jäänyt vinoon. Ranta-Rosvo on Neittävällä
+  (ks. Paapelin mökki). Luettelon muut teokset ovat Säräisniemellä ja Manamansalossa (kartan ulkopuolella) tai
+  2000-luvulta (Jättiläinen 2011, Kierrot ja Näkijä 2024); Isa Aspin muistokivi (1998) ja Ahmalan matkailuhotellin
+  muistomerkki puuttuvat (docs/avoimet-viat.md). Testi `--scene=vaalan_patsaat`.
 - **Lama:** Siitarin lounaispuolella on työvoimatoimisto, jonka ovella jonottaa kuusi ihmistä ("Sahalta..."): aamulla 8–12
   kesäduuni (rantojen siivous 4 h, 28 €).
 - **Satama ja Sahanranta:** Sahanrannantie vie satamaan ja Uitontie Uiton saunalle (hirsisauna Oulujoen uiton jäljiltä, löylyt ja

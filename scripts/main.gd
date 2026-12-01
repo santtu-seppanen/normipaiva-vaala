@@ -8695,7 +8695,7 @@ func _after_fishing(got: Array) -> void:
 
 ## Järviseutu (Salmisen uimaranta, Ranta-Rosvo, Keskimmäisen laavu, tynnyrisauna ja laituri) on Vaalan kehyksessä (vaala.gd
 ## _build_north): E-kohteet ovat Vaalan ovia (_on_vaala_door), jalan tai mopolla.
-const ROSVO_TEXT := "RANTA-ROSVO. Kerrotaan, että Salmisten rannoilla liikkui aikanaan rosvo, joka vei uimareiden eväät ja jätti tilalle kiitoskirjeen. Laatassa lukee: \"Älä jätä eväitä rannalle.\""
+const ROSVO_TEXT := "RANTAROSVO 1990. Laatassa lukee: \"Patsaan pystyttivät lokakuussa 1990 yksityismaiden pakkokollektivisointia vastustavat vapaat talonpojat.\" Romuraudasta hitsattu peikko silinterihatussa ja kesäparrassa, kädessä kahvikuppi ja silakan ruoto, tähyää Pikku-Salmiselle: rantojensuojeluohjelma ei tänne tule."
 
 
 ## Uinti (Salminen tai laiturilta): kunto palautuu, stressi laskee; saunan jälkeen vilvoittelu tuntuu parhaalta.
@@ -9262,7 +9262,7 @@ func _on_vaala_door(id: String) -> void:
 		"rosvo":
 			tilat.first("ranta_rosvo", 0.2)
 			_show_message(ROSVO_TEXT + ("" if "viski" in viina_found else
-				"\nJalustan takana kivien välissä kiiltää jotain..."), 6.0)
+				"\nPatsaan takana kivien välissä kiiltää jotain..."), 6.0)
 		"viski":
 			for i in Mokki.VIINA.size():
 				if Mokki.VIINA[i].id == "viski":
@@ -13759,6 +13759,151 @@ func _maybe_screenshot() -> void:
 				var mm := img.get_region(Rect2i(img.get_width() - 230, img.get_height() - 230, 214, 214))
 				mm.resize(428, 428, Image.INTERPOLATE_NEAREST)
 				mm.save_png(path.replace(".png", pw[0] + "_mini.png"))
+			get_tree().quit()
+		"vaalan_patsaat":
+			# Patsaat (vaala_patsaat.gd, mokki.gd _build_rosvo): Ranta-Rosvo Neittävän kartalla, sitten Vaalan keskustan
+			# Laskumies ja Tk3 1112 kääntöpöytineen; kustakin kuvat edestä, sivulta, takaa, ylhäältä ja läheltä.
+			clock_min = 12.0 * 60.0
+			var pcam := Camera3D.new()
+			pcam.far = 3000.0
+			pcam.fov = 50.0
+			add_child(pcam)
+			var pshot := func(world: Node3D, name: String, eye: Vector3, at: Vector3) -> void:
+				pcam.look_at_from_position(world.to_global(eye), world.to_global(at), Vector3.UP if absf(eye.x - at.x) + absf(eye.z - at.z) > 0.5 else Vector3(0, 0, -1))
+				pcam.current = true
+				for i in 6:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", name + ".png"))
+			var around := func(world: Node3D, tag: String, c: Vector3, f: Vector2, dist: float, up: float, look_up: float) -> void:
+				var fv := Vector3(f.x, 0, f.y)
+				var sv := Vector3(-f.y, 0, f.x)
+				var at := c + Vector3(0, look_up, 0)
+				await pshot.call(world, "_%s_edesta" % tag, c + fv * dist + Vector3(0, up, 0), at)
+				await pshot.call(world, "_%s_vino" % tag, c + (fv + sv).normalized() * dist + Vector3(0, up, 0), at)
+				await pshot.call(world, "_%s_sivulta" % tag, c + sv * dist + Vector3(0, up, 0), at)
+				await pshot.call(world, "_%s_takaa" % tag, c - fv * dist + Vector3(0, up, 0), at)
+				await pshot.call(world, "_%s_ylhaalta" % tag, c + Vector3(0, dist * 1.6, 0), c)
+			_start_mopo()
+			mopo_trip.mopo.speed = 0.0
+			for i in 10:
+				await get_tree().process_frame
+			var nv: Node3D = mopo_trip.neittava
+			if nv.rosvo_pos == Vector3.ZERO:
+				print("TESTI VIKA Ranta-Rosvo puuttuu Neittävän kartalta")
+			else:
+				var rb: Node = nv.find_child("RantaRosvo", true, false)
+				var rc: Vector3 = (rb as Node3D).position if rb else nv.rosvo_pos
+				var rf := Vector2(nv.rosvo_pos.x - rc.x, nv.rosvo_pos.z - rc.z).normalized()
+				print("PATSAS Ranta-Rosvo %s katse %s" % [rc.round(), rf])
+				await around.call(nv, "rosvo", rc, rf, 6.0, 1.8, 2.0)
+				await pshot.call(nv, "_rosvo_lahelta", rc + Vector3(rf.x, 0, rf.y) * 2.2 + Vector3(0, 2.6, 0), rc + Vector3(0, 2.6, 0))
+				await pshot.call(nv, "_rosvo_tielta", rc + Vector3(-18.0, 0, 0) + Vector3(0, 2.0, 0), rc + Vector3(0, 1.8, 0))
+			var kv: Node3D = mopo_trip.vaala
+			mopo_trip.set_world("vaala")
+			mopo_trip.mopo.position = kv.kmarket_door + Vector3(0, 0.6, 0)
+			for i in 10:
+				await get_tree().process_frame
+			if kv.patsaat.size() < 2:
+				print("TESTI VIKA Vaalan patsaita %d, odotettiin 2" % kv.patsaat.size())
+			for pt: Dictionary in kv.patsaat:
+				var c: Vector3 = pt.pos
+				var f: Vector2 = pt.face
+				print("PATSAS %s %s katse %s" % [pt.name, c.round(), f])
+				if pt.name == "Laskumies":
+					await around.call(kv, "laskumies", c, f, 7.5, 2.4, 0.8)
+					await pshot.call(kv, "_laskumies_lahelta", c + Vector3(f.x, 0, f.y) * 3.4 + Vector3(0, 1.5, 0), c + Vector3(0, 1.0, 0))
+					await pshot.call(kv, "_laskumies_virasto", c - Vector3(f.x, 0, f.y) * 28.0 + Vector3(-f.y, 0, f.x) * 10.0 + Vector3(0, 6.0, 0), c + Vector3(f.x, 0, f.y) * 10.0)
+				else:
+					await around.call(kv, "tk3", c, f, 16.0, 3.5, 2.0)
+					var fr: Vector3 = c + Vector3(f.x, 0, f.y) * 8.0
+					await pshot.call(kv, "_tk3_keula", fr + Vector3(f.x, 0, f.y) * 5.0 + Vector3(-f.y, 0, f.x) * 2.5 + Vector3(0, 2.2, 0), fr + Vector3(0, 2.2, 0))
+					var tt: Vector3 = pt.turntable
+					await pshot.call(kv, "_tk3_kaantopoyta", tt + Vector3(f.x, 0, f.y) * 16.0 + Vector3(-f.y, 0, f.x) * 6.0 + Vector3(0, 6.0, 0), tt)
+			get_tree().quit()
+		"vaalan_talot":
+			# Julkiset rakennukset (vaala_talot.gd) esikuvien suunnista: kirkko (Commons Vaala_church.JPG ja ilmakuva), terveyskeskus,
+			# Alatalo, yläaste, vesitorni ja urheilutalo. Paikat talojen kehyksissä (O + ax·u + ay·v).
+			clock_min = 12.0 * 60.0
+			_start_mopo()
+			var tv2: Node3D = mopo_trip.vaala
+			mopo_trip.set_world("vaala")
+			mopo_trip.mopo.position = tv2.kmarket_door + Vector3(0, 0.6, 0)
+			for i in 10:
+				await get_tree().process_frame
+			var TT: GDScript = load("res://scripts/vaala_talot.gd")
+			var tcam := Camera3D.new()
+			tcam.far = 3000.0
+			tcam.fov = 55.0
+			add_child(tcam)
+			var fp := func(o: Vector2, ax: Vector2, u: float, v: float, up: float) -> Vector3:
+				var w: Vector2 = o + ax * u + Vector2(-ax.y, ax.x) * v
+				return tv2.to_global(Vector3(w.x, tv2.h(w.x, w.y) + up, w.y))
+			var ko: Vector2 = TT.KIRKKO_O
+			var ka: Vector2 = TT.KIRKKO_AX
+			var ao: Vector2 = TT.ALATALO_O
+			var aa: Vector2 = TT.ALATALO_AX
+			var to := Vector2(7774.2, -6050.5)
+			var ta := Vector2(1.0, 0.0)
+			var ut: Dictionary = tv2.data.get("urheilutalo", {})
+			var uc := Vector2(ut.c[0], ut.c[1]) if not ut.is_empty() else Vector2.ZERO
+			var uf := Vector2(ut.face[0], ut.face[1]).normalized() if not ut.is_empty() else Vector2(0, 1)
+			var shots2: Array = [
+				["_kirkko", fp.call(ko, ka, 24.0, -34.0, 1.7), fp.call(ko, ka, 16.0, 6.0, 5.0)],
+				["_kirkko_ilmasta", fp.call(ko, ka, 75.0, -30.0, 38.0), fp.call(ko, ka, 30.0, 12.0, 0.0)],
+				["_kellotorni", fp.call(ko, ka, 2.0, -15.0, 1.7), fp.call(ko, ka, 9.0, -2.0, 7.0)],
+				["_terveyskeskus", fp.call(Vector2(tv2.terveys_door.x, tv2.terveys_door.z), tv2.terveys_out, 20.0, -7.0, 1.7), fp.call(Vector2(tv2.terveys_door.x, tv2.terveys_door.z), tv2.terveys_out, 0.0, 0.0, 2.6)],
+				["_alatalo", fp.call(ao, aa, 44.0, 62.0, 1.7), fp.call(ao, aa, 40.0, 30.0, 6.0)],
+				["_alatalo_vino", fp.call(ao, aa, 75.0, 55.0, 3.0), fp.call(ao, aa, 35.0, 26.0, 6.0)],
+				["_ylaaste", tv2.to_global(Vector3(8018.0, tv2.h(8018.0, -6218.0) + 2.0, -6218.0)), tv2.to_global(Vector3(8056.0, tv2.h(8056.0, -6195.0) + 4.0, -6195.0))],
+				["_vesitorni", tv2.to_global(Vector3(8050.0, tv2.h(8050.0, -5826.0) + 1.7, -5826.0)), tv2.to_global(Vector3(8068.0, tv2.h(8068.0, -5806.0) + 8.0, -5806.0))],
+				["_vaalantie3", fp.call(Vector2(7830.4, -5774.4), Vector2(0.9066, -0.4219), 26.0, 38.0, 1.7), fp.call(Vector2(7830.4, -5774.4), Vector2(0.9066, -0.4219), 21.0, 6.0, 4.0)],
+				["_krauta", fp.call(Vector2(7800.0, -5730.0), Vector2(0.897, -0.441), 34.0, -6.0, 1.7), fp.call(Vector2(7800.0, -5730.0), Vector2(0.897, -0.441), 30.0, 30.0, 3.5)],
+				["_urheilutalo", tv2.to_global(Vector3(uc.x + uf.x * 40.0 + uf.y * 18.0, tv2.h(uc.x + uf.x * 40.0, uc.y + uf.y * 40.0) + 1.7, uc.y + uf.y * 40.0 - uf.x * 18.0)), tv2.to_global(Vector3(uc.x, tv2.h(uc.x, uc.y) + 5.0, uc.y))],
+			]
+			print("TALOT kirkon ovi %s, terveyskeskus %s, urheilutalo %s" % [tv2.kirkko_door, tv2.terveys_door, uc])
+			for sh2: Array in shots2:
+				tcam.look_at_from_position(sh2[1], sh2[2], Vector3.UP)
+				tcam.current = true
+				for i in 6:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", sh2[0] + ".png"))
+			get_tree().quit()
+		"vaalan_kunnantalo":
+			# Vanha kunnantalo (vaala_kunnantalo.gd): kuvat esikuvien suunnista (käyttäjän kuva edestä oikealta, Ylen kuva
+			# sisäänkäynnistä), sivuilta, takaa ja ylhäältä. Paikat talon kehyksessä (x julkisivun suunta, z tieltä pois).
+			clock_min = 12.0 * 60.0
+			_start_mopo()
+			var tv: Node3D = mopo_trip.vaala
+			mopo_trip.set_world("vaala")
+			mopo_trip.mopo.position = tv.kmarket_door + Vector3(0, 0.6, 0)
+			for i in 10:
+				await get_tree().process_frame
+			var KT: GDScript = load("res://scripts/vaala_kunnantalo.gd")
+			var kcam := Camera3D.new()
+			kcam.far = 3000.0
+			kcam.fov = 55.0
+			add_child(kcam)
+			var kp := func(x: float, z: float, up: float) -> Vector3:
+				var w: Vector2 = KT.to_world(x, z)
+				return tv.to_global(Vector3(w.x, tv.h(w.x, w.y) + up, w.y))
+			print("KUNNANTALO ovi %s" % tv.kunnantalo_door)
+			for vw: Array in [["_kuva", [-34.0, -26.0, 1.7], [14.0, 8.0, 7.0]], ["_edesta", [8.0, -42.0, 1.7], [20.0, 6.0, 7.0]], ["_yle", [15.0, -15.0, 1.6], [7.0, 2.0, 4.5]],
+					["_laskumies", [23.0, -11.0, 1.6], [42.0, -12.0, 2.0]],
+					["_raitti", [100.0, -20.5, 1.6], [10.0, -32.0, 3.0]], ["_kelkka", [80.0, -38.0, 1.5], [76.0, -10.0, 3.5]], ["_pohjoinen", [45.0, -22.0, 1.7], [45.0, -56.0, 3.5]], ["_osuuspankki", [16.0, -30.0, 1.7], [16.0, -56.0, 3.5]],
+					["_matkustajakoti", [55.0, -2.0, 2.0], [78.0, -5.0, 4.0]],
+					["_vasen", [52.0, -30.0, 4.0], [22.0, 8.0, 6.0]], ["_oikea", [-30.0, 4.0, 4.0], [10.0, 18.0, 8.0]],
+					["_takaa", [20.0, 70.0, 8.0], [20.0, 15.0, 7.0]], ["_ylhaalta", [22.0, 12.0, 110.0], [22.0, 13.0, 0.0]],
+					["_tielta", [34.0, -30.0, 1.6], [24.0, 4.0, 5.0]]]:
+				var e: Array = vw[1]
+				var t: Array = vw[2]
+				kcam.look_at_from_position(kp.call(e[0], e[1], e[2]), kp.call(t[0], t[1], t[2]), Vector3.UP if vw[0] != "_ylhaalta" else (kp.call(22.0, 0.0, 0.0) - kp.call(22.0, 20.0, 0.0)).normalized())
+				kcam.current = true
+				for i in 6:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", vw[0] + ".png"))
 			get_tree().quit()
 		"vaalakierros":
 			# Vaalan keskusta (1:1-data, docs/kehitys.md "Vaalan kartta 1:1"): paperikartta keskustasta kahdella zoomilla ja
