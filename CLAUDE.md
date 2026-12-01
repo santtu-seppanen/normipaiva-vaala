@@ -31,6 +31,10 @@ avointa dataa (CC BY 4.0, Kapsin peili `https://kartat.kapsi.fi/files/`) ja täy
   puretut talot: purettu rakennus tehdään niiden mukaan.
 - **Korkeusmalli 2 m** maastoon, **maastotietokanta** (rakennukset, tiet päällysteineen, pellot, suot, vedet),
   **ortokuvat** ja **3D-rakennukset** (`3D-rakennukset/`, vain osa paikkakunnista), kun niitä on alueelle.
+- **Vanhat kartat** 90-luvun tilaan: MML:n painetut peruskartat (CC BY 4.0) vanhatkartat.fi:n rajapinnasta
+  (`https://vanhatkartat.fi/api/maps?area=<GeoJSON-polygoni>&scale=20k`) ja georeferoidut TIFFit Paitulin Funet-peilistä
+  (EPSG:3067, esim. Vaalan lehti 342310 vuosilta 1980 ja 1996, ks. `tools/kartta/LUEMINUT.md`). Kartalla olevat talot,
+  joita OSM:ssä ei ole, ovat purettuja; OSM:n talot, joita kartalla ei ole, ovat myöhempiä.
 - Kirjaa aineisto, vuosi ja ruudut `tools/kartta/LUEMINUT.md`:hen ja lisenssi `docs/tekijanoikeudet.md`:hen.
 - **Kuva ennen laseria:** kun talosta on kuva (90-luvun tila tai muuttumaton talo), kerrosluku ja kattomuoto tulevat
   kuvasta, samoin väri, materiaali, näyteikkunat, ikkunarivit ja kyltit. Laserista otetaan seinän korkeus, jos se sopii

@@ -1,18 +1,19 @@
 extends RefCounted
 ## Pankkiautomaatti (Otto.): seinään tai omaan kioskiin. Nosto 20 € kerran päivässä (main.gd _atm_use).
-## Vaalassa K-Market Tervaportin seinällä Siitarin vieressä (vaala.gd), Vaalassa K-Marketin takaseinällä (world.gd / main.gd).
+## Vaalassa K-Market Tervaportin seinällä Siitarin vieressä (vaala.gd), Vaalassa K-Marketin takaseinällä (world.gd / main.gd)
+## ja osuuspankin seinässä keltaisena (vaala_raitti.gd, vaala.gd atm_extra).
 
 const B := preload("res://scripts/build.gd")
 const DAILY := 20.0
 
 
 ## Automaatti kohtaan pos, näyttö suuntaan yaw (0 = -Z). kiosk = oma katollinen kioski (muuten seinäkotelo).
-static func build(parent: Node3D, pos: Vector3, yaw: float, kiosk := false) -> Node3D:
+static func build(parent: Node3D, pos: Vector3, yaw: float, kiosk := false, body_col := Color(0.32, 0.34, 0.36)) -> Node3D:
 	var root := Node3D.new()
 	root.position = pos
 	root.rotation.y = yaw
 	parent.add_child(root)
-	var grey := Color(0.32, 0.34, 0.36)
+	var grey := body_col
 	var blue := Color(0.0, 0.33, 0.62)
 	if kiosk:
 		var body := StaticBody3D.new()
