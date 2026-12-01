@@ -40,6 +40,12 @@ itse, skriptivirheitä ei ole, testi ei löytänyt vikoja ja kuvia syntyi (kuvat
 Useampi samanaikainen ajo (esim. aliagentit) jonotetaan `tools/testit/godot_jono.sh <godot-argumentit>`:llä: ajot
 jakavat pelaajan tallennuksen ja user://-kansion, joten vain yksi saa olla käynnissä kerrallaan.
 
+**Peitetty tai minimoitu ikkuna:** macOS ei piirrä peitettyä ikkunaa, jolloin `RenderingServer.frame_post_draw` ei tule ja kuvan otto
+(`shot`) jumittuu aikarajaan (entinen V-01, mm. `kaksikarttaa` paperikartan kuva). `main.gd _draw_when_hidden` huomaa, ettei ruutuja piirretä
+kahteen kierrokseen, ja kutsuu silloin `RenderingServer.force_draw(false)`; lokiin tulee rivi `TESTI ikkuna peitossa: piirretään ilman ruutua`.
+Toisto: `TESTI_MINIMOI=30 tools/testit/aja.sh scene kaksikarttaa` minimoi ikkunan 30 s kohdalla (ilman korjausta aikaraja, korjauksella OK ja
+kuvat kunnossa, 2026-12-01).
+
 ## Testikohtaukset
 
 `scripts/main.gd`:n `_maybe_screenshot` sisältää kymmeniä testikohtauksia. Ajo:

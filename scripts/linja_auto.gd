@@ -226,6 +226,17 @@ static func _interior(bn: Node3D, driver: bool) -> void:
 		ch.play("Driving", 0.0)
 		Pose.seat(ch, Vector3(0, 0, -1), Vector3(-0.72, DRIVER_FLOOR + 0.41, DRIVER_Z))
 		Pose.feet_to_floor(ch, DRIVER_FLOOR, Vector3(0, 0, -1))
+		# Rakennusvaiheessa luuston asento ei ole vielä animaation mukainen (lonkka n. 6 cm liian alhaalla), jolloin jalat jäävät
+		# lattian sisään (V-65): asetetaan jalat uudelleen, kun asento on päivittynyt puussa.
+		var settle := func() -> void:
+			for i in 2:
+				await ch.get_tree().process_frame
+			if is_instance_valid(ch):
+				Pose.feet_to_floor(ch, DRIVER_FLOOR, Vector3(0, 0, -1))
+		if ch.is_inside_tree():
+			settle.call()
+		else:
+			ch.tree_entered.connect(settle, CONNECT_ONE_SHOT)
 		bn.set_meta("driver", ch)
 
 

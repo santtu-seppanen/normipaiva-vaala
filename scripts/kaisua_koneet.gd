@@ -1073,8 +1073,8 @@ static func _window(parent: Node3D, c: Vector3, n: Vector3, w: float, h: float, 
 	_wbox(parent, c - up * (h / 2.0 + 0.13) + n * 0.055, n, Vector3(w + 0.3, 0.04, 0.11), trim)  # ikkunapenkki
 
 
-## Kaisuan päärakennus (OSM 1074444651, harja laserista): puolitoistakerroksinen keltamullattu hirsitalo
-## vaakalaudoituksella, valkoiset nurkkalaudat, räystäslaudat ja kuusiruutuiset ikkunat, kivijalka, punainen
+## Kaisuan päärakennus (OSM 1074444651, harja laserista): puolitoistakerroksinen punamultainen hirsitalo
+## vaakalaudoituksella, valkoiset nurkkalaudat, räystäslaudat ja kuusiruutuiset ikkunat, kivijalka, harmaa
 ## peltikatto, kaksi tiilipiippua ja pihan puolella lasikuisti portaineen. Kehys: X pituus, -Z pihan puoli, y = 0
 ## lattia (kivijalan yläpinta). floor_drop = kuinka paljon maa on lattian alapuolella talon kohdalla (alin kohta),
 ## step_drop = maa kuistin portaiden kohdalla. Palauttaa {"root", "door": portaiden edusta, "body"}.
@@ -1082,12 +1082,12 @@ static func paarakennus(parent: Node3D, L: float, W: float, ridge: float, door_x
 	var root := Node3D.new()
 	root.name = "Paarakennus"
 	parent.add_child(root)
-	var wall_c := Color(0.86, 0.66, 0.3)
+	var wall_c := Color(0.45, 0.13, 0.1)  # punamulta (Street View -kuva: tumma punainen vaakalaudoitus)
 	var wall := _m(wall_c, 0.9)
 	var line := _m(wall_c.darkened(0.22), 0.9)
 	var trim := _m(Color(0.93, 0.91, 0.85), 0.75)
 	var glass := _m(Color(0.1, 0.14, 0.18), 0.08, 0.7)
-	var roof_c := Color(0.5, 0.13, 0.09)
+	var roof_c := Color(0.55, 0.58, 0.6)  # harmaa aaltopelti (kuvan mukaan)
 	var brick := _m(Color(0.5, 0.22, 0.15), 0.95)
 	var stone := Color(0.5, 0.49, 0.46)
 	var wall_h := 3.6
@@ -1157,10 +1157,37 @@ static func paarakennus(parent: Node3D, L: float, W: float, ridge: float, door_x
 		if absf(x - door_x) < 2.5 or absf(x) > L / 2.0 - 0.9:
 			continue
 		_window(root, Vector3(x, wy, -W / 2.0 - 0.004), Vector3.FORWARD, 1.0, 1.35, trim, glass)
-	for x in [-6.4, -3.6, -0.8, 2.0, 4.8, 6.9]:
-		if absf(x) > L / 2.0 - 0.9:
-			continue
-		_window(root, Vector3(x, wy, W / 2.0 + 0.004), Vector3.BACK, 1.0, 1.35, trim, glass)
+	# Tien puoli (+Z), Street View -kuvan mukaan (V-103): kolme leveää kaksiruutuista ikkunaa, valkoinen säleaita ikkunoiden
+	# alla ja ullakkoikkuna (kattolyhty) katolla oikealla puolella (+X on katsojan oikea, kun katsoo seinää -Z:aan).
+	for fx in [-0.33, 0.02, 0.34]:
+		_window(root, Vector3(fx * L, wy, W / 2.0 + 0.004), Vector3.BACK, 1.4, 1.4, trim, glass)
+	var fence := _m(Color(0.92, 0.9, 0.84), 0.8)
+	var fz := W / 2.0 + 0.55
+	var fx0 := -L / 2.0 + 0.3
+	while fx0 < L / 2.0 - 0.3:
+		_p(root, B.boxm(Vector3(0.07, 1.1, 0.03)), Vector3(fx0, 0.3, fz), fence)
+		fx0 += 0.15
+	for ry in [0.0, 0.7]:
+		_p(root, B.boxm(Vector3(L - 0.5, 0.07, 0.05)), Vector3(0, ry, fz - 0.04), fence)
+	# Kattolyhty: etuseinä (laudoitus), valkoinen ikkuna, kaksi peltilappetta; runko jatkuu taakse katon harjakorkeuteen.
+	var dx := 0.12 * L
+	var dw := 1.9
+	var dh := 1.35
+	var dr := 0.55
+	var dzf := W / 2.0 - 0.45
+	var y_roof := wall_h + rise * (1.0 - dzf / (W / 2.0))
+	var y_top := y_roof + dh - 0.2
+	var dzb := (W / 2.0) * (1.0 - (y_top + dr - wall_h) / rise)
+	var dbody := dzf - dzb  # etuseinä tasan dzf:ssä, jotta lasi (dzf + 0,004) jää näkyviin
+	_p(root, B.boxm(Vector3(dw, y_top - (y_roof - 0.4), dbody)), Vector3(dx, (y_top + y_roof - 0.4) / 2.0, (dzf + dzb) / 2.0), wall)
+	_window(root, Vector3(dx, y_roof + 0.55, dzf + 0.004), Vector3.BACK, 1.1, 1.0, trim, glass)
+	var dpg := PrismMesh.new()
+	dpg.size = Vector3(dw, dr, 0.1)
+	_p(root, dpg, Vector3(dx, y_top + dr / 2.0, dzf), wall)
+	var dtin := _m(roof_c, 0.55, 0.3)
+	for sx in [-1.0, 1.0]:
+		_plank(root, Vector3(dx, y_top + dr + 0.03, (dzf + dzb) / 2.0 + 0.15), Vector3(dx + sx * (dw / 2.0 + 0.2), y_top - 0.12, (dzf + dzb) / 2.0 + 0.15),
+			Vector3.BACK, (dzf - dzb) + 0.5, 0.03, dtin)
 	for sx in [-1.0, 1.0]:
 		var n: Vector3 = Vector3.RIGHT * sx
 		for z in [-1.9, 1.9]:
