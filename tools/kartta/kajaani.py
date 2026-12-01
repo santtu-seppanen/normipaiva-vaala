@@ -189,6 +189,13 @@ SPLITS = {
         {"id": -1217, "name": "Pääkirjaston lasikatto", "rect": [(16.0, 46.0, 11.0, 17.5)]},
         {"id": -1215, "name": "Pääkirjasto", "rect": [(16.0, 58.0, 11.0, 60.0)]},
     ]},
+    # Monitasoiset massat laserista 2020 (2026, scratchpad laserjako.py: korkean osan suorakaide pisimmän seinän kehyksessä,
+    # 2 m ruudukon suurin yhtenäinen alue keskikorkeuden yläpuolella). Rajat ovat likimääräisiä.
+    689887136: {"a": 6472182106, "b": 6472182107, "osat": [{"id": -6891, "name": "", "rect": [(-1.0, 25.0, 4.0, 10.0)]}]},  # Linnankatu 12: korkea osa 16.7 m, muu 7.7 m
+    643101576: {"a": 6052749431, "b": 6052749432, "osat": [{"id": -6411, "name": "", "rect": [(18.0, 54.0, 2.0, 16.0)]}]},  # Pohjolankatu 18: korkea osa 14.4 m, muu 9.9 m
+    643101575: {"a": 6052749423, "b": 6052749424, "osat": [{"id": -6412, "name": "", "rect": [(0.0, 30.0, 0.0, 16.0)]}]},  # Pohjolankatu 20: korkea osa 11.9 m, muu 8.2 m
+    580159370: {"a": 11805455906, "b": 5554563231, "osat": [{"id": -5802, "name": "", "rect": [(53.0, 67.0, -5.0, 35.0)]}]},  # Pohjolankatu 35: korkea osa 13.3 m, muu 8.1 m
+    643081158: {"a": 2507050955, "b": 6052605236, "osat": [{"id": -6431, "name": "", "rect": [(18.0, 34.0, 0.0, 16.0)]}]},  # Välikatu 21: korkea osa 16.6 m, muu 10.3 m
     571430612: {"a": 5491862882, "b": 5491862883, "osat": [
         {"id": -611, "name": "Kajaanin kaupunginteatteri", "rect": [(-5.0, 50.0, -5.0, 16.9), (-5.0, 14.3, 16.9, 39.5)]},
     ]},
