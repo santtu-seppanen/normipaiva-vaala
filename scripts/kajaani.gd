@@ -2057,8 +2057,9 @@ func _build_buildings() -> void:
 		base -= 0.25
 		var type: String = bd.type
 		var core := cen.distance_to(TORI) < 520.0
-		var r0 := _hash01(id, 1)
-		var r1 := _hash01(id, 2)
+		var sid := int(bd.get("tyyli", id))  # jaetun talon osa (kartta.json "tyyli"): väri ja tyyli koko talolta
+		var r0 := _hash01(sid, 1)
+		var r1 := _hash01(sid, 2)
 		var levels := int(float(bd.levels))
 		if levels <= 0:
 			match type:
@@ -2173,8 +2174,8 @@ func _build_buildings() -> void:
 		_prism(pts, base, top, col, kind, storey if levels > 1 else 0.0)
 		# Vaihtelu talon tunnisteesta (ei satunnaisesti: sama talo näyttää aina samalta): ikkunan muoto ja jako
 		# rakennustavan mukaan, puitteiden ja oven väri, parvekkeet 60–70-luvun kerrostaloihin.
-		var r2 := _hash01(id, 3)
-		var r3 := _hash01(id, 4)
+		var r2 := _hash01(sid, 3)
+		var r3 := _hash01(sid, 4)
 		var win := Vector2(0.7, 0.7) if small else Vector2(1.0, 1.0)
 		var gap := 1.0
 		if house:
@@ -2206,7 +2207,7 @@ func _build_buildings() -> void:
 		if not lk.is_empty():
 			_bld_info[id] = {"pts": pts, "base": base, "top": top, "y0": base + 0.25 + sokkeli, "storey": storey,
 				"levels": mini(int(lk.get("win_levels", levels)), levels), "win": win, "gap": gap, "shop": shop, "door": door[0]}
-		_windows(pts, base + 0.25 + sokkeli, mini(int(lk.get("win_levels", levels)), levels), storey, shop, door[0], win, int(lk.get("awn", absi(id) % 4)),
+		_windows(pts, base + 0.25 + sokkeli, mini(int(lk.get("win_levels", levels)), levels), storey, shop, door[0], win, int(lk.get("awn", absi(sid) % 4)),
 			float(lk.get("awn_y", 3.05)), gap)
 		# Lähteiden mukaan mallinnetut talot (BUILDING_LOOKS) eivät saa arvottuja parvekkeita eikä aumakattoa.
 		if lk.is_empty() and not house and not shop and not small and levels >= 3 and type in ["apartments", "residential", "yes"] and r2 < 0.6:
