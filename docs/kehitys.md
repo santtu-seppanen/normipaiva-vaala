@@ -173,6 +173,12 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   seinälle kellaririvit, ovi on maassa oven kohdalla. Tarkistus: `aja.sh scene kajaani_mopovideo --mv=talot`
   (`--mv-idt=<id,...>` vain nämä talot) ja `--mv=laser=<laser_maa.json>` (laserin maanpinta talojen ympäriltä:
   `tools/kartta/kajaani_laser_maa.py`, 2020 laser; aikakausi: talot tarkistettu 1987 ilmakuvasta).
+- Kajaanin kyltit ja markiisit: seinäkyltti nousee markiisin yläreunan yläpuolelle samalla seinällä (`kajaani.gd
+  _lift_over_awnings`; ennen Seurahuone, Rosis Club ja Kapteenin Kulma jäivät osin markiisin taakse) ja kadun mukaan
+  valittu seinä on vähintään kyltin siirron mittainen (`_edge_facing` `min_len`; Domino oli lovikkaan pohjan 2,8 m:n
+  pätkän ohi ilmassa). Tarkistus `aja.sh scene kajaani_mopovideo --mv=kyltit`: markiisin alareuna vähintään 2,1 m
+  maasta, kyltti seinässä, ei maassa eikä markiisin takana (tarkoitukselliset irtokyltit luettelossa). Teatteri
+  Commons-kuvien suunnista: `--mv=teatteri`.
 - Karttadata: mökin ja Vaalan tiet, rakennukset, metsät ja vedet OpenStreetMapista, korkeudet Maanmittauslaitoksen 2 m korkeusmallista (CC BY 4.0). Lähteet ja päivitysohjeet: `tools/kartta/LUEMINUT.md`.
 
 ### Paperikartat (M)
