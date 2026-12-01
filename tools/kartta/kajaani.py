@@ -647,6 +647,19 @@ class Dem:
                 v = (a[j, i] * (1 - tx) + a[j, i + 1] * tx) * (1 - ty) + (a[j + 1, i] * (1 - tx) + a[j + 1, i + 1] * tx) * ty
                 if v > -100:
                     return float(v)
+        # Lehtien sauma (2 m kaista viimeisen ja seuraavan lehden ensimmäisen pikselin välissä): kummankaan lehden
+        # sisäalue ei kelpaa, joten ennen tuli NaN ja koko kartan keskiarvo (146,2 m sarake x 156 ja rivi z -272,
+        # laservertailu 2026). Nyt reunapikseleistä rajattu interpolointi kaikista lehdistä, joiden reunalla piste on.
+        vals = []
+        for e0, n0, a in self.sheets:
+            fi, fj = (e - e0 - 1.0) / 2.0, (n0 - 1.0 - n) / 2.0
+            if -1.0 <= fi <= a.shape[1] and -1.0 <= fj <= a.shape[0]:
+                i = min(max(int(round(fi)), 0), a.shape[1] - 1)
+                j = min(max(int(round(fj)), 0), a.shape[0] - 1)
+                if a[j, i] > -100:
+                    vals.append(float(a[j, i]))
+        if vals:
+            return sum(vals) / len(vals)
         return float("nan")
 
     def local(self, x, z):
