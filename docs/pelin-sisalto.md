@@ -375,6 +375,13 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   pelkkä kamera-ajo ilman selitystekstejä: junamatka, asema, kaupunki ilmasta, joki, Kauppakatu, tori, patsaat, kirkko,
   legendaariset paikat, kävely ja kartta sekä Kapteenin Kulma. Kuva jokaisen kamera-ajon puolivälistä (`kuva_NN.png`),
   ilmakuvissa ei usvaa, legendakamerat siirretään irti seinistä.
+- **Mopokierros (video):** `GODOT_AIKARAJA=3600 tools/testit/aja.sh --video scene kajaani_mopovideo`
+  (`tools/testit/kajaani_mopovideo.gd`, n. 6 min): Paapelin mopo ajaa autopilotilla asemalta katuverkkoa ja pysähtyy
+  panostettujen paikkojen kohdalle (linja-autoasema, molemmat kirkot, tori, teatteri, patsaat, Koivukoski, Seurahuone ja
+  leipomo, Kapteenin Kulma, Kauppakatu 17, Raatihuone, Pitkä Taneli, linna ja Ämmäkoski, kirjasto, Karolineburg). Pysähdyksessä
+  kamera kiertää paikan, osalla väleistä ohiajokamera kadun varressa; alakulmassa vain paikan nimi. Pitkillä väleillä mopo
+  siirretään leikkauksen aikana lähemmäs (ajoa enintään 130 m), autopilotti väistää esteitä säteillä, eikä osuma kaada
+  kuskia. `--mv=tarkista`: katuvalot ajoradalla (vika) ja piippukattojen kuvat katon tasalta; `--mv=paikat`: paikkaluettelo.
 - **Kohteet (E):** Kapteenin Kulma ja Kellari (Kirkkokadun ja Kauppakadun kulma; kävellen sisään ja ulos kadulle,
   sama baari kuin taksireissulla, auki klo 14–2), Kajaanin linnan rauniot (laserkeilauksen
   2011 ja 2016 ja Commons-kuvien 1985–2021 mukaan: kaksi pyöreää tykkitornia, itätorni 11 m ja 7 m, länsitorni 12 m
@@ -516,7 +523,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kulman omaksi taloksi -611 ilmakuvan 1987 (Kajaanin WMS) harjakattoisen osan mukaan (sovellettu nykyiseen
   `kartta.json`:iin samalla funktiolla ilman täyttä leivontaa). Teatteri on käyttäjän kuvan mukaan yksikerroksinen korkea
   puutalo graniittijalalla: oliivinvihreät pilasterit ja listat, ikkunoissa vuorilaudat ja puolikaaret, räystään alla
-  paneelifriisi, poikkipääty Kauppakadulle, kaksi ruudutettua lasiovea ikkunasarakkeiden alla ja viistetyn kulman
+  paneelifriisi, poikkipäädyt Kauppakadulle ja Lönnrotinkadulle (KajaaniTheatre01.jpg ja 02.jpg), kaksi ruudutettua
+  lasiovea Kauppakadun päädyn kummallakin puolella (vasemman yllä peltikatos) ja viistetyn kulman
   (BUILDING_LOOKS "viisto") päällä kahdeksankulmainen uloketorni kartiokannakkeineen.
 - **Puut laserkeilauksen mukaan:** noin 49 000 puuta oikeilla paikoillaan (MML:n laserkeilaus kesä 2020): latvusmallin
   latvat ovat valtapuut (paikka ja pituus), metsissä latvuston aukot täydennetään, laji Luken monilähde-VMI:stä

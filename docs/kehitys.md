@@ -163,6 +163,22 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   Hoikankankaan varuskunta on erillinen retkikartta (`scripts/retki_varuskunta.gd`, `assets/kajaani/varuskunta.json`,
   leivonta `tools/kartta/varuskunta.py`) Kajaanin kehyksessä 1:1; taksi Kajaanin aseman tolpalta (`main.gd _varuskunta_*`,
   tila `in_retki`, `_retki_id = "varuskunta"`), heitinpaikan E kutsuu `_start_kranaatinheitin`. Testi `--scene=varuskunta`.
+- Kajaanin talot rinteessä ja maasto (laservertailu 2026-12-01): pelin maasto vastaa MML:n laserin 2020 maanpintaa
+  (luokka 2) talojen vierellä (mediaani 0,00 m), mutta korkeusmallin lehtisauma oli leivottu koko kartan keskiarvoksi
+  (146,2 m vino viiva x ≈ 156…190 ja z ≈ −272: jopa 20 m kuoppia tai harjanteita, mm. V-36 Asemakadun "harjanne").
+  Korjattu `tools/kartta/kajaani_saumat.py` (456 ruutua naapureista; kajaani.py `Dem.at` lukee saumat nyt oikein).
+  Talon lattia (`kajaani.gd _build_buildings` `floor_y`): ylimmän nurkan maa, jos laserin tai kuvan räystään alle mahtuu
+  vähintään 2,6 m kerrokset, muuten niin ylös kuin mahtuu; ennen ikkunat ja ovi alkoivat alimmasta nurkasta ja jäivät
+  ylärinteessä maan alle (n. 400 taloa). `_windows` jättää maan alle jäävät ikkunat pois ja tekee alarinteen paljaalle
+  seinälle kellaririvit, ovi on maassa oven kohdalla. Tarkistus: `aja.sh scene kajaani_mopovideo --mv=talot`
+  (`--mv-idt=<id,...>` vain nämä talot) ja `--mv=laser=<laser_maa.json>` (laserin maanpinta talojen ympäriltä:
+  `tools/kartta/kajaani_laser_maa.py`, 2020 laser; aikakausi: talot tarkistettu 1987 ilmakuvasta).
+- Kajaanin kyltit ja markiisit: seinäkyltti nousee markiisin yläreunan yläpuolelle samalla seinällä (`kajaani.gd
+  _lift_over_awnings`; ennen Seurahuone, Rosis Club ja Kapteenin Kulma jäivät osin markiisin taakse) ja kadun mukaan
+  valittu seinä on vähintään kyltin siirron mittainen (`_edge_facing` `min_len`; Domino oli lovikkaan pohjan 2,8 m:n
+  pätkän ohi ilmassa). Tarkistus `aja.sh scene kajaani_mopovideo --mv=kyltit`: markiisin alareuna vähintään 2,1 m
+  maasta, kyltti seinässä, ei maassa eikä markiisin takana (tarkoitukselliset irtokyltit luettelossa). Teatteri
+  Commons-kuvien suunnista: `--mv=teatteri`.
 - Karttadata: mökin ja Vaalan tiet, rakennukset, metsät ja vedet OpenStreetMapista, korkeudet Maanmittauslaitoksen 2 m korkeusmallista (CC BY 4.0). Lähteet ja päivitysohjeet: `tools/kartta/LUEMINUT.md`.
 
 ### Paperikartat (M)
