@@ -173,8 +173,9 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   ikkunoineen) ja K-Rauta (Vaalantie 4, keltainen halli ja myymäläosa, K RAUTA -pylväs). Testi `--scene=vaalan_kunnantalo`.
 - **Kiertotie (`vaala_kiertotie.gd`, katu `tools/vaala_kiertotie.py`):** 70-luvun omakotitalot Kiertotie 3:n katukuvan
   (käyttäjä) ja laserin mukaan: matala loiva peltiharjakatto, pystylaudoitus, leveä tummanpunainen räystäslauta ja
-  puitteet; kadun puolella pieni ulko-oven syvennys, keltatiilinen seinäosa, autokatos ja eteen ulkoneva varasto saman
-  lappeen alla (räystäs porrastuu), mustat peltipiiput. Katu puuttui
+  puitteet, yksi yhtenäinen katto (laser: harja 3,7–3,8 m, räystäät 3,0–3,2 m, räystäs 0,9 m seinien yli); kadulta
+  oikealta vasemmalle ohut lautainen suojaseinä, autokatos (sivuseinässä keltatiiliosa ja ovet), pieni ikkuna, kaksi
+  isompaa, ulko-ovi pienessä syvennyksessä ja vielä yksi ikkuna (käyttäjän kuvaus); mustat peltipiiput. Katu puuttui
   reitin OSM-otteesta, joten sen talot karsittiin aiemmin pois. Testi `--scene=vaalan_talot` (`_kiertotie3`).
 - **Julkiset talot (`vaala_talot.gd`, OSM-pohjat ja laserkeilaus 2022):** kirkko (Järvikyläntie 3; Dag Englund 1961,
   laajennus ja kellotorni Matti Leiber 1988): valkoiset matalat osat, kirkkosalin kattoikkunanauha, kaari-ikkunat,
