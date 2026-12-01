@@ -204,6 +204,12 @@ kommentteihin):
   = purettu 1987–2001 (Kauppakatu 26:n aukko, Kauppakatu 38:n vanha talo), pysäköinti 2001 = myöhempi talo (BioRex).
 - Wikimedia Commonsin kuvat 1989 (Kospo75: Suutari, Wuoren kirjakauppa, Yhdyspankki, Hotelli Valjus): talojen
   järjestys, kerrosluvut, värit ja kyltit.
+- Kajaanin WMS "Ilmakuva2021" (2026): koko kartta-alue 0,5 m/px tiiliksi yhdessä 1987 ja 2001 kanssa; talon pohjan alla
+  kasvillisuus 2001 ja katto 2021 = 2001 jälkeen rakennettu (62 taloa `DROP_BUILDINGS`, silmämääräisesti tarkistettu).
+- KartaView (`api.kartaview.org`, 1.0/list/nearby-photos; kuvat `cdn.kartaview.org`), CC BY-SA 4.0: 306 kuvaa
+  heinäkuulta 2017 (käyttäjä alexletov, ajot 496381, 496383 ja 498075; keskusta Kauppakatu, Pohjolankatu, Lönnrotinkatu).
+  Vain taloihin, jotka ovat ennallaan 1987 ja 2001 ilmakuvissa: värit, materiaalit ja kerrosluvut (Pohjolankatu 12–16).
+  Kuvia ei ole repossa.
 Vanha linja-autoasema (purettu 2018) ei ole OSM:ssä: `bus_station()` laskee hallin pohjan (rakennus `-17`,
 `bus_station`) ja asfalttipihan (`parkings`, `"bus": 1`) Sammonkadun vinosta osuudesta ja tasoittaa pihan maaston
 korkeusmallin uudisrakennuskaivannon yli sovitettuun tasoon.

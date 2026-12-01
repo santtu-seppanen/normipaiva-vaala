@@ -83,3 +83,5 @@
 - Pentin BangBus -mainosjuliste (`docs/kuvat/pentin_bangbus_juliste.png`): pelin omista 3D-malleista renderöity kuva,
   tekstit [Inter](https://rsms.me/inter/)-fontilla (**SIL Open Font License 1.1**; kuvaan piirretty teksti, fonttia ei
   jaeta). Kansiossa on `.gdignore`, joten kuva ei tule pelin mukaan.
+- Kajaanin talojen ulkonäön esikuvina (kuvia ei ole pelissä eikä repossa): KartaView-katukuvat 2017 (alexletov,
+  **CC BY-SA 4.0**, kartaview.org) ja Kajaanin kaupungin WMS-ilmakuvat 1974–2021.
