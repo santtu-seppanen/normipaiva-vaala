@@ -48,6 +48,10 @@ kuvat kunnossa, 2026-12-01).
 
 ## Testikohtaukset
 
+**Istumajärjestelmä (päätös 2026-12-01, entiset V-50 ja V-51):** `Seat`/`Contact`/`Pose.sit` jätetään koodiin: mikään pelin istumapaikka ei käytä `Pose.sit`:iä (istujat käyttävät `Pose.seat`:ia), mutta `Contact.foot_basis` ja `Seat.of` ovat jalkojen asettelun (`Pose.feet_to_floor`) käytössä, joten poisto ei kannata. Poistettujen vanhojen asennot-testien (`h`, `lapimenot`) ominaisuudet (junan riisunta, Saloisten istumapaikat) on poistettu pelistä; istujien läpimenot kattavat `asennot c` ja `f`.
+
+`tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento (läpimenotarkistus `Asento.solids` ja kuvat sivusta, edestä ja ylhäältä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
+
 `scripts/main.gd`:n `_maybe_screenshot` sisältää kymmeniä testikohtauksia. Ajo:
 
 ```bash

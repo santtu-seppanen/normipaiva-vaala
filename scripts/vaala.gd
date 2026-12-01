@@ -1034,6 +1034,8 @@ func _drive_key() -> String:
 		[siitari_park, siitari_door, kmarket_door, atm_pos, lava_park, mokki_mopo],
 		[MokkiScript.to_map2(Vector2(0, 0)), MokkiScript.to_map2(Vector2(1, 0)), MokkiScript.to_map2(Vector2(0, 1))],
 		hash(_obstacle_polys()), hash(MokkiScript.map_data().roads), hash(MokkiScript.WALK_ZONES), hash(MokkiScript.REAL_RECTS), hash(road),
+		# Puiden aineisto (_fill_notches jättää lovet runkojen kohdalle, V-15): tiedoston tiiviste vaihtaa avaimen, kun puut muuttuvat.
+		FileAccess.get_md5(trees_path) if FileAccess.file_exists(trees_path) else "",
 	]
 	return "v%d/%d/%d" % [DRIVE_CACHE_VERSION, hash(parts), hash(str(parts))]
 

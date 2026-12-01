@@ -3295,6 +3295,10 @@ func _juna_vaalaan() -> void:
 		_act_end()  # Vaalan tila jatkuu jalan laiturilta (mopo parkissa aseman edessä)
 		if vl.train != null:
 			vl.train.arrive_stopped(vl.station_t, 10.0)
+		# Mopo seisoo aseman edessä, vaikka se jätettiin muualle Vaalassa (V-38): viesti pitää paikkansa.
+		mopo_trip.mopo.position = vl.station_door + Vector3(0, 0.6, 0)
+		mopo_trip.mopo.velocity = Vector3.ZERO
+		mopo_trip.mopo.speed = 0.0
 		_show_message("Vaalan asema, kello %s. Mopo odottaa aseman edessä." % _hhmm(clock_min), 4.0)
 		_save_game(),
 		_vaala_valmis)
@@ -7556,6 +7560,9 @@ var _mummot_hooked: Node3D
 
 ## Vaala rakentuu vaiheittain taustalla välianimaation aikana (V-08); ei tee mitään, jos se on jo valmis tai rakentumassa.
 func _vaala_rakenna_taustalla() -> void:
+	# Alku viivästetään: rakennus pysäyttää ruudut, ja kuskin asento (IK) ehtii päivittyä vasta, kun kohtaus on näkynyt
+	# hetken (muuten kuski on T-asennossa animaation alussa).
+	await get_tree().create_timer(1.2).timeout
 	if mopo_trip != null and not _vaala_valmis():
 		mopo_trip.vaala_rakenna(func(_teksti: String, _osuus: float) -> void: await get_tree().process_frame)
 
@@ -8328,6 +8335,8 @@ func _on_mopo_killed(cause := "car", reason_in := "") -> void:
 		reason = "Rollaattorimummo huitaisi kepillä päähän Vaalan K-Marketin pihalla."
 	if reason_in != "":
 		reason = reason_in
+	if B.diag():  # V-02: ajotestin odottamaton välianimaatio: kuka tappoi mopon ja missä
+		print("MOPO KUOLI syy %s, jalan %s, paikka %s, tila %s, syy-teksti '%s'" % [cause, walking, at.round(), state, reason])
 	if state == "cutscene" or trailer_safe:
 		return
 	# Herätys lähemmästä paikasta: Gasthaus Vaalan keskustassa tai Paapeli (mökki). Santtu soittaa aamulla.
@@ -20599,6 +20608,10 @@ func _maybe_screenshot() -> void:
 			print("KJ takaisin Vaalassa: kello %s, etäisyys laiturilta %.1f m, _in_vaala %s" % [_hhmm(clock_min), d, _in_vaala])
 			if d > 15.0 or not _in_vaala:
 				print("TESTI VIKA paluu ei Vaalan laiturille")
+			var kd_mopo: float = mopo_trip.mopo.position.distance_to((mopo_trip.vaala.station_door as Vector3) + Vector3(0, 0.6, 0))
+			print("KJ Vaalan mopo %.1f m aseman edestä" % kd_mopo)
+			if kd_mopo > 3.0:
+				print("TESTI VIKA Vaalan mopo ei ole aseman edessä (%.1f m)" % kd_mopo)
 			await shot.call("_takaisin.png")
 			# Lippu ei jää voimaan yön yli: osta lippu Vaalan laiturilla ja sammu ennen junaa.
 			money = 50.0

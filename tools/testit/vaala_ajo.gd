@@ -866,6 +866,11 @@ func _resume_quiet() -> void:
 func _drive(pts: PackedVector2Array, name: String, to_end := false) -> Dictionary:
 	if mp.process_mode == Node.PROCESS_MODE_DISABLED:
 		_resume_quiet()  # edellinen ajo päättyi mökin pihaan (stop)
+	# Liikenneautot pois joka ajon alussa: set_world ja matkan alku luovat uudet autot, joista yksi voi syntyä mopon eteen ja ajaa
+	# sen päälle (V-02: ajotilan välianimaatio 2026-12-01, syy 'Jäit auton alle mopolla').
+	for car in trip._cars:
+		car.process_mode = Node.PROCESS_MODE_DISABLED
+		car.visible = false
 	# Kello keskipäivään joka viivalla: tiet-ajo kestää aikaskaalalla 6 n. 18 pelitunnin verran, ja klo 2 nukahdus
 	# (main.gd _pass_out) vei pelaajan Neittävän kartalle. Sen jälkeen Vaalan viivat ajettiin Neittävän kartalla, jonka
 	# reach_clamp työnsi mopon oikean alueen kulmaan (900, -2200) (viivan 206 jälkeen kaikki eksyivät ja ajo aikarajaan).

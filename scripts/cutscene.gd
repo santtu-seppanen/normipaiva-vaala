@@ -1506,6 +1506,8 @@ func mopo_ride(suunta: String, passenger: Dictionary, done: Callable, ready := C
 	_cam.current = true
 	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
 	_title.add_theme_font_size_override("font_size", 90)
+	var title_y := _title.position.y
+	_title.position.y = get_viewport().get_visible_rect().size.y * 0.1  # ylös: otsikko ei peitä kuskin yläkehoa (V-04)
 	var engine := AudioStreamPlayer.new()
 	engine.stream = Sfx.stream("engine")
 	engine.bus = "SFX"
@@ -1517,6 +1519,7 @@ func mopo_ride(suunta: String, passenger: Dictionary, done: Callable, ready := C
 	var posed := false
 	while _now_ms() - t0 < MOPO_RIDE_SEC * 1000.0:
 		var t := (_now_ms() - t0) / 1000.0
+		_title.position.y = get_viewport().get_visible_rect().size.y * 0.1  # asettelu voi nollata sijainnin
 		bike.position.z = 10.0 - t * MOPO_RIDE_V
 		bike.rotation.z = sin(t * 1.7) * 0.03  # pieni kallistelu
 		for w: Node3D in wheels:
@@ -1548,6 +1551,7 @@ func mopo_ride(suunta: String, passenger: Dictionary, done: Callable, ready := C
 		while not ready.call():
 			await get_tree().process_frame
 		_sub.text = ""
+	_title.position.y = title_y
 	await _end(done)
 	_title.add_theme_font_size_override("font_size", 150)
 

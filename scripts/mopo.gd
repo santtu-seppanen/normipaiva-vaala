@@ -431,4 +431,4 @@ static func pose_rider(_rider: Node3D) -> void:
 		_rider.set_ik("arm" + side[0], "upperarm" + side[0], "lowerarm" + side[0], "hand" + side[0],
 			inv * Vector3(0.3 * s, 1.1, -0.44), inv * Vector3(0.55 * s, 1.2, 0.0))
 		_rider.set_ik("leg" + side[0], "thigh" + side[0], "calf" + side[0], "foot" + side[0],
-			inv * Vector3(0.2 * s, 0.35, -0.05), inv * Vector3(0.2 * s, 0.9, -0.6))
+			inv * Vector3(0.2 * s, 0.35, -0.05), inv * Vector3(0.42 * s, 0.9, -0.6))  # polvet ulos tankin sivuille (V-23)
