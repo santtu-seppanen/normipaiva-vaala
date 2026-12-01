@@ -709,8 +709,14 @@ func _process(delta: float) -> void:
 		if dd < d_shop:
 			d_shop = dd
 			near_door = d
-	var d_atm: float = pos.distance_to(world.atm_pos)
-	if world.atm_pos != Vector3.ZERO and d_atm < 4.5 and d_atm <= d_shop and _actor_still():
+	var d_atm := INF
+	var atms: Array = [world.atm_pos]
+	if "atm_extra" in world:
+		atms.append_array(world.atm_extra)
+	for ap: Vector3 in atms:
+		if ap != Vector3.ZERO:
+			d_atm = minf(d_atm, pos.distance_to(ap))
+	if d_atm < 4.5 and d_atm <= d_shop and _actor_still():
 		if on_foot == null:
 			hint = _dismount_hint("pankkiautomaatille")
 			return

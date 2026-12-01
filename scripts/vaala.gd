@@ -33,6 +33,7 @@ const Patsaat := preload("res://scripts/vaala_patsaat.gd")
 const Kunnantalo := preload("res://scripts/vaala_kunnantalo.gd")
 const Raitti := preload("res://scripts/vaala_raitti.gd")
 const Talot := preload("res://scripts/vaala_talot.gd")
+const Kiertotie := preload("res://scripts/vaala_kiertotie.gd")
 const Muskelivene := preload("res://scripts/muskelivene.gd")
 const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
@@ -1929,6 +1930,7 @@ func _dead_end(at: Vector3, dir: Vector3, hw: float) -> void:
 
 ## Pankkiautomaatti K-Market Tervaportin seinällä (tai, jos kauppaa ei ole datassa, Siitaria vastapäätä omassa kioskissa).
 var atm_pos := Vector3.ZERO
+var atm_extra: Array = []  # muut automaatit (osuuspankin Otto, vaala_raitti.gd): sama päiväraja
 ## K-Market Tervaportin oven edusta (tyhjä, jos kauppaa ei löytynyt datasta), ulospäin ja julkisivun suunta.
 var kmarket_door := Vector3.ZERO
 var kmarket_out := Vector3.ZERO
@@ -4040,7 +4042,9 @@ func _build_buildings() -> void:
 		if yksi and id in Raitti.IDS:
 			continue  # kylänraitin liiketalot kuvan mukaan (_build_raitti, vaala_raitti.gd)
 		if yksi and id in Talot.IDS:
-			continue  # terveyskeskus ja Alatalo omilla malleillaan, vuoden 2012 koulu ei 90-luvulla (vaala_talot.gd)
+			continue
+		if yksi and Kiertotie.IDS.has(id):
+			continue  # Kiertotien 70-luvun talot kuvan ja laserin mukaan (vaala_kiertotie.gd)  # terveyskeskus ja Alatalo omilla malleillaan, vuoden 2012 koulu ei 90-luvulla (vaala_talot.gd)
 		if bd.kind == "shed" and _on_side_road(pts, path_grid):
 			continue  # OSM:n vaja polun tai pihatien päällä (kartat eivät täsmää): tie jää ajettavaksi
 
@@ -4271,6 +4275,8 @@ func _build_buildings() -> void:
 				Color(0.1, 0.12, 0.2), "Helvetica Neue")
 			plate.position.y = minf(top - 0.9, base + 3.4)
 			_face_road(plate, obb, Vector2(bd.door_to[0], bd.door_to[1]) if bd.has("door_to") else Vector2.INF)
+	if yksi:
+		Kiertotie.build(self, path_grid, body)
 	_fill_commit()
 	_hotel_yard()
 	for pair in [[_walls, "res://shaders/facade.gdshader"], [_roofs, "res://shaders/roof.gdshader"]]:

@@ -6,7 +6,7 @@ extends RefCounted
 ##   (käyttäjän talvikuvat), etelään siipi jonka länsisivulla viisi markiisi-ikkunaa, länsipäädyssä parveke (2022).
 ##   Laser 2022: harja 9–10 m. Purettiin 2024 uuden viraston tieltä.
 ## - Pohjoispuolella lännestä itään: Osuuspankin talo (Vaalantie 19, 225699564; ruskea tasakattoinen pankkiosa,
-##   katolla OSUUSPANKKI, markiisit, lipputangot, itäpäässä korkeampi beige tiiliosa postin merkillä; Commons
+##   katolla OSUUSPANKKI, markiisit, lipputangot, itäpäässä korkeampi beige tiiliosa OP-merkillä, Otto; Commons
 ##   Vaalantie_19_Vaala_0971-2.jpg 2019 näyttää saman talon apteekkina) ja punatiilinen liiketalo, jossa tumma
 ##   yläkerta, markiisit ja i-kyltti (225699582).
 ## Nämä OSM-talot jätetään yleiseltä rakentajalta pois (vaala.gd _build_buildings, IDS).
@@ -19,6 +19,7 @@ const INFO_ID := 225699582         # punatiilinen liiketalo, tumma yläkerta (La
 const VAALANTIE3_ID := 225699579   # Vaalantie 3: tiilitorninen toimistotalo (Commons Vaalantie_3_Vaala_0975-1.jpg 2019)
 const IDS := [OSUUSPANKKI_ID, INFO_ID, VAALANTIE3_ID]
 const T := preload("res://scripts/vaala_talot.gd")
+const Atm := preload("res://scripts/atm.gd")
 
 ## Vaalantien keskiviiva (OSM 5108927) kunnantalon kohdalla: talojen julkisivut sitä kohti.
 const ROAD := [Vector2(8110.0, -5909.0), Vector2(8140.0, -5932.0), Vector2(8192.0, -5968.0), Vector2(8262.0, -6018.0), Vector2(8308.0, -6052.0)]
@@ -269,11 +270,16 @@ static func _box_house(fr: Dictionary, h: float, col: Color, kind: float) -> voi
 	root.add_child(B.box_shape(Vector3(L, h, D), Vector3(0, h / 2.0, 0)))
 
 
-## Osuuspankin talo (Vaalantie 19; käyttäjä: Osuuspankki oli siinä, missä apteekki on Commonsin kuvassa 2019). Kolme osaa
-## kuvan mukaan, kehyksen +x on länteen (itäpää -x): itäpäässä 9 m korkeampi beige tiiliosa (posti 2008, oranssi merkki),
-## keskellä 7 m matala välirakennus, jossa pankin sisäänkäynti (lasiovet, katos, pieni ikkunarivi ja tumma räystäsnauha;
-## 2019 apteekin ovi), länsipäässä tummanruskea vaakalaudoitettu kaksikerroksinen pankkiosa (yläkerran ikkunanauha,
-## alakerran näyteikkunat markiiseineen, katolla sininen OSUUSPANKKI-kyltti, edessä kolme lipputankoa).
+## Osuuspankin talo (Vaalantie 19; käyttäjä: Osuuspankki oli siinä, missä apteekki on Commonsin kuvassa 2019). Käyttäjän
+## katukuvien (Street View n. 2009) mukaan, kehyksen +x on länteen (itäpää -x):
+## - itäpäässä 9 m korkeampi beige tiiliosa ilman ovia: oranssi OP-merkki, pieni keltainen Otto-kyltti, yksi ikkuna
+##   alhaalla lännen puolella, ylhäällä ilmanvaihtosäleikkö;
+## - keskellä matalampi sisäänkäyntiosa: ylhäällä ruskea vaakapaneeli ja pieni ikkunarivi, alla syvennys, jossa lasiovet,
+##   seinässä keltainen Otto-automaatti harmaine lippoineen (pelissä toimiva, main.gd _atm_use), tumma tasakatos ja sen
+##   reunassa digitaalinen kello, ikkunan yllä sininen markiisi;
+## - länsiosa: kaksikerroksinen tummanruskea vaakapaneeli, idän puolella kerroksen korkuinen beige tiilipilari ja
+##   lännessä kapea tiilireuna, yläkerrassa valkoinen ikkunanauha, alakerrassa näyteikkunat kolmen sinisen markiisin alla,
+##   katolla sininen OSUUSPANKKI-kirjainkyltti ja antennimasto, edessä kolme valkoista lipputankoa.
 static func _osuuspankki(v: Node3D, fr: Dictionary) -> void:
 	var root: Node3D = fr.root
 	var L: float = fr.L
@@ -283,51 +289,117 @@ static func _osuuspankki(v: Node3D, fr: Dictionary) -> void:
 	var mx := bx + 7.0         # keskiosan länsiraja
 	var walls := _st()
 	var roofs := _st()
-	var brown := Color(0.36, 0.28, 0.22)
-	var beige := Color(0.85, 0.74, 0.55)
-	var dark := Color(0.2, 0.18, 0.17)
-	KT._wall_box(walls, mx, L / 2.0, -D / 2.0, D / 2.0, 0.0, 6.6, brown, 1.0)
-	KT._wall_box(walls, bx, mx, -D / 2.0, D / 2.0, 0.0, 4.6, beige, 0.5)
-	KT._wall_box(walls, -L / 2.0, bx, -D / 2.0, D / 2.0, 0.0, 7.4, beige, 0.5)
-	for seg: Array in [[mx, L / 2.0, 6.6], [bx, mx, 4.6], [-L / 2.0, bx, 7.4]]:
+	var brown := Color(0.3, 0.22, 0.17)
+	var beige := Color(0.84, 0.74, 0.56)
+	var dark := Color(0.22, 0.18, 0.16)
+	var blue := Color(0.1, 0.3, 0.72)
+	var hb := 6.6  # pankkiosa
+	var hm := 5.4  # sisäänkäyntiosa
+	var he := 7.4  # tiiliosa
+	var rec := 1.6  # sisäänkäynnin syvennys
+	KT._wall_box(walls, mx, L / 2.0, -D / 2.0, D / 2.0, 0.0, hb, brown, 1.0)
+	KT._wall_box(walls, bx, mx, -D / 2.0 + rec, D / 2.0, 0.0, 3.0, dark, 0.25)  # syvennyksen takaseinä
+	KT._wall_box(walls, bx, mx, -D / 2.0, D / 2.0, 3.0, hm, brown, 1.0)
+	KT._wall_box(walls, -L / 2.0, bx, -D / 2.0, D / 2.0, 0.0, he, beige, 0.5)
+	for seg: Array in [[mx, L / 2.0, hb], [bx, mx, hm], [-L / 2.0, bx, he]]:
 		KT._quad(roofs, Vector3(seg[0], seg[2], -D / 2.0), Vector3(seg[0], seg[2], D / 2.0), Vector3(seg[1], seg[2], D / 2.0), Vector3(seg[1], seg[2], -D / 2.0), Vector3.UP, Color(0.25, 0.25, 0.26), 0.0)
 	_commit(root, walls, roofs)
-	B.mesh(root, B.boxm(Vector3(L / 2.0 - mx + 0.3, 0.5, D + 0.3)), Vector3((mx + L / 2.0) / 2.0, 6.65, 0), dark)  # räystäsnauha
-	B.mesh(root, B.boxm(Vector3(7.2, 0.9, D + 0.3)), Vector3((bx + mx) / 2.0, 4.4, 0), dark)
-	B.mesh(root, B.boxm(Vector3(9.3, 0.3, D + 0.3)), Vector3(-L / 2.0 + 4.5, 7.5, 0), beige.darkened(0.2))
-	root.add_child(B.box_shape(Vector3(L, 7.0, D), Vector3(0, 3.5, 0)))
-	# Pankkiosa: yläkerran ikkunanauha ja alakerran näyteikkunat markiiseineen.
-	var w := L / 2.0 - mx
-	var n := int(w / 3.0)
-	for k in n:
-		var x := mx + 1.6 + k * (w - 3.2) / maxf(n - 1, 1)
-		KT._win(root, x, 5.0, z, 1.8, 1.0, "z-", false)
-		_shop_window(root, x, z, 2.2, 1.8)
-	_awning(root, mx + w / 2.0, 3.1, z - 0.05, w - 1.0, Color(0.15, 0.35, 0.7))
-	# Keskiosa: pankin sisäänkäynti lasiovin, katos ja pieni ikkunarivi räystään alla.
-	var dc := (bx + mx) / 2.0
-	var gl := B.mesh(root, B.boxm(Vector3(2.4, 2.4, 0.08)), Vector3(dc, 1.2, z - 0.05), Color.BLACK)
-	gl.material_override = T._glass()
-	B.mesh(root, B.boxm(Vector3(0.08, 2.4, 0.1)), Vector3(dc, 1.2, z - 0.1), Color(0.75, 0.75, 0.72))
-	B.mesh(root, B.boxm(Vector3(3.4, 0.25, 1.6)), Vector3(dc, 2.75, z - 0.8), dark)  # katos
-	for k in 6:
-		KT._win(root, bx + 0.9 + k * 1.05, 3.55, z, 0.7, 0.45, "z-", false)
-	var bs := B.sign_plate(root, "OSUUSPANKKI", Color(0.08, 0.2, 0.55), Color.WHITE, 0.25, 30, Color(0.08, 0.2, 0.55), "Helvetica Neue")
-	bs.position = Vector3(dc, 3.05, z - 0.06)
-	bs.rotation.y = PI
-	var sign := B.sign_plate(root, "OSUUSPANKKI", Color(0.08, 0.2, 0.55), Color.WHITE, 0.6, 64, Color(0.08, 0.2, 0.55), "Helvetica Neue")
-	sign.position = Vector3(mx + 5.0, 7.45, z + 0.4)
+	# Tummat räystäsnauhat (uritettu pelti) ja tiiliosan reunapelti.
+	B.mesh(root, B.boxm(Vector3(L / 2.0 - mx + 0.1, 0.45, D + 0.1)), Vector3((mx + L / 2.0) / 2.0, hb - 0.2, 0), dark)
+	B.mesh(root, B.boxm(Vector3(mx - bx, 0.4, D + 0.1)), Vector3((bx + mx) / 2.0, hm - 0.18, 0), dark)
+	B.mesh(root, B.boxm(Vector3(9.1, 0.18, D + 0.1)), Vector3(-L / 2.0 + 4.5, he + 0.05, 0), Color(0.4, 0.38, 0.35))
+	root.add_child(B.box_shape(Vector3(L / 2.0 - mx, hb, D), Vector3((mx + L / 2.0) / 2.0, hb / 2.0, 0)))
+	root.add_child(B.box_shape(Vector3(9.0, he, D), Vector3(-L / 2.0 + 4.5, he / 2.0, 0)))
+	root.add_child(B.box_shape(Vector3(mx - bx, hm, D - rec), Vector3((bx + mx) / 2.0, hm / 2.0, rec / 2.0)))
+	# Pankkiosa: beige tiilipilari idässä ja kapea reuna lännessä, yläkerran ikkunanauha, alakerran ikkunat markiiseineen.
+	for col: Array in [[mx + 1.0, 2.0], [L / 2.0 - 0.3, 0.6]]:
+		var pc := B.mesh(root, B.boxm(Vector3(col[1], hb - 0.45, 0.12)), Vector3(col[0], (hb - 0.45) / 2.0, z - 0.06), beige)
+		pc.material_override = B.shader_mat("res://shaders/bricks.gdshader", {"brick": beige, "mortar": beige.lightened(0.25)})
+	var w0 := mx + 2.3
+	var w1 := L / 2.0 - 0.8
+	var nu := int((w1 - w0) / 1.5)
+	for k in nu:
+		KT._win(root, w0 + 0.75 + k * (w1 - w0) / nu, 4.65, z, 1.25, 1.1, "z-", false)
+	B.mesh(root, B.boxm(Vector3(w1 - w0, 0.12, 0.2)), Vector3((w0 + w1) / 2.0, 4.0, z - 0.1), Color(0.85, 0.85, 0.82))  # ikkunalauta
+	var nl := 3
+	for k in nl:
+		var x := w0 + (w1 - w0) * (k + 0.5) / nl
+		var ww := (w1 - w0) / nl - 0.4
+		_shop_window(root, x, z, ww, 2.0)
+		_awning(root, x, 2.75, z - 0.05, ww + 0.2, blue)
+	# Katolla OSUUSPANKKI-kirjaimet telineessä ja antennimasto.
+	var sign := B.sign_plate(root, "OSUUSPANKKI", Color(0.95, 0.96, 0.98), blue, 1.1, 130, blue, "Helvetica Neue")
+	sign.position = Vector3(mx + 6.0, hb + 0.85, z + 0.6)
 	sign.rotation.y = PI
+	for sx in [-1.6, 1.6]:
+		B.mesh(root, B.boxm(Vector3(0.06, 0.4, 0.06)), Vector3(mx + 6.0 + sx, hb + 0.15, z + 0.65), dark)
+	B.mesh(root, B.cyl(0.04, 0.05, 6.0, 6), Vector3(mx + 4.2, hb + 3.0, 1.0), Color(0.7, 0.7, 0.7))
 	for k in 3:
-		B.mesh(root, B.cyl(0.05, 0.07, 9.0, 8), Vector3(L / 2.0 - 3.0 - k * 2.0, 4.5, z - 4.5), Color(0.9, 0.9, 0.9))
-	# Beige osa: yksi ikkuna ja ovi, postin oranssi merkki kadulle sojottaen.
-	KT._win(root, -L / 2.0 + 2.5, 2.2, z, 1.2, 1.2, "z-")
-	B.mesh(root, B.boxm(Vector3(1.6, 2.2, 0.08)), Vector3(-L / 2.0 + 6.5, 1.15, z - 0.05), Color(0.5, 0.35, 0.2))
-	var ps := B.sign_plate(root, "POSTI", Color(0.95, 0.5, 0.1), Color.WHITE, 0.35, 40, Color(0.95, 0.5, 0.1), "Helvetica Neue")
-	ps.position = Vector3(bx - 0.4, 3.6, z - 0.5)
-	ps.rotation.y = PI / 2.0
-	var horn := B.mesh(ps, B.cyl(0.2, 0.2, 0.06, 16), Vector3(0, 0.45, 0), Color(0.95, 0.5, 0.1), Vector3(90, 0, 0))
-	B.mesh(horn, B.cyl(0.11, 0.11, 0.08, 12), Vector3.ZERO, Color.WHITE)
+		B.mesh(root, B.boxm(Vector3(1.5 - k * 0.3, 0.03, 0.03)), Vector3(mx + 4.2, hb + 3.6 + k * 1.0, 1.0), Color(0.7, 0.7, 0.7))
+	for k in 3:
+		B.mesh(root, B.cyl(0.05, 0.07, 10.0, 8), Vector3(mx + 4.0 + k * 3.0, 5.0, z - 3.5), Color(0.93, 0.93, 0.93))
+	# Sisäänkäyntiosa: ikkunarivi ylhäällä, syvennyksessä lasiovet ja ikkuna, tumma katos kelloineen, markiisi.
+	for k in 6:
+		KT._win(root, bx + 0.8 + k * 1.1, 3.8, z, 0.8, 0.5, "z-", false)
+	var zr := z + rec
+	var dx := bx + 3.1
+	var gl := B.mesh(root, B.boxm(Vector3(1.9, 2.4, 0.08)), Vector3(dx, 1.2, zr - 0.05), Color.BLACK)
+	gl.material_override = T._glass()
+	B.mesh(root, B.boxm(Vector3(2.1, 2.55, 0.06)), Vector3(dx, 1.27, zr - 0.02), dark)
+	B.mesh(root, B.boxm(Vector3(0.06, 2.4, 0.1)), Vector3(dx, 1.2, zr - 0.1), dark)
+	for hx in [-0.12, 0.12]:
+		B.mesh(root, B.boxm(Vector3(0.03, 0.5, 0.05)), Vector3(dx + hx, 1.1, zr - 0.15), Color(0.8, 0.8, 0.8))
+	_shop_window(root, bx + 5.6, zr, 2.0, 2.0)
+	B.mesh(root, B.boxm(Vector3(mx - bx, 0.4, rec + 0.1)), Vector3((bx + mx) / 2.0, 0.0, z + rec / 2.0), Color(0.5, 0.49, 0.47))  # syvennyksen laatoitus (pinta 0,2 m: maa juuren yllä)
+	_awning(root, bx + 5.6, 2.85, z - 0.05, 2.3, blue)
+	B.mesh(root, B.boxm(Vector3(mx - bx - 1.6, 0.45, rec + 1.2)), Vector3(bx + (mx - bx - 1.6) / 2.0, 3.15, z + rec / 2.0 - 0.6), dark)  # katos
+	var clock := B.sign_plate(root, "13.23", Color(0.04, 0.04, 0.04), Color(1.0, 0.55, 0.1), 0.32, 40, Color(0.15, 0.15, 0.15), "Helvetica Neue")
+	clock.position = Vector3(bx + 3.1, 3.6, z - 0.62)
+	clock.rotation.y = PI
+	var ds := B.sign_plate(root, "OSUUSPANKKI", Color(0.95, 0.96, 0.98), blue, 0.22, 28, blue, "Helvetica Neue")
+	ds.position = Vector3(dx, 2.35, zr - 0.12)
+	ds.rotation.y = PI
+	# Otto-automaatti syvennyksen seinässä oven itäpuolella: keltainen kotelo, harmaa lippa.
+	var ap := Vector3(bx + 1.05, 0.0, zr + 0.3)
+	Atm.build(root, ap, 0.0, false, Color(0.96, 0.76, 0.1))
+	var hood := B.mesh(root, B.boxm(Vector3(1.1, 0.06, 0.6)), Vector3(ap.x, 2.35, zr - 0.25), Color(0.55, 0.56, 0.58))
+	hood.rotation.x = deg_to_rad(-15.0)
+	for sx in [-0.55, 0.55]:
+		B.mesh(root, B.boxm(Vector3(0.04, 0.5, 0.5)), Vector3(ap.x + sx, 2.15, zr - 0.25), Color(0.55, 0.56, 0.58))
+	v.atm_extra.append(root.transform * (ap + Vector3(0, 0, -1.3)))  # v:n kehyksessä kuten atm_pos
+	# Tiiliosa: OP-merkki (oranssi pyöreä, valkoinen rengas ja pystyviiva), keltainen Otto-kyltti, ikkuna, säleikkö.
+	var lx := bx - 2.2  # kuvassa merkki tiiliosan sisäänkäynnin puoleisessa reunassa
+	var logo := B.mesh(root, B.cyl(0.6, 0.6, 0.08, 28), Vector3(lx, 4.8, z - 0.05), Color(0.97, 0.38, 0.1), Vector3(90, 0, 0))
+	B.mesh(logo, B.cyl(0.32, 0.32, 0.1, 24), Vector3.ZERO, Color.WHITE)
+	B.mesh(logo, B.cyl(0.2, 0.2, 0.12, 24), Vector3.ZERO, Color(0.97, 0.38, 0.1))
+	B.mesh(logo, B.boxm(Vector3(0.1, 0.14, 0.9)), Vector3.ZERO, Color.WHITE)
+	var otto := B.sign_plate(root, "Otto.", Color(0.97, 0.78, 0.1), Color(0.05, 0.2, 0.55), 0.3, 32, Color(0.8, 0.6, 0.05), "Helvetica Neue")
+	otto.position = Vector3(lx, 3.7, z - 0.06)
+	otto.rotation.y = PI
+	KT._win(root, -L / 2.0 + 1.8, 1.6, z, 1.1, 1.4, "z-", false)  # kuvassa tiiliosan ulkoreunassa
+	B.mesh(root, B.boxm(Vector3(0.9, 0.3, 0.06)), Vector3(-L / 2.0 + 3.5, he - 0.4, z - 0.03), Color(0.45, 0.43, 0.4))
+	for sx in [-1.0, 1.0]:
+		B.mesh(root, B.boxm(Vector3(0.12, 0.7, 0.16)), Vector3((bx + mx) / 2.0 + sx * 3.0, 0.35, z - 1.2), Color(0.3, 0.3, 0.32))  # pylväät
+	# Asfaltoitu piha talon edessä tiehen asti (kuvissa autot vinossa rivissä seinää vasten) ja pari 90-luvun autoa.
+	var near := _road_near(Vector2(root.position.x, root.position.z))
+	var depth := clampf(Vector2(root.position.x, root.position.z).distance_to(near) - D / 2.0 - 4.5, 4.0, 16.0)
+	var lot := PackedVector2Array()
+	for k: Vector2 in [Vector2(-L / 2.0 - 2.0, z + 0.05), Vector2(L / 2.0 + 2.0, z + 0.05), Vector2(L / 2.0 + 2.0, z - depth), Vector2(-L / 2.0 - 2.0, z - depth)]:
+		var w := root.transform * Vector3(k.x, 0, k.y)
+		lot.append(Vector2(w.x, w.z))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	v._poly_surface(st, lot, 0.045)  # vaala.gd LIFT_ASPHALT
+	var lm := MeshInstance3D.new()
+	lm.mesh = st.commit()
+	lm.material_override = v._surf_mat("asphalt")
+	lm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	v.add_child(lm)
+	if depth > 7.0:
+		for cr: Array in [[mx + 3.0, Color(0.55, 0.12, 0.1)], [mx + 9.5, Color(0.75, 0.76, 0.78)]]:
+			var cp := root.transform * Vector3(float(cr[0]), 0, z - 3.2)
+			cp.y = v.h(cp.x, cp.z)
+			B.parked_car(v, cp, rad_to_deg(root.rotation.y), cr[1])
 
 
 ## Liiketalo: punatiilinen alakerta liiketiloineen (raidalliset markiisit, nimikyltit), tumma ruskea yläkerta

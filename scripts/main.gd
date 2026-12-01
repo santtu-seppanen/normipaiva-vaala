@@ -13861,6 +13861,8 @@ func _maybe_screenshot() -> void:
 				["_krauta", fp.call(Vector2(7800.0, -5730.0), Vector2(0.897, -0.441), 34.0, -6.0, 1.7), fp.call(Vector2(7800.0, -5730.0), Vector2(0.897, -0.441), 30.0, 30.0, 3.5)],
 				["_asema", tv2.to_global(Vector3(8394.7, tv2.h(8394.7, -5840.7) + 1.7, -5840.7)), tv2.to_global(Vector3(8395.7, tv2.h(8395.7, -5870.4) + 3.5, -5870.4))],
 				["_asema_paaty", tv2.to_global(Vector3(8396.6, tv2.h(8396.6, -5893.7) + 1.7, -5893.7)), tv2.to_global(Vector3(8395.7, tv2.h(8395.7, -5870.4) + 3.5, -5870.4))],
+				["_kiertotie3", tv2.to_global(Vector3(7966.0, tv2.h(7966.0, -6368.0) + 1.7, -6368.0)), tv2.to_global(Vector3(7947.2, tv2.h(7947.2, -6378.7) + 1.8, -6378.7))],
+				["_kiertotie", tv2.to_global(Vector3(7950.0, tv2.h(7950.0, -6436.0) + 2.0, -6436.0)), tv2.to_global(Vector3(7968.0, tv2.h(7968.0, -6370.0) + 1.5, -6370.0))],
 				["_veturitalli", tv2.to_global(Vector3(8080.0, tv2.h(8080.0, -5830.0) + 1.7, -5830.0)), tv2.to_global(Vector3(8076.0, tv2.h(8076.0, -5804.0) + 3.5, -5804.0))],
 				["_urheilutalo", tv2.to_global(Vector3(uc.x + uf.x * 40.0 + uf.y * 18.0, tv2.h(uc.x + uf.x * 40.0, uc.y + uf.y * 40.0) + 1.7, uc.y + uf.y * 40.0 - uf.x * 18.0)), tv2.to_global(Vector3(uc.x, tv2.h(uc.x, uc.y) + 5.0, uc.y))],
 			]
@@ -13907,6 +13909,19 @@ func _maybe_screenshot() -> void:
 					await get_tree().process_frame
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(path.replace(".png", vw[0] + ".png"))
+			# Osuuspankin Otto lähikuvana (paikka datasta: atm_extra = 1,3 m automaatin edessä).
+			if not tv.atm_extra.is_empty():
+				var ap: Vector3 = tv.atm_extra[0]
+				var fz: Vector2 = (KT.to_world(0.0, 1.0) - KT.to_world(0.0, 0.0)).normalized()
+				var fx := Vector2(-fz.y, fz.x)
+				for vw2: Array in [["_otto", 4.8, 1.0, 1.6], ["_otto_vino", 6.0, -5.0, 2.2]]:
+					var cp := ap + Vector3(fz.x, 0, fz.y) * float(vw2[1]) + Vector3(fx.x, 0, fx.y) * float(vw2[2])
+					cp.y = tv.h(cp.x, cp.z) + float(vw2[3])
+					kcam.look_at_from_position(tv.to_global(cp), tv.to_global(ap + Vector3(0, 1.4, 0) - Vector3(fz.x, 0, fz.y) * 1.3), Vector3.UP)
+					for i in 6:
+						await get_tree().process_frame
+					await RenderingServer.frame_post_draw
+					get_viewport().get_texture().get_image().save_png(path.replace(".png", vw2[0] + ".png"))
 			get_tree().quit()
 		"vaalakierros":
 			# Vaalan keskusta (1:1-data, docs/kehitys.md "Vaalan kartta 1:1"): paperikartta keskustasta kahdella zoomilla ja
