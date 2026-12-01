@@ -8119,29 +8119,38 @@ func _build_veturitalli() -> void:
 	body.name = "Veturitalli"
 	(body.get_child(1) as MeshInstance3D).material_override = brick_mat  # tiilipinta (lapsina 0 = törmäysmuoto, 1 = verkko)
 	B.mesh(root, B.boxm(Vector3(W + 0.3, 0.7, Dp + 0.3)), Vector3(0, 0.35, 0), stone)  # graniittisokkeli
-	var a := deg_to_rad(24.0)
-	var hw := Dp / 2.0 + 0.6
+	# Loiva peltikatto ja leveä vaalea otsapelti (Commonsin kuvat Vaala_engine_shed_20210421_*: lape tuskin näkyy
+	# maasta, räystäällä valkoinen peltinauha).
+	var a := deg_to_rad(8.0)
+	var hw := Dp / 2.0 + 0.5
 	var slope := hw / cos(a)
+	var fascia := Color(0.88, 0.88, 0.86)
 	for s2 in [1.0, -1.0]:
-		var r := B.mesh(root, B.boxm(Vector3(W + 1.0, 0.18, slope)), Vector3(0, wall + hw * tan(a) / 2.0 + 0.05, s2 * hw / 2.0), Color(0.2, 0.2, 0.22))
+		var r := B.mesh(root, B.boxm(Vector3(W + 0.8, 0.14, slope)), Vector3(0, wall + 0.25 + hw * tan(a) / 2.0, s2 * hw / 2.0), Color(0.45, 0.46, 0.47))
 		r.material_override = roof_mat
 		r.rotation.x = a * s2
-		B.mesh(root, B.boxm(Vector3(W + 1.0, 0.1, 0.12)), Vector3(0, wall + hw * tan(a) * 0.0 + 0.0, s2 * (Dp / 2.0 + 0.55)) + Vector3(0, 0.0, 0), Color(0.82, 0.8, 0.74))  # otsalauta/ränni
-	# Pääty kolmiot (tiiltä) ja harjan tuuletuskupu.
+		B.mesh(root, B.boxm(Vector3(W + 0.85, 0.5, 0.08)), Vector3(0, wall + 0.05, s2 * (Dp / 2.0 + 0.5)), fascia)  # otsapelti
+		B.mesh(root, B.boxm(Vector3(W + 0.85, 0.06, 0.5)), Vector3(0, wall - 0.18, s2 * (Dp / 2.0 + 0.25)), fascia.darkened(0.2))  # räystään alapinta
 	for sx in [-1.0, 1.0]:
-		var gable := B.mesh(root, PrismMesh.new(), Vector3(sx * (W / 2.0 - 0.1), wall + hw * tan(a) / 2.0, 0), brick)
-		gable.scale = Vector3(Dp + 1.2, hw * tan(a), 0.2)
+		B.mesh(root, B.boxm(Vector3(0.08, 0.5, Dp + 1.0)), Vector3(sx * (W / 2.0 + 0.42), wall + 0.05, 0), fascia)
+		var gable := B.mesh(root, PrismMesh.new(), Vector3(sx * (W / 2.0 - 0.1), wall + 0.25 + hw * tan(a) / 2.0, 0), brick)
+		gable.scale = Vector3(Dp + 1.0, hw * tan(a), 0.2)
 		gable.rotation.y = PI / 2.0
 		gable.material_override = brick_mat
-	B.mesh(root, B.boxm(Vector3(2.4, 0.5, 0.9)), Vector3(0, wall + hw * tan(a) + 0.3, 0), Color(0.3, 0.3, 0.32))  # harjan tuuletin
-	B.mesh(root, B.boxm(Vector3(2.7, 0.12, 1.2)), Vector3(0, wall + hw * tan(a) + 0.6, 0), Color(0.2, 0.2, 0.22))
-	# Nurkkalaudat ja pilasterit (vaalea rappaus) sekä räystäslista.
+	# Tiilipilasterit (ulkonevat 0,15 m) nurkissa ja ikkunoiden välissä sekä tiilinen hammaslista räystään alla.
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			B.mesh(root, B.boxm(Vector3(0.35, wall, 0.35)), Vector3(sx * (W / 2.0 - 0.1), wall / 2.0 + 0.3, sz * (Dp / 2.0 - 0.1)), trim)
-	for px in [-W / 4.0, W / 4.0]:
-		B.mesh(root, B.boxm(Vector3(0.3, wall - 0.4, 0.12)), Vector3(px, wall / 2.0 + 0.3, Dp / 2.0 + 0.04), trim)
-	B.mesh(root, B.boxm(Vector3(W + 0.1, 0.25, Dp + 0.1)), Vector3(0, wall - 0.12, 0), trim)
+			var cp := B.mesh(root, B.boxm(Vector3(0.6, wall - 0.7, 0.6)), Vector3(sx * (W / 2.0 - 0.2), (wall + 0.7) / 2.0, sz * (Dp / 2.0 - 0.2)), brick)
+			cp.material_override = brick_mat
+	for px in [-5.9, -2.7, 2.7, 5.9]:
+		if absf(px) < W / 2.0 - 0.6:
+			for sz in [-1.0, 1.0]:
+				var pl := B.mesh(root, B.boxm(Vector3(0.45, wall - 0.9, 0.15)), Vector3(px, (wall + 0.5) / 2.0, sz * (Dp / 2.0 + 0.07)), brick)
+				pl.material_override = brick_mat
+				B.mesh(root, B.boxm(Vector3(0.55, 0.12, 0.25)), Vector3(px, wall - 0.4, sz * (Dp / 2.0 + 0.1)), stone)  # kivinen hattu
+	for sz in [-1.0, 1.0]:
+		var band := B.mesh(root, B.boxm(Vector3(W, 0.22, 0.1)), Vector3(0, wall - 0.5, sz * (Dp / 2.0 + 0.04)), brick)
+		band.material_override = brick_mat
 	# Suuri vetoovi etuseinässä: kaksi puista liukulehteä, X-ristikot, ripustuskisko ja saranapellit; kehys valkoinen.
 	var front := Dp / 2.0 + 0.04
 	B.mesh(root, B.boxm(Vector3(4.4, 3.8, 0.1)), Vector3(0, 1.9, front - 0.02), trim)  # ovikehys
@@ -8155,14 +8164,21 @@ func _build_veturitalli() -> void:
 	B.mesh(root, B.boxm(Vector3(4.6, 0.12, 0.12)), Vector3(0, 3.7, front + 0.12), Color(0.12, 0.12, 0.13))  # ripustuskisko
 	B.mesh(root, B.boxm(Vector3(0.08, 3.5, 0.08)), Vector3(0, 1.75, front + 0.1), Color(0.12, 0.1, 0.08))
 	B.mesh(root, B.boxm(Vector3(4.6, 0.12, 1.4)), Vector3(0, 0.05, front + 0.7), stone)  # kynnyksen kivilaatta
-	# Ikkunat: valkoiset karmit, ristikko, kivinen ikkunalauta ja pienet ruudut.
-	for sx in [-4.2, 4.2, -7.6, 7.6]:
-		if absf(sx) < W / 2.0 - 1.2:
-			B.mesh(root, B.boxm(Vector3(1.7, 1.3, 0.08)), Vector3(sx, 2.3, front - 0.01), trim)
-			B.mesh(root, B.boxm(Vector3(1.4, 1.0, 0.09)), Vector3(sx, 2.3, front + 0.01), Color(0.16, 0.2, 0.26))
-			B.mesh(root, B.boxm(Vector3(0.06, 1.0, 0.1)), Vector3(sx, 2.3, front + 0.03), trim)
-			B.mesh(root, B.boxm(Vector3(1.4, 0.06, 0.1)), Vector3(sx, 2.3, front + 0.03), trim)
-			B.mesh(root, B.boxm(Vector3(1.9, 0.12, 0.3)), Vector3(sx, 1.58, front + 0.1), stone)
+	# Isot ruutuikkunat molemmilla pitkillä sivuilla (kuvat): valkoiset puitteet 3 × 4 ruutua, alla harmaa peltilevy
+	# (90-luvun tila ei tiedossa, ks. avoimet-viat), kivinen ikkunalauta.
+	for sz in [-1.0, 1.0]:
+		var fz: float = sz * (Dp / 2.0 + 0.04)
+		for sx in [-4.2, 4.2, -7.6, 7.6, 0.0]:
+			if absf(sx) > W / 2.0 - 1.4 or (sz > 0.0 and absf(sx) < 2.0):
+				continue
+			B.mesh(root, B.boxm(Vector3(2.0, 1.75, 0.08)), Vector3(sx, 3.25, fz - 0.01 * sz), trim)
+			B.mesh(root, B.boxm(Vector3(1.8, 1.55, 0.09)), Vector3(sx, 3.25, fz + 0.01 * sz), Color(0.16, 0.2, 0.26))
+			for k in 2:
+				B.mesh(root, B.boxm(Vector3(0.05, 1.55, 0.1)), Vector3(sx - 0.3 + k * 0.6, 3.25, fz + 0.03 * sz), trim)
+			for k in 3:
+				B.mesh(root, B.boxm(Vector3(1.8, 0.05, 0.1)), Vector3(sx, 2.86 + k * 0.39, fz + 0.03 * sz), trim)
+			B.mesh(root, B.boxm(Vector3(1.9, 1.75, 0.06)), Vector3(sx, 1.5, fz + 0.01 * sz), Color(0.62, 0.63, 0.64))  # peltilevy
+			B.mesh(root, B.boxm(Vector3(2.1, 0.12, 0.3)), Vector3(sx, 0.58, fz + 0.1 * sz), stone)
 	# Seinälamppu oven yllä ja pari laatikkoa ja tynnyri oven vieressä; radan pätkä oven edessä (veturitalli).
 	B.mesh(root, B.boxm(Vector3(0.3, 0.25, 0.3)), Vector3(2.9, 3.4, front + 0.2), Color(0.95, 0.9, 0.6))
 	B.mesh(root, B.boxm(Vector3(1.0, 0.8, 0.8)), Vector3(-3.6, 0.4, front + 0.8), Color(0.45, 0.32, 0.2))

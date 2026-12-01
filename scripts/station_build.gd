@@ -1,8 +1,8 @@
 extends RefCounted
 ## Suomalainen puinen rautatieasema (Vaala, world.gd ja vaala.gd): keltainen pystylautaverhous
 ## valkoisine vyö- ja nurkkalistoineen, ristikkoikkunat valkoisin puittein, punainen saumattu peltikatto, tiiliset
-## piiput ja kolme kolmiokattolyhtyä kadun puoleisella lappeella. Kadun puolella sisäänkäyntikatos portaineen ja
-## pariovi, päädyssä pieni lippa, laiturin puolella pitkä katos pilareineen, ovi laiturille, kello ja penkki.
+## piiput ja kolme kolmiokattolyhtyä kummallakin pitkällä lappeella (aumakatto). Kadun puolella sisäänkäyntikatos portaineen ja
+## pariovi, päädyssä pieni lippa, laiturin puolella katos keskiosan kohdalla pilareineen, ovi laiturille, kello ja penkki.
 ## Paikallinen kehys: -Z laiturin puoli, +Z kadun puoli, X radan suuntaan, y = 0 maan tasossa (sokkelin keskikohta).
 
 const B := preload("res://scripts/build.gd")
@@ -119,78 +119,78 @@ static func build(root: Node3D, L: float, D: float, wall_h: float, town: String,
 	var lb := Batch.new()
 	lb.add(Vector3(1.3, 0.07, 1.8), Vector3.ZERO, ROOF)
 	lb.commit(lip)
-	# Harjakatto: lappeet saumoineen, harjapelti, valkoiset tuulilaudat ja päätykolmiot.
+	# Aumakatto (Commonsin kuvat Vaala_railway_station*.jpg): neljä lappeetta saumapeltinä roof.gdshaderilla, harja
+	# radan suuntaan, valkoinen räystäslauta. Päädyissä ei ole päätykolmioita.
 	var pitch := 0.5
-	var span := D / 2.0 + 0.8
-	var ridge := top + span * tan(pitch) + 0.1
+	var o := 0.8
+	var span := D / 2.0 + o
+	var rise := span * tan(pitch)
+	var ridge := top + rise
+	var hl := L / 2.0 + o
+	var rl := maxf(hl - span, 0.5)  # harjan puolipituus
+	var rs := SurfaceTool.new()
+	rs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ca := Vector3(-hl, top, -span)
+	var cb2 := Vector3(hl, top, -span)
+	var cc := Vector3(hl, top, span)
+	var cd := Vector3(-hl, top, span)
+	var r0 := Vector3(-rl, ridge, 0)
+	var r1 := Vector3(rl, ridge, 0)
+	var ns := Vector3(0, span, -rise).normalized()
+	_rq(rs, [ca, cb2, r1, ca, r1, r0], ns)
+	_rq(rs, [cc, cd, r0, cc, r0, r1], Vector3(0, ns.y, -ns.z))
+	var ne := Vector3(-rise, hl - rl, 0).normalized()
+	_rq(rs, [cd, ca, r0], ne)
+	_rq(rs, [cb2, cc, r1], Vector3(-ne.x, ne.y, 0))
+	var rmi := MeshInstance3D.new()
+	rmi.mesh = rs.commit()
+	rmi.material_override = B.shader_mat("res://shaders/roof.gdshader")
+	root.add_child(rmi)
+	bt.add(Vector3(2.0 * rl + 0.1, 0.14, 0.3), Vector3(0, ridge + 0.03, 0), ROOF_SEAM)  # harjapelti
 	for sz: float in [-1.0, 1.0]:
-		var lappe := Node3D.new()
-		lappe.position = Vector3(0, ridge - span * tan(pitch) / 2.0, sz * span / 2.0)
-		lappe.rotation.x = sz * pitch
-		root.add_child(lappe)
-		var rb := Batch.new()
-		var slope := span / cos(pitch)
-		rb.add(Vector3(L + 1.2, 0.12, slope), Vector3.ZERO, ROOF)
-		var seams := int((L + 1.2) / 0.55)
-		for k in seams + 1:
-			rb.add(Vector3(0.035, 0.05, slope), Vector3(-(L + 1.2) / 2.0 + k * (L + 1.2) / seams, 0.08, 0), ROOF_SEAM)
-		rb.add(Vector3(L + 1.25, 0.1, 0.08), Vector3(0, -0.02, sz * slope / 2.0), ROOF_SEAM)  # räystään otsapelti
-		for ex: float in [-1.0, 1.0]:
-			rb.add(Vector3(0.08, 0.26, slope + 0.05), Vector3(ex * (L / 2.0 + 0.62), -0.05, 0), WHITE)
-		rb.commit(lappe)
-	bt.add(Vector3(L + 1.25, 0.16, 0.36), Vector3(0, ridge + 0.04, 0), ROOF_SEAM)
-	for gx: float in [-L / 2.0, L / 2.0]:
-		var tri := SurfaceTool.new()
-		tri.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for v in [Vector3(gx, top, -D / 2.0), Vector3(gx, top, D / 2.0), Vector3(gx, top + (D / 2.0) * tan(pitch), 0)]:
-			tri.add_vertex(v)
-		tri.generate_normals()
-		var tm := MeshInstance3D.new()
-		tm.mesh = tri.commit()
-		var gm := B.mat(OCHRE).duplicate() as StandardMaterial3D
-		gm.cull_mode = BaseMaterial3D.CULL_DISABLED
-		tm.material_override = gm
-		root.add_child(tm)
-		# Päätykolmion pieni ullakkoikkuna.
-		var sx := signf(gx)
-		bt.add(Vector3(0.05, 0.75, 0.6), Vector3(gx + sx * 0.03, top + 0.75, 0), WHITE)
-		bt.add(Vector3(0.05, 0.6, 0.46), Vector3(gx + sx * 0.05, top + 0.75, 0), GLASS)
-	# Piiput: kolme tiilipiippua harjan tuntumassa, pellitetty hattu.
-	for cx: float in [-L * 0.32, 0.0, L * 0.32]:
+		bt.add(Vector3(2.0 * hl, 0.22, 0.06), Vector3(0, top - 0.06, sz * span), WHITE)  # räystäslauta
+	for sx: float in [-1.0, 1.0]:
+		bt.add(Vector3(0.06, 0.22, 2.0 * span), Vector3(sx * hl, top - 0.06, 0), WHITE)
+	bt.add(Vector3(2.0 * hl, 0.06, 2.0 * span), Vector3(0, top - 0.16, 0), WHITE.darkened(0.15))  # räystään alapinta
+	# Piiput: neljä tiilipiippua harjan tuntumassa (kuvissa 3–4), pellitetty hattu.
+	for cx: float in [-rl * 0.85, -rl * 0.2, rl * 0.35, rl * 0.85]:
 		var ch := ridge + 0.75
 		var base := ridge - 0.9
-		bt.add(Vector3(0.62, ch - base, 0.62), Vector3(cx + 0.4, (ch + base) / 2.0, 0.55), BRICK)
-		bt.add(Vector3(0.72, 0.1, 0.72), Vector3(cx + 0.4, ch, 0.55), Color(0.3, 0.3, 0.3))
+		bt.add(Vector3(0.62, ch - base, 0.62), Vector3(cx, (ch + base) / 2.0, 0.45), BRICK)
+		bt.add(Vector3(0.72, 0.1, 0.72), Vector3(cx, ch, 0.45), Color(0.3, 0.3, 0.3))
 		for k in 3:
-			bt.add(Vector3(0.64, 0.02, 0.64), Vector3(cx + 0.4, base + 0.6 + k * 0.35, 0.55), BRICK.darkened(0.25))
-	# Kolme kolmiokattolyhtyä kadun puoleisella lappeella.
+			bt.add(Vector3(0.64, 0.02, 0.64), Vector3(cx, base + 0.6 + k * 0.35, 0.45), BRICK.darkened(0.25))
+	# Kolme kolmiokattolyhtyä keskellä molemmilla pitkillä lappeilla (kuvissa radan ja kadun puolella).
 	var s_at := span * 0.42
 	var dy := ridge - 0.1 - s_at * tan(pitch)
-	for k in 3:
-		var lx := L * 0.12 + k * 1.15
-		_gable(root, Vector3(lx, dy - 0.05, s_at + 0.05), 0.8, 0.5, WHITE, Basis())
-		_gable(root, Vector3(lx, dy + 0.02, s_at + 0.08), 0.5, 0.3, GLASS, Basis())
-		for sx: float in [-1.0, 1.0]:
-			var dr := Node3D.new()
-			dr.position = Vector3(lx + sx * 0.22, dy + 0.2, s_at - 0.15)
-			dr.rotation.z = -sx * 0.9
-			root.add_child(dr)
-			var db := Batch.new()
-			db.add(Vector3(0.55, 0.05, 0.5), Vector3.ZERO, ROOF)
-			db.commit(dr)
+	for sz: float in [-1.0, 1.0]:
+		var bs := Basis() if sz > 0.0 else Basis(Vector3.UP, PI)
+		for k in 3:
+			var lx := (k - 1) * 1.9
+			_gable(root, Vector3(lx, dy - 0.08, sz * (s_at + 0.05)), 1.3, 0.8, WHITE, bs)
+			_gable(root, Vector3(lx, dy + 0.04, sz * (s_at + 0.08)), 0.8, 0.48, GLASS, bs)
+			for sx: float in [-1.0, 1.0]:
+				var dr := Node3D.new()
+				dr.position = Vector3(lx + sx * 0.36, dy + 0.3, sz * (s_at - 0.3))
+				dr.rotation.z = -sx * 0.9
+				root.add_child(dr)
+				var db := Batch.new()
+				db.add(Vector3(0.85, 0.05, 0.85), Vector3.ZERO, ROOF)
+				db.commit(dr)
 	# Laiturikatos: loiva lippa seinästä pilareille, alla kello ja penkki.
 	var cb := Batch.new()
 	var canopy := Node3D.new()
 	canopy.position = Vector3(0, top - 0.25, -D / 2.0 - 2.2)
 	canopy.rotation.x = -0.08
 	root.add_child(canopy)
-	cb.add(Vector3(L + 0.4, 0.12, 4.4), Vector3.ZERO, ROOF)
-	for k in int((L + 0.4) / 0.55) + 1:
-		cb.add(Vector3(0.035, 0.05, 4.4), Vector3(-(L + 0.4) / 2.0 + k * 0.55, 0.07, 0), ROOF_SEAM)
-	cb.add(Vector3(L + 0.4, 0.2, 0.06), Vector3(0, -0.12, -2.2), WHITE)
+	var cl := L * 0.45  # kuvissa katos vain keskiosan kohdalla
+	cb.add(Vector3(cl, 0.12, 4.4), Vector3.ZERO, ROOF)
+	for k in int(cl / 0.55) + 1:
+		cb.add(Vector3(0.035, 0.05, 4.4), Vector3(-cl / 2.0 + k * 0.55, 0.07, 0), ROOF_SEAM)
+	cb.add(Vector3(cl, 0.2, 0.06), Vector3(0, -0.12, -2.2), WHITE)
 	cb.commit(canopy)
-	for k in 5:
-		var px := -L / 2.0 + 1.0 + k * (L - 2.0) / 4.0
+	for k in 3:
+		var px := -cl / 2.0 + 0.5 + k * (cl - 1.0) / 2.0
 		bt.add(Vector3(0.16, wall_h - 0.4, 0.16), Vector3(px, y0 + (wall_h - 0.4) / 2.0, -D / 2.0 - 3.6), WHITE)
 		bt.add(Vector3(0.06, 0.6, 0.6), Vector3(px, top - 0.75, -D / 2.0 - 3.3), WHITE, Basis(Vector3.RIGHT, PI / 4.0))
 	var clock_x := plat_door_x + 2.4 if plat_door_x < L / 2.0 - 3.0 else plat_door_x - 2.4
@@ -219,6 +219,14 @@ static func build(root: Node3D, L: float, D: float, wall_h: float, town: String,
 	sp2.rotation.y = PI
 	bt.commit(root)
 	return {"street_door": Vector3(door_x, 0, D / 2.0 + 2.2), "plat_door": Vector3(plat_door_x, 0, -D / 2.0 - 1.4)}
+
+
+## Katon kolmiot roof.gdshaderille: väri ja alfa 1,0 = saumapelti.
+static func _rq(st: SurfaceTool, ps: Array, n: Vector3) -> void:
+	for p in ps:
+		st.set_color(Color(0.76, 0.36, 0.3, 1.0))  # kuvissa haalistunut tiilenpunainen
+		st.set_normal(n)
+		st.add_vertex(p)
 
 
 ## Ristikkoikkuna: valkoinen karmi, tumma lasi, pystypuite ja kaksi vaakapuitetta (6 ruutua), ikkunalauta.

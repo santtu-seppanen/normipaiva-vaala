@@ -47,7 +47,7 @@
 - Vaalan kylänraitti ja julkiset talot (`scripts/vaala_raitti.gd`, `scripts/vaala_talot.gd`, urheilutalo `vaala.gd`):
   pohjat © OpenStreetMap-tekijät (ODbL), korkeudet ja OSM:stä puuttuvat pohjat (K-Rauta) MML:n laserkeilauksesta 2022
   (CC BY 4.0, ruutu R4334E3). Ulkoasu mallinnettu kuvien mukaan: Commons Vaala_municipality.JPG (SeppVei 2008, PD),
-  Vaalantie_3/4/19 ja Kolehmaisentie_1 (2019), Vaala_engine_shed_20210421_04.jpg, Vaala_church.JPG; Muhoksen seurakunnan
+  Vaalantie_3/4/19 ja Kolehmaisentie_1 (2019), Vaala_engine_shed_20210421_01–05.jpg, Vaala_railway_station.jpg, Vaala_railway_station_20190730.jpg, Vaalan_rautatieasema.jpg, Vaala_church.JPG; Muhoksen seurakunnan
   kirkkosivu; Ylen kuvat (2012, 2014); käyttäjän toimittamat kuvat (matkustajakoti, urheilutalo, koulut,
   terveyskeskus). Kuvia ei ole repossa.
 - 90-luvun tilan tarkistus: MML:n vanhat painetut kartat (CC BY 4.0; maastokartta 1996 ja peruskartta 1980, lehti 342310,

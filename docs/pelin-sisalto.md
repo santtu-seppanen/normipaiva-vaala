@@ -175,7 +175,10 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   TERVEYSKESKUS ja vaakuna, poliklinikan katos. Ala-aste Alatalo (Koulutie): keltatiilinen, punainen peltikatto,
   punatiilipaneelit, lasitettu porraskäytävä. Yläaste (purettu 2012) koulukeskuksen vieressä: keltainen tasakattoinen,
   porrashuone kelloineen. Vesitorni veturitallin päässä. Vuoden 2012 yhtenäiskoulu ei ole pelissä. Urheilutalo kuvien ja
-  laserin mukaan (korkea beige peltisali, punaiset räystäät, punapilarinen katos). Testi `--scene=vaalan_talot`.
+  laserin mukaan (korkea beige peltisali, punaiset räystäät, punapilarinen katos). Asema Commonsin kuvien mukaan
+  (keltainen pystylauta, haalistunut punainen aumakatto, kolme kolmiokattolyhtyä kummallakin lappeella, tiilipiiput,
+  laiturikatos vain keskiosan kohdalla). Veturitalli: loiva peltikatto valkoisella otsapellillä, tiilipilasterit,
+  isot ruutuikkunat. Testi `--scene=vaalan_talot`.
 - **Kunnantalo, kirkko ja koulu:** kunnantalo on Vaalantien ja Ratatien välissä Siitarin kaakkoispuolella, ja kirkko
   Järvikyläntien varrella (valkoinen seurakuntakeskus, kirkkosali ja kellotapuli). Vaalantie alittaa radan keskustan
   länsipuolella (alikulku).

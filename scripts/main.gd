@@ -13859,6 +13859,9 @@ func _maybe_screenshot() -> void:
 				["_vesitorni", tv2.to_global(Vector3(8050.0, tv2.h(8050.0, -5826.0) + 1.7, -5826.0)), tv2.to_global(Vector3(8068.0, tv2.h(8068.0, -5806.0) + 8.0, -5806.0))],
 				["_vaalantie3", fp.call(Vector2(7830.4, -5774.4), Vector2(0.9066, -0.4219), 26.0, 38.0, 1.7), fp.call(Vector2(7830.4, -5774.4), Vector2(0.9066, -0.4219), 21.0, 6.0, 4.0)],
 				["_krauta", fp.call(Vector2(7800.0, -5730.0), Vector2(0.897, -0.441), 34.0, -6.0, 1.7), fp.call(Vector2(7800.0, -5730.0), Vector2(0.897, -0.441), 30.0, 30.0, 3.5)],
+				["_asema", tv2.to_global(Vector3(8394.7, tv2.h(8394.7, -5840.7) + 1.7, -5840.7)), tv2.to_global(Vector3(8395.7, tv2.h(8395.7, -5870.4) + 3.5, -5870.4))],
+				["_asema_paaty", tv2.to_global(Vector3(8396.6, tv2.h(8396.6, -5893.7) + 1.7, -5893.7)), tv2.to_global(Vector3(8395.7, tv2.h(8395.7, -5870.4) + 3.5, -5870.4))],
+				["_veturitalli", tv2.to_global(Vector3(8080.0, tv2.h(8080.0, -5830.0) + 1.7, -5830.0)), tv2.to_global(Vector3(8076.0, tv2.h(8076.0, -5804.0) + 3.5, -5804.0))],
 				["_urheilutalo", tv2.to_global(Vector3(uc.x + uf.x * 40.0 + uf.y * 18.0, tv2.h(uc.x + uf.x * 40.0, uc.y + uf.y * 40.0) + 1.7, uc.y + uf.y * 40.0 - uf.x * 18.0)), tv2.to_global(Vector3(uc.x, tv2.h(uc.x, uc.y) + 5.0, uc.y))],
 			]
 			print("TALOT kirkon ovi %s, terveyskeskus %s, urheilutalo %s" % [tv2.kirkko_door, tv2.terveys_door, uc])
