@@ -149,8 +149,9 @@ def main():
             dr.polygon(q, fill=255)
             dr.line(q + q[:1], fill=255, width=int(3.0 / MASK_RES))
     for r in data["roads"]:
-        if not r.get("bridge"):
-            dr.line(px(r["pts"]), fill=255, width=max(1, int((float(r["w"]) + 1.0) / MASK_RES)))
+        # Myös sillat: laserin puu sillan alla (rannalla tai vedessä) kasvoi pelissä kannen läpi (Linnansilta 2026-12-01).
+        extra = 2.2 if r.get("bridge") else 1.0
+        dr.line(px(r["pts"]), fill=255, width=max(1, int((float(r["w"]) + extra) / MASK_RES)))
     for key in ("parkings", "squares", "platforms"):
         for pk in data[key]:
             q = px(pk["pts"])
