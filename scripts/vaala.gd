@@ -48,6 +48,12 @@ const OUTSIDE := 255
 ## Siitarin rakennukset (OSM): ravintola Vaalantie 12 ja hotellisiipi.
 const SIITARI_ID := 225699578
 const VETURITALLI_ID := 692940281  # OSM:n "Vanha veturitalli": Veturitalli (elokuvapäivät) rakennetaan sen paikalle
+## 90-luvun jälkeiset talot (laservertailu 2026-12, docs/avoimet-viat.md V-103): laserissa 2022, mutta 1996 peruskartalla
+## (lehti 342310, siirto +5/-8 m) paikalla on tyhjää. Jokainen tarkistettu kartasta; onttona symbolina kartalla olevat
+## (veturitalli, -101712, -100973) jäävät. Mm. halli 827476058 (1326 m²), kerrostalo 534430533 ja uusi omakotialue
+## Vaalantien pohjoispuolella (-101687…-101722).
+const MYOHEMMAT_IDS := [827476058, -101787, 534430533, -101534, 827476057, -101691, -101689, -101722, -101789, -101668,
+	-101539, -101690, -101788, -101687, -101506, 827456095, -101576, 827456032, -101698, 827456077, -101519, -101518]
 const HOTEL_ID := 225699572
 ## Pinnat ajettaessa: nopeuskerroin ja töyssyt.
 const SURF := {
@@ -4043,6 +4049,8 @@ func _build_buildings() -> void:
 			continue  # kylänraitin liiketalot kuvan mukaan (_build_raitti, vaala_raitti.gd)
 		if yksi and id in Talot.IDS:
 			continue
+		if yksi and id in MYOHEMMAT_IDS:
+			continue  # rakennettu 90-luvun jälkeen (ei 1996 kartalla)
 		if yksi and Kiertotie.IDS.has(id):
 			continue  # Kiertotien 70-luvun talot kuvan ja laserin mukaan (vaala_kiertotie.gd)  # terveyskeskus ja Alatalo omilla malleillaan, vuoden 2012 koulu ei 90-luvulla (vaala_talot.gd)
 		if bd.kind == "shed" and _on_side_road(pts, path_grid):
@@ -4082,10 +4090,22 @@ func _build_buildings() -> void:
 		var type: String = bd.type
 		var levels: int = bd.levels
 		var obb := _obb(pts)
-		var base := INF
-		for p in pts:
-			base = minf(base, h(p.x, p.y))
-		base -= 0.3
+		# Lattia: rinteessä (pohjan reunan maanpinnassa yli 0,6 m eroa) korkeimman maan mukaan (90. persentiili 1 m
+		# välein), seinä jatkuu alimpaan kohtaan sokkeliksi. Ennen alimman kulman mukaan, jolloin ylärinteen puolella
+		# ovet ja ikkunat jäivät maan sisään (laservertailu 2022: osuuspankki 1,8 m, ~50 taloa yli 1 m).
+		var g_samp: Array = []
+		for g_i in pts.size():
+			var g_pa := pts[g_i]
+			var g_pb := pts[(g_i + 1) % pts.size()]
+			var g_ns := maxi(1, int(g_pa.distance_to(g_pb)))
+			for g_k in g_ns:
+				var g_q := g_pa.lerp(g_pb, float(g_k) / g_ns)
+				g_samp.append(h(g_q.x, g_q.y))
+		g_samp.sort()
+		var g_lo: float = g_samp[0]
+		var g_hi: float = g_samp[mini(g_samp.size() - 1, int(g_samp.size() * 0.9))]
+		var wall0 := g_lo - 0.3  # seinän alareuna
+		var base := wall0 if g_hi - g_lo <= 0.6 else g_hi - 0.35  # lattia - 0,3 (ovet ja ikkunat base + 0,3)
 		var hsh := absi(id)
 		var kind: String = bd.kind
 		var col: Color
@@ -4163,7 +4183,7 @@ func _build_buildings() -> void:
 			levels = mini(maxi(levels, 1), 3)
 			wall_h = minf(wall_h, 2.9 * maxi(levels, 2) + 0.6)  # matalammiksi: Vaalan liikerakennukset ovat 1-3-kerroksisia
 		var top := base + wall_h + 0.3
-		_prism(pts, base, top, col, mat, wall_h / maxi(levels, 1) if kind != "shed" else 0.0)
+		_prism(pts, wall0, top, col, mat, wall_h / maxi(levels, 1) if kind != "shed" else 0.0)
 		if flat:
 			_flat_roof(pts, top, roof_col)
 			_parapet(pts, top, col, mat)
