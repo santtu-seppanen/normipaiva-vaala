@@ -269,39 +269,54 @@ static func _box_house(fr: Dictionary, h: float, col: Color, kind: float) -> voi
 	root.add_child(B.box_shape(Vector3(L, h, D), Vector3(0, h / 2.0, 0)))
 
 
-## Osuuspankin talo (Vaalantie 19): kehyksen +x on länteen, joten itäpää on -x. Länsiosa ruskeanharmaa kaksikerroksinen
-## pankki (yläkerran ikkunanauha, alakerran näyteikkunat oranssein ja sinisin markiisein, katolla sininen
-## OSUUSPANKKI-kyltti, edessä kolme lipputankoa), itäpäässä 9 m beige tiiliosa (korkeampi, umpinainen, postin merkki).
+## Osuuspankin talo (Vaalantie 19; käyttäjä: Osuuspankki oli siinä, missä apteekki on Commonsin kuvassa 2019). Kolme osaa
+## kuvan mukaan, kehyksen +x on länteen (itäpää -x): itäpäässä 9 m korkeampi beige tiiliosa (posti 2008, oranssi merkki),
+## keskellä 7 m matala välirakennus, jossa pankin sisäänkäynti (lasiovet, katos, pieni ikkunarivi ja tumma räystäsnauha;
+## 2019 apteekin ovi), länsipäässä tummanruskea vaakalaudoitettu kaksikerroksinen pankkiosa (yläkerran ikkunanauha,
+## alakerran näyteikkunat markiiseineen, katolla sininen OSUUSPANKKI-kyltti, edessä kolme lipputankoa).
 static func _osuuspankki(v: Node3D, fr: Dictionary) -> void:
 	var root: Node3D = fr.root
 	var L: float = fr.L
 	var D: float = fr.D
 	var z := -D / 2.0
 	var bx := -L / 2.0 + 9.0  # beigen osan länsiraja
+	var mx := bx + 7.0         # keskiosan länsiraja
 	var walls := _st()
 	var roofs := _st()
-	var brown := Color(0.5, 0.42, 0.34)
+	var brown := Color(0.36, 0.28, 0.22)
 	var beige := Color(0.85, 0.74, 0.55)
-	KT._wall_box(walls, bx, L / 2.0, -D / 2.0, D / 2.0, 0.0, 6.6, brown, 1.0)
+	var dark := Color(0.2, 0.18, 0.17)
+	KT._wall_box(walls, mx, L / 2.0, -D / 2.0, D / 2.0, 0.0, 6.6, brown, 1.0)
+	KT._wall_box(walls, bx, mx, -D / 2.0, D / 2.0, 0.0, 4.6, beige, 0.5)
 	KT._wall_box(walls, -L / 2.0, bx, -D / 2.0, D / 2.0, 0.0, 7.4, beige, 0.5)
-	for seg: Array in [[bx, L / 2.0, 6.6], [-L / 2.0, bx, 7.4]]:
+	for seg: Array in [[mx, L / 2.0, 6.6], [bx, mx, 4.6], [-L / 2.0, bx, 7.4]]:
 		KT._quad(roofs, Vector3(seg[0], seg[2], -D / 2.0), Vector3(seg[0], seg[2], D / 2.0), Vector3(seg[1], seg[2], D / 2.0), Vector3(seg[1], seg[2], -D / 2.0), Vector3.UP, Color(0.25, 0.25, 0.26), 0.0)
 	_commit(root, walls, roofs)
-	B.mesh(root, B.boxm(Vector3(L / 2.0 - bx + 0.3, 0.4, D + 0.3)), Vector3((bx + L / 2.0) / 2.0, 6.7, 0), Color(0.3, 0.25, 0.2))
+	B.mesh(root, B.boxm(Vector3(L / 2.0 - mx + 0.3, 0.5, D + 0.3)), Vector3((mx + L / 2.0) / 2.0, 6.65, 0), dark)  # räystäsnauha
+	B.mesh(root, B.boxm(Vector3(7.2, 0.9, D + 0.3)), Vector3((bx + mx) / 2.0, 4.4, 0), dark)
 	B.mesh(root, B.boxm(Vector3(9.3, 0.3, D + 0.3)), Vector3(-L / 2.0 + 4.5, 7.5, 0), beige.darkened(0.2))
 	root.add_child(B.box_shape(Vector3(L, 7.0, D), Vector3(0, 3.5, 0)))
-	var w := L / 2.0 - bx
-	var n := int(w / 3.2)
+	# Pankkiosa: yläkerran ikkunanauha ja alakerran näyteikkunat markiiseineen.
+	var w := L / 2.0 - mx
+	var n := int(w / 3.0)
 	for k in n:
-		var x := bx + 1.8 + k * (w - 3.6) / maxf(n - 1, 1)
-		KT._win(root, x, 5.0, z, 1.6, 1.1, "z-", false)
-		if k > 0:
-			_shop_window(root, x, z, 2.2, 1.8)
-			_awning(root, x, 3.0, z - 0.05, 2.4, Color(0.95, 0.5, 0.15) if k % 3 != 0 else Color(0.15, 0.35, 0.7))
-	B.mesh(root, B.boxm(Vector3(3.6, 0.3, 2.0)), Vector3(bx + 2.0, 3.0, z - 1.0), Color(0.3, 0.25, 0.22))  # sisäänkäynnin katos
-	B.mesh(root, B.boxm(Vector3(1.8, 2.3, 0.08)), Vector3(bx + 2.0, 1.2, z - 0.05), Color(0.2, 0.25, 0.3))
+		var x := mx + 1.6 + k * (w - 3.2) / maxf(n - 1, 1)
+		KT._win(root, x, 5.0, z, 1.8, 1.0, "z-", false)
+		_shop_window(root, x, z, 2.2, 1.8)
+	_awning(root, mx + w / 2.0, 3.1, z - 0.05, w - 1.0, Color(0.15, 0.35, 0.7))
+	# Keskiosa: pankin sisäänkäynti lasiovin, katos ja pieni ikkunarivi räystään alla.
+	var dc := (bx + mx) / 2.0
+	var gl := B.mesh(root, B.boxm(Vector3(2.4, 2.4, 0.08)), Vector3(dc, 1.2, z - 0.05), Color.BLACK)
+	gl.material_override = T._glass()
+	B.mesh(root, B.boxm(Vector3(0.08, 2.4, 0.1)), Vector3(dc, 1.2, z - 0.1), Color(0.75, 0.75, 0.72))
+	B.mesh(root, B.boxm(Vector3(3.4, 0.25, 1.6)), Vector3(dc, 2.75, z - 0.8), dark)  # katos
+	for k in 6:
+		KT._win(root, bx + 0.9 + k * 1.05, 3.55, z, 0.7, 0.45, "z-", false)
+	var bs := B.sign_plate(root, "OSUUSPANKKI", Color(0.08, 0.2, 0.55), Color.WHITE, 0.25, 30, Color(0.08, 0.2, 0.55), "Helvetica Neue")
+	bs.position = Vector3(dc, 3.05, z - 0.06)
+	bs.rotation.y = PI
 	var sign := B.sign_plate(root, "OSUUSPANKKI", Color(0.08, 0.2, 0.55), Color.WHITE, 0.6, 64, Color(0.08, 0.2, 0.55), "Helvetica Neue")
-	sign.position = Vector3(bx + 4.5, 7.45, z + 0.4)
+	sign.position = Vector3(mx + 5.0, 7.45, z + 0.4)
 	sign.rotation.y = PI
 	for k in 3:
 		B.mesh(root, B.cyl(0.05, 0.07, 9.0, 8), Vector3(L / 2.0 - 3.0 - k * 2.0, 4.5, z - 4.5), Color(0.9, 0.9, 0.9))
