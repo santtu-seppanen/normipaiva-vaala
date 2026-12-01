@@ -64,6 +64,11 @@ def main():
         shifts[b["id"]] = sh.get(b["id"], (0.0, 0.0))
         c, _r = orto.roof(b["pts"], shifts[b["id"]])
         if c is not None:
+            # 2010 ortokuvan varjot ja tumma sävy: alle 0,14:n luminanssi nostetaan sävyä säilyttäen (V-102)
+            c = np.asarray(c, dtype=float)
+            lum = float(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2])
+            if lum < 0.14:
+                c = np.clip(c * (0.14 / max(lum, 0.02)) if lum > 0.02 else np.full(3, 0.14), 0.0, 1.0)
             b["rc"] = [round(float(v), 3) for v in c]  # 0–1 (kuten kajaani/katot.json)
             cols[str(b["id"])] = c
             n += 1

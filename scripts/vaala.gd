@@ -134,6 +134,8 @@ func _init(p_alue := "") -> void:
 		trees_path = YKSI_DIR + "puut.bin"
 	data = JSON.parse_string(FileAccess.get_file_as_string(tie_path))
 	yksi = data.get("yksi_kohteet", false)
+	if yksi:
+		_drop_ylaaste_paths()
 	if data.has("risteys_j"):
 		risteys = Vector2(data.risteys_j[0], data.risteys_j[1])
 	road = data.road
@@ -647,6 +649,54 @@ func _fade_w(p: Vector2, sd: float) -> float:
 	var dr: float = _fade_route_d[ck]
 	var f := lerpf(MOKKI_FADE, MOKKI_FADE_WIDE, smoothstep(40.0, 160.0, dr))
 	return 1.0 - smoothstep(0.0, f, sd)
+
+
+## 90-luvun yläaste (vaala_talot.gd _ylaaste, purettu 2012) seisoo paikalla, jossa OSM:ssä on nykyisen leikkipaikan
+## kävelyteitä: ne kulkisivat koulun läpi (`aja.sh scene vaala_ajo --ajo=yhteys`). Kävelytiet katkaistaan koulun pohjan
+## (osat u0, u1, v0, v1 kehyksessä x = 8020 + u, z = -6215 + v, sama kuin _ylaaste) ja 2 m:n reunan kohdalta.
+const YLAASTE_PARTS := [[36.5, 53.5, 5.0, 59.0], [6.0, 66.0, 33.5, 44.5], [52.5, 67.5, 15.0, 25.0], [34.6, 40.0, 17.0, 23.0]]
+const YLAASTE_PATHS := ["footway", "cycleway", "path", "pedestrian", "steps"]
+
+
+func _drop_ylaaste_paths() -> void:
+	var rects: Array[PackedVector2Array] = []
+	for p: Array in YLAASTE_PARTS:
+		var x0: float = 8020.0 + p[0] - 2.0
+		var x1: float = 8020.0 + p[1] + 2.0
+		var z0: float = -6215.0 + p[2] - 2.0
+		var z1: float = -6215.0 + p[3] + 2.0
+		rects.append(PackedVector2Array([Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]))
+	var out: Array = []
+	for r in data.side_roads:
+		if r.get("kind", "") != "road" or not str(r.get("hw", "")) in YLAASTE_PATHS:
+			out.append(r)
+			continue
+		var pieces: Array = [PackedVector2Array(_pts_v2(r.pts))]
+		for rc in rects:
+			var next: Array = []
+			for pl: PackedVector2Array in pieces:
+				next.append_array(Geometry2D.clip_polyline_with_polygon(pl, rc))
+			pieces = next
+		if pieces.size() == 1 and pieces[0].size() == r.pts.size():
+			out.append(r)  # ei osunut pohjaan
+			continue
+		for pl: PackedVector2Array in pieces:
+			if pl.size() < 2:
+				continue
+			var nr: Dictionary = (r as Dictionary).duplicate()
+			var arr: Array = []
+			for q in pl:
+				arr.append([snappedf(q.x, 0.01), snappedf(q.y, 0.01)])
+			nr.pts = arr
+			out.append(nr)
+	data.side_roads = out
+
+
+func _pts_v2(pts: Array) -> Array[Vector2]:
+	var o: Array[Vector2] = []
+	for q in pts:
+		o.append(Vector2(q[0], q[1]))
+	return o
 
 
 ## Oikealla alueella (REAL_RECTS, ei kävelyalueen ympyröissä) mökin aineisto on totuus: Vaalan aineiston loivennetut talot
@@ -4147,7 +4197,24 @@ func _build_buildings() -> void:
 		# Korkeus laserkeilauksesta (tools/kartta/vaala_tarkka.py): harjakatossa seinät harjasta katon nousun verran
 		# alempana, tasakatossa katon taso.
 		var ridge: float = bd.get("h", 0.0)
-		if ridge > 2.0:
+		# Laser 2011 (tools/vaala_katot.py): räystäs ez ja harja rz (N2000), kattotyyppi lroof ja harjan suunta lrd;
+		# katon väri rc ortokuvasta 2010 (tools/vaala_katot_varit.py). Kuvalla tehdyt talot (kirkko, asema, hotelli)
+		# ohittavat nämä alla.
+		var laser: bool = bd.has("ez") and bd.has("lroof") and bd.lroof != "unknown"
+		var l_rise := 0.0
+		var l_hip := false
+		if bd.has("rc"):
+			roof_col = Color(float(bd.rc[0]), float(bd.rc[1]), float(bd.rc[2]))
+		if laser:
+			wall_h = clampf(float(bd.ez) - base - 0.3, 2.2, 30.0)
+			flat = bd.lroof == "flat" or not boxy
+			l_rise = clampf(float(bd.rz) - float(bd.ez), 0.4, 8.0)
+			l_hip = bd.lroof == "hip"
+			var rd := Vector2(float(bd.lrd[0]), float(bd.lrd[1]))
+			if absf(rd.dot(obb.ax)) < 0.7:  # harja lyhyen sivun suuntaan: akselit ristiin (_gable vetää harjan X:n suuntaan)
+				obb = {"center": obb.center, "size": Vector2(obb.size.y, obb.size.x), "angle": float(obb.angle) + PI / 2.0,
+					"ax": obb.ay, "ay": -(obb.ax as Vector2)}
+		elif ridge > 2.0:
 			if flat:
 				wall_h = clampf(ridge - 0.3, 2.2, 30.0)
 			else:
@@ -4179,7 +4246,7 @@ func _build_buildings() -> void:
 		elif id == GASTHAUS_ID:
 			col = Color(0.93, 0.84, 0.6)  # keltainen rappaus, valkoiset nurkat kuin vanhassa majatalossa
 			mat = PLASTER
-		if flat and wall_h > 9.0 and not id in [HOTEL_ID, GASTHAUS_ID]:
+		if flat and wall_h > 9.0 and not laser and not id in [HOTEL_ID, GASTHAUS_ID]:
 			levels = mini(maxi(levels, 1), 3)
 			wall_h = minf(wall_h, 2.9 * maxi(levels, 2) + 0.6)  # matalammiksi: Vaalan liikerakennukset ovat 1-3-kerroksisia
 		var top := base + wall_h + 0.3
@@ -4189,9 +4256,16 @@ func _build_buildings() -> void:
 			_parapet(pts, top, col, mat)
 		else:
 			var rise := clampf(obb.size.y * 0.32, 0.8, 3.2)
+			var custom: bool = church or station or id in [HOTEL_ID, GASTHAUS_ID]
+			if laser and not custom:
+				rise = l_rise
 			if church:
 				rise = obb.size.y * 0.5
-			_gable(obb, top, rise, roof_col, col, mat, roof_mat)
+			if l_hip and laser and not custom and obb.size.x >= obb.size.y:
+				# Aumakatto: kulma laserin harjan noususta (räystään ulottuma 0,5 m kuten _gable).
+				_hip_roof(obb.center, obb.ay, obb.ax, obb.size.x, obb.size.y, top, 0.5, atan2(rise, obb.size.y / 2.0 + 0.5), roof_col)
+			else:
+				_gable(obb, top, rise, roof_col, col, mat, roof_mat)
 			if kind == "house" and not station and (hsh / 5) % 4 != 0:
 				# Piippu harjan viereen.
 				var cq: Vector2 = obb.center + (obb.ax as Vector2) * obb.size.x * 0.2 + (obb.ay as Vector2) * 0.6
@@ -4392,7 +4466,20 @@ func _fill_house(bd: Dictionary, id: int, pts: PackedVector2Array, grid: Diction
 				pelto = true
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(id)
-	var plan := Taytto.plan("vaala", {"l": sz.x, "d": sz.y, "t": t, "lv": bd.levels, "r": area / maxf(sz.x * sz.y, 0.01)}, {"pelto": pelto, "ranta": ranta, "gap": gap}, rng)
+	# Kerrokset laserin räystäästä (tools/vaala_katot.py: ez N2000, 2,8 m kerros), muuten OSM:n building:levels.
+	var lv: int = bd.levels
+	if bd.has("ez"):
+		var g := INF
+		for q in pts:
+			g = minf(g, h(q.x, q.y))
+		lv = clampi(roundi((float(bd.ez) - g - 0.6) / 2.8), 1, 6)
+	var plan := Taytto.plan("vaala", {"l": sz.x, "d": sz.y, "t": t, "lv": lv, "r": area / maxf(sz.x * sz.y, 0.01)}, {"pelto": pelto, "ranta": ranta, "gap": gap}, rng)
+	for o: Dictionary in plan:
+		# Kattomuoto laserista (tasakatto vain tyypeillä, joilla se on mahdollinen: K2, K6–K8) ja väri ortokuvasta.
+		if bd.has("lroof") and bd.lroof in ["flat", "gable", "hip"]:
+			o.flat = bd.lroof == "flat"
+		if bd.has("rc"):
+			o.roof = Color(float(bd.rc[0]), float(bd.rc[1]), float(bd.rc[2]))
 	var yaw := atan2(-side.x, -side.y)  # Basis(UP, yaw) vie paikallisen -Z:n julkisivun suuntaan side
 	var xf := Transform3D(Basis(Vector3.UP, yaw), Vector3(c.x, 0, c.y))
 	var grown := Geometry2D.offset_polygon(pts, 0.6)

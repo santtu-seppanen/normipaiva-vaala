@@ -8784,6 +8784,8 @@ func _build_trees() -> void:
 		var cnz := int(gr.size.y / cell) + 1
 		var mask := PackedByteArray()
 		mask.resize(cnx * cnz)
+		# Kauppatori on avoin aukio: laserpuu torin keskellä jumitti mopon (V-93, `scene kajaani_mopo`).
+		_tree_clear_spots.append([TORI, 22.0])
 		for sp: Array in _tree_clear_spots:
 			var c: Vector2 = sp[0]
 			var r: float = sp[1]

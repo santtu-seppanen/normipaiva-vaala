@@ -12395,6 +12395,34 @@ static func _mb(pos: Vector2, pressed: bool, button := MOUSE_BUTTON_LEFT) -> Inp
 	return ev
 
 
+## Testiajo, kun pelin ikkuna jää muiden ikkunoiden taakse (macOS: peitetty ikkuna ei piirry): moottori ohittaa piirron,
+## jolloin RenderingServer.frame_post_draw ei tule eikä kuva valmistu (docs/avoimet-viat.md V-01, aikaraja paperikartan
+## kuvassa). Piirretään silloin itse ilman ruudulle vientiä; kuva luetaan viewportin tekstuurista kuten ennenkin.
+## Peittoa ei voi kysyä GDScriptistä, joten se päätellään piirrettyjen ruutujen laskurista: ei kasvanut kahteen ruutuun.
+func _draw_when_hidden() -> void:
+	if DisplayServer.get_name() == "headless" or Engine.get_write_movie_path() != "":
+		return
+	# Toistotesti: TESTI_MINIMOI=<s> minimoi ikkunan niin monen sekunnin kuluttua (macOS ei piirrä minimoitua ikkunaa).
+	var mini_s := OS.get_environment("TESTI_MINIMOI")
+	if mini_s != "":
+		get_tree().create_timer(float(mini_s)).timeout.connect(func() -> void:
+			print("TESTI minimoidaan ikkuna")
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED))
+	var hidden := [false]
+	var last := [-1, 0]  # piirrettyjä ruutuja edellisellä kierroksella, kierroksia ilman piirtoa
+	get_tree().process_frame.connect(func() -> void:
+		var drawn := Engine.get_frames_drawn()
+		last[1] = last[1] + 1 if drawn == last[0] else 0
+		last[0] = drawn
+		var h: bool = last[1] >= 2
+		if h != hidden[0]:
+			hidden[0] = h
+			print("TESTI ikkuna %s (%d ms)" % ["peitossa: piirretään ilman ruutua" if h else "taas näkyvissä", Time.get_ticks_msec()])
+		if h:
+			RenderingServer.force_draw(false)
+	)
+
+
 func _maybe_screenshot() -> void:
 	var path := ""
 	var scene := ""
@@ -12413,6 +12441,7 @@ func _maybe_screenshot() -> void:
 		return
 	if nohud:
 		get_tree().process_frame.connect(func() -> void: _hud.visible = false)
+	_draw_when_hidden()
 	await get_tree().process_frame
 	if scene.begins_with("mokki") or scene in ["kuisti", "vaatekaappi"]:
 		var tb := Time.get_ticks_msec()
@@ -19724,7 +19753,19 @@ func _maybe_screenshot() -> void:
 			add_child(kc)
 			kc.far = 3000.0
 			kc.current = true
-			for v in [["_ylhaalta", Vector3(-330, 520, 60), Vector3(-330, 0, 60)], ["_piha", Vector3(-185, 22, 150), Vector3(-215, 2, 118)],
+			# Päärakennus tien puolelta (kuisti on pihan puolella, tie vastakkaisella): kuva Street View -vertailuun (V-103).
+			var kviews: Array = []
+			if kz != null and kz.built and not (kz.site.house as Dictionary).is_empty():
+				var hp: PackedVector2Array = kz.site.house.poly
+				var hc := Vector2.ZERO
+				for q in hp:
+					hc += q / hp.size()
+				var hdoor: Vector3 = kz.site.house_door
+				var hn := (hc - Vector2(hdoor.x, hdoor.z)).normalized()  # pihan puolelta tien puolelle
+				kviews = [["_talo_tie", Vector3(hc.x + hn.x * 16.0, 2.0, hc.y + hn.y * 16.0), Vector3(hc.x, 3.0, hc.y)],
+					["_talo_tie_vino", Vector3(hc.x + hn.x * 12.0 + hn.y * 10.0, 3.0, hc.y + hn.y * 12.0 - hn.x * 10.0), Vector3(hc.x, 3.0, hc.y)],
+					["_talo_piha", Vector3(hc.x - hn.x * 16.0, 2.0, hc.y - hn.y * 16.0), Vector3(hc.x, 3.0, hc.y)]]
+			for v in kviews + [["_ylhaalta", Vector3(-330, 520, 60), Vector3(-330, 0, 60)], ["_piha", Vector3(-185, 22, 150), Vector3(-215, 2, 118)],
 					["_piha_matala", Vector3(-190, 2.2, 140), Vector3(-225, 3, 118)], ["_pelto", Vector3(-300, 6, 20), Vector3(-420, 0, 50)],
 					["_mokilta", Vector3(-20, 3, 40), Vector3(-200, 3, 110)], ["_tie", Vector3(-150, 4, 60), Vector3(-260, 1, 100)]]:
 				kc.look_at_from_position(mokki.gpos(Vector3(v[1].x, 0, v[1].z)) + Vector3(0, v[1].y, 0), mokki.gpos(Vector3(v[2].x, 0, v[2].z)) + Vector3(0, v[2].y, 0))
