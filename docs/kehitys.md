@@ -185,6 +185,12 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   _build_trees` raivaa nyt `_road_grid`in ajoradat (samat rajatut janat kuin piirretty katu), siltojen kannet ja
   tervakanavan reunuksineen; leivonta rajaa myös sillat. Tarkistus `aja.sh scene kajaani_mopovideo --mv=puut`: puu sillalla,
   ajoradalla, talossa, vedessä tai rakenteen (törmäyskappale rungon yllä) alla on vika; kuvat `kuva_linnansilta_*`.
+- Puiden tarkkuustasot (`scripts/forest.gd`, 2026-12-01): lohkojen `visibility_range` mitataan kamerasta lohkon AABB:n
+  keskipisteeseen, ja AABB oli kiinteästi y -60...140 m (keskipiste 40 m). Kajaanissa (maa 125-175 m, N2000) keskipiste oli
+  yli 100 m puiden alla, joten lähitason lohko piiloutui jo n. 85 m:n vaakaetäisyydellä, eikä sen alle 80 m:n puita
+  piirretty millään tasolla (puu katosi ja ilmestyi uudelleen): maan tasolta 170 / 691 lähitason puuta. Nyt AABB lasketaan
+  lohkon puista (`_aabb_r`: maa - 2 m ... latva + 2 m); mitattuna aukko 0 (pensaat tarkoituksella vain 140 m:iin,
+  `BUSH_END`).
 - Karttadata: mökin ja Vaalan tiet, rakennukset, metsät ja vedet OpenStreetMapista, korkeudet Maanmittauslaitoksen 2 m korkeusmallista (CC BY 4.0). Lähteet ja päivitysohjeet: `tools/kartta/LUEMINUT.md`.
 
 ### Paperikartat (M)

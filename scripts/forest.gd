@@ -216,6 +216,24 @@ func _aabb(i: int, j: int, size: float) -> AABB:
 	return AABB(Vector3(origin.x + i * size, -60.0, origin.y + j * size), Vector3(size, 200.0, size))
 
 
+## Lohkon rajauslaatikko puiden todellisesta korkeudesta (maa ja latva). visibility_range mitataan kamerasta AABB:n
+## keskipisteeseen: kiinteä -60...140 m (keskipiste 40 m) oli Kajaanissa (maa 125-175 m, N2000) yli 100 m puiden alla,
+## jolloin lähitason lohko piiloutui jo n. 85 m:n vaakaetäisyydellä ja sen alle 80 m:n puut eivät piirtyneet millään
+## tasolla (puu katosi ja ilmestyi uudelleen; --scene=kajaani_getaway --ga=lod laskee aukon).
+func _aabb_r(i: int, j: int, size: float, r: Vector2i) -> AABB:
+	var lo := INF
+	var hi := -INF
+	for t in range(r.x, r.x + r.y):
+		var y := data_a[t * 4 + 1]
+		if y < -500.0:
+			continue  # raivattu puu
+		lo = minf(lo, y)
+		hi = maxf(hi, y + data_a[t * 4 + 3])
+	if lo == INF:
+		return _aabb(i, j, size)
+	return AABB(Vector3(origin.x + i * size, lo - 2.0, origin.y + j * size), Vector3(size, hi - lo + 4.0, size))
+
+
 func _build_far() -> void:
 	for j in nfz:
 		for i in nfx:
@@ -223,7 +241,7 @@ func _build_far() -> void:
 				var r := _range(far_tab, j * nfx + i, sp)
 				if r.y == 0 or sp == BUSH:
 					continue
-				var mmi := _mmi(_meshes.far[sp], r, _aabb(i, j, far_chunk))
+				var mmi := _mmi(_meshes.far[sp], r, _aabb_r(i, j, far_chunk, r))
 				mmi.visibility_range_begin = maxf(0.0, mid_end - far_chunk * 0.71 - 20.0)
 				mmi.visibility_range_end = _far_end + far_chunk * 0.71
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -236,10 +254,11 @@ func _build_near_chunk(k: Vector2i) -> Array:
 		var r := _range(near_tab, k.y * nnx + k.x, sp)
 		if r.y == 0:
 			continue
-		var near := _mmi(_meshes.near[sp], r, _aabb(k.x, k.y, near_chunk))
+		var box := _aabb_r(k.x, k.y, near_chunk, r)
+		var near := _mmi(_meshes.near[sp], r, box)
 		near.visibility_range_end = near_end + near_chunk * 0.71 + 10.0
 		add_child(near)
-		var mid := _mmi(_meshes.mid[sp], r, _aabb(k.x, k.y, near_chunk))
+		var mid := _mmi(_meshes.mid[sp], r, box)
 		mid.visibility_range_begin = maxf(0.0, near_end - near_chunk * 0.71 - 10.0)
 		mid.visibility_range_end = (BUSH_END if sp == BUSH else mid_end) + near_chunk * 0.71 + 10.0
 		add_child(mid)
