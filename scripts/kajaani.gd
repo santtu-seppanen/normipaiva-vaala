@@ -201,10 +201,11 @@ const BUILDING_LOOKS := {
 		"isot_kaaret": {"seina": Vector2(-638.2, -950.3), "n": 2, "col": Color(0.72, 0.55, 0.22)}},
 	# Kauppakatu 1–3 (funkiskortteli, 1930-l.; ennallaan 1987 ja 2001 ilmakuvissa), KartaView 2017: Kauppakatu 1 valkoinen
 	# kolmikerroksinen funkistalo, Pohjolankadun kulmassa pyöreä torni; Kauppakatu 3 vaalea kolmikerroksinen, ikkunarivien
-	# välissä sinertävät paneelit ja koko julkisivun levyinen sininen profiilipeltikatos näyteikkunoiden yllä.
-	706819963: {"col": Color(0.92, 0.92, 0.89), "kind": PLASTER, "levels": 3, "korkeus": 10.5, "flat": true, "shop": true, "awn": -1, "frame": 0},
-	706819964: {"col": Color(0.92, 0.92, 0.89), "kind": PLASTER, "levels": 3, "korkeus": 10.5, "flat": true, "shop": true, "awn": -1, "frame": 0},
-	580159365: {"col": Color(0.86, 0.86, 0.84), "kind": PLASTER, "levels": 3, "korkeus": 10.5, "flat": true, "shop": true, "awn": -1, "frame": 0,
+	# välissä sinertävät paneelit ja koko julkisivun levyinen sininen profiilipeltikatos näyteikkunoiden yllä. Räystäs
+	# 12 m laserista 2016 ja 2020 (OSM-pohjien oma laserkorkeus jäi katoksen tasolle).
+	706819963: {"col": Color(0.92, 0.92, 0.89), "kind": PLASTER, "levels": 3, "korkeus": 12.0, "flat": true, "shop": true, "awn": -1, "frame": 0},
+	706819964: {"col": Color(0.92, 0.92, 0.89), "kind": PLASTER, "levels": 3, "korkeus": 12.0, "flat": true, "shop": true, "awn": -1, "frame": 0},
+	580159365: {"col": Color(0.86, 0.86, 0.84), "kind": PLASTER, "levels": 3, "korkeus": 12.0, "flat": true, "shop": true, "awn": -1, "frame": 0,
 },  # katos ja parvekkeet: _build_kauppakatu_funkis
 	# Pohjolankadun lounaispuoli Koulukadulta Kauppakadulle, KartaView 2017 (alexletov, CC BY-SA; talot ennallaan
 	# 1987 ja 2001 ilmakuvissa): Pohjolankatu 16 vaalea ruskeanbeige viisikerroksinen parvekkein ja edessä matala
@@ -7305,13 +7306,14 @@ func _build_kauppakatu_funkis() -> void:
 	var white := Color(0.93, 0.93, 0.9)
 	if _bld_info.has(706819964):
 		var bi: Dictionary = _bld_info[706819964]
-		var c := Vector2(-88.6, -391.4)
-		var out := Vector2(-90.9, -395.9).direction_to(Vector2(-88.8, -390.1)).orthogonal()
+		# Laser 2016 ja 2020: talojen välisessä nurkassa (-90…-89, -393) on vain 4–5 m katos, korkea 12–13 m massa
+		# alkaa (-92…-89, -394,5) kohdalta. Torni sen kulmaan, katon tasalle + 0,8 m kaide (ei laserissa yli katon).
+		var c := Vector2(-91.3, -395.2)
+		var out := (Vector2(-128.9, -434.2) - Vector2(-91.1, -395.7)).normalized().orthogonal()
 		if out.dot(Vector2(-1.0, 1.0)) < 0.0:
 			out = -out
-		c += out * 0.6
 		var g := h(c.x, c.y) - 0.3
-		var top := float(bi.top) + 2.6
+		var top := float(bi.top) + 0.8
 		B.mesh(root, B.cyl(2.3, 2.3, top - g, 28), Vector3(c.x, (g + top) / 2.0, c.y), white)
 		B.mesh(root, B.cyl(2.45, 2.45, 0.25, 28), Vector3(c.x, top + 0.1, c.y), Color(0.82, 0.82, 0.8))
 		var y0: float = bi.y0
