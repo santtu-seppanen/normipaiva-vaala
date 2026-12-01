@@ -179,6 +179,12 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   pätkän ohi ilmassa). Tarkistus `aja.sh scene kajaani_mopovideo --mv=kyltit`: markiisin alareuna vähintään 2,1 m
   maasta, kyltti seinässä, ei maassa eikä markiisin takana (tarkoitukselliset irtokyltit luettelossa). Teatteri
   Commons-kuvien suunnista: `--mv=teatteri`.
+- Kajaanin puut rakenteiden läpi (2026-12-01): laserpuut (`puut.bin`, `kajaani_puut.py`) rajattiin leivonnassa kaduilta
+  mutta ei silloilta, joten sillan alla kasvava puu nousi kannen läpi (Linnansillan alla 6, kaikkiaan 36), ja kartan reunan
+  yli menevien katujen rajattu osa (`_build_streets`) jäi maskin ulkopuolelle (123 puuta ajoradalla). `kajaani.gd
+  _build_trees` raivaa nyt `_road_grid`in ajoradat (samat rajatut janat kuin piirretty katu), siltojen kannet ja
+  tervakanavan reunuksineen; leivonta rajaa myös sillat. Tarkistus `aja.sh scene kajaani_mopovideo --mv=puut`: puu sillalla,
+  ajoradalla, talossa, vedessä tai rakenteen (törmäyskappale rungon yllä) alla on vika; kuvat `kuva_linnansilta_*`.
 - Karttadata: mökin ja Vaalan tiet, rakennukset, metsät ja vedet OpenStreetMapista, korkeudet Maanmittauslaitoksen 2 m korkeusmallista (CC BY 4.0). Lähteet ja päivitysohjeet: `tools/kartta/LUEMINUT.md`.
 
 ### Paperikartat (M)
@@ -406,7 +412,8 @@ jälkikäsittelyskriptit on poistettu (`tools/vanhat/`).
   länsilaidalla: pohja on taittunut, joten malli (`_build_matkakeskus`, 46 m) on suora pohjoissiiven suuntaan, julkisivu
   itään torille, ja Zabukin luukku on sen eteläpäädyssä (`keskusta.matkakeskus`, `_tori_prep`; kuten vanhassa datassa,
   esikuva 7a66259 `vaala_torisiirto.py`). Zabukin piha ja parkki ovat päädyn edessä (`zabuki_lot`: 8 ruutua Gasthausin
-  ja torin välissä, liittymä huoltotielle Vaalantielle). Gasthausin (534430535) eteen asfalttipiha (`parkings`) ja
+  ja torin välissä, liittymä huoltotielle Vaalantielle). Julkisivun edessä asfalttilaituri katoksesta OSM:n huoltotiehen
+  (bussien lenkki; linja-autopysäkki `bussi` katoksella), ja mallin pysäköidyt autot jätetään 1:1-datassa pois (ne katkaisivat huoltotien). Gasthausin (534430535) eteen asfalttipiha (`parkings`) ja
   sorapihatie Vaalantielle; puut pois talon ympäriltä 8 m, pihalta ja pihatieltä (`vaala_yksi.py gasthaus_yard`).
   Valmiiseen dataan: `venv/bin/python tools/vaala_yksi.py --lisat` (kerran; bake ajaa saman). Lavan risteys `risteys_j` (Pahalahdentien alku) ja keskustan puiden harvennus
   `town_thin` ovat datassa. Lavan parkki on aidan ulkopuolella portin edessä (`lava.lot`, kuten vanhassa datassa) ja

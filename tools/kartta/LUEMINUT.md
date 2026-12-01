@@ -138,6 +138,13 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   Välimuisti (n. 550 Mt: korkeusmallilehdet, 9 laserlehteä, maastotietokanta, VMI) haetaan ajossa itsestään
   Kapsista, Funetista ja Luken palvelusta. OSM-pisteet, joita reitti.json ei sisällä (apteekki, laiturit, aseman laituri),
   ovat `vaala_yksi.py`:ssä lat/lon-vakioina OSM-tunnisteineen. Uusi lähtö: aja bake uudelleen (`vaala_yksi.py` ei ole toistettava).
+  Lopuksi talojen katot (tie.json "buildings"; ajetaan jokaisen leivonnan jälkeen, koska bake kirjoittaa talot uudelleen):
+  `venv/bin/python tools/vaala_katot.py --cache <välimuisti>` (laser 2011, ruudut R4334E1, R4334E3, R4333F2 ja R4333F4:
+  räystäs `ez`, harja `rz` N2000-metreinä, kattotyyppi `lroof` flat/gable/hip/unknown ja harjan suunta `lrd`;
+  menetelmä `kajaani.py laser_heights`; 2026-12: 704 / 829 talolle, katot flat 336, gable 341, hip 12, unknown 15) ja
+  `venv/bin/python tools/vaala_katot_varit.py --orto <kansio> --cache <välimuisti>` (ortokuva 2010, Vaalan vanhin
+  värikuva Kapsissa (seuraava on 2025), lehdet R4334E ja R4333F `.../mara_v_25000_50/2010/R43/10m/1/<lehti>.jp2`,
+  n. 160 Mt: katon väri `rc` [r, g, b], menetelmä `kajaani_katot.py`; 829 / 829 talolle).
 - **Laservertailu ja aikakausi** (`tools/kartta/vaala_laservertailu/`, ks. sen LUEMINUT): laser 2022 (Terratec Vaala,
   Harvennettu: R4334E1, R4334E3, R4333F2, R4333F4) ja maastokartta 1996 (342310; georeferointi n. +5 / −8 m sivussa,
   korjataan vertailussa). Tuloksesta: 22 vuoden 1996 jälkeen rakennettua taloa pois (`vaala.gd MYOHEMMAT_IDS`),

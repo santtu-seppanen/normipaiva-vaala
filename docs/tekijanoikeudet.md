@@ -40,6 +40,10 @@
   (`assets/kajaani/katot.json`) Maanmittauslaitoksen ortokuvasta (värikuva 0,5 m 2023, puretuille taloille 2015,
   CC BY 4.0; Kapsin peilistä). Linnan raunioiden ja Linnansillan mitat (`scripts/kajaani.gd`) MML:n laserkeilauksista
   2011 ja 2016 (ruutu Q5223C3) ja ortokuvasta 2023 (CC BY 4.0).
+- Vaalan talojen räystäät, harjat ja kattotyypit (`assets/vaala/yksi/tie.json` "ez", "rz", "lroof", "lrd";
+  `tools/vaala_katot.py`) Maanmittauslaitoksen laserkeilauksesta 2011 (CC BY 4.0, ruudut R4334E1, R4334E3, R4333F2,
+  R4333F4; Funetin ja Kapsin peilistä) ja kattojen värit ("rc"; `tools/vaala_katot_varit.py`) MML:n ortokuvasta
+  (värikuva 0,5 m 2010, lehdet R4334E ja R4333F, CC BY 4.0; Kapsin peilistä).
 - Vaalan vanha kunnantalo (`scripts/vaala_kunnantalo.gd`): pohja © OpenStreetMap-tekijät (ODbL, way 225699563),
   korkeudet Maanmittauslaitoksen laserkeilauksesta (CC BY 4.0, Terratec Vaala kesä 2022, harvennettu, ruutu R4334E3;
   Kapsin peilistä; repossa vain mitat koodissa). Ulkoasu mallinnettu Ylen kuvan (yle.fi/a/3-7440522, 2014) ja
