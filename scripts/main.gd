@@ -12455,6 +12455,14 @@ func _maybe_screenshot() -> void:
 			await km.run()
 			get_tree().quit()
 			return
+		"kajaani_mopovideo":
+			# Mopokierros Kajaanissa, esittelyvideo (tools/testit/kajaani_mopovideo.gd): aja.sh --video scene kajaani_mopovideo
+			var kmv: Node = load("res://tools/testit/kajaani_mopovideo.gd").new()
+			kmv.main = self
+			add_child(kmv)
+			await kmv.run()
+			get_tree().quit()
+			return
 		"kajaani_fps":
 			# Kajaanin ruudunpäivitys Keski-asetuksella (tools/testit/kajaani_fps.gd): kamera kulkee keskustan katuja.
 			var kf: Node = load("res://tools/testit/kajaani_fps.gd").new()

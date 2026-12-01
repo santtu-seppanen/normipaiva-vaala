@@ -987,7 +987,7 @@ func _build_streets() -> void:
 		var pedestrian: bool = r.type == "pedestrian"
 		for i in pts.size() - 1:
 			# Jana jokaiseen 25 m ruutuun, jonka läpi se kulkee (pitkät janat eivät löytyisi keskipisteen ruudusta).
-			var seg_e := [pts[i], pts[i + 1], half, r.name, car and r.type != "service"]
+			var seg_e := [pts[i], pts[i + 1], half, r.name, car and r.type != "service", car]
 			var steps := maxi(1, int(pts[i].distance_to(pts[i + 1]) / 8.0))
 			var seen := {}
 			for k in steps + 1:
@@ -1806,7 +1806,59 @@ func _prism(pts: PackedVector2Array, y0: float, y1: float, col: Color, kind: flo
 			_wall_faces.append_array([A, Bv, C, A, C, D])
 
 
+## Kattojen muoto talojen jälkeen tehtäville katon osille (piiput, kattolyhdyt): katon todellinen korkeus pisteessä,
+## eikä oletettu räystäs + nousu (aumakaton lape voi kaventua _hip_any:ssä, jolloin oletuksella piiput leijuivat).
+var _roof_shapes: Array = []  # {t: "f"/"g"/"h", r: Rect2, ...}
+
+
+## Katon pinnan korkeus pisteessä p (korkein kattomuoto, joka kattaa p:n), tai fallback, jos kattoa ei ole.
+func roof_y(p: Vector2, fallback: float) -> float:
+	var best := -INF
+	for sh: Dictionary in _roof_shapes:
+		if not (sh.r as Rect2).has_point(p):
+			continue
+		var y := -INF
+		match str(sh.t):
+			"f":
+				if Geometry2D.is_point_in_polygon(p, sh.pts):
+					y = float(sh.y)
+			"h":
+				var pts: PackedVector2Array = sh.pts
+				if Geometry2D.is_point_in_polygon(p, sh.inner):
+					y = float(sh.ry)
+				elif Geometry2D.is_point_in_polygon(p, pts):
+					var dmin := INF
+					for i in pts.size():
+						var q := Geometry2D.get_closest_point_to_segment(p, pts[i], pts[(i + 1) % pts.size()])
+						dmin = minf(dmin, q.distance_to(p))
+					y = float(sh.y) + (float(sh.ry) - float(sh.y)) * clampf(dmin / float(sh.dd), 0.0, 1.0)
+			"g":
+				var rel: Vector2 = p - (sh.c as Vector2)
+				var u: float = rel.dot(sh.ax)
+				var v: float = rel.dot(sh.ay)
+				var hx := float(sh.hx)
+				var hy := float(sh.hy)
+				if absf(u) <= hx and absf(v) <= hy:
+					var lo := float(sh.y0)
+					var top := float(sh.ridge)
+					y = lo + (top - lo) * (1.0 - absf(v) / hy)
+					var rx := float(sh.rx)
+					if bool(sh.hip) and absf(u) > rx:
+						y = minf(y, lo + (top - lo) * (hx - absf(u)) / maxf(hx - rx, 0.01))
+		best = maxf(best, y)
+	return best if best > -INF else fallback
+
+
+func _roof_rect(pts: PackedVector2Array) -> Rect2:
+	var r := Rect2(pts[0], Vector2.ZERO)
+	for q in pts:
+		r = r.expand(q)
+	return r.grow(0.5)
+
+
 func _flat_roof(pts: PackedVector2Array, y: float, col: Color) -> void:
+	if pts.size() >= 3:
+		_roof_shapes.append({"t": "f", "r": _roof_rect(pts), "pts": pts, "y": y})
 	var tris := Geometry2D.triangulate_polygon(pts)
 	_roofs.set_color(Color(col.r, col.g, col.b, FELT_ROOF))
 	for ix in tris:
@@ -1838,6 +1890,9 @@ func _gable(obb: Dictionary, y: float, rise: float, col: Color, wall_col: Color,
 	var drop := rise / maxf(obb.size.y / 2.0, 0.5) * 0.45
 	var rx := hx - (hy if hip else 0.0)
 	rx = maxf(rx, 0.3)
+	var corners := PackedVector2Array([c - ax * hx - ay * hy, c + ax * hx - ay * hy, c + ax * hx + ay * hy, c - ax * hx + ay * hy])
+	_roof_shapes.append({"t": "g", "r": _roof_rect(corners), "c": c, "ax": ax, "ay": ay, "hx": hx, "hy": hy, "rx": rx,
+		"y0": y - drop, "ridge": ridge, "hip": hip})
 	_roofs.set_color(Color(col.r, col.g, col.b, roof_kind))
 	_quad(_roofs, p.call(-hx, -hy, y - drop), p.call(hx, -hy, y - drop), p.call(rx, 0, ridge), p.call(-rx, 0, ridge))
 	_quad(_roofs, p.call(-hx, hy, y - drop), p.call(-rx, 0, ridge), p.call(rx, 0, ridge), p.call(hx, hy, y - drop))
@@ -2279,7 +2334,7 @@ func _build_buildings() -> void:
 			# Tiilipiippu harjalla neljänneksen päässä päädystä (leipomon kuva).
 			var ob: Dictionary = obb0
 			var pc: Vector2 = (ob.center as Vector2) + (ob.ax as Vector2) * ((ob.size as Vector2).x * 0.22)
-			var py := top + (rise_l if laser else 1.5) + 1.0
+			var py := roof_y(pc, top + (rise_l if laser else 1.5)) + 1.0  # katon todellinen korkeus (ei leiju)
 			B.mesh(self, B.boxm(Vector3(0.9, py - top + 0.5, 1.1)), Vector3(pc.x, (top - 0.5 + py) / 2.0, pc.y), Color(0.55, 0.3, 0.24),
 				Vector3(0, rad_to_deg(-float(ob.angle)), 0))
 			B.mesh(self, B.boxm(Vector3(1.05, 0.15, 1.25)), Vector3(pc.x, py, pc.y), Color(0.45, 0.44, 0.42), Vector3(0, rad_to_deg(-float(ob.angle)), 0))
@@ -2523,6 +2578,7 @@ func _hip_any(pts: PackedVector2Array, y: float, d: float, rise: float, col: Col
 			continue
 		var ry := y + rise * dd / d
 		var drop := 0.35 * rise / d
+		_roof_shapes.append({"t": "h", "r": _roof_rect(pts), "pts": pts, "inner": inner, "y": y, "ry": ry, "dd": dd})
 		_roofs.set_color(Color(col.r, col.g, col.b, SEAM_ROOF))
 		for i in n:
 			var j := (i + 1) % n
@@ -7121,8 +7177,9 @@ func _details_extra(root: Node3D, id: int, lk: Dictionary, bi: Dictionary) -> vo
 		var ridge := top + float(lk.get("rise", 3.0))
 		for k in np:
 			var q := cen + dd * ((k - (np - 1) / 2.0) * ll * 0.5 / maxf(np - 1, 1))
-			B.mesh(root, B.boxm(Vector3(0.7, 2.6, 0.9)), Vector3(q.x, ridge - 0.4, q.y), Color(0.3, 0.3, 0.31))
-			B.mesh(root, B.boxm(Vector3(0.85, 0.12, 1.05)), Vector3(q.x, ridge + 0.9, q.y), Color(0.25, 0.25, 0.26))
+			var ry := roof_y(q, ridge)
+			B.mesh(root, B.boxm(Vector3(0.7, 2.6, 0.9)), Vector3(q.x, ry - 0.4, q.y), Color(0.3, 0.3, 0.31))
+			B.mesh(root, B.boxm(Vector3(0.85, 0.12, 1.05)), Vector3(q.x, ry + 0.9, q.y), Color(0.25, 0.25, 0.26))
 	if lk.has("pyoreat"):
 		_pyoreat(root, bi, lk.pyoreat)
 	if lk.has("isot_kaaret"):
@@ -7193,8 +7250,9 @@ func _paaty(root: Node3D, bi: Dictionary, lk: Dictionary, spec: Dictionary) -> v
 			far = minf(far, (p - m).dot(out))
 		var q := m + out * (far + 2.5)
 		var bc := Color(0.6, 0.3, 0.22)
-		B.mesh(root, B.boxm(Vector3(0.6, 2.4, 0.6)), Vector3(q.x, ridge - 0.6, q.y), bc)
-		B.mesh(root, B.boxm(Vector3(0.75, 0.15, 0.75)), Vector3(q.x, ridge + 0.6, q.y), bc.darkened(0.2))
+		var ry := roof_y(q, ridge)
+		B.mesh(root, B.boxm(Vector3(0.6, 2.4, 0.6)), Vector3(q.x, ry - 0.6, q.y), bc)
+		B.mesh(root, B.boxm(Vector3(0.75, 0.15, 0.75)), Vector3(q.x, ry + 0.6, q.y), bc.darkened(0.2))
 
 
 ## "isot_kaaret": {"seina": seinän keskipiste, "n", "col"}: seinän alakertaan n isoa kaari-ikkunaa (2,4 m leveä,
@@ -7881,12 +7939,13 @@ func _build_teatteri_torni() -> void:
 	for s0: float in [5.0, 14.0, 22.0, 30.0, 36.5]:
 		var cp := far0 + fd0 * s0 - fo0 * 7.0
 		if Geometry2D.is_point_in_polygon(cp, pts):
-			B.mesh(root, B.boxm(Vector3(0.7, 1.6, 0.9)), Vector3(cp.x, eave + rise + 0.3, cp.y), Color(0.32, 0.33, 0.34), Vector3(0, rad_to_deg(atan2(fo0.x, fo0.y)), 0))
-			B.mesh(root, B.boxm(Vector3(0.85, 0.12, 1.05)), Vector3(cp.x, eave + rise + 1.12, cp.y), Color(0.25, 0.26, 0.27), Vector3(0, rad_to_deg(atan2(fo0.x, fo0.y)), 0))
+			var ry := roof_y(cp, eave + rise)  # katon todellinen korkeus (aumakaton lape voi kaventua)
+			B.mesh(root, B.boxm(Vector3(0.7, 1.6, 0.9)), Vector3(cp.x, ry + 0.3, cp.y), Color(0.32, 0.33, 0.34), Vector3(0, rad_to_deg(atan2(fo0.x, fo0.y)), 0))
+			B.mesh(root, B.boxm(Vector3(0.85, 0.12, 1.05)), Vector3(cp.x, ry + 1.12, cp.y), Color(0.25, 0.26, 0.27), Vector3(0, rad_to_deg(atan2(fo0.x, fo0.y)), 0))
 	for s1: float in [4.0, 25.0, 33.5]:
 		var inset := 2.2
 		var dp := far0 + fd0 * s1 - fo0 * inset
-		var ry := eave + rise * inset / lape
+		var ry := roof_y(dp, eave + rise * inset / lape)
 		var dorm := Node3D.new()
 		dorm.position = Vector3(dp.x, ry - 0.2, dp.y)
 		dorm.rotation.y = atan2(fo0.x, fo0.y)
@@ -8702,6 +8761,20 @@ func _build_trees() -> void:
 	f.load_list(trees, 1651)
 
 
+## Onko p jonkin ajoradan (myös huoltotiet) päällä tai margin m lähempänä sen reunaa?
+func _on_carriageway(p: Vector2, margin: float) -> bool:
+	var c := Vector2i(floori(p.x / 25.0), floori(p.y / 25.0))
+	for dj in range(-1, 2):
+		for di in range(-1, 2):
+			for sg: Array in _road_grid.get(c + Vector2i(di, dj), []):
+				if not sg[5]:
+					continue
+				var q := Geometry2D.get_closest_point_to_segment(p, sg[0], sg[1])
+				if q.distance_to(p) < float(sg[2]) + margin:
+					return true
+	return false
+
+
 ## Katuvalot (pylväs ja pitkä lyhty) autokatujen varteen 28 m välein, kadunnimikyltit risteyksiin ja parkkeihin
 ## 90-luvun autoja.
 func _build_furniture() -> void:
@@ -8739,7 +8812,8 @@ func _build_furniture() -> void:
 			var t := fposmod(-acc, 28.0)
 			while t < seg:
 				var p := a + d * t + n * half
-				if play_rect().grow(80.0).has_point(p) and _no_building(p, 0.8) and not is_water(p.x, p.y):
+				# Ei toisen (tai saman kaartuvan) kadun ajoradalle: risteyksissä reunapiste osui poikkikadun keskelle.
+				if play_rect().grow(80.0).has_point(p) and _no_building(p, 0.8) and not is_water(p.x, p.y) and not _on_carriageway(p, 0.5):
 					var gk := Vector2i(floori(p.x / 10.0), floori(p.y / 10.0))
 					var close := false
 					for dj in range(-1, 2):
@@ -8759,7 +8833,7 @@ func _build_furniture() -> void:
 			var a2 := pts[0]
 			var d2 := (pts[1] - pts[0]).normalized()
 			var sp := a2 + d2 * 5.0 + d2.orthogonal() * (half + 0.6)
-			if _no_building(sp, 0.6):
+			if _no_building(sp, 0.6) and not _on_carriageway(sp, 0.3):
 				named[r.name] = true
 				signs += 1
 				B.street_sign(self, Vector3(sp.x, h(sp.x, sp.y), sp.y), r.name, atan2(d2.x, d2.y) - PI / 2.0)
@@ -9080,7 +9154,8 @@ func _build_street_props() -> void:
 				var side := 1.0 if (n_ad % 2 == 0) else -1.0
 				var p := a + d * t + d.orthogonal() * side * (half + 2.3)
 				# Jalkakäytävällä liikkeen edessä: ei talon sisällä, mutta talo alle 4 m päässä ulospäin.
-				if p.distance_to(KESKUSTA) < 330.0 and _no_building(p, 0.8) and not _no_building(p + d.orthogonal() * side * 3.0, 1.2):
+				if p.distance_to(KESKUSTA) < 330.0 and _no_building(p, 0.8) and not _no_building(p + d.orthogonal() * side * 3.0, 1.2) \
+						and not _on_carriageway(p, 0.4):
 					_a_board(p, atan2(d.x, d.y), AD_TEXTS[n_ad % AD_TEXTS.size()])
 					prop_spots.append(Vector3(p.x, h(p.x, p.y), p.y))
 				n_ad += 1
