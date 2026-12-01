@@ -205,7 +205,7 @@ const BUILDING_LOOKS := {
 	706819963: {"col": Color(0.92, 0.92, 0.89), "kind": PLASTER, "levels": 3, "korkeus": 10.5, "flat": true, "shop": true, "awn": -1, "frame": 0},
 	706819964: {"col": Color(0.92, 0.92, 0.89), "kind": PLASTER, "levels": 3, "korkeus": 10.5, "flat": true, "shop": true, "awn": -1, "frame": 0},
 	580159365: {"col": Color(0.86, 0.86, 0.84), "kind": PLASTER, "levels": 3, "korkeus": 10.5, "flat": true, "shop": true, "awn": -1, "frame": 0,
-		"katos": {"katu": "Kauppakatu", "w": 34.0, "d": 1.8, "pylvaat": 0, "col": Color(0.42, 0.56, 0.7), "y": 3.1}},
+},  # katos ja parvekkeet: _build_kauppakatu_funkis
 	# Pohjolankadun lounaispuoli Koulukadulta Kauppakadulle, KartaView 2017 (alexletov, CC BY-SA; talot ennallaan
 	# 1987 ja 2001 ilmakuvissa): Pohjolankatu 16 vaalea ruskeanbeige viisikerroksinen parvekkein ja edessä matala
 	# lasiseinäinen liikesiipi; Pohjolankatu 14 harmaanbeige tiilitalo ja kulmassa ruskea tiilinen yksikerroksinen siipi
@@ -7329,9 +7329,29 @@ func _build_kauppakatu_funkis() -> void:
 			out3 = -out3
 		var y3: float = bi3.y0
 		var s3: float = bi3.storey
+		var blue := Color(0.5, 0.64, 0.78)
+		var L3 := a3.distance_to(b3)
+		var d3 := (b3 - a3) / L3
+		var yaw3 := rad_to_deg(atan2(out3.x, out3.y))
+		# Lasitetut parvekkeet Kauppakatu 1:n puoleisessa päässä (0–22 m), muualla siniset paneelinauhat.
+		var bal := 22.0
 		for lv: int in [1, 2]:
 			var yb := y3 + s3 * lv - 0.15
-			_seg_box(root, a3 + out3 * 0.06, b3 + out3 * 0.06, yb, yb + 0.85, 0.08, Color(0.55, 0.68, 0.8), false)
+			_seg_box(root, a3 + d3 * bal + out3 * 0.06, b3 + out3 * 0.06, yb, yb + 0.85, 0.08, blue, false)
+			_seg_box(root, a3 + out3 * 0.45, a3 + d3 * bal + out3 * 0.45, yb, yb + 1.0, 0.12, blue, false)
+			_seg_box(root, a3 + out3 * 0.45, a3 + d3 * bal + out3 * 0.45, yb + 1.0, yb + s3 - 0.2, 0.05, Color(0.2, 0.26, 0.32), false)
+			_seg_box(root, a3 + out3 * 0.2, a3 + d3 * bal + out3 * 0.2, yb - 0.12, yb, 0.6, Color(0.8, 0.8, 0.78), false)
+			for k in int(bal / 1.1) + 1:
+				var q := a3 + d3 * (k * 1.1) + out3 * 0.48
+				B.mesh(root, B.boxm(Vector3(0.05, s3 - 1.2, 0.05)), Vector3(q.x, yb + 1.0 + (s3 - 1.2) / 2.0, q.y), white, Vector3(0, yaw3, 0))
+		# Vino sininen profiilipeltikatos näyteikkunoiden yllä koko julkisivulla: 1,2 m korkea, kallistuu ulos-alas.
+		var cm := (a3 + b3) / 2.0 + out3 * 0.75
+		var can := B.mesh(root, B.boxm(Vector3(L3, 1.3, 0.06)), Vector3(cm.x, y3 + 3.0, cm.y), Color(0.36, 0.5, 0.64))
+		can.basis = Basis(Vector3.UP, deg_to_rad(yaw3)) * Basis(Vector3.RIGHT, deg_to_rad(-50.0))
+		for k in int(L3 / 0.3):
+			var q := a3 + d3 * (0.15 + k * 0.3) + out3 * 0.78
+			var rib := B.mesh(root, B.boxm(Vector3(0.06, 1.3, 0.05)), Vector3(q.x, y3 + 3.0, q.y), Color(0.3, 0.42, 0.55))
+			rib.basis = can.basis
 
 
 ## Pääkirjaston katot (käyttäjän kuva koillisesta, laser 2016): korkean osan (-1216) pulpettikatto 12 m -> 15 m
