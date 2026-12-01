@@ -169,7 +169,7 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   markiiseineen, käyttäjän talvikuvat ja Commons 2008), Osuuspankin talo (Vaalantie 19, käyttäjän katukuvat:
   tummanruskea pankkiosa ikkunanauhoineen, kolme sinistä markiisia, katolla OSUUSPANKKI ja antenni, kolme lipputankoa,
   sisäänkäyntisyvennyksessä lasiovet, digitaalinen kello ja keltainen Otto-automaatti, itäpäässä beige tiiliosa
-  OP-merkillä; automaatista voi nostaa kuten K-Marketin Otosta, sama 20 € päivässä), punatiilinen liiketalo (i-kyltti), Vaalantie 3 (tiilitorninen toimistotalo pyöreine
+  OP-merkillä, länsipäädyssä tiiliseinä khakivöin ja rinteeseen paljastuva kellari; automaatista voi nostaa kuten K-Marketin Otosta, sama 20 € päivässä), punatiilinen liiketalo (i-kyltti), Vaalantie 3 (tiilitorninen toimistotalo pyöreine
   ikkunoineen) ja K-Rauta (Vaalantie 4, keltainen halli ja myymäläosa, K RAUTA -pylväs). Testi `--scene=vaalan_kunnantalo`.
 - **Kiertotie (`vaala_kiertotie.gd`, katu `tools/vaala_kiertotie.py`):** 70-luvun omakotitalot Kiertotie 3:n katukuvan
   (käyttäjä) ja laserin mukaan: matala loiva peltiharjakatto, pystylaudoitus, leveä tummanpunainen räystäslauta ja

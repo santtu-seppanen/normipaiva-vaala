@@ -50,7 +50,7 @@ static func build(v: Node3D) -> Array:
 	return polys
 
 
-## Suorakaiteen kehys: root (StaticBody3D) keskellä maan alimmassa kohdassa, x pitkä sivu, -z = julkisivu tielle.
+## Suorakaiteen kehys: root (StaticBody3D) keskellä maanpinnan mediaanin tasossa, x pitkä sivu, -z = julkisivu tielle.
 static func _frame(v: Node3D, pts: PackedVector2Array) -> Dictionary:
 	var ob: Dictionary = v.call("_obb", pts)
 	var c: Vector2 = ob.center
@@ -61,14 +61,28 @@ static func _frame(v: Node3D, pts: PackedVector2Array) -> Dictionary:
 	var n := ay if ay.dot(near - c) > 0.0 else -ay  # julkisivun normaali tielle
 	var zw := -n
 	var xw := Vector2(zw.y, -zw.x)  # Y × Z
-	var base := INF
-	for p in pts:
-		base = minf(base, v.h(p.x, p.y))
+	# Lattian taso: maanpinnan mediaani pohjan reunalla 1 m välein, ei alin kulma. Osuuspankin länsipään vieressä
+	# on laserin (2022) mukaan 1,5 m notko (131,0 m, muualla 132,4–133,0 m): alimman kulman mukaan koko talo upposi
+	# notkon verran. Notkon kohdalle jää näkyviin sokkeli (alla).
+	var hs: Array = []
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		var n_s := maxi(1, int(a.distance_to(b)))
+		for k in n_s:
+			var q := a.lerp(b, float(k) / n_s)
+			hs.append(v.h(q.x, q.y))
+	hs.sort()
+	var base: float = hs[hs.size() / 2]
+	if B.diag():  # vain testiajoissa
+		print("RAITTI pohja: mediaani %.2f, alin %.2f, ylin %.2f" % [base, hs[0], hs[hs.size() - 1]])
 	var root := StaticBody3D.new()
 	root.transform = Transform3D(Basis(Vector3(xw.x, 0, xw.y), Vector3.UP, Vector3(zw.x, 0, zw.y)), Vector3(c.x, base - 0.1, c.y))
 	v.add_child(root)
 	var L := size.x if absf(ax.dot(xw)) > 0.7 else size.y
 	var D := size.y if absf(ax.dot(xw)) > 0.7 else size.x
+	var pl := B.mesh(root, B.boxm(Vector3(L - 0.05, 2.6, D - 0.05)), Vector3(0, -1.25, 0), Color(0.42, 0.41, 0.39))  # sokkeli/kellari
+	pl.material_override = B.shader_mat("res://shaders/bricks.gdshader", {"brick": Color(0.84, 0.74, 0.56), "mortar": Color(0.92, 0.88, 0.8)})
 	return {"root": root, "L": L, "D": D}
 
 
@@ -327,6 +341,29 @@ static func _osuuspankki(v: Node3D, fr: Dictionary) -> void:
 		var ww := (w1 - w0) / nl - 0.4
 		_shop_window(root, x, z, ww, 2.0)
 		_awning(root, x, 2.75, z - 0.05, ww + 0.2, blue)
+	# Länsipääty (käyttäjän kuva lännestä): beige tiili, kaksi khakinruskeaa uritettua vyötä (kerrosväli ja räystäs),
+	# kaksi ikkunaa kummassakin kerroksessa takaosan puolella. Maa laskee päädyssä (laser: notko 131,2 m, lattia n.
+	# 132,6 m), joten kellarin tiiliseinä näkyy: rivi matalia ikkunoita ja valkoinen ovi takanurkassa, edessä betoninen
+	# tukimuuri. Julkisivun sisäänkäynneillä betoniportaat.
+	var khaki := Color(0.5, 0.45, 0.32)
+	v.set_meta("pankki", [root.transform, L, D])  # testikuva länsipäädystä (main.gd vaalan_kunnantalo)
+	var ew := B.mesh(root, B.boxm(Vector3(0.12, hb + 1.6, D + 0.12)), Vector3(L / 2.0 + 0.06, (hb - 1.6) / 2.0, 0), beige)
+	ew.material_override = B.shader_mat("res://shaders/bricks.gdshader", {"brick": beige, "mortar": beige.lightened(0.25)})
+	for band: Array in [[2.0, 3.3], [5.0, hb]]:
+		B.mesh(root, B.boxm(Vector3(0.16, band[1] - band[0], D + 0.16)), Vector3(L / 2.0 + 0.08, (band[0] + band[1]) / 2.0, 0), khaki)
+		for k in int((band[1] - band[0]) / 0.25):
+			B.mesh(root, B.boxm(Vector3(0.18, 0.03, D + 0.17)), Vector3(L / 2.0 + 0.08, band[0] + 0.12 + k * 0.25, 0), khaki.darkened(0.25))
+	for wz in [D / 2.0 - 2.2, D / 2.0 - 3.9]:
+		KT._win(root, wz, 1.4, L / 2.0 + 0.12, 1.2, 1.0, "x+")
+		KT._win(root, wz, 4.15, L / 2.0 + 0.12, 1.2, 1.0, "x+")
+	var nb := int((D - 2.6) / 1.0)
+	for k in nb:
+		KT._win(root, -D / 2.0 + 1.0 + k * 1.0, -0.75, L / 2.0 + 0.12, 0.6, 0.55, "x+", false)
+	B.mesh(root, B.boxm(Vector3(0.08, 1.9, 0.9)), Vector3(L / 2.0 + 0.14, -0.5, D / 2.0 - 0.8), Color(0.95, 0.95, 0.93))  # kellarin ovi
+	B.mesh(root, B.boxm(Vector3(0.1, 0.5, 0.4)), Vector3(L / 2.0 + 0.16, -0.1, D / 2.0 - 0.8), Color(0.75, 0.8, 0.85))
+	B.mesh(root, B.boxm(Vector3(0.3, 1.4, 4.0)), Vector3(L / 2.0 + 0.5, -0.6, z - 2.0), Color(0.62, 0.61, 0.58))  # tukimuuri
+	for dxr in [0.35, 0.76]:
+		B.mesh(root, B.boxm(Vector3(2.0, 0.3, 1.0)), Vector3(L / 2.0 - dxr * (L / 2.0 - mx), 0.0, z - 0.5), Color(0.62, 0.61, 0.58))  # porras
 	# Katolla OSUUSPANKKI-kirjaimet telineessä ja antennimasto.
 	var sign := B.sign_plate(root, "OSUUSPANKKI", Color(0.95, 0.96, 0.98), blue, 1.1, 130, blue, "Helvetica Neue")
 	sign.position = Vector3(mx + 6.0, hb + 0.85, z + 0.6)

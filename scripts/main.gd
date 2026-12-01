@@ -13911,6 +13911,19 @@ func _maybe_screenshot() -> void:
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(path.replace(".png", vw[0] + ".png"))
 			# Osuuspankin Otto lähikuvana (paikka datasta: atm_extra = 1,3 m automaatin edessä).
+			# Osuuspankin länsipääty kellareineen (käyttäjän kuva lännestä).
+			if tv.has_meta("pankki"):
+				var pk: Array = tv.get_meta("pankki")
+				var pxf: Transform3D = pk[0]
+				var pl: float = pk[1]
+				var pd: float = pk[2]
+				var pe := pxf * Vector3(pl / 2.0 + 10.0, 0, -pd / 2.0 - 8.0)
+				pe.y = tv.h(pe.x, pe.z) + 1.7
+				kcam.look_at_from_position(tv.to_global(pe), tv.to_global(pxf * Vector3(pl / 2.0 - 5.0, 2.5, 0)), Vector3.UP)
+				for i in 6:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_pankki_lansi.png"))
 			if not tv.atm_extra.is_empty():
 				var ap: Vector3 = tv.atm_extra[0]
 				var fz: Vector2 = (KT.to_world(0.0, 1.0) - KT.to_world(0.0, 0.0)).normalized()
