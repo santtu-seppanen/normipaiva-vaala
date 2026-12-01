@@ -40,12 +40,17 @@ static func to_world(x: float, z: float) -> Vector2:
 
 ## Rakentaa talon v:n (vaala.gd) lapseksi. Palauttaa {"door": maailman piste oven edessä, "polys": pohjat}.
 static func build(v: Node3D) -> Dictionary:
-	var base := INF
+	# Lattia pääoven edustan maan tasoon (laser 2022, talo vielä pystyssä: maa oven edessä 133,0 m, katot etuosa
+	# 143,2–143,4, siipi 143,8, korkea osa 150,5–151,4, torni 149,9 m). Ennen alimman kulman mukaan (131,2 m), jolloin
+	# koko talo oli 1,3–2,3 m liian alhaalla. Seinät jatkuvat alimpaan kulmaan asti (y_lo < 0).
+	var lo := INF
 	for p: Array in PARTS:
 		for c in [Vector2(p[0], p[2]), Vector2(p[1], p[2]), Vector2(p[0], p[3]), Vector2(p[1], p[3])]:
 			var w := to_world(c.x, c.y)
-			base = minf(base, v.h(w.x, w.y))
-	base -= 0.15
+			lo = minf(lo, v.h(w.x, w.y))
+	var dw := to_world(9.0, -1.0)
+	var base: float = v.h(dw.x, dw.y) - 0.2
+	var y_lo: float = minf(0.0, lo - base - 0.3)
 	var root := StaticBody3D.new()
 	root.name = "Kunnantalo"
 	root.transform = Transform3D(Basis(Vector3(AX.x, 0, AX.y), Vector3.UP, Vector3(AZ.x, 0, AZ.y)), Vector3(ORIGIN.x, base, ORIGIN.y))
@@ -56,7 +61,7 @@ static func build(v: Node3D) -> Dictionary:
 	roofs.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var polys: Array[PackedVector2Array] = []
 	for p: Array in PARTS:
-		_wall_box(walls, p[0], p[1], p[2], p[3], 0.0, p[4], p[6])
+		_wall_box(walls, p[0], p[1], p[2], p[3], y_lo, p[4], p[6])
 		if p[7] == "hip":
 			_hip_roof(roofs, p[0], p[1], p[2], p[3], p[4], p[5], 0.6)
 		elif p[7] == "gable_x":
@@ -72,18 +77,19 @@ static func build(v: Node3D) -> Dictionary:
 		polys.append(poly)
 	# Torni (keltainen, pieni harjakatto, tumma säleikkö) ja antennit.
 	# Kuvassa torni on kapea ja sen räystäs on korkean osan räystään tasolla (laserissa 16–17 m, 19 m antenneista).
-	_wall_box(walls, 23.2, 26.8, 12.7, 16.3, 0.0, 15.0, YEL)
-	_gable_roof_z(roofs, walls, 23.2, 26.8, 12.7, 16.3, 15.0, 16.2, 0.3, YEL)
-	var tc := B.box_shape(Vector3(3.6, 15.0, 3.6), Vector3(25.0, 7.5, 14.5))
+	# Paikka laserista (2022): huippu 149,9 m kohdassa x 26–28, joten torni x 25,2–28,8 (ennen 23,2–26,8).
+	_wall_box(walls, 25.2, 28.8, 12.7, 16.3, y_lo, 15.0, YEL)
+	_gable_roof_z(roofs, walls, 25.2, 28.8, 12.7, 16.3, 15.0, 16.2, 0.3, YEL)
+	var tc := B.box_shape(Vector3(3.6, 15.0, 3.6), Vector3(27.0, 7.5, 14.5))
 	root.add_child(tc)
-	B.mesh(root, B.boxm(Vector3(1.3, 0.9, 0.08)), Vector3(25.0, 13.8, 12.65), Color(0.15, 0.13, 0.12))
+	B.mesh(root, B.boxm(Vector3(1.3, 0.9, 0.08)), Vector3(27.0, 13.8, 12.65), Color(0.15, 0.13, 0.12))
 	for k in 4:
-		B.mesh(root, B.boxm(Vector3(1.2, 0.05, 0.1)), Vector3(25.0, 13.45 + k * 0.22, 12.6), YEL.darkened(0.2))
-	for ax: float in [24.0, 26.0]:
-		B.tube(root, Vector3(ax, 15.9, 14.5), Vector3(ax, 19.5 if ax < 25.0 else 18.4, 14.5), 0.04, Color(0.6, 0.6, 0.62))
-	B.tube(root, Vector3(23.2, 19.0, 14.5), Vector3(24.8, 19.0, 14.5), 0.02, Color(0.6, 0.6, 0.62))
-	B.tube(root, Vector3(23.4, 18.3, 14.5), Vector3(24.6, 18.3, 14.5), 0.02, Color(0.6, 0.6, 0.62))
-	B.tube(root, Vector3(25.4, 17.8, 14.5), Vector3(26.6, 17.8, 14.5), 0.02, Color(0.6, 0.6, 0.62))
+		B.mesh(root, B.boxm(Vector3(1.2, 0.05, 0.1)), Vector3(27.0, 13.45 + k * 0.22, 12.6), YEL.darkened(0.2))
+	for ax: float in [26.0, 28.0]:
+		B.tube(root, Vector3(ax, 15.9, 14.5), Vector3(ax, 19.5 if ax < 27.0 else 18.4, 14.5), 0.04, Color(0.6, 0.6, 0.62))
+	B.tube(root, Vector3(25.2, 19.0, 14.5), Vector3(26.8, 19.0, 14.5), 0.02, Color(0.6, 0.6, 0.62))
+	B.tube(root, Vector3(25.4, 18.3, 14.5), Vector3(26.6, 18.3, 14.5), 0.02, Color(0.6, 0.6, 0.62))
+	B.tube(root, Vector3(27.4, 17.8, 14.5), Vector3(28.6, 17.8, 14.5), 0.02, Color(0.6, 0.6, 0.62))
 	# Korkean osan tiilipiiput harjalla.
 	for pz in [18.0, 28.5]:
 		B.mesh(root, B.boxm(Vector3(0.8, 2.0, 1.1)), Vector3(8.5, 18.0, pz), Color(0.55, 0.2, 0.15))

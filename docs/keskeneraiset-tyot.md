@@ -35,7 +35,9 @@ osat on todennettu.
 
 **Ei vielä tehty:**
 - Neittävän kartan katot (ajettu vain `--kartta yksi`).
-- 90-luvun tila: myöhemmät talot pois ja puretut takaisin (laseria ei ole vuotta 2011 vanhempaa → muut lähteet).
+- 90-luvun tila: osittain tehty laservertailussa (`tools/kartta/vaala_laservertailu/`, 1996 maastokartta): 22 myöhempää taloa
+  pois (`vaala.gd MYOHEMMAT_IDS`, V-103). Puretut talot takaisin vielä tekemättä (V-105, V-83), lava V-104. Huom. patchia
+  sovellettaessa: `vaala.gd _build_buildings` laskee nyt lattian rinteessä ylimmän maan mukaan (`wall0`, `base`).
 - Laserkampanjat 2016 ja 2020 vertailuun.
 - Vanha linja-autoasema, legendaariset baarit ja grillit lähteineen (lista vs. `vaala.gd`).
 - Commonsin Vaala-kuvat kokonaan (luokassa 22 tiedostoa ja 5 alaluokkaa, koodissa noin 10 viittausta).

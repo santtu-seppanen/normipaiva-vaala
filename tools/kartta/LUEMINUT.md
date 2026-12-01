@@ -145,6 +145,10 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   `venv/bin/python tools/vaala_katot_varit.py --orto <kansio> --cache <välimuisti>` (ortokuva 2010, Vaalan vanhin
   värikuva Kapsissa (seuraava on 2025), lehdet R4334E ja R4333F `.../mara_v_25000_50/2010/R43/10m/1/<lehti>.jp2`,
   n. 160 Mt: katon väri `rc` [r, g, b], menetelmä `kajaani_katot.py`; 829 / 829 talolle).
+- **Laservertailu ja aikakausi** (`tools/kartta/vaala_laservertailu/`, ks. sen LUEMINUT): laser 2022 (Terratec Vaala,
+  Harvennettu: R4334E1, R4334E3, R4333F2, R4333F4) ja maastokartta 1996 (342310; georeferointi n. +5 / −8 m sivussa,
+  korjataan vertailussa). Tuloksesta: 22 vuoden 1996 jälkeen rakennettua taloa pois (`vaala.gd MYOHEMMAT_IDS`),
+  rinnetalojen lattia ylimmän maan mukaan, kunnantalon korkeus ja torni, yläasteen paikka (+5 / −8 m).
 - **Kiertotie** (OSM way 178199671) ei ole reitin OSM-otteessa: `venv/bin/python tools/vaala_kiertotie.py` lisää sen
   `assets/vaala/yksi/tie.json`:n sivuteihin (`_kadut`) ja ajaa `puut_teilta.py --yksi`:n. Aja uuden leivonnan jälkeen.
 - **Puut pois teiltä**: molemmat leivonnat ajavat lopuksi `tools/kartta/puut_teilta.py`:n, joka poistaa valmiista
