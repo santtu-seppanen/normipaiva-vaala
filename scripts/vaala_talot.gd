@@ -383,11 +383,11 @@ static func _alatalo(v: Node3D) -> Array:
 
 ## Pohja MML:n maastokartasta 1996 (lehti 342310 Vaala, "K"-merkintä; Paitulin georeferoitu kartta, 1,7 m/px):
 ## ristinmuotoinen koulu urheilukentän itäpuolella (keskipiste 8060 / −6183; tänään leikkipaikka OSM 1009304912).
-## Kehys maailman suuntainen: u = x − 8020 (itään), v = z + 6215 (etelään). Päärakennus u 36,5–53,5, v 5–59,
+## Kehys maailman suuntainen: u = x − 8025 (itään), v = z + 6223 (etelään). Päärakennus u 36,5–53,5, v 5–59,
 ## poikkisiipi u 6–66, v 33,5–44,5, itäsiipi u 52,5–67,5, v 15–25. Korkeudet ja julkisivu käyttäjän kuvasta (kaksi
 ## kerrosta, tasakatto, porrashuone kelloineen); julkisivu länteen Koulutielle.
 static func _ylaaste(v: Node3D) -> Array:
-	var o := Vector2(8020.0, -6215.0)
+	var o := Vector2(8025.0, -6223.0)  # 1996 kartan siirto +5/-8 m (laservertailu 2026-12) huomioitu
 	var ax := Vector2(1.0, 0.0)
 	var parts := [[36.5, 53.5, 5.0, 59.0], [6.0, 66.0, 33.5, 44.5], [52.5, 67.5, 15.0, 25.0]]
 	var corners: Array = []

@@ -138,6 +138,10 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   Välimuisti (n. 550 Mt: korkeusmallilehdet, 9 laserlehteä, maastotietokanta, VMI) haetaan ajossa itsestään
   Kapsista, Funetista ja Luken palvelusta. OSM-pisteet, joita reitti.json ei sisällä (apteekki, laiturit, aseman laituri),
   ovat `vaala_yksi.py`:ssä lat/lon-vakioina OSM-tunnisteineen. Uusi lähtö: aja bake uudelleen (`vaala_yksi.py` ei ole toistettava).
+- **Laservertailu ja aikakausi** (`tools/kartta/vaala_laservertailu/`, ks. sen LUEMINUT): laser 2022 (Terratec Vaala,
+  Harvennettu: R4334E1, R4334E3, R4333F2, R4333F4) ja maastokartta 1996 (342310; georeferointi n. +5 / −8 m sivussa,
+  korjataan vertailussa). Tuloksesta: 22 vuoden 1996 jälkeen rakennettua taloa pois (`vaala.gd MYOHEMMAT_IDS`),
+  rinnetalojen lattia ylimmän maan mukaan, kunnantalon korkeus ja torni, yläasteen paikka (+5 / −8 m).
 - **Kiertotie** (OSM way 178199671) ei ole reitin OSM-otteessa: `venv/bin/python tools/vaala_kiertotie.py` lisää sen
   `assets/vaala/yksi/tie.json`:n sivuteihin (`_kadut`) ja ajaa `puut_teilta.py --yksi`:n. Aja uuden leivonnan jälkeen.
 - **Puut pois teiltä**: molemmat leivonnat ajavat lopuksi `tools/kartta/puut_teilta.py`:n, joka poistaa valmiista
