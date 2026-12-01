@@ -3,7 +3,7 @@ extends RefCounted
 ## matala talo, loiva peltiharjakatto (laser 2022: räystäs n. 3 m, harja 3,4–5,8 m), pystylaudoitus, leveä tummanpunainen
 ## räystäslauta ja ikkunanpuitteet; kadun puolella autokatos talon kulmassa (päädyssä ohut lautaseinä, sivuseinässä
 ## tiiliosa ja ovet), ikkunat ja ulko-ovi pienessä syvennyksessä, katolla kaksi mustaa peltipiippua. Kaikkien kadun talojen laser on samanlainen (matala katto); värit muissa kuin
-## numerossa 3 ovat arvio (docs/avoimet-viat.md V-92).
+## numerossa 3 ovat arvio (docs/avoimet-viat.md V-96).
 ## Paikallinen kehys talokohtaisesti: X = pohjan pitkä sivu, -Z = julkisivu lähimmälle tielle, y = 0 maassa.
 
 const B := preload("res://scripts/build.gd")
