@@ -119,6 +119,19 @@ if [[ $kuvia -eq 0 ]]; then
 		ulos="$ukansio"
 	fi
 fi
+# Testille annettu tulostekansio (esim. scratchpad): lasketaan sen tuoreet kuvat (V-35).
+if [[ $kuvia -eq 0 ]]; then
+	for a in "$@"; do
+		if [[ -d "$a" ]]; then
+			n=$(find "$a" -name "*.png" -mmin -30 | wc -l)
+			if [[ $n -gt 0 ]]; then
+				kuvia=$n
+				ulos="$a"
+				break
+			fi
+		fi
+	done
+fi
 puuttuu_video=0
 if [[ $video == 1 ]]; then
 	# .avi on syntynyt ja järkevän kokoinen (yli 1 Mt)

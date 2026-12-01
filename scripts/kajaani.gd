@@ -305,7 +305,7 @@ const FACADE_SIGNS := {
 	-7: [{"text": "PEKKA HEIKKINEN & KUMPP.", "bg": Color(0.84, 0.82, 0.77), "fg": Color(0.2, 0.15, 0.12), "katu": "Välikatu", "y": 3.75,
 		"koko": 0.5, "font": 90}],
 	# Domino kellarissa: kyltti kellarin oven yllä Kauppakadun puolella (oven paikka arvio).
-	-30: [{"text": "DOMINO", "bg": Color(0.08, 0.08, 0.1), "fg": Color(0.98, 0.85, 0.35), "katu": "Kauppakatu", "x": 6.0, "y": 2.9,
+	-30: [{"text": "DOMINO", "bg": Color(0.08, 0.08, 0.1), "fg": Color(0.98, 0.85, 0.35), "katu": "Kauppakatu", "x": 6.0, "y": 3.4,  # ikkunarivin yläpuolella (V-94)
 		"koko": 0.5, "font": 100}],
 	# 90-luvun pohjat 2026: kyltit 1989 kuvien mukaan (paikat kuvista, x kaakosta luoteeseen kasvaa).
 	# Suutari-talo (kuva Suutari 1989): VAPO-pystykyltti yläkerrassa kaakkoispäässä, Matto-Pekan kiekko ja grilli,
@@ -6825,6 +6825,9 @@ func _build_statues() -> void:
 	p = _poi("Jääkärimuistomerkki")
 	if p != Vector2.INF:
 		var b := _monument_root(p)
+		# Katsojan puoli (+Z) on auki: laserpuu muistomerkin edessä peitti sen (V-32, kuva jaakari_lahi).
+		var jfront: Vector2 = (nearest_street(p, false)[0] as Vector2) - p
+		_tree_clear_spots.append([p + (jfront.normalized() if jfront.length() > 0.5 else Vector2(0, 1)) * 5.0, 5.0])
 		var grey := Color(0.46, 0.47, 0.48)
 		# Jalusta: etureuna viistetty (kaksi laatikkoa), 0,55 m.
 		B.mesh(b, B.boxm(Vector3(3.7, 0.3, 1.9)), Vector3(0, 0.15, 0), grey.darkened(0.1))
