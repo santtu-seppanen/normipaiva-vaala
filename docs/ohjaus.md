@@ -80,6 +80,7 @@ asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (oh
 | W / S, 1–0 | roolin tai komennon valinta (numerot suoraan) / suuntaajana korotusruuvi |
 | A / D | johtajana valitun luvun muutos: panos ±1, sivuttaissuunnan loppuosa ±10, koro ±10; suuntaajana suuntaruuvi |
 | J / K | johtajana sivuttaissuunnan satojen osa ±1 (12-20 → 13-20); suuntaajana kallistus (sivulibelli) |
+| Hiiri (suuntaaja) | 1 vedä suuntaimen nuppeja (SATOJA, TARKKA, KORO) ympyrää, kunnes luvut ovat käskyn mukaiset; 2 vedä sivu- ja korokampea ympyrää (60 piirua / kierros), kunnes ristikko ja apukeppi ovat laatan keskustasta yhtä kaukana; 3 kuplat; VALMIS-painike. Rulla nupin tai kammen päällä hienosäätää, Shift hidastaa |
 | Shift | tarkka säätö (±1, ruuvit hitaasti) |
 | Välilyönti pohjassa | kiikari (johtaja) |
 | Esc | ohita sarjan cutscene; muulloin lopeta kesken (ei palkintoa) |
@@ -132,4 +133,4 @@ säilyy.
 
 ## Huijauskoodit
 
-Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin pihaan seuraavaan aamuun, `rahaa` antaa 20 €, `sota` käynnistää kranaatinheittimen kertausharjoituksen heti (ei kello-, päivä- eikä humalarajaa; testi `scene sotakoodi`).
+Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin pihaan seuraavaan aamuun, `rahaa` antaa 20 €, `sota` käynnistää kranaatinheittimen kertausharjoituksen heti (myös mökin sisältä; ei kello-, päivä- eikä humalarajaa; testi `scene sotakoodi`).

@@ -75,6 +75,14 @@ func _game() -> CanvasLayer:
 
 func run() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
+	if "--krh=hiiri" in OS.get_cmdline_user_args():  # pikaosa: vain hiirellä suuntaaminen
+		main.tilat.values["humala"] = 0.0
+		main.state = "ulkona"
+		main.day = 2
+		main.clock_min = 9.0 * 60.0
+		await _suuntaaja_hiiri()
+		print("KRH yhteensä vikoja: ", vikoja, "  kuvat: ", ProjectSettings.globalize_path(out))
+		return
 	if "--krh=asennot" in OS.get_cmdline_user_args():
 		await _asennot()  # pikaosa: vain asennot ja kuvat
 		print("KRH yhteensä vikoja: ", vikoja, "  kuvat: ", ProjectSettings.globalize_path(out))
@@ -99,6 +107,9 @@ func run() -> void:
 	main.day = 2
 	main.clock_min = 9.0 * 60.0
 	await _suuntaaja()
+	main.day = 4  # torstai (ke on osumalaskennan päivä)
+	main.clock_min = 9.0 * 60.0
+	await _suuntaaja_hiiri()
 	await _osumalaskenta()
 	await _rikkeet()
 	await _esc()
@@ -445,6 +456,8 @@ func _suuntaaja() -> void:
 		if early:
 			early_done = true
 			await _snap("23_hajonta_libelli")
+		if early:
+			g.tilt = 4.0  # sivulibelli asettuu itsekseen: aseta vinoon juuri ennen VALMIS-painallusta
 		var n_before: int = g._layings.size()
 		g.report_ready()
 		_ok(g._layings.size() == n_before + 1, "VALMIS kirjautui (suuntaus %d)" % lays)
@@ -711,3 +724,102 @@ func _kadet(g: CanvasLayer) -> void:
 			print("KRANAATTI %s luut akselista (m @ pituus): %s" % [key, ", ".join(rows)])
 		if reach > 0.03 or aim > 30.0 or bend > 40.0:
 			_vika("käsi %s: ei ylety tai ranne väännetty (%.3f m, %.0f°, taite %.0f°)" % [key, reach, aim, bend])
+
+
+# --- 3b Suuntaaja hiirellä --------------------------------------------------------------------------------------
+## Ampuma-arvot nuppeihin, kammet ympyräliikkeellä (ui_press/ui_motion/ui_release kuten hiiri), kuplat ja VALMIS-painike.
+
+## Vetää kohdetta id kulman deg_total (asteina, + = myötäpäivään) verran 6 asteen askelin kuin hiirellä ympyrää.
+func _drag_arc(g: CanvasLayer, id: String, deg_total: float) -> void:
+	var c := Vector2.ZERO
+	var r := 20.0
+	for q: Array in g._ctl:
+		if q[0] == id:
+			c = q[1]
+			r = q[2]
+	var rad := r * 0.8
+	g.ui_press(c + Vector2(rad, 0))
+	var steps := int(ceilf(absf(deg_total) / 6.0))
+	for i in range(1, steps + 1):
+		var a := deg_to_rad(deg_total * float(i) / float(steps))
+		g.ui_motion(c + Vector2(cos(a), sin(a)) * rad)
+	g.ui_release()
+	await _frames(2)
+
+
+func _suuntaaja_hiiri() -> void:
+	_ok(main._start_kranaatinheitin(), "hiiritesti: harjoitus alkaa")
+	var g := _game()
+	g.auto = true
+	g.manual_dial = true
+	g.rng.seed = 4242
+	g.force_misread = 0
+	g.advance()
+	g.advance()
+	g.advance()
+	g.choose("suuntaaja")
+	await _until(func() -> bool: return g._parts_shown >= 5, 8.0)
+	g.toggle_muffs()
+	g.advance()
+	await _wait(0.5)
+	g.advance()
+	Engine.time_scale = 3.0
+	while g.phase != "suuntaus":
+		if not await _until(func() -> bool: return g.phase == "suuntaus" or not g._pending.is_empty(), 60.0):
+			_vika("hiiritesti: jumissa vaiheessa %s" % g.phase)
+			Engine.time_scale = 1.0
+			return
+		if g.phase == "suuntaus":
+			break
+		await _wait(0.4)
+		g.repeat()
+	Engine.time_scale = 1.0
+	g._view.queue_redraw()
+	await _frames(4)
+	_ok(g._ctl.size() == 5, "hiirikohteita 5 (kolme nuppia, kaksi kampea): %d" % g._ctl.size())
+	_ok(g._btn_valmis.size.x > 10.0, "VALMIS-painike piirretty")
+	_ok(absf(g.dial_s - g.ordered_s) > 5.0, "suuntaimen asteikko ei vielä käskyn mukainen (%s, käsky %s)" % [G.suunta_text(g.dial_s), G.suunta_text(g.ordered_s)])
+	await _snap("27_hiiri_alku")
+	# 1 Ampuma-arvot: satojen nuppi (30° / sata), loppuosa (3,6° / piiru), koro (3,6° / piiru).
+	var dh: float = floorf(g.ordered_s / 100.0) - floorf(g.dial_s / 100.0)
+	if dh != 0.0:
+		await _drag_arc(g, "d_satoja", dh * 30.0 + signf(dh) * 3.0)  # + vähän yli: kokonaisluku tulee, kun 30° on ylitetty
+	var dt: float = fposmod(g.ordered_s, 100.0) - fposmod(g.dial_s, 100.0)
+	await _drag_arc(g, "d_tarkka", dt * 3.6)
+	await _drag_arc(g, "d_koro", (g.ordered_e - g.dial_e) * 3.6)
+	_ok(absf(g.dial_s - g.ordered_s) < 1.01 and absf(g.dial_e - g.ordered_e) < 1.01,
+		"nupit vedetty käskyyn: suunta %s (käsky %s), koro %d (käsky %d)" % [G.suunta_text(g.dial_s), G.suunta_text(g.ordered_s), int(g.dial_e), int(g.ordered_e)])
+	g.dial_s = g.ordered_s  # pyöristysvirheet pois, jotta jatko mittaa vain kampia
+	g.dial_e = g.ordered_e
+	# Rulla nupin päällä: yksi piiru.
+	var cr: Vector2 = Vector2.ZERO
+	for q: Array in g._ctl:
+		if q[0] == "d_tarkka":
+			cr = q[1]
+	var before: float = g.dial_s
+	g.ui_wheel(cr, 1)
+	_ok(absf(g.dial_s - before - 1.0) < 0.01, "rulla nupin päällä: +1 piiru")
+	g.ui_wheel(cr, -1)
+	# 2 Kammet: sivukampi suuntaa ristikon ja apukepin symmetriaan, korokampi tuo koron (60 piirua / kierros).
+	var s0: float = g.tube_s
+	await _drag_arc(g, "k_sivu", (g.dial_s - g.tube_s) / G.CRANK_MIL * 360.0)
+	_ok(absf(g.tube_s - g.dial_s) < 0.8 and g.tube_s > s0, "sivukampi: putki %s suuntaimen luvussa %s" % [G.suunta_text(g.tube_s), G.suunta_text(g.dial_s)])
+	await _drag_arc(g, "k_koro", (g.dial_e - g.tube_e) / G.CRANK_MIL * 360.0)
+	_ok(absf(g.tube_e - g.dial_e) < 0.8, "korokampi: koro %.1f suuntaimen luvussa %d" % [g.tube_e, int(g.dial_e)])
+	var pic: Dictionary = g.sight_picture()
+	_ok(absf(pic.asym) < 1.0 and pic.acc > 95.0, "kollimaattori symmetrinen kammilla: epäsymmetria %.1f, tarkkuus %.0f %%" % [pic.asym, pic.acc])
+	var want_a: float = (g.tube_s - G.BASE_S) * TAU / G.CRANK_MIL
+	_ok(absf(g._crank_a.x - want_a) < 0.05, "3D-heittimen kampi pyörii hiiren kampin mukana (%.2f rad, odotettu %.2f)" % [g._crank_a.x, want_a])
+	await _wait(1.0)  # sivulibelli asettuu itsekseen
+	_ok(absf(g.tilt) < 2.5, "sivulibelli asettunut (%.1f)" % g.tilt)
+	g._view.queue_redraw()
+	await _snap("27b_hiiri_kammet")
+	# VALMIS painikkeella.
+	var n0: int = g._layings.size()
+	g.ui_press(g._btn_valmis.get_center())
+	_ok(g._layings.size() == n0 + 1 and g._layings[-1].pts > 85.0, "VALMIS-painike: pisteet %.0f" % (g._layings[-1].pts if not g._layings.is_empty() else -1.0))
+	await _until(func() -> bool: return g.phase == "cutscene", 30.0)
+	g.skip_cutscene()
+	await _wait(0.5)
+	g._finish(true)
+	await _wait(0.5)

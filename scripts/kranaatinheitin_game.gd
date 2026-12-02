@@ -161,6 +161,17 @@ var tube_e := 1100.0
 var tilt := 6.0
 var sight_e := 1100.0  # suuntaimeen asetettu korotus (korotuslibelli keskellä, kun putki on tässä)
 var _crank_a := Vector2.ZERO  # käsipyörien kulmat (suunta, korotus)
+## Suuntaaja hiirellä: ampuma-arvot pyöritetään suuntaimen nuppeihin (dial_s, dial_e), suuntain suunnataan laattaan ja
+## apukeppiin sivukammella (suuntaruuvi) ja korotus tuodaan korokammella (korotusruuvi); kuplat viimeiseksi.
+const CRANK_MIL := 60.0  # piirua käsipyörän kierroksella (Shift: kuudesosa)
+var dial_s := BASE_S  # suuntaimeen asetettu sivuttaissuunta (piirua)
+var dial_e := 1100.0  # suuntaimeen asetettu koro
+var manual_dial := false  # testi: dial_s ja dial_e eivät seuraa käskyä automaattisesti (auto-tilassa)
+var _ctl: Array = []  # hiirikohteet viimeksi piirretyssä ruudussa: [id, keskipiste, säde]
+var _btn_valmis := Rect2()
+var _drag := ""
+var _drag_ang := 0.0
+var _drag_acc := 0.0
 
 # Maali ja komento.
 var target_i := 0
@@ -731,7 +742,8 @@ func _place_keppi(q: float) -> void:
 ## laatta L = q - e ja apukeppi A = 2q - e, kun e = putken suunta - käsky; ehto risti - L = L - A pätee vain, kun e = 0.
 func scope_yaw() -> float:
 	var psi_c := LAATTA_YAW + _q * MIL  # 2 * aL - aA
-	return psi_c - (tube_s - ordered_s) * MIL
+	var ref := dial_s if role == "suuntaaja" else ordered_s  # suuntaaja: suuntaimen oma asteikkoluku
+	return psi_c - (tube_s - ref) * MIL
 
 
 ## Kollimaattorin kuva (piirua): risti–laatta, laatta–keppi (näkyvät etäisyydet) ja tarkkuus 0–100 % niiden erosta.
@@ -1202,6 +1214,114 @@ func _read_input(delta: float) -> void:
 					report_ready()
 
 
+## Hiiri (suuntaaja, suuntausvaihe): nuppeja ja kampeja pyöritetään vetämällä ympyrää, hiiren rulla hienosäätää nuppia,
+## VALMIS-painike. Kohteet (_ctl) piirretään _draw_gauges:ssa; testi kutsuu ui_press/ui_motion/ui_release suoraan.
+func _input(ev: InputEvent) -> void:
+	if auto or _done or role != "suuntaaja" or phase != "suuntaus":
+		return
+	if ev is InputEventMouseButton:
+		var mb := ev as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				ui_press(mb.position)
+			else:
+				ui_release()
+		elif mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			ui_wheel(mb.position, 1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+	elif ev is InputEventMouseMotion and _drag != "":
+		ui_motion((ev as InputEventMouseMotion).position)
+
+
+func ui_hit(pos: Vector2) -> String:
+	if _btn_valmis.has_point(pos):
+		return "valmis"
+	var best := ""
+	var bd := INF
+	for c: Array in _ctl:
+		var d := pos.distance_to(c[1])
+		if d <= float(c[2]) * 1.35 and d < bd:
+			bd = d
+			best = c[0]
+	return best
+
+
+func ui_press(pos: Vector2) -> void:
+	var id := ui_hit(pos)
+	if id == "valmis":
+		report_ready()
+		return
+	if id == "":
+		return
+	var c := Vector2.ZERO
+	for q: Array in _ctl:
+		if q[0] == id:
+			c = q[1]
+	_drag = id
+	_drag_ang = (pos - c).angle()
+	_drag_acc = 0.0
+
+
+func ui_release() -> void:
+	_drag = ""
+
+
+func ui_motion(pos: Vector2) -> void:
+	if _drag == "":
+		return
+	var c := Vector2.ZERO
+	for q: Array in _ctl:
+		if q[0] == _drag:
+			c = q[1]
+	var a := (pos - c).angle()
+	var da := wrapf(a - _drag_ang, -PI, PI)
+	_drag_ang = a
+	var fine := 1.0 / 6.0 if Input.is_key_pressed(KEY_SHIFT) else 1.0
+	match _drag:
+		"k_sivu":
+			turn_screws(da / TAU * CRANK_MIL * fine, 0.0, 0.0)
+		"k_koro":
+			turn_screws(0.0, da / TAU * CRANK_MIL * fine, 0.0)
+		"d_satoja":
+			_drag_acc += da / (TAU / 12.0)
+			var n := int(_drag_acc)
+			_drag_acc -= n
+			_set_dial_s(dial_s + n * 100.0)
+		"d_tarkka":
+			_drag_acc += da / TAU * 100.0 * fine
+			var n2 := int(_drag_acc)
+			_drag_acc -= n2
+			_set_dial_s(dial_s + n2)
+		"d_koro":
+			_drag_acc += da / TAU * 100.0 * fine
+			var n3 := int(_drag_acc)
+			_drag_acc -= n3
+			dial_e = clampf(dial_e + n3, E_MIN, E_MAX)
+
+
+## Rulla nupin päällä: satoja ±1, tarkka ja koro ±1 (Shift ±10).
+func ui_wheel(pos: Vector2, dir: int) -> void:
+	var id := ui_hit(pos)
+	var step := 10.0 if Input.is_key_pressed(KEY_SHIFT) else 1.0
+	match id:
+		"d_satoja":
+			_set_dial_s(dial_s + dir * 100.0)
+		"d_tarkka":
+			_set_dial_s(dial_s + dir * step)
+		"d_koro":
+			dial_e = clampf(dial_e + dir * step, E_MIN, E_MAX)
+		"k_sivu":
+			turn_screws(dir * 2.0 * (0.17 if step == 1.0 else 1.0), 0.0, 0.0)
+		"k_koro":
+			turn_screws(0.0, dir * 2.0 * (0.17 if step == 1.0 else 1.0), 0.0)
+
+
+## Suuntaimen asteikko: satojen osa (esim. 31) ja loppuosa (00–99) ovat omat nuppinsa; loppuosan ylitys ei vaihda satoja.
+func _set_dial_s(v: float) -> void:
+	var hundreds := floorf(clampf(v, 2500.0, 3499.0) / 100.0)
+	var tail := fposmod(v, 100.0)
+	dial_s = clampf(hundreds * 100.0 + tail, 2500.0, 3499.0)
+
+
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if auto or _done or not (ev is InputEventKey) or not ev.pressed or ev.echo:
 		return
@@ -1519,6 +1639,13 @@ func _start_lay(delay: float) -> void:
 
 
 func _step_world(delta: float) -> void:
+	if role == "suuntaaja":
+		if auto and not manual_dial:
+			dial_s = ordered_s
+			dial_e = ordered_e
+		sight_e = dial_e  # korotuslibelli on keskellä, kun putki on suuntaimeen asetetulla korolla
+		if phase == "suuntaus" and _drag != "k_sivu":
+			tilt *= exp(-2.0 * delta)  # heitin asettuu itsekseen (puoliintuu alle 0,4 s): kuplista ei tehdä numeroa
 	if phase in ["kasky", "suuntaus", "ammunta", "havainto"]:
 		_tt += delta
 	if _laying and role == "johtaja":
@@ -1529,7 +1656,7 @@ func _step_world(delta: float) -> void:
 		tube_s = lerpf(_lay_from.x, _lay_to.x, e)
 		tube_e = lerpf(_lay_from.y, _lay_to.y, e)
 		tilt = lerpf(_lay_from.z, _lay_to.z, e)
-		_crank_a += Vector2(tube_s - prev.x, tube_e - prev.y) * 0.25
+		_crank_a += Vector2(tube_s - prev.x, tube_e - prev.y) * (TAU / CRANK_MIL)
 		if k >= 1.0:
 			_laying = false
 			_valmis = true
@@ -1662,8 +1789,6 @@ func repeat() -> void:
 	var p: Array = _pending
 	_pending = []
 	_say("suuntaaja", p[1].replace("!", "") + "!", 2.6)
-	if p[0] == "korotus":
-		sight_e = ordered_e
 	if p[0] == "laukaisu" or _queue.is_empty():
 		phase = "suuntaus"
 		_lay_clock = 0.0
@@ -1679,8 +1804,8 @@ func repeat() -> void:
 func turn_screws(ds: float, de: float, dt: float) -> void:
 	tube_s = clampf(tube_s + ds, 2500.0, 3500.0)
 	tube_e = clampf(tube_e + de, E_MIN, E_MAX)
-	tilt = clampf(tilt + dt + ds * 0.06, -12.0, 12.0)
-	_crank_a += Vector2(ds, de) * 0.25
+	tilt = clampf(tilt + dt + ds * 0.03, -12.0, 12.0)
+	_crank_a += Vector2(ds, de) * (TAU / CRANK_MIL)
 	if (absf(ds) + absf(de) + absf(dt)) > 0.0 and fmod(_t, 0.18) < get_process_delta_time():
 		Sfx.play("rattle", -16.0, 1.6)
 
@@ -1696,9 +1821,9 @@ func report_ready() -> void:
 	var pic := sight_picture()
 	_acc_now = pic.acc
 	var ds := tube_s - ordered_s  # = kollimaattorikuvan epäsymmetria (sight_picture asym)
-	var de := tube_e - sight_e
-	var pts := 100.0 - 6.0 * absf(ds) - 6.0 * absf(de) - 8.0 * absf(tilt) - maxf(0.0, _lay_clock - TARGETS[target_i].lay) * 2.0 - _lay_pen
-	var early := absf(ds) > 2.0 or absf(de) > 2.0 or absf(tilt) > 1.5
+	var de := tube_e - ordered_e  # todellinen virhe käskyyn: myös väärin asetettu nuppi tuo virhettä
+	var pts := 100.0 - 6.0 * absf(ds) - 6.0 * absf(de) - 4.0 * absf(tilt) - maxf(0.0, _lay_clock - TARGETS[target_i].lay) * 2.0 - _lay_pen
+	var early := absf(ds) > 2.0 or absf(de) > 2.0 or absf(tilt) > 2.5
 	_spread = 3.0 if early else 1.0
 	if early:
 		pts -= 10.0
@@ -2330,8 +2455,7 @@ func _update_hint() -> void:
 			else:
 				t = "%s toista komento   %s   %s" % [Settings.cap("interact"), muff, quit]
 		"suuntaus":
-			t = "%s suuntaruuvi   %s korotusruuvi   %s kallistus   %s hienosäätö   %s VALMIS   %s" % [Settings.pair("left", "right"),
-				Settings.pair("back", "forward"), Settings.pair("punch", "kick"), Settings.cap("sprint"), Settings.cap("interact"), quit]
+			t = "hiiri: vedä nuppeja ja kampeja ympyrää (rulla: hienosäätö)   %s hidas   %s VALMIS   %s" % [Settings.cap("sprint"), Settings.cap("interact"), quit]
 		"cutscene":
 			t = "%s / Esc ohita" % Settings.cap("interact")
 		"tulos", "rike":
@@ -2580,15 +2704,15 @@ func _draw_menu(s: Vector2, k: float) -> void:
 ## kahden etäisyyden palkit ja tarkkuus), suunnan asteikko turvakulman rajoineen, korotus- ja sivulibelli ja aikapalkki.
 func _draw_gauges(s: Vector2, k: float) -> void:
 	var font := ThemeDB.fallback_font
-	var r := Rect2(s.x - 340 * k, 10 * k, 330 * k, 640 * k)
+	var r := Rect2(s.x - 340 * k, 8 * k, 330 * k, 648 * k)
 	MG.box(_view, r, Color(0.07, 0.08, 0.06, 0.88), int(10 * k), int(4 * k), Color(0.8, 0.75, 0.45), 2)
 	var x0 := r.position.x + 14 * k
 	# Kollimaattorinäkymä: 3D-kuva suuntaimesta laattaan, pyöreä rajaus, hiusristikko keskellä.
-	var c := Vector2(r.position.x + r.size.x * 0.5, r.position.y + 188 * k)
-	var rad := 108 * k
+	var c := Vector2(r.position.x + r.size.x * 0.5, r.position.y + 150 * k)
+	var rad := 80 * k
 	var pic := sight_picture()
 	_view.draw_texture_rect(_scope_vp.get_texture(), Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2.0), false)
-	var ring := 40 * k
+	var ring := 30 * k
 	_view.draw_arc(c, rad + ring * 0.5 - 1.0, 0, TAU, 64, Color(0.07, 0.08, 0.06), ring + 2.0)  # kulmat pois
 	_view.draw_arc(c, rad, 0, TAU, 64, Color(0.02, 0.02, 0.02), 5.0 * k)
 	var hair := Color(0.1, 0.95, 0.3, 0.95)
@@ -2612,48 +2736,95 @@ func _draw_gauges(s: Vector2, k: float) -> void:
 	_view.draw_string(font, Vector2(x0, r.position.y + 24 * k), "KÄSKY  suunta %s   koro %d" % [suunta_text(ordered_s), int(ordered_e)], HORIZONTAL_ALIGNMENT_LEFT, -1, int(16 * k), Color(1.0, 0.85, 0.45))
 	_view.draw_string(font, Vector2(x0, r.position.y + 44 * k), suunta_words(ordered_s), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28 * k, int(14 * k), Color(0.85, 0.9, 0.7))
 	_view.draw_string(font, Vector2(x0, r.position.y + 62 * k), koro_words(ordered_e), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28 * k, int(14 * k), Color(0.85, 0.9, 0.7))
-	# Symmetria: risti–laatta ja laatta–apukeppi palkkeina samassa mittakaavassa; tarkkuus.
-	var y := r.position.y + 312 * k
-	var acc: float = pic.acc
-	var good := absf(pic.asym) <= 2.0
-	_view.draw_string(font, Vector2(x0, y), "Risti – laatan keskusta: %.1f   laatta – apukeppi: %.1f" % [absf(pic.c_l), absf(pic.l_a)], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), Color(0.92, 0.92, 0.86))
+	_ctl.clear()
 	var bw := r.size.x - 28 * k
-	var sc := bw / 80.0
-	for row in 2:
-		var v: float = absf(pic.c_l) if row == 0 else absf(pic.l_a)
-		var br := Rect2(x0, y + (8 + row * 16) * k, bw, 11 * k)
-		_view.draw_rect(br, Color(0.2, 0.2, 0.18))
-		_view.draw_rect(Rect2(br.position, Vector2(minf(bw, v * sc), br.size.y)), Color(0.3, 0.9, 0.4) if row == 0 else Color(0.9, 0.3, 0.25))
+	var good := absf(pic.asym) <= 2.0
+	var acc: float = pic.acc
 	var acc_col := Color(0.4, 1.0, 0.5) if good else (Color(1.0, 0.85, 0.4) if acc > 50.0 else Color(1.0, 0.45, 0.35))
-	_view.draw_string(font, Vector2(x0, y + 58 * k), "TARKKUUS %d %%" % int(acc), HORIZONTAL_ALIGNMENT_LEFT, -1, int(20 * k), acc_col)
-	# Suunnan asteikko 26-00 … 34-00, turvakulman ulkopuoli punaisella (karkea: tarkka suunta kollimaattorilla).
-	var sr := Rect2(x0, r.position.y + 400 * k, bw, 16 * k)
-	var lo := 2600.0
-	var hi := 3400.0
-	_view.draw_rect(sr, Color(0.85, 0.85, 0.8))
-	var xa := sr.position.x + (SECTOR.x - lo) / (hi - lo) * sr.size.x
-	var xb := sr.position.x + (SECTOR.y - lo) / (hi - lo) * sr.size.x
-	_view.draw_rect(Rect2(sr.position, Vector2(xa - sr.position.x, sr.size.y)), Color(0.85, 0.12, 0.1))
-	_view.draw_rect(Rect2(Vector2(xb, sr.position.y), Vector2(sr.end.x - xb, sr.size.y)), Color(0.85, 0.12, 0.1))
-	for v in range(2600, 3401, 100):
-		var x := sr.position.x + (v - lo) / (hi - lo) * sr.size.x
-		_view.draw_line(Vector2(x, sr.position.y), Vector2(x, sr.end.y), Color(0.1, 0.1, 0.1), 1.0)
-	var xo := sr.position.x + clampf((ordered_s - lo) / (hi - lo), 0, 1) * sr.size.x
-	var xt := sr.position.x + clampf((tube_s - lo) / (hi - lo), 0, 1) * sr.size.x
-	_view.draw_colored_polygon(PackedVector2Array([Vector2(xo, sr.position.y), Vector2(xo - 6 * k, sr.position.y - 9 * k), Vector2(xo + 6 * k, sr.position.y - 9 * k)]), Color(1.0, 0.85, 0.3))
-	_view.draw_line(Vector2(xt, sr.position.y - 3 * k), Vector2(xt, sr.end.y + 3 * k), Color(0.05, 0.3, 0.05), 3.0)
-	_view.draw_string(font, Vector2(sr.position.x, sr.end.y + 16 * k), "asteikko 26-00 … 34-00, turvakulma %s – %s" % [suunta_text(SECTOR.x), suunta_text(SECTOR.y)], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), Color(1.0, 0.6, 0.5))
-	# Libellit.
-	_draw_vial(Rect2(x0, r.position.y + 446 * k, bw, 44 * k), clampf((tube_e - sight_e) / 12.0, -1, 1),
-		"KOROTUSLIBELLI  koro %d (%+.1f)" % [int(roundf(tube_e)), tube_e - sight_e], k)
-	_draw_vial(Rect2(x0, r.position.y + 512 * k, bw, 44 * k), clampf(tilt / 8.0, -1, 1), "SIVULIBELLI  kallistus %+.1f" % tilt, k)
-	# Aikapalkki.
+	var y := r.position.y + 246 * k
+	_view.draw_string(font, Vector2(x0, y), "Risti–laatta %.1f   laatta–apukeppi %.1f" % [absf(pic.c_l), absf(pic.l_a)], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), Color(0.92, 0.92, 0.86))
+	_view.draw_string(font, Vector2(x0, y + 22 * k), "TARKKUUS %d %%" % int(acc), HORIZONTAL_ALIGNMENT_LEFT, -1, int(18 * k), acc_col)
+	var gb := Rect2(x0 + 150 * k, y + 8 * k, bw - 150 * k, 12 * k)  # symmetriapalkki: keskellä tasan, reunalla ±20 piirua
+	_view.draw_rect(gb, Color(0.2, 0.2, 0.18))
+	_view.draw_rect(Rect2(gb.position.x + gb.size.x * 0.5 - 2 * k, gb.position.y, 4 * k, gb.size.y), Color(0.3, 0.9, 0.4, 0.8))
+	var mx := gb.position.x + gb.size.x * (0.5 + clampf(pic.asym / 40.0, -0.5, 0.5))
+	_view.draw_rect(Rect2(mx - 3 * k, gb.position.y - 2 * k, 6 * k, gb.size.y + 4 * k), Color(1.0, 0.85, 0.3) if not good else Color(0.4, 1.0, 0.5))
+	var hint_col := Color(1.0, 0.85, 0.45)
+	# 1. Ampuma-arvot suuntaimelle: kolme nuppia (sivuttaissuunnan satojen osa ja loppuosa, koro).
+	var y1 := r.position.y + 302 * k
+	_view.draw_string(font, Vector2(x0, y1), "1  AMPUMA-ARVOT SUUNTAIMELLE", HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), hint_col)
+	var kc := y1 + 44 * k
+	var want := [int(ordered_s) / 100, int(ordered_s) % 100, int(ordered_e)]
+	var have := [int(dial_s) / 100, int(dial_s) % 100, int(roundf(dial_e))]
+	var names := ["SATOJA", "TARKKA", "KORO"]
+	var ids := ["d_satoja", "d_tarkka", "d_koro"]
+	var angs := [float(have[0]) / 12.0 * TAU, float(have[1]) / 100.0 * TAU, float(have[2]) / 100.0 * TAU]
+	for i in 3:
+		var cx := x0 + bw * (0.17 + 0.33 * i)
+		var ok: bool = want[i] == have[i]
+		_draw_knob(Vector2(cx, kc), 22 * k, angs[i], ok, _drag == ids[i], k)
+		_ctl.append([ids[i], Vector2(cx, kc), 22 * k])
+		var txt := ("%d" if i != 1 else "%02d") % have[i]
+		_view.draw_string(font, Vector2(cx - 40 * k, kc + 38 * k), names[i], HORIZONTAL_ALIGNMENT_CENTER, 80 * k, int(12 * k), Color(0.8, 0.82, 0.72))
+		_view.draw_string(font, Vector2(cx - 40 * k, kc + 57 * k), txt, HORIZONTAL_ALIGNMENT_CENTER, 80 * k, int(20 * k), Color(0.4, 1.0, 0.5) if ok else Color(1.0, 0.85, 0.4))
+	# 2. Suuntaus: sivukammella (suuntaruuvi) ristikko ja apukeppi symmetriaan, korokammalla koro.
+	var y2 := r.position.y + 420 * k
+	_view.draw_string(font, Vector2(x0, y2), "2  SUUNTAUS: KAMMET", HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), hint_col)
+	var cc := y2 + 44 * k
+	for i in 2:
+		var cx2 := x0 + bw * (0.27 + 0.46 * i)
+		var cid: String = ["k_sivu", "k_koro"][i]
+		var ca: float = _crank_a.x if i == 0 else _crank_a.y
+		_draw_crank(Vector2(cx2, cc), 28 * k, ca, _drag == cid, k)
+		_ctl.append([cid, Vector2(cx2, cc), 28 * k])
+		var lbl: String = ["SIVU  %s" % suunta_text(tube_s), "KORO  %d" % int(roundf(tube_e))][i]
+		var unsafe := i == 0 and (tube_s < SECTOR.x or tube_s > SECTOR.y)  # turvakulman (27-50 – 32-50) ulkopuoli punaisella
+		_view.draw_string(font, Vector2(cx2 - 70 * k, cc + 46 * k), lbl, HORIZONTAL_ALIGNMENT_CENTER, 140 * k, int(15 * k), Color(1.0, 0.35, 0.3) if unsafe else Color(0.92, 0.92, 0.86))
+	# 3. Kuplat: korotuslibelli seuraa korokampea, sivulibelli asettuu itsekseen.
+	var y3 := r.position.y + 524 * k
+	_view.draw_string(font, Vector2(x0, y3 + 10 * k), "3  KUPLAT", HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), hint_col)
+	var hw := (bw - 10 * k) * 0.5
+	_draw_vial(Rect2(x0, y3 + 14 * k, hw, 44 * k), clampf((tube_e - sight_e) / 12.0, -1, 1), "KORO %+.1f" % (tube_e - sight_e), k)
+	_draw_vial(Rect2(x0 + hw + 10 * k, y3 + 14 * k, hw, 44 * k), clampf(tilt / 8.0, -1, 1), "SIVU %+.1f" % tilt, k)
+	# Aikapalkki ja VALMIS.
 	var lim: float = TARGETS[target_i].lay if target_i < TARGETS.size() else 30.0
-	var tr := Rect2(x0, r.end.y - 26 * k, bw, 12 * k)
+	var tr := Rect2(x0, r.position.y + 598 * k, bw, 8 * k)
 	_view.draw_rect(tr, Color(0.2, 0.2, 0.18))
 	var f := clampf(_lay_clock / lim, 0, 1) if phase == "suuntaus" else 0.0
 	_view.draw_rect(Rect2(tr.position, Vector2(tr.size.x * f, tr.size.y)), Color(0.4, 0.85, 0.3).lerp(Color(0.95, 0.25, 0.15), f))
-	_view.draw_string(font, tr.position + Vector2(0, -4 * k), "aika %d / %d s" % [int(_lay_clock), int(lim)], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), Color(0.9, 0.9, 0.85))
+	_btn_valmis = Rect2(x0, r.position.y + 610 * k, bw, 26 * k) if phase == "suuntaus" else Rect2()
+	if phase == "suuntaus":
+		MG.box(_view, _btn_valmis, Color(0.25, 0.55, 0.22), int(8 * k), int(3 * k), Color(0.7, 0.95, 0.5), 2)
+		_view.draw_string(font, _btn_valmis.position + Vector2(0, 20 * k), "VALMIS!   (aika %d / %d s)" % [int(_lay_clock), int(lim)], HORIZONTAL_ALIGNMENT_CENTER, _btn_valmis.size.x, int(16 * k), Color.WHITE)
+
+
+## Suuntaimen asteikkonuppi: tumma kiekko, kiertävä merkkiviiva ja pieni pohjaviiva; vihreä reunus, kun luku on käskyn mukainen.
+func _draw_knob(c: Vector2, rad: float, a: float, ok: bool, held: bool, k: float) -> void:
+	_view.draw_circle(c + Vector2(2, 3) * k, rad, Color(0, 0, 0, 0.35))
+	_view.draw_circle(c, rad, Color(0.16, 0.16, 0.15))
+	_view.draw_circle(c, rad - 3 * k, Color(0.48, 0.47, 0.42) if not held else Color(0.62, 0.6, 0.5))
+	_view.draw_circle(c - Vector2(0, 4) * k, rad - 9 * k, Color(0.58, 0.57, 0.5))
+	for i in 24:  # uurteet
+		var ua := i * TAU / 24.0 + a
+		_view.draw_line(c + Vector2(cos(ua), sin(ua)) * (rad - 3 * k), c + Vector2(cos(ua), sin(ua)) * (rad - 7 * k), Color(0.25, 0.25, 0.22), 1.5)
+	var ma := a - PI * 0.5
+	_view.draw_line(c, c + Vector2(cos(ma), sin(ma)) * (rad - 4 * k), Color(0.85, 0.1, 0.08), 3.0 * k)
+	_view.draw_arc(c, rad + 2 * k, 0, TAU, 32, Color(0.4, 1.0, 0.5) if ok else Color(0.1, 0.1, 0.09), 2.5 * k)
+
+
+## Käsipyörä (kampi): kiekko, puolat ja punainen kahva kehällä kulmassa a (sama kulma kuin 3D-heittimen kampi).
+func _draw_crank(c: Vector2, rad: float, a: float, held: bool, k: float) -> void:
+	_view.draw_circle(c + Vector2(2, 4) * k, rad, Color(0, 0, 0, 0.35))
+	_view.draw_circle(c, rad, Color(0.1, 0.1, 0.09))
+	_view.draw_circle(c, rad - 4 * k, Color(0.3, 0.3, 0.28) if not held else Color(0.42, 0.4, 0.33))
+	for i in 3:
+		var sa := a + i * TAU / 3.0 + PI / 6.0
+		_view.draw_line(c, c + Vector2(cos(sa), sin(sa)) * (rad - 6 * k), Color(0.18, 0.18, 0.17), 4.0 * k)
+	_view.draw_circle(c, 7 * k, Color(0.75, 0.75, 0.72))
+	var kp := c + Vector2(cos(a - PI * 0.5), sin(a - PI * 0.5)) * rad * 0.78
+	_view.draw_circle(kp + Vector2(1, 2) * k, 7.5 * k, Color(0, 0, 0, 0.4))
+	_view.draw_circle(kp, 7 * k, Color(0.7, 0.12, 0.08))
+	_view.draw_circle(kp - Vector2(2, 2) * k, 2.5 * k, Color(1.0, 0.6, 0.5))
 
 
 func _draw_vial(r: Rect2, v: float, label: String, k: float) -> void:
