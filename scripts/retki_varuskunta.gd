@@ -323,6 +323,19 @@ func _build_buildings() -> void:
 		var loc := PackedVector2Array()
 		for q in pts:
 			loc.append(q - CENTER)
+		# Korkeus ja kattomuoto MML:n laserkeilauksesta 2020 (tools/kartta/varuskunta_laser.py): räystäs ez, harja rz.
+		var ridge_y := 0.0
+		if bd.has("ez") and type != "carport":
+			var wall_h := float(bd.ez) - base
+			if wall_h >= 2.4 and wall_h <= 40.0:
+				top = float(bd.ez)
+				lv = maxi(1, roundi((top - base - 0.7) / storey))
+				storey = (top - base - 0.7) / float(lv)
+				if str(bd.get("lroof", "flat")) in ["gable", "hip"] and float(bd.rz) - top >= 0.9:
+					var ob := _obb(loc)
+					var osz: Vector2 = ob.size
+					if _poly_area(loc) >= 0.8 * osz.x * osz.y:  # suorakulmainen pohja: harjakatto; muu pohja tasakatolla
+						ridge_y = float(bd.rz)
 		if type == "carport":
 			for q in loc:
 				B.mesh(self, B.boxm(Vector3(0.25, 4.0, 0.25)), Vector3(q.x, base + 2.3, q.y), CONCRETE)
@@ -351,7 +364,10 @@ func _build_buildings() -> void:
 			for band: Vector2 in [Vector2(base, base + 0.9), Vector2(top - 0.5, top)]:
 				_quad(_walls, Vector3(a.x + o.x, band.x, a.y + o.y), Vector3(b.x + o.x, band.x, b.y + o.y),
 					Vector3(b.x + o.x, band.y, b.y + o.y), Vector3(a.x + o.x, band.y, a.y + o.y))
-		_flat(roofs, loc, top, Color(0.26, 0.26, 0.27))
+		if ridge_y > 0.0:
+			_gable(roofs, loc, top, ridge_y, int(bd.get("lridge", 0)), Color(0.27, 0.26, 0.26), col)
+		else:
+			_flat(roofs, loc, top, Color(0.26, 0.26, 0.27))
 		_windows(loc, base + 0.3, lv, storey, type)
 		var door := _door(loc, base + 0.3)
 		if NAMES.has(id):
@@ -396,6 +412,38 @@ func _build_buildings() -> void:
 		st.commit(dm)
 		dm.surface_set_material(dm.get_surface_count() - 1, B.mat(part[2]))
 	_mm(dm, _doors, Color.WHITE, -1.0)
+
+
+static func _poly_area(p: PackedVector2Array) -> float:
+	var a := 0.0
+	for i in p.size():
+		a += p[i].x * p[(i + 1) % p.size()].y - p[(i + 1) % p.size()].x * p[i].y
+	return absf(a) / 2.0
+
+
+## Harjakatto suorakulmaiselle pohjalle: räystäs y, harja ridge; ridge_ax 0 = harja pisimmän seinän suuntaan (laser), 1 = poikki.
+## Räystäs ulkonee 0,45 m, päädyt umpinaisia (kolmio seinävärillä).
+func _gable(roofs: SurfaceTool, loc: PackedVector2Array, y: float, ridge: float, ridge_ax: int, col: Color, wall_col: Color) -> void:
+	var ob := _obb(loc)
+	var ax: Vector2 = ob.ax if ridge_ax == 0 else (ob.ay as Vector2)
+	var ay: Vector2 = (ob.ay as Vector2) if ridge_ax == 0 else -(ob.ax as Vector2)
+	var sz: Vector2 = ob.size
+	var hl := (sz.x if ridge_ax == 0 else sz.y) / 2.0
+	var hw := (sz.y if ridge_ax == 0 else sz.x) / 2.0
+	var c: Vector2 = ob.center
+	var drop := (ridge - y) / maxf(hw, 0.5) * 0.45
+	var p := func(u: float, v: float, yy: float) -> Vector3:
+		var q := c + ax * u + ay * v
+		return Vector3(q.x, yy, q.y)
+	roofs.set_color(col)
+	_quad(roofs, p.call(-hl - 0.3, -hw - 0.45, y - drop), p.call(hl + 0.3, -hw - 0.45, y - drop), p.call(hl + 0.3, 0.0, ridge), p.call(-hl - 0.3, 0.0, ridge))
+	_quad(roofs, p.call(-hl - 0.3, hw + 0.45, y - drop), p.call(-hl - 0.3, 0.0, ridge), p.call(hl + 0.3, 0.0, ridge), p.call(hl + 0.3, hw + 0.45, y - drop))
+	_walls.set_color(wall_col)
+	for sgn: float in [-1.0, 1.0]:
+		for v in [p.call(sgn * hl, -hw, y), p.call(sgn * hl, hw, y), p.call(sgn * hl, 0.0, ridge)]:
+			_walls.add_vertex(v)
+		for v in [p.call(sgn * hl, hw, y), p.call(sgn * hl, -hw, y), p.call(sgn * hl, 0.0, ridge)]:
+			_walls.add_vertex(v)
 
 
 func _flat(st: SurfaceTool, loc: PackedVector2Array, y: float, col: Color) -> void:
