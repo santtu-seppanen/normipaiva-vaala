@@ -326,6 +326,16 @@ loppupää liukuu pinnalle ja alkupää kiertää polea) -> `pair_contacts` (pai
 
 ## Kaksi karttaa: Neittävä ja Vaala
 
+**Käynnistyksen nopeutus (2026-12-02):** lämpimällä välimuistilla latausruutu päättyy n. 8,2 s kohdalla (ennen n. 12,0 s; mittaus
+`godot --path . -- --ajastus`, rivit `AJASTUS main: ...`). Kaksi muutosta: (1) `vaala.gd _patch_mokki_ground` (mökin maaston
+leivonta, 2,5 s joka käynnistyksellä) tallentuu levyvälimuistiin (`user://cache/vaala_mokkimaasto_<alue>.res`; avain: ruudukon,
+tien ja haarojen tiivisteet sekä `mokki.gd`:n, `kartta.json`:n ja `vaala.gd`:n md5, joten koodin muutos laskee sen kerran
+uudelleen); `--tarkista-mokkimaasto` laskee leivonnan alkutilasta ja vertaa välimuistiin (`MOKKIMAASTO välimuisti = laskettu: true`).
+(2) Kaisuan tilan rakennus (1,3 s) lykätään: `mokki.ensure_built(true)` tavallisessa käynnistyksessä (ei `--shot`/`--scene`),
+`mokki.finish_farm()` rakentaa sen kahden ruudun kuluttua päävalikon auettua (`main.gd _ready`, `_farm_deferred`); Kaisuan
+käyttö tarkistaa `kaisua.built`. Jäljellä (lämmin): moottori ja skriptit 2,8 s, Puut 1,1 s, Mökki 0,6 s, `mokki.ensure_built` ilman
+Kaisuaa n. 0,7 s (`_build_forest` 0,6 s), jalan kulkija 0,8 s.
+
 **Vaala rakentuu laiskasti (V-08):** käynnistyksessä rakennetaan vain Neittävä (Mökki-lataus 13 s, aiemmin 21–25 s). Vaala rakentuu
 vaiheittain (`vaala.gd build_stepwise`) rajan, junan tai bussin välianimaation aikana (`main.gd _vaala_rakenna_taustalla`, `mopo_trip.gd
 vaala_rakenna`); animaatio odottaa valmistumista (`cutscene.gd mopo_ride/train_ride/bus_ride`, parametri `ready`, teksti "Ladataan…").

@@ -317,7 +317,9 @@ var world_builder := Callable()
 var shared: Node3D = null
 
 
-func ensure_built() -> void:
+## defer_farm: Kaisuan tila (1,2 s) jätetään rakentamatta (finish_farm), jotta käynnistys ei odota sitä; peli rakentaa sen
+## heti päävalikon auettua. Kaikki Kaisuan käyttö tarkistaa kaisua.built.
+func ensure_built(defer_farm := false) -> void:
 	if built:
 		return
 	built = true
@@ -356,7 +358,7 @@ func ensure_built() -> void:
 	sauna_base = _sauna_body.position.y + 0.15  # terassin kansi
 	_build_hose()
 	# Kaisuan tila (kaisua.gd) kaikkien jälkeen: maassa valmiiksi, ei siirretä.
-	rebuild_kaisua()
+	rebuild_kaisua(defer_farm)
 
 
 # --- Pohjoiset kohteet: Salmisen uimaranta, Ranta-Rosvo ja Keskimmäisen laavu --------------------------------
@@ -2735,13 +2737,20 @@ func _build_pump() -> void:
 
 ## Täyttöletku pumpulta paljulle maaston myötäisesti (näkyy, kun palju täytetään).
 ## Kaisuan tila (uudelleen) Kaisua.mokki_tila:sta: mökin rakennuksessa ja testeissä (tallennuksesta ladattu tila).
-func rebuild_kaisua() -> void:
+func rebuild_kaisua(defer := false) -> void:
 	if kaisua != null:
 		remove_child(kaisua)
 		kaisua.queue_free()
 	kaisua = Kaisua.new()
 	add_child(kaisua)
-	kaisua.build()
+	if not defer:
+		kaisua.build()
+
+
+## Rakentaa lykätyn Kaisuan tilan (ensure_built defer_farm), jos se ei ole vielä valmis.
+func finish_farm() -> void:
+	if kaisua != null and not kaisua.built:
+		kaisua.build()
 
 
 ## Maan korkeus mökin paikallisessa kehyksessä (suhteessa mökin tasoon): yhteisessä maailmassa Vaalan maasto (se on leivottu

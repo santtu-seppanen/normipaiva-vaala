@@ -864,14 +864,17 @@ func _ready() -> void:
 	Sfx.music_stop(0.8)  # esim. "Uusi peli" latasi kentän valikosta: musiikki pois, ellei valikko aukea
 	# Ennen valikkoa: pelaajan kamera aktivoituu tässä, ja valikon kiertävän kameran pitää jäädä voimaan.
 	var bike_note := "" if debug_shot else _apply_saved_bike()  # testikuvat alkavat aina pyörän selästä kotoa
+	_ajastus("pyörä")
 	if not skip_menu and not debug_shot:
 		menu.open_main()
+	_ajastus("päävalikko")
 	skip_menu = false
 	var jemma_note := ""
 	if Settings.renderer_auto_saved:
 		_morning_info.append("Yhteensopiva grafiikka on nyt käytössä myös tavallisella käynnistyksellä (vaihda Asetuksista).")
 	jemma_note = bike_note + jemma_note
 	_restore_today()
+	_ajastus("aamun palautus")
 	if _alku_mokki and not debug_shot:
 		_show_message(ALKU_TEKSTI, 9.0)
 	elif _resume_mokki and not debug_shot:
@@ -882,6 +885,12 @@ func _ready() -> void:
 		set_process(true)
 	_ajastus("valikko ja aamu")
 	_maybe_screenshot()
+	if _farm_deferred:  # valikko on jo ruudulla: Kaisuan tila (1,2 s) rakentuu sen takana, ei latausruudun aikana
+		await get_tree().process_frame
+		await get_tree().process_frame
+		mokki.finish_farm()
+		_farm_deferred = false
+		_ajastus("Kaisuan tila")
 
 
 var _loading_layer: CanvasLayer
@@ -11688,7 +11697,12 @@ var _resume_hommat := {}
 ## Peli jatkuu mökin pihasta (pihatien pää, kuten kyydillä tultaessa): mökki rakennetaan, Vaalan vaarat odottavat
 ## ja saman päivän Santun hommat palautetaan. Vaalassa tallennettu peli jatkuu myös täältä (mopo on pihassa).
 func _resume_at_mokki() -> void:
-	mokki.ensure_built()
+	# Tavallinen käynnistys: Kaisuan tila rakennetaan vasta päävalikon auettua (_ready). Testikohtaukset rakentavat kaiken heti.
+	_farm_deferred = true
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot=") or arg.begins_with("--scene="):
+			_farm_deferred = false
+	mokki.ensure_built(_farm_deferred)
 	_ensure_mopo_trip()
 	_place_on_foot(mokki.gpos(Mokki.RIDE_LOCAL + Vector3(0, 0.3, 2.2)))
 	walker_out.rotation.y = 0.0
@@ -11709,6 +11723,9 @@ func _resume_at_mokki() -> void:
 	_hommat_prepare()
 
 
+
+
+var _farm_deferred := false  # Kaisuan tilan rakennus odottaa päävalikon avautumista (mokki.gd finish_farm)
 
 
 func _apply_saved_bike() -> String:
