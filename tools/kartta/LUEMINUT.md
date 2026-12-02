@@ -253,6 +253,15 @@ retkikartta samassa kehyksessä (origo Kajaanin asema). Ajo (venv, numpy ja tiff
 2. Korkeusmallilehti Q5214D (E 530000–536000, N 7116000–7122000) Kapsin peilistä.
 3. `venv/bin/python tools/kartta/varuskunta.py --lehdet <kansio> --osm hoikka.osm`
 
+Laserparannus (2026-12-03): `varuskunta_laser.py` ja `varuskunta_puut.py` (laserkeilaus 2020, Swissphoto Kajaani, harvennettu,
+ruutu Q5214D4: `https://kartat.kapsi.fi/files/laser/automaattinen/2020/20200103_Swissphoto_Kajaani_kesa/Harvennettu/Q5214D4.laz`;
+D2 ei kata aluetta, 2011 BLOM -kampanja ei kata ruutua D4) antavat talojen räystään (`ez`), harjan (`rz`), kattotyypin
+(`lroof`: flat/gable/hip/unknown) ja puut (`trees`: x, z, pituus, latvuksen säde, laji 0 mänty / 1 kuusi / 2 lehti).
+Aineisto on harvaa (0,3 pistettä/m²): 69 / 100 talolle löytyi korkeus (loput pieniä ja saavat tyyppikorkeuden), yksittäisiä
+latvoja ei voi tunnistaa, joten puut sijoitetaan 6 m lohkoittain latvusmallin korkeudella ja tiheydellä (siemen kiinteä) ja
+laji arvioidaan pituudesta (Luken VMI-lajiaineistoa ei haettu). Laser kuvaa vuotta 2020: 2000-luvun talot on pudotettu
+OSM:n `start_date`-tiedolla (`DROP`), mutta 90-luvun jälkeisiä lisäosia ei voi erottaa laserista.
+
 Tuotos: maanpinta 8 m ruudukkona (`h`, metrejä alueen alimmasta kohdasta, N2000-taso `base_n2000`), tiet, rakennukset,
 alueet (kentät, nurmet, metsät), aidat ja portit. 90-luvun tila: `DROP` (Kasarmi 5, 1998) ja `start_date` > 1999 pois.
 

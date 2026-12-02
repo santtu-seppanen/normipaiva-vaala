@@ -862,32 +862,44 @@ func _free(k: Vector2, r: float) -> bool:
 
 # --- Puut: männikkökangas -----------------------------------------------------------------------------------------
 
-## Hoikankangas on harjun mäntykangasta: metsäalueilla tiheästi, muulla kankaalla harvakseltaan, ei teillä,
-## kentillä eikä talojen päällä. Rungot törmäävät (sylinterit).
+## Hoikankangas on harjun mäntykangasta. Puut (paikka, pituus, latvuksen säde, laji) ovat MML:n laserkeilauksen 2020 latvusmallista
+## (tools/kartta/varuskunta_puut.py); jos aineistoa ei ole, satunnainen männikkö. Ei teillä, kentillä eikä talojen päällä.
+## Rungot törmäävät (sylinterit). Lajit: 0 mänty (pitkä paljas runko, epäsäännöllinen latvus), 1 kuusi (kerroksittaiset
+## kartiot, oksat alas asti), 2 lehtipuu tai matala (koivu: vaalea runko, pyöreä latvus).
 func _build_trees() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1959
-	var xfs: Array[Transform3D] = []
+	var xfs: Array = [[], [], []]
 	var body := StaticBody3D.new()
 	add_child(body)
-	for j in _nz:
-		for i in _nx:
-			var code := _code[j * _nx + i]
-			if code >= 3 or code == 1 and rng.randf() < 0.85:
-				continue
-			if rng.randf() > (0.75 if code == 2 else 0.3):
-				continue
-			var k := Vector2(_gx0 + i * _cell + rng.randf_range(-3.5, 3.5), _gz0 + j * _cell + rng.randf_range(-3.5, 3.5))
-			if _blocked.has(Vector2i(floori(k.x / 8.0), floori(k.y / 8.0))) or _road_at(k) > 0 or _road_at(k + Vector2(3, 0)) > 0 \
-					or _road_at(k - Vector2(3, 0)) > 0:
-				continue
-			if heitin != Vector3.ZERO and Vector2(k.x - CENTER.x - heitin.x, k.y - CENTER.y - heitin.z).length() < 9.0:
-				continue
-			if not pitch_obb.is_empty() and k.distance_to(pitch_obb.center) < (pitch_obb.size as Vector2).x * 0.55 + 4.0:
-				continue
-			var s := rng.randf_range(0.8, 1.25)
-			var p := kp(k)
-			xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), p))
+	var list: Array = []
+	if data.has("trees"):
+		list = data.trees
+	else:
+		for j in _nz:
+			for i in _nx:
+				var code := _code[j * _nx + i]
+				if code >= 3 or code == 1 and rng.randf() < 0.85:
+					continue
+				if rng.randf() > (0.75 if code == 2 else 0.3):
+					continue
+				list.append([_gx0 + i * _cell + rng.randf_range(-3.5, 3.5), _gz0 + j * _cell + rng.randf_range(-3.5, 3.5), rng.randf_range(8.0, 13.0), 1.8, 0])
+	for t: Array in list:
+		var k := Vector2(float(t[0]), float(t[1]))
+		if _blocked.has(Vector2i(floori(k.x / 8.0), floori(k.y / 8.0))) or _road_at(k) > 0 or _road_at(k + Vector2(3, 0)) > 0 \
+				or _road_at(k - Vector2(3, 0)) > 0:
+			continue
+		if heitin != Vector3.ZERO and Vector2(k.x - CENTER.x - heitin.x, k.y - CENTER.y - heitin.z).length() < 9.0:
+			continue
+		if not pitch_obb.is_empty() and k.distance_to(pitch_obb.center) < (pitch_obb.size as Vector2).x * 0.55 + 4.0:
+			continue
+		var hh := float(t[2])
+		var cr := float(t[3])
+		var p := kp(k)
+		var sy := hh / 10.0
+		var sxz := clampf(cr / 1.8, 0.5, 1.8)
+		xfs[int(t[4])].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sxz, sy, sxz)), p))
+		if hh >= 4.0:
 			var cs := CollisionShape3D.new()
 			var cyl := CylinderShape3D.new()
 			cyl.radius = 0.2
@@ -895,24 +907,35 @@ func _build_trees() -> void:
 			cs.shape = cyl
 			cs.position = p + Vector3(0, 1.5, 0)
 			body.add_child(cs)
-	var am := ArrayMesh.new()
-	for part: Array in [[B.cyl(0.14, 0.22, 9.0, 6), Vector3(0, 4.5, 0), Color(0.55, 0.33, 0.2)],
-			[B.cyl(0.0, 2.0, 4.5, 8), Vector3(0, 11.0, 0), Color(0.2, 0.32, 0.17)],
-			[B.cyl(0.6, 2.3, 2.0, 8), Vector3(0, 9.0, 0), Color(0.22, 0.34, 0.18)]]:
-		var st := SurfaceTool.new()
-		st.append_from(part[0], 0, Transform3D(Basis(), part[1]))
-		st.commit(am)
-		am.surface_set_material(am.get_surface_count() - 1, B.mat(part[2]))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = am
-	mm.instance_count = xfs.size()
-	for i in xfs.size():
-		mm.set_instance_transform(i, xfs[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	add_child(mmi)
-	print("VARUSKUNTA puita %d, taloja %d, ikkunoita %d" % [xfs.size(), data.buildings.size(), _win.size()])
+	var bark := Color(0.5, 0.31, 0.2)
+	var models := [
+		[[B.cyl(0.12, 0.22, 9.2, 6), Vector3(0, 4.6, 0), bark],  # mänty: paljas runko, kolme epäsäännöllistä latvapalloa
+			[B.sphere(1.7, 8), Vector3(0.0, 8.7, 0.0), Color(0.17, 0.3, 0.14)], [B.sphere(1.3, 8), Vector3(0.9, 7.5, 0.6), Color(0.2, 0.33, 0.15)],
+			[B.sphere(1.25, 8), Vector3(-0.8, 7.8, -0.7), Color(0.15, 0.28, 0.13)], [B.cyl(0.0, 0.9, 1.6, 7), Vector3(0.0, 10.2, 0.0), Color(0.18, 0.3, 0.14)]],
+		[[B.cyl(0.1, 0.24, 3.0, 6), Vector3(0, 1.5, 0), bark.darkened(0.2)],  # kuusi: kolme kartiota ja kärki
+			[B.cyl(0.0, 2.1, 3.8, 9), Vector3(0, 3.6, 0), Color(0.1, 0.24, 0.12)], [B.cyl(0.0, 1.7, 3.4, 9), Vector3(0, 6.0, 0), Color(0.12, 0.27, 0.13)],
+			[B.cyl(0.0, 1.2, 3.0, 9), Vector3(0, 8.3, 0), Color(0.13, 0.29, 0.14)]],
+		[[B.cyl(0.1, 0.17, 5.5, 6), Vector3(0, 2.75, 0), Color(0.82, 0.8, 0.75)],  # koivu: vaalea runko, pyöreä vaalea latvus
+			[B.sphere(2.2, 9), Vector3(0, 6.6, 0), Color(0.33, 0.46, 0.2)], [B.sphere(1.5, 8), Vector3(0.9, 5.6, 0.4), Color(0.36, 0.48, 0.22)]]]
+	var total := 0
+	for m in 3:
+		var am := ArrayMesh.new()
+		for part: Array in models[m]:
+			var st := SurfaceTool.new()
+			st.append_from(part[0], 0, Transform3D(Basis(), part[1]))
+			st.commit(am)
+			am.surface_set_material(am.get_surface_count() - 1, B.mat(part[2]))
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = am
+		mm.instance_count = xfs[m].size()
+		for i in xfs[m].size():
+			mm.set_instance_transform(i, xfs[m][i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		add_child(mmi)
+		total += xfs[m].size()
+	print("VARUSKUNTA puita %d (mänty %d, kuusi %d, lehti %d), taloja %d, ikkunoita %d" % [total, xfs[0].size(), xfs[1].size(), xfs[2].size(), data.buildings.size(), _win.size()])
 
 
 # --- Retken rajapinta ---------------------------------------------------------------------------------------------
