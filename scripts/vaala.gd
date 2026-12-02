@@ -4835,11 +4835,10 @@ func _build_tyokkari_queue(door: Vector2, out: Vector2) -> void:
 	board.rotation.y = atan2(out.x, out.y)
 
 
-## Gasthaus (OSM 534430535, huone yöksi kympillä, main.gd "gasthaus") on Siitaria vastapäätä tien toisella
-## puolella ja Zabuki (baaritiski luukulla, olutta ja hampurilaisia, main.gd "zabuki") sen vieressä, molemmat
-## julkisivu tielle. Tori ("Vaalan tori") on niiden takana, ja sinne vie asfalttitie Zabukin vierestä
+## Gasthaus (OSM 508285446, Vaalantie 13, huone yöksi kympillä, main.gd "gasthaus") on Siitarin länsipuolella tien
+## varrella, julkisivu tielle. Zabuki (baaritiski luukulla, olutta ja hampurilaisia, main.gd "zabuki") on matkakeskuksessa. Tori ("Vaalan tori") on niiden takana, ja sinne vie asfalttitie Zabukin vierestä
 ## (tools/vaala_keskusta.py; paikat ja julkisivut tie.json:n "keskusta"-osassa). Tori kivetään ja sille tulee kojuja.
-const GASTHAUS_ID := 534430535
+const GASTHAUS_ID := 508285446  # Vaalantie 13 (OSM:n huomautuksen mukaan oikea Gasthaus Vaala), Siitarin länsipuolella
 ## Lama (#58): työvoimatoimisto Siitarin lounaispuolella (OSM:n nimetön liikerakennus) jonoineen, ja muiden nimettömien
 ## liikerakennusten ikkunoissa lopettaneiden liikkeiden laput (main.gd: ovi "tyokkari").
 const TYOKKARI_ID := 1555230428
@@ -6234,7 +6233,9 @@ func _build_zabuki_lot() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	# Asiakasparkki pihan eteen (ruutuviivat, P-kyltti ja pari autoa: _lot_build).
-	_lot_build(c, ax, f, lot_u0, lot_nb, ZABUKI_LOT_V0, ZABUKI_LOT_AISLE, [])
+	var taxi_c: Vector2 = q.call(lot_u0 + 0.5 * LOT_BAY_W, ZABUKI_LOT_V0 + LOT_BAY_D / 2.0)
+	_lot_build(c, ax, f, lot_u0, lot_nb, ZABUKI_LOT_V0, ZABUKI_LOT_AISLE, [taxi_c])
+	_build_taxi_stand(taxi_c, ax, f)
 	# Pentin pakettiauton paikka (#299, rikos/pentti.gd): parkin toiseksi kaukaisin ruutu (_lot_build jättää 4. ruudusta
 	# alkaen tyhjiksi), nokka ajokaistalle (+f). pentti_yaw = auton rotation.y (keula -Z).
 	var pq: Vector2 = q.call(lot_u0 + (lot_nb - 1.5) * LOT_BAY_W, ZABUKI_LOT_V0 + LOT_BAY_D / 2.0)
@@ -6683,6 +6684,10 @@ func _gasthaus_side(obb: Dictionary) -> Vector2:
 	var ay: Vector2 = obb.ay
 	var gf = data.get("keskusta", {}).get("gasthaus_face")
 	var to_front: Vector2 = Vector2(gf[0], gf[1]) if gf != null else ((_tori_c - (obb.center as Vector2)) if _tori.size() >= 3 else ay)
+	if yksi:  # 1:1-datassa julkisivu päätietä kohti (gasthaus_face oli vanhan paikan suunta)
+		var ni: Array = nearest(Vector3((obb.center as Vector2).x, 0, (obb.center as Vector2).y))
+		var rp := Vector2(road[ni[0]][0], road[ni[0]][2])
+		to_front = rp - (obb.center as Vector2)
 	return ay if ay.dot(to_front) >= 0.0 else -ay
 
 
@@ -7396,38 +7401,16 @@ func _lot_build(c: Vector2, ax: Vector2, front: Vector2, ua: float, nb: int, v0:
 	return placed
 
 
-## K-Marketin piha (kuten Vaalassa): merkitty parkkipaikka kadun puolella, penkin mummot ja rollaattorimummo oven vieressä
-## sekä taksitolppa parkin Siitarista kauimmaisessa päässä (kuski ratissa, radio). Ovi "vtaksi": taksivalikko (main.gd).
-var vtaxi_pos := Vector3.ZERO
-var mummot: Node3D
+## Taksitolppa matkakeskuksen Zabukin parkin päässä (OSM:n taksiasema on matkakeskuksella): taksi parkin ensimmäisessä
+## ruudussa, tolppa ja TAKSI-kyltti ruudun ulkopuolella, kuski ratissa ja radio. Ovi "vtaksi": taksivalikko (main.gd).
+## tp = ruudun keskipiste, ax = rivin suunta (tolppa -ax-puolella), front = ajokaistalle päin.
+var vtaxi_face := Vector3.ZERO
 
 
-func _build_kmarket_yard() -> void:
-	if kmarket_door == Vector3.ZERO:
-		return
-	var c := Vector2(kmarket_center.x, kmarket_center.z)
-	var ax := Vector2(kmarket_along.x, kmarket_along.z)
-	var front := Vector2(kmarket_face.x, kmarket_face.z)
-	var hx := kmarket_half.x
-	var hy := kmarket_half.y
-	var to_siitari := siitari - c
-	var side := 1.0 if ax.dot(to_siitari) >= 0.0 else -1.0  # Siitarin puoli (pankkiautomaatti)
-	var v0 := hy + 2.4
-	var probe := c + front * (hy + 8.0)
-	var ni: Array = nearest(Vector3(probe.x, 0, probe.y))
-	var avail: float = (ni[1] as float) - float(road[ni[0]][4]) - 1.2 + (hy + 8.0 - v0)
-	var aisle := clampf(avail - LOT_BAY_D, 0.0, 6.0)
-	var ua := -hx - 1.0
-	var nb := int((hx * 2.0 + 2.0) / LOT_BAY_W)
-	# Taksin paikka: rivin Siitarista kauimmainen pää.
-	var tk: int = 0 if side > 0.0 else nb - 1
-	var tu := ua + (tk + 0.5) * LOT_BAY_W
-	var tp := c + ax * tu + front * (v0 + LOT_BAY_D / 2.0)
-	_lot_build(c, ax, front, ua, nb, v0, aisle, [tp])
+func _build_taxi_stand(tp: Vector2, ax: Vector2, front: Vector2) -> void:
 	var yaw := atan2(front.x, front.y)
-	# Taksi paikallaan, tolppa ja TAKSI-kyltti (kuten world.gd _build_taxi).
 	var tpos := Vector3(tp.x, h(tp.x, tp.y) + 0.1, tp.y)
-	var pole := B.sign_pole(self, tpos + Vector3(ax.x, 0, ax.y) * (-side * 1.9) , 2.9)
+	var pole := B.sign_pole(self, tpos - Vector3(ax.x, 0, ax.y) * 1.9, 2.9)
 	var plate := B.sign_plate(pole, "TAKSI", Color(1.0, 0.8, 0.1), Color(0.05, 0.05, 0.05), 0.34, 64, Color(0.05, 0.05, 0.05), "Helvetica Neue")
 	plate.position = Vector3(plate.get_meta("width") / 2.0 + 0.04, 2.55, 0)
 	plate.rotation.y = yaw
@@ -7457,9 +7440,35 @@ func _build_kmarket_yard() -> void:
 	# Ovi taksin viereen (kuljettajan puolelle, parkin ajokaistalle päin).
 	var dp := tp + front * (LOT_BAY_D / 2.0 + 1.2)
 	vtaxi_pos = Vector3(dp.x, h(dp.x, dp.y), dp.y)
+	vtaxi_face = Vector3(front.x, 0, front.y)
 	doors.append({"id": "vtaksi", "pos": vtaxi_pos, "out": Vector3(-front.x, 0, -front.y), "r": 6.0, "walk": true,
 		"text": "Taksille: Raahe, retket ja koti"})
-	# Mummot penkillä ja rollaattorin kanssa seinustalla, oven toisella puolella kuin taksi.
+
+
+## K-Marketin piha (kuten Vaalassa): merkitty parkkipaikka kadun puolella, penkin mummot ja rollaattorimummo oven vieressä
+## sekä rollaattorimummo. Taksitolppa on matkakeskuksen parkissa (_build_taxi_stand).
+var vtaxi_pos := Vector3.ZERO
+var mummot: Node3D
+
+
+func _build_kmarket_yard() -> void:
+	if kmarket_door == Vector3.ZERO:
+		return
+	var c := Vector2(kmarket_center.x, kmarket_center.z)
+	var ax := Vector2(kmarket_along.x, kmarket_along.z)
+	var front := Vector2(kmarket_face.x, kmarket_face.z)
+	var hx := kmarket_half.x
+	var hy := kmarket_half.y
+	var v0 := hy + 2.4
+	var probe := c + front * (hy + 8.0)
+	var ni: Array = nearest(Vector3(probe.x, 0, probe.y))
+	var avail: float = (ni[1] as float) - float(road[ni[0]][4]) - 1.2 + (hy + 8.0 - v0)
+	var aisle := clampf(avail - LOT_BAY_D, 0.0, 6.0)
+	var ua := -hx - 1.0
+	var nb := int((hx * 2.0 + 2.0) / LOT_BAY_W)
+	_lot_build(c, ax, front, ua, nb, v0, aisle, [])
+	var yaw := atan2(front.x, front.y)
+	# Mummot penkillä ja rollaattorin kanssa seinustalla, oven vieressä.
 	var door_u := (Vector2(kmarket_door.x, kmarket_door.z) - c).dot(ax)
 	var mu := clampf(door_u + (-7.0 if door_u > 0.0 else 7.0), -hx + 4.0, hx - 4.0)
 	var mq := c + ax * mu + front * (hy + 0.7)

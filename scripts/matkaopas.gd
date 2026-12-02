@@ -15,7 +15,7 @@ const INK := Color(0.16, 0.16, 0.2)
 const RED := Color(0.62, 0.14, 0.12)
 const CLOTH := Color(0.7, 0.17, 0.14)  # pehmeä kangaskansi (päiväkirja on nahkaa)
 const STAMP := Color(0.2, 0.28, 0.62)
-const LAHTO := {"taksi": "Taksi, K-Marketin tolppa", "vaala_asema": "Juna, Vaalan asema"}
+const LAHTO := {"taksi": "Taksi, matkakeskuksen tolppa", "vaala_asema": "Juna, Vaalan asema"}
 
 var game: Node
 var _links: Array = []  # [Rect2, retken id] "taksitolppa kartalle" -linkit tällä aukeamalla

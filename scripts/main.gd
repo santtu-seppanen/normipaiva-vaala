@@ -1907,7 +1907,7 @@ func journal_data() -> Dictionary:
 	return d
 
 
-## Muiden paikkakuntien tehtävät: "näytä kartalla" osoittaa K-Marketin taksitolpalle (retket.gd, lähtö taksilla). Kartalle
+## Muiden paikkakuntien tehtävät: "näytä kartalla" osoittaa matkakeskuksen taksitolpalle (retket.gd, lähtö taksilla). Kartalle
 ## niistä ei piirretä omia renkaita (kaikki samassa paikassa), vain kompassi.
 const TEKEMISET := ["juoksulenkki", "lintutorni", "ronttonen", "hedelmapeli", "pajatso", "muskelivene", "juhannuskokko"]  # quests.gd tekemiset
 const HANTTIHOMMAT := ["keikkatyo", "kesaduuni", "tyokkari", "pullonkeraus", "kioski_hengailu"]  # quests.gd hanttihommat
@@ -1926,7 +1926,7 @@ func show_quest_on_map(id: String) -> void:
 	if id in TAXI_QUESTS:
 		if _journal.visible:
 			_journal.toggle()
-		_show_message("Retki lähtee Vaalan K-Marketin taksitolpalta. Taksi vie perille.", 3.5)
+		_show_message("Retki lähtee Vaalan matkakeskuksen taksitolpalta. Taksi vie perille.", 3.5)
 
 
 ## Matkaoppaan "taksitolppa kartalle": kompassi osoittaa retken lähtöpaikkaan, opas sulkeutuu. Vain taksilähtö.
@@ -1935,7 +1935,7 @@ func show_retki_on_map(id: String) -> void:
 		return
 	if _matkaopas.visible:
 		_matkaopas.toggle()
-	_show_message("Retki lähtee Vaalan K-Marketin taksitolpalta.", 3.5)
+	_show_message("Retki lähtee Vaalan matkakeskuksen taksitolpalta.", 3.5)
 
 
 ## Vessanpönttö (koti, mökin pesuhuone, mökin huussi): ensin kysytään ykkönen vai kakkonen (esinevalikko), sitten
@@ -16127,7 +16127,7 @@ func _maybe_screenshot() -> void:
 				get_viewport().get_texture().get_image().save_png(path.replace(".png", "%s.png" % v[0]))
 			get_tree().quit()
 		"kmarket_vaala":
-			# Vaalan K-Market: parkkipaikka, taksitolppa ja mummot; taksivalikon hinnat, retki Manamansaloon ja paluu tolpalle.
+			# Vaalan K-Market ja matkakeskuksen taksitolppa: parkkipaikka, mummot, taksi; taksivalikon hinnat, retki Manamansaloon ja paluu tolpalle.
 			_start_mopo()
 			var vl: Node3D = mopo_trip.vaala
 			for car in mopo_trip._cars:
@@ -16151,12 +16151,12 @@ func _maybe_screenshot() -> void:
 			kc.y = vl.h(kc.x, kc.z)  # kmarket_center on maan tasossa (y = 0), maasto on korkeammalla
 			await look.call(kc + vl.kmarket_face * 22.0 + Vector3(0, 30, 0), kc + vl.kmarket_face * 8.0, "ylha")
 			await look.call(mp3 + vl.kmarket_face * 6.0 + Vector3(2, 2.2, 0), mp3 + Vector3(0, 0.9, 0), "mummot")
-			await look.call(tp + vl.kmarket_face * 7.0 + Vector3(0, 3.0, 0), tp - vl.kmarket_face * 2.0 + Vector3(0, 0.8, 0), "taksi")
 			if mopo_trip.on_foot == null:
 				_mopo_dismount()
 			walker_out.global_position = vl.to_global(tp + Vector3(0, 0.6, 0))
 			for i in 20:
 				await get_tree().process_frame
+			await look.call(tp + vl.vtaxi_face * 7.0 + Vector3(0, 3.0, 0), tp - vl.vtaxi_face * 2.0 + Vector3(0, 0.8, 0), "taksi")
 			print("KMV vihje '%s'" % mopo_trip.hint)
 			for o in _talk_options("taksi"):
 				print("KMV valinta %s | %s | käytössä %s" % [o.id, o.text, o.enabled])

@@ -3,7 +3,7 @@ extends RefCounted
 ## main.gd tekee valikon ja matkan rekisteristä (`_taxi_retki`, `_enter_retki`, `_on_retki_exited`); kohde ei tunne main.gd:tä.
 ## Kohtauksen rajapinta (kuten raahe_interior.gd): signaalit `exited` ja `acted(kind)`, jäsenet `walker`, `hint`, `busy`,
 ## `spot`, `_enter_frame` ja funktiot `enter()`, `leave()`, `block_interact()`.
-## Kenttä: nimi (kohde), lahto ("taksi" = K-Marketin taksitolppa Vaalassa | "vaala_asema" = Vaalan asema),
+## Kenttä: nimi (kohde), lahto ("taksi" = matkakeskuksen taksitolppa Vaalassa | "vaala_asema" = Vaalan asema),
 ## otsikko, sub ja lines (matkakohtaus: tekstit ja kuskin repliikit), perilla (viesti saapuessa), hop_min (matkan kesto, kello siirtyy sen verran sekä menossa että tullessa),
 ## hinta (meno-paluu, maksetaan lähtiessä), tasku (kohtauksen skripti).
 ## Matkaopas (matkaopas.gd, valinnaiset): opas (kohdesivun kuvaus, puuttuessa sub) ja kuultu (quests.gd-ehto, jolla kuvaus

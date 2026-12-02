@@ -18,7 +18,7 @@ const INK := Color(0.22, 0.16, 0.1)
 const PAPER := Color(0.93, 0.88, 0.74)
 const VAALA_MAASTO := "res://assets/vaala/neittava/maasto.bin"
 const VAALA_TIE := "res://assets/vaala/neittava/tie.json"
-const GASTHAUS_ID := 534430535  # vaala.gd
+const GASTHAUS_ID := 508285446  # vaala.gd
 const VZOOM_MAX := 4.0  # px/m (Neittävä–Vaala)
 const VZOOM_MAX_KYLA := 2.0  # kyläkartan talot ovat merkkejä, ei pohjia: tätä lähemmäs ei kannata
 ## Mopomatkan tilat (main.gd state), joissa näytetään Neittävä–Vaala-kartta.
