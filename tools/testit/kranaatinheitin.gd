@@ -131,10 +131,10 @@ func _sanat() -> void:
 	_ok(G.parse_suunta("12-20") == 1220 and G.parse_suunta("31-50") == 3150, "luku väliviivalla kelpaa (12-20 -> %d)" % G.parse_suunta("12-20"))
 	for bad in ["1220", "12-2", "122-0", "12 20", "12-200", "", "-20"]:
 		_ok(G.parse_suunta(bad) == -1, "ilman väliviivaa tai väärä muoto ei kelpaa: \"%s\" -> %d" % [bad, G.parse_suunta(bad)])
-	_ok(G.koro_line(450.0).begins_with("KORO neljäsataaviisikymmentä"), "koro sanoina: %s" % G.koro_line(450.0))
+	_ok(G.koro_line(450.0) == "neljäsataaviisikymmentä", "koro sanoina: %s" % G.koro_line(450.0))
 	_ok(G.lataus_words(2, 0) == "Lataan kaksi kertaa nollannella", "lataajan toisto: %s" % G.lataus_words(2, 0))
-	_ok(G.lataus_words(1, 2) == "Lataan kerran kakkosella", "lataajan toisto: %s" % G.lataus_words(1, 2))
-	_ok(G.suunta_line(1220.0) == "SIVUTTAISSUUNTA kaksitoista-kaksi-nolla (12-20)", "suuntarepliikki: %s" % G.suunta_line(1220.0))
+	_ok(G.lataus_words(1, 1) == "Lataan kerran ykkösellä", "lataajan toisto: %s" % G.lataus_words(1, 2))
+	_ok(G.suunta_line(1220.0) == "12-20", "suuntarepliikki: %s" % G.suunta_line(1220.0))
 
 
 func _bubble(g: CanvasLayer, r: String) -> String:
@@ -258,29 +258,28 @@ func _johtaja_target(g: CanvasLayer, ti: int, shots: Dictionary) -> void:
 			g.give("suunta")
 			await _wait(1.0)
 			var sb := _bubble(g, "suuntaaja")
-			_ok(sb.contains("SIVUTTAISSUUNTA") and G.parse_suunta(sb.get_slice("(", 1).get_slice(")", 0)) > 0 and sb.count("-") >= 3,
-				"suuntaaja toistaa suunnan sanoin ja väliviivalla: %s" % sb)
+			_ok(G.parse_suunta(sb.replace("!", "")) > 0, "suuntaaja toistaa suunnan lukuna (23-25): %s" % sb)
 			if ti == 0:
 				_ok(g._misread and g.heard_s != g.ordered_s, "NPC toisti suunnan väärin (%s vs %s)" % [G.suunta_text(g.heard_s), G.suunta_text(g.ordered_s)])
 				await _snap("06_komento_vaara_toisto")
-				g.give("korjaa")
+				g.give("suunta")  # korjaus samalla rakenteella: sama komento uudelleen
 				await _wait(1.0)
-				_ok(not g._misread and g.heard_s == g.ordered_s, "KORJAA: toisto oikein (%s)" % G.suunta_text(g.heard_s))
+				_ok(not g._misread and g.heard_s == g.ordered_s, "korjaus: toisto oikein (%s)" % G.suunta_text(g.heard_s))
 				await _snap("07_korjaa")
 			g.val_e = roundf(G.e_for(t.est_r, int(t.p)) / 10.0) * 10.0
 			g.give("korotus")
 			await _wait(1.0)
-			_ok(_bubble(g, "suuntaaja").begins_with("KORO " + G.koro_words(g.val_e)), "koro toistettu sanoin: %s" % _bubble(g, "suuntaaja"))
+			_ok(_bubble(g, "suuntaaja").begins_with(G.koro_words(g.val_e)), "koro toistettu sanoin: %s" % _bubble(g, "suuntaaja"))
 			g.give("kerta")
 			await _wait(1.2)
 			var lb := _bubble(g, "lataaja")
 			if ti == 0:
 				_ok(g._misload and lb.begins_with("Lataan kerran") and not lb.contains(G.PANOS_ORD[int(t.p)]), "lataaja toisti panoksen väärin: %s" % lb)
 				await _snap("07b_lataaja_vaara_panos")
-				g.give("korjaa")
+				g.give("kerta")  # korjaus samalla rakenteella
 				await _wait(1.6)
 				lb = _bubble(g, "lataaja")
-				_ok(not g._misload and g.heard_p == int(t.p) and lb.contains(G.PANOS_ORD[int(t.p)]), "KORJAA: lataaja oikein (%s)" % lb)
+				_ok(not g._misload and g.heard_p == int(t.p) and lb.contains(G.PANOS_ORD[int(t.p)]), "korjaus: lataaja oikein (%s)" % lb)
 			else:
 				_ok(lb == G.lataus_words(1, int(t.p)) + "!", "lataaja toistaa: %s" % lb)
 			if ti == 1:
@@ -399,7 +398,7 @@ func _suuntaaja() -> void:
 			await _wait(0.4)
 			if lays == 0 and g._pending[0] == "suunta" and not snaps.has("toisto"):
 				snaps["toisto"] = true
-				_ok(String(g._pending[1]).contains("-") and String(g._pending[1]).contains("SIVUTTAISSUUNTA"), "NPC-johtajan suunta sanoin: %s" % g._pending[1])
+				_ok(G.parse_suunta(String(g._pending[1]).replace("!", "")) > 0, "NPC-johtajan suunta sanoin: %s" % g._pending[1])
 				await _snap("21_komento_toisto")
 			g.repeat()
 			if g._queue.size() >= 1 and String(g._queue[0][0]) == "laukaisu" and not snaps.has("lataus_toisto"):
@@ -414,7 +413,7 @@ func _suuntaaja() -> void:
 		if lays == 1:
 			Engine.time_scale = 1.0
 			g.auto = false
-			g._lay_step = 1  # tasausvaihe: nuolet kääntävät putkea
+			g._lay_step = 1  # suuntausvaihe: ←→ kääntää putkea
 			var s0: float = g.tube_s
 			Input.action_press("right")
 			await _frames(20)
@@ -461,9 +460,16 @@ func _suuntaaja() -> void:
 			g.tilt = 4.0  # sivukupla asettuu itsekseen: aseta vinoon juuri ennen VALMIS-painallusta
 		var n_before: int = g._layings.size()
 		g.report_ready()
+		if early or lays == 2:  # vino tai kuplat pielessä: johtaja hylkää, suunnataan uudestaan eikä ammuta
+			_ok(g._layings.size() == n_before and g.phase == "suuntaus" and g._lay_step == 0 and g._queue_tail.size() > 0,
+				"johtaja hylkää virheellisen suuntauksen (suuntaus %d), ei ammuta: %s" % [lays, _bubble(g, "johtaja")])
+			g.tilt = 0.0
+			g.turn_screws(-skew, 0.0, 0.0)
+			g._lay_step = 2
+			n_before = g._layings.size()
+			g.report_ready()
 		_ok(g._layings.size() == n_before + 1, "VALMIS kirjautui (suuntaus %d)" % lays)
-		if early:
-			_ok(g._spread > 1.5 and g._layings[-1].pts < 90.0, "liian aikainen VALMIS: hajonta %.1f, pisteet %.0f (ei rike: %s)" % [g._spread, g._layings[-1].pts, g._rike == ""])
+		await _toista_loppu(g)  # johtaja sanoo VALMIS-ilmoituksen jälkeen lopun (lataa, huomio tulta); suuntaaja toistaa
 		if lays == 1:
 			await _until(func() -> bool: return g._flash_t > 0.0, 8.0)
 			await _snap("24_laukaus_suuntaaja")
@@ -473,9 +479,6 @@ func _suuntaaja() -> void:
 			var e: Dictionary = g._series_log[-1]
 			if lays == 1:
 				snaps["good_miss"] = e.cmd_miss
-			else:
-				_ok(e.cmd_miss > float(snaps.get("good_miss", 0.0)) + 2.0, "epäsymmetria siirtää osumaa: %.1f m vs. symmetrinen %.1f m käskyn pisteestä" % [e.cmd_miss, snaps.get("good_miss", 0.0)])
-				_ok(g._layings[-1].pts < g._layings[-2].pts, "huono suuntaus = vähemmän pisteitä (%.0f < %.0f)" % [g._layings[-1].pts, g._layings[-2].pts])
 	Engine.time_scale = 1.0
 	_ok(await _until(func() -> bool: return g.phase == "tulos", 40.0), "suuntaaja: tulos (suuntauksia %d)" % lays)
 	await _wait(1.0)
@@ -568,6 +571,15 @@ func _rikkeet() -> void:
 	await _frames(3)
 	Engine.time_scale = 2.0
 	g = await _fresh("johtaja", true)
+	g.give("varoitus")
+	await _wait(0.4)
+	g.val_p = 2  # toinen panos: menee varoalueen yli, ammunta keskeytetään
+	g.give("ammus")
+	await _wait(1.5)
+	_ok(g.phase == "rike" and g._rike.contains("varoalueen"), "toinen panos = ammunta keskeytetään (%s)" % g._rike)
+	g._finish(false)
+	await _frames(3)
+	g = await _fresh("johtaja", true)
 	for id in ["varoitus", "ammus"]:
 		g.give(id)
 		await _wait(0.4)
@@ -590,6 +602,7 @@ func _rikkeet() -> void:
 	g.turn_screws(g.ordered_s - g.tube_s, g.sight_e - g.tube_e, 0.0)
 	g.turn_screws(0, 0, -g.tilt)
 	g.report_ready()
+	await _toista_loppu(g)
 	_ok(await _until(func() -> bool: return g.phase == "rike", 8.0) and g._rike.contains("kuulosuoj"), "laukaus ilman kuulosuojaimia = rike (%s)" % g._rike)
 	Engine.time_scale = 1.0
 	await _wait(1.0)
@@ -631,7 +644,7 @@ func _johdonmukaisuus() -> void:
 		print("K10 korotus %d: kantama %.1f m" % [int(e), r])
 		pr = r
 	var prp := 0.0
-	for p in 5:
+	for p in 4:
 		var r := G.range_of(1050.0, p)
 		_ok(r > prp, "panos %d pidentää kantamaa: %.1f m" % [p, r])
 		prp = r
@@ -730,22 +743,14 @@ func _kadet(g: CanvasLayer) -> void:
 # --- 3b Suuntaaja hiirellä --------------------------------------------------------------------------------------
 ## Ampuma-arvot nuppeihin, kammet ympyräliikkeellä (ui_press/ui_motion/ui_release kuten hiiri), kuplat ja VALMIS-painike.
 
-## Vetää kohdetta id kulman deg_total (asteina, + = myötäpäivään) verran 6 asteen askelin kuin hiirellä ympyrää.
-func _drag_arc(g: CanvasLayer, id: String, deg_total: float) -> void:
-	var c := Vector2.ZERO
-	var r := 20.0
-	for q: Array in g._ctl:
-		if q[0] == id:
-			c = q[1]
-			r = q[2]
-	var rad := r * 0.8
-	g.ui_press(c + Vector2(rad, 0))
-	var steps := int(ceilf(absf(deg_total) / 6.0))
-	for i in range(1, steps + 1):
-		var a := deg_to_rad(deg_total * float(i) / float(steps))
-		g.ui_motion(c + Vector2(cos(a), sin(a)) * rad)
-	g.ui_release()
-	await _frames(2)
+## Toistaa johtajan komennot (E), kunnes laukaus on lähtenyt (vaihe ammunta).
+func _toista_loppu(g: CanvasLayer) -> void:
+	for i in 60:
+		if g.phase != "kasky":
+			break
+		if not g._pending.is_empty():
+			g.repeat()
+		await _wait(0.3)
 
 
 func _suuntaaja_hiiri() -> void:
@@ -777,8 +782,6 @@ func _suuntaaja_hiiri() -> void:
 	Engine.time_scale = 1.0
 	g._view.queue_redraw()
 	await _frames(4)
-	_ok(g._ctl.size() == 5, "hiirikohteita 5 (kolme nuppia, kaksi kampea): %d" % g._ctl.size())
-	_ok(g._btn_valmis.size.x > 10.0, "VALMIS-painike piirretty")
 	_ok(absf(g.dial_s - g.ordered_s) > 5.0, "suuntaimen asteikko ei vielä käskyn mukainen (%s, käsky %s)" % [G.suunta_text(g.dial_s), G.suunta_text(g.ordered_s)])
 	await _snap("27_hiiri_alku")
 	# Suuntaimen läpi katsominen (FPS): nuolet kääntävät putkea, numeronäppäimet nuppeja.
@@ -810,50 +813,39 @@ func _suuntaaja_hiiri() -> void:
 	await _wait(0.3)
 	Input.action_release("right")
 	Input.action_release("forward")
-	_ok(g.tube_s > ts0 + 3.0, "tasaus: oikea nuoli kääntää suuntaa (%.1f -> %.1f)" % [ts0, g.tube_s])
-	_ok(g.tube_e > te0 + 3.0, "tasaus: ylänuoli nostaa koroa (%.1f -> %.1f)" % [te0, g.tube_e])
+	_ok(g.tube_s > ts0 + 3.0, "suuntaus: oikea nuoli kääntää suuntaa (%.1f -> %.1f)" % [ts0, g.tube_s])
+	_ok(absf(g.tube_e - te0) < 0.01, "suuntausvaiheessa ylänuoli ei vielä muuta koroa")
+	g.lay_confirm()
+	_ok(g._lay_step == 2, "E: kuplat")
+	var ts1: float = g.tube_s
+	Input.action_press("forward")
+	Input.action_press("right")
+	await _wait(0.3)
+	Input.action_release("forward")
+	Input.action_release("right")
+	_ok(g.tube_e > te0 + 3.0, "kuplat: ylänuoli nostaa koroa (%.1f -> %.1f)" % [te0, g.tube_e])
+	_ok(absf(g.tube_s - ts1) < 0.01, "kuplavaiheessa sivu ei muutu")
 	g.dial_s = g.ordered_s
 	g.dial_e = g.ordered_e
 	await _snap("27a_suuntain_fps_siirretty")
 	g.auto = true
-	# 1 Ampuma-arvot: satojen nuppi (30° / sata), loppuosa (3,6° / piiru), koro (3,6° / piiru).
-	var dh: float = floorf(g.ordered_s / 100.0) - floorf(g.dial_s / 100.0)
-	if dh != 0.0:
-		await _drag_arc(g, "d_satoja", dh * 30.0 + signf(dh) * 3.0)  # + vähän yli: kokonaisluku tulee, kun 30° on ylitetty
-	var dt: float = fposmod(g.ordered_s, 100.0) - fposmod(g.dial_s, 100.0)
-	await _drag_arc(g, "d_tarkka", dt * 3.6)
-	await _drag_arc(g, "d_koro", (g.ordered_e - g.dial_e) * 3.6)
-	_ok(absf(g.dial_s - g.ordered_s) < 1.01 and absf(g.dial_e - g.ordered_e) < 1.01,
-		"nupit vedetty käskyyn: suunta %s (käsky %s), koro %d (käsky %d)" % [G.suunta_text(g.dial_s), G.suunta_text(g.ordered_s), int(g.dial_e), int(g.ordered_e)])
-	g.dial_s = g.ordered_s  # pyöristysvirheet pois, jotta jatko mittaa vain kampia
+	# Rummut käskyyn, putki ristikon symmetriaan, kupla keskelle, VALMIS (kolmas E).
+	g.dial_s = g.ordered_s
 	g.dial_e = g.ordered_e
-	# Rulla nupin päällä: yksi piiru.
-	var cr: Vector2 = Vector2.ZERO
-	for q: Array in g._ctl:
-		if q[0] == "d_tarkka":
-			cr = q[1]
-	var before: float = g.dial_s
-	g.ui_wheel(cr, 1)
-	_ok(absf(g.dial_s - before - 1.0) < 0.01, "rulla nupin päällä: +1 piiru")
-	g.ui_wheel(cr, -1)
-	# 2 Kammet: sivukampi suuntaa ristikon ja apukepin symmetriaan, korokampi tuo koron (60 piirua / kierros).
-	var s0: float = g.tube_s
-	await _drag_arc(g, "k_sivu", (g.dial_s - g.tube_s) / G.CRANK_MIL * 360.0)
-	_ok(absf(g.tube_s - g.dial_s) < 0.8 and g.tube_s > s0, "sivukampi: putki %s suuntaimen luvussa %s" % [G.suunta_text(g.tube_s), G.suunta_text(g.dial_s)])
-	await _drag_arc(g, "k_koro", (g.dial_e - g.tube_e) / G.CRANK_MIL * 360.0)
-	_ok(absf(g.tube_e - g.dial_e) < 0.8, "korokampi: koro %.1f suuntaimen luvussa %d" % [g.tube_e, int(g.dial_e)])
+	g._lay_step = 1
+	g.turn_screws(g.dial_s - g.tube_s, 0.0, 0.0)
+	g.lay_confirm()
+	_ok(g._lay_step == 2, "E: kuplat")
+	g.turn_screws(0.0, g.dial_e - g.tube_e, 0.0)
 	var pic: Dictionary = g.sight_picture()
-	_ok(absf(pic.asym) < 1.0 and pic.acc > 95.0, "kollimaattori symmetrinen kammilla: epäsymmetria %.1f, tarkkuus %.0f %%" % [pic.asym, pic.acc])
-	var want_a: float = (g.tube_s - G.BASE_S) * TAU / G.CRANK_MIL
-	_ok(absf(g._crank_a.x - want_a) < 0.05, "3D-heittimen kampi pyörii hiiren kampin mukana (%.2f rad, odotettu %.2f)" % [g._crank_a.x, want_a])
+	_ok(absf(pic.asym) < 1.0 and pic.acc > 95.0, "kollimaattori symmetrinen: epäsymmetria %.1f, tarkkuus %.0f %%" % [pic.asym, pic.acc])
 	await _wait(1.0)  # sivukupla asettuu itsekseen
 	_ok(absf(g.tilt) < 2.5, "sivukupla asettunut (%.1f)" % g.tilt)
 	g._view.queue_redraw()
-	await _snap("27b_hiiri_kammet")
-	# VALMIS painikkeella.
+	await _snap("27b_kuplat_keskella")
 	var n0: int = g._layings.size()
-	g.ui_press(g._btn_valmis.get_center())
-	_ok(g._layings.size() == n0 + 1 and g._layings[-1].pts > 85.0, "VALMIS-painike: pisteet %.0f" % (g._layings[-1].pts if not g._layings.is_empty() else -1.0))
+	g.lay_confirm()
+	_ok(g._layings.size() == n0 + 1 and g._layings[-1].pts > 85.0, "kolmas E = VALMIS: pisteet %.0f" % (g._layings[-1].pts if not g._layings.is_empty() else -1.0))
 	await _until(func() -> bool: return g.phase == "cutscene", 30.0)
 	g.skip_cutscene()
 	await _wait(0.5)
