@@ -660,7 +660,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   käännytetään ("Puhallappa tähän"). Oma 3D-lavastus (ampuma-alue: mäntykangas, heitinkuoppa hiekkasäkkeineen, ampuma-alueen
   kyltti, jonka levyn kulmat kuuluvat yleis- ja johtajakameran rajaukseen, joten se näkyy aina kokonaan, kuorma-auto ja avoin rinne 480–760 m päässä).
   Maalina on kolme **vihollisryhmää**: kuusi pahvista kokohahmomaalia (kypäräpäinen siluetti, valkoinen maalipiste, kaatuu
-  osumasta kuten ampumaradalla) maamerkin (romuauto, tynnyrit, pressutaulu) edessä. Heitin on 81 KRH 71 -tyyppinen "kevyt
+  osumasta kuten ampumaradalla) maamerkin (puupino, tynnyrit, pressutaulu) edessä. Heitin on 81 KRH 71 -tyyppinen "kevyt
   heitin" (putki, vastin, kaksijalkainen tuki suunta- ja korotusruuvein, suuntain kollimaattorin ja kahden kuplan kera);
   heittimen takana on **suuntalaatta** (ampumahiihtotaulun kaltainen valkoinen levy, viisi mustaa palloa rivissä,
   keskimmäinen = keskusta) ja niiden välissä puna-valkoinen **apukeppi**. Vääpeli antaa M91-tyylisen maastopuvun, kypärän ja
@@ -683,7 +683,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     keskelle (↑↓ koro, ←→ sivukallistus; sivun kääntö heittää heitintä satunnaisesti sivulle), E = VALMIS.
 
   - **Sarjan cutscene:** kun komennon mukainen määrä (1, 2 tai 3) on ammuttu, kamera siirtyy vihollisryhmään: osumat näkyvät
-    yksi kerrallaan (räjähdys: välähdys, tulipallo, savu, multaa, lastuja ja metallisirpaleita; 8 m:n säteellä hahmot kaatuvat ja niistä irtoaa kypärä ja varusteita), lopuksi tilasto (kaatuneet, lähin osuma, suuntauksen
+    yksi kerrallaan (räjähdys: välähdys ja valo, tulipallo, pehmeä savupatsas, pölyrengas, multaa, lastuja, kipinöitä ja metallisirpaleita, jotka osuessaan maahan kaataavat hahmoja, heittävät tynnyreitä ja repivät taulua; 8 m:n säteellä hahmot kaatuvat ja niistä irtoaa kypärä ja varusteita; tynnyrit lentelevät, pressutaulu repeää paloiksi ja saa reikiä), lopuksi tilasto (kaatuneet, lähin osuma, suuntauksen
     tarkkuus ja osumien etäisyys käskyn mukaisesta pisteestä). E tai Esc ohittaa. Suuntaajan pisteet = 0,7 × suuntaus
     (virhe, kuplat, aika) + 30 × osumat käskyn pisteeseen; johtajan pisteet komentojen oikeellisuudesta (järjestys, väärät
     toistot korjaamatta), laukausmäärästä, ajasta ja kaatuneista.

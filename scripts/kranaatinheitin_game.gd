@@ -44,9 +44,9 @@ const FEET := [Vector3(-0.36, 0.0, -0.68), Vector3(0.36, 0.0, -0.68)]
 const CRANK_R := 0.06  # ruuvien käsipyörien säde
 ## Maalit: suunta ja etäisyys (oikeat), arviot kartalta (havainto johtajalle), aikaraja (s) ja suuntauksen aikaraja.
 ## p = panos (0–4, NPC-johtajan käsky), teho = tehoammunnan sarjan koko (NPC-johtaja). Maalina vihollisryhmä: pahviset
-## kokohahmomaalit (JOKOT, kaatuvat osumasta) ja maaston esine (romuauto, tynnyrit, pressutaulu) maamerkkinä.
+## kokohahmomaalit (JOKOT, kaatuvat osumasta) ja maaston esine (puupino, tynnyrit, pressutaulu) maamerkkinä.
 const TARGETS := [
-	{"id": "romuauto", "desc": "vihollisryhmä romuauton luona rinteen juurella", "s": 3150.0, "r": 620.0, "est_s": 3130.0, "est_r": 680.0, "par": 150.0, "lay": 30.0, "p": 1, "teho": 3},
+	{"id": "puupino", "desc": "vihollisryhmä puupinon luona rinteen juurella", "s": 3150.0, "r": 620.0, "est_s": 3130.0, "est_r": 680.0, "par": 150.0, "lay": 30.0, "p": 1, "teho": 3},
 	{"id": "tynnyrit", "desc": "vihollisryhmä tynnyrien takana vasemmalla", "s": 2880.0, "r": 480.0, "est_s": 2900.0, "est_r": 440.0, "par": 120.0, "lay": 25.0, "p": 0, "teho": 2},
 	{"id": "taulu", "desc": "KIIREELLINEN: vihollisryhmä pressutaulun luona rinteen yläosassa", "s": 3040.0, "r": 760.0, "est_s": 3020.0, "est_r": 820.0, "par": 90.0, "lay": 16.0, "p": 1, "teho": 3},
 ]
@@ -129,6 +129,7 @@ var _people := {}  # rooli -> hahmo
 var _earmuffs := {}  # rooli -> kuulosuojaimet
 var _held: Node3D  # kranaatti lataajan käsissä
 var _flying: Array = []  # [solmu, alku, loppu, t, kesto, s, r]
+var _props: Array = []  # per maali: {"barrels": [...], "sheet": [...]}
 var _debris: Array = []  # [solmu, nopeus, pyöriminen, ikä, kesto, maassa]
 var _puffs: Array = []  # [solmu, materiaali, ikä, kesto, kasvu, nousu, alkukoko]
 var _flash: OmniLight3D
@@ -525,7 +526,7 @@ func _build_forest() -> void:
 
 
 ## Maalit rinteessä: vihollisryhmä (kuusi pahvista kokohahmomaalia JOKOT, kaatuvat osumasta kuten ampumaradalla) ja maamerkki
-## ryhmän takana: romuauto (ruosteinen kori, ei pyöriä), tynnyriryhmä tai pressutaulu renkaineen kohti asemaa.
+## ryhmän takana: puupino, tynnyriryhmä tai pressutaulu renkaineen kohti asemaa.
 func _build_targets() -> void:
 	for t: Dictionary in TARGETS:
 		var root := Node3D.new()
@@ -546,31 +547,41 @@ func _build_targets() -> void:
 		prop.position.y = _h(root.to_global(prop.position).x, root.to_global(prop.position).z) - root.position.y
 		root.add_child(prop)
 		var parent := root
+		var barrels: Array = []
+		var sheet: Array = []
 		root = prop
 		match String(t.id):
-			"romuauto":
-				var rust := Color(0.45, 0.22, 0.12)
-				B.mesh(root, B.boxm(Vector3(1.7, 0.7, 4.3)), Vector3(0, 0.55, 0), rust, Vector3(0, 55, 4))
-				B.mesh(root, B.boxm(Vector3(1.5, 0.55, 2.1)), Vector3(0.05, 1.15, -0.2), Color(0.6, 0.18, 0.14), Vector3(0, 55, 4))
-				B.mesh(root, B.boxm(Vector3(1.52, 0.35, 1.9)), Vector3(0.05, 1.18, -0.2), Color(0.12, 0.14, 0.16), Vector3(0, 55, 4))
-				for k in 2:
-					B.mesh(root, B.cyl(0.33, 0.33, 0.22, 12), Vector3(2.4 + k * 0.5, 0.11 + k * 0.22, 1.0), Color(0.06, 0.06, 0.06))
+			"puupino":  # halkopino: kolme kerrosta pölkkyjä, päädyt vaaleina
+				for row in 3:
+					for k in (4 - row):
+						var x := (k - (3 - row) * 0.5) * 0.46 - 0.0
+						var lg := B.mesh(root, B.cyl(0.21, 0.21, 3.0, 12), Vector3(x, 0.2 + row * 0.38, 0), Color(0.5, 0.35, 0.2).darkened(0.05 * ((k + row) % 3)), Vector3(0, 0, 90))
+						lg.rotation = Vector3(0, 0, PI / 2.0)
+						B.mesh(root, B.cyl(0.18, 0.18, 0.02, 12), Vector3(x, 0.2 + row * 0.38, 1.5), Color(0.82, 0.68, 0.45), Vector3(90, 0, 0))
 			"tynnyrit":
 				var cols := [Color(0.12, 0.3, 0.6), Color(0.62, 0.12, 0.08), Color(0.45, 0.28, 0.14), Color(0.12, 0.3, 0.6), Color(0.8, 0.6, 0.1)]
 				var at := [Vector3(-1.0, 0, 0), Vector3(-0.35, 0, 0.3), Vector3(0.3, 0, -0.2), Vector3(1.0, 0, 0.2), Vector3(0.2, 0, 1.0)]
 				for i in 5:
 					var mi := B.mesh(root, B.cyl(0.3, 0.3, 0.9, 14), at[i] + Vector3(0, 0.45, 0), cols[i])
+					B.mesh(mi, B.cyl(0.31, 0.31, 0.04, 14), Vector3(0, 0.2, 0), cols[i].darkened(0.3))  # vannerenkaat
+					B.mesh(mi, B.cyl(0.31, 0.31, 0.04, 14), Vector3(0, -0.2, 0), cols[i].darkened(0.3))
 					if i == 4:
 						mi.rotation = Vector3(PI / 2.0, 0.6, 0)
 						mi.position.y = 0.3
-			"taulu":
+					barrels.append(mi)
+			"taulu":  # pressutaulu: 3 x 3 paloista, revinnät osumista
 				for sx in [-1.7, 1.7]:
 					B.mesh(root, B.boxm(Vector3(0.14, 2.6, 0.14)), Vector3(sx, 1.3, 0), Color(0.45, 0.33, 0.2))
-				B.mesh(root, B.boxm(Vector3(3.6, 2.3, 0.05)), Vector3(0, 1.5, 0), Color(0.92, 0.92, 0.88))
-				for k in 3:
-					var ring := B.mesh(root, B.cyl(0.95 - k * 0.32, 0.95 - k * 0.32, 0.02, 24), Vector3(0, 1.5, 0.03 + k * 0.01),
-						Color(0.08, 0.08, 0.08) if k % 2 == 0 else Color(0.92, 0.92, 0.88))
-					ring.rotation.x = PI / 2.0
+				for cx in 3:
+					for cy2 in 3:
+						var pc := B.mesh(root, B.boxm(Vector3(1.2, 0.77, 0.05)), Vector3((cx - 1) * 1.2, 0.74 + cy2 * 0.77, 0), Color(0.92, 0.92, 0.88))
+						sheet.append(pc)
+						if cx == 1 and cy2 == 1:  # keskipalaan maalirenkaat
+							for k in 3:
+								var ring := B.mesh(pc, B.cyl(0.95 - k * 0.32, 0.95 - k * 0.32, 0.02, 24), Vector3(0, 0, 0.03 + k * 0.01),
+									Color(0.08, 0.08, 0.08) if k % 2 == 0 else Color(0.92, 0.92, 0.88))
+								ring.rotation.x = PI / 2.0
+		_props.append({"barrels": barrels, "sheet": sheet})
 		root = parent
 
 
@@ -1957,81 +1968,221 @@ func _lateral_mils(at: Vector3, tp: Vector3) -> float:
 	return wrapf(a - b, -PI, PI) / MIL
 
 
-## Lentävä kappale (multa, sirpale, lastu, kypärä): painovoima, pyöriminen, pomppu maasta ja häviäminen.
-func _debris_piece(at: Vector3, size: Vector3, col: Color, vel: Vector3, life := 3.0) -> void:
+## Lentävä kappale (multa, sirpale, lastu, kypärä, tynnyri, taulun palanen): painovoima, pyöriminen, pomppu maasta.
+## shard = metallisirpale, joka tekee tuhoa maahan osuessaan. keep = jää makaamaan (tynnyri), muuten häipyy.
+func _launch(n: Node3D, vel: Vector3, life := 3.0, off := 0.03, shard := false, keep := false) -> void:
+	_debris.append({"n": n, "v": vel, "spin": Vector3(rng.randf_range(-12, 12), rng.randf_range(-12, 12), rng.randf_range(-12, 12)),
+		"t": 0.0, "life": life, "rest": false, "off": off, "shard": shard, "keep": keep})
+
+
+func _debris_piece(at: Vector3, size: Vector3, col: Color, vel: Vector3, life := 3.0, shard := false) -> void:
 	var mi := B.mesh(_stage, B.boxm(size), at, col)
 	mi.rotation = Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)
-	_debris.append([mi, vel, Vector3(rng.randf_range(-12, 12), rng.randf_range(-12, 12), rng.randf_range(-12, 12)), 0.0, life, false])
+	_launch(mi, vel, life, size.y * 0.5, shard)
 
 
 func _step_debris(delta: float) -> void:
 	for i in range(_debris.size() - 1, -1, -1):
-		var d: Array = _debris[i]
-		var n: Node3D = d[0]
-		d[3] += delta
-		if d[3] >= d[4]:
+		var d: Dictionary = _debris[i]
+		var n: Node3D = d.n
+		if not is_instance_valid(n):
+			_debris.remove_at(i)
+			continue
+		d.t += delta
+		if d.t >= d.life and not d.keep:
 			n.queue_free()
 			_debris.remove_at(i)
 			continue
-		if d[5]:
+		if d.rest:
 			continue
-		var v: Vector3 = d[1]
+		var v: Vector3 = d.v
 		v.y -= 9.8 * delta
-		n.position += v * delta
-		n.rotation += (d[2] as Vector3) * delta
-		var gy := _h(n.position.x, n.position.z) + 0.03
-		if n.position.y < gy:
-			n.position.y = gy
+		n.global_position += v * delta
+		n.rotation += (d.spin as Vector3) * delta
+		var gy := _h(n.global_position.x, n.global_position.z) + float(d.off)
+		if n.global_position.y < gy:
+			n.global_position.y = gy
+			if d.shard:  # sirpale osuu maahan: tekee tuhoa lähellä oleviin
+				d.shard = false
+				_shard_landed(n.global_position)
 			if absf(v.y) > 1.5:
 				v = Vector3(v.x * 0.5, -v.y * 0.35, v.z * 0.5)
-				d[2] = (d[2] as Vector3) * 0.5
+				d.spin = (d.spin as Vector3) * 0.5
 			else:
-				d[5] = true
+				d.rest = true
 				continue
-		d[1] = v
-		if d[3] > d[4] - 0.6:  # viime hetket: kutistuu pois
-			n.scale = Vector3.ONE * clampf((d[4] - d[3]) / 0.6, 0.05, 1.0)
+		d.v = v
+		if not d.keep and d.t > d.life - 0.6:  # viime hetket: kutistuu pois
+			n.scale = Vector3.ONE * clampf((d.life - d.t) / 0.6, 0.05, 1.0)
 
 
-## Osuman räjähdys: tulipallo ja välähdys, painevaluvana (rengas), multaa ja kiviä, puun ja pahvin lastuja, metallisirpaleita
-## ja jälkipalo/savu. Kaatuvista hahmoista irtoaa kypärä ja varusteita (_reveal).
+## Sirpale osuu maahan kohdassa at: lähellä oleva hahmo kaatuu, tynnyri lentää ja taulu repeää.
+func _shard_landed(at: Vector3) -> void:
+	if target_i >= _jokot.size():
+		return
+	for jk: Array in _jokot[target_i]:
+		var n: Node3D = jk[0]
+		if not jk[1] and n.global_position.distance_to(at) < 2.2:
+			_topple(jk, at)
+	_hit_props(at, 2.5, 1)
+
+
+## Hahmo kaatuu taaksepäin; kypärä, reppu ja kivääri lentävät irti.
+func _topple(jk: Array, at: Vector3) -> void:
+	var n: Node3D = jk[0]
+	jk[1] = true
+	var up := n.global_position + Vector3(0, 1.7, 0)
+	var away := (n.global_position - at).normalized() * 6.0
+	_debris_piece(up, Vector3(0.28, 0.14, 0.28), Color(0.25, 0.28, 0.22), away + Vector3(0, 9.0, 0), 3.5)
+	_debris_piece(up - Vector3(0, 0.5, 0), Vector3(0.3, 0.38, 0.14), Color(0.3, 0.32, 0.24), away * 0.7 + Vector3(0, 7.0, 0), 3.0)
+	_debris_piece(up - Vector3(0, 0.3, 0), Vector3(0.05, 0.05, 0.7), Color(0.4, 0.27, 0.13), away * 1.2 + Vector3(rng.randf_range(-2, 2), 8.0, rng.randf_range(-2, 2)), 3.0)
+	var tw := n.create_tween()
+	tw.tween_property(n, "rotation:x", -1.42, 0.45).set_delay(0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+## Maamerkit: tynnyrit lentelevät säteellä rad (sirpaleesta pienemmällä), taulu repeää (palasia irtoaa ja jäljelle palaa jälkiä).
+func _hit_props(at: Vector3, rad: float, tears: int) -> void:
+	if target_i >= _props.size():
+		return
+	var pr: Dictionary = _props[target_i]
+	for bv in pr.barrels:
+		if not is_instance_valid(bv):
+			continue
+		var b: Node3D = bv
+		if b.has_meta("lent"):
+			continue
+		var d := b.global_position - at
+		d.y = 0.0
+		if d.length() > rad:
+			continue
+		b.set_meta("lent", true)
+		var dir := d.normalized() if d.length() > 0.05 else Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized()
+		var power := clampf(1.6 - d.length() / rad, 0.5, 1.6)
+		_launch(b, dir * rng.randf_range(4.0, 9.0) * power + Vector3(0, rng.randf_range(7.0, 13.0) * power, 0), 99.0, 0.3, false, true)
+		_puff(b.global_position, Color(0.3, 0.27, 0.24, 0.8), 0.5, 1.2, 1.0, Vector3(0, 1, 0))
+	var sheet: Array = pr.sheet
+	var alive: Array = []
+	for pv in sheet:
+		if is_instance_valid(pv) and not (pv as Node3D).has_meta("lent"):
+			alive.append(pv)
+	alive.sort_custom(func(x: Node3D, y: Node3D) -> bool: return x.global_position.distance_to(at) < y.global_position.distance_to(at))
+	for k in mini(tears, alive.size()):
+		var pc2: Node3D = alive[k]
+		if pc2.global_position.distance_to(at) > rad + 4.0:
+			break
+		pc2.set_meta("lent", true)
+		var d2 := pc2.global_position - at
+		d2.y = 0.0
+		var dir2 := d2.normalized() if d2.length() > 0.05 else Vector3.BACK
+		_launch(pc2, dir2 * rng.randf_range(2.0, 7.0) + Vector3(0, rng.randf_range(4.0, 9.0), 0), 6.0, 0.03)
+	for pc3v in alive:  # jäljelle jääneisiin palaoloihin: reikä- ja kärventymäjälkiä
+		var pc3: Node3D = pc3v
+		if pc3.global_position.distance_to(at) < rad + 3.0 and not pc3.has_meta("lent"):
+			var hole := B.mesh(pc3, B.boxm(Vector3(rng.randf_range(0.1, 0.35), rng.randf_range(0.08, 0.3), 0.01)), Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(-0.25, 0.25), 0.03), Color(0.05, 0.05, 0.04))
+			hole.rotation.z = rng.randf() * PI
+
+
+## Osuman räjähdys: välähdys ja valo, tulipallo, nouseva savupatsas, pölyrengas ja painevalo, multaa ja kiviä, lastuja ja
+## kuumia metallisirpaleita (osuessaan maahan tekevät tuhoa, _shard_landed), kipinöitä.
 func _explosion(at: Vector3) -> void:
-	_puff(at + Vector3(0, 0.8, 0), Color(1.0, 0.9, 0.5, 1.0), 1.0, 0.18, 5.0, Vector3.ZERO, true)  # välähdys
-	for k in 5:  # tulipallo
-		_puff(at + Vector3(rng.randf_range(-0.6, 0.6), 0.6 + k * 0.35, rng.randf_range(-0.6, 0.6)), Color(1.0, 0.5, 0.12, 0.95), 0.6, 0.55 + k * 0.08, 2.4, Vector3(0, 2.0, 0), true)
-	for k in 8:  # kuuma savu ja tumma pöly
-		_puff(at + Vector3(rng.randf_range(-1.6, 1.6), 0.4 + k * 0.2, rng.randf_range(-1.6, 1.6)), Color(0.2, 0.18, 0.16), 0.8, 3.2, 2.4,
-			Vector3(rng.randf_range(-3.0, 3.0), rng.randf_range(1.0, 3.0), rng.randf_range(-3.0, 3.0)))
-	for k in 26:  # multakokkareet ja kivet
-		var a := rng.randf() * TAU
-		var sp := rng.randf_range(3.0, 12.0)
-		_debris_piece(at + Vector3(0, 0.3, 0), Vector3.ONE * rng.randf_range(0.08, 0.28), Color(0.28, 0.2, 0.12).lerp(Color(0.45, 0.43, 0.4), rng.randf() * 0.5),
-			Vector3(cos(a) * sp, rng.randf_range(7.0, 16.0), sin(a) * sp), 3.5)
-	for k in 14:  # puun ja pahvin lastut
+	var lamp := OmniLight3D.new()
+	lamp.position = at + Vector3(0, 2.0, 0)
+	lamp.light_color = Color(1.0, 0.7, 0.35)
+	lamp.light_energy = 12.0
+	lamp.omni_range = 40.0
+	_stage.add_child(lamp)
+	var lt := lamp.create_tween()
+	lt.tween_property(lamp, "light_energy", 0.0, 0.5)
+	lt.tween_callback(lamp.queue_free)
+	_puff(at + Vector3(0, 1.0, 0), Color(1.0, 0.95, 0.7, 1.0), 1.5, 0.14, 9.0, Vector3.ZERO, true)  # välähdys
+	for k in 7:  # tulipallo: keltaisesta oranssiin, nousee ja kasvaa
+		var heat := rng.randf()
+		_puff(at + Vector3(rng.randf_range(-0.8, 0.8), 0.5 + k * 0.3, rng.randf_range(-0.8, 0.8)),
+			Color(1.0, 0.82 - heat * 0.4, 0.25 - heat * 0.15, 0.9), 0.9, 0.5 + k * 0.07, 3.2, Vector3(0, 2.5 + heat * 2.0, 0), true)
+	for k in 16:  # savupatsas: tummasta harmaaseen, hidas nousu ja leviäminen
+		var tone := rng.randf_range(0.12, 0.5)
+		_puff(at + Vector3(rng.randf_range(-1.3, 1.3), 0.6 + k * 0.28, rng.randf_range(-1.3, 1.3)), Color(tone, tone * 0.97, tone * 0.93, 0.9),
+			1.0, rng.randf_range(4.5, 7.5), rng.randf_range(2.8, 4.5), Vector3(0.9 + rng.randf_range(-0.5, 0.5), rng.randf_range(1.6, 3.0), 0.3 + rng.randf_range(-0.5, 0.5)))
+	for k in 12:  # pölyrengas maata pitkin
+		var a := TAU * float(k) / 12.0
+		_puff(at + Vector3(cos(a), 0.3, sin(a)) * 1.0, Color(0.5, 0.42, 0.32, 0.7), 0.8, 2.2, 2.4, Vector3(cos(a), 0.15, sin(a)) * 7.0)
+	var ring := MeshInstance3D.new()  # painevalo
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.0
+	cm.bottom_radius = 1.0
+	cm.height = 0.12
+	ring.mesh = cm
+	var rm := StandardMaterial3D.new()
+	rm.albedo_color = Color(1.0, 0.95, 0.85, 0.35)
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material_override = rm
+	ring.position = at + Vector3(0, 0.15, 0)
+	ring.scale = Vector3(0.5, 1, 0.5)
+	_stage.add_child(ring)
+	var rt := ring.create_tween().set_parallel(true)
+	rt.tween_property(ring, "scale", Vector3(16, 1, 16), 0.45).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	rt.tween_property(rm, "albedo_color:a", 0.0, 0.45)
+	rt.chain().tween_callback(ring.queue_free)
+	for k in 30:  # multakokkareet ja kivet
 		var a2 := rng.randf() * TAU
+		var sp := rng.randf_range(3.0, 13.0)
+		_debris_piece(at + Vector3(0, 0.3, 0), Vector3.ONE * rng.randf_range(0.08, 0.3), Color(0.28, 0.2, 0.12).lerp(Color(0.45, 0.43, 0.4), rng.randf() * 0.5),
+			Vector3(cos(a2) * sp, rng.randf_range(7.0, 17.0), sin(a2) * sp), 3.5)
+	for k in 14:  # puun ja pahvin lastut
+		var a3 := rng.randf() * TAU
 		var sp2 := rng.randf_range(4.0, 14.0)
 		_debris_piece(at + Vector3(0, 0.6, 0), Vector3(rng.randf_range(0.04, 0.1), rng.randf_range(0.2, 0.55), 0.02), Color(0.7, 0.55, 0.33).lerp(Color(0.85, 0.82, 0.7), rng.randf()),
-			Vector3(cos(a2) * sp2, rng.randf_range(5.0, 14.0), sin(a2) * sp2), 3.0)
-	for k in 10:  # metallisirpaleet
-		var a3 := rng.randf() * TAU
-		var sp3 := rng.randf_range(8.0, 20.0)
-		_debris_piece(at + Vector3(0, 0.4, 0), Vector3(0.12, 0.03, 0.05), Color(0.22, 0.22, 0.24), Vector3(cos(a3) * sp3, rng.randf_range(3.0, 11.0), sin(a3) * sp3), 2.4)
+			Vector3(cos(a3) * sp2, rng.randf_range(5.0, 14.0), sin(a3) * sp2), 3.0)
+	for k in 16:  # metallisirpaleet: nopeita, matalia, tekevät tuhoa maahan osuessaan
+		var a4 := rng.randf() * TAU
+		var sp3 := rng.randf_range(9.0, 24.0)
+		_debris_piece(at + Vector3(0, 0.4, 0), Vector3(0.14, 0.03, 0.06), Color(0.24, 0.24, 0.26), Vector3(cos(a4) * sp3, rng.randf_range(2.0, 9.0), sin(a4) * sp3), 2.4, true)
+	for k in 18:  # kipinät
+		var a5 := rng.randf() * TAU
+		var sp4 := rng.randf_range(5.0, 16.0)
+		_puff(at + Vector3(0, 0.5, 0), Color(1.0, 0.7, 0.25, 0.95), 0.12, rng.randf_range(0.4, 0.9), 0.0,
+			Vector3(cos(a5) * sp4, rng.randf_range(3.0, 11.0), sin(a5) * sp4), true)
+	_hit_props(at, 9.0, 2)
 
 
+static var _soft: GradientTexture2D = null
+
+
+static func _soft_tex() -> GradientTexture2D:
+	if _soft == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])
+		_soft = GradientTexture2D.new()
+		_soft.gradient = g
+		_soft.fill = GradientTexture2D.FILL_RADIAL
+		_soft.fill_from = Vector2(0.5, 0.5)
+		_soft.fill_to = Vector2(1.0, 0.5)
+		_soft.width = 128
+		_soft.height = 128
+	return _soft
+
+
+## Savu- ja tulipilvi: pehmeäreunainen billboard (säteittäinen häivytys), ei kova pallo. glow = tuli (itsevalaiseva).
 func _puff(at: Vector3, col: Color, size: float, life: float, grow: float, vel: Vector3, glow := false) -> void:
 	var mi := MeshInstance3D.new()
-	mi.mesh = B.sphere(1.0, 16)
+	var q := QuadMesh.new()
+	q.size = Vector2(2.0, 2.0)
+	mi.mesh = q
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
+	m.albedo_texture = _soft_tex()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if glow else BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	m.roughness = 1.0
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.disable_receive_shadows = true
 	if glow:
-		m.emission_enabled = true
-		m.emission = col
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if col.a > 0.5 and col.r > 0.8 else BaseMaterial3D.BLEND_MODE_MIX
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = at
+	mi.rotation.z = rng.randf() * TAU
 	mi.scale = Vector3.ONE * size
 	_stage.add_child(mi)
 	_puffs.append([mi, m, 0.0, life, grow, vel, size, col.a * (0.95 if glow else 0.85)])
@@ -2084,12 +2235,6 @@ func _reveal(i: int) -> void:
 		return
 	_cut_shown = i + 1
 	var at: Vector3 = _series[i][0]
-	for k in 10:  # multa: pienet roiskeet ylös
-		_puff(at + Vector3(rng.randf_range(-1.0, 1.0), 0.3, rng.randf_range(-1.0, 1.0)), Color(0.24, 0.17, 0.1), 0.45, 1.6, 0.8,
-			Vector3(rng.randf_range(-2.5, 2.5), rng.randf_range(4, 8), rng.randf_range(-2.5, 2.5)))
-	for k in 5:  # savu: kevyt, ajautuu tuulen mukana
-		_puff(at + Vector3(rng.randf_range(-1.2, 1.2), 0.8 + k * 0.5, rng.randf_range(-1.2, 1.2)), Color(0.62, 0.6, 0.56), 0.6, 4.0, 1.5,
-			Vector3(0.7, 0.8, 0.2))
 	_explosion(at)
 	_shake = 0.5
 	_after(0.3, func() -> void: Sfx.play("punch_heavy", -6.0, 0.35))
@@ -2097,14 +2242,7 @@ func _reveal(i: int) -> void:
 		var n: Node3D = jk[0]
 		if jk[1] or n.global_position.distance_to(at) > JOKKO_R:
 			continue
-		jk[1] = true
-		var up := n.global_position + Vector3(0, 1.7, 0)  # kypärä ja varusteet lentävät irti
-		var away := (n.global_position - at).normalized() * 6.0
-		_debris_piece(up, Vector3(0.28, 0.14, 0.28), Color(0.25, 0.28, 0.22), away + Vector3(0, 9.0, 0), 3.5)
-		_debris_piece(up - Vector3(0, 0.5, 0), Vector3(0.3, 0.38, 0.14), Color(0.3, 0.32, 0.24), away * 0.7 + Vector3(0, 7.0, 0), 3.0)
-		_debris_piece(up - Vector3(0, 0.3, 0), Vector3(0.05, 0.05, 0.7), Color(0.4, 0.27, 0.13), away * 1.2 + Vector3(rng.randf_range(-2, 2), 8.0, rng.randf_range(-2, 2)), 3.0)
-		var tw := n.create_tween()
-		tw.tween_property(n, "rotation:x", -1.42, 0.45).set_delay(0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_topple(jk, at)
 
 
 func fallen_count(ti: int) -> int:
