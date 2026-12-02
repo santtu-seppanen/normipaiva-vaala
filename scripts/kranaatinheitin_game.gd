@@ -1133,9 +1133,12 @@ func _speak(text: String) -> void:
 	if _tts_voice == "":
 		return
 	var spoken := text.replace("!", "")
-	var rx := RegEx.create_from_string("^\\d\\d-\\d\\d$")
-	if rx.search(spoken) != null:
-		spoken = suunta_words(float(parse_suunta(spoken)))
+	var rx := RegEx.create_from_string("\\d\\d-\\d\\d")
+	for m in rx.search_all(spoken):  # sivu: 23-25 -> sanoina
+		spoken = spoken.replace(m.get_string(), suunta_words(float(parse_suunta(m.get_string()))))
+	var rn := RegEx.create_from_string("\\d+")
+	for m in rn.search_all(spoken):  # muut luvut (koro) sanoina
+		spoken = spoken.replace(m.get_string(), num_words(m.get_string().to_int()))
 	DisplayServer.tts_speak(spoken.replace("-", " ").to_lower(), _tts_voice, 80, 0.9, 0.9, 0, true)
 
 
@@ -1145,7 +1148,7 @@ func _exit_tree() -> void:
 
 
 func _say(r: String, text: String, t := 3.2) -> void:
-	if r == "johtaja" and role == "suuntaaja" and phase == "kasky":
+	if r == "johtaja" and role == "suuntaaja" and phase in ["kasky", "suuntaus"]:
 		_speak(text)
 	for b in _bubbles:
 		if b[0] == r:
@@ -1803,19 +1806,21 @@ func report_ready() -> void:
 	var de := tube_e - ordered_e  # todellinen virhe käskyyn: myös väärin asetettu nuppi tuo virhettä
 	# Johtaja tarkistaa ampuma-arvot: jos jokin ei täsmää, suunnataan kokonaan uudestaan eikä ammuta missään tapauksessa.
 	var bad: Array = []
-	if absf(dial_s - ordered_s) > 0.5 or absf(dial_e - ordered_e) > 0.5:
-		bad.append("rummut")
+	if absf(dial_s - ordered_s) > 0.5:
+		bad.append("sivurumpu väärin, pitää olla %s" % suunta_text(ordered_s))
+	if absf(dial_e - ordered_e) > 0.5:
+		bad.append("kororumpu väärin, pitää olla %d" % int(ordered_e))
 	if pic.acc <= 95.0:
-		bad.append("kollimaattori %d %%" % int(pic.acc))
+		bad.append("ei suunnattu tasan: risti ja apukeppi eri etäisyydellä laatasta, putki liikaa %s" % ("oikealla" if ds > 0.0 else "vasemmalla"))
 	if absf(de) > 2.0:
-		bad.append("koro")
+		bad.append("koro %s" % ("liian suuri" if de > 0.0 else "liian pieni"))
 	if absf(tilt) > 2.5:
-		bad.append("kupla")
+		bad.append("kupla ei ole keskellä")
 	if not bad.is_empty():
 		_lay_pen += 10.0
 		_lay_step = 0
 		_tilt_k = rng.randf_range(0.06, 0.14) * (1.0 if rng.randf() < 0.5 else -1.0)
-		_say("johtaja", "Ei täsmää (%s)! Suunnataan kokonaan uudestaan, ei ammuta." % ", ".join(bad), 4.0)
+		_say("johtaja", "Ei täsmää: %s. Suunnataan kokonaan uudestaan, ei ammuta!" % ", ".join(bad), 7.0)
 		_narrate(_step_text(), 6.0)
 		_rejects += 1
 		return
