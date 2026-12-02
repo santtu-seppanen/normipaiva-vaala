@@ -262,7 +262,7 @@ latvoja ei voi tunnistaa, joten puut sijoitetaan 6 m lohkoittain latvusmallin ko
 laji arvioidaan pituudesta (Luken VMI-lajiaineistoa ei haettu). Laser kuvaa vuotta 2020: 2000-luvun talot on pudotettu
 OSM:n `start_date`-tiedolla (`DROP`), mutta 90-luvun jälkeisiä lisäosia ei voi erottaa laserista.
 
-Tuotos: maanpinta 8 m ruudukkona (`h`, metrejä alueen alimmasta kohdasta, N2000-taso `base_n2000`), tiet, rakennukset,
+Tuotos: maanpinta 4 m ruudukkona (`h`, metrejä alueen alimmasta kohdasta, N2000-taso `base_n2000`), tiet, rakennukset,
 alueet (kentät, nurmet, metsät), aidat ja portit. 90-luvun tila: `DROP` (Kasarmi 5, 1998) ja `start_date` > 1999 pois.
 
 ## Vaalan patsaat (scripts/vaala_patsaat.gd, mokki.gd _build_rosvo)

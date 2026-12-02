@@ -161,7 +161,7 @@ func _build_terrain() -> void:
 			var cs := [_code[j * _nx + i], _code[j * _nx + i + 1], _code[(j + 1) * _nx + i + 1], _code[(j + 1) * _nx + i]]
 			for k: int in [0, 1, 2, 0, 2, 3]:
 				var c: Color = cols[cs[k]]
-				var n := sin(q[k].x * 0.37) * cos(q[k].z * 0.29) * 0.04  # pieni sävyvaihtelu (ei yksiväristä laattaa)
+				var n := (sin(q[k].x * 0.071) * cos(q[k].z * 0.059) + 0.5 * sin(q[k].x * 0.19 + q[k].z * 0.13)) * 0.03  # pehmeä sävyvaihtelu (ei yksiväristä laattaa, ei ruutukuviota)
 				st.set_color(Color(c.r + n, c.g + n, c.b + n * 0.5))
 				st.add_vertex(q[k])
 				faces.append(q[k])

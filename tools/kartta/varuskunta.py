@@ -29,7 +29,7 @@ import kajaani as K  # noqa: E402
 
 OUT = os.path.join(K.ROOT, "assets", "kajaani", "varuskunta.json")
 RECT = (-1720.0, 1830.0, -760.0, 2870.0)  # x0, z0, x1, z1 (Kajaanin kehys)
-CELL = 8.0
+CELL = 4.0
 DROP = {149916016: "Kasarmi 5, valmistui 1998 (Puurunen 2017): pelin 90-luvulla vielä rakentamatta"}
 
 
