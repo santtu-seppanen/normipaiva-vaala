@@ -129,3 +129,7 @@ Työpöydällä ohjaimia voi kokeilla käynnistämällä pelin `godot --path . -
 **Asetukset, Sisältö-välilehti:** "K-18-sisältö pois" (oletuksena pois päältä, eli kaikki sallittu) piilottaa
 Rasvanapin (makasiinin takaovi Vaalassa) ja kolmiomittauksen (Tero ja Timo, ovet). Ne katoavat myös päiväkirjan tehtävistä ja Loput-sivulta. Asetuksen saa takaisin milloin vain, ja tallennus
 säilyy. 
+
+## Huijauskoodit
+
+Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin pihaan seuraavaan aamuun, `rahaa` antaa 20 €, `sota` käynnistää kranaatinheittimen kertausharjoituksen heti (ei kello-, päivä- eikä humalarajaa; testi `scene sotakoodi`).

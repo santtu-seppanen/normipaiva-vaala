@@ -4283,8 +4283,13 @@ func _build_buildings() -> void:
 			wall_h = 6.2  # kaksi kerrosta (3,1 m kukin)
 			flat = false
 		elif id == GASTHAUS_ID:
-			col = Color(0.93, 0.84, 0.6)  # keltainen rappaus, valkoiset nurkat kuin vanhassa majatalossa
-			mat = PLASTER
+			# Punainen lautaverhoiltu kaksikerroksinen talo, matala harjakatto (esikuva: Gasthaus Vaalan valokuva).
+			col = Color(0.5, 0.13, 0.1)
+			mat = WOOD
+			if boxy:
+				flat = false
+			roof_col = Color(0.3, 0.31, 0.33)
+			roof_mat = SEAM_ROOF
 		if flat and wall_h > 9.0 and not laser and not id in [HOTEL_ID, GASTHAUS_ID]:
 			levels = mini(maxi(levels, 1), 3)
 			wall_h = minf(wall_h, 2.9 * maxi(levels, 2) + 0.6)  # matalammiksi: Vaalan liikerakennukset ovat 1-3-kerroksisia
@@ -4295,6 +4300,8 @@ func _build_buildings() -> void:
 			_parapet(pts, top, col, mat)
 		else:
 			var rise := clampf(obb.size.y * 0.32, 0.8, 3.2)
+			if id == GASTHAUS_ID:
+				rise = clampf(obb.size.y * 0.14, 0.7, 1.5)  # matala harjakatto
 			var custom: bool = church or station or id in [HOTEL_ID, GASTHAUS_ID]
 			if laser and not custom:
 				rise = l_rise
@@ -6233,8 +6240,10 @@ func _build_zabuki_lot() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	# Asiakasparkki pihan eteen (ruutuviivat, P-kyltti ja pari autoa: _lot_build).
-	var taxi_c: Vector2 = q.call(lot_u0 + 0.5 * LOT_BAY_W, ZABUKI_LOT_V0 + LOT_BAY_D / 2.0)
-	_lot_build(c, ax, f, lot_u0, lot_nb, ZABUKI_LOT_V0, ZABUKI_LOT_AISLE, [taxi_c])
+	# Taksi parkin toisessa ruudussa, ensimmäinen ruutu jää tyhjäksi tolpalle (P-kyltti on rivin päässä).
+	var taxi_c: Vector2 = q.call(lot_u0 + 1.5 * LOT_BAY_W, ZABUKI_LOT_V0 + LOT_BAY_D / 2.0)
+	var pole_c: Vector2 = q.call(lot_u0 + 0.5 * LOT_BAY_W, ZABUKI_LOT_V0 + LOT_BAY_D / 2.0)
+	_lot_build(c, ax, f, lot_u0, lot_nb, ZABUKI_LOT_V0, ZABUKI_LOT_AISLE, [taxi_c, pole_c])
 	_build_taxi_stand(taxi_c, ax, f)
 	# Pentin pakettiauton paikka (#299, rikos/pentti.gd): parkin toiseksi kaukaisin ruutu (_lot_build jättää 4. ruudusta
 	# alkaen tyhjiksi), nokka ajokaistalle (+f). pentti_yaw = auton rotation.y (keula -Z).
@@ -6677,6 +6686,62 @@ func _gasthaus_front(obb: Dictionary, base: float, top: float) -> void:
 	var out := Vector3(side.x, 0, side.y)
 	var front := Vector3(dq.x, h(dq.x, dq.y), dq.y) + out * 2.2
 	doors.append({"id": "gasthaus", "pos": front, "out": out, "hint": "Gasthausiin (huone yöksi 10 €)"})
+	_gasthaus_decor(obb, base, side, dx, sp)
+	_gasthaus_yard(dq, side)
+
+
+## Gasthausin julkisivun yksityiskohdat valokuvan mukaan: valkoinen vesilauta yläkerran ikkunoiden alla, valkoiset
+## nurkkalaudat ja kaksi kärrynpyörää seinällä. dx = julkisivun suunta, sp = seinäpinta julkisivun keskellä.
+func _gasthaus_decor(obb: Dictionary, base: float, side: Vector2, dx: Vector2, sp: Vector2) -> void:
+	var yaw := rad_to_deg(atan2(side.x, side.y))
+	var rot := Vector3(0, yaw, 0)
+	var len: float = (obb.size as Vector2).x
+	var white := Color(0.93, 0.92, 0.88)
+	var at := func(u: float, y: float, v: float) -> Vector3:
+		var q := sp + dx * u + side * v
+		return Vector3(q.x, base + y, q.y)
+	B.mesh(self, B.boxm(Vector3(len * 0.72, 0.1, 0.4)), at.call(0.0, 4.35, 0.2), white, rot)
+	for e in [-1.0, 1.0]:
+		B.mesh(self, B.boxm(Vector3(0.22, 6.4, 0.12)), at.call(e * (len / 2.0 - 0.1), 3.2, 0.08), white, rot)
+	var nw := int(len / (1.4 + 1.3 * 1.25))  # ikkunoiden määrä (_windows): pyörät ikkunoiden välissä
+	for wk: int in [1, nw - 1]:
+		var wc: Vector3 = at.call(len * wk / float(nw) - len / 2.0, 4.9, 0.12)
+		B.mesh(self, B.cyl(0.04, 0.04, 0.06, 8), wc, Color(0.3, 0.19, 0.1), rot + Vector3(90, 0, 0))
+		for k in 4:
+			B.mesh(self, B.boxm(Vector3(0.9, 0.05, 0.05)), wc, Color(0.3, 0.19, 0.1), rot + Vector3(0, 0, 45.0 * k))
+		for k in 16:
+			var ang := TAU * k / 16.0
+			var off := Vector3(cos(ang), sin(ang), 0).rotated(Vector3.UP, deg_to_rad(yaw)) * 0.45
+			B.mesh(self, B.boxm(Vector3(0.2, 0.07, 0.07)), wc + off, Color(0.3, 0.19, 0.1), rot + Vector3(0, 0, rad_to_deg(ang) + 90.0))
+
+
+## Gasthausin piha: asfalttinauha oven edestä päätielle (ajoalue; mopo herää pihalla), puut pois pihalta ja oven edestä.
+func _gasthaus_yard(dq: Vector2, side: Vector2) -> void:
+	var ni: Array = nearest(Vector3(dq.x, 0, dq.y))
+	if ni[0] < 0:
+		return
+	var rp := road_pos(ni[0])
+	var r2 := Vector2(rp.x, rp.z)
+	var u := (r2 - dq).normalized()
+	if u.dot(side) < 0.7:
+		u = side
+	var a := dq + side * 0.4
+	var hw: float = float(road[ni[0]][4])
+	var b := r2 - u * (hw - 0.3)
+	if a.distance_to(b) < 2.0:
+		return
+	var n := u.orthogonal() * 3.5
+	var poly := PackedVector2Array([a + n, b + n, b - n, a - n])
+	var arr: Array = []
+	for pt in poly:
+		arr.append([pt.x, pt.y])
+	data.parkings.append(arr)
+	if not _tree_clear.is_empty():
+		var keep := _drive
+		_drive = _tree_clear
+		_drive_poly(poly, 2.5)
+		_tree_clear = _drive
+		_drive = keep
 
 
 ## Gasthausin julkisivun suunta (pitkän sivun normaali): tielle päin (tie.json), vanhassa datassa torille.

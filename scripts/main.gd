@@ -2674,16 +2674,16 @@ var _krh_day := -1
 var _krh_game: CanvasLayer
 
 
-func _start_kranaatinheitin() -> bool:
+func _start_kranaatinheitin(force := false) -> bool:
 	if _krh_game != null:
 		return false
-	if _weekday() >= 5 or clock_min < 8.0 * 60.0 or clock_min >= 16.0 * 60.0:
+	if not force and (_weekday() >= 5 or clock_min < 8.0 * 60.0 or clock_min >= 16.0 * 60.0):
 		_show_message("Portin vartija: \"Heitinharjoitus on arkisin kahdeksasta neljään. Tuu sillon uudestaan.\"", 4.0)
 		return false
-	if _krh_day == day:
+	if not force and _krh_day == day:
 		_show_message("Portin vartija: \"Sää olit jo tänään. Korvat lepää huomiseen.\"", 3.5)
 		return false
-	if tilat.value("humala") > 0.3:
+	if not force and tilat.value("humala") > 0.3:
 		_show_message("Portin vartija: \"Puhallappa tähän... Ei tänään, kaveri. Kotiin nukkumaan.\"", 4.0)
 		return false
 	_krh_day = day
@@ -5112,6 +5112,8 @@ const CHEAT_VAALA := "vaala"
 ## Huijauskoodi: "rahaa" missä tahansa antaa 20 €.
 const CHEAT_RAHAA := "rahaa"
 const CHEAT_RAHAA_EUR := 20.0
+## Huijauskoodi: "sota" ulkona vie suoraan kranaatinheittimen kertausharjoitukseen (ei kelloa, päivärajaa eikä humalatarkistusta).
+const CHEAT_SOTA := "sota"
 var _cheat_buf := ""
 
 
@@ -5119,6 +5121,10 @@ func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo and event.unicode > 0):
 		return
 	_cheat_buf = (_cheat_buf + char(event.unicode).to_lower()).right(maxi(CHEAT_VAALA.length(), CHEAT_RAHAA.length()))
+	if _cheat_buf.ends_with(CHEAT_SOTA):
+		_cheat_buf = ""
+		_cheat_sota.call_deferred()
+		return
 	if _cheat_buf.ends_with(CHEAT_VAALA):
 		_cheat_buf = ""
 		_cheat_vaala.call_deferred()
@@ -5134,6 +5140,15 @@ func _cheat_rahaa() -> void:
 	money += CHEAT_RAHAA_EUR
 	Sfx.play("coin", -4.0)
 	_show_message("Taskusta löytyi kaksikymppinen! +%s €. Rahaa %s €." % [_eur(CHEAT_RAHAA_EUR), _eur(money)], 2.5)
+
+
+func _cheat_sota() -> void:
+	await get_tree().process_frame
+	if _inventory.visible:
+		_inventory.toggle()
+	if cutscene.busy or _talk_box.is_open() or state != "ulkona":
+		return
+	_start_kranaatinheitin(true)
 
 
 func _cheat_vaala() -> void:
@@ -18118,6 +18133,33 @@ func _maybe_screenshot() -> void:
 				mopo_trip.mopo.position.y - vl.h(mopo_trip.mopo.position.x, mopo_trip.mopo.position.z) if vl != null else -99.0, _msg.text])
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(path)
+		"sotakoodi":
+			# Huijauskoodi: "sota" ulkona käynnistää kertausharjoituksen heti, myös yöllä (kello- ja päiväraja ohitetaan).
+			var tw := 0
+			while (cutscene.busy or state != "ulkona") and tw < 600:  # alun välianimaatio loppuu ennen koodia
+				await get_tree().process_frame
+				tw += 1
+			clock_min = 2.0 * 60.0
+			_krh_day = day
+			for c in CHEAT_SOTA:
+				var ev := InputEventKey.new()
+				ev.pressed = true
+				ev.keycode = OS.find_keycode_from_string(c.to_upper())
+				ev.unicode = c.unicode_at(0)
+				Input.parse_input_event(ev)
+				await get_tree().process_frame
+				var up := ev.duplicate()
+				up.pressed = false
+				Input.parse_input_event(up)
+				await get_tree().process_frame
+			for i in 30:
+				await get_tree().process_frame
+			print("KOODI sota: tila %s, peli käynnissä %s" % [state, _krh_game != null])
+			if state != "minigame" or _krh_game == null:
+				print("TESTI VIKA sota-koodi ei käynnistänyt kertausharjoitusta (tila %s)" % state)
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(path)
+			get_tree().quit()
 		"karttaveto":
 			# Paperikartta kosketuksella: veto vierittää (ei aseta kohdetta), napautus asettaa kohteen;
 			# mökillä kahden sormen nipistys zoomaa.
