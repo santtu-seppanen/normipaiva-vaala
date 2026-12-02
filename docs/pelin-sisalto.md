@@ -661,7 +661,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kyltti, jonka levyn kulmat kuuluvat yleis- ja johtajakameran rajaukseen, joten se näkyy aina kokonaan, kuorma-auto ja avoin rinne 480–760 m päässä).
   Maalina on kolme **vihollisryhmää**: kuusi pahvista kokohahmomaalia (kypäräpäinen siluetti, valkoinen maalipiste, kaatuu
   osumasta kuten ampumaradalla) maamerkin (romuauto, tynnyrit, pressutaulu) edessä. Heitin on 81 KRH 71 -tyyppinen "kevyt
-  heitin" (putki, vastin, kaksijalkainen tuki suunta- ja korotusruuvein, suuntain kollimaattorin ja kahden libellin kera);
+  heitin" (putki, vastin, kaksijalkainen tuki suunta- ja korotusruuvein, suuntain kollimaattorin ja kahden kuplan kera);
   heittimen takana on **suuntalaatta** (ampumahiihtotaulun kaltainen valkoinen levy, viisi mustaa palloa rivissä,
   keskimmäinen = keskusta) ja niiden välissä puna-valkoinen **apukeppi**. Vääpeli antaa M91-tyylisen maastopuvun, kypärän ja
   kuulosuojaimet (suojaimet päähän itse, Q). Roolit:
@@ -679,17 +679,17 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     suuntaimelle**: nupit SATOJA, TARKKA (sivuttaissuunnan loppuosa) ja KORO vedetään ympyrää, kunnes suuntaimen luku on
     käskyn mukainen (väärä nuppi = suuntaus oikein mutta ammus väärään paikkaan); (2) **suuntain suunnataan tähtäinlaitteeseen
     apusuuntaimen avulla**: sivukampi (suuntaruuvi) kääntää heitintä ja korokampi nostaa putkea (60 piirua / kierros, 3D-
-    heittimen kampi pyörii mukana); (3) **kuplat**: korotuslibelli seuraa korokampea ja sivulibelli asettuu itsekseen (ei
+    heittimen kampi pyörii mukana); (3) **kuplat**: korotuskupla seuraa korokampea ja sivukupla asettuu itsekseen (ei
     erillistä kallistuskampea; pieni poikkeama vain heikentää pisteitä). Näppäimet (A/D, W/S, J/K) toimivat edelleen.
     Mittaripaneelissa käsky sanoina ja numeroina, **kollimaattorinäkymä** (suuntalaatta, apukeppi ja hiusristikko 3D-kuvana),
-    suunnan karkea asteikko turvakulmineen, kaksi libelliä ja aikapalkki. Tuli osuu, kun **hiusristikko ja apukeppi ovat yhtä
+    suunnan karkea asteikko turvakulmineen, kaksi kuplaa ja aikapalkki. Tuli osuu, kun **hiusristikko ja apukeppi ovat yhtä
     kaukana laatan keskustasta** eri puolilla (pelin tulkinta kompensoidusta tähtäyskuvasta; välimatka vaihtuu joka
     komennolla, kun vastin painuu). Tarkkuus 0–100 % näkyy mittarina; epäsymmetria on suoraan suuntavirhettä piiruina ja
-    siirtää osumaa sivulle. Liian aikainen VALMIS (libellit) hajottaa osumat.
+    siirtää osumaa sivulle. Liian aikainen VALMIS (kuplat) hajottaa osumat.
   - **Sarjan cutscene:** kun komennon mukainen määrä (1, 2 tai 3) on ammuttu, kamera siirtyy vihollisryhmään: osumat näkyvät
     yksi kerrallaan (multa ja savu, 8 m:n säteellä hahmot kaatuvat), lopuksi tilasto (kaatuneet, lähin osuma, suuntauksen
     tarkkuus ja osumien etäisyys käskyn mukaisesta pisteestä). E tai Esc ohittaa. Suuntaajan pisteet = 0,7 × suuntaus
-    (virhe, libellit, aika) + 30 × osumat käskyn pisteeseen; johtajan pisteet komentojen oikeellisuudesta (järjestys, väärät
+    (virhe, kuplat, aika) + 30 × osumat käskyn pisteeseen; johtajan pisteet komentojen oikeellisuudesta (järjestys, väärät
     toistot korjaamatta), laukausmäärästä, ajasta ja kaatuneista.
   Turvallisuusrikkeet (lataus ennen kuin heitin on suunnattu, laukaus ilman kuulosuojaimia, suunta turvakulman 27-50 – 32-50
   ulkopuolelle) keskeyttävät ammunnan heti ("SEIS! AMMUNTA KESKEYTETTY"), tulitoiminnan valvoja tulee paikalle, harjoitus
@@ -872,4 +872,4 @@ valitsee `scripts/taytto.gd` pohjasta. Täyttö on vain Vaalassa (`vaala.gd`).
   riitä, ylärinteen puoli uppoaa maahan.
 
 
-- **Heitin, suuntaaja:** suuntausvaiheessa katsotaan suuntaimen läpi (FPS, koko ruutu, hiusristikko ja piirukaluet). ←/→ kääntää suuntaa, ↑/↓ koroa (Shift hidas), nupit: 1/2 satoja, 3/4 tarkka, 5/6 koro (Shift ±10), E = VALMIS.
+- **Heitin, suuntaaja:** katsotaan suuntaimen läpi (FPS). Johtajan komennot toistuvat automaattisesti. Rummut aktivoituvat heti, kun suunta- tai korotuskomento alkaa kuulua: ←/→ sivu, ↑/↓ koro (pito kiihtyy, Shift nopea). Suuntauksessa E vahvistaa rummut, sitten tasataan nuolilla (Shift hidas) ja E = VALMIS.

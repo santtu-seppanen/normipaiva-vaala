@@ -414,6 +414,7 @@ func _suuntaaja() -> void:
 		if lays == 1:
 			Engine.time_scale = 1.0
 			g.auto = false
+			g._lay_step = 1  # tasausvaihe: nuolet kääntävät putkea
 			var s0: float = g.tube_s
 			Input.action_press("right")
 			await _frames(20)
@@ -455,9 +456,9 @@ func _suuntaaja() -> void:
 			Engine.time_scale = 2.0
 		if early:
 			early_done = true
-			await _snap("23_hajonta_libelli")
+			await _snap("23_hajonta_kupla")
 		if early:
-			g.tilt = 4.0  # sivulibelli asettuu itsekseen: aseta vinoon juuri ennen VALMIS-painallusta
+			g.tilt = 4.0  # sivukupla asettuu itsekseen: aseta vinoon juuri ennen VALMIS-painallusta
 		var n_before: int = g._layings.size()
 		g.report_ready()
 		_ok(g._layings.size() == n_before + 1, "VALMIS kirjautui (suuntaus %d)" % lays)
@@ -787,6 +788,21 @@ func _suuntaaja_hiiri() -> void:
 	_ok(absf(g._cam.fov - G.SCOPE_FOV) < 0.01 and absf(g._cam.near - 0.3) < 0.01, "pääkamera suuntaimen kuvakulmalla (fov %.1f)" % g._cam.fov)
 	_ok(g._cam.global_position.distance_to(g._scope_eye + g._stage.global_position) < 0.01, "kamera suuntaimen silmässä")
 	await _snap("27a_suuntain_fps")
+	# Vaihe 1: rummun sivu (←→) ja koro (↑↓), E; vaihe 2: tasaus nuolilla, E.
+	_ok(g._lay_step == 0, "suuntaus alkaa rumpujen asetuksella")
+	var d0: float = g.dial_s
+	var e0: float = g.dial_e
+	Input.action_press("right")
+	Input.action_press("forward")
+	await _wait(1.0)  # pito kiihtyy: ensin 1 askel, sitten 14/s
+	Input.action_release("right")
+	Input.action_release("forward")
+	_ok(g.dial_s > d0 + 5.0, "oikea nuoli: rummun sivu kasvaa (%.0f -> %.0f)" % [d0, g.dial_s])
+	_ok(g.dial_e > e0 + 5.0, "ylänuoli: rummun koro kasvaa (%.0f -> %.0f)" % [e0, g.dial_e])
+	g.dial_s = g.ordered_s
+	g.dial_e = g.ordered_e
+	g.lay_confirm()
+	_ok(g._lay_step == 1, "E: tasaus")
 	var ts0: float = g.tube_s
 	var te0: float = g.tube_e
 	Input.action_press("right")
@@ -794,21 +810,10 @@ func _suuntaaja_hiiri() -> void:
 	await _wait(0.3)
 	Input.action_release("right")
 	Input.action_release("forward")
-	_ok(g.tube_s > ts0 + 3.0, "oikea nuoli kääntää suuntaa (%.1f -> %.1f)" % [ts0, g.tube_s])
-	_ok(g.tube_e > te0 + 3.0, "ylänuoli nostaa koroa (%.1f -> %.1f)" % [te0, g.tube_e])
-	Input.action_press("left")
-	Input.action_press("back")
-	await _wait(0.3)
-	Input.action_release("left")
-	Input.action_release("back")
-	_ok(g.tube_s < ts0 + 6.0 and g.tube_e < te0 + 6.0, "vasen ja alanuoli kääntävät takaisin")
-	var d0: float = g.dial_s
-	var kev := InputEventKey.new()
-	kev.keycode = KEY_4
-	kev.pressed = true
-	g._unhandled_key_input(kev)
-	_ok(absf(g.dial_s - d0 - 1.0) < 0.01, "näppäin 4: tarkka +1")
-	g._set_dial_s(d0)
+	_ok(g.tube_s > ts0 + 3.0, "tasaus: oikea nuoli kääntää suuntaa (%.1f -> %.1f)" % [ts0, g.tube_s])
+	_ok(g.tube_e > te0 + 3.0, "tasaus: ylänuoli nostaa koroa (%.1f -> %.1f)" % [te0, g.tube_e])
+	g.dial_s = g.ordered_s
+	g.dial_e = g.ordered_e
 	await _snap("27a_suuntain_fps_siirretty")
 	g.auto = true
 	# 1 Ampuma-arvot: satojen nuppi (30° / sata), loppuosa (3,6° / piiru), koro (3,6° / piiru).
@@ -841,8 +846,8 @@ func _suuntaaja_hiiri() -> void:
 	_ok(absf(pic.asym) < 1.0 and pic.acc > 95.0, "kollimaattori symmetrinen kammilla: epäsymmetria %.1f, tarkkuus %.0f %%" % [pic.asym, pic.acc])
 	var want_a: float = (g.tube_s - G.BASE_S) * TAU / G.CRANK_MIL
 	_ok(absf(g._crank_a.x - want_a) < 0.05, "3D-heittimen kampi pyörii hiiren kampin mukana (%.2f rad, odotettu %.2f)" % [g._crank_a.x, want_a])
-	await _wait(1.0)  # sivulibelli asettuu itsekseen
-	_ok(absf(g.tilt) < 2.5, "sivulibelli asettunut (%.1f)" % g.tilt)
+	await _wait(1.0)  # sivukupla asettuu itsekseen
+	_ok(absf(g.tilt) < 2.5, "sivukupla asettunut (%.1f)" % g.tilt)
 	g._view.queue_redraw()
 	await _snap("27b_hiiri_kammet")
 	# VALMIS painikkeella.
