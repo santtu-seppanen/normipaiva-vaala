@@ -549,10 +549,74 @@ const MOKKI_FADE := 40.0
 const MOKKI_FADE_WIDE := 160.0
 
 
+## Mökin maaston leivonta vie GDScriptillä 2,5 s joka käynnistyksellä, mutta tulos riippuu vain syötteistä: maastoruudukko
+## (_h, _codes), tiet ja haarat sekä mökin ja tämän skriptin lähteet. Tulos (ruudukko, mitat ja tien korkeudet) tallennetaan
+## levyvälimuistiin (user://cache) ja ladataan, kun avain täsmää; muuten lasketaan ja tallennetaan.
 func _patch_mokki_ground() -> void:
 	var M: GDScript = load(MOKKI_PATH)
-	var base: float = M._base()
 	_drop_vaala_things_in_real_area(M)
+	var branches: Array = data.get("branches", [])
+	var ckey := "v1/%d/%d/%d/%d/%d/%d/%s/%s/%s" % [_nx, _nz, hash(_h), hash(_codes), hash(road), hash(branches),
+		FileAccess.get_md5(MOKKI_PATH), FileAccess.get_md5(M.DATA_PATH), FileAccess.get_md5("res://scripts/vaala.gd")]
+	var cname := "vaala_mokkimaasto_" + alue
+	var c := MeshBundle.load_dict(cname, ckey)
+	var road_y: PackedFloat32Array = c.get("road_y", PackedFloat32Array())
+	var branch_y: PackedFloat32Array = c.get("branch_y", PackedFloat32Array())
+	var n_branch := 0
+	for br in branches:
+		n_branch += (br.pts as Array).size()
+	if not c.is_empty() and road_y.size() == road.size() and branch_y.size() == n_branch:
+		if "--tarkista-mokkimaasto" in OS.get_cmdline_user_args():
+			_tarkista_mokkimaasto(M, c)  # testi: välimuistin tulos = laskettu tulos
+			return
+		_h = c.h
+		_codes = c.codes
+		_nx = c.nx
+		_nz = c.nz
+		_x0 = c.x0
+		_z0 = c.z0
+		for i in road.size():
+			road[i][1] = road_y[i]
+		var bi := 0
+		for br in branches:
+			for pt in br.pts:
+				pt[1] = branch_y[bi]
+				bi += 1
+		return
+	_patch_mokki_ground_compute(M)
+	road_y = PackedFloat32Array()
+	for r in road:
+		road_y.append(r[1])
+	branch_y = PackedFloat32Array()
+	for br in branches:
+		for pt in br.pts:
+			branch_y.append(pt[1])
+	MeshBundle.save_dict(cname, ckey, {"h": _h, "codes": _codes, "nx": _nx, "nz": _nz, "x0": _x0, "z0": _z0,
+		"road_y": road_y, "branch_y": branch_y})
+
+
+## --tarkista-mokkimaasto: laskee leivonnan alkutilasta ja vertaa välimuistista ladattuun (ruudukko, mitat, tien ja haarojen korkeudet).
+func _tarkista_mokkimaasto(M: GDScript, c: Dictionary) -> void:
+	_patch_mokki_ground_compute(M)
+	var same: bool = _h == c.h and _codes == c.codes and _nx == c.nx and _nz == c.nz and is_equal_approx(_x0, c.x0) and is_equal_approx(_z0, c.z0)
+	var ry: PackedFloat32Array = c.road_y
+	for i in road.size():
+		if not is_equal_approx(float(road[i][1]), ry[i]):
+			same = false
+	var by: PackedFloat32Array = c.branch_y
+	var bi := 0
+	for br in data.get("branches", []):
+		for pt in br.pts:
+			if not is_equal_approx(float(pt[1]), by[bi]):
+				same = false
+			bi += 1
+	print("MOKKIMAASTO välimuisti = laskettu: %s" % same)
+	if not same:
+		print("TESTI VIKA mökin maaston välimuisti ei vastaa laskettua")
+
+
+func _patch_mokki_ground_compute(M: GDScript) -> void:
+	var base: float = M._base()
 	# Leivonta-alue: kävelyalueen ympyröiden yhteinen laatikko + liukuma.
 	var lo := Vector2(INF, INF)
 	var hi := -lo
