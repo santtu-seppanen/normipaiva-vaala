@@ -648,7 +648,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   betonilistoin (Kasarmi 1, Tykistökasarmi, Jääkärikomppania, Huoltokasarmi; kasarmi 5 valmistui 1998 ja puuttuu),
   keskusryhmä (Varuskuntaravintola Hoikanhovi, Sotilaskoti, Heikinhalli), terveysasema, paloasema, varusvarasto,
   autohallit ja katokset, Lippukenttä kolmella lipputangolla, Prikaatinkenttä juoksuratoineen, Prikaatintie ja
-  sisätiet. Maasto MML:n korkeusmallista (harju, 35 m korkeuseroa), kangasmäntyjä. Portilla kyltti KAINUUN PRIKAATI
+  sisätiet. Maasto MML:n korkeusmallista (harju, 35 m korkeuseroa). Talojen räystäs- ja harjakorkeudet ja kattomuodot (tasa-, harja- ja aumakatto suorakulmaisille pohjille) sekä puiden paikat, pituudet ja lajit (mänty, kuusi, koivu) MML:n laserkeilauksesta 2020. Portilla kyltti KAINUUN PRIKAATI
   tiilimuurissa, puna-valkoinen vartiopuomi, PÄÄPORTTI-kyltti, vartiosto ja vartiomies M62-asussa baretti päässä ja
   kivääri olalla (E: neuvoo heitinpaikalle). Sotilaskodissa munkkikahvit (2 €), Hoikanhovi vain varusmiehille.
   Prikaatinkentän laidalla heitinpaikka (kuoppa hiekkasäkkivallein, kevyt heitin, ammuslaatikot, kyltti HEITINHARJOITUS):

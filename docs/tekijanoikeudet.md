@@ -91,3 +91,5 @@
   jaeta). Kansiossa on `.gdignore`, joten kuva ei tule pelin mukaan.
 - Kajaanin talojen ulkonäön esikuvina (kuvia ei ole pelissä eikä repossa): KartaView-katukuvat 2017 (alexletov,
   **CC BY-SA 4.0**, kartaview.org) ja Kajaanin kaupungin WMS-ilmakuvat 1974–2021.
+
+- **Hoikankankaan varuskunnan talojen korkeudet, kattomuodot ja puut:** Maanmittauslaitoksen laserkeilausaineisto 2020 (Swissphoto Kajaani, harvennettu, ruutu Q5214D4), CC BY 4.0, Kapsin peili `kartat.kapsi.fi/files/laser/`. Työkalut `tools/kartta/varuskunta_laser.py` ja `varuskunta_puut.py`.
