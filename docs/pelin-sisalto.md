@@ -665,29 +665,25 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   heittimen takana on **suuntalaatta** (ampumahiihtotaulun kaltainen valkoinen levy, viisi mustaa palloa rivissä,
   keskimmäinen = keskusta) ja niiden välissä puna-valkoinen **apukeppi**. Vääpeli antaa M91-tyylisen maastopuvun, kypärän ja
   kuulosuojaimet (suojaimet päähän itse, Q). Roolit:
-  - **Heittimenjohtaja** antaa tulikomennon osat järjestyksessä: HEITIN, TULITEHTÄVÄ! – "Harjoitus, panos nolla" (panos 0–4,
-    suurempi panos = pidempi kantama) – **SIVUTTAISSUUNTA** – **KORO** – **KERTA LATAA / KAKSI KERTAA LATAA / KOLME KERTAA
-    LATAA** (sarjan koko 1–3) – TULI tai KOMENNOSTANI. Sivuttaissuunta kirjoitetaan kahtena lukuna väliviivalla, esim.
-    **12-20**, ja sanotaan "kaksitoista-kaksi-nolla" (satojen osa lukuna, loppuosa numero kerrallaan); väliviiva kuuluu
-    merkintään, eikä "1220" ilman sitä kelpaa. Koro on yksi kokonaisluku ja sanotaan kokonaan ("neljäsataaviisikymmentä").
-    Suuntaaja toistaa suunnan ja koron, ammusmies panoksen ja **polvillaan oleva lataaja** latauksen muodossa "Lataan kaksi
-    kertaa nollannella" (viimeinen sana = aiemmin käsketty panos). Väärä järjestys tuo "Häh?" eikä laukausta; lataus ennen
-    panosta saa lataajan kysymään panosta. NPC-suuntaaja toistaa joskus suunnan väärin ja lataaja panoksen väärin: KORJAA!
-    Kiikarissa piiruasteikko; jatkokomennossa vain muuttuneet osat, koro ja lataus aina; maalialueella (30 m) seuraava sarja
-    on tehoammunta ja päättää maalin.
-  - **Suuntaaja** toistaa NPC-johtajan komennot (E) ja suuntaa hiirellä kolmessa vaiheessa: (1) **ampuma-arvot pyöritetään
-    suuntaimelle**: nupit SATOJA, TARKKA (sivuttaissuunnan loppuosa) ja KORO vedetään ympyrää, kunnes suuntaimen luku on
-    käskyn mukainen (väärä nuppi = suuntaus oikein mutta ammus väärään paikkaan); (2) **suuntain suunnataan tähtäinlaitteeseen
-    apusuuntaimen avulla**: sivukampi (suuntaruuvi) kääntää heitintä ja korokampi nostaa putkea (60 piirua / kierros, 3D-
-    heittimen kampi pyörii mukana); (3) **kuplat**: korotuskupla seuraa korokampea ja sivukupla asettuu itsekseen (ei
-    erillistä kallistuskampea; pieni poikkeama vain heikentää pisteitä). Näppäimet (A/D, W/S, J/K) toimivat edelleen.
-    Mittaripaneelissa käsky sanoina ja numeroina, **kollimaattorinäkymä** (suuntalaatta, apukeppi ja hiusristikko 3D-kuvana),
-    suunnan karkea asteikko turvakulmineen, kaksi kuplaa ja aikapalkki. Tuli osuu, kun **hiusristikko ja apukeppi ovat yhtä
-    kaukana laatan keskustasta** eri puolilla (pelin tulkinta kompensoidusta tähtäyskuvasta; välimatka vaihtuu joka
-    komennolla, kun vastin painuu). Tarkkuus 0–100 % näkyy mittarina; epäsymmetria on suoraan suuntavirhettä piiruina ja
-    siirtää osumaa sivulle. Liian aikainen VALMIS (kuplat) hajottaa osumat.
+  - **Heittimenjohtaja** antaa tulikomennon osat järjestyksessä: **TULIKOMENTOJA** (aina ensin) – panos (**nollas panos** tai
+    **ensimmäinen panos**; suurempi panos = pidempi kantama; toinen tai kolmas panos menee varoalueen yli ja ammunta
+    keskeytetään) – sivu lukuna (esim. **23-25**, sanotaan "kaksikymmentäkolme-kaksi-viisi") – koro lukuna ja sanoina –
+    **KERTA LATAA / KAKSI KERTAA LATAA / KOLME KERTAA LATAA** – **HUOMIO, TULTA!**. Jatkokomennossa (panos on jo ammuttu)
+    riittää TULIKOMENTOJA ja uusi sivu ja/tai uusi koro, lataus ja tulta. Suuntaajalle johtaja sanoo ensin vain sivun ja
+    koron, odottaa suuntauksen ja tasauksen ja sanoo lataa ja tulta vasta sen jälkeen. Johtaja tarkistaa arvot: jos rummut,
+    kollimaattori (tarkkuus yli 95 %), koro tai kupla ei täsmää, suunnataan kokonaan uudestaan eikä ammuta. Suuntaaja
+    toistaa komennot itse, ammusmies panoksen ja **polvillaan oleva lataaja** latauksen ("Lataan kaksi kertaa nollannella").
+    Väärä järjestys tuo "Häh?" eikä laukausta. NPC-suuntaaja toistaa joskus suunnan väärin ja lataaja panoksen väärin:
+    korjaus = sama komento uudelleen. Kiikarissa piiruasteikko; maalialueella (30 m) seuraava sarja on tehoammunta.
+  - **Suuntaaja** katsoo vain suuntaimen läpi (FPS: pyöreä rajaus, hiusristikko, piirukaluet; laatta 1 m maasta 20 m päässä,
+    apukeppi 10 m). Komennot toistuvat itsestään. **Sivurumpu** (←→, luvut juoksevat vasemmalta oikealle) ja **kororumpu**
+    (↑↓, luvut ylhäältä alas) aktivoituvat heti, kun komento alkaa kuulua; Shift nopea, pito kiihtyy. Johtajan komento
+    luetaan myös ääneen (suomalainen järjestelmä-ääni, jos sellainen on). Suuntauksessa E vahvistaa rummut, sitten
+    **suuntaus** (←→ putki, kunnes risti ja apukeppi ovat yhtä kaukana laatan keskustasta), E, sitten **pyöreä kupla**
+    keskelle (↑↓ koro, ←→ sivukallistus; sivun kääntö heittää heitintä satunnaisesti sivulle), E = VALMIS.
+
   - **Sarjan cutscene:** kun komennon mukainen määrä (1, 2 tai 3) on ammuttu, kamera siirtyy vihollisryhmään: osumat näkyvät
-    yksi kerrallaan (multa ja savu, 8 m:n säteellä hahmot kaatuvat), lopuksi tilasto (kaatuneet, lähin osuma, suuntauksen
+    yksi kerrallaan (räjähdys: välähdys, tulipallo, savu, multaa, lastuja ja metallisirpaleita; 8 m:n säteellä hahmot kaatuvat ja niistä irtoaa kypärä ja varusteita), lopuksi tilasto (kaatuneet, lähin osuma, suuntauksen
     tarkkuus ja osumien etäisyys käskyn mukaisesta pisteestä). E tai Esc ohittaa. Suuntaajan pisteet = 0,7 × suuntaus
     (virhe, kuplat, aika) + 30 × osumat käskyn pisteeseen; johtajan pisteet komentojen oikeellisuudesta (järjestys, väärät
     toistot korjaamatta), laukausmäärästä, ajasta ja kaatuneista.
@@ -696,8 +692,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   hylätään ja maine −2. Tulos: arvosana (Kiitettävä / Hyvä / Tyydyttävä / Uusinta ensi kertauksessa), laukaukset, kaatuneet ja
   aika per maali, vääpelin kommentti; palkka 15 € (Kiitettävä 20 €), maine +3 (+5), kokemus ensikerroilla. Harjoitus vie
   kellosta 6 h (kesken lopetus 1 h, rike 3 h). Päiväkirjan sivutehtävä "Kertausharjoitus" (ilmoittautumisesta; tehty
-  läpäisyllä, kumpikin rooli kirjataan). **Komentosanat** ("TULEE ULOS!", "VALMIS!", "KOMENNOSTANI", "KORJAA!"), piiruluvut
-  (perussuunta 30-00, kantama = (2200 − 1,5 × koro) × panoksen kerroin 0,55 / 0,78 / 1,0 / 1,2 / 1,4) ja suuntalaatan ja
+  läpäisyllä, kumpikin rooli kirjataan). **Komentosanat** ("TULEE ULOS!", "VALMIS!", "HUOMIO, TULTA!"), piiruluvut
+  (perussuunta 30-00, kantama = (2200 − 1,5 × koro) × panoksen kerroin 0,7 / 1,0, toinen ja kolmas panos 1,3 / 1,6 = varoalueen yli) ja suuntalaatan ja
   apukepin geometria ovat pelin keksimiä, eivät ammuntataulukoita; lataus- ja suuntamuodot ("kerta lataa", "lataan 2 kertaa
   nollannella", "kaksitoista-kaksi-nolla", koro sanoina) ovat käyttäjän kuvauksesta. Testi `--scene=kranaatinheitin`.
 - Testit: `--scene=kajaani_juna` (koko matka Vaalasta Kajaaniin, baari ja takaisin, lippu ei jää yön yli),

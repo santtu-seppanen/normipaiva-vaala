@@ -129,6 +129,7 @@ var _people := {}  # rooli -> hahmo
 var _earmuffs := {}  # rooli -> kuulosuojaimet
 var _held: Node3D  # kranaatti lataajan käsissä
 var _flying: Array = []  # [solmu, alku, loppu, t, kesto, s, r]
+var _debris: Array = []  # [solmu, nopeus, pyöriminen, ikä, kesto, maassa]
 var _puffs: Array = []  # [solmu, materiaali, ikä, kesto, kasvu, nousu, alkukoko]
 var _flash: OmniLight3D
 var _flash_t := 0.0
@@ -573,46 +574,50 @@ func _build_targets() -> void:
 		root = parent
 
 
-## Pahvinen kokohahmomaali (vihollinen ampumaradan tapaan, ei makaaberi): vaneri-/pahvilevy hahmon ääriviivoin (kypärä, pää,
-## hartiat, vartalo ja jalat), harmaanvihreä maali vaalealla yläreunalla ja tummalla alaosalla, musta ääriviiva takana,
-## valkoinen maalipiste rinnassa ja tukijalat. Solmun origo maassa; kaatuu taaksepäin (rotation.x < 0). +Z kohti heitintä.
+## Vihollissotilas maalina (ei makaaberi: osuman jälkeen hahmo kaatuu taaksepäin ja "pelästyy"): umpinaisista paloista tehty
+## kolmiulotteinen jalkamies, harmaanvihreä asu, nahkavyö, repun ja tuluksen kanssa, kiväärillä rinnan edessä, kypärä ja
+## kasvot. Solmun origo maassa; kaatuu taaksepäin (rotation.x < 0). +Z = hahmon etupuoli (kohti heitintä), pituus n. 1,9 m.
 func _build_jokko(parent: Node3D, i: int) -> Node3D:
 	var j := Node3D.new()
 	parent.add_child(j)
 	var body := Node3D.new()
-	body.scale = Vector3.ONE * 1.2  # hieman oikeaa isompi: näkyy kiikarissa
+	body.scale = Vector3.ONE * 1.1  # hieman oikeaa isompi: näkyy kiikarissa
 	j.add_child(body)
-	var paint := Color(0.4, 0.43, 0.33).darkened(0.06 * (i % 3))
-	var ink := Color(0.08, 0.08, 0.07)
-	# Palat [koko, keskipiste, sävy]: jalat, vartalo (tumma alaosa, vaalea yläosa), hartiat, kaula, pää, kypärä.
-	var pieces := [
-		[Vector3(0.2, 0.78, 0.03), Vector3(-0.13, 0.41, 0), paint.darkened(0.25)],
-		[Vector3(0.2, 0.78, 0.03), Vector3(0.13, 0.41, 0), paint.darkened(0.25)],
-		[Vector3(0.6, 0.34, 0.03), Vector3(0, 0.95, 0), paint.darkened(0.12)],
-		[Vector3(0.6, 0.3, 0.03), Vector3(0, 1.26, 0), paint],
-		[Vector3(0.12, 0.1, 0.03), Vector3(0, 1.45, 0), paint.darkened(0.1)],
-	]
-	for p: Array in pieces:
-		B.mesh(body, B.boxm(p[0]), p[1], p[2])
-		B.mesh(body, B.boxm(p[0] + Vector3(0.05, 0.05, -0.01)), p[1] + Vector3(0, 0, -0.012), ink)
-	for sx in [-1.0, 1.0]:  # pyöristetyt hartiat
-		var sh := B.mesh(body, B.cyl(0.1, 0.1, 0.03, 16), Vector3(sx * 0.25, 1.33, 0), paint)
-		sh.rotation.x = PI / 2.0
-	var head := B.mesh(body, B.cyl(0.12, 0.12, 0.03, 20), Vector3(0, 1.6, 0), paint.lightened(0.05))
-	head.rotation.x = PI / 2.0
-	var hb := B.mesh(body, B.cyl(0.145, 0.145, 0.02, 20), Vector3(0, 1.6, -0.012), ink)
-	hb.rotation.x = PI / 2.0
-	var helmet := B.mesh(body, B.cyl(0.18, 0.18, 0.034, 20), Vector3(0, 1.69, 0.004), paint.darkened(0.3))
-	helmet.rotation.x = PI / 2.0
-	helmet.scale = Vector3(1.0, 1.0, 0.62)
-	B.mesh(body, B.boxm(Vector3(0.42, 0.04, 0.036)), Vector3(0, 1.63, 0.006), paint.darkened(0.35))  # kypärän lippa
-	B.mesh(body, B.boxm(Vector3(0.3, 0.035, 0.034)), Vector3(0, 1.79, 0.006), paint.lightened(0.25))  # vaalea yläreuna
-	B.mesh(body, B.boxm(Vector3(0.56, 0.03, 0.034)), Vector3(0, 1.4, 0.003), paint.lightened(0.2))
-	var dot := B.mesh(body, B.cyl(0.07, 0.07, 0.01, 16), Vector3(0, 1.1, 0.02), Color(0.95, 0.94, 0.9))  # maalipiste
-	dot.rotation.x = PI / 2.0
-	for sx in [-0.22, 0.22]:  # tukijalat taakse
-		B.tube(body, Vector3(sx, 0.7, -0.03), Vector3(sx, 0.0, -0.4), 0.02, Color(0.42, 0.32, 0.2))
+	var cloth := Color(0.36, 0.4, 0.3).darkened(0.05 * (i % 3))
+	var dark := cloth.darkened(0.25)
+	var leather := Color(0.3, 0.2, 0.1)
+	var skin := Color(0.85, 0.66, 0.52)
+	var steel := Color(0.14, 0.15, 0.13)
+	for sx in [-1.0, 1.0]:
+		B.mesh(body, B.boxm(Vector3(0.12, 0.12, 0.28)), Vector3(sx * 0.1, 0.06, 0.05), Color(0.06, 0.05, 0.04))  # saappaat
+		B.mesh(body, B.cyl(0.062, 0.07, 0.8, 10), Vector3(sx * 0.1, 0.52, 0.0), dark)  # lahkeet
+		B.mesh(body, B.sphere(0.07, 10), Vector3(sx * 0.1, 0.9, 0.0), dark)
+		B.tube(body, Vector3(sx * 0.235, 1.42, 0.0), Vector3(sx * 0.27, 1.18, 0.1), 0.05, cloth)  # olkavarret
+		B.tube(body, Vector3(sx * 0.27, 1.18, 0.1), Vector3(sx * 0.1 if sx < 0.0 else -0.04, 1.28 if sx < 0.0 else 1.42, 0.28), 0.042, cloth)  # kyynärvarret
+		B.mesh(body, B.sphere(0.045, 8), Vector3(sx * 0.1 if sx < 0.0 else -0.04, 1.28 if sx < 0.0 else 1.42, 0.29), skin)  # kädet
+		B.mesh(body, B.sphere(0.07, 10), Vector3(sx * 0.24, 1.44, 0.0), cloth)  # olkapäät
+	B.mesh(body, B.boxm(Vector3(0.4, 0.5, 0.22)), Vector3(0, 1.2, 0), cloth)  # vartalo
+	B.mesh(body, B.boxm(Vector3(0.42, 0.07, 0.24)), Vector3(0, 0.95, 0), leather)  # vyö
+	B.mesh(body, B.boxm(Vector3(0.06, 0.07, 0.03)), Vector3(0, 0.95, 0.125), Color(0.75, 0.65, 0.3))  # solki
+	for sx in [-1.0, 1.0]:  # rintataskut ja ristikkäiset hihnat
+		B.mesh(body, B.boxm(Vector3(0.11, 0.1, 0.03)), Vector3(sx * 0.1, 1.28, 0.115), dark)
+	B.tube(body, Vector3(-0.17, 1.42, 0.115), Vector3(0.17, 0.98, 0.115), 0.018, leather)
+	B.tube(body, Vector3(0.17, 1.42, 0.115), Vector3(-0.17, 0.98, 0.115), 0.018, leather)
+	B.mesh(body, B.boxm(Vector3(0.3, 0.4, 0.14)), Vector3(0, 1.22, -0.18), dark)  # reppu
+	B.mesh(body, B.cyl(0.07, 0.07, 0.04, 12), Vector3(0.0, 1.0, -0.28), Color(0.28, 0.3, 0.22), Vector3(90, 0, 0))  # tuluskuppi
+	B.mesh(body, B.cyl(0.05, 0.05, 0.1, 10), Vector3(0.2, 0.98, -0.1), Color(0.3, 0.32, 0.2))  # kenttäpullo
+	B.mesh(body, B.cyl(0.045, 0.05, 0.08, 8), Vector3(0, 1.49, 0.0), skin)  # kaula
+	B.mesh(body, B.sphere(0.105, 14), Vector3(0, 1.6, 0.01), skin)  # pää
+	B.mesh(body, B.sphere(0.135, 14), Vector3(0, 1.66, 0.0), steel.lerp(cloth, 0.35)).scale = Vector3(1.0, 0.82, 1.08)  # kypärä
+	B.mesh(body, B.cyl(0.165, 0.165, 0.016, 18), Vector3(0, 1.63, 0.015), steel.lerp(cloth, 0.35))  # lieri
+	B.mesh(body, B.boxm(Vector3(0.05, 0.016, 0.01)), Vector3(-0.035, 1.605, 0.1), Color(0.1, 0.07, 0.05))  # kulmat
+	B.mesh(body, B.boxm(Vector3(0.05, 0.016, 0.01)), Vector3(0.035, 1.605, 0.1), Color(0.1, 0.07, 0.05))
+	B.tube(body, Vector3(0.12, 1.12, 0.2), Vector3(-0.12, 1.55, 0.34), 0.022, Color(0.4, 0.27, 0.13))  # kiväärin puuosa
+	B.tube(body, Vector3(-0.04, 1.4, 0.3), Vector3(-0.16, 1.7, 0.4), 0.014, steel)  # piippu
+	for sx in [-0.22, 0.22]:  # maalitelineen tukijalat taakse (hahmo seisoo kaatuvalla alustalla)
+		B.tube(body, Vector3(sx, 0.5, -0.1), Vector3(sx, 0.0, -0.45), 0.02, Color(0.42, 0.32, 0.2))
 	return j
+
 
 ## Sisu-tyyppinen maastokuorma-auto taustalla: ohjaamo, lavan pressukuomu ja pyörät.
 func _build_truck(at: Vector3, yaw: float) -> void:
@@ -1365,19 +1370,20 @@ func _cat(id: String) -> String:
 	return ""
 
 
-## Alkukomennossa ORDER järjestyksessä. Jatkokomennossa vain muuttuneet (panos, suunta), KORO aina, lataus aina ja laukaisu.
+## Alkukomennossa ORDER järjestyksessä. Jatkokomento (panos on jo ammuttu): TULIKOMENTOJA aina ensin, sitten uusi sivu tai uusi
+## koro tai molemmat (sivu ennen koroa), lataus ja laukaisu.
 func _expected() -> Array:
 	if _cmd_new:
 		return [ORDER[_cmd.size()]] if _cmd.size() < ORDER.size() else []
+	if not _cmd.has("varoitus"):
+		return ["varoitus"]
 	if _cmd.has("lataus"):
 		return ["laukaisu"] if not _cmd.has("laukaisu") else []
 	if _cmd.has("korotus"):
 		return ["lataus"]
 	if _cmd.has("suunta"):
-		return ["korotus"]
-	if _cmd.has("ammus"):
-		return ["suunta", "korotus"]
-	return ["ammus", "suunta", "korotus"]
+		return ["korotus", "lataus"]
+	return ["suunta", "korotus"]
 
 
 ## Suunta- ja korotusrepliikki: sanat ja suluissa merkintä (suunta aina väliviivalla).
@@ -1414,13 +1420,9 @@ func give(id: String) -> void:
 		_after(0.6, func() -> void: _rikos("Lataus ennen kuin heitin on suunnattu"))
 		return
 	_say("johtaja", _part_text(id), 2.4)
-	if cat == "varoitus" and not _cmd_new:
-		_tt += 3.0
-		_after(0.7, func() -> void: _say("suuntaaja", "Samat ne on. Anna vaan muuttuneet, koro aina.", 3.0))
-		return
 	if cat == "ammus" and not _cmd_new and val_p == ordered_p and cat in _expected():
 		_tt += 3.0
-		_after(0.7, func() -> void: _say("ammusmies", "Sama panos se on. Anna vaan muuttuneet, koro aina.", 3.0))
+		_after(0.7, func() -> void: _say("ammusmies", "Sama panos se on. Anna vaan uusi sivu tai koro.", 3.0))
 		return
 	# Korjaus samalla rakenteella: väärin kuultu suunta tai lataus korjataan antamalla se komento uudelleen.
 	if cat == "suunta" and _misread and _cmd.has("suunta") and absf(val_s - ordered_s) < 0.5:
@@ -1465,6 +1467,8 @@ func give(id: String) -> void:
 				heard_s = _swap(ordered_s)
 				_misread = heard_s != ordered_s
 			_after(0.7, func() -> void: _say("suuntaaja", suunta_line(heard_s) + "!", 3.4))
+			if not _cmd_new:
+				_start_lay(1.0)
 		"korotus":
 			ordered_e = val_e
 			sight_e = ordered_e
@@ -1601,6 +1605,7 @@ func _step_world(delta: float) -> void:
 			n.queue_free()
 			_flying.remove_at(i)
 			_impact(b)
+	_step_debris(delta)
 	for i in range(_puffs.size() - 1, -1, -1):
 		var pf: Array = _puffs[i]
 		pf[2] += delta
@@ -1649,17 +1654,21 @@ func _npc_command() -> void:
 		_queue.append(["varoitus", "TULIKOMENTOJA!", "suuntaaja"])
 		_queue.append(["ammus", panos_cmd(ordered_p) + "!", "ammusmies"])
 	else:
+		_queue.append(["varoitus", "TULIKOMENTOJA!", "suuntaaja"])  # aina ensin; panos on jo ammuttu, riittää uusi sivu ja/tai koro
 		var last: Vector3 = _impacts[-1]
 		var tp := ground_at(t.s, t.r)
 		var lat := _lateral_mils(last, tp)
 		var dr := Vector2(last.x, last.z).length() - Vector2(tp.x, tp.z).length()
 		new_s = roundf(ordered_s - lat)
 		new_e = clampf(roundf((ordered_e + de_for(dr, ordered_p)) / 5.0) * 5.0, E_MIN, E_MAX)
-	_dial_s_on = not (_cmd_new or absf(new_s - ordered_s) >= 1.0)  # ei uutta suuntaa: rumpu on jo oikein ja vapaa
-	_dial_e_on = false
-	if _cmd_new or absf(new_s - ordered_s) >= 1.0:
+	var s_changed := _cmd_new or absf(new_s - ordered_s) >= 1.0
+	var e_changed := _cmd_new or absf(new_e - ordered_e) >= 1.0 or not s_changed  # vähintään yksi muuttuu
+	_dial_s_on = not s_changed  # ei uutta sivua: rumpu on jo oikein ja vapaa
+	_dial_e_on = not e_changed
+	if s_changed:
 		_queue.append(["suunta", suunta_line(new_s) + "!", "suuntaaja"])
-	_queue.append(["korotus", koro_line(new_e) + "!", "suuntaaja"])
+	if e_changed:
+		_queue.append(["korotus", koro_line(new_e) + "!", "suuntaaja"])
 	_rounds = int(t.teho) if _hit else 1
 	_teho = _hit
 	heard_p = ordered_p
@@ -1943,6 +1952,67 @@ func _lateral_mils(at: Vector3, tp: Vector3) -> float:
 	return wrapf(a - b, -PI, PI) / MIL
 
 
+## Lentävä kappale (multa, sirpale, lastu, kypärä): painovoima, pyöriminen, pomppu maasta ja häviäminen.
+func _debris_piece(at: Vector3, size: Vector3, col: Color, vel: Vector3, life := 3.0) -> void:
+	var mi := B.mesh(_stage, B.boxm(size), at, col)
+	mi.rotation = Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)
+	_debris.append([mi, vel, Vector3(rng.randf_range(-12, 12), rng.randf_range(-12, 12), rng.randf_range(-12, 12)), 0.0, life, false])
+
+
+func _step_debris(delta: float) -> void:
+	for i in range(_debris.size() - 1, -1, -1):
+		var d: Array = _debris[i]
+		var n: Node3D = d[0]
+		d[3] += delta
+		if d[3] >= d[4]:
+			n.queue_free()
+			_debris.remove_at(i)
+			continue
+		if d[5]:
+			continue
+		var v: Vector3 = d[1]
+		v.y -= 9.8 * delta
+		n.position += v * delta
+		n.rotation += (d[2] as Vector3) * delta
+		var gy := _h(n.position.x, n.position.z) + 0.03
+		if n.position.y < gy:
+			n.position.y = gy
+			if absf(v.y) > 1.5:
+				v = Vector3(v.x * 0.5, -v.y * 0.35, v.z * 0.5)
+				d[2] = (d[2] as Vector3) * 0.5
+			else:
+				d[5] = true
+				continue
+		d[1] = v
+		if d[3] > d[4] - 0.6:  # viime hetket: kutistuu pois
+			n.scale = Vector3.ONE * clampf((d[4] - d[3]) / 0.6, 0.05, 1.0)
+
+
+## Osuman räjähdys: tulipallo ja välähdys, painevaluvana (rengas), multaa ja kiviä, puun ja pahvin lastuja, metallisirpaleita
+## ja jälkipalo/savu. Kaatuvista hahmoista irtoaa kypärä ja varusteita (_reveal).
+func _explosion(at: Vector3) -> void:
+	_puff(at + Vector3(0, 0.8, 0), Color(1.0, 0.9, 0.5, 1.0), 1.0, 0.18, 5.0, Vector3.ZERO, true)  # välähdys
+	for k in 5:  # tulipallo
+		_puff(at + Vector3(rng.randf_range(-0.6, 0.6), 0.6 + k * 0.35, rng.randf_range(-0.6, 0.6)), Color(1.0, 0.5, 0.12, 0.95), 0.6, 0.55 + k * 0.08, 2.4, Vector3(0, 2.0, 0), true)
+	for k in 8:  # kuuma savu ja tumma pöly
+		_puff(at + Vector3(rng.randf_range(-1.6, 1.6), 0.4 + k * 0.2, rng.randf_range(-1.6, 1.6)), Color(0.2, 0.18, 0.16), 0.8, 3.2, 2.4,
+			Vector3(rng.randf_range(-3.0, 3.0), rng.randf_range(1.0, 3.0), rng.randf_range(-3.0, 3.0)))
+	for k in 26:  # multakokkareet ja kivet
+		var a := rng.randf() * TAU
+		var sp := rng.randf_range(3.0, 12.0)
+		_debris_piece(at + Vector3(0, 0.3, 0), Vector3.ONE * rng.randf_range(0.08, 0.28), Color(0.28, 0.2, 0.12).lerp(Color(0.45, 0.43, 0.4), rng.randf() * 0.5),
+			Vector3(cos(a) * sp, rng.randf_range(7.0, 16.0), sin(a) * sp), 3.5)
+	for k in 14:  # puun ja pahvin lastut
+		var a2 := rng.randf() * TAU
+		var sp2 := rng.randf_range(4.0, 14.0)
+		_debris_piece(at + Vector3(0, 0.6, 0), Vector3(rng.randf_range(0.04, 0.1), rng.randf_range(0.2, 0.55), 0.02), Color(0.7, 0.55, 0.33).lerp(Color(0.85, 0.82, 0.7), rng.randf()),
+			Vector3(cos(a2) * sp2, rng.randf_range(5.0, 14.0), sin(a2) * sp2), 3.0)
+	for k in 10:  # metallisirpaleet
+		var a3 := rng.randf() * TAU
+		var sp3 := rng.randf_range(8.0, 20.0)
+		_debris_piece(at + Vector3(0, 0.4, 0), Vector3(0.12, 0.03, 0.05), Color(0.22, 0.22, 0.24), Vector3(cos(a3) * sp3, rng.randf_range(3.0, 11.0), sin(a3) * sp3), 2.4)
+
+
 func _puff(at: Vector3, col: Color, size: float, life: float, grow: float, vel: Vector3, glow := false) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = B.sphere(1.0, 16)
@@ -2015,13 +2085,19 @@ func _reveal(i: int) -> void:
 	for k in 5:  # savu: kevyt, ajautuu tuulen mukana
 		_puff(at + Vector3(rng.randf_range(-1.2, 1.2), 0.8 + k * 0.5, rng.randf_range(-1.2, 1.2)), Color(0.62, 0.6, 0.56), 0.6, 4.0, 1.5,
 			Vector3(0.7, 0.8, 0.2))
-	_shake = 0.35
+	_explosion(at)
+	_shake = 0.5
 	_after(0.3, func() -> void: Sfx.play("punch_heavy", -6.0, 0.35))
 	for jk: Array in _jokot[target_i]:
 		var n: Node3D = jk[0]
 		if jk[1] or n.global_position.distance_to(at) > JOKKO_R:
 			continue
 		jk[1] = true
+		var up := n.global_position + Vector3(0, 1.7, 0)  # kypärä ja varusteet lentävät irti
+		var away := (n.global_position - at).normalized() * 6.0
+		_debris_piece(up, Vector3(0.28, 0.14, 0.28), Color(0.25, 0.28, 0.22), away + Vector3(0, 9.0, 0), 3.5)
+		_debris_piece(up - Vector3(0, 0.5, 0), Vector3(0.3, 0.38, 0.14), Color(0.3, 0.32, 0.24), away * 0.7 + Vector3(0, 7.0, 0), 3.0)
+		_debris_piece(up - Vector3(0, 0.3, 0), Vector3(0.05, 0.05, 0.7), Color(0.4, 0.27, 0.13), away * 1.2 + Vector3(rng.randf_range(-2, 2), 8.0, rng.randf_range(-2, 2)), 3.0)
 		var tw := n.create_tween()
 		tw.tween_property(n, "rotation:x", -1.42, 0.45).set_delay(0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
@@ -2105,7 +2181,7 @@ func _after_impacts() -> void:
 		_cmd_new = false
 		_begin_command()
 		if role == "johtaja":
-			_narrate("Korjaus: anna vain muuttuneet osat (sivu), koro aina, lataa ja TULTA. " + _last_obs, 6.0))
+			_narrate("Korjaus: TULIKOMENTOJA, sitten uusi sivu ja/tai uusi koro, lataa ja TULTA. " + _last_obs, 6.0))
 
 
 func _end_target(out: bool) -> void:
@@ -2671,7 +2747,7 @@ func _draw_menu(s: Vector2, k: float) -> void:
 	var font := ThemeDB.fallback_font
 	var r := Rect2(s.x - 384 * k, 14 * k, 370 * k, (100 + PARTS.size() * 30) * k)
 	MG.box(_view, r, Color(0.07, 0.08, 0.06, 0.88), int(10 * k), int(4 * k), Color(0.8, 0.75, 0.45), 2)
-	_view.draw_string(font, r.position + Vector2(14, 28) * k, "TULIKOMENTO" if _cmd_new else "JATKOKOMENTO (muuttuneet + koro)", HORIZONTAL_ALIGNMENT_LEFT, -1,
+	_view.draw_string(font, r.position + Vector2(14, 28) * k, "TULIKOMENTO" if _cmd_new else "JATKOKOMENTO (uusi sivu ja/tai koro)", HORIZONTAL_ALIGNMENT_LEFT, -1,
 		int(17 * k), Color(1.0, 0.85, 0.45))
 	for i in PARTS.size():
 		var p: Array = PARTS[i]

@@ -294,12 +294,15 @@ func _johtaja_target(g: CanvasLayer, ti: int, shots: Dictionary) -> void:
 			dr = Vector2(last.x, last.z).length() - Vector2(tp.x, tp.z).length()
 			var ns := roundf(g.ordered_s - lat)
 			g.val_e = clampf(roundf((g.ordered_e + G.de_for(dr, g.ordered_p)) / 5.0) * 5.0, G.E_MIN, G.E_MAX)
+			g.give("varoitus")  # tulikomentoja aina ensin
+			await _wait(0.5)
 			if not g._hit and absf(ns - g.ordered_s) >= 1.0:
 				g.val_s = ns
 				g.give("suunta")
 				await _wait(0.5)
-			g.give("korotus")
-			await _wait(0.5)
+			if g._hit or absf(g.val_e - g.ordered_e) >= 1.0 or absf(ns - g.ordered_s) < 1.0:  # uusi sivu ja/tai uusi koro
+				g.give("korotus")
+				await _wait(0.5)
 			n_rounds = int(t.teho) if g._hit else 1
 			if g._hit and ti == 0:
 				n_rounds = 3
