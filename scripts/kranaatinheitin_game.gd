@@ -229,9 +229,15 @@ var _flight_cam_t := -1.0
 var _esc_prev := false
 
 
+func _exit_tree() -> void:
+	CamCtl.free_mouse = false
+
+
 func _ready() -> void:
 	add_to_group("esc_lopettaa")
 	layer = 7
+	CamCtl.free_mouse = true  # suuntaajan hiiriohjaus tarvitsee näkyvän kursorin (muuten mouse_look lukitsee hiiren)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if rng.seed == 0:
 		rng.randomize()
 	var svc := SubViewportContainer.new()
