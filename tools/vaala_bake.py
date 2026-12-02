@@ -61,7 +61,7 @@ NEITT_PAD = 20.0   # Neittäväntien risteys 1:1 näin kaukaa ennen käännöst�
 # Liian isot rakennukset pienemmiksi (OSM/MTK-tunniste -> pohjapiirroksen mittakerroin keskipisteen ympäri):
 # Neittävän koulu soratien varressa.
 BUILDING_SCALE = {-100305: 0.5}
-GASTHAUS_ID = 534430535  # torin laidan talo, vaala.gd _gasthaus_front
+GASTHAUS_ID = 534430535  # (vanha; pelin Gasthaus on nykyään 508285446, vaala.gd) torin laidan talo, vaala.gd _gasthaus_front
 # Pois kokonaan: S-Market jäi tiivistyksessä Oulujoen ylityksen ja keskustan väliin ahtaalle.
 DROP_BUILDINGS = ("S-market",)
 # Pois id:n mukaan: OSM:n koulukeskus (472392144) on 256 m pitkä 33 kulman monikulmio, joka näyttää kartalla ja pelissä

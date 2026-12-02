@@ -1238,7 +1238,7 @@ func taxi_home(home: Vector3, stats: String, done: Callable) -> void:
 	Sfx.music_stop(1.0)
 	await _fade_to(0.0, 0.6)
 	var ct := create_tween().set_ignore_time_scale(true)
-	ct.tween_interval(3.5)  # taksi lähtee takaisin kaupan taksitolpalle motkotuksen aikana
+	ct.tween_interval(3.5)  # taksi lähtee takaisin matkakeskuksen taksitolpalle motkotuksen aikana
 	ct.tween_property(cab, "global_position", cab.global_position + Vector3(40, 0, 0), 5.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await _wait(3.5)
 	await _end(done)

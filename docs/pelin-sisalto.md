@@ -723,9 +723,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   junalla. Kyyti päättyy, jos mopolla poistutaan Vaalan kartalta. Päiväkirjan sivutehtävä "Helena asemalaiturilla". Testi
   `--scene=helena_vaala`.
 
-## Retket (taksilla Vaalan K-Marketilta)
+## Retket (taksilla Vaalan matkakeskukselta)
 
-- **Taksi Kajaanin baariin:** Vaalan K-Marketin taksitolpalla odottaa taksi (jalan E) Kapteenin Kulmaan ja Kellariin (Kirkkokatu 32, Kajaani). Ylhäällä Kulmassa merihenkinen pubi (ruori, tervaveneiden aikataulu, kuva Brahesta) ja kesäterassi: tiskiltä tuoppi, kossu tai kaffet, ikkunapöydässä vanha kapteeni muistelee, ja paperitehtaan porukka: Tero haastaa kädenvääntöön (häviäjä tarjoaa kierroksen). Illan pubivisassa kolme kysymystä Kajaanista ja Kainuusta (kaikki oikein: visajuoma talon piikkiin). Portaat alas Kellariin: karaoke "Joen valot". Puhe on kainuulaista. Ulko-ovelta taksi vie takaisin lähtöpaikkaan.
+- **Taksi Kajaanin baariin:** Vaalan matkakeskuksen taksitolpalla (Zabukin parkin päässä) odottaa taksi (jalan E) Kapteenin Kulmaan ja Kellariin (Kirkkokatu 32, Kajaani). Ylhäällä Kulmassa merihenkinen pubi (ruori, tervaveneiden aikataulu, kuva Brahesta) ja kesäterassi: tiskiltä tuoppi, kossu tai kaffet, ikkunapöydässä vanha kapteeni muistelee, ja paperitehtaan porukka: Tero haastaa kädenvääntöön (häviäjä tarjoaa kierroksen). Illan pubivisassa kolme kysymystä Kajaanista ja Kainuusta (kaikki oikein: visajuoma talon piikkiin). Portaat alas Kellariin: karaoke "Joen valot". Puhe on kainuulaista. Ulko-ovelta taksi vie takaisin lähtöpaikkaan.
 - **Retkien hinta:** jokaiselle kohteelle otetaan halvempi hinta rekisterin luvusta (`retket.gd LISTA`) tai matkan pituudesta lasketusta; kesto kulkee hinnan mukana, ja taksivalikko ja matkaopas näyttävät saman luvun (esim. kalalampi 6 €).
 - **Retket (retkirunko):** taksikuski vie Kajaanin baarin lisäksi muihinkin kohteisiin (taksivalikko generoidaan rekisteristä
   `scripts/retket.gd`: nimi, lähtöpaikka, matkan kesto, meno-paluu-hinta ja kohtaus). Kohde on oma taskukohtaus (`retki_*.gd`), jossa
@@ -831,7 +831,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   ja Kylän tekemisiä (lintu, rönttöset, hedelmäpeli, pajatso, muskelivene, juhannuskokko).
 - **Päiväkirja (O)** ei paljasta mitään etukäteen: luku näkyy, kun siihen päästään, vaihe, kun siitä on kuultu, ja
   sivutehtävä, kun siitä on kerrottu. Uusista vihjeistä tulee ilmoitus "Päiväkirjaan tuli uutta". Tehtävän alla "→ näytä
-  kartalla" asettaa kompassin: retkitehtävät osoittavat Vaalan K-Marketin taksitolpalle.
+  kartalla" asettaa kompassin: retkitehtävät osoittavat Vaalan matkakeskuksen taksitolpalle.
 - **Onnelliset loput** (päivä päättyy loppukohtaukseen): viinibileet, mökkibileet, savusaunan löylyt, Kesäillan valssi,
   kolmiomittaus. Ilmoitus "ONNELLINEN LOPPU".
 - **Legendaariset hetket** (saavutukset, peli jatkuu): savusaunan löylyt, lavatanssit, karaokekuningas, kiihdytyksen voittaja
