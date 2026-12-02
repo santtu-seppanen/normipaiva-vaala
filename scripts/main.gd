@@ -185,6 +185,9 @@ const GASTHAUS_MENU := {
 const GASTHAUS_LINES := ["Emäntä: \"Aamukahvi kuuluu hintaan. Pullaa saa, jos ehtii ennen Pertti-setää.\"",
 	"Emäntä: \"Hiljaisuus kymmenestä. Ja mopot pihaan, ei rappuun.\"",
 	"Emäntä: \"Meillä on yöpyny rekkakuskeja, uittomiehiä ja yks kerran kansanedustaja.\""]
+const VALJUS_LINES := ["Virkailija: \"Aamiainen tarjoillaan kuudesta yhdeksään. Sauna on pyynnöstä.\"",
+	"Virkailija: \"Valjus on seissyt tässä korttelissa niin kauan kuin muistan. Kirjakauppa on naapurissa.\"",
+	"Virkailija: \"Yöllä saa soittaa vastaanottoon. Ei tosin kannata soittaa ilman syytä.\""]
 const SIITARI_LINES := ["Baarimikko: \"Mopolla Paapelista? Sieltä se Santtukin aina tulee.\"",
 	"Jukeboksista soi Eppu Normaali.", "Pöydässä ikkunan vieressä pelataan korttia.",
 	"Terassilta näkyy Vaalantie ja Oulujoen silta.", "Baarimikko: \"Karaokelava on tuolla. Uskallatko?\""]
@@ -590,6 +593,7 @@ const TALKERS := {
 	"apteekki": ["Farmaseutti", Color(0.2, 0.7, 0.45)],
 	"apteekki_taka": ["Farmaseutti (luukulla)", Color(0.45, 0.7, 0.5)],
 	"gasthaus": ["Gasthausin emäntä", Color(0.75, 0.9, 0.6)],
+	"valjus": ["Hotelli Valjuksen vastaanotto", Color(0.55, 0.7, 1.0)],
 	"nuoret": ["Porukka aidan takana", Color(0.6, 0.9, 1.0)],
 	"mopopojat": ["Mopopojat", Color(1.0, 0.85, 0.3)],
 	"valeostaja": ["Ostaja torilla", Color(0.95, 0.8, 0.55)],  # huumekaupan riskit (scripts/rikos/)
@@ -633,6 +637,7 @@ const TALK_HELLO := {
 	"apteekki": ["Hyvää päivää. Resepti vai käsikauppaa?", "Mitäs saisi olla?", "Seuraava, olkaa hyvä."],
 	"apteekki_taka": ["Hiljaa. Oksikodonia, pervitiiniä. Resepti ei kiinnosta, hinta kymmenkertainen. Käteisellä.", "Et sä täällä oo käyny. Mitä saisi olla?"],
 	"gasthaus": ["Iltaa. Huonetta vailla?", "Tervetuloa Gasthausiin. Yö maksaa kympin."],
+	"valjus": ["Hotelli Valjus, hyvää päivää. Yksi vai kaksi yötä?", "Tervetuloa. Huoneita on vapaana, aamiainen kuuluu hintaan.", "Päivää. Yöportieeri on täällä aina, vaikka kello olisi kolme."],
 	"roivainen": ["Päivää. Roivainen. Asema on auki ma–pe yheksästä kolmeen.", "No, mopomies. Jalan tänään?",
 		"Kas. Ei ainakaan ylinopeutta jalan."],
 	"janttu": ["Zzz... hä? Mitä? Kuka siellä?", "...mmh. Onks sulla mitään?", "Zzz... Roivainen, mää en oo tehny mitään..."],
@@ -963,7 +968,7 @@ func _loading_hide() -> void:
 
 
 func _process(delta: float) -> void:
-	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki", "in_linja"]
+	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus"]
 	_urheilutalo_yard_tick()
 	var at_mokki := _at_mokki()
 	_clock_fast_keys()
@@ -1010,6 +1015,9 @@ func _process(delta: float) -> void:
 					r.tick_kajaani(ek)
 			if not _item_menu.is_open() and kajaani != null and _hint.text == "":
 				_hint.text = kajaani.hint
+		"in_valjus":
+			if not _item_menu.is_open() and valjus_int != null:
+				_hint.text = valjus_int.hint
 		"in_linja":
 			if not _item_menu.is_open():
 				_hint.text = linja_int.hint
@@ -2275,6 +2283,8 @@ func _active_walker() -> CharacterBody3D:
 			return kajaani.walker
 		"in_linja":
 			return linja_int.walker
+		"in_valjus":
+			return valjus_int.walker
 		"in_mokki":
 			return mokki_int.walker
 	return player
@@ -2282,7 +2292,7 @@ func _active_walker() -> CharacterBody3D:
 
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
 func _indoor_eat() -> void:
-	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja"] or _item_menu.is_open() \
+	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus"] or _item_menu.is_open() \
 			or _talk_box.is_open():
 		return
 	if Input.is_action_just_pressed("eat") and _active_walker().controls_enabled:
@@ -2367,7 +2377,7 @@ func _own_drink_in_bar() -> void:
 ## toimia hyllyllä. Suljettaessa vielä saman ruudun yli (_enter_frame).
 func _interior_busy(on: bool) -> void:
 	var it: Node = {"in_mokki": mokki_int, "in_shop": interior,
-		"in_raahe": raahe_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int}.get(state)
+		"in_raahe": raahe_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int}.get(state)
 	if it == null:
 		return
 	it.busy = on
@@ -3324,6 +3334,8 @@ func _on_kajaani_acted(kind: String) -> void:
 			_show_message("Raatihuone, Engelin piirtämä 1831. Kaupungin vanhin talo, keltainen ja kellotornillinen.", 4.5)
 		"prikaati":
 			_varuskunta_taksi()
+		"valjus":
+			_enter_valjus()
 		"linja_halli0", "linja_halli1":
 			_enter_linja(int(kind.substr(11)))
 		"linja_laituri1":
@@ -3340,6 +3352,116 @@ func _on_kajaani_acted(kind: String) -> void:
 			for r in rikos:
 				if r.kajaani_acted(kind):
 					return
+
+
+# --- Hotelli Valjus (Kajaani) -------------------------------------------------------------------------------------
+## Kauppakatu 20: aula ja huone 214 (hotelli_valjus_interior.gd, tila "in_valjus"). Vastaanotolla huone yöksi
+## (VALJUS_PRICE), sängystä päivä vaihtuu ja aamu alkaa Kajaanissa hotellin ovelta. Kajaanissa sammuminen vie
+## samaan hotelliin (yö kirjataan laskuun). Hinta on pelin arvio (90-luvun hinnasto ei selvinnyt).
+const ValjusInterior := preload("res://scripts/hotelli_valjus_interior.gd")
+const VALJUS_INT_POS := Vector3(-20000, 0, 12000)
+const VALJUS_PRICE := 30.0
+var valjus_int: Node3D
+var _valjus_key := false  # huone maksettu: sänkyyn saa mennä
+
+
+func _ensure_valjus_int() -> void:
+	if valjus_int != null:
+		return
+	valjus_int = ValjusInterior.new()
+	valjus_int.position = VALJUS_INT_POS
+	add_child(valjus_int)
+	valjus_int.exited.connect(_on_valjus_exited)
+	valjus_int.acted.connect(_on_valjus_acted)
+
+
+func _enter_valjus() -> void:
+	_ensure_valjus_int()
+	kajaani.leave()
+	state = "in_valjus"
+	Sfx.play("door", -3.0)
+	tilat.first("hotelli_valjus_aula", 0.2)
+	valjus_int.has_key = _valjus_key
+	valjus_int.enter()
+	_show_message("Hotelli Valjus, Kauppakatu 20. Vastaanotto on takaseinällä, huone 214 oikealla oviaukon takana.", 4.0)
+
+
+func _on_valjus_exited(_where: String) -> void:
+	valjus_int.leave()
+	Sfx.play("door_close", -3.0)
+	state = "in_kajaani"
+	var sp: Array = kajaani.spots.get("valjus", [kajaani.platform_board, "", 0.0])
+	kajaani.enter_at(sp[0], 0.0)
+	kajaani.block_interact()
+
+
+func _on_valjus_acted(kind: String) -> void:
+	valjus_int.block_interact()
+	match kind:
+		"vastaanotto":
+			_talk_open("valjus", null)
+		"sanky":
+			if not _valjus_key:
+				_show_message("Sänkyyn ei mennä ilman avainta. Huone maksetaan vastaanotolla.", 3.0)
+				return
+			_valjus_sleep()
+
+
+## Yö Valjuksen huoneessa 214: päivä vaihtuu, aamu alkaa Kajaanissa hotellin ovelta.
+func _valjus_sleep() -> void:
+	valjus_int.leave()
+	Sfx.play("cloth", -3.0)
+	_kajaani_morning("Nukuit Hotelli Valjuksen huoneessa 214. Aamiainen kuului hintaan.\n",
+		"Huomenta Kajaanista! Aamiainen syöty, kello %s. Kauppakatu odottaa." % _hhmm(DAY_START))
+
+
+## Uusi päivä Kajaanissa: Vaalan tila (mopo asemalla, juna) jää ennalleen, joten paluu junalla Vaalaan toimii kuten ennen.
+## Päivän vaihto kuten Gasthausissa (_new_day where "kajaani"), mutta pelaaja jää Kajaanin tilaan hotellin ovelle.
+func _kajaani_morning(intro: String, msg: String) -> void:
+	_santtu_home()
+	mokki.ensure_built()
+	kajaani.leave()
+	_new_day(mokki.porch_pos(0.9) - Vector3(0, 0.3, 0), false, intro, "kajaani")
+	state = "in_kajaani"
+	walker_out.controls_enabled = false  # _new_day laittoi Vaalan kävelijän ohjattavaksi: Kajaanissa ohjataan sen omaa kävelijää
+	kajaani.visible = true
+	kajaani.process_mode = Node.PROCESS_MODE_INHERIT
+	var sp: Array = kajaani.spots.get("valjus", [kajaani.platform_board, "", 0.0])
+	kajaani.enter_at(sp[0], 0.0)
+	kajaani.block_interact()
+	_hud.visible = true
+	_show_message(msg, 4.5)
+
+
+## Sammuminen Kajaanissa (kadulla, linja-autoasemalla tai Kapteenin Kulmassa): yöportieeri vie Valjukseen, yö laskuun.
+func _pass_out_kajaani(drunk: bool) -> void:
+	var where := ""
+	match state:
+		"in_linja":
+			linja_int.leave()
+			where = "Sammuit linja-autoaseman penkille. Vartija herätti ja soitti Valjuksen yöportieerin, joka kantoi sut huoneeseen 214."
+		"in_raahe":
+			raahe_int.leave()
+			_raahe_kajaani = false
+			where = "Sammuit Kapteenin Kulman nurkkapöytään. Baarimikko soitti Valjuksen yöportieerin, joka kantoi sut huoneeseen 214."
+		_:
+			where = "Sammuit Kauppakadun penkille. Valjuksen yöportieeri löysi sut ja kantoi huoneeseen 214."
+	var fee := minf(money, VALJUS_PRICE)
+	money -= fee
+	_juna_lippu = ""
+	_bussi_reset()
+	state = "cutscene"
+	player.controls_enabled = false
+	_valjus_sleep_intro(where, fee, drunk)
+
+
+func _valjus_sleep_intro(where: String, fee: float, drunk: bool) -> void:
+	_kajaani_morning(where + (" Yö kirjattiin laskuun (−%s €).\n" % _eur(fee) if fee > 0.0 else " Rahat ei riittänyt: yö jäi velaksi.\n")
+		+ ("Krapula jyskyttää ohimoilla.\n" if drunk else "Selkä on jumissa ja silmät rähmällä.\n"),
+		"Heräsit Hotelli Valjuksen huoneesta Kajaanissa. Kello %s." % _hhmm(PASS_OUT_WAKE))
+	clock_min = PASS_OUT_WAKE
+	for k in ["vireys", "keskittyminen"]:
+		tilat.add(k, -0.4)
 
 
 ## Kajaanin liikenteessä auto osui kovaa (traffic_car.gd hit): kaatuu, kipu ja viesti; ei kuolemaa kaupunkikadulla.
@@ -5112,7 +5234,7 @@ const CHEAT_VAALA := "vaala"
 ## Huijauskoodi: "rahaa" missä tahansa antaa 20 €.
 const CHEAT_RAHAA := "rahaa"
 const CHEAT_RAHAA_EUR := 20.0
-## Huijauskoodi: "sota" ulkona vie suoraan kranaatinheittimen kertausharjoitukseen (ei kelloa, päivärajaa eikä humalatarkistusta).
+## Huijauskoodi: "sota" ulkona ja mökillä (myös sisällä) vie suoraan kranaatinheittimen kertausharjoitukseen (ei kelloa, päivärajaa eikä humalatarkistusta).
 const CHEAT_SOTA := "sota"
 var _cheat_buf := ""
 
@@ -5146,8 +5268,8 @@ func _cheat_sota() -> void:
 	await get_tree().process_frame
 	if _inventory.visible:
 		_inventory.toggle()
-	if cutscene.busy or _talk_box.is_open() or state != "ulkona":
-		return
+	if cutscene.busy or _talk_box.is_open() or not state in ["ulkona", "in_mokki"]:
+		return  # mökin sisällä (in_mokki) koodi toimii myös; muut sisätilat ohitetaan
 	_start_kranaatinheitin(true)
 
 
@@ -5706,7 +5828,7 @@ func _talk_open_info(who: String) -> String:
 			return "Rahaa %s €. Reseptejä %d." % [_eur(money), reseptit]
 		"apteekki_taka", "apteekki_hoitaja":
 			return "Rahaa %s €. Hinnat x10, ei reseptiä." % _eur(money)
-		"raahe", "siitari", "zabuki", "gasthaus", "kauppa_auto", "leirintaalue", "kaukalo_teinit", "laavu_teinit":
+		"raahe", "siitari", "zabuki", "gasthaus", "valjus", "kauppa_auto", "leirintaalue", "kaukalo_teinit", "laavu_teinit":
 			return "Rahaa %s €." % _eur(money)
 		"mopopojat":
 			return "Rahaa %s €. Kisoja voitettu %d." % [_eur(money), _race_wins]
@@ -5756,6 +5878,8 @@ func _talk_end() -> void:
 			retki_int.block_interact()
 		elif state == "in_linja":
 			linja_int.block_interact()
+		elif state == "in_valjus":
+			valjus_int.block_interact()
 		elif state == "in_kajaani":
 			kajaani.block_interact()
 	if _talk_who == "poliisi" and _ratsia_stage in ["puhallus", "tulos"]:
@@ -5958,6 +6082,9 @@ func _talk_options(who := "") -> Array:
 			var open_eve := _between(clock_min, Vector2(18 * 60, 23 * 60))
 			o.append(_opt("hengaile", "Hengaile kioskin edessä (tunti, vain illalla)", open_eve and _hengailu_day != day,
 				"kioskilla hengaillaan vasta illalla 18–23" if not open_eve else "hengailit jo tänään"))
+		"valjus":
+			o.append(_opt("huone", "Huone yöksi (%s €, avain ja aamiainen, päivä päättyy sängystä)" % _eur(VALJUS_PRICE),
+				money >= VALJUS_PRICE and not _valjus_key, "avain on jo taskussa: huone 214 on oikealla" if _valjus_key else "rahat ei riitä", true))
 		"gasthaus":
 			for id in GASTHAUS_MENU:
 				var gm: Array = GASTHAUS_MENU[id]
@@ -6144,6 +6271,19 @@ func _talk_choose(id: String) -> void:
 				return
 			var r := _on_zabuki(id.trim_prefix("osta_"))
 			_talk_box.reply(r[0], _talk_options(), r[1] + "   Rahaa %s €." % _eur(money))
+		"valjus":
+			if id == "huone":
+				if money < VALJUS_PRICE or _valjus_key:
+					_talk_box.reply("Valitettavasti ei onnistu.", _talk_options(), "Rahaa %s €." % _eur(money))
+					return
+				money -= VALJUS_PRICE
+				_valjus_key = true
+				valjus_int.has_key = true
+				Sfx.play("coin", -4.0)
+				tilat.first("hotelli_valjus", 0.4)
+				_talk_box.reply("Huone kaksi-yksi-neljä, avain tässä. Hissi on rikki, mutta huone on tuossa oikealla. Hyvää yötä!", _talk_options(),
+					"Huone maksettu −%s €. Mene sänkyyn huoneeseen (oikealla), niin päivä päättyy. Rahaa %s €." % [_eur(VALJUS_PRICE), _eur(money)])
+			return
 		"gasthaus":
 			if id.begins_with("ruoka_"):
 				var gm: Array = GASTHAUS_MENU[id.trim_prefix("ruoka_")]
@@ -6241,6 +6381,8 @@ func _talk_chat_line() -> String:
 			return MOPOPOJAT_LINES.pick_random()
 		"gasthaus":
 			return GASTHAUS_LINES.pick_random()
+		"valjus":
+			return VALJUS_LINES.pick_random()
 	return "No mitäpä tässä. Ihan normipäivä."  # varalla, ettei kysymys jää ilman vastausta
 
 
@@ -11483,6 +11625,13 @@ func _new_day(spawn: Vector3, lost: bool, intro := "", where := "") -> void:
 	_hud.visible = true
 	_save_game()
 	_ensure_mopo_trip()  # aamun siirtymässä: mopon selkään noustessa matka alkaa heti
+	_valjus_key = false  # hotellin avain palautuu yön yli
+	if where == "kajaani":
+		hommat.stop()  # Santtu odottaa mökillä: eilisen hommat pois, mökin yöt säilyvät
+		_hommat_prepare()
+		_note.show_note([MORNING_HEAD.valjus.pick_random()], "– Hotelli Valjus", 8.0)
+		_flush_morning_info(intro)
+		return
 	if where == "gasthaus":
 		hommat.stop()  # eilisen hommat pois; mökin yöt (nights) säilyvät
 		_hommat_prepare()
@@ -11501,6 +11650,7 @@ func _new_day(spawn: Vector3, lost: bool, intro := "", where := "") -> void:
 const MORNING_HEAD := {
 	"mokki": ["Huomenta! Kahvit on keitetty.", "Huomenta mökille!", "Aamu! Sauna lämpiää illalla."],
 	"gasthaus": ["Hyvää huomenta! Aamukahvi kuuluu hintaan.", "Huomenta Vaalasta! Kiitos yöpymisestä."],
+	"valjus": ["Huomenta! Aamiainen on katettu alakerrassa. Avain jätetään tiskille.", "Hyvää huomenta Kajaanista! Kiitos yöpymisestä Valjuksessa."],
 }
 
 ## Aamun pelitiedot (jemmat, varoitukset, teinit, pyörän paikka), joita lapun kirjoittaja ei tietäisi tai kirjoittaisi:
@@ -11620,7 +11770,7 @@ var _hint_shown := ""
 ## Näppäimet asetuksista.
 func _help_text() -> String:
 	if cutscene.busy or not state in ["ulkona", "in_shop", "in_mokki", "in_raahe",
-			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja"]:
+			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus"]:
 		return ""  # minipeleillä ja välianimaatioilla omat ohjeensa
 	var k := func(action: String, what: String) -> String:
 		return "[%s] %s" % [Settings.action_key(action), what]
@@ -11980,7 +12130,7 @@ func _update_hud() -> void:
 	_clock_hud.juhannus = _juhannus()
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
-	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_linja", "lava", "mopokisa", "rakaleima", "cutscene"])
+	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "lava", "mopokisa", "rakaleima", "cutscene"])
 	_minimap.vaala_on = (_in_vaala or _at_mokki()) and mopo_trip != null and state != "in_kajaani"  # mökki on osa Vaalan maailmaa: sama tutka
 	_minimap.city = kajaani if state == "in_kajaani" else null
 	_paper.city = _minimap.city
@@ -12009,7 +12159,7 @@ func _update_hud() -> void:
 
 	var nb: CharacterBody3D = interior.neighbor
 	_sus_box.visible = state == "in_shop" and nb != null
-	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja"]
+	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus"]
 	_stat_bars.offset_top = 90 if _sus_box.visible else 36
 	if _sus_box.visible:
 		_sus_bar.value = nb.suspicion
@@ -12305,7 +12455,7 @@ func _coffee() -> void:
 	_night_coffee += 1
 
 
-const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja"]
+const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus"]
 
 
 func _night_tick(delta: float) -> void:
@@ -12350,6 +12500,9 @@ func _pass_out() -> void:
 	var intro := ""
 	_day_end = "raahe" if state == "in_raahe" else "ulko"
 	Sfx.play("body_fall", -4.0)
+	if state in ["in_kajaani", "in_linja"] or (state == "in_raahe" and _raahe_kajaani):
+		_pass_out_kajaani(drunk)  # Kajaanissa herätään Kajaanista (Hotelli Valjus), ei mökiltä
+		return
 	match state:
 		"in_mokki":
 			mokki_int.leave()
@@ -12358,24 +12511,8 @@ func _pass_out() -> void:
 			intro = "Sammuit tuvan penkille. Santtu oli peitellyt sut torkkupeitolla.\n"
 		"in_raahe":
 			raahe_int.leave()
-			if _raahe_kajaani:
-				_raahe_kajaani = false
-				kajaani.visible = false
-				kajaani.process_mode = Node.PROCESS_MODE_DISABLED
-				_mopo_end_quiet()
 			spawn = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
 			intro = "Sammuit Kapteenin Kulman nurkkapöytään. Baarimikko soitti taksin, ja Santtu maksoi sen.\n"
-		"in_kajaani", "in_linja":
-			kajaani.leave()
-			if linja_int != null:
-				linja_int.leave()
-			kajaani.visible = false
-			kajaani.process_mode = Node.PROCESS_MODE_DISABLED
-			_juna_lippu = ""
-			_bussi_reset()
-			_mopo_end_quiet()  # mopo jäi Vaalan aseman eteen: Vaala-tila nollataan
-			spawn = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
-			intro = "Sammuit Kajaanin aseman penkille. Konnari herätti, ja Santtu haki sut Vaalan asemalta mökille.\n"
 		"in_retki":
 			_retki_close()
 			if _retki_id == "varuskunta":  # Kajaanista tultu: Kajaani piiloon ja Vaalan tila (mopo asemalla) nollaan
@@ -20668,6 +20805,124 @@ func _maybe_screenshot() -> void:
 			if day == day0 or _juna_lippu != "" or not vt.random:
 				print("TESTI VIKA junalippu jäi voimaan yön yli")
 			print("KJ valmis")
+			get_tree().quit()
+		"valjus":
+			# Hotelli Valjus (docs/pelin-sisalto.md "Kajaani"): ovi Kauppakadulla, aula ja huone kuvina, huone vastaanotolta
+			# (−VALJUS_PRICE €, avain), sänky ilman avainta ei käy, sängystä uusi päivä KAJAANISSA hotellin ovelta
+			# (tila in_kajaani, kello DAY_START), sammuminen Kajaanin kadulla / linja-autoasemalla / Kapteenin Kulmassa vie
+			# samaan hotelliin (yö laskuun, rahat eivät mene miinukselle) ja paluu junalla Vaalaan toimii yön jälkeen.
+			var shot := func(suffix: String) -> void:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+			var tw := 0
+			while (cutscene.busy or state != "ulkona") and tw < 600:
+				await get_tree().process_frame
+				tw += 1
+			clock_min = 22.0 * 60.0
+			money = 100.0
+			_ensure_kajaani()
+			kajaani.ensure_built()
+			_enter_kajaani()
+			for i in 30:
+				await get_tree().process_frame
+			if not kajaani.spots.has("valjus"):
+				print("TESTI VIKA Kajaanin kartalla ei ole Valjuksen ovea")
+				get_tree().quit()
+				return
+			var door: Vector3 = kajaani.spots.valjus[0]
+			kajaani.enter_at(door, 0.0)
+			for i in 20:
+				await get_tree().process_frame
+			print("VALJUS ovi %s, vihje '%s'" % [door.round(), kajaani.hint])
+			if not kajaani.hint.contains("Valjus"):
+				print("TESTI VIKA oven vihje puuttuu")
+			var fc := Camera3D.new()
+			fc.far = 2000.0
+			add_child(fc)
+			var dg: Vector3 = kajaani.to_global(door)
+			fc.look_at_from_position(dg + Vector3(5, 3, 7), dg + Vector3(0, 3, 0))
+			fc.current = true
+			for i in 4:
+				await get_tree().process_frame
+			await shot.call("_ovi.png")
+			fc.queue_free()
+			kajaani.walker.activate_camera()
+			# Aula.
+			_on_kajaani_acted("valjus")
+			for i in 30:
+				await get_tree().process_frame
+			if state != "in_valjus":
+				print("TESTI VIKA hotelliin ei päästy (tila %s)" % state)
+			await shot.call("_aula.png")
+			# Sänky ilman avainta.
+			var vw: Node3D = valjus_int.walker
+			vw.position = valjus_int.spots.sanky[0]
+			for i in 10:
+				await get_tree().process_frame
+			_on_valjus_acted("sanky")
+			if state != "in_valjus":
+				print("TESTI VIKA sänkyyn päästiin ilman avainta")
+			await shot.call("_huone_ilman_avainta.png")
+			# Vastaanotto: huone yöksi.
+			vw.position = valjus_int.spots.vastaanotto[0]
+			for i in 10:
+				await get_tree().process_frame
+			_on_valjus_acted("vastaanotto")
+			await shot.call("_vastaanotto.png")
+			var m0 := money
+			_talk_choose("huone")
+			print("VALJUS huone: rahat %.2f -> %.2f, avain %s" % [m0, money, _valjus_key])
+			if absf(m0 - money - VALJUS_PRICE) > 0.01 or not _valjus_key:
+				print("TESTI VIKA huonetta ei maksettu tai avainta ei tullut")
+			await shot.call("_huone_maksettu.png")
+			_talk_box.close()
+			for i in 10:
+				await get_tree().process_frame
+			vw.position = valjus_int.spots.sanky[0]
+			for i in 15:
+				await get_tree().process_frame
+			print("VALJUS sängyn vihje '%s'" % valjus_int.hint)
+			await shot.call("_huone.png")
+			# Yö: uusi päivä Kajaanissa.
+			var d0 := day
+			_on_valjus_acted("sanky")
+			for i in 30:
+				await get_tree().process_frame
+			print("VALJUS aamu: päivä %d -> %d, tila %s, kello %s, avain %s, viesti '%s'" % [d0, day, state, _hhmm(clock_min), _valjus_key, _msg.text])
+			if day != d0 + 1 or state != "in_kajaani" or absf(clock_min - DAY_START) > 1.0 or _valjus_key:
+				print("TESTI VIKA yöpyminen ei vienyt uuteen päivään Kajaaniin")
+			if not kajaani.visible or kajaani.walker == null or not kajaani.walker.visible or not kajaani.walker.controls_enabled:
+				print("TESTI VIKA Kajaanin kävelijä ei ole ohjattavana aamulla")
+			if walker_out.controls_enabled:
+				print("TESTI VIKA Vaalan kävelijä on ohjattavana Kajaanissa")
+			var wd: float = Vector2(kajaani.walker.position.x - door.x, kajaani.walker.position.z - door.z).length()
+			if wd > 2.0:
+				print("TESTI VIKA aamu ei ala hotellin ovelta (%.1f m)" % wd)
+			await shot.call("_aamu.png")
+			# Sammuminen Kajaanissa -> sama hotelli, yö laskuun.
+			clock_min = 3.0 * 60.0
+			money = 12.0
+			d0 = day
+			_pass_out()
+			for i in 30:
+				await get_tree().process_frame
+			print("VALJUS sammuminen kadulla: päivä %d -> %d, tila %s, rahat %.2f, viesti '%s'" % [d0, day, state, money, _msg.text])
+			if day != d0 + 1 or state != "in_kajaani" or absf(money - START_MONEY) > 0.01:  # yö vei kaikki rahat, aamulla pelin pohjakassa
+				print("TESTI VIKA sammuminen Kajaanissa ei vienyt hotelliin (rahat %.2f)" % money)
+			await shot.call("_sammuminen.png")
+			# Sammuminen linja-autoasemalla.
+			_on_kajaani_acted("linja_halli0")
+			for i in 30:
+				await get_tree().process_frame
+			money = 50.0
+			d0 = day
+			_pass_out()
+			for i in 30:
+				await get_tree().process_frame
+			print("VALJUS sammuminen asemalla: päivä %d -> %d, tila %s, rahat %.2f" % [d0, day, state, money])
+			if day != d0 + 1 or state != "in_kajaani" or absf(money - (50.0 - VALJUS_PRICE)) > 0.01:
+				print("TESTI VIKA sammuminen linja-autoasemalla ei vienyt hotelliin")
+			print("VALJUS valmis")
 			get_tree().quit()
 		"kaksikarttaa":
 			# Kaksi karttaa (docs/kehitys.md): mopolla Neittäväntietä rajan B yli -> välianimaatio -> Vaalan päätie ennen lavan

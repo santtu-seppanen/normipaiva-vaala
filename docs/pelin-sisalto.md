@@ -310,6 +310,16 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - Hotelli Valjus, Kauppakatu 20 (kuva 1989): vaalea profiilipelti, ylin kerros ilman ikkunoita, sininen "hotelli
     VALJUS" räystäällä, pystykyltti APTEEKKI, Vaatehuone- ja APTEEKKI-otsalaudat, toisen kerroksen mustat markiisit ja
     yökerho ROSIS CLUB.
+  - **Yöpyminen Kajaanissa: Hotelli Valjus** (`hotelli_valjus_interior.gd`, `main.gd` tila `in_valjus`, E ovella
+    Kauppakadulla): aula (viininpunainen matto, vastaanottotiski, avainteline, nahkasohva) ja huone 214 (parisänky,
+    yöpöydät, putkitelevisio, ikkuna) yhdessä näkymässä. Vastaanotolla huone yöksi 30 € (avain), sängystä päivä vaihtuu ja
+    aamu alkaa **Kajaanista** hotellin ovelta (aamiainen kuuluu hintaan; vastaanotto on aina auki). Jos päivä loppuu
+    Kajaanissa (sammuminen kadulla, linja-autoasemalla tai Kapteenin Kulmassa), yöportieeri vie Valjukseen ja yö kirjataan
+    laskuun (rahat eivät mene alle nollan; aamulla pelin pohjakassa 20 €), kello 10. Vaalan tila (mopo asemalla, juna) jää
+    ennalleen, joten paluu junalla tai bussilla Vaalaan toimii aamulla kuten ennenkin. Valittu hotelli: Valjus on
+    keskustassa ja sen 1989 kuva ja kyltti ovat jo pelissä; Hotelli Kajanus (Koskikatu 3, 1986) ja Hotelli Kajaani
+    (Onnelantie 1) jäivät pois. Hinta ja sisustus ovat arvioita (90-luvun hinnastoa tai sisäkuvia ei löytynyt;
+    verkkohaku antoi vain nykyisen Original Sokos Hotel Valjuksen tiedot). Testi `--scene=valjus`.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-
@@ -665,7 +675,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     panosta saa lataajan kysymään panosta. NPC-suuntaaja toistaa joskus suunnan väärin ja lataaja panoksen väärin: KORJAA!
     Kiikarissa piiruasteikko; jatkokomennossa vain muuttuneet osat, koro ja lataus aina; maalialueella (30 m) seuraava sarja
     on tehoammunta ja päättää maalin.
-  - **Suuntaaja** toistaa NPC-johtajan komennot (E) ja suuntaa: suuntaruuvi, korotusruuvi, kallistus ja hienosäätö.
+  - **Suuntaaja** toistaa NPC-johtajan komennot (E) ja suuntaa hiirellä kolmessa vaiheessa: (1) **ampuma-arvot pyöritetään
+    suuntaimelle**: nupit SATOJA, TARKKA (sivuttaissuunnan loppuosa) ja KORO vedetään ympyrää, kunnes suuntaimen luku on
+    käskyn mukainen (väärä nuppi = suuntaus oikein mutta ammus väärään paikkaan); (2) **suuntain suunnataan tähtäinlaitteeseen
+    apusuuntaimen avulla**: sivukampi (suuntaruuvi) kääntää heitintä ja korokampi nostaa putkea (60 piirua / kierros, 3D-
+    heittimen kampi pyörii mukana); (3) **kuplat**: korotuslibelli seuraa korokampea ja sivulibelli asettuu itsekseen (ei
+    erillistä kallistuskampea; pieni poikkeama vain heikentää pisteitä). Näppäimet (A/D, W/S, J/K) toimivat edelleen.
     Mittaripaneelissa käsky sanoina ja numeroina, **kollimaattorinäkymä** (suuntalaatta, apukeppi ja hiusristikko 3D-kuvana),
     suunnan karkea asteikko turvakulmineen, kaksi libelliä ja aikapalkki. Tuli osuu, kun **hiusristikko ja apukeppi ovat yhtä
     kaukana laatan keskustasta** eri puolilla (pelin tulkinta kompensoidusta tähtäyskuvasta; välimatka vaihtuu joka

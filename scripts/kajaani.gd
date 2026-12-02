@@ -7072,6 +7072,8 @@ func _build_legends() -> void:
 			plate.rotation.y = atan2(out.x, out.y)
 		m = m + out * 1.8
 		legend_places.append([str(lg.nimi), Vector3(m.x, 0, m.y), Vector3(out.x, 0, out.y)])
+		if lg.id == "valjus":  # Hotelli Valjus: E ovella -> vastaanotto ja huone (main.gd _enter_valjus)
+			spots["valjus"] = [Vector3(m.x, h(m.x, m.y), m.y), "[E] Hotelli Valjus: vastaanotto ja huoneet", 2.6]
 
 
 ## Hupari (Kajaanin Huvipuisto): työväenyhdistyksen tanssipaikka joen rannalla "nykyisen Onnelan alueella" (Yle 2014
