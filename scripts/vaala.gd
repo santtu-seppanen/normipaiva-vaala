@@ -136,6 +136,7 @@ func _init(p_alue := "") -> void:
 	yksi = data.get("yksi_kohteet", false)
 	if yksi:
 		_drop_ylaaste_paths()
+		_level_river_bridge()
 	if data.has("risteys_j"):
 		risteys = Vector2(data.risteys_j[0], data.risteys_j[1])
 	road = data.road
@@ -656,6 +657,35 @@ func _fade_w(p: Vector2, sd: float) -> float:
 ## (osat u0, u1, v0, v1 kehyksessä x = 8020 + u, z = -6215 + v, sama kuin _ylaaste) ja 9 m:n reunan kohdalta (OSM:n leikkipaikan polut); alle 25 m pitkät jäännöspätkät pudotetaan (ne jäisivät irrallisiksi saarekkeiksi).
 const YLAASTE_PARTS := [[36.5, 53.5, 5.0, 59.0], [6.0, 66.0, 33.5, 44.5], [52.5, 67.5, 15.0, 25.0], [34.6, 40.0, 17.0, 23.0]]
 const YLAASTE_PATHS := ["footway", "cycleway", "path", "pedestrian", "steps"]
+
+
+## Oulujoen tiesilta (pisin silta) tasaiseksi: kansi laski länsipäästä itäpäähän 4,5 m ja itäpäässä tie nousi heti
+## jyrkästi penkereelle, joten silta oli tien tason alla. Kansi nostetaan tasaiseksi länsipään tien korkeudelle
+## (bake-aineiston länsipään ensimmäinen kansinäyte, 1,5 m ennen sillan alkua) ja jatketaan itäpäässä, kunnes
+## tie itse nousee samalle tasolle (siltapilarit ja reunapalkit seuraavat data.bridgesin väliä).
+const BRIDGE_LEAD := 2
+
+func _level_river_bridge() -> void:
+	var rd: Array = data.road
+	var bi := -1
+	var best := 0
+	for q in data.bridges.size():
+		var len_q := int(data.bridges[q][1]) - int(data.bridges[q][0])
+		if len_q > best:
+			best = len_q
+			bi = q
+	if bi < 0 or best < 20:
+		return
+	var i0 := int(data.bridges[bi][0]) - BRIDGE_LEAD
+	var i1 := int(data.bridges[bi][1])
+	var y0: float = rd[i0][1]
+	var j := i1
+	while j < rd.size() - 1 and float(rd[j][1]) < y0 - 0.1:
+		j += 1
+	for k2 in range(i0, j + 1):
+		rd[k2][1] = y0
+		rd[k2][6] = 1
+	data.bridges[bi] = [i0, j]
 
 
 func _drop_ylaaste_paths() -> void:
