@@ -780,6 +780,37 @@ func _suuntaaja_hiiri() -> void:
 	_ok(g._btn_valmis.size.x > 10.0, "VALMIS-painike piirretty")
 	_ok(absf(g.dial_s - g.ordered_s) > 5.0, "suuntaimen asteikko ei vielä käskyn mukainen (%s, käsky %s)" % [G.suunta_text(g.dial_s), G.suunta_text(g.ordered_s)])
 	await _snap("27_hiiri_alku")
+	# Suuntaimen läpi katsominen (FPS): nuolet kääntävät putkea, numeronäppäimet nuppeja.
+	g.auto = false
+	await _frames(4)
+	_ok(g._sight_view(), "suuntainnäkymä päällä suuntausvaiheessa")
+	_ok(absf(g._cam.fov - G.SCOPE_FOV) < 0.01 and absf(g._cam.near - 0.3) < 0.01, "pääkamera suuntaimen kuvakulmalla (fov %.1f)" % g._cam.fov)
+	_ok(g._cam.global_position.distance_to(g._scope_eye + g._stage.global_position) < 0.01, "kamera suuntaimen silmässä")
+	await _snap("27a_suuntain_fps")
+	var ts0: float = g.tube_s
+	var te0: float = g.tube_e
+	Input.action_press("right")
+	Input.action_press("forward")
+	await _wait(0.3)
+	Input.action_release("right")
+	Input.action_release("forward")
+	_ok(g.tube_s > ts0 + 3.0, "oikea nuoli kääntää suuntaa (%.1f -> %.1f)" % [ts0, g.tube_s])
+	_ok(g.tube_e > te0 + 3.0, "ylänuoli nostaa koroa (%.1f -> %.1f)" % [te0, g.tube_e])
+	Input.action_press("left")
+	Input.action_press("back")
+	await _wait(0.3)
+	Input.action_release("left")
+	Input.action_release("back")
+	_ok(g.tube_s < ts0 + 6.0 and g.tube_e < te0 + 6.0, "vasen ja alanuoli kääntävät takaisin")
+	var d0: float = g.dial_s
+	var kev := InputEventKey.new()
+	kev.keycode = KEY_4
+	kev.pressed = true
+	g._unhandled_key_input(kev)
+	_ok(absf(g.dial_s - d0 - 1.0) < 0.01, "näppäin 4: tarkka +1")
+	g._set_dial_s(d0)
+	await _snap("27a_suuntain_fps_siirretty")
+	g.auto = true
 	# 1 Ampuma-arvot: satojen nuppi (30° / sata), loppuosa (3,6° / piiru), koro (3,6° / piiru).
 	var dh: float = floorf(g.ordered_s / 100.0) - floorf(g.dial_s / 100.0)
 	if dh != 0.0:

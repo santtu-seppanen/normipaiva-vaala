@@ -871,3 +871,5 @@ valitsee `scripts/taytto.gd` pohjasta. Täyttö on vain Vaalassa (`vaala.gd`).
 - **Sokkeli:** rinteessä K8:n rungon alla korkeusero saa olla enintään 1,5 m (`FILL_DROP_MAX`): halli lyhennetään, ja jos ei vielä
   riitä, ylärinteen puoli uppoaa maahan.
 
+
+- **Heitin, suuntaaja:** suuntausvaiheessa katsotaan suuntaimen läpi (FPS, koko ruutu, hiusristikko ja piirukaluet). ←/→ kääntää suuntaa, ↑/↓ koroa (Shift hidas), nupit: 1/2 satoja, 3/4 tarkka, 5/6 koro (Shift ±10), E = VALMIS.
