@@ -21198,12 +21198,10 @@ func _maybe_screenshot() -> void:
 							if g._phase == "wait" and absf(g._mark - 0.5) < 0.03:
 								g._press()
 								mv += 1
-								for i in 50:
+								while is_instance_valid(g) and g._phase in ["move", "final"] and g._pt < 1.3:
 									await get_tree().process_frame
 								if is_instance_valid(g):
 									await shot.call("_tanko_liike%d.png" % mv)
-							elif g._phase == "final" and g._pt > 1.0 and g._pt < 1.05:
-								await shot.call("_tanko_loppu.png")
 						print("KBAARI tanko: liikkeitä %d, rahat %.2f -> %.2f, tila %s" % [mv, m1, money, state])
 						if money <= m1 or mv < 6:
 							print("TESTI VIKA tankotanssista ei tullut juomarahoja tai liikkeet jäivät kesken")
