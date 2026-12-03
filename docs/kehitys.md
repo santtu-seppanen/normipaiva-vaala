@@ -112,8 +112,7 @@ ja paita housuissa (`tuck`). Kuvat `_pN_etu`,
 `_pN_taka`, `_pN_sivu0/1/2` (lantion lähikuvat) ja `_liike_etu/_taka/_sivu` (istuva ja kävelevä). MPFB-vaatteet ovat
 vartalon pinnan kopioita, joten helma kiertyi haarojen ja pakaroiden ympäri. `ClothFit.pants` suoristaa sepaluksen
 vyötäröltä kohouman huippuun ja täyttää pakaravaon; `ClothFit.shirt` pudottaa helman vyötäröltä suoraan alas housujen
-päälle (vara 13 mm) ja pidentää sitä edestä (x1,3; sivuilta ei, koska housut tulisivat läpi, eikä takaa, koska
-lieve menisi istuessa istuimen läpi).
+päälle (vara 13 mm). Helman pituus on alkuperäinen (`HEM_LEN` 1; pidennys x1,3 kokeiltiin ja oli liian pitkä).
 Pisteitä siirretään vain ulospäin lepoasennossa, tulos välimuistissa verkon mukaan. Ei koske toppia eikä alushousuja.
 Look-avaimet `fit_shirt` ja `fit_pants` (0–1, oletus 1).
 Paita housuissa (look `tuck: true`, oletus pois): `ClothFit.shirt_tucked` leikkaa paidan 2 cm housujen yläreunan alta

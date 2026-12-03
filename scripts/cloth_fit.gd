@@ -4,8 +4,8 @@ extends RefCounted
 ## etumuksen kohouma ja pakaravako. Tässä korjataan vain lantion seutu, muu vaate pysyy ennallaan:
 ##  - Housut (pants): vyötärön ja haarojen välillä etumus suoristetaan vyötäröltä kohouman huippuun (kuin sepalus) ja kehän suuntainen pehmennys täyttää pakaravaon.
 ##  - Paita (shirt): vyötärön alapuolella kankaan säde kulmittain on vähintään suurin ylempänä mitattu säde ja
-##    vähintään housujen säde + vara, eli helma putoaa vyötäröltä tai vatsalta suoraan alas housujen päälle. Helmaa
-##    pidennetään hieman, ettei se lopu juuri haarojen yläpuolelle.
+##    vähintään housujen säde + vara, eli helma putoaa vyötäröltä tai vatsalta suoraan alas housujen päälle. Pituus
+##    on alkuperäinen (HEM_LEN 1).
 ## Muotoilu tehdään lepoasennossa (T-asento, luuston avaruus: Y ylös) ja tulos jää välimuistiin verkon mukaan.
 ## Pisteitä siirretään vain ulospäin, joten vartalo ei tule kankaan läpi. fit 0 = ei muutosta, 1 = täysi korjaus
 ## (look "fit_shirt", "fit_pants"). Toinen vaihtoehto on paita housuissa (look "tuck", _tuck): silloin helma ei roiku,
@@ -14,7 +14,7 @@ extends RefCounted
 const NB := 48  # kulmalokerot vartalon ympäri
 const DY := 0.012  # korkeuslokeron koko (m)
 const WAIST := 0.09  # vyötärö lantioluun yläpuolella (m): tämän yläpuolella mikään ei muutu
-const HEM_LEN := 1.3  # helman pidennys vyötärön alapuolella edessä (sivuilla ja takana 1)
+const HEM_LEN := 1.0  # helman pidennys edessä (1 = alkuperäinen pituus; 1,3 kokeiltiin ja oli liian pitkä)
 static var _cache := {}
 
 
