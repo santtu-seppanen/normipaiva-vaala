@@ -377,18 +377,32 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     Linnankadun puolella ja terassi oli jo 90-luvulla. Pelissä (`kajaani.gd _build_pitka_taneli`) korttelin
     kaksikerroksisen liiketalon 232773030 Linnankadun seinällä (viisikerroksinen 232773152 ei ulotu kadulle): lasiseinä, tumma profiilipelti, musta markiisi, nimikyltti, karhunkyltti, Sandels-kiekot ja
     puulattiaterassi kaiteineen, pöytineen ja tuoleineen. Leveys (enintään 12 m) ja paikka seinän keskellä ovat arvio (V-74).
-  - **Baarit ja kauppa 1999** (`kajaani.gd KAJ_PAIKAT`, `main.gd KAJ_TISKIT`): ovella E avaa tiskin valikkona
-    kuten Mantan Grillissä. Aukioloajat, hinnat ja kylttien asu ovat arvioita.
+  - **Baarit ja kauppa 1999** (`kajaani.gd KAJ_PAIKAT`, `main.gd KAJ_TISKIT`): baarin ovella E vie sisään
+    (`kajaani_baari_interior.gd`, tila `in_kbaari`, taskut `KBAARI_POS`), ja tiskillä E avaa valikon. K-marketissa E
+    avaa kassan valikon ovelta. Aukioloajat, hinnat, sisustus ja kylttien asu ovat arvioita (kuvia sisältä ei löytynyt).
+    Sulkemisaikaan baarimikko antaa valomerkin ja saattaa ulos; sammuminen baarissa vie Valjukseen kuten kadulla.
     - Domino, Kauppakatu 30:n kellari (kyltin alla ovi portaisiin): tuoppi 4,50 €, lonkero, kossu. Suomi24:n
       keskusteluissa Domino on "90-luvun lopulta", halpa ja rähjäinen, ja se lopetti vuoden 2000 lopussa, joten se oli
-      auki vuonna 1999. Auki 12–02.
+      auki vuonna 1999. Auki 12–02. Sisällä matala kellari: ruutumatto, lätäköitä ja lasinsiruja, tiiliseinä ja putket,
+      välkkyvä loisteputki, jukeboksi (E: biisi), pajatso (E: sama peli kuin Siitarissa) ja vessa "EPÄKUNNOSSA".
     - Marilyn, Kauppakatu 21:n yläkerta (Suomi24 2009: "Vanha-Välskäri (nyk. Rosson yläpuolella), myöh Marilyn";
       Vanha Välskäri oli osoitteessa Kauppakatu 21 jo 1968, Ravintolamuseon menu). Yksi kirjoittaja muistaa käynnin
-      90-luvun lopulta. Auki 18–03, drinkkejä. Kyltti on baarikerroksen nauhaikkunoissa, ja ovi on katutasossa.
-    - Kympin paikka, Kauppakatu 21:n 2. kerros Marilynin vieressä. Suomi24 2004 ja 2007: Maakunnan baari oli
-      "Marilynin yhteydessä, 2.:ssa kerroksessa", ja nyt siinä on Kympin paikka. Nimi tulee 10 markan tuopista, joten
-      pelissä kympin tuoppi on 1,70 € (10 mk). Avausvuosi ei selvinnyt, mutta markka-ajan nimi viittaa siihen, että
-      paikka oli auki ennen vuotta 2002. Arvaus: auki 1999. Auki 10–02.
+      90-luvun lopulta. Auki 18–03, drinkkejä. Kyltti on baarikerroksen nauhaikkunoissa, ja ovi on katutasossa. Sisällä
+      tanssiravintola: valaistu tanssilattia ja peilipallo (E: tanssi, stressi alas, 15 min), DJ-koppi (E: toive),
+      punaiset samettisohvat, narikka ja tyylitelty Marilyn-juliste.
+    - Kympin paikka, kaupungin laidalla Hoikankadun eteläpäässä (Lehtikankaan suunta). Käyttäjän muistin mukaan paikka ei
+      ollut keskustassa Marilynin vieressä (Suomi24:n "Maakunnan baari ... nykyisin Kympin paikka" tarkoittanee eri
+      paikkaa). Talo kartan reunalla on arvaus. Nimi tulee 10 markan tuopista, joten pelissä kympin tuoppi on 1,70 €
+      (10 mk). Auki 10–02. Sisällä lankkulattia, puupaneeli, liitutaulun hinnat, telkkarissa ravit (E) ja pajatso.
+    - Titty Twister, Hoikankatu (yrityshakemisto: Hoikankatu 35, Lehtikangas, "eroottinen ravintola" ma–su 18–02;
+      Suomi24 2007–2023: "strippi baari lehtikankaalla", lopetti 2010-luvulla). Numero 35 jää kartan reunan taakse, joten
+      pelissä baari on Hoikankadun reunan viimeisessä talossa vastapäätä Kympin paikkaa. Avausvuosi ei selvinnyt
+      (arvaus: auki 1999). Sisällä punaiset valot, peilit, portsari ja lava, jolla tanssija tanssii tangon vieressä.
+      Lavan edessä E: amatööri-illan **tankotanssi** (`tanko_game.gd`, kerran illassa, 20 min): pelaaja tarttuu tankoon
+      (käsien IK) ja tekee kuusi liikettä (kävely, keinahdus, tuulimylly, kiipeäminen, palomiehen liuku, kumarrus).
+      Liike onnistuu, kun hyppy-näppäintä painaa rytmipalkin vihreällä; humala heiluttaa merkkiä. Yleisö heittää
+      markan seteleitä lavalle (juomarahat euroina). Kolme ohilyöntiä: ote pettää ja putoat. Läpi mennyt show nostaa
+      mainetta ja moraalia.
     - K-market, Kauppakatu 10: ilmakuvissa 1987 ja 2001 paikalla on matala, laaja myymälä parkkeineen, ja nyt siinä on
       K-Citymarket. Ketjun nimi vuonna 1999 ei selvinnyt, joten K-market on arvaus. Kassalta saa kuutosen (sama hinta
       kuin Vaalassa), grillimakkaran, korvapuustin ja lihapiirakan. Auki 8–21.

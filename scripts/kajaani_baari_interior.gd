@@ -1,0 +1,689 @@
+extends Node3D
+## Kajaanin baarit 1999 sisältä (kajaani.gd KAJ_PAIKAT, main.gd KAJ_TISKIT, docs/pelin-sisalto.md "Baarit ja kauppa
+## 1999"): Domino (Kauppakatu 30:n kellari), Marilyn (Kauppakatu 21:n yläkerta, tanssiravintola) ja Kympin paikka
+## (saman talon 2. kerros, halpa kantapaikka). Yksi skripti, kind valitsee kalustuksen ja väen; main.gd tila
+## "in_kbaari". Sisustus on keksitty (kuvia ei löytynyt) muistojen mukaan: Domino halpa ja rähjäinen (märkä lattia,
+## rikkinäiset vessanpöntöt, Suomi24 2007–2025), Kympin paikka 10 markan tuoppi, Marilyn tanssipaikka.
+## Kävely player_walker.gd:llä ylhäältä kuvattuna (kamera +Z:n puolelta, etuseinä matala). Paikallinen -Z = takaseinä
+## ja baaritiski, ovi +X-etunurkassa (portaat kadulle). Tiski, tanssi ja pajatso -> acted (main.gd), muut täällä.
+
+const B := preload("res://scripts/build.gd")
+const Looks := preload("res://scripts/looks.gd")
+const Pose := preload("res://scripts/pose.gd")
+const Walker := preload("res://scripts/player_walker.gd")
+
+const HALF := Vector2(7.5, 4.6)
+const SEAT_Y := 0.48  # _chair: istuimen yläpinta
+const NAMES := {"domino": "DOMINO", "marilyn": "MARILYN", "kympin_paikka": "KYMPIN PAIKKA", "titty_twister": "TITTY TWISTER"}
+## Titty Twisterin lava -X-päädyssä ja tanko (tanko_game.gd: origo tangon juuressa lavan pinnalla, yleisö +X:n puolella).
+const STAGE := Rect2(-7.5, -3.4, 3.9, 5.6)
+const STAGE_Y := 0.4
+const POLE := Vector3(-5.6, 0, -0.6)
+const ENTER_LINES := {
+	"domino": "No terve. Portaissa on liukasta, kato jalkoihis.",
+	"marilyn": "Iltaa! Tanssilattia on vapaa, ja tiskillä palvellaan.",
+	"kympin_paikka": "Päivää. Kymppi tuoppi, niinku ovessa lukee.",
+	"titty_twister": "Iltaa. Lava on vapaa amatööreille, jos uskallat.",
+}
+const BAR_LINES := {
+	"domino": ["Lattia on märkä. Ei se mua haittaa.", "Vessa on taas rikki. Mene ulos, jos on hätä.", "Täällä ei kysellä. Mitä otat?",
+		"Kellarissa on aina hämärää. Hyvä niin."],
+	"marilyn": ["Musiikki alkaa yhdeksältä, mutta jo nyt saa tanssia.", "Narikka on oven vieressä, viis markkaa.",
+		"Perjantaina tuolla lattialla ei mahdu kääntymään.", "Drinkkilistalla on talon oma Marilyn."],
+	"kympin_paikka": ["Kymppi on kymppi. Ei oo nostettu, eikä nosteta.", "Telkkarista tulee ravit, jos joku haluaa katsoa.",
+		"Keskustaan on matkaa, mutta täällä tuoppi on halvempi.", "Pöydässä istuu samat äijät kuin eilen."],
+	"titty_twister": ["Amatööri-ilta joka arki-ilta. Juomarahat jää esiintyjälle.", "Lavalla ei kosketa tanssijaa. Portsari katsoo.",
+		"Kuohari on talon hinnalla. Talon hinta on kova.", "Täällä on käyny Oulusta asti porukkaa."],
+}
+const PORUKKA_LINES := {
+	"domino": ["Viiden markan tuopit oli joskus. Ne oli aikoja.", "Älä mee vessaan, ei siellä oo yhtään ehjää pönttöä.",
+		"Joku heitti lasin seinään eilen. Siitä tuo lommo.", "Laita jukeboksiin Eppu Normaali, niin tarjoan.", "Domino on paras paikka kautta aikojen. Melkein."],
+	"marilyn": ["Tule tanssimaan! Ei täällä ketään katota.", "Me tultiin Sotkamosta asti. Kajaanissa on parempi meno.",
+		"Tämä oli ennen Vanha Välskäri. Mummo kävi täällä syömässä.", "DJ soittaa Dr. Albania vielä kerran, lupasi.", "Taksijono on Raatihuoneentorilla, kun lähetään."],
+	"kympin_paikka": ["Kymppi tuoppi. Missä muualla?", "Tehtaalla tuli taas lappua. Ei tässä mitään.",
+		"Ravit alkaa kohta. Mää pelasin Toto-kuutosen.", "Sampola oli ennen ihan ykkönen. Nyt tää.", "Istu alas, Vaalan poika. Kerro mitä sinne kuuluu."],
+	"titty_twister": ["Mene sääkin lavalle! Viime viikolla yks tehtaan äijä kiipes kattoon asti.", "Nimi on jostain leffasta. Siinä oli vampyyrejä.",
+		"Älä kerro mun akalle, että olin täällä.", "Juomarahat heitetään lavalle, ei kouraan.", "Tankoon tarttuu paremmin, kun ottaa kossun ensin."],
+}
+const JUKEBOX_SONGS := ["♪ Eppu Normaali: Murheellisten laulujen maa ♪", "♪ Popeda: Kuka mä oon ♪", "♪ Dingo: Autiotalo ♪",
+	"♪ Sielun Veljet: Peltirumpu ♪", "♪ Leevi and the Leavings: Mikan faijan BMW ♪"]
+const DJ_LINES := ["Toive vastaanotettu! Seuraavaksi jotain lattialle.", "Tämä on Haddaway. Kaikki lattialle!",
+	"Joo joo, Dr. Alban tulee kohta.", "Hidas tulee puolenyön jälkeen. Hae pari."]
+const TV_LINES := ["Telkkari: \"Lähdössä Vermon toinen lähtö, suosikki rata kolme...\"", "Telkkari: \"Ja maalissa Huikari! Kertoimeksi 4,20.\"",
+	"Telkkari: \"Ravit jatkuvat mainosten jälkeen.\"", "Telkkari: \"MTV3 Uutiset. Lama hellittää, sanoo valtiovarainministeri.\""]
+
+signal exited
+signal acted(kind: String)
+
+var kind := "domino"
+var spot := ""
+var spots := {}
+var active := false
+var busy := false
+var built := false
+var walker: CharacterBody3D
+var hint := ""
+var bartender: Node3D
+var _enter_frame := -1
+var _people: Array[Node3D] = []
+var _seated: Array[Node3D] = []
+var _dancers: Array[Node3D] = []
+var _bubbles := {}
+var _lights: Array[OmniLight3D] = []
+var _tiles: Array[MeshInstance3D] = []
+var _ball: Node3D
+var _tv: Label3D
+var _tube: OmniLight3D
+var stage_dancer: Node3D  # Titty Twisterin tanssija (piiloon amatööriesityksen ajaksi)
+var bouncer: Node3D
+var _chat_t := 6.0
+var _t := 0.0
+
+
+func ensure_built() -> void:
+	if built:
+		return
+	built = true
+	spots = {
+		"ovi": [Vector3(HALF.x - 1.0, 0, HALF.y - 0.8), {"domino": "[E] Portaat ylös kadulle", "marilyn": "[E] Portaat alas kadulle"}.get(kind, "[E] Ulos kadulle")],
+		"tiski": [Vector3(0.0, 0, -HALF.y + 1.9), "[E] Tilaa tiskiltä"],
+	}
+	match kind:
+		"domino":
+			spots["jukeboksi"] = [Vector3(-HALF.x + 1.1, 0, -1.8), "[E] Jukeboksi (laita biisi)"]
+			spots["pajatso"] = [Vector3(HALF.x - 1.1, 0, -1.2), "[E] Pelaa pajatsoa"]
+			spots["porukka"] = [Vector3(-2.6, 0, 1.0), "[E] Juttele kantapöydän porukan kanssa"]
+		"marilyn":
+			spots["tanssi"] = [Vector3(-2.6, 0, 1.0), "[E] Tanssi"]
+			spots["dj"] = [Vector3(-HALF.x + 1.4, 0, -2.4), "[E] Pyydä DJ:ltä biisiä"]
+			spots["porukka"] = [Vector3(4.0, 0, 0.6), "[E] Juttele sohvaporukan kanssa"]
+		"kympin_paikka":
+			spots["telkkari"] = [Vector3(3.6, 0, -1.6), "[E] Katso ravit telkkarista"]
+			spots["pajatso"] = [Vector3(HALF.x - 1.1, 0, -0.4), "[E] Pelaa pajatsoa"]
+			spots["porukka"] = [Vector3(-2.8, 0, 1.0), "[E] Istu kantapöytään juttelemaan"]
+		"titty_twister":
+			spots["lava"] = [Vector3(STAGE.end.x + 0.7, 0, POLE.z), "[E] Amatööri-ilta: nouse lavalle (tankotanssi)"]
+			spots["porukka"] = [Vector3(0.6, 0, 2.6), "[E] Juttele pöydän kanssa"]
+	_build_room()
+	_build_bar()
+	match kind:
+		"domino":
+			_build_domino()
+		"marilyn":
+			_build_marilyn()
+		"kympin_paikka":
+			_build_kympin()
+		"titty_twister":
+			_build_titty()
+	_build_people()
+	walker = Walker.new()
+	walker.position = spots.ovi[0]
+	walker.bounds = [Rect2(-HALF, HALF * 2.0)]
+	add_child(walker)
+
+
+func enter() -> void:
+	ensure_built()
+	for who in _bubbles:
+		_bubbles[who].text = ""
+	active = true
+	busy = false
+	_enter_frame = Engine.get_process_frames()
+	walker.position = (spots.ovi[0] as Vector3) + Vector3(-0.8, 0, -0.6)
+	walker.rotation.y = B.yaw_to(Vector3(-1, 0, -0.6))
+	walker.activate()
+	say(bartender, ENTER_LINES[kind])
+
+
+func leave() -> void:
+	active = false
+	if walker != null:
+		walker.controls_enabled = false
+
+
+func block_interact() -> void:
+	_enter_frame = Engine.get_process_frames()
+
+
+func say(who: Node3D, text: String, t := 3.6) -> void:
+	if not _bubbles.has(who):
+		return
+	var b: Label3D = _bubbles[who]
+	b.text = text
+	b.set_meta("t", t)
+	if not _dancers.has(who):
+		who.play("Sitting_Talking" if who.has_meta("sitting") else "Idle_Talking", 0.3)
+
+
+func bartender_say(text: String) -> void:
+	say(bartender, text)
+
+
+func _process(delta: float) -> void:
+	if not built:
+		return
+	_t += delta
+	for who in _bubbles:
+		var b: Label3D = _bubbles[who]
+		if b.text == "":
+			continue
+		var left: float = b.get_meta("t") - delta
+		b.set_meta("t", left)
+		if left <= 0.0:
+			b.text = ""
+			if not _dancers.has(who):
+				who.play("Sitting_Idle" if who.has_meta("sitting") else "Idle", 0.3)
+	_animate(delta)
+	if not active or busy or not walker.controls_enabled:
+		hint = ""
+		return
+	_chat_t -= delta
+	if _chat_t <= 0.0:
+		_chat_t = randf_range(9.0, 16.0)
+		if randf() < 0.3:
+			say(bartender, BAR_LINES[kind].pick_random())
+		elif not _seated.is_empty():
+			say(_seated.pick_random(), PORUKKA_LINES[kind].pick_random())
+	var p := walker.position
+	var best := ""
+	var bd := 1.4
+	for id in spots:
+		var d := Vector2(p.x - spots[id][0].x, p.z - spots[id][0].z).length()
+		if d < bd:
+			bd = d
+			best = id
+	spot = best
+	hint = "" if best == "" else spots[best][1]
+	if best == "" or not Input.is_action_just_pressed("interact") or Engine.get_process_frames() == _enter_frame:
+		return
+	block_interact()
+	match best:
+		"ovi":
+			exited.emit()
+		"porukka":
+			if not _seated.is_empty():
+				say(_seated.pick_random(), PORUKKA_LINES[kind].pick_random(), 4.0)
+		"jukeboksi":
+			Sfx.play("coin", -6.0)
+			say(_seated[0] if not _seated.is_empty() else bartender, JUKEBOX_SONGS.pick_random(), 5.0)
+		"dj":
+			say(_people[0], DJ_LINES.pick_random(), 4.0)
+		"telkkari":
+			_tv.text = TV_LINES.pick_random().trim_prefix("Telkkari: ").replace("\"", "")
+			say(_seated[0] if not _seated.is_empty() else bartender, "Hiljaa, nyt lähetään!", 3.0)
+		_:
+			acted.emit(best)
+
+
+## Valot ja tanssilattia: loisteputken välke Dominossa, värivalot ja peilipallo Marilynissa.
+func _animate(delta: float) -> void:
+	if _tube != null:
+		_tube.light_energy = 0.15 if fmod(_t, 7.3) < 0.12 or (fmod(_t, 7.3) > 0.3 and fmod(_t, 7.3) < 0.38) else 0.7
+	for i in _tiles.size():
+		var on := int(_t * 2.0 + i * 3) % 5 < 2
+		var base: Color = _tiles[i].get_meta("col")
+		(_tiles[i].material_override as StandardMaterial3D).albedo_color = base if on else base.darkened(0.7)
+	for i in _lights.size():
+		_lights[i].light_energy = 0.7 + 0.6 * maxf(sin(_t * 2.2 + i * 2.1), 0.0)
+	if _ball != null:
+		_ball.rotation.y += delta * 0.8
+
+
+# --- Rakennus ---------------------------------------------------------------------
+
+func _wall_h() -> float:
+	return 2.5 if kind == "domino" else 3.0
+
+
+func _build_room() -> void:
+	var wh := _wall_h()
+	B.mesh(self, B.boxm(Vector3(60, 0.2, 60)), Vector3(0, -0.2, 0), Color(0.05, 0.05, 0.05))
+	var floor_col: Color = {"domino": Color(0.34, 0.3, 0.26), "marilyn": Color(0.2, 0.08, 0.12), "kympin_paikka": Color(0.52, 0.4, 0.28), "titty_twister": Color(0.08, 0.05, 0.07)}[kind]
+	var wall_col: Color = {"domino": Color(0.5, 0.33, 0.25), "marilyn": Color(0.32, 0.06, 0.12), "kympin_paikka": Color(0.82, 0.76, 0.6), "titty_twister": Color(0.22, 0.03, 0.08)}[kind]
+	B.mesh(self, B.boxm(Vector3(HALF.x * 2.0, 0.1, HALF.y * 2.0)), Vector3(0, -0.05, 0), floor_col)
+	match kind:
+		"domino":  # muovimatto ruuduittain, tahroja ja lätäköitä
+			for ix in int(HALF.x * 2.0 / 0.6):
+				for iz in int(HALF.y * 2.0 / 0.6):
+					if (ix + iz) % 2 == 0:
+						B.mesh(self, B.boxm(Vector3(0.58, 0.006, 0.58)), Vector3(-HALF.x + 0.3 + ix * 0.6, 0.003, -HALF.y + 0.3 + iz * 0.6), floor_col.darkened(0.18))
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 2000
+			for k in 9:
+				var puddle := B.mesh(self, B.cyl(rng.randf_range(0.2, 0.5), rng.randf_range(0.2, 0.5), 0.01, 14),
+					Vector3(rng.randf_range(-6.0, 6.0), 0.01, rng.randf_range(-2.0, 3.5)), Color(0.2, 0.17, 0.1))
+				var pm := StandardMaterial3D.new()
+				pm.albedo_color = Color(0.25, 0.2, 0.1, 0.7)
+				pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				pm.roughness = 0.05
+				pm.metallic_specular = 1.0
+				puddle.material_override = pm
+		"kympin_paikka":  # lankkulattia
+			for i in int(HALF.y * 2.0 / 0.3):
+				B.mesh(self, B.boxm(Vector3(HALF.x * 2.0, 0.006, 0.02)), Vector3(0, 0.003, -HALF.y + 0.3 * i + 0.15), floor_col.darkened(0.35))
+		"marilyn":  # kokolattiamatto kuviolla
+			for ix in 10:
+				for iz in 6:
+					B.mesh(self, B.cyl(0.12, 0.12, 0.006, 6), Vector3(-HALF.x + 0.75 + ix * 1.5, 0.003, -HALF.y + 0.75 + iz * 1.5), Color(0.55, 0.42, 0.15))
+	for w in [[Vector2(-HALF.x, -HALF.y), Vector2(HALF.x, -HALF.y)], [Vector2(-HALF.x, -HALF.y), Vector2(-HALF.x, HALF.y)],
+			[Vector2(HALF.x, -HALF.y), Vector2(HALF.x, HALF.y)]]:
+		B.wall(self, w[0], w[1], wh, wall_col, wh)
+	B.wall(self, Vector2(-HALF.x, HALF.y), Vector2(HALF.x, HALF.y), 0.6, wall_col.darkened(0.2), wh)  # etuseinä matala (kamera)
+	if kind == "domino":  # tiilen saumat ja putket kellarin seinissä
+		for r in int(wh / 0.25):
+			B.mesh(self, B.boxm(Vector3(HALF.x * 2.0, 0.02, 0.02)), Vector3(0, 0.25 * r + 0.12, -HALF.y + 0.11), wall_col.darkened(0.4))
+		B.tube(self, Vector3(-HALF.x, wh - 0.25, -HALF.y + 0.25), Vector3(HALF.x, wh - 0.25, -HALF.y + 0.25), 0.08, Color(0.45, 0.45, 0.43))
+		B.tube(self, Vector3(-HALF.x + 0.25, wh - 0.15, -HALF.y), Vector3(-HALF.x + 0.25, wh - 0.15, HALF.y), 0.06, Color(0.55, 0.3, 0.2))
+	elif kind == "kympin_paikka":  # puupaneeli alaosassa
+		B.mesh(self, B.boxm(Vector3(HALF.x * 2.0, 1.1, 0.04)), Vector3(0, 0.55, -HALF.y + 0.12), Color(0.45, 0.28, 0.15))
+		for sx: float in [-1.0, 1.0]:
+			B.mesh(self, B.boxm(Vector3(0.04, 1.1, HALF.y * 2.0)), Vector3(sx * (HALF.x - 0.12), 0.55, 0), Color(0.45, 0.28, 0.15))
+		# Ikkunat kadulle +X-päädyssä: sälekaihtimet.
+		for wz: float in [-2.6, 1.6]:
+			B.mesh(self, B.boxm(Vector3(0.05, 1.3, 1.6)), Vector3(HALF.x - 0.1, 1.85, wz), Color(0.55, 0.65, 0.75))
+			for k in 8:
+				B.mesh(self, B.boxm(Vector3(0.06, 0.03, 1.55)), Vector3(HALF.x - 0.14, 1.25 + k * 0.16, wz), Color(0.88, 0.86, 0.8))
+	# Ovi portaisiin +X-etunurkassa.
+	var door_col := Color(0.15, 0.12, 0.1)
+	B.mesh(self, B.boxm(Vector3(0.08, 2.1, 1.0)), Vector3(HALF.x - 0.1, 1.05, HALF.y - 0.8), door_col)
+	B.mesh(self, B.boxm(Vector3(0.04, 0.05, 0.14)), Vector3(HALF.x - 0.16, 1.0, HALF.y - 1.15), Color(0.8, 0.8, 0.82))
+	var ulos := B.sign_plate(self, "ULOS", Color(0.1, 0.55, 0.2), Color.WHITE, 0.2, 34)
+	ulos.position = Vector3(HALF.x - 0.13, 2.25, HALF.y - 0.8)
+	ulos.rotation.y = -PI / 2.0
+
+
+## Baaritiski takaseinällä: tiski, hanat, jakkarat, pullohylly ja baarin nimikyltti.
+func _build_bar() -> void:
+	var wood: Color = {"domino": Color(0.22, 0.15, 0.1), "marilyn": Color(0.1, 0.08, 0.1), "kympin_paikka": Color(0.42, 0.26, 0.14), "titty_twister": Color(0.08, 0.06, 0.08)}[kind]
+	var top: Color = {"domino": Color(0.3, 0.28, 0.26), "marilyn": Color(0.75, 0.6, 0.25), "kympin_paikka": Color(0.6, 0.45, 0.28), "titty_twister": Color(0.7, 0.7, 0.74)}[kind]
+	var cz := -HALF.y + 1.1
+	B.solid(self, Vector3(6.0, 1.1, 0.7), Vector3(0, 0.55, cz), wood)
+	B.mesh(self, B.boxm(Vector3(6.2, 0.06, 0.85)), Vector3(0, 1.13, cz), top)
+	for i in 4:  # hanat
+		var x := -0.9 + i * 0.6
+		B.mesh(self, B.cyl(0.03, 0.03, 0.3, 8), Vector3(x, 1.3, cz - 0.2), Color(0.8, 0.8, 0.82))
+		B.mesh(self, B.boxm(Vector3(0.07, 0.2, 0.04)), Vector3(x, 1.54, cz - 0.2),
+			[Color(0.1, 0.3, 0.7), Color(0.85, 0.7, 0.2), Color(0.75, 0.1, 0.1), Color(0.1, 0.45, 0.2)][i])
+	for i in 5:  # jakkarat
+		var x := -2.4 + i * 1.2
+		B.mesh(self, B.cyl(0.04, 0.05, 0.72, 8), Vector3(x, 0.36, cz + 0.75), Color(0.55, 0.55, 0.57))
+		B.mesh(self, B.cyl(0.2, 0.2, 0.08, 14), Vector3(x, 0.76, cz + 0.75), Color(0.55, 0.08, 0.12) if kind == "marilyn" else Color(0.2, 0.2, 0.22))
+	for shelf in 2:
+		var y := 1.4 + shelf * 0.45
+		B.mesh(self, B.boxm(Vector3(5.6, 0.04, 0.28)), Vector3(0, y, -HALF.y + 0.22), wood.lightened(0.1))
+		for i in 18:
+			var col: Color = [Color(0.2, 0.45, 0.2), Color(0.55, 0.3, 0.1), Color(0.85, 0.85, 0.9), Color(0.4, 0.1, 0.1), Color(0.8, 0.6, 0.2)][(i * 3 + shelf) % 5]
+			B.mesh(self, B.cyl(0.04, 0.05, 0.3, 8), Vector3(-2.6 + i * 0.3, y + 0.17, -HALF.y + 0.22), col)
+	if kind in ["marilyn", "titty_twister"]:  # peili hyllyjen takana
+		B.mesh(self, B.boxm(Vector3(5.8, 1.0, 0.02)), Vector3(0, 1.75, -HALF.y + 0.08), Color(0.7, 0.72, 0.78))
+	var bg: Color = {"domino": Color(0.08, 0.08, 0.1), "marilyn": Color(0.1, 0.06, 0.1), "kympin_paikka": Color(0.96, 0.9, 0.55), "titty_twister": Color(0.08, 0.02, 0.06)}[kind]
+	var fg: Color = {"domino": Color(0.98, 0.85, 0.35), "marilyn": Color(1.0, 0.45, 0.75), "kympin_paikka": Color(0.6, 0.08, 0.06), "titty_twister": Color(1.0, 0.25, 0.45)}[kind]
+	var sign := B.sign_plate(self, NAMES[kind], bg, fg, 0.45, 80)
+	sign.position = Vector3(0, _wall_h() - 0.35, -HALF.y + 0.12)
+
+
+func _table(at: Vector3, r := 0.5, col := Color(0.3, 0.18, 0.1)) -> void:
+	B.mesh(self, B.cyl(r, r, 0.05, 16), at + Vector3(0, 0.75, 0), col)
+	B.mesh(self, B.cyl(0.06, 0.06, 0.75, 8), at + Vector3(0, 0.37, 0), Color(0.15, 0.15, 0.15))
+	var body := StaticBody3D.new()
+	body.position = at
+	var cs := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = r
+	cyl.height = 1.0
+	cs.shape = cyl
+	cs.position.y = 0.5
+	body.add_child(cs)
+	add_child(body)
+	B.mesh(self, B.cyl(0.045, 0.04, 0.15, 8), at + Vector3(0.15, 0.85, 0.1), Color(0.95, 0.75, 0.25))  # tuoppi
+	B.mesh(self, B.cyl(0.08, 0.08, 0.02, 10), at + Vector3(-0.15, 0.785, -0.1), Color(0.75, 0.75, 0.75))  # tuhkakuppi
+
+
+func _chair(at: Vector3, col := Color(0.35, 0.2, 0.12)) -> void:
+	B.mesh(self, B.boxm(Vector3(0.45, 0.06, 0.45)), at + Vector3(0, 0.45, 0), col)
+	for dx in [-0.18, 0.18]:
+		for dz in [-0.18, 0.18]:
+			B.mesh(self, B.cyl(0.02, 0.02, 0.45, 6), at + Vector3(dx, 0.22, dz), Color(0.2, 0.2, 0.2))
+
+
+func _light(at: Vector3, col: Color, energy := 0.8, rng := 8.0) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.position = at
+	l.omni_range = rng
+	l.light_energy = energy
+	l.light_color = col
+	add_child(l)
+	return l
+
+
+## Pöytä ja tuolit sen ympärillä: palauttaa tuolien paikat ja katseet [paikka, katse] istujia varten.
+func _table_set(at: Vector3, dirs: Array, col := Color(0.3, 0.18, 0.1), chair_col := Color(0.35, 0.2, 0.12)) -> Array:
+	_table(at, 0.5, col)
+	var out := []
+	for d: Vector3 in dirs:
+		var cp := at + d * 0.8
+		_chair(cp, chair_col)
+		out.append([cp, -d])
+	return out
+
+
+func _build_domino() -> void:
+	# Jukeboksi -X-seinällä: puukotelo, valaistu kaari ja levyikkuna.
+	var jb := Vector3(-HALF.x + 0.45, 0, -1.8)
+	B.solid(self, Vector3(0.7, 1.5, 1.0), jb + Vector3(0, 0.75, 0), Color(0.4, 0.22, 0.12))
+	var arch := B.mesh(self, B.boxm(Vector3(0.06, 0.25, 0.9)), jb + Vector3(0.36, 1.45, 0), Color.WHITE)
+	arch.material_override = B.unshaded(Color(1.0, 0.55, 0.15))
+	var glass := B.mesh(self, B.boxm(Vector3(0.05, 0.45, 0.7)), jb + Vector3(0.36, 1.05, 0), Color.WHITE)
+	glass.material_override = B.unshaded(Color(0.35, 0.75, 0.9))
+	var jl := B.sign_plate(self, "JUKEBOX", Color(0.15, 0.08, 0.05), Color(1.0, 0.75, 0.3), 0.16, 30)
+	jl.position = jb + Vector3(0.38, 0.6, 0)
+	jl.rotation.y = PI / 2.0
+	_lights.append(_light(jb + Vector3(0.8, 1.4, 0), Color(1.0, 0.55, 0.2), 0.7, 3.5))
+	# Pajatso +X-seinällä: pystykaappi, lasi ja kolikkokouru.
+	_pajatso(Vector3(HALF.x - 0.35, 0, -1.2))
+	# Vessan ovi takanurkassa: "EPÄKUNNOSSA"-lappu.
+	B.mesh(self, B.boxm(Vector3(0.9, 2.0, 0.06)), Vector3(HALF.x - 1.0, 1.0, -HALF.y + 0.1), Color(0.35, 0.4, 0.35))
+	var wc := B.sign_plate(self, "WC", Color(0.95, 0.95, 0.93), Color(0.1, 0.1, 0.1), 0.18, 30)
+	wc.position = Vector3(HALF.x - 1.0, 2.15, -HALF.y + 0.14)
+	var lappu := B.sign_plate(self, "EPÄKUNNOSSA", Color(0.97, 0.97, 0.9), Color(0.8, 0.1, 0.1), 0.1, 20)
+	lappu.position = Vector3(HALF.x - 1.0, 1.5, -HALF.y + 0.15)
+	lappu.rotation.z = 0.12
+	# Pöydät: kantapöytä ja pari muuta, lasinsiruja lattialla.
+	var seats := _table_set(Vector3(-2.6, 0, 1.8), [Vector3(-1, 0, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)])
+	_table_set(Vector3(2.0, 0, 1.6), [Vector3(-1, 0, 0), Vector3(0, 0, 1)])
+	_table_set(Vector3(-5.0, 0, 2.6), [Vector3(1, 0, 0)])
+	set_meta("seats", seats)
+	for k in 6:
+		B.mesh(self, B.boxm(Vector3(0.05, 0.01, 0.03)), Vector3(1.0 + k * 0.17, 0.012, 3.2 - k * 0.09), Color(0.7, 0.85, 0.8), Vector3(0, k * 37, 0))
+	# Loisteputki, joka välkkyy, ja himmeä yleisvalo.
+	var tube := B.mesh(self, B.boxm(Vector3(1.4, 0.06, 0.14)), Vector3(0, _wall_h() - 0.1, 0.5), Color.WHITE)
+	tube.material_override = B.unshaded(Color(0.9, 0.95, 1.0))
+	_tube = _light(Vector3(0, _wall_h() - 0.4, 0.5), Color(0.9, 0.95, 1.0), 0.7, 9.0)
+	_light(Vector3(0, 2.1, -2.6), Color(1.0, 0.75, 0.45), 0.6, 6.0)
+
+
+func _pajatso(at: Vector3) -> void:
+	B.solid(self, Vector3(0.6, 1.7, 0.9), at + Vector3(0, 0.85, 0), Color(0.45, 0.25, 0.12))
+	var face := B.mesh(self, B.boxm(Vector3(0.04, 0.9, 0.75)), at + Vector3(-0.31, 1.15, 0), Color.WHITE)
+	face.material_override = B.unshaded(Color(0.85, 0.8, 0.55))
+	for k in 12:  # naulat
+		B.mesh(self, B.sphere(0.02, 6), at + Vector3(-0.34, 0.8 + (k % 4) * 0.2, -0.25 + (k / 4) * 0.25), Color(0.75, 0.75, 0.78))
+	B.mesh(self, B.boxm(Vector3(0.12, 0.08, 0.6)), at + Vector3(-0.36, 0.5, 0), Color(0.7, 0.7, 0.72))
+	var ps := B.sign_plate(self, "RAY · PAJATSO", Color(0.75, 0.1, 0.1), Color(1.0, 0.95, 0.8), 0.13, 24)
+	ps.position = at + Vector3(-0.33, 1.78, 0)
+	ps.rotation.y = -PI / 2.0
+
+
+func _build_marilyn() -> void:
+	# Tanssilattia: valaistut ruudut, peilipallo ja värivalot.
+	var df := Vector3(-2.6, 0, 1.0)
+	var cols := [Color(0.95, 0.2, 0.5), Color(0.25, 0.45, 1.0), Color(1.0, 0.8, 0.2), Color(0.3, 0.9, 0.5)]
+	for ix in 5:
+		for iz in 3:
+			var tile := MeshInstance3D.new()
+			tile.mesh = B.boxm(Vector3(0.78, 0.02, 0.78))
+			tile.position = df + Vector3(-1.6 + ix * 0.8, 0.012, -0.8 + iz * 0.8)
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			var c: Color = cols[(ix + iz * 2) % 4]
+			m.albedo_color = c
+			tile.material_override = m
+			tile.set_meta("col", c)
+			add_child(tile)
+			_tiles.append(tile)
+	_ball = Node3D.new()
+	_ball.position = df + Vector3(0, 2.6, 0)
+	add_child(_ball)
+	var ballm := B.mesh(_ball, B.sphere(0.25, 12), Vector3.ZERO, Color(0.85, 0.85, 0.9))
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color(0.85, 0.87, 0.92)
+	bm.metallic = 1.0
+	bm.roughness = 0.1
+	ballm.material_override = bm
+	B.mesh(self, B.cyl(0.01, 0.01, 0.4, 4), df + Vector3(0, 2.95, 0), Color(0.3, 0.3, 0.3))
+	for i in 3:
+		_lights.append(_light(df + Vector3(-1.5 + i * 1.5, 2.4, -0.6), [Color(1.0, 0.25, 0.6), Color(0.3, 0.4, 1.0), Color(1.0, 0.8, 0.3)][i], 0.9, 4.0))
+	# DJ-koppi -X-nurkassa: pöytä, levysoittimet ja kaiuttimet.
+	var dj := Vector3(-HALF.x + 0.9, 0, -2.4)
+	B.solid(self, Vector3(1.0, 1.05, 1.6), dj + Vector3(-0.1, 0.52, 0), Color(0.12, 0.12, 0.14))
+	for dz: float in [-0.4, 0.4]:
+		B.mesh(self, B.cyl(0.17, 0.17, 0.03, 18), dj + Vector3(-0.1, 1.08, dz), Color(0.05, 0.05, 0.05))
+		B.mesh(self, B.cyl(0.05, 0.05, 0.035, 10), dj + Vector3(-0.1, 1.09, dz), Color(0.9, 0.2, 0.2))
+	for dz: float in [-1.2, 1.2]:
+		B.solid(self, Vector3(0.5, 1.2, 0.5), dj + Vector3(-0.2, 0.6, dz), Color(0.08, 0.08, 0.09))
+		B.mesh(self, B.cyl(0.15, 0.15, 0.03, 14), dj + Vector3(0.06, 0.8, dz), Color(0.25, 0.25, 0.27), Vector3(0, 0, 90))
+	var djs := B.sign_plate(self, "DJ", Color(0.1, 0.06, 0.1), Color(0.4, 0.9, 1.0), 0.2, 34)
+	djs.position = Vector3(-HALF.x + 0.13, 2.2, -2.4)
+	djs.rotation.y = PI / 2.0
+	# Sohvaryhmät +X-puolella: punainen sametti, matala pöytä.
+	var velvet := Color(0.6, 0.06, 0.12)
+	var seats := []
+	for sz: float in [-0.6, 2.4]:
+		var sc := Vector3(4.6, 0, sz)
+		B.solid(self, Vector3(2.4, 0.45, 0.7), sc + Vector3(0, 0.225, -0.75), velvet)  # sohva taka
+		B.mesh(self, B.boxm(Vector3(2.4, 0.6, 0.18)), sc + Vector3(0, 0.75, -1.05), velvet.darkened(0.2))
+		_table(sc, 0.45, Color(0.12, 0.1, 0.1))
+		seats.append([sc + Vector3(-0.6, 0, -0.8), Vector3(0, 0, 1)])
+		seats.append([sc + Vector3(0.6, 0, -0.8), Vector3(0, 0, 1)])
+	set_meta("seats", seats)
+	set_meta("sofa", true)
+	# Kehystetty juliste: vaalea kiharapää tähtien keskellä ja nimi (tyylitelty, ei kuva oikeasta ihmisestä).
+	var px := 4.6
+	B.mesh(self, B.boxm(Vector3(1.4, 1.2, 0.05)), Vector3(px, 1.9, -HALF.y + 0.1), Color(0.8, 0.65, 0.25))
+	B.mesh(self, B.boxm(Vector3(1.25, 1.05, 0.06)), Vector3(px, 1.9, -HALF.y + 0.11), Color(0.95, 0.3, 0.55))
+	B.mesh(self, B.sphere(0.24, 12), Vector3(px, 2.0, -HALF.y + 0.18), Color(0.98, 0.88, 0.5), Vector3.ZERO)
+	B.mesh(self, B.sphere(0.16, 10), Vector3(px, 1.95, -HALF.y + 0.28), Color(0.98, 0.82, 0.72))
+	B.mesh(self, B.boxm(Vector3(0.08, 0.03, 0.02)), Vector3(px, 1.88, -HALF.y + 0.43), Color(0.85, 0.1, 0.2))
+	var pl := B.sign_plate(self, "MARILYN", Color(0.95, 0.3, 0.55), Color(1.0, 0.95, 0.95), 0.14, 28)
+	pl.position = Vector3(px, 1.52, -HALF.y + 0.16)
+	# Narikka oven vieressä.
+	B.solid(self, Vector3(0.5, 1.0, 1.4), Vector3(HALF.x - 0.35, 0.5, HALF.y - 2.4), Color(0.2, 0.1, 0.12))
+	var nr := B.sign_plate(self, "NARIKKA 5 MK", Color(0.97, 0.95, 0.9), Color(0.3, 0.05, 0.1), 0.13, 24)
+	nr.position = Vector3(HALF.x - 0.13, 1.8, HALF.y - 2.4)
+	nr.rotation.y = -PI / 2.0
+	_light(Vector3(0, 2.5, -2.6), Color(1.0, 0.6, 0.7), 0.6, 6.0)
+	_light(Vector3(4.6, 2.4, 1.0), Color(1.0, 0.5, 0.4), 0.5, 5.0)
+
+
+func _build_kympin() -> void:
+	# Liitutaulu: hinnat.
+	B.mesh(self, B.boxm(Vector3(1.4, 1.0, 0.05)), Vector3(-4.6, 1.9, -HALF.y + 0.1), Color(0.45, 0.3, 0.15))
+	B.mesh(self, B.boxm(Vector3(1.28, 0.88, 0.06)), Vector3(-4.6, 1.9, -HALF.y + 0.11), Color(0.08, 0.12, 0.08))
+	var chalk := B.label(self, "TUOPPI 10 MK\nKAKS 20 MK\nMAKKARA 12 MK", Vector3(-4.6, 1.9, -HALF.y + 0.16), 22, Color(0.95, 0.95, 0.9))
+	chalk.outline_size = 0
+	# Telkkari seinätelineessä +X-takanurkassa: ravit.
+	var tv := Vector3(4.4, 2.2, -HALF.y + 0.5)
+	B.mesh(self, B.boxm(Vector3(0.9, 0.7, 0.6)), tv, Color(0.12, 0.12, 0.13))
+	var scr := B.mesh(self, B.boxm(Vector3(0.75, 0.55, 0.02)), tv + Vector3(0, 0, 0.31), Color.WHITE)
+	scr.material_override = B.unshaded(Color(0.25, 0.45, 0.3))
+	B.mesh(self, B.boxm(Vector3(0.1, 0.1, 0.6)), tv + Vector3(0, 0.4, -0.3), Color(0.3, 0.3, 0.3))
+	_tv = B.label(self, "TOTO · RAVIT", tv + Vector3(0, 0, 0.33), 14, Color(1.0, 1.0, 0.8))
+	_tv.pixel_size = 0.0035
+	_tv.width = 200.0
+	_tv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_pajatso(Vector3(HALF.x - 0.35, 0, -0.4))
+	# Naulakko ja takit oven vieressä.
+	B.mesh(self, B.boxm(Vector3(0.06, 0.06, 1.2)), Vector3(HALF.x - 0.15, 1.8, HALF.y - 2.3), Color(0.35, 0.22, 0.12))
+	for k in 3:
+		B.mesh(self, B.boxm(Vector3(0.12, 0.8, 0.35)), Vector3(HALF.x - 0.22, 1.35, HALF.y - 2.7 + k * 0.4),
+			[Color(0.2, 0.25, 0.35), Color(0.35, 0.3, 0.2), Color(0.15, 0.15, 0.15)][k])
+	var seats := _table_set(Vector3(-2.8, 0, 1.8), [Vector3(-1, 0, 0), Vector3(1, 0, 0), Vector3(0, 0, -1)], Color(0.4, 0.25, 0.12))
+	_table_set(Vector3(1.0, 0, 1.6), [Vector3(-1, 0, 0), Vector3(1, 0, 0)], Color(0.4, 0.25, 0.12))
+	_table_set(Vector3(3.6, 0, 0.2), [Vector3(0, 0, -1)], Color(0.4, 0.25, 0.12))
+	set_meta("seats", seats)
+	for l in [Vector3(-3.0, 2.6, 0.5), Vector3(2.0, 2.6, 0.5), Vector3(0, 2.6, -2.6)]:
+		_light(l, Color(1.0, 0.88, 0.65), 0.7, 7.0)
+
+
+func _build_titty() -> void:
+	# Lava: musta kiiltävä taso, reunassa valonauha ja portaat; peilit takaseinällä ja tanko keskellä.
+	var sc := Vector3(STAGE.get_center().x, 0, STAGE.get_center().y)
+	B.solid(self, Vector3(STAGE.size.x, STAGE_Y, STAGE.size.y), sc + Vector3(0, STAGE_Y / 2.0, 0), Color(0.05, 0.04, 0.05))
+	var top := B.mesh(self, B.boxm(Vector3(STAGE.size.x, 0.01, STAGE.size.y)), sc + Vector3(0, STAGE_Y + 0.005, 0), Color.WHITE)
+	var tm := StandardMaterial3D.new()
+	tm.albedo_color = Color(0.06, 0.04, 0.06)
+	tm.roughness = 0.08
+	tm.metallic_specular = 1.0
+	top.material_override = tm
+	for k in 14:  # valonauha lavan etureunassa
+		var bulb := B.mesh(self, B.sphere(0.035, 8), Vector3(STAGE.end.x + 0.01, STAGE_Y - 0.08, STAGE.position.y + 0.2 + k * 0.4), Color.WHITE)
+		bulb.material_override = B.unshaded(Color(1.0, 0.85, 0.4))
+	B.mesh(self, B.boxm(Vector3(0.4, 0.2, 1.0)), Vector3(STAGE.end.x + 0.2, 0.1, STAGE.end.y - 0.7), Color(0.1, 0.08, 0.1))  # porras
+	var mirror := B.mesh(self, B.boxm(Vector3(0.03, 2.2, 4.4)), Vector3(-HALF.x + 0.12, STAGE_Y + 1.3, sc.z), Color.WHITE)
+	var mm := StandardMaterial3D.new()
+	mm.albedo_color = Color(0.55, 0.5, 0.6)
+	mm.metallic = 0.9
+	mm.roughness = 0.05
+	mirror.material_override = mm
+	var pm := StandardMaterial3D.new()
+	pm.albedo_color = Color(0.9, 0.9, 0.93)
+	pm.metallic = 1.0
+	pm.roughness = 0.12
+	var pole := B.mesh(self, B.cyl(0.025, 0.025, _wall_h() - STAGE_Y, 14), POLE + Vector3(0, STAGE_Y + (_wall_h() - STAGE_Y) / 2.0, 0), Color.WHITE)
+	pole.material_override = pm
+	for y: float in [STAGE_Y + 0.01, _wall_h() - 0.02]:
+		var flange := B.mesh(self, B.cyl(0.08, 0.08, 0.03, 16), POLE + Vector3(0, y, 0), Color.WHITE)
+		flange.material_override = pm
+	B.mesh(self, B.boxm(Vector3(STAGE.size.x + 0.4, 0.12, STAGE.size.y + 0.4)), sc + Vector3(0, _wall_h() - 0.06, 0), Color(0.06, 0.05, 0.06))  # valoraide
+	# Neonputket seinillä ja verhot lavan sivuilla.
+	for z: float in [STAGE.position.y + 0.1, STAGE.end.y - 0.1]:
+		B.mesh(self, B.boxm(Vector3(STAGE.size.x - 0.4, 2.4, 0.08)), Vector3(sc.x, STAGE_Y + 1.2, z), Color(0.45, 0.02, 0.1))
+	for i in 3:
+		var neon := B.mesh(self, B.boxm(Vector3(2.4, 0.05, 0.05)), Vector3(1.0 + i * 0.1, 2.2 - i * 0.18, HALF.y - 0.12), Color.WHITE)
+		neon.material_override = B.unshaded([Color(1.0, 0.2, 0.6), Color(0.3, 0.6, 1.0), Color(1.0, 0.2, 0.6)][i])
+	var cocktail := B.sign_plate(self, "SHOW 22.00", Color(0.08, 0.02, 0.06), Color(1.0, 0.3, 0.55), 0.22, 40, Color(1.0, 0.3, 0.55))
+	cocktail.position = Vector3(HALF.x - 0.13, 2.0, -1.5)
+	cocktail.rotation.y = -PI / 2.0
+	var rules := B.sign_plate(self, "EI KOSKETA ESIINTYJÄÄ", Color(0.97, 0.95, 0.9), Color(0.6, 0.05, 0.1), 0.12, 22)
+	rules.position = Vector3(STAGE.end.x - 0.2, STAGE_Y + 2.1, STAGE.end.y + 0.02)
+	# Yleisön pöydät lavan edessä, tuolit lavaan päin (-X = lava).
+	var seats := []
+	for t: Vector3 in [Vector3(-1.9, 0, -1.6), Vector3(-1.9, 0, 0.8), Vector3(0.4, 0, -0.4), Vector3(0.6, 0, 2.0)]:
+		var ss := _table_set(t, [Vector3(1, 0, 0)] if t.x < 0.0 else [Vector3(1, 0, 0), Vector3(0, 0, 1)], Color(0.1, 0.06, 0.08), Color(0.45, 0.05, 0.1))
+		for se: Array in ss:
+			seats.append([se[0], Vector3(-1, 0, 0) if t.x < 0.0 else (POLE - se[0]).normalized() * Vector3(1, 0, 1)])
+	set_meta("seats", seats)
+	for i in 3:
+		_lights.append(_light(POLE + Vector3(1.2, 2.6, -1.4 + i * 1.4), [Color(1.0, 0.15, 0.4), Color(0.6, 0.2, 1.0), Color(1.0, 0.3, 0.2)][i], 1.0, 4.5))
+	_light(Vector3(0, 2.5, -2.6), Color(1.0, 0.35, 0.45), 0.5, 6.0)
+	_light(Vector3(2.0, 2.5, 1.5), Color(0.9, 0.3, 0.5), 0.4, 6.0)
+
+
+## Amatööriesitys alkaa tai loppuu: tanssija väistää lavan takanurkkaan (ja palaa tankoon).
+func set_show(on: bool) -> void:
+	if stage_dancer == null:
+		return
+	stage_dancer.position = (Vector3(STAGE.position.x + 0.5, STAGE_Y, STAGE.position.y + 0.6) if on else POLE + Vector3(0.55, STAGE_Y, 0.2))
+	stage_dancer.rotation.y = B.yaw_to(Vector3(1, 0, 0.3))
+	stage_dancer.play("Idle" if on else "Dance", 0.3)
+
+
+# --- Väki -------------------------------------------------------------------------
+
+func _seat(look: Dictionary, at: Vector3, face: Vector3, sofa := false) -> Node3D:
+	var c := Looks.make(self, look)
+	c.play("Sitting_Idle", 0.0)
+	c.anim.advance(randf_range(0.0, 2.0))
+	c.set_meta("sitting", true)
+	Pose.seat(c, face, at + Vector3(0, 0.45 if sofa else SEAT_Y, 0))
+	Pose.feet_to_floor(c, at.y, face)
+	var body := StaticBody3D.new()
+	body.position = at
+	body.add_child(B.capsule_shape(0.3, 1.4))
+	add_child(body)
+	_bubbles[c] = B.bubble(c, Vector3(0, 1.85, 0), Color.WHITE, 0.7)
+	_seated.append(c)
+	return c
+
+
+func _stand(look: Dictionary, at: Vector3, face: Vector3, anim := "Idle") -> Node3D:
+	var c := Looks.make(self, look)
+	c.position = at
+	c.rotation.y = B.yaw_to(face)
+	c.play(anim, 0.0)
+	c.anim.advance(randf_range(0.0, 2.0))
+	var body := StaticBody3D.new()
+	body.position = at
+	body.add_child(B.capsule_shape(0.3, 1.6))
+	add_child(body)
+	_bubbles[c] = B.bubble(c, Vector3(0, 1.85, 0), Color.WHITE, 0.7)
+	return c
+
+
+func _build_people() -> void:
+	var seats: Array = get_meta("seats", [])
+	var sofa: bool = get_meta("sofa", false)
+	var bz := -HALF.y + 0.55
+	match kind:
+		"domino":
+			bartender = _stand({"shirt": Color(0.15, 0.15, 0.17), "pants": Color(0.1, 0.1, 0.12), "shoes": Color(0.05, 0.05, 0.05),
+				"hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.25, 0.2), "beard": true, "height": 1.86, "belly": 0.6}, Vector3(0.6, 0, bz), Vector3(0, 0, 1))
+			var looks := [
+				{"shirt": Color(0.2, 0.22, 0.35), "pants": Color(0.18, 0.2, 0.3), "shoes": Color(0.1, 0.08, 0.06), "shoe": "tyokenka",
+					"hair": "Hair_SimpleParted", "hair_color": Color(0.35, 0.3, 0.25), "beard": true, "height": 1.8, "belly": 0.7},
+				{"shirt": Color(0.08, 0.08, 0.08), "pants": Color(0.15, 0.2, 0.35), "shoes": Color(0.1, 0.1, 0.1), "shoe": "saapas",
+					"hair": "Hair_Long", "hair_color": Color(0.25, 0.18, 0.1), "height": 1.82},
+				{"model": "female", "shirt": Color(0.55, 0.1, 0.15), "pants": Color(0.12, 0.12, 0.2), "shoes": Color(0.1, 0.1, 0.1),
+					"hair": "Hair_Long", "hair_color": Color(0.8, 0.7, 0.45), "height": 1.64},
+			]
+			for i in mini(seats.size(), looks.size()):
+				_seat(looks[i], seats[i][0], seats[i][1])
+		"marilyn":
+			bartender = _stand({"model": "female", "shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.08, 0.08, 0.1), "shoes": Color(0.05, 0.05, 0.05),
+				"hair": "Hair_Buns", "hair_color": Color(0.9, 0.8, 0.5), "height": 1.68}, Vector3(0.6, 0, bz), Vector3(0, 0, 1))
+			_people.append(_stand({"shirt": Color(0.1, 0.1, 0.12), "pants": Color(0.1, 0.1, 0.12), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
+				"hair": "Hair_SimpleParted", "hair_color": Color(0.15, 0.1, 0.08), "height": 1.78}, Vector3(-HALF.x + 0.35, 0, -2.4), Vector3(1, 0, 0)))
+			var dancers := [
+				[{"model": "female", "shirt": Color(0.9, 0.2, 0.55), "pants": Color(0.1, 0.1, 0.15), "shoes": Color(0.9, 0.9, 0.9),
+					"hair": "Hair_Long", "hair_color": Color(0.95, 0.85, 0.5), "height": 1.66}, Vector3(-3.4, 0, 0.6), Vector3(1, 0, 0.3)],
+				[{"shirt": Color(0.2, 0.45, 0.8), "pants": Color(0.15, 0.2, 0.35), "shoes": Color(0.15, 0.1, 0.08),
+					"hair": "Hair_Buzzed", "hair_color": Color(0.4, 0.3, 0.2), "height": 1.82}, Vector3(-2.2, 0, 0.4), Vector3(-1, 0, 0.3)],
+				[{"model": "female", "shirt": Color(0.3, 0.75, 0.6), "pants": Color(0.12, 0.12, 0.2), "shoes": Color(0.1, 0.1, 0.1),
+					"hair": "Hair_Buns", "hair_color": Color(0.35, 0.2, 0.1), "height": 1.62}, Vector3(-2.0, 0, 1.6), Vector3(-0.5, 0, -1)],
+			]
+			for d: Array in dancers:
+				var c := _stand(d[0], d[1], d[2], "Dance")
+				_dancers.append(c)
+				_people.append(c)
+			var looks := [
+				{"model": "female", "shirt": Color(0.95, 0.75, 0.2), "pants": Color(0.1, 0.1, 0.1), "shoes": Color(0.1, 0.1, 0.1),
+					"hair": "Hair_Long", "hair_color": Color(0.2, 0.12, 0.08), "height": 1.65},
+				{"shirt": Color(0.55, 0.55, 0.58), "pants": Color(0.1, 0.1, 0.12), "shoes": Color(0.05, 0.05, 0.05), "shoe": "nauhakenka",
+					"hair": "Hair_SimpleParted", "hair_color": Color(0.5, 0.35, 0.2), "height": 1.8},
+				{"model": "female", "shirt": Color(0.15, 0.15, 0.4), "pants": Color(0.1, 0.1, 0.12), "shoes": Color(0.1, 0.1, 0.1),
+					"hair": "Hair_Buns", "hair_color": Color(0.85, 0.5, 0.25), "height": 1.67},
+			]
+			for i in mini(seats.size(), looks.size()):
+				_seat(looks[i], seats[i][0], seats[i][1], sofa)
+		"kympin_paikka":
+			bartender = _stand({"model": "female", "shirt": Color(0.5, 0.15, 0.2), "pants": Color(0.2, 0.2, 0.25), "shoes": Color(0.15, 0.12, 0.1),
+				"hair": "Hair_Buns", "hair_color": Color(0.75, 0.72, 0.68), "height": 1.62, "belly": 0.5}, Vector3(0.6, 0, bz), Vector3(0, 0, 1))
+			var looks := [Looks.GRANDPAS[0], Looks.GRANDPAS[1],
+				{"shirt": Color(0.4, 0.45, 0.3), "pants": Color(0.25, 0.25, 0.3), "shoes": Color(0.15, 0.1, 0.08), "shoe": "tyokenka",
+					"hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "height": 1.76, "belly": 0.8}]
+			for i in mini(seats.size(), looks.size()):
+				_seat(looks[i], seats[i][0], seats[i][1])
+		"titty_twister":
+			bartender = _stand({"shirt": Color(0.08, 0.08, 0.1), "pants": Color(0.08, 0.08, 0.1), "shoes": Color(0.05, 0.05, 0.05),
+				"hair": "Hair_Long", "hair_color": Color(0.1, 0.08, 0.06), "height": 1.8}, Vector3(0.6, 0, bz), Vector3(0, 0, 1))
+			bouncer = _stand({"shirt": Color(0.05, 0.05, 0.06), "pants": Color(0.06, 0.06, 0.07), "shoes": Color(0.03, 0.03, 0.03), "shoe": "saapas",
+				"hair": "Hair_Buzzed", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.92, "bulk": 0.6, "shoulders": 0.6, "muscle": 0.4},
+				Vector3(HALF.x - 1.6, 0, HALF.y - 1.9), Vector3(-1, 0, 0))
+			_people.append(bouncer)
+			stage_dancer = _stand({"model": "female", "shirt": Color(0.85, 0.05, 0.25), "pants": Color(0.05, 0.04, 0.05), "shoes": Color(0.85, 0.05, 0.25),
+				"hair": "Hair_Long", "hair_color": Color(0.95, 0.85, 0.55), "height": 1.7, "shine": 0.6}, POLE + Vector3(0.55, STAGE_Y, 0.2), Vector3(1, 0, 0.3), "Dance")
+			_dancers.append(stage_dancer)
+			var looks := [
+				{"shirt": Color(0.35, 0.35, 0.4), "pants": Color(0.2, 0.22, 0.35), "shoes": Color(0.1, 0.08, 0.06), "shoe": "tyokenka",
+					"hair": "Hair_SimpleParted", "hair_color": Color(0.4, 0.32, 0.22), "beard": true, "height": 1.78, "belly": 0.6},
+				{"shirt": Color(0.6, 0.15, 0.1), "pants": Color(0.15, 0.2, 0.35), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
+					"hair": "Hair_Buzzed", "hair_color": Color(0.7, 0.55, 0.3), "height": 1.84},
+				Looks.GRANDPAS[2],
+				{"shirt": Color(0.15, 0.3, 0.2), "pants": Color(0.12, 0.12, 0.14), "shoes": Color(0.1, 0.1, 0.1), "shoe": "nauhakenka",
+					"hair": "Hair_SimpleParted", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.76},
+				{"model": "female", "shirt": Color(0.9, 0.85, 0.3), "pants": Color(0.1, 0.1, 0.15), "shoes": Color(0.1, 0.1, 0.1),
+					"hair": "Hair_Buns", "hair_color": Color(0.5, 0.25, 0.12), "height": 1.66},
+			]
+			for i in mini(seats.size(), looks.size()):
+				_seat(looks[i], seats[i][0], seats[i][1])
+	_people.append(bartender)

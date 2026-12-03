@@ -311,13 +311,16 @@ const FACADE_SIGNS := {
 	# Domino kellarissa: kyltti kellarin oven yllä Kauppakadun puolella (oven paikka arvio).
 	-30: [{"text": "DOMINO", "bg": Color(0.08, 0.08, 0.1), "fg": Color(0.98, 0.85, 0.35), "katu": "Kauppakatu", "x": 6.0, "y": 3.4,  # ikkunarivin yläpuolella (V-94)
 		"koko": 0.5, "font": 100}],
-	# Kauppakatu 21:n yläkerran baarit 1999 (Suomi24 2004–2009: Vanha Välskäri "nyk. Rosson yläpuolella, myöh Marilyn";
-	# Maakunnan baari "Marilynin yhteydessä, 2.:ssa kerroksessa", sittemmin Kympin paikka). Kylttien asu ja paikka ovat
-	# arvauksia (kuvaa ei löytynyt): baarikerroksen (nauhaikkunat) ikkunoissa, portaiden ovien yllä (KAJ_PAIKAT).
+	# Kauppakatu 21:n yläkerran baari 1999 (Suomi24 2004–2009: Vanha Välskäri "nyk. Rosson yläpuolella, myöh Marilyn").
+	# Kyltin asu ja paikka ovat arvauksia (kuvaa ei löytynyt): baarikerroksen (nauhaikkunat) ikkunoissa portaiden oven yllä.
 	232773152: [
 		{"text": "MARILYN", "bg": Color(0.1, 0.06, 0.1), "fg": Color(1.0, 0.45, 0.75), "katu": "Kauppakatu", "x": -6.0, "y": 6.5, "koko": 0.8, "font": 140},
-		{"text": "KYMPIN PAIKKA", "bg": Color(0.96, 0.9, 0.55), "fg": Color(0.6, 0.08, 0.06), "katu": "Kauppakatu", "x": 6.0, "y": 6.5, "koko": 0.7, "font": 120},
 	],
+	# Kaupungin laidan baarit Hoikankadun eteläpäässä (Lehtikankaan suunta, kartan reuna): Kympin paikka (käyttäjän muisti:
+	# "kaupungin laidalla", ei keskustassa) ja Titty Twister (yrityshakemisto: Hoikankatu 35, Lehtikangas; numero 35 jää
+	# kartan reunan taakse, joten pelissä se on reunan viimeisessä talossa). Talot ja kylttien asu ovat arvauksia.
+	825143801: [{"text": "KYMPIN PAIKKA", "bg": Color(0.96, 0.9, 0.55), "fg": Color(0.6, 0.08, 0.06), "katu": "Hoikankatu", "y": 2.6, "koko": 0.5, "font": 100}],
+	825143803: [{"text": "TITTY TWISTER", "bg": Color(0.08, 0.02, 0.06), "fg": Color(1.0, 0.25, 0.45), "katu": "Hoikankatu", "y": 2.6, "koko": 0.55, "font": 110}],
 	# K-kauppa Kauppakatu 10:ssä (iso myymälä jo 1987 ja 2001 ilmakuvissa, nyt K-Citymarket). Ketju ja kyltti 1999 ovat
 	# arvauksia (pelissä K-market kuten Vaalassa).
 	571430607: [{"text": "K-market", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.95, 0.45, 0.05), "katu": "Kauppakatu", "y": 5.2, "koko": 1.5, "font": 200}],
@@ -7048,7 +7051,9 @@ const LEGENDS := [
 	{"id": "valjus", "poi": "Original Sokos Hotel Valjus", "nimi": "Hotelli Valjus"},
 	{"id": "pekkis", "bld": -7, "nimi": "Pekka Heikkisen leipomo"},  # Välikatu 7 palautettu (puretut.json), kyltti FACADE_SIGNS
 	{"id": "domino", "bld": -30, "nimi": "Domino"},
-	{"id": "marilyn", "bld": 232773152, "nimi": "Marilyn ja Kympin paikka"},
+	{"id": "marilyn", "bld": 232773152, "nimi": "Marilyn"},
+	{"id": "kympin_paikka", "bld": 825143801, "nimi": "Kympin paikka"},
+	{"id": "titty_twister", "bld": 825143803, "nimi": "Titty Twister"},
 	{"id": "kmarket", "bld": 571430607, "nimi": "K-market"},
 	{"id": "anttila", "bld": 232553552, "nimi": "Anttila"},
 	{"id": "kino_sisu", "bld": 670307938, "nimi": "Kino Sisu (Kansanpirtti)"},
@@ -7086,7 +7091,8 @@ func _legend_building(lg: Dictionary) -> int:
 const KAJ_PAIKAT := [
 	["domino", -30, "Kauppakatu", 7.6, "[E] Domino: portaat alas kellaribaariin"],
 	["marilyn", 232773152, "Kauppakatu", -6.0, "[E] Marilyn: portaat yläkertaan"],
-	["kympin_paikka", 232773152, "Kauppakatu", 6.0, "[E] Kympin paikka: portaat toiseen kerrokseen"],
+	["kympin_paikka", 825143801, "Hoikankatu", 0.0, "[E] Kympin paikka: baariin"],
+	["titty_twister", 825143803, "Hoikankatu", 0.0, "[E] Titty Twister: sisään"],
 	["kmarket_kaj", 571430607, "Kauppakatu", 0.0, "[E] K-market: kauppa"],
 ]
 const KMARKET_OTTO_X := 7.0  # Otto K-marketin seinällä oven vieressä (paikka arvio)
