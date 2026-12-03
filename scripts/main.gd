@@ -17097,6 +17097,27 @@ func _maybe_screenshot() -> void:
 			await vshoot.call("_liike_etu", Vector3(0.0, 1.2, -6.5), Vector3(0.0, 0.9, 0), 42.0)
 			await vshoot.call("_liike_taka", Vector3(0.0, 1.2, 6.5), Vector3(0.0, 0.9, 0), 42.0)
 			await vshoot.call("_liike_sivu", Vector3(7.0, 1.1, -2.6), Vector3(0.0, 0.9, 0), 36.0)
+			# Paita housuissa: vanhemmat miehet, joilla tuck on päällä (looks.gd ja paikkojen omat lookit).
+			for c2: Node3D in vcs:
+				c2.visible = false
+			var tlooks: Array = [Looks.GRANDPAS[0], Looks.GRANDPAS[1], Looks.GRANDPAS[2], Looks.TAXI_DRIVER, Looks.KAUPPIAS,
+				Looks.SEPPO, Looks.SULO, preload("res://scripts/korpikeittaja.gd").KALLE, preload("res://scripts/kota.gd").RAIMO]
+			var tcs: Array = []
+			for lk1: Dictionary in tlooks:
+				var tch: Node3D = Looks.make(vstage, lk1)
+				tch.position = Vector3((tcs.size() - 4.0) * 0.95, 0, 0)
+				tch.play("Idle", 0.0)
+				tcs.append(tch)
+			for half in 2:
+				var tx := -2.1 + half * 4.2
+				await vshoot.call("_tuck%d_etu" % half, Vector3(tx, 1.15, -3.6), Vector3(tx, 1.0, 0), 40.0)
+				await vshoot.call("_tuck%d_taka" % half, Vector3(tx, 1.15, 3.6), Vector3(tx, 1.0, 0), 40.0)
+			for k in tcs.size():
+				(tcs[k] as Node3D).play("Sitting_Idle" if k % 2 == 0 else "Walk", 0.0)
+			for i in 25:
+				await get_tree().process_frame
+			await vshoot.call("_tuck_liike_etu", Vector3(0.0, 1.2, -6.5), Vector3(0.0, 0.9, 0), 42.0)
+			await vshoot.call("_tuck_liike_taka", Vector3(0.0, 1.2, 6.5), Vector3(0.0, 0.9, 0), 42.0)
 			get_tree().quit()
 		"asut":
 			# Pelaajan asut rinnakkain kodin pihalla: edestä, takaa ja päät lähikuvina (--asu-kohta=etu|taka|paa).
