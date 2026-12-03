@@ -320,6 +320,18 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     keskustassa ja sen 1989 kuva ja kyltti ovat jo pelissä; Hotelli Kajanus (Koskikatu 3, 1986) ja Hotelli Kajaani
     (Onnelantie 1) jäivät pois. Hinta ja sisustus ovat arvioita (90-luvun hinnastoa tai sisäkuvia ei löytynyt;
     verkkohaku antoi vain nykyisen Original Sokos Hotel Valjuksen tiedot). Testi `--scene=valjus`.
+  - **Pääkirjasto sisältä** (#58, `kirjasto_interior.gd`, `main.gd` tila `in_kirjasto`, E katoksen alla
+    Seminaarinkadulla, auki 10–20): aula ja lainaustiski (kirjastonhoitaja, eräpäiväleimasin, palautuskärry), korttiluettelo
+    ja yleisöpääte (kortistoon ei viety mitään vuoden 1991 jälkeen), kaksi kaksipuolista hyllyriviä (84 kaunokirjallisuus,
+    1–9 tietokirjat), musiikin ja videoiden seinähylly, lastenosasto, lukupöytä, lehtiteline (kirjaston oma Kyltyyri
+    1988–92) ja kotiseutuosasto takaseinällä. Kotiseutuhyllyssä on kansi esillä **Pikkukaupungin unelmia** (Kajaanin
+    kaupungin historia 4, 1994): E hyllyllä ottaa sen, tiskillä se lainataan reppuun (hyllyyn jää aukko) ja repusta
+    "lue" näyttää luvun kerrallaan (linna 1604–1716, Messenius linnan vankina 1616–1635, Brahe perusti kaupungin 1651,
+    Lönnrot piirilääkärinä 1833–1853, Engelin raatihuone 1831, kirkko 1896). Kaikki kuusi lukua luettuina päiväkirjaan
+    tulee "kirja_luettu". Palautus tiskille, minkä jälkeen kirjan voi lainata uudelleen; lainaamatonta kirjaa ei viedä
+    ulos. Laina tallentuu (`tilat.firsts` "kirja_lainassa"). Talon historia: kajaani.fi:n kirjaston historiikki (Seppo
+    Valjus Ky 1985, maakuntakirjasto 1988). Sisätila, aukioloajat ja kirjan kansi ovat arvioita (sisäkuvia ei löytynyt,
+    ks. V-117). Testi `--scene=kirjasto`.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-

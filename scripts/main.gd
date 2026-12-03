@@ -185,6 +185,10 @@ const GASTHAUS_MENU := {
 const GASTHAUS_LINES := ["Emäntä: \"Aamukahvi kuuluu hintaan. Pullaa saa, jos ehtii ennen Pertti-setää.\"",
 	"Emäntä: \"Hiljaisuus kymmenestä. Ja mopot pihaan, ei rappuun.\"",
 	"Emäntä: \"Meillä on yöpyny rekkakuskeja, uittomiehiä ja yks kerran kansanedustaja.\""]
+const KIRJASTO_LINES := ["Kirjastonhoitaja: \"Kino Kalevala pyörii illalla tässä samassa talossa. Lippu ei käy kirjastokortilla.\"",
+	"Kirjastonhoitaja: \"Lehtitelineen Kyltyyri on meidän oma lehti. Ottakaa mukaan, se on ilmainen.\"",
+	"Kirjastonhoitaja: \"Maakuntakirjasto ollaan vuodesta 88. Kaukolainat kulkee koko Kainuuseen.\"",
+	"Kirjastonhoitaja: \"Pääte on uusi. Kortistoon ei ole viety mitään vuoden 1991 jälkeen.\""]
 const VALJUS_LINES := ["Virkailija: \"Aamiainen tarjoillaan kuudesta yhdeksään. Sauna on pyynnöstä.\"",
 	"Virkailija: \"Valjus on seissyt tässä korttelissa niin kauan kuin muistan. Kirjakauppa on naapurissa.\"",
 	"Virkailija: \"Yöllä saa soittaa vastaanottoon. Ei tosin kannata soittaa ilman syytä.\""]
@@ -360,10 +364,12 @@ const OPEN_HOURS := {
 	"linja_asema": Vector2(6 * 60, 23 * 60),  # Kajaanin linja-autoaseman odotushalli
 	"matkahuolto": Vector2(7 * 60, 19 * 60),  # Matkahuollon tiski odotushallissa
 	"manta": Vector2(9 * 60, 3 * 60),  # Mantan Grillin piste linja-autoasemalla (yöllä bussien ja baarien väki)
-	"kauppa30": Vector2(9 * 60, 21 * 60),  # Kauppakatu 30:n ruokakauppa Raatihuoneentorin laidalla (pilluralli, #16)
+	"kauppa30": Vector2(9 * 60, 21 * 60),
+	"kirjasto": Vector2(10 * 60, 20 * 60),  # Kajaanin pääkirjasto 10–20 (arvio: 90-luvun aukioloaikoja ei löytynyt)  # Kauppakatu 30:n ruokakauppa Raatihuoneentorin laidalla (pilluralli, #16)
 }
 const OPEN_NAMES := {"kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "raahe": "Kapteenin Kulma", "lava": "Lavatanssit", "apteekki": "Apteekki", "urheilutalo": "Urheilutalon disko",
-	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa"}
+	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa",
+	"kirjasto": "Pääkirjasto"}
 const CLOSE_GRACE := 15.0
 var _closing_at := -1.0  # sulkemisvaroituksen kellonaika (sisällä), -1 = ei varoitettu
 var _closing_nag := 0.0
@@ -594,6 +600,7 @@ const TALKERS := {
 	"apteekki_taka": ["Farmaseutti (luukulla)", Color(0.45, 0.7, 0.5)],
 	"gasthaus": ["Gasthausin emäntä", Color(0.75, 0.9, 0.6)],
 	"valjus": ["Hotelli Valjuksen vastaanotto", Color(0.55, 0.7, 1.0)],
+	"kirjastonhoitaja": ["Kirjastonhoitaja", Color(0.85, 0.7, 0.95)],
 	"nuoret": ["Porukka aidan takana", Color(0.6, 0.9, 1.0)],
 	"mopopojat": ["Mopopojat", Color(1.0, 0.85, 0.3)],
 	"valeostaja": ["Ostaja torilla", Color(0.95, 0.8, 0.55)],  # huumekaupan riskit (scripts/rikos/)
@@ -637,6 +644,7 @@ const TALK_HELLO := {
 	"apteekki": ["Hyvää päivää. Resepti vai käsikauppaa?", "Mitäs saisi olla?", "Seuraava, olkaa hyvä."],
 	"apteekki_taka": ["Hiljaa. Oksikodonia, pervitiiniä. Resepti ei kiinnosta, hinta kymmenkertainen. Käteisellä.", "Et sä täällä oo käyny. Mitä saisi olla?"],
 	"gasthaus": ["Iltaa. Huonetta vailla?", "Tervetuloa Gasthausiin. Yö maksaa kympin."],
+	"kirjastonhoitaja": ["Päivää. Kirjastokortti mukana?", "Hei. Palautukset tähän, lainat samaan tiskiin.", "Ssh. Niin, miten voin auttaa?"],
 	"valjus": ["Hotelli Valjus, hyvää päivää. Yksi vai kaksi yötä?", "Tervetuloa. Huoneita on vapaana, aamiainen kuuluu hintaan.", "Päivää. Yöportieeri on täällä aina, vaikka kello olisi kolme."],
 	"roivainen": ["Päivää. Roivainen. Asema on auki ma–pe yheksästä kolmeen.", "No, mopomies. Jalan tänään?",
 		"Kas. Ei ainakaan ylinopeutta jalan."],
@@ -977,7 +985,7 @@ func _loading_hide() -> void:
 
 
 func _process(delta: float) -> void:
-	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus"]
+	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto"]
 	_urheilutalo_yard_tick()
 	var at_mokki := _at_mokki()
 	_clock_fast_keys()
@@ -1027,6 +1035,12 @@ func _process(delta: float) -> void:
 		"in_valjus":
 			if not _item_menu.is_open() and valjus_int != null:
 				_hint.text = valjus_int.hint
+		"in_kirjasto":
+			if not _item_menu.is_open() and kirjasto_int != null:
+				_hint.text = kirjasto_int.hint
+			if kirjasto_int != null and not kirjasto_int.busy:
+				_closing_logic("kirjasto", "Kirjastonhoitaja: \"Kirjasto sulkeutuu. Lainat tiskille, olkaa hyvä.\"",
+					func() -> void: _on_kirjasto_exited(""))
 		"in_linja":
 			if not _item_menu.is_open():
 				_hint.text = linja_int.hint
@@ -2294,6 +2308,8 @@ func _active_walker() -> CharacterBody3D:
 			return linja_int.walker
 		"in_valjus":
 			return valjus_int.walker
+		"in_kirjasto":
+			return kirjasto_int.walker
 		"in_mokki":
 			return mokki_int.walker
 	return player
@@ -2301,7 +2317,7 @@ func _active_walker() -> CharacterBody3D:
 
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
 func _indoor_eat() -> void:
-	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus"] or _item_menu.is_open() \
+	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto"] or _item_menu.is_open() \
 			or _talk_box.is_open():
 		return
 	if Input.is_action_just_pressed("eat") and _active_walker().controls_enabled:
@@ -2386,7 +2402,7 @@ func _own_drink_in_bar() -> void:
 ## toimia hyllyllä. Suljettaessa vielä saman ruudun yli (_enter_frame).
 func _interior_busy(on: bool) -> void:
 	var it: Node = {"in_mokki": mokki_int, "in_shop": interior,
-		"in_raahe": raahe_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int}.get(state)
+		"in_raahe": raahe_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int, "in_kirjasto": kirjasto_int}.get(state)
 	if it == null:
 		return
 	it.busy = on
@@ -3345,6 +3361,11 @@ func _on_kajaani_acted(kind: String) -> void:
 			_varuskunta_taksi()
 		"valjus":
 			_enter_valjus()
+		"kirjasto":
+			if not is_open("kirjasto"):
+				_show_message(closed_text("kirjasto"), 3.0)
+				return
+			_enter_kirjasto()
 		"linja_halli0", "linja_halli1":
 			_enter_linja(int(kind.substr(11)))
 		"linja_laituri1":
@@ -3361,6 +3382,92 @@ func _on_kajaani_acted(kind: String) -> void:
 			for r in rikos:
 				if r.kajaani_acted(kind):
 					return
+
+
+# --- Kajaanin pääkirjasto (#58) ----------------------------------------------------------------------------------
+## Seminaarinkatu 15: aula, lainaustiski, hyllyt ja kotiseutuosasto (kirjasto_interior.gd, tila "in_kirjasto").
+## Kotiseutuhyllystä otetaan kirja "Pikkukaupungin unelmia" (Kajaanin kaupungin historia 4, 1994), tiskillä se lainataan
+## (merkki "kirja_lainassa" tilat.firsts-listassa, tallentuu; kerran XP "kirja_lainattu") ja repusta luetaan luku kerrallaan (KIRJA_FAKTAT); kaikki luettu = "kirja_luettu".
+## Palautus tiskille (merkki pois, kerran "kirja_palautettu"); sen jälkeen saa lainata uudelleen. Faktat kaupungin historiikista ja kirjaston historiikista (kajaani.fi), omin sanoin.
+const KirjastoInterior := preload("res://scripts/kirjasto_interior.gd")
+const KIRJASTO_INT_POS := Vector3(-20000, 0, 20000)
+const KIRJA_FAKTAT := [
+	"Linna Ämmäkosken saarella: rakennus alkoi 1604. Venäläiset räjäyttivät sen 1716 isonvihan aikana.",
+	"Johannes Messenius istui linnassa vankina 1616–1635 ja kirjoitti siellä Ruotsin historiaa. Kynä kulki, ovi ei.",
+	"Pietari Brahe perusti Kajaanin kaupungin 1651. Pikkukaupunki sai torin ja kadut, asukkaita tuli hitaasti.",
+	"Elias Lönnrot oli Kajaanin piirilääkäri 1833–1853. Kalevala syntyi täällä, kun kulkutaudit antoivat hetken rauhaa.",
+	"Raatihuone valmistui 1831 Engelin piirustuksin. Se on kaupungin vanhin talo, kellotorni torin laidalla.",
+	"Nykyinen kirkko valmistui 1896. Puinen kirkko ja hoikka torni joen rannalla, kaupungin korkein kohta.",
+]
+var kirjasto_int: Node3D
+var _kirja_sivu := 0  # luettuja lukuja (pelikerran aikana; kaikki luettu tallentuu "kirja_luettu")
+
+
+func _kirja_lainassa() -> bool:
+	return "kirja_lainassa" in tilat.firsts
+
+
+func _ensure_kirjasto_int() -> void:
+	if kirjasto_int != null:
+		return
+	kirjasto_int = KirjastoInterior.new()
+	kirjasto_int.position = KIRJASTO_INT_POS
+	add_child(kirjasto_int)
+	kirjasto_int.exited.connect(_on_kirjasto_exited)
+	kirjasto_int.acted.connect(_on_kirjasto_acted)
+
+
+func _enter_kirjasto() -> void:
+	_ensure_kirjasto_int()
+	kajaani.leave()
+	state = "in_kirjasto"
+	Sfx.play("door", -3.0)
+	tilat.first("kirjasto_kajaani", 0.2)
+	kirjasto_int.book_out = _kirja_lainassa()
+	kirjasto_int.enter()
+	_show_message("Kajaanin pääkirjasto. Lainaustiski on aulassa, kotiseutuosasto takaseinällä oikealla.", 4.0)
+
+
+func _on_kirjasto_exited(_where: String) -> void:
+	if kirjasto_int.book_taken:
+		kirjasto_int.set_book(false, false)
+		_show_message("Kirjastonhoitaja: \"Lainaamatta ei viedä! Kirja jää hyllyyn.\"", 3.0)
+	kirjasto_int.leave()
+	Sfx.play("door_close", -3.0)
+	state = "in_kajaani"
+	var sp: Array = kajaani.spots.get("kirjasto", [kajaani.platform_board, "", 0.0])
+	kajaani.enter_at(sp[0], 0.0)
+	kajaani.block_interact()
+
+
+func _on_kirjasto_acted(kind: String) -> void:
+	kirjasto_int.block_interact()
+	match kind:
+		"tiski":
+			_talk_open("kirjastonhoitaja", null)
+		"hylly":
+			if kirjasto_int.book_out:
+				_show_message("Hyllyssä on aukko: Pikkukaupungin unelmia on lainassa." + (" Sinulla." if _kirja_lainassa() else ""), 3.0)
+			elif kirjasto_int.book_taken:
+				kirjasto_int.set_book(false, false)
+				_show_message("Laitoit kirjan takaisin hyllyyn.", 2.5)
+			else:
+				kirjasto_int.set_book(true, false)
+				Sfx.play("pickup", -6.0)
+				_show_message("Pikkukaupungin unelmia, Kajaanin kaupungin historia 4 (1994). Lainaustiskillä sen saa mukaan.", 4.0)
+		"paate":
+			_show_message("HAKU: KAJAANI HISTORIA\n1 osuma hyllyssä: Pikkukaupungin unelmia (1994), kotiseutuosasto." if not kirjasto_int.book_out
+				else "HAKU: KAJAANI HISTORIA\nPikkukaupungin unelmia (1994): LAINASSA, eräpäivä kolmen viikon päästä.", 4.5)
+
+
+## Repusta "lue": seuraava luku (KIRJA_FAKTAT kierrossa); kaikki luettuina "kirja_luettu" päiväkirjaan.
+func _read_kirja() -> void:
+	var i := _kirja_sivu % KIRJA_FAKTAT.size()
+	_kirja_sivu += 1
+	Sfx.play("cloth", -8.0)
+	_show_message("Pikkukaupungin unelmia, luku %d / %d:\n%s" % [i + 1, KIRJA_FAKTAT.size(), KIRJA_FAKTAT[i]], 6.0)
+	if _kirja_sivu >= KIRJA_FAKTAT.size():
+		tilat.first("kirja_luettu", 0.5)
 
 
 # --- Hotelli Valjus (Kajaani) -------------------------------------------------------------------------------------
@@ -5889,6 +5996,8 @@ func _talk_end() -> void:
 			linja_int.block_interact()
 		elif state == "in_valjus":
 			valjus_int.block_interact()
+		elif state == "in_kirjasto":
+			kirjasto_int.block_interact()
 		elif state == "in_kajaani":
 			kajaani.block_interact()
 	if _talk_who == "poliisi" and _ratsia_stage in ["puhallus", "tulos"]:
@@ -6091,6 +6200,12 @@ func _talk_options(who := "") -> Array:
 			var open_eve := _between(clock_min, Vector2(18 * 60, 23 * 60))
 			o.append(_opt("hengaile", "Hengaile kioskin edessä (tunti, vain illalla)", open_eve and _hengailu_day != day,
 				"kioskilla hengaillaan vasta illalla 18–23" if not open_eve else "hengailit jo tänään"))
+		"kirjastonhoitaja":
+			var lainassa := _kirja_lainassa()
+			o.append(_opt("laina", "Lainaan tämän kirjan (Pikkukaupungin unelmia)", kirjasto_int.book_taken and not lainassa,
+				"kirja on jo lainassa" if lainassa else "ota kirja ensin hyllystä (kotiseutuosasto takaseinällä)", true))
+			o.append(_opt("palauta", "Palautan kirjan", lainassa, "sinulla ei ole lainaa"))
+			o.append(_opt("historia", "Onko teillä jotain Kajaanin historiasta?"))
 		"valjus":
 			o.append(_opt("huone", "Huone yöksi (%s €, avain ja aamiainen, päivä päättyy sängystä)" % _eur(VALJUS_PRICE),
 				money >= VALJUS_PRICE and not _valjus_key, "avain on jo taskussa: huone 214 on oikealla" if _valjus_key else "rahat ei riitä", true))
@@ -6280,6 +6395,28 @@ func _talk_choose(id: String) -> void:
 				return
 			var r := _on_zabuki(id.trim_prefix("osta_"))
 			_talk_box.reply(r[0], _talk_options(), r[1] + "   Rahaa %s €." % _eur(money))
+		"kirjastonhoitaja":
+			match id:
+				"laina":
+					if not kirjasto_int.book_taken or _kirja_lainassa():
+						_talk_box.reply("Ei onnistu nyt.", _talk_options(), "")
+						return
+					kirjasto_int.set_book(false, true)
+					tilat.firsts.append("kirja_lainassa")
+					tilat.first("kirja_lainattu", 0.3)
+					Sfx.play("register", -8.0)
+					_talk_box.reply("Leimataan... kolmen viikon päästä takaisin. Tämä on uusi, varovasti kannen kanssa.", _talk_options(),
+						"Pikkukaupungin unelmia on repussa: lue se repusta.")
+				"palauta":
+					kirjasto_int.set_book(false, false)
+					tilat.firsts.erase("kirja_lainassa")
+					tilat.first("kirja_palautettu", 0.2)
+					_talk_box.reply("Kiitos. Ajoissa palautettu, ei myöhästymismaksua.", _talk_options(),
+						"Kirja palautettu. Luit %d / %d lukua." % [mini(_kirja_sivu, KIRJA_FAKTAT.size()), KIRJA_FAKTAT.size()])
+				"historia":
+					_talk_box.reply("Kotiseutuosasto on takaseinällä. Uusin on Pikkukaupungin unelmia, kaupungin historian neljäs osa. Tuli juuri painosta.",
+						_talk_options(), "")
+			return
 		"valjus":
 			if id == "huone":
 				if money < VALJUS_PRICE or _valjus_key:
@@ -6392,6 +6529,8 @@ func _talk_chat_line() -> String:
 			return GASTHAUS_LINES.pick_random()
 		"valjus":
 			return VALJUS_LINES.pick_random()
+		"kirjastonhoitaja":
+			return KIRJASTO_LINES.pick_random()
 	return "No mitäpä tässä. Ihan normipäivä."  # varalla, ettei kysymys jää ilman vastausta
 
 
@@ -11787,7 +11926,7 @@ var _hint_shown := ""
 ## Näppäimet asetuksista.
 func _help_text() -> String:
 	if cutscene.busy or not state in ["ulkona", "in_shop", "in_mokki", "in_raahe",
-			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus"]:
+			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto"]:
 		return ""  # minipeleillä ja välianimaatioilla omat ohjeensa
 	var k := func(action: String, what: String) -> String:
 		return "[%s] %s" % [Settings.action_key(action), what]
@@ -12147,7 +12286,7 @@ func _update_hud() -> void:
 	_clock_hud.juhannus = _juhannus()
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
-	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "lava", "mopokisa", "rakaleima", "cutscene"])
+	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "lava", "mopokisa", "rakaleima", "cutscene"])
 	_minimap.vaala_on = (_in_vaala or _at_mokki()) and mopo_trip != null and state != "in_kajaani"  # mökki on osa Vaalan maailmaa: sama tutka
 	_minimap.city = kajaani if state == "in_kajaani" else null
 	_paper.city = _minimap.city
@@ -12176,7 +12315,7 @@ func _update_hud() -> void:
 
 	var nb: CharacterBody3D = interior.neighbor
 	_sus_box.visible = state == "in_shop" and nb != null
-	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus"]
+	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto"]
 	_stat_bars.offset_top = 90 if _sus_box.visible else 36
 	if _sus_box.visible:
 		_sus_bar.value = nb.suspicion
@@ -12196,6 +12335,9 @@ func inventory_items() -> Array:
 	for r in rikos:
 		for t: Array in r.tavarat():
 			add.call(t[0], t[1], 1, t[2] if t.size() > 2 else "")
+	if _kirja_lainassa():
+		add.call("kirja", "Pikkukaupungin unelmia", 1, "Kajaanin kaupungin historia 4 (1994), kirjastosta lainassa. Luettu %d / %d lukua." %
+			[mini(_kirja_sivu, KIRJA_FAKTAT.size()), KIRJA_FAKTAT.size()], {"use": "kirja", "use_label": "lue"})
 	if "matkaopas" in tilat.firsts:
 		add.call("matkaopas", "Matkaopas", 1, "Retkikohteet, hinnat ja kestot. %s avaa." % Settings.action_key("guide"))
 	if has_sausage:
@@ -12275,6 +12417,9 @@ func _laake_desc(key: String) -> String:
 ## Repusta klikattu tarvike (inventory.gd): syödään tai juodaan kuten T-valikosta. Ohjattavan hahmon tila
 ## (esim. sisätiloissa ulkona odottava kävelijä) palautetaan ennalleen, koska _on_eat vapauttaa ohjauksen.
 func use_item(id: String) -> void:
+	if id == "kirja":
+		_read_kirja()
+		return
 	var w := _active_walker()
 	var was: bool = w.controls_enabled
 	_on_eat(id)
@@ -12472,7 +12617,7 @@ func _coffee() -> void:
 	_night_coffee += 1
 
 
-const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus"]
+const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto"]
 
 
 func _night_tick(delta: float) -> void:
@@ -20823,6 +20968,176 @@ func _maybe_screenshot() -> void:
 				print("TESTI VIKA junalippu jäi voimaan yön yli")
 			print("KJ valmis")
 			get_tree().quit()
+		"kirjasto":
+			# Kajaanin pääkirjasto (#58, docs/pelin-sisalto.md "Kajaani"): ovi Seminaarinkadulla, kiinni klo 21, aula,
+			# kirja hyllystä, laina tiskillä (reppuun, hyllyyn aukko), luvut repusta (kaikki = kirja_luettu), lainaamatonta
+			# ei viedä ulos, palautus.
+			var shot := func(suffix: String) -> void:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+			var tw := 0
+			while (cutscene.busy or state != "ulkona") and tw < 600:
+				await get_tree().process_frame
+				tw += 1
+			clock_min = 21.0 * 60.0
+			for f in ["kirja_lainassa", "kirja_lainattu", "kirja_palautettu", "kirja_luettu"]:
+				tilat.firsts.erase(f)  # tallennus voi olla edellisestä ajosta
+			_kirja_sivu = 0
+			_ensure_kajaani()
+			kajaani.ensure_built()
+			_enter_kajaani()
+			for i in 30:
+				await get_tree().process_frame
+			if not kajaani.spots.has("kirjasto"):
+				print("TESTI VIKA Kajaanin kartalla ei ole kirjaston ovea")
+				get_tree().quit()
+				return
+			var door: Vector3 = kajaani.spots.kirjasto[0]
+			kajaani.enter_at(door, 0.0)
+			for i in 20:
+				await get_tree().process_frame
+			print("KIRJASTO ovi %s, vihje '%s'" % [door.round(), kajaani.hint])
+			if not kajaani.hint.contains("kirjasto"):
+				print("TESTI VIKA oven vihje puuttuu")
+			_on_kajaani_acted("kirjasto")
+			print("KIRJASTO klo 21: tila %s, viesti '%s'" % [state, _msg.text])
+			if state != "in_kajaani":
+				print("TESTI VIKA kirjastoon päästiin suljettuna")
+			clock_min = 14.0 * 60.0
+			var fc := Camera3D.new()
+			fc.far = 2000.0
+			add_child(fc)
+			var dg: Vector3 = kajaani.to_global(door)
+			fc.look_at_from_position(dg + Vector3(-6, 3, 8), dg + Vector3(2, 2.5, -3))
+			fc.current = true
+			for i in 4:
+				await get_tree().process_frame
+			await shot.call("_ovi.png")
+			fc.queue_free()
+			kajaani.walker.activate_camera()
+			kajaani.block_interact()
+			for i in 3:
+				await get_tree().process_frame
+			_on_kajaani_acted("kirjasto")
+			for i in 40:
+				await get_tree().process_frame
+			if state != "in_kirjasto":
+				print("TESTI VIKA kirjastoon ei päästy (tila %s)" % state)
+			for i in 30:
+				await get_tree().process_frame
+			await shot.call("_aula.png")
+			var kw: Node3D = kirjasto_int.walker
+			# Yleiskuva ylhäältä: koko sali.
+			var oc := Camera3D.new()
+			add_child(oc)
+			oc.look_at_from_position(kirjasto_int.to_global(Vector3(0, 15, 9)), kirjasto_int.to_global(Vector3(0, 0, -0.5)))
+			oc.current = true
+			await shot.call("_sali.png")
+			# Lähikuva kotiseutuhyllystä ja kirjasta.
+			oc.look_at_from_position(kirjasto_int.to_global(Vector3(5.6, 1.6, -4.2)), kirjasto_int.to_global(Vector3(5.6, 1.2, -6.3)))
+			oc.fov = 50.0
+			await shot.call("_kotiseutuhylly.png")
+			oc.look_at_from_position(kirjasto_int.to_global(Vector3(-5.5, 1.7, 4.5)), kirjasto_int.to_global(Vector3(-3.4, 1.1, 1.0)))
+			await shot.call("_tiski.png")
+			oc.look_at_from_position(kirjasto_int.to_global(Vector3(-6.5, 1.7, -0.2)), kirjasto_int.to_global(Vector3(-9.6, 1.0, -2.4)))
+			await shot.call("_paate.png")
+			oc.look_at_from_position(kirjasto_int.to_global(Vector3(-2.6, 1.55, 2.6)), kirjasto_int.to_global(Vector3(-3.4, 1.2, 0.75)))
+			await shot.call("_hoitaja.png")
+			oc.look_at_from_position(kirjasto_int.to_global(Vector3(6.3, 1.4, 1.6)), kirjasto_int.to_global(Vector3(4.6, 0.9, 0.2)))
+			await shot.call("_selailija.png")
+			oc.fov = 30.0
+			oc.look_at_from_position(kirjasto_int.to_global(kirjasto_int.BOOK_POS + Vector3(0.1, 0.25, 0.75)),
+				kirjasto_int.to_global(kirjasto_int.BOOK_POS + Vector3(0, 0.14, 0)))
+			await shot.call("_kirja_kansi.png")
+			oc.queue_free()
+			kw.activate()
+			# Hylly: kirja käteen.
+			kw.position = kirjasto_int.spots.hylly[0]
+			for i in 10:
+				await get_tree().process_frame
+			print("KIRJASTO hyllyn vihje '%s'" % kirjasto_int.hint)
+			_on_kirjasto_acted("hylly")
+			if not kirjasto_int.book_taken:
+				print("TESTI VIKA kirjaa ei saatu hyllystä")
+			await shot.call("_kirja_kadessa.png")
+			# Pääte.
+			kw.position = kirjasto_int.spots.paate[0]
+			for i in 5:
+				await get_tree().process_frame
+			_on_kirjasto_acted("paate")
+			print("KIRJASTO pääte '%s'" % _msg.text.replace("\n", " / "))
+			# Tiski: laina.
+			kw.position = kirjasto_int.spots.tiski[0]
+			for i in 10:
+				await get_tree().process_frame
+			_on_kirjasto_acted("tiski")
+			await shot.call("_tiski_keskustelu.png")
+			_talk_choose("laina")
+			print("KIRJASTO laina: lainassa %s, hyllyssä näkyy %s" % [_kirja_lainassa(), kirjasto_int._book.visible])
+			if not _kirja_lainassa() or kirjasto_int._book.visible:
+				print("TESTI VIKA laina ei onnistunut")
+			var has_item := false
+			for it in inventory_items():
+				if it.icon == "kirja":
+					has_item = true
+			if not has_item:
+				print("TESTI VIKA kirja ei ole repussa")
+			await shot.call("_lainattu.png")
+			_talk_box.close()
+			for i in 10:
+				await get_tree().process_frame
+			# Luku repusta, sitten kaikki loput.
+			use_item("kirja")
+			for i in 40:
+				await get_tree().process_frame
+			print("KIRJASTO luku 1: '%s'" % _msg.text.replace("\n", " / "))
+			await shot.call("_luku1.png")
+			for k in KIRJA_FAKTAT.size() - 1:
+				use_item("kirja")
+			print("KIRJASTO kaikki luettu: %s" % ("kirja_luettu" in tilat.firsts))
+			if not "kirja_luettu" in tilat.firsts:
+				print("TESTI VIKA kirja_luettu puuttuu")
+			_inventory.toggle()
+			for i in 10:
+				await get_tree().process_frame
+			await shot.call("_reppu.png")
+			_inventory.toggle()
+			for i in 5:
+				await get_tree().process_frame
+			# Hylly lainassa: aukko.
+			kw.position = kirjasto_int.spots.hylly[0]
+			for i in 5:
+				await get_tree().process_frame
+			_on_kirjasto_acted("hylly")
+			print("KIRJASTO hylly lainassa: '%s'" % _msg.text)
+			kw.position = kirjasto_int.spots.hylly[0] + Vector3(2.5, 0, 0)  # pois kuvasta
+			var oc2 := Camera3D.new()
+			add_child(oc2)
+			oc2.fov = 50.0
+			oc2.look_at_from_position(kirjasto_int.to_global(Vector3(5.6, 1.6, -4.2)), kirjasto_int.to_global(Vector3(5.6, 1.2, -6.3)))
+			oc2.current = true
+			await shot.call("_hylly_aukko.png")
+			oc2.queue_free()
+			# Palautus.
+			kw.position = kirjasto_int.spots.tiski[0]
+			_on_kirjasto_acted("tiski")
+			_talk_choose("palauta")
+			print("KIRJASTO palautus: lainassa %s, hyllyssä %s" % [_kirja_lainassa(), kirjasto_int._book.visible])
+			if _kirja_lainassa() or not kirjasto_int._book.visible:
+				print("TESTI VIKA palautus ei onnistunut")
+			_talk_box.close()
+			for i in 5:
+				await get_tree().process_frame
+			# Lainaamatta ulos: kirja jää.
+			kw.position = kirjasto_int.spots.hylly[0]
+			_on_kirjasto_acted("hylly")
+			_on_kirjasto_exited("ovi")
+			print("KIRJASTO ulos kirja kädessä: tila %s, otettu %s, viesti '%s'" % [state, kirjasto_int.book_taken, _msg.text])
+			if state != "in_kajaani" or kirjasto_int.book_taken:
+				print("TESTI VIKA lainaamaton kirja lähti mukaan")
+			print("KIRJASTO valmis")
+			get_tree().quit()
+			return
 		"valjus":
 			# Hotelli Valjus (docs/pelin-sisalto.md "Kajaani"): ovi Kauppakadulla, aula ja huone kuvina, huone vastaanotolta
 			# (−VALJUS_PRICE €, avain), sänky ilman avainta ei käy, sängystä uusi päivä KAJAANISSA hotellin ovelta

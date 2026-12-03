@@ -7606,6 +7606,8 @@ func _build_kirjasto_ovi() -> void:
 	_kirjasto_katot(root, gy)
 	# Punaiset pariovet katoksen alla.
 	var dq := J + u * 9.9 + out * 0.1
+	var eq := J + u * 9.9 + out * 3.0  # katoksen alla oven edessä (main.gd _enter_kirjasto, #58)
+	spots["kirjasto"] = [Vector3(eq.x, h(eq.x, eq.y), eq.y), "[E] Pääkirjasto: lainaus, hyllyt ja kotiseutuosasto", 2.6]
 	B.mesh(root, B.boxm(Vector3(2.4, 2.4, 0.08)), Vector3(dq.x, gy + 1.2, dq.y), red, Vector3(0, yaw, 0))
 	B.mesh(root, B.boxm(Vector3(2.1, 2.1, 0.09)), Vector3(dq.x, gy + 1.1, dq.y), glass, Vector3(0, yaw, 0))
 
