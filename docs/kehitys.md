@@ -103,7 +103,9 @@ klo 19. Kuvat `_01_vahtimestari` … `_06_laaja`.
 `--scene=spray` (`rikos/spray.gd testi`): Spraymaalarit (#71). Tarkistaa, että teinit ovat paikalla parittomana päivänä
 klo 16, hahmot ovat maalla, läpimenot (teinit ja Hilma), Hilman tehtävän, neljä ratkaisua (kokeilu: ei pullaa ja maine −1;
 muut: pulla, ensimmäinen maine +1), pudonneen spraypullon nostovihjeen, tägin haalistumisen ja pesun sekä tallennuksen.
-Kuvat `_01_teinit` … `_09_palkkio`.
+Kahvit-välianimaatio (kuvat `_10`–`_13`, istuvan pelaajan ja Hilman läpimenot), maalauksen vihje, kiinnijäänti (`_14_kiinni`),
+maalaus liitujälkeä pitkin (`test_trace`, `_15`–`_17`), pysyvä teos (`_18_mulkku`, `_19_mulkku_kaukaa`), legenda ja
+tallennus. Kuvat `_01_teinit` … `_19_mulkku_kaukaa`.
 
 `--scene=atk` (`main.gd`): ATK-alkeet pääkirjastossa (#50). Tarkistaa, että Vaalan työkkäri antaa esitteen, salin oven
 vihjeen ja siirron luokkaan, istuvien kurssilaisten läpimenot, ettei kurssille pääse ilman esitettä tai klo 16, minipelin viisi
