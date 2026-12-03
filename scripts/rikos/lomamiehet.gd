@@ -136,7 +136,7 @@ func _rakenna(k: Node3D) -> void:
 		ch.play("Idle_Talking" if i in [1, 2, 4] else "Idle", 0.0)
 		ch.anim.advance(randf() * 2.0)
 		var br := baretti()
-		ch.attach("Head", br, Vector3(0.015, 0.16, -0.01))
+		Looks.attach_head(ch, br, Vector3(0.015, 0.16, -0.01))
 		if i == 0:
 			kemp_baretti = br
 		match d[4]:
@@ -196,7 +196,7 @@ func _rakenna_jono(k: Node3D) -> void:
 		ch.rotation.y = q[1]
 		ch.play("Idle", 0.0)
 		ch.anim.advance(randf() * 2.0)
-		ch.attach("Head", baretti(), Vector3(0.015, 0.16, -0.01))
+		Looks.attach_head(ch, baretti(), Vector3(0.015, 0.16, -0.01))
 		_jono.append(ch)
 
 

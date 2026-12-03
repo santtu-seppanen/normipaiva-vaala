@@ -581,7 +581,7 @@ func _captain_cap(c: Node3D) -> void:
 	B.mesh(cap, B.cyl(0.13, 0.115, 0.04, 16), Vector3(0, 0.06, 0.01), Color(0.95, 0.95, 0.93))
 	B.mesh(cap, B.boxm(Vector3(0.18, 0.015, 0.08)), Vector3(0, -0.03, -0.12), Color(0.04, 0.04, 0.04), Vector3(15, 0, 0))
 	B.mesh(cap, B.sphere(0.02, 6), Vector3(0, 0.01, -0.11), Color(0.95, 0.75, 0.25))
-	c.attach("Head", cap, Vector3(0, 0.15, 0.0))
+	Looks.attach_head(c, cap, Vector3(0, 0.15, 0.0))
 
 
 func _build_people() -> void:

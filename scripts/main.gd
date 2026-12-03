@@ -17056,6 +17056,22 @@ func _maybe_screenshot() -> void:
 				ch.position = Vector3((k - 1.5) * 1.1, 0, 0)
 				ch.play("Idle", 0.0)
 				cs.append(ch)
+			# Muut päähineet samaan riviin: stetson, koppalakki, olkihattu (glam), mummon permanentti ja huopahattu.
+			for hx: Array in [["stetson", {}], ["koppa", {}], ["", Looks.SINIKKA], ["", Looks.MUMMOT[0]], ["", Looks.MUMMOT[2]]]:
+				Looks.hat = hx[0]
+				var lk: Dictionary = Looks.player() if (hx[1] as Dictionary).is_empty() else hx[1]
+				var ch: Node3D = Looks.make(stage, lk)
+				if lk.get("player", false):
+					Looks.add_cap(ch)
+				var kk := float(lk.get("height", 1.8)) / 1.8
+				if lk.has("perm"):
+					Looks.add_perm(ch, lk.perm, kk, lk.has("hat"))
+				if lk.has("hat"):
+					Looks.add_felt_hat(ch, lk.hat, kk)
+				ch.position = Vector3((cs.size() - 1.5) * 1.1, 0, 0)
+				ch.play("Idle", 0.0)
+				cs.append(ch)
+			Looks.hat = ""
 			var cam := Camera3D.new()
 			add_child(cam)
 			cam.current = true
@@ -17069,10 +17085,12 @@ func _maybe_screenshot() -> void:
 				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
 			await shoot.call("_etu.png", Vector3(0, 1.2, -5.0), Vector3(0, 1.0, 0), 45.0)
 			await shoot.call("_taka.png", Vector3(0, 1.3, 5.0), Vector3(0, 1.0, 0), 45.0)
-			for k in ids.size():
+			for k in cs.size():
 				var hx := (k - 1.5) * 1.1
-				await shoot.call("_paa%d.png" % k, Vector3(hx + 0.25, 1.72, -0.75), Vector3(hx, 1.62, 0), 30.0)
-				await shoot.call("_paataka%d.png" % k, Vector3(hx - 0.35, 1.75, 0.8), Vector3(hx, 1.55, 0), 30.0)
+				var hy: float = (cs[k] as Node3D).bone_position("Head").y  # eri pituiset hahmot: kamera pään korkeudelle
+				await shoot.call("_paa%d.png" % k, Vector3(hx + 0.25, hy + 0.1, -0.75), Vector3(hx, hy, 0), 30.0)
+				await shoot.call("_paataka%d.png" % k, Vector3(hx - 0.35, hy + 0.13, 0.8), Vector3(hx, hy - 0.07, 0), 30.0)
+				await shoot.call("_paasivu%d.png" % k, Vector3(hx + 0.85, hy + 0.02, -0.05), Vector3(hx, hy, -0.02), 30.0)
 			# Asun vaihto paikallaan: tuulipukuhahmo farkkuihin.
 			Looks.outfit = "farkut"
 			Looks.restyle_player(cs[0])
