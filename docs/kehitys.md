@@ -110,8 +110,8 @@ tallennus. Kuvat `_01_teinit` … `_19_mulkku_kaukaa`.
 tuulipuku, nainen), jokainen kolmena vierekkäin: ilman korjausta (`fit_shirt`/`fit_pants` 0), helma housujen päällä (1)
 ja paita housuissa (`tuck`). Kuvat `_pN_etu`,
 `_pN_taka`, `_pN_sivu0/1/2` (lantion lähikuvat) ja `_liike_etu/_taka/_sivu` (istuva ja kävelevä). MPFB-vaatteet ovat
-vartalon pinnan kopioita, joten helma kiertyi haarojen ja pakaroiden ympäri. `ClothFit.pants` suoristaa sepaluksen
-vyötäröltä kohouman huippuun ja täyttää pakaravaon; `ClothFit.shirt` pudottaa helman vyötäröltä suoraan alas housujen
+vartalon pinnan kopioita, joten helma kiertyi haarojen ja pakaroiden ympäri. `ClothFit.pants` täyttää
+pakaravaon (etupuoli jää ennalleen, haarojen kohouma kuuluu näkyä); `ClothFit.shirt` pudottaa helman vyötäröltä suoraan alas housujen
 päälle (vara 13 mm). Helman pituus on alkuperäinen (`HEM_LEN` 1; pidennys x1,3 kokeiltiin ja oli liian pitkä).
 Pisteitä siirretään vain ulospäin lepoasennossa, tulos välimuistissa verkon mukaan. Ei koske toppia eikä alushousuja.
 Look-avaimet `fit_shirt` ja `fit_pants` (0–1, oletus 1).

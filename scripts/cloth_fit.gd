@@ -1,8 +1,9 @@
 extends RefCounted
 ## Paidan helma ja housujen lantio MPFB-hahmoilla. Vaatteet ovat vartalon pinnan kopioita, joita on paisutettu
-## tasaisesti (tools/blender/luo_hahmot.py), joten helma kiertyi haarojen ja pakaroiden ympäri ja housuissa näkyivät
-## etumuksen kohouma ja pakaravako. Tässä korjataan vain lantion seutu, muu vaate pysyy ennallaan:
-##  - Housut (pants): vyötärön ja haarojen välillä etumus suoristetaan vyötäröltä kohouman huippuun (kuin sepalus) ja kehän suuntainen pehmennys täyttää pakaravaon.
+## tasaisesti (tools/blender/luo_hahmot.py), joten helma kiertyi haarojen ja pakaroiden ympäri ja housuissa näkyi
+## pakaravako. Tässä korjataan vain lantion seutu, muu vaate pysyy ennallaan:
+##  - Housut (pants): kehän suuntainen pehmennys täyttää pakaravaon vyötärön ja haarojen välillä. Etupuoli jää
+##    ennalleen: haarojen kohouma kuuluu näkyä.
 ##  - Paita (shirt): vyötärön alapuolella kankaan säde kulmittain on vähintään suurin ylempänä mitattu säde ja
 ##    vähintään housujen säde + vara, eli helma putoaa vyötäröltä tai vatsalta suoraan alas housujen päälle. Pituus
 ##    on alkuperäinen (HEM_LEN 1).
@@ -282,7 +283,7 @@ static func _zc(pts: Array, x_max: float, y_lo: float, y_hi: float) -> float:
 	return z / maxi(n, 1)
 
 
-## Housujen lantio: haarojen ja vyötärön välillä etumus suoraksi vyötäröltä kohouman huippuun ja pakaravako umpeen.
+## Housujen lantio: pakaravako umpeen haarojen ja vyötärön välillä. Etupuoli jää ennalleen (kohouma kuuluu näkyä).
 static func _smooth_seat(pos: Array[Vector3], pel_y: float, front: float, fit: float) -> void:
 	var y_top := pel_y + WAIST
 	var y_lo := pel_y - 0.13  # haarojen alapuolelle: lahkeet erkanevat, vaikutus häivytetään ennen tätä
@@ -290,21 +291,6 @@ static func _smooth_seat(pos: Array[Vector3], pel_y: float, front: float, fit: f
 	var ny := int(ceil((y_top - y_lo) / DY)) + 1
 	var g := _grid(pos, zc, y_lo, ny, 1.0)
 	_fill_blur(g, 1)
-	# Etusektori (+-45 astetta): sepalus on suora viiva vyötäröltä kohouman huippuun, ei kohouman muotoinen pussi.
-	# Huippu haetaan vain haarojen korkeudelta (ei mahasta), ja sen alapuoli jää ennalleen: tasainen pinta alas asti
-	# tekisi haarojen alle hyllyn.
-	var fb := int(round((atan2(0.0, front) + PI) / TAU * NB)) % NB
-	var j_max := clampi(int((pel_y + 0.01 - y_lo) / DY), 0, ny - 1)
-	for o in range(-6, 7):
-		var b := (fb + o + NB) % NB
-		var jp := 0
-		for j in j_max + 1:
-			if g[j][b] > g[jp][b]:
-				jp = j
-		var w := 1.0 - smoothstep(3.0, 6.0, absf(float(o)))
-		for j in range(jp + 1, ny - 1):
-			var line := lerpf(g[jp][b], g[ny - 1][b], float(j - jp) / float(ny - 1 - jp))
-			g[j][b] = maxf(g[j][b], lerpf(g[j][b], line, w))
 	for j in ny:
 		_blur_row(g[j], 3)
 	for u in pos.size():
@@ -316,6 +302,7 @@ static func _smooth_seat(pos: Array[Vector3], pel_y: float, front: float, fit: f
 		var r := d.length()
 		if r < 0.01:
 			continue
+		k *= smoothstep(0.0, 0.5, -d.y * front / r)  # vain takapuoli: etumuksen kohouma kuuluu näkyä
 		var h := _sample(g, (p.y - y_lo) / DY - 0.5, (atan2(p.x, p.z - zc) + PI) / TAU * NB - 0.5)
 		var r2 := maxf(r, lerpf(r, h, fit * k))
 		pos[u] = Vector3(d.x / r * r2, p.y, zc + d.y / r * r2)
