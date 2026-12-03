@@ -404,10 +404,16 @@ static func add_valeasu(c: Node3D) -> Array:
 	out.append(c.attach("Head", g, Vector3(0, 0.064, -0.106)))
 	var m := Node3D.new()
 	var hair := Color(0.12, 0.08, 0.05)
-	B.mesh(m, B.sphere(0.5, 12), Vector3.ZERO, hair).scale = Vector3(0.068, 0.02, 0.02)
+	# Kaksi puoliskoa nenän alta suupieliin, kärjet hieman alas (ei leualle asti).
 	for s in [-1.0, 1.0]:
-		B.mesh(m, B.sphere(0.5, 8), Vector3(s * 0.03, -0.006, 0.003), hair).scale = Vector3(0.02, 0.022, 0.016)
-	out.append(c.attach("Head", m, Vector3(0, -0.004, -0.108)))  # ylähuuli (lasit 0,064 silmillä)
+		var half := B.mesh(m, B.sphere(0.5, 12), Vector3(s * 0.016, 0, 0.002), hair)
+		half.scale = Vector3(0.036, 0.014, 0.016)
+		half.rotation.z = s * -0.25
+		half.rotation.y = s * -0.35  # ulkopää taaksepäin (+Z) posken mukaan
+		B.mesh(m, B.sphere(0.5, 8), Vector3(s * 0.032, -0.006, 0.009), hair).scale = Vector3(0.012, 0.014, 0.012)
+	B.mesh(m, B.sphere(0.5, 10), Vector3(0, 0.002, -0.002), hair).scale = Vector3(0.022, 0.013, 0.014)  # nenän alla
+	# Ylähuuli nenän ja suun välissä: kuvassa lasien keskeltä suuhun n. 4,5 cm (lasit 0,064 silmillä).
+	out.append(c.attach("Head", m, Vector3(0, 0.027, -0.119)))  # keskiosa ylähuulen kaaren päällä
 	return out
 
 
