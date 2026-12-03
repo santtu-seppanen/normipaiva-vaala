@@ -21147,12 +21147,13 @@ func _maybe_screenshot() -> void:
 				# Lähikuva istujista ja tiskistä.
 				var fc := Camera3D.new()
 				kbaari_int.add_child(fc)
-				fc.look_at_from_position(Vector3(-1.0, 1.9, 4.2), Vector3(-2.0, 0.8, 1.4))
+				var KB := kbaari_int
+				fc.look_at_from_position(KB.to_global(Vector3(-0.8, 2.0, 4.4)), KB.to_global(Vector3(-2.2, 0.7, 1.4)))
 				fc.current = true
 				for i in 4:
 					await get_tree().process_frame
 				await shot.call("_%s_poyta.png" % kind)
-				fc.look_at_from_position(Vector3(1.5, 1.7, 0.6), Vector3(0.0, 1.3, -3.4))
+				fc.look_at_from_position(KB.to_global(Vector3(1.8, 1.8, 1.0)), KB.to_global(Vector3(0.0, 1.2, -3.6)))
 				for i in 4:
 					await get_tree().process_frame
 				await shot.call("_%s_tiski.png" % kind)
