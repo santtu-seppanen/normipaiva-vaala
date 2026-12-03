@@ -23,7 +23,7 @@ const VALI_LAITURI := 19.0  # porukan keskikohta junaan nousun kohdasta laituria
 const MAINE := 1.0
 const PAITA := Color(0.42, 0.44, 0.34)  # palvelusasu (sama sävy kuin varuskunnan vartiomiehellä, retki_varuskunta.gd)
 const HOUSUT := Color(0.29, 0.31, 0.23)
-const BARETTI_VARI := Color(0.18, 0.24, 0.14)
+const BARETTI_VARI := Color(0.2, 0.31, 0.16)  # jääkärinvihreä
 
 ## Porukka: [paikka (juuren kehys), kasvot (suunta), hiusväri, pituus, kantolaukku: "" / "maa" / "olka"]. 0 = Kemppainen.
 const PORUKKA := [
@@ -135,8 +135,7 @@ func _rakenna(k: Node3D) -> void:
 		ch.rotation.y = B.yaw_to(d[1])
 		ch.play("Idle_Talking" if i in [1, 2, 4] else "Idle", 0.0)
 		ch.anim.advance(randf() * 2.0)
-		var br := baretti()
-		Looks.attach_head(ch, br, Vector3(0.015, 0.16, -0.01))
+		var br := Looks.add_beret(ch, BARETTI_VARI)
 		if i == 0:
 			kemp_baretti = br
 		match d[4]:
@@ -160,14 +159,9 @@ func _rakenna(k: Node3D) -> void:
 		"kemp_baretti": kemp_baretti, "kupla": kupla}
 
 
-## Baretti: tummanvihreä villahuopa vinosti päässä, nahkareunus ja pieni messinkinen tunnus edessä vasemmalla.
-## Juuri baretin keskellä; maassa sama malli.
+## Baretti maahan ja reppuun (Looks.beret): tummanvihreä huopa, nahkareunus ja kokardi. Juuri reunuksen alareunassa.
 static func baretti() -> Node3D:
-	var n := Node3D.new()
-	B.mesh(n, B.sphere(0.5, 12), Vector3.ZERO, BARETTI_VARI).scale = Vector3(0.2, 0.06, 0.22)
-	B.mesh(n, B.cyl(0.092, 0.092, 0.015, 14), Vector3(0, -0.012, 0), Color(0.1, 0.08, 0.06))  # nahkareunus
-	B.mesh(n, B.cyl(0.016, 0.016, 0.006, 8), Vector3(-0.045, 0.012, -0.07), Color(0.85, 0.7, 0.3), Vector3(70, 0, 0))  # tunnus
-	return n
+	return Looks.beret(BARETTI_VARI)
 
 
 ## Kantolaukku (vihreä armeijan kassi): lieriö kyljellään, tummempi pohja, nyörisuu ja olkahihna. Juuri maassa,
@@ -196,7 +190,7 @@ func _rakenna_jono(k: Node3D) -> void:
 		ch.rotation.y = q[1]
 		ch.play("Idle", 0.0)
 		ch.anim.advance(randf() * 2.0)
-		Looks.attach_head(ch, baretti(), Vector3(0.015, 0.16, -0.01))
+		Looks.add_beret(ch, BARETTI_VARI)
 		_jono.append(ch)
 
 
@@ -241,7 +235,7 @@ func tick_kajaani(e: bool) -> void:
 		var pt := baretin_paikat(k)
 		_paikka_i = randi() % maxi(pt.size(), 1)
 		if not pt.is_empty():
-			(_v.maassa as Node3D).position = (pt[_paikka_i] as Vector3) + Vector3(0, 0.035, 0)
+			(_v.maassa as Node3D).position = (pt[_paikka_i] as Vector3) + Vector3(0, 0.008, 0)
 			(_v.maassa as Node3D).rotation.y = randf() * TAU
 	var kemp: Node3D = _v.hahmot[0]
 	var to := wp - kemp.global_position

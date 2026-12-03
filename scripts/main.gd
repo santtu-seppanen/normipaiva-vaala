@@ -17072,6 +17072,14 @@ func _maybe_screenshot() -> void:
 				ch.play("Idle", 0.0)
 				cs.append(ch)
 			Looks.hat = ""
+			# Baretti: sänkitukkainen varusmies ja pidempitukkainen (tukka reunuksen alta).
+			for hair: String in ["Hair_Buzzed", "Hair_SimpleParted"]:
+				var sot: Node3D = Looks.make(stage, {"shirt": Color(0.4, 0.42, 0.32), "pants": Color(0.29, 0.31, 0.23), "hair": hair,
+					"hair_color": Color(0.45, 0.35, 0.22), "height": 1.8})
+				Looks.add_beret(sot, Color(0.2, 0.31, 0.16))
+				sot.position = Vector3((cs.size() - 1.5) * 1.1, 0, 0)
+				sot.play("Idle", 0.0)
+				cs.append(sot)
 			var cam := Camera3D.new()
 			add_child(cam)
 			cam.current = true

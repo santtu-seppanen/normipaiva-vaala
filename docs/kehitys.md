@@ -107,7 +107,7 @@ Kahvit-välianimaatio (kuvat `_10`–`_13`, istuvan pelaajan ja Hilman läpimeno
 maalaus liitujälkeä pitkin (`test_trace`, `_15`–`_17`), pysyvä teos (`_18_mulkku`, `_19_mulkku_kaukaa`), legenda ja
 tallennus. Kuvat `_01_teinit` … `_19_mulkku_kaukaa`.
 `--scene=asut` (`main.gd`): pelaajan asut ja kaikki päähineet rinnakkain: Karhu- ja Karjala-lippis, otsapanta, stetson,
-koppalakki, olkihattu (glam), mummon permanentti ja huopahattu. Kuvat `_etu`, `_taka` ja jokaisesta päästä `_paaN` (edestä),
+koppalakki, olkihattu (glam), mummon permanentti ja huopahattu sekä baretti (`Looks.add_beret`) sänki- ja pidemmällä tukalla. Kuvat `_etu`, `_taka` ja jokaisesta päästä `_paaN` (edestä),
 `_paasivuN` ja `_paatakaN`. Päähineet sovitetaan hahmon omaan kalloon: lippiksen avaruus `Looks._head_rest` + `cap_delta`,
 kiinteän offsetin hatut `Looks.attach_head` (kallon keskipiste `skull_fit`). Uusi hattu kiinnitetään `attach_head`illa,
 ei suoraan `attach("Head", ...)`: naisten ja miesten kallot ovat kiinnitysavaruudessa eri kohdissa.

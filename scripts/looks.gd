@@ -1579,6 +1579,123 @@ static func skull_dims(c: Node3D) -> Dictionary:
 	return out
 
 
+## Pään ympärysmitta hattua varten: kallon keskikohta (attach-avaruus) ja puoliakselit korkeudella drop laesta alaspäin
+## (skull_dims-rivit 2 cm välein hahmon mittakaavassa). Reunus (baretti, panta) mitoitetaan tästä.
+static func head_band(c: Node3D, drop: float) -> Dictionary:
+	var d := skull_dims(c)
+	var rows: Array = d.rows
+	var step: float = float(d.top) - float(rows[0].y)
+	var r: Dictionary = rows[clampi(int(round(drop / step)) - 1, 0, rows.size() - 1)]
+	return {"pos": Vector3(0.0, r.y, (float(r.front) + float(r.back)) * 0.5), "rx": r.half, "rz": (float(r.back) - float(r.front)) * 0.5}
+
+
+## Sotilasbaretti (lomamiehet, varuskunnan vartija): pään ympäri istuva musta nahkareunus, edessä vasemmalla pystyssä
+## seisova etuosa ja kokardi, pehmeä huopakupu vedettynä oikealle korvan päälle (kantajan oikea = +X, kasvot -Z) ja
+## niskassa kaksi kiristysnauhan päätä. Origo reunuksen alareunan keskellä; rx, rz = pään puoliakselit reunuksen
+## korkeudella (head_band). Kupu on lofti renkaista: reunus, taite (leveimmillään oikealla), olka ja laki.
+static func beret(col: Color, rx := 0.078, rz := 0.098, rise := 0.076) -> Node3D:
+	var n := Node3D.new()
+	var seg := 32
+	var flop := deg_to_rad(105.0)  # kuvun painopiste: oikealle ja hieman taakse
+	var top_c := Vector3(0.028, rise, 0.006)  # rise = laen korkeus reunuksen alareunasta (pään laki + vara)
+	var band: Array = [[], []]
+	var crown: Array = [[], [], [], [], [], []]
+	for i in seg:
+		var th := TAU * i / seg
+		var dir := Vector3(sin(th), 0, -cos(th))
+		var edge := Vector3(dir.x * (rx + 0.003), 0, dir.z * (rz + 0.003))
+		var w := 0.5 + 0.5 * cos(th - flop)  # 1 = roikkuva puoli, 0 = pystyssä seisova etuvasen
+		(band[0] as Array).append(edge)
+		(band[1] as Array).append(edge + Vector3(0, 0.02, 0))
+		var over := 0.008 + 0.05 * w * w
+		var fold := edge + dir * over + Vector3(0, 0.05 - 0.052 * w, 0)
+		var shoulder := edge + dir * over * 0.55 + Vector3(0, rise - 0.001 - 0.03 * w, 0)
+		var bulge := fold.lerp(shoulder, 0.5) + dir * (0.006 + 0.008 * w)  # pehmeä pyöreä reuna taitteen ja lakiosan välissä
+		(crown[0] as Array).append(edge * 0.99 + Vector3(0, 0.017, 0))
+		(crown[1] as Array).append(fold)
+		(crown[2] as Array).append(bulge)
+		(crown[3] as Array).append(shoulder)
+		(crown[4] as Array).append(shoulder.lerp(top_c, 0.35) + Vector3(0, 0.008, 0))
+		(crown[5] as Array).append(shoulder.lerp(top_c, 0.7) + Vector3(0, 0.011, 0))
+	n.add_child(_loft(band, null, Color(0.07, 0.06, 0.05), 0.5))
+	n.add_child(_loft(crown, top_c + Vector3(0, 0.012, 0), col, 0.95))
+	# Kokardi etuosassa vasemman silmän yllä: valkoinen, sininen ja valkoinen keskus (varusmiehen kokardi).
+	var kth := deg_to_rad(-32.0)
+	var kdir := Vector3(sin(kth), 0, -cos(kth))
+	var kw := 0.5 + 0.5 * cos(kth - flop)
+	var kpos := Vector3(kdir.x * (rx + 0.003), 0, kdir.z * (rz + 0.003)) + kdir * (0.008 + 0.05 * kw * kw) * 0.6 + Vector3(0, 0.036 - 0.03 * kw, 0)
+	var kok := Node3D.new()
+	var ky := (kdir + Vector3(0, 0.3, 0)).normalized()
+	var kx := ky.cross(Vector3.UP).normalized()
+	kok.transform = Transform3D(Basis(kx, ky, kx.cross(ky)), kpos + ky * 0.003)
+	B.mesh(kok, B.cyl(0.011, 0.011, 0.003, 14), Vector3.ZERO, Color(0.95, 0.95, 0.93))
+	B.mesh(kok, B.cyl(0.0078, 0.0078, 0.004, 14), Vector3.ZERO, Color(0.1, 0.25, 0.6))
+	B.mesh(kok, B.cyl(0.0035, 0.0035, 0.005, 10), Vector3.ZERO, Color(0.95, 0.95, 0.93))
+	n.add_child(kok)
+	for sx: float in [-0.008, 0.008]:
+		B.mesh(n, B.boxm(Vector3(0.007, 0.035, 0.002)), Vector3(sx, -0.01, rz + 0.012), Color(0.05, 0.05, 0.05), Vector3(14, 0, sx * 900.0))
+	return n
+
+
+## Baretti hahmon päähän: reunus pään mittojen mukaan n. 6 cm laesta, hieman takakenossa.
+static func add_beret(c: Node3D, col: Color) -> Node3D:
+	var drop := 0.062 * float(skull_fit(c).r.y) / 0.1
+	var hb := head_band(c, drop)
+	tuck_hair(c)
+	var n := beret(col, float(hb.rx) + 0.005, float(hb.rz) + 0.005, drop + 0.016)  # tukan vara
+	n.rotation.x = deg_to_rad(-5.0)
+	c.attach("Head", n, hb.pos)
+	return n
+
+
+## Tukka hatun alle (baretti, pipo, kypärä): lippiksen reunan yläpuolinen tukka painetaan kallon pintaan (_tuck_hair),
+## reunan alta se näkyy. Ilman tätä MPFB-tukka tulee matalan hatun läpi.
+static func tuck_hair(c: Node3D) -> void:
+	var sk: Skeleton3D = c.skeleton
+	var rest := _head_rest(c)
+	var mb: Basis = (c.model.transform * sk.transform).basis
+	var body: MeshInstance3D = null
+	for mi in sk.get_children():
+		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
+			body = mi
+	var key := "grid/" + str(body.mesh.get_rid())
+	if not _cap_cache.has(key):
+		_cap_cache[key] = _skull_grid(body.mesh, rest.origin, mb)
+	_tuck_hair(sk, body, _cap_cache[key], rest.origin, mb)
+
+
+## Pinta renkaista (jokaisessa sama määrä pisteitä, suljettu kierros myötäpäivään ylhäältä katsoen), valinnainen
+## keskipiste viimeisen renkaan kanneksi. Sileät normaalit.
+static func _loft(rings: Array, cap: Variant, col: Color, rough: float) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var m: int = (rings[0] as Array).size()
+	for j in rings.size() - 1:
+		for i in m:
+			var a: Vector3 = rings[j][i]
+			var b: Vector3 = rings[j][(i + 1) % m]
+			var cc: Vector3 = rings[j + 1][(i + 1) % m]
+			var d: Vector3 = rings[j + 1][i]
+			for v: Vector3 in [a, b, cc, a, cc, d]:
+				st.add_vertex(v)
+	if cap != null:
+		var last: Array = rings[rings.size() - 1]
+		for i in m:
+			for v: Vector3 in [last[i], last[(i + 1) % m], cap]:
+				st.add_vertex(v)
+	st.index()
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = rough
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	return mi
+
+
 ## Pelaajan lippis päähän.
 const CAP_NAVY := Color(0.035, 0.035, 0.04)  # musta kuten Karhu-lippiksissä
 const CAP_PIPING := Color(1.0, 0.82, 0.1)  # keltainen kerrosraita lipan reunassa
