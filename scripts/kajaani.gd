@@ -385,6 +385,7 @@ var train: Node3D
 var station_t := 0.0
 var platform_board := Vector3.ZERO  # laiturilla junaan nousun kohta (paikallinen)
 var platform_dir := Vector3.FORWARD  # laiturilta radalle
+var manta_jono: Array = []  # Mantan Grillin jonon jatko [paikka, yaw] (_grill_room)
 var leino_root: Node3D  # Eino Leinon patsaan juuri (+Z = patsaan kasvot kadulle päin), _build_statues
 var platform_seg: Array = []  # junaan nousun kohdan laiturilaatan keskiviivan päät [Vector3, Vector3] (paikallinen, y = pinta)
 var arrive_pos := Vector3.ZERO
@@ -8554,6 +8555,8 @@ func _grill_room(root: Node3D, x0: float, x1: float, gd: float, fz: float, fy: f
 	_crowd.append(seller)
 	# Luukun oikea puoli jää pelaajalle (spots "manta").
 	spots["manta"] = [root.transform * Vector3(cx + 0.8, fy, fz + 0.8), "[E] Mantan Grilli: luukulta syötävää", 1.3]
+	for q in [2, 3]:  # jonon jatko lauantain lomamiehille (rikos/lomamiehet.gd): paikka ja suunta Kajaanin kehyksessä
+		manta_jono.append([root.transform * Vector3(cx - 0.9 - q * 0.15, fy, fz + 0.85 + q * 0.95), root.rotation.y])
 	for q in 2:
 		var cu := Looks.make(root, _tori_look(rng, true))
 		cu.position = Vector3(cx - 0.9 - q * 0.15, fy, fz + 0.85 + q * 0.95)
