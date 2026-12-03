@@ -97,6 +97,10 @@ Kuvat `_01_ylhaalta`, `_02_yleiso`, `_03_banderolli`, `_04_pelikamera`, `_05_hil
 Kuvat `_01_laituri`, `_02_porukka`, `_03_baretit`, `_04_pelikamera`, `_05_tervehdys`, `_06_pyynto`, `_07_baretti_maassa`,
 `_08_nosta`, `_09_kiitos`, `_10_baretti_paassa`, `_11_manta_jono`.
 
+`--scene=tunneli` (`rikos/tunneli.gd testi`): Tunnelivoimala (#49). Tarkistaa, että vahtimestari on maalla, kuohu vedessä ja
+kyltti rannalla, läpimenot, puheen kaikki neljä aihetta (tarina kuultu), kyltin viestin ja ettei vahtimestari ole paikalla
+klo 19. Kuvat `_01_vahtimestari` … `_06_laaja`.
+
 `--scene=atk` (`main.gd`): ATK-alkeet pääkirjastossa (#50). Tarkistaa, että Vaalan työkkäri antaa esitteen, salin oven
 vihjeen ja siirron luokkaan, istuvien kurssilaisten läpimenot, ettei kurssille pääse ilman esitettä tai klo 16, minipelin viisi
 tehtävää testifunktioilla (`click_at`, `double_at`, `drag`, `type_text`, `enter`), väärän DOS-komennon virheen, todistuksen,
