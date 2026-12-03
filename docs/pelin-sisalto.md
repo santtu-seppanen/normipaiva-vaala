@@ -398,6 +398,13 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     lausuu; humalassa valinta lipsahtaa. Kolme säeparia kuudesta (omia säkeitä Leinon hengessä). Vähintään kaksi
     oikein: yleisö taputtaa, mielihyvä +3 (kerran päivässä) ja maine +1 kerran. Päiväkirjaan tulee sivutehtävä
     "Runoviikko". Testi `--scene=runoviikko`.
+  - **Lomamiehet** (#54, `rikos/lomamiehet.gd`): Kainuun prikaatin varusmiehet lähtevät viikonloppulomille
+    perjantaina. Pelissä perjantaina klo 13.30–17.20 Kajaanin laiturilla odottaa seitsemän varusmiestä
+    maastopuvun kesäasussa, vihreät baretit päässä ja kantolaukut maassa tai olalla (puvun ja baretin sävyt ovat
+    arvioita, V-123). Alokas Kemppainen (keksitty hahmo) on hukannut barettinsa: se on yhdessä kolmesta paikasta
+    (aseman oven vieressä tai laiturilla porukan takana). Baretin voi nostaa E:llä ja antaa takaisin: maine +1
+    kerran. Lauantaina klo 11–20 kaksi lomalaista seisoo Mantan Grillin jonossa. Päiväkirjaan tulee sivutehtävä
+    "Lomamiehet". Testi `--scene=lomamiehet`.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-

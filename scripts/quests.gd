@@ -178,6 +178,10 @@ const SIDE := [
 		"text": "Torstaina ja juhannusaattona klo 17–21 Eino Leinon patsaalla on Runoviikon runoilta. Opettaja Hilkka antaa runon, josta puuttuu sana: lausu ja valitse sana, joka soi ja tarkoittaa jotain.",
 		"known": "first:runoviikko_tavattu", "done": "first:runoviikko_lausunta",
 		"idea": "Leinon patsaalla Rantapuistossa banderolli: RUNOVIIKKO. Joku lausuu runoja mikrofoniin."},
+	{"id": "lomamiehet", "title": "Lomamiehet",
+		"text": "Perjantai-iltapäivänä Kajaanin asemalaiturilla odottaa Kainuun prikaatin lomalaisia Oulun junaa (17.20). Alokas Kemppaisen baretti on hukassa, eikä ilman sitä lähdetä lomalle.",
+		"known": "first:lomamies_tavattu", "done": "first:lomamies_palautus",
+		"idea": "Asemalaiturilla vihreitä barettejä ja kantolaukkuja. Yhdeltä puuttuu baretti."},
 	# Iltakivat (main.gd KOLMIO_KIVAT, tilat.first("kiva_<nimi>") aamulla): kaikki kuusi koettu. Sivikki-disko vain Vaalassa.
 ]
 

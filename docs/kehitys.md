@@ -87,6 +87,16 @@ vaihdolla (maine +1, lipun hyvitys), sitten ulos. Kuvat `_ovi`, `_aula`, `_sali`
 Kuvat `_01_ylhaalta`, `_02_yleiso`, `_03_banderolli`, `_04_pelikamera`, `_05_hilkka`, `_06_alku`, `_07_lausunta`, `_08_valinta`,
 `_09_oikein`, `_10_taputus`, `_11_vaarin`, `_12_loppu`, `_13_palkinto`.
 
+`--scene=lomamiehet` (`rikos/lomamiehet.gd testi`): perjantain lomamiehet (#54). Tarkistaa:
+- paikan: porukka laiturilla yli 11,6 m junaan nousun kohdasta;
+- aikaikkunan: perjantaina klo 12 ja torstaina ei, junan lähdön jälkeen ei, perjantaina klo 15 kyllä;
+- baretin kolme paikkaa (eivät osu kohteisiin eivätkä laiturin E-säteelle) ja läpimenot (`Asento.solids`);
+- keskustelun, nostovihjeen, baretin repussa ja palautuksen (maine +1, baretti päässä);
+- lauantain Mantan Grillin jonon (läpimenot) ja tallennuksen.
+
+Kuvat `_01_laituri`, `_02_porukka`, `_03_baretit`, `_04_pelikamera`, `_05_tervehdys`, `_06_pyynto`, `_07_baretti_maassa`,
+`_08_nosta`, `_09_kiitos`, `_10_baretti_paassa`, `_11_manta_jono`.
+
 `--scene=hyvastit` (`rikos/hyvastit.gd testi`): asemalaiturin hyvästit (#56). Tarkistaa:
 - paikan: laiturin pinnalla ja yli 11,6 m junaan nousun kohdasta, jottei laiturin E peitä puhetta;
 - aikaikkunan: sunnuntaina klo 17 ei, maanantaina ei, junan lähdön jälkeen ei, sunnuntaina klo 19 kyllä;
