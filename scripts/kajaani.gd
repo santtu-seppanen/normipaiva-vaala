@@ -385,6 +385,7 @@ var train: Node3D
 var station_t := 0.0
 var platform_board := Vector3.ZERO  # laiturilla junaan nousun kohta (paikallinen)
 var platform_dir := Vector3.FORWARD  # laiturilta radalle
+var leino_root: Node3D  # Eino Leinon patsaan juuri (+Z = patsaan kasvot kadulle päin), _build_statues
 var platform_seg: Array = []  # junaan nousun kohdan laiturilaatan keskiviivan päät [Vector3, Vector3] (paikallinen, y = pinta)
 var arrive_pos := Vector3.ZERO
 var arrive_yaw := 0.0
@@ -6718,6 +6719,7 @@ func _build_statues() -> void:
 	p = _poi("Eino Leino")
 	if p != Vector2.INF:
 		var b := _monument_root(p)
+		leino_root = b  # Runoviikon runoilta patsaan edessä (rikos/runoviikko.gd)
 		_paving_disc(b, 2.4, Color(0.6, 0.42, 0.36))
 		# Jalusta kaksiosainen (kuutio leveämmän laatan päällä), teksti kahdella rivillä vaalean harmaana, vihko
 		# vasemmassa kädessä (Commons Eino_Leino_1878_-_1926_Statue_in_Kajaani.jpg).

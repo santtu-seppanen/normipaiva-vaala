@@ -386,6 +386,18 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     päättyvät samoin: juna tulee laiturille, Tiina nousee kyytiin, ja Jussi vilkuttaa. Molemmat lupaavat soittaa.
     Legendaarinen hetki "Asemalaiturin hyvästit" (`endings.gd`), maine +2 kerran, ei rahaa. Päiväkirjaan tulee
     sivutehtävä samalla nimellä. Hetken jälkeen paria ei enää ole laiturilla. Testi `--scene=hyvastit`.
+  - **Runoviikko** (#55, `rikos/runoviikko.gd`, minipeli `runo_game.gd`): Kajaanin Runoviikko alkoi 1976 nimellä Sana
+    ja sävel. Nimi Runoviikko oli käytössä jo 1988 (Yle Elävä arkisto). Pelissä ei ole kuukausia, joten "juhannusviikon"
+    runoilta on joka torstai ja perjantai (juhannusaatto) klo 17–21 Eino Leinon patsaan edessä Rantapuistossa
+    (V-122). Paikalla ovat opettaja Hilkka (eläkkeellä, keksitty hahmo), viisi kuulijaa kaaressa, RUNOVIIKKO-banderolli
+    ja mikrofoniteline. Hilkalta voi kysyä Runoviikosta (sanotaan-muodossa) tai kuunnella runon (mielihyvä +1 kerran
+    päivässä). **Runonlausunta** pelataan 3D:nä patsaan edessä: pelaajan hahmo mikrofonin ääressä, Hilkka ja yleisö
+    paikalla, ja kamera on rajattu laskemalla yleisön käytävästä. Säepari tulee runopaperille sana kerrallaan, ja
+    viimeinen sana puuttuu. Neljästä sanasta valitaan se, joka sekä riimittyy että sopii merkitykseen (harhautuksina
+    riimi ilman merkitystä ja merkitys ilman riimiä), ennen kuin henki loppuu (8 s). Valinta A/D tai hiirellä, E
+    lausuu; humalassa valinta lipsahtaa. Kolme säeparia kuudesta (omia säkeitä Leinon hengessä). Vähintään kaksi
+    oikein: yleisö taputtaa, mielihyvä +3 (kerran päivässä) ja maine +1 kerran. Päiväkirjaan tulee sivutehtävä
+    "Runoviikko". Testi `--scene=runoviikko`.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-
