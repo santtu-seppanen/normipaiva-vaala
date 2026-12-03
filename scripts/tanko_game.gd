@@ -17,9 +17,9 @@ const POLE_R := 0.025
 const MOVES := [
 	{"nimi": "Kävely tangon ympäri", "anim": "Walk_Formal", "h": [0.0, 0.0], "spin": 0.9, "r": 0.5, "hands": 1, "zone": 0.2},
 	{"nimi": "Keinahdus", "anim": "Idle", "h": [0.0, 0.0], "spin": 1.6, "r": 0.42, "hands": 2, "zone": 0.18},
-	{"nimi": "Tuulimylly", "anim": "Jump_Loop", "h": [0.25, 0.35], "spin": 3.2, "r": 0.4, "hands": 2, "zone": 0.16},
+	{"nimi": "Tuulimylly", "anim": "Jump", "h": [0.25, 0.35], "spin": 3.2, "r": 0.4, "hands": 2, "zone": 0.16},
 	{"nimi": "Kiipeäminen", "anim": "Crouch_Idle", "h": [0.3, 1.0], "spin": 0.6, "r": 0.42, "hands": 2, "zone": 0.14},
-	{"nimi": "Palomiehen liuku", "anim": "Jump_Loop", "h": [1.0, 0.05], "spin": 2.6, "r": 0.4, "hands": 2, "zone": 0.13},
+	{"nimi": "Palomiehen liuku", "anim": "Jump", "h": [1.0, 0.05], "spin": 2.6, "r": 0.4, "hands": 2, "zone": 0.13},
 	{"nimi": "Loppuposeeraus", "anim": "Dance", "h": [0.0, 0.0], "spin": 0.0, "r": 0.55, "hands": 1, "zone": 0.12},
 ]
 const MOVE_T := 2.6
@@ -88,7 +88,7 @@ func _frame_cam() -> void:
 		_cam.look_at_from_position(to_global(pos), to_global(look))
 		var top := _cam.unproject_position(to_global(Vector3.UP * pole_h)).y / vp.y
 		var bot := _cam.unproject_position(to_global(Vector3.ZERO)).y / vp.y
-		if top > 0.06 and bot < 0.9:
+		if top > 0.08 and bot < 0.74:
 			break
 		d += 0.05
 	_cam_base = _cam.transform
@@ -235,7 +235,7 @@ func _process(delta: float) -> void:
 		"move":
 			var k := clampf(_pt / MOVE_T, 0.0, 1.0)
 			var h: float = lerpf(_cur.h[0], _cur.h[1], k)
-			if _cur.anim == "Jump_Loop" and _cur.h[0] < 0.5:
+			if _cur.anim == "Jump" and _cur.h[0] < 0.5:
 				h += sin(k * PI) * 0.1
 			_theta += delta * float(_cur.spin)
 			_place(h)
@@ -299,15 +299,13 @@ func _draw_hud() -> void:
 	var s := ci.size
 	var font := ThemeDB.fallback_font
 	MG.box(ci, Rect2(20, 14, 660, 44), Color(0.1, 0.03, 0.07, 0.85), 8, 0, Color(1.0, 0.3, 0.5), 2)
-	var dots := ""
-	for g in 3:
-		dots += "●" if g < _grip else "○"
+	var dots := "%d/3" % _grip
 	var nm: String = MOVES[mini(_i, MOVES.size() - 1)].nimi
 	ci.draw_string(font, Vector2(20, 44), "AMATÖÖRI-ILTA · liike %d/%d: %s · juomarahat %.2f € · ote %s" % [mini(_i + 1, MOVES.size()),
 		MOVES.size(), nm, tips, dots], HORIZONTAL_ALIGNMENT_CENTER, 660, 18, Color(1, 0.93, 0.95))
 	if _phase == "wait":
 		var w := 460.0
-		var r := Rect2((s.x - w) / 2.0, s.y - 130, w, 26)
+		var r := Rect2((s.x - w) / 2.0, s.y - 88, w, 22)
 		MG.box(ci, r.grow(6), Color(0.08, 0.04, 0.06, 0.85), 8)
 		ci.draw_rect(r, Color(0.35, 0.1, 0.18))
 		var zw: float = MOVES[_i].zone * w

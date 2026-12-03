@@ -318,8 +318,8 @@ func _build_bar() -> void:
 		B.mesh(self, B.boxm(Vector3(5.8, 1.0, 0.02)), Vector3(0, 1.75, -HALF.y + 0.08), Color(0.7, 0.72, 0.78))
 	var bg: Color = {"domino": Color(0.08, 0.08, 0.1), "marilyn": Color(0.1, 0.06, 0.1), "kympin_paikka": Color(0.96, 0.9, 0.55), "titty_twister": Color(0.08, 0.02, 0.06)}[kind]
 	var fg: Color = {"domino": Color(0.98, 0.85, 0.35), "marilyn": Color(1.0, 0.45, 0.75), "kympin_paikka": Color(0.6, 0.08, 0.06), "titty_twister": Color(1.0, 0.25, 0.45)}[kind]
-	var sign := B.sign_plate(self, NAMES[kind], bg, fg, 0.45, 80)
-	sign.position = Vector3(0, _wall_h() - 0.35, -HALF.y + 0.12)
+	var sign := B.sign_plate(self, NAMES[kind], bg, fg, 0.3 if kind == "domino" else 0.45, 80)
+	sign.position = Vector3(0, 2.32 if kind == "domino" else _wall_h() - 0.35, -HALF.y + 0.12)  # pullohyllyn yläpuolelle
 
 
 func _table(at: Vector3, r := 0.5, col := Color(0.3, 0.18, 0.1)) -> void:
@@ -461,7 +461,7 @@ func _build_marilyn() -> void:
 	for sz: float in [-0.6, 2.4]:
 		var sc := Vector3(4.6, 0, sz)
 		B.solid(self, Vector3(2.4, 0.45, 0.5), sc + Vector3(0, 0.225, -0.85), velvet)  # sohva taka
-		B.mesh(self, B.boxm(Vector3(2.4, 0.6, 0.18)), sc + Vector3(0, 0.75, -1.05), velvet.darkened(0.2))
+		B.mesh(self, B.boxm(Vector3(2.4, 0.6, 0.18)), sc + Vector3(0, 0.75, -1.14), velvet.darkened(0.2))
 		_table(sc, 0.45, Color(0.12, 0.1, 0.1))
 		seats.append([sc + Vector3(-0.6, 0, -0.88), Vector3(0, 0, 1)])
 		seats.append([sc + Vector3(0.6, 0, -0.88), Vector3(0, 0, 1)])
