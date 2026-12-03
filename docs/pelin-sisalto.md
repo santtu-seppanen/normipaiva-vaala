@@ -446,6 +446,13 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     tai "Saanko kokeilla?" (spraypullo reppuun, maine −1, Hilma ei anna pullaa). Hilmalta pulla ja kahvi (nälkä,
     mielihyvä +3, kerran maine +1) ja toinen pulla reppuun. Kaupunki pesee tägin: seuraavana päivänä haalistunut, sitten
     poissa. Sivutehtävä "Töhryt linnan muurissa". Testi `--scene=spray`.
+    Kahvit ovat välianimaatio (#76): pelaaja istuu Hilman viereen, termarikahvit ja korvapuusti Pekka Heikkisen
+    leipomosta, Hilma torkahtaa ja kamera kääntyy muuriin. Teineiltä jäi spraypullo nurmelle. Muurin kohdassa u −6,5
+    "Maalaa salaa muuriin" avaa minipelin (`spray_game.gd`): liidulla luonnosteltu mulkku, suutin hiirellä tai
+    liikenäppäimillä, suihku hiirellä tai toimintonäppäimellä, hyppy ravistaa purkkia (paine). Hilma liikahtaa välillä
+    ja katsoo: jos silloin suihkuttaa, jää kiinni (maine −1 kerran, Hilma hereillä loppupäivän; yritä, kun penkki on
+    tyhjä). Valmis teos jää muuriin pysyvästi (tallennetaan pisteinä), mielihyvä +6 ja legendaarinen hetki
+    "Mulkku linnan muurissa" (`linnan_mulkku`).
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-
