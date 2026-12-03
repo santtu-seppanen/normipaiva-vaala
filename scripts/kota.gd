@@ -21,7 +21,7 @@ const SIGNS_IN := ["Märkien puiden\npoltto kielletty", "Kirveen käyttö\nkodas
 	"Tarinoiden liioittelu\nkielletty", "Kieltokylttien\nkieltäminen kielletty"]
 
 const RAIMO := {
-	"shirt": Color(0.2, 0.32, 0.2), "pants": Color(0.22, 0.2, 0.18), "shoes": Color(0.2, 0.15, 0.1), "shoe": "kumisaapas",
+	"shirt": Color(0.2, 0.32, 0.2), "tuck": true, "pants": Color(0.22, 0.2, 0.18), "shoes": Color(0.2, 0.15, 0.1), "shoe": "kumisaapas",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.8, 0.8, 0.78), "beard": true, "height": 1.76,
 	"skin": Color(1.0, 0.88, 0.82), "belly": 0.6, "bulk": 0.1,
 }

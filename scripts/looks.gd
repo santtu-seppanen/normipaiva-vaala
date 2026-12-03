@@ -113,7 +113,7 @@ const ANNA_LIISA := {
 }
 ## K-Marketin kauppias: juoksukaljojen perään juokseva kung fu -mies (shop_chaser.gd, fight.gd "kauppias").
 const KAUPPIAS := {
-	"shirt": Color(1.0, 0.42, 0.0), "pants": Color(0.12, 0.12, 0.16), "shoes": Color(0.9, 0.9, 0.92),
+	"shirt": Color(1.0, 0.42, 0.0), "tuck": true, "pants": Color(0.12, 0.12, 0.16), "shoes": Color(0.9, 0.9, 0.92),
 	"shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.55, 0.55, 0.55), "beard": true, "height": 1.86, "belly": 0.3,
 	"muscle": 0.4,
 }
@@ -122,13 +122,13 @@ const CASHIER := {
 	"shoe": "lenkkari", "hair": "Hair_Long", "hair_color": Color(0.9, 0.78, 0.45), "height": 1.68,
 }
 const GRANDPAS := [
-	{"shirt": Color(0.6, 0.55, 0.45), "pants": Color(0.3, 0.3, 0.32), "shoe": "kavelykenka", "hair": "Hair_Buzzed",
+	{"shirt": Color(0.6, 0.55, 0.45), "tuck": true, "pants": Color(0.3, 0.3, 0.32), "shoe": "kavelykenka", "hair": "Hair_Buzzed",
 		"hair_color": Color(0.85, 0.85, 0.85), "beard": true, "height": 1.72, "skin": Color(1.0, 0.9, 0.86),
 		"belly": 0.35, "bulk": -0.5, "shoulders": -0.5},
-	{"shirt": Color(0.4, 0.42, 0.45), "pants": Color(0.25, 0.23, 0.2), "shoe": "kavelykenka", "hair": "Hair_SimpleParted",
+	{"shirt": Color(0.4, 0.42, 0.45), "tuck": true, "pants": Color(0.25, 0.23, 0.2), "shoe": "kavelykenka", "hair": "Hair_SimpleParted",
 		"hair_color": Color(0.75, 0.75, 0.75), "height": 1.7, "skin": Color(1.0, 0.9, 0.86),
 		"belly": 0.15, "bulk": -0.65, "shoulders": -0.6},
-	{"shirt": Color(0.55, 0.35, 0.3), "pants": Color(0.3, 0.3, 0.32), "shoe": "kavelykenka", "hair": "Hair_Buzzed",
+	{"shirt": Color(0.55, 0.35, 0.3), "tuck": true, "pants": Color(0.3, 0.3, 0.32), "shoe": "kavelykenka", "hair": "Hair_Buzzed",
 		"hair_color": Color(0.9, 0.9, 0.9), "beard": true, "height": 1.74, "skin": Color(1.0, 0.9, 0.86),
 		"belly": 0.55, "bulk": -0.4, "shoulders": -0.4},
 ]
@@ -156,7 +156,7 @@ const JEMMARI := {
 }
 ## Taksikuski ja Kajaanin baarin kädenvääntäjä (paperitehtaan duunari).
 const TAXI_DRIVER := {
-	"shirt": Color(0.9, 0.9, 0.88), "pants": Color(0.12, 0.12, 0.14), "shoes": Color(0.08, 0.08, 0.08),
+	"shirt": Color(0.9, 0.9, 0.88), "tuck": true, "pants": Color(0.12, 0.12, 0.14), "shoes": Color(0.08, 0.08, 0.08),
 	"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.6, 0.58, 0.55), "height": 1.76, "belly": 0.5,
 }
 const TERO := {
@@ -236,7 +236,7 @@ const MUMMOT := [
 ]
 ## Seppo (world.gd _build_seppo): lippis, verkkarit, iso vatsa ja tummanruskeat työkengät.
 const SEPPO := {
-	"model": "male", "shirt": Color(0.2, 0.3, 0.5), "pants": Color(0.12, 0.12, 0.14), "shoes": Color(0.3, 0.2, 0.12),
+	"model": "male", "shirt": Color(0.2, 0.3, 0.5), "tuck": true, "pants": Color(0.12, 0.12, 0.14), "shoes": Color(0.3, 0.2, 0.12),
 	"shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.45, 0.4), "height": 1.76,
 	"skin": Color(0.93, 0.74, 0.62), "belly": 0.9, "beard": true,
 }
@@ -248,7 +248,7 @@ const REIJO := {
 }
 ## Pannu-Sulo, metsän pontikankeittäjä: ruutupaita, maastohousut, harmaa parta.
 const SULO := {
-	"shirt": Color(0.55, 0.12, 0.1), "pants": Color(0.25, 0.3, 0.2), "shoes": Color(0.12, 0.1, 0.08),
+	"shirt": Color(0.55, 0.12, 0.1), "tuck": true, "pants": Color(0.25, 0.3, 0.2), "shoes": Color(0.12, 0.1, 0.08),
 	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "hair_color": Color(0.7, 0.7, 0.68), "beard": true, "height": 1.72,
 	"skin": Color(1.0, 0.84, 0.78), "belly": 0.45, "bulk": -0.2, "shoulders": -0.3,
 }

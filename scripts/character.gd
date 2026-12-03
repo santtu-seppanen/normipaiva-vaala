@@ -285,7 +285,11 @@ func _setup_mpfb(look: Dictionary) -> void:
 	body_mi.set_meta("body", true)
 	# Paidan helma (cloth_fit.gd): roikkuu housujen päällä. look.tuck = paita housuissa: vain silloin housut vedetään
 	# paidan helman päälle.
+	# Takki ei mene housuihin: verkkatakki, haalari, avoliivi ja takin helma ohittavat avaimen.
 	var tuck: bool = look.get("tuck", false) and fit_shirt_mi != null and fit_pants_mi != null
+	for jk in ["tracksuit", "ski_suit", "vest_open", "coat_hem"]:
+		if look.has(jk):
+			tuck = false
 	if tuck:
 		ClothFit.pants_over(fit_pants_mi, skeleton, fit_shirt_mi)
 		ClothFit.shirt_tucked(fit_shirt_mi, fit_pants_mi)
