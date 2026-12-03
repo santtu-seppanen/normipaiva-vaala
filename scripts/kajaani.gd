@@ -118,7 +118,7 @@ const BUILDING_LOOKS := {
 	# päädyssä hieman keskeltä länteen päätykolmiollinen sisäänkäyntikuisti.
 	516817389: {"col": Color(0.79, 0.72, 0.6), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "rise": 3.0, "shop": false,
 		"awn": -1, "frame": 1, "sokkeli": 1.2, "win": Vector2(0.75, 1.3), "gap": 0.75, "kuisti": {"katu": "Pohjolankatu", "x": -1.5, "w": 6.2, "d": 1.4, "h": 4.6, "rise": 1.4}},
-	# Kajaanin taidemuseo (poliisitalo, Eino Pitkänen 1934), Linnankatu 14: Kajaani_art_museum_2020-07-16.jpg (2020) ja
+	# Kajaanin taidemuseo (poliisitalo, Eino Pitkänen 1936; kajaani.fi "Poliisilaitoksesta taidemuseoksi"), Linnankatu 14: Kajaani_art_museum_2020-07-16.jpg (2020) ja
 	# Linnankatu_Kajaani_20090116.jpg (2009): valkoinen funkis, kaksi korkeaa kerrosta leveine ikkunoineen, tasakatto.
 	230941730: {"col": Color(0.93, 0.93, 0.91), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 0,
 		"win": Vector2(1.5, 0.9)},
