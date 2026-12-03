@@ -405,6 +405,11 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     (aseman oven vieressä tai laiturilla porukan takana). Baretin voi nostaa E:llä ja antaa takaisin: maine +1
     kerran. Lauantaina klo 11–20 kaksi lomalaista seisoo Mantan Grillin jonossa. Päiväkirjaan tulee sivutehtävä
     "Lomamiehet". Testi `--scene=lomamiehet`.
+  - **Paperitehtaan nimenvaihto** (#53, `raahe_interior.gd set_upm`, `main.gd _raahe_yhtio`): Kajaani Oy liitettiin
+    1989 Yhtyneisiin Paperitehtaisiin, ja YP ja Kymmene yhdistyivät UPM-Kymmeneksi 1.5.1996. Pelissä ei ole vuotta,
+    joten nimi vaihtuu pelin toisella viikolla (päivästä 8 alkaen). Kapteenin Kulmassa paperitehtaan porukan pöydän
+    yllä on yhtiön viiri: ensin KAJAANI OY (sininen), sitten UPM-KYMMENE (vihreä). Porukan puheet seuraavat nimeä
+    (fuusiohuhut ja irtisanomispelot), ja ensimmäisellä käynnillä vaihdon jälkeen Tero kertoo siitä. Testi `--scene=upm`.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-

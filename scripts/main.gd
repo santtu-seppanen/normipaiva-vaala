@@ -4153,6 +4153,7 @@ func _kajaani_baari() -> void:
 	raahe_int.enter()
 	Sfx.play("door", -3.0)
 	_show_message("Kapteenin Kulma, Kirkkokatu. Kellarissa karaoke, iltaisin visa ja Tero odottaa kädenvääntöä.", 4.0)
+	_raahe_yhtio()
 
 
 # --- Linja-autoasema ja bussi Kajaanin ja Vaalan välillä (linja_autoliikenne.gd, linja_autoasema_interior.gd) ---------
@@ -6070,6 +6071,18 @@ func _enter_raahe() -> void:
 	raahe_int.spots.ovi[1] = "[E] Ulos Kirkkokadulle: taksi mökille"
 	raahe_int.enter()
 	_show_message("Kapteenin Kulma, Kirkkokatu 32, Kajaani. Kellarissa karaoke, iltaisin visa ja Tero odottaa kädenvääntöä.", 4.0)
+	_raahe_yhtio()
+
+
+## Paperitehtaan nimi (#53): Kajaani Oy -> UPM-Kymmene (1.5.1996). Pelissä ei ole vuotta, joten nimi vaihtuu
+## pelin toisella viikolla (UPM_PAIVA); ensimmäisellä käynnillä vaihdon jälkeen Tero kertoo siitä.
+const UPM_PAIVA := 8
+func _raahe_yhtio() -> void:
+	var upm := day >= UPM_PAIVA
+	raahe_int.set_upm(upm)
+	if upm and tilat.first("upm_nimenvaihto", 0.2):
+		raahe_int.tero_say("Nyt me ollaan sitten UPM-Kymmeneä. Portilla vaihettiin kyltti, ja tuo viirikin tuossa.")
+		_show_message("Paperitehtaan viiri on vaihtunut: Kajaani Oy on nyt UPM-Kymmene.", 4.0)
 
 
 func _on_raahe_exited() -> void:
@@ -20589,6 +20602,76 @@ func _maybe_screenshot() -> void:
 			print("HAATO state=%s at_mokki=%s" % [state, _at_mokki()])
 			if not saved.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved)
+		"upm":
+			# Paperitehtaan nimenvaihto (#53): päivä 1 Kajaani Oy, päivä 8 UPM-Kymmene, Teron kertomus kerran,
+			# repliikit nimen mukaan ja tallennus; kuvat viiristä.
+			var saved_upm := FileAccess.get_file_as_bytes(SAVE_PATH)
+			var viat := 0
+			var cam := Camera3D.new()
+			cam.fov = 50.0
+			var kuva := func(suffix: String, from: Vector3, to: Vector3) -> void:
+				if cam.get_parent() == null:
+					raahe_int.add_child(cam)
+				cam.position = from
+				cam.look_at(raahe_int.to_global(to))
+				cam.make_current()
+				for k in 4:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix + ".png"))
+			day = 1
+			state = "cutscene"
+			_enter_raahe()
+			await get_tree().create_timer(0.6).timeout
+			if raahe_int.upm:
+				viat += 1
+				print("UPM VIKA: päivänä 1 jo UPM")
+			for k in 40:
+				var l: String = raahe_int.ruukki_line()
+				if l in raahe_int.RUUKKI_UPM:
+					viat += 1
+					print("UPM VIKA: UPM-repliikki ennen vaihtoa: " + l)
+					break
+			raahe_int.walker.position = Vector3(3.6, 0, 2.6)
+			await kuva.call("_01_kajaani_oy", Vector3(2.2, 2.5, 4.0), Vector3(6.2, 0.9, 0.0))
+			await kuva.call("_02_viiri_kajaani", Vector3(6.2, 1.8, 0.7), Vector3(9.0, 1.95, 0.7))
+			await kuva.call("_03_kapteeni", Vector3(-6.7, 1.45, 1.75), Vector3(-7.7, 1.2, 1.4))
+			raahe_int.leave()
+			await get_tree().create_timer(0.3).timeout
+			day = UPM_PAIVA
+			state = "cutscene"
+			_enter_raahe()
+			await get_tree().create_timer(0.3).timeout
+			var tb: Label3D = raahe_int._bubbles[raahe_int._tero]
+			if not raahe_int.upm:
+				viat += 1
+				print("UPM VIKA: päivänä %d ei UPM" % day)
+			if not "UPM-Kymmeneä" in tb.text:
+				viat += 1
+				print("UPM VIKA: Tero ei kertonut vaihdosta ('%s')" % tb.text)
+			print("UPM viesti '%s'" % _msg.text)
+			await kuva.call("_04_upm", Vector3(2.2, 2.5, 4.0), Vector3(6.2, 0.9, 0.0))
+			await kuva.call("_05_viiri_upm", Vector3(6.2, 1.8, 0.7), Vector3(9.0, 1.95, 0.7))
+			for k in 40:
+				var l2: String = raahe_int.ruukki_line()
+				if l2 in raahe_int.RUUKKI_KAJAANI:
+					viat += 1
+					print("UPM VIKA: Kajaani Oy -repliikki vaihdon jälkeen: " + l2)
+					break
+			raahe_int.leave()
+			await get_tree().create_timer(0.3).timeout
+			tb.text = ""
+			state = "cutscene"
+			_enter_raahe()
+			await get_tree().create_timer(0.3).timeout
+			if "UPM-Kymmeneä" in tb.text:
+				viat += 1
+				print("UPM VIKA: Tero kertoi vaihdosta toiseen kertaan")
+			print("UPM valmis, vikoja %d" % viat)
+			if not saved_upm.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_upm)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
 		"omatjuomat":
 			# Omat juomat Raahen baarissa: T-valikosta kaljaa, kunnes baarimikko varoittaa ja heittää ulos.
 			state = "cutscene"
