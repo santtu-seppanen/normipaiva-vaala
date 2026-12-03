@@ -59,6 +59,12 @@ godot --path . -- --shot=/polku/kuva.png --scene=<nimi> [--nohud]
 ```
 
 Kuvia ottavat testit tarvitsevat näytön (tai Xvfb:n); pelkkää logiikkaa voi ajaa `--headless`.
+`--scene=kino`: Kino Kalevala (#59): ovi kiinni klo 17, sali, lippupöytä, projektori, istujat sivulta (`Asento.solids`
+kaikille istujille ja pelaajalle), paikka ilman lippua ei käy, lippu, esitys, katko, projektorille, liimaus (ohilyönti,
+vasen ja oikea pää, teippi, puristus, valmis), jatkuu (taputus, maine kerran), loppu (kello +100 min), sitten
+epäonnistunut ilta (hyvitys) ja ulos. Kuvat `_ovi`, `_aula`, `_sali`, `_lippupoyta`, `_projektori`, `_istujat_sivu`,
+`_kassa_keskustelu`, `_esitys`, `_pelaaja_istuu`, `_katko`, `_projektorilla`, `_liimaus_*`, `_jatkuu`, `_loppu`.
+
 `--scene=kirjasto`: Kajaanin pääkirjasto (#58): ovi kiinni klo 21, aula, kirja hyllystä, pääte, laina tiskillä (reppuun,
 hyllyyn aukko), kuusi lukua repusta (`kirja_luettu`), palautus, lainaamaton kirja jää sisälle ulos lähtiessä. Testi
 nollaa lainan tilan alussa (tallennus voi olla edellisestä ajosta). Viestit tarkistetaan lokista (`--nohud` piilottaa ne

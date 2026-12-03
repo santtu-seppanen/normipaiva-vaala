@@ -265,7 +265,8 @@ const BUILDING_LOOKS := {
 ## Julkisivun kyltit (OSM-tunniste -> lista): {"text", "bg", "fg", "style": "lauta" (oven tai näyteikkunoiden yllä),
 ## "pysty" (seinästä ulkoneva pystykyltti) tai "katto" (iso kyltti räystäällä), "katu": seinä, jonka edessä on tämä
 ## katu (muuten oven seinä), "x": siirto seinän suunnassa (m), "y": korkeus talon alareunasta (m), "maasta": true = "y"
-## mitataan kyltin kohdan maanpinnasta (rinnetalo, jonka alareuna on katua alempana), "koko", "font"}.
+## mitataan kyltin kohdan maanpinnasta (rinnetalo, jonka alareuna on katua alempana), "koko", "font", "spot" ja
+## "spot_text": E-paikka (spots) kyltin alle 2 m seinästä}.
 const FACADE_SIGNS := {
 	# Kaupungintalo: punainen sisäänkäyntikatos, jonka otsassa valkoiset kirjaimet KAUPUNGINTALO (KajaaniTownHall.jpg 2011,
 	# City_Hall_Pohjolankatu_13_Kajaani_20210623.jpg 2021).
@@ -296,7 +297,8 @@ const FACADE_SIGNS := {
 	# Pääkirjasto, jonka salissa toimi Kino Kalevala 1986–1998.
 	121529266: [
 		{"text": "KAJAANIN KAUPUNGINKIRJASTO", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.15, 0.15, 0.18), "y": 2.8, "maasta": true, "koko": 0.6, "font": 100},
-		{"text": "KINO KALEVALA", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "x": 6.5, "y": 2.8, "maasta": true, "koko": 0.5, "font": 100},
+		{"text": "KINO KALEVALA", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "x": 6.5, "y": 2.8, "maasta": true, "koko": 0.5, "font": 100,
+			"spot": "kino", "spot_text": "[E] Kino Kalevala: elokuvakerhon ilta (18–23)"},
 	],
 	# Kansanpirtti on rinteessä: kyltti maanpinnasta (talon alareunasta mitattuna se jäi maan alle).
 	670307938: [{"text": "KINO SISU", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "y": 2.9, "maasta": true, "koko": 0.6,
@@ -2451,6 +2453,15 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 	# Siirto seinän sisään (ennen kyltti saattoi jäädä lyhyen seinän ohi ilmaan).
 	var shift := clampf(float(spec.get("x", 0.0)), -maxf(span / 2.0 - 1.5, 0.0), maxf(span / 2.0 - 1.5, 0.0)) if spec.has("katu") else float(spec.get("x", 0.0))
 	m += along * shift + out * float(spec.get("ulos", 0.0))  # "ulos": kuistin friisiin
+	if spec.has("spot"):  # E-paikka kyltin alle kadulle (esim. Kino Kalevalan lippuluukku, main.gd _on_kajaani_acted)
+		var sq := m + out * 2.0
+		spots[spec.spot] = [Vector3(sq.x, h(sq.x, sq.y), sq.y), spec.get("spot_text", ""), 2.6]
+		set_meta("spot_out_" + str(spec.spot), Vector3(out.x, 0, out.y))  # testikuvat: seinästä ulos
+		# Ovi kyltin alle (lasiovi tummissa puitteissa), jos talossa ei ole siinä omaa ovea.
+		var dy := h(m.x, m.y)
+		var dyaw := rad_to_deg(atan2(out.x, out.y))
+		B.mesh(self, B.boxm(Vector3(1.3, 2.25, 0.08)), Vector3(m.x, dy + 1.125, m.y) + Vector3(out.x, 0, out.y) * 0.05, Color(0.18, 0.17, 0.16), Vector3(0, dyaw, 0))
+		B.mesh(self, B.boxm(Vector3(1.0, 1.9, 0.09)), Vector3(m.x, dy + 1.1, m.y) + Vector3(out.x, 0, out.y) * 0.05, Color(0.2, 0.26, 0.3), Vector3(0, dyaw, 0))
 	var yaw := atan2(out.x, out.y)
 	var reuna: Color = spec.get("reuna", Color.WHITE)  # reunus; seinän värinen = kirjaimet suoraan friisissä
 	match str(spec.get("style", "lauta")):
