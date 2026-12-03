@@ -78,6 +78,17 @@ ja huti (häntänauha, filmi loppuu) = ei onnistu. Toinen kerta laatuelokuvan li
 vaihdolla (maine +1, lipun hyvitys), sitten ulos. Kuvat `_ovi`, `_aula`, `_sali`, `_kangas`, `_parvi`, `_luukku`,
 `_kahvio`, `_pariskunta*`, `_istujat_*`, `_kassa_keskustelu`, `_esitys*`, `_koppi_*`, `_ulos`.
 
+`--scene=hyvastit` (`rikos/hyvastit.gd testi`): asemalaiturin hyvästit (#56). Tarkistaa:
+- paikan: laiturin pinnalla ja yli 11,6 m junaan nousun kohdasta, jottei laiturin E peitä puhetta;
+- aikaikkunan: sunnuntaina klo 17 ei, maanantaina ei, junan lähdön jälkeen ei, sunnuntaina klo 19 kyllä;
+- läpimenot (`Asento.solids`);
+- puheen: reppu ja hyvästit estetty ennen hakua, reppu ja kahvit aseman ovelta (rahat ja reppu);
+- kolme hyvästivalintaa, juna, Tiina kyytiin, Jussin vilkutus, maine +2, legenda ja paluu vain kerran;
+- tallennuksen.
+
+Kuvat `_01_laituri`, `_02_pari`, `_03_pelikamera`, `_04_tervehdys`, `_05_reppu_unohtui`, `_06_asemanbaari`, `_07_juttu`,
+`_08_reppu_ja_kahvit`, `_09_sanat`, `_10_vilkutus`, `_11_juna_pelikamera`, `_12_jussi_jaa`.
+
 `--scene=kirjasto`: Kajaanin pääkirjasto (#58): ovi kiinni klo 21, aula, kirja hyllystä, pääte, laina tiskillä (reppuun,
 hyllyyn aukko), kuusi lukua repusta (`kirja_luettu`), palautus, lainaamaton kirja jää sisälle ulos lähtiessä. Testi
 nollaa lainan tilan alussa (tallennus voi olla edellisestä ajosta). Viestit tarkistetaan lokista (`--nohud` piilottaa ne

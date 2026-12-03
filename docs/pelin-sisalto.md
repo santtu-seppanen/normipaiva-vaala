@@ -377,6 +377,15 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     ("sisu_kelanvaihto") ja lipun hinta takaisin. Takarivin vanha pariskunta kertoo tansseista 50-luvulla
     (kerrotaan-muodossa: Olavi Virta ja Rautavaara), ja päiväkirjaan tulee sivutehtävä "Kansanpirtin lattia"
     (`quests.gd`). Salin ulkoasu, lippuhinta ja esitysajat ovat arvioita (V-119). Testi `--scene=kino_sisu`.
+  - **Asemalaiturin hyvästit** (#56, `rikos/hyvastit.gd`, osa kuten pilluralli): Kajaanista muutettiin 90-luvun
+    puolivälistä lähtien paljon Ouluun ja Helsinkiin (lukuja ei esitetä). Sunnuntai-iltana klo 18.30 alkaen asema-
+    laiturilla, 13 m junaan nousun kohdasta, Tiina odottaa Oulun junaa (lähtee 20.35) matkalaukun kanssa, ja Jussi
+    saattaa (keksityt hahmot). Hiljainen tarina, ei vitsejä. "Onko kaikki mukana?": reppu jäi Asemanbaariin, ja sen
+    saa aseman ovelta (E). Samasta baarista saa kaksi kahvia (2,40 €, vapaaehtoinen). Kun reppu on tuotu, valitaan
+    yksi kolmesta tavasta sanoa hyvästit (soittakaa joka sunnuntai, juna kulkee kumpaankin suuntaan, hiljaisuus). Kaikki
+    päättyvät samoin: juna tulee laiturille, Tiina nousee kyytiin, ja Jussi vilkuttaa. Molemmat lupaavat soittaa.
+    Legendaarinen hetki "Asemalaiturin hyvästit" (`endings.gd`), maine +2 kerran, ei rahaa. Päiväkirjaan tulee
+    sivutehtävä samalla nimellä. Hetken jälkeen paria ei enää ole laiturilla. Testi `--scene=hyvastit`.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-
