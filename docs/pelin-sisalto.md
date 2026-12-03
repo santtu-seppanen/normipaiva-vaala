@@ -345,6 +345,17 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     yleisö taputtaa, mielihyvä + ja kerran maine +1 ("kino_liimaus"). Yli neljä hukkayritystä: ilta peruttu ja lippu
     hyvitetään. Esitys vie kellosta 100 min. Salin ulkoasu, lippuhinta ja esitysajat ovat arvioita (V-118). Testi
     `--scene=kino`.
+  - **Kajaanin taidemuseo** (#57, `taidemuseo_interior.gd`, `taulu_game.gd`, `main.gd` tila `in_museo`): Linnankatu
+    14, entinen poliisitalo (Eino Pitkänen 1936). Taidehalliksi se saneerattiin 1985, ja taidemuseona se avattiin
+    huhtikuussa 1993: uudisrakennuksesta luovuttiin laman vuoksi, ja yksi putkahuone säilytettiin (kajaani.fi,
+    docomomo.fi). Ovi KAJAANIN TAIDEMUSEO -kyltin alla, auki 11–18. Ensimmäinen käynti tekee pelaajasta
+    "ensimmäisen vieraan" avajaisviikolla. Avajaiskahvit saa kerran, ja salissa on keksittyjä tauluja (maisema,
+    abstrakti, talvi ja kaupunki), museopenkki ja vieraita. **Museonjohtaja** kertoo lamasta ja poliisitalosta ja
+    pyytää apua taulujen ripustukseen. **Taulujen suoristus** pelataan 3D:nä pääseinällä: taulu heiluu naulassa ja
+    kehyksellä on vesivaaka. A/D liu'uttaa narua, E lukitsee, kun kupla on merkkien välissä ja taulu on asettunut.
+    Kolme taulua ja kolme yritystä kullekin. Onnistuminen: mielihyvä +, kerran maine +1 ("museo_taulut"), ja taulut
+    jäävät suoriksi. **Putkahuone**: pelaaja voi istua putkan penkillä, ja ovi pysyy auki. Ulkoasu ja aukiolo ovat
+    arvioita (V-120). Testi `--scene=taidemuseo`.
   - **Kino Sisu** (#60, `kino_sisu_interior.gd`, `kino_kelanvaihto_game.gd`, `main.gd` tila `in_sisu`): Kainuun
     Kansanpirtin sali, talkoilla 1952–1956 rakennettu tanssitalo, jossa toimi elokuvateatteri noin 1981–2003. Ovi KINO
     SISU -kyltin alla, auki illalla 18–23. Sisällä vanha tanssilattia, paneloidut seinät, lava ja esiripun edessä

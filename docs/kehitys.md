@@ -65,6 +65,11 @@ vasen ja oikea pää, teippi, puristus, valmis), jatkuu (taputus, maine kerran),
 epäonnistunut ilta (hyvitys) ja ulos. Kuvat `_ovi`, `_aula`, `_sali`, `_lippupoyta`, `_projektori`, `_istujat_sivu`,
 `_kassa_keskustelu`, `_esitys`, `_pelaaja_istuu`, `_katko`, `_projektorilla`, `_liimaus_*`, `_jatkuu`, `_loppu`.
 
+`--scene=taidemuseo`: Kajaanin taidemuseo (#57): ovi kiinni klo 10, ensimmäinen vieras, sali, pääseinä, aula, kahvit
+(kerran), putkassa istuminen (`Asento.solids`), johtajan keskustelu ja taulujen ripustus (vino, heiluu, suora,
+epäonnistunut kierros ilman mainetta, onnistunut kierros: maine +1 ja taulut suoriksi), sitten ulos. Kuvat `_ovi`,
+`_aula*`, `_sali`, `_paaseina*`, `_kahvipoyta`, `_putka*`, `_sivuseina`, `_johtaja_keskustelu`, `_taulu_*`.
+
 `--scene=kino_sisu`: Kino Sisu (#60): ovi kiinni klo 17, sali, kangas, parvi ja koppi, luukku, kahvio, pariskunta,
 istujat sivulta ja ylhäältä (`Asento.solids` istujille, pariskunnalle ja pelaajalle), paikka ilman lippua ja koppi
 ilman lupaa eivät käy, kahvi, lippu toimintaleffaan, esitys katsojana (kelan vaihto, loppu, kello +110 min),

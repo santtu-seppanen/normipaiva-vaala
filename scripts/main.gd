@@ -189,6 +189,10 @@ const KINO_LINES := ["Kerholainen: \"Ratto lopetti 86, sitten kerho muutti tänn
 	"Kerholainen: \"Kangas on vähän liian pieni ja tuolit on kirjaston. Mutta filmi on oikeaa filmiä.\"",
 	"Kerholainen: \"Jäsenmäärä romahti muuton jälkeen. Joka uusi katsoja on kultaa.\"",
 	"Kerholainen: \"Projektori on vanha. Jos filmi katkeaa, liimataan ja jatketaan.\""]
+const MUSEO_LINES := ["Museonjohtaja: \"Uutta museota ei saatu, lama vei rahat. Vanhassa poliisitalossa ollaan, ja hyvä niin.\"",
+	"Museonjohtaja: \"Pitkäsen funkistalo, kaupungin ensimmäinen. Ikkunat on kauniit, valoa riittää tauluille.\"",
+	"Museonjohtaja: \"Putkahuone säilytettiin. Sinne saa mennä istumaan, ovi on auki.\"",
+	"Museonjohtaja: \"Avajaisiin tuli enemmän väkeä kuin uskalsin toivoa. Taide kiinnostaa, vaikka on lama.\""]
 const SISU_LINES := ["Isäntä: \"Tää on Kajaanin viimeinen oikea elokuvateatteri. Kalevala on kerhon, Sisu on oikea kino.\"",
 	"Isäntä: \"Kaks konetta, kelat vaihdetaan käsin. Ympyrä yläkulmassa kertoo, milloin.\"",
 	"Isäntä: \"Mää tilaan mieluummin jotain eurooppalaista. Mutta ne paukuttelut maksaa laskut.\"",
@@ -378,11 +382,12 @@ const OPEN_HOURS := {
 	"kauppa30": Vector2(9 * 60, 21 * 60),  # Kauppakatu 30:n ruokakauppa Raatihuoneentorin laidalla (pilluralli, #16)
 	"kirjasto": Vector2(10 * 60, 20 * 60),  # Kajaanin pääkirjasto 10–20 (arvio: 90-luvun aukioloaikoja ei löytynyt)
 	"kino": Vector2(18 * 60, 23 * 60),  # Kino Kalevala, elokuvakerhon ilta (arvio: esitysiltojen ajat eivät selvinneet)
-	"kino_sisu": Vector2(18 * 60, 23 * 60),  # Kino Sisu, iltanäytös (arvio: 90-luvun näytösajat eivät selvinneet)
+	"kino_sisu": Vector2(18 * 60, 23 * 60),
+	"taidemuseo": Vector2(11 * 60, 18 * 60),  # Kajaanin taidemuseo (arvio: 90-luvun aukioloajat eivät selvinneet)  # Kino Sisu, iltanäytös (arvio: 90-luvun näytösajat eivät selvinneet)
 }
 const OPEN_NAMES := {"kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "raahe": "Kapteenin Kulma", "lava": "Lavatanssit", "apteekki": "Apteekki", "urheilutalo": "Urheilutalon disko",
 	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa",
-	"kirjasto": "Pääkirjasto", "kino": "Kino Kalevala", "kino_sisu": "Kino Sisu"}
+	"kirjasto": "Pääkirjasto", "kino": "Kino Kalevala", "kino_sisu": "Kino Sisu", "taidemuseo": "Taidemuseo"}
 const CLOSE_GRACE := 15.0
 var _closing_at := -1.0  # sulkemisvaroituksen kellonaika (sisällä), -1 = ei varoitettu
 var _closing_nag := 0.0
@@ -616,6 +621,7 @@ const TALKERS := {
 	"kirjastonhoitaja": ["Kirjastonhoitaja", Color(0.85, 0.7, 0.95)],
 	"kerholainen": ["Elokuvakerholainen", Color(0.98, 0.85, 0.3)],
 	"isanta": ["Kino Sisun isäntä", Color(0.98, 0.8, 0.45)],
+	"museonjohtaja": ["Museonjohtaja", Color(0.8, 0.9, 1.0)],
 	"pariskunta": ["Pariskunta takarivissä", Color(0.85, 0.85, 0.95)],
 	"nuoret": ["Porukka aidan takana", Color(0.6, 0.9, 1.0)],
 	"mopopojat": ["Mopopojat", Color(1.0, 0.85, 0.3)],
@@ -664,6 +670,8 @@ const TALK_HELLO := {
 		"Moi. Kerho kiittää, kun tulit. Jäseniä on vähän, katsojia vielä vähemmän."],
 	"isanta": ["Iltaa, iltaa! Tänään kaks vaihtoehtoa: oikeaa elokuvaa tai sitä amerikkalaista paukuttelua.",
 		"Tervetuloa Kino Sisuun. Ennen täällä tanssittiin, nyt katotaan elokuvia.", "No moi. Lippu vai pelkkä kahvi?"],
+	"museonjohtaja": ["Tervetuloa Kajaanin taidemuseoon! Avajaisviikko, kahvit on pöydässä.",
+		"Päivää. Katsokaa rauhassa, kahvi on ilmaista ja taide melkein.", "Hei! Ette kai ole poliisista? Tää oli ennen poliisitalo."],
 	"pariskunta": ["No hei. Istu vaan, täällä takana on hyvä kattoa.", "Iltaa. Me käydään täällä joka viikko, aina samoilla paikoilla.",
 		"Kas, nuori ihminen elokuvissa. Se on harvinaista nykyään."],
 	"kirjastonhoitaja": ["Päivää. Kirjastokortti mukana?", "Hei. Palautukset tähän, lainat samaan tiskiin.", "Ssh. Niin, miten voin auttaa?"],
@@ -1007,7 +1015,7 @@ func _loading_hide() -> void:
 
 
 func _process(delta: float) -> void:
-	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu"]
+	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo"]
 	_urheilutalo_yard_tick()
 	var at_mokki := _at_mokki()
 	_clock_fast_keys()
@@ -1069,6 +1077,12 @@ func _process(delta: float) -> void:
 			if sisu_int != null and sisu_int.show_phase == "" and _sisu_game == null:
 				_closing_logic("kino_sisu", "Isäntä: \"Ovet kiinni. Kiitos illasta, ja tervetuloa uudestaan!\"",
 					func() -> void: _on_sisu_exited(""))
+		"in_museo":
+			if not _item_menu.is_open() and museo_int != null:
+				_hint.text = museo_int.hint
+			if museo_int != null and _museo_game == null and not museo_int.busy:
+				_closing_logic("taidemuseo", "Museonjohtaja: \"Suljetaan kuudelta. Tervetuloa uudestaan!\"",
+					func() -> void: _on_museo_exited(""))
 		"in_kirjasto":
 			if not _item_menu.is_open() and kirjasto_int != null:
 				_hint.text = kirjasto_int.hint
@@ -2348,6 +2362,8 @@ func _active_walker() -> CharacterBody3D:
 			return kino_int.walker
 		"in_sisu":
 			return sisu_int.walker
+		"in_museo":
+			return museo_int.walker
 		"in_mokki":
 			return mokki_int.walker
 	return player
@@ -2355,7 +2371,7 @@ func _active_walker() -> CharacterBody3D:
 
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
 func _indoor_eat() -> void:
-	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu"] or _item_menu.is_open() \
+	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo"] or _item_menu.is_open() \
 			or _talk_box.is_open():
 		return
 	if Input.is_action_just_pressed("eat") and _active_walker().controls_enabled:
@@ -2440,7 +2456,7 @@ func _own_drink_in_bar() -> void:
 ## toimia hyllyllä. Suljettaessa vielä saman ruudun yli (_enter_frame).
 func _interior_busy(on: bool) -> void:
 	var it: Node = {"in_mokki": mokki_int, "in_shop": interior,
-		"in_raahe": raahe_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int, "in_kirjasto": kirjasto_int, "in_kino": kino_int, "in_sisu": sisu_int}.get(state)
+		"in_raahe": raahe_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int, "in_kirjasto": kirjasto_int, "in_kino": kino_int, "in_sisu": sisu_int, "in_museo": museo_int}.get(state)
 	if it == null:
 		return
 	it.busy = on
@@ -3404,6 +3420,11 @@ func _on_kajaani_acted(kind: String) -> void:
 				_show_message(closed_text("kino") + " Lippuluukulla elokuvakerhon juliste.", 3.5)
 				return
 			_enter_kino()
+		"taidemuseo":
+			if not is_open("taidemuseo"):
+				_show_message(closed_text("taidemuseo") + " Ovessa avajaisjuliste.", 3.5)
+				return
+			_enter_museo()
 		"kino_sisu":
 			if not is_open("kino_sisu"):
 				_show_message(closed_text("kino_sisu") + " Ikkunassa illan elokuvien julisteet.", 3.5)
@@ -3691,6 +3712,108 @@ func _sisu_kelanvaihto_result(ok: bool, r: Dictionary) -> void:
 	mielihyva += 1.0
 	_show_message("Elokuva saatiin loppuun, mutta kankaalla näkyi välähdyksiä (hutia %d, virheitä %d). Isäntä: \"Ei se mitään, ensimmäinen kerta.\"" %
 		[r.misses, r.errors], 4.5)
+
+
+# --- Kajaanin taidemuseo (#57) -----------------------------------------------------------------------------------
+## Linnankatu 14, entinen poliisitalo (taidemuseo_interior.gd, tila "in_museo", ovi KAJAANIN TAIDEMUSEO -kyltin alla,
+## auki 11–18). Avajaisviikko: ensimmäinen käynti = "ensimmäinen vieras", avajaiskahvit kerran ilmaiseksi, museonjohtaja
+## pyytää apua taulujen ripustukseen (taulu_game.gd: kolme taulua suoraan). Onnistuminen: mielihyvä +, kerran maine +1
+## ("museo_taulut"), taulut jäävät suoriksi. Säilytetty putkahuone: pelaaja voi istua putkassa.
+const MuseoInterior := preload("res://scripts/taidemuseo_interior.gd")
+const MuseoGame := preload("res://scripts/taulu_game.gd")
+const MUSEO_INT_POS := Vector3(-28000, 0, 24000)
+var museo_int: Node3D
+var _museo_game: CanvasLayer
+
+
+func _ensure_museo_int() -> void:
+	if museo_int != null:
+		return
+	museo_int = MuseoInterior.new()
+	museo_int.position = MUSEO_INT_POS
+	add_child(museo_int)
+	museo_int.exited.connect(_on_museo_exited)
+	museo_int.acted.connect(_on_museo_acted)
+
+
+func _enter_museo() -> void:
+	_ensure_museo_int()
+	kajaani.leave()
+	state = "in_museo"
+	Sfx.play("door", -3.0)
+	museo_int.straight = "museo_taulut" in tilat.firsts
+	museo_int.enter()
+	if tilat.first("museo_eka", 0.3):
+		museo_int.say(museo_int.director, "Ensimmäinen vieras! Tervetuloa!", 3.5)
+		_show_message("Museonjohtaja ryntää tiskin takaa: \"Olette ensimmäinen vieras avajaisviikolla! Kahvit on pöydässä.\"", 4.5)
+	else:
+		_show_message("Kajaanin taidemuseo, vanha poliisitalo. Avajaisviikon kahvit pyöreällä pöydällä.", 3.5)
+
+
+func _on_museo_exited(_where: String) -> void:
+	if _museo_game != null:
+		return
+	museo_int.leave()
+	Sfx.play("door_close", -3.0)
+	state = "in_kajaani"
+	_hud.visible = true
+	var sp: Array = kajaani.spots.get("taidemuseo", [kajaani.platform_board, "", 0.0])
+	kajaani.enter_at(sp[0], 0.0)
+	kajaani.block_interact()
+
+
+func _on_museo_acted(kind: String) -> void:
+	museo_int.block_interact()
+	match kind:
+		"johtaja":
+			_talk_open("museonjohtaja", museo_int.director)
+		"kahvi":
+			if tilat.first("museo_kahvi", 0.1):
+				mielihyva += 1.0
+				_show_message("Avajaiskahvit: kuppi kahvia ja pullaa. Johtaja kaataa itse ja kysyy, mikä taulu on paras.", 3.5)
+			else:
+				_show_message("Kahvit on jo juotu. Pullaa jäi vielä, mutta ne on muille vieraille.", 3.0)
+		"putka":
+			tilat.first("museo_putka", 0.2)
+			museo_int.sit_in_cell()
+			_show_message("Putkahuoneen penkki on kova kuin ennenkin. Tällä kertaa ovi on auki, ja kukaan ei kysy puhalluskoetta.", 4.5)
+		"taulut":
+			var names: Array = museo_int.WORKS.slice(0, 3).map(func(w: Array) -> String: return "\"%s\"" % w[0])
+			var tilt := "" if museo_int.straight else " Kaikki kolme roikkuu vinossa."
+			_show_message("Pääseinällä %s.%s" % [", ".join(names), tilt], 3.5)
+
+
+func _start_museo_taulut() -> void:
+	if _museo_game != null or "museo_taulut" in tilat.firsts:
+		return
+	_hud.visible = false
+	var g := MuseoGame.new()
+	g.museo = museo_int
+	g.drunk = _hand_shake()
+	g.finished.connect(_museo_taulut_result)
+	add_child(g)
+	_museo_game = g
+
+
+func _museo_taulut_result(ok: bool, r: Dictionary) -> void:
+	_museo_game = null
+	museo_int.end_painting()
+	_hud.visible = true
+	if r.get("quit", false):
+		museo_int.set_straight(false)
+		_show_message("Museonjohtaja: \"No, palataan asiaan. Taulut odottaa.\"", 3.0)
+		return
+	if ok:
+		mielihyva += 3.0
+		if tilat.first("museo_taulut", 0.4):
+			maine += 1.0
+		museo_int.set_straight(true)
+		Sfx.play("win_small", -2.0)
+		_show_message("Taulut suorassa (yrityksiä %d). Museonjohtaja: \"Kiitos! Ilman sinua avajaisvieraat olisi kallistanut päätään.\"" % r.tries, 4.5)
+		return
+	museo_int.set_straight(false)
+	mielihyva += 0.5
+	_show_message("Vinoon jäi (%d/3). Museonjohtaja: \"Kokeillaan myöhemmin uudestaan, kun käsi on vakaampi.\"" % r.failed, 4.0)
 
 
 # --- Kajaanin pääkirjasto (#58) ----------------------------------------------------------------------------------
@@ -6311,6 +6434,8 @@ func _talk_end() -> void:
 			kino_int.block_interact()
 		elif state == "in_sisu":
 			sisu_int.block_interact()
+		elif state == "in_museo":
+			museo_int.block_interact()
 		elif state == "in_kajaani":
 			kajaani.block_interact()
 	if _talk_who == "poliisi" and _ratsia_stage in ["puhallus", "tulos"]:
@@ -6518,6 +6643,11 @@ func _talk_options(who := "") -> Array:
 			o.append(_opt("lippu", "Lippu iltanäytökseen (%s €)" % _eur(KINO_PRICE), money >= KINO_PRICE and not has,
 				"lippu on jo taskussa: istu käytävän viereen" if has else "rahat ei riitä", true))
 			o.append(_opt("ohjelma", "Mitä tänään näytetään?"))
+		"museonjohtaja":
+			var done: bool = "museo_taulut" in tilat.firsts
+			o.append(_opt("apua", "Tarvitsetteko apua?", not done, "taulut on jo suorassa", true))
+			o.append(_opt("lama", "Miksi museo on vanhassa poliisitalossa?"))
+			o.append(_opt("putka", "Onko tässä talossa vielä putka?"))
 		"isanta":
 			var has := _sisu_lippu_day == day
 			for kind: String in ["laatu", "toiminta"]:
@@ -6740,6 +6870,19 @@ func _talk_choose(id: String) -> void:
 					var f: Array = kino_int.film_today(day)
 					_talk_box.reply("Tänään \"%s\": %s. Kerhon oma valinta." % [f[0], f[1]], _talk_options(), "")
 			return
+		"museonjohtaja":
+			match id:
+				"apua":
+					_talk_box.close()
+					_start_museo_taulut.call_deferred()
+				"lama":
+					_talk_box.reply("Talo valmistui poliisilaitokseksi 1936, Eino Pitkäsen piirtämänä. Taidehalliksi se remontoitiin 1985, " +
+						"ja uutta museotaloa suunniteltiin. Sitten tuli lama, ja rahat loppui. Nyt huhtikuussa avattiin museo tänne vanhaan " +
+						"poliisitaloon. Ei se huono ole: funkistalossa on valoa.", _talk_options(), "")
+				"putka":
+					_talk_box.reply("On! Yksi putkahuone jätettiin muistoksi, kalterit ja penkki. Saa käydä istumassa. Ovi pysyy auki, lupaan sen.",
+						_talk_options(), "Putkahuone on salin perällä oikealla.")
+			return
 		"isanta":
 			match id:
 				"lippu_laatu", "lippu_toiminta":
@@ -6917,6 +7060,8 @@ func _talk_chat_line() -> String:
 			return KINO_LINES.pick_random()
 		"isanta":
 			return SISU_LINES.pick_random()
+		"museonjohtaja":
+			return MUSEO_LINES.pick_random()
 		"pariskunta":
 			return PARISKUNTA_LINES.pick_random()
 	return "No mitäpä tässä. Ihan normipäivä."  # varalla, ettei kysymys jää ilman vastausta
@@ -12314,7 +12459,7 @@ var _hint_shown := ""
 ## Näppäimet asetuksista.
 func _help_text() -> String:
 	if cutscene.busy or not state in ["ulkona", "in_shop", "in_mokki", "in_raahe",
-			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu"]:
+			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo"]:
 		return ""  # minipeleillä ja välianimaatioilla omat ohjeensa
 	var k := func(action: String, what: String) -> String:
 		return "[%s] %s" % [Settings.action_key(action), what]
@@ -12674,7 +12819,7 @@ func _update_hud() -> void:
 	_clock_hud.juhannus = _juhannus()
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
-	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "lava", "mopokisa", "rakaleima", "cutscene"])
+	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "lava", "mopokisa", "rakaleima", "cutscene"])
 	_minimap.vaala_on = (_in_vaala or _at_mokki()) and mopo_trip != null and state != "in_kajaani"  # mökki on osa Vaalan maailmaa: sama tutka
 	_minimap.city = kajaani if state == "in_kajaani" else null
 	_paper.city = _minimap.city
@@ -12703,7 +12848,7 @@ func _update_hud() -> void:
 
 	var nb: CharacterBody3D = interior.neighbor
 	_sus_box.visible = state == "in_shop" and nb != null
-	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu"]
+	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo"]
 	_stat_bars.offset_top = 90 if _sus_box.visible else 36
 	if _sus_box.visible:
 		_sus_bar.value = nb.suspicion
@@ -13005,7 +13150,7 @@ func _coffee() -> void:
 	_night_coffee += 1
 
 
-const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu"]
+const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo"]
 
 
 func _night_tick(delta: float) -> void:
@@ -21356,6 +21501,202 @@ func _maybe_screenshot() -> void:
 				print("TESTI VIKA junalippu jäi voimaan yön yli")
 			print("KJ valmis")
 			get_tree().quit()
+		"taidemuseo":
+			# Kajaanin taidemuseo (#57, docs/pelin-sisalto.md "Kajaani"): ovi kiinni klo 10, sali, taulut, putka,
+			# ensimmäinen vieras, kahvi, putkassa istuminen (Asento.solids), johtaja ja taulujen ripustus (ohi, heiluu,
+			# suora, epäonnistunut ja onnistunut kierros: maine kerran), sitten ulos.
+			var Asento = load("res://tools/testit/asento.gd")
+			var shot := func(suffix: String) -> void:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+			var wait := func(n: int) -> void:
+				for i in n:
+					await get_tree().process_frame
+			var tw := 0
+			while (cutscene.busy or state != "ulkona") and tw < 600:
+				await get_tree().process_frame
+				tw += 1
+			for k in ["museo_taulut", "museo_eka", "museo_kahvi", "museo_putka"]:
+				tilat.firsts.erase(k)
+			clock_min = 10.0 * 60.0
+			_ensure_kajaani()
+			kajaani.ensure_built()
+			_enter_kajaani()
+			await wait.call(30)
+			if not kajaani.spots.has("taidemuseo"):
+				print("TESTI VIKA Kajaanin kartalla ei ole taidemuseon ovea")
+				get_tree().quit()
+				return
+			var door: Vector3 = kajaani.spots.taidemuseo[0]
+			kajaani.enter_at(door, 0.0)
+			await wait.call(20)
+			print("MUSEO ovi %s, vihje '%s'" % [door.round(), kajaani.hint])
+			if not kajaani.hint.contains("aidemuseo"):
+				print("TESTI VIKA oven vihje puuttuu")
+			_on_kajaani_acted("taidemuseo")
+			print("MUSEO klo 10: tila %s, viesti '%s'" % [state, _msg.text])
+			if state != "in_kajaani":
+				print("TESTI VIKA museoon päästiin ennen avausta")
+			clock_min = 12.0 * 60.0
+			var fc := Camera3D.new()
+			fc.far = 2000.0
+			add_child(fc)
+			var dg: Vector3 = kajaani.to_global(door)
+			var ko: Vector3 = kajaani.get_meta("spot_out_taidemuseo", Vector3(0, 0, 1))
+			fc.look_at_from_position(dg + ko * 9.0 + ko.cross(Vector3.UP) * 4.0 + Vector3(0, 2.5, 0), dg - ko * 2.0 + Vector3(0, 2.6, 0))
+			fc.current = true
+			await wait.call(4)
+			await shot.call("_ovi.png")
+			fc.queue_free()
+			kajaani.walker.activate_camera()
+			kajaani.block_interact()
+			await wait.call(3)
+			_on_kajaani_acted("taidemuseo")
+			await wait.call(40)
+			print("MUSEO sisällä: tila %s, viesti '%s'" % [state, _msg.text])
+			if state != "in_museo" or not _msg.text.contains("ensimmäinen vieras"):
+				print("TESTI VIKA museoon ei päästy tai ensimmäinen vieras puuttuu")
+			await shot.call("_aula.png")
+			var mi: Node3D = museo_int
+			var mw: Node3D = mi.walker
+			var oc := Camera3D.new()
+			add_child(oc)
+			oc.look_at_from_position(mi.to_global(Vector3(0, 15, 9)), mi.to_global(Vector3(0, 0, -0.5)))
+			oc.current = true
+			await shot.call("_sali.png")
+			oc.look_at_from_position(mi.to_global(Vector3(0, 1.7, 1.5)), mi.to_global(Vector3(0, 1.5, -6.0)))
+			await shot.call("_paaseina.png")
+			oc.look_at_from_position(mi.to_global(Vector3(1.5, 1.6, 4.8)), mi.to_global(Vector3(-3.6, 1.1, 3.8)))
+			await shot.call("_aula_tiski.png")
+			oc.look_at_from_position(mi.to_global(Vector3(2.0, 1.4, 1.0)), mi.to_global(Vector3(0.6, 0.8, 3.3)))
+			await shot.call("_kahvipoyta.png")
+			oc.look_at_from_position(mi.to_global(Vector3(2.2, 1.8, -1.3)), mi.to_global(Vector3(6.5, 1.2, -1.6)))
+			await shot.call("_putka.png")
+			oc.look_at_from_position(mi.to_global(Vector3(-2.0, 1.6, 0.0)), mi.to_global(Vector3(-7.0, 1.6, 0.0)))
+			await shot.call("_sivuseina.png")
+			oc.queue_free()
+			mw.activate()
+			mw.position = mi.spots.kahvi[0]
+			await wait.call(5)
+			_on_museo_acted("kahvi")
+			print("MUSEO kahvi: '%s'" % _msg.text)
+			_on_museo_acted("kahvi")
+			print("MUSEO kahvi 2: '%s'" % _msg.text)
+			mw.position = mi.spots.taulut[0]
+			await wait.call(5)
+			_on_museo_acted("taulut")
+			print("MUSEO taulut: '%s'" % _msg.text)
+			# Putka.
+			mw.position = mi.spots.putka[0]
+			await wait.call(5)
+			_on_museo_acted("putka")
+			await wait.call(10)
+			await shot.call("_putkassa.png")
+			var pb: int = Asento.solids(mi.me_seated, mi, 1.5)
+			print("MUSEO putkassa: läpimenot %d, viesti '%s'" % [pb, _msg.text])
+			if pb > 0:
+				print("TESTI VIKA putkassa istuessa läpimeno")
+			var oc2 := Camera3D.new()
+			add_child(oc2)
+			oc2.look_at_from_position(mi.to_global(Vector3(5.6, 1.3, 0.0)), mi.to_global(Vector3(6.6, 0.7, -1.5)))
+			oc2.current = true
+			await shot.call("_putkassa_sivu.png")
+			oc2.queue_free()
+			mi._sit_t = 0.01
+			await wait.call(10)
+			print("MUSEO putkasta ylös: busy %s, kävelijä %s" % [mi.busy, mw.visible])
+			# Johtaja ja ripustus.
+			mw.position = mi.spots.johtaja[0]
+			await wait.call(5)
+			_on_museo_acted("johtaja")
+			await shot.call("_johtaja_keskustelu.png")
+			_talk_choose("lama")
+			_talk_choose("putka")
+			_talk_choose("apua")
+			await wait.call(10)
+			var g: CanvasLayer = _museo_game
+			if g == null:
+				print("TESTI VIKA ripustusta ei aloitettu")
+				get_tree().quit()
+				return
+			await get_tree().create_timer(1.0).timeout
+			await shot.call("_taulu_alku.png")
+			g._pause = 0.0
+			await wait.call(3)
+			g._a = 4.0
+			g._v = 0.0
+			g._eq = 4.0
+			g._lock()
+			await wait.call(4)
+			await shot.call("_taulu_vino.png")
+			g._a = 0.3
+			g._v = 20.0
+			g._lock()
+			print("MUSEO yritykset: %d, '%s'" % [g._tries, g._say])
+			g._a = 0.2
+			g._v = 0.0
+			g._eq = 0.0
+			g._lock()  # 3. yritys osuu: ok (ei täydellinen)
+			await wait.call(6)
+			await shot.call("_taulu_suora.png")
+			g._pause = 0.0
+			await wait.call(5)
+			for k in 2:
+				for t in 3:
+					g._a = 5.0
+					g._v = 0.0
+					g._lock()
+				await wait.call(3)
+				if k == 0:
+					await shot.call("_taulu_epaonnistui.png")
+				g._pause = 0.0
+				await wait.call(5)
+			g._pause = 0.0
+			await wait.call(8)
+			print("MUSEO tulos 1: peli %s, maine %.0f, viesti '%s'" % [_museo_game != null, maine, _msg.text])
+			if _museo_game != null or "museo_taulut" in tilat.firsts:
+				print("TESTI VIKA epäonnistunut ripustus kirjautui onnistuneeksi")
+			# Uusi yritys: kolme suoraa ensimmäisellä.
+			var m0 := maine
+			mw.position = mi.spots.johtaja[0]
+			await wait.call(5)
+			_on_museo_acted("johtaja")
+			_talk_choose("apua")
+			await wait.call(10)
+			g = _museo_game
+			g._pause = 0.0
+			await wait.call(3)
+			for k in 3:
+				g._a = 0.1
+				g._v = 0.0
+				g._eq = 0.0
+				g._lock()
+				await wait.call(3)
+				if k == 1:
+					await shot.call("_taulu_toinen.png")
+				g._pause = 0.0
+				await wait.call(5)
+			g._pause = 0.0
+			await wait.call(8)
+			print("MUSEO tulos 2: maine %.0f -> %.0f, suorassa %s, viesti '%s'" % [m0, maine, mi.straight, _msg.text])
+			if maine - m0 < 0.99 or not mi.straight:
+				print("TESTI VIKA onnistunut ripustus ei antanut mainetta")
+			var oc3 := Camera3D.new()
+			add_child(oc3)
+			oc3.look_at_from_position(mi.to_global(Vector3(0, 1.7, 1.5)), mi.to_global(Vector3(0, 1.5, -6.0)))
+			oc3.current = true
+			await shot.call("_paaseina_suora.png")
+			oc3.queue_free()
+			mw.activate()
+			mw.position = mi.spots.ovi[0]
+			await wait.call(5)
+			_on_museo_exited("ovi")
+			await wait.call(10)
+			print("MUSEO ulos: tila %s" % state)
+			if state != "in_kajaani":
+				print("TESTI VIKA ulos ei päästy")
+			get_tree().quit()
+			return
 		"kino_sisu":
 			# Kino Sisu (#60, docs/pelin-sisalto.md "Kajaani"): ovi KINO SISU -kyltin alla, kiinni klo 17, sali (lava ja
 			# kangas, parvi ja koppi, kahvio, pariskunta), lippu ja esitys katsojana (kelan vaihto, loppu, kello),
