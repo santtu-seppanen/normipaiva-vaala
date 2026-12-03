@@ -385,6 +385,7 @@ var train: Node3D
 var station_t := 0.0
 var platform_board := Vector3.ZERO  # laiturilla junaan nousun kohta (paikallinen)
 var platform_dir := Vector3.FORWARD  # laiturilta radalle
+var platform_seg: Array = []  # junaan nousun kohdan laiturilaatan keskiviivan päät [Vector3, Vector3] (paikallinen, y = pinta)
 var arrive_pos := Vector3.ZERO
 var arrive_yaw := 0.0
 var spots := {}  # id -> [paikka, vihje, säde]
@@ -1694,6 +1695,7 @@ func _build_platforms() -> void:
 				var bp := a + d * t + off
 				platform_board = Vector3(bp.x, top, bp.y)
 				platform_dir = Vector3(-off.x, 0, -off.y).normalized()
+				platform_seg = [Vector3(a.x + off.x, top, a.y + off.y), Vector3(b.x + off.x, top, b.y + off.y)]
 
 
 func _station_center() -> Vector2:

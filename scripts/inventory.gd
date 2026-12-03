@@ -488,6 +488,21 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 			_r(img, 12, 3, 1, 3, Color(0.85, 0.85, 0.82))
 			_r(img, 4, 9, 8, 3, Color(0.85, 0.15, 0.12))
 			_r(img, 2, 14, 12, 1, Color(0.7, 0.7, 0.68))
+		"reppu":  # punainen koulureppu: pyöreä kansi, solki, etutasku vetoketjuineen ja kantolenkki (#56 Tiinan reppu)
+			_r(img, 7, 1, 2, 2, Color(0.12, 0.12, 0.14))
+			_r(img, 4, 3, 8, 3, Color(0.82, 0.2, 0.18))
+			_r(img, 3, 5, 10, 10, Color(0.72, 0.13, 0.12))
+			_r(img, 3, 14, 10, 1, Color(0.42, 0.08, 0.07))
+			_r(img, 7, 6, 2, 1, Color(0.1, 0.1, 0.1))
+			_r(img, 5, 9, 6, 4, Color(0.62, 0.11, 0.1))
+			_r(img, 5, 9, 6, 1, Color(0.1, 0.1, 0.1))
+			_r(img, 10, 9, 1, 2, Color(0.8, 0.8, 0.78))
+		"kahvi":  # kaksi pahvimukia: valkoinen, ruskea raita ja muovikansi
+			for x0 in [2, 9]:
+				_r(img, x0, 4, 5, 1, Color(0.85, 0.85, 0.82))
+				_r(img, x0, 5, 5, 9, Color(0.96, 0.95, 0.92))
+				_r(img, x0, 8, 5, 2, Color(0.55, 0.33, 0.18))
+				_r(img, x0 + 1, 2, 1, 2, Color(0.9, 0.9, 0.9, 0.6))
 		"viina":
 			_r(img, 7, 1, 2, 1, Color(0.85, 0.1, 0.1))
 			_r(img, 7, 2, 2, 3, Color(0.8, 0.88, 0.9))

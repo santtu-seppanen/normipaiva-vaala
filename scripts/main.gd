@@ -640,6 +640,7 @@ const TALKERS := {
 	"helena": ["Helena", Color(1.0, 0.42, 0.5)],  # Vaalan asemalaiturilla illalla (rikos/helena.gd)
 	"pilluralli": ["Jarno ja porukka", Color(0.45, 0.9, 1.0)],  # Kajaanin pilluralli Raatihuoneentorin parkissa (#16)
 	"pk_kassa": ["Kassa", Color(0.6, 0.82, 1.0)],  # Kauppakatu 30:n kauppa (rikos/pilluralli.gd)
+	"hyvastit": ["Tiina ja Jussi", Color(0.75, 0.85, 1.0)],  # Kajaanin asemalaiturilla sunnuntai-iltana (#56, rikos/hyvastit.gd)
 	"kolmio_vaala": ["Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45)],
 	"isanta_kaisua": ["Kaisuan isäntä", Color(0.85, 0.75, 0.45)]}  # maatila (kaisua.gd talk_*), luku 7
 const TALK_HELLO := {
@@ -3406,6 +3407,9 @@ func _on_kajaani_acted(kind: String) -> void:
 				return
 			_kajaani_baari()
 		"asema":
+			for r in rikos:
+				if r.kajaani_acted(kind):
+					return  # Asemanbaarin asiat (rikos/hyvastit.gd: Tiinan reppu ja kahvit)
 			_show_message("Kajaanin asema, 1904. Odotussalissa tuoksuu kahvi ja dieselin käry. Asemanbaarissa soi karaoke iltaisin.", 4.5)
 		"kirkko":
 			_show_message("Kajaanin kirkko, 1896. Puinen pitkäkirkko ja hoikka torni: kaupungin korkein kohta joen rannalla.", 4.5)
@@ -11634,7 +11638,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli"]  # helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
+const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit"]  # helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -13414,6 +13418,17 @@ func _maybe_screenshot() -> void:
 			await rikos_osa("pentti").testi("vaala")
 			if not saved_bb.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_bb)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"hyvastit":
+			# Asemalaiturin hyvästit (#56, rikos/hyvastit.gd testi): aikaikkuna, paikka laiturilla, reppu ja kahvit
+			# Asemanbaarista, kolme hyvästiä, juna, vilkutus, legenda ja tallennus; kuvat.
+			var saved_hy := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			await rikos_osa("hyvastit").testi("")
+			if not saved_hy.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_hy)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()

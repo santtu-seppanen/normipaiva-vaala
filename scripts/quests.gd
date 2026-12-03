@@ -170,6 +170,10 @@ const SIDE := [
 		"text": "Kino Sisun sali oli ennen Kainuun Kansanpirtin tanssisali. Takarivin pariskunta tapasi sen lattialla, ja kerrotaan, että Olavi Virtakin lauloi siellä. Koneenkäyttäjä on flunssassa: isäntä tarvitsee kopissa apua kelojen vaihtoon.",
 		"known": "first:sisu_pariskunta|first:sisu_kelanvaihto", "done": "first:sisu_pariskunta&first:sisu_kelanvaihto",
 		"idea": "Kino Sisun lattia on vanha tanssilattia. Takarivin pariskunta muistaa, miltä täällä näytti viiskytluvulla."},
+	{"id": "hyvastit", "title": "Asemalaiturin hyvästit",
+		"text": "Sunnuntai-iltana Kajaanin asemalaiturilla Tiina odottaa Oulun junaa (20.35), ja Jussi saattaa. Tiina unohti repun Asemanbaariin, ja kahvitkin sieltä saa.",
+		"known": "first:hyvastit_tavattu", "done": "first:hyvastit_loppu",
+		"idea": "Kajaanin laiturilla kaksi nuorta ja matkalaukku. Toinen lähtee, toinen jää."},
 	# Iltakivat (main.gd KOLMIO_KIVAT, tilat.first("kiva_<nimi>") aamulla): kaikki kuusi koettu. Sivikki-disko vain Vaalassa.
 ]
 
