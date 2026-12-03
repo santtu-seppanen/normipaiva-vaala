@@ -253,6 +253,11 @@ retkikartta samassa kehyksessä (origo Kajaanin asema). Ajo (venv, numpy ja tiff
 2. Korkeusmallilehti Q5214D (E 530000–536000, N 7116000–7122000) Kapsin peilistä.
 3. `venv/bin/python tools/kartta/varuskunta.py --lehdet <kansio> --osm hoikka.osm`
 
+90-luvun tila (2026-12-03): Kajaanin WMS siirtyi osoitteeseen `https://kajaani.asiointi.fi/TeklaOGCWeb/WMS.ashx` (vanha osoite
+ohjaa sinne), taso "Ilmakuva 1987" kattaa varuskunnan (bbox 534100,7118800,535150,7119900, EPSG:3067, 0,75 m/px). Talojen pohjat
+piirrettiin kuvalle (TM35-sovitus kuten `kajaani.laser_heights`) ja silmämääräisesti: 15 taloa ei ole 1987 kuvassa
+(`varuskunta.py` `DROP`).
+
 Laserparannus (2026-12-03): `varuskunta_laser.py` ja `varuskunta_puut.py` (laserkeilaus 2020, Swissphoto Kajaani, harvennettu,
 ruutu Q5214D4: `https://kartat.kapsi.fi/files/laser/automaattinen/2020/20200103_Swissphoto_Kajaani_kesa/Harvennettu/Q5214D4.laz`;
 D2 ei kata aluetta, 2011 BLOM -kampanja ei kata ruutua D4) antavat talojen räystään (`ez`), harjan (`rz`), kattotyypin

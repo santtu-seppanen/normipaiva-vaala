@@ -80,8 +80,9 @@ def main():
     from PIL import Image, ImageDraw, ImageFilter
     img = Image.new("L", (W, H), 0)
     dr = ImageDraw.Draw(img)
-    for b in j["buildings"]:
-        q = [((p[0] - x0) / RES, (p[1] - z0) / RES) for p in b["pts"]]
+    footprints = [b["pts"] for b in j["buildings"]] + [d[3] for d in j["dropped"] if len(d) > 3]  # myös pudotetut talot (laserin kattopinta ei ole puita)
+    for pts_ in footprints:
+        q = [((p[0] - x0) / RES, (p[1] - z0) / RES) for p in pts_]
         if len(q) >= 3:
             dr.polygon(q, fill=255)
     mask = np.array(img.filter(ImageFilter.MaxFilter(7))) > 0
