@@ -97,6 +97,11 @@ Kuvat `_01_ylhaalta`, `_02_yleiso`, `_03_banderolli`, `_04_pelikamera`, `_05_hil
 Kuvat `_01_laituri`, `_02_porukka`, `_03_baretit`, `_04_pelikamera`, `_05_tervehdys`, `_06_pyynto`, `_07_baretti_maassa`,
 `_08_nosta`, `_09_kiitos`, `_10_baretti_paassa`, `_11_manta_jono`.
 
+`--scene=haka` (`rikos/haka.gd testi`): Haka kotiottelussa (#51). Tarkistaa aikaikkunan (pe ei, la klo 14 ei, la 15.30
+kyllä), kentän ja ottelun rakentumisen, kuulutuksen, fanin tervehdyksen, makkaran ja kahvin hinnat, ylilyödyn pallon noston ja
+palautuksen (maine +1), että ottelu piiloutuu klo 17, tallennuksen ja läpimenot (yleisö, fani, myyjä, rajamies). Kuvat
+`_01_ylhaalta` … `_09_tyhja`.
+
 `--scene=bandikamppa` (`main.gd`): Nurmikadun bändikämppä (#52). Tarkistaa oven ja vihjeen, ettei klo 10 pääse
 sisään, sisäänpääsyn klo 18, varauslistan ja keskustelut (tehtävä tulee tunnetuksi), läpimenot (`Asento.solids`: bändi,
 Make sohvalla ja pelaaja rumpujakkaralla), rumpupelin (osumat suoraan `press`-kutsuilla, joka neljäs nuotti ohi: tulos

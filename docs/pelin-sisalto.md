@@ -419,6 +419,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     kaksi fillausta), nuotit tulevat oikealta osumaviivalle. Peli on 3D:nä kämpässä: pelaajan hahmo rumpujakkaralla,
     bändi soittaa ympärillä. Vähintään 60 %: mielihyvä +3 ja maine +1 kerran; läpimeno kerran päivässä. Päiväkirjaan
     sivutehtävä "Bändikämppä". Testi `--scene=bandikamppa`.
+  - **Kajaanin Haka kotiottelussa** (#51, `rikos/haka.gd`): Liikuntapuiston vanha pääkenttä (nyk. Keskuskenttä) on
+    nurmikenttä viivoineen, maaleineen ja kulmalippuineen, ympärillä tiilimurskarata. Lauantaisin klo 15–16.50 Haka pelaa
+    kotiottelun Ilvestä vastaan: 22 pelaajaa, tuomari ja rajamies, yksinkertainen syöttö- ja laukaussimulaatio, ei tulosta.
+    Katsomon edessä yleisö ja Hakan kannattaja (talker "hakafani", "melkein liigaan" ja karsinnat kerrotaan-muodossa),
+    eteläpäädyssä makkarakoju (makkara 2,50 €, kahvi 1 €). Lähestyessä kuulutus. Kerran ottelussa pallo lentää pohjoispään
+    yli: nosta se (E) ja vie rajamiehelle (E) -> maine +1 kerran. Sivutehtävä "Haka kotiottelussa". Testi `--scene=haka`.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-
