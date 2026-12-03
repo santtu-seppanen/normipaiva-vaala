@@ -411,6 +411,15 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 			for ky in [9, 11, 13]:
 				for kx in [5, 7, 9]:
 					_r(img, kx, ky, 1, 1, Color(0.85, 0.87, 0.82))
+		"kirja":  # Pikkukaupungin unelmia: tummanvihreä kangaskansi, kultainen nimiö, sivujen reuna ja kirjaston tarra selässä
+			_r(img, 4, 1, 10, 14, Color(0.95, 0.93, 0.86))
+			_r(img, 3, 1, 10, 14, Color(0.13, 0.3, 0.22))
+			_r(img, 3, 1, 10, 1, Color(0.25, 0.45, 0.35))
+			_r(img, 3, 1, 1, 14, Color(0.07, 0.18, 0.12))
+			_r(img, 5, 4, 6, 1, Color(0.92, 0.78, 0.35))
+			_r(img, 6, 6, 4, 1, Color(0.92, 0.78, 0.35))
+			_r(img, 5, 9, 6, 2, Color(0.92, 0.78, 0.35))
+			_r(img, 3, 12, 2, 2, Color(0.98, 0.98, 0.95))
 		"matkaopas":  # taskuopas: punainen kangaskansi, valkoinen sivureuna ja kultainen kompassiruusu
 			_r(img, 3, 1, 10, 14, Color(0.98, 0.95, 0.86))
 			_r(img, 2, 1, 10, 14, Color(0.72, 0.17, 0.14))
