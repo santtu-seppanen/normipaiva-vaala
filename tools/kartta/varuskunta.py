@@ -31,6 +31,10 @@ OUT = os.path.join(K.ROOT, "assets", "kajaani", "varuskunta.json")
 RECT = (-1720.0, 1830.0, -760.0, 2870.0)  # x0, z0, x1, z1 (Kajaanin kehys)
 CELL = 4.0
 DROP = {149916016: "Kasarmi 5, valmistui 1998 (Puurunen 2017): pelin 90-luvulla vielä rakentamatta"}
+# Ei Kajaanin WMS:n ilmakuvassa 1987 (kajaani.asiointi.fi/TeklaOGCWeb/WMS.ashx, taso "Ilmakuva 1987", EPSG:3067; rakennuksen kohdalla metsää):
+# varastohallit (2 x 4 riviä Prikaatintien eteläpuolella), luoteiskulman talot ja pienet talot metsässä. Rakennusaika 1988–2000-luku tuntematon;
+# nykyilmeestä (ilmakuva 2021) ne ovat 2000-luvun näköisiä, joten pelin 90-luvulta pudotetaan.
+DROP.update({i: "ei 1987 ilmakuvassa (metsää), 2000-luvun näköinen" for i in [150785220, 150785240, 150785244, 150785255, 150785258, 150785271, 150785280, 150785284, 647282477, 647282480, 825121208, 825121209, 1064688868, 1422189924, 1544521782]})
 
 
 def main():
@@ -70,7 +74,7 @@ def main():
             y = K.year(t.get("start_date", ""))
             reason = DROP.get(wid) or ("start_date %d" % y if y and y > 1999 else None)
             if reason:
-                dropped.append([wid, t.get("name", ""), reason])
+                dropped.append([wid, t.get("name", ""), reason, K.pl(p[:-1])])  # pohja mukana: puut (laser) eivät kasva pudotetun talon katolle
                 continue
             try:
                 lv = float(t.get("building:levels", "0") or 0)
