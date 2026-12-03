@@ -686,7 +686,7 @@ func load_from(cfg: ConfigFile) -> void:
 
 func tavarat() -> Array:
 	if pallossa_day == game.day and palautus_day != game.day:
-		return [["pallo", "Jalkapallo", "Hakan ottelupallo. Vie se rajamiehelle vaihtopenkin luo."]]
+		return [["jalkapallo", "Jalkapallo", "Hakan ottelupallo. Vie se rajamiehelle vaihtopenkin luo."]]
 	return []
 
 

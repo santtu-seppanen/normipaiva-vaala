@@ -12,6 +12,7 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
+const Pose := preload("res://scripts/pose.gd")
 
 const HALF := Vector2(10.0, 6.5)
 const WALL_H := 3.6
@@ -23,6 +24,14 @@ const BIRCH_D := Color(0.74, 0.61, 0.42)
 const RED := Color(0.62, 0.14, 0.12)  # talon punaiset puitteet (julkisivu) toistuvat sisällä
 const KIRJASTO_BLUE := Color(0.16, 0.3, 0.55)
 const BOOK_POS := Vector3(5.6, 0.1 + 3 * 0.36 + 0.011, -HALF.y + 0.2)  # kotiseutuhyllyn keskellä, kansi esillä
+## ATK-luokka (#50): oma huone länsiseinän oven takana (sama sisätila, kaukana kirjastosalista, walker siirretään ovella).
+## Paikallinen -Z = taulu ja kouluttaja, +Z = matala etuseinä (kamera). Neljä konetta rivissä, kolmas vapaa pelaajalle.
+const CLS := Vector3(0, 0, -30)
+const CLS_HALF := Vector2(4.5, 3.2)
+const CLS_DESKS := [-2.4, -0.8, 0.8, 2.4]
+const CLS_FREE := 2  # vapaa kone (x 0,8)
+const ATK_AMBIENT := ["Hiiri matolle, ei ilmaan.", "Kaksi kertaa, nopeasti.", "Tallentakaa usein. Sähköt voi mennä.",
+	"Kahvitauko kahdeltatoista.", "Ei se kone hajoa, vaikka painaa väärää nappia."]
 
 var spot := ""
 var book_taken := false  # kirja otettu hyllystä, ei vielä lainattu
@@ -32,6 +41,10 @@ var spots := {
 	"tiski": [Vector3(-3.4, 0, 2.9), "[E] Lainaustiski"],
 	"paate": [Vector3(-7.6, 0, -2.0), "[E] Yleisöpääte ja korttiluettelo"],
 	"hylly": [Vector3(5.6, 0, -4.9), "[E] Kotiseutuosasto: Pikkukaupungin unelmia"],
+	"luokka": [Vector3(-9.3, 0, 1.0), "[E] ATK-luokka"],
+	"luokka_ulos": [CLS + Vector3(-3.6, 0, 2.5), "[E] Takaisin kirjastosaliin"],
+	"kone": [CLS + Vector3(0.8, 0, 1.5), "[E] Istu koneelle: ATK-alkeet"],
+	"kouluttaja": [CLS + Vector3(-1.4, 0, -1.7), "[E] Puhu kouluttajalle"],
 }
 const AMBIENT := ["Hiljaisuutta, olkaa hyvä.", "Eräpäivä on kolmen viikon päästä.", "Uudet Harlekiinit tuli tänään hyllyyn.",
 	"Kortistoon ei enää lisätä mitään. Haku on päätteellä.", "Videot ovat musiikkiosaston puolella.", "Kaukolainat tulevat Oulusta torstaina."]
@@ -50,6 +63,9 @@ var _book: Node3D
 var _enter_frame := -1
 var _bubbles := {}
 var _chat_t := 8.0
+var raija: Node3D  # ATK-kouluttaja
+var oppilaat: Array = []
+var _cls: Node3D
 
 
 func ensure_built() -> void:
@@ -63,9 +79,10 @@ func ensure_built() -> void:
 	_build_local_shelf()
 	_build_reading()
 	_build_people()
+	_build_classroom()
 	walker = Walker.new()
 	walker.position = spots.ovi[0]
-	walker.bounds = [Rect2(-HALF, HALF * 2.0)]
+	walker.bounds = [Rect2(-HALF, HALF * 2.0), Rect2(Vector2(CLS.x, CLS.z) - CLS_HALF, CLS_HALF * 2.0)]
 	add_child(walker)
 
 
@@ -132,7 +149,10 @@ func _process(delta: float) -> void:
 	_chat_t -= delta
 	if _chat_t <= 0.0:
 		_chat_t = randf_range(14.0, 22.0)
-		say(librarian, AMBIENT.pick_random())
+		if in_classroom():
+			say(raija, ATK_AMBIENT.pick_random())
+		else:
+			say(librarian, AMBIENT.pick_random())
 	var p := walker.position
 	var best := ""
 	var bd := 1.6
@@ -147,8 +167,33 @@ func _process(delta: float) -> void:
 		return
 	if best == "ovi":
 		exited.emit("ovi")
+	elif best == "luokka":
+		goto_classroom(true)
+	elif best == "luokka_ulos":
+		goto_classroom(false)
 	else:
 		acted.emit(best)
+
+
+func in_classroom() -> bool:
+	return walker != null and walker.position.z < -15.0
+
+
+## Ovesta luokkaan tai takaisin salin puolelle (walker siirretään, kamera seuraa).
+func goto_classroom(into: bool) -> void:
+	Sfx.play("door", -6.0)
+	walker.position = CLS + Vector3(-3.6, 0, 1.7) if into else Vector3(-8.5, 0, 1.0)
+	walker.rotation.y = B.yaw_to(Vector3(1, 0, -0.4) if into else Vector3(1, 0, 0))
+	walker.velocity = Vector3.ZERO
+	block_interact()
+
+
+## Kurssipäivä (main.gd: ma–to 10–15): oppilaat koneilla; muulloin luokka on tyhjä ja Raija valmistelee.
+func set_course(on: bool) -> void:
+	for o: Node3D in oppilaat:
+		o.visible = on
+		for c in o.find_children("*", "CollisionObject3D", true, false):
+			(c as CollisionObject3D).collision_layer = 1 if on else 0
 
 
 # --- Rakennus ---------------------------------------------------------------------
@@ -488,3 +533,135 @@ func _build_people() -> void:
 	browser.position = Vector3(4.6, 0, 0.3)
 	browser.rotation.y = B.yaw_to(Vector3(0, 0, -1))
 	browser.play("Idle", 0.0)
+
+
+# --- ATK-luokka (#50) -----------------------------------------------------------------------------------------------
+
+func _build_classroom() -> void:
+	# Salin länsiseinällä ovi luokkaan ja kyltti.
+	B.mesh(self, B.boxm(Vector3(0.06, 2.1, 1.0)), Vector3(-HALF.x + 0.13, 1.05, 1.0), BIRCH)
+	B.mesh(self, B.sphere(0.035), Vector3(-HALF.x + 0.18, 1.0, 0.65), Color(0.75, 0.75, 0.75))
+	for dz: float in [-0.54, 0.54]:
+		B.mesh(self, B.boxm(Vector3(0.08, 2.2, 0.08)), Vector3(-HALF.x + 0.14, 1.1, 1.0 + dz), RED)
+	B.mesh(self, B.boxm(Vector3(0.08, 0.08, 1.16)), Vector3(-HALF.x + 0.14, 2.2, 1.0), RED)
+	var ks := B.sign_plate(self, "ATK-LUOKKA", KIRJASTO_BLUE, Color.WHITE, 0.2, 30)
+	ks.position = Vector3(-HALF.x + 0.13, 2.5, 1.0)
+	ks.rotation.y = PI / 2.0
+	_cls = Node3D.new()
+	_cls.name = "ATK-luokka"
+	_cls.position = CLS
+	add_child(_cls)
+	var hx := CLS_HALF.x
+	var hz := CLS_HALF.y
+	B.mesh(_cls, B.boxm(Vector3(hx * 2.0, 0.1, hz * 2.0)), Vector3(0, -0.05, 0), Color(0.62, 0.6, 0.52))  # muovimatto
+	for ix in int(hx * 2.0 / 0.6):  # laatat
+		B.mesh(_cls, B.boxm(Vector3(0.015, 0.004, hz * 2.0)), Vector3(-hx + 0.3 + ix * 0.6, 0.002, 0), Color(0.55, 0.53, 0.46))
+	for w in [[Vector2(-hx, -hz), Vector2(hx, -hz)], [Vector2(-hx, -hz), Vector2(-hx, hz)], [Vector2(hx, -hz), Vector2(hx, hz)]]:
+		B.wall(_cls, w[0], w[1], WALL_H, Color(0.9, 0.9, 0.84), WALL_H)
+	B.wall(_cls, Vector2(-hx, hz), Vector2(hx, hz), 0.55, Color(0.86, 0.86, 0.8), 0.55)
+	# Ovi länsiseinällä (pelaaja tulee kirjastosalista) ja ikkunat itäseinällä.
+	B.mesh(_cls, B.boxm(Vector3(0.06, 2.1, 1.0)), Vector3(-hx + 0.13, 1.05, 1.7), BIRCH)
+	B.mesh(_cls, B.boxm(Vector3(0.08, 2.2, 0.08)), Vector3(-hx + 0.14, 1.1, 1.16), RED)
+	B.mesh(_cls, B.boxm(Vector3(0.08, 2.2, 0.08)), Vector3(-hx + 0.14, 1.1, 2.24), RED)
+	B.mesh(_cls, B.boxm(Vector3(0.08, 0.08, 1.16)), Vector3(-hx + 0.14, 2.2, 1.7), RED)
+	for k in 2:
+		var gl := B.mesh(_cls, B.boxm(Vector3(0.04, 1.2, 1.6)), Vector3(hx - 0.04, 1.8, -1.5 + k * 2.2), Color(0.72, 0.84, 0.94))
+		gl.material_override = B.unshaded(Color(0.74, 0.86, 0.95))
+		B.mesh(_cls, B.boxm(Vector3(0.08, 0.08, 1.7)), Vector3(hx - 0.06, 1.18, -1.5 + k * 2.2), RED)
+	# Valkotaulu ja kurssin aiheet tussilla, sivulla fläppitaulu.
+	B.mesh(_cls, B.boxm(Vector3(3.2, 1.2, 0.04)), Vector3(0, 1.6, -hz + 0.05), Color(0.97, 0.97, 0.97))
+	B.mesh(_cls, B.boxm(Vector3(3.3, 0.06, 0.08)), Vector3(0, 0.98, -hz + 0.08), Color(0.6, 0.6, 0.62))  # tussikouru
+	var taulu := B.sign_plate(_cls, "ATK-ALKEET\nhiiri · ikkunat · DOS", Color(0.97, 0.97, 0.97), Color(0.1, 0.2, 0.6), 0.2, 30,
+		Color(0.97, 0.97, 0.97))
+	taulu.position = Vector3(0, 1.75, -hz + 0.08)
+	for k in 3:
+		B.mesh(_cls, B.cyl(0.012, 0.012, 0.12, 6), Vector3(-0.3 + k * 0.18, 1.01, -hz + 0.1), [Color(0.1, 0.2, 0.7),
+			Color(0.8, 0.1, 0.1), Color(0.1, 0.5, 0.2)][k], Vector3(0, 0, 90))
+	var flap := Node3D.new()
+	_cls.add_child(flap)
+	flap.position = Vector3(2.9, 0, -hz + 0.6)
+	flap.rotation.y = deg_to_rad(-20.0)
+	for sx: float in [-0.35, 0.35]:
+		B.tube(flap, Vector3(sx, 0, 0.15), Vector3(sx * 0.8, 1.6, 0), 0.015, Color(0.5, 0.5, 0.52))
+	B.tube(flap, Vector3(0, 0, -0.3), Vector3(0, 1.6, 0), 0.015, Color(0.5, 0.5, 0.52))
+	var fp := B.sign_plate(flap, "HIIRI\n← klik →\nklik-klik!", Color(0.98, 0.98, 0.95), Color(0.15, 0.15, 0.15), 0.12, 20,
+		Color(0.98, 0.98, 0.95))
+	fp.position = Vector3(0, 1.3, 0.03)
+	# Koneet: koivupöydät rivissä, näyttöpäätteet ruutu +Z:aan (oppilas istuu +Z:n puolella kasvot -Z:aan).
+	for i in CLS_DESKS.size():
+		var x: float = CLS_DESKS[i]
+		# Pöytä jaloilla (jalkatila istujalle): kansi, neljä jalkaa ja takapaneeli; törmäys vain takaosassa.
+		for lx: float in [-0.6, 0.6]:
+			for lz: float in [-0.13, 0.53]:
+				B.mesh(_cls, B.boxm(Vector3(0.05, 0.72, 0.05)), Vector3(x + lx, 0.36, lz), BIRCH_D)
+		B.mesh(_cls, B.boxm(Vector3(1.2, 0.4, 0.02)), Vector3(x, 0.5, -0.14), BIRCH)
+		B.mesh(_cls, B.boxm(Vector3(1.3, 0.04, 0.75)), Vector3(x, 0.7, 0.2), BIRCH)
+		var db := StaticBody3D.new()
+		_cls.add_child(db)
+		db.position = Vector3(x, 0.36, 0.0)
+		db.add_child(B.box_shape(Vector3(1.3, 0.72, 0.35)))
+		B.mesh(_cls, B.boxm(Vector3(1.34, 0.03, 0.79)), Vector3(x, 0.735, 0.2), Color(0.82, 0.8, 0.76))
+		_pc(Vector3(x, 0.75, 0.05), i)
+		var ch := Vector3(x, 0, 0.95)
+		B.mesh(_cls, B.cyl(0.03, 0.03, 0.42, 8), ch + Vector3(0, 0.21, 0), Color(0.2, 0.2, 0.22))
+		B.mesh(_cls, B.cyl(0.26, 0.26, 0.03, 5), ch + Vector3(0, 0.03, 0), Color(0.2, 0.2, 0.22))
+		B.mesh(_cls, B.boxm(Vector3(0.46, 0.07, 0.44)), ch + Vector3(0, 0.45, 0), Color(0.25, 0.32, 0.55))
+		B.mesh(_cls, B.boxm(Vector3(0.42, 0.42, 0.06)), ch + Vector3(0, 0.78, 0.24), Color(0.25, 0.32, 0.55))
+		var cb := StaticBody3D.new()
+		_cls.add_child(cb)
+		cb.position = ch + Vector3(0, 0.25, 0.05)
+		cb.add_child(B.box_shape(Vector3(0.46, 0.5, 0.5)))
+	# Valot.
+	for lx: float in [-2.0, 2.0]:
+		var light := OmniLight3D.new()
+		light.position = Vector3(lx, WALL_H - 0.4, 0)
+		light.omni_range = 7.0
+		light.light_energy = 0.5
+		light.light_color = Color(0.95, 0.97, 1.0)
+		_cls.add_child(light)
+	# Kouluttaja Raija taulun edessä ja kolme oppilasta koneilla (istuvat, kasvot näyttöä kohti -Z).
+	raija = Looks.make(_cls, {"model": "female", "shirt": Color(0.45, 0.25, 0.5), "pants": Color(0.18, 0.18, 0.22),
+		"shoes": Color(0.15, 0.12, 0.1), "hair": "Hair_Buns", "hair_color": Color(0.55, 0.32, 0.2),
+		"height": 1.66, "belly": 0.2})
+	raija.position = Vector3(-1.4, 0, -2.4)
+	raija.rotation.y = B.yaw_to(Vector3(0.2, 0, 1))
+	raija.play("Idle", 0.0)
+	_bubbles[raija] = B.bubble(raija, Vector3(0, 1.8, 0), Color.WHITE, 0.7)
+	var looks := [
+		{"shirt": Color(0.35, 0.3, 0.25), "pants": Color(0.2, 0.22, 0.3), "jeans": true, "shoes": Color(0.2, 0.15, 0.1),
+			"hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "belly": 0.6, "height": 1.78},  # Eino, sahalta
+		{"model": "female", "shirt": Color(0.85, 0.55, 0.6), "pants": Color(0.22, 0.24, 0.35), "shoes": Color(0.25, 0.2, 0.15),
+			"hair": "Hair_Long", "hair_color": Color(0.35, 0.25, 0.15), "height": 1.64},
+		{"shirt": Color(0.2, 0.35, 0.6), "pants": Color(0.15, 0.15, 0.18), "jeans": true, "shoes": Color(0.9, 0.9, 0.88),
+			"shoe": "lenkkari", "hair": "Hair_SimpleParted", "hair_color": Color(0.3, 0.22, 0.12), "height": 1.82},
+	]
+	var seats := [0, 1, 3]
+	for k in 3:
+		var o := Looks.make(_cls, looks[k])
+		o.play("Sitting_Idle", 0.0)
+		o.anim.advance(k * 0.7)
+		Pose.seat(o, Vector3(0, 0, -1), Vector3(CLS_DESKS[seats[k]], 0.49, 0.95))
+		Pose.feet_to_floor(o, 0.0, Vector3(0, 0, -1))
+		oppilaat.append(o)
+
+
+## Näyttöpääte pöydällä: keskusyksikkö vaakana, CRT-näyttö päällä (ruutu sinivihreä työpöytä), näppäimistö ja hiiri.
+func _pc(p: Vector3, i: int) -> void:
+	var beige := Color(0.86, 0.83, 0.74)
+	B.mesh(_cls, B.boxm(Vector3(0.44, 0.13, 0.4)), p + Vector3(0, 0.065, -0.05), beige)
+	B.mesh(_cls, B.boxm(Vector3(0.14, 0.02, 0.005)), p + Vector3(0.1, 0.07, 0.152), Color(0.15, 0.15, 0.15))  # levykeasema
+	B.mesh(_cls, B.boxm(Vector3(0.012, 0.012, 0.005)), p + Vector3(-0.15, 0.06, 0.152), Color(0.2, 0.9, 0.2))  # virtavalo
+	B.mesh(_cls, B.boxm(Vector3(0.36, 0.32, 0.34)), p + Vector3(0, 0.3, -0.08), beige)
+	B.mesh(_cls, B.boxm(Vector3(0.24, 0.2, 0.2)), p + Vector3(0, 0.3, -0.33), beige.darkened(0.08))  # kuvaputken pullistuma
+	var scr := B.mesh(_cls, B.boxm(Vector3(0.28, 0.22, 0.01)), p + Vector3(0, 0.31, 0.094), Color(0.0, 0.5, 0.5))
+	scr.material_override = B.unshaded(Color(0.0, 0.42, 0.44) if i != CLS_FREE else Color(0.0, 0.5, 0.52))
+	var win := B.mesh(_cls, B.boxm(Vector3(0.14, 0.08, 0.004)), p + Vector3(-0.04, 0.34, 0.1), Color(0.75, 0.75, 0.75))
+	win.material_override = B.unshaded(Color(0.78, 0.78, 0.78))
+	var bar := B.mesh(_cls, B.boxm(Vector3(0.14, 0.012, 0.004)), p + Vector3(-0.04, 0.378, 0.101), Color(0.0, 0.0, 0.5))
+	bar.material_override = B.unshaded(Color(0.0, 0.0, 0.55))
+	B.mesh(_cls, B.boxm(Vector3(0.44, 0.03, 0.16)), p + Vector3(0, 0.015, 0.3), beige)  # näppäimistö
+	for r in 3:
+		B.mesh(_cls, B.boxm(Vector3(0.4, 0.008, 0.03)), p + Vector3(0, 0.033, 0.25 + r * 0.04), beige.lightened(0.12))
+	B.mesh(_cls, B.boxm(Vector3(0.2, 0.004, 0.18)), p + Vector3(0.38, 0.002, 0.3), Color(0.15, 0.2, 0.42))  # hiirimatto
+	var m := B.mesh(_cls, B.sphere(0.035, 10), p + Vector3(0.38, 0.015, 0.3), beige)
+	m.scale = Vector3(0.9, 0.5, 1.4)
