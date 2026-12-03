@@ -710,12 +710,16 @@ func _build_terrain() -> void:
 	body.position = Vector3(_x0 + (_nx - 1) * _cell * 0.5, 0.0, _z0 + (_nz - 1) * _cell * 0.5)
 	body.add_child(cs)
 	add_child(body)
-	# Kaukomaisema ruudukon ulkopuolelle: metsänvärinen laaja kenttä hieman alempana (ei näkyvää reunaa).
+	# Kaukomaisema ruudukon ulkopuolelle: metsänvärinen laaja kenttä hieman alempana (ei näkyvää reunaa). Taso on
+	# ruudukon matalimman maan alla: aiemmin 126 m peitti Ämmäkosken alajuoksun (vesi 122,9 m) ja matalat rannat (#49).
 	var far := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(9000, 9000)
 	far.mesh = pm
-	far.position = Vector3(_x0 + (_nx - 1) * _cell * 0.5, 126.0, _z0 + (_nz - 1) * _cell * 0.5)
+	var low := 126.0
+	for v in _h:
+		low = minf(low, v)
+	far.position = Vector3(_x0 + (_nx - 1) * _cell * 0.5, low - 0.3, _z0 + (_nz - 1) * _cell * 0.5)
 	far.material_override = _ground_mat(Color(0.2, 0.27, 0.15), Color(0.3, 0.34, 0.2), 0.01)
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(far)
