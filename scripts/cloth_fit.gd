@@ -1,16 +1,12 @@
 extends RefCounted
-## Paidan helma ja housujen lantio MPFB-hahmoilla. Vaatteet ovat vartalon pinnan kopioita, joita on paisutettu
-## tasaisesti (tools/blender/luo_hahmot.py), joten helma kiertyi haarojen ja pakaroiden ympäri ja housuissa näkyi
-## pakaravako. Tässä korjataan vain lantion seutu, muu vaate pysyy ennallaan:
-##  - Housut (pants): kehän suuntainen pehmennys täyttää pakaravaon vyötärön ja haarojen välillä. Etupuoli jää
-##    ennalleen: haarojen kohouma kuuluu näkyä.
-##  - Paita (shirt): vyötärön alapuolella kankaan säde kulmittain on vähintään suurin ylempänä mitattu säde ja
-##    vähintään housujen säde + vara, eli helma putoaa vyötäröltä tai vatsalta suoraan alas housujen päälle. Pituus
-##    on alkuperäinen (HEM_LEN 1).
-## Muotoilu tehdään lepoasennossa (T-asento, luuston avaruus: Y ylös) ja tulos jää välimuistiin verkon mukaan.
-## Pisteitä siirretään vain ulospäin, joten vartalo ei tule kankaan läpi. fit 0 = ei muutosta, 1 = täysi korjaus
-## (look "fit_shirt", "fit_pants"). Toinen vaihtoehto on paita housuissa (look "tuck", _tuck): silloin helma ei roiku,
-## vaan housut vedetään sen päälle.
+## Paidan helma MPFB-hahmoilla. Vaatteet ovat vartalon pinnan kopioita, joita on paisutettu tasaisesti
+## (tools/blender/luo_hahmot.py), joten helma kiertyi haarojen ja pakaroiden ympäri. Tässä muutetaan vain paidan helmaa:
+## vyötärön alapuolella kankaan säde kulmittain on vähintään suurin ylempänä mitattu säde ja vähintään housujen säde +
+## vara, eli helma putoaa vyötäröltä tai vatsalta suoraan alas housujen päälle. Pituus on alkuperäinen (HEM_LEN 1).
+## Housuihin ei kosketa. Muotoilu tehdään lepoasennossa (T-asento, luuston avaruus: Y ylös) ja tulos jää välimuistiin
+## verkon mukaan. Pisteitä siirretään vain ulospäin. fit 0 = ei muutosta, 1 = täysi korjaus (look "fit_shirt").
+## Toinen vaihtoehto on paita housuissa (look "tuck"): paita leikataan housujen yläreunan alta (shirt_tucked) ja
+## vain silloin housut vedetään sen päälle (pants_over).
 
 const NB := 48  # kulmalokerot vartalon ympäri
 const DY := 0.012  # korkeuslokeron koko (m)
@@ -19,28 +15,21 @@ const HEM_LEN := 1.0  # helman pidennys edessä (1 = alkuperäinen pituus; 1,3 k
 static var _cache := {}
 
 
-## tuck_mi = paita, joka on housuissa (tai null): housut vedetään sen helman päälle, paita itse ei muutu.
-static func pants(mi: MeshInstance3D, sk: Skeleton3D, fit: float, tuck_mi: MeshInstance3D = null) -> void:
-	if (fit <= 0.01 and tuck_mi == null) or mi.mesh == null:
+## Paita housuissa: housut vedetään paidan helman päälle (_tuck). Muuten housuihin ei kosketa.
+static func pants_over(mi: MeshInstance3D, sk: Skeleton3D, tuck_mi: MeshInstance3D) -> void:
+	if mi.mesh == null or tuck_mi == null or tuck_mi.mesh == null:
 		return
-	var tm: Mesh = tuck_mi.mesh if tuck_mi != null else null
-	var key := "pants/%d/%d/%.2f" % [mi.mesh.get_rid().get_id(), tm.get_rid().get_id() if tm != null else 0, fit]
+	var tm: Mesh = tuck_mi.mesh
+	var key := "pants/%d/%d" % [mi.mesh.get_rid().get_id(), tm.get_rid().get_id()]
 	if not _cache.has(key):
-		var pel: Vector3 = sk.get_bone_global_rest(sk.find_bone("pelvis")).origin
-		var front := signf(sk.get_bone_global_rest(sk.find_bone("ball_l")).origin.z - sk.get_bone_global_rest(sk.find_bone("foot_l")).origin.z)
 		var sx := absf(sk.get_bone_global_rest(sk.find_bone("upperarm_l")).origin.x)
 		var over: Array = []
 		var y_cut := tuck_cut(mi.mesh)
-		if tm != null:
-			for si in tm.get_surface_count():
-				for p: Vector3 in tm.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
-					if absf(p.x) < sx - 0.01 and p.y > y_cut - 0.01:
-						over.append(p)
-		_cache[key] = _bake(mi.mesh, func(pos: Array[Vector3]) -> void:
-			if fit > 0.01:
-				_smooth_seat(pos, pel.y, front, fit)
-			if not over.is_empty():
-				_tuck(pos, over))
+		for si in tm.get_surface_count():
+			for p: Vector3 in tm.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+				if absf(p.x) < sx - 0.01 and p.y > y_cut - 0.01:
+					over.append(p)
+		_cache[key] = _bake(mi.mesh, func(pos: Array[Vector3]) -> void: _tuck(pos, over))
 	mi.mesh = _cache[key]
 
 
@@ -281,31 +270,6 @@ static func _zc(pts: Array, x_max: float, y_lo: float, y_hi: float) -> float:
 			z += p.z
 			n += 1
 	return z / maxi(n, 1)
-
-
-## Housujen lantio: pakaravako umpeen haarojen ja vyötärön välillä. Etupuoli jää ennalleen (kohouma kuuluu näkyä).
-static func _smooth_seat(pos: Array[Vector3], pel_y: float, front: float, fit: float) -> void:
-	var y_top := pel_y + WAIST
-	var y_lo := pel_y - 0.13  # haarojen alapuolelle: lahkeet erkanevat, vaikutus häivytetään ennen tätä
-	var zc := _zc(pos, 1.0, y_lo, y_top)
-	var ny := int(ceil((y_top - y_lo) / DY)) + 1
-	var g := _grid(pos, zc, y_lo, ny, 1.0)
-	_fill_blur(g, 1)
-	for j in ny:
-		_blur_row(g[j], 3)
-	for u in pos.size():
-		var p := pos[u]
-		var k := smoothstep(pel_y - 0.12, pel_y - 0.07, p.y) * (1.0 - smoothstep(y_top - 0.04, y_top, p.y))
-		if k <= 0.0:
-			continue
-		var d := Vector2(p.x, p.z - zc)
-		var r := d.length()
-		if r < 0.01:
-			continue
-		k *= smoothstep(0.0, 0.5, -d.y * front / r)  # vain takapuoli: etumuksen kohouma kuuluu näkyä
-		var h := _sample(g, (p.y - y_lo) / DY - 0.5, (atan2(p.x, p.z - zc) + PI) / TAU * NB - 0.5)
-		var r2 := maxf(r, lerpf(r, h, fit * k))
-		pos[u] = Vector3(d.x / r * r2, p.y, zc + d.y / r * r2)
 
 
 ## Paita housuissa: housujen säde on paidan kohdalla vähintään paidan säde + 10 mm, joten paidan helma jää housujen
