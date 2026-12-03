@@ -431,6 +431,13 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     (ma–to 10–15). Vapaalla koneella minipeli näyttö lähikuvassa: kaksoisklikkaus, ikkunan raahaus, nimen kirjoitus,
     Tiedosto → Tallenna ja DOS-kehotteen DIR. Läpäisy: todistus reppuun, moraali ja mielihyvä, kerran maine +1.
     Testi `--scene=atk`.
+  - **Tunnelivoimala** (#49, `rikos/tunneli.gd`): Koivukoski III:n kalliotunneli kulkee kaupungin alta ja purkautuu
+    Ämmäkosken alapuolelle. Purkuaukko on veden alla (paikka arvaus, n. 100 m voimalasta luoteeseen), ja pinnassa kuohuu
+    pehmeä vaahto. Lähimmällä rannalla keltainen kyltti "KOIVUKOSKI III · PURKUTUNNELI" (ensimmäinen käynti antaa
+    viestin). Ämmäkosken voimalan maapuolen seinällä vahtimestari (talker "voimalavahti", klo 8–17) kertoo tunnelista,
+    louhinnasta, kuohusta ja vanhasta voimalasta kerrotaan-muodossa; kaikki kuultu = sivutehtävä "Tunnelivoimala".
+    Samalla korjattu kaukomaisematason korkeus (126 m -> ruudukon matalimman maan alle), joka peitti alajuoksun veden.
+    Testi `--scene=tunneli`.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-
