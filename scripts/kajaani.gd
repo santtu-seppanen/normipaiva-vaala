@@ -319,7 +319,7 @@ const FACADE_SIGNS := {
 	# Kaupungin laidan baarit Hoikankadun eteläpäässä (Lehtikankaan suunta, kartan reuna): Kympin paikka (käyttäjän muisti:
 	# "kaupungin laidalla", ei keskustassa) ja Titty Twister (yrityshakemisto: Hoikankatu 35, Lehtikangas; numero 35 jää
 	# kartan reunan taakse, joten pelissä se on reunan viimeisessä talossa). Talot ja kylttien asu ovat arvauksia.
-	825143801: [{"text": "KYMPIN PAIKKA", "bg": Color(0.96, 0.9, 0.55), "fg": Color(0.6, 0.08, 0.06), "katu": "Hoikankatu", "y": 2.6, "koko": 0.5, "font": 100}],
+	825143817: [{"text": "KYMPIN PAIKKA", "bg": Color(0.96, 0.9, 0.55), "fg": Color(0.6, 0.08, 0.06), "katu": "Hoikankatu", "y": 2.6, "koko": 0.5, "font": 100}],
 	825143803: [{"text": "TITTY TWISTER", "bg": Color(0.08, 0.02, 0.06), "fg": Color(1.0, 0.25, 0.45), "katu": "Hoikankatu", "y": 2.6, "koko": 0.55, "font": 110}],
 	# K-kauppa Kauppakatu 10:ssä (iso myymälä jo 1987 ja 2001 ilmakuvissa, nyt K-Citymarket). Ketju ja kyltti 1999 ovat
 	# arvauksia (pelissä K-market kuten Vaalassa).
@@ -7052,7 +7052,7 @@ const LEGENDS := [
 	{"id": "pekkis", "bld": -7, "nimi": "Pekka Heikkisen leipomo"},  # Välikatu 7 palautettu (puretut.json), kyltti FACADE_SIGNS
 	{"id": "domino", "bld": -30, "nimi": "Domino"},
 	{"id": "marilyn", "bld": 232773152, "nimi": "Marilyn"},
-	{"id": "kympin_paikka", "bld": 825143801, "nimi": "Kympin paikka"},
+	{"id": "kympin_paikka", "bld": 825143817, "nimi": "Kympin paikka"},
 	{"id": "titty_twister", "bld": 825143803, "nimi": "Titty Twister"},
 	{"id": "kmarket", "bld": 571430607, "nimi": "K-market"},
 	{"id": "anttila", "bld": 232553552, "nimi": "Anttila"},
@@ -7091,7 +7091,7 @@ func _legend_building(lg: Dictionary) -> int:
 const KAJ_PAIKAT := [
 	["domino", -30, "Kauppakatu", 7.6, "[E] Domino: portaat alas kellaribaariin"],
 	["marilyn", 232773152, "Kauppakatu", -6.0, "[E] Marilyn: portaat yläkertaan"],
-	["kympin_paikka", 825143801, "Hoikankatu", 0.0, "[E] Kympin paikka: baariin"],
+	["kympin_paikka", 825143817, "Hoikankatu", 0.0, "[E] Kympin paikka: baariin"],
 	["titty_twister", 825143803, "Hoikankatu", 0.0, "[E] Titty Twister: sisään"],
 	["kmarket_kaj", 571430607, "Kauppakatu", 0.0, "[E] K-market: kauppa"],
 ]
@@ -7107,8 +7107,9 @@ func _build_kaj_paikat() -> void:
 		var e := _edge_facing(pts, kp[2], 2.0 * absf(float(kp[3])) + 3.0)
 		if e.is_empty():
 			e = _edge_facing(pts, kp[2])
-		if e.is_empty():
-			continue
+		if e.is_empty():  # katu kaukana (Hoikankadun pihatalot): ovi lähimmän kadun puolelle kuten legendoissa
+			var dr := _door_for(pts, _base_of(pts) + 0.25, false)
+			e = [dr[0], dr[1], 4.0]
 		var out: Vector2 = e[1]
 		var along := out.orthogonal()
 		var lim := maxf(float(e[2]) / 2.0 - 1.5, 0.0)
