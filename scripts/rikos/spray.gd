@@ -23,6 +23,8 @@ const NAKYY_R := 220.0
 const PUHE_R := 2.6
 const MAINE := 1.0
 const SPRAY_COL := Color(0.95, 0.25, 0.65)
+const MAALAUS_U := -6.5  # salaisen maalauksen kohta muurissa (tasainen kohta tägin vasemmalla)
+const SprayGame := preload("res://scripts/spray_game.gd")
 const HILMA_EKA := "Kahtokee nyt tuota! Ne pentelit töhrii meijän linnaa. Messeniuskin istu siellä vankina kakskymmentä " + \
 	"vuotta, eikä hää kirjottanu seiniin mittään. Kirjotti Ruotsin historian paperille, niinku kunnon ihminen."
 const HILMA_HELLO := ["Päivää päivää. Istu vaikka hetkeksi.", "No, sieltä se nuori tulee. Pullaa on, jos on asiaa.",
@@ -39,6 +41,12 @@ var palkittu := false
 var tagi_day := -1  # ensimmäinen päivä, jona tägi muurissa
 var pullo_maassa := false
 var pullo_repussa := false
+var kahvi_day := -1  # päivä, jona kahvit juotiin: Hilma torkkuu penkillä loppupäivän (#76)
+var herannyt_day := -1  # Hilma heräsi ja näki maalaajan: hereillä loppupäivän
+var maalattu := false  # mulkku linnan muurissa (legenda)
+var kiinni := 0
+var mulkku_pts: PackedInt32Array = []
+var mulkku_drips: PackedInt32Array = []
 
 var _root: Node3D
 var _teinit: Array = []  # [Jani, Tiina-Mari]
@@ -52,6 +60,11 @@ var _pullo: Node3D
 var _lahto := -1.0  # teinien poistumisen kulunut aika (s), −1 = paikallaan
 var _t := 0.0
 var _sfx_t := 0.0
+var _bench: Node3D
+var _mulkku: Decal
+var _peli: Node3D
+var _kahvit_kaynnissa := false
+var _kahvi_me: Node3D  # istuva pelaaja välianimaatiossa (testin läpimenotarkistus)
 
 
 func _init() -> void:
@@ -78,6 +91,11 @@ func teinit_paikalla() -> bool:
 
 func hilma_paikalla() -> bool:
 	return game._between(game.clock_min, HILMA_AUKI)
+
+
+## Kahvien jälkeen Hilma torkkuu penkillä (paikalla, mutta ei näe), ellei herännyt maalaajaan.
+func hilma_torkkuu() -> bool:
+	return hilma_paikalla() and kahvi_day == game.day and herannyt_day != game.day
 
 
 func _rakenna(k: Node3D) -> void:
@@ -167,6 +185,7 @@ func _rakenna(k: Node3D) -> void:
 			break
 	var face := (lk(TAGI_U, SEINA_V) - lp).normalized()
 	var bench := Node3D.new()
+	_bench = bench
 	_root.add_child(bench)
 	bench.position = Vector3(lp.x, k.h(lp.x, lp.y), lp.y)
 	bench.rotation.y = B.yaw_to(Vector3(-face.x, 0, -face.y))  # penkin +Z (etupuoli) raunioita kohti
@@ -181,18 +200,34 @@ func _rakenna(k: Node3D) -> void:
 	look["hair_color"] = Color(0.78, 0.78, 0.8)
 	_hilma = Looks.make(bench, look)
 	_hilma.play("Sitting_Idle", 0.0)
-	Pose.seat(_hilma, Vector3(0, 0, 1), Vector3(-0.25, 0.48, 0.0))
+	Pose.seat(_hilma, Vector3(0, 0, 1), Vector3(-0.3, 0.48, 0.0))
 	Pose.feet_to_floor(_hilma, 0.0, Vector3(0, 0, 1))
 	_hkupla = B.bubble(_hilma, Vector3(0, 1.55, 0), Color.WHITE, 0.7)
-	# Pullapussi ja termari penkillä Hilman vieressä.
-	var bag := B.mesh(bench, B.boxm(Vector3(0.22, 0.24, 0.13)), Vector3(0.45, 0.6, 0.0), Color(0.78, 0.66, 0.45))
+	# Pullapussi penkin oikeassa päässä (vieraan paikka keskellä vapaana) ja termari Hilman oikealla puolella.
+	var bag := B.mesh(bench, B.boxm(Vector3(0.22, 0.24, 0.13)), Vector3(0.72, 0.6, 0.0), Color(0.78, 0.66, 0.45))
 	bag.rotation.y = 0.3
-	B.mesh(bench, B.boxm(Vector3(0.22, 0.04, 0.13)), Vector3(0.45, 0.735, 0.0), Color(0.72, 0.6, 0.4), Vector3(8, 17, 0))
-	B.mesh(bench, B.cyl(0.05, 0.05, 0.3, 10), Vector3(0.72, 0.63, -0.05), Color(0.15, 0.3, 0.6))
-	B.mesh(bench, B.cyl(0.04, 0.05, 0.06, 10), Vector3(0.72, 0.81, -0.05), Color(0.85, 0.85, 0.85))
+	B.mesh(bench, B.boxm(Vector3(0.22, 0.04, 0.13)), Vector3(0.72, 0.735, 0.0), Color(0.72, 0.6, 0.4), Vector3(8, 17, 0))
+	B.mesh(bench, B.cyl(0.05, 0.05, 0.3, 10), Vector3(-0.74, 0.63, -0.05), Color(0.15, 0.3, 0.6))
+	B.mesh(bench, B.cyl(0.04, 0.05, 0.06, 10), Vector3(-0.74, 0.81, -0.05), Color(0.85, 0.85, 0.85))
 	for i in 2:
-		var pu := B.mesh(bench, B.sphere(0.05, 8), Vector3(0.42 + i * 0.07, 0.75 + i * 0.02, 0.06), Color(0.82, 0.58, 0.3))
+		var pu := B.mesh(bench, B.sphere(0.05, 8), Vector3(0.69 + i * 0.07, 0.75 + i * 0.02, 0.06), Color(0.82, 0.58, 0.3))
 		pu.scale = Vector3(1.2, 0.6, 1.0)
+	# Salainen maalaus (pysyvä), jos tehty.
+	_mulkku = Decal.new()
+	var mc := lk(MAALAUS_U, SEINA_V)
+	_mulkku.position = Vector3(mc.x, k.h(mc.x, mc.y) + SprayGame.MID_Y, mc.y)
+	_mulkku.basis = _decal.basis
+	_mulkku.size = Vector3(SprayGame.SIZE.x, 0.9, SprayGame.SIZE.y)
+	_root.add_child(_mulkku)
+	_paivita_mulkku()
+
+
+func _paivita_mulkku() -> void:
+	if _mulkku == null:
+		return
+	_mulkku.visible = maalattu
+	if maalattu and _mulkku.texture_albedo == null:
+		_mulkku.texture_albedo = ImageTexture.create_from_image(SprayGame.render(mulkku_pts, mulkku_drips))
 
 
 ## Spraypurkki: lieriö, valkoinen olka, musta suutin ja värillinen korkki/raita.
@@ -305,9 +340,13 @@ func tick_kajaani(e: bool) -> void:
 			ch.position += away.normalized() * dt * (4.5 if ratkaisu == "poliisi" else 1.3)
 			ch.position.y = k.h(ch.position.x, ch.position.z)
 	_pullo.visible = pullo_maassa
-	_hilma.visible = hilma_paikalla()
-	if _hkupla.text != "" and fmod(_t, 7.0) < dt:
+	_hilma.visible = hilma_paikalla() or _kahvit_kaynnissa
+	if hilma_torkkuu() and not _kahvit_kaynnissa:
+		_hkupla.text = "Zzz..." if fmod(_t, 4.0) < 3.0 else ""
+	elif _hkupla.text != "" and fmod(_t, 7.0) < dt:
 		_hkupla.text = ""
+	if _peli != null or _kahvit_kaynnissa:
+		return
 	if paikalla and ratkaisu == "" and fmod(_t, 9.0) < dt and _hilma.visible:
 		_hkupla.text = ["Pentelit!", "Hyi olkoon!", "Linnaan asti!"].pick_random()
 	if game._talk_box.is_open() or k.riding or game._hint.text != "":
@@ -320,7 +359,16 @@ func tick_kajaani(e: bool) -> void:
 			Sfx.play("rattle", -6.0)
 			game._show_message("Spraypullo, pinkki. Kuula kalisee. Puolet jäljellä.", 3.0)
 		return
-	if _hilma.visible and Vector2(wp.x - _hilma.global_position.x + k.global_position.x, wp.z - _hilma.global_position.z + k.global_position.z).length() < PUHE_R:
+	var mp := lk(MAALAUS_U, SEINA_V - 0.8)
+	if not maalattu and pullo_repussa and Vector2(wp.x - mp.x, wp.z - mp.y).length() < 1.6:
+		if hilma_paikalla() and not hilma_torkkuu():
+			game._hint.text = "Hilma istuu penkillä hereillä ja katsoo tänne. Ei nyt."
+			return
+		game._hint.text = "%s Maalaa salaa muuriin" % Settings.cap("interact")
+		if e and Engine.get_process_frames() != game._talk_end_frame:
+			maalaa()
+		return
+	if _hilma.visible and not hilma_torkkuu() and Vector2(wp.x - _hilma.global_position.x + k.global_position.x, wp.z - _hilma.global_position.z + k.global_position.z).length() < PUHE_R:
 		game._talk_hint("hilma", _hilma, true)
 		return
 	if paikalla and _lahto < 0.0 and Vector2(wp.x - jani.position.x, wp.z - jani.position.z).length() < PUHE_R + 0.6:
@@ -395,10 +443,8 @@ func choose(id: String) -> bool:
 				game.maine = clampf(game.maine + MAINE, 0.0, 100.0)
 				info += " Maine +1."
 			Sfx.play("win_small", -4.0)
-			var kiitos := {"asia": "Sanoit suoraan. Niin pitääki.", "poliisi": "Poliisi! Hih, kylläpä juoksivat.",
-				"mummo": "Vai Jani se oli. Minun Jani! No, sille minä soitan vielä illalla."}
-			game._talk_box.reply("%s Sie olet kunnon nuori. Tässä pullaa ja kahvia, ja ota toinenki pulla." % kiitos.get(ratkaisu, ""),
-				game._talk_options(), info)
+			game._talk_box.close()
+			kahvit.call_deferred(info)
 		"sp_asia":
 			lahde("asia")
 			game._talk_box.reply("Jani: \"Joo joo... mennään Kauppakadulle.\" Tiina-Mari mutisee jotain linnoista ja painaa purkin taskuun.",
@@ -424,6 +470,189 @@ func choose(id: String) -> bool:
 	return true
 
 
+# --- Kahvit (välianimaatio) ja salainen maalaus (#76) ----------------------------------------------------------------
+
+const KAHVI_REPLIIKIT := {"asia": "Sanoit suoraan. Niin pitääki.", "poliisi": "Poliisi! Hih, kylläpä juoksivat.",
+	"mummo": "Vai Jani se oli. Minun Jani! No, sille minä soitan vielä illalla."}
+
+
+## Pelaaja istuu Hilman viereen, Hilma kaataa termarista kahvit ja tarjoaa korvapuustin, juttelee ja torkahtaa. Kamera
+## penkin edessä; lopuksi kamera kääntyy muuria kohti (spraypullo). Kävelijä piilossa, oma istuva hahmo penkillä.
+func kahvit(info := "") -> void:
+	var k: Node3D = game.kajaani
+	if _kahvit_kaynnissa or _bench == null:
+		return
+	_kahvit_kaynnissa = true
+	kahvi_day = game.day
+	k.walker.controls_enabled = false
+	k.walker.visible = false
+	k.busy = true
+	game._hud.visible = false
+	var me := Looks.make(_bench, Looks.player())
+	me.play("Sitting_Idle", 0.0)
+	Pose.seat(me, Vector3(0, 0, 1), Vector3(0.3, 0.48, 0.0))
+	Pose.feet_to_floor(me, 0.0, Vector3(0, 0, 1))
+	_kahvi_me = me
+	var mkupla := B.bubble(me, Vector3(0, 1.55, 0), Color.WHITE, 0.7)
+	var kuppi := func(parent: Node3D, bone: String) -> Node3D:
+		var c := Node3D.new()
+		B.mesh(c, B.cyl(0.04, 0.032, 0.07, 12), Vector3.ZERO, Color(0.85, 0.85, 0.85))  # termarin kuppi
+		B.mesh(c, B.cyl(0.036, 0.036, 0.004, 12), Vector3(0, 0.03, 0), Color(0.25, 0.14, 0.07))  # kahvi
+		(parent as Node3D).attach(bone, c, Vector3(0, -0.04, 0.05))
+		return c
+	var hk: Node3D = kuppi.call(_hilma, "hand_r")
+	var mk: Node3D = kuppi.call(me, "hand_r")
+	var pulla := Node3D.new()
+	B.mesh(pulla, B.sphere(0.045, 10), Vector3.ZERO, Color(0.8, 0.55, 0.28)).scale = Vector3(1.3, 0.6, 1.1)
+	B.mesh(pulla, B.sphere(0.02, 6), Vector3(0, 0.02, 0), Color(0.6, 0.35, 0.15)).scale = Vector3(1.4, 0.5, 1.0)
+	me.attach("hand_l", pulla, Vector3(0, -0.05, 0.04))
+	var cam := Camera3D.new()
+	cam.fov = 45.0
+	cam.far = 2000.0
+	_root.add_child(cam)
+	var prev: Camera3D = game.get_viewport().get_camera_3d()
+	cam.current = true
+	var fade := CanvasLayer.new()
+	fade.layer = 20
+	var cr := ColorRect.new()
+	cr.color = Color(0, 0, 0, 1)
+	cr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.add_child(cr)
+	game.add_child(fade)
+	var bt: Transform3D = _bench.transform
+	var front: Vector3 = bt.basis.z
+	var side: Vector3 = bt.basis.x
+	var mid: Vector3 = bt.origin + Vector3(0, 0.85, 0)
+	var wall := lk(MAALAUS_U, SEINA_V)
+	var wall3 := Vector3(wall.x, k.h(wall.x, wall.y) + 1.4, wall.y)
+	var vuorot := [
+		[0.0, "hilma", "Istu tähän viereen. Kahvi on vielä kuumaa, termari pittää."],
+		[3.2, "me", "Kiitos."],
+		[5.0, "hilma", "Korvapuusti on Pekka Heikkisen leipomosta. Ota, ota."],
+		[8.2, "hilma", KAHVI_REPLIIKIT.get(ratkaisu, "Kiitos, nuori.")],
+		[11.4, "hilma", "Pittää vähän... levätä silmiä... ihan hetki vaan..."],
+		[14.2, "hilma", "Zzz..."],
+		[15.8, "me", "..."],
+	]
+	var t := 0.0
+	var vi := 0
+	var dur := 19.5
+	while t < dur:
+		var dt: float = game.get_process_delta_time()
+		t += dt
+		cr.color.a = clampf(1.0 - t / 0.8, 0.0, 1.0) if t < 2.0 else clampf((t - (dur - 0.9)) / 0.9, 0.0, 1.0)
+		while vi < vuorot.size() and t >= float(vuorot[vi][0]):
+			var who: String = vuorot[vi][1]
+			_hkupla.text = vuorot[vi][2] if who == "hilma" else ""
+			mkupla.text = vuorot[vi][2] if who == "me" else ""
+			vi += 1
+		hk.visible = t < 14.0  # Hilma laskee kupin syliin ja torkahtaa
+		pulla.visible = t < 9.5
+		if t < 15.5:
+			var a := t / 15.5
+			var pos: Vector3 = mid + front * lerpf(2.8, 2.0, a) + side * lerpf(0.9, 0.4, a) + Vector3(0, lerpf(0.5, 0.35, a), 0)
+			cam.look_at_from_position(_root.to_global(pos), _root.to_global(mid + Vector3(0, -0.05, 0)))
+		else:
+			# Pelaajan katse: kamera kääntyy muuria kohti.
+			var b := clampf((t - 15.5) / 2.0, 0.0, 1.0)
+			var from: Vector3 = mid + front * 2.0 + side * 0.4 + Vector3(0, 0.35, 0)
+			var to := (mid - Vector3(0, 0.05, 0)).lerp(wall3, b * b * (3.0 - 2.0 * b))
+			cam.look_at_from_position(_root.to_global(from.lerp(bt.origin + side * 0.8 + front * 0.15 + Vector3(0, 1.6, 0), b)), _root.to_global(to))
+		await game.get_tree().process_frame
+	if not pullo_repussa:
+		pullo_maassa = true  # teineiltä jäänyt purkki nurmella muurin vieressä
+	_pullo.visible = pullo_maassa
+	mkupla.text = ""
+	me.queue_free()
+	hk.queue_free()
+	cam.queue_free()
+	if prev != null and is_instance_valid(prev):
+		prev.current = true
+	var w: Node3D = k.walker
+	var sp: Vector3 = bt.origin + front * 1.2 + side * 0.5
+	w.position = Vector3(sp.x, k.h(sp.x, sp.z) + 0.2, sp.z)
+	w.rotation.y = B.yaw_to(wall3 - sp)
+	w.visible = true
+	w.controls_enabled = true
+	k.busy = false
+	k.block_interact()
+	game._hud.visible = true
+	_kahvit_kaynnissa = false
+	var create := create_fade_out(fade, cr)
+	create.call()
+	game._show_message(("%s " % info if info != "" else "") + "Hilma torkahti penkille. " +
+		("Repussa kalisee spraypullo" if pullo_repussa else "Muurin vieressä nurmella on teineiltä jäänyt spraypullo") +
+		", ja linnan muurissa on vielä tyhjää tilaa...", 6.0)
+
+
+func create_fade_out(fade: CanvasLayer, cr: ColorRect) -> Callable:
+	return func() -> void:
+		var tw := fade.create_tween()
+		tw.tween_property(cr, "color:a", 0.0, 0.8)
+		tw.tween_callback(fade.queue_free)
+
+
+## Salainen maalaus: minipeli muurin edessä (spray_game.gd).
+func maalaa() -> void:
+	var k: Node3D = game.kajaani
+	if _peli != null or maalattu:
+		return
+	var g: Node3D = SprayGame.new()
+	var c := lk(MAALAUS_U, SEINA_V)
+	g.wall_c = Vector3(c.x, k.h(c.x, c.y), c.y)
+	var mp := lk(MAALAUS_U, SEINA_V - 0.7)
+	g.wall_c.y = k.h(mp.x, mp.y)
+	g.xax = Vector3(LINNA_AX.x, 0, LINNA_AX.y)
+	g.out = Vector3(-LINNA_AY.x, 0, -LINNA_AY.y)
+	g.hilma_on = hilma_torkkuu()
+	g.drunk = game.tilat.value("humala")
+	g.finished.connect(_maalattu)
+	k.walker.controls_enabled = false
+	k.walker.visible = false
+	k.busy = true
+	game._hud.visible = false
+	CamCtl.free_mouse = true
+	game.tilat.first("spray_maalaus", 0.0)
+	_peli = g
+	_root.add_child(g)
+
+
+func _maalattu(ok: bool, r: Dictionary) -> void:
+	_peli = null
+	var k: Node3D = game.kajaani
+	k.walker.visible = true
+	k.walker.controls_enabled = true
+	k.busy = false
+	k.block_interact()
+	game._hud.visible = true
+	CamCtl.free_mouse = false
+	if r.kiinni:
+		kiinni += 1
+		herannyt_day = game.day
+		var t := "Hilma heräsi ja näki kaiken. Häpeä polttaa korvissa."
+		if game.tilat.first("spray_kiinni", 0.0):
+			game.maine = clampf(game.maine - MAINE, 0.0, 100.0)
+			t += " Maine −1."
+		_hkupla.text = "Hävetkää!"
+		game._show_message(t + " Hilma on nyt hereillä: yritä joskus, kun penkki on tyhjä.", 5.0)
+		return
+	if not ok:
+		game._show_message("Taideteos jäi kesken. Liitujälki odottaa muurissa.", 3.0)
+		return
+	maalattu = true
+	mulkku_pts = r.pisteet
+	mulkku_drips = r.valumat
+	_mulkku.texture_albedo = null
+	_paivita_mulkku()
+	game.mielihyva = clampf(game.mielihyva + 6.0, 0.0, 100.0)
+	game._advance_clock(15.0)
+	var t := "Legendaarinen hetki: Kajaanin linnan muurissa on nyt mulkku (sotkua %d %%). Mielihyvä +6." % int(r.sotku * 100.0)
+	game.tilat.first("spray_mulkku", 0.5)
+	game._show_message(t, 6.0)
+	game._ending("linnan_mulkku")
+
+
 func tavarat() -> Array:
 	if pullo_repussa:
 		return [["spray", "Spraypullo", "Pinkki, puoliksi täynnä. Kuula kalisee."]]
@@ -433,7 +662,9 @@ func tavarat() -> Array:
 func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value("rikos_spray", "tila", {"tehtava": 1 if tehtava else 0, "ratkaisu": ratkaisu, "ratkaisu_day": ratkaisu_day,
 		"palkittu": 1 if palkittu else 0, "tagi_day": tagi_day, "pullo_maassa": 1 if pullo_maassa else 0,
-		"pullo_repussa": 1 if pullo_repussa else 0})
+		"pullo_repussa": 1 if pullo_repussa else 0, "kahvi_day": kahvi_day, "herannyt_day": herannyt_day,
+		"maalattu": 1 if maalattu else 0, "kiinni": kiinni})
+	cfg.set_value("rikos_spray", "mulkku", [mulkku_pts, mulkku_drips])
 
 
 func load_from(cfg: ConfigFile) -> void:
@@ -445,6 +676,16 @@ func load_from(cfg: ConfigFile) -> void:
 	tagi_day = int(d.get("tagi_day", -1))
 	pullo_maassa = int(d.get("pullo_maassa", 0)) == 1
 	pullo_repussa = int(d.get("pullo_repussa", 0)) == 1
+	kahvi_day = int(d.get("kahvi_day", -1))
+	herannyt_day = int(d.get("herannyt_day", -1))
+	maalattu = int(d.get("maalattu", 0)) == 1
+	kiinni = int(d.get("kiinni", 0))
+	var m: Array = cfg.get_value("rikos_spray", "mulkku", [PackedInt32Array(), PackedInt32Array()])
+	mulkku_pts = m[0]
+	mulkku_drips = m[1]
+	if _mulkku != null:
+		_mulkku.texture_albedo = null
+	_paivita_mulkku()
 
 
 # --- Testi: --scene=spray -------------------------------------------------------------------------------------------
@@ -525,7 +766,11 @@ func _nollaa() -> void:
 
 func testi(_arg: String) -> void:
 	_vikoja = 0
-	for f in ["spray_hilma", "spray_tehtava", "spray_pulla", "spray_kokeilu"]:
+	maalattu = false
+	kahvi_day = -1
+	herannyt_day = -1
+	kiinni = 0
+	for f in ["spray_hilma", "spray_tehtava", "spray_pulla", "spray_kokeilu", "spray_kiinni", "spray_mulkku"]:
 		game.tilat.firsts.erase(f)
 	var tw := 0
 	while (game.cutscene.busy or game.state != "ulkona") and tw < 600:
@@ -617,6 +862,24 @@ func testi(_arg: String) -> void:
 		game._talk_choose("sp_kerro")
 		await _tf(3)
 		game._talk_box.close()
+		if miten != "kokeilu":
+			# Kahvit-välianimaatio: kuvat ensimmäisestä, muut odotetaan loppuun.
+			var tt := 0.0
+			var shots := {1.5: "_10_kahvit_alku", 6.0: "_11_kahvit_pulla", 12.0: "_12_kahvit_torkku", 17.3: "_13_kahvit_muuri"} if miten == "asia" else {}
+			while (_kahvit_kaynnissa or tt < 0.5) and tt < 30.0:
+				for at: float in shots.keys():
+					if tt < at and tt + game.get_process_delta_time() >= at:
+						await _kuva(shots[at])
+						if at == 6.0:
+							var Asento2: GDScript = load("res://tools/testit/asento.gd")
+							var lp2: int = Asento2.solids(_kahvi_me, game.kajaani, 2.0) + Asento2.solids(_hilma, game.kajaani, 2.0)
+							print("SPRAY kahvit läpimenot %d" % lp2)
+							if lp2 > 0:
+								_vika("kahvit: läpimenoja %d" % lp2)
+				tt += game.get_process_delta_time()
+				await game.get_tree().process_frame
+			if _kahvit_kaynnissa or not hilma_torkkuu():
+				_vika("%s: kahvit eivät päättyneet tai Hilma ei torku" % miten)
 		print("SPRAY %s -> palkittu %s, maine %.0f -> %.0f" % [miten, palkittu, maine0, game.maine])
 		if miten == "kokeilu" and (palkittu or game.maine != maine0 - MAINE):
 			_vika("kokeilu: palkinto tai maine väärin")
@@ -627,6 +890,54 @@ func testi(_arg: String) -> void:
 	var bx := (_hilma.get_parent() as Node3D).global_basis.x
 	_hkupla.text = "Ota toinenki pulla!"
 	await _lahikuva("_09_palkkio", hg + hf * 2.2 - bx * 2.2 + Vector3(0, 1.4, 0), hg + Vector3(0, 0.8, 0), 50.0)
+	# Salainen maalaus: Hilma torkkuu, purkki repussa, vihje muurilla, minipeli, kiinnijäänti ja valmis teos.
+	pullo_maassa = false
+	pullo_repussa = true
+	var mpv := lk(MAALAUS_U, SEINA_V - 1.0)
+	var mw := lk(MAALAUS_U, SEINA_V)
+	await _siirra(Vector3(mpv.x, 0, mpv.y), Vector3(mw.x, 0, mw.y))
+	await _tf(4)
+	print("SPRAY maalausvihje '%s'" % game._hint.text)
+	if not game._hint.text.contains("Maalaa"):
+		_vika("maalauksen vihje puuttuu")
+	maalaa()
+	await _tf(10)
+	var g: Node3D = _peli
+	g.test_spraying = true
+	g.test_hilma_katsoo()
+	await _tf(6)
+	await _kuva("_14_kiinni")
+	var wk := 0
+	while _peli != null and wk < 400:
+		await game.get_tree().process_frame
+		wk += 1
+	if _peli != null or kiinni != 1 or hilma_torkkuu():
+		_vika("kiinnijäänti ei toiminut (kiinni %d)" % kiinni)
+	await _tf(4)
+	print("SPRAY kiinni: vihje '%s'" % game._hint.text)
+	herannyt_day = -1  # Hilma torkahtaa uudestaan (testi)
+	maalaa()
+	await _tf(10)
+	g = _peli
+	await _kuva("_15_maalaus_alku")
+	await g.test_trace(0.45)
+	await _tf(3)
+	await _kuva("_16_maalaus_puoli")
+	await g.test_trace(1.0)
+	var wt := 0
+	while _peli != null and wt < 600:
+		if wt == 40:
+			await _kuva("_17_maalaus_valmis")
+		await game.get_tree().process_frame
+		wt += 1
+	await _tf(5)
+	print("SPRAY maalattu %s, pisteitä %d, valumia %d, legenda %s" % [maalattu, mulkku_pts.size() / 2, mulkku_drips.size() / 3,
+		game.endings.counts.has("linnan_mulkku")])
+	if not maalattu or mulkku_pts.size() < 40:
+		_vika("maalaus ei valmistunut")
+	var wg := k.to_global(Vector3(mw.x, k.h(mw.x, mw.y) + 1.45, mw.y))
+	await _lahikuva("_18_mulkku", wg + outv * 4.5 + side * 1.2 + Vector3(0, 0.2, 0), wg, 50.0)
+	await _lahikuva("_19_mulkku_kaukaa", wg + outv * 9.0 + Vector3(0, 1.6, 0), wg + side * 1.5, 55.0)
 	# Tägi haalistuu seuraavana päivänä ja on pesty sitä seuraavana.
 	game.day += 1
 	await _tf(3)
@@ -640,6 +951,9 @@ func testi(_arg: String) -> void:
 	save_to(cfg)
 	ratkaisu = ""
 	load_from(cfg)
-	if ratkaisu != "mummo":
+	maalattu = false
+	mulkku_pts = PackedInt32Array()
+	load_from(cfg)
+	if ratkaisu != "mummo" or not maalattu or mulkku_pts.size() < 40 or not _mulkku.visible:
 		_vika("tallennus ei säilynyt")
 	print("SPRAY valmis, vikoja %d" % _vikoja)
