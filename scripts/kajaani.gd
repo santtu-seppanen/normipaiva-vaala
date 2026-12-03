@@ -444,6 +444,8 @@ const FELT_ROOF := 0.0
 
 func _init() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string(DATA))
+	# Liikuntapuiston poikki kulkeva pyörätie on myöhempi (1987 ilmakuvassa yhtenäinen kenttä, V-117).
+	data.roads = (data.roads as Array).filter(func(r: Dictionary) -> bool: return int(r.id) != 706819973)
 	var f := FileAccess.open(MAASTO, FileAccess.READ)
 	if f == null or f.get_buffer(4).get_string_from_ascii() != "KAJ1":
 		push_error("Kajaanin maasto puuttuu: aja tools/kartta/kajaani.py")
@@ -515,6 +517,9 @@ func surface_at(gp: Vector3) -> String:
 	var pv := _paved_at(p.x, p.z)
 	if pv > 0:
 		return "asphalt"
+	var lp := _lp_surface(Vector2(p.x, p.z))
+	if lp != "":
+		return lp
 	match code_at(p.x, p.z):
 		FOREST:
 			return "forest"
@@ -616,6 +621,8 @@ func _surf_mat(kind: String) -> Material:
 			"dash": func() -> Material: return B.mat(Color(0.9, 0.9, 0.84)),
 			"ballast": func() -> Material: return _ground_mat(Color(0.36, 0.34, 0.31), Color(0.48, 0.45, 0.41), 0.1, 2.5, 0.8, 1.0),
 			"platform": func() -> Material: return _ground_mat(Color(0.5, 0.5, 0.48), Color(0.6, 0.6, 0.58), 0.1, 2.0, 0.3, 0.9),
+			"nurmi": func() -> Material: return _ground_mat(Color(0.25, 0.42, 0.15), Color(0.34, 0.51, 0.2), 0.03, 1.5, 0.4),
+			"rata": func() -> Material: return _ground_mat(Color(0.6, 0.46, 0.35), Color(0.7, 0.56, 0.43), 0.1, 2.5, 0.4),
 		}[kind].call()
 	return _surf_mats[kind]
 
@@ -2870,6 +2877,7 @@ func _build_landmarks() -> void:
 	_build_prikaati_taksi()
 	_build_legends()
 	_build_hupari()
+	_build_liikuntapuisto()
 	_build_teatteri_torni()
 	_build_karolineburg()
 	_build_hynninen()
@@ -8178,6 +8186,134 @@ func _build_teatteri_torni() -> void:
 	B.mesh(tower, B.cyl(0.03, 0.06, 4.5, 6), Vector3(0, y_top + 5.2, 0), Color(0.92, 0.92, 0.9))
 
 
+## Liikuntapuisto (Lönnrotinkatu) 90-luvun asussa: Kajaanin 1987 ilmakuvassa (WMS "Ilmakuva 1987") aidattu noin
+## 125 x 200 m alue, jolla yksi kenttä soikeine juoksuratoineen ja katsomo länsilaidalla (kartan talo 706889996,
+## Lönnrotinkatu 1c). Leivottu maankäyttö on nykyisen OSM:n mukaan soraa (Keskuskenttä ja eteläosan tekonurmi, joka on
+## myöhempi), joten alueen päälle piirretään nurmi, rata ja viivat. Kentän keskipiste 1987 kuvan keskiympyrästä (WMS-
+## pikseli -> TM35 -> kehys), pituusakselin suunta OSM:n Keskuskentän ja stadionin reunoista (85,3° = 4,7° kallellaan,
+## eteläpää itään). Arvauksia (ks. issue #51, V-117): pinta nurmi, rata hiekkaa (1987 kuvassa vaalea), 4 rataa,
+## kenttä 100 x 64 m; Hakan kotiottelut pelattiin tällä kentällä.
+const LP_C := Vector2(-536.0, -68.0)  # kentän keskipiste
+const LP_U := Vector2(0.0817, 0.9967)  # pituusakseli etelään (+z); LP_U.orthogonal() = itään
+const LP_KENTTA := Vector2(64.0, 100.0)  # leveys, pituus
+const LP_SADE := 36.5  # radan sisäreunan kaarisäde (400 m rata: suora 84,39 m)
+const LP_SUORA := 84.39
+const LP_RADAT := 4
+const LP_RATA_L := 1.22
+const LP_NURMI := Rect2(-58.0, -100.0, 118.0, 228.0)  # aidattu alue ja eteläpään 1987 nurmikaista kehyksessä (v, u)
+
+
+## Kehyksen piste (v itään, u etelään) kartan tasoon.
+func _lp(v: float, u: float) -> Vector2:
+	return LP_C + LP_U.orthogonal() * v + LP_U * u
+
+
+## Radan reunaviiva säteellä r (suljettu, suorat pituusakselin suuntaisina, kaaret päissä).
+func _lp_soikio(r: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var hs := LP_SUORA / 2.0
+	for k in 25:  # eteläkaari: itäsivulta länteen
+		var a := PI * k / 24.0
+		out.append(_lp(r * cos(a), hs + r * sin(a)))
+	for k in 25:  # pohjoiskaari: länsisivulta itään
+		var a := PI + PI * k / 24.0
+		out.append(_lp(r * cos(a), -hs + r * sin(a)))
+	out.append(out[0])
+	return out
+
+
+## Pinta liikuntapuistossa ("" = ei puiston pintaa): rata soraa, muu aidattu alue nurmea.
+func _lp_surface(p: Vector2) -> String:
+	var d := p - LP_C
+	var v := d.dot(LP_U.orthogonal())
+	var u := d.dot(LP_U)
+	if not LP_NURMI.has_point(Vector2(v, u)):
+		return ""
+	var uc := clampf(u, -LP_SUORA / 2.0, LP_SUORA / 2.0)
+	var r := Vector2(v, u - uc).length()
+	if r > LP_SADE - 0.1 and r < LP_SADE + LP_RADAT * LP_RATA_L + 0.3:
+		return "gravel"
+	return "grass"
+
+
+func _build_liikuntapuisto() -> void:
+	var root := Node3D.new()
+	root.name = "Liikuntapuisto"
+	add_child(root)
+	# Nurmi koko aidatulle alueelle, rata sen päälle ja valkoiset viivat ylimmäksi.
+	var n := LP_NURMI
+	_poly_surface(_strip("nurmi"), PackedVector2Array([_lp(n.position.x, n.position.y), _lp(n.end.x, n.position.y),
+		_lp(n.end.x, n.end.y), _lp(n.position.x, n.end.y)]), 0.08)
+	var rw := LP_RADAT * LP_RATA_L
+	_ribbon(_strip("rata"), _lp_soikio(LP_SADE + rw / 2.0), rw / 2.0 + 0.15, 0.1)
+	for k in LP_RADAT + 1:
+		_ribbon(_strip("dash"), _lp_soikio(LP_SADE + k * LP_RATA_L), 0.04, 0.115)
+	# Jalkapallokenttä (sivut 64 m, päädyt 100 m): rajat, keskiviiva ja -ympyrä, rangaistus- ja maalialueet, pisteet.
+	var w := LP_KENTTA.x / 2.0
+	var l := LP_KENTTA.y / 2.0
+	var lines: Array[PackedVector2Array] = [
+		PackedVector2Array([_lp(-w, -l), _lp(w, -l), _lp(w, l), _lp(-w, l), _lp(-w, -l)]),
+		PackedVector2Array([_lp(-w, 0.0), _lp(w, 0.0)])]
+	for s: float in [-1.0, 1.0]:
+		for box: Vector2 in [Vector2(20.16, 16.5), Vector2(9.16, 5.5)]:
+			lines.append(PackedVector2Array([_lp(-box.x, s * l), _lp(-box.x, s * (l - box.y)), _lp(box.x, s * (l - box.y)),
+				_lp(box.x, s * l)]))
+		# Rangaistusalueen kaari: 9,15 m pisteestä (11 m maaliviivasta), vain alueen ulkopuolinen osa.
+		var arc := PackedVector2Array()
+		var a0 := acos(5.5 / 9.15)
+		for k in 13:
+			var a := -a0 + 2.0 * a0 * k / 12.0
+			arc.append(_lp(9.15 * sin(a), s * (l - 11.0 - 9.15 * cos(a))))
+		lines.append(arc)
+		_ribbon(_strip("dash"), PackedVector2Array([_lp(0.0, s * (l - 11.0)), _lp(0.0, s * (l - 11.0))]), 0.15, 0.115, true)
+	var ring := PackedVector2Array()
+	for k in 37:
+		ring.append(_lp(9.15 * cos(TAU * k / 36.0), 9.15 * sin(TAU * k / 36.0)))
+	lines.append(ring)
+	for ln in lines:
+		_ribbon(_strip("dash"), ln, 0.06, 0.115)
+	_ribbon(_strip("dash"), PackedVector2Array([LP_C, LP_C]), 0.15, 0.115, true)
+	_add_strips(_commit_strips_only())
+	# Maalit (7,32 x 2,44 m) päätyjen keskelle: valkoiset tolpat ja rima, taakse kehikko ja verkko.
+	var white := Color(0.95, 0.95, 0.93)
+	var net := StandardMaterial3D.new()
+	net.albedo_color = Color(0.85, 0.86, 0.86, 0.16)
+	net.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	net.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for s: float in [-1.0, 1.0]:
+		var g := Node3D.new()
+		var gp := _lp(0.0, s * l)
+		g.position = Vector3(gp.x, h(gp.x, gp.y), gp.y)
+		g.rotation.y = atan2(LP_U.x * s, LP_U.y * s)  # +Z ulospäin kentältä
+		g.name = "Maali"
+		root.add_child(g)
+		for sx: float in [-1.0, 1.0]:
+			B.mesh(g, B.boxm(Vector3(0.12, 2.44, 0.12)), Vector3(sx * 3.72, 1.22, 0.0), white)  # tolppa
+			B.mesh(g, B.boxm(Vector3(0.05, 0.05, 2.0)), Vector3(sx * 3.72, 2.42, 1.0), white)  # yläkehikko taakse
+			B.mesh(g, B.boxm(Vector3(0.05, 0.05, 2.0)), Vector3(sx * 3.72, 0.03, 1.0), white)  # maakehikko
+			B.mesh(g, B.boxm(Vector3(0.05, 2.44, 0.05)), Vector3(sx * 3.72, 1.22, 2.0), white)
+			var side := MeshInstance3D.new()  # sivuverkko
+			side.mesh = B.boxm(Vector3(0.01, 2.4, 2.0))
+			side.position = Vector3(sx * 3.72, 1.2, 1.0)
+			side.material_override = net
+			g.add_child(side)
+		B.mesh(g, B.boxm(Vector3(7.56, 0.12, 0.12)), Vector3(0.0, 2.44, 0.0), white)  # rima
+		B.mesh(g, B.boxm(Vector3(7.44, 0.05, 0.05)), Vector3(0.0, 2.42, 2.0), white)
+		for part: Array in [[Vector3(7.44, 0.01, 2.0), Vector3(0.0, 2.43, 1.0)], [Vector3(7.44, 2.4, 0.01), Vector3(0.0, 1.2, 2.0)]]:
+			var mi := MeshInstance3D.new()  # katto- ja takaverkko
+			mi.mesh = B.boxm(part[0])
+			mi.position = part[1]
+			mi.material_override = net
+			g.add_child(mi)
+	# Kulmaliput.
+	for sv: float in [-1.0, 1.0]:
+		for su: float in [-1.0, 1.0]:
+			var cp := _lp(sv * w, su * l)
+			var y := h(cp.x, cp.y)
+			B.mesh(root, B.boxm(Vector3(0.04, 1.5, 0.04)), Vector3(cp.x, y + 0.75, cp.y), Color(0.9, 0.85, 0.2))
+			B.mesh(root, B.boxm(Vector3(0.02, 0.3, 0.4)), Vector3(cp.x, y + 1.35, cp.y + 0.2), Color(0.85, 0.15, 0.1))
+
+
 func _build_hupari() -> void:
 	# Vapaa paikka niityllä: ei taloa, ei vettä 30 m säteellä keskipisteestä.
 	var c := Vector2.INF
@@ -8823,6 +8959,14 @@ func _build_trees() -> void:
 					var q := gr.position + Vector2(i + 0.5, j + 0.5) * cell
 					if Geometry2D.get_closest_point_to_segment(q, sa, sb).distance_to(q) < sg[2] + 0.5 * cell:
 						mask[j * cnx + i] = 1
+		# Liikuntapuiston kenttä ja rata (V-117): latvusmallin puut ovat myöhemmältä ajalta tai kentän reunoilta.
+		var lp_r := LP_SADE + LP_RADAT * LP_RATA_L + 2.0
+		for j in range(maxi(0, int((LP_C.y - 100.0 - gr.position.y) / cell)), mini(cnz, int((LP_C.y + 100.0 - gr.position.y) / cell) + 1)):
+			for i in range(maxi(0, int((LP_C.x - 60.0 - gr.position.x) / cell)), mini(cnx, int((LP_C.x + 60.0 - gr.position.x) / cell) + 1)):
+				var d := gr.position + Vector2(i + 0.5, j + 0.5) * cell - LP_C
+				var u := d.dot(LP_U)
+				if Vector2(d.dot(LP_U.orthogonal()), u - clampf(u, -LP_SUORA / 2.0, LP_SUORA / 2.0)).length() < lp_r:
+					mask[j * cnx + i] = 1
 		var clear := {"mask": mask, "x0": gr.position.x, "z0": gr.position.y, "cell": cell, "nx": cnx, "nz": cnz}
 		if lf.load_data(TREES_PATH, clear):
 			if B.diag():

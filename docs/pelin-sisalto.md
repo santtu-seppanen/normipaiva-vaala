@@ -331,6 +331,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - Kino Sisu Kansanpirtissä, Linnankatu 2 (elokuvateatteri 1981–2003 nimillä Bio Linna ja Kino Sisu, fi.wikipedia
     Kainuun Kansanpirtti / Kainuun Sanomat 2019; kansanpirtti.fi ja seurantalot.fi antavat 1980–2003. Kajaanin elokuvakerhon historiikin mukaan teatteri oli syksyllä 1998 Kino Sisu, Nevskinon omistama ja Kajaanin ainoa toimiva elokuvateatteri, joten kyltti KINO SISU on oikein ainakin 90-luvun lopulle; Bio Linnan nimenvaihdon vuosi ei selvinnyt): okra rappaus, satulakatto. Kino Kalevala pääkirjastossa
     (1986–1998).
+  - Liikuntapuisto, Lönnrotinkatu (Kajaanin Hakan kotikenttä): 90-luvun asu Kajaanin vuoden 1987 ilmakuvan mukaan
+    (`_build_liikuntapuisto`). Alueella on yksi nurmikenttä viivoineen, maaleineen ja kulmalippuineen (100 x 64 m),
+    sen ympärillä vaalea 400 m:n juoksurata (4 rataa) ja länsilaidalla vanha katsomo. Nykyinen tekonurmi ja kentän
+    poikki kulkeva pyörätie ovat myöhempiä, joten ne on jätetty pois. Laserin puut kentältä on raivattu. Askelissa
+    nurmi ja rata kuuluvat omina pintoinaan. Arvauksia ovat pinta (nurmi), radan materiaali (hiekka tai tiilimurska)
+    ja ratojen määrä (issue #51).
   - Pekka Heikkisen leipomo, Välikatu 7 (yritys 1913, talo 1940-luvun lopulta; paloi toukokuussa 2018, purettiin 2021;
     Yle 2018, 2021 ja 2025): palautettu omalle paikalleen. Pohja ja korkeus MML:n laserkeilauksesta 2016 ennen paloa
     (12 x 17 m, räystäs noin 9 m, loiva harjakatto, takana matala siipi), ulkoasu Ylen kuvasta 2021: kaksikerroksinen
