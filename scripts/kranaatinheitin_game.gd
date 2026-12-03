@@ -949,14 +949,14 @@ func _dress(ch: Node3D, r: String) -> void:
 	shell.scale = Vector3(1.0, 0.78, 1.1)
 	var rim := B.mesh(helmet, B.cyl(0.152, 0.152, 0.012, 22), Vector3(0, -0.035, 0.004), OLIVE.darkened(0.2))
 	rim.scale = Vector3(1.0, 1.0, 1.1)
-	ch.attach("Head", helmet, Vector3(0, 0.155, 0.0))
+	Looks.attach_head(ch, helmet, Vector3(0, 0.155, 0.0))
 	var muffs := Node3D.new()
 	for sx in [-1.0, 1.0]:
 		var cup := B.mesh(muffs, B.cyl(0.045, 0.045, 0.04, 14), Vector3(sx * 0.093, 0, 0), Color(0.86, 0.78, 0.12))
 		cup.rotation.z = PI / 2.0
 		var pad := B.mesh(muffs, B.cyl(0.04, 0.04, 0.012, 14), Vector3(sx * 0.071, 0, 0), Color(0.06, 0.06, 0.06))
 		pad.rotation.z = PI / 2.0
-	ch.attach("Head", muffs, Vector3(0, 0.075, 0.01))
+	Looks.attach_head(ch, muffs, Vector3(0, 0.075, 0.01))
 	_earmuffs[r] = muffs
 	if r == role or r == "pelaaja":
 		muffs.visible = _wear_muffs

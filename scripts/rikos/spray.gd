@@ -137,7 +137,7 @@ func _rakenna(k: Node3D) -> void:
 	var pipo := Node3D.new()  # Janin pipo
 	B.mesh(pipo, B.sphere(0.115, 12), Vector3(0, 0.0, 0), Color(0.1, 0.1, 0.12)).scale = Vector3(1.0, 0.85, 1.05)
 	B.mesh(pipo, B.cyl(0.118, 0.118, 0.05, 14), Vector3(0, -0.06, 0), Color(0.85, 0.15, 0.15))
-	(_teinit[0] as Node3D).attach("Head", pipo, Vector3(0, 0.13, -0.005))
+	Looks.attach_head(_teinit[0], pipo, Vector3(0, 0.13, -0.005))
 	_tkupla = B.bubble(_teinit[0], Vector3(0, 2.0, 0), Color.WHITE, 0.7)
 	_spray = CPUParticles3D.new()
 	_spray.amount = 40

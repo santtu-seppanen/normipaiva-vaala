@@ -3,6 +3,7 @@ extends RefCounted
 
 const Character := preload("res://scripts/character.gd")
 const B := preload("res://scripts/build.gd")
+const MpfbRig := preload("res://scripts/mpfb_rig.gd")
 const Pose := preload("res://scripts/pose.gd")
 
 ## Pelaaja: 90-luvun tuulipuku (sininen, kolme valkoista raitaa) ja kaljamaha superhero-lihasten tilalla.
@@ -417,6 +418,20 @@ static func add_valeasu(c: Node3D) -> Array:
 	return out
 
 
+## Mummon huopahattu (mummot.gd, asut-testikohtaus): matala pyöreä kupu, kapea lieri ja nauha rusetteineen.
+static func add_felt_hat(g: Node3D, col: Color, k := 1.0) -> void:
+	var hat := Node3D.new()
+	# Huopahattu: matala pyöreä kupu, kapea alaspäin taipuva lieri ja nauha rusetteineen.
+	B.mesh(hat, B.cyl(0.098, 0.122, 0.016, 28), Vector3(0, -0.006, 0), col.darkened(0.15))
+	B.mesh(hat, B.cyl(0.09, 0.1, 0.055, 24), Vector3(0, 0.026, 0), col)
+	B.mesh(hat, B.sphere(0.09, 18), Vector3(0, 0.052, 0), col.lightened(0.04)).scale = Vector3(1.0, 0.45, 1.0)
+	B.mesh(hat, B.cyl(0.101, 0.102, 0.02, 24), Vector3(0, 0.012, 0), Color(0.14, 0.1, 0.1))
+	B.mesh(hat, B.sphere(0.022, 8), Vector3(0.085, 0.014, 0.04), Color(0.14, 0.1, 0.1)).scale = Vector3(0.5, 0.8, 1.2)
+	hat.scale = Vector3.ONE * k * 1.05
+	hat.rotation.x = deg_to_rad(-6)
+	attach_head(g, hat, Vector3(0, 0.15, -0.005) * k, k)
+
+
 ## Glamour-asusteet päähän: leveälierinen olkihattu punaisella nauhalla ja kultaiset rengaskorvakorut. Mitat hahmon avaruudessa pääluun lepopaikasta (kuten lippis, CAP_OFFSET). with_hat = false: ilman hattua.
 static func add_glam(c: Node3D, with_hat := true) -> void:
 	var straw := Color(0.93, 0.85, 0.62)
@@ -427,7 +442,7 @@ static func add_glam(c: Node3D, with_hat := true) -> void:
 		B.mesh(hat, B.cyl(0.117, 0.117, 0.035, 24), Vector3(0, 0.02, 0), Color(0.8, 0.03, 0.1))
 		hat.rotation.x = deg_to_rad(-8)  # lieri hieman kallellaan taaksepäin
 		hat.set_meta("hattu", true)  # leveä lierihattu: Contact.fit_back saa kallistaa sitä nojaa vasten (korut eivät)
-		c.attach("Head", hat, Vector3(0, 0.15, -0.01))
+		attach_head(c, hat, Vector3(0, 0.15, -0.01))
 	for s in [-1.0, 1.0]:
 		var ring := MeshInstance3D.new()
 		var tm := TorusMesh.new()
@@ -521,7 +536,7 @@ static func add_curls(c: Node3D, col: Color) -> void:
 	mat.metallic_specular = 0.7
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = mat
-	c.attach("Head", mi, Vector3(0, 0.088, -0.01))
+	attach_head(c, mi, Vector3(0, 0.088, -0.01))
 
 
 ## Putki pisteiden läpi SurfaceTooliin (6 kulmaa poikkileikkauksessa, pää suljettu kapenemalla).
@@ -566,7 +581,7 @@ static func add_long_hair(c: Node3D, col: Color) -> void:
 			bottom.z -= 0.04
 		var strand := B.tube(hair, top, bottom, 0.011, col)
 		strand.material_override = mat
-	c.attach("Head", hair, Vector3(0, 0.088, -0.01))
+	attach_head(c, hair, Vector3(0, 0.088, -0.01))
 
 
 ## Mekon helma (Minttu): kellomainen hame lantiolta polviin laskoksineen, kiinni lantioluussa kuten mummojen hame
@@ -1156,8 +1171,9 @@ static func add_perm(g: Node3D, col: Color, k := 1.0, under_hat := false) -> voi
 		var rr := sqrt(1.0 - y * y)
 		var th := PI * (3.0 - sqrt(5.0)) * i
 		var d := Vector3(cos(th) * rr, y, sin(th) * rr)
-		if d.y < -0.15 or (d.z < -0.2 and d.y < 0.55) or (d.y < 0.1 and absf(d.x) > 0.6 and d.z < 0.3):
-			continue  # kasvot, korvat ja leuka vapaiksi
+		# Niska peittyy takaa alas asti (d.y -0,6), ohimoilla korvan yläpuolelle; kasvot, korvat ja leuka vapaiksi.
+		if d.y < (-0.6 if d.z > 0.45 else -0.15) or (d.z < -0.2 and d.y < 0.42) or (d.y < 0.1 and absf(d.x) > 0.6 and d.z < 0.3):
+			continue
 		if under_hat and d.y > 0.35:
 			continue
 		pts.append(d)
@@ -1175,7 +1191,7 @@ static func add_perm(g: Node3D, col: Color, k := 1.0, under_hat := false) -> voi
 	mat.roughness = 0.85
 	mi.material_override = mat
 	mi.scale = Vector3.ONE * k
-	g.attach("Head", mi, Vector3(0, 0.088, -0.01) * k)
+	attach_head(g, mi, Vector3(0, 0.088, -0.01) * k, k)
 
 
 ## Charlie Chaplinin hammasharjaviikset nenän alle: pieni musta, hieman pyöristetty töyhtö (mitat kuten glam-asusteissa
@@ -1214,7 +1230,7 @@ static func add_fringe(c: Node3D, col: Color) -> void:
 	piv.add_child(tip)
 	# Otsan myötäisesti (kallistus eteen ylhäältä) ja vinoon: korkealta vasemmalta alas oikean kulmakarvan päälle.
 	piv.rotation = Vector3(1.15, 0.0, 0.5)
-	c.attach("Head", f, Vector3(-0.005, 0.15, -0.07))
+	attach_head(c, f, Vector3(-0.005, 0.15, -0.07))
 
 
 ## Ruskea venäläinen sotilaspuku (gymnastjorka): pystykaulus, olkalaput punaisin reunoin, napitetut rintataskut,
@@ -1404,7 +1420,7 @@ static func _add_player_gear(c: Node3D, look: Dictionary) -> void:
 ## ja niskaan valuva letti. Kampauksen urat ja geelin kiilto varjostimessa.
 static func _add_letti(c: Node3D, col: Color) -> void:
 	var sk: Skeleton3D = c.skeleton
-	var rest := sk.get_bone_global_rest(sk.find_bone("Head"))
+	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
 	var body: MeshInstance3D = null
 	for mi in sk.get_children():
@@ -1420,7 +1436,7 @@ static func _add_letti(c: Node3D, col: Color) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _cap_cache[key]
 	mi.material_override = mat
-	c.attach("Head", mi, CAP_OFFSET)
+	c.attach("Head", mi, CAP_OFFSET + cap_delta(c))
 
 
 static func _letti_mesh(grid: Array) -> ArrayMesh:
@@ -1477,6 +1493,92 @@ static func _letti_mesh(grid: Array) -> ArrayMesh:
 	return st.commit()
 
 
+## Pääluun lepopaikka siinä kohdassa, johon Character.attach kiinnittää päähineet. MPFB-hahmolla attach siirtää
+## esineet Quaternius-mallin pääluun paikalle (Mpfb.attach_shift), joten kallon mittaus ja tukan painaminen käyttävät
+## samaa origoa: muuten lakki mitataan yhdestä kohdasta ja kiinnitetään toiseen (kupu jäi kalotiksi, tukka tuli läpi).
+static func _head_rest_raw(c: Node3D) -> Transform3D:
+	var sk: Skeleton3D = c.skeleton
+	var rest := sk.get_bone_global_rest(sk.find_bone("Head"))
+	var kind: String = c.get("_mpfb_kind") if c.get("_mpfb_kind") != null else ""
+	if kind != "":
+		rest.origin += MpfbRig.attach_shift(sk, "Head", kind)
+	return rest
+
+
+## Lippiksen avaruuden origo (kupu, panta, stetson, koppa, letti): pääluun lepopaikka siirrettynä niin, että hahmon
+## oma kallon keskipiste osuu samaan kohtaan kuin miehen vertailukallolla (SKULL_MALE), jolle CAP_C ja reunan
+## korkeudet on mitoitettu. Kiinnitys samalla siirrolla: attach("Head", n, CAP_OFFSET + cap_delta(c)).
+static func _head_rest(c: Node3D) -> Transform3D:
+	var rest := _head_rest_raw(c)
+	var mb: Basis = (c.model.transform * (c.skeleton as Skeleton3D).transform).basis
+	rest.origin += mb.inverse() * cap_delta(c)
+	return rest
+
+
+static func cap_delta(c: Node3D) -> Vector3:
+	return (skull_fit(c).center as Vector3) - SKULL_MALE
+
+
+## Kallon keskipiste ja puoliakselit attach-avaruudessa (ks. skull_dims): levein kohta syvyyssuunnassa.
+static func skull_fit(c: Node3D) -> Dictionary:
+	var d := skull_dims(c)
+	var best: Dictionary = {}
+	var hw := 0.0
+	for r: Dictionary in (d.rows as Array).slice(0, 5):  # vain kallon yläosa (10 cm laesta): alempana nenä ja kulmat
+		hw = maxf(hw, r.half)
+		if best.is_empty() or (r.back - r.front) > (best.back - best.front):
+			best = r
+	var rz: float = (best.back - best.front) * 0.5
+	# Keskipisteen korkeus laesta puolikorkeuden verran (pää on syvyyttään hieman matalampi laesta leveimpään kohtaan).
+	return {"center": Vector3(0.0, float(d.top) - rz * 0.96, (best.back + best.front) * 0.5), "r": Vector3(hw, rz * 0.96, rz), "top": d.top}
+
+
+## Päähine tai kampaus, joka on mitoitettu vanhan mallin kallolle (SKULL_REF, mitat pääluun lepopaikasta kerrottuna
+## hahmon mittakaavalla k = pituus / 1,8): siirretään hahmon oman kallon keskipisteen mukaan. Naisten MPFB-kallo on
+## kiinnitysavaruudessa n. 5 cm ylempänä ja 3 cm taaempana kuin miesten, joten kiinteä offset jätti hatun otsalle
+## ja päälaen paljaaksi.
+static func attach_head(c: Node3D, node: Node3D, offset: Vector3, k := 1.0) -> Node3D:
+	return c.attach("Head", node, (skull_fit(c).center as Vector3) + offset - SKULL_REF * k)
+
+
+## Kallon mitat päähineiden sovitukseen, attach-avaruudessa (Character.attach("Head", n, offset): offset tässä
+## kehyksessä, -Z eteen, hahmon mittakaavassa). Mitataan vartaloverkosta: laki (ylin piste), takaraivo, otsa ja
+## puolileveys korkeudella y (laesta alaspäin dy). MPFB-päät ovat eri kokoisia kuin vanha malli, jolle hatut tehtiin.
+static func skull_dims(c: Node3D) -> Dictionary:
+	var sk: Skeleton3D = c.skeleton
+	var body: MeshInstance3D = null
+	for mi in sk.get_children():
+		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
+			body = mi
+	var key := "dims/" + str(body.mesh.get_rid())
+	if _cap_cache.has(key):
+		return _cap_cache[key]
+	var rest := _head_rest_raw(c)
+	var mb: Basis = (c.model.transform * sk.transform).basis
+	var s: float = mb.get_scale().y
+	var pts: Array = []
+	var top := -INF
+	for v in (body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+		var q: Vector3 = mb * (v - rest.origin)
+		if absf(q.x) < 0.14 * s and q.y > -0.05:
+			pts.append(q)
+			top = maxf(top, q.y)
+	var out := {"top": top, "rows": []}
+	for i in 8:
+		var y0 := top - 0.02 * s * (i + 1)
+		var zf := INF
+		var zb := -INF
+		var hw := 0.0
+		for q: Vector3 in pts:
+			if absf(q.y - y0) < 0.008 * s:
+				zf = minf(zf, q.z)
+				zb = maxf(zb, q.z)
+				hw = maxf(hw, absf(q.x))
+		(out.rows as Array).append({"y": y0, "front": zf, "back": zb, "half": hw})
+	_cap_cache[key] = out
+	return out
+
+
 ## Pelaajan lippis päähän.
 const CAP_NAVY := Color(0.035, 0.035, 0.04)  # musta kuten Karhu-lippiksissä
 const CAP_PIPING := Color(1.0, 0.82, 0.1)  # keltainen kerrosraita lipan reunassa
@@ -1485,6 +1587,9 @@ const CAP_OFFSET := Vector3(0, 0.15, 0.005)  # lippiksen origo pääluun lepopai
 const CAP_C := Vector3(0, -0.035, -0.015)  # kallon keskipiste lippiksen avaruudessa
 const CAP_RIM_FRONT := -0.004  # reunan korkeus otsalla
 const CAP_RIM_BACK := -0.072  # ja niskassa (reuna kallistuu taaksepäin)
+const SKULL_REF := Vector3(0, 0.088, -0.01)  # vanhan mallin kallon keskipiste (add_perm), hattujen kiinteät offsetit
+const SKULL_MALE := Vector3(0, 0.1, -0.014)  # miehen MPFB-kallon keskipiste pituudella 1,8 (skull_fit), lippiksen vakiot
+const BRIM_SPAN := 64.0  # lipan kiinnityskaari otsalla (astetta keskeltä): 80° ulottui korvalle ja näkyi sivulta kiilana
 const CAP_MARGIN := 0.009  # kangas + väli kallon pintaan
 const NT := 48
 const NP := 18
@@ -1510,7 +1615,7 @@ static func add_cap(c: Node3D) -> void:
 		return
 	var cloth := CAP_NAVY if kind == "karhu" else KARJALA_RED
 	var sk: Skeleton3D = c.skeleton
-	var rest := sk.get_bone_global_rest(sk.find_bone("Head"))
+	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
 	var body: MeshInstance3D = null
 	for mi in sk.get_children():
@@ -1530,6 +1635,12 @@ static func add_cap(c: Node3D) -> void:
 	cm.shader = load("res://shaders/cap.gdshader")
 	cm.set_shader_parameter("cloth", cloth)
 	cm.set_shader_parameter("logo", load("res://assets/cap_logo.png" if kind == "karhu" else "res://assets/cap_logo_karjala.png"))
+	# Merkki sovitetaan etupaneelin korkeuteen (reunasta lakeen): kiinteä koko venyi pienemmällä päällä napin viereen.
+	var top_y: float = _cap_point(data.grid, 0.0, PI * 0.5).y
+	var rim_y: float = _cap_point(data.grid, 0.0, _rim_psi(data.grid, 0.0)).y
+	var logo_h := minf((top_y - rim_y) * 0.6, 0.0735)
+	cm.set_shader_parameter("logo_width", logo_h / 0.75)
+	cm.set_shader_parameter("logo_center", Vector2(0.0, rim_y + (top_y - rim_y) * 0.42))
 	crown.material_override = cm
 	cap.add_child(crown)
 	var brim := MeshInstance3D.new()
@@ -1543,7 +1654,7 @@ static func add_cap(c: Node3D) -> void:
 	cap.add_child(brim)
 	var top := _cap_point(data.grid, 0.0, PI * 0.5)
 	B.mesh(cap, B.sphere(0.009, 10), top + Vector3(0, 0.001, 0), cloth).scale = Vector3(1, 0.55, 1)  # nappi
-	c.attach("Head", cap, CAP_OFFSET)
+	c.attach("Head", cap, CAP_OFFSET + cap_delta(c))
 
 
 ## Hiihtohaalarin frotee-otsapanta: neonkeltainen pullea nauha otsalla ja tukan päällä, keskellä pinkki ja turkoosi
@@ -1558,11 +1669,11 @@ const PANTA_YELLOW := Color(1.0, 0.92, 0.1)
 
 static func add_headband(c: Node3D) -> void:
 	var sk: Skeleton3D = c.skeleton
-	var rest := sk.get_bone_global_rest(sk.find_bone("Head"))
+	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
 	var meshes: Array = []
 	for mi in sk.get_children():
-		if mi is MeshInstance3D and not (mi.name in ["Eyes", "Eyebrows"]):
+		if mi is MeshInstance3D and mi.visible and not (mi.name in ["Eyes", "Eyebrows"]):  # piilotetut vaihtoehtotukat pois
 			meshes.append(mi.mesh)
 	var key := "panta"
 	for m in meshes:
@@ -1576,7 +1687,7 @@ static func add_headband(c: Node3D) -> void:
 	mat.vertex_color_is_srgb = true
 	mat.roughness = 0.95
 	mi.material_override = mat
-	c.attach("Head", mi, CAP_OFFSET)
+	c.attach("Head", mi, CAP_OFFSET + cap_delta(c))
 
 
 static func _panta_y(th: float) -> float:
@@ -1684,11 +1795,11 @@ const KOPPA_SEG := [20, 36, 20, 36]  # pisteet paneeleittain: kansi (edessä), k
 
 static func add_koppa(c: Node3D) -> void:
 	var sk: Skeleton3D = c.skeleton
-	var rest := sk.get_bone_global_rest(sk.find_bone("Head"))
+	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
 	var meshes: Array = []
 	for mi in sk.get_children():
-		if mi is MeshInstance3D and not (mi.name in ["Eyes", "Eyebrows"]):
+		if mi is MeshInstance3D and mi.visible and not (mi.name in ["Eyes", "Eyebrows"]):  # piilotetut vaihtoehtotukat pois
 			meshes.append(mi.mesh)
 	var key := "koppa"
 	for m in meshes:
@@ -1709,7 +1820,7 @@ static func add_koppa(c: Node3D) -> void:
 	var n := Node3D.new()
 	n.add_child(mi)
 	n.rotation.x = deg_to_rad(4.0)  # hieman takakenoon
-	c.attach("Head", n, CAP_OFFSET)
+	c.attach("Head", n, CAP_OFFSET + cap_delta(c))
 
 
 ## Suorakaiteen piste kehän matkalla s (alkaa etupaneelin oikeasta kulmasta x = +W/2 ja kiertää -X:n kautta).
@@ -1831,7 +1942,7 @@ const STETSON_BRIM := 0.085
 
 static func add_stetson(c: Node3D) -> void:
 	var sk: Skeleton3D = c.skeleton
-	var rest := sk.get_bone_global_rest(sk.find_bone("Head"))
+	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
 	var body: MeshInstance3D = null
 	for mi in sk.get_children():
@@ -1867,7 +1978,7 @@ static func add_stetson(c: Node3D) -> void:
 	concho.position = Vector3(sin(th), 0, -cos(th)) * (r + 0.004) + Vector3(0, STETSON_RING_Y + 0.016, 0)
 	concho.rotation = Vector3(0, 0, PI * 0.5)
 	hat_node.add_child(concho)
-	c.attach("Head", hat_node, CAP_OFFSET)
+	c.attach("Head", hat_node, CAP_OFFSET + cap_delta(c))
 
 
 ## Aukon säde kiertokulmassa th (rengas: NT säteen lista), lineaarinen interpolointi.
@@ -2100,10 +2211,10 @@ static func _cap_brim(grid: Array, top_col := CAP_NAVY, piping := CAP_PIPING) ->
 	var front_z := _cap_point(grid, 0.0, _rim_psi(grid, 0.0)).z
 	for k in n + 1:
 		# Pitkä, pyöreä D-lippa, joka kaartuu voimakkaasti sivuilta alas (esikaareva) ja laskee kärkeä kohti.
-		var a := deg_to_rad(lerpf(-80.0, 80.0, float(k) / n))
+		var a := deg_to_rad(lerpf(-BRIM_SPAN, BRIM_SPAN, float(k) / n))
 		var p_in := _cap_point(grid, a, _rim_psi(grid, a)) + Vector3(0, 0.003, 0)
 		var d := Vector3(sin(a), 0, -cos(a))
-		var reach := 0.088 * pow(maxf(cos(a * 1.1), 0.0), 0.5) + 0.004
+		var reach := 0.088 * pow(maxf(cos(a * 90.0 / BRIM_SPAN * 0.98), 0.0), 0.5) + 0.004
 		# Ääriviiva ylhäältä: sivut suoraan eteen pään leveydellä (yli menevä osa leikattu pois),
 		# etureuna kaartuu pyöreästi sivuihin.
 		var p_out := p_in + d * reach
@@ -2112,7 +2223,7 @@ static func _cap_brim(grid: Array, top_col := CAP_NAVY, piping := CAP_PIPING) ->
 		var outline := front_z - 0.088 * sqrt(maxf(1.0 - pow(u, 2.4), 0.0))
 		p_out.z = minf(p_in.z - 0.004, outline)
 		var side := pow(sin(a), 2.0)
-		p_out.y = p_in.y - 0.022 - 0.05 * side * (reach / 0.09 + 0.3)
+		p_out.y = p_in.y - 0.02 - 0.03 * side * (reach / 0.09 + 0.3)
 		inner.append(p_in)
 		outer.append(p_out)
 		tips.append(reach)
@@ -2126,7 +2237,7 @@ static func _cap_brim(grid: Array, top_col := CAP_NAVY, piping := CAP_PIPING) ->
 			var a_in: Vector3 = inner[k]
 			var b_out: Vector3 = outer[k]
 			var p := a_in.lerp(b_out, t)
-			p.y -= sin(t * PI) * 0.004 * (1.0 - pow(sin(deg_to_rad(lerpf(-80.0, 80.0, float(k) / n))), 2.0))
+			p.y -= sin(t * PI) * 0.004 * (1.0 - pow(sin(deg_to_rad(lerpf(-BRIM_SPAN, BRIM_SPAN, float(k) / n))), 2.0))
 			row.append(p)
 		grid_pts.append(row)
 	var dn := Vector3.DOWN * thick
@@ -2188,9 +2299,13 @@ static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin
 					continue
 				var th := atan2(d.x, -d.z)
 				var ps := asin(clampf(d.y / r, -1.0, 1.0))
-				if ps < _rim_psi(grid, th) + 0.05:
-					continue  # reunan alapuolinen tukka näkyy
-				var lim := _skull_r(grid, th, ps) + CAP_MARGIN * 0.4
+				# Reunan alapuolinen tukka näkyy. Painoraja on hieman reunan alla (kolmiot, joiden toinen pää on kuvun alla,
+				# eivät lävistä reunaa) ja otsalla lipan kohdalla selvästi alempana: otsatukka jää lippiksen alle.
+				var band := lerpf(0.45, 0.12, smoothstep(0.9, 1.5, absf(th)))
+				if ps < _rim_psi(grid, th) - band:
+					continue
+				# Tiukasti kallon pintaan kankaan alle (ei kallon sisään: stetsonin alta näkyi iho tukan läpi).
+				var lim := _skull_r(grid, th, ps) + CAP_MARGIN * 0.25
 				if r > lim:
 					q = CAP_C + d / r * lim
 					verts[v] = origin + inv * (q + CAP_OFFSET)
