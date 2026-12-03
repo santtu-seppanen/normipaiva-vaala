@@ -332,6 +332,19 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     ulos. Laina tallentuu (`tilat.firsts` "kirja_lainassa"). Talon historia: kajaani.fi:n kirjaston historiikki (Seppo
     Valjus Ky 1985, maakuntakirjasto 1988). Sisätila, aukioloajat ja kirjan kansi ovat arvioita (sisäkuvia ei löytynyt,
     ks. V-117). Testi `--scene=kirjasto`.
+  - **Kino Kalevala** (#59, `kino_kalevala_interior.gd`, `kino_liimaus_game.gd`, `main.gd` tila `in_kino`): pääkirjaston
+    monitoimisali, jossa Kajaanin elokuvakerho näytti elokuvia 1986–1998 (kerhon historiikki). Ovi KINO KALEVALA -kyltin
+    alla (`kajaani.gd` FACADE_SIGNS "spot"), auki illalla 18–23. Sisällä lippupöytä ja kerholainen ("tää ei oo oikea
+    elokuvateatteri, mutta parempi ku ei mitään"), tuolirivit, lava, valkokangas punaisin verhoin ja 16 mm projektori
+    keskikäytävällä. Lippu 4 €, sitten istutaan käytävän viereen: valot sammuvat, projektorin valokeila osuu kankaaseen
+    ja kankaalla pyörii keksitty elokuva (päivän mukaan "Hiljainen ranta", "Talvisaaren mies" tai "Pohjoinen tuuli",
+    ei oikeita elokuvia). Ensimmäisellä kerralla (myöhemmin joka kolmas kerta) filmi katkeaa: kangas valkoiseksi ja
+    palava reikä, yleisö buuaa. Projektorin vieressä on **filmin liimaus** (2D, liimauspuristin lähikuvassa): vasen
+    ja oikea filmin pää tappeihin (A/D tai hiiri, E painaa; ohi = filmi taipuu, humalassa kädet vapisevat), teippi
+    sauman yli (E pohjassa, päästä vihreiden merkkien välissä) ja puristimen kahva alas. Onnistuminen: filmi jatkuu,
+    yleisö taputtaa, mielihyvä + ja kerran maine +1 ("kino_liimaus"). Yli neljä hukkayritystä: ilta peruttu ja lippu
+    hyvitetään. Esitys vie kellosta 100 min. Salin ulkoasu, lippuhinta ja esitysajat ovat arvioita (V-118). Testi
+    `--scene=kino`.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-
