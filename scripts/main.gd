@@ -17058,7 +17058,6 @@ func _maybe_screenshot() -> void:
 				for vk in 3:  # 0 = ilman korjausta, 1 = helma housujen päällä, 2 = paita housuissa
 					var lk := lk0.duplicate()
 					lk["fit_shirt"] = 0.0 if vk == 0 else 1.0
-					lk["fit_pants"] = 0.0 if vk == 0 else 1.0
 					if vk == 2:
 						lk["tuck"] = true
 					var ch: Node3D = Looks.make(vstage, lk)
