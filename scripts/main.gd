@@ -189,6 +189,10 @@ const KINO_LINES := ["Kerholainen: \"Ratto lopetti 86, sitten kerho muutti tänn
 	"Kerholainen: \"Kangas on vähän liian pieni ja tuolit on kirjaston. Mutta filmi on oikeaa filmiä.\"",
 	"Kerholainen: \"Jäsenmäärä romahti muuton jälkeen. Joka uusi katsoja on kultaa.\"",
 	"Kerholainen: \"Projektori on vanha. Jos filmi katkeaa, liimataan ja jatketaan.\""]
+const BANDI_LINES := ["Pete: \"Kaupunki antaa tän tilan ilmaseksi. Vahvistimet on yhteisiä, ja vuorot varataan listasta.\"",
+	"Jonna: \"Pakkasyö treenaa maanantaisin. Ne soittaa niin kovaa, että seinät hikoilee.\"",
+	"Pete: \"Lauantaina Kaukametsään. Jos joku tulee kuuntelemaan, niin hyvä.\"",
+	"Jonna: \"Tästä kämpästä on lähteny porukkaa ihan Helsinkiin asti soittamaan.\""]
 const MUSEO_LINES := ["Museonjohtaja: \"Uutta museota ei saatu, lama vei rahat. Vanhassa poliisitalossa ollaan, ja hyvä niin.\"",
 	"Museonjohtaja: \"Pitkäsen funkistalo, kaupungin ensimmäinen. Ikkunat on kauniit, valoa riittää tauluille.\"",
 	"Museonjohtaja: \"Putkahuone säilytettiin. Sinne saa mennä istumaan, ovi on auki.\"",
@@ -383,11 +387,13 @@ const OPEN_HOURS := {
 	"kirjasto": Vector2(10 * 60, 20 * 60),  # Kajaanin pääkirjasto 10–20 (arvio: 90-luvun aukioloaikoja ei löytynyt)
 	"kino": Vector2(18 * 60, 23 * 60),  # Kino Kalevala, elokuvakerhon ilta (arvio: esitysiltojen ajat eivät selvinneet)
 	"kino_sisu": Vector2(18 * 60, 23 * 60),
+	"bandikamppa": Vector2(16 * 60, 22 * 60),  # Nurmikadun nuorisotila, harjoitusvuorot (arvio)
 	"taidemuseo": Vector2(11 * 60, 18 * 60),  # Kajaanin taidemuseo (arvio: 90-luvun aukioloajat eivät selvinneet)  # Kino Sisu, iltanäytös (arvio: 90-luvun näytösajat eivät selvinneet)
 }
 const OPEN_NAMES := {"kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "raahe": "Kapteenin Kulma", "lava": "Lavatanssit", "apteekki": "Apteekki", "urheilutalo": "Urheilutalon disko",
 	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa",
-	"kirjasto": "Pääkirjasto", "kino": "Kino Kalevala", "kino_sisu": "Kino Sisu", "taidemuseo": "Taidemuseo"}
+	"kirjasto": "Pääkirjasto", "kino": "Kino Kalevala", "kino_sisu": "Kino Sisu", "taidemuseo": "Taidemuseo",
+	"bandikamppa": "Nurmikadun nuorisotila"}
 const CLOSE_GRACE := 15.0
 var _closing_at := -1.0  # sulkemisvaroituksen kellonaika (sisällä), -1 = ei varoitettu
 var _closing_nag := 0.0
@@ -622,6 +628,8 @@ const TALKERS := {
 	"kerholainen": ["Elokuvakerholainen", Color(0.98, 0.85, 0.3)],
 	"isanta": ["Kino Sisun isäntä", Color(0.98, 0.8, 0.45)],
 	"museonjohtaja": ["Museonjohtaja", Color(0.8, 0.9, 1.0)],
+	"bandi": ["Pete (Routasielu)", Color(0.95, 0.6, 0.4)],
+	"make": ["Make, rumpali", Color(0.95, 0.45, 0.4)],
 	"pariskunta": ["Pariskunta takarivissä", Color(0.85, 0.85, 0.95)],
 	"nuoret": ["Porukka aidan takana", Color(0.6, 0.9, 1.0)],
 	"mopopojat": ["Mopopojat", Color(1.0, 0.85, 0.3)],
@@ -673,6 +681,9 @@ const TALK_HELLO := {
 		"Moi. Kerho kiittää, kun tulit. Jäseniä on vähän, katsojia vielä vähemmän."],
 	"isanta": ["Iltaa, iltaa! Tänään kaks vaihtoehtoa: oikeaa elokuvaa tai sitä amerikkalaista paukuttelua.",
 		"Tervetuloa Kino Sisuun. Ennen täällä tanssittiin, nyt katotaan elokuvia.", "No moi. Lippu vai pelkkä kahvi?"],
+	"bandi": ["No moi! Routasielu treenaa. Istu sohvalle, jos et pelkää kovaa ääntä.", "Moro. Älä koske Jonnan kitaraan, se puree.",
+		"Terve! Ootko sää se rumpali, josta Make puhu?"],
+	"make": ["Moi. Ranne kipsissä, lumitöissä vedin. Nyt istun ja kuuntelen.", "Älä kysy rannetta. Kysy mieluummin bändistä."],
 	"museonjohtaja": ["Tervetuloa Kajaanin taidemuseoon! Avajaisviikko, kahvit on pöydässä.",
 		"Päivää. Katsokaa rauhassa, kahvi on ilmaista ja taide melkein.", "Hei! Ette kai ole poliisista? Tää oli ennen poliisitalo."],
 	"pariskunta": ["No hei. Istu vaan, täällä takana on hyvä kattoa.", "Iltaa. Me käydään täällä joka viikko, aina samoilla paikoilla.",
@@ -1018,7 +1029,7 @@ func _loading_hide() -> void:
 
 
 func _process(delta: float) -> void:
-	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo"]
+	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi"]
 	_urheilutalo_yard_tick()
 	var at_mokki := _at_mokki()
 	_clock_fast_keys()
@@ -1086,6 +1097,12 @@ func _process(delta: float) -> void:
 			if museo_int != null and _museo_game == null and not museo_int.busy:
 				_closing_logic("taidemuseo", "Museonjohtaja: \"Suljetaan kuudelta. Tervetuloa uudestaan!\"",
 					func() -> void: _on_museo_exited(""))
+		"in_bandi":
+			if not _item_menu.is_open() and bandi_int != null:
+				_hint.text = bandi_int.hint
+			if bandi_int != null and _rumpu_game == null and not bandi_int.busy:
+				_closing_logic("bandikamppa", "Pete: \"Kymmeneltä pitää lähteä, talonmies lukitsee. Huomenna uudestaan!\"",
+					func() -> void: _on_bandi_exited(""))
 		"in_kirjasto":
 			if not _item_menu.is_open() and kirjasto_int != null:
 				_hint.text = kirjasto_int.hint
@@ -2367,6 +2384,8 @@ func _active_walker() -> CharacterBody3D:
 			return sisu_int.walker
 		"in_museo":
 			return museo_int.walker
+		"in_bandi":
+			return bandi_int.walker
 		"in_mokki":
 			return mokki_int.walker
 	return player
@@ -2374,7 +2393,7 @@ func _active_walker() -> CharacterBody3D:
 
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
 func _indoor_eat() -> void:
-	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo"] or _item_menu.is_open() \
+	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi"] or _item_menu.is_open() \
 			or _talk_box.is_open():
 		return
 	if Input.is_action_just_pressed("eat") and _active_walker().controls_enabled:
@@ -2459,7 +2478,7 @@ func _own_drink_in_bar() -> void:
 ## toimia hyllyllä. Suljettaessa vielä saman ruudun yli (_enter_frame).
 func _interior_busy(on: bool) -> void:
 	var it: Node = {"in_mokki": mokki_int, "in_shop": interior,
-		"in_raahe": raahe_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int, "in_kirjasto": kirjasto_int, "in_kino": kino_int, "in_sisu": sisu_int, "in_museo": museo_int}.get(state)
+		"in_raahe": raahe_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int, "in_kirjasto": kirjasto_int, "in_kino": kino_int, "in_sisu": sisu_int, "in_museo": museo_int, "in_bandi": bandi_int}.get(state)
 	if it == null:
 		return
 	it.busy = on
@@ -3426,6 +3445,11 @@ func _on_kajaani_acted(kind: String) -> void:
 				_show_message(closed_text("kino") + " Lippuluukulla elokuvakerhon juliste.", 3.5)
 				return
 			_enter_kino()
+		"bandikamppa":
+			if not is_open("bandikamppa"):
+				_show_message(closed_text("bandikamppa") + " Ovessa kaupungin lomake: harjoitusvuorot.", 3.5)
+				return
+			_enter_bandi()
 		"taidemuseo":
 			if not is_open("taidemuseo"):
 				_show_message(closed_text("taidemuseo") + " Ovessa avajaisjuliste.", 3.5)
@@ -3820,6 +3844,104 @@ func _museo_taulut_result(ok: bool, r: Dictionary) -> void:
 	museo_int.set_straight(false)
 	mielihyva += 0.5
 	_show_message("Vinoon jäi (%d/3). Museonjohtaja: \"Kokeillaan myöhemmin uudestaan, kun käsi on vakaampi.\"" % r.failed, 4.0)
+
+
+# --- Nurmikadun bändikämppä (#52) --------------------------------------------------------------------------------
+## Nurmikadun nuorisotila (bandikamppa_interior.gd, tila "in_bandi", ovi NUORISOTILA-kyltin alla, auki 16–22):
+## bändi Routasielu treenaa, rumpali Make istuu sohvalla ranne kipsissä. Pelaaja soittaa rummuilla läpimenon
+## (rumpu_game.gd) kerran päivässä: vähintään 60 % = mielihyvä +3 ja kerran maine +1 ("bandi_treeni").
+const BandiInterior := preload("res://scripts/bandikamppa_interior.gd")
+const RumpuGame := preload("res://scripts/rumpu_game.gd")
+const BANDI_INT_POS := Vector3(-24000, 0, 28000)
+var bandi_int: Node3D
+var _rumpu_game: CanvasLayer
+var _bandi_treeni_day := -1
+
+
+func _ensure_bandi_int() -> void:
+	if bandi_int != null:
+		return
+	bandi_int = BandiInterior.new()
+	bandi_int.position = BANDI_INT_POS
+	add_child(bandi_int)
+	bandi_int.exited.connect(_on_bandi_exited)
+	bandi_int.acted.connect(_on_bandi_acted)
+
+
+func _enter_bandi() -> void:
+	_ensure_bandi_int()
+	kajaani.leave()
+	state = "in_bandi"
+	Sfx.play("door", -3.0)
+	bandi_int.enter()
+	if tilat.first("bandi_eka", 0.3):
+		bandi_int.say(bandi_int.pete, "Moro! Ootko sää rumpali?", 3.0)
+		_show_message("Nurmikadun nuorisotila. Kellarista kuuluu bassoa ja kitaraa, mutta rumpujakkara on tyhjä.", 4.0)
+	else:
+		_show_message("Nurmikadun nuorisotila. Routasielu treenaa.", 3.0)
+
+
+func _on_bandi_exited(_where: String) -> void:
+	if _rumpu_game != null:
+		return
+	bandi_int.leave()
+	Sfx.play("door_close", -3.0)
+	state = "in_kajaani"
+	_hud.visible = true
+	var sp: Array = kajaani.spots.get("bandikamppa", [kajaani.platform_board, "", 0.0])
+	kajaani.enter_at(sp[0], 0.0)
+	kajaani.block_interact()
+
+
+func _on_bandi_acted(kind: String) -> void:
+	bandi_int.block_interact()
+	match kind:
+		"bandi":
+			tilat.first("bandi_tavattu", 0.1)
+			_talk_open("bandi", bandi_int.pete)
+		"make":
+			_talk_open("make", bandi_int.make)
+		"lista":
+			_show_message("Varauslista: MA Pakkasyö, TI varattu, KE Routasielu, TO Kuolleet Kärpäset, PE vapaa, LA keikkapäivä. " +
+				"Alalaidassa: \"Vahvistimet on yhteisiä. Ei kaljaa kämpillä!\" Joku on vetänyt viimeisen lauseen yli.", 5.0)
+		"rummut":
+			if _bandi_treeni_day == day:
+				_show_message("Pete: \"Tänään jo soitettiin. Säästä ranteet, ettei käy niinku Makelle.\"", 3.0)
+			else:
+				_start_rumpu()
+
+
+func _start_rumpu() -> void:
+	if _rumpu_game != null or bandi_int == null or _bandi_treeni_day == day:
+		return
+	_hud.visible = false
+	var g := RumpuGame.new()
+	g.kamppa = bandi_int
+	g.drunk = _hand_shake()
+	g.finished.connect(_rumpu_result)
+	_rumpu_game = g
+	add_child(g)
+
+
+func _rumpu_result(score: float, r: Dictionary) -> void:
+	_rumpu_game = null
+	_hud.visible = true
+	var pct := roundi(score * 100.0)
+	if r.get("quit", false):
+		_show_message("Lopetit kesken. Pete: \"No, ens kerralla sitten.\"", 3.0)
+		return
+	_bandi_treeni_day = day
+	if score >= 0.6:
+		mielihyva = clampf(mielihyva + 3.0, 0.0, 100.0)
+		if tilat.first("bandi_treeni", 0.4):
+			maine += 1.0
+		Sfx.play("win_small", -2.0)
+		_show_message("Läpimeno %d %% (tarkkoja %d, paras putki %d). Routasielu taputtaa kapuloita yhteen. Make: \"Sää tuut lauantaina!\"" %
+			[pct, r.perfect, r.best], 4.5)
+	else:
+		mielihyva = clampf(mielihyva + 0.5, 0.0, 100.0)
+		Sfx.play("lose", -6.0)
+		_show_message("Läpimeno %d %%. Jonna: \"Rummut on vaikeita. Tuu huomenna uudestaan.\"" % pct, 3.5)
 
 
 # --- Kajaanin pääkirjasto (#58) ----------------------------------------------------------------------------------
@@ -6455,6 +6577,8 @@ func _talk_end() -> void:
 			sisu_int.block_interact()
 		elif state == "in_museo":
 			museo_int.block_interact()
+		elif state == "in_bandi":
+			bandi_int.block_interact()
 		elif state == "in_kajaani":
 			kajaani.block_interact()
 	if _talk_who == "poliisi" and _ratsia_stage in ["puhallus", "tulos"]:
@@ -6662,6 +6786,13 @@ func _talk_options(who := "") -> Array:
 			o.append(_opt("lippu", "Lippu iltanäytökseen (%s €)" % _eur(KINO_PRICE), money >= KINO_PRICE and not has,
 				"lippu on jo taskussa: istu käytävän viereen" if has else "rahat ei riitä", true))
 			o.append(_opt("ohjelma", "Mitä tänään näytetään?"))
+		"bandi":
+			o.append(_opt("soita", "Mää voin soittaa rumpuja", bandi_int != null and _bandi_treeni_day != day,
+				"läpimeno soitettu tänään: bändi tarvii tauon", true))
+			o.append(_opt("kamppa", "Mikä paikka tää on?"))
+			o.append(_opt("keikka", "Missä te soitatte?"))
+		"make":
+			o.append(_opt("ranne", "Miten ranne?"))
 		"museonjohtaja":
 			var done: bool = "museo_taulut" in tilat.firsts
 			o.append(_opt("apua", "Tarvitsetteko apua?", not done, "taulut on jo suorassa", true))
@@ -6889,6 +7020,25 @@ func _talk_choose(id: String) -> void:
 					var f: Array = kino_int.film_today(day)
 					_talk_box.reply("Tänään \"%s\": %s. Kerhon oma valinta." % [f[0], f[1]], _talk_options(), "")
 			return
+		"bandi":
+			match id:
+				"soita":
+					_talk_box.close()
+					_start_rumpu.call_deferred()
+				"kamppa":
+					_talk_box.reply("Nurmikadun nuorisotila. Kaupungin sivistystoimi pitää tätä, ja bändit treenaa ilmaseksi. Vuorot varataan " +
+						"listasta oven vieressä, ja kamoja saa säilyttää. Melkein kaikki kajaanilaiset bändit on joskus soittanu tässä.",
+						_talk_options(), "")
+				"keikka":
+					_talk_box.reply("Lauantaina Kaukametsän nuorisoillassa. Kolme bändiä, me soitetaan keskimmäisenä. Make vaan ei voi soittaa.",
+						_talk_options(), "")
+			return
+		"make":
+			match id:
+				"ranne":
+					_talk_box.reply("Lumitöissä liukastuin, ja ranne meni. Kipsi kuus viikkoa. Bändi treenaa ilman mua, ja se sattuu enemmän ku ranne.",
+						_talk_options(), "")
+			return
 		"museonjohtaja":
 			match id:
 				"apua":
@@ -7081,6 +7231,8 @@ func _talk_chat_line() -> String:
 			return SISU_LINES.pick_random()
 		"museonjohtaja":
 			return MUSEO_LINES.pick_random()
+		"bandi", "make":
+			return BANDI_LINES.pick_random()
 		"pariskunta":
 			return PARISKUNTA_LINES.pick_random()
 	return "No mitäpä tässä. Ihan normipäivä."  # varalla, ettei kysymys jää ilman vastausta
@@ -12478,7 +12630,7 @@ var _hint_shown := ""
 ## Näppäimet asetuksista.
 func _help_text() -> String:
 	if cutscene.busy or not state in ["ulkona", "in_shop", "in_mokki", "in_raahe",
-			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo"]:
+			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi"]:
 		return ""  # minipeleillä ja välianimaatioilla omat ohjeensa
 	var k := func(action: String, what: String) -> String:
 		return "[%s] %s" % [Settings.action_key(action), what]
@@ -12838,7 +12990,7 @@ func _update_hud() -> void:
 	_clock_hud.juhannus = _juhannus()
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
-	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "lava", "mopokisa", "rakaleima", "cutscene"])
+	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "lava", "mopokisa", "rakaleima", "cutscene"])
 	_minimap.vaala_on = (_in_vaala or _at_mokki()) and mopo_trip != null and state != "in_kajaani"  # mökki on osa Vaalan maailmaa: sama tutka
 	_minimap.city = kajaani if state == "in_kajaani" else null
 	_paper.city = _minimap.city
@@ -12867,7 +13019,7 @@ func _update_hud() -> void:
 
 	var nb: CharacterBody3D = interior.neighbor
 	_sus_box.visible = state == "in_shop" and nb != null
-	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo"]
+	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi"]
 	_stat_bars.offset_top = 90 if _sus_box.visible else 36
 	if _sus_box.visible:
 		_sus_bar.value = nb.suspicion
@@ -13169,7 +13321,7 @@ func _coffee() -> void:
 	_night_coffee += 1
 
 
-const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo"]
+const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi"]
 
 
 func _night_tick(delta: float) -> void:
@@ -21623,6 +21775,162 @@ func _maybe_screenshot() -> void:
 				print("TESTI VIKA junalippu jäi voimaan yön yli")
 			print("KJ valmis")
 			get_tree().quit()
+		"bandikamppa":
+			# Nurmikadun bändikämppä (#52): ovi kiinni klo 10, kyltti ja ovi, sisällä bändi, Make sohvalla, varauslista,
+			# läpimenot (Asento.solids), rumpupeli (osumat suoraan press-kutsuilla, 75 % nuoteista): maine kerran,
+			# toinen yritys samana päivänä estetty, sitten ulos.
+			var Asento = load("res://tools/testit/asento.gd")
+			var viat := 0
+			var shot := func(suffix: String) -> void:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+			var wait := func(n: int) -> void:
+				for i in n:
+					await get_tree().process_frame
+			var tw := 0
+			while (cutscene.busy or state != "ulkona") and tw < 600:
+				await get_tree().process_frame
+				tw += 1
+			for k in ["bandi_eka", "bandi_tavattu", "bandi_treeni"]:
+				tilat.firsts.erase(k)
+			clock_min = 10.0 * 60.0
+			_ensure_kajaani()
+			kajaani.ensure_built()
+			_enter_kajaani()
+			await wait.call(30)
+			if not kajaani.spots.has("bandikamppa"):
+				print("BANDI VIKA Kajaanin kartalla ei ole nuorisotilan ovea")
+				get_tree().quit()
+				return
+			var door: Vector3 = kajaani.spots.bandikamppa[0]
+			kajaani.enter_at(door, 0.0)
+			await wait.call(20)
+			print("BANDI ovi %s, vihje '%s'" % [door.round(), kajaani.hint])
+			if not kajaani.hint.contains("nuorisotila"):
+				viat += 1
+				print("BANDI VIKA oven vihje puuttuu")
+			_on_kajaani_acted("bandikamppa")
+			if state != "in_kajaani":
+				viat += 1
+				print("BANDI VIKA kämppään päästiin klo 10")
+			clock_min = 18.0 * 60.0
+			var fc := Camera3D.new()
+			fc.far = 2000.0
+			add_child(fc)
+			var dg: Vector3 = kajaani.to_global(door)
+			var ko: Vector3 = kajaani.get_meta("spot_out_bandikamppa", Vector3(0, 0, 1))
+			fc.look_at_from_position(dg + ko * 9.0 + ko.cross(Vector3.UP) * 3.0 + Vector3(0, 2.5, 0), dg - ko * 2.0 + Vector3(0, 2.0, 0))
+			fc.current = true
+			await wait.call(4)
+			await shot.call("_01_ovi.png")
+			fc.queue_free()
+			kajaani.walker.activate_camera()
+			kajaani.block_interact()
+			await wait.call(3)
+			_on_kajaani_acted("bandikamppa")
+			await wait.call(40)
+			print("BANDI sisällä: tila %s, viesti '%s'" % [state, _msg.text])
+			if state != "in_bandi":
+				viat += 1
+				print("BANDI VIKA kämppään ei päästy klo 18")
+			await shot.call("_02_sisaan.png")
+			var bi: Node3D = bandi_int
+			var oc := Camera3D.new()
+			bi.add_child(oc)
+			oc.look_at_from_position(bi.to_global(Vector3(0, 9, 7)), bi.to_global(Vector3(0, 0, -0.5)))
+			oc.current = true
+			await wait.call(4)
+			await shot.call("_03_ylhaalta.png")
+			oc.look_at_from_position(bi.to_global(Vector3(0.6, 1.5, 0.8)), bi.to_global(Vector3(0, 0.8, -2.3)))
+			await wait.call(4)
+			await shot.call("_04_setti.png")
+			oc.look_at_from_position(bi.to_global(Vector3(-1.4, 1.4, 1.0)), bi.to_global(Vector3(-3.6, 0.8, 1.3)))
+			await wait.call(4)
+			await shot.call("_05_make.png")
+			oc.look_at_from_position(bi.to_global(Vector3(2.4, 1.5, 1.6)), bi.to_global(Vector3(4.4, 1.45, 1.6)))
+			await wait.call(4)
+			await shot.call("_06_lista.png")
+			oc.look_at_from_position(bi.to_global(Vector3(0.2, 1.5, 0.6)), bi.to_global(Vector3(0.0, 1.1, -1.6)))
+			await wait.call(4)
+			await shot.call("_07_bandi.png")
+			bi.walker.activate()
+			var lapi := 0
+			for ch: Node3D in [bi.jonna, bi.pete, bi.make]:
+				lapi += Asento.solids(ch, bi, 2.0)
+			_on_bandi_acted("make")
+			await wait.call(4)
+			_talk_box.close()
+			_on_bandi_acted("lista")
+			print("BANDI lista '%s'" % _msg.text)
+			_on_bandi_acted("bandi")
+			await wait.call(4)
+			var opts: Array = _talk_options()
+			print("BANDI vaihtoehdot %s" % [opts])
+			_talk_box.close()
+			if not "bandi_tavattu" in tilat.firsts:
+				viat += 1
+				print("BANDI VIKA tehtävä ei tullut tunnetuksi")
+			var maine0 := maine
+			_on_bandi_acted("rummut")
+			await wait.call(30)
+			var g: CanvasLayer = _rumpu_game
+			if g == null:
+				viat += 1
+				print("BANDI VIKA rumpupeli ei alkanut")
+				get_tree().quit()
+				return
+			lapi += Asento.solids(bi.me_drum, bi, 2.0)
+			await shot.call("_08_alku.png")
+			g.set_process(false)
+			g._phase = "soitto"
+			g._backing.play()
+			var notes: Array = g._notes
+			var shots := {12: "_09_virveli.png", 30: "_10_hihat.png"}
+			for i in notes.size():
+				g._t = notes[i][0]
+				g._count_in()
+				if i % 4 != 3:
+					g.press(notes[i][1])
+				g._check_misses()
+				if shots.has(i):
+					# Hahmon asento lyönnin hetkellä: kädet päivittyvät _process:ssa, joten yksi ruutu prosessilla.
+					g._arm.snare = 1.0 if notes[i][1] == 1 else 0.0
+					g._arm.hihat = 1.0 if notes[i][1] == 0 else 0.0
+					bi.drum_pose(g._arm.snare, g._arm.hihat)
+					await wait.call(3)
+					if i == 12:
+						lapi += Asento.solids(bi.me_drum, bi, 2.0)
+					g._hud.queue_redraw()
+					await wait.call(1)
+					await shot.call(shots[i])
+			g._t = notes[-1][0] + 1.05
+			g.set_process(true)
+			await wait.call(10)
+			await shot.call("_11_tulos.png")
+			var tw2 := 0
+			while _rumpu_game != null and tw2 < 400:
+				await get_tree().process_frame
+				tw2 += 1
+			print("BANDI tulos: maine %.0f -> %.0f, viesti '%s', läpimenot %d" % [maine0, maine, _msg.text, lapi])
+			if maine != maine0 + 1.0 or _bandi_treeni_day != day:
+				viat += 1
+				print("BANDI VIKA läpimeno ei antanut mainetta")
+			if lapi > 0:
+				viat += 1
+				print("BANDI VIKA läpimenoja %d" % lapi)
+			await wait.call(5)
+			await shot.call("_12_jalkeen.png")
+			_on_bandi_acted("rummut")
+			await wait.call(5)
+			if _rumpu_game != null:
+				viat += 1
+				print("BANDI VIKA toinen läpimeno samana päivänä")
+			_on_bandi_exited("ovi")
+			await wait.call(10)
+			if state != "in_kajaani":
+				viat += 1
+				print("BANDI VIKA ulos ei päästy")
+			print("BANDI valmis, vikoja %d" % viat)
 		"taidemuseo":
 			# Kajaanin taidemuseo (#57, docs/pelin-sisalto.md "Kajaani"): ovi kiinni klo 10, sali, taulut, putka,
 			# ensimmäinen vieras, kahvi, putkassa istuminen (Asento.solids), johtaja ja taulujen ripustus (ohi, heiluu,
