@@ -21112,6 +21112,7 @@ func _maybe_screenshot() -> void:
 			# Kajaanin baarit 1999 sisältä (docs/pelin-sisalto.md "Baarit ja kauppa 1999"): kadun E-pisteestä sisään
 			# (tila in_kbaari), kuva sisältä, tiskiltä tuoppi (rahat vähenevät), istujat eivät mene kalusteiden läpi
 			# (Asento.solids) ja ovesta takaisin kadulle samaan pisteeseen.
+			var Asento = load("res://tools/testit/asento.gd")
 			var shot := func(suffix: String) -> void:
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
