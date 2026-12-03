@@ -116,7 +116,11 @@ Pisteitä siirretään vain ulospäin lepoasennossa, tulos välimuistissa verkon
 Look-avain `fit_shirt` (0–1, oletus 1).
 Paita housuissa (look `tuck: true`, oletus pois): `ClothFit.shirt_tucked` leikkaa paidan 2 cm housujen yläreunan alta
 ja sitoo sen alareunan (7 cm) housujen luupainoihin, `ClothFit.pants_over` vetää housut paidan päälle (vara
-10 mm). Housujen yläreuna jää näkyviin vyötärönä. Millään hahmolla ei ole vielä `tuck`-avainta.
+10 mm). Housujen yläreuna jää näkyviin vyötärönä. Avain on vanhemmilla miehillä, joilla on
+paita eikä takkia: papat (`GRANDPAS`), taksikuski, kauppias, Seppo, Pannu-Sulo, verotoimiston Raimo, korpikeittäjä
+Kalle, kodan Raimo, maatilan isäntä, Hanhikiven kalastaja, Pyhäkosken vahtimestari ja Raatteen vanha vierailija.
+Takki ei mene housuihin: `tracksuit`, `ski_suit`, `vest_open` ja `coat_hem` ohittavat avaimen (`character.gd`).
+Kuvat `_tuckN_etu/_taka` ja `_tuck_liike_etu/_taka`.
 
 `--scene=asut` (`main.gd`): pelaajan asut ja kaikki päähineet rinnakkain: Karhu- ja Karjala-lippis, otsapanta, stetson,
 koppalakki, olkihattu (glam), mummon permanentti ja huopahattu sekä baretti (`Looks.add_beret`) sänki- ja pidemmällä tukalla. Kuvat `_etu`, `_taka` ja jokaisesta päästä `_paaN` (edestä),

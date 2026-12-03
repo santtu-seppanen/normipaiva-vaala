@@ -86,7 +86,7 @@ static func kaisua() -> RefCounted:
 	s.sign = [Vector3(-233.5, 0, 98.5), PI * 0.1]
 	s.isanta = [Vector3(-207.0, 0, 117.5), PI / 2.0]
 	s.isanta_look = {
-		"shirt": Color(0.22, 0.32, 0.24), "flannel": true, "pants": Color(0.2, 0.24, 0.32), "workwear": true,
+		"shirt": Color(0.22, 0.32, 0.24), "tuck": true, "flannel": true, "pants": Color(0.2, 0.24, 0.32), "workwear": true,
 		"suspenders": true, "shoes": Color(0.1, 0.1, 0.09), "shoe": "kumisaapas", "hair": "Hair_Buzzed",
 		"hair_color": Color(0.62, 0.6, 0.56), "beard": true, "height": 1.84, "skin": Color(1.0, 0.88, 0.8),
 		"belly": 0.8, "bulk": 0.35, "shoulders": 0.3, "shine": 0.3,
