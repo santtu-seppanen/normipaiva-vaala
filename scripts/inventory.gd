@@ -420,6 +420,24 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 			_r(img, 6, 6, 4, 1, Color(0.92, 0.78, 0.35))
 			_r(img, 5, 9, 6, 2, Color(0.92, 0.78, 0.35))
 			_r(img, 3, 12, 2, 2, Color(0.98, 0.98, 0.95))
+		"esite":  # työvoimatoimiston kurssiesite: taitettu valkoinen paperi, sininen otsake ja pieni näyttöpääte
+			_r(img, 3, 2, 10, 13, Color(0.96, 0.96, 0.93))
+			_r(img, 8, 2, 1, 13, Color(0.8, 0.8, 0.76))
+			_r(img, 3, 2, 10, 3, Color(0.15, 0.3, 0.65))
+			_r(img, 4, 7, 4, 3, Color(0.86, 0.83, 0.74))
+			_r(img, 5, 8, 2, 1, Color(0.0, 0.5, 0.5))
+			_r(img, 4, 11, 3, 1, Color(0.86, 0.83, 0.74))
+			for k in 3:
+				_r(img, 9, 7 + k * 2, 3, 1, Color(0.45, 0.45, 0.5))
+		"todistus":  # kurssitodistus: kermanvalkoinen arkki, viivat, allekirjoitus ja punainen leima
+			_r(img, 2, 2, 12, 13, Color(0.98, 0.96, 0.88))
+			_r(img, 2, 2, 12, 1, Color(0.7, 0.6, 0.4))
+			_r(img, 2, 14, 12, 1, Color(0.7, 0.6, 0.4))
+			_r(img, 5, 4, 6, 1, Color(0.5, 0.12, 0.1))
+			for k in 3:
+				_r(img, 4, 7 + k * 2, 8, 1, Color(0.55, 0.5, 0.42))
+			_r(img, 3, 11, 3, 3, Color(0.78, 0.14, 0.1))
+			_r(img, 8, 12, 4, 1, Color(0.15, 0.2, 0.55))
 		"matkaopas":  # taskuopas: punainen kangaskansi, valkoinen sivureuna ja kultainen kompassiruusu
 			_r(img, 3, 1, 10, 14, Color(0.98, 0.95, 0.86))
 			_r(img, 2, 1, 10, 14, Color(0.72, 0.17, 0.14))

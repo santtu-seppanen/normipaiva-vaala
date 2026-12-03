@@ -625,6 +625,7 @@ const TALKERS := {
 	"gasthaus": ["Gasthausin emäntä", Color(0.75, 0.9, 0.6)],
 	"valjus": ["Hotelli Valjuksen vastaanotto", Color(0.55, 0.7, 1.0)],
 	"kirjastonhoitaja": ["Kirjastonhoitaja", Color(0.85, 0.7, 0.95)],
+	"kouluttaja": ["Kouluttaja Raija", Color(0.8, 0.55, 0.9)],  # ATK-alkeet pääkirjaston kurssiluokassa (#50)
 	"kerholainen": ["Elokuvakerholainen", Color(0.98, 0.85, 0.3)],
 	"isanta": ["Kino Sisun isäntä", Color(0.98, 0.8, 0.45)],
 	"museonjohtaja": ["Museonjohtaja", Color(0.8, 0.9, 1.0)],
@@ -689,6 +690,8 @@ const TALK_HELLO := {
 		"Päivää. Katsokaa rauhassa, kahvi on ilmaista ja taide melkein.", "Hei! Ette kai ole poliisista? Tää oli ennen poliisitalo."],
 	"pariskunta": ["No hei. Istu vaan, täällä takana on hyvä kattoa.", "Iltaa. Me käydään täällä joka viikko, aina samoilla paikoilla.",
 		"Kas, nuori ihminen elokuvissa. Se on harvinaista nykyään."],
+	"kouluttaja": ["Tervetuloa! Tässä luokassa kukaan ei ole tyhmä, kone on vaan uusi.", "Hiiri on kaveri. Kysykää, jos jokin mietityttää.",
+		"Päivää! Kahvit on termarissa, kurssi jatkuu kohta."],
 	"kirjastonhoitaja": ["Päivää. Kirjastokortti mukana?", "Hei. Palautukset tähän, lainat samaan tiskiin.", "Ssh. Niin, miten voin auttaa?"],
 	"valjus": ["Hotelli Valjus, hyvää päivää. Yksi vai kaksi yötä?", "Tervetuloa. Huoneita on vapaana, aamiainen kuuluu hintaan.", "Päivää. Yöportieeri on täällä aina, vaikka kello olisi kolme."],
 	"roivainen": ["Päivää. Roivainen. Asema on auki ma–pe yheksästä kolmeen.", "No, mopomies. Jalan tänään?",
@@ -3986,6 +3989,7 @@ func _enter_kirjasto() -> void:
 	tilat.first("kirjasto_kajaani", 0.2)
 	kirjasto_int.book_out = _kirja_lainassa()
 	kirjasto_int.enter()
+	kirjasto_int.set_course(_atk_kurssi())
 	_show_message("Kajaanin pääkirjasto. Lainaustiski on aulassa, kotiseutuosasto takaseinällä oikealla.", 4.0)
 
 
@@ -4006,6 +4010,10 @@ func _on_kirjasto_acted(kind: String) -> void:
 	match kind:
 		"tiski":
 			_talk_open("kirjastonhoitaja", null)
+		"kouluttaja":
+			_talk_open("kouluttaja", null)
+		"kone":
+			_atk_kone()
 		"hylly":
 			if kirjasto_int.book_out:
 				_show_message("Hyllyssä on aukko: Pikkukaupungin unelmia on lainassa." + (" Sinulla." if _kirja_lainassa() else ""), 3.0)
@@ -4029,6 +4037,75 @@ func _read_kirja() -> void:
 	_show_message("Pikkukaupungin unelmia, luku %d / %d:\n%s" % [i + 1, KIRJA_FAKTAT.size(), KIRJA_FAKTAT[i]], 6.0)
 	if _kirja_sivu >= KIRJA_FAKTAT.size():
 		tilat.first("kirja_luettu", 0.5)
+
+
+# --- ATK-alkeet pääkirjastossa (#50) -------------------------------------------------------------------------------
+## Vaalan työvoimatoimiston virkailija antaa kurssiesitteen ("atk_esite"), ja Kajaanin pääkirjaston kurssiluokassa
+## (kirjasto_interior.gd, ovi salin länsiseinällä) kouluttaja Raija vetää atk-alkeita ma–to 10–15. Vapaalla koneella
+## minipeli atk_game.gd (näyttö lähikuvassa): hiiri, ikkunat, Kirjoitin, tallennus ja DIR. Läpäisy -> todistus
+## ("atk_todistus", repussa), moraali, mielihyvä ja kerran maine. Sävy lämmin: lama on tausta, ei vitsi.
+const AtkGame := preload("res://scripts/atk_game.gd")
+const ATK_KURSSI := Vector2(10 * 60, 15 * 60)
+const ATK_LINES := ["Raija: \"Ensimmäisellä kerralla kaikki pelkää konetta. Toisella kerralla kone pelkää teitä.\"",
+	"Raija: \"Tekstinkäsittely on kuin kirjoituskone, mutta virheen voi pyyhkiä ilman korjauslakkaa.\"",
+	"Raija: \"Ensi viikolla taulukkolaskenta. Siitä tykkää ne, jotka on tehny tilikirjoja.\"",
+	"Raija: \"Kirjastoon tulee kuulemma kohta internet. En tiedä vielä, mitä sillä tehdään.\""]
+var _atk_game: CanvasLayer
+
+
+func _atk_esite() -> bool:
+	return "atk_esite" in tilat.firsts
+
+
+func _atk_kurssi() -> bool:
+	return _weekday() <= 3 and _between(clock_min, ATK_KURSSI)
+
+
+func _atk_kone() -> void:
+	if _atk_game != null:
+		return
+	if not _atk_kurssi():
+		_show_message("Kone on pimeänä. Raija: \"Kurssi on maanantaista torstaihin kymmenestä kolmeen.\"", 3.5)
+		return
+	if not _atk_esite():
+		_show_message("Raija: \"Kurssille tullaan työvoimatoimiston kautta. Kysykää virkailijalta esite, niin paikka on teidän.\"", 4.0)
+		return
+	_start_atk()
+
+
+func _start_atk() -> void:
+	_hud.visible = false
+	kirjasto_int.busy = true
+	kirjasto_int.walker.controls_enabled = false
+	var g := AtkGame.new()
+	g.drunk = _hand_shake()
+	g.finished.connect(_atk_result)
+	_atk_game = g
+	add_child(g)
+
+
+func _atk_result(score: float, r: Dictionary) -> void:
+	_atk_game = null
+	_hud.visible = true
+	kirjasto_int.busy = false
+	kirjasto_int.walker.controls_enabled = true
+	kirjasto_int.block_interact()
+	if r.get("quit", false):
+		_show_message("Lähdit kesken. Raija: \"Kone odottaa. Tulkaa huomenna uudestaan.\"", 3.0)
+		return
+	_advance_clock(45.0)
+	if score >= 0.5:
+		tilat.add("moraali", 0.15)
+		mielihyva = clampf(mielihyva + 3.0, 0.0, 100.0)
+		var info := ""
+		if tilat.first("atk_todistus", 0.6):
+			maine = clampf(maine + 1.0, 0.0, 100.0)
+			info = " Maine +1. Todistus on repussa."
+		Sfx.play("win_small", -2.0)
+		_show_message("ATK-alkeet suoritettu (virheitä %d). Eino taputtaa olalle: \"Sää oot nyt atk-mies.\"%s" % [r.mistakes, info], 4.5)
+	else:
+		tilat.add("moraali", 0.03)
+		_show_message("Kone voitti tällä kertaa. Raija: \"Ei se mitään. Huomenna uudestaan, hiiri ei muista.\"", 3.5)
 
 
 # --- Hotelli Valjus (Kajaani) -------------------------------------------------------------------------------------
@@ -6816,6 +6893,10 @@ func _talk_options(who := "") -> Array:
 				"kirja on jo lainassa" if lainassa else "ota kirja ensin hyllystä (kotiseutuosasto takaseinällä)", true))
 			o.append(_opt("palauta", "Palautan kirjan", lainassa, "sinulla ei ole lainaa"))
 			o.append(_opt("historia", "Onko teillä jotain Kajaanin historiasta?"))
+		"kouluttaja":
+			o.append(_opt("atk_kurssi", "Mikä kurssi tämä on?", true, "", not "atk_todistus" in tilat.firsts))
+			o.append(_opt("atk_paasy", "Miten kurssille pääsee?"))
+			o.append(_opt("atk_ketka", "Keitä täällä käy?"))
 		"valjus":
 			o.append(_opt("huone", "Huone yöksi (%s €, avain ja aamiainen, päivä päättyy sängystä)" % _eur(VALJUS_PRICE),
 				money >= VALJUS_PRICE and not _valjus_key, "avain on jo taskussa: huone 214 on oikealla" if _valjus_key else "rahat ei riitä", true))
@@ -7112,6 +7193,19 @@ func _talk_choose(id: String) -> void:
 					_talk_box.reply("Kotiseutuosasto on takaseinällä. Uusin on Pikkukaupungin unelmia, kaupungin historian neljäs osa. Tuli juuri painosta.",
 						_talk_options(), "")
 			return
+		"kouluttaja":
+			match id:
+				"atk_kurssi":
+					_talk_box.reply("ATK-alkeet: hiiri, ikkunat, tekstinkäsittely ja vähän DOSia. Maanantaista torstaihin kymmenestä kolmeen. " +
+						"Vapaa kone on tuo kolmas. Istukaa vaan, kun teillä on esite.", _talk_options(),
+						"Kurssi ma–to 10–15. Esite: %s." % ("taskussa" if _atk_esite() else "Vaalan työvoimatoimistosta"))
+				"atk_paasy":
+					_talk_box.reply("Työvoimatoimiston kautta. Virkailija antaa esitteen, ja sillä pääsee. Kurssi on ilmainen, bussilippu ei.",
+						_talk_options(), "")
+				"atk_ketka":
+					_talk_box.reply("Sahalta, kaupasta, rakennuksilta. Eino ajoi trukkia kakskymmentä vuotta, ja nyt se oppii hiiren. " +
+						"Kaikki on täällä samasta syystä, eikä kukaan nolostele. Se on tärkeintä.", _talk_options(), "")
+			return
 		"valjus":
 			if id == "huone":
 				if money < VALJUS_PRICE or _valjus_key:
@@ -7226,6 +7320,8 @@ func _talk_chat_line() -> String:
 			return VALJUS_LINES.pick_random()
 		"kirjastonhoitaja":
 			return KIRJASTO_LINES.pick_random()
+		"kouluttaja":
+			return ATK_LINES.pick_random()
 		"kerholainen":
 			return KINO_LINES.pick_random()
 		"isanta":
@@ -9278,6 +9374,11 @@ func _tyokkari_jonota() -> void:
 	tilat.add("moraali", -0.05)
 	tilat.first("tyokkari", 0.2)
 	var v: Array = TYOKKARI_VIRKAILIJA.pick_random()
+	if not "atk_esite" in tilat.firsts and (v == TYOKKARI_VIRKAILIJA[1] or randf() < 0.5):
+		v = TYOKKARI_VIRKAILIJA[1]
+		tilat.first("atk_esite", 0.1)  # ATK-alkeet Kajaanin pääkirjastossa (#50)
+		_talk_box.reply(v[0], _talk_options(), "Kurssiesite taskuun: ATK-alkeet, Kajaanin pääkirjasto, ma–to 10–15. Moraali −.")
+		return
 	_talk_box.reply(v[0], _talk_options(), v[1])
 
 
@@ -13043,6 +13144,10 @@ func inventory_items() -> Array:
 	if _kirja_lainassa():
 		add.call("kirja", "Pikkukaupungin unelmia", 1, "Kajaanin kaupungin historia 4 (1994), kirjastosta lainassa. Luettu %d / %d lukua." %
 			[mini(_kirja_sivu, KIRJA_FAKTAT.size()), KIRJA_FAKTAT.size()], {"use": "kirja", "use_label": "lue"})
+	if "atk_esite" in tilat.firsts and not "atk_todistus" in tilat.firsts:
+		add.call("esite", "Kurssiesite", 1, "ATK-alkeet: hiiri, ikkunat ja tekstinkäsittely. Kajaanin pääkirjaston kurssiluokka, ma–to 10–15.")
+	if "atk_todistus" in tilat.firsts:
+		add.call("todistus", "ATK-todistus", 1, "ATK-alkeet suoritettu. Allekirjoitus: Raija K., kouluttaja.")
 	if "matkaopas" in tilat.firsts:
 		add.call("matkaopas", "Matkaopas", 1, "Retkikohteet, hinnat ja kestot. %s avaa." % Settings.action_key("guide"))
 	if has_sausage:
@@ -21787,6 +21892,161 @@ func _maybe_screenshot() -> void:
 				print("TESTI VIKA junalippu jäi voimaan yön yli")
 			print("KJ valmis")
 			get_tree().quit()
+		"atk":
+			# ATK-alkeet pääkirjastossa (#50): Vaalan virkailijan esite, ovi salista luokkaan, luokka ja oppilaat
+			# (Asento.solids), ilman esitettä ja kurssiajan ulkopuolella ei pääse, minipelin viisi tehtävää (testi-
+			# funktiot click_at, drag, type_text), väärä DOS-komento = virhe, todistus ja maine kerran; kuvat.
+			var saved_atk := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			var Asento = load("res://tools/testit/asento.gd")
+			var viat := 0
+			var shot := func(suffix: String) -> void:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+			var wait := func(n: int) -> void:
+				for i in n:
+					await get_tree().process_frame
+			var tw := 0
+			while (cutscene.busy or state != "ulkona") and tw < 600:
+				await get_tree().process_frame
+				tw += 1
+			for k in ["atk_esite", "atk_todistus"]:
+				tilat.firsts.erase(k)
+			# Vaalan työkkäri: ensimmäinen jonotus antaa esitteen (tai viimeistään muutama).
+			for i in 6:
+				_talk_open("tyokkari", null)
+				_tyokkari_jonota()
+				_talk_box.close()
+				if _atk_esite():
+					break
+			print("ATK esite työkkäristä: %s" % _atk_esite())
+			if not _atk_esite():
+				viat += 1
+				print("ATK VIKA esitettä ei saatu")
+			tilat.firsts.erase("atk_esite")
+			day = 1  # maanantai
+			clock_min = 11.0 * 60.0
+			_ensure_kajaani()
+			kajaani.ensure_built()
+			_enter_kajaani()
+			await wait.call(30)
+			_enter_kirjasto()
+			await wait.call(30)
+			var ki: Node3D = kirjasto_int
+			var oc := Camera3D.new()
+			ki.add_child(oc)
+			oc.look_at_from_position(ki.to_global(Vector3(-6.5, 2.2, 3.2)), ki.to_global(Vector3(-10.0, 1.4, 1.0)))
+			oc.current = true
+			await wait.call(4)
+			await shot.call("_01_ovi.png")
+			ki.walker.position = ki.spots.luokka[0]
+			await wait.call(4)
+			print("ATK vihje salissa '%s'" % ki.hint)
+			if not ki.hint.contains("ATK-luokka"):
+				viat += 1
+				print("ATK VIKA luokan oven vihje puuttuu")
+			ki.goto_classroom(true)
+			await wait.call(10)
+			if not ki.in_classroom():
+				viat += 1
+				print("ATK VIKA luokkaan ei päästy")
+			var cl: Vector3 = KirjastoInterior.CLS
+			oc.look_at_from_position(ki.to_global(cl + Vector3(0, 6.5, 6.0)), ki.to_global(cl + Vector3(0, 0, -0.5)))
+			await wait.call(4)
+			await shot.call("_02_luokka.png")
+			oc.look_at_from_position(ki.to_global(cl + Vector3(-0.6, 1.5, 2.6)), ki.to_global(cl + Vector3(-1.0, 0.9, -0.6)))
+			await wait.call(4)
+			await shot.call("_03_oppilaat.png")
+			oc.look_at_from_position(ki.to_global(cl + Vector3(1.6, 1.3, -1.1)), ki.to_global(cl + Vector3(-1.4, 1.2, -2.6)))
+			await wait.call(4)
+			await shot.call("_04_raija.png")
+			oc.queue_free()
+			ki.walker.activate()
+			var lapi := 0
+			for ch: Node3D in ki.oppilaat + [ki.raija]:
+				lapi += Asento.solids(ch, ki, 2.0)
+			if lapi > 0:
+				viat += 1
+				print("ATK VIKA läpimenoja %d" % lapi)
+			_on_kirjasto_acted("kouluttaja")
+			await wait.call(4)
+			print("ATK Raija: vaihtoehdot %s" % [_talk_options()])
+			_talk_box.close()
+			_atk_kone()
+			print("ATK ilman esitettä: '%s'" % _msg.text)
+			if _atk_game != null or not _msg.text.contains("työvoimatoimiston"):
+				viat += 1
+				print("ATK VIKA kurssille pääsi ilman esitettä")
+			tilat.first("atk_esite", 0.0)
+			clock_min = 16.0 * 60.0
+			_atk_kone()
+			if _atk_game != null:
+				viat += 1
+				print("ATK VIKA kurssi klo 16")
+			clock_min = 11.0 * 60.0
+			var maine0 := maine
+			_atk_kone()
+			await wait.call(10)
+			var g: CanvasLayer = _atk_game
+			if g == null:
+				print("ATK VIKA minipeli ei alkanut")
+				get_tree().quit()
+				return
+			await shot.call("_05_alku.png")
+			g.skip_intro()
+			g.click_at(g.icon_center("pasianssi"))
+			g.double_at(g.icon_center("pasianssi"))
+			g.double_at(g.icon_center("kirjoitin"))
+			await wait.call(3)
+			await shot.call("_06_tiimalasi.png")
+			g.finish_busy()
+			await wait.call(3)
+			await shot.call("_07_raahaa.png")
+			var off: Vector2 = g.writer_title() - g._writer.position
+			g.drag(g.writer_title(), g.target_pos() + off + Vector2(5, 4))
+			print("ATK tehtävä raahauksen jälkeen %d" % g.task())
+			for ch in "Matti":
+				g.type_text(ch)
+			g.enter()
+			g.click_at(g.menu_pos())
+			await wait.call(3)
+			await shot.call("_08_valikko.png")
+			g.click_at(g.item_pos(2))
+			g.double_at(g.icon_center("dos"))
+			for ch in "dor":
+				g.type_text(ch)
+			g.enter()
+			for ch in "dir":
+				g.type_text(ch)
+			g.enter()
+			await wait.call(3)
+			await shot.call("_09_dos.png")
+			print("ATK tehtävä %d, virheet %d, vaihe %s" % [g.task(), g._mistakes, g._phase])
+			if g.task() != 5 or g._mistakes != 1:
+				viat += 1
+				print("ATK VIKA tehtävät tai virheet väärin")
+			await wait.call(60)
+			await shot.call("_10_todistus.png")
+			var tw2 := 0
+			while _atk_game != null and tw2 < 600:
+				await get_tree().process_frame
+				tw2 += 1
+			await wait.call(5)
+			await shot.call("_11_lopuksi.png")
+			print("ATK tulos: maine %.0f -> %.0f, viesti '%s', reppu %s" % [maine0, maine, _msg.text,
+				inventory_items().map(func(it: Dictionary) -> String: return it.icon)])
+			if not "atk_todistus" in tilat.firsts or maine != maine0 + 1.0:
+				viat += 1
+				print("ATK VIKA todistus tai maine puuttuu")
+			if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
+				viat += 1
+				print("ATK VIKA hiiren osoitin jäi piiloon")
+			print("ATK valmis, vikoja %d" % viat)
+			if not saved_atk.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_atk)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
 		"bandikamppa":
 			# Nurmikadun bändikämppä (#52): ovi kiinni klo 10, kyltti ja ovi, sisällä bändi, Make sohvalla, varauslista,
 			# läpimenot (Asento.solids), rumpupeli (osumat suoraan press-kutsuilla, 75 % nuoteista): maine kerran,
