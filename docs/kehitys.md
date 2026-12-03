@@ -78,6 +78,15 @@ ja huti (häntänauha, filmi loppuu) = ei onnistu. Toinen kerta laatuelokuvan li
 vaihdolla (maine +1, lipun hyvitys), sitten ulos. Kuvat `_ovi`, `_aula`, `_sali`, `_kangas`, `_parvi`, `_luukku`,
 `_kahvio`, `_pariskunta*`, `_istujat_*`, `_kassa_keskustelu`, `_esitys*`, `_koppi_*`, `_ulos`.
 
+`--scene=runoviikko` (`rikos/runoviikko.gd testi`): Runoviikon runoilta (#55). Tarkistaa:
+- aikaikkunan: torstaina klo 16 ei, maanantaina ja lauantaina ei, torstaina ja perjantaina klo 18 kyllä;
+- läpimenot (`Asento.solids`: Hilkka, kuulijat ja lausuja kiveyksellä);
+- Hilkan keskustelun ja minipelin: kaksi oikein ja yksi riimi ilman merkitystä, mielihyvä +3 ja maine +1;
+- toisen lausunnan samana päivänä ilman palkintoa, kävelijän paluun ja tallennuksen.
+
+Kuvat `_01_ylhaalta`, `_02_yleiso`, `_03_banderolli`, `_04_pelikamera`, `_05_hilkka`, `_06_alku`, `_07_lausunta`, `_08_valinta`,
+`_09_oikein`, `_10_taputus`, `_11_vaarin`, `_12_loppu`, `_13_palkinto`.
+
 `--scene=hyvastit` (`rikos/hyvastit.gd testi`): asemalaiturin hyvästit (#56). Tarkistaa:
 - paikan: laiturin pinnalla ja yli 11,6 m junaan nousun kohdasta, jottei laiturin E peitä puhetta;
 - aikaikkunan: sunnuntaina klo 17 ei, maanantaina ei, junan lähdön jälkeen ei, sunnuntaina klo 19 kyllä;

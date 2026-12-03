@@ -174,6 +174,10 @@ const SIDE := [
 		"text": "Sunnuntai-iltana Kajaanin asemalaiturilla Tiina odottaa Oulun junaa (20.35), ja Jussi saattaa. Tiina unohti repun Asemanbaariin, ja kahvitkin sieltä saa.",
 		"known": "first:hyvastit_tavattu", "done": "first:hyvastit_loppu",
 		"idea": "Kajaanin laiturilla kaksi nuorta ja matkalaukku. Toinen lähtee, toinen jää."},
+	{"id": "runoviikko", "title": "Runoviikko",
+		"text": "Torstaina ja juhannusaattona klo 17–21 Eino Leinon patsaalla on Runoviikon runoilta. Opettaja Hilkka antaa runon, josta puuttuu sana: lausu ja valitse sana, joka soi ja tarkoittaa jotain.",
+		"known": "first:runoviikko_tavattu", "done": "first:runoviikko_lausunta",
+		"idea": "Leinon patsaalla Rantapuistossa banderolli: RUNOVIIKKO. Joku lausuu runoja mikrofoniin."},
 	# Iltakivat (main.gd KOLMIO_KIVAT, tilat.first("kiva_<nimi>") aamulla): kaikki kuusi koettu. Sivikki-disko vain Vaalassa.
 ]
 
