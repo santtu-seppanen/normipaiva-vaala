@@ -283,12 +283,11 @@ func _setup_mpfb(look: Dictionary) -> void:
 			_mpfb_tint(mi, Color.WHITE, 0.25)
 		mi.visible = show
 	body_mi.set_meta("body", true)
-	# Lantion seutu (cloth_fit.gd): housujen etumus ja pakaravako tasaiseksi, paidan helma housujen päälle roikkumaan.
-	# look.tuck = paita housuissa: housut vedetään paidan helman päälle, eikä helma roiku.
+	# Paidan helma (cloth_fit.gd): roikkuu housujen päällä. look.tuck = paita housuissa: vain silloin housut vedetään
+	# paidan helman päälle.
 	var tuck: bool = look.get("tuck", false) and fit_shirt_mi != null and fit_pants_mi != null
-	if fit_pants_mi != null:
-		ClothFit.pants(fit_pants_mi, skeleton, float(look.get("fit_pants", 1.0)), fit_shirt_mi if tuck else null)
 	if tuck:
+		ClothFit.pants_over(fit_pants_mi, skeleton, fit_shirt_mi)
 		ClothFit.shirt_tucked(fit_shirt_mi, fit_pants_mi)
 	elif fit_shirt_mi != null:
 		ClothFit.shirt(fit_shirt_mi, skeleton, float(look.get("fit_shirt", 1.0)), fit_pants_mi)
