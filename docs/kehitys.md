@@ -100,6 +100,10 @@ Kuvat `_01_laituri`, `_02_porukka`, `_03_baretit`, `_04_pelikamera`, `_05_terveh
 `--scene=tunneli` (`rikos/tunneli.gd testi`): Tunnelivoimala (#49). Tarkistaa, että vahtimestari on maalla, kuohu vedessä ja
 kyltti rannalla, läpimenot, puheen kaikki neljä aihetta (tarina kuultu), kyltin viestin ja ettei vahtimestari ole paikalla
 klo 19. Kuvat `_01_vahtimestari` … `_06_laaja`.
+`--scene=spray` (`rikos/spray.gd testi`): Spraymaalarit (#71). Tarkistaa, että teinit ovat paikalla parittomana päivänä
+klo 16, hahmot ovat maalla, läpimenot (teinit ja Hilma), Hilman tehtävän, neljä ratkaisua (kokeilu: ei pullaa ja maine −1;
+muut: pulla, ensimmäinen maine +1), pudonneen spraypullon nostovihjeen, tägin haalistumisen ja pesun sekä tallennuksen.
+Kuvat `_01_teinit` … `_09_palkkio`.
 
 `--scene=atk` (`main.gd`): ATK-alkeet pääkirjastossa (#50). Tarkistaa, että Vaalan työkkäri antaa esitteen, salin oven
 vihjeen ja siirron luokkaan, istuvien kurssilaisten läpimenot, ettei kurssille pääse ilman esitettä tai klo 16, minipelin viisi

@@ -438,6 +438,14 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     louhinnasta, kuohusta ja vanhasta voimalasta kerrotaan-muodossa; kaikki kuultu = sivutehtävä "Tunnelivoimala".
     Samalla korjattu kaukomaisematason korkeus (126 m -> ruudukon matalimman maan alle), joka peitti alajuoksun veden.
     Testi `--scene=tunneli`.
+  - **Spraymaalarit linnan raunioilla** (#71, `rikos/spray.gd`): parittomina päivinä klo 15–20 Jani ja Tiina-Mari
+    spraymaalaavat linnan etelämuuriin puolivalmista "KAJAANI ROC" -tägiä ja sydäntä "J+T" (decal, suhina ja purkin
+    kalina). Linnasaaren nurmella penkillä istuu Hilma-mummo (talker "hilma", klo 10–19) pullapussin ja termarin kanssa
+    ja antaa tehtävän: mene sanomaan niille. Teineille (talker "teinit") neljä tapaa: asiallinen "1600-luvun linna",
+    "Poliisi tulee!" (pakenevat, spraypullo jää maahan ja sen voi nostaa reppuun), "Mummo käski" (Hilma on Janin mummo)
+    tai "Saanko kokeilla?" (spraypullo reppuun, maine −1, Hilma ei anna pullaa). Hilmalta pulla ja kahvi (nälkä,
+    mielihyvä +3, kerran maine +1) ja toinen pulla reppuun. Kaupunki pesee tägin: seuraavana päivänä haalistunut, sitten
+    poissa. Sivutehtävä "Töhryt linnan muurissa". Testi `--scene=spray`.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-

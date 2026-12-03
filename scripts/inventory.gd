@@ -607,6 +607,12 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 			_r(img, 1, 6, 3, 1, Color(0.85, 0.85, 0.9))
 			_r(img, 12, 9, 3, 1, Color(0.85, 0.85, 0.9))
 			_c(img, 8, 8, 2.2, Color(0.3, 0.3, 0.32))
+		"spray":
+			_r(img, 5, 4, 6, 11, Color(0.86, 0.87, 0.9))
+			_r(img, 5, 7, 6, 5, Color(0.95, 0.25, 0.65))
+			_r(img, 6, 2, 4, 2, Color(0.88, 0.88, 0.9))
+			_r(img, 7, 1, 2, 1, Color(0.1, 0.1, 0.1))
+			_r(img, 6, 4, 1, 10, Color(1, 1, 1, 0.6))
 		"jalkapallo":
 			_c(img, 8, 8, 6.3, Color(0.96, 0.96, 0.96))
 			_r(img, 7, 6, 2, 2, Color(0.1, 0.1, 0.1))

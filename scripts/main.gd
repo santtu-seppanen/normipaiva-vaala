@@ -652,6 +652,8 @@ const TALKERS := {
 	"hyvastit": ["Tiina ja Jussi", Color(0.75, 0.85, 1.0)],
 	"runoviikko": ["Opettaja Hilkka", Color(0.85, 0.7, 0.95)],
 	"voimalavahti": ["Voimalan vahtimestari", Color(0.55, 0.7, 0.95)],  # Ämmäkosken voimalan portilla, tunnelivoimala (#49, rikos/tunneli.gd)
+	"hilma": ["Hilma-mummo", Color(0.85, 0.7, 0.9)],  # linnasaaren nurmella penkillä, spraymaalarit (#71, rikos/spray.gd)
+	"teinit": ["Jani ja Tiina-Mari", Color(0.95, 0.45, 0.75)],  # linnan raunioiden etelämuurilla (#71)
 	"hakafani": ["Hakan kannattaja", Color(0.95, 0.4, 0.35)],  # Kajaanin Haka kotiottelussa Liikuntapuistossa lauantaina (#51, rikos/haka.gd)
 	"lomamies": ["Alokas Kemppainen", Color(0.65, 0.8, 0.5)],  # lomamiehet Kajaanin asemalaiturilla perjantaina (#54, rikos/lomamiehet.gd)  # Runoviikon runoilta Eino Leinon patsaalla (#55, rikos/runoviikko.gd)  # Kajaanin asemalaiturilla sunnuntai-iltana (#56, rikos/hyvastit.gd)
 	"kolmio_vaala": ["Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45)],
@@ -11908,7 +11910,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli"]  # helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
+const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray"]  # helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -13703,6 +13705,17 @@ func _maybe_screenshot() -> void:
 			await rikos_osa("lomamiehet").testi("")
 			if not saved_lm.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_lm)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"spray":
+			# Spraymaalarit (#71, rikos/spray.gd testi): teinit ja tägi linnan muurilla, Hilma penkillä, tehtävä, neljä
+			# ratkaisua, pullapalkkio, tägin pesu ja tallennus; kuvat.
+			var saved_sp := FileAccess.get_file_as_bytes(SAVE_PATH)
+			await rikos_osa("spray").testi("")
+			if not saved_sp.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_sp)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
