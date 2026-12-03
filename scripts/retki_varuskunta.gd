@@ -759,7 +759,7 @@ func _build_gate() -> void:
 	# Baretti (vihreä, M62-asu) ja rynnäkkökivääri olalla.
 	var beret := Node3D.new()
 	B.mesh(beret, B.sphere(0.5, 12), Vector3.ZERO, Color(0.18, 0.24, 0.14)).scale = Vector3(0.2, 0.06, 0.22)
-	guard.attach("Head", beret, Vector3(0.015, 0.16, -0.01))
+	Looks.attach_head(guard, beret, Vector3(0.015, 0.16, -0.01))
 	var rifle := Node3D.new()
 	B.mesh(rifle, B.boxm(Vector3(0.05, 0.9, 0.07)), Vector3.ZERO, Color(0.12, 0.12, 0.12))
 	B.mesh(rifle, B.boxm(Vector3(0.06, 0.25, 0.09)), Vector3(0, -0.4, 0.01), Color(0.4, 0.26, 0.14))
