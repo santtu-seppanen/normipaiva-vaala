@@ -2,7 +2,7 @@ extends RefCounted
 ## Paidan helma MPFB-hahmoilla. Vaatteet ovat vartalon pinnan kopioita, joita on paisutettu tasaisesti
 ## (tools/blender/luo_hahmot.py), joten helma kiertyi haarojen ja pakaroiden ympäri. Tässä muutetaan vain paidan helmaa:
 ## vyötärön alapuolella kankaan säde kulmittain on vähintään suurin ylempänä mitattu säde ja vähintään housujen säde +
-## vara, eli helma putoaa vyötäröltä tai vatsalta suoraan alas housujen päälle. Pituus on alkuperäinen (HEM_LEN 1).
+## vara, eli helma putoaa vyötäröltä tai vatsalta suoraan alas housujen päälle. Helman pituus ei muutu.
 ## Housuihin ei kosketa. Muotoilu tehdään lepoasennossa (T-asento, luuston avaruus: Y ylös) ja tulos jää välimuistiin
 ## verkon mukaan. Pisteitä siirretään vain ulospäin. fit 0 = ei muutosta, 1 = täysi korjaus (look "fit_shirt").
 ## Toinen vaihtoehto on paita housuissa (look "tuck"): paita leikataan housujen yläreunan alta (shirt_tucked) ja
@@ -11,7 +11,6 @@ extends RefCounted
 const NB := 48  # kulmalokerot vartalon ympäri
 const DY := 0.012  # korkeuslokeron koko (m)
 const WAIST := 0.09  # vyötärö lantioluun yläpuolella (m): tämän yläpuolella mikään ei muutu
-const HEM_LEN := 1.0  # helman pidennys edessä (1 = alkuperäinen pituus; 1,3 kokeiltiin ja oli liian pitkä)
 static var _cache := {}
 
 
@@ -84,12 +83,11 @@ static func shirt(mi: MeshInstance3D, sk: Skeleton3D, fit: float, pants_mi: Mesh
 	if not _cache.has(key):
 		var pel: Vector3 = sk.get_bone_global_rest(sk.find_bone("pelvis")).origin
 		var sx := absf(sk.get_bone_global_rest(sk.find_bone("upperarm_l")).origin.x)
-		var front := signf(sk.get_bone_global_rest(sk.find_bone("ball_l")).origin.z - sk.get_bone_global_rest(sk.find_bone("foot_l")).origin.z)
 		var under := PackedVector3Array()
 		if pm != null:
 			for si in pm.get_surface_count():
 				under.append_array(pm.surface_get_arrays(si)[Mesh.ARRAY_VERTEX])
-		_cache[key] = _bake(mi.mesh, func(pos: Array[Vector3]) -> void: _hang_hem(pos, sx, pel.y + WAIST, front, fit, under))
+		_cache[key] = _bake(mi.mesh, func(pos: Array[Vector3]) -> void: _hang_hem(pos, sx, pel.y + WAIST, fit, under))
 	mi.mesh = _cache[key]
 
 
@@ -309,20 +307,12 @@ static func _tuck(pos: Array[Vector3], shirt: Array) -> void:
 
 
 ## Paidan helma: y_top = vyötärön korkeus, sen yläpuolella paita ei muutu. under = housujen pisteet (voi olla tyhjä).
-static func _hang_hem(pos: Array[Vector3], sx: float, y_top: float, front: float, fit: float, under: PackedVector3Array) -> void:
-	# Pidennys ensin: vyötärön alapuoliset rivit venytetään alaspäin, mutta vain edestä (etulieve haarojen päälle).
-	# Sivuilla helma on reisien painotuksissa, ja pidempänä housut tulisivat siitä läpi, kun jalka nousee sivulle.
-	# Takana pidempi lieve menisi istuessa istuimen läpi (asennot: lantion rako istuimeen).
+static func _hang_hem(pos: Array[Vector3], sx: float, y_top: float, fit: float, under: PackedVector3Array) -> void:
 	var y_hi := y_top + 0.36
 	var zc := _zc(pos, sx - 0.03, y_top - 0.2, y_hi)
 	var y_min := INF
-	for u in pos.size():
-		var p := pos[u]
-		if p.y < y_top and absf(p.x) < sx:
-			var d0 := Vector2(p.x, p.z - zc)
-			var tail := 0.0 if d0.length() < 0.01 else pow(maxf(d0.y * front, 0.0) / d0.length(), 2.0)
-			pos[u].y = y_top - (y_top - p.y) * lerpf(1.0, HEM_LEN, fit * tail)
-		y_min = minf(y_min, pos[u].y)
+	for p: Vector3 in pos:
+		y_min = minf(y_min, p.y)
 	var ny := int(ceil((y_hi - y_min) / DY)) + 1
 	var g := _grid(pos, zc, y_min, ny, sx - 0.01)
 	_fill_blur(g, 2)
