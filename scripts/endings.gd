@@ -25,6 +25,8 @@ const ENDINGS := [
 	["kaisuan_sato", "Kaisuan sato", "Ohra puitu vanhalla puimurilla ja kuivurissa. Isäntä haistoi jyviä ja nyökkäsi."],
 	["kaisuan_kylvot", "Kaisuan kylvöt", "Sänki äestetty ja ohra kylvetty suorin rivein. Isäntä sanoi, että ens kesänä nähdään."],
 	["linnan_mulkku", "Mulkku linnan muurissa", "Hilman kahvien jälkeen mummo torkahti penkille, ja Kajaanin linnan muuriin ilmestyi pinkki mulkku. Kukaan ei tiedä, kuka sen teki."],
+	["getaway_kajaani", "Getaway-video: Kajaani", "Kamera teipattuna mopon tankoon, torilta Kauppakatua linnalle ja kirjastolle. Poliisi kysyi vain: kuka toi oli?"],
+	["getaway_vaala", "Getaway-video: Vaala", "Pilottilasit, tekoviikset ja täysi kaasu Vaalantiellä. Roivainen raapi päätään, ja kasetti kiersi koko kylän."],
 ]
 
 ## Oikeat onnelliset loput: päivä päättyy loppukohtaukseen (mökkibileet). Muut ovat

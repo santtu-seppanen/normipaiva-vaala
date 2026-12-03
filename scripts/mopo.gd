@@ -103,6 +103,54 @@ func activate_camera() -> void:
 	_cam_ready = false
 
 
+## Getaway-video (#77, rikos/getaway.gd): VHS-C-videokamera teipattuna peltitelineeseen ohjaustangon keskelle,
+## objektiivi eteen (-Z). Punainen REC-valo palaa, kun rec = true.
+var _kamera: Node3D
+var _rec_valo: MeshInstance3D
+var _valeasu: Array = []
+
+
+func set_kamera(on: bool, rec := false) -> void:
+	if on and _kamera == null:
+		_kamera = Node3D.new()
+		var black := Color(0.08, 0.08, 0.09)
+		var grey := Color(0.42, 0.42, 0.44)
+		B.mesh(_kamera, B.boxm(Vector3(0.05, 0.012, 0.16)), Vector3(0, -0.035, 0.0), grey)  # peltiteline
+		B.mesh(_kamera, B.boxm(Vector3(0.09, 0.1, 0.17)), Vector3(0, 0.02, 0.0), black)  # runko
+		B.mesh(_kamera, B.boxm(Vector3(0.092, 0.03, 0.06)), Vector3(0, 0.02, 0.03), Color(0.6, 0.6, 0.6))  # jeesusteippi
+		B.mesh(_kamera, B.cyl(0.032, 0.035, 0.07, 14), Vector3(0, 0.025, -0.11), black, Vector3(90, 0, 0))  # objektiivi
+		B.mesh(_kamera, B.cyl(0.024, 0.024, 0.004, 14), Vector3(0, 0.025, -0.147), Color(0.15, 0.2, 0.35), Vector3(90, 0, 0))  # linssi
+		B.mesh(_kamera, B.boxm(Vector3(0.03, 0.03, 0.05)), Vector3(0.0, 0.085, 0.04), black)  # etsin
+		_rec_valo = B.mesh(_kamera, B.sphere(0.008, 6), Vector3(0.03, 0.06, -0.08), Color(0.3, 0.05, 0.05))
+		_kamera.position = Vector3(0, 1.1, -0.47)
+		_visual.add_child(_kamera)
+	elif not on and _kamera != null:
+		_kamera.queue_free()
+		_kamera = null
+	if _kamera != null:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(1, 0.1, 0.1) if rec else Color(0.3, 0.05, 0.05)
+		if rec:
+			m.emission_enabled = true
+			m.emission = Color(1, 0.1, 0.1)
+			m.emission_energy_multiplier = 3.0
+		_rec_valo.material_override = m
+
+
+func has_kamera() -> bool:
+	return _kamera != null
+
+
+## Kuskille valeasu (Looks.add_valeasu): pilottilasit ja tekoviikset.
+func set_valeasu(on: bool) -> void:
+	for n: Node in _valeasu:
+		if is_instance_valid(n):
+			n.queue_free()
+	_valeasu.clear()
+	if on:
+		_valeasu = Looks.add_valeasu(_rider)
+
+
 ## Jalan noustessa kuski pois selästä (mopo jää parkkiin tyhjänä), selkään noustessa takaisin.
 func set_rider_visible(v: bool) -> void:
 	_rider.visible = v and not car
