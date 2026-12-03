@@ -410,6 +410,15 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     joten nimi vaihtuu pelin toisella viikolla (päivästä 8 alkaen). Kapteenin Kulmassa paperitehtaan porukan pöydän
     yllä on yhtiön viiri: ensin KAJAANI OY (sininen), sitten UPM-KYMMENE (vihreä). Porukan puheet seuraavat nimeä
     (fuusiohuhut ja irtisanomispelot), ja ensimmäisellä käynnillä vaihdon jälkeen Tero kertoo siitä. Testi `--scene=upm`.
+  - **Nurmikadun bändikämppä** (#52, `bandikamppa_interior.gd`, minipeli `rumpu_game.gd`): kaupungin sivistystoimen
+    nuorisotila Nurmikadulla oli Kajaanin bändien päämaja noin kaksi vuosikymmentä (Yle 2012, Kainuun Sanomat 2006).
+    Taloa ei löytynyt, joten kyltti NUORISOTILA on Nurmikatu 3:ssa (arvaus, V-125); auki klo 16–22. Sisällä
+    harjoitushuone munakennolevyineen, rumpusetti, vahvistimet, sohva, julisteet ja varauslista. Keksitty bändi
+    Routasielu treenaa: Jonna (kitara), Pete (basso ja laulu) ja rumpali Make sohvalla ranne kipsissä. Lauantaina olisi
+    keikka, joten pelaaja soittaa rummuilla läpimenon: hi-hat, virveli ja bassorumpu tahdissa (112 bpm, 8 tahtia,
+    kaksi fillausta), nuotit tulevat oikealta osumaviivalle. Peli on 3D:nä kämpässä: pelaajan hahmo rumpujakkaralla,
+    bändi soittaa ympärillä. Vähintään 60 %: mielihyvä +3 ja maine +1 kerran; läpimeno kerran päivässä. Päiväkirjaan
+    sivutehtävä "Bändikämppä". Testi `--scene=bandikamppa`.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-

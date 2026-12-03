@@ -351,6 +351,10 @@ const FACADE_SIGNS := {
 	# (Kajaani_art_museum_2020-07-16.jpg).
 	230941730: [{"text": "KAJAANIN TAIDEMUSEO", "bg": Color(0.42, 0.3, 0.22), "fg": Color(0.95, 0.92, 0.84), "katu": "Linnankatu",
 		"y": 3.0, "koko": 0.3, "font": 56, "spot": "taidemuseo", "spot_text": "[E] Kajaanin taidemuseo (11–18)"}],
+	# Nurmikadun nuorisotila (#52): kaupungin bändikämppä noin kaksi vuosikymmentä (Yle 2012, Kainuun Sanomat 2006).
+	# Talo ei selvinnyt: Nurmikatu 3 on arvaus (V-125). Kaupungin valkoinen kyltti sinisin kirjaimin, oven yllä.
+	825143857: [{"text": "NUORISOTILA", "bg": Color(0.95, 0.95, 0.92), "fg": Color(0.1, 0.25, 0.55), "katu": "Nurmikatu",
+		"y": 2.1, "koko": 0.22, "font": 52, "spot": "bandikamppa", "spot_text": "[E] Nurmikadun nuorisotila: bändikämppä (16–22)"}],
 	# Lähetyskoti: KANSANLÄHETYS vaalealla laudalla kuistin friisissä (L_hetyskoti_Sammonkatu_5_Kajaani_20210623_02.jpg).
 	532271490: [{"text": "KANSANLÄHETYS", "bg": Color(0.9, 0.86, 0.72), "fg": Color(0.3, 0.28, 0.25), "reuna": Color(0.92, 0.9, 0.84),
 		"katu": "Sammonkatu", "ulos": 1.62, "y": 4.45, "maasta": true, "koko": 0.3, "font": 52}],

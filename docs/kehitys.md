@@ -97,6 +97,13 @@ Kuvat `_01_ylhaalta`, `_02_yleiso`, `_03_banderolli`, `_04_pelikamera`, `_05_hil
 Kuvat `_01_laituri`, `_02_porukka`, `_03_baretit`, `_04_pelikamera`, `_05_tervehdys`, `_06_pyynto`, `_07_baretti_maassa`,
 `_08_nosta`, `_09_kiitos`, `_10_baretti_paassa`, `_11_manta_jono`.
 
+`--scene=bandikamppa` (`main.gd`): Nurmikadun bändikämppä (#52). Tarkistaa oven ja vihjeen, ettei klo 10 pääse
+sisään, sisäänpääsyn klo 18, varauslistan ja keskustelut (tehtävä tulee tunnetuksi), läpimenot (`Asento.solids`: bändi,
+Make sohvalla ja pelaaja rumpujakkaralla), rumpupelin (osumat suoraan `press`-kutsuilla, joka neljäs nuotti ohi: tulos
+noin 76 %, maine +1), toisen läpimenon eston samana päivänä ja ulos pääsyn. Kuvat `_01_ovi`, `_02_sisaan`,
+`_03_ylhaalta`, `_04_setti`, `_05_make`, `_06_lista`, `_07_bandi`, `_08_alku`, `_09_virveli`, `_10_hihat`, `_11_tulos`,
+`_12_jalkeen`.
+
 `--scene=upm` (`main.gd`): paperitehtaan nimenvaihto (#53). Tarkistaa, että päivänä 1 viiri on Kajaani Oy eikä
 porukka puhu UPM:stä, päivänä 8 viiri on UPM-Kymmene, Tero kertoo vaihdosta kerran (ei toisella käynnillä) eikä
 Kajaani Oy -repliikkejä enää tule. Kuvat `_01_kajaani_oy`, `_02_viiri_kajaani`, `_03_kapteeni`, `_04_upm`, `_05_viiri_upm`.
