@@ -379,6 +379,38 @@ static func add_pentti(c: Node3D) -> void:
 	c.attach("neck_01", ch, Vector3(0, -0.035, -0.012))
 
 
+## Valeasu (getaway-video #77): kultasankaiset pilottilasit tummin linssein ja tuuheat tekoviikset. Mitat pääluun
+## lepopaikasta kuten add_pentti (kasvot -Z). Palauttaa liitokset (poisto).
+static func add_valeasu(c: Node3D) -> Array:
+	var out: Array = []
+	var g := Node3D.new()
+	var gold := Color(0.85, 0.68, 0.3)
+	var lens := Color(0.06, 0.07, 0.08)
+	for s in [-1.0, 1.0]:
+		var l := B.mesh(g, B.sphere(0.5, 12), Vector3(s * 0.032, 0, 0), lens)
+		l.scale = Vector3(0.046, 0.038, 0.008)
+		var r := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.021
+		tm.outer_radius = 0.025
+		r.mesh = tm
+		r.material_override = B.mat(gold)
+		r.rotation.x = PI / 2.0
+		r.scale = Vector3(1.0, 1.0, 0.85)
+		r.position = Vector3(s * 0.032, 0, 0)
+		g.add_child(r)
+		B.mesh(g, B.boxm(Vector3(0.004, 0.004, 0.1)), Vector3(s * 0.066, 0.005, 0.05), gold)  # sanka
+	B.mesh(g, B.boxm(Vector3(0.02, 0.003, 0.003)), Vector3(0, 0.012, 0), gold)  # siltä
+	out.append(c.attach("Head", g, Vector3(0, 0.064, -0.106)))
+	var m := Node3D.new()
+	var hair := Color(0.12, 0.08, 0.05)
+	B.mesh(m, B.sphere(0.5, 12), Vector3.ZERO, hair).scale = Vector3(0.068, 0.02, 0.02)
+	for s in [-1.0, 1.0]:
+		B.mesh(m, B.sphere(0.5, 8), Vector3(s * 0.03, -0.006, 0.003), hair).scale = Vector3(0.02, 0.022, 0.016)
+	out.append(c.attach("Head", m, Vector3(0, -0.004, -0.108)))  # ylähuuli (lasit 0,064 silmillä)
+	return out
+
+
 ## Glamour-asusteet päähän: leveälierinen olkihattu punaisella nauhalla ja kultaiset rengaskorvakorut. Mitat hahmon avaruudessa pääluun lepopaikasta (kuten lippis, CAP_OFFSET). with_hat = false: ilman hattua.
 static func add_glam(c: Node3D, with_hat := true) -> void:
 	var straw := Color(0.93, 0.85, 0.62)

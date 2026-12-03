@@ -116,6 +116,10 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
 - **Poliisin moporatsia:** mopomatkalla poliisi pitää välillä ratsiaa tien varressa (iltaisin useammin). Ratsupoliisi
   Roivainen viittaa mopon sivuun, ja edessä on puhalluskoe ja mopon tarkastus. Vaalan poliisiasema on Oulujoen sillan
   Vaalan puoleisessa päässä, ja siellä päivystää Janttu.
+- **Getaway-video Vaalassa** (#77, `rikos/getaway.gd`): K-marketin pihalla Reiska tekee kameratelineen peltilevystä (3 mk)
+  ja lainaa isänsä pilottilasit. Kamera ostetaan Kajaanista (Kimmo). Kuvaus alkaa Vaalantieltä K-marketin kohdalta:
+  n. 1,4 km tietä, 8 rengasta, puolivälissä partio. Valeasussa myös Roivaisen tutka ohittaa kuskin ("ei tunnistanut").
+  Valmis otto: Vaalan kasetti ja legendaarinen hetki "Getaway Vaalassa" (`getaway_vaala`). Testi `--scene=getaway_vaala`.
 - **Siitari (Hotelli-Ravintola):** baari (auki 11–02, hotellin vastaanotto aina auki), karaoke ja tanssilattia sekä pajatso
   ja hedelmäpeli. Pajatso (RAY:n 50 pennin mallin mukainen) pelataan kolikoilla: kolikko lyödään liipaisimella rakoihin
   (pintalyönti, peukalotuki, voimalyönti, snaiffaus, tönäisy tilt-riskillä), ja voitto tulee rakojen kolikkoputkista.
@@ -453,6 +457,14 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     ja katsoo: jos silloin suihkuttaa, jää kiinni (maine −1 kerran, Hilma hereillä loppupäivän; yritä, kun penkki on
     tyhjä). Valmis teos jää muuriin pysyvästi (tallennetaan pisteinä), mielihyvä +6 ja legendaarinen hetki
     "Mulkku linnan muurissa" (`linnan_mulkku`).
+  - **Getaway-video** (#77, `rikos/getaway.gd`): Kauppatorin torikojusta Video-Kainuun Kimmo myy käytetyn VHS-C-kameran
+    (45 mk) ja peltitelineen (8 mk), torin kirppispöydästä Aili valeasun: pilottilasit ja tekoviikset (6 mk). Oman mopon
+    vieressä "Asenna videokamera mopoon" (kamera näkyy ohjaustangossa). Mopolla torille ja E: valeasu päälle, kameran
+    etsimessä selfie ja lähtölaskenta, sitten REC ja reitti torilta keskustan katuja pitkin oransseina renkaina (6 kohtaa,
+    aikaraja). Puolivälissä poliisipartio: ilman valeasua "Hei! Sehän on se...!" (otto katkeaa, sakko 60 mk, maine −3,
+    teline irrotetaan), valeasussa "Kuka toi oli?!". Pois selästä tai aika loppuu = otto pieleen, uusi yritys heti.
+    Valmis otto: getaway-kasetti reppuun, mielihyvä +5, ensimmäisestä maine +2 ja legendaarinen hetki
+    "Getaway Kajaanissa" (`getaway_kajaani`). Sivutehtävä "Getaway-video". Testi `--scene=getaway`.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-

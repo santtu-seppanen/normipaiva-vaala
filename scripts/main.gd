@@ -654,6 +654,10 @@ const TALKERS := {
 	"voimalavahti": ["Voimalan vahtimestari", Color(0.55, 0.7, 0.95)],  # Ämmäkosken voimalan portilla, tunnelivoimala (#49, rikos/tunneli.gd)
 	"hilma": ["Hilma-mummo", Color(0.85, 0.7, 0.9)],  # linnasaaren nurmella penkillä, spraymaalarit (#71, rikos/spray.gd)
 	"teinit": ["Jani ja Tiina-Mari", Color(0.95, 0.45, 0.75)],  # linnan raunioiden etelämuurilla (#71)
+	"videokimmo": ["Video-Kainuun Kimmo", Color(0.5, 0.75, 1.0)],  # Kajaanin Kauppatorin torikoju, getaway-video (#77, rikos/getaway.gd)
+	"kirppisaili": ["Kirppis-Aili", Color(0.6, 0.85, 0.55)],  # Kauppatorin kirppispöytä (#77)
+	"reiska": ["Reiska", Color(0.85, 0.75, 0.5)],  # Vaalan K-marketin pihalla (#77)
+	"partio": ["Konstaapeli", Color(0.55, 0.7, 1.0)],  # getaway-kuvauksen poliisipartio (#77)
 	"hakafani": ["Hakan kannattaja", Color(0.95, 0.4, 0.35)],  # Kajaanin Haka kotiottelussa Liikuntapuistossa lauantaina (#51, rikos/haka.gd)
 	"lomamies": ["Alokas Kemppainen", Color(0.65, 0.8, 0.5)],  # lomamiehet Kajaanin asemalaiturilla perjantaina (#54, rikos/lomamiehet.gd)  # Runoviikon runoilta Eino Leinon patsaalla (#55, rikos/runoviikko.gd)  # Kajaanin asemalaiturilla sunnuntai-iltana (#56, rikos/hyvastit.gd)
 	"kolmio_vaala": ["Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45)],
@@ -11117,6 +11121,11 @@ func _poliisi_logic() -> void:
 	var mp: CharacterBody3D = mopo_trip.mopo
 	var d := Vector2(mp.position.x - _roivainen.position.x, mp.position.z - _roivainen.position.z).length()
 	var kmh := absf(mp.speed) * 3.6
+	if _tutka_stage == "" and d < TUTKA_R and kmh > TUTKA_LIMIT + TUTKA_TOL and rikos_osa("getaway").peitossa():
+		# Getaway-kuvaus valeasussa (#77): Roivainen mittaa, mutta ei tunnista kuskia eikä ehdi perään.
+		_tutka_stage = "done"
+		_show_message("TUTKA! Roivainen mittasi %d km/h, mutta pilottilaseissa ja viiksissä kuski on tuntematon. Hän jää raapimaan päätään." % int(kmh), 4.0)
+		return
 	if _tutka_stage == "" and d < TUTKA_R and kmh > TUTKA_LIMIT + TUTKA_TOL:
 		_tutka_stage = "pysaytys"
 		_tutka_kmh = kmh
@@ -11910,7 +11919,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray"]  # helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
+const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "getaway"]  # helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -13705,6 +13714,17 @@ func _maybe_screenshot() -> void:
 			await rikos_osa("lomamiehet").testi("")
 			if not saved_lm.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_lm)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"getaway", "getaway_vaala":
+			# Getaway-video (#77, rikos/getaway.gd testi): Kajaanissa ostot, asennus, otto valeasussa ja ilman (poliisi);
+			# getaway_vaala: Reiska, asennus ja otto Vaalantiellä. Kuvat.
+			var saved_ga := FileAccess.get_file_as_bytes(SAVE_PATH)
+			await rikos_osa("getaway").testi("vaala" if scene == "getaway_vaala" else "")
+			if not saved_ga.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_ga)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
