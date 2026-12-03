@@ -83,12 +83,19 @@ func run() -> void:
 		await _suuntaaja_hiiri()
 		print("KRH yhteensä vikoja: ", vikoja, "  kuvat: ", ProjectSettings.globalize_path(out))
 		return
+	if "--krh=rajahdys" in OS.get_cmdline_user_args():
+		main.tilat.values["humala"] = 0.0
+		main.state = "ulkona"
+		await _rajahdys()
+		print("KRH yhteensä vikoja: ", vikoja, "  kuvat: ", ProjectSettings.globalize_path(out))
+		return
 	if "--krh=asennot" in OS.get_cmdline_user_args():
 		await _asennot()  # pikaosa: vain asennot ja kuvat
 		print("KRH yhteensä vikoja: ", vikoja, "  kuvat: ", ProjectSettings.globalize_path(out))
 		return
 	main.tilat.values["humala"] = 0.0
 	main.state = "ulkona"
+	main._krh_day = -1  # tallennus (esim. varuskunta-testistä) voi muistaa harjoituksen samalta päivältä
 	_sanat()
 	# 1 Aikaikkuna.
 	main.day = 6  # lauantai
@@ -552,6 +559,27 @@ func _fresh(r: String, muffs: bool) -> CanvasLayer:
 	g.advance()
 	g.advance()
 	return g
+
+
+## Räjähdys ryhmän keskellä kolmella maalilla: kuvat 0,3 / 1,0 / 2,2 s osuman jälkeen (tynnyrit, taulu, puupino, sotilaat, sirpaleet, savu).
+func _rajahdys() -> void:
+	for ti in 3:
+		var g := await _fresh("johtaja", true)
+		g.target_i = ti
+		var t: Dictionary = G.TARGETS[ti]
+		var at: Vector3 = G.ground_at(t.s, t.r) + Vector3(1.5, 0, 2.0)
+		g.phase = "ammunta"
+		g._series = [[at, at, true]]
+		g._start_cutscene()
+		await _wait(1.15)
+		await _snap("40_rajahdys_%d_a" % ti)
+		await _wait(0.7)
+		await _snap("40_rajahdys_%d_b" % ti)
+		await _wait(1.3)
+		await _snap("40_rajahdys_%d_c" % ti)
+		_ok(g.fallen_count(ti) > 0, "maali %d: räjähdys kaataa hahmoja (%d)" % [ti + 1, g.fallen_count(ti)])
+		g._finish(false)
+		await _frames(3)
 
 
 func _rikkeet() -> void:
