@@ -17039,6 +17039,66 @@ func _maybe_screenshot() -> void:
 			f2.store_buffer(saved)
 			f2.close()
 			get_tree().quit()
+		"vaatteet":
+			# Paidan helma (cloth_fit.gd): sama hahmo ilman korjausta (fit 0) ja helma irti (fit 1) rinnakkain, lähikuvat
+			# lantiosta edestä, sivulta ja takaa sekä istuva ja kävelevä hahmo.
+			_note.visible = false
+			_hud.visible = false
+			var vstage := Node3D.new()
+			add_child(vstage)
+			var vbase := _koti_spawn() + Vector3(6, 0, 10)
+			vbase.y = Terrain.h(vbase.x, vbase.z)
+			vstage.position = vbase
+			var vlooks: Array = [
+				{"shirt": Color(0.85, 0.85, 0.82), "pants": Color(0.2, 0.25, 0.4), "mpfb_shirt": "short"},
+				Looks.SEPPO, Looks.player("tuulipuku"),
+				{"model": "female", "shirt": Color(0.8, 0.35, 0.45), "pants": Color(0.2, 0.25, 0.4), "mpfb_shirt": "short", "hair": "Hair_Long", "height": 1.66}]
+			var vcs: Array = []
+			for lk0: Dictionary in vlooks:
+				for vk in 3:  # 0 = ilman korjausta, 1 = helma housujen päällä, 2 = paita housuissa
+					var lk := lk0.duplicate()
+					lk["fit_shirt"] = 0.0 if vk == 0 else 1.0
+					lk["fit_pants"] = 0.0 if vk == 0 else 1.0
+					if vk == 2:
+						lk["tuck"] = true
+					var ch: Node3D = Looks.make(vstage, lk)
+					ch.position = Vector3((vcs.size() - 5.5) * 0.95, 0, 0)
+					ch.play("Idle", 0.0)
+					vcs.append(ch)
+			var vcam := Camera3D.new()
+			add_child(vcam)
+			vcam.current = true
+			player.visible = false
+			var vshoot := func(name: String, from: Vector3, to: Vector3, fov: float) -> void:
+				vcam.fov = fov
+				vcam.look_at_from_position(vstage.to_global(from), vstage.to_global(to))
+				for i in 14:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", name + ".png"))
+			for pi in vlooks.size():
+				var px := (pi * 3 - 4.5) * 0.95
+				var hy: float = (vcs[pi * 3] as Node3D).bone_position("pelvis").y
+				await vshoot.call("_p%d_etu" % pi, Vector3(px, hy + 0.15, -2.5), Vector3(px, hy + 0.05, 0), 40.0)
+				await vshoot.call("_p%d_taka" % pi, Vector3(px, hy + 0.15, 2.5), Vector3(px, hy + 0.05, 0), 40.0)
+				for k in 3:  # sivukuva jokaisesta erikseen (muut piiloon)
+					for c2: Node3D in vcs:
+						c2.visible = c2 == vcs[pi * 3 + k]
+					var cx: float = (vcs[pi * 3 + k] as Node3D).position.x
+					await vshoot.call("_p%d_sivu%d" % [pi, k], Vector3(cx + 1.7, hy + 0.1, 0.0), Vector3(cx, hy + 0.05, 0), 40.0)
+				for c2: Node3D in vcs:
+					c2.visible = true
+			# Liike: korjatut hahmot istumaan ja kävelemään.
+			for k in vcs.size():
+				(vcs[k] as Node3D).visible = k % 3 != 0
+				(vcs[k] as Node3D).position.x = ((k / 3) * 2 + (k % 3) - 4.5) * 1.1
+				(vcs[k] as Node3D).play("Sitting_Idle" if k / 3 in [0, 3] else "Walk", 0.0)
+			for i in 25:
+				await get_tree().process_frame
+			await vshoot.call("_liike_etu", Vector3(0.0, 1.2, -6.5), Vector3(0.0, 0.9, 0), 42.0)
+			await vshoot.call("_liike_taka", Vector3(0.0, 1.2, 6.5), Vector3(0.0, 0.9, 0), 42.0)
+			await vshoot.call("_liike_sivu", Vector3(7.0, 1.1, -2.6), Vector3(0.0, 0.9, 0), 36.0)
+			get_tree().quit()
 		"asut":
 			# Pelaajan asut rinnakkain kodin pihalla: edestä, takaa ja päät lähikuvina (--asu-kohta=etu|taka|paa).
 			_note.visible = false

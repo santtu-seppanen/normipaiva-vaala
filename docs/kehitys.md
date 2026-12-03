@@ -106,6 +106,20 @@ muut: pulla, ensimmäinen maine +1), pudonneen spraypullon nostovihjeen, tägin 
 Kahvit-välianimaatio (kuvat `_10`–`_13`, istuvan pelaajan ja Hilman läpimenot), maalauksen vihje, kiinnijäänti (`_14_kiinni`),
 maalaus liitujälkeä pitkin (`test_trace`, `_15`–`_17`), pysyvä teos (`_18_mulkku`, `_19_mulkku_kaukaa`), legenda ja
 tallennus. Kuvat `_01_teinit` … `_19_mulkku_kaukaa`.
+`--scene=vaatteet` (`main.gd`): paidan helma ja housujen lantio (`cloth_fit.gd`) neljällä hahmolla (T-paita, Seppo,
+tuulipuku, nainen), jokainen kolmena vierekkäin: ilman korjausta (`fit_shirt`/`fit_pants` 0), helma housujen päällä (1)
+ja paita housuissa (`tuck`). Kuvat `_pN_etu`,
+`_pN_taka`, `_pN_sivu0/1/2` (lantion lähikuvat) ja `_liike_etu/_taka/_sivu` (istuva ja kävelevä). MPFB-vaatteet ovat
+vartalon pinnan kopioita, joten helma kiertyi haarojen ja pakaroiden ympäri. `ClothFit.pants` suoristaa sepaluksen
+vyötäröltä kohouman huippuun ja täyttää pakaravaon; `ClothFit.shirt` pudottaa helman vyötäröltä suoraan alas housujen
+päälle (vara 13 mm) ja pidentää sitä edestä (x1,3; sivuilta ei, koska housut tulisivat läpi, eikä takaa, koska
+lieve menisi istuessa istuimen läpi).
+Pisteitä siirretään vain ulospäin lepoasennossa, tulos välimuistissa verkon mukaan. Ei koske toppia eikä alushousuja.
+Look-avaimet `fit_shirt` ja `fit_pants` (0–1, oletus 1).
+Paita housuissa (look `tuck: true`, oletus pois): `ClothFit.shirt_tucked` leikkaa paidan 2 cm housujen yläreunan alta
+ja sitoo sen alareunan (7 cm) housujen luupainoihin, `ClothFit.pants(..., paita)` vetää housut paidan päälle (vara
+10 mm). Housujen yläreuna jää näkyviin vyötärönä. Millään hahmolla ei ole vielä `tuck`-avainta.
+
 `--scene=asut` (`main.gd`): pelaajan asut ja kaikki päähineet rinnakkain: Karhu- ja Karjala-lippis, otsapanta, stetson,
 koppalakki, olkihattu (glam), mummon permanentti ja huopahattu sekä baretti (`Looks.add_beret`) sänki- ja pidemmällä tukalla. Kuvat `_etu`, `_taka` ja jokaisesta päästä `_paaN` (edestä),
 `_paasivuN` ja `_paatakaN`. Päähineet sovitetaan hahmon omaan kalloon: lippiksen avaruus `Looks._head_rest` + `cap_delta`,
