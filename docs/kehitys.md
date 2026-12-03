@@ -65,6 +65,14 @@ vasen ja oikea pää, teippi, puristus, valmis), jatkuu (taputus, maine kerran),
 epäonnistunut ilta (hyvitys) ja ulos. Kuvat `_ovi`, `_aula`, `_sali`, `_lippupoyta`, `_projektori`, `_istujat_sivu`,
 `_kassa_keskustelu`, `_esitys`, `_pelaaja_istuu`, `_katko`, `_projektorilla`, `_liimaus_*`, `_jatkuu`, `_loppu`.
 
+`--scene=kino_sisu`: Kino Sisu (#60): ovi kiinni klo 17, sali, kangas, parvi ja koppi, luukku, kahvio, pariskunta,
+istujat sivulta ja ylhäältä (`Asento.solids` istujille, pariskunnalle ja pelaajalle), paikka ilman lippua ja koppi
+ilman lupaa eivät käy, kahvi, lippu toimintaleffaan, esitys katsojana (kelan vaihto, loppu, kello +110 min),
+pariskunnan tarina (päiväkirja), lupa koppiin ja kelanvaihto: täydellinen, virhe (moottori ja vaihto liian aikaisin)
+ja huti (häntänauha, filmi loppuu) = ei onnistu. Toinen kerta laatuelokuvan lipulla ja kolmella täydellisellä
+vaihdolla (maine +1, lipun hyvitys), sitten ulos. Kuvat `_ovi`, `_aula`, `_sali`, `_kangas`, `_parvi`, `_luukku`,
+`_kahvio`, `_pariskunta*`, `_istujat_*`, `_kassa_keskustelu`, `_esitys*`, `_koppi_*`, `_ulos`.
+
 `--scene=kirjasto`: Kajaanin pääkirjasto (#58): ovi kiinni klo 21, aula, kirja hyllystä, pääte, laina tiskillä (reppuun,
 hyllyyn aukko), kuusi lukua repusta (`kirja_luettu`), palautus, lainaamaton kirja jää sisälle ulos lähtiessä. Testi
 nollaa lainan tilan alussa (tallennus voi olla edellisestä ajosta). Viestit tarkistetaan lokista (`--nohud` piilottaa ne

@@ -166,6 +166,10 @@ const SIDE := [
 		"text": "Iltaisin klo 18–21 Vaalan asemalaiturilla odottaa Helena matkalaukun kanssa: kyyti Kajaaniin jäi tulematta. Kylmät K-Market Tervaportista, niin hän nousee mopon taakse, ja Uiton saunassa on lämmintä. Yheksältä lähtee viimenen juna.",
 		"known": "first:helena_tavattu", "done": "first:helena_sauna",
 		"idea": "Punaisiin pukeutunut nainen laiturilla matkalaukun vieressä. Kyyti jätti, puhelin tyhjä. Lämmintä ja kylmää juotavaa, se sanoi."},
+	{"id": "kansanpirtin_lattia", "title": "Kansanpirtin lattia",
+		"text": "Kino Sisun sali oli ennen Kainuun Kansanpirtin tanssisali. Takarivin pariskunta tapasi sen lattialla, ja kerrotaan, että Olavi Virtakin lauloi siellä. Koneenkäyttäjä on flunssassa: isäntä tarvitsee kopissa apua kelojen vaihtoon.",
+		"known": "first:sisu_pariskunta|first:sisu_kelanvaihto", "done": "first:sisu_pariskunta&first:sisu_kelanvaihto",
+		"idea": "Kino Sisun lattia on vanha tanssilattia. Takarivin pariskunta muistaa, miltä täällä näytti viiskytluvulla."},
 	# Iltakivat (main.gd KOLMIO_KIVAT, tilat.first("kiva_<nimi>") aamulla): kaikki kuusi koettu. Sivikki-disko vain Vaalassa.
 ]
 

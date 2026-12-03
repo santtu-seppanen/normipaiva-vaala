@@ -302,7 +302,7 @@ const FACADE_SIGNS := {
 	],
 	# Kansanpirtti on rinteessä: kyltti maanpinnasta (talon alareunasta mitattuna se jäi maan alle).
 	670307938: [{"text": "KINO SISU", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "y": 2.9, "maasta": true, "koko": 0.6,
-		"font": 120}],
+		"font": 120, "spot": "kino_sisu", "spot_text": "[E] Kino Sisu: iltanäytös (18–23)"}],
 	# Leipomon kirjaimet markiisin yllä (Yle 2021 kuva: "PEKKA HEIKKINEN & KUMPP.").
 	-7: [{"text": "PEKKA HEIKKINEN & KUMPP.", "bg": Color(0.84, 0.82, 0.77), "fg": Color(0.2, 0.15, 0.12), "katu": "Välikatu", "y": 3.75,
 		"koko": 0.5, "font": 90}],

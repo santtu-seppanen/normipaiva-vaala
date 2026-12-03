@@ -189,6 +189,13 @@ const KINO_LINES := ["Kerholainen: \"Ratto lopetti 86, sitten kerho muutti tänn
 	"Kerholainen: \"Kangas on vähän liian pieni ja tuolit on kirjaston. Mutta filmi on oikeaa filmiä.\"",
 	"Kerholainen: \"Jäsenmäärä romahti muuton jälkeen. Joka uusi katsoja on kultaa.\"",
 	"Kerholainen: \"Projektori on vanha. Jos filmi katkeaa, liimataan ja jatketaan.\""]
+const SISU_LINES := ["Isäntä: \"Tää on Kajaanin viimeinen oikea elokuvateatteri. Kalevala on kerhon, Sisu on oikea kino.\"",
+	"Isäntä: \"Kaks konetta, kelat vaihdetaan käsin. Ympyrä yläkulmassa kertoo, milloin.\"",
+	"Isäntä: \"Mää tilaan mieluummin jotain eurooppalaista. Mutta ne paukuttelut maksaa laskut.\"",
+	"Isäntä: \"Tää talo rakennettiin talkoilla viiskytluvulla. Lattia on vieläkin se sama tanssilattia.\""]
+const PARISKUNTA_LINES := ["Rouva: \"Tässä samassa salissa me tavattiin. Hän astui varpaille, ja minä annoin anteeksi.\"",
+	"Herra: \"Ennen lattia oli niin täynnä, ettei mahtunu kääntymään. Nyt on tuolit.\"",
+	"Rouva: \"Elokuvat on hyviä, mutta orkesteria minä kaipaan.\""]
 const KIRJASTO_LINES := ["Kirjastonhoitaja: \"Kino Kalevala pyörii illalla tässä samassa talossa. Lippu ei käy kirjastokortilla.\"",
 	"Kirjastonhoitaja: \"Lehtitelineen Kyltyyri on meidän oma lehti. Ottakaa mukaan, se on ilmainen.\"",
 	"Kirjastonhoitaja: \"Maakuntakirjasto ollaan vuodesta 88. Kaukolainat kulkee koko Kainuuseen.\"",
@@ -368,13 +375,14 @@ const OPEN_HOURS := {
 	"linja_asema": Vector2(6 * 60, 23 * 60),  # Kajaanin linja-autoaseman odotushalli
 	"matkahuolto": Vector2(7 * 60, 19 * 60),  # Matkahuollon tiski odotushallissa
 	"manta": Vector2(9 * 60, 3 * 60),  # Mantan Grillin piste linja-autoasemalla (yöllä bussien ja baarien väki)
-	"kauppa30": Vector2(9 * 60, 21 * 60),
-	"kirjasto": Vector2(10 * 60, 20 * 60),
-	"kino": Vector2(18 * 60, 23 * 60),  # Kino Kalevala, elokuvakerhon ilta (arvio: esitysiltojen ajat eivät selvinneet)  # Kajaanin pääkirjasto 10–20 (arvio: 90-luvun aukioloaikoja ei löytynyt)  # Kauppakatu 30:n ruokakauppa Raatihuoneentorin laidalla (pilluralli, #16)
+	"kauppa30": Vector2(9 * 60, 21 * 60),  # Kauppakatu 30:n ruokakauppa Raatihuoneentorin laidalla (pilluralli, #16)
+	"kirjasto": Vector2(10 * 60, 20 * 60),  # Kajaanin pääkirjasto 10–20 (arvio: 90-luvun aukioloaikoja ei löytynyt)
+	"kino": Vector2(18 * 60, 23 * 60),  # Kino Kalevala, elokuvakerhon ilta (arvio: esitysiltojen ajat eivät selvinneet)
+	"kino_sisu": Vector2(18 * 60, 23 * 60),  # Kino Sisu, iltanäytös (arvio: 90-luvun näytösajat eivät selvinneet)
 }
 const OPEN_NAMES := {"kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "raahe": "Kapteenin Kulma", "lava": "Lavatanssit", "apteekki": "Apteekki", "urheilutalo": "Urheilutalon disko",
 	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa",
-	"kirjasto": "Pääkirjasto", "kino": "Kino Kalevala"}
+	"kirjasto": "Pääkirjasto", "kino": "Kino Kalevala", "kino_sisu": "Kino Sisu"}
 const CLOSE_GRACE := 15.0
 var _closing_at := -1.0  # sulkemisvaroituksen kellonaika (sisällä), -1 = ei varoitettu
 var _closing_nag := 0.0
@@ -607,6 +615,8 @@ const TALKERS := {
 	"valjus": ["Hotelli Valjuksen vastaanotto", Color(0.55, 0.7, 1.0)],
 	"kirjastonhoitaja": ["Kirjastonhoitaja", Color(0.85, 0.7, 0.95)],
 	"kerholainen": ["Elokuvakerholainen", Color(0.98, 0.85, 0.3)],
+	"isanta": ["Kino Sisun isäntä", Color(0.98, 0.8, 0.45)],
+	"pariskunta": ["Pariskunta takarivissä", Color(0.85, 0.85, 0.95)],
 	"nuoret": ["Porukka aidan takana", Color(0.6, 0.9, 1.0)],
 	"mopopojat": ["Mopopojat", Color(1.0, 0.85, 0.3)],
 	"valeostaja": ["Ostaja torilla", Color(0.95, 0.8, 0.55)],  # huumekaupan riskit (scripts/rikos/)
@@ -652,6 +662,10 @@ const TALK_HELLO := {
 	"gasthaus": ["Iltaa. Huonetta vailla?", "Tervetuloa Gasthausiin. Yö maksaa kympin."],
 	"kerholainen": ["Iltaa! Lippu iltanäytökseen?", "Tervetuloa Kino Kalevalaan. Tää ei oo oikea elokuvateatteri, mutta parempi ku ei mitään.",
 		"Moi. Kerho kiittää, kun tulit. Jäseniä on vähän, katsojia vielä vähemmän."],
+	"isanta": ["Iltaa, iltaa! Tänään kaks vaihtoehtoa: oikeaa elokuvaa tai sitä amerikkalaista paukuttelua.",
+		"Tervetuloa Kino Sisuun. Ennen täällä tanssittiin, nyt katotaan elokuvia.", "No moi. Lippu vai pelkkä kahvi?"],
+	"pariskunta": ["No hei. Istu vaan, täällä takana on hyvä kattoa.", "Iltaa. Me käydään täällä joka viikko, aina samoilla paikoilla.",
+		"Kas, nuori ihminen elokuvissa. Se on harvinaista nykyään."],
 	"kirjastonhoitaja": ["Päivää. Kirjastokortti mukana?", "Hei. Palautukset tähän, lainat samaan tiskiin.", "Ssh. Niin, miten voin auttaa?"],
 	"valjus": ["Hotelli Valjus, hyvää päivää. Yksi vai kaksi yötä?", "Tervetuloa. Huoneita on vapaana, aamiainen kuuluu hintaan.", "Päivää. Yöportieeri on täällä aina, vaikka kello olisi kolme."],
 	"roivainen": ["Päivää. Roivainen. Asema on auki ma–pe yheksästä kolmeen.", "No, mopomies. Jalan tänään?",
@@ -993,7 +1007,7 @@ func _loading_hide() -> void:
 
 
 func _process(delta: float) -> void:
-	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino"]
+	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu"]
 	_urheilutalo_yard_tick()
 	var at_mokki := _at_mokki()
 	_clock_fast_keys()
@@ -1049,6 +1063,12 @@ func _process(delta: float) -> void:
 			if kino_int != null and kino_int.show_phase == "" and _kino_game == null:
 				_closing_logic("kino", "Kerholainen: \"Sali suljetaan. Kiitos illasta, tervetuloa uudestaan!\"",
 					func() -> void: _on_kino_exited(""))
+		"in_sisu":
+			if not _item_menu.is_open() and sisu_int != null:
+				_hint.text = sisu_int.hint
+			if sisu_int != null and sisu_int.show_phase == "" and _sisu_game == null:
+				_closing_logic("kino_sisu", "Isäntä: \"Ovet kiinni. Kiitos illasta, ja tervetuloa uudestaan!\"",
+					func() -> void: _on_sisu_exited(""))
 		"in_kirjasto":
 			if not _item_menu.is_open() and kirjasto_int != null:
 				_hint.text = kirjasto_int.hint
@@ -2326,6 +2346,8 @@ func _active_walker() -> CharacterBody3D:
 			return kirjasto_int.walker
 		"in_kino":
 			return kino_int.walker
+		"in_sisu":
+			return sisu_int.walker
 		"in_mokki":
 			return mokki_int.walker
 	return player
@@ -2333,7 +2355,7 @@ func _active_walker() -> CharacterBody3D:
 
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
 func _indoor_eat() -> void:
-	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino"] or _item_menu.is_open() \
+	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu"] or _item_menu.is_open() \
 			or _talk_box.is_open():
 		return
 	if Input.is_action_just_pressed("eat") and _active_walker().controls_enabled:
@@ -2418,7 +2440,7 @@ func _own_drink_in_bar() -> void:
 ## toimia hyllyllä. Suljettaessa vielä saman ruudun yli (_enter_frame).
 func _interior_busy(on: bool) -> void:
 	var it: Node = {"in_mokki": mokki_int, "in_shop": interior,
-		"in_raahe": raahe_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int, "in_kirjasto": kirjasto_int, "in_kino": kino_int}.get(state)
+		"in_raahe": raahe_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int, "in_kirjasto": kirjasto_int, "in_kino": kino_int, "in_sisu": sisu_int}.get(state)
 	if it == null:
 		return
 	it.busy = on
@@ -3382,6 +3404,11 @@ func _on_kajaani_acted(kind: String) -> void:
 				_show_message(closed_text("kino") + " Lippuluukulla elokuvakerhon juliste.", 3.5)
 				return
 			_enter_kino()
+		"kino_sisu":
+			if not is_open("kino_sisu"):
+				_show_message(closed_text("kino_sisu") + " Ikkunassa illan elokuvien julisteet.", 3.5)
+				return
+			_enter_sisu()
 		"kirjasto":
 			if not is_open("kirjasto"):
 				_show_message(closed_text("kirjasto"), 3.0)
@@ -3527,6 +3554,143 @@ func _kino_liimaus_result(ok: bool, r: Dictionary) -> void:
 	_kino_lippu_day = -1
 	money += KINO_PRICE
 	_show_message("Ilta peruttiin. Kerholainen hyvitti liput: +%s €. \"Ensi kerralla sitten.\"" % _eur(KINO_PRICE), 4.0)
+
+
+# --- Kino Sisu (#60) ---------------------------------------------------------------------------------------------
+## Kainuun Kansanpirtin elokuvateatteri (kino_sisu_interior.gd, tila "in_sisu", ovi KINO SISU -kyltin alla, illalla
+## 18–23). Isännältä lippu laatuelokuvaan tai toimintaleffaan (valinta vaikuttaa vain repliikkiin), istu omalle
+## paikalle: esitys (isäntä vaihtaa kelat). Isännältä voi kysyä apua kopissa: parven portaista projektorikoppiin ja
+## kelanvaihto (kino_kelanvaihto_game.gd). Onnistuminen: mielihyvä +, kerran maine +1 ("sisu_kelanvaihto") ja lipun
+## hinta takaisin. Takarivin pariskunta kertoo Kansanpirtin tansseista (päiväkirjaan "Kansanpirtin lattia").
+## Esitys vie pelikellosta SISU_MIN minuuttia.
+const SisuInterior := preload("res://scripts/kino_sisu_interior.gd")
+const SisuGame := preload("res://scripts/kino_kelanvaihto_game.gd")
+const SISU_INT_POS := Vector3(-24000, 0, 24000)
+const SISU_PRICE := 5.0  # arvio (90-luvun lippuhinta ei selvinnyt, noin 30 mk)
+const SISU_MIN := 110.0
+var sisu_int: Node3D
+var _sisu_lippu_day := -1
+var _sisu_koppi_day := -1  # päivä, jona isäntä antoi luvan koppiin
+var _sisu_film := "laatu"
+var _sisu_game: CanvasLayer
+
+
+func _ensure_sisu_int() -> void:
+	if sisu_int != null:
+		return
+	sisu_int = SisuInterior.new()
+	sisu_int.position = SISU_INT_POS
+	add_child(sisu_int)
+	sisu_int.exited.connect(_on_sisu_exited)
+	sisu_int.acted.connect(_on_sisu_acted)
+	sisu_int.show_event.connect(_on_sisu_show)
+
+
+func _enter_sisu() -> void:
+	_ensure_sisu_int()
+	kajaani.leave()
+	state = "in_sisu"
+	Sfx.play("door", -3.0)
+	tilat.first("kino_sisu", 0.2)
+	sisu_int.enter()
+	var a: Array = sisu_int.film_today(day, "laatu")
+	var b: Array = sisu_int.film_today(day, "toiminta")
+	_show_message("Kino Sisu, Kansanpirtin vanha tanssisali. Tänään \"%s\" ja \"%s\". Liput luukulta oven vierestä." % [a[0], b[0]], 4.5)
+
+
+func _on_sisu_exited(_where: String) -> void:
+	if _sisu_game != null:
+		return
+	sisu_int.leave()
+	Sfx.play("door_close", -3.0)
+	state = "in_kajaani"
+	_hud.visible = true
+	var sp: Array = kajaani.spots.get("kino_sisu", [kajaani.platform_board, "", 0.0])
+	kajaani.enter_at(sp[0], 0.0)
+	kajaani.block_interact()
+
+
+func _on_sisu_acted(kind: String) -> void:
+	sisu_int.block_interact()
+	match kind:
+		"kassa":
+			_talk_open("isanta", null)
+		"pariskunta":
+			_talk_open("pariskunta", null)
+		"kahvio":
+			if money < 1.5:
+				_show_message("Kahvi ja pulla 1,50 €. Rahat ei riitä.", 2.5)
+				return
+			money -= 1.5
+			mielihyva += 0.5
+			Sfx.play("coin", -4.0)
+			_show_message("Kahvi ja korvapuusti, 1,50 €. Kahvi on keitetty kahdeksalta, ja se maistuu siltä.", 3.0)
+		"paikka":
+			if _sisu_lippu_day != day:
+				_show_message("Isäntä: \"Lippu ensin, kiitos! Luukku on oven vieressä.\"", 3.0)
+				return
+			sisu_int.film_kind = _sisu_film
+			_hud.visible = false
+			sisu_int.start_show()
+			var f: Array = sisu_int.film_today(day, _sisu_film)
+			_show_message("Valot sammuvat. \"%s\" alkaa." % f[0], 3.0)
+		"koppi":
+			if _sisu_koppi_day != day:
+				_show_message("Isäntä huutaa luukulta: \"Hei, koppiin ei mennä! Kysy multa ensin.\"", 3.0)
+				return
+			_start_sisu_kelanvaihto()
+
+
+func _on_sisu_show(kind: String) -> void:
+	if kind != "loppu":
+		return
+	var f: Array = sisu_int.film_today(day, sisu_int.film_kind)
+	sisu_int.end_show()
+	_hud.visible = true
+	_sisu_lippu_day = -1
+	_advance_clock(SISU_MIN)
+	mielihyva += 2.0
+	tilat.first("sisu_katsottu", 0.3)
+	var after := "Hyvä elokuva, sanoo isäntä ovella." if sisu_int.film_kind == "laatu" else "Isäntä huokaa ovella: \"No, paukkuhan siinä ainakin.\""
+	_show_message("\"%s\" loppui, kello %s. %s" % [f[0], _hhmm(clock_min), after], 4.0)
+
+
+func _start_sisu_kelanvaihto() -> void:
+	sisu_int.film_kind = _sisu_film if _sisu_lippu_day == day else "laatu"
+	_hud.visible = false
+	var g := SisuGame.new()
+	g.kino = sisu_int
+	g.drunk = _hand_shake()
+	g.finished.connect(_sisu_kelanvaihto_result)
+	add_child(g)
+	_sisu_game = g
+
+
+func _sisu_kelanvaihto_result(ok: bool, r: Dictionary) -> void:
+	_sisu_game = null
+	sisu_int.end_show(true)
+	_hud.visible = true
+	if r.get("quit", false):
+		_show_message("Isäntä ottaa kopin haltuun: \"No, mää jatkan. Kiitti kuitenkin.\"", 3.0)
+		return
+	_advance_clock(SISU_MIN)
+	var had_ticket := _sisu_lippu_day == day
+	_sisu_lippu_day = -1
+	if ok:
+		mielihyva += 4.0
+		if tilat.first("sisu_kelanvaihto", 0.4):
+			maine += 1.0
+		var refund := ""
+		if had_ticket:
+			money += SISU_PRICE
+			refund = " Isäntä palautti lipun hinnan: +%s €." % _eur(SISU_PRICE)
+		Sfx.play("win_small", -2.0)
+		_show_message("Elokuva meni läpi ilman katkoja (täydellisiä vaihtoja %d/3), kello %s. Isäntä: \"Sulla on koneenkäyttäjän kädet!\"%s" %
+			[r.perfect, _hhmm(clock_min), refund], 4.5)
+		return
+	mielihyva += 1.0
+	_show_message("Elokuva saatiin loppuun, mutta kankaalla näkyi välähdyksiä (hutia %d, virheitä %d). Isäntä: \"Ei se mitään, ensimmäinen kerta.\"" %
+		[r.misses, r.errors], 4.5)
 
 
 # --- Kajaanin pääkirjasto (#58) ----------------------------------------------------------------------------------
@@ -6145,6 +6309,8 @@ func _talk_end() -> void:
 			kirjasto_int.block_interact()
 		elif state == "in_kino":
 			kino_int.block_interact()
+		elif state == "in_sisu":
+			sisu_int.block_interact()
 		elif state == "in_kajaani":
 			kajaani.block_interact()
 	if _talk_who == "poliisi" and _ratsia_stage in ["puhallus", "tulos"]:
@@ -6352,6 +6518,17 @@ func _talk_options(who := "") -> Array:
 			o.append(_opt("lippu", "Lippu iltanäytökseen (%s €)" % _eur(KINO_PRICE), money >= KINO_PRICE and not has,
 				"lippu on jo taskussa: istu käytävän viereen" if has else "rahat ei riitä", true))
 			o.append(_opt("ohjelma", "Mitä tänään näytetään?"))
+		"isanta":
+			var has := _sisu_lippu_day == day
+			for kind: String in ["laatu", "toiminta"]:
+				var f: Array = sisu_int.film_today(day, kind)
+				o.append(_opt("lippu_" + kind, "Lippu: %s (%s, %s €)" % [f[0], "laatuelokuva" if kind == "laatu" else "toimintaleffa",
+					_eur(SISU_PRICE)], money >= SISU_PRICE and not has, "lippu on jo taskussa" if has else "rahat ei riitä", kind == "laatu"))
+			o.append(_opt("koppi", "Tarvitsetko apua kopissa?", _sisu_koppi_day != day, "lupa on jo annettu: portaat parvelle"))
+			o.append(_opt("ohjelma", "Mitä tänään näytetään?"))
+		"pariskunta":
+			o.append(_opt("tanssit", "Oletteko käyneet täällä kauan?", true, "", not "sisu_pariskunta" in tilat.firsts))
+			o.append(_opt("virta", "Lauloiko täällä joku kuuluisa?"))
 		"kirjastonhoitaja":
 			var lainassa := _kirja_lainassa()
 			o.append(_opt("laina", "Lainaan tämän kirjan (Pikkukaupungin unelmia)", kirjasto_int.book_taken and not lainassa,
@@ -6563,6 +6740,43 @@ func _talk_choose(id: String) -> void:
 					var f: Array = kino_int.film_today(day)
 					_talk_box.reply("Tänään \"%s\": %s. Kerhon oma valinta." % [f[0], f[1]], _talk_options(), "")
 			return
+		"isanta":
+			match id:
+				"lippu_laatu", "lippu_toiminta":
+					if money < SISU_PRICE or _sisu_lippu_day == day:
+						_talk_box.reply("Ei onnistu.", _talk_options(), "")
+						return
+					money -= SISU_PRICE
+					_sisu_lippu_day = day
+					_sisu_film = id.trim_prefix("lippu_")
+					Sfx.play("coin", -4.0)
+					tilat.first("sisu_lippu", 0.2)
+					var f: Array = sisu_int.film_today(day, _sisu_film)
+					var line := "Hyvä valinta! Tää on oikeaa elokuvaa, saat nähä." if _sisu_film == "laatu" else \
+						"No... jos ny välttämättä. Ens kerralla jotain oikeaa elokuvaa eikä sitä amerikkalaista paukuttelua."
+					_talk_box.reply(line, _talk_options(), "Lippu \"%s\" −%s €. Istu keskikäytävän viereen. Rahaa %s €." % [f[0], _eur(SISU_PRICE), _eur(money)])
+				"koppi":
+					_sisu_koppi_day = day
+					_talk_box.reply("Kysyit oikeaan aikaan! Koneenkäyttäjä on flunssassa. Kaks konetta, ja kelat vaihdetaan käsin: " +
+						"ku yläkulmaan välähtää ympyrä, toinen kone käyntiin, ja toisella ympyrällä kuva vaihtoon. Portaat parvelle on kahvion vieressä.",
+						_talk_options(), "Lupa projektorikoppiin: portaat parvelle kahvion vierestä.")
+				"ohjelma":
+					var a: Array = sisu_int.film_today(day, "laatu")
+					var b: Array = sisu_int.film_today(day, "toiminta")
+					_talk_box.reply("Tänään \"%s\", %s. Tai sitten \"%s\", %s. Arvaa kumpaa minä suosittelen." % [a[0], a[1], b[0], b[1]], _talk_options(), "")
+			return
+		"pariskunta":
+			match id:
+				"tanssit":
+					tilat.first("sisu_pariskunta", 0.3)
+					_talk_box.reply("Rouva: \"Viiskymmentä vuotta, melkein. Tää talo rakennettiin talkoilla, ja avajaistanssit oli kesäkuussa 1956. " +
+						"Me tavattiin tällä lattialla. Sitten tuli elokuvat, ja me tultiin kattomaan niitäkin.\"", _talk_options(),
+						"Päiväkirjaan: Kansanpirtin lattia.")
+				"virta":
+					tilat.first("sisu_pariskunta", 0.3)
+					_talk_box.reply("Herra: \"Kerrotaan, että Olavi Virtakin lauloi täällä, ja Rautavaara. Minä en muista, olinko sinä iltana " +
+						"paikalla, mutta väkeä oli ovella asti. Tässä samassa salissa, missä sää nyt istut.\"", _talk_options(), "")
+			return
 		"kirjastonhoitaja":
 			match id:
 				"laina":
@@ -6701,6 +6915,10 @@ func _talk_chat_line() -> String:
 			return KIRJASTO_LINES.pick_random()
 		"kerholainen":
 			return KINO_LINES.pick_random()
+		"isanta":
+			return SISU_LINES.pick_random()
+		"pariskunta":
+			return PARISKUNTA_LINES.pick_random()
 	return "No mitäpä tässä. Ihan normipäivä."  # varalla, ettei kysymys jää ilman vastausta
 
 
@@ -12096,7 +12314,7 @@ var _hint_shown := ""
 ## Näppäimet asetuksista.
 func _help_text() -> String:
 	if cutscene.busy or not state in ["ulkona", "in_shop", "in_mokki", "in_raahe",
-			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino"]:
+			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu"]:
 		return ""  # minipeleillä ja välianimaatioilla omat ohjeensa
 	var k := func(action: String, what: String) -> String:
 		return "[%s] %s" % [Settings.action_key(action), what]
@@ -12456,7 +12674,7 @@ func _update_hud() -> void:
 	_clock_hud.juhannus = _juhannus()
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
-	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "lava", "mopokisa", "rakaleima", "cutscene"])
+	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "lava", "mopokisa", "rakaleima", "cutscene"])
 	_minimap.vaala_on = (_in_vaala or _at_mokki()) and mopo_trip != null and state != "in_kajaani"  # mökki on osa Vaalan maailmaa: sama tutka
 	_minimap.city = kajaani if state == "in_kajaani" else null
 	_paper.city = _minimap.city
@@ -12485,7 +12703,7 @@ func _update_hud() -> void:
 
 	var nb: CharacterBody3D = interior.neighbor
 	_sus_box.visible = state == "in_shop" and nb != null
-	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino"]
+	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu"]
 	_stat_bars.offset_top = 90 if _sus_box.visible else 36
 	if _sus_box.visible:
 		_sus_bar.value = nb.suspicion
@@ -12787,7 +13005,7 @@ func _coffee() -> void:
 	_night_coffee += 1
 
 
-const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino"]
+const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu"]
 
 
 func _night_tick(delta: float) -> void:
@@ -21138,6 +21356,259 @@ func _maybe_screenshot() -> void:
 				print("TESTI VIKA junalippu jäi voimaan yön yli")
 			print("KJ valmis")
 			get_tree().quit()
+		"kino_sisu":
+			# Kino Sisu (#60, docs/pelin-sisalto.md "Kajaani"): ovi KINO SISU -kyltin alla, kiinni klo 17, sali (lava ja
+			# kangas, parvi ja koppi, kahvio, pariskunta), lippu ja esitys katsojana (kelan vaihto, loppu, kello),
+			# pariskunnan tarina, koppi ilman lupaa, kelanvaihto (täydellinen, virhe, huti = ei onnistu) ja toinen kerta
+			# onnistuen (maine, lipun hyvitys). Istuvat hahmot: Asento.solids.
+			var Asento = load("res://tools/testit/asento.gd")
+			var shot := func(suffix: String) -> void:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+			var wait := func(n: int) -> void:
+				for i in n:
+					await get_tree().process_frame
+			var tw := 0
+			while (cutscene.busy or state != "ulkona") and tw < 600:
+				await get_tree().process_frame
+				tw += 1
+			for k in ["sisu_kelanvaihto", "sisu_pariskunta"]:
+				tilat.firsts.erase(k)
+			clock_min = 17.0 * 60.0
+			money = 50.0
+			_ensure_kajaani()
+			kajaani.ensure_built()
+			_enter_kajaani()
+			await wait.call(30)
+			if not kajaani.spots.has("kino_sisu"):
+				print("TESTI VIKA Kajaanin kartalla ei ole Kino Sisun ovea")
+				get_tree().quit()
+				return
+			var door: Vector3 = kajaani.spots.kino_sisu[0]
+			kajaani.enter_at(door, 0.0)
+			await wait.call(20)
+			print("SISU ovi %s, vihje '%s'" % [door.round(), kajaani.hint])
+			if not kajaani.hint.contains("Kino Sisu"):
+				print("TESTI VIKA oven vihje puuttuu")
+			_on_kajaani_acted("kino_sisu")
+			print("SISU klo 17: tila %s, viesti '%s'" % [state, _msg.text])
+			if state != "in_kajaani":
+				print("TESTI VIKA kinoon päästiin ennen iltaa")
+			clock_min = 18.5 * 60.0
+			var fc := Camera3D.new()
+			fc.far = 2000.0
+			add_child(fc)
+			var dg: Vector3 = kajaani.to_global(door)
+			var ko: Vector3 = kajaani.get_meta("spot_out_kino_sisu", Vector3(0, 0, 1))
+			fc.look_at_from_position(dg + ko * 9.0 + ko.cross(Vector3.UP) * 4.0 + Vector3(0, 2.5, 0), dg - ko * 2.0 + Vector3(0, 2.6, 0))
+			fc.current = true
+			await wait.call(4)
+			await shot.call("_ovi.png")
+			fc.queue_free()
+			kajaani.walker.activate_camera()
+			kajaani.block_interact()
+			await wait.call(3)
+			_on_kajaani_acted("kino_sisu")
+			await wait.call(40)
+			if state != "in_sisu":
+				print("TESTI VIKA kinoon ei päästy (tila %s)" % state)
+			await shot.call("_aula.png")
+			var si: Node3D = sisu_int
+			var kw: Node3D = si.walker
+			var oc := Camera3D.new()
+			add_child(oc)
+			oc.look_at_from_position(si.to_global(Vector3(0, 18, 11)), si.to_global(Vector3(0, 0, -0.5)))
+			oc.current = true
+			await shot.call("_sali.png")
+			oc.look_at_from_position(si.to_global(Vector3(4.5, 2.2, 3.5)), si.to_global(Vector3(-8.0, 2.4, -0.5)))
+			await shot.call("_kangas.png")
+			oc.look_at_from_position(si.to_global(Vector3(-3.5, 2.0, 4.0)), si.to_global(Vector3(6.5, 3.6, -1.0)))
+			await shot.call("_parvi.png")
+			oc.look_at_from_position(si.to_global(Vector3(0.4, 1.7, 3.6)), si.to_global(Vector3(0.4, 1.1, 6.3)))
+			await shot.call("_luukku.png")
+			oc.look_at_from_position(si.to_global(Vector3(1.5, 1.7, -3.6)), si.to_global(Vector3(1.5, 1.2, -6.8)))
+			await shot.call("_kahvio.png")
+			oc.look_at_from_position(si.to_global(Vector3(-0.6, 1.3, -3.4)), si.to_global(Vector3(1.6, 0.8, -3.4)))
+			await shot.call("_pariskunta.png")
+			oc.look_at_from_position(si.to_global(Vector3(-0.5, 1.2, -5.6)), si.to_global(Vector3(-0.5, 0.7, -1.0)))
+			await shot.call("_istujat_sivu.png")
+			oc.look_at_from_position(si.to_global(Vector3(-0.5, 5.0, -3.3)), si.to_global(Vector3(1.0, 0.4, -3.3)))
+			await shot.call("_istujat_ylhaalta.png")
+			oc.queue_free()
+			var bad := 0
+			for c in si.audience + si.couple:
+				bad += Asento.solids(c, si, 1.5)
+			print("SISU istujat läpimenot %d" % bad)
+			if bad > 0:
+				print("TESTI VIKA istujissa läpimenoja")
+			kw.activate()
+			# Ilman lippua paikalle ja ilman lupaa koppiin: ei käy.
+			kw.position = si.spots.paikka[0]
+			await wait.call(5)
+			_on_sisu_acted("paikka")
+			print("SISU ilman lippua: show '%s', viesti '%s'" % [si.show_phase, _msg.text])
+			if si.show_phase != "":
+				print("TESTI VIKA esitys alkoi ilman lippua")
+			_on_sisu_acted("koppi")
+			print("SISU koppi ilman lupaa: peli %s, viesti '%s'" % [_sisu_game != null, _msg.text])
+			if _sisu_game != null:
+				print("TESTI VIKA koppiin päästiin ilman lupaa")
+			# Kahvio.
+			var m0 := money
+			_on_sisu_acted("kahvio")
+			print("SISU kahvio: rahat %.2f -> %.2f" % [m0, money])
+			# Lippu (toimintaleffa).
+			kw.position = si.spots.kassa[0]
+			await wait.call(5)
+			_on_sisu_acted("kassa")
+			await shot.call("_kassa_keskustelu.png")
+			m0 = money
+			_talk_choose("ohjelma")
+			_talk_choose("lippu_toiminta")
+			print("SISU lippu: rahat %.2f -> %.2f, lippupäivä %d / %d, elokuva %s" % [m0, money, _sisu_lippu_day, day, _sisu_film])
+			if absf(m0 - money - SISU_PRICE) > 0.01 or _sisu_film != "toiminta":
+				print("TESTI VIKA lippua ei maksettu tai valinta väärin")
+			_talk_box.close()
+			await wait.call(10)
+			# Esitys katsojana.
+			kw.position = si.spots.paikka[0]
+			await wait.call(5)
+			_on_sisu_acted("paikka")
+			await get_tree().create_timer(2.0).timeout
+			await shot.call("_esitys.png")
+			var me_bad: int = Asento.solids(si.me_seated, si, 1.5)
+			print("SISU pelaaja istuu: läpimenot %d" % me_bad)
+			if me_bad > 0:
+				print("TESTI VIKA pelaajan istunnassa läpimeno")
+			si._show_t = si.SHOW_LEN / 2.0 + 0.5
+			await get_tree().create_timer(1.0).timeout
+			print("SISU kelan vaihto katsojana: B käy %s" % [si._running[1]])
+			await shot.call("_esitys_kela2.png")
+			var c0 := clock_min
+			si._show_t = si.SHOW_LEN - 0.1
+			await wait.call(20)
+			print("SISU loppu: show '%s', kello %.0f -> %.0f, viesti '%s'" % [si.show_phase, c0, clock_min, _msg.text])
+			if si.show_phase != "" or clock_min - c0 < SISU_MIN - 1.0:
+				print("TESTI VIKA esitys ei loppunut oikein")
+			# Pariskunta.
+			kw.position = si.spots.pariskunta[0]
+			await wait.call(5)
+			_on_sisu_acted("pariskunta")
+			_talk_choose("tanssit")
+			await shot.call("_pariskunta_keskustelu.png")
+			_talk_choose("virta")
+			print("SISU pariskunta: firsts %s" % ["sisu_pariskunta" in tilat.firsts])
+			if not "sisu_pariskunta" in tilat.firsts:
+				print("TESTI VIKA pariskunnan tarina ei kirjautunut")
+			_talk_box.close()
+			await wait.call(10)
+			# Lupa koppiin ja kelanvaihto: täydellinen, virhe (liian aikaisin), huti (filmi loppuu).
+			kw.position = si.spots.kassa[0]
+			await wait.call(5)
+			_on_sisu_acted("kassa")
+			_talk_choose("koppi")
+			_talk_box.close()
+			await wait.call(10)
+			kw.position = si.spots.koppi[0]
+			await wait.call(5)
+			print("SISU portaat: vihje '%s'" % si.hint)
+			var m_before := money
+			var maine0 := maine
+			_on_sisu_acted("koppi")
+			await wait.call(10)
+			var g: CanvasLayer = _sisu_game
+			if g == null:
+				print("TESTI VIKA kelanvaihtoa ei aloitettu")
+				get_tree().quit()
+				return
+			await get_tree().create_timer(1.0).timeout
+			await shot.call("_koppi_alku.png")
+			g._pause = 0.0
+			await wait.call(3)
+			g._t = g._c1 + 0.05
+			await wait.call(3)
+			await shot.call("_koppi_merkki1.png")
+			g._press()
+			await wait.call(3)
+			g._t = g._c2 + 0.05
+			await wait.call(3)
+			await shot.call("_koppi_merkki2.png")
+			g._press()
+			await wait.call(6)
+			await shot.call("_koppi_vaihto_ok.png")
+			print("SISU vaihto 1: %s, käy %d" % [g._results, g._cur])
+			if g._results != ["perfect"] or g._cur != 1:
+				print("TESTI VIKA täydellinen vaihto ei kirjautunut")
+			g._pause = 0.0
+			await wait.call(3)
+			g._t = g._c1 - 2.0  # moottori liian aikaisin
+			g._press()
+			g._t = g._c2 - 1.0  # ja vaihto liian aikaisin
+			g._press()
+			await wait.call(6)
+			await shot.call("_koppi_vaihto_virhe.png")
+			print("SISU vaihto 2: %s, '%s'" % [g._results, g._say])
+			g._pause = 0.0
+			await wait.call(3)
+			g._t = g._c2 + g.TAIL + 0.1
+			await wait.call(4)
+			await shot.call("_koppi_hanta.png")
+			g._t = g._c2 + g.GIVE_UP + 0.01
+			await wait.call(6)
+			await shot.call("_koppi_huti.png")
+			print("SISU vaihto 3: %s" % [g._results])
+			if g._results != ["perfect", "error", "miss"]:
+				print("TESTI VIKA vaihtojen tulokset väärin")
+			g._pause = 0.0
+			await wait.call(3)
+			g._pause = 0.0
+			await wait.call(6)
+			print("SISU tulos 1: peli %s, tila %s, viesti '%s'" % [_sisu_game != null, state, _msg.text])
+			if _sisu_game != null or maine != maine0:
+				print("TESTI VIKA epäonnistunut ilta antoi mainetta tai peli ei loppunut")
+			await shot.call("_koppi_tulos_huono.png")
+			# Toinen kerta lipun kanssa: kolme täydellistä vaihtoa.
+			kw.position = si.spots.kassa[0]
+			await wait.call(5)
+			_on_sisu_acted("kassa")
+			_talk_choose("lippu_laatu")
+			_talk_box.close()
+			await wait.call(10)
+			m_before = money
+			kw.position = si.spots.koppi[0]
+			await wait.call(5)
+			_on_sisu_acted("koppi")
+			await wait.call(5)
+			g = _sisu_game
+			g._pause = 0.0
+			await wait.call(3)
+			for k in 3:
+				g._t = g._c1 + 0.1
+				g._press()
+				g._t = g._c2 + 0.1
+				g._press()
+				await wait.call(3)
+				if k == 1:
+					await shot.call("_koppi_laatu.png")
+				g._pause = 0.0
+				await wait.call(3)
+			g._pause = 0.0
+			await wait.call(6)
+			print("SISU tulos 2: maine %.0f -> %.0f, rahat %.2f -> %.2f, viesti '%s'" % [maine0, maine, m_before, money, _msg.text])
+			if maine - maine0 < 0.99 or money - m_before < SISU_PRICE - 0.01:
+				print("TESTI VIKA onnistunut kelanvaihto ei antanut mainetta tai hyvitystä")
+			print("SISU päiväkirja: %s" % [Quests.SIDE.filter(func(q): return q.id == "kansanpirtin_lattia").size()])
+			# Ulos.
+			kw.position = si.spots.ovi[0]
+			await wait.call(5)
+			_on_sisu_exited("ovi")
+			await wait.call(10)
+			print("SISU ulos: tila %s" % state)
+			if state != "in_kajaani":
+				print("TESTI VIKA ulos ei päästy")
+			await shot.call("_ulos.png")
+			get_tree().quit()
+			return
 		"kino":
 			# Kino Kalevala (#59, docs/pelin-sisalto.md "Kajaani"): ovi KINO KALEVALA -kyltin alla, kiinni klo 17, sali,
 			# lippu, esitys, filmi katkeaa, liimaus (ohilyönti, molemmat päät, teippi, puristus), jatkuu ja loppuu

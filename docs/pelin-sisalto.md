@@ -345,6 +345,27 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     yleisö taputtaa, mielihyvä + ja kerran maine +1 ("kino_liimaus"). Yli neljä hukkayritystä: ilta peruttu ja lippu
     hyvitetään. Esitys vie kellosta 100 min. Salin ulkoasu, lippuhinta ja esitysajat ovat arvioita (V-118). Testi
     `--scene=kino`.
+  - **Kino Sisu** (#60, `kino_sisu_interior.gd`, `kino_kelanvaihto_game.gd`, `main.gd` tila `in_sisu`): Kainuun
+    Kansanpirtin sali, talkoilla 1952–1956 rakennettu tanssitalo, jossa toimi elokuvateatteri noin 1981–2003. Ovi KINO
+    SISU -kyltin alla, auki illalla 18–23. Sisällä vanha tanssilattia, paneloidut seinät, lava ja esiripun edessä
+    kangas, puiset riviistuimet, kahvio (kahvi ja pulla 1,50 €), lippuluukku ja takana parvi, jonka keskellä on
+    projektorikoppi kahdella 35 mm koneella. **Kinon isäntä** (keksitty hahmo) myy lipun laatuelokuvaan tai
+    toimintaleffaan (5 €, keksityt elokuvat). Valinta vaikuttaa vain isännän repliikkiin ("jotain oikeaa elokuvaa eikä
+    sitä amerikkalaista paukuttelua"). Katsojana esitys kestää 110 min, ja isäntä vaihtaa kelat itse. Isännältä voi
+    kysyä apua kopissa (koneenkäyttäjä on flunssassa), ja silloin portaat parvelle vievät koppiin. **Kelanvaihto**
+    pelataan 3D:nä kopissa katseluaukosta kankaalle: projektorit A ja B ovat ruudun reunoilla. Kelan lopussa
+    kankaan oikeaan yläkulmaan välähtää ympyrä, jolloin E käynnistää toisen koneen moottorin. Toisella ympyrällä E
+    vaihtaa kuvan. Virheitä on neljä:
+    - moottori liian aikaisin: kelan alku menee ohi;
+    - moottori liian myöhään: alkunauhan laskuri näkyy kankaalla;
+    - kuvan vaihto liian aikaisin;
+    - kuvan vaihto myöhässä: kangas välähtää valkoisena.
+
+    Jos vaihtoa ei tule, filmi loppuu, yleisö viheltää ja isäntä vaihtaa kelan itse (huti). Kolme vaihtoa;
+    onnistuminen edellyttää, ettei tule huteja ja virheitä on korkeintaan yksi. Palkinto: mielihyvä +, kerran maine +1
+    ("sisu_kelanvaihto") ja lipun hinta takaisin. Takarivin vanha pariskunta kertoo tansseista 50-luvulla
+    (kerrotaan-muodossa: Olavi Virta ja Rautavaara), ja päiväkirjaan tulee sivutehtävä "Kansanpirtin lattia"
+    (`quests.gd`). Salin ulkoasu, lippuhinta ja esitysajat ovat arvioita (V-119). Testi `--scene=kino_sisu`.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-
