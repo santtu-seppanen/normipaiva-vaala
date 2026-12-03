@@ -20,6 +20,7 @@ const OnFoot := preload("res://scripts/on_foot.gd")
 const Forest := preload("res://scripts/forest.gd")
 const Train := preload("res://scripts/train.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
+const Atm := preload("res://scripts/atm.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const BusTraffic := preload("res://scripts/linja_autoliikenne.gd")
 
@@ -72,6 +73,9 @@ const BUILDING_LOOKS := {
 	# Anttila, Kauppakatu 5 (Heps 1978 -> Anttila -2016; kuvat 2008 ja 2014): 2 kerrosta, harmaa metallikasetti,
 	# katutasossa lasinauha.
 	232553552: {"col": Color(0.82, 0.84, 0.86), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1, "liput": 3},
+	# K-market, Kauppakatu 10 (ilmakuvat 1987 ja 2001: matala, laaja myymälä parkkeineen): kuten Anttila, näyteikkunat
+	# katutasossa ja umpinainen yläosa. Väri ja julkisivu ovat arvauksia (kuvaa 90-luvulta ei löytynyt).
+	571430607: {"col": Color(0.88, 0.87, 0.83), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1},
 	# Kainuun Kansanpirtti, Linnankatu 2 (Kino Sisu 1981–2003): okra rappaus, 2 kerrosta, satulakatto (kuva 2025).
 	670307938: {"col": Color(0.86, 0.76, 0.52), "kind": PLASTER, "levels": 2, "flat": false},
 	# Puretut (tools/kartta/kajaani_puretut.py, pohja ja korkeus 2016 laserista):
@@ -307,6 +311,16 @@ const FACADE_SIGNS := {
 	# Domino kellarissa: kyltti kellarin oven yllä Kauppakadun puolella (oven paikka arvio).
 	-30: [{"text": "DOMINO", "bg": Color(0.08, 0.08, 0.1), "fg": Color(0.98, 0.85, 0.35), "katu": "Kauppakatu", "x": 6.0, "y": 3.4,  # ikkunarivin yläpuolella (V-94)
 		"koko": 0.5, "font": 100}],
+	# Kauppakatu 21:n yläkerran baarit 1999 (Suomi24 2004–2009: Vanha Välskäri "nyk. Rosson yläpuolella, myöh Marilyn";
+	# Maakunnan baari "Marilynin yhteydessä, 2.:ssa kerroksessa", sittemmin Kympin paikka). Kylttien asu ja paikka ovat
+	# arvauksia (kuvaa ei löytynyt): baarikerroksen (nauhaikkunat) ikkunoissa, portaiden ovien yllä (KAJ_PAIKAT).
+	232773152: [
+		{"text": "MARILYN", "bg": Color(0.1, 0.06, 0.1), "fg": Color(1.0, 0.45, 0.75), "katu": "Kauppakatu", "x": -6.0, "y": 6.5, "koko": 0.8, "font": 140},
+		{"text": "KYMPIN PAIKKA", "bg": Color(0.96, 0.9, 0.55), "fg": Color(0.6, 0.08, 0.06), "katu": "Kauppakatu", "x": 6.0, "y": 6.5, "koko": 0.7, "font": 120},
+	],
+	# K-kauppa Kauppakatu 10:ssä (iso myymälä jo 1987 ja 2001 ilmakuvissa, nyt K-Citymarket). Ketju ja kyltti 1999 ovat
+	# arvauksia (pelissä K-market kuten Vaalassa).
+	571430607: [{"text": "K-market", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.95, 0.45, 0.05), "katu": "Kauppakatu", "y": 5.2, "koko": 1.5, "font": 200}],
 	# 90-luvun pohjat 2026: kyltit 1989 kuvien mukaan (paikat kuvista, x kaakosta luoteeseen kasvaa).
 	# Suutari-talo (kuva Suutari 1989): VAPO-pystykyltti yläkerrassa kaakkoispäässä, Matto-Pekan kiekko ja grilli,
 	# kioskin markiisi, Suutari-Eskon ikkuna ja SUUTARI-pystykyltti luoteispäässä.
@@ -2876,6 +2890,7 @@ func _build_landmarks() -> void:
 	_build_kapteeni()
 	_build_prikaati_taksi()
 	_build_legends()
+	_build_kaj_paikat()
 	_build_hupari()
 	_build_liikuntapuisto()
 	_build_teatteri_torni()
@@ -7025,7 +7040,7 @@ var legend_places: Array = []  # [nimi ja kuvaus, paikka (paikallinen, maan taso
 ## E-kohteita. Julkisivut ja kyltit: BUILDING_LOOKS ja FACADE_SIGNS; tämä lista antaa esittelyvideolle paikat.
 ## Puretut Pekka Heikkisen leipomo (Välikatu 7) ja Kauppakatu 30 (Domino kellarissa) palautettu
 ## (tools/kartta/kajaani_puretut.py). Hupari: _build_hupari, vanha linja-autoasema: _build_bus_station. Pois (paikka tai
-## 90-luvun toiminta epävarma): Pitkä Taneli (paikka Kauppakatu 21 selvitetty, seinä ei; docs, V-74), Monttu/Harlekiini, Black Horse, Marilyn/Vanha Välskäri, Brahen
+## 90-luvun toiminta epävarma): Pitkä Taneli (paikka Kauppakatu 21 selvitetty, seinä ei; docs, V-74), Monttu/Harlekiini, Black Horse, Brahen
 ## tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka; linja-autoaseman piste: _grill_room),
 ## Hesburger (avausvuosi), Sokos (90-luvun paikka).
 const LEGENDS := [
@@ -7033,6 +7048,8 @@ const LEGENDS := [
 	{"id": "valjus", "poi": "Original Sokos Hotel Valjus", "nimi": "Hotelli Valjus"},
 	{"id": "pekkis", "bld": -7, "nimi": "Pekka Heikkisen leipomo"},  # Välikatu 7 palautettu (puretut.json), kyltti FACADE_SIGNS
 	{"id": "domino", "bld": -30, "nimi": "Domino"},
+	{"id": "marilyn", "bld": 232773152, "nimi": "Marilyn ja Kympin paikka"},
+	{"id": "kmarket", "bld": 571430607, "nimi": "K-market"},
 	{"id": "anttila", "bld": 232553552, "nimi": "Anttila"},
 	{"id": "kino_sisu", "bld": 670307938, "nimi": "Kino Sisu (Kansanpirtti)"},
 ]
@@ -7061,6 +7078,51 @@ func _legend_building(lg: Dictionary) -> int:
 				bd = q.distance_to(target)
 				bi = i
 	return bi if bd < 45.0 else -1
+
+
+## Kajaanin paikat 1999 (docs/pelin-sisalto.md "Baarit ja kauppa 1999", main.gd KAJ_TISKIT): E-kohteet kadun puoleiselle
+## seinälle samalla siirrolla kuin FACADE_SIGNS-kyltti (_facade_sign), ja Otto K-marketin seinään.
+## [id, talo, katu, siirto seinää pitkin, vihje]
+const KAJ_PAIKAT := [
+	["domino", -30, "Kauppakatu", 7.6, "[E] Domino: portaat alas kellaribaariin"],
+	["marilyn", 232773152, "Kauppakatu", -6.0, "[E] Marilyn: portaat yläkertaan"],
+	["kympin_paikka", 232773152, "Kauppakatu", 6.0, "[E] Kympin paikka: portaat toiseen kerrokseen"],
+	["kmarket_kaj", 571430607, "Kauppakatu", 0.0, "[E] K-market: kauppa"],
+]
+const KMARKET_OTTO_X := 7.0  # Otto K-marketin seinällä oven vieressä (paikka arvio)
+
+
+func _build_kaj_paikat() -> void:
+	for kp: Array in KAJ_PAIKAT:
+		var bd := _bld(int(kp[1]))
+		if bd.is_empty():
+			continue
+		var pts := _pts(bd.pts)
+		var e := _edge_facing(pts, kp[2], 2.0 * absf(float(kp[3])) + 3.0)
+		if e.is_empty():
+			e = _edge_facing(pts, kp[2])
+		if e.is_empty():
+			continue
+		var out: Vector2 = e[1]
+		var along := out.orthogonal()
+		var lim := maxf(float(e[2]) / 2.0 - 1.5, 0.0)
+		var m: Vector2 = e[0] + along * clampf(float(kp[3]), -lim, lim)
+		var p := m + out * 1.4
+		spots[kp[0]] = [Vector3(p.x, h(p.x, p.y), p.y), kp[4], 1.6]
+		# Ovi (porraskäytävä tai kaupan ovi) seinään kyltin alle; Dominossa portaat kellariin oven takana.
+		var door := MeshInstance3D.new()
+		door.mesh = _door_mesh(Color(0.55, 0.6, 0.62) if kp[0] == "kmarket_kaj" else Color(0.12, 0.1, 0.1))
+		door.position = Vector3(m.x, h(m.x + out.x * 0.8, m.y + out.y * 0.8), m.y) + Vector3(out.x, 0, out.y) * 0.05
+		door.rotation.y = atan2(out.x, out.y)
+		add_child(door)
+		if kp[0] == "kmarket_kaj":
+			var q: Vector2 = e[0] + along * clampf(KMARKET_OTTO_X, -lim, lim)
+			var gy := h(q.x, q.y)
+			Atm.build(self, Vector3(q.x, gy, q.y) - Vector3(out.x, 0, out.y) * 0.25, atan2(-out.x, -out.y))  # näyttö (-Z) kadulle
+			var ap := q + out * 1.3
+			spots["kaj_otto"] = [Vector3(ap.x, h(ap.x, ap.y), ap.y), "[E] Otto.: nosta rahaa (20 € päivässä)", 1.0]
+		if B.diag():
+			print("KAJAANI paikka %s (%.1f, %.1f) ulos (%.2f, %.2f)" % [kp[0], p.x, p.y, out.x, out.y])
 
 
 func _build_legends() -> void:

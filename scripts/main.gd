@@ -361,9 +361,15 @@ const OPEN_HOURS := {
 	"matkahuolto": Vector2(7 * 60, 19 * 60),  # Matkahuollon tiski odotushallissa
 	"manta": Vector2(9 * 60, 3 * 60),  # Mantan Grillin piste linja-autoasemalla (yöllä bussien ja baarien väki)
 	"kauppa30": Vector2(9 * 60, 21 * 60),  # Kauppakatu 30:n ruokakauppa Raatihuoneentorin laidalla (pilluralli, #16)
+	# Kajaani 1999 (KAJ_TISKIT): aukioloajat ovat arvioita, lähteitä ei löytynyt.
+	"domino": Vector2(12 * 60, 2 * 60),        # Domino, Kauppakatu 30:n kellari
+	"marilyn": Vector2(18 * 60, 3 * 60),       # Marilyn, Kauppakatu 21:n yläkerta (ilta- ja yöpaikka)
+	"kympin_paikka": Vector2(10 * 60, 2 * 60), # Kympin paikka, Kauppakatu 21:n 2. kerros
+	"kmarket_kaj": Vector2(8 * 60, 21 * 60),   # K-market, Kauppakatu 10
 }
 const OPEN_NAMES := {"kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "raahe": "Kapteenin Kulma", "lava": "Lavatanssit", "apteekki": "Apteekki", "urheilutalo": "Urheilutalon disko",
-	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa"}
+	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa",
+	"domino": "Domino", "marilyn": "Marilyn", "kympin_paikka": "Kympin paikka", "kmarket_kaj": "K-market"}
 const CLOSE_GRACE := 15.0
 var _closing_at := -1.0  # sulkemisvaroituksen kellonaika (sisällä), -1 = ei varoitettu
 var _closing_nag := 0.0
@@ -588,6 +594,10 @@ const TALKERS := {
 	"siitari_sinikka": ["Sinikka", Color(1.0, 0.55, 0.75)],
 	"zabuki": ["Zabuki", Color(1.0, 0.78, 0.1)],
 	"manta": ["Mantan Grilli", Color(1.0, 0.45, 0.3)],
+	"domino": ["Dominon baarimikko", Color(0.98, 0.85, 0.35)],
+	"marilyn": ["Marilynin tarjoilija", Color(1.0, 0.5, 0.8)],
+	"kympin_paikka": ["Kympin paikan tiski", Color(0.95, 0.7, 0.35)],
+	"kmarket_kaj": ["K-marketin kassa", Color(1.0, 0.6, 0.2)],
 	"matkahuolto": ["Matkahuollon virkailija", Color(0.5, 0.68, 1.0)],
 	"linja_kioski": ["Kioskin myyjä", Color(1.0, 0.6, 0.55)],
 	"apteekki": ["Farmaseutti", Color(0.2, 0.7, 0.45)],
@@ -631,6 +641,10 @@ const TALK_HELLO := {
 	"suntio": ["Kirkko on auki. Jalat pyyhitään.", "Päivää. Kaikki esineet on luetteloitu, ei puutu mitään.", "Hiljaa tässä talossa."],
 	"kolmio_vaala": ["Tero: Terve. Valtio vei taas jotain, en tiiä vielä mitä.", "Timo: Moro! Kuuntele tätä tyhjäkäyntiä."],
 	"zabuki": ["No mitä laitetaan?", "Seuraava! Olutta vai burgeria?", "Tiski on auki, grilli kuuma."],
+	"domino": ["No? Tuoppi vai kaks?", "Lattia on märkä, älä liukastu. Mitä sulle?", "Kellarissa ei kysellä. Mitä otat?"],
+	"marilyn": ["Iltaa. Pöytiin on tilaa ikkunan puolella.", "Mitä saisi olla? Musiikki alkaa yhdeksältä.", "Tervetuloa Marilyniin."],
+	"kympin_paikka": ["Kymppi tuoppi, niinku nimi sanoo. Montako?", "Täällä ei oo hinnat nousseet.", "Joo, kymppi. Seuraava."],
+	"kmarket_kaj": ["Päivää. Löytykö kaikki?", "Seuraava, olkaa hyvä.", "Kassakuitti mukaan?"],
 	"manta": ["Mitä laitetaan? Makkaraperunat on valmiina.", "Seuraava! Bussiin ehtii vielä syödä.", "Luukku on auki, grilli kuuma."],
 	"matkahuolto": ["Päivää. Mihin matka?", "Seuraava, olkaa hyvä. Lippu vai aikataulu?", "Matkahuolto, päivää."],
 	"linja_kioski": ["Kahvia? Keitin juuri.", "Mitä saisi olla?", "Iltalehti tuli just."],
@@ -3354,6 +3368,14 @@ func _on_kajaani_acted(kind: String) -> void:
 				_show_message(closed_text("manta"), 3.0)
 				return
 			_talk_open("manta", null)
+		"domino", "marilyn", "kympin_paikka", "kmarket_kaj":
+			if not is_open(kind):
+				_show_message(closed_text(kind), 3.0)
+				return
+			tilat.first("kajaani_" + kind, 0.2)
+			_talk_open(kind, null)
+		"kaj_otto":
+			_atm_use()
 		"linna":
 			tilat.first("kajaanin_linna", 0.3)
 			_show_message("Kajaanin linna. Sanotaan, että linnaa rakennettiin 1604 alkaen ja se räjäytettiin 1716. Messenius istui täällä vankina ja kirjoitti historiaa. Silta kulkee raunioiden yli.", 6.0)
@@ -3626,6 +3648,35 @@ const BUSSIT_MUUT := [["Kuhmo", 5, [430.0, 735.0, 1020.0]], ["Sotkamo", 3, [380.
 	["Suomussalmi", 7, [470.0, 900.0]], ["Nurmes", 7, [600.0, 1110.0]], ["Paltamo", 3, [450.0, 770.0, 1000.0]],
 	["Iisalmi", 5, [415.0, 820.0, 1140.0]]]
 ## Mantan Grilli (linja-autoaseman piste): [nimi, hinta, nälkä, moraali, stressi].
+## Kajaanin tiskit 1999 (kajaani.gd KAJ_PAIKAT): id -> menu {tuote: [nimi, hinta, humala, stressi, moraali, nälkä]} ja
+## tiskin repliikit. Hinnat ovat pelin arvioita. Kympin paikan nimi tulee 10 markan tuopista (Suomi24 2004), joten tuoppi
+## on 10 mk eli noin 1,70 €. Dominossa oli halpaa (Suomi24 2025).
+const KAJ_TISKIT := {
+	"domino": {"menu": {
+		"tuoppi": ["Tuoppi hanasta 0,5 l", 4.5, 0.14, 0.1, 0.04, 0.0],
+		"lonkero": ["Lonkero", 5.0, 0.14, 0.1, 0.04, 0.0],
+		"kossu": ["Kossupaukku 4 cl", 4.0, 0.12, 0.08, 0.02, 0.0]},
+		"lines": ["Pöydän alla rasahtaa lasinsiru.", "Joku huutaa jukeboksille: \"Laita se Eppu!\"", "Baarimikko pyyhkii tiskiä rätillä, joka on nähnyt parempia päiviä.",
+			"Kellarin katossa kulkee putki, jota kaikki varoo."]},
+	"marilyn": {"menu": {
+		"tuoppi": ["Tuoppi Karhua 0,5 l", 7.2, 0.14, 0.1, 0.05, 0.0],
+		"drinkki": ["Marilyn-drinkki (vodkaa ja karpaloa)", 8.5, 0.15, 0.12, 0.06, 0.0],
+		"kahvi": ["Kahvi ja konjakki", 7.9, 0.1, 0.1, 0.05, 0.0]},
+		"lines": ["Tanssilattialla soi Popeda.", "Ikkunapöydästä näkyy Raatihuoneentori ja taksijono.", "Tarjoilija: \"Narikka on oven vieressä.\"",
+			"Seinällä on kehystetty kuva Marilyn Monroesta."]},
+	"kympin_paikka": {"menu": {
+		"kymppi": ["Kympin tuoppi 0,5 l (10 mk)", 1.7, 0.14, 0.08, 0.03, 0.0],
+		"kaks": ["Kaks kympin tuoppia", 3.4, 0.28, 0.14, 0.04, 0.0],
+		"makkara": ["Lämmin makkara ja sinappi", 2.0, 0.0, 0.02, 0.02, 0.35]},
+		"lines": ["Pöydässä istuu sama porukka kuin eilen.", "Tiskillä lasketaan markkoja.", "Joku kertoo, että tämä oli ennen Maakunnan baari.",
+			"Ikkunasta näkyy Kauppakatu."]},
+}
+const KMARKET_KAJ := {
+	"kuutonen": ["Kuutonen keskiolutta", BEER_PRICE],
+	"makkara": ["Grillimakkara", 3.2],
+	"pulla": ["Korvapuusti", 1.2],
+	"piirakka": ["Lihapiirakka", 2.2],
+}
 const MANTA_MENU := {
 	"makkaraperunat": ["Makkaraperunat", 5.6, 0.6, 0.05, 0.05],
 	"piirakka": ["Lihapiirakka kahdella nakilla", 3.9, 0.45, 0.05, 0.03],
@@ -3874,6 +3925,44 @@ func _bussi_kajaaniin() -> void:
 
 
 ## Mantan Grillin luukku (Kajaanin linja-autoasema) ja hallin kioski: syödään saman tien.
+## Juoma tai syötävä Kajaanin baarin tiskiltä (KAJ_TISKIT): [repliikki, inforivi].
+func _on_kaj_tiski(who: String, id: String) -> Array:
+	var m: Array = KAJ_TISKIT[who].menu[id]
+	if money < m[1]:
+		return ["Ei riitä. Tuu ku on rahaa.", "Rahaa %s €." % _eur(money)]
+	money -= m[1]
+	tilat.add("humala", m[2])
+	tilat.add("stressi", m[3])
+	tilat.add("moraali", m[4])
+	if m[5] > 0.0:
+		_eat(m[5])
+	Sfx.play("glass" if m[2] > 0.0 else "pickup", -6.0, 0.9)
+	tilat.first("%s_%s" % [who, id], 0.1)
+	return [(KAJ_TISKIT[who].lines as Array).pick_random(), "%s, −%s €." % [m[0], _eur(m[1])]]
+
+
+## Ostos Kajaanin K-marketista (KMARKET_KAJ): kuutonen kantoon, ruoka reppuun kuten kauppa-autosta.
+func _on_kmarket_kaj(id: String) -> Array:
+	var m: Array = KMARKET_KAJ[id]
+	if money < m[1]:
+		return ["Puuttuu vähän. Laitetaanko jotain takas?", "Rahaa %s €." % _eur(money)]
+	money -= m[1]
+	Sfx.play("coin", -4.0)
+	tilat.first("kmarket_kajaani", 0.1)
+	var note := "%s, −%s €." % [m[0], _eur(m[1])]
+	match id:
+		"kuutonen":
+			beers += 6
+			_set_beer_carry()
+			note += " Kaljoja mukana %d." % beers
+		"makkara":
+			has_sausage = true
+		_:
+			food[id] = food.get(id, 0) + 1
+			note += " Syö T:llä."
+	return ["Kiitos, hei!", note]
+
+
 func _on_manta(id: String) -> Array:
 	var m: Array = MANTA_MENU[id]
 	if money < m[1]:
@@ -5919,6 +6008,18 @@ func _talk_options(who := "") -> Array:
 				o.append(_opt("isanta_" + str(t[0]), t[1], t[2], t[3], t[4]))
 		o.append(_opt("lopeta", "Lopeta"))
 		return o
+	if KAJ_TISKIT.has(who):
+		var tm: Dictionary = KAJ_TISKIT[who].menu
+		for tid: String in tm:
+			o.append(_opt("tiski_" + tid, "%s (%s €)" % [tm[tid][0], _eur(tm[tid][1])], money >= tm[tid][1], "rahat ei riitä"))
+		o.append(_opt("lopeta", "Lähde"))
+		return o
+	if who == "kmarket_kaj":
+		for kid: String in KMARKET_KAJ:
+			var km: Array = KMARKET_KAJ[kid]
+			o.append(_opt("kk_" + kid, "%s (%s €)" % [km[0], _eur(km[1])], money >= km[1], "rahat ei riitä"))
+		o.append(_opt("lopeta", "Lähde"))
+		return o
 	match who:
 		"santtu":
 			if _santtu_offers_lava():
@@ -6131,6 +6232,14 @@ func _talk_options(who := "") -> Array:
 func _talk_choose(id: String) -> void:
 	if id == "lopeta":
 		_talk_box.close()
+		return
+	if id.begins_with("tiski_") and KAJ_TISKIT.has(_talk_who):
+		var tr := _on_kaj_tiski(_talk_who, id.trim_prefix("tiski_"))
+		_talk_box.reply(tr[0], _talk_options(), tr[1] + "   Rahaa %s €." % _eur(money))
+		return
+	if id.begins_with("kk_") and _talk_who == "kmarket_kaj":
+		var kr := _on_kmarket_kaj(id.trim_prefix("kk_"))
+		_talk_box.reply(kr[0], _talk_options(), kr[1] + "   Rahaa %s €." % _eur(money))
 		return
 	for r in rikos:
 		if r.choose(id):

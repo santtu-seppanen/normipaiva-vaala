@@ -377,8 +377,24 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     Linnankadun puolella ja terassi oli jo 90-luvulla. Pelissä (`kajaani.gd _build_pitka_taneli`) korttelin
     kaksikerroksisen liiketalon 232773030 Linnankadun seinällä (viisikerroksinen 232773152 ei ulotu kadulle): lasiseinä, tumma profiilipelti, musta markiisi, nimikyltti, karhunkyltti, Sandels-kiekot ja
     puulattiaterassi kaiteineen, pöytineen ja tuoleineen. Leveys (enintään 12 m) ja paikka seinän keskellä ovat arvio (V-74).
-  - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Marilyn/Vanha Välskäri
-    (Kauppakatu 21:n yläkerta?), Brahen tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka), Hesburger
+  - **Baarit ja kauppa 1999** (`kajaani.gd KAJ_PAIKAT`, `main.gd KAJ_TISKIT`): ovella E avaa tiskin valikkona
+    kuten Mantan Grillissä. Aukioloajat, hinnat ja kylttien asu ovat arvioita.
+    - Domino, Kauppakatu 30:n kellari (kyltin alla ovi portaisiin): tuoppi 4,50 €, lonkero, kossu. Suomi24:n
+      keskusteluissa Domino on "90-luvun lopulta", halpa ja rähjäinen, ja se lopetti vuoden 2000 lopussa, joten se oli
+      auki vuonna 1999. Auki 12–02.
+    - Marilyn, Kauppakatu 21:n yläkerta (Suomi24 2009: "Vanha-Välskäri (nyk. Rosson yläpuolella), myöh Marilyn";
+      Vanha Välskäri oli osoitteessa Kauppakatu 21 jo 1968, Ravintolamuseon menu). Yksi kirjoittaja muistaa käynnin
+      90-luvun lopulta. Auki 18–03, drinkkejä. Kyltti on baarikerroksen nauhaikkunoissa, ja ovi on katutasossa.
+    - Kympin paikka, Kauppakatu 21:n 2. kerros Marilynin vieressä. Suomi24 2004 ja 2007: Maakunnan baari oli
+      "Marilynin yhteydessä, 2.:ssa kerroksessa", ja nyt siinä on Kympin paikka. Nimi tulee 10 markan tuopista, joten
+      pelissä kympin tuoppi on 1,70 € (10 mk). Avausvuosi ei selvinnyt, mutta markka-ajan nimi viittaa siihen, että
+      paikka oli auki ennen vuotta 2002. Arvaus: auki 1999. Auki 10–02.
+    - K-market, Kauppakatu 10: ilmakuvissa 1987 ja 2001 paikalla on matala, laaja myymälä parkkeineen, ja nyt siinä on
+      K-Citymarket. Ketjun nimi vuonna 1999 ei selvinnyt, joten K-market on arvaus. Kassalta saa kuutosen (sama hinta
+      kuin Vaalassa), grillimakkaran, korvapuustin ja lihapiirakan. Auki 8–21.
+    - Otto (pankkiautomaatti) K-marketin seinällä oven vieressä. Siinä on sama 20 €:n päiväraja ja laman oikut kuin
+      Vaalan automaateissa (`main.gd _atm_use`). Paikka on arvio.
+  - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Brahen tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka), Hesburger
     (avausvuosi), Sokos (90-luvun paikka), linja-autoaseman Gulf-huoltoasema (mainitaan kaavaselostuksessa, paikka
     tontilla ei selvinnyt), Meijerin baari
     (purettu noin 1989–90).
