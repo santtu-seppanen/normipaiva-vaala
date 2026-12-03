@@ -515,12 +515,13 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 			_r(img, 5, 9, 6, 4, Color(0.62, 0.11, 0.1))
 			_r(img, 5, 9, 6, 1, Color(0.1, 0.1, 0.1))
 			_r(img, 10, 9, 1, 2, Color(0.8, 0.8, 0.78))
-		"baretti":  # tummanvihreä baretti vinosti, nahkareunus ja messinkinen tunnus
+		"baretti":  # tummanvihreä baretti vinosti, nahkareunus ja sinivalkoinen kokardi
 			_r(img, 3, 6, 10, 4, Color(0.18, 0.24, 0.14))
 			_r(img, 4, 5, 9, 1, Color(0.24, 0.31, 0.19))
 			_r(img, 2, 9, 12, 2, Color(0.14, 0.19, 0.11))
 			_r(img, 3, 11, 10, 1, Color(0.1, 0.08, 0.06))
-			_r(img, 5, 8, 2, 2, Color(0.85, 0.7, 0.3))
+			_r(img, 5, 8, 2, 2, Color(0.93, 0.93, 0.9))
+			_r(img, 5, 8, 1, 1, Color(0.1, 0.25, 0.6))
 		"kahvi":  # kaksi pahvimukia: valkoinen, ruskea raita ja muovikansi
 			for x0 in [2, 9]:
 				_r(img, x0, 4, 5, 1, Color(0.85, 0.85, 0.82))

@@ -757,9 +757,7 @@ func _build_gate() -> void:
 	guard.rotation.y = atan2(dir.x, dir.y) + PI  # hahmo katsoo oletuksena -Z:aan: kasvot +dir
 	guard.play("Idle", 0.0)
 	# Baretti (vihreä, M62-asu) ja rynnäkkökivääri olalla.
-	var beret := Node3D.new()
-	B.mesh(beret, B.sphere(0.5, 12), Vector3.ZERO, Color(0.18, 0.24, 0.14)).scale = Vector3(0.2, 0.06, 0.22)
-	Looks.attach_head(guard, beret, Vector3(0.015, 0.16, -0.01))
+	Looks.add_beret(guard, Color(0.2, 0.31, 0.16))
 	var rifle := Node3D.new()
 	B.mesh(rifle, B.boxm(Vector3(0.05, 0.9, 0.07)), Vector3.ZERO, Color(0.12, 0.12, 0.12))
 	B.mesh(rifle, B.boxm(Vector3(0.06, 0.25, 0.09)), Vector3(0, -0.4, 0.01), Color(0.4, 0.26, 0.14))
