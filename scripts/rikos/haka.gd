@@ -62,6 +62,8 @@ var _poss := 0  # 0 = Haka, 1 = Ilves
 var _next_pass := 1.5
 var _yli_t := 25.0  # aika ylilyöntiin, kun pelaaja on lähellä
 var _kupla_t := 0.0
+var _rak_ruudut := 0  # montako ruutua viime rakennus kesti (testi)
+var _rakentuu := false  # ottelun rakennus kesken (usean ruudun aikana)
 
 
 func _init() -> void:
@@ -105,9 +107,20 @@ func _rakenna_kentta(k: Node3D) -> void:
 
 # --- Ottelu ------------------------------------------------------------------------------------------------------
 
+## Ruudun tauko rakennuksen keskellä; false, jos ottelun juuri vapautui sillä välin (Kajaanista poistuttiin).
+func _tauko(root: Node3D) -> bool:
+	await game.get_tree().process_frame
+	return is_instance_valid(root) and is_instance_valid(_kentta)
+
+
+## Ottelun n. 55 hahmoa rakennetaan usean ruudun aikana (6 hahmoa ruudussa), ettei kenttää lähestyttäessä nykäise
+## (V-139). Juuri on piilossa ja `_v` tyhjä, kunnes kaikki on valmista.
 func _rakenna_ottelu(k: Node3D) -> void:
+	_rakentuu = true
+	var f0 := Engine.get_process_frames()
 	var root := Node3D.new()
 	root.name = "HakaOttelu"
+	root.visible = false
 	_kentta.add_child(root)
 	var pelaajat: Array = []
 	var rng := RandomNumberGenerator.new()
@@ -128,6 +141,9 @@ func _rakenna_ottelu(k: Node3D) -> void:
 			ch.anim.advance(rng.randf() * 2.0)
 			pelaajat.append(ch)
 			ch.position = _koti(k, team, i, Vector2.ZERO)
+			if i % 6 == 5 and not await _tauko(root):
+				_rakentuu = false
+				return
 	var tuomari := Looks.make(root, {"shirt": Color(0.06, 0.06, 0.07), "pants": Color(0.06, 0.06, 0.07), "shorts_y": 0.62, "sleeve_x": 0.22, "bare_skin": Color(0.9, 0.72, 0.6),
 		"shoes": Color(0.05, 0.05, 0.05), "shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.8})
 	tuomari.play("Idle", 0.0)
@@ -174,6 +190,9 @@ func _rakenna_ottelu(k: Node3D) -> void:
 		p.play("Idle", 0.0)
 		p.anim.advance(rng.randf() * 3.0)
 		yleiso.append(p)
+		if i % 6 == 5 and not await _tauko(root):
+			_rakentuu = false
+			return
 	var fp := C + Vector2(-TRACK_OUT.x - 1.6, 2.0)
 	var fani := Looks.make(root, {"shirt": HAKA_PAITA, "pants": Color(0.1, 0.12, 0.2), "jeans": true, "shoes": Color(0.9, 0.9, 0.88),
 		"shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.35, 0.25, 0.15), "beard": true, "belly": 0.5, "height": 1.8})
@@ -226,6 +245,8 @@ func _rakenna_ottelu(k: Node3D) -> void:
 	_hold = 9
 	_poss = 0
 	_fly = {}
+	_rakentuu = false
+	_rak_ruudut = Engine.get_process_frames() - f0
 
 
 ## Pelaajan kotipaikka: joukkue 0 (Haka) puolustaa etelämaalia (+z), joukkue 1 pohjoismaalia (-z). Muodostelma siirtyy
@@ -431,6 +452,7 @@ func tick_kajaani(e: bool) -> void:
 		return
 	if _kentta == null or not is_instance_valid(_kentta):
 		_v = {}
+		_rakentuu = false
 		_rakenna_kentta(k)
 	var d0: int = game.day
 	# Pallo pelaajalla: ottelu jatkuu (lisäaika), kunnes pallo on palautettu, ettei se jää käteen.
@@ -443,7 +465,7 @@ func tick_kajaani(e: bool) -> void:
 		if is_instance_valid(_v.root):
 			(_v.root as Node3D).queue_free()
 		_v = {}
-	if on and _v.is_empty() and dist < NAKYY_R:
+	if on and _v.is_empty() and dist < NAKYY_R and not _rakentuu:
 		_rakenna_ottelu(k)  # vasta näköetäisyydellä
 	if _v.is_empty():
 		return
@@ -684,6 +706,14 @@ func testi(_arg: String) -> void:
 	game.money = 20.0
 	_yli_t = 9999.0
 	await _siirra(Vector3(C.x - TRACK_OUT.x - 6.0, 0, C.y + 8.0), Vector3(C.x, 0, C.y))
+	await _tf(3)
+	var rk := 0
+	while _v.is_empty() and rk < 120:
+		await game.get_tree().process_frame
+		rk += 1
+	print("HAKA ottelu rakentui %d ruudun aikana" % _rak_ruudut)
+	if _rak_ruudut < 4:
+		_vika("ottelu rakentui yhdessä ruudussa (%d)" % _rak_ruudut)
 	await _tf(10)
 	if _kentta == null or _v.is_empty():
 		_vika("kenttä tai ottelu puuttuu")
@@ -720,16 +750,34 @@ func testi(_arg: String) -> void:
 		_vika("fani ei tervehtinyt")
 	game._talk_choose("hk_liiga")
 	await _tf(3)
+	if fani._current != "Idle_Talking":
+		_vika("fani ei puhu keskustelun aikana (%s)" % fani._current)
 	game._talk_box.close()
+	await _tf(3)
+	if fani._current == "Idle_Talking":
+		_vika("fani jäi puheanimaatioon keskustelun jälkeen")
 	# Makkara ja kahvi.
 	var my: Vector3 = _v.myynti
 	await _siirra(my, (_v.koju as Node3D).position)
 	var m0: float = game.money
 	osta("makkara")
-	osta("kahvi")
-	print("HAKA osto: rahat %.2f -> %.2f" % [m0, game.money])
+	# Kahvi T:llä, kun repussa on syötävää: näppäin on kojun, syömisvalikko ei saa aueta (V-139).
+	var pulla0: int = game.food.get("pulla", 0)
+	game.food["pulla"] = pulla0 + 1
+	await _tf(6)
+	if not game._hint.text.contains("Kahvi"):
+		_vika("kojun vihje puuttuu ('%s')" % game._hint.text)
+	Input.action_press("eat")
+	await _tf(3)
+	Input.action_release("eat")
+	await _tf(2)
+	print("HAKA osto: rahat %.2f -> %.2f, syömisvalikko auki %s" % [m0, game.money, game._item_menu.is_open()])
+	if game._item_menu.is_open():
+		_vika("syömisvalikko aukesi kojulla T:llä")
+		game._item_menu.visible = false
+	game.food["pulla"] = pulla0
 	if absf(m0 - game.money - MAKKARA_HINTA - KAHVI_HINTA) > 0.01:
-		_vika("makkaran ja kahvin hinta ei täsmää")
+		_vika("makkaran ja kahvin hinta ei täsmää (T ei ostanut kahvia)")
 	# Ylilyönti, nosto ja palautus.
 	var maine0: float = game.maine
 	ylilyonti(k)
