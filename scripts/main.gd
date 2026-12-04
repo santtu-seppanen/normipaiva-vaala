@@ -21195,7 +21195,7 @@ func _maybe_screenshot() -> void:
 						while is_instance_valid(g) and tw2 < 3000:
 							tw2 += 1
 							await get_tree().process_frame
-							if g._phase == "wait" and absf(g._mark - 0.5) < 0.03:
+							if is_instance_valid(g) and g._phase == "wait" and absf(g._mark - 0.5) < 0.03:
 								g._press()
 								mv += 1
 								while is_instance_valid(g) and g._phase in ["move", "final"] and g._pt < 1.3:
