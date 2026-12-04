@@ -148,6 +148,14 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
     näppäin päästetään irti, kun konstaapeli pysähtyy ja kääntyy (0,6 s ennen katsetta; ruudun silmämerkki vihreä,
     keltainen, punainen). Liike katseen aikana = "Alas sieltä!" ja otto pieleen (uusi yritys heti); nauhaa on 50 s.
     Tötsän paikka lasketaan patsaan pään pinnasta, ja tötsä jää patsaan päähän oton jälkeen (ei tallenneta).
+  - **Mopon keulinta** (#110, `rikos/temppu_keulinta.gd`, Vaalantien suora, Pappa-Tunturin sarvet): Zabukin mopopojat
+    sopivat tempun, ja Tunturi-Jani menee kuvaamaan kiihdytyssuoran pientareelle (paikka haetaan niin, että koko linja
+    näkyy). Mopolla lähtötötsille ja REC: oma mopo jää lähtöön, ja otossa pelaajan näköinen kuski ajaa pelin omalla
+    mopomallilla tien keskiviivaa; mopo kiihdyttää itse (8 m/s), ja liikenne on pysäytetty oton ajaksi. Eteen-näppäin on
+    kaasu: pohjassa keula nousee takapyörän akselin ympäri, päästettynä laskee, ja töyssyt heiluttavat. Keulan pitää pysyä
+    vihreällä alueella (25–55°) yhteensä 6 s ennen maalitötsiä (80 m); kulmamittari, kertymä ja matka näkyvät ruudulla.
+    Yli 70° mopo nousee pystyyn, kuski putoaa satulasta taakse selälleen ja mopo kaatuu kyljelleen; keula 3 s maassa tai
+    matkan loppuminen kesken = pieleen (uusi yritys heti tötsiltä).
     Onnistuneesta otosta Temppukasetti (Kajaani) reppuun.
   - **Tynnyrissä alas mäkeä** (#110, Neittävä, kaljakypärä; `rikos/temppu_tynnyri.gd`): Nuojuankoskentien ja Pikku-Salmisen
     välinen rinne (harjalta maaliin n. 6,6 m pudotusta 23 m:n matkalla, MML:n korkeusmalli; kaista on hakattu
