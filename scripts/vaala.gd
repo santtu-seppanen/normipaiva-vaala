@@ -29,6 +29,7 @@ const Mummot := preload("res://scripts/mummot.gd")
 const HumppaBand := preload("res://scripts/humppa_band.gd")
 const Janttu := preload("res://scripts/janttu.gd")
 const VaalaKirkko := preload("res://scripts/vaala_kirkko.gd")
+const VaalaAmis := preload("res://scripts/vaala_amis.gd")
 const Patsaat := preload("res://scripts/vaala_patsaat.gd")
 const Kunnantalo := preload("res://scripts/vaala_kunnantalo.gd")
 const Raitti := preload("res://scripts/vaala_raitti.gd")
@@ -124,6 +125,8 @@ var maasto_path := MAASTO
 var trees_path := TREES
 ## 1:1-data (Vaalan kartta): ei keksittyjä siirtoja (hotelli, Siitari) eikä isojen pohjien kutistusta.
 var yksi := false
+var _sora_parkit: Array = []  # data.parkings-monikulmiot, jotka piirretään sorana (amiksen piha)
+var amis := {}  # ammattikoulun auto-osaston piha: {root, gy} (vaala_amis.gd build), tyhjä muilla alueilla
 
 
 func _init(p_alue := "") -> void:
@@ -136,6 +139,11 @@ func _init(p_alue := "") -> void:
 	yksi = data.get("yksi_kohteet", false)
 	if yksi:
 		_drop_ylaaste_paths()
+	if yksi and alue == "vaala":
+		# Ammattikoulun auto-osaston piha (#104, vaala_amis.gd): Teollisuustien pätkä ja sorakenttä pajan edessä.
+		VaalaAmis.lisaa_tie(data)
+		_sora_parkit.append(VaalaAmis.piha_poly(data))
+		data.parkings.append(_sora_parkit[-1])
 		_level_river_bridge()
 	if data.has("risteys_j"):
 		risteys = Vector2(data.risteys_j[0], data.risteys_j[1])
@@ -1524,7 +1532,7 @@ func real_s(i: int) -> float:
 func _build_steps() -> Array:
 	var steps := _all_build_steps()
 	if alue == "neittava":
-		var skip := [_build_underpass, _tori_prep, _build_tori, _build_kunnantalo, _build_raitti, _build_talot, _build_patsaat, _build_kirkko, _build_apteekki,
+		var skip := [_build_underpass, _tori_prep, _build_tori, _build_kunnantalo, _build_raitti, _build_talot, _build_amis, _build_patsaat, _build_kirkko, _build_apteekki,
 			_build_urheilutalo, _build_station, _build_poliisi, _build_atm, _build_kmarket_yard, _build_lava, _build_satama,
 			_build_uitto, _build_lava_pier, _build_lava_grounds, _build_lamps, _build_street_details]
 		return steps.filter(func(st: Array) -> bool: return not skip.has(st[1]))
@@ -1539,7 +1547,7 @@ func _build_steps() -> Array:
 func _all_build_steps() -> Array:
 	return [["Maasto", _plan_north], ["Maasto", _build_terrain], ["Horisontti", _build_far], ["Tiet", _build_road],
 		["Sillat", _build_bridges], ["Sivutiet", _build_side_roads], ["Alikulku", _build_underpass], ["Tori", _tori_prep],
-		["Talot", _build_buildings], ["Parkit", _build_parkings], ["Tori", _build_tori], ["Kunnantalo", _build_kunnantalo], ["Kylänraitti", _build_raitti], ["Julkiset talot", _build_talot], ["Patsaat", _build_patsaat],
+		["Talot", _build_buildings], ["Parkit", _build_parkings], ["Tori", _build_tori], ["Kunnantalo", _build_kunnantalo], ["Kylänraitti", _build_raitti], ["Julkiset talot", _build_talot], ["Amis", _build_amis], ["Patsaat", _build_patsaat],
 		["Kirkko", _build_kirkko], ["Apteekki", _build_apteekki], ["Urheilutalo", _build_urheilutalo], ["Asema", _build_station], ["Poliisi", _build_poliisi],
 		["Kyltit", _build_signs], ["Puut", _build_trees], ["Katuvalot", _build_lamps], ["Kadun varusteet", _build_street_details],
 		["Pankkiautomaatti", _build_atm], ["K-Market", _build_kmarket_yard], ["Lava", _build_lava], ["Satama", _build_satama],
@@ -5827,6 +5835,18 @@ func clear_trees_poly(poly: PackedVector2Array) -> void:
 	_drive = keep
 
 
+## Ammattikoulun auto-osaston piha Teollisuustiellä (#104, vaala_amis.gd): ovi, kyltti ja pihan tavarat.
+func _build_amis() -> void:
+	if yksi and alue == "vaala":
+		amis = VaalaAmis.build(self)
+		for bd in data.buildings:  # puut pois pihapiirin talojen kohdalta (latvus kasvoi pajan katon läpi)
+			if int(bd.id) in [-101016, VaalaAmis.TALO_B, -101240]:
+				var poly := PackedVector2Array()
+				for q in bd.pts:
+					poly.append(Vector2(q[0], q[1]))
+				clear_trees_poly(Geometry2D.offset_polygon(poly, 2.5)[0])
+
+
 ## Vaalan kirkko Torintien päässä (tie.json keskusta.kirkko; tools/vaala_kirkkotie.py, malli vaala_kirkko.gd).
 var kirkko_door := Vector3.ZERO  # pääoven edusta
 
@@ -6987,6 +7007,8 @@ func _route_build() -> void:
 			_route_seg(Vector2(c[0], c[1]), Vector2(c[0], c[1]), true)
 	if ks.get("asema") != null:
 		_route_line(ks.asema.pts, 0, 1, true, true)
+	if yksi and alue == "vaala":
+		_route_seg(VaalaAmis.PIHA, VaalaAmis.PIHA, true)  # amiksen piha: pihapiirin talot säilyvät ja pelaaja pääsee pihalle
 	var lv: Dictionary = data.get("lava", {})
 	if not lv.is_empty():
 		_route_seg(Vector2(lv.x, lv.z), Vector2(lv.x, lv.z), true)
@@ -7614,10 +7636,10 @@ func _build_parkings() -> void:
 			pts.append(Vector2(q[0], q[1]))
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_poly_surface(st, pts, LIFT_ASPHALT)
+		_poly_surface(st, pts, LIFT_GRAVEL if poly in _sora_parkit else LIFT_ASPHALT)
 		var mi := MeshInstance3D.new()
 		mi.mesh = st.commit()
-		mi.material_override = _surf_mat("asphalt")
+		mi.material_override = _surf_mat("gravel" if poly in _sora_parkit else "asphalt")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 
