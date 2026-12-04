@@ -988,6 +988,54 @@ func testi(arg: String) -> void:
 	if is_instance_valid(cop2):
 		var c2 := cop2.global_position
 		await _lahikuva("_08_kiinni", c2 - cop2.global_basis.z * 3.5 + Vector3(0, 1.8, 0) + cop2.global_basis.x * 1.2, c2 + Vector3(0, 1.4, 0), 45.0)
+	# Otto keskeytyy lähtölaskennassa (mopolta nousu): selfiekamera pois ja kamera kävelijälle (V-140).
+	asennettu = true
+	valeasu = true
+	k.mopo.set_kamera(true, false)
+	if not k.riding:
+		k._mopo_on()
+	k.mopo.position = lahto + Vector3(0, 0.6, 0)
+	await _tf(6)
+	aloita("kajaani")
+	await _tf(3)
+	var selfie: Camera3D = _kuvaus.get("selfie")
+	if selfie == null or game.get_viewport().get_camera_3d() != selfie:
+		_vika("lähtölaskennan selfiekamera ei ole käytössä")
+	k._mopo_off(false)
+	await _tf(4)
+	var cam_nyt: Camera3D = game.get_viewport().get_camera_3d()
+	print("GETAWAY keskeytys lähtölaskennassa: kuvaamassa %s, selfie elossa %s, kamera %s" % [kuvaamassa(), is_instance_valid(selfie),
+		cam_nyt.get_path() if cam_nyt != null else NodePath("")])
+	if kuvaamassa():
+		_vika("otto ei katkennut, kun mopolta noustiin lähtölaskennassa")
+	if is_instance_valid(selfie) or cam_nyt == null or not (k.walker as Node).is_ancestor_of(cam_nyt):
+		_vika("kamera ei palannut kävelijälle keskeytyksen jälkeen")
+	if _ui != null:
+		_vika("REC-käyttöliittymä jäi näkyviin")
+	await _kuva("_09_keskeytys")
+	# Vahti: pelaaja ei ole enää oton kaupungissa (sisätila, juna) -> otto siivotaan.
+	k._mopo_on()
+	k.mopo.position = lahto + Vector3(0, 0.6, 0)
+	await _tf(6)
+	aloita("kajaani")
+	await _tf(3)
+	vahti()
+	if not kuvaamassa():
+		_vika("vahti katkaisi oton, vaikka pelaaja on Kajaanissa")
+	var renkaat: Array = _kuvaus.get("renkaat", [])
+	var tila0: String = game.state
+	game.state = "in_linja"
+	vahti()
+	game.state = tila0
+	await _tf(3)
+	var rengas_elossa := false
+	for r in renkaat:
+		rengas_elossa = rengas_elossa or is_instance_valid(r)
+	print("GETAWAY vahti: kuvaamassa %s, renkaita elossa %s, viesti '%s'" % [kuvaamassa(), rengas_elossa, game._msg.text])
+	if kuvaamassa() or rengas_elossa or _ui != null:
+		_vika("vahti ei siivonnut ottoa, kun tila vaihtui")
+	k._mopo_off(false)
+	await _tf(3)
 	var cfg := ConfigFile.new()
 	save_to(cfg)
 	kasetit = {}
