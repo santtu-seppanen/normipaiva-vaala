@@ -17459,6 +17459,20 @@ func _maybe_screenshot() -> void:
 			# Paita housuissa: vanhemmat miehet, joilla tuck on päällä (looks.gd ja paikkojen omat lookit).
 			for c2: Node3D in vcs:
 				c2.visible = false
+			# Korjauksen väliarvot (V-134): fit_shirt 0, 0,25, 0,5, 0,75 ja 1 samalle hahmolle rinnakkain.
+			var fcs: Array = []
+			for fk in 5:
+				var flk: Dictionary = (vlooks[0] as Dictionary).duplicate()
+				flk["fit_shirt"] = fk * 0.25
+				var fch: Node3D = Looks.make(vstage, flk)
+				fch.position = Vector3((fk - 2.0) * 0.95, 0, 0)
+				fch.play("Idle", 0.0)
+				fcs.append(fch)
+			var fy: float = (fcs[0] as Node3D).bone_position("pelvis").y
+			await vshoot.call("_fit_etu", Vector3(0.0, fy + 0.15, -3.4), Vector3(0.0, fy + 0.05, 0), 40.0)
+			await vshoot.call("_fit_taka", Vector3(0.0, fy + 0.15, 3.4), Vector3(0.0, fy + 0.05, 0), 40.0)
+			for fch: Node3D in fcs:
+				fch.queue_free()
 			var tlooks: Array = [Looks.GRANDPAS[0], Looks.GRANDPAS[1], Looks.GRANDPAS[2], Looks.TAXI_DRIVER, Looks.KAUPPIAS,
 				Looks.SEPPO, Looks.SULO, preload("res://scripts/korpikeittaja.gd").KALLE, preload("res://scripts/kota.gd").RAIMO]
 			var tcs: Array = []
