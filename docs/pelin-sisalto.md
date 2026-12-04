@@ -993,7 +993,13 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Oletuksena tuulipuku ja Karhu-lippis (aurinkolaseja tai silmälaseja ei ole pelissä kenelläkään). Paapelin makuuhuoneen kaapista saa työhousut, flanellin ja
   Karjala-lippiksen. Ensimmäisestä kaupasta ostetusta kutosesta jää Karhu-kutosen pahvikoppa, ja pää pujotetaan sen sivun
   aukosta: koppa seisoo pystyssä päässä (kuvitus `assets/karhu_koppa.png`, tekijä `tools/karhu_koppa.gd`). Asu ja hattu
-  vaihtuvat kaikkiin pelaajan malleihin paikallaan ja säilyvät tallennuksessa. Vaatteet piirretään varjostimessa pikseleinä
+  vaihtuvat kaikkiin pelaajan malleihin paikallaan ja säilyvät tallennuksessa. **Hupihatut** (`scripts/hatut.gd`): Kajaanin torin
+  kirppispöydästä Aili myy kahdeksan päähinettä (kolme kerrallaan tarjolla): kaljakypärä (sinivalkoiset vinoruudut, kaksi
+  Karhu-tölkkiä telineissä ja letkut T-liittimen kautta suuhun, 25 mk), kalahattu (ahven vihreän lippiksen läpi, 15 mk),
+  foliohattu (2 mk), Rambo-peruukki ja punainen otsanauha (12 mk), Puuilon keltainen ja Tokmannin punainen sankkokypärä
+  (ämpäri ylösalaisin, silmärako ja hengitysreiät, 5 mk), 12-päkin ritarikypärä (Karhu-laatikko, T-visiiri ja pahviharja,
+  8 mk) ja Pappa-Tunturin sarvet (mopon ohjaustanko, kahvat ja peili punaisen lippiksen päällä, 20 mk). Ostettu hattu menee
+  heti päähän; hatut, Karhu-koppa ja asun oma lippis vaihdetaan Paapelin vaatekaapilla ("Päähine: ..."). Vaatteet piirretään varjostimessa pikseleinä
   (`shaders/character.gdshader`), asusteet ovat pieniä meshejä luissa (`looks.gd`).
 - **Kengät:** jokaisella hahmolla on oma kenkätyyppi (`scripts/shoes.gd`); kumisaappaat odottavat mökin ovensuun matolla ja
   vaihdetaan T-valikosta.

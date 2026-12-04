@@ -5008,6 +5008,12 @@ func _open_wardrobe(ids: Array, title: String) -> void:
 			items.append([id, "Lippis takaisin päähän" if Looks.hat == "koppa" else "Karhu-koppa päähän"])
 			continue
 		items.append([id, Looks.OUTFITS[id].name + ("  (päällä)" if id == Looks.outfit else "")])
+	# Päähineet: Karhu-koppa ja kirppikseltä ostetut hupihatut (hatut.gd), sekä paluu asun omaan lippikseen.
+	for h: String in (["koppa"] if has_koppa else []) + hatut_omat:
+		var hn: String = "Karhu-koppa" if h == "koppa" else Looks.Hatut.LISTA[h].nimi
+		items.append(["hat:" + h, "Päähine: " + hn + ("  (päässä)" if h == Looks.hat else "")])
+	if Looks.hat != "":
+		items.append(["hat:", "Päähine: asun oma lippis takaisin"])
 	_item_menu.open(items, title)
 
 
@@ -5015,6 +5021,16 @@ func _on_wardrobe(id: String) -> void:
 	_menu_mode = "give"
 	_interior_busy(false)
 	_active_walker().controls_enabled = true
+	if id.begins_with("hat:"):
+		var h := id.trim_prefix("hat:")
+		if h == Looks.hat:
+			return
+		_set_hat(h)
+		Sfx.play("cloth", -2.0)
+		_show_message("Lippis takaisin päähän." if h == "" else ("Karhu-koppa päähän. Täyttä olutta, tosi vahva." if h == "koppa"
+			else str(Looks.Hatut.LISTA[h].viesti)), 3.0)
+		_save_game()
+		return
 	if id == "hattu":
 		_set_hat("" if Looks.hat == "stetson" else "stetson")
 		Sfx.play("cloth", -2.0)
@@ -5063,6 +5079,19 @@ func _koppa_first() -> void:
 	tilat.first("karhu_koppa", 0.2)
 	_queue_message("Kutosen pahvikoppa jäi käteen. Pää sivun aukosta sisään: Karhu-koppa päässä! (Kotona vaatekaapilla voi vaihtaa.)", 4.0)
 	_save_game()
+
+
+## Hupihattu Ailin kirppispöydästä (hatut.gd LISTA, rikos/getaway.gd myy): rahat, hattu omiin ja heti päähän.
+func _osta_hattu(id: String) -> bool:
+	var h: Dictionary = Looks.Hatut.LISTA.get(id, {})
+	if h.is_empty() or hatut_omat.has(id) or money < float(h.hinta):
+		return false
+	money -= float(h.hinta)
+	hatut_omat.append(id)
+	_set_hat(id)
+	tilat.first("hupihattu", 0.1)
+	_save_game()
+	return true
 
 
 ## Pelaajan päähine (Looks.hat): kaikki pelaajan mallit päivittyvät paikallaan kuten asun vaihdossa.
@@ -12596,6 +12625,7 @@ func _load_game() -> void:
 	headphones.found = cfg.get_value("kuulokkeet", "loydetty", false)
 	phone.found = cfg.get_value("puhelin", "loydetty", false)
 	_set_outfit(cfg.get_value("pelaaja", "asu", "tuulipuku"))
+	hatut_omat = Array(cfg.get_value("pelaaja", "hatut", [])).filter(func(h: Variant) -> bool: return Looks.Hatut.LISTA.has(h))
 	_set_hat(cfg.get_value("pelaaja", "hattu", ""))
 	has_liivi = cfg.get_value("pelaaja", "liivi", false)
 	# Yksi pari: vanhat tallennukset ("koti" / "mokki") luetaan jalassa olevaksi, ja jalassa oleva voittaa repun.
@@ -12782,6 +12812,7 @@ func _save_game() -> void:
 	cfg.set_value("puhelin", "loydetty", phone.found)
 	cfg.set_value("pelaaja", "asu", Looks.outfit)
 	cfg.set_value("pelaaja", "hattu", Looks.hat)
+	cfg.set_value("pelaaja", "hatut", hatut_omat)
 	cfg.set_value("pelaaja", "liivi", has_liivi)
 	if cfg.has_section_key("pelaaja", "lasit"):
 		cfg.erase_section_key("pelaaja", "lasit")  # aurinkolasit poistettiin pelistä: vanhan tallennuksen avain sivuutetaan
@@ -17497,6 +17528,62 @@ func _maybe_screenshot() -> void:
 			var rid_keys: Array = CF._cache.keys().filter(func(k: String) -> bool: return k.contains("rid"))
 			if not rid_keys.is_empty() or CF.hits == 0:  # RID-avain ei osu, kun glb ladataan uudelleen (V-134)
 				print("TESTI VIKA cloth_fit-välimuisti: RID-avaimia %d, osumia %d" % [rid_keys.size(), CF.hits])
+			get_tree().quit()
+		"hatut":
+			# Hupipäähineet (hatut.gd) pelaajan päässä rivissä: yleiskuva ja jokaisesta pää edestä, sivulta ja takaa.
+			_note.visible = false
+			_hud.visible = false
+			var hstage := Node3D.new()
+			add_child(hstage)
+			var hbase := _koti_spawn() + Vector3(6, 0, 10)
+			hbase.y = Terrain.h(hbase.x, hbase.z)
+			hstage.position = hbase
+			var hids: Array = Looks.Hatut.LISTA.keys()
+			var hcs: Array = []
+			for k in hids.size():
+				Looks.hat = hids[k]
+				var hch: Node3D = Looks.make(hstage, Looks.player())
+				Looks.add_cap(hch)
+				hch.position = Vector3((k - (hids.size() - 1) * 0.5) * 1.0, 0, 0)
+				hch.play("Idle", 0.0)
+				hcs.append(hch)
+			Looks.hat = ""
+			var hcam := Camera3D.new()
+			add_child(hcam)
+			hcam.current = true
+			player.visible = false
+			var hshoot := func(name: String, from: Vector3, to: Vector3, fov: float) -> void:
+				hcam.fov = fov
+				hcam.look_at_from_position(hstage.to_global(from), hstage.to_global(to))
+				for i in 20:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+			await hshoot.call("_etu.png", Vector3(0, 1.5, -5.6), Vector3(0, 1.25, 0), 45.0)
+			await hshoot.call("_taka.png", Vector3(0, 1.6, 5.6), Vector3(0, 1.25, 0), 45.0)
+			for k in hcs.size():
+				var hx: float = (hcs[k] as Node3D).position.x
+				var hy: float = (hcs[k] as Node3D).bone_position("Head").y + 0.08
+				await hshoot.call("_%s_etu.png" % hids[k], Vector3(hx + 0.3, hy + 0.12, -1.0), Vector3(hx, hy, 0), 30.0)
+				await hshoot.call("_%s_sivu.png" % hids[k], Vector3(hx + 0.8, hy + 0.05, -0.62), Vector3(hx, hy, -0.02), 30.0)
+				await hshoot.call("_%s_taka.png" % hids[k], Vector3(hx - 0.4, hy + 0.2, 1.0), Vector3(hx, hy, 0), 30.0)
+			# Osto, vaatekaappi ja tallennus.
+			hatut_omat = []
+			money = 30.0
+			var hok := _osta_hattu("kaljakypara") and absf(money - 5.0) < 0.01 and Looks.hat == "kaljakypara" and hatut_omat == ["kaljakypara"]
+			hok = hok and not _osta_hattu("kaljakypara") and not _osta_hattu("sarvet")  # jo oma, rahat ei riitä
+			_open_wardrobe(["tuulipuku"], "Testi")
+			var hmenu: Array = _item_menu._items.map(func(it: Array) -> String: return it[0])
+			hok = hok and hmenu.has("hat:kaljakypara") and hmenu.has("hat:")
+			_item_menu.visible = false
+			_on_wardrobe("hat:")
+			hok = hok and Looks.hat == ""
+			_on_wardrobe("hat:kaljakypara")
+			hok = hok and Looks.hat == "kaljakypara"
+			var hcfg := ConfigFile.new()
+			hcfg.load(SAVE_PATH)
+			hok = hok and hcfg.get_value("pelaaja", "hatut", []) == ["kaljakypara"] and hcfg.get_value("pelaaja", "hattu", "") == "kaljakypara"
+			print("HATUT osto, valikko %s, tallennus: %s" % [hmenu, "OK" if hok else "TESTI VIKA"])
 			get_tree().quit()
 		"asut":
 			# Pelaajan asut rinnakkain kodin pihalla: edestä, takaa ja päät lähikuvina (--asu-kohta=etu|taka|paa).
@@ -24515,6 +24602,7 @@ const ShoreFishGame := preload("res://scripts/shore_fish_game.gd")
 
 
 var has_koppa := false  # Karhu-koppa (kutosen pahvi) päässä löydetty
+var hatut_omat: Array = []  # kirppikseltä ostetut hupihatut (hatut.gd LISTA:n tunnukset), vaihdetaan vaatekaapilla
 
 
 ## Santun vanha leikkuri mökin nurmikolla.

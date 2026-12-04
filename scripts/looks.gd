@@ -5,6 +5,7 @@ const Character := preload("res://scripts/character.gd")
 const B := preload("res://scripts/build.gd")
 const MpfbRig := preload("res://scripts/mpfb_rig.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Hatut := preload("res://scripts/hatut.gd")
 
 ## Pelaaja: 90-luvun tuulipuku (sininen, kolme valkoista raitaa) ja kaljamaha superhero-lihasten tilalla.
 const PLAYER := {
@@ -1732,12 +1733,17 @@ static func add_cap(c: Node3D) -> void:
 	if hat == "koppa" and c.has_meta("player_body"):
 		add_koppa(c)
 		return
+	if c.has_meta("player_body") and Hatut.LISTA.has(hat):
+		if not Hatut.LIPPIS.has(hat):
+			Hatut.add(c, hat)
+			return
+		kind = hat  # lippispohjaiset: kalahattu ja Pappa-Tunturin sarvet
 	if kind == "":
 		return  # asussa ei lippistä (rasvaletti)
 	if kind == "panta":
 		add_headband(c)
 		return
-	var cloth := CAP_NAVY if kind == "karhu" else KARJALA_RED
+	var cloth: Color = Hatut.LIPPIS[kind] if Hatut.LIPPIS.has(kind) else (CAP_NAVY if kind == "karhu" else KARJALA_RED)
 	var sk: Skeleton3D = c.skeleton
 	var rest := _head_rest(c)
 	var mb: Basis = (c.model.transform * sk.transform).basis
@@ -1763,7 +1769,7 @@ static func add_cap(c: Node3D) -> void:
 	var top_y: float = _cap_point(data.grid, 0.0, PI * 0.5).y
 	var rim_y: float = _cap_point(data.grid, 0.0, _rim_psi(data.grid, 0.0)).y
 	var logo_h := minf((top_y - rim_y) * 0.6, 0.0735)
-	cm.set_shader_parameter("logo_width", logo_h / 0.75)
+	cm.set_shader_parameter("logo_width", 0.0001 if Hatut.LIPPIS.has(kind) else logo_h / 0.75)  # hupilippiksissä ei merkkiä
 	cm.set_shader_parameter("logo_center", Vector2(0.0, rim_y + (top_y - rim_y) * 0.42))
 	crown.material_override = cm
 	cap.add_child(crown)
@@ -1779,6 +1785,8 @@ static func add_cap(c: Node3D) -> void:
 	var top := _cap_point(data.grid, 0.0, PI * 0.5)
 	B.mesh(cap, B.sphere(0.009, 10), top + Vector3(0, 0.001, 0), cloth).scale = Vector3(1, 0.55, 1)  # nappi
 	c.attach("Head", cap, CAP_OFFSET + cap_delta(c))
+	if Hatut.LIPPIS.has(kind):
+		Hatut.lisa(c, kind)
 
 
 ## Hiihtohaalarin frotee-otsapanta: neonkeltainen pullea nauha otsalla ja tukan päällä, keskellä pinkki ja turkoosi
