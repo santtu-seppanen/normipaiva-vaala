@@ -804,6 +804,7 @@ var smoker_burnt := 0.0  # 1 = karrella
 
 
 func _ready() -> void:
+	_url_cheat = _read_url_cheat()
 	_ajastus("moottori ja skriptit")  # yht. = moottorin käynnistys, skriptien käännös ja main.tscn:n lataus
 	randomize()
 	_setup_input()
@@ -1061,6 +1062,7 @@ func _loading_hide() -> void:
 
 
 func _process(delta: float) -> void:
+	_url_cheat_tick()
 	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
 	_urheilutalo_yard_tick()
 	var at_mokki := _at_mokki()
@@ -6337,6 +6339,31 @@ const CHEAT_RAHAA_EUR := 20.0
 ## Huijauskoodi: "sota" ulkona ja mökillä (myös sisällä) vie suoraan kranaatinheittimen kertausharjoitukseen (ei kelloa, päivärajaa eikä humalatarkistusta).
 const CHEAT_SOTA := "sota"
 var _cheat_buf := ""
+## Huijauskoodi osoitteesta (selainversio): `.../normipaiva-vaala/sota` ohjautuu 404.html:n kautta osoitteeseen `?koodi=sota`.
+## Koodi ajetaan kerran, kun peli on ulkona eikä välianimaatio tai keskustelu ole käynnissä (kosketuslaitteella ei ole näppäimistöä).
+var _url_cheat := ""
+
+
+func _read_url_cheat() -> String:
+	if not OS.has_feature("web"):
+		return ""
+	var v = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('koodi') || ''", true)
+	var code := str(v).strip_edges().to_lower()
+	return code if code in [CHEAT_SOTA, CHEAT_VAALA, CHEAT_RAHAA] else ""
+
+
+func _url_cheat_tick() -> void:
+	if _url_cheat == "" or state != "ulkona" or cutscene.busy or _talk_box.is_open():
+		return
+	var code := _url_cheat
+	_url_cheat = ""
+	match code:
+		CHEAT_SOTA:
+			_cheat_sota.call_deferred()
+		CHEAT_VAALA:
+			_cheat_vaala.call_deferred()
+		CHEAT_RAHAA:
+			_cheat_rahaa.call_deferred()
 
 
 func _input(event: InputEvent) -> void:
@@ -19950,6 +19977,20 @@ func _maybe_screenshot() -> void:
 				print("TESTI VIKA sota-koodi ei käynnistänyt kertausharjoitusta (tila %s)" % state)
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(path)
+			get_tree().quit()
+		"urlkoodi":
+			# Osoitteesta tuleva koodi (`_url_cheat`, selaimessa ?koodi=sota) käynnistää kertausharjoituksen ilman näppäimiä.
+			var tu := 0
+			while (cutscene.busy or state != "ulkona") and tu < 600:
+				await get_tree().process_frame
+				tu += 1
+			_krh_day = day
+			_url_cheat = CHEAT_SOTA
+			for i in 30:
+				await get_tree().process_frame
+			print("KOODI url: tila %s, peli käynnissä %s, koodi jäljellä '%s'" % [state, _krh_game != null, _url_cheat])
+			if state != "minigame" or _krh_game == null or _url_cheat != "":
+				print("TESTI VIKA url-koodi ei käynnistänyt kertausharjoitusta (tila %s)" % state)
 			get_tree().quit()
 		"karttaveto":
 			# Paperikartta kosketuksella: veto vierittää (ei aseta kohdetta), napautus asettaa kohteen;

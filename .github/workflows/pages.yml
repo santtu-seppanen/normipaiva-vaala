@@ -65,6 +65,8 @@ jobs:
           test -s build/web/index.pck
           test -s build/web/index.wasm
           touch build/web/.nojekyll
+          # Alipolku (esim. /normipaiva-vaala/sota) ohjataan huijauskoodiksi: peli lukee ?koodi=
+          cp tools/web/404.html build/web/404.html
           ls -la build/web
 
       # Export rakentaa luokkalistan editorin tapaan, joten se ei huomaa esim. puuttuvaa class_name-nimeä.
