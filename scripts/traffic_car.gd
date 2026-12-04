@@ -85,6 +85,19 @@ func _ready() -> void:
 	_engine.pitch_scale = randf_range(0.85, 1.1)
 
 
+## Vaihtaa auton korin toiseksi (#104, rikos/amikset.gd: pelaajan maalaama Talbot Horizon liikenteeseen): vanha kori,
+## pyörät ja kuski pois, rakenna(self) tekee uudet. Moottoriääni, reitti ja nopeus säilyvät.
+func vaihda_kori(rakenna: Callable, uusi_malli: String) -> void:
+	for c in get_children():
+		if c != _engine:
+			remove_child(c)
+			c.queue_free()
+	van = false
+	malli = uusi_malli
+	kuski_node = null
+	rakenna.call(self)
+
+
 func setup_graph(nodes: Array[Vector3], adj: Array, start: int, fast: Array = []) -> void:
 	_nodes = nodes
 	_adj = adj

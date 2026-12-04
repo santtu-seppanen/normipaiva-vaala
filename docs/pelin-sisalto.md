@@ -1080,6 +1080,26 @@ Ottelut ajetaan klo 12–22, ei maksa mitään; voiton jälkeen uusinta vasta se
   Kun kaikki on voitettu: legendaarinen hetki "Turnajaiskuningas" (`turnajaiskuningas`). Tilanne näkyy päiväkirjan
   Riskit-sivulla ("Turnajaisten voittaja X / 3").
 
+## Vaalan amikset ja Talbot Horizon (#104)
+
+Vaalan ammattikoulun auto-osaston piha on Teollisuustiellä heti Vaalantien eteläpuolella (mopolla Vaalantietä itään,
+kadunnimikyltti "Teollisuustie"; `vaala_amis.gd`). Pajan nosto-oven edessä sorakentällä seisoo ruosteinen Talbot Horizon
+konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **Jipe** (`rikos/amikset.gd`).
+
+1. **Korjaus** (puhu Masalle tai Pertzalle): moottoritilan lähikuva (`horizon_korjaus_game.gd`), kolme vaihetta hiirellä.
+   Akku: kengät irti miinus ensin, vanha akku pois, uusi tilalle, plus ensin kiinni. Tulpanjohdot: jakajan navoista
+   sylintereihin sytytysjärjestyksessä 1-3-4-2. Kiilahihna: kiristä ja päästä irti, kun mittarin osoitin on vihreällä.
+   Kolmas virhe aloittaa vaiheen alusta. Keskeytys (F tai Esc) säilyttää valmiit vaiheet. Lopuksi kone käy, maine +1,
+   ja amikset hiovat korin ja vetävät pohjamaalin.
+2. **Maalaus** (`horizon_maalaus_game.gd`): pelaaja maalaa auton pihalla vapaalla kädellä. Hiiri osoittaa auton pintaa
+   ja maali tulee kursorin alle; näkymiä on viisi (vasen kylki, keula, katto ja konepelti, oikea kylki, perä; A/D tai
+   nuolinapit), värejä yhdeksän (klikkaa purkkia tai rulla) ja suuttimia kolme (tussi, spray, maaliruisku; W/S).
+   Välilyönti kumoaa viimeisen vedon, E on valmis (vähän maalia vaaditaan), F keskeyttää ja maalit jäävät autoon.
+   Lasit, puskurit, valot ja pyörät eivät maalaudu. Amikset katsovat sivusta ja kommentoivat.
+3. **Valmis auto**: maalaus jää auton väritykseksi sellaisenaan (kuva tallentuu pelitallennukseen). Masa hyppää rattiin,
+   ja sama auto ajaa siitä lähtien liikenteessä Vaalan tiellä ja Kajaanin kaduilla. Maine +2, mielihyvä +6. Pihalla
+   Pertzalta saa auton takaisin uutta maalausta varten ("Maalaa uusiksi").
+
 ## Normipäiväkirja: tehtävät, onnelliset loput ja legendaariset hetket (O)
 
 - **Tarina** etenee luvuittain: 1. Paapelin isäntä (Santun hommat ja savusaunan korjaus), 2. Mopolla Vaalaan (Siitari,

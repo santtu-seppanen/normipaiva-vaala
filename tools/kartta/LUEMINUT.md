@@ -299,6 +299,22 @@ Vesitorni 17–18 m (keskipiste 8062,5 / −5808). Vaalantie 3: räystäs 4,6 / 
 halli tien suuntaisessa kehyksessä (O 7800 / −5730, ax 0,897 / −0,441) u 7–49, v 24–48, 6–7 m. Paikat: Commons-kuvien
 {{Location}}-kamerapisteet (Vaalantie 3 ja 4, 19, Kolehmaisentie 1) ja OSM:n osoitteet.
 
+## Vaalan ammattikoulun piha (scripts/vaala_amis.gd, #104)
+
+Teollisuustien länsipuolen pihapiiri heti Vaalantien eteläpuolella (peli 8763 / −6229). Haettu 2026-12-04.
+- **Talot** A (id −101016), B (−101058, paja) ja C (−101240) ovat jo `assets/vaala/yksi/tie.json`:ssa (MTK-pohjat,
+  lehti R4334R; korkeudet laserista 2011): pihan keskus on lisätty ydinreitin pisteeksi, joten ne eivät karsiudu.
+- **Laserkeilaus** 2011 (kampanja 20110023_BLOM_geopark_etela, ruutu R4334E3, Funet `mml/laserkeilaus/2008_latest/
+  2011/R433/1/`) ja 2022 (20220307_Terratec_Vaala_kesa, R4334E3, Kapsi): räystäs- ja harjakorkeudet yhtenevät ±0,3 m.
+  B on laserissa harjakattoinen (räystäs 3,9–4,0 m, harja 5,4 m), tie.json sanoo tasakatto: korjaamatta.
+- **Ortokuva** 2010 (MML, R4334E, 0,5 m): tummat katot, sorakenttä B:n ja kadun välissä.
+- **Vanhat kartat** 342310: peruskartta 1980 (teksti "Ammattikoulu" tontin kohdalla) ja maastokartta 1996: samat talot
+  molemmissa, mitään ei pudoteta. Laserissa 2011 näkyvä, sittemmin purettu L-talo C:n eteläpuolella (n. 38 × 11 m,
+  keskus 8779 / −6144) on palauttamatta.
+- **Teollisuustie**: OSM way 125555562 (haettu 2026-12-04), pätkä Vaalantien risteyksestä Yrittäjäntien haaraan
+  `vaala_amis.gd TEOLLISUUSTIE`; koko katua ei ole leivottu karttaan.
+- Rakennuksista ei löytynyt valokuvia: nosto-ovi, käyntiovi, kyltti ja pihan tavarat ovat keksittyjä.
+
 ## Vanhat kartat 90-luvun tilaan (maastokartta 1996)
 
 MML:n vanhat painetut kartat (CC BY 4.0) Paitulin/Funetin peilistä, löydetty vanhatkartat.fi:n rajapinnasta
