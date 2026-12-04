@@ -141,6 +141,9 @@ ulottuville = pieleen, onnistunut siirretty ajo), laiturihyppy (jänistys, mahal
 veneeseen), ritarikiihdytys (vastustaja testissä hidas) ja jokaisen toisto (nimiruudun tekstit ilman vuosilukua, pelaajan pää
 ruudulla ja koko, ruutuajat), leviäminen ja maine sekä tallennus. `--scene=temput_kajaani`: torin mummot ennen ja jälkeen
 Kimmon kopion, sankkorallin lukitus, ajo ja toisto, legenda ja maine +2, tallennus. Kuvat `_01_t1_reitti` … `_22_t4c_jalkeen`.
+`--scene=temput_keinu` (#110): kaljakorikeinu. Ilman ohjausta pino kaatuu järveen (syvyys ja etäisyys veneeseen), säädin
+painaa vasen/oikea kuten pelaaja ja pino kasvaa seitsemään; seisojan läpimenot, toisto (korit näyttelijöinä), palkinto ja
+kalahatun repliikki. Kuvat `_01_rec` … `_12_t5c_jalkeen`.
 `--scene=amikset` (`rikos/amikset.gd testi`, #104): Vaalan ammattikoulun piha (talot kartalla, ovi, kyltti, romu Horizon),
 amikset (läpimenotarkistus), korjaus botilla (keskeytys ensimmäisen vaiheen jälkeen ja jatko samasta kohdasta), maalaus
 (säde osuu koriin, tussiviivan kohdalla kuvan piste on punainen ja vieressä pohjamaali, lasi ei maalaudu, kumoa,

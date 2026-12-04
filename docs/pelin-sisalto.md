@@ -130,6 +130,10 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   - **Laiturihyppy** (Oulujärven lavan venelaituri, kaljakypärä): Reiska siirtyy laiturin T-päähän; puhe "REC!" ja pelaajan
     hahmo juoksee laiturin päähän. Väli viimeisellä 1,2 metrillä = hyppy (laskettu kaari, n. 3,6 m, roiske ja polskiminen),
     liian aikaisin = "Jänistit!", ei painallusta = mahalasku. Kuva näkyy Reiskan etsimestä.
+  - **Kaljakorikeinu** (#110, Oulujärven lavan venelaituri, kalahattu): Reiska kuvaa laiturin T-päästä; puhe "REC!". Pelaaja
+    seisoo kolmen kaljakorin pinon päällä, ja uusi kori lentää jalkojen alle 3,5 s:n välein seitsemään asti. Pino on
+    käänteinen heiluri (tuuli ja oma huojunta työntävät, korkeampi pino kaatuu herkemmin): kallistusta vastaan painetaan
+    vasen/oikea, mittari näyttää kallistuksen. Rajan yli pino kaatuu ja pelaaja loikkaa järveen (otto pieleen, uusi yritys heti).
   - **Ritarikiihdytys** (Zabukin mopopojat, 12-päkin ritarikypärä): kiihdytys Pakoputki-Peteä vastaan ilman panosta ja
     mainetta; voitto tai tasapeli riittää. Tunturi-Jani kuvaa maaliviivan pientareelta.
   - Onnistunut otto katsotaan heti VHS-toistona getawayn tavoin (`getaway.gd toista`): nimiruutu "NORMIPÄIVÄ ESITTÄÄ / TEMPUT"
