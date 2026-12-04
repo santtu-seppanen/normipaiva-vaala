@@ -14012,6 +14012,14 @@ func _maybe_screenshot() -> void:
 			await kmv.run()
 			get_tree().quit()
 			return
+		"kajaani_getaway":
+			# Getaway-video Kajaanissa (tools/testit/kajaani_getaway.gd): kypäräkamera kaikkien hienojen rakennusten ohi.
+			var kga: Node = load("res://tools/testit/kajaani_getaway.gd").new()
+			kga.main = self
+			add_child(kga)
+			await kga.run()
+			get_tree().quit()
+			return
 		"kajaani_fps":
 			# Kajaanin ruudunpäivitys Keski-asetuksella (tools/testit/kajaani_fps.gd): kamera kulkee keskustan katuja.
 			var kf: Node = load("res://tools/testit/kajaani_fps.gd").new()
