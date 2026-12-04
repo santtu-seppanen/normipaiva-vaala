@@ -259,10 +259,13 @@ piirrettiin kuvalle (TM35-sovitus kuten `kajaani.laser_heights`) ja silmämäär
 (`varuskunta.py` `DROP`).
 
 Laserparannus (2026-12-03): `varuskunta_laser.py` ja `varuskunta_puut.py` (laserkeilaus 2020, Swissphoto Kajaani, harvennettu,
-ruutu Q5214D4: `https://kartat.kapsi.fi/files/laser/automaattinen/2020/20200103_Swissphoto_Kajaani_kesa/Harvennettu/Q5214D4.laz`;
-D2 ei kata aluetta, 2011 BLOM -kampanja ei kata ruutua D4) antavat talojen räystään (`ez`), harjan (`rz`), kattotyypin
+ruudut Q5214D4 ja Q5214D3: `https://kartat.kapsi.fi/files/laser/automaattinen/2020/20200103_Swissphoto_Kajaani_kesa/Harvennettu/<ruutu>.laz`;
+D3 kattaa alueen eteläiset n. 140 m (z > 2728), jotka jäivät ensin ilman puita, kun vain D4 oli haettu (korjattu 2026-12-04);
+D1 ja D2 eivät kata aluetta, 2011 BLOM -kampanja ei kata ruutua D4) antavat talojen räystään (`ez`), harjan (`rz`), kattotyypin
 (`lroof`: flat/gable/hip/unknown) ja puut (`trees`: x, z, pituus, latvuksen säde, laji 0 mänty / 1 kuusi / 2 lehti).
-Aineisto on harvaa (0,3 pistettä/m²): 69 / 100 talolle löytyi korkeus (loput pieniä ja saavat tyyppikorkeuden), yksittäisiä
+Skriptit kestävät uusinta-ajon: `varuskunta.py` säilyttää puut ja laserkentät (jos pohjataso ei muutu), `varuskunta_laser.py`
+tyhjentää vanhat laserkentät ennen ajoa ja kumpikin laserskripti varoittaa, jos alueelta puuttuu pisteitä (tyhjä kaista =
+puuttuva ruutu). Aineisto on harvaa (0,3 pistettä/m²): 73 / 85 talolle löytyi korkeus (2026-12-04; aiemmin 69 / 100 ennen pudotuksia) (loput pieniä ja saavat tyyppikorkeuden), yksittäisiä
 latvoja ei voi tunnistaa, joten puut sijoitetaan 6 m lohkoittain latvusmallin korkeudella ja tiheydellä (siemen kiinteä) ja
 laji arvioidaan pituudesta (Luken VMI-lajiaineistoa ei haettu). Laser kuvaa vuotta 2020: 2000-luvun talot on pudotettu
 OSM:n `start_date`-tiedolla (`DROP`), mutta 90-luvun jälkeisiä lisäosia ei voi erottaa laserista.

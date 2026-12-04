@@ -115,6 +115,28 @@ def main():
         "h": [round(float(v), 1) for v in h.flatten()],
         "roads": roads, "buildings": buildings, "areas": areas, "fences": fences, "gates": gates, "dropped": dropped,
     }
+    # Uusinta-ajo: laserista tehdyt puut ja talojen laserkentät säilyvät (ne tekee varuskunta_puut.py ja
+    # varuskunta_laser.py); korkeudet ovat base_n2000:n suhteen, joten ne kelpaavat vain, jos pohja ei muuttunut.
+    if os.path.exists(OUT):
+        with open(OUT, encoding="utf-8") as fh:
+            old = json.load(fh)
+        if old.get("base_n2000") == base:
+            by_id = {b.get("id"): b for b in old.get("buildings", [])}
+            kept = 0
+            for b in buildings:
+                ob = by_id.get(b.get("id"))
+                if ob and "ez" in ob:
+                    for key in ("ez", "rz", "lroof", "lridge", "ln"):
+                        if key in ob:
+                            b[key] = ob[key]
+                    kept += 1
+            if "trees" in old:
+                out["trees"] = old["trees"]
+            out["source"] = old.get("source", out["source"])
+            print("säilytetty: laserkorkeus %d talolle, puita %d" % (kept, len(out.get("trees", []))))
+        else:
+            print("VAROITUS: pohjataso muuttui (%s -> %s): puut ja laserkorkeudet pudotettu, aja varuskunta_laser.py ja "
+                  "varuskunta_puut.py uudelleen" % (old.get("base_n2000"), base))
     with open(OUT, "w", encoding="utf-8", newline="") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
     print("kohteet", {k: len(v) for k, v in out.items() if isinstance(v, list) and k != "h"})

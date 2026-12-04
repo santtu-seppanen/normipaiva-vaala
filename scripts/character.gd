@@ -288,7 +288,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 	# Takki ei mene housuihin: verkkatakki, haalari, avoliivi ja takin helma ohittavat avaimen.
 	var tuck: bool = look.get("tuck", false) and fit_shirt_mi != null and fit_pants_mi != null
 	for jk in ["tracksuit", "ski_suit", "vest_open", "coat_hem"]:
-		if look.has(jk):
+		var jv: Variant = look.get(jk)
+		if jv != null and not (jv is bool and jv == false):  # avain arvolla false ei ole takki
 			tuck = false
 	if tuck:
 		ClothFit.pants_over(fit_pants_mi, skeleton, fit_shirt_mi)

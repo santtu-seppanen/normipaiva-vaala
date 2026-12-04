@@ -41,6 +41,9 @@ def main():
     bl = j["buildings"]
     for b in bl:
         b["pts"] = [list(p) for p in b["pts"]]
+    for b in bl:  # uusinta-ajo: vanhat laserkentät pois, ettei pohjaa vähennetä kahdesti talolta, jolle ei nyt löydy pisteitä
+        for key in ("ez", "rz", "lroof", "lridge", "ln"):
+            b.pop(key, None)
     rx0, rz0, rx1, rz1 = j["rect"]
     K.laser_heights(a.laser, bl, (rx0, rz0, rx1, rz1), ground_at)
     n = 0
@@ -49,12 +52,16 @@ def main():
             b["ez"] = round(b["ez"] - base, 1)
             b["rz"] = round(b["rz"] - base, 1)
             n += 1
-    j["source"] += " Talojen korkeudet ja katot: MML laserkeilaus 2020 (CC BY 4.0), tools/kartta/varuskunta_laser.py."
+    note = " Talojen korkeudet ja katot: MML laserkeilaus 2020 (CC BY 4.0), tools/kartta/varuskunta_laser.py."
+    if note not in j["source"]:
+        j["source"] += note
     with open(PATH, "w", encoding="utf-8", newline="") as fh:
         json.dump(j, fh, ensure_ascii=False, separators=(",", ":"))
     for b in bl:
         print("%-28s %s lv%s %s ez %s rz %s n %s" % (b["name"][:28], b["type"], b["levels"], b.get("lroof"), b.get("ez"), b.get("rz"), b.get("ln")))
     print("korkeus laserista %d / %d talolle" % (n, len(bl)))
+    if n < len(bl):
+        print("VAROITUS: %d talolla ei ole laserkorkeutta (puuttuuko laserruutu? Tarvitaan Q5214D1-D4)" % (len(bl) - n))
 
 
 if __name__ == "__main__":

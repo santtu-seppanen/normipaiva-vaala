@@ -74,7 +74,7 @@ func _ready() -> void:
 	_cam.far = 2000.0
 	add_child(_cam)
 	_cam.current = true
-	_me = Looks.make(self, Looks.PLAYER)
+	_me = Looks.make(self, Looks.player())  # pelaajan nykyinen asu ja tukka
 	_me.position = SPEAKER
 	_me.rotation.y = PI  # kasvot +Z:aan (yleisöön)
 	_me.play.call_deferred("Idle", 0.0)
