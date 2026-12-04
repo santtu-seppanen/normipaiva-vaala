@@ -134,6 +134,13 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
     seisoo kolmen kaljakorin pinon päällä, ja uusi kori lentää jalkojen alle 3,5 s:n välein seitsemään asti. Pino on
     käänteinen heiluri (tuuli ja oma huojunta työntävät, korkeampi pino kaatuu herkemmin): kallistusta vastaan painetaan
     vasen/oikea, mittari näyttää kallistuksen. Rajan yli pino kaatuu ja pelaaja loikkaa järveen (otto pieleen, uusi yritys heti).
+  - **Ostoskärryralli** (#110, `rikos/temppu_karry.gd`, K-marketin piha, foliohattu): kärrypoika Kake tuo ostoskärryn
+    lähtötötsille ja Reiska kävelee pihan päähän kuvaamaan. Jalan tötsillä REC: pelaaja istuu kärryn korissa polvet
+    koukussa, Kake työntää vauhtiin (1,3 s) ja päästää irti. Kärry rullaa suoraa linjaa parkkiruutujen editse (haetaan
+    vapaaksi: ei autoja, puita eikä tolppia, yli 5 m mummojen penkistä) ja pelaaja nojaa vasen/oikea viiden tötsäportin läpi, jotka ovat
+    vuorotellen linjan eri puolilla; vispaava etupyörä vetää sivulle. Kuva tulee Reiskan etsimestä linjan päästä, ja
+    ohjaus on kuvan suuntainen; mittari näyttää kärryn ja seuraavan portin. Tötsään osuminen, portin ohitus tai linjalta
+    karkaaminen kaataa kärryn ja pelaaja lentää asfaltille (otto pieleen, uusi yritys heti).
   - **Ritarikiihdytys** (Zabukin mopopojat, 12-päkin ritarikypärä): kiihdytys Pakoputki-Peteä vastaan ilman panosta ja
     mainetta; voitto tai tasapeli riittää. Tunturi-Jani kuvaa maaliviivan pientareelta.
   - Onnistunut otto katsotaan heti VHS-toistona getawayn tavoin (`getaway.gd toista`): nimiruutu "NORMIPÄIVÄ ESITTÄÄ / TEMPUT"
