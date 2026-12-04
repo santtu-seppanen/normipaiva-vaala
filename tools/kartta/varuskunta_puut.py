@@ -65,6 +65,13 @@ def main():
         np.maximum.at(top, (iz[veg], ix[veg]), zz[veg].astype(np.float32))
         np.minimum.at(gnd, (iz[~veg], ix[~veg]), zz[~veg].astype(np.float32))
         print(f, "pisteitä alueella", int(inb.sum()))
+    # Kattavuus: 30 m:n kaistat pohjoisesta etelään. Tyhjä kaista = laserruutu puuttuu (alue jäisi puuttomaksi).
+    has = (top > -1e8) | (gnd < 1e8)
+    band = int(30.0 / RES)
+    empty = [(z0 + k * RES, z0 + min(k + band, H) * RES) for k in range(0, H, band) if has[k:k + band].mean() < 0.2]
+    if empty:
+        print("VAROITUS: laserpisteitä ei ole kaistoilla z %s (puuttuuko laserruutu? Tarvitaan Q5214D1-D4)" %
+              ", ".join("%.0f..%.0f" % e for e in empty))
     # Maanpinta: ruudun pienin maapiste, aukot ympäristön mediaanilla (suodatus 5 x 5).
     gnd[gnd > 1e8] = np.nan
     from numpy.lib.stride_tricks import sliding_window_view
@@ -111,7 +118,9 @@ def main():
                 sp = 2 if th < 5.0 else (1 if (th > 9.0 and rng.random() < 0.4) else 0)
                 trees.append([round(px, 1), round(pz, 1), round(th, 1), round(r, 1), sp])
     j["trees"] = trees
-    j["source"] += " Puut: MML laserkeilaus 2020, latvusmallin paikalliset maksimit (tools/kartta/varuskunta_puut.py)."
+    note = " Puut: MML laserkeilaus 2020, latvusmallin paikalliset maksimit (tools/kartta/varuskunta_puut.py)."
+    if note not in j["source"]:
+        j["source"] += note
     with open(PATH, "w", encoding="utf-8", newline="") as fh:
         json.dump(j, fh, ensure_ascii=False, separators=(",", ":"))
     hs = np.array([t[2] for t in trees])

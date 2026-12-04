@@ -3585,6 +3585,7 @@ func _on_kino_exited(_where: String) -> void:
 	if _kino_game != null:
 		return
 	kino_int.leave()
+	kino_int.spots.projektori[1] = "[E] Projektori"  # katkennut näytös ei jätä liimausvihjettä seuraavalle käynnille
 	Sfx.play("door_close", -3.0)
 	state = "in_kajaani"
 	_hud.visible = true
@@ -3601,6 +3602,11 @@ func _on_kino_acted(kind: String) -> void:
 		"paikka":
 			if _kino_lippu_day != day:
 				_show_message("Kerholainen: \"Lippu ensin, kiitos! Lippupöytä on oven vieressä.\"", 3.0)
+				return
+			if kino_int.show_phase == "katkennut":  # istuminen ei käynnistä näytöstä alusta eikä ohita liimausta
+				_show_message("Kangas on valkoinen: filmi on poikki. Liimauspuristin on projektorin vieressä.", 3.0)
+				return
+			if kino_int.show_phase != "":
 				return
 			kino_int.will_break = not "kino_liimaus" in tilat.firsts or randf() < 0.33
 			_hud.visible = false
@@ -3626,14 +3632,14 @@ func _on_kino_show(kind: String) -> void:
 			kino_int.walker.controls_enabled = true
 			kino_int.spots.projektori[1] = "[E] Liimaa katkennut filmi"
 			_hud.visible = true
-			_show_message("Filmi katkesi! Liimauspuristin on projektorin vieressä. E projektorilla.", 4.0)
+			_show_message("Filmi katkesi! Liimauspuristin on projektorin vieressä: %s projektorilla." % Settings.cap("interact"), 4.0)
 		"loppu":
 			kino_int.end_show()
 			kino_int.spots.projektori[1] = "[E] Projektori"
 			_hud.visible = true
 			_kino_lippu_day = -1
 			_advance_clock(KINO_MIN)
-			mielihyva += 2.0
+			mielihyva = clampf(mielihyva + 2.0, 0.0, 100.0)
 			tilat.first("kino_katsottu", 0.3)
 			_show_message("Elokuva loppui, kello %s. Valot syttyvät, ja kerholainen kiittää katsojia." % _hhmm(clock_min), 4.0)
 
@@ -3653,9 +3659,9 @@ func _kino_liimaus_result(ok: bool, r: Dictionary) -> void:
 	_kino_game = null
 	kino_int.spots.projektori[1] = "[E] Projektori"
 	if ok:
-		mielihyva += 4.0
+		mielihyva = clampf(mielihyva + 4.0, 0.0, 100.0)
 		if tilat.first("kino_liimaus", 0.4):
-			maine += 1.0
+			maine = clampf(maine + 1.0, 0.0, 100.0)
 		Sfx.play("win_small", -2.0)
 		kino_int.resume_show()
 		_show_message("Filmi pyörii taas! Yleisö taputtaa. (hukkayrityksiä %d)" % r.misses, 3.5)
@@ -3682,6 +3688,7 @@ const SISU_MIN := 110.0
 var sisu_int: Node3D
 var _sisu_lippu_day := -1
 var _sisu_koppi_day := -1  # päivä, jona isäntä antoi luvan koppiin
+var _sisu_koppi_tehty := -1  # päivä, jona kelanvaihto onnistui: lupa kuluu (epäonnistunutta saa yrittää uudestaan)
 var _sisu_film := "laatu"
 var _sisu_game: CanvasLayer
 
@@ -3733,7 +3740,7 @@ func _on_sisu_acted(kind: String) -> void:
 				_show_message("Kahvi ja pulla 1,50 €. Rahat ei riitä.", 2.5)
 				return
 			money -= 1.5
-			mielihyva += 0.5
+			mielihyva = clampf(mielihyva + 0.5, 0.0, 100.0)
 			Sfx.play("coin", -4.0)
 			_show_message("Kahvi ja korvapuusti, 1,50 €. Kahvi on keitetty kahdeksalta, ja se maistuu siltä.", 3.0)
 		"paikka":
@@ -3746,6 +3753,9 @@ func _on_sisu_acted(kind: String) -> void:
 			var f: Array = sisu_int.film_today(day, _sisu_film)
 			_show_message("Valot sammuvat. \"%s\" alkaa." % f[0], 3.0)
 		"koppi":
+			if _sisu_koppi_tehty == day:
+				_show_message("Isäntä: \"Tämän illan filmi on jo ajettu. Huomenna uudestaan, jos kiinnostaa.\"", 3.0)
+				return
 			if _sisu_koppi_day != day:
 				_show_message("Isäntä huutaa luukulta: \"Hei, koppiin ei mennä! Kysy multa ensin.\"", 3.0)
 				return
@@ -3760,7 +3770,7 @@ func _on_sisu_show(kind: String) -> void:
 	_hud.visible = true
 	_sisu_lippu_day = -1
 	_advance_clock(SISU_MIN)
-	mielihyva += 2.0
+	mielihyva = clampf(mielihyva + 2.0, 0.0, 100.0)
 	tilat.first("sisu_katsottu", 0.3)
 	var after := "Hyvä elokuva, sanoo isäntä ovella." if sisu_int.film_kind == "laatu" else "Isäntä huokaa ovella: \"No, paukkuhan siinä ainakin.\""
 	_show_message("\"%s\" loppui, kello %s. %s" % [f[0], _hhmm(clock_min), after], 4.0)
@@ -3788,9 +3798,10 @@ func _sisu_kelanvaihto_result(ok: bool, r: Dictionary) -> void:
 	var had_ticket := _sisu_lippu_day == day
 	_sisu_lippu_day = -1
 	if ok:
-		mielihyva += 4.0
+		_sisu_koppi_tehty = day  # onnistunut ilta kuluttaa luvan: palkintoa ei saa samana päivänä uudestaan
+		mielihyva = clampf(mielihyva + 4.0, 0.0, 100.0)
 		if tilat.first("sisu_kelanvaihto", 0.4):
-			maine += 1.0
+			maine = clampf(maine + 1.0, 0.0, 100.0)
 		var refund := ""
 		if had_ticket:
 			money += SISU_PRICE
@@ -3799,7 +3810,7 @@ func _sisu_kelanvaihto_result(ok: bool, r: Dictionary) -> void:
 		_show_message("Elokuva meni läpi ilman katkoja (täydellisiä vaihtoja %d/3), kello %s. Isäntä: \"Sulla on koneenkäyttäjän kädet!\"%s" %
 			[r.perfect, _hhmm(clock_min), refund], 4.5)
 		return
-	mielihyva += 1.0
+	mielihyva = clampf(mielihyva + 1.0, 0.0, 100.0)
 	_show_message("Elokuva saatiin loppuun, mutta kankaalla näkyi välähdyksiä (hutia %d, virheitä %d). Isäntä: \"Ei se mitään, ensimmäinen kerta.\"" %
 		[r.misses, r.errors], 4.5)
 
@@ -3859,7 +3870,7 @@ func _on_museo_acted(kind: String) -> void:
 			_talk_open("museonjohtaja", museo_int.director)
 		"kahvi":
 			if tilat.first("museo_kahvi", 0.1):
-				mielihyva += 1.0
+				mielihyva = clampf(mielihyva + 1.0, 0.0, 100.0)
 				_show_message("Avajaiskahvit: kuppi kahvia ja pullaa. Johtaja kaataa itse ja kysyy, mikä taulu on paras.", 3.5)
 			else:
 				_show_message("Kahvit on jo juotu. Pullaa jäi vielä, mutta ne on muille vieraille.", 3.0)
@@ -3894,15 +3905,14 @@ func _museo_taulut_result(ok: bool, r: Dictionary) -> void:
 		_show_message("Museonjohtaja: \"No, palataan asiaan. Taulut odottaa.\"", 3.0)
 		return
 	if ok:
-		mielihyva += 3.0
+		mielihyva = clampf(mielihyva + 3.0, 0.0, 100.0)
 		if tilat.first("museo_taulut", 0.4):
-			maine += 1.0
+			maine = clampf(maine + 1.0, 0.0, 100.0)
 		museo_int.set_straight(true)
 		Sfx.play("win_small", -2.0)
 		_show_message("Taulut suorassa (yrityksiä %d). Museonjohtaja: \"Kiitos! Ilman sinua avajaisvieraat olisi kallistanut päätään.\"" % r.tries, 4.5)
 		return
 	museo_int.set_straight(false)
-	mielihyva += 0.5
 	_show_message("Vinoon jäi (%d/3). Museonjohtaja: \"Kokeillaan myöhemmin uudestaan, kun käsi on vakaampi.\"" % r.failed, 4.0)
 
 
@@ -3994,7 +4004,7 @@ func _rumpu_result(score: float, r: Dictionary) -> void:
 	if score >= 0.6:
 		mielihyva = clampf(mielihyva + 3.0, 0.0, 100.0)
 		if tilat.first("bandi_treeni", 0.4):
-			maine += 1.0
+			maine = clampf(maine + 1.0, 0.0, 100.0)
 		Sfx.play("win_small", -2.0)
 		_show_message("Läpimeno %d %% (tarkkoja %d, paras putki %d). Routasielu taputtaa kapuloita yhteen. Make: \"Sää tuut lauantaina!\"" %
 			[pct, r.perfect, r.best], 4.5)
@@ -4079,10 +4089,10 @@ func _on_kirjasto_acted(kind: String) -> void:
 			else:
 				kirjasto_int.set_book(true, false)
 				Sfx.play("pickup", -6.0)
-				_show_message("Pikkukaupungin unelmia, Kajaanin kaupungin historia 4 (1994). Lainaustiskillä sen saa mukaan.", 4.0)
+				_show_message("Pikkukaupungin unelmia, Kajaanin kaupungin historia 4. Lainaustiskillä sen saa mukaan.", 4.0)
 		"paate":
-			_show_message("HAKU: KAJAANI HISTORIA\n1 osuma hyllyssä: Pikkukaupungin unelmia (1994), kotiseutuosasto." if not kirjasto_int.book_out
-				else "HAKU: KAJAANI HISTORIA\nPikkukaupungin unelmia (1994): LAINASSA, eräpäivä kolmen viikon päästä.", 4.5)
+			_show_message("HAKU: KAJAANI HISTORIA\n1 osuma hyllyssä: Pikkukaupungin unelmia, kotiseutuosasto." if not kirjasto_int.book_out
+				else "HAKU: KAJAANI HISTORIA\nPikkukaupungin unelmia: LAINASSA, eräpäivä kolmen viikon päästä.", 4.5)
 
 
 ## Repusta "lue": seuraava luku (KIRJA_FAKTAT kierrossa); kaikki luettuina "kirja_luettu" päiväkirjaan.
@@ -4107,6 +4117,7 @@ const ATK_LINES := ["Raija: \"Ensimmäisellä kerralla kaikki pelkää konetta. 
 	"Raija: \"Ensi viikolla taulukkolaskenta. Siitä tykkää ne, jotka on tehny tilikirjoja.\"",
 	"Raija: \"Kirjastoon tulee kuulemma kohta internet. En tiedä vielä, mitä sillä tehdään.\""]
 var _atk_game: CanvasLayer
+var _atk_day := -1  # päivä, jona kurssikerta käytiin loppuun: yksi kerta päivässä
 
 
 func _atk_esite() -> bool:
@@ -4125,6 +4136,9 @@ func _atk_kone() -> void:
 		return
 	if not _atk_esite():
 		_show_message("Raija: \"Kurssille tullaan työvoimatoimiston kautta. Kysykää virkailijalta esite, niin paikka on teidän.\"", 4.0)
+		return
+	if _atk_day == day:
+		_show_message("Raija: \"Tälle päivälle riittää, ettei mene pää pyörälle. Huomenna jatketaan.\"", 3.5)
 		return
 	_start_atk()
 
@@ -4149,6 +4163,7 @@ func _atk_result(score: float, r: Dictionary) -> void:
 	if r.get("quit", false):
 		_show_message("Lähdit kesken. Raija: \"Kone odottaa. Tulkaa huomenna uudestaan.\"", 3.0)
 		return
+	_atk_day = day
 	_advance_clock(45.0)
 	if score >= 0.5:
 		tilat.add("moraali", 0.15)
@@ -7195,7 +7210,8 @@ func _talk_options(who := "") -> Array:
 				var f: Array = sisu_int.film_today(day, kind)
 				o.append(_opt("lippu_" + kind, "Lippu: %s (%s, %s €)" % [f[0], "laatuelokuva" if kind == "laatu" else "toimintaleffa",
 					_eur(SISU_PRICE)], money >= SISU_PRICE and not has, "lippu on jo taskussa" if has else "rahat ei riitä", kind == "laatu"))
-			o.append(_opt("koppi", "Tarvitsetko apua kopissa?", _sisu_koppi_day != day, "lupa on jo annettu: portaat parvelle"))
+			o.append(_opt("koppi", "Tarvitsetko apua kopissa?", _sisu_koppi_day != day and _sisu_koppi_tehty != day,
+				"kelat on jo vaihdettu tänään" if _sisu_koppi_tehty == day else "lupa on jo annettu: portaat parvelle"))
 			o.append(_opt("ohjelma", "Mitä tänään näytetään?"))
 		"pariskunta":
 			o.append(_opt("tanssit", "Oletteko käyneet täällä kauan?", true, "", not "sisu_pariskunta" in tilat.firsts))
@@ -9675,7 +9691,7 @@ func _talk_hotel(id: String) -> void:
 			_dingo_tv_day = day
 			siitari_int.throw_tv()
 			tilat.add("moraali", 0.15)
-			maine += 3.0
+			maine = clampf(maine + 3.0, 0.0, 100.0)
 			tilat.first("dingo_telkkari", 0.5)
 			if randf() < DINGO_TV_CAUGHT:
 				var paid := minf(money, DINGO_TV_SAKKO)
@@ -11202,7 +11218,7 @@ func _kokko_visit() -> void:
 	_kokko_day = day
 	tilat.add("moraali", 0.15)
 	tilat.add("stressi", 0.1)
-	mielihyva += 4.0
+	mielihyva = clampf(mielihyva + 4.0, 0.0, 100.0)
 	tilat.first("juhannuskokko", 0.4)
 	Sfx.play("win_small", -6.0)
 	_show_message("Juhannuskokko roihuaa Oulujärven rannalla! Lavalta kuuluu juhannustanssit, ja järvi on peilityyni. Hyvää juhannusta!", 4.5)
@@ -11837,7 +11853,7 @@ func _on_lava_finished(score: float) -> void:
 	if score >= 0.0:  # -1 = käytiin lavalla tanssimatta (vain baarissa)
 		tilat.add("moraali", 0.1 + score * 0.25)
 		tilat.add("stressi", 0.1 + score * 0.15)
-		mielihyva += 2.0 + score * 6.0
+		mielihyva = clampf(mielihyva + 2.0 + score * 6.0, 0.0, 100.0)
 		if score > 0.6:
 			_ending("lavatanssit")
 	var msg := "Lavatanssit Oulujärven lavalla! %s" % ("Ilta jää mieleen." if score > 0.6 else ("Varpaat muistavat illan." if score >= 0.0 else
@@ -11848,7 +11864,7 @@ func _on_lava_finished(score: float) -> void:
 		_tv_pending = null
 		_tv_day = day
 		_tv_gossip = true
-		maine += 5.0
+		maine = clampf(maine + 5.0, 0.0, 100.0)
 		tilat.add("stressi", -0.15)
 		tilat.first("kesaillan_valssi", 0.5)
 		state = "cutscene"
@@ -12582,6 +12598,14 @@ func _load_game() -> void:
 	phone.volume = cfg.get_value("puhelin", "voimakkuus", 2)
 	viina_pullot = cfg.get_value("mokki", "viinapullot", 0)
 	atm_day = cfg.get_value("peli", "otto_paiva", 0)
+	var kp: Dictionary = cfg.get_value("kajaani", "paivat", {})
+	_bandi_treeni_day = int(kp.get("bandi", -1))
+	_kino_lippu_day = int(kp.get("kino", -1))
+	_sisu_lippu_day = int(kp.get("sisu", -1))
+	_sisu_koppi_day = int(kp.get("sisu_koppi", -1))
+	_sisu_koppi_tehty = int(kp.get("sisu_tehty", -1))
+	_atk_day = int(kp.get("atk", -1))
+	_sisu_film = str(cfg.get_value("kajaani", "sisu_film", "laatu"))
 	maine = cfg.get_value("peli", "maine", 0.0)
 	wine_start = cfg.get_value("viini", "alku", -1)
 	wine_days = cfg.get_value("viini", "paivat", 0)
@@ -12749,6 +12773,10 @@ func _save_game() -> void:
 	cfg.set_value("puhelin", "voimakkuus", phone.volume)
 	cfg.set_value("mokki", "viinapullot", viina_pullot)
 	cfg.set_value("peli", "otto_paiva", atm_day)
+	# Kajaanin päivärajat ja ostetut liput (V-142): lataus ei avaa rajaa eikä hävitä lippua.
+	cfg.set_value("kajaani", "paivat", {"bandi": _bandi_treeni_day, "kino": _kino_lippu_day, "sisu": _sisu_lippu_day,
+		"sisu_koppi": _sisu_koppi_day, "sisu_tehty": _sisu_koppi_tehty, "atk": _atk_day})
+	cfg.set_value("kajaani", "sisu_film", _sisu_film)
 	cfg.set_value("peli", "maine", maine)
 	cfg.set_value("viini", "alku", wine_start)
 	cfg.set_value("viini", "paivat", wine_days)
@@ -13468,7 +13496,7 @@ func inventory_items() -> Array:
 		for t: Array in r.tavarat():
 			add.call(t[0], t[1], 1, t[2] if t.size() > 2 else "")
 	if _kirja_lainassa():
-		add.call("kirja", "Pikkukaupungin unelmia", 1, "Kajaanin kaupungin historia 4 (1994), kirjastosta lainassa. Luettu %d / %d lukua." %
+		add.call("kirja", "Pikkukaupungin unelmia", 1, "Kajaanin kaupungin historia 4, kirjastosta lainassa. Luettu %d / %d lukua." %
 			[mini(_kirja_sivu, KIRJA_FAKTAT.size()), KIRJA_FAKTAT.size()], {"use": "kirja", "use_label": "lue"})
 	if "atk_esite" in tilat.firsts and not "atk_todistus" in tilat.firsts:
 		add.call("esite", "Kurssiesite", 1, "ATK-alkeet: hiiri, ikkunat ja tekstinkäsittely. Kajaanin pääkirjaston kurssiluokka, ma–to 10–15.")
@@ -17435,6 +17463,11 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			await vshoot.call("_tuck_liike_etu", Vector3(0.0, 1.2, -6.5), Vector3(0.0, 0.9, 0), 42.0)
 			await vshoot.call("_tuck_liike_taka", Vector3(0.0, 1.2, 6.5), Vector3(0.0, 0.9, 0), 42.0)
+			var CF = load("res://scripts/cloth_fit.gd")
+			print("CLOTHFIT välimuisti: osumia %d, huteja %d, avaimia %d" % [CF.hits, CF.misses, CF._cache.size()])
+			var rid_keys: Array = CF._cache.keys().filter(func(k: String) -> bool: return k.contains("rid"))
+			if not rid_keys.is_empty() or CF.hits == 0:  # RID-avain ei osu, kun glb ladataan uudelleen (V-134)
+				print("TESTI VIKA cloth_fit-välimuisti: RID-avaimia %d, osumia %d" % [rid_keys.size(), CF.hits])
 			get_tree().quit()
 		"asut":
 			# Pelaajan asut rinnakkain kodin pihalla: edestä, takaa ja päät lähikuvina (--asu-kohta=etu|taka|paa).
@@ -22484,6 +22517,7 @@ func _maybe_screenshot() -> void:
 				tw += 1
 			for k in ["atk_esite", "atk_todistus"]:
 				tilat.firsts.erase(k)
+			_atk_day = -1
 			# Vaalan työkkäri: ensimmäinen jonotus antaa esitteen (tai viimeistään muutama).
 			for i in 6:
 				_talk_open("tyokkari", null)
