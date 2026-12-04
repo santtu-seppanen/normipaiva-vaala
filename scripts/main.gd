@@ -678,6 +678,7 @@ const TALKERS := {
 	"amis_make": ["Make", Color(0.95, 0.6, 0.5)], "amis_jipe": ["Jipe", Color(0.95, 0.9, 0.6)],
 	"hannumatti": ["Hannu-Matti", Color(0.75, 0.8, 0.95)],  # Vaalan videokerhon nauhojen kopioija Zabukin ovella (#103, rikos/temput.gd)
 	"reiska_laituri": ["Reiska", Color(0.85, 0.75, 0.5)],  # Reiska kuvaamassa laiturihyppyä lavan venelaiturilla (#103)
+	"sepi": ["Salmisen Sepi", Color(0.8, 0.6, 0.45)],  # tynnyrimäen kuvaaja Pikku-Salmisen rinteen alla Neittävällä (#110, rikos/temppu_tynnyri.gd)
 	"hakafani": ["Hakan kannattaja", Color(0.95, 0.4, 0.35)],  # Kajaanin Haka kotiottelussa Liikuntapuistossa lauantaina (#51, rikos/haka.gd)
 	"lomamies": ["Alokas Kemppainen", Color(0.65, 0.8, 0.5)],  # lomamiehet Kajaanin asemalaiturilla perjantaina (#54, rikos/lomamiehet.gd)  # Runoviikon runoilta Eino Leinon patsaalla (#55, rikos/runoviikko.gd)  # Kajaanin asemalaiturilla sunnuntai-iltana (#56, rikos/hyvastit.gd)
 	"kolmio_vaala": ["Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45)],
@@ -14325,7 +14326,7 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"temput", "temput_kajaani", "temput_keinu", "temput_karry", "temput_patsas":
+		"temput", "temput_kajaani", "temput_keinu", "temput_karry", "temput_patsas", "temput_tynnyri":
 			# Paikallinen VHS-kuuluisuus (#103, rikos/temput.gd testi): Vaalassa ehdot (kamera, hattu), mummoslalom,
 			# laiturihyppy, ritarikiihdytys, toistot ja leviäminen; temput_kajaani: Kimmon kopio, torin mummot ja sankkoralli.
 			var saved_tp := FileAccess.get_file_as_bytes(SAVE_PATH)
