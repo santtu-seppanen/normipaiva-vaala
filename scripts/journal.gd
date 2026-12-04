@@ -79,7 +79,7 @@ func _update_keys() -> void:
 
 
 func _process(_d: float) -> void:
-	var open_ok := visible or not get_tree().paused
+	var open_ok := visible or not (get_tree().paused or CamCtl.typing)
 	if visible and Input.is_key_pressed(KEY_ESCAPE):
 		toggle()
 	elif Input.is_action_just_pressed("inventory") and open_ok:

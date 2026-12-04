@@ -65,6 +65,7 @@ var _bubbles := {}
 var _chat_t := 8.0
 var raija: Node3D  # ATK-kouluttaja
 var oppilaat: Array = []
+var _course := -1  # -1 ei asetettu, 0 tyhjä luokka, 1 kurssi käynnissä
 var _cls: Node3D
 
 
@@ -190,6 +191,9 @@ func goto_classroom(into: bool) -> void:
 
 ## Kurssipäivä (main.gd: ma–to 10–15): oppilaat koneilla; muulloin luokka on tyhjä ja Raija valmistelee.
 func set_course(on: bool) -> void:
+	if _course == int(on):
+		return
+	_course = int(on)
 	for o: Node3D in oppilaat:
 		o.visible = on
 		for c in o.find_children("*", "CollisionObject3D", true, false):

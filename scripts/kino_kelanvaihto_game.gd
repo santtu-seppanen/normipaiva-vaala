@@ -94,8 +94,9 @@ func _process(delta: float) -> void:
 	_cue_seen = maxf(0.0, _cue_seen - delta * 3.0)
 	if _done:
 		return
+	# Tulosvaiheessa lopetus ohittaa odotuksen: valmis suoritus ei muutu keskeytykseksi.
 	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
-		_finish(false)
+		_finish(_phase == "loppu")
 		return
 	match _phase:
 		"intro":
@@ -108,6 +109,7 @@ func _process(delta: float) -> void:
 		"kela":
 			_reel_step(delta)
 		"vaihdettu":
+			_delay = -1.0  # humalaviiveen painallus ei saa vuotaa seuraavaan kelaan
 			_t += delta
 			kino.set_screen_time(_t + 20.0)
 			if _leader > 0.0:
