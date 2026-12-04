@@ -93,3 +93,10 @@
   **CC BY-SA 4.0**, kartaview.org) ja Kajaanin kaupungin WMS-ilmakuvat 1974–2021.
 
 - **Hoikankankaan varuskunnan talojen korkeudet, kattomuodot ja puut:** Maanmittauslaitoksen laserkeilausaineisto 2020 (Swissphoto Kajaani, harvennettu, ruutu Q5214D4), CC BY 4.0, Kapsin peili `kartat.kapsi.fi/files/laser/`. Työkalut `tools/kartta/varuskunta_laser.py` ja `varuskunta_puut.py`.
+
+## Hupihatut (`scripts/hatut.gd`)
+
+Mallit on tehty koodilla; esikuvina käyttäjän lähettämät tuotekuvat (kaljakypärä, kalalippis), ei kopioitua aineistoa.
+Kaljakypärän kuosi on yleinen sinivalkoinen vinoruutu ilman vaakunaa. Sankoissa ja laatikossa on kauppojen ja oluen
+nimet (Puuilo, Tokmanni, Karhu) pelkkänä tekstinä järjestelmäfontilla; logoja ei ole käytetty. Nimet ovat omistajiensa
+tavaramerkkejä.
