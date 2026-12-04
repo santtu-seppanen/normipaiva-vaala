@@ -9,6 +9,7 @@ extends "res://scripts/rikos/osa.gd"
 ##    juosten Oulujärveen, Väli viimeisellä 1,2 metrillä; Reiska kuvaa laiturin T-päästä), T3 Ritarikiihdytys
 ##    (Zabukin mopopoikien kiihdytys Pakoputki-Peteä vastaan ilman panosta, Tunturi-Jani kuvaa maalilta).
 ##    T5 Kaljakorikeinu (#110): tasapainoilu kaljakoripinon päällä lavan venelaiturilla, pino kasvaa 3:sta 7 koriin.
+##    T6 Ostoskärryralli (#110, temppu_karry.gd): ostoskärryssä istuen tötsäporttien läpi K-marketin pihalla.
 ## 3. Kuvaaja seisoo paikallaan videokamera silmillä ja kääntyy pelaajan perässä. Joka ruudussa tallennetaan kameran
 ##    asento ja zoom sekä pelaajan (ja vastustajan) paikka ja animaatio; onnistunut otto katsotaan heti VHS-toistona
 ##    getaway.gd:n toista()-funktiolla (nimiruutu "TEMPUT" ja tempun nimi). Fysiikkaa ei ajeta uudelleen.
@@ -25,6 +26,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const MopoRace := preload("res://scripts/mopo_race.gd")
+const Karry := preload("res://scripts/rikos/temppu_karry.gd")
 
 ## id -> nimi, nimiruudun alaotsikko ja tempun oma hattu (Looks.hat alkaa tällä).
 const TEMPUT := {
@@ -33,6 +35,7 @@ const TEMPUT := {
 	"t3": {"nimi": "Ritarikiihdytys", "ala": "R I T A R I K I I H D Y T Y S", "hattu": "ritari12"},
 	"t4": {"nimi": "Torin sankkoralli", "ala": "S A N K K O R A L L I", "hattu": "sankko"},
 	"t5": {"nimi": "Kaljakorikeinu", "ala": "K A L J A K O R I K E I N U", "hattu": "kala"},
+	"t6": {"nimi": "Ostoskärryralli", "ala": "O S T O S K Ä R R Y R A L L I", "hattu": "folio"},
 }
 const HATTU_RIVI := {
 	"t1": "Reiska: \"Sankko päässä mummojen editte! Ne luuli, että ritarit hyökkää.\"",
@@ -40,6 +43,7 @@ const HATTU_RIVI := {
 	"t3": "Tunturi-Jani: \"Ritarikypärä ja visiiri alhaalla. Pete ei kattonu ees sivulle.\"",
 	"t4": "Kimmo: \"Sankko päässä torin poikki. Seinäjoella ne tekee samaa, mutta ei näin kovaa.\"",
 	"t5": "Reiska: \"Kalahattu päässä korien päällä. Ahven katto ylhäältä koko järven.\"",
+	"t6": "Reiska: \"Foliohattu kiilsi kärryssä ku tutka. Kake sano, ettei kassan hälytin ees piipannu.\"",
 }
 const NAUHA_VALI := 0.05
 const LAHTO := 3.0  # lähtölaskenta (s)
@@ -104,6 +108,7 @@ var _ui_c: Control
 var _keys: Control
 var _toisto_roiske := {}  # toiston aikainen roiske: {t, at, tehty}
 var hand_goal := {}  # kuvaajan kämmenten tavoitteet (testin rakomittaus): avain -> [ranne, sormet]
+var _karry: RefCounted  # T6 Ostoskärryralli (temppu_karry.gd)
 
 
 func _init() -> void:
@@ -116,6 +121,13 @@ func _gw() -> Object:
 
 func kuvaamassa() -> bool:
 	return not _otto.is_empty()
+
+
+## T6 Ostoskärryralli omassa tiedostossaan (temppu_karry.gd).
+func _t6() -> RefCounted:
+	if _karry == null:
+		_karry = Karry.new(self)
+	return _karry
 
 
 ## Pelaajalla on temppuasu: oma hupihattu päässä (hatut.gd).
@@ -348,6 +360,7 @@ func tick(e: bool) -> void:
 		_v_rakenna(vl)
 	if _v.has("t1_merkki"):
 		(_v.t1_merkki as Node3D).visible = sovittu == "t1" and not kuvaamassa()
+	_t6().tick_lava(vl)
 	# T2: Reiska odottaa laiturilla, kun laiturihyppy on sovittu (K-marketin Reiska on silloin poissa).
 	var r2: Node3D = _v.get("reiska2")
 	var gr: Node3D = gw.reiska() if gw != null else null
@@ -377,6 +390,7 @@ func tick(e: bool) -> void:
 		game._hint.text = "%s REC: Mummoslalom (Reiska kuvaa)" % Settings.cap("interact")
 		if e and Engine.get_process_frames() != game._talk_end_frame:
 			_aloita("t1")
+	_t6().tick_vihje(wp, riding, e)
 
 
 static func _tasolla(a: Vector3, b: Vector3, r: float) -> bool:
@@ -481,6 +495,8 @@ func _aloita(id: String) -> void:
 			ok = _t4_alku()
 		"t5":
 			ok = _t5_alku()
+		"t6":
+			ok = _t6().alku()
 	if not ok:
 		_otto = {}
 		return
@@ -522,6 +538,8 @@ func _nauhuri() -> void:
 			_t4_tick(t, dt)
 		"t5":
 			_t5_tick(t, dt)
+		"t6":
+			_t6().tick(t, dt)
 	if _otto.is_empty():
 		return
 	var kohde: Vector3 = _otto.get("kohde", Vector3.INF)
@@ -578,6 +596,8 @@ func _siivoa(o: Dictionary, paikalla: bool) -> void:
 			(n as Node).queue_free()
 	if o.id == "t2" or o.id == "t5":
 		_t2_pelaaja_takaisin(paikalla)
+	elif o.id == "t6":
+		_t6().takaisin(o, paikalla)
 	elif paikalla:
 		_kamera_takaisin(o.kaupunki)
 
@@ -664,6 +684,8 @@ func _toisto_tick() -> void:
 	if vl != null and is_instance_valid(vl) and vl.get("mummot") != null:
 		for b: Label3D in vl.mummot._bubbles:
 			b.text = ""
+	if _karry != null:
+		_karry.toisto_tick(float(gw._toisto.t) * float(gw._toisto.k))
 	if _toisto_roiske.is_empty():
 		return
 	var u: float = float(gw._toisto.t) * float(gw._toisto.k)
@@ -1429,6 +1451,8 @@ func _ui_rakenna() -> void:
 			_keys.set_text("")
 		"t5":
 			_keys.set_text("%s Tasapaino: paina kallistusta vastaan" % Settings.pair("left", "right"))
+		"t6":
+			_keys.set_text("%s Nojaa: ohjaa kärry tötsien välistä" % Settings.pair("left", "right"))
 		_:
 			_keys.set_text("%s Pois selästä = keskeytä" % Settings.cap("mount"))
 
@@ -1474,6 +1498,8 @@ func _ui_draw() -> void:
 		var mx := mc.x + clampf(float(_otto.th) / T5_RAJA, -1.0, 1.0) * mw / 2.0
 		ci.draw_rect(Rect2(mx - 4, mc.y - 17, 8, 34), white)
 		ci.draw_rect(Rect2(mx - 4, mc.y - 17, 8, 34), Color(0, 0, 0, 0.8), false, 2.0)
+	if _otto.id == "t6":
+		_t6().ui_draw(ci, s, m)
 	if str(_otto.info) != "" and _otto.id != "t3":
 		ci.draw_string_outline(f, Vector2(m + 20, s.y - m - 70), str(_otto.info), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.6))
 		ci.draw_string(f, Vector2(m + 20, s.y - m - 70), str(_otto.info), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, white)
@@ -1530,6 +1556,7 @@ func options(who: String, o: Array) -> void:
 				o.append(game._opt("temput_t1", "Temppu: Mummoslalom K-marketin pihalla (Reiska kuvaa)", _asu(), syy, sovittu != "t1"))
 				o.append(game._opt("temput_t2", "Temppu: Laiturihyppy lavan venelaiturilta (Reiska kuvaa)", _asu(), syy, sovittu != "t2"))
 				o.append(game._opt("temput_t5", "Temppu: Kaljakorikeinu lavan venelaiturilla (Reiska kuvaa)", _asu(), syy, sovittu != "t5"))
+				o.append(game._opt("temput_t6", "Temppu: Ostoskärryralli K-marketin pihalla (Kake työntää, Reiska kuvaa)", _asu(), syy, sovittu != "t6"))
 		"reiska_laituri":
 			if sovittu == "t5":
 				o.append(game._opt("temput_t5_rec", "REC! Kaljakorikeinu", _asu(), syy, true))
@@ -1573,6 +1600,9 @@ func choose(id: String) -> bool:
 		"temput_t5_rec":
 			game._talk_box.close()
 			_aloita("t5")
+		"temput_t6":
+			game._talk_box.close()
+			_t6().valitse()
 		"temput_t2_peru":
 			sovittu = ""
 			game._talk_box.close()
@@ -1754,7 +1784,7 @@ func _nollaa() -> void:
 	kuullut = {}
 	sovittu = ""
 	for f in ["temput_askel_1", "temput_askel_2", "temput_askel_3", "temput_t4", "temput_rec", "temput_tunnistettu", "temppu_t1",
-			"temppu_t2", "temppu_t3", "temppu_t4", "temppu_t5"]:
+			"temppu_t2", "temppu_t3", "temppu_t4", "temppu_t5", "temppu_t6"]:
 		game.tilat.firsts.erase(f)
 
 
@@ -1855,6 +1885,8 @@ func testi(arg: String) -> void:
 		await _testi_kajaani()
 	elif arg == "keinu":
 		await _testi_keinu()
+	elif arg == "karry":
+		await _t6().testi()
 	else:
 		await _testi_vaala()
 	game.money = raha0
