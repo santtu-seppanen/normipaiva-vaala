@@ -141,6 +141,17 @@ ulottuville = pieleen, onnistunut siirretty ajo), laiturihyppy (jänistys, mahal
 veneeseen), ritarikiihdytys (vastustaja testissä hidas) ja jokaisen toisto (nimiruudun tekstit ilman vuosilukua, pelaajan pää
 ruudulla ja koko, ruutuajat), leviäminen ja maine sekä tallennus. `--scene=temput_kajaani`: torin mummot ennen ja jälkeen
 Kimmon kopion, sankkorallin lukitus, ajo ja toisto, legenda ja maine +2, tallennus. Kuvat `_01_t1_reitti` … `_22_t4c_jalkeen`.
+`--scene=amikset` (`rikos/amikset.gd testi`, #104): Vaalan ammattikoulun piha (talot kartalla, ovi, kyltti, romu Horizon),
+amikset (läpimenotarkistus), korjaus botilla (keskeytys ensimmäisen vaiheen jälkeen ja jatko samasta kohdasta), maalaus
+(säde osuu koriin, tussiviivan kohdalla kuvan piste on punainen ja vieressä pohjamaali, lasi ei maalaudu, kumoa,
+maalaamaton ei kelpaa valmiiksi, viisi näkymää kuvina), tallennus ja lataus (sama kuva), maalattu auto Vaalan
+liikenteessä (yksi Horizon, maalikuva korissa, ajaa vähintään 20 m / 10 s) ja uusintamaalauksen keskeytys.
+`--scene=amikset_kajaani`: sama auto Kajaanin katuverkossa. Erilliset kuvaukset: `tools/testit/aja.sh tscn
+tools/testit/horizon_kuvat.tscn` (malli: mitat 1,68 × 1,41 × 3,96 m, akseliväli 2,52 m, romu konepelti auki ja
+maalikuvan merkit oikeilla pinnoilla) ja `tools/testit/horizon_korjaus_kuvat.tscn` (korjausminipelin vaiheet, virheet
+ja keskeytys). Maalipinta: `horizon_maali.gd` (atlas 781 × 602, heijastus korin pintaan normaalin mukaan: kyljet
+sivulta, katto ja konepelti ylhäältä, keula ja perä päistä; alfa = kiilto).
+
 `--scene=turnajaiset` (Neittävä), `turnajaiset_vaala`, `turnajaiset_kajaani` (`rikos/turnajaiset.gd testi`, #105): vaikeuden
 bottitilasto (400 ottelua per paikka, voittoprosentti laskee), kentän haku, kyltti ja airut, aukiolo, ottelu botilla ja
 pakotetuilla tuloksilla (sankko, vastustajan sankko, ohi, sankko + kilpi), mitat (varsi, kuppi, kilpi), otteen ja läpimenojen

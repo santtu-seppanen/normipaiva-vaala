@@ -94,6 +94,14 @@
 
 - **Hoikankankaan varuskunnan talojen korkeudet, kattomuodot ja puut:** Maanmittauslaitoksen laserkeilausaineisto 2020 (Swissphoto Kajaani, harvennettu, ruutu Q5214D4), CC BY 4.0, Kapsin peili `kartat.kapsi.fi/files/laser/`. Työkalut `tools/kartta/varuskunta_laser.py` ja `varuskunta_puut.py`.
 
+## Talbot Horizon ja amiksen piha (#104)
+
+Auton malli (`vehicles.gd horizon`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
+"1983 Talbot Horizon GLS 1.4 Front" ja "Rear", "Talbot Horizon Lahti" ja "Lahti3" sekä "Talbot Horizon profile
+Chamartin" (luokka Category:Talbot Horizon). Talbot ja Horizon ovat valmistajan nimiä: pelissä ne näkyvät vain auton
+takaluukun teksteinä. Pihan aineisto: Maanmittauslaitoksen maastotietokanta, laserkeilaus 2011 ja 2022, ortokuva 2010
+sekä peruskartta 1980 ja maastokartta 1996 (CC BY 4.0) ja OpenStreetMap (ODbL), ks. `tools/kartta/LUEMINUT.md`.
+
 ## Hupihatut (`scripts/hatut.gd`)
 
 Mallit on tehty koodilla; esikuvina käyttäjän lähettämät tuotekuvat (kaljakypärä, kalalippis), ei kopioitua aineistoa.
