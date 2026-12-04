@@ -133,4 +133,4 @@ säilyy.
 
 ## Huijauskoodit
 
-Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin pihaan seuraavaan aamuun, `rahaa` antaa 20 €, `sota` käynnistää kranaatinheittimen kertausharjoituksen heti (myös mökin sisältä; ei kello-, päivä- eikä humalarajaa; testi `scene sotakoodi`). Selainversiossa saman tekee osoite: `<sivu>/normipaiva-vaala/sota` (myös `/vaala`, `/rahaa`) ohjautuu `404.html`:n kautta osoitteeseen `?koodi=sota`, ja koodi ajetaan, kun pelaaja on ulkona (toimii puhelimella; testi `scene urlkoodi`).
+Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin pihaan seuraavaan aamuun, `rahaa` antaa 20 €, `sota` vie varuskunnan heitinpaikalle ja käynnistää kranaatinheittimen kertausharjoituksen heti (myös mökin sisältä; hahmo jää heitinpaikalle, paluu bussipysäkiltä; ei kello-, päivä- eikä humalarajaa; testi `scene sotakoodi`). Selainversiossa saman tekee osoite: `<sivu>/normipaiva-vaala/sota` (myös `/vaala`, `/rahaa`) ohjautuu `404.html`:n kautta osoitteeseen `?koodi=sota`, ja koodi ajetaan, kun pelaaja on ulkona (toimii puhelimella; testi `scene urlkoodi`).

@@ -2836,6 +2836,7 @@ func _on_korkkilapsy_finished(won: Array, quit: bool) -> void:
 ## kellosta 6 h (kesken lopetus 1 h). Palkka ja maine läpäisystä, rike hylkää (maine −2), Esc ei anna palkintoa.
 const KranaatinheitinGame := preload("res://scripts/kranaatinheitin_game.gd")
 var _krh_day := -1
+var _varuskunta_kajaanista := true  # varuskunnassa taksilla Kajaanista (paluu Kajaaniin); false = huijauskoodilla ulkoa (paluu lähtöpaikkaan)
 var _krh_game: CanvasLayer
 
 
@@ -2897,7 +2898,7 @@ func _on_kranaatinheitin_finished(r: Dictionary) -> void:
 		if r.get("pass", false):
 			tilat.first("kranaatinheitin_" + String(r.get("role", "")), 0.3)
 			tilat.add("moraali", 0.2)
-		msg = "Kertausharjoitus (%s): %s. Reserviläispalkka %s €, maine +%d. Varusteet palautettu, olet taas portilla." % [
+		msg = "Kertausharjoitus (%s): %s. Reserviläispalkka %s €, maine +%d. Varusteet palautettu, olet taas heitinpaikalla." % [
 			"heittimenjohtaja" if r.get("role", "") == "johtaja" else "suuntaaja", g, _eur(pay), int(fame)]
 	_save_game()
 	_show_message(msg, 6.0)
@@ -4390,6 +4391,14 @@ func _enter_varuskunta() -> void:
 	kajaani.visible = false
 	kajaani.process_mode = Node.PROCESS_MODE_DISABLED
 	_advance_clock(VARUSKUNTA_MIN)
+	_varuskunta_kajaanista = true
+	_open_varuskunta()
+	_show_message("Hoikankangas, Kainuun prikaatin pääportti. Prikaatinkentän laidalla on heitinpaikka: kertausharjoitus arkisin 8–16.", 5.0)
+
+
+## Varuskunnan retkikartta auki (taksilta, huijauskoodista tai yön jälkeen). at: "portti" (pysäkki), "heitin" (heitinpaikan
+## ovi, `sota`-koodi) tai "teltta" (teltan edessä, herätys).
+func _open_varuskunta(at := "portti") -> void:
 	_retki_close()
 	_retki_id = "varuskunta"
 	state = "in_retki"
@@ -4401,7 +4410,55 @@ func _enter_varuskunta() -> void:
 	retki_int.acted.connect(_on_retki_acted)
 	tilat.first("varuskunta", 0.4)
 	retki_int.enter()
-	_show_message("Hoikankangas, Kainuun prikaatin pääportti. Prikaatinkentän laidalla on heitinpaikka: kertausharjoitus arkisin 8–16.", 5.0)
+	var w: CharacterBody3D = retki_int.walker
+	if at == "heitin":
+		var sp: Vector3 = retki_int.spots.kranaatinheitin[0]
+		var hd: Vector3 = (retki_int.heitin - sp).normalized()  # katse heittimeen
+		w.position = sp + Vector3(0, 0.4, 0)
+		w.rotation.y = atan2(-hd.x, -hd.z)
+	elif at == "teltta":
+		var td: Array = retki_int.teltta_door()
+		w.position = td[0]
+		w.rotation.y = td[1]
+	w.velocity = Vector3.ZERO
+	retki_int.block_interact()
+
+
+## Kertausharjoituksen huijauskoodi (`sota`): ulkoa suoraan varuskunnan heitinpaikalle ilman taksia. Paluu bussipysäkiltä
+## samaan paikkaan kuin muissa retkissä (_retki_return).
+func _varuskunta_kertaus_koodilla() -> void:
+	_varuskunta_kajaanista = false
+	_retki_id = "varuskunta"
+	_retki_hop = VARUSKUNTA_MIN
+	_retki_vaala = _in_vaala
+	_act_begin("cutscene")
+	_retki_from = walker_out.global_position
+	_open_varuskunta("heitin")
+	_start_kranaatinheitin(true)
+
+
+## Yö varuskunnassa: telttaan nukutaan (E klo 21 jälkeen) tai siihen sammutaan; seuraava aamu alkaa teltan edestä, ei mökiltä.
+func _varuskunta_night(intro: String, passed_out: bool) -> void:
+	_retki_close()
+	state = "cutscene"
+	player.controls_enabled = false
+	_hud.visible = false
+	if _varuskunta_kajaanista:
+		_mopo_end_quiet()  # Kajaanin matkalta: Vaalan tila (mopo asemalla) nollaan
+	_santtu_home()
+	mokki.ensure_built()
+	var porch: Vector3 = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
+	_new_day(porch, false, intro, "varuskunta")
+	if passed_out:
+		clock_min = PASS_OUT_WAKE
+		for k in ["vireys", "keskittyminen"]:
+			tilat.add(k, -0.4)
+	if not _varuskunta_kajaanista:  # paluu uuden päivän lähtöpaikkaan eli mökille (vanha paikka voi olla Vaalassa mopon luona)
+		_retki_vaala = false
+		_retki_from = walker_out.global_position
+	walker_out.controls_enabled = false  # _new_day laittoi mökin kävelijän ohjattavaksi: ohjataan varuskunnan kävelijää
+	_open_varuskunta("teltta")
+	_save_game()
 
 
 func _varuskunta_acted(kind: String) -> void:
@@ -4411,6 +4468,12 @@ func _varuskunta_acted(kind: String) -> void:
 				call("_start_kranaatinheitin")
 			else:
 				_show_message("Heitinharjoitus: kertausharjoitus alkaa pian (minipeli tulossa).", 3.0)
+		"teltta":
+			if _awake_min() < EVENING_AT - DAY_START - 60.0:
+				_show_message("Ei väsytä vielä. Teltassa yövytään vasta illalla (klo 21 jälkeen).", 3.0)
+			else:
+				_varuskunta_night("Nukuit yön varuskunnan telttaleirissä, makuupussissa heitinpaikan vieressä.\n", false)
+				return
 		"vartija":
 			_show_message("Vartiomies: \"Kertaamaan? Heitinpaikka on prikaatinkentän laidalla, siitä suoraan. Kasarmeille ei ole asiaa.\"", 4.5)
 		"sotilaskoti":
@@ -6397,7 +6460,14 @@ func _cheat_sota() -> void:
 		_inventory.toggle()
 	if cutscene.busy or _talk_box.is_open() or not state in ["ulkona", "in_mokki"]:
 		return  # mökin sisällä (in_mokki) koodi toimii myös; muut sisätilat ohitetaan
-	_start_kranaatinheitin(true)
+	if _krh_game != null:
+		return
+	if state == "in_mokki":
+		mokki_int.leave()
+		state = _mokki_prev
+		if state != "ulkona":
+			state = "ulkona"
+	_varuskunta_kertaus_koodilla()
 
 
 func _cheat_vaala() -> void:
@@ -6501,7 +6571,7 @@ func _on_retki_exited() -> void:
 	Sfx.play("door_close", -3.0)
 	state = "cutscene"
 	_hud.visible = false
-	if _retki_id == "varuskunta":
+	if _retki_id == "varuskunta" and _varuskunta_kajaanista:
 		cutscene.taxi_ride("KAJAANIIN", "Taksi vie takaisin Kajaanin asemalle. Paluu oli jo maksettu.", Cutscene.TAXI_HOME_LINES, _varuskunta_return)
 		return
 	cutscene.taxi_ride("TAKAISIN", "Taksi vie takaisin lähtöpaikkaan. Paluu oli jo maksettu.", Cutscene.TAXI_HOME_LINES, _retki_return)
@@ -13022,6 +13092,12 @@ func _new_day(spawn: Vector3, lost: bool, intro := "", where := "") -> void:
 		_note.show_note([MORNING_HEAD.valjus.pick_random()], "– Hotelli Valjus", 8.0)
 		_flush_morning_info(intro)
 		return
+	if where == "varuskunta":
+		hommat.stop()  # Santtu odottaa mökillä: eilisen hommat pois, mökin yöt säilyvät
+		_hommat_prepare()
+		_note.show_note([MORNING_HEAD.varuskunta.pick_random()], "– Reservin vänrikki", 8.0)
+		_flush_morning_info(intro)
+		return
 	if where == "gasthaus":
 		hommat.stop()  # eilisen hommat pois; mökin yöt (nights) säilyvät
 		_hommat_prepare()
@@ -13040,6 +13116,7 @@ func _new_day(spawn: Vector3, lost: bool, intro := "", where := "") -> void:
 const MORNING_HEAD := {
 	"mokki": ["Huomenta! Kahvit on keitetty.", "Huomenta mökille!", "Aamu! Sauna lämpiää illalla."],
 	"gasthaus": ["Hyvää huomenta! Aamukahvi kuuluu hintaan.", "Huomenta Vaalasta! Kiitos yöpymisestä."],
+	"varuskunta": ["Herätys! Kahvi on kenttäkeittiöllä.", "Huomenta Hoikankankaalta! Teltta kasataan ennen aamupalaa."],
 	"valjus": ["Huomenta! Aamiainen on katettu alakerrassa. Avain jätetään tiskille.", "Hyvää huomenta Kajaanista! Kiitos yöpymisestä Valjuksessa."],
 }
 
@@ -13925,6 +14002,10 @@ func _pass_out() -> void:
 			spawn = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
 			intro = "Sammuit Kapteenin Kulman nurkkapöytään. Baarimikko soitti taksin, ja Santtu maksoi sen.\n"
 		"in_retki":
+			if _retki_id == "varuskunta":  # varuskunnassa sammutaan telttaan, aamu alkaa sieltä
+				_varuskunta_night("Sammuit heitinpaikan viereen. Vänrikki raahasi sut telttaan makuupussiin.\n"
+					+ ("Krapula jyskyttää ohimoilla.\n" if drunk else "Selkä on jumissa ja silmät rähmällä.\n"), true)
+				return
 			_retki_close()
 			if _retki_id == "varuskunta":  # Kajaanista tultu: Kajaani piiloon ja Vaalan tila (mopo asemalla) nollaan
 				kajaani.visible = false
@@ -19991,6 +20072,82 @@ func _maybe_screenshot() -> void:
 			print("KOODI url: tila %s, peli käynnissä %s, koodi jäljellä '%s'" % [state, _krh_game != null, _url_cheat])
 			if state != "minigame" or _krh_game == null or _url_cheat != "":
 				print("TESTI VIKA url-koodi ei käynnistänyt kertausharjoitusta (tila %s)" % state)
+			get_tree().quit()
+		"heitinyo":
+			# `sota`-koodi vie heitinpaikalle; minipelistä poistuttaessa hahmo pysyy siinä; yö (sammuminen ja E) vietetään
+			# teltassa ja aamu alkaa teltan edestä; bussipysäkiltä paluu lähtöpaikkaan.
+			var th := 0
+			while (cutscene.busy or state != "ulkona") and th < 600:
+				await get_tree().process_frame
+				th += 1
+			var home := walker_out.global_position
+			_krh_day = day
+			_url_cheat = CHEAT_SOTA
+			for i in 30:
+				await get_tree().process_frame
+			var rw: CharacterBody3D = retki_int.walker
+			var sp: Vector3 = retki_int.spots.kranaatinheitin[0]
+			var d_before := Vector2(rw.position.x - sp.x, rw.position.z - sp.z).length()
+			print("HY koodi: tila %s, etäisyys heitinpaikan kohteesta %.2f m" % [state, d_before])
+			if state != "minigame" or _krh_game == null or d_before > 1.5:
+				print("TESTI VIKA sota-koodi ei vienyt heitinpaikalle (tila %s, %.1f m)" % [state, d_before])
+			var p0 := rw.position
+			_krh_game.queue_free()
+			_on_kranaatinheitin_finished({"quit": true})
+			for i in 20:
+				await get_tree().process_frame
+			var moved := rw.position.distance_to(p0)
+			print("HY poistuttaessa: tila %s, hahmo siirtyi %.3f m, ohjaus %s" % [state, moved, rw.controls_enabled])
+			if state != "in_retki" or moved > 0.05 or not rw.controls_enabled:
+				print("TESTI VIKA hahmo ei jäänyt heittimen luo minipelin jälkeen")
+			# Teltta
+			var tt: Array = retki_int.teltta_door()
+			print("HY teltta: %.1f m heitinpaikasta, ovi %s" % [retki_int.teltta.distance_to(retki_int.heitin), retki_int.spots.teltta[1]])
+			var day0 := day
+			clock_min = 12.0 * 60.0
+			_on_retki_acted("teltta")
+			if day != day0:
+				print("TESTI VIKA teltassa nukuttiin päivällä")
+			clock_min = 22.5 * 60.0
+			_on_retki_acted("teltta")
+			for i in 60:
+				await get_tree().process_frame
+			var rw2: CharacterBody3D = retki_int.walker
+			var dt := Vector2(rw2.position.x - tt[0].x, rw2.position.z - tt[0].z).length()
+			print("HY yö E: päivä %d -> %d, tila %s, etäisyys teltan ovesta %.2f m, kello %.0f" % [day0, day, state, dt, clock_min])
+			if day != day0 + 1 or state != "in_retki" or dt > 0.5:
+				print("TESTI VIKA yö teltassa (päivä %d -> %d, tila %s, %.2f m)" % [day0, day, state, dt])
+			# Sammuminen varuskunnassa
+			var day1 := day
+			clock_min = 3.0 * 60.0
+			_humala_peak = 0.0
+			_night_coffee = 0
+			_pass_out()
+			for i in 60:
+				await get_tree().process_frame
+			var rw3: CharacterBody3D = retki_int.walker
+			var dt3 := Vector2(rw3.position.x - tt[0].x, rw3.position.z - tt[0].z).length()
+			print("HY sammuminen: päivä %d -> %d, tila %s, etäisyys teltan ovesta %.2f m, kello %.0f" % [day1, day, state, dt3, clock_min])
+			if day != day1 + 1 or state != "in_retki" or dt3 > 0.5:
+				print("TESTI VIKA sammuminen varuskunnassa (päivä %d -> %d, tila %s)" % [day1, day, state])
+			# Kuva teltasta aamulla: katse telttaan päin
+			rw3.rotation.y += PI
+			rw3.activate_camera()
+			for i in 20:
+				await get_tree().process_frame
+			if DisplayServer.get_name() != "headless":
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path)
+			# Paluu bussilla lähtöpaikkaan
+			rw3.position = retki_int.spots.bussi[0] + Vector3(0, 0.4, 0)
+			_on_retki_exited()
+			var tb := 0
+			while (cutscene.busy or state != "ulkona") and tb < 60 * 60:
+				await get_tree().process_frame
+				tb += 1
+			print("HY paluu: tila %s, etäisyys %.1f m (lähtö %s)" % [state, walker_out.global_position.distance_to(_retki_from), _retki_from])
+			if state != "ulkona":
+				print("TESTI VIKA paluu varuskunnasta (tila %s)" % state)
 			get_tree().quit()
 		"karttaveto":
 			# Paperikartta kosketuksella: veto vierittää (ei aseta kohdetta), napautus asettaa kohteen;
