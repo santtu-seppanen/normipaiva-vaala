@@ -97,7 +97,8 @@ func _paikalla(kaupunki: String) -> bool:
 	if kaupunki == "kajaani":
 		return game.state == "in_kajaani"
 	var mt: Node = game.mopo_trip
-	return game.state == "ulkona" and game._in_vaala and mt != null and mt.active and mt.alue == "vaala"
+	# "neittava": temput.gd:n tynnyrimäki kuvataan Neittävän kartalla (mopomatka on silloinkin käynnissä).
+	return game.state == "ulkona" and game._in_vaala and mt != null and mt.active and mt.alue == ("neittava" if kaupunki == "neittava" else "vaala")
 
 
 ## Valmis otto katsotaan heti videona (tankokameran kuva VHS-ilmeellä).

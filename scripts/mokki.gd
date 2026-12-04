@@ -374,6 +374,10 @@ const BEACH_LAKE := "Taka-Salminen"
 ## Nuojuankoskentie Ranta-Rosvon kohdalla on patsaasta länteen (karttakehys); patsas katsoo Pikku-Salmiselle
 ## (rosvo_face), tämä on varasuunta.
 const ROSVO_FACE_MAP := Vector2(-1.0, 0.0)
+## Tynnyrimäki (#110, rikos/temppu_tynnyri.gd): vierityslinja Nuojuankoskentien ja Pikku-Salmisen välisessä rinteessä
+## (karttakehys): [harjan piste, suunta alas (yksikkövektori), linjan pituus järveen asti (m), raivauksen puolileveys (m)].
+## MML:n 2 m korkeusmallissa (kartta.json dem_far) harjalta Etu-Salmisentielle on n. 7 m pudotusta 25 m:n matkalla.
+const TYNNYRIMAKI := [Vector2(-344.2, -1053.8), Vector2(0.70711, -0.70711), 50.0, 4.5]
 var laavu_fire := Vector3.ZERO   # laavun nuotio (paikallinen, maan tasolla)
 var barrel_door := Vector3.ZERO  # tynnyrisaunan oven edusta
 var north_dock := Vector3.ZERO   # Keskimmäisen laiturin pää kannen tasolla
@@ -1767,6 +1771,11 @@ func _forest_clear() -> Dictionary:
 	# Pistotiet (Ranta-Rosvo, uimaranta, laavu): Vaalan pohjoistiet kulkevat mökin metsän läpi.
 	for nr in shared.north_roads:
 		along.call(Array(nr.pts), float(nr.half) + 5.0)  # ruutu raivataan kulmapisteen etäisyydellä (5 m ruutu): reuna-alan puut mukaan
+	# Tynnyrimäen vierityslinja (TYNNYRIMAKI): hakattu kaista rinteessä harjalta järveen.
+	var tm0: Vector2 = TYNNYRIMAKI[0]
+	var tm_n := int(float(TYNNYRIMAKI[2]) / 2.5) + 3
+	for k in tm_n:
+		clear_at.call(tm0 + (TYNNYRIMAKI[1] as Vector2) * (k - 2) * 2.5, float(TYNNYRIMAKI[3]) + 4.0)
 	# Pistoteiden päiden pihat ja rantaruudut (north_areas, karttakehys): puuton alue.
 	for poly in shared.north_areas:
 		var pp: PackedVector2Array = poly

@@ -1899,11 +1899,31 @@ func _build_water() -> void:
 func _build_far() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Tynnyrimäki (mokki.gd TYNNYRIMAKI): karkea kaukomaasto nousi koverassa rinteessä tarkan maaston läpi (jopa 0,5 m),
+	# joten sen kärjet painetaan linjan ympäriltä tarkan maaston alle.
+	var paina := {}
+	if alue == "neittava":
+		var tm: Array = load(MOKKI_PATH).TYNNYRIMAKI
+		var ta: Vector2 = tm[0]
+		var tb: Vector2 = ta + (tm[1] as Vector2) * float(tm[2])
+		for j in _fnz:
+			for i in _fnx:
+				var fp := Vector2(_fx0 + i * _fcell, _fz0 + j * _fcell)
+				if Geometry2D.get_closest_point_to_segment(fp, ta, tb).distance_to(fp) > 2.0 * _fcell + 12.0:
+					continue
+				# Vain kärjet, joiden ympäristö on kokonaan tarkan maaston alla (muuten reunaan jäisi porras).
+				var sisalla := true
+				for dc: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1)]:
+					if code_at(fp.x + dc.x * _fcell, fp.y + dc.y * _fcell) == OUTSIDE:
+						sisalla = false
+				if sisalla:
+					paina[j * _fnx + i] = true
 	for j in _fnz - 1:
 		for i in _fnx - 1:
 			var q := j * _fnx + i
 			var v := func(di: int, dj: int) -> Vector3:
-				return Vector3(_fx0 + (i + di) * _fcell, _far[q + dj * _fnx + di], _fz0 + (j + dj) * _fcell)
+				var qi := q + dj * _fnx + di
+				return Vector3(_fx0 + (i + di) * _fcell, _far[qi] - (3.0 if paina.has(qi) else 0.0), _fz0 + (j + dj) * _fcell)
 			for corner in [v.call(0, 0), v.call(1, 0), v.call(0, 1), v.call(1, 0), v.call(1, 1), v.call(0, 1)]:
 				st.add_vertex(corner)
 	st.generate_normals()
