@@ -249,15 +249,20 @@ func _build_room() -> void:
 						B.mesh(self, B.boxm(Vector3(0.58, 0.006, 0.58)), Vector3(-HALF.x + 0.3 + ix * 0.6, 0.003, -HALF.y + 0.3 + iz * 0.6), floor_col.darkened(0.18))
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 2000
-			for k in 9:
-				var puddle := B.mesh(self, B.cyl(rng.randf_range(0.2, 0.5), rng.randf_range(0.2, 0.5), 0.01, 14),
-					Vector3(rng.randf_range(-6.0, 6.0), 0.01, rng.randf_range(-2.0, 3.5)), Color(0.2, 0.17, 0.1))
-				var pm := StandardMaterial3D.new()
-				pm.albedo_color = Color(0.25, 0.2, 0.1, 0.7)
-				pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				pm.roughness = 0.05
-				pm.metallic_specular = 1.0
-				puddle.material_override = pm
+			# Lätäköt: muutama päällekkäinen soikio märkää, tummaa mattoa ja himmeä kiilto (ei peiliä: katoton
+			# huone heijastaisi taivaan harmaana läiskänä).
+			var wet := StandardMaterial3D.new()
+			wet.albedo_color = Color(floor_col.darkened(0.55), 0.8)
+			wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			wet.roughness = 0.35
+			wet.metallic_specular = 0.35
+			for k in 7:
+				var c := Vector3(rng.randf_range(-6.0, 6.0), 0.008, rng.randf_range(-2.0, 3.5))
+				for j in 3:
+					var blob := B.mesh(self, B.cyl(0.5, 0.5, 0.004, 18), c + Vector3(rng.randf_range(-0.25, 0.25), j * 0.0005, rng.randf_range(-0.2, 0.2)), Color.WHITE)
+					blob.scale = Vector3(rng.randf_range(0.25, 0.6), 1.0, rng.randf_range(0.15, 0.4))
+					blob.rotation.y = rng.randf() * PI
+					blob.material_override = wet
 		"kympin_paikka":  # lankkulattia
 			for i in int(HALF.y * 2.0 / 0.3):
 				B.mesh(self, B.boxm(Vector3(HALF.x * 2.0, 0.006, 0.02)), Vector3(0, 0.003, -HALF.y + 0.3 * i + 0.15), floor_col.darkened(0.35))

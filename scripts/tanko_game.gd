@@ -84,7 +84,7 @@ func _frame_cam() -> void:
 	var look := Vector3.UP * pole_h * 0.5
 	var d := 1.5
 	while d < 8.0:
-		var pos := _f() * d + _r() * d * 0.25 + Vector3.UP * (pole_h * 0.45)
+		var pos := _f() * d + _r() * d * 0.25 + Vector3.UP * (pole_h * 0.62)  # yleisön päiden yli
 		_cam.look_at_from_position(to_global(pos), to_global(look))
 		var top := _cam.unproject_position(to_global(Vector3.UP * pole_h)).y / vp.y
 		var bot := _cam.unproject_position(to_global(Vector3.ZERO)).y / vp.y
@@ -138,6 +138,17 @@ func _place(h: float) -> void:
 	else:
 		_me.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", inv * (_me.position + radial * 0.05 + Vector3.UP * (h + 0.9) + _side(-1.0) * 0.35),
 			inv * (_me.position + Vector3.UP * (h + 1.0) + _side(-1.0) * 0.8))
+	# Ilmassa jalat saksiotteeseen tangon ympäri: oikea jalkaterä tangon oikealla puolella ylempänä, vasen vasemmalla
+	# alempana (tanko jää sääriä vasten niiden väliin), polvet ulos ja eteen. Lavalla jalat animaation mukaan.
+	if hands == 2 and h > 0.2:
+		for sd: float in [1.0, -1.0]:
+			var lr := "_r" if sd > 0.0 else "_l"
+			var foot := Vector3.UP * (h + (0.42 if sd > 0.0 else 0.22)) + _side(sd) * (POLE_R + 0.06) + radial * 0.04
+			var knee := foot + radial * 0.45 + _side(sd) * 0.3 + Vector3.UP * 0.25
+			_me.set_ik("leg" + lr, "thigh" + lr, "calf" + lr, "foot" + lr, inv * foot, inv * knee)
+	else:
+		_me._ik.erase("leg_r")
+		_me._ik.erase("leg_l")
 
 
 ## Hahmon oikea (+1) tai vasen (-1) sivu pelin avaruudessa.
