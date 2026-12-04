@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="fi"><head><meta charset="utf-8"><title>Normipäivä</title>
+<script>
+// GitHub Pages palauttaa tuntemattomille poluille tämän sivun. /<repo>/<koodi> -> /<repo>/?koodi=<koodi>
+var p = location.pathname.split('/').filter(Boolean);
+var base = '/' + (p[0] || '') + '/';
+var code = (p[1] || '').toLowerCase();
+location.replace(base + (/^[a-z]+$/.test(code) ? '?koodi=' + code : ''));
+</script></head>
+<body><p>Siirrytään peliin… <a href="./">Normipäivä</a></p></body></html>
