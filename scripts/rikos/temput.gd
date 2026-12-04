@@ -32,6 +32,7 @@ const HintBar := preload("res://scripts/hint_bar.gd")
 const MopoRace := preload("res://scripts/mopo_race.gd")
 const Karry := preload("res://scripts/rikos/temppu_karry.gd")
 const TemppuPatsas := preload("res://scripts/rikos/temppu_patsas.gd")
+const TemppuTynnyri := preload("res://scripts/rikos/temppu_tynnyri.gd")
 const TemppuKeulinta := preload("res://scripts/rikos/temppu_keulinta.gd")
 
 ## id -> nimi, nimiruudun alaotsikko ja tempun oma hattu (Looks.hat alkaa tällä).
@@ -43,6 +44,7 @@ const TEMPUT := {
 	"t5": {"nimi": "Kaljakorikeinu", "ala": "K A L J A K O R I K E I N U", "hattu": "kala"},
 	"t6": {"nimi": "Ostoskärryralli", "ala": "O S T O S K Ä R R Y R A L L I", "hattu": "folio"},
 	"t8": {"nimi": "Patsaan hatutus", "ala": "P A T S A A N   H A T U T U S", "hattu": "rambo"},
+	"t7": {"nimi": "Tynnyrissä alas mäkeä", "ala": "T Y N N Y R I M Ä K I", "hattu": "kaljakypara"},
 	"t9": {"nimi": "Mopon keulinta", "ala": "M O P O N   K E U L I N T A", "hattu": "sarvet"},
 }
 const HATTU_RIVI := {
@@ -53,6 +55,7 @@ const HATTU_RIVI := {
 	"t5": "Reiska: \"Kalahattu päässä korien päällä. Ahven katto ylhäältä koko järven.\"",
 	"t6": "Reiska: \"Foliohattu kiilsi kärryssä ku tutka. Kake sano, ettei kassan hälytin ees piipannu.\"",
 	"t8": "Kimmo: \"Rambo-peruukki päässä ja konstaapeli selän takana. Ensimmäinen veri, osa Kajaani.\"",
+	"t7": "Sepi: \"Kaljakypärä pysy päässä koko mäen. Tölkit kolisi tynnyrin reunaan ku lehmänkello.\"",
 	"t9": "Tunturi-Jani: \"Pappa-Tunturin sarvet päässä ja oikeat sarvet käsissä. Keula nousi ku hirvellä.\"",
 }
 const NAUHA_VALI := 0.05
@@ -121,11 +124,15 @@ var _keys: Control
 var _toisto_roiske := {}  # toiston aikainen roiske: {t, at, tehty}
 var hand_goal := {}  # kuvaajan kämmenten tavoitteet (testin rakomittaus): avain -> [ranne, sormet]
 var _karry: RefCounted  # T6 Ostoskärryralli (temppu_karry.gd)
+var _t7: RefCounted  # T7 Tynnyrissä alas mäkeä (temppu_tynnyri.gd, Neittävä)
 var _keulinta: RefCounted  # T9 Mopon keulinta (temppu_keulinta.gd)
 
 
 func _init() -> void:
 	talkers = ["hannumatti", "reiska_laituri"]
+	talkers.append("sepi")
+	_t7 = TemppuTynnyri.new()
+	_t7.t = self
 
 
 func _gw() -> Object:
@@ -374,6 +381,9 @@ func _totsat(root: Node3D, p: Vector3, x: Vector3) -> Node3D:
 func tick(e: bool) -> void:
 	var gw: Object = _gw()
 	var mt: Node = game.mopo_trip
+	if mt != null and mt.active and mt.alue == "neittava":
+		_t7.tick(e)  # Neittävän kartta: tynnyrimäki (Vaalan solmuja ei kosketa)
+		return
 	if mt == null or not mt.active or mt.vaala == null or not mt.vaala.built or mt.alue != "vaala":
 		return
 	var vl: Node3D = mt.vaala
@@ -526,6 +536,8 @@ func _aloita(id: String) -> void:
 			ok = _t6().alku()
 		"t8":
 			ok = _t8().alku()
+		"t7":
+			ok = _t7.alku()
 		"t9":
 			ok = _t9().alku()
 	if not ok:
@@ -573,6 +585,8 @@ func _nauhuri() -> void:
 			_t6().tick(t, dt)
 		"t8":
 			_t8().tick(t, dt)
+		"t7":
+			_t7.otto_tick(t, dt)
 		"t9":
 			_t9().tick(t, dt)
 	if _otto.is_empty():
@@ -633,6 +647,8 @@ func _siivoa(o: Dictionary, paikalla: bool) -> void:
 		_t2_pelaaja_takaisin(paikalla)
 	elif o.id == "t6":
 		_t6().takaisin(o, paikalla)
+	elif o.id == "t7":
+		_t7.pelaaja_takaisin(paikalla)
 	elif o.id == "t9":
 		_t9().takaisin(o, paikalla)
 	elif paikalla:
@@ -688,7 +704,7 @@ func _valmis() -> void:
 		kasetti_vaala = true
 		if askel == 0:
 			_askel(1)
-			t += " Maine +1.\n" + REISKA_ASKEL1
+			t += " Maine +1.\n" + (str(_t7.ASKEL1) if id == "t7" else REISKA_ASKEL1)
 	if _oma_hattu(id):
 		t += "\n" + str(HATTU_RIVI[id])
 	if eka:
@@ -731,6 +747,7 @@ func _toisto_tick() -> void:
 		_karry.toisto_tick(float(gw._toisto.t) * float(gw._toisto.k))
 	if _patsas != null:
 		_patsas.toisto_tick(float(gw._toisto.t) * float(gw._toisto.k))
+	_t7.toisto_tick()
 	if _toisto_roiske.is_empty():
 		return
 	var u: float = float(gw._toisto.t) * float(gw._toisto.k)
@@ -1500,6 +1517,8 @@ func _ui_rakenna() -> void:
 			_keys.set_text("%s Nojaa: ohjaa kärry tötsien välistä" % Settings.pair("left", "right"))
 		"t8":
 			_keys.set_text(_t8().nappaimet())
+		"t7":
+			_keys.set_text("%s Ohjaa kantojen ja kivien ohi   %s Jarruta seipäiden väliin ja pidä pohjassa" % [Settings.pair("left", "right"), Settings.cap("jump")])
 		"t9":
 			_keys.set_text(_t9().nappaimet())
 		_:
@@ -1551,6 +1570,8 @@ func _ui_draw() -> void:
 		_t6().ui_draw(ci, s, m)
 	if _otto.id == "t8":
 		_t8().ui_draw(ci, s, m)
+	if _otto.id == "t7":
+		_t7.ui_draw(ci, s, m)
 	if _otto.id == "t9":
 		_t9().ui_draw(ci, s, m)
 	if str(_otto.info) != "" and _otto.id != "t3":
@@ -1570,6 +1591,8 @@ func hello(who: String) -> String:
 				if r != null:
 					r.play("Idle_Talking", 0.3)
 				return REISKA_VIHJE
+		"sepi":
+			return _t7.hello()
 		"reiska_laituri":
 			(_v.reiska2 as Node3D).play("Idle_Talking", 0.3)
 			if sovittu == "t5":
@@ -1622,6 +1645,8 @@ func options(who: String, o: Array) -> void:
 			else:
 				o.append(game._opt("temput_t2_rec", "REC! Laiturihyppy", _asu(), syy, true))
 			o.append(game._opt("temput_t2_peru", "Ei sittenkään (Reiska palaa K-marketille)"))
+		"sepi":
+			_t7.options(o)
 		"mopopojat":
 			if gw.kamera:
 				o.append(game._opt("temput_t3", "Temppu: Ritarikiihdytys Pakoputki-Peteä vastaan (Tunturi-Jani kuvaa, ei panosta)", _asu(), syy, true))
@@ -1665,6 +1690,9 @@ func choose(id: String) -> bool:
 		"temput_t6":
 			game._talk_box.close()
 			_t6().valitse()
+		"temput_t7_rec":
+			game._talk_box.close()
+			_aloita("t7")
 		"temput_t2_peru":
 			sovittu = ""
 			game._talk_box.close()
@@ -1856,7 +1884,7 @@ func _nollaa() -> void:
 	kuullut = {}
 	sovittu = ""
 	for f in ["temput_askel_1", "temput_askel_2", "temput_askel_3", "temput_t4", "temput_rec", "temput_tunnistettu", "temppu_t1",
-			"temppu_t2", "temppu_t3", "temppu_t4", "temppu_t5", "temppu_t6", "temppu_t8", "temput_askel_4", "temppu_t9"]:
+			"temppu_t2", "temppu_t3", "temppu_t4", "temppu_t5", "temppu_t6", "temppu_t8", "temput_askel_4", "temppu_t7", "temppu_t9"]:
 		game.tilat.firsts.erase(f)
 
 
@@ -1961,6 +1989,8 @@ func testi(arg: String) -> void:
 		await _t6().testi()
 	elif arg == "patsas":
 		await _t8().testi()
+	elif arg == "tynnyri":
+		await _t7.testi()
 	elif arg == "keulinta":
 		await _t9().testi()
 	else:

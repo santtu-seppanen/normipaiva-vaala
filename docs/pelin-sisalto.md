@@ -157,6 +157,13 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
     Yli 70° mopo nousee pystyyn, kuski putoaa satulasta taakse selälleen ja mopo kaatuu kyljelleen; keula 3 s maassa tai
     matkan loppuminen kesken = pieleen (uusi yritys heti tötsiltä).
     Onnistuneesta otosta Temppukasetti (Kajaani) reppuun.
+  - **Tynnyrissä alas mäkeä** (#110, Neittävä, kaljakypärä; `rikos/temppu_tynnyri.gd`): Nuojuankoskentien ja Pikku-Salmisen
+    välinen rinne (harjalta maaliin n. 6,6 m pudotusta 23 m:n matkalla, MML:n korkeusmalli; kaista on hakattu
+    puuttomaksi ja maali merkitty sahanpuruviivoin ja nauhaseipäin). Salmisen Sepi (keksitty hahmo) seisoo maalin alapuolella ja kuvaa pelaajan kameralla; puhe "REC!". Pelaaja makaa
+    selällään ukin tervatynnyrissä (pää ja hattu suusta, sääret toisesta päästä) ja tynnyri vierii alas: vasen/oikea ohjaa
+    kantojen ja kivien ohi, Väli jarruttaa kantapäillä (kengänpohjat kestävät 2,2 s). Rinne jatkuu maalissa, joten jarru
+    pidetään pohjassa, kunnes tynnyri on paikallaan seipäiden välissä = purkissa; osuma esteeseen, linjalta metsään, pysähdys vasta rantapenkkaan tai vieriminen Pikku-Salmiseen = pieleen (uusi
+    yritys heti). Toimii mopomatkalla Neittävän kartalla, kun Vaalan kartta on rakentunut taustalla.
   - **Ritarikiihdytys** (Zabukin mopopojat, 12-päkin ritarikypärä): kiihdytys Pakoputki-Peteä vastaan ilman panosta ja
     mainetta; voitto tai tasapeli riittää. Tunturi-Jani kuvaa maaliviivan pientareelta.
   - Onnistunut otto katsotaan heti VHS-toistona getawayn tavoin (`getaway.gd toista`): nimiruutu "NORMIPÄIVÄ ESITTÄÄ / TEMPUT"
