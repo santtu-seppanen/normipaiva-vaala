@@ -423,8 +423,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     kaksi fillausta), nuotit tulevat oikealta osumaviivalle. Peli on 3D:nä kämpässä: pelaajan hahmo rumpujakkaralla,
     bändi soittaa ympärillä. Vähintään 60 %: mielihyvä +3 ja maine +1 kerran; läpimeno kerran päivässä. Päiväkirjaan
     sivutehtävä "Bändikämppä". Testi `--scene=bandikamppa`.
-  - **Kajaanin Haka kotiottelussa** (#51, `rikos/haka.gd`): Liikuntapuiston vanha pääkenttä (nyk. Keskuskenttä) on
-    nurmikenttä viivoineen, maaleineen ja kulmalippuineen, ympärillä tiilimurskarata. Lauantaisin klo 15–16.50 Haka pelaa
+  - **Kajaanin Haka kotiottelussa** (#51, `rikos/haka.gd`): ottelu pelataan Liikuntapuiston kentällä (kenttä, rata, viivat ja
+    maalit: `kajaani.gd _build_liikuntapuisto`; ottelu, vaihtopenkki, yleisö ja koju ovat kentän kehyksessä). Lauantaisin klo 15–16.50 Haka pelaa
     kotiottelun Ilvestä vastaan: 22 pelaajaa, tuomari ja rajamies, yksinkertainen syöttö- ja laukaussimulaatio, ei tulosta.
     Katsomon edessä yleisö ja Hakan kannattaja (talker "hakafani", "melkein liigaan" ja karsinnat kerrotaan-muodossa),
     eteläpäädyssä makkarakoju (makkara 2,50 €, kahvi 1 €). Lähestyessä kuulutus. Kerran ottelussa pallo lentää pohjoispään
