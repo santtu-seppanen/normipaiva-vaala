@@ -1,0 +1,1019 @@
+extends "res://scripts/rikos/osa.gd"
+## Getaway-video (#77): pelaaja kuvaa itse getaway-videon mopon ohjaustankoon teipatulla videokameralla, Kajaanissa ja
+## Vaalassa omat reitit.
+## 1. Välineet: Kajaanin Kauppatorin torikojusta (Video-Kainuun Kimmo, keksitty) käytetty VHS-C-kamera ja peltiteline,
+##    torin kirpputoripöydästä (Aili, keksitty) valeasu: pilottilasit ja tekoviikset. Vaalassa K-marketin pihalla
+##    Reiska (keksitty) tekee telineen peltilevystä ja lainaa isänsä pilottilasit. Kameraa Vaalasta ei saa.
+## 2. Asennus: jalan oman mopon vieressä "Asenna videokamera mopoon" (kamera ja teline repussa): kamera näkyy mopossa
+##    (mopo.gd set_kamera) kummassakin kaupungissa.
+## 3. Kuvaus: mopolla lähtöpaikalle (Kajaani: Kauppatori; Vaala: K-marketin kohdalta Vaalantietä), E aloittaa. Valeasu
+##    päälle, jos on. Reitillä 7–9 tarkastuspistettä (oranssit renkaat), aikaraja reitin pituudesta. Puolivälissä
+##    poliisipartio (Saab ja konstaapeli): ilman valeasua tunnistaa (kuvaus katkeaa, sakko ja maine −3), valeasussa
+##    "Kuka toi oli?!". Vaalassa myös Roivaisen tutka ohittaa valeasuisen kuskin. Pois selästä tai aika loppuu = otto
+##    meni pieleen, uusi yritys heti.
+## 4. Tulos: VHS-kasetti reppuun (Kajaani / Vaala), mielihyvä, ensimmäisestä maine ja legendaarinen hetki.
+## Kuvaruudun päällä vain kameran etsimen REC-merkintä, aikakoodi ja tilanne (pelin aikaa ei näytetä vuosilukuna).
+
+const PINTA := 0.1  # asfalttiverkon korkeus maaston yllä (läpimenotarkistus: 7–10 cm)
+const B := preload("res://scripts/build.gd")
+const Looks := preload("res://scripts/looks.gd")
+const Ratsia := preload("res://scripts/ratsia.gd")
+const Vehicles := preload("res://scripts/vehicles.gd")
+
+const HINTA_KAMERA := 45.0
+const HINTA_TELINE := 8.0
+const HINTA_VALEASU := 6.0
+const HINTA_REISKA := 3.0
+const SAKKO := 60.0
+const MAINE := 2.0
+const MAINE_KIINNI := 3.0
+const PISTE_R := 7.0  # tarkastuspisteen säde (m)
+const POLIISI_R := 26.0
+const TORI := Vector2(-163, -500)  # Kauppatori (kajaani.gd, getaway-työkalun STOPS)
+const KAJAANI_REITTI := [Vector2(-163, -500), Vector2(-275, -600), Vector2(-394, -751), Vector2(-504, -778),
+	Vector2(-388, -976), Vector2(-547, -1020)]  # tori, Kauppakatu, Raatihuone, Koskikara, Pääkirjasto
+const VAALA_PITUUS := 1400.0  # m Vaalantietä K-marketin kohdalta
+const KAMERA_RIVIT := ["Kimmo: \"Käytetty JVC, VHS-C. Kasetti mukana, akku kestää puoli tuntia. Pantit ja kuitit, ei kysytä enempää.\"",
+	"Kimmo: \"Teline ohjaustankoon? Peltiä ja kaks kiristintä. Teippiä päälle, niin pysyy. Mihin sää sitä tarviit? ...Älä kerro.\""]
+const KIMMO_HELLO := ["Video-Kainuun torikoju. Kamerat, kasetit, kaapelit. Mitä etsit?", "Uusimmat leffat kaupassa, täällä tekniikkaa.",
+	"Hei. Kuvaatko häitä vai jotain hämärää? Ei kuulu mulle."]
+const AILI_HELLO := ["Kirppis on auki niin kauan kuin kahvi riittää.", "Kaikki tavarat on puhtaita. Melkein.",
+	"Katoppa näitä lasejakin, ihan niinku elokuvissa."]
+const REISKA_HELLO := ["No terve. Mopo kunnossa?", "Reiska tässä. Jos jokin pittää teipata, niin teipataan.",
+	"Kamera mopon tankoon? No sehän onnistuu. Kamera pittää vaan hakea Kajaanin torilta."]
+
+var kamera := false  # VHS-C-kamera repussa (tai mopossa)
+var teline := false
+var valeasu := false
+var asennettu := false
+var kasetit := {}  # kaupunki -> päivä
+var yritykset := 0
+
+var _k := {}  # Kajaanin solmut
+var _v := {}  # Vaalan solmut
+var _kuvaus := {}  # käynnissä oleva otto
+var _ui: CanvasLayer
+var _ui_c: Control
+var _keys: Control
+var _t := 0.0
+var _asennus := false
+var _vanha_partio: Node3D
+
+
+func _init() -> void:
+	talkers = ["videokimmo", "kirppisaili", "reiska", "partio"]
+
+
+func kuvaamassa() -> bool:
+	return not _kuvaus.is_empty()
+
+
+## Valeasuinen kuski kuvaamassa (main.gd: Roivaisen tutka ei tunnista).
+func peitossa() -> bool:
+	return kuvaamassa() and bool(_kuvaus.get("valeasu", false))
+
+
+# --- Kajaani -------------------------------------------------------------------------------------------------------
+
+func _k_rakenna(k: Node3D) -> void:
+	var root := Node3D.new()
+	root.name = "Getaway"
+	k.add_child(root)
+	_k = {"root": root}
+	# Torikoju torin itälaidalla ja kirppispöytä sen vieressä (kuivalla päällystetyllä torilla).
+	var koju := _kuiva(k, TORI + Vector2(14, 6))
+	var kirppis := _kuiva(k, koju + Vector2(-6, 5))
+	var face := (TORI - koju).normalized()
+	_k["koju"] = _koju(root, k, koju, face)
+	_k["kimmo"] = _myyja(root, k, koju - face * 0.45, face, {"shirt": Color(0.15, 0.15, 0.17), "pants": Color(0.25, 0.3, 0.45), "jeans": true,
+		"shoes": Color(0.9, 0.9, 0.88), "shoe": "lenkkari", "hair": "Hair_Long", "hair_color": Color(0.3, 0.22, 0.14), "long_hair": true, "height": 1.8})
+	var fk := (TORI - kirppis).normalized()
+	_poyta(root, k, kirppis, fk)
+	var aili_look: Dictionary = (Looks.MUMMOT[0] as Dictionary).duplicate()
+	aili_look.erase("perm")
+	aili_look["hair"] = "Hair_Buns"
+	aili_look["hair_color"] = Color(0.6, 0.45, 0.35)
+	_k["aili"] = _myyja(root, k, kirppis - fk * 0.9, fk, aili_look)
+	(_k.kimmo as Node3D).set_meta("kupla", B.bubble(_k.kimmo, Vector3(0, 2.05, 0), Color.WHITE, 0.7))
+	(_k.aili as Node3D).set_meta("kupla", B.bubble(_k.aili, Vector3(0, 1.85, 0), Color.WHITE, 0.7))
+	# Reitti katuverkkoa pitkin, lähtö torin laidalta.
+	var pts := PackedVector2Array()
+	for i in KAJAANI_REITTI.size() - 1:
+		var seg: PackedVector2Array = k.street_route(KAJAANI_REITTI[i], KAJAANI_REITTI[i + 1])
+		for q in seg:
+			if pts.is_empty() or pts[pts.size() - 1].distance_to(q) > 1.0:
+				pts.append(q)
+	var reitti: Array = []
+	for q in pts:
+		reitti.append(Vector3(q.x, k.h(q.x, q.y), q.y))
+	_k["reitti"] = reitti
+	_k["lahto"] = reitti[0] if not reitti.is_empty() else Vector3(TORI.x, k.h(TORI.x, TORI.y), TORI.y)
+	_k["lahto_merkki"] = _lahtomerkki(root, _k.lahto)
+
+
+## Lähin kuiva, päällystetty kohta (ajoalue: kadut, aukiot) annetusta pisteestä kehältä.
+func _kuiva(k: Node3D, p: Vector2) -> Vector2:
+	if k.drivable(p.x, p.y) and not k.is_water(p.x, p.y):
+		return p
+	for r: float in [2.0, 4.0, 6.0, 9.0, 13.0, 18.0]:
+		for a in 16:
+			var q := p + Vector2.from_angle(a * TAU / 16.0) * r
+			if k.drivable(q.x, q.y) and not k.is_water(q.x, q.y):
+				return q
+	return p
+
+
+func _myyja(root: Node3D, k: Node3D, p: Vector2, face: Vector2, look: Dictionary) -> Node3D:
+	var ch := Looks.make(root, look)
+	# Torin asfalttiverkko on 7 cm maaston (h) yläpuolella: jalat sen päälle, ei asfaltin sisään.
+	ch.position = Vector3(p.x, k.h(p.x, p.y) + PINTA, p.y)
+	ch.rotation.y = B.yaw_to(Vector3(face.x, 0, face.y))
+	ch.play("Idle", 0.0)
+	return ch
+
+
+## Torikoju: pöytä, pressukatto tolpilla, kyltti "VIDEO-KAINUU · KAMERAT · KASETIT", pöydällä kamera ja kasettipino.
+func _koju(root: Node3D, k: Node3D, p: Vector2, face: Vector2) -> Node3D:
+	var n := Node3D.new()
+	n.position = Vector3(p.x, k.h(p.x, p.y), p.y)
+	n.rotation.y = B.yaw_to(Vector3(-face.x, 0, -face.y))  # +Z = asiakkaan puoli (torille)
+	root.add_child(n)
+	var wood := Color(0.55, 0.4, 0.25)
+	B.mesh(n, B.boxm(Vector3(2.0, 0.06, 0.8)), Vector3(0, 0.9, 0.3), wood)
+	B.mesh(n, B.boxm(Vector3(2.0, 0.84, 0.04)), Vector3(0, 0.45, 0.68), Color(0.2, 0.3, 0.55))  # etuhelma
+	for sx: float in [-0.95, 0.95]:
+		for sz: float in [-0.1, 0.7]:
+			B.mesh(n, B.cyl(0.03, 0.03, 2.3, 8), Vector3(sx, 1.15, sz), Color(0.75, 0.75, 0.78))
+	var roof := B.mesh(n, B.boxm(Vector3(2.2, 0.04, 1.1)), Vector3(0, 2.32, 0.3), Color(0.85, 0.2, 0.18))
+	roof.rotation.x = deg_to_rad(-6)
+	for i in 6:  # raidallinen reunus
+		B.mesh(n, B.boxm(Vector3(0.36, 0.14, 0.02)), Vector3(-0.92 + i * 0.37, 2.2, 0.86), Color(0.85, 0.2, 0.18) if i % 2 == 0 else Color(0.95, 0.95, 0.92))
+	var plate := B.sign_plate(n, "VIDEO-KAINUU\nKAMERAT · KASETIT · TELINEET", Color(0.12, 0.18, 0.4), Color(1, 0.9, 0.3), 0.36, 40)
+	plate.position = Vector3(0, 2.58, 0.8)
+	# Pöydällä kamera, kasetteja ja teline.
+	var cam := Node3D.new()
+	B.mesh(cam, B.boxm(Vector3(0.1, 0.11, 0.2)), Vector3.ZERO, Color(0.08, 0.08, 0.09))
+	B.mesh(cam, B.cyl(0.035, 0.038, 0.08, 12), Vector3(0, 0.01, 0.13), Color(0.08, 0.08, 0.09), Vector3(90, 0, 0))
+	cam.position = Vector3(-0.5, 0.99, 0.45)
+	cam.rotation.y = 0.5
+	n.add_child(cam)
+	for i in 5:
+		B.mesh(n, B.boxm(Vector3(0.1, 0.025, 0.065)), Vector3(0.3, 0.945 + i * 0.027, 0.35), [Color(0.1, 0.1, 0.1), Color(0.75, 0.1, 0.1), Color(0.1, 0.1, 0.4)][i % 3])
+	B.mesh(n, B.boxm(Vector3(0.05, 0.012, 0.18)), Vector3(0.7, 0.94, 0.45), Color(0.45, 0.45, 0.47))
+	var body := StaticBody3D.new()
+	n.add_child(body)
+	body.add_child(B.box_shape(Vector3(2.0, 1.0, 0.85), Vector3(0, 0.5, 0.3)))
+	return n
+
+
+## Kirppispöytä: pöytäliina, aurinkolasit, viikset kortilla, huppari ja vanhoja levyjä.
+func _poyta(root: Node3D, k: Node3D, p: Vector2, face: Vector2) -> void:
+	var n := Node3D.new()
+	n.position = Vector3(p.x, k.h(p.x, p.y), p.y)
+	n.rotation.y = B.yaw_to(Vector3(-face.x, 0, -face.y))
+	root.add_child(n)
+	B.mesh(n, B.boxm(Vector3(1.4, 0.04, 0.7)), Vector3(0, 0.75, 0), Color(0.9, 0.85, 0.7))
+	B.mesh(n, B.boxm(Vector3(1.42, 0.3, 0.72)), Vector3(0, 0.6, 0), Color(0.85, 0.75, 0.55))
+	for sx: float in [-0.65, 0.65]:
+		for sz: float in [-0.3, 0.3]:
+			B.mesh(n, B.boxm(Vector3(0.04, 0.45, 0.04)), Vector3(sx, 0.225, sz), Color(0.3, 0.3, 0.3))
+	var lasit := Node3D.new()
+	lasit.position = Vector3(-0.35, 0.785, 0.1)
+	n.add_child(lasit)
+	for s in [-1.0, 1.0]:
+		B.mesh(lasit, B.sphere(0.5, 10), Vector3(s * 0.035, 0, 0), Color(0.05, 0.06, 0.07)).scale = Vector3(0.05, 0.01, 0.042)
+	B.mesh(n, B.boxm(Vector3(0.1, 0.005, 0.14)), Vector3(-0.1, 0.775, 0.12), Color(0.95, 0.95, 0.9))  # viiksikortti
+	B.mesh(n, B.sphere(0.5, 8), Vector3(-0.1, 0.785, 0.12), Color(0.12, 0.08, 0.05)).scale = Vector3(0.07, 0.015, 0.02)
+	B.mesh(n, B.boxm(Vector3(0.45, 0.06, 0.35)), Vector3(0.35, 0.8, 0.0), Color(0.25, 0.3, 0.25))  # huppari
+	for i in 4:
+		B.mesh(n, B.boxm(Vector3(0.31, 0.31, 0.01)), Vector3(0.1 + i * 0.012, 0.93, -0.25), Color(0.2 + i * 0.15, 0.2, 0.5 - i * 0.1), Vector3(-75, 0, 0))
+	var plate := B.sign_plate(n, "KIRPPIS", Color(0.25, 0.55, 0.3), Color(1, 1, 1), 0.16, 40)
+	plate.position = Vector3(0, 0.6, 0.37)
+	var body := StaticBody3D.new()
+	n.add_child(body)
+	body.add_child(B.box_shape(Vector3(1.4, 0.8, 0.7), Vector3(0, 0.4, 0)))
+
+
+## Lähtömerkki: maahan liidulla "START"-ruutu ja tötsä. Näkyy vain, kun kamera on asennettu.
+func _lahtomerkki(root: Node3D, p: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.position = p
+	root.add_child(n)
+	for s in [-1.0, 1.0]:
+		B.mesh(n, B.cyl(0.03, 0.18, 0.5, 10), Vector3(s * 2.0, 0.25, 0), Color(1.0, 0.45, 0.05))
+		B.mesh(n, B.cyl(0.031, 0.17, 0.08, 10), Vector3(s * 2.0, 0.3, 0), Color(0.95, 0.95, 0.95))
+	return n
+
+
+## Oranssi rengas tarkastuspisteeksi, kasvot ajosuuntaan.
+func _rengas(parent: Node3D) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 2.5
+	tm.outer_radius = 2.9
+	tm.rings = 32
+	tm.ring_segments = 8
+	mi.mesh = tm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.55, 0.1, 0.7)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+func tick_kajaani(e: bool) -> void:
+	var k: Node3D = game.kajaani
+	if k == null or not k.built:
+		return
+	if _k.is_empty() or not is_instance_valid(_k.root):
+		_k_rakenna(k)
+	_t += game.get_process_delta_time()
+	var wp: Vector3 = k.mopo.position if k.riding else k.walker.position
+	if k.mopo.has_method("set_kamera") and k.mopo.has_kamera() != asennettu:
+		k.mopo.set_kamera(asennettu)
+	(_k.lahto_merkki as Node3D).visible = asennettu and not kuvaamassa()
+	if kuvaamassa() and _kuvaus.kaupunki == "kajaani":
+		_otto_tick(k.mopo.position, k.riding, k.mopo, k)
+		return
+	if game._talk_box.is_open() or game._hint.text != "" or _asennus:
+		return
+	var kimmo: Node3D = _k.kimmo
+	var aili: Node3D = _k.aili
+	if not k.riding:
+		if Vector2(wp.x - kimmo.position.x, wp.z - kimmo.position.z).length() < 2.6:
+			game._talk_hint("videokimmo", kimmo, true)
+			return
+		if Vector2(wp.x - aili.position.x, wp.z - aili.position.z).length() < 2.4:
+			game._talk_hint("kirppisaili", aili, true)
+			return
+		if kamera and teline and not asennettu and wp.distance_to(k.mopo.position) < 2.2:
+			game._hint.text = "%s Asenna videokamera mopoon" % Settings.cap("interact")
+			if e and Engine.get_process_frames() != game._talk_end_frame:
+				asenna()
+			return
+	elif asennettu and wp.distance_to(_k.lahto) < 9.0:
+		game._hint.text = "%s REC: aloita getaway-kuvaus%s" % [Settings.cap("interact"), " (valeasu päälle)" if valeasu else " (ei valeasua!)"]
+		if e and Engine.get_process_frames() != game._talk_end_frame:
+			aloita("kajaani")
+
+
+# --- Vaala ---------------------------------------------------------------------------------------------------------
+
+func _v_rakenna(vl: Node3D) -> void:
+	var door: Dictionary = {}
+	for d in vl.doors:
+		if d.id == "kmarket":
+			door = d
+	if door.is_empty():
+		return
+	var root := Node3D.new()
+	root.name = "Getaway"
+	vl.add_child(root)
+	var dp: Vector3 = door.pos
+	var out: Vector3 = (door.out as Vector3).normalized()
+	var side := out.cross(Vector3.UP).normalized()
+	_v = {"root": root, "vl": vl}
+	# Reiska K-marketin pihalla pakettiauton vieressä, kasvot pihalle.
+	var rp := dp + out * 6.0 + side * 5.0
+	rp.y = vl.h(rp.x, rp.z) + PINTA  # pihan asfaltti on maaston yllä
+	var reiska := Looks.make(root, {"shirt": Color(0.2, 0.3, 0.5), "pants": Color(0.2, 0.3, 0.5), "shoes": Color(0.2, 0.15, 0.1), "shoe": "saapas",
+		"hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.35, 0.2), "beard": true, "height": 1.78, "belly": 0.5})
+	reiska.position = rp
+	reiska.rotation.y = B.yaw_to(out)
+	reiska.play("Idle", 0.0)
+	_v["reiska"] = reiska
+	reiska.set_meta("kupla", B.bubble(reiska, Vector3(0, 2.0, 0), Color.WHITE, 0.7))
+	var tb := Node3D.new()  # työpukki: peltiä, teippirulla ja vasara
+	tb.position = rp + side * 1.2 + out * 0.3
+	tb.position.y = vl.h(tb.position.x, tb.position.z)
+	tb.rotation.y = reiska.rotation.y
+	root.add_child(tb)
+	B.mesh(tb, B.boxm(Vector3(1.0, 0.05, 0.4)), Vector3(0, 0.72, 0), Color(0.5, 0.38, 0.22))
+	for sx: float in [-0.42, 0.42]:
+		B.mesh(tb, B.boxm(Vector3(0.05, 0.7, 0.35)), Vector3(sx, 0.35, 0), Color(0.45, 0.33, 0.2))
+	B.mesh(tb, B.boxm(Vector3(0.3, 0.01, 0.2)), Vector3(-0.2, 0.75, 0), Color(0.62, 0.62, 0.65))
+	B.mesh(tb, B.cyl(0.05, 0.05, 0.05, 14), Vector3(0.2, 0.77, 0.05), Color(0.6, 0.6, 0.62))
+	B.mesh(tb, B.boxm(Vector3(0.25, 0.03, 0.03)), Vector3(0.25, 0.76, -0.1), Color(0.55, 0.35, 0.2))
+	# Reitti: Vaalantietä K-marketin kohdalta pidemmälle suunnalle VAALA_PITUUS metriä.
+	var ni: Array = vl.nearest(dp)
+	var i0: int = ni[0]
+	if i0 < 0:  # K-market on yli 60 m päässä tien hakuruudukosta: koko tie läpi
+		var bd := INF
+		for j in vl.road.size():
+			var r: Array = vl.road[j]
+			var dd := Vector2(dp.x - r[0], dp.z - r[2]).length()
+			if dd < bd:
+				bd = dd
+				i0 = j
+		print("GETAWAY vaala: lähin tienäyte %d, %.0f m K-marketilta" % [i0, bd])
+	var s0: float = vl.real_s(i0)
+	var dir := 1 if vl.real_s(vl.road.size() - 1) - s0 > s0 else -1
+	var reitti: Array = []
+	var i := i0
+	while i >= 0 and i < vl.road.size() and absf(vl.real_s(i) - s0) < VAALA_PITUUS:
+		var p: Vector3 = vl.road_pos(i)
+		if reitti.is_empty() or (reitti[reitti.size() - 1] as Vector3).distance_to(p) > 1.0:
+			reitti.append(p)
+		i += dir
+	_v["reitti"] = reitti
+	_v["lahto"] = reitti[0] if not reitti.is_empty() else dp
+	_v["lahto_merkki"] = _lahtomerkki(root, _v.lahto)
+
+
+func tick(e: bool) -> void:
+	var mt: Node = game.mopo_trip
+	if mt == null or not mt.active or mt.vaala == null or not mt.vaala.built or mt.alue != "vaala":
+		if kuvaamassa() and _kuvaus.kaupunki == "vaala":
+			_otto_pieleen("Kuvaus katkesi.")
+		return
+	var vl: Node3D = mt.vaala
+	if _v.is_empty() or not is_instance_valid(_v.root) or _v.vl != vl:
+		_v_rakenna(vl)
+		if _v.is_empty():
+			return
+	var mp: Node3D = mt.mopo
+	var riding: bool = mt.on_foot == null
+	var walk: Node3D = mt.on_foot if mt.on_foot != null else mp
+	var wp: Vector3 = vl.to_local(walk.global_position)
+	if mp.has_method("set_kamera") and mp.has_kamera() != asennettu:
+		mp.set_kamera(asennettu)
+	(_v.lahto_merkki as Node3D).visible = asennettu and not kuvaamassa()
+	_t += game.get_process_delta_time()
+	if kuvaamassa() and _kuvaus.kaupunki == "vaala":
+		_otto_tick(vl.to_local(mp.global_position), riding, mp, vl)
+		return
+	if game._talk_box.is_open() or game._hint.text != "" or _asennus:
+		return
+	var reiska: Node3D = _v.reiska
+	if not riding:
+		if Vector2(wp.x - reiska.position.x, wp.z - reiska.position.z).length() < 2.6:
+			game._talk_hint("reiska", reiska, true)
+			return
+		if kamera and teline and not asennettu and walk.global_position.distance_to(mp.global_position) < 2.2:
+			game._hint.text = "%s Asenna videokamera mopoon" % Settings.cap("interact")
+			if e and Engine.get_process_frames() != game._talk_end_frame:
+				asenna()
+			return
+	elif asennettu and wp.distance_to(_v.lahto) < 10.0:
+		game._hint.text = "%s REC: aloita getaway-kuvaus%s" % [Settings.cap("interact"), " (valeasu päälle)" if valeasu else " (ei valeasua!)"]
+		if e and Engine.get_process_frames() != game._talk_end_frame:
+			aloita("vaala")
+
+
+# --- Asennus -------------------------------------------------------------------------------------------------------
+
+## Teline ohjaustankoon ja kamera teipillä kiinni: pieni tauko (rapinaa ja teippiä), sitten kamera näkyy mopossa.
+func asenna() -> void:
+	if _asennus or asennettu or not (kamera and teline):
+		return
+	_asennus = true
+	game._show_message("Kiristimet ohjaustankoon, pelti paikalleen ja puoli rullaa jeesusteippiä päälle...", 2.6)
+	for i in 4:
+		Sfx.play("rattle" if i % 2 == 0 else "cloth", -6.0, randf_range(0.9, 1.2))
+		await game.get_tree().create_timer(0.6).timeout
+	teline = false
+	asennettu = true
+	_asennus = false
+	game.tilat.first("getaway_asennus", 0.2)
+	Sfx.play("pickup", -4.0)
+	game._show_message("Videokamera on mopon tangossa. Linssi eteen, REC-nappi peukalon alla. Lähtö: Kajaanin Kauppatori " +
+		"tai Vaalan K-marketin kohta, tötsät maassa.", 4.5)
+
+
+# --- Kuvaus (otto) -------------------------------------------------------------------------------------------------
+
+func aloita(kaupunki: String) -> void:
+	var src: Dictionary = _k if kaupunki == "kajaani" else _v
+	var reitti: Array = src.get("reitti", [])
+	if reitti.size() < 4:
+		game._show_message("Reitti ei löytynyt.", 2.0)
+		return
+	# Tarkastuspisteet n. 180 m välein reittiä pitkin, viimeinen maali.
+	var pisteet: Array = []
+	var matka := 0.0
+	var acc := 0.0
+	for i in range(1, reitti.size()):
+		var d: float = (reitti[i] as Vector3).distance_to(reitti[i - 1])
+		matka += d
+		acc += d
+		if acc >= 180.0:
+			pisteet.append(i)
+			acc = 0.0
+	if pisteet.is_empty() or pisteet[pisteet.size() - 1] != reitti.size() - 1:
+		if not pisteet.is_empty() and matka - 0.0 > 0.0 and acc < 60.0:
+			pisteet.pop_back()
+		pisteet.append(reitti.size() - 1)
+	var parent: Node3D = src.root
+	var renkaat: Array = []
+	for pi: int in pisteet:
+		var r := _rengas(parent)
+		var p: Vector3 = reitti[pi]
+		var nx: Vector3 = reitti[mini(pi + 1, reitti.size() - 1)] if pi + 1 < reitti.size() else p + (p - (reitti[pi - 1] as Vector3))
+		var dir := (nx - (reitti[maxi(pi - 1, 0)] as Vector3))
+		dir.y = 0.0
+		r.position = p + Vector3(0, 2.8, 0)
+		r.basis = Basis.looking_at(dir.normalized(), Vector3.UP) * Basis(Vector3.RIGHT, PI / 2.0)
+		r.visible = false
+		renkaat.append(r)
+	# Poliisipartio reitin puolivälissä tien vieressä.
+	var mid: int = pisteet[int(pisteet.size() / 2)]
+	var pp: Vector3 = reitti[mid]
+	var pd: Vector3 = ((reitti[mini(mid + 1, reitti.size() - 1)] as Vector3) - (reitti[maxi(mid - 1, 0)] as Vector3))
+	pd.y = 0.0
+	pd = pd.normalized()
+	var ps := pd.cross(Vector3.UP).normalized()
+	if _vanha_partio != null and is_instance_valid(_vanha_partio):
+		_vanha_partio.queue_free()
+	var partio := Node3D.new()
+	_vanha_partio = partio
+	parent.add_child(partio)
+	var hfun: Callable = (game.kajaani as Node3D).h if kaupunki == "kajaani" else (_v.vl as Node3D).h
+	# Puoli, jolla on tilaa (Kajaanissa päällystetty ajoalue, ei talon sisällä).
+	if kaupunki == "kajaani":
+		var kk: Node3D = game.kajaani
+		var ok := func(q: Vector3) -> bool:
+			return kk.drivable(q.x, q.z) and kk.drivable(q.x + pd.x * 3.0, q.z + pd.z * 3.0) and kk.drivable(q.x - pd.x * 3.0, q.z - pd.z * 3.0)
+		var paras := 0.0
+		for sgn: float in [1.0, -1.0]:
+			for dd: float in [5.5, 4.5, 3.5, 6.5]:
+				if paras == 0.0 and ok.call(pp + ps * sgn * dd) and ok.call(pp + ps * sgn * (dd - 2.0)):
+					paras = sgn * dd
+		if paras == 0.0:
+			paras = 3.0
+		ps = ps * signf(paras)
+		pp = pp + ps * (absf(paras) - 5.5)
+	var cp := pp + ps * 5.5
+	cp.y = hfun.call(cp.x, cp.z)
+	var auto := Node3D.new()
+	auto.position = cp
+	auto.rotation.y = B.yaw_to(pd)
+	partio.add_child(auto)
+	Vehicles.saab(auto, Color(0.95, 0.95, 0.95), "", true)
+	var kp := pp + ps * 3.6 - pd * 2.5
+	kp.y = hfun.call(kp.x, kp.z)
+	var cop := Looks.make(partio, Ratsia.COP)
+	cop.position = kp
+	cop.rotation.y = B.yaw_to(-ps)
+	cop.play("Idle", 0.0)
+	var cupla := B.bubble(cop, Vector3(0, 2.0, 0), Color.WHITE, 0.75)
+	var pituus := matka
+	_kuvaus = {"kaupunki": kaupunki, "reitti": reitti, "pisteet": pisteet, "renkaat": renkaat, "seuraava": 0, "t": -3.0,
+		"raja": pituus / 13.0 + 25.0, "pituus": pituus, "valeasu": valeasu, "partio": partio, "cop": cop, "cop_kupla": cupla,
+		"cop_pos": kp, "poliisi_ohi": false, "huippu": 0.0}
+	yritykset += 1
+	var mp: Node3D = game.kajaani.mopo if kaupunki == "kajaani" else game.mopo_trip.mopo
+	if valeasu and mp.has_method("set_valeasu"):
+		mp.set_valeasu(true)
+	if mp.has_method("set_kamera"):
+		mp.set_kamera(true, true)
+	game.tilat.first("getaway_rec", 0.1)
+	# Lähtölaskenta "selfienä": tangon kamera katsoo kuskia (valeasu näkyy), sitten ajokamera.
+	var selfie := Camera3D.new()
+	selfie.fov = 55.0
+	mp.add_child(selfie)
+	selfie.position = Vector3(0, 1.5, -0.95)
+	selfie.look_at(mp.to_global(Vector3(0, 1.62, 0.2)), Vector3.UP)
+	selfie.current = true
+	_kuvaus["selfie"] = selfie
+	_kuvaus["mopo"] = mp
+	_ui_rakenna()
+	Sfx.play("pickup", -2.0, 1.4)
+	game._show_message(("Pilottilasit päähän ja viikset ylähuuleen. " if valeasu else "Ei valeasua: poliisi tunnistaa naaman. ") +
+		"Kamera käy. Reitti: %d tarkastuspistettä, %d m." % [pisteet.size(), int(pituus)], 3.5)
+
+
+func _otto_tick(pos: Vector3, riding: bool, mp: Node3D, _world: Node3D) -> void:
+	var dt: float = game.get_process_delta_time()
+	_kuvaus.t += dt
+	var t: float = _kuvaus.t
+	if t >= 0.0 and _kuvaus.has("selfie"):
+		var sc: Camera3D = _kuvaus.selfie
+		_kuvaus.erase("selfie")
+		if is_instance_valid(sc):
+			sc.queue_free()
+		if mp.has_method("activate_camera"):
+			mp.activate_camera()
+	if not riding:
+		_otto_pieleen("Nousit pois mopon selästä kesken oton. Uusi otto lähtöpaikalta.")
+		return
+	if t > float(_kuvaus.raja):
+		_otto_pieleen("Aika loppui: video näyttää lenkkeilyltä. Kovempaa! Uusi otto lähtöpaikalta.")
+		return
+	_kuvaus.huippu = maxf(float(_kuvaus.huippu), absf(float(mp.get("speed"))) * 3.6)
+	var reitti: Array = _kuvaus.reitti
+	var pisteet: Array = _kuvaus.pisteet
+	var renkaat: Array = _kuvaus.renkaat
+	var nxt: int = _kuvaus.seuraava
+	for i in renkaat.size():
+		(renkaat[i] as Node3D).visible = t >= 0.0 and (i == nxt or i == nxt + 1)
+		if i == nxt:
+			var m := (renkaat[i] as MeshInstance3D).material_override as StandardMaterial3D
+			m.albedo_color.a = 0.55 + 0.25 * sin(_t * 6.0)
+	if t >= 0.0 and nxt < pisteet.size():
+		var cp: Vector3 = reitti[pisteet[nxt]]
+		if Vector2(pos.x - cp.x, pos.z - cp.z).length() < PISTE_R:
+			_kuvaus.seuraava = nxt + 1
+			Sfx.play("coin", -8.0, 1.3)
+			if _kuvaus.seuraava >= pisteet.size():
+				_otto_valmis()
+				return
+	# Poliisipartio: ohi ajaessa tunnistus tai "Kuka toi oli?!".
+	var kp: Vector3 = _kuvaus.cop_pos
+	if not _kuvaus.poliisi_ohi and Vector2(pos.x - kp.x, pos.z - kp.z).length() < POLIISI_R:
+		_kuvaus.poliisi_ohi = true
+		var cop: Node3D = _kuvaus.cop
+		cop.rotation.y = B.yaw_to(Vector3(pos.x - kp.x, 0, pos.z - kp.z))
+		if _kuvaus.valeasu:
+			(_kuvaus.cop_kupla as Label3D).text = "Kuka toi oli?!"
+			cop.play("Idle_Talking", 0.2)
+			game.tilat.first("getaway_peitossa", 0.2)
+		else:
+			(_kuvaus.cop_kupla as Label3D).text = "Hei! Sehän on se...!"
+			Sfx.play("alert", -2.0)
+			_otto_kiinni()
+			return
+	_ui_c.queue_redraw()
+
+
+func _otto_siivous() -> void:
+	if _kuvaus.is_empty():
+		return
+	if _kuvaus.has("selfie") and is_instance_valid(_kuvaus.selfie):
+		(_kuvaus.selfie as Node).queue_free()
+		var m0: Node3D = _kuvaus.mopo
+		if is_instance_valid(m0) and m0.has_method("activate_camera"):
+			m0.activate_camera()
+	for r: Node in _kuvaus.renkaat:
+		if is_instance_valid(r):
+			r.queue_free()
+	var partio: Node3D = _kuvaus.partio
+	var kaupunki: String = _kuvaus.kaupunki
+	var mp: Node3D = null
+	if kaupunki == "kajaani" and game.kajaani != null:
+		mp = game.kajaani.mopo
+	elif game.mopo_trip != null:
+		mp = game.mopo_trip.mopo
+	if mp != null and is_instance_valid(mp) and mp.has_method("set_valeasu"):
+		mp.set_valeasu(false)
+		mp.set_kamera(asennettu, false)
+	_kuvaus = {}
+	if _ui != null and is_instance_valid(_ui):
+		_ui.queue_free()
+	_ui = null
+	# Partio jää hetkeksi paikalleen ja poistuu.
+	if is_instance_valid(partio):
+		game.get_tree().create_timer(6.0).timeout.connect(func() -> void:
+			if is_instance_valid(partio):
+				partio.queue_free())
+
+
+func _otto_pieleen(t: String) -> void:
+	_otto_siivous()
+	Sfx.play("lose", -8.0)
+	game._show_message("OTTO MENI PIELEEN. " + t, 4.0)
+
+
+func _otto_kiinni() -> void:
+	var kaupunki: String = _kuvaus.kaupunki
+	_otto_siivous()
+	game.money = maxf(0.0, game.money - SAKKO)
+	var t := "Poliisi tunnisti sinut: \"Sehän on se ${nimi}. Ylinopeus ja vaarallinen ajo, sakko %s. Ja kamera pois tangosta!\"" % game._eur(SAKKO)
+	t = t.replace("${nimi}", "Kajaanin torilla pyöriny" if kaupunki == "kajaani" else "Vaalan mopopoika")
+	if game.tilat.first("getaway_kiinni_" + kaupunki, 0.0):
+		game.maine = clampf(game.maine - MAINE_KIINNI, 0.0, 100.0)
+		t += " Maine −%d." % int(MAINE_KIINNI)
+	asennettu = false  # kamera pois tangosta; teline jää poliisille
+	kamera = true
+	game._show_message(t + " Tarvitset uuden telineen ja valeasun.", 6.0)
+
+
+func _otto_valmis() -> void:
+	var kaupunki: String = _kuvaus.kaupunki
+	var aika: float = _kuvaus.t
+	var huippu: float = _kuvaus.huippu
+	var peitossa: bool = _kuvaus.poliisi_ohi and _kuvaus.valeasu
+	_otto_siivous()
+	Sfx.play("win", -4.0)
+	var eka := not kasetit.has(kaupunki)
+	kasetit[kaupunki] = game.day
+	game.mielihyva = clampf(game.mielihyva + 5.0, 0.0, 100.0)
+	var t := "CUT! Getaway-video %s purkissa: %d s, huippu %d km/h%s. VHS-kasetti reppuun. Mielihyvä +5." % [
+		"Kajaanissa" if kaupunki == "kajaani" else "Vaalassa", int(aika), int(huippu), ", poliisi ei tunnistanut" if peitossa else ""]
+	if eka and game.tilat.first("getaway_kasetti_" + kaupunki, 0.4):
+		game.maine = clampf(game.maine + MAINE, 0.0, 100.0)
+		t += " Maine +%d." % int(MAINE)
+	game._show_message(t, 6.0)
+	if eka:
+		game._ending("getaway_" + kaupunki)
+
+
+# --- Etsimen REC-ruutu ---------------------------------------------------------------------------------------------
+
+func _ui_rakenna() -> void:
+	if _ui != null and is_instance_valid(_ui):
+		_ui.queue_free()
+	_ui = CanvasLayer.new()
+	_ui.layer = 7
+	game.add_child(_ui)
+	_ui_c = Control.new()
+	_ui_c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_c.draw.connect(_ui_draw)
+	_ui.add_child(_ui_c)
+
+
+func _ui_draw() -> void:
+	if _kuvaus.is_empty():
+		return
+	var ci := _ui_c
+	var s := ci.size
+	var f := ThemeDB.fallback_font
+	var t: float = _kuvaus.t
+	var white := Color(1, 1, 1, 0.92)
+	# Etsimen kulmat.
+	var m := 40.0
+	var l := 60.0
+	for c: Vector2 in [Vector2(m, m), Vector2(s.x - m, m), Vector2(m, s.y - m), Vector2(s.x - m, s.y - m)]:
+		var sx := 1.0 if c.x < s.x / 2.0 else -1.0
+		var sy := 1.0 if c.y < s.y / 2.0 else -1.0
+		ci.draw_line(c, c + Vector2(sx * l, 0), white, 3.0)
+		ci.draw_line(c, c + Vector2(0, sy * l), white, 3.0)
+	if t < 0.0:
+		var n := int(ceil(-t))
+		ci.draw_string_outline(f, Vector2(0, s.y * 0.86), str(n), HORIZONTAL_ALIGNMENT_CENTER, s.x, 90, 10, Color(0, 0, 0, 0.6))
+		ci.draw_string(f, Vector2(0, s.y * 0.86), str(n), HORIZONTAL_ALIGNMENT_CENTER, s.x, 90, white)
+		ci.draw_string(f, Vector2(m + 50, m + 48), "STBY", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, white)
+		return
+	if fmod(t, 1.0) < 0.6:
+		ci.draw_circle(Vector2(m + 30, m + 38), 11, Color(1, 0.1, 0.1))
+	ci.draw_string(f, Vector2(m + 50, m + 48), "REC", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, white)
+	var fr := int(fmod(t, 1.0) * 25.0)
+	ci.draw_string(f, Vector2(s.x - m - 260, m + 48), "%d:%02d:%02d:%02d" % [int(t / 3600.0), int(t / 60.0) % 60, int(t) % 60, fr],
+		HORIZONTAL_ALIGNMENT_RIGHT, 240, 28, white)
+	ci.draw_string(f, Vector2(s.x - m - 260, m + 80), "SP  ▮▮▮▯", HORIZONTAL_ALIGNMENT_RIGHT, 240, 20, white)
+	var left: float = float(_kuvaus.raja) - t
+	var info := "KOHTA %d / %d    AIKAA %d s" % [mini(int(_kuvaus.seuraava) + 1, (_kuvaus.pisteet as Array).size()), (_kuvaus.pisteet as Array).size(), int(left)]
+	ci.draw_string(f, Vector2(m + 20, s.y - m - 24), info, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, white if left > 10.0 else Color(1, 0.4, 0.3))
+	ci.draw_string(f, Vector2(s.x - m - 420, s.y - m - 24), "%s pois selästä = keskeytä" % Settings.cap("mount"), HORIZONTAL_ALIGNMENT_RIGHT, 400, 18, Color(1, 1, 1, 0.7))
+
+
+# --- Puhe ----------------------------------------------------------------------------------------------------------
+
+func hello(who: String) -> String:
+	match who:
+		"videokimmo":
+			game.tilat.first("getaway_kimmo", 0.1)
+			(_k.kimmo as Node3D).play("Idle_Talking", 0.3)
+			return KIMMO_HELLO.pick_random()
+		"kirppisaili":
+			return AILI_HELLO.pick_random()
+		"reiska":
+			game.tilat.first("getaway_reiska", 0.1)
+			(_v.reiska as Node3D).play("Idle_Talking", 0.3)
+			return REISKA_HELLO.pick_random()
+	return ""
+
+
+func options(who: String, o: Array) -> void:
+	match who:
+		"videokimmo":
+			if not kamera:
+				o.append(game._opt("ga_kamera", "Osta käytetty videokamera (%s)" % game._eur(HINTA_KAMERA), game.money >= HINTA_KAMERA, "Rahat ei riitä", true))
+			if not teline and not asennettu:
+				o.append(game._opt("ga_teline", "Osta kamerateline mopoon (%s)" % game._eur(HINTA_TELINE), game.money >= HINTA_TELINE, "Rahat ei riitä", kamera))
+			o.append(game._opt("ga_vinkki", "Mihin tämmöstä käytetään?"))
+		"kirppisaili":
+			if not valeasu:
+				o.append(game._opt("ga_valeasu", "Osta pilottilasit ja tekoviikset (%s)" % game._eur(HINTA_VALEASU), game.money >= HINTA_VALEASU, "Rahat ei riitä", true))
+		"reiska":
+			if not teline and not asennettu:
+				o.append(game._opt("ga_reiska_teline", "Tee mopoon kamerateline (%s)" % game._eur(HINTA_REISKA), game.money >= HINTA_REISKA, "Rahat ei riitä", true))
+			if not valeasu:
+				o.append(game._opt("ga_reiska_lasit", "Onko sulla jotain valeasua?"))
+			o.append(game._opt("ga_reiska_kamera", "Mistä saisin videokameran?"))
+
+
+func choose(id: String) -> bool:
+	if not id.begins_with("ga_"):
+		return false
+	match id:
+		"ga_kamera":
+			game.money -= HINTA_KAMERA
+			kamera = true
+			Sfx.play("register", -4.0)
+			game._talk_box.reply(KAMERA_RIVIT[0], game._talk_options(), "Videokamera reppuun (−%s)." % game._eur(HINTA_KAMERA))
+		"ga_teline":
+			game.money -= HINTA_TELINE
+			teline = true
+			Sfx.play("register", -4.0)
+			game._talk_box.reply(KAMERA_RIVIT[1], game._talk_options(), "Kamerateline reppuun (−%s). Asenna mopon vieressä." % game._eur(HINTA_TELINE))
+		"ga_vinkki":
+			game._talk_box.reply("Kimmo: \"Häihin, rippijuhliin, mökkireissuille. Ja jotkut nuoret kuvaa mopolla tommosia... getaway-videoita. " +
+				"Kovaa torilta Kauppakatua pitkin linnalle ja kirjastolle. Poliisi ei tykkää, jos tunnistaa.\"", game._talk_options(), "")
+		"ga_valeasu":
+			game.money -= HINTA_VALEASU
+			valeasu = true
+			Sfx.play("coin", -4.0)
+			game._talk_box.reply("Aili: \"Kuuskymppisenä minäkin näytin näissä lentäjältä. Ja viikset, ne on ollu teatterin kirppiskassissa. " +
+				"Liimaa on takana vielä.\"", game._talk_options(), "Valeasu reppuun (−%s): pilottilasit ja tekoviikset." % game._eur(HINTA_VALEASU))
+		"ga_reiska_teline":
+			game.money -= HINTA_REISKA
+			teline = true
+			Sfx.play("rattle", -4.0)
+			game._talk_box.reply("Reiska taivuttaa peltilevyn työpukilla, poraa kaksi reikää ja ojentaa teippirullan. \"Siinä. Kestää vaikka " +
+				"Vaalantien kuopat.\"", game._talk_options(), "Kamerateline reppuun (−%s)." % game._eur(HINTA_REISKA))
+		"ga_reiska_lasit":
+			valeasu = true
+			Sfx.play("pickup", -4.0)
+			game._talk_box.reply("Reiska kaivaa pakettiauton hansikaslokerosta isänsä pilottilasit ja Halloween-viikset. \"Tuo ne takasin, ja " +
+				"jos joku kysyy, et saanu niitä multa.\"", game._talk_options(), "Valeasu reppuun: pilottilasit ja tekoviikset.")
+		"ga_reiska_kamera":
+			game._talk_box.reply("Reiska: \"Vaalasta ei saa. Kajaanin torilla on Video-Kainuun koju, Kimmo myy käytettyjä. " +
+				"Teline tehään täällä, jos haluat halvemman.\"", game._talk_options(), "")
+	return true
+
+
+func tavarat() -> Array:
+	var out: Array = []
+	if kamera and not asennettu:
+		out.append(["videokamera", "Videokamera", "Käytetty VHS-C-kamera, kasetti sisällä."])
+	if teline:
+		out.append(["teline", "Kamerateline", "Peltiä, kiristimet ja jeesusteippiä. Asenna mopon vieressä."])
+	if valeasu:
+		out.append(["valeasu", "Valeasu", "Pilottilasit ja tekoviikset. Poliisi ei tunnista."])
+	for c: String in kasetit:
+		out.append(["kasetti", "Getaway-kasetti (%s)" % ("Kajaani" if c == "kajaani" else "Vaala"), "VHS-C, käsin kirjoitettu tarra: GETAWAY."])
+	return out
+
+
+func save_to(cfg: ConfigFile) -> void:
+	cfg.set_value("rikos_getaway", "tila", {"kamera": 1 if kamera else 0, "teline": 1 if teline else 0, "valeasu": 1 if valeasu else 0,
+		"asennettu": 1 if asennettu else 0, "yritykset": yritykset})
+	cfg.set_value("rikos_getaway", "kasetit", kasetit)
+
+
+func load_from(cfg: ConfigFile) -> void:
+	var d := _ints(cfg.get_value("rikos_getaway", "tila", {}))
+	kamera = d.get("kamera", 0) == 1
+	teline = d.get("teline", 0) == 1
+	valeasu = d.get("valeasu", 0) == 1
+	asennettu = d.get("asennettu", 0) == 1
+	yritykset = d.get("yritykset", 0)
+	kasetit = cfg.get_value("rikos_getaway", "kasetit", {})
+
+
+# --- Testi: --scene=getaway -----------------------------------------------------------------------------------------
+
+var _vikoja := 0
+
+
+func _vika(t: String) -> void:
+	_vikoja += 1
+	print("TESTI VIKA getaway: " + t)
+
+
+func _tf(n: int) -> void:
+	for i in n:
+		await game.get_tree().process_frame
+
+
+func _kuva(suffix: String) -> void:
+	var path := "user://getaway%s.png" % suffix
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			path = a.substr(7).replace(".png", "%s.png" % suffix)
+	await game.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	game.get_viewport().get_texture().get_image().save_png(path)
+	print("GETAWAY kuva " + path)
+
+
+func _lahikuva(suffix: String, from: Vector3, at: Vector3, fov := 45.0) -> void:
+	var prev: Camera3D = game.get_viewport().get_camera_3d()
+	var cam := Camera3D.new()
+	cam.far = 3000.0
+	game.add_child(cam)
+	cam.fov = fov
+	cam.look_at_from_position(from, at)
+	cam.make_current()
+	await _tf(4)
+	await _kuva(suffix)
+	cam.queue_free()
+	if prev != null:
+		prev.make_current()
+
+
+func _nollaa() -> void:
+	kamera = false
+	teline = false
+	valeasu = false
+	asennettu = false
+	kasetit = {}
+	yritykset = 0
+	for f in ["getaway_kimmo", "getaway_reiska", "getaway_asennus", "getaway_rec", "getaway_peitossa", "getaway_kiinni_kajaani",
+			"getaway_kiinni_vaala", "getaway_kasetti_kajaani", "getaway_kasetti_vaala"]:
+		game.tilat.firsts.erase(f)
+
+
+## Testiajo: mopo siirretään tarkastuspisteeltä toiselle (ajoa ei simuloida), välissä ruutuja; poliisin kohta
+## ohitetaan reittiä pitkin. kuvat: [pisteen indeksi, nimi].
+func _aja_reitti(mp: Node3D, world: Node3D, kuvat := {}) -> void:
+	var reitti: Array = _kuvaus.reitti
+	var pisteet: Array = _kuvaus.pisteet
+	var prev := 0
+	for n in pisteet.size():
+		if _kuvaus.is_empty():
+			return
+		var pi: int = pisteet[n]
+		for i in range(prev, pi + 1, 6):
+			if _kuvaus.is_empty():
+				return
+			var p: Vector3 = reitti[i]
+			if kuvat.has(n) and p.distance_to(reitti[pi]) < 30.0:
+				break  # kuvaa varten pysähdytään ennen rengasta
+			var nx: Vector3 = reitti[mini(i + 1, reitti.size() - 1)]
+			mp.global_position = world.to_global(p + Vector3(0, 0.6, 0))
+			if nx.distance_to(p) > 0.1:
+				mp.rotation.y = B.yaw_to(nx - p)
+			mp.set("speed", 18.0)
+			await _tf(1)
+		if kuvat.has(n):
+			# Ajokamera ehtii perään: pysähdytään hetkeksi ajosuuntaan n. 25 m ennen tarkastuspistettä (rengas edessä).
+			var bi := pi
+			while bi > prev and (reitti[bi] as Vector3).distance_to(reitti[pi]) < 25.0:
+				bi -= 1
+			var back: Vector3 = reitti[bi]
+			mp.global_position = world.to_global(back + Vector3(0, 0.6, 0))
+			mp.rotation.y = B.yaw_to((reitti[mini(bi + 2, pi)] as Vector3) - back)
+			mp.set("speed", 0.0)
+			await _tf(30)
+			await _kuva(kuvat[n])
+		mp.global_position = world.to_global((reitti[pi] as Vector3) + Vector3(0, 0.6, 0))
+		await _tf(3)
+		prev = pi
+
+
+func testi(arg: String) -> void:
+	_vikoja = 0
+	var tw := 0
+	while (game.cutscene.busy or game.state != "ulkona") and tw < 600:
+		await game.get_tree().process_frame
+		tw += 1
+	_nollaa()
+	var money0: float = game.money
+	if arg == "vaala":
+		await _testi_vaala()
+		game.money = money0
+		print("GETAWAY valmis, vikoja %d" % _vikoja)
+		return
+	game.money = 200.0
+	game.clock_min = 12.0 * 60.0
+	game._ensure_kajaani()
+	game.kajaani.ensure_built()
+	game._enter_kajaani()
+	await _tf(40)
+	var k: Node3D = game.kajaani
+	if _k.is_empty():
+		_vika("Kajaanin osaa ei rakennettu")
+		return
+	var kimmo: Node3D = _k.kimmo
+	var aili: Node3D = _k.aili
+	print("GETAWAY koju %s, Aili %s, reitti %d pistettä, lähtö %s" % [kimmo.position.round(), aili.position.round(), (_k.reitti as Array).size(), (_k.lahto as Vector3).round()])
+	var kf := kimmo.global_basis.z * -1.0
+	await _lahikuva("_01_koju", kimmo.global_position + kf * 5.5 + Vector3(0, 2.2, 0) + kimmo.global_basis.x * 2.0, kimmo.global_position + Vector3(0, 1.2, 0) - kf * 0.6, 50.0)
+	var Asento: GDScript = load("res://tools/testit/asento.gd")
+	var lapi: int = Asento.solids(kimmo, k, 2.0) + Asento.solids(aili, k, 2.0)
+	print("GETAWAY läpimenot Kajaani %d" % lapi)
+	if lapi > 0:
+		_vika("läpimenoja %d" % lapi)
+	# Ostokset puheella.
+	k.walker.position = kimmo.position + Vector3(kf.x, 0, kf.z) * 1.6 + Vector3(0, 0.3, 0)
+	await _tf(6)
+	game._talk_open("videokimmo", kimmo)
+	await _tf(3)
+	game._talk_choose("ga_kamera")
+	await _tf(2)
+	game._talk_choose("ga_teline")
+	await _tf(2)
+	game._talk_box.close()
+	game._talk_open("kirppisaili", aili)
+	await _tf(3)
+	game._talk_choose("ga_valeasu")
+	await _tf(2)
+	game._talk_box.close()
+	print("GETAWAY ostot: kamera %s teline %s valeasu %s, rahaa %.0f" % [kamera, teline, valeasu, game.money])
+	if not (kamera and teline and valeasu) or absf(game.money - (200.0 - HINTA_KAMERA - HINTA_TELINE - HINTA_VALEASU)) > 0.01:
+		_vika("ostot eivät onnistuneet")
+	# Asennus mopon vieressä.
+	var lahto: Vector3 = _k.lahto
+	k.mopo.position = lahto + Vector3(0, 0.6, 0) - Vector3(6, 0, 0)
+	k.walker.position = k.mopo.position + Vector3(0, 0, 1.4)
+	await _tf(8)
+	print("GETAWAY asennusvihje '%s'" % game._hint.text)
+	if not game._hint.text.contains("Asenna"):
+		_vika("asennusvihje puuttuu")
+	await asenna()
+	await _tf(4)
+	if not asennettu or not k.mopo.has_kamera():
+		_vika("kamera ei asentunut")
+	var mg: Vector3 = k.mopo.global_position
+	await _lahikuva("_02_kamera_mopossa", mg + k.mopo.global_basis.x * 1.0 - k.mopo.global_basis.z * 1.2 + Vector3(0, 1.4, 0), mg + Vector3(0, 1.05, 0) - k.mopo.global_basis.z * 0.45, 35.0)
+	# Selkään ja lähtöön.
+	k._mopo_on()
+	k.mopo.position = lahto + Vector3(0, 0.6, 0)
+	await _tf(10)
+	print("GETAWAY lähtövihje '%s'" % game._hint.text)
+	if not game._hint.text.contains("REC"):
+		_vika("lähtövihje puuttuu")
+	aloita("kajaani")
+	await _tf(5)
+	await _tf(20)
+	await _kuva("_03_selfie")
+	var mr: Vector3 = k.mopo.global_position
+	await _lahikuva("_04_valeasu", mr - k.mopo.global_basis.z * 1.3 + Vector3(0, 1.65, 0) + k.mopo.global_basis.x * 0.4, mr + Vector3(0, 1.6, 0), 25.0)
+	var cop: Node3D = _kuvaus.cop
+	var cg := cop.global_position
+	await _lahikuva("_05_partio", cg - cop.global_basis.z * 7.0 + Vector3(0, 2.0, 0) + cop.global_basis.x * 3.0, cg + Vector3(0, 1.0, 0), 50.0)
+	_kuvaus.t = 0.0
+	var mid: int = int((_kuvaus.pisteet as Array).size() / 2)
+	await _aja_reitti(k.mopo, k, {1: "_06_rec", mid: "_07_poliisi_ohi"})
+	await _tf(4)
+	print("GETAWAY kajaani: kasetit %s, maine %.0f, rahaa %.0f" % [kasetit, game.maine, game.money])
+	if not kasetit.has("kajaani") or kuvaamassa():
+		_vika("Kajaanin otto ei valmistunut")
+	if not game.endings.counts.has("getaway_kajaani"):
+		_vika("legenda puuttuu")
+	# Ilman valeasua poliisi tunnistaa.
+	valeasu = false
+	var raha1: float = game.money
+	aloita("kajaani")
+	_kuvaus.t = 0.0
+	var cop2: Node3D = _kuvaus.cop
+	await _aja_reitti(k.mopo, k, {})
+	print("GETAWAY ilman valeasua: kuvaamassa %s, asennettu %s, sakko %.0f" % [kuvaamassa(), asennettu, raha1 - game.money])
+	if kuvaamassa() or asennettu or absf(raha1 - game.money - SAKKO) > 0.01:
+		_vika("poliisi ei tunnistanut ilman valeasua")
+	if is_instance_valid(cop2):
+		var c2 := cop2.global_position
+		await _lahikuva("_08_kiinni", c2 - cop2.global_basis.z * 3.5 + Vector3(0, 1.8, 0) + cop2.global_basis.x * 1.2, c2 + Vector3(0, 1.4, 0), 45.0)
+	var cfg := ConfigFile.new()
+	save_to(cfg)
+	kasetit = {}
+	load_from(cfg)
+	if not kasetit.has("kajaani"):
+		_vika("tallennus ei säilynyt")
+	game.money = money0
+	print("GETAWAY valmis, vikoja %d" % _vikoja)
+
+
+## Vaala: Reiska (teline ja valeasu), kamera kuin Kajaanista ostettuna, asennus ja otto Vaalantiellä.
+func _testi_vaala() -> void:
+	kamera = true
+	game.money = 50.0
+	game.clock_min = 12.0 * 60.0
+	game.mokki.ensure_built()
+	game._start_mopo()
+	await _tf(20)
+	var mt: Node3D = game.mopo_trip
+	var vl: Node3D = mt.vaala
+	var door: Dictionary = {}
+	for d in vl.doors:
+		if d.id == "kmarket":
+			door = d
+	mt.siirra("vaala", (door.pos as Vector3) + (door.out as Vector3) * 9.0, 0.0)
+	await _tf(40)
+	if _v.is_empty():
+		_vika("Vaalan osaa ei rakennettu")
+		return
+	var reiska: Node3D = _v.reiska
+	var rg := reiska.global_position
+	await _lahikuva("_09_reiska", rg - reiska.global_basis.z * 4.0 + Vector3(0, 1.8, 0) + reiska.global_basis.x * 1.5, rg + Vector3(0, 1.1, 0), 50.0)
+	var Asento: GDScript = load("res://tools/testit/asento.gd")
+	var lapi: int = Asento.solids(reiska, vl, 2.0)
+	print("GETAWAY läpimenot Vaala %d" % lapi)
+	if lapi > 0:
+		_vika("läpimenoja %d" % lapi)
+	game._talk_open("reiska", reiska)
+	await _tf(3)
+	game._talk_choose("ga_reiska_teline")
+	await _tf(2)
+	game._talk_choose("ga_reiska_lasit")
+	await _tf(2)
+	game._talk_box.close()
+	if not (teline and valeasu):
+		_vika("Reiska ei antanut telinettä tai valeasua")
+	await asenna()
+	print("GETAWAY vaala: reitti %d pistettä, lähtö %s" % [(_v.reitti as Array).size(), (_v.lahto as Vector3).round()])
+	mt.siirra("vaala", vl.to_global(_v.lahto), 0.0)
+	await _tf(20)
+	aloita("vaala")
+	_kuvaus.t = 0.0
+	await _aja_reitti(mt.mopo, vl, {1: "_10_vaala_rec", int((_kuvaus.pisteet as Array).size() / 2): "_11_vaala_poliisi"})
+	await _tf(4)
+	print("GETAWAY vaala: kasetit %s, maine %.0f" % [kasetit, game.maine])
+	if not kasetit.has("vaala"):
+		_vika("Vaalan otto ei valmistunut")

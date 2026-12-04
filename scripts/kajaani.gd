@@ -269,7 +269,8 @@ const BUILDING_LOOKS := {
 ## Julkisivun kyltit (OSM-tunniste -> lista): {"text", "bg", "fg", "style": "lauta" (oven tai näyteikkunoiden yllä),
 ## "pysty" (seinästä ulkoneva pystykyltti) tai "katto" (iso kyltti räystäällä), "katu": seinä, jonka edessä on tämä
 ## katu (muuten oven seinä), "x": siirto seinän suunnassa (m), "y": korkeus talon alareunasta (m), "maasta": true = "y"
-## mitataan kyltin kohdan maanpinnasta (rinnetalo, jonka alareuna on katua alempana), "koko", "font"}.
+## mitataan kyltin kohdan maanpinnasta (rinnetalo, jonka alareuna on katua alempana), "koko", "font", "spot" ja
+## "spot_text": E-paikka (spots) kyltin alle 2 m seinästä}.
 const FACADE_SIGNS := {
 	# Kaupungintalo: punainen sisäänkäyntikatos, jonka otsassa valkoiset kirjaimet KAUPUNGINTALO (KajaaniTownHall.jpg 2011,
 	# City_Hall_Pohjolankatu_13_Kajaani_20210623.jpg 2021).
@@ -300,11 +301,12 @@ const FACADE_SIGNS := {
 	# Pääkirjasto, jonka salissa toimi Kino Kalevala 1986–1998.
 	121529266: [
 		{"text": "KAJAANIN KAUPUNGINKIRJASTO", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.15, 0.15, 0.18), "y": 2.8, "maasta": true, "koko": 0.6, "font": 100},
-		{"text": "KINO KALEVALA", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "x": 6.5, "y": 2.8, "maasta": true, "koko": 0.5, "font": 100},
+		{"text": "KINO KALEVALA", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "x": 6.5, "y": 2.8, "maasta": true, "koko": 0.5, "font": 100,
+			"spot": "kino", "spot_text": "[E] Kino Kalevala: elokuvakerhon ilta (18–23)"},
 	],
 	# Kansanpirtti on rinteessä: kyltti maanpinnasta (talon alareunasta mitattuna se jäi maan alle).
 	670307938: [{"text": "KINO SISU", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "y": 2.9, "maasta": true, "koko": 0.6,
-		"font": 120}],
+		"font": 120, "spot": "kino_sisu", "spot_text": "[E] Kino Sisu: iltanäytös (18–23)"}],
 	# Leipomon kirjaimet markiisin yllä (Yle 2021 kuva: "PEKKA HEIKKINEN & KUMPP.").
 	-7: [{"text": "PEKKA HEIKKINEN & KUMPP.", "bg": Color(0.84, 0.82, 0.77), "fg": Color(0.2, 0.15, 0.12), "katu": "Välikatu", "y": 3.75,
 		"koko": 0.5, "font": 90}],
@@ -365,7 +367,11 @@ const FACADE_SIGNS := {
 	# Kajaanin taidemuseo (museona 1990-luvulta): ruskea laatta vaalein kirjaimin sisäänkäynnin pielessä
 	# (Kajaani_art_museum_2020-07-16.jpg).
 	230941730: [{"text": "KAJAANIN TAIDEMUSEO", "bg": Color(0.42, 0.3, 0.22), "fg": Color(0.95, 0.92, 0.84), "katu": "Linnankatu",
-		"y": 3.0, "koko": 0.3, "font": 56}],
+		"y": 3.0, "koko": 0.3, "font": 56, "spot": "taidemuseo", "spot_text": "[E] Kajaanin taidemuseo (11–18)"}],
+	# Nurmikadun nuorisotila (#52): kaupungin bändikämppä noin kaksi vuosikymmentä (Yle 2012, Kainuun Sanomat 2006).
+	# Talo ei selvinnyt: Nurmikatu 3 on arvaus (V-125). Kaupungin valkoinen kyltti sinisin kirjaimin, oven yllä.
+	825143857: [{"text": "NUORISOTILA", "bg": Color(0.95, 0.95, 0.92), "fg": Color(0.1, 0.25, 0.55), "katu": "Nurmikatu",
+		"y": 2.1, "koko": 0.22, "font": 52, "spot": "bandikamppa", "spot_text": "[E] Nurmikadun nuorisotila: bändikämppä (16–22)"}],
 	# Lähetyskoti: KANSANLÄHETYS vaalealla laudalla kuistin friisissä (L_hetyskoti_Sammonkatu_5_Kajaani_20210623_02.jpg).
 	532271490: [{"text": "KANSANLÄHETYS", "bg": Color(0.9, 0.86, 0.72), "fg": Color(0.3, 0.28, 0.25), "reuna": Color(0.92, 0.9, 0.84),
 		"katu": "Sammonkatu", "ulos": 1.62, "y": 4.45, "maasta": true, "koko": 0.3, "font": 52}],
@@ -400,6 +406,9 @@ var train: Node3D
 var station_t := 0.0
 var platform_board := Vector3.ZERO  # laiturilla junaan nousun kohta (paikallinen)
 var platform_dir := Vector3.FORWARD  # laiturilta radalle
+var manta_jono: Array = []  # Mantan Grillin jonon jatko [paikka, yaw] (_grill_room)
+var leino_root: Node3D  # Eino Leinon patsaan juuri (+Z = patsaan kasvot kadulle päin), _build_statues
+var platform_seg: Array = []  # junaan nousun kohdan laiturilaatan keskiviivan päät [Vector3, Vector3] (paikallinen, y = pinta)
 var arrive_pos := Vector3.ZERO
 var arrive_yaw := 0.0
 var spots := {}  # id -> [paikka, vihje, säde]
@@ -725,12 +734,16 @@ func _build_terrain() -> void:
 	body.position = Vector3(_x0 + (_nx - 1) * _cell * 0.5, 0.0, _z0 + (_nz - 1) * _cell * 0.5)
 	body.add_child(cs)
 	add_child(body)
-	# Kaukomaisema ruudukon ulkopuolelle: metsänvärinen laaja kenttä hieman alempana (ei näkyvää reunaa).
+	# Kaukomaisema ruudukon ulkopuolelle: metsänvärinen laaja kenttä hieman alempana (ei näkyvää reunaa). Taso on
+	# ruudukon matalimman maan alla: aiemmin 126 m peitti Ämmäkosken alajuoksun (vesi 122,9 m) ja matalat rannat (#49).
 	var far := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(9000, 9000)
 	far.mesh = pm
-	far.position = Vector3(_x0 + (_nx - 1) * _cell * 0.5, 126.0, _z0 + (_nz - 1) * _cell * 0.5)
+	var low := 126.0
+	for v in _h:
+		low = minf(low, v)
+	far.position = Vector3(_x0 + (_nx - 1) * _cell * 0.5, low - 0.3, _z0 + (_nz - 1) * _cell * 0.5)
 	far.material_override = _ground_mat(Color(0.2, 0.27, 0.15), Color(0.3, 0.34, 0.2), 0.01)
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(far)
@@ -1716,6 +1729,7 @@ func _build_platforms() -> void:
 				var bp := a + d * t + off
 				platform_board = Vector3(bp.x, top, bp.y)
 				platform_dir = Vector3(-off.x, 0, -off.y).normalized()
+				platform_seg = [Vector3(a.x + off.x, top, a.y + off.y), Vector3(b.x + off.x, top, b.y + off.y)]
 
 
 func _station_center() -> Vector2:
@@ -2475,6 +2489,15 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 	# Siirto seinän sisään (ennen kyltti saattoi jäädä lyhyen seinän ohi ilmaan).
 	var shift := clampf(float(spec.get("x", 0.0)), -maxf(span / 2.0 - 1.5, 0.0), maxf(span / 2.0 - 1.5, 0.0)) if spec.has("katu") else float(spec.get("x", 0.0))
 	m += along * shift + out * float(spec.get("ulos", 0.0))  # "ulos": kuistin friisiin
+	if spec.has("spot"):  # E-paikka kyltin alle kadulle (esim. Kino Kalevalan lippuluukku, main.gd _on_kajaani_acted)
+		var sq := m + out * 2.0
+		spots[spec.spot] = [Vector3(sq.x, h(sq.x, sq.y), sq.y), spec.get("spot_text", ""), 2.6]
+		set_meta("spot_out_" + str(spec.spot), Vector3(out.x, 0, out.y))  # testikuvat: seinästä ulos
+		# Ovi kyltin alle (lasiovi tummissa puitteissa), jos talossa ei ole siinä omaa ovea.
+		var dy := h(m.x, m.y)
+		var dyaw := rad_to_deg(atan2(out.x, out.y))
+		B.mesh(self, B.boxm(Vector3(1.3, 2.25, 0.08)), Vector3(m.x, dy + 1.125, m.y) + Vector3(out.x, 0, out.y) * 0.05, Color(0.18, 0.17, 0.16), Vector3(0, dyaw, 0))
+		B.mesh(self, B.boxm(Vector3(1.0, 1.9, 0.09)), Vector3(m.x, dy + 1.1, m.y) + Vector3(out.x, 0, out.y) * 0.05, Color(0.2, 0.26, 0.3), Vector3(0, dyaw, 0))
 	var yaw := atan2(out.x, out.y)
 	var reuna: Color = spec.get("reuna", Color.WHITE)  # reunus; seinän värinen = kirjaimet suoraan friisissä
 	match str(spec.get("style", "lauta")):
@@ -6731,6 +6754,7 @@ func _build_statues() -> void:
 	p = _poi("Eino Leino")
 	if p != Vector2.INF:
 		var b := _monument_root(p)
+		leino_root = b  # Runoviikon runoilta patsaan edessä (rikos/runoviikko.gd)
 		_paving_disc(b, 2.4, Color(0.6, 0.42, 0.36))
 		# Jalusta kaksiosainen (kuutio leveämmän laatan päällä), teksti kahdella rivillä vaalean harmaana, vihko
 		# vasemmassa kädessä (Commons Eino_Leino_1878_-_1926_Statue_in_Kajaani.jpg).
@@ -7683,6 +7707,8 @@ func _build_kirjasto_ovi() -> void:
 	_kirjasto_katot(root, gy)
 	# Punaiset pariovet katoksen alla.
 	var dq := J + u * 9.9 + out * 0.1
+	var eq := J + u * 9.9 + out * 3.0  # katoksen alla oven edessä (main.gd _enter_kirjasto, #58)
+	spots["kirjasto"] = [Vector3(eq.x, h(eq.x, eq.y), eq.y), "[E] Pääkirjasto: lainaus, hyllyt ja kotiseutuosasto", 2.6]
 	B.mesh(root, B.boxm(Vector3(2.4, 2.4, 0.08)), Vector3(dq.x, gy + 1.2, dq.y), red, Vector3(0, yaw, 0))
 	B.mesh(root, B.boxm(Vector3(2.1, 2.1, 0.09)), Vector3(dq.x, gy + 1.1, dq.y), glass, Vector3(0, yaw, 0))
 
@@ -8742,6 +8768,8 @@ func _grill_room(root: Node3D, x0: float, x1: float, gd: float, fz: float, fy: f
 	_crowd.append(seller)
 	# Luukun oikea puoli jää pelaajalle (spots "manta").
 	spots["manta"] = [root.transform * Vector3(cx + 0.8, fy, fz + 0.8), "[E] Mantan Grilli: luukulta syötävää", 1.3]
+	for q in [2, 3]:  # jonon jatko lauantain lomamiehille (rikos/lomamiehet.gd): paikka ja suunta Kajaanin kehyksessä
+		manta_jono.append([root.transform * Vector3(cx - 0.9 - q * 0.15, fy, fz + 0.85 + q * 0.95), root.rotation.y])
 	for q in 2:
 		var cu := Looks.make(root, _tori_look(rng, true))
 		cu.position = Vector3(cx - 0.9 - q * 0.15, fy, fz + 0.85 + q * 0.95)

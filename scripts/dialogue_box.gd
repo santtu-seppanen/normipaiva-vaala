@@ -168,7 +168,8 @@ func _refresh() -> void:
 		Sfx.speak("muu", _line)
 	_name.text = speaker.to_upper()
 	_name.add_theme_color_override("font_color", _color)
-	_text.text = "“%s”" % _line if _line != "" else ""
+	# Rivi, jossa on jo omat lainausmerkit (useampi puhuja tai kerrontaa: 'Jussi: "Moi."'), näytetään sellaisenaan.
+	_text.text = ("“%s”" % _line if not '"' in _line else _line) if _line != "" else ""
 	_info_label.text = _info
 	_info_label.visible = _info != ""
 	for c in _list.get_children():

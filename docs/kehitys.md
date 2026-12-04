@@ -59,6 +59,119 @@ godot --path . -- --shot=/polku/kuva.png --scene=<nimi> [--nohud]
 ```
 
 Kuvia ottavat testit tarvitsevat näytön (tai Xvfb:n); pelkkää logiikkaa voi ajaa `--headless`.
+`--scene=kino`: Kino Kalevala (#59): ovi kiinni klo 17, sali, lippupöytä, projektori, istujat sivulta (`Asento.solids`
+kaikille istujille ja pelaajalle), paikka ilman lippua ei käy, lippu, esitys, katko, projektorille, liimaus (ohilyönti,
+vasen ja oikea pää, teippi, puristus, valmis), jatkuu (taputus, maine kerran), loppu (kello +100 min), sitten
+epäonnistunut ilta (hyvitys) ja ulos. Kuvat `_ovi`, `_aula`, `_sali`, `_lippupoyta`, `_projektori`, `_istujat_sivu`,
+`_kassa_keskustelu`, `_esitys`, `_pelaaja_istuu`, `_katko`, `_projektorilla`, `_liimaus_*`, `_jatkuu`, `_loppu`.
+
+`--scene=taidemuseo`: Kajaanin taidemuseo (#57): ovi kiinni klo 10, ensimmäinen vieras, sali, pääseinä, aula, kahvit
+(kerran), putkassa istuminen (`Asento.solids`), johtajan keskustelu ja taulujen ripustus (vino, heiluu, suora,
+epäonnistunut kierros ilman mainetta, onnistunut kierros: maine +1 ja taulut suoriksi), sitten ulos. Kuvat `_ovi`,
+`_aula*`, `_sali`, `_paaseina*`, `_kahvipoyta`, `_putka*`, `_sivuseina`, `_johtaja_keskustelu`, `_taulu_*`.
+
+`--scene=kino_sisu`: Kino Sisu (#60): ovi kiinni klo 17, sali, kangas, parvi ja koppi, luukku, kahvio, pariskunta,
+istujat sivulta ja ylhäältä (`Asento.solids` istujille, pariskunnalle ja pelaajalle), paikka ilman lippua ja koppi
+ilman lupaa eivät käy, kahvi, lippu toimintaleffaan, esitys katsojana (kelan vaihto, loppu, kello +110 min),
+pariskunnan tarina (päiväkirja), lupa koppiin ja kelanvaihto: täydellinen, virhe (moottori ja vaihto liian aikaisin)
+ja huti (häntänauha, filmi loppuu) = ei onnistu. Toinen kerta laatuelokuvan lipulla ja kolmella täydellisellä
+vaihdolla (maine +1, lipun hyvitys), sitten ulos. Kuvat `_ovi`, `_aula`, `_sali`, `_kangas`, `_parvi`, `_luukku`,
+`_kahvio`, `_pariskunta*`, `_istujat_*`, `_kassa_keskustelu`, `_esitys*`, `_koppi_*`, `_ulos`.
+
+`--scene=runoviikko` (`rikos/runoviikko.gd testi`): Runoviikon runoilta (#55). Tarkistaa:
+- aikaikkunan: torstaina klo 16 ei, maanantaina ja lauantaina ei, torstaina ja perjantaina klo 18 kyllä;
+- läpimenot (`Asento.solids`: Hilkka, kuulijat ja lausuja kiveyksellä);
+- Hilkan keskustelun ja minipelin: kaksi oikein ja yksi riimi ilman merkitystä, mielihyvä +3 ja maine +1;
+- toisen lausunnan samana päivänä ilman palkintoa, kävelijän paluun ja tallennuksen.
+
+Kuvat `_01_ylhaalta`, `_02_yleiso`, `_03_banderolli`, `_04_pelikamera`, `_05_hilkka`, `_06_alku`, `_07_lausunta`, `_08_valinta`,
+`_09_oikein`, `_10_taputus`, `_11_vaarin`, `_12_loppu`, `_13_palkinto`.
+
+`--scene=lomamiehet` (`rikos/lomamiehet.gd testi`): perjantain lomamiehet (#54). Tarkistaa:
+- paikan: porukka laiturilla yli 11,6 m junaan nousun kohdasta;
+- aikaikkunan: perjantaina klo 12 ja torstaina ei, junan lähdön jälkeen ei, perjantaina klo 15 kyllä;
+- baretin kolme paikkaa (eivät osu kohteisiin eivätkä laiturin E-säteelle) ja läpimenot (`Asento.solids`);
+- keskustelun, nostovihjeen, baretin repussa ja palautuksen (maine +1, baretti päässä);
+- lauantain Mantan Grillin jonon (läpimenot) ja tallennuksen.
+
+Kuvat `_01_laituri`, `_02_porukka`, `_03_baretit`, `_04_pelikamera`, `_05_tervehdys`, `_06_pyynto`, `_07_baretti_maassa`,
+`_08_nosta`, `_09_kiitos`, `_10_baretti_paassa`, `_11_manta_jono`.
+
+`--scene=tunneli` (`rikos/tunneli.gd testi`): Tunnelivoimala (#49). Tarkistaa, että vahtimestari on maalla, kuohu vedessä ja
+kyltti rannalla, läpimenot, puheen kaikki neljä aihetta (tarina kuultu), kyltin viestin ja ettei vahtimestari ole paikalla
+klo 19. Kuvat `_01_vahtimestari` … `_06_laaja`.
+`--scene=spray` (`rikos/spray.gd testi`): Spraymaalarit (#71). Tarkistaa, että teinit ovat paikalla parittomana päivänä
+klo 16, hahmot ovat maalla, läpimenot (teinit ja Hilma), Hilman tehtävän, neljä ratkaisua (kokeilu: ei pullaa ja maine −1;
+muut: pulla, ensimmäinen maine +1), pudonneen spraypullon nostovihjeen, tägin haalistumisen ja pesun sekä tallennuksen.
+Kahvit-välianimaatio (kuvat `_10`–`_13`, istuvan pelaajan ja Hilman läpimenot), maalauksen vihje, kiinnijäänti (`_14_kiinni`),
+maalaus liitujälkeä pitkin (`test_trace`, `_15`–`_17`), pysyvä teos (`_18_mulkku`, `_19_mulkku_kaukaa`), legenda ja
+tallennus. Kuvat `_01_teinit` … `_19_mulkku_kaukaa`.
+`--scene=vaatteet` (`main.gd`): paidan helma (`cloth_fit.gd`) neljällä hahmolla (T-paita, Seppo,
+tuulipuku, nainen), jokainen kolmena vierekkäin: ilman korjausta (`fit_shirt` 0), helma housujen päällä (1)
+ja paita housuissa (`tuck`). Kuvat `_pN_etu`,
+`_pN_taka`, `_pN_sivu0/1/2` (lantion lähikuvat) ja `_liike_etu/_taka/_sivu` (istuva ja kävelevä). MPFB-vaatteet ovat
+vartalon pinnan kopioita, joten helma kiertyi haarojen ja pakaroiden ympäri. Housuihin ei kosketa. `ClothFit.shirt` pudottaa helman vyötäröltä suoraan alas housujen
+päälle (vara 13 mm). Helman pituus ei muutu.
+Pisteitä siirretään vain ulospäin lepoasennossa, tulos välimuistissa verkon mukaan. Ei koske toppia eikä alushousuja.
+Look-avain `fit_shirt` (0–1, oletus 1).
+Paita housuissa (look `tuck: true`, oletus pois): `ClothFit.shirt_tucked` leikkaa paidan 2 cm housujen yläreunan alta
+ja sitoo sen alareunan (7 cm) housujen luupainoihin, `ClothFit.pants_over` vetää housut paidan päälle (vara
+10 mm). Housujen yläreuna jää näkyviin vyötärönä. Avain on vanhemmilla miehillä, joilla on
+paita eikä takkia: papat (`GRANDPAS`), taksikuski, kauppias, Seppo, Pannu-Sulo, verotoimiston Raimo, korpikeittäjä
+Kalle, kodan Raimo, maatilan isäntä, Hanhikiven kalastaja, Pyhäkosken vahtimestari ja Raatteen vanha vierailija.
+Takki ei mene housuihin: `tracksuit`, `ski_suit`, `vest_open` ja `coat_hem` ohittavat avaimen (`character.gd`).
+Kuvat `_tuckN_etu/_taka` ja `_tuck_liike_etu/_taka`.
+
+`--scene=asut` (`main.gd`): pelaajan asut ja kaikki päähineet rinnakkain: Karhu- ja Karjala-lippis, otsapanta, stetson,
+koppalakki, olkihattu (glam), mummon permanentti ja huopahattu sekä baretti (`Looks.add_beret`) sänki- ja pidemmällä tukalla. Kuvat `_etu`, `_taka` ja jokaisesta päästä `_paaN` (edestä),
+`_paasivuN` ja `_paatakaN`. Päähineet sovitetaan hahmon omaan kalloon: lippiksen avaruus `Looks._head_rest` + `cap_delta`,
+kiinteän offsetin hatut `Looks.attach_head` (kallon keskipiste `skull_fit`). Uusi hattu kiinnitetään `attach_head`illa,
+ei suoraan `attach("Head", ...)`: naisten ja miesten kallot ovat kiinnitysavaruudessa eri kohdissa.
+`--scene=getaway` (`rikos/getaway.gd testi`): Getaway-video Kajaanissa (#77). Tarkistaa kojun, Kimmon ja Ailin läpimenot,
+ostot (kamera, teline, valeasu ja rahat), asennusvihjeen ja kameran mopossa, lähtövihjeen, oton valeasussa (partio ohi,
+kasetti, maine +2, legenda) ja oton ilman valeasua (kiinni: sakko 60 mk, teline irti) sekä tallennuksen. Mopo siirretään
+reitin pisteisiin (ei oikeaa ajoa). Kuvat `_01_koju` … `_08_kiinni`.
+`--scene=getaway_vaala` (`testi("vaala")`): Reiska K-marketin pihalla (läpimenot), teline ja lasit, Vaalantien reitti ja otto
+valeasussa (kasetti, legenda). Kuvat `_09_reiska` … `_11_vaala_poliisi`.
+
+`--scene=atk` (`main.gd`): ATK-alkeet pääkirjastossa (#50). Tarkistaa, että Vaalan työkkäri antaa esitteen, salin oven
+vihjeen ja siirron luokkaan, istuvien kurssilaisten läpimenot, ettei kurssille pääse ilman esitettä tai klo 16, minipelin viisi
+tehtävää testifunktioilla (`click_at`, `double_at`, `drag`, `type_text`, `enter`), väärän DOS-komennon virheen, todistuksen,
+maineen ja hiiren osoittimen palautuksen. Kuvat `_01_ovi` … `_11_lopuksi`.
+
+`--scene=haka` (`rikos/haka.gd testi`): Haka kotiottelussa (#51). Tarkistaa aikaikkunan (pe ei, la klo 14 ei, la 15.30
+kyllä), kentän ja ottelun rakentumisen, kuulutuksen, fanin tervehdyksen, makkaran ja kahvin hinnat, ylilyödyn pallon noston ja
+palautuksen (maine +1), että ottelu piiloutuu klo 17, tallennuksen ja läpimenot (yleisö, fani, myyjä, rajamies). Kuvat
+`_01_ylhaalta` … `_09_tyhja`.
+
+`--scene=bandikamppa` (`main.gd`): Nurmikadun bändikämppä (#52). Tarkistaa oven ja vihjeen, ettei klo 10 pääse
+sisään, sisäänpääsyn klo 18, varauslistan ja keskustelut (tehtävä tulee tunnetuksi), läpimenot (`Asento.solids`: bändi,
+Make sohvalla ja pelaaja rumpujakkaralla), rumpupelin (osumat suoraan `press`-kutsuilla, joka neljäs nuotti ohi: tulos
+noin 76 %, maine +1), toisen läpimenon eston samana päivänä ja ulos pääsyn. Kuvat `_01_ovi`, `_02_sisaan`,
+`_03_ylhaalta`, `_04_setti`, `_05_make`, `_06_lista`, `_07_bandi`, `_08_alku`, `_09_virveli`, `_10_hihat`, `_11_tulos`,
+`_12_jalkeen`.
+
+`--scene=upm` (`main.gd`): paperitehtaan nimenvaihto (#53). Tarkistaa, että päivänä 1 viiri on Kajaani Oy eikä
+porukka puhu UPM:stä, päivänä 8 viiri on UPM-Kymmene, Tero kertoo vaihdosta kerran (ei toisella käynnillä) eikä
+Kajaani Oy -repliikkejä enää tule. Kuvat `_01_kajaani_oy`, `_02_viiri_kajaani`, `_03_kapteeni`, `_04_upm`, `_05_viiri_upm`.
+
+`--scene=hyvastit` (`rikos/hyvastit.gd testi`): asemalaiturin hyvästit (#56). Tarkistaa:
+- paikan: laiturin pinnalla ja yli 11,6 m junaan nousun kohdasta, jottei laiturin E peitä puhetta;
+- aikaikkunan: sunnuntaina klo 17 ei, maanantaina ei, junan lähdön jälkeen ei, sunnuntaina klo 19 kyllä;
+- läpimenot (`Asento.solids`);
+- puheen: reppu ja hyvästit estetty ennen hakua, reppu ja kahvit aseman ovelta (rahat ja reppu);
+- kolme hyvästivalintaa, juna, Tiina kyytiin, Jussin vilkutus, maine +2, legenda ja paluu vain kerran;
+- tallennuksen.
+
+Kuvat `_01_laituri`, `_02_pari`, `_03_pelikamera`, `_04_tervehdys`, `_05_reppu_unohtui`, `_06_asemanbaari`, `_07_juttu`,
+`_08_reppu_ja_kahvit`, `_09_sanat`, `_10_vilkutus`, `_11_juna_pelikamera`, `_12_jussi_jaa`.
+
+`--scene=kirjasto`: Kajaanin pääkirjasto (#58): ovi kiinni klo 21, aula, kirja hyllystä, pääte, laina tiskillä (reppuun,
+hyllyyn aukko), kuusi lukua repusta (`kirja_luettu`), palautus, lainaamaton kirja jää sisälle ulos lähtiessä. Testi
+nollaa lainan tilan alussa (tallennus voi olla edellisestä ajosta). Viestit tarkistetaan lokista (`--nohud` piilottaa ne
+kuvista). Kuvat `_ovi`, `_aula`, `_sali`, `_kotiseutuhylly`, `_tiski`, `_paate`, `_hoitaja`, `_selailija`, `_kirja_kansi`,
+`_kirja_kadessa`, `_tiski_keskustelu`, `_lainattu`, `_luku1`, `_reppu`, `_hylly_aukko`.
+
 `--scene=valjus`: Hotelli Valjus Kajaanissa (ovi Kauppakadulla, aula, huone, vastaanotto: huone yöksi −30 € ja avain, sänky ilman avainta ei käy, sängystä uusi päivä Kajaanissa hotellin ovelta, kello 8, avain palautuu; sammuminen Kajaanin kadulla ja linja-autoasemalla vie hotelliin ja yö menee laskuun; kuvat `_ovi`, `_aula`, `_vastaanotto`, `_huone`, `_aamu`, `_sammuminen`).
 `--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), Titty Twisterissä tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
 

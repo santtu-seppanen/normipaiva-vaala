@@ -116,6 +116,10 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
 - **Poliisin moporatsia:** mopomatkalla poliisi pitää välillä ratsiaa tien varressa (iltaisin useammin). Ratsupoliisi
   Roivainen viittaa mopon sivuun, ja edessä on puhalluskoe ja mopon tarkastus. Vaalan poliisiasema on Oulujoen sillan
   Vaalan puoleisessa päässä, ja siellä päivystää Janttu.
+- **Getaway-video Vaalassa** (#77, `rikos/getaway.gd`): K-marketin pihalla Reiska tekee kameratelineen peltilevystä (3 mk)
+  ja lainaa isänsä pilottilasit. Kamera ostetaan Kajaanista (Kimmo). Kuvaus alkaa Vaalantieltä K-marketin kohdalta:
+  n. 1,4 km tietä, 8 rengasta, puolivälissä partio. Valeasussa myös Roivaisen tutka ohittaa kuskin ("ei tunnistanut").
+  Valmis otto: Vaalan kasetti ja legendaarinen hetki "Getaway Vaalassa" (`getaway_vaala`). Testi `--scene=getaway_vaala`.
 - **Siitari (Hotelli-Ravintola):** baari (auki 11–02, hotellin vastaanotto aina auki), karaoke ja tanssilattia sekä pajatso
   ja hedelmäpeli. Pajatso (RAY:n 50 pennin mallin mukainen) pelataan kolikoilla: kolikko lyödään liipaisimella rakoihin
   (pintalyönti, peukalotuki, voimalyönti, snaiffaus, tönäisy tilt-riskillä), ja voitto tulee rakojen kolikkoputkista.
@@ -320,6 +324,147 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     keskustassa ja sen 1989 kuva ja kyltti ovat jo pelissä; Hotelli Kajanus (Koskikatu 3, 1986) ja Hotelli Kajaani
     (Onnelantie 1) jäivät pois. Hinta ja sisustus ovat arvioita (90-luvun hinnastoa tai sisäkuvia ei löytynyt;
     verkkohaku antoi vain nykyisen Original Sokos Hotel Valjuksen tiedot). Testi `--scene=valjus`.
+  - **Pääkirjasto sisältä** (#58, `kirjasto_interior.gd`, `main.gd` tila `in_kirjasto`, E katoksen alla
+    Seminaarinkadulla, auki 10–20): aula ja lainaustiski (kirjastonhoitaja, eräpäiväleimasin, palautuskärry), korttiluettelo
+    ja yleisöpääte (kortistoon ei viety mitään vuoden 1991 jälkeen), kaksi kaksipuolista hyllyriviä (84 kaunokirjallisuus,
+    1–9 tietokirjat), musiikin ja videoiden seinähylly, lastenosasto, lukupöytä, lehtiteline (kirjaston oma Kyltyyri
+    1988–92) ja kotiseutuosasto takaseinällä. Kotiseutuhyllyssä on kansi esillä **Pikkukaupungin unelmia** (Kajaanin
+    kaupungin historia 4, 1994): E hyllyllä ottaa sen, tiskillä se lainataan reppuun (hyllyyn jää aukko) ja repusta
+    "lue" näyttää luvun kerrallaan (linna 1604–1716, Messenius linnan vankina 1616–1635, Brahe perusti kaupungin 1651,
+    Lönnrot piirilääkärinä 1833–1853, Engelin raatihuone 1831, kirkko 1896). Kaikki kuusi lukua luettuina päiväkirjaan
+    tulee "kirja_luettu". Palautus tiskille, minkä jälkeen kirjan voi lainata uudelleen; lainaamatonta kirjaa ei viedä
+    ulos. Laina tallentuu (`tilat.firsts` "kirja_lainassa"). Talon historia: kajaani.fi:n kirjaston historiikki (Seppo
+    Valjus Ky 1985, maakuntakirjasto 1988). Sisätila, aukioloajat ja kirjan kansi ovat arvioita (sisäkuvia ei löytynyt,
+    ks. V-117). Testi `--scene=kirjasto`.
+  - **Kino Kalevala** (#59, `kino_kalevala_interior.gd`, `kino_liimaus_game.gd`, `main.gd` tila `in_kino`): pääkirjaston
+    monitoimisali, jossa Kajaanin elokuvakerho näytti elokuvia 1986–1998 (kerhon historiikki). Ovi KINO KALEVALA -kyltin
+    alla (`kajaani.gd` FACADE_SIGNS "spot"), auki illalla 18–23. Sisällä lippupöytä ja kerholainen ("tää ei oo oikea
+    elokuvateatteri, mutta parempi ku ei mitään"), tuolirivit, lava, valkokangas punaisin verhoin ja 16 mm projektori
+    keskikäytävällä. Lippu 4 €, sitten istutaan käytävän viereen: valot sammuvat, projektorin valokeila osuu kankaaseen
+    ja kankaalla pyörii keksitty elokuva (päivän mukaan "Hiljainen ranta", "Talvisaaren mies" tai "Pohjoinen tuuli",
+    ei oikeita elokuvia). Ensimmäisellä kerralla (myöhemmin joka kolmas kerta) filmi katkeaa: kangas valkoiseksi ja
+    palava reikä, yleisö buuaa. Projektorin vieressä on **filmin liimaus** (2D, liimauspuristin lähikuvassa): vasen
+    ja oikea filmin pää tappeihin (A/D tai hiiri, E painaa; ohi = filmi taipuu, humalassa kädet vapisevat), teippi
+    sauman yli (E pohjassa, päästä vihreiden merkkien välissä) ja puristimen kahva alas. Onnistuminen: filmi jatkuu,
+    yleisö taputtaa, mielihyvä + ja kerran maine +1 ("kino_liimaus"). Yli neljä hukkayritystä: ilta peruttu ja lippu
+    hyvitetään. Esitys vie kellosta 100 min. Salin ulkoasu, lippuhinta ja esitysajat ovat arvioita (V-118). Testi
+    `--scene=kino`.
+  - **Kajaanin taidemuseo** (#57, `taidemuseo_interior.gd`, `taulu_game.gd`, `main.gd` tila `in_museo`): Linnankatu
+    14, entinen poliisitalo (Eino Pitkänen 1936). Taidehalliksi se saneerattiin 1985, ja taidemuseona se avattiin
+    huhtikuussa 1993: uudisrakennuksesta luovuttiin laman vuoksi, ja yksi putkahuone säilytettiin (kajaani.fi,
+    docomomo.fi). Ovi KAJAANIN TAIDEMUSEO -kyltin alla, auki 11–18. Ensimmäinen käynti tekee pelaajasta
+    "ensimmäisen vieraan" avajaisviikolla. Avajaiskahvit saa kerran, ja salissa on keksittyjä tauluja (maisema,
+    abstrakti, talvi ja kaupunki), museopenkki ja vieraita. **Museonjohtaja** kertoo lamasta ja poliisitalosta ja
+    pyytää apua taulujen ripustukseen. **Taulujen suoristus** pelataan 3D:nä pääseinällä: taulu heiluu naulassa ja
+    kehyksellä on vesivaaka. A/D liu'uttaa narua, E lukitsee, kun kupla on merkkien välissä ja taulu on asettunut.
+    Kolme taulua ja kolme yritystä kullekin. Onnistuminen: mielihyvä +, kerran maine +1 ("museo_taulut"), ja taulut
+    jäävät suoriksi. **Putkahuone**: pelaaja voi istua putkan penkillä, ja ovi pysyy auki. Ulkoasu ja aukiolo ovat
+    arvioita (V-120). Testi `--scene=taidemuseo`.
+  - **Kino Sisu** (#60, `kino_sisu_interior.gd`, `kino_kelanvaihto_game.gd`, `main.gd` tila `in_sisu`): Kainuun
+    Kansanpirtin sali, talkoilla 1952–1956 rakennettu tanssitalo, jossa toimi elokuvateatteri noin 1981–2003. Ovi KINO
+    SISU -kyltin alla, auki illalla 18–23. Sisällä vanha tanssilattia, paneloidut seinät, lava ja esiripun edessä
+    kangas, puiset riviistuimet, kahvio (kahvi ja pulla 1,50 €), lippuluukku ja takana parvi, jonka keskellä on
+    projektorikoppi kahdella 35 mm koneella. **Kinon isäntä** (keksitty hahmo) myy lipun laatuelokuvaan tai
+    toimintaleffaan (5 €, keksityt elokuvat). Valinta vaikuttaa vain isännän repliikkiin ("jotain oikeaa elokuvaa eikä
+    sitä amerikkalaista paukuttelua"). Katsojana esitys kestää 110 min, ja isäntä vaihtaa kelat itse. Isännältä voi
+    kysyä apua kopissa (koneenkäyttäjä on flunssassa), ja silloin portaat parvelle vievät koppiin. **Kelanvaihto**
+    pelataan 3D:nä kopissa katseluaukosta kankaalle: projektorit A ja B ovat ruudun reunoilla. Kelan lopussa
+    kankaan oikeaan yläkulmaan välähtää ympyrä, jolloin E käynnistää toisen koneen moottorin. Toisella ympyrällä E
+    vaihtaa kuvan. Virheitä on neljä:
+    - moottori liian aikaisin: kelan alku menee ohi;
+    - moottori liian myöhään: alkunauhan laskuri näkyy kankaalla;
+    - kuvan vaihto liian aikaisin;
+    - kuvan vaihto myöhässä: kangas välähtää valkoisena.
+
+    Jos vaihtoa ei tule, filmi loppuu, yleisö viheltää ja isäntä vaihtaa kelan itse (huti). Kolme vaihtoa;
+    onnistuminen edellyttää, ettei tule huteja ja virheitä on korkeintaan yksi. Palkinto: mielihyvä +, kerran maine +1
+    ("sisu_kelanvaihto") ja lipun hinta takaisin. Takarivin vanha pariskunta kertoo tansseista 50-luvulla
+    (kerrotaan-muodossa: Olavi Virta ja Rautavaara), ja päiväkirjaan tulee sivutehtävä "Kansanpirtin lattia"
+    (`quests.gd`). Salin ulkoasu, lippuhinta ja esitysajat ovat arvioita (V-119). Testi `--scene=kino_sisu`.
+  - **Asemalaiturin hyvästit** (#56, `rikos/hyvastit.gd`, osa kuten pilluralli): Kajaanista muutettiin 90-luvun
+    puolivälistä lähtien paljon Ouluun ja Helsinkiin (lukuja ei esitetä). Sunnuntai-iltana klo 18.30 alkaen asema-
+    laiturilla, 13 m junaan nousun kohdasta, Tiina odottaa Oulun junaa (lähtee 20.35) matkalaukun kanssa, ja Jussi
+    saattaa (keksityt hahmot). Hiljainen tarina, ei vitsejä. "Onko kaikki mukana?": reppu jäi Asemanbaariin, ja sen
+    saa aseman ovelta (E). Samasta baarista saa kaksi kahvia (2,40 €, vapaaehtoinen). Kun reppu on tuotu, valitaan
+    yksi kolmesta tavasta sanoa hyvästit (soittakaa joka sunnuntai, juna kulkee kumpaankin suuntaan, hiljaisuus). Kaikki
+    päättyvät samoin: juna tulee laiturille, Tiina nousee kyytiin, ja Jussi vilkuttaa. Molemmat lupaavat soittaa.
+    Legendaarinen hetki "Asemalaiturin hyvästit" (`endings.gd`), maine +2 kerran, ei rahaa. Päiväkirjaan tulee
+    sivutehtävä samalla nimellä. Hetken jälkeen paria ei enää ole laiturilla. Testi `--scene=hyvastit`.
+  - **Runoviikko** (#55, `rikos/runoviikko.gd`, minipeli `runo_game.gd`): Kajaanin Runoviikko alkoi 1976 nimellä Sana
+    ja sävel. Nimi Runoviikko oli käytössä jo 1988 (Yle Elävä arkisto). Pelissä ei ole kuukausia, joten "juhannusviikon"
+    runoilta on joka torstai ja perjantai (juhannusaatto) klo 17–21 Eino Leinon patsaan edessä Rantapuistossa
+    (V-122). Paikalla ovat opettaja Hilkka (eläkkeellä, keksitty hahmo), viisi kuulijaa kaaressa, RUNOVIIKKO-banderolli
+    ja mikrofoniteline. Hilkalta voi kysyä Runoviikosta (sanotaan-muodossa) tai kuunnella runon (mielihyvä +1 kerran
+    päivässä). **Runonlausunta** pelataan 3D:nä patsaan edessä: pelaajan hahmo mikrofonin ääressä, Hilkka ja yleisö
+    paikalla, ja kamera on rajattu laskemalla yleisön käytävästä. Säepari tulee runopaperille sana kerrallaan, ja
+    viimeinen sana puuttuu. Neljästä sanasta valitaan se, joka sekä riimittyy että sopii merkitykseen (harhautuksina
+    riimi ilman merkitystä ja merkitys ilman riimiä), ennen kuin henki loppuu (8 s). Valinta A/D tai hiirellä, E
+    lausuu; humalassa valinta lipsahtaa. Kolme säeparia kuudesta (omia säkeitä Leinon hengessä). Vähintään kaksi
+    oikein: yleisö taputtaa, mielihyvä +3 (kerran päivässä) ja maine +1 kerran. Päiväkirjaan tulee sivutehtävä
+    "Runoviikko". Testi `--scene=runoviikko`.
+  - **Lomamiehet** (#54, `rikos/lomamiehet.gd`): Kainuun prikaatin varusmiehet lähtevät viikonloppulomille
+    perjantaina. Pelissä perjantaina klo 13.30–17.20 Kajaanin laiturilla odottaa seitsemän varusmiestä
+    maastopuvun kesäasussa, vihreät baretit päässä ja kantolaukut maassa tai olalla (puvun ja baretin sävyt ovat
+    arvioita, V-123). Alokas Kemppainen (keksitty hahmo) on hukannut barettinsa: se on yhdessä kolmesta paikasta
+    (aseman oven vieressä tai laiturilla porukan takana). Baretin voi nostaa E:llä ja antaa takaisin: maine +1
+    kerran. Lauantaina klo 11–20 kaksi lomalaista seisoo Mantan Grillin jonossa. Päiväkirjaan tulee sivutehtävä
+    "Lomamiehet". Testi `--scene=lomamiehet`.
+  - **Paperitehtaan nimenvaihto** (#53, `raahe_interior.gd set_upm`, `main.gd _raahe_yhtio`): Kajaani Oy liitettiin
+    1989 Yhtyneisiin Paperitehtaisiin, ja YP ja Kymmene yhdistyivät UPM-Kymmeneksi 1.5.1996. Pelissä ei ole vuotta,
+    joten nimi vaihtuu pelin toisella viikolla (päivästä 8 alkaen). Kapteenin Kulmassa paperitehtaan porukan pöydän
+    yllä on yhtiön viiri: ensin KAJAANI OY (sininen), sitten UPM-KYMMENE (vihreä). Porukan puheet seuraavat nimeä
+    (fuusiohuhut ja irtisanomispelot), ja ensimmäisellä käynnillä vaihdon jälkeen Tero kertoo siitä. Testi `--scene=upm`.
+  - **Nurmikadun bändikämppä** (#52, `bandikamppa_interior.gd`, minipeli `rumpu_game.gd`): kaupungin sivistystoimen
+    nuorisotila Nurmikadulla oli Kajaanin bändien päämaja noin kaksi vuosikymmentä (Yle 2012, Kainuun Sanomat 2006).
+    Taloa ei löytynyt, joten kyltti NUORISOTILA on Nurmikatu 3:ssa (arvaus, V-125); auki klo 16–22. Sisällä
+    harjoitushuone munakennolevyineen, rumpusetti, vahvistimet, sohva, julisteet ja varauslista. Keksitty bändi
+    Routasielu treenaa: Jonna (kitara), Pete (basso ja laulu) ja rumpali Make sohvalla ranne kipsissä. Lauantaina olisi
+    keikka, joten pelaaja soittaa rummuilla läpimenon: hi-hat, virveli ja bassorumpu tahdissa (112 bpm, 8 tahtia,
+    kaksi fillausta), nuotit tulevat oikealta osumaviivalle. Peli on 3D:nä kämpässä: pelaajan hahmo rumpujakkaralla,
+    bändi soittaa ympärillä. Vähintään 60 %: mielihyvä +3 ja maine +1 kerran; läpimeno kerran päivässä. Päiväkirjaan
+    sivutehtävä "Bändikämppä". Testi `--scene=bandikamppa`.
+  - **Kajaanin Haka kotiottelussa** (#51, `rikos/haka.gd`): Liikuntapuiston vanha pääkenttä (nyk. Keskuskenttä) on
+    nurmikenttä viivoineen, maaleineen ja kulmalippuineen, ympärillä tiilimurskarata. Lauantaisin klo 15–16.50 Haka pelaa
+    kotiottelun Ilvestä vastaan: 22 pelaajaa, tuomari ja rajamies, yksinkertainen syöttö- ja laukaussimulaatio, ei tulosta.
+    Katsomon edessä yleisö ja Hakan kannattaja (talker "hakafani", "melkein liigaan" ja karsinnat kerrotaan-muodossa),
+    eteläpäädyssä makkarakoju (makkara 2,50 €, kahvi 1 €). Lähestyessä kuulutus. Kerran ottelussa pallo lentää pohjoispään
+    yli: nosta se (E) ja vie rajamiehelle (E) -> maine +1 kerran. Sivutehtävä "Haka kotiottelussa". Testi `--scene=haka`.
+  - **ATK-alkeet pääkirjastossa** (#50, `kirjasto_interior.gd` luokka, minipeli `atk_game.gd`): Vaalan työvoimatoimiston
+    virkailija antaa kurssiesitteen (reppuun). Kajaanin pääkirjaston salin länsiseinällä ovi ATK-luokkaan: neljä
+    näyttöpäätettä, valkotaulu ja fläppitaulu, kouluttaja Raija (talker "kouluttaja") ja kolme lama-ajan kurssilaista
+    (ma–to 10–15). Vapaalla koneella minipeli näyttö lähikuvassa: kaksoisklikkaus, ikkunan raahaus, nimen kirjoitus,
+    Tiedosto → Tallenna ja DOS-kehotteen DIR. Läpäisy: todistus reppuun, moraali ja mielihyvä, kerran maine +1.
+    Testi `--scene=atk`.
+  - **Tunnelivoimala** (#49, `rikos/tunneli.gd`): Koivukoski III:n kalliotunneli kulkee kaupungin alta ja purkautuu
+    Ämmäkosken alapuolelle. Purkuaukko on veden alla (paikka arvaus, n. 100 m voimalasta luoteeseen), ja pinnassa kuohuu
+    pehmeä vaahto. Lähimmällä rannalla keltainen kyltti "KOIVUKOSKI III · PURKUTUNNELI" (ensimmäinen käynti antaa
+    viestin). Ämmäkosken voimalan maapuolen seinällä vahtimestari (talker "voimalavahti", klo 8–17) kertoo tunnelista,
+    louhinnasta, kuohusta ja vanhasta voimalasta kerrotaan-muodossa; kaikki kuultu = sivutehtävä "Tunnelivoimala".
+    Samalla korjattu kaukomaisematason korkeus (126 m -> ruudukon matalimman maan alle), joka peitti alajuoksun veden.
+    Testi `--scene=tunneli`.
+  - **Spraymaalarit linnan raunioilla** (#71, `rikos/spray.gd`): parittomina päivinä klo 15–20 Jani ja Tiina-Mari
+    spraymaalaavat linnan etelämuuriin puolivalmista "KAJAANI ROC" -tägiä ja sydäntä "J+T" (decal, suhina ja purkin
+    kalina). Linnasaaren nurmella penkillä istuu Hilma-mummo (talker "hilma", klo 10–19) pullapussin ja termarin kanssa
+    ja antaa tehtävän: mene sanomaan niille. Teineille (talker "teinit") neljä tapaa: asiallinen "1600-luvun linna",
+    "Poliisi tulee!" (pakenevat, spraypullo jää maahan ja sen voi nostaa reppuun), "Mummo käski" (Hilma on Janin mummo)
+    tai "Saanko kokeilla?" (spraypullo reppuun, maine −1, Hilma ei anna pullaa). Hilmalta pulla ja kahvi (nälkä,
+    mielihyvä +3, kerran maine +1) ja toinen pulla reppuun. Kaupunki pesee tägin: seuraavana päivänä haalistunut, sitten
+    poissa. Sivutehtävä "Töhryt linnan muurissa". Testi `--scene=spray`.
+    Kahvit ovat välianimaatio (#76): pelaaja istuu Hilman viereen, termarikahvit ja korvapuusti Pekka Heikkisen
+    leipomosta, Hilma torkahtaa ja kamera kääntyy muuriin. Teineiltä jäi spraypullo nurmelle. Muurin kohdassa u −6,5
+    "Maalaa salaa muuriin" avaa minipelin (`spray_game.gd`): liidulla luonnosteltu mulkku, suutin hiirellä tai
+    liikenäppäimillä, suihku hiirellä tai toimintonäppäimellä, hyppy ravistaa purkkia (paine). Hilma liikahtaa välillä
+    ja katsoo: jos silloin suihkuttaa, jää kiinni (maine −1 kerran, Hilma hereillä loppupäivän; yritä, kun penkki on
+    tyhjä). Valmis teos jää muuriin pysyvästi (tallennetaan pisteinä), mielihyvä +6 ja legendaarinen hetki
+    "Mulkku linnan muurissa" (`linnan_mulkku`).
+  - **Getaway-video** (#77, `rikos/getaway.gd`): Kauppatorin torikojusta Video-Kainuun Kimmo myy käytetyn VHS-C-kameran
+    (45 mk) ja peltitelineen (8 mk), torin kirppispöydästä Aili valeasun: pilottilasit ja tekoviikset (6 mk). Oman mopon
+    vieressä "Asenna videokamera mopoon" (kamera näkyy ohjaustangossa). Mopolla torille ja E: valeasu päälle, kameran
+    etsimessä selfie ja lähtölaskenta, sitten REC ja reitti torilta keskustan katuja pitkin oransseina renkaina (6 kohtaa,
+    aikaraja). Puolivälissä poliisipartio: ilman valeasua "Hei! Sehän on se...!" (otto katkeaa, sakko 60 mk, maine −3,
+    teline irrotetaan), valeasussa "Kuka toi oli?!". Pois selästä tai aika loppuu = otto pieleen, uusi yritys heti.
+    Valmis otto: getaway-kasetti reppuun, mielihyvä +5, ensimmäisestä maine +2 ja legendaarinen hetki
+    "Getaway Kajaanissa" (`getaway_kajaani`). Sivutehtävä "Getaway-video". Testi `--scene=getaway`.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-
