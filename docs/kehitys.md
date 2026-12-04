@@ -161,6 +161,12 @@ makaajan mahtuminen kimpien sisään ja jarruasennon kantapäät maassa; kolme k
 ilman jarrua (vierii Pikku-Salmiseen) ja ohjaten ja jarruttaen (säädin painaa näppäimiä kuten pelaaja; pysähtyy maaliin);
 toisto (tynnyri näyttelijänä), palkinto, kaljakypärän repliikki ja tynnyrin paluu harjalle. Kuvat `_01_maki_alhaalta` …
 `_27_lopuksi`.
+`--scene=temput_keulinta` (#110, `rikos/temppu_keulinta.gd testi`): mopon keulinta Vaalantiellä. Valinta mopopojilta,
+linjan suoruus, esteettömyys (säteet) ja ajopinnan korkeus, lähtövihje mopon selässä, mopon ja kuskin lähikuvat; neljä
+ottoa näppäimellä kuten pelaaja: ei kaasua (keula pysyy maassa), kaasu pohjassa (mopo selälleen, kuski putoaa, mopo
+kyljelleen), matala keula (matka loppuu) ja säädin (onnistuu). Takapyörän rako maahan joka ruudussa, kuskin läpimenot
+(`Asento.solids`) lähdössä, keulassa ja kaatuneena, Janin kameraote, toisto (mopo, kuski ja pyörät näyttelijöinä), palkinto,
+sarvihatun repliikki sekä oman mopon, lavastuksen ja liikenteen paluu. Kuvat `_01_linja_ylhaalta` … `_16_lopuksi`.
 `--scene=amikset` (`rikos/amikset.gd testi`, #104): Vaalan ammattikoulun piha (talot kartalla, ovi, kyltti, romu Horizon),
 amikset (läpimenotarkistus), korjaus botilla (keskeytys ensimmäisen vaiheen jälkeen ja jatko samasta kohdasta), maalaus
 (säde osuu koriin, tussiviivan kohdalla kuvan piste on punainen ja vieressä pohjamaali, lasi ei maalaudu, kumoa,
