@@ -38,6 +38,10 @@ var spot := ""
 var spots := {}  # id -> [paikka (paikallinen), vihje, säde]
 var data := {}
 var heitin := Vector3.ZERO  # heitinpaikan keskus (paikallinen)
+var heitin_at := Vector2.ZERO  # heitinpaikan keskus Kajaanin kehyksessä
+var teltta := Vector3.ZERO  # yöpymistelttä (paikallinen)
+var teltta_dir := Vector2(0, 1)  # teltan aukon suunta (Kajaanin kehys)
+var heitin_face := Vector2(-1, 0)  # heitinpaikan +Z (kenttään päin) Kajaanin kehyksessä
 var sign_wall := Vector2.ZERO  # KAINUUN PRIKAATI -muuri (Kajaanin kehys)
 var guard: Node3D
 var _enter_frame := -1
@@ -75,6 +79,7 @@ func _ready() -> void:
 	_build_fields()
 	_build_gate()
 	_build_heitin()
+	_build_teltta()
 	_build_trees()
 	walker = OnFoot.new()
 	walker.world = self
@@ -811,6 +816,8 @@ func _build_heitin() -> void:
 	root.rotation.y = atan2(face.x, face.y)  # +Z = kenttään päin (kamera ja kyltti), -Z = metsä (ampumasuunta)
 	add_child(root)
 	heitin = root.position
+	heitin_at = at
+	heitin_face = face
 	var sand := Color(0.66, 0.58, 0.4)
 	var dark := Color(0.32, 0.26, 0.18)
 	B.mesh(root, B.cyl(3.2, 3.2, 0.06, 20), Vector3(0, 0.03, 0), dark)  # tallattu hiekkamaa
@@ -856,6 +863,73 @@ func _free(k: Vector2, r: float) -> bool:
 			if _blocked.has(Vector2i(floori(q.x / 8.0), floori(q.y / 8.0))) or _road_at(q) > 0:
 				return false
 	return PLAY.grow(-20.0).has_point(k)
+
+
+## Yöpymisteltta heitinpaikan lähellä (varuskunnassa yövytään teltassa, main.gd _varuskunta_night): olivinvihreä
+## kolmen hengen telttakangas (harjan suunta = tentin Z, aukko +Z-päässä heitinpaikkaan päin), makuupussi ja
+## pohjakangas. Kohde "teltta" ovella: E nukkuu yön (klo 21 jälkeen), ja sammuessa herätään tähän.
+const TENT_HALF := 1.5  # harjan puolipituus (Z)
+const TENT_SPAN := 1.5  # katon vaakasuora ulottuma harjalta (X)
+const TENT_H := 1.35    # harjan korkeus
+
+
+func _build_teltta() -> void:
+	var at := heitin_at + heitin_face.orthogonal() * 12.0
+	for d: float in [12.0, 16.0, 20.0, 24.0]:
+		var found := false
+		for sg: float in [1.0, -1.0]:
+			var q := heitin_at + heitin_face.orthogonal() * sg * d
+			if not found and _free(q, 4.0):
+				at = q
+				found = true
+		if found:
+			break
+	var dir := (heitin_at - at).normalized()  # aukko heitinpaikkaan päin
+	var root := Node3D.new()
+	root.position = kp(at)
+	root.rotation.y = atan2(dir.x, dir.y)  # +Z = aukko
+	add_child(root)
+	var canvas := Color(0.3, 0.34, 0.2)
+	var ang := atan2(TENT_H, TENT_SPAN)
+	var len := Vector2(TENT_SPAN, TENT_H).length()
+	B.mesh(root, B.boxm(Vector3(TENT_SPAN * 2.0 + 0.3, 0.04, TENT_HALF * 2.0 + 0.3)), Vector3(0, 0.02, 0), Color(0.2, 0.2, 0.15))  # pohjakangas
+	for sg: float in [1.0, -1.0]:
+		B.mesh(root, B.boxm(Vector3(len, 0.04, TENT_HALF * 2.0)), Vector3(sg * TENT_SPAN / 2.0, TENT_H / 2.0, 0),
+			canvas.darkened(0.08 if sg > 0.0 else 0.0), Vector3(0, 0, -sg * rad_to_deg(ang)))  # B.mesh: asteet
+	_tri(root, Vector3(-TENT_SPAN, 0.04, -TENT_HALF), Vector3(TENT_SPAN, 0.04, -TENT_HALF), Vector3(0, TENT_H, -TENT_HALF), canvas.darkened(0.15))  # takaseinä
+	B.tube(root, Vector3(0, TENT_H, TENT_HALF), Vector3(0, TENT_H, -TENT_HALF), 0.025, Color(0.25, 0.22, 0.18))  # harjatanko
+	for sg: float in [1.0, -1.0]:
+		B.tube(root, Vector3(0, TENT_H, TENT_HALF), Vector3(sg * (TENT_SPAN + 0.5), 0.0, TENT_HALF + 0.9), 0.01, Color(0.8, 0.78, 0.7))  # kiristysnarut
+		B.mesh(root, B.cyl(0.015, 0.015, 0.25, 6), Vector3(sg * (TENT_SPAN + 0.5), 0.1, TENT_HALF + 0.9), Color(0.7, 0.7, 0.7))  # vaarnat
+	B.mesh(root, B.boxm(Vector3(0.75, 0.14, 1.9)), Vector3(0, 0.11, -0.3), Color(0.45, 0.12, 0.1))  # makuupussi
+	B.mesh(root, B.boxm(Vector3(0.45, 0.1, 0.3)), Vector3(0, 0.2, 0.5), Color(0.8, 0.78, 0.7))  # tyyny
+	var body := StaticBody3D.new()
+	root.add_child(body)
+	body.add_child(B.box_shape(Vector3(TENT_SPAN * 1.3, 1.0, TENT_HALF * 2.0), Vector3(0, 0.5, 0)))
+	var door := Vector3(at.x, 0, at.y) + Vector3(dir.x, 0, dir.y) * (TENT_HALF + 1.1)
+	spots["teltta"] = [kp(Vector2(door.x, door.z)), "[E] Yövy teltassa (klo 21 jälkeen)", 2.2]
+	teltta = root.position
+	teltta_dir = dir
+
+
+func _tri(parent: Node3D, a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var m := B.mat(col).duplicate() as StandardMaterial3D
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.set_material(m)
+	st.set_normal((b - a).cross(c - a).normalized())
+	for v: Vector3 in [a, b, c]:
+		st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	parent.add_child(mi)
+
+
+## Hahmon paikka ja suunta teltan edessä (herääminen): katse poispäin teltasta.
+func teltta_door() -> Array:
+	var sp: Vector3 = spots.teltta[0]
+	return [sp + Vector3(0, 0.4, 0), atan2(-teltta_dir.x, -teltta_dir.y)]  # kävelijän eteen on -Z
 
 
 # --- Puut: männikkökangas -----------------------------------------------------------------------------------------

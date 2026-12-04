@@ -3,6 +3,7 @@ kainuulista
 karaokesim
 kolmio_juttu
 lavatappelu
+heitinyo
 mokkibotti
 mokkijarvi_e
 mokkijuna

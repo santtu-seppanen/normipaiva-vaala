@@ -866,7 +866,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Prikaatinkentän laidalla heitinpaikka (kuoppa hiekkasäkkivallein, kevyt heitin, ammuslaatikot, kyltti HEITINHARJOITUS):
   E käynnistää kertausharjoituksen (alla). Nimet ovat 90-luvun mukaan arvioituja (Pioneeri- ja viestipataljoona tuli 1998,
   joten sen kasarmi on "Kasarmi 1"); rakennusten korkeudet ovat arvioita (OSM: kasarmeilla 3 kerrosta). Testi
-  `--scene=varuskunta`.
+  `--scene=varuskunta`. Minipelistä poistuttaessa hahmo jää heitinpaikalle. **Yöpymisteltta** (olivinvihreä harjateltta,
+  makuupussi) on heitinpaikan vieressä (n. 12 m): E klo 21 jälkeen nukkuu yön, ja varuskunnassa sammuessa herätään teltan
+  edestä (ei mökiltä); bussipysäkiltä paluu lähtöpaikkaan. `sota`-huijauskoodi ja `?koodi=sota` -osoite vievät suoraan
+  heitinpaikalle (paluu bussilla samaan paikkaan, josta lähdettiin). Testi `aja.sh --headless scene heitinyo`.
 - **Kertausharjoitus: kevyt kranaatinheitin (Hoikankankaan varuskunta, `kranaatinheitin_game.gd`):** varuskunnan
   "Heitinharjoitus"-kohteesta (main.gd `_start_kranaatinheitin`) arkisin klo 8–16, kerran päivässä; humalassa portilta
   käännytetään ("Puhallappa tähän"). Oma 3D-lavastus (ampuma-alue: mäntykangas, heitinkuoppa hiekkasäkkeineen, ampuma-alueen
