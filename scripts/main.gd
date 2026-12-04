@@ -2871,6 +2871,55 @@ func _start_kranaatinheitin(force := false) -> bool:
 	return true
 
 
+## Kipinävuoro (kipina_game.gd): yöpyminen varuskunnan teltassa alkaa kaminan hoidolla (klo 2–4); Esc = vuoro jää väliin.
+var _kipina_game: CanvasLayer
+
+
+func _start_kipina() -> void:
+	if _kipina_game != null:
+		return
+	_minigame_prev = state
+	state = "minigame"
+	var w: Node = _active_walker()
+	if w != null and "controls_enabled" in w:
+		w.controls_enabled = false
+	_hud.visible = false
+	_hint.text = ""
+	CamCtl.free_mouse = true
+	var g := KipinaGame.new()
+	g.finished.connect(_on_kipina_finished)
+	_kipina_game = g
+	add_child(g)
+
+
+func _on_kipina_finished(r: Dictionary) -> void:
+	_kipina_game = null
+	CamCtl.free_mouse = false
+	state = _minigame_prev
+	var w: Node = _active_walker()
+	if w != null and "controls_enabled" in w:
+		w.controls_enabled = true
+	var intro := ""
+	if r.get("quit", false):
+		maine = clampf(maine - 2.0, 0.0, 100.0)
+		tilat.add("moraali", -0.1)
+		intro = "Nukuit vuorosi yli. Joku muu hoiti kipinän ja vänrikki murisi aamulla.\n"
+	elif r.get("burned", false):
+		maine = clampf(maine - 5.0, 0.0, 100.0)
+		tilat.add("moraali", -0.3)
+		intro = "Kamina hehkui punaisena ja teltan kangas savusi. Vänrikki huusi aamulla koko komppanian kuullen. Maine −5.\n"
+	elif r.get("pass", false):
+		var fame := 3.0 if r.get("grade", "") == "Kiitettävä" else 1.0
+		maine = clampf(maine + fame, 0.0, 100.0)
+		tilat.add("moraali", 0.2)
+		intro = "Kipinävuoro (%s): kamina piti koko yön, joukkue nukkui lämpimässä. Maine +%d.\n" % [r.get("grade", ""), int(fame)]
+	else:
+		tilat.add("moraali", -0.1)
+		tilat.add("vireys", -0.2)
+		intro = "Kipinävuoro (%s): kamina kuumeni ja sammui, ja joukkue valitti aamulla.\n" % r.get("grade", "")
+	_varuskunta_night(intro + "Sitten nukuit loppuyön makuupussissa heitinpaikan vieressä.\n", false)
+
+
 func _on_kranaatinheitin_finished(r: Dictionary) -> void:
 	_krh_game = null
 	CamCtl.free_mouse = false
@@ -4367,6 +4416,7 @@ func _kajaani_mopo_hud() -> void:
 ## Erillinen retkikartta (ei Kajaanin kartan laajennus: varuskunta on 1,2–3 km kartan ulkopuolella, ja ruudukon
 ## kasvattaminen sinne kolminkertaistaisi Kajaanin maaston, talot ja latauksen). Sama 1:1-kehys kuin Kajaanissa.
 const RetkiVaruskunta := preload("res://scripts/retki_varuskunta.gd")
+const KipinaGame := preload("res://scripts/kipina_game.gd")
 const VARUSKUNTA_HINTA := 8.0  # meno-paluu, 4 km suuntaansa
 const VARUSKUNTA_MIN := 10.0
 var _varuskunta_from := Vector3.ZERO  # Kajaanin kävelijän paikka (paikallinen) taksiin noustessa
@@ -4472,7 +4522,7 @@ func _varuskunta_acted(kind: String) -> void:
 			if _awake_min() < EVENING_AT - DAY_START - 60.0:
 				_show_message("Ei väsytä vielä. Teltassa yövytään vasta illalla (klo 21 jälkeen).", 3.0)
 			else:
-				_varuskunta_night("Nukuit yön varuskunnan telttaleirissä, makuupussissa heitinpaikan vieressä.\n", false)
+				_start_kipina()
 				return
 		"vartija":
 			_show_message("Vartiomies: \"Kertaamaan? Heitinpaikka on prikaatinkentän laidalla, siitä suoraan. Kasarmeille ei ole asiaa.\"", 4.5)
@@ -20110,6 +20160,14 @@ func _maybe_screenshot() -> void:
 				print("TESTI VIKA teltassa nukuttiin päivällä")
 			clock_min = 22.5 * 60.0
 			_on_retki_acted("teltta")
+			for i in 10:
+				await get_tree().process_frame
+			print("HY kipinävuoro: tila %s, peli %s" % [state, _kipina_game != null])
+			if state != "minigame" or _kipina_game == null:
+				print("TESTI VIKA teltan E ei käynnistänyt kipinävuoroa")
+			else:
+				_kipina_game.queue_free()
+				_on_kipina_finished({"pass": true, "grade": "Hyvä", "quit": false, "burned": false})
 			for i in 60:
 				await get_tree().process_frame
 			var rw2: CharacterBody3D = retki_int.walker
@@ -20148,6 +20206,128 @@ func _maybe_screenshot() -> void:
 			print("HY paluu: tila %s, etäisyys %.1f m (lähtö %s)" % [state, walker_out.global_position.distance_to(_retki_from), _retki_from])
 			if state != "ulkona":
 				print("TESTI VIKA paluu varuskunnasta (tila %s)" % state)
+			get_tree().quit()
+		"kipina":
+			# Kipinävuoro (kipina_game.gd): kuvat jokaisesta vaiheesta (kylmä kamina ja sytykkeet, sytyke palaa, sopiva lämpö,
+			# liian kuuma, sammunut hiillos, tulos) ja logiikan simulointi ilman ruutua (hoitamatta, hyvä hoito, ylikuumeneminen).
+			var tk := 0
+			while (cutscene.busy or state != "ulkona") and tk < 600:
+				await get_tree().process_frame
+				tk += 1
+			_hud.visible = false
+			var shot := func(name: String) -> void:
+				for i in 6:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_" + name + ".png"))
+			var kg := KipinaGame.new()
+			kg.seed_value = 7
+			kg.auto_rumors = false
+			add_child(kg)
+			await get_tree().process_frame
+			await shot.call("01_kylma")
+			kg._cursor = 0
+			kg._sel = [0, 1] as Array[int]
+			kg._cursor = 1
+			await shot.call("02_sytyke_valittu")
+			kg._bubble_say(1, "(unissaan) Näkkileipä, kenkälankkia päälle, toinen näkkäri päälle. Ei petä.", 30.0)
+			kg._strike()
+			print("KIPINA sytytys: vaihe %s, tikkuja %d, sytyke %.0f s" % [kg._phase, kg._matches, kg._tinder_t])
+			if kg._phase != "burn":
+				print("TESTI VIKA näkkileipä + kenkälankki ei syttynyt (arpa 7)")
+			await shot.call("03_sytyke_palaa")
+			kg._kindle = 2
+			kg._fuel = 0.24
+			kg._temp = 20.0
+			kg._bubble_t = 0.0
+			await shot.call("04_pilkkeet")
+			kg._kindle = 3
+			await get_tree().process_frame
+			await get_tree().process_frame
+			print("KIPINA tulella: vaihe %s, palaa %s" % [kg._phase, kg._lit])
+			if kg._phase != "tend" or not kg._lit:
+				print("TESTI VIKA kamina ei syttynyt pilkkeistä")
+			kg._fuel = 0.55
+			kg._temp = 52.0
+			kg._air = 0.5
+			await shot.call("05_sopiva")
+			kg._fuel = 1.1
+			kg._air = 1.0
+			kg._temp = 94.0
+			kg._burn_t = 1.2
+			kg._bubble_say(2, "Täällä on kuuma kuin saunassa!", 30.0)
+			await shot.call("06_liian_kuuma")
+			kg._burn_t = 0.0
+			kg._bubble_t = 0.0
+			kg._fuel = 0.01
+			kg._lit = true
+			kg._temp = 40.0
+			kg._air = 0.5
+			for i in 6:
+				await get_tree().process_frame
+			print("KIPINA puut loppuu: palaa %s, lämpö %.0f, sammuneita %d" % [kg._lit, kg._temp, kg._outs])
+			await shot.call("07_hiillos")
+			kg._temp = 12.0
+			kg._fuel = 0.0
+			kg._lit = false
+			kg._bubble_say(0, "Hyi, nyt hytisee. Lisää puuta!", 30.0)
+			for i in 6:
+				await get_tree().process_frame
+			print("KIPINA kylmäksi: vaihe %s" % kg._phase)
+			await shot.call("08_sammunut_sytytys_alusta")
+			kg._bubble_t = 0.0
+			kg._finish_shift()
+			kg._good_t = 100.0
+			kg._tend_t = 130.0
+			kg._finish_shift()
+			await shot.call("09_tulos")
+			print("KIPINA tulos: %s pisteet %.0f" % [kg._grade, kg._score])
+			kg.queue_free()
+			# Logiikka ilman ruutua: simuloidaan _tick_tend-askeleet kolmella pelityylillä.
+			var sims := {"hoitamatta": 0, "hyva": 1, "paiva": 2}
+			for style: String in sims:
+				var g := KipinaGame.new()
+				g.seed_value = 11
+				g.auto_rumors = false
+				g.set_process(false)
+				add_child(g)
+				await get_tree().process_frame
+				g.set_process(false)
+				g._phase = "tend"
+				g._lit = true
+				g._fuel = 0.5
+				g._temp = 40.0
+				var t := 0.0
+				var peak := 0.0
+				var guard := 0
+				while t < KipinaGame.SHIFT and g._phase != "end" and guard < 100000:
+					guard += 1
+					var dt := 0.05
+					t += dt
+					g._shift_t = t
+					if style == "hyva":
+						if g._lit and g._temp < 52.0 and g._fuel < 0.45:
+							g._add_log(false if g._temp > 45.0 else true)
+						elif not g._lit and g._temp >= 30.0:
+							g._add_log(true)
+						g._air = 0.5
+					elif style == "paiva":
+						if g._lit and g._fuel < 0.9:
+							g._add_log(true)
+						g._air = 1.0
+					g._tick_tend(dt)
+					peak = maxf(peak, g._temp)
+					if g._phase == "pick":
+						break
+				print("KIPINA sim %s: aika %.0f s, vaihe %s, huippu %.0f, hyvässä lämmössä %.0f %%, sammunut %d, palanut %s" % [
+					style, t, g._phase, peak, g._good_t / maxf(1.0, g._tend_t) * 100.0, g._outs, g._burned])
+				if style == "hyva" and (g._good_t / maxf(1.0, g._tend_t) < 0.6 or g._burned):
+					print("TESTI VIKA hyvä hoito ei pysy lämpöalueella")
+				if style == "hoitamatta" and g._phase == "tend":
+					print("TESTI VIKA hoitamatta jätetty kamina ei sammunut")
+				if style == "paiva" and not g._burned:
+					print("TESTI VIKA ylipolttaminen ei kuumentanut teltan palamiseen")
+				g.queue_free()
 			get_tree().quit()
 		"karttaveto":
 			# Paperikartta kosketuksella: veto vierittää (ei aseta kohdetta), napautus asettaa kohteen;
