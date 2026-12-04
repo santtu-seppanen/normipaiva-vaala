@@ -135,6 +135,12 @@ piilossa ja ohjaus pois, lopuksi kaikki palaa (kuvat `_07b_video_nimi` … `_07e
 Lisäksi oton keskeytys lähtölaskennassa ja vahti. Kuvat `_01_koju` … `_09_keskeytys`.
 `--scene=getaway_vaala` (`testi("vaala")`): Reiska K-marketin pihalla (läpimenot), teline ja lasit, Vaalantien reitti ja otto
 valeasussa (kasetti, legenda). Kuvat `_09_reiska` … `_11_vaala_poliisi`.
+`--scene=temput` (`rikos/temput.gd testi`, #103): Vaalassa temppuvalinnat ilman kameraa ja hattua (K1–K2), mummojen ja
+kuvaajien läpimenot (kuvaajan kamera irrotetaan hahmosta tarkistuksen ajaksi) ja kämmenten rako, mummoslalom (kepin
+ulottuville = pieleen, onnistunut siirretty ajo), laiturihyppy (jänistys, mahalasku, onnistunut hyppy; syvyys ja etäisyys
+veneeseen), ritarikiihdytys (vastustaja testissä hidas) ja jokaisen toisto (nimiruudun tekstit ilman vuosilukua, pelaajan pää
+ruudulla ja koko, ruutuajat), leviäminen ja maine sekä tallennus. `--scene=temput_kajaani`: torin mummot ennen ja jälkeen
+Kimmon kopion, sankkorallin lukitus, ajo ja toisto, legenda ja maine +2, tallennus. Kuvat `_01_t1_reitti` … `_22_t4c_jalkeen`.
 `--scene=hatut`: hupihatut (`hatut.gd`) pelaajan päässä rivissä. Kuvat `_etu`, `_taka` ja jokaisesta `_<id>_etu`, `_sivu`,
 `_taka`. Lisäksi osto (`_osta_hattu`), vaatekaapin valikko ja tallennus. Uusi hattu: rivi `Hatut.LISTA`:an ja rakentaja
 `add`- tai `lisa`-haaraan (lippispohjaiset `LIPPIS`); mitat lippiksen avaruudessa, kallon mitat `_ctx`:stä.

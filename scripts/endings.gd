@@ -27,6 +27,7 @@ const ENDINGS := [
 	["linnan_mulkku", "Mulkku linnan muurissa", "Hilman kahvien jälkeen mummo torkahti penkille, ja Kajaanin linnan muuriin ilmestyi pinkki mulkku. Kukaan ei tiedä, kuka sen teki."],
 	["getaway_kajaani", "Getaway-video: Kajaani", "Kamera teipattuna mopon tankoon, torilta Kauppakatua linnalle ja kirjastolle. Poliisi kysyi vain: kuka toi oli?"],
 	["getaway_vaala", "Getaway-video: Vaala", "Pilottilasit, tekoviikset ja täysi kaasu Vaalantiellä. Roivainen raapi päätään, ja kasetti kiersi koko kylän."],
+	["vhs_kuuluisuus", "Paikallinen VHS-kuuluisuus", "Temppukasetti kiersi Vaalasta Kajaanin torille, ja mummot tunnistivat. Kimmon mukaan se on mennyt Seinäjoellekin."],
 ]
 
 ## Oikeat onnelliset loput: päivä päättyy loppukohtaukseen (mökkibileet). Muut ovat

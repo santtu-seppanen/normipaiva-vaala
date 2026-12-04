@@ -120,6 +120,23 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   ja lainaa isänsä pilottilasit. Kamera ostetaan Kajaanista (Kimmo). Kuvaus alkaa Vaalantieltä K-marketin kohdalta:
   n. 1,4 km tietä, 8 rengasta, puolivälissä partio. Valeasussa myös Roivaisen tutka ohittaa kuskin ("ei tunnistanut").
   Valmis otto: Vaalan kasetti ja legendaarinen hetki "Getaway Vaalassa" (`getaway_vaala`). Testi `--scene=getaway_vaala`.
+- **Temppuvideot ja paikallinen VHS-kuuluisuus** (#103, `rikos/temput.gd`): kun pelaajalla on Kimmon videokamera, Reiska
+  ehdottaa temppuja (ilman kameraa niitä ei tarjota). Temppuasuksi tarvitaan oma hupihattu päähän (Ailin kirppispöytä); tempun
+  oma hattu antaa lisärepliikin. Kuvaaja seisoo paikallaan kamera silmillä ja kääntyy pelaajan perässä (zoom kohteen etäisyyden
+  mukaan), etsimessä STBY, lähtölaskenta, REC ja aikakoodi.
+  - **Mummoslalom** (K-marketin piha, sankkokypärä): mopolla tötsiltä niin lujaa penkin editse, että mummot suuttuvat ja kaksi
+    kettukarkkia lentää, osumatta ja rollaattorimummon kepin ulottuville menemättä (2 m), ja 22 m:n päähän 15 sekunnissa.
+    Reitti valitaan vapaaksi (autot, puut, Reiska). Reiska kuvaa.
+  - **Laiturihyppy** (Oulujärven lavan venelaituri, kaljakypärä): Reiska siirtyy laiturin T-päähän; puhe "REC!" ja pelaajan
+    hahmo juoksee laiturin päähän. Väli viimeisellä 1,2 metrillä = hyppy (laskettu kaari, n. 3,6 m, roiske ja polskiminen),
+    liian aikaisin = "Jänistit!", ei painallusta = mahalasku. Kuva näkyy Reiskan etsimestä.
+  - **Ritarikiihdytys** (Zabukin mopopojat, 12-päkin ritarikypärä): kiihdytys Pakoputki-Peteä vastaan ilman panosta ja
+    mainetta; voitto tai tasapeli riittää. Tunturi-Jani kuvaa maaliviivan pientareelta.
+  - Onnistunut otto katsotaan heti VHS-toistona getawayn tavoin (`getaway.gd toista`): nimiruutu "NORMIPÄIVÄ ESITTÄÄ / TEMPUT"
+    ja tempun nimi, sitten kuvaajan kuva; pelaaja (ja kisassa vastustaja) liikkuu nauhan mukaan ilman fysiikkaa. Ensimmäisestä
+    Temppukasetti (Vaala) reppuun. Mielihyvä +5.
+  - **Kasetti kiertää** (kuuluisuutta ei näytetä lukuna): 1) ensimmäinen temppu, Reiska vinkkaa Hannu-Matista; 2) Hannu-Matti
+    (Vaalan videokerho, Zabukin ovella) kopioi nauhan; 3) Zabukin mopopojat ovat nähneet sen. Kustakin maine +1 kerran.
 - **Siitari (Hotelli-Ravintola):** baari (auki 11–02, hotellin vastaanotto aina auki), karaoke ja tanssilattia sekä pajatso
   ja hedelmäpeli. Pajatso (RAY:n 50 pennin mallin mukainen) pelataan kolikoilla: kolikko lyödään liipaisimella rakoihin
   (pintalyönti, peukalotuki, voimalyönti, snaiffaus, tönäisy tilt-riskillä), ja voitto tulee rakojen kolikkoputkista.
@@ -473,6 +490,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     Robotertanz, Bitten by the Rave Spider), moottorin ääni jää sen alle. Yli 36 sekunnin ajo pikakelataan (enintään 3x). Poliisi reagoi nauhalla samassa kohdassa kuin otossa. Mopo on
     katselun ajan piilossa maalissa, ohjaus on pois ja E ohittaa; viesti ja legenda tulevat videon jälkeen (kasetti ja
     palkinnot on kirjattu jo ennen sitä). Sama Vaalassa.
+  - **Temppukasetti Kajaanissa** (#103, `rikos/temput.gd`): kun nauha kiertää Vaalassa (askel 2), Kimmo kopioi sen kojulleen
+    ("Se on mennyt Seinäjoellekin"), ja sen jälkeen kaksi torin mummoa Ailin pöydän vieressä tunnistaa pelaajan (kupla, kun
+    ollaan alle 8 m:n päässä). Aili muistaa laiturihypyn, kun Zabukin pojat ovat nähneet nauhan. Silloin Kimmo tarjoaa
+    **Torin sankkorallin**: getaway-reitti torilta kirjastolle tarkastuspisteineen, aikaraja pituus/14,5 + 12 s, ei partiota;
+    Kimmo kuvaa mopolla perästä. Valmis: Temppukasetti (Kajaani), maine +2 ja legendaarinen hetki "Paikallinen
+    VHS-kuuluisuus" (`vhs_kuuluisuus`).
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-

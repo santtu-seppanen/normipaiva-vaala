@@ -39,6 +39,8 @@ const KIMMO_HELLO := ["Video-Kainuun torikoju. Kamerat, kasetit, kaapelit. Mitä
 	"Hei. Kuvaatko häitä vai jotain hämärää? Ei kuulu mulle."]
 const AILI_HELLO := ["Kirppis on auki niin kauan kuin kahvi riittää.", "Kaikki tavarat on puhtaita. Melkein.",
 	"Katoppa näitä lasejakin, ihan niinku elokuvissa."]
+const REISKA_LOOK := {"shirt": Color(0.2, 0.3, 0.5), "pants": Color(0.2, 0.3, 0.5), "shoes": Color(0.2, 0.15, 0.1), "shoe": "saapas",
+	"hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.35, 0.2), "beard": true, "height": 1.78, "belly": 0.5}  # myös temput.gd
 const REISKA_HELLO := ["No terve. Mopo kunnossa?", "Reiska tässä. Jos jokin pittää teipata, niin teipataan.",
 	"Kamera mopon tankoon? No sehän onnistuu. Kamera pittää vaan hakea Kajaanin torilta."]
 
@@ -101,6 +103,17 @@ func _paikalla(kaupunki: String) -> bool:
 ## Valmis otto katsotaan heti videona (tankokameran kuva VHS-ilmeellä).
 func katsomassa() -> bool:
 	return not _toisto.is_empty()
+
+
+## Getaway-reitti (Vector3-pisteet kaupungin kehyksessä) temput.gd:n torin sankkorallille; [] ennen rakentamista.
+func reitti(kaupunki: String) -> Array:
+	return ((_k if kaupunki == "kajaani" else _v) as Dictionary).get("reitti", [])
+
+
+## Vaalan Reiska (K-marketin piha) temput.gd:n kuvaajaksi; null ennen rakentamista.
+func reiska() -> Node3D:
+	var r: Variant = _v.get("reiska")
+	return r if r != null and is_instance_valid(r) else null
 
 
 # --- Kajaani -------------------------------------------------------------------------------------------------------
@@ -312,8 +325,7 @@ func _v_rakenna(vl: Node3D) -> void:
 	# Reiska K-marketin pihalla pakettiauton vieressä, kasvot pihalle.
 	var rp := dp + out * 6.0 + side * 5.0
 	rp.y = vl.h(rp.x, rp.z) + PINTA  # pihan asfaltti on maaston yllä
-	var reiska := Looks.make(root, {"shirt": Color(0.2, 0.3, 0.5), "pants": Color(0.2, 0.3, 0.5), "shoes": Color(0.2, 0.15, 0.1), "shoe": "saapas",
-		"hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.35, 0.2), "beard": true, "height": 1.78, "belly": 0.5})
+	var reiska := Looks.make(root, REISKA_LOOK)
 	reiska.position = rp
 	reiska.rotation.y = B.yaw_to(out)
 	reiska.play("Idle", 0.0)
@@ -384,7 +396,7 @@ func tick(e: bool) -> void:
 		return
 	var reiska: Node3D = _v.reiska
 	if not riding:
-		if Vector2(wp.x - reiska.position.x, wp.z - reiska.position.z).length() < 2.6:
+		if reiska.visible and Vector2(wp.x - reiska.position.x, wp.z - reiska.position.z).length() < 2.6:  # temput.gd vie laiturille
 			game._talk_hint("reiska", reiska, true)
 			return
 		if kamera and teline and not asennettu and walk.global_position.distance_to(mp.global_position) < 2.2:
@@ -669,7 +681,7 @@ func _otto_valmis() -> void:
 		# Ensin video, sitten viesti ja legenda (palkinnot on jo kirjattu, joten katselun katkeaminen ei hävitä niitä).
 		video["viesti"] = t
 		video["legenda"] = "getaway_" + kaupunki if eka else ""
-		_toisto_alku(video)
+		toista(video)
 		return
 	game._show_message(t, 6.0)
 	if eka:
@@ -749,20 +761,49 @@ func _kameran_paikka(mp: Node3D) -> Transform3D:
 	return mp.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 1.12, -0.64))
 
 
-func _toisto_alku(video: Dictionary) -> void:
-	var mp: Node3D = video.mopo
-	var kesto: float = _nauha[_nauha.size() - 1][0]
+## Videon katselu VHS-ilmeellä (getawayn oma otto ja temput.gd:n temput). video: kaupunki, nauha (oletus getawayn
+## _nauha; näyte [t, Transform3D, nopeus m/s, fov?]), otsikko ja ala (nimiruutu, oletus kaupunki ja "G E T A W A Y"),
+## keski (ilmakuvan keskipiste, oletus nauhan keskikohta), mopo (piilotetaan katselun ajaksi), nayttelijat
+## [{node, body?, rata: [[t, Transform3D (maailma), anim]]}] (asetetaan radalle ilman fysiikkaa), loppu Callable(paikalla)
+## (korvaa viestin, legendan ja mopon kameran), sekä getawayn omat viesti, legenda, partio, cop, cop_kupla, cop_pos, cop_teksti.
+func toista(video: Dictionary) -> void:
+	if katsomassa():
+		_toisto_loppu(true)
+	var nauha: Array = video.get("nauha", _nauha)
+	if nauha.size() < 2:
+		return
+	var kesto: float = nauha[nauha.size() - 1][0]
+	var kaupunki: String = video.get("kaupunki", "vaala")
 	# Mopo jää maaliin piiloon ja paikalleen: kuvan näyttää oma kamera, joka kulkee nauhan rataa.
-	mp.set("controls_enabled", false)
-	mp.set("speed", 0.0)
-	mp.set("velocity", Vector3.ZERO)
-	mp.set_physics_process(false)
-	mp.visible = false
+	var mp: Node3D = video.get("mopo")
+	if mp != null and is_instance_valid(mp):
+		mp.set("controls_enabled", false)
+		mp.set("speed", 0.0)
+		mp.set("velocity", Vector3.ZERO)
+		mp.set_physics_process(false)
+		mp.visible = false
+	# Näyttelijät radalleen: fysiikka ja ohjaus pois katselun ajaksi.
+	for a: Dictionary in video.get("nayttelijat", []):
+		var n: Node3D = a.node
+		if not is_instance_valid(n):
+			continue
+		a["fys"] = n.is_physics_processing()
+		a["ohjaus"] = n.get("controls_enabled")
+		a["i"] = 0
+		a["anim"] = ""
+		n.set_physics_process(false)
+		if a.ohjaus != null:
+			n.set("controls_enabled", false)
+		if n.get("speed") != null:
+			n.set("speed", 0.0)
+		if n.get("velocity") != null:
+			n.set("velocity", Vector3.ZERO)
+		_nayttelija_tick(a, 0.0)
 	var cam := Camera3D.new()
 	cam.fov = VIDEO_FOV
 	cam.far = 3000.0
 	game.add_child(cam)
-	cam.global_transform = _nauha[0][1]
+	cam.global_transform = nauha[0][1]
 	cam.current = true
 	var layer := CanvasLayer.new()
 	layer.layer = 7
@@ -781,13 +822,21 @@ func _toisto_alku(video: Dictionary) -> void:
 	osd.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	osd.draw.connect(_toisto_draw.bind(osd))
 	layer.add_child(osd)
-	var cop: Node3D = video.cop
-	if is_instance_valid(cop):
+	var cop: Node3D = video.get("cop")
+	if cop != null and is_instance_valid(cop):
 		(video.cop_kupla as Label3D).text = ""
 		cop.play("Idle", 0.2)
+	var keski: Vector3 = video.get("keski", Vector3.INF)
+	if keski == Vector3.INF:
+		keski = Vector3.ZERO
+		for n: Array in nauha:
+			keski += (n[1] as Transform3D).origin
+		keski /= float(nauha.size())
 	var hud: CanvasLayer = game._hud
 	_toisto = video
-	_toisto.merge(_nimiruutu(video.kaupunki))
+	_toisto["nauha"] = nauha
+	_toisto["kaupunki"] = kaupunki
+	_toisto.merge(_nimiruutu(video.get("otsikko", "KAJAANI" if kaupunki == "kajaani" else "VAALA"), video.get("ala", "G E T A W A Y"), keski), true)
 	_toisto.merge({"t": -VIDEO_ALKU, "kesto": kesto, "k": clampf(kesto / VIDEO_MAX, 1.0, 3.0), "i": 0, "cam": cam, "layer": layer,
 		"mat": mat, "osd": osd, "hud": hud.visible, "nopeus": 0.0, "cop_ohi": false})
 	hud.visible = false
@@ -801,10 +850,31 @@ func _toisto_alku(video: Dictionary) -> void:
 		Sfx.music_play(0.4, 0.0, _toisto.biisi)
 
 
+## Näyttelijä radallaan nauhan ajassa u: paikka interpoloidaan näytteiden välillä, animaatio vaihtuu näytteen mukaan.
+func _nayttelija_tick(a: Dictionary, u: float) -> void:
+	var n: Node3D = a.node
+	var rata: Array = a.get("rata", [])
+	if not is_instance_valid(n) or rata.is_empty():
+		return
+	var i: int = a.get("i", 0)
+	while i < rata.size() - 2 and float(rata[i + 1][0]) < u:
+		i += 1
+	a["i"] = i
+	var p: Array = rata[i]
+	var q: Array = rata[mini(i + 1, rata.size() - 1)]
+	var w := clampf((u - float(p[0])) / maxf(float(q[0]) - float(p[0]), 0.001), 0.0, 1.0)
+	n.global_transform = (p[1] as Transform3D).interpolate_with(q[1], w)
+	var anim: String = str(p[2]) if p.size() > 2 else ""
+	var body: Variant = a.get("body", n)
+	if anim != "" and anim != str(a.get("anim", "")) and body != null and is_instance_valid(body) and (body as Node).has_method("play"):
+		a["anim"] = anim
+		body.play(anim, 0.15)
+
+
 ## 90-luvun videon nimiruutu (sama tyyli kuin tools/video/nimiruutu.py): ilmakuva kaupungista hitaalla zoomauksella,
 ## iso kallistettu otsikko (kellanoranssi liukuväri, paksu musta reunus, punainen varjo) iskeytyy esiin välähdyksen
 ## kanssa, yläotsikko häivittyy ja alaotsikko liukuu sivulta. Mitat 960 x 720 -kehyksessä (4:3), skaalataan ruutuun.
-func _nimiruutu(kaupunki: String) -> Dictionary:
+func _nimiruutu(otsikko: String, alaotsikko: String, keski: Vector3) -> Dictionary:
 	var vs: Vector2 = game.get_viewport().get_visible_rect().size
 	var sc := vs.y / 720.0
 	var layer := CanvasLayer.new()
@@ -845,13 +915,13 @@ func _nimiruutu(kaupunki: String) -> Dictionary:
 	sh.code = NIMI_SHADER
 	for kerros in 2:
 		var l := Label.new()
-		l.text = "KAJAANI" if kaupunki == "kajaani" else "VAALA"
+		l.text = otsikko
 		l.size = Vector2(960, 260)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		var ls := LabelSettings.new()
 		ls.font = iso
-		ls.font_size = 190
+		ls.font_size = _mahtuu(iso, otsikko, 190, 900.0)
 		if kerros == 0:
 			ls.font_color = Color.BLACK
 			ls.outline_size = 22
@@ -873,7 +943,7 @@ func _nimiruutu(kaupunki: String) -> Dictionary:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var ls := LabelSettings.new()
 		ls.font = paksu
-		ls.font_size = koko
+		ls.font_size = _mahtuu(paksu, teksti, koko, 860.0)
 		ls.font_color = Color(0.95, 0.95, 0.93)
 		ls.outline_size = reunus
 		ls.outline_color = Color.BLACK
@@ -882,7 +952,7 @@ func _nimiruutu(kaupunki: String) -> Dictionary:
 		r.add_child(l)
 		return l
 	var yla: Label = pieni.call("N O R M I P Ä I V Ä   E S I T T Ä Ä", 28, 8, 720 * 0.105)
-	var ala: Label = pieni.call("G E T A W A Y", 52, 10, 720 * 0.47)
+	var ala: Label = pieni.call(alaotsikko, 52, 10, 720 * 0.47)
 	var viiva := ColorRect.new()
 	viiva.color = Color(0.82, 0.12, 0.12)
 	viiva.position = Vector2(480 - 190, 720 * 0.47 + 76)
@@ -898,12 +968,14 @@ func _nimiruutu(kaupunki: String) -> Dictionary:
 	musta.size = Vector2(960, 720)
 	musta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.add_child(musta)
-	# Ilmakuva: kamera reitin keskikohdan yläpuolelta viistoon.
-	var keski := Vector3.ZERO
-	for n: Array in _nauha:
-		keski += (n[1] as Transform3D).origin
-	keski /= float(_nauha.size())
 	return {"nimi": layer, "ots": ots, "yla": yla, "ala": ala, "viiva": viiva, "valke": valke, "musta": musta, "keski": keski}
+
+
+## Fonttikoko, jolla teksti mahtuu leveyteen (px 960-kehyksessä): pitkä temppunimi pienenee, lyhyt pysyy ennallaan.
+static func _mahtuu(f: Font, teksti: String, koko: int, leveys: float) -> int:
+	while koko > 18 and f.get_string_size(teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, koko).x > leveys:
+		koko -= 2
+	return koko
 
 
 static func _ease_out(x: float) -> float:
@@ -955,12 +1027,13 @@ func _toisto_tick(dt: float) -> void:
 		(_toisto.nimi as Node).queue_free()  # leikkaus nimiruudusta ajoon
 		cam.fov = VIDEO_FOV
 	var u := maxf(t, 0.0) * float(_toisto.k)  # nauhan aika
+	var nauha: Array = _toisto.nauha
 	var i: int = _toisto.i
-	while i < _nauha.size() - 2 and float(_nauha[i + 1][0]) < u:
+	while i < nauha.size() - 2 and float(nauha[i + 1][0]) < u:
 		i += 1
 	_toisto.i = i
-	var a: Array = _nauha[i]
-	var b: Array = _nauha[mini(i + 1, _nauha.size() - 1)]
+	var a: Array = nauha[i]
+	var b: Array = nauha[mini(i + 1, nauha.size() - 1)]
 	var w := clampf((u - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001), 0.0, 1.0)
 	var v := lerpf(float(a[2]), float(b[2]), w)
 	_toisto.nopeus = v
@@ -969,14 +1042,19 @@ func _toisto_tick(dt: float) -> void:
 	var tar := clampf(v / 14.0, 0.0, 1.0) * 0.006
 	tr = tr * Transform3D(Basis.from_euler(Vector3(sin(t * 47.0) * tar, sin(t * 39.0 + 1.3) * tar * 0.6, sin(t * 53.0 + 0.7) * tar * 1.5)), Vector3.ZERO)
 	cam.global_transform = tr
-	var eng: Variant = (_toisto.mopo as Node3D).get("_engine") if is_instance_valid(_toisto.mopo) else null
+	if a.size() > 3 and b.size() > 3:
+		cam.fov = lerpf(float(a[3]), float(b[3]), w)  # kuvaajan zoom
+	for n: Dictionary in _toisto.get("nayttelijat", []):
+		_nayttelija_tick(n, u)
+	var mpv: Variant = _toisto.get("mopo")
+	var eng: Variant = (mpv as Node3D).get("_engine") if mpv != null and is_instance_valid(mpv) else null
 	if eng != null and is_instance_valid(eng) and t >= 0.0:
 		var k := clampf(v / 14.0, 0.0, 1.2)
 		(eng as AudioStreamPlayer).pitch_scale = lerpf(1.1, 2.6, k) * (1.0 + 0.12 * (float(_toisto.k) - 1.0))
 		(eng as AudioStreamPlayer).volume_db = -16.0  # biisin alle
 	# Poliisi reagoi nauhalla samassa kohdassa kuin otossa.
-	var cop: Node3D = _toisto.cop
-	if not _toisto.cop_ohi and is_instance_valid(cop) and t >= 0.0:
+	var cop: Node3D = _toisto.get("cop")
+	if not _toisto.cop_ohi and cop != null and is_instance_valid(cop) and t >= 0.0:
 		var cp: Vector3 = _toisto.cop_pos
 		if Vector2(tr.origin.x - cp.x, tr.origin.z - cp.z).length() < POLIISI_R:
 			_toisto.cop_ohi = true
@@ -997,8 +1075,14 @@ func _toisto_loppu(paikalla: bool) -> void:
 	for n in [d.cam, d.layer, d.nimi]:
 		if is_instance_valid(n):
 			(n as Node).queue_free()
-	var mp: Node3D = d.mopo
-	if is_instance_valid(mp):
+	for a: Dictionary in d.get("nayttelijat", []):
+		var an: Node3D = a.node
+		if is_instance_valid(an) and a.has("fys"):
+			an.set_physics_process(a.fys)
+			if a.ohjaus != null:
+				an.set("controls_enabled", a.ohjaus)
+	var mp: Node3D = d.get("mopo")
+	if mp != null and is_instance_valid(mp):
 		mp.visible = true
 		mp.set_physics_process(true)
 		mp.set("controls_enabled", true)
@@ -1008,14 +1092,17 @@ func _toisto_loppu(paikalla: bool) -> void:
 	game.cutscene.busy = false
 	if d.has("biisi"):
 		Sfx.music_stop(1.5)
-	var partio: Node3D = d.partio
-	if is_instance_valid(partio):
+	var partio: Node3D = d.get("partio")
+	if partio != null and is_instance_valid(partio):
 		game.get_tree().create_timer(6.0).timeout.connect(func() -> void:
 			if is_instance_valid(partio):
 				partio.queue_free())
-	game._show_message(d.viesti, 6.0)
-	if str(d.legenda) != "":
-		game._ending(d.legenda)
+	if d.has("loppu"):
+		(d.loppu as Callable).call(paikalla)  # temput.gd: oma viesti, palkinnot ja kamera
+	else:
+		game._show_message(d.viesti, 6.0)
+		if str(d.legenda) != "":
+			game._ending(d.legenda)
 	if paikalla and game.kajaani != null and d.kaupunki == "kajaani":
 		game.kajaani.block_interact()  # ohituksen E ei saa laukaista muuta
 
