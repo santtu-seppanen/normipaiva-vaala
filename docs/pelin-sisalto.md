@@ -1050,6 +1050,27 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Voittokorkki:** joka 25. kaljakorkin alla lukee "VOITIT PULLON", ja kassalla se vaihdetaan: kalja +1.
 - **Piilotus:** Korkit-välilehden linkki piilottaa kansion ja tuo sen takaisin esiin.
 
+## Pappa-Tunturi-turnajaiset (#105)
+
+Joka kartallisella paikkakunnalla on turnajaiskenttä (`rikos/turnajaiset.gd`, ottelu `turnajaiset_game.gd`): 40 m rata,
+keskellä punavalkoinen lauta-aita, viirinauhat, kyltti ja airut (12-päkin ritarikypärä päässä). Airut lainaa sankkokypärän,
+peitsen (kaksi harjanvartta teipattuna, kärjessä vessanpömpeli) ja kilven (roskiksen kansi vasemmassa kyynärvarressa).
+Ottelut ajetaan klo 12–22, ei maksa mitään; voiton jälkeen uusinta vasta seuraavana päivänä, tappion jälkeen heti.
+
+- **Kentät ja vastustajat** (pienin paikka ensin, vaikeus nousee): Neittävän pelto (Sankko-Sakke, Puuilon sankko), Vaalan
+  tori (Tokmannin Tane, Tokmannin sankko) ja Kajaanin liikuntapuiston kenttä (Sir Seppo Sankkopää). Vastustajan vauhti,
+  tähtäystarkkuus, sankkoon tähtäämisen osuus ja väistöheilunta tulevat rekisteristä (`PAIKAT`). Uusi paikkakunta lisätään,
+  kun sillä on kartta: yksi rivi rekisteriin ja kentän ankkuri. Kenttä etsii itse vapaan, tasaisen kaistan (Neittävällä
+  OSM:n pellolta mökin kävelyalueelta, ei Kaisuan viljelypelloilta).
+- **Ajo:** mopot ajavat vastakkain aidan eri puolilla (turnausmopon huippu 10 m/s, peilit irrotettu). Kaasu eteen-näppäimellä,
+  tähtäys sivulle vasen/oikea ja hyppynäppäin vaihtaa kohteen sankon ja kilven välillä. Vauhti lisää peitsen huojuntaa (humala
+  myös), mutta alle 6,5 m/s sankko vain kolahtaa, ja nopeaan ajajaan vastustajan on vaikeampi osua.
+- **Pisteet:** sankko 3 (lähtee lentoon pömpeli pohjassa kiinni), kolahdus tai kilpi 1, ohi 0. Ajon voittaa enemmän pisteitä
+  saanut; ottelun voittaa kaksi ajoa (enintään viisi ajoa, tasan = pisteet, niidenkin ollessa tasan kotikenttä voittaa).
+- **Palkinto** ensimmäisestä voitosta paikkakunnalla: 5 / 10 / 25 €, maine +1 / +2 / +3, mielihyvä +4; tappio moraali −0,05.
+  Kun kaikki on voitettu: legendaarinen hetki "Turnajaiskuningas" (`turnajaiskuningas`). Tilanne näkyy päiväkirjan
+  Riskit-sivulla ("Turnajaisten voittaja X / 3").
+
 ## Normipäiväkirja: tehtävät, onnelliset loput ja legendaariset hetket (O)
 
 - **Tarina** etenee luvuittain: 1. Paapelin isäntä (Santun hommat ja savusaunan korjaus), 2. Mopolla Vaalaan (Siitari,
@@ -1066,7 +1087,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kartalla" asettaa kompassin: retkitehtävät osoittavat Vaalan matkakeskuksen taksitolpalle.
 - **Onnelliset loput** (päivä päättyy loppukohtaukseen): viinibileet, mökkibileet, savusaunan löylyt, Kesäillan valssi,
   kolmiomittaus. Ilmoitus "ONNELLINEN LOPPU".
-- **Legendaariset hetket** (saavutukset, peli jatkuu): savusaunan löylyt, lavatanssit, karaokekuningas, kiihdytyksen voittaja
+- **Legendaariset hetket** (saavutukset, peli jatkuu): savusaunan löylyt, lavatanssit, karaokekuningas, kiihdytyksen voittaja, turnajaiskuningas
   sekä retkien legendat. Ilmoitus "LEGENDAARINEN HETKI". Loput-välilehdellä onnelliset loput vasemmalla ja legendaariset
   hetket oikealla, löytämättömät ???. Testi `--scene=paivakirja`.
 - **K-18-sisältö pois** (asetus) piilottaa Rasvanapin ja kolmiomittauksen (ks. [ohjaus.md](ohjaus.md)).
