@@ -123,6 +123,8 @@ var _hud: CanvasLayer
 var _hud_c: Control
 var _keys: Control
 var _sparks: CPUParticles3D
+var _flame_p: CPUParticles3D
+var _fire_snd: AudioStreamPlayer3D
 var _smoke_p: CPUParticles3D
 var _match_flame: MeshInstance3D
 var _tinder_node: Node3D
@@ -359,6 +361,47 @@ func _build_stove() -> void:
 	_light.omni_range = 6.5
 	_light.shadow_enabled = true
 	_stove.add_child(_light)
+	# Liekkien kielet hiukkasina pallomuotojen päälle (V-153: liekit olivat vain viisi palloa) ja pesän rätinä.
+	_flame_p = CPUParticles3D.new()
+	_flame_p.position = Vector3(0, y0 + 0.16, 0.05)
+	_flame_p.emitting = false
+	_flame_p.amount = 28
+	_flame_p.lifetime = 0.45
+	_flame_p.randomness = 0.6
+	_flame_p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_flame_p.emission_box_extents = Vector3(0.11, 0.01, 0.09)
+	_flame_p.direction = Vector3.UP
+	_flame_p.spread = 12.0
+	_flame_p.initial_velocity_min = 0.25
+	_flame_p.initial_velocity_max = 0.55
+	_flame_p.gravity = Vector3(0, 0.6, 0)
+	_flame_p.scale_amount_min = 0.6
+	_flame_p.scale_amount_max = 1.2
+	var fcurve := Curve.new()
+	fcurve.add_point(Vector2(0.0, 0.7))
+	fcurve.add_point(Vector2(0.3, 1.0))
+	fcurve.add_point(Vector2(1.0, 0.0))
+	_flame_p.scale_amount_curve = fcurve
+	var fgrad := Gradient.new()
+	fgrad.set_color(0, Color(1.0, 0.92, 0.5))
+	fgrad.set_color(1, Color(0.9, 0.18, 0.02, 0.0))
+	fgrad.add_point(0.45, Color(1.0, 0.55, 0.08))
+	_flame_p.color_ramp = fgrad
+	var fm := SphereMesh.new()
+	fm.radius = 0.03
+	fm.height = 0.11
+	fm.radial_segments = 6
+	fm.rings = 3
+	_flame_p.mesh = fm
+	var fmat := StandardMaterial3D.new()
+	fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fmat.vertex_color_use_as_albedo = true
+	fmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_flame_p.material_override = fmat
+	_stove.add_child(_flame_p)
+	_fire_snd = Sfx.loop_on(_stove, "fire", -40.0)
+	_fire_snd.stream_paused = true
 	# Kipinät ja savu
 	_sparks = CPUParticles3D.new()
 	_sparks.position = Vector3(0, 0.45, 0.45)
@@ -801,6 +844,13 @@ func _animate(delta: float) -> void:
 		var s := f * (0.8 + 0.4 * sin(_t * (9.0 + i * 3.0) + i))
 		fl.scale = Vector3(0.7, 0.5 + 2.0 * s, 0.7) * (0.6 + 0.4 * f)
 		fl.position.y = 0.2 + 0.035 * fl.scale.y
+	_flame_p.emitting = f > 0.05
+	_flame_p.speed_scale = 0.8 + 0.8 * f
+	_flame_p.scale = Vector3.ONE * (0.6 + 0.9 * f)
+	if _fire_snd != null:
+		_fire_snd.stream_paused = f <= 0.05
+		_fire_snd.volume_db = lerpf(-26.0, -6.0, f)
+		_fire_snd.pitch_scale = 0.9 + 0.5 * f
 	var hot := clampf((_temp - 25.0) / 75.0, 0.0, 1.0)
 	_stove_mat.emission_energy_multiplier = hot * hot * 0.9
 	_stove_mat.albedo_color = Color(0.13, 0.12, 0.12).lerp(Color(0.55, 0.12, 0.05), hot * hot)
