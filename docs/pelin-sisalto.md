@@ -466,8 +466,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     Valmis otto: getaway-kasetti reppuun, mielihyvä +5, ensimmäisestä maine +2 ja legendaarinen hetki
     "Getaway Kajaanissa" (`getaway_kajaani`). Sivutehtävä "Getaway-video". Testi `--scene=getaway`.
     **Oma ajo videona:** oton aikana tankokameran paikka ja asento tallentuvat (20 näytettä sekunnissa), ja valmiin oton
-    jälkeen ajo katsotaan heti välianimaationa kameran näkökulmasta: sininen ruutu ja nimi ("GETAWAY IN KAJAANI" /
-    "GETAWAY IN VAALA"), sitten 4:3-kuva VHS-ilmeellä (juovat, värien leviäminen, häiriökaista, PLAY ja nauhalaskuri).
+    jälkeen ajo katsotaan heti välianimaationa kameran näkökulmasta: 90-luvun nimiruutu (ilmakuva reitistä hitaalla
+    zoomauksella, "NORMIPÄIVÄ ESITTÄÄ", iso kallistettu liukuväriotsikko KAJAANI tai VAALA iskeytyy esiin välähdyksen
+    kanssa, alaotsikko GETAWAY liukuu sivulta; sama tyyli kuin `tools/video/nimiruutu.py`), sitten 4:3-kuva VHS-ilmeellä (juovat, värien leviäminen, häiriökaista, PLAY ja nauhalaskuri).
     Yli 24 sekunnin ajo pikakelataan (enintään 4x). Poliisi reagoi nauhalla samassa kohdassa kuin otossa. Mopo on
     katselun ajan piilossa maalissa, ohjaus on pois ja E ohittaa; viesti ja legenda tulevat videon jälkeen (kasetti ja
     palkinnot on kirjattu jo ennen sitä). Sama Vaalassa.
