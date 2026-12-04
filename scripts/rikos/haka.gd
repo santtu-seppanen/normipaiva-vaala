@@ -1,7 +1,9 @@
 extends "res://scripts/rikos/osa.gd"
-## Kajaanin Haka kotiottelussa (#51): Kajaanin liikuntapuiston vanha pääkenttä (nyt hiekkainen Keskuskenttä, OSM 643092491)
-## vuoden 1987 ilmakuvan mukaan: yksi nurmikenttä viivoineen ja maaleineen, ympärillä vaalea juoksurata ja länsilaidalla
-## katsomo (kartta.json 706889996, Lönnrotinkatu 1c). Kenttä on arvaus (V-143/V-126): nimi, pinta ja radan muoto.
+## Kajaanin Haka kotiottelussa (#51) Kajaanin liikuntapuiston kentällä. Kentän (nurmi, rata, viivat, maalit, kulmaliput)
+## rakentaa `kajaani.gd _build_liikuntapuisto`; tämä osa tuo vain vaihtopenkin ja ottelun (pelaajat, yleisö, koju).
+## Kaikki paikat ovat kentän kehyksessä (`_kentta`: origo keskipisteessä LP_C, +Z = pituusakseli LP_U etelään, +X itään),
+## joten ottelu on samassa asennossa kuin viivat (kenttä on 4,7° kallellaan). Katsomo on länsilaidalla (kartta.json
+## 706889996, Lönnrotinkatu 1c).
 ## Lauantaisin klo 15–16.50 Haka pelaa kotiottelun (vastustajana Ilves, ei tuloksia: Haka oli syksyllä 1993 lähellä
 ## liigaa, mutta lopputulosta ei näytetä). Katsomon edessä yleisö ja Hakan kannattaja (talker "hakafani": "melkein
 ## liigaan", kerrotaan-muodossa), päädyssä makkarakoju (makkara ja kahvi). Kerran ottelussa pallo lentää yli kentän
@@ -12,11 +14,11 @@ extends "res://scripts/rikos/osa.gd"
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 
-const C := Vector2(-537.0, -98.0)  # kentän keskipiste kajaani.gd:n kehyksessä (Keskuskenttä x -596..-479, z -165..-31)
-const PITCH := Vector2(64.0, 100.0)  # leveys (x) ja pituus (z); maalit päädyissä z = C.y ± 50
-const TRACK_OUT := Vector2(42.0, 60.0)  # juoksuradan ulkoreuna (puolikkaat), pyöristetty suorakaide
-const TRACK_W := 6.0
-const CORNER := 16.0
+const Kajaani := preload("res://scripts/kajaani.gd")
+const C := Vector2.ZERO  # kentän keskipiste kentän kehyksessä (kajaani.gd LP_C)
+const PITCH := Vector2(64.0, 100.0)  # leveys (x) ja pituus (z); maalit päädyissä z = ±50 (= kajaani.gd LP_KENTTA)
+const TRACK_OUT := Vector2(42.0, 84.0)  # juoksuradan ulkoreuna (puolikkaat): LP_SADE + 4 rataa, LP_SUORA / 2 + sama
+const NOSTO := 0.08  # liikuntapuiston nurmen nosto maanpinnasta (kajaani.gd _build_liikuntapuisto)
 const OTTELU := Vector2(15 * 60, 16 * 60 + 50)
 const LAUANTAI := 5
 const NAKYY_R := 320.0
@@ -50,7 +52,7 @@ var palautus_day := -1
 var palautukset := 0
 var _kuulutus_day := -1
 
-var _kentta: Node3D  # nurmi, rata, viivat, maalit (aina)
+var _kentta: Node3D  # kentän kehys ja vaihtopenkki (aina)
 var _v: Dictionary = {}  # ottelu: juuri, pelaajat, pallo, yleisö, fani, myyjä, rajamies, ylilyönti
 var _deck: Array = []
 var _t := 0.0
@@ -70,146 +72,35 @@ func ottelu() -> bool:
 	return game._weekday() == LAUANTAI and game._between(game.clock_min, OTTELU)
 
 
-## Kentän paikka kajaani.gd:n kehyksessä: maanpinta + nosto (leivottu sora jää alle).
+## Kentän kehyksen piste (x itään, z etelään) kajaani.gd:n kehykseen.
+static func _k2(x: float, z: float) -> Vector2:
+	return Kajaani.LP_C + Kajaani.LP_U.orthogonal() * x + Kajaani.LP_U * z
+
+
+## Nurmen pinta kentän kehyksen pisteessä (kehys on vaakasuora ja korkeudella 0, joten y on sama kuin kajaani.gd:ssä).
 func _y(k: Node3D, x: float, z: float) -> float:
-	return k.h(x, z)
+	var p := _k2(x, z)
+	return k.h(p.x, p.y) + NOSTO
 
 
-## Pyöristetyn suorakaiteen sisäpuolella? (puolikkaat hx, hz, kulman säde r; p suhteessa keskipisteeseen)
-static func _sisalla(p: Vector2, hx: float, hz: float, r: float) -> bool:
-	var q := Vector2(absf(p.x) - (hx - r), absf(p.y) - (hz - r))
-	if q.x <= 0.0 or q.y <= 0.0:
-		return absf(p.x) <= hx and absf(p.y) <= hz
-	return q.length() <= r
+## Kajaani.gd:n kehyksen paikka kentän kehykseen.
+func _paik(p: Vector3) -> Vector3:
+	return _kentta.transform.affine_inverse() * p
 
 
 # --- Kenttä -------------------------------------------------------------------------------------------------------
 
 func _rakenna_kentta(k: Node3D) -> void:
 	_kentta = Node3D.new()
-	_kentta.name = "Liikuntapuisto"
+	_kentta.name = "HakaKentta"
 	k.add_child(_kentta)
-	# Nurmi ja rata yhtenä verkkona 2 m ruuduin maaston mukaan (5 cm leivotun soran yläpuolella).
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var cell := 2.0
-	var nx := int(TRACK_OUT.x * 2.0 / cell)
-	var nz := int(TRACK_OUT.y * 2.0 / cell)
-	var grass := Color(0.3, 0.52, 0.2)
-	var grass2 := Color(0.27, 0.48, 0.18)
-	var track := Color(0.72, 0.52, 0.38)  # tiilimurska (arvio)
-	for i in nx:
-		for j in nz:
-			var p0 := Vector2(-TRACK_OUT.x + i * cell, -TRACK_OUT.y + j * cell)
-			var mid := p0 + Vector2(cell, cell) * 0.5
-			if not _sisalla(mid, TRACK_OUT.x, TRACK_OUT.y, CORNER):
-				continue
-			var inner := _sisalla(mid, TRACK_OUT.x - TRACK_W, TRACK_OUT.y - TRACK_W, CORNER - TRACK_W)
-			var col := track
-			if inner:
-				col = grass if int(floor((mid.y + PITCH.y / 2.0) / 6.0)) % 2 == 0 else grass2  # leikkuuraidat
-			var q := [p0, p0 + Vector2(cell, 0), p0 + Vector2(cell, cell), p0 + Vector2(0, cell)]
-			var v: Array = []
-			for c: Vector2 in q:
-				var w := C + c
-				v.append(Vector3(w.x, _y(k, w.x, w.y) + 0.05, w.y))
-			st.set_color(col)
-			st.set_normal(Vector3.UP)
-			for idx in [0, 1, 2, 0, 2, 3]:
-				st.add_vertex(v[idx])
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.95
-	mi.material_override = m
-	_kentta.add_child(mi)
-	# Viivat: rajat, keskiviiva ja -ympyrä, rangaistus- ja maalialueet, pilkut.
-	var hx := PITCH.x / 2.0
-	var hz := PITCH.y / 2.0
-	_viiva(k, Vector2(-hx, -hz), Vector2(hx, -hz))
-	_viiva(k, Vector2(-hx, hz), Vector2(hx, hz))
-	_viiva(k, Vector2(-hx, -hz), Vector2(-hx, hz))
-	_viiva(k, Vector2(hx, -hz), Vector2(hx, hz))
-	_viiva(k, Vector2(-hx, 0), Vector2(hx, 0))
-	var seg := 24
-	for s in seg:
-		var a0 := s * TAU / seg
-		var a1 := (s + 1) * TAU / seg
-		_viiva(k, Vector2(cos(a0), sin(a0)) * 9.15, Vector2(cos(a1), sin(a1)) * 9.15)
-	for sz: float in [-1.0, 1.0]:
-		var gz := sz * hz
-		for box: Vector2 in [Vector2(20.15, 16.5), Vector2(9.15, 5.5)]:
-			_viiva(k, Vector2(-box.x, gz), Vector2(-box.x, gz - sz * box.y))
-			_viiva(k, Vector2(box.x, gz), Vector2(box.x, gz - sz * box.y))
-			_viiva(k, Vector2(-box.x, gz - sz * box.y), Vector2(box.x, gz - sz * box.y))
-		_piste(k, Vector2(0, gz - sz * 11.0))
-		_maali(k, gz, sz)
-		for sx: float in [-1.0, 1.0]:
-			_lippu(k, Vector2(sx * hx, gz))
-	_piste(k, Vector2.ZERO)
-	# Vaihtopenkki katsomon puolella keskiviivan kohdalla.
-	var bp := C + Vector2(-hx - 4.0, 0)
+	_kentta.position = Vector3(Kajaani.LP_C.x, 0.0, Kajaani.LP_C.y)
+	_kentta.rotation.y = atan2(Kajaani.LP_U.x, Kajaani.LP_U.y)  # +Z = LP_U, +X = LP_U.orthogonal()
+	# Vaihtopenkki katsomon puolella keskiviivan kohdalla, sivurajan ja radan välissä.
+	var bp := Vector2(-PITCH.x / 2.0 - 2.4, 0)
 	var by := _y(k, bp.x, bp.y)
 	B.mesh(_kentta, B.boxm(Vector3(0.6, 0.45, 5.0)), Vector3(bp.x, by + 0.28, bp.y), Color(0.2, 0.3, 0.6))
 	B.mesh(_kentta, B.boxm(Vector3(0.1, 1.5, 5.2)), Vector3(bp.x - 0.4, by + 0.8, bp.y), Color(0.85, 0.85, 0.88))
-
-
-func _viiva(k: Node3D, a: Vector2, b: Vector2) -> void:
-	var d := b - a
-	var n := maxi(1, int(ceil(d.length() / 4.0)))
-	for i in n:
-		var p := C + a + d * (i + 0.5) / n
-		var y := _y(k, p.x, p.y) + 0.075
-		var l := B.mesh(_kentta, B.boxm(Vector3(0.12, 0.012, d.length() / n + 0.02)), Vector3(p.x, y, p.y), Color(0.95, 0.95, 0.93))
-		l.rotation.y = atan2(d.x, d.y)
-
-
-func _piste(k: Node3D, p: Vector2) -> void:
-	var w := C + p
-	B.mesh(_kentta, B.cyl(0.15, 0.15, 0.012, 10), Vector3(w.x, _y(k, w.x, w.y) + 0.075, w.y), Color(0.95, 0.95, 0.93))
-
-
-## Maali päätyviivalle z = gz: valkoiset tolpat ja rima, verkko taakse (puolikkaat läpikuultavat seinät).
-func _maali(k: Node3D, gz: float, sz: float) -> void:
-	var w := C + Vector2(0, gz)
-	var y := _y(k, w.x, w.y) + 0.05
-	var white := Color(0.97, 0.97, 0.95)
-	var g := Node3D.new()
-	_kentta.add_child(g)
-	g.position = Vector3(w.x, y, w.y)
-	for sx: float in [-1.0, 1.0]:
-		B.mesh(g, B.cyl(0.06, 0.06, 2.44, 10), Vector3(sx * 3.66, 1.22, 0), white)
-		B.tube(g, Vector3(sx * 3.66, 2.44, 0), Vector3(sx * 3.66, 0.0, sz * 2.0), 0.02, white)
-	var rima := B.mesh(g, B.cyl(0.06, 0.06, 7.44, 10), Vector3(0, 2.44, 0), white)
-	rima.rotation.z = PI / 2.0
-	B.tube(g, Vector3(-3.66, 0.02, sz * 2.0), Vector3(3.66, 0.02, sz * 2.0), 0.02, white)
-	var net := StandardMaterial3D.new()
-	net.albedo_color = Color(0.95, 0.95, 0.95, 0.28)
-	net.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	net.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var back := B.mesh(g, B.boxm(Vector3(7.32, 2.44, 0.01)), Vector3(0, 1.22, sz * 1.0), white)
-	back.rotation.x = atan2(2.0, 2.44) * -sz
-	back.scale.y = sqrt(4.0 + 2.44 * 2.44) / 2.44
-	back.material_override = net
-	for sx: float in [-1.0, 1.0]:
-		var side := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.left_to_right = 0.0 if sz * sx > 0.0 else 1.0
-		pm.size = Vector3(2.0, 2.44, 0.01)
-		side.mesh = pm
-		side.position = Vector3(sx * 3.66, 1.22, sz * 1.0)
-		side.rotation.y = PI / 2.0
-		side.material_override = net
-		g.add_child(side)
-
-
-func _lippu(k: Node3D, p: Vector2) -> void:
-	var w := C + p
-	var y := _y(k, w.x, w.y)
-	B.mesh(_kentta, B.cyl(0.02, 0.02, 1.5, 6), Vector3(w.x, y + 0.75, w.y), Color(0.95, 0.95, 0.9))
-	B.mesh(_kentta, B.boxm(Vector3(0.01, 0.3, 0.4)), Vector3(w.x, y + 1.35, w.y + 0.2), Color(0.95, 0.2, 0.15))
 
 
 # --- Ottelu ------------------------------------------------------------------------------------------------------
@@ -217,7 +108,7 @@ func _lippu(k: Node3D, p: Vector2) -> void:
 func _rakenna_ottelu(k: Node3D) -> void:
 	var root := Node3D.new()
 	root.name = "HakaOttelu"
-	k.add_child(root)
+	_kentta.add_child(root)
 	var pelaajat: Array = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 51
@@ -240,7 +131,7 @@ func _rakenna_ottelu(k: Node3D) -> void:
 	var tuomari := Looks.make(root, {"shirt": Color(0.06, 0.06, 0.07), "pants": Color(0.06, 0.06, 0.07), "shorts_y": 0.62, "sleeve_x": 0.22, "bare_skin": Color(0.9, 0.72, 0.6),
 		"shoes": Color(0.05, 0.05, 0.05), "shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.8})
 	tuomari.play("Idle", 0.0)
-	tuomari.position = Vector3(C.x - 10.0, _y(k, C.x - 10.0, C.y + 6.0) + 0.05, C.y + 6.0)  # keskiympyrän sivulla, ei kartan origossa
+	tuomari.position = Vector3(C.x - 10.0, _y(k, C.x - 10.0, C.y + 6.0), C.y + 6.0)  # keskiympyrän sivulla, ei kartan origossa
 	var pallo := Node3D.new()
 	root.add_child(pallo)
 	B.mesh(pallo, B.sphere(0.11, 12), Vector3.ZERO, Color(0.97, 0.97, 0.95))
@@ -248,7 +139,7 @@ func _rakenna_ottelu(k: Node3D) -> void:
 		B.mesh(pallo, B.sphere(0.035, 6), Vector3(cos(a * TAU / 5.0), 0.3, sin(a * TAU / 5.0)).normalized() * 0.1, Color(0.08, 0.08, 0.08))
 	# Ylilyöty pallo pohjoispään takana (nostettava) ja rajamies vaihtopenkin luona (pallo palautetaan hänelle).
 	var yli := Node3D.new()
-	k.add_child(yli)
+	root.add_child(yli)
 	B.mesh(yli, B.sphere(0.11, 12), Vector3(0, 0.11, 0), Color(0.97, 0.97, 0.95))
 	for a in 5:
 		B.mesh(yli, B.sphere(0.035, 6), Vector3(0, 0.11, 0) + Vector3(cos(a * TAU / 5.0), 0.3, sin(a * TAU / 5.0)).normalized() * 0.1, Color(0.08, 0.08, 0.08))
@@ -257,7 +148,7 @@ func _rakenna_ottelu(k: Node3D) -> void:
 	var raja := Looks.make(root, {"shirt": Color(0.06, 0.06, 0.07), "pants": Color(0.06, 0.06, 0.07), "shorts_y": 0.62, "sleeve_x": 0.22, "bare_skin": Color(0.9, 0.72, 0.6),
 		"shoes": Color(0.05, 0.05, 0.05), "shoe": "lenkkari", "hair": "Hair_SimpleParted", "hair_color": Color(0.5, 0.45, 0.4), "height": 1.76})
 	var rp := C + Vector2(-PITCH.x / 2.0 - 1.5, 12.0)
-	raja.position = Vector3(rp.x, _y(k, rp.x, rp.y) + 0.05, rp.y)
+	raja.position = Vector3(rp.x, _y(k, rp.x, rp.y), rp.y)
 	raja.rotation.y = B.yaw_to(Vector3(1, 0, 0))
 	raja.play("Idle", 0.0)
 	var lippu := Node3D.new()
@@ -329,9 +220,9 @@ func _rakenna_ottelu(k: Node3D) -> void:
 	myyja.position = Vector3(0, 0, 0.75)
 	myyja.rotation.y = 0.0  # hahmon kasvot ovat -Z: tiskin yli asiakkaaseen (myyntipaikka z = -1.2)
 	myyja.play("Idle", 0.0)
-	var myynti: Vector3 = koju.to_global(Vector3(0, 0, -1.2))
+	var myynti: Vector3 = koju.transform * Vector3(0, 0, -1.2)  # kentän kehyksessä
 	_v = {"root": root, "pelaajat": pelaajat, "tuomari": tuomari, "pallo": pallo, "yli": yli, "raja": raja, "yleiso": yleiso,
-		"fani": fani, "kupla": kupla, "myyja": myyja, "myynti": k.to_local(myynti), "koju": koju}
+		"fani": fani, "kupla": kupla, "myyja": myyja, "myynti": myynti, "koju": koju}
 	_hold = 9
 	_poss = 0
 	_fly = {}
@@ -353,7 +244,7 @@ func _koti(k: Node3D, team: int, i: int, ball: Vector2) -> Vector3:
 		z = dirz * (hz - 2.0) + clampf(ball.y * 0.05, -2.0, 2.0)
 		x = clampf(ball.x * 0.1, -3.0, 3.0)
 	var w := C + Vector2(clampf(x, -PITCH.x / 2.0 + 1.0, PITCH.x / 2.0 - 1.0), clampf(z, -hz + 0.5, hz - 0.5))
-	return Vector3(w.x, _y(k, w.x, w.y) + 0.05, w.y)
+	return Vector3(w.x, _y(k, w.x, w.y), w.y)
 
 
 func _pallo2() -> Vector2:
@@ -413,7 +304,7 @@ func _sim(k: Node3D, dt: float) -> void:
 		if dist > 0.6:
 			var step := minf(dist, speed * dt)
 			ch.position += d3 / dist * step
-			ch.position.y = _y(k, ch.position.x, ch.position.z) + 0.05
+			ch.position.y = _y(k, ch.position.x, ch.position.z)
 			ch.rotation.y = lerp_angle(ch.rotation.y, B.yaw_to(d3), minf(1.0, dt * 8.0))
 			anim = "Sprint" if speed > 4.0 and dist > 3.0 else "Walk"
 		else:
@@ -430,7 +321,7 @@ func _sim(k: Node3D, dt: float) -> void:
 	dd.y = 0.0
 	if dd.length() > 1.0:
 		tm.position += dd.normalized() * minf(dd.length(), 3.0 * dt)
-		tm.position.y = _y(k, tm.position.x, tm.position.z) + 0.05
+		tm.position.y = _y(k, tm.position.x, tm.position.z)
 		tm.rotation.y = B.yaw_to(dd)
 		if tm.get_meta("anim", "") != "Walk":
 			tm.set_meta("anim", "Walk")
@@ -447,7 +338,7 @@ func _potku(k: Node3D) -> void:
 	var t: int = h.get_meta("team")
 	var goal_z := C.y + (-PITCH.y / 2.0 if t == 0 else PITCH.y / 2.0)
 	var from: Vector3 = (_v.pallo as Node3D).position
-	Sfx.play_at(k.to_global(from), "punch", -14.0, 1.6)
+	Sfx.play_at(_kentta.to_global(from), "punch", -14.0, 1.6)
 	if absf(from.z - goal_z) < 24.0:
 		var gx := C.x + randf_range(-6.0, 6.0)
 		_fly = {"from": from, "to": Vector3(gx, _y(k, gx, goal_z) + 0.1, goal_z - signf(goal_z - C.y) * -0.5), "t": 0.0,
@@ -514,7 +405,7 @@ func ylilyonti(k: Node3D) -> void:
 	var p := yli_paikka(k)
 	yli.position = p
 	yli.visible = true
-	Sfx.play_at(k.to_global(p), "whoosh", -6.0)
+	Sfx.play_at(_kentta.to_global(p), "whoosh", -6.0)
 	game._show_message("Pallo lentää pohjoispään yli kentän taakse! Kuulutus: \"Pallo kadulle. Olisiko joku ystävällinen ja toisi sen rajamiehelle?\"", 4.5)
 	(_v.kupla as Label3D).text = "Hae se! Rajamiehelle!"
 	_kupla_t = 3.0
@@ -529,7 +420,7 @@ func _nayta(on: bool) -> void:
 	if _v.is_empty() or not is_instance_valid(_v.root):
 		return
 	(_v.root as Node3D).visible = on
-	(_v.yli as Node3D).visible = on and pallo_day == game.day and pallossa_day != game.day
+	(_v.yli as Node3D).visible = pallo_day == game.day and pallossa_day != game.day  # juuren lapsi: piiloon sen mukana
 
 
 # --- Logiikka ------------------------------------------------------------------------------------------------------
@@ -545,13 +436,12 @@ func tick_kajaani(e: bool) -> void:
 	# Pallo pelaajalla: ottelu jatkuu (lisäaika), kunnes pallo on palautettu, ettei se jää käteen.
 	var on: bool = ottelu() or (pallossa_day == d0 and palautus_day != d0 and game._weekday() == LAUANTAI)
 	var w: Node3D = k.walker
-	var wp: Vector3 = k.mopo.position if k.riding else w.position
+	var wp: Vector3 = _paik(k.mopo.position if k.riding else w.position)  # kentän kehyksessä
 	var dist := Vector2(wp.x - C.x, wp.z - C.y).length()
 	if not on and not _v.is_empty():
 		# Ottelu ohi: n. 55 hahmoa pois muistista (rakennetaan uudelleen seuraavana lauantaina).
-		for n in [_v.root, _v.yli]:
-			if is_instance_valid(n):
-				(n as Node3D).queue_free()
+		if is_instance_valid(_v.root):
+			(_v.root as Node3D).queue_free()
 		_v = {}
 	if on and _v.is_empty() and dist < NAKYY_R:
 		_rakenna_ottelu(k)  # vasta näköetäisyydellä
@@ -742,13 +632,15 @@ func _lahikuva(suffix: String, from: Vector3, at: Vector3, fov := 45.0) -> void:
 		prev.make_current()
 
 
+## Paikat kentän kehyksessä.
 func _siirra(at_local: Vector3, look_local: Vector3) -> void:
 	var k: Node3D = game.kajaani
 	var w: Node3D = k.walker
-	w.position = Vector3(at_local.x, k.h(at_local.x, at_local.z) + 0.3, at_local.z)
+	var p := _k2(at_local.x, at_local.z)
+	w.position = Vector3(p.x, k.h(p.x, p.y) + 0.3, p.y)
 	var d := look_local - at_local
 	d.y = 0.0
-	w.rotation.y = B.yaw_to(d)
+	w.rotation.y = B.yaw_to(d) + _kentta.rotation.y
 	w.velocity = Vector3.ZERO
 	for i in 8:
 		await game.get_tree().physics_frame
@@ -756,7 +648,8 @@ func _siirra(at_local: Vector3, look_local: Vector3) -> void:
 
 
 func _g(k: Node3D, x: float, z: float, up: float) -> Vector3:
-	return k.to_global(Vector3(x, k.h(x, z) + up, z))
+	var p := _k2(x, z)
+	return k.to_global(Vector3(p.x, k.h(p.x, p.y) + up, p.y))
 
 
 func testi(_arg: String) -> void:
@@ -799,7 +692,7 @@ func testi(_arg: String) -> void:
 	if not game._msg.text.contains("Liikuntapuistoon"):
 		_vika("kuulutus puuttuu")
 	await _lahikuva("_01_ylhaalta", _g(k, C.x - 20.0, C.y + 120.0, 110.0), _g(k, C.x, C.y, 0.0), 55.0)
-	await _lahikuva("_02_katsomosta", _g(k, C.x - TRACK_OUT.x - 14.0, C.y + 6.0, 9.0), _g(k, C.x + 5.0, C.y - 5.0, 0.0), 60.0)
+	await _lahikuva("_02_katsomosta", _g(k, C.x - TRACK_OUT.x - 7.0, C.y + 6.0, 6.0), _g(k, C.x + 5.0, C.y - 5.0, 0.0), 60.0)
 	# Peli käyntiin hetkeksi.
 	for i in 240:
 		await game.get_tree().process_frame
@@ -807,6 +700,7 @@ func testi(_arg: String) -> void:
 	var gz := C.y - PITCH.y / 2.0
 	await _lahikuva("_04_maali", _g(k, C.x + 8.0, gz + 14.0, 2.2), _g(k, C.x, gz, 1.2), 50.0)
 	var fani: Node3D = _v.fani
+	await _lahikuva("_04b_penkki", _g(k, -PITCH.x / 2.0 + 5.0, 7.0, 2.5), _g(k, -PITCH.x / 2.0 - 2.4, 0.0, 0.5), 50.0)
 	await _lahikuva("_05_fani", fani.global_position + Vector3(4.0, 1.6, 1.5), fani.global_position + Vector3(0, 1.0, 0), 45.0)
 	var koju: Node3D = _v.koju
 	await _lahikuva("_06_koju", koju.global_position + koju.global_basis * Vector3(1.5, 1.6, -4.5), koju.global_position + Vector3(0, 1.2, 0), 50.0)
@@ -843,7 +737,7 @@ func testi(_arg: String) -> void:
 	var yli: Node3D = _v.yli
 	if not yli.visible:
 		_vika("ylilyöty pallo ei näy")
-	await _lahikuva("_07_ylilyonti", yli.global_position + Vector3(-3.0, 2.0, -4.0), yli.global_position, 50.0)
+	await _lahikuva("_07_ylilyonti", yli.global_position + Vector3(4.0, 2.2, 3.0), yli.global_position, 50.0)
 	await _siirra(yli.position + Vector3(0.6, 0, 0.6), yli.position)
 	await _tf(4)
 	if not game._hint.text.contains("Nosta pallo"):
@@ -867,7 +761,7 @@ func testi(_arg: String) -> void:
 	await _tf(5)
 	if not _v.is_empty():
 		_vika("ottelu on yhä rakennettuna klo 17")
-	await _lahikuva("_09_tyhja", _g(k, C.x - TRACK_OUT.x - 14.0, C.y + 6.0, 9.0), _g(k, C.x + 5.0, C.y - 5.0, 0.0), 60.0)
+	await _lahikuva("_09_tyhja", _g(k, C.x - TRACK_OUT.x - 7.0, C.y + 6.0, 6.0), _g(k, C.x + 5.0, C.y - 5.0, 0.0), 60.0)
 	# Tallennus.
 	var cfg := ConfigFile.new()
 	save_to(cfg)
