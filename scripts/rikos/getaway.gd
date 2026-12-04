@@ -681,7 +681,31 @@ func _otto_valmis() -> void:
 const NAUHA_VALI := 0.05
 const NAUHA_MIN := 10
 const VIDEO_MAX := 24.0  # videon pituus enintään (s): pidempi ajo pikakelataan (enintään 4x)
-const VIDEO_ALKU := 1.8  # sininen ruutu ja nimi ennen kuvaa
+const VIDEO_ALKU := 3.6  # nimiruutu ennen kuvaa
+## Nimiruudun otsikon varjostin: kallistus (italic) ja kirjainten liukuväri vaaleankeltaisesta oranssinpunaiseen.
+const NIMI_SHADER := """
+shader_type canvas_item;
+uniform float kallistus = 0.18;
+uniform float keski = 130.0;
+uniform float yla = 50.0;
+uniform float ala = 215.0;
+uniform bool liuku = false;
+varying float vy;
+void vertex() {
+	vy = VERTEX.y;
+	VERTEX.x += (keski - VERTEX.y) * kallistus;
+}
+void fragment() {
+	vec4 c = texture(TEXTURE, UV) * COLOR;
+	if (liuku) {
+		float g = clamp((vy - yla) / (ala - yla), 0.0, 1.0);
+		c.rgb = vec3(1.0, 0.94 - 0.59 * g, 0.47 - 0.43 * g);
+		float kiilto = smoothstep(0.1, 0.12, g) * (1.0 - smoothstep(0.17, 0.19, g));
+		c.rgb = mix(c.rgb, vec3(1.0), kiilto * 0.45);
+	}
+	COLOR = c;
+}
+"""
 const VIDEO_FOV := 68.0
 const VHS_SHADER := """
 shader_type canvas_item;
@@ -761,6 +785,7 @@ func _toisto_alku(video: Dictionary) -> void:
 		cop.play("Idle", 0.2)
 	var hud: CanvasLayer = game._hud
 	_toisto = video
+	_toisto.merge(_nimiruutu(video.kaupunki))
 	_toisto.merge({"t": -VIDEO_ALKU, "kesto": kesto, "k": clampf(kesto / VIDEO_MAX, 1.0, 4.0), "i": 0, "cam": cam, "layer": layer,
 		"mat": mat, "osd": osd, "hud": hud.visible, "nopeus": 0.0, "cop_ohi": false})
 	hud.visible = false
@@ -769,17 +794,159 @@ func _toisto_alku(video: Dictionary) -> void:
 	Sfx.play("pickup", -6.0, 0.7)  # kasetti pesään
 
 
+## 90-luvun videon nimiruutu (sama tyyli kuin tools/video/nimiruutu.py): ilmakuva kaupungista hitaalla zoomauksella,
+## iso kallistettu otsikko (kellanoranssi liukuväri, paksu musta reunus, punainen varjo) iskeytyy esiin välähdyksen
+## kanssa, yläotsikko häivittyy ja alaotsikko liukuu sivulta. Mitat 960 x 720 -kehyksessä (4:3), skaalataan ruutuun.
+func _nimiruutu(kaupunki: String) -> Dictionary:
+	var vs: Vector2 = game.get_viewport().get_visible_rect().size
+	var sc := vs.y / 720.0
+	var layer := CanvasLayer.new()
+	layer.layer = 6  # VHS-kerroksen (7) alle: nimiruutukin saa nauhan ilmeen
+	game.add_child(layer)
+	var r := Control.new()
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.size = Vector2(960, 720)
+	r.scale = Vector2(sc, sc)
+	r.position = Vector2((vs.x - 960.0 * sc) / 2.0, 0)
+	layer.add_child(r)
+	# Taivas tummemmaksi, jotta teksti erottuu.
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0.04, 0.03, 0.08, 0.62))
+	gr.set_color(1, Color(0.04, 0.03, 0.08, 0.0))
+	gr.set_offset(1, 0.58)
+	var gt := GradientTexture2D.new()
+	gt.gradient = gr
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.width = 8
+	gt.height = 128
+	var shade := TextureRect.new()
+	shade.texture = gt
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.size = Vector2(960, 720)
+	r.add_child(shade)
+	var iso := B.sys_font(PackedStringArray(["Impact", "Haettenschweiler", "Anton", "Arial Black"]), 900)
+	var paksu := B.sys_font(PackedStringArray(["Arial Black", "Helvetica Neue", "Arial"]), 900)
+	# Otsikko: alla reunus ja varjo, päällä liukuvärikirjaimet; molemmat kallistetaan varjostimessa.
+	var ots := Control.new()
+	ots.size = Vector2(960, 260)
+	ots.position = Vector2(0, 720 * 0.30 - 130)
+	ots.pivot_offset = Vector2(480, 130)
+	ots.visible = false
+	r.add_child(ots)
+	var sh := Shader.new()
+	sh.code = NIMI_SHADER
+	for kerros in 2:
+		var l := Label.new()
+		l.text = "KAJAANI" if kaupunki == "kajaani" else "VAALA"
+		l.size = Vector2(960, 260)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var ls := LabelSettings.new()
+		ls.font = iso
+		ls.font_size = 190
+		if kerros == 0:
+			ls.font_color = Color.BLACK
+			ls.outline_size = 22
+			ls.outline_color = Color.BLACK
+			ls.shadow_color = Color(0.67, 0.08, 0.1)
+			ls.shadow_offset = Vector2(16, 14)
+			ls.shadow_size = 22
+		l.label_settings = ls
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("liuku", kerros == 1)
+		l.material = m
+		ots.add_child(l)
+	var pieni := func(teksti: String, koko: int, reunus: int, y: float) -> Label:
+		var l := Label.new()
+		l.text = teksti
+		l.size = Vector2(960, koko + 30)
+		l.position = Vector2(0, y)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var ls := LabelSettings.new()
+		ls.font = paksu
+		ls.font_size = koko
+		ls.font_color = Color(0.95, 0.95, 0.93)
+		ls.outline_size = reunus
+		ls.outline_color = Color.BLACK
+		l.label_settings = ls
+		l.modulate.a = 0.0
+		r.add_child(l)
+		return l
+	var yla: Label = pieni.call("N O R M I P Ä I V Ä   E S I T T Ä Ä", 28, 8, 720 * 0.105)
+	var ala: Label = pieni.call("G E T A W A Y", 52, 10, 720 * 0.47)
+	var viiva := ColorRect.new()
+	viiva.color = Color(0.82, 0.12, 0.12)
+	viiva.position = Vector2(480 - 190, 720 * 0.47 + 76)
+	viiva.size = Vector2(0, 6)
+	r.add_child(viiva)
+	var valke := ColorRect.new()
+	valke.color = Color(1.0, 0.96, 0.86, 0.0)
+	valke.size = Vector2(960, 720)
+	valke.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.add_child(valke)
+	var musta := ColorRect.new()
+	musta.color = Color(0, 0, 0, 1)
+	musta.size = Vector2(960, 720)
+	musta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.add_child(musta)
+	# Ilmakuva: kamera reitin keskikohdan yläpuolelta viistoon.
+	var keski := Vector3.ZERO
+	for n: Array in _nauha:
+		keski += (n[1] as Transform3D).origin
+	keski /= float(_nauha.size())
+	return {"nimi": layer, "ots": ots, "yla": yla, "ala": ala, "viiva": viiva, "valke": valke, "musta": musta, "keski": keski}
+
+
+static func _ease_out(x: float) -> float:
+	x = clampf(x, 0.0, 1.0)
+	return 1.0 - pow(1.0 - x, 3.0)
+
+
+func _nimiruutu_tick(tt: float) -> void:
+	var cam: Camera3D = _toisto.cam
+	var keski: Vector3 = _toisto.keski
+	cam.fov = lerpf(54.0, 47.0, clampf(tt / VIDEO_ALKU, 0.0, 1.0))  # hidas zoomaus
+	cam.look_at_from_position(keski + Vector3(70.0, 125.0, 175.0), keski + Vector3(0, 10.0, 0))
+	(_toisto.musta as ColorRect).color.a = 1.0 - clampf(tt / 0.5, 0.0, 1.0)
+	(_toisto.yla as Label).modulate.a = clampf((tt - 0.2) / 0.4, 0.0, 1.0)
+	var ots: Control = _toisto.ots
+	var p := _ease_out((tt - 0.5) / 0.35)  # otsikko iskeytyy 0,5–0,85 s: iso -> oikea koko
+	ots.visible = tt >= 0.5
+	ots.scale = Vector2.ONE * (1.0 + 0.9 * (1.0 - p))
+	ots.modulate.a = p
+	(_toisto.valke as ColorRect).color.a = 0.67 * (1.0 - (tt - 0.85) / 0.15) if tt >= 0.85 and tt < 1.0 else 0.0
+	if tt >= 0.85 and not _toisto.get("isku", false):
+		_toisto["isku"] = true
+		Sfx.play("punch", -4.0, 0.6)
+	var q := _ease_out((tt - 1.1) / 0.5)  # alaotsikko liukuu sivulta, punainen viiva kasvaa sen alle
+	var ala: Label = _toisto.ala
+	ala.modulate.a = q
+	ala.position.x = 120.0 * (1.0 - q)
+	var viiva: ColorRect = _toisto.viiva
+	viiva.position.x = 480.0 - 190.0 + 120.0 * (1.0 - q)
+	viiva.size.x = 380.0 * q
+
+
 func _toisto_tick(dt: float) -> void:
 	_toisto.t += dt
 	var t: float = _toisto.t
 	var cam: Camera3D = _toisto.cam
 	var mat: ShaderMaterial = _toisto.mat
 	mat.set_shader_parameter("t", t + VIDEO_ALKU)
-	mat.set_shader_parameter("sininen", 1.0 if t < 0.0 else 0.0)
 	(_toisto.osd as Control).queue_redraw()
 	game._hint.text = ""
 	if not cam.current:
 		cam.current = true
+	if t < 0.0:
+		_nimiruutu_tick(t + VIDEO_ALKU)
+		if t > -VIDEO_ALKU + 0.4 and Input.is_action_just_pressed("interact"):
+			_toisto_loppu(true)
+		return
+	if is_instance_valid(_toisto.nimi):
+		(_toisto.nimi as Node).queue_free()  # leikkaus nimiruudusta ajoon
+		cam.fov = VIDEO_FOV
 	var u := maxf(t, 0.0) * float(_toisto.k)  # nauhan aika
 	var i: int = _toisto.i
 	while i < _nauha.size() - 2 and float(_nauha[i + 1][0]) < u:
@@ -820,7 +987,7 @@ func _toisto_loppu(paikalla: bool) -> void:
 		return
 	var d := _toisto
 	_toisto = {}
-	for n in [d.cam, d.layer]:
+	for n in [d.cam, d.layer, d.nimi]:
 		if is_instance_valid(n):
 			(n as Node).queue_free()
 	var mp: Node3D = d.mopo
@@ -856,6 +1023,9 @@ func _toisto_draw(ci: Control) -> void:
 	var varjo := Color(0, 0, 0, 0.55)
 	var m := 46.0
 	var pika: bool = float(_toisto.k) > 1.15 and t >= 0.0
+	if t < 0.0:  # nimiruudussa vain ohitusohje: PLAY ja laskuri tulevat kuvan mukana
+		ci.draw_string(f, Vector2(x0 + w - m - 300, s.y - m), "%s ohita" % Settings.cap("interact"), HORIZONTAL_ALIGNMENT_RIGHT, 300, 20, Color(1, 1, 1, 0.7))
+		return
 	# Tila vasemmassa yläkulmassa: PLAY ja kolmio (pikakelauksessa kaksi).
 	var tx := x0 + m
 	for off: Vector2 in [Vector2(2, 2), Vector2.ZERO]:
@@ -869,10 +1039,6 @@ func _toisto_draw(ci: Control) -> void:
 	var laskuri := "%d:%02d:%02d" % [int(u / 3600.0), int(u / 60.0) % 60, int(u) % 60]
 	ci.draw_string(f, Vector2(x0 + w - m - 240 + 2, m + 36), laskuri, HORIZONTAL_ALIGNMENT_RIGHT, 240, 34, varjo)
 	ci.draw_string(f, Vector2(x0 + w - m - 240, m + 34), laskuri, HORIZONTAL_ALIGNMENT_RIGHT, 240, 34, white)
-	if t < 0.0:
-		var nimi := "GETAWAY IN %s" % ("KAJAANI" if _toisto.kaupunki == "kajaani" else "VAALA")
-		ci.draw_string(f, Vector2(x0, s.y * 0.5), nimi, HORIZONTAL_ALIGNMENT_CENTER, w, 64, white)
-		ci.draw_string(f, Vector2(x0, s.y * 0.5 + 54), "VHS-C  ·  SP", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 1, 1, 0.8))
 	ci.draw_string(f, Vector2(x0 + w - m - 300, s.y - m), "%s ohita" % Settings.cap("interact"), HORIZONTAL_ALIGNMENT_RIGHT, 300, 20, Color(1, 1, 1, 0.7))
 
 
@@ -1129,7 +1295,14 @@ func _testi_video(mp: Node3D, nimi: String) -> void:
 		_vika("video ei alkanut oton jälkeen (nauhalla %d näytettä)" % _nauha.size())
 		return
 	print("GETAWAY video: nauhalla %d näytettä, kesto %.1f s, nopeus %.2fx" % [_nauha.size(), float(_toisto.kesto), float(_toisto.k)])
-	await _tf(20)
+	var nn := 0
+	while katsomassa() and float(_toisto.t) + VIDEO_ALKU < 0.68 and nn < 600:
+		await _tf(1)
+		nn += 1
+	await _kuva(nimi + "a_video_isku")
+	while katsomassa() and float(_toisto.t) + VIDEO_ALKU < 2.6 and nn < 1200:
+		await _tf(1)
+		nn += 1
 	await _kuva(nimi + "b_video_nimi")
 	if game.get_viewport().get_camera_3d() != _toisto.cam:
 		_vika("videon kamera ei ole käytössä")
