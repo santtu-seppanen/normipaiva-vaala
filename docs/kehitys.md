@@ -149,6 +149,12 @@ mummojen penkistä ja ajoradasta, lähtövihje jalan, kärryn lähikuvat, istuja
 ohjaamatta (tötsä kaatuu, kärry nurin), oikea pohjassa (ohi portista) ja säädin painaa vasen/oikea kuten pelaaja (viisi
 porttia); toisto, palkinto, foliohatun repliikki sekä pelaajan, lavastuksen ja Reiskan paluu. Kuvat `_01_linja_ylhaalta` …
 `_18_lopuksi`.
+`--scene=temput_patsas` (#110, `rikos/temppu_patsas.gd testi`): patsaan hatutus Kajaanissa. Valinta Kimmolla (vasta kopion
+jälkeen), REC-vihje patsaalla, paikan yleiskuvat, kolme koetta näppäimillä kuten pelaaja: näppäin pohjassa koko ajan
+(konstaapeli näkee hiipimisen), jalustalla katseesta välittämättä ("Alas sieltä!") ja botti, joka päästää irti varoituksesta
+(onnistuu). Läpimenot (`Asento.solids`) kantaessa, hiipiessä, jalustalla, noston kahdessa kohdassa, tötsä päässä ja lopussa,
+ranteen rako tötsän kärkeen, toisto (tötsä ja konstaapeli näyttelijöinä), palkinto, Rambo-repliikki, tötsä patsaan päässä,
+leviämisen porras 4 (Kimmon repliikki, maine +1 kerran, mummojen repliikit) ja tallennus. Kuvat `_00_patsaalla` … `_31_jalkeen_patsas`.
 `--scene=amikset` (`rikos/amikset.gd testi`, #104): Vaalan ammattikoulun piha (talot kartalla, ovi, kyltti, romu Horizon),
 amikset (läpimenotarkistus), korjaus botilla (keskeytys ensimmäisen vaiheen jälkeen ja jatko samasta kohdasta), maalaus
 (säde osuu koriin, tussiviivan kohdalla kuvan piste on punainen ja vieressä pohjamaali, lasi ei maalaudu, kumoa,
