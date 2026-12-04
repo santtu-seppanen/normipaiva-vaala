@@ -1,7 +1,7 @@
 extends "res://scripts/rikos/osa.gd"
 ## Kajaanin Haka kotiottelussa (#51): Kajaanin liikuntapuiston vanha pääkenttä (nyt hiekkainen Keskuskenttä, OSM 643092491)
 ## vuoden 1987 ilmakuvan mukaan: yksi nurmikenttä viivoineen ja maaleineen, ympärillä vaalea juoksurata ja länsilaidalla
-## katsomo (kartta.json 706889996, Lönnrotinkatu 1c). Kenttä on arvaus (V-117/V-126): nimi, pinta ja radan muoto.
+## katsomo (kartta.json 706889996, Lönnrotinkatu 1c). Kenttä on arvaus (V-143/V-126): nimi, pinta ja radan muoto.
 ## Lauantaisin klo 15–16.50 Haka pelaa kotiottelun (vastustajana Ilves, ei tuloksia: Haka oli syksyllä 1993 lähellä
 ## liigaa, mutta lopputulosta ei näytetä). Katsomon edessä yleisö ja Hakan kannattaja (talker "hakafani": "melkein
 ## liigaan", kerrotaan-muodossa), päädyssä makkarakoju (makkara ja kahvi). Kerran ottelussa pallo lentää yli kentän

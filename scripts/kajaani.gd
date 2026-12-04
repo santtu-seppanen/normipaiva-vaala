@@ -470,7 +470,7 @@ const FELT_ROOF := 0.0
 
 func _init() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string(DATA))
-	# Liikuntapuiston poikki kulkeva pyörätie on myöhempi (1987 ilmakuvassa yhtenäinen kenttä, V-117).
+	# Liikuntapuiston poikki kulkeva pyörätie on myöhempi (1987 ilmakuvassa yhtenäinen kenttä, V-143).
 	data.roads = (data.roads as Array).filter(func(r: Dictionary) -> bool: return int(r.id) != 706819973)
 	var f := FileAccess.open(MAASTO, FileAccess.READ)
 	if f == null or f.get_buffer(4).get_string_from_ascii() != "KAJ1":
@@ -8286,7 +8286,7 @@ func _build_teatteri_torni() -> void:
 ## Lönnrotinkatu 1c). Leivottu maankäyttö on nykyisen OSM:n mukaan soraa (Keskuskenttä ja eteläosan tekonurmi, joka on
 ## myöhempi), joten alueen päälle piirretään nurmi, rata ja viivat. Kentän keskipiste 1987 kuvan keskiympyrästä (WMS-
 ## pikseli -> TM35 -> kehys), pituusakselin suunta OSM:n Keskuskentän ja stadionin reunoista (85,3° = 4,7° kallellaan,
-## eteläpää itään). Arvauksia (ks. issue #51, V-117): pinta nurmi, rata hiekkaa (1987 kuvassa vaalea), 4 rataa,
+## eteläpää itään). Arvauksia (ks. issue #51, V-143): pinta nurmi, rata hiekkaa (1987 kuvassa vaalea), 4 rataa,
 ## kenttä 100 x 64 m; Hakan kotiottelut pelattiin tällä kentällä.
 const LP_C := Vector2(-536.0, -68.0)  # kentän keskipiste
 const LP_U := Vector2(0.0817, 0.9967)  # pituusakseli etelään (+z); LP_U.orthogonal() = itään
@@ -9056,7 +9056,7 @@ func _build_trees() -> void:
 					var q := gr.position + Vector2(i + 0.5, j + 0.5) * cell
 					if Geometry2D.get_closest_point_to_segment(q, sa, sb).distance_to(q) < sg[2] + 0.5 * cell:
 						mask[j * cnx + i] = 1
-		# Liikuntapuiston kenttä ja rata (V-117): latvusmallin puut ovat myöhemmältä ajalta tai kentän reunoilta.
+		# Liikuntapuiston kenttä ja rata (V-143): latvusmallin puut ovat myöhemmältä ajalta tai kentän reunoilta.
 		var lp_r := LP_SADE + LP_RADAT * LP_RATA_L + 2.0
 		for j in range(maxi(0, int((LP_C.y - 100.0 - gr.position.y) / cell)), mini(cnz, int((LP_C.y + 100.0 - gr.position.y) / cell) + 1)):
 			for i in range(maxi(0, int((LP_C.x - 60.0 - gr.position.x) / cell)), mini(cnx, int((LP_C.x + 60.0 - gr.position.x) / cell) + 1)):
