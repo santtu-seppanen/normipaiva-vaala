@@ -240,6 +240,7 @@ func _rakenna_ottelu(k: Node3D) -> void:
 	var tuomari := Looks.make(root, {"shirt": Color(0.06, 0.06, 0.07), "pants": Color(0.06, 0.06, 0.07), "shorts_y": 0.62, "sleeve_x": 0.22, "bare_skin": Color(0.9, 0.72, 0.6),
 		"shoes": Color(0.05, 0.05, 0.05), "shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.8})
 	tuomari.play("Idle", 0.0)
+	tuomari.position = Vector3(C.x - 10.0, _y(k, C.x - 10.0, C.y + 6.0) + 0.05, C.y + 6.0)  # keskiympyrän sivulla, ei kartan origossa
 	var pallo := Node3D.new()
 	root.add_child(pallo)
 	B.mesh(pallo, B.sphere(0.11, 12), Vector3.ZERO, Color(0.97, 0.97, 0.95))
@@ -252,6 +253,7 @@ func _rakenna_ottelu(k: Node3D) -> void:
 	for a in 5:
 		B.mesh(yli, B.sphere(0.035, 6), Vector3(0, 0.11, 0) + Vector3(cos(a * TAU / 5.0), 0.3, sin(a * TAU / 5.0)).normalized() * 0.1, Color(0.08, 0.08, 0.08))
 	yli.visible = false
+	yli.position = yli_paikka(k)  # latauksen jälkeen pallo on yhä kentän takana, ei origossa
 	var raja := Looks.make(root, {"shirt": Color(0.06, 0.06, 0.07), "pants": Color(0.06, 0.06, 0.07), "shorts_y": 0.62, "sleeve_x": 0.22, "bare_skin": Color(0.9, 0.72, 0.6),
 		"shoes": Color(0.05, 0.05, 0.05), "shoe": "lenkkari", "hair": "Hair_SimpleParted", "hair_color": Color(0.5, 0.45, 0.4), "height": 1.76})
 	var rp := C + Vector2(-PITCH.x / 2.0 - 1.5, 12.0)
@@ -325,7 +327,7 @@ func _rakenna_ottelu(k: Node3D) -> void:
 	var myyja := Looks.make(koju, {"model": "female", "shirt": Color(0.9, 0.9, 0.88), "pants": Color(0.2, 0.2, 0.25),
 		"shoes": Color(0.2, 0.15, 0.1), "hair": "Hair_Buns", "hair_color": Color(0.6, 0.5, 0.4), "height": 1.64, "belly": 0.4})
 	myyja.position = Vector3(0, 0, 0.75)
-	myyja.rotation.y = PI  # katse -Z (tiskin yli asiakkaaseen)
+	myyja.rotation.y = 0.0  # hahmon kasvot ovat -Z: tiskin yli asiakkaaseen (myyntipaikka z = -1.2)
 	myyja.play("Idle", 0.0)
 	var myynti: Vector3 = koju.to_global(Vector3(0, 0, -1.2))
 	_v = {"root": root, "pelaajat": pelaajat, "tuomari": tuomari, "pallo": pallo, "yli": yli, "raja": raja, "yleiso": yleiso,
@@ -539,15 +541,23 @@ func tick_kajaani(e: bool) -> void:
 	if _kentta == null or not is_instance_valid(_kentta):
 		_v = {}
 		_rakenna_kentta(k)
-	var on := ottelu()
-	if on and _v.is_empty():
-		_rakenna_ottelu(k)
-	if _v.is_empty():
-		return
+	var d0: int = game.day
+	# Pallo pelaajalla: ottelu jatkuu (lisäaika), kunnes pallo on palautettu, ettei se jää käteen.
+	var on: bool = ottelu() or (pallossa_day == d0 and palautus_day != d0 and game._weekday() == LAUANTAI)
 	var w: Node3D = k.walker
 	var wp: Vector3 = k.mopo.position if k.riding else w.position
 	var dist := Vector2(wp.x - C.x, wp.z - C.y).length()
-	var nakyy := on and dist < NAKYY_R
+	if not on and not _v.is_empty():
+		# Ottelu ohi: n. 55 hahmoa pois muistista (rakennetaan uudelleen seuraavana lauantaina).
+		for n in [_v.root, _v.yli]:
+			if is_instance_valid(n):
+				(n as Node3D).queue_free()
+		_v = {}
+	if on and _v.is_empty() and dist < NAKYY_R:
+		_rakenna_ottelu(k)  # vasta näköetäisyydellä
+	if _v.is_empty():
+		return
+	var nakyy: bool = on and dist < NAKYY_R
 	_nayta(nakyy)
 	if not nakyy:
 		return
@@ -584,6 +594,7 @@ func tick_kajaani(e: bool) -> void:
 	if Vector2(wp.x - my.x, wp.z - my.z).length() < 1.6:
 		game._hint.text = "%s Makkara (%s €)   %s Kahvi (%s €)" % [Settings.cap("interact"), game._eur(MAKKARA_HINTA),
 			Settings.cap("eat"), game._eur(KAHVI_HINTA)]
+		game._eat_varattu = Engine.get_process_frames()  # T ostaa kahvin: syömisvalikko ei aukea (main.gd _indoor_eat)
 		if e and Engine.get_process_frames() != game._talk_end_frame:
 			osta("makkara")
 		elif Input.is_action_just_pressed("eat"):
@@ -854,8 +865,8 @@ func testi(_arg: String) -> void:
 	# Ottelu päättyy: pelaajat piiloon.
 	game.clock_min = 17.0 * 60.0
 	await _tf(5)
-	if (_v.root as Node3D).visible:
-		_vika("ottelu näkyy klo 17")
+	if not _v.is_empty():
+		_vika("ottelu on yhä rakennettuna klo 17")
 	await _lahikuva("_09_tyhja", _g(k, C.x - TRACK_OUT.x - 14.0, C.y + 6.0, 9.0), _g(k, C.x + 5.0, C.y - 5.0, 0.0), 60.0)
 	# Tallennus.
 	var cfg := ConfigFile.new()

@@ -29,7 +29,7 @@ const VANHA := "Tämä vanha asema on Tarjanteen piirtämä, vuodelta 1917. Uus 
 	"Kumpikin tekee sähköä, mutta vanhassa on enemmän tunnelmaa."
 
 var tavattu := false
-var kuultu := {}  # "tunneli", "louhinta", "kuohu", "vanha" -> true (pelikerran ajan; kaikki = "tunneli_kuultu")
+var kuultu := {}  # "tunneli", "louhinta", "kuohu", "vanha" -> true (tallentuu; kaikki = "tunneli_kuultu")
 
 var _root: Node3D
 var _mestari: Node3D
@@ -223,11 +223,15 @@ func choose(id: String) -> bool:
 
 func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value("rikos_tunneli", "tila", {"tavattu": 1 if tavattu else 0})
+	cfg.set_value("rikos_tunneli", "kuultu", kuultu.keys())
 
 
 func load_from(cfg: ConfigFile) -> void:
 	var d := _ints(cfg.get_value("rikos_tunneli", "tila", {}))
 	tavattu = d.get("tavattu", 0) == 1
+	kuultu = {}
+	for key in cfg.get_value("rikos_tunneli", "kuultu", []):
+		kuultu[str(key)] = true
 
 
 # --- Testi: --scene=tunneli -----------------------------------------------------------------------------------------
