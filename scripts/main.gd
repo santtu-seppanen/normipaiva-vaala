@@ -608,6 +608,7 @@ var _hint_bar: Control  # toimintovihjeet näppäinhattuina (hint_bar.gd); _hint
 var _help_bar: Control  # näppäinohjerivi vasemmassa alakulmassa (hint_bar.gd, compact)
 var _talk_who := ""
 var _talk_node: Node3D
+var _talk_anim0 := ""  # puhujan animaatio ennen keskustelua
 var _talk_kind := ""  # tila avattaessa (ulkona "ulko"); tilan vaihtuessa keskustelu katkeaa
 var _talk_end_frame := -1  # sulkemisruudulla E ei saa avata uutta keskustelua tai muuta toimintoa
 var _eat_varattu := -9  # ruutu, jolla paikka käytti syömisnäppäintä omaan toimintoonsa (rikos/haka.gd: kojun kahvi)
@@ -6840,6 +6841,8 @@ func _talk_open(who: String, node: Node3D, hello := "") -> void:
 	elif who.begins_with("kolmio_"):
 		tilat.first("kolmio_tavattu_" + who.substr(7), 0.0)  # kolmiomittaus päiväkirjaan (quests.gd SIDE)
 	_talk_node = node
+	# Osan hello() voi panna puhujan puheanimaatioon: muistetaan aiempi, johon palataan suljettaessa (V-142).
+	_talk_anim0 = str(node._current) if node != null and "_current" in node else ""
 	_talk_kind = _talk_state_kind()
 	var w := _active_walker()
 	w.controls_enabled = false
@@ -6943,6 +6946,9 @@ func _talk_end() -> void:
 	CamCtl.free_mouse = false
 	if is_instance_valid(_talk_node) and "quiet" in _talk_node:
 		_talk_node.quiet = false
+	if is_instance_valid(_talk_node) and "_current" in _talk_node and _talk_node._current == "Idle_Talking" \
+			and _talk_anim0 != "Idle_Talking":
+		_talk_node.play(_talk_anim0 if _talk_anim0 != "" else "Idle", 0.3)
 	# Ohjaus takaisin vain, jos ollaan yhä samassa tilanteessa (välianimaatio tai tilan vaihto hoitaa omansa).
 	if not cutscene.busy and _talk_state_kind() == _talk_kind:
 		_active_walker().controls_enabled = true
@@ -12598,14 +12604,7 @@ func _load_game() -> void:
 	phone.volume = cfg.get_value("puhelin", "voimakkuus", 2)
 	viina_pullot = cfg.get_value("mokki", "viinapullot", 0)
 	atm_day = cfg.get_value("peli", "otto_paiva", 0)
-	var kp: Dictionary = cfg.get_value("kajaani", "paivat", {})
-	_bandi_treeni_day = int(kp.get("bandi", -1))
-	_kino_lippu_day = int(kp.get("kino", -1))
-	_sisu_lippu_day = int(kp.get("sisu", -1))
-	_sisu_koppi_day = int(kp.get("sisu_koppi", -1))
-	_sisu_koppi_tehty = int(kp.get("sisu_tehty", -1))
-	_atk_day = int(kp.get("atk", -1))
-	_sisu_film = str(cfg.get_value("kajaani", "sisu_film", "laatu"))
+	_kajaani_paivat_load(cfg)
 	maine = cfg.get_value("peli", "maine", 0.0)
 	wine_start = cfg.get_value("viini", "alku", -1)
 	wine_days = cfg.get_value("viini", "paivat", 0)
@@ -12695,6 +12694,24 @@ func _load_game() -> void:
 	_resume_saved = cfg.get_value("peli", "paikka", [])
 
 
+## Kajaanin päivärajat ja ostetut liput (V-142): lataus ei avaa rajaa eikä hävitä lippua.
+func _kajaani_paivat_save(cfg: ConfigFile) -> void:
+	cfg.set_value("kajaani", "paivat", {"bandi": _bandi_treeni_day, "kino": _kino_lippu_day, "sisu": _sisu_lippu_day,
+		"sisu_koppi": _sisu_koppi_day, "sisu_tehty": _sisu_koppi_tehty, "atk": _atk_day})
+	cfg.set_value("kajaani", "sisu_film", _sisu_film)
+
+
+func _kajaani_paivat_load(cfg: ConfigFile) -> void:
+	var kp: Dictionary = cfg.get_value("kajaani", "paivat", {})
+	_bandi_treeni_day = int(kp.get("bandi", -1))
+	_kino_lippu_day = int(kp.get("kino", -1))
+	_sisu_lippu_day = int(kp.get("sisu", -1))
+	_sisu_koppi_day = int(kp.get("sisu_koppi", -1))
+	_sisu_koppi_tehty = int(kp.get("sisu_tehty", -1))
+	_atk_day = int(kp.get("atk", -1))
+	_sisu_film = str(cfg.get_value("kajaani", "sisu_film", "laatu"))
+
+
 func _save_game() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("peli", "laavu_vallattu", laavu_conquered)
@@ -12773,10 +12790,7 @@ func _save_game() -> void:
 	cfg.set_value("puhelin", "voimakkuus", phone.volume)
 	cfg.set_value("mokki", "viinapullot", viina_pullot)
 	cfg.set_value("peli", "otto_paiva", atm_day)
-	# Kajaanin päivärajat ja ostetut liput (V-142): lataus ei avaa rajaa eikä hävitä lippua.
-	cfg.set_value("kajaani", "paivat", {"bandi": _bandi_treeni_day, "kino": _kino_lippu_day, "sisu": _sisu_lippu_day,
-		"sisu_koppi": _sisu_koppi_day, "sisu_tehty": _sisu_koppi_tehty, "atk": _atk_day})
-	cfg.set_value("kajaani", "sisu_film", _sisu_film)
+	_kajaani_paivat_save(cfg)
 	cfg.set_value("peli", "maine", maine)
 	cfg.set_value("viini", "alku", wine_start)
 	cfg.set_value("viini", "paivat", wine_days)
@@ -22517,6 +22531,22 @@ func _maybe_screenshot() -> void:
 				tw += 1
 			for k in ["atk_esite", "atk_todistus"]:
 				tilat.firsts.erase(k)
+			# Päivärajojen tallenna–lataa-kierto (V-142): arvot säilyvät, puuttuva lohko antaa oletukset.
+			var kp0 := [_bandi_treeni_day, _kino_lippu_day, _sisu_lippu_day, _sisu_koppi_day, _sisu_koppi_tehty, _atk_day, _sisu_film]
+			_bandi_treeni_day = 3; _kino_lippu_day = 4; _sisu_lippu_day = 5; _sisu_koppi_day = 6; _sisu_koppi_tehty = 7
+			_atk_day = 8; _sisu_film = "toiminta"
+			var kcfg := ConfigFile.new()
+			_kajaani_paivat_save(kcfg)
+			_kajaani_paivat_load(ConfigFile.new())
+			if [_bandi_treeni_day, _kino_lippu_day, _sisu_lippu_day, _sisu_koppi_day, _sisu_koppi_tehty, _atk_day, _sisu_film] != [-1, -1, -1, -1, -1, -1, "laatu"]:
+				print("ATK VIKA päivärajojen oletukset väärin tyhjästä tallennuksesta")
+			_kajaani_paivat_load(kcfg)
+			if [_bandi_treeni_day, _kino_lippu_day, _sisu_lippu_day, _sisu_koppi_day, _sisu_koppi_tehty, _atk_day, _sisu_film] != [3, 4, 5, 6, 7, 8, "toiminta"]:
+				print("ATK VIKA päivärajat eivät säilyneet tallennuksessa")
+			else:
+				print("ATK päivärajojen tallennus OK")
+			_bandi_treeni_day = kp0[0]; _kino_lippu_day = kp0[1]; _sisu_lippu_day = kp0[2]; _sisu_koppi_day = kp0[3]
+			_sisu_koppi_tehty = kp0[4]; _sisu_film = kp0[6]
 			_atk_day = -1
 			# Vaalan työkkäri: ensimmäinen jonotus antaa esitteen (tai viimeistään muutama).
 			for i in 6:
