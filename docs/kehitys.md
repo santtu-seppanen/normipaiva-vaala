@@ -135,6 +135,9 @@ piilossa ja ohjaus pois, lopuksi kaikki palaa (kuvat `_07b_video_nimi` … `_07e
 Lisäksi oton keskeytys lähtölaskennassa ja vahti. Kuvat `_01_koju` … `_09_keskeytys`.
 `--scene=getaway_vaala` (`testi("vaala")`): Reiska K-marketin pihalla (läpimenot), teline ja lasit, Vaalantien reitti ja otto
 valeasussa (kasetti, legenda). Kuvat `_09_reiska` … `_11_vaala_poliisi`.
+`--scene=getaway_ajo` ja `--scene=getaway_ajo_vaala` (`_testi_ajo`): otto ajetaan oikeasti mopon automaattiohjauksella
+(`mopo.autopilot`, reitin seuranta, väistösäteet, peruutus jumissa) ja video katsotaan loppuun. Ei kuvia: tarkoitettu
+nauhoitukseen, `tools/testit/aja.sh --video scene getaway_ajo` (n. 2,5 min, `aja` ilmoittaa `kuvia=0`, se ei ole vika).
 
 `--scene=atk` (`main.gd`): ATK-alkeet pääkirjastossa (#50). Tarkistaa, että Vaalan työkkäri antaa esitteen, salin oven
 vihjeen ja siirron luokkaan, istuvien kurssilaisten läpimenot, ettei kurssille pääse ilman esitettä tai klo 16, minipelin viisi

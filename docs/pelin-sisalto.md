@@ -469,7 +469,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     jälkeen ajo katsotaan heti välianimaationa kameran näkökulmasta: 90-luvun nimiruutu (ilmakuva reitistä hitaalla
     zoomauksella, "NORMIPÄIVÄ ESITTÄÄ", iso kallistettu liukuväriotsikko KAJAANI tai VAALA iskeytyy esiin välähdyksen
     kanssa, alaotsikko GETAWAY liukuu sivulta; sama tyyli kuin `tools/video/nimiruutu.py`), sitten 4:3-kuva VHS-ilmeellä (juovat, värien leviäminen, häiriökaista, PLAY ja nauhalaskuri).
-    Yli 24 sekunnin ajo pikakelataan (enintään 4x). Poliisi reagoi nauhalla samassa kohdassa kuin otossa. Mopo on
+    Taustalla soi joka kerta arvottu biisi kuulokkeiden biisikirjastosta (`VIDEO_BIISIT`: 90s Racer Techno, Acid Action,
+    Robotertanz, Bitten by the Rave Spider), moottorin ääni jää sen alle. Yli 36 sekunnin ajo pikakelataan (enintään 3x). Poliisi reagoi nauhalla samassa kohdassa kuin otossa. Mopo on
     katselun ajan piilossa maalissa, ohjaus on pois ja E ohittaa; viesti ja legenda tulevat videon jälkeen (kasetti ja
     palkinnot on kirjattu jo ennen sitä). Sama Vaalassa.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
