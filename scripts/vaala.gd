@@ -142,6 +142,11 @@ func _init(p_alue := "") -> void:
 	if yksi and alue == "vaala":
 		# Ammattikoulun auto-osaston piha (#104, vaala_amis.gd): Teollisuustien pätkä ja sorakenttä pajan edessä.
 		VaalaAmis.lisaa_tie(data)
+		for bd in data.buildings:  # paja on laserissa 2011 ja 2022 harjakattoinen (räystäs 3,9 m, harja 5,4 m), tie.json sanoi tasakatto (V-154)
+			if int(bd.id) == VaalaAmis.TALO_B:
+				bd.lroof = "gable"
+				bd.ez = 138.1
+				bd.rz = 139.4
 		_sora_parkit.append(VaalaAmis.piha_poly(data))
 		data.parkings.append(_sora_parkit[-1])
 		_level_river_bridge()
