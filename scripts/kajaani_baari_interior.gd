@@ -252,15 +252,15 @@ func _build_room() -> void:
 			# Lätäköt: muutama päällekkäinen soikio märkää, tummaa mattoa ja himmeä kiilto (ei peiliä: katoton
 			# huone heijastaisi taivaan harmaana läiskänä).
 			var wet := StandardMaterial3D.new()
-			wet.albedo_color = Color(floor_col.darkened(0.55), 0.8)
+			wet.albedo_color = Color(0.07, 0.06, 0.05, 0.85)
 			wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			wet.roughness = 0.35
-			wet.metallic_specular = 0.35
+			wet.roughness = 0.2
+			wet.metallic_specular = 0.5
 			for k in 7:
 				var c := Vector3(rng.randf_range(-6.0, 6.0), 0.008, rng.randf_range(-2.0, 3.5))
 				for j in 3:
 					var blob := B.mesh(self, B.cyl(0.5, 0.5, 0.004, 18), c + Vector3(rng.randf_range(-0.25, 0.25), j * 0.0005, rng.randf_range(-0.2, 0.2)), Color.WHITE)
-					blob.scale = Vector3(rng.randf_range(0.25, 0.6), 1.0, rng.randf_range(0.15, 0.4))
+					blob.scale = Vector3(rng.randf_range(0.7, 1.3), 1.0, rng.randf_range(0.4, 0.8))
 					blob.rotation.y = rng.randf() * PI
 					blob.material_override = wet
 		"kympin_paikka":  # lankkulattia
@@ -277,7 +277,7 @@ func _build_room() -> void:
 	if kind == "domino":  # tiilen saumat ja putket kellarin seinissä
 		for r in int(wh / 0.25):
 			B.mesh(self, B.boxm(Vector3(HALF.x * 2.0, 0.02, 0.02)), Vector3(0, 0.25 * r + 0.12, -HALF.y + 0.11), wall_col.darkened(0.4))
-		B.tube(self, Vector3(-HALF.x, wh - 0.25, -HALF.y + 0.25), Vector3(HALF.x, wh - 0.25, -HALF.y + 0.25), 0.08, Color(0.45, 0.45, 0.43))
+		B.tube(self, Vector3(-HALF.x, wh - 0.06, -HALF.y + 0.25), Vector3(HALF.x, wh - 0.06, -HALF.y + 0.25), 0.06, Color(0.45, 0.45, 0.43))  # kyltin yläpuolella
 		B.tube(self, Vector3(-HALF.x + 0.25, wh - 0.15, -HALF.y), Vector3(-HALF.x + 0.25, wh - 0.15, HALF.y), 0.06, Color(0.55, 0.3, 0.2))
 	elif kind == "kympin_paikka":  # puupaneeli alaosassa
 		B.mesh(self, B.boxm(Vector3(HALF.x * 2.0, 1.1, 0.04)), Vector3(0, 0.55, -HALF.y + 0.12), Color(0.45, 0.28, 0.15))

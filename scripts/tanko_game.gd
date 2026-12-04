@@ -1,7 +1,7 @@
 extends Node3D
 ## Tankotanssi Titty Twisterin amatööri-illassa (kajaani_baari_interior.gd "titty_twister", main.gd _start_tanko):
 ## pelimaailmassa 3D:nä baarin omalla lavalla, valot ja yleisö tulevat sisätilasta. Pelaaja on oma hahmonsa (Looks,
-## animaatiot Walk, Jump_Loop, Crouch_Idle, Hit_Chest, Death, Dance) ja tarttuu tankoon käsien IK:lla. Rytmipalkki:
+## animaatiot Walk, Jump, Hit_Chest, Death, Dance) ja tarttuu tankoon käsien IK:lla. Rytmipalkki:
 ## paina hyppyä (tai E:tä), kun merkki on vihreällä, niin seuraava liike onnistuu ja yleisö heittää seteleitä lavalle.
 ## Ohi: ote lipsuu (kolme lipsahdusta = putoat lavalle). Ruudun päällä vain tilanne, rytmipalkki ja näppäinohje.
 ## Akselit: solmun origo = tangon juuri lavan pinnalla, face = lavalta yleisöön (kamera tällä puolella).
@@ -18,7 +18,7 @@ const MOVES := [
 	{"nimi": "Kävely tangon ympäri", "anim": "Walk_Formal", "h": [0.0, 0.0], "spin": 0.9, "r": 0.5, "hands": 1, "zone": 0.2},
 	{"nimi": "Keinahdus", "anim": "Idle", "h": [0.0, 0.0], "spin": 1.6, "r": 0.42, "hands": 2, "zone": 0.18},
 	{"nimi": "Tuulimylly", "anim": "Jump", "h": [0.25, 0.35], "spin": 3.2, "r": 0.4, "hands": 2, "zone": 0.16},
-	{"nimi": "Kiipeäminen", "anim": "Crouch_Idle", "h": [0.3, 1.0], "spin": 0.6, "r": 0.42, "hands": 2, "zone": 0.14},
+	{"nimi": "Kiipeäminen", "anim": "Jump", "h": [0.3, 1.0], "spin": 0.6, "r": 0.42, "hands": 2, "zone": 0.14},
 	{"nimi": "Palomiehen liuku", "anim": "Jump", "h": [1.0, 0.05], "spin": 2.6, "r": 0.4, "hands": 2, "zone": 0.13},
 	{"nimi": "Loppuposeeraus", "anim": "Dance", "h": [0.0, 0.0], "spin": 0.0, "r": 0.55, "hands": 1, "zone": 0.12},
 ]
