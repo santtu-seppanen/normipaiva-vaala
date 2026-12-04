@@ -69,8 +69,23 @@ func kuvaamassa() -> bool:
 
 
 ## Valeasuinen kuski kuvaamassa (main.gd: Roivaisen tutka ei tunnista).
-func peitossa() -> bool:
-	return kuvaamassa() and bool(_kuvaus.get("valeasu", false))
+func peitossa(kaupunki := "") -> bool:
+	return kuvaamassa() and bool(_kuvaus.get("valeasu", false)) and (kaupunki == "" or _kuvaus.kaupunki == kaupunki)
+
+
+## Joka ruudussa (main.gd _process): otto katkeaa, kun pelaaja ei enää ole oton kaupungissa mopomatkalla (kaatuminen,
+## kuolema, sisätila, juna). tick ja tick_kajaani eivät silloin pyöri, joten siivous tehdään täällä (V-140).
+func vahti() -> void:
+	if not kuvaamassa():
+		return
+	var ok := false
+	if _kuvaus.kaupunki == "kajaani":
+		ok = game.state == "in_kajaani"
+	else:
+		var mt: Node = game.mopo_trip
+		ok = game.state == "ulkona" and game._in_vaala and mt != null and mt.active and mt.alue == "vaala"
+	if not ok:
+		_otto_pieleen("Kuvaus katkesi.")
 
 
 # --- Kajaani -------------------------------------------------------------------------------------------------------
@@ -387,6 +402,8 @@ func asenna() -> void:
 # --- Kuvaus (otto) -------------------------------------------------------------------------------------------------
 
 func aloita(kaupunki: String) -> void:
+	if kuvaamassa():
+		return  # yksi otto kerrallaan: toinen kaupunki ei kirjoita käynnissä olevan päälle
 	var src: Dictionary = _k if kaupunki == "kajaani" else _v
 	var reitti: Array = src.get("reitti", [])
 	if reitti.size() < 4:
@@ -544,8 +561,19 @@ func _otto_siivous() -> void:
 		return
 	if _kuvaus.has("selfie") and is_instance_valid(_kuvaus.selfie):
 		(_kuvaus.selfie as Node).queue_free()
+		# Lähtölaskenta kesken: selfiekamera pois ja kamera sille, jota pelaaja ohjaa (mopo vain selässä ollessa).
 		var m0: Node3D = _kuvaus.mopo
-		if is_instance_valid(m0) and m0.has_method("activate_camera"):
+		var jalan: Node3D = null
+		if _kuvaus.kaupunki == "kajaani":
+			if game.kajaani != null and not game.kajaani.riding:
+				jalan = game.kajaani.walker
+		elif game.mopo_trip != null:
+			jalan = game.mopo_trip.on_foot
+		if jalan != null and is_instance_valid(jalan) and jalan.has_method("activate"):
+			jalan.activate()
+		elif jalan != null and is_instance_valid(jalan) and jalan.has_method("activate_camera"):
+			jalan.activate_camera()
+		elif is_instance_valid(m0) and m0.has_method("activate_camera"):
 			m0.activate_camera()
 	for r: Node in _kuvaus.renkaat:
 		if is_instance_valid(r):
