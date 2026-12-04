@@ -262,7 +262,7 @@ func _down() -> void:
 			_akku_down()
 		1:
 			for k in 4:
-				if _wire[k] < 0 and (_mouse.distance_to(_boot_rest(k)) < 24.0 or _mouse.distance_to(_tower(k)) < 16.0):
+				if _wire[k] < 0 and (_mouse.distance_to(_boot_rest(k)) < 30.0 or _mouse.distance_to(_tower(k)) < 16.0):
 					_drag_tower = k
 					Sfx.play("cloth", -10.0, 1.4)
 					return
@@ -979,11 +979,15 @@ func _lead(a: Vector2, b: Vector2, sag: float) -> void:
 
 func _boot(p: Vector2, dir: Vector2) -> void:
 	var n := dir.orthogonal()
-	var poly := PackedVector2Array([p + n * 7.0, p + n * 7.0 - dir * 18.0, p - n * 5.0 - dir * 18.0, p - n * 7.0])
+	# Tulpanhattu: kumisuojus n. 24 x 32 px ja pää 20 px (V-154: oli 14 x 18 px, liian pieni tartuttavaksi).
+	var poly := PackedVector2Array([p + n * 12.0, p + n * 11.0 - dir * 32.0, p - n * 9.0 - dir * 32.0, p - n * 12.0])
 	_root.draw_colored_polygon(poly, Color(0.55, 0.07, 0.05))
-	_root.draw_polyline(poly + PackedVector2Array([poly[0]]), INK, 2.0)
-	_root.draw_circle(p, 6.0, INK)
-	_root.draw_circle(p, 4.5, Color(0.7, 0.1, 0.07))
+	_root.draw_colored_polygon(PackedVector2Array([p + n * 4.0 - dir * 4.0, p + n * 4.0 - dir * 28.0, p + n * 8.0 - dir * 28.0, p + n * 8.5 - dir * 4.0]),
+		Color(0.8, 0.22, 0.16))  # kiilto yläreunassa
+	_root.draw_polyline(poly + PackedVector2Array([poly[0]]), INK, 2.5)
+	_root.draw_circle(p, 10.0, INK)
+	_root.draw_circle(p, 8.0, Color(0.7, 0.1, 0.07))
+	_root.draw_circle(p - Vector2(2.5, 2.5), 2.5, Color(0.95, 0.5, 0.42))
 
 
 func _draw_side(font: Font) -> void:
