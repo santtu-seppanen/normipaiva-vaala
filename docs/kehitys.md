@@ -167,6 +167,13 @@ ottoa näppäimellä kuten pelaaja: ei kaasua (keula pysyy maassa), kaasu pohjas
 kyljelleen), matala keula (matka loppuu) ja säädin (onnistuu). Takapyörän rako maahan joka ruudussa, kuskin läpimenot
 (`Asento.solids`) lähdössä, keulassa ja kaatuneena, Janin kameraote, toisto (mopo, kuski ja pyörät näyttelijöinä), palkinto,
 sarvihatun repliikki sekä oman mopon, lavastuksen ja liikenteen paluu. Kuvat `_01_linja_ylhaalta` … `_16_lopuksi`.
+`--scene=temput_rulla` (#110, `rikos/temppu_rulla.gd testi`): rullalautailu Linnansillalla. Ajoitusikkunat (rivit `RULLA
+ikkuna`), valinta Kimmolla (vasta kopion jälkeen), REC-vihje linjan alussa, paikan yleiskuvat, laudan ja esteiden lähikuvat;
+neljä koetta näppäimillä kuten pelaaja: ei hyppyä, liian aikaisin, liian myöhään (kaatuu, viestissä syy) ja botti, joka
+hyppää ikkunan keskellä (viisi estettä). Otto pysäytetään kuvien ajaksi (`jaadyta`): läpimenot (`Asento.solids`) ja
+jalkapohjien rako kannen pintaan (`RULLA jalkarako`) lähdössä, rullatessa, ponnistuksessa, jokaisen esteen yllä, laskussa ja
+kaatuneena; toisto (lauta näyttelijänä, IK laudan radasta), palkinto, sankkorepliikki, tavarat ja tallennus. Kuvat
+`_00_sillalla` … `_31_jalkeen_silta`.
 `--scene=amikset` (`rikos/amikset.gd testi`, #104): Vaalan ammattikoulun piha (talot kartalla, ovi, kyltti, romu Horizon),
 amikset (läpimenotarkistus), korjaus botilla (keskeytys ensimmäisen vaiheen jälkeen ja jatko samasta kohdasta), maalaus
 (säde osuu koriin, tussiviivan kohdalla kuvan piste on punainen ja vieressä pohjamaali, lasi ei maalaudu, kumoa,
