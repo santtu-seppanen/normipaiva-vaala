@@ -188,7 +188,7 @@ const SIDE := [
 		"idea": "Kajaanin torilla on koju, jossa myydään käytettyjä videokameroita."},
 	{"id": "spray", "title": "Töhryt linnan muurissa",
 		"text": "Linnasaaren nurmella penkillä Hilma-mummo harmittelee: teinit spraymaalaavat linnan raunioita. Mene sanomaan niille, että lopettavat, ja kerro Hilmalle.",
-		"known": "first:spray_hilma", "done": "first:spray_pulla",
+		"known": "first:spray_hilma", "done": "first:spray_pulla|first:spray_kokeilu",  # kokeilu sulkee tehtävän ilman pullaa
 		"idea": "Linnan raunioilta kuuluu purkin kalinaa ja suhinaa iltapäivisin."},
 	{"id": "tunneli", "title": "Tunnelivoimala",
 		"text": "Ämmäkosken voimalan ovella vahtimestari tietää, mitä kaupungin alla on: uusi kalliotunneli. Kuuntele koko tarina.",
