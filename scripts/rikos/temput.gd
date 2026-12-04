@@ -8,6 +8,7 @@ extends "res://scripts/rikos/osa.gd"
 ##    osumaa ja rollaattorimummon kepin ulottuville menemättä; Reiska kuvaa), T2 Laiturihyppy (lavan venelaiturin päästä
 ##    juosten Oulujärveen, Väli viimeisellä 1,2 metrillä; Reiska kuvaa laiturin T-päästä), T3 Ritarikiihdytys
 ##    (Zabukin mopopoikien kiihdytys Pakoputki-Peteä vastaan ilman panosta, Tunturi-Jani kuvaa maalilta).
+##    T5 Kaljakorikeinu (#110): tasapainoilu kaljakoripinon päällä lavan venelaiturilla, pino kasvaa 3:sta 7 koriin.
 ## 3. Kuvaaja seisoo paikallaan videokamera silmillä ja kääntyy pelaajan perässä. Joka ruudussa tallennetaan kameran
 ##    asento ja zoom sekä pelaajan (ja vastustajan) paikka ja animaatio; onnistunut otto katsotaan heti VHS-toistona
 ##    getaway.gd:n toista()-funktiolla (nimiruutu "TEMPUT" ja tempun nimi). Fysiikkaa ei ajeta uudelleen.
@@ -31,12 +32,14 @@ const TEMPUT := {
 	"t2": {"nimi": "Laiturihyppy", "ala": "L A I T U R I H Y P P Y", "hattu": "kaljakypara"},
 	"t3": {"nimi": "Ritarikiihdytys", "ala": "R I T A R I K I I H D Y T Y S", "hattu": "ritari12"},
 	"t4": {"nimi": "Torin sankkoralli", "ala": "S A N K K O R A L L I", "hattu": "sankko"},
+	"t5": {"nimi": "Kaljakorikeinu", "ala": "K A L J A K O R I K E I N U", "hattu": "kala"},
 }
 const HATTU_RIVI := {
 	"t1": "Reiska: \"Sankko päässä mummojen editte! Ne luuli, että ritarit hyökkää.\"",
 	"t2": "Reiska: \"Kaljakypärä pysy päässä koko matkan. Tölkit kellu perässä!\"",
 	"t3": "Tunturi-Jani: \"Ritarikypärä ja visiiri alhaalla. Pete ei kattonu ees sivulle.\"",
 	"t4": "Kimmo: \"Sankko päässä torin poikki. Seinäjoella ne tekee samaa, mutta ei näin kovaa.\"",
+	"t5": "Reiska: \"Kalahattu päässä korien päällä. Ahven katto ylhäältä koko järven.\"",
 }
 const NAUHA_VALI := 0.05
 const LAHTO := 3.0  # lähtölaskenta (s)
@@ -61,8 +64,20 @@ const TREAD_Y := -0.22  # Swim_Idle: juuri vedenpinnan alla (cutscene.gd TREAD_Y
 # T4 Torin sankkoralli.
 const PISTE_R := 7.0
 
+## T5 Kaljakorikeinu (#110): korit pinossa lavan venelaiturilla, pelaaja seisoo pinon päällä ja pitää sen pystyssä.
+## Laiturin kehys kuten T2:ssa (+Z järvelle, +X = kuvassa oikea, kun Reiska kuvaa T-päästä juurelle päin). Pino on
+## käänteinen heiluri: kallistus th (rad, + = +X), kulmanopeus om. Raja T5_RAJA, jonka yli pino kaatuu järveen.
+const T5_KORI := Vector3(0.4, 0.27, 0.3)  # kaljakori: leveys, korkeus, syvyys
+const T5_ALKU := 3
+const T5_MAX := 7
+const T5_VALI := 3.5  # s korien välillä (ja viimeisen korin päällä ennen kuin otto on purkissa)
+const T5_NOSTO := 0.55  # s: hyppy, jonka aikana uusi kori lentää jalkojen alle
+const T5_RAJA := 0.35
+const T5_Z := 10.5  # pino T-pään juuresta laiturin juurelle päin (vene on kyljessä z 8–14: pino sen ohi)
+const T5_OHJAUS := 3.0
+
 const REISKA_VIHJE := "Kuule, sulla on se Kimmon kamera. Kuvataan temppuja! Mummojen editte mopolla, lavan laiturilta " + \
-	"järveen tai Zabukin kiihdytys ritarikypärässä. Mutta asu pittää olla: joku hupihattu päähän."
+	"järveen, kaljakorien päällä keinuen tai Zabukin kiihdytys ritarikypärässä. Mutta asu pittää olla: joku hupihattu päähän."
 const REISKA_ASKEL1 := "Reiska: \"Tää lähtee kiertoon. Zabukin ovella on Hannu-Matti, se kopioi nauhoja videokerholle.\""
 const HANNU_HELLO := ["Hannu-Matti, Vaalan videokerho. Kopioin nauhoja kahella nauhurilla.", "Mitä sulla on? Häävideo? Ei kiinnosta.",
 	"Oon nähny kaikki Van Dammet. Kahesti."]
@@ -181,7 +196,8 @@ func _ota_kamera(ch: Node3D) -> void:
 
 ## Kuvaaja kääntyy kohteeseen (koko keho, -Z = kasvot) ja kamera seuraa: [kameran Transform3D maailmassa, fov].
 ## Zoom: kohde (n. 1,5 m) pysyy kuvassa n. 150 px:n kokoisena, fov 6°..60° (VHS-C-kameran zoom n. 10x).
-func _kuvaaja_kamera(ku: Node3D, kohde: Vector3, dt: float) -> Array:
+## puoli = kuvan puolikorkeus kohteen etäisyydellä (m).
+func _kuvaaja_kamera(ku: Node3D, kohde: Vector3, dt: float, puoli := 3.5) -> Array:
 	var d := kohde - ku.global_position
 	d.y = 0.0
 	if d.length() > 0.3:
@@ -192,7 +208,7 @@ func _kuvaaja_kamera(ku: Node3D, kohde: Vector3, dt: float) -> Array:
 	var o: Vector3 = cam.to_global(Vector3(0, 0.01, -0.2)) if cam != null else ku.global_position + Vector3(0, 1.6, 0)
 	var dir := kohde - o
 	var dist := maxf(dir.length(), 0.5)
-	var fov := clampf(rad_to_deg(2.0 * atan(3.5 / dist)), 6.0, 60.0)
+	var fov := clampf(rad_to_deg(2.0 * atan(puoli / dist)), 6.0, 60.0)
 	return [Transform3D(Basis.looking_at(dir.normalized(), Vector3.UP), o), fov]
 
 
@@ -335,7 +351,7 @@ func tick(e: bool) -> void:
 	# T2: Reiska odottaa laiturilla, kun laiturihyppy on sovittu (K-marketin Reiska on silloin poissa).
 	var r2: Node3D = _v.get("reiska2")
 	var gr: Node3D = gw.reiska() if gw != null else null
-	var laiturilla: bool = sovittu == "t2" or (kuvaamassa() and _otto.id == "t2") or (gw != null and gw.katsomassa() and r2 != null and r2.visible)
+	var laiturilla: bool = sovittu in ["t2", "t5"] or (kuvaamassa() and _otto.id in ["t2", "t5"]) or (gw != null and gw.katsomassa() and r2 != null and r2.visible)
 	if r2 != null:
 		r2.visible = laiturilla
 	if gr != null:
@@ -463,6 +479,8 @@ func _aloita(id: String) -> void:
 			ok = _t3_alku()
 		"t4":
 			ok = _t4_alku()
+		"t5":
+			ok = _t5_alku()
 	if not ok:
 		_otto = {}
 		return
@@ -502,13 +520,15 @@ func _nauhuri() -> void:
 			_t3_tick()
 		"t4":
 			_t4_tick(t, dt)
+		"t5":
+			_t5_tick(t, dt)
 	if _otto.is_empty():
 		return
 	var kohde: Vector3 = _otto.get("kohde", Vector3.INF)
 	var ct: Array = []
 	var ku: Node3D = _otto.kuvaaja
 	if kohde != Vector3.INF and ku != null and is_instance_valid(ku):
-		ct = _kuvaaja_kamera(ku, kohde, dt)
+		ct = _kuvaaja_kamera(ku, kohde, dt, float(_otto.get("puoli", 3.5)))
 	elif _otto.has("kamera_tf"):
 		ct = [_otto.kamera_tf, _otto.get("kamera_fov", 55.0)]
 	if t >= 0.0 and not ct.is_empty() and t - float(_otto.vali) >= NAUHA_VALI or (t >= 0.0 and (_otto.nauha as Array).is_empty() and not ct.is_empty()):
@@ -556,7 +576,7 @@ func _siivoa(o: Dictionary, paikalla: bool) -> void:
 	for n: Variant in o.get("vapauta", []):
 		if is_instance_valid(n):
 			(n as Node).queue_free()
-	if o.id == "t2":
+	if o.id == "t2" or o.id == "t5":
 		_t2_pelaaja_takaisin(paikalla)
 	elif paikalla:
 		_kamera_takaisin(o.kaupunki)
@@ -934,6 +954,315 @@ func _t2_pelaaja_takaisin(paikalla: bool) -> void:
 		w.activate_camera()
 
 
+# --- T5 Kaljakorikeinu ------------------------------------------------------------------------------------------------
+
+## Kaljakori (24 pullon muovikori): runko, kahva-aukot päädyissä, pullojen korkit ja valkoinen etikettikenttä kyljessä.
+func _t5_kori(parent: Node3D, vari: Color) -> Node3D:
+	var k := Node3D.new()
+	parent.add_child(k)
+	var d := T5_KORI
+	B.box(k, Vector3(d.x, d.y - 0.03, d.z), Vector3(0, -0.015, 0), vari, false)
+	var tumma := vari.darkened(0.35)
+	# Yläreunan kehä (kori on avoin: reunat erikseen, sisällä pullot).
+	for sx: float in [-1.0, 1.0]:
+		B.box(k, Vector3(0.025, 0.03, d.z), Vector3(sx * (d.x / 2.0 - 0.0125), d.y / 2.0 - 0.015, 0), vari.lightened(0.12), false)
+		B.box(k, Vector3(0.012, 0.045, 0.13), Vector3(sx * (d.x / 2.0 + 0.001), d.y / 2.0 - 0.075, 0), Color(0.05, 0.05, 0.05), false)  # kahva-aukko
+	for sz: float in [-1.0, 1.0]:
+		B.box(k, Vector3(d.x, 0.03, 0.025), Vector3(0, d.y / 2.0 - 0.015, sz * (d.z / 2.0 - 0.0125)), vari.lightened(0.12), false)
+		B.box(k, Vector3(d.x * 0.62, 0.1, 0.006), Vector3(0, -0.03, sz * (d.z / 2.0 + 0.002)), Color(0.93, 0.92, 0.86), false)  # etikettikenttä
+		B.box(k, Vector3(d.x * 0.5, 0.022, 0.007), Vector3(0, -0.015, sz * (d.z / 2.0 + 0.003)), tumma, false)
+	B.box(k, Vector3(d.x - 0.05, 0.004, d.z - 0.05), Vector3(0, d.y / 2.0 - 0.032, 0), Color(0.07, 0.06, 0.05), false)  # varjo pullojen välissä
+	var korkki := MultiMeshInstance3D.new()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = B.cyl(0.02, 0.022, 0.012, 8)
+	(mm.mesh as CylinderMesh).material = B.mat(Color(0.78, 0.66, 0.25))
+	mm.instance_count = 24
+	for i in 24:
+		var cx := (float(i % 6) - 2.5) * (d.x - 0.07) / 6.0
+		var cz := (float(i / 6) - 1.5) * (d.z - 0.06) / 4.0
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(cx, d.y / 2.0 - 0.026, cz)))
+	korkki.multimesh = mm
+	k.add_child(korkki)
+	return k
+
+
+func _t5_alku() -> bool:
+	var mt: Node = game.mopo_trip
+	var vl: Node3D = _v.vl
+	var r2: Node3D = _v.get("reiska2")
+	if r2 == null or not _v.has("t2_xf") or mt.on_foot == null:
+		return false
+	var xf: Transform3D = _v.t2_xf
+	var w: Node3D = mt.on_foot
+	w.set("controls_enabled", false)
+	w.set("speed", 0.0)
+	w.visible = false
+	var hy := Looks.make(_v.root, Looks.player())
+	Looks.add_cap(hy)
+	hy.play("Idle", 0.0)
+	var z0: float = vl.LPIER_LEN - T5_Z
+	_otto["kuvaaja"] = r2
+	_otto["hyppaaja"] = hy
+	_otto["vapauta"] = [hy]
+	_otto["xf"] = xf
+	_otto["z0"] = z0
+	_otto["n"] = T5_ALKU
+	_otto["th"] = 0.0
+	_otto["om"] = 0.0
+	_otto["vaihe"] = "tasap"
+	_otto["kt"] = 0.0
+	_otto["vaihe_k"] = randf() * TAU
+	var a := _nayttelija(hy, hy)
+	a.anim = "Idle"
+	_otto["hy_a"] = a
+	# Korit: T5_ALKU pinossa, loput varapinossa pinon takana (laiturin juuren puolella), josta ne lentävät jalkojen alle.
+	var varit := [Color(0.72, 0.1, 0.08), Color(0.1, 0.25, 0.55), Color(0.72, 0.1, 0.08), Color(0.85, 0.65, 0.1), Color(0.1, 0.25, 0.55),
+		Color(0.72, 0.1, 0.08), Color(0.85, 0.65, 0.1)]
+	var korit: Array = []
+	for i in T5_MAX:
+		var k := _t5_kori(_v.root, varit[i])
+		korit.append(k)
+		(_otto.vapauta as Array).append(k)
+		_nayttelija(k)
+	_otto["korit"] = korit
+	var kp: Vector3 = xf * Vector3(1.9, 0, z0)
+	var wy: float = vl.water_y(kp.x, kp.z)
+	_otto["vesi_y"] = wy
+	_otto["syvyys"] = wy - vl.h(kp.x, kp.z)
+	_otto["vene_m"] = Vector2(kp.x - (vl.lava_boat_tf as Transform3D).origin.x, kp.z - (vl.lava_boat_tf as Transform3D).origin.z).length()
+	_otto["keski"] = vl.to_global(xf * Vector3(0, 1.5, z0))
+	_t5_aseta()
+	var live := Camera3D.new()
+	live.far = 3000.0
+	game.add_child(live)
+	live.current = true
+	_otto["live"] = live
+	(_otto.vapauta as Array).append(live)
+	_otto["kohde"] = _t5_kohde()
+	_otto["puoli"] = (T5_ALKU * T5_KORI.y + 1.7) * 0.5 + 0.75
+	_t5_jalat(hy, true)
+	_otto["info"] = "KALJAKORIKEINU   korit %d/%d" % [T5_ALKU, T5_MAX]
+	return true
+
+
+## Jalat korin päälle: Idle-asennon haara-asento on koria (0,4 m) leveämpi, joten jalkaterät tuodaan IK:lla 0,11 m
+## keskiviivan molemmin puolin korin keskelle, pohjat vaakaan (kuten Pose.feet_to_floor), polvet eteen. Hahmon avaruus,
+## -Z = kasvot. Hypyn ja kaatumisen ajaksi IK pois.
+func _t5_jalat(hy: Node3D, paalla: bool) -> void:
+	hy.clear_ik()
+	if not paalla:
+		return
+	var foot_h: float = Pose.FOOT_H + float(hy.get("shoe_sole") if hy.get("shoe_sole") != null else 0.0)
+	for lr: String in ["_l", "_r"]:
+		var sx := signf(hy.bone_position("thigh" + lr).x)
+		hy.set_ik("leg" + lr, "thigh" + lr, "calf" + lr, "foot" + lr, Vector3(sx * 0.11, foot_h, 0.02), Vector3(sx * 0.14, 0.5, -0.5))
+		hy.set_ik_orient("leg" + lr, Pose.Contact.foot_basis(hy, lr, true), 1.0)
+
+
+## Kameran kohde: pinon ja seisojan keskikohta (koko torni pysyy kuvassa, kun pino kasvaa).
+func _t5_kohde() -> Vector3:
+	var hgt: float = float(_otto.n) * T5_KORI.y + 1.7
+	return (_v.vl as Node3D).to_global((_otto.xf as Transform3D) * Vector3(0, hgt * 0.55, float(_otto.z0)))
+
+
+## Pinon kehys laiturin kehyksessä: kanta kannen tasolla, kallistus th Z-akselin ympäri (+ = +X).
+func _t5_kehys() -> Transform3D:
+	return (_otto.xf as Transform3D) * Transform3D(Basis(Vector3.BACK, -float(_otto.th)), Vector3(0, 0, float(_otto.z0)))
+
+
+## Korit ja seisoja paikoilleen: pinon korit kallistuvat jäykkänä, varapino seisoo pinon takana, nostossa uusi kori
+## lentää kaaressa varapinosta ylimmäksi ja seisoja hyppää sen verran, että kori mahtuu alle.
+func _t5_aseta() -> void:
+	var vl: Node3D = _v.vl
+	var kehys := _t5_kehys()
+	var xf: Transform3D = _otto.xf
+	var n: int = _otto.n
+	var h := T5_KORI.y
+	var korit: Array = _otto.korit
+	var u := 0.0
+	if _otto.vaihe == "nosto":
+		u = clampf(float(_otto.nt) / T5_NOSTO, 0.0, 1.0)
+	for i in korit.size():
+		var k: Node3D = korit[i]
+		var pino := kehys * Transform3D(Basis.IDENTITY, Vector3(0, (i + 0.5) * h, 0))
+		var vara := xf * Transform3D(Basis(Vector3.UP, 0.12 * (i % 3 - 1)), Vector3(0, (T5_MAX - 1 - i + 0.5) * h, float(_otto.z0) - 0.85))
+		var tf := pino if i < n else vara
+		if i == n and u > 0.0:
+			var e := smoothstep(0.0, 1.0, u)
+			tf = Transform3D(vara.basis.slerp(pino.basis, e), vara.origin.lerp(pino.origin, e) + Vector3(0, 0.22 * sin(PI * u), 0))
+		k.global_transform = vl.global_transform * tf
+	var hop := 0.0
+	if u > 0.0:
+		hop = h * u + 0.5 * sin(PI * u)
+	var hy: Node3D = _otto.hyppaaja
+	hy.global_transform = vl.global_transform * kehys * Transform3D(Basis(Vector3.UP, PI), Vector3(0, n * h + hop, 0))
+
+
+func _t5_tick(t: float, dt: float) -> void:
+	var mt: Node = game.mopo_trip
+	if mt == null or not mt.active or game.state != "ulkona":
+		_pieleen("Kuvaus katkesi.")
+		return
+	var vl: Node3D = _v.vl
+	var hy: Node3D = _otto.hyppaaja
+	var a: Dictionary = _otto.hy_a
+	var h := T5_KORI.y
+	if _otto.vaihe in ["tasap", "nosto", "voitto"]:
+		_otto["kohde"] = _t5_kohde()
+	else:
+		_otto["kohde"] = hy.global_position + Vector3(0, 0.8, 0)
+	# Rajaus pinon mukaan: torni ja seisoja täyttävät kuvan korkeudesta noin kaksi kolmasosaa.
+	_otto["puoli"] = lerpf(float(_otto.get("puoli", 1.9)), (float(_otto.n) * h + 1.7) * 0.5 + 0.75, minf(1.0, 3.0 * dt))
+	if _otto.has("live") and is_instance_valid(_otto.live) and _otto.kuvaaja != null:
+		var ct := _kuvaaja_kamera(_otto.kuvaaja, _otto.kohde, 0.0, float(_otto.puoli))
+		(_otto.live as Camera3D).global_transform = ct[0]
+		(_otto.live as Camera3D).fov = ct[1]
+	if t < 0.0:
+		return
+	match _otto.vaihe:
+		"tasap", "nosto", "voitto":
+			var n: int = _otto.n
+			# Käänteinen heiluri: korkeampi pino kaatuu herkemmin, tuuli ja oma huojunta työntävät, ohjaus vastaan.
+			var tuuli := (0.35 + 0.05 * n) * sin(1.7 * t + float(_otto.vaihe_k)) + 0.2 * sin(4.1 * t + 1.3)
+			var ohjaus := Input.get_axis("left", "right")
+			if _otto.vaihe == "voitto":
+				ohjaus = clampf(-(6.0 * float(_otto.th) + 3.0 * float(_otto.om)), -1.0, 1.0)  # loppukuvassa pino pysyy
+			var kiihtyvyys := (1.0 + 0.35 * n) * float(_otto.th) - 0.8 * float(_otto.om) + T5_OHJAUS * ohjaus + tuuli
+			_otto.om += kiihtyvyys * dt
+			_otto.th += float(_otto.om) * dt
+			_otto.kt += dt
+			if _otto.vaihe == "nosto":
+				_otto.nt += dt
+				if float(_otto.nt) >= T5_NOSTO:
+					_otto.n = n + 1
+					_otto.vaihe = "tasap"
+					_otto.om += (0.25 if randf() < 0.5 else -0.25)
+					hy.play("Idle", 0.15)
+					a.anim = "Idle"
+					_t5_jalat(hy, true)
+					Sfx.play("rattle", -6.0, 0.8)
+					_otto["info"] = "KALJAKORIKEINU   korit %d/%d" % [int(_otto.n), T5_MAX]
+			elif _otto.vaihe == "tasap" and float(_otto.kt) >= T5_VALI:
+				_otto.kt = 0.0
+				if n >= T5_MAX:
+					_otto.vaihe = "voitto"
+					_otto["vt"] = 0.0
+					Sfx.play("win_small", -6.0)
+				else:
+					_otto.vaihe = "nosto"
+					_otto["nt"] = 0.0
+					_t5_jalat(hy, false)
+					hy.play("Jump", 0.08)
+					a.anim = "Jump"
+					Sfx.play("whoosh", -10.0, 1.2)
+			elif _otto.vaihe == "voitto":
+				_otto.vt += dt
+				if float(_otto.vt) > 1.6:
+					_valmis()
+					return
+			if absf(float(_otto.th)) > T5_RAJA:
+				_t5_kaatuu()
+				return
+			_t5_aseta()
+		"kaatuu":
+			_otto.lt += dt
+			var lt: float = _otto.lt
+			var sg: float = _otto.suunta
+			var xf: Transform3D = _otto.xf
+			var p0: Vector3 = _otto.p0
+			var vesi: float = float(_otto.vesi_y) - xf.origin.y
+			var y := p0.y + 1.2 * lt - 0.5 * T2_G * lt * lt
+			var x := p0.x + float(_otto.vx) * lt
+			var roll := sg * clampf(lt / 0.5, 0.0, 1.0) * 1.3
+			_t5_korit_lento(dt, vesi)
+			if y <= vesi:
+				y = vesi
+				_otto.vaihe = "vesi"
+				_otto["vt"] = 0.0
+				_otto["vx_p"] = x
+				_otto["roll"] = roll
+				var p: Vector3 = vl.to_global(xf * Vector3(x, y, float(_otto.z0)))
+				_roiske(p)
+				_otto["roiske_t"] = t
+				_otto["roiske_at"] = p
+			hy.global_transform = vl.global_transform * xf * Transform3D(Basis(Vector3.BACK, -roll) * Basis(Vector3.UP, PI), Vector3(x, y, float(_otto.z0)))
+		"vesi":
+			_otto.vt += dt
+			var vt: float = _otto.vt
+			var xf2: Transform3D = _otto.xf
+			var vesi2: float = float(_otto.vesi_y) - xf2.origin.y
+			_t5_korit_lento(dt, vesi2)
+			var syv := vesi2 + TREAD_Y * clampf(vt / 0.25, 0.0, 1.0) - 0.55 * sin(clampf(vt / 1.0, 0.0, 1.0) * PI)
+			if vt > 0.4 and a.anim != "Swim_Idle":
+				hy.play("Swim_Idle", 0.3)
+				a.anim = "Swim_Idle"
+			var roll2: float = float(_otto.roll) * (1.0 - clampf(vt / 0.4, 0.0, 1.0))
+			hy.global_transform = vl.global_transform * xf2 * Transform3D(Basis(Vector3.BACK, -roll2) * Basis(Vector3.UP, PI),
+				Vector3(float(_otto.vx_p), syv, float(_otto.z0)))
+			if vt > 2.2:
+				_pieleen("Pino kaatui %d korin korkeudelta, ja korit kelluvat Oulujärvessä. Paina kallistusta vastaan." % int(_otto.n))
+
+
+## Pino kaatuu: seisoja loikkaa kallistuksen puolelle niin, että ohittaa laiturin reunan ennen kannen tasoa, korit
+## lentävät perässä (alin jää paikalleen, ylemmät kauemmas).
+func _t5_kaatuu() -> void:
+	var sg := signf(float(_otto.th))
+	var n: int = _otto.n
+	var h := T5_KORI.y
+	var hgt := n * h
+	var hy: Node3D = _otto.hyppaaja
+	var p0 := Vector3(sin(float(_otto.th)) * hgt, cos(float(_otto.th)) * hgt, 0)
+	var t_kansi := (1.2 + sqrt(1.44 + 2.0 * T2_G * p0.y)) / T2_G  # aika kannen tasolle
+	var vl: Node3D = _v.vl
+	var reuna: float = vl.SATAMA_PIER_W / 2.0 + 0.5
+	_otto["suunta"] = sg
+	_otto["p0"] = p0
+	_otto["vx"] = sg * maxf(2.0, (reuna - absf(p0.x)) / t_kansi)
+	_otto["lt"] = 0.0
+	_otto.vaihe = "kaatuu"
+	var lento: Array = []
+	var kehys := _t5_kehys()
+	for i in n:
+		var tf := kehys * Transform3D(Basis.IDENTITY, Vector3(0, (i + 0.5) * h, 0))
+		lento.append({"p": (_otto.xf as Transform3D).affine_inverse() * tf.origin, "v": Vector3(sg * (0.0 if i == 0 else 1.2 + 0.5 * i), 0.4 * i, 0),
+			"r": float(_otto.th), "w": sg * (0.0 if i == 0 else 2.0 + 0.6 * i), "lepo": i == 0})
+	_otto["lento"] = lento
+	_t5_jalat(hy, false)
+	hy.play("Jump", 0.1)
+	(_otto.hy_a as Dictionary).anim = "Jump"
+	Sfx.play("rattle_hard", -3.0, 0.8)
+	Sfx.play("whoosh", -6.0, 0.9)
+
+
+## Kaatuvat korit: heittoliike laiturin kehyksessä. Kannelle osuva kori jää kyljelleen, reunan yli mennyt uppoaa
+## (pieni roiske, kori jää kellumaan pinnan tasolle).
+func _t5_korit_lento(dt: float, vesi: float) -> void:
+	var vl: Node3D = _v.vl
+	var xf: Transform3D = _otto.xf
+	var korit: Array = _otto.korit
+	var lento: Array = _otto.lento
+	var puoli: float = vl.SATAMA_PIER_W / 2.0
+	for i in lento.size():
+		var c: Dictionary = lento[i]
+		if not c.lepo:
+			c.v.y -= T2_G * dt
+			c.p += (c.v as Vector3) * dt
+			c.r += float(c.w) * dt
+			var kannella: bool = absf(c.p.x) < puoli + 0.1
+			if kannella and c.p.y <= T5_KORI.x / 2.0 and c.v.y < 0.0:
+				c.p.y = T5_KORI.x / 2.0
+				c.r = signf(c.r) * PI / 2.0
+				c.lepo = true
+				Sfx.play("rattle", -8.0, 0.7 + 0.1 * i)
+			elif not kannella and c.p.y <= vesi:
+				c.p.y = vesi
+				c.r = signf(c.r) * PI / 2.0
+				c.lepo = true
+				Sfx.play("water", -10.0, 1.3)
+		(korit[i] as Node3D).global_transform = vl.global_transform * xf * Transform3D(Basis(Vector3.BACK, -float(c.r)), c.p)
+
+
 # --- T3 Ritarikiihdytys -----------------------------------------------------------------------------------------------
 
 func _t3_alku() -> bool:
@@ -1098,6 +1427,8 @@ func _ui_rakenna() -> void:
 			_keys.set_text("%s Hyppää: viimeisellä metrillä ennen laiturin reunaa" % Settings.cap("jump"))
 		"t3":
 			_keys.set_text("")
+		"t5":
+			_keys.set_text("%s Tasapaino: paina kallistusta vastaan" % Settings.pair("left", "right"))
 		_:
 			_keys.set_text("%s Pois selästä = keskeytä" % Settings.cap("mount"))
 
@@ -1132,6 +1463,17 @@ func _ui_draw() -> void:
 		ci.draw_string(f, Vector2(s.x - m - 260, m + 48), "%d:%02d:%02d:%02d" % [int(t / 3600.0), int(t / 60.0) % 60, int(t) % 60, fr],
 			HORIZONTAL_ALIGNMENT_RIGHT, 240, 28, white)
 		ci.draw_string(f, Vector2(s.x - m - 260, m + 80), "SP  ▮▮▮▯", HORIZONTAL_ALIGNMENT_RIGHT, 240, 20, white)
+	if _otto.id == "t5" and t >= 0.0 and _otto.has("th"):
+		# Kallistusmittari: keskellä vihreä, reunoilla punainen raja (pino kaatuu).
+		var mw := 420.0
+		var mc := Vector2(s.x / 2.0, s.y - m - 96.0)
+		ci.draw_rect(Rect2(mc.x - mw / 2.0 - 3, mc.y - 13, mw + 6, 26), Color(0, 0, 0, 0.55))
+		ci.draw_rect(Rect2(mc.x - mw / 2.0, mc.y - 10, mw, 20), Color(0.75, 0.15, 0.1, 0.9))
+		ci.draw_rect(Rect2(mc.x - mw * 0.36, mc.y - 10, mw * 0.72, 20), Color(0.85, 0.7, 0.15, 0.9))
+		ci.draw_rect(Rect2(mc.x - mw * 0.18, mc.y - 10, mw * 0.36, 20), Color(0.25, 0.65, 0.25, 0.9))
+		var mx := mc.x + clampf(float(_otto.th) / T5_RAJA, -1.0, 1.0) * mw / 2.0
+		ci.draw_rect(Rect2(mx - 4, mc.y - 17, 8, 34), white)
+		ci.draw_rect(Rect2(mx - 4, mc.y - 17, 8, 34), Color(0, 0, 0, 0.8), false, 2.0)
 	if str(_otto.info) != "" and _otto.id != "t3":
 		ci.draw_string_outline(f, Vector2(m + 20, s.y - m - 70), str(_otto.info), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.6))
 		ci.draw_string(f, Vector2(m + 20, s.y - m - 70), str(_otto.info), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, white)
@@ -1151,6 +1493,8 @@ func hello(who: String) -> String:
 				return REISKA_VIHJE
 		"reiska_laituri":
 			(_v.reiska2 as Node3D).play("Idle_Talking", 0.3)
+			if sovittu == "t5":
+				return "Korit on Zabukin varastosta, täysiä kaikki. Jos ne mennee järveen, sää sukellat. Kolme alle ja nouse päälle. Mää huuan, kun seuraava tulee. Pysy pystyssä seittemään asti."
 			return "Kamera käy, kun sää oot valmis. Juokse laiturin päähän ja hyppää vasta viimesellä metrillä. Vesi on syvää, mää mittasin airolla."
 		"hannumatti":
 			(_v.hannu as Node3D).play("Idle_Talking", 0.3)
@@ -1185,8 +1529,12 @@ func options(who: String, o: Array) -> void:
 			if gw.kamera:  # ilman kameraa temppuja ei tarjota (K1)
 				o.append(game._opt("temput_t1", "Temppu: Mummoslalom K-marketin pihalla (Reiska kuvaa)", _asu(), syy, sovittu != "t1"))
 				o.append(game._opt("temput_t2", "Temppu: Laiturihyppy lavan venelaiturilta (Reiska kuvaa)", _asu(), syy, sovittu != "t2"))
+				o.append(game._opt("temput_t5", "Temppu: Kaljakorikeinu lavan venelaiturilla (Reiska kuvaa)", _asu(), syy, sovittu != "t5"))
 		"reiska_laituri":
-			o.append(game._opt("temput_t2_rec", "REC! Laiturihyppy", _asu(), syy, true))
+			if sovittu == "t5":
+				o.append(game._opt("temput_t5_rec", "REC! Kaljakorikeinu", _asu(), syy, true))
+			else:
+				o.append(game._opt("temput_t2_rec", "REC! Laiturihyppy", _asu(), syy, true))
 			o.append(game._opt("temput_t2_peru", "Ei sittenkään (Reiska palaa K-marketille)"))
 		"mopopojat":
 			if gw.kamera:
@@ -1218,6 +1566,13 @@ func choose(id: String) -> bool:
 		"temput_t2_rec":
 			game._talk_box.close()
 			_aloita("t2")
+		"temput_t5":
+			sovittu = "t5"
+			game._talk_box.close()
+			game._show_message("Reiska: \"Lavan venelaiturille! Mää tuon kaljakorit pakulla ja kuvaan laiturin päästä.\"", 4.0)
+		"temput_t5_rec":
+			game._talk_box.close()
+			_aloita("t5")
 		"temput_t2_peru":
 			sovittu = ""
 			game._talk_box.close()
@@ -1399,7 +1754,7 @@ func _nollaa() -> void:
 	kuullut = {}
 	sovittu = ""
 	for f in ["temput_askel_1", "temput_askel_2", "temput_askel_3", "temput_t4", "temput_rec", "temput_tunnistettu", "temppu_t1",
-			"temppu_t2", "temppu_t3", "temppu_t4"]:
+			"temppu_t2", "temppu_t3", "temppu_t4", "temppu_t5"]:
 		game.tilat.firsts.erase(f)
 
 
@@ -1498,6 +1853,8 @@ func testi(arg: String) -> void:
 	_eristys()
 	if arg == "kajaani":
 		await _testi_kajaani()
+	elif arg == "keinu":
+		await _testi_keinu()
 	else:
 		await _testi_vaala()
 	game.money = raha0
@@ -1505,6 +1862,159 @@ func testi(arg: String) -> void:
 	game._set_hat(hattu0)
 	game.trailer_safe = false
 	print("TEMPUT valmis, vikoja %d" % _vikoja)
+
+
+## --scene=temput_keinu: Kaljakorikeinu (T5, #110). Ilman ohjausta pino kaatuu järveen (otto pieleen), ohjaamalla
+## (säädin painaa näppäimiä kuten pelaaja) pino kasvaa seitsemään koriin ja otto katsotaan toistona.
+var _botti := false
+
+
+func _keinu_botti() -> void:
+	if not _botti or _otto.is_empty() or not _otto.has("th"):
+		Input.action_release("left")
+		Input.action_release("right")
+		return
+	var u := -(6.0 * float(_otto.th) + 3.0 * float(_otto.om))
+	if u > 0.15:
+		Input.action_press("right")
+		Input.action_release("left")
+	elif u < -0.15:
+		Input.action_press("left")
+		Input.action_release("right")
+	else:
+		Input.action_release("left")
+		Input.action_release("right")
+
+
+func _testi_keinu() -> void:
+	var gw: Object = _gw()
+	game.money = 100.0
+	game.mokki.ensure_built()
+	game._start_mopo()
+	await _tf(20)
+	var mt: Node3D = game.mopo_trip
+	var vl: Node3D = mt.vaala
+	var door: Dictionary = {}
+	for d in vl.doors:
+		if d.id == "kmarket":
+			door = d
+	mt.siirra("vaala", (door.pos as Vector3) + (door.out as Vector3) * 9.0, 0.0)
+	await _tf(40)
+	_eristys()
+	if _v.is_empty() or gw.reiska() == null or not _v.has("t2_xf"):
+		_vika("Vaalan osaa ei rakennettu")
+		return
+	gw.kamera = true
+	game.hatut_omat = ["kala"]
+	game._set_hat("kala")
+	game._talk_open("reiska", gw.reiska())
+	await _tf(3)
+	var o5 := _valinta("reiska", "temput_t5")
+	game._talk_choose("temput_t5")
+	await _tf(5)
+	var r2: Node3D = _v.get("reiska2")
+	print("TEMPUT T5 valinta %s, sovittu '%s', Reiska laiturilla %s" % [o5.get("enabled"), sovittu, r2 != null and r2.visible])
+	if sovittu != "t5" or r2 == null or not r2.visible:
+		_vika("kaljakorikeinu: Reiska ei siirtynyt laiturille")
+		return
+	if mt.on_foot == null:
+		game._mopo_dismount()
+	await _tf(3)
+	var w: Node3D = mt.on_foot
+	var xf: Transform3D = _v.t2_xf
+	var reuna: float = _v.t2_reuna
+	var z0: float = vl.LPIER_LEN - T5_Z
+	w.global_position = vl.to_global(xf * Vector3(-0.6, 0.2, reuna - 2.6))
+	await _tf(15)
+	print("TEMPUT T5 Reiskan tervehdys: '%s'" % game._talk_hello("reiska_laituri"))
+	game.get_tree().process_frame.connect(_keinu_botti)
+	var Asento: GDScript = load("res://tools/testit/asento.gd")
+	for koe in ["kaatuu", "onnistuu"]:
+		_botti = false
+		game._talk_open("reiska_laituri", r2)
+		await _tf(3)
+		game._talk_choose("temput_t5_rec")
+		await _tf(2)
+		if not kuvaamassa():
+			_vika("kaljakorikeinu ei alkanut (%s)" % koe)
+			break
+		var hy: Node3D = _otto.hyppaaja
+		if koe == "kaatuu":
+			print("TEMPUT T5 mitat: kansi vedestä %.2f m, syvyys %.2f m, veneeseen %.2f m" % [
+				(_otto.xf as Transform3D).origin.y - float(_otto.vesi_y), float(_otto.syvyys), float(_otto.vene_m)])
+			if float(_otto.syvyys) < 1.0:
+				_vika("putoamispaikka liian matala (%.2f m)" % float(_otto.syvyys))
+			if float(_otto.vene_m) < 3.0:
+				_vika("putoamispaikka liian lähellä venettä (%.2f m)" % float(_otto.vene_m))
+			await _tf(10)
+			await _kuva("_01_rec")
+			await _lahikuva("_02_pino_sivulta", vl.to_global(xf * Vector3(4.5, 2.2, z0 - 3.0)), vl.to_global(xf * Vector3(0, 1.0, z0 - 0.3)), 40.0)
+			await _lahikuva("_03_pino_ylhaalta", vl.to_global(xf * Vector3(0.01, 7.0, z0 - 0.4)), vl.to_global(xf * Vector3(0, 0, z0 - 0.4)), 30.0)
+			await _lahikuva("_04_kori_lahelta", vl.to_global(xf * Vector3(0.9, 1.1, z0 + 1.1)), vl.to_global(xf * Vector3(0, 0.5, z0)), 35.0)
+			await _lahikuva("_04b_jalat_edesta", vl.to_global(xf * Vector3(0.0, 1.0, z0 + 2.0)), vl.to_global(xf * Vector3(0, 0.9, z0)), 30.0)
+			await _lahikuva("_04c_jalat_sivulta", vl.to_global(xf * Vector3(2.0, 1.0, z0)), vl.to_global(xf * Vector3(0, 0.9, z0)), 30.0)
+			await _kolme("_05_seisoja", hy, 1.0 + T5_ALKU * T5_KORI.y, 2.6)
+			var lh: int = Asento.solids(hy, vl, 2.0)
+			print("TEMPUT T5 seisojan läpimenot %d" % lh)
+			if lh > 0:
+				_vika("seisojan läpimenoja %d" % lh)
+			_otto.t = -1.0
+		_botti = koe == "onnistuu"
+		var n := 0
+		var kuvat := {}
+		var th_max := 0.0
+		while kuvaamassa() and n < 6000:
+			th_max = maxf(th_max, absf(float(_otto.get("th", 0.0))))
+			var vaihe: String = _otto.get("vaihe", "")
+			if koe == "kaatuu" and not kuvat.has("kaatuu") and vaihe == "kaatuu" and float(_otto.get("lt", 0.0)) > 0.22:
+				kuvat["kaatuu"] = 1
+				print("TEMPUT T5 kaatuu: korit %d, t %.1f s" % [int(_otto.n), float(_otto.t)])
+				await _kuva("_06_kaatuu")
+			if koe == "kaatuu" and not kuvat.has("vesi") and vaihe == "vesi" and float(_otto.get("vt", 0.0)) > 0.15:
+				kuvat["vesi"] = 1
+				await _kuva("_07_roiske")
+			if koe == "kaatuu" and not kuvat.has("vesi2") and vaihe == "vesi" and float(_otto.get("vt", 0.0)) > 1.6:
+				kuvat["vesi2"] = 1
+				await _lahikuva("_08_korit_kannella", vl.to_global(xf * Vector3(0.5, 4.5, z0 + 4.0)), vl.to_global(xf * Vector3(0, 0, z0)), 45.0)
+			if koe == "onnistuu" and not kuvat.has("nosto") and vaihe == "nosto" and float(_otto.get("nt", 0.0)) > T5_NOSTO * 0.55:
+				kuvat["nosto"] = 1
+				await _kuva("_09_nosto")
+			if koe == "onnistuu" and not kuvat.has("viisi") and int(_otto.get("n", 0)) == 5 and vaihe == "tasap" and float(_otto.get("kt", 0.0)) > 1.5:
+				kuvat["viisi"] = 1
+				await _kuva("_10_viisi_koria")
+			if koe == "onnistuu" and not kuvat.has("seitseman") and int(_otto.get("n", 0)) == T5_MAX and float(_otto.get("kt", 0.0)) > 1.5:
+				kuvat["seitseman"] = 1
+				await _kuva("_11_seitseman_koria")
+				var lh2: int = Asento.solids(hy, vl, 2.0)
+				print("TEMPUT T5 seisojan läpimenot seitsemän korin päällä %d" % lh2)
+				if lh2 > 0:
+					_vika("seisojan läpimenoja pinon päällä %d" % lh2)
+			await _tf(1)
+			n += 1
+		print("TEMPUT T5 %s: suurin kallistus %.2f rad, kuvat %s, katsomassa %s, viesti '%s'" % [koe, th_max, kuvat.keys(), gw.katsomassa(), game._msg.text.left(70)])
+		if koe == "kaatuu" and (not game._msg.text.contains("Pino kaatui") or kuvat.size() < 3):
+			_vika("ohjaamaton pino ei kaatunut järveen")
+		if koe == "kaatuu" and (sovittu != "t5" or not w.visible):
+			_vika("kaatumisen jälkeen sovittu tai pelaaja ei palannut")
+		if koe == "onnistuu" and (not gw.katsomassa() or kuvat.size() < 3):
+			_vika("ohjattu pino ei onnistunut")
+	_botti = false
+	game.get_tree().process_frame.disconnect(_keinu_botti)
+	Input.action_release("left")
+	Input.action_release("right")
+	if not gw.katsomassa():
+		return
+	var nay: Array = gw._toisto.nayttelijat
+	var hy2: Node3D = nay[0].node if not nay.is_empty() else null
+	print("TEMPUT T5 toiston näyttelijöitä %d" % nay.size())
+	if nay.size() < 1 + T5_MAX:
+		_vika("korit puuttuvat toistosta")
+	await _testi_toisto("_12_t5", func() -> Vector3: return hy2.global_position + Vector3(0, 1.6, 0) if is_instance_valid(hy2) else Vector3.ZERO, 9.0)
+	print("TEMPUT T5: tehdyt %s, kasetti %s, askel %d, pelaaja näkyy %s, viesti '%s'" % [tehdyt.keys(), kasetti_vaala, askel, w.visible, game._msg.text.left(120)])
+	if not tehdyt.has("t5") or not kasetti_vaala or not w.visible or w.get("controls_enabled") != true:
+		_vika("kaljakorikeinu: palkinto tai pelaajan paluu puuttuu")
+	if not game._msg.text.contains("Kalahattu"):
+		_vika("kalahatun lisärepliikki puuttuu")
 
 
 func _testi_vaala() -> void:
