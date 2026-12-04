@@ -1129,6 +1129,14 @@ func options(who: String, o: Array) -> void:
 		"kirppisaili":
 			if not valeasu:
 				o.append(game._opt("ga_valeasu", "Osta pilottilasit ja tekoviikset (%s)" % game._eur(HINTA_VALEASU), game.money >= HINTA_VALEASU, "Rahat ei riitä", true))
+			# Hupihatut (hatut.gd): kolme seuraavaa, joita ei vielä ole.
+			var tarjolla := 0
+			for h: String in Looks.Hatut.LISTA:
+				if tarjolla < 3 and not game.hatut_omat.has(h):
+					tarjolla += 1
+					var hi: Dictionary = Looks.Hatut.LISTA[h]
+					o.append(game._opt("ga_hattu_" + h, "Osta päähine: %s (%s)" % [hi.nimi, game._eur(hi.hinta)],
+						game.money >= float(hi.hinta), "Rahat ei riitä"))
 		"reiska":
 			if not teline and not asennettu:
 				o.append(game._opt("ga_reiska_teline", "Tee mopoon kamerateline (%s)" % game._eur(HINTA_REISKA), game.money >= HINTA_REISKA, "Rahat ei riitä", true))
@@ -1140,6 +1148,13 @@ func options(who: String, o: Array) -> void:
 func choose(id: String) -> bool:
 	if not id.begins_with("ga_"):
 		return false
+	if id.begins_with("ga_hattu_"):
+		var h := id.trim_prefix("ga_hattu_")
+		if game._osta_hattu(h):
+			var hi: Dictionary = Looks.Hatut.LISTA[h]
+			Sfx.play("coin", -4.0)
+			game._talk_box.reply("Aili: \"%s\"" % hi.aili, game._talk_options(), "%s (−%s)" % [hi.viesti, game._eur(hi.hinta)])
+		return true
 	match id:
 		"ga_kamera":
 			game.money -= HINTA_KAMERA
