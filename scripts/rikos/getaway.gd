@@ -58,6 +58,8 @@ var _keys: Control
 var _t := 0.0
 var _asennus := false
 var _vanha_partio: Node3D
+var _nauha: Array = []  # oton aikana tallennettu tankokameran rata: [t, Transform3D (maailma), nopeus m/s]
+var _toisto := {}  # käynnissä oleva videon katselu (oton jälkeen)
 
 
 func _init() -> void:
@@ -76,16 +78,29 @@ func peitossa(kaupunki := "") -> bool:
 ## Joka ruudussa (main.gd _process): otto katkeaa, kun pelaaja ei enää ole oton kaupungissa mopomatkalla (kaatuminen,
 ## kuolema, sisätila, juna). tick ja tick_kajaani eivät silloin pyöri, joten siivous tehdään täällä (V-140).
 func vahti() -> void:
+	if katsomassa():
+		if _paikalla(_toisto.kaupunki):
+			_toisto_tick(game.get_process_delta_time())
+		else:
+			_toisto_loppu(false)
+		return
 	if not kuvaamassa():
 		return
-	var ok := false
-	if _kuvaus.kaupunki == "kajaani":
-		ok = game.state == "in_kajaani"
-	else:
-		var mt: Node = game.mopo_trip
-		ok = game.state == "ulkona" and game._in_vaala and mt != null and mt.active and mt.alue == "vaala"
-	if not ok:
+	if not _paikalla(_kuvaus.kaupunki):
 		_otto_pieleen("Kuvaus katkesi.")
+
+
+## Onko pelaaja yhä oton kaupungissa mopomatkalla?
+func _paikalla(kaupunki: String) -> bool:
+	if kaupunki == "kajaani":
+		return game.state == "in_kajaani"
+	var mt: Node = game.mopo_trip
+	return game.state == "ulkona" and game._in_vaala and mt != null and mt.active and mt.alue == "vaala"
+
+
+## Valmis otto katsotaan heti videona (tankokameran kuva VHS-ilmeellä).
+func katsomassa() -> bool:
+	return not _toisto.is_empty()
 
 
 # --- Kajaani -------------------------------------------------------------------------------------------------------
@@ -250,9 +265,11 @@ func tick_kajaani(e: bool) -> void:
 	var wp: Vector3 = k.mopo.position if k.riding else k.walker.position
 	if k.mopo.has_method("set_kamera") and k.mopo.has_kamera() != asennettu:
 		k.mopo.set_kamera(asennettu)
-	(_k.lahto_merkki as Node3D).visible = asennettu and not kuvaamassa()
+	(_k.lahto_merkki as Node3D).visible = asennettu and not kuvaamassa() and not katsomassa()
 	if kuvaamassa() and _kuvaus.kaupunki == "kajaani":
 		_otto_tick(k.mopo.position, k.riding, k.mopo, k)
+		return
+	if katsomassa():
 		return
 	if game._talk_box.is_open() or game._hint.text != "" or _asennus:
 		return
@@ -356,10 +373,12 @@ func tick(e: bool) -> void:
 	var wp: Vector3 = vl.to_local(walk.global_position)
 	if mp.has_method("set_kamera") and mp.has_kamera() != asennettu:
 		mp.set_kamera(asennettu)
-	(_v.lahto_merkki as Node3D).visible = asennettu and not kuvaamassa()
+	(_v.lahto_merkki as Node3D).visible = asennettu and not kuvaamassa() and not katsomassa()
 	_t += game.get_process_delta_time()
 	if kuvaamassa() and _kuvaus.kaupunki == "vaala":
 		_otto_tick(vl.to_local(mp.global_position), riding, mp, vl)
+		return
+	if katsomassa():
 		return
 	if game._talk_box.is_open() or game._hint.text != "" or _asennus:
 		return
@@ -404,6 +423,9 @@ func asenna() -> void:
 func aloita(kaupunki: String) -> void:
 	if kuvaamassa():
 		return  # yksi otto kerrallaan: toinen kaupunki ei kirjoita käynnissä olevan päälle
+	if katsomassa():
+		_toisto_loppu(true)
+	_nauha = []
 	var src: Dictionary = _k if kaupunki == "kajaani" else _v
 	var reitti: Array = src.get("reitti", [])
 	if reitti.size() < 4:
@@ -517,6 +539,9 @@ func _otto_tick(pos: Vector3, riding: bool, mp: Node3D, _world: Node3D) -> void:
 	if not riding:
 		_otto_pieleen("Nousit pois mopon selästä kesken oton. Uusi otto lähtöpaikalta.")
 		return
+	# Nauha: tankokameran paikka ja asento 20 kertaa sekunnissa (katsotaan videona oton jälkeen).
+	if t >= 0.0 and (_nauha.is_empty() or t - float(_nauha[_nauha.size() - 1][0]) >= NAUHA_VALI):
+		_nauha.append([t, _kameran_paikka(mp), absf(float(mp.get("speed")))])
 	if t > float(_kuvaus.raja):
 		_otto_pieleen("Aika loppui: video näyttää lenkkeilyltä. Kovempaa! Uusi otto lähtöpaikalta.")
 		return
@@ -624,6 +649,12 @@ func _otto_valmis() -> void:
 	var aika: float = _kuvaus.t
 	var huippu: float = _kuvaus.huippu
 	var peitossa: bool = _kuvaus.poliisi_ohi and _kuvaus.valeasu
+	# Partio jää paikalleen videon ajaksi (näkyy nauhalla): otetaan talteen ennen siivousta.
+	var video := {"kaupunki": kaupunki, "partio": _kuvaus.partio, "cop": _kuvaus.cop, "cop_kupla": _kuvaus.cop_kupla,
+		"cop_pos": (_kuvaus.cop as Node3D).global_position, "cop_teksti": (_kuvaus.cop_kupla as Label3D).text,
+		"mopo": _kuvaus.get("mopo")}
+	if _nauha.size() >= NAUHA_MIN:
+		_kuvaus.partio = null
 	_otto_siivous()
 	Sfx.play("win", -4.0)
 	var eka := not kasetit.has(kaupunki)
@@ -634,9 +665,215 @@ func _otto_valmis() -> void:
 	if eka and game.tilat.first("getaway_kasetti_" + kaupunki, 0.4):
 		game.maine = clampf(game.maine + MAINE, 0.0, 100.0)
 		t += " Maine +%d." % int(MAINE)
+	if _nauha.size() >= NAUHA_MIN and is_instance_valid(video.mopo):
+		# Ensin video, sitten viesti ja legenda (palkinnot on jo kirjattu, joten katselun katkeaminen ei hävitä niitä).
+		video["viesti"] = t
+		video["legenda"] = "getaway_" + kaupunki if eka else ""
+		_toisto_alku(video)
+		return
 	game._show_message(t, 6.0)
 	if eka:
 		game._ending("getaway_" + kaupunki)
+
+
+# --- Video: oma ajo tankokameran kuvana ---------------------------------------------------------------------------
+
+const NAUHA_VALI := 0.05
+const NAUHA_MIN := 10
+const VIDEO_MAX := 24.0  # videon pituus enintään (s): pidempi ajo pikakelataan (enintään 4x)
+const VIDEO_ALKU := 1.8  # sininen ruutu ja nimi ennen kuvaa
+const VIDEO_FOV := 68.0
+const VHS_SHADER := """
+shader_type canvas_item;
+uniform sampler2D scr : hint_screen_texture, filter_linear_mipmap;
+uniform float t = 0.0;
+uniform float sininen = 0.0;
+float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void fragment() {
+	vec2 uv = SCREEN_UV;
+	float kuvasuhde = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
+	float puoli = 0.5 * (4.0 / 3.0) / kuvasuhde;  // 4:3-kuvan puolikas leveys ruudulla
+	float juova = floor(uv.y * 288.0);
+	float huoju = (rnd(vec2(juova, floor(t * 25.0))) - 0.5) * 0.002;
+	float kaista = fract(t * 0.11);  // ylös valuva häiriökaista
+	float kd = abs(uv.y - kaista);
+	huoju += smoothstep(0.035, 0.0, kd) * 0.01 * sin(uv.y * 420.0 + t * 31.0);
+	huoju += step(0.972, uv.y) * 0.018 * sin(t * 53.0 + uv.y * 310.0);  // kuvapään vaihto alareunassa
+	vec2 u = uv + vec2(huoju, 0.0);
+	vec3 c = vec3(textureLod(scr, u + vec2(0.0028, 0.0), 1.5).r, textureLod(scr, u, 0.0).g, textureLod(scr, u - vec2(0.0028, 0.0), 1.5).b);
+	c = mix(c, textureLod(scr, u, 1.3).rgb, 0.28);  // pehmeä kuva
+	float l = dot(c, vec3(0.299, 0.587, 0.114));
+	c = mix(vec3(l), c, 0.8);
+	c = c * vec3(1.05, 1.0, 0.93) + 0.04;  // nostetut mustat, lämmin sävy
+	c *= 0.9 + 0.1 * sin(uv.y * 288.0 * 6.2832);
+	c += (rnd(uv * vec2(640.0, 288.0) + t) - 0.5) * 0.07;
+	c += smoothstep(0.035, 0.0, kd) * 0.14 * rnd(vec2(uv.x * 180.0, t));
+	c = mix(c, vec3(0.04, 0.07, 0.72) + (rnd(uv * 300.0 + t) - 0.5) * 0.03, sininen);
+	float sisalla = step(abs(uv.x - 0.5), puoli);
+	COLOR = vec4(c * sisalla, 1.0);
+}
+"""
+
+
+## Tankokameran paikka maailmassa: objektiivin edestä (mopo.gd set_kamera: runko -Z:aan, linssi z -0.147).
+func _kameran_paikka(mp: Node3D) -> Transform3D:
+	var kam: Variant = mp.get("_kamera")
+	if kam != null and is_instance_valid(kam):
+		return (kam as Node3D).global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 0.025, -0.17))
+	return mp.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 1.12, -0.64))
+
+
+func _toisto_alku(video: Dictionary) -> void:
+	var mp: Node3D = video.mopo
+	var kesto: float = _nauha[_nauha.size() - 1][0]
+	# Mopo jää maaliin piiloon ja paikalleen: kuvan näyttää oma kamera, joka kulkee nauhan rataa.
+	mp.set("controls_enabled", false)
+	mp.set("speed", 0.0)
+	mp.set("velocity", Vector3.ZERO)
+	mp.set_physics_process(false)
+	mp.visible = false
+	var cam := Camera3D.new()
+	cam.fov = VIDEO_FOV
+	cam.far = 3000.0
+	game.add_child(cam)
+	cam.global_transform = _nauha[0][1]
+	cam.current = true
+	var layer := CanvasLayer.new()
+	layer.layer = 7
+	game.add_child(layer)
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = VHS_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	rect.material = mat
+	layer.add_child(rect)
+	var osd := Control.new()
+	osd.set_anchors_preset(Control.PRESET_FULL_RECT)
+	osd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	osd.draw.connect(_toisto_draw.bind(osd))
+	layer.add_child(osd)
+	var cop: Node3D = video.cop
+	if is_instance_valid(cop):
+		(video.cop_kupla as Label3D).text = ""
+		cop.play("Idle", 0.2)
+	var hud: CanvasLayer = game._hud
+	_toisto = video
+	_toisto.merge({"t": -VIDEO_ALKU, "kesto": kesto, "k": clampf(kesto / VIDEO_MAX, 1.0, 4.0), "i": 0, "cam": cam, "layer": layer,
+		"mat": mat, "osd": osd, "hud": hud.visible, "nopeus": 0.0, "cop_ohi": false})
+	hud.visible = false
+	game._hint.text = ""
+	game.cutscene.busy = true
+	Sfx.play("pickup", -6.0, 0.7)  # kasetti pesään
+
+
+func _toisto_tick(dt: float) -> void:
+	_toisto.t += dt
+	var t: float = _toisto.t
+	var cam: Camera3D = _toisto.cam
+	var mat: ShaderMaterial = _toisto.mat
+	mat.set_shader_parameter("t", t + VIDEO_ALKU)
+	mat.set_shader_parameter("sininen", 1.0 if t < 0.0 else 0.0)
+	(_toisto.osd as Control).queue_redraw()
+	game._hint.text = ""
+	if not cam.current:
+		cam.current = true
+	var u := maxf(t, 0.0) * float(_toisto.k)  # nauhan aika
+	var i: int = _toisto.i
+	while i < _nauha.size() - 2 and float(_nauha[i + 1][0]) < u:
+		i += 1
+	_toisto.i = i
+	var a: Array = _nauha[i]
+	var b: Array = _nauha[mini(i + 1, _nauha.size() - 1)]
+	var w := clampf((u - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001), 0.0, 1.0)
+	var v := lerpf(float(a[2]), float(b[2]), w)
+	_toisto.nopeus = v
+	var tr: Transform3D = (a[1] as Transform3D).interpolate_with(b[1], w)
+	# Teipattu kamera tärisee vauhdin mukana.
+	var tar := clampf(v / 14.0, 0.0, 1.0) * 0.006
+	tr = tr * Transform3D(Basis.from_euler(Vector3(sin(t * 47.0) * tar, sin(t * 39.0 + 1.3) * tar * 0.6, sin(t * 53.0 + 0.7) * tar * 1.5)), Vector3.ZERO)
+	cam.global_transform = tr
+	var eng: Variant = (_toisto.mopo as Node3D).get("_engine") if is_instance_valid(_toisto.mopo) else null
+	if eng != null and is_instance_valid(eng) and t >= 0.0:
+		var k := clampf(v / 14.0, 0.0, 1.2)
+		(eng as AudioStreamPlayer).pitch_scale = lerpf(1.1, 2.6, k) * (1.0 + 0.12 * (float(_toisto.k) - 1.0))
+		(eng as AudioStreamPlayer).volume_db = -10.0
+	# Poliisi reagoi nauhalla samassa kohdassa kuin otossa.
+	var cop: Node3D = _toisto.cop
+	if not _toisto.cop_ohi and is_instance_valid(cop) and t >= 0.0:
+		var cp: Vector3 = _toisto.cop_pos
+		if Vector2(tr.origin.x - cp.x, tr.origin.z - cp.z).length() < POLIISI_R:
+			_toisto.cop_ohi = true
+			(_toisto.cop_kupla as Label3D).text = _toisto.cop_teksti
+			if str(_toisto.cop_teksti) != "":
+				cop.play("Idle_Talking", 0.2)
+	var ohita: bool = t > -VIDEO_ALKU + 0.4 and Input.is_action_just_pressed("interact")
+	if ohita or u >= float(_toisto.kesto) + 0.9 * float(_toisto.k):
+		_toisto_loppu(true)
+
+
+## Katselu loppuu: kamera ja ohjaus takaisin mopolle. paikalla = pelaaja on yhä oton kaupungissa mopon selässä.
+func _toisto_loppu(paikalla: bool) -> void:
+	if _toisto.is_empty():
+		return
+	var d := _toisto
+	_toisto = {}
+	for n in [d.cam, d.layer]:
+		if is_instance_valid(n):
+			(n as Node).queue_free()
+	var mp: Node3D = d.mopo
+	if is_instance_valid(mp):
+		mp.visible = true
+		mp.set_physics_process(true)
+		mp.set("controls_enabled", true)
+		if paikalla and mp.has_method("activate_camera"):
+			mp.activate_camera()
+	game._hud.visible = d.hud
+	game.cutscene.busy = false
+	var partio: Node3D = d.partio
+	if is_instance_valid(partio):
+		game.get_tree().create_timer(6.0).timeout.connect(func() -> void:
+			if is_instance_valid(partio):
+				partio.queue_free())
+	game._show_message(d.viesti, 6.0)
+	if str(d.legenda) != "":
+		game._ending(d.legenda)
+	if paikalla and game.kajaani != null and d.kaupunki == "kajaani":
+		game.kajaani.block_interact()  # ohituksen E ei saa laukaista muuta
+
+
+func _toisto_draw(ci: Control) -> void:
+	if _toisto.is_empty():
+		return
+	var s := ci.size
+	var f := ThemeDB.fallback_font
+	var t: float = _toisto.t
+	var w := minf(s.x, s.y * 4.0 / 3.0)  # 4:3-kuvan leveys
+	var x0 := (s.x - w) / 2.0
+	var white := Color(1, 1, 1, 0.92)
+	var varjo := Color(0, 0, 0, 0.55)
+	var m := 46.0
+	var pika: bool = float(_toisto.k) > 1.15 and t >= 0.0
+	# Tila vasemmassa yläkulmassa: PLAY ja kolmio (pikakelauksessa kaksi).
+	var tx := x0 + m
+	for off: Vector2 in [Vector2(2, 2), Vector2.ZERO]:
+		var col := varjo if off != Vector2.ZERO else white
+		ci.draw_string(f, Vector2(tx, m + 34) + off, "PLAY", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, col)
+		for n in (2 if pika else 1):
+			var px := tx + 104.0 + n * 26.0
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(px, m + 8) + off, Vector2(px + 22, m + 21) + off, Vector2(px, m + 34) + off]), col)
+	# Nauhalaskuri oikeassa yläkulmassa.
+	var u := maxf(t, 0.0) * float(_toisto.k)
+	var laskuri := "%d:%02d:%02d" % [int(u / 3600.0), int(u / 60.0) % 60, int(u) % 60]
+	ci.draw_string(f, Vector2(x0 + w - m - 240 + 2, m + 36), laskuri, HORIZONTAL_ALIGNMENT_RIGHT, 240, 34, varjo)
+	ci.draw_string(f, Vector2(x0 + w - m - 240, m + 34), laskuri, HORIZONTAL_ALIGNMENT_RIGHT, 240, 34, white)
+	if t < 0.0:
+		var nimi := "GETAWAY IN %s" % ("KAJAANI" if _toisto.kaupunki == "kajaani" else "VAALA")
+		ci.draw_string(f, Vector2(x0, s.y * 0.5), nimi, HORIZONTAL_ALIGNMENT_CENTER, w, 64, white)
+		ci.draw_string(f, Vector2(x0, s.y * 0.5 + 54), "VHS-C  ·  SP", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(1, 1, 1, 0.8))
+	ci.draw_string(f, Vector2(x0 + w - m - 300, s.y - m), "%s ohita" % Settings.cap("interact"), HORIZONTAL_ALIGNMENT_RIGHT, 300, 20, Color(1, 1, 1, 0.7))
 
 
 # --- Etsimen REC-ruutu ---------------------------------------------------------------------------------------------
@@ -885,6 +1122,51 @@ func _aja_reitti(mp: Node3D, world: Node3D, kuvat := {}) -> void:
 		prev = pi
 
 
+## Oton jälkeinen video: alkaa itsestään, kuva tulee nauhan kamerasta, mopo on piilossa ja ohjaus pois; lopuksi kaikki
+## palaa. Kuvat nimiruudusta, ajosta ja poliisin kohdalta.
+func _testi_video(mp: Node3D, nimi: String) -> void:
+	if not katsomassa():
+		_vika("video ei alkanut oton jälkeen (nauhalla %d näytettä)" % _nauha.size())
+		return
+	print("GETAWAY video: nauhalla %d näytettä, kesto %.1f s, nopeus %.2fx" % [_nauha.size(), float(_toisto.kesto), float(_toisto.k)])
+	await _tf(20)
+	await _kuva(nimi + "b_video_nimi")
+	if game.get_viewport().get_camera_3d() != _toisto.cam:
+		_vika("videon kamera ei ole käytössä")
+	if mp.visible or mp.get("controls_enabled") or not game.cutscene.busy:
+		_vika("mopo näkyy tai ohjaus on päällä videon aikana")
+	var n := 0
+	while katsomassa() and float(_toisto.t) < 0.6 and n < 600:
+		await _tf(1)
+		n += 1
+	if katsomassa():
+		await _kuva(nimi + "c_video_ajo")
+	n = 0
+	while katsomassa() and not _toisto.cop_ohi and n < 4000:
+		await _tf(1)
+		n += 1
+	if katsomassa():
+		await _tf(6)
+		await _kuva(nimi + "d_video_poliisi")
+	else:
+		_vika("video loppui ennen poliisia")
+	n = 0
+	while katsomassa() and n < 6000:
+		await _tf(1)
+		n += 1
+	await _tf(3)
+	if katsomassa():
+		_vika("video ei loppunut")
+		_toisto_loppu(true)
+	if not mp.visible or not mp.get("controls_enabled") or game.cutscene.busy or not mp.is_physics_processing():
+		_vika("mopo, ohjaus tai välianimaation tila ei palannut videon jälkeen")
+	var cam: Camera3D = game.get_viewport().get_camera_3d()
+	if cam == null or not mp.is_ancestor_of(cam):
+		_vika("kamera ei palannut mopolle videon jälkeen")
+	print("GETAWAY video loppui, viesti '%s'" % game._msg.text.left(60))
+	await _kuva(nimi + "e_video_jalkeen")
+
+
 func testi(arg: String) -> void:
 	_vikoja = 0
 	var tw := 0
@@ -970,6 +1252,7 @@ func testi(arg: String) -> void:
 	var mid: int = int((_kuvaus.pisteet as Array).size() / 2)
 	await _aja_reitti(k.mopo, k, {1: "_06_rec", mid: "_07_poliisi_ohi"})
 	await _tf(4)
+	await _testi_video(k.mopo, "_07")
 	print("GETAWAY kajaani: kasetit %s, maine %.0f, rahaa %.0f" % [kasetit, game.maine, game.money])
 	if not kasetit.has("kajaani") or kuvaamassa():
 		_vika("Kajaanin otto ei valmistunut")
@@ -1090,6 +1373,7 @@ func _testi_vaala() -> void:
 	_kuvaus.t = 0.0
 	await _aja_reitti(mt.mopo, vl, {1: "_10_vaala_rec", int((_kuvaus.pisteet as Array).size() / 2): "_11_vaala_poliisi"})
 	await _tf(4)
+	await _testi_video(mt.mopo, "_12_vaala")
 	print("GETAWAY vaala: kasetit %s, maine %.0f" % [kasetit, game.maine])
 	if not kasetit.has("vaala"):
 		_vika("Vaalan otto ei valmistunut")

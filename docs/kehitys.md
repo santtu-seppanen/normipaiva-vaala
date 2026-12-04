@@ -130,7 +130,9 @@ ei suoraan `attach("Head", ...)`: naisten ja miesten kallot ovat kiinnitysavaruu
 `--scene=getaway` (`rikos/getaway.gd testi`): Getaway-video Kajaanissa (#77). Tarkistaa kojun, Kimmon ja Ailin läpimenot,
 ostot (kamera, teline, valeasu ja rahat), asennusvihjeen ja kameran mopossa, lähtövihjeen, oton valeasussa (partio ohi,
 kasetti, maine +2, legenda) ja oton ilman valeasua (kiinni: sakko 60 mk, teline irti) sekä tallennuksen. Mopo siirretään
-reitin pisteisiin (ei oikeaa ajoa). Kuvat `_01_koju` … `_08_kiinni`.
+reitin pisteisiin (ei oikeaa ajoa). Oton jälkeen video (`_testi_video`): alkaa itsestään, kuva nauhan kamerasta, mopo
+piilossa ja ohjaus pois, lopuksi kaikki palaa (kuvat `_07b_video_nimi` … `_07e_video_jalkeen`, Vaalassa `_12_vaala*`).
+Lisäksi oton keskeytys lähtölaskennassa ja vahti. Kuvat `_01_koju` … `_09_keskeytys`.
 `--scene=getaway_vaala` (`testi("vaala")`): Reiska K-marketin pihalla (läpimenot), teline ja lasit, Vaalantien reitti ja otto
 valeasussa (kasetti, legenda). Kuvat `_09_reiska` … `_11_vaala_poliisi`.
 
