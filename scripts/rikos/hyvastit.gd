@@ -67,6 +67,8 @@ var loppu_day := -1  # hyvästit sanottu tänään
 
 var _k: Node3D  # kajaani.gd
 var _v: Dictionary = {}  # juuri, Tiina, Jussi, laukku, reppu, mukit, kupla
+const NOUSU_MAX := 3.2  # m: pisin kävely junalle, jos vaunun kylkeä ei tule vastaan
+var _nousu_m := 0.0
 var _loppu := ""  # "" / "juna" (odotetaan junaa) / "kyydissa" (Tiina noussut) / "ohi"
 var _loppu_t := 0.0
 var _vilkutus := 0.0
@@ -209,7 +211,7 @@ func tick_kajaani(_e: bool) -> void:
 	var w: Node3D = k.walker
 	var wp: Vector3 = k.mopo.global_position if k.riding else w.global_position
 	var nakyy := on and (_v.root as Node3D).global_position.distance_to(wp) < NAKYY_R
-	if not nakyy and _loppu in ["juna", "kyydissa"]:
+	if not nakyy and _loppu in ["juna", "nousu", "kyydissa"]:
 		_keskeyta()  # pelaaja lähti kesken lopun
 	_nayta(nakyy)
 	if not nakyy:
@@ -269,6 +271,21 @@ func _tick_loppu(k: Node3D, dt: float) -> void:
 			jussi.rotation.y = lerp_angle(jussi.rotation.y, PI * 0.5, 0.05)
 			var juna_ok: bool = k.train != null and k.train.at_station()
 			if (juna_ok and _loppu_t > 3.0) or _loppu_t > 70.0:  # takaraja selvästi junan lähestymisaikaa (n. 30 s) pidempi
+				_loppu = "nousu"
+				_loppu_t = 0.0
+				_nousu_m = 0.0
+				tiina.play("Walk", 0.25)
+		"nousu":
+			# Tiina kävelee laukkuineen junalle (+Z = raiteelle) ja katoaa vasta vaunun kyljessä (V-121: katosi paikaltaan).
+			tiina.rotation.y = lerp_angle(tiina.rotation.y, PI, 0.15)
+			jussi.rotation.y = lerp_angle(jussi.rotation.y, PI, 0.06)  # Jussi kääntyy katsomaan perään
+			var askel := 1.25 * dt
+			var edessa := false
+			if _nousu_m > 0.6:
+				var a0: Vector3 = tiina.global_position + Vector3(0, 1.0, 0)
+				var q := PhysicsRayQueryParameters3D.create(a0, a0 + (_v.root as Node3D).global_transform.basis * Vector3(0, 0, 0.5))
+				edessa = not k.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+			if edessa or _nousu_m > NOUSU_MAX:
 				_loppu = "kyydissa"
 				_loppu_t = 0.0
 				tiina.visible = false
@@ -276,6 +293,10 @@ func _tick_loppu(k: Node3D, dt: float) -> void:
 				(_v.reppu as Node3D).visible = false
 				jussi.rotation.y = PI  # kasvot junaan (+Z = raiteelle)
 				game._show_message(LOPPU, 6.0)
+			else:
+				_nousu_m += askel
+				for n in [tiina, _v.laukku, _v.reppu]:
+					(n as Node3D).position.z += askel
 		"kyydissa":
 			_vilkutus += dt
 			_vilkuta(jussi, _vilkutus)
@@ -637,6 +658,7 @@ func testi(_arg: String) -> void:
 	var t0 := Time.get_ticks_msec()
 	var kuva_juna := false
 	var kuva_kaanto := false
+	var kuva_nousu := false
 	while _loppu != "ohi" and Time.get_ticks_msec() - t0 < 240000:
 		await _tf(1)
 		if _loppu == "juna" and not kuva_kaanto and _loppu_t > 2.5:
@@ -650,6 +672,9 @@ func testi(_arg: String) -> void:
 			if dt_ < 0.8 or dj < 0.8:
 				_vika("Tiina ja Jussi eivät käänny toisiinsa")
 			await _lahikuva("_09b_toisiinsa", sw + fwd * 2.6 + Vector3(0, 1.5, 0), sw + Vector3(0, 1.2, 0), 40.0)
+		if _loppu == "nousu" and not kuva_nousu and _nousu_m > 0.9:
+			kuva_nousu = true
+			await _lahikuva("_09c_nousu", sw + alo * 4.0 - fwd * 0.8 + Vector3(0, 1.6, 0), sw + Vector3(0, 1.1, 0) - fwd * 1.2, 50.0)
 		if _loppu == "kyydissa" and not kuva_juna and _vilkutus > 0.6:
 			kuva_juna = true
 			await _lahikuva("_10_vilkutus", sw + alo * 4.0 - fwd * 0.8 + Vector3(0, 1.6, 0), sw + Vector3(0, 1.4, 0) - fwd * 1.5, 50.0)

@@ -201,7 +201,6 @@ var _lay_from := Vector3.ZERO  # s, e, tilt
 var _lay_to := Vector3.ZERO
 var _valmis := false  # suuntaaja ilmoitti VALMIS
 var _fire_wanted := false
-var _hold := false  # KOMENNOSTANI
 var _rounds := 1
 var _spread := 1.0  # hajonnan kerroin (kupla tai liian aikainen VALMIS)
 var _teho := false
@@ -1369,7 +1368,6 @@ func _begin_command() -> void:
 	_cmd.clear()
 	_valmis = false
 	_fire_wanted = false
-	_hold = false
 	# Vastin painuu laukauksissa: apukeppi ja laatta näkyvät kollimaattorista eri välein joka suuntauksessa.
 	var q := force_q if force_q != 0.0 else rng.randf_range(12.0, 24.0) * (1.0 if rng.randf() < 0.5 else -1.0)
 	_place_keppi(q)
@@ -1586,8 +1584,6 @@ func _step_world(delta: float) -> void:
 			_say("suuntaaja", "VALMIS!", 2.0)
 			if _fire_wanted:
 				_after(0.5, _try_fire)
-			elif _hold:
-				_after(0.8, func() -> void: _narrate("Suuntaaja valmis. Anna TULI, kun haluat.", 3.0))
 	if role == "suuntaaja" and not _pending.is_empty():
 		_pending_t += delta
 		if _pending_t > 4.5:
