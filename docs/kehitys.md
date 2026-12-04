@@ -144,6 +144,11 @@ Kimmon kopion, sankkorallin lukitus, ajo ja toisto, legenda ja maine +2, tallenn
 `--scene=temput_keinu` (#110): kaljakorikeinu. Ilman ohjausta pino kaatuu järveen (syvyys ja etäisyys veneeseen), säädin
 painaa vasen/oikea kuten pelaaja ja pino kasvaa seitsemään; seisojan läpimenot, toisto (korit näyttelijöinä), palkinto ja
 kalahatun repliikki. Kuvat `_01_rec` … `_12_t5c_jalkeen`.
+`--scene=temput_karry` (#110, `rikos/temppu_karry.gd testi`): ostoskärryralli. Linjan esteettömyys (säteet), etäisyys
+mummojen penkistä ja ajoradasta, lähtövihje jalan, kärryn lähikuvat, istujan, Kaken ja Reiskan läpimenot; kolme ottoa:
+ohjaamatta (tötsä kaatuu, kärry nurin), oikea pohjassa (ohi portista) ja säädin painaa vasen/oikea kuten pelaaja (viisi
+porttia); toisto, palkinto, foliohatun repliikki sekä pelaajan, lavastuksen ja Reiskan paluu. Kuvat `_01_linja_ylhaalta` …
+`_18_lopuksi`.
 `--scene=amikset` (`rikos/amikset.gd testi`, #104): Vaalan ammattikoulun piha (talot kartalla, ovi, kyltti, romu Horizon),
 amikset (läpimenotarkistus), korjaus botilla (keskeytys ensimmäisen vaiheen jälkeen ja jatko samasta kohdasta), maalaus
 (säde osuu koriin, tussiviivan kohdalla kuvan piste on punainen ja vieressä pohjamaali, lasi ei maalaudu, kumoa,
