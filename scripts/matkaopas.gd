@@ -94,7 +94,7 @@ func turn(d: int) -> void:
 
 func _process(_d: float) -> void:
 	if Input.is_action_just_pressed("guide") or (visible and Input.is_key_pressed(KEY_ESCAPE)):
-		if visible or (not get_tree().paused and owned()):
+		if visible or (not get_tree().paused and not CamCtl.typing and owned()):
 			toggle()
 	if not visible:
 		return

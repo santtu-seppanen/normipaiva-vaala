@@ -1146,6 +1146,7 @@ func _process(delta: float) -> void:
 			if not _item_menu.is_open() and kirjasto_int != null:
 				_hint.text = kirjasto_int.hint
 			if kirjasto_int != null and not kirjasto_int.busy:
+				kirjasto_int.set_course(_atk_kurssi())  # kurssi alkaa ja loppuu myös pelaajan ollessa sisällä
 				_closing_logic("kirjasto", "Kirjastonhoitaja: \"Kirjasto sulkeutuu. Lainat tiskille, olkaa hyvä.\"",
 					func() -> void: _on_kirjasto_exited(""))
 		"in_linja":
@@ -2435,7 +2436,7 @@ func _active_walker() -> CharacterBody3D:
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
 func _indoor_eat() -> void:
 	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"] or _item_menu.is_open() \
-			or _talk_box.is_open():
+			or _talk_box.is_open() or CamCtl.typing:
 		return
 	if Input.is_action_just_pressed("eat") and _active_walker().controls_enabled:
 		_open_eat_menu()
@@ -4249,9 +4250,29 @@ func _pass_out_kajaani(drunk: bool) -> void:
 			raahe_int.leave()
 			_raahe_kajaani = false
 			where = "Sammuit Kapteenin Kulman nurkkapöytään. Baarimikko soitti Valjuksen yöportieerin, joka kantoi sut huoneeseen 214."
+		"in_valjus":
+			valjus_int.leave()
+			where = "Sammuit Valjuksen aulan nojatuoliin. Yöportieeri kantoi sut huoneeseen 214."
+		"in_kirjasto":
+			if kirjasto_int.book_taken:
+				kirjasto_int.set_book(false, false)
+			kirjasto_int.leave()
+			where = "Sammuit kirjaston lukusaliin lehden alle. Vahtimestari soitti Valjuksen yöportieerin, joka kantoi sut huoneeseen 214."
+		"in_kino":
+			kino_int.leave()
+			where = "Sammuit Kino Kalevalan penkkiin. Vahtimestari soitti Valjuksen yöportieerin, joka kantoi sut huoneeseen 214."
+		"in_sisu":
+			sisu_int.leave()
+			where = "Sammuit Kino Sisun penkkiin. Koneenkäyttäjä soitti Valjuksen yöportieerin, joka kantoi sut huoneeseen 214."
+		"in_museo":
+			museo_int.leave()
+			where = "Sammuit taidemuseon penkille taulun eteen. Valvoja soitti Valjuksen yöportieerin, joka kantoi sut huoneeseen 214."
+		"in_bandi":
+			bandi_int.leave()
+			where = "Sammuit bändikämpän sohvalle. Pete talutti sut Valjukseen, ja yöportieeri kantoi huoneeseen 214."
 		_:
 			where = "Sammuit Kauppakadun penkille. Valjuksen yöportieeri löysi sut ja kantoi huoneeseen 214."
-	var fee := minf(money, VALJUS_PRICE)
+	var fee := 0.0 if _valjus_key else minf(money, VALJUS_PRICE)  # huone jo maksettu: ei toista laskua
 	money -= fee
 	_juna_lippu = ""
 	_bussi_reset()
@@ -4261,7 +4282,8 @@ func _pass_out_kajaani(drunk: bool) -> void:
 
 
 func _valjus_sleep_intro(where: String, fee: float, drunk: bool) -> void:
-	_kajaani_morning(where + (" Yö kirjattiin laskuun (−%s €).\n" % _eur(fee) if fee > 0.0 else " Rahat ei riittänyt: yö jäi velaksi.\n")
+	_kajaani_morning(where + (" Yö kirjattiin laskuun (−%s €).\n" % _eur(fee) if fee > 0.0
+		else (" Huone oli jo maksettu.\n" if _valjus_key else " Rahat ei riittänyt: yö jäi velaksi.\n"))
 		+ ("Krapula jyskyttää ohimoilla.\n" if drunk else "Selkä on jumissa ja silmät rähmällä.\n"),
 		"Heräsit Hotelli Valjuksen huoneesta Kajaanissa. Kello %s." % _hhmm(PASS_OUT_WAKE))
 	clock_min = PASS_OUT_WAKE
@@ -4928,7 +4950,7 @@ func _clock_fast_keys() -> void:
 		_clock_fast = false
 	elif Input.is_action_just_pressed("time_fast") and _hud.visible and not cutscene.busy \
 			and not state in ["cutscene", "minigame", "fight"] and not _talk_box.is_open() and not _item_menu.is_open() \
-			and not _paper.visible and not _inventory.visible:
+			and not _paper.visible and not _inventory.visible and not CamCtl.typing:
 		_clock_fast = not _clock_fast
 		_show_message("Kello kulkee nopeasti (x%d)." % int(CLOCK_FAST) if _clock_fast else "Kello kulkee taas normaalisti.", 1.6)
 	_clock_hud.fast = _clock_fast
@@ -4938,7 +4960,7 @@ func _headphones_keys() -> void:
 	_hp_label.text = headphones.hud_text(Settings.action_key("next_song"))
 	_hp_label.visible = _hud.visible and _hp_label.text != ""
 	if not headphones.found or cutscene.busy or _talk_box.is_open() or _item_menu.is_open() or _paper.visible \
-			or _inventory.visible or not state in NIGHT_STATES:
+			or _inventory.visible or not state in NIGHT_STATES or CamCtl.typing:
 		return
 	if Input.is_action_just_pressed("headphones"):
 		headphones.toggle()
@@ -5114,7 +5136,7 @@ func _set_boots(b: String) -> void:
 func _phone_keys() -> void:
 	phone.set_shown(_hud.visible)
 	if not phone.found or cutscene.busy or _talk_box.is_open() or _item_menu.is_open() or _paper.visible \
-			or _inventory.visible or not state in NIGHT_STATES:
+			or _inventory.visible or not state in NIGHT_STATES or CamCtl.typing:
 		return
 	if Input.is_action_just_pressed("phone"):
 		phone.toggle()
@@ -13724,6 +13746,9 @@ func _coffee() -> void:
 	_night_coffee += 1
 
 
+## Kajaanin katu ja sen sisätilat: sammuminen vie Hotelli Valjukseen (_pass_out_kajaani). Uusi Kajaanin sisätila
+## lisätään tähän, NIGHT_STATESiin ja _pass_out_kajaanin tekstiin.
+const KAJAANI_STATES := ["in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
 const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
 
 
@@ -13769,7 +13794,7 @@ func _pass_out() -> void:
 	var intro := ""
 	_day_end = "raahe" if state == "in_raahe" else "ulko"
 	Sfx.play("body_fall", -4.0)
-	if state in ["in_kajaani", "in_linja", "in_kbaari"] or (state == "in_raahe" and _raahe_kajaani):
+	if state in KAJAANI_STATES or (state == "in_raahe" and _raahe_kajaani):
 		_pass_out_kajaani(drunk)  # Kajaanissa herätään Kajaanista (Hotelli Valjus), ei mökiltä
 		return
 	match state:
@@ -22545,6 +22570,18 @@ func _maybe_screenshot() -> void:
 			var off: Vector2 = g.writer_title() - g._writer.position
 			g.drag(g.writer_title(), g.target_pos() + off + Vector2(5, 4))
 			print("ATK tehtävä raahauksen jälkeen %d" % g.task())
+			# Kirjoitustehtävä (V-135): kirjaimet eivät avaa reppua, karttaa tai opasta, eikä F keskeytä kurssia.
+			await wait.call(2)
+			for act in ["inventory", "map", "journal", "mount", "eat"]:
+				Input.action_press(act)
+				await wait.call(2)
+				Input.action_release(act)
+				await wait.call(2)
+			print("ATK kirjoitus: typing %s, reppu %s, kartta %s, päiväkirja %s, peli auki %s" % [CamCtl.typing, _inventory.visible,
+				_paper.visible, _journal.visible, _atk_game != null])
+			if not CamCtl.typing or _inventory.visible or _paper.visible or _journal.visible or _item_menu.is_open() or _atk_game == null:
+				viat += 1
+				print("ATK VIKA pikanäppäin laukesi kirjoitustehtävässä")
 			for ch in "Matti":
 				g.type_text(ch)
 			g.enter()
@@ -22567,6 +22604,15 @@ func _maybe_screenshot() -> void:
 				print("ATK VIKA tehtävät tai virheet väärin")
 			await wait.call(60)
 			await shot.call("_10_todistus.png")
+			# Tulosruudussa F ohittaa odotuksen eikä hylkää suoritusta (V-138).
+			await wait.call(1)  # kuvan jälkeen ollaan ruudun lopussa: painallus vasta seuraavan ruudun alussa
+			Input.action_press("mount")
+			await wait.call(2)
+			Input.action_release("mount")
+			await wait.call(2)
+			if _atk_game != null:
+				viat += 1
+				print("ATK VIKA F ei ohittanut tulosruutua")
 			var tw2 := 0
 			while _atk_game != null and tw2 < 600:
 				await get_tree().process_frame
@@ -23562,6 +23608,7 @@ func _maybe_screenshot() -> void:
 			# (−VALJUS_PRICE €, avain), sänky ilman avainta ei käy, sängystä uusi päivä KAJAANISSA hotellin ovelta
 			# (tila in_kajaani, kello DAY_START), sammuminen Kajaanin kadulla / linja-autoasemalla / Kapteenin Kulmassa vie
 			# samaan hotelliin (yö laskuun, rahat eivät mene miinukselle) ja paluu junalla Vaalaan toimii yön jälkeen.
+			var saved_vj := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta (yöt tallentavat)
 			var shot := func(suffix: String) -> void:
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
@@ -23673,7 +23720,34 @@ func _maybe_screenshot() -> void:
 			print("VALJUS sammuminen asemalla: päivä %d -> %d, tila %s, rahat %.2f" % [d0, day, state, money])
 			if day != d0 + 1 or state != "in_kajaani" or absf(money - (50.0 - VALJUS_PRICE)) > 0.01:
 				print("TESTI VIKA sammuminen linja-autoasemalla ei vienyt hotelliin")
+			# Sammuminen Kajaanin sisätiloissa (V-136): jokaisesta herätään Kajaanista, sisätila pois päältä.
+			var sis := {"in_valjus": [_enter_valjus, func() -> Node3D: return valjus_int],
+				"in_kirjasto": [_enter_kirjasto, func() -> Node3D: return kirjasto_int],
+				"in_kino": [_enter_kino, func() -> Node3D: return kino_int],
+				"in_sisu": [_enter_sisu, func() -> Node3D: return sisu_int],
+				"in_museo": [_enter_museo, func() -> Node3D: return museo_int],
+				"in_bandi": [_enter_bandi, func() -> Node3D: return bandi_int]}
+			for st: String in sis:
+				clock_min = (19.0 if st == "in_sisu" else 12.0) * 60.0  # Sisu aukeaa vasta illalla
+				(sis[st][0] as Callable).call()
+				for i in 20:
+					await get_tree().process_frame
+				var st_in := state
+				money = 50.0
+				d0 = day
+				_pass_out()
+				for i in 30:
+					await get_tree().process_frame
+				var n_int: Node3D = (sis[st][1] as Callable).call()
+				print("VALJUS sammuminen %s: tila sisällä %s, päivä %d -> %d, tila %s, rahat %.2f, sisätila päällä %s" % [st, st_in, d0, day, state, money, n_int.get("active")])
+				if st_in != st or day != d0 + 1 or state != "in_kajaani" or absf(money - (50.0 - VALJUS_PRICE)) > 0.01 or n_int.get("active") != false \
+						or not kajaani.walker.controls_enabled:
+					print("TESTI VIKA sammuminen tilassa %s ei vienyt hotelliin" % st)
 			print("VALJUS valmis")
+			if not saved_vj.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_vj)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 		"kaksikarttaa":
 			# Kaksi karttaa (docs/kehitys.md): mopolla Neittäväntietä rajan B yli -> välianimaatio -> Vaalan päätie ennen lavan

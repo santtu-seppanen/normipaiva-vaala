@@ -64,6 +64,7 @@ var _end_t := 0.0
 var _done := false
 var _btn := false
 var _gag := false
+var _esc_up := false  # Esc nostettu pelin alettua (pohjassa oleva Esc ei lopeta heti)
 var _prev_mouse := Input.MOUSE_MODE_VISIBLE
 var _sparks: Array = []
 var _shake := 0.0
@@ -77,6 +78,7 @@ func _ready() -> void:
 	add_to_group("esc_lopettaa")
 	layer = 6
 	_prev_mouse = Input.mouse_mode
+	CamCtl.own_cursor = true  # muuten kameraohjain näyttää tai lukitsee hiiren eikä piirretty osoitin seuraa sitä
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	_hud = Control.new()
 	_hud.anchor_right = 1.0
@@ -104,11 +106,11 @@ func _ready() -> void:
 
 func _update_keys() -> void:
 	if _phase == "loppu":
-		_keys.set_text("")
+		_keys.set_text("%s jatka" % Settings.cap("mount", "Esc"))
 		return
-	var typing := _task == 2 or (_task == 4 and _dos)
+	var typing := _typing()
 	if typing:
-		_keys.set_text("Näppäimistö kirjoittaa   Enter valmis   %s lopeta" % Settings.cap("mount"))
+		_keys.set_text("Näppäimistö kirjoittaa   Enter valmis   [Esc] lopeta")
 	else:
 		_keys.set_text("Hiiri tai %s liikuta   Hiiren nappi tai %s napsauta   %s lopeta" % [Settings.pair("left", "right"),
 			Settings.cap("interact"), Settings.cap("mount")])
@@ -125,6 +127,16 @@ func _to_s(v: Vector2) -> Vector2:
 	return _scr.position + v / Vector2(VW, VH) * _scr.size
 
 
+## Kirjoitustehtävä käynnissä: kirjaimet ovat tekstiä, eivät pelin pikanäppäimiä (CamCtl.typing).
+func _typing() -> bool:
+	return _phase == "peli" and (_task == 2 or (_task == 4 and _dos))
+
+
+func _exit_tree() -> void:
+	CamCtl.typing = false
+	CamCtl.own_cursor = false
+
+
 func _input(event: InputEvent) -> void:
 	if _done or _phase == "loppu":
 		return
@@ -137,7 +149,7 @@ func _input(event: InputEvent) -> void:
 			release()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey
-		if not (_task == 2 or (_task == 4 and _dos)):
+		if not _typing():
 			return
 		if ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER:
 			enter()
@@ -159,8 +171,14 @@ func _process(delta: float) -> void:
 	_note_t -= delta
 	if _done:
 		return
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
-		_finish(true)
+	var typing := _typing()
+	CamCtl.typing = typing
+	# Kirjoittaessa F on kirjain: vain Esc lopettaa. Tulosruudussa lopetus ohittaa odotuksen, ei hylkää suoritusta.
+	var esc := Input.is_key_pressed(KEY_ESCAPE)
+	if not esc:
+		_esc_up = true
+	if (Input.is_action_just_pressed("mount") and not typing) or (esc and _esc_up):
+		_finish(_phase != "loppu")
 		return
 	if _phase == "intro":
 		_intro_t -= delta
@@ -174,7 +192,6 @@ func _process(delta: float) -> void:
 			_finish(false)
 		return
 	_t += delta
-	var typing := _task == 2 or (_task == 4 and _dos)
 	var mv := Input.get_vector("left", "right", "forward", "back")
 	if not typing:
 		_cursor += mv * 300.0 * delta
@@ -383,6 +400,8 @@ func _finish(quit: bool) -> void:
 	if _done:
 		return
 	_done = true
+	CamCtl.typing = false
+	CamCtl.own_cursor = false
 	Input.mouse_mode = _prev_mouse
 	finished.emit(0.0 if quit else score, {"mistakes": _mistakes, "time": _t, "quit": quit})
 	queue_free()

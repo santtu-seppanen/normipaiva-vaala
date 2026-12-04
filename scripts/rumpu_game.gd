@@ -115,8 +115,9 @@ func _process(delta: float) -> void:
 		kamppa.drum_pose(_arm.snare, _arm.hihat)
 	if _done:
 		return
+	# Tulosvaiheessa lopetus ohittaa odotuksen: valmis suoritus ei muutu keskeytykseksi.
 	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
-		_finish(true)
+		_finish(_phase != "loppu")
 		return
 	match _phase:
 		"intro":

@@ -18,6 +18,10 @@ var pitch := -0.12
 var _idle := 99.0
 var need_mouse := false  # minipeli tähtää hiirellä asetuksesta riippumatta
 var free_mouse := false  # minipeli käyttää näkyvää kursoria (esim. PA-johtojen kytkentä)
+var own_cursor := false  # minipeli piirtää kursorin itse (atk_game.gd): hiiri vapaana mutta piilossa
+## Minipeli lukee näppäimistöä tekstinä (atk_game.gd): pelin pikanäppäimet (reppu, kartta, opas, T, H, P, kello) eivät
+## saa laueta kirjaimista. Jokainen Inputia suoraan lukeva pikanäppäin tarkistaa tämän.
+var typing := false
 var indoors := false  # sisätilassa (main.gd): ohjaus asetuksesta "mouse_steer_indoor"
 var loading := false  # latausruutu näkyy: hiiri vapaana (main.gd _loading_show / _loading_hide)
 
@@ -59,6 +63,8 @@ func _process(delta: float) -> void:
 		var want := Input.MOUSE_MODE_CAPTURED if need_mouse or _looking() else Input.MOUSE_MODE_VISIBLE
 		if free_mouse or loading:
 			want = Input.MOUSE_MODE_VISIBLE
+		if own_cursor and not loading:
+			want = Input.MOUSE_MODE_HIDDEN
 		if Input.mouse_mode != want:
 			Input.mouse_mode = want
 
@@ -72,7 +78,7 @@ func _looking() -> bool:
 ## Tosi, kun hiiri ohjaa kulkusuuntaa (asetus päällä ja hiiri lukittuna pelin käyttöön).
 func steering() -> bool:
 	return Settings.get_v("mouse_steer_indoor" if indoors else "mouse_steer") and not Touch.active and not need_mouse \
-		and not free_mouse and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+		and not free_mouse and not own_cursor and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 
 ## Ajoneuvon ohjauskäsky kohti kameran suuntaa (-1..1); kertoimena on jo vauhdin suunta, joten peruuttaessakin

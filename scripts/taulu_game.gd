@@ -83,8 +83,9 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 2.0)
 	if _done:
 		return
+	# Tulosvaiheessa lopetus ohittaa odotuksen: valmis suoritus ei muutu keskeytykseksi.
 	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
-		_finish(false)
+		_finish(_phase == "loppu")
 		return
 	match _phase:
 		"intro":
@@ -118,7 +119,7 @@ func _process(delta: float) -> void:
 ## Heiluri: kulma pyrkii lepokulmaan, vaimenee hitaasti; narun liu'utus siirtää lepokulmaa ja heilauttaa taulua.
 ## Humalassa satunnaisia tönäisyjä.
 func _swing(delta: float, dir: float) -> void:
-	_eq += -dir * SLIDE * delta
+	_eq = clampf(_eq - dir * SLIDE * delta, -35.0, 35.0)  # naru ei liu'u loputtomiin: taulu ei pyörähdä naulan ympäri
 	_v += dir * -12.0 * delta
 	_v += (-K * (_a - _eq) - DAMP * _v) * delta
 	_a += _v * delta
