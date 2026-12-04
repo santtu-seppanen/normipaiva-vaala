@@ -141,6 +141,12 @@ ulottuville = pieleen, onnistunut siirretty ajo), laiturihyppy (jänistys, mahal
 veneeseen), ritarikiihdytys (vastustaja testissä hidas) ja jokaisen toisto (nimiruudun tekstit ilman vuosilukua, pelaajan pää
 ruudulla ja koko, ruutuajat), leviäminen ja maine sekä tallennus. `--scene=temput_kajaani`: torin mummot ennen ja jälkeen
 Kimmon kopion, sankkorallin lukitus, ajo ja toisto, legenda ja maine +2, tallennus. Kuvat `_01_t1_reitti` … `_22_t4c_jalkeen`.
+`--scene=turnajaiset` (Neittävä), `turnajaiset_vaala`, `turnajaiset_kajaani` (`rikos/turnajaiset.gd testi`, #105): vaikeuden
+bottitilasto (400 ottelua per paikka, voittoprosentti laskee), kentän haku, kyltti ja airut, aukiolo, ottelu botilla ja
+pakotetuilla tuloksilla (sankko, vastustajan sankko, ohi, sankko + kilpi), mitat (varsi, kuppi, kilpi), otteen ja läpimenojen
+tarkistus (`Asento.solids`), lähikuvan sankon koko ruudulla, ajon kesto ja ruutuajat, palkinnot, legenda, tallennus ja
+keskeytys. Kuvat `_01_kentta` … `_31_keskeytyksen_jalkeen` (asennot `_10_me_edesta` … `_14_opp_kasi`, osumat `_23_osumaN_a/b`).
+Uusi paikkakunta: rivi `PAIKAT`-listaan ja ankkuri `_ankkuri()`:iin.
 `--scene=hatut`: hupihatut (`hatut.gd`) pelaajan päässä rivissä. Kuvat `_etu`, `_taka` ja jokaisesta `_<id>_etu`, `_sivu`,
 `_taka`. Lisäksi osto (`_osta_hattu`), vaatekaapin valikko ja tallennus. Uusi hattu: rivi `Hatut.LISTA`:an ja rakentaja
 `add`- tai `lisa`-haaraan (lippispohjaiset `LIPPIS`); mitat lippiksen avaruudessa, kallon mitat `_ctx`:stä.

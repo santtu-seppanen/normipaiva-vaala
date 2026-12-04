@@ -672,6 +672,7 @@ const TALKERS := {
 	"kirppisaili": ["Kirppis-Aili", Color(0.6, 0.85, 0.55)],  # Kauppatorin kirppispöytä (#77)
 	"reiska": ["Reiska", Color(0.85, 0.75, 0.5)],  # Vaalan K-marketin pihalla (#77)
 	"partio": ["Konstaapeli", Color(0.55, 0.7, 1.0)],  # getaway-kuvauksen poliisipartio (#77)
+	"airut": ["Turnajaisten airut", Color(0.95, 0.8, 0.35)],  # Pappa-Tunturi-turnajaisten kentällä (#105, rikos/turnajaiset.gd)
 	"hannumatti": ["Hannu-Matti", Color(0.75, 0.8, 0.95)],  # Vaalan videokerhon nauhojen kopioija Zabukin ovella (#103, rikos/temput.gd)
 	"reiska_laituri": ["Reiska", Color(0.85, 0.75, 0.5)],  # Reiska kuvaamassa laiturihyppyä lavan venelaiturilla (#103)
 	"hakafani": ["Hakan kannattaja", Color(0.95, 0.4, 0.35)],  # Kajaanin Haka kotiottelussa Liikuntapuistossa lauantaina (#51, rikos/haka.gd)
@@ -1264,6 +1265,8 @@ func _outside_logic() -> void:
 	if _at_mokki():
 		if _kaisua_logic():
 			return
+		if rikos_osa("turnajaiset").tick_mokki():
+			return  # Neittävän turnajaiskentän airut (mökin kävelyalueella osien tick ei muuten pyöri)
 		_mopo_zone_logic()
 		_drone_logic()
 		_viina_logic()
@@ -12294,7 +12297,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "temput", "getaway"]  # temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
+const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "temput", "getaway", "turnajaiset"]  # temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -14126,6 +14129,17 @@ func _maybe_screenshot() -> void:
 			await rikos_osa("getaway").testi(scene.trim_prefix("getaway").trim_prefix("_"))
 			if not saved_ga.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_ga)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"turnajaiset", "turnajaiset_vaala", "turnajaiset_kajaani":
+			# Pappa-Tunturi-turnajaiset (#105, rikos/turnajaiset.gd testi): kenttä, airut, ottelun vaiheet kuvina, asennot,
+			# mitat, palkinnot ja tallennus. Oletus Neittävä; _vaala ja _kajaani omilla kentillään.
+			var saved_tj := FileAccess.get_file_as_bytes(SAVE_PATH)
+			await rikos_osa("turnajaiset").testi(scene.trim_prefix("turnajaiset").trim_prefix("_"))
+			if not saved_tj.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_tj)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
