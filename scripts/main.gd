@@ -14077,11 +14077,12 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"getaway", "getaway_vaala":
+		"getaway", "getaway_vaala", "getaway_ajo", "getaway_ajo_vaala":
 			# Getaway-video (#77, rikos/getaway.gd testi): Kajaanissa ostot, asennus, otto valeasussa ja ilman (poliisi);
-			# getaway_vaala: Reiska, asennus ja otto Vaalantiellä. Kuvat.
+			# getaway_vaala: Reiska, asennus ja otto Vaalantiellä. Kuvat. getaway_ajo(_vaala): koko otto oikealla ajolla
+			# (automaattiohjaus fysiikan läpi) ja video loppuun, tarkoitettu ajettavaksi `aja.sh --video`.
 			var saved_ga := FileAccess.get_file_as_bytes(SAVE_PATH)
-			await rikos_osa("getaway").testi("vaala" if scene == "getaway_vaala" else "")
+			await rikos_osa("getaway").testi(scene.trim_prefix("getaway").trim_prefix("_"))
 			if not saved_ga.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_ga)
 			else:

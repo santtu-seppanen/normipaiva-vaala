@@ -680,7 +680,7 @@ func _otto_valmis() -> void:
 
 const NAUHA_VALI := 0.05
 const NAUHA_MIN := 10
-const VIDEO_MAX := 24.0  # videon pituus enintään (s): pidempi ajo pikakelataan (enintään 4x)
+const VIDEO_MAX := 36.0  # videon pituus enintään (s): pidempi ajo pikakelataan (enintään 3x)
 const VIDEO_ALKU := 3.6  # nimiruutu ennen kuvaa
 ## Nimiruudun otsikon varjostin: kallistus (italic) ja kirjainten liukuväri vaaleankeltaisesta oranssinpunaiseen.
 const NIMI_SHADER := """
@@ -707,6 +707,8 @@ void fragment() {
 }
 """
 const VIDEO_FOV := 68.0
+const VIDEO_BIISIT := ["res://assets/music/kuulokkeet/02_90s_Racer_Techno.mp3", "res://assets/music/kuulokkeet/03_Acid_Action.mp3",
+	"res://assets/music/kuulokkeet/01_Robotertanz.mp3", "res://assets/music/kuulokkeet/07_Bitten_by_the_Rave_Spider.ogg"]
 const VHS_SHADER := """
 shader_type canvas_item;
 uniform sampler2D scr : hint_screen_texture, filter_linear_mipmap;
@@ -786,12 +788,17 @@ func _toisto_alku(video: Dictionary) -> void:
 	var hud: CanvasLayer = game._hud
 	_toisto = video
 	_toisto.merge(_nimiruutu(video.kaupunki))
-	_toisto.merge({"t": -VIDEO_ALKU, "kesto": kesto, "k": clampf(kesto / VIDEO_MAX, 1.0, 4.0), "i": 0, "cam": cam, "layer": layer,
+	_toisto.merge({"t": -VIDEO_ALKU, "kesto": kesto, "k": clampf(kesto / VIDEO_MAX, 1.0, 3.0), "i": 0, "cam": cam, "layer": layer,
 		"mat": mat, "osd": osd, "hud": hud.visible, "nopeus": 0.0, "cop_ohi": false})
 	hud.visible = false
 	game._hint.text = ""
 	game.cutscene.busy = true
 	Sfx.play("pickup", -6.0, 0.7)  # kasetti pesään
+	# Taustalle menevä biisi pelin biisikirjastosta (kuulokkeiden 90-luvun teknot), joka kerta arvottu.
+	var biisit: Array = VIDEO_BIISIT.filter(func(b: String) -> bool: return ResourceLoader.exists(b))
+	if not biisit.is_empty():
+		_toisto["biisi"] = biisit.pick_random()
+		Sfx.music_play(0.4, 0.0, _toisto.biisi)
 
 
 ## 90-luvun videon nimiruutu (sama tyyli kuin tools/video/nimiruutu.py): ilmakuva kaupungista hitaalla zoomauksella,
@@ -966,7 +973,7 @@ func _toisto_tick(dt: float) -> void:
 	if eng != null and is_instance_valid(eng) and t >= 0.0:
 		var k := clampf(v / 14.0, 0.0, 1.2)
 		(eng as AudioStreamPlayer).pitch_scale = lerpf(1.1, 2.6, k) * (1.0 + 0.12 * (float(_toisto.k) - 1.0))
-		(eng as AudioStreamPlayer).volume_db = -10.0
+		(eng as AudioStreamPlayer).volume_db = -16.0  # biisin alle
 	# Poliisi reagoi nauhalla samassa kohdassa kuin otossa.
 	var cop: Node3D = _toisto.cop
 	if not _toisto.cop_ohi and is_instance_valid(cop) and t >= 0.0:
@@ -999,6 +1006,8 @@ func _toisto_loppu(paikalla: bool) -> void:
 			mp.activate_camera()
 	game._hud.visible = d.hud
 	game.cutscene.busy = false
+	if d.has("biisi"):
+		Sfx.music_stop(1.5)
 	var partio: Node3D = d.partio
 	if is_instance_valid(partio):
 		game.get_tree().create_timer(6.0).timeout.connect(func() -> void:
@@ -1348,6 +1357,11 @@ func testi(arg: String) -> void:
 		tw += 1
 	_nollaa()
 	var money0: float = game.money
+	if arg.begins_with("ajo"):
+		await _testi_ajo(arg == "ajo_vaala")
+		game.money = money0
+		print("GETAWAY valmis, vikoja %d" % _vikoja)
+		return
 	if arg == "vaala":
 		await _testi_vaala()
 		game.money = money0
@@ -1500,6 +1514,156 @@ func testi(arg: String) -> void:
 		_vika("tallennus ei säilynyt")
 	game.money = money0
 	print("GETAWAY valmis, vikoja %d" % _vikoja)
+
+
+## Koko otto oikealla ajolla: mopoa ohjataan automaattiohjauksella (mopo.gd autopilot: kaasu ja ohjaus fysiikan läpi)
+## reittiä pitkin, sitten video katsotaan loppuun. Ajetaan `aja.sh --video scene getaway_ajo` (tai getaway_ajo_vaala):
+## tuloksena video siitä, miltä otto ja sen jälkeinen nauha näyttävät pelatessa.
+func _testi_ajo(vaala: bool) -> void:
+	game.money = 100.0
+	game.clock_min = 12.0 * 60.0
+	kamera = true
+	teline = true
+	valeasu = true
+	asennettu = true
+	var kaupunki := "vaala" if vaala else "kajaani"
+	var world: Node3D
+	var mp: Node3D
+	if vaala:
+		game.mokki.ensure_built()
+		game._start_mopo()
+		await _tf(20)
+		var mt: Node3D = game.mopo_trip
+		world = mt.vaala
+		mp = mt.mopo
+		var door: Dictionary = {}
+		for d in world.doors:
+			if d.id == "kmarket":
+				door = d
+		mt.siirra("vaala", (door.pos as Vector3) + (door.out as Vector3) * 9.0, 0.0)
+		await _tf(40)
+		if _v.is_empty():
+			_vika("Vaalan osaa ei rakennettu")
+			return
+		mt.siirra("vaala", world.to_global(_v.lahto), 0.0)
+	else:
+		game._ensure_kajaani()
+		game.kajaani.ensure_built()
+		game._enter_kajaani()
+		await _tf(40)
+		world = game.kajaani
+		mp = world.mopo
+		if _k.is_empty():
+			_vika("Kajaanin osaa ei rakennettu")
+			return
+		world._mopo_on()
+		mp.position = (_k.lahto as Vector3) + Vector3(0, 0.6, 0)
+	var reitti: Array = (_v if vaala else _k).reitti
+	var suunta: Vector3 = world.to_global(reitti[mini(4, reitti.size() - 1)]) - world.to_global(reitti[0])
+	# Mopo pidetään lähtöpaikalla, kunnes maan törmäyspinta on ladattu sen alle (Vaalassa pinta rakentuu siirron jälkeen
+	# usean ruudun aikana: ilman tätä mopo putosi maan läpi).
+	var lahto_g: Vector3 = world.to_global((reitti[0] as Vector3) + Vector3(0, 0.6, 0))
+	for n in 400:
+		mp.global_position = lahto_g
+		mp.global_rotation.y = B.yaw_to(suunta)
+		mp.set("velocity", Vector3.ZERO)
+		mp.set("speed", 0.0)
+		await game.get_tree().physics_frame
+		var q := PhysicsRayQueryParameters3D.create(lahto_g + Vector3(0, 1.0, 0), lahto_g - Vector3(0, 4.0, 0))
+		q.exclude = [mp.get_rid()]
+		if n > 30 and not mp.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			print("GETAWAY ajo: maa lähtöpaikan alla %d ruudun jälkeen" % n)
+			break
+	await _tf(20)
+	aloita(kaupunki)
+	if not kuvaamassa():
+		_vika("otto ei alkanut")
+		return
+	var pituus: float = _kuvaus.pituus
+	var i := 0
+	var ruutuja := 0
+	var jumi := 0.0
+	var jumi_p := Vector3.INF
+	while kuvaamassa() and ruutuja < 30000:
+		var dt: float = game.get_process_delta_time()
+		ruutuja += 1
+		if float(_kuvaus.t) < 0.0:
+			mp.set("autopilot", Vector2(0, 0))
+			await _tf(1)
+			continue
+		var p: Vector3 = world.to_local(mp.global_position)
+		# Lähin reittipiste eteenpäin ja kohde n. 6 + 0,45 v m edessä.
+		while i < reitti.size() - 1 and Vector2(p.x - reitti[i + 1].x, p.z - reitti[i + 1].z).length() < Vector2(p.x - reitti[i].x, p.z - reitti[i].z).length() + 0.5:
+			i += 1
+		var v: float = absf(float(mp.get("speed")))
+		var j := i
+		var acc := 0.0
+		while j < reitti.size() - 1 and acc < 6.0 + v * 0.45:
+			acc += (reitti[j] as Vector3).distance_to(reitti[j + 1])
+			j += 1
+		var j2 := j
+		var acc2 := acc
+		while j2 < reitti.size() - 1 and acc2 < 16.0 + v * 1.8:
+			acc2 += (reitti[j2] as Vector3).distance_to(reitti[j2 + 1])
+			j2 += 1
+		var fwd := -mp.global_basis.z
+		fwd.y = 0.0
+		var dir: Vector3 = world.to_global(reitti[j]) - mp.global_position
+		dir.y = 0.0
+		var err := atan2(fwd.cross(dir).y, fwd.dot(dir))
+		var kauas: Vector3 = world.to_global(reitti[j2]) - mp.global_position
+		kauas.y = 0.0
+		var mutka := absf(atan2(fwd.cross(kauas).y, fwd.dot(kauas)))
+		var vmax := clampf(16.5 - mutka * 16.0, 5.0, 16.5)
+		# Väistö: säteet eteen vasemmalle ja oikealle (pysäköidyt autot, liikenne, tolpat); lähempi osuma työntää pois.
+		var vaisto := 0.0
+		var tila := mp.get_world_3d().direct_space_state
+		var osumat := [99.0, 99.0, 99.0]
+		for si in 3:
+			var kulma: float = [0.38, 0.0, -0.38][si]
+			var sd := fwd.normalized().rotated(Vector3.UP, kulma)
+			var q := PhysicsRayQueryParameters3D.create(mp.global_position + Vector3(0, 0.7, 0), mp.global_position + Vector3(0, 0.7, 0) + sd * (5.0 + v * 0.5))
+			q.exclude = [mp.get_rid()]
+			var hit := tila.intersect_ray(q)
+			if not hit.is_empty():
+				osumat[si] = mp.global_position.distance_to(hit.position)
+		if osumat[0] < 90.0 or osumat[2] < 90.0 or osumat[1] < 90.0:
+			vaisto = clampf((osumat[0] - osumat[2]) * 0.25, -1.0, 1.0) if osumat[0] != osumat[2] else 0.6
+			if osumat[1] < 4.0:
+				vmax = minf(vmax, 4.0)
+		var kaasu := 1.0 if v < vmax else (-1.0 if v > vmax + 1.5 else 0.0)
+		mp.set("autopilot", Vector2(kaasu, clampf(err * 3.0 + vaisto, -1.0, 1.0)))
+		# Jumissa (ei edetä 2 m kahdessa sekunnissa): peruutus pois esteestä keula reittiin päin.
+		jumi += dt
+		if jumi >= 2.0:
+			if p.distance_to(jumi_p) < 2.0:
+				for n in 40:
+					mp.set("autopilot", Vector2(-1.0, -signf(err) if absf(err) > 0.15 else (1.0 if osumat[0] < osumat[2] else -1.0)))
+					await _tf(1)
+			jumi = 0.0
+			jumi_p = p
+		await _tf(1)
+	mp.set("autopilot", Vector2.INF)
+	print("GETAWAY ajo %s: reitti %d m, kasetti %s, nauhalla %d näytettä (%.0f s), katsomassa %s, viesti '%s'" % [kaupunki, int(pituus),
+		kasetit.has(kaupunki), _nauha.size(), float(_nauha[_nauha.size() - 1][0]) if not _nauha.is_empty() else 0.0, katsomassa(),
+		game._msg.text.left(70)])
+	if not kasetit.has(kaupunki):
+		_vika("otto ei valmistunut oikealla ajolla")
+		return
+	if not katsomassa():
+		_vika("video ei alkanut")
+		return
+	print("GETAWAY video: kesto %.1f s, nopeus %.2fx" % [float(_toisto.kesto), float(_toisto.k)])
+	ruutuja = 0
+	while katsomassa() and ruutuja < 6000:
+		await _tf(1)
+		ruutuja += 1
+	if katsomassa():
+		_vika("video ei loppunut")
+	var loppu := 0.0
+	while loppu < 5.0:  # viesti ja legenda näkyviin
+		loppu += game.get_process_delta_time()
+		await _tf(1)
 
 
 ## Vaala: Reiska (teline ja valeasu), kamera kuin Kajaanista ostettuna, asennus ja otto Vaalantiellä.
