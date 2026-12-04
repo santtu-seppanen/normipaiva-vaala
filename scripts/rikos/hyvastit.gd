@@ -209,6 +209,8 @@ func tick_kajaani(_e: bool) -> void:
 	var w: Node3D = k.walker
 	var wp: Vector3 = k.mopo.global_position if k.riding else w.global_position
 	var nakyy := on and (_v.root as Node3D).global_position.distance_to(wp) < NAKYY_R
+	if not nakyy and _loppu in ["juna", "kyydissa"]:
+		_keskeyta()  # pelaaja lähti kesken lopun
 	_nayta(nakyy)
 	if not nakyy:
 		return
@@ -227,6 +229,32 @@ func tick_kajaani(_e: bool) -> void:
 		game._talk_hint("hyvastit", jussi, true)
 
 
+## Joka ruudussa, myös Kajaanin ulkopuolella. Hyvästit on sanottu, mutta loppukohtaus jäi kesken (pelaaja nousi
+## junaan tai meni sisään, päivä vaihtui tai peli ladattiin): legenda annetaan silti kerran, eikä loppu jatku
+## seuraavana sunnuntaina.
+func tick(_e: bool) -> void:
+	if loppu_day < 0 or game.cutscene.busy or game.state in ["cutscene", "minigame"]:
+		return
+	var tanaan: bool = loppu_day == game.day
+	if not valmis and (not tanaan or _loppu == "" or game.state != "in_kajaani"):
+		_keskeyta()
+	elif _loppu != "" and not tanaan:
+		_loppu = ""
+
+
+func _keskeyta() -> void:
+	if not valmis:
+		_loppui()
+	_loppu = "ohi" if loppu_day == game.day else ""
+	_loppu_t = 99.0
+	if _v.is_empty() or not is_instance_valid(_v.root):
+		return
+	for n in [_v.tiina, _v.laukku, _v.reppu]:
+		(n as Node3D).visible = false
+	(_v.jussi as Node3D).clear_ik()
+	(_v.kupla as Label3D).text = ""
+
+
 ## Loppukohtaus: juna laiturille, Tiina kyytiin (piiloon, kun juna on pysähtynyt), Jussi vilkuttaa junan perään.
 func _tick_loppu(k: Node3D, dt: float) -> void:
 	_loppu_t += dt
@@ -236,10 +264,11 @@ func _tick_loppu(k: Node3D, dt: float) -> void:
 	match _loppu:
 		"juna":
 			# Tiina ja Jussi kääntyvät toisiinsa ja odottavat junaa.
-			tiina.rotation.y = lerp_angle(tiina.rotation.y, PI * 0.5, 0.05)
-			jussi.rotation.y = lerp_angle(jussi.rotation.y, -PI * 0.5, 0.05)
+			# Hahmon kasvot ovat -Z: Tiina (x < 0) katsoo +X:ään kulmalla -90°, Jussi (x > 0) -X:ään kulmalla +90°.
+			tiina.rotation.y = lerp_angle(tiina.rotation.y, -PI * 0.5, 0.05)
+			jussi.rotation.y = lerp_angle(jussi.rotation.y, PI * 0.5, 0.05)
 			var juna_ok: bool = k.train != null and k.train.at_station()
-			if (juna_ok and _loppu_t > 3.0) or _loppu_t > 40.0:
+			if (juna_ok and _loppu_t > 3.0) or _loppu_t > 70.0:  # takaraja selvästi junan lähestymisaikaa (n. 30 s) pidempi
 				_loppu = "kyydissa"
 				_loppu_t = 0.0
 				tiina.visible = false
@@ -607,8 +636,20 @@ func testi(_arg: String) -> void:
 	# Juna laiturille, Tiina kyytiin, Jussi vilkuttaa.
 	var t0 := Time.get_ticks_msec()
 	var kuva_juna := false
+	var kuva_kaanto := false
 	while _loppu != "ohi" and Time.get_ticks_msec() - t0 < 240000:
 		await _tf(1)
+		if _loppu == "juna" and not kuva_kaanto and _loppu_t > 2.5:
+			# Pari kääntyy toisiinsa: kummankin kasvot (-Z) osoittavat toista kohti (V-137).
+			kuva_kaanto = true
+			var ti: Node3D = _v.tiina
+			var ju: Node3D = _v.jussi
+			var dt_: float = (-ti.global_transform.basis.z).dot((ju.global_position - ti.global_position).normalized())
+			var dj: float = (-ju.global_transform.basis.z).dot((ti.global_position - ju.global_position).normalized())
+			print("HY kääntyminen: Tiina kohti Jussia %.2f, Jussi kohti Tiinaa %.2f" % [dt_, dj])
+			if dt_ < 0.8 or dj < 0.8:
+				_vika("Tiina ja Jussi eivät käänny toisiinsa")
+			await _lahikuva("_09b_toisiinsa", sw + fwd * 2.6 + Vector3(0, 1.5, 0), sw + Vector3(0, 1.2, 0), 40.0)
 		if _loppu == "kyydissa" and not kuva_juna and _vilkutus > 0.6:
 			kuva_juna = true
 			await _lahikuva("_10_vilkutus", sw + alo * 4.0 - fwd * 0.8 + Vector3(0, 1.6, 0), sw + Vector3(0, 1.4, 0) - fwd * 1.5, 50.0)
@@ -636,5 +677,20 @@ func testi(_arg: String) -> void:
 	load_from(cfg)
 	if not valmis or not tavattu:
 		_vika("tallennus ei säilynyt")
+	# Kesken jäänyt loppu (V-137): hyvästit sanottu, päivä vaihtuu ennen junaa -> legenda silti, ei haamua ensi sunnuntaina.
+	valmis = false
+	game.endings.counts.erase(LEGENDA)
+	game.day = 7
+	loppu_day = 7
+	_loppu = "juna"
+	game.day = 8
+	await _tf(3)
+	print("HY kesken jäänyt loppu: valmis %s, _loppu '%s', legenda %s" % [valmis, _loppu, game.endings.counts.get(LEGENDA, 0)])
+	if not valmis or _loppu != "" or int(game.endings.counts.get(LEGENDA, 0)) != 1:
+		_vika("kesken jäänyt loppu ei päättynyt päivän vaihtuessa")
+	game.day = 14
+	game.clock_min = 19.0 * 60.0
+	if paikalla():
+		_vika("pari palasi laiturille kesken jääneen lopun jälkeen")
 	game.day = 7
 	print("HY valmis, vikoja %d" % _vikoja)
