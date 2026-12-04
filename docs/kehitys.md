@@ -155,6 +155,12 @@ jälkeen), REC-vihje patsaalla, paikan yleiskuvat, kolme koetta näppäimillä k
 (onnistuu). Läpimenot (`Asento.solids`) kantaessa, hiipiessä, jalustalla, noston kahdessa kohdassa, tötsä päässä ja lopussa,
 ranteen rako tötsän kärkeen, toisto (tötsä ja konstaapeli näyttelijöinä), palkinto, Rambo-repliikki, tötsä patsaan päässä,
 leviämisen porras 4 (Kimmon repliikki, maine +1 kerran, mummojen repliikit) ja tallennus. Kuvat `_00_patsaalla` … `_31_jalkeen_patsas`.
+`--scene=temput_keulinta` (#110, `rikos/temppu_keulinta.gd testi`): mopon keulinta Vaalantiellä. Valinta mopopojilta,
+linjan suoruus, esteettömyys (säteet) ja ajopinnan korkeus, lähtövihje mopon selässä, mopon ja kuskin lähikuvat; neljä
+ottoa näppäimellä kuten pelaaja: ei kaasua (keula pysyy maassa), kaasu pohjassa (mopo selälleen, kuski putoaa, mopo
+kyljelleen), matala keula (matka loppuu) ja säädin (onnistuu). Takapyörän rako maahan joka ruudussa, kuskin läpimenot
+(`Asento.solids`) lähdössä, keulassa ja kaatuneena, Janin kameraote, toisto (mopo, kuski ja pyörät näyttelijöinä), palkinto,
+sarvihatun repliikki sekä oman mopon, lavastuksen ja liikenteen paluu. Kuvat `_01_linja_ylhaalta` … `_16_lopuksi`.
 `--scene=amikset` (`rikos/amikset.gd testi`, #104): Vaalan ammattikoulun piha (talot kartalla, ovi, kyltti, romu Horizon),
 amikset (läpimenotarkistus), korjaus botilla (keskeytys ensimmäisen vaiheen jälkeen ja jatko samasta kohdasta), maalaus
 (säde osuu koriin, tussiviivan kohdalla kuvan piste on punainen ja vieressä pohjamaali, lasi ei maalaudu, kumoa,
