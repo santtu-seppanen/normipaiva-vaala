@@ -229,10 +229,10 @@ func tick_kajaani(_e: bool) -> void:
 		game._talk_hint("hyvastit", jussi, true)
 
 
-## Joka ruudussa, myös Kajaanin ulkopuolella. Hyvästit on sanottu, mutta loppukohtaus jäi kesken (pelaaja nousi
+## Joka ruudussa, myös Kajaanin ulkopuolella (main.gd _process). Hyvästit on sanottu, mutta loppukohtaus jäi kesken (pelaaja nousi
 ## junaan tai meni sisään, päivä vaihtui tai peli ladattiin): legenda annetaan silti kerran, eikä loppu jatku
 ## seuraavana sunnuntaina.
-func tick(_e: bool) -> void:
+func vahti() -> void:
 	if loppu_day < 0 or game.cutscene.busy or game.state in ["cutscene", "minigame"]:
 		return
 	var tanaan: bool = loppu_day == game.day

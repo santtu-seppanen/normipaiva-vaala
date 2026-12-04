@@ -184,7 +184,7 @@ const SIDE := [
 		"idea": "Nurmikadulta kuuluu bassoa ja kitaraa, mutta ei rumpuja."},
 	{"id": "getaway", "title": "Getaway-video",
 		"text": "Hanki videokamera ja teline (Kajaanin Kauppatorin torikoju tai Vaalan Reiska), valeasu ja asenna kamera mopoon. Kuvaa getaway-video Kajaanissa ja Vaalassa niin, ettei poliisi tunnista.",
-		"known": "first:getaway_kimmo", "done": "first:getaway_kasetti_kajaani",
+		"known": "first:getaway_kimmo", "done": "first:getaway_kasetti_kajaani&first:getaway_kasetti_vaala",
 		"idea": "Kajaanin torilla on koju, jossa myydään käytettyjä videokameroita."},
 	{"id": "spray", "title": "Töhryt linnan muurissa",
 		"text": "Linnasaaren nurmella penkillä Hilma-mummo harmittelee: teinit spraymaalaavat linnan raunioita. Mene sanomaan niille, että lopettavat, ja kerro Hilmalle.",

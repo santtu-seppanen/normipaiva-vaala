@@ -1550,12 +1550,13 @@ static func skull_dims(c: Node3D) -> Dictionary:
 	for mi in sk.get_children():
 		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
 			body = mi
-	var key := "dims/" + str(body.mesh.get_rid())
+	var mb: Basis = (c.model.transform * sk.transform).basis
+	var s: float = mb.get_scale().y
+	# Mitat ovat hahmon mittakaavassa: sama verkko eri pituisella hahmolla on eri avain (V-140).
+	var key := "dims/%s/%.3f" % [body.mesh.get_rid(), s]
 	if _cap_cache.has(key):
 		return _cap_cache[key]
 	var rest := _head_rest_raw(c)
-	var mb: Basis = (c.model.transform * sk.transform).basis
-	var s: float = mb.get_scale().y
 	var pts: Array = []
 	var top := -INF
 	for v in (body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
@@ -1574,6 +1575,12 @@ static func skull_dims(c: Node3D) -> Dictionary:
 				zf = minf(zf, q.z)
 				zb = maxf(zb, q.z)
 				hw = maxf(hw, absf(q.x))
+		if zf > zb:
+			# Harva verkko: vyöllä ei pisteitä. Edellisen rivin mitat (tai tyypillinen kallo), ei INF/NaN.
+			var prev: Dictionary = (out.rows as Array).back() if not (out.rows as Array).is_empty() else {"front": -0.09 * s, "back": 0.09 * s, "half": 0.075 * s}
+			zf = prev.front
+			zb = prev.back
+			hw = prev.half
 		(out.rows as Array).append({"y": y0, "front": zf, "back": zb, "half": hw})
 	_cap_cache[key] = out
 	return out
@@ -2398,10 +2405,11 @@ static func _cap_brim(grid: Array, top_col := CAP_NAVY, piping := CAP_PIPING) ->
 static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin: Vector3, mb: Basis) -> void:
 	var inv := mb.inverse()
 	for mi in sk.get_children():
-		if not (mi is MeshInstance3D) or mi == body or mi.name in ["Eyes", "Eyebrows", "Nannit"]:
+		if not (mi is MeshInstance3D) or mi == body or mi.name in ["Eyes", "Eyebrows", "Nannit"] or not mi.visible:
 			continue
 		var src: Mesh = mi.mesh
 		var out := ArrayMesh.new()
+		var changed := false  # vain verkko, jonka pisteitä painettiin, rakennetaan uudelleen (ei vaatteita, ripsiä)
 		for si in src.get_surface_count():
 			var arr := src.surface_get_arrays(si)
 			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -2426,6 +2434,7 @@ static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin
 				if r > lim:
 					q = CAP_C + d / r * lim
 					verts[v] = origin + inv * (q + CAP_OFFSET)
+					changed = true
 					if c0.size() == verts.size() * 4:
 						c0[v * 4] = 0.0  # lippiksen alla tukka on jäykkä (ei painu, ei heilu)
 						c0[v * 4 + 3] = 0.0
@@ -2436,7 +2445,8 @@ static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin
 			var keep := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & keep)  # CUSTOM0 säilyy
 			out.surface_set_material(si, src.surface_get_material(si))
-		mi.mesh = out
+		if changed:
+			mi.mesh = out
 
 
 ## Harmaapään kumara selkä.

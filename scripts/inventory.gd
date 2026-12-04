@@ -839,12 +839,6 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 			_r(img, 7, 7, 8, 2, Color(0.55, 0.32, 0.18))
 			_r(img, 12, 9, 1, 2, Color(0.55, 0.32, 0.18))
 			_r(img, 14, 9, 1, 3, Color(0.55, 0.32, 0.18))
-		"kirja":  # tilikirja: punaruskeat kannet ja kellastuneet sivut
-			_r(img, 3, 2, 10, 12, Color(0.4, 0.13, 0.1))
-			_r(img, 4, 3, 8, 10, Color(0.92, 0.86, 0.68))
-			_r(img, 5, 5, 6, 1, Color(0.4, 0.35, 0.3))
-			_r(img, 5, 7, 5, 1, Color(0.4, 0.35, 0.3))
-			_r(img, 5, 9, 6, 1, Color(0.4, 0.35, 0.3))
 		"lipas":  # ruosteinen rahalipas
 			_r(img, 2, 5, 12, 8, Color(0.45, 0.3, 0.2))
 			_r(img, 2, 5, 12, 2, Color(0.55, 0.38, 0.25))

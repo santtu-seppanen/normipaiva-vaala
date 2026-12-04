@@ -1082,6 +1082,12 @@ func _process(delta: float) -> void:
 		_talk_watch()
 	_indoor_eat()
 	_juna_tick()
+	var gw: Object = rikos_osa("getaway")
+	if gw != null:
+		gw.vahti()
+	var hy: Object = rikos_osa("hyvastit")
+	if hy != null:
+		hy.vahti()
 	_bussi_tick()
 	_headphones_keys()
 	_phone_keys()
@@ -11429,7 +11435,7 @@ func _poliisi_logic() -> void:
 	var mp: CharacterBody3D = mopo_trip.mopo
 	var d := Vector2(mp.position.x - _roivainen.position.x, mp.position.z - _roivainen.position.z).length()
 	var kmh := absf(mp.speed) * 3.6
-	if _tutka_stage == "" and d < TUTKA_R and kmh > TUTKA_LIMIT + TUTKA_TOL and rikos_osa("getaway").peitossa():
+	if _tutka_stage == "" and d < TUTKA_R and kmh > TUTKA_LIMIT + TUTKA_TOL and rikos_osa("getaway").peitossa("vaala"):
 		# Getaway-kuvaus valeasussa (#77): Roivainen mittaa, mutta ei tunnista kuskia eikä ehdi perään.
 		_tutka_stage = "done"
 		_show_message("TUTKA! Roivainen mittasi %d km/h, mutta pilottilaseissa ja viiksissä kuski on tuntematon. Hän jää raapimaan päätään." % int(kmh), 4.0)
