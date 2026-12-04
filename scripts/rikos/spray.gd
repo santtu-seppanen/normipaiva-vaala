@@ -343,7 +343,7 @@ func tick_kajaani(e: bool) -> void:
 	_hilma.visible = hilma_paikalla() or _kahvit_kaynnissa
 	if hilma_torkkuu() and not _kahvit_kaynnissa:
 		_hkupla.text = "Zzz..." if fmod(_t, 4.0) < 3.0 else ""
-	elif _hkupla.text != "" and fmod(_t, 7.0) < dt:
+	elif _hkupla.text != "" and fmod(_t, 7.0) < dt and not _kahvit_kaynnissa:  # välianimaation repliikki pysyy
 		_hkupla.text = ""
 	if _peli != null or _kahvit_kaynnissa:
 		return
@@ -411,6 +411,8 @@ func options(who: String, o: Array) -> void:
 				o.append(game._opt("sp_kerro", "Ne lopetti", ratkaisu != "kokeilu", "Hilma näki, että sinä maalasit itse", true))
 			o.append(game._opt("sp_linna", "Kertokaa linnasta"))
 		"teinit":
+			if ratkaisu != "":
+				return  # asia on jo ratkaistu: toista ratkaisua (ja Hilman palkintoa kokeilun jälkeen) ei voi valita
 			o.append(game._opt("sp_asia", "Tää on 1600-luvun linna. Lopettakaa.", true, "", true))
 			o.append(game._opt("sp_poliisi", "Poliisi tulee!"))
 			if tehtava:
@@ -421,6 +423,8 @@ func options(who: String, o: Array) -> void:
 func choose(id: String) -> bool:
 	if not id.begins_with("sp_"):
 		return false
+	if id in ["sp_asia", "sp_poliisi", "sp_mummo", "sp_kokeilu"] and ratkaisu != "":
+		return true
 	match id:
 		"sp_tehtava":
 			tehtava = true

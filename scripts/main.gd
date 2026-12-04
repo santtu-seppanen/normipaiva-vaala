@@ -610,6 +610,7 @@ var _talk_who := ""
 var _talk_node: Node3D
 var _talk_kind := ""  # tila avattaessa (ulkona "ulko"); tilan vaihtuessa keskustelu katkeaa
 var _talk_end_frame := -1  # sulkemisruudulla E ei saa avata uutta keskustelua tai muuta toimintoa
+var _eat_varattu := -9  # ruutu, jolla paikka käytti syömisnäppäintä omaan toimintoonsa (rikos/haka.gd: kojun kahvi)
 ## Puhuttavat hahmot: nimi keskusteluikkunassa ja puhevihjeessä sekä nimen väri.
 const TALKERS := {
 	"arto": ["Arto", Color(0.55, 0.85, 0.45)],
@@ -2436,7 +2437,7 @@ func _active_walker() -> CharacterBody3D:
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
 func _indoor_eat() -> void:
 	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"] or _item_menu.is_open() \
-			or _talk_box.is_open() or CamCtl.typing:
+			or _talk_box.is_open() or CamCtl.typing or Engine.get_process_frames() - _eat_varattu <= 1:
 		return
 	if Input.is_action_just_pressed("eat") and _active_walker().controls_enabled:
 		_open_eat_menu()

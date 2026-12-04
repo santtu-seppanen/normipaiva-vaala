@@ -118,7 +118,7 @@ func _ready() -> void:
 	add_child(_spray)
 	_ht = _rng.randf_range(5.0, 8.0)
 	_build_hud()
-	_say_line("Liidulla luonnos valmiina. Hilma kuorsaa penkillä. Nyt tai ei koskaan.", 3.5)
+	_say_line("Liidulla luonnos valmiina. %s Nyt tai ei koskaan." % ("Hilma kuorsaa penkillä." if hilma_on else "Penkki on tyhjä."), 3.5)
 	_update_me()
 
 
