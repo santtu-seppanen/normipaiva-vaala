@@ -244,17 +244,7 @@ func _dress(g: Node3D, look: Dictionary) -> void:
 	if look.has("perm"):
 		Looks.add_perm(g, look.perm, k, look.has("hat"))
 	if look.has("hat"):
-		var hat := Node3D.new()
-		var col: Color = look.hat
-		# Huopahattu: matala pyöreä kupu, kapea alaspäin taipuva lieri ja nauha rusetteineen.
-		B.mesh(hat, B.cyl(0.098, 0.122, 0.016, 28), Vector3(0, -0.006, 0), col.darkened(0.15))
-		B.mesh(hat, B.cyl(0.09, 0.1, 0.055, 24), Vector3(0, 0.026, 0), col)
-		B.mesh(hat, B.sphere(0.09, 18), Vector3(0, 0.052, 0), col.lightened(0.04)).scale = Vector3(1.0, 0.45, 1.0)
-		B.mesh(hat, B.cyl(0.101, 0.102, 0.02, 24), Vector3(0, 0.012, 0), Color(0.14, 0.1, 0.1))
-		B.mesh(hat, B.sphere(0.022, 8), Vector3(0.085, 0.014, 0.04), Color(0.14, 0.1, 0.1)).scale = Vector3(0.5, 0.8, 1.2)
-		hat.scale = Vector3.ONE * k * 1.05
-		hat.rotation.x = deg_to_rad(-6)
-		g.attach("Head", hat, Vector3(0, 0.15, -0.005) * k)
+		Looks.add_felt_hat(g, look.hat, k)
 	if look.has("skirt"):
 		var sk := Node3D.new()
 		var col: Color = look.skirt

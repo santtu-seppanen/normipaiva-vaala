@@ -26,6 +26,7 @@ const Elastic := preload("res://scripts/elastic.gd")
 const Shoes := preload("res://scripts/shoes.gd")
 const Anatomia := preload("res://scripts/anatomia.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
+const ClothFit := preload("res://scripts/cloth_fit.gd")
 const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
 const PRESS_MAX := 6  # kontaktilaatikoita enintään (varjostimen press_xf0..5)
@@ -245,6 +246,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 	var pants_kind := String(look.get("mpfb_pants", "brief" if bikini else "short" if look.has("shorts_y") else "long"))
 	var hair_name: String = Mpfb.HAIR.get(String(look.get("hair", "Hair_SimpleParted")), "")
 	var shoe_n: int = Mpfb.SHOE.get(shoe_type, 5)
+	var fit_shirt_mi: MeshInstance3D = null
+	var fit_pants_mi: MeshInstance3D = null
 	for nm: String in parts:
 		var mi: MeshInstance3D = parts[nm]
 		var show := true
@@ -261,10 +264,14 @@ func _setup_mpfb(look: Dictionary) -> void:
 			show = nm == "Shirt_" + shirt_kind and shirt_kind != "none"
 			if show:
 				_mpfb_cloth(mi, look.get("shirt", Color(0.5, 0.5, 0.5)), look)
+				if shirt_kind != "tube":
+					fit_shirt_mi = mi
 		elif nm.begins_with("Pants_"):
 			show = nm == "Pants_" + pants_kind and pants_kind != "none"
 			if show:
 				_mpfb_cloth(mi, (look.tracksuit.b if look.has("tracksuit") else look.get("pants", Color(0.2, 0.25, 0.4))), look)
+				if pants_kind != "brief":
+					fit_pants_mi = mi
 		elif nm == "Body":
 			body_mi = mi
 			_mpfb_tint(mi, skin, -1.0)
@@ -276,6 +283,18 @@ func _setup_mpfb(look: Dictionary) -> void:
 			_mpfb_tint(mi, Color.WHITE, 0.25)
 		mi.visible = show
 	body_mi.set_meta("body", true)
+	# Paidan helma (cloth_fit.gd): roikkuu housujen päällä. look.tuck = paita housuissa: vain silloin housut vedetään
+	# paidan helman päälle.
+	# Takki ei mene housuihin: verkkatakki, haalari, avoliivi ja takin helma ohittavat avaimen.
+	var tuck: bool = look.get("tuck", false) and fit_shirt_mi != null and fit_pants_mi != null
+	for jk in ["tracksuit", "ski_suit", "vest_open", "coat_hem"]:
+		if look.has(jk):
+			tuck = false
+	if tuck:
+		ClothFit.pants_over(fit_pants_mi, skeleton, fit_shirt_mi)
+		ClothFit.shirt_tucked(fit_shirt_mi, fit_pants_mi)
+	elif fit_shirt_mi != null:
+		ClothFit.shirt(fit_shirt_mi, skeleton, float(look.get("fit_shirt", 1.0)), fit_pants_mi)
 	var q: int = Settings.get_v("quality")
 	if q <= 1:
 		for gi in model.find_children("*", "GeometryInstance3D", true, false):

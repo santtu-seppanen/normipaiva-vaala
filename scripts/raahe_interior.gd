@@ -42,6 +42,17 @@ const RUUKKI_LINES := ["Yövuoro takana, nyt mennää!", "Paperikoneella oli taa
 	"Kolmivuorossa ei tiiä mikä päivä on. Kalenterista katotaan.", "Kippis! Seuraavan vuoron puolesta.",
 	"Tehtaan piippu savuaa, Kajaanissa kaikki hyvin.", "Tero vääntää kättä joka perjantai. Ei sitä kukaan oo voittanu... melkein.",
 	"Ko tehtaalta pääsee, niin tänne. Ko täältä pääsee, niin tehtaalle.", "Vaalasta vai? No, istu vaan, naapuri."]
+## Paperitehtaan omistaja (#53): Kajaani Oy liitettiin 1989 Yhtyneisiin Paperitehtaisiin, ja YP ja Kymmene yhdistyivät
+## UPM-Kymmeneksi 1.5.1996. Pelissä ei ole vuotta, joten main.gd vaihtaa nimen pelipäivän mukaan (set_upm).
+const RUUKKI_KAJAANI := ["Kajaani Oy:n paperia menee joka maailmankolkkaan. Sanomalehtiä ja kaikkia.",
+	"Kuulemma YP ja Kymmene yhistyy. Mitähän meistä sitten tullee?", "Konttorilla puhutaan fuusiosta. Me vaan ajetaan konetta.",
+	"Jos ne yhistää firmat, niin kyllä ne sitten jostain säästää. Ja arvaa mistä.",
+	"Isä oli Kajaani Oy:llä neljäkymmentä vuotta. Mää aion kanssa."]
+const RUUKKI_UPM := ["Nyt me ollaan UPM-Kymmeneä. Kuka sen nimen keksi?",
+	"Portilla vaihettiin kyltti. Kajaani Oy lähti ja Kymmene tuli. Sama kone, sama melu.",
+	"Uuet haalarit luvattiin, uudella logolla. Vanhoissa lukee vielä Kajaani Oy.",
+	"Fuusion jälkeen aina mietitään, ketä vähennetään. Mää ajan vaan konetta ja oon hiljaa.",
+	"Helsingissä päätetään, Kajaanissa tehään. Niin se on aina menny."]
 const KAPTEENI_LINES := ["Kajaanijoella kulki ennen tervaveneitä, ja niitä oli jonoksi asti. Tervaa riitti ko roskaa.",
 	"Ko mää olin nuori, lähettiin veneellä Oulun satamaan asti.", "Linnan rauniot seisoo joen saaressa ja kattoo virtaan. Ne tietää, mistä tää kaupunki tullee.",
 	"Tää kellari oli ennen Kajuutta. Siellä laulettiin merimiesvalssia, ei mitään iskelmää.",
@@ -68,6 +79,8 @@ var _cellar_bartender: Node3D
 var _tero: Node3D
 var _kapteeni: Node3D
 var _ruukki: Array[Node3D] = []
+var upm := false  # tehtaan nimi UPM-Kymmene (true) vai Kajaani Oy (false); set_upm
+var _viiri: Node3D  # yhtiön viiri seinällä paperitehtaan porukan pöydän yllä
 var _quizmaster: Node3D
 var _kellari: Array[Node3D] = []
 var _singer: Node3D
@@ -124,6 +137,27 @@ func bartender_say(text: String) -> void:
 	say(_cellar_bartender if in_cellar() else _bartender, text)
 
 
+## Paperitehtaan porukan repliikki: yleiset ja tehtaan nimen mukaiset (puolet kummastakin).
+func ruukki_line() -> String:
+	if randf() < 0.5:
+		return RUUKKI_LINES.pick_random()
+	return (RUUKKI_UPM if upm else RUUKKI_KAJAANI).pick_random()
+
+
+## Tehtaan nimi viiriin: Kajaani Oy (tummansininen) tai UPM-Kymmene (vihreä). Värit ovat arvioita (V-124).
+func set_upm(on: bool) -> void:
+	if on == upm and _viiri != null:
+		return
+	upm = on
+	if _viiri != null:
+		_viiri.queue_free()
+	var bg := Color(0.1, 0.4, 0.22) if upm else Color(0.08, 0.16, 0.42)
+	var nimi := "UPM-KYMMENE\nKajaanin paperitehdas" if upm else "KAJAANI OY\nKajaanin paperitehdas"
+	_viiri = B.sign_plate(self, nimi, bg, Color(0.97, 0.97, 0.93), 0.24, 30, Color(0.92, 0.9, 0.82), "Helvetica Neue")
+	_viiri.position = Vector3(HALF.x - 0.1, 1.95, 0.7)
+	_viiri.rotation.y = -PI / 2.0  # etupuoli -X: huoneeseen päin
+
+
 func tero_say(text: String) -> void:
 	say(_tero, text)
 
@@ -175,7 +209,7 @@ func _process(delta: float) -> void:
 		else:
 			match randi() % 3:
 				0:
-					say(_ruukki.pick_random(), RUUKKI_LINES.pick_random())
+					say(_ruukki.pick_random(), ruukki_line())
 				1:
 					say(_kapteeni, KAPTEENI_LINES.pick_random(), 4.5)
 				_:
@@ -199,7 +233,7 @@ func _process(delta: float) -> void:
 		"ovi":
 			exited.emit()
 		"ruukki":
-			say(_ruukki.pick_random(), RUUKKI_LINES.pick_random())
+			say(_ruukki.pick_random(), ruukki_line())
 		"kapteeni":
 			if kapteeni_vihje:
 				acted.emit("kapteeni")
@@ -543,10 +577,11 @@ func _add_bubble(c: Node3D) -> void:
 func _captain_cap(c: Node3D) -> void:
 	var cap := Node3D.new()
 	B.mesh(cap, B.cyl(0.115, 0.1, 0.08, 16), Vector3(0, 0.0, 0), Color(0.06, 0.08, 0.18))
-	B.mesh(cap, B.cyl(0.13, 0.115, 0.04, 16), Vector3(0, 0.06, -0.01), Color(0.95, 0.95, 0.93))
-	B.mesh(cap, B.boxm(Vector3(0.18, 0.015, 0.08)), Vector3(0, -0.03, 0.12), Color(0.04, 0.04, 0.04), Vector3(-15, 0, 0))
-	B.mesh(cap, B.sphere(0.02, 6), Vector3(0, 0.01, 0.11), Color(0.95, 0.75, 0.25))
-	c.attach("Head", cap, Vector3(0, 0.15, 0.0))
+	# Kasvot ovat pääluun -Z-puolella (parta looks.gd z -0,088): lippa ja merkki eteen.
+	B.mesh(cap, B.cyl(0.13, 0.115, 0.04, 16), Vector3(0, 0.06, 0.01), Color(0.95, 0.95, 0.93))
+	B.mesh(cap, B.boxm(Vector3(0.18, 0.015, 0.08)), Vector3(0, -0.03, -0.12), Color(0.04, 0.04, 0.04), Vector3(15, 0, 0))
+	B.mesh(cap, B.sphere(0.02, 6), Vector3(0, 0.01, -0.11), Color(0.95, 0.75, 0.25))
+	Looks.attach_head(c, cap, Vector3(0, 0.15, 0.0))
 
 
 func _build_people() -> void:
@@ -563,6 +598,7 @@ func _build_people() -> void:
 	_ruukki.append(_seat(w1, Vector3(4.4, 0, 0.6), Vector3(1, 0, 0)))
 	_ruukki.append(_seat(w2, Vector3(6.0, 0, 0.6), Vector3(-1, 0, 0)))
 	_ruukki.append(_tero)
+	set_upm(false)
 	# Vanha kapteeni ikkunapöydässä Kirkkokadun puolella: merikapteenin takki ja lakki, valkoinen parta.
 	_kapteeni = _seat({"shirt": Color(0.06, 0.08, 0.2), "pants": Color(0.06, 0.08, 0.2), "shoes": Color(0.05, 0.05, 0.05),
 		"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.92, 0.92, 0.9), "beard": true, "height": 1.74,
