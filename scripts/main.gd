@@ -384,6 +384,12 @@ const OPEN_HOURS := {
 	"matkahuolto": Vector2(7 * 60, 19 * 60),  # Matkahuollon tiski odotushallissa
 	"manta": Vector2(9 * 60, 3 * 60),  # Mantan Grillin piste linja-autoasemalla (yöllä bussien ja baarien väki)
 	"kauppa30": Vector2(9 * 60, 21 * 60),  # Kauppakatu 30:n ruokakauppa Raatihuoneentorin laidalla (pilluralli, #16)
+	# Kajaani 1999 (KAJ_TISKIT): aukioloajat ovat arvioita, lähteitä ei löytynyt.
+	"domino": Vector2(12 * 60, 2 * 60),        # Domino, Kauppakatu 30:n kellari
+	"marilyn": Vector2(18 * 60, 3 * 60),       # Marilyn, Kauppakatu 21:n yläkerta (ilta- ja yöpaikka)
+	"kympin_paikka": Vector2(10 * 60, 2 * 60), # Kympin paikka, Hoikankadun eteläpää (kaupungin laita)
+	"titty_twister": Vector2(18 * 60, 2 * 60), # Titty Twister, Hoikankatu (yrityshakemisto: ma–su 18–02)
+	"kmarket_kaj": Vector2(8 * 60, 21 * 60),   # K-market, Kauppakatu 10
 	"kirjasto": Vector2(10 * 60, 20 * 60),  # Kajaanin pääkirjasto 10–20 (arvio: 90-luvun aukioloaikoja ei löytynyt)
 	"kino": Vector2(18 * 60, 23 * 60),  # Kino Kalevala, elokuvakerhon ilta (arvio: esitysiltojen ajat eivät selvinneet)
 	"kino_sisu": Vector2(18 * 60, 23 * 60),
@@ -393,7 +399,8 @@ const OPEN_HOURS := {
 const OPEN_NAMES := {"kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "raahe": "Kapteenin Kulma", "lava": "Lavatanssit", "apteekki": "Apteekki", "urheilutalo": "Urheilutalon disko",
 	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa",
 	"kirjasto": "Pääkirjasto", "kino": "Kino Kalevala", "kino_sisu": "Kino Sisu", "taidemuseo": "Taidemuseo",
-	"bandikamppa": "Nurmikadun nuorisotila"}
+	"bandikamppa": "Nurmikadun nuorisotila",
+	"domino": "Domino", "marilyn": "Marilyn", "kympin_paikka": "Kympin paikka", "titty_twister": "Titty Twister", "kmarket_kaj": "K-market"}
 const CLOSE_GRACE := 15.0
 var _closing_at := -1.0  # sulkemisvaroituksen kellonaika (sisällä), -1 = ei varoitettu
 var _closing_nag := 0.0
@@ -618,6 +625,11 @@ const TALKERS := {
 	"siitari_sinikka": ["Sinikka", Color(1.0, 0.55, 0.75)],
 	"zabuki": ["Zabuki", Color(1.0, 0.78, 0.1)],
 	"manta": ["Mantan Grilli", Color(1.0, 0.45, 0.3)],
+	"domino": ["Dominon baarimikko", Color(0.98, 0.85, 0.35)],
+	"marilyn": ["Marilynin tarjoilija", Color(1.0, 0.5, 0.8)],
+	"kympin_paikka": ["Kympin paikan tiski", Color(0.95, 0.7, 0.35)],
+	"titty_twister": ["Titty Twisterin baarimikko", Color(1.0, 0.3, 0.45)],
+	"kmarket_kaj": ["K-marketin kassa", Color(1.0, 0.6, 0.2)],
 	"matkahuolto": ["Matkahuollon virkailija", Color(0.5, 0.68, 1.0)],
 	"linja_kioski": ["Kioskin myyjä", Color(1.0, 0.6, 0.55)],
 	"apteekki": ["Farmaseutti", Color(0.2, 0.7, 0.45)],
@@ -680,6 +692,11 @@ const TALK_HELLO := {
 	"suntio": ["Kirkko on auki. Jalat pyyhitään.", "Päivää. Kaikki esineet on luetteloitu, ei puutu mitään.", "Hiljaa tässä talossa."],
 	"kolmio_vaala": ["Tero: Terve. Valtio vei taas jotain, en tiiä vielä mitä.", "Timo: Moro! Kuuntele tätä tyhjäkäyntiä."],
 	"zabuki": ["No mitä laitetaan?", "Seuraava! Olutta vai burgeria?", "Tiski on auki, grilli kuuma."],
+	"domino": ["No? Tuoppi vai kaks?", "Lattia on märkä, älä liukastu. Mitä sulle?", "Kellarissa ei kysellä. Mitä otat?"],
+	"marilyn": ["Iltaa. Pöytiin on tilaa ikkunan puolella.", "Mitä saisi olla? Musiikki alkaa yhdeksältä.", "Tervetuloa Marilyniin."],
+	"kympin_paikka": ["Kymppi tuoppi, niinku nimi sanoo. Montako?", "Täällä ei oo hinnat nousseet.", "Joo, kymppi. Seuraava."],
+	"titty_twister": ["Tervetuloa Lehtikankaalle. Mitä juodaan?", "Lava on vapaa amatööreille. Ensin jotain rohkaisuksi?", "Tiskiltä juomat, lavalta show."],
+	"kmarket_kaj": ["Päivää. Löytykö kaikki?", "Seuraava, olkaa hyvä.", "Kassakuitti mukaan?"],
 	"manta": ["Mitä laitetaan? Makkaraperunat on valmiina.", "Seuraava! Bussiin ehtii vielä syödä.", "Luukku on auki, grilli kuuma."],
 	"matkahuolto": ["Päivää. Mihin matka?", "Seuraava, olkaa hyvä. Lippu vai aikataulu?", "Matkahuolto, päivää."],
 	"linja_kioski": ["Kahvia? Keitin juuri.", "Mitä saisi olla?", "Iltalehti tuli just."],
@@ -1040,7 +1057,7 @@ func _loading_hide() -> void:
 
 
 func _process(delta: float) -> void:
-	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi"]
+	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
 	_urheilutalo_yard_tick()
 	var at_mokki := _at_mokki()
 	_clock_fast_keys()
@@ -1090,6 +1107,17 @@ func _process(delta: float) -> void:
 		"in_valjus":
 			if not _item_menu.is_open() and valjus_int != null:
 				_hint.text = valjus_int.hint
+		"in_kbaari":
+			if not _item_menu.is_open():
+				_hint.text = kbaari_int.hint
+				_bar_prompt(kbaari_int, {"tiski": kbaari_int.kind})
+			tilat.add("humala", -0.002 * delta)
+			tilat.add("stressi", -0.002 * delta)
+			if not kbaari_int.busy:
+				_closing_logic(kbaari_int.kind, "Baarimikko: \"Valomerkki! Juomat loppuun, ja sitten ulos.\"",
+					func() -> void:
+						_show_message("Valot syttyi, ja baarimikko saattoi ulos kadulle.", 3.0)
+						_on_kbaari_exited())
 		"in_kino":
 			if not _item_menu.is_open() and kino_int != null:
 				_hint.text = kino_int.hint
@@ -2386,6 +2414,8 @@ func _active_walker() -> CharacterBody3D:
 			return kajaani.walker
 		"in_linja":
 			return linja_int.walker
+		"in_kbaari":
+			return kbaari_int.walker
 		"in_valjus":
 			return valjus_int.walker
 		"in_kirjasto":
@@ -2405,7 +2435,7 @@ func _active_walker() -> CharacterBody3D:
 
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
 func _indoor_eat() -> void:
-	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi"] or _item_menu.is_open() \
+	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_raahe", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"] or _item_menu.is_open() \
 			or _talk_box.is_open() or CamCtl.typing:
 		return
 	if Input.is_action_just_pressed("eat") and _active_walker().controls_enabled:
@@ -2490,7 +2520,7 @@ func _own_drink_in_bar() -> void:
 ## toimia hyllyllä. Suljettaessa vielä saman ruudun yli (_enter_frame).
 func _interior_busy(on: bool) -> void:
 	var it: Node = {"in_mokki": mokki_int, "in_shop": interior,
-		"in_raahe": raahe_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int, "in_kirjasto": kirjasto_int, "in_kino": kino_int, "in_sisu": sisu_int, "in_museo": museo_int, "in_bandi": bandi_int}.get(state)
+		"in_raahe": raahe_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int, "in_kirjasto": kirjasto_int, "in_kino": kino_int, "in_sisu": sisu_int, "in_museo": museo_int, "in_bandi": bandi_int, "in_kbaari": kbaari_int}.get(state)
 	if it == null:
 		return
 	it.busy = on
@@ -3486,6 +3516,17 @@ func _on_kajaani_acted(kind: String) -> void:
 				_show_message(closed_text("manta"), 3.0)
 				return
 			_talk_open("manta", null)
+		"domino", "marilyn", "kympin_paikka", "titty_twister", "kmarket_kaj":
+			if not is_open(kind):
+				_show_message(closed_text(kind), 3.0)
+				return
+			if kind == "kmarket_kaj":
+				tilat.first("kajaani_" + kind, 0.2)
+				_talk_open(kind, null)
+			else:
+				_enter_kbaari(kind)
+		"kaj_otto":
+			_atm_use()
 		"linna":
 			tilat.first("kajaanin_linna", 0.3)
 			_show_message("Kajaanin linna. Sanotaan, että linnaa rakennettiin 1604 alkaen ja se räjäytettiin 1716. Messenius istui täällä vankina ja kirjoitti historiaa. Silta kulkee raunioiden yli.", 6.0)
@@ -4199,6 +4240,9 @@ func _kajaani_morning(intro: String, msg: String) -> void:
 func _pass_out_kajaani(drunk: bool) -> void:
 	var where := ""
 	match state:
+		"in_kbaari":
+			kbaari_int.leave()
+			where = "Sammuit baarin nurkkapöytään. Baarimikko soitti Valjuksen yöportieerin, joka kantoi sut huoneeseen 214."
 		"in_linja":
 			linja_int.leave()
 			where = "Sammuit linja-autoaseman penkille. Vartija herätti ja soitti Valjuksen yöportieerin, joka kantoi sut huoneeseen 214."
@@ -4401,6 +4445,41 @@ const BUSSIT_MUUT := [["Kuhmo", 5, [430.0, 735.0, 1020.0]], ["Sotkamo", 3, [380.
 	["Suomussalmi", 7, [470.0, 900.0]], ["Nurmes", 7, [600.0, 1110.0]], ["Paltamo", 3, [450.0, 770.0, 1000.0]],
 	["Iisalmi", 5, [415.0, 820.0, 1140.0]]]
 ## Mantan Grilli (linja-autoaseman piste): [nimi, hinta, nälkä, moraali, stressi].
+## Kajaanin tiskit 1999 (kajaani.gd KAJ_PAIKAT): id -> menu {tuote: [nimi, hinta, humala, stressi, moraali, nälkä]} ja
+## tiskin repliikit. Hinnat ovat pelin arvioita. Kympin paikan nimi tulee 10 markan tuopista (Suomi24 2004), joten tuoppi
+## on 10 mk eli noin 1,70 €. Dominossa oli halpaa (Suomi24 2025).
+const KAJ_TISKIT := {
+	"domino": {"menu": {
+		"tuoppi": ["Tuoppi hanasta 0,5 l", 4.5, 0.14, 0.1, 0.04, 0.0],
+		"lonkero": ["Lonkero", 5.0, 0.14, 0.1, 0.04, 0.0],
+		"kossu": ["Kossupaukku 4 cl", 4.0, 0.12, 0.08, 0.02, 0.0]},
+		"lines": ["Pöydän alla rasahtaa lasinsiru.", "Joku huutaa jukeboksille: \"Laita se Eppu!\"", "Baarimikko pyyhkii tiskiä rätillä, joka on nähnyt parempia päiviä.",
+			"Kellarin katossa kulkee putki, jota kaikki varoo."]},
+	"marilyn": {"menu": {
+		"tuoppi": ["Tuoppi Karhua 0,5 l", 7.2, 0.14, 0.1, 0.05, 0.0],
+		"drinkki": ["Marilyn-drinkki (vodkaa ja karpaloa)", 8.5, 0.15, 0.12, 0.06, 0.0],
+		"kahvi": ["Kahvi ja konjakki", 7.9, 0.1, 0.1, 0.05, 0.0]},
+		"lines": ["Tanssilattialla soi Popeda.", "Ikkunapöydästä näkyy Raatihuoneentori ja taksijono.", "Tarjoilija: \"Narikka on oven vieressä.\"",
+			"Seinällä on kehystetty kuva Marilyn Monroesta."]},
+	"kympin_paikka": {"menu": {
+		"kymppi": ["Kympin tuoppi 0,5 l (10 mk)", 1.7, 0.14, 0.08, 0.03, 0.0],
+		"kaks": ["Kaks kympin tuoppia", 3.4, 0.28, 0.14, 0.04, 0.0],
+		"makkara": ["Lämmin makkara ja sinappi", 2.0, 0.0, 0.02, 0.02, 0.35]},
+		"lines": ["Pöydässä istuu sama porukka kuin eilen.", "Tiskillä lasketaan markkoja.", "Joku kertoo, että keskustaan on liian pitkä matka.",
+			"Ikkunasta näkyy Hoikankatu."]},
+	"titty_twister": {"menu": {
+		"tuoppi": ["Tuoppi 0,4 l", 6.5, 0.12, 0.1, 0.04, 0.0],
+		"kuohari": ["Kuohuviinipullo (talon hinta)", 25.0, 0.3, 0.15, 0.08, 0.0],
+		"kossu": ["Kossu-vissy", 6.0, 0.12, 0.08, 0.03, 0.0]},
+		"lines": ["Lavalla tanko kiiltää punaisessa valossa.", "Portsari nyökkää ovelta.", "Baarimikko: \"Amatööri-illassa paras saa juomarahat.\"",
+			"Joku huutaa lavalle: \"Pyöri!\""]},
+}
+const KMARKET_KAJ := {
+	"kuutonen": ["Kuutonen keskiolutta", BEER_PRICE],
+	"makkara": ["Grillimakkara", 3.2],
+	"pulla": ["Korvapuusti", 1.2],
+	"piirakka": ["Lihapiirakka", 2.2],
+}
 const MANTA_MENU := {
 	"makkaraperunat": ["Makkaraperunat", 5.6, 0.6, 0.05, 0.05],
 	"piirakka": ["Lihapiirakka kahdella nakilla", 3.9, 0.45, 0.05, 0.03],
@@ -4496,6 +4575,151 @@ func _on_linja_acted(kind: String) -> void:
 		"taulu":
 			var dep := _bussi_seuraava("vaala", clock_min)
 			_show_message("Seuraava linja-auto Vaalan kautta Ouluun lähtee klo %s laiturilta 1. Lippu %s €." % [_hhmm(dep), _eur(BUSSI_HINTA)], 4.0)
+
+
+## Kajaanin baarit 1999 sisältä (kajaani_baari_interior.gd, tila "in_kbaari"): Domino, Marilyn ja Kympin paikka.
+## Yksi sisätila kustakin taskussa; kadun E-pisteestä sisään, ovesta takaisin samaan pisteeseen.
+const KBaariInterior := preload("res://scripts/kajaani_baari_interior.gd")
+const KBAARI_POS := {"domino": Vector3(-24000, 0, 12000), "marilyn": Vector3(-24000, 0, 16000), "kympin_paikka": Vector3(-24000, 0, 20000), "titty_twister": Vector3(-24000, 0, 24000)}
+const KBAARI_ENTER := {
+	"domino": "Domino. Portaat alas kellariin: hämärää, märkä lattia ja jukeboksi soi.",
+	"marilyn": "Marilyn. Yläkerrassa tanssilattia välkkyy ja peilipallo pyörii.",
+	"kympin_paikka": "Kympin paikka. Tuoppi kymppi, telkkarissa ravit, kantapöydässä samat äijät.",
+	"titty_twister": "Titty Twister. Punaiset valot, lava ja tanko. Tänään on amatööri-ilta.",
+}
+var kbaari_int: Node3D  # nykyinen (tilassa "in_kbaari")
+var _kbaarit := {}
+
+
+func _enter_kbaari(kind: String) -> void:
+	if not _kbaarit.has(kind):
+		var b: Node3D = KBaariInterior.new()
+		b.kind = kind
+		b.position = KBAARI_POS[kind]
+		add_child(b)
+		b.exited.connect(_on_kbaari_exited)
+		b.acted.connect(_on_kbaari_acted)
+		_kbaarit[kind] = b
+	kbaari_int = _kbaarit[kind]
+	kajaani.leave()
+	state = "in_kbaari"
+	Sfx.play("door", -3.0)
+	tilat.first("kajaani_" + kind, 0.2)
+	kbaari_int.enter()
+	_show_message(KBAARI_ENTER[kind], 3.5)
+
+
+func _on_kbaari_exited() -> void:
+	kbaari_int.leave()
+	Sfx.play("door_close", -3.0)
+	state = "in_kajaani"
+	var sp: Array = kajaani.spots[kbaari_int.kind]
+	kajaani.enter_at(sp[0], 0.0)
+	kajaani.block_interact()
+
+
+func _on_kbaari_acted(kind: String) -> void:
+	kbaari_int.block_interact()
+	match kind:
+		"tiski":
+			_talk_open(kbaari_int.kind, null)
+		"tanssi":
+			kbaari_int.busy = true
+			kbaari_int.walker.controls_enabled = false
+			tilat.add("stressi", -0.08)
+			tilat.add("moraali", 0.05)
+			tilat.first("marilyn_tanssi", 0.2)
+			kbaari_int.say(kbaari_int._dancers.pick_random(), ["Hyvä! Vielä yks!", "Sä osaat!", "Tää on mun lempibiisi!"].pick_random(), 3.0)
+			_show_message("Tanssit pari biisiä peilipallon alla. Paita liimautuu selkään.", 3.0)
+			_advance_clock(15.0)
+			get_tree().create_timer(1.5).timeout.connect(func() -> void:
+				if state == "in_kbaari":
+					kbaari_int.busy = false
+					kbaari_int.walker.controls_enabled = true
+					kbaari_int.block_interact())
+		"lava":
+			_start_tanko()
+		"pajatso":
+			var g := PajatsoGame.new()
+			g.pot = _pajatso_pot
+			tilat.first("pajatso", 0.1)
+			kbaari_int.busy = true
+			kbaari_int.walker.controls_enabled = false
+			_hud.visible = false
+			g.drunk = _hand_shake()
+			g.money = money
+			g.finished.connect(func(m: float, pot: int) -> void:
+				_pajatso_pot = pot
+				kbaari_int.busy = false
+				kbaari_int.walker.controls_enabled = true
+				kbaari_int.block_interact()
+				_hud.visible = true
+				var net := m - money
+				money = m
+				_gamble_result("Pajatso", net)
+				if g.caught:  # kolmas tilt: baarimikko heittää ulos
+					kbaari_int.bartender_say("Ei potkita pajatsoa! Ulos!")
+					maine = clampf(maine - 4.0, 0.0, 100.0)
+					tilat.first("baarista_ulos", 0.3)
+					_on_kbaari_exited()
+					_show_message("Kolmas tilt: sinut heitettiin ulos kadulle.", 3.0))
+			add_child(g)
+
+
+## Titty Twisterin amatööri-ilta (tanko_game.gd): kerran illassa lavalle, esitys vie 20 min. Juomarahat esityksestä,
+## pudotessa naurut ja mustelma (moraali alas), maine nousee onnistuneesta show'sta.
+const TankoGame := preload("res://scripts/tanko_game.gd")
+var _tanko_day := -1
+var _tanko_game: Node3D
+
+
+func _start_tanko() -> void:
+	if _tanko_day == day:
+		kbaari_int.bartender_say("Yks esitys per ilta. Anna muillekin vuoro.")
+		return
+	_tanko_day = day
+	var g := TankoGame.new()
+	g.drunk = tilat.value("humala")
+	g.position = KBaariInterior.POLE + Vector3(0, KBaariInterior.STAGE_Y, 0)
+	g.pole_h = kbaari_int._wall_h() - KBaariInterior.STAGE_Y
+	kbaari_int.busy = true
+	kbaari_int.walker.controls_enabled = false
+	kbaari_int.walker.visible = false
+	kbaari_int.set_show(true)
+	_hud.visible = false
+	CamCtl.free_mouse = true
+	tilat.first("tankotanssi", 0.3)
+	g.finished.connect(_on_tanko_finished)
+	_tanko_game = g
+	kbaari_int.add_child(g)
+
+
+func _on_tanko_finished(tips: float, result: String) -> void:
+	_tanko_game = null
+	CamCtl.free_mouse = false
+	_hud.visible = true
+	kbaari_int.set_show(false)
+	kbaari_int.walker.visible = true
+	kbaari_int.walker.position = kbaari_int.spots.lava[0]
+	kbaari_int.walker.activate()
+	kbaari_int.busy = false
+	kbaari_int.block_interact()
+	_advance_clock(20.0)
+	money += tips
+	match result:
+		"valmis":
+			maine = clampf(maine + 3.0, 0.0, 100.0)
+			tilat.add("moraali", 0.12)
+			tilat.add("stressi", -0.1)
+			tilat.first("tankotanssi_valmis", 0.3)
+			kbaari_int.bartender_say("Ei hassumpi! Tuu ensi viikolla uudestaan.")
+			_show_message("Show meni läpi! Juomarahoja lavalta %s €." % _eur(tips), 4.0)
+		"putosi":
+			tilat.add("moraali", -0.08)
+			kbaari_int.bartender_say("Sattuko? Ota kossu kipuun.")
+			_show_message("Putosit tangosta. Yleisö nauroi, mutta heitti silti %s €." % _eur(tips), 4.0)
+		_:
+			_show_message("Lopetit kesken ja hiippailit lavalta. Rahaa jäi %s €." % _eur(tips), 3.0)
 
 
 ## Lippu Matkahuollon tiskiltä tai kuljettajalta (kohde "vaala" Kajaanissa, "kajaani" Vaalassa).
@@ -4649,6 +4873,44 @@ func _bussi_kajaaniin() -> void:
 
 
 ## Mantan Grillin luukku (Kajaanin linja-autoasema) ja hallin kioski: syödään saman tien.
+## Juoma tai syötävä Kajaanin baarin tiskiltä (KAJ_TISKIT): [repliikki, inforivi].
+func _on_kaj_tiski(who: String, id: String) -> Array:
+	var m: Array = KAJ_TISKIT[who].menu[id]
+	if money < m[1]:
+		return ["Ei riitä. Tuu ku on rahaa.", "Rahaa %s €." % _eur(money)]
+	money -= m[1]
+	tilat.add("humala", m[2])
+	tilat.add("stressi", m[3])
+	tilat.add("moraali", m[4])
+	if m[5] > 0.0:
+		_eat(m[5])
+	Sfx.play("glass" if m[2] > 0.0 else "pickup", -6.0, 0.9)
+	tilat.first("%s_%s" % [who, id], 0.1)
+	return [(KAJ_TISKIT[who].lines as Array).pick_random(), "%s, −%s €." % [m[0], _eur(m[1])]]
+
+
+## Ostos Kajaanin K-marketista (KMARKET_KAJ): kuutonen kantoon, ruoka reppuun kuten kauppa-autosta.
+func _on_kmarket_kaj(id: String) -> Array:
+	var m: Array = KMARKET_KAJ[id]
+	if money < m[1]:
+		return ["Puuttuu vähän. Laitetaanko jotain takas?", "Rahaa %s €." % _eur(money)]
+	money -= m[1]
+	Sfx.play("coin", -4.0)
+	tilat.first("kmarket_kajaani", 0.1)
+	var note := "%s, −%s €." % [m[0], _eur(m[1])]
+	match id:
+		"kuutonen":
+			beers += 6
+			_set_beer_carry()
+			note += " Kaljoja mukana %d." % beers
+		"makkara":
+			has_sausage = true
+		_:
+			food[id] = food.get(id, 0) + 1
+			note += " Syö T:llä."
+	return ["Kiitos, hei!", note]
+
+
 func _on_manta(id: String) -> Array:
 	var m: Array = MANTA_MENU[id]
 	if money < m[1]:
@@ -6535,7 +6797,8 @@ func _bar_prompt(bar: Node, talkers: Dictionary) -> void:
 		return
 	var who: String = talkers[bar.spot]
 	var sub: String = {"raahe": "Juomat ja kahvit", "siitari": "Juomat ja kahvit", "visa": "Illan pubivisa",
-		"vastaanotto": "Huoneet · Meteli", "dingo": "Nimmari · Huikka · Telkkari", "apteekki": "Käsikauppa · Reseptit"}.get(who, "Tanssi · Tarjoa lonkero")
+		"vastaanotto": "Huoneet · Meteli", "dingo": "Nimmari · Huikka · Telkkari", "apteekki": "Käsikauppa · Reseptit",
+		"domino": "Tuoppi · Lonkero · Kossu", "titty_twister": "Tuoppi · Kuohari · Kossu", "marilyn": "Tuoppi · Drinkki · Kahvi ja konjakki", "kympin_paikka": "Kymppi tuoppi · Makkara"}.get(who, "Tanssi · Tarjoa lonkero")
 	_hint.text = " "
 	_talk_prompt.show_for(null, Settings.action_key("interact"), "Puhu", TALKERS[who][0], TALKERS[who][1], sub)
 
@@ -6676,6 +6939,8 @@ func _talk_end() -> void:
 			linja_int.block_interact()
 		elif state == "in_valjus":
 			valjus_int.block_interact()
+		elif state == "in_kbaari":
+			kbaari_int.block_interact()
 		elif state == "in_kirjasto":
 			kirjasto_int.block_interact()
 		elif state == "in_kino":
@@ -6715,6 +6980,18 @@ func _talk_options(who := "") -> Array:
 			for t: Array in fk.talk_options():
 				o.append(_opt("isanta_" + str(t[0]), t[1], t[2], t[3], t[4]))
 		o.append(_opt("lopeta", "Lopeta"))
+		return o
+	if KAJ_TISKIT.has(who):
+		var tm: Dictionary = KAJ_TISKIT[who].menu
+		for tid: String in tm:
+			o.append(_opt("tiski_" + tid, "%s (%s €)" % [tm[tid][0], _eur(tm[tid][1])], money >= tm[tid][1], "rahat ei riitä"))
+		o.append(_opt("lopeta", "Lähde"))
+		return o
+	if who == "kmarket_kaj":
+		for kid: String in KMARKET_KAJ:
+			var km: Array = KMARKET_KAJ[kid]
+			o.append(_opt("kk_" + kid, "%s (%s €)" % [km[0], _eur(km[1])], money >= km[1], "rahat ei riitä"))
+		o.append(_opt("lopeta", "Lähde"))
 		return o
 	match who:
 		"santtu":
@@ -6966,6 +7243,14 @@ func _talk_options(who := "") -> Array:
 func _talk_choose(id: String) -> void:
 	if id == "lopeta":
 		_talk_box.close()
+		return
+	if id.begins_with("tiski_") and KAJ_TISKIT.has(_talk_who):
+		var tr := _on_kaj_tiski(_talk_who, id.trim_prefix("tiski_"))
+		_talk_box.reply(tr[0], _talk_options(), tr[1] + "   Rahaa %s €." % _eur(money))
+		return
+	if id.begins_with("kk_") and _talk_who == "kmarket_kaj":
+		var kr := _on_kmarket_kaj(id.trim_prefix("kk_"))
+		_talk_box.reply(kr[0], _talk_options(), kr[1] + "   Rahaa %s €." % _eur(money))
 		return
 	for r in rikos:
 		if r.choose(id):
@@ -12766,7 +13051,7 @@ var _hint_shown := ""
 ## Näppäimet asetuksista.
 func _help_text() -> String:
 	if cutscene.busy or not state in ["ulkona", "in_shop", "in_mokki", "in_raahe",
-			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi"]:
+			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]:
 		return ""  # minipeleillä ja välianimaatioilla omat ohjeensa
 	var k := func(action: String, what: String) -> String:
 		return "[%s] %s" % [Settings.action_key(action), what]
@@ -13126,7 +13411,7 @@ func _update_hud() -> void:
 	_clock_hud.juhannus = _juhannus()
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
-	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "lava", "mopokisa", "rakaleima", "cutscene"])
+	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "lava", "mopokisa", "rakaleima", "cutscene"])
 	_minimap.vaala_on = (_in_vaala or _at_mokki()) and mopo_trip != null and state != "in_kajaani"  # mökki on osa Vaalan maailmaa: sama tutka
 	_minimap.city = kajaani if state == "in_kajaani" else null
 	_paper.city = _minimap.city
@@ -13155,7 +13440,7 @@ func _update_hud() -> void:
 
 	var nb: CharacterBody3D = interior.neighbor
 	_sus_box.visible = state == "in_shop" and nb != null
-	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi"]
+	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
 	_stat_bars.offset_top = 90 if _sus_box.visible else 36
 	if _sus_box.visible:
 		_sus_bar.value = nb.suspicion
@@ -13463,8 +13748,8 @@ func _coffee() -> void:
 
 ## Kajaanin katu ja sen sisätilat: sammuminen vie Hotelli Valjukseen (_pass_out_kajaani). Uusi Kajaanin sisätila
 ## lisätään tähän, NIGHT_STATESiin ja _pass_out_kajaanin tekstiin.
-const KAJAANI_STATES := ["in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi"]
-const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi"]
+const KAJAANI_STATES := ["in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
+const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_raahe", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
 
 
 func _night_tick(delta: float) -> void:
@@ -22067,6 +22352,111 @@ func _maybe_screenshot() -> void:
 			if day == day0 or _juna_lippu != "" or not vt.random:
 				print("TESTI VIKA junalippu jäi voimaan yön yli")
 			print("KJ valmis")
+			get_tree().quit()
+		"kajaani_baarit":
+			# Kajaanin baarit 1999 sisältä (docs/pelin-sisalto.md "Baarit ja kauppa 1999"): kadun E-pisteestä sisään
+			# (tila in_kbaari), kuva sisältä, tiskiltä tuoppi (rahat vähenevät), istujat eivät mene kalusteiden läpi
+			# (Asento.solids) ja ovesta takaisin kadulle samaan pisteeseen.
+			var Asento = load("res://tools/testit/asento.gd")
+			var shot := func(suffix: String) -> void:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+			var tw := 0
+			while (cutscene.busy or state != "ulkona") and tw < 600:
+				await get_tree().process_frame
+				tw += 1
+			clock_min = 21.0 * 60.0
+			money = 100.0
+			_ensure_kajaani()
+			kajaani.ensure_built()
+			_enter_kajaani()
+			for i in 30:
+				await get_tree().process_frame
+			for kind: String in ["domino", "marilyn", "kympin_paikka", "titty_twister"]:
+				var sp: Vector3 = kajaani.spots[kind][0]
+				kajaani.enter_at(sp, 0.0)
+				for i in 10:
+					await get_tree().process_frame
+				_on_kajaani_acted(kind)
+				for i in 40:
+					await get_tree().process_frame
+				if state != "in_kbaari" or kbaari_int.kind != kind:
+					print("TESTI VIKA baariin %s ei päästy (tila %s)" % [kind, state])
+					continue
+				await shot.call("_%s.png" % kind)
+				var sm := 0
+				for c in kbaari_int._seated:
+					sm += Asento.solids(c, kbaari_int, 2.0)
+				if sm > 0:
+					print("TESTI VIKA %s: istujissa %d läpimenoa" % [kind, sm])
+				# Lähikuva istujista ja tiskistä.
+				var fc := Camera3D.new()
+				kbaari_int.add_child(fc)
+				var KB := kbaari_int
+				fc.look_at_from_position(KB.to_global(Vector3(-0.8, 2.0, 4.4)), KB.to_global(Vector3(-2.2, 0.7, 1.4)))
+				fc.current = true
+				for i in 4:
+					await get_tree().process_frame
+				await shot.call("_%s_poyta.png" % kind)
+				fc.look_at_from_position(KB.to_global(Vector3(1.8, 1.8, 1.0)), KB.to_global(Vector3(0.0, 1.2, -3.6)))
+				for i in 4:
+					await get_tree().process_frame
+				await shot.call("_%s_tiski.png" % kind)
+				fc.queue_free()
+				kbaari_int.walker.activate()
+				kbaari_int.walker.position = kbaari_int.spots.tiski[0]
+				for i in 10:
+					await get_tree().process_frame
+				if kbaari_int.spot != "tiski":
+					print("TESTI VIKA %s: tiskin piste ei löydy (spot '%s')" % [kind, kbaari_int.spot])
+				_on_kbaari_acted("tiski")
+				for i in 5:
+					await get_tree().process_frame
+				var m0 := money
+				_talk_choose((_talk_options()[0] as Dictionary).id)
+				print("KBAARI %s: tiski rahat %.2f -> %.2f" % [kind, m0, money])
+				if money >= m0:
+					print("TESTI VIKA %s: tiskiltä ei saanut ostettua" % kind)
+				await shot.call("_%s_osto.png" % kind)
+				_talk_box.close()
+				for i in 10:
+					await get_tree().process_frame
+				if kind == "titty_twister":
+					# Tankotanssi: painallukset rytmipalkin keskellä, kuva jokaisesta liikkeestä ja lopusta.
+					kbaari_int.walker.position = kbaari_int.spots.lava[0]
+					for i in 10:
+						await get_tree().process_frame
+					var m1 := money
+					_on_kbaari_acted("lava")
+					if _tanko_game == null:
+						print("TESTI VIKA tankotanssi ei alkanut")
+					else:
+						var g := _tanko_game
+						for i in 40:
+							await get_tree().process_frame
+						await shot.call("_tanko_alku.png")
+						var mv := 0
+						var tw2 := 0
+						while is_instance_valid(g) and tw2 < 3000:
+							tw2 += 1
+							await get_tree().process_frame
+							if is_instance_valid(g) and g._phase == "wait" and absf(g._mark - 0.5) < 0.03:
+								g._press()
+								mv += 1
+								while is_instance_valid(g) and g._phase in ["move", "final"] and g._pt < 1.3:
+									await get_tree().process_frame
+								if is_instance_valid(g):
+									await shot.call("_tanko_liike%d.png" % mv)
+						print("KBAARI tanko: liikkeitä %d, rahat %.2f -> %.2f, tila %s" % [mv, m1, money, state])
+						if money <= m1 or mv < 6:
+							print("TESTI VIKA tankotanssista ei tullut juomarahoja tai liikkeet jäivät kesken")
+				_on_kbaari_exited()
+				for i in 10:
+					await get_tree().process_frame
+				var d := Vector2(kajaani.walker.position.x - sp.x, kajaani.walker.position.z - sp.z).length()
+				print("KBAARI %s: ulos, tila %s, etäisyys ovelle %.2f" % [kind, state, d])
+				if state != "in_kajaani" or d > 1.0:
+					print("TESTI VIKA %s: ulos ei päästy oven eteen" % kind)
 			get_tree().quit()
 		"atk":
 			# ATK-alkeet pääkirjastossa (#50): Vaalan virkailijan esite, ovi salista luokkaan, luokka ja oppilaat

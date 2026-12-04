@@ -20,6 +20,7 @@ const OnFoot := preload("res://scripts/on_foot.gd")
 const Forest := preload("res://scripts/forest.gd")
 const Train := preload("res://scripts/train.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
+const Atm := preload("res://scripts/atm.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const BusTraffic := preload("res://scripts/linja_autoliikenne.gd")
 
@@ -72,6 +73,9 @@ const BUILDING_LOOKS := {
 	# Anttila, Kauppakatu 5 (Heps 1978 -> Anttila -2016; kuvat 2008 ja 2014): 2 kerrosta, harmaa metallikasetti,
 	# katutasossa lasinauha.
 	232553552: {"col": Color(0.82, 0.84, 0.86), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1, "liput": 3},
+	# K-market, Kauppakatu 10 (ilmakuvat 1987 ja 2001: matala, laaja myymälä parkkeineen): kuten Anttila, näyteikkunat
+	# katutasossa ja umpinainen yläosa. Väri ja julkisivu ovat arvauksia (kuvaa 90-luvulta ei löytynyt).
+	571430607: {"col": Color(0.88, 0.87, 0.83), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1},
 	# Kainuun Kansanpirtti, Linnankatu 2 (Kino Sisu 1981–2003): okra rappaus, 2 kerrosta, satulakatto (kuva 2025).
 	670307938: {"col": Color(0.86, 0.76, 0.52), "kind": PLASTER, "levels": 2, "flat": false},
 	# Puretut (tools/kartta/kajaani_puretut.py, pohja ja korkeus 2016 laserista):
@@ -309,6 +313,19 @@ const FACADE_SIGNS := {
 	# Domino kellarissa: kyltti kellarin oven yllä Kauppakadun puolella (oven paikka arvio).
 	-30: [{"text": "DOMINO", "bg": Color(0.08, 0.08, 0.1), "fg": Color(0.98, 0.85, 0.35), "katu": "Kauppakatu", "x": 6.0, "y": 3.4,  # ikkunarivin yläpuolella (V-94)
 		"koko": 0.5, "font": 100}],
+	# Kauppakatu 21:n yläkerran baari 1999 (Suomi24 2004–2009: Vanha Välskäri "nyk. Rosson yläpuolella, myöh Marilyn").
+	# Kyltin asu ja paikka ovat arvauksia (kuvaa ei löytynyt): baarikerroksen (nauhaikkunat) ikkunoissa portaiden oven yllä.
+	232773152: [
+		{"text": "MARILYN", "bg": Color(0.1, 0.06, 0.1), "fg": Color(1.0, 0.45, 0.75), "katu": "Kauppakatu", "x": -6.0, "y": 6.5, "koko": 0.8, "font": 140},
+	],
+	# Kaupungin laidan baarit Hoikankadun eteläpäässä (Lehtikankaan suunta, kartan reuna): Kympin paikka (käyttäjän muisti:
+	# "kaupungin laidalla", ei keskustassa) ja Titty Twister (yrityshakemisto: Hoikankatu 35, Lehtikangas; numero 35 jää
+	# kartan reunan taakse, joten pelissä se on reunan viimeisessä talossa). Talot ja kylttien asu ovat arvauksia.
+	825143817: [{"text": "KYMPIN PAIKKA", "bg": Color(0.96, 0.9, 0.55), "fg": Color(0.6, 0.08, 0.06), "katu": "Hoikankatu", "y": 2.6, "koko": 0.5, "font": 100}],
+	825143803: [{"text": "TITTY TWISTER", "bg": Color(0.08, 0.02, 0.06), "fg": Color(1.0, 0.25, 0.45), "katu": "Hoikankatu", "y": 2.6, "koko": 0.55, "font": 110}],
+	# K-kauppa Kauppakatu 10:ssä (iso myymälä jo 1987 ja 2001 ilmakuvissa, nyt K-Citymarket). Ketju ja kyltti 1999 ovat
+	# arvauksia (pelissä K-market kuten Vaalassa).
+	571430607: [{"text": "K-market", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.95, 0.45, 0.05), "katu": "Kauppakatu", "y": 5.2, "koko": 1.5, "font": 200}],
 	# 90-luvun pohjat 2026: kyltit 1989 kuvien mukaan (paikat kuvista, x kaakosta luoteeseen kasvaa).
 	# Suutari-talo (kuva Suutari 1989): VAPO-pystykyltti yläkerrassa kaakkoispäässä, Matto-Pekan kiekko ja grilli,
 	# kioskin markiisi, Suutari-Eskon ikkuna ja SUUTARI-pystykyltti luoteispäässä.
@@ -453,6 +470,8 @@ const FELT_ROOF := 0.0
 
 func _init() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string(DATA))
+	# Liikuntapuiston poikki kulkeva pyörätie on myöhempi (1987 ilmakuvassa yhtenäinen kenttä, V-143).
+	data.roads = (data.roads as Array).filter(func(r: Dictionary) -> bool: return int(r.id) != 706819973)
 	var f := FileAccess.open(MAASTO, FileAccess.READ)
 	if f == null or f.get_buffer(4).get_string_from_ascii() != "KAJ1":
 		push_error("Kajaanin maasto puuttuu: aja tools/kartta/kajaani.py")
@@ -524,6 +543,9 @@ func surface_at(gp: Vector3) -> String:
 	var pv := _paved_at(p.x, p.z)
 	if pv > 0:
 		return "asphalt"
+	var lp := _lp_surface(Vector2(p.x, p.z))
+	if lp != "":
+		return lp
 	match code_at(p.x, p.z):
 		FOREST:
 			return "forest"
@@ -625,6 +647,8 @@ func _surf_mat(kind: String) -> Material:
 			"dash": func() -> Material: return B.mat(Color(0.9, 0.9, 0.84)),
 			"ballast": func() -> Material: return _ground_mat(Color(0.36, 0.34, 0.31), Color(0.48, 0.45, 0.41), 0.1, 2.5, 0.8, 1.0),
 			"platform": func() -> Material: return _ground_mat(Color(0.5, 0.5, 0.48), Color(0.6, 0.6, 0.58), 0.1, 2.0, 0.3, 0.9),
+			"nurmi": func() -> Material: return _ground_mat(Color(0.25, 0.42, 0.15), Color(0.34, 0.51, 0.2), 0.03, 1.5, 0.4),
+			"rata": func() -> Material: return _ground_mat(Color(0.6, 0.46, 0.35), Color(0.7, 0.56, 0.43), 0.1, 2.5, 0.4),
 		}[kind].call()
 	return _surf_mats[kind]
 
@@ -2892,7 +2916,9 @@ func _build_landmarks() -> void:
 	_build_kapteeni()
 	_build_prikaati_taksi()
 	_build_legends()
+	_build_kaj_paikat()
 	_build_hupari()
+	_build_liikuntapuisto()
 	_build_teatteri_torni()
 	_build_karolineburg()
 	_build_hynninen()
@@ -7041,7 +7067,7 @@ var legend_places: Array = []  # [nimi ja kuvaus, paikka (paikallinen, maan taso
 ## E-kohteita. Julkisivut ja kyltit: BUILDING_LOOKS ja FACADE_SIGNS; tämä lista antaa esittelyvideolle paikat.
 ## Puretut Pekka Heikkisen leipomo (Välikatu 7) ja Kauppakatu 30 (Domino kellarissa) palautettu
 ## (tools/kartta/kajaani_puretut.py). Hupari: _build_hupari, vanha linja-autoasema: _build_bus_station. Pois (paikka tai
-## 90-luvun toiminta epävarma): Pitkä Taneli (paikka Kauppakatu 21 selvitetty, seinä ei; docs, V-74), Monttu/Harlekiini, Black Horse, Marilyn/Vanha Välskäri, Brahen
+## 90-luvun toiminta epävarma): Pitkä Taneli (paikka Kauppakatu 21 selvitetty, seinä ei; docs, V-74), Monttu/Harlekiini, Black Horse, Brahen
 ## tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka; linja-autoaseman piste: _grill_room),
 ## Hesburger (avausvuosi), Sokos (90-luvun paikka).
 const LEGENDS := [
@@ -7049,6 +7075,10 @@ const LEGENDS := [
 	{"id": "valjus", "poi": "Original Sokos Hotel Valjus", "nimi": "Hotelli Valjus"},
 	{"id": "pekkis", "bld": -7, "nimi": "Pekka Heikkisen leipomo"},  # Välikatu 7 palautettu (puretut.json), kyltti FACADE_SIGNS
 	{"id": "domino", "bld": -30, "nimi": "Domino"},
+	{"id": "marilyn", "bld": 232773152, "nimi": "Marilyn"},
+	{"id": "kympin_paikka", "bld": 825143817, "nimi": "Kympin paikka"},
+	{"id": "titty_twister", "bld": 825143803, "nimi": "Titty Twister"},
+	{"id": "kmarket", "bld": 571430607, "nimi": "K-market"},
 	{"id": "anttila", "bld": 232553552, "nimi": "Anttila"},
 	{"id": "kino_sisu", "bld": 670307938, "nimi": "Kino Sisu (Kansanpirtti)"},
 ]
@@ -7077,6 +7107,53 @@ func _legend_building(lg: Dictionary) -> int:
 				bd = q.distance_to(target)
 				bi = i
 	return bi if bd < 45.0 else -1
+
+
+## Kajaanin paikat 1999 (docs/pelin-sisalto.md "Baarit ja kauppa 1999", main.gd KAJ_TISKIT): E-kohteet kadun puoleiselle
+## seinälle samalla siirrolla kuin FACADE_SIGNS-kyltti (_facade_sign), ja Otto K-marketin seinään.
+## [id, talo, katu, siirto seinää pitkin, vihje]
+const KAJ_PAIKAT := [
+	["domino", -30, "Kauppakatu", 7.6, "[E] Domino: portaat alas kellaribaariin"],
+	["marilyn", 232773152, "Kauppakatu", -6.0, "[E] Marilyn: portaat yläkertaan"],
+	["kympin_paikka", 825143817, "Hoikankatu", 0.0, "[E] Kympin paikka: baariin"],
+	["titty_twister", 825143803, "Hoikankatu", 0.0, "[E] Titty Twister: sisään"],
+	["kmarket_kaj", 571430607, "Kauppakatu", 0.0, "[E] K-market: kauppa"],
+]
+const KMARKET_OTTO_X := 7.0  # Otto K-marketin seinällä oven vieressä (paikka arvio)
+
+
+func _build_kaj_paikat() -> void:
+	for kp: Array in KAJ_PAIKAT:
+		var bd := _bld(int(kp[1]))
+		if bd.is_empty():
+			continue
+		var pts := _pts(bd.pts)
+		var e := _edge_facing(pts, kp[2], 2.0 * absf(float(kp[3])) + 3.0)
+		if e.is_empty():
+			e = _edge_facing(pts, kp[2])
+		if e.is_empty():  # katu kaukana (Hoikankadun pihatalot): ovi lähimmän kadun puolelle kuten legendoissa
+			var dr := _door_for(pts, _base_of(pts) + 0.25, false)
+			e = [dr[0], dr[1], 4.0]
+		var out: Vector2 = e[1]
+		var along := out.orthogonal()
+		var lim := maxf(float(e[2]) / 2.0 - 1.5, 0.0)
+		var m: Vector2 = e[0] + along * clampf(float(kp[3]), -lim, lim)
+		var p := m + out * 1.4
+		spots[kp[0]] = [Vector3(p.x, h(p.x, p.y), p.y), kp[4], 1.6]
+		# Ovi (porraskäytävä tai kaupan ovi) seinään kyltin alle; Dominossa portaat kellariin oven takana.
+		var door := MeshInstance3D.new()
+		door.mesh = _door_mesh(Color(0.55, 0.6, 0.62) if kp[0] == "kmarket_kaj" else Color(0.12, 0.1, 0.1))
+		door.position = Vector3(m.x, h(m.x + out.x * 0.8, m.y + out.y * 0.8), m.y) + Vector3(out.x, 0, out.y) * 0.05
+		door.rotation.y = atan2(out.x, out.y)
+		add_child(door)
+		if kp[0] == "kmarket_kaj":
+			var q: Vector2 = e[0] + along * clampf(KMARKET_OTTO_X, -lim, lim)
+			var gy := h(q.x, q.y)
+			Atm.build(self, Vector3(q.x, gy, q.y) - Vector3(out.x, 0, out.y) * 0.25, atan2(-out.x, -out.y))  # näyttö (-Z) kadulle
+			var ap := q + out * 1.3
+			spots["kaj_otto"] = [Vector3(ap.x, h(ap.x, ap.y), ap.y), "[E] Otto.: nosta rahaa (20 € päivässä)", 1.0]
+		if B.diag():
+			print("KAJAANI paikka %s (%.1f, %.1f) ulos (%.2f, %.2f)" % [kp[0], p.x, p.y, out.x, out.y])
 
 
 func _build_legends() -> void:
@@ -8204,6 +8281,134 @@ func _build_teatteri_torni() -> void:
 	B.mesh(tower, B.cyl(0.03, 0.06, 4.5, 6), Vector3(0, y_top + 5.2, 0), Color(0.92, 0.92, 0.9))
 
 
+## Liikuntapuisto (Lönnrotinkatu) 90-luvun asussa: Kajaanin 1987 ilmakuvassa (WMS "Ilmakuva 1987") aidattu noin
+## 125 x 200 m alue, jolla yksi kenttä soikeine juoksuratoineen ja katsomo länsilaidalla (kartan talo 706889996,
+## Lönnrotinkatu 1c). Leivottu maankäyttö on nykyisen OSM:n mukaan soraa (Keskuskenttä ja eteläosan tekonurmi, joka on
+## myöhempi), joten alueen päälle piirretään nurmi, rata ja viivat. Kentän keskipiste 1987 kuvan keskiympyrästä (WMS-
+## pikseli -> TM35 -> kehys), pituusakselin suunta OSM:n Keskuskentän ja stadionin reunoista (85,3° = 4,7° kallellaan,
+## eteläpää itään). Arvauksia (ks. issue #51, V-143): pinta nurmi, rata hiekkaa (1987 kuvassa vaalea), 4 rataa,
+## kenttä 100 x 64 m; Hakan kotiottelut pelattiin tällä kentällä.
+const LP_C := Vector2(-536.0, -68.0)  # kentän keskipiste
+const LP_U := Vector2(0.0817, 0.9967)  # pituusakseli etelään (+z); LP_U.orthogonal() = itään
+const LP_KENTTA := Vector2(64.0, 100.0)  # leveys, pituus
+const LP_SADE := 36.5  # radan sisäreunan kaarisäde (400 m rata: suora 84,39 m)
+const LP_SUORA := 84.39
+const LP_RADAT := 4
+const LP_RATA_L := 1.22
+const LP_NURMI := Rect2(-58.0, -100.0, 118.0, 228.0)  # aidattu alue ja eteläpään 1987 nurmikaista kehyksessä (v, u)
+
+
+## Kehyksen piste (v itään, u etelään) kartan tasoon.
+func _lp(v: float, u: float) -> Vector2:
+	return LP_C + LP_U.orthogonal() * v + LP_U * u
+
+
+## Radan reunaviiva säteellä r (suljettu, suorat pituusakselin suuntaisina, kaaret päissä).
+func _lp_soikio(r: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var hs := LP_SUORA / 2.0
+	for k in 25:  # eteläkaari: itäsivulta länteen
+		var a := PI * k / 24.0
+		out.append(_lp(r * cos(a), hs + r * sin(a)))
+	for k in 25:  # pohjoiskaari: länsisivulta itään
+		var a := PI + PI * k / 24.0
+		out.append(_lp(r * cos(a), -hs + r * sin(a)))
+	out.append(out[0])
+	return out
+
+
+## Pinta liikuntapuistossa ("" = ei puiston pintaa): rata soraa, muu aidattu alue nurmea.
+func _lp_surface(p: Vector2) -> String:
+	var d := p - LP_C
+	var v := d.dot(LP_U.orthogonal())
+	var u := d.dot(LP_U)
+	if not LP_NURMI.has_point(Vector2(v, u)):
+		return ""
+	var uc := clampf(u, -LP_SUORA / 2.0, LP_SUORA / 2.0)
+	var r := Vector2(v, u - uc).length()
+	if r > LP_SADE - 0.1 and r < LP_SADE + LP_RADAT * LP_RATA_L + 0.3:
+		return "gravel"
+	return "grass"
+
+
+func _build_liikuntapuisto() -> void:
+	var root := Node3D.new()
+	root.name = "Liikuntapuisto"
+	add_child(root)
+	# Nurmi koko aidatulle alueelle, rata sen päälle ja valkoiset viivat ylimmäksi.
+	var n := LP_NURMI
+	_poly_surface(_strip("nurmi"), PackedVector2Array([_lp(n.position.x, n.position.y), _lp(n.end.x, n.position.y),
+		_lp(n.end.x, n.end.y), _lp(n.position.x, n.end.y)]), 0.08)
+	var rw := LP_RADAT * LP_RATA_L
+	_ribbon(_strip("rata"), _lp_soikio(LP_SADE + rw / 2.0), rw / 2.0 + 0.15, 0.1)
+	for k in LP_RADAT + 1:
+		_ribbon(_strip("dash"), _lp_soikio(LP_SADE + k * LP_RATA_L), 0.04, 0.115)
+	# Jalkapallokenttä (sivut 64 m, päädyt 100 m): rajat, keskiviiva ja -ympyrä, rangaistus- ja maalialueet, pisteet.
+	var w := LP_KENTTA.x / 2.0
+	var l := LP_KENTTA.y / 2.0
+	var lines: Array[PackedVector2Array] = [
+		PackedVector2Array([_lp(-w, -l), _lp(w, -l), _lp(w, l), _lp(-w, l), _lp(-w, -l)]),
+		PackedVector2Array([_lp(-w, 0.0), _lp(w, 0.0)])]
+	for s: float in [-1.0, 1.0]:
+		for box: Vector2 in [Vector2(20.16, 16.5), Vector2(9.16, 5.5)]:
+			lines.append(PackedVector2Array([_lp(-box.x, s * l), _lp(-box.x, s * (l - box.y)), _lp(box.x, s * (l - box.y)),
+				_lp(box.x, s * l)]))
+		# Rangaistusalueen kaari: 9,15 m pisteestä (11 m maaliviivasta), vain alueen ulkopuolinen osa.
+		var arc := PackedVector2Array()
+		var a0 := acos(5.5 / 9.15)
+		for k in 13:
+			var a := -a0 + 2.0 * a0 * k / 12.0
+			arc.append(_lp(9.15 * sin(a), s * (l - 11.0 - 9.15 * cos(a))))
+		lines.append(arc)
+		_ribbon(_strip("dash"), PackedVector2Array([_lp(0.0, s * (l - 11.0)), _lp(0.0, s * (l - 11.0))]), 0.15, 0.115, true)
+	var ring := PackedVector2Array()
+	for k in 37:
+		ring.append(_lp(9.15 * cos(TAU * k / 36.0), 9.15 * sin(TAU * k / 36.0)))
+	lines.append(ring)
+	for ln in lines:
+		_ribbon(_strip("dash"), ln, 0.06, 0.115)
+	_ribbon(_strip("dash"), PackedVector2Array([LP_C, LP_C]), 0.15, 0.115, true)
+	_add_strips(_commit_strips_only())
+	# Maalit (7,32 x 2,44 m) päätyjen keskelle: valkoiset tolpat ja rima, taakse kehikko ja verkko.
+	var white := Color(0.95, 0.95, 0.93)
+	var net := StandardMaterial3D.new()
+	net.albedo_color = Color(0.85, 0.86, 0.86, 0.16)
+	net.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	net.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for s: float in [-1.0, 1.0]:
+		var g := Node3D.new()
+		var gp := _lp(0.0, s * l)
+		g.position = Vector3(gp.x, h(gp.x, gp.y), gp.y)
+		g.rotation.y = atan2(LP_U.x * s, LP_U.y * s)  # +Z ulospäin kentältä
+		g.name = "Maali"
+		root.add_child(g)
+		for sx: float in [-1.0, 1.0]:
+			B.mesh(g, B.boxm(Vector3(0.12, 2.44, 0.12)), Vector3(sx * 3.72, 1.22, 0.0), white)  # tolppa
+			B.mesh(g, B.boxm(Vector3(0.05, 0.05, 2.0)), Vector3(sx * 3.72, 2.42, 1.0), white)  # yläkehikko taakse
+			B.mesh(g, B.boxm(Vector3(0.05, 0.05, 2.0)), Vector3(sx * 3.72, 0.03, 1.0), white)  # maakehikko
+			B.mesh(g, B.boxm(Vector3(0.05, 2.44, 0.05)), Vector3(sx * 3.72, 1.22, 2.0), white)
+			var side := MeshInstance3D.new()  # sivuverkko
+			side.mesh = B.boxm(Vector3(0.01, 2.4, 2.0))
+			side.position = Vector3(sx * 3.72, 1.2, 1.0)
+			side.material_override = net
+			g.add_child(side)
+		B.mesh(g, B.boxm(Vector3(7.56, 0.12, 0.12)), Vector3(0.0, 2.44, 0.0), white)  # rima
+		B.mesh(g, B.boxm(Vector3(7.44, 0.05, 0.05)), Vector3(0.0, 2.42, 2.0), white)
+		for part: Array in [[Vector3(7.44, 0.01, 2.0), Vector3(0.0, 2.43, 1.0)], [Vector3(7.44, 2.4, 0.01), Vector3(0.0, 1.2, 2.0)]]:
+			var mi := MeshInstance3D.new()  # katto- ja takaverkko
+			mi.mesh = B.boxm(part[0])
+			mi.position = part[1]
+			mi.material_override = net
+			g.add_child(mi)
+	# Kulmaliput.
+	for sv: float in [-1.0, 1.0]:
+		for su: float in [-1.0, 1.0]:
+			var cp := _lp(sv * w, su * l)
+			var y := h(cp.x, cp.y)
+			B.mesh(root, B.boxm(Vector3(0.04, 1.5, 0.04)), Vector3(cp.x, y + 0.75, cp.y), Color(0.9, 0.85, 0.2))
+			B.mesh(root, B.boxm(Vector3(0.02, 0.3, 0.4)), Vector3(cp.x, y + 1.35, cp.y + 0.2), Color(0.85, 0.15, 0.1))
+
+
 func _build_hupari() -> void:
 	# Vapaa paikka niityllä: ei taloa, ei vettä 30 m säteellä keskipisteestä.
 	var c := Vector2.INF
@@ -8851,6 +9056,14 @@ func _build_trees() -> void:
 					var q := gr.position + Vector2(i + 0.5, j + 0.5) * cell
 					if Geometry2D.get_closest_point_to_segment(q, sa, sb).distance_to(q) < sg[2] + 0.5 * cell:
 						mask[j * cnx + i] = 1
+		# Liikuntapuiston kenttä ja rata (V-143): latvusmallin puut ovat myöhemmältä ajalta tai kentän reunoilta.
+		var lp_r := LP_SADE + LP_RADAT * LP_RATA_L + 2.0
+		for j in range(maxi(0, int((LP_C.y - 100.0 - gr.position.y) / cell)), mini(cnz, int((LP_C.y + 100.0 - gr.position.y) / cell) + 1)):
+			for i in range(maxi(0, int((LP_C.x - 60.0 - gr.position.x) / cell)), mini(cnx, int((LP_C.x + 60.0 - gr.position.x) / cell) + 1)):
+				var d := gr.position + Vector2(i + 0.5, j + 0.5) * cell - LP_C
+				var u := d.dot(LP_U)
+				if Vector2(d.dot(LP_U.orthogonal()), u - clampf(u, -LP_SUORA / 2.0, LP_SUORA / 2.0)).length() < lp_r:
+					mask[j * cnx + i] = 1
 		var clear := {"mask": mask, "x0": gr.position.x, "z0": gr.position.y, "cell": cell, "nx": cnx, "nz": cnz}
 		if lf.load_data(TREES_PATH, clear):
 			if B.diag():

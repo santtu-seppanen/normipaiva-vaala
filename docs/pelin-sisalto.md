@@ -476,6 +476,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - Kino Sisu Kansanpirtissä, Linnankatu 2 (elokuvateatteri 1981–2003 nimillä Bio Linna ja Kino Sisu, fi.wikipedia
     Kainuun Kansanpirtti / Kainuun Sanomat 2019; kansanpirtti.fi ja seurantalot.fi antavat 1980–2003. Kajaanin elokuvakerhon historiikin mukaan teatteri oli syksyllä 1998 Kino Sisu, Nevskinon omistama ja Kajaanin ainoa toimiva elokuvateatteri, joten kyltti KINO SISU on oikein ainakin 90-luvun lopulle; Bio Linnan nimenvaihdon vuosi ei selvinnyt): okra rappaus, satulakatto. Kino Kalevala pääkirjastossa
     (1986–1998).
+  - Liikuntapuisto, Lönnrotinkatu (Kajaanin Hakan kotikenttä): 90-luvun asu Kajaanin vuoden 1987 ilmakuvan mukaan
+    (`_build_liikuntapuisto`). Alueella on yksi nurmikenttä viivoineen, maaleineen ja kulmalippuineen (100 x 64 m),
+    sen ympärillä vaalea 400 m:n juoksurata (4 rataa) ja länsilaidalla vanha katsomo. Nykyinen tekonurmi ja kentän
+    poikki kulkeva pyörätie ovat myöhempiä, joten ne on jätetty pois. Laserin puut kentältä on raivattu. Askelissa
+    nurmi ja rata kuuluvat omina pintoinaan. Arvauksia ovat pinta (nurmi), radan materiaali (hiekka tai tiilimurska)
+    ja ratojen määrä (issue #51).
   - Pekka Heikkisen leipomo, Välikatu 7 (yritys 1913, talo 1940-luvun lopulta; paloi toukokuussa 2018, purettiin 2021;
     Yle 2018, 2021 ja 2025): palautettu omalle paikalleen. Pohja ja korkeus MML:n laserkeilauksesta 2016 ennen paloa
     (12 x 17 m, räystäs noin 9 m, loiva harjakatto, takana matala siipi), ulkoasu Ylen kuvasta 2021: kaksikerroksinen
@@ -516,8 +522,38 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     Linnankadun puolella ja terassi oli jo 90-luvulla. Pelissä (`kajaani.gd _build_pitka_taneli`) korttelin
     kaksikerroksisen liiketalon 232773030 Linnankadun seinällä (viisikerroksinen 232773152 ei ulotu kadulle): lasiseinä, tumma profiilipelti, musta markiisi, nimikyltti, karhunkyltti, Sandels-kiekot ja
     puulattiaterassi kaiteineen, pöytineen ja tuoleineen. Leveys (enintään 12 m) ja paikka seinän keskellä ovat arvio (V-74).
-  - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Marilyn/Vanha Välskäri
-    (Kauppakatu 21:n yläkerta?), Brahen tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka), Hesburger
+  - **Baarit ja kauppa 1999** (`kajaani.gd KAJ_PAIKAT`, `main.gd KAJ_TISKIT`): baarin ovella E vie sisään
+    (`kajaani_baari_interior.gd`, tila `in_kbaari`, taskut `KBAARI_POS`), ja tiskillä E avaa valikon. K-marketissa E
+    avaa kassan valikon ovelta. Aukioloajat, hinnat, sisustus ja kylttien asu ovat arvioita (kuvia sisältä ei löytynyt).
+    Sulkemisaikaan baarimikko antaa valomerkin ja saattaa ulos; sammuminen baarissa vie Valjukseen kuten kadulla.
+    - Domino, Kauppakatu 30:n kellari (kyltin alla ovi portaisiin): tuoppi 4,50 €, lonkero, kossu. Suomi24:n
+      keskusteluissa Domino on "90-luvun lopulta", halpa ja rähjäinen, ja se lopetti vuoden 2000 lopussa, joten se oli
+      auki vuonna 1999. Auki 12–02. Sisällä matala kellari: ruutumatto, lätäköitä ja lasinsiruja, tiiliseinä ja putket,
+      välkkyvä loisteputki, jukeboksi (E: biisi), pajatso (E: sama peli kuin Siitarissa) ja vessa "EPÄKUNNOSSA".
+    - Marilyn, Kauppakatu 21:n yläkerta (Suomi24 2009: "Vanha-Välskäri (nyk. Rosson yläpuolella), myöh Marilyn";
+      Vanha Välskäri oli osoitteessa Kauppakatu 21 jo 1968, Ravintolamuseon menu). Yksi kirjoittaja muistaa käynnin
+      90-luvun lopulta. Auki 18–03, drinkkejä. Kyltti on baarikerroksen nauhaikkunoissa, ja ovi on katutasossa. Sisällä
+      tanssiravintola: valaistu tanssilattia ja peilipallo (E: tanssi, stressi alas, 15 min), DJ-koppi (E: toive),
+      punaiset samettisohvat, narikka ja tyylitelty Marilyn-juliste.
+    - Kympin paikka, kaupungin laidalla Hoikankadun eteläpäässä (Lehtikankaan suunta). Käyttäjän muistin mukaan paikka ei
+      ollut keskustassa Marilynin vieressä (Suomi24:n "Maakunnan baari ... nykyisin Kympin paikka" tarkoittanee eri
+      paikkaa). Talo kartan reunalla on arvaus. Nimi tulee 10 markan tuopista, joten pelissä kympin tuoppi on 1,70 €
+      (10 mk). Auki 10–02. Sisällä lankkulattia, puupaneeli, liitutaulun hinnat, telkkarissa ravit (E) ja pajatso.
+    - Titty Twister, Hoikankatu (yrityshakemisto: Hoikankatu 35, Lehtikangas, "eroottinen ravintola" ma–su 18–02;
+      Suomi24 2007–2023: "strippi baari lehtikankaalla", lopetti 2010-luvulla). Numero 35 jää kartan reunan taakse, joten
+      pelissä baari on Hoikankadun reunan viimeisessä talossa vastapäätä Kympin paikkaa. Avausvuosi ei selvinnyt
+      (arvaus: auki 1999). Sisällä punaiset valot, peilit, portsari ja lava, jolla tanssija tanssii tangon vieressä.
+      Lavan edessä E: amatööri-illan **tankotanssi** (`tanko_game.gd`, kerran illassa, 20 min): pelaaja tarttuu tankoon
+      (käsien IK) ja tekee kuusi liikettä (kävely, keinahdus, tuulimylly, kiipeäminen, palomiehen liuku, kumarrus).
+      Liike onnistuu, kun hyppy-näppäintä painaa rytmipalkin vihreällä; humala heiluttaa merkkiä. Yleisö heittää
+      markan seteleitä lavalle (juomarahat euroina). Kolme ohilyöntiä: ote pettää ja putoat. Läpi mennyt show nostaa
+      mainetta ja moraalia.
+    - K-market, Kauppakatu 10: ilmakuvissa 1987 ja 2001 paikalla on matala, laaja myymälä parkkeineen, ja nyt siinä on
+      K-Citymarket. Ketjun nimi vuonna 1999 ei selvinnyt, joten K-market on arvaus. Kassalta saa kuutosen (sama hinta
+      kuin Vaalassa), grillimakkaran, korvapuustin ja lihapiirakan. Auki 8–21.
+    - Otto (pankkiautomaatti) K-marketin seinällä oven vieressä. Siinä on sama 20 €:n päiväraja ja laman oikut kuin
+      Vaalan automaateissa (`main.gd _atm_use`). Paikka on arvio.
+  - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Brahen tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka), Hesburger
     (avausvuosi), Sokos (90-luvun paikka), linja-autoaseman Gulf-huoltoasema (mainitaan kaavaselostuksessa, paikka
     tontilla ei selvinnyt), Meijerin baari
     (purettu noin 1989–90).
