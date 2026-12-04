@@ -566,6 +566,20 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   pelkkä kamera-ajo ilman selitystekstejä: junamatka, asema, kaupunki ilmasta, joki, Kauppakatu, tori, patsaat, kirkko,
   legendaariset paikat, kävely ja kartta sekä Kapteenin Kulma. Kuva jokaisen kamera-ajon puolivälistä (`kuva_NN.png`),
   ilmakuvissa ei usvaa, legendakamerat siirretään irti seinistä.
+- **Getaway-video:** `GODOT_AIKARAJA=5400 tools/testit/aja.sh --video scene kajaani_getaway` ja
+  `python3 tools/video/vhs.py <ajokansio>/kajaani_getaway.avi kajaani_getaway.mp4` (`tools/testit/kajaani_getaway.gd`):
+  yksi yhtäjaksoinen kypäräkamera-ajo viritetyllä mopolla (`boost` 1,35, n. 80 km/h, mutkissa hidastus) kaikkien hienojen
+  rakennusten ohi (39 kohdetta asemilta, kirkoilta ja kirjastolta linnaan ja Karolineburgiin, patsaat eivät). Järjestys
+  katuverkon etäisyyksillä (lähin naapuri ja 2-opt, n. 9,8 km), reitin U-käännöspiikit poistetaan. Jälkikäsittely 90-luvun
+  videokameran ilmeeseen: 4:3, 640 × 480, värivuoto, kohina, vinjetti, head switching -kaista, REC ja päivämäärä
+  "14. 6.1996" ja kellonaika. `--ga=reitti` tulostaa reitin ilman videota, `--ga=testi` (GA_TESTI s) koeajo,
+  `--ga=kuiva` nopea tarkistus ilman kuvaa (`--headless --kiintea`: jumit, talon sisällä, pyöriminen, hidastusten syyt).
+  Lyhyt versio `--ga=lyhyt` (n. 1:40): asemalta keskustaan, pillurallikierrosta 0,6 ja Linnansillan yli pohjoiseen.
+  Nimiruutu: `--ga=tausta` kuvaa ilmakuvat ilta-auringossa, `python3 tools/video/nimiruutu.py <tausta.png> nimi.mp4`
+  (KAJAANI / NORMIPÄIVÄ ESITTÄÄ / GETAWAY '96, 4 s) ja `vhs.py ... --nimi nimi.mp4 --leikkaa 2.6` (kova leikkaus
+  nimiruudusta suoraan kypäräkameraan; ajon alussa on pelikamera ja häivytys). Videoajo ohittaa mopon ajoaluesäännön
+  (sijainen `vaala`), reitin esteet siirretään sivuun ja umpikujapistot kutistetaan (pisto jää vain yli 100 m
+  kaukaiselle kohteelle, U-käännös 10 m ennen kärkeä).
 - **Mopokierros (video):** `GODOT_AIKARAJA=3600 tools/testit/aja.sh --video scene kajaani_mopovideo`
   (`tools/testit/kajaani_mopovideo.gd`, n. 6 min): Paapelin mopo ajaa autopilotilla asemalta katuverkkoa ja pysähtyy
   panostettujen paikkojen kohdalle (linja-autoasema, molemmat kirkot, tori, teatteri, patsaat, Koivukoski, Seurahuone ja

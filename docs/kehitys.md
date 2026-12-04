@@ -315,8 +315,9 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   keskipisteeseen, ja AABB oli kiinteästi y -60...140 m (keskipiste 40 m). Kajaanissa (maa 125-175 m, N2000) keskipiste oli
   yli 100 m puiden alla, joten lähitason lohko piiloutui jo n. 85 m:n vaakaetäisyydellä, eikä sen alle 80 m:n puita
   piirretty millään tasolla (puu katosi ja ilmestyi uudelleen): maan tasolta 170 / 691 lähitason puuta. Nyt AABB lasketaan
-  lohkon puista (`_aabb_r`: maa - 2 m ... latva + 2 m); mitattuna aukko 0 (pensaat tarkoituksella vain 140 m:iin,
-  `BUSH_END`).
+  lohkon puista (`_aabb_r`: maa - 2 m ... latva + 2 m). Tarkistus `aja.sh scene kajaani_getaway --ga=lod` (aukko 0;
+  pensaat tarkoituksella vain 140 m:iin, `BUSH_END`) ja värikuvat `kuva_lod_*_varit` (lähi vihreä, keski punainen,
+  kauko sininen).
 - Karttadata: mökin ja Vaalan tiet, rakennukset, metsät ja vedet OpenStreetMapista, korkeudet Maanmittauslaitoksen 2 m korkeusmallista (CC BY 4.0). Lähteet ja päivitysohjeet: `tools/kartta/LUEMINUT.md`.
 
 ### Paperikartat (M)
