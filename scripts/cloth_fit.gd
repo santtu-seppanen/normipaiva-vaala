@@ -12,6 +12,29 @@ const NB := 48  # kulmalokerot vartalon ympäri
 const DY := 0.012  # korkeuslokeron koko (m)
 const WAIST := 0.09  # vyötärö lantioluun yläpuolella (m): tämän yläpuolella mikään ei muutu
 static var _cache := {}
+static var hits := 0  # välimuistin osumat ja hudit (testi `vaatteet` tulostaa)
+static var misses := 0
+
+
+## Verkon tunniste välimuistin avaimeen. glb:n verkolla polku (esim. "m_heavy.glb::ArrayMesh_am3lr"): sama verkko
+## ladataan uudelleen eri RID:llä, kun yksikään hahmo ei enää pidä alkuperäistä (leivottu kopio korvasi sen), joten
+## RID ei kelpaa avaimeksi (V-134). Leivotulla verkolla sen oma avain (meta), muuten RID.
+static func _id(m: Mesh) -> String:
+	if m.has_meta("fit_id"):
+		return str(m.get_meta("fit_id"))
+	return m.resource_path if m.resource_path != "" else "rid%d" % m.get_rid().get_id()
+
+
+## Sama Skin (tai samat luut samassa järjestyksessä): vain silloin luupainoja voi kopioida verkosta toiseen.
+static func _same_skin(a: MeshInstance3D, b: MeshInstance3D) -> bool:
+	if a.skin == b.skin:
+		return true
+	if a.skin == null or b.skin == null or a.skin.get_bind_count() != b.skin.get_bind_count():
+		return false
+	for i in a.skin.get_bind_count():
+		if a.skin.get_bind_name(i) != b.skin.get_bind_name(i) or a.skin.get_bind_bone(i) != b.skin.get_bind_bone(i):
+			return false
+	return true
 
 
 ## Paita housuissa: housut vedetään paidan helman päälle (_tuck). Muuten housuihin ei kosketa.
@@ -19,7 +42,9 @@ static func pants_over(mi: MeshInstance3D, sk: Skeleton3D, tuck_mi: MeshInstance
 	if mi.mesh == null or tuck_mi == null or tuck_mi.mesh == null:
 		return
 	var tm: Mesh = tuck_mi.mesh
-	var key := "pants/%d/%d" % [mi.mesh.get_rid().get_id(), tm.get_rid().get_id()]
+	var key := "pants/%s/%s" % [_id(mi.mesh), _id(tm)]
+	hits += 1 if _cache.has(key) else 0
+	misses += 0 if _cache.has(key) else 1
 	if not _cache.has(key):
 		var sx := absf(sk.get_bone_global_rest(sk.find_bone("upperarm_l")).origin.x)
 		var over: Array = []
@@ -29,6 +54,7 @@ static func pants_over(mi: MeshInstance3D, sk: Skeleton3D, tuck_mi: MeshInstance
 				if absf(p.x) < sx - 0.01 and p.y > y_cut - 0.01:
 					over.append(p)
 		_cache[key] = _bake(mi.mesh, func(pos: Array[Vector3]) -> void: _tuck(pos, over))
+		(_cache[key] as Mesh).set_meta("fit_id", key)
 	mi.mesh = _cache[key]
 
 
@@ -38,12 +64,17 @@ static func shirt_tucked(mi: MeshInstance3D, pants_mi: MeshInstance3D) -> void:
 	if mi.mesh == null or pants_mi.mesh == null:
 		return
 	var y_cut := tuck_cut(pants_mi.mesh)
-	var key := "tucked/%d/%.3f" % [mi.mesh.get_rid().get_id(), y_cut]
+	var key := "tucked/%s/%s/%.3f" % [_id(mi.mesh), _id(pants_mi.mesh), y_cut]
+	hits += 1 if _cache.has(key) else 0
+	misses += 0 if _cache.has(key) else 1
 	if not _cache.has(key):
+		# Luupainot housuista vain, jos Skin on sama: muuten indeksit osoittaisivat eri luihin.
+		var hold: Mesh = pants_mi.mesh if _same_skin(mi, pants_mi) else null
 		# Rajan ylittävien kolmioiden alapisteet nostetaan rajalle, ettei housujen alle jää pitkiä kielekkeitä.
 		_cache[key] = _bake(mi.mesh, func(pos: Array[Vector3]) -> void:
 			for u in pos.size():
-				pos[u].y = maxf(pos[u].y, y_cut), y_cut, pants_mi.mesh)
+				pos[u].y = maxf(pos[u].y, y_cut), y_cut, hold)
+		(_cache[key] as Mesh).set_meta("fit_id", key)
 	mi.mesh = _cache[key]
 
 
@@ -79,7 +110,9 @@ static func shirt(mi: MeshInstance3D, sk: Skeleton3D, fit: float, pants_mi: Mesh
 	if fit <= 0.01 or mi.mesh == null:
 		return
 	var pm: Mesh = pants_mi.mesh if pants_mi != null else null
-	var key := "shirt/%d/%d/%.2f" % [mi.mesh.get_rid().get_id(), pm.get_rid().get_id() if pm != null else 0, fit]
+	var key := "shirt/%s/%s/%.2f" % [_id(mi.mesh), _id(pm) if pm != null else "-", fit]
+	hits += 1 if _cache.has(key) else 0
+	misses += 0 if _cache.has(key) else 1
 	if not _cache.has(key):
 		var pel: Vector3 = sk.get_bone_global_rest(sk.find_bone("pelvis")).origin
 		var sx := absf(sk.get_bone_global_rest(sk.find_bone("upperarm_l")).origin.x)
@@ -88,6 +121,7 @@ static func shirt(mi: MeshInstance3D, sk: Skeleton3D, fit: float, pants_mi: Mesh
 			for si in pm.get_surface_count():
 				under.append_array(pm.surface_get_arrays(si)[Mesh.ARRAY_VERTEX])
 		_cache[key] = _bake(mi.mesh, func(pos: Array[Vector3]) -> void: _hang_hem(pos, sx, pel.y + WAIST, fit, under))
+		(_cache[key] as Mesh).set_meta("fit_id", key)
 	mi.mesh = _cache[key]
 
 

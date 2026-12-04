@@ -555,9 +555,12 @@ func _build_targets() -> void:
 				for row in 3:
 					for k in (4 - row):
 						var x := (k - (3 - row) * 0.5) * 0.46 - 0.0
-						var lg := B.mesh(root, B.cyl(0.21, 0.21, 3.0, 12), Vector3(x, 0.2 + row * 0.38, 0), Color(0.5, 0.35, 0.2).darkened(0.05 * ((k + row) % 3)), Vector3(0, 0, 90))
-						lg.rotation = Vector3(0, 0, PI / 2.0)
-						B.mesh(root, B.cyl(0.18, 0.18, 0.02, 12), Vector3(x, 0.2 + row * 0.38, 1.5), Color(0.82, 0.68, 0.45), Vector3(90, 0, 0))
+						# Pölkyn akseli on Z (pituus 3 m), pino levenee X-suuntaan: vierekkäiset pölkyt 0,46 m välein.
+						var lg := B.mesh(root, B.cyl(0.21, 0.21, 3.0, 12), Vector3(x, 0.2 + row * 0.38, 0), Color(0.5, 0.35, 0.2).darkened(0.05 * ((k + row) % 3)))
+						lg.rotation = Vector3(PI / 2.0, 0, 0)
+						for ez: float in [-1.505, 1.505]:  # vaaleat päädyt kummassakin päässä
+							var pd := B.mesh(root, B.cyl(0.18, 0.18, 0.02, 12), Vector3(x, 0.2 + row * 0.38, ez), Color(0.82, 0.68, 0.45))
+							pd.rotation = Vector3(PI / 2.0, 0, 0)
 			"tynnyrit":
 				var cols := [Color(0.12, 0.3, 0.6), Color(0.62, 0.12, 0.08), Color(0.45, 0.28, 0.14), Color(0.12, 0.3, 0.6), Color(0.8, 0.6, 0.1)]
 				var at := [Vector3(-1.0, 0, 0), Vector3(-0.35, 0, 0.3), Vector3(0.3, 0, -0.2), Vector3(1.0, 0, 0.2), Vector3(0.2, 0, 1.0)]
@@ -2225,6 +2228,10 @@ func skip_cutscene() -> void:
 		return
 	for i in range(_cut_shown, _series.size()):
 		_reveal(i)
+	# Sirpaleet kaatavat kohteita vasta maahan osuessaan: lasketaan lento loppuun ennen yhteenvetoa, ettei ohitus
+	# muuta tulosta (kaatuneet menisivät muuten seuraavan sarjan tiliin).
+	for i in 90:
+		_step_debris(1.0 / 30.0)
 	_cut_summary()
 	_end_cutscene()
 
