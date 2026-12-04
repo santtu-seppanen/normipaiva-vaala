@@ -870,6 +870,15 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   makuupussi) on heitinpaikan vieressä (n. 12 m): E klo 21 jälkeen nukkuu yön, ja varuskunnassa sammuessa herätään teltan
   edestä (ei mökiltä); bussipysäkiltä paluu lähtöpaikkaan. `sota`-huijauskoodi ja `?koodi=sota` -osoite vievät suoraan
   heitinpaikalle (paluu bussilla samaan paikkaan, josta lähdettiin). Testi `aja.sh --headless scene heitinyo`.
+- **Kipinävuoro (`kipina_game.gd`, teltan E klo 21 jälkeen):** puolijoukkueteltan kaminaa hoidetaan klo 2–4 (170 s). "Joku pitää
+  aina kipinää": kaminaa ei saa päästää sammumaan eikä kuumenemaan liikaa (lämpömittari: hyvä 35–75°, yli 85° nukkujat valittavat,
+  yli 100° pitkään = teltta palaa). Alussa kamina on kylmä ja sytytys on pulma: valitse sytyke (max 2; näkkileipä + kenkälankki on
+  armeijan tornihuhujen varma yhdistelmä), raaputa tulitikku ja lisää kolme pilkettä, kun sytyke palaa. Sitten halko (E, hidas,
+  isompi) tai pilke (Välilyönti), pelti (W/S) säätää vetoa, Q vaihtaa halon. Koivu on hyvä, mänty sylkee kipinöitä kankaaseen.
+  Kuuma hiillos (yli 30°) ottaa puun itse, kylmä vaatii uuden sytytyksen. Nukkujat mutisevat unissaan tornihuhuja (osa tosia, osa
+  huonoja: märät havut ja pelti kokonaan auki). Tulos Kiitettävä / Hyvä / Tyydyttävä / Välttävä (maine ja mieliala), Esc = vuoro
+  jää väliin (maine −2). Oma 3D-lavastus teltan sisältä (6 nukkujaa makuupusseissa, kamina, halkopino, sytytyslaatikko). Testi
+  `aja.sh scene kipina` (kuvat + simulaatio), `scene heitinyo` (teltan E).
 - **Kertausharjoitus: kevyt kranaatinheitin (Hoikankankaan varuskunta, `kranaatinheitin_game.gd`):** varuskunnan
   "Heitinharjoitus"-kohteesta (main.gd `_start_kranaatinheitin`) arkisin klo 8–16, kerran päivässä; humalassa portilta
   käännytetään ("Puhallappa tähän"). Oma 3D-lavastus (ampuma-alue: mäntykangas, heitinkuoppa hiekkasäkkeineen, ampuma-alueen
