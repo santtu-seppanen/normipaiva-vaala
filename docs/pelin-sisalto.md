@@ -465,6 +465,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     teline irrotetaan), valeasussa "Kuka toi oli?!". Pois selästä tai aika loppuu = otto pieleen, uusi yritys heti.
     Valmis otto: getaway-kasetti reppuun, mielihyvä +5, ensimmäisestä maine +2 ja legendaarinen hetki
     "Getaway Kajaanissa" (`getaway_kajaani`). Sivutehtävä "Getaway-video". Testi `--scene=getaway`.
+    **Oma ajo videona:** oton aikana tankokameran paikka ja asento tallentuvat (20 näytettä sekunnissa), ja valmiin oton
+    jälkeen ajo katsotaan heti välianimaationa kameran näkökulmasta: sininen ruutu ja nimi ("GETAWAY IN KAJAANI" /
+    "GETAWAY IN VAALA"), sitten 4:3-kuva VHS-ilmeellä (juovat, värien leviäminen, häiriökaista, PLAY ja nauhalaskuri).
+    Yli 24 sekunnin ajo pikakelataan (enintään 4x). Poliisi reagoi nauhalla samassa kohdassa kuin otossa. Mopo on
+    katselun ajan piilossa maalissa, ohjaus on pois ja E ohittaa; viesti ja legenda tulevat videon jälkeen (kasetti ja
+    palkinnot on kirjattu jo ennen sitä). Sama Vaalassa.
   - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-
