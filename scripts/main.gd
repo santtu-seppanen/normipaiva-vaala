@@ -8016,6 +8016,15 @@ func _kaisua_mount(v: Node3D) -> void:
 
 func _kaisua_dismount(v: Node3D, pos: Vector3) -> void:
 	_kaisua_frame = Engine.get_process_frames()
+	# Kuski takaisin jalkeille koneen viereen (V-155: käsittelijä oli tyhjä, pelaaja jäi koneeseen eikä päässyt alas).
+	walker_out.process_mode = Node.PROCESS_MODE_INHERIT
+	walker_out.global_position = pos
+	walker_out.velocity = Vector3.ZERO
+	walker_out.speed = 0.0
+	walker_out.visible = true
+	walker_out.controls_enabled = true
+	_mopo_label.visible = false
+	_set_avatar(walker_out)
 
 
 func _mokki_logic() -> void:
@@ -22139,6 +22148,18 @@ func _maybe_screenshot() -> void:
 			if opts.size() > 1:
 				_talk_choose(opts[0].id)
 			_talk_box.close()
+			_talk_end()  # pelkkä ikkunan sulku jätti ohjauksen pois (V-113)
+			# Ensimmäinen valinta ("isanta_sato") voi käynnistää legendan välianimaation: odotetaan se loppuun, muuten
+			# traktoriin ei pääse (V-113: testi jäi kuvan mustiin palkkeihin).
+			var kp_n := 0
+			while (cutscene.busy or not walker_out.controls_enabled) and kp_n < 3600:
+				kp_n += 1
+				if cutscene.busy and kp_n % 20 == 0:
+					Input.action_press("interact")
+					await get_tree().process_frame
+					Input.action_release("interact")
+				await get_tree().process_frame
+			print("KPELI ohjaus palasi %d ruudussa: välianimaatio %s, ohjaus %s" % [kp_n, cutscene.busy, walker_out.controls_enabled])
 			print("KPELI tavattu: maatila_kaisua_isanta=", tilat.firsts.has("maatila_kaisua_isanta"), " luku7 heard m_kaisua=", quests.heard.has("m_kaisua"))
 			var tr: Node3D = kk.traktori
 			walker_out.global_position = tr.to_global(Vector3(-1.3, 0.3, 0.3))  # istuimen vierestä (kaisua.gd _logic_body)
@@ -22151,6 +22172,10 @@ func _maybe_screenshot() -> void:
 			for i in 10:
 				await get_tree().process_frame
 			print("KPELI traktorissa: pelaaja on traktori %s, mopo_label %s" % [player == tr, _mopo_label.visible])
+			if player != tr:
+				print("TESTI VIKA traktoriin ei päästy")
+			await RenderingServer.frame_post_draw  # V-113: testi ei tallentanut kuvaa, joten aja.sh piti ajoa vikana
+			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_traktorissa.png"))
 			Input.action_press("forward")
 			var p0 := tr.global_position
 			for i in 120:
@@ -22160,6 +22185,11 @@ func _maybe_screenshot() -> void:
 			for i in 120:
 				await get_tree().physics_frame
 			Input.action_release("brake")
+			var kp_j := 0
+			while absf(tr.speed) > 0.5 and kp_j < 900:  # alas pääsee vasta alle 1 m/s (kaisua.gd _tractor_logic)
+				kp_j += 1
+				await get_tree().physics_frame
+			print("KPELI pysähdys: vauhti %.2f m/s, %d ruutua" % [tr.speed, kp_j])
 			print("KPELI ajettu %.1f m, y %.2f maa %.2f" % [tr.global_position.distance_to(p0), tr.global_position.y, mokki.global_position.y + mokki.ground_h(mokki.to_local(tr.global_position).x, mokki.to_local(tr.global_position).z)])
 			if tr.global_position.distance_to(p0) < 2.0:
 				print("TESTI VIKA traktori ei liiku")
@@ -22170,6 +22200,8 @@ func _maybe_screenshot() -> void:
 			for i in 10:
 				await get_tree().process_frame
 			print("KPELI poistuttu: pelaaja on kävelijä %s" % [player == walker_out])
+			if player != walker_out:
+				print("TESTI VIKA traktorista ei päästy alas")
 			var save_cfg := ConfigFile.new()
 			kaisua_tila.save_to(save_cfg)
 			var back := KaisuaTila.new()

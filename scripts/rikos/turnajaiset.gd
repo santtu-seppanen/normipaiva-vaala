@@ -174,6 +174,16 @@ func _vapaa(world: Node3D, tila: PhysicsDirectSpaceState3D, c: Vector2, yaw: flo
 			q.exclude = ohi
 			if not tila.intersect_ray(q).is_empty():
 				return false
+	# Ei kadun, pyörätien eikä polun päälle (V-155: Vaalan kenttä katkaisi torin pyörätien, mopo jumittui aitaan).
+	# Viimeisenä, koska haku käy kaikki sivutiet läpi: tänne asti pääsee vain muutama ehdokas.
+	if world.has_method("_near_side_road"):
+		for x: float in [-5.5, -2.75, 0.0, 2.75, 5.5]:
+			var z3 := -half
+			while z3 <= half:
+				var p3 := xf * Vector3(x, 0, z3)
+				if world._near_side_road(Vector2(p3.x, p3.z), 2.5):
+					return false
+				z3 += 2.5
 	return true
 
 

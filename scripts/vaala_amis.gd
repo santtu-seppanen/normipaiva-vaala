@@ -161,4 +161,12 @@ static func build(v: Node3D) -> Dictionary:
 	for k in purkit.size():
 		B.mesh(root, B.cyl(0.035, 0.035, 0.2, 10), Vector3(1.36 + k * 0.17, py + 0.62, 0.5), purkit[k])
 		B.mesh(root, B.cyl(0.015, 0.015, 0.03, 8), Vector3(1.36 + k * 0.17, py + 0.735, 0.5), Color(0.9, 0.9, 0.88))
+	# Törmäykset pihan tavaroille (V-154): pelaaja ei kävele pöydän, tynnyrien, rengaspinon eikä kompressorin läpi.
+	var este := StaticBody3D.new()
+	este.name = "Tavarat"
+	root.add_child(este)
+	for e: Array in [[Vector3(2.9, 1.1, 0.75), Vector3(2.85, py + 0.55, 0.62)], [Vector3(0.62, 0.9, 0.62), Vector3(5.3, py + 0.45, 0.9)],
+			[Vector3(0.62, 0.9, 0.62), Vector3(6.05, py + 0.45, 1.15)], [Vector3(0.64, 0.9, 0.64), Vector3(-5.6, py + 0.45, 1.4)],
+			[Vector3(0.9, 0.85, 0.45), Vector3(-2.2, ky + 0.42, 0.95)]]:
+		este.add_child(B.box_shape(e[0], e[1]))
 	return {"root": root, "gy": gy}
