@@ -134,6 +134,21 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
     seisoo kolmen kaljakorin pinon päällä, ja uusi kori lentää jalkojen alle 3,5 s:n välein seitsemään asti. Pino on
     käänteinen heiluri (tuuli ja oma huojunta työntävät, korkeampi pino kaatuu herkemmin): kallistusta vastaan painetaan
     vasen/oikea, mittari näyttää kallistuksen. Rajan yli pino kaatuu ja pelaaja loikkaa järveen (otto pieleen, uusi yritys heti).
+  - **Ostoskärryralli** (#110, `rikos/temppu_karry.gd`, K-marketin piha, foliohattu): kärrypoika Kake tuo ostoskärryn
+    lähtötötsille ja Reiska kävelee pihan päähän kuvaamaan. Jalan tötsillä REC: pelaaja istuu kärryn korissa polvet
+    koukussa, Kake työntää vauhtiin (1,3 s) ja päästää irti. Kärry rullaa suoraa linjaa parkkiruutujen editse (haetaan
+    vapaaksi: ei autoja, puita eikä tolppia, yli 5 m mummojen penkistä) ja pelaaja nojaa vasen/oikea viiden tötsäportin läpi, jotka ovat
+    vuorotellen linjan eri puolilla; vispaava etupyörä vetää sivulle. Kuva tulee Reiskan etsimestä linjan päästä, ja
+    ohjaus on kuvan suuntainen; mittari näyttää kärryn ja seuraavan portin. Tötsään osuminen, portin ohitus tai linjalta
+    karkaaminen kaataa kärryn ja pelaaja lentää asfaltille (otto pieleen, uusi yritys heti).
+  - **Patsaan hatutus** (#110, `rikos/temppu_patsas.gd`, Kajaani, Rambo-peruukki): Video-Kainuun Kimmo tarjoaa tempun, kun
+    hän on kopioinut Vaalan kasetin (sankkorallia ei tarvita). Elias Lönnrotin patsaalle (Brahenkadun puistikko)
+    laitetaan liikennetötsä päähän, ja Kimmo kuvaa patsaan edestä. Patsaan takana kävelee konstaapeli edestakaisin.
+    Hyppynäppäin pohjassa hahmo etenee (hiipii jalustan viereen, loikkaa jalustalle, nostaa tötsän patsaan päähän), ja
+    näppäin päästetään irti, kun konstaapeli pysähtyy ja kääntyy (0,6 s ennen katsetta; ruudun silmämerkki vihreä,
+    keltainen, punainen). Liike katseen aikana = "Alas sieltä!" ja otto pieleen (uusi yritys heti); nauhaa on 50 s.
+    Tötsän paikka lasketaan patsaan pään pinnasta, ja tötsä jää patsaan päähän oton jälkeen (ei tallenneta).
+    Onnistuneesta otosta Temppukasetti (Kajaani) reppuun.
   - **Tynnyrissä alas mäkeä** (#110, Neittävä, kaljakypärä; `rikos/temppu_tynnyri.gd`): Nuojuankoskentien ja Pikku-Salmisen
     välinen rinne (harjalta maaliin n. 6,6 m pudotusta 23 m:n matkalla, MML:n korkeusmalli; kaista on hakattu
     puuttomaksi ja maali merkitty sahanpuruviivoin ja nauhaseipäin). Salmisen Sepi (keksitty hahmo) seisoo maalin alapuolella ja kuvaa pelaajan kameralla; puhe "REC!". Pelaaja makaa
@@ -148,6 +163,9 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
     Temppukasetti (Vaala) reppuun. Mielihyvä +5.
   - **Kasetti kiertää** (kuuluisuutta ei näytetä lukuna): 1) ensimmäinen temppu, Reiska vinkkaa Hannu-Matista; 2) Hannu-Matti
     (Vaalan videokerho, Zabukin ovella) kopioi nauhan; 3) Zabukin mopopojat ovat nähneet sen. Kustakin maine +1 kerran.
+    4) (#110) Patsaan hatutuksen jälkeen Kimmo kertoo, että Kainuun Sanomien toimittaja kävi kojulla kysymässä patsaan
+    hatuttajasta (maine +1 kerran, `temput.gd lehti`), ja torin mummot puhuvat lehtijutusta. Portaat 1–3 (`askel`) ja
+    sankkorallin legenda ovat ennallaan; porras 4 ei vaadi sankkorallia. Toimittajan käynti on keksitty.
 - **Siitari (Hotelli-Ravintola):** baari (auki 11–02, hotellin vastaanotto aina auki), karaoke ja tanssilattia sekä pajatso
   ja hedelmäpeli. Pajatso (RAY:n 50 pennin mallin mukainen) pelataan kolikoilla: kolikko lyödään liipaisimella rakoihin
   (pintalyönti, peukalotuki, voimalyönti, snaiffaus, tönäisy tilt-riskillä), ja voitto tulee rakojen kolikkoputkista.

@@ -144,6 +144,17 @@ Kimmon kopion, sankkorallin lukitus, ajo ja toisto, legenda ja maine +2, tallenn
 `--scene=temput_keinu` (#110): kaljakorikeinu. Ilman ohjausta pino kaatuu järveen (syvyys ja etäisyys veneeseen), säädin
 painaa vasen/oikea kuten pelaaja ja pino kasvaa seitsemään; seisojan läpimenot, toisto (korit näyttelijöinä), palkinto ja
 kalahatun repliikki. Kuvat `_01_rec` … `_12_t5c_jalkeen`.
+`--scene=temput_karry` (#110, `rikos/temppu_karry.gd testi`): ostoskärryralli. Linjan esteettömyys (säteet), etäisyys
+mummojen penkistä ja ajoradasta, lähtövihje jalan, kärryn lähikuvat, istujan, Kaken ja Reiskan läpimenot; kolme ottoa:
+ohjaamatta (tötsä kaatuu, kärry nurin), oikea pohjassa (ohi portista) ja säädin painaa vasen/oikea kuten pelaaja (viisi
+porttia); toisto, palkinto, foliohatun repliikki sekä pelaajan, lavastuksen ja Reiskan paluu. Kuvat `_01_linja_ylhaalta` …
+`_18_lopuksi`.
+`--scene=temput_patsas` (#110, `rikos/temppu_patsas.gd testi`): patsaan hatutus Kajaanissa. Valinta Kimmolla (vasta kopion
+jälkeen), REC-vihje patsaalla, paikan yleiskuvat, kolme koetta näppäimillä kuten pelaaja: näppäin pohjassa koko ajan
+(konstaapeli näkee hiipimisen), jalustalla katseesta välittämättä ("Alas sieltä!") ja botti, joka päästää irti varoituksesta
+(onnistuu). Läpimenot (`Asento.solids`) kantaessa, hiipiessä, jalustalla, noston kahdessa kohdassa, tötsä päässä ja lopussa,
+ranteen rako tötsän kärkeen, toisto (tötsä ja konstaapeli näyttelijöinä), palkinto, Rambo-repliikki, tötsä patsaan päässä,
+leviämisen porras 4 (Kimmon repliikki, maine +1 kerran, mummojen repliikit) ja tallennus. Kuvat `_00_patsaalla` … `_31_jalkeen_patsas`.
 `--scene=temput_tynnyri` (#110, `rikos/temppu_tynnyri.gd testi`): tynnyrimäki Neittävällä. Rinteen profiili ja maaston
 törmäyspinnan ero `h()`:sta, puiden rungot linjalla (säteet), ehdot (kamera, hattu), Sepin läpimenot ja kämmenten rako,
 makaajan mahtuminen kimpien sisään ja jarruasennon kantapäät maassa; kolme koetta: ohjaamatta (osuu kantoon), ohjaten

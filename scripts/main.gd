@@ -14326,7 +14326,7 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"temput", "temput_kajaani", "temput_keinu", "temput_tynnyri":
+		"temput", "temput_kajaani", "temput_keinu", "temput_karry", "temput_patsas", "temput_tynnyri":
 			# Paikallinen VHS-kuuluisuus (#103, rikos/temput.gd testi): Vaalassa ehdot (kamera, hattu), mummoslalom,
 			# laiturihyppy, ritarikiihdytys, toistot ja leviäminen; temput_kajaani: Kimmon kopio, torin mummot ja sankkoralli.
 			var saved_tp := FileAccess.get_file_as_bytes(SAVE_PATH)
