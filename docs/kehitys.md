@@ -155,6 +155,13 @@ jälkeen), REC-vihje patsaalla, paikan yleiskuvat, kolme koetta näppäimillä k
 (onnistuu). Läpimenot (`Asento.solids`) kantaessa, hiipiessä, jalustalla, noston kahdessa kohdassa, tötsä päässä ja lopussa,
 ranteen rako tötsän kärkeen, toisto (tötsä ja konstaapeli näyttelijöinä), palkinto, Rambo-repliikki, tötsä patsaan päässä,
 leviämisen porras 4 (Kimmon repliikki, maine +1 kerran, mummojen repliikit) ja tallennus. Kuvat `_00_patsaalla` … `_31_jalkeen_patsas`.
+`--scene=temput_rulla` (#110, `rikos/temppu_rulla.gd testi`): rullalautailu Linnansillalla. Ajoitusikkunat (rivit `RULLA
+ikkuna`), valinta Kimmolla (vasta kopion jälkeen), REC-vihje linjan alussa, paikan yleiskuvat, laudan ja esteiden lähikuvat;
+neljä koetta näppäimillä kuten pelaaja: ei hyppyä, liian aikaisin, liian myöhään (kaatuu, viestissä syy) ja botti, joka
+hyppää ikkunan keskellä (viisi estettä). Otto pysäytetään kuvien ajaksi (`jaadyta`): läpimenot (`Asento.solids`) ja
+jalkapohjien rako kannen pintaan (`RULLA jalkarako`) lähdössä, rullatessa, ponnistuksessa, jokaisen esteen yllä, laskussa ja
+kaatuneena; toisto (lauta näyttelijänä, IK laudan radasta), palkinto, sankkorepliikki, tavarat ja tallennus. Kuvat
+`_00_sillalla` … `_31_jalkeen_silta`.
 `--scene=amikset` (`rikos/amikset.gd testi`, #104): Vaalan ammattikoulun piha (talot kartalla, ovi, kyltti, romu Horizon),
 amikset (läpimenotarkistus), korjaus botilla (keskeytys ensimmäisen vaiheen jälkeen ja jatko samasta kohdasta), maalaus
 (säde osuu koriin, tussiviivan kohdalla kuvan piste on punainen ja vieressä pohjamaali, lasi ei maalaudu, kumoa,

@@ -13,6 +13,8 @@ extends "res://scripts/rikos/osa.gd"
 ##    T8 Patsaan hatutus (#110, temppu_patsas.gd): Kajaanissa Lönnrotin patsaalle liikennetötsä päähän konstaapelin
 ##    katseiden välissä (Kimmo kuvaa, tarjolla Kimmon kopion jälkeen). Sen jälkeen leviämisen porras 4 (lehti): Kimmo
 ##    kertoo Kainuun Sanomien toimittajan kysyneen kasetista, maine +1 kerran, ja torin mummoilla on uudet repliikit.
+##    T10 Rullalautailu linnan raunioilla (#110, temppu_rulla.gd): Kajaanin Linnansillan jalkakäytävällä rullalaudalla
+##    viiden esteen yli, hyppy (ollie) oikealla hetkellä (Kimmo kuvaa, tarjolla Kimmon kopion jälkeen).
 ## 3. Kuvaaja seisoo paikallaan videokamera silmillä ja kääntyy pelaajan perässä. Joka ruudussa tallennetaan kameran
 ##    asento ja zoom sekä pelaajan (ja vastustajan) paikka ja animaatio; onnistunut otto katsotaan heti VHS-toistona
 ##    getaway.gd:n toista()-funktiolla (nimiruutu "TEMPUT" ja tempun nimi). Fysiikkaa ei ajeta uudelleen.
@@ -31,6 +33,7 @@ const HintBar := preload("res://scripts/hint_bar.gd")
 const MopoRace := preload("res://scripts/mopo_race.gd")
 const Karry := preload("res://scripts/rikos/temppu_karry.gd")
 const TemppuPatsas := preload("res://scripts/rikos/temppu_patsas.gd")
+const TemppuRulla := preload("res://scripts/rikos/temppu_rulla.gd")
 
 ## id -> nimi, nimiruudun alaotsikko ja tempun oma hattu (Looks.hat alkaa tällä).
 const TEMPUT := {
@@ -41,6 +44,7 @@ const TEMPUT := {
 	"t5": {"nimi": "Kaljakorikeinu", "ala": "K A L J A K O R I K E I N U", "hattu": "kala"},
 	"t6": {"nimi": "Ostoskärryralli", "ala": "O S T O S K Ä R R Y R A L L I", "hattu": "folio"},
 	"t8": {"nimi": "Patsaan hatutus", "ala": "P A T S A A N   H A T U T U S", "hattu": "rambo"},
+	"t10": {"nimi": "Rullalautailu", "ala": "R U L L A L A U T A I L U", "hattu": "sankko"},
 }
 const HATTU_RIVI := {
 	"t1": "Reiska: \"Sankko päässä mummojen editte! Ne luuli, että ritarit hyökkää.\"",
@@ -50,6 +54,7 @@ const HATTU_RIVI := {
 	"t5": "Reiska: \"Kalahattu päässä korien päällä. Ahven katto ylhäältä koko järven.\"",
 	"t6": "Reiska: \"Foliohattu kiilsi kärryssä ku tutka. Kake sano, ettei kassan hälytin ees piipannu.\"",
 	"t8": "Kimmo: \"Rambo-peruukki päässä ja konstaapeli selän takana. Ensimmäinen veri, osa Kajaani.\"",
+	"t10": "Kimmo: \"Sankko päässä linnan raunioilla. Kypärä oli, mutta eihän sieltä raosta mitään nähny.\"",
 }
 const NAUHA_VALI := 0.05
 const LAHTO := 3.0  # lähtölaskenta (s)
@@ -107,6 +112,7 @@ var kuullut := {}  # repliikki -> 1 (kerran sanottavat)
 var sovittu := ""  # temppu, jota pelaaja on menossa tekemään ("" = ei mitään)
 var lehti := false  # leviämisen porras 4 (#110): Kainuun Sanomien toimittaja kysyi kasetista Kimmolta (T8:n jälkeen), maine +1 kerran
 var _patsas: RefCounted  # T8 Patsaan hatutus (temppu_patsas.gd)
+var _rulla: RefCounted  # T10 Rullalautailu (temppu_rulla.gd)
 
 var _v := {}  # Vaalan solmut
 var _k := {}  # Kajaanin solmut
@@ -140,6 +146,10 @@ func _t8() -> RefCounted:
 	if _patsas == null:
 		_patsas = TemppuPatsas.new(self)
 	return _patsas
+func _t10() -> RefCounted:
+	if _rulla == null:
+		_rulla = TemppuRulla.new(self)
+	return _rulla
 
 
 ## Pelaajalla on temppuasu: oma hupihattu päässä (hatut.gd).
@@ -461,6 +471,10 @@ func tick_kajaani(e: bool) -> void:
 		game._hint.text = "%s REC: Patsaan hatutus (Kimmo kuvaa)" % Settings.cap("interact")
 		if e and Engine.get_process_frames() != game._talk_end_frame:
 			_aloita("t8")
+	elif sovittu == "t10" and not k.riding and _t10().lahella(wp):
+		game._hint.text = "%s REC: Rullalautailu linnan raunioilla (Kimmo kuvaa)" % Settings.cap("interact")
+		if e and Engine.get_process_frames() != game._talk_end_frame:
+			_aloita("t10")
 
 
 ## Torin mummot tunnistavat kasetin pojan vasta, kun Kimmo on kopioinut nauhan: kääntyvät ja sanovat kuplassa.
@@ -497,7 +511,7 @@ func _aloita(id: String) -> void:
 	if not _asu():
 		game._show_message("Tarvitaan temppuasu: hupihattu päähän (Kajaanin torin kirppis, vaatekaapista vaihto).", 3.5)
 		return
-	_otto = {"id": id, "kaupunki": "kajaani" if id in ["t4", "t8"] else "vaala", "t": -LAHTO, "nauha": [], "radat": [], "vali": 0.0,
+	_otto = {"id": id, "kaupunki": "kajaani" if id in ["t4", "t8", "t10"] else "vaala", "t": -LAHTO, "nauha": [], "radat": [], "vali": 0.0,
 		"info": "", "kuvaaja": null}
 	var ok := true
 	match id:
@@ -515,6 +529,8 @@ func _aloita(id: String) -> void:
 			ok = _t6().alku()
 		"t8":
 			ok = _t8().alku()
+		"t10":
+			ok = _t10().alku()
 	if not ok:
 		_otto = {}
 		return
@@ -560,6 +576,8 @@ func _nauhuri() -> void:
 			_t6().tick(t, dt)
 		"t8":
 			_t8().tick(t, dt)
+		"t10":
+			_t10().tick(t, dt)
 	if _otto.is_empty():
 		return
 	var kohde: Vector3 = _otto.get("kohde", Vector3.INF)
@@ -622,6 +640,8 @@ func _siivoa(o: Dictionary, paikalla: bool) -> void:
 		_kamera_takaisin(o.kaupunki)
 	if o.id == "t8":
 		_t8().siivoa(o, paikalla)
+	if o.id == "t10":
+		_t10().siivoa(o, paikalla)
 
 
 func _kamera_takaisin(kaupunki: String) -> void:
@@ -661,7 +681,7 @@ func _valmis() -> void:
 			game.maine = clampf(game.maine + 2.0, 0.0, 100.0)
 			t += " Maine +2."
 			o["legenda"] = "vhs_kuuluisuus"
-	elif id == "t8":
+	elif id == "t8" or id == "t10":
 		if not kasetti_kajaani:
 			t += " Temppukasetti (Kajaani) reppuun."
 		kasetti_kajaani = true
@@ -714,6 +734,8 @@ func _toisto_tick() -> void:
 		_karry.toisto_tick(float(gw._toisto.t) * float(gw._toisto.k))
 	if _patsas != null:
 		_patsas.toisto_tick(float(gw._toisto.t) * float(gw._toisto.k))
+	if _rulla != null:
+		_rulla.toisto_tick(float(gw._toisto.t) * float(gw._toisto.k))
 	if _toisto_roiske.is_empty():
 		return
 	var u: float = float(gw._toisto.t) * float(gw._toisto.k)
@@ -1483,6 +1505,8 @@ func _ui_rakenna() -> void:
 			_keys.set_text("%s Nojaa: ohjaa kärry tötsien välistä" % Settings.pair("left", "right"))
 		"t8":
 			_keys.set_text(_t8().nappaimet())
+		"t10":
+			_keys.set_text(_t10().nappaimet())
 		_:
 			_keys.set_text("%s Pois selästä = keskeytä" % Settings.cap("mount"))
 
@@ -1532,6 +1556,8 @@ func _ui_draw() -> void:
 		_t6().ui_draw(ci, s, m)
 	if _otto.id == "t8":
 		_t8().ui_draw(ci, s, m)
+	if _otto.id == "t10":
+		_t10().ui_draw(ci, s, m)
 	if str(_otto.info) != "" and _otto.id != "t3":
 		ci.draw_string_outline(f, Vector2(m + 20, s.y - m - 70), str(_otto.info), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.6))
 		ci.draw_string(f, Vector2(m + 20, s.y - m - 70), str(_otto.info), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, white)
@@ -1615,6 +1641,7 @@ func options(who: String, o: Array) -> void:
 					"Vaalan pojat ei vielä tunne sua" if askel < 3 else syy, true))
 			if kimmo_kopio:
 				o.append(game._opt("temput_t8", "Temppu: Patsaan hatutus Lönnrotin patsaalla (Kimmo kuvaa)", _asu(), syy, sovittu != "t8"))
+				o.append(game._opt("temput_t10", "Temppu: Rullalautailu linnan raunioilla Linnansillalla (Kimmo kuvaa)", _asu(), syy, sovittu != "t10"))
 
 
 func choose(id: String) -> bool:
@@ -1666,6 +1693,10 @@ func choose(id: String) -> bool:
 			sovittu = "t8"
 			game._talk_box.close()
 			game._show_message(TemppuPatsas.KIMMO_SOVITTU, 5.0)
+		"temput_t10":
+			sovittu = "t10"
+			game._talk_box.close()
+			game._show_message(TemppuRulla.KIMMO_SOVITTU, 5.0)
 	return true
 
 
@@ -1674,8 +1705,11 @@ func tavarat() -> Array:
 	if kasetti_vaala:
 		out.append(["kasetti", "Temppukasetti (Vaala)", "VHS-C, tarrassa tussilla: TEMPUT. Vaalan videokerholla on kopio."])
 	if kasetti_kajaani:
-		out.append(["kasetti", "Temppukasetti (Kajaani)", ("Torin sankkoralli" if tehdyt.has("t4") else "Patsaan hatutus") +
-			(" ja patsaan hatutus" if tehdyt.has("t4") and tehdyt.has("t8") else "") + ". Kimmo myy kopioita kojulla."])
+		var nimet: Array = []
+		for id: String in ["t4", "t8", "t10"]:
+			if tehdyt.has(id):
+				nimet.append(str(TEMPUT[id].nimi) if nimet.is_empty() else str(TEMPUT[id].nimi).to_lower())
+		out.append(["kasetti", "Temppukasetti (Kajaani)", " ja ".join(nimet) + ". Kimmo myy kopioita kojulla."])
 	return out
 
 
@@ -1831,7 +1865,7 @@ func _nollaa() -> void:
 	kuullut = {}
 	sovittu = ""
 	for f in ["temput_askel_1", "temput_askel_2", "temput_askel_3", "temput_t4", "temput_rec", "temput_tunnistettu", "temppu_t1",
-			"temppu_t2", "temppu_t3", "temppu_t4", "temppu_t5", "temppu_t6", "temppu_t8", "temput_askel_4"]:
+			"temppu_t2", "temppu_t3", "temppu_t4", "temppu_t5", "temppu_t6", "temppu_t8", "temput_askel_4", "temppu_t10"]:
 		game.tilat.firsts.erase(f)
 
 
@@ -1936,6 +1970,8 @@ func testi(arg: String) -> void:
 		await _t6().testi()
 	elif arg == "patsas":
 		await _t8().testi()
+	elif arg == "rulla":
+		await _t10().testi()
 	else:
 		await _testi_vaala()
 	game.money = raha0

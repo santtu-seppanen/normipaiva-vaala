@@ -149,6 +149,16 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
     keltainen, punainen). Liike katseen aikana = "Alas sieltä!" ja otto pieleen (uusi yritys heti); nauhaa on 50 s.
     Tötsän paikka lasketaan patsaan pään pinnasta, ja tötsä jää patsaan päähän oton jälkeen (ei tallenneta).
     Onnistuneesta otosta Temppukasetti (Kajaani) reppuun.
+  - **Rullalautailu linnan raunioilla** (#110, `rikos/temppu_rulla.gd`, Kajaani, sankkokypärä): Video-Kainuun Kimmo tarjoaa
+    tempun, kun hän on kopioinut Vaalan kasetin. Paikka on Linnansillan itäinen jalkakäytävä linnan raunioiden kohdalla
+    (REC-vihje linjan alussa sillan pohjoispuoliskolla), ja Kimmo kuvaa vastakkaiselta jalkakäytävältä sivusta. Hahmo seisoo
+    90-luvun katulaudalla sivuttain polvet koukussa, ja lauta rullaa itse suoraa linjaa etelään (4,2 m/s) viiden esteen
+    yli: kaljakori, autonrengas, sulkupuomi, liikennetötsä ja kaksi kaljakoria päällekkäin. Hyppynäppäin tekee ollien
+    (laskettu lentorata, laki 0,85 m, lento 0,66 s); ruudun mittarissa este lähestyy lautaa, ja hyppy onnistuu, kun lauta
+    on esteen vihreällä alueella (ikkuna 0,30 s ensimmäisellä ja 0,19 s viimeisellä esteellä, laskettu samalla
+    osumafunktiolla kuin törmäys). Liian aikaisin, liian myöhään tai hyppäämättä lauta osuu esteeseen, kierähtää ympäri ja
+    hahmo lentää esteen yli selälleen (otto pieleen, viesti kertoo syyn, uusi yritys heti). Kaikki viisi estettä =
+    purkissa: Temppukasetti (Kajaani) reppuun.
   - **Ritarikiihdytys** (Zabukin mopopojat, 12-päkin ritarikypärä): kiihdytys Pakoputki-Peteä vastaan ilman panosta ja
     mainetta; voitto tai tasapeli riittää. Tunturi-Jani kuvaa maaliviivan pientareelta.
   - Onnistunut otto katsotaan heti VHS-toistona getawayn tavoin (`getaway.gd toista`): nimiruutu "NORMIPÄIVÄ ESITTÄÄ / TEMPUT"
