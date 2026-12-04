@@ -907,7 +907,7 @@ func _build_teltta() -> void:
 	root.add_child(body)
 	body.add_child(B.box_shape(Vector3(TENT_SPAN * 1.3, 1.0, TENT_HALF * 2.0), Vector3(0, 0.5, 0)))
 	var door := Vector3(at.x, 0, at.y) + Vector3(dir.x, 0, dir.y) * (TENT_HALF + 1.1)
-	spots["teltta"] = [kp(Vector2(door.x, door.z)), "[E] Yövy teltassa (klo 21 jälkeen)", 2.2]
+	spots["teltta"] = [kp(Vector2(door.x, door.z)), "[E] Kipinävuoro ja yö teltassa (klo 21 jälkeen)", 2.2]
 	teltta = root.position
 	teltta_dir = dir
 
