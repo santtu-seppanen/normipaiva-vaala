@@ -362,8 +362,9 @@ static func add_pentti(c: Node3D) -> void:
 		end.scale = Vector3(0.018, 0.04, 0.016)
 		end.rotation.z = s * 0.25  # kärjet kääntyvät hieman ulospäin
 	for k in 9:  # karvan suunta: tummemmat urat alaspäin
-		B.mesh(m, B.boxm(Vector3(0.0018, 0.02, 0.002)), Vector3(-0.028 + k * 0.007, -0.002, -0.0105), hair.darkened(0.35))
-	c.attach("Head", m, Vector3(0, 0.035, -0.1))
+		var ux := -0.028 + k * 0.007  # ura seuraa harjan kaarevaa etupintaa (reunoilla harja on ohuempi)
+		B.mesh(m, B.boxm(Vector3(0.0014, 0.013, 0.002)), Vector3(ux, 0.001, -0.011 * sqrt(1.0 - pow(ux / 0.036, 2.0)) + 0.0006), hair.darkened(0.25))
+	c.attach("Head", m, Vector3(0, 0.038, -0.116))  # ylähuulen pinnassa kuten valeasun viikset (V-39: -0,1 jäi kasvojen sisään)
 	var gold := B.mat(Color(0.95, 0.76, 0.3)).duplicate() as StandardMaterial3D
 	gold.metallic = 0.95
 	gold.roughness = 0.22
