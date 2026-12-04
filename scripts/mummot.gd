@@ -9,6 +9,7 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const T := preload("res://scripts/terrain.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Pose := preload("res://scripts/pose.gd")
 
 const ANGER_DIST := 4.0
 const ANGER_SPEED := 5.0  # pyörän vauhti (m/s), jota lujempaa ohi kurvaava suututtaa
@@ -34,6 +35,9 @@ const FOOT_Y := 0.055  # jalkaterän luun korkeus maasta, kun jalka on lattialla
 const STAND_POS := Vector3(2.05, 0, 0.2)
 const ROLL_Z := 0.42  # rollaattorin takapyörien akseli mummon edessä
 const GRIP := Vector3(0.25, 0.84, -0.16)  # oikean kahvan kädensija rollaattorin avaruudessa (vasen = -x)
+const GRIP_R := 0.02  # kahvan säde (vaahtomuovi)
+const PALM_FWD := 0.06  # kämmenen keskikohta ranteen edessä
+const PALM_GAP := 0.04  # kämmenen pinta ranneluun alapuolella (0,024:llä sormet painuivat kahvaan 1,4 cm)
 const SWING_DIST := 1.5  # tätä lähempänä mummo tarttuu keppiin
 const SWING_COOLDOWN := 2.2
 const WIND := 0.6  # keppi nousee
@@ -47,6 +51,7 @@ signal hit(direction: Vector3)
 signal candy_picked
 signal angered  # mummot suuttuivat (main.gd: moraali laskee)
 signal killed  # keppi osui päähän
+signal thrown  # kettukarkki lähti (rikos/temput.gd laskee mummoslalomin karkit)
 
 var target: Node3D
 var anger_speed := ANGER_SPEED  # päivän tilat (#18) säätävät herkkyyttä
@@ -162,10 +167,16 @@ func _grip_hands(right_w: float) -> void:
 	for s in [[-1.0, "_l"], [1.0, "_r"]]:
 		if s[1] == "_r" and right_w < 1.0:
 			continue
-		# Mummon oikea käsi on rollaattorin -x-puolella (mummo ja rollaattori katsovat +Z:aan).
-		var gp := Vector3(-s[0] * GRIP.x, GRIP.y, ROLL_Z + GRIP.z)
-		var h: Vector3 = g.transform.affine_inverse() * gp
+		# Mummon oikea käsi on rollaattorin -x-puolella (mummo ja rollaattori katsovat +Z:aan). Kämmen kahvan päällä
+		# (Pose.palm_on, vasen peilikuvana): sormet eteen kahvaa pitkin, ranne kämmenen mitan takana ja kämmenen
+		# paksuuden yläpuolella kahvan pinnasta, joten kämmen ei uppoa kahvaan.
+		var top := Vector3(-s[0] * GRIP.x, GRIP.y + GRIP_R, ROLL_Z + GRIP.z)
+		var inv := g.transform.affine_inverse()
+		var f: Vector3 = (inv.basis * Vector3(0, -0.25, 1)).normalized()  # sormet eteen ja hieman alas kahvan pintaa myöten
+		var into: Vector3 = (inv.basis * Vector3.DOWN).normalized()
+		var h: Vector3 = inv * top - f * PALM_FWD - into * PALM_GAP
 		g.set_ik("arm" + s[1], "upperarm" + s[1], "lowerarm" + s[1], "hand" + s[1], h, h + Vector3(s[0] * 0.5, -0.2, 0.4))
+		g.set_ik_orient("arm" + s[1], Pose.palm_on(f, into, s[1] == "_l"), 1.0)
 
 
 ## Rollaattori +Z:aan: punainen alumiinirunko, mustat kahvat jarrukahvoineen, istuinlauta, ostoskori
@@ -517,6 +528,7 @@ func _throw(i: int) -> void:
 	c.global_position = from
 	_flying.append({"node": c, "from": from, "to": to, "t": 0.0})
 	Sfx.play_at(from, "whoosh", -10.0, 1.8)
+	thrown.emit()
 
 
 func _update_candies(delta: float) -> void:

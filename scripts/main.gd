@@ -672,6 +672,8 @@ const TALKERS := {
 	"kirppisaili": ["Kirppis-Aili", Color(0.6, 0.85, 0.55)],  # Kauppatorin kirppispöytä (#77)
 	"reiska": ["Reiska", Color(0.85, 0.75, 0.5)],  # Vaalan K-marketin pihalla (#77)
 	"partio": ["Konstaapeli", Color(0.55, 0.7, 1.0)],  # getaway-kuvauksen poliisipartio (#77)
+	"hannumatti": ["Hannu-Matti", Color(0.75, 0.8, 0.95)],  # Vaalan videokerhon nauhojen kopioija Zabukin ovella (#103, rikos/temput.gd)
+	"reiska_laituri": ["Reiska", Color(0.85, 0.75, 0.5)],  # Reiska kuvaamassa laiturihyppyä lavan venelaiturilla (#103)
 	"hakafani": ["Hakan kannattaja", Color(0.95, 0.4, 0.35)],  # Kajaanin Haka kotiottelussa Liikuntapuistossa lauantaina (#51, rikos/haka.gd)
 	"lomamies": ["Alokas Kemppainen", Color(0.65, 0.8, 0.5)],  # lomamiehet Kajaanin asemalaiturilla perjantaina (#54, rikos/lomamiehet.gd)  # Runoviikon runoilta Eino Leinon patsaalla (#55, rikos/runoviikko.gd)  # Kajaanin asemalaiturilla sunnuntai-iltana (#56, rikos/hyvastit.gd)
 	"kolmio_vaala": ["Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45)],
@@ -11675,9 +11677,10 @@ const MOPOPOJAT_LINES := ["Pete poras sylinterin seiskytkuutoseks. Kytät ei tii
 var _race: Node3D
 var _race_bet := 0.0
 var _race_wins := 0
+var _race_temppu := false  # temppukisa (rikos/temput.gd): ei panosta, mainetta eikä legendaa, tulos tapahtumana
 
 
-func _start_race(bet: float, big: bool) -> void:
+func _start_race(bet: float, big: bool, temppu := false) -> void:
 	if _race != null or money < bet:
 		return
 	var vl: Node3D = mopo_trip.vaala
@@ -11686,6 +11689,7 @@ func _start_race(bet: float, big: bool) -> void:
 		_show_message("Suora on tänään täynnä rekkoja. Ei kisata.", 2.5)
 		return
 	_race_bet = bet
+	_race_temppu = temppu
 	mopo_trip.stop()
 	_mopo_foot_inside()
 	state = "mopokisa"
@@ -11703,6 +11707,7 @@ func _start_race(bet: float, big: bool) -> void:
 
 
 func _on_race_finished(won: bool, my_time: float, opp_time: float) -> void:
+	var race := _race
 	_race.queue_free()
 	_race = null
 	state = _vaala_state
@@ -11711,6 +11716,11 @@ func _on_race_finished(won: bool, my_time: float, opp_time: float) -> void:
 	_compass.visible = true
 	_mopo_resume()
 	mopo_trip._resume_frame = Engine.get_process_frames()
+	if _race_temppu:
+		# Temppukisa: temput.gd ottaa mallit talteen toistoa varten (kisa vapautuu ruudun lopussa).
+		_race_temppu = false
+		_rikos_event("kiihdytys_temppu", {"won": won, "my": my_time, "opp": opp_time, "race": race})
+		return
 	var t := ("%.2f s" % my_time).replace(".", ",") if my_time < 90.0 else "ei aikaa"
 	if won:
 		money += _race_bet
@@ -12284,7 +12294,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "getaway"]  # helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
+const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "temput", "getaway"]  # temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -14116,6 +14126,17 @@ func _maybe_screenshot() -> void:
 			await rikos_osa("getaway").testi(scene.trim_prefix("getaway").trim_prefix("_"))
 			if not saved_ga.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_ga)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"temput", "temput_kajaani":
+			# Paikallinen VHS-kuuluisuus (#103, rikos/temput.gd testi): Vaalassa ehdot (kamera, hattu), mummoslalom,
+			# laiturihyppy, ritarikiihdytys, toistot ja leviäminen; temput_kajaani: Kimmon kopio, torin mummot ja sankkoralli.
+			var saved_tp := FileAccess.get_file_as_bytes(SAVE_PATH)
+			await rikos_osa("temput").testi(scene.trim_prefix("temput").trim_prefix("_"))
+			if not saved_tp.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_tp)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
