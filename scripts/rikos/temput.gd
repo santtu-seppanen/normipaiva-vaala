@@ -25,6 +25,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const MopoRace := preload("res://scripts/mopo_race.gd")
+const TemppuTynnyri := preload("res://scripts/rikos/temppu_tynnyri.gd")
 
 ## id -> nimi, nimiruudun alaotsikko ja tempun oma hattu (Looks.hat alkaa tällä).
 const TEMPUT := {
@@ -33,6 +34,7 @@ const TEMPUT := {
 	"t3": {"nimi": "Ritarikiihdytys", "ala": "R I T A R I K I I H D Y T Y S", "hattu": "ritari12"},
 	"t4": {"nimi": "Torin sankkoralli", "ala": "S A N K K O R A L L I", "hattu": "sankko"},
 	"t5": {"nimi": "Kaljakorikeinu", "ala": "K A L J A K O R I K E I N U", "hattu": "kala"},
+	"t7": {"nimi": "Tynnyrissä alas mäkeä", "ala": "T Y N N Y R I M Ä K I", "hattu": "kaljakypara"},
 }
 const HATTU_RIVI := {
 	"t1": "Reiska: \"Sankko päässä mummojen editte! Ne luuli, että ritarit hyökkää.\"",
@@ -40,6 +42,7 @@ const HATTU_RIVI := {
 	"t3": "Tunturi-Jani: \"Ritarikypärä ja visiiri alhaalla. Pete ei kattonu ees sivulle.\"",
 	"t4": "Kimmo: \"Sankko päässä torin poikki. Seinäjoella ne tekee samaa, mutta ei näin kovaa.\"",
 	"t5": "Reiska: \"Kalahattu päässä korien päällä. Ahven katto ylhäältä koko järven.\"",
+	"t7": "Sepi: \"Kaljakypärä pysy päässä koko mäen. Tölkit kolisi tynnyrin reunaan ku lehmänkello.\"",
 }
 const NAUHA_VALI := 0.05
 const LAHTO := 3.0  # lähtölaskenta (s)
@@ -104,10 +107,14 @@ var _ui_c: Control
 var _keys: Control
 var _toisto_roiske := {}  # toiston aikainen roiske: {t, at, tehty}
 var hand_goal := {}  # kuvaajan kämmenten tavoitteet (testin rakomittaus): avain -> [ranne, sormet]
+var _t7: RefCounted  # T7 Tynnyrissä alas mäkeä (temppu_tynnyri.gd, Neittävä)
 
 
 func _init() -> void:
 	talkers = ["hannumatti", "reiska_laituri"]
+	talkers.append("sepi")
+	_t7 = TemppuTynnyri.new()
+	_t7.t = self
 
 
 func _gw() -> Object:
@@ -341,6 +348,9 @@ func _totsat(root: Node3D, p: Vector3, x: Vector3) -> Node3D:
 func tick(e: bool) -> void:
 	var gw: Object = _gw()
 	var mt: Node = game.mopo_trip
+	if mt != null and mt.active and mt.alue == "neittava":
+		_t7.tick(e)  # Neittävän kartta: tynnyrimäki (Vaalan solmuja ei kosketa)
+		return
 	if mt == null or not mt.active or mt.vaala == null or not mt.vaala.built or mt.alue != "vaala":
 		return
 	var vl: Node3D = mt.vaala
@@ -481,6 +491,8 @@ func _aloita(id: String) -> void:
 			ok = _t4_alku()
 		"t5":
 			ok = _t5_alku()
+		"t7":
+			ok = _t7.alku()
 	if not ok:
 		_otto = {}
 		return
@@ -522,6 +534,8 @@ func _nauhuri() -> void:
 			_t4_tick(t, dt)
 		"t5":
 			_t5_tick(t, dt)
+		"t7":
+			_t7.otto_tick(t, dt)
 	if _otto.is_empty():
 		return
 	var kohde: Vector3 = _otto.get("kohde", Vector3.INF)
@@ -578,6 +592,8 @@ func _siivoa(o: Dictionary, paikalla: bool) -> void:
 			(n as Node).queue_free()
 	if o.id == "t2" or o.id == "t5":
 		_t2_pelaaja_takaisin(paikalla)
+	elif o.id == "t7":
+		_t7.pelaaja_takaisin(paikalla)
 	elif paikalla:
 		_kamera_takaisin(o.kaupunki)
 
@@ -625,7 +641,7 @@ func _valmis() -> void:
 		kasetti_vaala = true
 		if askel == 0:
 			_askel(1)
-			t += " Maine +1.\n" + REISKA_ASKEL1
+			t += " Maine +1.\n" + (str(_t7.ASKEL1) if id == "t7" else REISKA_ASKEL1)
 	if _oma_hattu(id):
 		t += "\n" + str(HATTU_RIVI[id])
 	if eka:
@@ -664,6 +680,7 @@ func _toisto_tick() -> void:
 	if vl != null and is_instance_valid(vl) and vl.get("mummot") != null:
 		for b: Label3D in vl.mummot._bubbles:
 			b.text = ""
+	_t7.toisto_tick()
 	if _toisto_roiske.is_empty():
 		return
 	var u: float = float(gw._toisto.t) * float(gw._toisto.k)
@@ -1429,6 +1446,8 @@ func _ui_rakenna() -> void:
 			_keys.set_text("")
 		"t5":
 			_keys.set_text("%s Tasapaino: paina kallistusta vastaan" % Settings.pair("left", "right"))
+		"t7":
+			_keys.set_text("%s Ohjaa kantojen ja kivien ohi   %s Jarruta seipäiden väliin ja pidä pohjassa" % [Settings.pair("left", "right"), Settings.cap("jump")])
 		_:
 			_keys.set_text("%s Pois selästä = keskeytä" % Settings.cap("mount"))
 
@@ -1474,6 +1493,8 @@ func _ui_draw() -> void:
 		var mx := mc.x + clampf(float(_otto.th) / T5_RAJA, -1.0, 1.0) * mw / 2.0
 		ci.draw_rect(Rect2(mx - 4, mc.y - 17, 8, 34), white)
 		ci.draw_rect(Rect2(mx - 4, mc.y - 17, 8, 34), Color(0, 0, 0, 0.8), false, 2.0)
+	if _otto.id == "t7":
+		_t7.ui_draw(ci, s, m)
 	if str(_otto.info) != "" and _otto.id != "t3":
 		ci.draw_string_outline(f, Vector2(m + 20, s.y - m - 70), str(_otto.info), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.6))
 		ci.draw_string(f, Vector2(m + 20, s.y - m - 70), str(_otto.info), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, white)
@@ -1491,6 +1512,8 @@ func hello(who: String) -> String:
 				if r != null:
 					r.play("Idle_Talking", 0.3)
 				return REISKA_VIHJE
+		"sepi":
+			return _t7.hello()
 		"reiska_laituri":
 			(_v.reiska2 as Node3D).play("Idle_Talking", 0.3)
 			if sovittu == "t5":
@@ -1536,6 +1559,8 @@ func options(who: String, o: Array) -> void:
 			else:
 				o.append(game._opt("temput_t2_rec", "REC! Laiturihyppy", _asu(), syy, true))
 			o.append(game._opt("temput_t2_peru", "Ei sittenkään (Reiska palaa K-marketille)"))
+		"sepi":
+			_t7.options(o)
 		"mopopojat":
 			if gw.kamera:
 				o.append(game._opt("temput_t3", "Temppu: Ritarikiihdytys Pakoputki-Peteä vastaan (Tunturi-Jani kuvaa, ei panosta)", _asu(), syy, true))
@@ -1573,6 +1598,9 @@ func choose(id: String) -> bool:
 		"temput_t5_rec":
 			game._talk_box.close()
 			_aloita("t5")
+		"temput_t7_rec":
+			game._talk_box.close()
+			_aloita("t7")
 		"temput_t2_peru":
 			sovittu = ""
 			game._talk_box.close()
@@ -1754,7 +1782,7 @@ func _nollaa() -> void:
 	kuullut = {}
 	sovittu = ""
 	for f in ["temput_askel_1", "temput_askel_2", "temput_askel_3", "temput_t4", "temput_rec", "temput_tunnistettu", "temppu_t1",
-			"temppu_t2", "temppu_t3", "temppu_t4", "temppu_t5"]:
+			"temppu_t2", "temppu_t3", "temppu_t4", "temppu_t5", "temppu_t7"]:
 		game.tilat.firsts.erase(f)
 
 
@@ -1855,6 +1883,8 @@ func testi(arg: String) -> void:
 		await _testi_kajaani()
 	elif arg == "keinu":
 		await _testi_keinu()
+	elif arg == "tynnyri":
+		await _t7.testi()
 	else:
 		await _testi_vaala()
 	game.money = raha0

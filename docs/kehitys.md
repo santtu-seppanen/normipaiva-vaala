@@ -144,6 +144,12 @@ Kimmon kopion, sankkorallin lukitus, ajo ja toisto, legenda ja maine +2, tallenn
 `--scene=temput_keinu` (#110): kaljakorikeinu. Ilman ohjausta pino kaatuu järveen (syvyys ja etäisyys veneeseen), säädin
 painaa vasen/oikea kuten pelaaja ja pino kasvaa seitsemään; seisojan läpimenot, toisto (korit näyttelijöinä), palkinto ja
 kalahatun repliikki. Kuvat `_01_rec` … `_12_t5c_jalkeen`.
+`--scene=temput_tynnyri` (#110, `rikos/temppu_tynnyri.gd testi`): tynnyrimäki Neittävällä. Rinteen profiili ja maaston
+törmäyspinnan ero `h()`:sta, puiden rungot linjalla (säteet), ehdot (kamera, hattu), Sepin läpimenot ja kämmenten rako,
+makaajan mahtuminen kimpien sisään ja jarruasennon kantapäät maassa; kolme koetta: ohjaamatta (osuu kantoon), ohjaten
+ilman jarrua (vierii Pikku-Salmiseen) ja ohjaten ja jarruttaen (säädin painaa näppäimiä kuten pelaaja; pysähtyy maaliin);
+toisto (tynnyri näyttelijänä), palkinto, kaljakypärän repliikki ja tynnyrin paluu harjalle. Kuvat `_01_maki_alhaalta` …
+`_27_lopuksi`.
 `--scene=amikset` (`rikos/amikset.gd testi`, #104): Vaalan ammattikoulun piha (talot kartalla, ovi, kyltti, romu Horizon),
 amikset (läpimenotarkistus), korjaus botilla (keskeytys ensimmäisen vaiheen jälkeen ja jatko samasta kohdasta), maalaus
 (säde osuu koriin, tussiviivan kohdalla kuvan piste on punainen ja vieressä pohjamaali, lasi ei maalaudu, kumoa,
