@@ -170,6 +170,11 @@ func call_station(stop_t: float, force := false) -> void:
 	if _active and _phase == "out":
 		_pending = stop_t  # edellinen lähtee ensin laiturilta pois näkyvistä
 		return
+	if _active and _phase == "in":
+		return  # juna on jo tulossa laiturille: ei aloiteta saapumista alusta
+	if _active and _phase == "stop":
+		_dwell = maxf(_dwell, STOP_DWELL)  # juna on jo laiturilla: se odottaa täyden pysähdyksen
+		return
 	var cam := get_viewport().get_camera_3d()
 	var c := to_local(cam.global_position) if cam != null else path[0]
 	var from_start := 1 if c.distance_to(path[0]) > c.distance_to(path[path.size() - 1]) else 0
