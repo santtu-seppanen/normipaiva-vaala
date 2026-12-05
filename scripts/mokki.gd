@@ -2590,7 +2590,7 @@ func _build_santtu() -> void:
 func _build_terva_site() -> void:
 	var root := Node3D.new()
 	root.name = "TervahautaPaikka"
-	root.position = Vector3(TERVA_LOCAL.x, h(TERVA_LOCAL.x, TERVA_LOCAL.z), TERVA_LOCAL.z)
+	root.position = Vector3(TERVA_LOCAL.x, 0.0, TERVA_LOCAL.z)  # rakennuksen lopussa kaikki pihan esineet nostetaan maanpinnalle (h lisätään)
 	add_child(root)
 	var props := Node3D.new()
 	props.name = "Rekvisiitta"
