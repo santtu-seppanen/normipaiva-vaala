@@ -175,7 +175,8 @@ const BUILDING_LOOKS := {
 	# ylimpänä räystään kaareva otsa). 4 kerrosta: liikekerros, erkkerikerros ja kaksi parvekekerrosta (käyttäjä ja kuvat).
 	37901307: {"col": Color(0.9, 0.9, 0.86), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn": -1, "frame": 2,
 		"viisto": {"kulma": Vector2(-390.7, -716.7), "pituus": 2.6}, "liikekerros": Color(0.3, 0.28, 0.27)},
-	116907604: {"col": Color(0.88, 0.87, 0.8), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 2,
+	# Kerrokset (käyttäjä, #124): 3, ylin kerros kapeampi (takaosan korotus, nauha pieniä ikkunoita); porrastus tekemättä (V-169).
+	116907604: {"col": Color(0.88, 0.87, 0.8), "kind": PLASTER, "levels": 3, "flat": true, "shop": false, "awn": -1, "frame": 2,
 		"sokkeli": 3.0, "win": Vector2(0.8, 1.6)},
 	# Lussitupa (sulunvartijan mökki 1880, kunnostettu 1985), Ämmäkosken pohjoisranta: Lussitupa.jpg (2009) ja
 	# Lussitupa_Kajaani_20210421_01.jpg (2021): yksikerroksinen vaaleanharmaa puutalo graniittisokkelilla, satulakatto
