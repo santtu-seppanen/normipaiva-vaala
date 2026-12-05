@@ -372,10 +372,11 @@ func _set_hand(kind: String) -> void:
 			s.rotation = Vector3(-0.5, 0.0, 0.25)
 			_hand.add_child(s)
 		"lapio":
-			_hand.position = Vector3(0.32, -0.34, -0.6)
-			B.mesh(_hand, B.cyl(0.018, 0.02, 0.95, 8), Vector3(0, 0.15, 0), Color(0.72, 0.58, 0.36), Vector3(-25, 0, 0))
-			B.mesh(_hand, B.boxm(Vector3(0.2, 0.26, 0.012)), Vector3(0, -0.34, -0.2), Color(0.6, 0.62, 0.66), Vector3(-25, 0, 0))
-			B.mesh(_hand, B.boxm(Vector3(0.21, 0.02, 0.014)), Vector3(0, -0.22, -0.145), Color(0.82, 0.84, 0.88), Vector3(-25, 0, 0))
+			# Lapio kahdessa kädessä: varsi tulee kameran suunnasta, terä edessä kasan suuntaan (-Z = eteen).
+			_hand.position = Vector3(0.26, -0.3, -0.4)
+			B.mesh(_hand, B.cyl(0.018, 0.02, 0.95, 8), Vector3(0, 0.0, -0.1), Color(0.72, 0.58, 0.36), Vector3(80, 0, 0))
+			B.mesh(_hand, B.boxm(Vector3(0.22, 0.014, 0.28)), Vector3(0, -0.05, -0.68), Color(0.6, 0.62, 0.66), Vector3(-12, 0, 0))
+			B.mesh(_hand, B.boxm(Vector3(0.23, 0.02, 0.03)), Vector3(0, -0.015, -0.56), Color(0.82, 0.84, 0.88), Vector3(-12, 0, 0))
 		"soihtu":
 			_hand.position = Vector3(0.3, -0.3, -0.55)
 			var st := B.mesh(_hand, B.cyl(0.02, 0.025, 0.6, 8), Vector3(0, 0.1, 0), Color(0.5, 0.36, 0.2))
@@ -394,7 +395,7 @@ func _animate_hand(delta: float) -> void:
 	var rest := Vector3(0.3, -0.32, -0.55)
 	match _hand_kind:
 		"lapio":
-			rest = Vector3(0.32, -0.34, -0.6)
+			rest = Vector3(0.26, -0.3, -0.4)
 		"soihtu":
 			rest = Vector3(0.3, -0.3, -0.55)
 	_hand.position = rest + Vector3(-0.1, 0.12, -0.22) * s + Vector3(0.006 * sin(_t * 1.7), 0.005 * sin(_t * 2.3), 0)
