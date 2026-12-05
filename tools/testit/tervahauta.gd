@@ -43,6 +43,21 @@ func _snap(suffix: String) -> void:
 	print("kuva ", suffix)
 
 
+## Poltetun haudan kuva vapaalla kameralla (pelaajan kamera ei katso hautaan).
+## Paikan staattinen rekvisiitta ja poltettu hauta pelin kameralla (peli piilotetaan, kamera katsoo hautaan).
+func _snap_pit(suffix: String) -> void:
+	var g := await _start()
+	await _frames(6)
+	g.visible = false
+	main.mokki.terva_props.visible = suffix == "paikka"
+	main.mokki.terva_jaannos.visible = suffix != "paikka"
+	await _frames(4)
+	await _snap(suffix)
+	g._quit()
+	await _until(func(): return _game() == null, 20.0)
+	await _frames(6)
+
+
 func _game() -> Node3D:
 	for c in main.mokki.get_children():
 		if c.get_script() != null and c.get_script().resource_path.ends_with("tervahauta_game.gd"):
@@ -171,7 +186,13 @@ func run() -> void:
 	await _frames(8)
 	_ok(main._hint.text.contains("tervahauta"), "E-vihje haudan luona: '%s'" % main._hint.text)
 	# Paikka kuvattuna ennen peliä.
-	await _snap("paikka")
+	await _snap_pit("paikka")
+	if OS.get_cmdline_user_args().has("--osa=poltettu"):
+		main._terva_day = main.day
+		mokki.terva_jaannos.visible = true
+		await _snap_pit("poltettu")
+		get_tree().quit()
+		return
 	# 2) Aloitus ja rajaus.
 	var g := await _start()
 	_ok(g != null, "peli käynnistyi")
@@ -280,10 +301,7 @@ func run() -> void:
 	main.walker_out.global_position = mokki.to_global(Vector3(l.x + 0.4, yh + 0.3, l.z + 3.4))
 	await _frames(8)
 	_ok(main._hint.text.contains("Uusi hauta huomenna"), "toinen kerta samana päivänä: '%s'" % main._hint.text)
-	# Kuvaa varten pelaaja haudan pohjoispuolelle: oletussuunta (+Z) katsoo kohti hautaa.
-	main.walker_out.global_position = mokki.to_global(Vector3(l.x + 0.5, yh + 0.3, l.z - 4.5))
-	await _frames(12)
-	await _snap("poltettu")
+	await _snap_pit("poltettu")
 	# 5) Paloi ja sammui (seuraavana päivänä), lopetus ennen sytytystä ei kuluta päivää.
 	main._terva_day = -1
 	g = await _start()
