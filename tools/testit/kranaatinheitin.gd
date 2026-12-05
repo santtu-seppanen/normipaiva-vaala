@@ -69,6 +69,16 @@ func _until(cond: Callable, sec: float) -> bool:
 	return true
 
 
+## Ruotu ja loppuruotu (tulitehtävien välissä ja lopussa) ohitetaan E:llä, jotta tämä testi mittaa itse ammuntaa;
+## ruodun oma testi on tools/testit/ruotu.gd (aja.sh scene ruotu).
+func _ohita_ruotu(g: CanvasLayer) -> void:
+	for i in 4:
+		if not g.phase in ["ruotu", "loppuruotu"]:
+			return
+		g.advance()
+		await _frames(3)
+
+
 func _game() -> CanvasLayer:
 	return main._krh_game
 
@@ -246,6 +256,7 @@ func _johtaja_target(g: CanvasLayer, ti: int, shots: Dictionary) -> void:
 	var guard := 0
 	while g.target_i == ti and guard < 14:
 		guard += 1
+		await _ohita_ruotu(g)  # tulitehtävien välinen ruotu (kranaatinheitin_game.gd _start_ruotu)
 		if g.phase == "havainto_info":
 			g.advance()
 		if not await _until(func() -> bool: return g.phase == "kasky" or g.target_i != ti or g.phase == "tulos", 60.0):
@@ -385,6 +396,7 @@ func _suuntaaja() -> void:
 	var snaps := {}
 	Engine.time_scale = 2.0
 	while g.phase != "tulos" and lays < 16:
+		await _ohita_ruotu(g)
 		if not await _until(func() -> bool: return g.phase in ["suuntaus", "tulos", "havainto_info", "cutscene"] or not g._pending.is_empty(), 60.0):
 			_vika("suuntaaja: jumissa vaiheessa %s" % g.phase)
 			break
