@@ -49,7 +49,7 @@ const SIGNS := {
 ## Talokohtainen ulkoasu lähteiden mukaan (OSM-tunniste -> ohitukset): "col" seinän väri, "kind" materiaali (WOOD,
 ## BOARD, BRICK, PLASTER, CONCRETE), "levels" kerrokset, "flat" tasakatto, "shop" näyteikkunat, "awn" markiisin väri
 ## (AWNINGS-indeksi, -1 = ei markiiseja), "awn_y" markiisien korkeus, "win_levels" monessako alimmassa kerroksessa
-## on ikkunat, "hip" aumakatto (flat false). Kuvan kerrosluku ja katto voittavat laserin (_build_buildings). Lähteet docs/pelin-sisalto.md.
+## on ikkunat, "hip" aumakatto (flat false), "naytto" ilmansuunnat, joiden seinille näyteikkunat myös ilman katua. Kuvan kerrosluku ja katto voittavat laserin (_build_buildings). Lähteet docs/pelin-sisalto.md.
 const BUILDING_LOOKS := {
 	# Seurahuone, Kauppakatu 11 (Eino Pitkänen 1945): valkoinen funkis, tasakatto (kuva 2021): Kauppakadun siivessä
 	# liikekerros, lasinauhakerros ja kolme ikkunariviä = 5 kerrosta (laser 15,9 m).
@@ -189,7 +189,9 @@ const BUILDING_LOOKS := {
 	# Kainuun Sanomien talo, Kauppakatu 34 (1930-l.): Kainuun_Sanomat_20090116.jpg (2009) ja
 	# Old_office_of_newspaper_Kainuun_Sanomat_in_Kajaani.jpg (2014): vaaleankeltainen 4-kerroksinen funkis, tasakatto,
 	# katutasossa näyteikkunat punavalkoisin markiisein, katolla KAINUUN SANOMAT torin puolella.
-	230941731: {"col": Color(0.9, 0.84, 0.6), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn": 1, "awn_y": 2.9, "frame": 0},
+	# Vertailu 2026-12 (Old_office_...jpg): seinä vaaleampi (pelissä oliivinen), torin puolella näyteikkunat ja markiisit.
+	230941731: {"col": Color(0.97, 0.93, 0.7), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn": 1, "awn_y": 2.9, "frame": 0,
+		"naytto": ["SE"]},
 	# Kauppakatu 9 (1950-l. liike- ja toimistotalo): Kauppakatu_9_Kajaani_20210421_01.jpg ja _02.jpg (2021): 5 kerrosta,
 	# kermanvalkoiset pilasterit ja okrat rintapaneelit, pronssinruskeat puitteet, ulkoneva tasakaton lippa.
 	230997611: {"col": Color(0.91, 0.86, 0.74), "kind": PLASTER, "levels": 5, "flat": true, "shop": true, "awn": -1, "frame": 1,
@@ -241,6 +243,21 @@ const BUILDING_LOOKS := {
 	# Kauppakatu 25 (1970-l. toimistotalo): Raatihuoneentori_Kajaani.jpg (2017): vaaleat betoninauhat ja tummat ikkunavälit,
 	# tasakatto; kyltit 2000-l.
 	232772371: {"col": Color(0.88, 0.87, 0.83), "kind": CONCRETE, "levels": 5, "flat": true, "shop": false, "frame": 2},
+	# Kauppakatu 23 (1970-l. liiketalo Raatihuoneentorin pohjoislaidalla): Raatihuoneentori_Kajaani.jpg (2017): vaaleankeltainen
+	# tiili, näyteikkunat torin ja Linnankadun puolella tumman otsanauhan alla, sisäänvedetty 2. kerros ruskein puittein,
+	# tasakatto; LINDEX-kyltit 2000-l.
+	243279531: {"col": Color(0.8, 0.77, 0.66), "kind": BRICK, "levels": 2, "flat": true, "shop": true, "awn": -1, "frame": 1,
+		"naytto": ["SW", "SE"], "liikekerros": Color(0.18, 0.13, 0.12)},
+	# Välikatu 19 (vanha kerrostalo Linnankadun koillispuolella): Raatihuoneentori_Kajaani.jpg (2017, kaukana): 4 kerrosta,
+	# vaalea beige rappaus, ikkunoiden välissä punaruskeat pystykentät, loiva punainen harjakatto.
+	243278931: {"col": Color(0.9, 0.85, 0.79), "kind": PLASTER, "levels": 4, "flat": false, "shop": false, "awn": -1, "frame": 0,
+		"roof": Color(0.62, 0.22, 0.18), "pystynauhat": Color(0.5, 0.31, 0.33)},
+	# Kaupungintalo, Pohjolankatu 13 (1960–70-l.): KajaaniTownHall.jpg (2011): kolme kerrosta, vaalea betoniruudukko ja
+	# kermanväriset kaidevyöhykkeet, punaiset puitteet, tummanruskeat tiilipäädyt ja porrastorni, tasakatto. 2021 kuvassa
+	# (City_Hall_Pohjolankatu_13_Kajaani_20210623.jpg) kaidevyöhykkeet ovat punaruskeaa profiilipeltiä: korjaus 2011 jälkeen,
+	# joten 90-luvulle 2011 asu. Jalkakäytävän viittä lipputankoa ei tehty ("liput" on kattoreunan tangoille).
+	# Teatterin siipi on erikseen (-611).
+	571430612: {"col": Color(0.84, 0.8, 0.68), "kind": CONCRETE, "levels": 3, "flat": true, "shop": false, "awn": -1, "frame": 3},
 	# Kalevankadun liiketalot (1970-l.): Kalevankatu_Kajaani_20210623.jpg ja Tavarakirppis_Kalevankatu_1_Kajaani_20210623.jpg
 	# (2021): Urho Kekkosen katu 2–4 kolmikerroksinen, tummanvihreät rintapaneelit ja ruskeat lamellit; Sammonkadun kulman
 	# matalampi valkoinen; Lönnrotinkatu 3 tavaratalo, katutasossa lasinauha ja umpinainen pesubetoninen yläkerta.
@@ -436,6 +453,7 @@ var _roofs: SurfaceTool
 var _wall_faces := PackedVector3Array()
 var _win_frames: Array[Transform3D] = []
 var _skip_edges: Array = []  # BUILDING_LOOKS "umpiseina": seinien keskipisteet, joille ei tehdä tavallisia ikkunoita
+var _shop_dirs: Array = []  # BUILDING_LOOKS "naytto": ilmansuunnat (COMPASS), joiden seinille näyteikkunat ilman katua (torin laita)
 var _skip_win := PackedVector2Array()  # ikkunasarakkeet, joiden alin ikkuna jätetään pois (teatterin ovet)
 var _win_glass: Array[Transform3D] = []
 var _win_mull: Array[Transform3D] = []
@@ -1986,7 +2004,8 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 		var g_lo := minf(h(a.x + out.x * 0.5, a.y + out.y * 0.5), h(b.x + out.x * 0.5, b.y + out.y * 0.5))
 		var below := clampi(int(floor((y0 - g_lo - 0.4) / storey)), 0, 4)
 		for lv in range(-below, levels):
-			if shop and lv == 0 and L > 8.0 and float(nearest_street((a + b) / 2.0 + out * 1.0, true)[2]) < 12.0:
+			if shop and lv == 0 and L > 8.0 and (float(nearest_street((a + b) / 2.0 + out * 1.0, true)[2]) < 12.0 \
+					or _shop_dirs.any(func(d: String) -> bool: return out.dot(COMPASS.get(d, Vector2.ZERO)) > 0.7)):
 				var m := int(L / 3.2)
 				for w in m:
 					var q := a + dir * (L * (w + 0.5) / m) + out * 0.04
@@ -2318,11 +2337,13 @@ func _build_buildings() -> void:
 		shop = bool(lk.get("shop", shop))
 		_skip_win = _teatteri_ovet(pts) if id == -611 else PackedVector2Array()
 		_skip_edges = lk.get("umpiseina", [])
+		_shop_dirs = lk.get("naytto", [])
 		if not lk.is_empty():
 			_bld_info[id] = {"pts": pts, "base": base, "top": top, "y0": floor_y + sokkeli, "storey": storey,
 				"levels": mini(int(lk.get("win_levels", levels)), levels), "win": win, "gap": gap, "shop": shop, "door": door[0]}
 		_windows(pts, floor_y + sokkeli, mini(int(lk.get("win_levels", levels)), levels), storey, shop, door[0], win, int(lk.get("awn", absi(sid) % 4)),
 			float(lk.get("awn_y", 3.05)), gap)
+		_shop_dirs = []
 		# Lähteiden mukaan mallinnetut talot (BUILDING_LOOKS) eivät saa arvottuja parvekkeita eikä aumakattoa.
 		if lk.is_empty() and not house and not shop and not small and levels >= 3 and type in ["apartments", "residential", "yes"] and r2 < 0.6:
 			_balconies(pts, floor_y, levels, storey, dout, int(r3 * 3.0) % 3)
