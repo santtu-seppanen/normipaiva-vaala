@@ -1,7 +1,7 @@
 extends RefCounted
 ## Retkirekisteri (erä 3): jokainen valikkomatkan kohde on yksi rivi tässä ja yksi taskukohtaus (retki_*.gd).
 ## main.gd tekee valikon ja matkan rekisteristä (`_taxi_retki`, `_enter_retki`, `_on_retki_exited`); kohde ei tunne main.gd:tä.
-## Kohtauksen rajapinta (kuten raahe_interior.gd): signaalit `exited` ja `acted(kind)`, jäsenet `walker`, `hint`, `busy`,
+## Kohtauksen rajapinta (kuten taneli_interior.gd): signaalit `exited` ja `acted(kind)`, jäsenet `walker`, `hint`, `busy`,
 ## `spot`, `_enter_frame` ja funktiot `enter()`, `leave()`, `block_interact()`.
 ## Kenttä: nimi (kohde), lahto ("taksi" = matkakeskuksen taksitolppa Vaalassa | "vaala_asema" = Vaalan asema),
 ## otsikko, sub ja lines (matkakohtaus: tekstit ja kuskin repliikit), perilla (viesti saapuessa), hop_min (matkan kesto, kello siirtyy sen verran sekä menossa että tullessa),
@@ -117,11 +117,11 @@ const LISTA := {
 ## Kohteiden id:t annetusta lähtöpaikasta rekisterin järjestyksessä.
 ## Hinta ja kesto lähtöpaikan mukaan, sama laskutapa molemmista: matka km x 1,05 min (pyöristys 5 min, vähintään 10 min) ja 0,40 €/min,
 ## meno-paluu. Vaalan väli 150 min / 60 € on mittapuu. LISTA:n hop_min ja hinta ovat Vaalan tolpan luvut (tämän laskun
-## tulos); Vaalasta lasketaan VAALASTA_KM:stä. Jokaiselle kohteelle otetaan halvempi hinta: LISTA:n luku tai lasku (kesto kulkee hinnan mukana), esim. kalalampi 6 € / 15 min. Kajaanin baari: RAAHE_KM (nimi historiallinen).
+## tulos); Vaalasta lasketaan VAALASTA_KM:stä. Jokaiselle kohteelle otetaan halvempi hinta: LISTA:n luku tai lasku (kesto kulkee hinnan mukana), esim. kalalampi 6 € / 15 min. Kajaanin baari: TANELI_KM (nimi historiallinen).
 const VAALASTA_KM := {"lampi": 145, "hanhikivi": 170, "manamansalo": 25, 
 	"paltaniemi": 65, "kuhmo": 150, "hiidenportti": 110, "pyhakoski": 45, "kajaani": 75,
 	"kalajoki": 210, "raate": 130}
-const RAAHE_KM := {"vaala": 75}  # Vaalasta Kajaanin baariin (kuten retki "kajaani")
+const TANELI_KM := {"vaala": 75}  # Vaalasta Kajaanin baariin (kuten retki "kajaani")
 const MIN_PER_KM := 1.05
 const EUR_PER_MIN := 0.4
 
@@ -141,9 +141,9 @@ static func tarjous(id: String, _vaalasta := true) -> Dictionary:
 	return base
 
 
-## Raahen baarin taksi (Kapteenin Kulma) Vaalasta.
-static func raahe_tarjous(_vaalasta := true) -> Dictionary:
-	return _laske(float(RAAHE_KM["vaala"]))
+## Taksi Vaalasta Kajaanin Pitkään Taneliin.
+static func taneli_tarjous(_vaalasta := true) -> Dictionary:
+	return _laske(float(TANELI_KM["vaala"]))
 
 
 static func lahdosta(lahto: String) -> Array:

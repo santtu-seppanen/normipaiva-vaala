@@ -187,7 +187,7 @@ func set_world(nimi: String) -> void:
 ## mennään vain välianimaation kautta (_raja_check), joten pieni liike ei vaihda karttaa. Sisätilat (muut taskut) ohitetaan.
 func sync_world(global_p: Vector3) -> void:
 	var p := to_local(global_p)
-	# Muut paikat (Raahe, retket) ovat kaukana: vain karttojen tarkkojen ruudukkojen sisällä (1:1-Vaala on x 6600-9000).
+	# Muut paikat (Kajaanin baari, retket) ovat kaukana: vain karttojen tarkkojen ruudukkojen sisällä (1:1-Vaala on x 6600-9000).
 	var inside := false
 	for w: Node3D in [neittava, _vaala]:
 		if w != null and Rect2(w._x0, w._z0, w._nx * w._cell, w._nz * w._cell).grow(200.0).has_point(Vector2(p.x, p.z)):

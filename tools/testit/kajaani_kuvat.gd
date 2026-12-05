@@ -56,7 +56,7 @@ func _run() -> void:
 		print("TESTI VIKA laituria ei löytynyt")
 	if k.train == null:
 		print("TESTI VIKA junaa ei rakennettu")
-	for s in ["asema", "kirkko", "raatihuone", "linna", "kapteeni"]:
+	for s in ["asema", "kirkko", "raatihuone", "linna", "taneli"]:
 		if not k.spots.has(s):
 			print("TESTI VIKA kohde puuttuu: " + s)
 	print("KAJAANI laituri %s, juna t %.0f, vesi %.2f" % [k.platform_board, k.station_t, k.water_level])
@@ -89,6 +89,20 @@ func _run() -> void:
 				kd = Vector3(dv.x, 0, dv.y)
 	var kir: Array = front.call("kirkko", Vector2(-462, -565), 30.0, 5.0)
 	var raa: Array = front.call("raatihuone", Vector2(-505, -778), 8.0, 2.0)  # Linnankadun yli on Kauppakatu 30 (palautettu)
+	# Pitkä Taneli (pelin baari, kajaani.gd _build_pitka_taneli): oven edestä Linnankadulta ja vinosti terassin yli.
+	var tan := [g.call(0, 0, 0), g.call(0, 0, 0)]
+	var tan2 := tan
+	if k.spots.has("taneli"):
+		var tpts: PackedVector2Array = k._pts(k._bld(232773030).pts)
+		var tcen := Vector2.ZERO
+		for q in tpts:
+			tcen += q
+		tcen /= tpts.size()
+		tan = front.call("taneli", tcen, 6.5, 1.7)
+		var tsp: Vector3 = k.spots.taneli[0]
+		var tout := (Vector2(tsp.x, tsp.z) - tcen).normalized()
+		var tq := Vector2(tsp.x, tsp.z) + tout * 9.0 + tout.orthogonal() * 9.0
+		tan2 = [g.call(tq.x, tq.y, 2.2), tsp + Vector3(0, 2.5, 0)]
 	# Liikekatu: torin lähin näyteikkuna, kamera 14 m kadulle päin ja hieman sivuun.
 	var sf := Transform3D()
 	var sb := INF
@@ -114,6 +128,14 @@ func _run() -> void:
 		["pato_amma", Vector3(-445, 126.0, -1090), Vector3(-386, 128.5, -1072), 58.0],
 		["pato_amma_ylha", Vector3(-470, 158, -1120), Vector3(-388, 126, -1072), 55.0],
 		["kanava_ylha", Vector3(-372, 148, -1090), Vector3(-415, 123, -1132), 55.0],
+		# Laajennus etelään 2026-12 (Hoikankatu 35): Titty Twister kadulta ja kartan uusi etelälaita ylhäältä.
+		["titty_twister"] + front.call("titty_twister", Vector2(-205, 740), 16.0, 1.7) + [60.0],
+		["titty_twister_kulma", g.call(-160, 778, 1.7), g.call(-204, 740, 4.0), 55.0],
+		["manta"] + front.call("manta_paa", Vector2(-405, 1135.5), 9.0, 1.7) + [60.0],
+		["manta_kadulta", st.call(-430, 1150), g.call(-405, 1135.5, 2.0), 55.0],
+		["manta_luukku"] + front.call("manta_paa", Vector2(-405, 1135.5), 3.5, 1.6) + [55.0],
+		["reuna_etela_ylha", g.call(-300, 700, 420.0), g.call(-300, 1050, 0.0), 60.0],
+		["reuna_etela_kaukaa", g.call(250, 600, 220.0), g.call(-150, 1150, 0.0), 65.0],
 		["asema_c_katu_2023", ag.call(0, -40, 1.7), ag.call(0, 0, 6.0), 36.0],
 		["asema_c_kaakko_2006", ag.call(26, 13, 1.7), ag.call(2, 2, 6.0), 52.0],
 		["asema_c_kaakko_2016", ag.call(19, 12.5, 1.5), ag.call(6, 0, 7.5), 62.0],
@@ -130,6 +152,8 @@ func _run() -> void:
 		["kauppakatu_toisin", kk + kd * 60.0, kk + Vector3(0, 1.0, 0), 65.0],
 		["kirkko_edesta", kir[0], kir[1], 70.0],
 		["raatihuone_edesta", raa[0], raa[1], 70.0],
+		["taneli_edesta", tan[0], tan[1], 65.0],
+		["taneli_vino", tan2[0], tan2[1], 60.0],
 		["raatihuoneentori", g.call(-430, -760, 22.0), g.call(-480, -800, 0.0), 60.0],
 		["asema_erkkeri", st.call(-5, -45) + Vector3(0, 2.0, 0), g.call(3, -2, 6), 45.0],
 		["ylhaalta", Vector3(-150, 900, 400), Vector3(-200, 140, -500), 50.0],

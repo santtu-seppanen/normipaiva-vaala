@@ -217,7 +217,7 @@ noin 76 %, maine +1), toisen läpimenon eston samana päivänä ja ulos pääsyn
 
 `--scene=upm` (`main.gd`): paperitehtaan nimenvaihto (#53). Tarkistaa, että päivänä 1 viiri on Kajaani Oy eikä
 porukka puhu UPM:stä, päivänä 8 viiri on UPM-Kymmene, Tero kertoo vaihdosta kerran (ei toisella käynnillä) eikä
-Kajaani Oy -repliikkejä enää tule. Kuvat `_01_kajaani_oy`, `_02_viiri_kajaani`, `_03_kapteeni`, `_04_upm`, `_05_viiri_upm`.
+Kajaani Oy -repliikkejä enää tule. Kuvat `_01_kajaani_oy`, `_02_viiri_kajaani`, `_03_kapteeni` (Pitkän Tanelin Kapteeni), `_04_upm`, `_05_viiri_upm` ja Pitkän Tanelin sisustus `_06_lasikaappi`, `_07_takaseina`, `_08_takasali`, `_09_takasalin_ovi`.
 
 `--scene=hyvastit` (`rikos/hyvastit.gd testi`): asemalaiturin hyvästit (#56). Tarkistaa:
 - paikan: laiturin pinnalla ja yli 11,6 m junaan nousun kohdasta, jottei laiturin E peitä puhetta;
@@ -237,6 +237,16 @@ kuvista). Kuvat `_ovi`, `_aula`, `_sali`, `_kotiseutuhylly`, `_tiski`, `_paate`,
 `_kirja_kadessa`, `_tiski_keskustelu`, `_lainattu`, `_luku1`, `_reppu`, `_hylly_aukko`.
 
 `--scene=valjus`: Hotelli Valjus Kajaanissa (ovi Kauppakadulla, aula, huone, vastaanotto: huone yöksi −30 € ja avain, sänky ilman avainta ei käy, sängystä uusi päivä Kajaanissa hotellin ovelta, kello 8, avain palautuu; sammuminen Kajaanin kadulla ja linja-autoasemalla vie hotelliin ja yö menee laskuun; kuvat `_ovi`, `_aula`, `_vastaanotto`, `_huone`, `_aamu`, `_sammuminen`).
+`--scene=mega_manta` (`tools/testit/mega_manta.gd`): Mantan Grillin Mega Manta -haaste ja iltaporukka. Tarkistaa luukun
+vihjeen, haastevalinnan vain pääpisteessä, hinnan, aloituksen (myyjä lähtee luukulta), annoksen koon ruudulla
+(`unproject_position`: sämpylä yli 300 px, tomaatti vähintään 40 px), kommentoijien läpimenot (`Asento.solids`) ja
+kuvat eri suunnista, haukun (pala katoaa, vatsa ja poltto nousevat), ettei haukku käy ennen pureskelua, pureskelun
+vuorotellen, limun (poltto −0,3, vatsa −0,1), täyden polton ("Suu palaa", paluu kadulle, myyjä luukulle, ennätys
+ennallaan), kerran päivässä, täyden vatsan, ennätyksen (17 haukkua) ja legendan (vaiheet kuvina, läpimenot paperit-,
+taulu- ja otsikkovaiheissa, loppu kirjattu, taulun teksti "Paapelin mies / 2,1 Mega Mantaa"), muistelun toisella
+kerralla, iltaporukan (ei klo 17.30, klo 19 näkyy ja puhepiste, juorut, läpimenot, klo 23.30 poissa) ja tallennuksen
+(ennätys, haltija ja päivä) sekä päiväkirjan sivutehtävän. Kuvat `<shot>_mm_01_luukku` … `_mm_29_iltaporukka` ja
+`_mm_07_kommentoijat_koottu`. Renderöinti vie n. 10 min ohjelmistopiirrolla (`GODOT_AIKARAJA=1500`).
 `--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), Titty Twisterissä tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
 
 `--scene=kranaatinheitin`: kertausharjoitus (`tools/testit/kranaatinheitin.gd`): luvut sanoiksi ja sivuttaissuunnan merkintä (12-20 = "kaksitoista-kaksi-nolla", "1220" ilman väliviivaa ei kelpaa, koro 450 = "neljäsataaviisikymmentä"), aikaikkuna (viikonloppu, ilta, humala, kerran päivässä), johtaja (varustus, rooli, pystytys, väärä järjestys, väärä suunnan toisto ja lataajan väärä panos ja KORJAA, KERTA / KAKSI / KOLME KERTAA LATAA ja lataajan toisto "Lataan kaksi kertaa nollannella", haarukointi, tehoammunta, sarjan cutscene 1, 2 ja 3 laukauksesta ja ohitus, kyltti kokonaan kuvissa, tulos, palkka ja tehtävä), suuntaaja (toisto, ruuvit näppäimillä ja hienosäätö, kollimaattori: symmetrinen kuva = 100 %, 8 piirun epäsymmetria siirtää osumaa, liian aikainen VALMIS), osumalaskenta (sama 3 laukauksen sarja hyvällä ja 25 piirua vinolla suuntauksella: kaatuneet ja etäisyys käskyn pisteestä), rikkeet (lataus ennen panosta = kysymys, lataus ennen suuntausta, ei suojaimia, turvakulma), Esc, osuman johdonmukaisuus (K10 ja panos), lataaja polvillaan, ruutuaika ja `Asento.solids` sekä kuvat `_krh_01_varustus` … `_krh_33_rike_turvakulma` (mm. `_krh_08_lataus`, `_krh_11_cutscene_<n>_osuma1/_tilasto`, `_krh_22_suuntaus_valmis`, `_krh_22b_suuntaus_vino`) ja `user://kranaatinheitin/krh_*_koottu.png` (myös `krh_laatta`, `krh_apukeppi`, `krh_jokko`); `--krh=asennot` vain asennot ja kuvat; `--krh=hiiri` vain suuntaajan osa (`_suuntaaja_hiiri`: FPS-suuntainnäkymä nuolilla ja numeronäppäimillä, kuvat `_krh_27a_suuntain_fps*`, sekä nupit, kammet, rulla ja VALMIS-painike `ui_*`-kutsuilla, kuvat `_krh_27_hiiri_alku`, `_krh_27b_hiiri_kammet`); `--shot=`. Hiiri: `ui_press/ui_motion/ui_release/ui_wheel` (testi kutsuu suoraan), `dial_s`/`dial_e` = suuntaimen asteikkoluvut (`manual_dial` pois auto-seurannasta), `CRANK_MIL` = 60 piirua/kierros. Tulkinnat (käyttäjän kuvauksesta, ei lähdettä): sivuttaissuunta = satojen osa 0–59 ja loppuosa 00–99 piiruina (12-20 = 1220 piirua, ympyrä 60-00), suuntaruuvi liikuttaa piiruja suoraan; kollimaattorin ehto "risti ja apukeppi yhtä kaukana laatan keskustasta" mallinnetaan kompensoituna tähtäyskuvana (kuvassa laatta L = q − e ja keppi A = 2q − e piiruina rististä, e = putken suuntavirhe; ehto risti − L = L − A vain kun e = 0; `sight_picture`), panos kertoo kantaman (`PANOS_K`), "jokko" = vihollisjoukko eli pahvisten kokohahmomaalien ryhmä (kaatosäde 8 m).
@@ -325,7 +335,7 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   (`main.gd KAJAANI_POS`), rakennetaan ensimmäisellä junamatkalla (latausruutu; maasto ja kadut levyvälimuistiin
   `kajaani_maasto`, `kajaani_kadut`). Tila `in_kajaani`, kävelijä `on_foot.gd` (world = kajaani). Juna: `main.gd _juna_*`,
   välianimaatio `cutscene.gd train_ride`, veturi `train.gd build_diesel` (`loco = "diesel"`, myös Vaalassa: 90-luvulla
-  rata oli sähköistämätön). Testit `--scene=kajaani_juna` ja `tools/testit/kajaani_kuvat.tscn`.
+  rata oli sähköistämätön). Testit `--scene=kajaani_juna` ja `tools/testit/kajaani_kuvat.tscn` (Pitkä Taneli ulkoa: `--vain=taneli`, kuvat `taneli_edesta` ja `taneli_vino`).
   Linja-autoasema: pihan bussit `scripts/linja_autoliikenne.gd` (aseman paikallisessa kehyksessä, reitit leivotun
   kartan kaduista; paikat L1, L3, L5, L7), bussin malli `scripts/linja_auto.gd` (myös välianimaatiossa
   `cutscene.gd bus_ride`), odotushalli `scripts/linja_autoasema_interior.gd` (tila `in_linja`, tasku `LINJA_INT_POS`),
@@ -342,7 +352,7 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   Testi `aja.sh scene kajaani_mopo` (`tools/testit/kajaani_mopo.gd`): autopilotti `kajaani.street_route`-reittiä
   asemalta torille ja takaisin, sivuttaiset osumat (ei maastokerros 16) ja jumi ovat vikoja; tulostaa ruutuajan.
   Ruudunpäivitys: `aja.sh scene kajaani_fps` (`tools/testit/kajaani_fps.gd`): kamera kulkee keskustan katuja asemalta
-  kirkon, Raatihuoneen ja Kapteenin Kulman kautta linnalle (1,7 km, 900 ruutua, 3 m korkeudella), vsync pois, Keski- ja
+  kirkon, Raatihuoneen ja Pitkän Tanelin kautta linnalle (1,7 km, 900 ruutua, 3 m korkeudella), vsync pois, Keski- ja
   Korkea-asetus; tulostaa keskimääräisen, huonoimman ja 95 %:n ruutuajan, piirtokutsut, kohteet ja kolmiot (ei vikarajaa).
   Mitattu 2026-11-29 (MacBook, 1280 × 720, Keski): ennen ruuduittaisia ikkuna-multimesheja (73c12e8) ka 6,9–10,3 ms
   (neljä ajoa, mediaani n. 7,3), huonoin 34–49 ms, 95 % 9,8–12,7 ms, piirtokutsuja ka 350–550; ad3b328 (120 m:n ruudut)
@@ -364,7 +374,7 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   (`--mv-idt=<id,...>` vain nämä talot) ja `--mv=laser=<laser_maa.json>` (laserin maanpinta talojen ympäriltä:
   `tools/kartta/kajaani_laser_maa.py`, 2020 laser; aikakausi: talot tarkistettu 1987 ilmakuvasta).
 - Kajaanin kyltit ja markiisit: seinäkyltti nousee markiisin yläreunan yläpuolelle samalla seinällä (`kajaani.gd
-  _lift_over_awnings`; ennen Seurahuone, Rosis Club ja Kapteenin Kulma jäivät osin markiisin taakse) ja kadun mukaan
+  _lift_over_awnings`; ennen Seurahuone ja Rosis Club jäivät osin markiisin taakse) ja kadun mukaan
   valittu seinä on vähintään kyltin siirron mittainen (`_edge_facing` `min_len`; Domino oli lovikkaan pohjan 2,8 m:n
   pätkän ohi ilmassa). Tarkistus `aja.sh scene kajaani_mopovideo --mv=kyltit`: markiisin alareuna vähintään 2,1 m
   maasta, kyltti seinässä, ei maassa eikä markiisin takana (tarkoitukselliset irtokyltit luettelossa). Teatteri
@@ -400,7 +410,7 @@ Zoom kaikilla sama: rulla / Q E / nipistys, 0,25…4 px/m (`VZOOM_MAX`), WASD ta
 |---|---|---|---|---|
 | Neittävä | `assets/vaala/neittava/tie.json` (OSM + maastotietokanta, 1:1) + mökin OSM `assets/mokki/kartta.json` kävelyalueelta + järviseudun tiet (`north_roads`) | mökin OSM-pohjat `assets/mokki/kartta.json` (170; ajonaikaisesta tie.json:sta Neittävän talot on karsittu) | ajonaikainen ruudukko `vaala.gd _codes` (mökin maasto leivottu) | mökin piha, järviseutu, mökin teiden nimet, järvet (`north_lakes`), raja "Vaalaan" |
 | Vaala | `assets/vaala/yksi/tie.json` (1:1) | tie.json (830, reittivyöhykkeen karsinnan jälkeen n. 270) + keskustan datasta rakennetut talot | `vaala.gd _codes` | keskustan kohteet, tienimet, Oulujoki, Oulujärvi, raja "Neittävälle" |
-| Kajaani | `assets/kajaani/kartta.json` (OSM, 1492 tietä OSM-leveyksin, 48 rataa) | kartta.json (1764 OSM-pohjaa; nimet vain 90-luvulla samannimisistä, `KAJ_NAMES`) | `kajaani.gd _codes` (4 m, `KAJ_CODES`) | asema, linja-autoasema, kirkko, Raatihuone, linna, Kapteenin Kulma, taksi, muistomerkit, Kajaaninjoki; reunanuoli Kainuun prikaatiin (`_draw_link`, `PRIKAATI_GATE`) |
+| Kajaani | `assets/kajaani/kartta.json` (OSM, 1492 tietä OSM-leveyksin, 48 rataa) | kartta.json (1764 OSM-pohjaa; nimet vain 90-luvulla samannimisistä, `KAJ_NAMES`) | `kajaani.gd _codes` (4 m, `KAJ_CODES`) | asema, linja-autoasema, kirkko, Raatihuone, linna, Pitkä Taneli, taksi, muistomerkit, Kajaaninjoki; reunanuoli Kainuun prikaatiin (`_draw_link`, `PRIKAATI_GATE`) |
 | Varuskunta | `assets/kajaani/varuskunta.json` (OSM, 168) | varuskunta.json (100; nimet `retki_varuskunta.gd NAMES`) | OSM-alueet 4 m ruuduiksi (`_load_osm`, pohja kangasmetsää) | portit, Sotilaskoti, Hoikanhovi, heitinpaikka, taksi, kentät, Valkeajärvi; reunanuoli Kajaanin keskustaan |
 
 Testi: `aja.sh scene paperikartat --osa=nv` (Neittävä ja Vaala) ja `--osa=kaj` (Kajaani ja varuskunta): kustakin koko
@@ -430,7 +440,7 @@ yhden ruudun). Tarkistus: `tools/testit/asento.gd` (`seat_report` lantion rako, 
 kalusteen osien akselit; `report` raajojen rako pintaan). Testikohtaus: `-- --shot=x.png --scene=asennot --asento=<osa>`
 ajaa `tools/testit/asennot_<osa>.gd`:n (osa 0 = apujen oma kokeilu tuolilla; kuvat `user://asennot_<osa>/`). `asennot_b` pitää
 välianimaation auki testin ajan (`cutscene.gd test_hold`: `_end` odottaa ennen häivytystä ja `_props`in vapautusta).
-Osat: `0` (apujen kokeilu tuolilla), `c` (sisätilat: Kapteenin Kulma, Siitari, asema), `f` (mökki: Santtu kannolla ja
+Osat: `0` (apujen kokeilu tuolilla), `c` (sisätilat: Pitkä Taneli, Siitari, asema), `f` (mökki: Santtu kannolla ja
 laiturilla; Vaala: lavan ulkopöytä, yleisö, nuotio, pihabileet) ja `koti` (kolmiomittauksen kohtaukset `kolmio_kohtaus.gd`
 Vaalan kohteella: Katja ovella, Tero ja Timo lahjat käsissä, lahjat kuistin pöydällä, väärä ovi mummon kepin kanssa ja
 Katjan keittiöaamu; `Asento.solids` jokaiselle hahmolle ja käsien kuvat edestä, päädyistä ja ylhäältä,
@@ -441,7 +451,7 @@ olivat Saloisissa ja poistuivat a04b905:ssa, joten testi ei tarkistanut mitään
 `Asento.views`-tarkistuksella). Kirppis ja Saloisten kota poistuivat osasta `c` samasta syystä. Luvun 6 "koti"-kohde
 (Päivi ovella) poistui 3d30b56:ssa; samassa muutoksessa poistuivat vahingossa myös Vaalan ovi- ja aamukohtausten
 lavastukset (`_build_porch`, `_build_kitchen`, `_camera`), jolloin pelissä koputus näytti tyhjän ruudun. Ne on palautettu.
-Sisätilojen istujat (Kapteenin Kulma `raahe_interior.gd _sit`, Siitari `siitari_interior.gd _sit`, aseman penkki
+Sisätilojen istujat (Pitkä Taneli `taneli_interior.gd _sit`, Siitari `siitari_interior.gd _sit`, aseman penkki
 `station_interior.gd _build_people`) istutetaan `Pose.seat` + `Pose.feet_to_floor` (istuimen yläpinta 0,48, lattia 0):
 pelkkä `Sitting_Idle` tuolin keskellä jätti reidet 4 cm istuimen sisään ja nilkat tuolin jalkoihin (asennot c: 44 läpimenoa).
 Karaokelaulaja vapauttaa jalka-IK:n noustessaan (`clear_ik`) ja palaa omalle tuolilleen (meta `seat`).
