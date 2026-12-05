@@ -1,5 +1,5 @@
 extends Node3D
-## Teeriniemen leirintäalue ja istutettu kalalampi (retket.gd "lampi"): taskukohtaus kuten raahe_interior.gd.
+## Teeriniemen leirintäalue ja istutettu kalalampi (retket.gd "lampi"): taskukohtaus kuten taneli_interior.gd.
 ## Tiskiltä ostetaan kalalupa (main.gd), lammella onkiminen (shore_fish_game.gd, tila `stocked`). Kävely player_walker.gd:llä.
 ## Paikallinen -Z = tiski ja mökki (takaseinä), +Z = parkkipaikka ja tie (kamera), lampi oikealla (+X).
 ## Kalastajan paikka on lammen eteläpenkka (fish_spot), vedelle päin -Z.
