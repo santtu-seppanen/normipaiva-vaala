@@ -168,9 +168,10 @@ const BUILDING_LOOKS := {
 	# Koivukosken voimalaitos (1943), Brahenkatu 1a: Koivukosken_voimalaitos.jpg ja Koivukoski_power_plant_on_a_winter_morning.jpg
 	# (2014): kermanvalkoinen funkis-konesali, tasakatto (laserin harja on padon laitteita), tummat ikkunat.
 	# Kuvakeskus Hynnisen kulmatalo, Kauppakatu 17 / Kirkkokatu (funkis): Kajaani_Kauppakatu.jpg (2017), käyttäjän kuva ja
-	# A_view_to_the_corner_of_Kauppakatu_and_Kirkkokatu_in_Kajaani.JPG (2014): valkoinen 5-kerroksinen, tasakatto, kulma
-	# pyöristetty (viisto + _build_hynninen: kaareva lasierkkeri ja kolme päällekkäistä kaarevaa umpikaideparveketta).
-	37901307: {"col": Color(0.9, 0.9, 0.86), "kind": PLASTER, "levels": 5, "flat": true, "shop": true, "awn": -1, "frame": 2,
+	# A_view_to_the_corner_of_Kauppakatu_and_Kirkkokatu_in_Kajaani.JPG (2014): valkoinen 4-kerroksinen, tasakatto, kulma
+	# pyöristetty (viisto + _build_hynninen: kaareva lasierkkeri ja kaksi päällekkäistä kaarevaa umpikaideparveketta,
+	# ylimpänä räystään kaareva otsa). 4 kerrosta: liikekerros, erkkerikerros ja kaksi parvekekerrosta (käyttäjä ja kuvat).
+	37901307: {"col": Color(0.9, 0.9, 0.86), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn": -1, "frame": 2,
 		"viisto": {"kulma": Vector2(-390.7, -716.7), "pituus": 2.6}, "liikekerros": Color(0.3, 0.28, 0.27)},
 	116907604: {"col": Color(0.88, 0.87, 0.8), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 2,
 		"sokkeli": 3.0, "win": Vector2(0.8, 1.6)},
@@ -7868,6 +7869,7 @@ func _build_hynninen() -> void:
 	var face := atan2(-inward.y, -inward.x)  # kaaren keskisuunta ulospäin
 	var y0: float = bi.y0
 	var st: float = bi.storey
+	var nlev: int = int(BUILDING_LOOKS[37901307].levels)  # kuvat 2014 ja 2017: liikekerros, erkkeri ja kaksi parvekekerrosta
 	var white := Color(0.93, 0.93, 0.9)
 	var root := Node3D.new()
 	root.name = "Kauppakatu 17 kulma"
@@ -7884,8 +7886,8 @@ func _build_hynninen() -> void:
 		_seg_box(root, p0, p1, ey + 0.15, ey + st - 0.35, 0.08, Color(0.12, 0.15, 0.19), false)
 		_seg_box(root, p0, p1, ey - 0.05, ey + 0.15, 0.22, white, false)
 		_seg_box(root, p0, p1, ey + st - 0.35, ey + st, 0.22, white, false)
-		# Parvekkeet 3.–5. kerroksessa: laatta ja 1,1 m umpikaide.
-		for lv: int in [2, 3, 4]:
+		# Parvekkeet erkkerin yläpuolisissa kerroksissa (4-kerroksisessa talossa 3. ja 4.): laatta ja 1,1 m umpikaide.
+		for lv: int in range(2, nlev):
 			var by := y0 + st * lv
 			var rr := r + (0.0 if lv < 4 else -0.6)
 			var q0 := c + Vector2(cos(a0), sin(a0)) * rr
@@ -7894,7 +7896,7 @@ func _build_hynninen() -> void:
 		if k % 2 == 0:
 			B.mesh(root, B.boxm(Vector3(0.06, st - 0.5, 0.06)), Vector3(p0.x, ey + st / 2.0 - 0.1, p0.y), white)  # karmit
 	# Laatat (kiekot) erkkerin ja parvekkeiden alle ja katokseksi.
-	for lv: int in [1, 2, 3, 4, 5]:
+	for lv: int in range(1, nlev + 1):
 		var sy := y0 + st * lv - 0.12
 		var disc := B.mesh(root, B.cyl(r + 0.1 if lv < 5 else r - 0.4, r + 0.1 if lv < 5 else r - 0.4, 0.2, 24), Vector3(c.x, sy, c.y), white)
 		# Laatan alapinta jää varjoon ja näytti ruskealta: valkoinen rappaus heijastaa katua, joten heikko omavalo.
