@@ -52,8 +52,9 @@ const SIGNS := {
 ## on ikkunat, "hip" aumakatto (flat false), "naytto" ilmansuunnat, joiden seinille näyteikkunat myös ilman katua. Kuvan kerrosluku ja katto voittavat laserin (_build_buildings). Lähteet docs/pelin-sisalto.md.
 const BUILDING_LOOKS := {
 	# Seurahuone, Kauppakatu 11 (Eino Pitkänen 1945): valkoinen funkis, tasakatto (kuva 2021): Kauppakadun siivessä
-	# liikekerros, lasinauhakerros ja kolme ikkunariviä = 5 kerrosta (laser 15,9 m).
-	37901713: {"col": Color(0.94, 0.94, 0.91), "kind": PLASTER, "levels": 5, "flat": true, "shop": true, "awn_y": 2.85},
+	# liikekerros, lasinauhakerros ja kaksi ikkunariviä, kulmaosassa liikekerros ja kolme ikkunariviä = 4 kerrosta
+	# (Kauppakatu_11_Kajaani_20210421.jpg, rivit pystysuorilta seinäpätkiltä, käyttäjä hyväksynyt; laser 15,9 m).
+	37901713: {"col": Color(0.94, 0.94, 0.91), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn_y": 2.85},
 	# Hotelli Valjus, Kauppakatu 20 (kuva 1989): katutason näyteikkunat, kaksi ikkunakerrosta (2. kerroksessa mustat
 	# ROSIS CLUB -markiisit) ja niiden yllä kerroksen korkuinen vaalea profiilipeltiotsa ilman ikkunoita.
 	706391238: {"col": Color(0.84, 0.85, 0.84), "kind": BOARD, "levels": 4, "win_levels": 3, "flat": true, "shop": true, "awn": 0, "awn_y": 6.1},
