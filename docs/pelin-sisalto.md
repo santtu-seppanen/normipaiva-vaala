@@ -849,9 +849,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Kajaanin lyseo (1925):** OSM:n koulukorttelin pohja (1058190719) jaetaan leivonnassa (`SPLITS`): vanha lyseo on
   koillissiipi -191 aumakatolla ja tummalla peltikatolla (ilmakuvat 1974 ja 1987, Commons-kuva 2025), muut siivet
   tasakattoisia laajennuksia.
-- **Kauppakatu 17 (Kuvakeskus Hynnisen kulmatalo, funkis, `_build_hynninen`):** valkoinen 5-kerroksinen tasakattoinen
-  talo, Kauppakadun ja Kirkkokadun pohjoiskulma pyöristetty: 2. kerroksessa kulman kiertävä kaareva lasierkkeri ja sen
-  yllä kolme päällekkäistä kaarevaa umpikaideparveketta (käyttäjän kuva, Kajaani_Kauppakatu.jpg 2017).
+- **Kauppakatu 17 (Kuvakeskus Hynnisen kulmatalo, funkis, `_build_hynninen`):** valkoinen 4-kerroksinen tasakattoinen
+  talo, Kauppakadun ja Kirkkokadun risteyksen kulma pyöristetty: 2. kerroksessa kulman kiertävä kaareva lasierkkeri ja sen
+  yllä kaksi päällekkäistä kaarevaa umpikaideparveketta ja räystään kaareva otsa (käyttäjän kuva, Kajaani_Kauppakatu.jpg 2017).
 - **Julkisivujen yksityiskohdat (`_build_details`, BUILDING_LOOKS-avaimet):** `sokkeli_col` (sokkelin väri, rinteessä
   seinän vierustan ylimmän kohdan mukaan), `raystas` (ulkoneva räystäs kattotuolien päineen), `kaaret` (alimpien
   kerrosten kaari-ikkunat), `pystynauhat` (nauhat ikkunasarakkeiden välissä) ja `liikekerros` (tumma kaista
