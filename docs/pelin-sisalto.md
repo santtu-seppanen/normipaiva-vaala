@@ -606,12 +606,37 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     sopivat), pienruutuinen ikkunarivi, myyntiluukku tiskeineen ja ovi, harmaa sokkeli ja alaosa, punainen piippu
     kyltteineen harjalla, A-teline, roska-astia, penkki ("ulkosalla penkki", arvostelut 2024–25), kesäterassi
     puukaiteineen, kaksi pöytää ja aurinkovarjo sekä lähes täysi pysäköintipaikka ("piha täysi"). Terassin etukulmassa
-    on vapaa paikka pihapöydälle (`kajaani.manta_poyta`, myöhempää syöntihaastetta varten). Luukulla E (auki 9–03, sama kuin asemalla), lista Sluurpy 2025:n
+    on haastepöytä (`kajaani.manta_poyta`, Mega Manta -haaste alla). Luukulla E (auki 9–03, sama kuin asemalla), lista Sluurpy 2025:n
     annosnimistä ja Suomi24 2009:stä ("Mantan tulinen kebab-kastike", isot annokset), hinnat pelin arvioita:
     Mega Manta 8,90 €, Mantan erikoinen 5,90 €, kebab ranskalaisilla tulisella kastikkeella 7,40 €, kebab-salaatti
     makkaran paloilla 6,90 €, makkaraperunat 5,60 €, lihapiirakka kahdella nakilla 3,90 €, lihapiirakka lenkillä
     4,40 €, herkkuhampurilainen 5,20 €, aurajuustoburgeri 5,60 €, ananashampurilainen 5,40 € ja ranskalaiset 2,80 €.
     Isot annokset vievät enemmän nälkää. Myyjä kysyy "tulisella vai miedolla?" ja puhuu jonosta ja lomalaisista.
+  - **Mega Manta -haaste** (`megamanta_game.gd`, pohja Saloisten Reipparin lihapiirakkahaaste): pääpisteen luukulta
+    valinta "Mega Manta -haaste" (Mega Mantan hinta 8,90 €), kerran päivässä aukioloaikana; ei linja-autoaseman
+    pisteessä. Syödään FPS-näkymässä terassin etukulman pihapöydässä (`kajaani.manta_frame`; kolmas pöytä penkkeineen,
+    penkeille lisättiin jalat). Kädessä Mega Manta: pitkä paahdettu sämpylä rasvapaperissa, kansi nojaa taakse,
+    täytteinä pihvi, kebab, makkaraviipaleet, tomaatti, kurkku, kurkkusalaatti, jäävuorisalaattisilppu, raastettu juusto,
+    oranssi ja tulinen punainen kastike ja valkoinen kastike yli laidan (tulkinta esikuvista, ei varmistettu, V-164);
+    tarjottimella kolme lisää. Välilyönti haukkaa (pala katoaa, 8 haukkua = yksi Mega Manta), vasen ja oikea vuorotellen
+    pureskelevat, W juo limua (laskee polttoa ja vatsaa), F tai Esc luovuttaa; aikaa minuutti. Vatsamittari ja
+    **polttomittari**: tulinen kastike nostaa polttoa joka haukulla, poltto laantuu hitaasti; täysi poltto "Suu palaa!"
+    ja täysi vatsa "Ei mahdu!" päättävät haasteen. Tulos Mega Mantoina (esim. 2,1). Kommentoijat 3D-hahmoina pöydän
+    ympärillä: myyjä (tulee luukulta, luukku tyhjenee), ennätyksen haltija jääkäri Heikkinen (Kainuun prikaatista
+    lomalla palvelusasussa ja baretissa, kädet puuskassa; M62-kuviota pelissä ei ole), paperitehtaan vuoromies ja
+    opiskelija jonosta. Ennätystaulu on kyltti kioskin kyljessä pöydän kohdalla ("MEGA MANTA -HAASTE / ENNÄTYS /
+    Jääkäri Heikkinen / 2 Mega Mantaa"). Ennätyksen ensimmäinen rikkominen on legendaarinen hetki **Mega Mantan
+    kuningas** (`megamanta_legenda.gd`): koko terassi laskee, Heikkinen laskee rasvapaperit ja mittaa myyjän tuoman
+    sämpylän rullamitalla (32 cm), myyjä vetää tussilla viivan Heikkisen nimen yli ja teippaa alle lapun "Paapelin mies",
+    kuningas röyhtäisee tulisen pilven Heikkisen naamalle ja otsikko. Uusi ennätys ja maine +5; taulu, ennätys ja päivä
+    tallentuvat (`[kajaani] megamanta`). Myöhemmin Heikkinen tai myyjä muistelee haasteen alussa. Sivutehtävä
+    "Mega Manta -haaste" tulee tiedoksi luukulla tai iltaporukan juorusta ja kuittautuu ennätyksellä.
+  - **Mantan iltaporukka** klo 18–23: kaksi mopoa, musta auto ja neljä nuorta katoksen sivulla (`kajaani.manta_porukka`).
+    E juttelee: juoruja Kajaanin sivutehtävistä ja paikoista (Teron kädenvääntö ja pubivisa Pitkässä Tanelissa, Hakan
+    kotiottelu Liikuntapuistossa, Kauppakadun ympyrä ja Raatihuoneentorin parkki, Titty Twisterin amatööri-ilta,
+    perjantain lomalaiset ja baretti, Nurmikadun nuorisotila, linnan Messenius, Hoikankankaan kranaatinheittimet ja
+    Mega Manta -haaste). Myyjällä on "Mitä kuuluu?" -juttuja haasteesta, kastikkeesta ja lomalaisista. Testi
+    `--scene=mega_manta`.
   - Hupari (Kajaanin Huvipuisto, työväenyhdistyksen tanssipaikka, Setti Vuorelan bändi-illat 70-luvun lopulta):
     Onnelan alueella joen rannalla Onnelantien varressa; tanssilava, vanhoista junavaunuista kootut rakennukset ja
     hiekkaparkki. Tarkka paikka ei selvinnyt, ei kylttiä.
@@ -1207,7 +1232,7 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
   kartalla" asettaa kompassin: retkitehtävät osoittavat Vaalan matkakeskuksen taksitolpalle.
 - **Onnelliset loput** (päivä päättyy loppukohtaukseen): viinibileet, mökkibileet, savusaunan löylyt, Kesäillan valssi,
   kolmiomittaus. Ilmoitus "ONNELLINEN LOPPU".
-- **Legendaariset hetket** (saavutukset, peli jatkuu): savusaunan löylyt, lavatanssit, karaokekuningas, kiihdytyksen voittaja, turnajaiskuningas
+- **Legendaariset hetket** (saavutukset, peli jatkuu): savusaunan löylyt, lavatanssit, karaokekuningas, kiihdytyksen voittaja, turnajaiskuningas, Mega Mantan kuningas
   sekä retkien legendat. Ilmoitus "LEGENDAARINEN HETKI". Loput-välilehdellä onnelliset loput vasemmalla ja legendaariset
   hetket oikealla, löytämättömät ???. Testi `--scene=paivakirja`.
 - **K-18-sisältö pois** (asetus) piilottaa Rasvanapin ja kolmiomittauksen (ks. [ohjaus.md](ohjaus.md)).

@@ -8752,8 +8752,15 @@ func _build_bus_station() -> void:
 ## sokkeli ja alaosa, katolla punainen piippu kyltteineen. Kesäterassi puukaiteineen, pöydät, aurinkovarjo, A-teline ja
 ## penkki. Paikallisesti +Z = etupääty (luukku), X poikki; terassi kadusta poispäin olevalla sivulla (ts), sen
 ## etukulmassa vapaa tila pihapöydälle
-## (manta_poyta, syöntihaaste myöhemmin).
-var manta_poyta := Vector3.INF  # Mantan terassin vapaa pöytäpaikka (Kajaanin kehys), ks. _build_manta
+## (manta_poyta, Mega Manta -haaste: megamanta_game.gd).
+var manta_poyta := Vector3.INF  # Mantan haastepöydän keskikohta lattian tasolla (Kajaanin kehys), ks. _build_manta
+var manta_frame := Transform3D()  # Mega Manta -haasteen kehys (Kajaanin kehyksessä): origo pöydässä, -Z kioskin kylkeen
+var manta_ts := 1.0  # terassin puoli kioskin X-akselilla
+var manta_root: Node3D  # kioskin juuri (+Z = etupääty)
+var manta_board: Node3D  # ennätystaulu (B.sign_plate kioskin kyljessä)
+var manta_seller: Node3D  # myyjä luukulla (haasteen ajaksi piiloon: myyjä tulee pöydän ääreen)
+var manta_porukka: Node3D  # iltaporukka mopoineen (main.gd näyttää klo 18–23)
+var manta_porukka_pos := Vector3.INF  # porukan keskipiste (Kajaanin kehys)
 
 
 func _build_manta() -> void:
@@ -8971,18 +8978,68 @@ func _build_manta() -> void:
 	rail.call(Vector3(tx1, y0, tz0), Vector3(tx1, y0, tz1))
 	rail.call(Vector3(tx0, y0, tz0), Vector3(tx1, y0, tz0))
 	rail.call(Vector3(tx0 + ts * 1.6, y0, tz1), Vector3(tx1, y0, tz1))  # kioskin puolella aukko kulkuun
-	for k in 2:
-		var pz := tz0 + 1.6 + k * 2.6
-		var px := (tx0 + tx1) / 2.0
+	# Pihapöydät penkkeineen: kaksi terassin perällä (toisessa aurinkovarjo) ja kolmas etukulmassa (manta_poyta),
+	# jossa Mega Manta -haaste syödään (megamanta_game.gd). Pöydän kansi y0 + 0.765, penkkien istuin y0 + 0.465.
+	var px := (tx0 + tx1) / 2.0
+	for k in 3:
+		var pz := tz0 + 1.6 + k * 2.6 if k < 2 else tz1 - 1.2
 		B.mesh(root, B.boxm(Vector3(0.8, 0.05, 1.7)), Vector3(px, y0 + 0.74, pz), wood.lightened(0.1))
 		for sx: float in [-1.0, 1.0]:
 			B.mesh(root, B.boxm(Vector3(0.3, 0.05, 1.7)), Vector3(px + sx * 0.7, y0 + 0.44, pz), wood)
 			for ez: float in [-0.7, 0.7]:
 				B.mesh(root, B.boxm(Vector3(0.06, 0.74, 0.06)), Vector3(px + sx * 0.3, y0 + 0.37, pz + ez), wood.darkened(0.2))
+				B.mesh(root, B.boxm(Vector3(0.06, 0.42, 0.06)), Vector3(px + sx * 0.7, y0 + 0.21, pz + ez), wood.darkened(0.2))  # penkin jalka
 		if k == 0:  # aurinkovarjo
 			B.mesh(root, B.cyl(0.025, 0.025, 2.3), Vector3(px, y0 + 1.15, pz), steel)
 			B.mesh(root, B.cyl(0.05, 1.3, 0.35, 8), Vector3(px, y0 + 2.35, pz), red)
-	manta_poyta = root.transform * Vector3((tx0 + tx1) / 2.0, y0, tz1 - 1.2)
+	manta_poyta = root.transform * Vector3(px, y0, tz1 - 1.2)
+	# Haasteen kehys (megamanta_game.gd): origo pöydän keskellä terassin lattian tasolla, -Z kioskin kylkeä kohti
+	# (pelaaja istuu ulommalla penkillä z = +0.7 ja katsoo seinään), X pöydän pituussuunta (kioskin etupääty -ts * X).
+	manta_ts = ts
+	manta_root = root
+	manta_frame = root.transform * Transform3D(Basis(Vector3(0, 0, -ts), Vector3.UP, Vector3(ts, 0, 0)), Vector3(px, y0, tz1 - 1.2))
+	# Ennätystaulu kioskin kyljessä pöydän kohdalla (kyltti levynä, main.gd _manta_update kirjoittaa tekstin).
+	var bt := B.sign_plate(root, "MEGA MANTA -HAASTE\nENNÄTYS\nJääkäri Heikkinen\n2 Mega Mantaa", Color(0.98, 0.96, 0.9),
+		Color(0.7, 0.08, 0.06), 0.16, 30, red)
+	bt.transform = Transform3D(Basis(Vector3(0, 0, -ts), Vector3.UP, Vector3(ts, 0, 0)), Vector3(ts * (hw + 0.06), fy + 2.0, tz1 - 1.2))
+	manta_board = bt
+	manta_seller = seller
+	# Iltaporukka klo 18–23 (main.gd näyttää): mopot ja tuunattu auto katoksen sivulla, nuoret juttelemassa.
+	manta_porukka = Node3D.new()
+	manta_porukka.name = "MantanIltaporukka"
+	root.add_child(manta_porukka)
+	var gp := Vector3(-ts * (hw + 2.4), 0, fz + 2.6)
+	gp.y = gl.call(gp.x, gp.z)
+	var Mopo: GDScript = load("res://scripts/mopo.gd")
+	for k in 2:
+		var mo := Node3D.new()
+		manta_porukka.add_child(mo)
+		mo.position = gp + Vector3(-ts * (1.9 + k * 0.95), 0, -0.6 + k * 0.4)
+		mo.position.y = gl.call(mo.position.x, mo.position.z)
+		mo.rotation.y = PI * 0.5 + k * 0.25
+		Mopo.build_model(mo)
+	var car_p := gp + Vector3(ts * 0.6, 0, 3.4)
+	B.parked_car(manta_porukka, Vector3(car_p.x, gl.call(car_p.x, car_p.z), car_p.z), 90.0 + ts * 8.0, Color(0.1, 0.1, 0.12))
+	var trng := RandomNumberGenerator.new()
+	trng.seed = 1994
+	for k in 4:
+		var tl: Dictionary = Looks.TEENS[k % Looks.TEENS.size()].duplicate()
+		if k == 3:
+			tl = _tori_look(trng, false)
+			tl["height"] = 1.72
+		var t := Looks.make(manta_porukka, tl)
+		var a := TAU * k / 4.0 + 0.4
+		t.position = gp + Vector3(cos(a) * 0.85, 0, sin(a) * 0.85)
+		t.position.y = gl.call(t.position.x, t.position.z) + 0.06  # maaston kolmiot ovat paikoin h():n yllä
+		t.rotation.y = B.yaw_to(gp - t.position)
+		t.play("Idle_Talking" if k % 2 == 0 else "Idle", 0.0)
+		t.anim.advance(k * 0.7)
+	manta_porukka_pos = root.transform * gp
+	# Ei laserpuita haastepöydän ja porukan päälle (puu seisoi pöydän päässä).
+	var tq := root.transform * Vector3(px, 0, tz1 - 1.2)
+	_tree_clear_spots.append([Vector2(tq.x, tq.z), 3.2])
+	_tree_clear_spots.append([Vector2(manta_porukka_pos.x, manta_porukka_pos.z), 3.5])
+	manta_porukka.visible = false
 	# Penkki kioskin seinustalla (Google-arvostelut 2024–25: "ulkosalla penkki").
 	var bq := root.transform * Vector3(-ts * (hw + 0.5), 0, 1.0)
 	_bench(self, Vector3(bq.x, h(bq.x, bq.z), bq.z), root.rotation.y + PI / 2.0)

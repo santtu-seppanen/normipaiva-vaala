@@ -627,6 +627,7 @@ const TALKERS := {
 	"siitari_sinikka": ["Sinikka", Color(1.0, 0.55, 0.75)],
 	"zabuki": ["Zabuki", Color(1.0, 0.78, 0.1)],
 	"manta": ["Mantan Grilli", Color(1.0, 0.45, 0.3)],
+	"manta_porukka": ["Mantan iltaporukka", Color(0.6, 0.9, 1.0)],
 	"domino": ["Dominon baarimikko", Color(0.98, 0.85, 0.35)],
 	"marilyn": ["Marilynin tarjoilija", Color(1.0, 0.5, 0.8)],
 	"kympin_paikka": ["Kympin paikan tiski", Color(0.95, 0.7, 0.35)],
@@ -709,6 +710,8 @@ const TALK_HELLO := {
 	"manta": ["Mitä laitetaan? Makkaraperunat on valmiina.", "Seuraava! Bussiin ehtii vielä syödä.", "Luukku on auki, grilli kuuma.",
 		"Mitäs saisi? Kebab tulisella vai miedolla?", "Jono on pitkä, lomalaiset tuli Hoikasta. Mitä sulle?",
 		"Annokset on isoja, sanon vaan. Mitä laitetaan?"],
+	"manta_porukka": ["No moi. Ootko sää se Vaalan mökkiläinen?", "Moro. Mopo on viritetty, älä koske.",
+		"Mitä tuijotat? Ai, juttelemaan vaan. No istu.", "Kasetilla on Popedaa. Kuuntele vaikka."],
 	"matkahuolto": ["Päivää. Mihin matka?", "Seuraava, olkaa hyvä. Lippu vai aikataulu?", "Matkahuolto, päivää."],
 	"linja_kioski": ["Kahvia? Keitin juuri.", "Mitä saisi olla?", "Iltalehti tuli just."],
 	"apteekki": ["Hyvää päivää. Resepti vai käsikauppaa?", "Mitäs saisi olla?", "Seuraava, olkaa hyvä."],
@@ -1117,6 +1120,7 @@ func _process(delta: float) -> void:
 				_hint.text = asema_int.hint
 			asema_int.set_board(_asema_board())
 		"in_kajaani":
+			_manta_tick()
 			if kajaani != null and not _item_menu.is_open() and not cutscene.busy:
 				var ek := Input.is_action_just_pressed("interact")
 				for r in rikos:
@@ -3584,9 +3588,15 @@ func _on_kajaani_acted(kind: String) -> void:
 			_bussi_pysakki("vaala")
 		"manta", "manta_paa":  # linja-autoaseman piste ja pääpiste Sudenpolulla: sama lista ja aukiolo
 			if not is_open("manta"):
-				_show_message(closed_text("manta"), 3.0)
+				_show_message(closed_text("manta") + (" Taululla: Mega Manta -ennätys %s, %s." % [_megamanta_holder,
+					MegaMantaGame.mantas_num(_megamanta_record)] if kind == "manta_paa" else ""), 3.5)
 				return
+			_manta_paa = kind == "manta_paa"  # haaste vain pääpisteessä (pihapöytä)
+			if _manta_paa:
+				tilat.first("megamanta_kuultu", 0.0)
 			_talk_open("manta", null)
+		"manta_porukka":
+			_talk_open("manta_porukka", null)
 		"domino", "marilyn", "kympin_paikka", "titty_twister", "kmarket_kaj":
 			if not is_open(kind):
 				_show_message(closed_text(kind), 3.0)
@@ -5091,6 +5101,149 @@ func _on_manta(id: String) -> Array:
 			lines = ["Mega Manta. Iso on, saa nähdä jaksatko.", "Tällä pärjää varusmieskin aamuun asti."]
 	return [lines.pick_random(),
 		"%s, −%s €. Nälkä hellittää." % [m[0], _eur(m[1])]]
+
+
+## --- Mantan Grilli: Mega Manta -haaste ja iltaporukka (pääpiste Sudenpolulla; megamanta_game.gd) ------------------
+## Pohja Saloisten Reipparin lihapiirakkahaaste. Haaste ostetaan pääpisteen luukulta (Mega Mantan hinta) kerran
+## päivässä aukioloaikana; syödään terassin etukulman pihapöydässä (kajaani.manta_frame). Ennätys haukkuina
+## (MegaMantaGame.BITES = yksi Mega Manta), taulu kioskin kyljessä (kajaani.manta_board). Ensimmäinen ennätyksen
+## rikkominen on lavastettu legendaarinen hetki (megamanta_legenda.gd, loppu "megamanta"). Iltaporukka mopoineen
+## katoksen sivulla klo 18–23: juoruja Kajaanin sivutehtävistä (MANTA_JUORUT).
+const MegaMantaGame := preload("res://scripts/megamanta_game.gd")
+const MANTA_ILTA := Vector2(18 * 60, 23 * 60)
+const MANTA_REKORDI0 := 16  # jääkäri Heikkisen kaksi Mega Mantaa
+const MANTA_HOLDER0 := "Jääkäri Heikkinen"
+const MANTA_ME := "Paapelin mies"
+## Myyjän jutut: haaste ja ennätys, tulinen kastike, jono ja lomalaiset.
+const MANTA_LINES := ["Mega Manta -haaste: syö niin monta kuin jaksat minuutissa, tulisella. Heikkisen kaks on taululla.",
+	"Heikkinen on Hoikasta, Kainuun prikaatista. Lomilla se tulee aina tänne ensimmäisenä, vielä maastossa.",
+	"Kastike on talon oma. Miedompaakin saa, mutta haaste syödään tulisella.",
+	"Perjantaina lomalaiset tulee bussilla, ja jono kiertää nurkan taakse.",
+	"Illalla tähän kerääntyy mopoporukka. Ei ne pahaa tee, syö vaan ranskalaisia ja kuuntelee kasettia.",
+	"Annokset on isoja. Joku sano, että Mega Manta on kaks ateriaa. Ei se oo, se on yks iso."]
+## Iltaporukan juorut: [repliikki, ensikerta-avain tai ""]. Paikat ja tehtävät ovat pelin Kajaanissa (docs/pelin-sisalto.md).
+const MANTA_JUORUT := [
+	["Pitkän Tanelin tiskillä Tero vääntää kättä kaikkien kanssa. Kukaan ei oo voittanu sitä tänä kesänä.", "juoru_tero"],
+	["Lauantaina Haka pelaa Liikuntapuistossa kolmelta. Jos pallo lentää aidan yli, vie se rajamiehelle, saa hyvät kiitokset.", ""],
+	["Kauppakatua ajetaan iltaisin ympyrää, ja porukka kokoontuu Raatihuoneentorin parkkiin. Kymppikassilla pääsee takapenkille.", ""],
+	["Titty Twisterissä on amatööri-ilta. Yks meidän kaveri meni lavalle tankoon ja putos. Sai silti juomarahaa.", ""],
+	["Pitkässä Tanelissa on illalla pubivisa. Kysytään Kajaanista: linnasta, Leinosta ja Kainuusta.", ""],
+	["Perjantaina asemalla odottaa prikaatin lomalaisia, ja aina joltain on baretti hukassa. Heikkinenki hukkas kerran.", ""],
+	["Nurmikadun nuorisotilalla treenaa bändejä. Rummut kuuluu tänne asti, kun tuuli on oikea.", ""],
+	["Linnan raunioilla kummittelee kuulemma Messenius. Ei sitä kukaan oo nähny, mutta kaikki tietää.", ""],
+	["Hoikankankaalla ammutaan kranaatinheittimillä arkisin. Kertausmiehet tulee tänne syömään, kun pääsee portista.", ""],
+	["Mega Manta -haaste? Heikkinen söi kaks. Mun serkku söi puolitoista ja nukku bussipysäkillä.", "juoru_megamanta"],
+]
+var _megamanta_record := MANTA_REKORDI0
+var _megamanta_holder := MANTA_HOLDER0
+var _megamanta_day := -1
+var _manta_paa := false  # keskustelu avattiin pääpisteen luukulla (haaste tarjolla vain siellä)
+var _megamanta_game: Node3D
+var _manta_board_text := ""
+
+
+## Kajaanin kehyksessä joka ruutu (in_kajaani): iltaporukka näkyviin klo 18–23 puhuttavana pisteenä ja taulun teksti.
+func _manta_tick() -> void:
+	if kajaani == null or not kajaani.built or kajaani.manta_porukka == null:
+		return
+	var ilta := _between(clock_min, MANTA_ILTA)
+	kajaani.manta_porukka.visible = ilta
+	if ilta and not kajaani.spots.has("manta_porukka"):
+		kajaani.spots["manta_porukka"] = [kajaani.manta_porukka_pos, "[E] Mantan iltaporukka: juttele", 2.6]
+	elif not ilta and kajaani.spots.has("manta_porukka"):
+		kajaani.spots.erase("manta_porukka")
+	_manta_update()
+
+
+## Ennätystaulun teksti (kajaani.manta_board): kirjoitetaan, kun ennätys muuttuu tai Kajaani rakennetaan.
+func _manta_update() -> void:
+	if kajaani == null or kajaani.manta_board == null:
+		return
+	var txt := "MEGA MANTA -HAASTE\nENNÄTYS\n%s\n%s" % [_megamanta_holder, MegaMantaGame.mantas_text(_megamanta_record)]
+	if txt == _manta_board_text:
+		return
+	_manta_board_text = txt
+	for l in kajaani.manta_board.find_children("*", "Label3D", true, false):
+		(l as Label3D).text = txt
+
+
+func _megamanta_option(o: Array) -> void:
+	if not _manta_paa:
+		return
+	var hinta: float = MANTA_MENU.mega[1]
+	var ok := _megamanta_day != day and money >= hinta and _megamanta_game == null
+	o.insert(0, _opt("megamanta", "Mega Manta -haaste (%s €): ennätys %s, %s" % [_eur(hinta), _megamanta_holder,
+		MegaMantaGame.mantas_num(_megamanta_record)], ok, "syötiin jo tänään" if _megamanta_day == day else "rahat ei riitä", true))
+
+
+## Mega Manta -haaste FPS-näkymässä terassin pihapöydässä (megamanta_game.gd haastekehyksessä kajaani.manta_frame).
+func _start_megamanta() -> void:
+	if kajaani == null or kajaani.manta_root == null or _megamanta_game != null:
+		return
+	money -= MANTA_MENU.mega[1]
+	Sfx.play("coin", -6.0)
+	_megamanta_day = day
+	tilat.first("megamanta_haaste", 0.2)
+	_minigame_prev = state
+	state = "minigame"
+	kajaani.busy = true
+	kajaani.walker.controls_enabled = false
+	kajaani.walker.visible = false
+	_hud.visible = false
+	_hint.text = ""
+	var g := MegaMantaGame.new()
+	g.record = _megamanta_record
+	g.record_holder = _megamanta_holder
+	g.drunk = _hand_shake()
+	g.back = kajaani.manta_ts
+	g.seller = kajaani.manta_seller
+	g.board = kajaani.manta_board
+	g.legend = int(endings.counts.get("megamanta", 0)) == 0  # ensimmäinen ennätys lavastetaan (megamanta_legenda.gd)
+	g.recall = not g.legend
+	g.finished.connect(_on_megamanta_finished.bind(g))
+	g.transform = kajaani.manta_frame
+	_megamanta_game = g
+	kajaani.add_child(g)
+	_save_game()
+
+
+func _on_megamanta_finished(bites: int, reason: String, g: Node3D) -> void:
+	_megamanta_game = null
+	state = _minigame_prev
+	kajaani.busy = false
+	kajaani.walker.visible = true
+	kajaani.walker.controls_enabled = true
+	kajaani.walker.activate_camera()
+	kajaani.block_interact()
+	_hud.visible = true
+	_eat(minf(bites * 0.12, 1.0))
+	_advance_clock(15.0)
+	if reason == "poltto":
+		tilat.add("stressi", 0.05)
+	if bites > _megamanta_record:
+		_megamanta_record = bites
+		_megamanta_holder = MANTA_ME
+		tilat.first("megamanta_ennatys", 0.5)
+		maine = clampf(maine + 5.0, 0.0, 100.0)
+		_manta_update()
+		_ending("megamanta")
+		if not g.legend_seen:  # legendan jälkeen vain päiväkirjarivi (kohtaus näytti taulun)
+			_show_message("UUSI ENNÄTYS: %s! Myyjä kirjoittaa tussilla taululle \"%s\". Heikkinen ei tule uskomaan." % [
+				MegaMantaGame.mantas_text(bites), MANTA_ME], 5.0)
+	else:
+		tilat.add("stressi", -0.05)
+		var why: String = {"poltto": "Suu palaa vieläkin.", "vatsa": "Vatsa on eri mieltä.", "aika": "Minuutti loppui kesken.",
+			"luovutus": "Heikkinen virnistää."}.get(reason, "")
+		_show_message("%s. Ennätys (%s, %s) jäi elämään. %s" % [MegaMantaGame.mantas_text(bites), _megamanta_holder,
+			MegaMantaGame.mantas_num(_megamanta_record), why], 4.5)
+	_save_game()
+
+
+func _manta_juoru() -> String:
+	var j: Array = MANTA_JUORUT.pick_random()
+	if j[1] != "":
+		tilat.first(j[1], 0.05)
+	return j[0]
 
 
 func _on_linja_kioski(id: String) -> Array:
@@ -7379,6 +7532,7 @@ func _talk_options(who := "") -> Array:
 				var price: float = APTEEKKI_MENU[id][1] * APTEEKKI_TAKA_MULT
 				o.append(_opt("osta_" + id, "%s (%s €)" % [APTEEKKI_MENU[id][0].trim_suffix(" ▲"), _eur(price)], money >= price, "rahat ei riitä"))
 		"manta":
+			_megamanta_option(o)
 			for id in MANTA_MENU:
 				var mm: Array = MANTA_MENU[id]
 				o.append(_opt("osta_" + id, "%s (%s €)" % [mm[0], _eur(mm[1])], money >= mm[1], "rahat ei riitä"))
@@ -7609,6 +7763,10 @@ func _talk_choose(id: String) -> void:
 			var ar := _on_apteekki(id.trim_prefix("osta_"), _talk_who == "apteekki_taka")
 			_talk_box.reply(ar[0], _talk_options(), ar[1] + "   Rahaa %s €." % _eur(money))
 		"manta":
+			if id == "megamanta":
+				_talk_box.close()
+				_start_megamanta()
+				return
 			var mr := _on_manta(id.trim_prefix("osta_"))
 			_talk_box.reply(mr[0], _talk_options(), mr[1] + "   Rahaa %s €." % _eur(money))
 		"linja_kioski":
@@ -7849,6 +8007,10 @@ func _talk_chat_line() -> String:
 			return SINIKKA_BAR_LINES.pick_random()
 		"zabuki":
 			return ZABUKI_LINES.pick_random()
+		"manta":
+			return MANTA_LINES.pick_random()
+		"manta_porukka":
+			return _manta_juoru()
 		"apteekki":
 			return ApteekkiInterior.LINES.pick_random()
 		"apteekki_taka":
@@ -12925,6 +13087,7 @@ func _kajaani_paivat_save(cfg: ConfigFile) -> void:
 	cfg.set_value("kajaani", "paivat", {"bandi": _bandi_treeni_day, "kino": _kino_lippu_day, "sisu": _sisu_lippu_day,
 		"sisu_koppi": _sisu_koppi_day, "sisu_tehty": _sisu_koppi_tehty, "atk": _atk_day})
 	cfg.set_value("kajaani", "sisu_film", _sisu_film)
+	cfg.set_value("kajaani", "megamanta", {"ennatys": _megamanta_record, "haltija": _megamanta_holder, "paiva": _megamanta_day})
 
 
 func _kajaani_paivat_load(cfg: ConfigFile) -> void:
@@ -12936,6 +13099,11 @@ func _kajaani_paivat_load(cfg: ConfigFile) -> void:
 	_sisu_koppi_tehty = int(kp.get("sisu_tehty", -1))
 	_atk_day = int(kp.get("atk", -1))
 	_sisu_film = str(cfg.get_value("kajaani", "sisu_film", "laatu"))
+	var mm: Dictionary = cfg.get_value("kajaani", "megamanta", {})
+	_megamanta_record = int(mm.get("ennatys", MANTA_REKORDI0))
+	_megamanta_holder = str(mm.get("haltija", MANTA_HOLDER0))
+	_megamanta_day = int(mm.get("paiva", -1))
+	_manta_board_text = ""
 
 
 func _save_game() -> void:
@@ -14244,6 +14412,19 @@ func _maybe_screenshot() -> void:
 			await krh.run()
 			if not saved_krh.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_krh)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"mega_manta":
+			# Mantan Grillin Mega Manta -haaste ja iltaporukka (tools/testit/mega_manta.gd): vaiheet, legenda, kuvat, tallennus.
+			var saved_mm := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			var mmt: Node = load("res://tools/testit/mega_manta.gd").new()
+			mmt.main = self
+			add_child(mmt)
+			await mmt.run()
+			if not saved_mm.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_mm)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
