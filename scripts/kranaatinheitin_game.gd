@@ -32,6 +32,10 @@ const E_MIN := 800.0
 const E_MAX := 1400.0
 const GROUND_LAYER := 16  # terrain.gd COLLISION_LAYER (Asento.solids tarkistaa maan tällä kerroksella)
 const HIT_R := 30.0  # maalialue (m)
+## Cutscenen rajaukseen otettavan osuman enimmäisetäisyys maalista (m). Normaali ohi (haarukointi) on 20-80 m, joten
+## raja on väljä: osumien pitää näkyä, vaikka ryhmä jää silloin kuvassa pienemmäksi. Vain täysin hakoteille mennyt
+## laukaus rajataan pois, ettei ryhmä katoa pisteeksi.
+const MAALI_KAUKO := 150.0
 const MAX_SHOTS := 8  # kranaatteja maalia kohden ennen kuin "loppu"
 const FLIGHT := 3.4  # lentoaika (s, pelin lyhennetty)
 ## Heitin (paikallinen, ennen suuntaa): kuulanivel vastimen keskellä, putki sen yläpuolella, tuen jalat edessä.
@@ -211,6 +215,10 @@ var _order_err := 0
 var _bad_shots := 0  # väärällä toistolla ammutut
 var _impacts: Array = []  # tämän maalin osumat (paikka)
 var _last_obs := ""
+## Tähystyksen tulos sarjasta: osuman paikka maalista metreinä ja siitä johdettu korjaus ("oikealle 50 m, lyhennä 60 m").
+## Jää ruudulle seuraavan komennon ajaksi, jotta johtaja voi laskea uudet ampuma-arvot.
+var _obs_sarja := ""
+var _obs_korjaus := ""
 var _results: Array = []  # per maali: {shots, time, pts}
 var _layings: Array = []  # suuntaajan suuntaukset: pisteet
 # Suuntaaja-roolin kuuntelu: NPC-johtajan komento-osat jonossa, toisto E:llä.
@@ -1352,6 +1360,8 @@ func _role_name(r: String) -> String:
 func _start_target() -> void:
 	var t: Dictionary = TARGETS[target_i]
 	phase = "havainto_info"
+	_obs_sarja = ""
+	_obs_korjaus = ""
 	_impacts.clear()
 	_shots = 0
 	_tt = 0.0
@@ -1970,6 +1980,46 @@ func _impact(at: Vector3) -> void:
 	print("KRH osuma maali %d: sivu %.1f piirua, etäisyysvirhe %.1f m, maalista %.1f m" % [target_i + 1, lat, dr, dist])
 
 
+## Sarjan keskiosuma maalista: sivu (+ = oikealla) ja etäisyys (+ = pitkä) metreinä heittimen ampumasuunnassa.
+func _series_poikkeama() -> Vector2:
+	var tp := ground_at(TARGETS[target_i].s, TARGETS[target_i].r)
+	var u := Vector3(tp.x, 0, tp.z).normalized()  # heittimeltä maalille
+	var oikea := u.cross(Vector3.UP)
+	var keski := Vector3.ZERO
+	var n := 0
+	for sr: Array in _series:
+		keski += sr[0]
+		n += 1
+	if n == 0:
+		return Vector2.ZERO
+	var d: Vector3 = keski / n - tp
+	d.y = 0.0
+	return Vector2(d.dot(oikea), d.dot(u))
+
+
+## Tähystys: mihin sarja osui ja mikä korjaus siitä seuraa. Korjaus on vastakkainen poikkeamalle: osuma vasemmalla
+## -> oikealle, lyhyt -> pidennä. Pyöristys 10 m:iin, alle 15 m:n poikkeamaa ei korjata.
+func _tahysta() -> void:
+	var p := _series_poikkeama()
+	var tp := ground_at(TARGETS[target_i].s, TARGETS[target_i].r)
+	var keski := Vector3.ZERO
+	for sr: Array in _series:
+		keski += sr[0]
+	var etaisyys := Vector2(keski.x / maxf(1.0, _series.size()) - tp.x, keski.z / maxf(1.0, _series.size()) - tp.z).length()
+	var pyorista := func(v: float) -> int: return int(roundf(absf(v) / 10.0) * 10.0)
+	var osat: Array[String] = []
+	osat.append("%d m %s" % [pyorista.call(p.x), "oikealla" if p.x > 0.0 else "vasemmalla"] if absf(p.x) >= 10.0 else "suunnassa")
+	osat.append("%d m %s" % [pyorista.call(p.y), "pitkä" if p.y > 0.0 else "lyhyt"] if absf(p.y) >= 10.0 else "etäisyys oikein")
+	_obs_sarja = "Sarja osui: " + ", ".join(osat)
+	var korj: Array[String] = []
+	if absf(p.x) >= 15.0:
+		korj.append("%s %d m" % ["vasemmalle" if p.x > 0.0 else "oikealle", pyorista.call(p.x)])
+	if absf(p.y) >= 15.0:
+		korj.append("%s %d m" % ["lyhennä" if p.y > 0.0 else "pidennä", pyorista.call(p.y)])
+	_obs_korjaus = ", ".join(korj) if not korj.is_empty() else ("MAALISSA, tehoammuntaan" if etaisyys <= HIT_R else "pieni poikkeama, sama komento uudelleen")
+	print("KRH tähystys maali %d: sivu %.0f m, etäisyys %.0f m, korjaus '%s'" % [target_i + 1, p.x, p.y, _obs_korjaus])
+
+
 ## Osuman sivupoikkeama maalista piiruina (+ = oikealla).
 func _lateral_mils(at: Vector3, tp: Vector3) -> float:
 	var a := atan2(at.x, -at.z)
@@ -2208,6 +2258,8 @@ var _cut_shown := 0  # näytettyjä osumia
 func _start_cutscene() -> void:
 	if _done or phase != "ammunta":
 		return
+	_obs_sarja = ""
+	_obs_korjaus = ""
 	phase = "cutscene"
 	_cut_id += 1
 	_cut_shown = 0
@@ -2287,6 +2339,7 @@ func _cut_summary() -> void:
 	var entry := {"target": target_i, "rounds": _series.size(), "fallen": total - before, "total": total, "of": JOKOT.size(),
 		"nearest": nearest, "cmd_miss": miss, "acc": acc}
 	_series_log.append(entry)
+	_tahysta()
 	if role == "suuntaaja" and not _layings.is_empty():
 		var l: Dictionary = _layings[-1]
 		var hitq := clampf(1.0 - miss / 15.0, 0.0, 1.0)
@@ -2827,32 +2880,105 @@ func _set_cam(mode: String) -> void:
 			# Cutscene: vihollisryhmä heittimen puolelta vinosti yläviistosta; rajaus hahmoista ja lähellä olevista osumista.
 			var tp := ground_at(TARGETS[target_i].s, TARGETS[target_i].r)
 			var to_h := Vector3(-tp.x, 0, -tp.z).normalized()
-			var dir := to_h.rotated(Vector3.UP, 0.45) + Vector3(0, 0.3, 0)  # matala kulma: hahmot pystyssä ja kaatuminen näkyy
+			# Viisto yläkulma (n. 35° sivuun ampumalinjasta, n. 35° ylhäältä): lyhyt tai pitkä sarja on heittimen
+			# katsesuunnassa, ja matalalta kuvattuna se 50 m:n syvyys pakotti kameran kymmenien metrien päähän,
+			# jolloin vihollisryhmä jäi pieneksi. Ylhäältä syvyys kääntyy ruudun pystysuunnaksi ja kuva pysyy lähempänä.
+			var dir := to_h.rotated(Vector3.UP, 0.55) + Vector3(0, 0.7, 0)
 			var pts: Array = []
 			for jk: Array in _jokot[target_i]:
 				var n: Node3D = jk[0]
 				pts.append(n.global_position)
 				pts.append(n.global_position + Vector3(0, 2.2, 0))
 			var look := tp + Vector3(0, 1.0, 0)
+			# Kaikki sarjan osumat mukaan rajaukseen (ennen vain alle 45 m päässä olevat, jolloin kauas mennyt
+			# sarja jäi kokonaan kuvan ulkopuolelle). Yli MAALI_KAUKO:n osumat jätetään pois, ettei ryhmä kutistu
+			# pisteeksi yhden hurjan ohilaukauksen takia.
 			for sr: Array in _series:
-				if Vector2(sr[0].x - tp.x, sr[0].z - tp.z).length() < 45.0:
+				if Vector2(sr[0].x - tp.x, sr[0].z - tp.z).length() < MAALI_KAUKO:
 					pts.append(sr[0])
-			var c := Vector3.ZERO
+					pts.append(sr[0] + Vector3(0, 2.0, 0))  # räjähdyksen korkeus
+			# Katse koko joukon laatikon keskelle (ei painopisteeseen: kolme osumaa samassa kasassa vetäisi keskipisteen
+			# sivuun, jolloin contain-rajaus venyttää kuvan kauas).
+			var lo3 := pts[0] as Vector3
+			var hi3 := lo3
 			for q: Vector3 in pts:
-				c += q
-			look = look.lerp(c / pts.size() + Vector3(0, 0.5, 0), 0.5)
-			_fit(dir, look, pts, 0.5, 40.0)
+				lo3 = Vector3(minf(lo3.x, q.x), minf(lo3.y, q.y), minf(lo3.z, q.z))
+				hi3 = Vector3(maxf(hi3.x, q.x), maxf(hi3.y, q.y), maxf(hi3.z, q.z))
+			look = (lo3 + hi3) * 0.5
+			# Etäisyyshaku 12-160 m: ryhmä on n. 13 m leveä ja osumat voivat olla kymmenien metrien päässä, joten
+			# vanha 15 m:n yläraja jätti kuvan liian lähelle. contain = false: mitta on koko joukon laatikko, ei
+			# kaksinkertainen etäisyys ruudun keskeltä (se vei kuvan niin kauas, että hahmot olivat pisteitä).
+			# contain = true katsepisteen ollessa joukon keskellä: takaa, että jokainen hahmo ja osuma on kuvassa,
+			# vaikka perspektiivi siirtäisi laatikon keskikohtaa. 0,85 jättää reunoille marginaalin.
+			var d := _fit_tiukka(dir, (lo3 + hi3) * 0.5, pts, 0.8, 40.0, 14.0, 220.0)
+			print("KRH maalikuva: maali %d, %d pistettä, etäisyys %.0f m, laatikko %.0f x %.0f x %.0f m" % [target_i + 1,
+				pts.size(), d, hi3.x - lo3.x, hi3.y - lo3.y, hi3.z - lo3.z])
+
+
+## Kameran paikka lasketaan suoraan: pienin etäisyys, jolla kaikki pts mahtuvat kuvaan, ja katsepiste keskitetään
+## sivu- ja pystysuunnassa. Iteroiva _fit osaa siirtää kameraa vain katseakselilla, joten viistossa kuvassa joukko jäi
+## ruudun kulmaan ja kamera peruutti kauas kattamaan tyhjää maata.
+## Kameran kehyksessä piste p: s = etäisyys katseakselilla, x = sivu, y = korkeus. Kun kamera on etäisyydellä d ja
+## sivussa (a, b), pisteen ruutukoordinaatit ovat (x - a) / (s + d) ja (y - b) / (s + d); nämä pitää mahtua
+## kuvakulman tangentteihin. Kullekin d:lle sallittu a on väli [max(x - th(s+d)), min(x + th(s+d))]: jos väli on
+## olemassa, d kelpaa, ja a otetaan sen keskeltä. Palauttaa valitun etäisyyden.
+func _fit_tiukka(dir: Vector3, origo: Vector3, pts: Array, frac: float, fov: float, lahin: float, kauin: float) -> float:
+	var koko := Vector2(_vp.size) if _vp.size.x > 10 else Vector2(1280, 720)
+	var f := -dir.normalized()
+	var oikea := f.cross(Vector3.UP).normalized()
+	if oikea.length() < 0.5:
+		oikea = Vector3.RIGHT
+	var yla := oikea.cross(f).normalized()
+	var tv := tan(deg_to_rad(fov) * 0.5) * frac
+	var th := tv * koko.x / koko.y
+	var sl := PackedFloat32Array()
+	var xl := PackedFloat32Array()
+	var yl := PackedFloat32Array()
+	for p: Vector3 in pts:
+		var v: Vector3 = p - origo
+		sl.append(v.dot(f))
+		xl.append(v.dot(oikea))
+		yl.append(v.dot(yla))
+	var paras := kauin
+	var pa := 0.0
+	var pb := 0.0
+	for i in 80:
+		var d: float = lahin + (kauin - lahin) * i / 79.0
+		var a_lo := -INF
+		var a_hi := INF
+		var b_lo := -INF
+		var b_hi := INF
+		var kelpaa := true
+		for j in sl.size():
+			var z: float = sl[j] + d
+			if z < 1.0:  # piste kameran takana tai kiinni linssissä
+				kelpaa = false
+				break
+			a_lo = maxf(a_lo, xl[j] - th * z)
+			a_hi = minf(a_hi, xl[j] + th * z)
+			b_lo = maxf(b_lo, yl[j] - tv * z)
+			b_hi = minf(b_hi, yl[j] + tv * z)
+		if kelpaa and a_lo <= a_hi and b_lo <= b_hi:
+			paras = d
+			pa = (a_lo + a_hi) * 0.5
+			pb = (b_lo + b_hi) * 0.5
+			break
+	_cam_fov = fov
+	_cam_look = origo + oikea * pa + yla * pb
+	_cam_eye = _cam_look - f * paras
+	return paras
 
 
 ## Kamera suunnasta dir (katsepisteestä poispäin) etäisyydelle, jolla pts:n projisoitu korkeus tai leveys on frac ruudusta.
 ## contain: mitta keskipisteestä (kaikki pisteet kuvassa, vaikka ne eivät ole symmetrisesti katsepisteen ympärillä).
-func _fit(dir: Vector3, look: Vector3, pts: Array, frac: float, fov: float, contain := false) -> void:
+func _fit(dir: Vector3, look: Vector3, pts: Array, frac: float, fov: float, contain := false, lahin := 0.6, kauin := 15.35) -> void:
 	var size := Vector2(_vp.size) if _vp.size.x > 10 else Vector2(1280, 720)
 	_cam.fov = fov
-	var best := 3.0
+	var best := lahin
 	var best_err := INF
+	var askel := (kauin - lahin) / 59.0
 	for i in 60:
-		var dist := 0.6 + i * 0.25
+		var dist := lahin + i * askel
 		var eye := look + dir.normalized() * dist
 		_cam.look_at_from_position(eye, look)
 		var lo := Vector2(INF, INF)
@@ -3096,12 +3222,33 @@ func _draw_ui() -> void:
 	if _note_t > 0.0 and _note != "":
 		var nx := 280.0 * k
 		_draw_box(Rect2(nx, 14 * k, s.x - nx - (410.0 * k if _panel_shown() else nx), 0), _note, k)
+	if _obs_korjaus != "" and phase in ["havainto", "kasky", "ammunta"] and not _kiikari_hold:
+		_draw_havainto(s, k)
 	if phase == "cutscene":
 		_draw_cutscene(s, k)
 	if phase == "rike":
 		_draw_rike(s, k)
 	if phase == "tulos":
 		_draw_result(s, k)
+
+
+## Tähystyksen tulos ruudun vasempaan alalaitaan, näppäinohjeen yläpuolelle: mihin sarja osui ja mikä korjaus siitä
+## seuraa metreinä ("oikealle 50 m, lyhennä 60 m"). Jää näkyviin koko komennon ajaksi, jotta johtaja voi laskea uudet
+## ampuma-arvot ilman että havainto on jo ehtinyt kadota.
+func _draw_havainto(s: Vector2, k: float) -> void:
+	var font := ThemeDB.fallback_font
+	var leveys := minf(400.0 * k, s.x * 0.34)
+	var rivit := _wrap_lines(_obs_sarja, leveys - 32 * k, int(17 * k)) + _wrap_lines("Korjaus: " + _obs_korjaus, leveys - 32 * k, int(20 * k))
+	var korkeus := (34 + rivit.size() * 24) * k
+	var r := Rect2(14 * k, 146 * k, leveys, korkeus)  # tilanneruudun (270 x 130) alapuolella, ei näppäinohjeen alla
+	MG.box(_view, r, Color(0.06, 0.08, 0.05, 0.9), int(12 * k), int(5 * k), Color(0.85, 0.75, 0.4), 2)
+	_view.draw_string(font, r.position + Vector2(16 * k, 20 * k), "TÄHYSTYS", HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), Color(0.8, 0.78, 0.6))
+	var y := 42.0
+	for i in rivit.size():
+		var ekat: bool = i < _wrap_lines(_obs_sarja, leveys - 32 * k, int(17 * k)).size()
+		_view.draw_string(font, r.position + Vector2(16 * k, y * k), rivit[i], HORIZONTAL_ALIGNMENT_LEFT, -1,
+			int((17 if ekat else 20) * k), Color(0.95, 0.94, 0.88) if ekat else Color(1.0, 0.88, 0.45))
+		y += 24.0
 
 
 ## Cutscenen otsikko ja laukauslaskuri ylhäällä, tilasto alhaalla (näppäinohjeen yläpuolella), ei hahmojen päällä keskellä.
