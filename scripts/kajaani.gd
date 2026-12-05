@@ -230,9 +230,9 @@ const BUILDING_LOOKS := {
 	643094605: {"col": Color(0.45, 0.31, 0.24), "kind": BRICK, "levels": 1, "flat": true, "shop": true, "awn": -1, "frame": 1},
 	37974577: {"col": Color(0.8, 0.8, 0.78), "kind": PLASTER, "levels": 5, "flat": true, "shop": false, "awn": -1, "frame": 0},
 	# Satamakatu 2 (1910-l., sairaala-alue): Satamakatu_2_Kajaani_20210421.jpg (2021): punatiilinen 3-kerroksinen talo
-	# (alin kerros graniittisokkelissa, tiilen kohdalla 2 riviä; käyttäjä, #124)
+	# (alin kerros graniittisokkelissa, tiilen kohdalla 2 riviä; käyttäjä, #124; sokkelin rivi sokkelin pinnassa)
 	# korkealla vaaleanpunertavalla graniittisokkelilla, valkoiset puitteet, jyrkkä harmaa aumakatto, harjalla rivi piippuja.
-	643051581: {"col": Color(0.8, 0.45, 0.34), "kind": BRICK, "levels": 3, "flat": false, "hip": true, "korkeus": 12.0, "sokkeli": 1.9,
+	643051581: {"col": Color(0.8, 0.45, 0.34), "kind": BRICK, "levels": 3, "flat": false, "hip": true, "korkeus": 12.0, "sokkeli": 3.2,
 		"sokkeli_ikkunat": true, "rise": 6.0, "shop": false, "awn": -1, "frame": 0, "sokkeli_col": Color(0.72, 0.64, 0.6), "harjapiiput": 5},
 	# Satamakatu 2 C (1910-l.): Satamakatu_2_C_Kajaani_20210421.jpg (2021): valkoinen 2-kerroksinen, harmaa aumakatto.
 	# Takalappeelta nouseva korkea punatiilipiippu (kuvassa harjaa n. 3 m ylempänä).
@@ -1981,6 +1981,12 @@ func _gable(obb: Dictionary, y: float, rise: float, col: Color, wall_col: Color,
 var _awnings: Array = [[], [], [], [], []]  # markiisit väreittäin (AWNINGS-indeksi; 4 = raidan valkoinen)
 
 
+## Sokkelin sisällä olevat ikkunarivit (BUILDING_LOOKS "sokkeli_ikkunat"): rivit, joiden keskikohta on alle tämän korkeuden,
+## siirretään _win_push metriä ulos, sokkelilaatikon (_build_details, 0,14 m seinän edessä) pintaan.
+var _win_push_below := -INF
+var _win_push := 0.0
+
+
 func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, shop: bool, door: Vector2, size := Vector2.ONE, awn := 0,
 		awn_y := 3.05, gap := 1.0) -> void:
 	var c := Vector2.ZERO
@@ -2041,6 +2047,8 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 				var cy := y0 + wy + lv * storey
 				if cy - 0.65 * sy < h(q.x + out.x * 0.5, q.y + out.y * 0.5) + 0.15:
 					continue  # alareuna maan alla (rinne)
+				if cy < _win_push_below:
+					q += out * _win_push  # sokkelin sisällä oleva rivi sokkelin pintaan (sokkeli_ikkunat)
 				var xf := Transform3D(basis, Vector3(q.x, cy, q.y))
 				_win_frames.append(xf)
 				(_frames_s[_style] as Array).append(xf)
@@ -2354,8 +2362,11 @@ func _build_buildings() -> void:
 		if not lk.is_empty():
 			_bld_info[id] = {"pts": pts, "base": base, "top": top, "y0": floor_y + sokkeli, "sok_y": floor_y + sok_top, "storey": storey,
 				"levels": mini(int(lk.get("win_levels", levels)), levels), "win": win, "gap": gap, "shop": shop, "door": door[0]}
+		_win_push_below = floor_y + sok_top if bool(lk.get("sokkeli_ikkunat", false)) and lk.has("sokkeli_col") else -INF
+		_win_push = 0.16
 		_windows(pts, floor_y + sokkeli, mini(int(lk.get("win_levels", levels)), levels), storey, shop, door[0], win, int(lk.get("awn", absi(sid) % 4)),
 			float(lk.get("awn_y", 3.05)), gap)
+		_win_push_below = -INF
 		_shop_dirs = []
 		# Lähteiden mukaan mallinnetut talot (BUILDING_LOOKS) eivät saa arvottuja parvekkeita eikä aumakattoa.
 		if lk.is_empty() and not house and not shop and not small and levels >= 3 and type in ["apartments", "residential", "yes"] and r2 < 0.6:
