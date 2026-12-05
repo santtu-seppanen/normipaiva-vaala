@@ -706,7 +706,9 @@ const TALK_HELLO := {
 	"kympin_paikka": ["Kymppi tuoppi, niinku nimi sanoo. Montako?", "Täällä ei oo hinnat nousseet.", "Joo, kymppi. Seuraava."],
 	"titty_twister": ["Tervetuloa Lehtikankaalle. Mitä juodaan?", "Lava on vapaa amatööreille. Ensin jotain rohkaisuksi?", "Tiskiltä juomat, lavalta show."],
 	"kmarket_kaj": ["Päivää. Löytykö kaikki?", "Seuraava, olkaa hyvä.", "Kassakuitti mukaan?"],
-	"manta": ["Mitä laitetaan? Makkaraperunat on valmiina.", "Seuraava! Bussiin ehtii vielä syödä.", "Luukku on auki, grilli kuuma."],
+	"manta": ["Mitä laitetaan? Makkaraperunat on valmiina.", "Seuraava! Bussiin ehtii vielä syödä.", "Luukku on auki, grilli kuuma.",
+		"Mitäs saisi? Kebab tulisella vai miedolla?", "Jono on pitkä, lomalaiset tuli Hoikasta. Mitä sulle?",
+		"Annokset on isoja, sanon vaan. Mitä laitetaan?"],
 	"matkahuolto": ["Päivää. Mihin matka?", "Seuraava, olkaa hyvä. Lippu vai aikataulu?", "Matkahuolto, päivää."],
 	"linja_kioski": ["Kahvia? Keitin juuri.", "Mitä saisi olla?", "Iltalehti tuli just."],
 	"apteekki": ["Hyvää päivää. Resepti vai käsikauppaa?", "Mitäs saisi olla?", "Seuraava, olkaa hyvä."],
@@ -3580,7 +3582,7 @@ func _on_kajaani_acted(kind: String) -> void:
 			_enter_linja(int(kind.substr(11)))
 		"linja_laituri1":
 			_bussi_pysakki("vaala")
-		"manta":
+		"manta", "manta_paa":  # linja-autoaseman piste ja pääpiste Sudenpolulla: sama lista ja aukiolo
 			if not is_open("manta"):
 				_show_message(closed_text("manta"), 3.0)
 				return
@@ -4627,12 +4629,22 @@ const KMARKET_KAJ := {
 	"pulla": ["Korvapuusti", 1.2],
 	"piirakka": ["Lihapiirakka", 2.2],
 }
+## Ruokalista lähteiden mukaan (2026-12): Kaleva 23.4.2006 (Suomen paras grilli IS:n lukijaäänestyksessä 2005; Vesa
+## Schroderus vaimonsa kanssa 13 vuotta, maine levisi Kainuun prikaatin varusmiesten mukana), Suomi24 2009 ("Mantan
+## tulinen kebab-kastike", isot annokset) ja 2016 ("90-luvun alusta, kun Vesku ja Manta aloittivat"; luukku ja pitkät
+## jonot) sekä Sluurpy 2025 (annosnimet). Hinnat ovat pelin arvioita; isot annokset vievät enemmän nälkää.
 const MANTA_MENU := {
+	"mega": ["Mega Manta (iso erikoisannos)", 8.9, 0.95, 0.07, 0.05],
+	"erikoinen": ["Mantan erikoinen (hampurilainen)", 5.9, 0.6, 0.06, 0.04],
+	"kebab": ["Kebab ranskalaisilla, tulinen kastike", 7.4, 0.8, 0.06, 0.04],
+	"kebabsalaatti": ["Kebab-salaatti makkaran paloilla", 6.9, 0.7, 0.05, 0.04],
 	"makkaraperunat": ["Makkaraperunat", 5.6, 0.6, 0.05, 0.05],
 	"piirakka": ["Lihapiirakka kahdella nakilla", 3.9, 0.45, 0.05, 0.03],
-	"hampurilainen": ["Hampurilainen", 4.7, 0.45, 0.05, 0.04],
+	"piirakka_lenkki": ["Lihapiirakka lenkillä", 4.4, 0.55, 0.05, 0.03],
+	"hampurilainen": ["Herkkuhampurilainen", 5.2, 0.5, 0.05, 0.04],
+	"aura": ["Aurajuustoburgeri", 5.6, 0.55, 0.05, 0.04],
+	"ananas": ["Ananashampurilainen", 5.4, 0.5, 0.05, 0.04],
 	"ranskalaiset": ["Ranskalaiset", 2.8, 0.25, 0.03, 0.02],
-	"nakit": ["Höyrynakit ja muusi", 4.2, 0.5, 0.04, 0.04],
 }
 ## Kioski odotushallissa: [nimi, hinta, nälkä, kahvi].
 const LINJA_KIOSKI := {
@@ -5068,8 +5080,16 @@ func _on_manta(id: String) -> Array:
 	tilat.add("stressi", m[4])
 	Sfx.play("pickup", -6.0, 0.6)
 	tilat.first("manta_" + id, 0.1)
-	return [["Ole hyvä! Sinappia ja ketsuppia saa ottaa.", "Tässä. Kuuma on, varo.", "Makkaraperunat on tänään erityisen rapeita."
-		if id == "makkaraperunat" else "Kainuun paras, sanoo kaikki.", "Syö nyt jotain kunnollista ennen bussia."].pick_random(),
+	var lines := ["Ole hyvä! Sinappia ja ketsuppia saa ottaa.", "Tässä. Kuuma on, varo.", "Kainuun paras, sanoo kaikki.",
+		"Syö nyt jotain kunnollista ennen bussia.", "Seuraava! Jono jatkuu nurkan taakse."]
+	match id:
+		"makkaraperunat":
+			lines.append("Makkaraperunat on tänään erityisen rapeita.")
+		"kebab", "kebabsalaatti":
+			lines = ["Tulisella vai miedolla? ...Tulisella. Mantan oma kastike, juo vettä viereen.", "Kastiketta reilusti, niin kuin aina."]
+		"mega":
+			lines = ["Mega Manta. Iso on, saa nähdä jaksatko.", "Tällä pärjää varusmieskin aamuun asti."]
+	return [lines.pick_random(),
 		"%s, −%s €. Nälkä hellittää." % [m[0], _eur(m[1])]]
 
 
