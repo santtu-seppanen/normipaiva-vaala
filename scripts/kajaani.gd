@@ -55,9 +55,10 @@ const BUILDING_LOOKS := {
 	# liikekerros, lasinauhakerros ja kaksi ikkunariviä, kulmaosassa liikekerros ja kolme ikkunariviä = 4 kerrosta
 	# (Kauppakatu_11_Kajaani_20210421.jpg, rivit pystysuorilta seinäpätkiltä, käyttäjä hyväksynyt; laser 15,9 m).
 	37901713: {"col": Color(0.94, 0.94, 0.91), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn_y": 2.85},
-	# Hotelli Valjus, Kauppakatu 20 (kuva 1989): katutason näyteikkunat, kaksi ikkunakerrosta (2. kerroksessa mustat
-	# ROSIS CLUB -markiisit) ja niiden yllä kerroksen korkuinen vaalea profiilipeltiotsa ilman ikkunoita.
-	706391238: {"col": Color(0.84, 0.85, 0.84), "kind": BOARD, "levels": 4, "win_levels": 3, "flat": true, "shop": true, "awn": 0, "awn_y": 6.1},
+	# Hotelli Valjus, Kauppakatu 20 (kuva 1989): 2 kerrosta (käyttäjä, #124): katutason näyteikkunat ja yksi korkea
+	# ikkunakerros (alaosassa mustat ROSIS CLUB -markiisit), niiden yllä korkea vaalea profiilipeltiotsa ilman ikkunoita
+	# ("otsa": laserkorkeus 14,4 m pidetään).
+	706391238: {"col": Color(0.84, 0.85, 0.84), "kind": BOARD, "levels": 2, "otsa": true, "flat": true, "shop": true, "awn": 0, "awn_y": 6.1},
 	# Hotelli Kajanus, Koskikatu 3 (1986): beige tiili, 4 kerrosta, tasakatto (kuvat 2022 ja 2024).
 	173780332: {"col": Color(0.9, 0.81, 0.62), "kind": BRICK, "levels": 4, "flat": true},
 	# Kauppakatu 21 (Valde Aulanko 1939, hotelli-ravintola ja liiketalo): valkoinen funkis, tasakatto (kuva 2014).
@@ -2228,7 +2229,8 @@ func _build_buildings() -> void:
 		if lk.has("korkeus"):  # räystään korkeus kuvasta: laser on puista, toisesta osasta tai myöhemmästä talosta
 			laser = false
 		var lv_f := (ez - gmean - 0.3) / 3.1
-		if laser and lk.has("levels") and absf(lv_f - float(lk.levels)) > 1.6:
+		# "otsa": kuvan kerrosten yllä korkea ikkunaton otsa (Valjuksen profiilipelti), joten laserkorkeus pidetään.
+		if laser and lk.has("levels") and absf(lv_f - float(lk.levels)) > 1.6 and not bool(lk.get("otsa", false)):
 			laser = false
 		if laser and not lk.has("levels"):
 			levels = clampi(int(round(lv_f)), 1, 12)
@@ -2252,7 +2254,7 @@ func _build_buildings() -> void:
 		if laser:
 			top = maxf(top_l, base + 2.2)
 			wall_h = top - base
-			storey = clampf((top - gmean - 0.4) / levels, 2.4, 6.0)
+			storey = clampf((top - gmean - 0.4) / levels, 2.4, 4.2 if bool(lk.get("otsa", false)) else 6.0)
 		# Kuvan mitat: "korkeus" räystään korkeus maasta, "sokkeli" korkea sokkeli alimpien ikkunoiden alla (m).
 		var sokkeli := float(lk.get("sokkeli", 0.0))
 		if lk.has("korkeus"):
