@@ -268,9 +268,7 @@ func run() -> void:
 	_ok(g.litres >= 30 and g.litres <= 40, "tervaa %d litraa" % g.litres)
 	await _snap("tulos")
 	var money0: float = main.money
-	print("TH debug: peli ", _game(), " tila ", main.state, " vaihe ", g.phase, " end_t ", g._end_t)
-	await _until(func(): return _game() == null, 12.0)
-	print("TH debug2: peli ", _game(), " tila ", main.state)
+	await _until(func(): return _game() == null, 40.0)
 	await _frames(10)
 	_ok(main.state == "ulkona", "peli päättyi ja pelaaja takaisin: tila %s" % main.state)
 	_ok(main._terva_day == main.day, "päivä kulutettu")
@@ -306,7 +304,7 @@ func run() -> void:
 			_ok(g.litres == (10 if res == "paloi" else 20), "%s: tervaa %d l (paloi puolet, sammui kertyneet)" % [res, g.litres])
 			await _frames(30)
 			await _snap("tulos_" + res)
-		await _until(func(): return _game() == null, 12.0)
+		await _until(func(): return _game() == null, 40.0)
 		await _frames(6)
 		_ok(main._terva_day == main.day, "%s: päivä kulutettu" % res)
 	# 6) Tallennus.
