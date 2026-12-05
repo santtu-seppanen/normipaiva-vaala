@@ -1,5 +1,5 @@
 extends Node
-## Kajaanin ruudunpäivitys: kamera kulkee keskustan katuja (asema -> kirkko -> Raatihuone -> Kapteenin Kulma -> linna,
+## Kajaanin ruudunpäivitys: kamera kulkee keskustan katuja (asema -> kirkko -> Raatihuone -> Pitkä Taneli -> linna,
 ## kadun keskiviivalla 3 m korkeudella kuin kävelijän kamera) Keski- ja Korkea-asetuksella, vsync pois. Tulostaa
 ## keskimääräisen ja huonoimman ruutuajan (seinäkello ruudusta ruutuun), 95. persentiilin, piirtokutsut, kohteet ja kolmiot.
 ## (GPU-aikaa viewport_get_measured_render_time_gpu ei saatu Metalilla: aina 0.)
@@ -30,7 +30,7 @@ func run() -> void:
 		await get_tree().process_frame
 	# Reitti: kohteiden välit 3 m:n välein, kukin piste lähimmälle kadulle.
 	var way: Array = []
-	for s in ["asema", "kirkko", "raatihuone", "kapteeni", "linna"]:
+	for s in ["asema", "kirkko", "raatihuone", "taneli", "linna"]:
 		if k.spots.has(s):
 			way.append(k.spots[s][0])
 	var pts: Array = []

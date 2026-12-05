@@ -7619,7 +7619,7 @@ func _build_taxi_stand(tp: Vector2, ax: Vector2, front: Vector2) -> void:
 	vtaxi_pos = Vector3(dp.x, h(dp.x, dp.y), dp.y)
 	vtaxi_face = Vector3(front.x, 0, front.y)
 	doors.append({"id": "vtaksi", "pos": vtaxi_pos, "out": Vector3(-front.x, 0, -front.y), "r": 6.0, "walk": true,
-		"text": "Taksille: Raahe, retket ja koti"})
+		"text": "Taksille: Kajaani, retket ja koti"})
 
 
 ## K-Marketin piha (kuten Vaalassa): merkitty parkkipaikka kadun puolella, penkin mummot ja rollaattorimummo oven vieressä

@@ -3,14 +3,14 @@ extends RefCounted
 ## vaakunan aihe, ja Koskipuisto ja Hourunkosken kosket ovat samalla seudulla. Rajakiviteoria on epävarma: sanotaan,
 ## että kivi olisi ennen merkinnyt pitäjien rajaa ja jokin siirtänyt sen. Peli ei väitä sitä faktana: kaikki esitetään
 ## huhuna ("sanotaan", "kuulemma"), eikä kukaan tiedä, kuka kiven siirsi.
-## Ketju: taksikuski kertoo (heard) -> Kapteenin Kulman kapteeni muistaa vanhan merimiesjutun (kapteeni) ->
+## Ketju: taksikuski kertoo (heard) -> Kajaanin Pitkän Tanelin vakioasiakas Kapteeni muistaa isoisänsä merimiesjutun (kapteeni) ->
 ## Koskipuiston kyltti kertoo kiven vanhasta paikasta (kyltti) -> kivellä, kun molemmat vihjeet on kuultu (found):
 ## loppu "Hanhikiven rajakivi", ei palkkiota rahana, vain maine ja mielihyvä (kerran).
 
 const MAINE := 3.0
 
 var heard := false
-var kapteeni := false  # vihje 1: Kapteenin Kulman kapteeni
+var kapteeni := false  # vihje 1: Pitkän Tanelin Kapteeni (tallennusavain "kapteeni" ennallaan: sama hahmo)
 var kyltti := false  # vihje 2: Koskipuiston kyltti
 var found := false
 

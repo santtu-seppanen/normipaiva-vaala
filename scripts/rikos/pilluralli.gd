@@ -97,7 +97,7 @@ const LINES := [
 ## Kyydin repliikit (juttelukupla autossa); %s = soiva biisi.
 const KYYTI_LINES := ["Jarno: \"Laitetaan tää kovemmalle!\"", "(Radiosta: %s. Basso jyskää takahyllyllä.)",
 	"Sanna: \"Moikataan noita Saabissa!\"", "Mikko: \"Kauppakatu on taas täynnä. Kaikki ajaa samaa kierrosta.\"",
-	"Jarno: \"Kato, Kapteenin Kulman edessä on tyttöjä. Hiljaa ohi.\"", "(Ikkunat auki, kalja kädessä, ysärihitti soi.)",
+	"Jarno: \"Kato, Pitkän Tanelin terassilla on tyttöjä. Hiljaa ohi.\"", "(Ikkunat auki, kalja kädessä, ysärihitti soi.)",
 	"Jarno: \"Pohjolankadulla saa vähän kiihdyttää.\"", "Sanna: \"Tää on parasta koko viikossa.\""]
 
 var tavattu := false
