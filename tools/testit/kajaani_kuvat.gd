@@ -204,9 +204,9 @@ func _run() -> void:
 		var cam_p := pp + dv * 7.0 + dv.orthogonal() * 2.0
 		shots.append(["patsas_" + nm.split(" ")[0].to_lower(), Vector3(cam_p.x, k.h(cam_p.x, cam_p.y) + 2.6, cam_p.y), Vector3(pp.x, k.h(pp.x, pp.y) + 2.2, pp.y), 60.0])
 	# Kuvakeskus Hynnisen kaareva kulma Kauppakadun ja Kirkkokadun risteyksessä (Commons 2014 ja 2017).
-	var hk := Vector2(-390.7, -716.7)
-	var hc := Vector2(-372.0, -694.0)
-	shots.append(["hynninen_kulma", Vector3(hc.x, k.h(hc.x, hc.y) + 1.7, hc.y), Vector3(hk.x, k.h(hk.x, hk.y) + 7.0, hk.y), 65.0])
+	var hyk := Vector2(-390.7, -716.7)
+	var hyc := Vector2(-398.0, -689.0)
+	shots.append(["hynninen_kulma", Vector3(hyc.x, k.h(hyc.x, hyc.y) + 1.7, hyc.y), Vector3(hyk.x, k.h(hyk.x, hyk.y) + 7.0, hyk.y), 65.0])
 	# Louis Sparren muistokivi (ei POI:ta; paikka kajaani.gd _build_statues): lähikuva kadun puolelta.
 	var spk := Vector2(-412.4, -1119.1)
 	var spd: Vector2 = ((k.nearest_street(spk, false)[0] as Vector2) - spk).normalized()
