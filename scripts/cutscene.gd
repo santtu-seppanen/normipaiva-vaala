@@ -1132,7 +1132,7 @@ const TAXI_HOME_LINES := ["No, oliko reissu rahan arvoinen?", "Paapelin pihaan a
 
 
 ## Menomatka: taksi kaahaa katuvalojen alla kohti Kajaanin valoja, kuski juttelee ja radiosta soi biisi.
-func taxi_to_raahe(done: Callable) -> void:
+func taxi_to_taneli(done: Callable) -> void:
 	taxi_ride("KAJAANIIN", "Taksi kaahaa kohti Kajaanin valoja.", TAXI_OUT_LINES, done)
 
 

@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Karaoke Siitarissa ja Kapteenin Kellarissa, Frets on Fire -tyylinen näppäily: neljä nuottiraitaa (A S K L tai nuolet)
+## Karaoke Siitarissa ja Pitkän Tanelin takasalissa, Frets on Fire -tyylinen näppäily: neljä nuottiraitaa (A S K L tai nuolet)
 ## laskeutuvat kaistaa pitkin osumalinjalle, ja nuotti painetaan tahtiin (laulettavan tavun alkaessa). Pitkät nuotit
 ## pidetään pohjassa loppuun asti. Sanat alhaalla, laulettava tavu korostettuna. Osuma-ajan mukaan putki (combo) ja
 ## kerroin kasvavat, ohi menneet ja väärät näppäilyt katkaisevat putken. Humala nykii nuottien paikkaa ja viivästää
@@ -43,8 +43,8 @@ const SONG := [
 	[["Nor-", 4, 1], ["mi-", 5, 1], ["päi-", 7, 2], ["vä,", 9, 2], ["nor-", 7, 1], ["mi-", 5, 1], ["yyyy-", 4, 2], ["öö", 0, 4]],
 ]
 
-## Kajaanin Kapteenin Kellarin kappale "Joen valot" (oma sävellys).
-const SONG_RAAHE := [
+## Kajaanin Pitkän Tanelin kappale "Joen valot" (oma sävellys).
+const SONG_TANELI := [
 	[["Jo-", 4, 1], ["en", 4, 1], ["va-", 5, 1], ["lot", 7, 2], ["syt-", 7, 1], ["tyy", 5, 1], ["yö-", 4, 2], ["hön", 2, 3]],
 	[["Lin-", 4, 1], ["nan", 5, 1], ["rau-", 7, 2], ["ni-", 5, 1], ["ot", 4, 1], ["vah-", 2, 1], ["tii", 4, 1], ["jokea", 0, 3]],
 	[["Kip-", 7, 1], ["pis,", 7, 1], ["ka-", 9, 2], ["ve-", 7, 1], ["rit,", 11, 1], ["Kel-", 9, 1], ["la-", 7, 2], ["rissa", 5, 3]],

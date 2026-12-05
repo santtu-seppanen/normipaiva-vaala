@@ -56,7 +56,7 @@ func _run() -> void:
 		print("TESTI VIKA laituria ei löytynyt")
 	if k.train == null:
 		print("TESTI VIKA junaa ei rakennettu")
-	for s in ["asema", "kirkko", "raatihuone", "linna", "kapteeni"]:
+	for s in ["asema", "kirkko", "raatihuone", "linna", "taneli"]:
 		if not k.spots.has(s):
 			print("TESTI VIKA kohde puuttuu: " + s)
 	print("KAJAANI laituri %s, juna t %.0f, vesi %.2f" % [k.platform_board, k.station_t, k.water_level])
@@ -89,6 +89,20 @@ func _run() -> void:
 				kd = Vector3(dv.x, 0, dv.y)
 	var kir: Array = front.call("kirkko", Vector2(-462, -565), 30.0, 5.0)
 	var raa: Array = front.call("raatihuone", Vector2(-505, -778), 8.0, 2.0)  # Linnankadun yli on Kauppakatu 30 (palautettu)
+	# Pitkä Taneli (pelin baari, kajaani.gd _build_pitka_taneli): oven edestä Linnankadulta ja vinosti terassin yli.
+	var tan := [g.call(0, 0, 0), g.call(0, 0, 0)]
+	var tan2 := tan
+	if k.spots.has("taneli"):
+		var tpts: PackedVector2Array = k._pts(k._bld(232773030).pts)
+		var tcen := Vector2.ZERO
+		for q in tpts:
+			tcen += q
+		tcen /= tpts.size()
+		tan = front.call("taneli", tcen, 6.5, 1.7)
+		var tsp: Vector3 = k.spots.taneli[0]
+		var tout := (Vector2(tsp.x, tsp.z) - tcen).normalized()
+		var tq := Vector2(tsp.x, tsp.z) + tout * 9.0 + tout.orthogonal() * 9.0
+		tan2 = [g.call(tq.x, tq.y, 2.2), tsp + Vector3(0, 2.5, 0)]
 	# Liikekatu: torin lähin näyteikkuna, kamera 14 m kadulle päin ja hieman sivuun.
 	var sf := Transform3D()
 	var sb := INF
@@ -130,6 +144,8 @@ func _run() -> void:
 		["kauppakatu_toisin", kk + kd * 60.0, kk + Vector3(0, 1.0, 0), 65.0],
 		["kirkko_edesta", kir[0], kir[1], 70.0],
 		["raatihuone_edesta", raa[0], raa[1], 70.0],
+		["taneli_edesta", tan[0], tan[1], 65.0],
+		["taneli_vino", tan2[0], tan2[1], 60.0],
 		["raatihuoneentori", g.call(-430, -760, 22.0), g.call(-480, -800, 0.0), 60.0],
 		["asema_erkkeri", st.call(-5, -45) + Vector3(0, 2.0, 0), g.call(3, -2, 6), 45.0],
 		["ylhaalta", Vector3(-150, 900, 400), Vector3(-200, 140, -500), 50.0],

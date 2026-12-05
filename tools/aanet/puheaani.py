@@ -32,7 +32,7 @@ HAHMOT = {
 	"liisa": {"ref": "liisa.flac", "ex": 0.9, "cfg": 0.4},
 	"tarjoilija": {"ref": "tarjoilija.flac", "ex": 0.7, "cfg": 0.4},
 	"baarimikko": {"ref": "baarimikko.flac", "ex": 0.9, "cfg": 0.4},
-	"ruukki": {"ref": "ruukki.flac", "ex": 0.9, "cfg": 0.4},  # Ruukin porukka Kapteenin Kulmassa
+	"ruukki": {"ref": "ruukki.flac", "ex": 0.9, "cfg": 0.4},  # Ruukin porukka Pitkässä Tanelissa
 	"kapteeni": {"ref": "kapteeni.flac", "ex": 0.8, "cfg": 0.3},  # vanha merimies, hyväntuulinen kertoja
 	"kuski": {"ref": "kuski.flac", "ex": 1.2, "cfg": 0.3},  # auton omistaja huomaa varkauden
 	"anna_liisa": {"ref": "anna_liisa.flac", "ex": 0.9, "cfg": 0.4},  # naapuri (neighbor.gd)
@@ -41,7 +41,7 @@ HAHMOT = {
 ## valitaan tekstin alusta; puuttuva = "ruukki" (tavallinen mies).
 PUHUJAT = [
 	("Kyllä kulta", "pelaaja_nolo"), ("K-kyllä kulta", "pelaaja_nolo"), ("Joo... kyllä kulta", "pelaaja_nolo"),
-	("No terve! Kapteenin Kulmaan", "baarimikko"), ("Ko mää olin nuori", "kapteeni"), ("Raahe oli aikoinaan", "kapteeni"),
+	("No terve! Taneliin", "baarimikko"), ("Ko mää olin nuori", "kapteeni"), ("Raahe oli aikoinaan", "kapteeni"),
 	("Pekka seisoo torilla", "kapteeni"), ("HEI! MUN AUTO", "kuski"), ("Haloo?! Mun auto", "kuski"),
 	("Kas, täällähän on väkeä", "anna_liisa"),
 ]
