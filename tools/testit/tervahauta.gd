@@ -203,6 +203,16 @@ func run() -> void:
 	g.sim_press = false
 	await _build_all(g, true)
 	_ok(g.phase == "watch", "kasa, peite ja sytytys läpi: vaihe %s" % g.phase)
+	if OS.get_cmdline_user_args().has("--osa=loppu"):
+		g.tar = g.WATCH_S * 0.9
+		g.watch_t = g.WATCH_S - 1.0
+		g.heat = 0.55
+		await _until(func(): return g.phase == "end", 20.0)
+		for i in 12:
+			await get_tree().process_frame
+			print("TH debug: end_t %.3f delta %.3f done %s proc %s paused %s" % [g._end_t, get_process_delta_time(), g._done, g.is_processing(), get_tree().paused])
+		get_tree().quit()
+		return
 	_ok(g._stumps.all(func(s): return s.done) and g._turfs.all(func(t): return t.done), "kaikki kannot ja turpeet paikoillaan")
 	# Kantojen läpimenot: kannon latvat kasan sisällä (peitteen alla).
 	var out := 0
