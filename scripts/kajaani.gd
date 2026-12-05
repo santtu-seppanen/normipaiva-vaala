@@ -265,7 +265,8 @@ const BUILDING_LOOKS := {
 	# Kalevankadun liiketalot (1970-l.): Kalevankatu_Kajaani_20210623.jpg ja Tavarakirppis_Kalevankatu_1_Kajaani_20210623.jpg
 	# (2021): Urho Kekkosen katu 2–4 kolmikerroksinen, tummanvihreät rintapaneelit ja ruskeat lamellit; Sammonkadun kulman
 	# matalampi valkoinen; Lönnrotinkatu 3 tavaratalo, katutasossa lasinauha ja umpinainen pesubetoninen yläkerta.
-	643092538: {"col": Color(0.22, 0.3, 0.28), "kind": CONCRETE, "levels": 3, "flat": true, "shop": true, "awn": -1, "frame": 1},
+	# Kerrokset (käyttäjä, #124): 2; tummanvihreät nauhat ovat rintapaneeleja ja ylin räystäsnauha.
+	643092538: {"col": Color(0.22, 0.3, 0.28), "kind": CONCRETE, "levels": 2, "flat": true, "shop": true, "awn": -1, "frame": 1},
 	643092539: {"col": Color(0.94, 0.94, 0.92), "kind": PLASTER, "levels": 2, "flat": true, "shop": true, "awn": -1},
 	243285134: {"col": Color(0.78, 0.76, 0.72), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1},
 	# Hotelli Kajaani (1970-l.), Onnelantie 1: Hotel_Kajaani_in_the_suburb_of_Onnela_in_Kajaani.jpg (2014): kaksikerroksinen,
