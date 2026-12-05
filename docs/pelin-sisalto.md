@@ -311,8 +311,11 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
 ## Kajaani (junalla tai linja-autolla Vaalasta)
 
 Kajaanin keskusta 1990-luvulla karttatarkkana (`scripts/kajaani.gd`, aineisto `assets/kajaani/`): kadut, polut, rata,
-noin 1 650 rakennusta, Kajaaninjoki koskineen ja Kaupunginlampi ovat OpenStreetMapista ja maasto MML:n 2 m
-korkeusmallista 1:1 (ei tiivistyksiä), alue noin 2,1 × 2,2 km aseman ympäriltä. Kävelyalue on 70 m karttaruudukon
+noin 2 300 rakennusta, Kajaaninjoki koskineen ja Kaupunginlampi ovat OpenStreetMapista ja maasto MML:n 2 m
+korkeusmallista 1:1 (ei tiivistyksiä), alue noin 2,1 × 2,8 km aseman ympäriltä (x −1280…840 m, z −1556…1284 m). Alue
+laajennettiin 2026-12 etelään Lehtikankaalle niin, että Titty Twister (Hoikankatu 35) ja Mantan Grillin pääpiste
+(Sudenpolku 15) ovat kävelyalueella; laajennuksesta 37 vuoden 2001 jälkeen rakennettua taloa on pudotettu ilmakuvien
+mukaan (`tools/kartta/LUEMINUT.md`). Kävelyalue on 70 m karttaruudukon
 reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli) kantavat.
 
 - **Junalla:** Vaalan asemalla laiturille (odotussalin laituriovesta tai ulkoa) ja laiturin kohdalla E: lippu
@@ -591,9 +594,24 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - Mantan Grillin toinen piste linja-autoasemalla: rakennuksen keskellä laitureille päin (muistitieto, pelin tekijä;
     verkkolähteistä ei löytynyt). Grillihuone hallin rungossa, myyntiluukku katoksen alle, ulkotiski, MANTAN GRILLI
     -kyltti luukun yllä, sisällä tiski, grilli ja huuva, myyjä ja kaksi asiakasta jonossa. Kyltin asu on arvio.
-    Pääpiste on nykyään Palokankaalla (Sudenpolku 15), kartta-alueen ulkopuolella. Luukulla E (auki 9–03):
-    makkaraperunat 5,60 €, lihapiirakka kahdella nakilla 3,90 €, hampurilainen 4,70 €, ranskalaiset 2,80 € ja
-    höyrynakit ja muusi 4,20 €; syödään heti (nälkä hellittää).
+    Luukulla E (auki 9–03), sama lista kuin pääpisteessä (alla); syödään heti (nälkä hellittää).
+  - Mantan Grillin pääpiste, Sudenpolku 15 (Lehtikangas): käyttäjän muistitiedon mukaan 90-luvulla nykyisellä
+    paikallaan; kioski näkyy Kajaanin ilmakuvassa 2001 pysäköintipaikkoineen (ei vielä 1987). Suomi24 2016: asiakas
+    "90-luvun alusta, kun Vesku ja Manta aloittivat", luukku ja pitkät jonot; Kaleva 23.4.2006: Suomen paras grilli
+    Ilta-Sanomien lukijaäänestyksessä 2005, omistaja Vesa Schroderus vaimonsa kanssa 13 vuotta, maine levisi Kainuun
+    prikaatin varusmiesten mukana. Pelissä (`kajaani.gd _build_manta`) esikuvien (Sluurpy-kokoelman Google- ja
+    Tripadvisor-kuvat 2010-luvulta talvella ja kesällä, Kaleva 2006; eivät repossa) mukaan: valkoinen pystylaudoitettu
+    puukioski OSM-pohjalle (6,3 × 14 m), loiva harjakatto laserin mukaan leveällä räystäällä, etupääty pysäköintipaikalle
+    päin ja sen katos kulmatolpilla, räystään alla punainen MANTAN-kyltti kahden Coca-Cola-kyltin välissä (90-luvulle
+    sopivat), pienruutuinen ikkunarivi, myyntiluukku tiskeineen ja ovi, harmaa sokkeli ja alaosa, punainen piippu
+    kyltteineen harjalla, A-teline, roska-astia, penkki ("ulkosalla penkki", arvostelut 2024–25), kesäterassi
+    puukaiteineen, kaksi pöytää ja aurinkovarjo sekä lähes täysi pysäköintipaikka ("piha täysi"). Terassin etukulmassa
+    on vapaa paikka pihapöydälle (`kajaani.manta_poyta`, myöhempää syöntihaastetta varten). Luukulla E (auki 9–03, sama kuin asemalla), lista Sluurpy 2025:n
+    annosnimistä ja Suomi24 2009:stä ("Mantan tulinen kebab-kastike", isot annokset), hinnat pelin arvioita:
+    Mega Manta 8,90 €, Mantan erikoinen 5,90 €, kebab ranskalaisilla tulisella kastikkeella 7,40 €, kebab-salaatti
+    makkaran paloilla 6,90 €, makkaraperunat 5,60 €, lihapiirakka kahdella nakilla 3,90 €, lihapiirakka lenkillä
+    4,40 €, herkkuhampurilainen 5,20 €, aurajuustoburgeri 5,60 €, ananashampurilainen 5,40 € ja ranskalaiset 2,80 €.
+    Isot annokset vievät enemmän nälkää. Myyjä kysyy "tulisella vai miedolla?" ja puhuu jonosta ja lomalaisista.
   - Hupari (Kajaanin Huvipuisto, työväenyhdistyksen tanssipaikka, Setti Vuorelan bändi-illat 70-luvun lopulta):
     Onnelan alueella joen rannalla Onnelantien varressa; tanssilava, vanhoista junavaunuista kootut rakennukset ja
     hiekkaparkki. Tarkka paikka ei selvinnyt, ei kylttiä.
@@ -641,11 +659,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       punaiset samettisohvat, narikka ja tyylitelty Marilyn-juliste.
     - Kympin paikka, kaupungin laidalla Hoikankadun eteläpäässä (Lehtikankaan suunta). Käyttäjän muistin mukaan paikka ei
       ollut keskustassa Marilynin vieressä (Suomi24:n "Maakunnan baari ... nykyisin Kympin paikka" tarkoittanee eri
-      paikkaa). Talo kartan reunalla on arvaus. Nimi tulee 10 markan tuopista, joten pelissä kympin tuoppi on 1,70 €
+      paikkaa). Talo on arvaus. Nimi tulee 10 markan tuopista, joten pelissä kympin tuoppi on 1,70 €
       (10 mk). Auki 10–02. Sisällä lankkulattia, puupaneeli, liitutaulun hinnat, telkkarissa ravit (E) ja pajatso.
     - Titty Twister, Hoikankatu (yrityshakemisto: Hoikankatu 35, Lehtikangas, "eroottinen ravintola" ma–su 18–02;
-      Suomi24 2007–2023: "strippi baari lehtikankaalla", lopetti 2010-luvulla). Numero 35 jää kartan reunan taakse, joten
-      pelissä baari on Hoikankadun reunan viimeisessä talossa vastapäätä Kympin paikkaa. Avausvuosi ei selvinnyt
+      Suomi24 2007–2023: "strippi baari lehtikankaalla", lopetti 2010-luvulla). Pelissä oikeassa talossa: Hoikankatu 35
+      (OSM way 825143728) Hoikankadun ja Lehtikankaantien kulmassa, matala tasakattoinen talo, joka näkyy ilmakuvissa
+      1974, 1987 ja 2001; ovi ja kyltti Hoikankadun puolella. Avausvuosi ei selvinnyt
       (arvaus: auki 1999). Sisällä punaiset valot, peilit, portsari ja lava, jolla tanssija tanssii tangon vieressä.
       Lavan edessä E: amatööri-illan **tankotanssi** (`tanko_game.gd`, kerran illassa, 20 min): pelaaja tarttuu tankoon
       (käsien IK) ja tekee kuusi liikettä (kävely, keinahdus, tuulimylly, kiipeäminen, palomiehen liuku, kumarrus).
@@ -657,7 +676,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       kuin Vaalassa), grillimakkaran, korvapuustin ja lihapiirakan. Auki 8–21.
     - Otto (pankkiautomaatti) K-marketin seinällä oven vieressä. Siinä on sama 20 €:n päiväraja ja laman oikut kuin
       Vaalan automaateissa (`main.gd _atm_use`). Paikka on arvio.
-  - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Brahen tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka), Hesburger
+  - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Brahen tupa, Puubaari, Kruunun Grilli, Hesburger
     (avausvuosi), Sokos (90-luvun paikka), linja-autoaseman Gulf-huoltoasema (mainitaan kaavaselostuksessa, paikka
     tontilla ei selvinnyt), Meijerin baari
     (purettu noin 1989–90).

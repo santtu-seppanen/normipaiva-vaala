@@ -335,11 +335,12 @@ const FACADE_SIGNS := {
 	232773152: [
 		{"text": "MARILYN", "bg": Color(0.1, 0.06, 0.1), "fg": Color(1.0, 0.45, 0.75), "katu": "Kauppakatu", "x": -6.0, "y": 6.5, "koko": 0.8, "font": 140},
 	],
-	# Kaupungin laidan baarit Hoikankadun eteläpäässä (Lehtikankaan suunta, kartan reuna): Kympin paikka (käyttäjän muisti:
-	# "kaupungin laidalla", ei keskustassa) ja Titty Twister (yrityshakemisto: Hoikankatu 35, Lehtikangas; numero 35 jää
-	# kartan reunan taakse, joten pelissä se on reunan viimeisessä talossa). Talot ja kylttien asu ovat arvauksia.
+	# Kaupungin laidan baarit Hoikankadun eteläpäässä (Lehtikankaan suunta): Kympin paikka (käyttäjän muisti: "kaupungin
+	# laidalla", ei keskustassa; talo arvaus) ja Titty Twister (yrityshakemisto: Hoikankatu 35, Lehtikangas). Hoikankatu 35
+	# on OSM way 825143728 Lehtikankaantien kulmassa (kartta laajennettiin etelään 2026-12; talo näkyy Kajaanin ilmakuvissa
+	# 1974, 1987 ja 2001). Kylttien asu on arvaus.
 	825143817: [{"text": "KYMPIN PAIKKA", "bg": Color(0.96, 0.9, 0.55), "fg": Color(0.6, 0.08, 0.06), "katu": "Hoikankatu", "y": 2.6, "koko": 0.5, "font": 100}],
-	825143803: [{"text": "TITTY TWISTER", "bg": Color(0.08, 0.02, 0.06), "fg": Color(1.0, 0.25, 0.45), "katu": "Hoikankatu", "y": 2.6, "koko": 0.55, "font": 110}],
+	825143728: [{"text": "TITTY TWISTER", "bg": Color(0.08, 0.02, 0.06), "fg": Color(1.0, 0.25, 0.45), "katu": "Hoikankatu", "y": 2.6, "koko": 0.55, "font": 110}],
 	# K-kauppa Kauppakatu 10:ssä (iso myymälä jo 1987 ja 2001 ilmakuvissa, nyt K-Citymarket). Ketju ja kyltti 1999 ovat
 	# arvauksia (pelissä K-market kuten Vaalassa).
 	571430607: [{"text": "K-market", "bg": Color(0.97, 0.97, 0.95), "fg": Color(0.95, 0.45, 0.05), "katu": "Kauppakatu", "y": 5.2, "koko": 1.5, "font": 200}],
@@ -2126,7 +2127,8 @@ const BRICK_COLS := [Color(0.6, 0.27, 0.18), Color(0.7, 0.42, 0.28), Color(0.55,
 const WOOD_COLS := [Color(0.62, 0.17, 0.12), Color(0.88, 0.76, 0.44), Color(0.92, 0.91, 0.86), Color(0.5, 0.36, 0.24),
 	Color(0.6, 0.68, 0.7), Color(0.82, 0.6, 0.34), Color(0.94, 0.9, 0.76)]
 const AMMA_ID := 828152690  # Ämmäkosken voimalaitos (_build_amma_voimala)
-const CUSTOM := [STATION_ID, CHURCH_ID, RAATIHUONE_ID, LINNA_ID, BUS_ID, ORTODOKSI_ID, AMMA_ID]
+const MANTA_ID := 706967894  # Mantan Grillin pääpiste, Sudenpolku 15 (_build_manta)
+const CUSTOM := [STATION_ID, CHURCH_ID, RAATIHUONE_ID, LINNA_ID, BUS_ID, ORTODOKSI_ID, AMMA_ID, MANTA_ID]
 
 
 ## Kattojen värit ortokuvasta (tools/kartta/kajaani_katot.py -> katot.json: {"katot": {id: [r, g, b]}}); ilman
@@ -2945,6 +2947,7 @@ func _build_landmarks() -> void:
 	_build_kirjasto_ovi()
 	_build_kauppakatu_funkis()
 	_build_bus_station()
+	_build_manta()
 	_build_tori()
 	var tr := find_child("Kauppatori", false, false)
 	if tr != null:
@@ -7086,10 +7089,9 @@ var legend_places: Array = []  # [nimi ja kuvaus, paikka (paikallinen, maan taso
 ## E-kohteita. Julkisivut ja kyltit: BUILDING_LOOKS ja FACADE_SIGNS; tämä lista antaa esittelyvideolle paikat.
 ## Puretut Pekka Heikkisen leipomo (Välikatu 7) ja Kauppakatu 30 (Domino kellarissa) palautettu
 ## (tools/kartta/kajaani_puretut.py). Hupari: _build_hupari, vanha linja-autoasema: _build_bus_station, Pitkä Taneli:
-## _build_pitka_taneli (pelin baari). Pois (paikka tai
-## 90-luvun toiminta epävarma): Monttu/Harlekiini, Black Horse, Brahen
-## tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka; linja-autoaseman piste: _grill_room),
-## Hesburger (avausvuosi), Sokos (90-luvun paikka).
+## _build_pitka_taneli (pelin baari). Mantan Grilli: _build_manta (pääpiste Sudenpolulla) ja _grill_room
+## (linja-autoasema). Pois (paikka tai 90-luvun toiminta epävarma): Monttu/Harlekiini, Black Horse, Brahen tupa,
+## Puubaari, Kruunun Grilli, Hesburger (avausvuosi), Sokos (90-luvun paikka).
 const LEGENDS := [
 	{"id": "seurahuone", "bld": 37901713, "nimi": "Seurahuone"},
 	{"id": "valjus", "poi": "Original Sokos Hotel Valjus", "nimi": "Hotelli Valjus"},
@@ -7097,7 +7099,7 @@ const LEGENDS := [
 	{"id": "domino", "bld": -30, "nimi": "Domino"},
 	{"id": "marilyn", "bld": 232773152, "nimi": "Marilyn"},
 	{"id": "kympin_paikka", "bld": 825143817, "nimi": "Kympin paikka"},
-	{"id": "titty_twister", "bld": 825143803, "nimi": "Titty Twister"},
+	{"id": "titty_twister", "bld": 825143728, "nimi": "Titty Twister"},
 	{"id": "kmarket", "bld": 571430607, "nimi": "K-market"},
 	{"id": "anttila", "bld": 232553552, "nimi": "Anttila"},
 	{"id": "kino_sisu", "bld": 670307938, "nimi": "Kino Sisu (Kansanpirtti)"},
@@ -7136,7 +7138,7 @@ const KAJ_PAIKAT := [
 	["domino", -30, "Kauppakatu", 7.6, "[E] Domino: portaat alas kellaribaariin"],
 	["marilyn", 232773152, "Kauppakatu", -6.0, "[E] Marilyn: portaat yläkertaan"],
 	["kympin_paikka", 825143817, "Hoikankatu", 0.0, "[E] Kympin paikka: baariin"],
-	["titty_twister", 825143803, "Hoikankatu", 0.0, "[E] Titty Twister: sisään"],
+	["titty_twister", 825143728, "Hoikankatu", 0.0, "[E] Titty Twister: sisään"],
 	["kmarket_kaj", 571430607, "Kauppakatu", 0.0, "[E] K-market: kauppa"],
 ]
 const KMARKET_OTTO_X := 7.0  # Otto K-marketin seinällä oven vieressä (paikka arvio)
@@ -8739,6 +8741,279 @@ func _build_bus_station() -> void:
 	legend_places.append(["Mantan Grilli (linja-autoasema)", Vector3(gp.x, 0, gp.z), front])
 	if B.diag():
 		print("KAJAANI linja-autoasema %s L %.1f D %.1f lattia %.2f" % [c.round(), L, D, fy])
+
+
+## Mantan Grillin pääpiste Sudenpolku 15:ssä (Lehtikangas; käyttäjän muistitieto: 90-luvulla nykyisellä paikallaan).
+## Kioski näkyy Kajaanin ilmakuvassa 2001 (pysäköintipaikka autoineen pohjoispuolella), ei vuoden 1987 kuvassa. Pohja OSM
+## (way 706967894, 6,3 x 14 m), loiva harjakatto laserista 2020 (harja pitkää akselia pitkin, n. 1,3 m räystään yllä).
+## Ulkoasu esikuvista (Sluurpy-kokoelman Google- ja Tripadvisor-kuvat 2010-l. talvi ja kesä, Kaleva 2006; eivät repossa):
+## valkoinen pystylaudoitettu puukioski, pääty eteen pysäköintipaikalle päin, leveä räystäs ja päädyn katos kulmatolpilla,
+## räystään alla punainen MANTAN-kyltti Coca-Cola-kylttien välissä, pienruutuinen ikkunarivi, myyntiluukku ja ovi, harmaa
+## sokkeli ja alaosa, katolla punainen piippu kyltteineen. Kesäterassi puukaiteineen, pöydät, aurinkovarjo, A-teline ja
+## penkki. Paikallisesti +Z = etupääty (luukku), X poikki; terassi kadusta poispäin olevalla sivulla (ts), sen
+## etukulmassa vapaa tila pihapöydälle
+## (manta_poyta, syöntihaaste myöhemmin).
+var manta_poyta := Vector3.INF  # Mantan terassin vapaa pöytäpaikka (Kajaanin kehys), ks. _build_manta
+
+
+func _build_manta() -> void:
+	var bd := _bld(MANTA_ID)
+	if bd.is_empty():
+		return
+	var pts := _pts(bd.pts)
+	if pts.size() < 4:
+		return
+	var o := _obb(pts)
+	var oax: Vector2 = o.ax
+	var oay: Vector2 = o.ay
+	var osz: Vector2 = o.size
+	var c: Vector2 = o.center
+	var fwd := oax if osz.x >= osz.y else oay  # pitkä akseli
+	var Lz := maxf(osz.x, osz.y)
+	var W := minf(osz.x, osz.y)
+	# Etupääty pysäköintipaikan (OSM 827706286) puolelle.
+	var park := Vector2.INF
+	for pk: Dictionary in data.parkings:
+		if int(pk.id) == 827706286:
+			park = _obb(_pts(pk.pts)).center
+	if park != Vector2.INF and fwd.dot(park - c) < 0.0:
+		fwd = -fwd
+	var Z3 := Vector3(fwd.x, 0, fwd.y)
+	var X3 := Vector3.UP.cross(Z3)  # oikeakätinen kanta: X = Y x Z
+	var side := Vector2(X3.x, X3.z)
+	# Terassi sille pitkälle sivulle, joka on kauempana ajokadusta (Sudenpolku kulkee kioskin vierestä).
+	var ts := 1.0 if float(nearest_street(c + side * (W / 2.0 + 3.0))[2]) > float(nearest_street(c - side * (W / 2.0 + 3.0))[2]) else -1.0
+	var base := _base_of(pts)
+	var root := Node3D.new()
+	root.name = "MantanGrilli"
+	root.transform = Transform3D(Basis(X3, Vector3.UP, Z3), Vector3(c.x, base, c.y))
+	add_child(root)
+	var gl := func(x: float, z: float) -> float:
+		var q := c + side * x + fwd * z
+		return h(q.x, q.y) - base
+	var fy := 0.0
+	for ix in 3:
+		for iz in 5:
+			fy = maxf(fy, gl.call(-W / 2.0 + ix * W / 2.0, -Lz / 2.0 + iz * Lz / 4.0))
+	fy += 0.1
+	var H := 2.7
+	if bd.has("ez"):
+		H = clampf(float(bd.ez) - base - fy, 2.5, 3.2)
+	var rise := 1.0
+	if bd.has("rz") and bd.has("ez"):
+		rise = clampf(float(bd.rz) - float(bd.ez), 0.6, 1.5)
+	var white := Color(0.92, 0.92, 0.89)
+	var grey := Color(0.62, 0.64, 0.65)
+	var red := Color(0.78, 0.1, 0.1)
+	var roofc := Color(0.3, 0.31, 0.33)  # konesaumattu pelti, ortokuvassa tumma
+	var wood := Color(0.55, 0.42, 0.28)
+	var steel := Color(0.74, 0.75, 0.77)
+	var fz := Lz / 2.0
+	var hw := W / 2.0
+	# Runko: valkoinen laudoitus, harmaa sokkeli ja etupäädyn alaosa ikkunoiden alla.
+	# Etuosa (1 m) on ontto myyntitila: luukusta näkyy sisään (myyjä, tiski, valo); muu runko umpinainen laatikko.
+	var room := 1.0
+	B.mesh(root, B.boxm(Vector3(W, H, Lz - room)), Vector3(0, fy + H / 2.0, -room / 2.0), white)
+	B.mesh(root, B.boxm(Vector3(W - 0.2, 0.02, 0.02)), Vector3(0, fy + H - 0.01, fz - room), white)
+	for sx: float in [-1.0, 1.0]:  # myyntitilan sivuseinät
+		B.mesh(root, B.boxm(Vector3(0.1, H, room)), Vector3(sx * (hw - 0.05), fy + H / 2.0, fz - room / 2.0), white)
+	B.mesh(root, B.boxm(Vector3(W, 0.1, room)), Vector3(0, fy + H - 0.05, fz - room / 2.0), white)  # sisäkatto
+	B.mesh(root, B.boxm(Vector3(W, 0.1, room)), Vector3(0, fy + 0.05, fz - room / 2.0), Color(0.55, 0.5, 0.42))  # lattia
+	B.mesh(root, B.boxm(Vector3(W - 0.3, 1.2, 0.04)), Vector3(0, fy + 1.6, fz - room + 0.03), Color(0.85, 0.86, 0.84))  # laattaseinä
+	B.mesh(root, B.boxm(Vector3(W + 0.04, 0.45, Lz + 0.04)), Vector3(0, fy + 0.22, 0), grey.darkened(0.25))
+	var wy0 := fy + 1.05
+	var wy1 := fy + 2.1
+	var door_x := hw - 0.75
+	var hatch_x := -0.4
+	var hh := 0.65  # luukun puolileveys
+	# Etuseinä paloina luukun ympäriltä: harmaa alaosa, valkoinen yläosa ja ikkunoiden kohdat luukun sivuilla.
+	B.mesh(root, B.boxm(Vector3(W, wy0 - fy - 0.45, 0.06)), Vector3(0, (fy + 0.45 + wy0) / 2.0, fz - 0.03), grey)
+	B.mesh(root, B.boxm(Vector3(W, fy + H - wy1, 0.06)), Vector3(0, (wy1 + fy + H) / 2.0, fz - 0.03), white)
+	var lx := hatch_x - hh + hw
+	B.mesh(root, B.boxm(Vector3(lx, wy1 - wy0, 0.06)), Vector3(-hw + lx / 2.0, (wy0 + wy1) / 2.0, fz - 0.03), white)
+	var rx := hw - (hatch_x + hh)
+	B.mesh(root, B.boxm(Vector3(rx, wy1 - wy0, 0.06)), Vector3(hw - rx / 2.0, (wy0 + wy1) / 2.0, fz - 0.03), white)
+	# Pystyrimat (laudoituksen saumat) etupäätyyn ja sivuille.
+	var nr := int(W / 0.45)
+	for k in nr + 1:
+		var x := -hw + k * W / nr
+		if absf(x - door_x) < 0.5:
+			continue
+		B.mesh(root, B.boxm(Vector3(0.05, wy0 - fy - 0.45, 0.03)), Vector3(x, (fy + 0.45 + wy0) / 2.0, fz + 0.015), white.darkened(0.06))
+		B.mesh(root, B.boxm(Vector3(0.05, fy + H - wy1, 0.03)), Vector3(x, (wy1 + fy + H) / 2.0, fz + 0.015), white.darkened(0.06))
+	for sx: float in [-1.0, 1.0]:
+		var ns := int(Lz / 0.6)
+		for k in ns + 1:
+			var z := -fz + k * Lz / ns
+			B.mesh(root, B.boxm(Vector3(0.03, H - 0.45, 0.05)), Vector3(sx * (hw + 0.015), fy + 0.45 + (H - 0.45) / 2.0, z), white.darkened(0.06))
+	# Etupäädyn ikkunarivi: pienruutuiset ikkunat, keskellä myyntiluukku tiskeineen, oikealla ovi.
+	var wx0 := -hw + 0.35
+	var wx1 := door_x - 0.55
+	var dark := Color(0.12, 0.11, 0.1)
+	for seg: Vector2 in [Vector2(wx0, hatch_x - hh), Vector2(hatch_x + hh, wx1)]:  # lasit luukun sivuilla
+		if seg.y - seg.x < 0.1:
+			continue
+		B.mesh(root, B.boxm(Vector3(seg.y - seg.x, wy1 - wy0, 0.04)), Vector3((seg.x + seg.y) / 2.0, (wy0 + wy1) / 2.0, fz + 0.02), dark)
+		_glass_box(root, Vector3(seg.y - seg.x, wy1 - wy0, 0.02), Vector3((seg.x + seg.y) / 2.0, (wy0 + wy1) / 2.0, fz + 0.05), Color(0.42, 0.5, 0.54))
+	var npane := 6
+	for k in npane + 1:
+		var x := wx0 + k * (wx1 - wx0) / npane
+		if absf(x - hatch_x) < hh - 0.05:
+			continue
+		B.mesh(root, B.boxm(Vector3(0.07, wy1 - wy0 + 0.08, 0.06)), Vector3(x, (wy0 + wy1) / 2.0, fz + 0.07), white)
+	for xx: float in [hatch_x - hh, hatch_x + hh]:  # luukun karmit
+		B.mesh(root, B.boxm(Vector3(0.08, wy1 - wy0 + 0.08, 0.08)), Vector3(xx, (wy0 + wy1) / 2.0, fz + 0.07), white)
+	for yy: float in [wy0, wy1]:
+		B.mesh(root, B.boxm(Vector3(wx1 - wx0 + 0.08, 0.05, 0.06)), Vector3((wx0 + wx1) / 2.0, yy, fz + 0.07), white)
+	for seg: Vector2 in [Vector2(wx0, hatch_x - hh), Vector2(hatch_x + hh, wx1)]:
+		B.mesh(root, B.boxm(Vector3(seg.y - seg.x, 0.05, 0.06)), Vector3((seg.x + seg.y) / 2.0, (wy0 + wy1) / 2.0 + 0.1, fz + 0.07), white)
+	B.mesh(root, B.boxm(Vector3(2.0 * hh + 0.1, 0.05, 0.45)), Vector3(hatch_x, wy0 - 0.02, fz + 0.18), steel)  # luukun tiski
+	for sx: float in [-0.5, 0.5]:
+		B.mesh(root, B.boxm(Vector3(0.04, 0.28, 0.3)), Vector3(hatch_x + sx, wy0 - 0.17, fz + 0.18), steel.darkened(0.3))
+	B.mesh(root, B.boxm(Vector3(0.95, 2.05, 0.06)), Vector3(door_x, fy + 1.03, fz + 0.04), white.darkened(0.04))
+	_glass_box(root, Vector3(0.5, 0.75, 0.02), Vector3(door_x, fy + 1.55, fz + 0.08), Color(0.42, 0.5, 0.54))
+	B.mesh(root, B.boxm(Vector3(0.05, 0.05, 0.12)), Vector3(door_x - 0.35, fy + 1.0, fz + 0.12), steel)
+	# Loiva harjakatto leveällä räystäällä; etupäädyssä katos, joka lepää kahden kulmatolpan varassa.
+	var over := 0.55
+	var front_over := 1.3
+	var half := hw + over
+	var ang := atan2(rise, hw)
+	var slope := half / cos(ang)
+	var rl := Lz + front_over + 0.4
+	var rzc := (front_over - 0.4) / 2.0
+	var ry := fy + H + rise - half * tan(ang) / 2.0
+	for sxs: float in [-1.0, 1.0]:
+		B.mesh(root, B.boxm(Vector3(slope, 0.1, rl)), Vector3(sxs * half / 2.0, ry + 0.04, rzc), roofc, Vector3(0, 0, rad_to_deg(-sxs * ang)))
+	var tri := SurfaceTool.new()
+	tri.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for zz: float in [fz, -fz]:
+		var a := Vector3(-hw, fy + H, zz)
+		var b := Vector3(hw, fy + H, zz)
+		var t := Vector3(0, fy + H + rise, zz)
+		for v: Vector3 in [a, b, t, a, t, b]:  # molemmat kiertosuunnat
+			tri.set_normal(Vector3(0, 0, signf(zz)))
+			tri.add_vertex(v)
+	B.mesh(root, tri.commit(), Vector3.ZERO, white)
+	# Katoksen otsalaudat ja kulmatolpat.
+	var ez0 := fz + front_over
+	for sxs: float in [-1.0, 1.0]:
+		B.mesh(root, B.boxm(Vector3(slope, 0.18, 0.04)), Vector3(sxs * half / 2.0, ry - 0.06, ez0 + 0.02), white, Vector3(0, 0, rad_to_deg(-sxs * ang)))
+		B.mesh(root, B.boxm(Vector3(0.12, H, 0.12)), Vector3(sxs * (hw + 0.05), fy + H / 2.0, ez0 - 0.15), white)
+	B.mesh(root, B.boxm(Vector3(W + 0.3, 0.16, 0.12)), Vector3(0, fy + H - 0.05, ez0 - 0.15), white)  # katoksen palkki
+	# Kyltit räystään alla: Coca-Cola, MANTAN, Coca-Cola.
+	var sp := B.sign_plate(root, "MANTAN", red, Color(1.0, 0.98, 0.95), 0.42, 90, Color(0.95, 0.95, 0.92))
+	sp.position = Vector3(0, fy + H + 0.3, ez0 - 0.1)
+	var mw: float = sp.get_meta("width")
+	for sxs: float in [-1.0, 1.0]:
+		var cc := B.sign_plate(root, "Coca-Cola", red, Color(1.0, 1.0, 1.0), 0.28, 52, Color(0.95, 0.95, 0.92), "Brush Script MT")
+		var cw: float = cc.get_meta("width")
+		cc.position = Vector3(sxs * (mw / 2.0 + 0.2 + cw / 2.0), fy + H + 0.2, ez0 - 0.1)
+	# Punainen piippu harjalla ja sen etupuolella kyltti.
+	var cy := fy + H + rise
+	B.mesh(root, B.boxm(Vector3(0.7, 0.9, 0.7)), Vector3(0, cy + 0.35, fz - 1.6), red.darkened(0.1))
+	var sp2 := B.sign_plate(root, "MANTAN", red, Color(1.0, 0.98, 0.95), 0.3, 70, Color(0.95, 0.95, 0.92))
+	sp2.position = Vector3(0, cy + 0.45, fz - 1.24)
+	# Sisällä tiski ja lämmin valo; myyjä luukulla, asiakas luukun edessä.
+	B.mesh(root, B.boxm(Vector3(W - 0.5, 0.95, 0.4)), Vector3(0, fy + 0.48, fz - 0.28), steel)
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(hatch_x, fy + H - 0.4, fz - 0.5)
+	lamp.light_color = Color(1.0, 0.85, 0.65)
+	lamp.light_energy = 1.2
+	lamp.omni_range = 4.0
+	root.add_child(lamp)
+	var body := StaticBody3D.new()
+	body.position = Vector3(0, fy + H / 2.0, 0)
+	body.add_child(B.box_shape(Vector3(W, H, Lz)))
+	root.add_child(body)
+	for sxs: float in [-1.0, 1.0]:  # tolppien törmäys
+		var pb := StaticBody3D.new()
+		pb.position = Vector3(sxs * (hw + 0.05), fy + H / 2.0, ez0 - 0.15)
+		pb.add_child(B.box_shape(Vector3(0.14, H, 0.14)))
+		root.add_child(pb)
+	var seller := Looks.make(root, {"shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Long",
+		"hair_color": Color(0.25, 0.17, 0.12), "height": 1.66})
+	seller.position = Vector3(hatch_x, fy + 0.1, fz - 0.72)
+	seller.rotation.y = PI
+	seller.play("Idle_Talking", 0.0)
+	_crowd.append(seller)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1990
+	var cu := Looks.make(root, _tori_look(rng, true))
+	cu.position = Vector3(hatch_x - 0.9, gl.call(hatch_x - 0.9, fz + 0.9), fz + 0.9)
+	cu.play("Idle", 0.0)
+	_crowd.append(cu)
+	# Roska-astia ja A-teline katoksen edessä.
+	B.mesh(root, B.cyl(0.24, 0.22, 0.85), Vector3(-ts * (hw + 0.45), gl.call(-ts * (hw + 0.45), fz - 0.3) + 0.43, fz - 0.3), Color(0.18, 0.2, 0.22))
+	var ap := Vector3(-ts * (hw - 0.6), 0, ez0 + 0.7)
+	ap.y = gl.call(ap.x, ap.z)
+	for s: float in [-1.0, 1.0]:
+		B.mesh(root, B.boxm(Vector3(0.6, 0.9, 0.03)), ap + Vector3(0, 0.44, s * 0.1), Color(0.15, 0.15, 0.16), Vector3(-s * 12.0, 0, 0))  # yläreunat yhdessä
+	var at := B.sign_plate(root, "MEGA MANTA\nKEBAB\nTULINEN\nKASTIKE", Color(0.15, 0.15, 0.16), Color(1.0, 0.92, 0.5), 0.12, 30, Color(0.15, 0.15, 0.16))
+	at.position = ap + Vector3(0, 0.5, 0.13)
+	at.rotation_degrees.x = -12.0
+	# Kesäterassi ts-sivulla: puinen kaide, kaksi pöytää penkkeineen, aurinkovarjo. Etukulma jää tyhjäksi pihapöydälle.
+	var tx0 := ts * (hw + 0.3)
+	var tx1 := ts * (hw + 5.0)
+	var tz0 := -fz + 2.0
+	var tz1 := fz + 0.5
+	var ty: float = maxf(gl.call((tx0 + tx1) / 2.0, (tz0 + tz1) / 2.0), fy - 0.1)
+	B.mesh(root, B.boxm(Vector3(tx1 - tx0, 0.12, tz1 - tz0)), Vector3((tx0 + tx1) / 2.0, ty + 0.06, (tz0 + tz1) / 2.0), wood.lightened(0.15))
+	var y0 := ty + 0.12
+	var rail := func(a: Vector3, b: Vector3) -> void:
+		var d := b - a
+		var rlen := d.length()
+		var yaw := rad_to_deg(atan2(d.x, d.z))
+		for yy: float in [0.5, 0.95]:
+			B.mesh(root, B.boxm(Vector3(0.05, 0.08, rlen)), (a + b) / 2.0 + Vector3(0, yy, 0), wood, Vector3(0, yaw, 0))
+		var n := maxi(1, int(rlen / 1.2))
+		for k in n + 1:
+			B.mesh(root, B.boxm(Vector3(0.08, 1.0, 0.08)), a.lerp(b, float(k) / n) + Vector3(0, 0.5, 0), wood.darkened(0.15))
+	rail.call(Vector3(tx1, y0, tz0), Vector3(tx1, y0, tz1))
+	rail.call(Vector3(tx0, y0, tz0), Vector3(tx1, y0, tz0))
+	rail.call(Vector3(tx0 + ts * 1.6, y0, tz1), Vector3(tx1, y0, tz1))  # kioskin puolella aukko kulkuun
+	for k in 2:
+		var pz := tz0 + 1.6 + k * 2.6
+		var px := (tx0 + tx1) / 2.0
+		B.mesh(root, B.boxm(Vector3(0.8, 0.05, 1.7)), Vector3(px, y0 + 0.74, pz), wood.lightened(0.1))
+		for sx: float in [-1.0, 1.0]:
+			B.mesh(root, B.boxm(Vector3(0.3, 0.05, 1.7)), Vector3(px + sx * 0.7, y0 + 0.44, pz), wood)
+			for ez: float in [-0.7, 0.7]:
+				B.mesh(root, B.boxm(Vector3(0.06, 0.74, 0.06)), Vector3(px + sx * 0.3, y0 + 0.37, pz + ez), wood.darkened(0.2))
+		if k == 0:  # aurinkovarjo
+			B.mesh(root, B.cyl(0.025, 0.025, 2.3), Vector3(px, y0 + 1.15, pz), steel)
+			B.mesh(root, B.cyl(0.05, 1.3, 0.35, 8), Vector3(px, y0 + 2.35, pz), red)
+	manta_poyta = root.transform * Vector3((tx0 + tx1) / 2.0, y0, tz1 - 1.2)
+	# Penkki kioskin seinustalla (Google-arvostelut 2024–25: "ulkosalla penkki").
+	var bq := root.transform * Vector3(-ts * (hw + 0.5), 0, 1.0)
+	_bench(self, Vector3(bq.x, h(bq.x, bq.z), bq.z), root.rotation.y + PI / 2.0)
+	# Pysäköintipaikka (OSM 827706286, ilmakuvassa 2001 autoja) lähes täynnä ("piha täysi", arvostelut 2024–25).
+	var cols := [Color(0.6, 0.1, 0.1), Color(0.85, 0.85, 0.82), Color(0.15, 0.25, 0.45), Color(0.25, 0.35, 0.2),
+		Color(0.55, 0.5, 0.42), Color(0.1, 0.1, 0.12), Color(0.7, 0.6, 0.2)]
+	var crng := RandomNumberGenerator.new()
+	crng.seed = 2005
+	var ncar := 0
+	for pk: Dictionary in data.parkings:
+		if int(pk.id) != 827706286:
+			continue
+		var poly := _pts(pk.pts)
+		var ob := _obb(poly)
+		var psz: Vector2 = ob.size
+		var nxp := int(psz.x / 2.7)
+		for k in nxp:
+			if crng.randf() < 0.15:
+				continue
+			var p: Vector2 = (ob.center as Vector2) + (ob.ax as Vector2) * (-psz.x / 2.0 + (k + 0.5) * psz.x / nxp)
+			if not Geometry2D.is_point_in_polygon(p, poly) or not _no_building(p, 1.5):
+				continue
+			if (p - c).dot(fwd) < Lz / 2.0 + front_over + 2.5 and absf((p - c).dot(side)) < hw + 3.0:
+				continue  # katoksen eteen tilaa
+			var pay: Vector2 = ob.ay
+			B.parked_car(self, Vector3(p.x, h(p.x, p.y), p.y), rad_to_deg(atan2(pay.x, pay.y)), cols[crng.randi() % cols.size()])
+			ncar += 1
+	spots["manta_paa"] = [root.transform * Vector3(hatch_x + 0.4, fy, fz + 0.8), "[E] Mantan Grilli: luukulta syötävää", 1.3]
+	legend_places.append(["Mantan Grilli (Sudenpolku)", Vector3(c.x, 0, c.y) + Z3 * 12.0, -Z3])
+	if B.diag():
+		print("KAJAANI Mantan Grilli %s %.1f x %.1f, seinä %.2f harja +%.2f, etupääty %s, autoja %d, pöytäpaikka %s" % [c.round(), W, Lz, H, rise, Z3.round(), ncar, manta_poyta.round()])
 
 
 ## Mantan Grillin piste linja-autoaseman keskellä: grillihuone hallin rungon lovessa (x0..x1, syvyys gd julkisivusta
