@@ -823,6 +823,9 @@ func _ready() -> void:
 	_ajastus("moottori ja skriptit")  # yht. = moottorin käynnistys, skriptien käännös ja main.tscn:n lataus
 	randomize()
 	_setup_input()
+	if _sota_suoraan():
+		_sota_start()
+		return
 	_setup_environment()
 	# Latausruutu: maailma rakennetaan vaiheittain, ja ruutu päivittyy vaiheiden välissä (selaimessa rakennus kestää).
 	# Testiajot (--shot) rakentavat kaiken kerralla ilman ruudunpäivityksiä kuten ennenkin.
@@ -2936,6 +2939,67 @@ func _on_kipina_finished(r: Dictionary) -> void:
 		tilat.add("vireys", -0.2)
 		intro = "Kipinävuoro (%s): kamina kuumeni ja sammui, ja joukkue valitti aamulla.\n" % r.get("grade", "")
 	_varuskunta_night(intro + "Sitten nukuit loppuyön makuupussissa heitinpaikan vieressä.\n", false)
+
+
+## Pelkkä harjoitus (`<sivu>/normipaiva-vaala/sota`, osoitekoodi `?koodi=sota`; työpöydällä `-- --sota`): pelimaailmaa ei
+## rakenneta eikä tallenneta, ja lopetus (F) ja harjoituksen loppu aloittavat harjoituksen alusta. Pelin sisäinen
+## näppäinkoodi `sota` on eri asia: se vie oikeassa pelissä varuskunnan heitinpaikalle (_varuskunta_kertaus_koodilla).
+var _sota := false
+
+
+func _sota_suoraan() -> bool:
+	return _url_cheat == CHEAT_SOTA or "--sota" in OS.get_cmdline_user_args()
+
+
+func _sota_start() -> void:
+	_sota = true
+	_url_cheat = ""
+	for f in [set_process, set_physics_process, set_process_input, set_process_unhandled_input, set_process_unhandled_key_input]:
+		f.call(false)  # pelin silmukat odottavat rakennettua maailmaa
+	CamCtl.free_mouse = true
+	_sota_uusi()
+	if "--scene=sotapolku" in OS.get_cmdline_user_args():
+		_sota_testi.call_deferred()
+
+
+## Testi (`aja.sh --headless scene sotapolku`): /sota aloittaa harjoituksen ilman pelimaailmaa, lopetus (F) ja
+## harjoituksen loppu (E tuloksessa) aloittavat sen alusta, eikä tallennusta synny.
+func _sota_testi() -> void:
+	var odota := func(n: int) -> void:
+		for i in n:
+			await get_tree().process_frame
+	await odota.call(60)
+	var pelit := func() -> int:
+		return get_children().filter(func(c: Node) -> bool: return c.get_script() == KranaatinheitinGame).size()
+	var tallennus := FileAccess.get_file_as_bytes(SAVE_PATH)  # ajokansion vanha tallennus ei saa muuttua
+	print("SOTA alku: peli %s, maailmaa ei rakennettu %s, pelejä %d" % [_krh_game != null, mokki == null, pelit.call()])
+	if _krh_game == null or mokki != null or pelit.call() != 1:
+		print("TESTI VIKA /sota ei käynnistänyt pelkkää harjoitusta")
+	var g1: Node = _krh_game
+	g1.call("_finish", true)  # F = lopeta
+	await odota.call(60)
+	print("SOTA F: uusi peli %s, vanha vapautettu %s, pelejä %d" % [_krh_game != g1, not is_instance_valid(g1), pelit.call()])
+	if _krh_game == null or _krh_game == g1 or is_instance_valid(g1) or pelit.call() != 1:
+		print("TESTI VIKA F ei aloittanut harjoitusta alusta")
+	var g2: Node = _krh_game
+	g2.set("phase", "tulos")
+	g2.call("advance")  # E tulosruudussa = harjoitus loppui
+	await odota.call(60)
+	var tallennus2 := FileAccess.get_file_as_bytes(SAVE_PATH)
+	print("SOTA loppu: uusi peli %s, pelejä %d, tallennus ennallaan %s" % [_krh_game != g2, pelit.call(), tallennus2 == tallennus])
+	if _krh_game == null or _krh_game == g2 or pelit.call() != 1:
+		print("TESTI VIKA harjoituksen loppu ei aloittanut alusta")
+	if tallennus2 != tallennus:
+		print("TESTI VIKA /sota kirjoitti tallennuksen")
+	get_tree().quit()
+
+
+func _sota_uusi() -> void:
+	var g := KranaatinheitinGame.new()
+	g.alone = true
+	g.finished.connect(func(_r: Dictionary) -> void: _sota_uusi.call_deferred())
+	_krh_game = g
+	add_child(g)
 
 
 func _on_kranaatinheitin_finished(r: Dictionary) -> void:
@@ -13177,6 +13241,8 @@ func _kajaani_paivat_load(cfg: ConfigFile) -> void:
 
 
 func _save_game() -> void:
+	if _sota:
+		return  # /sota ei rakenna peliä: tallennus kirjoittaisi tyhjän päivän pelaajan oman tallennuksen päälle
 	var cfg := ConfigFile.new()
 	cfg.set_value("peli", "laavu_vallattu", laavu_conquered)
 	cfg.set_value("peli", "rahat", money)
@@ -14472,6 +14538,16 @@ func _maybe_screenshot() -> void:
 			await as_node.run()
 			if not saved_as.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_as)
+			get_tree().quit()
+			return
+		"ruotu":
+			# Heitinharjoituksen ruotu (kranaatinheitin_game.gd _start_ruotu, _start_loppuruotu): rivi tulitehtävien
+			# välissä, loppuruodun mitali (hyvä tulos) ja huuti (huono). Kuvat jokaisesta vaiheesta, läpimenot ja
+			# jalkojen korkeus maasta tarkistetaan (CLAUDE.md: hahmojen asennot).
+			var ruotu: Node = load("res://tools/testit/ruotu.gd").new()
+			ruotu.main = self
+			add_child(ruotu)
+			await ruotu.run(path)
 			get_tree().quit()
 			return
 		"kranaatinheitin":
