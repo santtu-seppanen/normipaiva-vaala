@@ -357,7 +357,23 @@ func _run() -> void:
 					ve = [vdr[0], vdr[1], 10.0]
 				var vm2: Vector2 = ve[0]
 				var vn: Vector2 = ve[1]
-				var vq := vm2 + vn * float(e.get("etaisyys", 25.0)) + vn.orthogonal() * float(e.get("sivu", 0.0))
+				# Naapuritalo ei peitä seinää: ensimmäinen paikka (pyydetty sivusiirto ensin, etäisyys alenevasti 8 m:iin asti,
+				# sitten ±6 ja ±12 m sivuun), josta näkölinja seinän keskelle on vapaa eikä kamera ole talon sisällä.
+				var vsivu := float(e.get("sivu", 0.0))
+				var vq := vm2 + vn * float(e.get("etaisyys", 25.0)) + vn.orthogonal() * vsivu
+				var vfound := false
+				for vds: float in [0.0, 6.0, -6.0, 12.0, -12.0]:
+					var vdist := float(e.get("etaisyys", 25.0))
+					while vdist >= 8.0 and not vfound:
+						var vc2 := vm2 + vn * vdist + vn.orthogonal() * (vsivu + vds)
+						if not _in_building(vc2) and not _sight_blocked(vc2, vm2 + vn * 0.5, vbi):
+							vq = vc2
+							vfound = true
+						vdist -= 2.0
+					if vfound:
+						break
+				if not vfound:
+					print("KAJAANI_KUVAT vertailu %s: näkölinja peittyy kaikista paikoista" % e.nimi)
 				vk = [vq.x, vq.y, float(e.get("korkeus", 1.7))]
 				vo = [vm2.x, vm2.y, float(e.get("katse", 5.0))]
 			# Kamera ei talon sisään: siirretään kohteesta poispäin, kunnes se on ulkona (enintään 40 m).
@@ -541,6 +557,17 @@ func _linna_reitti() -> void:
 			prev_y = y
 			prev = here
 	print("LINNA reitti %d pistettä, vikoja %d, loppu %.2f (sisäpihan maa %.2f)" % [n, bad, prev_y, k.h(way[-1].x, way[-1].y)])
+
+## Kulkeeko näkölinja a -> b jonkin muun talon kuin skip:n läpi (näyte metrin välein).
+func _sight_blocked(a: Vector2, b: Vector2, skip: int) -> bool:
+	var n := int(a.distance_to(b))
+	for i in range(1, n):
+		var p := a.lerp(b, float(i) / n)
+		for j in k._bld_polys.size():
+			if j != skip and Geometry2D.is_point_in_polygon(p, k._bld_polys[j]):
+				return true
+	return false
+
 
 func _in_building(p: Vector2) -> bool:
 	for poly: PackedVector2Array in k._bld_polys:

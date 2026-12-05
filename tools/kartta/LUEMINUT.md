@@ -325,3 +325,14 @@ ja `.../topografinen_kartta_20k/1980-1997/reunaton/peruskartta/k-2107410_20000-3
 Rakennukset luetaan tummista täytöistä ja verrataan OSM-pohjiin: 38 kartan taloa ilman OSM-vastinetta (puretut; mm.
 yläaste 8060 / −6183 ja koulukeskuksen alla oleva talo 8005 / −6272). Apteekin kulmatalo (Vaalankurkuntie 1) puuttuu
 1980-kartalta ja on 1996-kartalla. Kartta ei ole repossa.
+
+Puretut talot (V-105, `vaala.gd PURETUT`, 2026-12): 1996 kartan talot ilman pelin pohjaa tarkistettu laserista 2011
+(`laser/automaattinen/2011/20110023_BLOM_geopark_etela/1/R4334E3.laz`, Kapsi), laserista 2022 (R4334E3) ja ortokuvasta
+2010 (R4334E). Vaalantie 6:n talo (kartan tumman täytön momenteista 20,1 × 16,4 m, keskipiste 7959 / −5758) ja
+Käpytien omakotitalo (10,4 × 9,6 m, 7989 / −5947): laserissa 2011 paikalla maata tai puustoa, joten purettu ennen 2010;
+korkeudet arvioita. Vaalan Rengas ja Tarvike (OSM 474357983, eri paikka ja suunta, laserissa 2011 jo musta tasakatto ilman
+paluupulsseja) puuttuu 1996 kartalta: pudotettu (`MYOHEMMAT_IDS`). Matkakeskuksen itäpuolen punainen viivoitus (n.
+4000 m², `kartta96.py` lukee sen julkiseksi rakennukseksi) on aluemerkintä: 1980 kartalla tyhjää, ortokuvassa 2010
+asfalttikenttä autoineen, 2012 peruskartalla (r4334) sama alue oranssina aukiona. Länsireunan tumma osa on nykyinen
+matkakeskuksen runko. 1980 peruskartan ja 2012 peruskartan (`topografinen_kartta_25k/2006-2017_peruskartta/reunaton/
+map-32866430_551-25000-r4334_peruskartta_2012_karttalehti_r4334_v2.tif`) avulla vertailtu.
