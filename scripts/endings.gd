@@ -29,6 +29,7 @@ const ENDINGS := [
 	["getaway_vaala", "Getaway-video: Vaala", "Pilottilasit, tekoviikset ja täysi kaasu Vaalantiellä. Roivainen raapi päätään, ja kasetti kiersi koko kylän."],
 	["vhs_kuuluisuus", "Paikallinen VHS-kuuluisuus", "Temppukasetti kiersi Vaalasta Kajaanin torille, ja mummot tunnistivat. Kimmon mukaan se on mennyt Seinäjoellekin."],
 	["turnajaiskuningas", "Turnajaiskuningas", "Sankko päässä ja pömpelipeitsi tanassa joka kylän ritari nurin, Neittävältä Kajaaniin. Sir Seppo luovutti kannen."],
+	["megamanta", "Mega Mantan kuningas", "Mantan Grillin pihapöydässä tulisella enemmän Mega Mantoja kuin jääkäri Heikkinen. Heikkinen laski paperit ja mittasi sämpylät, eikä usko vieläkään."],
 ]
 
 ## Oikeat onnelliset loput: päivä päättyy loppukohtaukseen (mökkibileet). Muut ovat
