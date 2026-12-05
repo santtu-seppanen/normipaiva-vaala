@@ -171,7 +171,7 @@ const BUILDING_LOOKS := {
 	# A_view_to_the_corner_of_Kauppakatu_and_Kirkkokatu_in_Kajaani.JPG (2014): valkoinen 5-kerroksinen, tasakatto, kulma
 	# pyöristetty (viisto + _build_hynninen: kaareva lasierkkeri ja kolme päällekkäistä kaarevaa umpikaideparveketta).
 	37901307: {"col": Color(0.9, 0.9, 0.86), "kind": PLASTER, "levels": 5, "flat": true, "shop": true, "awn": -1, "frame": 2,
-		"viisto": {"kulma": Vector2(-386.5, -793.3), "pituus": 2.6}, "liikekerros": Color(0.3, 0.28, 0.27)},
+		"viisto": {"kulma": Vector2(-390.7, -716.7), "pituus": 2.6}, "liikekerros": Color(0.3, 0.28, 0.27)},
 	116907604: {"col": Color(0.88, 0.87, 0.8), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 2,
 		"sokkeli": 3.0, "win": Vector2(0.8, 1.6)},
 	# Lussitupa (sulunvartijan mökki 1880, kunnostettu 1985), Ämmäkosken pohjoisranta: Lussitupa.jpg (2009) ja
@@ -7856,7 +7856,8 @@ func _build_hynninen() -> void:
 		return
 	var bi: Dictionary = _bld_info[37901307]
 	var pts: PackedVector2Array = bi.pts
-	var corner := Vector2(-386.5, -793.3)
+	# Kulma Kauppakadun ja Kirkkokadun risteyksessä (kuvat 2014 ja 2017), sama kuin BUILDING_LOOKS-rivin "viisto".
+	var corner: Vector2 = (BUILDING_LOOKS[37901307].viisto as Dictionary).kulma
 	var cen := Vector2.ZERO
 	for q in pts:
 		cen += q
