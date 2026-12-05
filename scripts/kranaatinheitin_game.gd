@@ -23,6 +23,7 @@ const MG := preload("res://scripts/mg_draw.gd")
 const B := preload("res://scripts/build.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Vehicles := preload("res://scripts/vehicles.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 
 const MIL := TAU / 6000.0
@@ -32,6 +33,10 @@ const E_MIN := 800.0
 const E_MAX := 1400.0
 const GROUND_LAYER := 16  # terrain.gd COLLISION_LAYER (Asento.solids tarkistaa maan tällä kerroksella)
 const HIT_R := 30.0  # maalialue (m)
+## Cutscenen rajaukseen otettavan osuman enimmäisetäisyys maalista (m). Normaali ohi (haarukointi) on 20-80 m, joten
+## raja on väljä: osumien pitää näkyä, vaikka ryhmä jää silloin kuvassa pienemmäksi. Vain täysin hakoteille mennyt
+## laukaus rajataan pois, ettei ryhmä katoa pisteeksi.
+const MAALI_KAUKO := 150.0
 const MAX_SHOTS := 8  # kranaatteja maalia kohden ennen kuin "loppu"
 const FLIGHT := 3.4  # lentoaika (s, pelin lyhennetty)
 ## Heitin (paikallinen, ennen suuntaa): kuulanivel vastimen keskellä, putki sen yläpuolella, tuen jalat edessä.
@@ -211,6 +216,10 @@ var _order_err := 0
 var _bad_shots := 0  # väärällä toistolla ammutut
 var _impacts: Array = []  # tämän maalin osumat (paikka)
 var _last_obs := ""
+## Tähystyksen tulos sarjasta: osuman paikka maalista metreinä ja siitä johdettu korjaus ("oikealle 50 m, lyhennä 60 m").
+## Jää ruudulle seuraavan komennon ajaksi, jotta johtaja voi laskea uudet ampuma-arvot.
+var _obs_sarja := ""
+var _obs_korjaus := ""
 var _results: Array = []  # per maali: {shots, time, pts}
 var _layings: Array = []  # suuntaajan suuntaukset: pisteet
 # Suuntaaja-roolin kuuntelu: NPC-johtajan komento-osat jonossa, toisto E:llä.
@@ -548,6 +557,8 @@ func _build_targets() -> void:
 		var parent := root
 		var barrels: Array = []
 		var sheet: Array = []
+		var palat: Array = []  # kaikki särkyvät osat: osuma pirstaloi niistä lähimmät (_hit_props)
+		var pyorat: Array = []
 		root = prop
 		match String(t.id):
 			"puupino":  # halkopino: kolme kerrosta pölkkyjä, päädyt vaaleina
@@ -557,9 +568,13 @@ func _build_targets() -> void:
 						# Pölkyn akseli on Z (pituus 3 m), pino levenee X-suuntaan: vierekkäiset pölkyt 0,46 m välein.
 						var lg := B.mesh(root, B.cyl(0.21, 0.21, 3.0, 12), Vector3(x, 0.2 + row * 0.38, 0), Color(0.5, 0.35, 0.2).darkened(0.05 * ((k + row) % 3)))
 						lg.rotation = Vector3(PI / 2.0, 0, 0)
+						palat.append(lg)
 						for ez: float in [-1.505, 1.505]:  # vaaleat päädyt kummassakin päässä
 							var pd := B.mesh(root, B.cyl(0.18, 0.18, 0.02, 12), Vector3(x, 0.2 + row * 0.38, ez), Color(0.82, 0.68, 0.45))
 							pd.rotation = Vector3(PI / 2.0, 0, 0)
+							pd.set_meta("isanta", lg)  # pölkyn pääty katoaa pölkyn mukana
+				for bp: Vector3 in [Vector3(-1.5, 0, 0.9), Vector3(1.6, 0, 1.1)]:  # bensatynnyrit pinon päissä
+					palat.append(_bensatynnyri(root, bp, bp.x > 0.0))
 			"tynnyrit":
 				var cols := [Color(0.12, 0.3, 0.6), Color(0.62, 0.12, 0.08), Color(0.45, 0.28, 0.14), Color(0.12, 0.3, 0.6), Color(0.8, 0.6, 0.1)]
 				var at := [Vector3(-1.0, 0, 0), Vector3(-0.35, 0, 0.3), Vector3(0.3, 0, -0.2), Vector3(1.0, 0, 0.2), Vector3(0.2, 0, 1.0)]
@@ -570,7 +585,13 @@ func _build_targets() -> void:
 					if i == 4:
 						mi.rotation = Vector3(PI / 2.0, 0.6, 0)
 						mi.position.y = 0.3
+					mi.set_meta("bensa", 0.6)  # jäänteitä polttoainetta: pienempi roihu kuin täydessä tynnyrissä
 					barrels.append(mi)
+					palat.append(mi)
+				for bp2: Vector3 in [Vector3(-1.8, 0, 0.8), Vector3(1.7, 0, -0.7)]:  # kaksi täyttä bensatynnyriä
+					var bt := _bensatynnyri(root, bp2)
+					barrels.append(bt)
+					palat.append(bt)
 			"taulu":  # pressutaulu: 3 x 3 paloista, revinnät osumista
 				for sx in [-1.7, 1.7]:
 					B.mesh(root, B.boxm(Vector3(0.14, 2.6, 0.14)), Vector3(sx, 1.3, 0), Color(0.45, 0.33, 0.2))
@@ -578,12 +599,33 @@ func _build_targets() -> void:
 					for cy2 in 3:
 						var pc := B.mesh(root, B.boxm(Vector3(1.2, 0.77, 0.05)), Vector3((cx - 1) * 1.2, 0.74 + cy2 * 0.77, 0), Color(0.92, 0.92, 0.88))
 						sheet.append(pc)
+						palat.append(pc)
 						if cx == 1 and cy2 == 1:  # keskipalaan maalirenkaat
 							for k in 3:
 								var ring := B.mesh(pc, B.cyl(0.95 - k * 0.32, 0.95 - k * 0.32, 0.02, 24), Vector3(0, 0, 0.03 + k * 0.01),
 									Color(0.08, 0.08, 0.08) if k % 2 == 0 else Color(0.92, 0.92, 0.88))
 								ring.rotation.x = PI / 2.0
-		_props.append({"barrels": barrels, "sheet": sheet})
+		if String(t.id) == "taulu":
+			for bp3: Vector3 in [Vector3(-2.6, 0, 1.0), Vector3(2.4, 0, 1.2)]:  # bensatynnyrit taulun kummallakin puolella
+				palat.append(_bensatynnyri(root, bp3))
+			# Romutettu siviiliauto taulun viereen (Vehicles.car: sama malli kuin pelin liikenteessä, mutta osat
+			# erillisinä, jotta kranaatti pirstaloi sen osumakohdasta). Nokka maalialueelta poispäin, hieman kallellaan.
+			var car := Node3D.new()
+			car.position = Vector3(5.2, 0, 1.4)
+			car.position.y = _h(root.to_global(car.position).x, root.to_global(car.position).z) - root.position.y
+			car.rotation = Vector3(0.0, -0.7, 0.06)
+			root.add_child(car)
+			for w in Vehicles.car(car, Color(0.62, 0.58, 0.46), "OIS-227", false):  # haalistunut beige romu
+				pyorat.append(w)
+			for c in car.get_children():
+				if c is MeshInstance3D and (c as Node3D).get_child_count() == 0:
+					palat.append(c)
+			# Polttoainetankki takapyörien edessä: sen osuminen sytyttää auton (muualle osunut kranaatti vain
+			# pirstaloi peltiä). Tankki on piilossa korin alla, joten se ei näy ehjässä autossa.
+			var tankki := B.mesh(car, B.boxm(Vector3(0.9, 0.25, 0.7)), Vector3(0, 0.3, 1.1), Color(0.25, 0.24, 0.22))
+			tankki.set_meta("bensa", 1.3)
+			palat.append(tankki)
+		_props.append({"barrels": barrels, "sheet": sheet, "palat": palat, "pyorat": pyorat})
 		root = parent
 
 
@@ -1114,6 +1156,7 @@ func _process(delta: float) -> void:
 		else:
 			qi += 1
 	_step_world(delta)
+	_step_palot(delta)
 	if not auto and not _done:
 		_read_input(delta)
 	if _done:
@@ -1352,6 +1395,8 @@ func _role_name(r: String) -> String:
 func _start_target() -> void:
 	var t: Dictionary = TARGETS[target_i]
 	phase = "havainto_info"
+	_obs_sarja = ""
+	_obs_korjaus = ""
 	_impacts.clear()
 	_shots = 0
 	_tt = 0.0
@@ -1970,6 +2015,46 @@ func _impact(at: Vector3) -> void:
 	print("KRH osuma maali %d: sivu %.1f piirua, etäisyysvirhe %.1f m, maalista %.1f m" % [target_i + 1, lat, dr, dist])
 
 
+## Sarjan keskiosuma maalista: sivu (+ = oikealla) ja etäisyys (+ = pitkä) metreinä heittimen ampumasuunnassa.
+func _series_poikkeama() -> Vector2:
+	var tp := ground_at(TARGETS[target_i].s, TARGETS[target_i].r)
+	var u := Vector3(tp.x, 0, tp.z).normalized()  # heittimeltä maalille
+	var oikea := u.cross(Vector3.UP)
+	var keski := Vector3.ZERO
+	var n := 0
+	for sr: Array in _series:
+		keski += sr[0]
+		n += 1
+	if n == 0:
+		return Vector2.ZERO
+	var d: Vector3 = keski / n - tp
+	d.y = 0.0
+	return Vector2(d.dot(oikea), d.dot(u))
+
+
+## Tähystys: mihin sarja osui ja mikä korjaus siitä seuraa. Korjaus on vastakkainen poikkeamalle: osuma vasemmalla
+## -> oikealle, lyhyt -> pidennä. Pyöristys 10 m:iin, alle 15 m:n poikkeamaa ei korjata.
+func _tahysta() -> void:
+	var p := _series_poikkeama()
+	var tp := ground_at(TARGETS[target_i].s, TARGETS[target_i].r)
+	var keski := Vector3.ZERO
+	for sr: Array in _series:
+		keski += sr[0]
+	var etaisyys := Vector2(keski.x / maxf(1.0, _series.size()) - tp.x, keski.z / maxf(1.0, _series.size()) - tp.z).length()
+	var pyorista := func(v: float) -> int: return int(roundf(absf(v) / 10.0) * 10.0)
+	var osat: Array[String] = []
+	osat.append("%d m %s" % [pyorista.call(p.x), "oikealla" if p.x > 0.0 else "vasemmalla"] if absf(p.x) >= 10.0 else "suunnassa")
+	osat.append("%d m %s" % [pyorista.call(p.y), "pitkä" if p.y > 0.0 else "lyhyt"] if absf(p.y) >= 10.0 else "etäisyys oikein")
+	_obs_sarja = "Sarja osui: " + ", ".join(osat)
+	var korj: Array[String] = []
+	if absf(p.x) >= 15.0:
+		korj.append("%s %d m" % ["vasemmalle" if p.x > 0.0 else "oikealle", pyorista.call(p.x)])
+	if absf(p.y) >= 15.0:
+		korj.append("%s %d m" % ["lyhennä" if p.y > 0.0 else "pidennä", pyorista.call(p.y)])
+	_obs_korjaus = ", ".join(korj) if not korj.is_empty() else ("MAALISSA, tehoammuntaan" if etaisyys <= HIT_R else "pieni poikkeama, sama komento uudelleen")
+	print("KRH tähystys maali %d: sivu %.0f m, etäisyys %.0f m, korjaus '%s'" % [target_i + 1, p.x, p.y, _obs_korjaus])
+
+
 ## Osuman sivupoikkeama maalista piiruina (+ = oikealla).
 func _lateral_mils(at: Vector3, tp: Vector3) -> float:
 	var a := atan2(at.x, -at.z)
@@ -2050,15 +2135,31 @@ func _topple(jk: Array, at: Vector3) -> void:
 
 
 ## Maamerkit: tynnyrit lentelevät säteellä rad (sirpaleesta pienemmällä), taulu repeää (palasia irtoaa ja jäljelle palaa jälkiä).
+## Maamerkin särkyminen osumakohdasta: lähimmät osat pirstaloituvat (_pirstaloi), vähän kauempana olevat tynnyrit
+## ja auton pyörät lentävät kokonaisina, ja reunalle jäävät osat saavat reikiä ja kärventymiä.
 func _hit_props(at: Vector3, rad: float, tears: int) -> void:
 	if target_i >= _props.size():
 		return
 	var pr: Dictionary = _props[target_i]
+	var pirstaloitu := 0
+	for pv in pr.get("palat", []):
+		if not is_instance_valid(pv):
+			continue
+		var pala: MeshInstance3D = pv
+		if pala.has_meta("lent") or pala.has_meta("rikki"):
+			continue
+		if pala.global_position.distance_to(at) > rad * 0.75:
+			continue  # kauempana oleva osa jää pystyyn (tynnyri voi silti lentää, ks. alla)
+		pala.set_meta("rikki", true)
+		_pirstaloi(pala, at)
+		pirstaloitu += 1
+	if pirstaloitu > 0:
+		Sfx.play("glass" if pr.get("pyorat", []).size() > 0 else "rattle_hard", -7.0, 0.8)
 	for bv in pr.barrels:
 		if not is_instance_valid(bv):
 			continue
 		var b: Node3D = bv
-		if b.has_meta("lent"):
+		if b.has_meta("lent") or b.has_meta("rikki"):
 			continue
 		var d := b.global_position - at
 		d.y = 0.0
@@ -2072,7 +2173,7 @@ func _hit_props(at: Vector3, rad: float, tears: int) -> void:
 	var sheet: Array = pr.sheet
 	var alive: Array = []
 	for pv in sheet:
-		if is_instance_valid(pv) and not (pv as Node3D).has_meta("lent"):
+		if is_instance_valid(pv) and not (pv as Node3D).has_meta("lent") and not (pv as Node3D).has_meta("rikki"):
 			alive.append(pv)
 	alive.sort_custom(func(x: Node3D, y: Node3D) -> bool: return x.global_position.distance_to(at) < y.global_position.distance_to(at))
 	for k in mini(tears, alive.size()):
@@ -2084,11 +2185,179 @@ func _hit_props(at: Vector3, rad: float, tears: int) -> void:
 		d2.y = 0.0
 		var dir2 := d2.normalized() if d2.length() > 0.05 else Vector3.BACK
 		_launch(pc2, dir2 * rng.randf_range(2.0, 7.0) + Vector3(0, rng.randf_range(4.0, 9.0), 0), 6.0, 0.03)
+	for wv in pr.get("pyorat", []):  # auton pyörät irti lähiosumasta
+		if not is_instance_valid(wv):
+			continue
+		var w: Node3D = wv
+		if w.has_meta("lent") or w.global_position.distance_to(at) > rad * 0.9:
+			continue
+		w.set_meta("lent", true)
+		var wd := w.global_position - at
+		wd.y = 0.0
+		var wdir := wd.normalized() if wd.length() > 0.05 else Vector3.BACK
+		_launch(w, wdir * rng.randf_range(4.0, 10.0) + Vector3(0, rng.randf_range(5.0, 11.0), 0), 99.0, 0.34, false, true)
 	for pc3v in alive:  # jäljelle jääneisiin palaoloihin: reikä- ja kärventymäjälkiä
 		var pc3: Node3D = pc3v
 		if pc3.global_position.distance_to(at) < rad + 3.0 and not pc3.has_meta("lent"):
 			var hole := B.mesh(pc3, B.boxm(Vector3(rng.randf_range(0.1, 0.35), rng.randf_range(0.08, 0.3), 0.01)), Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(-0.25, 0.25), 0.03), Color(0.05, 0.05, 0.04))
 			hole.rotation.z = rng.randf() * PI
+
+
+## Bensatynnyri: punainen tynnyri, keltainen vyö ja musta palava-merkki kyljessä. Osuma sytyttää bensaroihun
+## (_bensa_roihu), joka kaataa hahmoja ja sytyttää vieressä olevat tynnyrit ketjuna.
+func _bensatynnyri(parent: Node3D, pos: Vector3, kallellaan := false) -> MeshInstance3D:
+	var punainen := Color(0.66, 0.11, 0.08)
+	var mi := B.mesh(parent, B.cyl(0.3, 0.3, 0.9, 14), pos + Vector3(0, 0.45, 0), punainen)
+	for y in [-0.2, 0.2]:
+		B.mesh(mi, B.cyl(0.31, 0.31, 0.04, 14), Vector3(0, y, 0), punainen.darkened(0.35))  # vannerenkaat
+	B.mesh(mi, B.cyl(0.305, 0.305, 0.16, 14), Vector3(0, 0.02, 0), Color(0.88, 0.76, 0.12))  # keltainen vyö
+	var merkki := B.mesh(mi, B.boxm(Vector3(0.2, 0.2, 0.01)), Vector3(0, 0.02, -0.305), Color(0.1, 0.1, 0.1))
+	merkki.rotation.z = PI / 4.0  # musta vinoneliö: palavaa ainetta
+	B.mesh(mi, B.cyl(0.1, 0.1, 0.04, 10), Vector3(0.15, 0.46, 0), Color(0.3, 0.3, 0.3))  # täyttökorkki
+	if kallellaan:
+		mi.rotation = Vector3(PI / 2.0, 0.4, 0)
+		mi.position.y = pos.y + 0.3
+	mi.set_meta("bensa", true)
+	return mi
+
+
+## Bensaroihu: tulipallo, musta savupatsas ja painevalo, joka kaataa hahmot ja pirstaloi lähellä olevat osat
+## (ketjureaktio tynnyristä toiseen, enintään ROIHU_KETJU askelta).
+const ROIHU_KETJU := 3
+var _roihu_syvyys := 0
+var _palavat: Array = []  # palavat kohteet: {"n", "t", "kesto", "seur"}
+
+
+func _bensa_roihu(at: Vector3, teho := 1.0) -> void:
+	Sfx.play("shotgun", -2.0, 0.65)
+	_after(0.12, func() -> void: Sfx.play("punch_heavy", -3.0, 0.45))
+	_shake = maxf(_shake, 1.0)
+	var lamp := OmniLight3D.new()
+	lamp.position = at + Vector3(0, 2.5 * teho, 0)
+	lamp.light_color = Color(1.0, 0.58, 0.18)
+	lamp.light_energy = 26.0 * teho
+	lamp.omni_range = 70.0 * teho
+	_stage.add_child(lamp)
+	var lt := lamp.create_tween()
+	lt.tween_property(lamp, "light_energy", 0.0, 1.1)
+	lt.tween_callback(lamp.queue_free)
+	_puff(at + Vector3(0, 1.2, 0), Color(1.0, 0.97, 0.8, 1.0), 2.2 * teho, 0.18, 10.0, Vector3.ZERO, true)  # välähdys
+	for k in 18:  # tulipallo nousee ja kasvaa: keltainen ydin, oranssi reuna
+		var heat := rng.randf()
+		_puff(at + Vector3(rng.randf_range(-1.2, 1.2), 0.5 + k * 0.28, rng.randf_range(-1.2, 1.2)) * teho,
+			Color(1.0, 0.78 - heat * 0.42, 0.18 - heat * 0.12, 0.95), 1.5 * teho, 0.7 + k * 0.08, 3.4,
+			Vector3(rng.randf_range(-1.5, 1.5), 4.0 + heat * 4.5, rng.randf_range(-1.5, 1.5)), true)
+	for k in 20:  # paksu musta savu: bensa savuaa mustana
+		var tone := rng.randf_range(0.05, 0.2)
+		_puff(at + Vector3(rng.randf_range(-1.6, 1.6), 1.5 + k * 0.45, rng.randf_range(-1.6, 1.6)) * teho,
+			Color(tone, tone * 0.95, tone * 0.9, 0.92), 1.8 * teho, rng.randf_range(5.5, 9.0), rng.randf_range(3.0, 5.0),
+			Vector3(1.2 + rng.randf_range(-0.8, 0.8), rng.randf_range(2.2, 4.0), 0.4 + rng.randf_range(-0.8, 0.8)))
+	for k in 14:  # palava bensa roiskuu maahan
+		var a := TAU * float(k) / 14.0 + rng.randf() * 0.4
+		_puff(at + Vector3(cos(a), 0.3, sin(a)) * 1.2 * teho, Color(1.0, 0.5, 0.12, 0.8), 0.7 * teho, 1.6, 1.6,
+			Vector3(cos(a), 0.4, sin(a)) * rng.randf_range(6.0, 12.0) * teho, true)
+	# Palava bensa leviää ympärille: lähimmät maalit ja esineet kaatuvat ja jäävät palamaan, ja viereinen
+	# bensatynnyri syttyy hetken kuluttua omaan roihuunsa (ketju etenee esineestä toiseen, ei kerralla).
+	for jk: Array in _jokot[target_i]:
+		var n: Node3D = jk[0]
+		var d := n.global_position.distance_to(at)
+		if d > 10.0 * teho:
+			continue
+		if not jk[1]:
+			_topple(jk, at)
+		var viive := 0.1 + d * 0.07
+		_after(viive, func() -> void: _sytyta(n, rng.randf_range(9.0, 18.0)))
+	if target_i < _props.size():
+		for pv in _props[target_i].get("palat", []):
+			if not is_instance_valid(pv):
+				continue
+			var osa: Node3D = pv
+			var d2 := osa.global_position.distance_to(at)
+			if d2 > 9.0 * teho or osa.has_meta("rikki"):
+				continue
+			_after(0.15 + d2 * 0.08, func() -> void: _sytyta(osa, rng.randf_range(8.0, 16.0)))
+	if _roihu_syvyys < ROIHU_KETJU:  # painevaikutus pirstaloi lähimmät esineet heti
+		_roihu_syvyys += 1
+		_after(0.25, func() -> void:
+			_hit_props(at, 3.5 * teho, 1)
+			_roihu_syvyys -= 1)
+
+
+## Kohde syttyy palamaan: liekkejä ja savua nousee sen kohdalta kesto sekunnin ajan (_step_world piirtää). Palava
+## bensatynnyri tai auton tankki räjähtää hetken kuluttua omaan roihuunsa, jolloin palo leviää siitä eteenpäin.
+func _sytyta(n: Node3D, kesto := 12.0) -> void:
+	if n == null or not is_instance_valid(n) or n.has_meta("palaa"):
+		return
+	n.set_meta("palaa", true)
+	_palavat.append({"n": n, "t": 0.0, "kesto": kesto, "seur": rng.randf() * 0.1})
+	if n.has_meta("bensa") and not n.has_meta("rikki"):
+		_after(rng.randf_range(0.5, 1.5), func() -> void:
+			if is_instance_valid(n) and not n.has_meta("rikki"):
+				n.set_meta("rikki", true)
+				_pirstaloi(n, n.global_position - Vector3(0, 0.4, 0)))
+
+
+## Palavien kohteiden liekit: pieni tulikieleke ja mustaa savua muutaman kerran sekunnissa, kunnes palo sammuu.
+func _step_palot(delta: float) -> void:
+	for i in range(_palavat.size() - 1, -1, -1):
+		var e: Dictionary = _palavat[i]
+		var n: Node3D = e.n
+		if not is_instance_valid(n):
+			_palavat.remove_at(i)
+			continue
+		e.t += delta
+		e.seur -= delta
+		if e.seur <= 0.0:
+			e.seur = rng.randf_range(0.1, 0.2)
+			var loppu := clampf(1.0 - e.t / maxf(1.0, e.kesto), 0.15, 1.0)  # liekki hiipuu loppua kohti
+			var p: Vector3 = n.global_position + Vector3(rng.randf_range(-0.3, 0.3), 0.35, rng.randf_range(-0.3, 0.3))
+			_puff(p, Color(1.0, 0.62 - rng.randf() * 0.25, 0.12, 0.85 * loppu), 0.4 * loppu, 0.55, 2.2,
+				Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(2.2, 3.6), rng.randf_range(-0.6, 0.6)), true)
+			if rng.randf() < 0.5:
+				var t2 := rng.randf_range(0.08, 0.2)
+				_puff(p + Vector3(0, 0.5, 0), Color(t2, t2 * 0.95, t2 * 0.9, 0.5 * loppu), 0.55, 2.2, 2.4,
+					Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(1.4, 2.4), rng.randf_range(-0.4, 0.4)))
+		if e.t > e.kesto:
+			if is_instance_valid(n):
+				n.remove_meta("palaa")
+			_palavat.remove_at(i)
+
+
+## Osa pirstaleiksi: alkuperäinen kappale katoaa ja tilalle tulee joukko paloja sen oman muodon sisältä, väri ja
+## koko kappaleesta (AABB), lentosuunta osumasta poispäin. Palat putoavat maahan ja jäävät makaamaan (_launch keep),
+## jotta maalialueelle jää jälki siitä mihin osui. Kappaleen mukana katoavat sen merkityt lisäosat (pölkyn päädyt).
+func _pirstaloi(mi: MeshInstance3D, at: Vector3) -> void:
+	var ab := mi.get_aabb()
+	if ab.size.length() < 0.001:
+		mi.queue_free()
+		return
+	var vari := Color(0.45, 0.4, 0.35)
+	var m := mi.material_override
+	if m is StandardMaterial3D:
+		vari = (m as StandardMaterial3D).albedo_color
+	# Paloja koon mukaan: pieni lista palaa 3-4 kappaleeksi, iso pölkky tai konepelti 8:ksi.
+	var maara := clampi(int(ab.size.length() * 2.5), 3, 8)
+	var perus := ab.size / 2.2
+	for i in maara:
+		var lp := ab.position + Vector3(rng.randf() * ab.size.x, rng.randf() * ab.size.y, rng.randf() * ab.size.z)
+		var gp := mi.to_global(lp)
+		var koko := Vector3(maxf(0.03, perus.x * rng.randf_range(0.4, 1.0)), maxf(0.03, perus.y * rng.randf_range(0.4, 1.0)),
+			maxf(0.03, perus.z * rng.randf_range(0.4, 1.0)))
+		var pala := B.mesh(_stage, B.boxm(koko), _stage.to_local(gp), vari.darkened(rng.randf() * 0.3))
+		pala.rotation = mi.global_rotation + Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5))
+		var d := gp - at
+		d.y = maxf(d.y, 0.0)
+		var dir := Vector3(d.x, 0, d.z)
+		dir = dir.normalized() if dir.length() > 0.05 else Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized()
+		_launch(pala, dir * rng.randf_range(2.5, 9.0) + Vector3(0, rng.randf_range(3.5, 9.0), 0), 99.0, koko.y * 0.5, false, true)
+	if mi.has_meta("bensa"):
+		_bensa_roihu(mi.global_position + Vector3(0, 0.4, 0), 1.0 if mi.get_meta("bensa") == true else float(mi.get_meta("bensa")))
+	else:
+		_puff(mi.global_position, Color(0.35, 0.31, 0.27, 0.7), maxf(0.3, ab.size.length() * 0.3), 1.1, 1.2, Vector3(0, 1.2, 0))
+	for c in mi.get_parent().get_children():  # kappaleeseen merkityt lisäosat (pölkyn vaalea pääty) pois samalla
+		if c is Node3D and (c as Node3D).has_meta("isanta") and (c as Node3D).get_meta("isanta") == mi:
+			(c as Node3D).queue_free()
+	mi.queue_free()
 
 
 ## Osuman räjähdys: välähdys ja valo, tulipallo, nouseva savupatsas, pölyrengas ja painevalo, multaa ja kiviä, lastuja ja
@@ -2208,6 +2477,8 @@ var _cut_shown := 0  # näytettyjä osumia
 func _start_cutscene() -> void:
 	if _done or phase != "ammunta":
 		return
+	_obs_sarja = ""
+	_obs_korjaus = ""
 	phase = "cutscene"
 	_cut_id += 1
 	_cut_shown = 0
@@ -2287,6 +2558,7 @@ func _cut_summary() -> void:
 	var entry := {"target": target_i, "rounds": _series.size(), "fallen": total - before, "total": total, "of": JOKOT.size(),
 		"nearest": nearest, "cmd_miss": miss, "acc": acc}
 	_series_log.append(entry)
+	_tahysta()
 	if role == "suuntaaja" and not _layings.is_empty():
 		var l: Dictionary = _layings[-1]
 		var hitq := clampf(1.0 - miss / 15.0, 0.0, 1.0)
@@ -2827,32 +3099,105 @@ func _set_cam(mode: String) -> void:
 			# Cutscene: vihollisryhmä heittimen puolelta vinosti yläviistosta; rajaus hahmoista ja lähellä olevista osumista.
 			var tp := ground_at(TARGETS[target_i].s, TARGETS[target_i].r)
 			var to_h := Vector3(-tp.x, 0, -tp.z).normalized()
-			var dir := to_h.rotated(Vector3.UP, 0.45) + Vector3(0, 0.3, 0)  # matala kulma: hahmot pystyssä ja kaatuminen näkyy
+			# Viisto yläkulma (n. 35° sivuun ampumalinjasta, n. 35° ylhäältä): lyhyt tai pitkä sarja on heittimen
+			# katsesuunnassa, ja matalalta kuvattuna se 50 m:n syvyys pakotti kameran kymmenien metrien päähän,
+			# jolloin vihollisryhmä jäi pieneksi. Ylhäältä syvyys kääntyy ruudun pystysuunnaksi ja kuva pysyy lähempänä.
+			var dir := to_h.rotated(Vector3.UP, 0.55) + Vector3(0, 0.7, 0)
 			var pts: Array = []
 			for jk: Array in _jokot[target_i]:
 				var n: Node3D = jk[0]
 				pts.append(n.global_position)
 				pts.append(n.global_position + Vector3(0, 2.2, 0))
 			var look := tp + Vector3(0, 1.0, 0)
+			# Kaikki sarjan osumat mukaan rajaukseen (ennen vain alle 45 m päässä olevat, jolloin kauas mennyt
+			# sarja jäi kokonaan kuvan ulkopuolelle). Yli MAALI_KAUKO:n osumat jätetään pois, ettei ryhmä kutistu
+			# pisteeksi yhden hurjan ohilaukauksen takia.
 			for sr: Array in _series:
-				if Vector2(sr[0].x - tp.x, sr[0].z - tp.z).length() < 45.0:
+				if Vector2(sr[0].x - tp.x, sr[0].z - tp.z).length() < MAALI_KAUKO:
 					pts.append(sr[0])
-			var c := Vector3.ZERO
+					pts.append(sr[0] + Vector3(0, 2.0, 0))  # räjähdyksen korkeus
+			# Katse koko joukon laatikon keskelle (ei painopisteeseen: kolme osumaa samassa kasassa vetäisi keskipisteen
+			# sivuun, jolloin contain-rajaus venyttää kuvan kauas).
+			var lo3 := pts[0] as Vector3
+			var hi3 := lo3
 			for q: Vector3 in pts:
-				c += q
-			look = look.lerp(c / pts.size() + Vector3(0, 0.5, 0), 0.5)
-			_fit(dir, look, pts, 0.5, 40.0)
+				lo3 = Vector3(minf(lo3.x, q.x), minf(lo3.y, q.y), minf(lo3.z, q.z))
+				hi3 = Vector3(maxf(hi3.x, q.x), maxf(hi3.y, q.y), maxf(hi3.z, q.z))
+			look = (lo3 + hi3) * 0.5
+			# Etäisyyshaku 12-160 m: ryhmä on n. 13 m leveä ja osumat voivat olla kymmenien metrien päässä, joten
+			# vanha 15 m:n yläraja jätti kuvan liian lähelle. contain = false: mitta on koko joukon laatikko, ei
+			# kaksinkertainen etäisyys ruudun keskeltä (se vei kuvan niin kauas, että hahmot olivat pisteitä).
+			# contain = true katsepisteen ollessa joukon keskellä: takaa, että jokainen hahmo ja osuma on kuvassa,
+			# vaikka perspektiivi siirtäisi laatikon keskikohtaa. 0,85 jättää reunoille marginaalin.
+			var d := _fit_tiukka(dir, (lo3 + hi3) * 0.5, pts, 0.8, 40.0, 14.0, 220.0)
+			print("KRH maalikuva: maali %d, %d pistettä, etäisyys %.0f m, laatikko %.0f x %.0f x %.0f m" % [target_i + 1,
+				pts.size(), d, hi3.x - lo3.x, hi3.y - lo3.y, hi3.z - lo3.z])
+
+
+## Kameran paikka lasketaan suoraan: pienin etäisyys, jolla kaikki pts mahtuvat kuvaan, ja katsepiste keskitetään
+## sivu- ja pystysuunnassa. Iteroiva _fit osaa siirtää kameraa vain katseakselilla, joten viistossa kuvassa joukko jäi
+## ruudun kulmaan ja kamera peruutti kauas kattamaan tyhjää maata.
+## Kameran kehyksessä piste p: s = etäisyys katseakselilla, x = sivu, y = korkeus. Kun kamera on etäisyydellä d ja
+## sivussa (a, b), pisteen ruutukoordinaatit ovat (x - a) / (s + d) ja (y - b) / (s + d); nämä pitää mahtua
+## kuvakulman tangentteihin. Kullekin d:lle sallittu a on väli [max(x - th(s+d)), min(x + th(s+d))]: jos väli on
+## olemassa, d kelpaa, ja a otetaan sen keskeltä. Palauttaa valitun etäisyyden.
+func _fit_tiukka(dir: Vector3, origo: Vector3, pts: Array, frac: float, fov: float, lahin: float, kauin: float) -> float:
+	var koko := Vector2(_vp.size) if _vp.size.x > 10 else Vector2(1280, 720)
+	var f := -dir.normalized()
+	var oikea := f.cross(Vector3.UP).normalized()
+	if oikea.length() < 0.5:
+		oikea = Vector3.RIGHT
+	var yla := oikea.cross(f).normalized()
+	var tv := tan(deg_to_rad(fov) * 0.5) * frac
+	var th := tv * koko.x / koko.y
+	var sl := PackedFloat32Array()
+	var xl := PackedFloat32Array()
+	var yl := PackedFloat32Array()
+	for p: Vector3 in pts:
+		var v: Vector3 = p - origo
+		sl.append(v.dot(f))
+		xl.append(v.dot(oikea))
+		yl.append(v.dot(yla))
+	var paras := kauin
+	var pa := 0.0
+	var pb := 0.0
+	for i in 80:
+		var d: float = lahin + (kauin - lahin) * i / 79.0
+		var a_lo := -INF
+		var a_hi := INF
+		var b_lo := -INF
+		var b_hi := INF
+		var kelpaa := true
+		for j in sl.size():
+			var z: float = sl[j] + d
+			if z < 1.0:  # piste kameran takana tai kiinni linssissä
+				kelpaa = false
+				break
+			a_lo = maxf(a_lo, xl[j] - th * z)
+			a_hi = minf(a_hi, xl[j] + th * z)
+			b_lo = maxf(b_lo, yl[j] - tv * z)
+			b_hi = minf(b_hi, yl[j] + tv * z)
+		if kelpaa and a_lo <= a_hi and b_lo <= b_hi:
+			paras = d
+			pa = (a_lo + a_hi) * 0.5
+			pb = (b_lo + b_hi) * 0.5
+			break
+	_cam_fov = fov
+	_cam_look = origo + oikea * pa + yla * pb
+	_cam_eye = _cam_look - f * paras
+	return paras
 
 
 ## Kamera suunnasta dir (katsepisteestä poispäin) etäisyydelle, jolla pts:n projisoitu korkeus tai leveys on frac ruudusta.
 ## contain: mitta keskipisteestä (kaikki pisteet kuvassa, vaikka ne eivät ole symmetrisesti katsepisteen ympärillä).
-func _fit(dir: Vector3, look: Vector3, pts: Array, frac: float, fov: float, contain := false) -> void:
+func _fit(dir: Vector3, look: Vector3, pts: Array, frac: float, fov: float, contain := false, lahin := 0.6, kauin := 15.35) -> void:
 	var size := Vector2(_vp.size) if _vp.size.x > 10 else Vector2(1280, 720)
 	_cam.fov = fov
-	var best := 3.0
+	var best := lahin
 	var best_err := INF
+	var askel := (kauin - lahin) / 59.0
 	for i in 60:
-		var dist := 0.6 + i * 0.25
+		var dist := lahin + i * askel
 		var eye := look + dir.normalized() * dist
 		_cam.look_at_from_position(eye, look)
 		var lo := Vector2(INF, INF)
@@ -3096,12 +3441,33 @@ func _draw_ui() -> void:
 	if _note_t > 0.0 and _note != "":
 		var nx := 280.0 * k
 		_draw_box(Rect2(nx, 14 * k, s.x - nx - (410.0 * k if _panel_shown() else nx), 0), _note, k)
+	if _obs_korjaus != "" and phase in ["havainto", "kasky", "ammunta"] and not _kiikari_hold:
+		_draw_havainto(s, k)
 	if phase == "cutscene":
 		_draw_cutscene(s, k)
 	if phase == "rike":
 		_draw_rike(s, k)
 	if phase == "tulos":
 		_draw_result(s, k)
+
+
+## Tähystyksen tulos ruudun vasempaan alalaitaan, näppäinohjeen yläpuolelle: mihin sarja osui ja mikä korjaus siitä
+## seuraa metreinä ("oikealle 50 m, lyhennä 60 m"). Jää näkyviin koko komennon ajaksi, jotta johtaja voi laskea uudet
+## ampuma-arvot ilman että havainto on jo ehtinyt kadota.
+func _draw_havainto(s: Vector2, k: float) -> void:
+	var font := ThemeDB.fallback_font
+	var leveys := minf(400.0 * k, s.x * 0.34)
+	var rivit := _wrap_lines(_obs_sarja, leveys - 32 * k, int(17 * k)) + _wrap_lines("Korjaus: " + _obs_korjaus, leveys - 32 * k, int(20 * k))
+	var korkeus := (34 + rivit.size() * 24) * k
+	var r := Rect2(14 * k, 146 * k, leveys, korkeus)  # tilanneruudun (270 x 130) alapuolella, ei näppäinohjeen alla
+	MG.box(_view, r, Color(0.06, 0.08, 0.05, 0.9), int(12 * k), int(5 * k), Color(0.85, 0.75, 0.4), 2)
+	_view.draw_string(font, r.position + Vector2(16 * k, 20 * k), "TÄHYSTYS", HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), Color(0.8, 0.78, 0.6))
+	var y := 42.0
+	for i in rivit.size():
+		var ekat: bool = i < _wrap_lines(_obs_sarja, leveys - 32 * k, int(17 * k)).size()
+		_view.draw_string(font, r.position + Vector2(16 * k, y * k), rivit[i], HORIZONTAL_ALIGNMENT_LEFT, -1,
+			int((17 if ekat else 20) * k), Color(0.95, 0.94, 0.88) if ekat else Color(1.0, 0.88, 0.45))
+		y += 24.0
 
 
 ## Cutscenen otsikko ja laukauslaskuri ylhäällä, tilasto alhaalla (näppäinohjeen yläpuolella), ei hahmojen päällä keskellä.

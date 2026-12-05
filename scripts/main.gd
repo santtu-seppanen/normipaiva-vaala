@@ -24,6 +24,7 @@ const Hommat := preload("res://scripts/santun_hommat.gd")
 const LaituriGame := preload("res://scripts/laituri_game.gd")
 const RanniGame := preload("res://scripts/ranni_game.gd")
 const AmpiaisGame := preload("res://scripts/ampiais_game.gd")
+const TervahautaGame := preload("res://scripts/tervahauta_game.gd")
 const TiskiGame := preload("res://scripts/tiski_game.gd")
 ## Rasvanappi aseman takana makasiinissa Vaalassa (vain aikuisille): salasana luukulle ja peli pimeässä.
 const RasvanappiGame := preload("res://scripts/rasvanappi_game.gd")
@@ -786,6 +787,10 @@ var _carry_slosh := 0.0
 ## Mökin puupaikka: sahatut pölkyt ja tänään halotut halot (saunapuut).
 var _mokki_polkyt := 0
 var _mokki_halot := 0
+## Tervahauta (tervahauta_game.gd): viimeisin poltettu päivä, tervaa yhteensä ja ennätys litroina.
+var _terva_day := -1
+var _terva_litrat := 0
+var _terva_best := 0
 ## Laiturin paikkalautojen ja rännien tila päivän aikana (laituri_game.gd, ranni_game.gd).
 var _dock_state: Array = []
 var _ranni_state: Array = []
@@ -8361,6 +8366,9 @@ func _mokki_logic() -> void:
 	if near.call(Mokki.HUNT_LOCAL, 2.4):
 		_hunt_logic(e)
 		return
+	if near.call(Mokki.TERVA_LOCAL, 4.4):
+		_terva_logic(e)
+		return
 	# Santtu viimeisenä: hommia katsomaan tullut Santtu ei saa peittää homman omaa toimintoa.
 	if mokki.santtu != null and mokki.santtu.visible and near.call(mokki.santtu.position, 2.6):
 		_talk_hint("santtu", mokki.santtu)
@@ -8657,6 +8665,7 @@ func _hommat_prepare() -> void:
 	nest.position = nest.get_meta("home")
 	nest.visible = hommat.pending("ampiaiset")
 	mokki.huussi_flies.emitting = hommat.pending("huussi")
+	mokki.terva_jaannos.visible = _terva_day == day
 	_dock_state = LaituriGame.new_state() if hommat.pending("laituri") else []
 	LaituriGame.build_patch(mokki.dock_patch, _dock_state, _dock_fix_z())
 	_ranni_state = []
@@ -9207,6 +9216,63 @@ func _start_mokki_chop() -> void:
 	var l := Mokki.PUU_CHOP_LOCAL
 	_start_kota_game(cg, Vector3(l.x, Mokki.h(l.x, l.z), l.z), 0.0, func() -> String:
 		return "Halottu %d halkoa! Saunapuita tänään %d." % [cg.halot_made, _mokki_halot] if cg.halot_made > 0 else "", mokki)
+
+
+## Tervahauta mökin pihan reunalla (tervahauta_game.gd): kerran päivässä; ennätys litroina talteen.
+const TERVA_PRICE := 1.5  # Santtu ostaa tervan (€ / litra)
+
+
+func _terva_logic(e: bool) -> void:
+	if _terva_day == day:
+		_hint.text = "Tervahauta on poltettu tänään: tynnyri on kaivettu maahan. Uusi hauta huomenna."
+		return
+	_hint.text = "[E] Polta tervahauta (kasaa kannot, peitä turpeella, sytytä ja vahdi; ennätys %d l)" % _terva_best
+	if e:
+		_start_tervahauta()
+
+
+func _start_tervahauta() -> void:
+	var g := TervahautaGame.new()
+	g.drunk = _hand_shake()
+	var l := Mokki.TERVA_LOCAL
+	tilat.first("tervahauta", 0.1)
+	_start_kota_game(g, Vector3(l.x, Mokki.h(l.x, l.z), l.z), 0.0, func() -> String:
+		return _tervahauta_done(g), mokki)
+
+
+## Hauta loppui (valmis, paloi, sammui tai pelaaja lopetti). Ennen sytytystä lopettaminen ei kuluta päivää.
+func _tervahauta_done(g: Node3D) -> String:
+	if not g._lit:
+		return "Hauta jäi kesken. Kannot ja turpeet odottavat pihassa."
+	_terva_day = day
+	mokki.terva_jaannos.visible = true
+	_advance_clock(150.0)
+	tilat.add("vasymys", -0.1)
+	_terva_litrat += g.litres
+	var pay := roundi(g.litres * TERVA_PRICE)
+	money += pay
+	var msg := ""
+	match g.result:
+		"ok":
+			tilat.first("tervahauta_valmis", 0.4)
+			tilat.add("stressi", 0.05)
+			msg = "Hauta paloi loppuun: tervaa %d litraa. Santtu osti sen, +%s €." % [g.litres, _eur(pay)]
+			if g.litres >= 34:
+				tilat.first("tervahauta_mestari", 0.3)
+				maine = clampf(maine + 3.0, 0.0, 100.0)
+				msg += " Santtu: \"Parempaa kuin isoisän.\""
+		"paloi":
+			tilat.add("stressi", -0.1)
+			msg = "Hauta meni roihuksi: tervaa vain %d litraa. Santtu osti tilkan, +%s €." % [g.litres, _eur(pay)]
+		"sammui":
+			tilat.add("stressi", -0.05)
+			msg = "Hauta sammui: tervaa %d litraa. Santtu osti tilkan, +%s €." % [g.litres, _eur(pay)]
+		_:
+			msg = "Hautaa jäi vahtimatta: tervaa %d litraa. +%s €." % [g.litres, _eur(pay)]
+	if g.litres > _terva_best:
+		_terva_best = g.litres
+	_save_game()
+	return msg
 
 
 ## Laiturin korjaus (laituri_game.gd) polvillaan laiturilla.
@@ -13094,6 +13160,10 @@ func _load_game() -> void:
 	sinikka_task = cfg.get_value("sinikka", "tehtava", 0)
 	tikka_ennatys = cfg.get_value("mokki", "tikka_ennatys", 0)
 	mtikka_ennatys = cfg.get_value("mokki", "mtikka_ennatys", 0)
+	var th: Dictionary = cfg.get_value("mokki", "tervahauta", {})
+	_terva_day = int(th.get("paiva", -1))
+	_terva_litrat = int(th.get("litrat", 0))
+	_terva_best = int(th.get("ennatys", 0))
 	hommat.reviews = cfg.get_value("mokki", "arvostelut", [])
 	hommat.banned_day = cfg.get_value("mokki", "haatopaiva", -1)
 	_pullot_day = cfg.get_value("paivarajat", "pullot", -1)
@@ -13279,6 +13349,7 @@ func _save_game() -> void:
 	cfg.set_value("sinikka", "tehtava", sinikka_task)
 	cfg.set_value("mokki", "tikka_ennatys", tikka_ennatys)
 	cfg.set_value("mokki", "mtikka_ennatys", mtikka_ennatys)
+	cfg.set_value("mokki", "tervahauta", {"paiva": _terva_day, "litrat": _terva_litrat, "ennatys": _terva_best})
 	if hommat != null:
 		cfg.set_value("mokki", "arvostelut", hommat.reviews)
 	cfg.set_value("koris", "ennatys", koris_best)
@@ -14469,6 +14540,15 @@ func _maybe_screenshot() -> void:
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_as)
 			get_tree().quit()
 			return
+		"maalikuva":
+			# Heitinharjoituksen maalikuva (kranaatinheitin_game.gd _set_cam("maali")) ja tähystyksen korjausarvot:
+			# rajaus kaikissa kolmessa tulitehtävässä ja havaintolaatikko komennon aikana.
+			var mk: Node = load("res://tools/testit/maalikuva.gd").new()
+			mk.main = self
+			add_child(mk)
+			await mk.run(path)
+			get_tree().quit()
+			return
 		"ruotu":
 			# Heitinharjoituksen ruotu (kranaatinheitin_game.gd _start_ruotu, _start_loppuruotu): rivi tulitehtävien
 			# välissä, loppuruodun mitali (hyvä tulos) ja huuti (huono). Kuvat jokaisesta vaiheesta, läpimenot ja
@@ -14501,6 +14581,19 @@ func _maybe_screenshot() -> void:
 			await mmt.run()
 			if not saved_mm.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_mm)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"tervahauta":
+			# Tervahauta (tools/testit/tervahauta.gd): paikka, vaiheet, vahti, tulokset ja tallennus.
+			var saved_th := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			var tht: Node = load("res://tools/testit/tervahauta.gd").new()
+			tht.main = self
+			add_child(tht)
+			await tht.run()
+			if not saved_th.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_th)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
