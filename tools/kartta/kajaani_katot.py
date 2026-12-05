@@ -320,6 +320,8 @@ def main():
     ap.add_argument("--raaka", action="store_true", help="ortokuvan värit sellaisinaan (ei utua, tasapainoa, gammaa)")
     ap.add_argument("--ei-siirtymaa", action="store_true", help="ei kallistuksen korjausta (näyte pohjan kohdalta)")
     ap.add_argument("--out", default=os.path.join(OUT, "katot.json"))
+    ap.add_argument("--sailyta", help="edellinen katot.json: sen värit pidetään (laajennus 2026-12: vain uudet talot tästä "
+                    "ajosta, koska värin tasapaino lasketaan koko alueelta ja muuttaisi vanhoja värejä hieman)")
     ap.add_argument("--kuva", help="tarkistuskuva (png): ortokuva, pohjat ja lasketut värit rinnakkain")
     ap.add_argument("--kuva-alue", nargs=4, type=float, default=[-560.0, -880.0, -160.0, -480.0],
                     metavar=("X0", "Z0", "X1", "Z1"), help="tarkistuskuvan alue paikallisessa kehyksessä (keskusta)")
@@ -369,6 +371,10 @@ def main():
         steps.append("utu pois ja valkotasapaino asfaltista, gamma %.2f" % a.gamma)
     source = "%s (%s). Katon väri: %s. Tehty: tools/kartta/kajaani_katot.py." % ("; ".join(sources), MIRROR,
                                                                                  ", ".join(steps))
+    if a.sailyta:
+        prev = json.load(open(a.sailyta, encoding="utf-8"))["katot"]
+        print("säilytetty värit: %d, uudet %d" % (sum(1 for k in cols if k in prev), sum(1 for k in cols if k not in prev)))
+        cols.update({k: v for k, v in prev.items()})
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump({"source": source, "katot": cols}, fh, ensure_ascii=False, separators=(",", ":"))
     print("%s: %d / %d rakennusta (pienennys 1 m: %d, 0,5 m: %d, koko pohja: %d), ei väriä: %s"

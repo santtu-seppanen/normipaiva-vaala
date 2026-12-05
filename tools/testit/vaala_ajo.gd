@@ -1342,7 +1342,7 @@ func _memory_parts() -> void:
 	rows.sort_custom(func(a, b) -> bool: return a[0] > b[0])
 	for r in rows:
 		print("MUISTI %6d solmua  %-28s %s" % r)
-	for target in ["mopo_trip", "raahe_int", "mokki", "siitari_int", "kirppis_int", "asema_int", "varasto_int", "garage_int", "home_int", "mokki_int"]:
+	for target in ["mopo_trip", "taneli_int", "mokki", "siitari_int", "kirppis_int", "asema_int", "varasto_int", "garage_int", "home_int", "mokki_int"]:
 		var node: Node = main.get(target)
 		if node == null:
 			continue
