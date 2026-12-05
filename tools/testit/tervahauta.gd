@@ -231,7 +231,6 @@ func run() -> void:
 		await _until(func(): return g.phase == "end", 20.0)
 		for i in 12:
 			await get_tree().process_frame
-			print("TH debug: end_t %.3f delta %.3f done %s proc %s paused %s" % [g._end_t, get_process_delta_time(), g._done, g.is_processing(), get_tree().paused])
 		get_tree().quit()
 		return
 	_ok(g._stumps.all(func(s): return s.done) and g._turfs.all(func(t): return t.done), "kaikki kannot ja turpeet paikoillaan")
