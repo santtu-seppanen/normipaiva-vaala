@@ -16074,8 +16074,8 @@ func _maybe_screenshot() -> void:
 			mopo_trip.mopo.position = kv.kmarket_door + Vector3(0, 0.6, 0)
 			for i in 10:
 				await get_tree().process_frame
-			if kv.patsaat.size() < 2:
-				print("TESTI VIKA Vaalan patsaita %d, odotettiin 2" % kv.patsaat.size())
+			if kv.patsaat.size() < 3:
+				print("TESTI VIKA Vaalan patsaita %d, odotettiin 3" % kv.patsaat.size())
 			for pt: Dictionary in kv.patsaat:
 				var c: Vector3 = pt.pos
 				var f: Vector2 = pt.face
@@ -16084,12 +16084,24 @@ func _maybe_screenshot() -> void:
 					await around.call(kv, "laskumies", c, f, 7.5, 2.4, 0.8)
 					await pshot.call(kv, "_laskumies_lahelta", c + Vector3(f.x, 0, f.y) * 3.4 + Vector3(0, 1.5, 0), c + Vector3(0, 1.0, 0))
 					await pshot.call(kv, "_laskumies_virasto", c - Vector3(f.x, 0, f.y) * 28.0 + Vector3(-f.y, 0, f.x) * 10.0 + Vector3(0, 6.0, 0), c + Vector3(f.x, 0, f.y) * 10.0)
+				elif pt.name == "Ahmala":
+					await around.call(kv, "ahmala", c, f, 3.2, 1.4, 0.9)
+					await pshot.call(kv, "_ahmala_lahelta", c + Vector3(f.x, 0, f.y) * 1.6 + Vector3(-f.y, 0, f.x) * 0.4 + Vector3(0, 1.1, 0), c + Vector3(0, 0.95, 0))
 				else:
 					await around.call(kv, "tk3", c, f, 16.0, 3.5, 2.0)
 					var fr: Vector3 = c + Vector3(f.x, 0, f.y) * 8.0
 					await pshot.call(kv, "_tk3_keula", fr + Vector3(f.x, 0, f.y) * 5.0 + Vector3(-f.y, 0, f.x) * 2.5 + Vector3(0, 2.2, 0), fr + Vector3(0, 2.2, 0))
 					var tt: Vector3 = pt.turntable
 					await pshot.call(kv, "_tk3_kaantopoyta", tt + Vector3(f.x, 0, f.y) * 16.0 + Vector3(-f.y, 0, f.x) * 6.0 + Vector3(0, 6.0, 0), tt)
+			# Ahmalan pihapiiri (vaala_ahmala.gd): muistomerkki ja kivijalka etelästä, asuinrakennus ja makasiini pihalta, talli.
+			var gp := func(x: float, z: float, up: float) -> Vector3:
+				return Vector3(x, kv.h(x, z) + up, z)
+			await pshot.call(kv, "_ahmala_piha", gp.call(7160.0, -5718.0, 3.0), gp.call(7174.0, -5668.0, 2.0))
+			await pshot.call(kv, "_ahmala_talot", gp.call(7203.0, -5668.0, 2.0), gp.call(7182.0, -5622.0, 3.0))
+			await pshot.call(kv, "_ahmala_talli", gp.call(7152.0, -5705.0, 2.0), gp.call(7136.0, -5685.0, 1.8))
+			await pshot.call(kv, "_ahmala_asuin", gp.call(7190.0, -5664.0, 1.8), gp.call(7171.0, -5641.0, 3.0))
+			await pshot.call(kv, "_ahmala_makasiini", gp.call(7222.0, -5630.0, 1.8), gp.call(7197.0, -5603.0, 2.5))
+			await pshot.call(kv, "_ahmala_ylhaalta", gp.call(7175.0, -5655.0, 90.0), gp.call(7175.0, -5654.0, 0.0))
 			get_tree().quit()
 		"vaalan_talot":
 			# Julkiset rakennukset (vaala_talot.gd) esikuvien suunnista: kirkko (Commons Vaala_church.JPG ja ilmakuva), terveyskeskus,
