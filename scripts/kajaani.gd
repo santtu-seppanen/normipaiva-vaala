@@ -52,11 +52,13 @@ const SIGNS := {
 ## on ikkunat, "hip" aumakatto (flat false), "naytto" ilmansuunnat, joiden seinille näyteikkunat myös ilman katua. Kuvan kerrosluku ja katto voittavat laserin (_build_buildings). Lähteet docs/pelin-sisalto.md.
 const BUILDING_LOOKS := {
 	# Seurahuone, Kauppakatu 11 (Eino Pitkänen 1945): valkoinen funkis, tasakatto (kuva 2021): Kauppakadun siivessä
-	# liikekerros, lasinauhakerros ja kolme ikkunariviä = 5 kerrosta (laser 15,9 m).
-	37901713: {"col": Color(0.94, 0.94, 0.91), "kind": PLASTER, "levels": 5, "flat": true, "shop": true, "awn_y": 2.85},
-	# Hotelli Valjus, Kauppakatu 20 (kuva 1989): katutason näyteikkunat, kaksi ikkunakerrosta (2. kerroksessa mustat
-	# ROSIS CLUB -markiisit) ja niiden yllä kerroksen korkuinen vaalea profiilipeltiotsa ilman ikkunoita.
-	706391238: {"col": Color(0.84, 0.85, 0.84), "kind": BOARD, "levels": 4, "win_levels": 3, "flat": true, "shop": true, "awn": 0, "awn_y": 6.1},
+	# liikekerros, lasinauhakerros ja kaksi ikkunariviä, kulmaosassa liikekerros ja kolme ikkunariviä = 4 kerrosta
+	# (Kauppakatu_11_Kajaani_20210421.jpg, rivit pystysuorilta seinäpätkiltä, käyttäjä hyväksynyt; laser 15,9 m).
+	37901713: {"col": Color(0.94, 0.94, 0.91), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn_y": 2.85},
+	# Hotelli Valjus, Kauppakatu 20 (kuva 1989): 2 kerrosta (käyttäjä, #124): katutason näyteikkunat ja yksi korkea
+	# ikkunakerros (alaosassa mustat ROSIS CLUB -markiisit), niiden yllä korkea vaalea profiilipeltiotsa ilman ikkunoita
+	# ("otsa": laserkorkeus 14,4 m pidetään).
+	706391238: {"col": Color(0.84, 0.85, 0.84), "kind": BOARD, "levels": 2, "otsa": true, "flat": true, "shop": true, "awn": 0, "awn_y": 6.1},
 	# Hotelli Kajanus, Koskikatu 3 (1986): beige tiili, 4 kerrosta, tasakatto (kuvat 2022 ja 2024).
 	173780332: {"col": Color(0.9, 0.81, 0.62), "kind": BRICK, "levels": 4, "flat": true},
 	# Kauppakatu 21 (Valde Aulanko 1939, hotelli-ravintola ja liiketalo): valkoinen funkis, tasakatto (kuva 2014).
@@ -70,9 +72,9 @@ const BUILDING_LOOKS := {
 	# Kauppakatu 26:n Kauppakadun siipi (kuvat Suutari ja Wuori 1989, laser 2011–2020 13 m): valkoinen 4-kerroksinen
 	# nauhaikkunatalo, tasakatto, katutasossa Instrumentarium. Keltainen Suutari-talo oli sen ja Wuoren välissä (-26).
 	37901712: {"col": Color(0.95, 0.95, 0.9), "kind": CONCRETE, "levels": 4, "flat": true, "shop": true, "awn": -1},
-	# Anttila, Kauppakatu 5 (Heps 1978 -> Anttila -2016; kuvat 2008 ja 2014): 2 kerrosta, harmaa metallikasetti,
+	# Anttila, Kauppakatu 5 (Heps 1978 -> Anttila -2016; kuvat 2008 ja 2014): 1 korkea myymäläkerros (käyttäjä, #124), harmaa metallikasetti,
 	# katutasossa lasinauha.
-	232553552: {"col": Color(0.82, 0.84, 0.86), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1, "liput": 3},
+	232553552: {"col": Color(0.82, 0.84, 0.86), "kind": CONCRETE, "levels": 1, "flat": true, "shop": true, "awn": -1, "liput": 3},
 	# K-market, Kauppakatu 10 (ilmakuvat 1987 ja 2001: matala, laaja myymälä parkkeineen): kuten Anttila, näyteikkunat
 	# katutasossa ja umpinainen yläosa. Väri ja julkisivu ovat arvauksia (kuvaa 90-luvulta ei löytynyt).
 	571430607: {"col": Color(0.88, 0.87, 0.83), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1},
@@ -105,12 +107,12 @@ const BUILDING_LOOKS := {
 	# osa (Pekka Pietarin tori), vihreä Millatuulia-markiisi.
 	-26: {"col": Color(0.86, 0.72, 0.42), "kind": PLASTER, "levels": 2, "flat": true, "shop": true, "awn": 1, "awn_y": 2.85},
 	-126: {"col": Color(0.9, 0.86, 0.78), "kind": PLASTER, "levels": 2, "flat": true, "shop": true, "awn": 2, "awn_y": 2.85},
-	# Texman, Kauppakadun ja Koivukoskenkadun kulma (kuvat Wuoren kirjakauppa ja Valjus 1989, laser aumakatto 9–11 m):
+	# Texman, Kauppakadun ja Koivukoskenkadun kulma (kuvat Wuoren kirjakauppa ja Valjus 1989, laser aumakatto 9–11 m): 2 kerrosta (#124),
 	# ruskeanbeige tiili, katutasossa sinivalkoiset markiisit. Kattomuoto laserista (ei "flat").
-	-241: {"col": Color(0.62, 0.5, 0.38), "kind": BRICK, "levels": 3, "shop": true, "awn": 3, "awn_y": 2.85},
-	# Suomen Yhdyspankki (kuva 1989, laser 14,4 m): katutaso ja 4 lasikerrosta, tummat rintapellit ja leveät ikkunat
+	-241: {"col": Color(0.62, 0.5, 0.38), "kind": BRICK, "levels": 2, "shop": true, "awn": 3, "awn_y": 2.85},
+	# Suomen Yhdyspankki (kuva 1989, laser 14,4 m): katutaso ja 3 lasikerrosta = 4 kerrosta (käyttäjä, #124), tummat rintapellit ja leveät ikkunat
 	# (päätyseinän valkoinen SYP-kenttä on kylttinä).
-	-201: {"col": Color(0.25, 0.27, 0.27), "kind": CONCRETE, "levels": 5, "flat": true, "shop": true, "awn": -1},
+	-201: {"col": Color(0.25, 0.27, 0.27), "kind": CONCRETE, "levels": 4, "flat": true, "shop": true, "awn": -1},
 	# City Bingo Lönnrotinkadun kulmassa (kuva 1989, laser 8 m): 2 kerrosta, yläkerrassa korkeat ikkunat.
 	-202: {"col": Color(0.72, 0.7, 0.66), "kind": CONCRETE, "levels": 2, "flat": true, "shop": true, "awn": -1},
 	# Commons-kuvat 2026 (havainnot katu, talot ja historia): kuva ennen laseria. Lisäavaimet: "korkeus" räystään korkeus
@@ -168,11 +170,13 @@ const BUILDING_LOOKS := {
 	# Koivukosken voimalaitos (1943), Brahenkatu 1a: Koivukosken_voimalaitos.jpg ja Koivukoski_power_plant_on_a_winter_morning.jpg
 	# (2014): kermanvalkoinen funkis-konesali, tasakatto (laserin harja on padon laitteita), tummat ikkunat.
 	# Kuvakeskus Hynnisen kulmatalo, Kauppakatu 17 / Kirkkokatu (funkis): Kajaani_Kauppakatu.jpg (2017), käyttäjän kuva ja
-	# A_view_to_the_corner_of_Kauppakatu_and_Kirkkokatu_in_Kajaani.JPG (2014): valkoinen 5-kerroksinen, tasakatto, kulma
-	# pyöristetty (viisto + _build_hynninen: kaareva lasierkkeri ja kolme päällekkäistä kaarevaa umpikaideparveketta).
-	37901307: {"col": Color(0.9, 0.9, 0.86), "kind": PLASTER, "levels": 5, "flat": true, "shop": true, "awn": -1, "frame": 2,
-		"viisto": {"kulma": Vector2(-386.5, -793.3), "pituus": 2.6}, "liikekerros": Color(0.3, 0.28, 0.27)},
-	116907604: {"col": Color(0.88, 0.87, 0.8), "kind": PLASTER, "levels": 2, "flat": true, "shop": false, "awn": -1, "frame": 2,
+	# A_view_to_the_corner_of_Kauppakatu_and_Kirkkokatu_in_Kajaani.JPG (2014): valkoinen 4-kerroksinen, tasakatto, kulma
+	# pyöristetty (viisto + _build_hynninen: kaareva lasierkkeri ja kaksi päällekkäistä kaarevaa umpikaideparveketta,
+	# ylimpänä räystään kaareva otsa). 4 kerrosta: liikekerros, erkkerikerros ja kaksi parvekekerrosta (käyttäjä ja kuvat).
+	37901307: {"col": Color(0.9, 0.9, 0.86), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn": -1, "frame": 2,
+		"viisto": {"kulma": Vector2(-390.7, -716.7), "pituus": 2.6}, "liikekerros": Color(0.3, 0.28, 0.27)},
+	# Kerrokset (käyttäjä, #124): 3, ylin kerros kapeampi (takaosan korotus, nauha pieniä ikkunoita); porrastus tekemättä (V-171).
+	116907604: {"col": Color(0.88, 0.87, 0.8), "kind": PLASTER, "levels": 3, "flat": true, "shop": false, "awn": -1, "frame": 2,
 		"sokkeli": 3.0, "win": Vector2(0.8, 1.6)},
 	# Lussitupa (sulunvartijan mökki 1880, kunnostettu 1985), Ämmäkosken pohjoisranta: Lussitupa.jpg (2009) ja
 	# Lussitupa_Kajaani_20210421_01.jpg (2021): yksikerroksinen vaaleanharmaa puutalo graniittisokkelilla, satulakatto
@@ -192,13 +196,13 @@ const BUILDING_LOOKS := {
 	# Vertailu 2026-12 (Old_office_...jpg): seinä vaaleampi (pelissä oliivinen), torin puolella näyteikkunat ja markiisit.
 	230941731: {"col": Color(0.97, 0.93, 0.7), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn": 1, "awn_y": 2.9, "frame": 0,
 		"naytto": ["SE"]},
-	# Kauppakatu 9 (1950-l. liike- ja toimistotalo): Kauppakatu_9_Kajaani_20210421_01.jpg ja _02.jpg (2021): 5 kerrosta,
+	# Kauppakatu 9 (1950-l. liike- ja toimistotalo): Kauppakatu_9_Kajaani_20210421_01.jpg ja _02.jpg (2021): 4 kerrosta (liikekerros + 3 ikkunariviä, #124),
 	# kermanvalkoiset pilasterit ja okrat rintapaneelit, pronssinruskeat puitteet, ulkoneva tasakaton lippa.
-	230997611: {"col": Color(0.91, 0.86, 0.74), "kind": PLASTER, "levels": 5, "flat": true, "shop": true, "awn": -1, "frame": 1,
+	230997611: {"col": Color(0.91, 0.86, 0.74), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn": -1, "frame": 1,
 		"pystynauhat": Color(0.95, 0.92, 0.84), "liikekerros": Color(0.42, 0.33, 0.32)},
-	# Kauppakatu 15 / Kirkkokatu 23 (1950-l.): Kauppakatu_15_Kajaani_20210421.jpg (2021): valkoinen 5-kerroksinen,
+	# Kauppakatu 15 / Kirkkokatu 23 (1950-l.): Kauppakatu_15_Kajaani_20210421.jpg (2021): valkoinen 4-kerroksinen (kulmamassa, #124; kapea torniosa 5),
 	# loiva aumakatto leveine räystäineen, katutasossa näyteikkunat.
-	233174789: {"col": Color(0.92, 0.92, 0.9), "kind": PLASTER, "levels": 5, "flat": false, "hip": true, "rise": 3.2, "shop": true,
+	233174789: {"col": Color(0.92, 0.92, 0.9), "kind": PLASTER, "levels": 4, "flat": false, "hip": true, "rise": 3.2, "shop": true,
 		"awn": -1, "frame": 0, "raystas": Color(0.45, 0.3, 0.2)},
 	# Wanha Kerho, Kauppakatu 40 (1910-l.): Wanha_Kerho_Kauppakatu_40_Kajaani_20210421_01.jpg ja _02.jpg (2021): kaksi kerrosta,
 	# persikka rappaus, korkea harmaa graniittisokkeli, jyrkkä ruskeanharmaa taitekatto (laserin 9,8 m on katon tasainen yläosa).
@@ -226,9 +230,10 @@ const BUILDING_LOOKS := {
 	643094605: {"col": Color(0.45, 0.31, 0.24), "kind": BRICK, "levels": 1, "flat": true, "shop": true, "awn": -1, "frame": 1},
 	37974577: {"col": Color(0.8, 0.8, 0.78), "kind": PLASTER, "levels": 5, "flat": true, "shop": false, "awn": -1, "frame": 0},
 	# Satamakatu 2 (1910-l., sairaala-alue): Satamakatu_2_Kajaani_20210421.jpg (2021): punatiilinen 3-kerroksinen talo
+	# (alin kerros graniittisokkelissa, tiilen kohdalla 2 riviä; käyttäjä, #124)
 	# korkealla vaaleanpunertavalla graniittisokkelilla, valkoiset puitteet, jyrkkä harmaa aumakatto, harjalla rivi piippuja.
 	643051581: {"col": Color(0.8, 0.45, 0.34), "kind": BRICK, "levels": 3, "flat": false, "hip": true, "korkeus": 12.0, "sokkeli": 1.9,
-		"rise": 6.0, "shop": false, "awn": -1, "frame": 0, "sokkeli_col": Color(0.72, 0.64, 0.6), "harjapiiput": 5},
+		"sokkeli_ikkunat": true, "rise": 6.0, "shop": false, "awn": -1, "frame": 0, "sokkeli_col": Color(0.72, 0.64, 0.6), "harjapiiput": 5},
 	# Satamakatu 2 C (1910-l.): Satamakatu_2_C_Kajaani_20210421.jpg (2021): valkoinen 2-kerroksinen, harmaa aumakatto.
 	# Takalappeelta nouseva korkea punatiilipiippu (kuvassa harjaa n. 3 m ylempänä).
 	643051579: {"col": Color(0.94, 0.93, 0.89), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "korkeus": 7.0, "rise": 4.0,
@@ -261,7 +266,8 @@ const BUILDING_LOOKS := {
 	# Kalevankadun liiketalot (1970-l.): Kalevankatu_Kajaani_20210623.jpg ja Tavarakirppis_Kalevankatu_1_Kajaani_20210623.jpg
 	# (2021): Urho Kekkosen katu 2–4 kolmikerroksinen, tummanvihreät rintapaneelit ja ruskeat lamellit; Sammonkadun kulman
 	# matalampi valkoinen; Lönnrotinkatu 3 tavaratalo, katutasossa lasinauha ja umpinainen pesubetoninen yläkerta.
-	643092538: {"col": Color(0.22, 0.3, 0.28), "kind": CONCRETE, "levels": 3, "flat": true, "shop": true, "awn": -1, "frame": 1},
+	# Kerrokset (käyttäjä, #124): 2; tummanvihreät nauhat ovat rintapaneeleja ja ylin räystäsnauha.
+	643092538: {"col": Color(0.22, 0.3, 0.28), "kind": CONCRETE, "levels": 2, "flat": true, "shop": true, "awn": -1, "frame": 1},
 	643092539: {"col": Color(0.94, 0.94, 0.92), "kind": PLASTER, "levels": 2, "flat": true, "shop": true, "awn": -1},
 	243285134: {"col": Color(0.78, 0.76, 0.72), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1},
 	# Hotelli Kajaani (1970-l.), Onnelantie 1: Hotel_Kajaani_in_the_suburb_of_Onnela_in_Kajaani.jpg (2014): kaksikerroksinen,
@@ -269,9 +275,9 @@ const BUILDING_LOOKS := {
 	# Ikkunaparien välissä tummat pystypaneelit pyöreine ikkunoineen ja ruskea tasakattoinen sisäänkäyntikatos.
 	825128390: {"col": Color(0.88, 0.84, 0.74), "kind": PLASTER, "levels": 2, "shop": false, "awn": -1, "frame": 1,
 		"pyoreat": Color(0.3, 0.25, 0.2), "katos": {"katu": "", "w": 8.0, "d": 4.0, "pylvaat": 2, "col": Color(0.5, 0.33, 0.24), "y": 2.6}},
-	# Kajaanin keskuskoulu (1950), Väinämöisenkatu 28: Kajaanin_keskuskoulu.jpg (2020): kermanbeige 5-kerroksinen,
+	# Kajaanin keskuskoulu (1950), Väinämöisenkatu 28: Kajaanin_keskuskoulu.jpg (2020): kermanbeige 4-kerroksinen + sokkelin kellari-ikkunat (#124),
 	# terrakotanpunaiset puitteet.
-	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 5, "shop": false, "awn": -1, "frame": 1, "flat": false,
+	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 4, "shop": false, "awn": -1, "frame": 1, "flat": false,
 		"hip": true, "rise": 3.0, "roof": Color(0.5, 0.3, 0.24), "savupiippu": {"paikka": Vector2(-740.0, -684.0), "korkeus": 32.0}},
 	# Teppanan koulu (1954), Eliaksentie: School_of_Teppana_in_Kajaani.jpg (2014): okrankeltainen roiskerappaus, kolme
 	# kerrosta, valkoiset puitteet.
@@ -2226,7 +2232,8 @@ func _build_buildings() -> void:
 		if lk.has("korkeus"):  # räystään korkeus kuvasta: laser on puista, toisesta osasta tai myöhemmästä talosta
 			laser = false
 		var lv_f := (ez - gmean - 0.3) / 3.1
-		if laser and lk.has("levels") and absf(lv_f - float(lk.levels)) > 1.6:
+		# "otsa": kuvan kerrosten yllä korkea ikkunaton otsa (Valjuksen profiilipelti), joten laserkorkeus pidetään.
+		if laser and lk.has("levels") and absf(lv_f - float(lk.levels)) > 1.6 and not bool(lk.get("otsa", false)):
 			laser = false
 		if laser and not lk.has("levels"):
 			levels = clampi(int(round(lv_f)), 1, 12)
@@ -2250,9 +2257,14 @@ func _build_buildings() -> void:
 		if laser:
 			top = maxf(top_l, base + 2.2)
 			wall_h = top - base
-			storey = clampf((top - gmean - 0.4) / levels, 2.4, 6.0)
+			storey = clampf((top - gmean - 0.4) / levels, 2.4, 4.2 if bool(lk.get("otsa", false)) else 6.0)
 		# Kuvan mitat: "korkeus" räystään korkeus maasta, "sokkeli" korkea sokkeli alimpien ikkunoiden alla (m).
 		var sokkeli := float(lk.get("sokkeli", 0.0))
+		# "sokkeli_ikkunat": alin ikkunarivi on sokkelin sisällä (Satamakatu 2: kerros graniittisokkelissa); sokkelin
+		# korkeus jää "sokkeli"-arvoksi, mutta ikkunat ja kerrokset alkavat 0,3 m lattiasta.
+		var sok_top := sokkeli
+		if bool(lk.get("sokkeli_ikkunat", false)):
+			sokkeli = 0.3
 		if lk.has("korkeus"):
 			top = gmean + float(lk.korkeus)
 			wall_h = top - base
@@ -2340,7 +2352,7 @@ func _build_buildings() -> void:
 		_skip_edges = lk.get("umpiseina", [])
 		_shop_dirs = lk.get("naytto", [])
 		if not lk.is_empty():
-			_bld_info[id] = {"pts": pts, "base": base, "top": top, "y0": floor_y + sokkeli, "storey": storey,
+			_bld_info[id] = {"pts": pts, "base": base, "top": top, "y0": floor_y + sokkeli, "sok_y": floor_y + sok_top, "storey": storey,
 				"levels": mini(int(lk.get("win_levels", levels)), levels), "win": win, "gap": gap, "shop": shop, "door": door[0]}
 		_windows(pts, floor_y + sokkeli, mini(int(lk.get("win_levels", levels)), levels), storey, shop, door[0], win, int(lk.get("awn", absi(sid) % 4)),
 			float(lk.get("awn_y", 3.05)), gap)
@@ -7245,7 +7257,7 @@ func _build_details() -> void:
 				# Rinnetontilla seinän vierusmaa voi olla talon alimman kohdan (base) yläpuolella: sokkeli vähintään
 				# 0,6 m seinän vierustan ylimmästä kohdasta (Wanha Kerho: maa 1,7 m alimman kulman yläpuolella).
 				var g := minf(h(a.x, a.y), h(b.x, b.y)) - 0.3
-				var gt := maxf(y0 - 0.05, maxf(h(a.x, a.y), h(b.x, b.y)) + 0.6)
+				var gt := maxf(float(bi.get("sok_y", y0)) - 0.05, maxf(h(a.x, a.y), h(b.x, b.y)) + 0.6)
 				_seg_box(root, a + out * 0.07 - dir * 0.07, b + out * 0.07 + dir * 0.07, g, gt, 0.14, lk.sokkeli_col, false)
 			if lk.has("raystas"):
 				var rc: Color = lk.raystas
@@ -7856,7 +7868,8 @@ func _build_hynninen() -> void:
 		return
 	var bi: Dictionary = _bld_info[37901307]
 	var pts: PackedVector2Array = bi.pts
-	var corner := Vector2(-386.5, -793.3)
+	# Kulma Kauppakadun ja Kirkkokadun risteyksessä (kuvat 2014 ja 2017), sama kuin BUILDING_LOOKS-rivin "viisto".
+	var corner: Vector2 = (BUILDING_LOOKS[37901307].viisto as Dictionary).kulma
 	var cen := Vector2.ZERO
 	for q in pts:
 		cen += q
@@ -7867,6 +7880,7 @@ func _build_hynninen() -> void:
 	var face := atan2(-inward.y, -inward.x)  # kaaren keskisuunta ulospäin
 	var y0: float = bi.y0
 	var st: float = bi.storey
+	var nlev: int = int(BUILDING_LOOKS[37901307].levels)  # kuvat 2014 ja 2017: liikekerros, erkkeri ja kaksi parvekekerrosta
 	var white := Color(0.93, 0.93, 0.9)
 	var root := Node3D.new()
 	root.name = "Kauppakatu 17 kulma"
@@ -7883,8 +7897,8 @@ func _build_hynninen() -> void:
 		_seg_box(root, p0, p1, ey + 0.15, ey + st - 0.35, 0.08, Color(0.12, 0.15, 0.19), false)
 		_seg_box(root, p0, p1, ey - 0.05, ey + 0.15, 0.22, white, false)
 		_seg_box(root, p0, p1, ey + st - 0.35, ey + st, 0.22, white, false)
-		# Parvekkeet 3.–5. kerroksessa: laatta ja 1,1 m umpikaide.
-		for lv: int in [2, 3, 4]:
+		# Parvekkeet erkkerin yläpuolisissa kerroksissa (4-kerroksisessa talossa 3. ja 4.): laatta ja 1,1 m umpikaide.
+		for lv: int in range(2, nlev):
 			var by := y0 + st * lv
 			var rr := r + (0.0 if lv < 4 else -0.6)
 			var q0 := c + Vector2(cos(a0), sin(a0)) * rr
@@ -7893,7 +7907,7 @@ func _build_hynninen() -> void:
 		if k % 2 == 0:
 			B.mesh(root, B.boxm(Vector3(0.06, st - 0.5, 0.06)), Vector3(p0.x, ey + st / 2.0 - 0.1, p0.y), white)  # karmit
 	# Laatat (kiekot) erkkerin ja parvekkeiden alle ja katokseksi.
-	for lv: int in [1, 2, 3, 4, 5]:
+	for lv: int in range(1, nlev + 1):
 		var sy := y0 + st * lv - 0.12
 		var disc := B.mesh(root, B.cyl(r + 0.1 if lv < 5 else r - 0.4, r + 0.1 if lv < 5 else r - 0.4, 0.2, 24), Vector3(c.x, sy, c.y), white)
 		# Laatan alapinta jää varjoon ja näytti ruskealta: valkoinen rappaus heijastaa katua, joten heikko omavalo.
