@@ -14540,6 +14540,15 @@ func _maybe_screenshot() -> void:
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_as)
 			get_tree().quit()
 			return
+		"maalikuva":
+			# Heitinharjoituksen maalikuva (kranaatinheitin_game.gd _set_cam("maali")) ja tähystyksen korjausarvot:
+			# rajaus kaikissa kolmessa tulitehtävässä ja havaintolaatikko komennon aikana.
+			var mk: Node = load("res://tools/testit/maalikuva.gd").new()
+			mk.main = self
+			add_child(mk)
+			await mk.run(path)
+			get_tree().quit()
+			return
 		"ruotu":
 			# Heitinharjoituksen ruotu (kranaatinheitin_game.gd _start_ruotu, _start_loppuruotu): rivi tulitehtävien
 			# välissä, loppuruodun mitali (hyvä tulos) ja huuti (huono). Kuvat jokaisesta vaiheesta, läpimenot ja

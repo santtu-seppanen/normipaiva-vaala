@@ -1047,9 +1047,18 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     **suuntaus** (←→ putki, kunnes risti ja apukeppi ovat yhtä kaukana laatan keskustasta), E, sitten **pyöreä kupla**
     keskelle (↑↓ koro, ←→ sivukallistus; sivun kääntö heittää heitintä satunnaisesti sivulle), E = VALMIS.
 
+  - **Tähystys:** sarjan jälkeen ruudun vasempaan laitaan (tilanneruudun alle) jää laatikko, joka kertoo mihin sarjan
+    keskiosuma meni metreinä ja mikä korjaus siitä seuraa: "Sarja osui: 50 m vasemmalla, 60 m pitkä — Korjaus: oikealle
+    50 m, lyhennä 60 m". Laatikko pysyy koko komennon ajan, jotta johtaja ehtii laskea uudet ampuma-arvot; se katoaa
+    vasta kun uusi sarja lähtee tai maali vaihtuu. Alle 10 m:n poikkeama on "suunnassa" / "etäisyys oikein" eikä alle
+    15 m:stä korjata.
   - **Sarjan cutscene:** kun komennon mukainen määrä (1, 2 tai 3) on ammuttu, kamera siirtyy vihollisryhmään: osumat näkyvät
     yksi kerrallaan (räjähdys: välähdys ja valo, tulipallo, pehmeä savupatsas, pölyrengas, multaa, lastuja, kipinöitä ja metallisirpaleita, jotka osuessaan maahan kaataavat hahmoja, heittävät tynnyreitä ja repivät taulua; 8 m:n säteellä hahmot kaatuvat ja niistä irtoaa kypärä ja varusteita; tynnyrit lentelevät, pressutaulu repeää paloiksi ja saa reikiä), lopuksi tilasto (kaatuneet, lähin osuma, suuntauksen
-    tarkkuus ja osumien etäisyys käskyn mukaisesta pisteestä). E tai Esc ohittaa. Suuntaajan pisteet = 0,7 × suuntaus
+    tarkkuus ja osumien etäisyys käskyn mukaisesta pisteestä). E tai Esc ohittaa. Kuvakulma on viistosti ylhäältä
+    (n. 35° sivuun ampumalinjasta, n. 35° ylhäältä) ja **kameran paikka lasketaan** (`_fit_tiukka`): pienin etäisyys,
+    jolla kaikki ryhmän hahmot ja kaikki sarjan osumat mahtuvat kuvaan, ja katsepiste keskitetään. Siksi kuva on
+    lähellä, kun sarja osuu maaliin, ja kaukaa, kun sarja menee kymmeniä metrejä ohi — osumien pitää näkyä aina.
+    Testi `aja.sh scene maalikuva` tarkistaa rajauksen kaikille kolmelle maalille. Suuntaajan pisteet = 0,7 × suuntaus
     (virhe, kuplat, aika) + 30 × osumat käskyn pisteeseen; johtajan pisteet komentojen oikeellisuudesta (järjestys, väärät
     toistot korjaamatta), laukausmäärästä, ajasta ja kaatuneista.
   - **Ruotu tulitehtävien välissä:** kun tulitehtävä on ohi, ryhmä menee riviin heitinaseman taakse (hiekkasäkkirenkaan
