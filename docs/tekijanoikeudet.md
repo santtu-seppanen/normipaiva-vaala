@@ -34,7 +34,8 @@
   ruutu Q5223C3; Kapsin peilistä); ortodoksisen kirkon ja Raatihuoneen mitat myös laserkeilauksesta 2011 (CC BY 4.0,
   Kajaani pohjoinen 2011, ruutu Q5223C3). 90-luvun pohjat (talojaot, purettujen talojen paikat ja pudotetut uudet talot)
   tarkistettiin lisäksi MML:n laserkeilauksesta 2011 (CC BY 4.0, BLOM Kajaani pohjoinen 2011, ruutu Q5223C3; Kapsin
-  peilistä) ja Kajaanin kaupungin karttapalvelun ilmakuvista 1974, 1987 ja 2001 (WMS); niistä on repossa vain
+  peilistä) ja Kajaanin kaupungin karttapalvelun ilmakuvista 1974, 1987, 2001 ja 2021 (WMS; myös eteläinen laajennus
+  Lehtikankaalle 2026-12); niistä on repossa vain
   koodin kommenteissa kirjatut mitat, ei kuvia eikä pisteitä. Puut (`assets/kajaani/puut.bin`) vuoden 2020 laserkeilauksesta ja puulajit Luonnonvarakeskuksen monilähteisestä
   valtakunnan metsien inventoinnista (VMI 2023, CC BY 4.0; Funetin peilistä). Kattojen värit
   (`assets/kajaani/katot.json`) Maanmittauslaitoksen ortokuvasta (värikuva 0,5 m 2023, puretuille taloille 2015,
@@ -91,6 +92,9 @@
   jaeta). Kansiossa on `.gdignore`, joten kuva ei tule pelin mukaan.
 - Kajaanin talojen ulkonäön esikuvina (kuvia ei ole pelissä eikä repossa): KartaView-katukuvat 2017 (alexletov,
   **CC BY-SA 4.0**, kartaview.org) ja Kajaanin kaupungin WMS-ilmakuvat 1974–2021.
+- Mantan Grillin (Sudenpolku 15) kioskin esikuvina (kuvia ei ole pelissä eikä repossa): Sluurpy-sivuston kokoamat
+  Google- ja Tripadvisor-käyttäjien kuvat (2010-luku) ja Kalevan artikkelin kuva 23.4.2006; ruokalistan lähteinä Kaleva
+  2006, Suomi24 2009 ja 2016 sekä Sluurpy 2025 (vain annosnimet ja kuvaukset, ei tekstiä sellaisenaan).
 
 - **Hoikankankaan varuskunnan talojen korkeudet, kattomuodot ja puut:** Maanmittauslaitoksen laserkeilausaineisto 2020 (Swissphoto Kajaani, harvennettu, ruutu Q5214D4), CC BY 4.0, Kapsin peili `kartat.kapsi.fi/files/laser/`. Työkalut `tools/kartta/varuskunta_laser.py` ja `varuskunta_puut.py`.
 

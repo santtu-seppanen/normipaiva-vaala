@@ -103,12 +103,24 @@ class KajLaser(T.Laser):
         self.smooth = ndimage.gaussian_filter(self.filled, 0.8)
 
 
+def read_trees(path):
+    """ONP3 (tarkka.write_trees) -> x, y, z, pituus, laji."""
+    raw = open(path, "rb").read()
+    n, W, H, _, _, _, _, nfx, nfz, nnx, nnz = struct.unpack_from("<IIIffffIIII", raw, 4)
+    off = 48 + (nfx * nfz + nnx * nnz) * 5 * 2 * 4
+    t0 = np.frombuffer(raw, "<f4", H * W * 4, off).reshape(-1, 4)[:n].astype(np.float64)
+    t1 = np.frombuffer(raw, np.uint8, H * W * 4, off + H * W * 16).reshape(-1, 4)[:n]
+    return t0[:, 0], t0[:, 1], t0[:, 2], t0[:, 3], t1[:, 1].copy()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--lehdet", required=True)
     ap.add_argument("--laser", required=True)
     ap.add_argument("--cache", required=True)
     ap.add_argument("--sheets", nargs="+", default=["Q5214D", "Q5214F", "Q5223C", "Q5223E"])
+    ap.add_argument("--sailyta", default="", help="edellinen puut.bin: sen puut pidetään alueella z < --sailyta-z")
+    ap.add_argument("--sailyta-z", type=float, default=0.0, help="vanhan ruudukon etelärajan z (laajennus 2026-12: 660)")
     a = ap.parse_args()
     data = json.load(open(os.path.join(OUT, "kartta.json")))
     raw = open(os.path.join(OUT, "maasto.bin"), "rb").read()
@@ -232,6 +244,18 @@ def main():
     sp = np.minimum(sp, 4).astype(np.uint8)
     sp[th < 2.2] = T.BUSH
     y = grid(ground, x, z)
+    if a.sailyta:
+        # Laajennus (2026-12): ajo ei toista edellistä tulosta (puiden täydennys ja lajiarvonta riippuvat alueesta), joten
+        # tarkistetun alueen puut pidetään edellisestä tiedostosta ja uudet otetaan vain laajennuksesta (z >= raja).
+        ox, oy, oz, oh, osp = read_trees(a.sailyta)
+        keep_old = oz < a.sailyta_z
+        new = np.asarray(z) >= a.sailyta_z
+        print("säilytetty puita %d (z < %g), uusia %d" % (int(keep_old.sum()), a.sailyta_z, int(new.sum())))
+        x = np.r_[ox[keep_old], np.asarray(x)[new]]
+        y = np.r_[oy[keep_old], np.asarray(y)[new]]
+        z = np.r_[oz[keep_old], np.asarray(z)[new]]
+        th = np.r_[oh[keep_old], th[new]]
+        sp = np.r_[osp[keep_old], sp[new]].astype(np.uint8)
     T.write_trees(os.path.join(OUT, "puut.bin"), np.asarray(x, np.float64), np.asarray(y, np.float64),
                   np.asarray(z, np.float64), th.astype(np.float64), sp, rng)
     print("pihapuita ilman VMI:tä %d (koivuvaltainen jakauma)" % int(urban.sum()))

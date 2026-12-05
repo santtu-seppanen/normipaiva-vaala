@@ -169,13 +169,14 @@ kartta.json. Ajo (Python 3, numpy, pillow, tifffile, imagecodecs):
 
 1. OSM-ote ja vesialueiden relaatiot kokonaisina (kartan API palauttaa relaatiosta vain otteen sisäiset jäsenet;
    Kajaaninjoen uoma kuuluu Oulujärven relaatioon):
-   `https://api.openstreetmap.org/api/0.6/map?bbox=27.712,64.214,27.756,64.234`,
-   `.../api/0.6/relation/444013/full` ja `.../api/0.6/relation/18103441/full`.
+   `https://api.openstreetmap.org/api/0.6/map?bbox=27.712,64.214,27.756,64.234` (haettu 2026-11-28),
+   `.../api/0.6/relation/444013/full` ja `.../api/0.6/relation/18103441/full`; eteläkaistat (laajennus 2026-12-05,
+   `--osm-lisa`): `.../map?bbox=27.712,64.2115,27.756,64.2142` ja `.../map?bbox=27.712,64.2080,27.756,64.2122`.
 2. Korkeusmallilehdet Q5214D, Q5214F, Q5223C, Q5223E Kapsin peilistä (`.../etrs-tm35fin-n2000/Q5/Q52/<lehti>.tif`).
 3. Laserkeilauksen ruudut (talojen korkeudet, valinnainen): Kapsin peilistä
    `.../files/laser/automaattinen/2020/20200103_Swissphoto_Kajaani_kesa/Harvennettu/<ruutu>.laz`, ruudut Q5214D4,
    Q5214F2, Q5223C3 ja Q5223E1 (yhteensä noin 160 Mt; lukemiseen `pip install "laspy[lazrs]"`).
-4. `python3 tools/kartta/kajaani.py --lehdet <kansio> --osm kajaani.osm --osm-lisa rel_444013.osm rel_18103441.osm --laser <laz-kansio>`
+4. `python3 tools/kartta/kajaani.py --lehdet <kansio> --osm kajaani.osm --osm-lisa etela.osm etela2.osm rel_444013.osm rel_18103441.osm --laser <laz-kansio> --laser-vanha <2016-kansio> [--sailyta <edellinen leivos>]`
 5. Puretut 90-luvun talot (ennen vaihetta 4): `python3 tools/kartta/kajaani_puretut.py --osm kajaani.osm --laser-vanha
    <kansio>` purkuja edeltävästä laserista (Kajaani 2016: `.../laser/automaattinen/2016/20160009_MML_Kajaani_Finavia_kesa/1/
    Q5223C3.laz`) -> `puretut.json` (pohja suorakulmaisena monikulmiona, kaksi korkeustasoa omiksi osikseen); vaihe 4
@@ -197,6 +198,20 @@ kartta.json. Ajo (Python 3, numpy, pillow, tifffile, imagecodecs):
    värillisestä ortokuvasta (`.../orto/etrs-tm35fin/mara_v_25000_50/2023/Q52/02m/1/<lehti>.jp2`, lehdet Q5214D, Q5214F,
    Q5223C, Q5223E; puretuille taloille 2015) -> `katot.json`. Katon kallistussiirtymä ja kuvan utu korjataan (ks.
    työkalun alku). Pelissä vähäkylläinen sininen (taivaanvalo varjossa) muutetaan harmaaksi.
+
+Laajennus etelään (2026-12-05): `BBOX` etelä 64.214 -> 64.2084, eli ruudukko z −1556…1284 (ennen …660) ja x ennallaan
+(−1280…840), jotta Hoikankatu 35 (Titty Twister, OSM 825143728, z n. 740) ja Mantan Grilli (Sudenpolku 15, OSM 706967894,
+z n. 1135) ovat kävelyalueella ja Mantasta on n. 140 m ruudukon reunaan. Korkeusmallin lehdet (Q5214D, Q5214F), laserruudut
+2020 (Q5214D4, Q5214F2) ja ortokuvat 2023 kattoivat jo laajennuksen; vanhempaa laseria (2011, 2016) Kapsissa ei ole
+ruuduille Q5214D4 ja Q5214F2, joten 90-luvun tila tarkistettiin Kajaanin WMS-ilmakuvista ("Ilmakuva 1987",
+"Ilmakuva 2001 keskusta", "Ilmakuva2021"; EPSG:3067, 0,5 m/px, E 534540…536720, N 7120280…7121140): 37 uutta taloa,
+joiden kohdalla 2001 oli puita tai nurmea, ovat `DROP_BUILDINGS`-listalla (mm. uuden keskussairaalan osat ja
+pysäköintitalo, päiväkoti Hoikankatu 38, Hunajakujan ja Kaarnakadun uudet talot). Pienet piharakennukset (alle n. 30 m²)
+tarkistettiin vain kontaktiarkeilta. Vanhan alueen talot, maasto, puut ja kattovärit pidettiin edellisestä leivoksesta
+(`kajaani.py --sailyta <kansio>` kartta.json + maasto.bin, `kajaani_puut.py --sailyta <puut.bin> --sailyta-z 660`,
+`kajaani_katot.py --sailyta <katot.json>`), koska nykyiset skriptit eivät toista vanhaa leivosta tarkalleen (lehtisaumat,
+jaettujen talojen laserkorkeudet, puiden täydennys ja kattovärien tasapaino riippuvat alueesta). Uusi alue: 633 taloa,
+n. 42 000 puuta; kartassa 2 332 taloa ja 90 500 puuta.
 
 Tuotos: `maasto.bin` (4 m ruudukko: maanpinta, vedenpinta ja maankäyttö; vesiruuduissa pohja 1,2 m pinnan alla,
 vedenpinta mallin tasoitetusta pinnasta, joten Ämmäkosken ja Koivukosken portaat ovat oikein), `kartta.json` (tiet,
