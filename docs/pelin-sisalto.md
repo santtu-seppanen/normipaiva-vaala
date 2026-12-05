@@ -68,6 +68,31 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   Akku kestää 5 min ja latautuu alustalla, korkeusraja on 120 m ja lentoalue noin 600 m; heikolla akulla drooni palaa
   itse (H palaa, F laskeutuu). Kova törmäys rikkoo droonin päiväksi, ja järveen tipahtanut drooni on mennyttä.
 
+### Tervahauta (issue #109, idea 5)
+
+Mökin pihan lounaisreunassa (`mokki.gd TERVA_LOCAL`, haudan keskikohta paikallisesti −11 / 22) on tervahaudan paikka: tumma
+multapohja, pilkottujen kantojen pino, turvepino, lapio, maahan kaivettu tervatynnyri, kouru ja kyltti TERVAHAUTA. E (4,4 m
+sisällä) aloittaa FPS-minipelin `tervahauta_game.gd` (kodan minipelien pohja `kota_minigame.gd`, Santtu katsojana). Kerran
+päivässä; lopetus ennen sytytystä ei kuluta päivää.
+
+- **1. Kasaa:** kannot pinotaan kolmeen kerrokseen keskeltä ulospäin (4 + 7 + 11 = 22 kantoa, vain kuluvan kerroksen paikat
+  näkyvät): tähtää keltaiseen merkkiin ja paina tai pidä vasenta nappia. Latvat kallistuvat keskelle (yksi suuntavektori
+  määrää pituuden ja kallistuksen).
+- **2. Peitä:** havuista ja tuohesta nousee peite, ja siihen asetetaan 18 turvelaattaa kolmeen kehään. Kasan huipulle jää savuaukko.
+- **3. Sytytä:** soihtu kädessä pidä nappia pohjassa savuaukon kohdalla (1,6 s).
+- **4. Vahdi:** vahti on tiivistetty noin minuuttiin (kolme vuorokautta, kello ja yö näkyvät). Lämpömittarin pitää pysyä vihreällä
+  (0,38–0,68): silloin terva valuu täysillä kourua tynnyriin (40 l täysi), keltaisilla vajaasti. Savu kertoo lämmön (kylmä:
+  ohut sininen, sopiva: valkoinen, kuuma: musta), tuulenpuuskat kuumentavat. **Vasen nappi** = turve (jäähdyttää 0,13);
+  **oikea nappi** = ilmareikä (kuumentaa 0,13). Kuumana kasan pinnasta puskee liekki (tähtää siihen: jäähdytys tuplaantuu) ja
+  kylmänä yksi tyvillä olevista ilmarei'istä tukkeutuu (hohtaa: tähtää siihen, kuumennus tuplaantuu). Yli 0,96 lämpö 2,2 s =
+  **paloi** (tervaa puolet kertyneestä), alle 0,05 lämpö 3 s = **sammui** (kertynyt terva jää).
+- **Palkinto:** Santtu ostaa tervan 1,5 €/l. Valmis hauta ≥ 34 l: maine +3 ja päiväkirjan "Tervahauta" (sivutehtävä, kirjataan
+  `tervahauta`, `tervahauta_valmis`, `tervahauta_mestari`). Poltto vie 2,5 h kellosta ja väsyttää. Poltetun päivän paikalla on
+  painunut musta kasa, hiiltyneitä kantoja ja kantinen tynnyri (`PoltettuHauta`); seuraavana päivänä hauta on taas tyhjä.
+  Ennätys (litroina) ja kerran päivässä -merkintä talletetaan (`mokki/tervahauta`).
+- **Esikuva ja keksitty:** tervan poltto kuopassa (Turkansaari, Kainuun maaseutukeskuksen tervahanke 1997, iso hauta 2000).
+  Haudan paikka Neittävällä, vahtivuoro, mittarit ja Santun repliikit on keksitty; oikea poltto kestää päiväkausia.
+
 ### Kaisuan tila (Kaisuantie 38)
 
 Maatilan hommat Farming Simulatorin tapaan mökin vieressä, noin 230 m länteen (`kaisua.gd`, `maatila_paikka.gd`, `kaisua_*.gd`).
