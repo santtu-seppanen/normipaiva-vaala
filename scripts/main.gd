@@ -14469,6 +14469,16 @@ func _maybe_screenshot() -> void:
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_as)
 			get_tree().quit()
 			return
+		"ruotu":
+			# Heitinharjoituksen ruotu (kranaatinheitin_game.gd _start_ruotu, _start_loppuruotu): rivi tulitehtävien
+			# välissä, loppuruodun mitali (hyvä tulos) ja huuti (huono). Kuvat jokaisesta vaiheesta, läpimenot ja
+			# jalkojen korkeus maasta tarkistetaan (CLAUDE.md: hahmojen asennot).
+			var ruotu: Node = load("res://tools/testit/ruotu.gd").new()
+			ruotu.main = self
+			add_child(ruotu)
+			await ruotu.run(path)
+			get_tree().quit()
+			return
 		"kranaatinheitin":
 			# Kertausharjoitus (kranaatinheitin_game.gd, tools/testit/kranaatinheitin.gd): kaikki vaiheet, rikkeet, kuvat ja läpimenot.
 			var saved_krh := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
