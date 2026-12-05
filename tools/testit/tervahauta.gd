@@ -142,7 +142,7 @@ func _watch_bot(g: Node3D, seconds: float, snaps := false) -> void:
 				await _snap("vahti_hyva")
 			if g.watch_t > 14.0 and not snapped.has("yo"):
 				snapped["yo"] = true
-				g.watch_t = 31.0  # yö (klo ~ 22 + 8 = 31 tunnin kohdalla: 8 + 31/64*72 = 43 h -> klo 19)
+				g.watch_t = 36.0  # yö: kello 8 + 36/64*72 = 48,5 h eli klo 0:30
 				await _frames(10)
 
 
@@ -259,6 +259,7 @@ func run() -> void:
 	g.heat = 0.55
 	await _watch_bot(g, 14.0, true)
 	_ok(g.tar > 4.0, "sopivalla lämmöllä tervaa kertyy (%.1f s)" % g.tar)
+	await _frames(12)
 	await _snap("vahti_yo")
 	g.tar = g.WATCH_S * 0.9
 	g.watch_t = g.WATCH_S - 3.0
@@ -279,6 +280,8 @@ func run() -> void:
 	main.walker_out.global_position = mokki.to_global(Vector3(l.x + 0.4, yh + 0.3, l.z + 3.4))
 	await _frames(8)
 	_ok(main._hint.text.contains("Uusi hauta huomenna"), "toinen kerta samana päivänä: '%s'" % main._hint.text)
+	main.walker_out.rotation.y = mokki.global_rotation.y + PI  # kasa edessä (-Z)
+	await _frames(6)
 	await _snap("poltettu")
 	# 5) Paloi ja sammui (seuraavana päivänä), lopetus ennen sytytystä ei kuluta päivää.
 	main._terva_day = -1
