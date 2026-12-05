@@ -171,6 +171,8 @@ const KOMPOSTI_LOCAL := Vector3(-18.5, 0, 5.5)
 ## Päädyn nurmikko (paikallinen x/z) ja Santun vanha leikkuri sen kulmassa.
 const LAWN_RECT := Rect2(7.8, -3.5, 3.8, 9.0)
 const LAWN_MOWER_LOCAL := Vector3(8.4, 0, -3.0)
+## Tervahauta (tervahauta_game.gd): pihan lounaisreunassa metsän vieressä (pelaajan silmäpaikka 3,5 m etelään, vielä pihan sisällä, ettei metsän puu osu kameran eteen); pelaaja seisoo haudan +Z-puolella.
+const TERVA_LOCAL := Vector3(-11.0, 0, 22.0)
 const LADDER_LOCAL := Vector3(0.4, 0, -4.6)      # tikkaat takaseinän räystääseen (räystäs z = -3.75)
 const GUTTER_Z := -3.85                           # ränni takaräystään alla
 const GUTTER_UP := 2.78                           # rännin korkeus mökin lattiatason maasta
@@ -301,6 +303,8 @@ var _hose: Node3D
 var huussi_flies: CPUParticles3D
 var komposti_soil: MeshInstance3D
 var wasp_nest: Node3D
+var terva_props: Node3D  # tervahaudan paikan rekvisiitta (piilotetaan pelin ajaksi)
+var terva_jaannos: Node3D  # poltettu hauta ja tervatynnyri (näkyy poltetun päivän)
 var dock_body: Node3D
 var dock_patch: Node3D
 var ladder: Node3D
@@ -348,6 +352,7 @@ func ensure_built(defer_farm := false) -> void:
 	_build_trees()
 	_build_santtu()
 	_build_chore_spots()
+	_build_terva_site()
 	if shared == null:
 		_build_north_sites()
 	# Kaikki pihan rakennukset ja esineet maanpinnalle (maasto ja vesi ovat jo oikealla korkeudella).
@@ -2577,6 +2582,86 @@ func _build_santtu() -> void:
 	_name_label.no_depth_test = false
 
 
+# --- Tervahauta (tervahauta_game.gd) -----------------------------------------------------------------
+
+## Haudan paikka: tumma multapohja, vieressä pilkottujen kantojen pino, turvepino, lapio ja kaivettu tervatynnyri sekä
+## kyltti. Peli piilottaa terva_props:n ajaksi ja rakentaa saman paikan uudelleen omassa kehyksessään. Poltetun päivän
+## jälkeen terva_jaannos (musta, painunut kasa ja täysi tynnyri) on paikalla.
+func _build_terva_site() -> void:
+	var root := Node3D.new()
+	root.name = "TervahautaPaikka"
+	root.position = Vector3(TERVA_LOCAL.x, 0.0, TERVA_LOCAL.z)  # rakennuksen lopussa kaikki pihan esineet nostetaan maanpinnalle (h lisätään)
+	add_child(root)
+	var props := Node3D.new()
+	props.name = "Rekvisiitta"
+	root.add_child(props)
+	terva_props = props
+	var wood := Color(0.38, 0.27, 0.17)
+	B.mesh(props, B.cyl(1.75, 1.85, 0.05, 28), Vector3(0, 0.0, 0), Color(0.2, 0.15, 0.1))
+	B.mesh(props, B.cyl(1.35, 1.45, 0.02, 24), Vector3(0, 0.05, 0), Color(0.28, 0.22, 0.1))
+	for i in 9:  # kantopino: kolme pitkää riviä päällekkäin
+		var st := B.mesh(props, B.cyl(0.09, 0.094, 0.62, 10), Vector3(-2.0 + (i % 3) * 0.24, 0.1 + (i / 3) * 0.18, 0.4), wood)
+		st.rotation_degrees = Vector3(90, 0, 0)
+		B.mesh(props, B.cyl(0.088, 0.088, 0.012, 10), Vector3(-2.0 + (i % 3) * 0.24, 0.1 + (i / 3) * 0.18, 0.4 - 0.31), Color(0.82, 0.68, 0.46),
+			Vector3(90, 0, 0))
+	for i in 5:  # turvepino
+		B.mesh(props, B.boxm(Vector3(0.62, 0.07, 0.42)), Vector3(1.7, 0.06 + i * 0.1, 1.5), Color(0.3, 0.2, 0.12))
+		B.mesh(props, B.boxm(Vector3(0.63, 0.035, 0.43)), Vector3(1.7, 0.1 + i * 0.1, 1.5), Color(0.3, 0.42, 0.16))
+	var spade := Node3D.new()  # lapio nojaa turvepinoon
+	spade.position = Vector3(2.2, 0.0, 1.3)
+	spade.rotation_degrees = Vector3(0, 20, 14)
+	props.add_child(spade)
+	B.mesh(spade, B.cyl(0.018, 0.02, 1.1, 8), Vector3(0, 0.55, 0), Color(0.72, 0.58, 0.36))
+	B.mesh(spade, B.boxm(Vector3(0.2, 0.26, 0.012)), Vector3(0, 0.05, 0), Color(0.6, 0.62, 0.66))
+	# Kaivettu tervatynnyri ja kouru (kuten pelissä: kasan +X-puolella).
+	B.mesh(props, B.cyl(0.45, 0.5, 0.03, 16), Vector3(2.15, 0.02, -0.1), Color(0.15, 0.1, 0.07))
+	B.mesh(props, B.cyl(0.26, 0.26, 0.5, 14), Vector3(2.15, 0.0, -0.1), Color(0.5, 0.34, 0.18))
+	B.mesh(props, B.cyl(0.262, 0.262, 0.03, 14), Vector3(2.15, 0.16, -0.1), Color(0.18, 0.18, 0.2))
+	B.mesh(props, B.cyl(0.22, 0.22, 0.01, 14), Vector3(2.15, 0.255, -0.1), Color(0.04, 0.03, 0.02))
+	var sign_post := B.sign_pole(props, Vector3(-2.4, 0, 2.6), 1.3)
+	var plate := B.sign_plate(sign_post, "TERVAHAUTA", Color(0.22, 0.16, 0.1), Color(0.95, 0.85, 0.6), 0.16, 32, Color(0.5, 0.36, 0.2))
+	plate.position = Vector3(0, 1.1, 0.04)
+	# Poltettu hauta: painunut musta kasa, hiiltyneitä kantoja ja täysi tynnyri kannella.
+	var rest := Node3D.new()
+	rest.name = "PoltettuHauta"
+	rest.visible = false
+	root.add_child(rest)
+	terva_jaannos = rest
+	var ash := B.mesh(rest, B.sphere(1.0, 16), Vector3(0, 0.0, 0), Color(0.09, 0.08, 0.07))
+	ash.scale = Vector3(1.45, 0.34, 1.45)
+	B.mesh(rest, B.cyl(1.8, 1.9, 0.04, 26), Vector3(0, 0.0, 0), Color(0.07, 0.06, 0.05))
+	for k in 6:
+		var a := k * 1.05
+		var cs := B.mesh(rest, B.cyl(0.07, 0.075, 0.8, 8), Vector3(cos(a) * 1.0, 0.12, sin(a) * 1.0), Color(0.06, 0.05, 0.05))
+		cs.rotation_degrees = Vector3(80, k * 57.0, 20)
+	for k in 4:  # kasan turvelaatat painuneina
+		B.mesh(rest, B.boxm(Vector3(0.5, 0.07, 0.36)), Vector3(cos(k * 1.6 + 0.4) * 0.95, 0.18, sin(k * 1.6 + 0.4) * 0.95), Color(0.2, 0.18, 0.1),
+			Vector3(0, k * 40.0, 10))
+	B.mesh(rest, B.cyl(0.26, 0.26, 0.5, 14), Vector3(2.15, 0.0, -0.1), Color(0.5, 0.34, 0.18))
+	B.mesh(rest, B.cyl(0.262, 0.262, 0.03, 14), Vector3(2.15, 0.16, -0.1), Color(0.18, 0.18, 0.2))
+	B.mesh(rest, B.cyl(0.24, 0.24, 0.03, 14), Vector3(2.15, 0.265, -0.1), Color(0.3, 0.22, 0.14))
+	var smoke := CPUParticles3D.new()
+	smoke.position = Vector3(0, 0.5, 0)
+	smoke.amount = 10
+	smoke.lifetime = 4.0
+	smoke.direction = Vector3(0, 1, 0)
+	smoke.spread = 10.0
+	smoke.initial_velocity_min = 0.3
+	smoke.initial_velocity_max = 0.6
+	smoke.gravity = Vector3(0.05, 0.1, 0)
+	var puff := SphereMesh.new()
+	puff.radius = 0.2
+	puff.height = 0.4
+	var pm := B.unshaded(Color(0.7, 0.7, 0.7, 0.25))
+	puff.material = pm
+	smoke.mesh = puff
+	rest.add_child(smoke)
+	var body := StaticBody3D.new()  # kantopino ja tynnyri estävät kulun
+	body.position = Vector3(TERVA_LOCAL.x - 1.85, 0.4, TERVA_LOCAL.z + 0.4)
+	body.add_child(B.box_shape(Vector3(0.8, 0.8, 0.7)))
+	add_child(body)
+
+
 # --- Santun hommat: puupaikka, huussi, komposti, tikkaat, pumppu ja letku ---------------------
 
 ## Puupaikka (sahapukki ja pilkkomispölkky kuten kodalla, solmujen nimet samat: saw_game.gd ja chop_game.gd
@@ -3108,7 +3193,7 @@ func _nav_build() -> void:
 	for bx in boxes:
 		_nav_rect(Rect2(bx[0] - bx[1] / 2.0, bx[1]).grow(NAV_BODY))
 	# Pyöreät esteet: palju, nuotiopaikka, pölkky, pingiskanto, tikkataulun mänty, mopo, pumppu, terassin tolpat.
-	var circles := [[TUB_LOCAL, 1.25], [TUB_LOCAL + Vector3(0.2, 0, -3.8), 0.6], [PUU_CHOP_LOCAL, 0.4], [PINGIS_LOCAL, 0.32],
+	var circles := [[TUB_LOCAL, 1.25], [TUB_LOCAL + Vector3(0.2, 0, -3.8), 0.6], [PUU_CHOP_LOCAL, 0.4], [TERVA_LOCAL, 1.9], [PINGIS_LOCAL, 0.32],
 		[DART_TREE, 0.35], [MOPO_LOCAL, 0.8], [pump_local(), 0.35], [Vector3(2.1, 0, 18.2), 0.15], [Vector3(2.1, 0, 20.0), 0.15],
 		[KITCHEN_LOCAL + Vector3(-1.8, 0, 0.6), 0.1], [KITCHEN_LOCAL + Vector3(1.2, 0, 0.6), 0.1],
 		[KITCHEN_LOCAL + Vector3(-1.8, 0, 3.4), 0.1], [KITCHEN_LOCAL + Vector3(1.2, 0, 3.4), 0.1]]
