@@ -7,7 +7,9 @@ talon OSM-pohjat jaetaan (SPLITS) ja puretut palautetaan (puretut.json, kajaani_
 "Kajaani".
 
 Lähteet (ks. LUEMINUT.md):
-- OSM-ote https://api.openstreetmap.org/api/0.6/map?bbox=27.712,64.214,27.756,64.234 (--osm) sekä vesialueiden
+- OSM-ote https://api.openstreetmap.org/api/0.6/map?bbox=27.712,64.214,27.756,64.234 (--osm), eteläkaista
+  .../map?bbox=27.712,64.2115,27.756,64.2142 ja .../map?bbox=27.712,64.2080,27.756,64.2122 (--osm-lisa, 2026-12:
+  Lehtikangas, Hoikankatu 35 ja Mantan Grilli) sekä vesialueiden
   relaatiot kokonaisina (--osm-lisa): relation/444013/full (Oulujärvi, johon Kajaaninjoen uoma kuuluu) ja
   relation/18103441/full (Kaupunginlampi). Kartan API palauttaa relaatiosta vain otteen sisällä olevat jäsenet.
 - MML:n korkeusmalli 2 m, lehdet Q5214D, Q5214F, Q5223C, Q5223E (--lehdet).
@@ -39,7 +41,8 @@ OUT = os.path.join(ROOT, "assets", "kajaani")
 
 LAT0, LON0 = 64.2199934, 27.7385040  # Kajaanin rautatieasema (Nominatim, OSM 157295018)
 M_PER_DEG = 111320.0
-BBOX = (27.712, 64.214, 27.756, 64.234)  # länsi, etelä, itä, pohjoinen
+BBOX = (27.712, 64.2084, 27.756, 64.234)  # länsi, etelä, itä, pohjoinen (etelä 64.214 -> 64.2084 2026-12: Hoikankatu 35 ja
+# Mantan Grilli Sudenpolku 15, kummastakin n. 150 m ruudukon reunaan)
 CELL = 4.0
 WATER_DEPTH = 1.2
 
@@ -111,6 +114,45 @@ DROP_BUILDINGS = {
     1544521955: "nimetön: Kajaanin WMS-ilmakuvassa 2001 pohjan kohdalla metsää tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
     1544521956: "nimetön: Kajaanin WMS-ilmakuvassa 2001 pohjan kohdalla metsää tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
     1544521957: "nimetön: Kajaanin WMS-ilmakuvassa 2001 pohjan kohdalla metsää tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    # 2026-12 eteläkaista (Lehtikangas, BBOX etelä 64.2119): Kajaanin WMS 2001 keskusta ja 2021, silmämääräisesti
+    # (scratchpad laajennus/arkit): pohjan kohdalla 2001 puita tai nurmea, 2021 talo.
+    828196482: "Kuntokatu 13 (jäähallin laajennus): ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1512210593: "Kuntokatu 13: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1544521801: "nimetön (Sotkamontie): ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    398676298: "Sotkamontie 13 (uusi keskussairaala): ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    398676294: "Sotkamontie 13 (uusi keskussairaala): ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    398676297: "Sotkamontie 13 (uusi keskussairaala): ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    398676286: "Sotkamontie 13 pysäköintitalo (2001 pintaparkki): ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1311878662: "nimetön (Hoikankadun liittymä): ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1512210640: "Hakakatu 4: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    825143763: "Hoikankatu 38: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    825143764: "Hoikankatu 38, päiväkoti Pikkutassu: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    825143819: "Nurmikatu 35: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1544521838: "nimetön (Lehtikankaantie): ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1512211505: "Vartiokatu 19: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1512211509: "Vartiokatu 19: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1512211218: "Lehtikankaantie 26: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1512211422: "Mäntykatu 5: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1512211222: "Mäntykatu 6: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1512211359: "Laitakatu 17: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1512211150: "Torikatu 6: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1512211406: "Torikatu 8: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1512211399: "Kangaskatu 2: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1512211606: "Karankakatu 22: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    825963788: "Karankakatu 24: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1423064418: "Sivukatu 35: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    825963780: "Sivukatu 35: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    825963806: "Hunajakuja 11: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1512211599: "Hunajakuja 11: ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    825963847: "Hunajakuja 10 (2001 paikalla isompi purettu talo): ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1423064425: "Hunajakuja 10 (2001 paikalla isompi purettu talo): ilmakuva 2001 puita tai nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1473832795: "Kaarnakatu 19: ilmakuvissa 2001 ja 2021 puita (2021 jälkeen rakennettu)",
+    1473832794: "Kaarnakatu 19: ilmakuvissa 2001 ja 2021 puita (2021 jälkeen rakennettu)",
+    1473832793: "Kaarnakatu 4: ilmakuvissa 2001 ja 2021 puita (2021 jälkeen rakennettu)",
+    1320831553: "Kaarnakatu 5: ilmakuva 2001 nurmea, 2021 hiekkaa",
+    1544521644: "nimetön (Lehtikangas): ilmakuva 2001 nurmea, 2021 talo (2001 jälkeen rakennettu)",
+    1544521643: "nimetön (Lehtikangas): ilmakuvissa 2001 ja 2021 ei taloa",
+    1311878658: "Käpykatu 4: ilmakuva 2001 puita, 2021 talo (2001 jälkeen rakennettu)",
     827696810: "Raatikeskus (Kauppakatu 30), avattu 2021",
     953685013: "Raatikeskuksen parkkihalli, 2021",
     336869005: "Vesiliikuntakeskus Kaukavesi (Jokikatu 5), 2013",
@@ -677,6 +719,8 @@ def main():
     ap.add_argument("--sheets", nargs="+", default=["Q5214D", "Q5214F", "Q5223C", "Q5223E"])
     ap.add_argument("--laser", default="", help="kansio, jossa laserkeilauksen .laz-ruudut (talojen korkeudet)")
     ap.add_argument("--laser-vanha", default="", help="kansio, jossa purkuja edeltävän laserin ruudut (puretut talot)")
+    ap.add_argument("--sailyta", default="", help="kansio, jossa edellinen kartta.json ja maasto.bin: samat talot ja vanhan "
+                    "ruudukon maasto pidetään sellaisinaan (laajennus ei muuta jo tarkistettua aluetta)")
     a = ap.parse_args()
 
     d = Data()
@@ -822,6 +866,17 @@ def main():
         ground[mask] = plane[mask]
         print("linja-autoaseman piha: %d ruutua tasoon %.2f..%.2f m" % (int(mask.sum()), float(plane[mask].min()), float(plane[mask].max())))
 
+    # Laajennus (2026-12, --sailyta): vanhan ruudukon rivit edellisestä leivoksesta. Nykyinen koodi ei toista vanhaa
+    # leivosta tarkalleen (lehtisaumat luetaan nyt korkeusmallista, kajaani_saumat.py korjasi ne naapureista), joten
+    # tarkistettu alue pidetään ennallaan ja vain uudet rivit tulevat tästä ajosta.
+    if a.sailyta:
+        raw = open(os.path.join(a.sailyta, "maasto.bin"), "rb").read()
+        onx, onz, ox0, oz0, _ = struct.unpack("<IIfff", raw[4:24])
+        assert (onx, ox0, oz0) == (nx, x0, z0) and onz <= nz, "vanha ruudukko ei ole uuden alkuosa"
+        on = onx * onz
+        ground[:onz] = np.frombuffer(raw[24:24 + 4 * on], "<f4").reshape(onz, onx)
+        wl[:onz] = np.frombuffer(raw[24 + 4 * on:24 + 8 * on], "<f4").reshape(onz, onx)
+        print("säilytetty maasto: %d / %d riviä edellisestä leivoksesta" % (onz, nz))
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "maasto.bin"), "wb") as fh:
         fh.write(b"KAJ1")
@@ -934,6 +989,11 @@ def main():
             laser_heights(a.laser_vanha, old, (x0, z0, x1, z1), ground_at)
         buildings += restored
         print("puretut talot palautettu: %s" % ", ".join("%s %s" % (b["addr"], b.get("lroof", "")) for b in restored))
+    if a.sailyta:  # samat talot edellisestä leivoksesta (laserkorkeudet ja jaot ennallaan), uudet tästä ajosta
+        prev = {b["id"]: b for b in json.load(open(os.path.join(a.sailyta, "kartta.json"), encoding="utf-8"))["buildings"]}
+        n_keep = sum(1 for b in buildings if b["id"] in prev)
+        buildings = [prev.get(b["id"], b) for b in buildings]
+        print("säilytetty talot: %d, uudet %d" % (n_keep, len(buildings) - n_keep))
     # Puut ja nimetyt pisteet (nimiä ei näytetä peliin sellaisenaan: nykyiset liikkeet eivät ole 90-luvulta).
     trees, pois = [], []
     for nid, t in d.node_tag.items():
