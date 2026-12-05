@@ -280,8 +280,9 @@ func run() -> void:
 	main.walker_out.global_position = mokki.to_global(Vector3(l.x + 0.4, yh + 0.3, l.z + 3.4))
 	await _frames(8)
 	_ok(main._hint.text.contains("Uusi hauta huomenna"), "toinen kerta samana päivänä: '%s'" % main._hint.text)
-	main.walker_out.rotation.y = mokki.global_rotation.y + PI  # kasa edessä (-Z)
-	await _frames(6)
+	# Kuvaa varten pelaaja haudan pohjoispuolelle: oletussuunta (+Z) katsoo kohti hautaa.
+	main.walker_out.global_position = mokki.to_global(Vector3(l.x + 0.5, yh + 0.3, l.z - 4.5))
+	await _frames(12)
 	await _snap("poltettu")
 	# 5) Paloi ja sammui (seuraavana päivänä), lopetus ennen sytytystä ei kuluta päivää.
 	main._terva_day = -1
