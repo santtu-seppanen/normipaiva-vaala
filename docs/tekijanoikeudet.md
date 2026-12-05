@@ -57,6 +57,7 @@
 - Vaalan laservertailu (`tools/kartta/vaala_laservertailu/`): MML:n laserkeilaus 2022 (CC BY 4.0, Terratec Vaala kesä 2022,
   harvennettu, ruudut R4334E1, R4334E3, R4333F2, R4333F4) ja maastokartta 1996 (lehti 342310).
 - 90-luvun tilan tarkistus: MML:n vanhat painetut kartat (CC BY 4.0; maastokartta 1996 ja peruskartta 1980, lehti 342310,
+  peruskartta 2012, lehti r4334; puretut talot V-105 myös laserkeilaus 2011 R4334E3 ja ortokuva 2010 R4334E, CC BY 4.0;
   Paitulin aineisto Funetin peilistä, haku vanhatkartat.fi:n kautta); repossa vain niistä luetut mitat koodin kommenteissa.
 - Vaalan patsaat (`scripts/vaala_patsaat.gd`, `mokki.gd _build_rosvo`): paikat Wikidatasta (CC0; Laskumies Q136758712)
   ja OpenStreetMapista (ODbL; kääntöpöytä 474340797, raide 692940279, kunnanvirasto 225699563), ulkoasu mallinnettu

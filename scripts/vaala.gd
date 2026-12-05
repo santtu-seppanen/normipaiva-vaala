@@ -54,7 +54,20 @@ const VETURITALLI_ID := 692940281  # OSM:n "Vanha veturitalli": Veturitalli (elo
 ## (veturitalli, -101712, -100973) jäävät. Mm. halli 827476058 (1326 m²), kerrostalo 534430533 ja uusi omakotialue
 ## Vaalantien pohjoispuolella (-101687…-101722).
 const MYOHEMMAT_IDS := [827476058, -101787, 534430533, -101534, 827476057, -101691, -101689, -101722, -101789, -101668,
-	-101539, -101690, -101788, -101687, -101506, 827456095, -101576, 827456032, -101698, 827456077, -101519, -101518]
+	-101539, -101690, -101788, -101687, -101506, 827456095, -101576, 827456032, -101698, 827456077, -101519, -101518,
+	474357983]  # Vaalan Rengas ja Tarvike (Vaalantie 6): 1996 kartalla paikalla toinen talo (PURETUT), laserissa 2011 jo uusi
+## 90-luvun talot, jotka on sittemmin purettu (V-105): pohjat MML:n maastokartasta 1996 (lehti 342310, siirto +5/-8 m kuten
+## V-103; suorakaide kartan tumman täytön momenteista, reunaviivan verran pienennettynä). Laserissa 2011 ja 2022 paikalla
+## maata tai puustoa, ortokuvassa 2010 ei taloa. Kuvia ei löytynyt: tyyppi, kerrokset ja katto ovat arvioita
+## (docs/avoimet-viat.md V-105). Lisätään data.buildingsiin (_init), joten ne rakentuvat kuten muut talot.
+const PURETUT := [
+	# Vaalantie 6:n vanha talo (n. 20 × 16 m), Vaalan Rengas ja Tarvikkeen (OSM 474357983) länsipuolella ja osin alla.
+	{"id": -900101, "type": "commercial", "kind": "big", "levels": 1, "name": "", "h": 0.0,
+		"pts": [[7947.0, -5762.5], [7965.7, -5769.7], [7971.6, -5754.3], [7952.9, -5747.1]]},
+	# Pieni omakotitalo (n. 10 × 10 m) Käpytien mutkassa, nykyään metsää.
+	{"id": -900102, "type": "house", "kind": "house", "levels": 1, "name": "", "h": 0.0,
+		"pts": [[7989.4, -5954.0], [7996.1, -5946.1], [7988.8, -5939.8], [7982.1, -5947.7]]},
+]
 const HOTEL_ID := 225699572
 ## Pinnat ajettaessa: nopeuskerroin ja töyssyt.
 const SURF := {
@@ -139,6 +152,8 @@ func _init(p_alue := "") -> void:
 	yksi = data.get("yksi_kohteet", false)
 	if yksi:
 		_drop_ylaaste_paths()
+		for pb: Dictionary in PURETUT:
+			data.buildings.append(pb.duplicate(true))
 	if yksi and alue == "vaala":
 		# Ammattikoulun auto-osaston piha (#104, vaala_amis.gd): Teollisuustien pätkä ja sorakenttä pajan edessä.
 		VaalaAmis.lisaa_tie(data)
@@ -5830,6 +5845,14 @@ func _build_talot() -> void:
 		return
 	for poly: PackedVector2Array in Talot.build(self):
 		_bld_polys.append(poly)
+	# Puretut 90-luvun talot (PURETUT): paikalla kasvaa nyt laserin puustoa, puut pois talon ja pihan kohdalta.
+	var pur_ids := PURETUT.map(func(pb: Dictionary) -> int: return int(pb.id))
+	for bd in data.buildings:
+		if int(bd.id) in pur_ids:
+			var poly := PackedVector2Array()
+			for q in bd.pts:
+				poly.append(Vector2(q[0], q[1]))
+			clear_trees_poly(Geometry2D.offset_polygon(poly, 3.0)[0])
 
 
 func _build_raitti() -> void:
