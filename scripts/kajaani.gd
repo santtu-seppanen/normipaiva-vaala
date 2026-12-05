@@ -230,9 +230,10 @@ const BUILDING_LOOKS := {
 	643094605: {"col": Color(0.45, 0.31, 0.24), "kind": BRICK, "levels": 1, "flat": true, "shop": true, "awn": -1, "frame": 1},
 	37974577: {"col": Color(0.8, 0.8, 0.78), "kind": PLASTER, "levels": 5, "flat": true, "shop": false, "awn": -1, "frame": 0},
 	# Satamakatu 2 (1910-l., sairaala-alue): Satamakatu_2_Kajaani_20210421.jpg (2021): punatiilinen 3-kerroksinen talo
+	# (alin kerros graniittisokkelissa, tiilen kohdalla 2 riviä; käyttäjä, #124)
 	# korkealla vaaleanpunertavalla graniittisokkelilla, valkoiset puitteet, jyrkkä harmaa aumakatto, harjalla rivi piippuja.
 	643051581: {"col": Color(0.8, 0.45, 0.34), "kind": BRICK, "levels": 3, "flat": false, "hip": true, "korkeus": 12.0, "sokkeli": 1.9,
-		"rise": 6.0, "shop": false, "awn": -1, "frame": 0, "sokkeli_col": Color(0.72, 0.64, 0.6), "harjapiiput": 5},
+		"sokkeli_ikkunat": true, "rise": 6.0, "shop": false, "awn": -1, "frame": 0, "sokkeli_col": Color(0.72, 0.64, 0.6), "harjapiiput": 5},
 	# Satamakatu 2 C (1910-l.): Satamakatu_2_C_Kajaani_20210421.jpg (2021): valkoinen 2-kerroksinen, harmaa aumakatto.
 	# Takalappeelta nouseva korkea punatiilipiippu (kuvassa harjaa n. 3 m ylempänä).
 	643051579: {"col": Color(0.94, 0.93, 0.89), "kind": PLASTER, "levels": 2, "flat": false, "hip": true, "korkeus": 7.0, "rise": 4.0,
@@ -2259,6 +2260,11 @@ func _build_buildings() -> void:
 			storey = clampf((top - gmean - 0.4) / levels, 2.4, 4.2 if bool(lk.get("otsa", false)) else 6.0)
 		# Kuvan mitat: "korkeus" räystään korkeus maasta, "sokkeli" korkea sokkeli alimpien ikkunoiden alla (m).
 		var sokkeli := float(lk.get("sokkeli", 0.0))
+		# "sokkeli_ikkunat": alin ikkunarivi on sokkelin sisällä (Satamakatu 2: kerros graniittisokkelissa); sokkelin
+		# korkeus jää "sokkeli"-arvoksi, mutta ikkunat ja kerrokset alkavat 0,3 m lattiasta.
+		var sok_top := sokkeli
+		if bool(lk.get("sokkeli_ikkunat", false)):
+			sokkeli = 0.3
 		if lk.has("korkeus"):
 			top = gmean + float(lk.korkeus)
 			wall_h = top - base
@@ -2346,7 +2352,7 @@ func _build_buildings() -> void:
 		_skip_edges = lk.get("umpiseina", [])
 		_shop_dirs = lk.get("naytto", [])
 		if not lk.is_empty():
-			_bld_info[id] = {"pts": pts, "base": base, "top": top, "y0": floor_y + sokkeli, "storey": storey,
+			_bld_info[id] = {"pts": pts, "base": base, "top": top, "y0": floor_y + sokkeli, "sok_y": floor_y + sok_top, "storey": storey,
 				"levels": mini(int(lk.get("win_levels", levels)), levels), "win": win, "gap": gap, "shop": shop, "door": door[0]}
 		_windows(pts, floor_y + sokkeli, mini(int(lk.get("win_levels", levels)), levels), storey, shop, door[0], win, int(lk.get("awn", absi(sid) % 4)),
 			float(lk.get("awn_y", 3.05)), gap)
@@ -7251,7 +7257,7 @@ func _build_details() -> void:
 				# Rinnetontilla seinän vierusmaa voi olla talon alimman kohdan (base) yläpuolella: sokkeli vähintään
 				# 0,6 m seinän vierustan ylimmästä kohdasta (Wanha Kerho: maa 1,7 m alimman kulman yläpuolella).
 				var g := minf(h(a.x, a.y), h(b.x, b.y)) - 0.3
-				var gt := maxf(y0 - 0.05, maxf(h(a.x, a.y), h(b.x, b.y)) + 0.6)
+				var gt := maxf(float(bi.get("sok_y", y0)) - 0.05, maxf(h(a.x, a.y), h(b.x, b.y)) + 0.6)
 				_seg_box(root, a + out * 0.07 - dir * 0.07, b + out * 0.07 + dir * 0.07, g, gt, 0.14, lk.sokkeli_col, false)
 			if lk.has("raystas"):
 				var rc: Color = lk.raystas
