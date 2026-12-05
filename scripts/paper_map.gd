@@ -380,7 +380,7 @@ const LEGEND_POIS := {
 		["gasthaus", "Gasthaus (yö 10 €)"], ["apteekki", "Apteekki"], ["atm", "Pankkiautomaatti"], ["lava", "Oulujärven lava"],
 		["church", "Kirkko"], ["station", "Rautatieasema"], ["harbor", "Vaalan satama (muskelivene)"], ["link", "Toinen kartta (mopolla)"]],
 	"kajaani": [["station", "Rautatieasema"], ["bus", "Linja-autoasema"], ["church", "Kirkko"], ["townhall", "Raatihuone"],
-		["castle", "Linnan rauniot"], ["bar", "Kapteenin Kulma"], ["taxi", "Taksi Hoikankankaalle"], ["named", "Muistomerkki, julkinen talo"],
+		["castle", "Linnan rauniot"], ["bar", "Pitkä Taneli (pubi)"], ["taxi", "Taksi Hoikankankaalle"], ["named", "Muistomerkki, julkinen talo"],
 		["link", "Kainuun prikaati (suunta)"]],
 	"varuskunta": [["gate", "Portti ja vartiosto"], ["taxi", "Taksi Kajaaniin"], ["cafe", "Sotilaskoti"], ["food", "Hoikanhovi (ruokala)"],
 		["mortar", "Heitinpaikka"], ["named", "Kasarmi, halli"], ["link", "Kajaanin keskusta (suunta)"]],
@@ -758,7 +758,7 @@ func _osm_pois(vk: Node3D) -> void:
 					sc += Vector2(q[0], q[1])
 				_vpois.append(["Rautatieasema", sc / float(bd.pts.size()), "station", true])
 		for sp: Array in [["kirkko", "Kajaanin kirkko", "church"], ["raatihuone", "Raatihuone", "townhall"],
-				["linna", "Linnan rauniot", "castle"], ["kapteeni", "Kapteenin Kulma", "bar"], ["prikaati", "Taksi Hoikankankaalle", "taxi"]]:
+				["linna", "Linnan rauniot", "castle"], ["taneli", "Pitkä Taneli", "bar"], ["prikaati", "Taksi Hoikankankaalle", "taxi"]]:
 			if city.spots.has(sp[0]):
 				var q: Vector3 = city.spots[sp[0]][0]
 				_vpois.append([sp[1], Vector2(q.x, q.z), sp[2], true])
@@ -1669,7 +1669,7 @@ func _poi_icon_on(ci: CanvasItem, p: Vector2, kind: String) -> void:
 				ci.draw_rect(Rect2(p + Vector2(x + 1.5, -10), Vector2(2, 2)), stone)
 			ci.draw_rect(Rect2(p + Vector2(-2, 2), Vector2(4, 5)), PAPER)
 		"bar":
-			# Viinilasi tummanpunaisella pohjalla (Kapteenin Kulma).
+			# Viinilasi tummanpunaisella pohjalla (Pitkä Taneli).
 			ci.draw_circle(p, 8.0, Color(0.55, 0.05, 0.06))
 			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-4, -5), p + Vector2(4, -5), p + Vector2(0, 0)]), Color(1.0, 0.92, 0.6))
 			ci.draw_line(p + Vector2(0, 0), p + Vector2(0, 4), Color(1.0, 0.92, 0.6), 1.5)

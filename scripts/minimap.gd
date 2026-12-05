@@ -125,7 +125,7 @@ func _draw() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(size.x / 2.0 - 4, 14), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 
 
-## Kajaanin tutka: leivottu kartta pelaajan ympäriltä, pohjoinen ylös; asema ja Kapteenin Kulma merkkeinä.
+## Kajaanin tutka: leivottu kartta pelaajan ympäriltä, pohjoinen ylös; asema (J) ja Pitkä Taneli (T) merkkeinä.
 func _draw_city() -> void:
 	var tex: Texture2D = city.map_texture()
 	var gr: Rect2 = city.grid_rect()
@@ -136,8 +136,8 @@ func _draw_city() -> void:
 	var to_px := func(q: Vector3) -> Vector2: return (Vector2(q.x, q.z) - Vector2(lp.x, lp.z)) * k + _center
 	if city.platform_board != Vector3.ZERO:
 		_marker(to_px.call(city.platform_board), Color(0.3, 0.6, 1.0), "J")
-	if city.spots.has("kapteeni"):
-		_marker(to_px.call(city.spots.kapteeni[0]), Color(1.0, 0.8, 0.2), "K")
+	if city.spots.has("taneli"):
+		_marker(to_px.call(city.spots.taneli[0]), Color(1.0, 0.8, 0.2), "T")
 	var fwd3 := -player.global_transform.basis.z
 	var f := Vector2(fwd3.x, fwd3.z).normalized()
 	var r := f.orthogonal()

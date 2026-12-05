@@ -190,7 +190,7 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   Hedelmäpelissä on kolme rullaa, voitto, tuplaus pieni/suuri. Lauantaisin pajatsolla pelaa kaksi Kajaanin jätkää, jotka
   haastavat riitaa (Street Fighter -tappelu pihalla). Jukeboksissa (50 snt/biisi) on iskelmiä (78-levyt), Saapasjalkojen
   biisejä ja ysäreitä; väärä biisi suututtaa jätkät tai hedelmäpelin miehen. Hotellissa voi yöpyä.
-- **Karaoke (Frets on Fire -näppäily):** Siitarin ja Kapteenin Kellarin karaokessa kappale valitaan ennen laulua (W/S ja E);
+- **Karaoke (Frets on Fire -näppäily):** Siitarin ja Pitkän Tanelin takasalin karaokessa kappale valitaan ennen laulua (W/S ja E);
   nuotit tulevat A S K L -näppäimillä tai nuolilla.
 - **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki matkakeskuksen eteläpäädyssä torin laidalla: olut ja
   hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Siitaria vastapäätä on Gasthaus (yöpyminen 10 €, aamukahvi kuuluu
@@ -382,7 +382,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     Kauppakadulla): aula (viininpunainen matto, vastaanottotiski, avainteline, nahkasohva) ja huone 214 (parisänky,
     yöpöydät, putkitelevisio, ikkuna) yhdessä näkymässä. Vastaanotolla huone yöksi 30 € (avain), sängystä päivä vaihtuu ja
     aamu alkaa **Kajaanista** hotellin ovelta (aamiainen kuuluu hintaan; vastaanotto on aina auki). Jos päivä loppuu
-    Kajaanissa (sammuminen kadulla, linja-autoasemalla tai Kapteenin Kulmassa), yöportieeri vie Valjukseen ja yö kirjataan
+    Kajaanissa (sammuminen kadulla, linja-autoasemalla tai Pitkässä Tanelissa), yöportieeri vie Valjukseen ja yö kirjataan
     laskuun (rahat eivät mene alle nollan; aamulla pelin pohjakassa 20 €), kello 10. Vaalan tila (mopo asemalla, juna) jää
     ennalleen, joten paluu junalla tai bussilla Vaalaan toimii aamulla kuten ennenkin. Valittu hotelli: Valjus on
     keskustassa ja sen 1989 kuva ja kyltti ovat jo pelissä; Hotelli Kajanus (Koskikatu 3, 1986) ja Hotelli Kajaani
@@ -473,9 +473,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     (aseman oven vieressä tai laiturilla porukan takana). Baretin voi nostaa E:llä ja antaa takaisin: maine +1
     kerran. Lauantaina klo 11–20 kaksi lomalaista seisoo Mantan Grillin jonossa. Päiväkirjaan tulee sivutehtävä
     "Lomamiehet". Testi `--scene=lomamiehet`.
-  - **Paperitehtaan nimenvaihto** (#53, `raahe_interior.gd set_upm`, `main.gd _raahe_yhtio`): Kajaani Oy liitettiin
+  - **Paperitehtaan nimenvaihto** (#53, `taneli_interior.gd set_upm`, `main.gd _taneli_yhtio`): Kajaani Oy liitettiin
     1989 Yhtyneisiin Paperitehtaisiin, ja YP ja Kymmene yhdistyivät UPM-Kymmeneksi 1.5.1996. Pelissä ei ole vuotta,
-    joten nimi vaihtuu pelin toisella viikolla (päivästä 8 alkaen). Kapteenin Kulmassa paperitehtaan porukan pöydän
+    joten nimi vaihtuu pelin toisella viikolla (päivästä 8 alkaen). Pitkässä Tanelissa paperitehtaan porukan pöydän
     yllä on yhtiön viiri: ensin KAJAANI OY (sininen), sitten UPM-KYMMENE (vihreä). Porukan puheet seuraavat nimeä
     (fuusiohuhut ja irtisanomispelot), ja ensimmäisellä käynnillä vaihdon jälkeen Tero kertoo siitä. Testi `--scene=upm`.
   - **Nurmikadun bändikämppä** (#52, `bandikamppa_interior.gd`, minipeli `rumpu_game.gd`): kaupungin sivistystoimen
@@ -599,7 +599,28 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     julkisivu, lasiseinä, karhunpääkyltti ja terassi kiveyksellä, valkoiset naapuritalot. Käyttäjän mukaan pubi oli
     Linnankadun puolella ja terassi oli jo 90-luvulla. Pelissä (`kajaani.gd _build_pitka_taneli`) korttelin
     kaksikerroksisen liiketalon 232773030 Linnankadun seinällä (viisikerroksinen 232773152 ei ulotu kadulle): lasiseinä, tumma profiilipelti, musta markiisi, nimikyltti, karhunkyltti, Sandels-kiekot ja
-    puulattiaterassi kaiteineen, pöytineen ja tuoleineen. Leveys (enintään 12 m) ja paikka seinän keskellä ovat arvio (V-74).
+    puulattiaterassi kaiteineen, pöytineen ja tuoleineen. Leveys (enintään 12 m) ja paikka seinän keskellä ovat arvio (V-74). Etukaiteessa on aukko oven kohdalla.
+  - **Pitkä Taneli sisältä** (pelin Kajaanin baari, `taneli_interior.gd`, tila `in_taneli`): oven E vie sisään
+    (`main.gd _kajaani_baari`, ulos takaisin Linnankadulle); Vaalan taksitolpalta pääsee samaan paikkaan taksilla.
+    Auki klo 11–2 (arvio: Ylen mukaan aamuisin vakiokahvittelijat lukivat lehtiä, anniskelu 90-luvulla klo 2 asti;
+    tarkkoja aukioloaikoja ei löytynyt). Sisustus Ylen kuvista tammikuun 2015 remontista (yle.fi/a/3-7029829: pubi oli
+    "vuosikymmenet liki alkuperäisessä kuosissaan", valaistus vuodelta 1968), koska 90-luvun sisäkuvia ei löytynyt:
+    ruskeaksi petsattu sahapintainen pystylauta, järeät neliskanttiset puupylväät, kulunut harmaanruskea lankkulattia,
+    pienet lyijypuitteiset vinoruutuikkunat seinillä, seinäpenkin tummat selkänojalistat, liitutaulu pylväässä ja isot
+    ikkunat Linnankadulle. Lasikaapissa seisoo Pitkä Taneli itse: Daniel Cajanuksen (1704–1749) luonnollisen kokoinen
+    näköisnukke (Yle 2015: siirrettiin silloin Valjukseen, joten 90-luvulla se oli Tanelissa); E kaapilla kertoo kuka.
+    Takaseinällä kultainen antiikvakyltti "Pitkä Taneli · jo vuodesta 1968" (Yle 2019 ikkunateksti, yle.fi/a/3-10969646),
+    karhunpää (karhuaihe ulkokyltistä, arvio) ja juliste "Elävää musiikkia & karaoke" (paikka oli Ylen mukaan
+    livemusiikin ja karaoken tyyssija). Tiskiltä tuoppi, lonkero, kossu tai kaffet, ikkunapöydässä Kapteeni (Tanelin
+    vakioasiakas avajaisista 1968 asti, entinen Kajaani Oy:n hinaajan kapteeni Oulujärveltä; Ylen jutun kanta-asiakas,
+    joka söi avajaisissa nakkeja Simo Salmisen kanssa, on hänen esikuvansa), paperitehtaan porukka (Tero haastaa
+    kädenvääntöön, häviäjä tarjoaa kierroksen; yhtiön viiri, ks. "Paperitehtaan nimenvaihto"), illan pubivisa (kolme
+    kysymystä Kajaanista ja Kainuusta, kaikki oikein: visajuoma talon piikkiin) ja takasalissa karaoke "Joen valot".
+    Sammuminen Tanelissa vie Valjukseen kuten kadulla. Puhe on kainuulaista. Arviot: pohjapiirros, tiskin paikka,
+    takasali (oliko karaoke samassa salissa, ei selvinnyt), karhunpää, valaisinten muoto ja värit tarkemmin (V-163).
+    Kapteenin Kulma (Kirkkokadun ja Kauppakadun kulma) poistettiin 2026-12-05: sitä ei ollut oikeasti, ja sen sisältö
+    siirtyi tänne; kulmatalo on tavallinen talo. Tallennusten tunnisteet `raahe` (ensikerrat, tehtävä) ja Hanhikiven
+    `kapteeni` säilyvät ennallaan.
   - **Baarit ja kauppa 1999** (`kajaani.gd KAJ_PAIKAT`, `main.gd KAJ_TISKIT`): baarin ovella E vie sisään
     (`kajaani_baari_interior.gd`, tila `in_kbaari`, taskut `KBAARI_POS`), ja tiskillä E avaa valikon. K-marketissa E
     avaa kassan valikon ovelta. Aukioloajat, hinnat, sisustus ja kylttien asu ovat arvioita (kuvia sisältä ei löytynyt).
@@ -642,17 +663,17 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     Tiihosen asemat), YouTube "Kajaanin linja-autoasema 2018" (ilmakuva), Foursquare ja Fonecta (osoite Sammonkatu 14).
 - **Esittelyvideo:** `--scene=kajaani_esittely` Movie Makerilla (`--fixed-fps 30 --write-movie <kansio>/kajaani.avi`):
   pelkkä kamera-ajo ilman selitystekstejä: junamatka, asema, kaupunki ilmasta, joki, Kauppakatu, tori, patsaat, kirkko,
-  legendaariset paikat, kävely ja kartta sekä Kapteenin Kulma. Kuva jokaisen kamera-ajon puolivälistä (`kuva_NN.png`),
+  legendaariset paikat, kävely ja kartta sekä Pitkä Taneli. Kuva jokaisen kamera-ajon puolivälistä (`kuva_NN.png`),
   ilmakuvissa ei usvaa, legendakamerat siirretään irti seinistä.
 - **Mopokierros (video):** `GODOT_AIKARAJA=3600 tools/testit/aja.sh --video scene kajaani_mopovideo`
   (`tools/testit/kajaani_mopovideo.gd`, n. 6 min): Paapelin mopo ajaa autopilotilla asemalta katuverkkoa ja pysähtyy
   panostettujen paikkojen kohdalle (linja-autoasema, molemmat kirkot, tori, teatteri, patsaat, Koivukoski, Seurahuone ja
-  leipomo, Kapteenin Kulma, Kauppakatu 17, Raatihuone, Pitkä Taneli, linna ja Ämmäkoski, kirjasto, Karolineburg). Pysähdyksessä
+  leipomo, Kauppakatu 17, Raatihuone, Pitkä Taneli, linna ja Ämmäkoski, kirjasto, Karolineburg). Pysähdyksessä
   kamera kiertää paikan, osalla väleistä ohiajokamera kadun varressa; alakulmassa vain paikan nimi. Pitkillä väleillä mopo
   siirretään leikkauksen aikana lähemmäs (ajoa enintään 130 m), autopilotti väistää esteitä säteillä, eikä osuma kaada
   kuskia. `--mv=tarkista`: katuvalot ajoradalla (vika) ja piippukattojen kuvat katon tasalta; `--mv=paikat`: paikkaluettelo.
-- **Kohteet (E):** Kapteenin Kulma ja Kellari (Kirkkokadun ja Kauppakadun kulma; kävellen sisään ja ulos kadulle,
-  sama baari kuin taksireissulla, auki klo 14–2), Kajaanin linnan rauniot (laserkeilauksen
+- **Kohteet (E):** Pitkä Taneli (Linnankadun puolen ovi terassin aukossa; kävellen sisään ja ulos kadulle,
+  sama pubi kuin taksireissulla, auki klo 11–2, ks. "Pitkä Taneli sisältä"), Kajaanin linnan rauniot (laserkeilauksen
   2011 ja 2016 ja Commons-kuvien 1985–2021 mukaan: kaksi pyöreää tykkitornia, itätorni 11 m ja 7 m, länsitorni 12 m
   ja 5,5 m, rikkonainen yläreuna, oviaukot vaalein kivipalkein, ampuma- ja ikkuna-aukot; 3–6 m paksut muurit, sisällä
   poikkimuurit kellarihuoneiksi ja holvikaaret, turve muurien päällä; harmaa ja punertava sekaladottu graniitti
@@ -750,8 +771,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Tarkistamatta:** aseman väritys 1990-luvulla (1978 ja 1983 kaksivärinen, 2006 alkaen kerma ja harmaansininen;
   mallissa 1978, 80–90-luvun kuvaa ei löytynyt) ja aseman länsipään matalan lisäosan rakennusvuosi, Prisman
   rakennusvuosi, linja-autoaseman 90-luvun asu (malli on vuoden 2018 kuvasta), Kauppakatu 30:n liiketalon julkisivu
-  (vain laserin pohja ja korkeus sekä sävy), Kapteenin Kulman talo
-  (Kirkkokatu 32 ei ole OSM:ssä; valittu kulmatalo). Talojen värit ovat arvioita (paitsi lähteistä tutkitut talot).
+  (vain laserin pohja ja korkeus sekä sävy). Talojen värit ovat arvioita (paitsi lähteistä tutkitut talot).
 - **Kajaanin lyseo (1925):** OSM:n koulukorttelin pohja (1058190719) jaetaan leivonnassa (`SPLITS`): vanha lyseo on
   koillissiipi -191 aumakatolla ja tummalla peltikatolla (ilmakuvat 1974 ja 1987, Commons-kuva 2025), muut siivet
   tasakattoisia laajennuksia.
@@ -841,7 +861,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   punapuitteinen lasiporrashuone ja koillispäädyssä punakehyksinen lasilaajennus. Nauhaikkunat punaisin puittein.
   Keskuskoulu sai ilmakuvien mukaiset ruskeat aumakatot.
 - **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
-  J = asema, K = Kapteenin Kulma). Katuvalot ja kadunnimikyltit.
+  J = asema, T = Pitkä Taneli). Katuvalot ja kadunnimikyltit.
 - **Ihmiset ja liikenne:** 70 kävelijää jalkakäytävillä ja poluilla (keskustassa tiheämmin, osa pareittain, joukossa
   lapsia, 90-luvun vaatteet), torin kauppiaat ja asiakkaat sekä 22 liikkuvaa autoa ja pakettiautoa katuverkossa
   (`traffic_car.gd setup_graph`: OSM-autokatujen pisteet solmuina, risteyksissä satunnainen suunta, oikea kaista,
@@ -891,7 +911,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     malliin", 2002, kertomus: kierros Lönnrotinkadulta Kauppakadulle ja Pohjolankadun kautta takaisin, ilta päättyy
     jonoon S-marketin parkkiin ja autot lähtevät klo 23 jälkeen). Kauppakatu 30:n liiketalo oli myöhemmin S-market,
     joten kokoontuminen on sen parkissa (Raatihuoneentori). Kertomuksen kierros vaatii toisen kääntymisen Kauppakadulta
-    Pohjolankadulle: pelissä Kirkkokatu Kapteenin Kulman kulmasta (Linnankatu ei OSM:ssä yhdy autokatuna Kauppakatuun
+    Pohjolankadulle: pelissä Kirkkokatu Kauppakadun kulmasta (Linnankatu ei OSM:ssä yhdy autokatuna Kauppakatuun
     Raatihuoneentorin kohdalla). Parkki on Kauppakadulla 100 m kierroksen kulmasta lounaaseen; kyyti alkaa ja päättyy
     pimennyksellä parkin kohdalla. Kaupan 90-luvun nimeä ei tiedetä, joten kylttiä ei
     ole. Kymppikassin hinta on suhteutettu K-Marketin kutoseen. Nimet, repliikit ja tekstinauhat ovat keksittyjä. Muita
@@ -1007,7 +1027,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 
 ## Retket (taksilla Vaalan matkakeskukselta)
 
-- **Taksi Kajaanin baariin:** Vaalan matkakeskuksen taksitolpalla (Zabukin parkin päässä) odottaa taksi (jalan E) Kapteenin Kulmaan ja Kellariin (Kirkkokatu 32, Kajaani). Ylhäällä Kulmassa merihenkinen pubi (ruori, tervaveneiden aikataulu, kuva Brahesta) ja kesäterassi: tiskiltä tuoppi, kossu tai kaffet, ikkunapöydässä vanha kapteeni muistelee, ja paperitehtaan porukka: Tero haastaa kädenvääntöön (häviäjä tarjoaa kierroksen). Illan pubivisassa kolme kysymystä Kajaanista ja Kainuusta (kaikki oikein: visajuoma talon piikkiin). Portaat alas Kellariin: karaoke "Joen valot". Puhe on kainuulaista. Ulko-ovelta taksi vie takaisin lähtöpaikkaan.
+- **Taksi Kajaanin baariin:** Vaalan matkakeskuksen taksitolpalla (Zabukin parkin päässä) odottaa taksi (jalan E) Kajaanin Pitkään Taneliin (ks. "Pitkä Taneli sisältä" Kajaani-osiossa). Ulko-ovelta taksi vie kotiin, ja päivä vaihtuu.
 - **Retkien hinta:** jokaiselle kohteelle otetaan halvempi hinta rekisterin luvusta (`retket.gd LISTA`) tai matkan pituudesta lasketusta; kesto kulkee hinnan mukana, ja taksivalikko ja matkaopas näyttävät saman luvun (esim. kalalampi 6 €).
 - **Retket (retkirunko):** taksikuski vie Kajaanin baarin lisäksi muihinkin kohteisiin (taksivalikko generoidaan rekisteristä
   `scripts/retket.gd`: nimi, lähtöpaikka, matkan kesto, meno-paluu-hinta ja kohtaus). Kohde on oma taskukohtaus (`retki_*.gd`), jossa
@@ -1031,7 +1051,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Legenda: Hanhikiven rajakivi (#250 P4, tarkistettava):** Pyhäjoen Hanhikivi, Koskipuisto ja Hourunkosken kosket ovat
   oikeita paikkoja; rajakiviteoria ("kivi oli ennen rajamerkki ja joku siirsi sen") on epävarma ja esitetään vain huhuna
   ("sanotaan", "kuulemma"), kukaan ei tiedä kuka. Ketju: taksikuski kertoo (valinta "Mikä se Hanhikivi oikein on?") ->
-  vihje 1: Kapteenin Kulman kapteeni Kajaanissa -> vihje 2: Koskipuiston opaskyltti Pyhäjoella (retki taksilla 20 €, 35 min,
+  vihje 1: Kajaanin Pitkän Tanelin vakioasiakas Kapteeni -> vihje 2: Koskipuiston opaskyltti Pyhäjoella (retki taksilla 20 €, 35 min,
   `retki_hanhikivi.gd`: puisto, kosket, kivi ja laatta, kalastaja, penkki) -> kiveä tutkimalla, kun molemmat vihjeet on kuultu,
   loppu "Hanhikiven rajakivi" (maine +3, ei rahaa, kerran). Näkyy päiväkirjassa. Tila `hanhikivi_legenda.gd`. Testi `--scene=hanhikivi`.
 - **Legenda: Manamansalon muistokirkko (#250 P7, tarkistettava):** Oulujärven suurin saari Vaalassa; sen sanotaan olleen metsästäjien hautausmaasaari ja
@@ -1151,12 +1171,12 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
 
 - **Tarina** etenee luvuittain: 1. Paapelin isäntä (Santun hommat ja savusaunan korjaus), 2. Mopolla Vaalaan (Siitari,
   Oulujärven lava, kiihdytys). Seuraavaan vaiheeseen vihjataan puheissa (Santtu, Siitarin baarimikko, aidan takana porukka).
-- **Sivutehtävät:** pontikka, ilmakuvat, Teron kädenveto Kapteenin Kulmassa, Santun viisi tähteä, viina- ja rahakätköt,
+- **Sivutehtävät:** pontikka, ilmakuvat, Teron kädenveto Pitkässä Tanelissa, Santun viisi tähteä, viina- ja rahakätköt,
   eräjorma (kalaa ja riistaa savustimeen), tikkamestari, pihapingismestari, pummilla lavalle, rasvanappi, rakaleiman kopio,
   nyrkit puhuu (tappelut), kolmiomittaus Vaalassa, korkit ja kultainen MM-korkki. Retkien legendat (Hanhikivi,
   Manamansalo, kuvakirkon piilokuvat, Kuhmon karhukuva,
   Hiidenportti, Pyhäkosken tarinat, Kajaanin linna ja Raatteen Portti, Kalajoen rantafutis) tulevat tiedoksi perillä.
-  Lisäksi Teeriniemen kalalampi, Kapteenin Kulman pubivisa, ponkkarin uimakisa, Valentin Vaalan elokuvapäivät, hanttihommat
+  Lisäksi Teeriniemen kalalampi, Pitkän Tanelin pubivisa, ponkkarin uimakisa, Valentin Vaalan elokuvapäivät, hanttihommat
   ja Kylän tekemisiä (lintu, rönttöset, hedelmäpeli, pajatso, muskelivene, juhannuskokko).
 - **Päiväkirja (O)** ei paljasta mitään etukäteen: luku näkyy, kun siihen päästään, vaihe, kun siitä on kuultu, ja
   sivutehtävä, kun siitä on kerrottu. Uusista vihjeistä tulee ilmoitus "Päiväkirjaan tuli uutta". Tehtävän alla "→ näytä

@@ -430,7 +430,6 @@ var _bridges: Array = []  # [a: Vector3, b: Vector3, puolileveys] siltojen kanne
 var _bld_polys: Array[PackedVector2Array] = []
 var _bld_ids: Array[int] = []  # OSM-tunnisteet _bld_polys-järjestyksessä
 var _bld_info := {}  # tunniste -> {pts, base, top, y0, storey, levels, win, gap, shop} (yksityiskohdat, _build_details)
-var _kapteeni_bi := -1
 var _walls: SurfaceTool
 var _roofs: SurfaceTool
 var _wall_faces := PackedVector3Array()
@@ -2423,7 +2422,7 @@ func _sign_on(door: Array, base: float, top: float, spec: Array) -> void:
 
 ## Seinäkyltti markiisin yläpuolelle: markiisi nousee seinällä noin 0,27 m keskikohtaansa ylemmäs ja kallistuu kadulle,
 ## joten samalla seinällä sen kohdalla oleva kyltti, jonka alareuna on markiisin yläreunan alapuolella, jäi osin sen taakse
-## (Seurahuone, Rosis Club ja Kapteenin Kulma; --scene=kajaani_mopovideo --mv=kyltit). Ei räystään yli.
+## (Seurahuone ja Rosis Club; --scene=kajaani_mopovideo --mv=kyltit). Ei räystään yli.
 func _lift_over_awnings(plate: Node3D, out: Vector2, top: float) -> void:
 	var hh := float(plate.get_meta("height"))
 	var ww := float(plate.get_meta("width"))
@@ -2913,7 +2912,6 @@ func _build_landmarks() -> void:
 	_build_amma_voimala()
 	_build_canal()
 	_build_statues()
-	_build_kapteeni()
 	_build_prikaati_taksi()
 	_build_legends()
 	_build_kaj_paikat()
@@ -7066,8 +7064,9 @@ var legend_places: Array = []  # [nimi ja kuvaus, paikka (paikallinen, maan taso
 ## Wikipedia, Commons-kuvat 1989, RKY ja kulttuuriympäristöselvitys 2017; ks. docs/pelin-sisalto.md). Ei tarinoita eikä
 ## E-kohteita. Julkisivut ja kyltit: BUILDING_LOOKS ja FACADE_SIGNS; tämä lista antaa esittelyvideolle paikat.
 ## Puretut Pekka Heikkisen leipomo (Välikatu 7) ja Kauppakatu 30 (Domino kellarissa) palautettu
-## (tools/kartta/kajaani_puretut.py). Hupari: _build_hupari, vanha linja-autoasema: _build_bus_station. Pois (paikka tai
-## 90-luvun toiminta epävarma): Pitkä Taneli (paikka Kauppakatu 21 selvitetty, seinä ei; docs, V-74), Monttu/Harlekiini, Black Horse, Brahen
+## (tools/kartta/kajaani_puretut.py). Hupari: _build_hupari, vanha linja-autoasema: _build_bus_station, Pitkä Taneli:
+## _build_pitka_taneli (pelin baari). Pois (paikka tai
+## 90-luvun toiminta epävarma): Monttu/Harlekiini, Black Horse, Brahen
 ## tupa, Puubaari, Kruunun Grilli, Mantan Grillin pääpiste (90-luvun paikka; linja-autoaseman piste: _grill_room),
 ## Hesburger (avausvuosi), Sokos (90-luvun paikka).
 const LEGENDS := [
@@ -7100,7 +7099,7 @@ func _legend_building(lg: Dictionary) -> int:
 	var bi := -1
 	var bd := INF
 	for i in _bld_polys.size():
-		if absf(_poly_area(_bld_polys[i])) < 120.0 or i == _kapteeni_bi or SIGNS.has(_bld_ids[i]):
+		if absf(_poly_area(_bld_polys[i])) < 120.0 or SIGNS.has(_bld_ids[i]):
 			continue
 		for q: Vector2 in _bld_polys[i]:
 			if q.distance_to(target) < bd:
@@ -7742,8 +7741,11 @@ func _build_pitka_taneli() -> void:
 	_seg_box(root, f + al * (w / 2.0) - out * 0.3, f + al * (w / 2.0), gy, ptop, 0.1, dark, false)
 	# Lasiseinä karmeineen: lasin takana lämmin valaistu sali (kuvassa ruskea sisus), ovi tummempana.
 	_seg_box(root, f - al * (w / 2.0), f + al * (w / 2.0), gy + 0.3, gy + 3.0, 0.06, Color(0.42, 0.3, 0.2), false)
-	var door_q := f + al * (w * 0.5 / 6.0) + out * 0.03
+	var door_q := f + al * (w * 0.5 / 6.0) + out * 0.03  # sama kohta kuin etukaiteen aukko (gap)
 	B.mesh(root, B.boxm(Vector3(1.0, 2.2, 0.04)), Vector3(door_q.x, gy + 1.4, door_q.y), Color(0.2, 0.17, 0.14), Vector3(0, yaw, 0))
+	# Pelin Kajaanin baari (taneli_interior.gd): E oven edessä terassin aukossa vie sisälle (main.gd _kajaani_baari).
+	var at := door_q + out * 1.3
+	spots["taneli"] = [Vector3(at.x, h(at.x, at.y), at.y), "[E] Pitkä Taneli: pubi, karaoke ja visa", 2.0]
 	for k in 7:
 		var q := f - al * (w / 2.0) + al * (w * k / 6.0) + out * 0.04
 		B.mesh(root, B.boxm(Vector3(0.1, 2.8, 0.1)), Vector3(q.x, gy + 1.65, q.y), dark, Vector3(0, yaw, 0))
@@ -7787,24 +7789,32 @@ func _build_pitka_taneli() -> void:
 	_seg_box(root, tc - al * (w / 2.0), tc + al * (w / 2.0), gy, gy + 0.18, 3.6, Color(0.42, 0.33, 0.24))
 	var rail := Color(0.2, 0.21, 0.22)
 	var rp := [f + out * 3.8 - al * (w / 2.0), f + out * 3.8 + al * (w / 2.0)]
-	_seg_box(root, rp[0], rp[1], gy + 1.0, gy + 1.05, 0.05, rail, false)
 	_seg_box(root, f + out * 0.2 - al * (w / 2.0), rp[0], gy + 1.0, gy + 1.05, 0.05, rail, false)
 	_seg_box(root, f + out * 0.2 + al * (w / 2.0), rp[1], gy + 1.0, gy + 1.05, 0.05, rail, false)
-	for k in int(w / 0.25) + 1:
-		var q: Vector2 = (rp[0] as Vector2) + al * (k * 0.25)
-		B.mesh(root, B.boxm(Vector3(0.025, 0.85, 0.025)), Vector3(q.x, gy + 0.6, q.y), rail)
+	# Etukaiteessa 1,2 m aukko oven kohdalla (pelaaja kulkee terassin läpi ovelle; aukon paikka arvio).
+	var gap := w * 0.5 / 6.0
 	var body := StaticBody3D.new()
 	root.add_child(body)
-	var cs := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = Vector3(0.1, 1.1, w)
-	cs.shape = bs
-	var rc: Vector2 = ((rp[0] as Vector2) + (rp[1] as Vector2)) / 2.0
-	cs.position = Vector3(rc.x, gy + 0.55, rc.y)
-	cs.rotation.y = atan2(out.x, out.y) + PI / 2.0
-	body.add_child(cs)
+	for part: Vector2 in [Vector2(-w / 2.0, gap - 0.6), Vector2(gap + 0.6, w / 2.0)]:
+		var a0: Vector2 = f + out * 3.8 + al * part.x
+		var a1: Vector2 = f + out * 3.8 + al * part.y
+		_seg_box(root, a0, a1, gy + 1.0, gy + 1.05, 0.05, rail, false)
+		for k in int((part.y - part.x) / 0.25) + 1:
+			var q: Vector2 = a0 + al * (k * 0.25)
+			B.mesh(root, B.boxm(Vector3(0.025, 0.85, 0.025)), Vector3(q.x, gy + 0.6, q.y), rail)
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(0.1, 1.1, part.y - part.x)
+		cs.shape = bs
+		var rc: Vector2 = (a0 + a1) / 2.0
+		cs.position = Vector3(rc.x, gy + 0.55, rc.y)
+		cs.rotation.y = atan2(out.x, out.y) + PI / 2.0
+		body.add_child(cs)
 	for k in 4:
-		var q := f + out * 2.2 + al * (-w / 2.0 + 1.3 + k * (w - 2.6) / 3.0)
+		var ta := -w / 2.0 + 1.3 + k * (w - 2.6) / 3.0
+		if absf(ta - gap) < 1.3:
+			continue  # kulkuväylä ovelle
+		var q := f + out * 2.2 + al * ta
 		B.mesh(root, B.cyl(0.4, 0.4, 0.04, 14), Vector3(q.x, gy + 0.92, q.y), Color(0.3, 0.3, 0.3))
 		B.mesh(root, B.cyl(0.04, 0.04, 0.72, 6), Vector3(q.x, gy + 0.54, q.y), Color(0.25, 0.25, 0.25))
 		for side: float in [-0.65, 0.65]:
@@ -8846,57 +8856,6 @@ func _glass_box(parent: Node3D, size: Vector3, pos: Vector3, col: Color) -> Mesh
 	return mi
 
 
-## Kapteenin Kulma (Kirkkokatu 32; OSM:ssä ei osoitetta): pelin baari (raahe_interior.gd) Kirkkokadun ja Kauppakadun
-## kulman talossa. Ovi kadulle ja kyltti; E -> main.gd vie sisälle.
-func _build_kapteeni() -> void:
-	var a_pts: Array = []
-	for r: Dictionary in data.roads:
-		if r.name == "Kirkkokatu" or r.name == "Kauppakatu":
-			a_pts.append([r.name, _pts(r.pts)])
-	var corner := Vector2.INF
-	var best := INF
-	for ra: Array in a_pts:
-		if ra[0] != "Kirkkokatu":
-			continue
-		for rb: Array in a_pts:
-			if rb[0] != "Kauppakatu":
-				continue
-			for p: Vector2 in ra[1]:
-				for q: Vector2 in rb[1]:
-					var d := p.distance_to(q)
-					if d < best:
-						best = d
-						corner = (p + q) / 2.0
-	if corner == Vector2.INF:
-		return
-	var bi := -1
-	var bd := INF
-	for i in _bld_polys.size():
-		var poly: PackedVector2Array = _bld_polys[i]
-		var c := Vector2.ZERO
-		for q in poly:
-			c += q
-		c /= poly.size()
-		var d := c.distance_to(corner)
-		if d < bd and absf(_poly_area(poly)) > 150.0:
-			bd = d
-			bi = i
-	if bi < 0:
-		return
-	_kapteeni_bi = bi
-	var poly2: PackedVector2Array = _bld_polys[bi]
-	var base := _base_of(poly2)
-	var door := _door_for(poly2, base + 0.25, false)
-	var m: Vector2 = door[0]
-	var out: Vector2 = door[1]
-	var plate := B.sign_plate(self, "KAPTEENIN KULMA", Color(0.08, 0.15, 0.32), Color(0.98, 0.85, 0.35), 0.5, 80)
-	plate.position = Vector3(m.x, base + 3.4, m.y) + Vector3(out.x, 0, out.y) * 0.15
-	plate.rotation.y = atan2(out.x, out.y)
-	_lift_over_awnings(plate, out, base + 30.0)  # rinteessä näyteikkunat ja markiisit ovat lattiatasolla, ei alimmalla nurkalla
-	var at := m + out * 1.6
-	spots["kapteeni"] = [Vector3(at.x, h(at.x, at.y), at.y), "[E] Kapteenin Kulma: baari ja Kellari", 2.5]
-
-
 ## Taksitolppa aseman kadun puolella: E -> taksi Hoikankankaan varuskuntaan (main.gd _varuskunta_taksi,
 ## retki_varuskunta.gd). Tolppa ajoradan reunassa 14 m aseman ovesta sivuun, kyltti TAKSI ja Hoikankangas-lisäkilpi.
 func _build_prikaati_taksi() -> void:
@@ -9244,7 +9203,7 @@ func _build_furniture() -> void:
 ## OSM 41674483) Kauppakatu 30:n liiketalon (1971, myöhemmin S-market) eteen. Muistitieto (suomi24 "Komiahom Teboil",
 ## "Ajanviettoa Kajaanin malliin"): Kauppakatua ajettiin edestakaisin, kierros Lönnrotinkadulta Kauppakadulle ja
 ## Pohjolankadun kautta takaisin, ja ilta päättyi jonoon S-marketin parkkiin. Kauppakadulta Pohjolankadulle käännytään
-## Kirkkokatua (Kapteenin Kulman kulma): Linnankatu ei OSM:ssä yhdy autokatuna Kauppakatuun Raatihuoneentorin kohdalla. Paikallinen kehys: pilluralli_spot = autorivin keskikohta parkissa,
+## Kirkkokatua: Linnankatu ei OSM:ssä yhdy autokatuna Kauppakatuun Raatihuoneentorin kohdalla. Paikallinen kehys: pilluralli_spot = autorivin keskikohta parkissa,
 ## pilluralli_out = suunta liiketalosta parkkiin (autojen keula), pilluralli_kauppa = liiketalon ovi parkin puolella.
 const PILLURALLI_PARKKI := 41674483
 const PILLURALLI_TALO := -30

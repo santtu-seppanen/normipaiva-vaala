@@ -57,7 +57,7 @@ func _ready() -> void:
 	_cam.look_at_from_position(to_global(Vector3(1.55, 1.4, 0.75)), to_global(Vector3(0, TABLE_Y + 0.25, -0.05)), Vector3.UP)
 	_cam.current = true
 	_build_hud()
-	_title.text = "RAAHEN BAARI"
+	_title.text = "PITKÄ TANELI"
 	_info.text = "Paperitehtaan Tero haastaa kädenvääntöön. Häviäjä tarjoaa kierroksen.\n" \
 		+ "Vuorottele %s ja %s tasaiseen tahtiin. Räpellys ei auta.\n\n%s Tartu Teron kättä" % [
 			Settings.action_key("left"), Settings.action_key("right"), Settings.cap("interact")]

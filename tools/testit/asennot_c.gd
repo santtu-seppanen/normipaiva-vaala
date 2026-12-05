@@ -1,5 +1,5 @@
 extends Node
-## Asentojen tarkistus, osa C (sisätilat): Kapteenin Kulma, Siitari ja asema; kuvat jokaisesta istujasta.
+## Asentojen tarkistus, osa C (sisätilat): Pitkä Taneli, Siitari ja asema; kuvat jokaisesta istujasta.
 ## "$(tools/testit/godot.sh)" --path . --resolution 1280x720 -- --shot=x.png --nohud --scene=asennot --asento=c
 
 const Asento := preload("res://tools/testit/asento.gd")
@@ -48,8 +48,8 @@ func run() -> void:
 	_cam.fov = 40.0
 	main.add_child(_cam)
 	_cam.current = true
-	main._ensure_raahe()
-	await _node(main.raahe_int, "raahe")
+	main._ensure_taneli()
+	await _node(main.taneli_int, "taneli")
 	main.siitari_int.ensure_built()
 	await _node(main.siitari_int, "siitari")
 	main.asema_int.ensure_built()

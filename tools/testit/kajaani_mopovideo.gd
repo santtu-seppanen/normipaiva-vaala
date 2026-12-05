@@ -404,12 +404,8 @@ func run() -> void:
 		"extra": [func() -> void:
 			_caption("Koivukosken pato")
 			await _orbit(Vector2(-105.0, -705.0), 75.0, 38.0, 0.0, atan2(-783.8 + 705.0, -216.6 + 105.0), deg_to_rad(70.0), 7.0)]})
-	# 7. Kauppakatu länteen: Pekka Heikkisen leipomo ja Seurahuone, Kapteenin Kulma.
+	# 7. Kauppakatu länteen: Pekka Heikkisen leipomo ja Seurahuone.
 	await _visit("Seurahuone ja Pekka Heikkisen leipomo", Vector2(-300.0, -690.0), {"r": 34.0, "h": 9.0, "look": 6.0, "sweep": 70.0, "secs": 7.0})
-	var kd: Vector3 = k.spots.kapteeni[0]
-	var kpc := Vector2(kd.x, kd.z)
-	var kb := _bld_center(kpc)
-	await _visit("Kapteenin Kulma", kpc, {"r": 17.0, "h": 3.5, "look": 3.5, "sweep": 60.0, "secs": 6.0, "az_rad": atan2(kpc.y - kb.y, kpc.x - kb.x), "ohi": true})
 	await _visit("Kauppakatu 17", Vector2(-386.5, -793.3), {"r": 22.0, "h": 6.0, "look": 7.0, "sweep": 60.0, "secs": 5.0})
 	# 8. Raatihuoneentori: Raatihuone ja Domino, Pitkä Taneli.
 	await _visit("Raatihuone ja Domino", Vector2(-504.6, -778.5), {"r": 40.0, "h": 11.0, "look": 6.0, "sweep": 80.0, "secs": 8.0, "leg": 45.0})
@@ -749,7 +745,7 @@ func _kyltit() -> void:
 	# Korjatut (2026-12-01): markiisin takana ja lyhyen seinän ohi ilmassa.
 	for pl: Node3D in pls:
 		var tt := _plate_text(pl)
-		if tt in ["SEURAHUONE", "ROSIS CLUB", "KAPTEENIN KULMA", "DOMINO", "PEKKA HEIKKINEN & KUMPP."]:
+		if tt in ["SEURAHUONE", "ROSIS CLUB", "DOMINO", "PEKKA HEIKKINEN & KUMPP."]:
 			var f2: Vector3 = pl.global_transform.basis.z.normalized()
 			cam.global_position = pl.global_position + f2 * 10.0 + pl.global_transform.basis.x * 3.0 - Vector3(0, 2.0, 0)
 			cam.look_at(pl.global_position - Vector3(0, 0.8, 0), Vector3.UP)
