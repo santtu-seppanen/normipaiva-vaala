@@ -15763,6 +15763,11 @@ func _maybe_screenshot() -> void:
 				["_kiertotie3c", tv2.to_global(Vector3(7953.0, tv2.h(7953.0, -6395.0) + 1.6, -6395.0)), tv2.to_global(Vector3(7946.5, tv2.h(7946.5, -6386.0) + 1.3, -6386.0))],
 				["_kiertotie", tv2.to_global(Vector3(7950.0, tv2.h(7950.0, -6436.0) + 2.0, -6436.0)), tv2.to_global(Vector3(7968.0, tv2.h(7968.0, -6370.0) + 1.5, -6370.0))],
 				["_veturitalli", tv2.to_global(Vector3(8080.0, tv2.h(8080.0, -5830.0) + 1.7, -5830.0)), tv2.to_global(Vector3(8076.0, tv2.h(8076.0, -5804.0) + 3.5, -5804.0))],
+				# Puretut 90-luvun talot (vaala.gd PURETUT, V-105): Vaalantie 6:n vanha talo ja Käpytien omakotitalo.
+				["_vaalantie6", tv2.to_global(Vector3(7932.0, tv2.h(7932.0, -5792.0) + 1.7, -5792.0)), tv2.to_global(Vector3(7959.0, tv2.h(7959.0, -5758.0) + 3.0, -5758.0))],
+				["_vaalantie6_ylhaalta", tv2.to_global(Vector3(7952.0, tv2.h(7952.0, -5800.0) + 45.0, -5800.0)), tv2.to_global(Vector3(7965.0, tv2.h(7965.0, -5760.0), -5760.0))],
+				["_kapytie", tv2.to_global(Vector3(7972.0, tv2.h(7972.0, -5968.0) + 1.7, -5968.0)), tv2.to_global(Vector3(7989.0, tv2.h(7989.0, -5947.0) + 2.5, -5947.0))],
+				["_kapytie_ylhaalta", tv2.to_global(Vector3(7985.0, tv2.h(7985.0, -5985.0) + 40.0, -5985.0)), tv2.to_global(Vector3(7989.0, tv2.h(7989.0, -5947.0), -5947.0))],
 				["_urheilutalo", tv2.to_global(Vector3(uc.x + uf.x * 40.0 + uf.y * 18.0, tv2.h(uc.x + uf.x * 40.0, uc.y + uf.y * 40.0) + 1.7, uc.y + uf.y * 40.0 - uf.x * 18.0)), tv2.to_global(Vector3(uc.x, tv2.h(uc.x, uc.y) + 5.0, uc.y))],
 			]
 			print("TALOT kirkon ovi %s, terveyskeskus %s, urheilutalo %s" % [tv2.kirkko_door, tv2.terveys_door, uc])

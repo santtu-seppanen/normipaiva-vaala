@@ -255,6 +255,11 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   (keltainen pystylauta, haalistunut punainen aumakatto, kolme kolmiokattolyhtyä kummallakin lappeella, tiilipiiput,
   laiturikatos vain keskiosan kohdalla). Veturitalli: loiva peltikatto valkoisella otsapellillä, tiilipilasterit,
   isot ruutuikkunat. Testi `--scene=vaalan_talot`.
+- **Puretut 90-luvun talot (`vaala.gd PURETUT`, V-105):** maastokartan 1996 talot, joiden paikalla laserissa 2011 ei ole
+  taloa: Vaalantie 6:n vanha matala liiketalo (n. 20 × 16 m; uudempi Vaalan Rengas ja Tarvike pudotettu) ja pieni
+  omakotitalo Käpytien mutkassa. Tyyppi ja korkeus ovat arvioita (ei kuvia). Matkakeskuksen itäpuolen punainen
+  viivoitus 1996 kartalla on toria ja pysäköintialuetta (2012 kartalla sama alue), ei rakennus.
+  Kuvat `--scene=vaalan_talot` (`_vaalantie6`, `_kapytie`, `_ylhaalta`-versiot).
 - **Kunnantalo, kirkko ja koulu:** kunnantalo on Vaalantien ja Ratatien välissä Siitarin kaakkoispuolella, ja kirkko
   Järvikyläntien varrella (valkoinen seurakuntakeskus, kirkkosali ja kellotapuli). Vaalantie alittaa radan keskustan
   länsipuolella (alikulku).
