@@ -71,9 +71,9 @@ const BUILDING_LOOKS := {
 	# Kauppakatu 26:n Kauppakadun siipi (kuvat Suutari ja Wuori 1989, laser 2011–2020 13 m): valkoinen 4-kerroksinen
 	# nauhaikkunatalo, tasakatto, katutasossa Instrumentarium. Keltainen Suutari-talo oli sen ja Wuoren välissä (-26).
 	37901712: {"col": Color(0.95, 0.95, 0.9), "kind": CONCRETE, "levels": 4, "flat": true, "shop": true, "awn": -1},
-	# Anttila, Kauppakatu 5 (Heps 1978 -> Anttila -2016; kuvat 2008 ja 2014): 2 kerrosta, harmaa metallikasetti,
+	# Anttila, Kauppakatu 5 (Heps 1978 -> Anttila -2016; kuvat 2008 ja 2014): 1 korkea myymäläkerros (käyttäjä, #124), harmaa metallikasetti,
 	# katutasossa lasinauha.
-	232553552: {"col": Color(0.82, 0.84, 0.86), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1, "liput": 3},
+	232553552: {"col": Color(0.82, 0.84, 0.86), "kind": CONCRETE, "levels": 1, "flat": true, "shop": true, "awn": -1, "liput": 3},
 	# K-market, Kauppakatu 10 (ilmakuvat 1987 ja 2001: matala, laaja myymälä parkkeineen): kuten Anttila, näyteikkunat
 	# katutasossa ja umpinainen yläosa. Väri ja julkisivu ovat arvauksia (kuvaa 90-luvulta ei löytynyt).
 	571430607: {"col": Color(0.88, 0.87, 0.83), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1},
@@ -106,12 +106,12 @@ const BUILDING_LOOKS := {
 	# osa (Pekka Pietarin tori), vihreä Millatuulia-markiisi.
 	-26: {"col": Color(0.86, 0.72, 0.42), "kind": PLASTER, "levels": 2, "flat": true, "shop": true, "awn": 1, "awn_y": 2.85},
 	-126: {"col": Color(0.9, 0.86, 0.78), "kind": PLASTER, "levels": 2, "flat": true, "shop": true, "awn": 2, "awn_y": 2.85},
-	# Texman, Kauppakadun ja Koivukoskenkadun kulma (kuvat Wuoren kirjakauppa ja Valjus 1989, laser aumakatto 9–11 m):
+	# Texman, Kauppakadun ja Koivukoskenkadun kulma (kuvat Wuoren kirjakauppa ja Valjus 1989, laser aumakatto 9–11 m): 2 kerrosta (#124),
 	# ruskeanbeige tiili, katutasossa sinivalkoiset markiisit. Kattomuoto laserista (ei "flat").
-	-241: {"col": Color(0.62, 0.5, 0.38), "kind": BRICK, "levels": 3, "shop": true, "awn": 3, "awn_y": 2.85},
-	# Suomen Yhdyspankki (kuva 1989, laser 14,4 m): katutaso ja 4 lasikerrosta, tummat rintapellit ja leveät ikkunat
+	-241: {"col": Color(0.62, 0.5, 0.38), "kind": BRICK, "levels": 2, "shop": true, "awn": 3, "awn_y": 2.85},
+	# Suomen Yhdyspankki (kuva 1989, laser 14,4 m): katutaso ja 3 lasikerrosta = 4 kerrosta (käyttäjä, #124), tummat rintapellit ja leveät ikkunat
 	# (päätyseinän valkoinen SYP-kenttä on kylttinä).
-	-201: {"col": Color(0.25, 0.27, 0.27), "kind": CONCRETE, "levels": 5, "flat": true, "shop": true, "awn": -1},
+	-201: {"col": Color(0.25, 0.27, 0.27), "kind": CONCRETE, "levels": 4, "flat": true, "shop": true, "awn": -1},
 	# City Bingo Lönnrotinkadun kulmassa (kuva 1989, laser 8 m): 2 kerrosta, yläkerrassa korkeat ikkunat.
 	-202: {"col": Color(0.72, 0.7, 0.66), "kind": CONCRETE, "levels": 2, "flat": true, "shop": true, "awn": -1},
 	# Commons-kuvat 2026 (havainnot katu, talot ja historia): kuva ennen laseria. Lisäavaimet: "korkeus" räystään korkeus
@@ -194,13 +194,13 @@ const BUILDING_LOOKS := {
 	# Vertailu 2026-12 (Old_office_...jpg): seinä vaaleampi (pelissä oliivinen), torin puolella näyteikkunat ja markiisit.
 	230941731: {"col": Color(0.97, 0.93, 0.7), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn": 1, "awn_y": 2.9, "frame": 0,
 		"naytto": ["SE"]},
-	# Kauppakatu 9 (1950-l. liike- ja toimistotalo): Kauppakatu_9_Kajaani_20210421_01.jpg ja _02.jpg (2021): 5 kerrosta,
+	# Kauppakatu 9 (1950-l. liike- ja toimistotalo): Kauppakatu_9_Kajaani_20210421_01.jpg ja _02.jpg (2021): 4 kerrosta (liikekerros + 3 ikkunariviä, #124),
 	# kermanvalkoiset pilasterit ja okrat rintapaneelit, pronssinruskeat puitteet, ulkoneva tasakaton lippa.
-	230997611: {"col": Color(0.91, 0.86, 0.74), "kind": PLASTER, "levels": 5, "flat": true, "shop": true, "awn": -1, "frame": 1,
+	230997611: {"col": Color(0.91, 0.86, 0.74), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn": -1, "frame": 1,
 		"pystynauhat": Color(0.95, 0.92, 0.84), "liikekerros": Color(0.42, 0.33, 0.32)},
-	# Kauppakatu 15 / Kirkkokatu 23 (1950-l.): Kauppakatu_15_Kajaani_20210421.jpg (2021): valkoinen 5-kerroksinen,
+	# Kauppakatu 15 / Kirkkokatu 23 (1950-l.): Kauppakatu_15_Kajaani_20210421.jpg (2021): valkoinen 4-kerroksinen (kulmamassa, #124; kapea torniosa 5),
 	# loiva aumakatto leveine räystäineen, katutasossa näyteikkunat.
-	233174789: {"col": Color(0.92, 0.92, 0.9), "kind": PLASTER, "levels": 5, "flat": false, "hip": true, "rise": 3.2, "shop": true,
+	233174789: {"col": Color(0.92, 0.92, 0.9), "kind": PLASTER, "levels": 4, "flat": false, "hip": true, "rise": 3.2, "shop": true,
 		"awn": -1, "frame": 0, "raystas": Color(0.45, 0.3, 0.2)},
 	# Wanha Kerho, Kauppakatu 40 (1910-l.): Wanha_Kerho_Kauppakatu_40_Kajaani_20210421_01.jpg ja _02.jpg (2021): kaksi kerrosta,
 	# persikka rappaus, korkea harmaa graniittisokkeli, jyrkkä ruskeanharmaa taitekatto (laserin 9,8 m on katon tasainen yläosa).
@@ -271,9 +271,9 @@ const BUILDING_LOOKS := {
 	# Ikkunaparien välissä tummat pystypaneelit pyöreine ikkunoineen ja ruskea tasakattoinen sisäänkäyntikatos.
 	825128390: {"col": Color(0.88, 0.84, 0.74), "kind": PLASTER, "levels": 2, "shop": false, "awn": -1, "frame": 1,
 		"pyoreat": Color(0.3, 0.25, 0.2), "katos": {"katu": "", "w": 8.0, "d": 4.0, "pylvaat": 2, "col": Color(0.5, 0.33, 0.24), "y": 2.6}},
-	# Kajaanin keskuskoulu (1950), Väinämöisenkatu 28: Kajaanin_keskuskoulu.jpg (2020): kermanbeige 5-kerroksinen,
+	# Kajaanin keskuskoulu (1950), Väinämöisenkatu 28: Kajaanin_keskuskoulu.jpg (2020): kermanbeige 4-kerroksinen + sokkelin kellari-ikkunat (#124),
 	# terrakotanpunaiset puitteet.
-	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 5, "shop": false, "awn": -1, "frame": 1, "flat": false,
+	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 4, "shop": false, "awn": -1, "frame": 1, "flat": false,
 		"hip": true, "rise": 3.0, "roof": Color(0.5, 0.3, 0.24), "savupiippu": {"paikka": Vector2(-740.0, -684.0), "korkeus": 32.0}},
 	# Teppanan koulu (1954), Eliaksentie: School_of_Teppana_in_Kajaani.jpg (2014): okrankeltainen roiskerappaus, kolme
 	# kerrosta, valkoiset puitteet.
