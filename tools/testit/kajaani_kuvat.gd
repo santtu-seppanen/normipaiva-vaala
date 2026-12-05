@@ -207,6 +207,12 @@ func _run() -> void:
 	var hyk := Vector2(-390.7, -716.7)
 	var hyc := Vector2(-395.2, -697.7)  # risteyksen keskeltä kulmasta poispäin (ei talon sisällä)
 	shots.append(["hynninen_kulma", Vector3(hyc.x, k.h(hyc.x, hyc.y) + 1.7, hyc.y), Vector3(hyk.x, k.h(hyk.x, hyk.y) + 7.0, hyk.y), 65.0])
+	# Kerroslukujen tarkistus (#124): kamerapaikat laskettu kadulta, ei talon sisällä eikä naapuri näkölinjalla.
+	for kk: Array in [["kerros_233174789", Vector2(-368.2, -678.6), Vector2(-362.8, -698.7), 8.0],
+			["kerros_344276331", Vector2(-712.6, -755.4), Vector2(-715.9, -671.1), 9.0]]:
+		var kc: Vector2 = kk[1]
+		var kt: Vector2 = kk[2]
+		shots.append([kk[0], Vector3(kc.x, k.h(kc.x, kc.y) + 1.7, kc.y), Vector3(kt.x, k.h(kt.x, kt.y) + float(kk[3]), kt.y), 70.0])
 	# Louis Sparren muistokivi (ei POI:ta; paikka kajaani.gd _build_statues): lähikuva kadun puolelta.
 	var spk := Vector2(-412.4, -1119.1)
 	var spd: Vector2 = ((k.nearest_street(spk, false)[0] as Vector2) - spk).normalized()
