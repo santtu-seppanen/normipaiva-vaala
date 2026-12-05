@@ -4,6 +4,7 @@ karaokesim
 kolmio_juttu
 lavatappelu
 heitinyo
+sotapolku
 mokkibotti
 mokkijarvi_e
 mokkijuna

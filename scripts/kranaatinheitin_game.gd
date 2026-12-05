@@ -115,6 +115,7 @@ var force_misload := -1
 var force_forget := -1
 var force_q := 0.0  # testi: suuntalaatan ja apukepin näennäinen väli (piirua), 0 = arvotaan
 var auto := false  # testi: ei Input-lukua
+var alone := false  # /sota (main.gd _sota_start): pelkkä harjoitus ilman pelimaailmaa, lopetus ja loppu aloittavat alusta
 var rng := RandomNumberGenerator.new()
 
 var _vp: SubViewport
@@ -2654,7 +2655,7 @@ func _update_cam(delta: float) -> void:
 
 func _update_hint() -> void:
 	var muff := "%s kuulosuojaimet %s" % [Settings.cap("bell"), "pois" if _wear_muffs else "päähän"]
-	var quit := "%s lopeta" % Settings.cap("mount")
+	var quit := "%s %s" % [Settings.cap("mount"), "alusta" if alone else "lopeta"]
 	var t := ""
 	match phase:
 		"varustus":
@@ -2678,7 +2679,7 @@ func _update_hint() -> void:
 		"cutscene":
 			t = "%s / Esc ohita" % Settings.cap("interact")
 		"tulos", "rike":
-			t = "%s takaisin portille" % Settings.cap("interact")
+			t = "%s %s" % [Settings.cap("interact"), "uusi harjoitus" if alone else "takaisin heitinpaikalle"]
 	_keys.set_text(t)
 
 
