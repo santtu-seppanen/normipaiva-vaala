@@ -1052,6 +1052,16 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     tarkkuus ja osumien etäisyys käskyn mukaisesta pisteestä). E tai Esc ohittaa. Suuntaajan pisteet = 0,7 × suuntaus
     (virhe, kuplat, aika) + 30 × osumat käskyn pisteeseen; johtajan pisteet komentojen oikeellisuudesta (järjestys, väärät
     toistot korjaamatta), laukausmäärästä, ajasta ja kaatuneista.
+  - **Ruotu tulitehtävien välissä:** kun tulitehtävä on ohi, ryhmä menee riviin heitinaseman taakse (hiekkasäkkirenkaan
+    ulkopuolelle) ja vääpeli sanoo sanottavansa juuri ammutusta tehtävästä: kehut yli 75 pisteestä, "menee mutta ei kehuta"
+    yli 45:stä ja ryhdistäytymiskäsky sen alta. E tai Esc ohittaa, muuten ruotu kestää 5 s, ja sen jälkeen ryhmä palaa
+    paikoilleen seuraavaa maalia varten. (Ennen välissä oli kiikarinäkymä seuraavaan maaliin, mutta ampuma-alueen kyltti
+    osui näkölinjalle eikä maalia näkynyt lainkaan.)
+  - **Loppuruotu:** kolmannen tulitehtävän jälkeen ryhmä on rivissä ja vääpeli astuu pelaajan eteen. Arvosanalla Hyvä tai
+    Kiitettävä hän kiinnittää **mitalin** pelaajan vasempaan rinnukseen (sininen nauha, messinkilaatta; johtamisesta tai
+    suuntaamisesta roolin mukaan) ja mitali näkyy palkintorivillä ja `finished`-tuloksessa. Sitä heikommalla tulee huuti
+    kasvokkain: vääpeli astuu kiinni, huutaa isoilla kirjaimilla, kamera tärisee, sylki lentää ja viimeisestä huudosta
+    pelaaja nytkähtää. Lopuksi tulosruutu. E tai Esc ohittaa. Testi `aja.sh scene ruotu`.
   Turvallisuusrikkeet (lataus ennen kuin heitin on suunnattu, laukaus ilman kuulosuojaimia, suunta turvakulman 27-50 – 32-50
   ulkopuolelle) keskeyttävät ammunnan heti ("SEIS! AMMUNTA KESKEYTETTY"), tulitoiminnan valvoja tulee paikalle, harjoitus
   hylätään ja maine −2. Tulos: arvosana (Kiitettävä / Hyvä / Tyydyttävä / Uusinta ensi kertauksessa), laukaukset, kaatuneet ja

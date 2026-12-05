@@ -115,6 +115,7 @@ var force_misload := -1
 var force_forget := -1
 var force_q := 0.0  # testi: suuntalaatan ja apukepin näennäinen väli (piirua), 0 = arvotaan
 var auto := false  # testi: ei Input-lukua
+var alone := false  # /sota (main.gd _sota_start): pelkkä harjoitus ilman pelimaailmaa, lopetus ja loppu aloittavat alusta
 var rng := RandomNumberGenerator.new()
 
 var _vp: SubViewport
@@ -148,8 +149,7 @@ var _cam_mode := "wide"
 var _cam_eye := Vector3.ZERO
 var _cam_look := Vector3.ZERO
 var _cam_fov := 50.0
-var _kiikari := false  # kiikarinäkymä ruudulla
-var _kiikari_hold := false
+var _kiikari_hold := false  # kiikari silmillä (johtaja pitää hyppynäppäintä pohjassa)
 var _wear_muffs := false  # pelaajan kuulosuojaimet päässä
 var _rike := ""
 var _uniform := false  # pelaajan hahmo maastopuvussa
@@ -1119,7 +1119,8 @@ func _process(delta: float) -> void:
 	if _done:
 		return
 	_apply_heitin()
-	_pose_hands()
+	if not phase in ["ruotu", "loppuruotu"]:  # rivissä kädet ovat sivuilla, ei heittimen ruuveilla
+		_pose_hands()
 	_update_cam(delta)
 	_update_hint()
 	_view.queue_redraw()
@@ -1187,6 +1188,10 @@ func _read_input(delta: float) -> void:
 	if phase == "cutscene":
 		if esc_new or Input.is_action_just_pressed("interact"):
 			skip_cutscene()
+		return
+	if phase in ["ruotu", "loppuruotu"]:  # Esc ja E ohittavat ruodun, eivät lopeta harjoitusta
+		if esc_new or Input.is_action_just_pressed("interact"):
+			advance()
 		return
 	if esc_new or Input.is_action_just_pressed("mount"):
 		_finish(true)
@@ -1287,6 +1292,11 @@ func advance() -> void:
 				_start_target()
 		"havainto_info":
 			_begin_command()
+		"ruotu":
+			_end_ruotu()
+		"loppuruotu":
+			_ruotu_id += 1  # keskeytä jäljellä olevat repliikit
+			_show_result()
 		"tulos", "rike":
 			_finish(false)
 
@@ -1357,7 +1367,7 @@ func _start_target() -> void:
 	_misload = false
 	_misread = false
 	_narrate("Maali %d/3: %s. Kartalta suunta n. %s, etäisyys n. %d m (panos %d riittää)." % [target_i + 1, t.desc, suunta_text(t.est_s), int(t.est_r), int(t.p)], 99.0)
-	_set_cam("kiikari_target")
+	_set_cam("wide")
 	if role == "suuntaaja":
 		_say("johtaja", "Maali näkyy. Kohta tulee komento, ole valmiina.", 3.0)
 
@@ -2343,9 +2353,9 @@ func _end_target(out: bool) -> void:
 	print("KRH maali %d valmis: laukauksia %d, aika %.0f s, järjestysvirheitä %d%s" % [target_i + 1, _shots, _tt, _order_err, ", ammukset loppu" if out else ""])
 	target_i += 1
 	if target_i >= TARGETS.size():
-		_after(2.0, _show_result)
+		_after(2.0, _start_loppuruotu)
 	else:
-		_after(2.5, _start_target)
+		_after(2.0, _start_ruotu)
 
 
 func score() -> float:
@@ -2382,6 +2392,7 @@ const COMMENTS := {
 
 func _show_result() -> void:
 	phase = "tulos"
+	_note_t = 0.0  # ruodun kerrontalaatikko pois tulosruudun alta
 	_set_cam("wide")
 	_people.valvoja.position = Vector3(-1.4, 0, 2.2)
 	_people.valvoja.rotation.y = 0.5
@@ -2417,10 +2428,362 @@ func _finish(quit: bool) -> void:
 		return
 	_done = true
 	var g := grade()
-	finished.emit({"quit": quit, "rike": _rike, "role": role, "grade": g, "score": score(),
+	finished.emit({"quit": quit, "rike": _rike, "role": role, "grade": g, "score": score(), "mitali": _mitali,
 		"pass": not quit and _rike == "" and phase == "tulos" and g in ["Kiitettävä", "Hyvä", "Tyydyttävä"],
 		"completed": not quit and phase == "tulos"})
 	queue_free()
+
+
+# --- Ruotu: harjoituksen johto puhuttaa ryhmän -------------------------------------------------------------------
+## Jokaisen tulitehtävän jälkeen ryhmä menee riviin ja vääpeli sanoo sanottavansa; kolmannen jälkeen loppuruotu, jossa
+## hyvin mennyt harjoitus palkitaan mitalilla (johtamisesta tai suuntaamisesta) ja huono päättyy huutoon. Ennen tässä
+## oli kiikarinäkymä seuraavaan maaliin, mutta ampuma-alueen kyltti osui näkölinjalle eikä maalia näkynyt.
+## Rivi on hiekkasäkkirenkaan (r 3,1 m) takana avoimella kankaalla: maa on tasainen (_h = 0 alle 30 m:n päässä),
+## lähin puu on 14 m:n päässä ja kuorma-auto on toisella puolella (-9, 9). Hahmojen etusuunta on -Z, joten rivi
+## kääntyy PI (kasvot +Z, vääpeliin päin) ja vääpeli 0 (kasvot riviin päin).
+const RUOTU_Z := 5.2
+const RUOTU_DX := 0.95  # väli rivissä (m)
+const RUOTU_VALVOJA := Vector3(0.0, 0.0, 7.6)  # vääpeli rivin edessä
+const RUOTU_LAHELLA := 1.15  # loppuruodussa vääpeli astuu näin lähelle pelaajaa (z-ero)
+const MITALI_RAJA := "Hyvä"  # tästä arvosanasta ylöspäin mitali, muuten huutia
+## Mitalin paikka rintakehän pinnalla (Looks._align_chest -kehys, sama kuin maastopuvun rintataskuilla): hahmon vasen
+## rinnus taskujen yläpuolella. Hahmon vasen on -X ja rinnan etupuoli -Z.
+const MITALI_AT := Vector3(-0.085, 0.052, -0.016)
+const MITALI_GAP := 0.85  # vääpeli ylettyy kiinnittämään mitalin tältä etäisyydeltä
+var _ruotu_id := 0
+var _mitali := ""  # "johtaminen" tai "suuntaus", kun mitali on annettu
+
+
+## Rivin järjestys vasemmalta oikealle: pelaaja oikeaan reunaan, jotta vääpeli päätyy loppuruodussa hänen eteensä.
+func _ruotu_order() -> Array:
+	var other := "johtaja" if role == "suuntaaja" else "suuntaaja"
+	return ["ammusmies", "lataaja", other, role]
+
+
+func _ruotu_x(i: int, n: int) -> float:
+	return (i - (n - 1) * 0.5) * RUOTU_DX
+
+
+## Ryhmä riviin: IK ja kädet irti heittimestä, kaikki seisomaan, johtajan kiikari pois silmiltä.
+func _line_up() -> void:
+	var order := _ruotu_order()
+	for i in order.size():
+		var ch: Node3D = _people.get(order[i])
+		if ch == null:
+			continue
+		_release_hands(ch)
+		ch.position = Vector3(_ruotu_x(i, order.size()), 0.0, RUOTU_Z)
+		ch.rotation.y = PI
+		ch.play("Idle", 0.3)
+	var v: Node3D = _people.get("valvoja")
+	if v != null:
+		_release_hands(v)
+		v.position = RUOTU_VALVOJA
+		v.rotation.y = 0.0
+		v.play("Idle", 0.3)
+	var jo: Node3D = _people.get("johtaja")
+	if jo != null and jo.has_meta("kiikari"):
+		(jo.get_meta("kiikari") as Node3D).visible = false
+
+
+func _release_hands(ch: Node3D) -> void:
+	ch.clear_ik()
+	for lr in ["_l", "_r"]:
+		hand_goal.erase(String(ch.get_meta("rooli", ch.name)) + lr)
+		ch.set_open_hand(lr, 0.0)
+
+
+## Takaisin heittimen ääreen seuraavaa tulitehtävää varten.
+func _to_posts() -> void:
+	for r: String in SPOTS:
+		var ch: Node3D = _people.get(r)
+		if ch == null:
+			continue
+		ch.position = SPOTS[r][0]
+		ch.rotation.y = SPOTS[r][1]
+		if r == "lataaja":
+			_kneel(ch)
+		else:
+			ch.play(_idle_anim(r), 0.3)
+	var jo: Node3D = _people.get("johtaja")
+	if jo != null and jo.has_meta("kiikari"):
+		(jo.get_meta("kiikari") as Node3D).visible = true
+
+
+## Juuri päättyneen tulitehtävän pisteet: johtajalla maalin pisteet, suuntaajalla viimeisin suuntaus.
+func _last_pts() -> float:
+	if role == "suuntaaja":
+		return _layings[-1].pts if not _layings.is_empty() else 0.0
+	return _results[-1].pts if not _results.is_empty() else 0.0
+
+
+## Rivin ja vääpelin pisteet kameran rajaukseen (jalat ja päälaki).
+func _ruotu_points(only: Array = []) -> Array:
+	var pts: Array = []
+	for r: String in (only if not only.is_empty() else _ruotu_order() + ["valvoja"]):
+		var ch: Node3D = _people.get(r)
+		if ch == null:
+			continue
+		pts.append(ch.global_position)
+		pts.append(ch.global_position + Vector3(0, 1.95, 0))
+	return pts
+
+
+## Ruotu tulitehtävien välissä: rivi, vääpelin kommentti ja jatko seuraavaan maaliin (E ohittaa).
+func _start_ruotu() -> void:
+	if _done:
+		return
+	phase = "ruotu"
+	_ruotu_id += 1
+	_bubbles.clear()
+	_note_t = 0.0
+	_line_up()
+	_set_cam("ruotu")
+	var pts := _last_pts()
+	var res: Dictionary = _results[-1] if not _results.is_empty() else {}
+	var kaatui := int(res.get("fallen", 0))
+	var line := ""
+	if pts >= 75.0:
+		line = "Tulitehtävä %d suoritettu. Kaatui %d/%d. Noin se tehdään, pojat." % [target_i, kaatui, JOKOT.size()]
+	elif pts >= 45.0:
+		line = "Tulitehtävä %d suoritettu. Kaatui %d/%d. Menee, mutta ei kehuta vielä." % [target_i, kaatui, JOKOT.size()]
+	else:
+		line = "Tulitehtävä %d... kaatui %d/%d. Ryhdistäytykää, tämä ei ole kalastusretki!" % [target_i, kaatui, JOKOT.size()]
+	_say("valvoja", line, 99.0)
+	_narrate("Ruotu: vääpeli puhuttaa ryhmän tulitehtävien välissä.", 99.0)
+	var id := _ruotu_id
+	_after(5.0, func() -> void:
+		if id == _ruotu_id and phase == "ruotu":
+			_end_ruotu())
+
+
+func _end_ruotu() -> void:
+	if phase != "ruotu" or _done:
+		return
+	_ruotu_id += 1
+	_bubbles.clear()
+	_note_t = 0.0
+	_to_posts()
+	_start_target()
+
+
+# --- Loppuruotu: mitali tai huuti --------------------------------------------------------------------------------
+
+## Harjoituksen päätös: ryhmä riviin, vääpeli astuu pelaajan eteen ja joko kiinnittää mitalin rintaan (arvosana
+## vähintään MITALI_RAJA) tai huutaa niin että tukka pölisee. Lopuksi tulosruutu (_show_result). E ohittaa.
+func _start_loppuruotu() -> void:
+	if _done:
+		return
+	phase = "loppuruotu"
+	_ruotu_id += 1
+	_bubbles.clear()
+	_note_t = 0.0
+	_line_up()
+	_set_cam("ruotu")
+	var id := _ruotu_id
+	var hyva := grade() in ["Kiitettävä", MITALI_RAJA]
+	_say("valvoja", "Harjoitus päättynyt! Jokko riviin, katse eteen.", 4.0)
+	_narrate("Loppuruotu: harjoituksen johto puhuttaa heitinryhmän.", 99.0)
+	_after(2.6, func() -> void:
+		if id != _ruotu_id:
+			return
+		_valvoja_pelaajan_eteen()
+		_set_cam("ruotu_lahi")
+		if hyva:
+			_mitali_seremonia(id)
+		else:
+			_huuti(id))
+
+
+## Vääpeli astuu rivin eteen pelaajan kohdalle, kasvot pelaajaan.
+func _valvoja_pelaajan_eteen(gap := 1.9) -> void:
+	var v: Node3D = _people.get("valvoja")
+	var me: Node3D = _people.get(role)
+	if v == null or me == null:
+		return
+	v.position = me.position + Vector3(0, 0, gap)
+	v.rotation.y = 0.0
+	v.play("Idle_Talking", 0.3)
+
+
+func _mitali_seremonia(id: int) -> void:
+	_mitali = "johtaminen" if role == "johtaja" else "suuntaus"
+	_say("valvoja", "Reserviläinen! Kertausharjoitus %s. Mitali %s." % [grade().to_lower(),
+		"heittimen johtamisesta" if role == "johtaja" else "heittimen suuntaamisesta"], 6.0)
+	_after(1.8, func() -> void:
+		if id != _ruotu_id:
+			return
+		_valvoja_pelaajan_eteen(MITALI_GAP)  # kädenmitan päähän, muuten mitalia ei ylettyisi kiinnittämään
+		var v: Node3D = _people.get("valvoja")
+		if v != null:
+			v.play("Interact", 0.2)
+		_kiinnita_mitali()
+		Sfx.play("win_small", -3.0))
+	_after(2.2, func() -> void:  # mitali on suoristettu rinnan pinnalle: rajaus sen paikan mukaan
+		if id == _ruotu_id:
+			_set_cam("ruotu_mitali"))
+	_after(4.4, func() -> void:
+		if id != _ruotu_id:
+			return
+		_valvoja_pelaajan_eteen()
+		_set_cam("ruotu_lahi")
+		_say("valvoja", "Kainuun prikaati kiittää. Hernekeittoa on, ja sinä saat ottaa ensimmäisenä.", 5.0))
+	_after(8.0, func() -> void:
+		if id == _ruotu_id:
+			_show_result())
+
+
+## Huuti: vääpeli astuu kiinni pelaajaan, huutaa isoilla kirjaimilla, kamera tärisee ja sylki lentää.
+func _huuti(id: int) -> void:
+	var huudot := [
+		"MITÄ TÄMÄ OLI, RESERVILÄINEN?!",
+		"MINÄ EN KUULE! KOVEMPAA!",
+		"RINNE ON YHÄ PYSTYSSÄ JA NIIN OOT SÄKIN!",
+	]
+	_valvoja_pelaajan_eteen(RUOTU_LAHELLA)
+	_set_cam("huuti")  # rajaus vasta kun vääpeli on astunut kiinni
+	for i in huudot.size():
+		_after(0.2 + i * 2.1, func() -> void:
+			if id != _ruotu_id:
+				return
+			_say("valvoja", huudot[i], 2.4)
+			_shake = 0.9
+			Sfx.play("alert", -6.0, 1.3 + 0.1 * i)
+			_sylki()
+			var me: Node3D = _people.get(role)
+			if me != null and i > 0:
+				me.restart("Hit_Head", 0.08)  # pää nytkähtää joka huudosta (ensimmäisellä vielä ryhdissä)
+			_after(0.9, func() -> void:
+				if id == _ruotu_id and me != null and phase == "loppuruotu":
+					me.play("Idle", 0.25)))
+	_after(0.2 + huudot.size() * 2.1 + 1.6, func() -> void:
+		if id != _ruotu_id:
+			return
+		var me: Node3D = _people.get(role)
+		if me != null:
+			me.play("Idle", 0.3)
+		_set_cam("ruotu_lahi")
+		_say("valvoja", "Ei mitalia tällä kertaa. Putki puhtaaksi ja ensi kertauksessa uudestaan.", 4.0))
+	_after(0.2 + huudot.size() * 2.1 + 5.0, func() -> void:
+		if id == _ruotu_id:
+			_show_result())
+
+
+## Sylkipisarat vääpelin suusta pelaajaa kohti (pienet vaaleat pilvet, lyhyt elinikä).
+func _sylki() -> void:
+	var v: Node3D = _people.get("valvoja")
+	var me: Node3D = _people.get(role)
+	if v == null or me == null:
+		return
+	var mouth := v.to_global(v.bone_position("Head")) + Vector3(0, 0.02, 0)
+	var dir := (me.global_position + Vector3(0, 1.6, 0) - mouth).normalized()
+	for i in 7:
+		var spread := Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.08, 0.08), rng.randf_range(-0.12, 0.12))
+		_puff(mouth + dir * 0.12, Color(0.95, 0.97, 1.0, 0.5), 0.018, 0.45, 1.6, (dir + spread) * rng.randf_range(0.9, 1.8))
+
+
+## Mitali pelaajan rintaan: nauha ja pyöreä messinkimitali vasempaan rinnukseen (hahmon vasen = -X). Kiinnitetään
+## rintarangan luuhun ja suoristetaan samalla tavalla kuin maastopuvun rintataskut (Looks._align_chest), jotta se
+## pysyy rinnan pinnalla eikä käänny luun lepoasennon mukana.
+func _kiinnita_mitali() -> void:
+	var me: Node3D = _people.get(role)
+	if me == null or me.has_meta("mitali"):
+		return
+	var root := Node3D.new()
+	var chest := Node3D.new()
+	root.add_child(chest)
+	var ribbon := Color(0.12, 0.25, 0.6)
+	B.mesh(chest, B.boxm(Vector3(0.044, 0.03, 0.006)), MITALI_AT + Vector3(0, 0.035, 0.002), ribbon)
+	for sx in [-1.0, 1.0]:
+		B.mesh(chest, B.boxm(Vector3(0.008, 0.031, 0.007)), MITALI_AT + Vector3(sx * 0.013, 0.035, 0.001), Color(0.92, 0.92, 0.9))
+	var disc := B.mesh(chest, B.cyl(0.019, 0.019, 0.005, 16), MITALI_AT, Color(0.83, 0.68, 0.22))
+	disc.rotation.x = PI / 2.0
+	var rim := B.mesh(chest, B.cyl(0.021, 0.021, 0.003, 16), MITALI_AT + Vector3(0, 0, 0.002), Color(0.62, 0.48, 0.14))
+	rim.rotation.x = PI / 2.0
+	me.attach("spine_03", root, Vector3.ZERO)
+	me.set_meta("mitali", root)
+	chest.visible = false
+	# Suoristus (sama kuin maastopuvun rintataskuilla) vasta seuraavilla ruuduilla: BoneAttachment3D saa muunnoksensa
+	# vasta luuston päivityksessä, ja heti asetettu global_transform siirtyisi sen mukana pois rinnan pinnalta.
+	_after(0.2, func() -> void:
+		if is_instance_valid(me) and is_instance_valid(chest):
+			Looks._align_chest(me, chest)
+			_mitali_pinnalle(me, chest))
+
+
+## Mitali rinnan pinnalle laskemalla, ei kiinteällä syvyydellä: Looks._align_chest antaa rintataskujen kehyksen, mutta
+## hahmon paksuus vaihtelee (vatsa, koko), joten mitali jäi vartalon sisään. Etsitään paistetusta verkosta mitalin
+## kohdalta uloin piste ja siirretään mitalia sen eteen.
+func _mitali_pinnalle(me: Node3D, chest: Node3D) -> void:
+	var pts := Pose.limb_points(me, _stage, ["spine_02", "spine_03"])
+	if pts.is_empty():
+		print("KRH mitali: ei paistettua verkkoa (headless?), syvyys laskematta")
+		return
+	var at := chest.to_global(MITALI_AT)
+	var fwd := -me.global_basis.z.normalized()  # hahmon etusuunta
+	var ulos := -INF
+	for p: Vector3 in pts:
+		var d := p - at
+		var side := d - fwd * d.dot(fwd)
+		if side.length() > 0.07:  # vain mitalin kohdalta, ei hartioista tai kyljestä
+			continue
+		ulos = maxf(ulos, d.dot(fwd))
+	if ulos == -INF:
+		print("KRH mitali: pintaa ei löytynyt mitalin kohdalta, syvyys laskematta")
+		return
+	chest.global_position += fwd * (ulos + 0.006)  # mitali kiinni kankaassa, ei kellu sen edessä
+	print("KRH mitali: rinnan pinta %.3f m kehyksestä eteen, mitali siirretty %.3f m" % [ulos, ulos + 0.006])
+
+
+## Rivin keskikohta rintakorkeudella (kameran katsepiste).
+func _ruotu_keskus() -> Vector3:
+	var order := _ruotu_order()
+	var n := 0
+	var sum := Vector3.ZERO
+	for r: String in order + ["valvoja"]:
+		var ch: Node3D = _people.get(r)
+		if ch == null:
+			continue
+		sum += ch.global_position
+		n += 1
+	return (sum / maxf(1.0, n)) + Vector3(0, 1.15, 0)
+
+
+## Hahmon pään korkeus (silmien taso) maailmassa.
+func _ruotu_paa(r: String) -> Vector3:
+	var ch: Node3D = _people.get(r)
+	if ch == null:
+		return Vector3(0, 1.6, RUOTU_Z)
+	return ch.to_global(ch.bone_position("Head")) + Vector3(0, 0.06, 0)
+
+
+## Pelaajan ja vääpelin pään välinen kohta (lähikuvan katsepiste).
+func _ruotu_parin_keskus() -> Vector3:
+	var me: Node3D = _people.get(role)
+	var v: Node3D = _people.get("valvoja")
+	if me == null or v == null:
+		return _ruotu_keskus()
+	return (me.global_position + v.global_position) * 0.5 + Vector3(0, 1.62, 0)  # päiden korkeus
+
+
+## Vain päät ja hartiat: kahden kuva rajautuu tiukaksi, jolloin rivin muut (pelaajan takana) jäävät kuvan ulkopuolelle.
+func _ruotu_parin_pisteet() -> Array:
+	var pts: Array = []
+	for r: String in [role, "valvoja"]:
+		var ch: Node3D = _people.get(r)
+		if ch == null:
+			continue
+		pts.append(ch.global_position + Vector3(0, 1.42, 0))
+		pts.append(ch.global_position + Vector3(0, 1.9, 0))
+	return pts
+
+
+## Mitalin keskipiste maailmassa (kameran rajaus ja testi).
+func _mitali_pos() -> Vector3:
+	var me: Node3D = _people.get(role)
+	if me == null or not me.has_meta("mitali"):
+		return Vector3.ZERO
+	return ((me.get_meta("mitali") as Node3D).get_child(0) as Node3D).to_global(MITALI_AT)
 
 
 # --- Kamera ---------------------------------------------------------------------------------------------------
@@ -2429,7 +2792,6 @@ func _finish(quit: bool) -> void:
 ## ruudusta (kohde keskellä). Kiikari: johtajan silmästä maaliin, kapea kuvakulma (piiruasteikko ruudun päällä).
 func _set_cam(mode: String) -> void:
 	_cam_mode = mode
-	_kiikari = mode.begins_with("kiikari")
 	match mode:
 		"wide":
 			_fit(Vector3(0.45, 0.8, 1.0), Vector3(-0.6, 0.7, 0.0), _crew_points() + _sign_pts(), 0.86, 46.0, true)
@@ -2437,6 +2799,22 @@ func _set_cam(mode: String) -> void:
 			_fit(Vector3(0.5, 0.75, 1.0), Vector3(-0.5, 0.7, -0.6), _heitin_points() + [Vector3(-1.5, 1.9, 1.4), Vector3(1.05, 0.0, 0.75)] + _sign_pts(), 0.8, 50.0, true)
 		"suuntaaja":
 			_fit_suuntaaja()
+		"ruotu":  # koko rivi ja vääpeli sivusta vinosti, heitinasema rivin takana
+			_fit(Vector3(1.0, 0.42, 0.75), _ruotu_keskus(), _ruotu_points(), 0.78, 42.0, true)
+		"ruotu_lahi":  # pelaaja ja vääpeli kahden kuvassa: kamera rivin jatkeelta, jolloin muu rivi jää pelaajan taakse
+			_fit(Vector3(1.0, 0.16, 0.06), _ruotu_parin_keskus(), _ruotu_parin_pisteet(), 0.86, 38.0, true)
+		"huuti":  # olan yli: vääpelin pää etualalla oikealla, pelaajan kasvot keskellä
+			var mh := _ruotu_paa(role)
+			var vh := _ruotu_paa("valvoja")
+			var taakse := (vh - mh).normalized()
+			var sivu := taakse.cross(Vector3.UP).normalized()
+			_cam_eye = vh + taakse * 0.26 + sivu * 0.52 + Vector3(0, 0.07, 0)
+			_cam_look = mh
+			_cam_fov = 42.0
+		"ruotu_mitali":  # mitali rinnassa lähikuvassa: rinta osoittaa vääpeliin (+Z), kamera viistosti sen puolelta
+			var mp := _mitali_pos()
+			_fit(Vector3(1.0, 0.12, 0.8), mp, [mp + Vector3(0, 0.16, 0), mp - Vector3(0, 0.16, 0),
+				mp + Vector3(0.16, 0, 0), mp - Vector3(0.16, 0, 0)], 0.8, 35.0, true)
 		"lataus":
 			var m := _muzzle()
 			_fit(Vector3(-1.0, 0.3, 0.6), m + Vector3(0.15, -0.1, 0), [m + Vector3(0, 0.5, 0), m + Vector3(0, -0.9, 0), m + Vector3(0.6, 0, 0)], 0.6, 45.0)
@@ -2464,10 +2842,6 @@ func _set_cam(mode: String) -> void:
 				c += q
 			look = look.lerp(c / pts.size() + Vector3(0, 0.5, 0), 0.5)
 			_fit(dir, look, pts, 0.5, 40.0)
-		"kiikari_target":
-			_cam_fov = 4.5
-			_cam_eye = KIIKARI_EYE
-			_cam_look = ground_at(TARGETS[target_i].s, TARGETS[target_i].r) + Vector3(0, 1.5, 0)
 
 
 ## Kamera suunnasta dir (katsepisteestä poispäin) etäisyydelle, jolla pts:n projisoitu korkeus tai leveys on frac ruudusta.
@@ -2618,7 +2992,7 @@ func _crew_points() -> Array:
 
 ## Suuntaajan oma näkymä: pelaaja katsoo suuntaimen läpi (FPS), kuva = kollimaattorin kamera koko ruudulla.
 func _sight_view() -> bool:
-	return role == "suuntaaja" and phase in ["suuntaus", "kasky"] and not _kiikari and not _done
+	return role == "suuntaaja" and phase in ["suuntaus", "kasky"] and not _done
 
 
 func _update_cam(delta: float) -> void:
@@ -2630,7 +3004,7 @@ func _update_cam(delta: float) -> void:
 		_cam.global_transform = Transform3D(Basis.from_euler(Vector3(pitch, scope_yaw(), 0.0)), _scope_eye + _stage.global_position)
 		return
 	_cam.near = 0.05
-	if _kiikari_hold and not _kiikari:
+	if _kiikari_hold:
 		_cam.fov = 4.5
 		_cam.look_at_from_position(KIIKARI_EYE, ground_at(TARGETS[target_i].s, TARGETS[target_i].r) + Vector3(0, 1.5, 0))
 		return
@@ -2645,7 +3019,7 @@ func _update_cam(delta: float) -> void:
 		_cam.fov = 40.0
 		_cam.look_at_from_position(eye, p + hz * 0.3)
 		return
-	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * (0.03 if not _kiikari else 0.4)
+	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.03
 	_cam.fov = _cam_fov
 	_cam.look_at_from_position(_cam_eye + jolt, _cam_look)
 
@@ -2654,7 +3028,7 @@ func _update_cam(delta: float) -> void:
 
 func _update_hint() -> void:
 	var muff := "%s kuulosuojaimet %s" % [Settings.cap("bell"), "pois" if _wear_muffs else "päähän"]
-	var quit := "%s lopeta" % Settings.cap("mount")
+	var quit := "%s %s" % [Settings.cap("mount"), "alusta" if alone else "lopeta"]
 	var t := ""
 	match phase:
 		"varustus":
@@ -2675,10 +3049,10 @@ func _update_hint() -> void:
 		"suuntaus":
 			t = ["←→ sivu  ↑↓ koro   %s nopea   %s seuraava   %s", "←→ käännä putkea   %s hidas   %s seuraava   %s", "kupla keskelle: ↑↓ koro  ←→ sivu   %s hidas   %s VALMIS   %s"][_lay_step] % [
 				Settings.cap("sprint"), Settings.cap("interact"), quit]
-		"cutscene":
+		"cutscene", "ruotu", "loppuruotu":
 			t = "%s / Esc ohita" % Settings.cap("interact")
 		"tulos", "rike":
-			t = "%s takaisin portille" % Settings.cap("interact")
+			t = "%s %s" % [Settings.cap("interact"), "uusi harjoitus" if alone else "takaisin heitinpaikalle"]
 	_keys.set_text(t)
 
 
@@ -2689,7 +3063,7 @@ func _size() -> Vector2:
 func _draw_ui() -> void:
 	var s := _size()
 	var k := s.y / 720.0
-	if _kiikari or _kiikari_hold:
+	if _kiikari_hold:
 		_draw_binoculars(s, k)
 	_bubble_rects.clear()
 	if _note_t > 0.0 and _note != "":  # kerrontalaatikko samoin mitoin kuin _draw_box piirtää sen
@@ -2698,7 +3072,7 @@ func _draw_ui() -> void:
 		_bubble_rects.append(Rect2(280.0 * k, 0, nw, 14 * k + (nl * 19 * 1.3 + 22) * k))
 	if role != "" and phase in ["havainto_info", "kasky", "ammunta", "havainto", "suuntaus"]:
 		_bubble_rects.append(Rect2(0, 0, 270.0 * k, 130.0 * k))  # tilanneruutu
-	if not (_kiikari or _kiikari_hold) and _cam_mode in ["wide", "johtaja", "lataus", "rike"]:
+	if not _kiikari_hold and _cam_mode in ["wide", "johtaja", "lataus", "rike"]:
 		var sr := Rect2()  # kupla ei ampuma-alueen kyltin päälle
 		var n_on := 0
 		for c: Vector3 in sign_corners():
@@ -2715,7 +3089,7 @@ func _draw_ui() -> void:
 		_draw_roles(s, k)
 	if role != "" and phase in ["havainto_info", "kasky", "ammunta", "havainto", "suuntaus"]:
 		_draw_status(s, k)
-		if role == "johtaja" and phase in ["kasky", "havainto", "ammunta"] and not (_kiikari or _kiikari_hold):
+		if role == "johtaja" and phase in ["kasky", "havainto", "ammunta"] and not _kiikari_hold:
 			_draw_menu(s, k)
 		if _sight_view():
 			_draw_sight(s, k)
@@ -2777,7 +3151,7 @@ func _wrap_lines(text: String, w: float, size: int) -> Array:
 ## Puhekupla puhujan pään yläpuolella, nokka kohti päätä. Ruudun ulkopuolinen puhuja: kupla reunaan, nokka sinne päin.
 func _draw_bubble(r: String, text: String, s: Vector2, k: float) -> void:
 	var ch: Node3D = _people.get(r)
-	if ch == null or phase == "cutscene" or ((_kiikari or _kiikari_hold or _cam_mode == "lento") and not phase in ["rike", "tulos"]):
+	if ch == null or phase == "cutscene" or ((_kiikari_hold or _cam_mode == "lento") and not phase in ["rike", "tulos"]):
 		return
 	var head := ch.to_global(ch.bone_position("Head")) + Vector3(0, 0.3, 0)
 	var tip := Vector2(s.x * 0.5, s.y * 0.3)
@@ -2838,7 +3212,7 @@ func _draw_bubble(r: String, text: String, s: Vector2, k: float) -> void:
 
 
 func _panel_shown() -> bool:
-	return role == "johtaja" and not (_kiikari or _kiikari_hold) and phase in ["kasky", "havainto", "ammunta"]
+	return role == "johtaja" and not _kiikari_hold and phase in ["kasky", "havainto", "ammunta"]
 
 
 var _bubble_rects: Array = []
@@ -3160,4 +3534,5 @@ func reward_text() -> String:
 		return "Ei palkkaa. Maine −2."
 	var pay := 20 if g == "Kiitettävä" else 15
 	var fame := 5 if g == "Kiitettävä" else 3 if g in ["Hyvä", "Tyydyttävä"] else 0
-	return "Reserviläispalkka %d €, maine +%d. Varusteet palautetaan varusvarastoon." % [pay, fame]
+	var mit := " Mitali %s." % ("johtamisesta" if _mitali == "johtaminen" else "suuntaamisesta") if _mitali != "" else ""
+	return "Reserviläispalkka %d €, maine +%d.%s Varusteet palautetaan varusvarastoon." % [pay, fame, mit]
