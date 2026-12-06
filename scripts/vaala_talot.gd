@@ -385,7 +385,10 @@ static func _alatalo(v: Node3D) -> Array:
 ## ristinmuotoinen koulu urheilukentän itäpuolella (keskipiste 8060 / −6183; tänään leikkipaikka OSM 1009304912).
 ## Kehys maailman suuntainen: u = x − 8025 (itään), v = z + 6223 (etelään). Päärakennus u 36,5–53,5, v 5–59,
 ## poikkisiipi u 6–66, v 33,5–44,5, itäsiipi u 52,5–67,5, v 15–25. Korkeudet ja julkisivu käyttäjän kuvasta (kaksi
-## kerrosta, tasakatto, porrashuone kelloineen); julkisivu länteen Koulutielle.
+## kerrosta, tasakatto, porrashuone kelloineen); julkisivu länteen Koulutielle. Commons "A new school building in Vaala
+## 1961" (JOKAKAL3B-9135, Museovirasto CC BY 4.0: Vaalan kunnallisen keskikoulun uusi rakennus): pystylaudoitus
+## ikkunanauhojen välissä, pitkä tasakattoinen sisäänkäyntikatos ohuin pilarein ja valkoisin otsalaudoin, katettu
+## käytävä julkisivun vieressä, lipputanko, piiput.
 static func _ylaaste(v: Node3D) -> Array:
 	var o := Vector2(8025.0, -6223.0)  # 1996 kartan siirto +5/-8 m (laservertailu 2026-12) huomioitu
 	var ax := Vector2(1.0, 0.0)
@@ -400,7 +403,7 @@ static func _ylaaste(v: Node3D) -> Array:
 	var yel := Color(0.9, 0.76, 0.42)
 	var polys: Array = []
 	for p: Array in parts:
-		KT._wall_box(walls, p[0], p[1], p[2], p[3], 0.0, 7.4, yel, 0.25)
+		KT._wall_box(walls, p[0], p[1], p[2], p[3], 0.0, 7.4, yel, 0.75)  # pystylaudoitus (1961 kuva)
 		_flat(roofs, p[0] - 0.3, p[1] + 0.3, p[2] - 0.3, p[3] + 0.3, 7.6, Color(0.32, 0.32, 0.33))
 		B.mesh(root, B.boxm(Vector3(p[1] - p[0] + 0.6, 0.35, p[3] - p[2] + 0.6)), Vector3((p[0] + p[1]) / 2.0, 7.55, (p[2] + p[3]) / 2.0), FRAME)
 		_box_col(root, p[0], p[1], p[2], p[3], 7.4)
@@ -420,9 +423,21 @@ static func _ylaaste(v: Node3D) -> Array:
 	var clock := B.mesh(root, B.cyl(0.55, 0.55, 0.1, 20), Vector3(36.45, 6.0, 25.4), FRAME, Vector3(0, 0, 90))
 	B.mesh(clock, B.boxm(Vector3(0.12, 0.4, 0.05)), Vector3(-0.06, 0.12, 0.0), Color(0.1, 0.1, 0.1))
 	B.mesh(clock, B.boxm(Vector3(0.12, 0.05, 0.3)), Vector3(-0.06, 0.0, 0.12), Color(0.1, 0.1, 0.1))
-	B.mesh(root, B.boxm(Vector3(3.0, 0.3, 5.0)), Vector3(33.0, 2.8, 20.0), FRAME)
-	for s in [-1.0, 1.0]:
-		B.mesh(root, B.boxm(Vector3(0.14, 2.7, 0.14)), Vector3(31.7, 1.35, 20.0 + s * 2.3), Color(0.3, 0.3, 0.3))
+	# Sisäänkäyntikatos (1961 kuva): tasakatto 7 × 12 m, valkoinen otsalauta, kuusi ohutta pilaria; katettu käytävä
+	# julkisivun vieressä etelään poikkisiipeen asti (2,6 m syvä, pilarit 3 m välein).
+	B.mesh(root, B.boxm(Vector3(7.0, 0.16, 12.0)), Vector3(31.0, 2.9, 20.0), Color(0.5, 0.5, 0.5))
+	B.mesh(root, B.boxm(Vector3(7.1, 0.32, 12.1)), Vector3(31.0, 2.85, 20.0), FRAME)
+	for pu in [28.0, 31.0]:
+		for s in [-1.0, 1.0]:
+			B.mesh(root, B.boxm(Vector3(0.12, 2.8, 0.12)), Vector3(pu, 1.4, 20.0 + s * 5.6), Color(0.3, 0.3, 0.3))
+	B.mesh(root, B.boxm(Vector3(0.12, 2.8, 0.12)), Vector3(28.0, 1.4, 20.0), Color(0.3, 0.3, 0.3))
+	B.mesh(root, B.boxm(Vector3(2.6, 0.24, 7.4)), Vector3(35.2, 2.7, 29.6), FRAME)  # poikkisiiven (v 33,5) eteen asti
+	for k in 3:
+		B.mesh(root, B.boxm(Vector3(0.1, 2.6, 0.1)), Vector3(34.1, 1.3, 26.6 + k * 3.0), Color(0.3, 0.3, 0.3))
+	# Lipputanko sisäänkäynnin edessä ja kaksi piippua katolla.
+	B.mesh(root, B.cyl(0.06, 0.08, 11.0, 8), Vector3(24.0, 5.5, 32.0), FRAME)
+	for pv in [12.0, 50.0]:
+		B.mesh(root, B.boxm(Vector3(0.8, 1.2, 0.8)), Vector3(45.0, 8.2, pv), Color(0.55, 0.53, 0.5))
 	B.mesh(root, B.boxm(Vector3(0.08, 2.3, 2.2)), Vector3(34.5, 1.15, 20.0), Color(0.3, 0.22, 0.15))
 	# Ikkunanauhat: päärakennuksen länsi- ja itäsivu (paitsi siipien kohdalla), siipien pitkät sivut.
 	for fl in 2:
@@ -433,15 +448,15 @@ static func _ylaaste(v: Node3D) -> Array:
 				continue
 			if vz > 16.0 and vz < 24.0:
 				continue
-			KT._win(root, vz, y, 36.5, 2.4, 1.4, "x-")
+			KT._win(root, vz, y, 36.5, 2.6, 1.8, "x-")  # isot ikkunanauhat (1961 kuva)
 			if vz < 14.0 or vz > 26.0:
-				KT._win(root, vz, y, 53.5, 2.4, 1.4, "x+")
+				KT._win(root, vz, y, 53.5, 2.6, 1.8, "x+")
 		for k in 19:
 			var ux := 7.6 + k * 3.1
 			if ux > 35.5 and ux < 54.5:
 				continue
-			KT._win(root, ux, y, 33.5, 2.4, 1.4, "z-")
-			KT._win(root, ux, y, 44.5, 2.4, 1.4, "z+")
+			KT._win(root, ux, y, 33.5, 2.6, 1.8, "z-")
+			KT._win(root, ux, y, 44.5, 2.6, 1.8, "z+")
 	# Punatiilinen kukkapenkki ja pyörätelineet länsipihalla (kuva).
 	B.mesh(root, B.boxm(Vector3(1.2, 0.6, 9.0)), Vector3(31.0, 0.3, 10.5), BRICK)
 	B.mesh(root, B.boxm(Vector3(1.0, 0.1, 8.8)), Vector3(31.0, 0.62, 10.5), Color(0.3, 0.42, 0.2))
