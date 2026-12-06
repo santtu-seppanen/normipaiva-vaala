@@ -52,7 +52,8 @@ func _move(pos_a: Vector3, look_a: Vector3, pos_b: Vector3, look_b: Vector3, sec
 
 
 var _taken := {}
-## Alkuperäisen pelin tunnusmusiikki ("Normipäivä Saloisissa", 32 s alusta) soi koneelta, kun peli on auki.
+## Alkuperäisen pelin tunnusmusiikki ("Normipäivä Saloisissa") soi koneelta, kun peli on auki: 32 s kertosäkeestä
+## (25 s alusta), sama kohta, joka soi alkuperäisen pelin välianimaatioissa (siellä audio.gd MUSIC_CHORUS).
 const THEME := "res://assets/music/normipaiva_saloisissa.mp3"
 var _music: AudioStreamPlayer
 
