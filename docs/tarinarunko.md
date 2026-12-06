@@ -1,7 +1,9 @@
 # Tarinarunko: elämä takaisin uomilleen (luonnos 2026-12-06)
 
 Lähtökohta (Vili ja Santtu 6.12.): sankari on potkittu mäkeen, koska hän teki tietokonepelin, jossa vaimo esitettiin
-vaimon mielestä epäedullisella tavalla (alkuperäinen Normipäivä, GitHubissa). Santtu suostui majoittamaan hänet Paapeliin. Nyt elämää pitää louhia takaisin
+vaimon mielestä epäedullisella tavalla (alkuperäinen Normipäivä, GitHubissa). Koti oli alkuperäisen pelin
+omakotitalo Saloisissa (Järvikuja 1, punatiilinen, "Normipäivä Saloisissa", DesmondX80/normipaiva) ja vaimo on sen
+pelin Päivi (punainen Hyundai, naapurina Anna-Liisa). Santtu suostui majoittamaan hänet Paapeliin. Nyt elämää pitää louhia takaisin
 uomilleen: Paapelin hommat, maatila, tynnyrisauna, sitten Vaala ja sieltä huumekaupan avulla Kajaaniin (päätetty 6.12.:
 "huunekauppa" = huumekauppa). Välissä
 muutetaan mökiltä omaan asuntoon Vaalaan ja myöhemmin Kajaaniin (Vili 6.12.).
@@ -130,7 +132,8 @@ Kajaanin linna, kirkko, kauppatori, pilluralli, Mega Manta, Titty Twister, Hoika
 kipinävuoro).
 
 Kaksi vaihetta:
-1. **Käynnit Vaalasta** (juna, linja-auto, taksi; mopo junan tavaravaunussa): vaimo (ja ehkä lapset) asuu Kajaanissa.
+1. **Käynnit Vaalasta** (juna, linja-auto, taksi; mopo junan tavaravaunussa): vaimo (ja ehkä lapset) asuu Kajaanissa
+   (auki: Päivin koti on alussa Saloisissa, ks. avoin päätös 2).
    Ensin kohtaamiset ovat lyhyitä: kahvila, tori, lasten tapaaminen sovittuna aikana, Matkahuollon tiski.
    Samalla haetaan töitä ja asuntoa.
 2. **Muutto Kajaaniin** (myöhemmin, Vili 6.12.): sankari muuttaa Vaalan kämpästä Kajaaniin lähemmäs perhettä.
@@ -158,14 +161,16 @@ Loput (nykyisen loppurakenteen mukaan, onnelliset loput ja legendaariset hetket)
 1. **"Huunekauppa" = huumekauppa (päätetty 6.12.)**: auki on vielä Kajaanin kauppiaan paikka ja hahmo, kuinka pitkälle
    kauppa menee pääjuonena. Rehellinen tie pidetään, ja teiden välillä voi taiteilla (ks. näytös 4); auki on, miten
    harmaa vyöhyke näkyy mittareina ja lopuissa.
-2. **Vaimo hahmona**: nimi, missä asuu (Kajaanissa?), lapset, mitä pelissä oli. Esiintyykö hän vain puhelimessa ja lopussa?
+2. **Vaimo hahmona**: nimi on Päivi ja koti Järvikuja 1, Saloinen (alkuperäinen peli). Auki: lapset, muuttaako Päivi
+   Kajaaniin (näytös 6 olettaa perheen Kajaaniin) vai käydäänkö Saloisissa, ja esiintyykö hän muualla kuin alussa,
+   puhelimessa ja lopussa.
 3. **Lukujen numerointi**: nykyään luku 2 (Paapelin isäntä), luku 3 (Mopolla Vaalaan) ja luku 7 (Talkoissa); runko
    ehdottaa 1 mökki, 2 maatila, 3 tynnyrisauna, 4 Vaala, 5 oma kämppä Vaalassa, 6 Kajaani (käynnit ja muutto).
 4. **Miten pitkälle pakotetaan**: avataanko Vaala vasta tynnyrisaunan jälkeen (nyt mopo on heti käytössä) vai jätetään
    avoimeksi, ja tarina vain kommentoi järjestystä?
 5. **Sankarin peli (päätetty 6.12.)**: peli, josta potkut tulivat, on GitHubista löytyvä alkuperäinen Normipäivä.
    Tämä peli on siis jatko-osa, ja asetelma on meta. Auki on, miten alkuperäinen näkyy pelissä (esim. kirjaston
-   lehtijuttu, ruutukaappaus alkuvälianimaatiossa, Kajaanin pelistudio, jossa tehdään "reilu" versio).
+   lehtijuttu, alkuvälianimaatiossa putkinäytöllä (tehty, scripts/alkukohtaus.gd), Kajaanin pelistudio, jossa tehdään "reilu" versio).
 6. **Mihin Vaalassa muutetaan**: matkustajakoti, kunnan vuokra-asunto/asuntola vai Kiertotien talo; ja tuleeko kämppään
    sisätila (uusi interior-kohtaus) vai vain ovi ja herätyspaikka.
 7. **Kajaanin muutto**: asunnon paikka (keskusta vai Lehtikangas), työ (kuriiri, Matkahuolto, varuskunta,

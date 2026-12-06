@@ -1,10 +1,10 @@
 extends RefCounted
 ## Alun välianimaatio (tarina: docs/tarinarunko.md): miksi sankari on Paapelissa. 3D-kohtaukset pelin hahmoilla ja
 ## lavasteilla cutscene.gd:n kameralla ja tekstityksellä:
-##   1. Kajaani yöllä: kerrostalo, yhdessä ikkunassa näytön sininen hehku.
-##   2. Huone: sankari istuu koneella, putkinäytöllä alkuperäinen Normipäivä (vaimon karikatyyri kaulin kädessä).
-##   3. Vaimo tulee ovelle ja näkee pelin: "Onko tuo... MINÄ?"
-##   4. Rappukäytävä: kassi lentää ovesta, ovi paukahtaa kiinni.
+##   1. Saloinen yöllä: Järvikuja 1 (alkuperäisen Normipäivän koti), nörtin huoneen ikkunassa näytön hehku.
+##   2. Nörtin huone: sankari istuu koneella, putkinäytöllä alkuperäinen Normipäivä (Päivin karikatyyri).
+##   3. Päivi tulee ovelle ja näkee pelin: "Onko tuo... MINÄ?"
+##   4. Etuovi aamulla: kassi lentää pihalle Päivin auton viereen, ovi paukahtaa kiinni.
 ##   5. Puhelinkoppi sateessa: Santtu vastaa.
 ##   6. Taksi (cutscene.gd _build_taxi_road, Vehicles.taxi), sankari etupenkillä.
 ##   7. Paapelin piha (oikea mökki): kassi maassa, Santtu kannolla kahvikupin kanssa, nimiruutu.
@@ -19,12 +19,6 @@ const Pose := preload("res://scripts/pose.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 
 const STAGE := Vector3(-9000, 0, 3400)  # lavasteet kartan ulkopuolella (juna -9000, -3400; taksitie 0, -3400)
-## Vaimo: punaruskeat kiharat olkapäille, vaaleanpunainen aamutakki (paita ja housut samaa).
-const WIFE := {
-	"model": "female", "shirt": Color(0.93, 0.6, 0.7), "pants": Color(0.93, 0.6, 0.7), "shoes": Color(0.95, 0.85, 0.88),
-	"hair": "Hair_Long", "hair_color": Color(0.5, 0.18, 0.08), "curls": true, "height": 1.66, "skin": Color(1.0, 0.88, 0.8),
-	"curves": 0.6, "bust": 1.6, "shine": 0.4,
-}
 const SUB_COLOR := Color(1, 0.97, 0.9)
 
 var cs: Node  # cutscene.gd
@@ -48,12 +42,23 @@ func _move(pos_a: Vector3, look_a: Vector3, pos_b: Vector3, look_b: Vector3, sec
 		var u := clampf((cs._now_ms() - t0) / (sec * 1000.0), 0.0, 1.0)
 		var e := u * u * (3.0 - 2.0 * u)
 		_shake = maxf(_shake - cs.get_process_delta_time() * 2.5, 0.0)
-		_cam_at(pos_a.lerp(pos_b, e), look_a.lerp(look_b, e))
+		if pos_a != look_a:  # sama paikka ja katse = step ohjaa kameran itse
+			_cam_at(pos_a.lerp(pos_b, e), look_a.lerp(look_b, e))
 		if step.is_valid():
 			step.call(u)
 		if u >= 1.0:
 			break
 		await cs.get_tree().process_frame
+
+
+var _taken := {}
+
+
+## Tarkistuskuva kerran, kun x ylittää rajan (hidas ohjelmistorenderöinti hyppää kapeiden ikkunoiden yli).
+func _snap(x: float, at: float, nimi: String) -> void:
+	if x >= at and not _taken.has(nimi):
+		_taken[nimi] = true
+		kuva(nimi)
 
 
 func kuva(nimi: String) -> void:
@@ -117,7 +122,7 @@ func run(done: Callable) -> void:
 	await _kaupunki()
 	await _kone()
 	await _vaimo()
-	await _rappu()
+	await _ovi()
 	await _koppi()
 	await _taksi()
 	await _piha()
@@ -129,60 +134,167 @@ func run(done: Callable) -> void:
 	cs._title.add_theme_font_size_override("font_size", 150)
 
 
-# --- 1. Kajaani yöllä --------------------------------------------------------------------------------------
+# --- 1. Järvikuja 1, Saloinen, yöllä ---------------------------------------------------------------------------
+
+## Kodin mitat alkuperäisen Normipäivän (DesmondX80/normipaiva, world.gd _build_home) mukaan: punatiilinen
+## yksikerroksinen talo 19 x 10 m, musta peltikatto, valkoiset päätykolmiot ja räystäslaudat, isot valkokarmiset
+## ikkunat kukkalaatikoineen, valkoinen ovi kapealla pystyikkunalla, musta piippu, autotalli oikeassa päädyssä,
+## asfalttipiha ja tuija-aita. Paikallinen +Z = julkisivu (Järvikuja), kamera edessä.
+const HOUSE_L := 19.0
+const HOUSE_D := 10.0
+const HOUSE_H := 2.9
+const HOUSE_RH := 1.5
+const HOME_WIN := [-8.5, -5.0, -1.5, 3.5]
+const HOME_DOOR_X := 1.2
+const NERD_WIN := 3.5  # nörtin huoneen ikkuna: näytön sininen hehku
+## Päivi alkuperäisen pelin mukaan (looks.gd PAIVI): punainen paita, tummat housut, pitkä ruskea tukka.
+const PAIVI := {
+	"model": "female", "shirt": Color(0.75, 0.2, 0.35), "pants": Color(0.12, 0.12, 0.16), "shoes": Color(0.2, 0.15, 0.12),
+	"hair": "Hair_Long", "hair_color": Color(0.45, 0.28, 0.16), "height": 1.68,
+}
+
+
+## Järvikuja 1 lavasteeksi r:ään (origo talon keskellä maassa). Palauttaa nörtin huoneen ikkunan materiaalin
+## (hehku) ja etuoven saranasolmun.
+func _koti(r: Node3D) -> Dictionary:
+	var l := HOUSE_L
+	var d := HOUSE_D
+	var h := HOUSE_H
+	var rh := HOUSE_RH
+	var white := Color(0.95, 0.95, 0.93)
+	var brick := B.shader_mat("res://shaders/bricks.gdshader", {"brick": Color(0.55, 0.22, 0.15), "mortar": Color(0.72, 0.7, 0.66)})
+	var roof := B.shader_mat("res://shaders/metal_roof.gdshader")
+	var put := func(m: Mesh, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> MeshInstance3D:
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		mi.material_override = mat
+		mi.position = pos
+		mi.rotation = rot
+		r.add_child(mi)
+		return mi
+	put.call(B.boxm(Vector3(l + 0.1, 0.35, d + 0.1)), Vector3(0, 0.175, 0), B.mat(Color(0.55, 0.55, 0.53)))
+	put.call(B.boxm(Vector3(l, h - 0.3, d)), Vector3(0, 0.3 + (h - 0.3) / 2.0, 0), brick)
+	var ang := atan(rh / (d / 2.0))
+	var half := (d / 2.0 + 0.6) / cos(ang)
+	for sz in [-1.0, 1.0]:
+		put.call(B.boxm(Vector3(l + 1.0, 0.07, half)), Vector3(0, h + rh / 2.0 - 0.06, sz * (d / 4.0 + 0.15)), roof, Vector3(sz * ang, 0, 0))
+		put.call(B.boxm(Vector3(l + 1.0, 0.2, 0.05)), Vector3(0, h - 0.12, sz * (d / 2.0 + 0.58)), B.mat(white))
+	for sx in [-1.0, 1.0]:
+		var gable := PrismMesh.new()
+		gable.size = Vector3(d, rh, 0.06)
+		put.call(gable, Vector3(sx * (l / 2.0 + 0.02), h + rh / 2.0, 0), B.mat(white), Vector3(0, PI / 2.0, 0))
+	put.call(B.boxm(Vector3(0.6, 1.3, 0.6)), Vector3(-3.0, h + rh - 0.1, -0.8), B.mat(Color(0.06, 0.06, 0.06)))
+	put.call(B.boxm(Vector3(0.8, 0.06, 0.8)), Vector3(-3.0, h + rh + 0.6, -0.8), B.mat(Color(0.1, 0.1, 0.1)))
+	# Julkisivu (+Z): ikkunat (valaistut keltaisina, nörtin huone sinisenä), kukkalaatikot, ovi, autotalli.
+	var fz := d / 2.0 + 0.02
+	var glow := B.unshaded(Color(0.45, 0.65, 1.0))
+	for wx: float in HOME_WIN:
+		put.call(B.boxm(Vector3(1.7, 1.4, 0.06)), Vector3(wx, 1.65, fz), B.mat(white))
+		var gm: Material = glow if wx == NERD_WIN else (B.unshaded(Color(0.85, 0.65, 0.35)) if wx == -5.0 else B.mat(Color(0.06, 0.08, 0.12)))
+		put.call(B.boxm(Vector3(1.45, 1.15, 0.08)), Vector3(wx, 1.65, fz + 0.01), gm)
+		put.call(B.boxm(Vector3(0.07, 1.15, 0.1)), Vector3(wx - 0.3, 1.65, fz + 0.02), B.mat(white))
+		put.call(B.boxm(Vector3(1.2, 0.18, 0.2)), Vector3(wx, 0.9, fz + 0.12), B.mat(Color(0.12, 0.12, 0.12)))
+		for f in 5:
+			put.call(B.sphere(0.07, 6), Vector3(wx - 0.45 + f * 0.22, 1.02, fz + 0.14), B.mat([Color(0.85, 0.2, 0.3), Color(0.95, 0.85, 0.2), Color(0.3, 0.55, 0.2)][f % 3]))
+	# Ovi: valkoinen ovilehti kapealla pystyikkunalla, sarana oven vasemmassa reunassa, aukeaa sisään (-Z).
+	put.call(B.boxm(Vector3(1.2, 2.25, 0.04)), Vector3(HOME_DOOR_X, 1.43, fz - 0.03), B.mat(Color(0.12, 0.1, 0.09)))  # aukko eteiseen
+	var hinge := Node3D.new()
+	hinge.position = Vector3(HOME_DOOR_X - 0.52, 0.32, fz + 0.03)
+	r.add_child(hinge)
+	B.box(hinge, Vector3(1.04, 2.12, 0.05), Vector3(0.52, 1.06, 0), white, false)
+	var slit := B.mesh(hinge, B.boxm(Vector3(0.12, 1.3, 0.06)), Vector3(0.52, 1.2, 0), Color.BLACK)
+	slit.material_override = B.unshaded(Color(0.85, 0.65, 0.35))
+	B.box(hinge, Vector3(0.12, 0.04, 0.08), Vector3(0.9, 1.0, 0.05), Color(0.75, 0.75, 0.78), false)  # kahva
+	put.call(B.boxm(Vector3(1.6, 0.3, 1.1)), Vector3(HOME_DOOR_X, 0.15, fz + 0.55), B.mat(Color(0.6, 0.6, 0.58)))  # porras
+	var lamp: MeshInstance3D = put.call(B.boxm(Vector3(0.16, 0.22, 0.12)), Vector3(HOME_DOOR_X + 0.8, 2.3, fz + 0.08), B.unshaded(Color(1.0, 0.85, 0.55)))
+	lamp.name = "ovilamppu"
+	put.call(B.boxm(Vector3(2.8, 2.3, 0.06)), Vector3(l / 2.0 - 2.4, 1.45, fz), B.mat(white))  # autotallin ovi
+	for k in 5:
+		put.call(B.boxm(Vector3(2.8, 0.02, 0.08)), Vector3(l / 2.0 - 2.4, 0.45 + k * 0.45, fz + 0.02), B.mat(Color(0.8, 0.8, 0.8)))
+	var num := B.sign_plate(r, "1", Color(0.1, 0.3, 0.6), Color.WHITE, 0.2, 40, Color(0.1, 0.3, 0.6))
+	num.position = Vector3(HOME_DOOR_X + 0.9, 2.0, fz + 0.05)
+	# Asfalttipiha, autot (Päivin punainen auto ja toinen), tuija-aita kadun puolella.
+	B.box(r, Vector3(l, 0.04, 8.5), Vector3(0, 0.02, fz + 4.25), Color(0.16, 0.16, 0.17), false)
+	B.parked_car(r, Vector3(-2.5, 0, fz + 4.0), 0.0, Color(0.15, 0.35, 0.75), "volvo")
+	B.parked_car(r, Vector3(4.6, 0, fz + 4.0), 0.0, Color(0.7, 0.08, 0.1), "saab")
+	var hedge := Color(0.08, 0.17, 0.08)
+	for seg in [[-l / 2.0, -4.5], [6.5, l / 2.0]]:
+		var w: float = seg[1] - seg[0]
+		B.box(r, Vector3(w, 1.7, 0.9), Vector3((seg[0] + seg[1]) / 2.0, 0.85, fz + 9.0), hedge, false)
+	for bx in [-0.4, 0.2]:
+		_static_bike(r, Vector3(bx - 1.0, 0, fz + 0.35))
+	return {"glow": glow, "hinge": hinge, "fz": fz}
+
+
+## Pyörä nojaamassa seinään (alkuperäisen world.gd _static_bike mukaan).
+func _static_bike(parent: Node3D, pos: Vector3) -> void:
+	var bk := Node3D.new()
+	bk.position = pos
+	bk.rotation = Vector3(0, 0, 0.15)
+	parent.add_child(bk)
+	var tire := TorusMesh.new()
+	tire.inner_radius = 0.28
+	tire.outer_radius = 0.33
+	tire.rings = 16
+	tire.ring_segments = 5
+	for z in [-0.5, 0.5]:
+		B.mesh(bk, tire, Vector3(z, 0.33, 0), Color(0.06, 0.06, 0.06), Vector3(90, 0, 0))
+	B.tube(bk, Vector3(-0.5, 0.33, 0), Vector3(0.05, 0.75, 0), 0.02, Color(0.2, 0.4, 0.7))
+	B.tube(bk, Vector3(0.05, 0.75, 0), Vector3(0.5, 0.33, 0), 0.02, Color(0.2, 0.4, 0.7))
+	B.tube(bk, Vector3(0.05, 0.75, 0), Vector3(0.45, 0.95, 0), 0.02, Color(0.2, 0.4, 0.7))
+
+
+## Järvikuja ja naapuri: katu talon edessä, katulamppu, naapurin talo vasemmalla ja kadunnimikyltti.
+func _kuja(r: Node3D) -> void:
+	var fz := HOUSE_D / 2.0
+	B.box(r, Vector3(160, 0.1, 160), Vector3(0, -0.05, 0), Color(0.12, 0.16, 0.1), false)  # nurmi
+	B.box(r, Vector3(160, 0.05, 6.0), Vector3(0, 0.025, fz + 13.0), Color(0.2, 0.2, 0.21), false)  # Järvikuja
+	B.box(r, Vector3(0.14, 6.0, 0.14), Vector3(-6, 3.0, fz + 10.2), Color(0.25, 0.25, 0.27), false)
+	B.box(r, Vector3(0.1, 0.1, 1.0), Vector3(-6, 6.0, fz + 10.7), Color(0.25, 0.25, 0.27), false)
+	var lamp := B.mesh(r, B.boxm(Vector3(0.3, 0.12, 0.5)), Vector3(-6, 5.92, fz + 11.1), Color.WHITE)
+	lamp.material_override = B.unshaded(Color(1.0, 0.85, 0.55))
+	_light(r, Vector3(-6, 5.6, fz + 11.1), Color(1.0, 0.75, 0.4), 3.0, 16.0)
+	var sign := B.sign_plate(r, "JÄRVIKUJA", Color(0.1, 0.25, 0.6), Color.WHITE, 0.3)
+	sign.position = Vector3(-6, 2.6, fz + 10.3)
+	# Naapurit: matalat puutalot kummallakin puolella
+	for nb in [[-24.0, Color(0.85, 0.75, 0.45)], [23.0, Color(0.55, 0.62, 0.7)]]:
+		B.box(r, Vector3(12, 3.0, 9), Vector3(nb[0], 1.5, -2.0), nb[1], false)
+		B.box(r, Vector3(12.6, 0.3, 9.8), Vector3(nb[0], 3.4, -2.0), Color(0.2, 0.15, 0.12), false)
+		var w := B.mesh(r, B.boxm(Vector3(1.4, 1.1, 0.05)), Vector3(nb[0] + 2.0, 1.6, 2.52), Color.BLACK)
+		w.material_override = B.unshaded(Color(0.9, 0.72, 0.42))
+	# Mäntyjä talon takana
+	for k in 9:
+		var px := -30.0 + k * 7.5
+		B.mesh(r, B.cyl(0.18, 0.22, 9.0, 8), Vector3(px, 4.5, -11.0 - (k % 3) * 2.0), Color(0.3, 0.2, 0.14))
+		B.mesh(r, B.sphere(2.4, 8), Vector3(px, 9.5, -11.0 - (k % 3) * 2.0), Color(0.06, 0.12, 0.07))
+
 
 func _kaupunki() -> void:
 	_clear_stage()
 	var r := _stage
 	r.global_position = STAGE
-	B.box(r, Vector3(120, 0.1, 120), Vector3(0, -0.05, 0), Color(0.1, 0.1, 0.11), false)  # asfaltti
-	B.box(r, Vector3(120, 0.12, 3), Vector3(0, 0.06, 2.5), Color(0.35, 0.35, 0.36), false)  # jalkakäytävä
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var glow_mat := B.unshaded(Color(0.4, 0.6, 1.0))
-	# Kolme elementtikerrostaloa: viisi kerrosta, ikkunarivit (osa valaistu), elementtisaumat.
-	for bi in 3:
-		var bx := -34.0 + bi * 34.0
-		var bz := -12.0 - (bi % 2) * 6.0
-		B.box(r, Vector3(30, 15, 12), Vector3(bx, 7.5, bz), Color(0.42, 0.41, 0.43), false)
-		B.box(r, Vector3(30.4, 0.4, 12.4), Vector3(bx, 15.2, bz), Color(0.2, 0.2, 0.22), false)
-		for fl in 5:
-			B.box(r, Vector3(30.02, 0.06, 0.02), Vector3(bx, 2.9 + fl * 2.9, bz + 6.01), Color(0.3, 0.3, 0.32), false)
-			for wi in 9:
-				var wx := bx - 13.0 + wi * 3.25
-				var wy := 1.6 + fl * 2.9
-				var lit := rng.randf() < 0.4
-				var w := B.mesh(r, B.boxm(Vector3(1.4, 1.3, 0.06)), Vector3(wx, wy, bz + 6.02), Color.BLACK)
-				w.material_override = B.unshaded(Color(0.95, 0.78, 0.45) if lit else Color(0.05, 0.06, 0.09))
-				if bi == 1 and fl == 2 and wi == 5:
-					w.material_override = glow_mat
-				B.mesh(r, B.boxm(Vector3(0.06, 1.3, 0.07)), Vector3(wx, wy, bz + 6.03), Color(0.85, 0.85, 0.82))
-	var target := Vector3(0 - 13.0 + 5 * 3.25, 1.6 + 2 * 2.9, -12.0 + 6.0)
-	_light(r, target + Vector3(0, 0, 1.0), Color(0.4, 0.6, 1.0), 2.0, 5.0)
-	# Katulamppu
-	B.box(r, Vector3(0.14, 6.0, 0.14), Vector3(-6, 3.0, 4.0), Color(0.25, 0.25, 0.27), false)
-	B.box(r, Vector3(1.0, 0.1, 0.1), Vector3(-5.5, 6.0, 4.0), Color(0.25, 0.25, 0.27), false)
-	var lamp := B.mesh(r, B.boxm(Vector3(0.5, 0.12, 0.3)), Vector3(-5.1, 5.92, 4.0), Color.WHITE)
-	lamp.material_override = B.unshaded(Color(1.0, 0.85, 0.55))
-	_light(r, Vector3(-5.1, 5.6, 4.0), Color(1.0, 0.75, 0.4), 3.0, 14.0)
-	var plate := B.sign_plate(r, "KOIVUKATU 7", Color(0.1, 0.2, 0.5), Color.WHITE, 0.45)
-	plate.position = Vector3(-34.0 + 15.2, 3.5, -12.0 + 6.1)
-	_rain(r, STAGE + Vector3(0, 0, 6))
+	_kuja(r)
+	var k := _koti(r)
+	var glow_mat: StandardMaterial3D = k.glow
+	var fz: float = k.fz
+	var target := Vector3(NERD_WIN, 1.65, fz)
+	_light(r, target + Vector3(0, 0, 0.8), Color(0.4, 0.6, 1.0), 1.5, 4.0)
+	_light(r, Vector3(HOME_DOOR_X + 0.8, 2.2, fz + 0.5), Color(1.0, 0.8, 0.5), 0.8, 5.0)
 	cs._title.add_theme_font_size_override("font_size", 70)
 	cs._title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
-	var p0 := STAGE + Vector3(-4, 1.7, 16)
-	var p1 := STAGE + Vector3(target.x - 1.0, target.y - 0.6, 4.0)
+	var p0 := STAGE + Vector3(-3, 2.2, fz + 19.0)
+	var p1 := STAGE + Vector3(NERD_WIN - 0.6, 1.75, fz + 4.2)
 	var st := {"fl": 0.0}  # lambdat kaappaavat paikalliset arvoina: tila sanakirjaan
 	cs._fade_to(0.0, 1.0)
-	cs._title.text = "KAJAANI"
-	cs._sub.text = "Kesä 1996. Kerrostalon kolmas kerros."
-	await _move(p0, STAGE + target, p1, STAGE + target, 5.5, func(u: float) -> void:
+	cs._title.text = "SALOINEN"
+	cs._sub.text = "Kesä 1996. Järvikuja 1."
+	await _move(p0, STAGE + Vector3(0, 1.8, 0), p1, STAGE + target, 6.0, func(u: float) -> void:
 		st.fl += cs.get_process_delta_time()
 		glow_mat.albedo_color = Color(0.35, 0.55, 1.0).lerp(Color(0.6, 0.8, 1.0), 0.5 + 0.5 * sin(float(st.fl) * 13.0))
-		if u > 0.4:
+		if u > 0.45:
 			cs._title.text = ""
-		if u > 0.5 and u < 0.52:
-			kuva("1_kaupunki"))
+		_snap(u, 0.12, "1_koti")
+		_snap(u, 0.75, "1_ikkuna"))
 	await cs._fade_to(1.0, 0.4)
 	cs._sub.text = ""
 
@@ -212,10 +324,9 @@ func _build_room() -> void:
 	B.box(r, Vector3(0.1, 2.6, 1.3), Vector3(2.2, 1.3, 1.45), paper, false)
 	B.box(r, Vector3(0.1, 0.55, 0.9), Vector3(2.2, 2.325, 0.35), paper, false)
 	B.box(r, Vector3(1.2, 2.6, 2.0), Vector3(2.85, 1.3, 0.35), Color(0.18, 0.15, 0.13), false)  # eteinen pimeänä
-	# Tapetin kuvio: pyöreät läiskät seinissä
-	for x in range(-4, 5):
-		for y in range(1, 6):
-			B.mesh(r, B.cyl(0.09, 0.09, 0.01, 12), Vector3(x * 0.48, y * 0.45, -2.195), paper.darkened(0.12), Vector3(90, 0, 0))
+	# Tapetin kuvio: kapeat pystyraidat takaseinässä
+	for x in range(-9, 10):
+		B.box(r, Vector3(0.05, 2.6, 0.005), Vector3(x * 0.23, 1.3, -2.198), paper.darkened(0.1), false)
 	# Ikkuna vasemmalla seinällä (yö), verho
 	var win := B.mesh(r, B.boxm(Vector3(0.02, 1.1, 1.0)), Vector3(-2.14, 1.5, -1.2), Color.BLACK)
 	win.material_override = B.unshaded(Color(0.05, 0.07, 0.14))
@@ -284,12 +395,10 @@ func _kone() -> void:
 	cs._fade_to(0.0, 0.5)
 	cs._sub.text = "Teit pelin. Sen nimi oli Normipäivä."
 	await _move(R + Vector3(0.55, 1.45, 0.35), scr, R + Vector3(0.22, 1.2, -0.45), scr, 4.0, func(u: float) -> void:
-		if u > 0.45 and u < 0.47:
-			kuva("2_kone"))
-	cs._sub.text = "Kaverit nauroivat. Siinä oli vähän vaimoakin."
+		_snap(u, 0.45, "2_kone"))
+	cs._sub.text = "Kaverit nauroivat. Siinä oli vähän Päiviäkin."
 	await _move(R + Vector3(0.22, 1.2, -0.45), scr, R + Vector3(0.08, 1.05, -0.85), scr, 3.5, func(u: float) -> void:
-		if u > 0.6 and u < 0.62:
-			kuva("2_ruutu"))
+		_snap(u, 0.6, "2_ruutu"))
 	await cs._fade_to(1.0, 0.35)
 
 
@@ -297,7 +406,7 @@ func _kone() -> void:
 
 func _vaimo() -> void:
 	var R := STAGE + ROOM
-	var wife := Looks.make(_room, WIFE)
+	var wife := Looks.make(_room, PAIVI)
 	wife.position = Vector3(2.7, 0, 0.35)
 	wife.rotation.y = B.yaw_to(Vector3(-1, 0, 0))
 	wife.play("Walk", 0.0)
@@ -308,8 +417,8 @@ func _vaimo() -> void:
 	var cam_a := R + Vector3(-1.3, 1.35, -2.0)
 	var look := R + Vector3(0.45, 1.15, -0.4)
 	cs._fade_to(0.0, 0.4)
-	cs._sub.text = "Vaimo pelasi sen läpi yhdessä illassa."
-	var st := {"walked": false}
+	cs._sub.text = "Päivi pelasi sen läpi yhdessä illassa."
+	var st := {"walked": false, "talking": false}
 	await _move(cam_a, look, cam_a + Vector3(0.15, 0, 0.1), look, 7.5, func(u: float) -> void:
 		var t := u * 7.5
 		if t < 1.6:
@@ -320,21 +429,21 @@ func _vaimo() -> void:
 			wife.rotation.y = B.yaw_to(Vector3(-0.6, 0, -1))
 			wife.play("Idle", 0.3)
 			ceiling.light_energy = 1.1
-		if t > 2.0 and t < 2.05:
+		if t > 2.0 and not st.talking:
+			st.talking = true
 			wife.play("Idle_Talking", 0.3)
 		bub.text = "Onko tuo... MINÄ?" if t > 2.0 and t < 5.6 else ""
 		# Sankari kääntää päätä vaimoon päin ja hikoilee
 		_hero.set_override("neck_01", Vector3.UP, -0.5 * clampf((t - 2.6) / 0.6, 0.0, 1.0))
 		if t > 4.2:
 			cs._sub.text = "Hän tunnisti itsensä."
-		if t > 3.2 and t < 3.25:
-			kuva("3_vaimo"))
+		_snap(t, 3.2, "3_vaimo"))
 	bub.text = ""
 	await cs._fade_to(1.0, 0.4)
 	cs._sub.text = ""
 
 
-# --- 4. Rappukäytävä --------------------------------------------------------------------------------------
+# --- 4. Etuovi --------------------------------------------------------------------------------------
 
 func _bag() -> Node3D:
 	var bag := Node3D.new()
@@ -347,62 +456,43 @@ func _bag() -> Node3D:
 	return bag
 
 
-func _rappu() -> void:
+func _ovi() -> void:
 	_clear_stage()
-	var S := STAGE + Vector3(80, 0, 0)
+	var S := STAGE + Vector3(0, 0, 0)
 	_stage.global_position = S
 	var r := _stage
-	var cream := Color(0.88, 0.84, 0.72)
-	var green := Color(0.35, 0.55, 0.45)
-	B.box(r, Vector3(6, 0.1, 4.5), Vector3(0, -0.05, 1.5), Color(0.6, 0.58, 0.55), false)  # terrazzo
-	B.box(r, Vector3(6, 0.1, 4.5), Vector3(0, 2.75, 1.5), Color(0.92, 0.9, 0.86), false)
-	# Takaseinä z = 0 ja oviaukko x 0.6..1.5
-	for seg in [[-3.0, 0.6], [1.5, 3.0]]:
-		var w: float = seg[1] - seg[0]
-		var cx: float = (seg[0] + seg[1]) / 2.0
-		B.box(r, Vector3(w, 1.3, 0.12), Vector3(cx, 2.05, 0), cream, false)
-		B.box(r, Vector3(w, 1.4, 0.12), Vector3(cx, 0.7, 0), green, false)
-	B.box(r, Vector3(0.9, 0.65, 0.12), Vector3(1.05, 2.375, 0), cream, false)
-	B.box(r, Vector3(2.0, 2.7, 3.0), Vector3(1.05, 1.35, -1.6), Color(0.14, 0.12, 0.11), false)  # asunnon pimeä eteinen
-	_light(r, Vector3(1.05, 1.9, -1.2), Color(1.0, 0.85, 0.55), 0.6, 3.0)
-	B.box(r, Vector3(0.12, 2.7, 4.5), Vector3(-3.0, 1.35, 1.5), cream, false)
-	B.box(r, Vector3(0.12, 2.7, 4.5), Vector3(3.0, 1.35, 1.5), cream, false)
-	# Portaat alas vasemmalle ja kaide
-	for k in 5:
-		B.box(r, Vector3(1.4, 0.17, 0.3), Vector3(-2.2, -0.085 - k * 0.17, 2.5 + k * 0.3), Color(0.55, 0.53, 0.5), false)
-	B.tube(r, Vector3(-1.45, 1.0, 1.0), Vector3(-1.45, 0.2, 4.0), 0.03, Color(0.35, 0.2, 0.1))
-	# Ovi: sarana x 1.5, auki sisäänpäin (pyörii y-akselin ympäri)
-	var hinge := Node3D.new()
-	hinge.position = Vector3(1.5, 0, -0.04)
-	r.add_child(hinge)
-	B.box(hinge, Vector3(0.9, 2.05, 0.05), Vector3(-0.45, 1.025, 0), Color(0.5, 0.32, 0.18), false)
-	B.box(hinge, Vector3(0.03, 0.12, 0.06), Vector3(-0.8, 1.0, 0.04), Color(0.85, 0.75, 0.3), false)  # kahva
-	var nimi := B.sign_plate(hinge, "B 12", Color(0.9, 0.85, 0.6), Color(0.15, 0.1, 0.05), 0.12, 44, Color(0.6, 0.5, 0.3))
-	nimi.position = Vector3(-0.45, 1.55, 0.035)
-	hinge.rotation.y = deg_to_rad(80)  # auki
-	_light(r, Vector3(0, 2.5, 1.6), Color(1.0, 0.95, 0.85), 1.0, 7.0)
-	# Vaimo eteisessä, sankari tasanteella
-	var wife := Looks.make(r, WIFE)
-	wife.position = Vector3(1.05, 0, -0.45)
-	wife.rotation.y = B.yaw_to(Vector3(-0.4, 0, 1))
+	_kuja(r)
+	var k := _koti(r)
+	var hinge: Node3D = k.hinge
+	var fz: float = k.fz
+	var dx := HOME_DOOR_X
+	hinge.rotation.y = deg_to_rad(80)  # auki sisään
+	_light(r, Vector3(dx, 2.0, fz - 0.6), Color(1.0, 0.85, 0.55), 0.8, 3.0)  # eteisen valo
+	_light(r, Vector3(dx + 0.8, 2.3, fz + 0.6), Color(1.0, 0.85, 0.6), 1.2, 7.0)  # ovilamppu
+	_light(r, Vector3(dx + 4.0, 4.0, fz + 7.0), Color(0.75, 0.82, 1.0), 0.8, 14.0)  # aamuhämärä
+	# Päivi ovensuussa portaan tasolla, sankari pihalla
+	var wife := Looks.make(r, PAIVI)
+	wife.position = Vector3(dx + 0.05, 0.3, fz - 0.15)
+	wife.rotation.y = B.yaw_to(Vector3(-0.5, 0, 1))
 	wife.play("Idle_Talking", 0.0)
 	var hero := Looks.make(r, Looks.player())
 	Looks.add_cap(hero)
-	hero.position = Vector3(-0.6, 0, 1.7)
-	hero.rotation.y = B.yaw_to(Vector3(0.6, 0, -1))
+	var hero_p := Vector3(dx - 1.3, 0.04, fz + 2.7)
+	hero.position = hero_p
+	hero.rotation.y = B.yaw_to(Vector3(dx, 0, fz) - Vector3(hero_p.x, 0, hero_p.z))
 	hero.play("Idle", 0.0)
 	var bag := _bag()
 	r.add_child(bag)
 	bag.visible = false
-	var land := Vector3(-0.15, 0.16, 1.15)
-	var bub := B.bubble(r, Vector3(1.05, 2.05, -0.45), Color.WHITE, 1.0, false)
+	var land := hero_p + Vector3(0.75, 0.16, -0.35)
+	var bub := B.bubble(r, Vector3(dx + 0.05, 2.35, fz - 0.15), Color.WHITE, 1.0, false)
 	bub.no_depth_test = true
-	var cam_p := S + Vector3(-2.3, 1.65, 4.1)
-	var look := S + Vector3(0.35, 1.05, 0.3)
+	var cam_p := S + Vector3(dx + 3.6, 1.6, fz + 6.2)
+	var look := S + Vector3(dx - 0.5, 1.1, fz + 1.2)
 	cs._fade_to(0.0, 0.4)
-	cs._sub.text = "Aamulla kassi lensi rappukäytävään."
+	cs._sub.text = "Aamulla kassi lensi pihalle."
 	var st := {"thrown": false, "landed": false, "closed": false}
-	await _move(cam_p, look, cam_p + Vector3(0.3, -0.1, -0.4), look, 8.5, func(u: float) -> void:
+	await _move(cam_p, look, cam_p + Vector3(-0.5, -0.1, -0.6), look, 8.5, func(u: float) -> void:
 		var t := u * 8.5
 		bub.text = "Mene vaikka Santulle!" if t > 0.2 and t < 3.0 else ""
 		if t > 1.0 and t < 1.8:
@@ -410,18 +500,17 @@ func _rappu() -> void:
 				st.thrown = true
 				bag.visible = true
 				Sfx.play("whoosh", -4.0)
-			var k := (t - 1.0) / 0.8
-			bag.position = Vector3(1.0, 1.2, -0.2).lerp(land, k) + Vector3(0, sin(k * PI) * 0.6, 0)
-			bag.rotation = Vector3(k * 4.0, k * 2.0, 0)
+			var q := (t - 1.0) / 0.8
+			bag.position = Vector3(dx, 1.4, fz + 0.2).lerp(land, q) + Vector3(0, sin(q * PI) * 0.8, 0)
+			bag.rotation = Vector3(q * 4.0, q * 2.0, 0)
 		elif t >= 1.8 and not st.landed:
 			st.landed = true
 			bag.position = land
 			bag.rotation = Vector3(0, 0.4, 0)
 			Sfx.play("cloth", 0.0)
 			hero.play("Idle_Talking", 0.2)
-		if t > 1.25 and t < 1.3:
-			kuva("4_kassi")
-		if t > 3.4 and t < 4.0:  # vaimo vetäytyy, ovi kiinni
+		_snap(t, 1.25, "4_kassi")
+		if t > 3.4:  # Päivi vetäytyy, ovi kiinni
 			wife.visible = false
 			hinge.rotation.y = deg_to_rad(lerpf(80.0, 0.0, clampf((t - 3.4) / 0.25, 0.0, 1.0)))
 			if not st.closed and t > 3.65:
@@ -432,8 +521,7 @@ func _rappu() -> void:
 				cs._sub.text = "Ovi meni lukkoon."
 		if t > 4.0:
 			hero.set_override("neck_01", Vector3.RIGHT, 0.35 * clampf((t - 4.0) / 0.6, 0.0, 1.0))  # katse kassiin
-		if t > 5.5 and t < 5.55:
-			kuva("4_ovi"))
+		_snap(t, 5.5, "4_ovi"))
 	bub.text = ""
 	await cs._fade_to(1.0, 0.4)
 	cs._sub.text = ""
@@ -452,10 +540,11 @@ func _koppi() -> void:
 	wet.metallic = 0.3
 	var ground := B.mesh(r, B.boxm(Vector3(60, 0.1, 60)), Vector3(0, -0.05, 0), Color.BLACK)
 	ground.material_override = wet
-	for k in 4:  # taustatalot
-		B.box(r, Vector3(14, 12, 8), Vector3(-24 + k * 16, 6, -16), Color(0.12, 0.12, 0.15), false)
+	for k in 4:  # Saloisten raitin matalat talot ja K-Marketin valot
+		B.box(r, Vector3(14, 3.5, 8), Vector3(-24 + k * 16, 1.75, -16), Color(0.12, 0.12, 0.15), false)
+		B.box(r, Vector3(14.6, 0.3, 8.6), Vector3(-24 + k * 16, 3.6, -16), Color(0.06, 0.06, 0.07), false)
 		for wi in 4:
-			var w := B.mesh(r, B.boxm(Vector3(1.3, 1.2, 0.05)), Vector3(-29 + k * 16 + wi * 3.2, 4 + (wi % 2) * 3.0, -11.97), Color.BLACK)
+			var w := B.mesh(r, B.boxm(Vector3(1.3, 1.1, 0.05)), Vector3(-29 + k * 16 + wi * 3.2, 1.7, -11.97), Color.BLACK)
 			w.material_override = B.unshaded(Color(0.9, 0.75, 0.45) if (k + wi) % 3 != 0 else Color(0.05, 0.05, 0.08))
 	# Koppi: punainen runko, lasit, katto ja PUHELIN-kyltti; puhelin oikealla seinällä (+X)
 	var red := Color(0.7, 0.12, 0.1)
@@ -531,10 +620,8 @@ func _koppi() -> void:
 				st.spoke = true
 				Sfx.speak("muu", "Santtu: No tuu sitte Paapeliin. Mutta täällä tehdään töitä.")
 			cs._sub.text = "Santtu puhelimessa: \"No tuu sitte Paapeliin. Mutta täällä tehdään töitä.\""
-		if t > 1.0 and t < 1.04:
-			kuva("5_koppi")
-		if t > 5.0 and t < 5.04:
-			kuva("5_santtu"))
+		_snap(t, 1.0, "5_koppi")
+		_snap(t, 5.0, "5_santtu"))
 	bub.text = ""
 	await cs._fade_to(1.0, 0.4)
 	cs._sub.text = ""
@@ -557,7 +644,7 @@ func _taksi() -> void:
 	road.reparent(_stage)
 	var taxi := Node3D.new()
 	taxi.position.z = -150.0
-	taxi.rotation.y = PI  # pois Kajaanista
+	taxi.rotation.y = PI
 	road.add_child(taxi)
 	Vehicles.taxi(taxi)
 	Vehicles.kuski(taxi, "mercedes", Looks.TAXI_DRIVER)
@@ -577,8 +664,7 @@ func _taksi() -> void:
 		bub.text = "Paapeliin vai? Sehän on keskellä metsää." if t > 1.2 and t < 4.6 else ""
 		if t > 4.6:
 			cs._sub.text = "Vaalasta vielä pitkä pätkä soratietä."
-		if t > 2.5 and t < 2.54:
-			kuva("6_taksi"))
+		_snap(t, 2.5, "6_taksi"))
 	bub.text = ""
 	await cs._fade_to(1.0, 0.4)
 	cs._sub.text = ""
@@ -624,8 +710,7 @@ func _piha() -> void:
 		sb.text = "Tervetuloa Paapeliin! Aamulla on pihahommia." if t > 3.0 and t < 6.8 else ""
 		if t > 5.0:
 			cs._sub.text = "Nyt elämä pitää louhia takaisin uomilleen."
-		if t > 4.0 and t < 4.04:
-			kuva("7_piha"))
+		_snap(t, 4.0, "7_piha"))
 	sb.text = ""
 	santtu.play("Sitting_Idle", 0.3)
 	cs._sub.text = ""
@@ -640,8 +725,8 @@ func _piha() -> void:
 	cs._sub.text = ""
 
 
-## Putkinäytön sisältö: alkuperäinen Normipäivä (pikseligrafiikka): talo, pakeneva sankari ja iso vihainen
-## kiharapää kaulin kädessä (vaimon karikatyyri), otsikko ja pyyhkäisyrivit.
+## Putkinäytön sisältö: alkuperäinen Normipäivä Saloisissa (pikseligrafiikka): punatiilinen talo, pakeneva sankari
+## ja iso vihainen Päivi kaulin kädessä (karikatyyri), otsikko ja pyyhkäisyrivit.
 class PeliRuutu extends Control:
 	var t := 0.0
 
@@ -657,7 +742,7 @@ class PeliRuutu extends Control:
 		g.call(0, 34, 64, 14, Color(0.25, 0.7, 0.25))
 		g.call(0, 34, 64, 1, Color(0.4, 0.85, 0.35))
 		g.call(4, 22, 16, 12, Color(0.75, 0.2, 0.15))
-		g.call(2, 18, 20, 4, Color(0.3, 0.3, 0.3))
+		g.call(2, 18, 20, 4, Color(0.08, 0.08, 0.09))
 		g.call(8, 26, 4, 8, Color(0.35, 0.2, 0.1))
 		g.call(14, 25, 4, 4, Color(1.0, 0.9, 0.5))
 		var run := int(fmod(t * 6.0, 2.0))
@@ -667,18 +752,19 @@ class PeliRuutu extends Control:
 		g.call(hx, 23, 3, 1, Color(0.1, 0.15, 0.3))
 		g.call(hx + run, 32, 1, 2, Color(1, 1, 1))
 		var wx := 44
-		g.call(wx, 10, 14, 6, Color(0.6, 0.2, 0.1))
-		g.call(wx - 1, 13, 16, 5, Color(0.6, 0.2, 0.1))
+		g.call(wx, 10, 14, 6, Color(0.45, 0.28, 0.16))
+		g.call(wx - 1, 13, 16, 9, Color(0.45, 0.28, 0.16))
 		g.call(wx + 2, 13, 10, 8, Color(1.0, 0.6, 0.55))
 		g.call(wx + 3, 15, 2, 1, Color(0.1, 0.1, 0.1))
 		g.call(wx + 9, 15, 2, 1, Color(0.1, 0.1, 0.1))
 		g.call(wx + 4, 18, 6, 2, Color(0.6, 0.0, 0.0))
-		g.call(wx + 1, 21, 12, 13, Color(0.9, 0.45, 0.6))
+		g.call(wx + 1, 21, 12, 13, Color(0.75, 0.2, 0.35))
 		g.call(wx - 4, 18 + int(fmod(t * 4.0, 2.0)), 6, 2, Color(0.85, 0.7, 0.45))
 		g.call(wx - 1, 22, 3, 4, Color(1.0, 0.6, 0.55))
 		var font := ThemeDB.fallback_font
 		draw_string(font, Vector2(0, 7 * px), "NORMIPÄIVÄ", HORIZONTAL_ALIGNMENT_CENTER, size.x, int(5 * px), Color(1.0, 0.9, 0.2))
+		draw_string(font, Vector2(0, 10 * px), "SALOISISSA", HORIZONTAL_ALIGNMENT_CENTER, size.x, int(2.5 * px), Color(1.0, 0.95, 0.7))
 		if fmod(t, 0.8) < 0.5:
-			draw_string(font, Vector2(0, 11 * px), "PAKENE!", HORIZONTAL_ALIGNMENT_CENTER, size.x, int(3 * px), Color.WHITE)
+			draw_string(font, Vector2(0, 46 * px), "PAKENE!", HORIZONTAL_ALIGNMENT_CENTER, size.x, int(3 * px), Color.WHITE)
 		for y in range(0, int(size.y), 3):
 			draw_line(Vector2(0, y), Vector2(size.x, y), Color(0, 0, 0, 0.14), 1.0)
