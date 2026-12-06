@@ -118,6 +118,9 @@ var _sec_hand: Node3D
 var _min_hand: Node3D
 var _hour_hand: Node3D
 var _cd_lamp: MeshInstance3D
+var _held: Node3D  # luuri DJ:n kädessä puhelun aikana
+var _cord: MeshInstance3D
+var _on_phone := false
 var _lamp_on := B.unshaded(Color(1.0, 0.2, 0.15))
 var _lamp_off := B.unshaded(Color(0.3, 0.05, 0.05))
 
@@ -316,7 +319,6 @@ func _tick(delta: float, just: bool, step: int) -> void:
 			Sfx.play("pickup", -8.0, 0.8)
 			_call_t = 0.0
 			_tell(_request_text(_requests[_round]), CALL_S + 4.0)
-			_dj_anim("Sitting_Talking")
 		elif _ring_t > ANSWER_S:
 			# Soittaja luovutti: DJ laittaa oman suosikin, terveiset jäävät lukematta.
 			_ring_t = -1.0
@@ -333,7 +335,6 @@ func _tick(delta: float, just: bool, step: int) -> void:
 			_call_t = -1.0
 			_card_open = true
 			_card_i = 0
-			_dj_anim("Sitting_Idle")
 			Sfx.play("cloth", -10.0, 1.3)
 	if _card_open:
 		if step != 0:
@@ -463,7 +464,7 @@ func _tell(t: String, secs: float) -> void:
 
 
 func _clock_text() -> String:
-	var m := start_min + _t * 60.0 / 12.0  # studiokello: tunti kuluu n. 12 minuutissa (lähetys tiivistetty)
+	var m := start_min + _t / 3.0  # studiokello: lähetys (n. 3 min) on tiivistetty tunti
 	return "%d.%02d" % [int(m / 60.0) % 24, int(m) % 60]
 
 
@@ -699,7 +700,8 @@ func _build_desk() -> void:
 			B.mesh(rack, B.boxm(Vector3(0.16, 0.06, 0.005)), Vector3(-0.08, y, 0.171), Color(0.3, 0.32, 0.35))
 			for r in 2:
 				B.mesh(rack, B.cyl(0.012, 0.012, 0.004, 10), Vector3(-0.12 + r * 0.08, y, 0.175), Color(0.9, 0.9, 0.9), Vector3(90, 0, 0))
-			B.label(rack, "TAPE %d" % (k + 1), Vector3(0.12, y + 0.02, 0.172), 14, Color(0.85, 0.85, 0.85))
+			for b in 4:  # painikerivi
+				B.mesh(rack, B.boxm(Vector3(0.022, 0.012, 0.006)), Vector3(0.06 + b * 0.03, y - 0.015, 0.172), Color(0.75, 0.75, 0.75))
 		else:  # CD-luukku ja näyttö
 			B.mesh(rack, B.boxm(Vector3(0.24, 0.015, 0.005)), Vector3(-0.06, y - 0.01, 0.171), Color(0.25, 0.25, 0.27))
 			_cd_lamp = MeshInstance3D.new()
@@ -788,11 +790,20 @@ func _build_dj() -> void:
 	B.tube(self, c + Vector3(0, SEAT_H - 0.05, 0.2), c + Vector3(0, SEAT_H + 0.15, 0.27), 0.015, Color(0.3, 0.3, 0.32))
 	_dj = Looks.make(self, Looks.player())
 	_dj.play("Sitting_Idle", 0.0)
-	# Sitting_Idle: lantion verkon alin kohta on n. 5,6 cm HIP_OVER_SEAT-arviota alempana (kajaani.gd perhokalastaja):
-	# istutuspiste nostetaan saman verran, ettei pakara uppoa istuimeen.
-	Pose.seat(_dj, Vector3(0, 0, -1), c + Vector3(0, SEAT_H + 0.056, 0))
+	# Sitting_Idle: lantion verkon alin kohta on HIP_OVER_SEAT-arviota alempana; istutuspistettä nostetaan 2,4 cm
+	# (mitattu Asento.seat_report: 5,6 cm jätti lantion 3,4 cm pehmusteen yläpuolelle).
+	Pose.seat(_dj, Vector3(0, 0, -1), c + Vector3(0, SEAT_H + 0.024, 0))
 	Pose.feet_to_floor(_dj, 0.0, Vector3(0, 0, -1))
 	_dj.set_meta("kajaus_dj", true)
+	# Luuri kädessä (puhelun ajan): sama muoto kuin pöydän luuri, DJ:n avaruudessa.
+	_held = Node3D.new()
+	_dj.add_child(_held)
+	B.mesh(_held, B.boxm(Vector3(0.05, 0.22, 0.035)), Vector3.ZERO, Color(0.7, 0.1, 0.08))
+	for sy in [-1, 1]:
+		B.mesh(_held, B.boxm(Vector3(0.065, 0.05, 0.03)), Vector3(-0.012, sy * 0.085, 0), Color(0.7, 0.1, 0.08))
+	_held.visible = false
+	_cord = B.mesh(self, B.cyl(0.004, 0.004, 1.0, 5), Vector3.ZERO, Color(0.1, 0.1, 0.1))
+	_cord.visible = false
 	set_meta("kajaus_seat", c + Vector3(0, SEAT_H, 0))
 
 
@@ -850,10 +861,39 @@ func _animate(delta: float) -> void:
 	_handset.position.y = 0.09 + (0.006 * sin(_t * 60.0) if ringing else 0.0)
 	_handset.visible = _call_t < 0.0
 	_cd_lamp.visible = fmod(_t, 2.0) < 1.6
-	var m := start_min + _t * 60.0 / 12.0
+	_phone_pose()
+	var m := start_min + _t / 3.0
 	_sec_hand.rotation.z = -TAU * fmod(m * 60.0, 60.0) / 60.0
 	_min_hand.rotation.z = -TAU * fmod(m, 60.0) / 60.0
 	_hour_hand.rotation.z = -TAU * fmod(m / 60.0, 12.0) / 12.0
+
+
+## Puhelun aikana luuri oikeassa kädessä korvalla (IK kuten alkukohtaus.gd puhelinkopissa), johto pöydän puhelimeen.
+## Puhelun loputtua IK pois ja jalat takaisin lattialle (clear_ik nollaa myös jalat).
+func _phone_pose() -> void:
+	var on := _call_t >= 0.0
+	_held.visible = on
+	_cord.visible = on
+	if on:
+		const EAR := Vector3(0.09, 0.09, -0.01)  # oikea korva pään luusta (cutscene.gd wasted_phone)
+		var fingers := Vector3(0.0, 1.0, -0.35).normalized()
+		var ear: Vector3 = _dj.bone_position("Head") + _dj.bone_delta("Head") * EAR
+		var hold := ear + Vector3(0.04, 0, 0)
+		_held.position = hold
+		_held.basis = Basis(Vector3.RIGHT, -0.25) * Basis(Vector3.UP, -PI / 2.0)
+		var wrist := hold + Vector3(0.035, 0.0, 0.0) - fingers * 0.07
+		_dj.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", wrist, wrist + Vector3(0.15, -0.6, 0.25))
+		_dj.set_ik_orient("arm_r", Pose.palm_on(fingers, Vector3.LEFT, false), 1.0)
+		var a := to_local(_held.global_position - _held.global_basis.y * 0.1)
+		var c := Vector3(1.45, DESK_H + 0.04, DESK_Z + 0.05)
+		var d := c - a
+		_cord.position = (a + c) / 2.0
+		_cord.basis = Basis(Quaternion(Vector3.UP, d.normalized())).scaled(Vector3(1, d.length(), 1))
+		_on_phone = true
+	elif _on_phone:
+		_on_phone = false
+		_dj.clear_ik()
+		Pose.feet_to_floor(_dj, 0.0, Vector3(0, 0, -1))
 
 
 # --- Käyttöliittymä --------------------------------------------------------------------------------------------------
@@ -915,8 +955,9 @@ func _draw_hud() -> void:
 		var col := Color(0.95, 0.8, 0.2) if song_left() <= CUE_WIN else Color(0.35, 0.75, 0.45)
 		ci.draw_rect(Rect2(bx, 60, bw * k, 16), col)
 		ci.draw_rect(Rect2(bx + bw * (1.0 - CUE_WIN / SONG_S), 58, 2, 20), Color(1, 1, 1, 0.7))
-		ci.draw_string(font, Vector2(bx + 6, 73), "♪ %s – %s" % [_playing.artist, _playing.title], HORIZONTAL_ALIGNMENT_LEFT, bw - 12, 13,
-			Color(0.05, 0.05, 0.05))
+		var tt := "♪ %s – %s" % [_playing.artist, _playing.title]
+		ci.draw_string_outline(font, Vector2(bx + 6, 73), tt, HORIZONTAL_ALIGNMENT_LEFT, bw - 12, 13, 4, Color(0.05, 0.05, 0.05))
+		ci.draw_string(font, Vector2(bx + 6, 73), tt, HORIZONTAL_ALIGNMENT_LEFT, bw - 12, 13, Color(1, 1, 1))
 	elif _mic:
 		ci.draw_string(font, Vector2(bx + 6, 73), "MIKKI AUKI", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.4, 0.35))
 	# Puhelin soi: merkki puhelimen kohdalla (käyttöliittymä).
