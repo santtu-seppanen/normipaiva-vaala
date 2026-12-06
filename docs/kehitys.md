@@ -831,6 +831,12 @@ Taksitolppa on Vaalan matkakeskuksen Zabukin parkin ensimmäisessä ruudussa (`v
 
 Gasthausin ulkoasu (`vaala.gd`, valokuvan mukaan): punainen lautaverhoiltu kaksikerroksinen talo, matala harjakatto, valkoinen vesilauta yläkerran ikkunoiden alla, nurkkalaudat ja kaksi kärrynpyörää ikkunoiden välissä (`_gasthaus_decor`). Oven edestä asfalttinauha päätielle (`_gasthaus_yard`: ajoalue ja puut pois), joten mopo herää pihalla ja pääsee tielle. Testi `tools/testit/aja.sh tscn tools/testit/vaala_gasthaus.tscn` (kuvat ja ajoyhteyden tarkistus ajomaskin tulvalla). Taksi on matkakeskuksen parkin toisessa ruudussa ja ensimmäinen ruutu jää tolpalle.
 
+`--scene=mm_finaali` (`tools/testit/mm_finaali.gd`): MM-finaali tuvan radiossa. Radio ja vihje, päivällä ei finaalia, rajaus
+(radio ruudulla, Santun pää ruudulla), Santun istuma-asento (`Asento.seat_report`, `solids`, kuvasarja `_mm2_santtu_koottu`),
+ohjelmoitu antennin kääntäjä nelinkertaisella ajalla (kuuluvuus seuraa suuntaa, 2–0 tahallaan kohinaan), erätauon kahvit,
+loppu, palkinnot, tallennus ja toinen kerta. Kuvat `_mm2_tupa`, `_alku`, `_kuuluu`, `_maali`, `_kohina`, `_ohi`, `_tauko`,
+`_loppu`, `_lopussa_tupa`.
+
 `--scene=cooper` (`tools/testit/cooper.gd`): Cooperin testi Prikaatinkentällä. E-paikka ja vihje, kiinni klo 17, rata
 (kierros 400,0 m ja jatkuva), kävelijä piilossa, kamera (juoksija ruudulla, yli 160 px), tasainen vauhti (ei happoja, matka
 kunnon mukaan), vauhtimallien matkat, palkinnot, ennätys, tallennus, toinen kerta, liian kova alku (hapot ja huonompi tulos)

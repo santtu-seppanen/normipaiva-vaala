@@ -48,6 +48,7 @@ const SPOTS := {
 	"wc": [Vector3(5.5, 0, -2.75), "[E] Käy pöntöllä"],
 	"sauna": [Vector3(2.85, 0, -1.7), "[E] Käy sisäsaunassa"],
 	"pa": [Vector3(-0.9, 0, 1.55), "[E] Kytke Santun PA-laitteet"],
+	"radio": [Vector3(0.0, 0, 0.4), "[E] Santun transistoriradio"],  # vihje main.gd:stä (radio_hint)
 	"sokeri": [Vector3(-1.4, 0, -3.7), "[E] Ota sokeria Santun keittiön kaapista (Santtu suuttuu!)"],
 	"sangot": [Vector3(5.55, 0, -1.6), ""],
 	"vaatekaappi": [Vector3(2.0, 0, 0.4), "[E] Vaatekaappi: asut"],
@@ -115,6 +116,11 @@ var _tv_screen: MeshInstance3D
 ## PA: päällä (onnistunut kytkentä), minipeli käynnissä (busy), kaiuttimien soittimet ja päällä näkyvät osat.
 var pa_on := false
 var busy := false
+var radio_hint := ""  # main.gd: radion vihje (MM-finaali 1995, mm_radio_game.gd)
+var radio: Node3D  # transistoriradio pöydän itäpäässä
+var radio_ant: Node3D  # teleskooppiantennin nivel (kiertyy y-akselin ympäri)
+var radio_dial: MeshInstance3D  # asteikon lasi (hehkuu, kun radio on päällä)
+const RADIO_POS := Vector3(0.68, 0.8, 0.45)  # lipaston päällä takan vieressä (lipasto x 0,47..0,97, z 0..0,7, korkeus 0,8)
 var _pa_players: Array[AudioStreamPlayer3D] = []
 var _pa_lit: Array[Node3D] = []
 var _pa_cones: Array[MeshInstance3D] = []
@@ -131,6 +137,7 @@ func _ready() -> void:
 	_build_bedroom()
 	_build_bath_sauna()
 	_build_pa()
+	_build_radio()
 	# Kumisaappaat kuramatolla päätyseinällä punaisen uunin (z -0,1..0,5) vieressä ikkunan puolella, kärjet tupaan (+X);
 	# maton takareuna 1 cm seinän pinnasta (uunin takapinta x -HALF.x + 0,1), 5 cm rako uuniin (käyttäjän toive).
 	_boots = Saappaat.build(self, Vector3(-HALF.x + 0.1 + 0.01 + 0.25, 0, 0.5 + 0.05 + 0.375), Vector3(1, 0, 0))  # oletusmatto (tilaa on)
@@ -403,6 +410,8 @@ func _process(delta: float) -> void:
 	if best == "takka" and takka_on:
 		hint = "Takka lämmittää mukavasti."
 		return
+	if best == "radio" and radio_hint != "":
+		hint = radio_hint
 	if best == "tiskit":
 		if dishes <= 0:
 			hint = "Tiskipöytä on siisti."
@@ -434,6 +443,50 @@ func _process(delta: float) -> void:
 
 
 # --- Rakennus ---------------------------------------------------------------------
+
+## Santun transistoriradio pöydän itäpäässä: musta muovikotelo, hopeinen kaiutinritilä reikineen, asteikon lasi
+## meripihkan värisenä, kaksi nuppia, kantokahva ja kromattu teleskooppiantenni vasemmassa yläkulmassa (sohvan puolella) (nivel radio_ant,
+## kiertyy pystyakselin ympäri, kallistus 35°). Radion oma etupuoli on -Z; lipastolla se on käännetty tupaan päin (-X).
+func _build_radio() -> void:
+	radio = Node3D.new()
+	radio.position = RADIO_POS
+	radio.rotation.y = PI / 2.0  # paikallinen -Z -> maailman -X (tupaan)
+	add_child(radio)
+	var body := Color(0.13, 0.13, 0.14)
+	var chrome := Color(0.82, 0.83, 0.86)
+	B.mesh(radio, B.boxm(Vector3(0.36, 0.2, 0.11)), Vector3(0, 0.1, 0), body)
+	B.mesh(radio, B.boxm(Vector3(0.37, 0.012, 0.115)), Vector3(0, 0.197, 0), body.lightened(0.15))  # yläreunan kiilto
+	B.mesh(radio, B.boxm(Vector3(0.34, 0.01, 0.1)), Vector3(0, 0.003, 0), Color(0.05, 0.05, 0.05))  # jalka
+	# Kaiutinritilä (vasen puoli): hopeinen levy ja reikärivit.
+	B.mesh(radio, B.boxm(Vector3(0.16, 0.15, 0.004)), Vector3(-0.08, 0.095, -0.056), chrome.darkened(0.15))
+	for i in 7:
+		for j in 6:
+			B.mesh(radio, B.cyl(0.005, 0.005, 0.003, 6), Vector3(-0.145 + i * 0.022, 0.04 + j * 0.022, -0.059), Color(0.08, 0.08, 0.09), Vector3(90, 0, 0))
+	# Asteikko ja nuput (oikea puoli).
+	radio_dial = B.mesh(radio, B.boxm(Vector3(0.14, 0.05, 0.004)), Vector3(0.09, 0.14, -0.056), Color(0.85, 0.6, 0.2))
+	radio_dial.material_override = B.unshaded(Color(0.55, 0.4, 0.15))
+	for k in 5:
+		B.mesh(radio, B.boxm(Vector3(0.002, 0.03, 0.002)), Vector3(0.035 + k * 0.027, 0.14, -0.059), Color(0.15, 0.1, 0.05))
+	for kx in [0.05, 0.13]:
+		B.mesh(radio, B.cyl(0.018, 0.018, 0.02, 12), Vector3(kx, 0.06, -0.062), chrome, Vector3(90, 0, 0))
+		B.mesh(radio, B.boxm(Vector3(0.003, 0.02, 0.004)), Vector3(kx, 0.066, -0.073), Color(0.1, 0.1, 0.1))
+	# Kantokahva.
+	for hx in [-0.15, 0.15]:
+		B.mesh(radio, B.boxm(Vector3(0.015, 0.05, 0.02)), Vector3(hx, 0.22, 0), chrome)
+	B.mesh(radio, B.boxm(Vector3(0.32, 0.015, 0.022)), Vector3(0, 0.245, 0), chrome)
+	# Teleskooppiantenni: nivel vasemmassa yläkulmassa, neljä sisäkkäistä kromiputkea.
+	radio_ant = Node3D.new()
+	radio_ant.position = Vector3(-0.165, 0.2, 0.03)
+	radio.add_child(radio_ant)
+	B.mesh(radio_ant, B.sphere(0.012, 8), Vector3.ZERO, chrome)
+	var tilt := Node3D.new()
+	tilt.rotation.z = deg_to_rad(35.0)  # kallistus ulospäin (-X), kierto radio_ant.rotation.y
+	radio_ant.add_child(tilt)
+	for k in 4:
+		var r := 0.006 - k * 0.0012
+		B.mesh(tilt, B.cyl(r, r, 0.16, 6), Vector3(0, 0.08 + k * 0.15, 0), chrome.lightened(k * 0.03))
+	B.mesh(tilt, B.sphere(0.006, 6), Vector3(0, 0.62, 0), chrome)
+
 
 ## Seinä (törmäyksellä) paikallisesta pisteestä a pisteeseen b (akselinsuuntainen), korkeus h.
 func _wall(a: Vector2, b: Vector2, h: float, col: Color, collide_h := WALL_H) -> void:
