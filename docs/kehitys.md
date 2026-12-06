@@ -263,7 +263,8 @@ heiton virtaan, ajelehtimisen alavirtaan, perhon renkaan koon ruudulla (≥ 30 p
 ohjelmasta kireyden mukaan), taimenen, paluun Kajaaniin, kalan kassiin ja sivutehtävän. Erillisellä sidonnalla väärän
 koukun ja huolimattomuuden (löysät kierrokset, sulka sivussa, liian kireä kierto: laatu ≤ 0,3) ja sen, että laatu
 vaikuttaa nousuihin. Kuvat `_ph_poyta`, `_poyta_lahi`, `_valinta`, `_pohja`, `_sulka`, `_kierto`, `_valmis`, `_ranta`,
-`_ajelehtii`, `_nousu`, `_vasytys`, `_saalis`, `_kajaani_lopussa`, `_huono_kierto` ja `_huono_valmis`.
+`_ajelehtii`, `_nousu`, `_vasytys`, `_saalis`, `_kajaani_lopussa`, `_huono_kierto` ja `_huono_valmis`. Sidontapeli etenee
+testissä kiinteällä 1/60 s askeleella (`bot`). Ohjelmistopiirrolla ajo vie n. 1 h 20 min (`GODOT_AIKARAJA=6500`).
 `--scene=tervahauta` (`tools/testit/tervahauta.gd`): mökin tervahauta (`tervahauta_game.gd`, `mokki.gd _build_terva_site`).
 Tarkistaa paikan ja E-vihjeen, aloituksen ja rajauksen (`unproject_position`: kasan huippu, tyvi ja tynnyri ruudulla, kasa yli 30 %
 ruudun leveydestä), ettei uloimpaan kerrokseen voi pinota ennen sisintä, kaikki 22 kantoa ja 18 turvetta sekä kantojen latvat
