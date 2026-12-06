@@ -2,7 +2,8 @@
 
 Lähtökohta (Vili ja Santtu 6.12.): sankari on potkittu mäkeen, koska hän teki tietokonepelin, jossa vaimo esitettiin
 vaimon mielestä epäedullisella tavalla. Santtu suostui majoittamaan hänet Paapeliin. Nyt elämää pitää louhia takaisin
-uomilleen: Paapelin hommat, maatila, tynnyrisauna, sitten Vaala ja sieltä "huunekaupan" avulla Kajaaniin.
+uomilleen: Paapelin hommat, maatila, tynnyrisauna, sitten Vaala ja sieltä "huunekaupan" avulla Kajaaniin. Välissä
+muutetaan mökiltä omaan asuntoon Vaalaan (Vili 6.12.).
 
 Tämä kartoittaa, mitä pelissä jo on (docs/pelin-sisalto.md) ja miten se linkittyy tarinaan. Avoimet päätökset lopussa.
 
@@ -13,8 +14,9 @@ Tämä kartoittaa, mitä pelissä jo on (docs/pelin-sisalto.md) ja miten se link
 | 1. Pohjalla | Paapelin mökki | katon, ruoan, Santun luottamuksen | Santun tähdet ja korjattu savusauna → mopo |
 | 2. Rehellinen työ | Kaisuan tila | ensimmäiset rahat, maineen, talkooruoan | isännän kutsu, Raijan paalikauppa |
 | 3. Hengähdys | Keskimmäisen tynnyrisauna ja järviseutu | Santun kanssa puhutut asiat, mielialan | Santun "nyt sää oot valmis kylille" |
-| 4. Kylille | Vaala | ihmiset, maineen, rahaa (rehellisesti tai ei) | junalippu, linja-auto tai taksi, kauppa ("huunekauppa") |
-| 5. Takaisin | Kajaani | vaimo/perhe, uusi alku tai lopullinen ero | loput |
+| 4. Kylille | Vaala | ihmiset, maineen, rahaa (rehellisesti tai ei) | vuokra ja takuu kasassa |
+| 5. Oma kämppä | Vaala (vuokrayksiö) | oman osoitteen, oman herätyspaikan, vastuun | kalustettu koti, vakituinen tulo → Kajaani |
+| 6. Takaisin | Kajaani | vaimo/perhe, uusi alku tai lopullinen ero | loput |
 
 Alku on jo tarinan mukainen: peli alkaa Paapelin kuistilta tekstillä "Sinut jätettiin Paapelin mökin pihaan vain kassi
 mukana" (`main.gd ALKU_TEKSTI`). Puuttuu syy: miksi ja kuka jätti.
@@ -73,7 +75,7 @@ Tarinassa kaksi tietä rahaan ja kyytiin Kajaaniin:
   mopopojille, valeostaja (PIDÄTETTY), yliannos (Santtu elvyttää). Tarinassa: houkutteleva nopea raha junalippuun, joka
   vie kauemmas perheestä; Santun luottamus menee, ja Kajaanissa vaimo kuulee siitä.
 
-Linkit eteenpäin: junalippu 9,40 € tai linja-auto 11,20 € (rahaa pitää olla), taksin retket, Helena asemalaiturilla
+Linkit eteenpäin: rahaa takuuvuokraan (näytös 5), junalippu 9,40 € tai linja-auto 11,20 €, taksin retket, Helena asemalaiturilla
 (houkutus, joka ei vie Kajaaniin vaan Uiton saunalle).
 
 Tarinaan sopivia uusia pieniä asioita Vaalassa:
@@ -82,7 +84,31 @@ Tarinaan sopivia uusia pieniä asioita Vaalassa:
 - **Posti tai osuuspankki**: kirje vaimolle tai lasten elatusmaksu tilisiirtona (Otto, pankki).
 - **Kirjasto**: sankarin oma peli; joku on lukenut siitä lehdestä (Vaalan Seudun Lehti) ja tunnistaa hänet.
 
-## 5. Takaisin: Kajaani
+## 5. Oma kämppä: muutto Vaalaan (Vili 6.12.)
+
+Mökiltä muutetaan omaan asuntoon Vaalaan jossain vaiheessa ennen Kajaania: sankari näyttää, että pärjää ilman Santun
+siipien suojaa. Ehdokkaita, jotka ovat jo kartalla 90-luvun asussaan:
+- **Matkustajakoti** (Vaalantie 16, punainen puutalo, purettu 2024): huone viikkovuokralla, halvin ja heti tarjolla.
+  Sopii välivaiheeksi Gasthausin (10 €/yö) ja oman asunnon väliin.
+- **Opettajien asuntola** (Ylen 2012 juttu: kivirakenteinen, 16 asuntoa, sauna kellarissa) tai **kunnan vuokra-asunto**
+  kerrostalossa: kunnan vuokratoimisto kunnantalolla, jono ja takuuvuokra.
+- **Kiertotien rivi- tai omakotitalo**: vuokralle ilmoituksella K-Marketin ilmoitustaululla.
+
+Tarina ja pelimekaniikka:
+- **Ehdot**: takuuvuokra ja ensimmäinen vuokra (raha näytöksistä 2 ja 4), Santun suositus (tähdet) vuokranantajalle,
+  rikostausta ei saa olla (pidätys sulkee tämän tien).
+- **Muuttopäivä**: Santtu tuo kassin ja vähät tavarat peräkärryllä tai traktorilla (Kaisuan isännän apu takaisin), tai
+  sankari kantaa mopolla useassa erässä. Lyhyt välikohtaus: Santtu jää pihaan kahvikupin kanssa.
+- **Kalustus** ("huunekauppa" huonekalukauppana): tyhjään kämppään tarvitaan sänky, pöytä, tuolit ja jääkaappi.
+  Huonekalukauppa Vaalassa (90-luvun liike tarkistettava) tai kirpputori, K-Marketin ilmoitustaulu ja Santun vintti.
+  Kalusteet näkyvät asunnossa, kun ne on ostettu (koti rakentuu näkyvästi).
+- **Arki**: vuokra kuukausittain (pankki ja Otto), oma herätyspaikka (WASTED ja yön raja herättävät kotoa, ei mökiltä),
+  oma jääkaappi ja kuutoset kylmässä, naapurit (rappukäytävän juoruja), Siitari ja kiusaukset kävelymatkan päässä.
+- **Santtu**: käy kylässä tai pyytää vielä mökkihommiin (viikonloppuisin), jolloin mökin sisältö ei jää tyhjäksi.
+- **Linkki Kajaaniin**: kalustettu koti ja vakituinen tulo (työkkäri, hanttihommat, amisten korjaamo) ovat todisteita
+  muutoksesta; vaimo/lapset voivat tulla käymään Vaalaan ennen loppua.
+
+## 6. Takaisin: Kajaani
 
 Olemassa: juna ja linja-auto, linja-autoasema ja Matkahuolto, Pitkä Taneli (pubivisa, karaoke, Teron kädenveto),
 Kajaanin linna, kirkko, kauppatori, pilluralli, Mega Manta, Titty Twister, Hoikankankaan varuskunta (kertausharjoitus,
@@ -98,11 +124,13 @@ loppurakenteen mukaan (onnelliset loput ja legendaariset hetket):
 ## Avoimet päätökset
 
 1. **"Huunekauppa"**: tarkoitetaanko huumekauppaa (pelissä jo, vain aikuisille) vai huonekalukauppaa? Huonekalukauppa
-   sopisi rehelliseksi tieksi: Raijan paalikaupasta kasvaa kauppa, tai Vaalan huonekalukaupan (90-luvulla?) kuljetusapuna
+   sopii nyt suoraan muuttoon (oman kämpän kalustus, näytös 5) ja rehelliseksi tieksi Kajaaniin: kaupan kuljetusapuna
    pääsee pakettiautolla Kajaaniin muuttokuorman mukana. Huumekauppa taas sopii kiusaukseksi, ei pääreitiksi.
+6. **Mihin Vaalassa muutetaan**: matkustajakoti, kunnan vuokra-asunto/asuntola vai Kiertotien talo; ja tuleeko kämppään
+   sisätila (uusi interior-kohtaus) vai vain ovi ja herätyspaikka.
 2. **Vaimo hahmona**: nimi, missä asuu (Kajaanissa?), lapset, mitä pelissä oli. Esiintyykö hän vain puhelimessa ja lopussa?
 3. **Lukujen numerointi**: nykyään luku 2 (Paapelin isäntä), luku 3 (Mopolla Vaalaan) ja luku 7 (Talkoissa); runko
-   ehdottaa 1 mökki, 2 maatila, 3 tynnyrisauna, 4 Vaala, 5 Kajaani.
+   ehdottaa 1 mökki, 2 maatila, 3 tynnyrisauna, 4 Vaala, 5 oma kämppä, 6 Kajaani.
 4. **Miten pitkälle pakotetaan**: avataanko Vaala vasta tynnyrisaunan jälkeen (nyt mopo on heti käytössä) vai jätetään
    avoimeksi, ja tarina vain kommentoi järjestystä?
 5. **Sankarin peli**: onko se Normipäivä itse (meta: vaimo näkyy pelissä), vai keksitty peli? Itseironia sopii, mutta
