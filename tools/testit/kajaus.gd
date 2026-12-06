@@ -71,6 +71,10 @@ func _dj(g: Node3D, mistakes := {}, shots := {}) -> void:
 				if g._round != int(mistakes.get("ignore_call", -1)):
 					g.press()
 			"puhelu":
+				if not g.has_meta("phone_solids"):
+					g.advance(0.05)
+					await _frames(2)
+					g.set_meta("phone_solids", Asento.solids(g._dj, g))
 				g.press()
 			"kortisto":
 				var r: Dictionary = g._requests[g._round]
@@ -97,6 +101,8 @@ func _dj(g: Node3D, mistakes := {}, shots := {}) -> void:
 					elif g.song_left() <= Game.CUE_WIN - 1.0 and late_left <= 0.0:
 						g.press()
 			"juonto":
+				if not g.has_meta("talk_seat") and g._read_t > 1.0:
+					g.set_meta("talk_seat", Asento.seat_report(g._dj, g, g.get_meta("kajaus_seat").y, 0.0, Vector3(0, 0, -1)))
 				if g._music.playing and g._music.volume_db > -17.0:
 					ducked = false
 				if g._read_t >= Game.READ_S:
@@ -140,7 +146,7 @@ func run() -> void:
 	main.add_child(fc)
 	var dg: Vector3 = main.kajaani.to_global(door)
 	var ko: Vector3 = main.kajaani.get_meta("spot_out_kajaus", Vector3(0, 0, 1))
-	fc.look_at_from_position(dg + ko * 30.0 + ko.cross(Vector3.UP) * 10.0 + Vector3(0, 6.0, 0), dg - ko * 2.0 + Vector3(0, 8.0, 0))
+	fc.look_at_from_position(dg + ko * 20.0 + ko.cross(Vector3.UP) * 6.0 + Vector3(0, 1.8, 0), dg - ko * 4.0 + Vector3(0, 8.5, 0))
 	fc.current = true
 	await _frames(4)
 	await _snap("talo")
@@ -199,6 +205,8 @@ func run() -> void:
 	_ok(g.score() >= 0.95, "hyvä lähetys (%.2f)" % g.score())
 	_ok(not g.has_meta("pomo"), "pomo ei soita, kun teknoa ei soitettu")
 	_ok(g.get_meta("music_seen", false), "musiikki soi")
+	_ok(int(g.get_meta("talk_seat", 9)) == 0, "istuma-asento juonnon aikana (Sitting_Talking, %d virhettä)" % g.get_meta("talk_seat", 9))
+	_ok(int(g.get_meta("phone_solids", 9)) == 0, "luuri korvalla: ei läpimenoja (%d)" % g.get_meta("phone_solids", 9))
 	_ok(g.get_meta("ducked", false), "musiikki hiljenee juonnon alle")
 	await _frames(4)
 	await _snap("loppu")
