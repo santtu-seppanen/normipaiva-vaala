@@ -2996,6 +2996,10 @@ var satama_dir := Vector2.ZERO   # laiturilta järvelle
 var satama_park := Vector3.ZERO  # parkkipaikan keskus
 var satama_boat: Node3D          # parkissa oleva muskelivene (main.gd piilottaa ajon ajaksi)
 var satama_boat_tf := Transform3D.IDENTITY  # veneen paikka parkissa (Vaalan kehyksessä)
+var satama_rowboat: Node3D       # Aarnen soutuvene pääsillan vasemmalla kyljellä (muikku_game.gd)
+var satama_rowboat_tf := Transform3D.IDENTITY
+var muikku_door := Vector3.ZERO   # Aarnen kohta pääsillalla (ovi "muikku")
+var aarne: Node3D
 var _sat_xf := Transform3D.IDENTITY  # laiturin kehys: origo juurella kannen korkeudella, +Z järvelle, +X sivulle
 
 
@@ -3207,6 +3211,9 @@ func _build_satama() -> void:
 		rb.transform = _sat_xf * Transform3D(Basis(Vector3.UP, PI + (0.06 if k == 0 else -0.05)), Vector3(-2.0, wy - dy, bz))
 		add_child(rb)
 		fish.build_boat(rb, true)
+		if k == 0:  # Aarnen vene: muikunverkoille (main.gd _start_muikku)
+			satama_rowboat = rb
+			satama_rowboat_tf = rb.transform
 		B.tube(dock, Vector3(-pw / 2.0 + 0.18, 0.3, 3.0 + 3.2 * (2 - k) - 0.1), Vector3(-1.45, wy - dy + 0.35, bz + 0.6), 0.02, Color(0.75, 0.68, 0.5))
 	# Muskelivene pääsillan kyljessä (peräpää sormilaituria vasten); main.gd käyttää satama_boat_tf:ää ajon alkuun ja loppuun.
 	satama_boat_tf = _sat_xf * Transform3D(Basis(Vector3.UP, PI), Vector3(SATAMA_BOAT_X, wy - dy, dl - 4.9))
@@ -3230,6 +3237,27 @@ func _build_satama() -> void:
 		B.mesh(self, B.cyl(0.05, 0.06, 2.7, 8), Vector3(pp.x, h(pp.x, pp.y) + 1.35, pp.y), Color(0.3, 0.22, 0.15))
 	doors.append({"id": "satama", "pos": satama_door, "out": Vector3(-d.x, 0, -d.y), "r": dl * 0.8, "walk": true,
 		"text": "Muskeliveneellä Oulujärvelle"})
+	# Aarne, sataman muikkukalastaja, seisoo pääsillalla verkkokasan vieressä oman soutuveneensä kohdalla (ovi "muikku").
+	aarne = Looks.make(self, Looks.AARNE)
+	aarne.transform = _sat_xf * Transform3D(Basis(Vector3.UP, B.yaw_to(Vector3(-1, 0, 0))), Vector3(-0.45, 0, dl - 6.3))  # kasvot veneeseen (-X)
+	aarne.play("Idle", 0.0)
+	# Verkkokasa: litistettyjä vyyhtejä ja oranssit kohot päällä.
+	for i in 3:
+		var heap := B.mesh(dock, B.sphere(0.5, 10), Vector3(-0.4 + i * 0.12, 0.05 + i * 0.02, dl - 7.3 + i * 0.1), Color(0.72, 0.74, 0.64).darkened(i * 0.06))
+		heap.scale = Vector3(0.7 - i * 0.15, 0.14, 0.55 - i * 0.1)
+	for i in 5:
+		B.mesh(dock, B.cyl(0.04, 0.04, 0.1, 8), Vector3(-0.55 + i * 0.09, 0.13, dl - 7.45 + (i % 2) * 0.22), Color(0.95, 0.55, 0.15), Vector3(0, i * 37.0, 90))
+	# Kalalaatikko (sininen muovilaatikko, jäitä pohjalla).
+	var crate := Vector3(0.35, 0.0, dl - 7.0)
+	var blue := Color(0.2, 0.4, 0.62)
+	B.mesh(dock, B.boxm(Vector3(0.5, 0.03, 0.34)), crate + Vector3(0, 0.015, 0), blue.darkened(0.2))
+	for sx in [-1.0, 1.0]:
+		B.mesh(dock, B.boxm(Vector3(0.5, 0.24, 0.025)), crate + Vector3(0, 0.12, sx * 0.16), blue)
+		B.mesh(dock, B.boxm(Vector3(0.025, 0.24, 0.34)), crate + Vector3(sx * 0.24, 0.12, 0), blue)
+	B.mesh(dock, B.boxm(Vector3(0.45, 0.05, 0.3)), crate + Vector3(0, 0.06, 0), Color(0.9, 0.95, 1.0))
+	muikku_door = _sat_xf * Vector3(0.4, 0, dl - 4.7)  # Aarnesta n. 1,8 m, ettei paluu osu häneen
+	doors.append({"id": "muikku", "pos": muikku_door, "out": Vector3(-d.x, 0, -d.y), "r": 3.5, "walk": true,
+		"text": "Aarnen kanssa muikkuverkoille (aamupäivällä 8–12)"})
 
 
 # --- Uiton sauna (Sahanranta, tools/vaala_sahanranta.py "uitto") ---------------------------------------------------

@@ -247,6 +247,12 @@ const REIJO := {
 	"shoe": "tyokenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.75, 0.75, 0.75), "height": 1.78,
 	"skin": Color(0.92, 0.74, 0.64), "belly": 0.5, "beard": true,
 }
+## Aarne, Vaalan sataman muikkukalastaja (keksitty): oranssi paita, kumisaappaat, harmaa tukka ja parta.
+const AARNE := {
+	"shirt": Color(0.92, 0.45, 0.1), "pants": Color(0.2, 0.22, 0.2), "shoes": Color(0.08, 0.1, 0.08),
+	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "height": 1.76,
+	"skin": Color(0.95, 0.76, 0.66), "belly": 0.35,
+}
 ## Pannu-Sulo, metsän pontikankeittäjä: ruutupaita, maastohousut, harmaa parta.
 const SULO := {
 	"shirt": Color(0.55, 0.12, 0.1), "tuck": true, "pants": Color(0.25, 0.3, 0.2), "shoes": Color(0.12, 0.1, 0.08),
