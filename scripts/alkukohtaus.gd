@@ -7,7 +7,7 @@ extends RefCounted
 ##   4. Etuovi aamulla: kassi lentää pihalle vaimon auton viereen, ovi paukahtaa kiinni.
 ##   5. Puhelinkoppi sateessa: Santtu vastaa.
 ##   6. Taksi (cutscene.gd _build_taxi_road, Vehicles.taxi), sankari etupenkillä.
-##   7. Paapelin piha (oikea mökki): sama kuva kuin taksimatkan lopussa (taxi_home), taksi kaartaa pois, nimiruutu.
+##   7. Paapelin takapiha (oikea mökki): taksi jättää sankarin kassin kanssa ja kääntyy pihatielle, nimiruutu.
 ## Peli näyttää tästä tallennetun videon latauksen aikana (alkuvideo.gd, assets/video/alkuvideo.ogv). Tallennus:
 ## tools/testit/aja.sh --video scene alkuvideo, sitten tools/alkuvideo.sh (ks. docs/kehitys.md).
 ## Ilman videotallennusta (--scene=alkuvideo) kohtaus tallentaa tarkistuskuvat (kuva(nimi)).
@@ -166,6 +166,11 @@ func run(done: Callable) -> void:
 	var amb_db := AudioServer.get_bus_volume_db(amb) if amb >= 0 else 0.0
 	if amb >= 0:
 		AudioServer.set_bus_volume_db(amb, -80.0)
+	var vain_piha := OS.get_cmdline_user_args().has("--alku=piha")  # testi: vain pihakohtaus (aja.sh scene alkuvideo --alku=piha)
+	if vain_piha:
+		await _piha()
+		await cs._end(done)
+		return
 	await _kaupunki()
 	await _kone()
 	await _vaimo()
@@ -734,41 +739,53 @@ func _taksi() -> void:
 
 # --- 7. Paapelin piha ja nimiruutu ----------------------------------------------------------------------------
 
-## Sama Paapelin pihan kuva kuin pelin taksimatkan lopussa (cutscene.gd taxi_home): sankari kuistin edessä, taksi
-## kaartaa pois kuvan oikealle. Lisäksi kassi jalkojen juuressa ja lopuksi nimiruutu samaan kuvaan.
+## Paapelin takapiha: taksi tuo sankarin pihatietä mökin taakse (pysäköinti, Paapelin mopo ja droonialusta), jättää
+## hänet kassin kanssa takapihalle ja kääntyy takaisin pihatielle (mokki.gd RIDE_LOCAL -> takaseinä). Kamera mökin
+## takanurkalla katsoo pihatielle. Lopuksi nimiruutu samaan kuvaan. Koordinaatit mökin paikallisia (+Z = kuisti ja järvi,
+## -Z = takapiha ja tie), korkeus Mokki.h.
 func _piha() -> void:
 	_clear_stage()
-	var home: Vector3 = game._koti_spawn()
-	var hero := Looks.make(_stage, Looks.player())
+	var mk: Node3D = game.mokki
+	var anchor := Node3D.new()
+	_stage.add_child(anchor)
+	anchor.global_transform = mk.global_transform
+	var gp := func(x: float, z: float) -> Vector3: return Vector3(x, Mokki.h(x, z), z)
+	var hero_l: Vector3 = gp.call(1.4, -7.2)
+	var hero := Looks.make(anchor, Looks.player())
 	Looks.add_cap(hero)
-	hero.global_position = home + Vector3(0, 0, 1.0)
-	hero.rotation.y = PI * 0.5
+	hero.position = hero_l
+	var road_a := Vector3(1.0, 0, -4.5)  # pihatien pää takaseinällä
+	var road_b := Mokki.RIDE_LOCAL  # Kaisuantien varressa
+	var away := (road_b - road_a).normalized()
+	hero.rotation.y = B.yaw_to(away)
 	hero.play("Idle", 0.0)
-	hero.set_override("neck_01", Vector3.RIGHT, 0.5)
 	var bag := _bag()
-	_stage.add_child(bag)
-	bag.global_position = home + Vector3(-0.15, 0.16, 1.55)
-	bag.rotation.y = 0.3
+	anchor.add_child(bag)
+	bag.position = hero_l + Vector3(0.55, 0.16, 0.15)
+	bag.rotation.y = 0.4
+	# Taksi pihatiellä sankarin edessä keula tielle päin: lähtee kohti Kaisuantietä.
 	var cab := Node3D.new()
-	_stage.add_child(cab)
-	cab.global_position = home + Vector3(2.5, 0, -5.0)
-	cab.rotation.y = -PI * 0.5  # keula +X: ajaa pois kuvan oikealle
+	anchor.add_child(cab)
+	var start := road_a + away * 6.5
+	var stop := road_a + away * 26.0
+	cab.position = gp.call(start.x, start.z)
+	cab.rotation.y = B.yaw_to(away)
 	Vehicles.taxi(cab)
 	Vehicles.kuski(cab, "mercedes", Looks.TAXI_DRIVER)
-	var cam := home + Vector3(-0.7, 1.7, 4.6)
-	var look := home + Vector3(-0.7, 1.35, 1.0)
+	var cam: Vector3 = mk.to_global(gp.call(3.6, -4.9) + Vector3(0, 1.6, 0))
+	var look: Vector3 = mk.to_global(gp.call(-0.6, -12.5) + Vector3(0, 1.0, 0))
 	Sfx.play("engine", -10.0, 1.0, 6.0)
 	cs._fade_to(0.0, 0.6)
-	cs._sub.text = "Taksi jätti sinut Paapelin pihaan vain kassi mukana."
-	var ct := cs.create_tween().set_ignore_time_scale(true)
-	ct.tween_interval(2.5)
-	ct.tween_property(cab, "global_position", cab.global_position + Vector3(40, 0, 0), 5.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await _move(cam, look, cam, look, 7.5, func(u: float) -> void:
+	cs._sub.text = "Taksi jätti sinut Paapelin takapihalle vain kassi mukana."
+	await _move(cam, look, cam + Vector3(0, 0.15, 0), look, 7.5, func(u: float) -> void:
 		var t := u * 7.5
+		var k := clampf((t - 2.0) / 5.0, 0.0, 1.0)
+		var p: Vector3 = start.lerp(stop, k * k)
+		cab.position = gp.call(p.x, p.z)
 		if t > 4.5:
 			cs._sub.text = "Nyt elämä pitää louhia takaisin uomilleen."
 		_snap(t, 1.5, "7_piha")
-		_snap(t, 5.0, "7_taksi_lahtee"))
+		_snap(t, 4.5, "7_taksi_lahtee"))
 	cs._title.add_theme_font_size_override("font_size", 130)
 	cs._title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
 	cs._title.text = "NORMIPÄIVÄ"
