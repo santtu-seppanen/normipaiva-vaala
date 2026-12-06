@@ -231,10 +231,14 @@ func _koti(r: Node3D) -> Dictionary:
 		put.call(B.boxm(Vector3(2.8, 0.02, 0.08)), Vector3(l / 2.0 - 2.4, 0.45 + k * 0.45, fz + 0.02), B.mat(Color(0.8, 0.8, 0.8)))
 	var num := B.sign_plate(r, "1", Color(0.1, 0.3, 0.6), Color.WHITE, 0.2, 40, Color(0.1, 0.3, 0.6))
 	num.position = Vector3(HOME_DOOR_X + 0.9, 2.0, fz + 0.05)
-	# Asfalttipiha, autot (Päivin punainen auto ja toinen), tuija-aita kadun puolella.
+	# Asfalttipiha, autot (Päivin punainen Hyundai ja Volvo), tuija-aita kadun puolella.
 	B.box(r, Vector3(l, 0.04, 8.5), Vector3(0, 0.02, fz + 4.25), Color(0.16, 0.16, 0.17), false)
 	B.parked_car(r, Vector3(-2.5, 0, fz + 4.0), 0.0, Color(0.15, 0.35, 0.75), "volvo")
-	B.parked_car(r, Vector3(4.6, 0, fz + 4.0), 0.0, Color(0.7, 0.08, 0.1), "saab")
+	var pony := StaticBody3D.new()  # Päivin punainen Hyundai Pony (alkuperäisen pelin malli, Vehicles.pony)
+	pony.position = Vector3(4.6, 0, fz + 4.0)
+	r.add_child(pony)
+	pony.add_child(B.box_shape(Vector3(1.6, 1.4, 4.0), Vector3(0, 0.7, 0)))
+	Vehicles.pony(pony, Color(0.7, 0.06, 0.08), "PÄI-196")
 	var hedge := Color(0.08, 0.17, 0.08)
 	for seg in [[-l / 2.0, -4.5], [6.5, l / 2.0]]:
 		var w: float = seg[1] - seg[0]
@@ -513,7 +517,7 @@ func _ovi() -> void:
 	var land := hero_p + Vector3(0.75, 0.16, -0.35)
 	var bub := B.bubble(r, Vector3(dx + 0.05, 2.45, fz + 0.3), Color.WHITE, 1.0, false)
 	bub.no_depth_test = true
-	var cam_p := S + Vector3(dx + 1.6, 1.7, fz + 7.4)  # Päivin auto (x 3,7..5,5) jää oikealle rajauksen ulkopuolelle
+	var cam_p := S + Vector3(dx + 1.6, 1.7, fz + 7.4)  # Päivin Hyundai (x 3,8..5,4) jää oikealle rajauksen ulkopuolelle
 	var look := S + Vector3(dx - 0.4, 1.1, fz + 1.2)
 	cs._fade_to(0.0, 0.4)
 	cs._sub.text = "Aamulla kassi lensi pihalle."
