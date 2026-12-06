@@ -300,7 +300,7 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   2000-luvulta (Jättiläinen 2011, Kierrot ja Näkijä 2024); Isa Aspin muistokivi (1998) puuttuu (docs/avoimet-viat.md).
   Ahmalan pihapiiri Jylhämöntien varressa (`vaala_ahmala.gd`): talvisodan pommituksissa 1940 tuhoutuneen matkailuhotellin
   (1926–1940) muistomerkki, ruosteiset pommin jäänteet kivellä (Commons; pystytysvuosi ei tiedossa), hotellin kivijalka
-  kellarin suuaukkoineen, 1800-luvun asuinrakennus, suuri punamultainen makasiini ja 1940-luvun kivitalli (Vaalan kunnan
+  kellarin suuaukkoineen, 1800-luvun keltainen asuinrakennus (punainen tiilikatto), suuri punamultainen makasiini, 1940-luvun kivitalli, pihasauna ja kesäteatterin puinen katsomo nurmirinteessä (käyttäjän kuvat) (Vaalan kunnan
   Lumman lenkki -esite). Testi `--scene=vaalan_patsaat`.
 - **Lama:** Siitarin lounaispuolella on työvoimatoimisto, jonka ovella jonottaa kuusi ihmistä ("Sahalta..."): aamulla 8–12
   kesäduuni (rantojen siivous 4 h, 28 €).
