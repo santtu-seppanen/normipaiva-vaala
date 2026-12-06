@@ -8,9 +8,10 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 ## Pelin kulku
 
 - **Alkuvideo:** käynnistyksessä ja "Uusi peli" -valinnassa peli latautuu alkuvideon aikana (`scripts/alkuvideo.gd`):
-  liikkuva sarjakuva alkutilanteesta (Kajaani 1996, sankari tekee alkuperäisen Normipäivän, vaimo tunnistaa itsensä
-  pelistä, kassi rappukäytävään, puhelinkoppi ja Santtu, taksi Neittävälle, Paapelin piha, nimiruutu). Alareunassa
-  on latauspalkki; nimiruutu odottaa, kunnes lataus on valmis. Latauksen jälkeen interact, Esc, välilyönti, hiiri tai
+  videoksi tallennettu 3D-välianimaatio alkutilanteesta (`scripts/alkukohtaus.gd`, video
+  `assets/video/alkuvideo.ogv`): Saloinen 1996, alkuperäisen Normipäivän koti Järvikuja 1, sankari tekee pelin
+  nörtin huoneessa, Päivi tunnistaa itsensä pelistä, kassi lentää etuovelta pihalle, puhelinkoppi ja Santtu, taksi
+  Neittävälle, Paapelin piha, nimiruutu. Alareunassa on latauspalkki; videon viimeinen ruutu odottaa, kunnes lataus on valmis. Latauksen jälkeen interact, Esc, välilyönti, hiiri tai
   kosketus ohittaa videon (ennen latausta ohitus hyppää nimiruutuun). Tallennuksen lataus ja päivän aloitus alusta
   näyttävät tavallisen latausruudun. Tarina: [tarinarunko.md](tarinarunko.md).
 - **Alku:** uusi peli alkaa Paapelin mökin kuistilta ("Sinut jätettiin Paapelin mökin pihaan vain kassi mukana.").
