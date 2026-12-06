@@ -1077,6 +1077,14 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   huonoja: märät havut ja pelti kokonaan auki). Tulos Kiitettävä / Hyvä / Tyydyttävä / Välttävä (maine ja mieliala), Esc = vuoro
   jää väliin (maine −2). Oma 3D-lavastus teltan sisältä (6 nukkujaa makuupusseissa, kamina, halkopino, sytytyslaatikko). Testi
   `aja.sh scene kipina` (kuvat + simulaatio), `scene heitinyo` (teltan E).
+- **Cooperin testi (Hoikankankaan Prikaatinkenttä, `cooper_game.gd`, #111 idea 18):** kentän 400 m:n juoksuradan
+  kotisuoran alussa on E-paikka (arkisin klo 8–16, kerran päivässä). Pelaaja juoksee 12 minuuttia (tiivistettynä 2 minuuttiin)
+  radalla 1 kolmen varusmiehen kanssa (vauhtimallit n. 2 450, 2 750 ja 3 080 m), ja vääpeli huutaa kierrokset ja ajat
+  lähtöviivalla. W/S kiristää ja hellittää vauhtia. Mittari näyttää vauhdin ja vihreänä tasaisen vauhdin, jolla happi
+  riittää juuri loppuun; happipalkki tyhjenee, kun juostaan kuntoa kovempaa. Tyhjä happi tuo hapot: minuutti hölkkää, ja
+  kunto laskee loppujuoksuksi, joten liian kova alku kostautuu. Kunto tulee staminasta (humala laskee). Arvosanat
+  puolustusvoimien rajoilla: kiitettävä ≥ 3 000 m, hyvä ≥ 2 700 m, tyydyttävä ≥ 2 450 m, välttävä ≥ 2 200 m, heikko.
+  Testi vie kellosta 45 min ja staminaa. Kiitettävä antaa mainetta +3 ja hyvä +1, ja ennätys tallentuu.
 - **Kertausharjoitus: kevyt kranaatinheitin (Hoikankankaan varuskunta, `kranaatinheitin_game.gd`):** varuskunnan
   "Heitinharjoitus"-kohteesta (main.gd `_start_kranaatinheitin`) arkisin klo 8–16, kerran päivässä; humalassa portilta
   käännytetään ("Puhallappa tähän"). Oma 3D-lavastus (ampuma-alue: mäntykangas, heitinkuoppa hiekkasäkkeineen, ampuma-alueen
