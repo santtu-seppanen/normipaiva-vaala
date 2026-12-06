@@ -225,6 +225,7 @@ const OnFoot := preload("res://scripts/on_foot.gd")
 const Cutscene := preload("res://scripts/cutscene.gd")
 const Note := preload("res://scripts/note.gd")
 const Menu := preload("res://scripts/menu.gd")
+const Alkuvideo := preload("res://scripts/alkuvideo.gd")
 const Lawn := preload("res://scripts/lawn.gd")
 ## Sinikan tehtävä: kaksi litraa mustikoita piirakkaan, palkaksi uunituore mustikkapiirakka (kerran päivässä).
 ## Jos Santtu näkee sinut Sinikan pihalla, stressi nousee.
@@ -545,6 +546,8 @@ var _env: Environment
 var _fps_label: Label
 var _sun: DirectionalLight3D
 static var skip_menu := false  # "Uusi peli" lataa kentän uudelleen ilman alkuvalikkoa
+static var new_game_intro := false  # "Uusi peli": alkuvideo latauksen aikana kuten käynnistyksessä (menu.gd _confirm_new)
+var _alkuvideo: Node  # alkuvideo.gd latauksen aikana (käynnistys ja uusi peli; ei testiajoissa)
 var trailer_safe := false  # traileria kuvattaessa (tools/traileri) ei hävitä vahingossa, esim. liikenneauton alle
 ## Korpi-Kalle (korpikeittaja.gd): Neittävän korpikeittäjä mökin metsässä myy pontikkaa (PONTIKKA_DAY pulloa
 ## päivässä). Pontikka: Santun lahjonta (hoitaa homman), huikka ennen lavaa (rohkeus: lavalla isompi tahti-ikkuna,
@@ -836,6 +839,10 @@ func _ready() -> void:
 	if loading:
 		set_process(false)
 		_loading_show()
+		if not skip_menu or new_game_intro:
+			_alkuvideo = Alkuvideo.new()
+			add_child(_alkuvideo)
+		new_game_intro = false
 		await get_tree().process_frame
 		await get_tree().process_frame
 	_spawn_player()
@@ -968,6 +975,13 @@ func _ready() -> void:
 	# Ennen valikkoa: pelaajan kamera aktivoituu tässä, ja valikon kiertävän kameran pitää jäädä voimaan.
 	var bike_note := "" if debug_shot else _apply_saved_bike()  # testikuvat alkavat aina pyörän selästä kotoa
 	_ajastus("pyörä")
+	if is_instance_valid(_alkuvideo):  # alkuvideo loppuun tai ohitukseen; maailma odottaa pysäytettynä
+		var was_paused := get_tree().paused
+		get_tree().paused = true
+		_alkuvideo.set_loaded()
+		if not _alkuvideo.is_done():
+			await _alkuvideo.finished
+		get_tree().paused = was_paused
 	if not skip_menu and not debug_shot:
 		menu.open_main()
 	_ajastus("päävalikko")
@@ -1068,6 +1082,8 @@ var _loading_step := func(text: String, frac: float) -> void:
 	_ajastus("  " + text)  # edellinen vaihe valmis
 	_loading_text.text = text + "..."
 	_loading_bar.value = frac * 100.0
+	if is_instance_valid(_alkuvideo):
+		_alkuvideo.progress(text, frac)
 	await get_tree().process_frame
 	await get_tree().process_frame
 
