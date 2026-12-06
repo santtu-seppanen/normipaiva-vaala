@@ -1277,7 +1277,7 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 
 
 ## Liikenteen henkilöautojen mallit (#283): arvotaan liikenteeseen ja pysäköidyiksi, kaapattu auto perii mallin.
-const MALLIT := ["saab", "lada", "volvo", "volvo_farmari"]
+const MALLIT := ["saab", "lada", "volvo", "volvo_farmari", "pony"]  # pony: Hyundai Pony alkuperäisestä Normipäivästä
 
 
 ## Henkilöauto mallin nimellä (MALLIT): palauttaa pyörät kuten car().
@@ -1289,6 +1289,8 @@ static func henkiloauto(parent: Node3D, malli: String, color: Color, plate := ""
 			return volvo(parent, color, plate)
 		"volvo_farmari":
 			return volvo(parent, color, plate, true)
+		"pony":
+			return pony(parent, color, plate)
 		"horizon":  # ei MALLIT-listassa: liikenteeseen vasta, kun amikset ovat saaneet auton valmiiksi (#104, rikos/amikset.gd)
 			return horizon(parent, color, plate)
 	return saab(parent, color, plate)
