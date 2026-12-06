@@ -35,6 +35,7 @@ const Kunnantalo := preload("res://scripts/vaala_kunnantalo.gd")
 const Raitti := preload("res://scripts/vaala_raitti.gd")
 const Talot := preload("res://scripts/vaala_talot.gd")
 const Kiertotie := preload("res://scripts/vaala_kiertotie.gd")
+const Ahmala := preload("res://scripts/vaala_ahmala.gd")
 const Muskelivene := preload("res://scripts/muskelivene.gd")
 const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
@@ -4249,6 +4250,8 @@ func _build_buildings() -> void:
 			continue  # Veturitalli omalla mallillaan (_build_veturitalli)
 		if yksi and id in Raitti.IDS:
 			continue  # kylänraitin liiketalot kuvan mukaan (_build_raitti, vaala_raitti.gd)
+		if yksi and id in Ahmala.IDS:
+			continue  # Ahmalan pihapiiri omalla mallillaan (vaala_ahmala.gd)
 		if yksi and id in Talot.IDS:
 			continue
 		if yksi and id in MYOHEMMAT_IDS:
@@ -5868,6 +5871,9 @@ var patsaat: Array = []
 
 func _build_patsaat() -> void:
 	patsaat = Patsaat.build(self)
+	if yksi:
+		for poly: PackedVector2Array in Ahmala.build(self):
+			_bld_polys.append(poly)
 	if B.diag():
 		for pt: Dictionary in patsaat:
 			print("VAALA patsas %s %s katse %s" % [pt.name, (pt.pos as Vector3).round(), (pt.face as Vector2).snapped(Vector2(0.01, 0.01))])

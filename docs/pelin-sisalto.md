@@ -297,8 +297,11 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   vaunut.org): musta kattila, kipinänsieppaajapiippu, harmaat domet, punainen puskinpalkki, tenderi halkohäkkeineen,
   keula kivireunaista kääntöpöytämonttua kohti, jonka ruosteinen silta on jäänyt vinoon. Ranta-Rosvo on Neittävällä
   (ks. Paapelin mökki). Luettelon muut teokset ovat Säräisniemellä ja Manamansalossa (kartan ulkopuolella) tai
-  2000-luvulta (Jättiläinen 2011, Kierrot ja Näkijä 2024); Isa Aspin muistokivi (1998) ja Ahmalan matkailuhotellin
-  muistomerkki puuttuvat (docs/avoimet-viat.md). Testi `--scene=vaalan_patsaat`.
+  2000-luvulta (Jättiläinen 2011, Kierrot ja Näkijä 2024); Isa Aspin muistokivi (1998) puuttuu (docs/avoimet-viat.md).
+  Ahmalan pihapiiri Jylhämöntien varressa (`vaala_ahmala.gd`): talvisodan pommituksissa 1940 tuhoutuneen matkailuhotellin
+  (1926–1940) muistomerkki, ruosteiset pommin jäänteet kivellä (Commons; pystytysvuosi ei tiedossa), hotellin kivijalka
+  kellarin suuaukkoineen, 1800-luvun keltainen asuinrakennus (punainen tiilikatto), suuri punamultainen makasiini, 1940-luvun kivitalli, pihasauna ja kesäteatterin puinen katsomo nurmirinteessä (käyttäjän kuvat) (Vaalan kunnan
+  Lumman lenkki -esite). Testi `--scene=vaalan_patsaat`.
 - **Lama:** Siitarin lounaispuolella on työvoimatoimisto, jonka ovella jonottaa kuusi ihmistä ("Sahalta..."): aamulla 8–12
   kesäduuni (rantojen siivous 4 h, 28 €).
 - **Satama ja Sahanranta:** Sahanrannantie vie satamaan ja Uitontie Uiton saunalle (hirsisauna Oulujoen uiton jäljiltä, löylyt ja
