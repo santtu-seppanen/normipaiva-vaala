@@ -51,7 +51,85 @@ static func build(v: Node3D) -> Array:
 	var out: Array = []
 	out.append(laskumies(v))
 	out.append(tk3(v))
+	out.append(ahmala(v))
 	return out
+
+
+# --- Ahmalan matkailuhotellin muistomerkki ----------------------------------------------------------------------------
+## Ahmalan matkailuhotelli tuhoutui talvisodan pommituksessa 1940. Muistomerkki (Commons Ahmalan_matkailuhotellin_mmerkki.jpg,
+## CC BY-SA 4.0, 64.556498 N 26.816854 E, Jylhämöntie / Lummantien varsi): ruosteiset lentopommin jäänteet matalan,
+## osin sammaloituneen graniittilohkareen päällä: revennyt pyrstöputki repeytyneine siivekkeineen ja vinosti ylös nouseva
+## kaareva kuoren kappale. Kehys: +Z = katse lähimmälle tielle (Lummantie, laskettu 2026-12: (-0,465, 0,885)).
+const AHMALA_LL := Vector2(64.556498, 26.816854)
+const AHMALA_FACE := Vector2(-0.4647, 0.8854)
+const RUST := Color(0.42, 0.2, 0.09)
+
+
+static func ahmala(v: Node3D) -> Dictionary:
+	var p := to_xz(AHMALA_LL)
+	var g: float = v.h(p.x, p.y)
+	var root := StaticBody3D.new()
+	root.name = "AhmalaMuistomerkki"
+	root.position = Vector3(p.x, g, p.y)
+	root.rotation.y = atan2(AHMALA_FACE.x, AHMALA_FACE.y)
+	v.add_child(root)
+	# Lohkare: kolme litistettyä palloa yhdessä (harmaa graniitti, jäkälälaikut), toisessa päässä sammalta.
+	var stone := Color(0.36, 0.36, 0.34)  # harmaa graniitti, jäkälää (kuvassa)
+	for s: Array in [[Vector3(0, 0.25, 0), Vector3(2.4, 0.95, 1.5)], [Vector3(0.7, 0.2, 0.2), Vector3(1.4, 0.75, 1.2)], [Vector3(-0.8, 0.18, -0.1), Vector3(1.3, 0.7, 1.3)]]:
+		var st := B.mesh(root, B.sphere(0.5, 14), s[0], stone)
+		st.scale = s[1]
+	for m: Array in [[Vector3(0.9, 0.45, 0.35), Vector3(0.9, 0.35, 0.7)], [Vector3(1.1, 0.25, 0.55), Vector3(0.6, 0.4, 0.5)]]:
+		var ms := B.mesh(root, B.sphere(0.5, 10), m[0], Color(0.33, 0.42, 0.12))  # sammal
+		ms.scale = m[1]
+	for k in 6:
+		var spot := B.mesh(root, B.cyl(0.06 + 0.03 * (k % 3), 0.06 + 0.03 * (k % 3), 0.02, 8), Vector3(-0.9 + k * 0.28, 0.71 - absf(k - 2.5) * 0.03, -0.2 + 0.15 * (k % 2)), Color(0.24, 0.25, 0.23))  # jäkälälaikku
+		spot.rotation.x = 0.05
+	root.add_child(B.box_shape(Vector3(2.2, 0.72, 1.3), Vector3(0, 0.36, 0)))
+	# Pommin jäänteet tapin päällä kiven keskellä (y 0,72 = kiven yläpinta).
+	var top := 0.72
+	var rust := StandardMaterial3D.new()
+	rust.albedo_color = RUST
+	rust.roughness = 0.95
+	rust.cull_mode = BaseMaterial3D.CULL_DISABLED  # revenneet pellit näkyvät molemmin puolin
+	var dark := rust.duplicate() as StandardMaterial3D
+	dark.albedo_color = RUST.darkened(0.35)
+	var rm := func(mesh: Mesh, pos: Vector3, rot: Vector3, mat: Material) -> MeshInstance3D:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.position = pos
+		mi.rotation = rot
+		mi.material_override = mat
+		root.add_child(mi)
+		return mi
+	rm.call(B.cyl(0.025, 0.025, 0.12, 8), Vector3(-0.05, top + 0.06, 0), Vector3.ZERO, dark)  # tappi
+	# Pyrstöputki vaakasuorassa (akseli X), avoin pää oikealle, revennyt reuna.
+	var tube := CylinderMesh.new()
+	tube.top_radius = 0.16
+	tube.bottom_radius = 0.19
+	tube.height = 0.42
+	tube.radial_segments = 16
+	tube.cap_top = false
+	rm.call(tube, Vector3(0.0, top + 0.3, 0), Vector3(0, 0, deg_to_rad(90)), rust)
+	rm.call(B.cyl(0.13, 0.13, 0.02, 14), Vector3(0.2, top + 0.3, 0), Vector3(0, 0, deg_to_rad(90)), dark)  # sisus tumma
+	# Repeytyneet siivekkeet: neljä vinoa peltiä putken ympärillä, eri kulmissa (kuvassa vääntyneet).
+	for k in 4:
+		var a := TAU * k / 4.0 + 0.4
+		var fin: MeshInstance3D = rm.call(B.boxm(Vector3(0.36, 0.3, 0.012)), Vector3(0.12, top + 0.3 + sin(a) * 0.24, cos(a) * 0.24),
+			Vector3(a + 0.25 * (k % 2), 0.3 - 0.2 * k, 0.15 * (k - 1.5)), rust)
+		fin.rotation.x = a
+	# Kärkiosan revennyt kuori: vinosti ylös nouseva kaareva puolisylinteri (kuvassa oikealle ylös).
+	var shell := CylinderMesh.new()
+	shell.top_radius = 0.2
+	shell.bottom_radius = 0.22
+	shell.height = 0.7
+	shell.radial_segments = 10
+	shell.cap_top = false
+	shell.cap_bottom = false
+	var sh: MeshInstance3D = rm.call(shell, Vector3(-0.45, top + 0.5, 0.05), Vector3(0, 0.0, deg_to_rad(-55)), rust)
+	sh.scale = Vector3(0.6, 0.7, 0.3)  # litistynyt, revennyt kuori (kuvassa n. puolet kiven pituudesta)
+	rm.call(B.boxm(Vector3(0.3, 0.012, 0.22)), Vector3(-0.22, top + 0.38, 0.02), Vector3(0, 0, deg_to_rad(-30)), dark)  # liitospelti
+	_clear_trees(v, p, 3.0)
+	return {"name": "Ahmala", "pos": Vector3(p.x, g, p.y), "face": AHMALA_FACE, "r": 2.0}
 
 
 # --- Laskumies -----------------------------------------------------------------------------------------------------
