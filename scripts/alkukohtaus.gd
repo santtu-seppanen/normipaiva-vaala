@@ -52,6 +52,24 @@ func _move(pos_a: Vector3, look_a: Vector3, pos_b: Vector3, look_b: Vector3, sec
 
 
 var _taken := {}
+## Alkuperäisen pelin tunnusmusiikki ("Normipäivä Saloisissa", 32 s alusta) soi koneelta, kun peli on auki.
+const THEME := "res://assets/music/normipaiva_saloisissa.mp3"
+var _music: AudioStreamPlayer
+
+
+## Tunnari soimaan (jos ei jo soi) ja sen voimakkuus. Luetaan tiedostosta suoraan: tarvitaan vain videon
+## tallennuksessa, ei tuontia.
+func _theme(db: float) -> void:
+	if not is_instance_valid(_music):
+		_music = AudioStreamPlayer.new()
+		_music.bus = "Music"
+		var mp3 := AudioStreamMP3.new()
+		mp3.data = FileAccess.get_file_as_bytes(THEME)
+		_music.stream = mp3
+		_music.volume_db = db
+		cs.add_child(_music)
+		_music.play()
+	_music.volume_db = db
 
 
 ## Tarkistuskuva kerran, kun x ylittää rajan (hidas ohjelmistorenderöinti hyppää kapeiden ikkunoiden yli).
@@ -293,6 +311,8 @@ func _kaupunki() -> void:
 		glow_mat.albedo_color = Color(0.35, 0.55, 1.0).lerp(Color(0.6, 0.8, 1.0), 0.5 + 0.5 * sin(float(st.fl) * 13.0))
 		if u > 0.45:
 			cs._title.text = ""
+		if u > 0.35:  # tunnari kuuluu nörtin huoneen ikkunasta
+			_theme(lerpf(-34.0, -16.0, (u - 0.35) / 0.65))
 		_snap(u, 0.12, "1_koti")
 		_snap(u, 0.75, "1_ikkuna"))
 	await cs._fade_to(1.0, 0.4)
@@ -393,6 +413,7 @@ func _kone() -> void:
 	var R := STAGE + ROOM
 	var scr := R + Vector3(0, 0.99, CRT_Z)
 	cs._fade_to(0.0, 0.5)
+	_theme(-8.0)
 	cs._sub.text = "Teit pelin. Sen nimi oli Normipäivä."
 	await _move(R + Vector3(0.55, 1.45, 0.35), scr, R + Vector3(0.22, 1.2, -0.45), scr, 4.0, func(u: float) -> void:
 		_snap(u, 0.45, "2_kone"))
@@ -433,13 +454,18 @@ func _vaimo() -> void:
 			st.talking = true
 			wife.play("Idle_Talking", 0.3)
 		bub.text = "Onko tuo... MINÄ?" if t > 2.0 and t < 5.6 else ""
+		_theme(-8.0 if t < 2.0 else -20.0)  # hiljenee, kun Päivi puhuu
 		# Sankari kääntää päätä vaimoon päin ja hikoilee
 		_hero.set_override("neck_01", Vector3.UP, -0.5 * clampf((t - 2.6) / 0.6, 0.0, 1.0))
 		if t > 4.2:
 			cs._sub.text = "Hän tunnisti itsensä."
 		_snap(t, 3.2, "3_vaimo"))
 	bub.text = ""
+	var m := _music
+	cs.create_tween().tween_property(m, "volume_db", -60.0, 0.4)
 	await cs._fade_to(1.0, 0.4)
+	m.stop()
+	m.queue_free()
 	cs._sub.text = ""
 
 
