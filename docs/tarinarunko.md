@@ -141,10 +141,6 @@ Loput (nykyisen loppurakenteen mukaan, onnelliset loput ja legendaariset hetket)
 1. **"Huunekauppa"**: tarkoitetaanko huumekauppaa (pelissä jo, vain aikuisille) vai huonekalukauppaa? Huonekalukauppa
    sopii nyt suoraan muuttoon (oman kämpän kalustus, näytös 5) ja rehelliseksi tieksi Kajaaniin: kaupan kuljetusapuna
    pääsee pakettiautolla Kajaaniin muuttokuorman mukana. Huumekauppa taas sopii kiusaukseksi, ei pääreitiksi.
-7. **Kajaanin muutto**: asunnon paikka (keskusta vai Lehtikangas), työ (huonekalukauppa, Matkahuolto, varuskunta,
-   pelistudio) ja tuleeko kotiin sisätila; käydäänkö Vaalan kämpässä ja mökillä vielä muuton jälkeen.
-6. **Mihin Vaalassa muutetaan**: matkustajakoti, kunnan vuokra-asunto/asuntola vai Kiertotien talo; ja tuleeko kämppään
-   sisätila (uusi interior-kohtaus) vai vain ovi ja herätyspaikka.
 2. **Vaimo hahmona**: nimi, missä asuu (Kajaanissa?), lapset, mitä pelissä oli. Esiintyykö hän vain puhelimessa ja lopussa?
 3. **Lukujen numerointi**: nykyään luku 2 (Paapelin isäntä), luku 3 (Mopolla Vaalaan) ja luku 7 (Talkoissa); runko
    ehdottaa 1 mökki, 2 maatila, 3 tynnyrisauna, 4 Vaala, 5 oma kämppä Vaalassa, 6 Kajaani (käynnit ja muutto).
@@ -152,3 +148,7 @@ Loput (nykyisen loppurakenteen mukaan, onnelliset loput ja legendaariset hetket)
    avoimeksi, ja tarina vain kommentoi järjestystä?
 5. **Sankarin peli**: onko se Normipäivä itse (meta: vaimo näkyy pelissä), vai keksitty peli? Itseironia sopii, mutta
    vaimo ei saa olla pelissä se "epäedullinen kuva".
+6. **Mihin Vaalassa muutetaan**: matkustajakoti, kunnan vuokra-asunto/asuntola vai Kiertotien talo; ja tuleeko kämppään
+   sisätila (uusi interior-kohtaus) vai vain ovi ja herätyspaikka.
+7. **Kajaanin muutto**: asunnon paikka (keskusta vai Lehtikangas), työ (huonekalukauppa, Matkahuolto, varuskunta,
+   pelistudio) ja tuleeko kotiin sisätila; käydäänkö Vaalan kämpässä ja mökillä vielä muuton jälkeen.
