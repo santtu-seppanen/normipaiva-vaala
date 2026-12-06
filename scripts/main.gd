@@ -1989,8 +1989,6 @@ func quest_flag(name: String) -> bool:
 			return endings.counts.has("paapeli")
 		"korkit_kaikki":
 			return korkit.distinct() >= Korkit.total_slots()
-		"k18_pois":
-			return bool(Settings.get_v("k18_pois"))
 		"sauna_fixed":
 			return mokki != null and mokki.sauna_fixed
 		"pontikka_found":
@@ -2054,25 +2052,18 @@ func journal_data() -> Dictionary:
 	# Onnelliset loput ja legendaariset hetket omina listoinaan (löytämättömät null = ???).
 	for kind in ["loppu", "hetki"]:
 		var list: Array = []
-		var piilossa := 0
 		for e in Endings.ENDINGS:
 			if (kind == "loppu") != Endings.is_loppu(e[0]):
-				continue
-			if Settings.get_v("k18_pois") and e[0] in K18_LOPUT:
-				piilossa += 1
 				continue
 			if endings.counts.has(e[0]):
 				list.append({"name": e[1], "desc": e[2], "count": endings.counts[e[0]], "day": endings.first_day.get(e[0], 0)})
 			else:
 				list.append(null)
-		var nahty_piilossa: int = K18_LOPUT.filter(func(k): return endings.counts.has(k) and (kind == "loppu") == Endings.is_loppu(k)).size() if piilossa > 0 else 0
-		d["loput" if kind == "loppu" else "hetket"] = {"distinct": endings.distinct(kind) - nahty_piilossa, "max": Endings.max_count(kind) - piilossa,
+		d["loput" if kind == "loppu" else "hetket"] = {"distinct": endings.distinct(kind), "max": Endings.max_count(kind),
 			"total": endings.total(kind), "list": list}
 	d["riskit"] = _rikos_riskit()
 	d["korkit"] = korkit.owned.duplicate()
 	d["korkit_piilossa"] = korkit.piilossa
-	if Settings.get_v("k18_pois"):
-		d.side = d.side.filter(func(q): return not q.id in K18_SIDE)
 	for s in d.side:
 		s["spot"] = not s.done and not quest_spots(s.id).is_empty()
 	_save_game()
@@ -5675,26 +5666,6 @@ func _kolmio_remote_point(site: String) -> Vector2:
 	return Vector2.ZERO
 
 
-## K-18-sisältö pois (asetus k18_pois): hahmot piiloon ja pysähdyksiin; palauttaa true, kun piilossa. Asetuksen
-## vaihtuessa takaisin hahmot palaavat näkyviin (kolmiomittauksen Esan poissaolon hoitaa _kolmio_logic itse).
-const K18_SIDE := ["rasvanappi", "pentti", "kolmio_vaala", "iltakivat", "helena"]  # päiväkirjan tehtävät
-const K18_LOPUT := ["katja", "pentin_kyyti", "pentin_kiertue", "rasytuppi", "lettukunkku", "loylykunkku", "sivikkidisko", "karaokekunkku"]  # onnelliset loput ja legendaariset hetket
-func _k18_hide(npcs: Array) -> bool:
-	var off: bool = Settings.get_v("k18_pois")
-	for v in npcs:
-		if not is_instance_valid(v):
-			continue
-		if off and not v.has_meta("k18"):
-			v.set_meta("k18", true)
-			v.visible = false
-			v.process_mode = Node.PROCESS_MODE_DISABLED
-		elif not off and v.has_meta("k18"):
-			v.remove_meta("k18")
-			v.visible = true
-			v.process_mode = Node.PROCESS_MODE_INHERIT
-	return off
-
-
 ## Kaverit seuraavat (f) tai palaavat lähtöpaikalleen (meta "home"), kun tehtävä ei ole käynnissä (going = false).
 func _kolmio_follow(npcs: Array, f: Node3D, going: bool) -> void:
 	for v: Node3D in npcs:
@@ -5708,8 +5679,6 @@ func _kolmio_follow(npcs: Array, f: Node3D, going: bool) -> void:
 ## Vaalan kaverit, mittaus ja etämittaus (_vaala_logic). Ovet ja Teron ja Timon juttelu ovat vaala.gd doors -listassa.
 func _kolmio_vaala_logic() -> void:
 	_kolmio_vaala_setup()
-	if _k18_hide(_kolmio_vaala_npcs):
-		return
 	if not _kolmio_drive.is_empty():
 		_kolmio_drive_step(get_process_delta_time())
 		return
@@ -9598,8 +9567,7 @@ func _make_mopo_trip() -> void:
 			return closed_text({"kmarket": "kauppa", "siitari": "siitari", "lava": "lava", "apteekki": "apteekki", "urheilutalo": "urheilutalo"}[id]) if id in ["kmarket", "siitari", "lava", "apteekki", "urheilutalo"] else ""
 		mopo_trip.door_hidden = func(id: String) -> bool: return (id == "kokko" and not _juhannus()) or (id == "viski" and "viski" in viina_found) or \
 			(id == "katko" and asema_katkot.get("vaala", 0) != 1) or (id == "portti" and _lava_pass_now() != "") or (id == "klaffipoyta" and klaffipoyta) or \
-			(id.begins_with("kolmio_") and _kolmio_door_hidden(id)) or \
-			(Settings.get_v("k18_pois") and (id == "makasiini" or id.begins_with("kolmio_")))
+			(id.begins_with("kolmio_") and _kolmio_door_hidden(id))
 		if _paper != null:
 			_paper.mopo_trip = mopo_trip
 
@@ -10797,7 +10765,6 @@ func _uitto_sauna() -> void:
 	var vl: Node3D = mopo_trip.vaala
 	var hosa: Object = rikos_osa("helena")
 	helena_vaalassa = helena_vaalassa or (hosa != null and hosa.saunaan())  # Helena mopon takana asemalta
-	helena_vaalassa = helena_vaalassa and not Settings.get_v("k18_pois")  # yläosaton sauna vain aikuisille (myös testin --helena)
 	cutscene.sauna_guest = "helena" if helena_vaalassa else ""
 	var with_helena := helena_vaalassa
 	cutscene.sauna_relax(vl.uitto_sauna_frame(), false, func() -> void:

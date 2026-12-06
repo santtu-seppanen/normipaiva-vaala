@@ -261,11 +261,6 @@ func active_step(firsts: Array, flag: Callable) -> Array:
 	return []
 
 
-## Vaihe näkyy, ellei se ole K-18-vaihe ja K-18-sisältö ole pois (flag k18_pois).
-static func step_visible(st: Dictionary, flag: Callable) -> bool:
-	return not (st.get("k18", false) and flag.call("k18_pois"))
-
-
 ## Avoimet vaiheet: pääpolun vaihe ja avatun rinnakkaisen luvun ensimmäinen tekemätön pakollinen vaihe.
 func open_steps(firsts: Array, flag: Callable) -> Array:
 	var out: Array = []
@@ -276,7 +271,7 @@ func open_steps(firsts: Array, flag: Callable) -> Array:
 		if not ch.get("parallel", false) or not check(ch.open, firsts, flag):
 			continue
 		for st in ch.steps:
-			if not step_visible(st, flag) or st.get("optional", false) or check(st.done, firsts, flag):
+			if st.get("optional", false) or check(st.done, firsts, flag):
 				continue
 			out.append([ch, st])
 			break
@@ -324,8 +319,6 @@ func update_done(firsts: Array, flag: Callable, day: int, story_rows: Array = []
 			done_day[story_key(r[0])] = day
 	for ch in CHAPTERS:
 		for st in ch.get("steps", []):
-			if not step_visible(st, flag):
-				continue
 			if not done_day.has(st.id) and check(st.done, firsts, flag):
 				done_day[st.id] = day
 	for q in SIDE:
@@ -365,8 +358,6 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 			ch_done = true
 			var open := true
 			for st in ch.steps:
-				if not step_visible(st, flag):
-					continue
 				var d := check(st.done, firsts, flag)
 				ch_done = ch_done and (d or st.get("optional", false))
 				if d and not done_day.has(st.id):
