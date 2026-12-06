@@ -6,7 +6,7 @@
 # (leikataan pois rivin "ALKUKOHTAUS alku ruutu N" mukaan).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export GODOT_AIKARAJA="${GODOT_AIKARAJA:-1700}"
+export GODOT_AIKARAJA="${GODOT_AIKARAJA:-6000}"  # ohjelmistorenderöinnillä n. 1 ruutu/s: koko kohtaus vie 45 min
 rivi=$(tools/testit/aja.sh --video scene alkuvideo | tee /dev/stderr | grep '^aja: \(OK\|VIKA\)' || true)
 kansio=$(echo "$rivi" | sed -n 's/.*kuvat \([^ ]*\) .*/\1/p')
 avi="$kansio/alkuvideo.avi"

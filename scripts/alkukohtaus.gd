@@ -137,12 +137,20 @@ func run(done: Callable) -> void:
 	await cs._fade_to(1.0, 0.01)
 	cs._cam.current = true
 	cs._sub.add_theme_color_override("font_color", SUB_COLOR)
+	# Pelin metsä- ja tuuliäänet (Ambience) pois Saloisten, kopin ja taksin ajaksi: ne peittäisivät tunnarin ja
+	# kuuluvat Paapeliin. Palautetaan pihakohtaukseen.
+	var amb := AudioServer.get_bus_index("Ambience")
+	var amb_db := AudioServer.get_bus_volume_db(amb) if amb >= 0 else 0.0
+	if amb >= 0:
+		AudioServer.set_bus_volume_db(amb, -80.0)
 	await _kaupunki()
 	await _kone()
 	await _vaimo()
 	await _ovi()
 	await _koppi()
 	await _taksi()
+	if amb >= 0:
+		AudioServer.set_bus_volume_db(amb, amb_db)
 	await _piha()
 	if is_instance_valid(_stage):
 		_stage.queue_free()
@@ -316,7 +324,7 @@ func _kaupunki() -> void:
 		if u > 0.45:
 			cs._title.text = ""
 		if u > 0.35:  # tunnari kuuluu nörtin huoneen ikkunasta
-			_theme(lerpf(-34.0, -16.0, (u - 0.35) / 0.65))
+			_theme(lerpf(-24.0, -6.0, (u - 0.35) / 0.65))
 		_snap(u, 0.12, "1_koti")
 		_snap(u, 0.75, "1_ikkuna"))
 	await cs._fade_to(1.0, 0.4)
@@ -417,7 +425,7 @@ func _kone() -> void:
 	var R := STAGE + ROOM
 	var scr := R + Vector3(0, 0.99, CRT_Z)
 	cs._fade_to(0.0, 0.5)
-	_theme(-8.0)
+	_theme(0.0)
 	cs._sub.text = "Teit pelin. Sen nimi oli Normipäivä."
 	await _move(R + Vector3(0.55, 1.45, 0.35), scr, R + Vector3(0.22, 1.2, -0.45), scr, 4.0, func(u: float) -> void:
 		_snap(u, 0.45, "2_kone"))
@@ -458,7 +466,7 @@ func _vaimo() -> void:
 			st.talking = true
 			wife.play("Idle_Talking", 0.3)
 		bub.text = "Onko tuo... MINÄ?" if t > 2.0 and t < 5.6 else ""
-		_theme(-8.0 if t < 2.0 else -20.0)  # hiljenee, kun Päivi puhuu
+		_theme(0.0 if t < 2.0 else -10.0)  # hiljenee, kun Päivi puhuu
 		# Sankari kääntää päätä vaimoon päin ja hikoilee
 		_hero.set_override("neck_01", Vector3.UP, -0.5 * clampf((t - 2.6) / 0.6, 0.0, 1.0))
 		if t > 4.2:
@@ -625,6 +633,7 @@ func _koppi() -> void:
 	var cam_p := S + Vector3(1.6, 1.55, 2.6)
 	var look := S + Vector3(0.1, 1.45, 0.0)
 	cs._fade_to(0.0, 0.4)
+	Sfx.play("sade", -4.0, 1.0, 9.5)
 	cs._sub.text = "Ainoa, joka vastasi, oli Santtu."
 	var st := {"spoke": false}
 	await _move(cam_p, look, cam_p + Vector3(-0.5, 0.0, -0.7), look, 9.0, func(u: float) -> void:
