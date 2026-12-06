@@ -19,6 +19,10 @@ const CANDY_SPOT := Vector3(5.2, 0, 7.2)
 const ALKO_SPOT := Vector3(-10.4, 0, -2.0)
 const ALKO := ["Koskenkorva 0,5 l", 21.90]
 const ALKO_MAX := 2
+## Veikkaus-piste oikealla seinällä kassajonon takana (vain Vaalan K-Market Tervaportti): Lotto-kuponki täytetään
+## lähikuvassa (lotto_kuponki.gd, main.gd avaa) ja maksetaan kassalla; arvonta lauantaina Siitarin telkkarista.
+const LOTTO_SPOT := Vector3(10.4, 0, 1.4)
+const LOTTO_PRICE := 1.0
 const CANDY := ["suklaa", "suklaalevy", 2.49]
 ## Leipähylly karkkitelineen vieressä: eväät (syödään T:llä, ks. main.gd _eat_menu). Avain -> [nimi, hinta].
 const BAKERY_SPOT := Vector3(3.2, 0, 7.2)
@@ -66,6 +70,7 @@ const LAST_MINUTE := [
 signal paid(total: float)
 signal busted
 signal exited(bought: bool)
+signal lotto_requested  # Veikkaus-pisteellä E: main.gd avaa kupongin tai tarkistaa vanhan
 var at_till := false  # kassalla vuorossa: main.gd näyttää puhevihjeen kauppiaalle
 
 var active := false
@@ -106,6 +111,7 @@ func _ready() -> void:
 	_build_room()
 	_build_checkout()
 	_build_alko()
+	_build_veikkaus()
 	walker = Walker.new()
 	walker.position = DOOR
 	walker.bounds = [Rect2(-12.0, -9.0, 24.0, 18.0)]  # myymälän seinät
@@ -121,6 +127,7 @@ func enter() -> void:
 	walker.rotation.y = 0.0
 	walker.activate()
 	_alko.visible = vaala and alko
+	_veikkaus.visible = vaala
 	if not vaala and not _neighbor_spawned and _neighbor_t < 0.0:
 		_neighbor_t = randf_range(4.0, 10.0)
 
@@ -219,6 +226,23 @@ func _process(delta: float) -> void:
 				cart.erase("viina%d" % (n - 1))
 				_update_carry()
 				Sfx.play("glass", -8.0, 0.8)
+	elif vaala and _flat(p, LOTTO_SPOT) < 1.3 and not has_paid:
+		if lotto_note != "":
+			hint = lotto_note
+			if e:
+				lotto_requested.emit()
+		elif cart.has("lotto"):
+			hint = "[E] Täytä kuponki uudelleen   [Q] palauta kuponki telineeseen"
+			if e:
+				lotto_requested.emit()
+			if Input.is_action_just_pressed("bell"):
+				cart.erase("lotto")
+				lotto_rivi = []
+				Sfx.play("cloth", -8.0, 1.2)
+		else:
+			hint = "[E] Lotto: täytä kuponki (%s €, arvonta lauantaina klo 20.45)" % _eur(LOTTO_PRICE)
+			if e:
+				lotto_requested.emit()
 	elif _flat(p, BREW_SPOT) < 1.2 and not has_paid:
 		var next := ""
 		for k in BREW:
@@ -344,6 +368,33 @@ func alko_count() -> int:
 
 
 ## Alkon hylly vasemmalla seinällä: tummat hyllyt, kirkkaita ja ruskeita pulloja, kyltti ALKO.
+var _veikkaus: Node3D
+var lotto_rivi: Array = []  # korissa olevan kupongin rivi (cart["lotto"])
+var lotto_note := ""  # main.gd: esim. tarkistamaton vanha kuponki tai jo ostettu kuponki (vihje Veikkaus-pisteellä)
+
+
+## Veikkaus-piste: sininen pöytäteline kupongeille, kynä narussa, VEIKKAUS-kyltti ja LOTTO-juliste seinällä.
+func _build_veikkaus() -> void:
+	_veikkaus = Node3D.new()
+	add_child(_veikkaus)
+	var at := LOTTO_SPOT + Vector3(1.0, 0, 0)
+	var blue := Color(0.1, 0.27, 0.62)
+	B.box(_veikkaus, Vector3(0.6, 1.0, 1.1), at + Vector3(0, 0.5, 0), blue, false)
+	B.box(_veikkaus, Vector3(0.68, 0.04, 1.18), at + Vector3(-0.02, 1.02, 0), Color(0.92, 0.92, 0.9), false)
+	# Kuponkiteline: kolme lokeroa täynnä kuponkeja.
+	for k in 3:
+		B.box(_veikkaus, Vector3(0.22, 0.18, 0.28), at + Vector3(0.12, 1.13, -0.35 + k * 0.35), Color(0.85, 0.86, 0.88), false)
+		B.box(_veikkaus, Vector3(0.18, 0.2, 0.24), at + Vector3(0.12, 1.17, -0.35 + k * 0.35), [Color(0.98, 0.9, 0.88), Color(0.9, 0.95, 0.98),
+			Color(0.98, 0.96, 0.85)][k], false)
+	B.mesh(_veikkaus, B.cyl(0.006, 0.006, 0.14, 6), at + Vector3(-0.15, 1.05, 0.25), Color(0.98, 0.78, 0.15), Vector3(0, 0, 80))  # kynä
+	var sign := B.sign_plate(_veikkaus, "VEIKKAUS", blue, Color(1.0, 0.85, 0.15), 0.3, 52, Color.WHITE)
+	sign.position = at + Vector3(0.25, 1.9, 0)
+	sign.rotation.y = PI / 2.0  # kuten KASSA-kyltti: luettava kaupan puolelta (-X)
+	var poster := B.sign_plate(_veikkaus, "LOTTO lauantaina", Color(1.0, 0.85, 0.15), blue, 0.22, 40, blue)
+	poster.position = at + Vector3(0.28, 1.5, 0)
+	poster.rotation.y = PI / 2.0
+
+
 func _build_alko() -> void:
 	_alko = Node3D.new()
 	add_child(_alko)
@@ -365,7 +416,7 @@ func _build_alko() -> void:
 
 ## Minkä tuotteen lokeron edessä pelaaja seisoo ("" = ei minkään).
 func _shelf_section(p: Vector3) -> String:
-	if p.x < SHELF_X - 1.8:
+	if _items.is_empty() or p.x < SHELF_X - 1.8:  # värihyllyä ei rakenneta enää (Päivin kauppalista poistettiin)
 		return ""
 	var i := floori(p.z - SHELF_Z0)
 	return PRODUCTS.keys()[i] if i >= 0 and i < PRODUCTS.size() else ""

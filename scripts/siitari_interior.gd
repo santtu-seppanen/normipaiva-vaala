@@ -46,6 +46,7 @@ var spots := {
 	"hedelmapeli": [Vector3(1.4, 0, -4.2), "[E] Pelaa hedelmäpeliä (1 €)"],
 	"kortit": [Vector3(3.6, 0, -1.2), "[E] Katso korttipeliä"],
 	"jukeboksi": [Vector3(4.4, 0, -4.2), "[E] Jukeboksi: toivo biisi (50 snt)"],
+	"tv": [Vector3(5.9, 0, -1.4), "[E] Telkkari: lottoarvonta lauantaisin klo 20.45"],
 	"hotelli_ovi": [HOTEL + Vector3(8.2, 0, 3.4), "[E] Ulos ja mopolla takaisin Paapeliin"],
 	"vastaanotto": [HOTEL + Vector3(5.6, 0, -2.4), "[E] Vastaanoton tiski"],
 	"dingo": [HOTEL + Vector3(-4.2, 0, 1.6), "[E] Huone 12: Dingo"],
@@ -78,6 +79,10 @@ signal acted(kind: String)
 
 var active := false
 var busy := false
+## Telkkari seinätelineessä oven puoleisella seinällä (lottoarvonta, lotto_arvonta.gd): kuvaruutu ja sen keskipiste.
+const TV_POS := Vector3(7.55, 2.15, -1.4)  # telkkarin keskipiste (takaosa seinässä x 7,96); ruutu katsoo -X:ään (saliin)
+var tv_screen: MeshInstance3D
+var tv_hint := ""  # main.gd asettaa (lauantaina arvonta, muuten ohjelmaa)
 var walker: CharacterBody3D
 var hint := ""
 var sinikka_dancing := false
@@ -110,6 +115,7 @@ func ensure_built() -> void:
 	built = true
 	_build_room()
 	_build_bar()
+	_build_tv()
 	_build_stage()
 	_build_tables()
 	_build_people()
@@ -358,6 +364,8 @@ func _process(delta: float) -> void:
 	if best == "":
 		return
 	hint = spots[best][1]
+	if best == "tv" and tv_hint != "":
+		hint = tv_hint
 	if best == "pajatso" and raahe_on:
 		hint = "[E] Kajaanin jätkät pajatsolla: \"Ei oo sun vuoro, äijä!\""
 	if best == "hedelmapeli" and hedelma_busy:
@@ -514,6 +522,35 @@ func _build_bar() -> void:
 	var jb := _solid(Vector3(1.0, 1.5, 0.6), Vector3(4.6, 0.75, -5.0), Color(0.25, 0.12, 0.3))
 	jb.material_override = B.unshaded(Color(0.55, 0.25, 0.6))
 	B.label(self, "JUKEBOKSI", Vector3(4.6, 1.6, -4.66), 22, Color(1.0, 0.9, 0.5))
+
+
+## Kuvaputkitelevisio seinätelineessä: musta muovikuori, harmaa etukehys, kupera ruutu (tv_screen: lottoarvonnan
+## kuva SubViewportista, muuten himmeä sininen ohjelmakuva), merkkivalo ja kanavanapit, teräksinen kannatin seinään.
+func _build_tv() -> void:
+	var tv := Node3D.new()
+	tv.position = TV_POS
+	tv.rotation.y = -PI / 2.0  # paikallinen +Z (ruutu) -> maailman -X (saliin)
+	add_child(tv)
+	var body := Color(0.1, 0.1, 0.11)
+	B.mesh(tv, B.boxm(Vector3(0.72, 0.56, 0.36)), Vector3(0, 0, -0.08), body)
+	B.mesh(tv, B.boxm(Vector3(0.5, 0.4, 0.16)), Vector3(0, 0.01, -0.33), body.lightened(0.05))  # kuvaputken takaosa
+	B.mesh(tv, B.boxm(Vector3(0.74, 0.58, 0.03)), Vector3(0, 0, 0.1), Color(0.26, 0.26, 0.28))  # etukehys
+	var quad := QuadMesh.new()  # koko kuva ruutuun (BoxMeshin UV jakaa tekstuurin kuudelle sivulle)
+	quad.size = Vector2(0.56, 0.42)
+	tv_screen = B.mesh(tv, quad, Vector3(-0.04, 0.02, 0.118), Color.BLACK)
+	tv_screen.material_override = B.unshaded(Color(0.16, 0.2, 0.32))
+	B.mesh(tv, B.boxm(Vector3(0.06, 0.4, 0.01)), Vector3(0.31, 0.0, 0.118), Color(0.18, 0.18, 0.2))  # nappipaneeli
+	for k in 3:
+		B.mesh(tv, B.cyl(0.012, 0.012, 0.01, 8), Vector3(0.31, 0.12 - k * 0.06, 0.124), Color(0.6, 0.6, 0.62), Vector3(90, 0, 0))
+	var led := B.mesh(tv, B.sphere(0.008, 6), Vector3(0.31, -0.16, 0.124), Color.RED)
+	led.material_override = B.unshaded(Color(1.0, 0.15, 0.1))
+	# Kannatin: hylly ja kaksi vinotukea seinään (+X).
+	var steel := Color(0.45, 0.46, 0.48)
+	B.mesh(self, B.boxm(Vector3(0.52, 0.03, 0.6)), Vector3(TV_POS.x + 0.17, TV_POS.y - 0.3, TV_POS.z), steel)
+	for dz in [-0.22, 0.22]:
+		B.tube(self, Vector3(HALF.x - 0.02, TV_POS.y - 0.6, TV_POS.z + dz), Vector3(TV_POS.x - 0.06, TV_POS.y - 0.31, TV_POS.z + dz), 0.015, steel)
+		B.mesh(self, B.boxm(Vector3(0.02, 0.14, 0.07)), Vector3(HALF.x - 0.012, TV_POS.y - 0.6, TV_POS.z + dz), steel.darkened(0.2))  # seinälevy
+	B.mesh(self, B.boxm(Vector3(0.02, 0.08, 0.56)), Vector3(HALF.x - 0.012, TV_POS.y - 0.3, TV_POS.z), steel.darkened(0.2))  # hyllyn seinäkisko
 
 
 ## Hedelmäpeli takaseinällä baaritiskin päädyssä: musta kaappi punaisin kyljin, valaistu yläpaneeli, kolme

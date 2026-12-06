@@ -2901,6 +2901,127 @@ func _start_kranaatinheitin(force := false) -> bool:
 	return true
 
 
+## Lotto (#111 idea 9): kuponki Vaalan K-Marketin Veikkaus-pisteeltä (lotto_kuponki.gd, maksetaan kassalla) ja arvonta
+## lauantaina klo 20.45 Siitarin telkkarista (lotto_arvonta.gd). Kuponki on seuraavan lauantain arvonnassa (lauantaina
+## klo 20 jälkeen ostettu seuraavan viikon). Katsomatta jäänyt kuponki tarkistetaan Veikkaus-pisteellä.
+const LottoKuponki := preload("res://scripts/lotto_kuponki.gd")
+const LottoArvonta := preload("res://scripts/lotto_arvonta.gd")
+const LOTTO_TV := Vector2(20.5 * 60.0, 22.0 * 60.0)  # arvonta telkkarissa (lähetys klo 20.45, arvio)
+var lotto_rivi: Array = []
+var lotto_day := -1  # kupongin arvontapäivä (pelin päivä)
+var _lotto_kup: CanvasLayer
+var _lotto_draw: Node3D
+
+
+func _lotto_draw_day() -> int:
+	var dd := (5 - _weekday() + 7) % 7
+	if dd == 0 and clock_min >= 20.0 * 60.0:
+		dd = 7
+	return day + dd
+
+
+## Kuponki, jonka arvonta on jo ollut (tarkistetaan Veikkaus-pisteellä).
+func _lotto_due() -> bool:
+	return lotto_rivi.size() == 7 and (lotto_day < day or (lotto_day == day and clock_min >= LOTTO_TV.y))
+
+
+func _lotto_note() -> String:
+	if _lotto_due():
+		return "[E] Tarkista lottokuponki (arvonta %s)" % ("tänään" if lotto_day == day else "%d päivää sitten" % (day - lotto_day))
+	if lotto_rivi.size() == 7:
+		return "Sulla on jo kuponki lauantain arvontaan: %s" % ", ".join(lotto_rivi.map(func(n): return str(n)))
+	return ""
+
+
+func _lotto_tv_hint() -> String:
+	if _weekday() == 5 and clock_min >= LOTTO_TV.x and clock_min < LOTTO_TV.y:
+		return "[E] Telkkari: lottoarvonta alkaa!" + (" (kuponki taskussa)" if lotto_rivi.size() == 7 and lotto_day == day else "")
+	return "[E] Telkkari: lottoarvonta lauantaisin klo 20.45"
+
+
+func _on_lotto_requested() -> void:
+	if _lotto_kup != null:
+		return
+	if _lotto_due():
+		var ev: Array = LottoArvonta.evaluate(lotto_rivi, LottoArvonta.draw_numbers(lotto_day))
+		_lotto_pay(ev, "Myyjä syöttää kupongin koneeseen: ")
+		interior.lotto_note = _lotto_note()
+		return
+	if lotto_rivi.size() == 7:
+		_show_message("Sulla on jo kuponki lauantain arvontaan. Arvonta Siitarin telkkarista lauantaina klo 20.45.", 3.5)
+		return
+	interior.busy = true
+	interior.walker.controls_enabled = false
+	_hud.visible = false
+	var k := LottoKuponki.new()
+	_lotto_kup = k
+	k.finished.connect(func(r: Array) -> void:
+		_lotto_kup = null
+		interior.busy = false
+		interior.walker.controls_enabled = true
+		_hud.visible = true
+		if r.size() == 7:
+			interior.cart["lotto"] = ShopInterior.LOTTO_PRICE
+			interior.lotto_rivi = r
+			_show_message("Lottokuponki täytetty: %s. Maksu kassalla (%s €)." % [", ".join(r.map(func(n): return str(n))),
+				_eur(ShopInterior.LOTTO_PRICE)], 3.5)
+		else:
+			_show_message("Kuponki jäi telineeseen.", 2.0))
+	add_child(k)
+
+
+## Voitto tai ei: viesti, rahat, kuponki pois.
+func _lotto_pay(ev: Array, prefix: String) -> void:
+	var prize: float = ev[2]
+	money += prize
+	if prize > 0.0:
+		tilat.first("lotto_voitto", 0.3)
+		tilat.add("moraali", 0.3 if prize < 1000.0 else 0.8)
+		Sfx.play("win" if prize >= 40.0 else "win_small", -4.0)
+	lotto_rivi = []
+	lotto_day = -1
+	_save_game()
+	_show_message(prefix + LottoArvonta.prize_text(ev[0], ev[1], prize), 4.5)
+
+
+func _siitari_tv() -> void:
+	if not (_weekday() == 5 and clock_min >= LOTTO_TV.x and clock_min < LOTTO_TV.y):
+		_show_message("Telkkarista tulee %s. Lottoarvonta on lauantaisin klo 20.45." % ["Ylen uutiset", "Ihmemies MacGyver",
+			"Tuttu juttu -show", "Kymmenen uutiset", "Hockey Night"][day % 5], 3.5)
+		return
+	if _lotto_draw != null:
+		return
+	siitari_int.busy = true
+	siitari_int.walker.controls_enabled = false
+	siitari_int.walker.visible = false
+	_hud.visible = false
+	var g := LottoArvonta.new()
+	g.room = siitari_int
+	g.draw_day = day
+	g.rivi = lotto_rivi.duplicate() if lotto_rivi.size() == 7 and lotto_day == day else []
+	g.finished.connect(_on_lotto_drawn.bind(not g.rivi.is_empty()))
+	_lotto_draw = g
+	siitari_int.add_child(g)
+
+
+func _on_lotto_drawn(r: Dictionary, had_coupon: bool) -> void:
+	_lotto_draw = null
+	siitari_int.busy = false
+	siitari_int.walker.visible = true
+	siitari_int.walker.controls_enabled = true
+	_hud.visible = true
+	_advance_clock(15.0)
+	tilat.first("lotto_arvonta", 0.1)
+	siitari_int.tv_hint = _lotto_tv_hint()
+	if not had_coupon:
+		_show_message("Arvonta katsottu. Ensi viikolla kuponki K-Marketista?" if r.get("watched", false) else "Telkkari jäi pauhaamaan.", 3.0)
+		return
+	if not r.get("watched", false):
+		_show_message("Lopetit katselun kesken. Kupongin tuloksen saa K-Marketin Veikkaus-pisteeltä.", 3.5)
+		return
+	_lotto_pay([r.hits, r.extra, r.prize], "Lotto: ")
+
+
 ## Kipinävuoro (kipina_game.gd): yöpyminen varuskunnan teltassa alkaa kaminan hoidolla (klo 2–4); Esc = vuoro jää väliin.
 var _kipina_game: CanvasLayer
 
@@ -9957,6 +10078,7 @@ func _on_mopo_arrived() -> void:
 	_compass.visible = false
 	# Lauantaina Kajaanin jätkät pelaavat pajatsoa ja haastavat riitaa (kerran päivässä tappelu pihalla).
 	siitari_int.raahe_on = _weekday() == 5 and not ("siitari_tappelu" in _today)
+	siitari_int.tv_hint = _lotto_tv_hint()
 	siitari_int.enter()
 
 
@@ -9991,6 +10113,8 @@ func _on_siitari_acted(kind: String) -> void:
 			_start_karaoke()
 		"sinikka":
 			_talk_open("siitari_sinikka", null, SINIKKA_BAR_LINES.pick_random())
+		"tv":
+			_siitari_tv()
 		"jukeboksi":
 			_jukebox_menu()
 		"pajatso":
@@ -11508,6 +11632,7 @@ func _enter_vaala_shop(id := "kmarket") -> void:
 	_compass.visible = false
 	interior.vaala = true
 	interior.alko = id == "kmarket" and is_open("alko")
+	interior.lotto_note = _lotto_note()
 	interior.money = money
 	interior.enter()
 	if id == "kmarket" and not interior.alko:
@@ -11528,6 +11653,12 @@ func _on_vaala_shop_exited(bought: bool) -> void:
 		has_matches = has_matches or interior.cart.has("tikut")
 		has_turbo = has_turbo or interior.cart.has("turbohiiva")
 		has_sugar = has_sugar or interior.cart.has("sokeri")
+		if interior.cart.has("lotto") and not interior.stolen and interior.lotto_rivi.size() == 7:
+			lotto_rivi = interior.lotto_rivi.duplicate()
+			lotto_day = _lotto_draw_day()
+			interior.lotto_rivi = []
+			got.append("lottokuponki")
+			tilat.first("lotto", 0.1)
 		for k in ShopInterior.BAKERY:
 			if interior.cart.has(k):
 				food[k] = food.get(k, 0) + 1
@@ -13414,6 +13545,9 @@ func _load_game() -> void:
 	_kuutonen_day = cfg.get_value("paivarajat", "kuutonen", -1)
 	_tv_day = cfg.get_value("paivarajat", "tv_lahetys", -1)
 	_kokko_day = cfg.get_value("paivarajat", "kokko", -1)
+	var lt: Dictionary = cfg.get_value("veikkaus", "lotto", {})
+	lotto_rivi = Array(lt.get("rivi", []))
+	lotto_day = int(lt.get("paiva", -1))
 	_krh_day = cfg.get_value("paivarajat", "kranaatinheitin", -1)
 	_tv_gossip = cfg.get_value("peli", "juoru_tv", false)
 	_resume_mokki = cfg.get_value("mokki", "jatka_mokilta", false)
@@ -13509,6 +13643,7 @@ func _save_game() -> void:
 	cfg.set_value("paivarajat", "kuutonen", _kuutonen_day)
 	cfg.set_value("paivarajat", "tv_lahetys", _tv_day)
 	cfg.set_value("paivarajat", "kokko", _kokko_day)
+	cfg.set_value("veikkaus", "lotto", {"rivi": lotto_rivi, "paiva": lotto_day})
 	cfg.set_value("paivarajat", "kranaatinheitin", _krh_day)
 	# Seuraavan aamun juorut ja Santun vauhti: eivät saa kadota tallennuksen yli.
 	cfg.set_value("peli", "juoru_tv", _tv_gossip)
@@ -14004,6 +14139,7 @@ func _spawn_interior() -> void:
 	interior.paid.connect(_on_paid)
 	interior.busted.connect(_on_busted)
 	interior.exited.connect(_on_shop_exited)
+	interior.lotto_requested.connect(_on_lotto_requested)
 
 
 # --- HUD ---------------------------------------------------------------------
@@ -14848,6 +14984,19 @@ func _maybe_screenshot() -> void:
 			await mmt.run()
 			if not saved_mm2.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_mm2)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"lotto":
+			# Lotto (tools/testit/lotto.gd): Veikkaus-piste, kuponki, maksu, arvontapäivä, Siitarin telkkari, voitto ja tarkistus.
+			var saved_lo := FileAccess.get_file_as_bytes(SAVE_PATH)
+			var lot: Node = load("res://tools/testit/lotto.gd").new()
+			lot.main = self
+			add_child(lot)
+			await lot.run()
+			if not saved_lo.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_lo)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
