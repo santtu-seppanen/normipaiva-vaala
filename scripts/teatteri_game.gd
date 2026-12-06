@@ -159,6 +159,7 @@ var _t := 0.0
 var _ended := false
 var _press := false
 var _dir := 0
+var _goto_s := -1.0  # testi: juokse tähän polun kohtaan (walk_to), ei yli
 var _s := 0.0  # pelaajan paikka polulla (m)
 var _path_len: Array = []  # kumulatiivinen pituus pisteisiin
 var _stations: Array = []  # [{"id", "s", "face": Vector3, "label"}]
@@ -261,6 +262,12 @@ func press() -> void:
 
 func hold_dir(d: int) -> void:
 	_dir = d
+	_goto_s = -1.0
+
+
+## Testi: juokse polulla kohtaan s ja pysähdy siihen (ohjelmoitu lavamies ei heilu aseman ympärillä).
+func walk_to(s: float) -> void:
+	_goto_s = s
 
 
 func state() -> String:
@@ -377,7 +384,10 @@ func _player_tick(delta: float, just: bool, step: int) -> void:
 			_choosing = false
 			_take(PROPS[_choice])
 		return
-	if _dir != 0:
+	if _goto_s >= 0.0 and not _choosing:
+		_dir = 0 if absf(_goto_s - _s) < 0.001 else (1 if _goto_s > _s else -1)
+		_s = move_toward(_s, _goto_s, RUN * delta)
+	elif _dir != 0:
 		_s = clampf(_s + float(_dir) * RUN * delta, 0.0, float(_path_len[-1]))
 	_place_player(delta)
 	if just:
@@ -752,9 +762,9 @@ func _place_player(delta: float) -> void:
 		face = st.face if not st.is_empty() else Vector3(0, 0, 1)
 	var want := B.yaw_to(face)
 	_pl.rotation.y = lerp_angle(_pl.rotation.y, want, minf(1.0, delta * 12.0)) if delta > 0.0 else want
-	var anim := "Jog" if _dir != 0 else "Idle"
+	var anim := "Sprint" if _dir != 0 else "Idle"
 	if _pl.current() != anim:
-		_pl.play(anim, 0.2)
+		_pl.play(anim, 0.2, 1.3 if _dir != 0 else 1.0)
 
 
 # --- Näyttämö --------------------------------------------------------------------------------------------------------
@@ -1061,11 +1071,12 @@ func _frame_cam(delta: float) -> void:
 		eye = TABLE + Vector3(0.9, 2.1, 2.4)
 	else:
 		var px := _pl.position.x
-		var cx := clampf(px * 0.5, -3.2, 3.2)
+		var cx := clampf(px * 0.3, -2.4, 2.4)
 		look = Vector3(cx, 1.4, -2.6)
-		# Etäisyys: 13 m leveä kaista mahtuu ruutuun (laskettu kerran kuvakulmasta ja kuvasuhteesta).
+		# Etäisyys: 16 m leveä kaista mahtuu ruutuun (kuvakulmasta ja kuvasuhteesta): koko näyttämöaukko ja
+		# pelaajan puoleinen kulissi näkyvät.
 		var hfov := 2.0 * atan(tan(deg_to_rad(_cam.fov) / 2.0) * size.x / maxf(size.y, 1.0))
-		var dist := 13.5 / 2.0 / tan(hfov / 2.0)
+		var dist := 16.0 / 2.0 / tan(hfov / 2.0)
 		eye = look + Vector3(0, 0.38, 1.0).normalized() * dist
 	if delta >= 1.0 or _cam_pos == Vector3.ZERO:
 		_cam_pos = eye
@@ -1130,13 +1141,22 @@ func _animate(delta: float) -> void:
 	for k: String in _carry.keys():
 		var who: Node3D = _pl if k == "pl" else _actors[k]
 		var n: Node3D = _carry[k]
-		n.global_position = who.to_global(who.bone_position("hand_r")) + Vector3(0, -0.08, 0)
+		# Esine roikkuu kädestä kahvastaan (pannu ja lyhty), kirje ja sateenvarjo kämmenen alla: ei käden läpi.
+		var hang: float = {"pannu": 0.3, "lyhty": 0.36, "kirje": 0.16, "sateenvarjo": 0.12}.get(_prop_of(n), 0.1)
+		n.global_position = who.to_global(who.bone_position("hand_r")) + Vector3(0, -hang, 0)
 		n.rotation.y = who.rotation.y
 	# Pöydällä valittu esine hehkuu kevyesti (pulssi).
 	for i in PROPS.size():
 		var n: Node3D = _props[PROPS[i]]
 		var sel := _choosing and i == _choice
 		n.scale = Vector3.ONE * (1.0 + (0.12 + 0.05 * sin(_t * 8.0) if sel else 0.0))
+
+
+func _prop_of(n: Node3D) -> String:
+	for p: String in _props.keys():
+		if _props[p] == n:
+			return p
+	return ""
 
 
 ## Köyden vedossa kädet köydellä vuorotellen (IK), ukkospellissä oikea käsi kahvassa.
@@ -1254,7 +1274,7 @@ func _draw_hud() -> void:
 	var my := 64.0
 	var total: float = _path_len[-1]
 	ci.draw_line(Vector2(mx, my), Vector2(mx + mw, my), Color(0.6, 0.55, 0.5), 3.0)
-	ci.draw_string(font, Vector2(mx + mw * 0.5 - 100, my + 18), "takakautta taustakankaan takaa", HORIZONTAL_ALIGNMENT_CENTER, 200, 11,
+	ci.draw_string(font, Vector2(mx + mw * 0.5 - 100, my - 8), "takakautta taustakankaan takaa", HORIZONTAL_ALIGNMENT_CENTER, 200, 11,
 		Color(0.7, 0.65, 0.6))
 	for st: Dictionary in _stations:
 		var sx := mx + mw * float(st.s) / total
@@ -1272,7 +1292,8 @@ func _draw_hud() -> void:
 				lab = str(int(str(st.id).substr(5)) + 1)
 				col = Color(1.0, 0.6, 0.45)
 		ci.draw_circle(Vector2(sx, my), 5.0, col)
-		ci.draw_string(font, Vector2(sx - 30, my - 9), lab, HORIZONTAL_ALIGNMENT_CENTER, 60, 11, col)
+		var below := str(st.id).begins_with("anna")  # kulissin merkit viivan alle, ettei teksti mene päällekkäin
+		ci.draw_string(font, Vector2(sx - 30, my + (17.0 if below else -9.0)), lab, HORIZONTAL_ALIGNMENT_CENTER, 60, 11, col)
 	var px := mx + mw * _s / total
 	ci.draw_circle(Vector2(px, my), 7.0, Color(0.3, 0.6, 1.0))
 	ci.draw_arc(Vector2(px, my), 7.0, 0, TAU, 16, Color.WHITE, 2.0)

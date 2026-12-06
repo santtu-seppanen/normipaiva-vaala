@@ -133,10 +133,8 @@ func _crew(g: Node3D, mistakes := {}, shots := {}) -> void:
 				else:
 					var ts: float = g.station_s(gl[0])
 					var d: float = ts - g.player_s()
-					if absf(d) > 0.08:
-						g.hold_dir(1 if d > 0.0 else -1)
-					else:
-						g.hold_dir(0)
+					g.walk_to(ts)
+					if absf(d) < 0.02:
 						if gl[1] and g._t - pressed_at > 0.5:
 							if not (gl[0] == "poyta" and g.holding() == gl[2]):
 								g.press()
