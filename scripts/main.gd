@@ -2979,6 +2979,73 @@ func _on_cooper_finished(r: Dictionary) -> void:
 			" Maine +%d." % int(fame) if fame > 0.0 else ""]
 	_save_game()
 	_show_message(msg, 6.0)
+## Muikunverkot (#111 idea 6): Aarnen soutuveneellä Vaalan satamasta Oulujärvelle aamupäivällä klo 8–12, kerran päivässä
+## (muikku_game.gd). Aarne ostaa saaliin laiturilla; järvelle lopetettu (Esc) reissu ei tuota mitään.
+const MuikkuGame := preload("res://scripts/muikku_game.gd")
+var _muikku_day := -1
+var _muikku_game: Node3D
+
+
+func _start_muikku(force := false) -> bool:
+	var vl: Node3D = mopo_trip.vaala
+	if _muikku_game != null or vl == null or vl.satama_rowboat == null:
+		return false
+	var hr := clock_min / 60.0
+	if not force and (hr < 8.0 or hr >= 12.0):
+		_show_message("Aarne paikkaa verkkoa: \"Verkot nostetaan aamupäivällä, ennen kahtatoista. Tuu huomenna aamulla.\"", 3.5)
+		return false
+	if not force and _muikku_day == day:
+		_show_message("Aarne: \"Verkot on jo tältä aamulta nostettu. Huomenna uudestaan.\"", 3.0)
+		return false
+	_muikku_day = day
+	_act_begin("minigame")
+	vl.satama_rowboat.visible = false
+	var g := MuikkuGame.new()
+	g.vaala = vl
+	g.start = vl.satama_rowboat_tf
+	g.dock = vl.satama_rowboat_tf.origin
+	g.drunk = _hand_shake()
+	g.seed_day = day
+	g.finished.connect(_on_muikku_finished)
+	_muikku_game = g
+	vl.add_child(g)
+	_minimap.player = g.get_child(0)
+	_paper.player = g.get_child(0)
+	_compass.player = g.get_child(0)
+	tilat.first("muikkuverkot", 0.2)
+	return true
+
+
+func _on_muikku_finished(r: Dictionary) -> void:
+	var vl: Node3D = mopo_trip.vaala
+	vl.satama_rowboat.visible = true
+	walker_out.global_position = vl.to_global(vl.muikku_door + Vector3(0, 0.6, 0))
+	walker_out.velocity = Vector3.ZERO
+	_mopo_dry = walker_out.global_position
+	if _muikku_game != null:
+		_muikku_game.queue_free()
+	_muikku_game = null
+	_act_end()
+	_advance_clock(50.0)
+	if not r.get("home", false):
+		_show_message("Jätit verkot kesken. Aarne hakee veneensä perämoottorilla ja mutisee partaansa.", 3.5)
+		return
+	var pay := snappedf(float(r.kg) * MuikkuGame.PRICE_KG, 0.01)
+	money += pay
+	var lines := "Aarne punnitsee saaliin: %d muikkua%s, %s kg. \"Tässä %s €.\"" % [r.muikut,
+		(" ja %d muuta" % (r.ahvenet + r.kiisket)) if r.ahvenet + r.kiisket > 0 else "", ("%.1f" % r.kg).replace(".", ","), _eur(pay)]
+	if r.torn > 0:
+		lines += " Verkkoon tuli reikä: \"Ensi kerralla annat löysää.\""
+	elif r.lost > 3:
+		lines += " \"Puolet muikuista jäi järveen, poika.\""
+	elif r.nets > 0:
+		lines += " \"Ei hassumpi.\""
+		if _once_today("muikku_hyva"):
+			tilat.add("stressi", -0.1)
+	Sfx.play("coin", -4.0)
+	_show_message(lines, 5.0)
+
+
 ## Lotto (#111 idea 9): kuponki Vaalan K-Marketin Veikkaus-pisteeltä (lotto_kuponki.gd, maksetaan kassalla) ja arvonta
 ## lauantaina klo 20.45 Siitarin telkkarista (lotto_arvonta.gd). Kuponki on seuraavan lauantain arvonnassa (lauantaina
 ## klo 20 jälkeen ostettu seuraavan viikon). Katsomatta jäänyt kuponki tarkistetaan Veikkaus-pisteellä.
@@ -11683,6 +11750,8 @@ func _on_vaala_door(id: String) -> void:
 			_start_fishing_vaala()
 		"satama":
 			_start_boat_vaala("satama")
+		"muikku":
+			_start_muikku()
 		"lavalaituri":
 			_start_boat_vaala("lava")
 		"salminen":
@@ -13630,6 +13699,7 @@ func _load_game() -> void:
 	lotto_day = int(lt.get("paiva", -1))
 	_krh_day = cfg.get_value("paivarajat", "kranaatinheitin", -1)
 	_cooper_day = cfg.get_value("paivarajat", "cooper", -1)
+	_muikku_day = cfg.get_value("paivarajat", "muikku", -1)
 	cooper_best = cfg.get_value("varuskunta", "cooper_ennatys", 0)
 	_tv_gossip = cfg.get_value("peli", "juoru_tv", false)
 	_resume_mokki = cfg.get_value("mokki", "jatka_mokilta", false)
@@ -13728,6 +13798,7 @@ func _save_game() -> void:
 	cfg.set_value("veikkaus", "lotto", {"rivi": lotto_rivi, "paiva": lotto_day})
 	cfg.set_value("paivarajat", "kranaatinheitin", _krh_day)
 	cfg.set_value("paivarajat", "cooper", _cooper_day)
+	cfg.set_value("paivarajat", "muikku", _muikku_day)
 	cfg.set_value("varuskunta", "cooper_ennatys", cooper_best)
 	# Seuraavan aamun juorut ja Santun vauhti: eivät saa kadota tallennuksen yli.
 	cfg.set_value("peli", "juoru_tv", _tv_gossip)
@@ -15081,6 +15152,19 @@ func _maybe_screenshot() -> void:
 			await cot.run()
 			if not saved_co.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_co)
+		"muikku":
+			# Muikunverkot (tools/testit/muikku.gd): Aarne ja ovi, aukiolo, verkot, soutu, nosto, irrotus, repeämä ja maksu.
+			var saved_mu := FileAccess.get_file_as_bytes(SAVE_PATH)
+			var mut: Node = load("res://tools/testit/muikku.gd").new()
+			mut.main = self
+			add_child(mut)
+			await mut.run()
+			if not saved_mu.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_mu)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
 		"lotto":
 			# Lotto (tools/testit/lotto.gd): Veikkaus-piste, kuponki, maksu, arvontapäivä, Siitarin telkkari, voitto ja tarkistus.
 			var saved_lo := FileAccess.get_file_as_bytes(SAVE_PATH)
