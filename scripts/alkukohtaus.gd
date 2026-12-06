@@ -7,7 +7,7 @@ extends RefCounted
 ##   4. Etuovi aamulla: kassi lentää pihalle vaimon auton viereen, ovi paukahtaa kiinni.
 ##   5. Puhelinkoppi sateessa: Santtu vastaa.
 ##   6. Taksi (cutscene.gd _build_taxi_road, Vehicles.taxi), sankari etupenkillä.
-##   7. Paapelin piha (oikea mökki): kassi maassa, Santtu kannolla kahvikupin kanssa, nimiruutu.
+##   7. Paapelin piha (oikea mökki): sama kuva kuin taksimatkan lopussa (taxi_home), taksi kaartaa pois, nimiruutu.
 ## Peli näyttää tästä tallennetun videon latauksen aikana (alkuvideo.gd, assets/video/alkuvideo.ogv). Tallennus:
 ## tools/testit/aja.sh --video scene alkuvideo, sitten tools/alkuvideo.sh (ks. docs/kehitys.md).
 ## Ilman videotallennusta (--scene=alkuvideo) kohtaus tallentaa tarkistuskuvat (kuva(nimi)).
@@ -733,48 +733,41 @@ func _taksi() -> void:
 
 # --- 7. Paapelin piha ja nimiruutu ----------------------------------------------------------------------------
 
+## Sama Paapelin pihan kuva kuin pelin taksimatkan lopussa (cutscene.gd taxi_home): sankari kuistin edessä, taksi
+## kaartaa pois kuvan oikealle. Lisäksi kassi jalkojen juuressa ja lopuksi nimiruutu samaan kuvaan.
 func _piha() -> void:
 	_clear_stage()
-	var mk: Node3D = game.mokki
-	var gp := func(x: float, z: float) -> Vector3: return mk.to_global(Vector3(x, Mokki.h(x, z), z))
-	var hero_p: Vector3 = gp.call(1.6, 9.6)
+	var home: Vector3 = game._koti_spawn()
 	var hero := Looks.make(_stage, Looks.player())
 	Looks.add_cap(hero)
-	hero.global_position = hero_p
-	var santtu: Node3D = mk.santtu
-	var to_s := (santtu.global_position - hero_p) * Vector3(1, 0, 1)
-	hero.rotation.y = B.yaw_to(to_s)
+	hero.global_position = home + Vector3(0, 0, 1.0)
+	hero.rotation.y = PI * 0.5
 	hero.play("Idle", 0.0)
+	hero.set_override("neck_01", Vector3.RIGHT, 0.5)
 	var bag := _bag()
 	_stage.add_child(bag)
-	var side := to_s.normalized().cross(Vector3.UP)
-	bag.global_position = hero_p + side * 0.55 + Vector3(0, 0.16, 0)
-	bag.rotation.y = hero.rotation.y
-	var sb := B.bubble(_stage, santtu.global_position + Vector3(0, 1.55, 0), Color.WHITE, 1.0, false)
-	sb.no_depth_test = true
-	var mid := (hero_p + santtu.global_position) / 2.0
-	var away := mid - mk.to_global(Vector3(Mokki.COTTAGE_LOCAL.x, 0, Mokki.COTTAGE_LOCAL.y))
-	away = Vector3(away.x, 0, away.z).normalized()
-	var cam_a := hero_p + away * 4.5 - side * 1.6 + Vector3(0, 1.7, 0)
-	var cam_b := hero_p + away * 6.5 - side * 2.4 + Vector3(0, 2.4, 0)
-	var look := mid + Vector3(0, 1.1, 0)
-	Sfx.play("engine", -10.0, 1.0, 3.0)
+	bag.global_position = home + Vector3(-0.15, 0.16, 1.55)
+	bag.rotation.y = 0.3
+	var cab := Node3D.new()
+	_stage.add_child(cab)
+	cab.global_position = home + Vector3(2.5, 0, -5.0)
+	cab.rotation.y = -PI * 0.5  # keula +X: ajaa pois kuvan oikealle
+	Vehicles.taxi(cab)
+	Vehicles.kuski(cab, "mercedes", Looks.TAXI_DRIVER)
+	var cam := home + Vector3(-0.7, 1.7, 4.6)
+	var look := home + Vector3(-0.7, 1.35, 1.0)
+	Sfx.play("engine", -10.0, 1.0, 6.0)
 	cs._fade_to(0.0, 0.6)
-	cs._sub.text = "Sinut jätettiin Paapelin pihaan vain kassi mukana."
-	var st := {"talked": false}
-	await _move(cam_a, look, cam_b, look + Vector3(0, 0.6, 0), 9.0, func(u: float) -> void:
-		var t := u * 9.0
-		if t > 3.0 and not st.talked:
-			st.talked = true
-			santtu.play("Sitting_Talking", 0.3)
-			Sfx.speak("muu", "Santtu: Tervetuloa Paapeliin!")
-		sb.text = "Tervetuloa Paapeliin! Aamulla on pihahommia." if t > 3.0 and t < 6.8 else ""
-		if t > 5.0:
+	cs._sub.text = "Taksi jätti sinut Paapelin pihaan vain kassi mukana."
+	var ct := cs.create_tween().set_ignore_time_scale(true)
+	ct.tween_interval(2.5)
+	ct.tween_property(cab, "global_position", cab.global_position + Vector3(40, 0, 0), 5.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await _move(cam, look, cam, look, 7.5, func(u: float) -> void:
+		var t := u * 7.5
+		if t > 4.5:
 			cs._sub.text = "Nyt elämä pitää louhia takaisin uomilleen."
-		_snap(t, 4.0, "7_piha"))
-	sb.text = ""
-	santtu.play("Sitting_Idle", 0.3)
-	cs._sub.text = ""
+		_snap(t, 1.5, "7_piha")
+		_snap(t, 5.0, "7_taksi_lahtee"))
 	cs._title.add_theme_font_size_override("font_size", 130)
 	cs._title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
 	cs._title.text = "NORMIPÄIVÄ"
