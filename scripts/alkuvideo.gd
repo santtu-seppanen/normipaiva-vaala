@@ -27,7 +27,7 @@ const SHOTS := [
 		"cap": [[0.3, "Vaimo pelasi sen läpi yhdessä illassa."], [4.0, "Hän tunnisti itsensä."]]},
 	{"id": "rappu", "dur": 7.0, "cam": [1.0, 1.06, Vector2(640, 360), Vector2(600, 370)],
 		"cap": [[0.3, "Aamulla kassi lensi rappukäytävään."], [3.7, "Ovi meni lukkoon."]]},
-	{"id": "koppi", "dur": 8.0, "cam": [1.0, 1.2, Vector2(640, 380), Vector2(640, 330)],
+	{"id": "koppi", "dur": 8.0, "cam": [1.0, 1.08, Vector2(640, 380), Vector2(640, 340)],
 		"cap": [[0.3, "Ainoa, joka vastasi, oli Santtu."]]},
 	{"id": "taksi", "dur": 7.0, "cam": [1.0, 1.08, Vector2(640, 360), Vector2(700, 380)],
 		"cap": [[0.3, "Viimeiset rahat menivät taksiin."], [3.6, "Vaalasta vielä pitkä pätkä soratietä."]]},
@@ -433,6 +433,8 @@ func _arm_points(arms: String, o: Dictionary) -> Array:
 			return [[Vector2(58, -190), Vector2(50, -140)], [Vector2(70, -196), Vector2(40, -218)]]
 		"throw":
 			return [[Vector2(58, -190), Vector2(50, -140)], [Vector2(100, -280), Vector2(150, -300)]]
+		"type_back":  # selin näppäimistöllä: kyynärpäät sivuille, kädet hartioiden yli eteen
+			return [[Vector2(82, -222), Vector2(40, -292)], [Vector2(82, -222), Vector2(40, -292)]]
 		"type":
 			return [[Vector2(62, -200), Vector2(34, -190)], [Vector2(62, -200), Vector2(34, -190)]]
 	return [[Vector2(58, -190), Vector2(52, -138)], [Vector2(58, -190), Vector2(52, -138)]]
@@ -472,8 +474,11 @@ func _head(ci: CanvasItem, hc: Vector2, s: float, look: Dictionary, o: Dictionar
 	ci.draw_circle(hc, r + 2.5, MG.OUTLINE)
 	ci.draw_circle(hc, r, look.skin if not back else hair)
 	if back:
-		ci.draw_circle(hc + Vector2(0, r * 0.55), r * 0.55, look.skin.darkened(0.08))  # niska
-		ci.draw_circle(hc + Vector2(0, -r * 0.1), r * 0.95, hair)
+		ci.draw_circle(hc + Vector2(0, -r * 0.05), r * 0.98, hair)
+		ci.draw_rect(Rect2(hc + Vector2(-r * 0.32, r * 0.72), Vector2(r * 0.64, r * 0.3)), look.skin.darkened(0.08))  # niska
+		for k in 9:  # hiusten suortuvat takaraivossa
+			var hx := -0.8 + k * 0.2
+			ci.draw_line(hc + Vector2(hx * r, -r * 0.2), hc + Vector2(hx * r * 0.9 + r * 0.05, r * 0.72), hair.darkened(0.25), 2.0 * s)
 	else:
 		ci.draw_circle(hc + Vector2(-r * 0.4, -r * 0.35), r * 0.35, look.skin.lightened(0.08))
 		# Kasvot
@@ -535,8 +540,8 @@ func _head(ci: CanvasItem, hc: Vector2, s: float, look: Dictionary, o: Dictionar
 		if not back:
 			_poly(ci, PackedVector2Array([hc + Vector2(-r * 1.0, -r * 0.14), hc + Vector2(r * 1.0, -r * 0.14),
 				hc + Vector2(r * 1.15, -r * 0.0), hc + Vector2(-r * 1.15, -r * 0.0)]), cc.darkened(0.2), 2.0)
-			ci.draw_string(ThemeDB.fallback_font, hc + Vector2(-r * 0.6, -r * 0.42), "KARHU", HORIZONTAL_ALIGNMENT_CENTER,
-				r * 1.2, int(13 * s), Color(0.95, 0.75, 0.2))
+			ci.draw_string(ThemeDB.fallback_font, hc + Vector2(-r * 0.9, -r * 0.42), "KARHU", HORIZONTAL_ALIGNMENT_CENTER,
+				r * 1.8, int(12 * s), Color(0.95, 0.75, 0.2))
 			for side in [-1.0, 1.0]:  # vaaleat hiukset lippiksen alta
 				_poly(ci, PackedVector2Array([hc + Vector2(side * r * 0.98, -r * 0.1), hc + Vector2(side * r * 1.08, r * 0.3),
 					hc + Vector2(side * r * 0.86, r * 0.18)]), look.hair, 1.2)
@@ -626,7 +631,7 @@ func _shot_kaupunki(ci: CanvasItem, lt: float) -> void:
 		Color(1.0, 0.8, 0.4, 0.08))
 	_ellipse(ci, Vector2(362, 660), Vector2(90, 10), Color(1.0, 0.8, 0.4, 0.18))
 	# Kyltti talon päädyssä
-	MG.sign(ci, Rect2(bx + 20, 610, 170, 34), "KOIVUKATU 7", Color(0.1, 0.2, 0.5), Color.WHITE, 18)
+	MG.sign(ci, Rect2(bx + bw - 200, 560, 170, 34), "KOIVUKATU 7", Color(0.1, 0.2, 0.5), Color.WHITE, 18)
 	_rain(ci, 0.3)
 
 
@@ -660,8 +665,8 @@ func _shot_kone(ci: CanvasItem, lt: float) -> void:
 		ci.draw_rect(Rect2(dp + Vector2(12, 0), Vector2(26, 16)), Color(0.75, 0.75, 0.78))
 		ci.draw_rect(Rect2(dp, Vector2(52, 52)), MG.OUTLINE, false, 2.0)
 	# Sankari selin tuolilla
-	_chair_back(ci, Vector2(640, 820))
-	_person(ci, Vector2(640, 1000), 1.35, HERO, {"back": true, "arms": "type"})
+	_chair_back(ci, Vector2(640, 900))
+	_person(ci, Vector2(640, 965), 1.6, HERO, {"back": true, "arms": "type_back"})
 	# Näytön sininen valo hahmon päällä
 	MG.glow(ci, Vector2(680, 330), 380.0, Color(0.35, 0.55, 1.0, 0.25))
 
@@ -752,11 +757,8 @@ func _shot_vaimo(ci: CanvasItem, lt: float) -> void:
 	# Vaimo ovella: kädet lanteilla, sitten osoittaa
 	var w_o := {"arms": "hips", "brow": -1.0, "eye": Vector2(-1, 0.6), "talk": lt > 1.2 and lt < 4.0}
 	_person(ci, Vector2(875, 620), 1.05, WIFE, w_o)
-	# Pöytä edessä
-	MG.wood(ci, Rect2(-100, 560, 1480, 50), Color(0.42, 0.28, 0.16), 25.0, 5)
-	ci.draw_rect(Rect2(-100, 560, 1480, 50), MG.OUTLINE, false, 2.5)
 	# Sankari istuu pöydän takana edestä, hikoilee
-	_person(ci, Vector2(560, 870), 1.15, HERO, {"arms": "type", "brow": 1.0, "eye": Vector2(1, -0.5), "sweat": lt > 1.5})
+	_person(ci, Vector2(560, 770), 1.15, HERO, {"arms": "type", "brow": 1.0, "eye": Vector2(1, -0.5), "sweat": lt > 1.5})
 	MG.wood(ci, Rect2(-100, 560, 1480, 50), Color(0.42, 0.28, 0.16), 25.0, 5)
 	ci.draw_rect(Rect2(-100, 560, 1480, 50), MG.OUTLINE, false, 2.5)
 	ci.draw_rect(Rect2(-100, 610, 1480, 300), Color(0.2, 0.13, 0.08))
@@ -900,7 +902,7 @@ func _shot_koppi(ci: CanvasItem, lt: float) -> void:
 			_fired["puhe_santtu"] = true
 			if fixed_t < 0.0:
 				Sfx.speak("muu", "Santtu: No tuu sitte Paapeliin. Mutta täällä tehdään töitä.")
-		_bubble(ci, Rect2(770, 70, 470, 130), ear + Vector2(30, -10), "No tuu sitte Paapeliin.\nMutta täällä tehdään töitä.", 28, "SANTTU (puhelimessa)")
+		_bubble(ci, Rect2(770, 80, 440, 130), ear + Vector2(30, -10), "No tuu sitte Paapeliin.\nMutta täällä tehdään töitä.", 28, "SANTTU (puhelimessa)")
 
 
 ## Taksi soratiellä hämärässä: männikkö, järvi välkkyy, kyläkyltti.
@@ -1016,8 +1018,8 @@ func _shot_piha(ci: CanvasItem, lt: float, still: bool) -> void:
 		ci.draw_circle(Vector2(1090 + (k % 6) * 22, 470 - (k / 6) * 20), 10.0, Color(0.55, 0.4, 0.25))
 		ci.draw_circle(Vector2(1090 + (k % 6) * 22, 470 - (k / 6) * 20), 5.0, Color(0.75, 0.6, 0.4))
 	# Sankari etualalla selin, kassi vieressä
-	_person(ci, Vector2(380, 700), 0.95, HERO, {"back": true, "arms": "down"})
-	_bag(ci, Vector2(250, 660), 0.0)
+	_person(ci, Vector2(380, 660), 0.95, HERO, {"back": true, "arms": "down"})
+	_bag(ci, Vector2(250, 590), 0.0)
 	if not still and lt > 4.0 and lt < 7.6:
 		if not _fired.has("puhe_tervetuloa"):
 			_fired["puhe_tervetuloa"] = true
