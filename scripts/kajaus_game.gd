@@ -878,9 +878,11 @@ func _phone_pose() -> void:
 		const EAR := Vector3(0.09, 0.09, -0.01)  # oikea korva pään luusta (cutscene.gd wasted_phone)
 		var fingers := Vector3(0.0, 1.0, -0.35).normalized()
 		var ear: Vector3 = _dj.bone_position("Head") + _dj.bone_delta("Head") * EAR
-		var hold := ear + Vector3(0.04, 0, 0)
+		# Kuuloke (yläpää) korvalla, mikrofonipää alempana suun edessä: keskikohta korvasta alas ja eteen (-Z = etu),
+		# yläpää kallistettu taakse.
+		var hold := ear + Vector3(0.04, -0.07, -0.04)
 		_held.position = hold
-		_held.basis = Basis(Vector3.RIGHT, -0.25) * Basis(Vector3.UP, -PI / 2.0)
+		_held.basis = Basis(Vector3.RIGHT, 0.45) * Basis(Vector3.UP, -PI / 2.0)
 		var wrist := hold + Vector3(0.035, 0.0, 0.0) - fingers * 0.07
 		_dj.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", wrist, wrist + Vector3(0.15, -0.6, 0.25))
 		_dj.set_ik_orient("arm_r", Pose.palm_on(fingers, Vector3.LEFT, false), 1.0)
