@@ -498,7 +498,7 @@ func _ovi() -> void:
 	_light(r, Vector3(dx + 4.0, 4.0, fz + 7.0), Color(0.75, 0.82, 1.0), 0.8, 14.0)  # aamuhämärä
 	# Päivi ovensuussa portaan tasolla, sankari pihalla
 	var wife := Looks.make(r, PAIVI)
-	wife.position = Vector3(dx + 0.05, 0.3, fz - 0.15)
+	wife.position = Vector3(dx + 0.05, 0.3, fz + 0.3)  # portaalla oviaukon edessä (aukon tumma levy on fz - 0.03)
 	wife.rotation.y = B.yaw_to(Vector3(-0.5, 0, 1))
 	wife.play("Idle_Talking", 0.0)
 	var hero := Looks.make(r, Looks.player())
@@ -511,14 +511,14 @@ func _ovi() -> void:
 	r.add_child(bag)
 	bag.visible = false
 	var land := hero_p + Vector3(0.75, 0.16, -0.35)
-	var bub := B.bubble(r, Vector3(dx + 0.05, 2.35, fz - 0.15), Color.WHITE, 1.0, false)
+	var bub := B.bubble(r, Vector3(dx + 0.05, 2.45, fz + 0.3), Color.WHITE, 1.0, false)
 	bub.no_depth_test = true
-	var cam_p := S + Vector3(dx + 3.6, 1.6, fz + 6.2)
-	var look := S + Vector3(dx - 0.5, 1.1, fz + 1.2)
+	var cam_p := S + Vector3(dx + 1.6, 1.7, fz + 7.4)  # Päivin auto (x 3,7..5,5) jää oikealle rajauksen ulkopuolelle
+	var look := S + Vector3(dx - 0.4, 1.1, fz + 1.2)
 	cs._fade_to(0.0, 0.4)
 	cs._sub.text = "Aamulla kassi lensi pihalle."
 	var st := {"thrown": false, "landed": false, "closed": false}
-	await _move(cam_p, look, cam_p + Vector3(-0.5, -0.1, -0.6), look, 8.5, func(u: float) -> void:
+	await _move(cam_p, look, cam_p + Vector3(-0.4, -0.1, -0.8), look, 8.5, func(u: float) -> void:
 		var t := u * 8.5
 		bub.text = "Mene vaikka Santulle!" if t > 0.2 and t < 3.0 else ""
 		if t > 1.0 and t < 1.8:
@@ -527,7 +527,7 @@ func _ovi() -> void:
 				bag.visible = true
 				Sfx.play("whoosh", -4.0)
 			var q := (t - 1.0) / 0.8
-			bag.position = Vector3(dx, 1.4, fz + 0.2).lerp(land, q) + Vector3(0, sin(q * PI) * 0.8, 0)
+			bag.position = Vector3(dx + 0.1, 1.4, fz + 0.6).lerp(land, q) + Vector3(0, sin(q * PI) * 0.8, 0)
 			bag.rotation = Vector3(q * 4.0, q * 2.0, 0)
 		elif t >= 1.8 and not st.landed:
 			st.landed = true
