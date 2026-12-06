@@ -5,6 +5,9 @@ extends Node3D
 ## mökin kalastuksessa (fish_game.gd): kireys vihreällä, liian kireä katkeaa, löysällä kala karkaa. F lopettaa.
 ## Legenda "Tekojärven Ukko" (ukko_legenda.gd): ukko_snap = jokin valtava katkaisee siiman (vihje), ukko_ready =
 ## Ukon lusikalla iltaisin Kaitasaaren kärjestä nousee itse Ukko: pitkä ja raskas väsytys, joka vetää kohti vettä.
+## Perho (#109 idea 3, Linnanvirta Kajaanissa): itse sidottu perho (perhonsidonta_game.gd) heitetään virtaan, ja se
+## ajelehtii virran mukana (current). Kala nousee perhoon ajelehtiessa: E heti. Perhon tyyppi ratkaisee lajin
+## (kuivaperho: harjus, nymfi: taimen, streameri: iso taimen) ja laatu tärpin todennäköisyyden.
 ## Maailman koordinaatit (main.gd:n lapsi). finished(catch): [{"nom", "name", "kg"}, ...].
 
 signal finished(catch: Array)
@@ -16,12 +19,16 @@ const Mokki := preload("res://scripts/mokki.gd")
 
 const ONKI_CAST := Vector2(2.0, 8.0)
 const VIRVELI_CAST := Vector2(6.0, 24.0)
+const PERHO_CAST := Vector2(5.0, 16.0)
+const DRIFT_MAX := 9.0  # perhon ajelehtimisaika (s), sitten uusi heitto
+## Virtakalat perholle: nimi taivutettuna, keskipaino ja voima. Painot arvioita Linnanvirran saaliista.
+const RIVER_FISH := {"taimen": {"name": "taimenen", "kg": 1.3, "power": 0.8}, "harjus": {"name": "harjuksen", "kg": 0.45, "power": 0.45}}
 const RETRIEVE := 1.6  # uistimen kelausnopeus (m/s)
 const POWER := {"särki": 0.25, "ahven": 0.4, "lahna": 0.6, "made": 0.65, "hauki": 1.0}
 const UKKO := {"nom": "ukko", "name": "Tekojärven Ukon", "kg": 18.4, "power": 1.5}
 const JUNK_CHANCE := 0.07
 
-var gear := "onki"        # onki | virveli
+var gear := "onki"        # onki | virveli | perho
 var lure := ""            # "" | "ukko" (Ukon kuparilusikka)
 var place := "Oravajärvi"
 var spot := Vector3.ZERO  # seisomapaikka rannalla
@@ -36,6 +43,11 @@ var snaps := 0            # Ukon katkaisemat siimat tällä kertaa
 var ukko_caught := false
 var stocked := false      # istutettu lampi (retki_lampi.gd): taimen ja kirjolohi, kala syö nopeasti, ei roskaa
 var surface_y := NAN      # veden pinta, jos vesi ei ole maastossa (taskukohtaus); NAN = maaston korkeus
+var fly := {}             # perho: {"type": kuiva | nymfi | streameri, "name", "quality" 0..1}
+var current := Vector3.ZERO  # perho: virran nopeus ja suunta (m/s, vaakasuora)
+var _drift_t := 0.0
+var _will_rise := false
+var _fly_ring: MeshInstance3D  # perho: vaalea rengas perhon ympärillä pinnalla (perho on vain muutaman pikselin kokoinen)
 
 var _state := "idle"      # idle | charge | wait | retrieve | bite | reel | end
 var _t := 0.0
@@ -84,9 +96,21 @@ func _ready() -> void:
 	_body.play("Idle", 0.0)
 	_rod = _build_rod(gear == "onki")
 	add_child(_rod)  # paikka ja suunta joka ruudulla (_update_rod): kädet tarttuvat vapaan IK:lla
-	_float = _build_bobber() if gear == "onki" else _build_lure(lure == "ukko")
+	_float = _build_bobber() if gear == "onki" else (_build_fly() if gear == "perho" else _build_lure(lure == "ukko"))
 	add_child(_float)
 	_float.visible = false
+	if gear == "perho":
+		_fly_ring = MeshInstance3D.new()
+		var rt := TorusMesh.new()
+		rt.inner_radius = 0.32
+		rt.outer_radius = 0.38
+		rt.rings = 24
+		rt.ring_segments = 4
+		_fly_ring.mesh = rt
+		_fly_ring.material_override = B.unshaded(Color(1.0, 0.95, 0.7, 0.55))
+		_fly_ring.scale = Vector3(1, 0.05, 1)
+		_fly_ring.visible = false
+		add_child(_fly_ring)
 	_line_mesh = ImmediateMesh.new()
 	_line = MeshInstance3D.new()
 	_line.mesh = _line_mesh
@@ -100,6 +124,9 @@ func _ready() -> void:
 	_build_ui()
 	if gear == "onki":
 		_say("%s rannalla, onki kädessä. Matoja %d. Pidä %s: heiton pituus, päästä: heitto." % [place, worms, Settings.action_key("interact")], 4.0)
+	elif gear == "perho":
+		_say("%s. Perhona %s. Heitä virran yläpuolelle ja anna perhon ajelehtia: kun kala nousee, %s heti." %
+			[place, str(fly.get("name", "perho")).to_lower(), Settings.action_key("interact")], 5.0)
 	elif stocked:
 		_say("%s rannalla, onki kädessä. Istutettu kala syö vikkelästi. Matoja %d. Pidä %s: heiton pituus, päästä: heitto." % [place, worms, Settings.action_key("interact")], 4.5)
 	elif lure == "ukko":
@@ -137,6 +164,30 @@ func _build_bobber() -> Node3D:
 	B.mesh(n, B.sphere(0.06, 10), Vector3(0, 0.02, 0), Color(0.95, 0.15, 0.1))
 	B.mesh(n, B.sphere(0.045, 10), Vector3(0, 0.08, 0), Color(0.96, 0.96, 0.96))
 	B.mesh(n, B.cyl(0.007, 0.007, 0.12, 4), Vector3(0, 0.16, 0), Color(0.95, 0.88, 0.15))
+	return n
+
+
+## Perho siiman päässä: koukku, lankakeko ja sulka sidotun perhon tyypin mukaan (kuiva kelluu sulkakaulus pystyssä,
+## nymfi tumma ja tiivis, streameri pitkä musta siipi). Mittakaava hieman oikeaa isompi, jotta perho näkyy pinnalla.
+func _build_fly() -> Node3D:
+	var n := Node3D.new()
+	var t: String = fly.get("type", "kuiva")
+	var col := {"kuiva": Color(0.62, 0.6, 0.56), "nymfi": Color(0.12, 0.32, 0.24), "streameri": Color(0.08, 0.08, 0.1)}.get(t, Color.GRAY) as Color
+	B.mesh(n, B.cyl(0.004, 0.004, 0.06, 4), Vector3(0, 0.01, 0), Color(0.2, 0.2, 0.24), Vector3(90, 0, 0))  # koukun varsi
+	B.mesh(n, B.sphere(0.012, 6), Vector3(0, 0.012, -0.03), Color(0.1, 0.1, 0.1))  # pää
+	match t:
+		"kuiva":
+			for k in 8:
+				var a := k * TAU / 8.0
+				B.mesh(n, B.cyl(0.002, 0.002, 0.05, 3), Vector3(cos(a) * 0.02, 0.02 + sin(a) * 0.02, -0.02), col, Vector3(rad_to_deg(a), 0, 0))
+			B.mesh(n, B.cyl(0.002, 0.001, 0.05, 3), Vector3(0, 0.015, 0.045), col.lightened(0.2), Vector3(80, 0, 0))  # pyrstö
+		"nymfi":
+			var b := B.mesh(n, B.sphere(0.016, 8), Vector3(0, 0.006, 0.0), col)
+			b.scale = Vector3(1, 0.9, 2.0)
+		_:
+			var w := B.mesh(n, B.boxm(Vector3(0.012, 0.02, 0.12)), Vector3(0, 0.02, 0.05), col)
+			w.rotation.x = -0.12
+	n.scale = Vector3.ONE * 1.6
 	return n
 
 
@@ -226,7 +277,7 @@ func _process(delta: float) -> void:
 		"charge":
 			_charge = minf(_charge + delta * 0.8, 1.0)
 			_power.size.x = 500.0 * _charge
-			var rng := ONKI_CAST if gear == "onki" else VIRVELI_CAST
+			var rng := _cast_range()
 			_hint.set_text("%s päästä irti: heitto (%d m)" % [Settings.cap("interact"), roundi(lerpf(rng.x, rng.y, _charge))])
 			_body.rotation.x = -_charge * 0.08
 			if not Input.is_action_pressed("interact"):
@@ -241,13 +292,16 @@ func _process(delta: float) -> void:
 				_splash(_bob, 0.25)
 		"retrieve":
 			_retrieve(delta)
+		"drift":
+			_drift(delta)
 		"bite":
 			_float.position = _bob + Vector3(0, -0.12 + sin(_t * 30.0) * 0.04, 0)
 			_hint.set_text("%s tartu!" % Settings.cap("interact"))
 			if Input.is_action_just_pressed("interact"):
 				_hook()
 			elif _t > _bite_at:
-				_miss(Mokki.FISH_MISS_LINES.pick_random() if gear == "onki" else "Kala tönäisi uistinta ja kääntyi pois.")
+				_miss(Mokki.FISH_MISS_LINES.pick_random() if gear == "onki" else ("Kala nousi perhoon, mutta tartunta jäi. Liian hidas!"
+					if gear == "perho" else "Kala tönäisi uistinta ja kääntyi pois."))
 		"reel":
 			_reel(delta)
 		"end":
@@ -256,16 +310,23 @@ func _process(delta: float) -> void:
 				finished.emit(catch)
 				queue_free()
 				return
-	if _state in ["idle", "wait", "retrieve"] and Input.is_action_just_pressed("mount"):
+	if gear == "perho" and _state == "bite":
+		_bob += current * delta  # nousu virrassa
+	if _state in ["idle", "wait", "retrieve", "drift"] and Input.is_action_just_pressed("mount"):
 		if _state == "idle":
 			_state = "end"
 			_end_t = 1.0
 			_say("Kalat kassiin, vapa olalle." if not catch.is_empty() else "Tänään ei syöny.", 1.5)
 		else:
-			_reset("Nostit %s ylös." % ("kohon" if gear == "onki" else "uistimen"))
+			_reset("Nostit %s ylös." % ("kohon" if gear == "onki" else ("perhon" if gear == "perho" else "uistimen")))
 	if _state != "charge":
 		_power.size.x = 0.0
 		_body.rotation.x = lerpf(_body.rotation.x, 0.0, 0.2)
+	if _fly_ring != null:
+		_fly_ring.visible = _float.visible and _state in ["drift", "bite"]
+		_fly_ring.position = _bob + Vector3(0, 0.02, 0)
+		var pulse := 1.0 + sin(_t * 4.0) * 0.12 + (0.6 if _state == "bite" else 0.0)
+		_fly_ring.scale = Vector3(pulse, 0.05, pulse)
 	_update_rod()
 	_update_line()
 	_update_camera(delta)
@@ -276,15 +337,25 @@ func _process(delta: float) -> void:
 	_bag_label.text = bag + ("   Matoja %d" % worms if gear == "onki" else "")
 
 
+func _cast_range() -> Vector2:
+	match gear:
+		"onki":
+			return ONKI_CAST
+		"perho":
+			return PERHO_CAST
+	return VIRVELI_CAST
+
+
 func _cast() -> void:
-	var rng := ONKI_CAST if gear == "onki" else VIRVELI_CAST
+	var rng := _cast_range()
 	var d := lerpf(rng.x, rng.y, _charge) * randf_range(0.9, 1.05)
 	var side := dir.cross(Vector3.UP)
 	var aim := (dir + side * randf_range(-0.2, 0.2) * (1.0 + drunk)).normalized()
 	_body.play("Punch_Cross", 0.05, 1.4)
 	Sfx.play("whoosh", -6.0, 0.9)
 	var p := spot + aim * d
-	if not water.call(p) or not water.call(spot + aim * minf(d, 1.6)):
+	var near := 3.5 if gear == "perho" else 1.6  # Linnanvirralla rantakivikko ulottuu pari metriä veteen
+	if not water.call(p) or not water.call(spot + aim * minf(d, near)):
 		_say("Heitto meni rantakaislikkoon! Uusi heitto.", 2.0)
 		_state = "idle"
 		return
@@ -298,6 +369,12 @@ func _cast() -> void:
 	if gear == "onki":
 		_state = "wait"
 		_bite_at = _t + (randf_range(0.8, 3.0) if stocked else randf_range(2.5, 9.0))
+		_fish = _pick_fish()
+	elif gear == "perho":
+		_state = "drift"
+		_drift_t = 0.0
+		_will_rise = randf() < rise_chance()
+		_bite_at = _t + randf_range(1.5, DRIFT_MAX - 1.0)
 		_fish = _pick_fish()
 	else:
 		_state = "retrieve"
@@ -339,6 +416,31 @@ func _retrieve(delta: float) -> void:
 		_strike()
 
 
+## Perho ajelehtii virran mukana; kala nousee (jos nousee) ajelehtimisen aikana. Rannalle tai liian kauas = uusi heitto.
+func _drift(delta: float) -> void:
+	_hint.set_text("Perho ajelehtii...   %s tartu, kun kala nousee   %s nosta perho" % [Settings.cap("interact"), Settings.cap("mount")])
+	_drift_t += delta
+	var nxt := _bob + current * delta
+	_bob = Vector3(nxt.x, _surface(nxt), nxt.z)
+	_float.position = _bob + Vector3(0, sin(_t * 5.0) * 0.008, 0)
+	_float.rotation.y += delta * 0.6
+	if Input.is_action_just_pressed("interact"):
+		_reset("Tempaisit tyhjää. Perho takaisin.")
+		return
+	if _will_rise and _t >= _bite_at:
+		_bite()
+		_say("Kala NOUSI perhoon! %s nyt!" % Settings.action_key("interact"), 1.0)
+		return
+	if _drift_t > DRIFT_MAX or not water.call(_bob) or Vector2(_bob.x - spot.x, _bob.z - spot.z).length() > 24.0:
+		_reset(["Perho ajautui ohi. Uusi heitto.", "Ei nousua tällä ajelulla.", "Virta vei perhon rantakiville."].pick_random())
+
+
+## Perhon tärppitodennäköisyys heittoa kohden: laatu ratkaisee (huono perho ui kyljellään eikä kelpaa kalalle).
+func rise_chance() -> float:
+	var q: float = fly.get("quality", 0.5)
+	return clampf(0.15 + q * 0.6, 0.0, 0.8)
+
+
 func _strike() -> void:
 	Sfx.play("water", -2.0, 1.4 if _fish.get("power", 0.3) < 1.2 else 0.7)
 	_splash(_bob, 1.0 if _fish.get("power", 0.3) < 1.2 else 2.4)
@@ -356,6 +458,8 @@ func _bite() -> void:
 func _pick_fish() -> Dictionary:
 	if stocked:
 		return _pick_stocked()
+	if gear == "perho":
+		return _pick_river()
 	if randf() < JUNK_CHANCE:
 		return {"junk": true, "power": 0.2}
 	var shore := Vector2(_bob.x - spot.x, _bob.z - spot.z).length()
@@ -377,6 +481,16 @@ func _pick_fish() -> Dictionary:
 			var kg: float = f.kg * randf_range(0.5, 1.4) * (0.8 if gear == "onki" else 1.1)
 			return {"nom": nom, "name": f.name, "kg": kg, "power": minf(POWER[nom] * clampf(kg / f.kg, 0.7, 1.3), 1.15)}
 	return {"junk": true, "power": 0.2}
+
+
+## Linnanvirta: perhon tyyppi ratkaisee lajin, streameri houkuttaa isot taimenet.
+func _pick_river() -> Dictionary:
+	var t: String = fly.get("type", "kuiva")
+	var w_t := {"kuiva": 0.25, "nymfi": 0.75, "streameri": 0.9}.get(t, 0.5) as float
+	var nom := "taimen" if randf() < w_t else "harjus"
+	var f: Dictionary = RIVER_FISH[nom]
+	var kg: float = f.kg * randf_range(0.6, 1.4) * (1.5 if t == "streameri" and nom == "taimen" else 1.0)
+	return {"nom": nom, "name": f.name, "kg": kg, "power": minf(f.power * clampf(kg / f.kg, 0.7, 1.4), 1.15)}
 
 
 ## Istutettu lampi: kirjolohi (tavallinen) tai taimen (harvinaisempi, väkevämpi).
@@ -521,7 +635,7 @@ func _update_rod() -> void:
 			want = 0.65 + _charge * 0.9  # kärki taakse olan yli
 		"reel":
 			want = 0.65 - clampf(_tension, 0.0, 1.0) * 0.45
-		"wait", "retrieve", "bite":
+		"wait", "retrieve", "bite", "drift":
 			want = 0.45
 	_tilt = lerpf(_tilt, want, 0.25)
 	var side := dir.cross(Vector3.UP).normalized()
@@ -629,11 +743,15 @@ func _show_fish(nom: String, kg: float) -> void:
 			back = Color(0.42, 0.5, 0.45)
 			belly = Color(0.92, 0.92, 0.9)
 			fin = Color(0.55, 0.55, 0.5)
+		"harjus":  # harmaa selkä, hopeinen kylki, iso purppurainen selkäevä
+			back = Color(0.36, 0.38, 0.42)
+			belly = Color(0.86, 0.86, 0.9)
+			fin = Color(0.48, 0.28, 0.45)
 		"taimen":  # ruskea selkä, kellertävä vatsa, punaiset pilkut vaaleissa renkaissa
 			back = Color(0.4, 0.3, 0.16)
 			belly = Color(0.9, 0.8, 0.5)
 			fin = Color(0.55, 0.4, 0.2)
-	var slim := 0.55 if nom in ["hauki", "ukko", "made"] else (1.0 if nom == "lahna" else (0.65 if nom in ["kirjolohi", "taimen"] else 0.75))
+	var slim := 0.55 if nom in ["hauki", "ukko", "made"] else (1.0 if nom == "lahna" else (0.65 if nom in ["kirjolohi", "taimen", "harjus"] else 0.75))
 	# Pää alaspäin roikkuva kala: pituus pystyakselilla. Selkä ja vatsa kahtena puolipallona, pyrstö ja evät.
 	var body := B.mesh(_shown, B.sphere(0.5, 14), Vector3(0, -len * 0.5, 0), back)
 	body.scale = Vector3(0.22 * slim, 1.0, 0.36 * slim) * len
@@ -647,6 +765,8 @@ func _show_fish(nom: String, kg: float) -> void:
 	B.mesh(_shown, B.boxm(Vector3(0.01, 0.12, 0.04) * len), Vector3(0, -len * 0.22, len * 0.17 * slim), fin.lightened(0.1))  # peräevä
 	B.mesh(_shown, B.sphere(0.016 * len + 0.006, 8), Vector3(0.09 * slim * len, -len * 0.86, len * 0.04), Color(0.95, 0.85, 0.2))  # silmä
 	B.mesh(_shown, B.sphere(0.016 * len + 0.006, 8), Vector3(-0.09 * slim * len, -len * 0.86, len * 0.04), Color(0.95, 0.85, 0.2))
+	if nom == "harjus":  # lippumainen selkäevä
+		B.mesh(_shown, B.boxm(Vector3(0.012, 0.36, 0.12) * len), Vector3(0, -len * 0.42, -len * 0.24 * slim), fin)
 	if nom == "ahven":
 		for k in 5:
 			B.mesh(_shown, B.boxm(Vector3(0.23 * slim, 0.025, 0.36 * slim) * len), Vector3(0, -len * (0.25 + k * 0.11), -len * 0.02), back.darkened(0.45))
