@@ -86,8 +86,8 @@ mopopojille, velka mopopojille (perintä), valeostaja (PIDÄTETTY) ja yliannos (
   pelaajaa kumpaankaan. Sama ihminen voi käydä työkkärissä aamulla ja viedä kuoren mopopojille illalla. Välimuotoja:
   pimeä keikka (Talbotin osat "löytyvät", pontikka, tullaamaton viina, kuitti ilman veroja), kuriirikeikka tietämättä
   tarkalleen mitä kassissa on, kauppa vain velan maksuun ja sitten irti, tai rehellinen työ, josta tienataan
-  kaupan pääoma. Luottamus, velka ja riski ovat liukuvia mittareita, eivät haaraumia: loppu riippuu siitä, mihin
-  kohtaan sankari on päätynyt, kun hän muuttaa Kajaaniin (vrt. huono loppu alla).
+  kaupan pääoma. Luottamus, velka ja riski ovat liukuvia mittareita, eivät haaraumia. Muutto Kajaaniin ei ole
+  loppu: peli jatkuu Kajaanissa, ja Vaalan tilanne (velat, maine, kontaktit) kulkee mukana sinne.
 
 Linkit eteenpäin: rahaa takuuvuokraan (näytös 5), junalippu 9,40 € tai linja-auto 11,20 €, taksin retket, Helena asemalaiturilla
 (houkutus, joka ei vie Kajaaniin vaan Uiton saunalle).
