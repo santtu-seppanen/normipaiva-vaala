@@ -175,3 +175,4 @@ Loput (nykyisen loppurakenteen mukaan, onnelliset loput ja legendaariset hetket)
    sisätila (uusi interior-kohtaus) vai vain ovi ja herätyspaikka.
 7. **Kajaanin muutto**: asunnon paikka (keskusta vai Lehtikangas), työ (kuriiri, Matkahuolto, varuskunta,
    pelistudio) ja tuleeko kotiin sisätila; käydäänkö Vaalan kämpässä ja mökillä vielä muuton jälkeen.
+   Kajaanissa vuokra-asunnon jälkeen omakotitalo (issue #130) ja oman auton osto, kallis (issue #131).
