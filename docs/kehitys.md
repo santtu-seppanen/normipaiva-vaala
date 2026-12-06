@@ -842,3 +842,8 @@ loppu, palkinnot, tallennus ja toinen kerta. Kuvat `_mm2_tupa`, `_alku`, `_kuulu
 (kierros 400,0 m ja jatkuva), kävelijä piilossa, kamera (juoksija ruudulla, yli 160 px), tasainen vauhti (ei happoja, matka
 kunnon mukaan), vauhtimallien matkat, palkinnot, ennätys, tallennus, toinen kerta, liian kova alku (hapot ja huonompi tulos)
 ja keskeytys. Kuvat `_cooper_paikka`, `_alku`, `_juoksu`, `_kaarre`, `_loppu` ja `_lopussa_kentta`.
+`--scene=lotto` (`tools/testit/lotto.gd`): Lotto. Veikkaus-piste ja vihje Vaalan K-Marketissa, kupongin täyttö (rastit, kahdeksas
+ei mene, pikapoiminta), kuponki koriin, maksu ja arvontapäivä (maanantaina ostettu käy lauantaina), tallennus, Siitarin
+telkkari arkena (ei arvontaa) ja lauantaina 20.50, rajaus laskettuna (kuvaruudun leveys ja paikka, pelaajan pää ruudulla),
+arvonta kolminkertaisella ajalla rivillä, jossa 5 oikein, voitto ja viesti, katsomatta jäänyt kuponki tarkistetaan
+Veikkaus-pisteellä sekä voittoluokat. Kuvat `_lotto_kauppa`, `_kuponki`, `_alku`, `_pallot`, `_tulos`, `_jalkeen`.
