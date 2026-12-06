@@ -830,3 +830,8 @@ Vaalan Oulujoen tiesilta on tasainen (`vaala.gd _level_river_bridge`): kansi nos
 Taksitolppa on Vaalan matkakeskuksen Zabukin parkin ensimmäisessä ruudussa (`vaala.gd _build_taxi_stand`; ennen K-Marketin pihalla), koska OSM:n taksiasema on matkakeskuksella. Gasthaus on OSM 508285446 (Vaalantie 13, Siitarin länsipuolella; ennen 534430535 torin laidalla), julkisivu päätietä kohti (`_gasthaus_side`). Vanha Gasthaus-talo on tavallinen talo pihoineen.
 
 Gasthausin ulkoasu (`vaala.gd`, valokuvan mukaan): punainen lautaverhoiltu kaksikerroksinen talo, matala harjakatto, valkoinen vesilauta yläkerran ikkunoiden alla, nurkkalaudat ja kaksi kärrynpyörää ikkunoiden välissä (`_gasthaus_decor`). Oven edestä asfalttinauha päätielle (`_gasthaus_yard`: ajoalue ja puut pois), joten mopo herää pihalla ja pääsee tielle. Testi `tools/testit/aja.sh tscn tools/testit/vaala_gasthaus.tscn` (kuvat ja ajoyhteyden tarkistus ajomaskin tulvalla). Taksi on matkakeskuksen parkin toisessa ruudussa ja ensimmäinen ruutu jää tolpalle.
+
+`--scene=cooper` (`tools/testit/cooper.gd`): Cooperin testi Prikaatinkentällä. E-paikka ja vihje, kiinni klo 17, rata
+(kierros 400,0 m ja jatkuva), kävelijä piilossa, kamera (juoksija ruudulla, yli 160 px), tasainen vauhti (ei happoja, matka
+kunnon mukaan), vauhtimallien matkat, palkinnot, ennätys, tallennus, toinen kerta, liian kova alku (hapot ja huonompi tulos)
+ja keskeytys. Kuvat `_cooper_paikka`, `_alku`, `_juoksu`, `_kaarre`, `_loppu` ja `_lopussa_kentta`.
