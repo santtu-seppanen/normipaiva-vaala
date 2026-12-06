@@ -397,9 +397,10 @@ const OPEN_HOURS := {
 	"kino_sisu": Vector2(18 * 60, 23 * 60),
 	"jaahalli": Vector2(18 * 60, 22 * 60),  # Kajaanin jäähalli: Hokin kotiottelun erätauot (arvio, ottelut alkoivat n. 18.30)
 	"bandikamppa": Vector2(16 * 60, 22 * 60),  # Nurmikadun nuorisotila, harjoitusvuorot (arvio)
+	"perho": Vector2(8 * 60, 22 * 60),  # Linnanvirran perhokalastajat rannalla (arvio: kesäpäivän kalastusaika)
 	"taidemuseo": Vector2(11 * 60, 18 * 60),  # Kajaanin taidemuseo (arvio: 90-luvun aukioloajat eivät selvinneet)  # Kino Sisu, iltanäytös (arvio: 90-luvun näytösajat eivät selvinneet)
 }
-const OPEN_NAMES := {"kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "taneli": "Pitkä Taneli", "lava": "Lavatanssit", "apteekki": "Apteekki", "urheilutalo": "Urheilutalon disko",
+const OPEN_NAMES := {"perho": "Perhokalastajien pöytä", "kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "taneli": "Pitkä Taneli", "lava": "Lavatanssit", "apteekki": "Apteekki", "urheilutalo": "Urheilutalon disko",
 	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa",
 	"kirjasto": "Pääkirjasto", "kino": "Kino Kalevala", "kino_sisu": "Kino Sisu", "taidemuseo": "Taidemuseo",
 	"jaahalli": "Jäähalli", "bandikamppa": "Nurmikadun nuorisotila",
@@ -3693,6 +3694,11 @@ func _on_kajaani_acted(kind: String) -> void:
 				_enter_kbaari(kind)
 		"kaj_otto":
 			_atm_use()
+		"perho":
+			if not is_open("perho"):
+				_show_message(closed_text("perho") + " Pöytä on tyhjä, Reijo on kotona nukkumassa.", 3.0)
+			else:
+				_start_perho()
 		"linna":
 			tilat.first("kajaanin_linna", 0.3)
 			_show_message("Kajaanin linna. Sanotaan, että linnaa rakennettiin 1604 alkaen ja se räjäytettiin 1716. Messenius istui täällä vankina ja kirjoitti historiaa. Silta kulkee raunioiden yli.", 6.0)
@@ -7031,6 +7037,88 @@ func _talk_leirintaalue(id: String) -> void:
 			_talk_box.reply(["Lampeen istutetaan kirjolohta ja taimenta joka kevät. Ne syö kuin nälkäinen.",
 				"Kirjolohi on vaaleanpunaraitainen, taimen ruskea ja punapilkkuinen. Taimen vetää kovempaa.",
 				"Muuta ei saa onkia kuin tuolta penkalta. Ruovikossa ei ole mitään."].pick_random(), _talk_options(), "Rahaa %s €." % _eur(money))
+
+
+## --- Linnanvirta: perhonsidonta ja perhokalastus (#109 idea 3) ---------------------------------------------------------
+## Perhokalastajien pöydältä (kajaani.gd _build_perho): ensin sidotaan perho (perhonsidonta_game.gd, 2D-lähikuva), sitten
+## heitetään se rannalta Linnanvirtaan (shore_fish_game.gd, gear "perho"): perho ajelehtii virrassa, kala nousee.
+## Sivutehtävä "Perhokalastaja": sido perho ja saa taimen. Iso taimen (≥ 2 kg) kerran maine +1.
+const PerhoTie := preload("res://scripts/perhonsidonta_game.gd")
+const PERHO_MIN := 45.0  # sidonta ja heitot pelikellosta
+var _perho_game: Node
+var perho_last := {}  # viimeksi sidottu perho (testi ja päiväkirja)
+
+
+func _start_perho() -> void:
+	if kajaani == null or _perho_game != null:
+		return
+	tilat.first("perho", 0.1)
+	_minigame_prev = state
+	state = "minigame"
+	kajaani.busy = true
+	kajaani.walker.controls_enabled = false
+	kajaani.walker.visible = false
+	_hud.visible = false
+	_hint.text = ""
+	var t := PerhoTie.new()
+	t.drunk = _hand_shake()
+	t.finished.connect(_on_perho_tied)
+	_perho_game = t
+	add_child(t)
+
+
+func _perho_restore() -> void:
+	_perho_game = null
+	state = _minigame_prev
+	kajaani.busy = false
+	kajaani.walker.visible = true
+	kajaani.walker.controls_enabled = true
+	kajaani.walker.activate_camera()
+	kajaani.block_interact()
+	_hud.visible = true
+
+
+func _on_perho_tied(ok: bool, fly: Dictionary) -> void:
+	if not ok:
+		_perho_restore()
+		_show_message("Reijo: \"Ei se mitään. Ensimmäiset perhot on kaikilla rumia.\"", 3.0)
+		return
+	perho_last = fly
+	if float(fly.quality) >= 0.8:
+		tilat.first("perho_sidottu", 0.2)
+	var g := ShoreFishGame.new()
+	g.gear = "perho"
+	g.fly = fly
+	g.place = "Linnanvirta, linnan rauniot ylävirrassa"
+	g.spot = KAJAANI_POS + kajaani.perho_spot()
+	g.dir = kajaani.perho_dir()
+	g.current = kajaani.perho_current()
+	var wp: Vector3 = kajaani.perho_spot() + kajaani.perho_dir() * 8.0
+	g.surface_y = KAJAANI_POS.y + kajaani.water_y(wp.x, wp.z)
+	var kj: Node3D = kajaani
+	g.water = func(p: Vector3) -> bool: return is_instance_valid(kj) and kj.is_water(p.x - KAJAANI_POS.x, p.z - KAJAANI_POS.z)
+	g.drunk = _hand_shake()
+	g.finished.connect(_on_perho_fished)
+	_perho_game = g
+	add_child(g)
+
+
+func _on_perho_fished(got: Array) -> void:
+	_perho_restore()
+	_advance_clock(PERHO_MIN)
+	var big := false
+	for f in got:
+		if f.nom == "taimen":
+			tilat.first("perho_taimen", 0.4)
+			if float(f.kg) >= 2.0:
+				big = true
+	_after_fishing(got)
+	if got.is_empty():
+		_show_message("Ei nousua tänään. Reijo: \"Virta on virta. Huomenna uusi perho.\"", 3.0)
+	if big and tilat.first("perho_iso_taimen", 0.3):
+		maine = clampf(maine + 1.0, 0.0, 100.0)
+		_show_message("Reijo nousee tuolistaan: \"Tuollanen taimen omalla perholla! Se mennee kerhon kirjoihin.\"", 4.0)
+	_save_game()
 
 
 ## Lammen onkiminen: shore_fish_game.gd tilassa `stocked` (istutettu kala, nopeat tärpit), vedenpinta taskukohtauksesta.
@@ -14684,6 +14772,15 @@ func _maybe_screenshot() -> void:
 			await jht.run()
 			if not saved_jh.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_jh)
+		"perho":
+			# Perhonsidonta ja Linnanvirta (tools/testit/perho.gd): paikka, aukiolo, sidonta, heitto, nousu, väsytys ja saalis.
+			var saved_ph := FileAccess.get_file_as_bytes(SAVE_PATH)
+			var pht: Node = load("res://tools/testit/perho.gd").new()
+			pht.main = self
+			add_child(pht)
+			await pht.run()
+			if not saved_ph.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_ph)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()

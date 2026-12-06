@@ -16,6 +16,7 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Pose := preload("res://scripts/pose.gd")
 const OnFoot := preload("res://scripts/on_foot.gd")
 const Forest := preload("res://scripts/forest.gd")
 const Train := preload("res://scripts/train.gd")
@@ -2977,6 +2978,7 @@ func _build_landmarks() -> void:
 	_build_orthodox()
 	_build_raatihuone()
 	_build_ruins()
+	_build_perho()
 	_build_mill()
 	_build_dams()
 	_build_amma_voimala()
@@ -5378,6 +5380,112 @@ func _build_ruins() -> void:
 	var cp := _lk_world(-6.5, 0.5)
 	spots["linna"] = [Vector3(cp.x, h(cp.x, cp.y), cp.y), "Kajaanin linnan rauniot", 4.5]
 	_tree_clear_spots.append([_lk_world(-8.0, 1.0), 8.0])
+
+
+## --- Linnanvirta: perhokalastajien pöytä (#109 idea 3) ------------------------------------------------------------------
+## Kajaaninjoen pohjoisrannalla Ämmäkosken padon alapuolella (Linnanvirta, vedenpinta n. 122,9 m; padon yläpuolella 130 m):
+## matala ranta noin 170 m linnasta länsiluoteeseen, josta linnan rauniot näkyvät ylävirtaan. Rantapiste etsitty maastosta
+## (maata, 0,3–0,7 m veden yläpuolella, edessä vettä 3–18 m). Joki virtaa luoteeseen (kohti Oulujärveä).
+## Rannalla retkipöytä, sidontapuristin ja perhorasia; leirituolissa Kajaanin perhokalastajien Reijo kahluuhousuissa.
+## Esikuva: Maria Renfors opetti perhonsidontaa Kajaanissa 1800-luvulla; perhokalastajat pitävät Linnanvirralla kahvilaa.
+## Keksittyä: Reijo, pöytä ja tehtävä.
+const PERHO_SPOT := Vector2(-426.0, -1120.0)  # = LINNA_C + (-146, -90)
+const PERHO_DIR := Vector2(0.3827, 0.9239)  # vedelle päin
+const PERHO_CURRENT := Vector2(-0.845, -0.535) * 0.9  # m/s, alavirtaan
+
+
+func perho_spot() -> Vector3:
+	return Vector3(PERHO_SPOT.x, h(PERHO_SPOT.x, PERHO_SPOT.y), PERHO_SPOT.y)
+
+
+func perho_dir() -> Vector3:
+	return Vector3(PERHO_DIR.x, 0, PERHO_DIR.y)
+
+
+func perho_current() -> Vector3:
+	return Vector3(PERHO_CURRENT.x, 0, PERHO_CURRENT.y)
+
+
+func _build_perho() -> void:
+	var d := PERHO_DIR
+	var side := Vector2(-d.y, d.x)
+	var tp := PERHO_SPOT - d * 3.4 + side * 1.6
+	var root := Node3D.new()
+	root.name = "Perhokalastajat"
+	add_child(root)
+	var gy := h(tp.x, tp.y)
+	root.position = Vector3(tp.x, gy, tp.y)
+	root.rotation.y = atan2(-d.x, -d.y)  # paikallinen -Z = joelle päin
+	var alu := Color(0.72, 0.74, 0.76)
+	var top := Color(0.82, 0.7, 0.5)
+	# Ranta viettää joelle: jokainen jalka maahan omalle korkeudelleen (gl = maan korkeus paikallisessa kehyksessä).
+	var gl := func(lx: float, lz: float) -> float:
+		var w := root.transform * Vector3(lx, 0, lz)
+		return h(w.x, w.z) - gy
+	var ty := maxf(maxf(gl.call(-0.38, -0.26), gl.call(0.38, -0.26)), maxf(gl.call(-0.38, 0.26), gl.call(0.38, 0.26)))
+	# Retkipöytä: vaneri ja ristikkäiset alumiinijalat (pöytä vaakatasossa korkeimman jalan mukaan).
+	B.mesh(root, B.boxm(Vector3(0.9, 0.03, 0.6)), Vector3(0, ty + 0.72, 0), top)
+	B.mesh(root, B.boxm(Vector3(0.92, 0.04, 0.62)), Vector3(0, ty + 0.695, 0), top.darkened(0.25))
+	for sx in [-0.38, 0.38]:
+		B.tube(root, Vector3(sx, gl.call(sx, -0.26) - 0.03, -0.26), Vector3(sx, ty + 0.69, 0.26), 0.012, alu)
+		B.tube(root, Vector3(sx, gl.call(sx, 0.26) - 0.03, 0.26), Vector3(sx, ty + 0.69, -0.26), 0.012, alu)
+	var tbl := Node3D.new()  # pöydän tavarat pöydän pinnan korkeudelle
+	tbl.position.y = ty
+	root.add_child(tbl)
+	# Sidontapuristin pöydän reunassa: puristin, tanko ja leuat, koukku leuoissa.
+	var steel := Color(0.5, 0.52, 0.55)
+	B.mesh(tbl, B.boxm(Vector3(0.06, 0.08, 0.05)), Vector3(0.15, 0.7, -0.27), steel.darkened(0.3))
+	B.mesh(tbl, B.cyl(0.008, 0.008, 0.24, 6), Vector3(0.15, 0.86, -0.26), steel)
+	B.mesh(tbl, B.cyl(0.004, 0.012, 0.09, 6), Vector3(0.11, 0.98, -0.26), steel.lightened(0.2), Vector3(0, 0, 70))
+	B.mesh(tbl, B.sphere(0.01, 6), Vector3(0.06, 1.0, -0.26), Color(0.2, 0.2, 0.22))
+	# Perhorasia auki: harmaa kansi ja värikkäät perhot riveissä.
+	B.mesh(tbl, B.boxm(Vector3(0.2, 0.025, 0.12)), Vector3(-0.2, 0.75, -0.05), Color(0.3, 0.32, 0.35))
+	B.mesh(tbl, B.boxm(Vector3(0.2, 0.12, 0.012)), Vector3(-0.2, 0.81, 0.012), Color(0.3, 0.32, 0.35), Vector3(-20, 0, 0))
+	var fcols := [Color(0.9, 0.2, 0.15), Color(0.95, 0.8, 0.2), Color(0.1, 0.1, 0.1), Color(0.4, 0.55, 0.3), Color(0.65, 0.6, 0.55)]
+	for k in 12:
+		B.mesh(tbl, B.sphere(0.009, 5), Vector3(-0.28 + (k % 6) * 0.032, 0.765, -0.08 + (k / 6) * 0.05), fcols[k % 5])
+	# Lankarullat ja termospullo.
+	for k in 3:
+		B.mesh(tbl, B.cyl(0.012, 0.012, 0.03, 8), Vector3(0.32 - k * 0.04, 0.75, 0.12), [Color(0.1, 0.1, 0.1), Color(0.4, 0.42, 0.18), Color(0.72, 0.12, 0.1)][k])
+	B.mesh(tbl, B.cyl(0.04, 0.04, 0.3, 10), Vector3(-0.32, 0.88, 0.2), Color(0.15, 0.35, 0.25))
+	B.mesh(tbl, B.cyl(0.042, 0.042, 0.05, 10), Vector3(-0.32, 1.05, 0.2), Color(0.85, 0.85, 0.85))
+	# Vapa nojaa pöytään.
+	B.tube(root, Vector3(0.48, gl.call(0.48, 0.1), 0.1), Vector3(0.52, ty + 2.6, -0.9), 0.008, Color(0.25, 0.2, 0.15))
+	# Leirituoli pöydän vieressä (istuin 0,42 m) ja istuja: kasvot joelle (-Z).
+	var chair := Vector3(-0.85, 0, 0.15)
+	chair.y = maxf(maxf(gl.call(chair.x - 0.22, chair.z - 0.2), gl.call(chair.x + 0.22, chair.z - 0.2)),
+		maxf(gl.call(chair.x - 0.22, chair.z + 0.2), gl.call(chair.x + 0.22, chair.z + 0.2)))
+	for sx in [-0.22, 0.22]:
+		B.tube(root, chair + Vector3(sx, 0, -0.2), chair + Vector3(sx, 0.42, 0.2), 0.01, alu)
+		B.tube(root, chair + Vector3(sx, 0, 0.2), chair + Vector3(sx, 0.42, -0.2), 0.01, alu)
+		B.tube(root, chair + Vector3(sx, 0.42, 0.2), chair + Vector3(sx, 0.85, 0.3), 0.01, alu)
+	B.mesh(root, B.boxm(Vector3(0.46, 0.02, 0.42)), chair + Vector3(0, 0.42, 0), Color(0.2, 0.35, 0.25))  # pinta 0,43
+	B.mesh(root, B.boxm(Vector3(0.46, 0.4, 0.02)), chair + Vector3(0, 0.66, 0.26), Color(0.2, 0.35, 0.25), Vector3(-14, 0, 0))
+	var man := Looks.make(root, {"shirt": Color(0.55, 0.5, 0.35), "pants": Color(0.22, 0.3, 0.2), "hair": "Hair_Buzzed",
+		"hair_color": Color(0.55, 0.55, 0.55), "height": 1.76, "belly": 0.4, "beard": true})
+	Looks.add_cap(man)
+	man.play("Sitting_Idle", 0.0)
+	# Sitting_Idle-asennossa lantion verkon alin kohta on 5,6 cm lantioluun HIP_OVER_SEAT-arviota alempana (mitattu
+	# Asento.seat_report): istutuspiste nostetaan sen verran, ettei pakara uppoa kankaaseen.
+	Pose.seat(man, Vector3(0, 0, -1), chair + Vector3(0, 0.43 + 0.056, 0))
+	var floor_y := -INF  # rinteessä korkein kohta jalkaterien alla (kantapäästä varpaisiin)
+	for fx in [-0.2, 0.0, 0.2]:
+		for fz in [-0.3, -0.45, -0.6, -0.75]:
+			floor_y = maxf(floor_y, gl.call(chair.x + fx, chair.z + fz))
+	Pose.feet_to_floor(man, floor_y, Vector3(0, 0, -1))
+	root.set_meta("perho_seat", chair + Vector3(0, 0.43, 0))  # istuimen pinta ja maa jalkojen kohdalla (testi)
+	root.set_meta("perho_floor", floor_y)
+	man.set_meta("perho_reijo", true)
+	# Kyltti seipäässä: KAJAANIN PERHOKALASTAJAT.
+	var sg: float = gl.call(1.9, 0.6)
+	B.mesh(root, B.cyl(0.03, 0.035, 1.7, 6), Vector3(1.9, sg + 0.55, 0.6), Color(0.45, 0.32, 0.18))
+	var plate := B.sign_plate(root, "KAJAANIN PERHOKALASTAJAT
+LINNANVIRTA", Color(0.15, 0.3, 0.22), Color(0.95, 0.92, 0.75), 0.17, 40)
+	plate.position = Vector3(1.9, sg + 1.25, 0.63)
+	var ep := PERHO_SPOT - d * 2.6 + side * 1.6
+	spots["perho"] = [Vector3(ep.x, h(ep.x, ep.y), ep.y), "[E] Perhokalastajat: sido perho ja heitä Linnanvirtaan (päivisin 8–22)", 1.8]
+	_tree_clear_spots.append([tp, 4.5])
+	_tree_clear_spots.append([PERHO_SPOT, 3.0])
 
 
 ## Muuri pisteestä a pisteeseen b (maailman xz) paloina (enintään seg m): rikkonainen yläreuna (rag), aukot

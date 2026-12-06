@@ -255,6 +255,15 @@ sivutehtävän, kerran päivässä ja tallennuksen. Erillisellä pelillä kiekon
 ja laitaan ajon (kone ei mene läpi). Reitti ja parametrit viritettiin Python-mallilla samoilla säännöillä (n. 90 %,
 150 s, 0 kolahdusta). Kuvat `_jh_ovi`, `_aloitus`, `_kehä`, `_puolivali`, `_loppu`, `_ylhaalta`, `_kolahdus`,
 `_kiekko_vieressa` ja `_laita`.
+`--scene=perho` (`tools/testit/perho.gd`): perhonsidonta ja Linnanvirran perhokalastus. Tarkistaa pöydän E-paikan,
+rantapisteen (maalla 0,1–1,5 m veden yllä, edessä vettä 3–16 m), vihjeen ja aukiolon (kiinni klo 23), Reijon
+istuma-asennon (`Asento.seat_report` maailman kehyksessä, `Asento.solids`: ei läpimenoja, kuvasarja `_ph_reijo_koottu`),
+sidonnan kaikki vaiheet ohjelmoidulla sitojalla (`press`, `set_hold`: nymfi oikealla koukulla, laatu ≥ 0,95), perhon
+heiton virtaan, ajelehtimisen alavirtaan, perhon renkaan koon ruudulla (≥ 30 px), nousun, väsytyksen (E painetaan
+ohjelmasta kireyden mukaan), taimenen, paluun Kajaaniin, kalan kassiin ja sivutehtävän. Erillisellä sidonnalla väärän
+koukun ja huolimattomuuden (löysät kierrokset, sulka sivussa, liian kireä kierto: laatu ≤ 0,3) ja sen, että laatu
+vaikuttaa nousuihin. Kuvat `_ph_poyta`, `_poyta_lahi`, `_valinta`, `_pohja`, `_sulka`, `_kierto`, `_valmis`, `_ranta`,
+`_ajelehtii`, `_nousu`, `_vasytys`, `_saalis`, `_kajaani_lopussa`, `_huono_kierto` ja `_huono_valmis`.
 `--scene=tervahauta` (`tools/testit/tervahauta.gd`): mökin tervahauta (`tervahauta_game.gd`, `mokki.gd _build_terva_site`).
 Tarkistaa paikan ja E-vihjeen, aloituksen ja rajauksen (`unproject_position`: kasan huippu, tyvi ja tynnyri ruudulla, kasa yli 30 %
 ruudun leveydestä), ettei uloimpaan kerrokseen voi pinota ennen sisintä, kaikki 22 kantoa ja 18 turvetta sekä kantojen latvat
