@@ -160,6 +160,7 @@ func _confirm_new() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 		get_tree().paused = false
 		game.get_script().skip_menu = true
+		game.get_script().new_game_intro = true  # alkuvideo latauksen aikana
 		get_tree().reload_current_scene())
 	_button("Takaisin", open_main)
 
