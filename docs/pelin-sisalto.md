@@ -64,6 +64,13 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   nähty ottelu. Kainuun rönttösten leivonta tehdään mökin keittiössä (kolme vaihetta).
 - **Santtu puuhastelee:** kannolla kahvikupin kanssa istumisen välillä Santtu kävelee pihan puuhapaikoille ja palaa
   kannolle. Hänen PA-laitteensa tuvassa soittavat musiikkia, ja Korpi-Kalle keittää pontikkaa: hän myy sitä päivän aikana.
+- **MM-kulta radiosta (#111):** tuvan lipastolla takan vieressä on Santun transistoriradio teleskooppiantenneineen. Illalla
+  (18.30–23.30) E aloittaa Suomi–Ruotsi-MM-finaalin (Globen 7.5.1995, 4–1) radiolähetyksenä: Santtu istuu sohvalla ja
+  pelaaja pitää A/D:llä antennin suunnassa, jossa kuuluvuus on paras (suunta vaeltaa ja hyppää välillä; ei kuitenkaan juuri
+  ennen maalia). Huonolla kuuluvuudella selostus katkeilee ("ksshh") ja maali jää kuulematta: Santtu huutaa, ja tilanne
+  selviää vasta myöhemmin. Maalit tulevat oikeissa kohdissa (Peltonen 8.07, 37.39 ja 39.56, Jutila 42.52, Bergqvist 43.58;
+  erä on 50 s). Ensimmäisellä erätauolla E keittää kahvit. Lopussa Santtu ja pelaaja tuulettavat. Finaali kuunnellaan kerran
+  (kello +2,5 h, moraali ja stressi paranevat; kaikki neljä Suomen maalia kuultuna maine +1).
 - **Kauppa-auto:** Neittävän kyläkauppa lopetti laman alla, joten kerran päivässä mökin pihatien päähän tulee vanha
   kauppa-auto (KAUPPA-AUTO-kyltti), josta ostetaan kauppatavaraa.
 - **Viiniä ja viinakätköjä:** pihan saaviin tehdään kotiviiniä (marjat ämpäristä, hiiva, sokeri); valmis viini on mökkibileet
