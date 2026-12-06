@@ -661,7 +661,6 @@ func _koppi() -> void:
 	var cam_p := S + Vector3(1.6, 1.55, 2.6)
 	var look := S + Vector3(0.1, 1.45, 0.0)
 	cs._fade_to(0.0, 0.4)
-	Sfx.play("sade", -4.0, 1.0, 9.5)
 	cs._sub.text = "Ainoa, joka vastasi, oli Santtu."
 	var st := {"spoke": false}
 	await _move(cam_p, look, cam_p + Vector3(-0.5, 0.0, -0.7), look, 9.0, func(u: float) -> void:
