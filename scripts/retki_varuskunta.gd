@@ -143,6 +143,17 @@ func _classify() -> void:
 						sum += _h[j * _nx + i]
 			if kind in ["pitch", "square"] and cells.size() > 0:
 				var mean := sum / cells.size()
+				# Prikaatinkenttä: tasataan koko suorakulmio (OBB + 6 m), johon 400 m:n rata piirretään (_build_fields);
+				# pelkkä OSM-alue jätti kotisuoran ulkoradat rinteen alle.
+				if String(ar.name).to_lower().contains("prikaatinkenttä"):
+					var o := _obb(poly)
+					var half: Vector2 = o.size / 2.0 + Vector2(6.0, 6.0)
+					for j in range(maxi(0, floori((lo.y - 20.0 - _gz0) / _cell)), mini(_nz, ceili((hi.y + 20.0 - _gz0) / _cell) + 1)):
+						for i in range(maxi(0, floori((lo.x - 20.0 - _gx0) / _cell)), mini(_nx, ceili((hi.x + 20.0 - _gx0) / _cell) + 1)):
+							var d := Vector2(_gx0 + i * _cell, _gz0 + j * _cell) - (o.center as Vector2)
+							if absf(d.dot(o.ax)) <= half.x and absf(d.dot(o.ay)) <= half.y and not (j * _nx + i) in cells:
+								cells.append(j * _nx + i)
+								_code[j * _nx + i] = order[kind]
 				for c in cells:
 					_h[c] = mean
 				# Reunaruudut puoliväliin, ettei kentän reunaan jää porrasta.
@@ -562,6 +573,9 @@ static func _obb(pts: PackedVector2Array) -> Dictionary:
 
 
 var pitch_obb := {}
+## Juoksurata Cooperin testiä varten (cooper_game.gd): "root" (kentän solmu, +X pituussuunta), "S" suoran pituus,
+## "R" 1. radan mittalinjan säde (sisäreuna R − 0,3), "lane" ratojen leveys ja "out" radan ulkoreunan säde.
+var track := {}
 
 
 func _build_fields() -> void:
@@ -578,16 +592,27 @@ func _build_fields() -> void:
 		root.position = Vector3(c.x - CENTER.x, y, c.y - CENTER.y)
 		root.rotation.y = -atan2(ax.y, ax.x)  # +X kentän pituussuunta
 		add_child(root)
-		# Juoksurata (punaruskea tartan) ja nurmi: ovaali = suorakulmio + puolikaaret.
+		# Juoksurata (punaruskea tartan) ja nurmi: ovaali = suorakulmio + puolikaaret. Vakiomittainen 400 m:n rata
+		# (sisäsäde 36,5 m, suorat 84,39 m, kuusi 1,22 m:n rataa), jos se mahtuu kentälle; muuten kentän kokoinen.
 		var L: float = sz.x * 0.94
 		var W: float = sz.y * 0.94
-		var r := W / 2.0
-		var straight := maxf(L - W, 1.0)
+		var lanes := 6
+		var ri := 36.5
+		var straight := 84.39
+		if 2.0 * (ri + lanes * 1.22) > W or straight + 2.0 * (ri + lanes * 1.22) > L:
+			ri = W / 2.0 - 7.0
+			straight = maxf(L - W, 1.0)
+		var r := ri + lanes * 1.22
 		_oval(root, straight, r, 0.06, Color(0.62, 0.3, 0.22))
-		_oval(root, straight, r - 7.0, 0.08, Color(0.3, 0.5, 0.22))
-		for k in 6:  # ratojen valkoiset viivat
-			_oval_line(root, straight, r - 7.0 + k * 1.22, 0.1)
-		B.mesh(root, B.boxm(Vector3(0.12, 0.02, (r - 7.0) * 2.0)), Vector3(0, 0.1, 0), Color(0.95, 0.95, 0.92))  # keskiviiva
+		_oval(root, straight, ri, 0.08, Color(0.3, 0.5, 0.22))
+		for k in lanes + 1:  # ratojen valkoiset viivat
+			_oval_line(root, straight, ri + k * 1.22, 0.1)
+		B.mesh(root, B.boxm(Vector3(0.12, 0.02, ri * 2.0)), Vector3(0, 0.1, 0), Color(0.95, 0.95, 0.92))  # keskiviiva
+		# Mittalinja 0,3 m sisäreunasta: vakioradalla kierros 400,0 m.
+		track = {"root": root, "S": straight, "R": ri + 0.3, "lane": 1.22, "out": r}  # out = radan ulkoreuna
+		# Cooperin testin lähtöpaikka: kotisuoran alku radan ulkopuolella (vääpeli seisoo siinä testin aikana).
+		var cs: Vector3 = root.transform * Vector3(-straight / 2.0 + 2.0, 0, r + 2.2)
+		spots["cooper"] = [kp(Vector2(cs.x + CENTER.x, cs.z + CENTER.y)), "[E] Cooperin testi: 12 min juoksu (arkisin klo 8–16)", 2.6]
 		var sign := B.sign_plate(self, "PRIKAATINKENTTÄ", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.6, 110, Color(0.2, 0.3, 0.2))
 		var sp := c - ay * (W / 2.0 + 4.0)
 		_post_sign(sign, sp, -ay)
