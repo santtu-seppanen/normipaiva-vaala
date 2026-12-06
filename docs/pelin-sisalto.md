@@ -7,6 +7,13 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 
 ## Pelin kulku
 
+- **Alkuvideo:** käynnistyksessä ja "Uusi peli" -valinnassa peli latautuu alkuvideon aikana (`scripts/alkuvideo.gd`):
+  videoksi tallennettu 3D-välianimaatio alkutilanteesta (`scripts/alkukohtaus.gd`, video
+  `assets/video/alkuvideo.ogv`): Saloinen 1996, alkuperäisen Normipäivän koti, sankari tekee pelin
+  nörtin huoneessa, vaimo tunnistaa itsensä pelistä, kassi lentää etuovelta pihalle, puhelinkoppi ja Santtu, taksi
+  Neittävälle, Paapelin piha, nimiruutu. Alareunassa on latauspalkki; videon viimeinen ruutu odottaa, kunnes lataus on valmis. Latauksen jälkeen interact, Esc, välilyönti, hiiri tai
+  kosketus ohittaa videon (ennen latausta ohitus hyppää nimiruutuun). Tallennuksen lataus ja päivän aloitus alusta
+  näyttävät tavallisen latausruudun. Tarina: [tarinarunko.md](tarinarunko.md).
 - **Alku:** uusi peli alkaa Paapelin mökin kuistilta ("Sinut jätettiin Paapelin mökin pihaan vain kassi mukana.").
   Peli tallentuu ja jatkuu aina mökin pihasta (`main.gd ALKU_TEKSTI`, `_alku_mokki`, `_resume_at_mokki`). Testikohtaukset
   (`--scene=`, `--shot=`) alkavat samoin mökiltä.
@@ -135,7 +142,7 @@ risteyksen ohi länteen, välianimaatio ja Neittäväntie rajan länsipuolelta, 
 Neittäväntie, Nuojuankoskentie ja järviseutu) ja Vaalan keskusta ovat 1:1. Km-kyltit ja jäljellä oleva matka näyttävät todellisen matkan. Mopo pysyy teillä (metsään, pellolle ja pihoille ei ajeta), ja reunalla mopo
 liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin samalla. Taksia mökille ei ole.
 
-- **Liikenne ja rata:** teillä on liikennettä (henkilö- ja pakettiautoja), ja autot jarruttavat pelaajan eteen, mutta
+- **Liikenne ja rata:** teillä on liikennettä (henkilö- ja pakettiautoja: Saab, Lada, Volvo ja alkuperäisen Normipäivän Hyundai Pony), ja autot jarruttavat pelaajan eteen, mutta
   pysähtymismatka on pitkä. Radalla kulkee juna (punavalkoinen Sr1 ja sinisiä VR:n vaunuja): radalla ei kannata seistä,
   koska liikkuva juna tappaa. Seisovan junan läpi ei kävellä eikä ajeta. Radan alikulut ovat betonisiltoja.
 - **Poliisin moporatsia:** mopomatkalla poliisi pitää välillä ratsiaa tien varressa (iltaisin useammin). Ratsupoliisi
@@ -325,7 +332,7 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
   leikkaus paljastaa talon. Lahjat (kerma, ruusut, mansikat) pitää tuoda, ja ovella koputetaan. Toisen illan jälkeen tulee
   iltakivat (tuppi, disko, löyly, lettu, karaoke).
 
-- **Rasvanappi (vain aikuisille; piiloon asetuksella "K-18-sisältö pois"):** aseman länsipuolella (noin 21 m) on rapistunut tavaramakasiini. Länsipäädyn takaovella palaa punainen
+- **Rasvanappi:** aseman länsipuolella (noin 21 m) on rapistunut tavaramakasiini. Länsipäädyn takaovella palaa punainen
   lamppu häkissä: koputa (E), niin kurkistusluukku aukeaa ja portsari kysyy salasanan. Oikea on "Rasvanappi", ja
   väärästä luukku paukahtaa kiinni. Sisällä pelaajat (pelaajat) esittäytyvät pyyhkeissään.
   Muista, kuka kiroilee, hyräilee, kikattaa, niiskuttaa tai huokailee, sillä pimeässä muut tunnistaa vain äänestä.
@@ -497,7 +504,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     palaa portista (tai aika loppuu: pelaajat odottavat, yleisö viheltää, palkka puolittuu). Palkka 0–25 € hoidetun
     osuuden mukaan (50 % → 0, 96 % → 25), ≥ 88 % "hyvä jää" (päiväkirjan sivutehtävä "Jäänhoitaja",
     `jaahalli_valmis`), ≥ 96 % peilijää ja kerran maine +2. Iltaporukka Mantan Grillillä vihjaa Kaukon etsivän
-    apukuskia. Ennätys ja päivä tallentuvat (`kajaani/jaahalli`). Hallin sisäkuvaa ei löytynyt (V-174). Testi
+    apukuskia. Ennätys ja päivä tallentuvat (`kajaani/jaahalli`). Hallin sisäkuvaa ei löytynyt (V-173). Testi
     `--scene=jaahalli`.
   - **Asemalaiturin hyvästit** (#56, `rikos/hyvastit.gd`, osa kuten pilluralli): Kajaanista muutettiin 90-luvun
     puolivälistä lähtien paljon Ouluun ja Helsinkiin (lukuja ei esitetä). Sunnuntai-iltana klo 18.30 alkaen asema-
@@ -1300,7 +1307,6 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
 - **Legendaariset hetket** (saavutukset, peli jatkuu): savusaunan löylyt, lavatanssit, karaokekuningas, kiihdytyksen voittaja, turnajaiskuningas, Mega Mantan kuningas
   sekä retkien legendat. Ilmoitus "LEGENDAARINEN HETKI". Loput-välilehdellä onnelliset loput vasemmalla ja legendaariset
   hetket oikealla, löytämättömät ???. Testi `--scene=paivakirja`.
-- **K-18-sisältö pois** (asetus) piilottaa Rasvanapin ja kolmiomittauksen (ks. [ohjaus.md](ohjaus.md)).
 
 ## Maiseman täyttö: talot (K1–K8)
 

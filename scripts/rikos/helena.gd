@@ -71,7 +71,7 @@ func _init() -> void:
 
 
 func paikalla() -> bool:
-	return game._between(game.clock_min, AUKI) and not Settings.get_v("k18_pois") and sauna_day != game.day \
+	return game._between(game.clock_min, AUKI) and sauna_day != game.day \
 		and lahti_day != game.day and not kyydissa
 
 
@@ -219,18 +219,15 @@ func tick(_e: bool) -> void:
 
 
 ## Kyydissä: mopo pois Vaalan kartalta tai kyytiläinen vaihtui (mopo kotiin, Santtu) = Helena jää pois.
-## K-18-sisältö pois kesken kyydin (asetus k18_pois): Helena pois hiljaa, ei viestiä.
 func _tick_kyyti(mt: Node) -> void:
-	var k18_pois: bool = Settings.get_v("k18_pois")
 	var ok: bool = mt != null and mt.active and mt.alue == "vaala" and mt.mopo != null and mt.mopo._passenger_look == Cut.HELENA
-	if ok and not k18_pois:
+	if ok:
 		return
 	kyydissa = false
 	lahti_day = game.day
 	if mt != null and mt.mopo != null and mt.mopo._passenger_look == Cut.HELENA:
 		mt.mopo.set_passenger({})
-	if not k18_pois:
-		game._queue_message(PUDOTUS, 4.0)
+	game._queue_message(PUDOTUS, 4.0)
 
 
 ## Helena kääntyy tulijaan, huikkaa joskus ja tarjoaa juttelua PUHE_R:n päässä.
@@ -342,9 +339,9 @@ func mopo_lahella() -> bool:
 	return walk.global_position.distance_to(mt.mopo.global_position) <= KYYTI_R
 
 
-## Uiton sauna alkaa (main.gd _uitto_sauna): Helena mukaan, jos hän on kyydissä, mopo on Uiton pihassa ja K-18 on sallittu.
+## Uiton sauna alkaa (main.gd _uitto_sauna): Helena mukaan, jos hän on kyydissä ja mopo on Uiton pihassa.
 func saunaan() -> bool:
-	if not kyydissa or Settings.get_v("k18_pois"):
+	if not kyydissa:
 		return false
 	var mt: Node = game.mopo_trip
 	if mt == null or mt.mopo == null or mt.vaala == null or mt.alue != "vaala":
@@ -490,7 +487,6 @@ func _rauhoita(mt: Node) -> void:
 
 func testi(_arg: String) -> void:
 	_vikoja = 0
-	Settings.values["k18_pois"] = false  # ei set_v: testi ei tallenna asetuksia
 	game.clock_min = 17 * 60
 	if paikalla():
 		_vika("paikalla klo 17")
@@ -732,16 +728,6 @@ func testi(_arg: String) -> void:
 	_tick_kyyti(mt)
 	if kyydissa:
 		_vika("kyyti ei päättynyt, kun kyytiläinen katosi")
-	# K-18 pois kesken kyydin: Helena pois hiljaa, ei saunaan.
-	kyydissa = true
-	mp.set_passenger(Cut.HELENA, KYYTI_NOSTO, KYYTI_TAAKSE)
-	Settings.values["k18_pois"] = true
-	var k18_sauna := saunaan()
-	_tick_kyyti(mt)
-	print("HELENA k18_pois kyydissä: saunaan %s, kyydissä %s, takana %s" % [k18_sauna, kyydissa, mp._passenger_look == Cut.HELENA])
-	if k18_sauna or kyydissa or mp._passenger_look == Cut.HELENA:
-		_vika("k18_pois ei pudottanut Helenaa kyydistä tai sauna alkaisi")
-	Settings.values["k18_pois"] = false
 	# Tallennus edestakaisin.
 	var cfg := ConfigFile.new()
 	save_to(cfg)
