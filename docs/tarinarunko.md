@@ -79,10 +79,15 @@ mopopojille, velka mopopojille (perintä), valeostaja (PIDÄTETTY) ja yliannos (
   kioski, Mega Manta). Velka mopopojille voi olla syy, miksi sankari "joutuu" kaupunkiin.
 - **Hinta**: Santun luottamus (tähdet laskevat, jos Santtu saa tietää), valeostajan riski, yliannoksen riski,
   vuokranantajan ehto "ei rikosmerkintöjä" (Vaalan kämppä tai Kajaanin asunto voi mennä), ja vaimo kuulee huhuista.
-- **Rehellinen rinnakkaistie**:
-  työkkärin jono ja hanttihommat, pullonkeräys, Talbot Horizonin korjaus amisten kanssa, Pappa-Tunturi-turnajaiset,
-  karaoke, Valentin Vaalan elokuvapäivät. Kajaaniin voi päästä myös tätä kautta (esim. amisten auto tai työ Kajaanissa).
-  Peli on K-18, joten huumekauppaa ei tarvitse voida piilottaa.
+- **Rehellinen tie pidetään (päätetty 6.12.)**: työkkärin jono ja hanttihommat, pullonkeräys, Talbot Horizonin korjaus
+  amisten kanssa, Pappa-Tunturi-turnajaiset, karaoke, Valentin Vaalan elokuvapäivät. Kajaaniin pääsee myös tätä kautta
+  (esim. amisten auto tai työ Kajaanissa).
+- **Harmaa vyöhyke, ei mustavalkoinen valinta**: laittoman ja laillisen välillä taiteillaan, eikä peli lukitse
+  pelaajaa kumpaankaan. Sama ihminen voi käydä työkkärissä aamulla ja viedä kuoren mopopojille illalla. Välimuotoja:
+  pimeä keikka (Talbotin osat "löytyvät", pontikka, tullaamaton viina, kuitti ilman veroja), kuriirikeikka tietämättä
+  tarkalleen mitä kassissa on, kauppa vain velan maksuun ja sitten irti, tai rehellinen työ, josta tienataan
+  kaupan pääoma. Luottamus, velka ja riski ovat liukuvia mittareita, eivät haaraumia: loppu riippuu siitä, mihin
+  kohtaan sankari on päätynyt, kun hän muuttaa Kajaaniin (vrt. huono loppu alla).
 
 Linkit eteenpäin: rahaa takuuvuokraan (näytös 5), junalippu 9,40 € tai linja-auto 11,20 €, taksin retket, Helena asemalaiturilla
 (houkutus, joka ei vie Kajaaniin vaan Uiton saunalle).
@@ -151,7 +156,8 @@ Loput (nykyisen loppurakenteen mukaan, onnelliset loput ja legendaariset hetket)
 ## Avoimet päätökset
 
 1. **"Huunekauppa" = huumekauppa (päätetty 6.12.)**: auki on vielä Kajaanin kauppiaan paikka ja hahmo, kuinka pitkälle
-   kauppa menee pääjuonena ja kuinka vahva rehellinen tie on vaihtoehtona (ks. näytös 4).
+   kauppa menee pääjuonena. Rehellinen tie pidetään, ja teiden välillä voi taiteilla (ks. näytös 4); auki on, miten
+   harmaa vyöhyke näkyy mittareina ja lopuissa.
 2. **Vaimo hahmona**: nimi, missä asuu (Kajaanissa?), lapset, mitä pelissä oli. Esiintyykö hän vain puhelimessa ja lopussa?
 3. **Lukujen numerointi**: nykyään luku 2 (Paapelin isäntä), luku 3 (Mopolla Vaalaan) ja luku 7 (Talkoissa); runko
    ehdottaa 1 mökki, 2 maatila, 3 tynnyrisauna, 4 Vaala, 5 oma kämppä Vaalassa, 6 Kajaani (käynnit ja muutto).
