@@ -146,7 +146,7 @@ func run() -> void:
 	main.add_child(fc)
 	var dg: Vector3 = main.kajaani.to_global(door)
 	var ko: Vector3 = main.kajaani.get_meta("spot_out_kajaus", Vector3(0, 0, 1))
-	fc.look_at_from_position(dg + ko * 11.0 + ko.cross(Vector3.UP) * 3.0 + Vector3(0, 1.6, 0), dg - ko * 1.0 + Vector3(0, 11.0, 0))
+	fc.look_at_from_position(dg + ko * 16.0 + Vector3(0, 7.0, 0), dg + Vector3(0, 9.0, 0))
 	fc.current = true
 	await _frames(4)
 	await _snap("talo")
