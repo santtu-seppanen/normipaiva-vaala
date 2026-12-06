@@ -142,6 +142,10 @@ func _held() -> bool:
 
 
 func _process(delta: float) -> void:
+	# Testi (bot) etenee kiinteällä askeleella: hitaalla ohjelmistopiirrolla (n. 1 ruutu/s) rulla ja sulka
+	# hyppäisivät ajoitusikkunoiden yli, ja testin painallus osuisi sattumaan (V-177).
+	if bot:
+		delta = 1.0 / 60.0
 	_root.queue_redraw()
 	_t += delta
 	_flash = maxf(0.0, _flash - delta * 2.5)
