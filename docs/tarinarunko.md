@@ -1,7 +1,7 @@
 # Tarinarunko: elämä takaisin uomilleen (luonnos 2026-12-06)
 
 Lähtökohta (Vili ja Santtu 6.12.): sankari on potkittu mäkeen, koska hän teki tietokonepelin, jossa vaimo esitettiin
-vaimon mielestä epäedullisella tavalla. Santtu suostui majoittamaan hänet Paapeliin. Nyt elämää pitää louhia takaisin
+vaimon mielestä epäedullisella tavalla (alkuperäinen Normipäivä, GitHubissa). Santtu suostui majoittamaan hänet Paapeliin. Nyt elämää pitää louhia takaisin
 uomilleen: Paapelin hommat, maatila, tynnyrisauna, sitten Vaala ja sieltä huumekaupan avulla Kajaaniin (päätetty 6.12.:
 "huunekauppa" = huumekauppa). Välissä
 muutetaan mökiltä omaan asuntoon Vaalaan ja myöhemmin Kajaaniin (Vili 6.12.).
@@ -163,8 +163,9 @@ Loput (nykyisen loppurakenteen mukaan, onnelliset loput ja legendaariset hetket)
    ehdottaa 1 mökki, 2 maatila, 3 tynnyrisauna, 4 Vaala, 5 oma kämppä Vaalassa, 6 Kajaani (käynnit ja muutto).
 4. **Miten pitkälle pakotetaan**: avataanko Vaala vasta tynnyrisaunan jälkeen (nyt mopo on heti käytössä) vai jätetään
    avoimeksi, ja tarina vain kommentoi järjestystä?
-5. **Sankarin peli**: onko se Normipäivä itse (meta: vaimo näkyy pelissä), vai keksitty peli? Itseironia sopii, mutta
-   vaimo ei saa olla pelissä se "epäedullinen kuva".
+5. **Sankarin peli (päätetty 6.12.)**: peli, josta potkut tulivat, on GitHubista löytyvä alkuperäinen Normipäivä.
+   Tämä peli on siis jatko-osa, ja asetelma on meta. Auki on, miten alkuperäinen näkyy pelissä (esim. kirjaston
+   lehtijuttu, ruutukaappaus alkuvälianimaatiossa, Kajaanin pelistudio, jossa tehdään "reilu" versio).
 6. **Mihin Vaalassa muutetaan**: matkustajakoti, kunnan vuokra-asunto/asuntola vai Kiertotien talo; ja tuleeko kämppään
    sisätila (uusi interior-kohtaus) vai vain ovi ja herätyspaikka.
 7. **Kajaanin muutto**: asunnon paikka (keskusta vai Lehtikangas), työ (kuriiri, Matkahuolto, varuskunta,
