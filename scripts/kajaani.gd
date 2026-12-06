@@ -8386,7 +8386,10 @@ func _build_teatteri_torni() -> void:
 	var win_top := wcy + wh / 2.0
 	var wwid := ww
 	var di := 0
+	var door0 := Vector2.INF
 	for dq: Vector2 in _teatteri_ovet(pts):
+		if door0 == Vector2.INF:
+			door0 = dq
 		var dp := dq + fout * 0.1
 		var dy := h(dp.x, dp.y)
 		var dh := maxf(win_bot - dy, 2.4)  # kuvassa ovi on ihmistä korkeampi
@@ -8427,6 +8430,14 @@ func _build_teatteri_torni() -> void:
 	B.mesh(vit, B.boxm(Vector3(3.1, 0.95, 0.12)), Vector3.ZERO, Color(0.45, 0.08, 0.08))
 	for k in 3:
 		B.mesh(vit, B.boxm(Vector3(0.85, 0.75, 0.02)), Vector3(-1.0 + k * 1.0, 0, 0.07), [Color(0.85, 0.2, 0.2), Color(0.9, 0.85, 0.75), Color(0.2, 0.2, 0.3)][k])
+	# Ensi-illan juliste vitriinin yllä ja E-paikka katoksellisen oven eteen: lavatyöntekijä (#109 idea 2, teatteri_game.gd).
+	var jul := B.sign_plate(vit, "ENSI-ILTA: KAUPPANEUVOKSEN KOSINTA", Color(0.45, 0.08, 0.08), Color(1.0, 0.92, 0.7), 0.2, 40,
+		Color(0.85, 0.7, 0.4))
+	jul.position = Vector3(0, 0.72, 0.04)
+	if door0 != Vector2.INF:
+		var tq := door0 + fout * 1.6
+		spots["teatteri"] = [Vector3(tq.x, h(tq.x, tq.y), tq.y), "[E] Kaupunginteatteri: ensi-ilta, lavamies puuttuu (18–22)", 1.8]
+		set_meta("spot_out_teatteri", Vector3(fout.x, 0, fout.y))
 	var cen := Vector2.ZERO
 	for q in pts:
 		cen += q
