@@ -1,0 +1,135 @@
+extends CanvasLayer
+## Alkuvideo latauksen aikana (käynnistys ja "Uusi peli"): toistaa alun välianimaatiosta (alkukohtaus.gd) tallennetun
+## videon assets/video/alkuvideo.ogv, kun main.gd _ready rakentaa maailmaa. Alareunassa ohut latauspalkki.
+## Videon loppu (nimiruutu) jää ruutuun, kunnes lataus on valmis (set_loaded); sen jälkeen video päättyy itsestään
+## tai ohitetaan (interact, Esc, välilyönti, hiiri tai kosketus). Ennen latausta ohitus pysäyttää videon ja jättää
+## latauspalkin mustalle. Ilman videotiedostoa finished tulee heti latauksen jälkeen.
+## Videon teko: docs/kehitys.md (Alkuvideo).
+
+signal finished
+
+const HintBar := preload("res://scripts/hint_bar.gd")
+const VIDEO := "res://assets/video/alkuvideo.ogv"
+const FADE := 0.45
+
+var loaded := false
+var load_text := "Ladataan"
+var load_frac := 0.0
+var _player: VideoStreamPlayer
+var _bar_bg: ColorRect
+var _bar: ColorRect
+var _label: Label
+var _fade: ColorRect
+var _keys: Control
+var _ending := -1.0  # loppuhäivytyksen alku (s), -1 = ei
+var _t := 0.0
+var _skipped := false
+var _done := false
+
+
+func _ready() -> void:
+	layer = 101
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var bg := ColorRect.new()
+	bg.color = Color.BLACK
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	_player = VideoStreamPlayer.new()
+	_player.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_player.expand = true
+	_player.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_player.bus = "SFX"
+	add_child(_player)
+	if ResourceLoader.exists(VIDEO):
+		_player.stream = load(VIDEO)
+		_player.play()
+	_bar_bg = _rect(Color(0.1, 0.1, 0.12, 0.85))
+	_bar = _rect(Color(1.0, 0.8, 0.2, 0.9))
+	_label = Label.new()
+	_label.add_theme_font_size_override("font_size", 16)
+	_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_label)
+	_fade = _rect(Color(0, 0, 0, 0))
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_keys = HintBar.new()
+	_keys.compact = true
+	_keys.visible = false
+	add_child(_keys)
+
+
+func _rect(col: Color) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = col
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(r)
+	return r
+
+
+func has_video() -> bool:
+	return _player.stream != null
+
+
+func progress(text: String, frac: float) -> void:
+	load_text = text
+	load_frac = frac
+
+
+func set_loaded() -> void:
+	loaded = true
+	load_frac = 1.0
+	if _skipped or not has_video() or not _player.is_playing():
+		_finish()
+
+
+func is_done() -> bool:
+	return _done
+
+
+func _finish() -> void:
+	if _ending < 0.0:
+		_ending = _t
+
+
+func _input(e: InputEvent) -> void:  # _input: latausruudun tausta (layer 100) nappaisi hiiren
+	if _ending >= 0.0:
+		return
+	var skip: bool = e.is_action_pressed("interact") or e.is_action_pressed("ui_cancel") or e.is_action_pressed("ui_accept") \
+		or (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)
+	if not skip:
+		return
+	get_viewport().set_input_as_handled()
+	_skipped = true
+	if loaded:
+		_finish()
+	else:
+		_player.paused = true
+		_player.visible = false
+
+
+func _process(delta: float) -> void:
+	_t += minf(delta, 0.5)
+	if loaded and _ending < 0.0 and has_video() and not _player.is_playing():
+		_finish()
+	var sz := get_viewport().get_visible_rect().size
+	_bar_bg.position = Vector2(0, sz.y - 8)
+	_bar_bg.size = Vector2(sz.x, 8)
+	_bar.position = _bar_bg.position
+	_bar.size = Vector2(sz.x * load_frac, 8)
+	_label.position = Vector2(16, sz.y - 34)
+	_label.text = "" if loaded else load_text + "..."
+	_bar_bg.visible = not loaded
+	_bar.visible = not loaded
+	_keys.visible = loaded and _ending < 0.0
+	if _keys.visible:
+		_keys.set_text(Settings.cap("interact") + " Ohita")
+	if _ending >= 0.0:
+		var a := clampf((_t - _ending) / FADE, 0.0, 1.0)
+		_fade.color.a = a
+		_player.volume_db = lerpf(0.0, -40.0, a)
+		if a >= 1.0 and not _done:
+			_done = true
+			_player.stop()
+			finished.emit()
+			queue_free()
