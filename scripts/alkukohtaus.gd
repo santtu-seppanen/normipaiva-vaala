@@ -761,7 +761,7 @@ func _piha() -> void:
 	hero.play("Idle", 0.0)
 	var bag := _bag()
 	anchor.add_child(bag)
-	bag.position = hero_l + Vector3(0.55, 0.16, 0.15)
+	bag.position = hero_l + Vector3(-0.55, 0.16, -0.15)  # sankarin vasemmalla (kameran puolella se jäisi tekstityksen alle)
 	bag.rotation.y = 0.4
 	# Taksi pihatiellä sankarin edessä keula tielle päin: lähtee kohti Kaisuantietä.
 	var cab := Node3D.new()
@@ -772,8 +772,8 @@ func _piha() -> void:
 	cab.rotation.y = B.yaw_to(away)
 	Vehicles.taxi(cab)
 	Vehicles.kuski(cab, "mercedes", Looks.TAXI_DRIVER)
-	var cam: Vector3 = mk.to_global(gp.call(3.6, -4.9) + Vector3(0, 1.6, 0))
-	var look: Vector3 = mk.to_global(gp.call(-0.6, -12.5) + Vector3(0, 1.0, 0))
+	var cam: Vector3 = mk.to_global(gp.call(5.8, -5.4) + Vector3(0, 2.0, 0))  # sivummalla: sankari kokonaan ja kassi näkyvissä
+	var look: Vector3 = mk.to_global(gp.call(-0.8, -11.5) + Vector3(0, 0.9, 0))
 	Sfx.play("engine", -10.0, 1.0, 6.0)
 	cs._fade_to(0.0, 0.6)
 	cs._sub.text = "Taksi jätti sinut Paapelin takapihalle vain kassi mukana."
