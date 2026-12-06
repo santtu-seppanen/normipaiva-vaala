@@ -396,6 +396,7 @@ const OPEN_HOURS := {
 	"kino": Vector2(18 * 60, 23 * 60),  # Kino Kalevala, elokuvakerhon ilta (arvio: esitysiltojen ajat eivät selvinneet)
 	"kino_sisu": Vector2(18 * 60, 23 * 60),
 	"kajaus": Vector2(7 * 60, 11 * 60),  # Radio Kajauksen aamun toivekonsertti (keksitty ohjelma-aika)
+	"teatteri": Vector2(18 * 60, 22 * 60),  # Kaupunginteatterin ensi-ilta (keksitty esitysaika)
 	"jaahalli": Vector2(18 * 60, 22 * 60),  # Kajaanin jäähalli: Hokin kotiottelun erätauot (arvio, ottelut alkoivat n. 18.30)
 	"bandikamppa": Vector2(16 * 60, 22 * 60),  # Nurmikadun nuorisotila, harjoitusvuorot (arvio)
 	"perho": Vector2(8 * 60, 22 * 60),  # Linnanvirran perhokalastajat rannalla (arvio: kesäpäivän kalastusaika)
@@ -404,7 +405,7 @@ const OPEN_HOURS := {
 const OPEN_NAMES := {"perho": "Perhokalastajien pöytä", "kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "taneli": "Pitkä Taneli", "lava": "Lavatanssit", "apteekki": "Apteekki", "urheilutalo": "Urheilutalon disko",
 	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa",
 	"kirjasto": "Pääkirjasto", "kino": "Kino Kalevala", "kino_sisu": "Kino Sisu", "taidemuseo": "Taidemuseo",
-	"jaahalli": "Jäähalli", "kajaus": "Radio Kajauksen studio", "bandikamppa": "Nurmikadun nuorisotila",
+	"jaahalli": "Jäähalli", "kajaus": "Radio Kajauksen studio", "teatteri": "Kaupunginteatteri", "bandikamppa": "Nurmikadun nuorisotila",
 	"domino": "Domino", "marilyn": "Marilyn", "kympin_paikka": "Kympin paikka", "titty_twister": "Titty Twister", "kmarket_kaj": "K-market"}
 const CLOSE_GRACE := 15.0
 var _closing_at := -1.0  # sulkemisvaroituksen kellonaika (sisällä), -1 = ei varoitettu
@@ -3855,6 +3856,14 @@ func _on_kajaani_acted(kind: String) -> void:
 				_show_message(closed_text("kino_sisu") + " Ikkunassa illan elokuvien julisteet.", 3.5)
 				return
 			_enter_sisu()
+		"teatteri":
+			if not is_open("teatteri"):
+				_show_message(closed_text("teatteri") + " Vitriinissä juliste: ENSI-ILTA: KAUPPANEUVOKSEN KOSINTA.", 3.5)
+				return
+			if _teatteri_day == day:
+				_show_message("Inspisientti: \"Tämän illan näytös on ohi. Huomenna uudestaan, sama kellonaika.\"", 3.0)
+				return
+			_start_teatteri()
 		"kajaus":
 			if not is_open("kajaus"):
 				_show_message(closed_text("kajaus") + " Ovessa lappu: TOIVEKONSERTTI ARKIAAMUISIN.", 3.5)
@@ -5433,6 +5442,7 @@ const MANTA_JUORUT := [
 	["Nurmikadun nuorisotilalla treenaa bändejä. Rummut kuuluu tänne asti, kun tuuli on oikea.", ""],
 	["Linnan raunioilla kummittelee kuulemma Messenius. Ei sitä kukaan oo nähny, mutta kaikki tietää.", ""],
 	["Hoikankankaalla ammutaan kranaatinheittimillä arkisin. Kertausmiehet tulee tänne syömään, kun pääsee portista.", ""],
+	["Kaupunginteatterissa on ensi-ilta, ja lavamies on kuulemma sairaana. Inspisientti ottaa kenet vaan, joka jaksaa juosta.", "juoru_teatteri"],
 	["Radio Kajaukseen voi soittaa aamulla toiveita. Kuulemma juontaja on kipeänä, ja ne ottaa kenet vaan studioon.", "juoru_kajaus"],
 	["Hokki pelaa illalla jäähallissa. Jäänhoitaja Kaukolla on selkä kipeä, ja se etsii erätauoille apukuskia.", "juoru_jaahalli"],
 	["Mega Manta -haaste? Heikkinen söi kaks. Mun serkku söi puolitoista ja nukku bussipysäkillä.", "juoru_megamanta"],
@@ -5681,6 +5691,74 @@ func _on_kajaus_finished(sc: float, quit: bool, info: Dictionary) -> void:
 		msg += " Pomo ei tykännyt teknosta."
 	msg += " Palkka %s €." % _eur(pay) if pay > 0.0 else " Palkkaa ei herunut."
 	_kajaus_best = maxi(_kajaus_best, pct)
+	_show_message(msg, 5.0)
+	_save_game()
+
+
+## --- Kaupunginteatterin lavamies (#109 idea 2, teatteri_game.gd) -----------------------------------------------------
+## Kauppakatu 14:n teatterin ovelta illalla 18–22 kerran päivässä: pelaaja on ensi-illassa lavamiehenä (köydet,
+## rekvisiitta, ukkospelti). Palkka onnistumisen mukaan; hyvä ilta (≥ 0,8) kirjaa sivutehtävän ja kerran maine +1.
+const TeatteriGame := preload("res://scripts/teatteri_game.gd")
+const TEATTERI_POS := Vector3(-36000, 0, 20000)  # oma lavastus kaukana kartoista (Radio Kajaus -34000)
+const TEATTERI_PAY := 25.0  # arvio: illan keikkapalkka lavamiehelle
+var _teatteri_day := -1
+var _teatteri_best := 0  # paras tulos prosentteina
+var _teatteri_game: Node3D
+
+
+func _start_teatteri() -> void:
+	if kajaani == null or _teatteri_game != null:
+		return
+	tilat.first("teatteri", 0.1)
+	_minigame_prev = state
+	state = "minigame"
+	kajaani.busy = true
+	kajaani.walker.controls_enabled = false
+	kajaani.walker.visible = false
+	_hud.visible = false
+	_hint.text = ""
+	var g := TeatteriGame.new()
+	g.drunk = _hand_shake()
+	g.start_min = clock_min
+	g.position = TEATTERI_POS
+	g.finished.connect(_on_teatteri_finished)
+	_teatteri_game = g
+	add_child(g)
+
+
+func _on_teatteri_finished(sc: float, quit: bool, info: Dictionary) -> void:
+	_teatteri_game = null
+	state = _minigame_prev
+	kajaani.busy = false
+	kajaani.walker.visible = true
+	kajaani.walker.controls_enabled = true
+	kajaani.walker.activate_camera()
+	kajaani.block_interact()
+	_hud.visible = true
+	if quit and int(info.get("done", 0)) == 0:
+		_show_message("Inspisientti: \"No, löytyi toinen lavamies.\" Lähdet teatterista.", 3.0)
+		return
+	_teatteri_day = day
+	_advance_clock(90.0)
+	var pct := roundi(sc * 100.0)
+	var pay := 0.0 if quit else roundf(TEATTERI_PAY * sc)
+	money += pay
+	var msg := "Ensi-ilta: %d / %d vihjettä ajallaan. " % [int(info.get("ok", 0)), int(info.get("cues", 0))]
+	if quit:
+		msg = "Lähdit kesken näytöksen. Inspisientti veti loput köydet itse. "
+	elif sc >= 0.8:
+		tilat.first("teatteri_valmis", 0.3)
+		if tilat.first("teatteri_hyva", 0.4):
+			maine = clampf(maine + 1.0, 0.0, 100.0)
+		mielihyva = clampf(mielihyva + 2.0, 0.0, 100.0)
+		msg += "Ohjaaja: \"Paras lavamies vuosiin. Tuu syksyllä uudestaan.\""
+	elif sc >= 0.5:
+		msg += "Inspisientti: \"Ihan kelpo. Kuu tuli vähän omia aikojaan.\""
+	else:
+		tilat.add("stressi", -0.1)  # suurempi on parempi: kömmähdykset stressaavat
+		msg += "Ohjaaja: \"Kriitikko kirjoittaa tästä huomenna. Kiitos vaan.\""
+	msg += " Palkka %s €." % _eur(pay) if pay > 0.0 else " Palkkaa ei herunut."
+	_teatteri_best = maxi(_teatteri_best, pct)
 	_show_message(msg, 5.0)
 	_save_game()
 
@@ -13748,6 +13826,7 @@ func _kajaani_paivat_save(cfg: ConfigFile) -> void:
 	cfg.set_value("kajaani", "sisu_film", _sisu_film)
 	cfg.set_value("kajaani", "jaahalli", {"paiva": _jaa_day, "ennatys": _jaa_best})
 	cfg.set_value("kajaani", "kajaus", {"paiva": _kajaus_day, "ennatys": _kajaus_best})
+	cfg.set_value("kajaani", "teatteri", {"paiva": _teatteri_day, "ennatys": _teatteri_best})
 	cfg.set_value("kajaani", "megamanta", {"ennatys": _megamanta_record, "haltija": _megamanta_holder, "paiva": _megamanta_day})
 
 
@@ -13766,6 +13845,9 @@ func _kajaani_paivat_load(cfg: ConfigFile) -> void:
 	var kjs: Dictionary = cfg.get_value("kajaani", "kajaus", {})
 	_kajaus_day = int(kjs.get("paiva", -1))
 	_kajaus_best = int(kjs.get("ennatys", 0))
+	var tts: Dictionary = cfg.get_value("kajaani", "teatteri", {})
+	_teatteri_day = int(tts.get("paiva", -1))
+	_teatteri_best = int(tts.get("ennatys", 0))
 	var mm: Dictionary = cfg.get_value("kajaani", "megamanta", {})
 	_megamanta_record = int(mm.get("ennatys", MANTA_REKORDI0))
 	_megamanta_holder = str(mm.get("haltija", MANTA_HOLDER0))
@@ -15174,6 +15256,19 @@ func _maybe_screenshot() -> void:
 			await lot.run()
 			if not saved_lo.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_lo)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"teatteri":
+			# Kaupunginteatterin lavamies (tools/testit/teatteri.gd): ovi ja aukiolo, näyttämö, köydet, rekvisiitta, ukkonen ja palkka.
+			var saved_tt := FileAccess.get_file_as_bytes(SAVE_PATH)
+			var ttt: Node = load("res://tools/testit/teatteri.gd").new()
+			ttt.main = self
+			add_child(ttt)
+			await ttt.run()
+			if not saved_tt.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_tt)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
