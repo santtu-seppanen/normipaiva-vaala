@@ -274,6 +274,14 @@ päivässä. Erillinen virhepeli: vastaamaton puhelu, tekno (pomo soittaa), vä�
 tulos < 0,5). Kuvat `_kj_talo`, `_ovi`, `_aloitus`, `_puhelin`, `_puhelu`, `_kortisto`, `_keltainen`, `_juonto`,
 `_loppu`, `_pomo`, `_huono_juonto`, `_huono_loppu`, `_kajaani_lopussa` ja `_dj_koottu`. Peli etenee testissä
 `advance`-askelin (`bot`).
+`--scene=teatteri` (`tools/testit/teatteri.gd`): kaupunginteatterin lavamies (`teatteri_game.gd`). Tarkistaa oven
+E-paikan ja vihjeen, kiinni klo 12, talo- ja ovikuvat, aloituksen, rajauksen (`unproject_position`: näyttämöaukon
+reunat ja lavamies ruudulla, lavamies ≥ 60 px), läpimenot (`Asento.solids` alussa, köyden vedossa ja ukkospellillä),
+ohjelmoidun lavamiehen koko näytöksen (`walk_to`, `press`, `hold_dir`: 9/9 vihjettä ajallaan, ei virheitä, kankaat
+oikeissa tiloissa), palkan, sivutehtävän, tallennuksen ja kerran päivässä. Erillinen virhepeli: väärä köysi, liian
+aikainen ukkonen, väärä esine ja tuomatta jäänyt kirje (tulos < 0,6). Kuvat `_tt_talo`, `_ovi`, `_aloitus`,
+`_esirippu`, `_poyta`, `_poyta_valinta`, `_ukko_vihje`, `_ukkonen`, `_koysi`, `_pimea`, `_kuu`, `_alas`, `_loppu`,
+`_huono_kuu` ja `_huono_loppu`. Peli etenee testissä `advance`-askelin (`bot`).
 `--scene=tervahauta` (`tools/testit/tervahauta.gd`): mökin tervahauta (`tervahauta_game.gd`, `mokki.gd _build_terva_site`).
 Tarkistaa paikan ja E-vihjeen, aloituksen ja rajauksen (`unproject_position`: kasan huippu, tyvi ja tynnyri ruudulla, kasa yli 30 %
 ruudun leveydestä), ettei uloimpaan kerrokseen voi pinota ennen sisintä, kaikki 22 kantoa ja 18 turvetta sekä kantojen latvat
