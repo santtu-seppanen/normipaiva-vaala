@@ -535,6 +535,20 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     (`perho_sidottu`), iso taimen (≥ 2 kg) kerran maine +1. Esikuva: Maria Renfors opiskeli Hardyn perhotehtaalla
     1874 ja opetti perhonsidontaa Kajaanissa; perhokalastajat pitävät Linnanvirralla kesäkahvilaa. Keksittyä: Reijo,
     pöytä, aukiolo ja painot (V-175). Testi `--scene=perho`.
+  - **Radio Kajauksen aamun toivekonsertti** (#109 idea 4, `kajaus_game.gd`, `main.gd _start_kajaus`): Kauppakatu 21:n
+    talossa (Radio Kajaus, paikallisradio 1989–2016) siniset kirjaimet RADIO KAJAUS räystään alla ja torin puolella ovi,
+    jossa kyltti RADIO KAJAUS · STUDIO. Arkiaamuisin 7–11 ovelta E: juontaja puuttuu, pelaaja juontaa tunnin
+    toivekonsertin. Studio on oma 3D-lavastus: pöydällä kaksi levysoitinta, mikseri VU-mittareineen, CD- ja
+    kasettidekit, punainen puhelin ja mikki puomissa, takana levyhylly, seinällä kello ja ON AIR -valo; pelaaja istuu
+    tuolissa (oma hahmo). Viisi toivetta: puhelin soi kappaleen aikana (E vastaa, luuri korvalle), kuuntelija sanoo
+    toiveen ja terveiset, levykortistosta (A/D, E) valitaan oikea levy; kotimainen soitetaan, ja jos levyä ei ole
+    (Rosvo-Roope, Ruusuja hopeamaljassa), valitaan EI LÖYDY ja soitetaan jotain samantapaista. Kun kappale on lopussa
+    (keltainen ikkuna), E avaa mikin, terveiset luetaan ja seuraava kappale alkaa. Musiikki on pelin omia
+    kappaleita (`Iskelmat`), ja se hiljenee juonnon alle. Hiljaisuus (kappale loppui eikä mikki ole auki), vastaamaton
+    puhelu (toimittajan oma valinta), väärä levy ja ulkomainen tekno (pomo soittaa: "Kotimaista soitetaan!") vievät
+    pisteitä. Palkka 20 € × tulos, aikaa kuluu tunti; ≥ 80 % päiväkirjan sivutehtävä "Aamun toivekonsertti"
+    (`kajaus_valmis`) ja kerran maine +1. Kerran päivässä; juoru Mantan Grillillä. Keksittyä: studio, soittajat,
+    pomon sääntö ja lähetysaika (V-183). Testi `--scene=kajaus`.
   - **Asemalaiturin hyvästit** (#56, `rikos/hyvastit.gd`, osa kuten pilluralli): Kajaanista muutettiin 90-luvun
     puolivälistä lähtien paljon Ouluun ja Helsinkiin (lukuja ei esitetä). Sunnuntai-iltana klo 18.30 alkaen asema-
     laiturilla, 13 m junaan nousun kohdasta, Tiina odottaa Oulun junaa (lähtee 20.35) matkalaukun kanssa, ja Jussi
