@@ -79,10 +79,10 @@ mopopojille, velka mopopojille (perintä), valeostaja (PIDÄTETTY) ja yliannos (
   kioski, Mega Manta). Velka mopopojille voi olla syy, miksi sankari "joutuu" kaupunkiin.
 - **Hinta**: Santun luottamus (tähdet laskevat, jos Santtu saa tietää), valeostajan riski, yliannoksen riski,
   vuokranantajan ehto "ei rikosmerkintöjä" (Vaalan kämppä tai Kajaanin asunto voi mennä), ja vaimo kuulee huhuista.
-- **Rehellinen rinnakkaistie** (pakollinen myös siksi, että asetus "K-18-sisältö pois" piilottaa huumekaupan):
+- **Rehellinen rinnakkaistie**:
   työkkärin jono ja hanttihommat, pullonkeräys, Talbot Horizonin korjaus amisten kanssa, Pappa-Tunturi-turnajaiset,
-  karaoke, Valentin Vaalan elokuvapäivät. K-18 pois -asetuksella Kajaaniin päästään tätä kautta (esim. amisten auto tai
-  työ Kajaanissa), ja tarina etenee ilman huumekauppaa.
+  karaoke, Valentin Vaalan elokuvapäivät. Kajaaniin voi päästä myös tätä kautta (esim. amisten auto tai työ Kajaanissa).
+  Peli on K-18, joten huumekauppaa ei tarvitse voida piilottaa.
 
 Linkit eteenpäin: rahaa takuuvuokraan (näytös 5), junalippu 9,40 € tai linja-auto 11,20 €, taksin retket, Helena asemalaiturilla
 (houkutus, joka ei vie Kajaaniin vaan Uiton saunalle).
@@ -151,7 +151,7 @@ Loput (nykyisen loppurakenteen mukaan, onnelliset loput ja legendaariset hetket)
 ## Avoimet päätökset
 
 1. **"Huunekauppa" = huumekauppa (päätetty 6.12.)**: auki on vielä Kajaanin kauppiaan paikka ja hahmo, kuinka pitkälle
-   kauppa menee pääjuonena ja miten K-18 pois -asetuksella tarina etenee (rehellinen tie, ks. näytös 4).
+   kauppa menee pääjuonena ja kuinka vahva rehellinen tie on vaihtoehtona (ks. näytös 4).
 2. **Vaimo hahmona**: nimi, missä asuu (Kajaanissa?), lapset, mitä pelissä oli. Esiintyykö hän vain puhelimessa ja lopussa?
 3. **Lukujen numerointi**: nykyään luku 2 (Paapelin isäntä), luku 3 (Mopolla Vaalaan) ja luku 7 (Talkoissa); runko
    ehdottaa 1 mökki, 2 maatila, 3 tynnyrisauna, 4 Vaala, 5 oma kämppä Vaalassa, 6 Kajaani (käynnit ja muutto).
