@@ -861,6 +861,11 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   näyteikkunoiden ala- ja yläpuolella). Käytössä Commons-kuvien mukaan: Kauppakatu 9, Kauppakatu 15, Wanha Kerho ja
   seminaari; keskuskoulun ja pääkirjaston puitteet punaruskeat. Keskustan katujen varret (Kauppatori–Raatihuoneentori)
   ovat päällystettä ajoradan reunasta seiniin (`_pave_downtown`; katukuvat 2009–2017).
+- **Rinnetalot (`_windows`, #124):** lattiataso on ylärinteen puolella, ja alarinteen paljaalle seinälle tulee kellaririvejä
+  sen mukaan, paljonko maa laskee seinän alla. BUILDING_LOOKS-avain `kellari` antaa kellaririveille oman kerroskorkeuden
+  (Kansanpirtti: ylärinteen itäpäädyssä yksi korkea salikerros, alarinteen länsipäädyssä 3 kerrosta, kellarit 2,9 m) ja
+  `kellari_ikkuna` tekee kellaririvistä matalat sokkeli-ikkunat (korkeus kertoimena, yläreuna lattiatasossa; keskuskoulu:
+  4 kerrosta ja sokkelin kellari-ikkunat, kuva 2020).
 - **Padot ja Tervakanava (`_build_dams`, `_build_canal`; OSM waterway=dam ja canal):** Koivukosken pato (alue
   116914790) ja Ämmäkosken pato (116908395, 827706269) tekevät korkeusmallin vinosta vedenpinnasta pystysuoran portaan
   (`_fix_dam_water`: rinteen solut ylä- tai alatasoon padon akselin puolen mukaan, yläallas tyyni). Ulkoasu Koivukosken
