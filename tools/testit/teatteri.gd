@@ -124,8 +124,8 @@ func _crew(g: Node3D, mistakes := {}, shots := {}) -> void:
 						g.advance(0.05)
 					await _frames(3)
 					var pn: Node3D = g._props["pannu"]
-					var a := g._cam.unproject_position(pn.global_position - g._cam.global_basis.x * 0.13)
-					var b := g._cam.unproject_position(pn.global_position + g._cam.global_basis.x * 0.13)
+					var a: Vector2 = g._cam.unproject_position(pn.global_position - g._cam.global_basis.x * 0.13)
+					var b: Vector2 = g._cam.unproject_position(pn.global_position + g._cam.global_basis.x * 0.13)
 					g.set_meta("prop_px", a.distance_to(b))
 					await _snap("poyta_valinta")
 				if g.choice() != want:
