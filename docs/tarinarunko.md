@@ -2,7 +2,8 @@
 
 Lähtökohta (Vili ja Santtu 6.12.): sankari on potkittu mäkeen, koska hän teki tietokonepelin, jossa vaimo esitettiin
 vaimon mielestä epäedullisella tavalla. Santtu suostui majoittamaan hänet Paapeliin. Nyt elämää pitää louhia takaisin
-uomilleen: Paapelin hommat, maatila, tynnyrisauna, sitten Vaala ja sieltä "huunekaupan" avulla Kajaaniin. Välissä
+uomilleen: Paapelin hommat, maatila, tynnyrisauna, sitten Vaala ja sieltä huumekaupan avulla Kajaaniin (päätetty 6.12.:
+"huunekauppa" = huumekauppa). Välissä
 muutetaan mökiltä omaan asuntoon Vaalaan ja myöhemmin Kajaaniin (Vili 6.12.).
 
 Tämä kartoittaa, mitä pelissä jo on (docs/pelin-sisalto.md) ja miten se linkittyy tarinaan. Avoimet päätökset lopussa.
@@ -14,9 +15,9 @@ Tämä kartoittaa, mitä pelissä jo on (docs/pelin-sisalto.md) ja miten se link
 | 1. Pohjalla | Paapelin mökki | katon, ruoan, Santun luottamuksen | Santun tähdet ja korjattu savusauna → mopo |
 | 2. Rehellinen työ | Kaisuan tila | ensimmäiset rahat, maineen, talkooruoan | isännän kutsu, Raijan paalikauppa |
 | 3. Hengähdys | Keskimmäisen tynnyrisauna ja järviseutu | Santun kanssa puhutut asiat, mielialan | Santun "nyt sää oot valmis kylille" |
-| 4. Kylille | Vaala | ihmiset, maineen, rahaa (rehellisesti tai ei) | vuokra ja takuu kasassa |
+| 4. Kylille | Vaala | ihmiset, maineen, rahaa; huumekauppa alkaa | vuokra ja takuu kasassa, kauppiaan kontaktit |
 | 5. Oma kämppä | Vaala (vuokrayksiö) | oman osoitteen, oman herätyspaikan, vastuun | kalustettu koti, vakituinen tulo → Kajaani |
-| 6. Kaupunkiin | Kajaani (käynnit, sitten muutto) | työn, asunnon, lähemmäs perhettä | muutto Kajaaniin → loput |
+| 6. Kaupunkiin | Kajaani (käynnit, sitten muutto) | isommat kaupat, asunnon, lähemmäs perhettä | muutto Kajaaniin → loput |
 
 Alku on jo tarinan mukainen: peli alkaa Paapelin kuistilta tekstillä "Sinut jätettiin Paapelin mökin pihaan vain kassi
 mukana" (`main.gd ALKU_TEKSTI`). Puuttuu syy: miksi ja kuka jätti.
@@ -67,13 +68,21 @@ matkakeskus (juna, linja-auto, taksi), apteekki, työvoimatoimisto (lama, jono),
 Talbot Horizon (korjaus), getaway- ja temppuvideot (VHS-kuuluisuus), Pappa-Tunturi-turnajaiset, Valentin Vaalan
 elokuvapäivät Veturitallissa, Ahmalan kesäteatteri, patsaat ja muistomerkit, retket taksilla.
 
-Tarinassa kaksi tietä rahaan ja kyytiin Kajaaniin:
-- **Rehellinen tie**: työkkärin jono ja hanttihommat, pullonkeräys, Talbot Horizonin korjaus amisten kanssa (auto
-  Kajaaniin?), Pappa-Tunturi-turnajaiset (palkinnot), karaoke (karaokekuningas), Valentin Vaalan elokuvapäivät
-  (sankari on tarinankertoja: elokuvista ja kesäteatterista ymmärrys siihen, miten ihmisiä kuvataan reilusti).
-- **Oikotie** (vain aikuisille, jo pelissä): huumekauppa apteekin takaovelta, klaffipöytä, myynti teineille, velka
-  mopopojille, valeostaja (PIDÄTETTY), yliannos (Santtu elvyttää). Tarinassa: houkutteleva nopea raha junalippuun, joka
-  vie kauemmas perheestä; Santun luottamus menee, ja Kajaanissa vaimo kuulee siitä.
+Tarinassa huumekauppa vie Kajaaniin (päätetty 6.12.). Kaupan osat ovat jo pelissä (vain aikuisille,
+`scripts/rikos/`): apteekin takaovi (oksikodoni, pervitiini), klaffipöydän jatkaminen, myynti lavan teineille ja torin
+mopopojille, velka mopopojille (perintä), valeostaja (PIDÄTETTY) ja yliannos (Santtu elvyttää).
+- **Miksi sankari lähtee mukaan**: rahaa takuuvuokraan ja junalippuihin tarvitaan nopeasti, ja mopopojat tarjoavat
+  ensimmäisen annoksen luotolla. Ristiriita on tarinan moottori: elämää louhitaan uomilleen tavalla, joka vie sitä
+  samalla kauemmas.
+- **Tie Kajaaniin**: Vaalan kaupan tavara tulee Kajaanista. Mopopojat lähettävät sankarin kuriiriksi junalla tai
+  linja-autolla (mopo tavaravaunussa), ja Kajaanissa on isompi kauppias (paikka keksittävä: Titty Twister, linja-autoaseman
+  kioski, Mega Manta). Velka mopopojille voi olla syy, miksi sankari "joutuu" kaupunkiin.
+- **Hinta**: Santun luottamus (tähdet laskevat, jos Santtu saa tietää), valeostajan riski, yliannoksen riski,
+  vuokranantajan ehto "ei rikosmerkintöjä" (Vaalan kämppä tai Kajaanin asunto voi mennä), ja vaimo kuulee huhuista.
+- **Rehellinen rinnakkaistie** (pakollinen myös siksi, että asetus "K-18-sisältö pois" piilottaa huumekaupan):
+  työkkärin jono ja hanttihommat, pullonkeräys, Talbot Horizonin korjaus amisten kanssa, Pappa-Tunturi-turnajaiset,
+  karaoke, Valentin Vaalan elokuvapäivät. K-18 pois -asetuksella Kajaaniin päästään tätä kautta (esim. amisten auto tai
+  työ Kajaanissa), ja tarina etenee ilman huumekauppaa.
 
 Linkit eteenpäin: rahaa takuuvuokraan (näytös 5), junalippu 9,40 € tai linja-auto 11,20 €, taksin retket, Helena asemalaiturilla
 (houkutus, joka ei vie Kajaaniin vaan Uiton saunalle).
@@ -99,8 +108,9 @@ Tarina ja pelimekaniikka:
   rikostausta ei saa olla (pidätys sulkee tämän tien).
 - **Muuttopäivä**: Santtu tuo kassin ja vähät tavarat peräkärryllä tai traktorilla (Kaisuan isännän apu takaisin), tai
   sankari kantaa mopolla useassa erässä. Lyhyt välikohtaus: Santtu jää pihaan kahvikupin kanssa.
-- **Kalustus** ("huunekauppa" huonekalukauppana): tyhjään kämppään tarvitaan sänky, pöytä, tuolit ja jääkaappi.
-  Huonekalukauppa Vaalassa (90-luvun liike tarkistettava) tai kirpputori, K-Marketin ilmoitustaulu ja Santun vintti.
+- **Kalustus**: tyhjään kämppään tarvitaan sänky, pöytä, tuolit ja jääkaappi: kirpputori, K-Marketin ilmoitustaulu,
+  Santun vintti tai huonekalukauppa (90-luvun liike tarkistettava). Huumekaupan rahoilla saa nopeasti, mutta kalliit uudet
+  kalusteet herättävät naapureissa ja Santussa kysymyksiä.
   Kalusteet näkyvät asunnossa, kun ne on ostettu (koti rakentuu näkyvästi).
 - **Arki**: vuokra kuukausittain (pankki ja Otto), oma herätyspaikka (WASTED ja yön raja herättävät kotoa, ei mökiltä),
   oma jääkaappi ja kuutoset kylmässä, naapurit (rappukäytävän juoruja), Siitari ja kiusaukset kävelymatkan päässä.
@@ -121,26 +131,27 @@ Kaksi vaihetta:
 2. **Muutto Kajaaniin** (myöhemmin, Vili 6.12.): sankari muuttaa Vaalan kämpästä Kajaaniin lähemmäs perhettä.
    - **Asunto**: vuokrakerrostalo (keskusta, Lehtikangas tai Hoikankatu; vuokraa Kajaanissa enemmän kuin Vaalassa) tai
      opiskelija-/työsuhdeasunto. Ehdot kuten Vaalassa (takuu, suositus, ei rikosmerkintöjä), lisäksi työpaikka.
-   - **Työ** (rehellisen tien jatko): huonekalukaupan kuljetusmies (sama kauppa kuin Vaalan kalustuksessa, pakettiauto
-     tuo muuttokuorman), linja-autoaseman/Matkahuollon hommat, kertausharjoituksen jälkeen varuskunnan siviilityö,
-     tai oma pieni pelistudio (sankarin peli, tällä kertaa reilusti tehty; sopii meta-loppuun).
-   - **Muuttopäivä**: Santtu ja Kaisuan isäntä tai huonekalukaupan auto; Vaalan kämpän avaimet takaisin, Siitarin
+   - **Työ**: huumekaupan tiellä isompi kauppias ja kuriirin hommat (rahaa, mutta riski kasvaa); rehellisellä tiellä
+     linja-autoaseman/Matkahuollon hommat, kertausharjoituksen jälkeen varuskunnan siviilityö tai oma pieni
+     pelistudio (sankarin peli, tällä kertaa reilusti tehty; sopii meta-loppuun). Vaihto rehelliseen työhön on
+     sovinnon edellytys.
+   - **Muuttopäivä**: Santtu ja Kaisuan isäntä peräkärryllä tai mopopoikien pakettiauto; Vaalan kämpän avaimet takaisin, Siitarin
      kantikset hyvästelevät. Herätyspaikka siirtyy Kajaaniin (Vaala ja mökki käydään junalla tai mopolla kylässä).
    - **Arki Kajaanissa**: oma asunto (sisätila tai ovi), lapset viikonloppuisin, pubivisa Pitkässä Tanelissa,
      Santtu soittaa ja pyytää mökille talkoisiin.
 
 Loput (nykyisen loppurakenteen mukaan, onnelliset loput ja legendaariset hetket):
-- **Sovinto**: sankari näyttää muuttuneensa (Santun tähdet, maine, rehellinen raha, oma koti, kirjeet, ei rikosmerkintöjä);
-  muutto Kajaaniin on viimeinen todiste.
+- **Sovinto**: sankari jättää huumekaupan ajoissa ja näyttää muuttuneensa (Santun tähdet, maine, velat maksettu,
+  rehellinen työ, oma koti, kirjeet, ei rikosmerkintöjä); muutto Kajaaniin on viimeinen todiste.
 - **Uusi alku ilman vaimoa**: oma asunto ja työ Kajaanissa, lapset viikonloppuisin, sankari hyväksyy eron.
 - **Takaisin Paapeliin**: muutto ei onnistu tai ei tunnu omalta; Santtu ottaa sankarin pysyvästi (savusaunan löylyt).
-- **Huono loppu**: oikotien kautta tullut sankari pidätetään Kajaanissa tai menettää asunnon ja kaiken.
+- **Huono loppu**: sankari jää kauppaan: pidätys Kajaanissa (valeostaja tai ratsia), velkojat, asunto ja perhe menevät.
+  Yliannos on vakava eikä vitsi (loppuruutu "HUUMEET ON VAARALLISIA. OIKEASTI.").
 
 ## Avoimet päätökset
 
-1. **"Huunekauppa"**: tarkoitetaanko huumekauppaa (pelissä jo, vain aikuisille) vai huonekalukauppaa? Huonekalukauppa
-   sopii nyt suoraan muuttoon (oman kämpän kalustus, näytös 5) ja rehelliseksi tieksi Kajaaniin: kaupan kuljetusapuna
-   pääsee pakettiautolla Kajaaniin muuttokuorman mukana. Huumekauppa taas sopii kiusaukseksi, ei pääreitiksi.
+1. **"Huunekauppa" = huumekauppa (päätetty 6.12.)**: auki on vielä Kajaanin kauppiaan paikka ja hahmo, kuinka pitkälle
+   kauppa menee pääjuonena ja miten K-18 pois -asetuksella tarina etenee (rehellinen tie, ks. näytös 4).
 2. **Vaimo hahmona**: nimi, missä asuu (Kajaanissa?), lapset, mitä pelissä oli. Esiintyykö hän vain puhelimessa ja lopussa?
 3. **Lukujen numerointi**: nykyään luku 2 (Paapelin isäntä), luku 3 (Mopolla Vaalaan) ja luku 7 (Talkoissa); runko
    ehdottaa 1 mökki, 2 maatila, 3 tynnyrisauna, 4 Vaala, 5 oma kämppä Vaalassa, 6 Kajaani (käynnit ja muutto).
