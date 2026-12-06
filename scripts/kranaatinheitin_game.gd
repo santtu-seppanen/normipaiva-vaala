@@ -2078,10 +2078,10 @@ func _debris_piece(at: Vector3, size: Vector3, col: Color, vel: Vector3, life :=
 func _step_debris(delta: float) -> void:
 	for i in range(_debris.size() - 1, -1, -1):
 		var d: Dictionary = _debris[i]
-		var n: Node3D = d.n
-		if not is_instance_valid(n):
+		if not is_instance_valid(d.n):  # tarkistus ennen tyypitettyä muuttujaa: vapautetun solmun sijoitus on virhe
 			_debris.remove_at(i)
 			continue
+		var n: Node3D = d.n
 		d.t += delta
 		if d.t >= d.life and not d.keep:
 			n.queue_free()
@@ -2301,10 +2301,10 @@ func _sytyta(n: Node3D, kesto := 12.0) -> void:
 func _step_palot(delta: float) -> void:
 	for i in range(_palavat.size() - 1, -1, -1):
 		var e: Dictionary = _palavat[i]
-		var n: Node3D = e.n
-		if not is_instance_valid(n):
+		if not is_instance_valid(e.n):  # tarkistus ennen tyypitettyä muuttujaa: vapautetun solmun sijoitus on virhe
 			_palavat.remove_at(i)
 			continue
+		var n: Node3D = e.n
 		e.t += delta
 		e.seur -= delta
 		if e.seur <= 0.0:
@@ -2351,7 +2351,7 @@ func _pirstaloi(mi: MeshInstance3D, at: Vector3) -> void:
 		dir = dir.normalized() if dir.length() > 0.05 else Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized()
 		_launch(pala, dir * rng.randf_range(2.5, 9.0) + Vector3(0, rng.randf_range(3.5, 9.0), 0), 99.0, koko.y * 0.5, false, true)
 	if mi.has_meta("bensa"):
-		_bensa_roihu(mi.global_position + Vector3(0, 0.4, 0), 1.0 if mi.get_meta("bensa") == true else float(mi.get_meta("bensa")))
+		_bensa_roihu(mi.global_position + Vector3(0, 0.4, 0), 1.0 if mi.get_meta("bensa") is bool else float(mi.get_meta("bensa")))  # meta on true tai määrä
 	else:
 		_puff(mi.global_position, Color(0.35, 0.31, 0.27, 0.7), maxf(0.3, ab.size.length() * 0.3), 1.1, 1.2, Vector3(0, 1.2, 0))
 	for c in mi.get_parent().get_children():  # kappaleeseen merkityt lisäosat (pölkyn vaalea pääty) pois samalla
