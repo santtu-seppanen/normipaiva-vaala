@@ -131,7 +131,7 @@ func _finish() -> void:
 func _input(e: InputEvent) -> void:  # _input: latausruudun tausta (layer 100) nappaisi hiiren
 	if fixed_t >= 0.0 or _ending >= 0.0:
 		return
-	var skip := e.is_action_pressed("interact") or e.is_action_pressed("ui_cancel") or e.is_action_pressed("ui_accept") \
+	var skip: bool = e.is_action_pressed("interact") or e.is_action_pressed("ui_cancel") or e.is_action_pressed("ui_accept") \
 		or (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)
 	if not skip:
 		return
@@ -221,8 +221,9 @@ func _draw_all() -> void:
 	if idx == SHOTS.size() - 1:
 		start = total() - SHOTS[idx].dur
 	var sh: Dictionary = SHOTS[idx]
-	var lt := clampf(t - start, 0.0, sh.dur)
-	var u := lt / sh.dur
+	var dur: float = sh.dur
+	var lt := clampf(t - start, 0.0, dur)
+	var u := lt / dur
 	var e := u * u * (3.0 - 2.0 * u)
 	var cam: Array = sh.cam
 	var z: float = lerpf(cam[0], cam[1], e)
