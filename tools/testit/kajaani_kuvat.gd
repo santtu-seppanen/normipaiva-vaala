@@ -230,7 +230,9 @@ func _run() -> void:
 	# Julkisivut (BUILDING_LOOKS ja FACADE_SIGNS): kadun puolelta 18 m päästä. [id, katu tai ilmansuunta (COMPASS), etäisyys,
 	# katseen korkeus]; tyhjä katu = oven seinä.
 	for fe: Array in [[37901713, "Kauppakatu"], [706391238, "Kauppakatu"], [173780332, ""], [233176822, "Kauppakatu"], [232773152, "Kauppakatu"],
-			[37901712, "Kauppakatu"], [232553552, "Lönnrotinkatu"], [670307938, ""], [121529266, ""], [-7, "Välikatu"], [-30, "Kauppakatu"],
+			[37901712, "Kauppakatu"], [232553552, "Lönnrotinkatu"], [670307938, ""], [121529266, ""],
+			# Kansanpirtti rinteessä (#124): alarinteen länsipääty (3 kerrosta) ja ylärinteen itäpääty (1 kerros)
+			[670307938, "W", 26.0, 5.0, 1.7, "_alarinne"], [670307938, "E", 22.0, 3.0, 1.7, "_ylarinne"], [-7, "Välikatu"], [-30, "Kauppakatu"],
 			[-26, "Kauppakatu"], [-241, "Kauppakatu"], [-201, "Kauppakatu"], [-202, "Kauppakatu"],
 			# Commons-kuvat 2026
 			[516817389, "Pohjolankatu", 22.0], [230941730, "Linnankatu", 22.0], [643094591, "Asemakatu", 24.0], [643050656, "SE", 40.0, 9.0],

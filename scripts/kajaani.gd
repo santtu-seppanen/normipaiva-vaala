@@ -49,7 +49,9 @@ const SIGNS := {
 ## Talokohtainen ulkoasu lähteiden mukaan (OSM-tunniste -> ohitukset): "col" seinän väri, "kind" materiaali (WOOD,
 ## BOARD, BRICK, PLASTER, CONCRETE), "levels" kerrokset, "flat" tasakatto, "shop" näyteikkunat, "awn" markiisin väri
 ## (AWNINGS-indeksi, -1 = ei markiiseja), "awn_y" markiisien korkeus, "win_levels" monessako alimmassa kerroksessa
-## on ikkunat, "hip" aumakatto (flat false), "naytto" ilmansuunnat, joiden seinille näyteikkunat myös ilman katua. Kuvan kerrosluku ja katto voittavat laserin (_build_buildings). Lähteet docs/pelin-sisalto.md.
+## on ikkunat, "kellari" alarinteen kellaririvien kerroskorkeus (rinnetalo, jonka ylärinteen kerros on korkea sali; muuten
+## kellaririvit ovat pääkerroksen korkuisia), "kellari_ikkuna" kellaririvien ikkunat matalina sokkeli-ikkunoina (korkeus
+## kertoimena, yläreuna lattiatasossa; kuvan "sokkelin kellari-ikkunat eivät ole kerros"), "hip" aumakatto (flat false), "naytto" ilmansuunnat, joiden seinille näyteikkunat myös ilman katua. Kuvan kerrosluku ja katto voittavat laserin (_build_buildings). Lähteet docs/pelin-sisalto.md.
 const BUILDING_LOOKS := {
 	# Seurahuone, Kauppakatu 11 (Eino Pitkänen 1945): valkoinen funkis, tasakatto (kuva 2021): Kauppakadun siivessä
 	# liikekerros, lasinauhakerros ja kaksi ikkunariviä, kulmaosassa liikekerros ja kolme ikkunariviä = 4 kerrosta
@@ -78,8 +80,10 @@ const BUILDING_LOOKS := {
 	# K-market, Kauppakatu 10 (ilmakuvat 1987 ja 2001: matala, laaja myymälä parkkeineen): kuten Anttila, näyteikkunat
 	# katutasossa ja umpinainen yläosa. Väri ja julkisivu ovat arvauksia (kuvaa 90-luvulta ei löytynyt).
 	571430607: {"col": Color(0.88, 0.87, 0.83), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1},
-	# Kainuun Kansanpirtti, Linnankatu 2 (Kino Sisu 1981–2003): okra rappaus, 2 kerrosta, satulakatto (kuva 2025).
-	670307938: {"col": Color(0.86, 0.76, 0.52), "kind": PLASTER, "levels": 2, "flat": false},
+	# Kainuun Kansanpirtti, Linnankatu 2 (Kino Sisu 1981–2003): okra rappaus, satulakatto (kuva 2025). Rinnetalo (#124,
+	# käyttäjän tarkistus): ylärinteen (itä, maa 145 m) puolella 1 korkea kerros, alarinteen (länsipääty, maa 138,7 m)
+	# puolella 3 kerrosta = kaksi kellaririviä (_windows) 2,9 m:n välein pääkerroksen alla.
+	670307938: {"col": Color(0.86, 0.76, 0.52), "kind": PLASTER, "levels": 1, "kellari": 2.9, "flat": false},
 	# Puretut (tools/kartta/kajaani_puretut.py, pohja ja korkeus 2016 laserista):
 	# Pekka Heikkisen leipomo, Välikatu 7 (1940-luvun loppu, paloi 2018, purettu 2021; Yle 2021 kuva): kaksikerroksinen
 	# rapattu tiilitalo, vaalea harmaanbeige rappaus, katutasossa näyteikkunat ja tumma markiisi, katolla tiilipiippu.
@@ -278,7 +282,7 @@ const BUILDING_LOOKS := {
 	# Kajaanin keskuskoulu (1950), Väinämöisenkatu 28: Kajaanin_keskuskoulu.jpg (2020): kermanbeige 4-kerroksinen + sokkelin kellari-ikkunat (#124),
 	# terrakotanpunaiset puitteet.
 	344276331: {"col": Color(0.86, 0.78, 0.6), "kind": PLASTER, "levels": 4, "shop": false, "awn": -1, "frame": 1, "flat": false,
-		"hip": true, "rise": 3.0, "roof": Color(0.5, 0.3, 0.24), "savupiippu": {"paikka": Vector2(-740.0, -684.0), "korkeus": 32.0}},
+		"kellari_ikkuna": 0.5, "hip": true, "rise": 3.0, "roof": Color(0.5, 0.3, 0.24), "savupiippu": {"paikka": Vector2(-740.0, -684.0), "korkeus": 32.0}},
 	# Teppanan koulu (1954), Eliaksentie: School_of_Teppana_in_Kajaani.jpg (2014): okrankeltainen roiskerappaus, kolme
 	# kerrosta, valkoiset puitteet.
 	826195063: {"col": Color(0.84, 0.66, 0.36), "kind": PLASTER, "levels": 3, "shop": false, "awn": -1, "frame": 0},
@@ -1985,6 +1989,8 @@ var _awnings: Array = [[], [], [], [], []]  # markiisit väreittäin (AWNINGS-in
 ## siirretään _win_push metriä ulos, sokkelilaatikon (_build_details, 0,14 m seinän edessä) pintaan.
 var _win_push_below := -INF
 var _win_push := 0.0
+var _cellar_storey := 0.0  # BUILDING_LOOKS "kellari": kellaririvien kerroskorkeus (0 = sama kuin storey)
+var _cellar_win := 0.0  # BUILDING_LOOKS "kellari_ikkuna": kellaririvin ikkunan korkeuskerroin (0 = tavallinen ikkuna)
 
 
 func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, shop: bool, door: Vector2, size := Vector2.ONE, awn := 0,
@@ -2008,13 +2014,15 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 		if sy > 1.25:  # korkea ikkuna (BUILDING_LOOKS "win"): alareuna 0,7 m:iin, ei maahan
 			wy = maxf(wy, 0.7 + 0.65 * sy)
 		var basis := Basis(Vector3.UP, atan2(out.x, out.y)) * Basis.from_scale(Vector3(size.x, sy, 1.0))
+		var cbasis := Basis(Vector3.UP, atan2(out.x, out.y)) * Basis.from_scale(Vector3(size.x, sy * _cellar_win, 1.0))
 		var n := int(L / ((1.4 + 1.3 * size.x) * gap))
 		for se: Vector2 in _skip_edges:
 			if se.distance_to((a + b) / 2.0) < 1.5:
 				n = 0
 		# Rinteessä: seinän alin maa lattiatason alla -> kellaririvit (lv < 0), ja maan alle jäävät ikkunat pois.
 		var g_lo := minf(h(a.x + out.x * 0.5, a.y + out.y * 0.5), h(b.x + out.x * 0.5, b.y + out.y * 0.5))
-		var below := clampi(int(floor((y0 - g_lo - 0.4) / storey)), 0, 4)
+		var cst := _cellar_storey if _cellar_storey > 0.0 else storey
+		var below := clampi(int(floor((y0 - g_lo - 0.4) / cst)), 0, 4)
 		for lv in range(-below, levels):
 			if shop and lv == 0 and L > 8.0 and (float(nearest_street((a + b) / 2.0 + out * 1.0, true)[2]) < 12.0 \
 					or _shop_dirs.any(func(d: String) -> bool: return out.dot(COMPASS.get(d, Vector2.ZERO)) > 0.7)):
@@ -2044,12 +2052,18 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 						skip = true
 				if skip:
 					continue
-				var cy := y0 + wy + lv * storey
-				if cy - 0.65 * sy < h(q.x + out.x * 0.5, q.y + out.y * 0.5) + 0.15:
+				var cy := y0 + wy + (lv * storey if lv >= 0 else lv * cst)
+				var wsy := sy
+				var wb := basis
+				if lv < 0 and _cellar_win > 0.0:  # matala sokkeli-ikkuna: yläreuna 0,2 m lattiatason yllä
+					wsy = sy * _cellar_win
+					wb = cbasis
+					cy = y0 + 0.2 - 0.65 * wsy + (lv + 1) * cst
+				if cy - 0.65 * wsy < h(q.x + out.x * 0.5, q.y + out.y * 0.5) + 0.15:
 					continue  # alareuna maan alla (rinne)
 				if cy < _win_push_below:
 					q += out * _win_push  # sokkelin sisällä oleva rivi sokkelin pintaan (sokkeli_ikkunat)
-				var xf := Transform3D(basis, Vector3(q.x, cy, q.y))
+				var xf := Transform3D(wb, Vector3(q.x, cy, q.y))
 				_win_frames.append(xf)
 				(_frames_s[_style] as Array).append(xf)
 				_win_glass.append(xf.translated_local(Vector3(0, 0, 0.01)))
@@ -2364,9 +2378,13 @@ func _build_buildings() -> void:
 				"levels": mini(int(lk.get("win_levels", levels)), levels), "win": win, "gap": gap, "shop": shop, "door": door[0]}
 		_win_push_below = floor_y + sok_top if bool(lk.get("sokkeli_ikkunat", false)) and lk.has("sokkeli_col") else -INF
 		_win_push = 0.16
+		_cellar_storey = float(lk.get("kellari", 0.0))
+		_cellar_win = float(lk.get("kellari_ikkuna", 0.0))
 		_windows(pts, floor_y + sokkeli, mini(int(lk.get("win_levels", levels)), levels), storey, shop, door[0], win, int(lk.get("awn", absi(sid) % 4)),
 			float(lk.get("awn_y", 3.05)), gap)
 		_win_push_below = -INF
+		_cellar_storey = 0.0
+		_cellar_win = 0.0
 		_shop_dirs = []
 		# Lähteiden mukaan mallinnetut talot (BUILDING_LOOKS) eivät saa arvottuja parvekkeita eikä aumakattoa.
 		if lk.is_empty() and not house and not shop and not small and levels >= 3 and type in ["apartments", "residential", "yes"] and r2 < 0.6:
