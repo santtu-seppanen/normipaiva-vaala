@@ -16101,6 +16101,7 @@ func _maybe_screenshot() -> void:
 			await pshot.call(kv, "_ahmala_talli", gp.call(7152.0, -5705.0, 2.0), gp.call(7136.0, -5685.0, 1.8))
 			await pshot.call(kv, "_ahmala_asuin", gp.call(7190.0, -5664.0, 1.8), gp.call(7171.0, -5641.0, 3.0))
 			await pshot.call(kv, "_ahmala_makasiini", gp.call(7222.0, -5630.0, 1.8), gp.call(7197.0, -5603.0, 2.5))
+			await pshot.call(kv, "_ahmala_katsomo", gp.call(7243.0, -5622.0, 1.7), gp.call(7200.0, -5645.0, 2.5))
 			await pshot.call(kv, "_ahmala_ylhaalta", gp.call(7175.0, -5655.0, 90.0), gp.call(7175.0, -5654.0, 0.0))
 			get_tree().quit()
 		"vaalan_talot":
