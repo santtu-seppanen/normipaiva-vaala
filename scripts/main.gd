@@ -2901,6 +2901,86 @@ func _start_kranaatinheitin(force := false) -> bool:
 	return true
 
 
+## Cooperin testi (cooper_game.gd, #111 idea 18): Prikaatinkentän juoksurata, arkisin klo 8–16 (vääpeli kentällä), kerran
+## päivässä. Kunto (kriittinen nopeus) tulee staminasta ja humalasta. 12 min juoksu vie kellosta 45 min (testi, verryttely,
+## suihku), kesken lopetus 20 min. Maine arvosanasta, ennätys talteen.
+const CooperGame := preload("res://scripts/cooper_game.gd")
+var _cooper_day := -1
+var cooper_best := 0
+var _cooper_game: Node3D
+
+
+## Kunto kriittisenä nopeutena (m/s): keskiverto 3,45 (tasaisesti n. 2 680 m), hyvä stamina nostaa, humala ja väsymys laskevat.
+func cooper_vs() -> float:
+	return clampf(3.45 + (tilat.value("stamina") - 0.5) * 0.7 - tilat.value("humala") * 0.9, 2.4, 4.3)
+
+
+func _start_cooper(force := false) -> bool:
+	if _cooper_game != null or retki_int == null or not ("track" in retki_int) or retki_int.track.is_empty():
+		return false
+	if not force and (_weekday() >= 5 or clock_min < 8.0 * 60.0 or clock_min >= 16.0 * 60.0):
+		_show_message("Prikaatinkenttä on tyhjä. Vääpeli: \"Cooperit juostaan arkisin kahdeksasta neljään.\"", 4.0)
+		return false
+	if not force and _cooper_day == day:
+		_show_message("Vääpeli: \"Sää juoksit jo tänään. Jalat lepää huomiseen.\"", 3.5)
+		return false
+	_cooper_day = day
+	_minigame_prev = state
+	state = "minigame"
+	var w: Node = _active_walker()
+	if w != null and "controls_enabled" in w:
+		w.controls_enabled = false
+	if w != null:
+		w.visible = false
+	retki_int.walker.visible = false  # juoksija on pelin oma hahmo
+	_hud.visible = false
+	_hint.text = ""
+	var g := CooperGame.new()
+	g.track = retki_int.track
+	g.vs = cooper_vs()
+	g.finished.connect(_on_cooper_finished)
+	_cooper_game = g
+	(retki_int.track.root as Node3D).add_child(g)
+	return true
+
+
+func _on_cooper_finished(r: Dictionary) -> void:
+	_cooper_game = null
+	state = _minigame_prev
+	if retki_int != null:
+		retki_int.walker.visible = true
+	var w: Node = _active_walker()
+	if w != null:
+		w.visible = true
+		if "controls_enabled" in w:
+			w.controls_enabled = true
+	_hud.visible = true
+	var msg := ""
+	if r.get("quit", false):
+		_advance_clock(20.0)
+		tilat.add("stamina", -0.1)
+		msg = "Keskeytit Cooperin. Vääpeli kirjaa: \"Ei tulosta.\""
+	else:
+		_advance_clock(45.0)
+		var m := roundi(float(r.m))
+		var g := String(r.grade)
+		tilat.add("stamina", -0.3)
+		tilat.add("stressi", 0.15)
+		tilat.first("cooper", 0.3)
+		var fame := 3.0 if g == "Kiitettävä" else 1.0 if g == "Hyvä" else 0.0
+		maine = clampf(maine + fame, 0.0, 100.0)
+		if m >= 3000:
+			tilat.first("cooper_kiitettava", 0.5)
+		var rec := ""
+		if m > cooper_best:
+			rec = " Uusi ennätys!" if cooper_best > 0 else ""
+			cooper_best = m
+		msg = "Cooperin testi: %d m, %s.%s%s Hiki virtaa, jalat painaa." % [m, g.to_lower(), rec,
+			" Maine +%d." % int(fame) if fame > 0.0 else ""]
+	_save_game()
+	_show_message(msg, 6.0)
+
+
 ## Kipinävuoro (kipina_game.gd): yöpyminen varuskunnan teltassa alkaa kaminan hoidolla (klo 2–4); Esc = vuoro jää väliin.
 var _kipina_game: CanvasLayer
 
@@ -4645,6 +4725,8 @@ func _varuskunta_acted(kind: String) -> void:
 			_show_message("Sotilaskodin munkkikahvit, 2 €. Munkki on vielä lämmin.", 3.5)
 		"hoikanhovi":
 			_show_message("Varuskuntaravintola Hoikanhovi: ruokailu on varusmiehille ja henkilökunnalle. Hernekeiton tuoksu leijuu ulos asti.", 4.0)
+		"cooper":
+			_start_cooper()
 	retki_int.block_interact()
 
 
@@ -13415,6 +13497,8 @@ func _load_game() -> void:
 	_tv_day = cfg.get_value("paivarajat", "tv_lahetys", -1)
 	_kokko_day = cfg.get_value("paivarajat", "kokko", -1)
 	_krh_day = cfg.get_value("paivarajat", "kranaatinheitin", -1)
+	_cooper_day = cfg.get_value("paivarajat", "cooper", -1)
+	cooper_best = cfg.get_value("varuskunta", "cooper_ennatys", 0)
 	_tv_gossip = cfg.get_value("peli", "juoru_tv", false)
 	_resume_mokki = cfg.get_value("mokki", "jatka_mokilta", false)
 	hommat.nights = cfg.get_value("mokki", "yot", 0)
@@ -13510,6 +13594,8 @@ func _save_game() -> void:
 	cfg.set_value("paivarajat", "tv_lahetys", _tv_day)
 	cfg.set_value("paivarajat", "kokko", _kokko_day)
 	cfg.set_value("paivarajat", "kranaatinheitin", _krh_day)
+	cfg.set_value("paivarajat", "cooper", _cooper_day)
+	cfg.set_value("varuskunta", "cooper_ennatys", cooper_best)
 	# Seuraavan aamun juorut ja Santun vauhti: eivät saa kadota tallennuksen yli.
 	cfg.set_value("peli", "juoru_tv", _tv_gossip)
 	# Mökillä tai Vaalassa tallennettu peli jatkuu mökin pihasta (_resume_at_mokki), Santun hommat samana päivänä.
@@ -14848,6 +14934,19 @@ func _maybe_screenshot() -> void:
 			await mmt.run()
 			if not saved_mm2.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_mm2)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"cooper":
+			# Cooperin testi (tools/testit/cooper.gd): paikka, aukiolo, rata, kamera, vauhtimalli, hapot, loppu ja palkinnot.
+			var saved_co := FileAccess.get_file_as_bytes(SAVE_PATH)
+			var cot: Node = load("res://tools/testit/cooper.gd").new()
+			cot.main = self
+			add_child(cot)
+			await cot.run()
+			if not saved_co.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_co)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()

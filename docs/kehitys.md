@@ -837,3 +837,8 @@ Gasthausin ulkoasu (`vaala.gd`, valokuvan mukaan): punainen lautaverhoiltu kaksi
 ohjelmoitu antennin kääntäjä nelinkertaisella ajalla (kuuluvuus seuraa suuntaa, 2–0 tahallaan kohinaan), erätauon kahvit,
 loppu, palkinnot, tallennus ja toinen kerta. Kuvat `_mm2_tupa`, `_alku`, `_kuuluu`, `_maali`, `_kohina`, `_ohi`, `_tauko`,
 `_loppu`, `_lopussa_tupa`.
+
+`--scene=cooper` (`tools/testit/cooper.gd`): Cooperin testi Prikaatinkentällä. E-paikka ja vihje, kiinni klo 17, rata
+(kierros 400,0 m ja jatkuva), kävelijä piilossa, kamera (juoksija ruudulla, yli 160 px), tasainen vauhti (ei happoja, matka
+kunnon mukaan), vauhtimallien matkat, palkinnot, ennätys, tallennus, toinen kerta, liian kova alku (hapot ja huonompi tulos)
+ja keskeytys. Kuvat `_cooper_paikka`, `_alku`, `_juoksu`, `_kaarre`, `_loppu` ja `_lopussa_kentta`.
