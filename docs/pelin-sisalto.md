@@ -481,6 +481,24 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     ("sisu_kelanvaihto") ja lipun hinta takaisin. Takarivin vanha pariskunta kertoo tansseista 50-luvulla
     (kerrotaan-muodossa: Olavi Virta ja Rautavaara), ja päiväkirjaan tulee sivutehtävä "Kansanpirtin lattia"
     (`quests.gd`). Salin ulkoasu, lippuhinta ja esitysajat ovat arvioita (V-119). Testi `--scene=kino_sisu`.
+  - **Jäänhoitaja Hokin erätauolla** (#109 idea 1, `jaahalli_game.gd`, `main.gd _start_jaahalli`): Kajaanin jäähalli
+    (1989, Kuntokatu 13, 2 372 paikkaa; Hokki 1968) on kartalla yhtenä korkeana peltihallina ilman ikkunarivejä,
+    oven yllä kyltti KAJAANIN JÄÄHALLI. Illalla 18–22 (Hokin kotiottelu, arvio) ovelta E: jäänhoitaja Kauko (keksitty)
+    päästää erätauolla koneen rattiin kerran päivässä. Peli on oma 3D-lavastus: kenttä 60 × 30 m (kulmat r 8,5 m),
+    merkinnät (keskiviiva, siniviivat, aloitusympyrät, maalialueet), laidat mainoksineen (Kainuun Sanomat, Kajaani Oy,
+    Mantan Grilli, Pitkä Taneli, Hokki), päätyjen ja katsomon puolen lasit, katsomo -Z-puolella istuvine katsojineen ja
+    Hokin kannattajat banderollin takana, vaihtopenkit ja toimitsijat, kattoristikot valoineen ja tulostaulu
+    (HOKKI 3 – 2 VIERAS ja erätauon kello). Kone ajetaan itäpäädyn portista kentälle (kaasu ja jarru, ohjaus).
+    Takana oleva hoitolaite (2,3 m) tekee raavitusta valkoisesta jäästä tumman, kiiltävän uuden pinnan; oikeassa
+    alakulmassa on kentän pienoiskartta. Laitaan ajo kolahtaa ja pysäyttää. Pelaajien unohtamat kiekot on merkitty
+    renkaalla: hoitolaitteen alle jäänyt kiekko juuttuu ruuviin, pysäyttää koneen 1,5 s ja jättää raidan, ja hitaasti kiekon
+    vieressä E heittää sen katsomoon (pikkupoika nappaa; mielihyvä +). Jäähallin sumu ajelehtii kentän yllä ja peittää
+    jään. Kannattajat laulavat ja hyppivät. Erätauko (17 min) on tiivistetty 190 sekuntiin (hyvä ajo n. 150 s). Peli päättyy, kun kone
+    palaa portista (tai aika loppuu: pelaajat odottavat, yleisö viheltää, palkka puolittuu). Palkka 0–25 € hoidetun
+    osuuden mukaan (50 % → 0, 96 % → 25), ≥ 88 % "hyvä jää" (päiväkirjan sivutehtävä "Jäänhoitaja",
+    `jaahalli_valmis`), ≥ 96 % peilijää ja kerran maine +2. Iltaporukka Mantan Grillillä vihjaa Kaukon etsivän
+    apukuskia. Ennätys ja päivä tallentuvat (`kajaani/jaahalli`). Hallin sisäkuvaa ei löytynyt (V-174). Testi
+    `--scene=jaahalli`.
   - **Asemalaiturin hyvästit** (#56, `rikos/hyvastit.gd`, osa kuten pilluralli): Kajaanista muutettiin 90-luvun
     puolivälistä lähtien paljon Ouluun ja Helsinkiin (lukuja ei esitetä). Sunnuntai-iltana klo 18.30 alkaen asema-
     laiturilla, 13 m junaan nousun kohdasta, Tiina odottaa Oulun junaa (lähtee 20.35) matkalaukun kanssa, ja Jussi
