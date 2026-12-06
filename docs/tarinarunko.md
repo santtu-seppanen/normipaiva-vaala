@@ -2,8 +2,8 @@
 
 Lähtökohta (Vili ja Santtu 6.12.): sankari on potkittu mäkeen, koska hän teki tietokonepelin, jossa vaimo esitettiin
 vaimon mielestä epäedullisella tavalla (alkuperäinen Normipäivä, GitHubissa). Koti oli alkuperäisen pelin
-omakotitalo Saloisissa (Järvikuja 1, punatiilinen, "Normipäivä Saloisissa", DesmondX80/normipaiva) ja vaimo on sen
-pelin Päivi (punainen Hyundai, naapurina Anna-Liisa). Santtu suostui majoittamaan hänet Paapeliin. Nyt elämää pitää louhia takaisin
+omakotitalo Saloisissa (punatiilinen, "Normipäivä Saloisissa", DesmondX80/normipaiva) ja vaimo on sen pelin vaimo
+(punainen Hyundai). Vaimoa ei mainita nimeltä eikä kodin osoitetta näytetä (päätetty 6.12.). Santtu suostui majoittamaan hänet Paapeliin. Nyt elämää pitää louhia takaisin
 uomilleen: Paapelin hommat, maatila, tynnyrisauna, sitten Vaala ja sieltä huumekaupan avulla Kajaaniin (päätetty 6.12.:
 "huunekauppa" = huumekauppa). Välissä
 muutetaan mökiltä omaan asuntoon Vaalaan ja myöhemmin Kajaaniin (Vili 6.12.).
@@ -133,7 +133,7 @@ kipinävuoro).
 
 Kaksi vaihetta:
 1. **Käynnit Vaalasta** (juna, linja-auto, taksi; mopo junan tavaravaunussa): vaimo (ja ehkä lapset) asuu Kajaanissa
-   (auki: Päivin koti on alussa Saloisissa, ks. avoin päätös 2).
+   (auki: vaimon koti on alussa Saloisissa, ks. avoin päätös 2).
    Ensin kohtaamiset ovat lyhyitä: kahvila, tori, lasten tapaaminen sovittuna aikana, Matkahuollon tiski.
    Samalla haetaan töitä ja asuntoa.
 2. **Muutto Kajaaniin** (myöhemmin, Vili 6.12.): sankari muuttaa Vaalan kämpästä Kajaaniin lähemmäs perhettä.
@@ -161,7 +161,7 @@ Loput (nykyisen loppurakenteen mukaan, onnelliset loput ja legendaariset hetket)
 1. **"Huunekauppa" = huumekauppa (päätetty 6.12.)**: auki on vielä Kajaanin kauppiaan paikka ja hahmo, kuinka pitkälle
    kauppa menee pääjuonena. Rehellinen tie pidetään, ja teiden välillä voi taiteilla (ks. näytös 4); auki on, miten
    harmaa vyöhyke näkyy mittareina ja lopuissa.
-2. **Vaimo hahmona**: nimi on Päivi ja koti Järvikuja 1, Saloinen (alkuperäinen peli). Auki: lapset, muuttaako Päivi
+2. **Vaimo hahmona**: ei nimeä (pelkkä "vaimo", päätetty 6.12.), koti Saloisissa (alkuperäinen peli, osoitetta ei näytetä). Auki: lapset, muuttaako vaimo
    Kajaaniin (näytös 6 olettaa perheen Kajaaniin) vai käydäänkö Saloisissa, ja esiintyykö hän muualla kuin alussa,
    puhelimessa ja lopussa.
 3. **Lukujen numerointi**: nykyään luku 2 (Paapelin isäntä), luku 3 (Mopolla Vaalaan) ja luku 7 (Talkoissa); runko

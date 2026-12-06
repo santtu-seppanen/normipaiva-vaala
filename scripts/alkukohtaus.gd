@@ -1,10 +1,10 @@
 extends RefCounted
 ## Alun välianimaatio (tarina: docs/tarinarunko.md): miksi sankari on Paapelissa. 3D-kohtaukset pelin hahmoilla ja
 ## lavasteilla cutscene.gd:n kameralla ja tekstityksellä:
-##   1. Saloinen yöllä: Järvikuja 1 (alkuperäisen Normipäivän koti), nörtin huoneen ikkunassa näytön hehku.
-##   2. Nörtin huone: sankari istuu koneella, putkinäytöllä alkuperäinen Normipäivä (Päivin karikatyyri).
-##   3. Päivi tulee ovelle ja näkee pelin: "Onko tuo... MINÄ?"
-##   4. Etuovi aamulla: kassi lentää pihalle Päivin auton viereen, ovi paukahtaa kiinni.
+##   1. Saloinen yöllä: alkuperäisen Normipäivän koti, nörtin huoneen ikkunassa näytön hehku.
+##   2. Nörtin huone: sankari istuu koneella, putkinäytöllä alkuperäinen Normipäivä (vaimon karikatyyri).
+##   3. Vaimo tulee ovelle ja näkee pelin: "Onko tuo... MINÄ?"
+##   4. Etuovi aamulla: kassi lentää pihalle vaimon auton viereen, ovi paukahtaa kiinni.
 ##   5. Puhelinkoppi sateessa: Santtu vastaa.
 ##   6. Taksi (cutscene.gd _build_taxi_road, Vehicles.taxi), sankari etupenkillä.
 ##   7. Paapelin piha (oikea mökki): kassi maassa, Santtu kannolla kahvikupin kanssa, nimiruutu.
@@ -79,6 +79,25 @@ func _snap(x: float, at: float, nimi: String) -> void:
 		kuva(nimi)
 
 
+## Paikattomat AudioStreamPlayerit pelimaailmassa (ei välianimaation omat) mykistettyyn väylään "Alkuhiljaisuus".
+## Palauttaa [soitin, alkuperäinen väylä] -parit palautusta varten.
+func _mute_world_players() -> Array:
+	var bi := AudioServer.get_bus_index("Alkuhiljaisuus")
+	if bi < 0:
+		AudioServer.add_bus()
+		bi = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(bi, "Alkuhiljaisuus")
+	AudioServer.set_bus_mute(bi, true)
+	var out := []
+	for n: Node in game.find_children("*", "AudioStreamPlayer", true, false):
+		var p := n as AudioStreamPlayer
+		if cs.is_ancestor_of(p) or p.bus == "Music":
+			continue
+		out.append([p, p.bus])
+		p.bus = "Alkuhiljaisuus"
+	return out
+
+
 func kuva(nimi: String) -> void:
 	if shot_dir == "":
 		return
@@ -139,6 +158,9 @@ func run(done: Callable) -> void:
 	cs._sub.add_theme_color_override("font_color", SUB_COLOR)
 	# Pelin metsä- ja tuuliäänet (Ambience) pois Saloisten, kopin ja taksin ajaksi: ne peittäisivät tunnarin ja
 	# kuuluvat Paapeliin. Palautetaan pihakohtaukseen.
+	# Pelimaailman paikattomat silmukat (mopon moottori mopo.gd _engine soi -12 dB kaikkialla) mykistettyyn väylään
+	# koko kohtauksen ajaksi; ne jyrisivät videossa tunnarin alla.
+	var hiljaa := _mute_world_players()
 	var amb := AudioServer.get_bus_index("Ambience")
 	var amb_db := AudioServer.get_bus_volume_db(amb) if amb >= 0 else 0.0
 	if amb >= 0:
@@ -152,6 +174,9 @@ func run(done: Callable) -> void:
 	if amb >= 0:
 		AudioServer.set_bus_volume_db(amb, amb_db)
 	await _piha()
+	for pb: Array in hiljaa:
+		if is_instance_valid(pb[0]):
+			pb[0].bus = pb[1]
 	if is_instance_valid(_stage):
 		_stage.queue_free()
 	if is_instance_valid(_screen_vp):
@@ -160,12 +185,13 @@ func run(done: Callable) -> void:
 	cs._title.add_theme_font_size_override("font_size", 150)
 
 
-# --- 1. Järvikuja 1, Saloinen, yöllä ---------------------------------------------------------------------------
+# --- 1. Koti Saloisissa yöllä ---------------------------------------------------------------------------------------
 
 ## Kodin mitat alkuperäisen Normipäivän (DesmondX80/normipaiva, world.gd _build_home) mukaan: punatiilinen
 ## yksikerroksinen talo 19 x 10 m, musta peltikatto, valkoiset päätykolmiot ja räystäslaudat, isot valkokarmiset
 ## ikkunat kukkalaatikoineen, valkoinen ovi kapealla pystyikkunalla, musta piippu, autotalli oikeassa päädyssä,
-## asfalttipiha ja tuija-aita. Paikallinen +Z = julkisivu (Järvikuja), kamera edessä.
+## asfalttipiha ja tuija-aita. Paikallinen +Z = julkisivu (katu), kamera edessä.
+## Osoitetta ei näytetä (ei kadunnimeä eikä talonumeroa), eikä vaimoa mainita nimeltä.
 const HOUSE_L := 19.0
 const HOUSE_D := 10.0
 const HOUSE_H := 2.9
@@ -173,14 +199,14 @@ const HOUSE_RH := 1.5
 const HOME_WIN := [-8.5, -5.0, -1.5, 3.5]
 const HOME_DOOR_X := 1.2
 const NERD_WIN := 3.5  # nörtin huoneen ikkuna: näytön sininen hehku
-## Päivi alkuperäisen pelin mukaan (looks.gd PAIVI): punainen paita, tummat housut, pitkä ruskea tukka.
-const PAIVI := {
+## Vaimo alkuperäisen pelin mukaan (siellä looks.gd PAIVI): punainen paita, tummat housut, pitkä ruskea tukka.
+const VAIMO := {
 	"model": "female", "shirt": Color(0.75, 0.2, 0.35), "pants": Color(0.12, 0.12, 0.16), "shoes": Color(0.2, 0.15, 0.12),
 	"hair": "Hair_Long", "hair_color": Color(0.45, 0.28, 0.16), "height": 1.68,
 }
 
 
-## Järvikuja 1 lavasteeksi r:ään (origo talon keskellä maassa). Palauttaa nörtin huoneen ikkunan materiaalin
+## Koti lavasteeksi r:ään (origo talon keskellä maassa). Palauttaa nörtin huoneen ikkunan materiaalin
 ## (hehku) ja etuoven saranasolmun.
 func _koti(r: Node3D) -> Dictionary:
 	var l := HOUSE_L
@@ -237,12 +263,10 @@ func _koti(r: Node3D) -> Dictionary:
 	put.call(B.boxm(Vector3(2.8, 2.3, 0.06)), Vector3(l / 2.0 - 2.4, 1.45, fz), B.mat(white))  # autotallin ovi
 	for k in 5:
 		put.call(B.boxm(Vector3(2.8, 0.02, 0.08)), Vector3(l / 2.0 - 2.4, 0.45 + k * 0.45, fz + 0.02), B.mat(Color(0.8, 0.8, 0.8)))
-	var num := B.sign_plate(r, "1", Color(0.1, 0.3, 0.6), Color.WHITE, 0.2, 40, Color(0.1, 0.3, 0.6))
-	num.position = Vector3(HOME_DOOR_X + 0.9, 2.0, fz + 0.05)
-	# Asfalttipiha, autot (Päivin punainen Hyundai ja Volvo), tuija-aita kadun puolella.
+	# Asfalttipiha, autot (vaimon punainen Hyundai ja Volvo), tuija-aita kadun puolella.
 	B.box(r, Vector3(l, 0.04, 8.5), Vector3(0, 0.02, fz + 4.25), Color(0.16, 0.16, 0.17), false)
 	B.parked_car(r, Vector3(-2.5, 0, fz + 4.0), 0.0, Color(0.15, 0.35, 0.75), "volvo")
-	var pony := StaticBody3D.new()  # Päivin punainen Hyundai Pony (alkuperäisen pelin malli, Vehicles.pony)
+	var pony := StaticBody3D.new()  # vaimon punainen Hyundai Pony (alkuperäisen pelin malli, Vehicles.pony)
 	pony.position = Vector3(4.6, 0, fz + 4.0)
 	r.add_child(pony)
 	pony.add_child(B.box_shape(Vector3(1.6, 1.4, 4.0), Vector3(0, 0.7, 0)))
@@ -274,18 +298,16 @@ func _static_bike(parent: Node3D, pos: Vector3) -> void:
 	B.tube(bk, Vector3(0.05, 0.75, 0), Vector3(0.45, 0.95, 0), 0.02, Color(0.2, 0.4, 0.7))
 
 
-## Järvikuja ja naapuri: katu talon edessä, katulamppu, naapurin talo vasemmalla ja kadunnimikyltti.
+## Katu ja naapurit: katu talon edessä, katulamppu ja naapurien talot.
 func _kuja(r: Node3D) -> void:
 	var fz := HOUSE_D / 2.0
 	B.box(r, Vector3(160, 0.1, 160), Vector3(0, -0.05, 0), Color(0.12, 0.16, 0.1), false)  # nurmi
-	B.box(r, Vector3(160, 0.05, 6.0), Vector3(0, 0.025, fz + 13.0), Color(0.2, 0.2, 0.21), false)  # Järvikuja
+	B.box(r, Vector3(160, 0.05, 6.0), Vector3(0, 0.025, fz + 13.0), Color(0.2, 0.2, 0.21), false)  # katu
 	B.box(r, Vector3(0.14, 6.0, 0.14), Vector3(-6, 3.0, fz + 10.2), Color(0.25, 0.25, 0.27), false)
 	B.box(r, Vector3(0.1, 0.1, 1.0), Vector3(-6, 6.0, fz + 10.7), Color(0.25, 0.25, 0.27), false)
 	var lamp := B.mesh(r, B.boxm(Vector3(0.3, 0.12, 0.5)), Vector3(-6, 5.92, fz + 11.1), Color.WHITE)
 	lamp.material_override = B.unshaded(Color(1.0, 0.85, 0.55))
 	_light(r, Vector3(-6, 5.6, fz + 11.1), Color(1.0, 0.75, 0.4), 3.0, 16.0)
-	var sign := B.sign_plate(r, "JÄRVIKUJA", Color(0.1, 0.25, 0.6), Color.WHITE, 0.3)
-	sign.position = Vector3(-6, 2.6, fz + 10.3)
 	# Naapurit: matalat puutalot kummallakin puolella
 	for nb in [[-24.0, Color(0.85, 0.75, 0.45)], [23.0, Color(0.55, 0.62, 0.7)]]:
 		B.box(r, Vector3(12, 3.0, 9), Vector3(nb[0], 1.5, -2.0), nb[1], false)
@@ -317,7 +339,7 @@ func _kaupunki() -> void:
 	var st := {"fl": 0.0}  # lambdat kaappaavat paikalliset arvoina: tila sanakirjaan
 	cs._fade_to(0.0, 1.0)
 	cs._title.text = "SALOINEN"
-	cs._sub.text = "Kesä 1996. Järvikuja 1."
+	cs._sub.text = "Kesä 1996."
 	await _move(p0, STAGE + Vector3(0, 1.8, 0), p1, STAGE + target, 6.0, func(u: float) -> void:
 		st.fl += cs.get_process_delta_time()
 		glow_mat.albedo_color = Color(0.35, 0.55, 1.0).lerp(Color(0.6, 0.8, 1.0), 0.5 + 0.5 * sin(float(st.fl) * 13.0))
@@ -429,7 +451,7 @@ func _kone() -> void:
 	cs._sub.text = "Teit pelin. Sen nimi oli Normipäivä."
 	await _move(R + Vector3(0.55, 1.45, 0.35), scr, R + Vector3(0.22, 1.2, -0.45), scr, 4.0, func(u: float) -> void:
 		_snap(u, 0.45, "2_kone"))
-	cs._sub.text = "Kaverit nauroivat. Siinä oli vähän Päiviäkin."
+	cs._sub.text = "Kaverit nauroivat. Siinä oli vähän vaimoakin."
 	await _move(R + Vector3(0.22, 1.2, -0.45), scr, R + Vector3(0.08, 1.05, -0.85), scr, 3.5, func(u: float) -> void:
 		_snap(u, 0.6, "2_ruutu"))
 	await cs._fade_to(1.0, 0.35)
@@ -439,7 +461,7 @@ func _kone() -> void:
 
 func _vaimo() -> void:
 	var R := STAGE + ROOM
-	var wife := Looks.make(_room, PAIVI)
+	var wife := Looks.make(_room, VAIMO)
 	wife.position = Vector3(2.7, 0, 0.35)
 	wife.rotation.y = B.yaw_to(Vector3(-1, 0, 0))
 	wife.play("Walk", 0.0)
@@ -450,7 +472,7 @@ func _vaimo() -> void:
 	var cam_a := R + Vector3(-1.3, 1.35, -2.0)
 	var look := R + Vector3(0.45, 1.15, -0.4)
 	cs._fade_to(0.0, 0.4)
-	cs._sub.text = "Päivi pelasi sen läpi yhdessä illassa."
+	cs._sub.text = "Vaimo pelasi sen läpi yhdessä illassa."
 	var st := {"walked": false, "talking": false}
 	await _move(cam_a, look, cam_a + Vector3(0.15, 0, 0.1), look, 7.5, func(u: float) -> void:
 		var t := u * 7.5
@@ -466,7 +488,7 @@ func _vaimo() -> void:
 			st.talking = true
 			wife.play("Idle_Talking", 0.3)
 		bub.text = "Onko tuo... MINÄ?" if t > 2.0 and t < 5.6 else ""
-		_theme(0.0 if t < 2.0 else -10.0)  # hiljenee, kun Päivi puhuu
+		_theme(0.0 if t < 2.0 else -10.0)  # hiljenee, kun vaimo puhuu
 		# Sankari kääntää päätä vaimoon päin ja hikoilee
 		_hero.set_override("neck_01", Vector3.UP, -0.5 * clampf((t - 2.6) / 0.6, 0.0, 1.0))
 		if t > 4.2:
@@ -508,8 +530,8 @@ func _ovi() -> void:
 	_light(r, Vector3(dx, 2.0, fz - 0.6), Color(1.0, 0.85, 0.55), 0.8, 3.0)  # eteisen valo
 	_light(r, Vector3(dx + 0.8, 2.3, fz + 0.6), Color(1.0, 0.85, 0.6), 1.2, 7.0)  # ovilamppu
 	_light(r, Vector3(dx + 4.0, 4.0, fz + 7.0), Color(0.75, 0.82, 1.0), 0.8, 14.0)  # aamuhämärä
-	# Päivi ovensuussa portaan tasolla, sankari pihalla
-	var wife := Looks.make(r, PAIVI)
+	# Vaimo ovensuussa portaan tasolla, sankari pihalla
+	var wife := Looks.make(r, VAIMO)
 	wife.position = Vector3(dx + 0.05, 0.3, fz + 0.3)  # portaalla oviaukon edessä (aukon tumma levy on fz - 0.03)
 	wife.rotation.y = B.yaw_to(Vector3(-0.5, 0, 1))
 	wife.play("Idle_Talking", 0.0)
@@ -525,7 +547,7 @@ func _ovi() -> void:
 	var land := hero_p + Vector3(0.75, 0.16, -0.35)
 	var bub := B.bubble(r, Vector3(dx + 0.05, 2.45, fz + 0.3), Color.WHITE, 1.0, false)
 	bub.no_depth_test = true
-	var cam_p := S + Vector3(dx + 1.6, 1.7, fz + 7.4)  # Päivin Hyundai (x 3,8..5,4) jää oikealle rajauksen ulkopuolelle
+	var cam_p := S + Vector3(dx + 1.6, 1.7, fz + 7.4)  # vaimon Hyundai (x 3,8..5,4) jää oikealle rajauksen ulkopuolelle
 	var look := S + Vector3(dx - 0.4, 1.1, fz + 1.2)
 	cs._fade_to(0.0, 0.4)
 	cs._sub.text = "Aamulla kassi lensi pihalle."
@@ -548,7 +570,7 @@ func _ovi() -> void:
 			Sfx.play("cloth", 0.0)
 			hero.play("Idle_Talking", 0.2)
 		_snap(t, 1.25, "4_kassi")
-		if t > 3.4:  # Päivi vetäytyy, ovi kiinni
+		if t > 3.4:  # vaimo vetäytyy, ovi kiinni
 			wife.visible = false
 			hinge.rotation.y = deg_to_rad(lerpf(80.0, 0.0, clampf((t - 3.4) / 0.25, 0.0, 1.0)))
 			if not st.closed and t > 3.65:
@@ -765,7 +787,7 @@ func _piha() -> void:
 
 
 ## Putkinäytön sisältö: alkuperäinen Normipäivä Saloisissa (pikseligrafiikka): punatiilinen talo, pakeneva sankari
-## ja iso vihainen Päivi kaulin kädessä (karikatyyri), otsikko ja pyyhkäisyrivit.
+## ja iso vihainen vaimo kaulin kädessä (karikatyyri), otsikko ja pyyhkäisyrivit.
 class PeliRuutu extends Control:
 	var t := 0.0
 
