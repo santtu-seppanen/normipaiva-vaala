@@ -161,5 +161,5 @@ Loput (nykyisen loppurakenteen mukaan, onnelliset loput ja legendaariset hetket)
    vaimo ei saa olla pelissä se "epäedullinen kuva".
 6. **Mihin Vaalassa muutetaan**: matkustajakoti, kunnan vuokra-asunto/asuntola vai Kiertotien talo; ja tuleeko kämppään
    sisätila (uusi interior-kohtaus) vai vain ovi ja herätyspaikka.
-7. **Kajaanin muutto**: asunnon paikka (keskusta vai Lehtikangas), työ (huonekalukauppa, Matkahuolto, varuskunta,
+7. **Kajaanin muutto**: asunnon paikka (keskusta vai Lehtikangas), työ (kuriiri, Matkahuolto, varuskunta,
    pelistudio) ja tuleeko kotiin sisätila; käydäänkö Vaalan kämpässä ja mökillä vielä muuton jälkeen.
