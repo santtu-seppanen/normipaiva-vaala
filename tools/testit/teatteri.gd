@@ -70,7 +70,7 @@ func _goal(g: Node3D, mistakes: Dictionary) -> Array:
 						return ["koysi%d" % r, true, ""]
 	for id: String in open.keys():
 		var c: Dictionary = Game.CUES[id]
-		if c.kind != "prop" or id == mistakes.get("skip", "") or g._given.has(c.actor):
+		if c.kind != "prop" or id == mistakes.get("skip", "") or g._given.get(c.actor, "") != "":
 			continue
 		var want: String = c.prop
 		if id == mistakes.get("wrong_prop", ""):
