@@ -70,7 +70,7 @@ func _goal(g: Node3D, mistakes: Dictionary) -> Array:
 						return ["koysi%d" % r, true, ""]
 	for id: String in open.keys():
 		var c: Dictionary = Game.CUES[id]
-		if c.kind != "prop" or id == mistakes.get("skip", ""):
+		if c.kind != "prop" or id == mistakes.get("skip", "") or g._given.has(c.actor):
 			continue
 		var want: String = c.prop
 		if id == mistakes.get("wrong_prop", ""):
@@ -120,7 +120,13 @@ func _crew(g: Node3D, mistakes := {}, shots := {}) -> void:
 				var want: String = gl[2] if gl.size() > 2 and gl[2] != "" else "pannu"
 				if shots.has("poyta_valinta"):
 					shots.erase("poyta_valinta")
+					for k in 30:  # kamera ehtii lähelle pöytää
+						g.advance(0.05)
 					await _frames(3)
+					var pn: Node3D = g._props["pannu"]
+					var a := g._cam.unproject_position(pn.global_position - g._cam.global_basis.x * 0.13)
+					var b := g._cam.unproject_position(pn.global_position + g._cam.global_basis.x * 0.13)
+					g.set_meta("prop_px", a.distance_to(b))
 					await _snap("poyta_valinta")
 				if g.choice() != want:
 					g.hold_dir(1)
@@ -225,6 +231,9 @@ func run() -> void:
 	_ok(not g._fly_down[0] and g._fly_down[1] and g._fly_down[2] and g._fly_down[3], "lopussa metsä ja kuu alhaalla, tupa ylhäällä, esirippu kiinni")
 	_ok(int(g.get_meta("solids_koysi", 9)) == 0, "köyden vedossa ei läpimenoja (%d)" % g.get_meta("solids_koysi", 9))
 	_ok(int(g.get_meta("solids_ukkonen", 9)) == 0, "ukkospellillä ei läpimenoja (%d)" % g.get_meta("solids_ukkonen", 9))
+	_ok(float(g.get_meta("prop_px", 0.0)) >= 40.0, "pöydällä pannu näkyy (%.0f px)" % g.get_meta("prop_px", 0.0))
+	for k in 20:
+		g.advance(0.05)
 	await _frames(4)
 	await _snap("loppu")
 	g._end(false)
