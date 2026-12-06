@@ -549,6 +549,20 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     pisteitä. Palkka 20 € × tulos, aikaa kuluu tunti; ≥ 80 % päiväkirjan sivutehtävä "Aamun toivekonsertti"
     (`kajaus_valmis`) ja kerran maine +1. Kerran päivässä; juoru Mantan Grillillä. Keksittyä: studio, soittajat,
     pomon sääntö ja lähetysaika (V-183). Testi `--scene=kajaus`.
+  - **Kaupunginteatterin ensi-ilta** (#109 idea 2, `teatteri_game.gd`, `main.gd _start_teatteri`): Kauppakatu 14:n
+    puuteatterin (1905, vanha kaupungintalo) vitriinin yllä juliste ENSI-ILTA: KAUPPANEUVOKSEN KOSINTA, ja
+    katoksellisen oven edessä E-paikka. Illalla 18–22 pelaaja on ensi-illassa lavamiehenä, koska lavamies on sairaana.
+    Näyttämö on oma 3D-lavastus parvelta nähtynä, ja kulissit ovat auki. Vasemmassa kulississa ovat rekvisiittapöytä
+    (kahvipannu, kirje, lyhty, sateenvarjo) ja ukkospelti, oikeassa köysiteline (1 TUPA, 2 METSÄ, 3 KUU, 4 ESIRIPPU)
+    ja inspisientin pulpetti. A/D juostaan, ja kulissista toiseen kuljetaan takakautta taustakankaan takaa. Näytelmässä
+    on kolme näyttelijää (Hilma, Matti ja kauppaneuvos), ja inspisientti kuiskaa vihjeet puhekuplissa. Köysi- ja
+    ukkosvihje tehdään avainrepliikissä ("myrsky nousee", "kuu nousee", "Tulen!"), ei aikaisemmin. Esine viedään
+    oikeaan kulissiin ennen näyttelijän sisääntuloa. Väliajan vaihto tehdään pimeässä: tupa ylös ja metsä alas.
+    Väärä köysi tai liian aikainen ukkonen naurattaa yleisöä. Väärällä esineellä näyttelijä improvisoi ("Toin... sateenvarjon.
+    Valaiseekohan se?"). Myöhästyneen vihjeen hoitaa inspisientti, mutta piste menee. Palkka 25 € × tulos, aikaa kuluu
+    1,5 h. Hyvästä illasta (≥ 80 %) saa päiväkirjan sivutehtävän "Ensi-ilta" (`teatteri_valmis`) ja kerran maine +1.
+    Lavamieheksi pääsee kerran päivässä, ja Mantan Grillillä kerrotaan asiasta juoruna. Keksittyä: näytelmä,
+    näyttelijät, vaiheet, esitysaika ja näyttämön sisätila (V-184). Testi `--scene=teatteri`.
   - **Asemalaiturin hyvästit** (#56, `rikos/hyvastit.gd`, osa kuten pilluralli): Kajaanista muutettiin 90-luvun
     puolivälistä lähtien paljon Ouluun ja Helsinkiin (lukuja ei esitetä). Sunnuntai-iltana klo 18.30 alkaen asema-
     laiturilla, 13 m junaan nousun kohdasta, Tiina odottaa Oulun junaa (lähtee 20.35) matkalaukun kanssa, ja Jussi
