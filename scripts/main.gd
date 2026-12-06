@@ -10503,6 +10503,7 @@ func _enter_mokki(door := "ovi") -> void:
 	tilat.first("mokki_sisalla", 0.2)
 	mokki_int.enter(door)
 	mokki_int.set_wine(_mwine_stage())
+	mokki_int.radio_hint = _mm_hint()
 	Sfx.play("door", -3.0)
 
 
@@ -10604,11 +10605,82 @@ func _on_mokki_acted(kind: String) -> void:
 			_open_wc_menu("mokki")
 		"sauna":
 			_sauna_cutscene(true)
+		"radio":
+			if mm_final_done:
+				_show_message("Radiosta tulee iskelmää. Finaali on kuunneltu: Suomi on maailmanmestari!", 3.0)
+			elif clock_min < MM_HOURS.x or clock_min > MM_HOURS.y:
+				mokki_int.say("Finaali tulee illalla, seittemältä. Silloin ollaan tämän radion ääressä, ei muualla.")
+			else:
+				_start_mm()
 		"pa":
 			if mokki_int.pa_on:
 				_pa_off()
 			else:
 				_start_pa()
+
+
+## --- Leijonien MM-kulta tuvan radiossa (#111 idea 3, mm_radio_game.gd) -------------------------------------------
+## Santun transistoriradio lipaston päällä: illalla (MM_HOURS) kerran Suomi–Ruotsi-finaali (7.5.1995, 4–1). Antennia
+## käännetään, jotta maalit kuuluvat. Palkinto: moraali ja stressi; kaikki neljä Suomen maalia kuultuna maine +1.
+const MmRadio := preload("res://scripts/mm_radio_game.gd")
+const MM_HOURS := Vector2(18.5 * 60, 23.5 * 60)  # arvio: finaalin alkamisaikaa ei tarkistettu
+var mm_final_done := false
+var mm_heard := 0
+var _mm_game: Node3D
+
+
+func _mm_hint() -> String:
+	if mm_final_done:
+		return "[E] Radio: iskelmää (finaali kuunneltu)"
+	return "[E] Radio: Leijonat MM-finaalissa Ruotsia vastaan! (illalla)"
+
+
+func _start_mm() -> void:
+	if _mm_game != null:
+		return
+	tilat.first("mm_finaali", 0.1)
+	mokki_int.busy = true
+	mokki_int.walker.controls_enabled = false
+	mokki_int.walker.visible = false
+	mokki_int._santtu_hide()
+	_hud.visible = false
+	_hint.text = ""
+	var g := MmRadio.new()
+	g.room = mokki_int
+	g.drunk = _hand_shake()
+	g.finished.connect(_on_mm_finished)
+	_mm_game = g
+	mokki_int.add_child(g)
+
+
+func _on_mm_finished(res: Dictionary) -> void:
+	_mm_game = null
+	mokki_int.busy = false
+	mokki_int.walker.visible = true
+	mokki_int.walker.controls_enabled = true
+	mokki_int.walker.activate()
+	_hud.visible = true
+	if bool(res.get("quit", false)):
+		_show_message("Lähdit kesken. Santtu jäi kuuntelemaan yksin ja huutaa tuvasta joka kerta, kun kuuluu jotain.", 3.5)
+		return
+	mm_final_done = true
+	mm_heard = int(res.get("heard", 0))
+	mokki_int.radio_hint = _mm_hint()
+	_advance_clock(150.0)
+	tilat.first("mm_kulta", 0.5)
+	tilat.add("moraali", 0.3)
+	tilat.add("stressi", 0.2)
+	var msg := "Suomi on maailmanmestari! Kuulit %d Suomen maalista neljästä." % mm_heard
+	if mm_heard >= 4 and tilat.first("mm_kaikki_maalit", 0.3):
+		maine = clampf(maine + 1.0, 0.0, 100.0)
+		msg += " Santtu: \"Sää pidit sen antennin kohallaan koko illan. Tästä puhutaan vielä.\""
+	elif mm_heard <= 1:
+		msg += " Santtu: \"Ensi kerralla ostetaan kunnon antenni.\""
+	if bool(res.get("coffee", false)):
+		tilat.first("mm_kahvit", 0.1)
+		msg += " Erätauon kahvit maistuivat."
+	_show_message(msg, 5.0)
+	_save_game()
 
 
 ## PA-laitteiden kytkentä (pa_game.gd) tuvassa. Tunnusmusiikki soi kaiuttimista jo säätäessä, ja onnistuneen
@@ -13159,6 +13231,9 @@ func _load_game() -> void:
 	tarinat_kuultu = cfg.get_value("kota", "tarinat", [])
 	sinikka_task = cfg.get_value("sinikka", "tehtava", 0)
 	tikka_ennatys = cfg.get_value("mokki", "tikka_ennatys", 0)
+	var mmf: Dictionary = cfg.get_value("mokki", "mm_finaali", {})
+	mm_final_done = bool(mmf.get("kuultu", false))
+	mm_heard = int(mmf.get("maalit", 0))
 	mtikka_ennatys = cfg.get_value("mokki", "mtikka_ennatys", 0)
 	var th: Dictionary = cfg.get_value("mokki", "tervahauta", {})
 	_terva_day = int(th.get("paiva", -1))
@@ -13348,6 +13423,7 @@ func _save_game() -> void:
 	cfg.set_value("kota", "tarinat", tarinat_kuultu)
 	cfg.set_value("sinikka", "tehtava", sinikka_task)
 	cfg.set_value("mokki", "tikka_ennatys", tikka_ennatys)
+	cfg.set_value("mokki", "mm_finaali", {"kuultu": mm_final_done, "maalit": mm_heard})
 	cfg.set_value("mokki", "mtikka_ennatys", mtikka_ennatys)
 	cfg.set_value("mokki", "tervahauta", {"paiva": _terva_day, "litrat": _terva_litrat, "ennatys": _terva_best})
 	if hommat != null:
@@ -14581,6 +14657,19 @@ func _maybe_screenshot() -> void:
 			await mmt.run()
 			if not saved_mm.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_mm)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"mm_finaali":
+			# Leijonien MM-kulta tuvan radiossa (tools/testit/mm_finaali.gd): radio, aukiolo, antenni, maalit, tauko ja loppu.
+			var saved_mm2 := FileAccess.get_file_as_bytes(SAVE_PATH)
+			var mmt: Node = load("res://tools/testit/mm_finaali.gd").new()
+			mmt.main = self
+			add_child(mmt)
+			await mmt.run()
+			if not saved_mm2.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_mm2)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
