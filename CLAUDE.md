@@ -31,16 +31,18 @@ avointa dataa (CC BY 4.0, Kapsin peili `https://kartat.kapsi.fi/files/`) ja täy
   puretut talot: purettu rakennus tehdään niiden mukaan.
 - **Korkeusmalli 2 m** maastoon, **maastotietokanta** (rakennukset, tiet päällysteineen, pellot, suot, vedet),
   **ortokuvat** ja **3D-rakennukset** (`3D-rakennukset/`, vain osa paikkakunnista), kun niitä on alueelle.
-- **Vanhat kartat** 90-luvun tilaan: MML:n painetut peruskartat (CC BY 4.0) vanhatkartat.fi:n rajapinnasta
+- **Vanhat kartat** aikakauden tilaan: MML:n painetut peruskartat (CC BY 4.0) vanhatkartat.fi:n rajapinnasta
   (`https://vanhatkartat.fi/api/maps?area=<GeoJSON-polygoni>&scale=20k`) ja georeferoidut TIFFit Paitulin Funet-peilistä
   (EPSG:3067, esim. Vaalan lehti 342310 vuosilta 1980 ja 1996, ks. `tools/kartta/LUEMINUT.md`). Kartalla olevat talot,
   joita OSM:ssä ei ole, ovat purettuja; OSM:n talot, joita kartalla ei ole, ovat myöhempiä.
 - Kirjaa aineisto, vuosi ja ruudut `tools/kartta/LUEMINUT.md`:hen ja lisenssi `docs/tekijanoikeudet.md`:hen.
-- **Kuva ennen laseria:** kun talosta on kuva (90-luvun tila tai muuttumaton talo), kerrosluku ja kattomuoto tulevat
+- **Kuva ennen laseria:** kun talosta on kuva (aikakauden tila tai muuttumaton talo), kerrosluku ja kattomuoto tulevat
   kuvasta, samoin väri, materiaali, näyteikkunat, ikkunarivit ja kyltit. Laserista otetaan seinän korkeus, jos se sopii
   kuvan kerroksiin, ja kaikki muu taloista, joista ei ole kuvaa. Laserin luokittelu voi erehtyä (liittyvä siipi, puut).
-- Pelin aika on 90-luku: aineisto kuvaa keilaus- tai kuvausvuotta, joten myöhemmät talot pudotetaan ja puretut
-  palautetaan (vanha laser, lähteet).
+- **Aikakausi sinnepäin:** pelin aika on 90-luku, mutta kartan ei tarvitse olla tarkasti vuoden 1996 tilanne. Kelpaa
+  mikä tahansa tila suunnilleen väliltä 1990–2010; valitse se vuosi, josta löytyy parhaiten tietoa ja kuvia (esim.
+  2008 kuva tai 2011 laser ennen 1987 ilmakuvaa). Selvästi myöhemmät talot (2010-luvulta alkaen) pudotetaan, ja
+  kauan ennen 1990 puretut jätetään pois; tällä välillä puretun talon saa palauttaa, jos siitä on hyvä kuva tai lähde.
 - **Esikuvat:** Wikimedia Commonsin rajapinta ja `upload.wikimedia.org` antavat tästä ympäristöstä 429, mutta luokkien
   HTML-sivut (`commons.wikimedia.org/wiki/Category:...`) toimivat ja alkuperäiset tiedostot saa your.org-peilistä
   `https://ftpmirror.your.org/pub/wikimedia/images/wikipedia/commons/<a>/<ab>/<Tiedosto>` (a, ab = tiedostonimen

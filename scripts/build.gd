@@ -375,7 +375,7 @@ static func person(parent: Node3D, shirt: Color, pants: Color, skin: Color, hair
 
 
 
-## Liikenteen ja pysäköity henkilöauto -Z-suuntaan: malli arvotaan (vehicles.gd MALLIT: Saab 900, Lada 2105;
+## Liikenteen ja pysäköity henkilöauto -Z-suuntaan: malli arvotaan (vehicles.gd MALLIT: Saab 900, Lada 2105, Volvo, Hyundai Pony;
 ## ladataan ajon aikana, ettei preload kierrä), ellei sitä anneta.
 static func car(parent: Node3D, color: Color, malli := "") -> void:
 	var V = load("res://scripts/vehicles.gd")
