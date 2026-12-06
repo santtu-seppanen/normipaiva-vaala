@@ -14508,6 +14508,26 @@ func _maybe_screenshot() -> void:
 		mokki.ensure_built()  # testikohtaukset menevät mökille ilman taksia
 		print("MOKKI rakennettu %d ms" % (Time.get_ticks_msec() - tb))
 	match scene:
+		"alkuvideo":
+			# Alun välianimaatio (alkukohtaus.gd): tarkistuskuvat --shot-kansioon tai videoksi (aja.sh --video scene alkuvideo).
+			mokki.ensure_built()
+			clock_min = 23.0 * 60.0 + 20.0  # kesäyö: hämärä taivas Kajaanin ja Paapelin kohtauksiin
+			_day_rhythm()
+			for i in 30:
+				await get_tree().process_frame
+			var ak = load("res://scripts/alkukohtaus.gd").new()
+			ak.cs = cutscene
+			ak.game = self
+			if Engine.get_write_movie_path() == "":
+				ak.shot_dir = path.get_base_dir()
+			print("ALKUKOHTAUS alku ruutu %d" % Engine.get_frames_drawn())
+			var fin := [false]
+			ak.run(func() -> void: fin[0] = true)
+			while not fin[0]:
+				await get_tree().process_frame
+			print("ALKUKOHTAUS loppu ruutu %d" % Engine.get_frames_drawn())
+			get_tree().quit()
+			return
 		"asennot":
 			# Asentojen ja kalusteiden tarkistus: --asento=<osa> ajaa tools/testit/asennot_<osa>.gd:n run():n.
 			var osa := "0"
