@@ -247,6 +247,14 @@ taulu- ja otsikkovaiheissa, loppu kirjattu, taulun teksti "Paapelin mies / 2,1 M
 kerralla, iltaporukan (ei klo 17.30, klo 19 näkyy ja puhepiste, juorut, läpimenot, klo 23.30 poissa) ja tallennuksen
 (ennätys, haltija ja päivä) sekä päiväkirjan sivutehtävän. Kuvat `<shot>_mm_01_luukku` … `_mm_29_iltaporukka` ja
 `_mm_07_kommentoijat_koottu`. Renderöinti vie n. 10 min ohjelmistopiirrolla (`GODOT_AIKARAJA=1500`).
+`--scene=jaahalli` (`tools/testit/jaahalli.gd`): jäänhoitaja Kajaanin jäähallissa (`jaahalli_game.gd`). Tarkistaa
+oven E-paikan ja vihjeen, kiinni klo 17, aloituksen ja rajauksen (kone n. 230 px ruudulla), ohjelmoidun kuljettajan koko
+hoidon (pure pursuit: kehä laitoja pitkin, neljä sisäkierrosta, kolme keskikaistaa ja ulos portista; laitaan jumiutuessa
+peruutus; pelin aika kulkee askelten mukana): hoidettu yli 85 %, ehti erätauon aikana ja palasi portista, sitten palkan,
+sivutehtävän, kerran päivässä ja tallennuksen. Erillisellä pelillä kiekon kolahduksen (raita, pysähdys), heiton katsomoon
+ja laitaan ajon (kone ei mene läpi). Reitti ja parametrit viritettiin Python-mallilla samoilla säännöillä (n. 90 %,
+150 s, 0 kolahdusta). Kuvat `_jh_ovi`, `_aloitus`, `_kehä`, `_puolivali`, `_loppu`, `_ylhaalta`, `_kolahdus`,
+`_kiekko_vieressa` ja `_laita`.
 `--scene=tervahauta` (`tools/testit/tervahauta.gd`): mökin tervahauta (`tervahauta_game.gd`, `mokki.gd _build_terva_site`).
 Tarkistaa paikan ja E-vihjeen, aloituksen ja rajauksen (`unproject_position`: kasan huippu, tyvi ja tynnyri ruudulla, kasa yli 30 %
 ruudun leveydestä), ettei uloimpaan kerrokseen voi pinota ennen sisintä, kaikki 22 kantoa ja 18 turvetta sekä kantojen latvat

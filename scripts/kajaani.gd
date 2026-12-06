@@ -80,6 +80,9 @@ const BUILDING_LOOKS := {
 	# K-market, Kauppakatu 10 (ilmakuvat 1987 ja 2001: matala, laaja myymälä parkkeineen): kuten Anttila, näyteikkunat
 	# katutasossa ja umpinainen yläosa. Väri ja julkisivu ovat arvauksia (kuvaa 90-luvulta ei löytynyt).
 	571430607: {"col": Color(0.88, 0.87, 0.83), "kind": CONCRETE, "levels": 2, "win_levels": 1, "flat": true, "shop": true, "awn": -1},
+	# Kajaanin jäähalli (1989, Kuntokatu 13): yksi korkea halli ilman ikkunarivejä, vaalea profiilipelti (kuvaa ei
+	# löytynyt: 80-luvun jäähallin yleiskuva, V-rivi), räystäs laserin mukaan n. 11 m.
+	828196483: {"col": Color(0.74, 0.77, 0.8), "kind": BOARD, "levels": 1, "win_levels": 0, "korkeus": 11.0, "flat": true, "shop": false, "awn": -1},
 	# Kainuun Kansanpirtti, Linnankatu 2 (Kino Sisu 1981–2003): okra rappaus, satulakatto (kuva 2025). Rinnetalo (#124,
 	# käyttäjän tarkistus): ylärinteen (itä, maa 145 m) puolella 1 korkea kerros, alarinteen (länsipääty, maa 138,7 m)
 	# puolella 3 kerrosta = kaksi kellaririviä (_windows) 2,9 m:n välein pääkerroksen alla.
@@ -331,6 +334,9 @@ const FACADE_SIGNS := {
 		{"text": "KINO KALEVALA", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "x": 6.5, "y": 2.8, "maasta": true, "koko": 0.5, "font": 100,
 			"spot": "kino", "spot_text": "[E] Kino Kalevala: elokuvakerhon ilta (18–23)"},
 	],
+	# Kajaanin jäähalli (1989, Kuntokatu 13): kyltti oven yllä ja E-paikka (jäänhoitaja Hokin erätauolla, #109, jaahalli_game.gd).
+	828196483: [{"text": "KAJAANIN JÄÄHALLI", "bg": Color(0.12, 0.25, 0.6), "fg": Color(0.98, 0.98, 0.96), "y": 3.4, "maasta": true, "koko": 0.6,
+		"font": 110, "spot": "jaahalli", "spot_text": "[E] Jäähalli: Hokin kotiottelu, Kauko etsii erätauolle apukuskia (18–22)"}],
 	# Kansanpirtti on rinteessä: kyltti maanpinnasta (talon alareunasta mitattuna se jäi maan alle).
 	670307938: [{"text": "KINO SISU", "bg": Color(0.1, 0.1, 0.12), "fg": Color(0.98, 0.85, 0.3), "y": 2.9, "maasta": true, "koko": 0.6,
 		"font": 120, "spot": "kino_sisu", "spot_text": "[E] Kino Sisu: iltanäytös (18–23)"}],
