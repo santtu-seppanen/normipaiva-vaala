@@ -521,7 +521,7 @@ static func _lean_panel(parent: Node3D, sx: float, pts: Array, x0: float, x1: fl
 	return part(parent, st.commit(), Vector3.ZERO, mat)
 
 
-## Päivin Hyundai Pony (Pony 2, 1982–90, Giugiaro) -Z-suuntaan: 5-ovinen viistoperä n. 1,6 × 1,38 × 4,0 m
+## Hyundai Pony (alkuperäisessä Normipäivässä vaimon auto; Pony 2, 1982–90, Giugiaro) -Z-suuntaan: 5-ovinen viistoperä n. 1,6 × 1,38 × 4,0 m
 ## puskureineen, akseliväli 2,38 m. Siirretty alkuperäisestä Normipäivästä (DesmondX80/normipaiva
 ## vehicles.gd; esikuvat siellä .claude/tyo/pony-realistinen/): matala tasainen
 ## konepelti, suorakaiteiset ajovalot ja kulmavilkut, musta ruudukkosäleikkö HYUNDAI-merkillä, leveät mustat
