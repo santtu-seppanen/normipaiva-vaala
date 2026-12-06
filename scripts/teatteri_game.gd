@@ -181,7 +181,8 @@ var _narr := ""
 var _narr_t := 0.0
 var _open: Dictionary = {}  # vihje -> {"go": bool, "left": float}
 var _done: Dictionary = {}  # vihje -> "ok" / "myoha" / "vaara" / "tyhja"
-var _given: Dictionary = {}  # näyttelijä -> esine (kulississa annettu)
+var _given: Dictionary = {}  # näyttelijä -> esine (kulississa annettu, avoimeen esinevihjeeseen)
+var _used: Dictionary = {}  # näyttelijä -> esine, jonka hän toi lavalle (sisääntulon repliikit)
 var _ok := 0
 var _wrong := 0
 var _late := 0
@@ -606,6 +607,8 @@ func _begin_line() -> void:
 				var c: Dictionary = CUES[id]
 				var g: String = _given.get(c.actor, "")
 				_resolve(id, "ok" if g == c.prop else ("vaara" if g != "" else "tyhja"))
+				_used[c.actor] = g  # repliikit lukevat tämän; seuraavaa esinevihjettä varten näyttelijän käsi tyhjäksi
+				_given.erase(c.actor)
 				if g != c.prop:
 					_wrong += 1 if g != "" else 0
 					_late += 0 if g != "" else 1
@@ -637,7 +640,7 @@ func _line_text(e: Dictionary) -> String:
 	if how == "ok":
 		return e.ok
 	var c: Dictionary = CUES[e.cue]
-	var g: String = _given.get(c.actor, "")
+	var g: String = _used.get(c.actor, "")
 	if g != "" and g != c.prop:
 		return str(e.vaara) % PROP_NAMES[g] if str(e.vaara).contains("%s") else str(e.vaara)
 	return e.tyhja
@@ -1076,7 +1079,7 @@ func _frame_cam(delta: float) -> void:
 	var look: Vector3
 	if _choosing:
 		look = TABLE + Vector3(0, TABLE_H + 0.1, 0)
-		eye = TABLE + Vector3(0.9, 2.1, 2.4)
+		eye = TABLE + Vector3(1.5, 2.3, 1.2)  # sivulta yläviistosta: lavamies ei peitä pöytää
 	else:
 		var px := _pl.position.x
 		var cx := clampf(px * 0.3, -2.4, 2.4)
