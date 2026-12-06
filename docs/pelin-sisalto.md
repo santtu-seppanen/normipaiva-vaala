@@ -481,6 +481,23 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     ("sisu_kelanvaihto") ja lipun hinta takaisin. Takarivin vanha pariskunta kertoo tansseista 50-luvulla
     (kerrotaan-muodossa: Olavi Virta ja Rautavaara), ja päiväkirjaan tulee sivutehtävä "Kansanpirtin lattia"
     (`quests.gd`). Salin ulkoasu, lippuhinta ja esitysajat ovat arvioita (V-119). Testi `--scene=kino_sisu`.
+  - **Perhonsidonta ja Linnanvirta** (#109 idea 3, `perhonsidonta_game.gd`, `shore_fish_game.gd` gear `perho`,
+    `kajaani.gd _build_perho`, `main.gd _start_perho`): Kajaaninjoen pohjoisrannalla Ämmäkosken padon ja voimalan
+    alapuolella (Linnanvirta, vedenpinta 122,9 m, padon yläpuolella 130 m; rantapiste etsitty maastosta) on Kajaanin
+    perhokalastajien retkipöytä: sidontapuristin, perhorasia, lankarullat ja termos, vapa nojaa pöytään, leirituolissa
+    Reijo (keksitty) ja kyltti KAJAANIN PERHOKALASTAJAT / LINNANVIRTA. Päivisin 8–22 pöydältä E: ensin sidotaan perho
+    lähikuvassa (2D, pöytä ja puristin): koukku (#14 kuiva, #10 nymfi, #6 streameri), lanka (musta, oliivi, punainen)
+    ja sulka (kukon niskasulka = kuivaperho, riikinkukon kehrä = nymfi, marabou = streameri). Sidonnassa pohjalanka
+    (E, kun rulla on ylhäällä, viisi kierrosta), sulka sidontakohtaan (E merkin kohdalla) ja kierto (pidä E, päästä
+    kireyden ollessa vihreällä), sitten solmu ja lakka. Laatu (1–5 tähteä) laskee, jos koukku ei sovi sulalle, kierros
+    jää löysäksi, sulka sivuun tai kierto liian kireäksi tai löysäksi. Sitten rannalle: perho heitetään (5–16 m) ja se
+    ajelehtii virran mukana alavirtaan (0,9 m/s, 9 s); vaalea rengas pinnalla näyttää perhon paikan. Kala nousee laadun
+    mukaan (15–75 % heitoista), ja E heti tarttuu; väsytys kuten virvelillä. Kuivaperhoon nousee useammin harjus,
+    nymfiin ja streameriin taimen, streameriin isommat. Saalis kassiin (`_after_fishing`), aikaa kuluu 45 min.
+    Päiväkirjan sivutehtävä "Perhokalastaja" (`perho_taimen`: taimen omalla perholla), hyvä perho kirjataan
+    (`perho_sidottu`), iso taimen (≥ 2 kg) kerran maine +1. Esikuva: Maria Renfors opiskeli Hardyn perhotehtaalla
+    1874 ja opetti perhonsidontaa Kajaanissa; perhokalastajat pitävät Linnanvirralla kesäkahvilaa. Keksittyä: Reijo,
+    pöytä, aukiolo ja painot (V-175). Testi `--scene=perho`.
   - **Asemalaiturin hyvästit** (#56, `rikos/hyvastit.gd`, osa kuten pilluralli): Kajaanista muutettiin 90-luvun
     puolivälistä lähtien paljon Ouluun ja Helsinkiin (lukuja ei esitetä). Sunnuntai-iltana klo 18.30 alkaen asema-
     laiturilla, 13 m junaan nousun kohdasta, Tiina odottaa Oulun junaa (lähtee 20.35) matkalaukun kanssa, ja Jussi
