@@ -136,6 +136,7 @@ const SCRIPT := [
 	{"t": "whisper", "text": "Nyt! Esirippu alas, köysi 4!", "open": "alas", "go": "alas", "dur": 3.0},
 	{"t": "say", "who": "hilma", "text": "Loppu hyvin, kaikki hyvin!"},
 	{"t": "wait_cue", "cue": "alas"},
+	{"t": "wait", "dur": 2.2},  # esirippu laskeutuu loppuun ennen aplodeja
 	{"t": "end"},
 ]
 const ACTORS := {
@@ -498,6 +499,10 @@ func _mistake(t: String) -> void:
 
 
 func _take(p: String) -> void:
+	for k: String in _carry.keys():
+		if _carry[k] == _props[p]:
+			_say_narr("%s on jo näyttelijällä." % PROP_NAMES[p].capitalize(), 2.0)
+			return
 	_holding = p
 	_carry["pl"] = _props[p]
 	_props[p].rotation = Vector3.ZERO
@@ -634,7 +639,7 @@ func _line_text(e: Dictionary) -> String:
 	var c: Dictionary = CUES[e.cue]
 	var g: String = _given.get(c.actor, "")
 	if g != "" and g != c.prop:
-		return str(e.vaara) % PROP_NAMES[g]
+		return str(e.vaara) % PROP_NAMES[g] if str(e.vaara).contains("%s") else str(e.vaara)
 	return e.tyhja
 
 
@@ -776,6 +781,9 @@ func _build_stage() -> void:
 		B.mesh(self, B.boxm(Vector3(0.02, 0.005, 8.4)), Vector3(-9.75 + k * 0.5, 0.002, -3.2), Color(0.15, 0.11, 0.08))
 	B.mesh(self, B.boxm(Vector3(11.0, 0.1, 1.4)), Vector3(0, -0.05, 1.7), Color(0.25, 0.19, 0.14))
 	B.mesh(self, B.boxm(Vector3(11.0, 1.1, 0.1)), Vector3(0, -0.6, 2.4), Color(0.12, 0.09, 0.08))  # näyttämön etureuna
+	B.mesh(self, B.boxm(Vector3(24.0, 0.1, 14.0)), Vector3(0, -1.2, 7.0), Color(0.06, 0.05, 0.05))  # katsomon pimeä lattia
+	B.mesh(self, B.boxm(Vector3(4.5, 1.2, 1.6)), Vector3(-7.75, -0.6, 1.8), Color(0.1, 0.08, 0.07))  # kulissien etureuna
+	B.mesh(self, B.boxm(Vector3(4.5, 1.2, 1.6)), Vector3(7.75, -0.6, 1.8), Color(0.1, 0.08, 0.07))
 	for x: float in [-4.5, -2.0, 0.5, 3.0]:  # ramppivalot
 		B.mesh(self, B.boxm(Vector3(1.6, 0.12, 0.18)), Vector3(x + 0.75, 0.06, 2.2), Color(0.1, 0.1, 0.1))
 	# Takaseinä (tiili) ja kulissien sivuseinät.
@@ -1141,6 +1149,10 @@ func _animate(delta: float) -> void:
 	for k: String in _carry.keys():
 		var who: Node3D = _pl if k == "pl" else _actors[k]
 		var n: Node3D = _carry[k]
+		if k == "pl" and _busy_kind != "":  # köyttä vetäessä tai peltiä ravistaessa esine lattialla jalkojen vieressä
+			n.global_position = _pl.global_position + _pl.global_basis.x * 0.45 + _pl.global_basis.z * 0.25
+			n.rotation.y = 0.0
+			continue
 		# Esine roikkuu kädestä kahvastaan (pannu ja lyhty), kirje ja sateenvarjo kämmenen alla: ei käden läpi.
 		var hang: float = {"pannu": 0.3, "lyhty": 0.36, "kirje": 0.16, "sateenvarjo": 0.12}.get(_prop_of(n), 0.1)
 		n.global_position = who.to_global(who.bone_position("hand_r")) + Vector3(0, -hang, 0)
