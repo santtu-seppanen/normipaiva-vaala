@@ -39,6 +39,7 @@ const Ahmala := preload("res://scripts/vaala_ahmala.gd")
 const Muskelivene := preload("res://scripts/muskelivene.gd")
 const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
+const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 ## Mökin pihapiiri Vaalan maailman alussa (mopomatkan lähtö näyttää samalta kuin mökillä): rakennukset tehdään
 ## mökin omilla rakennusfunktioilla (mokki.gd ladataan ajonaikaisesti: mokki.gd -> mopo.gd -> vaala.gd).
 const MOKKI_PATH := "res://scripts/mokki.gd"
@@ -1592,75 +1593,44 @@ func ensure_built() -> void:
 	_finish_build(t0, times)
 
 
-## Taustarakennus: kesken oleva tehtävä ja puusta irrotettu Vaala. Taustavaihe (esim. puut, Forest._setup) odottaa
-## pääsäiettä, joten peliä ei voi sulkea kesken vaiheen (sulkeminen kaatui tai jäi jumiin): ikkunan sulkeminen
-## latauksen aikana (main.gd _notification) asettaa sulje_pyydetty, ja peli sulkeutuu, kun taustavaiheet ovat valmiit.
-static var tausta_tehtava := -1
-static var tausta_irti: Node
-static var sulje_pyydetty := false
+## Sama rakennus vaiheittain: step_cb(teksti, osuus) odottaa ruudunpäivityksen ennen jokaista vaihetta. tausta:
+## vaiheet taustasäikeessä (taustarakennus.gd: alkuvideo, rajan ja junan välianimaatiot pyörivät sujuvasti), jonka jälkeen
+## tausta_valmis; liitos puuhun ja yhdistäminen (B.merge_static käy koko puun läpi, ~1 s) tehdään viimeistele-kutsussa,
+## kun odota on valmis (alkuvideo: video päättyi; välianimaatio: done-kutsu mustassa ruudussa kutsuu viimeistele).
+## Ilman taustaa (pelkkä latausruutu) pääsäikeessä: taustasäikeessä vaiheet ovat hitaampia.
+var tausta_valmis := false
 
 
-## Pelin sulkeutuessa: puusta irrotettu Vaala vapaaksi, ellei taustavaihe ole kesken (vain pakotettu lopetus,
-## esim. --quit-after; silloin vaihe käyttäisi vapautettua solmua).
-static func lopeta_tausta() -> void:
-	if tausta_tehtava < 0 and is_instance_valid(tausta_irti) and not tausta_irti.is_inside_tree():
-		tausta_irti.free()
-	tausta_irti = null
-
-
-## Sama rakennus vaiheittain latausruudun alla: step_cb(teksti, osuus) odottaa ruudunpäivityksen ennen jokaista vaihetta.
-## odota (vain alkuvideon aikana; tyhjä = rakennus pääsäikeessä kuten ennen): Vaala rakennetaan taustasäikeessä, ja
-## odota kutsutaan (await) ennen kuin Vaala liitetään takaisin puuhun. Liitos ja
-## yhdistäminen (B.merge_static käy koko puun läpi) jumittavat pääsäiettä, joten main.gd ajaa ne vasta, kun alkuvideo on
-## päättynyt nimiruutuun tai ohitettu.
-func build_stepwise(step_cb: Callable, from_frac: float, to_frac: float, odota := Callable()) -> void:
+func build_stepwise(step_cb: Callable, from_frac: float, to_frac: float, tausta := false, odota := Callable()) -> void:
 	if built:
 		return
 	built = true
 	var t0 := Time.get_ticks_msec()
 	var steps := _build_steps()
-	# Taustasäikeessä (alkuvideo ja latauspalkki pyörivät sujuvasti): Vaala irrotetaan puusta rakennuksen ajaksi, koska
-	# puussa olevaan solmuun ei saa lisätä lapsia toisesta säikeestä. Vaiheet eivät käytä puuta (ei get_tree, kameraa
-	# eikä global_transformia), paitsi yhdistäminen, joka ajetaan liitoksen jälkeen pääsäikeessä.
-	var par := get_parent()
-	var idx := get_index()
-	var tausta := par != null and odota.is_valid() and not "--ei-taustarakennusta" in OS.get_cmdline_user_args()
-	var tree := par.get_tree() if par != null else null
-	if tausta:
-		par.remove_child(self)
-		tausta_irti = self
-		tree.auto_accept_quit = false
-	var lopuksi: Array = []
-	for i in steps.size():
-		await step_cb.call("Rakennetaan Vaalaa: %s" % steps[i][0], lerpf(from_frac, to_frac, float(i) / steps.size()))
-		if tausta and sulje_pyydetty:
-			break  # suljetaan: ei uusia vaiheita
-		var st: Callable = steps[i][1]
-		if not tausta:
-			st.call()
-		elif st == _merge_static_meshes:
-			lopuksi.append(st)
-		else:
-			var tid := WorkerThreadPool.add_task(st, true, "Vaala " + str(steps[i][0]))
-			tausta_tehtava = tid
-			while not WorkerThreadPool.is_task_completed(tid):
-				await par.get_tree().process_frame
-			WorkerThreadPool.wait_for_task_completion(tid)
-			tausta_tehtava = -1
-	if tausta:
-		tree.auto_accept_quit = true
-		if sulje_pyydetty:
-			tausta_irti = self
-			tree.quit()  # suljettiin latauksen aikana: taustavaiheet valmiit, nyt saa sulkeutua
-			return
+	if tausta and get_parent() != null and Taustarakennus.kaytossa():
+		var cb := func(nimi: String, osuus: float) -> void:
+			await step_cb.call("Rakennetaan Vaalaa: %s" % nimi, lerpf(from_frac, to_frac, osuus))
+		var vaiheet := steps.filter(func(st: Array) -> bool: return st[1] != _merge_static_meshes)
+		if not await Taustarakennus.aja(self, vaiheet, cb):
+			return  # peli suljettiin kesken
+		tausta_valmis = true
 		if odota.is_valid():
 			await odota.call()
-		par.add_child(self)
-		par.move_child(self, idx)
-		tausta_irti = null
-		for st: Callable in lopuksi:
-			st.call()
+		viimeistele()
+		return
+	for i in steps.size():
+		await step_cb.call("Rakennetaan Vaalaa: %s" % steps[i][0], lerpf(from_frac, to_frac, float(i) / steps.size()))
+		(steps[i][1] as Callable).call()
 	_finish_build(t0, [])
+
+
+## Taustarakennuksen loppu pääsäikeessä: Vaala takaisin puuhun ja yhdistäminen (jumittaa ruutua noin sekunnin).
+## Ei tee mitään, jos taustaosa ei ole valmis tai liitos on jo tehty.
+func viimeistele() -> void:
+	if not tausta_valmis or is_inside_tree():
+		return
+	Taustarakennus.liita(self, [_merge_static_meshes])
+	_finish_build(Time.get_ticks_msec(), [])
 
 
 func _finish_build(t0: int, times: Array[String]) -> void:
@@ -2426,7 +2396,7 @@ func _build_lava_kiosk(c: Vector2, hw: float, hl: float, side: float) -> void:
 	k.add_child(lamp)
 	# Penkkipöytä kioskin vieressä ja kaksi syöjää.
 	var tbl := Node3D.new()
-	tbl.position = to_local(k.to_global(Vector3(3.2, 0, -1.5)))
+	tbl.position = k.transform * Vector3(3.2, 0, -1.5)  # k on tämän solmun lapsi (ei to_global: taustarakennuksessa irti puusta)
 	tbl.position.y = h(tbl.position.x, tbl.position.z)
 	tbl.rotation.y = k.rotation.y
 	add_child(tbl)

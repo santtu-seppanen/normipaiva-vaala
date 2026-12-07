@@ -9,6 +9,8 @@ var t0 := 0
 var soi_ennen := false
 var done := false
 var video_alku := -1
+var merkki_alku := -1
+var kuvattu := false
 func _initialize() -> void:
 	load("res://scripts/main.gd").new_game_intro = true
 	main = (load("res://main.tscn") as PackedScene).instantiate()
@@ -27,6 +29,14 @@ func _process(_d: float) -> bool:
 		if now - t_prev > 100:
 			print("TOKKIMINEN %d jumi %d ms (%.1f s videota), vaihe: %s" % [now, now - t_prev, (now - video_alku) / 1000.0, v.load_text if ok else "?"])
 	soi_ennen = soi
+	# KUVA=<png>: kuva, kun latausmerkki on näkyvissä (video päättynyt, lataus kesken), ja merkin näkyvyysaika.
+	if ok and v._label.visible:
+		if merkki_alku < 0:
+			merkki_alku = now
+			print("TOKKIMINEN latausmerkki näkyviin %.1f s videon alusta" % ((now - video_alku) / 1000.0))
+		elif not kuvattu and now - merkki_alku > 300 and OS.get_environment("KUVA") != "":
+			kuvattu = true
+			root.get_viewport().get_texture().get_image().save_png(OS.get_environment("KUVA"))
 	if ok and v.loaded and not done:
 		done = true
 		var g := gaps.duplicate()
@@ -35,6 +45,8 @@ func _process(_d: float) -> bool:
 		var s50 := 0
 		for x in g:
 			if x > 50: s50 += x
+		if merkki_alku >= 0:
+			print("TOKKIMINEN latausmerkki näkyi %d ms" % (now - merkki_alku))
 		print("TOKKIMINEN video alkoi %d ms, lataus valmis %d ms, ruutuja videon aikana %d, >50 ms %d (yht. %d ms), pisin %d ms" % [video_alku - t0, now - t0, g.size(), n50, s50, g[-1] if g.size() > 0 else 0])
 		quit()
 	t_prev = now

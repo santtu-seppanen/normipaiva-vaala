@@ -15,9 +15,10 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   Neittävälle, Paapelin piha, nimiruutu. Video alkaa, kun pelaaja ja mopomatka on luotu (latausruutu n. 1,5 s); Vaala
   rakennetaan videon aikana taustasäikeessä (`vaala.gd build_stepwise`), ja pääsäiettä jumittavat vaiheet (Vaalan liitos
   puuhun, mökki, sisätilat, tarinat, pyörä) ajetaan vasta, kun video on päättynyt nimiruutuun tai ohitettu, joten video ei
-  tökki. Latauspalkki näkyy vasta, jos video on loppunut tai ohitettu ennen latauksen valmistumista; videon viimeinen
-  ruutu odottaa, kunnes lataus on valmis. Ikkunan sulkeminen latauksen aikana odottaa kesken olevan taustavaiheen
-  (enintään noin 10 s kylmällä välimuistilla) eikä tallenna. Latauksen jälkeen interact, Esc, välilyönti, hiiri tai
+  tökki. Videon aikana latausta ei näytetä; jos video on loppunut tai ohitettu ennen latauksen valmistumista, videon
+  viimeinen ruutu jää näkyviin ja 0,6 s:n kuluttua oikeaan alakulmaan tulee hillitty "Ladataan..." ja ohut palkki
+  (latauksen loppuosa vie noin 3 s). Ikkunan sulkeminen latauksen aikana odottaa kesken olevan taustavaiheen
+  (enintään muutama sekunti) eikä tallenna. Latauksen jälkeen interact, Esc, välilyönti, hiiri tai
   kosketus ohittaa videon (ennen latausta ohitus hyppää nimiruutuun). Tallennuksen lataus ja päivän aloitus alusta
   näyttävät tavallisen latausruudun. Tarina: [tarinarunko.md](tarinarunko.md).
 - **Alku:** uusi peli alkaa Paapelin mökin kuistilta ("Sinut jätettiin Paapelin mökin pihaan vain kassi mukana.").
