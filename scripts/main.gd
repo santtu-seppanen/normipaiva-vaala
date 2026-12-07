@@ -1102,7 +1102,7 @@ func _loading_show() -> void:
 
 ## Alkuvideon aikana pääsäiettä jumittavat latausvaiheet odottavat, kunnes video on päättynyt tai ohitettu.
 func _odota_alkuvideota() -> void:
-	while is_instance_valid(_alkuvideo) and not _alkuvideo.vapaa() and not Taustarakennus.sulje_pyydetty:
+	while is_instance_valid(_alkuvideo) and not _alkuvideo.vapaa():
 		await get_tree().process_frame
 
 
