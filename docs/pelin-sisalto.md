@@ -7,7 +7,8 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 
 ## Pelin kulku
 
-- **Alkuvideo:** käynnistyksessä ja "Uusi peli" -valinnassa peli latautuu alkuvideon aikana (`scripts/alkuvideo.gd`):
+- **Alkuvideo:** vain päävalikon "Uusi peli" -valinnassa peli latautuu alkuvideon aikana (tavallinen käynnistys menee
+  latausruudusta suoraan päävalikkoon, eikä ensimmäisen käynnistyksen "Aloita peli" näytä videota) (`scripts/alkuvideo.gd`):
   videoksi tallennettu 3D-välianimaatio alkutilanteesta (`scripts/alkukohtaus.gd`, video
   `assets/video/alkuvideo.ogv`): Saloinen 1996, alkuperäisen Normipäivän koti, sankari tekee pelin
   nörtin huoneessa, vaimo tunnistaa itsensä pelistä, kassi lentää etuovelta pihalle, puhelinkoppi ja Santtu, taksi
