@@ -140,11 +140,40 @@ func _ready() -> void:
 
 
 ## Rakentaa tilan (mokki.gd ensure_built). Pysyvä tila: annettu tila, Kaisualle Kaisua.mokki_tila, muuten tyhjä.
+## Kesken build_vaiheittain-kutsun build() ajaa loput vaiheet heti (built on tosi vasta, kun kaikki on valmista:
+## tilan logiikka ja mökki.gd tarkistavat sen).
 func build() -> void:
 	if built:
 		return
-	built = true
 	var t0 := Time.get_ticks_msec()
+	if _vaiheet.is_empty():
+		_vaiheet = _rakennusvaiheet()
+	while not _vaiheet.is_empty():
+		(_vaiheet.pop_front() as Callable).call()
+	built = true
+	build_ms = Time.get_ticks_msec() - t0
+
+
+var _vaiheet: Array[Callable] = []  # build_vaiheittain: jäljellä olevat vaiheet
+
+
+## Sama vaiheittain (korutiini): ruutu jokaisen vaiheen välissä (mökki.gd finish_farm_vaiheittain, päävalikon takana).
+## Pelaaja voi jo pelata: built pysyy epätotena loppuun asti, joten keskeneräistä tilaa ei käytetä.
+func build_vaiheittain() -> void:
+	if built or not _vaiheet.is_empty():
+		return
+	var t0 := Time.get_ticks_msec()
+	_vaiheet = _rakennusvaiheet()
+	while not _vaiheet.is_empty():
+		(_vaiheet.pop_front() as Callable).call()  # päärakennus ~0,6 s (taustasäikeessä 8 s: piirtopalvelimen kutsut odottavat)
+		await get_tree().process_frame
+		if built:
+			return  # build() rakensi loput
+	built = true
+	build_ms = Time.get_ticks_msec() - t0
+
+
+func _rakennusvaiheet() -> Array[Callable]:
 	_lap_t = Time.get_ticks_usec()
 	if site == null:
 		site = Paikka.kaisua()
@@ -153,26 +182,37 @@ func build() -> void:
 	tila.defs = site.fields
 	tila.section = site.section
 	house_door = site.house_door
+	var v: Array[Callable] = []
 	for i in tila.defs.size():
-		var p := Pelto.new()
-		add_child(p)
-		if p.setup(tila, i, site):
-			pellot.append(p)
-		else:
-			p.queue_free()
-		_lap("pelto%d" % i)
-	_build_yard()
-	_lap("piha")
-	_build_machines()
-	_lap("koneet")
-	_build_bales()
-	_build_stones()
-	_lap("paalit_kivet")
-	_build_isanta()
-	_lap("isanta")
-	_build_naapuri()
-	_lap("naapuri")
-	build_ms = Time.get_ticks_msec() - t0
+		v.append(func() -> void:
+			var p := Pelto.new()
+			add_child(p)
+			if p.setup(tila, i, site):
+				pellot.append(p)
+			else:
+				p.queue_free()
+			_lap("pelto%d" % i))
+	v.append(_build_gravel)
+	v.append(_build_house)
+	v.append(func() -> void:
+		_build_yard_rest()
+		_lap("piha"))
+	v.append(_build_traktori)
+	v.append(_build_puimuri)
+	v.append(func() -> void:
+		_build_machines_rest()
+		_lap("koneet"))
+	v.append(func() -> void:
+		_build_bales()
+		_build_stones()
+		_lap("paalit_kivet"))
+	v.append(func() -> void:
+		_build_isanta()
+		_lap("isanta"))
+	v.append(func() -> void:
+		_build_naapuri()
+		_lap("naapuri"))
+	return v
 
 
 var build_laps := {}  # vaihe -> ms (testit tulostavat)
@@ -200,6 +240,10 @@ func _place(n: Node3D, pos: Vector3, yaw: float) -> void:
 func _build_yard() -> void:
 	_build_gravel()
 	_build_house()
+	_build_yard_rest()
+
+
+func _build_yard_rest() -> void:
 	_lato = Koneet.lato(self)
 	_place(_lato.root, site.lato[0], site.lato[1])
 	_konevaja = Koneet.konevaja(self)
@@ -325,12 +369,24 @@ func _build_gravel() -> void:
 
 ## Traktori, puimuri ja työkoneet tallennetuille paikoille (tai kotipaikoille), kytketty kone traktorin perään.
 func _build_machines() -> void:
+	_build_traktori()
+	_build_puimuri()
+	_build_machines_rest()
+
+
+func _build_traktori() -> void:
 	traktori = Ajoneuvo.new()
 	traktori.kind = "traktori"
 	add_child(traktori)
+
+
+func _build_puimuri() -> void:
 	puimuri = Ajoneuvo.new()
 	puimuri.kind = "puimuri"
 	add_child(puimuri)
+
+
+func _build_machines_rest() -> void:
 	for v in [traktori, puimuri]:
 		var veh: Node3D = v
 		veh.work_fn = _apply_work

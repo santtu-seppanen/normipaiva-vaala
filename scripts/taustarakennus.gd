@@ -51,19 +51,46 @@ static func aja(solmu: Node, vaiheet: Array, step_cb := Callable()) -> bool:
 		if sulje_pyydetty:
 			kesken = true
 			break
-		var tid := WorkerThreadPool.add_task(vaiheet[i][1] as Callable, true, "Taustarakennus " + str(vaiheet[i][0]))
-		tehtavia += 1
-		while not WorkerThreadPool.is_task_completed(tid):
-			_pumppaa(tid)
-			await tree.process_frame
-		WorkerThreadPool.wait_for_task_completion(tid)
-		tehtavia -= 1
+		await _tehtava(tree, vaiheet[i][1], str(vaiheet[i][0]))
 	kaynnissa -= 1
 	if kaynnissa == 0:
 		tree.auto_accept_quit = _auto_quit
 	if kesken or sulje_pyydetty:
 		if kaynnissa == 0:
 			tree.quit()  # suljettiin rakennuksen aikana: kesken ollut vaihe on valmis, nyt saa sulkeutua
+		return false
+	return true
+
+
+## Yksi tehtävä taustasäikeessä (korutiini): pääsäie piirtää ruutuja ja purkaa piirtopalvelimen jonoa odottaessaan.
+static func _tehtava(tree: SceneTree, cb: Callable, nimi: String) -> void:
+	var tid := WorkerThreadPool.add_task(cb, true, "Taustarakennus " + nimi)
+	tehtavia += 1
+	while not WorkerThreadPool.is_task_completed(tid):
+		_pumppaa(tid)
+		await tree.process_frame
+	WorkerThreadPool.wait_for_task_completion(tid)
+	tehtavia -= 1
+
+
+## Puusta irrallisen solmun rakennus taustasäikeessä (korutiini), esim. mökin metsä ennen add_child-kutsua. Solmu ei
+## saa olla puussa. Sulkeminen kuten aja: peli sulkeutuu tehtävän jälkeen (palauttaa false).
+static func saie(tree: SceneTree, cb: Callable, nimi := "") -> bool:
+	if sulje_pyydetty or not kaytossa():
+		if not sulje_pyydetty:
+			cb.call()
+		return not sulje_pyydetty
+	if kaynnissa == 0:
+		_auto_quit = tree.auto_accept_quit
+	kaynnissa += 1
+	tree.auto_accept_quit = false
+	await _tehtava(tree, cb, nimi)
+	kaynnissa -= 1
+	if kaynnissa == 0:
+		tree.auto_accept_quit = _auto_quit
+	if sulje_pyydetty:
+		if kaynnissa == 0:
+			tree.quit()
 		return false
 	return true
 
@@ -78,6 +105,27 @@ static func liita(solmu: Node, paasaikeessa: Array = []) -> void:
 	irti.erase(solmu)
 	for c: Callable in paasaikeessa:
 		c.call()
+
+
+## Kuten liita, mutta lapset palautetaan erissä (enintään ERA_MS ruutua kohden): tuhansien solmujen puuhun liittäminen
+## (_ready ja enter_tree) ei jähmetä ruutua kerralla. Solmu ei prosessoi ennen kuin kaikki lapset ovat paikallaan.
+const ERA_MS := 12
+
+
+static func liita_vaiheittain(solmu: Node, tree: SceneTree) -> void:
+	var lapset := solmu.get_children()
+	for c in lapset:
+		solmu.remove_child(c)
+	var pm := solmu.process_mode
+	solmu.process_mode = Node.PROCESS_MODE_DISABLED
+	liita(solmu)
+	var t := Time.get_ticks_msec()
+	for c in lapset:
+		solmu.add_child(c)
+		if Time.get_ticks_msec() - t >= ERA_MS:
+			await tree.process_frame
+			t = Time.get_ticks_msec()
+	solmu.process_mode = pm
 
 
 static func _pumppaa(tid: int) -> void:

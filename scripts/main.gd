@@ -865,9 +865,12 @@ func _ready() -> void:
 	# Alkuvideo "Uusi peli" -valinnasta ja ensimmäisellä käynnistyksellä (ei tallennusta); muuten latausruudusta suoraan
 	# päävalikkoon. Päivän uusinta ja tallennuksen lataus (skip_menu) eivät näytä videota.
 	_spawn_player()
+	if loading:  # ruutu raskaiden pääsäikeen vaiheiden väliin (ennakkovalikko pysyy vasteisena)
+		await get_tree().process_frame
 	_spawn_interior()
 	_ajastus("pelaaja")
 	if loading:  # Vaala (ja mökin maasto) vaiheittain, jotta latauspalkki liikkuu
+		await get_tree().process_frame
 		_make_mopo_trip()
 		_ajastus("mopomatka luotu")
 		# Video alkaa vasta nyt: pelaaja ja mopomatka jumittavat pääsäiettä 1,5 s. Vaala rakennetaan taustasäikeessä
@@ -882,7 +885,11 @@ func _ready() -> void:
 		# Ennakkovalikon takana samoin taustasäikeessä, jotta valikko vastaa.
 		await mopo_trip.neittava.build_stepwise(_loading_step, 0.1, 0.85, video or ennakko, _odota_alkuvideota)  # Vaala rakennetaan vasta rajan välianimaation aikana (V-08)
 		await _loading_step.call("Mopo ja liikenne", 0.86)
-		_ensure_mopo_trip()
+		_make_mopo_trip()
+		await mopo_trip.ensure_built_vaiheittain()  # mopo ja autot eri ruuduissa (_ensure_mopo_trip vaiheittain)
+		await get_tree().process_frame
+		_klaffi_sync()
+		_kolmio_vaala_setup()
 		await _loading_step.call("Mökki", 0.9)
 	Kaisua.mokki_tila = kaisua_tila
 	mokki = Mokki.new()
@@ -993,7 +1000,10 @@ func _ready() -> void:
 	korkit = Korkit.new()
 	endings = Endings.new()
 	quests = Quests.new()
-	_rikos_init()
+	if loading:
+		await _rikos_init_vaiheittain()
+	else:
+		_rikos_init()
 	_load_game()
 	_stat_bars.stats = tilat
 	_apply_day_base(false)  # lataus: huomisen juoru odottaa aamua
@@ -1012,6 +1022,14 @@ func _ready() -> void:
 			debug_shot = true  # ei päävalikkoa (pikakäynnistys kädenvääntöön ohittaa myös valikon)
 	if not ennakko:  # ennakkovalikossa tunnari soi jo
 		Sfx.music_stop(0.8)  # esim. "Uusi peli" latasi kentän valikosta: musiikki pois, ellei valikko aukea
+	if loading and not debug_shot:  # mökin piha vaiheittain ennen _resume_at_mokki-kutsua (metsä taustasäikeessä)
+		var defer_farm := true
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--shot=") or arg.begins_with("--scene="):
+				defer_farm = false
+		await mokki.ensure_built_vaiheittain(defer_farm)
+		if Taustarakennus.sulje_pyydetty:
+			return
 	# Ennen valikkoa: pelaajan kamera aktivoituu tässä, ja valikon kiertävän kameran pitää jäädä voimaan.
 	var bike_note := "" if debug_shot else _apply_saved_bike()  # testikuvat alkavat aina pyörän selästä kotoa
 	_ajastus("pyörä")
@@ -1050,7 +1068,7 @@ func _ready() -> void:
 	if _farm_deferred:  # valikko on jo ruudulla: Kaisuan tila (1,2 s) rakentuu sen takana, ei latausruudun aikana
 		await get_tree().process_frame
 		await get_tree().process_frame
-		mokki.finish_farm()
+		await mokki.finish_farm_vaiheittain()  # ruutu jokaisen vaiheen välissä: valikko pysyy vasteisena
 		_farm_deferred = false
 		_ajastus("Kaisuan tila")
 
@@ -13504,6 +13522,16 @@ const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti",
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
+
+
+## Sama vaiheittain (korutiini, käynnistyksen lataus): ruutu jokaisen osan välissä (osien skriptien lataus ~60 ms kukin).
+func _rikos_init_vaiheittain() -> void:
+	rikos.clear()
+	for n in RIKOS_OSAT:
+		var path := "res://scripts/rikos/%s.gd" % n
+		if ResourceLoader.exists(path):
+			_rikos_add(load(path).new(), n)
+			await get_tree().process_frame
 
 
 func _rikos_init() -> void:
