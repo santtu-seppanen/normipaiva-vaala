@@ -576,6 +576,12 @@ Kaisuaa n. 0,7 s (`_build_forest` 0,6 s), jalan kulkija 0,8 s.
 vaiheittain (`vaala.gd build_stepwise`) rajan, junan tai bussin välianimaation aikana taustasäikeessä (`main.gd _vaala_rakenna_taustalla`, `mopo_trip.gd
 vaala_rakenna`, `scripts/taustarakennus.gd`); animaatio odottaa taustaosan valmistumista (`cutscene.gd mopo_ride/train_ride/bus_ride`, parametri `ready`,
 teksti "Ladataan…"), ja liitos puuhun ja yhdistäminen (~1 s) tehdään done-kutsussa mustassa ruudussa (`mopo_trip.vaala_viimeistele`).
+**Ennakkovalikko:** tavallisessa käynnistyksessä (tallennus on, ei alkuvideota) päävalikko aukeaa heti ja maailma rakentuu sen takana
+(`main.gd _ready ennakko`, `menu.gd lataa`): tausta on peittävä, Neittävän kartta rakentuu taustasäikeessä, ja kun lataus on valmis, tausta vaihtuu
+kiertävään maisemaan (`menu.maailma_tausta`, `maailma_valmis`). Latausta vaativat valinnat (Jatka peliä, Uusi peli, tallennuksen lataus) odottavat
+ruudulla "Ladataan…" (`menu.kun_valmis`); Lopeta sulkee pelin kesken olevan taustavaiheen jälkeen eikä tallenna (`main.lopeta_peli`).
+Valikko näkyy 0,2–1,6 s käynnistyksestä (ennen 8,2 s), lataus valmis 8,9–11,4 s. `--ei-ennakkovalikkoa` palauttaa latausruudun.
+Mittari `tools/testit/ennakkovalikko.gd` (`JATKA=1`, `UUSI=1`, `LOPETA=1`, `KUVA=<alku>`).
 **Taustarakennus** (`scripts/taustarakennus.gd`): `aja` irrottaa kartan puusta ja ajaa vaiheet WorkerThreadPoolissa (vaiheet eivät saa käyttää
 puuta: ei `to_global`, `global_transform`, kameraa), `liita` palauttaa sen ja ajaa puuta tarvitsevat vaiheet (Kajaanin liikenne, Vaalan yhdistäminen).
 Staattiset sanakirjavälimuistit (materiaalit, primitiivit, hahmojen meshit, vaatteiden sovitus, hatut, ajoneuvot), joita molemmat säikeet käyttävät, luetaan ja kirjoitetaan `scripts/lukko.gd`:n kautta (`Lukko.on/hae/aseta`, heikot viittaukset `hae_heikko/aseta_heikko`); lukko on vain sanakirjan käsittelyn ajan, ei arvon laskennan (laskenta voi odottaa pääsäiettä). Uusi jaettu välimuisti tehdään samoin.

@@ -32,6 +32,8 @@ static func kaytossa() -> bool:
 ## (await) ennen jokaista vaihetta (latauspalkki). Solmu jää irti: kutsu liita, kun ruudun saa jumittaa. Palauttaa
 ## false, jos peli suljettiin kesken.
 static func aja(solmu: Node, vaiheet: Array, step_cb := Callable()) -> bool:
+	if sulje_pyydetty:
+		return false  # peli on sulkeutumassa: ei aloiteta
 	var par := solmu.get_parent()
 	var tree := solmu.get_tree()
 	solmu.set_meta("tausta_par", par)

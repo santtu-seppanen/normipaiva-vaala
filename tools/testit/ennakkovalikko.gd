@@ -1,0 +1,80 @@
+extends SceneTree
+## Ennakkovalikko (docs/kehitys.md): päävalikko aukeaa heti ja maailma rakentuu sen takana. Mittaa ajan valikon
+## näkymiseen ja latauksen valmistumiseen sekä ruutujen välit latauksen aikana (valikon vaste). Ympäristö:
+## KUVA=<polun alku> (kuvat _alku, _odotus, _valmis), JATKA=1 painaa "Jatka peliä" sekunnin kuluttua (odottaa latausta).
+## LOPETA=1 ja UUSI=1: ne valinnat kesken latauksen (UUSI poistaa testikodin tallennuksen).
+## HOME=$TMPDIR/normipaiva_ajot/home KUVA=/tmp/e godot --path . --script tools/testit/ennakkovalikko.gd
+var main: Node
+var t0 := 0
+var t_prev := 0
+var t_valikko := -1
+var t_valmis := -1
+var gaps: Array[int] = []
+var kuvat := {}
+var painettu := false
+func _initialize() -> void:
+	print("ENNAKKO tallennus on: %s" % FileAccess.file_exists("user://normipaiva.cfg"))
+	main = (load("res://main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	current_scene = main
+	t0 = Time.get_ticks_msec()
+	t_prev = t0
+func _kuva(nimi: String) -> void:
+	if kuvat.has(nimi) or OS.get_environment("KUVA") == "":
+		return
+	kuvat[nimi] = true
+	root.get_viewport().get_texture().get_image().save_png(OS.get_environment("KUVA") + "_" + nimi + ".png")
+func _process(_d: float) -> bool:
+	var now := Time.get_ticks_msec()
+	if not is_instance_valid(main):  # UUSI: kohtaus ladattiin uudelleen
+		if current_scene != null and current_scene.get("_alkuvideo") != null:
+			print("ENNAKKO uusi peli: kohtaus ladattu uudelleen %d ms, alkuvideo %s" % [now - t0, is_instance_valid(current_scene._alkuvideo)])
+			current_scene.lopeta_peli()  # ei quit(): taustarakennus on kesken (sulkeutuu vaiheen jälkeen)
+			main = current_scene
+			t_valmis = 1 << 60
+		return false
+	var menu: Node = main.get("menu")
+	if menu == null:
+		t_prev = now
+		return false
+	if t_valikko < 0 and menu.visible:
+		t_valikko = now
+		print("ENNAKKO valikko näkyvissä %d ms käynnistyksestä, lataa %s" % [now - t0, menu.lataa])
+	elif t_valikko >= 0 and t_valmis < 0:
+		gaps.append(now - t_prev)
+		if now - t_prev > 250:
+			print("ENNAKKO jumi %d ms (%.1f s)" % [now - t_prev, (now - t0) / 1000.0])
+	if t_valikko >= 0 and now - t_valikko > 600:
+		_kuva("alku")
+	if OS.get_environment("JATKA") != "" and not painettu and t_valikko >= 0 and now - t_valikko > 1000:
+		painettu = true
+		print("ENNAKKO painetaan Jatka, lataa %s" % menu.lataa)
+		(menu._num_cbs[0] as Callable).call()
+	# LOPETA=1: "Lopeta" kesken taustarakennuksen (peli sulkeutuu vaiheen jälkeen). UUSI=1: "Uusi peli" ja vahvistus
+	# kesken latauksen (kohtaus ladataan uudelleen vasta, kun lataus on valmis, ja alkuvideo alkaa).
+	if not painettu and t_valikko >= 0 and now - t_valikko > 2500 and t_valmis < 0:
+		if OS.get_environment("LOPETA") != "":
+			painettu = true
+			print("ENNAKKO painetaan Lopeta %d ms, taustarakennuksia %d" % [now - t0, load("res://scripts/taustarakennus.gd").kaynnissa])
+			(menu._num_cbs[menu._num_cbs.size() - 1] as Callable).call()
+		elif OS.get_environment("UUSI") != "":
+			painettu = true
+			menu._confirm_new()
+			(menu._num_cbs[0] as Callable).call()
+			print("ENNAKKO painettu Uusi peli ja vahvistus %d ms, odottaa %s" % [now - t0, menu._odottava.is_valid()])
+	if painettu and t_valmis < 0 and now - t_valikko > 1600:
+		_kuva("odotus")
+	if t_valmis < 0 and main.ladattu:
+		t_valmis = now
+		var g := gaps.duplicate()
+		g.sort()
+		var n100 := g.filter(func(x: int) -> bool: return x > 100).size()
+		print("ENNAKKO lataus valmis %d ms käynnistyksestä, ruutuja %d, >100 ms %d, pisin %d ms, valikko auki %s, tauolla %s, tila %s" % [
+			now - t0, g.size(), n100, g[-1] if not g.is_empty() else 0, menu.visible, paused, main.state])
+	if t_valmis >= 0 and now - t_valmis > 1500:
+		_kuva("valmis")
+		print("ENNAKKO loppu: valikko auki %s, tauolla %s, HUD %s" % [menu.visible, paused, main._hud.visible])
+		quit()
+		return true
+	t_prev = now
+	return false

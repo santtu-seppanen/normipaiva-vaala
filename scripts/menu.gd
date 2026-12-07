@@ -16,6 +16,10 @@ var _cam_t := 0.0
 var _capture := {}  # näppäinasetus odottaa painallusta: {row, slot}
 var _key_buttons := []  # [row, slot, Button]
 var _key_note: Label
+## Ennakkovalikko (main.gd _ready): valikko on auki, mutta maailma rakentuu vielä sen takana. Tausta on peittävä,
+## peliä ei pysäytetä (lataus jatkuu), ja latausta vaativat valinnat odottavat (kun_valmis).
+var lataa := false
+var _odottava := Callable()  # valinta, joka toteutetaan, kun maailma on valmis
 var _num_cbs: Array[Callable] = []  # painikkeet järjestyksessä: numeronäppäin 1-9 painaa vastaavaa (numeroita ei näytetä)
 
 
@@ -76,7 +80,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if _menu_cam != null and _menu_cam.current:
+	if _menu_cam != null and _menu_cam.current and game.mokki != null:
 		_cam_t += delta
 		var c: Vector3 = game.mokki.global_position + Vector3(0, 0, 0)
 		var a := _cam_t * 0.08
@@ -89,6 +93,25 @@ func _process(delta: float) -> void:
 func open_main() -> void:
 	_mode = "main"
 	_show()
+	if not lataa:
+		_tausta()
+	Sfx.music_play(1.0)  # tunnari soi päävalikossa
+	var has_save := FileAccess.file_exists(SAVE_PATH)
+	_title("NORMIPÄIVÄ", "V A A L A S S A")
+	_button("Jatka peliä" if has_save else "Aloita peli", func() -> void: kun_valmis(close))
+	if has_save:
+		_button("Uusi peli", _confirm_new)
+	if _any_slot():
+		_button("Lataa peli", func() -> void: _slots("load", "sub_main"))
+	_button("Asetukset", func() -> void: _settings("sub_main"))
+	_button("Tekijät", func() -> void: _credits("sub_main"))
+	_button("Lopeta", game.lopeta_peli)
+	if lataa:
+		_box.add_child(_label("Maailma latautuu taustalla…", 16, Color(0.75, 0.75, 0.75)))
+
+
+## Kiertävä kamera mökin yllä, HUD piiloon ja peli tauolle (maailma on olemassa).
+func _tausta() -> void:
 	if _menu_cam == null:
 		_menu_cam = Camera3D.new()
 		_menu_cam.fov = 55.0
@@ -96,19 +119,38 @@ func open_main() -> void:
 		game.add_child(_menu_cam)
 	_menu_cam.current = true
 	game._hud.visible = false
-	Sfx.music_play(1.0)  # tunnari soi päävalikossa
-	var has_save := FileAccess.file_exists(SAVE_PATH)
-	_title("NORMIPÄIVÄ", "V A A L A S S A")
-	_button("Jatka peliä" if has_save else "Aloita peli", close)
-	if has_save:
-		_button("Uusi peli", _confirm_new)
-	if _any_slot():
-		_button("Lataa peli", func() -> void: _slots("load", "sub_main"))
-	_button("Asetukset", func() -> void: _settings("sub_main"))
-	_button("Tekijät", func() -> void: _credits("sub_main"))
-	_button("Lopeta", func() -> void:
-		game._save_game()
-		get_tree().quit())
+	get_tree().paused = true
+
+
+## Toteuttaa valinnan heti tai, jos maailma vielä latautuu, kun se on valmis (ruudulla "Ladataan…").
+func kun_valmis(cb: Callable) -> void:
+	if not lataa:
+		cb.call()
+		return
+	_odottava = cb
+	_mode = "sub_main"
+	_clear()
+	_title("NORMIPÄIVÄ", "Ladataan…")
+
+
+## Ennakkovalikko: maailma on rakennettu. Kamera kiertämään ja peli tauolle; valikko pysyy peittävänä loppuun asti.
+func maailma_tausta() -> void:
+	if visible:
+		_tausta()
+
+
+## Ennakkovalikko: lataus on kokonaan valmis. Odottanut valinta toteutuu; muuten päävalikon tausta vaihtuu maisemaan.
+func maailma_valmis() -> void:
+	lataa = false
+	layer = 40
+	if _odottava.is_valid():
+		var cb := _odottava
+		_odottava = Callable()
+		cb.call_deferred()  # vasta main.gd _ready:n jälkeen: valinta voi ladata kohtauksen uudelleen
+	elif _mode == "main":
+		open_main()
+	else:
+		(_root.get_child(0) as ColorRect).color.a = 0.35  # alavalikko (asetukset, tekijät) jää auki, tausta näkyviin
 
 
 func open_pause(saved := false) -> void:
@@ -130,9 +172,7 @@ func open_pause(saved := false) -> void:
 	_button("Päävalikkoon", func() -> void:
 		get_tree().paused = false
 		get_tree().reload_current_scene())
-	_button("Lopeta peli", func() -> void:
-		game._save_game()
-		get_tree().quit())
+	_button("Lopeta peli", game.lopeta_peli)
 
 
 func close() -> void:
@@ -156,12 +196,12 @@ func _confirm_new() -> void:
 	_mode = "sub_main"
 	_clear()
 	_title("UUSI PELI?", "Jemma, rahat, päivät ja laavun valtaus nollataan.")
-	_button("Kyllä, aloita alusta", func() -> void:
+	_button("Kyllä, aloita alusta", func() -> void: kun_valmis(func() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 		get_tree().paused = false
 		game.get_script().skip_menu = true
 		game.get_script().new_game_intro = true  # alkuvideo latauksen aikana
-		get_tree().reload_current_scene())
+		get_tree().reload_current_scene()))
 	_button("Takaisin", open_main)
 
 
@@ -240,9 +280,10 @@ func _load_slot(i: int) -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	f.store_buffer(bytes)
 	f.close()
-	get_tree().paused = false
-	game.get_script().skip_menu = true
-	get_tree().reload_current_scene()
+	kun_valmis(func() -> void:
+		get_tree().paused = false
+		game.get_script().skip_menu = true
+		get_tree().reload_current_scene())
 
 
 func _credits(from: String) -> void:
@@ -394,7 +435,8 @@ func _refresh_keys() -> void:
 
 func _show() -> void:
 	visible = true
-	get_tree().paused = true
+	layer = 99 if lataa else 40  # ennakkovalikko peittää myös rakentuvan HUDin
+	get_tree().paused = not lataa  # ennakkovalikon takana lataus jatkuu
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_clear()
 
@@ -407,6 +449,8 @@ func _clear() -> void:
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0, 0, 0, 0.35 if _mode.begins_with("main") or _mode == "sub_main" else 0.55)
+	if lataa:
+		dim.color = Color(0.05, 0.06, 0.08)  # maailma rakentuu takana: peittävä tausta kuten latausruudussa
 	_root.add_child(dim)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
