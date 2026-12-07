@@ -105,6 +105,7 @@ const DroneGame := preload("res://scripts/drone_game.gd")
 ## Mopomatka Paapelista Vaalan Hotelli-Ravintola Siitariin (mopo_trip.gd, vaala.gd): erillinen tasku.
 const MopoTrip := preload("res://scripts/mopo_trip.gd")
 const Vaala := preload("res://scripts/vaala.gd")
+const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const TrafficCar := preload("res://scripts/traffic_car.gd")
 const Atm := preload("res://scripts/atm.gd")
 const VAALA_POS := Vector3(13000, 0, 6000)
@@ -864,7 +865,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 		# Taustasäikeessä vain videon aikana: siellä vaiheet ovat hitaampia (kylmällä välimuistilla maasto 10 s vs 1,8 s),
 		# joten pelkkä latausruutu rakentaa pääsäikeessä.
-		await mopo_trip.neittava.build_stepwise(_loading_step, 0.1, 0.85, _odota_alkuvideota if video else Callable())  # Vaala rakennetaan vasta rajan välianimaation aikana (V-08)
+		await mopo_trip.neittava.build_stepwise(_loading_step, 0.1, 0.85, video, _odota_alkuvideota)  # Vaala rakennetaan vasta rajan välianimaation aikana (V-08)
 		await _loading_step.call("Mopo ja liikenne", 0.86)
 		_ensure_mopo_trip()
 		await _loading_step.call("Mökki", 0.9)
@@ -884,6 +885,8 @@ func _ready() -> void:
 	kauppa_auto = KauppaAuto.new()
 	mokki.add_child(kauppa_auto)
 	_ajastus("mökki")
+	if loading:  # ruutu vaiheiden väliin: latausmerkki ja palkki päivittyvät (alkuvideon jälkeen nimiruudulla)
+		await _loading_step.call("Sisätilat", 0.92)
 	kauppa_auto.arrived.connect(_on_kauppa_auto_arrived)
 	for fp in Mokki.forage_positions():
 		var lp: Vector2 = fp[0]
@@ -924,6 +927,8 @@ func _ready() -> void:
 	_ensure_taneli()
 	fight = Fight.new()
 	_ajastus("sisätilat")
+	if loading:  # ruutu vaiheiden väliin: latausmerkki ja palkki päivittyvät (alkuvideon jälkeen nimiruudulla)
+		await _loading_step.call("Kartta ja reppu", 0.94)
 	fight.position = Vector3(-3000, 0, 0)
 	add_child(fight)
 	fight.finished.connect(_on_fight_finished)
@@ -954,6 +959,8 @@ func _ready() -> void:
 	_build_hud()
 	cutscene = Cutscene.new()
 	_ajastus("kartta, reppu ja ääni")
+	if loading:  # ruutu vaiheiden väliin: latausmerkki ja palkki päivittyvät (alkuvideon jälkeen nimiruudulla)
+		await _loading_step.call("Tarinat", 0.96)
 	cutscene.env = _env
 	cutscene.sun = _sun
 	add_child(cutscene)
@@ -979,6 +986,8 @@ func _ready() -> void:
 	_apply_settings()
 	menu = Menu.new()
 	_ajastus("tarinat ja tilat")
+	if loading:  # ruutu vaiheiden väliin: latausmerkki ja palkki päivittyvät (alkuvideon jälkeen nimiruudulla)
+		await _loading_step.call("Pyörä", 0.98)
 	menu.game = self
 	add_child(menu)
 	var debug_shot := false
@@ -1093,7 +1102,7 @@ func _loading_show() -> void:
 
 ## Alkuvideon aikana pääsäiettä jumittavat latausvaiheet odottavat, kunnes video on päättynyt tai ohitettu.
 func _odota_alkuvideota() -> void:
-	while is_instance_valid(_alkuvideo) and not _alkuvideo.vapaa() and not Vaala.sulje_pyydetty:
+	while is_instance_valid(_alkuvideo) and not _alkuvideo.vapaa() and not Taustarakennus.sulje_pyydetty:
 		await get_tree().process_frame
 
 
@@ -3845,18 +3854,17 @@ func _juna_kajaaniin() -> void:
 	var first: bool = kajaani == null or not kajaani.built
 	_ensure_kajaani()
 	if first:
-		_loading_show()
-		await _loading_step.call("Kajaani 1990-luvulla", 0.3)
-		kajaani.ensure_built()
-		_loading_hide()
+		kajaani.rakenna_taustalla()  # matkan aikana taustasäikeessä; välianimaatio odottaa lopussa valmistumista
 	Sfx.play("door_close", -3.0)
 	tilat.first("juna", 0.3)
 	cutscene.train_ride("kajaani", func() -> void:
 		_advance_clock(JUNA_MIN)
-		_enter_kajaani())
+		_enter_kajaani(),
+		func() -> bool: return kajaani.valmis or kajaani.tausta_valmis)
 
 
 func _enter_kajaani() -> void:
+	kajaani.ensure_built()  # taustarakennuksen liitos (jumittaa ~2 s) tässä mustassa ruudussa
 	state = "in_kajaani"
 	_hud.visible = true
 	kajaani.visible = true
@@ -3891,7 +3899,7 @@ func _juna_vaalaan() -> void:
 		mopo_trip.mopo.speed = 0.0
 		_show_message("Vaalan asema, kello %s. Mopo odottaa aseman edessä." % _hhmm(clock_min), 4.0)
 		_save_game(),
-		_vaala_valmis)
+		_vaala_saa_paattya)  # liitos mopo_trip.vaala-kyselyssä (vaala_solmu) mustassa ruudussa
 
 
 func _on_kajaani_acted(kind: String) -> void:
@@ -5402,7 +5410,7 @@ func _bussi_vaalaan() -> void:
 		_act_end()  # Vaalan tila jatkuu jalan pysäkiltä; mopo on siellä, mihin se jäi
 		_show_message("Vaalan matkakeskus, kello %s. Bussi jatkaa Ouluun." % _hhmm(clock_min), 4.0)
 		_save_game(),
-		_vaala_valmis)
+		_vaala_saa_paattya)  # liitos mopo_trip.vaala-kyselyssä (vaala_solmu) mustassa ruudussa
 
 
 ## Vaalan matkakeskuksen pysäkiltä bussiin: välianimaatio ja perillä Kajaanin linja-autoaseman laiturilla 1.
@@ -5412,13 +5420,11 @@ func _bussi_kajaaniin() -> void:
 	var first: bool = kajaani == null or not kajaani.built
 	_ensure_kajaani()
 	if first:
-		_loading_show()
-		await _loading_step.call("Kajaani 1990-luvulla", 0.3)
-		kajaani.ensure_built()
-		_loading_hide()
+		kajaani.rakenna_taustalla()  # matkan aikana taustasäikeessä; välianimaatio odottaa lopussa valmistumista
 	Sfx.play("door_close", -3.0)
 	tilat.first("bussi", 0.3)
 	cutscene.bus_ride("kajaani", func() -> void:
+		kajaani.ensure_built()  # taustarakennuksen liitos (jumittaa ~2 s) tässä mustassa ruudussa
 		_advance_clock(BUSSI_MIN)
 		state = "in_kajaani"
 		_hud.visible = true
@@ -5431,7 +5437,8 @@ func _bussi_kajaaniin() -> void:
 		kajaani.block_interact()
 		tilat.first("kajaani", 0.5)
 		_show_message("Kajaanin linja-autoasema, kello %s. Rautatieasema on pohjoisempana, keskusta Kauppakadulla." % _hhmm(clock_min), 5.0)
-		_save_game())
+		_save_game(),
+		func() -> bool: return kajaani.valmis or kajaani.tausta_valmis)
 
 
 ## Mantan Grillin luukku (Kajaanin linja-autoasema) ja hallin kioski: syödään saman tien.
@@ -5540,7 +5547,7 @@ var _manta_board_text := ""
 
 ## Kajaanin kehyksessä joka ruutu (in_kajaani): iltaporukka näkyviin klo 18–23 puhuttavana pisteenä ja taulun teksti.
 func _manta_tick() -> void:
-	if kajaani == null or not kajaani.built or kajaani.manta_porukka == null:
+	if kajaani == null or not kajaani.valmis or kajaani.manta_porukka == null:
 		return
 	var ilta := _between(clock_min, MANTA_ILTA)
 	kajaani.manta_porukka.visible = ilta
@@ -10116,11 +10123,18 @@ var _mummot_hooked: Node3D
 
 ## Vaala rakentuu vaiheittain taustalla välianimaation aikana (V-08); ei tee mitään, jos se on jo valmis tai rakentumassa.
 func _vaala_rakenna_taustalla() -> void:
-	# Alku viivästetään: rakennus pysäyttää ruudut, ja kuskin asento (IK) ehtii päivittyä vasta, kun kohtaus on näkynyt
-	# hetken (muuten kuski on T-asennossa animaation alussa).
-	await get_tree().create_timer(1.2).timeout
+	# Alku viivästetään: Vaalan irrotus ja ensimmäiset vaiheet voivat pysäyttää ruudun hetkeksi, ja kuskin asento (IK)
+	# ehtii päivittyä vasta, kun kohtaus on näkynyt hetken (muuten kuski on T-asennossa animaation alussa).
+	await get_tree().create_timer(0.6).timeout
 	if mopo_trip != null and not _vaala_valmis():
-		mopo_trip.vaala_rakenna(func(_teksti: String, _osuus: float) -> void: await get_tree().process_frame)
+		# Taustasäikeessä (taustarakennus.gd): välianimaatio ei tökki; animaatio odottaa lopussa valmistumista ("Ladataan…").
+		mopo_trip.vaala_rakenna(func(_teksti: String, _osuus: float) -> void: await get_tree().process_frame, true)
+
+
+## Vaalaan menevä välianimaatio saa päättyä: Vaalan taustarakennuksen säieosa on valmis (liitos tehdään done-kutsussa
+## mustassa ruudussa, mopo_trip.vaala_viimeistele tai vaala-kysely).
+func _vaala_saa_paattya() -> bool:
+	return mopo_trip != null and mopo_trip.vaala_tausta_valmis()
 
 
 ## Vaalan kartta on rakennettu (kartta rakennetaan vasta rajan välianimaatiossa; tämä ei käynnistä rakennusta).
@@ -10982,6 +10996,8 @@ func _on_mopo_raja(suunta: String) -> void:
 	if suunta == "vaala":
 		_vaala_rakenna_taustalla()  # V-08: Vaala rakentuu välianimaation aikana, animaatio odottaa valmistumista
 	cutscene.mopo_ride(suunta, Mokki.SANTTU_LOOK if _santtu_riding else {}, func() -> void:
+		if suunta == "vaala":
+			mopo_trip.vaala_viimeistele()  # taustarakennuksen liitos (jumittaa ~1 s) tässä mustassa ruudussa
 		_advance_clock(HOP_MOPO)
 		var at: Array = mopo_trip.saapuminen(suunta)
 		mopo_trip.siirra(suunta, at[0], at[1])
@@ -10991,7 +11007,7 @@ func _on_mopo_raja(suunta: String) -> void:
 		_compass.visible = true
 		mp.activate_camera()
 		_save_game(),
-		func() -> bool: return suunta != "vaala" or _vaala_valmis())
+		func() -> bool: return suunta != "vaala" or _vaala_saa_paattya())
 
 
 ## Kartta vaihtui (raja tai hyppy): mökki näkyy ja prosessoi vain Neittävän kartassa.
@@ -14308,10 +14324,10 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if menu != null:  # ei kesken latauksen (alkuvideo): tallennus on luettu vasta ennen valikkoa
 			_save_game()  # tilanne talteen, vaikka ikkuna suljettaisiin kesken päivän
-		else:
-			Vaala.sulje_pyydetty = true  # Vaalan taustarakennus sulkee pelin, kun kesken oleva vaihe on valmis
+		if Taustarakennus.kaynnissa > 0:
+			Taustarakennus.sulje_pyydetty = true  # taustarakennus sulkee pelin, kun kesken oleva vaihe on valmis
 	elif what == NOTIFICATION_EXIT_TREE:
-		Vaala.lopeta_tausta()  # irrallinen Vaala vapaaksi (suljettu kesken latauksen)
+		Taustarakennus.lopeta()  # irralliset maailmat vapaaksi (suljettu kesken rakennuksen)
 
 
 func _at_mokki_pos(p: Vector3) -> bool:

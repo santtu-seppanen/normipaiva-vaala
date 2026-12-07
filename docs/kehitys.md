@@ -379,7 +379,8 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
 ## Karttadata ja maasto
 
 - Kajaani (`scripts/kajaani.gd`, `assets/kajaani/`, leivonta `tools/kartta/kajaani.py`): oma 1:1-kartta kaukana muista
-  (`main.gd KAJAANI_POS`), rakennetaan ensimmäisellä junamatkalla (latausruutu; maasto ja kadut levyvälimuistiin
+  (`main.gd KAJAANI_POS`), rakennetaan ensimmäisellä juna- tai bussimatkalla välianimaation aikana taustasäikeessä (`kajaani.gd rakenna_taustalla`,
+  liitos ja liikenne `viimeistele` mustassa ruudussa; maasto ja kadut levyvälimuistiin
   `kajaani_maasto`, `kajaani_kadut`). Tila `in_kajaani`, kävelijä `on_foot.gd` (world = kajaani). Juna: `main.gd _juna_*`,
   välianimaatio `cutscene.gd train_ride`, veturi `train.gd build_diesel` (`loco = "diesel"`, myös Vaalassa: 90-luvulla
   rata oli sähköistämätön). Testit `--scene=kajaani_juna` ja `tools/testit/kajaani_kuvat.tscn` (Pitkä Taneli ulkoa: `--vain=taneli`, kuvat `taneli_edesta` ja `taneli_vino`).
@@ -572,8 +573,13 @@ käyttö tarkistaa `kaisua.built`. Jäljellä (lämmin): moottori ja skriptit 2,
 Kaisuaa n. 0,7 s (`_build_forest` 0,6 s), jalan kulkija 0,8 s.
 
 **Vaala rakentuu laiskasti (V-08):** käynnistyksessä rakennetaan vain Neittävä (Mökki-lataus 13 s, aiemmin 21–25 s). Vaala rakentuu
-vaiheittain (`vaala.gd build_stepwise`) rajan, junan tai bussin välianimaation aikana (`main.gd _vaala_rakenna_taustalla`, `mopo_trip.gd
-vaala_rakenna`); animaatio odottaa valmistumista (`cutscene.gd mopo_ride/train_ride/bus_ride`, parametri `ready`, teksti "Ladataan…").
+vaiheittain (`vaala.gd build_stepwise`) rajan, junan tai bussin välianimaation aikana taustasäikeessä (`main.gd _vaala_rakenna_taustalla`, `mopo_trip.gd
+vaala_rakenna`, `scripts/taustarakennus.gd`); animaatio odottaa taustaosan valmistumista (`cutscene.gd mopo_ride/train_ride/bus_ride`, parametri `ready`,
+teksti "Ladataan…"), ja liitos puuhun ja yhdistäminen (~1 s) tehdään done-kutsussa mustassa ruudussa (`mopo_trip.vaala_viimeistele`).
+**Taustarakennus** (`scripts/taustarakennus.gd`): `aja` irrottaa kartan puusta ja ajaa vaiheet WorkerThreadPoolissa (vaiheet eivät saa käyttää
+puuta: ei `to_global`, `global_transform`, kameraa), `liita` palauttaa sen ja ajaa puuta tarvitsevat vaiheet (Kajaanin liikenne, Vaalan yhdistäminen).
+Mittari `tools/testit/matka_tokkiminen.gd` (`MATKA=kajaani|vaala`, `KUVA=`): välianimaation näkyvät jumit ennen/jälkeen Kajaani 12,2 s -> alle 0,1 s ja
+Vaalan raja 19 s -> alle 0,12 s; mustassa ruudussa 2,2 s ja 1,8 s; perillä Kajaani 22 s -> 17,8 s, Vaala 24 s -> 25,6 s. `--ei-taustarakennusta` vertailuun.
 `mopo_trip.vaala` ei ole muuttuja vaan `_get`, joka rakentaa Vaalan kerralla, jos jokin muu reitti (testi, tallennus, hyppy) koskee siihen:
 se on turvaverkko, ja diag-ajossa lokiin tulee `MOPOTRIP Vaala rakennetaan kerralla` ja pino. Pelin reiteillä sellaista ei pidä tulla:
 `aja.sh scene kaksikarttaa` (raja) ei tulosta riviä. Neittävän kartan koodi saa koskea Vaalaan vain `_vaala_valmis()`-ehdolla (ei `mopo_trip.vaala != null`).

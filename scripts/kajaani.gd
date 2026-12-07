@@ -24,6 +24,7 @@ const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Atm := preload("res://scripts/atm.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const BusTraffic := preload("res://scripts/linja_autoliikenne.gd")
+const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 
 const DATA := "res://assets/kajaani/kartta.json"
 const MAASTO := "res://assets/kajaani/maasto.bin"
@@ -439,7 +440,9 @@ signal exited(where: String)
 signal acted(kind: String)
 
 var data := {}
-var built := false
+var built := false  # rakennus aloitettu (taustarakennuksessa kesken, ks. valmis)
+var valmis := false  # rakennus valmis ja Kajaani puussa
+var tausta_valmis := false  # taustasäikeen osa valmis (junan ja bussin välianimaatio odottaa tätä), liitos viimeistele
 var active := false
 var busy := false
 var walker: CharacterBody3D
@@ -648,19 +651,63 @@ func street_name(gp: Vector3) -> String:
 
 # --- Rakennus --------------------------------------------------------------------------------------------------
 
+func _rakennusvaiheet() -> Array:
+	return [["maasto", _build_terrain], ["vesi", _build_water], ["kadut", _build_streets],
+		["rata", _build_rail], ["talot", _build_buildings], ["maamerkit", _build_landmarks],
+		["puut", _build_trees], ["kalusteet", _build_furniture], ["ihmiset", _build_people], ["liikenne", _build_traffic]]
+
+
 func ensure_built() -> void:
 	if built:
+		if not valmis:
+			if tausta_valmis:
+				viimeistele()  # taustarakennus valmis mutta liittämättä: liitetään nyt
+			else:
+				push_warning("Kajaani: ensure_built kesken taustarakennuksen (odota tausta_valmis)")
 		return
 	built = true
 	var t0 := Time.get_ticks_msec()
 	var times: Array[String] = []
 	_rng.seed = 1904
-	for step: Array in [["maasto", _build_terrain], ["vesi", _build_water], ["kadut", _build_streets],
-			["rata", _build_rail], ["talot", _build_buildings], ["maamerkit", _build_landmarks],
-			["puut", _build_trees], ["kalusteet", _build_furniture], ["ihmiset", _build_people], ["liikenne", _build_traffic]]:
+	for step: Array in _rakennusvaiheet():
 		var ts := Time.get_ticks_msec()
 		(step[1] as Callable).call()
 		times.append("%s %d" % [step[0], Time.get_ticks_msec() - ts])
+	_rakennus_loppuun()
+	if B.diag():
+		print("KAJAANI vaiheet (ms): ", ", ".join(times))
+		print("KAJAANI rakennettu %d ms, taloja %d, ikkunoita %d" % [Time.get_ticks_msec() - t0, _bld_polys.size(), _win_frames.size()])
+
+
+## Rakennus taustasäikeessä (taustarakennus.gd) junan tai bussin välianimaation aikana: animaatio ei tökki, ja se odottaa
+## lopussa tausta_valmis-lippua ("Ladataan…"). Liitos, liikenne (to_global, global_position), kävelijä ja mopo
+## viimeistele-kutsussa.
+func rakenna_taustalla() -> void:
+	if built:
+		return
+	if not Taustarakennus.kaytossa() or get_parent() == null:
+		ensure_built()
+		return
+	built = true
+	var t0 := Time.get_ticks_msec()
+	_rng.seed = 1904
+	var vaiheet := _rakennusvaiheet().filter(func(st: Array) -> bool: return st[1] != _build_traffic)
+	if not await Taustarakennus.aja(self, vaiheet):
+		return  # peli suljettiin kesken
+	tausta_valmis = true
+	if B.diag():
+		print("KAJAANI rakennettu taustalla %d ms, taloja %d" % [Time.get_ticks_msec() - t0, _bld_polys.size()])
+
+
+## Taustarakennuksen loppu pääsäikeessä: Kajaani takaisin puuhun, liikenne (to_global), kävelijä ja mopo. Jumittaa
+## ruutua noin 2 s, joten main.gd kutsuu tätä (ensure_built) välianimaation done-kutsussa mustassa ruudussa.
+func viimeistele() -> void:
+	if valmis or not tausta_valmis:
+		return
+	Taustarakennus.liita(self, [_build_traffic, _rakennus_loppuun])
+
+
+func _rakennus_loppuun() -> void:
 	walker = OnFoot.new()
 	walker.world = self
 	walker.controls_enabled = false
@@ -668,9 +715,7 @@ func ensure_built() -> void:
 	walker.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(walker)
 	_build_mopo()
-	if B.diag():
-		print("KAJAANI vaiheet (ms): ", ", ".join(times))
-		print("KAJAANI rakennettu %d ms, taloja %d, ikkunoita %d" % [Time.get_ticks_msec() - t0, _bld_polys.size(), _win_frames.size()])
+	valmis = true
 
 
 func _ground_mat(a: Color, b: Color, scale := 0.04, fine := 0.8, bump := 0.7, rough := 0.95) -> Material:

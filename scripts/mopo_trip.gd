@@ -47,8 +47,11 @@ func _get(property: StringName) -> Variant:
 
 ## Vaalan kartta rakennettuna (rakentaa kerralla, jos ei vielä ole).
 func vaala_solmu() -> Node3D:
-	if _vaala != null and not _vaala_valmis and not _vaala_rakentuu:
-		_rakenna_vaala_nyt()
+	if _vaala != null and not _vaala_valmis:
+		if _vaala.tausta_valmis:
+			vaala_viimeistele()  # taustarakennus valmis mutta liittämättä: liitetään nyt
+		elif not _vaala_rakentuu:
+			_rakenna_vaala_nyt()
 	return _vaala
 
 
@@ -118,11 +121,32 @@ func _rakenna_vaala_nyt() -> void:
 
 ## Vaala vaiheittain (korutiini): step_cb(teksti, osuus) odottaa ruudunpäivityksen ennen jokaista vaihetta. Kutsutaan
 ## rajan välianimaation alussa, jolloin Vaalan rakennus ei viivytä käynnistystä (V-08). Valmistuessa vaala_valmis_signaali.
-func vaala_rakenna(step_cb: Callable) -> void:
+## tausta: vaiheet taustasäikeessä (taustarakennus.gd), välianimaatio pyörii sujuvasti. Vaala on rakennuksen ajan
+## irti puusta; vaala_solmu() palauttaa sen silti (rakentuu), joten kysyjän pitää odottaa vaala_valmis().
+func vaala_rakenna(step_cb: Callable, tausta := false) -> void:
 	if _vaala_valmis or _vaala_rakentuu:
 		return
 	_vaala_rakentuu = true
-	await _vaala.build_stepwise(step_cb, 0.0, 1.0)
+	# Taustalla: liitos odottaa vaala_viimeistele-kutsua (välianimaation done mustassa ruudussa) tai vaala_solmu-kyselyä.
+	await _vaala.build_stepwise(step_cb, 0.0, 1.0, tausta, func() -> void:
+		while not _vaala.is_inside_tree():
+			await get_tree().process_frame)
+	if not _vaala.is_inside_tree():
+		return  # peli suljettiin kesken taustarakennuksen
+	_vaala_rakentuu = false
+	_vaala_valmistui()
+
+
+## Taustaosa valmis (välianimaatio saa päättyä), liitos vaala_viimeistele-kutsussa.
+func vaala_tausta_valmis() -> bool:
+	return _vaala_valmis or (_vaala != null and _vaala.tausta_valmis)
+
+
+## Taustarakennuksen liitos pääsäikeessä (jumittaa ~1 s: kutsu mustassa ruudussa). Ei tee mitään, jos ei tarvita.
+func vaala_viimeistele() -> void:
+	if _vaala_valmis or _vaala == null or not _vaala.tausta_valmis:
+		return
+	_vaala.viimeistele()
 	_vaala_rakentuu = false
 	_vaala_valmistui()
 
