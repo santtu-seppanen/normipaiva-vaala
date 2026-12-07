@@ -354,6 +354,7 @@ func _prewarm() -> void:
 		mopo.crashed.connect(_on_crash)
 		mopo.process_mode = Node.PROCESS_MODE_DISABLED
 		add_child(mopo)
+		mopo.set_engine(false)  # mopo.gd _ready käynnistää moottorin: valmiiksi luotu mopo ei saa hurista taustalla
 		mopo.visible = false
 	if _cars.is_empty():
 		_make_cars()

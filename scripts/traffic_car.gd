@@ -83,6 +83,20 @@ func _ready() -> void:
 		Vehicles.kuski(self, malli)  # kuski ratissa (ISTUIMET, kuten Volvossa)
 	_engine = Sfx.loop_on(self, "engine", -10.0)
 	_engine.pitch_scale = randf_range(0.85, 1.1)
+	if not can_process():
+		_engine.stop()
+
+
+## Pois päältä kytketty auto (mopo_trip.gd luo autot valmiiksi PROCESS_MODE_DISABLED-tilaan) ei hurise taustalla:
+## AudioStreamPlayer3D soi muuten, vaikka solmu ei käy. stop/play eikä stream_paused: puun pausen purku
+## (NOTIFICATION_UNPAUSED) nollaa stream_paused-tilan.
+func _notification(what: int) -> void:
+	if _engine == null:
+		return
+	if what == NOTIFICATION_DISABLED:
+		_engine.stop()
+	elif what == NOTIFICATION_ENABLED and not _engine.playing:
+		_engine.play()
 
 
 ## Vaihtaa auton korin toiseksi (#104, rikos/amikset.gd: pelaajan maalaama Talbot Horizon liikenteeseen): vanha kori,
