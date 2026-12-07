@@ -578,6 +578,7 @@ vaala_rakenna`, `scripts/taustarakennus.gd`); animaatio odottaa taustaosan valmi
 teksti "Ladataan…"), ja liitos puuhun ja yhdistäminen (~1 s) tehdään done-kutsussa mustassa ruudussa (`mopo_trip.vaala_viimeistele`).
 **Taustarakennus** (`scripts/taustarakennus.gd`): `aja` irrottaa kartan puusta ja ajaa vaiheet WorkerThreadPoolissa (vaiheet eivät saa käyttää
 puuta: ei `to_global`, `global_transform`, kameraa), `liita` palauttaa sen ja ajaa puuta tarvitsevat vaiheet (Kajaanin liikenne, Vaalan yhdistäminen).
+Staattiset sanakirjavälimuistit (materiaalit, primitiivit, hahmojen meshit, vaatteiden sovitus, hatut, ajoneuvot), joita molemmat säikeet käyttävät, luetaan ja kirjoitetaan `scripts/lukko.gd`:n kautta (`Lukko.on/hae/aseta`, heikot viittaukset `hae_heikko/aseta_heikko`); lukko on vain sanakirjan käsittelyn ajan, ei arvon laskennan (laskenta voi odottaa pääsäiettä). Uusi jaettu välimuisti tehdään samoin.
 Mittari `tools/testit/matka_tokkiminen.gd` (`MATKA=kajaani|vaala`, `KUVA=`): välianimaation näkyvät jumit ennen/jälkeen Kajaani 12,2 s -> alle 0,1 s ja
 Vaalan raja 19 s -> alle 0,12 s; mustassa ruudussa 2,2 s ja 1,8 s; perillä Kajaani 22 s -> 17,8 s, Vaala 24 s -> 25,6 s. `--ei-taustarakennusta` vertailuun.
 `mopo_trip.vaala` ei ole muuttuja vaan `_get`, joka rakentaa Vaalan kerralla, jos jokin muu reitti (testi, tallennus, hyppy) koskee siihen:

@@ -1,13 +1,14 @@
 extends RefCounted
 ## Puiden ja pensaiden lehvästö: tekstuurit piirretään koodista (lehdet, kuusen oksat, männyn tupsut)
 ## ja latvat rakennetaan läpikuultavista korteista. Tekstuurit ovat vaaleita, sävy tulee instanssiväristä.
+const Lukko := preload("res://scripts/lukko.gd")
 
 static var _tex := {}
 
 
 static func leaf_texture() -> ImageTexture:
-	if _tex.has("leaf"):
-		return _tex.leaf
+	if Lukko.on(_tex, "leaf"):
+		return Lukko.hae(_tex, "leaf")
 	var n := 256
 	var img := Image.create(n, n, true, Image.FORMAT_RGBA8)
 	img.fill(Color(0.6, 0.75, 0.5, 0.0))
@@ -21,14 +22,14 @@ static func leaf_texture() -> ImageTexture:
 		_leaf(img, c * n, rng.randf_range(5.0, 9.0), rng.randf_range(2.8, 4.5), rng.randf() * TAU,
 			Color(0.8, 0.95, 0.65).darkened(rng.randf_range(0.0, 0.35)))
 	img.generate_mipmaps()
-	_tex.leaf = ImageTexture.create_from_image(img)
-	return _tex.leaf
+	Lukko.aseta(_tex, "leaf", ImageTexture.create_from_image(img))
+	return Lukko.hae(_tex, "leaf")
 
 
 ## Pensasaidan pinta: lehtiä tasaisesti koko ruudulle, reunojen yli jatkuen (saumaton toisto).
 static func hedge_texture() -> ImageTexture:
-	if _tex.has("hedge"):
-		return _tex.hedge
+	if Lukko.on(_tex, "hedge"):
+		return Lukko.hae(_tex, "hedge")
 	var n := 256
 	var img := Image.create(n, n, true, Image.FORMAT_RGBA8)
 	img.fill(Color(0.18, 0.24, 0.14, 1.0))
@@ -45,14 +46,14 @@ static func hedge_texture() -> ImageTexture:
 				if c.x + ox > -10 and c.x + ox < n + 10 and c.y + oy > -10 and c.y + oy < n + 10:
 					_leaf(img, c + Vector2(ox, oy), a, b, rot, col)
 	img.generate_mipmaps()
-	_tex.hedge = ImageTexture.create_from_image(img)
-	return _tex.hedge
+	Lukko.aseta(_tex, "hedge", ImageTexture.create_from_image(img))
+	return Lukko.hae(_tex, "hedge")
 
 
 ## Kuusen oksa: varsi vasemmalta oikealle ja alaspäin taipuen, neulaset molemmin puolin.
 static func spruce_texture() -> ImageTexture:
-	if _tex.has("spruce"):
-		return _tex.spruce
+	if Lukko.on(_tex, "spruce"):
+		return Lukko.hae(_tex, "spruce")
 	var w := 256
 	var h := 128
 	var img := Image.create(w, h, true, Image.FORMAT_RGBA8)
@@ -76,14 +77,14 @@ static func spruce_texture() -> ImageTexture:
 			img.set_pixelv(Vector2i(int(6.0 + t * (w - 20.0)), clampi(int(y0 + t * t * 28.0 - side_branch * t * 6.0), 0, h - 1)),
 				Color(0.45, 0.35, 0.25, 1.0))
 	img.generate_mipmaps()
-	_tex.spruce = ImageTexture.create_from_image(img)
-	return _tex.spruce
+	Lukko.aseta(_tex, "spruce", ImageTexture.create_from_image(img))
+	return Lukko.hae(_tex, "spruce")
 
 
 ## Männyn neulastupsut: säteittäisiä neulasviuhkoja.
 static func pine_texture() -> ImageTexture:
-	if _tex.has("pine"):
-		return _tex.pine
+	if Lukko.on(_tex, "pine"):
+		return Lukko.hae(_tex, "pine")
 	var n := 256
 	var img := Image.create(n, n, true, Image.FORMAT_RGBA8)
 	img.fill(Color(0.5, 0.7, 0.5, 0.0))
@@ -99,8 +100,8 @@ static func pine_texture() -> ImageTexture:
 			_line(img, c, c + Vector2(cos(ang), sin(ang)) * size * rng.randf_range(0.6, 1.0),
 				Color(0.7, 0.9, 0.62).darkened(rng.randf_range(0.0, 0.35)))
 	img.generate_mipmaps()
-	_tex.pine = ImageTexture.create_from_image(img)
-	return _tex.pine
+	Lukko.aseta(_tex, "pine", ImageTexture.create_from_image(img))
+	return Lukko.hae(_tex, "pine")
 
 
 static func _leaf(img: Image, c: Vector2, a: float, b: float, rot: float, col: Color) -> void:
