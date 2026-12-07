@@ -1616,7 +1616,14 @@ func build_stepwise(step_cb: Callable, from_frac: float, to_frac: float, tausta 
 		tausta_valmis = true
 		if odota.is_valid():
 			await odota.call()
-		viimeistele()
+		if not tausta_valmis or is_inside_tree():
+			return
+		# Liitos ja yhdistäminen eri ruuduissa: kumpikin jumittaa pääsäiettä (ennakkovalikko pysyy vasteisena).
+		var puu: SceneTree = get_meta("tausta_par").get_tree()
+		await Taustarakennus.liita_vaiheittain(self, puu)  # lapset erissä: liitos ei jähmetä ruutua kerralla
+		await puu.process_frame
+		_merge_static_meshes()
+		_finish_build(Time.get_ticks_msec(), [])
 		return
 	for i in steps.size():
 		await step_cb.call("Rakennetaan Vaalaa: %s" % steps[i][0], lerpf(from_frac, to_frac, float(i) / steps.size()))
