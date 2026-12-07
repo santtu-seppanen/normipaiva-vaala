@@ -111,7 +111,7 @@ func _ready() -> void:
 	_body.add_child(B.box_shape(Vector3(2.0, 2.2, 5.0), Vector3(0, 1.1, 0)))
 	_set_solid(false)
 	_engine = Sfx.loop_on(self, "engine", -12.0)
-	_engine.stream_paused = true
+	_engine.stop()  # ei stream_paused: pausen purku nollaa sen ja ääni jatkuisi
 	visible = false
 
 
@@ -150,7 +150,8 @@ func come() -> void:
 	state = "coming"
 	visible = true
 	_open(false)
-	_engine.stream_paused = false
+	if not _engine.playing:
+		_engine.play()
 
 
 ## Ajaa pois: jatkaa oikealle Kaisuantien päähän ja naapurin pihaan.
@@ -162,7 +163,8 @@ func leave() -> void:
 	state = "leaving"
 	_open(false)
 	_set_solid(false)
-	_engine.stream_paused = false
+	if not _engine.playing:
+		_engine.play()
 
 
 func say(text: String, seconds := 3.5) -> void:
@@ -230,7 +232,7 @@ func _process(delta: float) -> void:
 	for w in _wheels:
 		w.rotation.x -= SPEED * delta / 0.31  # Hiacen renkaan säde
 	if _i >= _path.size():
-		_engine.stream_paused = true
+		_engine.stop()
 		if state == "coming":
 			state = "parked"
 			wait_t = WAIT
