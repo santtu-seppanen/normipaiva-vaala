@@ -12,6 +12,7 @@ signal finished
 const HintBar := preload("res://scripts/hint_bar.gd")
 const VIDEO := "res://assets/video/alkuvideo.ogv"
 const FADE := 0.45
+const MERKKI_VIIVE := 0.6  # s: latausmerkki vasta, kun videon jälkeen on odotettu näin kauan
 
 var loaded := false
 var load_text := "Ladataan"
@@ -26,6 +27,7 @@ var _ending := -1.0  # loppuhäivytyksen alku (s), -1 = ei
 var _t := 0.0
 var _skipped := false
 var _done := false
+var _odotus_alku := -1  # ms: video päättyi tai ohitettiin ennen latausta (latausmerkin viive)
 
 
 func _ready() -> void:
@@ -50,6 +52,7 @@ func _ready() -> void:
 	_label = Label.new()
 	_label.add_theme_font_size_override("font_size", 16)
 	_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_label)
 	_fade = _rect(Color(0, 0, 0, 0))
@@ -120,15 +123,26 @@ func _process(delta: float) -> void:
 	if loaded and _ending < 0.0 and has_video() and not _player.is_playing():
 		_finish()
 	var sz := get_viewport().get_visible_rect().size
-	_bar_bg.position = Vector2(0, sz.y - 8)
-	_bar_bg.size = Vector2(sz.x, 8)
+	_bar_bg.position = Vector2(0, sz.y - 4)
+	_bar_bg.size = Vector2(sz.x, 4)
 	_bar.position = _bar_bg.position
-	_bar.size = Vector2(sz.x * load_frac, 8)
-	_label.position = Vector2(16, sz.y - 34)
-	_label.text = "" if loaded else load_text + "..."
-	_bar_bg.visible = not loaded and vapaa()  # videon aikana ei latauspalkkia
-	_bar.visible = _bar_bg.visible
-	_label.visible = _bar_bg.visible
+	_bar.size = Vector2(sz.x * load_frac, 4)
+	# Latausmerkki vasta, kun video on päättynyt tai ohitettu eikä lataus ole valmis, ja viiveellä (MERKKI_VIIVE):
+	# videon aikana ja lyhyessä odotuksessa ei näytetä turhaan, että jotain ladataan. Aika seinäkellosta, koska
+	# latausvaiheet voivat pysäyttää ruudun.
+	var odottaa := not loaded and vapaa()
+	if not odottaa:
+		_odotus_alku = -1
+	elif _odotus_alku < 0:
+		_odotus_alku = Time.get_ticks_msec()
+	var merkki := odottaa and Time.get_ticks_msec() - _odotus_alku >= MERKKI_VIIVE * 1000.0
+	_bar_bg.visible = merkki
+	_bar.visible = merkki
+	_label.visible = merkki
+	if merkki:
+		_label.text = "Ladataan" + ".".repeat(1 + (Time.get_ticks_msec() / 400) % 3)
+		_label.size = Vector2(220, 24)
+		_label.position = Vector2(sz.x - 220 - 20, sz.y - 34)
 	_keys.visible = loaded and _ending < 0.0
 	if _keys.visible:
 		_keys.set_text(Settings.cap("interact") + " Ohita")
