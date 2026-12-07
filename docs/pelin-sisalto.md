@@ -12,7 +12,12 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   videoksi tallennettu 3D-välianimaatio alkutilanteesta (`scripts/alkukohtaus.gd`, video
   `assets/video/alkuvideo.ogv`): Saloinen 1996, alkuperäisen Normipäivän koti, sankari tekee pelin
   nörtin huoneessa, vaimo tunnistaa itsensä pelistä, kassi lentää etuovelta pihalle, puhelinkoppi ja Santtu, taksi
-  Neittävälle, Paapelin piha, nimiruutu. Alareunassa on latauspalkki; videon viimeinen ruutu odottaa, kunnes lataus on valmis. Latauksen jälkeen interact, Esc, välilyönti, hiiri tai
+  Neittävälle, Paapelin piha, nimiruutu. Video alkaa, kun pelaaja ja mopomatka on luotu (latausruutu n. 1,5 s); Vaala
+  rakennetaan videon aikana taustasäikeessä (`vaala.gd build_stepwise`), ja pääsäiettä jumittavat vaiheet (Vaalan liitos
+  puuhun, mökki, sisätilat, tarinat, pyörä) ajetaan vasta, kun video on päättynyt nimiruutuun tai ohitettu, joten video ei
+  tökki. Latauspalkki näkyy vasta, jos video on loppunut tai ohitettu ennen latauksen valmistumista; videon viimeinen
+  ruutu odottaa, kunnes lataus on valmis. Ikkunan sulkeminen latauksen aikana odottaa kesken olevan taustavaiheen
+  (enintään noin 10 s kylmällä välimuistilla) eikä tallenna. Latauksen jälkeen interact, Esc, välilyönti, hiiri tai
   kosketus ohittaa videon (ennen latausta ohitus hyppää nimiruutuun). Tallennuksen lataus ja päivän aloitus alusta
   näyttävät tavallisen latausruudun. Tarina: [tarinarunko.md](tarinarunko.md).
 - **Alku:** uusi peli alkaa Paapelin mökin kuistilta ("Sinut jätettiin Paapelin mökin pihaan vain kassi mukana.").
