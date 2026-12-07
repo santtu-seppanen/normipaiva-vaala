@@ -843,20 +843,28 @@ func _ready() -> void:
 	if loading:
 		set_process(false)
 		_loading_show()
-		# Alkuvideo "Uusi peli" -valinnasta ja ensimmäisellä käynnistyksellä (ei tallennusta); muuten latausruudusta suoraan
-		# päävalikkoon. Päivän uusinta ja tallennuksen lataus (skip_menu) eivät näytä videota.
-		if new_game_intro or (not skip_menu and not FileAccess.file_exists(SAVE_PATH)):
-			_alkuvideo = Alkuvideo.new()
-			add_child(_alkuvideo)
-		new_game_intro = false
 		await get_tree().process_frame
 		await get_tree().process_frame
+	# Alkuvideo "Uusi peli" -valinnasta ja ensimmäisellä käynnistyksellä (ei tallennusta); muuten latausruudusta suoraan
+	# päävalikkoon. Päivän uusinta ja tallennuksen lataus (skip_menu) eivät näytä videota.
+	var video := loading and (new_game_intro or (not skip_menu and not FileAccess.file_exists(SAVE_PATH)))
+	new_game_intro = false
 	_spawn_player()
 	_spawn_interior()
 	_ajastus("pelaaja")
 	if loading:  # Vaala (ja mökin maasto) vaiheittain, jotta latauspalkki liikkuu
 		_make_mopo_trip()
-		await mopo_trip.neittava.build_stepwise(_loading_step, 0.1, 0.85)  # Vaala rakennetaan vasta rajan välianimaation aikana (V-08)
+		_ajastus("mopomatka luotu")
+		# Video alkaa vasta nyt: pelaaja ja mopomatka jumittavat pääsäiettä 1,5 s. Vaala rakennetaan taustasäikeessä
+		# videon aikana; pääsäiettä jumittavat vaiheet (Vaalan liitos ja kaikki tästä eteenpäin) odottavat, kunnes video on
+		# päättynyt nimiruutuun tai ohitettu, jotta video ei tökki (vaala.gd build_stepwise, alkuvideo.gd vapaa).
+		if video:
+			_alkuvideo = Alkuvideo.new()
+			add_child(_alkuvideo)
+			await get_tree().process_frame
+		# Taustasäikeessä vain videon aikana: siellä vaiheet ovat hitaampia (kylmällä välimuistilla maasto 10 s vs 1,8 s),
+		# joten pelkkä latausruutu rakentaa pääsäikeessä.
+		await mopo_trip.neittava.build_stepwise(_loading_step, 0.1, 0.85, _odota_alkuvideota if video else Callable())  # Vaala rakennetaan vasta rajan välianimaation aikana (V-08)
 		await _loading_step.call("Mopo ja liikenne", 0.86)
 		_ensure_mopo_trip()
 		await _loading_step.call("Mökki", 0.9)
@@ -1081,6 +1089,12 @@ func _loading_show() -> void:
 	_loading_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_loading_text.add_theme_font_size_override("font_size", 20)
 	box.add_child(_loading_text)
+
+
+## Alkuvideon aikana pääsäiettä jumittavat latausvaiheet odottavat, kunnes video on päättynyt tai ohitettu.
+func _odota_alkuvideota() -> void:
+	while is_instance_valid(_alkuvideo) and not _alkuvideo.vapaa() and not Vaala.sulje_pyydetty:
+		await get_tree().process_frame
 
 
 ## Rakennusvaihe: teksti ja palkki päivittyvät, ja odotetaan kaksi ruutua, jotta ne ehtivät näkyä.
@@ -14292,7 +14306,12 @@ func _apply_saved_bike() -> String:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		_save_game()  # tilanne talteen, vaikka ikkuna suljettaisiin kesken päivän
+		if menu != null:  # ei kesken latauksen (alkuvideo): tallennus on luettu vasta ennen valikkoa
+			_save_game()  # tilanne talteen, vaikka ikkuna suljettaisiin kesken päivän
+		else:
+			Vaala.sulje_pyydetty = true  # Vaalan taustarakennus sulkee pelin, kun kesken oleva vaihe on valmis
+	elif what == NOTIFICATION_EXIT_TREE:
+		Vaala.lopeta_tausta()  # irrallinen Vaala vapaaksi (suljettu kesken latauksen)
 
 
 func _at_mokki_pos(p: Vector3) -> bool:

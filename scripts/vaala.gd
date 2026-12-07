@@ -1592,16 +1592,74 @@ func ensure_built() -> void:
 	_finish_build(t0, times)
 
 
+## Taustarakennus: kesken oleva tehtävä ja puusta irrotettu Vaala. Taustavaihe (esim. puut, Forest._setup) odottaa
+## pääsäiettä, joten peliä ei voi sulkea kesken vaiheen (sulkeminen kaatui tai jäi jumiin): ikkunan sulkeminen
+## latauksen aikana (main.gd _notification) asettaa sulje_pyydetty, ja peli sulkeutuu, kun taustavaiheet ovat valmiit.
+static var tausta_tehtava := -1
+static var tausta_irti: Node
+static var sulje_pyydetty := false
+
+
+## Pelin sulkeutuessa: puusta irrotettu Vaala vapaaksi, ellei taustavaihe ole kesken (vain pakotettu lopetus,
+## esim. --quit-after; silloin vaihe käyttäisi vapautettua solmua).
+static func lopeta_tausta() -> void:
+	if tausta_tehtava < 0 and is_instance_valid(tausta_irti) and not tausta_irti.is_inside_tree():
+		tausta_irti.free()
+	tausta_irti = null
+
+
 ## Sama rakennus vaiheittain latausruudun alla: step_cb(teksti, osuus) odottaa ruudunpäivityksen ennen jokaista vaihetta.
-func build_stepwise(step_cb: Callable, from_frac: float, to_frac: float) -> void:
+## odota (vain alkuvideon aikana; tyhjä = rakennus pääsäikeessä kuten ennen): Vaala rakennetaan taustasäikeessä, ja
+## odota kutsutaan (await) ennen kuin Vaala liitetään takaisin puuhun. Liitos ja
+## yhdistäminen (B.merge_static käy koko puun läpi) jumittavat pääsäiettä, joten main.gd ajaa ne vasta, kun alkuvideo on
+## päättynyt nimiruutuun tai ohitettu.
+func build_stepwise(step_cb: Callable, from_frac: float, to_frac: float, odota := Callable()) -> void:
 	if built:
 		return
 	built = true
 	var t0 := Time.get_ticks_msec()
 	var steps := _build_steps()
+	# Taustasäikeessä (alkuvideo ja latauspalkki pyörivät sujuvasti): Vaala irrotetaan puusta rakennuksen ajaksi, koska
+	# puussa olevaan solmuun ei saa lisätä lapsia toisesta säikeestä. Vaiheet eivät käytä puuta (ei get_tree, kameraa
+	# eikä global_transformia), paitsi yhdistäminen, joka ajetaan liitoksen jälkeen pääsäikeessä.
+	var par := get_parent()
+	var idx := get_index()
+	var tausta := par != null and odota.is_valid() and not "--ei-taustarakennusta" in OS.get_cmdline_user_args()
+	var tree := par.get_tree() if par != null else null
+	if tausta:
+		par.remove_child(self)
+		tausta_irti = self
+		tree.auto_accept_quit = false
+	var lopuksi: Array = []
 	for i in steps.size():
 		await step_cb.call("Rakennetaan Vaalaa: %s" % steps[i][0], lerpf(from_frac, to_frac, float(i) / steps.size()))
-		(steps[i][1] as Callable).call()
+		if tausta and sulje_pyydetty:
+			break  # suljetaan: ei uusia vaiheita
+		var st: Callable = steps[i][1]
+		if not tausta:
+			st.call()
+		elif st == _merge_static_meshes:
+			lopuksi.append(st)
+		else:
+			var tid := WorkerThreadPool.add_task(st, true, "Vaala " + str(steps[i][0]))
+			tausta_tehtava = tid
+			while not WorkerThreadPool.is_task_completed(tid):
+				await par.get_tree().process_frame
+			WorkerThreadPool.wait_for_task_completion(tid)
+			tausta_tehtava = -1
+	if tausta:
+		tree.auto_accept_quit = true
+		if sulje_pyydetty:
+			tausta_irti = self
+			tree.quit()  # suljettiin latauksen aikana: taustavaiheet valmiit, nyt saa sulkeutua
+			return
+		if odota.is_valid():
+			await odota.call()
+		par.add_child(self)
+		par.move_child(self, idx)
+		tausta_irti = null
+		for st: Callable in lopuksi:
+			st.call()
 	_finish_build(t0, [])
 
 
