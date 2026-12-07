@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Alkuvideo latauksen aikana (käynnistys ja "Uusi peli"): toistaa alun välianimaatiosta (alkukohtaus.gd) tallennetun
-## videon assets/video/alkuvideo.ogv, kun main.gd _ready rakentaa maailmaa. Alareunassa ohut latauspalkki.
+## videon assets/video/alkuvideo.ogv, kun main.gd _ready rakentaa maailmaa. Latauspalkki näkyy vasta, jos video on
+## päättynyt tai ohitettu ennen kuin lataus on valmis.
 ## Videon loppu (nimiruutu) jää ruutuun, kunnes lataus on valmis (set_loaded); sen jälkeen video päättyy itsestään
 ## tai ohitetaan (interact, Esc, välilyönti, hiiri tai kosketus). Ennen latausta ohitus pysäyttää videon ja jättää
 ## latauspalkin mustalle. Ilman videotiedostoa finished tulee heti latauksen jälkeen.
@@ -76,6 +77,12 @@ func progress(text: String, frac: float) -> void:
 	load_frac = frac
 
 
+## Video on päättynyt (nimiruutu jää ruutuun), ohitettu tai sitä ei ole: pääsäiettä jumittavat latausvaiheet saavat
+## alkaa (main.gd _odota_alkuvideota), eikä latauspalkki enää peitä videota.
+func vapaa() -> bool:
+	return _skipped or not has_video() or not _player.is_playing()
+
+
 func set_loaded() -> void:
 	loaded = true
 	load_frac = 1.0
@@ -119,8 +126,9 @@ func _process(delta: float) -> void:
 	_bar.size = Vector2(sz.x * load_frac, 8)
 	_label.position = Vector2(16, sz.y - 34)
 	_label.text = "" if loaded else load_text + "..."
-	_bar_bg.visible = not loaded
-	_bar.visible = not loaded
+	_bar_bg.visible = not loaded and vapaa()  # videon aikana ei latauspalkkia
+	_bar.visible = _bar_bg.visible
+	_label.visible = _bar_bg.visible
 	_keys.visible = loaded and _ending < 0.0
 	if _keys.visible:
 		_keys.set_text(Settings.cap("interact") + " Ohita")
