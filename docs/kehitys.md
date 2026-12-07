@@ -580,7 +580,12 @@ teksti "Ladataan…"), ja liitos puuhun ja yhdistäminen (~1 s) tehdään done-k
 (`main.gd _ready ennakko`, `menu.gd lataa`): tausta on peittävä, Neittävän kartta rakentuu taustasäikeessä, ja kun lataus on valmis, tausta vaihtuu
 kiertävään maisemaan (`menu.maailma_tausta`, `maailma_valmis`). Latausta vaativat valinnat (Jatka peliä, Uusi peli, tallennuksen lataus) odottavat
 ruudulla "Ladataan…" (`menu.kun_valmis`); Lopeta sulkee pelin kesken olevan taustavaiheen jälkeen eikä tallenna (`main.lopeta_peli`).
-Valikko näkyy 0,2–1,6 s käynnistyksestä (ennen 8,2 s), lataus valmis 8,9–11,4 s. `--ei-ennakkovalikkoa` palauttaa latausruudun.
+Valikko näkyy 0,2–1,6 s käynnistyksestä (ennen 8,2 s), lataus valmis 8,8–9,1 s. `--ei-ennakkovalikkoa` palauttaa latausruudun.
+Jotta valikko vastaa latauksen aikana, pääsäikeen vaiheiden välissä piirretään ruutu: pelaaja, kauppa ja mopomatka erikseen, Vaalan lapset
+erissä (`taustarakennus.gd liita_vaiheittain`), mopo ja jokainen liikenneauto omassa ruudussaan (`mopo_trip.gd ensure_built_vaiheittain`),
+rikosjuonet osa kerrallaan (`main.gd _rikos_init_vaiheittain`), mökin piha vaihe kerrallaan ja sen metsä raivausruudukkoineen taustasäikeessä
+(`mokki.gd ensure_built_vaiheittain`, `Taustarakennus.saie`) ja Kaisuan tila vaihe kerrallaan (`kaisua.gd build_vaiheittain`; `built` on tosi
+vasta lopussa, ja `build()` kesken rakennuksen ajaa loput heti). Pisin jähmettymä 1,9 s -> 0,58 s (V-189).
 Mittari `tools/testit/ennakkovalikko.gd` (`JATKA=1`, `UUSI=1`, `LOPETA=1`, `KUVA=<alku>`).
 **Taustarakennus** (`scripts/taustarakennus.gd`): `aja` irrottaa kartan puusta ja ajaa vaiheet WorkerThreadPoolissa (vaiheet eivät saa käyttää
 puuta: ei `to_global`, `global_transform`, kameraa), `liita` palauttaa sen ja ajaa puuta tarvitsevat vaiheet (Kajaanin liikenne, Vaalan yhdistäminen).

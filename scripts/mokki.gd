@@ -11,6 +11,7 @@ extends Node3D
 ## Karttadata on osoitepisteen kehyksessä (x itään, z etelään); mökki on kiertynyt siihen nähden YARD_ROT_DEG.
 
 const B := preload("res://scripts/build.gd")
+const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Terrain := preload("res://scripts/terrain.gd")
@@ -327,34 +328,61 @@ func ensure_built(defer_farm := false) -> void:
 	if built:
 		return
 	built = true
+	for st: Callable in _rakennusvaiheet():
+		st.call()
+	_rakennus_loppuun(defer_farm)
+
+
+## Sama vaiheittain (korutiini, käynnistyksen lataus ennakkovalikon tai alkuvideon takana): ruutu jokaisen vaiheen
+## välissä, ja metsä (Forest.load_data, ~0,8 s) taustasäikeessä ennen puuhun liittämistä.
+var _rakentuu := false  # ensure_built_vaiheittain kesken: piha on vasta osin rakennettu (_process odottaa)
+
+
+func ensure_built_vaiheittain(defer_farm := false) -> void:
+	if built:
+		return
+	built = true
+	_rakentuu = true
+	for st: Callable in _rakennusvaiheet():
+		if st == _build_forest:
+			var f := Forest.new()
+			# Raivausruudukko (~0,6 s) ja metsä samassa taustatehtävässä: kumpikaan ei käytä puuta (vain karttadataa).
+			var rakenna_metsa := func() -> void: f.load_data(TREES_PATH, _forest_clear() if shared != null else {})
+			if not await Taustarakennus.saie(get_tree(), rakenna_metsa, "mökin metsä"):
+				f.free()
+				return  # peli suljettiin kesken
+			add_child(f)
+			_forests.append(f)
+		else:
+			st.call()
+		await get_tree().process_frame
+	_rakennus_loppuun(defer_farm)
+	_rakentuu = false
+
+
+func _rakennusvaiheet() -> Array[Callable]:
 	if world_builder.is_valid():
 		shared = world_builder.call()
+	var v: Array[Callable] = []
 	if shared == null:
-		_build_ground()
-	_build_lake_and_dock()
+		v.append(_build_ground)
+	v.append(_build_lake_and_dock)
 	# Yhteisessä maailmassa Vaalan maasto ja vedet ovat jo paikallaan; mökin omat tiet, naapurit ja metsä (laserkeilattu,
 	# kuten ennen) rakennetaan kävelyalueelle, ja Vaalan puut raivataan sieltä pois (vaala.gd _clear_mokki_zone_trees).
 	if shared == null:
-		_build_neighbors()
+		v.append(_build_neighbors)
 	else:
-		_build_shared_roads()
-		_build_neighbors(true)
-	_build_forest()
-	_build_cottage()
-	_build_summer_kitchen()
-	_build_savusauna()
-	_build_hottub()
-	_build_yard_extras()
-	_build_hunt_spot()
-	_build_viina_caches()
-	_build_mopo()
-	_build_pingis_spot()
-	_build_trees()
-	_build_santtu()
-	_build_chore_spots()
-	_build_terva_site()
+		v.append(_build_shared_roads)
+		v.append(_build_neighbors.bind(true))
+	v.append_array([_build_forest, _build_cottage, _build_summer_kitchen, _build_savusauna, _build_hottub, _build_yard_extras,
+		_build_hunt_spot, _build_viina_caches, _build_mopo, _build_pingis_spot, _build_trees, _build_santtu, _build_chore_spots,
+		_build_terva_site])
 	if shared == null:
-		_build_north_sites()
+		v.append(_build_north_sites)
+	return v
+
+
+func _rakennus_loppuun(defer_farm: bool) -> void:
 	# Kaikki pihan rakennukset ja esineet maanpinnalle (maasto ja vesi ovat jo oikealla korkeudella).
 	for c in get_children():
 		if c is Node3D and not c.has_meta("ground"):
@@ -828,7 +856,7 @@ func say(text: String, seconds := 3.2) -> void:
 
 
 func _process(delta: float) -> void:
-	if not built:
+	if not built or _rakentuu:
 		return
 	_t += delta
 	_sauna_tick(delta)
@@ -2845,6 +2873,12 @@ func rebuild_kaisua(defer := false) -> void:
 func finish_farm() -> void:
 	if kaisua != null and not kaisua.built:
 		kaisua.build()
+
+
+## Sama vaiheittain (korutiini): päävalikon takana ruutu jokaisen vaiheen välissä.
+func finish_farm_vaiheittain() -> void:
+	if kaisua != null and not kaisua.built:
+		await kaisua.build_vaiheittain()
 
 
 ## Maan korkeus mökin paikallisessa kehyksessä (suhteessa mökin tasoon): yhteisessä maailmassa Vaalan maasto (se on leivottu

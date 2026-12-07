@@ -40,7 +40,7 @@ func _process(_d: float) -> bool:
 	if t_valikko < 0 and menu.visible:
 		t_valikko = now
 		print("ENNAKKO valikko näkyvissä %d ms käynnistyksestä, lataa %s" % [now - t0, menu.lataa])
-	elif t_valikko >= 0 and t_valmis < 0:
+	elif t_valikko >= 0:
 		gaps.append(now - t_prev)
 		if now - t_prev > 250:
 			print("ENNAKKO jumi %d ms (%.1f s)" % [now - t_prev, (now - t0) / 1000.0])
@@ -71,7 +71,13 @@ func _process(_d: float) -> bool:
 		var n100 := g.filter(func(x: int) -> bool: return x > 100).size()
 		print("ENNAKKO lataus valmis %d ms käynnistyksestä, ruutuja %d, >100 ms %d, pisin %d ms, valikko auki %s, tauolla %s, tila %s" % [
 			now - t0, g.size(), n100, g[-1] if not g.is_empty() else 0, menu.visible, paused, main.state])
-	if t_valmis >= 0 and now - t_valmis > 1500:
+	# Loppu vasta, kun Kaisuan tila (päävalikon takana vaiheittain) on valmis eikä taustatehtäviä ole kesken: muuten
+	# quit() kesken taustatehtävän vuotaa piirtopalvelimen resursseja.
+	var kaisua_valmis: bool = main._farm_deferred == false and load("res://scripts/taustarakennus.gd").kaynnissa == 0
+	if t_valmis >= 0 and kaisua_valmis and not has_meta("kaisua"):
+		set_meta("kaisua", true)
+		print("ENNAKKO Kaisuan tila valmis %d ms käynnistyksestä" % (now - t0))
+	if t_valmis >= 0 and kaisua_valmis and now - t_valmis > 1500:
 		_kuva("valmis")
 		print("ENNAKKO loppu: valikko auki %s, tauolla %s, HUD %s" % [menu.visible, paused, main._hud.visible])
 		quit()

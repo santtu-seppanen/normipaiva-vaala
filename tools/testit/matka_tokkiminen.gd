@@ -24,7 +24,7 @@ func _process(_d: float) -> bool:
 	var now := Time.get_ticks_msec()
 	match vaihe:
 		"alku":
-			if main.get("menu") != null and n > 300:
+			if main.get("ladattu") and n > 300:
 				if main.menu.has_method("close"):
 					main.menu.close()
 				paused = false
