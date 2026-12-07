@@ -59,11 +59,25 @@ var _music: AudioStreamPlayer
 
 
 ## Tunnari soimaan (jos ei jo soi) ja sen voimakkuus. Luetaan tiedostosta suoraan: tarvitaan vain videon
-## tallennuksessa, ei tuontia.
-func _theme(db: float) -> void:
+## tallennuksessa, ei tuontia. Musiikki kuuluu nörtin koneen pelistä, ei taustamusiikkina: oma väylä (Alkutunnari ->
+## Music) rajaa kaistan pienen tietokonekaiuttimen kokoiseksi (ylipäästö 350 Hz, alipäästö `ylaraja`), ja ikkunan
+## läpi kadulle alipäästö on matala (vaimea).
+const TUNNARI_BUS := "Alkutunnari"
+func _theme(db: float, ylaraja := 4500.0) -> void:
+	var bi := AudioServer.get_bus_index(TUNNARI_BUS)
+	if bi < 0:
+		AudioServer.add_bus()
+		bi = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(bi, TUNNARI_BUS)
+		AudioServer.set_bus_send(bi, "Music")
+		var hp := AudioEffectHighPassFilter.new()
+		hp.cutoff_hz = 350.0
+		AudioServer.add_bus_effect(bi, hp)
+		AudioServer.add_bus_effect(bi, AudioEffectLowPassFilter.new())
+	(AudioServer.get_bus_effect(bi, 1) as AudioEffectLowPassFilter).cutoff_hz = ylaraja
 	if not is_instance_valid(_music):
 		_music = AudioStreamPlayer.new()
-		_music.bus = "Music"
+		_music.bus = TUNNARI_BUS
 		var mp3 := AudioStreamMP3.new()
 		mp3.data = FileAccess.get_file_as_bytes(THEME)
 		_music.stream = mp3
@@ -352,7 +366,7 @@ func _kaupunki() -> void:
 		if u > 0.45:
 			cs._title.text = ""
 		if u > 0.35:  # tunnari kuuluu nörtin huoneen ikkunasta
-			_theme(lerpf(-24.0, -6.0, (u - 0.35) / 0.65))
+			_theme(lerpf(-27.0, -15.0, (u - 0.35) / 0.65), 900.0)
 		_snap(u, 0.12, "1_koti")
 		_snap(u, 0.75, "1_ikkuna"))
 	await cs._fade_to(1.0, 0.4)
@@ -453,7 +467,7 @@ func _kone() -> void:
 	var R := STAGE + ROOM
 	var scr := R + Vector3(0, 0.99, CRT_Z)
 	cs._fade_to(0.0, 0.5)
-	_theme(0.0)
+	_theme(-8.0)
 	cs._sub.text = "Teit pelin. Sen nimi oli Normipäivä."
 	await _move(R + Vector3(0.55, 1.45, 0.35), scr, R + Vector3(0.22, 1.2, -0.45), scr, 4.0, func(u: float) -> void:
 		_snap(u, 0.45, "2_kone"))
@@ -494,7 +508,7 @@ func _vaimo() -> void:
 			st.talking = true
 			wife.play("Idle_Talking", 0.3)
 		bub.text = "Onko tuo... MINÄ?" if t > 2.0 and t < 5.6 else ""
-		_theme(0.0 if t < 2.0 else -10.0)  # hiljenee, kun vaimo puhuu
+		_theme(-8.0 if t < 2.0 else -17.0)  # hiljenee, kun vaimo puhuu
 		# Sankari kääntää päätä vaimoon päin ja hikoilee
 		_hero.set_override("neck_01", Vector3.UP, -0.5 * clampf((t - 2.6) / 0.6, 0.0, 1.0))
 		if t > 4.2:
