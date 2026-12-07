@@ -50,7 +50,7 @@ func _process(_d: float) -> bool:
 				if now - t_prev > 100:
 					print("MATKA jumi %d ms (%.1f s), valmis %s" % [now - t_prev, (now - t_alku) / 1000.0, _valmis()])
 			var fade: ColorRect = main.cutscene.get("_fade")
-			musta_ennen = fade != null and main.cutscene.get("_layer").visible and fade.color.a > 0.99
+			musta_ennen = fade != null and main.cutscene.get("_layer").visible and fade.color.a > 0.95
 			if main.state != "cutscene" and main.cutscene.get("_active") != true and now - t_alku > 3000:
 				var g := gaps.duplicate()
 				g.sort()

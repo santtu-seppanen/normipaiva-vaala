@@ -22,6 +22,7 @@ const SOLE := {
 	"female": {"": 0.046, "Jog": 0.0096, "Sprint": 0.0086, "Crouch": 0.020, "Sitting": 0.0, "Driving": 0.0, "Swim": 0.0},
 }
 const DEFAULT_MUSCLE := -0.85  # pohjamalli on superhero: tavallisilla ihmisillä lihakset pienemmiksi
+const Lukko := preload("res://scripts/lukko.gd")
 const Elastic := preload("res://scripts/elastic.gd")
 const Shoes := preload("res://scripts/shoes.gd")
 const Anatomia := preload("res://scripts/anatomia.gd")
@@ -759,7 +760,7 @@ func _attach_shoes(look: Dictionary, kind: String, body: MeshInstance3D, shape: 
 			body_mat.set_shader_parameter("anat_ankle_y", Anatomia.CLASS_Y["nilkka_female" if kind == "female" else "nilkka_male"])
 		return
 	var key := "shoe/%s/%s/%s" % [shoe_type, kind, shape]
-	var mesh: ArrayMesh = (_meshes[key] as WeakRef).get_ref() if _meshes.has(key) else null
+	var mesh: ArrayMesh = Lukko.hae_heikko(_meshes, key)
 	if mesh == null:
 		var cache := _cache_path(key)
 		if FileAccess.file_exists(cache):
@@ -768,7 +769,7 @@ func _attach_shoes(look: Dictionary, kind: String, body: MeshInstance3D, shape: 
 			mesh = Shoes.build(kind, shoe_type, body.mesh.surface_get_arrays(0), body.skin, skeleton)
 			DirAccess.make_dir_recursive_absolute(MESH_CACHE)
 			ResourceSaver.save(mesh, cache)
-		_meshes[key] = weakref(mesh)
+		Lukko.aseta(_meshes, key, weakref(mesh))
 	var t: Dictionary = Shoes.TYPES[shoe_type]
 	var sm := ShaderMaterial.new()
 	sm.shader = load(Shoes.SHADER)
@@ -818,7 +819,7 @@ func _attach_anatomia(look: Dictionary, kind: String, body: MeshInstance3D, shap
 	if not anat_on:
 		return
 	var key := "anat/%s/%s/%s" % [kind, shape, shoe_type]
-	var mesh: ArrayMesh = (_meshes[key] as WeakRef).get_ref() if _meshes.has(key) else null
+	var mesh: ArrayMesh = Lukko.hae_heikko(_meshes, key)
 	if mesh == null:
 		var cache := _cache_path(key)
 		if FileAccess.file_exists(cache):
@@ -830,7 +831,7 @@ func _attach_anatomia(look: Dictionary, kind: String, body: MeshInstance3D, shap
 				return
 			DirAccess.make_dir_recursive_absolute(MESH_CACHE)
 			ResourceSaver.save(mesh, cache)
-		_meshes[key] = weakref(mesh)
+		Lukko.aseta(_meshes, key, weakref(mesh))
 	var mi := MeshInstance3D.new()
 	mi.name = "Anatomia"
 	mi.mesh = mesh
@@ -882,7 +883,7 @@ func _attach_hair(path: String, color: Color, kind: String, body_src: Mesh) -> v
 ## _tuck_hair). meta "hair_center"/"hair_cw": heilahduspainolla painotettu keskipiste ja painojen summa (verkon avaruus).
 static func _hair_mesh(hname: String, kind: String, src: Mesh, body_src: Mesh, y_ref: float) -> ArrayMesh:
 	var key := "hair/%s/%s" % [hname, kind]
-	var live: ArrayMesh = (_meshes[key] as WeakRef).get_ref() if _meshes.has(key) else null
+	var live: ArrayMesh = Lukko.hae_heikko(_meshes, key)
 	if live != null:
 		return live
 	var cell := 0.02
@@ -923,7 +924,7 @@ static func _hair_mesh(hname: String, kind: String, src: Mesh, body_src: Mesh, y
 		out.surface_set_material(s, src.surface_get_material(s))
 	out.set_meta("hair_center", csum / wsum if wsum > 0.0 else Vector3.ZERO)
 	out.set_meta("hair_cw", wsum)
-	_meshes[key] = weakref(out)
+	Lukko.aseta(_meshes, key, weakref(out))
 	return out
 
 
@@ -1108,7 +1109,7 @@ static func _library() -> AnimationLibrary:
 	var scene: Node = load(ANIM_FILE).instantiate()
 	var ap: AnimationPlayer = scene.find_children("*", "AnimationPlayer")[0]
 	var src := ap.get_animation_library("")
-	_lib = AnimationLibrary.new()
+	var lib := AnimationLibrary.new()  # valmiina vasta lopussa: toinen säie ei saa nähdä keskeneräistä kirjastoa
 	for n in src.get_animation_list():
 		var a: Animation = src.get_animation(n).duplicate(true)
 		for t in range(a.get_track_count() - 1, -1, -1):
@@ -1116,8 +1117,9 @@ static func _library() -> AnimationLibrary:
 			var path := str(a.track_get_path(t))
 			if ty == Animation.TYPE_SCALE_3D or (ty == Animation.TYPE_POSITION_3D and not path.ends_with(":pelvis")):
 				a.remove_track(t)
-		_lib.add_animation(n, a)
+		lib.add_animation(n, a)
 	scene.free()
+	_lib = lib
 	return _lib
 
 
@@ -1337,14 +1339,14 @@ static func _clothed_mesh(kind: String, mesh: Mesh, skin: Skin, skel: Skeleton3D
 	var shaped := false
 	for k in shape:
 		shaped = shaped or (k != "anat" and k != "anat_arch" and absf(shape[k]) > 0.001)
-	var live: ArrayMesh = (_meshes[key] as WeakRef).get_ref() if _meshes.has(key) else null
+	var live: ArrayMesh = Lukko.hae_heikko(_meshes, key)
 	if live != null:
 		return live
 	var cache := _cache_path(key)
 	if FileAccess.file_exists(cache):
 		var cached := ResourceLoader.load(cache, "ArrayMesh", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
 		if cached != null and cached.get_surface_count() == mesh.get_surface_count():
-			_meshes[key] = weakref(cached)
+			Lukko.aseta(_meshes, key, weakref(cached))
 			return cached
 	var out := ArrayMesh.new()
 	for s in mesh.get_surface_count():
@@ -1437,7 +1439,7 @@ static func _clothed_mesh(kind: String, mesh: Mesh, skin: Skin, skel: Skeleton3D
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], _source_lods(kind, mesh, s, src_count),
 			(fmt & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 			| (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
-	_meshes[key] = weakref(out)  # heikko: Vaalan hahmojen vartalot vapautuvat Vaalan mukana (levyvälimuisti lataa)
+	Lukko.aseta(_meshes, key, weakref(out))  # heikko: Vaalan hahmojen vartalot vapautuvat Vaalan mukana (levyvälimuisti lataa)
 	if kind != "female" and shape.get("belly", 0.0) > 0.0:
 		_hem_front(out)  # metatieto tallentuu välimuistiin
 	DirAccess.make_dir_recursive_absolute(MESH_CACHE)
@@ -1565,8 +1567,8 @@ static var _lods := {}
 
 static func _source_lods(kind: String, mesh: Mesh, surface: int, vert_count: int) -> Dictionary:
 	var key := "%s/%d" % [kind, surface]
-	if _lods.has(key):
-		return _lods[key]
+	if Lukko.on(_lods, key):
+		return Lukko.hae(_lods, key)
 	var out := {}
 	var sd: Dictionary = RenderingServer.mesh_get_surface(mesh.get_rid(), surface)
 	for lod in sd.get("lods", []):
@@ -1579,7 +1581,7 @@ static func _source_lods(kind: String, mesh: Mesh, surface: int, vert_count: int
 		else:
 			idx = data.to_int32_array()
 		out[float(lod.edge_length)] = idx
-	_lods[key] = out
+	Lukko.aseta(_lods, key, out)
 	return out
 
 

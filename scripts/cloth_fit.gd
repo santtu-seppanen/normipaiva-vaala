@@ -7,6 +7,7 @@ extends RefCounted
 ## verkon mukaan. Pisteitä siirretään vain ulospäin. fit 0 = ei muutosta, 1 = täysi korjaus (look "fit_shirt").
 ## Toinen vaihtoehto on paita housuissa (look "tuck"): paita leikataan housujen yläreunan alta (shirt_tucked) ja
 ## vain silloin housut vedetään sen päälle (pants_over).
+const Lukko := preload("res://scripts/lukko.gd")
 
 const NB := 48  # kulmalokerot vartalon ympäri
 const DY := 0.012  # korkeuslokeron koko (m)
@@ -43,9 +44,9 @@ static func pants_over(mi: MeshInstance3D, sk: Skeleton3D, tuck_mi: MeshInstance
 		return
 	var tm: Mesh = tuck_mi.mesh
 	var key := "pants/%s/%s" % [_id(mi.mesh), _id(tm)]
-	hits += 1 if _cache.has(key) else 0
-	misses += 0 if _cache.has(key) else 1
-	if not _cache.has(key):
+	hits += 1 if Lukko.on(_cache, key) else 0
+	misses += 0 if Lukko.on(_cache, key) else 1
+	if not Lukko.on(_cache, key):
 		var sx := absf(sk.get_bone_global_rest(sk.find_bone("upperarm_l")).origin.x)
 		var over: Array = []
 		var y_cut := tuck_cut(mi.mesh)
@@ -53,9 +54,9 @@ static func pants_over(mi: MeshInstance3D, sk: Skeleton3D, tuck_mi: MeshInstance
 			for p: Vector3 in tm.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
 				if absf(p.x) < sx - 0.01 and p.y > y_cut - 0.01:
 					over.append(p)
-		_cache[key] = _bake(mi.mesh, func(pos: Array[Vector3]) -> void: _tuck(pos, over))
-		(_cache[key] as Mesh).set_meta("fit_id", key)
-	mi.mesh = _cache[key]
+		Lukko.aseta(_cache, key, _bake(mi.mesh, func(pos: Array[Vector3]) -> void: _tuck(pos, over)))
+		(Lukko.hae(_cache, key) as Mesh).set_meta("fit_id", key)
+	mi.mesh = Lukko.hae(_cache, key)
 
 
 ## Paita housuissa: housujen sisään jäävä osa paidasta leikataan pois (2 cm housujen yläreunan alta), joten se ei voi
@@ -65,17 +66,18 @@ static func shirt_tucked(mi: MeshInstance3D, pants_mi: MeshInstance3D) -> void:
 		return
 	var y_cut := tuck_cut(pants_mi.mesh)
 	var key := "tucked/%s/%s/%.3f" % [_id(mi.mesh), _id(pants_mi.mesh), y_cut]
-	hits += 1 if _cache.has(key) else 0
-	misses += 0 if _cache.has(key) else 1
-	if not _cache.has(key):
+	hits += 1 if Lukko.on(_cache, key) else 0
+	misses += 0 if Lukko.on(_cache, key) else 1
+	if not Lukko.on(_cache, key):
 		# Luupainot housuista vain, jos Skin on sama: muuten indeksit osoittaisivat eri luihin.
 		var hold: Mesh = pants_mi.mesh if _same_skin(mi, pants_mi) else null
 		# Rajan ylittävien kolmioiden alapisteet nostetaan rajalle, ettei housujen alle jää pitkiä kielekkeitä.
-		_cache[key] = _bake(mi.mesh, func(pos: Array[Vector3]) -> void:
+		var leikattu: Variant = _bake(mi.mesh, func(pos: Array[Vector3]) -> void:
 			for u in pos.size():
 				pos[u].y = maxf(pos[u].y, y_cut), y_cut, hold)
-		(_cache[key] as Mesh).set_meta("fit_id", key)
-	mi.mesh = _cache[key]
+		Lukko.aseta(_cache, key, leikattu)
+		(Lukko.hae(_cache, key) as Mesh).set_meta("fit_id", key)
+	mi.mesh = Lukko.hae(_cache, key)
 
 
 ## Korkeus, jonka alapuolelta housuissa oleva paita leikataan: housujen yläreunan matalin kohta (kulmittain) - 2 cm.
@@ -111,18 +113,18 @@ static func shirt(mi: MeshInstance3D, sk: Skeleton3D, fit: float, pants_mi: Mesh
 		return
 	var pm: Mesh = pants_mi.mesh if pants_mi != null else null
 	var key := "shirt/%s/%s/%.2f" % [_id(mi.mesh), _id(pm) if pm != null else "-", fit]
-	hits += 1 if _cache.has(key) else 0
-	misses += 0 if _cache.has(key) else 1
-	if not _cache.has(key):
+	hits += 1 if Lukko.on(_cache, key) else 0
+	misses += 0 if Lukko.on(_cache, key) else 1
+	if not Lukko.on(_cache, key):
 		var pel: Vector3 = sk.get_bone_global_rest(sk.find_bone("pelvis")).origin
 		var sx := absf(sk.get_bone_global_rest(sk.find_bone("upperarm_l")).origin.x)
 		var under := PackedVector3Array()
 		if pm != null:
 			for si in pm.get_surface_count():
 				under.append_array(pm.surface_get_arrays(si)[Mesh.ARRAY_VERTEX])
-		_cache[key] = _bake(mi.mesh, func(pos: Array[Vector3]) -> void: _hang_hem(pos, sx, pel.y + WAIST, fit, under))
-		(_cache[key] as Mesh).set_meta("fit_id", key)
-	mi.mesh = _cache[key]
+		Lukko.aseta(_cache, key, _bake(mi.mesh, func(pos: Array[Vector3]) -> void: _hang_hem(pos, sx, pel.y + WAIST, fit, under)))
+		(Lukko.hae(_cache, key) as Mesh).set_meta("fit_id", key)
+	mi.mesh = Lukko.hae(_cache, key)
 
 
 ## Verkon kopio, jonka pisteet op muotoilee. Saumoissa pisteet ovat kahteen kertaan: ne yhdistetään paikan mukaan

@@ -8,6 +8,7 @@
 static func diag() -> bool:
 	return load("res://scripts/build.gd").diag()
 
+const Lukko := preload("res://scripts/lukko.gd")
 const Seat := preload("res://scripts/seat.gd")
 const Elastic := preload("res://scripts/elastic.gd")
 const Terrain := preload("res://scripts/terrain.gd")
@@ -31,8 +32,8 @@ static var _cache := {}
 ## luun akseleissa (eteen = lepoasennon -Z, alas = lepoasennon -Y), ei arvata etumerkkejä. limb_points = Pose.limb_points.
 static func profile(ch: Node3D, limb_points: Callable) -> Dictionary:
 	var key: String = ch.profile_key
-	if _cache.has(key):
-		return _cache[key]
+	if Lukko.on(_cache, key):
+		return Lukko.hae(_cache, key)
 	var sc: float = ch.model.scale.x
 	var caps := {}
 	var foot := {}
@@ -80,7 +81,7 @@ static func profile(ch: Node3D, limb_points: Callable) -> Dictionary:
 		ch.refresh_pose()
 	var prof := {"caps": caps, "foot": foot, "measured": measured}
 	if measured:
-		_cache[key] = prof
+		Lukko.aseta(_cache, key, prof)
 	return prof
 
 

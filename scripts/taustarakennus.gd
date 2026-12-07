@@ -17,6 +17,7 @@ static var tehtavia := 0  # kesken olevat WorkerThreadPool-tehtävät
 static var kaynnissa := 0  # kesken olevat rakennukset
 static var irti: Array[Node] = []  # puusta irrotetut, vielä liittämättömät solmut
 static var sulje_pyydetty := false
+static var _auto_quit := true  # auto_accept_quit ennen rakennusta
 ## Taustavaihe odottaa pääsäiettä (RenderingServerin kutsut): puretaan jonoa ruudun aikana enintään tämän verran, jotta
 ## vaihe etenee nopeammin kuin kerran ruudussa (Kajaani 20,3 s -> 16,7 s; ruutu pysyy alle 16 ms).
 const PUMPPU_US := 6000
@@ -37,6 +38,8 @@ static func aja(solmu: Node, vaiheet: Array, step_cb := Callable()) -> bool:
 	solmu.set_meta("tausta_idx", solmu.get_index())
 	par.remove_child(solmu)
 	irti.append(solmu)
+	if kaynnissa == 0:
+		_auto_quit = tree.auto_accept_quit
 	kaynnissa += 1
 	tree.auto_accept_quit = false
 	var kesken := false
@@ -55,7 +58,7 @@ static func aja(solmu: Node, vaiheet: Array, step_cb := Callable()) -> bool:
 		tehtavia -= 1
 	kaynnissa -= 1
 	if kaynnissa == 0:
-		tree.auto_accept_quit = true
+		tree.auto_accept_quit = _auto_quit
 	if kesken or sulje_pyydetty:
 		if kaynnissa == 0:
 			tree.quit()  # suljettiin rakennuksen aikana: kesken ollut vaihe on valmis, nyt saa sulkeutua

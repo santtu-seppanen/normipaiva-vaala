@@ -1,6 +1,7 @@
 extends RefCounted
 ## Staattiset apurit primitiivimuotojen rakentamiseen (talot, ihmiset, autot, kyltit)
 ## sekä jaetut materiaalit ja kohinatekstuuri.
+const Lukko := preload("res://scripts/lukko.gd")
 
 static var _mats := {}
 static var _diag := -1
@@ -20,12 +21,12 @@ static var _fonts := {}
 ## joten kyltti kohden uusi fontti vei satoja megatavuja.
 static func sys_font(names: PackedStringArray, weight := 400) -> SystemFont:
 	var key := "%s/%d" % [",".join(names), weight]
-	if not _fonts.has(key):
+	if not Lukko.on(_fonts, key):
 		var f := SystemFont.new()
 		f.font_names = names
 		f.font_weight = weight
-		_fonts[key] = f
-	return _fonts[key]
+		Lukko.aseta(_fonts, key, f)
+	return Lukko.hae(_fonts, key)
 static var _noise: NoiseTexture2D
 static var _shaders := {}
 
@@ -38,40 +39,35 @@ static var _color_added := 0
 
 static func mat(color: Color) -> StandardMaterial3D:
 	var key := color.to_html()
-	var wr: WeakRef = _color_mats.get(key)
-	var m: StandardMaterial3D = wr.get_ref() if wr != null else null
+	var m: StandardMaterial3D = Lukko.hae_heikko(_color_mats, key)
 	if m == null:
 		m = StandardMaterial3D.new()
 		m.albedo_color = color
 		m.roughness = 0.85
-		_color_mats[key] = weakref(m)
 		_color_added += 1
-		if _color_added % 2048 == 0:
-			for k in _color_mats.keys():
-				if (_color_mats[k] as WeakRef).get_ref() == null:
-					_color_mats.erase(k)
+		Lukko.aseta_heikko(_color_mats, key, m, _color_added % 2048 == 0)
 	return m
 
 
 ## Materiaali, joka käyttää verteksiväriä (yhdistetyt meshit, MultiMeshit).
 static func vcol_mat() -> StandardMaterial3D:
-	if not _mats.has("vcol"):
+	if not Lukko.on(_mats, "vcol"):
 		var m := StandardMaterial3D.new()
 		m.vertex_color_use_as_albedo = true
 		m.roughness = 0.85
-		_mats["vcol"] = m
-	return _mats["vcol"]
+		Lukko.aseta(_mats, "vcol", m)
+	return Lukko.hae(_mats, "vcol")
 
 
 ## Verteksiväri sRGB:nä (kuten mat(color):n väri): yhdistetyt koristeet näyttävät samalta kuin erillisinä.
 static func vcol_srgb_mat() -> StandardMaterial3D:
-	if not _mats.has("vcol_srgb"):
+	if not Lukko.on(_mats, "vcol_srgb"):
 		var m := StandardMaterial3D.new()
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true
 		m.roughness = 0.85
-		_mats["vcol_srgb"] = m
-	return _mats["vcol_srgb"]
+		Lukko.aseta(_mats, "vcol_srgb", m)
+	return Lukko.hae(_mats, "vcol_srgb")
 
 
 static func unshaded(color: Color) -> StandardMaterial3D:
@@ -100,10 +96,10 @@ static func noise_tex() -> NoiseTexture2D:
 
 
 static func shader_mat(path: String, params := {}) -> ShaderMaterial:
-	if not _shaders.has(path):
-		_shaders[path] = load(path)
+	if not Lukko.on(_shaders, path):
+		Lukko.aseta(_shaders, path, load(path))
 	var m := ShaderMaterial.new()
-	m.shader = _shaders[path]
+	m.shader = Lukko.hae(_shaders, path)
 	m.set_shader_parameter("noise_tex", noise_tex())
 	for k in params:
 		m.set_shader_parameter(k, params[k])
@@ -119,16 +115,11 @@ static var _prims_added := 0
 
 
 static func _prim(key: String, make: Callable) -> PrimitiveMesh:
-	var wr: WeakRef = _prims.get(key)
-	var m: PrimitiveMesh = wr.get_ref() if wr != null else null
+	var m: PrimitiveMesh = Lukko.hae_heikko(_prims, key)
 	if m == null:
 		m = make.call()
-		_prims[key] = weakref(m)
 		_prims_added += 1
-		if _prims_added % 4096 == 0:
-			for k in _prims.keys():
-				if (_prims[k] as WeakRef).get_ref() == null:
-					_prims.erase(k)
+		Lukko.aseta_heikko(_prims, key, m, _prims_added % 4096 == 0)
 	return m
 
 
@@ -719,11 +710,12 @@ class Batch:
 
 	static func _arrays_for(m: PrimitiveMesh) -> Array:
 		var key := "%s:%s" % [m.get_class(), _mesh_key(m)]
-		if not _cache.has(key):
-			if _cache.size() > 3000:
-				_cache.clear()  # satunnaiset koot eivät kasvata tätä loputtomiin
-			_cache[key] = m.get_mesh_arrays()
-		return _cache[key]
+		var arr: Variant = Lukko.hae(_cache, key)
+		if arr == null:
+			arr = m.get_mesh_arrays()
+			Lukko.rajaa(_cache, 3000)  # satunnaiset koot eivät kasvata tätä loputtomiin
+			Lukko.aseta(_cache, key, arr)
+		return arr
 
 	static func _mesh_key(m: PrimitiveMesh) -> String:
 		if m is BoxMesh:

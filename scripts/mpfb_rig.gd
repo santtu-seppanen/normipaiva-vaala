@@ -2,6 +2,7 @@ extends RefCounted
 ## MPFB/MakeHuman-hahmot (tools/blender/luo_hahmot.py): ruumiintyypin valinta, luuston siistiminen ja Quaterniuksen
 ## UAL-animaatioiden sovitus MPFB-luurankoon. Luuranko on leivottu T-asentoon kuten Quaterniuksen, joten animaatio
 ## siirtyy maailmankierron muutoksena lepoasennosta (global delta), ja luuakselien erot (roll) sulavat siihen.
+const Lukko := preload("res://scripts/lukko.gd")
 
 const DIR := "res://assets/characters/mpfb/"
 const ANIM_FILE := "res://assets/characters/UAL1_Standard.glb"
@@ -110,8 +111,8 @@ static func _add_leaf(sk: Skeleton3D, parent: String, leaf: String, length: floa
 
 ## UAL-animaatiot sovitettuna tämän tyypin luurankoon (kerran per tyyppi).
 static func library(kind: String, model: Node3D, sk: Skeleton3D, base: AnimationLibrary) -> AnimationLibrary:
-	if _libs.has(kind):
-		return _libs[kind]
+	if Lukko.on(_libs, kind):
+		return Lukko.hae(_libs, kind)
 	_load_source()
 	var skpath := str(model.get_path_to(sk))
 	var n := sk.get_bone_count()
@@ -200,7 +201,7 @@ static func library(kind: String, model: Node3D, sk: Skeleton3D, base: Animation
 				var d_world := root_u * (pu - pel_u)
 				dst.position_track_insert_key(ptrack, tm, pel_m + root_m.inverse() * d_world * k_pos)
 		lib.add_animation(an, dst)
-	_libs[kind] = lib
+	Lukko.aseta(_libs, kind, lib)
 	return lib
 
 
@@ -260,15 +261,15 @@ static var _model_origins := {}  # "male"/"female" -> {luu: origo}
 
 
 static func _origins_for(sex: String) -> Dictionary:
-	if _model_origins.has(sex):
-		return _model_origins[sex]
+	if Lukko.on(_model_origins, sex):
+		return Lukko.hae(_model_origins, sex)
 	var s: Node = load("res://assets/characters/Superhero_%s_FullBody.gltf" % sex.capitalize()).instantiate()
 	var usk: Skeleton3D = s.find_children("*", "Skeleton3D")[0]
 	var d := {}
 	for b in CORE_BONES:
 		d[b] = usk.get_bone_global_rest(usk.find_bone(b)).origin
 	s.free()
-	_model_origins[sex] = d
+	Lukko.aseta(_model_origins, sex, d)
 	return d
 
 

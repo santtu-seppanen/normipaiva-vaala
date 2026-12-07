@@ -3,6 +3,7 @@ extends RefCounted
 ## suomalaiset rekisterikilvet) sekä moderni ja vanha traktori (kuviopinnaiset renkaat, lokasuojat,
 ## lasiohjaamo, maski säleikköineen, pakoputki, etupainot, nostolaite, majakka).
 
+const Lukko := preload("res://scripts/lukko.gd")
 const B := preload("res://scripts/build.gd")
 
 ## Poliisi-Saabin (saab(police = true)) vilkkupalkin kupujen keskipisteet ja koko: vilkkuvat valot (police_lights) peittävät
@@ -24,7 +25,7 @@ static func _merge_parts(parent: Node3D, from: int, key: String) -> MeshInstance
 			parts.append(c)
 	if parts.is_empty():
 		return null
-	var am: ArrayMesh = _merged.get(key)
+	var am: ArrayMesh = Lukko.hae(_merged, key)
 	if am == null:
 		var by_mat := {}
 		var order: Array = []
@@ -39,7 +40,7 @@ static func _merge_parts(parent: Node3D, from: int, key: String) -> MeshInstance
 		for m in order:
 			(by_mat[m] as SurfaceTool).commit(am)
 			am.surface_set_material(am.get_surface_count() - 1, m)
-		_merged[key] = am
+		Lukko.aseta(_merged, key, am)
 	var out := MeshInstance3D.new()
 	out.mesh = am
 	parent.add_child(out)
@@ -50,7 +51,7 @@ static func _merge_parts(parent: Node3D, from: int, key: String) -> MeshInstance
 
 static func paint(color: Color) -> StandardMaterial3D:
 	var key := "paint" + color.to_html()
-	if not _mats.has(key):
+	if not Lukko.on(_mats, key):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = color
 		m.metallic = 0.45
@@ -58,12 +59,12 @@ static func paint(color: Color) -> StandardMaterial3D:
 		m.clearcoat_enabled = true
 		m.clearcoat = 0.8
 		m.clearcoat_roughness = 0.1
-		_mats[key] = m
-	return _mats[key]
+		Lukko.aseta(_mats, key, m)
+	return Lukko.hae(_mats, key)
 
 
 static func _mat(key: String, color: Color, metallic: float, rough: float, alpha := 1.0) -> StandardMaterial3D:
-	if not _mats.has(key):
+	if not Lukko.on(_mats, key):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(color, alpha)
 		m.metallic = metallic
@@ -71,8 +72,8 @@ static func _mat(key: String, color: Color, metallic: float, rough: float, alpha
 		if alpha < 1.0:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_mats[key] = m
-	return _mats[key]
+		Lukko.aseta(_mats, key, m)
+	return Lukko.hae(_mats, key)
 
 
 static func glass() -> StandardMaterial3D:
@@ -93,15 +94,15 @@ static func plastic() -> StandardMaterial3D:
 
 static func lamp(color: Color) -> StandardMaterial3D:
 	var key := "lamp" + color.to_html()
-	if not _mats.has(key):
+	if not Lukko.on(_mats, key):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = color
 		m.emission_enabled = true
 		m.emission = color
 		m.emission_energy_multiplier = 0.6
 		m.roughness = 0.1
-		_mats[key] = m
-	return _mats[key]
+		Lukko.aseta(_mats, key, m)
+	return Lukko.hae(_mats, key)
 
 
 static func part(parent: Node3D, m: Mesh, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> MeshInstance3D:
@@ -2029,9 +2030,9 @@ static func horizon(parent: Node3D, color: Color, plate := "", maali: Material =
 ## Poliisin vilkkuvalon materiaali (palaa tai sammunut tumma), kerran luotu: vilkun vaihto ei luo materiaalia joka ruudulla.
 static func vilkku_mat(palaa: bool) -> Material:
 	var key := "vilkku_palaa" if palaa else "vilkku_pois"
-	if not _mats.has(key):
-		_mats[key] = B.unshaded(Color(0.2, 0.4, 1.0) if palaa else Color(0.05, 0.08, 0.2))
-	return _mats[key]
+	if not Lukko.on(_mats, key):
+		Lukko.aseta(_mats, key, B.unshaded(Color(0.2, 0.4, 1.0) if palaa else Color(0.05, 0.08, 0.2)))
+	return Lukko.hae(_mats, key)
 
 
 ## Poliisi-Saabin vilkkuvat valot vilkkupalkin kupujen päälle (SAAB_DOMES): palauttaa valot, joiden materiaalia
