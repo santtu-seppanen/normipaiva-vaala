@@ -547,6 +547,7 @@ var laavu_conquered := false
 var day := 1
 var cutscene: Node3D
 var menu: CanvasLayer
+var ladattu := false  # käynnistyksen lataus (_ready) on valmis
 var _env: Environment
 var _fps_label: Label
 var _sun: DirectionalLight3D
@@ -841,15 +842,28 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot="):
 			loading = false
+	# Alkuvideo "Uusi peli" -valinnasta ja ensimmäisellä käynnistyksellä (ei tallennusta).
+	var video := loading and (new_game_intro or (not skip_menu and not FileAccess.file_exists(SAVE_PATH)))
+	new_game_intro = false
+	# Valikko heti (tavallinen käynnistys, tallennus on): päävalikko aukeaa ennen maailman rakennusta, ja maailma
+	# rakentuu sen takana (Neittävän kartta taustasäikeessä). Valinnat odottavat latausta (menu.gd lataa, kun_valmis).
+	var ennakko := loading and not video and not skip_menu and not "--scene=vaanto_pelaa" in OS.get_cmdline_user_args() \
+		and not "--ei-ennakkovalikkoa" in OS.get_cmdline_user_args()
 	if loading:
 		set_process(false)
-		_loading_show()
+		if ennakko:
+			CamCtl.loading = true  # latauksen aikana hiiri ei lukitu
+			menu = Menu.new()
+			menu.game = self
+			menu.lataa = true
+			add_child(menu)
+			menu.open_main()
+		else:
+			_loading_show()
 		await get_tree().process_frame
 		await get_tree().process_frame
 	# Alkuvideo "Uusi peli" -valinnasta ja ensimmäisellä käynnistyksellä (ei tallennusta); muuten latausruudusta suoraan
 	# päävalikkoon. Päivän uusinta ja tallennuksen lataus (skip_menu) eivät näytä videota.
-	var video := loading and (new_game_intro or (not skip_menu and not FileAccess.file_exists(SAVE_PATH)))
-	new_game_intro = false
 	_spawn_player()
 	_spawn_interior()
 	_ajastus("pelaaja")
@@ -865,7 +879,8 @@ func _ready() -> void:
 			await get_tree().process_frame
 		# Taustasäikeessä vain videon aikana: siellä vaiheet ovat hitaampia (kylmällä välimuistilla maasto 10 s vs 1,8 s),
 		# joten pelkkä latausruutu rakentaa pääsäikeessä.
-		await mopo_trip.neittava.build_stepwise(_loading_step, 0.1, 0.85, video, _odota_alkuvideota)  # Vaala rakennetaan vasta rajan välianimaation aikana (V-08)
+		# Ennakkovalikon takana samoin taustasäikeessä, jotta valikko vastaa.
+		await mopo_trip.neittava.build_stepwise(_loading_step, 0.1, 0.85, video or ennakko, _odota_alkuvideota)  # Vaala rakennetaan vasta rajan välianimaation aikana (V-08)
 		await _loading_step.call("Mopo ja liikenne", 0.86)
 		_ensure_mopo_trip()
 		await _loading_step.call("Mökki", 0.9)
@@ -984,17 +999,19 @@ func _ready() -> void:
 	_apply_day_base(false)  # lataus: huomisen juoru odottaa aamua
 	Settings.changed.connect(_apply_settings)
 	_apply_settings()
-	menu = Menu.new()
 	_ajastus("tarinat ja tilat")
 	if loading:  # ruutu vaiheiden väliin: latausmerkki ja palkki päivittyvät (alkuvideon jälkeen nimiruudulla)
 		await _loading_step.call("Pyörä", 0.98)
-	menu.game = self
-	add_child(menu)
+	if menu == null:  # ennakkovalikko on jo luotu
+		menu = Menu.new()
+		menu.game = self
+		add_child(menu)
 	var debug_shot := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot=") and not arg.ends_with("menu.png") or arg == "--scene=vaanto_pelaa":
 			debug_shot = true  # ei päävalikkoa (pikakäynnistys kädenvääntöön ohittaa myös valikon)
-	Sfx.music_stop(0.8)  # esim. "Uusi peli" latasi kentän valikosta: musiikki pois, ellei valikko aukea
+	if not ennakko:  # ennakkovalikossa tunnari soi jo
+		Sfx.music_stop(0.8)  # esim. "Uusi peli" latasi kentän valikosta: musiikki pois, ellei valikko aukea
 	# Ennen valikkoa: pelaajan kamera aktivoituu tässä, ja valikon kiertävän kameran pitää jäädä voimaan.
 	var bike_note := "" if debug_shot else _apply_saved_bike()  # testikuvat alkavat aina pyörän selästä kotoa
 	_ajastus("pyörä")
@@ -1005,7 +1022,9 @@ func _ready() -> void:
 		if not _alkuvideo.is_done():
 			await _alkuvideo.finished
 		get_tree().paused = was_paused
-	if not skip_menu and not debug_shot:
+	if ennakko:
+		menu.maailma_tausta()  # kiertävä kamera ja tauko; valinnat vasta lopussa (maailma_valmis)
+	elif not skip_menu and not debug_shot:
 		menu.open_main()
 	_ajastus("päävalikko")
 	skip_menu = false
@@ -1023,6 +1042,9 @@ func _ready() -> void:
 	if loading:
 		_loading_hide()
 		set_process(true)
+	ladattu = true
+	if ennakko:
+		menu.maailma_valmis()  # latausta odottanut valinta (Jatka, Uusi peli, tallennuksen lataus) toteutuu nyt
 	_ajastus("valikko ja aamu")
 	_maybe_screenshot()
 	if _farm_deferred:  # valikko on jo ruudulla: Kaisuan tila (1,2 s) rakentuu sen takana, ei latausruudun aikana
@@ -1101,6 +1123,15 @@ func _loading_show() -> void:
 
 
 ## Alkuvideon aikana pääsäiettä jumittavat latausvaiheet odottavat, kunnes video on päättynyt tai ohitettu.
+## Sulkeminen valikosta: kesken taustarakennuksen peli sulkeutuu vasta, kun kesken oleva vaihe on valmis.
+func lopeta_peli() -> void:
+	if ladattu:
+		_save_game()
+	Taustarakennus.sulje_pyydetty = true  # uutta taustavaihetta ei enää aloiteta
+	if Taustarakennus.kaynnissa == 0:
+		get_tree().quit()
+
+
 func _odota_alkuvideota() -> void:
 	while is_instance_valid(_alkuvideo) and not _alkuvideo.vapaa():
 		await get_tree().process_frame
@@ -1109,8 +1140,9 @@ func _odota_alkuvideota() -> void:
 ## Rakennusvaihe: teksti ja palkki päivittyvät, ja odotetaan kaksi ruutua, jotta ne ehtivät näkyä.
 var _loading_step := func(text: String, frac: float) -> void:
 	_ajastus("  " + text)  # edellinen vaihe valmis
-	_loading_text.text = text + "..."
-	_loading_bar.value = frac * 100.0
+	if _loading_text != null:  # ei latausruutua ennakkovalikon takana
+		_loading_text.text = text + "..."
+		_loading_bar.value = frac * 100.0
 	if is_instance_valid(_alkuvideo):
 		_alkuvideo.progress(text, frac)
 	await get_tree().process_frame
@@ -14322,7 +14354,7 @@ func _apply_saved_bike() -> String:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if menu != null:  # ei kesken latauksen (alkuvideo): tallennus on luettu vasta ennen valikkoa
+		if ladattu:  # ei kesken latauksen (alkuvideo, ennakkovalikko): tallennus on luettu vasta ennen valikkoa
 			_save_game()  # tilanne talteen, vaikka ikkuna suljettaisiin kesken päivän
 		if Taustarakennus.kaynnissa > 0:
 			Taustarakennus.sulje_pyydetty = true  # taustarakennus sulkee pelin, kun kesken oleva vaihe on valmis
