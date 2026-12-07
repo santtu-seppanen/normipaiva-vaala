@@ -326,6 +326,12 @@ liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin 
 - **Satama ja Sahanranta:** Sahanrannantie vie satamaan ja Uitontie Uiton saunalle (hirsisauna Oulujoen uiton jäljiltä, löylyt ja
   uinti välianimaationa). Satamassa laiturin juuressa E ajaa **muskeliveneen** vesille: W/S kaasu (huippu n. 60 km/h),
   A/D ohjaa, E nousee laiturille (aja ensin laiturin viereen ja hidasta). Vene pysyy vedessä ja pysähtyy kartan reunalle.
+  **Muikunverkot:** pääsillalla seisoo Aarne (oranssi paita) verkkokasan ja kalalaatikon vieressä soutuveneensä kohdalla. Aamupäivällä klo 8–12
+  (kerran päivässä) E vie hänen soutuveneellään verkoille: kolme verkkoa punaisine lippupoijuineen sataman edustalla.
+  Poijun luona E aloittaa noston: verkkoa vedetään vuorokäsin (A ja D vuorotellen, sama käsi kahdesti lipsauttaa), ja
+  laidan yli tuleva muikku irrotetaan E:llä jäälaatikkoon; jos vetää ohi, muikku putoaa järveen. Seassa on joskus ahven tai
+  kiiski. Pohjaan takertunut verkko löysätään S:llä, väkisin vetäminen repii verkon ja kalat karkaavat. Laiturissa Aarne
+  punnitsee saaliin ja maksaa 3,40 €/kg. Esc järvellä jättää verkot kesken ilman palkkaa.
   Sahanrannan teiden varrella on pientaloja, aittoja ja rantamökkejä.
 - **Oulujärven lava:** Pahalahdentien päässä niemen kärjessä 90-luvun asussaan (punamullatut seinät) lautatarha-aidan
   sisällä. Lippu (12 €) ostetaan portilta, jossa portsari leimaa käden. Lavalla soittaa Humppaveikot (laulaja, harmonikka,
