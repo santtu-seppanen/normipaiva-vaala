@@ -550,8 +550,8 @@ var _env: Environment
 var _fps_label: Label
 var _sun: DirectionalLight3D
 static var skip_menu := false  # "Uusi peli" lataa kentän uudelleen ilman alkuvalikkoa
-static var new_game_intro := false  # "Uusi peli": alkuvideo latauksen aikana kuten käynnistyksessä (menu.gd _confirm_new)
-var _alkuvideo: Node  # alkuvideo.gd latauksen aikana (käynnistys ja uusi peli; ei testiajoissa)
+static var new_game_intro := false  # "Uusi peli": alkuvideo latauksen aikana (menu.gd _confirm_new); käynnistyksessä ei videota
+var _alkuvideo: Node  # alkuvideo.gd latauksen aikana (vain uusi peli; ei käynnistyksessä eikä testiajoissa)
 var trailer_safe := false  # traileria kuvattaessa (tools/traileri) ei hävitä vahingossa, esim. liikenneauton alle
 ## Korpi-Kalle (korpikeittaja.gd): Neittävän korpikeittäjä mökin metsässä myy pontikkaa (PONTIKKA_DAY pulloa
 ## päivässä). Pontikka: Santun lahjonta (hoitaa homman), huikka ennen lavaa (rohkeus: lavalla isompi tahti-ikkuna,
@@ -843,7 +843,7 @@ func _ready() -> void:
 	if loading:
 		set_process(false)
 		_loading_show()
-		if not skip_menu or new_game_intro:
+		if new_game_intro:  # vain "Uusi peli": tavallinen käynnistys menee latausruudusta suoraan päävalikkoon
 			_alkuvideo = Alkuvideo.new()
 			add_child(_alkuvideo)
 		new_game_intro = false
