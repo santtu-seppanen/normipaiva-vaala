@@ -850,10 +850,14 @@ func _ready() -> void:
 	# rakentuu sen takana (Neittävän kartta taustasäikeessä). Valinnat odottavat latausta (menu.gd lataa, kun_valmis).
 	var ennakko := loading and not video and not skip_menu and not "--scene=vaanto_pelaa" in OS.get_cmdline_user_args() \
 		and not "--ei-ennakkovalikkoa" in OS.get_cmdline_user_args()
-	# Selaimessa ei ole säikeitä: rakennus valikon takana jumittaisi valikon. Valikko aukeaa heti, mutta maailma
-	# rakennetaan vasta valinnan (Jatka peliä) jälkeen latausruudussa (menu.gd odottaa_valintaa). --ennakko-odottaa
-	# kokeilee samaa työpöydällä.
-	var selain := ennakko and (OS.has_feature("web") or "--ennakko-odottaa" in OS.get_cmdline_user_args())
+	# Selaimessa ei ole säikeitä, joten rakennus jumittaa kaiken muun ruudulla olevan. --selaintapa kokeilee samaa
+	# työpöydällä. (1) Valikko aukeaa heti, mutta maailma rakennetaan vasta valinnan (Jatka peliä) jälkeen latausruudussa
+	# (menu.gd odottaa_valintaa). (2) Alkuvideo vasta, kun peli on ladattu (latausruutu ensin), ettei video tökki.
+	var selaintapa := OS.has_feature("web") or "--selaintapa" in OS.get_cmdline_user_args()
+	var selain := ennakko and selaintapa
+	var video_lopuksi := video and selaintapa
+	if video_lopuksi:
+		video = false  # video vasta latauksen jälkeen (alla); lataus kuten tavallinen latausruutu
 	if loading:
 		set_process(false)
 		if ennakko:
@@ -1043,6 +1047,9 @@ func _ready() -> void:
 	# Ennen valikkoa: pelaajan kamera aktivoituu tässä, ja valikon kiertävän kameran pitää jäädä voimaan.
 	var bike_note := "" if debug_shot else _apply_saved_bike()  # testikuvat alkavat aina pyörän selästä kotoa
 	_ajastus("pyörä")
+	if video_lopuksi:  # selain: video vasta nyt, latausruudun päällä; ladattu, joten se toistuu loppuun tai ohitukseen
+		_alkuvideo = Alkuvideo.new()
+		add_child(_alkuvideo)
 	if is_instance_valid(_alkuvideo):  # alkuvideo loppuun tai ohitukseen; maailma odottaa pysäytettynä
 		var was_paused := get_tree().paused
 		get_tree().paused = true

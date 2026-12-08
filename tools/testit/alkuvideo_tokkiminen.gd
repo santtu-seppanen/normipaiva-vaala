@@ -1,7 +1,8 @@
 extends SceneTree
 ## Alkuvideon tökkiminen (docs/kehitys.md): HOME=$TMPDIR/normipaiva_ajot/home godot --path . --script tools/testit/alkuvideo_tokkiminen.gd
 ## (oma HOME: ei koske pelaajan tallennukseen). käynnistää mainin alkuvideon kanssa ja mittaa ruutujen välit niin kauan kuin video soi
-## (myös ruutu, jonka aikana video lakkasi soimasta). Lopuksi lataus valmis -> tulos.
+## (myös ruutu, jonka aikana video lakkasi soimasta). Lopuksi lataus valmis -> tulos. Selaintapa (video latauksen jälkeen):
+## KESTO=10 ... tools/testit/alkuvideo_tokkiminen.gd -- --selaintapa
 var main: Node
 var t_prev := 0
 var gaps: Array[int] = []
@@ -37,7 +38,10 @@ func _process(_d: float) -> bool:
 		elif not kuvattu and now - merkki_alku > 300 and OS.get_environment("KUVA") != "":
 			kuvattu = true
 			root.get_viewport().get_texture().get_image().save_png(OS.get_environment("KUVA"))
-	if ok and v.loaded and not done:
+	# KESTO=<s>: mittaa videon alusta näin kauan (selaintapa: video alkaa vasta latauksen jälkeen, loaded heti).
+	var kesto := float(OS.get_environment("KESTO")) if OS.get_environment("KESTO") != "" else -1.0
+	var loppu: bool = (video_alku >= 0 and now - video_alku > kesto * 1000.0) if kesto > 0.0 else (ok and v.loaded)
+	if loppu and not done:
 		done = true
 		var g := gaps.duplicate()
 		g.sort()
