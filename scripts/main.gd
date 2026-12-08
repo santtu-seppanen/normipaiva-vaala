@@ -15333,7 +15333,7 @@ func _maybe_screenshot() -> void:
 		get_tree().process_frame.connect(func() -> void: _hud.visible = false)
 	_draw_when_hidden()
 	await get_tree().process_frame
-	if scene.begins_with("mokki") or scene in ["kuisti", "vaatekaappi"]:
+	if scene.begins_with("mokki") or scene in ["kuisti", "vaatekaappi", "paapeli_viat"]:
 		var tb := Time.get_ticks_msec()
 		mokki.ensure_built()  # testikohtaukset menevät mökille ilman taksia
 		print("MOKKI rakennettu %d ms" % (Time.get_ticks_msec() - tb))
@@ -26271,6 +26271,43 @@ func _maybe_screenshot() -> void:
 				await get_tree().create_timer(0.25).timeout
 				var s: Node3D = mokki.santtu
 				print("KANTO t%d lantio %s anim %s" % [k, mokki.to_local(s.to_global(s.bone_position("pelvis"))), s.current()])
+		"paapeli_viat":
+			# Paapelin pihan viat (2026-12-08): kuistin pöytä jalkoineen (_1), mökin sokkeli maahan asti lännestä, idästä
+			# ja takaa (_2.._4) ja mökkitikkataulu liikkuvalta kameralta (_5_*: välkyntä = kuvien erot taulun kohdalla).
+			# Tulostaa maan korkeuden (jaettu maasto vs. mökin oma h) mökin nurkissa.
+			var shotp := func(name: String) -> void:
+				for i in 3:
+					await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+			_hud.visible = false
+			walker_out.global_position = mokki.gpos(Vector3(-2, 0.4, -14))
+			var floor_y := Mokki.h(0.0, -1.0)
+			for c in [Vector2(-4.9, -3.6), Vector2(4.9, -3.6), Vector2(-4.9, 1.6), Vector2(4.9, 1.6), Vector2(-4.9, 3.9), Vector2(4.9, 3.9)]:
+				print("PAAPELI nurkka (%.1f, %.1f): oma h %.2f, jaettu maa %.2f (lattiataso %.2f)" % [c.x, c.y,
+					Mokki.h(c.x, c.y) - floor_y, mokki.ground_h(c.x, c.y) - floor_y, floor_y])
+			var pc := Camera3D.new()
+			add_child(pc)
+			pc.fov = 55
+			pc.current = true
+			var at := func(eye: Vector3, target: Vector3) -> void:
+				pc.look_at_from_position(mokki.to_global(eye + Vector3(0, floor_y, 0)), mokki.to_global(target + Vector3(0, floor_y, 0)))
+			for i in 60:
+				await get_tree().process_frame
+			at.call(Vector3(-2.2, 1.5, 4.6), Vector3(-3.6, 0.7, 2.1))
+			await shotp.call("_1_poyta.png")
+			at.call(Vector3(-11.0, 1.2, 0.5), Vector3(-4.7, 0.2, -1.0))
+			await shotp.call("_2_lansi.png")
+			at.call(Vector3(11.0, 1.2, 0.5), Vector3(4.7, 0.2, -1.0))
+			await shotp.call("_3_ita.png")
+			at.call(Vector3(2.0, 1.4, -11.0), Vector3(0.0, 0.3, -3.5))
+			await shotp.call("_4_taka.png")
+			var bc: Vector3 = mokki.to_global(Mokki.mtikka_board_center())
+			for k in 6:
+				var eye: Vector3 = mokki.to_global(Mokki.MTIKKA_LOCAL + Vector3(-2.0 + k * 0.8, Mokki.h(Mokki.MTIKKA_LOCAL.x, Mokki.MTIKKA_LOCAL.z) + 1.6, -4.0 - k * 1.5))
+				pc.look_at_from_position(eye, bc)
+				await shotp.call("_5_taulu_%d.png" % k)
+			get_tree().quit()
+			return
 		"kuisti":
 			# Mökin kuisti: luiskaa ylös kannelle (korkeus ~0,6 m), eikä kannen reunasta pääse sisään maata pitkin.
 			var start: Vector3 = mokki.gpos(Vector3(6.6, 0.5, 2.2))

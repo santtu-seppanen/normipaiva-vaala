@@ -20,6 +20,10 @@ const R_OUTER_BULL := 0.0159
 const R_TRIPLE := [0.099, 0.107]
 const R_DOUBLE := [0.162, 0.170]
 const R_BOARD := 0.225
+## Taulujen pinnan syvyydet (etupinta -Z): rungon etupinta z ≈ 0, värialueet FACE_Z ja numerot LABEL_Z. Välien on
+## oltava millejä, ei kymmenyksiä: alle millin raot välkkyvät kaukaa ja liikkuessa (syvyystarkkuus ja varjot).
+const FACE_Z := -0.004
+const LABEL_Z := -0.008
 const THROW_DIST := 2.37
 const EYE_UP := 0.2  # silmät taulun keskustan yläpuolella
 const DARTS := 3
@@ -326,10 +330,12 @@ static func make_mokki_board(parent: Node3D) -> Node3D:
 				st.add_vertex(v)
 	var white := Color(0.94, 0.94, 0.9)
 	var green := Color(0.17, 0.52, 0.2)
-	disc.call(M_R, M_R + 0.012, green, 0.0)  # vihreä reunus
+	# Renkaat eivät mene päällekkäin, joten ne ovat samassa tasossa FACE_Z:ssa rungon etupinnan edessä (rako
+	# vähintään 3 mm: 0,3 mm:n rako välkkyi liikkuessa, kun runko ja renkaat taistelivat syvyydestä).
+	disc.call(M_R, M_R + 0.012, green, FACE_Z)  # vihreä reunus
 	for k in range(1, 11):  # rengas k: säde M_RING * (11 - k - 1) … M_RING * (11 - k)
 		var r1 := M_RING * (11 - k)
-		disc.call(r1 - M_RING if k < 10 else 0.0, r1, white if k % 2 == 1 else green, 0.0)
+		disc.call(r1 - M_RING if k < 10 else 0.0, r1, white if k % 2 == 1 else green, FACE_Z)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var mat := StandardMaterial3D.new()
@@ -351,7 +357,7 @@ static func make_mokki_board(parent: Node3D) -> Node3D:
 			lab.pixel_size = 0.00042
 			lab.modulate = green if k % 2 == 1 else white
 			lab.outline_size = 0
-			lab.position = Vector3(-d.x * rr, d.y * rr, -0.0016)
+			lab.position = Vector3(-d.x * rr, d.y * rr, LABEL_Z)
 			lab.rotation.y = PI
 			board.add_child(lab)
 	return board
@@ -379,20 +385,20 @@ static func make_board(parent: Node3D) -> Node3D:
 				st.add_vertex(v)
 	# Musta numerorengas ja reunus.
 	for i in 40:
-		ring.call(R_DOUBLE[1], R_BOARD, i * 9.0, (i + 1) * 9.0, cols.black, 0.0)
+		ring.call(R_DOUBLE[1], R_BOARD, i * 9.0, (i + 1) * 9.0, cols.black, FACE_Z)
 	for i in 20:
 		# Sektori i on keskeltä kulmassa 90° - 18° * i (myötäpäivään ylhäältä).
 		var ac := 90.0 - 18.0 * i
 		var a0 := ac - 9.0
 		var a1 := ac + 9.0
 		var dark := i % 2 == 0
-		ring.call(R_OUTER_BULL, R_TRIPLE[0], a0, a1, cols.black if dark else cols.cream, -0.001)
-		ring.call(R_TRIPLE[0], R_TRIPLE[1], a0, a1, cols.red if dark else cols.green, -0.001)
-		ring.call(R_TRIPLE[1], R_DOUBLE[0], a0, a1, cols.black if dark else cols.cream, -0.001)
-		ring.call(R_DOUBLE[0], R_DOUBLE[1], a0, a1, cols.red if dark else cols.green, -0.001)
+		ring.call(R_OUTER_BULL, R_TRIPLE[0], a0, a1, cols.black if dark else cols.cream, FACE_Z)
+		ring.call(R_TRIPLE[0], R_TRIPLE[1], a0, a1, cols.red if dark else cols.green, FACE_Z)
+		ring.call(R_TRIPLE[1], R_DOUBLE[0], a0, a1, cols.black if dark else cols.cream, FACE_Z)
+		ring.call(R_DOUBLE[0], R_DOUBLE[1], a0, a1, cols.red if dark else cols.green, FACE_Z)
 	for i in 20:
-		ring.call(R_BULL, R_OUTER_BULL, i * 18.0, (i + 1) * 18.0, cols.green, -0.0012)
-		ring.call(0.0, R_BULL, i * 18.0, (i + 1) * 18.0, cols.red, -0.0014)
+		ring.call(R_BULL, R_OUTER_BULL, i * 18.0, (i + 1) * 18.0, cols.green, FACE_Z)
+		ring.call(0.0, R_BULL, i * 18.0, (i + 1) * 18.0, cols.red, FACE_Z)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var mat := StandardMaterial3D.new()
@@ -412,7 +418,7 @@ static func make_board(parent: Node3D) -> Node3D:
 		lab.pixel_size = 0.0006
 		lab.modulate = Color(0.95, 0.95, 0.95)
 		lab.outline_size = 0
-		lab.position = Vector3(-cos(ac) * 0.197, sin(ac) * 0.197, -0.002)
+		lab.position = Vector3(-cos(ac) * 0.197, sin(ac) * 0.197, LABEL_Z)
 		lab.rotation.y = PI  # teksti -Z:n suuntaan
 		board.add_child(lab)
 	return board
