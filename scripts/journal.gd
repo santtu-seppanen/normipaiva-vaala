@@ -12,6 +12,7 @@ extends Control
 
 const MG := preload("res://scripts/mg_draw.gd")
 const Korkit := preload("res://scripts/korkit.gd")
+const KorkkiKuva := preload("res://scripts/korkki_kuva.gd")
 const INK := Color(0.14, 0.17, 0.4)
 const TABS := [["tarina", "Tarina", Color(0.85, 0.35, 0.25)], ["tehtavat", "Tehtävät", Color(0.25, 0.55, 0.75)],
 	["loput", "Loput", Color(0.9, 0.7, 0.15)], ["jemmat", "Jemmat", Color(0.3, 0.6, 0.3)],
@@ -20,6 +21,7 @@ const TABS := [["tarina", "Tarina", Color(0.85, 0.35, 0.25)], ["tehtavat", "Teht
 const INV_TABS := ["reppu"]  # reppusivun piirtää inventory.gd
 
 var game: Node
+var _zoom_cap := ""  # korkkikansiossa suurennettu korkki ("merkki:taso"), tyhjä = ei suurennosta
 var _links: Array = []  # [Rect2, tehtävän id] "Näytä kartalla" -linkit, piirretty tällä ruudulla
 
 var _tab := "tarina"
@@ -129,12 +131,23 @@ func _gui_input(event: InputEvent) -> void:
 				if _tab in INV_TABS:
 					game._inventory._gui_input(event)
 				if _tab == "korkit":
+					if _zoom_cap != "":
+						_zoom_cap = ""  # suurennos kiinni mistä tahansa
+						Sfx.play("cloth", -12.0, 1.5)
+						queue_redraw()
+						accept_event()
+						return
 					for l in _links:
 						if (l[0] as Rect2).has_point(event.position):
-							Sfx.play("cloth", -8.0, 1.2)
-							game.korkit.piilossa = not game.korkit.piilossa
-							_data["korkit_piilossa"] = game.korkit.piilossa
+							if String(l[1]).begins_with("korkki:"):
+								_zoom_cap = String(l[1]).trim_prefix("korkki:")
+								Sfx.play("coin", -10.0, 1.6)
+							else:
+								Sfx.play("cloth", -8.0, 1.2)
+								game.korkit.piilossa = not game.korkit.piilossa
+								_data["korkit_piilossa"] = game.korkit.piilossa
 							queue_redraw()
+							break
 				if _tab == "tehtavat":
 					for l in _links:
 						if (l[0] as Rect2).has_point(event.position):
@@ -159,6 +172,7 @@ func _tab_index() -> int:
 
 func _set_tab(t: String) -> void:
 	_tab = t
+	_zoom_cap = ""
 	if not t in INV_TABS:
 		_last_tab = t
 	game._inventory.show_page(visible and t in INV_TABS, t)
@@ -217,7 +231,8 @@ func _draw_caps() -> void:
 	if owned.has("mmkorkki"):
 		# Kansilehti: kultainen MM-korkki (1995) vasemman sivun yläkulmassa.
 		var gc := _page(false).position + Vector2(_page(false).size.x - 70, 40)
-		_cap(gc, 26.0, Color(0.95, 0.75, 0.2), "MM 95", "tavallinen")
+		_cap(gc, 28.0, "mmkorkki")
+		_links.append([Rect2(gc - Vector2(32, 32), Vector2(64, 64)), "korkki:mmkorkki"])
 		_star(gc + Vector2(30, -18), 9.0, Color(1.0, 0.85, 0.3))
 	var hints := {"tavallinen": "kaupasta", "juhla": "vain juhannuksena", "virhe": "tosi harvinainen"}
 	for side in 2:
@@ -237,7 +252,8 @@ func _draw_caps() -> void:
 				var c := Vector2(pg.position.x + 92 + i * ((pg.size.x - 140) / 3.0), y + 78)
 				var n := int(owned.get("%s:%s" % [b, t], 0))
 				if n > 0:
-					_cap(c, 30.0, br.vari, br.nimi, t)
+					_cap(c, 32.0, "%s:%s" % [b, t])
+					_links.append([Rect2(c - Vector2(36, 36), Vector2(72, 72)), "korkki:%s:%s" % [b, t]])
 					if n > 1:
 						draw_string(ThemeDB.fallback_font, c + Vector2(24, 30), "×%d" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
 				else:
@@ -249,6 +265,8 @@ func _draw_caps() -> void:
 			if full:
 				_star(Vector2(pg.end.x - 40, y + 16), 12.0, Color(0.95, 0.75, 0.15))
 			y += 140.0
+	if _zoom_cap != "":
+		_draw_cap_zoom(owned)
 
 
 func _dashed_circle(c: Vector2, r: float, col: Color) -> void:
@@ -257,33 +275,28 @@ func _dashed_circle(c: Vector2, r: float, col: Color) -> void:
 			draw_arc(c, r, i * TAU / 24.0, (i + 1) * TAU / 24.0, 4, col, 2.0)
 
 
-## Kruunukorkki: varjo, rihlareuna (21 hammasta), sävytys (vaalea yläreuna, tumma alareuna), kiilto ja logo.
-## Kesäkorkissa kultainen aurinkorengas, virhepainoksessa logo ylösalaisin ja väärän värinen.
-func _cap(c: Vector2, r: float, col: Color, logo: String, taso: String) -> void:
-	draw_circle(c + Vector2(3, 4), r + 2, Color(0, 0, 0, 0.25))
-	var pts := PackedVector2Array()
-	for i in 42:
-		var a := i * TAU / 42.0
-		pts.append(c + Vector2(cos(a), sin(a)) * (r + (3.0 if i % 2 == 0 else 0.0)))
-	draw_colored_polygon(pts, col.darkened(0.35))
-	draw_polyline(pts + PackedVector2Array([pts[0]]), col.darkened(0.6), 1.2, true)
-	draw_circle(c, r - 2, col)
-	draw_arc(c, r - 4, PI * 1.1, PI * 1.9, 16, col.lightened(0.45), 3.0, true)  # yläreunan valo
-	draw_arc(c, r - 4, PI * 0.1, PI * 0.9, 16, col.darkened(0.3), 3.0, true)  # alareunan varjo
-	draw_circle(c + Vector2(-r * 0.35, -r * 0.4), r * 0.18, Color(1, 1, 1, 0.35))  # metallin kiilto
-	if taso == "juhla":
-		for i in 12:
-			var a := i * TAU / 12.0
-			draw_line(c + Vector2(cos(a), sin(a)) * (r * 0.74), c + Vector2(cos(a), sin(a)) * (r * 0.9), Color(1.0, 0.85, 0.2), 2.0)
-	var f := ThemeDB.fallback_font
-	var txt := logo.left(6 if taso != "juhla" else 5).to_upper()
-	var tc := Color(1.0, 0.95, 0.85) if taso != "virhe" else Color(0.3, 0.9, 0.4)
-	if taso == "virhe":
-		draw_set_transform(c, PI, Vector2.ONE)
-		draw_string(f, Vector2(-r * 0.8, 5), txt, HORIZONTAL_ALIGNMENT_CENTER, r * 1.6, 12, tc)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	else:
-		draw_string(f, c + Vector2(-r * 0.8, 5), txt, HORIZONTAL_ALIGNMENT_CENTER, r * 1.6, 12, tc)
+## Kruunukorkki (korkki_kuva.gd: rihlahelma, maalattu kansi, kaaritekstit, tunnus, kiilto ja kulumat).
+func _cap(c: Vector2, r: float, key: String) -> void:
+	KorkkiKuva.draw_cap(self, c, r, key)
+
+
+## Suurennettu korkki kirjan päällä: iso kuva, nimi, taso ja montako on (klikkaus sulkee).
+func _draw_cap_zoom(owned: Dictionary) -> void:
+	draw_rect(_book, Color(0.05, 0.04, 0.03, 0.55))
+	var c := _book.get_center() + Vector2(0, -20)
+	var r := minf(_book.size.y * 0.3, 170.0)
+	draw_circle(c, r * 1.35, Color(0.96, 0.92, 0.82))
+	draw_arc(c, r * 1.35, 0, TAU, 64, Color(0.45, 0.35, 0.25), 3.0, true)
+	_cap(c, r, _zoom_cap)
+	var nimi := "Kultainen MM-korkki 1995" if _zoom_cap == "mmkorkki" else Korkit.nimi(_zoom_cap)
+	var n := int(owned.get(_zoom_cap, 0))
+	var line := nimi + ("   ×%d" % n if n > 1 else "")
+	var f := _hand
+	var w := f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	draw_string(f, Vector2(c.x - w / 2.0, c.y + r * 1.35 + 40), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.96, 0.86))
+	var hint := "(klikkaa sulkeaksesi)"
+	var hw := f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	draw_string(f, Vector2(c.x - hw / 2.0, c.y + r * 1.35 + 64), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.9, 0.86, 0.78))
 
 
 ## Kirjoittaa rivejä sivuille: vasen sivu ensin, sitten oikea. Palauttaa false, kun tila loppui.
