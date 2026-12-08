@@ -96,10 +96,10 @@ func _process(delta: float) -> void:
 
 func open_main() -> void:
 	_mode = "main"
+	Sfx.music_play(1.0)  # tunnari soi päävalikossa: biisi ensin, valikko heti perään
 	_show()
 	if not lataa:
 		_tausta()
-	Sfx.music_play(1.0)  # tunnari soi päävalikossa
 	var has_save := FileAccess.file_exists(SAVE_PATH)
 	_title("NORMIPÄIVÄ", "V A A L A S S A")
 	# Ilman tallennusta "Aloita peli" kuten "Uusi peli": alkuvideo latauksen aikana (video vain pelin aloituksesta).
