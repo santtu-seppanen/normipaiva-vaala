@@ -9,8 +9,8 @@
 ## Lähtötilanne
 
 Sankari teki tietokonepelin, jossa vaimo näytti vaimon mielestä huonolta, ja sai potkut kotoa. Peli on GitHubista löytyvä
-alkuperäinen Normipäivä (DesmondX80/normipaiva), joten tämä peli on sen jatko-osa ja asetelma on meta. Koti oli
-alkuperäisen pelin omakotitalo Saloisissa (punatiilinen, "Normipäivä Saloisissa"), ja vaimo on sen pelin vaimo (punainen
+alkuperäinen Normipäivä (DesmondX80/normipaiva), joten tämä peli on sen jatko-osa ja asetelma on meta. Koti on
+pelkkä koti (punatiilinen omakotitalo, paikkaa ei nimetä, päätetty 8.12.), ja vaimo on alkuperäisen pelin vaimo (punainen
 Hyundai). Vaimoa ei mainita nimeltä eikä kodin osoitetta näytetä (päätetty 6.12.). Kaveri Santtu ottaa sankarin Paapelin
 mökille Neittävälle. Mukana on yksi kassi ja levykelaatikko. Elämä pitää louhia takaisin uomilleen.
 
@@ -304,7 +304,7 @@ Mitä nykyiseen peliin pitää muuttaa:
 
 1. **Huumekauppa (6.12.):** "huunekauppa" = huumekauppa; rehellinen tie pidetään, ja teiden välillä taiteillaan (mittarit ja
    tien laskurit, ei haaraumia).
-2. **Vaimo (6.12. ja 8.12.):** ei nimeä, koti Saloisissa (osoitetta ei näytetä). Vain alkukohtauksessa ja yhdessä puhelussa.
+2. **Vaimo (6.12. ja 8.12.):** ei nimeä, koti on pelkkä koti (paikkaa eikä osoitetta ei näytetä). Vain alkukohtauksessa ja yhdessä puhelussa.
    Vanhan rungon vaimo ja lapset Kajaanissa, sovintoloppu ja lasten tapaamiset on hylätty: Kajaanin avaa seurustelu Helenan
    kanssa (mittari `helena`).
 3. **Lukujen numerointi (8.12.):** 1 Arki, 2 Kaisua, 3 Tynnyrisauna, 4 Vaala, 5 Helena, 6 Oma kämppä, 7 Kajaani, 8 Muutto.
