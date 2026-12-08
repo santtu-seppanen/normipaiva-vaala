@@ -1,7 +1,7 @@
 extends RefCounted
 ## Alun välianimaatio (tarina: docs/tarinarunko.md): miksi sankari on Paapelissa. 3D-kohtaukset pelin hahmoilla ja
 ## lavasteilla cutscene.gd:n kameralla ja tekstityksellä:
-##   1. Saloinen yöllä: alkuperäisen Normipäivän koti, nörtin huoneen ikkunassa näytön hehku.
+##   1. "Olipa kerran...": yö alkuperäisen Normipäivän kodilla (paikkaa ei nimetä), nörtin huoneen ikkunassa näytön hehku.
 ##   2. Nörtin huone: sankari istuu koneella, putkinäytöllä alkuperäinen Normipäivä (vaimon karikatyyri).
 ##   3. Vaimo tulee ovelle ja näkee pelin: "Onko tuo... MINÄ?"
 ##   4. Etuovi aamulla: kassi lentää pihalle vaimon auton viereen, ovi paukahtaa kiinni.
@@ -358,7 +358,7 @@ func _kaupunki() -> void:
 	var p1 := STAGE + Vector3(NERD_WIN - 0.6, 1.75, fz + 4.2)
 	var st := {"fl": 0.0}  # lambdat kaappaavat paikalliset arvoina: tila sanakirjaan
 	cs._fade_to(0.0, 1.0)
-	cs._title.text = "SALOINEN"
+	cs._title.text = "Olipa kerran..."
 	cs._sub.text = "Kesä 1996."
 	await _move(p0, STAGE + Vector3(0, 1.8, 0), p1, STAGE + target, 6.0, func(u: float) -> void:
 		st.fl += cs.get_process_delta_time()
