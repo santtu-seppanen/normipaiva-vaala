@@ -52,9 +52,9 @@ func _move(pos_a: Vector3, look_a: Vector3, pos_b: Vector3, look_b: Vector3, sec
 
 
 var _taken := {}
-## Alkuperäisen pelin tunnusmusiikki ("Normipäivä Saloisissa") soi koneelta, kun peli on auki: 32 s kertosäkeestä
+## Alkuperäisen pelin tunnusmusiikki (alkuperäinen Normipäivä) soi koneelta, kun peli on auki: 32 s kertosäkeestä
 ## (25 s alusta), sama kohta, joka soi alkuperäisen pelin välianimaatioissa (siellä audio.gd MUSIC_CHORUS).
-const THEME := "res://assets/music/normipaiva_saloisissa.mp3"
+const THEME := "res://assets/music/normipaiva_alkuperainen.mp3"
 var _music: AudioStreamPlayer
 
 
@@ -171,7 +171,7 @@ func run(done: Callable) -> void:
 	await cs._fade_to(1.0, 0.01)
 	cs._cam.current = true
 	cs._sub.add_theme_color_override("font_color", SUB_COLOR)
-	# Pelin metsä- ja tuuliäänet (Ambience) pois Saloisten, kopin ja taksin ajaksi: ne peittäisivät tunnarin ja
+	# Pelin metsä- ja tuuliäänet (Ambience) pois kodin, kopin ja taksin ajaksi: ne peittäisivät tunnarin ja
 	# kuuluvat Paapeliin. Palautetaan pihakohtaukseen.
 	# Pelimaailman paikattomat silmukat (mopon moottori mopo.gd _engine soi -12 dB kaikkialla) mykistettyyn väylään
 	# koko kohtauksen ajaksi; ne jyrisivät videossa tunnarin alla.
@@ -205,7 +205,7 @@ func run(done: Callable) -> void:
 	cs._title.add_theme_font_size_override("font_size", 150)
 
 
-# --- 1. Koti Saloisissa yöllä ---------------------------------------------------------------------------------------
+# --- 1. Koti yöllä -------------------------------------------------------------------------------------------------
 
 ## Kodin mitat alkuperäisen Normipäivän (DesmondX80/normipaiva, world.gd _build_home) mukaan: punatiilinen
 ## yksikerroksinen talo 19 x 10 m, musta peltikatto, valkoiset päätykolmiot ja räystäslaudat, isot valkokarmiset
@@ -620,7 +620,7 @@ func _koppi() -> void:
 	wet.metallic = 0.3
 	var ground := B.mesh(r, B.boxm(Vector3(60, 0.1, 60)), Vector3(0, -0.05, 0), Color.BLACK)
 	ground.material_override = wet
-	for k in 4:  # Saloisten raitin matalat talot ja K-Marketin valot
+	for k in 4:  # kylänraitin matalat talot ja kaupan valot
 		B.box(r, Vector3(14, 3.5, 8), Vector3(-24 + k * 16, 1.75, -16), Color(0.12, 0.12, 0.15), false)
 		B.box(r, Vector3(14.6, 0.3, 8.6), Vector3(-24 + k * 16, 3.6, -16), Color(0.06, 0.06, 0.07), false)
 		for wi in 4:
@@ -810,7 +810,7 @@ func _piha() -> void:
 	cs._sub.text = ""
 
 
-## Putkinäytön sisältö: alkuperäinen Normipäivä Saloisissa (pikseligrafiikka): punatiilinen talo, pakeneva sankari
+## Putkinäytön sisältö: alkuperäinen Normipäivä (pikseligrafiikka): punatiilinen talo, pakeneva sankari
 ## ja iso vihainen vaimo kaulin kädessä (karikatyyri), otsikko ja pyyhkäisyrivit.
 class PeliRuutu extends Control:
 	var t := 0.0
@@ -848,7 +848,6 @@ class PeliRuutu extends Control:
 		g.call(wx - 1, 22, 3, 4, Color(1.0, 0.6, 0.55))
 		var font := ThemeDB.fallback_font
 		draw_string(font, Vector2(0, 7 * px), "NORMIPÄIVÄ", HORIZONTAL_ALIGNMENT_CENTER, size.x, int(5 * px), Color(1.0, 0.9, 0.2))
-		draw_string(font, Vector2(0, 10 * px), "SALOISISSA", HORIZONTAL_ALIGNMENT_CENTER, size.x, int(2.5 * px), Color(1.0, 0.95, 0.7))
 		if fmod(t, 0.8) < 0.5:
 			draw_string(font, Vector2(0, 46 * px), "PAKENE!", HORIZONTAL_ALIGNMENT_CENTER, size.x, int(3 * px), Color.WHITE)
 		for y in range(0, int(size.y), 3):
