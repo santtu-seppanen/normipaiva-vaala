@@ -26326,6 +26326,11 @@ func _maybe_screenshot() -> void:
 			while dg._drink_t < drink_shot and Time.get_ticks_msec() - t0 < 30000:
 				await get_tree().process_frame
 			await shotp.call("_6_kalja.png")
+			while dg._drink_t < 0.3 and Time.get_ticks_msec() - t0 < 60000:
+				await get_tree().process_frame
+			while dg._drink_t < 0.45 and Time.get_ticks_msec() - t0 < 60000:
+				await get_tree().process_frame
+			await shotp.call("_6b_kalja_alku.png")
 			var throws := 0
 			while is_instance_valid(dg) and dg._phase != "end" and Time.get_ticks_msec() - t0 < 600000:
 				if dg._phase == "aim":
