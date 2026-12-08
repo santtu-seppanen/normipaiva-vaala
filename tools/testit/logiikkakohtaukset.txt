@@ -15,3 +15,4 @@ mokkiperf
 mokkisiitariovi
 vaala_ajo
 yhteinenajo
+tarina_tila

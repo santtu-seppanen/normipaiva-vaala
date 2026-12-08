@@ -1,5 +1,5 @@
 extends Node
-## Pelin traileri tarinan mukaan (docs/tarina.md): Paapeli, Kaisua, tynnyrisauna ja mopo, Vaala (Siitari, lava, mopopojat,
+## Pelin traileri tarinan mukaan (docs/tarinarunko.md): Paapeli, Kaisua, tynnyrisauna ja mopo, Vaala (Siitari, lava, mopopojat,
 ## amikset ja Talbot, työkkäri, apteekin takaovi, Roivainen), Helena, oma kämppä, Kajaani ja loput. Kamera-ajot pelin
 ## omissa paikoissa; tekstikortit ja tekstitykset CanvasLayerillä. Ääni lisätään jälkikäteen päävalikon biisistä
 ## (tools/traileri/tee.sh: Movie Maker -> ffmpeg).
