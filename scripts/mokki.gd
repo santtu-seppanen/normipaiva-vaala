@@ -2094,7 +2094,13 @@ func _build_cottage() -> void:
 	body.add_child(B.box_shape(Vector3(0.6, 0.45, 0.6), Vector3(3.6, found_h + 0.22, deck_z + 0.6)))
 	B.mesh(body, B.boxm(Vector3(1.7, 0.55, 0.75)), Vector3(-1.5, found_h + 0.3, deck_z + 0.55), Color(0.32, 0.26, 0.22))
 	B.mesh(body, B.boxm(Vector3(1.7, 0.5, 0.16)), Vector3(-1.5, found_h + 0.62, deck_z + 0.2), Color(0.36, 0.3, 0.26))
-	B.mesh(body, B.cyl(0.28, 0.3, 0.05, 16), Vector3(3.6, found_h + 0.42, deck_z + 0.6), Color(0.55, 0.42, 0.28))
+	# Pyöreä pöytä: levy (yläpinta 0,445 m kannesta), keskijalka ja ristijalusta kannella (pelkkä levy leijui).
+	var table := Vector3(3.6, found_h, deck_z + 0.6)
+	var table_col := Color(0.55, 0.42, 0.28)
+	B.mesh(body, B.cyl(0.28, 0.3, 0.05, 16), table + Vector3(0, 0.42, 0), table_col)
+	B.mesh(body, B.cyl(0.035, 0.04, 0.37, 10), table + Vector3(0, 0.215, 0), table_col.darkened(0.15))
+	for ya in [45.0, 135.0]:
+		B.mesh(body, B.boxm(Vector3(0.5, 0.04, 0.06)), table + Vector3(0, 0.05, 0), table_col.darkened(0.2), Vector3(0, ya, 0))
 	# Nimikyltti kuistilla.
 	var plate := B.sign_plate(body, "MÖKKI PAAPELI", Color(0.36, 0.2, 0.1), Color(0.98, 0.95, 0.86), 0.2, 34,
 		Color(0.3, 0.18, 0.1), "Helvetica Neue")
