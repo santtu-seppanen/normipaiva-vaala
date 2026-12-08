@@ -45,6 +45,12 @@ var _steer_lag := 0.0
 var _yank := 0.0
 var _yank_t := 4.0
 var _wobble := 0.0  # horjunta ojassa kännissä; 1 = kaatuu
+var blink := 0.0  # silmät kiinni 0..1 kovassa humalassa (main.gd pimentää kuvan, humala_fx.gd)
+var _blink_t := 0.0
+var _blink_cd := 12.0
+var _blink_steer := 0.0
+var _throttle_in := 0.0
+var _brake_hold := 0.0
 ## Kaapattu auto (rikos/autovarkaus.gd): sama solmu autotilassa kuten player_bike.gd set_car. Mopo ja kuski piiloon,
 ## auton malli näkyviin, laatikkomuoto 1,8 × 1,4 × 4,2 ja huippunopeus car_max. Pysyy teillä kuten mopo (_keep_on_road).
 const CAR_ACCEL := 6.0
@@ -280,6 +286,13 @@ func _physics_process(delta: float) -> void:
 		braking = Input.is_action_pressed("brake")
 		if Input.is_action_just_pressed("bell"):
 			Sfx.play("horn", -8.0, 1.8)  # mopon piippari
+	if controls_enabled and drunk > 0.0 and autopilot == Vector2.INF:
+		var dl := _drunk_inputs(throttle, steer, braking, delta)
+		throttle = dl.x
+		steer = dl.y
+		braking = dl.z > 0.5
+	else:
+		blink = 0.0
 	if autopilot != Vector2.INF:
 		throttle = autopilot.x
 		steer = autopilot.y
@@ -428,19 +441,46 @@ func _drunk_steer(steer: float, delta: float) -> float:
 	return clampf(_steer_lag + drift + _yank, -1.6, 1.6)
 
 
+## Kännissä kaasu ja jarru reagoivat viiveellä (jarru vasta hetken painettuna), ja yli BLINK_FROM humalassa
+## silmät painuvat välillä hetkeksi kiinni: kuva pimenee (blink) ja tanko jää siihen asentoon, jossa se oli.
+## Palauttaa (kaasu, ohjaus, jarru 0/1).
+const BLINK_FROM := 0.6
+
+
+func _drunk_inputs(throttle: float, steer: float, braking: bool, delta: float) -> Vector3:
+	var d := clampf(drunk * DRUNK_GAIN, 0.0, 1.0)
+	_throttle_in = lerpf(_throttle_in, throttle, 1.0 - exp(-lerpf(20.0, 2.5, d) * delta))
+	_brake_hold = _brake_hold + delta if braking else 0.0
+	braking = braking and _brake_hold >= 0.45 * d
+	blink = 0.0
+	if drunk > BLINK_FROM:
+		_blink_cd -= delta * drunk
+		if _blink_cd <= 0.0 and _blink_t <= 0.0 and absf(speed) > 3.0:
+			_blink_cd = randf_range(6.0, 14.0)
+			_blink_t = randf_range(0.8, 1.4)
+			_blink_steer = steer
+		if _blink_t > 0.0:
+			_blink_t -= delta
+			blink = clampf(minf(_blink_t, 0.25) / 0.25, 0.0, 1.0) * 0.92
+			steer = _blink_steer
+	return Vector3(_throttle_in, steer, 1.0 if braking else 0.0)
+
+
 ## Kännissä kaatuminen: tien reunaan jyrkässä kulmassa tai päin estettä (kaide, talo, puomi) kovaa ajettaessa
 ## mopo kaatuu heti, ja pehmeällä (metsä, pelto, suo, vesi) horjunta kasvaa vauhdin mukaan.
 func _drunk_crash(was: float, delta: float) -> void:
-	if absf(was) > 5.0 and absf(speed) < absf(was) * 0.4 and is_on_wall():
+	# Kovassa humalassa (yli 0,8) kaatuu herkemmin: hiljempaa päin estettä ja reunaan, ja oja horjuttaa tuplasti.
+	var hard := drunk > 0.8
+	if absf(was) > (3.5 if hard else 5.0) and absf(speed) < absf(was) * 0.4 and is_on_wall():
 		crashed.emit("wall")
 		return
 	# Reunaan kovaa ja jyrkässä kulmassa: ojaan.
-	if _curb > 0.6 and absf(was) > 6.0:
+	if _curb > 0.6 and absf(was) > (4.5 if hard else 6.0):
 		crashed.emit("ditch")
 		return
 	var soft := _code in [Vaala.FOREST, Vaala.FIELD, Vaala.BOG, Vaala.WATER]
 	if soft and absf(speed) > 3.0:
-		_wobble += delta * clampf(drunk * DRUNK_GAIN, 0.0, 1.0) * absf(speed) / 3.5
+		_wobble += delta * clampf(drunk * DRUNK_GAIN, 0.0, 1.0) * absf(speed) / 3.5 * (2.0 if hard else 1.0)
 	else:
 		_wobble = move_toward(_wobble, 0.0, delta)
 	if _wobble >= 1.0:
@@ -450,6 +490,8 @@ func _drunk_crash(was: float, delta: float) -> void:
 
 func reset_drunk() -> void:
 	fallen = false
+	blink = 0.0
+	_blink_t = 0.0
 	_wobble = 0.0
 	_yank = 0.0
 	_steer_lag = 0.0

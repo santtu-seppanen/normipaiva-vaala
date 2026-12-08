@@ -10,6 +10,7 @@ extends Node3D
 signal finished(won: Array, quit: bool)
 
 const Korkit := preload("res://scripts/korkit.gd")
+const KorkkiKuva := preload("res://scripts/korkki_kuva.gd")
 const Looks := preload("res://scripts/looks.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const CAP_R := 0.03  # korkin säde (m): pog-kiekon kokoinen, jotta logo erottuu kamerasta
@@ -153,8 +154,7 @@ func _make_cap(key: String) -> Node3D:
 	var side := MeshInstance3D.new()
 	side.mesh = st.commit()
 	var sm := StandardMaterial3D.new()
-	var br: Dictionary = Korkit.BRANDS.get(key.split(":")[0], {"vari": Color(0.95, 0.75, 0.2)})
-	sm.albedo_color = (br.vari as Color).darkened(0.25)
+	sm.albedo_color = KorkkiKuva.skirt_color(key)  # helman metalli (kulta tai hopea) kuten kansikuvassa
 	sm.metallic = 0.6
 	sm.roughness = 0.35
 	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -183,13 +183,13 @@ func _face_tex(key: String, up: bool) -> Texture2D:
 	if _tex.has(id):
 		return _tex[id]
 	var vp := SubViewport.new()
-	vp.size = Vector2i(128, 128)
+	vp.size = Vector2i(256, 256)  # kaaritekstit ja tunnus luettavina lähikuvassa
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(vp)
 	var c := Control.new()
-	c.size = Vector2(128, 128)
-	c.draw.connect(func() -> void: _draw_face(c, Vector2(64, 64), 60.0, key, up))
+	c.size = Vector2(256, 256)
+	c.draw.connect(func() -> void: _draw_face(c, Vector2(128, 128), 120.0, key, up))
 	vp.add_child(c)
 	_tex[id] = vp.get_texture()
 	return _tex[id]
@@ -200,26 +200,12 @@ func _draw_face(ci: CanvasItem, c: Vector2, r: float, key: String, up: bool) -> 
 	var br: Dictionary = Korkit.BRANDS.get(p[0], {"nimi": "MM 95", "vari": Color(0.95, 0.75, 0.2)})
 	var col: Color = br.vari if up else Color(0.72, 0.72, 0.7)
 	ci.draw_circle(c, r, col.darkened(0.3))
-	ci.draw_circle(c, r * 0.92, col)
-	ci.draw_arc(c, r * 0.84, PI * 1.1, PI * 1.9, 16, col.lightened(0.45), r * 0.1, true)
-	ci.draw_arc(c, r * 0.84, PI * 0.1, PI * 0.9, 16, col.darkened(0.3), r * 0.1, true)
 	if not up:
+		ci.draw_circle(c, r * 0.92, col)
 		ci.draw_circle(c, r * 0.68, Color(0.78, 0.66, 0.48))  # korkkitiiviste
 		ci.draw_arc(c, r * 0.68, 0, TAU, 24, Color(0.6, 0.5, 0.35), 3.0)
 		return
-	ci.draw_circle(c + Vector2(-r * 0.35, -r * 0.4), r * 0.16, Color(1, 1, 1, 0.35))
-	var taso := p[1] if p.size() > 1 else ""
-	if taso == "juhla":
-		for i in 12:
-			var a := i * TAU / 12.0
-			ci.draw_line(c + Vector2(cos(a), sin(a)) * r * 0.7, c + Vector2(cos(a), sin(a)) * r * 0.86, Color(1, 0.85, 0.2), 4.0)
-	var txt := String(br.nimi).left(6).to_upper()
-	if taso == "virhe":
-		ci.draw_set_transform(c, PI, Vector2.ONE)
-		ci.draw_string(ThemeDB.fallback_font, Vector2(-r, 8), txt, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 22, Color(0.3, 0.9, 0.4))
-		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	else:
-		ci.draw_string(ThemeDB.fallback_font, c + Vector2(-r, 8), txt, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 22, Color(1, 0.95, 0.85))
+	KorkkiKuva.draw_cap(ci, c, r * 0.92, key, false)  # sama kansikuva kuin päiväkirjan kansiossa
 
 
 ## Lyöjä: vanha tinanappi (kiiltävä metalli, kupera keskusta).
