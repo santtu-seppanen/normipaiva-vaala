@@ -2,7 +2,7 @@ extends RefCounted
 ## Maailman (Vaala, Kajaani) rakennus taustasäikeessä, jotta alkuvideo ja välianimaatiot (raja, juna, bussi) pyörivät
 ## sujuvasti. Kaksi osaa:
 ## 1. aja: solmu irrotetaan puusta (puussa olevaan solmuun ei saa lisätä lapsia toisesta säikeestä), ja vaiheet ajetaan
-##    WorkerThreadPoolissa yksi kerrallaan; pääsäie piirtää välissä ruutuja. Vaiheet eivät saa käyttää puuta
+##    omassa säikeessään (Thread) yksi kerrallaan; pääsäie piirtää välissä ruutuja. Vaiheet eivät saa käyttää puuta
 ##    (get_tree, kamera, global_transform, to_global).
 ## 2. liita: solmu takaisin puuhun ja puuta tarvitsevat vaiheet (paasaikeessa) pääsäikeessä. Tämä jumittaa ruutua
 ##    (Kajaanin liikenne 1,6 s, Vaalan yhdistäminen 0,9 s), joten kutsuja ajaa sen mustassa ruudussa (välianimaation
@@ -13,10 +13,11 @@ extends RefCounted
 ## sulkeutuu itse, kun kesken oleva vaihe on valmis. --quit-after kesken vaiheen kaatuu tai jää jumiin (kaantyyko.sh
 ## ajaa --ei-taustarakennusta).
 
-static var tehtavia := 0  # kesken olevat WorkerThreadPool-tehtävät
+static var tehtavia := 0  # kesken olevat taustasäikeet
 static var kaynnissa := 0  # kesken olevat rakennukset
 static var irti: Array[Node] = []  # puusta irrotetut, vielä liittämättömät solmut
 static var sulje_pyydetty := false
+static var _saikeet: Array[Thread] = []  # käynnissä olevat taustasäikeet (lopeta odottaa ne)
 static var _auto_quit := true  # auto_accept_quit ennen rakennusta
 ## Taustavaihe odottaa pääsäiettä (RenderingServerin kutsut): puretaan jonoa ruudun aikana enintään tämän verran, jotta
 ## vaihe etenee nopeammin kuin kerran ruudussa (Kajaani 20,3 s -> 16,7 s; ruutu pysyy alle 16 ms).
@@ -63,13 +64,20 @@ static func aja(solmu: Node, vaiheet: Array, step_cb := Callable()) -> bool:
 
 
 ## Yksi tehtävä taustasäikeessä (korutiini): pääsäie piirtää ruutuja ja purkaa piirtopalvelimen jonoa odottaessaan.
+## Oma Thread eikä WorkerThreadPool: Godot 4.7:ssä jokainen WorkerThreadPool-tehtävässä ladattu polku (load, myös
+## välimuistin .res) jättää ResourceLoaderin sisäisen olion, joka ilmoitetaan vuotona sulkiessa (ObjectDB instances
+## leaked). Thread-säikeessä ei jää (tools/testit/sulkeminen.gd).
 static func _tehtava(tree: SceneTree, cb: Callable, nimi: String) -> void:
-	var tid := WorkerThreadPool.add_task(cb, true, "Taustarakennus " + nimi)
+	var th := Thread.new()
+	th.start(cb)
+	_saikeet.append(th)
 	tehtavia += 1
-	while not WorkerThreadPool.is_task_completed(tid):
-		_pumppaa(tid)
+	while th.is_alive():
+		_pumppaa(th)
 		await tree.process_frame
-	WorkerThreadPool.wait_for_task_completion(tid)
+	if th.is_started():  # lopeta on voinut jo odottaa säikeen
+		th.wait_to_finish()
+	_saikeet.erase(th)
 	tehtavia -= 1
 
 
@@ -116,30 +124,49 @@ static func liita_vaiheittain(solmu: Node, tree: SceneTree) -> void:
 	var lapset := solmu.get_children()
 	for c in lapset:
 		solmu.remove_child(c)
+	irti.append_array(lapset)  # suljetaan kesken liittämisen: lopeta vapauttaa vielä liittämättömät (ennen: vuoto)
 	var pm := solmu.process_mode
 	solmu.process_mode = Node.PROCESS_MODE_DISABLED
 	liita(solmu)
 	var t := Time.get_ticks_msec()
 	for c in lapset:
+		if not is_instance_valid(solmu):
+			return  # peli suljettiin ja solmu vapautettiin
 		solmu.add_child(c)
 		if Time.get_ticks_msec() - t >= ERA_MS:
 			await tree.process_frame
 			t = Time.get_ticks_msec()
+	var liitetty := {}
+	for c in lapset:
+		liitetty[c] = true
+	irti.assign(irti.filter(func(n: Node) -> bool: return not liitetty.has(n)))
 	solmu.process_mode = pm
 
 
-static func _pumppaa(tid: int) -> void:
+static func _pumppaa(th: Thread) -> void:
 	var t := Time.get_ticks_usec()
-	while not WorkerThreadPool.is_task_completed(tid) and Time.get_ticks_usec() - t < PUMPPU_US:
+	while th.is_alive() and Time.get_ticks_usec() - t < PUMPPU_US:
 		RenderingServer.force_sync()
 		OS.delay_usec(100)
 
 
-## Pelin sulkeutuessa (main.gd _notification): puusta irrotetut solmut vapaaksi, ellei taustavaihe ole kesken
-## (vain pakotettu lopetus; silloin vaihe käyttäisi vapautettua solmua).
+## Pelin sulkeutuessa (main.gd _notification): puusta irrotetut solmut vapaaksi. Pakotetussa lopetuksessa (quit
+## kesken vaiheen, esim. Ctrl+C tai Cmd+Q) taustavaihe odotetaan ensin loppuun: muuten vaihe käyttäisi vapautettua
+## solmua, ja jos solmua ei vapautettaisi, sen meshit jäisivät vuodoksi (1575 maastolohkoa, V-192). Vaihe odottaa
+## vain piirtopalvelinta, joten pumppaus riittää; aikaraja varmuuden vuoksi (silloin solmut jätetään kuten ennen).
+const LOPETA_MAX_MS := 30000
+
+
 static func lopeta() -> void:
-	if tehtavia > 0:
-		return
+	var t := Time.get_ticks_msec()
+	for th in _saikeet:
+		while th.is_alive() and Time.get_ticks_msec() - t < LOPETA_MAX_MS:
+			_pumppaa(th)
+		if th.is_alive():
+			push_warning("Taustarakennus ei valmistunut sulkiessa; irrallisia solmuja ei vapauteta")
+			return
+		th.wait_to_finish()
+	_saikeet.clear()
 	for n in irti:
 		if is_instance_valid(n) and not n.is_inside_tree():
 			n.free()

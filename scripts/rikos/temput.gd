@@ -141,6 +141,15 @@ func _init() -> void:
 	_t7.t = self
 
 
+## Temppujen apuoliot viittaavat takaisin tähän (t): silmukka puretaan (osa.gd vapauta).
+func vapauta() -> void:
+	_karry = null
+	_t7 = null
+	_patsas = null
+	_keulinta = null
+	_rulla = null
+
+
 func _gw() -> Object:
 	return game.rikos_osa("getaway")
 
