@@ -99,7 +99,9 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 Mökin pihan lounaisreunassa (`mokki.gd TERVA_LOCAL`, haudan keskikohta paikallisesti −11 / 22) on tervahaudan paikka: tumma
 multapohja, pilkottujen kantojen pino, turvepino, lapio, maahan kaivettu tervatynnyri, kouru ja kyltti TERVAHAUTA. E (4,4 m
 sisällä) aloittaa FPS-minipelin `tervahauta_game.gd` (kodan minipelien pohja `kota_minigame.gd`, Santtu katsojana). Kerran
-päivässä; lopetus ennen sytytystä ei kuluta päivää.
+päivässä; lopetus ennen sytytystä ei kuluta päivää. Pelin aikana saa kävellä haudan ympäri liikenäppäimillä (2,2–5 m
+keskeltä, `kota_minigame.gd walk_ring`): kanto- ja turvepino, tynnyri, Santtu sekä mökin esteruudukon puut ja rakennukset
+(`mokki.gd walk_free`) estävät kulun. Haudan multapohja seuraa maaston muotoa (`ground_disc`), ettei rinne peitä sitä.
 
 - **1. Kasaa:** kannot pinotaan kolmeen kerrokseen keskeltä ulospäin (4 + 7 + 11 = 22 kantoa, vain kuluvan kerroksen paikat
   näkyvät): tähtää keltaiseen merkkiin ja paina tai pidä vasenta nappia. Latvat kallistuvat keskelle (yksi suuntavektori
@@ -1321,6 +1323,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Koffi (kalja) sekä Jaffis, Kolaa ja Pantteri-limu (limu). Tasot: tavallinen, kesäkorkki (n. 1/15) ja virhepainos
   (n. 1/150). Ensimmäinen korkki aloittaa kansion, ja uusi harvinainen kerrotaan. Päiväkirjan tehtävä "Korkkikansio"
   (kansiossa X / 18, tuplia). Tallennus `[korkit]`. Testi `scene korkit` (kuva kansiosta).
+- **Kansikuvat** (`korkki_kuva.gd`, yhteinen kansiolle ja korkkiläpsyn 3D-korkeille): rihlattu helma (21 rihlaa),
+  maalattu kansi, kaariteksti, verotusluokka roomalaisin numeroin ja kulunut maali. Esikuvina oikeat suomalaiset
+  kruunukorkit (käyttäjän kuvat ja kronkorken-oesterreich.at:n Suomi-sivu): Kontio kuin Karhu (kultainen kansi, tumma
+  kaiverrettu karhunpää, "Täyttä kontiota"), Lapin Kuuma kuin Lapin Kulta III (sininen, kultainen kaariteksturengas
+  "LAPIN KUUMA / SINCE 1873", kompassitähti ja III), Koffi kuin Koff (punainen, kruunu, KOFFI sinireunaisin kirjaimin,
+  1819 ja III). Korkkia napsauttamalla se aukeaa isona.
 - **Korkkikansio:** päiväkirjan Korkit-välilehti (5): vasemmalla kaljat, oikealla limut, merkin rivillä tavallinen,
   kesäkorkki (aurinkorengas) ja virhepainos (logo ylösalaisin, väärä väri). Puuttuva: katkoviiva ja vihje. Täysi
   merkki palkitaan kerran (moraali, maine +2, tähti).

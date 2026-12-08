@@ -17,15 +17,15 @@ const SILVER := Color(0.78, 0.79, 0.8)
 ## Merkin ulkoasu: helma (metalli), pohja, reunarengas, teksti, korostus, kaariteksti ylhäällä ja alhaalla, nimi
 ## (keski; "|" = rivinvaihto), nimen reunaväri, verotusluokka (väri luokka_vari, oletus korostus), tunnus, kirjaintyyli ja kulumisaste 0..1.
 const DESIGN := {
-	"kontio": {"helma": GOLD, "pohja": Color(0.07, 0.07, 0.07), "reuna": GOLD, "teksti": Color(0.96, 0.9, 0.78),
-		"korostus": Color(0.42, 0.26, 0.14), "yla": "", "ala": "TÄYTTÄ KONTIOTA", "keski": "", "keski_reuna": Color.BLACK,
+	"kontio": {"helma": GOLD, "pohja": Color(0.84, 0.7, 0.36), "reuna": Color(0.12, 0.08, 0.05), "teksti": Color(0.1, 0.07, 0.04),
+		"korostus": Color(0.1, 0.07, 0.04), "yla": "", "ala": "Täyttä kontiota", "keski": "", "keski_reuna": Color.BLACK,
 		"luokka": "", "tunnus": "karhu", "tyyli": "bold", "kulunut": 0.35},
-	"lapin_kuuma": {"helma": GOLD, "pohja": Color(0.1, 0.16, 0.36), "reuna": GOLD, "teksti": Color(1, 1, 1),
-		"korostus": GOLD, "yla": "", "ala": "", "keski": "LAPIN|KUUMA", "keski_reuna": Color(0.05, 0.08, 0.2),
-		"luokka": "IVA", "tunnus": "", "tyyli": "bold", "kulunut": 0.5},
+	"lapin_kuuma": {"helma": Color(0.2, 0.3, 0.62), "pohja": Color(0.12, 0.22, 0.58), "reuna": Color(1, 1, 1), "teksti": Color(0.12, 0.2, 0.5),
+		"korostus": Color(0.86, 0.72, 0.42), "yla": "LAPIN KUUMA", "ala": "SINCE 1873", "keski": "", "keski_reuna": Color(0.05, 0.08, 0.2),
+		"luokka": "III", "luokka_vari": Color(1, 1, 1), "tunnus": "kompassi", "tyyli": "bold", "kulunut": 0.3},
 	"koffi": {"helma": SILVER, "pohja": Color(0.8, 0.1, 0.1), "reuna": Color(0.96, 0.96, 0.96), "teksti": Color(1, 1, 1),
 		"korostus": Color(0.12, 0.22, 0.6), "yla": "", "ala": "", "keski": "KOFFI", "keski_reuna": Color(0.12, 0.22, 0.6),
-		"luokka": "III", "luokka_vari": Color(1, 1, 1), "tunnus": "kruunu", "tyyli": "bold", "kulunut": 0.25},
+		"vuosi": "1819", "luokka": "III", "luokka_vari": Color(1, 1, 1), "tunnus": "kruunu", "tyyli": "bold", "kulunut": 0.25},
 	"jaffis": {"helma": SILVER, "pohja": Color(0.96, 0.52, 0.08), "reuna": Color(1, 0.96, 0.88), "teksti": Color(1, 1, 1),
 		"korostus": Color(0.98, 0.78, 0.2), "yla": "APPELSIINI", "ala": "LIMONADI", "keski": "Jaffis",
 		"keski_reuna": Color(0.6, 0.25, 0.02), "luokka": "", "tunnus": "appelsiini", "tyyli": "script", "kulunut": 0.2},
@@ -150,10 +150,22 @@ static func _print(ci: CanvasItem, xf: Transform2D, r: float, d: Dictionary, tas
 	var tc: Color = d.teksti if tint == Color.WHITE else tint
 	var size := maxi(5, int(r * 0.19))
 	var ala: String = "JUHANNUS" if taso == "juhla" else d.ala
+	if d.tunnus == "kompassi":
+		# Lapin Kulta -tyyli: kultainen kaariteksturengas ja sininen keskiö, jossa kompassitähti ja luokka.
+		ci.draw_set_transform_matrix(xf)
+		var gold: Color = d.korostus if tint == Color.WHITE else Color(tint, tint.a * 0.5)
+		ci.draw_circle(Vector2.ZERO, r * 0.84, gold)
+		ci.draw_circle(Vector2.ZERO, r * 0.53, d.pohja if tint == Color.WHITE else Color(0, 0, 0, 0))
+		ci.draw_arc(Vector2.ZERO, r * 0.53, 0, TAU, 48, gold.darkened(0.35), maxf(1.0, r * 0.02), true)
+		ci.draw_arc(Vector2.ZERO, r * 0.84, 0, TAU, 48, gold.darkened(0.35), maxf(1.0, r * 0.02), true)
+		size = maxi(5, int(r * 0.17))
+	var arc_r := r * (0.685 if d.tunnus == "kompassi" else 0.7)
+	if d.tunnus == "karhu":
+		arc_r = r * 0.66
 	if String(d.yla) != "":
-		arc_text(ci, xf, r * 0.7, d.yla, _bold, size, tc, true)
+		arc_text(ci, xf, arc_r, d.yla, _bold, size, tc, true)
 	if ala != "":
-		arc_text(ci, xf, r * 0.7, ala, _bold, maxi(5, int(size * 0.85)), tc, false)
+		arc_text(ci, xf, arc_r, ala, _bold, maxi(5, int(size * (0.95 if d.tunnus == "kompassi" else 0.85))), tc, false)
 	ci.draw_set_transform_matrix(xf)
 	_emblem(ci, r, d, tint)
 	var keski: String = d.keski
@@ -167,10 +179,18 @@ static func _print(ci: CanvasItem, xf: Transform2D, r: float, d: Dictionary, tas
 		var oc: Color = d.keski_reuna if tint == Color.WHITE else Color(0, 0, 0, 0)
 		for i in lines.size():
 			_text_center(ci, xf, Vector2(0, y0 + i * lh), lines[i], f, fs, r * 1.5, tc, oc)
+	if String(d.get("vuosi", "")) != "":
+		# Perustamisvuosi pienessä soikiossa nimen alla (Koff-korkit: 1819).
+		var vc: Color = d.korostus if tint == Color.WHITE else tint
+		_ellipse(ci, Vector2(0, r * 0.3), Vector2(r * 0.2, r * 0.085), Color(vc, vc.a * 0.9))
+		_text_center(ci, xf, Vector2(0, r * 0.3), d.vuosi, _bold, maxi(4, int(r * 0.12)), r * 0.34, tc, Color(0, 0, 0, 0))
 	var luokka: String = d.luokka
 	if luokka != "":
 		var lc: Color = d.get("luokka_vari", d.korostus) if tint == Color.WHITE else tint
-		_text_center(ci, xf, Vector2(0, r * (0.52 if keski.contains("|") else 0.5)), luokka, _bold, int(r * 0.28), r, lc,
+		var ly := r * (0.52 if keski.contains("|") else (0.56 if d.has("vuosi") else 0.5))
+		if d.tunnus == "kompassi":
+			ly = 0.0
+		_text_center(ci, xf, Vector2(0, ly), luokka, _bold, int(r * (0.24 if d.tunnus == "kompassi" else 0.28)), r, lc,
 			(d.pohja as Color).darkened(0.5) if tint == Color.WHITE else Color(0, 0, 0, 0))
 
 
@@ -235,23 +255,50 @@ static func _emblem(ci: CanvasItem, r: float, d: Dictionary, tint: Color) -> voi
 	var s := r * 0.4
 	match String(d.tunnus):
 		"karhu":
-			# Karhun pää edestä (esikuva Karhu-korkit): pyöreät korvat, ruskea pää tummemmin reunoin, vaalea kuono,
-			# musta nenä, pienet silmät ja auki oleva suu.
-			var fur := Color(0.45, 0.28, 0.15) if tint == Color.WHITE else tint
-			var fur_d := fur.darkened(0.35) if tint == Color.WHITE else tint
-			var s2 := r * 0.52
+			# Karhun pää edestä kuin Karhu-korkin kaiverruksessa: tumma pää kultaisella pohjalla, karvat vaaleina
+			# vetoina, vaalea kuono, musta nenä, kiiluvat silmät ja auki oleva punainen suu hampaineen.
+			var ink := Color(0.1, 0.07, 0.04) if tint == Color.WHITE else tint
+			var hl := bg.lightened(0.15) if tint == Color.WHITE else Color(tint, tint.a * 0.4)
+			var s2 := r * 0.62
+			var hc := c + Vector2(0, -r * 0.12)
 			for ex in [-1.0, 1.0]:
-				ci.draw_circle(c + Vector2(ex * s2 * 0.62, -s2 * 0.58), s2 * 0.25, fur_d)
-				ci.draw_circle(c + Vector2(ex * s2 * 0.62, -s2 * 0.58), s2 * 0.13, Color(0.75, 0.55, 0.4) if tint == Color.WHITE else tint)
-			_ellipse(ci, c + Vector2(0, -s2 * 0.02), Vector2(s2 * 0.8, s2 * 0.72), fur_d)
-			_ellipse(ci, c + Vector2(0, -s2 * 0.06), Vector2(s2 * 0.7, s2 * 0.64), fur)
-			_ellipse(ci, c + Vector2(0, s2 * 0.3), Vector2(s2 * 0.36, s2 * 0.3), Color(0.82, 0.66, 0.48) if tint == Color.WHITE else tint)
-			_ellipse(ci, c + Vector2(0, s2 * 0.17), Vector2(s2 * 0.15, s2 * 0.1), Color(0.05, 0.04, 0.04, tint.a))
-			_ellipse(ci, c + Vector2(0, s2 * 0.44), Vector2(s2 * 0.15, s2 * 0.09), Color(0.35, 0.08, 0.08, tint.a))
+				ci.draw_circle(hc + Vector2(ex * s2 * 0.62, -s2 * 0.5), s2 * 0.24, ink)
+				ci.draw_circle(hc + Vector2(ex * s2 * 0.62, -s2 * 0.5), s2 * 0.1, hl)
+			_ellipse(ci, hc + Vector2(0, 0.0), Vector2(s2 * 0.78, s2 * 0.62), ink)
+			_ellipse(ci, hc + Vector2(0, s2 * 0.35), Vector2(s2 * 0.6, s2 * 0.42), ink)  # posket ja leuka
+			# Karvan vedot otsassa ja poskissa (kaiverrusviivat).
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 77
+			for i in 26:
+				var a := rng.randf_range(-PI, 0.0) if i < 16 else rng.randf_range(0.15, PI - 0.15)
+				var q := hc + Vector2(cos(a) * s2 * rng.randf_range(0.35, 0.68), sin(a) * s2 * rng.randf_range(0.3, 0.55) + (s2 * 0.2 if i >= 16 else 0.0))
+				var dir := (q - hc).normalized() * s2 * 0.12
+				ci.draw_line(q, q + dir, hl, maxf(0.8, s2 * 0.025), true)
+			_ellipse(ci, hc + Vector2(0, s2 * 0.3), Vector2(s2 * 0.3, s2 * 0.26), bg.lightened(0.35) if tint == Color.WHITE else hl)  # kuono
+			_ellipse(ci, hc + Vector2(0, s2 * 0.16), Vector2(s2 * 0.14, s2 * 0.09), ink)  # nenä
+			_ellipse(ci, hc + Vector2(0, s2 * 0.44), Vector2(s2 * 0.17, s2 * 0.1), Color(0.7, 0.12, 0.1, tint.a) if tint == Color.WHITE else ink)
 			for ex in [-1.0, 1.0]:
-				ci.draw_circle(c + Vector2(ex * s2 * 0.3, -s2 * 0.18), s2 * 0.075, Color(0.05, 0.04, 0.04, tint.a))
-				ci.draw_circle(c + Vector2(ex * s2 * 0.28, -s2 * 0.2), s2 * 0.025, Color(1, 1, 1, 0.8 * tint.a))
-				ci.draw_line(c + Vector2(ex * s2 * 0.42, -s2 * 0.34), c + Vector2(ex * s2 * 0.18, -s2 * 0.3), fur_d.darkened(0.3), maxf(1.0, s2 * 0.05), true)
+				ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(ex * s2 * 0.12, s2 * 0.36), hc + Vector2(ex * s2 * 0.06, s2 * 0.36),
+					hc + Vector2(ex * s2 * 0.09, s2 * 0.44)]), Color(1, 0.97, 0.9, tint.a))
+				ci.draw_circle(hc + Vector2(ex * s2 * 0.3, -s2 * 0.12), s2 * 0.07, hl)
+				ci.draw_circle(hc + Vector2(ex * s2 * 0.3, -s2 * 0.12), s2 * 0.04, ink)
+				ci.draw_line(hc + Vector2(ex * s2 * 0.44, -s2 * 0.26), hc + Vector2(ex * s2 * 0.16, -s2 * 0.22), hl, maxf(1.0, s2 * 0.035), true)
+		"kompassi":
+			# Kompassitähti (Lapin Kulta -tyyli): neljä pitkää kärkeä ja neljä lyhyttä väliin, kultaa sinisellä.
+			var gold := acc
+			var dk := Color(bg.darkened(0.5), acc.a) if tint == Color.WHITE else dark
+			for i in 8:
+				var a := i * TAU / 8.0 - PI / 2.0
+				var long := i % 2 == 0
+				var tip := Vector2(cos(a), sin(a)) * r * (0.5 if long else 0.32)
+				var side := Vector2(-sin(a), cos(a)) * r * (0.07 if long else 0.05)
+				var mid := Vector2(cos(a), sin(a)) * r * 0.12
+				ci.draw_colored_polygon(PackedVector2Array([c, c + mid + side, c + tip]), gold)
+				ci.draw_colored_polygon(PackedVector2Array([c, c + tip, c + mid - side]), gold.darkened(0.25) if tint == Color.WHITE else gold)
+			ci.draw_circle(c, r * 0.2, d.pohja if tint == Color.WHITE else Color(0, 0, 0, 0))
+			ci.draw_arc(c, r * 0.2, 0, TAU, 24, gold, maxf(1.0, r * 0.025), true)
+			if tint == Color.WHITE:
+				ci.draw_arc(c, r * 0.2, 0, TAU, 24, dk, maxf(0.6, r * 0.008), true)
 		"kruunu":
 			# Kruunu nimen yläpuolella (esikuva Koff-korkit): kultainen kruunu sinisin jalokivin.
 			var kc := c + Vector2(0, -r * 0.42)

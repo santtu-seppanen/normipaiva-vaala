@@ -24,6 +24,19 @@ vaikuttavat; poikkeuksena humalan ohjaushaitta, joka on aina päällä kuten mop
 | Kokemus | minipeleissä vakaampi käsi (humalan huojunta −0,15) | minipeleissä huojuntaa +0,15 |
 | Humala | 0,3–0,6: tappelussa iskut +20 % | yli 0,8: mopon ja kävelyn ohjaus heittelee |
 
+**Kova humala ja sammuminen (2026-12-08).** Palkki on täynnä 1,0:ssa, mutta juominen jatkaa ylihumalaan (`DayStats.yli`,
+tallennus `ylihumala`; selviäminen vähentää ensin sitä). Kalja on +0,12 (palkki täyttyy noin 9. kaljalla), joten:
+
+- **Kävely** (`on_foot.gd`): yli 0,8 horjahduksia sivulle, ohjaus laahaa ja kääntyy hetkittäin peilikuvaksi; yli 0,95
+  hölkkä tai rinne voi kaataa (pelaaja makaa 2,6 s). Juoksun huippu humalassa 3,6 m/s. Huojunta (`drunk_wobble.gd`)
+  alkaa 0,5:stä ja on täysi 0,9:ssä.
+- **Mopo** (`mopo.gd _drunk_inputs`): yli 0,6 kaasu laahaa, jarru tarttuu vasta painettuna pitäen ja silmät räpsähtävät
+  kiinni (ohjaus jäätyy hetkeksi, ruutu pimenee); yli 0,8 kaatuu herkemmin. Veneessä (`muskelivene.gd`) ohjaus nykii.
+- **Näkö** (`humala_fx.gd`): yli 0,5 kahtena näkeminen, ylihumalassa tunneli ja sykkivä reuna.
+- **Varoitus** ylihumalassa 0,3 (noin 11. kalja): "Maailma pyörii ja reunat pimenee..." **Sammuminen** 0,6:ssa (noin 14. kalja) illalla ja
+  yöllä, ei kohtauksissa eikä minipeleissä: ruutu pimenee 2,5 s ja päivä vaihtuu kuten nukkuessa; muualla kuin kotona tai
+  mökillä taskusta katoaa 2–15 €. Testi `scene kanni`.
+
 Toimintojen vaikutukset tiloihin:
 
 | Toiminto | Vaikutus |

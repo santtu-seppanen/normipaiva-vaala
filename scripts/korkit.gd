@@ -4,8 +4,8 @@ extends RefCounted
 ## Osa 1: korkki jokaisesta avatusta kaljasta (main.gd _drink). Kansio, vaihto, korkkiläpsy ja legenda tulevat myöhemmin.
 
 const BRANDS := {
-	"kontio": {"nimi": "Kontio", "laji": "kalja", "vari": Color(0.07, 0.07, 0.07)},
-	"lapin_kuuma": {"nimi": "Lapin Kuuma", "laji": "kalja", "vari": Color(0.1, 0.16, 0.36)},
+	"kontio": {"nimi": "Kontio", "laji": "kalja", "vari": Color(0.84, 0.7, 0.36)},
+	"lapin_kuuma": {"nimi": "Lapin Kuuma", "laji": "kalja", "vari": Color(0.12, 0.22, 0.58)},
 	"koffi": {"nimi": "Koffi", "laji": "kalja", "vari": Color(0.8, 0.1, 0.1)},
 	"jaffis": {"nimi": "Jaffis", "laji": "limu", "vari": Color(0.95, 0.55, 0.1)},
 	"kolaa": {"nimi": "Kolaa", "laji": "limu", "vari": Color(0.55, 0.1, 0.1)},
