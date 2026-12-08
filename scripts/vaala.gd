@@ -342,7 +342,6 @@ func _mokki_yard_road() -> void:
 		if not _road_grid.has(key):
 			_road_grid[key] = []
 		_road_grid[key].append(i)
-	print("MOKKITIE näytteet 0..%d, %.1f m, risteys %d, maaruutuja metsäksi %d" % [j, total, jn_i, cleared])
 
 
 static func _poly_len(pts: PackedVector2Array) -> float:
