@@ -26,6 +26,12 @@ const DESIGN := {
 	"koffi": {"helma": SILVER, "pohja": Color(0.8, 0.1, 0.1), "reuna": Color(0.96, 0.96, 0.96), "teksti": Color(1, 1, 1),
 		"korostus": Color(0.12, 0.22, 0.6), "yla": "", "ala": "", "keski": "KOFFI", "keski_reuna": Color(0.12, 0.22, 0.6),
 		"vuosi": "1819", "luokka": "III", "luokka_vari": Color(1, 1, 1), "tunnus": "kruunu", "tyyli": "bold", "kulunut": 0.25},
+	"erikoinen": {"helma": GOLD, "pohja": Color(0.08, 0.48, 0.26), "reuna": Color(0.9, 0.82, 0.5), "teksti": Color(1, 1, 1),
+		"korostus": Color(0.86, 0.14, 0.14), "yla": "", "ala": "", "keski": "ERIKOINEN", "keski_reuna": Color(0.03, 0.22, 0.1),
+		"luokka": "III", "luokka_vari": Color(1, 1, 1), "tunnus": "tahti", "tyyli": "bold", "kulunut": 0.3},
+	"sinertava": {"helma": SILVER, "pohja": Color(0.94, 0.95, 0.97), "reuna": Color(0.2, 0.3, 0.7), "teksti": Color(0.14, 0.24, 0.62),
+		"korostus": Color(0.3, 0.42, 0.85), "yla": "", "ala": "", "keski": "Sinertävä", "keski_reuna": Color(0, 0, 0, 0),
+		"luokka": "", "tunnus": "kypara", "tyyli": "script", "kulunut": 0.25},
 	"jaffis": {"helma": SILVER, "pohja": Color(0.96, 0.52, 0.08), "reuna": Color(1, 0.96, 0.88), "teksti": Color(1, 1, 1),
 		"korostus": Color(0.98, 0.78, 0.2), "yla": "APPELSIINI", "ala": "LIMONADI", "keski": "Jaffis",
 		"keski_reuna": Color(0.6, 0.25, 0.02), "luokka": "", "tunnus": "appelsiini", "tyyli": "script", "kulunut": 0.2},
@@ -173,8 +179,11 @@ static func _print(ci: CanvasItem, xf: Transform2D, r: float, d: Dictionary, tas
 		var f: Font = _script if d.tyyli == "script" else _bold
 		var lines := keski.split("|")
 		var fs := int(r * (0.46 if d.tyyli == "script" else (0.36 if lines.size() > 1 else 0.4)))
+		if d.tunnus == "kypara":
+			fs = int(r * 0.36)
 		var lh := fs * 0.92
 		var y0 := -lh * (lines.size() - 1) / 2.0 + (r * 0.12 if d.tunnus in ["kruunu", "aalto"] else 0.0) \
+			+ (r * 0.42 if d.tunnus == "kypara" else 0.0) + (r * 0.1 if d.tunnus == "tahti" else 0.0) \
 			- (r * 0.12 if String(d.luokka) != "" else 0.0)
 		var oc: Color = d.keski_reuna if tint == Color.WHITE else Color(0, 0, 0, 0)
 		for i in lines.size():
@@ -190,6 +199,8 @@ static func _print(ci: CanvasItem, xf: Transform2D, r: float, d: Dictionary, tas
 		var ly := r * (0.52 if keski.contains("|") else (0.56 if d.has("vuosi") else 0.5))
 		if d.tunnus == "kompassi":
 			ly = 0.0
+		elif d.tunnus == "tahti":
+			ly = r * 0.53
 		_text_center(ci, xf, Vector2(0, ly), luokka, _bold, int(r * (0.24 if d.tunnus == "kompassi" else 0.28)), r, lc,
 			(d.pohja as Color).darkened(0.5) if tint == Color.WHITE else Color(0, 0, 0, 0))
 
@@ -283,6 +294,38 @@ static func _emblem(ci: CanvasItem, r: float, d: Dictionary, tint: Color) -> voi
 				ci.draw_circle(hc + Vector2(ex * s2 * 0.3, -s2 * 0.12), s2 * 0.07, hl)
 				ci.draw_circle(hc + Vector2(ex * s2 * 0.3, -s2 * 0.12), s2 * 0.04, ink)
 				ci.draw_line(hc + Vector2(ex * s2 * 0.44, -s2 * 0.26), hc + Vector2(ex * s2 * 0.16, -s2 * 0.22), hl, maxf(1.0, s2 * 0.035), true)
+		"tahti":
+			# Lahden Erikois -tyyli: punainen viisisakarainen tähti ylhäällä ja nimen yllä ja alla vaaleat viivat
+			# (banderolli), luokan alla soikio.
+			var st := PackedVector2Array()
+			var sc := c + Vector2(0, -r * 0.5)
+			for i in 10:
+				var a := -PI / 2.0 + i * TAU / 10.0
+				st.append(sc + Vector2(cos(a), sin(a)) * r * (0.17 if i % 2 == 0 else 0.07))
+			ci.draw_colored_polygon(st, acc)
+			var lc: Color = d.reuna if tint == Color.WHITE else tint
+			for ly in [-0.26, 0.22]:
+				ci.draw_line(c + Vector2(-r * 0.7, r * ly), c + Vector2(r * 0.7, r * ly), lc, maxf(1.0, r * 0.035), true)
+				ci.draw_line(c + Vector2(-r * 0.62, r * (ly + (-0.05 if ly < 0 else 0.05))), c + Vector2(r * 0.62, r * (ly + (-0.05 if ly < 0 else 0.05))),
+					lc, maxf(0.8, r * 0.018), true)
+			for ex in [-1.0, 1.0]:
+				ci.draw_line(c + Vector2(ex * r * 0.3, -r * 0.5), c + Vector2(ex * r * 0.62, -r * 0.5), lc, maxf(0.8, r * 0.02), true)
+		"kypara":
+			# Sininen A -tyyli: ritarin kypärä sivulta (visiiri ja raot), takana sinisiä kypärätöyhdön kiehkuroita.
+			var bl: Color = d.teksti if tint == Color.WHITE else tint
+			var pl: Color = acc
+			var kc := c + Vector2(-r * 0.12, -r * 0.18)
+			for i in 7:  # töyhtö: kiehkurat kypärän takana ja yllä
+				var a := -1.9 + i * 0.42
+				ci.draw_circle(kc + Vector2(r * 0.22, -r * 0.08) + Vector2(cos(a), sin(a)) * r * 0.3, r * 0.13, pl)
+				ci.draw_circle(kc + Vector2(r * 0.22, -r * 0.08) + Vector2(cos(a), sin(a)) * r * 0.3, r * 0.07, pl.lightened(0.35) if tint == Color.WHITE else pl)
+			_ellipse(ci, kc, Vector2(r * 0.25, r * 0.28), bl)  # kypärän kupu
+			ci.draw_rect(Rect2(kc + Vector2(-r * 0.25, 0.0), Vector2(r * 0.5, r * 0.26)), bl)  # leuka
+			ci.draw_rect(Rect2(kc + Vector2(-r * 0.3, r * 0.24), Vector2(r * 0.6, r * 0.06)), bl.darkened(0.2))  # kaulus
+			var bgc: Color = bg if tint == Color.WHITE else Color(0, 0, 0, 0)
+			for k in 3:  # visiirin raot
+				ci.draw_line(kc + Vector2(-r * 0.24, -r * 0.02 + k * r * 0.07), kc + Vector2(-r * 0.04, -r * 0.02 + k * r * 0.07), bgc, maxf(0.8, r * 0.025), true)
+			ci.draw_line(kc + Vector2(-r * 0.02, -r * 0.27), kc + Vector2(-r * 0.02, r * 0.22), bl.lightened(0.3) if tint == Color.WHITE else bl, maxf(0.8, r * 0.02), true)
 		"kompassi":
 			# Kompassitähti (Lapin Kulta -tyyli): neljä pitkää kärkeä ja neljä lyhyttä väliin, kultaa sinisellä.
 			var gold := acc

@@ -235,6 +235,11 @@ func _draw_caps() -> void:
 		_links.append([Rect2(gc - Vector2(32, 32), Vector2(64, 64)), "korkki:mmkorkki"])
 		_star(gc + Vector2(30, -18), 9.0, Color(1.0, 0.85, 0.3))
 	var hints := {"tavallinen": "kaupasta", "juhla": "vain juhannuksena", "virhe": "tosi harvinainen"}
+	# Rivien mitoitus: enemmän merkkejä kuin kolme -> rivit ja korkit pienenevät, että sivu riittää (kaljoja on viisi).
+	var most := 0
+	for laji in ["kalja", "limu"]:
+		most = maxi(most, Korkit.BRANDS.keys().filter(func(k): return Korkit.BRANDS[k].laji == laji).size())
+	var k := minf(1.0, (_page(false).size.y - 100.0) / (most * 140.0))
 	for side in 2:
 		var pg := _page(side == 1)
 		var laji := "kalja" if side == 0 else "limu"
@@ -245,26 +250,26 @@ func _draw_caps() -> void:
 			var br: Dictionary = Korkit.BRANDS[b]
 			if br.laji != laji:
 				continue
-			draw_string(_hand, Vector2(pg.position.x + 54, y + 22), br.nimi, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
+			draw_string(_hand, Vector2(pg.position.x + 54, y + 22 * k), br.nimi, HORIZONTAL_ALIGNMENT_LEFT, -1, int(19 * sqrt(k)), INK)
 			var full := true
 			for i in Korkit.TASOT.size():
 				var t: String = Korkit.TASOT[i]
-				var c := Vector2(pg.position.x + 92 + i * ((pg.size.x - 140) / 3.0), y + 78)
+				var c := Vector2(pg.position.x + 92 + i * ((pg.size.x - 140) / 3.0), y + 78 * k)
 				var n := int(owned.get("%s:%s" % [b, t], 0))
 				if n > 0:
-					_cap(c, 32.0, "%s:%s" % [b, t])
-					_links.append([Rect2(c - Vector2(36, 36), Vector2(72, 72)), "korkki:%s:%s" % [b, t]])
+					_cap(c, 32.0 * k, "%s:%s" % [b, t])
+					_links.append([Rect2(c - Vector2(36, 36) * k, Vector2(72, 72) * k), "korkki:%s:%s" % [b, t]])
 					if n > 1:
-						draw_string(ThemeDB.fallback_font, c + Vector2(24, 30), "×%d" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
+						draw_string(ThemeDB.fallback_font, c + Vector2(24, 30) * k, "×%d" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
 				else:
 					full = false
-					_dashed_circle(c, 30.0, Color(0.5, 0.5, 0.5, 0.7))
-					draw_string(_hand, c + Vector2(-60, 50), hints[t], HORIZONTAL_ALIGNMENT_CENTER, 120, 12, Color(0.45, 0.45, 0.5))
+					_dashed_circle(c, 30.0 * k, Color(0.5, 0.5, 0.5, 0.7))
+					draw_string(_hand, c + Vector2(-60, 50 * k), hints[t], HORIZONTAL_ALIGNMENT_CENTER, 120, 12, Color(0.45, 0.45, 0.5))
 				if n > 0:
-					draw_string(_hand, c + Vector2(-40, 50), Korkit.TASO_NIMI[t], HORIZONTAL_ALIGNMENT_CENTER, 80, 12, INK)
+					draw_string(_hand, c + Vector2(-40, 50 * k), Korkit.TASO_NIMI[t], HORIZONTAL_ALIGNMENT_CENTER, 80, 12, INK)
 			if full:
-				_star(Vector2(pg.end.x - 40, y + 16), 12.0, Color(0.95, 0.75, 0.15))
-			y += 140.0
+				_star(Vector2(pg.end.x - 40, y + 16 * k), 12.0, Color(0.95, 0.75, 0.15))
+			y += 140.0 * k
 	if _zoom_cap != "":
 		_draw_cap_zoom(owned)
 
