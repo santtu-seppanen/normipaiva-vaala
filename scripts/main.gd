@@ -11764,7 +11764,8 @@ func _after_hunt(bag: Array, moose: bool) -> void:
 		_show_message("Ei saalista tällä kertaa. Metsä oli hiljainen.", 2.5)
 
 
-## Tikanheitto mökin pihalla (darts_game.gd): 3 x 3 tikkaa, verrataan Santun tulokseen. Humala heiluttaa kättä.
+## Tikanheitto mökin pihalla (darts_game.gd): 3 x 3 tikkaa, verrataan Santun tulokseen. Humala heiluttaa kättä, ja
+## kisan aikana juodaan kuusi Santun kaljaa (kirjataan _drinkillä).
 func _start_darts(mode := "darts") -> void:
 	_minigame_prev = state
 	state = "minigame"
@@ -11782,6 +11783,8 @@ func _start_darts(mode := "darts") -> void:
 		player.activate_camera()
 		player.controls_enabled = true
 		_hud.visible = true
+		if game.beers > 0:
+			_drink(game.beers)  # kisan pakolliset kaljat (Santun tarjoamat, ei omista)
 		_after_darts(total, santtu, mode))
 	mokki.add_child(game)
 
@@ -26272,6 +26275,7 @@ func _maybe_screenshot() -> void:
 				var s: Node3D = mokki.santtu
 				print("KANTO t%d lantio %s anim %s" % [k, mokki.to_local(s.to_global(s.bone_position("pelvis"))), s.current()])
 		"paapeli_viat":
+			var drink_shot := 0.9
 			# Paapelin pihan viat (2026-12-08): kuistin pöytä jalkoineen (_1), mökin sokkeli maahan asti lännestä, idästä
 			# ja takaa (_2.._4) ja mökkitikkataulu liikkuvalta kameralta (_5_*: välkyntä = kuvien erot taulun kohdalla).
 			# Tulostaa maan korkeuden (jaettu maasto vs. mökin oma h) mökin nurkissa.
@@ -26301,11 +26305,45 @@ func _maybe_screenshot() -> void:
 			await shotp.call("_3_ita.png")
 			at.call(Vector3(2.0, 1.4, -11.0), Vector3(0.0, 0.3, -3.5))
 			await shotp.call("_4_taka.png")
-			var bc: Vector3 = mokki.to_global(Mokki.mtikka_board_center())
-			for k in 6:
-				var eye: Vector3 = mokki.to_global(Mokki.MTIKKA_LOCAL + Vector3(-2.0 + k * 0.8, Mokki.h(Mokki.MTIKKA_LOCAL.x, Mokki.MTIKKA_LOCAL.z) + 1.6, -4.0 - k * 1.5))
-				pc.look_at_from_position(eye, bc)
-				await shotp.call("_5_taulu_%d.png" % k)
+			# Taulut 2–13 m päästä kapealla kuvakulmalla (taulu isona): välkyntä näkyisi raitoina ja läikkinä renkaissa.
+			pc.fov = 18
+			for bk in 2:
+				var bc: Vector3 = mokki.to_global(Mokki.mtikka_board_center() if bk == 0 else Mokki.dart_board_center())
+				for k in 4:
+					var dist: float = [2.5, 5.0, 8.5, 13.0][k]
+					pc.look_at_from_position(bc + Vector3(-0.4 + k * 0.3, 0.15, -dist), bc)
+					await shotp.call("_5_taulu%d_%d.png" % [bk, k])
+			# Mökkitikka kuudella kaljalla: kalja kuvaan (_6), horjahdus (_7), heitot ohjelmallisesti loppuun.
+			pc.current = false
+			_start_darts("mokki")
+			var dg: Node = null
+			for c in mokki.get_children():
+				if c is DartsGame:
+					dg = c
+			var t0 := Time.get_ticks_msec()
+			while dg._phase != "drink" and Time.get_ticks_msec() - t0 < 20000:
+				await get_tree().process_frame
+			while dg._drink_t < drink_shot and Time.get_ticks_msec() - t0 < 30000:
+				await get_tree().process_frame
+			await shotp.call("_6_kalja.png")
+			var throws := 0
+			while is_instance_valid(dg) and dg._phase != "end" and Time.get_ticks_msec() - t0 < 600000:
+				if dg._phase == "aim":
+					if dg.beers >= 3 and throws == 6:
+						dg._lurch_v = Vector2(0.5, 0.2) * dg.drunk
+						for i in 8:
+							await get_tree().process_frame
+						await shotp.call("_7_horjahdus.png")
+					dg._throw()
+					throws += 1
+				await get_tree().process_frame
+			print("PAAPELI tikka: heittoja %d, kaljat %d, humala pelissä %.2f, tiloissa %.2f" % [throws,
+				dg.beers if is_instance_valid(dg) else -1, dg.drunk if is_instance_valid(dg) else -1.0, tilat.value("humala")])
+			if is_instance_valid(dg) and dg.beers != DartsGame.BEERS:
+				print("TESTI VIKA tikkakisassa juotiin %d kaljaa, pitäisi %d" % [dg.beers, DartsGame.BEERS])
+			while is_instance_valid(dg) and Time.get_ticks_msec() - t0 < 620000:
+				await get_tree().process_frame
+			print("PAAPELI tikan jälkeen humala %.2f" % tilat.value("humala"))
 			get_tree().quit()
 			return
 		"kuisti":
