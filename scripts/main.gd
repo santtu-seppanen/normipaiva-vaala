@@ -26413,7 +26413,9 @@ func _maybe_screenshot() -> void:
 					print("TESTI VIKA ei horjahduksia humalassa %.2f" % levels[li])
 				if levels[li] >= OnFoot.DRUNK_FALL and r.kaatuminen == 0:
 					print("KANNI huom: ei kaatumista 12 s:ssa (satunnainen)")
-			# Ylihumala: varoitus ja sammuminen.
+			# Ylihumala: varoitus ja sammuminen. Ensin selväksi (kävelyn humala 0,97 jäi päälle, ja lisäys meni suoraan
+			# sammumisrajan yli).
+			tilat.add("humala", -5.0)
 			tilat.add("humala", 1.0 + DayStats.YLI_WARN + 0.1)
 			for i in 120:
 				await get_tree().process_frame
