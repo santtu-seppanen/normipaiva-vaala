@@ -594,7 +594,7 @@ ladattu (latausruutu ensin, `main.gd video_lopuksi`): rakennus videon aikana pä
 skriptillä `tools/selain_valimuistit.gd`, joka rakentaa Neittävän, mökin, Vaalan ja Kajaanin ja kopioi tiedostot kansioon
 `valmis_valimuisti/` (ei gitissä, ei työpöytäpaketeissa: `export_presets.cfg` exclude_filter). Vientiversio lukee ne, kun oma
 välimuisti puuttuu tai sen avain ei täsmää (`MeshBundle.kayta_valmista`; editorin Godotilla `-- --valmis-valimuisti`).
-Leivonnan epäonnistuminen ei estä julkaisua. Mitattu työpöydällä tuoreella kotihakemistolla: lataus 68 s -> 9,9 s; paketti
+Leivonnan epäonnistuminen ei estä julkaisua. Leivonta vie CI:ssä noin 3 min. Mitattu työpöydällä tuoreella kotihakemistolla: lataus 68 s -> 9,9 s; paketti
 kasvaa noin 52 Mt (134 -> 186 Mt). Paikallisesti: `HOME=$(mktemp -d) godot --path . --script tools/selain_valimuistit.gd`.
 Jotta valikko vastaa latauksen aikana, pääsäikeen vaiheiden välissä piirretään ruutu: pelaaja, kauppa ja mopomatka erikseen, Vaalan lapset
 erissä (`taustarakennus.gd liita_vaiheittain`), mopo ja jokainen liikenneauto omassa ruudussaan (`mopo_trip.gd ensure_built_vaiheittain`),
