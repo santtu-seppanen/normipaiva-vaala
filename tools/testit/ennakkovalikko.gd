@@ -33,6 +33,9 @@ func _process(_d: float) -> bool:
 			var musa: AudioStreamPlayer = root.get_node("Sfx")._music
 			if musa != null and musa.playing and musa.volume_db > -30.0:
 				print("TESTI VIKA valikon musiikki soi alkuvideon päällä (%.0f dB)" % musa.volume_db)
+			var looks: Variant = load("res://scripts/looks.gd")
+			if looks.outfit != "tuulipuku" or looks.hat != "":
+				print("TESTI VIKA uusi peli jätti edellisen asun: %s, hattu '%s'" % [looks.outfit, looks.hat])
 			current_scene.lopeta_peli()  # ei quit(): taustarakennus on kesken (sulkeutuu vaiheen jälkeen)
 			main = current_scene
 			t_valmis = 1 << 60
@@ -63,6 +66,9 @@ func _process(_d: float) -> bool:
 			(menu._num_cbs[menu._num_cbs.size() - 1] as Callable).call()
 		elif OS.get_environment("UUSI") != "":
 			painettu = true
+			var looks: Variant = load("res://scripts/looks.gd")
+			looks.outfit = "farkut"  # edellisen pelin asu: uuden pelin pitää nollata se
+			looks.hat = "stetson"
 			menu._confirm_new()
 			(menu._num_cbs[0] as Callable).call()
 			print("ENNAKKO painettu Uusi peli ja vahvistus %d ms, odottaa %s" % [now - t0, menu._odottava.is_valid()])
