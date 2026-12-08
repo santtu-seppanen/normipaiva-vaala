@@ -56,7 +56,9 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   Salmisen uimaranta (kahlaus, uinti, sukellus ahvenparven joukkoon), Ranta-Rosvo ja Keskimmäisen laavu tynnyrisaunoineen
   ovat järviseudulla mopolla tai jalan mopon luota (E-kohteet); laavun nuotiolla paistetaan makkara. Laavulle ajetaan
   kartan mukaan kahta tietä: lännestä Taka-Salmisentietä Taka-Salmisen pohjoispuolelta ja idästä Neittäväntieltä lähtevää
-  Keskimmäisentien lenkkiä, joka yhtyy Taka-Salmisentiehen järven kaakkoispuolella (Keskimmäisen itärannan haara on umpiperä). Ranta-Rosvon laatan
+  Keskimmäisentien lenkkiä, joka yhtyy Taka-Salmisentiehen järven kaakkoispuolella (Keskimmäisen itärannan haara on umpiperä). Etu- ja
+  Taka-Salmisen ympäri ajetaan: lenkki on kokonaan oikeaa aluetta (`mokki.gd REAL_RECTS` viides suorakulmio), ja
+  Etu-Salmisen eteläpuolen metsätiet yhdistää OSM:stä puuttuva pätkä (`EXTRA_ROADS`, ilmakuvan mukaan). Ranta-Rosvon laatan
   lukeminen on E:llä patsaan edessä. Ranta-Rosvon takana on viskikätkö. Patsas (1990) on Neittävän maanomistajien
   protesti Holkerin hallituksen rantojensuojeluohjelmaa vastaan (fi.wikipedia Rantarosvo): romuraudasta hitsattu peikko
   (painesäiliövartalo, putkijalat, puukasvot ja kesäparta, suojalasit, korvalevyt, silinterihattu), kädessä kahvikuppi ja

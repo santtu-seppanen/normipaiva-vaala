@@ -20010,6 +20010,32 @@ func _maybe_screenshot() -> void:
 			for r in Mk.map_data().roads:
 				if r.name == "Taka-Salmisentie":
 					tsw = Mk.to_map2(r.pts[r.pts.size() / 3])
+			# Keskimmäisentien lenkki Etu- ja Taka-Salmisen ympäri: Neittäväntien puolelta pohjoiseen aukon (OSM-pisteet 21-28) kautta.
+			var kt: PackedVector2Array = PackedVector2Array()
+			for r in Mk.map_data().roads:
+				if r.name == "Keskimmäisentie":
+					for q in r.pts:
+						kt.append(Mk.to_map2(q))
+			if kt.size() > 40:
+				var lk: PackedVector2Array = vl.neittava_reitti(kt[12], kt[40])
+				var via := INF
+				for q in lk:
+					via = minf(via, q.distance_to(kt[24]))
+				print("JARVI reitti lenkki: %d pistettä, aukon kohta %.0f m reitiltä" % [lk.size(), via])
+				if lk.size() < 3 or via > 6.0:
+					print("TESTI VIKA lenkki: Keskimmäisentie katkeaa Etu-Salmisen kaakkoispuolella")
+				else:
+					legs.append(["lenkki", lk, kt[40]])
+			# Etu-Salmisen eteläpuolen yhteys (mokki.gd EXTRA_ROADS): Etu-Salmisentieltä lenkille.
+			var sm: PackedVector2Array = vl.neittava_reitti(Vector2(-317.0, -1063.0), Vector2(58.0, -830.0))
+			var smv := INF
+			for q in sm:
+				smv = minf(smv, q.distance_to(Vector2(-88.0, -893.0)))
+			print("JARVI reitti salmiset: %d pistettä, yhteys %.0f m reitiltä" % [sm.size(), smv])
+			if sm.size() < 3 or smv > 6.0:
+				print("TESTI VIKA salmiset: Etu-Salmisen eteläpuolen tie puuttuu")
+			else:
+				legs.append(["salmiset", sm, Vector2(58.0, -830.0)])
 			for st: Array in [["sauna_lansi", tsw], ["sauna_ita", Vector2(566.2, -1702.8)]]:
 				var rt: PackedVector2Array = vl.neittava_reitti(st[1], sgoal) if st[1] != Vector2.INF else PackedVector2Array()
 				print("JARVI reitti %s: %d pistettä, %.0f m" % [st[0], rt.size(), rt.size() * 4.0])
@@ -20031,6 +20057,7 @@ func _maybe_screenshot() -> void:
 				var at := 0
 				var stuck := 0
 				var off := 0
+				var reached := false  # kävi alle 3,5 m:n (mopo voi valua ohi ennen loppumittausta)
 				var t0 := Time.get_ticks_msec()
 				for i in 60 * 240:
 					await get_tree().physics_frame
@@ -20048,7 +20075,10 @@ func _maybe_screenshot() -> void:
 					if i % 300 == 0:
 						print("JARVI %s %3d s: piste %d/%d, %.0f km/h, %s, pinta %d, maasto %d" % [leg[0], i / 60, at, line.size(), mp.speed * 3.6,
 							mopo_trip.status.replace("\n", " / "), vl.drive_code(mp.position), off])
-					if p2.distance_to(goal) < 3.5 or stuck > 240:
+					if p2.distance_to(goal) < 3.5:
+						reached = true
+						break
+					if stuck > 240:
 						break
 				Input.action_release("forward")
 				Input.action_release("left")
@@ -20057,7 +20087,7 @@ func _maybe_screenshot() -> void:
 					await get_tree().physics_frame
 				var p2 := Vector2(mp.position.x, mp.position.z)
 				print("JARVI %s: perillä %s (%.1f m kohteesta), aika %.0f s, jumissa %s, ajoalueen ulkona %d ruutua, tie '%s'" % [leg[0],
-					p2.distance_to(goal) < 4.5, p2.distance_to(goal), (Time.get_ticks_msec() - t0) / 1000.0, stuck > 240, off,
+					reached or p2.distance_to(goal) < 4.5, p2.distance_to(goal), (Time.get_ticks_msec() - t0) / 1000.0, stuck > 240, off,
 					mopo_trip.status.replace("\n", " / ")])
 				if DisplayServer.get_name() != "headless":  # frame_post_draw ei tule ilman ruutua
 					await RenderingServer.frame_post_draw

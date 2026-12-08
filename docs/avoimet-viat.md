@@ -185,3 +185,9 @@ kartioista, `Asento.solids` 0 läpimenoa.
 |---|---|---|---|---|
 | V-191 | pieni | Traileri näyttää tarinan (docs/tarinarunko.md) vaiheet, joita pelissä ei vielä ole (tynnyrisaunan korjaus, mopon avaimet, Helenan seurustelu, oma kämppä, loput), vain paikkoina ja tekstinä. Otokset ovat kamera-ajoja: pelaaja ei tee mitään (ei halonhakkuuta, ei Helenaa mopon kyydissä), halkopinon otos on tyhjä piha, ja tynnyrisaunan edessä on puu. | Tarina on suunnitelma. Kun sisältö tehdään, otokset vaihdetaan oikeisiin kohtauksiin. | `tools/testit/aja.sh scene traileri --tr=kuvat` |
 
+
+## Neittävän tiet (`mokki.gd REAL_RECTS`, `EXTRA_ROADS`)
+
+| Tunnus | Vak. | Oire | Syy tai arvaus | Toisto |
+|---|---|---|---|---|
+| V-194 | pieni | Paperikartalla Neittäväntien pohjoispuolella (Keskimmäisentien lenkin eteläpään itäpuolella) yksi metsätie katkeaa lyhyeltä matkalta: pätkä on oikean alueen suorakulmioiden välissä, kuten Keskimmäisentien lenkki ennen viidettä suorakulmiota. Käyttäjä ei merkinnyt sitä puuttuvaksi. Lenkin ja Etu-Salmisen yhteyden testiajoissa mopo valuu perillä 5 m päätepisteen ohi (testi kirjaa perillä käynnin). | Arvaus: tie kulkee REAL_RECTS[0] ja [3] välistä. | `aja.sh scene mokkikartta` (kuva.png, oikea alakulma); `aja.sh scene mokkimopo_jarviseutu` |
