@@ -76,7 +76,7 @@ var order_total := 0  # naapurin paalitilaus: paaleja yhteensä
 var order_left := 0  # toimittamatta
 var order_day := -1  # päivä, jona tilaus tuli (yksi tilaus päivässä)
 var last_day := -1  # päivä, johon kasvu on laskettu
-## Tilan pellot (maatila_paikka.gd fields) ja tallennusosio: Kaisua oletuksena, Altaan tila Saloisissa omansa.
+## Tilan pellot (maatila_paikka.gd fields) ja tallennusosio: Kaisua oletuksena, Altaan tila omansa.
 var defs: Array = FIELDS
 var section := "kaisua"
 

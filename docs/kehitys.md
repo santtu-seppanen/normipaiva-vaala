@@ -48,7 +48,7 @@ kuvat kunnossa, 2026-12-01).
 
 ## Testikohtaukset
 
-**Istumajärjestelmä (päätös 2026-12-01, entiset V-50 ja V-51):** `Seat`/`Contact`/`Pose.sit` jätetään koodiin: mikään pelin istumapaikka ei käytä `Pose.sit`:iä (istujat käyttävät `Pose.seat`:ia), mutta `Contact.foot_basis` ja `Seat.of` ovat jalkojen asettelun (`Pose.feet_to_floor`) käytössä, joten poisto ei kannata. Poistettujen vanhojen asennot-testien (`h`, `lapimenot`) ominaisuudet (junan riisunta, Saloisten istumapaikat) on poistettu pelistä; istujien läpimenot kattavat `asennot c` ja `f`.
+**Istumajärjestelmä (päätös 2026-12-01, entiset V-50 ja V-51):** `Seat`/`Contact`/`Pose.sit` jätetään koodiin: mikään pelin istumapaikka ei käytä `Pose.sit`:iä (istujat käyttävät `Pose.seat`:ia), mutta `Contact.foot_basis` ja `Seat.of` ovat jalkojen asettelun (`Pose.feet_to_floor`) käytössä, joten poisto ei kannata. Poistettujen vanhojen asennot-testien (`h`, `lapimenot`) ominaisuudet (junan riisunta, vanhan kartan istumapaikat) on poistettu pelistä; istujien läpimenot kattavat `asennot c` ja `f`.
 
 `tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento (läpimenotarkistus `Asento.solids` ja kuvat sivusta, edestä ja ylhäältä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
 
@@ -510,8 +510,8 @@ Katjan keittiöaamu; `Asento.solids` jokaiselle hahmolle ja käsien kuvat edest�
 `koti_<tila>_<rivi>_<nimi>_koottu.png`). Aja `tools/testit/aja.sh --kiintea scene asennot --asento=<osa>`.
 Poistetut osat: `h` (junan riisunta; riisunta ja Helenan junakohtaus poistuivat 3d30b56:ssa, uusi `cutscene.train_ride(kohde,
 done)` on Vaalan ja Kajaanin välinen junamatka ilman Helenaa) ja `lapimenot` (`Seat.registry`-istumapaikat: kaikki `Seat.spot`-kalusteet
-olivat Saloisissa ja poistuivat a04b905:ssa, joten testi ei tarkistanut mitään; istujien läpimenot katetaan osissa `c` ja `f`
-`Asento.views`-tarkistuksella). Kirppis ja Saloisten kota poistuivat osasta `c` samasta syystä. Luvun 6 "koti"-kohde
+olivat vanhalla kartalla ja poistuivat a04b905:ssa, joten testi ei tarkistanut mitään; istujien läpimenot katetaan osissa `c` ja `f`
+`Asento.views`-tarkistuksella). Kirppis ja vanhan kartan kota poistuivat osasta `c` samasta syystä. Luvun 6 "koti"-kohde
 (Päivi ovella) poistui 3d30b56:ssa; samassa muutoksessa poistuivat vahingossa myös Vaalan ovi- ja aamukohtausten
 lavastukset (`_build_porch`, `_build_kitchen`, `_camera`), jolloin pelissä koputus näytti tyhjän ruudun. Ne on palautettu.
 Sisätilojen istujat (Pitkä Taneli `taneli_interior.gd _sit`, Siitari `siitari_interior.gd _sit`, aseman penkki
@@ -876,7 +876,7 @@ tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm
 
 ## Kaisuan tila (portattu normipaiva-reposta)
 
-Maatila tehtiin `normipaiva`-repossa (`origin/main`, WilliZilliW, 22.–25.11.), ja se tuotiin tähän repoon ilman Altaan tilaa (Saloinen).
+Maatila tehtiin `normipaiva`-repossa (`origin/main`, WilliZilliW, 22.–25.11.), ja se tuotiin tähän repoon ilman Altaan tilaa.
 Tiedostot: `kaisua.gd`, `kaisua_ajoneuvo.gd`, `kaisua_koneet.gd`, `kaisua_pelto.gd`, `kaisua_tila.gd`, `maatila_paikka.gd` (vain `kaisua()`),
 varjostimet `kaisua_piha`, `pelto_kasvi`, `pelto_maa`, työkoneäänet (`tools/aanet/rakenna_tyokoneet.py`) ja kohtaukset `cutscene.gd maatila_*`.
 
