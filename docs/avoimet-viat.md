@@ -178,3 +178,9 @@ kartioista, `Asento.solids` 0 läpimenoa.
 | Tunnus | Vak. | Oire | Syy tai arvaus | Toisto |
 |---|---|---|---|---|
 | V-191 | pieni | Traileri näyttää tarinan (docs/tarina.md) vaiheet, joita pelissä ei vielä ole (tynnyrisaunan korjaus, mopon avaimet, Helenan seurustelu, oma kämppä, loput), vain paikkoina ja tekstinä. Otokset ovat kamera-ajoja: pelaaja ei tee mitään (ei halonhakkuuta, ei Helenaa mopon kyydissä), halkopinon otos on tyhjä piha, ja tynnyrisaunan edessä on puu. | Tarina on suunnitelma. Kun sisältö tehdään, otokset vaihdetaan oikeisiin kohtauksiin. | `tools/testit/aja.sh scene traileri --tr=kuvat` |
+
+## Sulkeminen
+
+| Tunnus | Vak. | Oire | Syy tai arvaus | Toisto |
+|---|---|---|---|---|
+| V-192 | pieni | Pelin sulkeminen tulostaa terminaaliin vuotovaroituksia: aina "N ObjectDB instances were leaked" ja "3 resources still in use", ja kerran pidemmän pelin jälkeen 1575 meshin RID-vuoto (IndexArray, VertexBuffer). Pelaajalle ei näy mitään. | Arvaus: staattiset välimuistit (`character.gd _meshes`, `_lods`, `vehicles.gd _merged`, `cloth_fit.gd _cache` ym.) pitävät meshejä, kun renderöijä suljetaan. Ei toistunut 20 s ajossa latauksen jälkeen (vain 15 oliota), joten iso vuoto syntyy vasta pelatessa. | `tools/testit/sulkeminen.gd` (SEKUNNIT=<s>); iso vuoto vaatii pidemmän pelin. |
