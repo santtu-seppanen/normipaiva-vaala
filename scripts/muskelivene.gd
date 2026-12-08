@@ -28,6 +28,8 @@ static var _hull_mat: StandardMaterial3D
 
 var vaala: Object
 var drunk := 0.0
+var _yank := 0.0
+var _yank_t := 4.0
 var start := Transform3D.IDENTITY
 var berths: Array[Transform3D] = []  # kaikki laiturit (myös lähtölaituri): E-laituroituminen mihin tahansa; tyhjä = vain start
 var docked := -1                     # finished-hetkellä laiturin indeksi berths-listassa
@@ -384,7 +386,14 @@ func _drive(delta: float) -> void:
 		return
 	var fwd_in := Input.get_axis("back", "forward")
 	var turn_in := Input.get_axis("right", "left")
-	var wob := sin(_t * 0.8) * 0.4 * drunk
+	# Humala: ohjaus vaeltaa (kaksi aaltoa) ja välillä ratti nykäisee, kuten mopolla (mopo.gd _drunk_steer).
+	var dd := clampf(drunk * 1.3, 0.0, 1.0)
+	_yank_t -= delta
+	if _yank_t <= 0.0:
+		_yank_t = randf_range(2.0, 6.0) / (0.4 + dd)
+		_yank = randf_range(0.6, 1.1) * (1.0 if randf() < 0.5 else -1.0) * dd if drunk > 0.3 else 0.0
+	_yank = move_toward(_yank, 0.0, 1.6 * delta)
+	var wob := (sin(_t * 0.8) * 0.6 + sin(_t * 1.9 + 1.1) * 0.4) * 0.6 * dd + _yank
 	var target := fwd_in * (MAX_SPEED if fwd_in > 0.0 else REVERSE_SPEED)
 	var rate := ACCEL if absf(fwd_in) > 0.1 else DRAG
 	if fwd_in > 0.1 and _speed > MAX_SPEED * 0.75:
