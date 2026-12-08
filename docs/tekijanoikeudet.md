@@ -17,7 +17,7 @@
 - Junamatkan taustabiisi (`assets/music/slow_stride.ogg`, ravintolavaunun välikuva ja kuulokkeiden varasoittolista):
   "Slow Stride" – isaiah658, [OpenGameArt](https://opengameart.org/content/slow-stride) (CC0; maininta ei pakollinen).
 - Alkuvideon tunnari (`assets/music/normipaiva_alkuperainen.mp3`): alkuperäisen Normipäivän (DesmondX80/normipaiva,
-  `assets/music/normipaiva.mp3`) tunnusmusiikki "Normipäivä", sama tekijä; 32 s kertosäkeestä (25 s alusta, sama kohta kuin alkuperäisen pelin välianimaatioissa) ilman
+  `assets/music/normipaiva.mp3`) tunnusmusiikki "Normipäivä", sama tekijä; 27 s soitinosuudesta (112 s alusta, ei laulua) ilman
   uudelleenkoodausta, tiedot poistettu. Soi alun välianimaatiossa koneelta (`scripts/alkukohtaus.gd`).
 - Iskelmät ja lavamusiikki (`assets/music/iskelma/`, vanha kännykkä ja Oulujärven lavan bändi): Kansalliskirjaston
   [Raita](https://www.doria.fi/handle/10024/66373) – musiikkia vanhoilta äänilevyiltä, Public Domain. Uudelleenkoodattu
