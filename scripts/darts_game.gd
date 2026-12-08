@@ -70,6 +70,7 @@ var _cam_base := Transform3D.IDENTITY
 var _lurch := Vector2.ZERO  # horjahduksen siirtymä taulun tasossa (m)
 var _lurch_v := Vector2.ZERO
 var _lurch_cd := 4.0
+var _base_fov := 26.0
 
 var _cam: Camera3D
 var _cross: Control
@@ -91,6 +92,7 @@ func _ready() -> void:
 	var eye := board_center + Vector3(0, EYE_UP, -dist)
 	_cam.transform = Transform3D(Basis.looking_at(board_center + Vector3(0, 0.03, 0) - eye, Vector3.UP), eye)
 	_cam_base = _cam.transform
+	_base_fov = _cam.fov
 	_cam.current = true
 	_drunk_target = drunk
 	_bottle = _bottle_mesh()
@@ -222,11 +224,14 @@ func _update_lurch(delta: float) -> void:
 func _update_cam() -> void:
 	var roll := sin(_t * 0.55) * 0.02 * drunk + _lurch.x * 0.5
 	var pitch := sin(_t * 0.8 + 0.7) * 0.012 * drunk + _lurch.y * 0.25
+	_cam.fov = _base_fov
 	if _phase == "drink":
+		# Juodessa katse irtoaa taulusta: kuvakulma levenee (kapealla tähtäyskuvalla pullo täyttäisi ruudun).
 		var k := sin(clampf(_drink_t / DRINK_TIME, 0.0, 1.0) * PI)
-		pitch += 0.35 * k
-		_bottle.position = Vector3(0.06 - 0.04 * k, -0.2 + 0.16 * k, -0.32)
-		_bottle.rotation = Vector3(-0.2 + 1.5 * k, 0, -0.25 * (1.0 - k))
+		_cam.fov = lerpf(_base_fov, 62.0, minf(1.0, _drink_t * 3.0) * minf(1.0, (DRINK_TIME - _drink_t) * 3.0))
+		pitch += 0.3 * k
+		_bottle.position = Vector3(0.1 - 0.06 * k, -0.24 + 0.13 * k, -0.34)
+		_bottle.rotation = Vector3(-0.2 + 1.15 * k, 0, -0.3 * (1.0 - k))
 	_cam.transform = Transform3D(_cam_base.basis * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.FORWARD, roll), _cam_base.origin)
 
 

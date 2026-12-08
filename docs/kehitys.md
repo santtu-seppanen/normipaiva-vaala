@@ -52,6 +52,12 @@ kuvat kunnossa, 2026-12-01).
 
 `tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento (läpimenotarkistus `Asento.solids` ja kuvat sivusta, edestä ja ylhäältä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
 
+`tools/testit/aja.sh scene paapeli_viat`: Paapelin pihan viat ja tikkakisan kaljat: kuistin pöytä (`_1_poyta`), mökin sokkeli
+maahan asti lännestä, idästä ja takaa (`_2`–`_4`), mökkitikka- ja tikkataulu 2,5–13 m päästä (`_5_taulu<0|1>_<k>`,
+välkyntä näkyisi renkaissa), kalja kuvassa (`_6_kalja`) ja horjahdus (`_7_horjahdus`). Heittää mökkitikan loppuun ja
+tulostaa kaljat ja humalan (`TESTI VIKA`, jos kaljoja ei ole kuusi). Huom: humala tallentuu testien yhteiseen tallennukseen,
+joten toinen ajo alkaa humalassa.
+
 `scripts/main.gd`:n `_maybe_screenshot` sisältää kymmeniä testikohtauksia. Ajo:
 
 ```bash
