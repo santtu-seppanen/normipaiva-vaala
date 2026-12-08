@@ -1020,6 +1020,7 @@ func _ready() -> void:
 		await _rikos_init_vaiheittain()
 	else:
 		_rikos_init()
+	quests.tarina.lahteet["velka"] = func() -> float: return float(rikos_osa("velka").velka) if rikos_osa("velka") else 0.0
 	_load_game()
 	_stat_bars.stats = tilat
 	_apply_day_base(false)  # lataus: huomisen juoru odottaa aamua
@@ -8822,10 +8823,10 @@ func _farm_logic(k: Node3D) -> bool:
 		k.message.connect(func(t: String, secs: float) -> void: _show_message(t, secs))
 		k.paid.connect(_kaisua_paid)
 		k.legend.connect(func(id: String) -> void: _ending(id))
-		# Luku 7 (quests.gd): yleinen ensikerta avaa luvun, tilakohtainen (maatila_kaisua_*) kuittaa
+		# Luku 2 Kaisua (quests.gd id luku7): yleinen ensikerta avaa luvun, tilakohtainen (maatila_kaisua_*) kuittaa
 		# vaiheen, kun työ on tehty molemmilla tiloilla.
 		k.progress.connect(func(id: String) -> void:
-			if id == "vinkki":  # isäntä kertoi toisesta tilasta: sen vaihe kuultu (luku 7)
+			if id == "vinkki":  # isäntä kertoi toisesta tilasta: sen vaihe kuultu (Kaisua, id luku7)
 				var sid := "m_" + str(k.site.toinen)
 				if not quests.heard.has(sid):
 					quests.heard[sid] = true
@@ -13996,6 +13997,7 @@ func _load_game() -> void:
 	# Kesken jäänyt keikka jatkuu samana päivänä: keräämättömät roskat takaisin pihalle.
 	var roskat: Array = cfg.get_value("honganpalo", "roskat", [])
 	quests.load_from(cfg)
+	quests.sync(tilat.firsts, quest_flag)  # vanha tallennus: näytös jo käydyistä paikoista (#157)
 	_taxi_mokki_return = cfg.get_value("tarina", "taksi_paluu", false)
 	_resume_saved = cfg.get_value("peli", "paikka", [])
 
@@ -15529,6 +15531,19 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
+		"tarina_tila":
+			# Tarinan tila (tools/testit/tarina_tila.gd): näytös, mittarit, tallennuksen kierros ja lukujen järjestys.
+			var saved_tt := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			var ttt: Node = load("res://tools/testit/tarina_tila.gd").new()
+			ttt.main = self
+			add_child(ttt)
+			await ttt.run()
+			if not saved_tt.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_tt)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
 		"kajaani_mopo":
 			# Kajaanin mopo (tools/testit/kajaani_mopo.gd): asemalta selkään, torille ja takaisin ilman talotörmäyksiä.
 			var km: Node = load("res://tools/testit/kajaani_mopo.gd").new()
@@ -15538,7 +15553,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"traileri":
-			# Pelin traileri tarinan mukaan (tools/traileri/traileri.gd, docs/tarina.md): tools/traileri/tee.sh
+			# Pelin traileri tarinan mukaan (tools/traileri/traileri.gd, docs/tarinarunko.md): tools/traileri/tee.sh
 			var trl: Node = load("res://tools/traileri/traileri.gd").new()
 			trl.main = self
 			add_child(trl)
