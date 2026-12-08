@@ -129,7 +129,7 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 - **Työketjut:** heinä (niitto, karhous, paalaus, paalit latoon), vilja (puinti, kuivuri) ja kevättyöt (kyntö, kivien keruu,
   äestys, kylvö). Isäntä maksaa valmiista työstä, emäntä tarjoaa talkooruoan, ja Raijan paalikauppa vie paaleja naapuriin.
   Apumieheksi pyydetään Santtu (Q traktorin vieressä, 15 €). Diesel kuluu, ja noin joka kolmas päivä sataa (märkää ei paalata eikä puida).
-- **Luku 7 Talkoissa** (`quests.gd luku7`): rinnakkainen luku, joka avautuu, kun Santtu on vinkannut tilasta tai isäntä on tavattu.
+- **Luku 2 Kaisua** (`quests.gd luku7`): Paapelin toinen luku, joka näkyy päiväkirjassa, kun luku 1 Arki on tehty.
   Jokainen työ on pakollinen vaihe ja kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
 - **Legendaariset hetket** koetaan kohtauksina (`cutscene.gd maatila_*`): Kaisuan heinätalkoot, Kaisuan sato ja Kaisuan kylvöt.
   Ketjun jälkeen isäntä kutsuu pelaajan, ja keskusteluikkunan valinta aloittaa kohtauksen.
@@ -1373,8 +1373,11 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
 
 ## Normipäiväkirja: tehtävät, onnelliset loput ja legendaariset hetket (O)
 
-- **Tarina** etenee luvuittain: 1. Paapelin isäntä (Santun hommat ja savusaunan korjaus), 2. Mopolla Vaalaan (Siitari,
-  Oulujärven lava, kiihdytys). Seuraavaan vaiheeseen vihjataan puheissa (Santtu, Siitarin baarimikko, aidan takana porukka).
+- **Tarina** etenee luvuittain järjestyksessä: 1. Arki (Santun hommat ja savusaunan korjaus), 2. Kaisua (Kaisuan tilan työt),
+  3. Tynnyrisauna (tulossa: "Tästä lisää myöhemmin.") ja 4. Vaala (Siitari, Oulujärven lava, kiihdytys); seuraava luku näkyy,
+  kun edellinen on tehty. Tarina-sivun yläreunassa on tarinarivi: näytös, kesken oleva luku ja Santun luottamus (esim.
+  "I Paapeli · 1. Arki · Santun luottamus 0"). Vanhassa tallennuksessa, jossa on jo käyty Vaalassa, tekemättömät Paapelin luvut
+  näkyvät "(ohitettu)". Tila ja näytökset: [tarinarunko.md](tarinarunko.md). Seuraavaan vaiheeseen vihjataan puheissa (Santtu, Siitarin baarimikko, aidan takana porukka).
 - **Sivutehtävät:** pontikka, ilmakuvat, Teron kädenveto Pitkässä Tanelissa, Santun viisi tähteä, viina- ja rahakätköt,
   eräjorma (kalaa ja riistaa savustimeen), tikkamestari, pihapingismestari, pummilla lavalle, rasvanappi, rakaleiman kopio,
   nyrkit puhuu (tappelut), kolmiomittaus Vaalassa, korkit ja kultainen MM-korkki. Retkien legendat (Hanhikivi,

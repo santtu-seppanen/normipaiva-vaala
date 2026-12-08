@@ -339,6 +339,9 @@ func _wrap(text: String, size: int, width: float, font: Font) -> PackedStringArr
 func _draw_story() -> void:
 	var wr := Writer.new(self, [_page(false), _page(true)], _scroll)
 	var width := _page(false).size.x - 90
+	if _data.get("tarina_rivi", "") != "":  # näytös, kesken oleva luku ja Santun luottamus (quests.gd build, #157)
+		wr.line(_data.tarina_rivi, 18, Color(0.5, 0.45, 0.4), 0.0, 30.0, _hand)
+		wr.line("", 10, INK, 0.0, 12.0)
 	for ch in _data.get("chapters", []):
 		if not wr.line(ch.title + ("  ✔" if ch.done else ""), 22, Color(0.45, 0.12, 0.08), 0.0, 36.0):
 			return

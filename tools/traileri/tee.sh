@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pelin traileri (tools/traileri/traileri.gd, docs/tarina.md): Movie Maker -ajo 1920x1080 30 fps ja ääneksi päävalikon
+# Pelin traileri (tools/traileri/traileri.gd, docs/tarinarunko.md): Movie Maker -ajo 1920x1080 30 fps ja ääneksi päävalikon
 # tunnusbiisi (assets/music/normipaiva.mp3) alusta, häivytys lopussa. Tulos: ./traileri.mp4 (tai 1. argumentti).
 # Pelin omat äänet jäävät pois: Movie Makerin ääniraita korvataan biisillä.
 # Nopea tarkistus ilman videota (kuva jokaisesta otosta): tools/testit/aja.sh scene traileri --tr=kuvat
