@@ -14,7 +14,7 @@ alkuperäisen pelin omakotitalo Saloisissa (punatiilinen, "Normipäivä Saloisis
 Hyundai). Vaimoa ei mainita nimeltä eikä kodin osoitetta näytetä (päätetty 6.12.). Kaveri Santtu ottaa sankarin Paapelin
 mökille Neittävälle. Mukana on yksi kassi ja levykelaatikko. Elämä pitää louhia takaisin uomilleen.
 
-- **Avauskohtaus** (uusi, ennen nykyistä `ALKU_TEKSTI`ä): taksi jättää pihaan, kassi lentää perästä. Santtu kannolla:
+- **Avauskohtaus** (uusi, ennen nykyistä `ALKU_TEKSTI`ä): Pekan auto jättää pihaan, kassi lentää perästä. Santtu kannolla:
   "No. Kuistilla on patja. Huomenna tehhään töitä." Kassista putoaa levyke, jossa lukee käsin "PELI v0.9 (ÄLÄ NÄYTÄ)".
   Välianimaatio syystä on jo tehty (`scripts/alkukohtaus.gd`, alkuperäinen peli putkinäytöllä).
 - **Teema:** arki kantaa. Jokainen paikka opettaa yhden asian (työ, luottamus, raha, rakkaus), ja loppu kertoo, millaiseksi
