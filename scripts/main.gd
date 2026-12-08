@@ -26330,6 +26330,39 @@ func _maybe_screenshot() -> void:
 				await get_tree().create_timer(0.25).timeout
 				var s: Node3D = mokki.santtu
 				print("KANTO t%d lantio %s anim %s" % [k, mokki.to_local(s.to_global(s.bone_position("pelvis"))), s.current()])
+		"korkkikansio":
+			# Korkkikansio päiväkirjassa (korkki_kuva.gd): kaikki korkit ja MM-korkki (_1), tuplat näkyvät ×n, ja
+			# suurennos klikkauksesta (_2 Kontio, _3 Lapin Kuuma virhepainos).
+			for b in Korkit.BRANDS:
+				for t in Korkit.TASOT:
+					korkit.add("%s:%s" % [b, t])
+			korkit.add("kontio:tavallinen")
+			korkit.add("mmkorkki")
+			for i in 30:
+				await get_tree().process_frame
+			_journal.toggle()
+			_journal._set_tab("korkit")
+			for i in 10:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_1.png"))
+			for zk in ["kontio:tavallinen", "lapin_kuuma:virhe"]:
+				var hit := false
+				for l in _journal._links:
+					if l[1] == "korkki:" + zk:
+						var ev := _mb((l[0] as Rect2).get_center(), true)
+						_journal._gui_input(ev)
+						hit = true
+				if not hit or _journal._zoom_cap != zk:
+					print("TESTI VIKA korkin %s suurennos ei auennut" % zk)
+				_journal.queue_redraw()
+				for i in 5:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % ("2" if zk.begins_with("kontio") else "3")))
+				_journal._gui_input(_mb(Vector2(10, 10), true))  # sulkee
+			get_tree().quit()
+			return
 		"kanni":
 			# Humalan portaat (#kännitoikkarointi 2026-12-08): kävely 0,6 / 0,85 / 0,97 humalassa (horjahdukset, kaatumiset,
 			# vaihtuneet puolet; kuvat _1.._3), ylihumalan varoitus (_4), sammuminen (päivä vaihtuu, _5) ja mopon
@@ -26373,13 +26406,13 @@ func _maybe_screenshot() -> void:
 				walker_out.rotation.y = 0.0
 				for i in 10:
 					await get_tree().physics_frame
-				var r: Dictionary = await walk_for.call(25.0, true)
+				var r: Dictionary = await walk_for.call(12.0, true)
 				print("KANNI humala %.2f: horjahduksia %d, kaatumisia %d, matka %.1f m, juoksun huippu %.1f" % [levels[li], r.horjahdus, r.kaatuminen, r.matka, walker_out.speed])
 				await shotk.call("_%d_humala_%d.png" % [li + 1, int(levels[li] * 100)])
 				if levels[li] >= OnFoot.DRUNK_LURCH and r.horjahdus == 0:
 					print("TESTI VIKA ei horjahduksia humalassa %.2f" % levels[li])
 				if levels[li] >= OnFoot.DRUNK_FALL and r.kaatuminen == 0:
-					print("KANNI huom: ei kaatumista 25 s:ssa (satunnainen)")
+					print("KANNI huom: ei kaatumista 12 s:ssa (satunnainen)")
 			# Ylihumala: varoitus ja sammuminen.
 			tilat.add("humala", 1.0 + DayStats.YLI_WARN + 0.1)
 			for i in 120:

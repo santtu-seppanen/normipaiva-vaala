@@ -4,13 +4,14 @@ extends RefCounted
 ## Osa 1: korkki jokaisesta avatusta kaljasta (main.gd _drink). Kansio, vaihto, korkkiläpsy ja legenda tulevat myöhemmin.
 
 const BRANDS := {
-	"kontio": {"nimi": "Kontio", "laji": "kalja", "vari": Color(0.15, 0.35, 0.2)},
-	"lapin_kuuma": {"nimi": "Lapin Kuuma", "laji": "kalja", "vari": Color(0.75, 0.15, 0.12)},
-	"koffi": {"nimi": "Koffi", "laji": "kalja", "vari": Color(0.12, 0.2, 0.55)},
+	"kontio": {"nimi": "Kontio", "laji": "kalja", "vari": Color(0.07, 0.07, 0.07)},
+	"lapin_kuuma": {"nimi": "Lapin Kuuma", "laji": "kalja", "vari": Color(0.1, 0.16, 0.36)},
+	"koffi": {"nimi": "Koffi", "laji": "kalja", "vari": Color(0.8, 0.1, 0.1)},
 	"jaffis": {"nimi": "Jaffis", "laji": "limu", "vari": Color(0.95, 0.55, 0.1)},
 	"kolaa": {"nimi": "Kolaa", "laji": "limu", "vari": Color(0.55, 0.1, 0.1)},
 	"pantteri": {"nimi": "Pantteri-limu", "laji": "limu", "vari": Color(0.2, 0.2, 0.22)},
 }
+## vari = kannen pohjaväri (kansikuva ja helma: korkki_kuva.gd DESIGN).
 const TASOT := ["tavallinen", "juhla", "virhe"]
 const TASO_NIMI := {"tavallinen": "korkki", "juhla": "juhannuskorkki", "virhe": "virhepainos"}
 const VOITTO_P := 1.0 / 25.0  # kaljakorkin alla "VOITIT PULLON" (90-luvun kampanja)
