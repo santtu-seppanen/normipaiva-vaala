@@ -7,6 +7,8 @@ const BRANDS := {
 	"kontio": {"nimi": "Kontio", "laji": "kalja", "vari": Color(0.84, 0.7, 0.36)},
 	"lapin_kuuma": {"nimi": "Lapin Kuuma", "laji": "kalja", "vari": Color(0.12, 0.22, 0.58)},
 	"koffi": {"nimi": "Koffi", "laji": "kalja", "vari": Color(0.8, 0.1, 0.1)},
+	"erikoinen": {"nimi": "Lahen Erikoinen", "laji": "kalja", "vari": Color(0.08, 0.48, 0.26)},
+	"sinertava": {"nimi": "Sinertävä", "laji": "kalja", "vari": Color(0.94, 0.95, 0.97)},
 	"jaffis": {"nimi": "Jaffis", "laji": "limu", "vari": Color(0.95, 0.55, 0.1)},
 	"kolaa": {"nimi": "Kolaa", "laji": "limu", "vari": Color(0.55, 0.1, 0.1)},
 	"pantteri": {"nimi": "Pantteri-limu", "laji": "limu", "vari": Color(0.2, 0.2, 0.22)},
