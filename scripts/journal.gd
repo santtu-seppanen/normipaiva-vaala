@@ -234,7 +234,8 @@ func _draw_caps() -> void:
 		_cap(gc, 28.0, "mmkorkki")
 		_links.append([Rect2(gc - Vector2(32, 32), Vector2(64, 64)), "korkki:mmkorkki"])
 		_star(gc + Vector2(30, -18), 9.0, Color(1.0, 0.85, 0.3))
-	var hints := {"tavallinen": "kaupasta", "juhla": "vain juhannuksena", "virhe": "tosi harvinainen"}
+	var hints := {"tavallinen": "kaupasta", "juhla": "juhannuksena", "virhe": "harvinainen"}
+	var heads := {"tavallinen": "tavallinen", "juhla": "juhannus", "virhe": "virhepainos"}
 	# Merkki riviinsä: nimi vasemmalla, kolme tasoa vierekkäin; sarakkeiden otsikot ylhäällä. Rivikorkeus jaetaan sivun
 	# mukaan (kaljoja on yhdeksän), ja korkki on vähintään n. 40 px.
 	var most := 0
@@ -251,8 +252,8 @@ func _draw_caps() -> void:
 		var cx := func(i: int) -> float: return pg.position.x + 236.0 + i * minf(90.0, (pg.size.x - 290.0) / 2.0)
 		for i in Korkit.TASOT.size():
 			var t: String = Korkit.TASOT[i]
-			draw_string(_hand, Vector2(cx.call(i) - 50, pg.position.y + 74), Korkit.TASO_NIMI[t], HORIZONTAL_ALIGNMENT_CENTER, 100, 13, INK)
-			draw_string(_hand, Vector2(cx.call(i) - 50, pg.position.y + 89), hints[t], HORIZONTAL_ALIGNMENT_CENTER, 100, 11,
+			draw_string(_hand, Vector2(cx.call(i) - 44, pg.position.y + 74), heads[t], HORIZONTAL_ALIGNMENT_CENTER, 88, 13, INK)
+			draw_string(_hand, Vector2(cx.call(i) - 44, pg.position.y + 89), hints[t], HORIZONTAL_ALIGNMENT_CENTER, 88, 11,
 				Color(0.45, 0.45, 0.5))
 		var y := pg.position.y + top + rh / 2.0
 		for b in Korkit.BRANDS:

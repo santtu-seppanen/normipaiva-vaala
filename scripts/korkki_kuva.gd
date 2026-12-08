@@ -294,14 +294,14 @@ static func _emblem(ci: CanvasItem, r: float, d: Dictionary, tint: Color) -> voi
 				ci.draw_circle(hc + Vector2(ex * s2 * 0.62, -s2 * 0.5), s2 * 0.1, hl)
 			_ellipse(ci, hc + Vector2(0, 0.0), Vector2(s2 * 0.78, s2 * 0.62), ink)
 			_ellipse(ci, hc + Vector2(0, s2 * 0.35), Vector2(s2 * 0.6, s2 * 0.42), ink)  # posket ja leuka
-			# Karvan vedot otsassa ja poskissa (kaiverrusviivat).
-			var rng := RandomNumberGenerator.new()
-			rng.seed = 77
-			for i in 26:
-				var a := rng.randf_range(-PI, 0.0) if i < 16 else rng.randf_range(0.15, PI - 0.15)
-				var q := hc + Vector2(cos(a) * s2 * rng.randf_range(0.35, 0.68), sin(a) * s2 * rng.randf_range(0.3, 0.55) + (s2 * 0.2 if i >= 16 else 0.0))
-				var dir := (q - hc).normalized() * s2 * 0.12
-				ci.draw_line(q, q + dir, hl, maxf(0.8, s2 * 0.025), true)
+			# Karvan vedot (kaiverrusviivat): lyhyet säteittäiset viivat pään reunalla ja kaaret otsassa.
+			for i in 30:
+				var a := -PI * 1.05 + i * PI * 2.1 / 29.0
+				var e := Vector2(cos(a) * s2 * 0.74, sin(a) * s2 * (0.58 if sin(a) < 0.0 else 0.7) + (s2 * 0.12 if sin(a) > 0.0 else 0.0))
+				var dir := e.normalized() * s2 * 0.13
+				ci.draw_line(hc + e - dir, hc + e - dir * 0.2, hl, maxf(0.8, s2 * 0.022), true)
+			for k in 3:
+				ci.draw_arc(hc + Vector2(0, -s2 * 0.05), s2 * (0.3 + 0.08 * k), PI * 1.25, PI * 1.75, 10, hl, maxf(0.7, s2 * 0.018), true)
 			_ellipse(ci, hc + Vector2(0, s2 * 0.3), Vector2(s2 * 0.3, s2 * 0.26), bg.lightened(0.35) if tint == Color.WHITE else hl)  # kuono
 			_ellipse(ci, hc + Vector2(0, s2 * 0.16), Vector2(s2 * 0.14, s2 * 0.09), ink)  # nenä
 			_ellipse(ci, hc + Vector2(0, s2 * 0.44), Vector2(s2 * 0.17, s2 * 0.1), Color(0.7, 0.12, 0.1, tint.a) if tint == Color.WHITE else ink)
