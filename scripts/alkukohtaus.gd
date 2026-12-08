@@ -52,8 +52,9 @@ func _move(pos_a: Vector3, look_a: Vector3, pos_b: Vector3, look_b: Vector3, sec
 
 
 var _taken := {}
-## Alkuperäisen pelin tunnusmusiikki (alkuperäinen Normipäivä) soi koneelta, kun peli on auki: 32 s kertosäkeestä
-## (25 s alusta), sama kohta, joka soi alkuperäisen pelin välianimaatioissa (siellä audio.gd MUSIC_CHORUS).
+## Alkuperäisen pelin tunnusmusiikki (alkuperäinen Normipäivä) soi koneelta, kun peli on auki: 27 s soitinosuudesta
+## (112 s alusta, ennen sitä "Neljätoista kyyhkyä", jälkeen "Laavulla nuotio"), jossa ei lauleta: kertosäkeen sanat
+## (punainen Hyundai, paikannimi) eivät kuulu alkuun. Soi n. 20 s (kohtaukset 1-3).
 const THEME := "res://assets/music/normipaiva_alkuperainen.mp3"
 var _music: AudioStreamPlayer
 
