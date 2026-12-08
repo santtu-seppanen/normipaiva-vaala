@@ -14405,6 +14405,10 @@ func _notification(what: int) -> void:
 			Taustarakennus.sulje_pyydetty = true  # taustarakennus sulkee pelin, kun kesken oleva vaihe on valmis
 	elif what == NOTIFICATION_EXIT_TREE:
 		Taustarakennus.lopeta()  # irralliset maailmat vapaaksi (suljettu kesken rakennuksen)
+	elif what == NOTIFICATION_PREDELETE:
+		for o in rikos:  # osien viittaussilmukat auki (osa.gd vapauta), muuten ne vuotavat sulkiessa ja uudelleenlatauksessa
+			o.vapauta()
+		rikos.clear()
 
 
 func _at_mokki_pos(p: Vector3) -> bool:

@@ -94,6 +94,12 @@ func load_from(_cfg: ConfigFile) -> void:
 	pass
 
 
+## main.gd vapautuu (sulkeminen tai kohtauksen uudelleenlataus): pura viittaussilmukat (apuolio, joka viittaa takaisin
+## osaan), muuten RefCounted-oliot eivät vapaudu ja Godot varoittaa vuodoista sulkiessa.
+func vapauta() -> void:
+	pass
+
+
 ## ConfigFile-sanakirjan arvot kokonaisluvuiksi .
 static func _ints(d: Dictionary) -> Dictionary:
 	var out := {}
