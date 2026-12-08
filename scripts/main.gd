@@ -15531,6 +15531,14 @@ func _maybe_screenshot() -> void:
 			await km.run()
 			get_tree().quit()
 			return
+		"traileri":
+			# Pelin traileri tarinan mukaan (tools/traileri/traileri.gd, docs/tarina.md): tools/traileri/tee.sh
+			var trl: Node = load("res://tools/traileri/traileri.gd").new()
+			trl.main = self
+			add_child(trl)
+			await trl.run()
+			get_tree().quit()
+			return
 		"kajaani_mopovideo":
 			# Mopokierros Kajaanissa, esittelyvideo (tools/testit/kajaani_mopovideo.gd): aja.sh --video scene kajaani_mopovideo
 			var kmv: Node = load("res://tools/testit/kajaani_mopovideo.gd").new()

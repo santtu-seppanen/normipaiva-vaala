@@ -344,6 +344,15 @@ ruudussa jää mainilta näkemättä, jos testisolmu ajetaan mainin jälkeen. Ru
   Katja id -101209 len 25,4 ennallaan.
 - Kuvat tallentuvat `/tmp/normipaiva_ajot/<testi>_<aika>/`. Luvut ovat arvontaa pohjista: pienet muutokset DIST-painoissa siirtävät niitä.
 
+## Traileri
+
+`tools/traileri/tee.sh [ulos.mp4]` tekee pelin trailerin tarinan mukaan ([tarina.md](tarina.md)): kohtaus `--scene=traileri`
+(`tools/traileri/traileri.gd`) kuvaa Paapelin, Kaisuan, tervahaudan ja tynnyrisaunan, mopomatkan, Vaalan (Siitari, tori,
+amikset, lava, työkkäri, apteekin takaovi, poliisi), Helenan, Kiertotien kämpän ja Kajaanin tekstikortteineen. Movie Maker
+1920x1080 30 fps (`AJO_RESOLUUTIO`), ääneksi päävalikon biisi alusta (ffmpeg, häivytys lopussa). Tulos `traileri.mp4` (ei
+gitissä). Nopea tarkistus: `tools/testit/aja.sh scene traileri --tr=kuvat` (kuva jokaisesta otosta), yksi osa
+`--tr-osa=<alku|paapeli|kaisua|tynnyri|mopolla|vaala|tiet|helena|kamppa|kajaani|loput>`.
+
 ## Hengityksen äänet
 
 Hengästyminen (`on_foot.gd tire`):
