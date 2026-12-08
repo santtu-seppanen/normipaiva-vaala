@@ -45,7 +45,7 @@ signal helper_changed(on: bool)  # Santtu lähti mökiltä ajamaan (true) tai pa
 # --- Piha: paikka-asetukset (maatila_paikka.gd site) -------------------------------------------------------------
 const Paikka := preload("res://scripts/maatila_paikka.gd")
 const BALE_PRICE := 6.0
-## Isännän ja Raijan vartalon mitat ovat samat kuin Saloisten jyväjemmarilla ja laavun akalla (Looks.JEMMARI ja AKKA):
+## Isännän ja Raijan vartalon mitat ovat samat kuin jyväjemmarilla ja laavun akalla (Looks.JEMMARI ja AKKA):
 ## vartaloprofiili (character.gd profile_key) on silloin jo valmiina, eikä mökin rakennus kasva 2,4 s:lla.
 
 ## Palkat (€): hehtaarilta tai paalilta, vilja kilolta.
@@ -391,7 +391,7 @@ func _build_machines_rest() -> void:
 		var veh: Node3D = v
 		veh.work_fn = _apply_work
 		veh.to_local_fn = to_local
-		veh.height_fn = site.height  # tilan oma maasto (Altaan tilalla Saloisten terrain.gd, ei mökin verkko)
+		veh.height_fn = site.height  # tilan oma maasto (Altaan tilalla terrain.gd, ei mökin verkko)
 		_restore(veh, veh.kind)
 	for id in Koneet.IMPLEMENTS:
 		var k := Koneet.implement(self, id)

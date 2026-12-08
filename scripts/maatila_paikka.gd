@@ -1,8 +1,8 @@
 extends RefCounted
 ## Maatilan paikka (kaisua.gd): pellot, maasto, pihan rakennukset ja koneiden kotipaikat, isäntä, naapuri, apumies,
 ## tekstit, sade ja tallennusosio. Kaksi tilaa: Kaisua mökillä (Kaisuantie 38, mökin paikallinen kehys) ja Altaan tila
-## Saloisissa kodin itäpuolella (Altaantie, kylän maailmakehys). Kehys on tilan solmun kehys: solmu on mökin tai
-## Saloisten maailman lapsi origossa.
+## kodin itäpuolella (Altaantie, kylän maailmakehys). Kehys on tilan solmun kehys: solmu on mökin tai
+## kylän maailman lapsi origossa.
 ##
 ## Paikat [Vector3, yaw]: yaw = rotation.y, rakennuksen etusivu -Z (konevajan avoin sivu, ladon ovet), kuivurin
 ## suppilo +X.
@@ -19,7 +19,7 @@ var field_polys: Array = []
 var height: Callable
 var grid_step := 2.0  # maastoverkon kärkipisteväli
 var grid_origin := Vector2.ZERO  # kärkipisteet grid_origin + (i, j) * grid_step
-var diag_main := true  # kolmion lävistäjä (0,0)-(1,1) (mökki); false = (1,0)-(0,1) (Saloisten terrain.gd)
+var diag_main := true  # kolmion lävistäjä (0,0)-(1,1) (mökki); false = (1,0)-(0,1) (kylän terrain.gd)
 var yard := Vector3.ZERO  # pihan keskipiste (kivikasat lähimpään pellon kulmaan tästä)
 var yard_circles: Array = []  # sora: [[Vector2 keskipiste, säde]]
 ## Päärakennus: {"poly": PackedVector2Array (4 kulmaa), "ridge": harjakorkeus, "door": Vector3 kuistin kohta}.
@@ -49,7 +49,7 @@ var toinen := ""  # toisen tilan tallennusosio (luku 7: onko sen isäntä jo tav
 var legends := {}  # työ -> legendaarinen hetki (endings.gd)
 var rain_offset := 0  # sadepäivien siemen: eri tiloilla eri päivät
 var rain_radius := 1500.0  # sade näkyy, kun kamera on näin lähellä pihaa
-var forest_clear := true  # mökin metsä raivataan pihasta (mokki.gd _kaisua_clear); Saloisissa world.gd
+var forest_clear := true  # mökin metsä raivataan pihasta (mokki.gd _kaisua_clear); kylässä world.gd
 
 
 ## Kaisuan tila mökillä (mökin paikallinen kehys).
@@ -159,7 +159,7 @@ static func kaisua() -> RefCounted:
 			"Naapurin Raija kysy, kuka meillä puimuria ajo. Sanoin, että renki, mutta semmonen renki, ettei ennen nähty.",
 			"Myllyltä soitettiin: sanovat, että Kaisuan ohra oli tänä vuonna pitäjän parasta. Arvaa, kenen ansiosta."],
 	}
-	s.toinen = ""  # Altaan tila (Saloinen) ei ole tässä pelissä
+	s.toinen = ""  # Altaan tila ei ole tässä pelissä
 	s.legends = {"latoon": "kaisuan_heinatalkoot", "kuivuri": "kaisuan_sato", "kylvo": "kaisuan_kylvot"}
 	s.rain_offset = 0
 	s.rain_radius = 1500.0

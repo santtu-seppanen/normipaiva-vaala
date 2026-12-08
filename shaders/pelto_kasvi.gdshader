@@ -51,7 +51,7 @@ float th(vec2 p) {
 		}
 		return h00 + (h11 - h01) * f.x + (h01 - h00) * f.y;
 	}
-	// lävistäjä (1,0)-(0,1) (Saloisten terrain.gd)
+	// lävistäjä (1,0)-(0,1) (kylän terrain.gd)
 	if (f.x + f.y <= 1.0) {
 		return h00 + (h10 - h00) * f.x + (h01 - h00) * f.y;
 	}

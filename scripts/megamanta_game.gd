@@ -1,5 +1,5 @@
 extends Node3D
-## Mantan Grillin Mega Manta -haaste (Kajaani, Sudenpolku 15; pohja Saloisten Reipparin lihapiirakkahaaste). Pelataan
+## Mantan Grillin Mega Manta -haaste (Kajaani, Sudenpolku 15; pohja lihapiirakkahaaste). Pelataan
 ## FPS-näkymässä Mantan terassin etukulman pihapöydässä (kajaani.gd _build_manta, manta_frame): kädessä kameran edessä
 ## Mega Manta (pitkä paahdettu sämpylä paperissa, kansi nojaa taakse; täytteinä pihvi, kebab, makkaraviipaleet,
 ## salaatti, tomaatti, kurkku, kurkkusalaatti, raastettu juusto, oranssi ja punainen tulinen kastike ja valkoinen

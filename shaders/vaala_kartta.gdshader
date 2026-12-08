@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// Vaalan paperikartan maanpeite Saloisten kartan tyyliin (paper_map.gd): litteät värit ilman rinnevarjostusta, pellolle
+// Vaalan paperikartan maanpeite vanhan kartan tyyliin (paper_map.gd): litteät värit ilman rinnevarjostusta, pellolle
 // ruskea ääriviiva, vedelle sininen ääriviiva ja suolle sinisiä vinoviivoja. TEXTURE = maankäyttökoodit (R8, yksi pikseli
 // per maastoruutu: 0 metsä, 1 pelto, 2 suo, 3 vesi, 4-7 piha, piennar, tie ja rata, 8 puisto ja nurmi, 9 urheilukenttä;
 // Kajaani ja varuskunta, paper_map.gd _load_osm); rajat tasoitetaan koodien bilineaarisilla
@@ -56,7 +56,7 @@ void fragment() {
 	float d = margin / max(fwidth(margin), 0.0001);  // etäisyys rajaan kuvapisteinä
 	vec4 col = group_color(best);
 	if (best == 2) {
-		// Suon vinoviivat kuten Saloisissa: 6 px rivit, 6 px viivat 14 px välein.
+		// Suon vinoviivat kuten vanhassa kartassa: 6 px rivit, 6 px viivat 14 px välein.
 		vec2 p = UV * grid_size * px_per_cell;
 		float row = floor(p.y / 6.0);
 		float on_line = step(fract(p.y / 6.0), 1.0 / 6.0 + 0.04);

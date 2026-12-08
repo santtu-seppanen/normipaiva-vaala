@@ -737,7 +737,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     makkaran paloilla 6,90 €, makkaraperunat 5,60 €, lihapiirakka kahdella nakilla 3,90 €, lihapiirakka lenkillä
     4,40 €, herkkuhampurilainen 5,20 €, aurajuustoburgeri 5,60 €, ananashampurilainen 5,40 € ja ranskalaiset 2,80 €.
     Isot annokset vievät enemmän nälkää. Myyjä kysyy "tulisella vai miedolla?" ja puhuu jonosta ja lomalaisista.
-  - **Mega Manta -haaste** (`megamanta_game.gd`, pohja Saloisten Reipparin lihapiirakkahaaste): pääpisteen luukulta
+  - **Mega Manta -haaste** (`megamanta_game.gd`, pohja lihapiirakkahaaste): pääpisteen luukulta
     valinta "Mega Manta -haaste" (Mega Mantan hinta 8,90 €), kerran päivässä aukioloaikana; ei linja-autoaseman
     pisteessä. Syödään FPS-näkymässä terassin etukulman pihapöydässä (`kajaani.manta_frame`; kolmas pöytä penkkeineen,
     penkeille lisättiin jalat). Kädessä Mega Manta: pitkä paahdettu sämpylä rasvapaperissa, kansi nojaa taakse,

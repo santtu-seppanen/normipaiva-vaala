@@ -5574,7 +5574,7 @@ func _on_manta(id: String) -> Array:
 
 
 ## --- Mantan Grilli: Mega Manta -haaste ja iltaporukka (pääpiste Sudenpolulla; megamanta_game.gd) ------------------
-## Pohja Saloisten Reipparin lihapiirakkahaaste. Haaste ostetaan pääpisteen luukulta (Mega Mantan hinta) kerran
+## Pohja lihapiirakkahaaste. Haaste ostetaan pääpisteen luukulta (Mega Mantan hinta) kerran
 ## päivässä aukioloaikana; syödään terassin etukulman pihapöydässä (kajaani.manta_frame). Ennätys haukkuina
 ## (MegaMantaGame.BITES = yksi Mega Manta), taulu kioskin kyljessä (kajaani.manta_board). Ensimmäinen ennätyksen
 ## rikkominen on lavastettu legendaarinen hetki (megamanta_legenda.gd, loppu "megamanta"). Iltaporukka mopoineen
