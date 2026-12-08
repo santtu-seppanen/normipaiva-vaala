@@ -585,7 +585,9 @@ Käynnistys avaa valikon myös ilman tallennusta; silloin "Aloita peli" toimii k
 **Selaimessa** (ei säikeitä) rakennus valikon takana jumittaisi valikon, joten valikko vain odottaa: maailma rakennetaan vasta "Jatka peliä"
 -valinnan jälkeen latausruudussa (`menu.odottaa_valintaa`, signaali `valittu`), ja kentän uudelleen lataavat valinnat (Uusi peli, Aloita
 peli, Lataa peli) toteutuvat heti (`kun_valmis(cb, true)`), jolloin maailmaa ei rakenneta turhaan. Työpöydällä samaa kokeilee
-`-- --ennakko-odottaa` (esim. `ennakkovalikko.gd`-testissä).
+`-- --selaintapa` (esim. `ennakkovalikko.gd`-testissä). Samasta syystä selaimessa alkuvideo toistetaan vasta, kun peli on
+ladattu (latausruutu ensin, `main.gd video_lopuksi`): rakennus videon aikana pääsäikeessä tökki videota. Työpöydällä mitattuna
+(`KESTO=10 ... alkuvideo_tokkiminen.gd -- --selaintapa`) video alkoi 8,3 s:ssa, eikä yksikään ruutu videon aikana ylittänyt 50 ms.
 Jotta valikko vastaa latauksen aikana, pääsäikeen vaiheiden välissä piirretään ruutu: pelaaja, kauppa ja mopomatka erikseen, Vaalan lapset
 erissä (`taustarakennus.gd liita_vaiheittain`), mopo ja jokainen liikenneauto omassa ruudussaan (`mopo_trip.gd ensure_built_vaiheittain`),
 rikosjuonet osa kerrallaan (`main.gd _rikos_init_vaiheittain`), mökin piha vaihe kerrallaan ja sen metsä raivausruudukkoineen taustasäikeessä
