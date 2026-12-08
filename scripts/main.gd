@@ -20002,6 +20002,21 @@ func _maybe_screenshot() -> void:
 				# Tynnyrisaunan ovelle kuljetaan jalan (doors: walk): mopo ajaa pistotien päähän laavun pihaan.
 				["sauna", roads["Keskimmäisentie"], roads["Keskimmäisentie"][roads["Keskimmäisentie"].size() - 1]],
 			]
+			# Laavulle molemmista suunnista tieverkkoa pitkin (kuten kartassa): lännestä Taka-Salmisentietä ja idästä kuvan
+			# umpiperästä Keskimmäisen itärannalta Neittäväntien lenkkiä Taka-Salmisentielle (vaala.gd neittava_reitti).
+			var sgoal: Vector2 = roads["Keskimmäisentie"][roads["Keskimmäisentie"].size() - 1]
+			var Mk := Mokki
+			var tsw := Vector2.INF
+			for r in Mk.map_data().roads:
+				if r.name == "Taka-Salmisentie":
+					tsw = Mk.to_map2(r.pts[r.pts.size() / 3])
+			for st: Array in [["sauna_lansi", tsw], ["sauna_ita", Vector2(566.2, -1702.8)]]:
+				var rt: PackedVector2Array = vl.neittava_reitti(st[1], sgoal) if st[1] != Vector2.INF else PackedVector2Array()
+				print("JARVI reitti %s: %d pistettä, %.0f m" % [st[0], rt.size(), rt.size() * 4.0])
+				if rt.size() < 3:
+					print("TESTI VIKA %s: laavulle ei ole tietä" % st[0])
+					continue
+				legs.append([st[0], rt, sgoal])
 			for leg in legs:
 				var line: PackedVector2Array = leg[1]
 				var goal: Vector2 = leg[2]
@@ -20017,7 +20032,7 @@ func _maybe_screenshot() -> void:
 				var stuck := 0
 				var off := 0
 				var t0 := Time.get_ticks_msec()
-				for i in 60 * 120:
+				for i in 60 * 240:
 					await get_tree().physics_frame
 					var p2 := Vector2(mp.position.x, mp.position.z)
 					while at < line.size() - 1 and line[at].distance_to(p2) < 6.0:

@@ -8019,7 +8019,6 @@ func _plan_north() -> void:
 	# Oikea Neittävä (Mokki.REAL_RECTS): tiet ovat OSM:n omat (mokki.gd _build_shared_roads, vaala.gd _drive_mokki_roads) ja
 	# kuvaus T on identiteetti (tie.json mokki_map). Tässä vain kohteet ja niiden pistotiet OSM-tielle.
 	var asphalt := PackedVector2Array()  # Nuojuankoskentie, Ranta-Rosvon ja uimarannan kohdalta
-	var gravel := PackedVector2Array()  # kaikki sorat ja polut: laavun pistotie
 	for r in M.map_data().roads:
 		for lp in r.pts:
 			var mp: Vector2 = M.to_map2(lp)
@@ -8027,8 +8026,6 @@ func _plan_north() -> void:
 				continue
 			if r.name == "Nuojuankoskentie":
 				asphalt.append(mp)
-			elif r.type in ["track", "unclassified", "service"]:
-				gravel.append(mp)
 	# Ranta-Rosvo tien varressa: levike patsaan eteen.
 	var ra: Vector2 = M.to_local2(M.ROSVO_MAP)
 	var rg := nl_t(M.ROSVO_MAP)
@@ -8063,7 +8060,7 @@ func _plan_north() -> void:
 		var lg := _shore_anchor(q, d)
 		_north_anchor.laavu = [q, lg]
 		var end := _site_pt(q, lg, lp - d * 6.0 + side * 2.6)
-		north_roads.append({"pts": _smooth_line([_closest_pt(gravel, end), end], 2.0, 0), "half": NORTH_GRAVEL_HALF, "asphalt": false,
+		north_roads.append({"pts": _laavu_road(M, end), "half": NORTH_GRAVEL_HALF, "asphalt": false,
 			"name": "Keskimmäisentie"})
 		# Piha laavun takaa saunan ovelle ja rantaan: laavun ja saunan ympäri.
 		var yard := PackedVector2Array()
@@ -8071,6 +8068,125 @@ func _plan_north() -> void:
 			yard.append(_site_pt(q, lg, lp + side * c.x + d * c.y))
 		north_areas.append(yard)
 	_north_ground()
+
+
+## Laavun pistotie: lähin kuiva kohta oikealla OSM-tiellä (Taka-Salmisentie, kuten kartassa ja mokki.gd
+## _add_site_tracks) laavun pihaan. Laavulle tullaan lännestä Taka-Salmisentietä ja idästä Neittäväntien lenkkiä, joka
+## yhtyy Taka-Salmisentiehen järven kaakkoispuolella (testi mokkimopo_jarviseutu: sauna_lansi, sauna_ita). Ennen (korjattu
+## 2026-12-08) pistotie haettiin kaikkien sorateiden pisteistä yhtenä viivana, ja lähin "jana" oli kahden eri
+## tien välinen haamuviiva: tie alkoi järven rannasta tyhjästä.
+func _laavu_road(M: GDScript, end: Vector2) -> PackedVector2Array:
+	var water: Array = M.map_data().water
+	var dry := func(a: Vector2, b: Vector2) -> bool:  # suora a -> b ei kulje järven läpi (karttadatan järvet)
+		var n := maxi(1, int(a.distance_to(b) / 2.0))
+		for k in n + 1:
+			var ql: Vector2 = M.to_local2(a.lerp(b, float(k) / n))
+			for w in water:
+				if Geometry2D.is_point_in_polygon(ql, w):
+					return false
+		return true
+	var best := Vector2.INF
+	for r in M.map_data().roads:
+		if r.type in ["path", "footway"]:
+			continue
+		var line := PackedVector2Array()
+		for lp in r.pts:
+			line.append(M.to_map2(lp))
+		# Laavulle päättyvä _add_site_tracks-ura (pää alle 20 m) ei ole lähtötie.
+		if line[0].distance_to(end) < 20.0 or line[line.size() - 1].distance_to(end) < 20.0:
+			continue
+		var c := _closest_on(line, end)
+		if M.real_sd(c) < 0.0 and c.distance_to(end) < best.distance_to(end) and dry.call(c, end):
+			best = c
+	if best == Vector2.INF:
+		return _smooth_line([end, end], 2.0, 0)
+	return _smooth_line([best, end], 2.0, 0)
+
+
+## Lyhin reitti Neittävän teitä pitkin (testit): OSM-tiet (map_data, ei polkuja) oikean alueen sisältä ja pistotiet
+## (north_roads) verkkona 4 m välein; alle 3 m päässä toisistaan olevat pisteet ovat sama solmu (risteykset). Rajaus
+## a:n ja b:n ympäri (+600 m). Palauttaa tyhjän, jos reittiä ei ole (tie katkeaa).
+func neittava_reitti(a: Vector2, b: Vector2) -> PackedVector2Array:
+	var M: GDScript = load(MOKKI_PATH)
+	var box := Rect2(a, Vector2.ZERO).expand(b).grow(600.0)
+	var lines: Array = []
+	for r in M.map_data().roads:
+		if r.type in ["path", "footway"]:
+			continue
+		var l := PackedVector2Array()
+		for lp in r.pts:
+			var mp: Vector2 = M.to_map2(lp)
+			if M.real_sd(mp) < 0.0 and box.has_point(mp):
+				l.append(mp)
+			else:
+				if l.size() > 1:
+					lines.append(l)
+				l = PackedVector2Array()
+		if l.size() > 1:
+			lines.append(l)
+	for r in north_roads:
+		lines.append(r.pts)
+	var pts := PackedVector2Array()
+	var grid := {}
+	var adj: Array = []
+	var node := func(p: Vector2) -> int:
+		var g := Vector2i((p / 3.0).floor())
+		for dx in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				for i: int in grid.get(g + Vector2i(dx, dz), []):
+					if pts[i].distance_to(p) < 3.0:
+						return i
+		pts.append(p)
+		adj.append([])
+		if not grid.has(g):
+			grid[g] = []
+		grid[g].append(pts.size() - 1)
+		return pts.size() - 1
+	for l: PackedVector2Array in lines:
+		var prev := -1
+		for k in l.size() - 1:
+			var n := maxi(1, int(l[k].distance_to(l[k + 1]) / 4.0))
+			for st in (n + 1):
+				if k > 0 and st == 0:
+					continue
+				var cur: int = node.call(l[k].lerp(l[k + 1], float(st) / n))
+				if prev >= 0 and cur != prev:
+					adj[prev].append(cur)
+					adj[cur].append(prev)
+				prev = cur
+	var ia: int = node.call(a)
+	var ib: int = node.call(b)
+	# Dijkstra (lista; solmuja muutama tuhat).
+	var dist := PackedFloat32Array()
+	dist.resize(pts.size())
+	dist.fill(INF)
+	var from := PackedInt32Array()
+	from.resize(pts.size())
+	from.fill(-1)
+	dist[ia] = 0.0
+	var open := {ia: true}
+	while not open.is_empty():
+		var u := -1
+		for k: int in open:
+			if u < 0 or dist[k] < dist[u]:
+				u = k
+		open.erase(u)
+		if u == ib:
+			break
+		for v: int in adj[u]:
+			var nd := dist[u] + pts[u].distance_to(pts[v])
+			if nd < dist[v]:
+				dist[v] = nd
+				from[v] = u
+				open[v] = true
+	if dist[ib] == INF:
+		return PackedVector2Array()
+	var out := PackedVector2Array()
+	var c := ib
+	while c >= 0:
+		out.insert(0, pts[c])
+		c = from[c]
+	return out
 
 
 ## Viivan (kehyksen pisteet) lähin piste p:hen (pisteiden välillä janoina); p, jos viiva on tyhjä.
