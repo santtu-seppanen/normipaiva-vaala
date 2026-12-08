@@ -57,6 +57,24 @@ jobs:
       - name: Tuo assetit
         run: ~/godot/godot --headless --path . --import
 
+      # Valmiit välimuistit (tools/selain_valimuistit.gd, docs/kehitys.md): peli ajetaan kerran renderöinnin kanssa
+      # (xvfb ja Mesan ohjelmistorenderöinti; --headless antaisi tyhjät meshit), ja syntyneet maasto-, tie- ja
+      # hahmoverkot viedään selainversion mukana, jottei selain laske niitä ensimmäisellä kerralla. Epäonnistuminen ei
+      # estä julkaisua: selain laskee silloin itse kuten ennen.
+      - name: Valmiit välimuistit
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
+          g=~/godot/godot
+          if HOME=$(mktemp -d) xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 "$g" --rendering-driver opengl3 \
+              --audio-driver Dummy --path . --script tools/selain_valimuistit.gd >/tmp/leivonta.log 2>&1; then
+            grep -E "VALIMUISTI" /tmp/leivonta.log || true
+            du -sh valmis_valimuisti
+          else
+            tail -40 /tmp/leivonta.log
+            echo "::warning::Valmiiden välimuistien leivonta epäonnistui; selainversio laskee ne itse."
+            rm -rf valmis_valimuisti
+          fi
+
       - name: Export
         run: |
           mkdir -p build/web

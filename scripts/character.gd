@@ -23,6 +23,7 @@ const SOLE := {
 }
 const DEFAULT_MUSCLE := -0.85  # pohjamalli on superhero: tavallisilla ihmisillä lihakset pienemmiksi
 const Lukko := preload("res://scripts/lukko.gd")
+const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Elastic := preload("res://scripts/elastic.gd")
 const Shoes := preload("res://scripts/shoes.gd")
 const Anatomia := preload("res://scripts/anatomia.gd")
@@ -763,8 +764,7 @@ func _attach_shoes(look: Dictionary, kind: String, body: MeshInstance3D, shape: 
 	var mesh: ArrayMesh = Lukko.hae_heikko(_meshes, key)
 	if mesh == null:
 		var cache := _cache_path(key)
-		if FileAccess.file_exists(cache):
-			mesh = ResourceLoader.load(cache, "ArrayMesh", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
+		mesh = _lue_valimuisti(cache, key)
 		if mesh == null or not mesh.has_meta("pohja"):
 			mesh = Shoes.build(kind, shoe_type, body.mesh.surface_get_arrays(0), body.skin, skeleton)
 			DirAccess.make_dir_recursive_absolute(MESH_CACHE)
@@ -822,8 +822,7 @@ func _attach_anatomia(look: Dictionary, kind: String, body: MeshInstance3D, shap
 	var mesh: ArrayMesh = Lukko.hae_heikko(_meshes, key)
 	if mesh == null:
 		var cache := _cache_path(key)
-		if FileAccess.file_exists(cache):
-			mesh = ResourceLoader.load(cache, "ArrayMesh", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
+		mesh = _lue_valimuisti(cache, key)
 		if mesh == null:
 			mesh = Anatomia.build({"kind": kind, "shape": shape, "look": look, "shoe_type": shoe_type,
 				"body": body.mesh.surface_get_arrays(0), "skin": body.skin, "skeleton": skeleton})
@@ -1343,11 +1342,10 @@ static func _clothed_mesh(kind: String, mesh: Mesh, skin: Skin, skel: Skeleton3D
 	if live != null:
 		return live
 	var cache := _cache_path(key)
-	if FileAccess.file_exists(cache):
-		var cached := ResourceLoader.load(cache, "ArrayMesh", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
-		if cached != null and cached.get_surface_count() == mesh.get_surface_count():
-			Lukko.aseta(_meshes, key, weakref(cached))
-			return cached
+	var cached := _lue_valimuisti(cache, key)
+	if cached != null and cached.get_surface_count() == mesh.get_surface_count():
+		Lukko.aseta(_meshes, key, weakref(cached))
+		return cached
 	var out := ArrayMesh.new()
 	for s in mesh.get_surface_count():
 		var arr := mesh.surface_get_arrays(s)
@@ -1540,6 +1538,20 @@ static func _chest_weights(arr: Array, skin: Skin, skel: Skeleton3D, per: int) -
 const MESH_CACHE := "user://hahmot"
 const CACHE_VERSION := 17
 static var _cache_tag := ""
+
+
+## Oma välimuisti (cache) tai vientiversiossa valmis (mesh_bundle.gd VALMIS/hahmot/<avaimen tiiviste>.res: leivottu
+## samasta commitista, joten lähdekoodin tiivistettä ei tarvita; vientiversiossa lähdekoodia ei voi edes lukea).
+static func _lue_valimuisti(cache: String, key: String) -> ArrayMesh:
+	var polut := [cache]
+	if MeshBundle.kayta_valmista():
+		polut.append("%s/hahmot/%x.res" % [MeshBundle.VALMIS, key.hash() & 0xffffffff])
+	for p: String in polut:
+		if ResourceLoader.exists(p):
+			var m := ResourceLoader.load(p, "ArrayMesh", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
+			if m != null:
+				return m
+	return null
 
 
 static func _cache_path(key: String) -> String:
