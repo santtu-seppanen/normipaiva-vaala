@@ -20,6 +20,10 @@ var _key_note: Label
 ## peliä ei pysäytetä (lataus jatkuu), ja latausta vaativat valinnat odottavat (kun_valmis).
 var lataa := false
 var _odottava := Callable()  # valinta, joka toteutetaan, kun maailma on valmis
+## Selain (ei säikeitä): maailma rakennetaan vasta valinnan jälkeen latausruudussa, koska rakennus valikon takana
+## jumittaisi valikon. main.gd odottaa signaalia valittu. Kentän uudelleen lataavat valinnat toteutuvat heti.
+var odottaa_valintaa := false
+signal valittu
 var _num_cbs: Array[Callable] = []  # painikkeet järjestyksessä: numeronäppäin 1-9 painaa vastaavaa (numeroita ei näytetä)
 
 
@@ -99,7 +103,7 @@ func open_main() -> void:
 	var has_save := FileAccess.file_exists(SAVE_PATH)
 	_title("NORMIPÄIVÄ", "V A A L A S S A")
 	# Ilman tallennusta "Aloita peli" kuten "Uusi peli": alkuvideo latauksen aikana (video vain pelin aloituksesta).
-	_button("Jatka peliä" if has_save else "Aloita peli", func() -> void: kun_valmis(close if has_save else _aloita_alusta))
+	_button("Jatka peliä" if has_save else "Aloita peli", func() -> void: kun_valmis(close if has_save else _aloita_alusta, not has_save))
 	if has_save:
 		_button("Uusi peli", _confirm_new)
 	if _any_slot():
@@ -107,7 +111,7 @@ func open_main() -> void:
 	_button("Asetukset", func() -> void: _settings("sub_main"))
 	_button("Tekijät", func() -> void: _credits("sub_main"))
 	_button("Lopeta", game.lopeta_peli)
-	if lataa:
+	if lataa and not odottaa_valintaa:
 		_box.add_child(_label("Maailma latautuu taustalla…", 16, Color(0.75, 0.75, 0.75)))
 
 
@@ -124,14 +128,18 @@ func _tausta() -> void:
 
 
 ## Toteuttaa valinnan heti tai, jos maailma vielä latautuu, kun se on valmis (ruudulla "Ladataan…").
-func kun_valmis(cb: Callable) -> void:
-	if not lataa:
+## uudelleen = valinta lataa kentän uudelleen: selaimessa (odottaa_valintaa) heti, koska mitään ei ole vielä rakennettu.
+func kun_valmis(cb: Callable, uudelleen := false) -> void:
+	if not lataa or (odottaa_valintaa and uudelleen):
 		cb.call()
 		return
 	_odottava = cb
 	_mode = "sub_main"
 	_clear()
 	_title("NORMIPÄIVÄ", "Ladataan…")
+	if odottaa_valintaa:
+		odottaa_valintaa = false
+		valittu.emit()  # main.gd aloittaa rakennuksen latausruudussa
 
 
 ## Ennakkovalikko: maailma on rakennettu. Kamera kiertämään ja peli tauolle; valikko pysyy peittävänä loppuun asti.
@@ -197,7 +205,7 @@ func _confirm_new() -> void:
 	_mode = "sub_main"
 	_clear()
 	_title("UUSI PELI?", "Jemma, rahat, päivät ja laavun valtaus nollataan.")
-	_button("Kyllä, aloita alusta", func() -> void: kun_valmis(_aloita_alusta))
+	_button("Kyllä, aloita alusta", func() -> void: kun_valmis(_aloita_alusta, true))
 	_button("Takaisin", open_main)
 
 
@@ -288,7 +296,7 @@ func _load_slot(i: int) -> void:
 	kun_valmis(func() -> void:
 		get_tree().paused = false
 		game.get_script().skip_menu = true
-		get_tree().reload_current_scene())
+		get_tree().reload_current_scene(), true)
 
 
 func _credits(from: String) -> void:

@@ -850,6 +850,10 @@ func _ready() -> void:
 	# rakentuu sen takana (Neittävän kartta taustasäikeessä). Valinnat odottavat latausta (menu.gd lataa, kun_valmis).
 	var ennakko := loading and not video and not skip_menu and not "--scene=vaanto_pelaa" in OS.get_cmdline_user_args() \
 		and not "--ei-ennakkovalikkoa" in OS.get_cmdline_user_args()
+	# Selaimessa ei ole säikeitä: rakennus valikon takana jumittaisi valikon. Valikko aukeaa heti, mutta maailma
+	# rakennetaan vasta valinnan (Jatka peliä) jälkeen latausruudussa (menu.gd odottaa_valintaa). --ennakko-odottaa
+	# kokeilee samaa työpöydällä.
+	var selain := ennakko and (OS.has_feature("web") or "--ennakko-odottaa" in OS.get_cmdline_user_args())
 	if loading:
 		set_process(false)
 		if ennakko:
@@ -857,12 +861,17 @@ func _ready() -> void:
 			menu = Menu.new()
 			menu.game = self
 			menu.lataa = true
+			menu.odottaa_valintaa = selain
 			add_child(menu)
 			menu.open_main()
 		else:
 			_loading_show()
 		await get_tree().process_frame
 		await get_tree().process_frame
+		if selain:
+			await menu.valittu  # uudelleen lataavat valinnat (Uusi peli, Lataa peli) vapauttavat kohtauksen jo tässä
+			_loading_show()
+			await get_tree().process_frame
 	# Alkuvideo vain pelin aloituksesta (new_game_intro). Päivän uusinta ja tallennuksen lataus (skip_menu) eivät näytä
 	# videota.
 	_spawn_player()
@@ -884,7 +893,7 @@ func _ready() -> void:
 		# Taustasäikeessä vain videon aikana: siellä vaiheet ovat hitaampia (kylmällä välimuistilla maasto 10 s vs 1,8 s),
 		# joten pelkkä latausruutu rakentaa pääsäikeessä.
 		# Ennakkovalikon takana samoin taustasäikeessä, jotta valikko vastaa.
-		await mopo_trip.neittava.build_stepwise(_loading_step, 0.1, 0.85, video or ennakko, _odota_alkuvideota)  # Vaala rakennetaan vasta rajan välianimaation aikana (V-08)
+		await mopo_trip.neittava.build_stepwise(_loading_step, 0.1, 0.85, video or (ennakko and not selain), _odota_alkuvideota)  # Vaala rakennetaan vasta rajan välianimaation aikana (V-08)
 		await _loading_step.call("Mopo ja liikenne", 0.86)
 		_make_mopo_trip()
 		await mopo_trip.ensure_built_vaiheittain()  # mopo ja autot eri ruuduissa (_ensure_mopo_trip vaiheittain)
