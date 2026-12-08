@@ -26433,7 +26433,7 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			await shotk.call("_5_herays.png")
 			# Mopo: kaasun viive, jarru vasta hetken painettuna ja silmät kiinni yli BLINK_FROM.
-			var mp := player
+			var mp: Node = load("res://scripts/mopo.gd").new()  # pelkkä ohjauslogiikka, ei puuhun (pelaaja on jalan)
 			mp.drunk = 0.95
 			mp.speed = 10.0
 			var thr_at := -1.0
@@ -26456,6 +26456,7 @@ func _maybe_screenshot() -> void:
 			if blinks == 0 or brake_at < 0.2:
 				print("TESTI VIKA mopon kännivaikutukset puuttuvat")
 			mp.reset_drunk()
+			mp.free()
 			get_tree().quit()
 			return
 		"paapeli_viat":
