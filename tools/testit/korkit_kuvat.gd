@@ -1,6 +1,6 @@
 extends Control
 ## Korkkien kansikuvat (scripts/korkki_kuva.gd): kaikki merkit x tasot ja kultainen MM-korkki isona (korkit_iso.png,
-## r 70) ja päiväkirjan koossa (korkit_pieni.png, r 32) paperin päällä.
+## r 55) ja päiväkirjan koossa (korkit_pieni.png, r 32) paperin päällä.
 ## aja.sh tscn tools/testit/korkit_kuvat.tscn
 
 const Korkit := preload("res://scripts/korkit.gd")
@@ -16,7 +16,7 @@ func _ready() -> void:
 		out = args[0]
 	DirAccess.make_dir_recursive_absolute(out)
 	size = Vector2(get_viewport().size)
-	for pass_r in [70.0, 32.0]:
+	for pass_r in [55.0, 32.0]:
 		r = pass_r
 		queue_redraw()
 		for i in 3:
@@ -33,7 +33,7 @@ func _draw() -> void:
 		for t in Korkit.TASOT:
 			keys.append("%s:%s" % [b, t])
 	keys.append("mmkorkki")
-	var cols := 6 if r > 50.0 else 10
+	var cols := 9 if r > 50.0 else 14
 	var step := r * 2.55
 	for i in keys.size():
 		var c := Vector2(r * 1.4 + (i % cols) * step, r * 1.4 + (i / cols) * step)
