@@ -54,7 +54,9 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu.
 - **Palju, laituri ja uinti:** palju lämmitetään ja täytetään (vesi voi vuotaa yli), laiturilta hypätään Keskimmäiseen.
   Salmisen uimaranta (kahlaus, uinti, sukellus ahvenparven joukkoon), Ranta-Rosvo ja Keskimmäisen laavu tynnyrisaunoineen
-  ovat järviseudulla mopolla tai jalan mopon luota (E-kohteet); laavun nuotiolla paistetaan makkara. Ranta-Rosvon laatan
+  ovat järviseudulla mopolla tai jalan mopon luota (E-kohteet); laavun nuotiolla paistetaan makkara. Laavulle ajetaan
+  kartan mukaan kahta tietä: lännestä Taka-Salmisentietä Taka-Salmisen pohjoispuolelta ja idästä Neittäväntieltä lähtevää
+  Keskimmäisentien lenkkiä, joka yhtyy Taka-Salmisentiehen järven kaakkoispuolella (Keskimmäisen itärannan haara on umpiperä). Ranta-Rosvon laatan
   lukeminen on E:llä patsaan edessä. Ranta-Rosvon takana on viskikätkö. Patsas (1990) on Neittävän maanomistajien
   protesti Holkerin hallituksen rantojensuojeluohjelmaa vastaan (fi.wikipedia Rantarosvo): romuraudasta hitsattu peikko
   (painesäiliövartalo, putkijalat, puukasvot ja kesäparta, suojalasit, korvalevyt, silinterihattu), kädessä kahvikuppi ja
@@ -146,7 +148,7 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 
 ## Vaala
 
-Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h): pihasta pohjoiseen Pekan auton ohi Kaisuantielle,
+Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h): pihasta pohjoiseen Kaisuantielle,
 Uutelanperäntien sora ja Neittäväntie itään Neittävän kartan rajalle heti Keisarintien risteyksen jälkeen (noin 0,5 km pihasta).
 Rajalla alkaa **mopomatka välianimaationa** (mopo ja kuski, kyytiläinen mukana, maantie metsän läpi ja
 tienviitta "Vaala 9"), kello siirtyy 20 min, ja matka jatkuu Vaalan kartassa Vuolijoentiellä vähän ennen lavan risteystä

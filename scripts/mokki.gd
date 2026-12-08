@@ -2425,10 +2425,6 @@ func _build_yard_extras() -> void:
 	for k in 8:
 		var a := TAU * k / 8.0
 		B.mesh(self, B.sphere(0.12, 6), TUB_LOCAL + Vector3(0.2 + cos(a) * 0.45, 0.06, -3.8 + sin(a) * 0.45), Color(0.45, 0.44, 0.42))
-	# Pekan vihreä Volvo pihatien päässä: Pekka on kyyhkyjahdissa ja vie kotiin (main.gd _mokki_ride_logic).
-	B.parked_car(self, RIDE_LOCAL + Vector3(-2.6, 0, 1.0), 12.0, Color(0.22, 0.3, 0.18), "volvo_farmari")
-	B.mesh(self, B.boxm(Vector3(0.55, 0.32, 0.9)), RIDE_LOCAL + Vector3(-2.6, 1.66, 1.0), Color(0.75, 0.3, 0.08),
-		Vector3(0, 12.0, 0))  # kattoboksi farmarin kattokiskojen päällä (yläpinta 1,50)
 	# Droonin alusta: sama drooni kulkee mukana Pekan kyydissä kotoa.
 	DroneGame.make_pad(self, DRONE_LOCAL, 0.0)
 	# Pihatie Pekan autolta pihaan (sora).
@@ -3220,7 +3216,6 @@ func _nav_build() -> void:
 		[Vector2(PUU_SAW_LOCAL.x, PUU_SAW_LOCAL.z), Vector2(0.7, 1.5)],  # sahapukki
 		[Vector2(PUU_SAW_LOCAL.x - 2.6, PUU_SAW_LOCAL.z + 1.0), Vector2(1.1, 3.1)],  # tukkipino
 		[Vector2(HUNT_LOCAL.x, HUNT_LOCAL.z), Vector2(1.2, 1.0)],  # metsästyslava
-		[Vector2(RIDE_LOCAL.x - 2.6, RIDE_LOCAL.z + 1.0), Vector2(2.2, 4.6)],  # Pekan auto
 		[Vector2(TUB_LOCAL.x - 2.2, TUB_LOCAL.z - 2.4), Vector2(1.7, 0.45)], [Vector2(TUB_LOCAL.x + 2.4, TUB_LOCAL.z - 2.4), Vector2(1.7, 0.45)],
 		[Vector2(TUB_LOCAL.x - 2.6, TUB_LOCAL.z + 1.0), Vector2(1.7, 0.45)],  # penkit paljun ympärillä
 	]
