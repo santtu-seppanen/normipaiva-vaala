@@ -5,6 +5,8 @@ extends CanvasLayer
 const SAVE_PATH := "user://normipaiva.cfg"  # automaattitallennus (Jatka peliä)
 const SLOTS_N := 5  # omat tallennuspaikat automaattitallennuksen lisäksi: user://tallennus_<n>.cfg
 const YELLOW := Color(1.0, 0.8, 0.1)
+const Looks := preload("res://scripts/looks.gd")
+const Saappaat := preload("res://scripts/kumisaappaat.gd")
 
 var game: Node3D
 var _root: Control
@@ -215,6 +217,11 @@ func _aloita_alusta() -> void:
 	get_tree().paused = false
 	game.get_script().skip_menu = true
 	game.get_script().new_game_intro = true  # alkuvideo latauksen aikana
+	# Asu, hattu ja saappaat ovat staattisia (säilyvät uudelleenlatauksen yli), eikä uusi peli lue tallennusta.
+	Looks.outfit = "tuulipuku"
+	Looks.hat = ""
+	Looks.boots = ""
+	Saappaat.bag = ""
 	Sfx.music_stop(0.3)  # valikon tunnari ei jää soimaan videon päälle
 	get_tree().reload_current_scene()
 
