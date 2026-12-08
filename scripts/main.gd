@@ -552,8 +552,8 @@ var _env: Environment
 var _fps_label: Label
 var _sun: DirectionalLight3D
 static var skip_menu := false  # "Uusi peli" lataa kentän uudelleen ilman alkuvalikkoa
-static var new_game_intro := false  # "Uusi peli": alkuvideo latauksen aikana (menu.gd _confirm_new); käynnistyksessä vain, jos tallennusta ei ole
-var _alkuvideo: Node  # alkuvideo.gd latauksen aikana (uusi peli ja ensimmäinen käynnistys; ei testiajoissa)
+static var new_game_intro := false  # "Uusi peli" tai "Aloita peli": alkuvideo latauksen aikana (menu.gd _aloita_alusta); vain tämä näyttää videon
+var _alkuvideo: Node  # alkuvideo.gd latauksen aikana (vain pelin aloitus, new_game_intro; ei testiajoissa)
 var trailer_safe := false  # traileria kuvattaessa (tools/traileri) ei hävitä vahingossa, esim. liikenneauton alle
 ## Korpi-Kalle (korpikeittaja.gd): Neittävän korpikeittäjä mökin metsässä myy pontikkaa (PONTIKKA_DAY pulloa
 ## päivässä). Pontikka: Santun lahjonta (hoitaa homman), huikka ennen lavaa (rohkeus: lavalla isompi tahti-ikkuna,
