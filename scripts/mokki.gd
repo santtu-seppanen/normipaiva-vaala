@@ -51,9 +51,11 @@ const WALK_ZONES := [[Vector2(0.0, 90.0), 210.0], [Vector2(-370.0, 40.0), 260.0]
 ## (362, -608), Nuojuankoskentie, Keskimmäisentie ja Taka-Salmisentie sekä Salmiset, Ranta-Rosvo ja Keskimmäisen laavu ja
 ## tynnyrisauna. Suorakulmiot (karttakehys: x itään, z etelään) ovat ympyröiden (WALK_ZONES) lisäksi "oikeaa aluetta".
 ## Neljäs suorakulmio on Neittäväntien itäkäytävä varaviivalle (600, -714) ja 100 m sen yli (vaala.gd RAJA_B_KAYTAVA; raja B on
-## nyt käytävän länsipuolella Keisarintien risteyksen jälkeen, joten tie jatkuu näkyvissä rajan yli).
+## nyt käytävän länsipuolella Keisarintien risteyksen jälkeen, joten tie jatkuu näkyvissä rajan yli). Viides kattaa
+## Keskimmäisentien lenkin Etu-Salmisen kaakkoispuolella: ilman sitä lenkki katkesi 400 m:n matkalta (2026-12-08).
 const REAL_RECTS := [Rect2(-560.0, -1000.0, 680.0, 900.0), Rect2(-560.0, -2200.0, 1460.0, 1200.0), Rect2(-1200.0, -760.0, 640.0, 840.0),
-	Rect2(120.0, -800.0, 600.0, 330.0)]
+	Rect2(120.0, -800.0, 600.0, 330.0),
+	Rect2(80.0, -1070.0, 490.0, 260.0)]  # Keskimmäisentien lenkki Etu-Salmisen kaakkoispuolella (OSM-pisteet 19-30)
 
 
 ## Etumerkillinen etäisyys kävelyalueen reunaan (karttakehys): negatiivinen sisällä, positiivinen ulkona.
@@ -401,6 +403,13 @@ func _rakennus_loppuun(defer_farm: bool) -> void:
 ## tien vieressä (Google Mapsin kuvan mukaan). Paikat lasketaan järvien rantaviivasta (map_data), joten laituri
 ## osuu veteen.
 const LAAVU_MAP := Vector2(456.0, -1653.0)
+## Tiet, jotka puuttuvat OSM:stä mutta näkyvät ilmakuvassa (käyttäjän kuva 2026-12-08), karttakehyksessä: Etu-Salmisen
+## eteläpuolella metsätiet 1074864350 (pää -147, -904) ja 662722419 (pää -33, -885) yhdistyvät, joten Etu- ja
+## Taka-Salmisen ympäri pääsee ajamaan (testi mokkimopo_jarviseutu: salmiset).
+const EXTRA_ROADS := [
+	{"type": "track", "name": "", "pts": [Vector2(-147.0, -904.0), Vector2(-118.0, -899.0), Vector2(-88.0, -893.0),
+		Vector2(-60.0, -888.0), Vector2(-33.0, -885.0)]},
+]
 const ROSVO_MAP := Vector2(-340.0, -1256.0)
 const BEACH_MAP := Vector2(-315.0, -1450.0)
 const BEACH_LAKE := "Taka-Salminen"
@@ -950,6 +959,14 @@ static func map_data() -> Dictionary:
 	for c in [AREA_MIN, Vector2(AREA_MAX.x, AREA_MIN.y), AREA_MAX, Vector2(AREA_MIN.x, AREA_MAX.y)]:
 		area.append(to_local2(c))
 	out.area = area
+	for er in EXTRA_ROADS:  # OSM:stä puuttuvat tienpätkät (karttakehyksessä)
+		var ep := PackedVector2Array()
+		for q: Vector2 in er.pts:
+			ep.append(to_local2(q))
+		var eb := Rect2(ep[0], Vector2.ZERO)
+		for q in ep:
+			eb = eb.expand(q)
+		out.roads.append({"type": er.type, "name": er.name, "pts": ep, "bbox": eb.grow(6.0)})
 	_add_site_tracks(out)
 	_drop_buildings_on_roads(out)
 	_map = out
