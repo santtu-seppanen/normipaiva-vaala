@@ -471,7 +471,7 @@ func _kone() -> void:
 	cs._sub.text = "Teit pelin. Sen nimi oli Normipäivä."
 	await _move(R + Vector3(0.55, 1.45, 0.35), scr, R + Vector3(0.22, 1.2, -0.45), scr, 4.0, func(u: float) -> void:
 		_snap(u, 0.45, "2_kone"))
-	cs._sub.text = "Kaverit nauroivat. Siinä oli vähän vaimoakin."
+	cs._sub.text = ""  # kuva puhuu: ruudulla vaimon karikatyyri
 	await _move(R + Vector3(0.22, 1.2, -0.45), scr, R + Vector3(0.08, 1.05, -0.85), scr, 3.5, func(u: float) -> void:
 		_snap(u, 0.6, "2_ruutu"))
 	await cs._fade_to(1.0, 0.35)
