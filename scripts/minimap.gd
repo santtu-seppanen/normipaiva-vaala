@@ -190,7 +190,7 @@ func _draw_vaala() -> void:
 	if mokki != null and mokki.built and alue != "vaala":
 		for m in [[Mokki.SAUNA_LOCAL, Color(0.55, 0.3, 0.16), "S"], [Mokki.TUB_LOCAL, Color(0.2, 0.5, 0.55), "A"],
 				[Mokki.KITCHEN_LOCAL, Color(0.6, 0.72, 0.82), "K"], [Mokki.DART_LOCAL, Color(0.85, 0.15, 0.1), "Ti"],
-				[Mokki.DOCK_LOCAL, Color(0.5, 0.38, 0.24), "L"],
+				[Mokki.DOCK_LOCAL, Color(0.5, 0.38, 0.24), "L"], [Mokki.RIDE_LOCAL, Color(0.3, 0.42, 0.24), "Pk"],
 				[Mokki.HUNT_LOCAL, Color(0.3, 0.24, 0.15), "R"]]:
 			var l3: Vector3 = m[0]
 			marks.append([Mokki.to_map2(Vector2(l3.x, l3.z)), m[1], m[2]])
