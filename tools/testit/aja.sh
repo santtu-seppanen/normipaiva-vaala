@@ -16,7 +16,7 @@
 #   --video (scene ja tscn: ajaa Movie Maker -tilassa, 30 fps, <nimi>.avi ajokansioon ja tarkistaa sen; aikaraja oletus 900 s),
 #   --kiintea (scene ja tscn ilman videota: --fixed-fps 60, pelin aika kulkee 1/60 s ruudussa koneen nopeudesta riippumatta;
 #   toistettavat luvut, kun testi myös siementää satunnaisuuden)
-# Ympäristö: AJO_KANSIO (oletus ${TMPDIR:-/tmp}/normipaiva_ajot), GODOT_AIKARAJA (oletus 600 s).
+# Ympäristö: AJO_KANSIO (oletus ${TMPDIR:-/tmp}/normipaiva_ajot), GODOT_AIKARAJA (oletus 600 s), AJO_RESOLUUTIO (--video, oletus 1280x720).
 set -uo pipefail
 
 LOYDOT='TESTI VIKA|RAKO LÄPI|KONTAKTI JÄÄ|LÄPI .* -> |[^A-ZÄÖ]VIRHE|RISTISSÄ|EI YHTÄÄN ISTUJAA|\[[0-9]+ vikaa\]|[1-9][0-9]* vikaa|✗|JUMI \('
@@ -63,7 +63,7 @@ case "$laji" in
 		if [[ $video == 1 ]]; then
 			avi="$ulos/$nimi.avi"
 			export GODOT_AIKARAJA="${GODOT_AIKARAJA:-900}"
-			args=(${alku[@]+"${alku[@]}"} --path . --resolution 1280x720 --fixed-fps 30 --write-movie "$avi" -- "--shot=$ulos/kuva.png" "--scene=$nimi" --nohud "$@")
+			args=(${alku[@]+"${alku[@]}"} --path . --resolution "${AJO_RESOLUUTIO:-1280x720}" --fixed-fps 30 --write-movie "$avi" -- "--shot=$ulos/kuva.png" "--scene=$nimi" --nohud "$@")
 		else
 			args=(${alku[@]+"${alku[@]}"} ${kiintea[@]+"${kiintea[@]}"} --path . --resolution 1280x720 -- "--shot=$ulos/kuva.png" "--scene=$nimi" --nohud "$@")
 		fi

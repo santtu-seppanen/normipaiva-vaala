@@ -1,0 +1,253 @@
+# Tarina: Normipäivä (suunnitelma)
+
+> **Suunnitelma, ei vielä toteutettu.** Issuet: Paapeli #168 (#157–#167), Vaala #169, Kajaani #170. Yhdistetään
+> `docs/tarinarunko.md`:hen issuessa #157. Kuvaa koko tarinan kaaren, avautumisehdot ja loput. Nykyinen peli
+> ([pelin-sisalto.md](pelin-sisalto.md)) on sisällön pohja: tämä kertoo, missä järjestyksessä se koetaan ja mihin se johtaa.
+> Toteutuksen muutokset nykyiseen ovat lopussa ("Toteutus").
+
+## Lähtötilanne
+
+Sankari teki tietokonepelin, jossa vaimo näytti vaimon mielestä huonolta, ja sai potkut kotoa. Kaveri Santtu ottaa hänet
+Paapelin mökille Neittävälle. Mukana on yksi kassi ja levykelaatikko. Elämä pitää louhia takaisin uomilleen.
+
+- **Avauskohtaus** (uusi, ennen nykyistä `ALKU_TEKSTI`ä): Pekan auto jättää pihaan, kassi lentää perästä. Santtu kannolla:
+  "No. Kuistilla on patja. Huomenna tehhään töitä." Kassista putoaa levyke, jossa lukee käsin "PELI v0.9 (ÄLÄ NÄYTÄ)".
+- **Teema:** arki kantaa. Jokainen paikka opettaa yhden asian (työ, luottamus, raha, rakkaus), ja loppu kertoo, millaiseksi
+  sankari on itsensä louhinut.
+
+## Kolme näytöstä
+
+| Näytös | Paikka | Luvut | Avautuu, kun | Pysyy pelattavana |
+|---|---|---|---|---|
+| I | Paapeli ja Neittävä (jalan) | 1 Arki, 2 Kaisua, 3 Tynnyrisauna | alusta | aina |
+| II | Vaala (mopolla) | 4 Vaala, 5 Helena, 6 Oma kämppä | Santtu antaa mopon | aina |
+| III | Kajaani (juna, linja-auto, mopo) | 7 Kajaani, 8 Muutto | Vaala pelattu, kämppä, Helena | loppuun asti |
+
+Arvioitu kesto: I noin 4–6 pelipäivää, II 8–12, III 5–8.
+
+## Mittarit
+
+Tarina luetaan viidestä luvusta. Kaksi on jo pelissä, kolme on uusia. Kaikki tallentuvat.
+
+| Mittari | Alue | Nousee | Laskee | Näkyy |
+|---|---|---|---|---|
+| **Santun luottamus** (uusi) | 0–100 | hommien tähdet, sauna, Kaisuan työt, tervahauta, rehellinen raha | huono arvostelu, häätö, yliannos, pidätys, Santun korviin tullut juoru | Santun puheet, päiväkirjan luku |
+| **Maine** (`main.gd maine`) | 0–100 | kuten nyt (turnajaiset, kertausharjoitus, Talbot) | kuten nyt | kuten nyt |
+| **Velka** (`rikos/velka.gd`) | € | luotto mopopojilta, korko | maksu, voitettu perintä | Riskit-sivu |
+| **Kuumuus** (uusi) | 0–100 | myynti teineille, valeostajan läheltä piti, autovarkaus, kuriirikeikka, pontikan kuskaus | hiljaiset päivät (−5/aamu), rehellinen työ näkyvästi | Riskit-sivu: "Roivainen on kysellyt susta" |
+| **Helena** (uusi) | 0–100 | Helenan kohtaukset, lupausten pito | rikki menneet lupaukset, huume Helenan nähden, velan perintä Helenan nähden | Helenan puheet |
+
+**Tie** ei ole erillinen mittari vaan kolme laskuria, joihin jokainen rahan lähde kirjaa euronsa: **rehellinen** (työkkäri,
+Kaisua, Santun hommat, terva, turnajaiset, kertausharjoitus, pullot, Talbotin korjaus), **harmaa** (pimeät keikat, pontikka,
+"löytyneet" osat, kirppispöydän tiskin alta, viinakätköjen myynti) ja **huume** (apteekin takaovi, myynti, kuriirikeikat).
+Tien osuus on `harmaa + 2 × huume` suhteessa kaikkeen ansaittuun. Raja-arvot loppuja varten:
+
+- **Puhdas:** osuus < 0,15
+- **Harmaa:** 0,15–0,5
+- **Pimeä:** > 0,5, tai yksikin kuriirikeikka ja velka auki
+
+Mustavalkoista valintaa ei kysytä koskaan: pelaaja vain tekee, ja mittarit liukuvat. Santtu, Helena ja amikset kommentoivat
+suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
+
+---
+
+## Näytös I: Paapeli
+
+Kaikki tapahtuu jalan: mökin piha, Likanen, Kaisuan tila ja Neittävän kylätie (nykyinen kävelyalue). Mopo seisoo pihassa,
+mutta avaimet ovat Santun taskussa ("Mopo on mun. Ansaitse se."). Vaala, retket ja Kajaani ovat kiinni. Kauppa-auto,
+Korpi-Kalle ja kodan tarinat tuovat kylän pihaan.
+
+### Luku 1: Arki (nykyinen `luku2` "Paapelin isäntä")
+
+Opetellaan elämään: syöminen, nukkuminen, halot, vesi, huussi.
+
+1. Ensimmäinen ilta: Santtu näyttää patjan, saunan ja huussin. Tutoriaalin "ensikerrat": kahvi, halko, kalja kannolla.
+2. Santun aamulappu (nykyinen): kolme päivää hommia, joista vähintään kaksi ≥ 3 tähteä.
+3. Savusaunan korjaus ja ensimmäiset löylyt (nykyinen). Löylyissä Santtu kysyy, mitä oikein tapahtui. Sankari kertoo pelistä.
+   Santtu nauraa ensin, sitten: "Ei se peli sitä tehny. Kyllä sää sen tiiät."
+4. Ilta kuistilla: eräjorma-tyyppinen ensimmäinen oma ruoka (kala laiturilta tai kauppa-auton makkara).
+
+**Harmaa siemen:** Korpi-Kalle pyytää kantamaan pontikkapannun tavarat kuusikkoon 5 eurolla. Ensimmäinen harmaa euro.
+Santtu huomaa savusta: "Kallen hommiin ei kannata sotkeutua." (luottamus −2, ei muuta).
+
+### Luku 2: Kaisua (nykyinen `luku7` "Talkoissa", ei enää rinnakkainen)
+
+Ensimmäiset omat rahat ja ensimmäinen ihminen Santun lisäksi, joka luottaa.
+
+1. Santtu vinkkaa Kaisuan isännästä (nykyinen vihje).
+2. Heinäketju: niitto, karhous, paalaus, paalit latoon (pakollinen).
+3. Yksi muista ketjuista: vilja (puinti, kuivuri) tai kevättyöt.
+4. Raijan paalikauppa.
+5. Talkooruoka: emäntä kysyy perhettä. Valinta: kerro totuus (luottamus +, Helena-luvussa emäntä on puolestapuhuja) tai
+   valehtele leskeksi (ei vaikutusta nyt, mutta emäntä kertoo myöhemmin Helenalle, harmaa +).
+
+**Harmaa:** isäntä tarjoaa kerran pimeää keikkaa (aja naapurin heinät ilman kuittia, kaksinkertainen palkka). Ei vastaa
+huumeelle mitään, mutta kirjataan harmaaksi.
+
+### Luku 3: Tynnyrisauna
+
+Keskimmäisen laavun tynnyrisauna on lahonnut. Santtu on luvannut sen kylälle kesäksi, mutta selkä ei kestä. Tämä on
+näytöksen mestarinäyte: sankari tekee sen yksin, ja Santtu vain katsoo.
+
+1. **Tarvikkeet:** tervaa omasta tervahaudasta (vähintään 20 l), laudat sahaamalla (sahaus-minipeli) ja vanteet Kaisuan
+   konevajasta (isäntä antaa, jos luku 2 on tehty).
+2. **Kuljetus:** tavarat soutuveneellä Keskimmäisen rannalle (kalastuksen soutu), koska tie on mopon matka.
+3. **Korjaus:** uusi minipeli laavulla (kodan minipelien pohja): vanhat laudat irti, uudet tilalle, vanteet kiristys,
+   tervaus, kiuas. Rakenne kuten savusaunan korjaus, mutta ilman Santun neuvoja (vihjeet vain kysyttäessä, ja jokainen
+   kysymys laskee lopputähtiä).
+4. **Ensimmäiset löylyt:** Santtu ja Korpi-Kalle soutavat paikalle. Löylyjen jälkeen Santtu ojentaa mopon avaimet:
+   "Nyt sää oot valmis." Legendaarinen hetki **Tynnyrisauna**.
+
+**Ehdot näytöksen loppuun (mopon avaimet):** luvut 1–3 tehty ja Santun luottamus ≥ 50. Jos luottamus on alempi, Santtu
+sanoo: "Melekein. Vielä pari päivää hommia." Mopon voi myös **varastaa** (avaimet kuistin naulasta yöllä): Vaala aukeaa
+heti, mutta luottamus putoaa 20 ja kuumuus nousee 10. Kenenkään ei ole pakko olla kiltti.
+
+---
+
+## Näytös II: Vaala
+
+Mopolla Vaalaan (nykyinen mopomatka). Paapeli on edelleen koti: siellä nukutaan, Santun hommat jatkuvat (lappu tulee vain,
+jos on yöpynyt mökillä), ja Kaisua maksaa. Vaala on paikka, jossa raha liikkuu ja valinnat alkavat.
+
+### Luku 4: Vaala (laajennettu nykyinen `luku3`)
+
+Pakolliset vaiheet (järjestys vapaa, kaikki olemassa olevaa sisältöä):
+
+1. **Siitari:** ensimmäinen kalja ja baarimikko, joka kertoo kylän (vihjeet lavalle, torille ja työkkärille).
+2. **Tori ja Zabuki:** mopopojat ja kiihdytys. Voitto tuo kunnioituksen, ja pojat kertovat "lisäansioista" (huumetien ovi).
+3. **Lava:** tanssit tai pummilla aidan ohi.
+4. **Työkkäri:** jonoon kahdeksalta, kesäduuni (hanttihommat). Virkailija antaa kortin: "Kajaanissa on paperitehtaalla
+   sijaisuuksia, jos sulla on suosituksia." Tämä on rehellisen tien punainen lanka Kajaaniin.
+5. **Asema:** ensimmäinen kohtaaminen Helenan kanssa (luku 5).
+6. **Amikset ja Talbot:** korjaus ja maalaus. Talbotin akku: Pertza tarjoaa "löytynyttä" akkua puoleen hintaan (harmaa)
+   tai ostetaan K-Marketista (rehellinen). Valmis Talbot tuo maineen ja Masan, joka myöhemmin ajaa muuttokuorman.
+7. **Turnajaiset:** Neittävän pelto ja Vaalan tori.
+8. **Valentin Vaalan elokuvapäivät:** Veturitallilla arkistoelokuva Vaalasta. Sankari näkee filmillä, miltä kylä näytti
+   ennen, ja alkaa tehdä uutta peliä Vaalasta (uusi levyke "NORMIPÄIVÄ v0.1"). Tästä alkaa loppujen kehys.
+
+### Kolme tietä Vaalassa
+
+Kaikki ovat auki yhtä aikaa. Rahaa kämppään tarvitaan, ja jokainen tie tuo sen eri tahtiin.
+
+| | Rehellinen | Harmaa | Huume |
+|---|---|---|---|
+| Lähde | työkkäri, pullot, Kaisua, Santun hommat, terva, turnajaiset | Korpi-Kallen pontikan kuskaus Vaalaan (mopon tavaratelineellä, ratsiariski), "löytyneet" osat amiksille, kirppispöydän tiskin alta, pimeät heinäkeikat | apteekin takaovi, myynti teineille, mopopoikien luotto |
+| Tahti | hidas (noin 30–50 €/päivä) | keskinopea (50–90 €) | nopea (100+ €) |
+| Riski | väsymys, ei muuta | kuumuus +5…10 keikalta, Santun luottamus, jos jää kiinni | kuumuus, velka, valeostaja, yliannos |
+| Ovi Kajaaniin | työkkärin kortti, Kaisuan ja Santun suositus | Korpi-Kallen serkku Kajaanin torilla (kojupaikka) | kuriirikeikka Kajaanin linja-autoasemalle (näytös III) |
+
+**Harmaan välitila:** kauppaa vain velan maksuun -sääntö. Jos velkaa on, mopopojat ottavat sen pontikkana tai osina
+(harmaa, ei huumetta), mutta vain kerran viikossa. Näin huumetieltä voi palata kalliisti mutta ilman tappelua.
+
+### Luku 5: Helena
+
+Helena (nykyinen `rikos/helena.gd`) laajennetaan kertaillasta tarinaksi. Hän jäi Vaalaan, koska kyyti Kajaaniin jätti, ja
+hän jää viikoksi serkun luo Sahanrantaan. Hän haluaa Kajaaniin: siellä on sisko ja työpaikka kampaamossa syksyllä.
+
+1. **Laiturilla** (nykyinen): kylmät ja kyyti Uiton saunalle. Helena +15.
+2. **Siitarin karaoke:** duetto. Hyvä suoritus Helena +10. Huono, mutta yritys, +5.
+3. **Lavalla:** Kesäillan valssi (nykyinen onnellinen loppu) Helenan kanssa. Helena +15.
+4. **Paapelissa:** Helena tulee mopon takana mökille. Santtu tarkastaa hänet, ja ilta tynnyrisaunalla. Santtu sanoo jälkeen:
+   "Tuo on liian hyvä sulle. Älä sössi." Helena +10, luottamus +5.
+5. **Lupaus:** Helena kertoo lähtevänsä Kajaaniin ja kysyy, tuleeko sankari perästä. "Tuu sitte ku sulla on jotaki." Tästä
+   seurustelu on virallista, ja päiväkirjaan tulee "Helena odottaa Kajaanissa".
+
+**Helena huomaa tien.** Jos huume > 0 ja Helena näkee myynnin, perinnän tai yliannoksen, hän antaa yhden varoituksen
+(Helena −20). Toisesta kerrasta hän lähtee aikaisemmalla junalla, eikä luku 5 valmistu. Hänet voi voittaa takaisin vain
+velattomana ja kahden viikon puhtaalla jaksolla (ei huumetuloja): kirje Kajaanista.
+
+**Seurustelu on tehty:** vaiheet 1–5 ja Helena ≥ 60.
+
+### Luku 6: Oma kämppä
+
+Muutto pois mökiltä. Kämppä on uusi aloituspaikka: aamu alkaa sieltä, ja Paapeliin ajetaan mopolla.
+
+Kolme kämppää, yksi kerrallaan:
+
+| Kämppä | Hinta | Ehto | Erikoista |
+|---|---|---|---|
+| **Kiertotien omakotitalon yläkerta** (`vaala_kiertotie.gd`) | takuu 150 € + vuokra 60 €/viikko | Santun suositus (luottamus ≥ 60) tai Kaisuan emännän | puhdas, Helena viihtyy (+5/vierailu) |
+| **Matkustajakodin huone** (Vaalantie 16) | 40 €/viikko käteisenä, ei takuuta | ei mitään | harmaa: emäntä ei kysele, mutta ei myöskään suosittele |
+| **Aseman yläkerran kämppä** | ilmainen | mopopojat järjestää, jos velka on auki tai myyty ≥ 5 annosta | huume: kämppä on varasto, Roivainen ratsaa sen, jos kuumuus > 70 (PIDÄTETTY) |
+
+Muuttopäivä: tavarat mopolla ja Talbotilla (Masa ajaa, jos Talbot on valmis), Santtu tuo vanhan nojatuolin. Legendaarinen
+hetki **Oma kämppä**. Vuokra veloitetaan maanantaisin. Jos se jää maksamatta kahdesti, kämppä menee, ja ollaan taas Paapelissa.
+
+Santtu ja mökki muuttuvat: Santtu soittaa ja pyytää käymään ("Halot ei hakkaa ittiään"), ja lauantain saunavuoro Paapelissa
+on toistuva tapahtuma (luottamus +2/kerta).
+
+**Kajaani avautuu**, kun luku 4 on tehty, kämppä on hankittu ja luku 5 (seurustelu) on tehty. Ilmoitus: Helena soittaa
+kämpän puhelimeen Kajaanista. Juna, linja-auto ja taksiretket aukeavat samalla.
+
+---
+
+## Näytös III: Kajaani
+
+Vaala ja Paapeli pysyvät pelattavina: kämppä on koti, ja Kajaaniin mennään päiväksi junalla tai linja-autolla (mopo
+mukana junassa, nykyinen). Helena on Kajaanissa: hänet tapaa iltaisin siskon luona tai Pitkässä Tanelissa.
+
+### Luku 7: Kajaanissa käydään
+
+Tavoite: toimeentulo ja asunto Kajaanista. Kaikki kolme tietä jatkuvat isommin.
+
+- **Rehellinen:** paperitehtaan sijaisuus. Tarvitaan kaksi suositusta kolmesta (Santtu ≥ 70, Kaisuan isäntä, työkkärin
+  kortti + kertausharjoitus vähintään "Tyydyttävä"). Pitkän Tanelin Tero (kädenväännön voittaja) puhuu työnjohtajalle.
+- **Harmaa:** Korpi-Kallen serkun koju Kauppatorilla (`getaway`-tehtävän torikoju): käytettyä tavaraa, josta osa on
+  "löytynyttä". Pilluralli-pojille osia. Kumpikin tuo rahaa, ei kysymyksiä.
+- **Huume:** mopopoikien pomo antaa kuriirikeikan: paketti Vaalan apteekin takaovelta Kajaanin linja-autoaseman
+  säilytyslokeroon. Matkalla poliisin moporatsia tai valeostaja (nykyiset osat). Kolmas keikka tuo tarjouksen: "Kajaanissa
+  on kämppä valmiina, jos jatkat."
+- **Helena:** kolme iltaa (Pitkän Tanelin pubivisa, Runoviikko, Kajaanin linnan rauniot illalla). Viimeisenä iltana hän
+  näyttää vuokrailmoituksen: "Tämä vois olla meiän."
+
+### Luku 8: Muutto
+
+Muutto käynnistetään Kajaanin kämpän ovelta, kun toimeentulo on (työ tai koju tai keikat) ja muuttoraha 200 € on koossa.
+Ennen muuttoa peli kysyy kerran: "Muutetaanko? Tästä ei ole paluuta." Kaikki muu on jo päätetty teoilla. Loppu valitaan
+mittareista muuttopäivän aamuna.
+
+---
+
+## Loput
+
+Tarkistetaan ylhäältä alas, ja ensimmäinen täyttyvä valitaan. Jokainen loppu on oma kohtaus ja päiväkirjan
+**LOPPU**-merkintä. Lopun jälkeen voi jatkaa vapaasti pelaamista ("Normipäivä jatkuu"), ja muut loput jäävät haettaviksi.
+
+| # | Loppu | Ehto | Kohtaus |
+|---|---|---|---|
+| 1 | **Pidätetty** | kuumuus ≥ 90 muuttoaamuna, tai kämppä ratsattu | Roivainen odottaa muuttokuorman vieressä. Kajaanin putka, sitten Santtu hakee vankilan portilta vuoden päästä: "Patja on vielä kuistilla." |
+| 2 | **Perintä** | velka auki muuttaessa (huumetie) | Uuden kämpän rapussa odottaa mopopoikien pomo. Kassi lentää ulos ikkunasta. Sankari seisoo Paapelin pihassa samalla repliikillä kuin alussa. Kehä sulkeutuu. |
+| 3 | **Kuriiri** | tie pimeä, velka maksettu, ei pidätystä | Rahaa on, hieno kämppä Lehtikankaalla, Helena ei vastaa puhelimeen, Santtu ei soita. Sankari pelaa yksin peliään. Loppuruutu: "HUUMEET ON VAARALLISIA. OIKEASTI." |
+| 4 | **Harmaa mies** | tie harmaa, Helena ≥ 60 | Yhteinen kämppä, koju torilla. Helena katsoo kassalaatikkoa pitkään: "Mistä nää tavarat oikein tulee?" Elämä on uomissaan, melkein. Santtu tulee tupaantuliaisiin, mutta jättää kahvit kesken. |
+| 5 | **Yksin Kajaanissa** | Helena < 60 (tai lähti), tie puhdas tai harmaa | Yksiö, työvuoro tehtaalla, illalla puhelu Santulle. "Ens lauantaina saunaan?" Hiljainen, mutta toiveikas: Helena ohittaa kadulla ja hymyilee. |
+| 6 | **Normipäivä** | tie puhdas, Helena ≥ 60, Santun luottamus ≥ 70 | Lauantai: muuttokuorma Talbotissa, Masa ajaa, Santtu tuo savukalaa. Illalla kerrostalon saunassa sankari näyttää Helenalle uuden pelinsä, jossa Helena on mukana. Helena: "No, ihan näytän ittelleni." Paras loppu. |
+| 7 | **Paapelin isäntä** (salainen) | luottamus 100, tynnyrisauna ja kaikki Paapelin legendat, Helena ≥ 80 | Muuttoaamuna Santtu ilmoittaa lähtevänsä siskonsa luo Ouluun ja ojentaa mökin avaimet. Valinta: Kajaani (loppu 6) tai jäädä. Jäädessä Helena muuttaa Paapeliin, ja sankarista tulee se, joka istuu kannolla kahvikupin kanssa. |
+
+Loppujen 1–3 jälkeen jatko alkaa Paapelista: velka on nollattu ja kuumuus 0, ja vain päiväkirja muistaa.
+
+**Vaimo:** ex-vaimo ei esiinny, mutta hän soittaa kerran (luku 6:n jälkeen) kämpän puhelimeen. Hän on nähnyt Vaalan VHS-temput
+paikallistelevisiossa ja kysyy, onko sankari kunnossa. Vastaus ("Ihan normipäivää") näkyy loppukohtauksissa 4–6
+jälkikirjoituksena. Ei sovintoa eikä katkeruutta: hän on vain osa sitä, mistä lähdettiin.
+
+---
+
+## Toteutus
+
+Mitä nykyiseen peliin pitää muuttaa (ei vielä tehty):
+
+1. **Mopon lukitus** (`main.gd`, `mopo.gd`): avaimet Santulla, kunnes luku 3 on tehty. Häätö näytöksessä I ei voi viedä
+   Gasthausiin: silloin yö Kaisuan ladossa.
+2. **Kajaanin lukitus**: juna, linja-auto ja taksiretket matkakeskukselta aukeavat Kajaanin ehdosta (Helena soittaa).
+   Vanhat tallennukset, joissa Kajaanissa on jo käyty (`first:kajaani*`), saavat kaiken auki.
+3. **Uudet mittarit:** Santun luottamus, kuumuus, Helena ja tien laskurit (`rahan lähde -> laskuri` jokaiseen maksukohtaan).
+   Velka on jo olemassa. Riskit-sivulle kuumuus.
+4. **Luvut `quests.gd`:hen:** nykyiset id:t säilyvät (`luku2` = 1 Arki, `luku7` = 2 Kaisua, `luku3` = 4 Vaala), uudet `luku_tynnyri`,
+   `luku_helena`, `luku_kamppa`, `luku_kajaani`, `luku_muutto`. Luku 2 ei ole enää rinnakkainen.
+5. **Uutta sisältöä:** avauskohtaus, tynnyrisaunan korjaus-minipeli, Helenan kohtaukset 2–5 ja Kajaanin illat, kolme
+   kämppää ja aloituspaikka kämpästä, kuriirikeikka, Korpi-Kallen kuskaus, serkun koju, paperitehtaan työ ja seitsemän
+   loppukohtausta.
+6. **Helena vai vaimo ja lapset:** `docs/tarinarunko.md` olettaa vaimon ja lapset Kajaaniin (sovinto), tämä suunnitelma
+   avaa Kajaanin seurustelulla Helenan kanssa. Avoin päätös ennen Vaalan Helena-lukua (#169). Peli on K-18 (asetus
+   poistettu), joten Helenan ja huumetien sisältö on kaikille pelaajille sama.
+7. **Testit:** `--scene=tarina_<näytös>` jokaiselle avautumisehdolle ja `--scene=loppu_<n>` jokaiselle lopulle, jossa
+   mittarit asetetaan suoraan.
