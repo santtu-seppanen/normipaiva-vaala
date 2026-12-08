@@ -33,6 +33,7 @@ var _odotus_alku := -1  # ms: video päättyi tai ohitettiin ennen latausta (lat
 func _ready() -> void:
 	layer = 101
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Sfx.music_stop(0.3)  # valikon tunnari (autoload) soisi muuten kentän uudelleenlatauksen yli videon päällä
 	var bg := ColorRect.new()
 	bg.color = Color.BLACK
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)

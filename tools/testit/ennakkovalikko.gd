@@ -30,6 +30,9 @@ func _process(_d: float) -> bool:
 	if not is_instance_valid(main):  # UUSI: kohtaus ladattiin uudelleen
 		if current_scene != null and current_scene.get("_alkuvideo") != null:
 			print("ENNAKKO uusi peli: kohtaus ladattu uudelleen %d ms, alkuvideo %s" % [now - t0, is_instance_valid(current_scene._alkuvideo)])
+			var musa: AudioStreamPlayer = root.get_node("Sfx")._music
+			if musa != null and musa.playing and musa.volume_db > -30.0:
+				print("TESTI VIKA valikon musiikki soi alkuvideon päällä (%.0f dB)" % musa.volume_db)
 			current_scene.lopeta_peli()  # ei quit(): taustarakennus on kesken (sulkeutuu vaiheen jälkeen)
 			main = current_scene
 			t_valmis = 1 << 60

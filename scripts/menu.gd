@@ -215,6 +215,7 @@ func _aloita_alusta() -> void:
 	get_tree().paused = false
 	game.get_script().skip_menu = true
 	game.get_script().new_game_intro = true  # alkuvideo latauksen aikana
+	Sfx.music_stop(0.3)  # valikon tunnari ei jää soimaan videon päälle
 	get_tree().reload_current_scene()
 
 
