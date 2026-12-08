@@ -1320,17 +1320,20 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 ## Pullonkorkit (#290)
 
 - Jokaisesta juodusta kaljasta jää korkki (`korkit.gd`, `main.gd _korkki`). Merkit ovat parodioita: Kontio, Lapin Kuuma,
-  Koffi, Lahen Erikoinen ja Sinertävä (kalja) sekä Jaffis, Kolaa ja Pantteri-limu (limu). Tasot: tavallinen, kesäkorkki (n. 1/15) ja virhepainos
+  Koffi, Lahen Erikoinen, Sinertävä, Olvo, Uljas, Karjula ja Sandeli (kalja) sekä Jaffis, Kolaa ja Pantteri-limu (limu). Tasot: tavallinen, kesäkorkki (n. 1/15) ja virhepainos
   (n. 1/150). Ensimmäinen korkki aloittaa kansion, ja uusi harvinainen kerrotaan. Päiväkirjan tehtävä "Korkkikansio"
-  (kansiossa X / 24, tuplia). Tallennus `[korkit]`. Testi `scene korkit` (kuva kansiosta).
+  (kansiossa X / 33, tuplia). Tallennus `[korkit]`. Testi `scene korkit` (kuva kansiosta).
 - **Kansikuvat** (`korkki_kuva.gd`, yhteinen kansiolle ja korkkiläpsyn 3D-korkeille): rihlattu helma (21 rihlaa),
   maalattu kansi, kaariteksti, verotusluokka roomalaisin numeroin ja kulunut maali. Esikuvina oikeat suomalaiset
   kruunukorkit (käyttäjän kuvat ja kronkorken-oesterreich.at:n Suomi-sivu): Kontio kuin Karhu (kultainen kansi, tumma
   kaiverrettu karhunpää, "Täyttä kontiota"), Lapin Kuuma kuin Lapin Kulta III (sininen, kultainen kaariteksturengas
   "LAPIN KUUMA / SINCE 1873", kompassitähti ja III), Koffi kuin Koff (punainen, kruunu, KOFFI sinireunaisin kirjaimin,
   1819 ja III), Lahen Erikoinen kuin Lahden Erikois (vihreä, punainen tähti, ERIKOINEN banderolliviivojen välissä, III)
-  ja Sinertävä kuin Sininen A (valkoinen, sininen ritarinkypärä töyhtöineen, nimi käsialalla). Viisi kaljamerkkiä
-  mahtuu kansion sivulle pienemmillä riveillä. Korkkia napsauttamalla se aukeaa isona.
+  Sinertävä kuin Sininen A (valkoinen, sininen ritarinkypärä töyhtöineen, nimi käsialalla), Olvo kuin Olvi
+  (kultainen, punainen soikio, "POSITIIVISESTI SAVOLAINEN"), Uljas kuin Urho (tynnyrin laudat ja kultareunainen
+  nimikehys), Karjula kuin Karjala (punainen, musta keskiö, kruunattu kilpi ja ristikkäiset miekat) ja Sandeli kuin
+  Sandels (kerma, "VAHVA JA PEHMEÄ", "OLUT · ÖL"). Kansion sivulla merkki on yhdellä rivillä: nimi ja kolme tasoa
+  vierekkäin, sarakkeiden otsikot ja vihjeet ylhäällä. Korkkia napsauttamalla se aukeaa isona.
 - **Korkkikansio:** päiväkirjan Korkit-välilehti (5): vasemmalla kaljat, oikealla limut, merkin rivillä tavallinen,
   kesäkorkki (aurinkorengas) ja virhepainos (logo ylösalaisin, väärä väri). Puuttuva: katkoviiva ja vihje. Täysi
   merkki palkitaan kerran (moraali, maine +2, tähti).

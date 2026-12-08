@@ -32,6 +32,18 @@ const DESIGN := {
 	"sinertava": {"helma": SILVER, "pohja": Color(0.94, 0.95, 0.97), "reuna": Color(0.2, 0.3, 0.7), "teksti": Color(0.14, 0.24, 0.62),
 		"korostus": Color(0.3, 0.42, 0.85), "yla": "", "ala": "", "keski": "Sinertävä", "keski_reuna": Color(0, 0, 0, 0),
 		"luokka": "", "tunnus": "kypara", "tyyli": "script", "kulunut": 0.25},
+	"olvo": {"helma": GOLD, "pohja": Color(0.86, 0.7, 0.3), "reuna": Color(0.55, 0.38, 0.12), "teksti": Color(0.24, 0.13, 0.05),
+		"korostus": Color(0.78, 0.12, 0.1), "yla": "POSITIIVISESTI", "ala": "SAVOLAINEN", "keski": "OLVO", "keski_vari": Color(1, 0.97, 0.9),
+		"keski_reuna": Color(0.45, 0.05, 0.04), "luokka": "", "tunnus": "soikio", "tyyli": "bold", "kulunut": 0.35},
+	"uljas": {"helma": GOLD, "pohja": Color(0.12, 0.1, 0.08), "reuna": GOLD, "teksti": Color(0.98, 0.82, 0.2),
+		"korostus": Color(0.42, 0.24, 0.12), "yla": "", "ala": "", "keski": "ULJAS", "keski_reuna": Color.BLACK,
+		"luokka": "", "tunnus": "kehys", "tyyli": "bold", "kulunut": 0.3},
+	"karjula": {"helma": SILVER, "pohja": Color(0.8, 0.12, 0.1), "reuna": Color(0.98, 0.95, 0.9), "teksti": Color(1, 1, 1),
+		"korostus": Color(0.95, 0.78, 0.3), "yla": "KARJULA OLUT", "ala": "KARJULA ÖL", "keski": "", "keski_reuna": Color.BLACK,
+		"luokka": "", "tunnus": "vaakuna", "tyyli": "bold", "kulunut": 0.35},
+	"sandeli": {"helma": GOLD, "pohja": Color(0.92, 0.88, 0.74), "reuna": Color(0.2, 0.16, 0.1), "teksti": Color(0.1, 0.08, 0.06),
+		"korostus": Color(0.1, 0.08, 0.06), "yla": "VAHVA JA PEHMEÄ", "ala": "OLUT · ÖL", "keski": "Sandeli",
+		"keski_reuna": Color(0, 0, 0, 0), "luokka": "", "tunnus": "", "tyyli": "bold", "kulunut": 0.4},
 	"jaffis": {"helma": SILVER, "pohja": Color(0.96, 0.52, 0.08), "reuna": Color(1, 0.96, 0.88), "teksti": Color(1, 1, 1),
 		"korostus": Color(0.98, 0.78, 0.2), "yla": "APPELSIINI", "ala": "LIMONADI", "keski": "Jaffis",
 		"keski_reuna": Color(0.6, 0.25, 0.02), "luokka": "", "tunnus": "appelsiini", "tyyli": "script", "kulunut": 0.2},
@@ -181,13 +193,18 @@ static func _print(ci: CanvasItem, xf: Transform2D, r: float, d: Dictionary, tas
 		var fs := int(r * (0.46 if d.tyyli == "script" else (0.36 if lines.size() > 1 else 0.4)))
 		if d.tunnus == "kypara":
 			fs = int(r * 0.36)
+		elif d.tunnus == "kehys":
+			fs = int(r * 0.44)
+		elif d.tyyli == "bold" and d.tunnus == "" and keski.length() > 5:
+			fs = int(r * 0.34)
 		var lh := fs * 0.92
 		var y0 := -lh * (lines.size() - 1) / 2.0 + (r * 0.12 if d.tunnus in ["kruunu", "aalto"] else 0.0) \
 			+ (r * 0.42 if d.tunnus == "kypara" else 0.0) + (r * 0.1 if d.tunnus == "tahti" else 0.0) \
 			- (r * 0.12 if String(d.luokka) != "" else 0.0)
 		var oc: Color = d.keski_reuna if tint == Color.WHITE else Color(0, 0, 0, 0)
+		var kc: Color = d.get("keski_vari", tc) if tint == Color.WHITE else tc
 		for i in lines.size():
-			_text_center(ci, xf, Vector2(0, y0 + i * lh), lines[i], f, fs, r * 1.5, tc, oc)
+			_text_center(ci, xf, Vector2(0, y0 + i * lh), lines[i], f, fs, r * (1.1 if d.tunnus == "soikio" else 1.5), kc, oc)
 	if String(d.get("vuosi", "")) != "":
 		# Perustamisvuosi pienessä soikiossa nimen alla (Koff-korkit: 1819).
 		var vc: Color = d.korostus if tint == Color.WHITE else tint
@@ -294,6 +311,47 @@ static func _emblem(ci: CanvasItem, r: float, d: Dictionary, tint: Color) -> voi
 				ci.draw_circle(hc + Vector2(ex * s2 * 0.3, -s2 * 0.12), s2 * 0.07, hl)
 				ci.draw_circle(hc + Vector2(ex * s2 * 0.3, -s2 * 0.12), s2 * 0.04, ink)
 				ci.draw_line(hc + Vector2(ex * s2 * 0.44, -s2 * 0.26), hc + Vector2(ex * s2 * 0.16, -s2 * 0.22), hl, maxf(1.0, s2 * 0.035), true)
+		"soikio":
+			# Olvi-tyyli: punainen soikio valkoisin reunoin kannen keskellä, nimi siinä valkoisena.
+			var ow: Color = Color(1, 0.97, 0.9, acc.a) if tint == Color.WHITE else tint
+			_ellipse(ci, c, Vector2(r * 0.62, r * 0.34), ow)
+			_ellipse(ci, c, Vector2(r * 0.56, r * 0.29), acc)
+			_ellipse(ci, c, Vector2(r * 0.5, r * 0.24), Color(acc.darkened(0.15), acc.a) if tint == Color.WHITE else acc)
+		"kehys":
+			# Urho-tyyli: ylhäällä tynnyrin ruskeat laudat, keskellä kultareunainen musta nimikehys.
+			var wood: Color = acc
+			var R := r * 0.84
+			for i in 9:
+				var x := -R + (i + 0.5) * 2.0 * R / 9.0
+				var yt := -sqrt(maxf(0.0, R * R - x * x))
+				var col := wood.lightened(0.12 * (i % 2)) if tint == Color.WHITE else Color(tint, tint.a * (0.5 + 0.3 * (i % 2)))
+				ci.draw_rect(Rect2(Vector2(x - R / 9.0 + r * 0.01, yt), Vector2(2.0 * R / 9.0 - r * 0.02, -r * 0.1 - yt)), col)
+			var gold: Color = d.reuna if tint == Color.WHITE else tint
+			var fr := Rect2(-r * 0.78, -r * 0.24, r * 1.56, r * 0.48)
+			ci.draw_rect(fr.grow(r * 0.04), gold)
+			ci.draw_rect(fr, Color(0.06, 0.05, 0.04, gold.a) if tint == Color.WHITE else Color(0, 0, 0, 0))
+			ci.draw_rect(fr.grow(-r * 0.03), gold, false, maxf(0.8, r * 0.015))
+		"vaakuna":
+			# Karjala-tyyli: musta keskiö, punainen kilpi kultareunoin, kruunu päällä ja kaksi ristikkäistä miekkaa.
+			var gold: Color = acc
+			ci.draw_circle(c, r * 0.56, Color(0.06, 0.05, 0.05, acc.a) if tint == Color.WHITE else Color(tint, tint.a * 0.3))
+			ci.draw_arc(c, r * 0.56, 0, TAU, 40, gold, maxf(1.0, r * 0.025), true)
+			var sh := PackedVector2Array([c + Vector2(-r * 0.32, -r * 0.2), c + Vector2(r * 0.32, -r * 0.2), c + Vector2(r * 0.32, r * 0.08),
+				c + Vector2(0, r * 0.42), c + Vector2(-r * 0.32, r * 0.08)])
+			var big := PackedVector2Array()
+			for q in sh:
+				big.append(c + (q - c - Vector2(0, r * 0.05)) * 1.14 + Vector2(0, r * 0.05))
+			ci.draw_colored_polygon(big, gold)
+			ci.draw_colored_polygon(sh, bg if tint == Color.WHITE else Color(0, 0, 0, 0))
+			var sw: Color = Color(0.95, 0.95, 0.97, acc.a) if tint == Color.WHITE else tint
+			for ex in [-1.0, 1.0]:
+				var p0 := c + Vector2(ex * r * 0.22, r * 0.28)
+				var p1 := c + Vector2(-ex * r * 0.2, -r * 0.12)
+				ci.draw_line(p0, p1, sw, maxf(1.0, r * 0.045), true)
+				var n := (p1 - p0).normalized()
+				var side := Vector2(-n.y, n.x) * r * 0.08
+				ci.draw_line(p0 + (p1 - p0) * 0.22 - side, p0 + (p1 - p0) * 0.22 + side, gold, maxf(1.0, r * 0.04), true)
+			_crown(ci, c + Vector2(0, -r * 0.34), r * 0.14, gold)
 		"tahti":
 			# Lahden Erikois -tyyli: punainen viisisakarainen tähti ylhäällä ja nimen yllä ja alla vaaleat viivat
 			# (banderolli), luokan alla soikio.
