@@ -17,6 +17,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const DroneGame := preload("res://scripts/drone_game.gd")
 const DartsGame := preload("res://scripts/darts_game.gd")
+const TervahautaGame := preload("res://scripts/tervahauta_game.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const SanttuPuuhat := preload("res://scripts/santtu_puuhat.gd")
 
@@ -2051,11 +2052,16 @@ func _build_cottage() -> void:
 		for bz in [d / 2.0, 0.0, -d / 2.0, deck_z, -d / 2.0 - porch_d]:
 			low = minf(low, g.call(bx, bz))
 	low -= 0.15
-	if low < -0.2:
-		B.mesh(body, B.boxm(Vector3(l - 0.04, -low, d - 0.04)), Vector3(0, low / 2.0, 0), dark_wood)
-		B.mesh(body, B.boxm(Vector3(l - 0.1, found_h - 0.07 - low, porch_d - 0.1)), Vector3(0, (found_h - 0.07 + low) / 2.0, deck_z), dark_wood)
-		body.add_child(B.box_shape(Vector3(l, -low, d), Vector3(0, low / 2.0, 0)))
-		body.add_child(B.box_shape(Vector3(l, found_h - low, porch_d), Vector3(0, (found_h + low) / 2.0, deck_z)))
+	# Sokkeli koko pohjan alle maasta seinän alareunaan (found_h): ennen se ulottui vain lattiatasoon (y 0), jolloin
+	# päädyissä ja takana seinän alla oli 0,6 m rako ja mökki näytti leijuvan. Pohjan muoto kuten seinillä (lovi pois).
+	for part in [[Vector3(notch.x / 2.0, 0, 0), Vector3(l - notch.x, 0, d)],
+			[Vector3(-l / 2.0 + notch.x / 2.0, 0, notch.y / 2.0), Vector3(notch.x, 0, d - notch.y)]]:
+		var pc: Vector3 = part[0]
+		var ps: Vector3 = part[1]
+		B.mesh(body, B.boxm(Vector3(ps.x - 0.06, found_h - low, ps.z - 0.06)), Vector3(pc.x, (found_h + low) / 2.0, pc.z), dark_wood)
+	body.add_child(B.box_shape(Vector3(l, -low, d), Vector3(0, low / 2.0, 0)))
+	B.mesh(body, B.boxm(Vector3(l - 0.1, found_h - 0.07 - low, porch_d - 0.1)), Vector3(0, (found_h - 0.07 + low) / 2.0, deck_z), dark_wood)
+	body.add_child(B.box_shape(Vector3(l, found_h - low, porch_d), Vector3(0, (found_h + low) / 2.0, deck_z)))
 	# Kuisti: kansi, valkoinen kaide, tolpat ja portaat länsipäässä.
 	B.mesh(body, B.boxm(Vector3(l, 0.1, porch_d)), Vector3(0, found_h - 0.02, deck_z), Color(0.62, 0.5, 0.36))
 	for x in [-l / 2.0 + 0.3, -l / 2.0 + 1.9, -l / 2.0 + 3.5, -l / 2.0 + 5.1, -l / 2.0 + 6.7, l / 2.0 - 0.3]:
@@ -2094,7 +2100,13 @@ func _build_cottage() -> void:
 	body.add_child(B.box_shape(Vector3(0.6, 0.45, 0.6), Vector3(3.6, found_h + 0.22, deck_z + 0.6)))
 	B.mesh(body, B.boxm(Vector3(1.7, 0.55, 0.75)), Vector3(-1.5, found_h + 0.3, deck_z + 0.55), Color(0.32, 0.26, 0.22))
 	B.mesh(body, B.boxm(Vector3(1.7, 0.5, 0.16)), Vector3(-1.5, found_h + 0.62, deck_z + 0.2), Color(0.36, 0.3, 0.26))
-	B.mesh(body, B.cyl(0.28, 0.3, 0.05, 16), Vector3(3.6, found_h + 0.42, deck_z + 0.6), Color(0.55, 0.42, 0.28))
+	# Pyöreä pöytä: levy (yläpinta 0,445 m kannesta), keskijalka ja ristijalusta kannella (pelkkä levy leijui).
+	var table := Vector3(3.6, found_h, deck_z + 0.6)
+	var table_col := Color(0.55, 0.42, 0.28)
+	B.mesh(body, B.cyl(0.28, 0.3, 0.05, 16), table + Vector3(0, 0.42, 0), table_col)
+	B.mesh(body, B.cyl(0.035, 0.04, 0.37, 10), table + Vector3(0, 0.215, 0), table_col.darkened(0.15))
+	for ya in [45.0, 135.0]:
+		B.mesh(body, B.boxm(Vector3(0.5, 0.04, 0.06)), table + Vector3(0, 0.05, 0), table_col.darkened(0.2), Vector3(0, ya, 0))
 	# Nimikyltti kuistilla.
 	var plate := B.sign_plate(body, "MÖKKI PAAPELI", Color(0.36, 0.2, 0.1), Color(0.98, 0.95, 0.86), 0.2, 34,
 		Color(0.3, 0.18, 0.1), "Helvetica Neue")
@@ -2621,8 +2633,11 @@ func _build_terva_site() -> void:
 	root.add_child(props)
 	terva_props = props
 	var wood := Color(0.38, 0.27, 0.17)
-	B.mesh(props, B.cyl(1.75, 1.85, 0.05, 28), Vector3(0, 0.0, 0), Color(0.2, 0.15, 0.1))
-	B.mesh(props, B.cyl(1.35, 1.45, 0.02, 24), Vector3(0, 0.05, 0), Color(0.28, 0.22, 0.1))
+	# Pohja maaston mukaan (root nostetaan keskikohdan maanpinnalle, joten korkeus suhteessa siihen).
+	var h0 := h(TERVA_LOCAL.x, TERVA_LOCAL.z)
+	var gy := func(q: Vector2) -> float: return h(TERVA_LOCAL.x + q.x, TERVA_LOCAL.z + q.y) - h0
+	props.add_child(TervahautaGame.ground_disc(1.85, TervahautaGame.POHJA_LIFT, gy, Color(0.2, 0.15, 0.1)))
+	props.add_child(TervahautaGame.ground_disc(1.45, TervahautaGame.POHJA_LIFT + 0.015, gy, Color(0.28, 0.22, 0.1)))
 	for i in 9:  # kantopino: kolme pitkää riviä päällekkäin
 		var st := B.mesh(props, B.cyl(0.09, 0.094, 0.62, 10), Vector3(-2.0 + (i % 3) * 0.24, 0.1 + (i / 3) * 0.18, 0.4), wood)
 		st.rotation_degrees = Vector3(90, 0, 0)
@@ -2653,7 +2668,7 @@ func _build_terva_site() -> void:
 	terva_jaannos = rest
 	var ash := B.mesh(rest, B.sphere(1.0, 16), Vector3(0, 0.0, 0), Color(0.09, 0.08, 0.07))
 	ash.scale = Vector3(1.45, 0.34, 1.45)
-	B.mesh(rest, B.cyl(1.8, 1.9, 0.04, 26), Vector3(0, 0.0, 0), Color(0.07, 0.06, 0.05))
+	rest.add_child(TervahautaGame.ground_disc(1.9, TervahautaGame.POHJA_LIFT + 0.03, gy, Color(0.07, 0.06, 0.05)))  # havujen päällä
 	for k in 6:
 		var a := k * 1.05
 		var cs := B.mesh(rest, B.cyl(0.07, 0.075, 0.8, 8), Vector3(cos(a) * 1.0, 0.12, sin(a) * 1.0), Color(0.06, 0.05, 0.05))
@@ -3267,6 +3282,14 @@ func _nav_circle(c: Vector2, r: float) -> void:
 			var q := NAV_LO + (Vector2(i, j) + Vector2(0.5, 0.5)) * NAV_CELL
 			if q.distance_to(c) < r:
 				_nav[j * _nav_n.x + i] = 1
+
+
+## Kävelyminipelin (tervahauta_game.gd) askel: vapaa, jos esteruudukossa ei ole estettä. Haudan oma esteympyrä
+## ohitetaan (pelin kävelyrengas rajaa sen).
+func walk_free(x: float, z: float) -> bool:
+	if _nav.is_empty() or Vector2(x, z).distance_to(Vector2(TERVA_LOCAL.x, TERVA_LOCAL.z)) < 2.7:
+		return true
+	return _free(_cell(Vector2(x, z)))
 
 
 func _cell(p: Vector2) -> Vector2i:

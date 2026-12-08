@@ -69,7 +69,10 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 - **Metsästys:** metsän riistapolulla on metsästyslava (E), josta ammutaan haulikolla (FPS) aukealle tulevaa riistaa, kaksi
   piippua ja lataus. Oikea nappi pohjassa tarkentaa.
 - **Pihapelit:** tikanheittotaulun viereen on naulattu mökkitikkataulu (kolme kierrosta, Santtu heittää vastaan; ennätykset
-  talteen, päiväkirjassa "Tikkamestari"). Pihapingis Santtua vastaan (mailat kannolla) on Street Fighter -tyylinen sivulta
+  talteen, päiväkirjassa "Tikkamestari"). Molempien tikkakisojen sääntö: kisan aikana juodaan kuusi kaljaa, jotka Santtu
+  tarjoaa (tasaisesti heittojen väliin, ensimmäinen ennen ensimmäistä heittoa; humala nousee 6 x 0,12 kuten kaljasta).
+  Humala imeytyy pelin aikana: käsi ja kroppa huojuvat enemmän, keskittyminen (oikea nappi) auttaa humalassa vähemmän, ja
+  yli 0,3:n humalassa tulee satunnaisia isoja horjahduksia, jotka heilauttavat kuvaa ja tähtäystä (`darts_game.gd`). Pihapingis Santtua vastaan (mailat kannolla) on Street Fighter -tyylinen sivulta
   nähty ottelu. Kainuun rönttösten leivonta tehdään mökin keittiössä (kolme vaihetta).
 - **Santtu puuhastelee:** kannolla kahvikupin kanssa istumisen välillä Santtu kävelee pihan puuhapaikoille ja palaa
   kannolle. Hänen PA-laitteensa tuvassa soittavat musiikkia, ja Korpi-Kalle keittää pontikkaa: hän myy sitä päivän aikana.
@@ -96,7 +99,9 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 Mökin pihan lounaisreunassa (`mokki.gd TERVA_LOCAL`, haudan keskikohta paikallisesti −11 / 22) on tervahaudan paikka: tumma
 multapohja, pilkottujen kantojen pino, turvepino, lapio, maahan kaivettu tervatynnyri, kouru ja kyltti TERVAHAUTA. E (4,4 m
 sisällä) aloittaa FPS-minipelin `tervahauta_game.gd` (kodan minipelien pohja `kota_minigame.gd`, Santtu katsojana). Kerran
-päivässä; lopetus ennen sytytystä ei kuluta päivää.
+päivässä; lopetus ennen sytytystä ei kuluta päivää. Pelin aikana saa kävellä haudan ympäri liikenäppäimillä (2,2–5 m
+keskeltä, `kota_minigame.gd walk_ring`): kanto- ja turvepino, tynnyri, Santtu sekä mökin esteruudukon puut ja rakennukset
+(`mokki.gd walk_free`) estävät kulun. Haudan multapohja seuraa maaston muotoa (`ground_disc`), ettei rinne peitä sitä.
 
 - **1. Kasaa:** kannot pinotaan kolmeen kerrokseen keskeltä ulospäin (4 + 7 + 11 = 22 kantoa, vain kuluvan kerroksen paikat
   näkyvät): tähtää keltaiseen merkkiin ja paina tai pidä vasenta nappia. Latvat kallistuvat keskelle (yksi suuntavektori
@@ -1314,10 +1319,21 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 
 ## Pullonkorkit (#290)
 
-- Jokaisesta juodusta kaljasta jää korkki (`korkit.gd`, `main.gd _korkki`). Merkit ovat parodioita: Kontio, Lapin Kuuma ja
-  Koffi (kalja) sekä Jaffis, Kolaa ja Pantteri-limu (limu). Tasot: tavallinen, kesäkorkki (n. 1/15) ja virhepainos
+- Jokaisesta juodusta kaljasta jää korkki (`korkit.gd`, `main.gd _korkki`). Merkit ovat parodioita: Kontio, Lapin Kuuma,
+  Koffi, Lahen Erikoinen, Sinertävä, Olvo, Uljas, Karjula ja Sandeli (kalja) sekä Jaffis, Kolaa ja Pantteri-limu (limu). Tasot: tavallinen, kesäkorkki (n. 1/15) ja virhepainos
   (n. 1/150). Ensimmäinen korkki aloittaa kansion, ja uusi harvinainen kerrotaan. Päiväkirjan tehtävä "Korkkikansio"
-  (kansiossa X / 18, tuplia). Tallennus `[korkit]`. Testi `scene korkit` (kuva kansiosta).
+  (kansiossa X / 33, tuplia). Tallennus `[korkit]`. Testi `scene korkit` (kuva kansiosta).
+- **Kansikuvat** (`korkki_kuva.gd`, yhteinen kansiolle ja korkkiläpsyn 3D-korkeille): rihlattu helma (21 rihlaa),
+  maalattu kansi, kaariteksti, verotusluokka roomalaisin numeroin ja kulunut maali. Esikuvina oikeat suomalaiset
+  kruunukorkit (käyttäjän kuvat ja kronkorken-oesterreich.at:n Suomi-sivu): Kontio kuin Karhu (kultainen kansi, tumma
+  kaiverrettu karhunpää, "Täyttä kontiota"), Lapin Kuuma kuin Lapin Kulta III (sininen, kultainen kaariteksturengas
+  "LAPIN KUUMA / SINCE 1873", kompassitähti ja III), Koffi kuin Koff (punainen, kruunu, KOFFI sinireunaisin kirjaimin,
+  1819 ja III), Lahen Erikoinen kuin Lahden Erikois (vihreä, punainen tähti, ERIKOINEN banderolliviivojen välissä, III)
+  Sinertävä kuin Sininen A (valkoinen, sininen ritarinkypärä töyhtöineen, nimi käsialalla), Olvo kuin Olvi
+  (kultainen, punainen soikio, "POSITIIVISESTI SAVOLAINEN"), Uljas kuin Urho (tynnyrin laudat ja kultareunainen
+  nimikehys), Karjula kuin Karjala (punainen, musta keskiö, kruunattu kilpi ja ristikkäiset miekat) ja Sandeli kuin
+  Sandels (kerma, "VAHVA JA PEHMEÄ", "OLUT · ÖL"). Kansion sivulla merkki on yhdellä rivillä: nimi ja kolme tasoa
+  vierekkäin, sarakkeiden otsikot ja vihjeet ylhäällä. Korkkia napsauttamalla se aukeaa isona.
 - **Korkkikansio:** päiväkirjan Korkit-välilehti (5): vasemmalla kaljat, oikealla limut, merkin rivillä tavallinen,
   kesäkorkki (aurinkorengas) ja virhepainos (logo ylösalaisin, väärä väri). Puuttuva: katkoviiva ja vihje. Täysi
   merkki palkitaan kerran (moraali, maine +2, tähti).
