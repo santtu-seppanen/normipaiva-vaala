@@ -35,6 +35,9 @@ const CORE_BONES := ["Head", "neck_01", "spine_03", "spine_02", "spine_01", "pel
 const LEAF_FINGERS := ["thumb", "index", "middle", "ring", "pinky"]
 
 static var _libs := {}  # tyyppi -> AnimationLibrary
+## tyyppi -> PackedScene. Pidetään muistissa: muuten glb luetaan levyltä jokaiselle hahmolle (6 ms/hahmo, kun mikään
+## ei pidä kohtausta ladattuna; muistista 0,1 ms). Yhdeksän tyyppiä.
+static var _scenes := {}
 static var _src_lib: AnimationLibrary
 static var _src_rest := {}  # luu -> [parent-nimi, rest-kierto paikallinen, rest-paikka]
 static var _src_order: Array = []
@@ -65,7 +68,11 @@ static func kind_for(look: Dictionary) -> String:
 
 
 static func instantiate(kind: String) -> Node3D:
-	var s: Node3D = load(DIR + kind + ".glb").instantiate()
+	var ps: PackedScene = Lukko.hae(_scenes, kind)
+	if ps == null:
+		ps = load(DIR + kind + ".glb")
+		Lukko.aseta(_scenes, kind, ps)
+	var s: Node3D = ps.instantiate()
 	var sk: Skeleton3D = s.find_children("*", "Skeleton3D")[0]
 	_fix_skeleton(sk)
 	# MPFB-runko on origoon nähden eri syvyydessä kuin Quaterniuksen (lantio 6 cm edessä): siirretään luusto (ja sen verkot)
