@@ -98,7 +98,8 @@ func open_main() -> void:
 	Sfx.music_play(1.0)  # tunnari soi päävalikossa
 	var has_save := FileAccess.file_exists(SAVE_PATH)
 	_title("NORMIPÄIVÄ", "V A A L A S S A")
-	_button("Jatka peliä" if has_save else "Aloita peli", func() -> void: kun_valmis(close))
+	# Ilman tallennusta "Aloita peli" kuten "Uusi peli": alkuvideo latauksen aikana (video vain pelin aloituksesta).
+	_button("Jatka peliä" if has_save else "Aloita peli", func() -> void: kun_valmis(close if has_save else _aloita_alusta))
 	if has_save:
 		_button("Uusi peli", _confirm_new)
 	if _any_slot():
@@ -196,13 +197,17 @@ func _confirm_new() -> void:
 	_mode = "sub_main"
 	_clear()
 	_title("UUSI PELI?", "Jemma, rahat, päivät ja laavun valtaus nollataan.")
-	_button("Kyllä, aloita alusta", func() -> void: kun_valmis(func() -> void:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
-		get_tree().paused = false
-		game.get_script().skip_menu = true
-		game.get_script().new_game_intro = true  # alkuvideo latauksen aikana
-		get_tree().reload_current_scene()))
+	_button("Kyllä, aloita alusta", func() -> void: kun_valmis(_aloita_alusta))
 	_button("Takaisin", open_main)
+
+
+## Uusi peli: tallennus pois ja kenttä uudelleen alkuvideon kanssa (main.gd new_game_intro).
+func _aloita_alusta() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	get_tree().paused = false
+	game.get_script().skip_menu = true
+	game.get_script().new_game_intro = true  # alkuvideo latauksen aikana
+	get_tree().reload_current_scene()
 
 
 # --- Tallennuspaikat ------------------------------------------------------------

@@ -842,8 +842,9 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot="):
 			loading = false
-	# Alkuvideo "Uusi peli" -valinnasta ja ensimmäisellä käynnistyksellä (ei tallennusta).
-	var video := loading and (new_game_intro or (not skip_menu and not FileAccess.file_exists(SAVE_PATH)))
+	# Alkuvideo vain pelin aloituksesta ("Uusi peli" tai ilman tallennusta "Aloita peli", menu.gd _aloita_alusta):
+	# käynnistys avaa aina ensin päävalikon, myös ensimmäisellä kerralla (selaimessa ei ole tallennusta).
+	var video := loading and new_game_intro
 	new_game_intro = false
 	# Valikko heti (tavallinen käynnistys, tallennus on): päävalikko aukeaa ennen maailman rakennusta, ja maailma
 	# rakentuu sen takana (Neittävän kartta taustasäikeessä). Valinnat odottavat latausta (menu.gd lataa, kun_valmis).
@@ -862,8 +863,8 @@ func _ready() -> void:
 			_loading_show()
 		await get_tree().process_frame
 		await get_tree().process_frame
-	# Alkuvideo "Uusi peli" -valinnasta ja ensimmäisellä käynnistyksellä (ei tallennusta); muuten latausruudusta suoraan
-	# päävalikkoon. Päivän uusinta ja tallennuksen lataus (skip_menu) eivät näytä videota.
+	# Alkuvideo vain pelin aloituksesta (new_game_intro). Päivän uusinta ja tallennuksen lataus (skip_menu) eivät näytä
+	# videota.
 	_spawn_player()
 	if loading:  # ruutu raskaiden pääsäikeen vaiheiden väliin (ennakkovalikko pysyy vasteisena)
 		await get_tree().process_frame

@@ -1,7 +1,8 @@
 extends SceneTree
 ## Ennakkovalikko (docs/kehitys.md): päävalikko aukeaa heti ja maailma rakentuu sen takana. Mittaa ajan valikon
 ## näkymiseen ja latauksen valmistumiseen sekä ruutujen välit latauksen aikana (valikon vaste). Ympäristö:
-## KUVA=<polun alku> (kuvat _alku, _odotus, _valmis), JATKA=1 painaa "Jatka peliä" sekunnin kuluttua (odottaa latausta).
+## KUVA=<polun alku> (kuvat _alku, _odotus, _valmis), JATKA=1 painaa "Jatka peliä" (ilman tallennusta "Aloita peli":
+## kohtaus ladataan uudelleen alkuvideon kanssa) sekunnin kuluttua (odottaa latausta).
 ## LOPETA=1 ja UUSI=1: ne valinnat kesken latauksen (UUSI poistaa testikodin tallennuksen).
 ## HOME=$TMPDIR/normipaiva_ajot/home KUVA=/tmp/e godot --path . --script tools/testit/ennakkovalikko.gd
 var main: Node
