@@ -862,6 +862,8 @@ func _ready() -> void:
 		set_process(false)
 		if ennakko:
 			CamCtl.loading = true  # latauksen aikana hiiri ei lukitu
+			Sfx.music_play(0.05)  # tunnari soimaan ensin (biisin lataus), valikko heti perään
+			await get_tree().process_frame
 			menu = Menu.new()
 			menu.game = self
 			menu.lataa = true
