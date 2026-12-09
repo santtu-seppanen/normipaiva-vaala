@@ -52,7 +52,9 @@ kuvat kunnossa, 2026-12-01).
 
 `tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento (läpimenotarkistus `Asento.solids` ja kuvat sivusta, edestä ja ylhäältä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
 
-`tools/testit/aja.sh scene paapeli_viat`: Paapelin pihan viat ja tikkakisan kaljat: kuistin pöytä (`_1_poyta`), mökin sokkeli
+`tools/testit/aja.sh scene paapeli_viat`: Paapelin pihan viat ja tikkakisan kaljat: kuistin pöytä (`_1_poyta`), kuistin
+ikkuna loven nurkan vieressä (`_1b_ikkuna`), ikkunoista näkyvä sisätila (`_8a`–`_8d`: kuisti, lähikuva, makuuhuoneen
+ikkuna takaa, lasiovi; tulostaa portaalien tilan), mökin sokkeli
 maahan asti lännestä, idästä ja takaa (`_2`–`_4`), mökkitikka- ja tikkataulu 2,5–13 m päästä (`_5_taulu<0|1>_<k>`,
 välkyntä näkyisi renkaissa), kalja kuvassa (`_6_kalja`) ja horjahdus (`_7_horjahdus`). Heittää mökkitikan loppuun ja
 tulostaa kaljat ja humalan (`TESTI VIKA`, jos kaljoja ei ole kuusi). Huom: humala tallentuu testien yhteiseen tallennukseen,

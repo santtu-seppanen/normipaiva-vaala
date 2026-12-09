@@ -1,6 +1,7 @@
 extends Node
 ## Mökin ikkunoista näkyy oikea sisätila (mokki_interior.gd, oma tasku MOKKI_INT_POS:ssa) portaaleina: jokaisella
-## ikkunaseinällä (etu = kuistin seinä, taka = makuuhuoneen ikkuna, lovi = lasiovi) on oma SubViewport ja kamera,
+## ikkunaseinällä (etu = keittiön ikkunat ja pesu = pesuhuoneen ovi ja ikkunat kuistin seinällä, taka = makuuhuoneen
+## ikkuna, lovi = lasiovi) on oma SubViewport ja kamera,
 ## joka on sisätilassa samassa kohdassa suhteessa seinän viitepisteeseen kuin pelin kamera rungon viitepisteeseen
 ## (mokki.gd ja mokki_interior.gd PORTAL_REFS). Lasi näyttää kuvan ruutukoordinaateilla (SCREEN_UV), joten
 ## perspektiivi ja parallaksi ovat oikeat. Seinä, jonka ikkunasta katsotaan, on omalla näkyvyyskerroksellaan, jonka
@@ -19,7 +20,7 @@ uniform sampler2D portal : source_color, filter_linear, repeat_disable;
 uniform float live = 0.0;
 uniform vec3 dark : source_color = vec3(0.1, 0.14, 0.2);
 void fragment() {
-	vec3 inside = texture(portal, SCREEN_UV).rgb * 0.82;
+	vec3 inside = texture(portal, SCREEN_UV).rgb * 0.55;  // sisällä hämärämpää kuin ulkona
 	float fres = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
 	vec3 col = mix(dark, inside, live);
 	ALBEDO = mix(col, vec3(0.78, 0.84, 0.9), 0.06 + 0.45 * fres);  // lasin heijastus, viistosti vahvempi

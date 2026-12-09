@@ -153,11 +153,13 @@ func _ready() -> void:
 	walker.position = SPOTS.ovi[0]
 	walker.bounds = [Rect2(-HALF.x, BACK, HALF.x * 2.0, HALF.y - BACK)]  # ovien aukoista ei ulos
 	add_child(walker)
+	walker.visible = false  # pelaajan sisähahmo näkyy vain sisällä (ikkunoista ei saa näkyä toista pelaajaa)
 
 
 func enter(door := "ovi") -> void:
 	active = true
 	portal_extras.visible = false  # ylhäältä kuvattuna katto ja täyskorkeat väliseinät peittäisivät
+	walker.visible = true
 	_enter_frame = Engine.get_process_frames()  # sisään vienyt E ei saa samalla ruudulla viedä ulos
 	if door == "ovi2":
 		walker.position = SPOTS.ovi2[0] + Vector3(0, 0, 0.9)  # pesuhuoneeseen
@@ -172,6 +174,7 @@ func enter(door := "ovi") -> void:
 func leave() -> void:
 	active = false
 	portal_extras.visible = true
+	walker.visible = false
 	walker.controls_enabled = false
 	_santtu_hide()
 
@@ -180,10 +183,12 @@ func leave() -> void:
 
 ## Ulkoseinät, joiden ikkunoista sisään katsotaan: oma näkyvyyskerros kullekin, ettei seinä peitä näkymää sen
 ## omasta ikkunasta (ikkunan kamera jättää kerroksen pois; pelin muut kamerat näkevät seinän normaalisti).
-const PORTAL_LAYERS := {"etu": 1 << 14, "taka": 1 << 15, "lovi": 1 << 16}
+const PORTAL_LAYERS := {"etu": 1 << 14, "pesu": 1 << 14, "taka": 1 << 15, "lovi": 1 << 16}
 ## Viitepisteet: ulkoseinän kohta tässä kehyksessä (lattia y 0), joka vastaa mökin rungon ikkunaseinän kohtaa
-## (mokki_ikkunat.gd FACADES). etu = pesuhuoneen ovi kuistin seinällä, taka = makuuhuoneen ikkuna, lovi = lasiovi.
-const PORTAL_REFS := {"etu": Vector3(2.0, 0, BACK), "taka": Vector3(4.0, 0, HALF.y), "lovi": Vector3(-6.3, 0, -1.8)}
+## (mokki.gd PORTAL_REFS). etu = keittiön ikkunat kuistin seinällä, pesu = pesuhuoneen ovi ja ikkunat, taka =
+## makuuhuoneen ikkuna, lovi = lasiovi.
+const PORTAL_REFS := {"etu": Vector3(-3.3, 0, BACK), "pesu": Vector3(2.0, 0, BACK), "taka": Vector3(4.0, 0, HALF.y),
+	"lovi": Vector3(-6.3, 0, -1.8)}
 ## Ulkoa katsottaessa näkyvä katto ja täyskorkeat seinät (sisällä piilossa, ks. enter/leave).
 var portal_extras: Node3D
 
