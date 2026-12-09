@@ -80,8 +80,13 @@ func _wanted(p: Dictionary, cam: Camera3D) -> bool:
 			continue
 		if (eye - c).dot(mokki.cottage_body.global_transform.basis * (p.normal as Vector3)) < 0.0:
 			continue  # seinän takana
+		# Osittain ruudulla oleva lasi: keskipiste tai jokin kulma näkymässä.
+		var bb := m.get_aabb()
 		if cam.is_position_in_frustum(c):
 			return true
+		for k in 8:
+			if cam.is_position_in_frustum(m.global_transform * bb.get_endpoint(k)):
+				return true
 	return false
 
 
