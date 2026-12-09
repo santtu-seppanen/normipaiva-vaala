@@ -78,7 +78,7 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 
 | Luku | Id | Näytös | Tila |
 |---|---|---|---|
-| 1. Arki | `luku2` | I | pelissä (Santun hommat, savusauna) |
+| 1. Arki | `luku2` | I | tehty (#161): esittely, ensikerrat, kolme hommapäivää, savusauna, löylyjuttu, kuistin ilta |
 | 2. Kaisua | `luku7` | I | pelissä (Kaisuan työt), ei enää rinnakkainen |
 | 3. Tynnyrisauna | `luku_tynnyri` | I | "Tästä lisää myöhemmin." (#164–#166) |
 | 4. Vaala | `luku3` | II | pelissä |
@@ -120,6 +120,22 @@ savustin, metsästys, kauppa-auto, pihapelit Santtua vastaan ja kiusaukset (koti
 3. Savusaunan korjaus ja ensimmäiset löylyt (nykyinen). Löylyissä Santtu kysyy, mitä oikein tapahtui. Sankari kertoo pelistä.
    Santtu nauraa ensin, sitten: "Ei se peli sitä tehny. Kyllä sää sen tiiät."
 4. Ilta kuistilla: eräjorma-tyyppinen ensimmäinen oma ruoka (kala laiturilta tai kauppa-auton makkara).
+
+**Pelissä (#161, `scripts/arki.gd`, `quests.gd` luku2):** sääntökuplan jälkeen Santtu kävelee patjalle (kuistin
+itäpää), savusaunalle ja huussille ja sanoo kuplan kullakin (5 s ja odotus pelaajaa enintään 10 s, jumissa 25 s siirto
+perille; pelaajan ei tarvitse seurata). Lippu `ilta_esitelty` kolmannen kohteen jälkeen. Vasta sen jälkeen päiväkirjaan
+tulevat ensikerrat (kahvi Santun pannusta `arki_kahvi`, halko pinosta `arki_halko`, kalja vieraan kannolla Santun
+oikealla `arki_kalja`) ja kuistin ilta. Hommavaihe on `quests.hommat_ehto`: eri päivien viimeisin arvio, vähintään 3
+päivää ja 2 ≥ 3★ (häätö 1★ on päivä); päiväkirjassa "päivät x/3, hyviä (≥ 3★) y/2". Ensimmäisten korjatun
+savusaunan löylyjen keskustelu (lippu `loylyt_juttu`) ei toistu. Kuistin ilta (lippu `ilta_kuisti`, vapaaehtoinen):
+ensimmäinen oma ruoka (itse savustettu kala `arki.oma_kala`, tai savustimen makkara) syötynä klo 18–04 mökin lähellä,
+kun Santtu on kotona; muulloin syöty ei kuluta lippua.
+- **`ei_esta`-vaihe** (`quests.gd`): ei estä seuraavia vaiheita (ensikerrat, hommat, kuisti). `active_step` ohittaa sen;
+  kun estävät on tehty, luku jatkuu pakollisesta `ei_esta`-vaiheesta (ei hypätä seuraavaan lukuun). `open_steps` antaa
+  ne ennen aktiivista (hommavihje ennen saunavihjettä). Lippuvihjeinen vaihe ei näy päiväkirjassa ennen lippua.
+- **Vanha tallennus** (siirto kerran `quests.sync`:ssä, kun lippu `arki_161` puuttuu; uusi peli asettaa sen): Santun
+  tavannut saa `arki_vanha` ja `ilta_esitelty` (uudet rivit piiloon, ensikerrat eivät lukitse), tehty vanha luku
+  `hommat_ok` (ei avaudu uudelleen) ja käydyt löylyt `loylyt_juttu` (keskustelua ei pelata jälkikäteen).
 
 **Harmaa siemen:** Korpi-Kalle pyytää kantamaan pontikkapannun tavarat kuusikkoon 5 eurolla. Ensimmäinen harmaa euro.
 Santtu huomaa savusta: "Kallen hommiin ei kannata sotkeutua." (luottamus −2, ei muuta).
