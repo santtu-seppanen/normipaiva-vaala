@@ -37,7 +37,7 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 ## Paapelin mökki
 
 - **Mökki** on mallinnettu oikean paikan mukaan (Kaisuantie 62, Neittävä): tumma pystylautarakennus metsän keskellä,
-  kuisti järven puolella, savusauna, puulämmitteinen palju, kesäkeittiö (avoin katos offset-savustimineen), tikanheittotaulu,
+  kuisti järven puolella (seinän mittainen selkänojaton lautapenkki), savusauna, puulämmitteinen palju, kesäkeittiö (avoin katos offset-savustimineen), tikanheittotaulu,
   laituri soutuveneineen sekä isäntä Santtu kahvikuppeineen. Maisema, tiet, vedet ja rakennukset ovat OpenStreetMapista ja
   korkeudet Maanmittauslaitoksen 2 m korkeusmallista; puut perustuvat laserkeilaukseen. Data: `tools/kartta/mokki.ps1`,
   `mokki.py`. Neittävä ja Vaala ovat **kaksi erillistä karttaa** (kumpikin `vaala.gd`, sama kehys): Neittävän kartassa ovat mökin
