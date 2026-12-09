@@ -1,0 +1,51 @@
+extends RefCounted
+## Santun luottamus (#158, docs/tarinarunko.md): määrät, sävyrajat, tervehdykset ja päiväkirjan sana. Mittari itse on
+## tarina_tila.gd:n "luottamus" (0–100, alku 0); sitä muuttaa vain main._luottamus_muuta, jota pelin tapahtumat kutsuvat
+## main._luottamus(syy) -kautta. Kerta: "" = aina, "paiva" = kerran päivässä (main._once_today), "peli" = kerran pelissä
+## (tarina-lippu "luottamus_" + syy + ali). Pelaajalle ei näytetä lukua, vain sävy (epäluuloinen, lämpenevä, luottaa).
+
+const SYYT := {
+	"tahti_1": {"d": -4.0, "kerta": ""},  # Santun päiväarvostelu (_santtu_arvio)
+	"tahti_2": {"d": -2.0, "kerta": ""},
+	"tahti_3": {"d": 3.0, "kerta": ""},
+	"tahti_4": {"d": 5.0, "kerta": ""},
+	"tahti_5": {"d": 8.0, "kerta": ""},
+	"haato": {"d": -4.0, "kerta": ""},  # hermot meni (lisäksi tahti_1)
+	"saunakorjaus": {"d": 5.0, "kerta": "peli"},
+	"kaisua": {"d": 3.0, "kerta": "peli"},  # ali = ketjun legendan id: kerran per ketju
+	"tervahauta": {"d": 2.0, "kerta": "paiva"},
+	"tervahauta_mestari": {"d": 1.0, "kerta": "paiva"},
+	"korpikalle": {"d": -2.0, "kerta": "paiva"},  # pontikan osto Kallelta (kantohommaa ei vielä ole)
+	"yliannos": {"d": -8.0, "kerta": "paiva"},
+	"pidatys": {"d": -10.0, "kerta": "paiva"},
+	"rehellinen_raha": {"d": 2.0, "kerta": "paiva"},  # ei vielä kutsujaa
+	"juoru": {"d": -5.0, "kerta": "paiva"},  # ei vielä kutsujaa
+}
+
+const RAJA_LAMPENEE := 25.0
+const RAJA_KERTOO := 50.0  # ylitys alhaalta ylös: Santun LINE_50 kerran pelissä (lippu luottamus_50)
+
+const HELLO := {
+	"epaluuloinen": ["Jaa, sinä. Mitä nyt?", "No? Kerkesitkö jo jotaki tehä?", "Kato että tavarat pysyy paikoillaan.",
+		"Noh. Kahvit on keittiössä, jos ne ansaittiin."],
+	"lampeneva": ["No terve, mitäs?", "Noh? Kahvit on keittiössä.", "Kas, siinähän sää. Hyvä.", "Eilinen meni ihan kohtuu. Jatketaan."],
+	"luottaa": ["No terve! Istu hetkeksi, kerro mitä kuuluu.", "Kahvit on keittiössä, ota pullaakin.",
+		"Siinähän se mun paras apumies.", "Hyvä ku tulit. Sulle tätä uskaltaa jo näyttää."],
+}
+const RIVI := {"epaluuloinen": "Santtu: epäluuloinen", "lampeneva": "Santtu: lämpenevä", "luottaa": "Santtu: luottaa sinuun"}
+const LINE_50 := "Tiiäkkö mitä. Sää oot ollu ihan luotettava. Mopo on lähempänä ku luulet."
+
+
+static func savy(v: float) -> String:
+	if v < RAJA_LAMPENEE:
+		return "epaluuloinen"
+	return "lampeneva" if v < RAJA_KERTOO else "luottaa"
+
+
+## Päiväkirjan tarinarivin viimeinen osa (ei lukua).
+static func rivi(v: float) -> String:
+	return RIVI[savy(v)]
+
+
+static func hello(v: float) -> String:
+	return HELLO[savy(v)].pick_random()

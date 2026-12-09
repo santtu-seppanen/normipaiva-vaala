@@ -265,6 +265,7 @@ const RantapalloGame := preload("res://scripts/rantapallo_game.gd")
 const RotkoGame := preload("res://scripts/rotko_game.gd")
 const Endings := preload("res://scripts/endings.gd")
 const Quests := preload("res://scripts/quests.gd")
+const Luottamus := preload("res://scripts/luottamus.gd")
 const Journal := preload("res://scripts/journal.gd")
 const Matkaopas := preload("res://scripts/matkaopas.gd")
 const KORJAUS_VAIHEET := {"kiuas": "kiuaskivet", "lauteet": "lauteiden laudat", "terva": "seinien tervaus", "luukku": "savuluukku ja ovi"}
@@ -698,7 +699,6 @@ const TALK_HELLO := {
 	"arto": ["No terve naapuri!", "Kas, päivää!", "Mitäs sinne?"],
 	"pekka": ["No perkele, naapuri!", "Terve terve, saatana.", "Kas, sieltähän se tulee."],
 	"sinikka": ["Hei kulta... tuu vähän lähemmäs.", "No hei komistus.", "Kas, mun lempinaapuri."],
-	"santtu": ["No terve, mitäs?", "Jaa, sinä. Mitä nyt?", "Noh? Kahvit on keittiössä."],
 	"kalle": ["Kuka sut tänne lähetti?", "Hiljaa ja nopeesti. Mitä?", "Ei tänne kukaan eksy vahingossa."],
 	"taksi": ["No mihinkäs lähetään?", "Kyytiä vailla?"],
 	"kauppias": ["Päivää! Löytykö kaikki?", "Seuraava, olkaa hyvä."],
@@ -7988,6 +7988,49 @@ func _santtu_offers_lava() -> bool:
 	return hommat.active and hommat.all_done() and _santtu_lava_day != day and not _santtu_riding
 
 
+## Santun tervehdys luottamuksen sävyn mukaan; rajan 50 ylityksen jälkeen kerran LINE_50 (#158).
+func _santtu_trust_hello() -> String:
+	var t = quests.tarina
+	if t.lippu("luottamus_50_kertomatta"):
+		t.aseta_lippu("luottamus_50_kertomatta", false)
+		return Luottamus.LINE_50
+	return Luottamus.hello(t.arvo("luottamus"))
+
+
+## Santun luottamus (scripts/luottamus.gd): syyn määrä ja kertaraja. Palauttaa toteutuneen muutoksen (0 = kertaraja esti).
+func _luottamus(syy: String, ali := "") -> float:
+	var sy: Dictionary = Luottamus.SYYT[syy]
+	match sy.kerta:
+		"paiva":
+			if not _once_today("luottamus_" + syy + ali):
+				return 0.0
+		"peli":
+			var lp := "luottamus_" + syy + ali
+			if quests.tarina.lippu(lp):
+				return 0.0
+			quests.tarina.aseta_lippu(lp)
+	return _luottamus_muuta(sy.d)
+
+
+## Ainoa kohta, joka muuttaa luottamusta. Ensimmäinen ylitys rajan 50 yli: Santtu sanoo LINE_50:n seuraavalla kohtaamisella.
+func _luottamus_muuta(d: float) -> float:
+	var t = quests.tarina
+	var ennen: float = t.arvo("luottamus")
+	t.muuta("luottamus", d)
+	var jalkeen: float = t.arvo("luottamus")
+	if ennen < Luottamus.RAJA_KERTOO and jalkeen >= Luottamus.RAJA_KERTOO and not t.lippu("luottamus_50"):
+		t.aseta_lippu("luottamus_50")
+		t.aseta_lippu("luottamus_50_kertomatta")
+	return jalkeen - ennen
+
+
+## Santun päiväarvostelu ja sen luottamus yhdestä kohdasta (yöuni ja häätö).
+func _santtu_arvio(st: int) -> String:
+	var rv: String = hommat.add_review(day, st)
+	_luottamus("tahti_%d" % st)
+	return rv
+
+
 func _talk_hello(who: String) -> String:
 	if who.begins_with("isanta_"):
 		var fk := _farm_by_talker(who)
@@ -8000,6 +8043,8 @@ func _talk_hello(who: String) -> String:
 		return SANTTU_FIRST_DAY
 	if who == "santtu" and _santtu_offers_lava():
 		return SANTTU_LAVA_HELLO
+	if who == "santtu":
+		return _santtu_trust_hello()
 	return TALK_HELLO[who].pick_random() if TALK_HELLO.has(who) else ""
 
 
@@ -8699,6 +8744,7 @@ func _talk_kalle(id: String) -> void:
 			_kalle_sold += 1
 			Sfx.play("glass", -6.0, 0.9)
 			tilat.first("korpikalle", 0.4)
+			_luottamus("korpikalle")
 			if randf() < RAID_BUY:
 				_talk_box.close()
 				_nimismies_raid()
@@ -8822,7 +8868,9 @@ func _farm_logic(k: Node3D) -> bool:
 		k.set_meta("kytketty", true)
 		k.message.connect(func(t: String, secs: float) -> void: _show_message(t, secs))
 		k.paid.connect(_kaisua_paid)
-		k.legend.connect(func(id: String) -> void: _ending(id))
+		k.legend.connect(func(id: String) -> void:
+			_ending(id)
+			_luottamus("kaisua", id))
 		# Luku 2 Kaisua (quests.gd id luku7): yleinen ensikerta avaa luvun, tilakohtainen (maatila_kaisua_*) kuittaa
 		# vaiheen, kun työ on tehty molemmilla tiloilla.
 		k.progress.connect(func(id: String) -> void:
@@ -9582,6 +9630,8 @@ func _hommat_complete(id: String) -> void:
 func _hommat_finished(id: String, by_santtu: bool) -> void:
 	_hommat_visual_done(id)
 	var nimi: String = Hommat.TASKS[id].nimi
+	if id == "saunakorjaus" and not by_santtu:
+		_luottamus("saunakorjaus")
 	if not by_santtu:
 		tilat.add("moraali", 0.1)
 		tilat.add("stressi", 0.1)
@@ -9654,7 +9704,8 @@ func _hommat_snitch() -> void:
 func _hommat_evict() -> void:
 	if not hommat.active:
 		return
-	var rv: String = hommat.add_review(day, 1)
+	var rv: String = _santtu_arvio(1)
+	_luottamus("haato")
 	hommat.banned_day = day
 	if state == "in_mokki":
 		mokki_int.leave()
@@ -9705,6 +9756,11 @@ func _santtu_chatter(dt: float) -> void:
 		if d > 12.0 and _hint.text == "":
 			_queue_message("Santtu huutaa kuistilta: \"%s\"" % line, 3.0)
 	elif d < SAUNA_TALK_RADIUS:
+		if quests.tarina.lippu("luottamus_50_kertomatta"):
+			quests.tarina.aseta_lippu("luottamus_50_kertomatta", false)
+			mokki.say(Luottamus.LINE_50, 4.5)
+			_queue_message("Santtu: \"%s\"" % Luottamus.LINE_50, 3.5)
+			return
 		mokki.say(Mokki.SANTTU_AMBIENT.pick_random())
 
 
@@ -9931,9 +9987,11 @@ func _tervahauta_done(g: Node3D) -> String:
 		"ok":
 			tilat.first("tervahauta_valmis", 0.4)
 			tilat.add("stressi", 0.05)
+			_luottamus("tervahauta")
 			msg = "Hauta paloi loppuun: tervaa %d litraa. Santtu osti sen, +%s €." % [g.litres, _eur(pay)]
 			if g.litres >= 34:
 				tilat.first("tervahauta_mestari", 0.3)
+				_luottamus("tervahauta_mestari")
 				maine = clampf(maine + 3.0, 0.0, 100.0)
 				msg += " Santtu: \"Parempaa kuin isoisän.\""
 		"paloi":
@@ -11217,7 +11275,7 @@ func _on_mokki_slept() -> void:
 		mokki_int.say("Hommat jäi kesken... No, nuku nyt. Huomenna parempi.", false)
 	if hommat.active:
 		var st: int = hommat.stars_now()
-		hommat.add_review(day, st)
+		_santtu_arvio(st)
 		hommat.carry = hommat.hermo * 0.5 if st < 5 else 0.0
 	hommat.nights += 1
 	mokki_int.leave()
@@ -13604,6 +13662,8 @@ func _rikos_riskit() -> Array:
 func _rikos_loppu(cause: String, reason: String) -> void:
 	if state == "cutscene" or trailer_safe:
 		return
+	if cause in ["pidatys", "yliannos"]:
+		_luottamus(cause)
 	if cause == "pidatys":
 		laake.clear()
 		perv_until = -1.0
@@ -15540,6 +15600,19 @@ func _maybe_screenshot() -> void:
 			await ttt.run()
 			if not saved_tt.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_tt)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"luottamus":
+			# Santun luottamus (tools/testit/luottamus.gd, #158): määrät, kertarajat, sävyt, raja 50 ja tallennus.
+			var saved_lt := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			var ltt: Node = load("res://tools/testit/luottamus.gd").new()
+			ltt.main = self
+			add_child(ltt)
+			await ltt.run()
+			if not saved_lt.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_lt)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
