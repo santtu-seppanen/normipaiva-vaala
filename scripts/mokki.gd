@@ -2105,13 +2105,13 @@ func _build_cottage() -> void:
 	ramp.transform = Transform3D(Basis(Vector3.BACK, atan2(ramp_rise, run)),
 		Vector3(-l / 2.0 - run / 2.0, found_h - ramp_rise / 2.0 - 0.05, deck_z + 0.5))
 	body.add_child(ramp)
-	# Kuistin sohva, tuolit ja pöytä (kuten kuvissa).
-	body.add_child(B.box_shape(Vector3(1.7, 0.6, 0.9), Vector3(-1.5, found_h + 0.3, deck_z + 0.5)))
-	body.add_child(B.box_shape(Vector3(0.6, 0.45, 0.6), Vector3(3.6, found_h + 0.22, deck_z + 0.6)))
-	B.mesh(body, B.boxm(Vector3(1.7, 0.55, 0.75)), Vector3(-1.5, found_h + 0.3, deck_z + 0.55), Color(0.32, 0.26, 0.22))
-	B.mesh(body, B.boxm(Vector3(1.7, 0.5, 0.16)), Vector3(-1.5, found_h + 0.62, deck_z + 0.2), Color(0.36, 0.3, 0.26))
-	# Pyöreä pöytä: levy (yläpinta 0,445 m kannesta), keskijalka ja ristijalusta kannella (pelkkä levy leijui).
-	var table := Vector3(3.6, found_h, deck_z + 0.6)
+	# Pitkä selkänojaton lautapenkki seinää vasten koko julkisivun mitalta (loven nurkasta päätyyn), katkeaa vain
+	# pesuhuoneen oven kohdalta. Istuin 0,45 m kannesta, syvyys 0,4 m; kolme lautaa, alla jalkapukit ja pitkä
+	# sidelauta. Rungon -Z on ulospäin (kuistille), seinän pinta z = -d/2.
+	_build_porch_bench(body, found_h, -d / 2.0, [[notch_x + 0.05, wash_x - 0.55], [wash_x + 0.55, l / 2.0 - 0.05]])
+	body.add_child(B.box_shape(Vector3(0.6, 0.45, 0.6), Vector3(3.6, found_h + 0.22, deck_z + 0.4)))
+	# Pyöreä pöytä penkin edessä: levy (yläpinta 0,445 m kannesta), keskijalka ja ristijalusta kannella.
+	var table := Vector3(3.6, found_h, deck_z + 0.4)
 	var table_col := Color(0.55, 0.42, 0.28)
 	B.mesh(body, B.cyl(0.28, 0.3, 0.05, 16), table + Vector3(0, 0.42, 0), table_col)
 	B.mesh(body, B.cyl(0.035, 0.04, 0.37, 10), table + Vector3(0, 0.215, 0), table_col.darkened(0.15))
@@ -2122,6 +2122,37 @@ func _build_cottage() -> void:
 		Color(0.3, 0.18, 0.1), "Helvetica Neue")
 	plate.position = Vector3(0, found_h + wall_h - 0.15, -d / 2.0 - 0.06)
 	plate.rotation.y = PI
+
+
+## Kuistin penkki: pätkät [x0, x1] rungon X:llä, seinä tasossa z = wall_z ja penkki sen -Z-puolella.
+func _build_porch_bench(body: Node3D, floor_y: float, wall_z: float, parts: Array) -> void:
+	var seat_h := 0.45
+	var depth := 0.4
+	var cz := wall_z - 0.03 - depth / 2.0
+	var wood := Color(0.6, 0.45, 0.29)
+	var leg_col := wood.darkened(0.25)
+	for p in parts:
+		var x0: float = p[0]
+		var x1: float = p[1]
+		var seg_l := x1 - x0
+		var cx := (x0 + x1) / 2.0
+		# Istuinlaudat pienin raoin, joka toinen hieman eri sävyä.
+		for k in 3:
+			var bz := cz - depth / 2.0 + 0.065 + k * 0.135
+			B.mesh(body, B.boxm(Vector3(seg_l, 0.04, 0.12)), Vector3(cx, floor_y + seat_h - 0.02, bz),
+				wood.lightened(0.05 * ((k * 5) % 3) - 0.03))
+		# Etureunan otsalauta laudan alla.
+		B.mesh(body, B.boxm(Vector3(seg_l, 0.08, 0.025)), Vector3(cx, floor_y + seat_h - 0.08, cz - depth / 2.0 + 0.015), wood.darkened(0.1))
+		# Jalkapukit noin 1,2 m välein: kaksi jalkaa ja poikkipuu istuimen alla.
+		var n := maxi(2, ceili(seg_l / 1.2) + 1)
+		for i in n:
+			var lx := x0 + 0.08 + i * (seg_l - 0.16) / (n - 1)
+			for zz in [cz - depth / 2.0 + 0.06, cz + depth / 2.0 - 0.06]:
+				B.mesh(body, B.boxm(Vector3(0.07, seat_h - 0.12, 0.07)), Vector3(lx, floor_y + (seat_h - 0.12) / 2.0 + 0.03, zz), leg_col)
+			B.mesh(body, B.boxm(Vector3(0.07, 0.07, depth - 0.04)), Vector3(lx, floor_y + seat_h - 0.08, cz), leg_col)
+		# Pitkä sidelauta jalkojen välissä lähellä kantta.
+		B.mesh(body, B.boxm(Vector3(seg_l - 0.16, 0.06, 0.025)), Vector3(cx, floor_y + 0.12, cz), leg_col)
+		body.add_child(B.box_shape(Vector3(seg_l, seat_h, depth), Vector3(cx, floor_y + seat_h / 2.0 + 0.03, cz)))
 
 
 # --- Kesäkeittiö: avoin katos offset-savustimineen -------------------------------------
