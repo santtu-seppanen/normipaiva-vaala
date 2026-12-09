@@ -2,7 +2,8 @@ extends Node
 ## Tarinan tila (scripts/tarina_tila.gd, quests.gd, #157). Ajo: aja.sh scene tarina_tila
 ## Tarkistaa: uusi peli (näytös 1, ei lippuja, luottamus 0, vain Arki, tarinarivillä ei myöhempiä nimiä), mittarien rajaus
 ## ja näytöksen nousu vain ylöspäin, tallennuksen kierros (main._save_game -> uusi Quests.load_from, arvot täsmälleen samat)
-## sekä vanhat tallennukset ilman [tarina_tila]-osiota: lukujen järjestys, ohitetut luvut ja johdettu näytös.
+## sekä vanhat tallennukset ilman [tarina_tila]-osiota: lukujen järjestys, ohitetut luvut ja johdettu näytös. Näytöksessä 1
+## Vaala on lukossa (#160): lukkorivi, ei Vaala-vihjettä.
 
 const Quests := preload("res://scripts/quests.gd")
 
@@ -110,8 +111,18 @@ func run() -> void:
 	chs = r[1].chapters
 	_ok(_titles(r[1]) == ["1. Arki", "2. Kaisua", "3. Tynnyrisauna", "4. Vaala"] and chs[1].done and not chs[2].done
 		and chs[2].rows == [["Tästä lisää myöhemmin.", false, 0]], "vanha luku2+luku7: luvut %s" % [_titles(r[1])])
+	# Näytös 1: mopo lukossa (#160), Vaala näkyy vain lukkorivinä eikä Santtu vihjaa mopolla Vaalaan.
+	_ok(chs.size() == 4 and chs[3].rows == [[Quests.MOPO_LUKKO_RIVI, false, 0]] and not r[1].more,
+		"vanha luku2+luku7 näytös 1: Vaalan rivit %s" % [chs[3].rows if chs.size() > 3 else "-"])
 	a = r[0].active_step(arki + kaisua, func(n: String) -> bool: return n in sauna)
-	_ok(not a.is_empty() and a[1].id == "siitari", "vanha luku2+luku7: avoin vaihe %s (Santun Vaala-vihje)" % [a[1].id if not a.is_empty() else "-"])
+	_ok(a.is_empty(), "vanha luku2+luku7 näytös 1: avoin vaihe %s (ei Vaala-vihjettä)" % [a[1].id if not a.is_empty() else "-"])
+	# Näytös 2 (avaimet saatu): Vaalan ensimmäinen vaihe auki ja Santun Vaala-vihje.
+	r[0].tarina.nosta_naytos(2)
+	a = r[0].active_step(arki + kaisua, func(n: String) -> bool: return n in sauna)
+	_ok(not a.is_empty() and a[1].id == "siitari", "vanha luku2+luku7 näytös 2: avoin vaihe %s (Santun Vaala-vihje)" % [a[1].id if not a.is_empty() else "-"])
+	var d2 := _build(r[0], arki + kaisua, sauna)
+	_ok(_titles(d2) == ["1. Arki", "2. Kaisua", "3. Tynnyrisauna  (ohitettu)", "4. Vaala"],
+		"vanha luku2+luku7 näytös 2: luvut %s" % [_titles(d2)])
 	var vaala := ["siitari", "lava", "mopokisa_voitto"]
 	r = _vanha(arki + vaala, sauna)
 	chs = r[1].chapters

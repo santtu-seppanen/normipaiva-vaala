@@ -3812,6 +3812,8 @@ func _hhmm(m: float) -> String:
 
 ## Laiturilla E (Vaalassa kohde "kajaani", Kajaanissa "vaala"): lippuvalikko.
 func _juna_laituri(kohde: String) -> void:
+	if _naytos1_esto(NAYTOS1_EI_MOPOA):
+		return
 	if _juna_lippu == kohde:
 		_show_message("Lippu on jo taskussa. Juna tulee laiturille, odota.", 2.5)
 		return
@@ -7370,6 +7372,7 @@ func _cheat_vaala() -> void:
 		return
 	if state != "ulkona":
 		return  # sisätiloissa (myös Vaalan Siitari, kaupat ja lava)
+	quests.tarina.nosta_naytos(2)  # kehittäjäreitti: mopo ja Vaala auki (#160)
 	_gasthaus_morning("Heräsit Vaalan Gasthausista. Miten tänne tultiin? Lakanat oli puhtaat ja aamukahvi kuului hintaan.\n",
 		"VAALA! Huomenta Gasthausista, mopo odottaa pihassa. Paapeliin on n. 11 km.")
 
@@ -7408,6 +7411,8 @@ var _retki_vaala := false  # lähtö Vaalan taksitolpalta (mopomatkan maailma): 
 
 
 func _taxi_retki(id: String) -> void:
+	if _naytos1_esto(NAYTOS1_EI_MOPOA):
+		return
 	var r: Dictionary = Retket.LISTA[id]
 	var offer := Retket.tarjous(id, _in_vaala)
 	if money < offer.hinta:
@@ -7985,12 +7990,20 @@ func _santtu_hommat_later(who: String) -> bool:
 
 
 func _santtu_offers_lava() -> bool:
-	return hommat.active and hommat.all_done() and _santtu_lava_day != day and not _santtu_riding
+	return hommat.active and hommat.all_done() and _santtu_lava_day != day and not _santtu_riding and _mopo_auki()
 
 
 ## Santun tervehdys luottamuksen sävyn mukaan; rajan 50 ylityksen jälkeen kerran LINE_50 (#158).
 func _santtu_trust_hello() -> String:
 	var t = quests.tarina
+	if not _mopo_auki():  # mopon avaimet (#160): ehdon laskee quests.mopo_avaimet_ehto
+		match quests.mopo_avaimet_ehto(tilat.firsts, quest_flag):
+			"ok":
+				_anna_avaimet()
+				return SANTTU_AVAIMET
+			"luottamus":
+				if _once_today("santtu_melekein"):
+					return SANTTU_MELEKEIN
 	if t.lippu("luottamus_50_kertomatta"):
 		t.aseta_lippu("luottamus_50_kertomatta", false)
 		return Luottamus.LINE_50
@@ -7998,6 +8011,20 @@ func _santtu_trust_hello() -> String:
 		t.aseta_lippu("tie_kommentti_kertomatta", false)
 		return Luottamus.LINE_TIE
 	return Luottamus.hello(t.arvo("luottamus"))
+
+
+const SANTTU_AVAIMET := "Tässä. Mopon avaimet. Sää oot tehny töitä. Pijä se ehjänä, ja bensat maksat ite."
+const SANTTU_MELEKEIN := "Melekein. Vielä pari päivää hommia."
+
+
+## Santtu antaa mopon avaimet (#160): ainoa kohta, joka asettaa lipun mopo_avaimet ja nostaa näytöksen 2 pelissä.
+func _anna_avaimet() -> void:
+	var t = quests.tarina
+	t.aseta_lippu("mopo_avaimet")
+	t.nosta_naytos(2)
+	t.aseta_lippu("luottamus_50_kertomatta", false)  # LINE_50:n mopovihje on nyt turha
+	_queue_message("Sait mopon avaimet! Mopo seisoo mökin takana: Vaala, retket ja juna aukeavat.", 4.0)
+	_save_game()
 
 
 ## Santun luottamus (scripts/luottamus.gd): syyn määrä ja kertaraja. Palauttaa toteutuneen muutoksen (0 = kertaraja esti).
@@ -9035,6 +9062,7 @@ func _mokki_logic() -> void:
 	_smoker_tick(dt)
 	_hommat_tick(dt)
 	_santtu_chatter(dt)
+	_santtu_saanto_tick(dt)
 	_santtu_watch(dt)
 	if mowing:
 		_mow()
@@ -9047,10 +9075,13 @@ func _mokki_logic() -> void:
 		return Vector2(p.x - g.x, p.z - g.z).length() < r
 	if _hommat_logic(e, near):
 		return
-	if mokki.mopo_parked.visible and near.call(Mokki.MOPO_LOCAL, 1.8):
-		# Mopon selkään F:llä kuten pyörän (_mount_logic); E toimii myös.
-		_hint.text = "%s Mopon selkään: Vaalaan Siitariin 11,6 km%s" % [Settings.cap("mount"),
-			"  · Santun hommat kesken!" if hommat.active and not hommat.all_done() else ""]
+	if mokki.mopo_parked != null and mokki.mopo_parked.visible and near.call(Mokki.MOPO_LOCAL, 1.8):  # rakentamaton mökki: ei mopoa
+		# Mopon selkään F:llä kuten pyörän (_mount_logic); E toimii myös. Näytöksessä 1 _mount_mopo estää (#160).
+		if not _mopo_auki():
+			_hint.text = "%s Mopo (avaimet Santulla)" % Settings.cap("mount")
+		else:
+			_hint.text = "%s Mopon selkään: Vaalaan Siitariin 11,6 km%s" % [Settings.cap("mount"),
+				"  · Santun hommat kesken!" if hommat.active and not hommat.all_done() else ""]
 		if e or Input.is_action_just_pressed("mount"):
 			_mount_mopo()
 		return
@@ -9737,14 +9768,31 @@ func _hommat_evict() -> void:
 	_hommat_leave_mokki()
 	tilat.add("moraali", -0.3)
 	tilat.add("stressi", -0.25)
-	mokki.say("Nyt riitti! Mää soitin Pekalle. Kamat kassiin!", 4.0)
 	Sfx.play("alert", -2.0, 0.8)
-	_show_message("Santun hermot meni! \"Nyt riitti, Pekka tulee hakemaan!\"", 3.0)
 	walker_out.controls_enabled = false
 	walker_out.speed = 0.0
+	if not _mopo_auki():  # näytös 1: Vaalaan ei pääse, yö Kaisuan ladossa (#160)
+		mokki.say("Nyt riitti! Yöks latoon, huomenna puhutaan.", 4.0)
+		_show_message("Santun hermot meni! \"Nyt riitti! Yöks latoon, huomenna puhutaan.\"", 3.0)
+		get_tree().create_timer(2.5).timeout.connect(_lato_yo.bind(rv))
+		return
+	mokki.say("Nyt riitti! Mää soitin Pekalle. Kamat kassiin!", 4.0)
+	_show_message("Santun hermot meni! \"Nyt riitti, Pekka tulee hakemaan!\"", 3.0)
 	get_tree().create_timer(2.5).timeout.connect(func() -> void:
 		_gasthaus_morning("Santun hermot meni. Yö Vaalan Gasthausissa...\nSantun arvostelu: %s\n\"%s\"\n" % [
 			Hommat.stars(1), rv], "Huomenta Vaalasta! Santtu häätti sinut mökiltä eilen."))
+
+
+## Häätö näytöksessä 1 (#160): yö Kaisuan ladon heinillä, herätys ladon oven edestä (kaisua.lato_herays). Ei lappua.
+func _lato_yo(rv: String) -> void:
+	_santtu_home()
+	mokki.ensure_built()
+	mokki.finish_farm()  # tila voi olla vielä lykätty
+	var w: Dictionary = mokki.kaisua.lato_herays()
+	_new_day(w.pos, false, "Santun hermot meni. Yö Kaisuan ladon heinillä...\nSantun arvostelu: %s\n\"%s\"\n" % [
+		Hommat.stars(1), rv], "lato")
+	walker_out.rotation.y = atan2(-w.face.x, -w.face.z)
+	_queue_message("Huomenta ladosta! Heinät kutittaa. Mökille on n. 230 m.", 4.0)
 
 
 ## Santun repliikki: pihalla puhekupla Santun päällä, sisällä sisä-Santulle, msg = myös viestinä ruudulle.
@@ -9755,6 +9803,27 @@ func _santtu_line(text: String, msg := false) -> void:
 		mokki.say(text, 3.8)
 	if msg:
 		_queue_message("Santtu: \"%s\"" % text, 3.0)
+
+
+var _santtu_saanto_t := 10.0  # alun sääntö: odotus alkutekstin (9 s) jälkeen
+
+
+## Uuden pelin alku (#160): Santun kupla kertoo talon säännön kerran (lippu santtu_saanto, ei toistu latauksessa).
+func _santtu_saanto_tick(dt: float) -> void:
+	if not _alku_mokki or quests.tarina.lippu("santtu_saanto") or state != "ulkona" or cutscene.busy:
+		return
+	_santtu_saanto_t -= dt
+	if _santtu_saanto_t > 0.0 or mokki.santtu == null:
+		return
+	# Vasta kun pelaaja tulee Santun luo (alle 6 m): silloin Santtu on pelaajan vieressä ja kuvassa. Ennen kupla tuli
+	# 10 s kohdalla, kun pelaaja seisoi tiellä 30 m päässä, ja näytti tulevan pelaajan päältä tai seinästä (#160 testi;
+	# kamera- ja näköyhteysehdot eivät olleet luotettavia, kun Santtu kävelee pihalla).
+	var sc: Vector3 = mokki.santtu.global_position
+	if Vector2(player.global_position.x - sc.x, player.global_position.z - sc.z).length() > 6.0:
+		return
+	mokki.say("Kuistilla on patja.\nHuomenna tehhään töitä.", 6.0)
+	quests.tarina.aseta_lippu("santtu_saanto")
+	_santtu_chat_t = maxf(_santtu_chat_t, 7.0)  # juttelu ei peitä sääntöä
 
 
 ## Santun juttelu kannolta: hommapäivinä huutelua hommista ja hermojen mukaan, muuten mökkijuttuja.
@@ -10182,9 +10251,29 @@ func _atm_use() -> void:
 
 # --- Mopomatka Vaalaan -----------------------------------------------------------------------------------------
 
+const MOPO_LUKOSSA := "Santtu: \"Mopo on mun. Ansaitse se.\""
+const NAYTOS1_EI_MOPOA := "Ilman mopoa ei pääse Paapelista mihinkään."
+
+
+## Mopo ja Vaala ovat auki näytöksestä 2 alkaen (#160): Santtu antaa avaimet (_anna_avaimet), vanha tallennus saa
+## näytöksen käydyistä paikoista (quests.sync) ja huijauskoodi vaala nostaa sen.
+func _mopo_auki() -> bool:
+	return quests.tarina.naytos >= 2
+
+
+## Sisäänpääsyn este näytöksessä 1: viesti ja true (kutsuja palaa), muuten false.
+func _naytos1_esto(msg: String) -> bool:
+	if _mopo_auki():
+		return false
+	_show_message(msg, 3.0)
+	return true
+
+
 ## Mopolla Paapelista Vaalan Siitariin: Vaalan tasku rakennetaan ensimmäisellä kerralla, HUD:sta näkyvät
 ## matkan aikana vain kompassi, viestit, vihje ja mopon mittari (nopeus, tie, todellinen matka).
 func _mount_mopo() -> void:
+	if _naytos1_esto(MOPO_LUKOSSA):
+		return
 	if hommat.active and not hommat.all_done():
 		_hommat_snitch()
 	_mopo_board()
@@ -10194,6 +10283,8 @@ func _mount_mopo() -> void:
 ## samoin kuin jalan (mökin omat toiminnot; Vaalan asiat alkavat vasta kävelyalueen reunan yli, _start_mopo keep).
 ## Kotipaikalta (mökin takaa) mopo tuodaan esiin ensimmäisellä kerralla; muuten noustaan sinne, minne mopo jäi.
 func _mopo_board() -> void:
+	if _naytos1_esto(MOPO_LUKOSSA):
+		return
 	_ensure_mopo_trip()
 	var mp: CharacterBody3D = mopo_trip.mopo
 	var home := not mp.visible
@@ -14382,6 +14473,11 @@ func _new_day(spawn: Vector3, lost: bool, intro := "", where := "") -> void:
 		_note.show_note([MORNING_HEAD.gasthaus.pick_random()], "– Gasthaus Vaala", 8.0)  # mopo ja matka: _gasthaus_morning
 		_flush_morning_info(intro)
 		return
+	if where == "lato":
+		hommat.stop()  # häätö näytöksessä 1 (#160): eilisen hommat pois, ladossa ei ole lappua
+		_hommat_prepare()
+		_flush_morning_info(intro)
+		return
 	var rows: Array = _hommat_morning()
 	_note.show_note([MORNING_HEAD.mokki.pick_random()]
 		+ rows + Array(("%s%s" % [stats_note, mokki_note]).strip_edges().split("\n")), "– Santtu",
@@ -15323,6 +15419,9 @@ func _pass_out() -> void:
 				_mopo_end_quiet()
 				spawn = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
 				intro = "Sammuit mopon selkään tien varteen. Santtu haki sut traktorilla Paapeliin.\n"
+			elif not _mopo_auki():  # näytös 1 (#160): Santtu raahaa kuistille, ei Gasthausia eikä metsää
+				spawn = _koti_spawn()
+				intro = "Heräsit kuistin patjalta. Santtu oli raahannut sut sinne: \"Sängyt on sisällä.\"\n"
 			else:
 				spawn = Vector3(player.global_position.x, 0, player.global_position.z)
 				intro = "Heräsit mökin pihalta mustikanvarvuista. Santtu: \"Sängyt on sisällä.\"\n"
@@ -15393,6 +15492,9 @@ func _draw_when_hidden() -> void:
 	)
 
 
+const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_tila", "luottamus", "tie"]  # testit, jotka alkavat näytöksestä 1 (#160)
+
+
 func _maybe_screenshot() -> void:
 	var path := ""
 	var scene := ""
@@ -15413,6 +15515,8 @@ func _maybe_screenshot() -> void:
 		get_tree().process_frame.connect(func() -> void: _hud.visible = false)
 	_draw_when_hidden()
 	await get_tree().process_frame
+	if scene != "" and not scene in TESTIT_NAYTOS1:
+		quests.tarina.nosta_naytos(2)  # vanhat kohtaukset olettavat mopon ja Vaalan auki (#160)
 	if scene.begins_with("mokki") or scene in ["kuisti", "vaatekaappi"]:
 		var tb := Time.get_ticks_msec()
 		mokki.ensure_built()  # testikohtaukset menevät mökille ilman taksia
@@ -15646,6 +15750,19 @@ func _maybe_screenshot() -> void:
 			await tiet.run()
 			if not saved_tie.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_tie)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"tarina_mopo":
+			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
+			var saved_tm := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			var tm: Node = load("res://tools/testit/tarina_mopo.gd").new()
+			tm.main = self
+			add_child(tm)
+			await tm.run()
+			if not saved_tm.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_tm)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()

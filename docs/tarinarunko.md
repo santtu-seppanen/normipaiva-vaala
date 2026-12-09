@@ -32,7 +32,7 @@ mökille Neittävälle. Mukana on yksi kassi ja levykelaatikko. Elämä pitää 
 | III | Kajaani (juna, linja-auto, mopo) | 7 Kajaani, 8 Muutto | Vaala pelattu, kämppä, Helena | loppuun asti |
 
 Arvioitu kesto: I noin 4–6 pelipäivää, II 8–12, III 5–8. Järjestys pakotetaan (päätetty 8.12.: "ensin ollaan Paapelissa ja
-toimitaan siinä ympäristössä, kunnes ehdot täyttyvät"); varsinainen lukitus (mopon avaimet, Vaala, retket) tehdään #160:ssä.
+toimitaan siinä ympäristössä, kunnes ehdot täyttyvät"). Lukitus (mopon avaimet, Vaala, retket, juna) on pelissä (#160, ks. "Tila pelissä").
 
 ## Mittarit
 
@@ -86,7 +86,20 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 
 - **Päiväkirjan tarinarivi** (Tarina-sivun yläreuna): näytös, kesken oleva luku ja Santun luottamus, esim.
   "I Paapeli · 1. Arki · Santtu: epäluuloinen" (luottamus sanoin, ei lukua). Myöhempiä näytöksiä ja lukuja ei näytetä etukäteen.
-- Testit: `tools/testit/aja.sh scene tarina_tila` ja `scene luottamus` ([kehitys.md](kehitys.md)).
+- **Mopon lukko (#160): näytös on lukko.** Näytöksessä 1 mopoon ei nouse ("Mopo on mun. Ansaitse se."), Santun
+  lavakyyti ei käynnisty, eivätkä taksiretket tai juna lähde ("Ilman mopoa ei pääse Paapelista mihinkään."). Häätö vie yöksi
+  Kaisuan latoon (ei Gasthausiin), ja sammuminen ja WASTED herättävät mökin kuistilta. Päiväkirjassa "4. Vaala" näkyy vain
+  rivillä "Mopon avaimet on Santulla. Tee hommia, niin hän luottaa.", eikä Santtu vihjaa Vaalasta.
+- **Avainten ehto** on yksi funktio `quests.mopo_avaimet_ehto` (syy `"ok"`, `"luvut"` tai `"luottamus"`): luvut 1. Arki ja
+  2. Kaisua tehty, 3. Tynnyrisauna tehty ja luottamus ≥ `Luottamus.RAJA_MOPO` (50). Santtu laskee sen jutellessa: ehto
+  täynnä -> avaimet kerran (lippu `mopo_avaimet`, näytös 2); luvut tehty mutta luottamus alle 50 -> "Melekein. Vielä pari
+  päivää hommia." (kerran päivässä).
+- **Väliaikainen (#166):** tynnyrisaunan korjausta ei vielä ole, joten `quests.TYNNYRI_VALIAIKAINEN = true` laskee luvun 3
+  tehdyksi avainehtoa varten (muuten peli lukittuisi). Kun #166 asettaa lipun `tynnyrisauna_tehty`, vakio vaihdetaan falseksi.
+  Siihen asti "3. Tynnyrisauna" näkyy avainten jälkeen "(ohitettu)".
+- **Vanha tallennus** ilman Vaala-käyntiä (Arki ja Kaisua tehty) lukittuu näytökseen 1 ja luottamus alkaa 0:sta: avaimet
+  ansaitaan kuten uudessa pelissä. Vaalassa käynyt tallennus saa näytöksen 2, ja mopo on auki.
+- Testit: `tools/testit/aja.sh scene tarina_tila`, `scene luottamus` ja `scene tarina_mopo` ([kehitys.md](kehitys.md)).
 
 ---
 
@@ -288,8 +301,9 @@ vain osa sitä, mistä lähdettiin. Lapsia ei ole tarinassa.
 
 Mitä nykyiseen peliin pitää muuttaa:
 
-1. **Mopon lukitus** (`main.gd`, `mopo.gd`, #160): avaimet Santulla, kunnes luku 3 on tehty. Häätö näytöksessä I ei voi viedä
-   Gasthausiin: silloin yö Kaisuan ladossa. Näytöksen nostaa #160 `quests.tarina.nosta_naytos`:lla.
+1. **Mopon lukitus** *tehty (#160):* avaimet Santulla, kunnes luvut 1–3 on tehty ja luottamus ≥ 50 (luku 3 väliaikaisesti
+   tehdyksi, #166). Häätö näytöksessä I vie yöksi Kaisuan latoon. Näytöksen nostavat Santun avaimet (`_anna_avaimet`), vanha
+   tallennus (`quests.sync`) ja huijauskoodi `vaala`. Tekemättä: mopon varastaminen (avaimet naulasta yöllä).
 2. **Kajaanin lukitus**: juna, linja-auto ja taksiretket matkakeskukselta aukeavat Kajaanin ehdosta (Helena soittaa).
    Vanhat tallennukset, joissa Kajaanissa on jo käyty (`first:kajaani*`), saavat kaiken auki (tila päättelee näytöksen 3, #157).
 3. **Uudet mittarit:** *tila tehty (#157):* Santun luottamus, kuumuus ja Helena ovat `tarina_tila.gd`:ssä ja tallentuvat;

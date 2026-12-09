@@ -16,6 +16,10 @@ extends RefCounted
 
 const TarinaTila := preload("res://scripts/tarina_tila.gd")
 const Luottamus := preload("res://scripts/luottamus.gd")
+## #166 puuttuu: luku_tynnyri lasketaan tehdyksi avainehtoa varten, false kun #166 asettaa lipun tynnyrisauna_tehty.
+const TYNNYRI_VALIAIKAINEN := true
+## Näytöksen 2 luvun paikalla näytöksessä 1 (mopo lukossa, #160).
+const MOPO_LUKKO_RIVI := "Mopon avaimet on Santulla. Tee hommia, niin hän luottaa."
 
 const CHAPTERS := [
 	{"id": "luku2", "title": "1. Arki", "naytos": 1, "steps": [
@@ -277,6 +281,19 @@ func sync(firsts: Array, flag: Callable) -> void:
 		tarina.nosta_naytos(2)
 
 
+## Mopon avainten ehto (#160): luvut 1–3 tehty ja luottamus >= RAJA_MOPO. Palauttaa syyn: "ok", "luvut" tai
+## "luottamus" (main.gd valitsee Santun repliikin syyn mukaan). Tynnyrisauna lasketaan tehdyksi, kun valiaikainen.
+func mopo_avaimet_ehto(firsts: Array, flag: Callable, valiaikainen := TYNNYRI_VALIAIKAINEN) -> String:
+	for ch in CHAPTERS:
+		if ch.id in ["luku2", "luku7"] and not luku_tehty(ch, firsts, flag):
+			return "luvut"
+	if not (valiaikainen or tarina.lippu("tynnyrisauna_tehty")):
+		return "luvut"
+	if tarina.arvo("luottamus") < Luottamus.RAJA_MOPO:
+		return "luottamus"
+	return "ok"
+
+
 ## Onko luku tehty: tarina-luku oman ehtonsa mukaan, muuten kaikki pakolliset vaiheet. Tulossa-luku ei ole koskaan tehty.
 func luku_tehty(ch: Dictionary, firsts: Array, flag: Callable) -> bool:
 	if ch.get("tulossa", false):
@@ -297,6 +314,8 @@ func ohitettu(ch: Dictionary, firsts: Array, flag: Callable) -> bool:
 ## Tarinan nykyinen avoin vaihe: [luku, vaihe] tai [] (luku 1 kulkee story.gd:n kautta).
 func active_step(firsts: Array, flag: Callable) -> Array:
 	for ch in CHAPTERS:
+		if int(ch.get("naytos", 1)) > tarina.naytos:
+			return []  # mopo lukossa (#160): myöhemmän näytöksen vihjeitä ei anneta
 		if ch.get("parallel", false) or ch.get("tulossa", false) or ohitettu(ch, firsts, flag):
 			continue
 		if check(ch.get("done", ""), firsts, flag) and ch.get("story", false):
@@ -393,6 +412,11 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 	for ch in CHAPTERS:
 		if not prev_done:
 			continue
+		if int(ch.get("naytos", 1)) > tarina.naytos:
+			# Mopo lukossa (#160): luku näkyy otsikkona ja lukkorivinä, myöhempiä ei.
+			chapters.append({"title": ch.title, "rows": [[MOPO_LUKKO_RIVI, false, 0]], "done": false})
+			prev_done = false
+			break
 		var rows: Array = []
 		var ch_done := luku_tehty(ch, firsts, flag)
 		var ohi := ohitettu(ch, firsts, flag)

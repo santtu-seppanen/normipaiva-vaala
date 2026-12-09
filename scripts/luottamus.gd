@@ -24,6 +24,7 @@ const SYYT := {
 
 const RAJA_LAMPENEE := 25.0
 const RAJA_KERTOO := 50.0  # ylitys alhaalta ylös: Santun LINE_50 kerran pelissä (lippu luottamus_50)
+const RAJA_MOPO := 50.0  # mopon avainten raja (#160, quests.mopo_avaimet_ehto); eri merkitys kuin RAJA_KERTOO
 
 const HELLO := {
 	"epaluuloinen": ["Jaa, sinä. Mitä nyt?", "No? Kerkesitkö jo jotaki tehä?", "Kato että tavarat pysyy paikoillaan.",

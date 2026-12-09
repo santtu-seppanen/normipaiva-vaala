@@ -18,3 +18,4 @@ yhteinenajo
 tarina_tila
 luottamus
 tie
+tarina_mopo
