@@ -305,6 +305,12 @@ var _hose: Node3D
 var huussi_flies: CPUParticles3D
 var komposti_soil: MeshInstance3D
 var wasp_nest: Node3D
+## Mökin rungon ikkunalasit [mesh, seinä ("etu", "taka", "lovi")]: ikkunoista näkyy sisätila (mokki_ikkunat.gd).
+var window_glass: Array = []
+var cottage_body: Node3D
+## Rungon ikkunaseinien viitepisteet (rungon kehys): vastaavat sisätilan PORTAL_REFS-pisteitä (mokki_interior.gd).
+## Lattia (sisätilan y 0) on rungossa seinän alareunassa found_h = 0,62.
+const PORTAL_REFS := {"etu": Vector3(-1.8, 0.62, -2.5), "pesu": Vector3(1.3, 0.62, -2.5), "taka": Vector3(2.7, 0.62, 2.5), "lovi": Vector3(-4.15, 0.62, -1.2)}
 var terva_props: Node3D  # tervahaudan paikan rekvisiitta (piilotetaan pelin ajaksi)
 var terva_jaannos: Node3D  # poltettu hauta ja tervatynnyri (näkyy poltetun päivän)
 var dock_body: Node3D
@@ -2022,27 +2028,31 @@ func _build_cottage() -> void:
 	B.mesh(body, B.boxm(Vector3(0.64, 0.08, 0.64)), Vector3(l / 2.0 - 2.2, found_h + wall_h + rise + 0.94, 0.4), Color(0.15, 0.15, 0.16))
 	# Ikkunat ja ovi julkisivussa (-Z, kuistin puolella).
 	var glass := Color(0.1, 0.14, 0.2)
-	for wx in [-3.4, -0.6, 3.7]:
+	# Vasemman ikkunan (leveys 1,0) reuna jää 0,1 m loven nurkasta (notch_x = -3,6); -3,4:ssä se ulottui 0,3 m nurkan yli.
+	cottage_body = body
+	window_glass.clear()
+	for wx in [notch_x + 0.6, -0.6, 3.7]:
 		B.mesh(body, B.boxm(Vector3(1.0, 1.15, 0.05)), Vector3(wx, found_h + 1.35, -d / 2.0 - 0.02), white)
-		B.mesh(body, B.boxm(Vector3(0.85, 0.98, 0.06)), Vector3(wx, found_h + 1.35, -d / 2.0 - 0.03), glass)
+		window_glass.append([B.mesh(body, B.boxm(Vector3(0.85, 0.98, 0.06)), Vector3(wx, found_h + 1.35, -d / 2.0 - 0.03), glass),
+			"pesu" if wx > 1.0 else "etu"])
 	# Pesuhuoneen puinen ovi ikkunoineen kuistille ja pieni pesuhuoneen ikkuna (sisätilassa pesuhuoneen vasen seinä).
 	var wash_x := -DOOR2_LOCAL.x
 	B.mesh(body, B.boxm(Vector3(0.9, 2.0, 0.05)), Vector3(wash_x, found_h + 1.0, -d / 2.0 - 0.02), Color(0.66, 0.46, 0.27))
-	B.mesh(body, B.boxm(Vector3(0.5, 0.55, 0.06)), Vector3(wash_x, found_h + 1.5, -d / 2.0 - 0.03), glass)
+	window_glass.append([B.mesh(body, B.boxm(Vector3(0.5, 0.55, 0.06)), Vector3(wash_x, found_h + 1.5, -d / 2.0 - 0.03), glass), "pesu"])
 	B.mesh(body, B.boxm(Vector3(0.06, 0.08, 0.08)), Vector3(wash_x - 0.32, found_h + 0.95, -d / 2.0 - 0.06), Color(0.75, 0.72, 0.6))
 	B.mesh(body, B.boxm(Vector3(0.55, 0.45, 0.05)), Vector3(wash_x + 0.95, found_h + 1.6, -d / 2.0 - 0.02), white)
-	B.mesh(body, B.boxm(Vector3(0.45, 0.35, 0.06)), Vector3(wash_x + 0.95, found_h + 1.6, -d / 2.0 - 0.03), glass)
+	window_glass.append([B.mesh(body, B.boxm(Vector3(0.45, 0.35, 0.06)), Vector3(wash_x + 0.95, found_h + 1.6, -d / 2.0 - 0.03), glass), "pesu"])
 	# Ulko-ovi loven sisänurkassa kuistin puolella: lasiovi, edessä kuistin kansi, joka jatkuu loveen.
 	var sx := -l / 2.0 + notch.x / 2.0
 	var door := Node3D.new()
 	door.position = Vector3(sx, found_h, -d / 2.0 + notch.y - 0.02)
 	body.add_child(door)
 	B.mesh(door, B.boxm(Vector3(0.95, 2.05, 0.06)), Vector3(0, 1.02, 0), white)
-	B.mesh(door, B.boxm(Vector3(0.75, 1.8, 0.07)), Vector3(0, 1.05, 0), glass)
+	window_glass.append([B.mesh(door, B.boxm(Vector3(0.75, 1.8, 0.07)), Vector3(0, 1.05, 0), glass), "lovi"])
 	B.mesh(door, B.boxm(Vector3(0.1, 0.1, 0.08)), Vector3(0.36, 1.0, -0.03), Color(0.75, 0.72, 0.6))
 	# Tien puoleisessa takaseinässä vain makuuhuoneen ikkuna (sisätilassa makuuhuone oikealla tien puolella).
 	B.mesh(body, B.boxm(Vector3(1.0, 1.15, 0.05)), Vector3(2.7, found_h + 1.35, d / 2.0 + 0.02), white)
-	B.mesh(body, B.boxm(Vector3(0.85, 0.98, 0.06)), Vector3(2.7, found_h + 1.35, d / 2.0 + 0.03), glass)
+	window_glass.append([B.mesh(body, B.boxm(Vector3(0.85, 0.98, 0.06)), Vector3(2.7, found_h + 1.35, d / 2.0 + 0.03), glass), "taka"])
 	# Maan korkeus rungon koordinaateissa mökin lattiatasoon nähden (rinne).
 	var g := func(bx: float, bz: float) -> float:
 		return h(-bx, -bz - 1.0) - h(0.0, -1.0)
