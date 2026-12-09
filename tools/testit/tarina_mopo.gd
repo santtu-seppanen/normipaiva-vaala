@@ -103,11 +103,12 @@ func run() -> void:
 			and "Ilman mopoa" in m, "K3 %s: raha ja kello ennallaan, viesti '%s'" % [k[0], m])
 	_ok("nosta_naytos(2)" in _runko(src, "_cheat_vaala"), "K3 huijauskoodi vaala nostaa näytöksen")
 	# 3) K7, K8: avainten ehto.
-	var arki := ["santtu", "homma_x", "savusauna_loylyt"]
+	# Luku 1 Arki (#161): ensikerrat, esittely ja hommapäivät mukaan.
+	var arki := ["santtu", "homma_x", "savusauna_loylyt", "arki_kahvi", "arki_halko", "arki_kalja"]
 	var kaisua: Array = []
 	for st in Quests.CHAPTERS[1].steps:
 		kaisua.append(String(st.done).get_slice(":", 1))
-	var sauna := func(n: String) -> bool: return n == "sauna_fixed"
+	var sauna := func(n: String) -> bool: return n in ["sauna_fixed", "ilta_esitelty", "hommat_3pv"]
 	var q := Quests.new()
 	var tulos := {}
 	q.tarina.aseta("luottamus", 80.0)
@@ -129,6 +130,8 @@ func run() -> void:
 		if not x in main.tilat.firsts:
 			main.tilat.firsts.append(x)
 	main.mokki.sauna_fixed = true
+	_t().aseta_lippu("ilta_esitelty")  # luku 1 Arki (#161): esittely tehty ja hommapäivät täynnä
+	_t().aseta_lippu("hommat_ok")
 	main._today.clear()
 	var rikos_voittaa := false
 	for r in main.rikos:

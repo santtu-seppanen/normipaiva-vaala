@@ -6,6 +6,8 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
+const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
+const Ruoka := preload("res://scripts/ruoka_mallit.gd")
 
 const GARAGE_POS := Vector3(0, 0, -3000)
 ## WASTED-otsikon tilalle syyn mukaan (huumekaupan riskit): teksti ja väri.
@@ -385,13 +387,17 @@ static func sauna_look(base: Dictionary) -> Dictionary:
 	return look
 
 
+var sauna_cast := {}  # testikoukku (arki_kuvat): {"hero", "st"}
+
+
 ## Löylyssä käynti: hämärä savusauna sisältä, kiuas hehkuu. Hahmo istuu ylälauteella, heittää pitkävartisella
 ## kauhalla löylyä kiukaalle ja nauttii rauhassa; kalja mukana, niin hörppy löylyn päälle. frame = saunan
 ## rungon kehys (Mokki.sauna_frame). Lyhyt tunnelmapala, ei päivän lopetus (ks. main.gd _sauna_cutscene).
 ## lay = saunan asettelu (SAUNA_SAVU:n avaimet korvaavat, esim. mökin sisäsauna), santtu = Santtu tulee löylyihin ja
-## tuo kaljat, hide = välianimaation ajaksi piilotettavat solmut (esim. sisätilan kävelijä).
+## tuo kaljat, hide = välianimaation ajaksi piilotettavat solmut (esim. sisätilan kävelijä), juttu = Santun kanssa
+## käytävä keskustelu, kun hän on istunut ([ryhmä, teksti], ryhmä "santtu" tai "pelaaja", ks. arki_repliikit.gd).
 func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictionary = {}, santtu := false,
-		hide: Array = []) -> void:
+		hide: Array = [], juttu: Array = []) -> void:
 	var L: Dictionary = SAUNA_SAVU.merged(lay, true)
 	_begin()
 	await _fade_to(1.0, 0.4)
@@ -488,6 +494,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 			cn.global_rotation = Vector3(0, 0, 0)
 			cn.rotate_object_local(Vector3.RIGHT, -1.6 * st.sip)
 	get_tree().process_frame.connect(upd)
+	sauna_cast = {"hero": hero, "st": st}  # testikoukku (arki_kuvat): Santtu on st.santtu, kun hän istuu
 	var glide := func(key: String, to: Variant, sec: float) -> Tween:
 		var t := _tween()
 		t.tween_method(func(v: Variant) -> void: st[key] = v, st[key], to, sec).set_trans(Tween.TRANS_SINE)
@@ -643,6 +650,8 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 			cam_move.call((s4[0] as Vector3).lerp(s4[1], 0.5), s4[1], (s4[2] as Vector3).lerp(s4[3], 0.5), s4[3], s4[4])
 		await _sauna_santtu(frame, L, hero, st, sit_shot)
 		has_beer = true
+		if sauna_guest == "" and not juttu.is_empty():
+			await _juttu(juttu, st.get("santtu"))
 	# 4. Toinen kauhallinen ja hörppy kaljaa, kamera vetäytyy hitaasti.
 	glide.call("back", 0.0, 0.6)
 	if not santtu:
@@ -671,6 +680,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		env.glow_bloom = saved[3]
 		env.reflected_light_source = saved[4]
 		_cam.fov = 50.0
+		sauna_cast = {}
 		done.call())
 	_title.add_theme_font_size_override("font_size", 150)
 
@@ -728,11 +738,280 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	await tw3.finished
 	s.global_rotation.y = frame.basis.get_euler().y + B.yaw_to(L.face)
 	s.play("Sitting_Idle", 0.3)
+	st.santtu = s
 	Sfx.play("pickup", -4.0, 0.8)
 	if on_sit.is_valid():
 		on_sit.call()  # kamera kuvaan, jossa istuva puhuja näkyy
 	_sub.text = "%s: \"%s\"" % [who, (SAUNA_HELENA_SIT if helena else SAUNA_SANTTU_SIT).pick_random()]
 	await _wait(2.4)
+
+
+## Kuistin iltaruoka (#161): pelaaja ja Santtu istuvat kuistin sohvalla iltavalossa, pelaaja syö oman ruoan (ruoka "kala" =
+## lämminsavustettu ahven, "makkara" = grillimakkara; ruoka_mallit.gd) kolmella haukulla oikealla kädellä ja he juttelevat
+## (lines = [ryhmä, teksti], ArkiRepliikit.KUISTI_JUTTU). lay = Mokki.kuisti_lay(): frame (mökin kehys), hero ja santtu
+## (istujien juuret, globaali), face (istujien etusuunta, yksikkövektori, vaaka), deck_y (kuistin kansi), seat_y (sohvan
+## istuimen yläpinta). Kuvat: aloitus pihalta, keskikohta kuistilta syöjän edestä, loppu vetäytyy pihalle ja häivyttää.
+## Ei kirjoita pelin tilaa (liput asettaa arki.gd).
+var kuisti_cast := {}  # testikoukku: {"hero", "santtu", "food", "mouth", "st"}
+
+
+func kuisti_ilta(lay: Dictionary, ruoka: String, lines: Array, done: Callable, hide: Array = []) -> void:
+	_begin()
+	await _fade_to(1.0, 0.4)
+	_cam.current = true
+	_cam.fov = 50.0
+	for n in hide_nodes:
+		if is_instance_valid(n):
+			n.visible = false
+	var hidden: Array = []
+	for n in hide:
+		if is_instance_valid(n) and n.visible:
+			n.visible = false
+			hidden.append(n)
+	var frame: Transform3D = lay.frame
+	var face: Vector3 = Vector3((lay.face as Vector3).x, 0, (lay.face as Vector3).z).normalized()
+	var deck_y: float = lay.deck_y
+	var seat_y: float = lay.seat_y
+	# Kannen pinta mitataan jalkojen kohdalta (törmäyslaatikon yläpinta = kannen yläpinta): lay.deck_y on rungon
+	# perustason korkeus, kansilevy on muutaman sentin sen yllä (jalkapohjat menivät 4 cm kannen sisään).
+	var foot_at: Vector3 = (lay.hero as Vector3) + face * 0.35
+	var hit := get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(foot_at + Vector3(0, 0.6, 0), foot_at - Vector3(0, 0.4, 0)))
+	if not hit.is_empty() and absf((hit.position as Vector3).y - deck_y) < 0.15:
+		deck_y = (hit.position as Vector3).y
+	# Iltavalo: matala lämmin aurinko, himmeä taivaan valo ja lamppu istujien takana seinällä (oven päällä).
+	var saved := [sun.light_energy, sun.light_color, env.ambient_light_energy]
+	sun.light_energy = 0.35
+	sun.light_color = Color(1.0, 0.66, 0.4)
+	env.ambient_light_energy = 0.35
+	var mid: Vector3 = ((lay.hero as Vector3) + (lay.santtu as Vector3)) / 2.0
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.76, 0.46)
+	lamp.light_energy = 1.4
+	lamp.omni_range = 4.5
+	lamp.shadow_enabled = true
+	_props.add_child(lamp)
+	lamp.global_position = mid - face * 0.75 + Vector3(0, 2.05, 0)
+	# Istujat: lantio istuimelle, jalat kannelle. Mokki.kuisti_lay: juuri on istuimen etureunan edessä ja Sitting_Idlen
+	# lantio 0,33 m juuren takana (Mokki.SANTTU_SEAT), joten lantio istuimen pintaan siihen kohtaan.
+	var hero: Node3D = Looks.make(_props, Looks.player())
+	var santtu: Node3D = Looks.make(_props, load("res://scripts/mokki.gd").SANTTU_LOOK)
+	for e in [[hero, lay.hero], [santtu, lay.santtu]]:
+		var ch: Node3D = e[0]
+		var root: Vector3 = e[1]
+		ch.play("Sitting_Idle", 0.0)
+		var seat_pt := root - face * absf((load("res://scripts/mokki.gd").SANTTU_SEAT as Vector3).z)
+		seat_pt.y = seat_y
+		Pose.seat(ch, face, seat_pt)
+		Pose.feet_to_floor(ch, deck_y, face)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	# Sormet ruoan ympärille (pelaajan oikea, _nyrkki). Vapaat kädet (Santun molemmat, pelaajan vasen) avoimina polvilla;
+	# nyrkkiversio hylättiin (näytti OK-merkiltä, V-208).
+	_nyrkki(hero, "_r")
+	hero.set_open_hand("_l", 1.0)
+	santtu.set_open_hand("_l", 1.0)
+	santtu.set_open_hand("_r", 1.0)
+	Pose.hands_on_thighs(santtu, _props)
+	Pose.hands_on_thighs(hero, _props)
+	# Ruoka oikeaan käteen: tarttumakohta kämmenessä, ruoka jatkuu -Z:aan suuta kohti (ruoka_mallit.gd).
+	var food: Node3D = Ruoka.savukala() if ruoka == "kala" else Ruoka.makkara()
+	_props.add_child(food)
+	# Kädessä pidettävä ruoka: sormet ovat sen ympärillä, joten käden ja ruoan sisäkkäisyys on tarkoituksellinen
+	# (Asento.solids ohittaa "pehmea"-osat). Ote tarkistetaan kuvasta (arki_kuvat: haukku_suurennos).
+	for mi in food.find_children("*", "MeshInstance3D", true, false):
+		mi.set_meta("pehmea", true)
+	var palat: Array = food.get_meta("palat")
+	var kala := ruoka == "kala"
+	# Makkara haukataan kärjestä (palan kärki kädestä); kala kyljestä (palan keskikohta, ruoka_mallit.gd palan_z).
+	var reach: Array = (food.get_meta("palan_z") as Array).map(func(z: float) -> float: return -z) if kala \
+		else [0.15, 0.1, 0.05]
+	var st := {"eat": 0.0, "bite": 0, "suulla": 0, "look": 0.0, "shot": 0}
+	var fwd := -hero.global_basis.z  # kasvojen suunta
+	var right := hero.global_basis.x  # hahmon oikea (kasvot -Z:aan: oikea = +X, kuten sauna_relaxin oikean käden pole)
+	var sh_r: Vector3 = hero.to_global(hero.bone_position("upperarm_r"))
+	var rest: Vector3 = sh_r + fwd * 0.3 + Vector3(0, -0.16, 0) - right * 0.04  # rinnan edessä, katse ruokaan
+	# Ote: ruoka kulkee nyrkin läpi kämmenen poikki (sormet sen ympärillä) ja jatkuu peukalon puolelta suuta kohti. Kämmenen
+	# keskikohta on rannenivelestä PALM sormien suuntaan ja ruoan keskilinja GRIP kämmenen edessä; ruoasta GRIP_Z jää nyrkin
+	# sisään. Sormien suunta F on kohtisuoraan ruokaan ja kyynärvarren jatke: levossa F eteen (ruoka pystyssä),
+	# haukatessa F vasemmalle (kyynärvarsi vaakana leuan edessä, ruoka pystyssä suuhun). Kyynärpää (pole) asetetaan
+	# F:n taakse, jotta ranne pysyy suorana.
+	const PALM := 0.07
+	const GRIP := 0.03
+	const GRIP_Z := 0.03
+	var upd := func() -> void:
+		if not is_instance_valid(hero):
+			return
+		var head: Vector3 = hero.to_global(hero.bone_position("Head"))
+		var mouth: Vector3 = head + fwd * 0.12 + Vector3(0, -0.06, 0)
+		var shr: Vector3 = hero.to_global(hero.bone_position("upperarm_r"))
+		var e: float = st.eat
+		var r: float = reach[mini(st.bite, 2)]
+		var d: Vector3
+		var f_ref: Vector3
+		if kala:
+			# Kala vaakana, kylki eteen (näkyy edestä koko muotonaan): pää nyrkissä kämmen alaspäin, sormet eteen,
+			# pyrstö peukalon puolelta vasemmalle. Haukatessa kala poikittain suun edessä kuin maissintähkä, ja suu
+			# osuu palan keskikohtaan kyljessä.
+			d = (-right + Vector3(0, 0.22, 0) - fwd * 0.08).normalized().slerp((-right + Vector3(0, 0.04, 0)).normalized(), e)
+			f_ref = (fwd - Vector3(0, 0.2, 0)).lerp(fwd, e)
+		else:
+			# Ruoan suunta D: levossa pystyssä nyrkistä ylös ja vähän vasemmalle (näkyy edestä koko pituudeltaan),
+			# haukatessa kädestä suuhun.
+			var dir_rest := (fwd * 0.25 + Vector3(0, 0.8, 0) - right * 0.45).normalized()
+			var bite_from: Vector3 = shr + fwd * 0.22 + Vector3(0, -0.12, 0)
+			d = dir_rest.slerp((mouth - bite_from).normalized(), e)
+			f_ref = (fwd - Vector3(0, 0.25, 0)).lerp(-right + Vector3(0, -0.15, 0), e)
+		# Kämmen osoittaa ruokaan N = D x F (silloin palm_on:n kolmas akseli, peukalon puoli, on D).
+		var f: Vector3 = (f_ref - d * f_ref.dot(d)).normalized()
+		var n := d.cross(f).normalized()
+		var palm_off := f * PALM + n * GRIP - d * GRIP_Z  # rannenivelestä ruoan tarttumakohtaan (ruoan origo)
+		# Kalan kylki (puolipaksuus 1,2 cm) huulten eteen ja palan keskikohta hieman suun alle (nenä jää yläpuolelle).
+		var bite_at: Vector3 = mouth + fwd * 0.014 + Vector3(0, -0.012, 0) if kala else mouth
+		var goal := rest.lerp(bite_at - d * r - palm_off, e)
+		var pole: Vector3 = goal - f * 0.3 + right * 0.12 + Vector3(0, -0.12, 0)
+		if kala:
+			pole = goal - f * 0.2 + right * 0.2 + Vector3(0, -0.25, 0)  # kyynärpää alas sivulle, kyynärvarsi sormien takana
+		hero.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", hero.to_local(goal), hero.to_local(pole))
+		var gi := hero.global_basis.orthonormalized().inverse()
+		hero.set_ik_orient("arm_r", Pose.palm_on(gi * f, gi * n, false), 1.0)
+		var hand: Vector3 = hero.to_global(hero.bone_position("hand_r"))
+		food.global_position = hand + palm_off
+		if kala:
+			food.global_basis = Basis(f, -n, -d)  # -Z pyrstöön, kylki (X) sormien suuntaan, selkä (+Y) kämmentä vasten
+		else:
+			food.global_basis = Basis(n, (-d).cross(n), -d)  # -Z suuhun, kylki (X) kämmentä vasten
+		# Katse ruokaan: pää painuu levossa (negatiivinen = eteen-alas, vrt. sauna_relax back/sip), haukatessa suoraan.
+		hero.set_override("neck_01", Vector3.RIGHT, -st.look * (1.0 - e) * 0.3)
+		kuisti_cast.mouth = mouth
+		kuisti_cast.goal = goal
+	get_tree().process_frame.connect(upd)
+	kuisti_cast = {"hero": hero, "santtu": santtu, "food": food, "mouth": Vector3.ZERO, "st": st}
+	var glide := func(key: String, to: float, sec: float) -> Tween:
+		var t := _tween()
+		t.tween_method(func(v: float) -> void: st[key] = v, st[key], to, sec).set_trans(Tween.TRANS_SINE)
+		return t
+	var bite := func() -> void:
+		await (glide.call("eat", 1.0, 0.8) as Tween).finished
+		var i: int = st.bite
+		st.suulla = i + 1  # testikoukku: pala suulla, vielä näkyvissä
+		await _wait(0.15)
+		if i < palat.size():
+			(palat[i] as Node3D).visible = false
+		Sfx.play("pickup", -6.0, 0.6)
+		st.bite = i + 1
+		await _wait(0.25)
+		await (glide.call("eat", 0.0, 0.7) as Tween).finished
+	# Kamerat mökin kehyksessä istujien keskikohdan (m) ympärillä: etu +Z kuten kuisti_lay (kasvot järvelle).
+	var inv := frame.affine_inverse()
+	var m: Vector3 = inv * mid
+	var hx: float = (inv * (lay.hero as Vector3)).x - m.x
+	var at := func(p: Vector3) -> Vector3: return frame * (m + p)
+	var cam_move := func(from: Vector3, to: Vector3, look_from: Vector3, look_to: Vector3, sec: float) -> void:
+		st.shot += 1
+		var my: int = st.shot
+		var t0 := _now_ms()
+		while my == st.shot:
+			var u := clampf((_now_ms() - t0) / (sec * 1000.0), 0.0, 1.0)
+			var k := u * u * (3.0 - 2.0 * u)
+			_cam.global_position = at.call(from.lerp(to, k))
+			_cam.look_at(at.call(look_from.lerp(look_to, k)), Vector3.UP)
+			if u >= 1.0 or not busy:
+				break
+			await get_tree().process_frame
+	_title.add_theme_color_override("font_color", Color(1.0, 0.78, 0.5))
+	_title.add_theme_font_size_override("font_size", 70)
+	# 1. Aloitus kuistin päästä kaiteen sisäpuolelta (kaide ja tolpat ovat 1,4 m istujien edessä): kuisti illassa,
+	# kaksi istujaa sohvalla.
+	cam_move.call(Vector3(1.5, 1.55, 1.25), Vector3(1.2, 1.4, 1.15), Vector3(-0.1, 0.8, -0.3), Vector3(-0.15, 0.8, -0.3), 5.0)
+	await _fade_to(0.0, 0.8)
+	_title.text = "ILTA KUISTILLA"
+	_sub.text = "Oma savustettu kala, ihan itse pyydetty." if ruoka == "kala" else "Makkara, itse ostettu ja itse paistettu."
+	glide.call("look", 1.0, 1.0)
+	await _wait(2.2)
+	_title.text = ""
+	await bite.call()
+	# 2. Keskikohta kuistilta: syöjän edestä vinosti, ruoka ja kasvot kuvassa, Santtu vieressä.
+	cam_move.call(Vector3(hx * -0.5, 1.15, 1.25), Vector3(hx * -0.4, 1.12, 1.15), Vector3(hx * 0.45, 0.85, -0.2),
+		Vector3(hx * 0.4, 0.85, -0.2), 7.0)
+	if lines.size() > 0:
+		await _repliikki(lines[0][0], lines[0][1])
+	await bite.call()
+	for k in range(1, lines.size()):
+		await _repliikki(lines[k][0], lines[k][1])
+		if k == 1:
+			await bite.call()
+	_sub.text = ""
+	# 3. Loppu: kamera vetäytyy pihalle, ilta jää kuistille.
+	cam_move.call(Vector3(hx * -0.4, 1.12, 1.15), Vector3(1.1, 1.9, 1.3), Vector3(hx * 0.4, 0.85, -0.2), Vector3(0, 0.7, -0.2), 4.0)
+	_sub.text = "Ilta hämärtyy. Järveltä kuuluu kuikka."
+	await _wait(3.0)
+	_sub.text = ""
+	await _end(func() -> void:
+		get_tree().process_frame.disconnect(upd)
+		for n in hidden:
+			if is_instance_valid(n):
+				n.visible = true
+		sun.light_energy = saved[0]
+		sun.light_color = saved[1]
+		env.ambient_light_energy = saved[2]
+		kuisti_cast = {}
+		done.call())
+	_title.add_theme_font_size_override("font_size", 150)
+
+
+## Repliikki tekstitykseen puhujan nimellä ja ääneen; palaa, kun ääni on loppunut (vähintään 2,4 s).
+## Sormet ja peukalo nyrkkiin ruoan ympärille. Koukistusakseli käden omassa kehyksessä on +Z oikealla ja -Z
+## vasemmalla (Pose.palm_on: vasen = oikea kierrettynä sormiakselin ympäri), mutta ohitus tehdään ennen IK:ta animaation
+## käden asennossa (character.gd _update_pose), joten akseli viedään animaation käden kehykseen. Kutsu ennen käsien IK:ta.
+func _nyrkki(ch: Node3D, lr: String) -> void:
+	var sk: Skeleton3D = ch.skeleton
+	var to_char: Basis = (ch.model.transform * sk.transform).basis.orthonormalized()
+	var h_pre: Basis = to_char * sk.get_bone_global_pose(sk.find_bone("hand" + lr)).basis.orthonormalized()
+	var curl_axis := (h_pre * Vector3(0, 0, 1.0 if lr == "_r" else -1.0)).normalized()
+	for f in ["index", "middle", "ring", "pinky"]:
+		ch.set_override(f + "_01" + lr, curl_axis, 1.35)
+		ch.set_override(f + "_02" + lr, curl_axis, 1.45)
+		ch.set_override(f + "_03" + lr, curl_axis, 0.9)
+	# Peukalo nyrkin päälle kuten bar_game.gd _fist: nivel taipuu kämmenen puolelle (akseli = jänne x kämmenen normaali,
+	# kämmen -X oikealla ja +X vasemmalla), ettei se sojota sivulle.
+	var palm := h_pre * Vector3(-1.0 if lr == "_r" else 1.0, 0, 0)
+	for k in ["02", "03"]:
+		var i := sk.find_bone("thumb_%s%s" % [k, lr])
+		var j := sk.find_bone(("thumb_03" if k == "02" else "thumb_04_leaf") + lr)
+		if i < 0 or j < 0:
+			continue
+		var seg := to_char * (sk.get_bone_global_pose(j).origin - sk.get_bone_global_pose(i).origin)
+		ch.set_override("thumb_%s%s" % [k, lr], seg.cross(palm).normalized(), 0.9)
+
+
+func _repliikki(ryhma: String, teksti: String) -> void:
+	_sub.text = "%s: \"%s\"" % [ArkiRepliikit.nimi(ryhma), teksti]
+	Sfx.speak(ryhma, teksti)
+	await _say_wait(teksti, 2.4, ryhma)
+
+
+## Keskustelu välianimaatiossa: jokainen [ryhmä, teksti] tekstitykseen puhujan nimellä ja ääneen (Sfx.speak), seuraava
+## vasta kun ääni on loppunut (_say_wait). Naururivillä (ArkiRepliikit.nauru) Santun ylävartalo hytkyy 1,2 s.
+func _juttu(lines: Array, santtu: Node3D = null) -> void:
+	for l: Array in lines:
+		var ryhma: String = l[0]
+		var teksti: String = l[1]
+		if ArkiRepliikit.nauru(teksti) and is_instance_valid(santtu):
+			_nauru(santtu)  # rinnakkain repliikin kanssa
+		await _repliikki(ryhma, teksti)
+	_sub.text = ""
+
+
+## Nauru: ylävartalo hytkyy eteen ja taakse 1,2 s ja palaa.
+func _nauru(ch: Node3D) -> void:
+	var t0 := _now_ms()
+	while is_instance_valid(ch) and _now_ms() - t0 < 1200.0:
+		var u := (_now_ms() - t0) / 1200.0
+		ch.set_override("spine_01", Vector3.RIGHT, (0.12 * sin(u * TAU * 4.0) + 0.08) * (1.0 - u))
+		await get_tree().process_frame
+	if is_instance_valid(ch):
+		ch.set_override("spine_01", Vector3.RIGHT, 0.0)
 
 
 ## Välianimaation saunahuone (sisätiloissa ilman kattoa ja matalin seinin): tummat paneeliseinät, oviaukko ja katto.

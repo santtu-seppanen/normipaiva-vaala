@@ -24,12 +24,25 @@ const MOPO_LUKKO_RIVI := "Mopon avaimet on Santulla. Tee hommia, niin hän luott
 const CHAPTERS := [
 	{"id": "luku2", "title": "1. Arki", "naytos": 1, "steps": [
 		{"id": "santtu", "text": "Mökin isäntä Santtu kahvikuppeineen pihalla.", "done": "first:santtu", "hint": "auto"},
-		{"id": "hommat", "text": "Santtu antaa pihahommia: tee Santun hommia.", "done": "firstp:homma_",
+		# Luku 1 Arki (#161): ensimmäisen illan esittely (arki.gd), kolme ensikertaa ja kolme hommapäivää. ei_esta = vaihe ei
+		# estä seuraavia (saunavihje tulee hommien rinnalla); uusi = piilossa vanhassa tallennuksessa (lippu arki_vanha).
+		{"id": "esittely", "text": "Santtu näyttää paikat: kuistin patja, savusauna ja huussi.", "done": "flag:ilta_esitelty",
+			"hint": "auto", "uusi": true},
+		{"id": "kahvi", "text": "Ota kahvia Santun pannusta.", "done": "first:arki_kahvi|flag:arki_vanha",
+			"hint": "flag:ilta_esitelty", "ei_esta": true, "uusi": true},
+		{"id": "halko", "text": "Ota halko pinosta.", "done": "first:arki_halko|flag:arki_vanha",
+			"hint": "flag:ilta_esitelty", "ei_esta": true, "uusi": true},
+		{"id": "kalja", "text": "Istu kannolle kalja kädessä.", "done": "first:arki_kalja|flag:arki_vanha",
+			"hint": "flag:ilta_esitelty", "ei_esta": true, "uusi": true},
+		{"id": "hommat", "text": "Tee Santun pihahommia kolmena päivänä, kahtena hyvin (vähintään 3 tähteä).",
+			"done": "flag:hommat_3pv", "ei_esta": true, "progress": "hommat_3pv",
 			"hint": "santtu|Pihalla ois hommia, jos kiinnostaa. Kato lista, mitä tänään pitäis tehdä."},
 		{"id": "sauna", "text": "Savusauna on retuperällä: korjaa se Santun neuvoilla.", "done": "flag:sauna_fixed",
 			"hint": "santtu|Se savusauna on ihan retuperällä. Kiuas, lauteet, terva ja luukku pitäs laittaa kuntoon."},
 		{"id": "loylyt", "text": "Lämmitä korjattu savusauna ja mene löylyihin.", "done": "first:savusauna_loylyt",
 			"hint": "santtu|Nyt ku sauna on kunnossa, lämmitä se. Halot pinosta, ja anna savujen tuulettua ennen löylyä."},
+		{"id": "kuisti", "text": "Syö oma ruoka (savustettu kala tai makkara) illalla kuistilla Santun kanssa.",
+			"done": "flag:ilta_kuisti", "hint": "flag:ilta_esitelty", "optional": true, "ei_esta": true, "uusi": true},
 	]},
 	# Luku 2 Kaisua (id luku7): maatilan hommat (Kaisuan tila mökin naapurissa, Kaisuantie 38). Avautuu, kun Arki on tehty:
 	# Santtu vinkkaa tilasta. Työt ovat pakollisia ja kuittautuvat, kun pelaaja on tehnyt ne itse (apumiehen ajama ei käy;
@@ -243,6 +256,10 @@ var primed := false  # alkutilanne kirjattu hiljaa: idea näytetään vain sen j
 var tarina := TarinaTila.new()  # näytös, liput ja mittarit (#157)
 
 
+func _init() -> void:
+	tarina.aseta_lippu("arki_161")  # uusi peli: luku 1 Arki uusin vaihein, ei vanhan tallennuksen siirtoa (_siirra_arki)
+
+
 ## Ehto: firsts = tilat.firsts, flag = Callable(nimi) -> bool.
 static func check(cond: String, firsts: Array, flag: Callable) -> bool:
 	if cond == "always":
@@ -275,10 +292,41 @@ static func check(cond: String, firsts: Array, flag: Callable) -> bool:
 ## Näytös nousee jo käydyistä paikoista: Kajaani = 3, Vaala (Siitari, lava, kiihdytys) = 2. Ei laske eikä kirjoita levylle,
 ## joten sama sääntö hoitaa uudet ja vanhat tallennukset (ajetaan latauksessa, update_done:ssa ja build:ssa).
 func sync(firsts: Array, flag: Callable) -> void:
+	_siirra_arki(firsts)
 	if check("first:kajaani", firsts, flag):
 		tarina.nosta_naytos(3)
 	elif check("first:siitari|first:lava|first:mopokisa_voitto", firsts, flag):
 		tarina.nosta_naytos(2)
+
+
+## Vanhan tallennuksen siirto lukuun 1 Arki (#161), kerran (lippu arki_161 puuttuu; uusi peli asettaa sen _init:ssä):
+## Santun tavannut ei näe esittelyä eikä uusia rivejä (arki_vanha), tehty luku pysyy tehtynä (hommat_ok) ja tehtyjä
+## löylyjä ei keskustella uudelleen (loylyt_juttu). Vanhan luvun ehto: Santtu, homma, sauna korjattu ja löylyt; löylyt
+## vaativat korjatun saunan, joten first:savusauna_loylyt kattaa korjauksen (mökin tila ei ole vielä ladattu).
+func _siirra_arki(firsts: Array) -> void:
+	if tarina.lippu("arki_161"):
+		return
+	tarina.aseta_lippu("arki_161")
+	if "santtu" in firsts or tarina.lippu("santtu_saanto"):
+		tarina.aseta_lippu("arki_vanha")
+		tarina.aseta_lippu("ilta_esitelty")
+	if check("first:santtu&firstp:homma_&first:savusauna_loylyt", firsts, func(_n: String) -> bool: return false):
+		tarina.aseta_lippu("hommat_ok")
+	if "savusauna_loylyt" in firsts:
+		tarina.aseta_lippu("loylyt_juttu")
+
+
+## Hommapäivät (#161 K5): päivä = eri r.day, sen viimeisin arvio; ok = vähintään 3 päivää, joista vähintään 2 hyvää (>= 3★).
+## Häätö (1★) on päivä (K7).
+static func hommat_ehto(reviews: Array) -> Dictionary:
+	var paiva := {}
+	for r in reviews:
+		paiva[int(r.day)] = int(r.stars)
+	var hyvat := 0
+	for d in paiva:
+		if paiva[d] >= 3:
+			hyvat += 1
+	return {"paivat": paiva.size(), "hyvat": hyvat, "ok": paiva.size() >= 3 and hyvat >= 2}
 
 
 ## Mopon avainten ehto (#160): luvut 1–3 tehty ja luottamus >= RAJA_MOPO. Palauttaa syyn: "ok", "luvut" tai
@@ -323,17 +371,29 @@ func active_step(firsts: Array, flag: Callable) -> Array:
 		if ch.get("story", false):
 			return []
 		for st in ch.steps:
-			if not check(st.done, firsts, flag):
+			if not st.get("ei_esta", false) and not check(st.done, firsts, flag):
+				return [ch, st]
+		for st in ch.steps:  # estävät tehty: luku jatkuu pakollisesta ei_esta-vaiheesta (hommat), ei seuraavaan lukuun
+			if not st.get("optional", false) and not check(st.done, firsts, flag):
 				return [ch, st]
 	return []
 
 
 ## Avoimet vaiheet: pääpolun vaihe ja avatun rinnakkaisen luvun ensimmäinen tekemätön pakollinen vaihe.
+## Aktiivisen luvun tekemättömät ei_esta-vaiheet (#161), jotka ovat ennen aktiivista estävää vaihetta, tulevat
+## vaihejärjestyksessä ennen sitä (hommavihje ennen saunavihjettä).
 func open_steps(firsts: Array, flag: Callable) -> Array:
 	var out: Array = []
 	var a := active_step(firsts, flag)
 	if not a.is_empty():
-		out.append(a)
+		var esta: bool = not a[1].get("ei_esta", false)
+		for st in a[0].steps:
+			if esta and st.id == a[1].id:
+				break
+			if st.get("ei_esta", false) and not check(st.done, firsts, flag):
+				out.append([a[0], st])
+		if esta:
+			out.append(a)
 	for ch in CHAPTERS:
 		if not ch.get("parallel", false) or not check(ch.open, firsts, flag):
 			continue
@@ -432,18 +492,25 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 		else:
 			var open := true
 			for st in ch.steps:
+				if st.get("uusi", false) and check("flag:arki_vanha", firsts, flag):
+					continue  # vanha tallennus (#161): luvun 1 uudet vaiheet eivät näy
 				var d := check(st.done, firsts, flag)
 				if d and not done_day.has(st.id):
 					done_day[st.id] = day
 				var h: String = st.get("hint", "")
 				# Lipulla vihjattu vaihe (luvun 5 legendat) näkyy heti kuultuna, vaikka aiempi vaihe olisi kesken.
 				var by_flag := h.begins_with("flag:")
-				if not d and not ohi and ((open and h == "auto") or (by_flag and check(h, firsts, flag))):
+				if by_flag and not check(h, firsts, flag):
+					continue  # ei näy ennen lippua, ei edes tehtynä (#161 K3)
+				if not d and not ohi and ((open and h == "auto") or by_flag):
 					heard[st.id] = true
 				var rinn: bool = st.get("rinnakkain", false)  # Kaisua: tilan vinkki näkyy kuultuna heti
 				if d or ((open or by_flag or rinn) and heard.has(st.id)):
-					rows.append([st.text, d, done_day.get(st.id, 0) if d else 0])
-				if not d and not st.get("optional", false):
+					var t: String = st.text
+					if not d and st.has("progress"):
+						t += "  (%s)" % progress.call(st.progress)
+					rows.append([t, d, done_day.get(st.id, 0) if d else 0])
+				if not d and not st.get("optional", false) and not st.get("ei_esta", false):
 					open = false
 		var entry := {"title": ch.title + ("  (ohitettu)" if ohi else ""), "rows": rows, "done": ch_done}
 		if ch.has("ilme"):

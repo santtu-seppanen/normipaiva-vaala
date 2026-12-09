@@ -153,8 +153,22 @@ const MTIKKA_LOCAL := MTIKKA_TREE - Vector3(0, 0, 5.32)  # heittoviiva 5 m taulu
 const DOCK_LOCAL := Vector3(8.9, 0, 55.4)      # laiturin pää Likasella
 const KITCHEN_LOCAL := Vector3(-12.6, 0, 16.2) # kesäkeittiön savustimen edessä (katoksen alla)
 const SANTTU_LOCAL := Vector3(-1.5, 0, 6.5)    # pihatuolilla kuistin edessä
+## Vieraan kanto Santun kannon oikealla (#161 kalja kannolla): 2,2 m sivuun, ei Santun puhesäteen (2 m) sisällä.
+const GUEST_LOCAL := SANTTU_LOCAL + Vector3(2.2, 0, 0.3)
+## Kuistin patja (mökin kehyksen x, z), sohvan syvyys ja istuimen korkeus kannesta (#161).
+const PORCH_MATTRESS := Vector2(-2.5, 2.5)
+const PORCH_SOFA_DEPTH := 0.55
+## Sitting_Idle: istuinpinta juuren yllä. Mitattu (tools/testit/arki_a_kuvat.gd, Asento.seat_report, pinta 0,53 m): lantio
+## sohvalla 0,065 m ja vieraan kannolla 0,031 m pinnan sisässä. Väli, joka sopii molempiin; Santun oma kanto samoin
+## (0,42 m juuren yllä lantio jäi istuma-asennon asetuttua 0,046 m pinnan yläpuolelle).
+const SEAT_OVER_ROOT := 0.475
+## Juuri istuimen etureunan edessä: polvet ovat 0,15 m juuren takana, sääret roikkuvat niistä (rako 0,04 m).
+const SEAT_ROOT_FWD := 0.19
+const GUEST_SEAT_FWD := 0.45  # vieraan kannon keskeltä juureen (kanto r 0,26 + SEAT_ROOT_FWD)
+const PORCH_DECK_TOP := 0.65  # kuistin kannen pinta maan (h) yllä: perustus 0,62 + laudan yläpinta 0,03
+const PORCH_SEAT_H := 0.05 + SEAT_OVER_ROOT  # sohvan istuin kannen yllä (juuri 5 cm kannen yllä kuten kannolla)
 ## Istuessa hahmon juuri kannon keskeltä: Sitting_Idlen lantio on 0,33 m juuren takana ja 0,54 m sen yläpuolella,
-## joten juuri kannon eteen (kohti mökkiä, -Z) ja maan tasalle, niin takapuoli osuu kannon (0,42 m) päälle.
+## joten juuri kannon eteen (kohti mökkiä, -Z) ja maan tasalle, niin takapuoli osuu kannon (SEAT_OVER_ROOT juuren yllä) päälle.
 const SANTTU_SEAT := Vector3(0, 0.05, -0.33)  # y: Sitting_Idle:n jalkaterät ovat juurta 5 cm alempana, joten juuri 5 cm maan päälle (kanto +5 cm)
 const HUNT_LOCAL := Vector3(-30.0, 0, 5.0)     # metsästyslava syvemmällä metsässä, tien ja polun ulkopuolella
 ## Metsästyslavan edessä (lännessä) oleva aukea, jolle riista tulee (hunt_game.gd): metsä ei kasva sille.
@@ -2106,12 +2120,28 @@ func _build_cottage() -> void:
 	ramp.transform = Transform3D(Basis(Vector3.BACK, atan2(ramp_rise, run)),
 		Vector3(-l / 2.0 - run / 2.0, found_h - ramp_rise / 2.0 - 0.05, deck_z + 0.5))
 	body.add_child(ramp)
-	# Kuistin sohva, tuolit ja pöytä (kuten kuvissa).
-	body.add_child(B.box_shape(Vector3(1.7, 0.6, 0.9), Vector3(-1.5, found_h + 0.3, deck_z + 0.5)))
+	# Kuistin sohva, tuolit ja pöytä (kuten kuvissa). Rungon kehyksessä seinä on z = -d/2 ja kuistin etureuna -d/2 - porch_d:
+	# sohvan selkänoja seinää vasten, istuin sen edessä, istuja katsoo pihalle (-Z rungossa = +Z mökin kehyksessä).
+	# Istuimen yläpinta PORCH_SEAT_H kannen pinnan yllä (#161 kuisti_lay: istujat mitattu, SEAT_OVER_ROOT).
+	var sofa_back_z := -d / 2.0 - 0.1
+	var sofa_seat_z := -d / 2.0 - 0.18 - PORCH_SOFA_DEPTH / 2.0
+	var dt := found_h + PORCH_DECK_TOP - 0.62  # kannen pinta rungossa
+	body.add_child(B.box_shape(Vector3(1.7, 0.6, PORCH_SOFA_DEPTH + 0.18), Vector3(-1.5, found_h + 0.3, -d / 2.0 - (PORCH_SOFA_DEPTH + 0.18) / 2.0 - 0.02)))
 	body.add_child(B.box_shape(Vector3(0.6, 0.45, 0.6), Vector3(3.6, found_h + 0.22, deck_z + 0.6)))
-	B.mesh(body, B.boxm(Vector3(1.7, 0.55, 0.75)), Vector3(-1.5, found_h + 0.3, deck_z + 0.55), Color(0.32, 0.26, 0.22))
-	B.mesh(body, B.boxm(Vector3(1.7, 0.5, 0.16)), Vector3(-1.5, found_h + 0.62, deck_z + 0.2), Color(0.36, 0.3, 0.26))
+	B.mesh(body, B.boxm(Vector3(1.7, PORCH_SEAT_H - 0.1, PORCH_SOFA_DEPTH)), Vector3(-1.5, dt + (PORCH_SEAT_H - 0.1) / 2.0, sofa_seat_z), Color(0.32, 0.26, 0.22))
+	B.mesh(body, B.boxm(Vector3(1.62, 0.1, PORCH_SOFA_DEPTH - 0.04)), Vector3(-1.5, dt + PORCH_SEAT_H - 0.05, sofa_seat_z - 0.02), Color(0.4, 0.33, 0.28)).set_meta("pehmea", true)  # istuintyyny
+	B.mesh(body, B.boxm(Vector3(1.7, PORCH_SEAT_H + 0.45, 0.16)), Vector3(-1.5, dt + (PORCH_SEAT_H + 0.45) / 2.0, sofa_back_z), Color(0.36, 0.3, 0.26))
+	for ax in [-1.5 - 0.9, -1.5 + 0.9]:  # käsinojat
+		B.mesh(body, B.boxm(Vector3(0.1, PORCH_SEAT_H + 0.17, PORCH_SOFA_DEPTH + 0.16)), Vector3(ax, dt + (PORCH_SEAT_H + 0.17) / 2.0, sofa_seat_z + 0.08), Color(0.36, 0.3, 0.26))
 	B.mesh(body, B.cyl(0.28, 0.3, 0.05, 16), Vector3(3.6, found_h + 0.42, deck_z + 0.6), Color(0.55, 0.42, 0.28))
+	# Santun näyttämä patja (#161 esittely): kuistin itäpäässä seinän vieressä, raidallinen päällinen ja tyyny.
+	var pz := -(PORCH_MATTRESS.y + 1.0)  # mökin kehyksen z -> rungon z (runko käännetty, siirretty -1 z)
+	var px := -PORCH_MATTRESS.x
+	var mat_y := found_h + 0.06
+	B.mesh(body, B.boxm(Vector3(0.8, 0.12, 1.9)), Vector3(px, mat_y, pz), Color(0.86, 0.84, 0.78)).set_meta("pehmea", true)
+	for i in 5:  # sinivalkoiset raidat päälle
+		B.mesh(body, B.boxm(Vector3(0.08, 0.005, 1.88)), Vector3(px - 0.32 + i * 0.16, mat_y + 0.062, pz), Color(0.3, 0.42, 0.66))
+	B.mesh(body, B.boxm(Vector3(0.6, 0.1, 0.36)), Vector3(px, mat_y + 0.11, pz + 0.7), Color(0.95, 0.95, 0.92)).set_meta("pehmea", true)  # tyyny seinän päässä
 	# Nimikyltti kuistilla.
 	var plate := B.sign_plate(body, "MÖKKI PAAPELI", Color(0.36, 0.2, 0.1), Color(0.98, 0.95, 0.86), 0.2, 34,
 		Color(0.3, 0.18, 0.1), "Helvetica Neue")
@@ -2606,7 +2636,13 @@ func _build_santtu() -> void:
 	var look := SANTTU_LOOK
 	# Kanto: ensure_built lisää y:hyn h:n, joten korkeuteen lisätään vain istuinmaan ja h:n ero (hiekkapinta on h + 5 cm)
 	var stump_lift := seat_ground(SANTTU_LOCAL.x, SANTTU_LOCAL.z) - h(SANTTU_LOCAL.x, SANTTU_LOCAL.z)
-	B.mesh(self, B.cyl(0.22, 0.26, 0.47, 12), SANTTU_LOCAL + Vector3(0, 0.235 + stump_lift, 0), Color(0.4, 0.28, 0.17))  # pihatuoli (kanto)
+	# Pinta SEAT_OVER_ROOT istujan juuren yllä kuten vieraan kannolla (0,47 m korkeana lantio jäi 4,6 cm pinnan yläpuolelle, #161).
+	var s_top := SANTTU_SEAT.y + SEAT_OVER_ROOT
+	B.mesh(self, B.cyl(0.22, 0.26, s_top, 12), SANTTU_LOCAL + Vector3(0, s_top / 2.0 + stump_lift, 0), Color(0.4, 0.28, 0.17))  # pihatuoli (kanto)
+	# Vieraan kanto (#161): pinta istujan juuren yllä SEAT_OVER_ROOT, tyvi 5 cm maan sisään (y:hyn lisätään h rakennuksen lopussa).
+	var g_top := guest_seat().y + SEAT_OVER_ROOT
+	var g_base := seat_ground(GUEST_LOCAL.x, GUEST_LOCAL.z) - 0.05
+	B.mesh(self, B.cyl(0.22, 0.26, g_top - g_base, 12), Vector3(GUEST_LOCAL.x, (g_top + g_base) / 2.0 - h(GUEST_LOCAL.x, GUEST_LOCAL.z), GUEST_LOCAL.z), Color(0.4, 0.28, 0.17))
 	santtu = Looks.make(self, look)
 	santtu.position = santtu_seat()
 	santtu.set_meta("ground", true)  # korkeus jo kannon maasta (_build ei lisää maata uudestaan)
@@ -2619,6 +2655,7 @@ func _build_santtu() -> void:
 	puuhat.mokki = self
 	add_child(puuhat)
 	_bubble = B.bubble(self, SANTTU_LOCAL + Vector3(0, 1.6, 0), Color.WHITE)
+	_bubble.voice = "santtu"  # puheääni (#161, tools/aanet/puheaani.py ryhmä santtu)
 	_name_label = B.guide(self, "Santtu, isäntä", SANTTU_LOCAL + Vector3(0, 1.3, 0), 12, Color(1, 0.9, 0.6), true)
 	_name_label.no_depth_test = false
 
@@ -3077,6 +3114,26 @@ func seat_ground(x: float, z: float) -> float:
 
 func santtu_seat() -> Vector3:
 	return SANTTU_LOCAL + SANTTU_SEAT + Vector3(0, seat_ground(SANTTU_LOCAL.x, SANTTU_LOCAL.z), 0)
+
+
+## Vieraan kannon istujan juuri (mökin kehys), kuten santtu_seat: kasvot kohti mökkiä (-Z).
+func guest_seat() -> Vector3:
+	var r := GUEST_LOCAL + Vector3(0, 0, -GUEST_SEAT_FWD)  # juuri kannon edessä kohti mökkiä
+	return Vector3(r.x, seat_ground(r.x, r.z) + SANTTU_SEAT.y + 0.02, r.z)  # jalkaterät maahan (+2 cm: hiekan kumpu, mitattu 1,4 cm)
+
+
+## Kuistin sohvan istujat (#161 cutscene.kuisti_ilta), kaikki maailmassa: frame = mökin muunnos, hero/santtu = hahmon
+## juuri (istuimen keskeltä x -/+ 0,42, etureunasta SEAT_ROOT_FWD eteen), face = kasvojen suunta (yksikkö, kohti pihaa,
+## mökin +Z), deck_y = kuistin kansi, seat_y = istuimen yläpinta. Pelaaja Santun oikealla (Santun kuppikäsi).
+func kuisti_lay() -> Dictionary:
+	var deck := h(COTTAGE_LOCAL.x, COTTAGE_LOCAL.y) + PORCH_DECK_TOP
+	var seat_z := 2.5 + 0.18 + PORCH_SOFA_DEPTH / 2.0 - 1.0  # istuimen keskusta: rungon z -(d/2 + 0,18 + syvyys/2), runko käännetty ja -1 z
+	var root_z := seat_z + PORCH_SOFA_DEPTH / 2.0 + SEAT_ROOT_FWD  # juuri istuimen etureunan edessä (pihalle, +Z)
+	var face := (to_global(Vector3(0, 0, 1)) - to_global(Vector3.ZERO)).normalized()
+	return {"frame": global_transform, "face": face,
+		"hero": to_global(Vector3(1.5 - 0.42, deck + SANTTU_SEAT.y, root_z)),
+		"santtu": to_global(Vector3(1.5 + 0.42, deck + SANTTU_SEAT.y, root_z)),
+		"deck_y": to_global(Vector3(1.5, deck, seat_z)).y, "seat_y": to_global(Vector3(1.5, deck + PORCH_SEAT_H, seat_z)).y}
 
 
 func santtu_go_home(via: Array = []) -> void:
