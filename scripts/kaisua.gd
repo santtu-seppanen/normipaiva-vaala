@@ -460,6 +460,16 @@ func _stack_xf(slot: int) -> Transform3D:
 	return lr.transform * Transform3D(Basis(Vector3.UP, PI / 2.0), local)
 
 
+## Herätyspaikka häädön jälkeen näytöksessä 1 (#160): ladon oven edessä maassa, face = ulospäin (ovi on ladon -Z-seinässä).
+## 7,5 m ulospäin: 2,5 m:n päässä selkäpuolen kamera jäi ladon katon alle (ruudun yläpuoli pelkkää kattoa).
+func lato_herays() -> Dictionary:
+	var lr: Node3D = _lato.root
+	var p: Vector3 = lr.transform * (_lato.door + Vector3(0, 0, -7.5))
+	p.y = _gy(p.x, p.z)
+	var face: Vector3 = lr.global_basis * Vector3(0, 0, -1)
+	return {"pos": to_global(p), "face": Vector3(face.x, 0, face.z).normalized()}
+
+
 func _build_isanta() -> void:
 	isanta = Looks.make(self, site.isanta_look)
 	_place(isanta, site.isanta[0], site.isanta[1])

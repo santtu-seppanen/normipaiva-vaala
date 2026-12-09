@@ -68,6 +68,9 @@ func run() -> void:
 	var vanha_q = main.quests
 	main.quests = Quests.new()
 	main.quests.tarina.lahteet = vanha_q.tarina.lahteet
+	# Mopo auki (#160): Santun avaimet tai "Melekein" eivät saa voittaa tervehdyksiä, ja lavapäivä vaatii mopon (K11).
+	# Näytöksen 1 avaimet ja häätö latoon testaa tarina_mopo.
+	_t().nosta_naytos(2)
 	_uusi_paiva()
 	# K2: tähdet alusta 50.
 	var odotus := {1: -4.0, 2: -2.0, 3: 3.0, 4: 5.0, 5: 8.0}

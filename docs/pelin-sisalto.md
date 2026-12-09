@@ -24,6 +24,11 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 - **Alku:** uusi peli alkaa Paapelin mökin kuistilta ("Sinut jätettiin Paapelin mökin pihaan vain kassi mukana.").
   Peli tallentuu ja jatkuu aina mökin pihasta (`main.gd ALKU_TEKSTI`, `_alku_mokki`, `_resume_at_mokki`). Testikohtaukset
   (`--scene=`, `--shot=`) alkavat samoin mökiltä.
+- **Mopo Santulla (näytös I, #160):** alussa mopo seisoo pihassa, mutta avaimet ovat Santulla ("Mopo on mun. Ansaitse se.").
+  Vaala, taksiretket ja juna ovat kiinni, ja Santtu sanoo alussa kuplassa: "Kuistilla on patja. Huomenna tehhään töitä."
+  Santtu antaa avaimet jutellessa, kun Arki ja Kaisua on tehty (Tynnyrisauna väliaikaisesti tehdyksi, #166) ja luottamus on
+  vähintään 50; muuten "Melekein. Vielä pari päivää hommia." Häätö vie yöksi Kaisuan latoon, ja sammuminen ja WASTED
+  herättävät mökin kuistilta. Ks. [tarinarunko.md](tarinarunko.md) "Tila pelissä".
 - **Päivä:** kello kulkee, ja päivän tilat (stressi, nälkä, humala ym.) vaikuttavat pelaamiseen (ks. [tilat.md](tilat.md)).
   Yön raja sammuttaa pelaajan siihen, missä hän on: mökillä tuvan penkille, Vaalassa herätään Gasthausista tai mökiltä
   (Santtu hakee). Gasthausissa voi yöpyä kympillä, ja muuten nukutaan mökillä.
