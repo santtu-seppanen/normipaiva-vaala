@@ -148,6 +148,7 @@ func _ready() -> void:
 	_santtu.add_child(_santtu_body)
 	_bubble = B.bubble(self, Vector3.ZERO, Color.WHITE, 0.7)
 	_santtu_hide()
+	_build_portal_view()
 	walker = Walker.new()
 	walker.position = SPOTS.ovi[0]
 	walker.bounds = [Rect2(-HALF.x, BACK, HALF.x * 2.0, HALF.y - BACK)]  # ovien aukoista ei ulos
@@ -156,6 +157,7 @@ func _ready() -> void:
 
 func enter(door := "ovi") -> void:
 	active = true
+	portal_extras.visible = false  # ylhäältä kuvattuna katto ja täyskorkeat väliseinät peittäisivät
 	_enter_frame = Engine.get_process_frames()  # sisään vienyt E ei saa samalla ruudulla viedä ulos
 	if door == "ovi2":
 		walker.position = SPOTS.ovi2[0] + Vector3(0, 0, 0.9)  # pesuhuoneeseen
@@ -169,8 +171,59 @@ func enter(door := "ovi") -> void:
 
 func leave() -> void:
 	active = false
+	portal_extras.visible = true
 	walker.controls_enabled = false
 	_santtu_hide()
+
+
+# --- Näkymä ikkunoista (mokki_ikkunat.gd) ---------------------------------------------------
+
+## Ulkoseinät, joiden ikkunoista sisään katsotaan: oma näkyvyyskerros kullekin, ettei seinä peitä näkymää sen
+## omasta ikkunasta (ikkunan kamera jättää kerroksen pois; pelin muut kamerat näkevät seinän normaalisti).
+const PORTAL_LAYERS := {"etu": 1 << 14, "taka": 1 << 15, "lovi": 1 << 16}
+## Viitepisteet: ulkoseinän kohta tässä kehyksessä (lattia y 0), joka vastaa mökin rungon ikkunaseinän kohtaa
+## (mokki_ikkunat.gd FACADES). etu = pesuhuoneen ovi kuistin seinällä, taka = makuuhuoneen ikkuna, lovi = lasiovi.
+const PORTAL_REFS := {"etu": Vector3(2.0, 0, BACK), "taka": Vector3(4.0, 0, HALF.y), "lovi": Vector3(-6.3, 0, -1.8)}
+## Ulkoa katsottaessa näkyvä katto ja täyskorkeat seinät (sisällä piilossa, ks. enter/leave).
+var portal_extras: Node3D
+
+
+func _build_portal_view() -> void:
+	# Ulkoseinät (ja niiden ovet, ikkunat ja listat) kerroksiinsa: ohut kappale seinän tasossa.
+	var inv := global_transform.affine_inverse()
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var bb: AABB = (inv * m.global_transform) * m.get_aabb()
+		if bb.size.z > 0.32:
+			continue
+		var cz := bb.get_center().z
+		if absf(cz - BACK) < 0.22 and bb.end.x > NOTCH.end.x + 0.05:
+			m.layers = PORTAL_LAYERS.etu
+		elif absf(cz - HALF.y) < 0.22:
+			m.layers = PORTAL_LAYERS.taka
+		elif absf(cz - NOTCH.end.y) < 0.25 and bb.position.x < NOTCH.end.x - 0.05:
+			m.layers = PORTAL_LAYERS.lovi
+	portal_extras = Node3D.new()
+	portal_extras.name = "IkkunaNakyma"
+	add_child(portal_extras)
+	var panel := Color(0.9, 0.89, 0.83)
+	var depth := HALF.y - BACK
+	# Katto (varjostaa huoneen auringolta) ja matalien seinien yläosat seinän korkeuteen.
+	var roof := B.mesh(portal_extras, B.boxm(Vector3(HALF.x * 2.0 + 0.3, 0.12, depth + 0.3)), Vector3(0, WALL_H + 0.06, (HALF.y + BACK) / 2.0), panel.darkened(0.1))
+	roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	var low := [[Vector2(1.0, -0.6), Vector2(HALF.x, -0.6), LOW_WALL, panel.darkened(0.05), 0],
+		[Vector2(1.0, SAUNA.position.y), Vector2(SAUNA_DOOR.x, SAUNA.position.y), LOW_WALL, Color(0.3, 0.22, 0.15), 0],
+		[Vector2(SAUNA_DOOR.y, SAUNA.position.y), Vector2(SAUNA.end.x, SAUNA.position.y), LOW_WALL, Color(0.3, 0.22, 0.15), 0],
+		[Vector2(-HALF.x, HALF.y), Vector2(HALF.x, HALF.y), 0.5, panel, PORTAL_LAYERS.taka]]
+	for w in low:
+		var a: Vector2 = w[0]
+		var b: Vector2 = w[1]
+		var y0: float = w[2]
+		var c := (a + b) / 2.0
+		var top := B.mesh(portal_extras, B.boxm(Vector3(maxf(absf(b.x - a.x), 0.15), WALL_H - y0, maxf(absf(b.y - a.y), 0.15))),
+			Vector3(c.x, (WALL_H + y0) / 2.0, c.y), w[3])
+		if int(w[4]) != 0:
+			top.layers = int(w[4])
 
 
 # --- Santun käynnit sisällä ---------------------------------------------------------------
@@ -489,8 +542,8 @@ func _build_radio() -> void:
 
 
 ## Seinä (törmäyksellä) paikallisesta pisteestä a pisteeseen b (akselinsuuntainen), korkeus h.
-func _wall(a: Vector2, b: Vector2, h: float, col: Color, collide_h := WALL_H) -> void:
-	B.wall(self, a, b, h, col, collide_h, 0.15)
+func _wall(a: Vector2, b: Vector2, h: float, col: Color, collide_h := WALL_H) -> MeshInstance3D:
+	return B.wall(self, a, b, h, col, collide_h, 0.15)
 
 
 ## Kiinteä huonekalu (laatikko törmäyksellä).

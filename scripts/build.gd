@@ -205,14 +205,15 @@ static func solid(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> 
 
 
 ## Seinä pisteestä a pisteeseen b (x, z), korkeus h; törmäys vain korkeuteen collide_h asti, ohuin paksuus min_t.
-static func wall(parent: Node3D, a: Vector2, b: Vector2, h: float, color: Color, collide_h: float, min_t := 0.2) -> void:
+static func wall(parent: Node3D, a: Vector2, b: Vector2, h: float, color: Color, collide_h: float, min_t := 0.2) -> MeshInstance3D:
 	var c := (a + b) / 2.0
 	var size := Vector3(maxf(absf(b.x - a.x), min_t), h, maxf(absf(b.y - a.y), min_t))
-	mesh(parent, boxm(size), Vector3(c.x, h / 2.0, c.y), color)
+	var mi := mesh(parent, boxm(size), Vector3(c.x, h / 2.0, c.y), color)
 	var body := StaticBody3D.new()
 	body.position = Vector3(c.x, 0, c.y)
 	body.add_child(box_shape(Vector3(size.x, collide_h, size.z), Vector3(0, collide_h / 2.0, 0)))
 	parent.add_child(body)
+	return mi
 
 
 ## Minipelin ruututeksti: keskitetty, mustat reunat, ylä- (y < 0 ei käytössä) tai alareunan mukaan (bottom). Ei hiiren kaappausta.
