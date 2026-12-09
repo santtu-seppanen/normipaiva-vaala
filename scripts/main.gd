@@ -3128,7 +3128,7 @@ func _on_muikku_finished(r: Dictionary) -> void:
 		_show_message("Jätit verkot kesken. Aarne hakee veneensä perämoottorilla ja mutisee partaansa.", 3.5)
 		return
 	var pay := snappedf(float(r.kg) * MuikkuGame.PRICE_KG, 0.01)
-	money += pay
+	ansio(pay, "rehellinen")
 	var lines := "Aarne punnitsee saaliin: %d muikkua%s, %s kg. \"Tässä %s €.\"" % [r.muikut,
 		(" ja %d muuta" % (r.ahvenet + r.kiisket)) if r.ahvenet + r.kiisket > 0 else "", ("%.1f" % r.kg).replace(".", ","), _eur(pay)]
 	if r.torn > 0:
@@ -3215,7 +3215,7 @@ func _on_lotto_requested() -> void:
 ## Voitto tai ei: viesti, rahat, kuponki pois.
 func _lotto_pay(ev: Array, prefix: String) -> void:
 	var prize: float = ev[2]
-	money += prize
+	money += prize  # ei ansio: lotto (uhkapeli)
 	if prize > 0.0:
 		tilat.first("lotto_voitto", 0.3)
 		tilat.add("moraali", 0.3 if prize < 1000.0 else 0.8)
@@ -3396,7 +3396,7 @@ func _on_kranaatinheitin_finished(r: Dictionary) -> void:
 		var g := String(r.get("grade", ""))
 		var pay := 20.0 if g == "Kiitettävä" else 15.0
 		var fame := 5.0 if g == "Kiitettävä" else 3.0 if r.get("pass", false) else 0.0
-		money += pay
+		ansio(pay, "rehellinen")
 		maine = clampf(maine + fame, 0.0, 100.0)
 		if r.get("pass", false):
 			tilat.first("kranaatinheitin_" + String(r.get("role", "")), 0.3)
@@ -3762,7 +3762,7 @@ func _pontikka_sell_logic() -> void:
 		_pontikka_busted("Nimismies seisoi %s nurkalla ja näki kaupat!" % near)
 		return
 	pontikka -= 1
-	money += PONTIKKA_SELL
+	ansio(PONTIKKA_SELL, "harmaa")
 	Sfx.play("coin", -4.0)
 	tilat.first("pontikka_myynti", 0.3)
 	_show_message(["\"Korpi-Kallen tavaraa? Annappa tänne.\" +%s €", "Pullo vaihtoi omistajaa %s pihalla. +%s €" % [near, "%s"],
@@ -4212,7 +4212,7 @@ func _kino_liimaus_result(ok: bool, r: Dictionary) -> void:
 	kino_int.end_show()
 	_hud.visible = true
 	_kino_lippu_day = -1
-	money += KINO_PRICE
+	money += KINO_PRICE  # ei ansio: peruuntuneen illan lippujen hyvitys
 	_show_message("Ilta peruttiin. Kerholainen hyvitti liput: +%s €. \"Ensi kerralla sitten.\"" % _eur(KINO_PRICE), 4.0)
 
 
@@ -4347,7 +4347,7 @@ func _sisu_kelanvaihto_result(ok: bool, r: Dictionary) -> void:
 			maine = clampf(maine + 1.0, 0.0, 100.0)
 		var refund := ""
 		if had_ticket:
-			money += SISU_PRICE
+			money += SISU_PRICE  # ei ansio: Sisun lipun palautus
 			refund = " Isäntä palautti lipun hinnan: +%s €." % _eur(SISU_PRICE)
 		Sfx.play("win_small", -2.0)
 		_show_message("Elokuva meni läpi ilman katkoja (täydellisiä vaihtoja %d/3), kello %s. Isäntä: \"Sulla on koneenkäyttäjän kädet!\"%s" %
@@ -5295,7 +5295,7 @@ func _on_kbaari_acted(kind: String) -> void:
 				kbaari_int.block_interact()
 				_hud.visible = true
 				var net := m - money
-				money = m
+				money = m  # ei ansio: uhkapeli (pajatson kassa)
 				_gamble_result("Pajatso", net)
 				if g.caught:  # kolmas tilt: baarimikko heittää ulos
 					kbaari_int.bartender_say("Ei potkita pajatsoa! Ulos!")
@@ -5345,7 +5345,7 @@ func _on_tanko_finished(tips: float, result: String) -> void:
 	kbaari_int.busy = false
 	kbaari_int.block_interact()
 	_advance_clock(20.0)
-	money += tips
+	ansio(tips, "rehellinen")
 	match result:
 		"valmis":
 			maine = clampf(maine + 3.0, 0.0, 100.0)
@@ -5760,7 +5760,7 @@ func _on_jaahalli_finished(cover: float, quit: bool, info: Dictionary) -> void:
 	var pay := roundf(JAA_PAY * clampf((cover - 0.5) / 0.46, 0.0, 1.0))
 	if bool(info.get("late", false)):
 		pay = roundf(pay * 0.5)
-	money += pay
+	ansio(pay, "rehellinen")
 	var msg := "Jäästä hoidettu %d %%. " % pct
 	if cover >= 0.96 and not bool(info.get("late", false)):
 		tilat.first("jaahalli_valmis", 0.3)
@@ -5832,7 +5832,7 @@ func _on_kajaus_finished(sc: float, quit: bool, info: Dictionary) -> void:
 	_advance_clock(60.0)
 	var pct := roundi(sc * 100.0)
 	var pay := 0.0 if quit else roundf(KAJAUS_PAY * sc)
-	money += pay
+	ansio(pay, "rehellinen")
 	var msg := "Toivekonsertti: %d / %d toivetta oikein. " % [int(info.get("right", 0)), KajausGame.ROUNDS]
 	if quit:
 		msg = "Lähdit kesken lähetyksen. Tuottaja joutui juontamaan loput. "
@@ -5902,7 +5902,7 @@ func _on_teatteri_finished(sc: float, quit: bool, info: Dictionary) -> void:
 	_advance_clock(90.0)
 	var pct := roundi(sc * 100.0)
 	var pay := 0.0 if quit else roundf(TEATTERI_PAY * sc)
-	money += pay
+	ansio(pay, "rehellinen")
 	var msg := "Ensi-ilta: %d / %d vihjettä ajallaan. " % [int(info.get("ok", 0)), int(info.get("cues", 0))]
 	if quit:
 		msg = "Lähdit kesken näytöksen. Inspisientti veti loput köydet itse. "
@@ -7341,7 +7341,7 @@ func _cheat_rahaa() -> void:
 	await get_tree().process_frame
 	if _inventory.visible:
 		_inventory.toggle()  # koodin I ei kirjoita, mutta varmuuden vuoksi kuten muissa koodeissa
-	money += CHEAT_RAHAA_EUR
+	money += CHEAT_RAHAA_EUR  # ei ansio: huijauskoodi
 	Sfx.play("coin", -4.0)
 	_show_message("Taskusta löytyi kaksikymppinen! +%s €. Rahaa %s €." % [_eur(CHEAT_RAHAA_EUR), _eur(money)], 2.5)
 
@@ -7858,7 +7858,7 @@ func _taneli_karaoke() -> void:
 		_hud.visible = true
 		if game.cancelled:
 			taneli_int.from_stage(false, true)
-			money += TANELI_KARAOKE_PRICE
+			money += TANELI_KARAOKE_PRICE  # ei ansio: karaokemaksun palautus
 			_show_message("Et valinnutkaan kappaletta. Rahat takaisin.", 2.5)
 			return
 		taneli_int.from_stage(score >= 0.5)
@@ -7994,6 +7994,9 @@ func _santtu_trust_hello() -> String:
 	if t.lippu("luottamus_50_kertomatta"):
 		t.aseta_lippu("luottamus_50_kertomatta", false)
 		return Luottamus.LINE_50
+	if t.lippu("tie_kommentti_kertomatta"):
+		t.aseta_lippu("tie_kommentti_kertomatta", false)
+		return Luottamus.LINE_TIE
 	return Luottamus.hello(t.arvo("luottamus"))
 
 
@@ -8022,6 +8025,20 @@ func _luottamus_muuta(d: float) -> float:
 		t.aseta_lippu("luottamus_50")
 		t.aseta_lippu("luottamus_50_kertomatta")
 	return jalkeen - ennen
+
+
+## Kaikki pelaajan ansaitsema raha (#159): raha kuten ennen, tien laskuri (tarina_tila), rehellisestä >= 5 € luottamus kerran
+## päivässä (ei niille, joilla on oma luottamussyy: luottamus = false) ja Santun kertakommentti suunnasta (LINE_TIE).
+func ansio(euroa: float, tie: String, luottamus := true) -> void:
+	money += euroa
+	var t = quests.tarina
+	if not t.kirjaa_ansio(euroa, tie):
+		return
+	if tie == "rehellinen" and luottamus and euroa >= 5.0:
+		_luottamus("rehellinen_raha")
+	if not t.lippu("tie_kommentti") and t.ansaittu() >= t.TIE_KOMMENTTI_EUROT and t.tie_osuus() >= t.TIE_KOMMENTTI_OSUUS:
+		t.aseta_lippu("tie_kommentti")
+		t.aseta_lippu("tie_kommentti_kertomatta")
 
 
 ## Santun päiväarvostelu ja sen luottamus yhdestä kohdasta (yöuni ja häätö).
@@ -8969,7 +8986,10 @@ func _kaisua_driving() -> bool:
 
 
 func _kaisua_paid(amount: float, why: String) -> void:
-	money += amount
+	if amount > 0:
+		ansio(amount, "rehellinen", false)  # oma luottamussyy: Kaisua
+	else:
+		money += amount  # ei ansio: apurin palkka (kulu)
 	if why != "":
 		_show_message("%s: +%s €" % [why, _eur(amount)], 1.6)
 
@@ -9680,7 +9700,7 @@ func _hommat_visual_done(id: String) -> void:
 
 ## Kaikki hommat tehty: Santtu antaa kympin palkkioksi, savukalaa ja pullon pontikkaa.
 func _hommat_reward() -> void:
-	money += PEKKA_RIDE_PRICE
+	ansio(PEKKA_RIDE_PRICE, "rehellinen", false)  # oma luottamussyy: Santun hommat
 	food["savukala"] = food.get("savukala", 0) + 1
 	viina_pullot += 1
 	tilat.add("moraali", 0.3)
@@ -9981,7 +10001,7 @@ func _tervahauta_done(g: Node3D) -> String:
 	tilat.add("vasymys", -0.1)
 	_terva_litrat += g.litres
 	var pay := roundi(g.litres * TERVA_PRICE)
-	money += pay
+	ansio(pay, "rehellinen", false)  # oma luottamussyy: terva
 	var msg := ""
 	match g.result:
 		"ok":
@@ -10151,7 +10171,7 @@ func _atm_use() -> void:
 			_atm_lama_day = day
 			amount = ATM_LIMIT_LAMA
 	atm_day = day
-	money += amount
+	money += amount  # ei ansio: pankkiautomaatin nosto
 	Sfx.play("coin", -2.0)
 	if amount < Atm.DAILY:
 		_show_message("Pankki on laskenut nostorajaa: vain %s €. Rahaa nyt %s €." % [_eur(amount), _eur(money)], 3.0)
@@ -10625,7 +10645,7 @@ func _siitari_game_end(what: String, money_after: float) -> void:
 	siitari_int.block_interact()
 	_hud.visible = true
 	var net := money_after - money
-	money = money_after
+	money = money_after  # ei ansio: uhkapeli (pelin kassa)
 	_gamble_result(what, net)
 
 
@@ -10711,7 +10731,7 @@ func _start_karaoke() -> void:
 		_hud.visible = true
 		if game.cancelled:
 			siitari_int.from_stage(false, true)
-			money += KARAOKE_PRICE
+			money += KARAOKE_PRICE  # ei ansio: karaokemaksun palautus
 			_show_message("Et valinnutkaan kappaletta. Rahat takaisin.", 2.5)
 			return
 		siitari_int.from_stage(score >= 0.5)
@@ -10844,7 +10864,7 @@ func _nuoret_hupi(id: String) -> void:
 ## Kesäduuni voimayhtiöllä (#183): rantojen siivous neljä tuntia, 28 €.
 func _kesaduuni() -> void:
 	_kesaduuni_day = day
-	money += 28.0
+	ansio(28.0, "rehellinen")
 	_advance_clock(240.0)
 	tilat.first("kesaduuni", 0.3)
 	tilat.add("stamina", -0.2)
@@ -10862,7 +10882,7 @@ func _pullonkeraus() -> void:
 	_pullot_day = day
 	var n := randi_range(9, 16)
 	var pantti := snappedf(n * 0.15, 0.05)
-	money += pantti
+	ansio(pantti, "rehellinen")
 	_advance_clock(40.0)
 	tilat.first("pullonkeraus", 0.2)
 	tilat.add("stressi", 0.05)
@@ -13025,7 +13045,7 @@ func _on_race_finished(won: bool, my_time: float, opp_time: float) -> void:
 		return
 	var t := ("%.2f s" % my_time).replace(".", ",") if my_time < 90.0 else "ei aikaa"
 	if won:
-		money += _race_bet
+		money += _race_bet  # ei ansio: kiihdytysvedon voitto (veto)
 		_race_wins += 1
 		maine = clampf(maine + 3.0, 0.0, 100.0)
 		mielihyva = clampf(mielihyva + 4.0, 0.0, 100.0)
@@ -13518,7 +13538,7 @@ func _teini_myy(key: String, roll := -1.0, fight := Callable(), caught := "", li
 	if laake[key] <= 0:
 		laake.erase(key)
 	var price := _teini_hinta(key)
-	money += price
+	ansio(price, "huume")
 	Sfx.play("coin", -4.0)
 	_rikos_event("myynti", {"key": key, "paikka": "vaala"})
 	var pot := _laake_pot(key)
@@ -15613,6 +15633,19 @@ func _maybe_screenshot() -> void:
 			await ltt.run()
 			if not saved_lt.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_lt)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"tie":
+			# Tien laskurit (tools/testit/tie.gd, #159): ansio-koukku, osuus, rajat, luottamus, Santun kommentti ja tallennus.
+			var saved_tie := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			var tiet: Node = load("res://tools/testit/tie.gd").new()
+			tiet.main = self
+			add_child(tiet)
+			await tiet.run()
+			if not saved_tie.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_tie)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
@@ -26631,7 +26664,7 @@ func _take_cache(town: String) -> void:
 	if asema_katkot.get(town, 0) != 1:
 		return
 	asema_katkot[town] = 2
-	money += CACHE_MONEY
+	ansio(CACHE_MONEY, "harmaa")
 	reseptit += 1
 	Sfx.play("win", -4.0)
 	tilat.add("moraali", 0.2)

@@ -41,15 +41,19 @@ Tarina luetaan viidestä luvusta. Kaksi on jo pelissä, kolme on uusia. Kaikki t
 
 | Mittari | Alue | Nousee | Laskee | Näkyy |
 |---|---|---|---|---|
-| **Santun luottamus** (`luottamus`, alkaa 0:sta) | 0–100 | hommien tähdet (3★ +3, 4★ +5, 5★ +8), savusaunan korjaus +5 kerran, Kaisuan ketju +3 kerran per ketju, tervahauta +2 ja mestarilitrat +1 kerran päivässä, rehellinen raha +2 (tulossa) | arvostelu 1★ −4 ja 2★ −2, häätö −4 (lisäksi 1★), Korpi-Kallen pontikka −2/päivä, yliannos −8, pidätys −10, Santun korviin tullut juoru −5 (tulossa) | Santun tervehdys sävyn mukaan (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa), rajan 50 ylitys kerran repliikki, päiväkirjan tarinarivi sanoin; määrät `scripts/luottamus.gd SYYT` |
+| **Santun luottamus** (`luottamus`, alkaa 0:sta) | 0–100 | hommien tähdet (3★ +3, 4★ +5, 5★ +8), savusaunan korjaus +5 kerran, Kaisuan ketju +3 kerran per ketju, tervahauta +2 ja mestarilitrat +1 kerran päivässä, rehellinen raha +2 kerran päivässä (`main.ansio`, >= 5 €) | arvostelu 1★ −4 ja 2★ −2, häätö −4 (lisäksi 1★), Korpi-Kallen pontikka −2/päivä, yliannos −8, pidätys −10, Santun korviin tullut juoru −5 (tulossa) | Santun tervehdys sävyn mukaan (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa), rajan 50 ylitys kerran repliikki, päiväkirjan tarinarivi sanoin; määrät `scripts/luottamus.gd SYYT` |
 | **Maine** (`main.gd maine`) | 0–100 | kuten nyt (turnajaiset, kertausharjoitus, Talbot) | kuten nyt | kuten nyt |
 | **Velka** (`rikos/velka.gd`, tila vain lukee) | € | luotto mopopojilta, korko | maksu, voitettu perintä | Riskit-sivu |
 | **Kuumuus** (`kuumuus`, "riski") | 0–100 | myynti teineille, valeostajan läheltä piti, autovarkaus, kuriirikeikka, pontikan kuskaus | hiljaiset päivät (−5/aamu), rehellinen työ näkyvästi | Riskit-sivu: "Roivainen on kysellyt susta" |
 | **Helena** (`helena`) | 0–100 | Helenan kohtaukset, lupausten pito | rikki menneet lupaukset, huume Helenan nähden, velan perintä Helenan nähden | Helenan puheet |
 
-**Tie** ei ole erillinen mittari vaan kolme laskuria, joihin jokainen rahan lähde kirjaa euronsa: **rehellinen** (työkkäri,
-Kaisua, Santun hommat, terva, turnajaiset, kertausharjoitus, pullot, Talbotin korjaus), **harmaa** (pimeät keikat, pontikka,
-"löytyneet" osat, kirppispöydän tiskin alta, viinakätköjen myynti) ja **huume** (apteekin takaovi, myynti, kuriirikeikat).
+**Tie** ei ole erillinen mittari vaan kolme laskuria (`tarina_tila.gd tie`), joihin jokainen ansaittu euro kirjataan
+`main.ansio(euroa, tie)`:n kautta (#159): **rehellinen** (muikkuverkot, kertausharjoitus, tankotanssin tipit, jäänjako, kajaus,
+teatteri, Santun hommat, terva, kesäduuni, pullot, turnajaiset, Kaisuan maksut; työkkäri ja Talbotin korjaus eivät vielä maksa),
+**harmaa** (pontikka, radanvarren kätkö; tulossa pimeät keikat, kirppispöydän tiskin alta) ja **huume** (myynti teinille ja
+valeostajalle; tulossa apteekin takaovi, kuriirikeikat). Uhkapelit, veto, nostot ja palautukset (myös kinon peruutettu ilta) eivät
+ole ansioita (koodissa `# ei ansio: <syy>`). Rehellinen ansio (>= 5 €) antaa Santun luottamusta +2 kerran päivässä, ja Santtu
+kommentoi suuntaa kerran, kun osuus on ensi kertaa vähintään 0,15 ja ansaittu vähintään 100 €. Laskureita ei näytetä pelaajalle.
 Tien osuus on `harmaa + 2 × huume` suhteessa kaikkeen ansaittuun. Raja-arvot loppuja varten:
 
 - **Puhdas:** osuus < 0,15

@@ -18,7 +18,7 @@ const SYYT := {
 	"korpikalle": {"d": -2.0, "kerta": "paiva"},  # pontikan osto Kallelta (kantohommaa ei vielä ole)
 	"yliannos": {"d": -8.0, "kerta": "paiva"},
 	"pidatys": {"d": -10.0, "kerta": "paiva"},
-	"rehellinen_raha": {"d": 2.0, "kerta": "paiva"},  # ei vielä kutsujaa
+	"rehellinen_raha": {"d": 2.0, "kerta": "paiva"},  # main.ansio: rehellinen >= 5 €, ei tervalle/Kaisualle/Santun hommille
 	"juoru": {"d": -5.0, "kerta": "paiva"},  # ei vielä kutsujaa
 }
 
@@ -34,6 +34,8 @@ const HELLO := {
 }
 const RIVI := {"epaluuloinen": "Santtu: epäluuloinen", "lampeneva": "Santtu: lämpenevä", "luottaa": "Santtu: luottaa sinuun"}
 const LINE_50 := "Tiiäkkö mitä. Sää oot ollu ihan luotettava. Mopo on lähempänä ku luulet."
+## Kerran pelissä, kun ansioista harmaan/huumeen osuus >= 0,15 ja ansaittu >= 100 € (main.ansio, #159).
+const LINE_TIE := "Kylillä puhutaan, mistä sää rahas saat. Mää en tykkää siitä suunnasta."
 
 
 static func savy(v: float) -> String:

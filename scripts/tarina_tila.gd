@@ -21,10 +21,19 @@ const MITTARIT := {
 	"helena": {"min": 0.0, "max": 100.0, "alku": 0.0, "otsikko": "Helena"},
 }
 
+## Tie (#159): jokainen ansaittu euro kirjataan yhteen kolmesta laskurista (main.ansio -> kirjaa_ansio). Osuus
+## (harmaa + 2 × huume) / kaikki ratkaisee tien nimen. Puuttuvat lähteet, kun ne tulevat peliin:
+## Korpi-Kallen kantokeikka (#162) ja pimeä heinäkeikka (#163): kutsu `ansio(x, "harmaa")` maksukohtaan;
+## kirppispöydän tiskin alta `ansio(x, "harmaa")`; apteekin takaovi ja kuriirikeikka `ansio(x, "huume")`.
+const TIET := ["rehellinen", "harmaa", "huume"]
+const TIE_KOMMENTTI_OSUUS := 0.15  # Santun kommentti: osuus vähintään tämä ...
+const TIE_KOMMENTTI_EUROT := 100.0  # ... ja ansaittu yhteensä vähintään tämä
+
 var naytos := 1
 var liput := {}  # nimi -> true
 var mittarit := {}  # nimi -> float (puuttuva = aloitusarvo)
 var lahteet := {}  # ulkoinen mittari -> Callable() -> float (main.gd: "velka")
+var tie := {}  # rehellinen/harmaa/huume -> float (puuttuva = 0)
 var _muut := {}  # tallennuksen tuntemattomat avaimet (uudempi versio): kirjoitetaan takaisin sellaisinaan
 
 
@@ -74,6 +83,45 @@ func naytos_nimi() -> String:
 	return "%s %s" % [t.roomalainen, t.nimi]
 
 
+## false: ei kirjattu (euroa <= 0 tai tuntematon tie). Kutsuu vain main.ansio.
+func kirjaa_ansio(euroa: float, t: String) -> bool:
+	if not t in TIET:
+		push_error("tarina_tila: tuntematon tie " + t)
+		return false
+	if euroa <= 0.0:
+		return false
+	tie[t] = float(tie.get(t, 0.0)) + euroa
+	return true
+
+
+func ansaittu() -> float:
+	var s := 0.0
+	for t in TIET:
+		s += float(tie.get(t, 0.0))
+	return s
+
+
+func tie_osuus() -> float:
+	return osuus(float(tie.get("rehellinen", 0.0)), float(tie.get("harmaa", 0.0)), float(tie.get("huume", 0.0)))
+
+
+## (harmaa + 2 × huume) / kaikki; ei mitään ansaittu -> 0. Ei leikata: pelkkä huume antaa 2.
+static func osuus(r: float, h: float, d: float) -> float:
+	var s := r + h + d
+	if s <= 0.0:
+		return 0.0
+	return (h + 2.0 * d) / s
+
+
+## Rajat tasan kuuluvat harmaaseen (0,15 ja 0,5).
+static func tien_nimi(o: float) -> String:
+	if o < 0.15:
+		return "puhdas"
+	if o <= 0.5:
+		return "harmaa"
+	return "pimea"
+
+
 func save_to(cfg: ConfigFile) -> void:
 	for k in _muut:
 		cfg.set_value(OSIO, k, _muut[k])
@@ -83,6 +131,7 @@ func save_to(cfg: ConfigFile) -> void:
 	l.sort()
 	cfg.set_value(OSIO, "liput", l)
 	cfg.set_value(OSIO, "mittarit", mittarit.duplicate())
+	cfg.set_value(OSIO, "tie", tie.duplicate())
 
 
 ## false = vanha tallennus ilman tarinan tilaa (oletukset, quests.sync johtaa näytöksen).
@@ -90,11 +139,12 @@ func load_from(cfg: ConfigFile) -> bool:
 	naytos = 1
 	liput = {}
 	mittarit = {}
+	tie = {}
 	_muut = {}
 	if not cfg.has_section(OSIO):
 		return false
 	for k in cfg.get_section_keys(OSIO):
-		if not k in ["versio", "naytos", "liput", "mittarit"]:
+		if not k in ["versio", "naytos", "liput", "mittarit", "tie"]:
 			_muut[k] = cfg.get_value(OSIO, k)
 	nosta_naytos(int(cfg.get_value(OSIO, "naytos", 1)))
 	for n in cfg.get_value(OSIO, "liput", []):
@@ -106,4 +156,8 @@ func load_from(cfg: ConfigFile) -> bool:
 			mittarit[s] = float(m[k])
 			if MITTARIT.has(s):
 				mittarit[s] = clampf(mittarit[s], MITTARIT[s].min, MITTARIT[s].max)
+	var ti = cfg.get_value(OSIO, "tie", {})
+	if ti is Dictionary:
+		for k in ti:
+			tie[String(k)] = ti[k] if not String(k) in TIET else maxf(float(ti[k]), 0.0)  # uudemman version alaavain säilyy
 	return true

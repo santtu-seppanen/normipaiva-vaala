@@ -617,7 +617,7 @@ func _to_tube(x: float) -> void:
 func _lost() -> void:
 	_coin_state = ""
 	if _tied:
-		money += PRICE
+		money += PRICE  # ei ansio: uhkapeli (pelin oma kassa)
 		coins += 1
 		_shots -= 1
 		Sfx.play("cloth", -10.0, 1.8)
@@ -653,7 +653,7 @@ func _payout_step(delta: float) -> void:
 			_payout.remove_at(i)
 			_tray += 1
 			coins += 1
-			money += 1.0
+			money += 1.0  # ei ansio: uhkapeli (pelin oma kassa)
 			Sfx.play("coin", -10.0, randf_range(0.9, 1.3))
 	for d in _drops:
 		d[0] += delta
@@ -663,15 +663,15 @@ func _payout_step(delta: float) -> void:
 func _finish() -> void:
 	for p in _payout:
 		if p[3] == "win":
-			money += 1.0  # kouruun matkalla olevat voitot taskuun
+			money += 1.0  # ei ansio: uhkapeli (pelin oma kassa); kouruun matkalla olevat voitot taskuun
 	_payout.clear()
 	for i in tubes.size():  # maksamatta jääneet portit: pelaaja muistaa vetää vipua lähtiessään
 		var n := mini(_pending[i], tubes[i])
 		tubes[i] -= n
-		money += n
+		money += n  # ei ansio: uhkapeli (pelin oma kassa)
 		_pending[i] = 0
 	if _coin_state == "ready" or _coin_state == "insert":
-		money += PRICE  # lyömätön kolikko takaisin
+		money += PRICE  # ei ansio: uhkapeli (pelin oma kassa); lyömätön kolikko takaisin
 	elif _coin_state != "":
 		_to_tube(_cp.x)
 	_done = true
