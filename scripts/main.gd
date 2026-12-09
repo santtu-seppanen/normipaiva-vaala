@@ -245,6 +245,7 @@ const MOKKI_AREA_R := 700.0
 const HOME_MOKKI_KM := 105.7
 ## Mökin sisätila (mokki_interior.gd) omassa taskussaan; kuistin ovelta E vie sisään.
 const MokkiInterior := preload("res://scripts/mokki_interior.gd")
+const MokkiIkkunat := preload("res://scripts/mokki_ikkunat.gd")
 ## Savusaunan korjaus (Santun homma "saunakorjaus", saunakorjaus_game.gd): kivet rannalta, kiuas ja lauteet sisällä,
 ## tervaus takaseinällä, savuluukku ja ovi terassilla. Korjattu sauna lämpiää normaalisti (mokki.sauna_fixed).
 const SaunaKorjaus := preload("res://scripts/saunakorjaus_game.gd")
@@ -946,6 +947,11 @@ func _ready() -> void:
 	mokki_int.exited.connect(_on_mokki_exited)
 	mokki_int.slept.connect(_on_mokki_slept)
 	mokki_int.acted.connect(_on_mokki_acted)
+	var ikkunat: Node = MokkiIkkunat.new()  # mökin ikkunoista näkyy sisätila (portaalit)
+	ikkunat.name = "MokkiIkkunat"
+	ikkunat.mokki = mokki
+	ikkunat.interior = mokki_int
+	add_child(ikkunat)
 	mokki.sauna_event.connect(_on_sauna_event)
 	siitari_int = SiitariInterior.new()
 	siitari_int.position = SIITARI_INT_POS
@@ -26487,6 +26493,23 @@ func _maybe_screenshot() -> void:
 			# Kuistin ikkuna loven nurkan vieressä (rungon x -3,0 = mökin x +3,0; seinä z 1,5): ei saa ulottua nurkan yli.
 			at.call(Vector3(2.4, 1.7, 6.2), Vector3(3.6, 1.3, 1.2))
 			await shotp.call("_1b_ikkuna.png")
+			# Ikkunoista näkyy sisätila (mokki_ikkunat.gd): kuistilta, lähikuva, makuuhuoneen ikkuna takaa ja lasiovi.
+			var ikk: Node = get_node_or_null("MokkiIkkunat")
+			for v in [["_8a_ikkunat_kuisti", Vector3(0.6, 2.2, 5.6), Vector3(0.6, 1.8, 1.5)],
+					["_8b_ikkuna_lahi", Vector3(0.9, 2.0, 3.0), Vector3(0.6, 1.8, 1.5)],
+					["_8c_ikkuna_takaa", Vector3(-2.2, 2.0, -6.2), Vector3(-2.7, 1.8, -3.5)],
+					["_8d_lasiovi", Vector3(3.6, 1.9, 2.6), Vector3(4.15, 1.5, 0.2)]]:
+				at.call(v[1], v[2])
+				for i in 4:
+					await get_tree().process_frame
+				await shotp.call(v[0] + ".png")
+			if ikk != null:
+				var live := []
+				for f in ikk._portals:
+					live.append("%s=%s" % [f, ikk._portals[f].live])
+				print("PAAPELI ikkunaportaalit: ", ", ".join(live))
+			else:
+				print("TESTI VIKA ikkunaportaalit puuttuvat")
 			at.call(Vector3(-11.0, 1.2, 0.5), Vector3(-4.7, 0.2, -1.0))
 			await shotp.call("_2_lansi.png")
 			at.call(Vector3(11.0, 1.2, 0.5), Vector3(4.7, 0.2, -1.0))
