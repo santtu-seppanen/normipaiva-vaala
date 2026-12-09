@@ -41,7 +41,7 @@ Tarina luetaan viidestä luvusta. Kaksi on jo pelissä, kolme on uusia. Kaikki t
 
 | Mittari | Alue | Nousee | Laskee | Näkyy |
 |---|---|---|---|---|
-| **Santun luottamus** (`luottamus`, alkaa 0:sta) | 0–100 | hommien tähdet, sauna, Kaisuan työt, tervahauta, rehellinen raha | huono arvostelu, häätö, yliannos, pidätys, Santun korviin tullut juoru | Santun puheet, päiväkirjan tarinarivi |
+| **Santun luottamus** (`luottamus`, alkaa 0:sta) | 0–100 | hommien tähdet (3★ +3, 4★ +5, 5★ +8), savusaunan korjaus +5 kerran, Kaisuan ketju +3 kerran per ketju, tervahauta +2 ja mestarilitrat +1 kerran päivässä, rehellinen raha +2 (tulossa) | arvostelu 1★ −4 ja 2★ −2, häätö −4 (lisäksi 1★), Korpi-Kallen pontikka −2/päivä, yliannos −8, pidätys −10, Santun korviin tullut juoru −5 (tulossa) | Santun tervehdys sävyn mukaan (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa), rajan 50 ylitys kerran repliikki, päiväkirjan tarinarivi sanoin; määrät `scripts/luottamus.gd SYYT` |
 | **Maine** (`main.gd maine`) | 0–100 | kuten nyt (turnajaiset, kertausharjoitus, Talbot) | kuten nyt | kuten nyt |
 | **Velka** (`rikos/velka.gd`, tila vain lukee) | € | luotto mopopojilta, korko | maksu, voitettu perintä | Riskit-sivu |
 | **Kuumuus** (`kuumuus`, "riski") | 0–100 | myynti teineille, valeostajan läheltä piti, autovarkaus, kuriirikeikka, pontikan kuskaus | hiljaiset päivät (−5/aamu), rehellinen työ näkyvästi | Riskit-sivu: "Roivainen on kysellyt susta" |
@@ -81,8 +81,8 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 | 5. Helena, 6. Oma kämppä, 7. Kajaani, 8. Muutto | `luku_helena`, `luku_kamppa`, `luku_kajaani`, `luku_muutto` | II–III | tekemättä |
 
 - **Päiväkirjan tarinarivi** (Tarina-sivun yläreuna): näytös, kesken oleva luku ja Santun luottamus, esim.
-  "I Paapeli · 1. Arki · Santun luottamus 0". Myöhempiä näytöksiä ja lukuja ei näytetä etukäteen.
-- Testi: `tools/testit/aja.sh scene tarina_tila` ([kehitys.md](kehitys.md)).
+  "I Paapeli · 1. Arki · Santtu: epäluuloinen" (luottamus sanoin, ei lukua). Myöhempiä näytöksiä ja lukuja ei näytetä etukäteen.
+- Testit: `tools/testit/aja.sh scene tarina_tila` ja `scene luottamus` ([kehitys.md](kehitys.md)).
 
 ---
 

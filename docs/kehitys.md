@@ -300,6 +300,10 @@ ylöspäin, tallennuksen kierros (`main._save_game` ja lataus uuteen `Quests`iin
 ilman `[tarina_tila]`-osiota (alku; Arki tehty → Kaisua kesken; Arki ja Kaisua tehty → Tynnyrisauna tulossa ja Vaala näkyy; Vaala tehty
 ilman Kaisuaa → näytös 2, Kaisua ja Tynnyrisauna "(ohitettu)"; `first:kajaani` → näytös 3). Regressio: `kaisua_peli`, `tervahauta`,
 `mega_manta`, `kranaatinheitin`.
+`--scene=luottamus` (`tools/testit/luottamus.gd`, #158): Santun luottamus. Tähtien määrät alusta 50 (rivit `LT tahti n`), rajaus 0–100,
+`_santtu_arvio` (arvostelu ja luottamus yhdestä kohdasta; main.gd:ssä tasan yksi `hommat.add_review(`), kertarajat (sauna kerran pelissä,
+tervahauta ja Korpi-Kalle kerran päivässä, Kaisua kerran per ketju, yliannos ja pidätys), sävyt arvoilla 10/24/25/30/49/50/60 tervehdyksissä
+ja tarinarivillä (ei lukua), lavatervehdyksen etusija, rajan 50 repliikki kerran, tallennuksen kierros, vanha tallennus ja häätö (−8 kerran).
 `--scene=kainuulista`: Gasthausin ruokalista (valinnat, nälän nollaus, köyhänä pois käytöstä).
 `--scene=kalalampi`: retkirunko ja Teeriniemen kalalampi (taksivalikko, matka, lupa, onkiminen, paluu ja kello; kuvat `_alue`, `_tiski`, `_ranta`, `_koho`, `_kirjolohi`, `_taimen`; `--shot=`).
 `--scene=matkaopas`: matkaopas B (`tools/testit/matkaopas.gd`: ei opasta, saaminen taksikuskilta kerran ja tallennus, tyhjä opas, osa kuultu, kaikki käyty: hinnat = taksivalikko ja leimat latauksen jälkeen, uusi rekisteririvi, Esc sekä O ja M oppaan kanssa; kuvat `_ei_opasta`, `_saatu`, `_tyhja_<aukeama>`, `_osa_<aukeama>`, `_kaikki_<aukeama>`, `_vertailu`, `_rajaus_sivu`, `_rajaus_leima`, `_rajaus_sisallys`; `--shot=`).

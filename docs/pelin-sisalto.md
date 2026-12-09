@@ -1379,9 +1379,15 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
 
 - **Tarina** etenee luvuittain järjestyksessä: 1. Arki (Santun hommat ja savusaunan korjaus), 2. Kaisua (Kaisuan tilan työt),
   3. Tynnyrisauna (tulossa: "Tästä lisää myöhemmin.") ja 4. Vaala (Siitari, Oulujärven lava, kiihdytys); seuraava luku näkyy,
-  kun edellinen on tehty. Tarina-sivun yläreunassa on tarinarivi: näytös, kesken oleva luku ja Santun luottamus (esim.
-  "I Paapeli · 1. Arki · Santun luottamus 0"). Vanhassa tallennuksessa, jossa on jo käyty Vaalassa, tekemättömät Paapelin luvut
+  kun edellinen on tehty. Tarina-sivun yläreunassa on tarinarivi: näytös, kesken oleva luku ja Santun luottamus sanoin (esim.
+  "I Paapeli · 1. Arki · Santtu: epäluuloinen"). Vanhassa tallennuksessa, jossa on jo käyty Vaalassa, tekemättömät Paapelin luvut
   näkyvät "(ohitettu)". Tila ja näytökset: [tarinarunko.md](tarinarunko.md). Seuraavaan vaiheeseen vihjataan puheissa (Santtu, Siitarin baarimikko, aidan takana porukka).
+- **Santun luottamus** (0–100, alkaa 0:sta, `scripts/luottamus.gd`): Santun päiväarvostelu 1★ −4, 2★ −2, 3★ +3, 4★ +5, 5★ +8;
+  häätö lisäksi −4; savusaunan korjaus +5 kerran pelissä; Kaisuan ketjun valmistuminen +3 kerran per ketju; onnistunut tervahauta
+  +2 ja mestarilitrat (34 l+) +1 kerran päivässä; pontikan osto Korpi-Kallelta −2 kerran päivässä; huumekaupan yliannos −8 ja
+  pidätys −10. Lukua ei näytetä: Santun tervehdys ja tarinarivi kertovat sävyn (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa
+  sinuun), ja kun luottamus ensimmäisen kerran nousee 50:een, Santtu sanoo kerran "Mopo on lähempänä ku luulet." Ei vielä:
+  rehellinen raha (+2) ja juoru (−5) ovat taulussa ilman kutsujaa, eikä Kallen kantohommaa ole; mopon ehto (≥ 50) tulee #160:ssa.
 - **Sivutehtävät:** pontikka, ilmakuvat, Teron kädenveto Pitkässä Tanelissa, Santun viisi tähteä, viina- ja rahakätköt,
   eräjorma (kalaa ja riistaa savustimeen), tikkamestari, pihapingismestari, pummilla lavalle, rasvanappi, rakaleiman kopio,
   nyrkit puhuu (tappelut), kolmiomittaus Vaalassa, korkit ja kultainen MM-korkki. Retkien legendat (Hanhikivi,

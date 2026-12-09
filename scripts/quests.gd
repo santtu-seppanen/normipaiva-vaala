@@ -15,6 +15,7 @@ extends RefCounted
 ## Tulossa-luvulla ("tulossa") ei vielä ole vaiheita: se näkyy, mutta ei estä seuraavaa.
 
 const TarinaTila := preload("res://scripts/tarina_tila.gd")
+const Luottamus := preload("res://scripts/luottamus.gd")
 
 const CHAPTERS := [
 	{"id": "luku2", "title": "1. Arki", "naytos": 1, "steps": [
@@ -443,7 +444,7 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 	var rivi := [tarina.naytos_nimi()]
 	if kesken != "":
 		rivi.append(kesken)
-	rivi.append("%s %d" % [TarinaTila.MITTARIT.luottamus.otsikko, roundi(tarina.arvo("luottamus"))])
+	rivi.append(Luottamus.rivi(tarina.arvo("luottamus")))  # sävy sanoin, ei lukua (#158)
 	return {"chapters": chapters, "more": more, "side": side, "tarina_rivi": " · ".join(PackedStringArray(rivi))}
 
 
