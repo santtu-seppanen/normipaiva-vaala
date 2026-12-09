@@ -304,6 +304,11 @@ ilman Kaisuaa → näytös 2, Kaisua ja Tynnyrisauna "(ohitettu)"; `first:kajaan
 `_santtu_arvio` (arvostelu ja luottamus yhdestä kohdasta; main.gd:ssä tasan yksi `hommat.add_review(`), kertarajat (sauna kerran pelissä,
 tervahauta ja Korpi-Kalle kerran päivässä, Kaisua kerran per ketju, yliannos ja pidätys), sävyt arvoilla 10/24/25/30/49/50/60 tervehdyksissä
 ja tarinarivillä (ei lukua), lavatervehdyksen etusija, rajan 50 repliikki kerran, tallennuksen kierros, vanha tallennus ja häätö (−8 kerran).
+`--scene=tie` (`tools/testit/tie.gd`, #159): tien laskurit. Osuuden ja tien nimen rajat (`TarinaTila.osuus`, `tien_nimi`), `ansio`
+nollalla, negatiivisella ja tuntemattomalla tiellä (raha muuttuu, laskurit eivät), oikeat maksukohdat (pullot, kesäduuni, Kaisua +/−, pontikka,
+kätkö, teini, valeostaja: raha ja yksi laskuri kasvavat saman verran), rehellisen rahan luottamus +2 kerran päivässä (>= 5 €), Santun
+tiekommentti kerran, lähdekoodin jokainen `money +=` (`ansio`-rungossa tai `# ei ansio: <syy>`), maksukohtien tiet ja tallennus
+(kierros, vanha tallennus nollina, tuntematon alaavain säilyy). Tulostaa `TIE r=.. h=.. d=.. osuus=.. nimi=..`.
 `--scene=kainuulista`: Gasthausin ruokalista (valinnat, nälän nollaus, köyhänä pois käytöstä).
 `--scene=kalalampi`: retkirunko ja Teeriniemen kalalampi (taksivalikko, matka, lupa, onkiminen, paluu ja kello; kuvat `_alue`, `_tiski`, `_ranta`, `_koho`, `_kirjolohi`, `_taimen`; `--shot=`).
 `--scene=matkaopas`: matkaopas B (`tools/testit/matkaopas.gd`: ei opasta, saaminen taksikuskilta kerran ja tallennus, tyhjä opas, osa kuultu, kaikki käyty: hinnat = taksivalikko ja leimat latauksen jälkeen, uusi rekisteririvi, Esc sekä O ja M oppaan kanssa; kuvat `_ei_opasta`, `_saatu`, `_tyhja_<aukeama>`, `_osa_<aukeama>`, `_kaikki_<aukeama>`, `_vertailu`, `_rajaus_sivu`, `_rajaus_leima`, `_rajaus_sisallys`; `--shot=`).
