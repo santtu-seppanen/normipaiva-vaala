@@ -45,6 +45,13 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   2 km pohjoiseen Salmisten ja Ranta-Rosvon ohi Keskimmäisen laavulle). Jalan mökillä kävelyalue on 210 m mökin ympärillä (Kaisuantie,
   piha, Likanen ja metsä) sekä Kaisuan tila ja Neittävän kylätie: Neittäväntie (asfaltti) kulkee poikittain Kaisuantien
   päässä 300 m Kaisuan takana, ja siitä lähtee Mökkiperäntie; kauemmas mennään mopolla. Maisema jatkuu horisonttiin.
+- **Ikkunoista näkyy sisätila** (`mokki_ikkunat.gd`, 2026-12-09): mökin ikkunoista ja lasiovesta näkyy oikea sisätila
+  (`mokki_interior.gd`, oma tasku). Neljä portaalia (keittiön ikkunat, pesuhuoneen ovi ja ikkunat, makuuhuoneen ikkuna,
+  lasiovi): kukin kamera on sisätilassa samassa kohdassa seinän viitepisteeseen nähden kuin pelin kamera rungon
+  viitepisteeseen (`PORTAL_REFS`), ja lasi näyttää kuvan ruutukoordinaateilla, joten perspektiivi on oikea. Ikkunaseinä on
+  omalla näkyvyyskerroksellaan (15–17), jonka portaali jättää pois. Ulkona ollessa sisätilalla on katto ja täyskorkeat
+  väliseinät (`portal_extras`; sisällä ylhäältä kuvattaessa piilossa), eikä pelaajan sisähahmoa näy. Kuva piirretään
+  puolella tarkkuudella vain 40 m:n sisällä seinän edestä, kun lasi on ruudulla.
 - **Santun hommat:** kun mökillä on oltu yksi yö, Santtu kirjoittaa aamulappuun päivän hommat (savusaunan korjaus,
   nurmikko, halot, huussin sanko, kahvit ym.). Santtu seuraa työtä ja kommentoi, hermot kuluvat huonosta työstä, ja päivän
   lopuksi hän arvostelee hommat (1–5 tähteä). Liian huono arvostelu tai pettymys saa Santun häätämään pelaajan:

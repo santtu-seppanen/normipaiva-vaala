@@ -26475,6 +26475,7 @@ func _maybe_screenshot() -> void:
 					await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
 			_hud.visible = false
+			tilat.add("humala", -5.0)  # aiempien ajojen humala (yhteinen tallennus) sumentaisi kuvat
 			walker_out.global_position = mokki.gpos(Vector3(-2, 0.4, -14))
 			var floor_y := Mokki.h(0.0, -1.0)
 			for c in [Vector2(-4.9, -3.6), Vector2(4.9, -3.6), Vector2(-4.9, 1.6), Vector2(4.9, 1.6), Vector2(-4.9, 3.9), Vector2(4.9, 3.9)]:
