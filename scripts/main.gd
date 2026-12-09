@@ -26484,6 +26484,9 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			at.call(Vector3(-2.2, 1.5, 4.6), Vector3(-3.6, 0.7, 2.1))
 			await shotp.call("_1_poyta.png")
+			# Kuistin ikkuna loven nurkan vieressä (rungon x -3,0 = mökin x +3,0; seinä z 1,5): ei saa ulottua nurkan yli.
+			at.call(Vector3(2.4, 1.7, 6.2), Vector3(3.6, 1.3, 1.2))
+			await shotp.call("_1b_ikkuna.png")
 			at.call(Vector3(-11.0, 1.2, 0.5), Vector3(-4.7, 0.2, -1.0))
 			await shotp.call("_2_lansi.png")
 			at.call(Vector3(11.0, 1.2, 0.5), Vector3(4.7, 0.2, -1.0))
