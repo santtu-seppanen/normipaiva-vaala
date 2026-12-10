@@ -136,6 +136,9 @@ func _tapaukset(ch: Node3D, rig: String, kuvat: bool) -> void:
 		["kyynarpaa_vaarin", func() -> void:
 			ch.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", Vector3(0.22, 1.02, 0.22) * h, Vector3(0.3, 1.2, -0.8) * h),
 			["upperarm_r", "lowerarm_r", "hand_r"], ["hand_r", Vector3(0.22, 1.02, 0.22) * h], "lowerarm_r", 0.9],
+		["kyynarpaa_90_taakse", func() -> void:
+			ch.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", Vector3(0.24, 1.05, 0.06) * h, Vector3(0.24, 1.25, -1.0) * h),
+			["upperarm_r", "lowerarm_r", "hand_r"], ["hand_r", Vector3(0.24, 1.05, 0.06) * h], "lowerarm_r", 0.7],
 		["polvi_taakse", func() -> void:
 			ch.set_ik("leg_r", "thigh_r", "calf_r", "foot_r", Vector3(0.12, 0.45, -0.45) * h, Vector3(0.12, 0.5, 1.0) * h),
 			["thigh_r", "calf_r", "foot_r"], ["foot_r", Vector3(0.12, 0.45, -0.45) * h], "calf_r", 1.2],
@@ -189,7 +192,8 @@ func _tapaukset(ch: Node3D, rig: String, kuvat: bool) -> void:
 			if kuvat:
 				var cc: Vector3 = ch.global_transform * (ch.model.transform * ch.skeleton.transform * ch.skeleton.get_bone_global_pose(ch.skeleton.find_bone(c[4])).origin)
 				var size: float = c[5]
-				for v in [Vector3(0, 0, -1), Vector3(1, 0, 0)]:
+				# Edestä ja oikealta hieman takaa: kyynärpään ja polven taivutussuunta näkyy sivukuvasta.
+				for v in [Vector3(0, 0, -1), Vector3(1, 0, 0.45)]:
 					var dir: Vector3 = (ch.global_basis * v).normalized()
 					cam.look_at_from_position(cc + dir * size * 1.6, cc, Vector3.UP)
 					for k in 2:
@@ -198,13 +202,13 @@ func _tapaukset(ch: Node3D, rig: String, kuvat: bool) -> void:
 					imgs.append(get_viewport().get_texture().get_image())
 		print("TAPAUS %s %s: %s" % [rig, nimi, " | ".join(rivi)])
 		if kuvat:
-			var w: int = imgs[0].get_width() / 2
-			var hh: int = imgs[0].get_height() / 2
-			var sheet := Image.create(w * 4, hh, false, imgs[0].get_format())
+			# 2 x 2: ylärivi ilman rajoja (edestä, sivulta), alarivi rajoilla.
+			var w: int = imgs[0].get_width()
+			var hh: int = imgs[0].get_height()
+			var sheet := Image.create(w * 2, hh * 2, false, imgs[0].get_format())
 			for i in imgs.size():
 				var im: Image = imgs[i]
-				im.resize(w, hh, Image.INTERPOLATE_BILINEAR)
-				sheet.blit_rect(im, Rect2i(0, 0, w, hh), Vector2i(i * w, 0))
+				sheet.blit_rect(im, Rect2i(0, 0, w, hh), Vector2i((i % 2) * w, (i / 2) * hh))
 			DirAccess.make_dir_recursive_absolute(out)
 			sheet.save_png(out.path_join("nivelet_%s_%s.png" % [rig, nimi]))
 	ch.clear_ik()
