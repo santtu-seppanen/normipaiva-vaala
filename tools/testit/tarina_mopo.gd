@@ -105,9 +105,11 @@ func run() -> void:
 	# 3) K7, K8: avainten ehto.
 	# Luku 1 Arki (#161): ensikerrat, esittely ja hommapäivät mukaan.
 	var arki := ["santtu", "homma_x", "savusauna_loylyt", "arki_kahvi", "arki_halko", "arki_kalja"]
+	# Luku 2 Kaisua (#163): kaikki tilan työt; viimeinen (paalikauppa) on pakollinen, joten "ilman luku7" jättää sen pois.
 	var kaisua: Array = []
-	for st in Quests.CHAPTERS[1].steps:
-		kaisua.append(String(st.done).get_slice(":", 1))
+	for tyo in ["isanta", "niitto", "karhous", "paalaus", "latoon", "puinti", "kuivuri", "kynto", "kivet", "aestys", "kylvo",
+			"paalikauppa"]:
+		kaisua.append("maatila_kaisua_" + tyo)
 	var sauna := func(n: String) -> bool: return n in ["sauna_fixed", "ilta_esitelty", "hommat_3pv"]
 	var q := Quests.new()
 	var tulos := {}
