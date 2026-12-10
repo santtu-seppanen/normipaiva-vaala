@@ -24,6 +24,16 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 - **Alku:** uusi peli alkaa Paapelin mökin kuistilta ("Sinut jätettiin Paapelin mökin pihaan vain kassi mukana.").
   Peli tallentuu ja jatkuu aina mökin pihasta (`main.gd ALKU_TEKSTI`, `_alku_mokki`, `_resume_at_mokki`). Testikohtaukset
   (`--scene=`, `--shot=`) alkavat samoin mökiltä.
+- **Mopo Santulla (näytös I, #160):** alussa mopo seisoo pihassa, mutta avaimet ovat Santulla ("Mopo on mun. Ansaitse se.").
+  Vaala, taksiretket ja juna ovat kiinni, ja Santtu sanoo alussa kuplassa: "Kuistilla on patja. Huomenna tehhään töitä."
+  Santtu antaa avaimet jutellessa, kun Arki ja Kaisua on tehty (Tynnyrisauna väliaikaisesti tehdyksi, #166) ja luottamus on
+  vähintään 50; muuten "Melekein. Vielä pari päivää hommia." Häätö vie yöksi Kaisuan latoon, ja sammuminen ja WASTED
+  herättävät mökin kuistilta. Ks. [tarinarunko.md](tarinarunko.md) "Tila pelissä".
+- **Luku 1 Arki (#161):** sääntökuplan jälkeen Santtu näyttää kuistin patjan, savusaunan ja huussin (pelaajan ei tarvitse
+  seurata). Sen jälkeen päiväkirjan ensikerrat: kahvi Santun pannusta, halko pinosta ja kalja kannolla (vieraan kanto Santun
+  oikealla, E istuu ja avaa kaljan, E nousee). Hommia kolme päivää, joista kaksi vähintään 3 tähteä. Ensimmäisissä
+  savusaunan löylyissä Santtu kysyy, mitä tapahtui. Kun ensimmäisen oman ruoan (itse savustettu kala tai savustimen
+  makkara) syö illalla (18–04) mökillä, välikohtaus kuistin penkillä Santun kanssa. Ks. [tarinarunko.md](tarinarunko.md).
 - **Päivä:** kello kulkee, ja päivän tilat (stressi, nälkä, humala ym.) vaikuttavat pelaamiseen (ks. [tilat.md](tilat.md)).
   Yön raja sammuttaa pelaajan siihen, missä hän on: mökillä tuvan penkille, Vaalassa herätään Gasthausista tai mökiltä
   (Santtu hakee). Gasthausissa voi yöpyä kympillä, ja muuten nukutaan mökillä.
@@ -63,7 +73,9 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   Salmisen uimaranta (kahlaus, uinti, sukellus ahvenparven joukkoon), Ranta-Rosvo ja Keskimmäisen laavu tynnyrisaunoineen
   ovat järviseudulla mopolla tai jalan mopon luota (E-kohteet); laavun nuotiolla paistetaan makkara. Laavulle ajetaan
   kartan mukaan kahta tietä: lännestä Taka-Salmisentietä Taka-Salmisen pohjoispuolelta ja idästä Neittäväntieltä lähtevää
-  Keskimmäisentien lenkkiä, joka yhtyy Taka-Salmisentiehen järven kaakkoispuolella (Keskimmäisen itärannan haara on umpiperä). Ranta-Rosvon laatan
+  Keskimmäisentien lenkkiä, joka yhtyy Taka-Salmisentiehen järven kaakkoispuolella (Keskimmäisen itärannan haara on umpiperä). Etu- ja
+  Taka-Salmisen ympäri ajetaan: lenkki on kokonaan oikeaa aluetta (`mokki.gd REAL_RECTS` viides suorakulmio), ja
+  Etu-Salmisen eteläpuolen metsätiet yhdistää OSM:stä puuttuva pätkä (`EXTRA_ROADS`, ilmakuvan mukaan). Ranta-Rosvon laatan
   lukeminen on E:llä patsaan edessä. Ranta-Rosvon takana on viskikätkö. Patsas (1990) on Neittävän maanomistajien
   protesti Holkerin hallituksen rantojensuojeluohjelmaa vastaan (fi.wikipedia Rantarosvo): romuraudasta hitsattu peikko
   (painesäiliövartalo, putkijalat, puukasvot ja kesäparta, suojalasit, korvalevyt, silinterihattu), kädessä kahvikuppi ja
@@ -1400,9 +1412,15 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
 
 - **Tarina** etenee luvuittain järjestyksessä: 1. Arki (Santun hommat ja savusaunan korjaus), 2. Kaisua (Kaisuan tilan työt),
   3. Tynnyrisauna (tulossa: "Tästä lisää myöhemmin.") ja 4. Vaala (Siitari, Oulujärven lava, kiihdytys); seuraava luku näkyy,
-  kun edellinen on tehty. Tarina-sivun yläreunassa on tarinarivi: näytös, kesken oleva luku ja Santun luottamus (esim.
-  "I Paapeli · 1. Arki · Santun luottamus 0"). Vanhassa tallennuksessa, jossa on jo käyty Vaalassa, tekemättömät Paapelin luvut
+  kun edellinen on tehty. Tarina-sivun yläreunassa on tarinarivi: näytös, kesken oleva luku ja Santun luottamus sanoin (esim.
+  "I Paapeli · 1. Arki · Santtu: epäluuloinen"). Vanhassa tallennuksessa, jossa on jo käyty Vaalassa, tekemättömät Paapelin luvut
   näkyvät "(ohitettu)". Tila ja näytökset: [tarinarunko.md](tarinarunko.md). Seuraavaan vaiheeseen vihjataan puheissa (Santtu, Siitarin baarimikko, aidan takana porukka).
+- **Santun luottamus** (0–100, alkaa 0:sta, `scripts/luottamus.gd`): Santun päiväarvostelu 1★ −4, 2★ −2, 3★ +3, 4★ +5, 5★ +8;
+  häätö lisäksi −4; savusaunan korjaus +5 kerran pelissä; Kaisuan ketjun valmistuminen +3 kerran per ketju; onnistunut tervahauta
+  +2 ja mestarilitrat (34 l+) +1 kerran päivässä; pontikan osto Korpi-Kallelta −2 kerran päivässä; huumekaupan yliannos −8 ja
+  pidätys −10. Lukua ei näytetä: Santun tervehdys ja tarinarivi kertovat sävyn (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa
+  sinuun), ja kun luottamus ensimmäisen kerran nousee 50:een, Santtu sanoo kerran "Mopo on lähempänä ku luulet." Ei vielä:
+  rehellinen raha (+2) ja juoru (−5) ovat taulussa ilman kutsujaa, eikä Kallen kantohommaa ole; mopon ehto (≥ 50) tulee #160:ssa.
 - **Sivutehtävät:** pontikka, ilmakuvat, Teron kädenveto Pitkässä Tanelissa, Santun viisi tähteä, viina- ja rahakätköt,
   eräjorma (kalaa ja riistaa savustimeen), tikkamestari, pihapingismestari, pummilla lavalle, rasvanappi, rakaleiman kopio,
   nyrkit puhuu (tappelut), kolmiomittaus Vaalassa, korkit ja kultainen MM-korkki. Retkien legendat (Hanhikivi,

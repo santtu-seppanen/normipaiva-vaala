@@ -131,7 +131,7 @@ Työpöydällä ohjaimia voi kokeilla käynnistämällä pelin `godot --path . -
 
 ## Huijauskoodit
 
-Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin pihaan seuraavaan aamuun, `rahaa` antaa 20 €, `sota` vie varuskunnan heitinpaikalle ja käynnistää kranaatinheittimen kertausharjoituksen heti (myös mökin sisältä; hahmo jää heitinpaikalle, paluu bussipysäkiltä; ei kello-, päivä- eikä humalarajaa; testi `scene sotakoodi`). Selainversiossa osoite ajaa koodin ilman näppäimistöä: `<sivu>/normipaiva-vaala/vaala` ja `/rahaa` ohjautuvat `404.html`:n kautta osoitteeseen `?koodi=<koodi>`, ja koodi ajetaan, kun pelaaja on ulkona (toimii puhelimella; testi `scene urlkoodi`).
+Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin pihaan seuraavaan aamuun ja avaa mopon (tarinan näytös 2, #160), `rahaa` antaa 20 €, `sota` vie varuskunnan heitinpaikalle ja käynnistää kranaatinheittimen kertausharjoituksen heti (myös mökin sisältä; hahmo jää heitinpaikalle, paluu bussipysäkiltä; ei kello-, päivä- eikä humalarajaa; testi `scene sotakoodi`). Selainversiossa osoite ajaa koodin ilman näppäimistöä: `<sivu>/normipaiva-vaala/vaala` ja `/rahaa` ohjautuvat `404.html`:n kautta osoitteeseen `?koodi=<koodi>`, ja koodi ajetaan, kun pelaaja on ulkona (toimii puhelimella; testi `scene urlkoodi`).
 
 Polku `/sota` on eri asia kuin näppäinkoodi: se avaa pelkän kertausharjoituksen esittelynä. Pelimaailmaa ei rakenneta
 (sivu aukeaa heti harjoitukseen) eikä peliä tallenneta, joten linkki ei siirrä pelaajan omaa tallennusta minnekään.
