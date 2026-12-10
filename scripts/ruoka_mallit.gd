@@ -12,14 +12,29 @@ const B := preload("res://scripts/build.gd")
 const SEG := 18  # poikkileikkauksen kärkiä
 
 
-## Grillimakkara 15 x 2,8 cm kolmena palana (5 cm), päät pyöristetty, vinot grilliraidat ja sinappiraita päällä.
+## Raa'an makkaran kuori päältä ja alta, ja nuotiolla paistetun sävy: raaka * NUOTIO_SAVY = paistettu kuori. Laavun
+## välianimaatio (cutscene.gd makkara) tummentaa raakaa makkaraa materiaalin sävyllä kohti tätä ja vaihtaa sitten
+## valmiiseen "nuotio"-makkaraan, jonka kuori on leivottu samoilla väreillä.
+const MAKKARA_RAAKA := [Color(0.93, 0.6, 0.55), Color(0.8, 0.47, 0.43)]
+const NUOTIO_SAVY := Color(0.66, 0.5, 0.3)
+
+
+## Grillimakkara 15 x 2,8 cm kolmena palana (5 cm), päät pyöristetty. tila: "grilli" = vinot grilliraidat ja
+## sinappiraita, "raaka" = vaaleanpunainen kuori ilman raitoja ja sinappia (paistetaan nuotiolla), "nuotio" = tikun
+## nokassa paistettu: ruskea kuori, jossa tummempia kärähtäneitä läikkiä (ei grilliraitoja), ja sinappiraita.
 ## Palauttaa juuren; `palat` (meta) = [kärki, keski, kädenpuoleinen].
-static func makkara() -> Node3D:
+static func makkara(tila := "grilli") -> Node3D:
 	var root := Node3D.new()
 	root.name = "Makkara"
 	var r := 0.014
 	var skin_top := Color(0.66, 0.33, 0.15)
 	var skin_bot := Color(0.38, 0.17, 0.07)
+	if tila != "grilli":
+		skin_top = MAKKARA_RAAKA[0]
+		skin_bot = MAKKARA_RAAKA[1]
+		if tila == "nuotio":
+			skin_top *= NUOTIO_SAVY
+			skin_bot *= NUOTIO_SAVY
 	var meat := Color(0.92, 0.7, 0.62)
 	var mustard := Color(0.96, 0.76, 0.1)
 	var palat: Array = []
@@ -42,16 +57,25 @@ static func makkara() -> Node3D:
 		var col := func(p: Vector3, ang: float) -> Color:
 			var up := (sin(ang) + 1.0) * 0.5
 			var c := skin_bot.lerp(skin_top, up)
-			# Grilliraidat: vinot tummat raidat ylä- ja kylkipinnalla 2,2 cm välein.
-			var s := fposmod(p.z * 45.0 + cos(ang) * 0.6, 1.0)
-			if up > 0.3 and s < 0.22:
-				c = c.darkened(0.6)
+			if tila == "grilli":
+				# Grilliraidat: vinot tummat raidat ylä- ja kylkipinnalla 2,2 cm välein.
+				var s := fposmod(p.z * 45.0 + cos(ang) * 0.6, 1.0)
+				if up > 0.3 and s < 0.22:
+					c = c.darkened(0.6)
+			elif tila == "nuotio":
+				# Liekin kärventämät läikät epäsäännöllisesti ympäri kuorta.
+				var s := sin(p.z * 260.0 + ang * 2.0) * sin(p.z * 115.0 - ang * 3.0)
+				if s > 0.45:
+					c = c.darkened(0.45)
 			return c
 		var pala := Node3D.new()
 		pala.name = "Pala%d" % i
 		root.add_child(pala)
 		# Leikkauspinta (lihan väri) kärjen puolella; kärkipalassa pää on kuorta.
 		_lathe(pala, _tiheys(prof, 0.0025), 1.0, 1.0, col, meat if i > 0 else Color(), Color())
+		if tila == "raaka":
+			palat.append(pala)
+			continue
 		# Sinappiraita: siksak-nauha päällä, jokaisella palalla oma osuutensa (ei yli palan rajan).
 		var za := z0 + (0.012 if i == 0 else 0.001)
 		var zb := z1 - (0.012 if i == 2 else 0.001)
