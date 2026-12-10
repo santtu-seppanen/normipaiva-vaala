@@ -240,7 +240,6 @@ func _myy(key: String) -> void:
 		game.get_tree().create_timer(1.8).timeout.connect(func() -> void:
 			game._rikos_loppu("pidatys", "Myit siviilipukuiselle poliisille Vaalan torilla."))
 		return
-	game.hs.myyty(key)
 	game.laake[key] -= 1
 	if game.laake[key] <= 0:
 		game.laake.erase(key)
