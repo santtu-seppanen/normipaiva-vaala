@@ -33,7 +33,7 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   seurata). Sen jälkeen päiväkirjan ensikerrat: kahvi Santun pannusta, halko pinosta ja kalja kannolla (vieraan kanto Santun
   oikealla, E istuu ja avaa kaljan, E nousee). Hommia kolme päivää, joista kaksi vähintään 3 tähteä. Ensimmäisissä
   savusaunan löylyissä Santtu kysyy, mitä tapahtui. Kun ensimmäisen oman ruoan (itse savustettu kala tai savustimen
-  makkara) syö illalla (18–04) mökillä, välikohtaus kuistin sohvalla Santun kanssa. Ks. [tarinarunko.md](tarinarunko.md).
+  makkara) syö illalla (18–04) mökillä, välikohtaus kuistin penkillä Santun kanssa. Ks. [tarinarunko.md](tarinarunko.md).
 - **Päivä:** kello kulkee, ja päivän tilat (stressi, nälkä, humala ym.) vaikuttavat pelaamiseen (ks. [tilat.md](tilat.md)).
   Yön raja sammuttaa pelaajan siihen, missä hän on: mökillä tuvan penkille, Vaalassa herätään Gasthausista tai mökiltä
   (Santtu hakee). Gasthausissa voi yöpyä kympillä, ja muuten nukutaan mökillä.
@@ -47,7 +47,7 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 ## Paapelin mökki
 
 - **Mökki** on mallinnettu oikean paikan mukaan (Kaisuantie 62, Neittävä): tumma pystylautarakennus metsän keskellä,
-  kuisti järven puolella, savusauna, puulämmitteinen palju, kesäkeittiö (avoin katos offset-savustimineen), tikanheittotaulu,
+  kuisti järven puolella (seinän mittainen selkänojaton lautapenkki), savusauna, puulämmitteinen palju, kesäkeittiö (avoin katos offset-savustimineen), tikanheittotaulu,
   laituri soutuveneineen sekä isäntä Santtu kahvikuppeineen. Maisema, tiet, vedet ja rakennukset ovat OpenStreetMapista ja
   korkeudet Maanmittauslaitoksen 2 m korkeusmallista; puut perustuvat laserkeilaukseen. Data: `tools/kartta/mokki.ps1`,
   `mokki.py`. Neittävä ja Vaala ovat **kaksi erillistä karttaa** (kumpikin `vaala.gd`, sama kehys): Neittävän kartassa ovat mökin

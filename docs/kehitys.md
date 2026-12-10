@@ -329,7 +329,7 @@ laskuri, uudet rivit vasta lipun `ilta_esitelty` jälkeen, luku tehty ilman kuis
 siirto (tehty / kesken / uusi peli), esittely pelissä pelaaja 40 m päässä (kuplat ja paikat järjestyksessä, alle 120 s, ei toistu),
 kahvi-, halko- ja kantokoukut (istuu, kasvot mökkiin, nousee), kuistin ilta (aamu, Santun kala, ilta, ei toistu, makkara) ja
 löylyjuttu ensimmäisellä kerralla sekä viimeisenä häätö latoon (aiemmat arvostelut säilyvät, häätöpäivä 1★, laskuri jatkuu).
-Rivit `TA`. `--scene=arki_a_kuvat` (`tools/testit/arki_a_kuvat.gd`): kuistin sohva (ylhäältä katto piilotettuna), patja,
+Rivit `TA`. `--scene=arki_a_kuvat` (`tools/testit/arki_a_kuvat.gd`): kuistin penkki (ylhäältä katto piilotettuna), patja,
 esittelyn kohteet (patja, sauna, huussi Santun kuplineen) ja vieraan kanto kuvina sekä sohvan, vieraan kannon ja Santun oman
 kannon istujien asentotarkistus (`Asento.seat_report`, `solids`; Santtu mitataan vasta, kun Sitting_Idle on asettunut). `--scene=arki_kuvat`
 (`tools/testit/arki_kuvat.gd`): Arjen repliikkien äänet hakemistossa (`arki_repliikit.gd`), ensimmäisten löylyjen keskustelu

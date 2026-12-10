@@ -12,7 +12,7 @@ const B := preload("res://scripts/build.gd")
 ## Esittelyn kohteet mökin kehyksessä: [Santun paikka, mitä hän katsoo]. Patja kuistilla, sauna pihan puolelta
 ## (sama paikka kuin saunakorjauksen katsominen, main.gd _watch_context), huussi oven edestä.
 const KOHTEET := [
-	[Vector3(-2.5, 0, 4.6), Vector3(-2.5, 0.7, 2.5)],
+	[Vector3(-2.5, 0, 4.6), Vector3(-2.5, 0.7, 2.9)],
 	[Mokki.SAUNA_C + Vector3(-4.4, 0, -2.6), Mokki.SAUNA_C],
 	[Mokki.HUUSSI_LOCAL + Vector3(0, 0, 1.3), Mokki.HUUSSI_LOCAL],
 ]

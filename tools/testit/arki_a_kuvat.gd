@@ -1,6 +1,6 @@
 extends Node
-## Luku 1 Arki (#161), osa A: kuistin sohva (käännetty), patja ja vieraan kanto kuvina sekä istujat mitattuina.
-## Ajo: aja.sh scene arki_a_kuvat. Kuvat shot_dir-kansioon: sohva ylhäältä ja päädystä, kuisti pihalta, patja, kanto ja
+## Luku 1 Arki (#161), osa A: kuistin penkki, patja ja vieraan kanto kuvina sekä istujat mitattuina.
+## Ajo: aja.sh scene arki_a_kuvat. Kuvat shot_dir-kansioon: penkki ylhäältä ja päädystä, kuisti pihalta, patja, kanto ja
 ## istujien koottu kuva (Asento.views: edestä, päädyistä, ylhäältä, takaa), esittelyn kohteet (patja, sauna, huussi:
 ## Santtu kuplineen) ja Santun oma kanto. Asento.seat_report ja solids: ASENTO-rivit. Ylhäältä-kuvissa kuistin katto
 ## piilotetaan kuvan ajaksi (_katto), jotta istujat näkyvät.
@@ -68,10 +68,10 @@ func run() -> void:
 	cam.fov = 50.0
 	await _odota(30)
 	var d: float = m.h(Mokki.COTTAGE_LOCAL.x, Mokki.COTTAGE_LOCAL.y) + 0.62  # kuistin kansi (mökin kehys, kuten porch_pos)
-	await _shot("sohva_paadysta", Vector3(-1.2, d + 1.0, 2.7), Vector3(1.5, d + 0.3, 2.7))
+	await _shot("penkki_paadysta", Vector3(-1.2, d + 1.0, 2.7), Vector3(1.5, d + 0.3, 2.7))
 	await _shot("kuisti_pihalta", Vector3(0.5, d + 1.6, 7.0), Vector3(0.5, d + 0.3, 2.5))
-	await _shot("patja", Vector3(-2.5, d + 1.6, 5.2), Vector3(-2.5, d, 2.6))
-	# Sohvan istujat kuisti_lay:n mukaan (kuten cutscene.kuisti_ilta): pelaaja ja Santtu, Sitting_Idle.
+	await _shot("patja", Vector3(-2.5, d + 1.6, 5.6), Vector3(-2.5, d, 3.0))
+	# Penkin istujat kuisti_lay:n mukaan (kuten cutscene.kuisti_ilta): pelaaja ja Santtu, Sitting_Idle.
 	var lay: Dictionary = m.kuisti_lay()
 	var hero: Node3D = Looks.make(m, Looks.player())
 	var san: Node3D = Looks.make(m, Mokki.SANTTU_LOOK)
@@ -83,15 +83,15 @@ func run() -> void:
 	var face: Vector3 = lay.face
 	var vika := 0
 	for ch in [hero, san]:
-		print("ASENTO sohva ", "pelaaja" if ch == hero else "Santtu")
+		print("ASENTO penkki ", "pelaaja" if ch == hero else "Santtu")
 		vika += Asento.seat_report(ch, main, lay.seat_y, lay.deck_y, face)
 		vika += Asento.solids(ch, main)
 	var sc: Vector3 = (lay.hero + lay.santtu) / 2.0 + Vector3(0, 0.6, 0)
 	var piilo := _katto(sc, lay.deck_y, 8.0)
 	var scl: Vector3 = m.to_local(sc)
-	await _shot("sohva_ylhaalta", scl + Vector3(0, 3.4, 0), scl - Vector3(0, 0.6, 0))
+	await _shot("penkki_ylhaalta", scl + Vector3(0, 3.4, 0), scl - Vector3(0, 0.6, 0))
 	_kiinni()
-	await Asento.views(cam, shot_dir, "sohva_istujat", sc, 2.0, face, false)
+	await Asento.views(cam, shot_dir, "penkki_istujat", sc, 2.0, face, false)
 	for mi in piilo:
 		mi.visible = true
 	hero.queue_free()
