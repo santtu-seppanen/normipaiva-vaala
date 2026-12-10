@@ -314,13 +314,22 @@ func _johtaja_target(g: CanvasLayer, ti: int, shots: Dictionary) -> void:
 			g.val_e = clampf(roundf((g.ordered_e + G.de_for(dr, g.ordered_p)) / 5.0) * 5.0, G.E_MIN, G.E_MAX)
 			g.give("varoitus")  # tulikomentoja aina ensin
 			await _wait(0.5)
+			if not g._hit and ti == 1 and not shots.get("panos_sama", false):
+				shots.panos_sama = true  # panos saa sanoa uudelleen, vaikka se ei muutu
+				g.val_p = g.ordered_p
+				g.give("ammus")
+				await _wait(0.8)
+				_ok(g._cmd.has("ammus") and g.phase == "kasky" and not _bubble(g, "suuntaaja").begins_with("Häh"),
+					"jatkokomento: sama panos uudelleen kelpaa (%s)" % _bubble(g, "ammusmies"))
 			if not g._hit and absf(ns - g.ordered_s) >= 1.0:
 				g.val_s = ns
 				g.give("suunta")
 				await _wait(0.5)
-			if g._hit or absf(g.val_e - g.ordered_e) >= 1.0 or absf(ns - g.ordered_s) < 1.0:  # uusi sivu ja/tai uusi koro
+			if not g._hit and (absf(g.val_e - g.ordered_e) >= 1.0 or absf(ns - g.ordered_s) < 1.0):  # uusi sivu ja/tai uusi koro
 				g.give("korotus")
 				await _wait(0.5)
+			if g._hit:  # tehoammunta vanhoilla arvoilla: TULIKOMENTOJA – N KERTAA LATAA – HUOMIO, TULTA
+				_ok(g._expected().has("lataus"), "pelkkä tulikomentoja ja lataus kelpaa (odotetaan %s)" % str(g._expected()))
 			n_rounds = int(t.teho) if g._hit else 1
 			if g._hit and ti == 0:
 				n_rounds = 3

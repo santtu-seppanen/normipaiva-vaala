@@ -137,7 +137,8 @@ var _held: Node3D  # kranaatti lataajan käsissä
 var _flying: Array = []  # [solmu, alku, loppu, t, kesto, s, r]
 var _props: Array = []  # per maali: {"barrels": [...], "sheet": [...]}
 var _debris: Array = []  # [solmu, nopeus, pyöriminen, ikä, kesto, maassa]
-var _puffs: Array = []  # [solmu, materiaali, ikä, kesto, kasvu, nousu, alkukoko]
+var _puffs: Array = []  # [solmu, materiaali, ikä, kesto, kasvu, nopeus, alkukoko, alfa, väri alussa, väri lopussa, vastus, myöhäinen hiipuminen]
+var _streaks: Array = []  # kipinäviirut [solmu, materiaali, nopeus, ikä, kesto]
 var _flash: OmniLight3D
 var _flash_t := 0.0
 var _shake := 0.0
@@ -199,6 +200,7 @@ var _cut_stats := ""
 var _acc_now := 100.0  # viimeisimmän suuntauksen tarkkuus (%)
 var _cmd: Array = []  # annetut luokat tässä komennossa
 var _cmd_new := true  # maalin ensimmäinen (alku)komento
+var _vanhat := false  # on jo ammuttu: panos, sivu ja koro ovat voimassa, joten niistä sanotaan vain ne, jotka halutaan
 var _misread := false
 var _laying := false
 var _lay_t := 0.0
@@ -611,9 +613,11 @@ func _build_targets() -> void:
 			# Romutettu siviiliauto taulun viereen (Vehicles.car: sama malli kuin pelin liikenteessä, mutta osat
 			# erillisinä, jotta kranaatti pirstaloi sen osumakohdasta). Nokka maalialueelta poispäin, hieman kallellaan.
 			var car := Node3D.new()
-			car.position = Vector3(5.2, 0, 1.4)
+			# Auto lähellä maalin keskustaa (n. 4,3 m, jottei se jää osumien ulkopuolelle), pituussuunta kohti heitintä jokkojen
+			# (3,5 / −1,5) ja (6,5 / 1,5) sekä tynnyrin (2,4 / 1,2) väliin: kylkiin jää väh. 0,3 m.
+			car.position = Vector3(3.95, 0, 1.75)
 			car.position.y = _h(root.to_global(car.position).x, root.to_global(car.position).z) - root.position.y
-			car.rotation = Vector3(0.0, -0.7, 0.06)
+			car.rotation = Vector3(0.0, 0.12, 0.05)
 			root.add_child(car)
 			for w in Vehicles.car(car, Color(0.62, 0.58, 0.46), "OIS-227", false):  # haalistunut beige romu
 				pyorat.append(w)
@@ -1440,20 +1444,23 @@ func _cat(id: String) -> String:
 	return ""
 
 
-## Alkukomennossa ORDER järjestyksessä. Jatkokomento (panos on jo ammuttu): TULIKOMENTOJA aina ensin, sitten uusi sivu tai uusi
-## koro tai molemmat (sivu ennen koroa), lataus ja laukaisu.
+## Ensimmäinen komento (ei vielä ammuttu): kaikki osat ORDER-järjestyksessä. Kun on ammuttu, arvot ovat voimassa:
+## TULIKOMENTOJA aina ensin, sitten panos, sivu ja koro kukin valinnaisena (järjestyksessä; saa sanoa, vaikka arvo ei muutu),
+## lataus ja laukaisu. Pelkkä TULIKOMENTOJA – N KERTAA LATAA – HUOMIO, TULTA ampuu vanhoilla arvoilla.
 func _expected() -> Array:
-	if _cmd_new:
+	if not _vanhat:
 		return [ORDER[_cmd.size()]] if _cmd.size() < ORDER.size() else []
 	if not _cmd.has("varoitus"):
 		return ["varoitus"]
 	if _cmd.has("lataus"):
 		return ["laukaisu"] if not _cmd.has("laukaisu") else []
-	if _cmd.has("korotus"):
-		return ["lataus"]
-	if _cmd.has("suunta"):
-		return ["korotus", "lataus"]
-	return ["suunta", "korotus"]
+	var last := 0
+	for c: String in _cmd:
+		last = maxi(last, ORDER.find(c))
+	var out: Array = []
+	for i in range(last + 1, ORDER.find("lataus") + 1):
+		out.append(ORDER[i])
+	return out
 
 
 ## Suunta- ja korotusrepliikki: sanat ja suluissa merkintä (suunta aina väliviivalla).
@@ -1479,21 +1486,17 @@ func give(id: String) -> void:
 	if phase != "kasky":
 		_say("suuntaaja", "Ootappa, ollaan vielä kesken.", 2.0)
 		return
-	if cat == "lataus" and _cmd_new and not _cmd.has("ammus"):
+	if cat == "lataus" and not _vanhat and not _cmd.has("ammus"):
 		_say("johtaja", _part_text(id), 2.4)
 		_order_err += 1
 		_tt += 4.0
 		_after(0.7, func() -> void: _say("lataaja", "Millä panoksella? Panosta ei oo käsketty.", 3.0))
 		return
-	if cat == "lataus" and _cmd_new and not (_cmd.has("suunta") and _cmd.has("korotus")):
+	if cat == "lataus" and not _vanhat and not (_cmd.has("suunta") and _cmd.has("korotus")):
 		_say("johtaja", _part_text(id), 2.4)
 		_after(0.6, func() -> void: _rikos("Lataus ennen kuin heitin on suunnattu"))
 		return
 	_say("johtaja", _part_text(id), 2.4)
-	if cat == "ammus" and not _cmd_new and val_p == ordered_p and cat in _expected():
-		_tt += 3.0
-		_after(0.7, func() -> void: _say("ammusmies", "Sama panos se on. Anna vaan uusi sivu tai koro.", 3.0))
-		return
 	# Korjaus samalla rakenteella: väärin kuultu suunta tai lataus korjataan antamalla se komento uudelleen.
 	if cat == "suunta" and _misread and _cmd.has("suunta") and absf(val_s - ordered_s) < 0.5:
 		_misread = false
@@ -1553,6 +1556,8 @@ func give(id: String) -> void:
 				heard_p = 1 - ordered_p
 				_misload = true
 			_after(0.8, func() -> void: _say("lataaja", lataus_words(_rounds, heard_p) + "!", 3.4))
+			if not _laying and not _valmis:  # ei uutta sivua eikä koroa: suuntaaja tarkistaa vanhat arvot ja kuplat
+				_start_lay(1.0)
 		"laukaisu":
 			_fire_wanted = true
 			_after(0.4, _try_fire)
@@ -1684,8 +1689,13 @@ func _step_world(delta: float) -> void:
 			_puffs.remove_at(i)
 			continue
 		n.scale = Vector3.ONE * (pf[6] + pf[4] * sqrt(k))
+		if float(pf[10]) > 0.0:
+			pf[5] = (pf[5] as Vector3) * exp(-float(pf[10]) * delta)
 		n.position += pf[5] * delta
-		(pf[1] as StandardMaterial3D).albedo_color.a = (1.0 - k) * (1.0 - k) * pf[7]
+		var a: float = (1.0 - k * k * k) if pf[11] else (1.0 - k) * (1.0 - k)
+		var c: Color = (pf[8] as Color).lerp(pf[9], clampf(k * 1.4, 0.0, 1.0))
+		(pf[1] as StandardMaterial3D).albedo_color = Color(c.r, c.g, c.b, a * float(pf[7]))
+	_step_streaks(delta)
 	if _flash != null:
 		_flash_t -= delta
 		_flash.visible = _flash_t > 0.0
@@ -1730,7 +1740,12 @@ func _npc_command() -> void:
 		new_s = roundf(ordered_s - lat)
 		new_e = clampf(roundf((ordered_e + de_for(dr, ordered_p)) / 5.0) * 5.0, E_MIN, E_MAX)
 	var s_changed := _cmd_new or absf(new_s - ordered_s) >= 1.0
-	var e_changed := _cmd_new or absf(new_e - ordered_e) >= 1.0 or not s_changed  # vähintään yksi muuttuu
+	var e_changed := _cmd_new or absf(new_e - ordered_e) >= 1.0 or not s_changed  # korjauksessa vähintään yksi muuttuu
+	if _hit and not _cmd_new:  # tehoammunta vanhoilla arvoilla: TULIKOMENTOJA – N KERTAA LATAA – HUOMIO, TULTA
+		new_s = ordered_s
+		new_e = ordered_e
+		s_changed = false
+		e_changed = false
 	_dial_s_on = not s_changed  # ei uutta sivua: rumpu on jo oikein ja vapaa
 	_dial_e_on = not e_changed
 	if s_changed:
@@ -1916,6 +1931,7 @@ func _try_fire() -> void:
 	phase = "ammunta"
 	_fire_wanted = false
 	_valmis = false
+	_vanhat = true
 	_series.clear()
 	if _misread or _misload:
 		_bad_shots += 1
@@ -2092,6 +2108,11 @@ func _step_debris(delta: float) -> void:
 		var v: Vector3 = d.v
 		v.y -= 9.8 * delta
 		n.global_position += v * delta
+		if d.has("trail") and d.t < 1.6:  # savuvana lentävän multakokkareen perässä
+			d.trail = float(d.trail) - delta
+			if float(d.trail) <= 0.0:
+				d.trail = 0.05
+				_fx(_stage.to_local(n.global_position), Color(0.3, 0.27, 0.23, 0.7), Color(0.55, 0.54, 0.52, 0.5), 0.25, 1.2, 0.9, Vector3(0, 0.4, 0), false, 0.0, false, 0.6)
 		n.rotation += (d.spin as Vector3) * delta
 		var gy := _h(n.global_position.x, n.global_position.z) + float(d.off)
 		if n.global_position.y < gy:
@@ -2362,52 +2383,80 @@ func _pirstaloi(mi: MeshInstance3D, at: Vector3) -> void:
 
 ## Osuman räjähdys: välähdys ja valo, tulipallo, nouseva savupatsas, pölyrengas ja painevalo, multaa ja kiviä, lastuja ja
 ## kuumia metallisirpaleita (osuessaan maahan tekevät tuhoa, _shard_landed), kipinöitä.
+## Kranaatin räjähdys pelien VFX-kerroksina (esikuvat: cxong.github.io "Anatomy of an explosion", particlefx.studio,
+## Rim3D #390): jokaisella kerroksella oma ajoitus, sekoitus ja elinikä. (1) Välähdys 0,08 s ja valo, joka jää oranssiksi
+## jälkihehkuksi; (2) tulipallo additiivisista kohinapilvistä, jotka laajenevat ja jäähtyvät keltaisesta tummanpunaiseen
+## (0,3–0,6 s); (3) kranaatille tyypillinen multapatsas: tumma maa ja savu nousee kartiona ja hidastuu; (4) paineaalto maata
+## pitkin: pölyrengas, joka lähtee nopeasti ja hidastuu (vastus), ja hetken näkyvä painerengas; (5) kipinät nopeusvektorin
+## suuntaan venytettyinä viiruina; (6) roskat: multakokkareet (osa savuvanoineen), lastut ja sirpaleet; (7) savuverho, joka
+## jää leijumaan ja ajautuu tuulen mukana (tavallinen sekoitus: tumma savu ei voi olla additiivinen); (8) palojälki maahan.
 func _explosion(at: Vector3) -> void:
 	var lamp := OmniLight3D.new()
 	lamp.position = at + Vector3(0, 2.0, 0)
-	lamp.light_color = Color(1.0, 0.7, 0.35)
-	lamp.light_energy = 12.0
-	lamp.omni_range = 40.0
+	lamp.light_color = Color(1.0, 0.85, 0.6)
+	lamp.light_energy = 16.0
+	lamp.omni_range = 45.0
 	_stage.add_child(lamp)
 	var lt := lamp.create_tween()
-	lt.tween_property(lamp, "light_energy", 0.0, 0.5)
+	lt.tween_property(lamp, "light_energy", 4.0, 0.08)
+	lt.parallel().tween_property(lamp, "light_color", Color(1.0, 0.45, 0.12), 0.25)
+	lt.tween_property(lamp, "light_energy", 0.0, 1.0).set_ease(Tween.EASE_OUT)
 	lt.tween_callback(lamp.queue_free)
-	_puff(at + Vector3(0, 1.0, 0), Color(1.0, 0.95, 0.7, 1.0), 1.5, 0.14, 9.0, Vector3.ZERO, true)  # välähdys
-	for k in 7:  # tulipallo: keltaisesta oranssiin, nousee ja kasvaa
-		var heat := rng.randf()
-		_puff(at + Vector3(rng.randf_range(-0.8, 0.8), 0.5 + k * 0.3, rng.randf_range(-0.8, 0.8)),
-			Color(1.0, 0.82 - heat * 0.4, 0.25 - heat * 0.15, 0.9), 0.9, 0.5 + k * 0.07, 3.2, Vector3(0, 2.5 + heat * 2.0, 0), true)
-	for k in 16:  # savupatsas: tummasta harmaaseen, hidas nousu ja leviäminen
-		var tone := rng.randf_range(0.12, 0.5)
-		_puff(at + Vector3(rng.randf_range(-1.3, 1.3), 0.6 + k * 0.28, rng.randf_range(-1.3, 1.3)), Color(tone, tone * 0.97, tone * 0.93, 0.9),
-			1.0, rng.randf_range(4.5, 7.5), rng.randf_range(2.8, 4.5), Vector3(0.9 + rng.randf_range(-0.5, 0.5), rng.randf_range(1.6, 3.0), 0.3 + rng.randf_range(-0.5, 0.5)))
-	for k in 12:  # pölyrengas maata pitkin
-		var a := TAU * float(k) / 12.0
-		_puff(at + Vector3(cos(a), 0.3, sin(a)) * 1.0, Color(0.5, 0.42, 0.32, 0.7), 0.8, 2.2, 2.4, Vector3(cos(a), 0.15, sin(a)) * 7.0)
-	var ring := MeshInstance3D.new()  # painevalo
-	var cm := CylinderMesh.new()
-	cm.top_radius = 1.0
-	cm.bottom_radius = 1.0
-	cm.height = 0.12
-	ring.mesh = cm
+	var wind := Vector3(0.9, 0, 0.3)
+	# (1) Välähdys
+	_fx(at + Vector3(0, 0.8, 0), Color(1.0, 0.97, 0.85), Color(1.0, 0.8, 0.4), 2.6, 0.09, 4.0, Vector3.ZERO, true)
+	# (2) Tulipallo: kuumat ytimet ensin, laajenevat ja jäähtyvät.
+	for k in 11:
+		var dir := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.3, 1.2), rng.randf_range(-1, 1)).normalized()
+		_fx(at + Vector3(0, 0.5, 0) + dir * 0.4, Color(1.0, 0.93, 0.6), Color(0.75, 0.16, 0.03), rng.randf_range(0.7, 1.1), rng.randf_range(0.3, 0.6),
+			rng.randf_range(2.2, 3.4), dir * rng.randf_range(4.0, 8.0), true, 5.0, true)
+	# (3) Multapatsas: tumma maa ja savu nousee kartiona, hidastuu ja vaalenee.
+	for k in 16:
+		var a := rng.randf() * TAU
+		var lean := rng.randf_range(0.0, 0.45)
+		var dir := Vector3(cos(a) * lean, 1.0, sin(a) * lean).normalized()
+		var tone := rng.randf_range(0.16, 0.3)
+		_fx(at + Vector3(0, 0.3, 0), Color(tone * 1.1, tone * 0.9, tone * 0.7, 0.95), Color(0.48, 0.46, 0.43, 0.9), rng.randf_range(0.5, 0.9),
+			rng.randf_range(2.6, 4.2), rng.randf_range(2.4, 3.6), dir * rng.randf_range(7.0, 15.0) + wind * 0.3, false, 1.6, false)
+	# (4) Paineaalto: pölyrengas maata pitkin (nopea alku, vastus hidastaa) ja painerengas.
+	for k in 22:
+		var a := TAU * float(k) / 22.0 + rng.randf_range(-0.1, 0.1)
+		var d := Vector3(cos(a), 0.0, sin(a))
+		_fx(at + d * 0.8 + Vector3(0, 0.35, 0), Color(0.5, 0.43, 0.33, 0.8), Color(0.62, 0.6, 0.56, 0.6), rng.randf_range(0.6, 0.9),
+			rng.randf_range(1.8, 2.6), 2.4, d * rng.randf_range(13.0, 18.0) + Vector3(0, 0.4, 0), false, 3.2, false)
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.92
+	tm.outer_radius = 1.0
+	tm.rings = 48
+	tm.ring_segments = 4
+	ring.mesh = tm
 	var rm := StandardMaterial3D.new()
-	rm.albedo_color = Color(1.0, 0.95, 0.85, 0.35)
+	rm.albedo_color = Color(1.0, 0.95, 0.85, 0.45)
 	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ring.material_override = rm
-	ring.position = at + Vector3(0, 0.15, 0)
-	ring.scale = Vector3(0.5, 1, 0.5)
+	ring.position = at + Vector3(0, 0.25, 0)
+	ring.scale = Vector3(0.5, 0.3, 0.5)
 	_stage.add_child(ring)
 	var rt := ring.create_tween().set_parallel(true)
-	rt.tween_property(ring, "scale", Vector3(16, 1, 16), 0.45).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	rt.tween_property(rm, "albedo_color:a", 0.0, 0.45)
+	rt.tween_property(ring, "scale", Vector3(18, 0.3, 18), 0.4).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	rt.tween_property(rm, "albedo_color:a", 0.0, 0.4)
 	rt.chain().tween_callback(ring.queue_free)
-	for k in 30:  # multakokkareet ja kivet
+	# (5) Kipinäviirut
+	for k in 26:
+		var a := rng.randf() * TAU
+		var sp := rng.randf_range(9.0, 22.0)
+		_streak(at + Vector3(0, 0.5, 0), Vector3(cos(a) * sp, rng.randf_range(3.0, 13.0), sin(a) * sp), rng.randf_range(0.35, 0.8))
+	# (6) Roskat: multakokkareet (joka neljännellä savuvana), puun ja pahvin lastut, metallisirpaleet.
+	for k in 30:
 		var a2 := rng.randf() * TAU
 		var sp := rng.randf_range(3.0, 13.0)
 		_debris_piece(at + Vector3(0, 0.3, 0), Vector3.ONE * rng.randf_range(0.08, 0.3), Color(0.28, 0.2, 0.12).lerp(Color(0.45, 0.43, 0.4), rng.randf() * 0.5),
 			Vector3(cos(a2) * sp, rng.randf_range(7.0, 17.0), sin(a2) * sp), 3.5)
-	for k in 14:  # puun ja pahvin lastut
+		if k % 4 == 0:
+			_debris[-1]["trail"] = 0.0
+	for k in 14:
 		var a3 := rng.randf() * TAU
 		var sp2 := rng.randf_range(4.0, 14.0)
 		_debris_piece(at + Vector3(0, 0.6, 0), Vector3(rng.randf_range(0.04, 0.1), rng.randf_range(0.2, 0.55), 0.02), Color(0.7, 0.55, 0.33).lerp(Color(0.85, 0.82, 0.7), rng.randf()),
@@ -2416,15 +2465,93 @@ func _explosion(at: Vector3) -> void:
 		var a4 := rng.randf() * TAU
 		var sp3 := rng.randf_range(9.0, 24.0)
 		_debris_piece(at + Vector3(0, 0.4, 0), Vector3(0.14, 0.03, 0.06), Color(0.24, 0.24, 0.26), Vector3(cos(a4) * sp3, rng.randf_range(2.0, 9.0), sin(a4) * sp3), 2.4, true)
-	for k in 18:  # kipinät
-		var a5 := rng.randf() * TAU
-		var sp4 := rng.randf_range(5.0, 16.0)
-		_puff(at + Vector3(0, 0.5, 0), Color(1.0, 0.7, 0.25, 0.95), 0.12, rng.randf_range(0.4, 0.9), 0.0,
-			Vector3(cos(a5) * sp4, rng.randf_range(3.0, 11.0), sin(a5) * sp4), true)
+	# (7) Savuverho: jää leijumaan ja ajautuu tuulen mukana.
+	for k in 9:
+		var tone := rng.randf_range(0.3, 0.45)
+		_fx(at + Vector3(rng.randf_range(-2.0, 2.0), rng.randf_range(1.0, 3.5), rng.randf_range(-2.0, 2.0)), Color(tone, tone * 0.97, tone * 0.93, 0.0),
+			Color(0.6, 0.6, 0.6, 0.0), 1.6, rng.randf_range(6.0, 8.0), rng.randf_range(4.0, 6.0), wind + Vector3(0, rng.randf_range(0.6, 1.2), 0), false, 0.0, false, 0.75)
+	# (8) Palojälki maahan
+	var dec := Decal.new()
+	dec.texture_albedo = _soft_tex()
+	dec.modulate = Color(0.06, 0.05, 0.04, 0.85)
+	dec.size = Vector3(6.0, 3.0, 6.0)
+	dec.position = at
+	_stage.add_child(dec)
 	_hit_props(at, 9.0, 2)
 
 
+## Kipinäviiru: ohut hehkuva sauva nopeusvektorin suuntaan (pituus nopeuden mukaan), painovoima kaartaa.
+func _streak(at: Vector3, vel: Vector3, life: float) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.035, 0.035, 1.0)
+	mi.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.75, 0.3)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.6, 0.2)
+	m.emission_energy_multiplier = 4.0
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = at
+	_stage.add_child(mi)
+	_streaks.append([mi, m, vel, 0.0, life])
+
+
+func _step_streaks(delta: float) -> void:
+	for i in range(_streaks.size() - 1, -1, -1):
+		var st: Array = _streaks[i]
+		var n: MeshInstance3D = st[0]
+		st[3] += delta
+		var k: float = st[3] / st[4]
+		if k >= 1.0 or not is_instance_valid(n):
+			if is_instance_valid(n):
+				n.queue_free()
+			_streaks.remove_at(i)
+			continue
+		var v: Vector3 = st[2]
+		v.y -= 9.8 * delta
+		v *= exp(-1.2 * delta)
+		st[2] = v
+		n.position += v * delta
+		var len := clampf(v.length() * 0.045, 0.15, 1.1)
+		if v.length() > 0.1:
+			var z := v.normalized()
+			var x := z.cross(Vector3.UP if absf(z.y) < 0.95 else Vector3.RIGHT).normalized()
+			n.basis = Basis(x, z.cross(x), z).scaled(Vector3(1.0, 1.0, len))
+		(st[1] as StandardMaterial3D).albedo_color.a = 1.0 - k * k
+
+
 static var _soft: GradientTexture2D = null
+
+
+static var _clouds: Array[ImageTexture] = []
+
+
+## Kohinareunainen pilvi (kolme muunnelmaa): säteittäinen vaimennus kerrottuna fraktaalikohinalla, jotta tuli ja savu eivät ole
+## pyöreitä palloja (pelien savulehdyköiden tapaan).
+static func _cloud_tex(v: int) -> ImageTexture:
+	if _clouds.is_empty():
+		for s in 3:
+			var n := FastNoiseLite.new()
+			n.seed = 17 + s * 31
+			n.frequency = 0.045
+			n.fractal_octaves = 4
+			var img := Image.create(128, 128, true, Image.FORMAT_RGBA8)
+			for y in 128:
+				for x in 128:
+					var d := Vector2(x - 63.5, y - 63.5).length() / 63.5
+					var fall := clampf(1.0 - d, 0.0, 1.0)
+					var nz := n.get_noise_2d(x, y) * 0.5 + 0.5
+					var a := clampf(fall * 1.6 * (0.35 + nz * 1.1) - 0.08, 0.0, 1.0)
+					var sh := 0.75 + 0.25 * nz  # sisäinen sävy: kohina näkyy myös värissä
+					img.set_pixel(x, y, Color(sh, sh, sh, a))
+			img.generate_mipmaps()
+			_clouds.append(ImageTexture.create_from_image(img))
+	return _clouds[v % _clouds.size()]
 
 
 static func _soft_tex() -> GradientTexture2D:
@@ -2444,26 +2571,37 @@ static func _soft_tex() -> GradientTexture2D:
 
 ## Savu- ja tulipilvi: pehmeäreunainen billboard (säteittäinen häivytys), ei kova pallo. glow = tuli (itsevalaiseva).
 func _puff(at: Vector3, col: Color, size: float, life: float, grow: float, vel: Vector3, glow := false) -> void:
+	_fx(at, col, col, size, life, grow, vel, glow and col.a > 0.5 and col.r > 0.8, 0.0, false, col.a * (0.95 if glow else 0.85), false)
+
+
+## Hiukkaspilvi (billboard): väri c0 -> c1 elinkaaren aikana, kasvu, nopeus ja vastus (drag 1/s). add = additiivinen (tuli),
+## muuten tavallinen sekoitus (savu, multa). late = alfa pysyy pitkään ja hiipuu lopussa (tulipallo), muuten hiipuu alusta.
+## alpha < 0: alfa c0:sta. cloud = kohinareunainen pilvitekstuuri (pehmeä pallo, jos false).
+func _fx(at: Vector3, c0: Color, c1: Color, size: float, life: float, grow: float, vel: Vector3, add := false, drag := 0.0,
+		late := false, alpha := -1.0, cloud := true) -> void:
+	var col := c0
+	var a0 := alpha if alpha >= 0.0 else (c0.a if c0.a > 0.0 else 0.85)
+	var glow := add
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(2.0, 2.0)
 	mi.mesh = q
 	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.albedo_texture = _soft_tex()
+	m.albedo_color = Color(col.r, col.g, col.b, a0)
+	m.albedo_texture = _cloud_tex(rng.randi() % 3) if cloud else _soft_tex()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.disable_receive_shadows = true
 	if glow:
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if col.a > 0.5 and col.r > 0.8 else BaseMaterial3D.BLEND_MODE_MIX
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = at
 	mi.rotation.z = rng.randf() * TAU
 	mi.scale = Vector3.ONE * size
 	_stage.add_child(mi)
-	_puffs.append([mi, m, 0.0, life, grow, vel, size, col.a * (0.95 if glow else 0.85)])
+	_puffs.append([mi, m, 0.0, life, grow, vel, size, a0, c0, c1, drag, late])
 
 
 # --- Sarjan cutscene: maali, osumat ja tilasto ------------------------------------------------------------------
@@ -2609,7 +2747,7 @@ func _after_impacts() -> void:
 		_cmd_new = false
 		_begin_command()
 		if role == "johtaja":
-			_narrate("Korjaus: TULIKOMENTOJA, sitten uusi sivu ja/tai uusi koro, lataa ja TULTA. " + _last_obs, 6.0))
+			_narrate("Korjaus: TULIKOMENTOJA, uusi sivu ja/tai koro (panos vain, jos vaihtuu), lataa ja TULTA. " + _last_obs, 6.0))
 
 
 func _end_target(out: bool) -> void:
@@ -3633,7 +3771,7 @@ func _draw_menu(s: Vector2, k: float) -> void:
 	var font := ThemeDB.fallback_font
 	var r := Rect2(s.x - 384 * k, 14 * k, 370 * k, (100 + PARTS.size() * 30) * k)
 	MG.box(_view, r, Color(0.07, 0.08, 0.06, 0.88), int(10 * k), int(4 * k), Color(0.8, 0.75, 0.45), 2)
-	_view.draw_string(font, r.position + Vector2(14, 28) * k, "TULIKOMENTO" if _cmd_new else "JATKOKOMENTO (uusi sivu ja/tai koro)", HORIZONTAL_ALIGNMENT_LEFT, -1,
+	_view.draw_string(font, r.position + Vector2(14, 28) * k, "TULIKOMENTO" if not _vanhat else ("TULIKOMENTO (vanhat arvot voimassa)" if _cmd_new else "JATKOKOMENTO"), HORIZONTAL_ALIGNMENT_LEFT, -1,
 		int(17 * k), Color(1.0, 0.85, 0.45))
 	for i in PARTS.size():
 		var p: Array = PARTS[i]
