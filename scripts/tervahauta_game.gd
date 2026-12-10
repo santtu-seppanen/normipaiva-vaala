@@ -9,6 +9,8 @@ extends "res://scripts/kota_minigame.gd"
 ## kouru ja tynnyri ovat +X-puolella (kameran oikealla).
 
 const EYE := Vector3(0.25, 1.6, 3.5)
+const POHJA_LIFT := 0.035  # haudan pohjan paksuus maan päällä
+const WALK_RING := Vector2(2.2, 5.0)  # kävelyalue haudan keskeltä (m)
 const DOME_R := 1.45  # kasan peitteen (puolipallo) vaakasäde ja korkeus
 const DOME_H := 1.4
 const WATCH_S := 64.0  # vahdin pituus (s), vastaa 72 tuntia
@@ -96,8 +98,9 @@ func _init() -> void:
 	eye = EYE
 	lines = LINES
 	watcher_spots = {"santtu": SANTTU_SPOT}
-	help_text = "%s kasaa, peitä, sytytä, jäähdytä (turve)   %s ilmareikä (kuumentaa)   %s lopeta" % [
-		Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"), Settings.cap("mount")]
+	help_text = "%s %s kävele   %s kasaa, peitä, sytytä, jäähdytä (turve)   %s ilmareikä (kuumentaa)   %s lopeta" % [
+		Settings.pair("forward", "back"), Settings.pair("left", "right"), Settings.cap("interact", "Hiiri vasen"),
+		Settings.cap("bell", "Hiiri oikea"), Settings.cap("mount")]
 
 
 # --- Rakennus ---------------------------------------------------------------------------------------------------
@@ -112,6 +115,11 @@ func _start() -> void:
 	pitch_max = 0.5
 	watch_at = Vector3(0, 0.5, 0)
 	mouse_aims = true
+	# Haudan ympäri saa kävellä koko pelin ajan (kauempien kantopaikkojen ja ilmareikien luo). Esteet: kanto- ja
+	# turvepino, tynnyri ja Santtu.
+	walk_ring = WALK_RING
+	walk_block = [[Vector3(-1.76, 0, 0.4), 0.55], [Vector3(1.7, 0, 1.5), 0.55], [BARREL_POS, 0.55], [SANTTU_SPOT, 0.55]]
+	eye_height = EYE.y
 	var santtu: Node3D = _watcher("santtu")
 	santtu.position.y = kota.h(position.x + santtu.position.x, position.z + santtu.position.z) - position.y
 	_site = kota.get("terva_props")
@@ -133,11 +141,14 @@ func _start() -> void:
 
 
 func _build_ground() -> void:
-	# Haudan pohja: tumma multa ja havut, ympärillä aukea (kuoppa maan tasalla, ei erillistä lattiaa).
-	var soil := B.mesh(self, B.cyl(1.75, 1.85, 0.05, 28), Vector3(0, 0.0, 0), Color(0.2, 0.15, 0.1))
+	# Haudan pohja: tumma multa ja havut maaston muodon mukaan (rinteessä tasainen levy jäi osin maan alle).
+	var gy := func(q: Vector2) -> float: return ground_y(q)
+	var soil := ground_disc(1.85, POHJA_LIFT, gy, Color(0.2, 0.15, 0.1))
 	soil.name = "Pohja"
-	var needles := B.mesh(self, B.cyl(1.35, 1.45, 0.02, 24), Vector3(0, 0.05, 0), Color(0.28, 0.22, 0.1))
+	add_child(soil)
+	var needles := ground_disc(1.45, POHJA_LIFT + 0.015, gy, Color(0.28, 0.22, 0.1))
 	needles.name = "Havut"
+	add_child(needles)
 	# Kanto-, turve- ja lapiopino pelaajan vasemmalla (näkyvät pelin ajan, rekvisiitta piilossa).
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4711
@@ -145,17 +156,54 @@ func _build_ground() -> void:
 		var s := _make_stump(0.62 + rng.randf_range(-0.1, 0.1), 0.09)
 		add_child(s)
 		s.position = Vector3(-2.0 + (i % 3) * 0.24, 0.1 + (i / 3) * 0.18, 0.4 + rng.randf_range(-0.05, 0.05))
+		s.position.y += ground_y(Vector2(s.position.x, s.position.z))
 		s.rotation = Vector3(PI / 2.0, 0, 0.0)
 		s.rotation.y = rng.randf_range(-0.12, 0.12)
 	for i in 5:
 		var t := _make_turf(Vector3(0.62, 0.1, 0.42))
 		add_child(t)
-		t.position = Vector3(1.7 + rng.randf_range(-0.04, 0.04), 0.06 + i * 0.1, 1.5)
+		t.position = Vector3(1.7 + rng.randf_range(-0.04, 0.04), 0.06 + i * 0.1 + ground_y(Vector2(1.7, 1.5)), 1.5)
 		t.rotation.y = rng.randf_range(-0.15, 0.15)
 
 
 ## Pilkottu kanto: umpinainen sylinteri, tyvi- ja latvapinnoilla oma vaalea pää, kuori ympärillä. Mallinnettu
 ## pystyyn (y = pituus), origo keskellä.
+## Haudan pohjan pinta tässä kehyksessä (maasto + POHJA_LIFT).
+func pohja_y(q: Vector2) -> float:
+	return ground_y(q) + POHJA_LIFT
+
+
+## Pyöreä levy maaston muodon mukaan (gy: (x, z) -> maan korkeus kehyksessä): pinta lift metrin korkeudella maasta ja
+## reuna viistää maahan. Käytössä myös mökin pihan rekvisiitassa (mokki.gd _build_terva_site).
+static func ground_disc(r: float, lift: float, gy: Callable, col: Color) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := 8
+	var segs := 36
+	var pt := func(ri: int, k: int) -> Vector3:
+		var a := TAU * k / segs
+		if ri > rings:  # viiste maahan
+			var q2 := Vector2(cos(a), sin(a)) * r * 1.04
+			return Vector3(q2.x, float(gy.call(q2)) - 0.04, q2.y)
+		var q := Vector2(cos(a), sin(a)) * r * ri / rings
+		return Vector3(q.x, float(gy.call(q)) + lift, q.y)
+	st.set_normal(Vector3.UP)
+	for ri in rings + 1:
+		for k in segs:
+			var a0: Vector3 = pt.call(ri, k)
+			var a1: Vector3 = pt.call(ri, k + 1)
+			var b0: Vector3 = pt.call(ri + 1, k)
+			var b1: Vector3 = pt.call(ri + 1, k + 1)
+			for v in [a0, a1, b1, a0, b1, b0]:
+				st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := B.mat(col).duplicate() as StandardMaterial3D
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	return mi
+
+
 func _make_stump(length: float, radius: float) -> Node3D:
 	var n := Node3D.new()
 	B.mesh(n, B.cyl(radius, radius * 1.04, length, 10), Vector3.ZERO, Color(0.38, 0.27, 0.17))
@@ -181,7 +229,8 @@ func _build_slots() -> void:
 		var rg: Array = RINGS[ri]
 		for k in int(rg[0]):
 			var a: float = TAU * k / float(rg[0]) + float(rg[4])
-			var base := Vector3(cos(a) * rg[1], 0.06, sin(a) * rg[1])
+			var base := Vector3(cos(a) * rg[1], 0.0, sin(a) * rg[1])
+			base.y = pohja_y(Vector2(base.x, base.z)) + 0.04
 			var top := Vector3(cos(a) * rg[2], rg[3], sin(a) * rg[2])
 			var mk := B.mesh(self, B.cyl(0.2, 0.2, 0.012, 16), base + Vector3(0, 0.012, 0), Color(1, 0.9, 0.3))
 			mk.material_override = B.unshaded(Color(1, 0.9, 0.3, 0.7))
@@ -247,7 +296,7 @@ func _build_gutter() -> void:
 	B.mesh(self, B.boxm(Vector3(0.06, GUTTER_TO.y, 0.06)), Vector3(GUTTER_TO.x - 0.1, GUTTER_TO.y / 2.0, GUTTER_TO.z), wood.darkened(0.25))
 	# Tynnyri: vanerinen tervatynnyri vanteineen, osin maassa; sisällä musta terva.
 	var barrel := Node3D.new()
-	barrel.position = BARREL_POS
+	barrel.position = BARREL_POS + Vector3(0, ground_y(Vector2(BARREL_POS.x, BARREL_POS.z)), 0)
 	barrel.name = "Tynnyri"
 	add_child(barrel)
 	B.mesh(barrel, B.cyl(0.26, 0.26, 0.5, 14), Vector3(0, 0.0, 0), Color(0.5, 0.34, 0.18))
@@ -256,7 +305,7 @@ func _build_gutter() -> void:
 		B.mesh(barrel, B.cyl(0.262, 0.262, 0.03, 14), Vector3(0, hy, 0), Color(0.18, 0.18, 0.2))
 	var mouth := B.mesh(barrel, B.cyl(0.22, 0.22, 0.01, 14), Vector3(0, 0.255, 0), Color(0.04, 0.03, 0.02))
 	mouth.name = "TervaPinta"
-	B.mesh(self, B.cyl(0.45, 0.5, 0.03, 16), BARREL_POS + Vector3(0, 0.02, 0), Color(0.15, 0.1, 0.07))  # kaivettu kuoppa
+	B.mesh(self, B.cyl(0.45, 0.5, 0.03, 16), barrel.position + Vector3(0, 0.02, 0), Color(0.15, 0.1, 0.07))  # kaivettu kuoppa
 	_stream = B.mesh(self, B.cyl(0.012, 0.012, 1.0, 6), Vector3(GUTTER_TO.x + len * 0.0 + 0.2, 0.2, GUTTER_TO.z), Color(0.08, 0.05, 0.03))
 	_stream.visible = false
 

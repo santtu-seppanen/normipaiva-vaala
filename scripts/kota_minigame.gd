@@ -25,6 +25,14 @@ var yaw_center := 0.0  # katseen keskisuunta (0 = +Z)
 var yaw_limit := 1.2
 var pitch_min := -1.35
 var pitch_max := 0.2
+## Kävely pelin aikana (tervahauta): walk_ring = sallittu etäisyys origosta (min, max), Vector2.ZERO = paikallaan.
+## Liikenäppäimet siirtävät silmää katseen suuntaan; korkeus seuraa isännän maastoa (kota.h), ja walk_block-ympyrät
+## ([paikka, säde]) estävät kulun (pinot, tynnyri, katsoja). Katsetta saa silloin kääntää vapaasti.
+var walk_ring := Vector2.ZERO
+var walk_block: Array = []
+var walk_speed := 1.7
+var eye_height := 1.6
+var _bob := 0.0
 
 var _cam: Camera3D
 var _yaw := 0.0  # 0 = katse +Z-suuntaan
@@ -123,7 +131,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		var sens: float = SENS * Settings.get_v("mouse_sens")
 		var inv := -1.0 if Settings.get_v("invert_y") else 1.0
 		var rel := Vector2(event.relative.x, event.relative.y * inv) * sens
-		if mouse_aims:
+		if mouse_aims and walk_ring != Vector2.ZERO:
+			_yaw = wrapf(_yaw - rel.x, -PI, PI)
+			_pitch = clampf(_pitch - rel.y, pitch_min, pitch_max)
+		elif mouse_aims:
 			_yaw = clampf(_yaw - rel.x, yaw_center - yaw_limit, yaw_center + yaw_limit)
 			_pitch = clampf(_pitch - rel.y, pitch_min, pitch_max)
 		else:
@@ -153,6 +164,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("bell"):
 		_alt_action()
 	_update_wind(delta)
+	_walk(delta)
 	_update_camera(delta)
 	_tick(delta)
 	if _done:
@@ -266,6 +278,61 @@ func _update_camera(delta: float) -> void:
 		* Basis(Vector3.BACK, roll)
 	_cam.transform = Transform3D(bs, eye + Vector3(0.01 * sin(_t * 0.8), 0.008 * sin(_t * 1.6), 0))
 	_cam.fov = Settings.get_v("fov") * 0.95
+
+
+## Kävely (walk_ring): eteen/taakse katseen suuntaan, sivuttain A/D; rajat ja esteet työntävät takaisin.
+func _walk(delta: float) -> void:
+	if walk_ring == Vector2.ZERO:
+		return
+	var mv := Vector2(Input.get_axis("left", "right"), Input.get_axis("back", "forward"))
+	var fwd := Vector2(sin(_yaw), cos(_yaw))  # katse (x, z); _yaw 0 = +Z
+	var right := Vector2(-fwd.y, fwd.x)
+	var p := Vector2(eye.x, eye.z)
+	if mv.length() > 0.05:
+		mv = mv.limit_length(1.0)
+		var step := (fwd * mv.y + right * mv.x) * walk_speed * delta
+		# Isännän esteet (puut, rakennukset): askel tai sen x- tai z-osa, joka ei osu esteeseen (liukuminen).
+		for cand in [step, Vector2(step.x, 0.0), Vector2(0.0, step.y)]:
+			if _free_at(p + cand):
+				p += cand
+				break
+		_bob += delta * 9.0 * mv.length()
+	p = walk_clamp(p)
+	eye.x = p.x
+	eye.z = p.y
+	eye.y = ground_y(p) + eye_height + 0.02 * sin(_bob)
+	if _wind != null:
+		_wind.position = eye
+
+
+## Kävelyalueen rajaus: rengas origon ympäri ja estympyrät.
+func walk_clamp(p: Vector2) -> Vector2:
+	var r := p.length()
+	if r < walk_ring.x:
+		p = (p / maxf(r, 0.001)) * walk_ring.x if r > 0.001 else Vector2(0, walk_ring.x)
+	elif r > walk_ring.y:
+		p = p / r * walk_ring.y
+	for b in walk_block:
+		var c := Vector2(b[0].x, b[0].z)
+		var d := p - c
+		if d.length() < float(b[1]):
+			p = c + (d / maxf(d.length(), 0.001)) * float(b[1])
+	return p
+
+
+func _free_at(p: Vector2) -> bool:
+	if kota == null or not kota.has_method("walk_free"):
+		return true
+	var w := transform * Vector3(p.x, 0.0, p.y)
+	return kota.walk_free(w.x, w.z)
+
+
+## Maan korkeus tämän solmun kehyksessä kohdassa p (x, z); isännän h() on sen omassa kehyksessä.
+func ground_y(p: Vector2) -> float:
+	if kota == null or not kota.has_method("h"):
+		return 0.0
+	var w := transform * Vector3(p.x, 0.0, p.y)
+	return float(kota.h(w.x, w.z)) - position.y
 
 
 ## Suunta (yaw, pitch), jolla kamera katsoo silmistä pisteeseen p.

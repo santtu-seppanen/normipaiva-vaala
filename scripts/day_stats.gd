@@ -21,10 +21,16 @@ const STATS := {
 const PICK := 3
 const HANGOVER_LIMIT := 0.8  # illan humala tämän yli -> krapula-aamu
 const HANGOVER := 0.2  # yö laskee humalatilaa
+## Ylihumala: täyden humalan (1,0) päälle juotu kertyy tähän (humalatila pysyy 0..1). Laskiessa ylihumala laskee
+## ensin. YLI_WARN:sta alkaa sammumisen varoitus, YLI_PASS_OUT sammuttaa (main.gd _drunk_pass_out_tick). Kalja on
+## 0,12, eli selvin päin varoitus tulee noin 11. ja sammuminen noin 13. kaljasta.
+const YLI_WARN := 0.3
+const YLI_PASS_OUT := 0.6
 const REWARD := 0.5  # tästä ylöspäin tilan palkinto on päällä (effect)
 const PENALTY := -0.5  # tästä alaspäin tilan haitta on päällä
 
 var values := {}
+var yli := 0.0  # ylihumala (ks. YLI_WARN)
 var chosen: Array = []
 ## Ensikerrat, jotka on jo tehty (kokemus kasvaa vain ensimmäisellä kerralla). Tallentuu.
 var firsts: Array = []
@@ -40,6 +46,7 @@ func _init() -> void:
 
 ## Uusi päivä: humalatila laskee, muut nollautuvat, ja arvotaan päivän kolme tilaa.
 func reset() -> void:
+	yli = 0.0
 	for k in STATS:
 		if k == "humala":
 			values[k] = maxf(0.0, values[k] - HANGOVER)
@@ -58,7 +65,17 @@ func ensure(key: String) -> void:
 
 
 func add(key: String, amount: float) -> void:
-	values[key] = clampf(values[key] + amount, 0.0 if key == "humala" else -1.0, 1.0)
+	if key == "humala":
+		if amount < 0.0 and yli > 0.0:
+			var take := minf(yli, -amount)
+			yli -= take
+			amount += take
+		var v: float = values[key] + amount
+		if v > 1.0:
+			yli += v - 1.0
+		values[key] = clampf(v, 0.0, 1.0)
+		return
+	values[key] = clampf(values[key] + amount, -1.0, 1.0)
 
 
 func value(key: String) -> float:
@@ -111,12 +128,14 @@ func save_to(cfg: ConfigFile) -> void:
 	for k in STATS:
 		cfg.set_value("tilat", k, values[k])
 	cfg.set_value("tilat", "valitut", chosen)
+	cfg.set_value("tilat", "ylihumala", yli)
 	cfg.set_value("tilat", "ensikerrat", firsts)
 
 
 func load_from(cfg: ConfigFile) -> void:
 	for k in STATS:
 		values[k] = cfg.get_value("tilat", k, values[k])
+	yli = cfg.get_value("tilat", "ylihumala", 0.0)
 	var c: Array = cfg.get_value("tilat", "valitut", [])
 	if c.size() == PICK:
 		chosen = c

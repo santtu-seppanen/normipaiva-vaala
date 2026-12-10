@@ -32,9 +32,19 @@ var hurt := false
 var hurt_speed := HURT_SPEED  # karhun haava hidastaa enemmän
 const HURT_SPEED := 0.6
 const HURT_RECOVER := 0.5
-## Humala (main.gd asettaa aina, tilasta riippumatta): yli DrunkWobble.LIMIT kävely heittelee.
+## Humala (main.gd asettaa aina, tilasta riippumatta), portaittain:
+## - yli DrunkWobble.LIMIT (0,5): kävely heittelee ja ohjaus laahaa (käännös tulee viiveellä),
+## - yli DRUNK_LURCH (0,8): juoksu vain hölkkää ja välillä iso horjahdus sivulle (pari askelta väärään suuntaan),
+## - yli DRUNK_FALL (0,95): hölkässä ja rinteessä kaatuilee (maahan ja ylös) ja välillä vasen ja oikea vaihtuvat.
+const DRUNK_LURCH := 0.8
+const DRUNK_FALL := 0.95
+const DRUNK_JOG := 3.6  # kovassa humalassa juoksun yläraja (m/s)
 var drunk := 0.0
 var _drunk_wobble := DrunkWobble.new()
+var _steer_in := 0.0
+var _lurch_t := 5.0
+var _mirror_t := 0.0  # > 0: vasen ja oikea vaihtuneet
+var _mirror_cd := 14.0
 ## Päivän tilojen palkinnot ja haitat (main.gd _stat_effects). Pyörä lukee näistä nopeuden, kulutuksen ja spurtin.
 var speed_mult := 1.0  # nälkä: kävely ja juoksu
 var run_mult := 1.0  # kipu: juoksu
@@ -134,8 +144,8 @@ func is_stunned() -> bool:
 
 
 ## Potku tai tönäisy: kaatuu maahan ja nousee hetken päästä.
-func stun(direction: Vector3) -> void:
-	_stun = 1.6
+func stun(direction: Vector3, seconds := 1.6) -> void:
+	_stun = seconds
 	speed = 0.0
 	_push = direction * 5.0
 	_body.play("Death01", 0.05, 2.0)
@@ -209,6 +219,10 @@ func _physics_process(delta: float) -> void:
 			CamCtl.yaw = 0.0
 			strafe = -steer  # steer on vasemmalle positiivinen, side (basis.x) osoittaa oikealle
 			steer = 0.0
+	if controls_enabled and drunk > DrunkWobble.LIMIT:
+		var st := _drunk_controls(steer, strafe, delta)
+		steer = st.x
+		strafe = st.y
 	tire(running, absf(speed) < 0.2, delta, RUN_DRAIN)
 	var ground: float = world.speed_factor(global_position, "runner") if world != null else 1.0
 	var want := throttle * (RUN * run_mult if running else WALK) * ground * speed_mult
@@ -216,6 +230,8 @@ func _physics_process(delta: float) -> void:
 		want *= 0.6  # peruutuskävely
 	if hurt:
 		want *= hurt_speed  # ontuu
+	if drunk > DRUNK_LURCH:
+		want = minf(want, DRUNK_JOG)  # kännissä ei juosta, hölkätään
 	speed = move_toward(speed, want, 12.0 * delta)
 	if controls_enabled:
 		steer += _drunk_wobble.steer(drunk, clampf(absf(speed) / WALK, 0.0, 1.0), delta) * 0.6
@@ -234,6 +250,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
 	speed = Vector2(velocity.x, velocity.z).dot(Vector2(fwd.x, fwd.z))
+	if controls_enabled and drunk > DRUNK_LURCH:
+		_drunk_stumble(fwd, side, delta)
 
 	var s := maxf(absf(speed), absf(_strafe))
 	if not is_on_floor():
@@ -254,6 +272,43 @@ func _physics_process(delta: float) -> void:
 			Sfx.play("water", -10.0, randf_range(1.4, 1.8))
 		Sfx.play(step, -8.0 + (3.0 if s > 2.8 else 0.0), randf_range(0.9, 1.1))
 	_update_camera(delta)
+
+
+## Humalan ohjaus: käännös laahaa (viive kasvaa humalan mukaan), ja yli DRUNK_FALL:n puolet vaihtuvat välillä
+## pariksi sekunniksi. Palauttaa (steer, strafe).
+func _drunk_controls(steer: float, strafe: float, delta: float) -> Vector2:
+	var k := clampf((drunk - DrunkWobble.LIMIT) / (1.0 - DrunkWobble.LIMIT), 0.0, 1.0)
+	_steer_in = lerpf(_steer_in, steer, 1.0 - exp(-lerpf(14.0, 3.5, k) * delta))
+	steer = _steer_in
+	if drunk > DRUNK_FALL:
+		_mirror_cd -= delta
+		if _mirror_cd <= 0.0 and absf(speed) > 0.5:
+			_mirror_cd = randf_range(10.0, 20.0)
+			_mirror_t = randf_range(1.5, 2.5)
+	if _mirror_t > 0.0:
+		_mirror_t -= delta
+		return Vector2(-steer, -strafe)
+	return Vector2(steer, strafe)
+
+
+## Horjahdukset (yli DRUNK_LURCH) ja kaatuminen (yli DRUNK_FALL hölkässä tai rinteessä).
+func _drunk_stumble(fwd: Vector3, side: Vector3, delta: float) -> void:
+	if not is_on_floor() or _stun > 0.0:
+		return
+	var moving := absf(speed) > 0.5 or absf(_strafe) > 0.5
+	if not moving:
+		return
+	if drunk > DRUNK_FALL:
+		var slope := get_floor_normal().y < 0.93
+		var jog := absf(speed) > 2.8
+		if (slope or jog) and randf() < (0.1 if jog else 0.06) * delta:
+			stun(fwd * 0.6, 2.6)  # kaatuu kasvoilleen ja nousee hetken päästä
+			return
+	_lurch_t -= delta * drunk
+	if _lurch_t <= 0.0:
+		_lurch_t = randf_range(3.5, 8.0)
+		stagger(side * (1.0 if randf() < 0.5 else -1.0) * randf_range(0.8, 1.2) + fwd * 0.3)
+		Sfx.play("step_grass", -4.0, 0.8)
 
 
 func _update_camera(delta: float) -> void:

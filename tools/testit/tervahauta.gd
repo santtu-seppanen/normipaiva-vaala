@@ -213,7 +213,46 @@ func run() -> void:
 	_ok(inside.call(apex) and inside.call(base_l) and inside.call(base_r), "kasan huippu ja tyvi ruudulla")
 	_ok(inside.call(barrel), "tynnyri ruudulla")
 	_ok(base_l.distance_to(base_r) > vs.x * 0.3, "kasa täyttää vähintään 30 %% ruudun leveydestä (%d px)" % int(base_l.distance_to(base_r)))
+	# Haudan pohja (multalevy, säde 1,85) näkyy kokonaan: reunan pisteet ruudulla ja maanpinnan yläpuolella.
+	var cut := 0
+	var buried := 0
+	for k in 16:
+		var a := TAU * k / 16.0
+		var q := Vector3(cos(a) * 1.85, 0.0, sin(a) * 1.85)
+		var gy: float = g.ground_y(Vector2(q.x, q.z))
+		if gy > g.pohja_y(Vector2(q.x, q.z)) + 0.005:
+			buried += 1
+		var sp := cam.unproject_position(g.to_global(q + Vector3(0, gy, 0)))
+		if not (sp.x > 20.0 and sp.x < vs.x - 170.0 and sp.y > 20.0 and sp.y < vs.y - 60.0):
+			cut += 1
+	_ok(cut == 0, "pohjan reuna kokonaan ruudulla (%d/16 pistettä ulkona)" % cut)
+	_ok(buried == 0, "pohja maanpinnan päällä (%d/16 reunapistettä maan alla)" % buried)
 	await _snap("alku")
+	# Kävely haudan ympäri: sivuaskel ja haudan taakse; rajat ja esteet pitävät.
+	var e0: Vector3 = g.eye
+	Input.action_press("left")
+	for i in 60:
+		await get_tree().process_frame
+	Input.action_release("left")
+	var moved := Vector2(g.eye.x - e0.x, g.eye.z - e0.z).length()
+	_ok(moved > 0.5, "liikenäppäin kävelyttää (%.2f m)" % moved)
+	_aim(g, Vector3(0, 0.6, 0))
+	await _frames(4)
+	await _snap("kavely_sivu")
+	g.eye = Vector3(0.6, g.eye.y, -3.4)
+	Input.action_press("forward")
+	for i in 120:
+		_aim(g, Vector3(0, 0.6, 0))
+		await get_tree().process_frame
+	Input.action_release("forward")
+	var r_in := Vector2(g.eye.x, g.eye.z).length()
+	_ok(r_in >= g.WALK_RING.x - 0.01, "kasaa kohti kävellessä pysähtyy reunalle (%.2f m)" % r_in)
+	await _snap("kavely_takaa")
+	g.eye = Vector3(-2.7, g.eye.y, 1.9)
+	await _frames(3)
+	_ok(Vector2(g.eye.x - g.SANTTU_SPOT.x, g.eye.z - g.SANTTU_SPOT.z).length() >= 0.54, "Santun läpi ei kävele")
+	g.eye = g.EYE
+	await _frames(3)
 	# 3) Vaiheet: ensimmäinen kerros ensin (vain kuluvan kerroksen merkit näkyvät).
 	var vis: int = g._stumps.filter(func(s): return s.marker.visible).size()
 	_ok(vis == g.RINGS[0][0], "alussa vain sisimmän kerroksen merkit näkyvät (%d)" % vis)
