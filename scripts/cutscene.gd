@@ -829,12 +829,15 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	B.tube(ladle, Vector3.ZERO, Vector3(0, 0, -LADLE_LEN), 0.014, Color(0.55, 0.42, 0.26))
 	B.mesh(ladle, B.cyl(0.06, 0.045, 0.06, 10), Vector3(0, 0.0, -LADLE_LEN), Color(0.5, 0.36, 0.22))
 	_props.add_child(ladle)
-	var can_rest: Vector3 = hl.call(Vector3(-0.42, 0.5, -0.05))  # oikean reiden vieressä lauteella
 	var can: Node3D
 	if has_beer and not santtu:
-		can = B.mesh(_props, B.cyl(0.033, 0.033, 0.12, 12), can_rest, Color(0.8, 0.75, 0.2))
-	# Kädet IK:lla: vasen ohjaa kauhan kuppia (cup), oikea tuo kaljan suulle (sip 0..1).
-	var st := {"cup": Vector3.ZERO, "pour": 0.0, "lean": 0.0, "back": 0.0, "sip": 0.0, "t": 0.0, "shot": 0, "can": can}
+		can = sauna_can()
+		Ote.hold(hero, "_r", can, 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})  # oma kalja kädessä alusta asti
+	# Kädet IK:lla: vasen ohjaa kauhan kuppia (cup). Kalja on oikeassa kädessä sylinteriotteella (Ote): levossa pystyssä
+	# reiden päällä, hörpyssä (sip 0..1) käsi tuo tölkin suun suulle ja tölkki kallistuu kasvoja kohti (set_grip_up).
+	# reach 0..1: oikea käsi ojentuu kohtaan reach_to (Santun ojentama kalja).
+	var st := {"cup": Vector3.ZERO, "pour": 0.0, "lean": 0.0, "back": 0.0, "sip": 0.0, "t": 0.0, "shot": 0, "can": can,
+		"reach": 0.0, "reach_to": Vector3.ZERO, "hand_rest": Vector3.ZERO, "lip_off": Vector3.ZERO}
 	var rest_cup: Vector3 = at.call(L.rest_cup)  # kauha kiulun vieressä nojallaan
 	st.cup = rest_cup
 	var upd := func() -> void:
@@ -855,16 +858,39 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		if grip.distance_to(cup) > 0.05:
 			ladle.look_at(cup, Vector3.UP)
 			ladle.rotate_object_local(Vector3.FORWARD, st.pour)
-		if cn != null and st.sip > 0.0:
+		var hand_r: Vector3 = hero.to_global(hero.bone_position("hand_r"))
+		var shr: Vector3 = hero.to_global(hero.bone_position("upperarm_r"))
+		var pole: Vector3 = hero.to_local(shr + hero.global_basis.x * 0.4 + Vector3(0, -0.4, 0))
+		if is_instance_valid(cn) and hero.has_grip("_r"):
+			# Kalja kädessä: levossa tölkin pohja oikean reiden päällä, hörpyssä (sip) tölkin suu suulla ja tölkki
+			# kallistuu kasvoja kohti (hahmon +Z = taakse). Käden paikka = kohde - (tölkin kohta - käsi); ero riippuu
+			# ranteen asennosta (pysty), joten se haetaan muutamalla kierroksella samassa ruudussa (ei riipu ruudun
+			# tahdista). Tölkin paikka luusta eikä solmusta: BoneAttachment3D päivittyy vasta ruudun lopussa.
+			var tilt := (Vector3.UP * cos(1.05) + hero.global_basis.z * sin(1.05)).normalized()
+			hero.set_grip_up("_r", Vector3.UP.slerp(tilt, st.sip))
 			var head: Vector3 = hero.to_global(hero.bone_position("Head"))
-			var mouth := head + hero.global_basis.z * -0.12 + Vector3(0, -0.06, 0)
-			var shr: Vector3 = hero.to_global(hero.bone_position("upperarm_r"))
-			var goal := can_rest.lerp(mouth, st.sip)
-			hero.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", hero.to_local(goal),
-				hero.to_local(shr + hero.global_basis.x * 0.4 + Vector3(0, -0.4, 0)))
-			cn.global_position = hero.to_global(hero.bone_position("hand_r")) + Vector3(0, 0.02, 0)
-			cn.global_rotation = Vector3(0, 0, 0)
-			cn.rotate_object_local(Vector3.RIGHT, -1.6 * st.sip)
+			var mouth := head + hero.global_basis.z * -0.11 + Vector3(0, -0.05, 0)
+			var thigh: Vector3 = hero.to_global(_thigh_top(hero, st))
+			var sk: Skeleton3D = hero.skeleton
+			var hi := sk.find_bone("hand_r")
+			var base_local: Vector3 = cn.transform * Vector3(0, 0.004, 0)  # tölkin pohja käden luun avaruudessa (Ote.hold)
+			var lip_local: Vector3 = cn.transform * Vector3(0, 0.12, 0)  # tölkin suu
+			for _k in 3:
+				var hg: Transform3D = sk.global_transform * sk.get_bone_global_pose(hi)
+				var rest_goal: Vector3 = thigh - (hg * base_local - hg.origin)
+				st.lip_off = hg * lip_local - hg.origin
+				# Juuri otettu kalja: käsi palaa ojennuksesta (reach 1 -> 0) reidelle.
+				var goal: Vector3 = rest_goal.lerp(mouth - st.lip_off, st.sip).lerp(st.reach_to, st.reach)
+				hero.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", hero.to_local(goal), pole)
+				hero.refresh_pose()
+			st.hand_rest = hero.to_global(hero.bone_position("hand_r"))
+		elif st.reach > 0.0:
+			# Ojennus Santun kaljaan: lepopaikasta kohti kaljaa.
+			hero.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", hero.to_local((st.hand_rest as Vector3).lerp(st.reach_to, st.reach)), pole)
+		else:
+			# Tyhjä oikea käsi animaation varassa: muistetaan lepopaikka, josta ojennus alkaa.
+			hero.clear_ik_chain("arm_r")
+			st.hand_rest = hand_r
 	get_tree().process_frame.connect(upd)
 	sauna_cast = {"hero": hero, "st": st}  # testikoukku (arki_kuvat): Santtu on st.santtu, kun hän istuu
 	var glide := func(key: String, to: Variant, sec: float) -> Tween:
@@ -1057,6 +1083,26 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	_title.add_theme_font_size_override("font_size", 150)
 
 
+## Oikean reiden yläpinta hahmon avaruudessa (kalja reiden päällä): 60 % lonkasta polveen, pinnan korkeus paistetusta
+## verkosta (Pose.limb_points, top_y), ei luista. Kerran laskettuna välimuistiin st.thigh_top (istuma-asento ei muutu).
+func _thigh_top(hero: Node3D, st: Dictionary) -> Vector3:
+	if st.has("thigh_top"):
+		return st.thigh_top
+	var p: Vector3 = (hero.bone_position("thigh_r") as Vector3).lerp(hero.bone_position("calf_r"), 0.6)
+	var pts := Pose.limb_points(hero, hero, ["thigh_r"])
+	var top := Pose.top_y(pts, p, 0.03)
+	var out := Vector3(p.x, (top if top > -INF else p.y + 0.07) + 0.003, p.z)
+	st.thigh_top = out
+	return out
+
+
+## Kaljatölkki sylinteriotteeseen: origo pohjassa, +Y ylös (Ote.hold(..., 0.033, Vector3(0, 0.06, 0))).
+func sauna_can() -> Node3D:
+	var can := Node3D.new()
+	B.mesh(can, B.cyl(0.033, 0.033, 0.12, 12), Vector3(0, 0.06, 0), Color(0.8, 0.75, 0.2))
+	return can
+
+
 ## Santtu löylyihin: ovelta sisään (L.door), ojentaa kaljan hahmolle (st.can, IK:n kalja) ja istuu viereen (L.seat)
 ## oma kalja kädessä.
 func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictionary, on_sit := Callable()) -> void:
@@ -1070,12 +1116,10 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	var path: Array = L.door + [L.stand]
 	s.global_position = at.call(path[0])
 	s.play("Walk", 0.0)
-	var own := Node3D.new()
-	B.mesh(own, B.cyl(0.033, 0.033, 0.12, 12), Vector3.ZERO, Color(0.8, 0.75, 0.2))
-	s.attach("hand_r", own, Vector3(0, -0.02, 0.05))
-	var gift := Node3D.new()
-	B.mesh(gift, B.cyl(0.033, 0.033, 0.12, 12), Vector3.ZERO, Color(0.8, 0.75, 0.2))
-	var gift_bone: Node3D = s.attach("hand_l", gift, Vector3(0, -0.02, 0.05))
+	# Kaljat sylinteriotteella (Ote): oma vasemmassa, ojennettava oikeassa (Interact ojentaa oikean käden).
+	Ote.hold(s, "_l", sauna_can(), 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})
+	var gift := sauna_can()
+	Ote.hold(s, "_r", gift, 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})
 	Sfx.play("door", -6.0, 0.9)
 	_sub.text = "Ovi narahtaa..."
 	for i in range(1, path.size()):
@@ -1090,16 +1134,20 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	s.play("Interact", 0.25)
 	_sub.text = "%s: \"%s\"" % [who, (SAUNA_HELENA_IN if helena else SAUNA_SANTTU_IN).pick_random()]
 	await _wait(0.9)
-	# Kalja Santun kädestä hahmon viereen lauteelle; IK nostaa sen myöhemmin suulle.
-	var from: Vector3 = gift.global_position
-	gift_bone.queue_free()
-	var can := B.mesh(_props, B.cyl(0.033, 0.033, 0.12, 12), from, Color(0.8, 0.75, 0.2))
-	var rest: Vector3 = frame * (L.hero + Basis(Vector3.UP, B.yaw_to(L.face) - PI) * Vector3(-0.42, 0.5, -0.05))
+	# Hahmo ojentaa oikean kätensä Santun ojentamaan kaljaan ja ottaa sen otteeseensa; käsi palaa reidelle.
+	st.reach_to = gift.global_position
 	var tw2 := _tween()
-	tw2.tween_property(can, "global_position", rest, 0.7).set_trans(Tween.TRANS_SINE)
-	Sfx.play("pickup", -6.0, 1.1)
+	tw2.tween_method(func(v: float) -> void:
+		st.reach = v
+		st.reach_to = gift.global_position, 0.0, 1.0, 0.7).set_trans(Tween.TRANS_SINE)
 	await tw2.finished
+	var can: Node3D = Ote.release(s, "_r", true)
+	Ote.hold(hero, "_r", can, 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})
 	st.can = can
+	s.play("Idle", 0.3)
+	Sfx.play("pickup", -6.0, 1.1)
+	var tw4 := _tween()
+	tw4.tween_method(func(v: float) -> void: st.reach = v, 1.0, 0.0, 0.8).set_trans(Tween.TRANS_SINE)
 	await _wait(1.0)
 	# Viereen lauteelle.
 	s.play("Walk", 0.2)
