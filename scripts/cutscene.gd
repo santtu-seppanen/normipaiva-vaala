@@ -746,10 +746,10 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	await _wait(2.4)
 
 
-## Kuistin iltaruoka (#161): pelaaja ja Santtu istuvat kuistin sohvalla iltavalossa, pelaaja syö oman ruoan (ruoka "kala" =
+## Kuistin iltaruoka (#161): pelaaja ja Santtu istuvat kuistin penkillä iltavalossa, pelaaja syö oman ruoan (ruoka "kala" =
 ## lämminsavustettu ahven, "makkara" = grillimakkara; ruoka_mallit.gd) kolmella haukulla oikealla kädellä ja he juttelevat
 ## (lines = [ryhmä, teksti], ArkiRepliikit.KUISTI_JUTTU). lay = Mokki.kuisti_lay(): frame (mökin kehys), hero ja santtu
-## (istujien juuret, globaali), face (istujien etusuunta, yksikkövektori, vaaka), deck_y (kuistin kansi), seat_y (sohvan
+## (istujien juuret, globaali), face (istujien etusuunta, yksikkövektori, vaaka), deck_y (kuistin kansi), seat_y (penkin
 ## istuimen yläpinta). Kuvat: aloitus pihalta, keskikohta kuistilta syöjän edestä, loppu vetäytyy pihalle ja häivyttää.
 ## Ei kirjoita pelin tilaa (liput asettaa arki.gd).
 var kuisti_cast := {}  # testikoukku: {"hero", "santtu", "food", "mouth", "st"}
@@ -922,7 +922,7 @@ func kuisti_ilta(lay: Dictionary, ruoka: String, lines: Array, done: Callable, h
 	_title.add_theme_color_override("font_color", Color(1.0, 0.78, 0.5))
 	_title.add_theme_font_size_override("font_size", 70)
 	# 1. Aloitus kuistin päästä kaiteen sisäpuolelta (kaide ja tolpat ovat 1,4 m istujien edessä): kuisti illassa,
-	# kaksi istujaa sohvalla.
+	# kaksi istujaa penkillä.
 	cam_move.call(Vector3(1.5, 1.55, 1.25), Vector3(1.2, 1.4, 1.15), Vector3(-0.1, 0.8, -0.3), Vector3(-0.15, 0.8, -0.3), 5.0)
 	await _fade_to(0.0, 0.8)
 	_title.text = "ILTA KUISTILLA"
