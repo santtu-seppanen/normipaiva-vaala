@@ -28,7 +28,7 @@ var tila: Tila  # tämän tilan pysyvä tila (build ottaa mokki_tila:n Kaisualle
 var site: RefCounted  # maatila_paikka.gd: pellot, piha, isäntä, tekstit (null = Kaisua)
 
 signal message(text: String, secs: float)
-signal paid(amount: float, why: String)
+signal paid(amount: float, why: String, tie: String)  # tie: tarina_tila.TIET (pimeä keikka = harmaa)
 signal legend(id: String)
 ## Ketjun viimeinen työ -> legendaarisen hetken laji: heinä = talkoopöytä pihalla (cutscene.gd maatila_talkoot),
 ## sato = isäntä haistaa ohraa kuivurilla (maatila_sato), kylvö = rivit pellon laidalta (maatila_kylvot).
@@ -83,6 +83,11 @@ var day := 0
 var house_door := Vector3.ZERO  # talkooruoalle: kuistin portaiden edusta (_build_house)
 var money := 0.0  # pelaajan rahat (main.gd asettaa): apumiehen palkkio
 var helper_field := -1  # pelto, jota Santtu ajaa
+## Luku 2 (#163, main.gd asettaa joka ruutu): avoinna = isäntä esittelee työt (luku 1 tehty, Santun vinkki kuultu tai
+## tavattu jo); vanteet_tarjolla = luku 2 tehty eikä vanteita annettu; emanta_vastattu = talkooruoan kysymys vastattu.
+var avoinna := true
+var vanteet_tarjolla := false
+var emanta_vastattu := true
 var toinen_vinkki := false  # luku 7 (main.gd): toisen tilan isäntää ei ole tavattu, joten isäntä vinkkaa siitä
 var _toinen_day := -1  # päivä, jona isäntä viimeksi vinkkasi toisesta tilasta
 var _helper_checking := false  # apumiehen lopetus tarkistaa työt: valmistunut työ on apumiehen, ei pelaajan
@@ -126,6 +131,7 @@ var _tipping := 0.0  # kärryn kippaus: lavan kulma (0 = alhaalla)
 var _tip_on := false
 var _gate_t := 0.0  # paalaimen luukku auki (s)
 var _talk_i := 0
+var _elama_day := -1  # päivä, jona isäntä viimeksi antoi elämänohjeen
 var _nag_t := 0
 var stone_nodes: Array = []  # tila.stones-järjestyksessä
 var _kasat := {}  # pellon indeksi -> kivikasan paikka (paikallinen)
@@ -633,7 +639,7 @@ func _start_helper(fi: int, info: Dictionary) -> void:
 	if path.size() < 2:
 		message.emit(site.helper.none, 2.5)
 		return
-	paid.emit(-HELPER_FEE, "")
+	paid.emit(-HELPER_FEE, "", "rehellinen")
 	helper_field = fi
 	traktori.start_helper(path, site.helper.look)
 	if site.helper.get("away", false):
@@ -1176,6 +1182,8 @@ func _logic_body(player: Node3D, walker: Node3D, e: bool, f: bool, q: bool) -> S
 			continue
 		var seat := veh.to_global(Vector3(-1.3, 0, 0.3 if veh == traktori else -0.8))
 		if Vector2(walker.global_position.x - seat.x, walker.global_position.z - seat.z).length() < 2.0:
+			if not tila.talked:  # luku 2 (#163): koneisiin vasta isännän esittelyn jälkeen
+				return site.texts.get("portti_kone", "%s") % ("traktori" if veh == traktori else "puimuri")
 			if f or e:
 				_mount(veh)
 			var line := "%s %s" % [Settings.cap("mount"), "Traktorin rattiin" if veh == traktori else "Puimurin ohjaamoon"]
@@ -1457,7 +1465,7 @@ func _bale_to_lato() -> void:
 	Sfx.play_on(traktori, "body_fall", -4.0, 0.5)
 	var fi: int = tila.bales[i].field
 	var pay := PAY.latoon
-	_pay(pay, "Paali latoon")
+	_pay(pay, "Paali latoon", fi)
 	if fi >= 0:
 		var bk := tila.book(fi)
 		bk.stored = int(bk.get("stored", 0)) + 1
@@ -2148,11 +2156,17 @@ func _job_done(pe: Pelto, id: String, bk: Dictionary) -> void:
 			amount = 0.0  # paalit maksettiin latoon vietäessä, vilja kiloina suppilolle ja kivet kasaan heitettäessä
 		_:
 			amount = float(PAY[id]) * pe.area / 10000.0
-	_pay(amount, "")
+	var maksu := _pay(amount, "", pe.index)
 	tila.food_due = true
 	var msg := "%s %s!" % [pe.field_name(), JOB_NAMES[id]]
-	if amount > 0.0:
+	if maksu > amount:
+		msg += " Isäntä maksoi %s € käteen, ei kuittia." % _eur(maksu)
+	elif amount > 0.0:
 		msg += " Isäntä maksoi %s €." % _eur(amount)
+	if id == "latoon" and tila.pimea == "kesken" and pe.index == tila.pimea_field:
+		tila.pimea = "tehty"  # pimeä keikka (#163): pellon paalit latossa
+		progress.emit("pimea_tehty")
+		msg += " " + site.texts.pimea_tehty % _eur(tila.pimea_eur)
 	if LEGEND_KIND.has(id) and _legend_first(id):
 		# Ensimmäinen kerta: ei ilmoitusta kesken ajon. Isäntä kutsuu, ja hetki koetaan yhdessä kohtauksena
 		# (talk_options -> main.gd _farm_legend -> cutscene.gd maatila_* -> legend_told).
@@ -2267,11 +2281,36 @@ func _repeat_line() -> String:
 	return lines[(int(tila.legends.get(lid, 2)) - 2) % lines.size()]
 
 
-func _pay(amount: float, why: String) -> void:
+## Palkka pelaajalle; palauttaa maksetun. Pimeän keikan pellon (fi) työt tuplana ja harmaana (#163).
+func _pay(amount: float, why: String, fi := -1) -> float:
 	if amount <= 0.0:
-		return
+		return 0.0
+	var tie := "rehellinen"
+	if fi >= 0 and fi == tila.pimea_field and tila.pimea == "kesken":
+		amount *= 2.0
+		tie = "harmaa"
+		tila.pimea_eur += amount
+		why = (why + ", pimeästi") if why != "" else ""
 	tila.earned += amount
-	paid.emit(amount, why)
+	paid.emit(amount, why, tie)
+	return amount
+
+
+## Pimeän keikan pelto (site.pimea_pelto) indeksinä, -1 = ei ole.
+func pimea_index() -> int:
+	for p in pellot:
+		var pe: Pelto = p
+		if site.pimea_pelto != "" and pe.field_name() == site.pimea_pelto:
+			return pe.index
+	return -1
+
+
+## Pimeä keikka tarjolle (kerran): heinäketju kerran tehty (talkoot koettu) ja keikan pellon heinät vielä tekemättä.
+func pimea_tarjolle() -> bool:
+	if tila.pimea != "" or not avoinna or not site.legends.has("latoon"):
+		return false
+	var fi := pimea_index()
+	return fi >= 0 and int(tila.legends.get(site.legends.latoon, 0)) > 0 and not tila.is_paid(fi, "latoon")
 
 
 static func _eur(v: float) -> String:
@@ -2290,6 +2329,8 @@ func isanta_near(walker: Node3D) -> bool:
 ## Keskustelun avaus: ensitapaamisella esittäytyminen (ja ohjeviesti), muuten päivän tervehdys.
 func talk_hello() -> String:
 	say("")  # oma kupla pois: keskustelu on ikkunassa
+	if not tila.talked and not avoinna:
+		return site.texts.get("portti", "Päivää.")  # luku 2 (#163): Santun vinkki ensin
 	if not tila.talked:
 		tila.talked = true
 		progress.emit("isanta")
@@ -2299,6 +2340,14 @@ func talk_hello() -> String:
 		return "Sataa. Paalaus ja puinti odottaa poutaa (%s), mutta kyntää ja äestää voi." % rain_end_text()
 	if not tila.legend_wait.is_empty():
 		return site.texts[legend_kind(tila.legend_wait[0]) + "_kutsu"]
+	if vanteet_tarjolla and site.texts.has("vanteet"):
+		return site.texts.vanteet
+	if pimea_tarjolle():
+		tila.pimea = "tarjottu"
+		tila.pimea_field = pimea_index()
+		return site.texts.pimea_tarjous
+	if tila.pimea == "tarjottu":
+		return site.texts.pimea_muistutus
 	if tila.legend_react != "":
 		var rl := _repeat_line()
 		if rl != "":
@@ -2307,6 +2356,10 @@ func talk_hello() -> String:
 	if rc != "" and _recalled_day != day:
 		_recalled_day = day
 		return rc
+	if site.texts.has("elama") and _elama_day != day and tila.elama_i < (site.texts.elama as Array).size():
+		_elama_day = day  # aikuisen elämän malli (#163): kerran päivässä, kukin kerran
+		tila.elama_i += 1
+		return site.texts.elama[tila.elama_i - 1]
 	_talk_i += 1
 	return ["Päivää! Mitä asiaa?", "No, renki! Mites hommat?", "Kahvit on termarissa. Mitä kuuluu?"][_talk_i % 3]
 
@@ -2318,6 +2371,8 @@ func talk_info() -> String:
 		parts.append("Talkooruoka odottaa pirtissä.")
 	if tila.order_left > 0:
 		parts.append("Raijalle vielä %d paalia." % tila.order_left)
+	if tila.pimea == "kesken":
+		parts.append("Pimeä keikka: %s, tuplapalkka käteen." % site.pimea_pelto)
 	return " ".join(parts)
 
 
@@ -2328,6 +2383,13 @@ func _order_possible() -> bool:
 ## Isännän valinnat: [id, teksti, käytettävissä, syy harmaana, uusi asia].
 func talk_options() -> Array:
 	var o: Array = []
+	if not tila.talked and not avoinna:
+		return o  # luku 2 (#163): ei töitä ennen Santun vinkkiä
+	if tila.pimea == "tarjottu":
+		o.append(["pimea_ota", site.texts.pimea_ota_valinta, true, "", true])
+		o.append(["pimea_ei", site.texts.pimea_ei_valinta, true, "", true])
+	if vanteet_tarjolla and site.texts.has("vanteet"):
+		o.append(["vanteet", site.texts.vanteet_valinta, true, "", true])
 	for lid in tila.legend_wait:
 		var kind := legend_kind(lid)
 		o.append([kind, site.texts[kind + "_valinta"], true, "", true])
@@ -2344,6 +2406,18 @@ func talk_options() -> Array:
 ## Valinta: isännän vastaus keskusteluikkunaan.
 func talk_choose(id: String) -> String:
 	match id:
+		"pimea_ota", "pimea_ei":
+			if tila.pimea != "tarjottu":
+				return "Se on jo sovittu."
+			tila.pimea = "kesken" if id == "pimea_ota" else "ei"
+			progress.emit(id)
+			return site.texts[id]
+		"vanteet":
+			if not vanteet_tarjolla:
+				return "Ne on jo sulla."
+			vanteet_tarjolla = false
+			progress.emit("vanteet")
+			return site.texts.vanteet_annettu
 		"toinen":
 			# Luku 7: toinenkin tila tarvitsee renkiä (kerran päivässä, kunnes sen isäntä on tavattu).
 			_toinen_day = day
@@ -2376,6 +2450,9 @@ func _eat() -> void:
 	tila.food_due = false
 	food_eaten.emit()
 	var txt := "Talkooruoka pirtissä: emäntä nosti pöytään lihakeittoa, ruisleipää ja voita, ja perään kahvit ja pullat."
+	if emanta_vastattu and site.texts.has("emanta_elama"):  # ensimmäisellä kerralla emäntä kysyy (main.gd _emanta_kysy)
+		var el: Array = site.texts.emanta_elama
+		txt += " Emäntä: \"%s\"" % el[day % el.size()]
 	if tila.beer_due > 0:
 		var n := tila.beer_due
 		tila.beer_due = 0

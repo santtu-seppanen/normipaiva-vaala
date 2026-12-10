@@ -337,7 +337,12 @@ kannon istujien asentotarkistus (`Asento.seat_report`, `solids`; Santtu mitataan
 (`cutscene.kuisti_ilta`) kalalla ja makkaralla: aloitus, keskikohta, haukku ja loppu, suurennokset, ruoan koko ruudulla, kärjen
 etäisyys suuhun haukatessa, istuma ja läpimenot. Ruoat (`scripts/ruoka_mallit.gd`, umpinaiset palat) kaikkine haukkuineen:
 `tools/testit/aja.sh tscn tools/testit/ruoka_kuvat.tscn`. Testikohtauksen runko
-(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja palauttaa tallennuksen.
+(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja palauttaa tallennuksen.
+`--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
+kevättyöt), luvun avautuminen luvun 1 jälkeen Santun vinkistä ja päiväkirjan rivit, isännän portti (ei esittelyä eikä koneisiin ennen
+vinkkiä), emännän kysymys talkooruoalla (totuus: luottamus +3; valhe: 10 € harmaana), emännän repliikki seuraavalla ruoalla, pimeä
+keikka (tarjous kerran heinätalkoiden jälkeen, keikan pellon palkat tuplana harmaana ja muut rehellisinä, valmis latoon viennistä,
+kieltäytyminen), isännän elämänohje kerran päivässä, vanteet luvun 2 jälkeen ja tallennus. Kuvat `kl_*` (keskusteluikkunat). Rivit `KL OK`.
 `--scene=kalle_keikka` (`tools/testit/kalle_keikka.gd`, #162): Korpi-Kallen kantokeikka. Tarjous Kallen valikossa (5 €), pino ja tutkan
 merkit (Ta, Pa), kolme kuormaa järjestyksessä (säkki, säkki, tynnyri; kantaessa 0,8-kertainen vauhti), maksu vasta viimeisestä
 (raha ja harmaa +5, muut laskurit ennallaan, lippu `kalle_keikka`), kerran päivässä, Santtu haistaa savun (repliikki ja luottamus −2

@@ -160,8 +160,19 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 - **Työketjut:** heinä (niitto, karhous, paalaus, paalit latoon), vilja (puinti, kuivuri) ja kevättyöt (kyntö, kivien keruu,
   äestys, kylvö). Isäntä maksaa valmiista työstä, emäntä tarjoaa talkooruoan, ja Raijan paalikauppa vie paaleja naapuriin.
   Apumieheksi pyydetään Santtu (Q traktorin vieressä, 15 €). Diesel kuluu, ja noin joka kolmas päivä sataa (märkää ei paalata eikä puida).
-- **Luku 2 Kaisua** (`quests.gd luku7`): Paapelin toinen luku, joka näkyy päiväkirjassa, kun luku 1 Arki on tehty.
-  Jokainen työ on pakollinen vaihe ja kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
+- **Luku 2 Kaisua** (`quests.gd luku7`, #163): Paapelin toinen luku, joka näkyy päiväkirjassa, kun luku 1 Arki on tehty.
+  Isäntä esittelee työt vasta Santun vinkin jälkeen (sitä ennen "tee ensin Santun pihahommat", eikä koneisiin pääse).
+  Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt); muut työt ja talkooruoka ovat
+  vapaaehtoisia. Työ kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
+- **Talkooruoka ja emäntä:** ensimmäisellä talkooruoalla (pirtissä tai heinätalkoiden pöydässä) emäntä kysyy perheestä.
+  Totuus (vaimo heitti ulos pelin takia): Santun luottamus +3 ja lippu `emanta_totuus` (emäntä puolustaa sankaria myöhemmin).
+  Valhe (leski): emäntä antaa 10 € harmaana ja lippu `emanta_valhe` (emäntä saa myöhemmin tietää). Myöhemmillä ruoilla emäntä
+  sanoo elämänohjeen; isäntä antaa omansa kerran päivässä tervehdyksenä (kuusi ohjetta järjestyksessä).
+- **Pimeä keikka:** heinätalkoiden jälkeen isäntä tarjoaa kerran Ojanvarren heinät ("oikeesti Heikkisen pelto") ilman kuittia.
+  Otettuna Ojanvarren heinätyöt ja paalit latoon maksetaan tuplana ja kirjataan harmaaksi, kunnes paalit ovat latossa
+  (liput `kaisua_pimea_ota`, `kaisua_pimea_tehty`); kieltäytyminen (`kaisua_pimea_ei`) ei maksa mitään.
+- **Vanteet:** kun luku 2 on tehty, isäntä antaa konevajasta vanhat tynnyrinvanteet tynnyrisaunaan (lippu `kaisua_vanteet`,
+  luku 3).
 - **Legendaariset hetket** koetaan kohtauksina (`cutscene.gd maatila_*`): Kaisuan heinätalkoot, Kaisuan sato ja Kaisuan kylvöt.
   Ketjun jälkeen isäntä kutsuu pelaajan, ja keskusteluikkunan valinta aloittaa kohtauksen.
 
@@ -1437,7 +1448,7 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
   "I Paapeli · 1. Arki · Santtu: epäluuloinen"). Vanhassa tallennuksessa, jossa on jo käyty Vaalassa, tekemättömät Paapelin luvut
   näkyvät "(ohitettu)". Tila ja näytökset: [tarinarunko.md](tarinarunko.md). Seuraavaan vaiheeseen vihjataan puheissa (Santtu, Siitarin baarimikko, aidan takana porukka).
 - **Santun luottamus** (0–100, alkaa 0:sta, `scripts/luottamus.gd`): Santun päiväarvostelu 1★ −4, 2★ −2, 3★ +3, 4★ +5, 5★ +8;
-  häätö lisäksi −4; savusaunan korjaus +5 kerran pelissä; Kaisuan ketjun valmistuminen +3 kerran per ketju; onnistunut tervahauta
+  häätö lisäksi −4; savusaunan korjaus +5 kerran pelissä; Kaisuan ketjun valmistuminen +3 kerran per ketju; totuus Kaisuan emännälle +3 kerran; onnistunut tervahauta
   +2 ja mestarilitrat (34 l+) +1 kerran päivässä; pontikan osto Korpi-Kallelta −2 kerran päivässä; Santtu huomaa Kallen
   kantokeikan (näkee kuorman tai haistaa savun) −2 kerran päivässä; huumekaupan yliannos −8 ja
   pidätys −10. Lukua ei näytetä: Santun tervehdys ja tarinarivi kertovat sävyn (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa

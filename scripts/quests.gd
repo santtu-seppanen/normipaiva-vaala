@@ -20,6 +20,8 @@ const Luottamus := preload("res://scripts/luottamus.gd")
 const TYNNYRI_VALIAIKAINEN := true
 ## Näytöksen 2 luvun paikalla näytöksessä 1 (mopo lukossa, #160).
 const MOPO_LUKKO_RIVI := "Mopon avaimet on Santulla. Tee hommia, niin hän luottaa."
+## Luku 2 Kaisua (#163): heinäketjun lisäksi yksi muista ketjuista ("|" sitoo löysemmin kuin "&", ks. check).
+const KETJU_TOINEN := "first:maatila_kaisua_puinti&first:maatila_kaisua_kuivuri|first:maatila_kaisua_kynto&first:maatila_kaisua_kivet&first:maatila_kaisua_aestys&first:maatila_kaisua_kylvo"
 
 const CHAPTERS := [
 	{"id": "luku2", "title": "1. Arki", "naytos": 1, "steps": [
@@ -44,24 +46,37 @@ const CHAPTERS := [
 		{"id": "kuisti", "text": "Syö oma ruoka (savustettu kala tai makkara) illalla kuistilla Santun kanssa.",
 			"done": "flag:ilta_kuisti", "hint": "flag:ilta_esitelty", "optional": true, "ei_esta": true, "uusi": true},
 	]},
-	# Luku 2 Kaisua (id luku7): maatilan hommat (Kaisuan tila mökin naapurissa, Kaisuantie 38). Avautuu, kun Arki on tehty:
-	# Santtu vinkkaa tilasta. Työt ovat pakollisia ja kuittautuvat, kun pelaaja on tehnyt ne itse (apumiehen ajama ei käy;
-	# kaisua.gd progress -> main.gd tilat.first("maatila_kaisua_<työ>")).
+	# Luku 2 Kaisua (id luku7, #163): maatilan hommat (Kaisuan tila mökin naapurissa, Kaisuantie 38). Avautuu, kun Arki on
+	# tehty: Santtu vinkkaa tilasta, ja isäntä esittelee työt vasta sitten (kaisua.gd avoinna). Työt kuittautuvat, kun
+	# pelaaja on tehnyt ne itse (apumiehen ajama ei käy; kaisua.gd progress -> main.gd tilat.first("maatila_kaisua_<työ>")).
+	# Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt, m_ketju). Ketjujen yksittäiset työt
+	# ja talkooruoka ovat vapaaehtoisia (optional + ei_esta: näkyvät, mutta eivät estä).
 	{"id": "luku7", "title": "2. Kaisua", "naytos": 1, "steps": [
 		{"id": "m_kaisua", "text": "Kaisuan tilalla Neittävällä, mökiltä vähän länteen, kaivataan talkooapua. Käy isännän puheilla.",
-			"done": "first:maatila_kaisua_isanta", "rinnakkain": true,
+			"done": "first:maatila_kaisua_isanta",
 			"hint": "santtu|Kaisuan isäntä tossa tien varressa kaipais talkooapua. Traktori ja puimuri, kyllä sää pärjäät. Mökiltä länteen, KAISUA-kyltti tien varressa."},
 		{"id": "m_niitto", "text": "Niitä nurmi traktorin sivuniittokoneella.", "tilat": "niitto", "done": "first:maatila_kaisua_niitto", "hint": "auto"},
 		{"id": "m_karhous", "text": "Karhota niitetty heinä karhoille.", "tilat": "karhous", "done": "first:maatila_kaisua_karhous", "hint": "auto"},
 		{"id": "m_paalaus", "text": "Paalaa karhot pyöröpaalaimella.", "tilat": "paalaus", "done": "first:maatila_kaisua_paalaus", "hint": "auto"},
 		{"id": "m_latoon", "text": "Vie paalit etukuormaajan piikillä latoon.", "tilat": "latoon", "done": "first:maatila_kaisua_latoon", "hint": "auto"},
-		{"id": "m_puinti", "text": "Pui kypsä ohra puimurilla.", "tilat": "puinti", "done": "first:maatila_kaisua_puinti", "hint": "auto"},
-		{"id": "m_kuivuri", "text": "Vie vilja kuivurin suppilolle.", "tilat": "kuivuri", "done": "first:maatila_kaisua_kuivuri", "hint": "auto"},
-		{"id": "m_kynto", "text": "Kynnä sänki kääntöauralla.", "tilat": "kynto", "done": "first:maatila_kaisua_kynto", "hint": "auto"},
-		{"id": "m_kivet", "text": "Kerää kynnöstä nousseet kivet kasaan.", "tilat": "kivet", "done": "first:maatila_kaisua_kivet", "hint": "auto"},
-		{"id": "m_aestys", "text": "Äestä kynnös.", "tilat": "aestys", "done": "first:maatila_kaisua_aestys", "hint": "auto"},
-		{"id": "m_kylvo", "text": "Kylvä ohra konevajan siemenillä.", "tilat": "kylvo", "done": "first:maatila_kaisua_kylvo", "hint": "auto"},
-		{"id": "m_paalikauppa", "text": "Vie Kaisuan naapurin Raijan paalitilaus lehmille.", "done": "first:maatila_kaisua_paalikauppa", "hint": "auto"},
+		{"id": "m_paalikauppa", "text": "Vie Kaisuan naapurin Raijan paalitilaus lehmille.", "done": "first:maatila_kaisua_paalikauppa",
+			"hint": "auto", "ei_esta": true},
+		{"id": "m_talkooruoka", "text": "Syö emännän talkooruokaa.", "done": "flag:emanta_totuus|flag:emanta_valhe", "hint": "auto",
+			"optional": true, "ei_esta": true},
+		{"id": "m_puinti", "text": "Vilja: pui kypsä ohra puimurilla.", "tilat": "puinti", "done": "first:maatila_kaisua_puinti", "hint": "auto",
+			"optional": true, "ei_esta": true},
+		{"id": "m_kuivuri", "text": "Vilja: vie vilja kuivurin suppilolle.", "tilat": "kuivuri", "done": "first:maatila_kaisua_kuivuri", "hint": "auto",
+			"optional": true, "ei_esta": true},
+		{"id": "m_kynto", "text": "Kevättyöt: kynnä sänki kääntöauralla.", "tilat": "kynto", "done": "first:maatila_kaisua_kynto", "hint": "auto",
+			"optional": true, "ei_esta": true},
+		{"id": "m_kivet", "text": "Kevättyöt: kerää kynnöstä nousseet kivet kasaan.", "tilat": "kivet", "done": "first:maatila_kaisua_kivet",
+			"hint": "auto", "optional": true, "ei_esta": true},
+		{"id": "m_aestys", "text": "Kevättyöt: äestä kynnös.", "tilat": "aestys", "done": "first:maatila_kaisua_aestys", "hint": "auto",
+			"optional": true, "ei_esta": true},
+		{"id": "m_kylvo", "text": "Kevättyöt: kylvä ohra konevajan siemenillä.", "tilat": "kylvo", "done": "first:maatila_kaisua_kylvo", "hint": "auto",
+			"optional": true, "ei_esta": true},
+		{"id": "m_ketju", "text": "Tee toinenkin ketju loppuun: vilja (puinti ja kuivuri) tai kevättyöt (kyntö, kivet, äestys ja kylvö).",
+			"done": KETJU_TOINEN, "hint": "auto"},
 	]},
 	# Luku 3 Tynnyrisauna (docs/tarinarunko.md, #164–#166): vaiheet tulevat myöhemmin. Tulossa-luku ei estä seuraavaa.
 	{"id": "luku_tynnyri", "title": "3. Tynnyrisauna", "naytos": 1, "tulossa": true, "steps": []},
