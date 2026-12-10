@@ -147,5 +147,8 @@ väärään suuntaan ja kalusteen osat (penkin tolpat ja rimat) osoittavat eri s
 - **Sylinterin muotoinen esine käteen** (tölkki, pullo, muki, kuppi) otetaan `Ote.hold`:lla (`scripts/ote.gd`,
   `docs/ote.md`): sormet sovitetaan esineen pintaan ja `pysty` pitää sen pystyssä ranteen, kyynärvarren ja kyynärpään
   liikeradoissa. Ei `attach("hand_r", ...)` -kiinnitystä, jossa sormet jäävät animaation asentoon.
+- **Nivelet ihmisen liikelaajuuksissa** (`scripts/nivelet.gd`, `docs/nivelet.md`): IK, otteet ja ohitukset rajataan
+  automaattisesti, mutta asento suunnitellaan niin, ettei rajausta tarvita (aja `NIVEL_LOKI=1`, NIVELRAJA-rivit = vika
+  asennon koodissa). Vain muusiksi menneellä hahmolla (alle jääminen, putoaminen) `vapaat_nivelet = true`.
 - **Mittaa pinnasta, ei luista.** Jalkapohjan, käden ja vartalon etäisyys pintaan mitataan paistetun verkon pisteistä
   (`pose.gd limb_points`): nilkkaluu voi olla pinnan yllä, vaikka jalkaterän etuosa on pinnan sisällä.

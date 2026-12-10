@@ -6,6 +6,7 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Ote := preload("res://scripts/ote.gd")
+const Nivelet := preload("res://scripts/nivelet.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Ruoka := preload("res://scripts/ruoka_mallit.gd")
@@ -1339,11 +1340,12 @@ func _nyrkki(ch: Node3D, lr: String) -> void:
 	var sk: Skeleton3D = ch.skeleton
 	var to_char: Basis = (ch.model.transform * sk.transform).basis.orthonormalized()
 	var h_pre: Basis = to_char * sk.get_bone_global_pose(sk.find_bone("hand" + lr)).basis.orthonormalized()
-	var curl_axis := (h_pre * Vector3(0, 0, 1.0 if lr == "_r" else -1.0)).normalized()
+	# Koukistusakseli jokaisen sormen omasta kehyksestä (Nivelet.flex_axis): käden luun akselit eroavat Quaterniuksen ja
+	# MPFB:n välillä, joten käden +Z taivutti MPFB-hahmon sormia sivulle (V-205).
 	for f in ["index", "middle", "ring", "pinky"]:
-		ch.set_override(f + "_01" + lr, curl_axis, 1.35)
-		ch.set_override(f + "_02" + lr, curl_axis, 1.45)
-		ch.set_override(f + "_03" + lr, curl_axis, 0.9)
+		ch.set_override(f + "_01" + lr, Nivelet.flex_axis(ch, f + "_01" + lr), 1.35)
+		ch.set_override(f + "_02" + lr, Nivelet.flex_axis(ch, f + "_02" + lr), 1.45)
+		ch.set_override(f + "_03" + lr, Nivelet.flex_axis(ch, f + "_03" + lr), 0.9)
 	# Peukalo nyrkin päälle kuten bar_game.gd _fist: nivel taipuu kämmenen puolelle (akseli = jänne x kämmenen normaali,
 	# kämmen -X oikealla ja +X vasemmalla), ettei se sojota sivulle.
 	var palm := h_pre * Vector3(-1.0 if lr == "_r" else 1.0, 0, 0)
