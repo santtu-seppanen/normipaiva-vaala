@@ -6,6 +6,7 @@ extends CharacterBody3D
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const DrunkWobble := preload("res://scripts/drunk_wobble.gd")
+const Ote := preload("res://scripts/ote.gd")
 
 const WALK := 2.3
 const RUN := 5.4
@@ -112,12 +113,19 @@ func set_carrying(carrying: bool) -> void:
 var _held: Node3D
 
 
-func set_held(node: Node3D) -> void:
+## grip: sylinterin muotoinen esine (tölkki, kuppi) otetaan sormilla kiinni (scripts/ote.gd): {"r": säde, "at": esineen
+## akselin kohta kämmenen keskelle, "opts": Ote.hold-optiot}. Tyhjä = vanha kiinnitys luuhun ilman otetta.
+func set_held(node: Node3D, grip := {}) -> void:
 	if _held != null:
-		_held.queue_free()
+		Ote.release(_body, "_r")
+		if is_instance_valid(_held):
+			_held.queue_free()
 		_held = null
 	if node != null:
-		_held = _body.attach("hand_r", node, Vector3(0, -0.05, 0))
+		if grip.is_empty():
+			_held = _body.attach("hand_r", node, Vector3(0, -0.05, 0))
+		else:
+			_held = Ote.hold(_body, "_r", node, float(grip.r), grip.get("at", Vector3.ZERO), grip.get("opts", {"pysty": 1.0}))
 
 
 ## Istu (on) niin, että hahmon juuri on root (maailmassa) ja kasvot yaw-kulmaan (B.yaw_to); on = false nousee

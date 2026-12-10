@@ -9550,7 +9550,7 @@ func _set_carry(kind: String) -> void:
 	_carry = kind
 	_carry_slosh = 0.0
 	if walker_out != null:
-		walker_out.set_held(Hommat.held_model(kind) if kind != "" else null)
+		walker_out.set_held(Hommat.held_model(kind) if kind != "" else null, Hommat.held_grip(kind))
 
 
 ## Hommien kello: kannettavan läikkyminen, paljun tyhjennys ja tulva, Santun hermot ja häätö.
