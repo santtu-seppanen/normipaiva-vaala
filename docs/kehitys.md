@@ -822,8 +822,10 @@ jälkikäsittelyskriptit on poistettu (`tools/vanhat/`).
   Vaalan viivat ajettiin Neittävän kartalla, jonka `reach_clamp` työnsi mopon oikean alueen kulmaan (900, -2200), ja ajo
   päättyi aikarajaan. Kartan vaihto kesken testin kirjataan viaksi ja palautetaan. `--ajo=kohteet`: reittihaku ei kulje
   puunrunkojen (forest.gd, törmäävät puut) 1,2 m:n sisältä: tien ja rinnakkaisen pyörätien välissä on katupuita ajoalueen
-  sisällä, ja reitti kulki niiden läpi (K-Market, apteekki, urheilutalo). `vaala_raja.gd` hakee 1:1-lähdöt myös sivuteiden
-  päistä (taajaman reunat), koska päätieltä löytyi kuiva suora linja vyöhykkeen yli vain lavalta.
+  sisällä, ja reitti kulki niiden läpi (K-Market, apteekki, urheilutalo). `vaala_raja.gd`:n kävelylähdöt 1:1-Vaalassa ovat
+  päätieltä (kolme eri puolilta taajamaa, vähintään kaksi vaaditaan) ja yhdestä sivutien päästä; kävelijä kulkee lyhintä kuivaa
+  polkua (`_dry_path`: 10 m ruudukko, ei vettä eikä paluuviivan taakse) soluun, joka on yli 170 m reitistä, ja jatkaa sen suuntaan
+  rajalle. Suoraa kuivaa linjaa vyöhykkeen yli ei päätieltä löydy (joki, järvi ja katuverkko), vain lavalta.
 
 ## Vaalan reitin vyöhyke (150 m)
 
