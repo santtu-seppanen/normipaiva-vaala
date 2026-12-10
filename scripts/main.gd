@@ -223,6 +223,7 @@ const Muskelivene := preload("res://scripts/muskelivene.gd")
 const PaperMap := preload("res://scripts/paper_map.gd")
 const Looks := preload("res://scripts/looks.gd")
 const OnFoot := preload("res://scripts/on_foot.gd")
+const HumalaFx := preload("res://scripts/humala_fx.gd")
 const Cutscene := preload("res://scripts/cutscene.gd")
 const Note := preload("res://scripts/note.gd")
 const Menu := preload("res://scripts/menu.gd")
@@ -244,6 +245,7 @@ const MOKKI_AREA_R := 700.0
 const HOME_MOKKI_KM := 105.7
 ## Mökin sisätila (mokki_interior.gd) omassa taskussaan; kuistin ovelta E vie sisään.
 const MokkiInterior := preload("res://scripts/mokki_interior.gd")
+const MokkiIkkunat := preload("res://scripts/mokki_ikkunat.gd")
 ## Savusaunan korjaus (Santun homma "saunakorjaus", saunakorjaus_game.gd): kivet rannalta, kiuas ja lauteet sisällä,
 ## tervaus takaseinällä, savuluukku ja ovi terassilla. Korjattu sauna lämpiää normaalisti (mokki.sauna_fixed).
 const SaunaKorjaus := preload("res://scripts/saunakorjaus_game.gd")
@@ -477,6 +479,13 @@ var _mopo_label: Label
 var _drone_parked: Node3D
 var _compass: Control
 var _hud: CanvasLayer
+## Humala ja sammuminen (_drunk_tick): kuvaefekti, ylihumalan varoitus (DayStats.YLI_WARN) ja sammuminen kesken päivän
+## (DayStats.YLI_PASS_OUT): kuva pimenee DRUNK_OUT_FADE sekunnissa, ja herätään seuraavana aamuna kuten yön rajalla.
+const DRUNK_OUT_FADE := 2.5
+var _humala_fx: CanvasLayer
+var _drunk_warn := 0.0
+var _drunk_warned := false
+var _drunk_out_t := -1.0  # >= 0: sammuminen käynnissä
 var fight: Node3D
 var _fight_prev := ""
 var _fight_dir := Vector3.ZERO
@@ -839,6 +848,8 @@ func _ready() -> void:
 		_sota_start()
 		return
 	_setup_environment()
+	_humala_fx = HumalaFx.new()
+	add_child(_humala_fx)
 	# Latausruutu: maailma rakennetaan vaiheittain, ja ruutu päivittyy vaiheiden välissä (selaimessa rakennus kestää).
 	# Testiajot (--shot) rakentavat kaiken kerralla ilman ruudunpäivityksiä kuten ennenkin.
 	var loading := true
@@ -939,6 +950,11 @@ func _ready() -> void:
 	mokki_int.exited.connect(_on_mokki_exited)
 	mokki_int.slept.connect(_on_mokki_slept)
 	mokki_int.acted.connect(_on_mokki_acted)
+	var ikkunat: Node = MokkiIkkunat.new()  # mökin ikkunoista näkyy sisätila (portaalit)
+	ikkunat.name = "MokkiIkkunat"
+	ikkunat.mokki = mokki
+	ikkunat.interior = mokki_int
+	add_child(ikkunat)
 	mokki.sauna_event.connect(_on_sauna_event)
 	siitari_int = SiitariInterior.new()
 	siitari_int.position = SIITARI_INT_POS
@@ -1207,6 +1223,7 @@ func _process(delta: float) -> void:
 	_clock_fast_keys()
 	clock_min = fmod(clock_min + delta * CLOCK_RATE * (CLOCK_FAST if _clock_fast else 1.0), 1440.0)
 	_night_tick(delta)
+	_drunk_tick(delta)
 	# Santun puhelu (Sinikka tai Santun kantelu): soi missä tahansa, ei välikuvissa, minipeleissä eikä karaokessa.
 	_rhythm_t -= delta
 	if _rhythm_t <= 0.0:
@@ -11990,7 +12007,8 @@ func _after_hunt(bag: Array, moose: bool) -> void:
 		_show_message("Ei saalista tällä kertaa. Metsä oli hiljainen.", 2.5)
 
 
-## Tikanheitto mökin pihalla (darts_game.gd): 3 x 3 tikkaa, verrataan Santun tulokseen. Humala heiluttaa kättä.
+## Tikanheitto mökin pihalla (darts_game.gd): 3 x 3 tikkaa, verrataan Santun tulokseen. Humala heiluttaa kättä, ja
+## kisan aikana juodaan kuusi Santun kaljaa (kirjataan _drinkillä).
 func _start_darts(mode := "darts") -> void:
 	_minigame_prev = state
 	state = "minigame"
@@ -12008,6 +12026,8 @@ func _start_darts(mode := "darts") -> void:
 		player.activate_camera()
 		player.controls_enabled = true
 		_hud.visible = true
+		if game.beers > 0:
+			_drink(game.beers)  # kisan pakolliset kaljat (Santun tarjoamat, ei omista)
 		_after_darts(total, santtu, mode))
 	mokki.add_child(game)
 
@@ -15416,6 +15436,44 @@ func _night_tick(delta: float) -> void:
 		_pass_out()
 
 
+## Humalan kuvaefekti ja kännissä sammuminen. Ylihumala (DayStats.yli) kertyy täyden humalan päälle: YLI_WARN:sta
+## reunat tummuvat ja tulee varoitus, YLI_PASS_OUT:ssa kuva pimenee ja pelaaja sammuu siihen, missä on (_pass_out,
+## herätys seuraavana aamuna; kodin ja mökin ulkopuolella lompakosta katoaa vähän rahaa). Kesken minipelin ja
+## välikuvan sammutaan vasta niiden jälkeen.
+func _drunk_tick(delta: float) -> void:
+	var yli: float = tilat.yli
+	var warn := 0.0
+	if yli >= DayStats.YLI_WARN:
+		warn = 0.35 + 0.65 * clampf((yli - DayStats.YLI_WARN) / (DayStats.YLI_PASS_OUT - DayStats.YLI_WARN), 0.0, 1.0)
+		if not _drunk_warned and state != "minigame":
+			_drunk_warned = true
+			_queue_message("Maailma pyörii ja reunat pimenee. Vielä pari kaljaa, niin sammut siihen paikkaan.", 4.0, 20.0)
+	elif yli < DayStats.YLI_WARN * 0.5:
+		_drunk_warned = false
+	_drunk_warn = move_toward(_drunk_warn, warn, delta * 0.5)
+	var dark := 0.0
+	if state == "in_kajaani" and kajaani != null and kajaani.riding:
+		dark = kajaani.mopo.blink  # Kajaanin mopo (silmät kiinni, mopo.gd)
+	elif player != null and "blink" in player and player.visible:
+		dark = player.blink
+	if _drunk_out_t < 0.0 and yli >= DayStats.YLI_PASS_OUT and state in NIGHT_STATES and not cutscene.busy \
+			and not get_tree().paused and not _minigame_open():
+		_drunk_out_t = 0.0
+		player.controls_enabled = false
+		walker_out.controls_enabled = false
+		Sfx.play("groan", -4.0, 0.8)
+		_show_message("Jalat pettää...", 2.0)
+	if _drunk_out_t >= 0.0:
+		_drunk_out_t += delta
+		dark = clampf(_drunk_out_t / DRUNK_OUT_FADE, 0.0, 1.0)
+		if _drunk_out_t >= DRUNK_OUT_FADE:
+			_drunk_out_t = -1.0
+			dark = 0.0
+			walker_out.controls_enabled = true
+			_pass_out(true)
+	_humala_fx.set_levels(tilat.value("humala"), _drunk_warn, dark)
+
+
 ## Piirretty tai 3D-minipeli (scripts/*_game.gd, finished-signaali) on auki main-solmun alla. Osa minipeleistä
 ## (saunakorjaus, Siitarin pelit) ei vaihda tilaa "minigame":ksi, joten tila ei yksin kerro sitä.
 func _minigame_open() -> bool:
@@ -15428,8 +15486,12 @@ func _minigame_open() -> bool:
 
 ## Yön raja: sammutaan siihen missä ollaan. Kotona ja mökillä sänkyyn kuten nukkumaan mentäessä, muualla herätys
 ## paikan mukaan (piha tai oja, autotallin lattia, baarin jälkeen koti tai mökki).
-func _pass_out() -> void:
-	var drunk := _humala_peak > 0.4
+func _pass_out(kanni := false) -> void:
+	var drunk := _humala_peak > 0.4 or kanni
+	# Kännissä sammuminen kesken päivän: kodin ja mökin ulkopuolella lompakko on herätessä kevyempi.
+	var lost := 0
+	if kanni and (_in_vaala or state in ["in_taneli", "in_asema", "in_siitari", "in_shop", "in_retki"]):
+		lost = mini(int(money), randi_range(2, 15))
 	var spawn := Vector3.ZERO
 	var intro := ""
 	_day_end = "taneli" if state == "in_taneli" else "ulko"
@@ -15488,6 +15550,9 @@ func _pass_out() -> void:
 			else:
 				spawn = Vector3(player.global_position.x, 0, player.global_position.z)
 				intro = "Heräsit mökin pihalta mustikanvarvuista. Santtu: \"Sängyt on sisällä.\"\n"
+	if kanni:
+		money -= lost
+		intro = "Joit liikaa ja sammuit kesken päivän.\n" + intro + ("Lompakosta puuttuu %d €.\n" % lost if lost > 0 else "")
 	state = "cutscene"
 	player.controls_enabled = false
 	_new_day(spawn, false, intro + ("Krapula jyskyttää ohimoilla.\n" if drunk else "Selkä on jumissa ja silmät rähmällä.\n"))
@@ -15580,7 +15645,7 @@ func _maybe_screenshot() -> void:
 	await get_tree().process_frame
 	if scene != "" and not scene in TESTIT_NAYTOS1:
 		quests.tarina.nosta_naytos(2)  # vanhat kohtaukset olettavat mopon ja Vaalan auki (#160)
-	if scene.begins_with("mokki") or scene in ["kuisti", "vaatekaappi"]:
+	if scene.begins_with("mokki") or scene in ["kuisti", "vaatekaappi", "paapeli_viat", "kanni"]:
 		var tb := Time.get_ticks_msec()
 		mokki.ensure_built()  # testikohtaukset menevät mökille ilman taksia
 		print("MOKKI rakennettu %d ms" % (Time.get_ticks_msec() - tb))
@@ -26603,6 +26668,233 @@ func _maybe_screenshot() -> void:
 				await get_tree().create_timer(0.25).timeout
 				var s: Node3D = mokki.santtu
 				print("KANTO t%d lantio %s anim %s" % [k, mokki.to_local(s.to_global(s.bone_position("pelvis"))), s.current()])
+		"korkkikansio":
+			# Korkkikansio päiväkirjassa (korkki_kuva.gd): kaikki korkit ja MM-korkki (_1), tuplat näkyvät ×n, ja
+			# suurennos klikkauksesta (_2 Kontio, _3 Lapin Kuuma virhepainos).
+			for b in Korkit.BRANDS:
+				for t in Korkit.TASOT:
+					korkit.add("%s:%s" % [b, t])
+			korkit.add("kontio:tavallinen")
+			korkit.add("mmkorkki")
+			for i in 30:
+				await get_tree().process_frame
+			_journal.toggle()
+			_journal._set_tab("korkit")
+			for i in 10:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_1.png"))
+			for zk in ["kontio:tavallinen", "lapin_kuuma:virhe"]:
+				var hit := false
+				for l in _journal._links:
+					if l[1] == "korkki:" + zk:
+						var ev := _mb((l[0] as Rect2).get_center(), true)
+						_journal._gui_input(ev)
+						hit = true
+				if not hit or _journal._zoom_cap != zk:
+					print("TESTI VIKA korkin %s suurennos ei auennut" % zk)
+				_journal.queue_redraw()
+				for i in 5:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % ("2" if zk.begins_with("kontio") else "3")))
+				_journal._gui_input(_mb(Vector2(10, 10), true))  # sulkee
+			get_tree().quit()
+			return
+		"kanni":
+			# Humalan portaat (#kännitoikkarointi 2026-12-08): kävely 0,6 / 0,85 / 0,97 humalassa (horjahdukset, kaatumiset,
+			# vaihtuneet puolet; kuvat _1.._3), ylihumalan varoitus (_4), sammuminen (päivä vaihtuu, _5) ja mopon
+			# kaasun ja jarrun viive sekä silmät kiinni (_drunk_inputs suoraan, ei kuvaa).
+			var shotk := func(name: String) -> void:
+				for i in 3:
+					await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+			_hud.visible = true
+			var walk_for := func(seconds: float, sprint: bool) -> Dictionary:
+				var res := {"horjahdus": 0, "kaatuminen": 0, "matka": 0.0}
+				var was_stun := 0.0
+				var p0: Vector3 = walker_out.global_position
+				Input.action_press("forward")
+				if sprint:
+					Input.action_press("sprint")
+				var tt := 0.0
+				var last_turn := 0.0
+				while tt < seconds:
+					await get_tree().physics_frame
+					var dt := get_physics_process_delta_time()
+					tt += dt
+					last_turn += dt
+					if last_turn > 4.0:  # pysytään pihalla: käännös välillä
+						last_turn = 0.0
+						walker_out.rotation.y += PI * 0.6
+					var st: float = walker_out._stun
+					if st > was_stun + 0.2:
+						res[("kaatuminen" if st > 1.0 else "horjahdus")] += 1
+					was_stun = st
+				Input.action_release("forward")
+				Input.action_release("sprint")
+				res.matka = walker_out.global_position.distance_to(p0)
+				return res
+			var levels := [0.6, 0.85, 0.97]
+			for li in levels.size():
+				tilat.add("humala", -2.0)
+				tilat.add("humala", levels[li])
+				_stat_effects()
+				walker_out.global_position = mokki.gpos(Vector3(-2, 0.6, -14))
+				walker_out.rotation.y = 0.0
+				for i in 10:
+					await get_tree().physics_frame
+				var r: Dictionary = await walk_for.call(12.0, true)
+				print("KANNI humala %.2f: horjahduksia %d, kaatumisia %d, matka %.1f m, juoksun huippu %.1f" % [levels[li], r.horjahdus, r.kaatuminen, r.matka, walker_out.speed])
+				await shotk.call("_%d_humala_%d.png" % [li + 1, int(levels[li] * 100)])
+				if levels[li] >= OnFoot.DRUNK_LURCH and r.horjahdus == 0:
+					print("TESTI VIKA ei horjahduksia humalassa %.2f" % levels[li])
+				if levels[li] >= OnFoot.DRUNK_FALL and r.kaatuminen == 0:
+					print("KANNI huom: ei kaatumista 12 s:ssa (satunnainen)")
+			# Ylihumala: varoitus ja sammuminen. Ensin selväksi (kävelyn humala 0,97 jäi päälle, ja lisäys meni suoraan
+			# sammumisrajan yli).
+			tilat.add("humala", -5.0)
+			tilat.add("humala", 1.0 + DayStats.YLI_WARN + 0.1)
+			for i in 120:
+				await get_tree().process_frame
+			print("KANNI ylihumala %.2f, varoitus %.2f, viesti '%s'" % [tilat.yli, _drunk_warn, _msg.text])
+			await shotk.call("_4_varoitus.png")
+			var day0 := day
+			tilat.add("humala", 0.4)
+			var t0 := Time.get_ticks_msec()
+			while day == day0 and Time.get_ticks_msec() - t0 < 60000:
+				await get_tree().process_frame
+			print("KANNI sammui: päivä %d -> %d, kello %.0f, ylihumala %.2f, humala %.2f" % [day0, day, clock_min, tilat.yli, tilat.value("humala")])
+			if day == day0:
+				print("TESTI VIKA ei sammunut ylihumalassa")
+			for i in 60:
+				await get_tree().process_frame
+			await shotk.call("_5_herays.png")
+			# Mopo: kaasun viive, jarru vasta hetken painettuna ja silmät kiinni yli BLINK_FROM.
+			var mp: Node = load("res://scripts/mopo.gd").new()  # pelkkä ohjauslogiikka, ei puuhun (pelaaja on jalan)
+			mp.drunk = 0.95
+			mp.speed = 10.0
+			var thr_at := -1.0
+			var brake_at := -1.0
+			var blinks := 0
+			var was_blink := false
+			var tsim := 0.0
+			while tsim < 40.0:
+				tsim += 1.0 / 60.0
+				mp.speed = 10.0
+				var o: Vector3 = mp._drunk_inputs(1.0, 0.3, tsim > 1.0 and tsim < 2.0, 1.0 / 60.0)
+				if thr_at < 0.0 and o.x > 0.9:
+					thr_at = tsim
+				if brake_at < 0.0 and o.z > 0.5:
+					brake_at = tsim - 1.0
+				if mp.blink > 0.5 and not was_blink:
+					blinks += 1
+				was_blink = mp.blink > 0.5
+			print("KANNI mopo humala 0.95: kaasu 90 %% %.2f s, jarru %.2f s, silmät kiinni %d kertaa / 40 s" % [thr_at, brake_at, blinks])
+			if blinks == 0 or brake_at < 0.2:
+				print("TESTI VIKA mopon kännivaikutukset puuttuvat")
+			mp.reset_drunk()
+			mp.free()
+			get_tree().quit()
+			return
+		"paapeli_viat":
+			var drink_shot := 0.9
+			# Paapelin pihan viat (2026-12-08): kuistin pöytä jalkoineen (_1), mökin sokkeli maahan asti lännestä, idästä
+			# ja takaa (_2.._4) ja mökkitikkataulu liikkuvalta kameralta (_5_*: välkyntä = kuvien erot taulun kohdalla).
+			# Tulostaa maan korkeuden (jaettu maasto vs. mökin oma h) mökin nurkissa.
+			var shotp := func(name: String) -> void:
+				for i in 3:
+					await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+			_hud.visible = false
+			tilat.add("humala", -5.0)  # aiempien ajojen humala (yhteinen tallennus) sumentaisi kuvat
+			walker_out.global_position = mokki.gpos(Vector3(-2, 0.4, -14))
+			var floor_y := Mokki.h(0.0, -1.0)
+			for c in [Vector2(-4.9, -3.6), Vector2(4.9, -3.6), Vector2(-4.9, 1.6), Vector2(4.9, 1.6), Vector2(-4.9, 3.9), Vector2(4.9, 3.9)]:
+				print("PAAPELI nurkka (%.1f, %.1f): oma h %.2f, jaettu maa %.2f (lattiataso %.2f)" % [c.x, c.y,
+					Mokki.h(c.x, c.y) - floor_y, mokki.ground_h(c.x, c.y) - floor_y, floor_y])
+			var pc := Camera3D.new()
+			add_child(pc)
+			pc.fov = 55
+			pc.current = true
+			var at := func(eye: Vector3, target: Vector3) -> void:
+				pc.look_at_from_position(mokki.to_global(eye + Vector3(0, floor_y, 0)), mokki.to_global(target + Vector3(0, floor_y, 0)))
+			for i in 60:
+				await get_tree().process_frame
+			at.call(Vector3(-2.2, 1.5, 4.6), Vector3(-3.6, 0.7, 2.1))
+			await shotp.call("_1_poyta.png")
+			# Kuistin ikkuna loven nurkan vieressä (rungon x -3,0 = mökin x +3,0; seinä z 1,5): ei saa ulottua nurkan yli.
+			at.call(Vector3(2.4, 1.7, 6.2), Vector3(3.6, 1.3, 1.2))
+			await shotp.call("_1b_ikkuna.png")
+			# Ikkunoista näkyy sisätila (mokki_ikkunat.gd): kuistilta, lähikuva, makuuhuoneen ikkuna takaa ja lasiovi.
+			var ikk: Node = get_node_or_null("MokkiIkkunat")
+			for v in [["_8a_ikkunat_kuisti", Vector3(0.6, 2.2, 5.6), Vector3(0.6, 1.8, 1.5)],
+					["_8b_ikkuna_lahi", Vector3(0.9, 2.0, 3.0), Vector3(0.6, 1.8, 1.5)],
+					["_8c_ikkuna_takaa", Vector3(-2.2, 2.0, -6.2), Vector3(-2.7, 1.8, -3.5)],
+					["_8d_lasiovi", Vector3(3.6, 1.9, 2.6), Vector3(4.15, 1.5, 0.2)]]:
+				at.call(v[1], v[2])
+				for i in 4:
+					await get_tree().process_frame
+				await shotp.call(v[0] + ".png")
+			if ikk != null:
+				var live := []
+				for f in ikk._portals:
+					live.append("%s=%s" % [f, ikk._portals[f].live])
+				print("PAAPELI ikkunaportaalit: ", ", ".join(live))
+			else:
+				print("TESTI VIKA ikkunaportaalit puuttuvat")
+			at.call(Vector3(-11.0, 1.2, 0.5), Vector3(-4.7, 0.2, -1.0))
+			await shotp.call("_2_lansi.png")
+			at.call(Vector3(11.0, 1.2, 0.5), Vector3(4.7, 0.2, -1.0))
+			await shotp.call("_3_ita.png")
+			at.call(Vector3(2.0, 1.4, -11.0), Vector3(0.0, 0.3, -3.5))
+			await shotp.call("_4_taka.png")
+			# Taulut 2–13 m päästä kapealla kuvakulmalla (taulu isona): välkyntä näkyisi raitoina ja läikkinä renkaissa.
+			pc.fov = 18
+			for bk in 2:
+				var bc: Vector3 = mokki.to_global(Mokki.mtikka_board_center() if bk == 0 else Mokki.dart_board_center())
+				for k in 4:
+					var dist: float = [2.5, 5.0, 8.5, 13.0][k]
+					pc.look_at_from_position(bc + Vector3(-0.4 + k * 0.3, 0.15, -dist), bc)
+					await shotp.call("_5_taulu%d_%d.png" % [bk, k])
+			# Mökkitikka kuudella kaljalla: kalja kuvaan (_6), horjahdus (_7), heitot ohjelmallisesti loppuun.
+			pc.current = false
+			_start_darts("mokki")
+			var dg: Node = null
+			for c in mokki.get_children():
+				if c is DartsGame:
+					dg = c
+			var t0 := Time.get_ticks_msec()
+			while dg._phase != "drink" and Time.get_ticks_msec() - t0 < 20000:
+				await get_tree().process_frame
+			while dg._drink_t < drink_shot and Time.get_ticks_msec() - t0 < 30000:
+				await get_tree().process_frame
+			await shotp.call("_6_kalja.png")
+			while dg._drink_t < 0.3 and Time.get_ticks_msec() - t0 < 60000:
+				await get_tree().process_frame
+			while dg._drink_t < 0.45 and Time.get_ticks_msec() - t0 < 60000:
+				await get_tree().process_frame
+			await shotp.call("_6b_kalja_alku.png")
+			var throws := 0
+			while is_instance_valid(dg) and dg._phase != "end" and Time.get_ticks_msec() - t0 < 600000:
+				if dg._phase == "aim":
+					if dg.beers >= 3 and throws == 6:
+						dg._lurch_v = Vector2(0.5, 0.2) * dg.drunk
+						for i in 8:
+							await get_tree().process_frame
+						await shotp.call("_7_horjahdus.png")
+					dg._throw()
+					throws += 1
+				await get_tree().process_frame
+			print("PAAPELI tikka: heittoja %d, kaljat %d, humala pelissä %.2f, tiloissa %.2f" % [throws,
+				dg.beers if is_instance_valid(dg) else -1, dg.drunk if is_instance_valid(dg) else -1.0, tilat.value("humala")])
+			if is_instance_valid(dg) and dg.beers != DartsGame.BEERS:
+				print("TESTI VIKA tikkakisassa juotiin %d kaljaa, pitäisi %d" % [dg.beers, DartsGame.BEERS])
+			while is_instance_valid(dg) and Time.get_ticks_msec() - t0 < 620000:
+				await get_tree().process_frame
+			print("PAAPELI tikan jälkeen humala %.2f" % tilat.value("humala"))
+			get_tree().quit()
+			return
 		"kuisti":
 			# Mökin kuisti: luiskaa ylös kannelle (korkeus ~0,6 m), eikä kannen reunasta pääse sisään maata pitkin.
 			var start: Vector3 = mokki.gpos(Vector3(6.6, 0.5, 2.2))
