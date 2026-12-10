@@ -16,6 +16,7 @@ extends "res://scripts/rikos/osa.gd"
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Ote := preload("res://scripts/ote.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const TrafficCar := preload("res://scripts/traffic_car.gd")
 const Headphones := preload("res://scripts/headphones.gd")
@@ -174,7 +175,7 @@ func _rakenna() -> void:
 		if LIPPIS[i]:
 			Looks.add_cap(ch)
 		if PULLO[i]:
-			ch.attach("hand_r", _pullo(), Vector3(0, -0.06, 0.02))
+			Ote.hold(ch, "_r", _pullo(), 0.031, Vector3(0, -0.02, 0), {"pysty": 1.0})  # sylinteriote, pullo pystyssä
 		_porukka.append(ch)
 	_kupla = B.bubble(_porukka[0], Vector3(0, 2.1, 0))
 	# Musiikki Volvon takahyllyltä: kauas kuuluu vain basso (vaimennuksen alipäästö), lähellä koko biisi.

@@ -1,0 +1,97 @@
+# Sylinteriote: tölkki, pullo ja muki kädessä
+
+`scripts/ote.gd` ottaa minkä tahansa hahmon (Quaterniuksen tai MPFB:n luuranko, vasen tai oikea käsi) käteen
+sylinterin muotoisen esineen: tölkin, pullon, mukin, kahvikupin tai pullonkaulan.
+
+```gdscript
+const Ote := preload("res://scripts/ote.gd")
+# Tölkki: origo pohjassa, +Y ylös; kämmenen keskelle tölkin puoliväli.
+Ote.hold(hahmo, "_r", tolkki, 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})
+Ote.release(hahmo, "_r")          # sormet vapaiksi, esine pois (keep = true: esine palautetaan)
+```
+
+Esineen akseli on sen oma +Y. `at` on esineen avaruudessa akselin kohta, joka tulee kämmenen keskelle. Pelaajan kädessä
+kannettava esine otetaan samalla otteella `on_foot.set_held(esine, {"r": säde, "at": kohta})`.
+
+## Miten ihmisen käsi pitää sylinteriä
+
+Tölkkiä ja pulloa pidetään **voimaotteella** (cylindrical power grip). Lähteet: Cornellin ergonomia
+(`ergo.human.cornell.edu/studentdownloads/DEA3250pdfs/grips.pdf`), Kenhubin *Anatomy of grip* ja OUHSC:n
+*Biomechanics of the hand*.
+
+- **Kämmen:** on sylinterin kylkeä vasten. Akseli kulkee poikittain kämmenen yli kämmenen poimun kohdalla, hieman vinossa:
+  etusormen tyvestä pikkurillin puolelle kohti rannetta.
+- **Sormet:** koukistuvat kaikki neljä akselin ympäri sylinterin pintaan.
+- **Peukalo:** on vastakkain (oppositio). Se lähtee tenarista ja kiertää vastakkaiselta puolelta eteen, sormien päälle tai
+  niitä kohti.
+- **Ranne:** on luonteva (neutraali tai hieman kyynärluun puolelle taivutettu).
+
+Otteessa peukalon ja etusormen puoli on esineen "ylöspäin" (+Y). Kun kyynärpää on koukussa ja peukalo ylhäällä, tölkki on
+pystyssä.
+
+## Toteutus
+
+1. **Käden kehys** luiden paikoista käden luun lepoavaruudessa, ei luiden akseleista. Näin sama koodi toimii molemmille
+   luurangoille ja käsille, vaikka luiden akselit (roll) eroavat.
+   - Sormien suunta on ranteesta keskisormen tyveen.
+   - Kämmenen normaali on T-asennon alaspäin.
+   - Poikkisuunta on pikkurillin tyvestä etusormen tyveen.
+2. **Esineen paikka:** akseli on rystysten linjasta 22 % käden pituudesta kohti rannetta, ja kämmenen pinnasta säteen
+   verran irti. Akseli on 0,2 rad vinossa.
+3. **Sormet:** jokainen nivel (tyvi, keski, kärki) kiertyy sylinterin akselin suuntaisen akselin ympäri. Kierto jatkuu,
+   kunnes seuraava nivel (tai kärki) on sormen paksuuden päässä pinnasta. Ratkaisu on ympyröiden leikkaus tasossa, ja
+   kahdesta leikkauspisteestä valitaan se, joka on kiertosuuntaan eteenpäin.
+4. **Peukalo:** tyvi (thumb_01) suunnataan sylinterin tangenttipisteeseen akselin suuntaisen osan verran litistettynä.
+   Muut nivelet kiertävät myötäpäivään, eli sormia vastaan.
+5. **Sovitus verkkoon** (`Ote.fit`): luut eivät kulje sormien keskellä. MPFB:n sormen kämmenpuoli on n. 9 mm paksumpi kuin
+   Quaterniuksen. Siksi paistetusta verkosta mitataan jokaisen sormen ja kämmenen lähin piste. Kunkin sormen kiertosädettä
+   ja kämmenen etäisyyttä korjataan, kunnes rako on 1 mm (enintään 7 kierrosta). Peukalon tyven lihas (tenari, thumb_01)
+   on pehmeä ja saa painua 3 mm esinettä vasten. Jos se painuu syvemmälle, peukalon tyvi kääntyy loivemmin. Tenari ei
+   ohjaa kämmenen eikä peukalon sädettä: niihin liitettynä se veti kämmenen 2 cm ja peukalon 3 cm irti. Tulos menee
+   välimuistiin hahmon kontaktiprofiilin mukaan. Ilman näyttöä (headless) korjausta ei tehdä.
+6. **Joka ruutu:** sormien kierrot asetetaan animaation päälle (`character.gd set_grip`).
+
+## Pysty: ranne, kyynärvarsi ja kyynärpää ihmisen rajoissa
+
+`{"pysty": 1.0}` pitää esineen pystyssä niin kuin ihminen. Liikelaajuudet (`character.gd`) ovat hieman AAOS:n
+normaaleja pienemmät, jotta asento ei näytä ääriasennolta. Kulmat lasketaan animaation asennosta lähtien.
+
+| Liike | Missä | Raja |
+|---|---|---|
+| kyynärvarren kierto (pronaatio/supinaatio) | kyynärvarren luu: värttinäluu kiertyy kyynärluun ympäri, käsi mukana | ±75° |
+| ranteen koukistus / ojennus | ranne | 70° / 60° |
+| ranteen taivutus peukalon / pikkurillin puolelle | ranne | 18° / 28° |
+| kyynärpään koukistus eteen | kyynärpää | yhteensä enintään 140° |
+
+Kyynärvarren kierto tehdään kyynärvarren luuhun eikä ranteeseen, joten ranne ei vääntyile. Järjestys:
+
+1. Kierto, koukistus ja taivutus.
+2. Jos esine on yhä yli 12° vinossa, ne perutaan, ja kyynärpää koukistuu ensin eteen (enintään 100° animaatiosta).
+   Roikkuvalla kädellä tölkki on muuten vaakatasossa, eikä ranne taivu peukalon puolelle kuin parikymmentä astetta.
+   Peukalo on eteen, joten noin 90° koukistus nostaa sen ylös ja tölkin pystyyn: juoma kädessä kyynärpää on koukussa.
+   Kun kierto ajettiin ensin ja kyynärpää vasta sen jälkeen, käsi päätyi vatsan eteen ja tölkki vatsaa vasten.
+3. Ranne tarkennetaan uudestaan.
+
+Jos käsivarsi on asetettu IK:lla (`set_ik`), kyynärpäähän ei kosketa. `{"kyynarpaa": false}` estää koukistuksen muutenkin.
+
+## Testi
+
+`tools/testit/aja.sh tscn tools/testit/ote.tscn`: kolme hahmoa (Quaterniuksen mies, MPFB-mies ja -nainen) pitävät
+tölkkiä oikeassa ja pulloa vasemmassa kädessä.
+
+- **OTE-rivit:** sormien, peukalon, kämmenen ja tenarin rako esineen kylkeen paistetusta verkosta. Vika, jos osa on yli
+  4 mm sisällä (pehmeä tenari 8 mm), tai jos etusormi, keskisormi tai kämmen on yli 12 mm irti.
+- **Lähikuvat:** jokaisesta kädestä viidestä suunnasta (`ote_<hahmo>_<esine>.png`).
+- **Koko hahmot:** ilman pystyä, pystyssä kyynärpään kanssa (`ote_hahmot_pysty.png`) ja pelkällä ranteella
+  (`ote_hahmot_ranne.png`). Tölkin jäävä kallistus tulostetaan.
+- `OTE_DEBUG=1` tulostaa sovituksen kierrokset.
+
+## Käytössä
+
+- Pelaajan kalja kannolla (`arki.gd istu`) ja kahvikuppi (`santun_hommat.gd held_grip`).
+- Santun kahvimuki (`mokki.gd`).
+- Talkoiden maljapullot (`cutscene.gd`) ja tallin kalja (`cutscene.gd`, vasen käsi).
+- Pilluralliporukan pullot (`rikos/pilluralli.gd`).
+
+Vanhat kiinnitykset (`attach("hand_r", ...)` ilman otetta) ovat yhä mm. spraypurkeissa, viinilaseissa ja tappelupelin
+tölkissä; ks. `docs/avoimet-viat.md`.

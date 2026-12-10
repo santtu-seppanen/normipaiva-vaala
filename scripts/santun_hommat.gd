@@ -396,6 +396,13 @@ const B := preload("res://scripts/build.gd")
 
 
 ## Huussin sanko, halkosyli tai kahvikuppi käteen.
+## Kantotavan ote on_foot.set_held:lle: kahvikuppi sylinteriotteessa (scripts/ote.gd), muut kiinni luussa.
+static func held_grip(kind: String) -> Dictionary:
+	if kind == "kahvi":
+		return {"r": 0.0375, "at": Vector3(0, 0.045, 0)}
+	return {}
+
+
 static func held_model(kind: String) -> Node3D:
 	var n := Node3D.new()
 	match kind:
@@ -409,7 +416,7 @@ static func held_model(kind: String) -> Node3D:
 				var h := B.mesh(n, B.cyl(0.06, 0.06, 0.4, 5), Vector3(-0.1 + (k % 3) * 0.1, -0.05 + (k / 3) * 0.1, -0.12),
 					Color(0.72, 0.58, 0.38) if k % 2 else Color(0.62, 0.48, 0.3))
 				h.rotation.z = PI / 2.0
-		"kahvi":
-			B.mesh(n, B.cyl(0.04, 0.035, 0.09, 10), Vector3(0, -0.04, -0.04), Color(0.95, 0.95, 0.92))
-			B.mesh(n, B.cyl(0.036, 0.036, 0.005, 10), Vector3(0, 0.0, -0.04), Color(0.15, 0.08, 0.03))
+		"kahvi":  # akseli origossa: otetaan sylinteriotteeseen (held_grip)
+			B.mesh(n, B.cyl(0.04, 0.035, 0.09, 10), Vector3(0, 0.045, 0), Color(0.95, 0.95, 0.92))
+			B.mesh(n, B.cyl(0.036, 0.036, 0.005, 10), Vector3(0, 0.085, 0), Color(0.15, 0.08, 0.03))
 	return n
