@@ -15924,9 +15924,10 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"tarina_arki", "arki_kuvat", "arki_a_kuvat":
+		"tarina_arki", "arki_kuvat", "arki_a_kuvat", "laavu_makkara":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), arki_kuvat = välikohtausten kuvat
-			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Kumpikaan ei saa muuttaa pelaajan tallennusta.
+			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). laavu_makkara = laavun makkaranpaisto (V-204,
+			# tools/testit/laavu_makkara.gd). Mikään ei saa muuttaa pelaajan tallennusta.
 			var saved_ak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var akt: Node = load("res://tools/testit/%s.gd" % scene).new()
 			akt.main = self
