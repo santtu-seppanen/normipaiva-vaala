@@ -53,7 +53,7 @@ pystyssä.
 
 ## Pysty: ranne, kyynärvarsi ja kyynärpää ihmisen rajoissa
 
-`{"pysty": 1.0}` pitää esineen pystyssä niin kuin ihminen. Liikelaajuudet (`character.gd`) ovat hieman AAOS:n
+`{"pysty": 1.0}` pitää esineen pystyssä niin kuin ihminen. `ch.set_grip_up(lr, suunta)` vaihtaa tavoitellun yläsuunnan (juominen: kallistettu kasvoja kohti; `Vector3.ZERO` = pysty). Liikelaajuudet (`character.gd`) ovat hieman AAOS:n
 normaaleja pienemmät, jotta asento ei näytä ääriasennolta. Kulmat lasketaan animaation asennosta lähtien.
 
 | Liike | Missä | Raja |
@@ -92,6 +92,11 @@ tölkkiä oikeassa ja pulloa vasemmassa kädessä.
 - Santun kahvimuki (`mokki.gd`).
 - Talkoiden maljapullot (`cutscene.gd`) ja tallin kalja (`cutscene.gd`, vasen käsi).
 - Pilluralliporukan pullot (`rikos/pilluralli.gd`).
+- Saunan löylyt (`cutscene.sauna_relax`, savusauna ja mökin sisäsauna): Santun kaksi kaljaa, ojennus pelaajalle (pelaajan
+  käsi IK:lla kaljaan, ote siirtyy) ja pelaajan kalja. Levossa tölkin pohja on reiden pinnalla (`_thigh_top`, paistettu
+  verkko), hörpyssä tölkin suu suulla ja tölkki kallistuu kasvoja kohti (`character.set_grip_up`). Käden paikka haetaan
+  kolmella kierroksella samassa ruudussa tölkin luun avaruuden paikasta (BoneAttachment3D päivittyy vasta ruudun
+  lopussa). Testi `aja.sh scene sisasauna`.
 
 Vanhat kiinnitykset (`attach("hand_r", ...)` ilman otetta) ovat yhä mm. spraypurkeissa, viinilaseissa ja tappelupelin
 tölkissä; ks. `docs/avoimet-viat.md`.

@@ -470,6 +470,18 @@ func set_grip(lr: String, rots: Dictionary, pysty := {}) -> void:
 	_grip[lr] = [r2, pysty]
 
 
+## Otteessa olevan esineen tavoiteltu yläsuunta maailmassa (pysty-otteella; oletus ylös). Juominen: tölkin suu kohti
+## suuta (esim. ylös kallistettuna kasvoja kohti). Vector3.ZERO palauttaa pystyn.
+func set_grip_up(lr: String, world_up: Vector3) -> void:
+	if not _grip.has(lr) or (_grip[lr][1] as Dictionary).is_empty():
+		return
+	var p: Dictionary = _grip[lr][1]
+	if world_up.length() < 1e-4:
+		p.erase("want")
+	else:
+		p["want"] = world_up.normalized()
+
+
 func clear_grip(lr: String) -> void:
 	_grip.erase(lr)
 
@@ -515,7 +527,7 @@ func _apply_grip_upright() -> void:
 		if hi < 0 or li < 0 or ui < 0:
 			continue
 		var to_sk := (global_transform * model.transform * skeleton.transform).basis.orthonormalized().inverse()
-		var want := (to_sk * Vector3.UP).normalized()
+		var want := (to_sk * (p.get("want", Vector3.UP) as Vector3)).normalized()  # set_grip_up: esim. juodessa kallistettu
 		# Ensin pelkkä ranne ja kyynärvarren kierto. Jos esine jää yli PYSTY_ELBOW_FROM vinoon, ne perutaan ja kyynärpää
 		# koukistuu ensin (roikkuva käsi, peukalo eteen: 90° koukistus nostaa peukalon ylös), sitten ranne tarkentaa.
 		var lq := skeleton.get_bone_pose_rotation(li)
@@ -594,6 +606,11 @@ func _upright_wrist(lr: String, p: Dictionary, want: Vector3, w: float, tot: Dic
 			_set_global_rot(li, Basis(ax, d) * lg.basis.orthonormalized())
 		else:
 			_set_global_rot(hi, Basis(ax, d) * hb)
+
+
+## Yksi IK-ketju pois (muut ja ote jäävät).
+func clear_ik_chain(chain: String) -> void:
+	_ik.erase(chain)
 
 
 func clear_ik() -> void:
