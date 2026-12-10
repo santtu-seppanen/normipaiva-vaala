@@ -28,6 +28,7 @@ const Elastic := preload("res://scripts/elastic.gd")
 const Shoes := preload("res://scripts/shoes.gd")
 const Anatomia := preload("res://scripts/anatomia.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
+const Nivelet := preload("res://scripts/nivelet.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
 const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
@@ -62,6 +63,11 @@ var _ik := {}  # nimi -> [luu a, luu b, luu c, kohde, polvi/kyynärpää-suunta,
 var _open := {}  # "_l"/"_r" -> sormien suoristuksen paino 0..1 (set_open_hand)
 var _thumb_flat := {}  # "_l"/"_r" -> true: peukalon kärki kämmenen tasoon (set_open_hand thumb_flat)
 var _grip := {}  # "_l"/"_r" -> [{luu: Quaternion}, esineen akseli käden luun avaruudessa, pysty-paino, pysty-max] (Ote.hold)
+## true: nivelrajat pois (Nivelet): raajat saavat olla miten vain, kun hahmo jää jonkin alle, putoaa tai menee
+## muusiksi. Tavallisesti false: ohitukset, IK ja otteet rajataan ihmisen liikelaajuuksiin (docs/nivelet.md).
+var vapaat_nivelet := false
+var nivel_korjaukset := 0  # viimeisen asennon rajattujen luiden määrä (testit)
+var _override_base := {}  # luu-indeksi -> animaation kierto ennen ohitusta (Nivelet.rajaa_kohti)
 var _current := ""
 var _sway_x := Vector3.ZERO  # hiusten heilahdus (maailma, m), jousi Elastic.spring_step
 var _sway_v := Vector3.ZERO
@@ -421,6 +427,7 @@ func set_override(bone: String, axis: Vector3, angle: float) -> void:
 
 func clear_overrides() -> void:
 	_overrides.clear()
+	_override_base.clear()
 
 
 ## Kaksiniveinen IK: ketju a -> b -> c (esim. reisi, sääri, jalkaterä) kurottaa c:n kohteeseen,
@@ -456,7 +463,11 @@ func set_open_hand(lr: String, w: float, thumb_flat := false) -> void:
 ## {"up", "f", "n", "a": esineen akseli ja käden kehys käden luun avaruudessa, "w": paino 0..1, "kyynarpaa": saa
 ## koukistaa kyynärpäätä}; tyhjä = esine seuraa kättä sellaisenaan.
 func set_grip(lr: String, rots: Dictionary, pysty := {}) -> void:
-	_grip[lr] = [rots, pysty]
+	# Sormien kierrot ovat paikallisia ja vakioita: nivelrajat kerran tässä, ei joka ruudulla (Nivelet).
+	var r2 := {}
+	for i: int in rots:
+		r2[i] = rots[i] if vapaat_nivelet or Nivelet.pois else Nivelet.rajaa_kierto(self, i, rots[i])
+	_grip[lr] = [r2, pysty]
 
 
 func clear_grip(lr: String) -> void:
@@ -747,13 +758,43 @@ func _update_pose(delta: float) -> void:
 		var parent_rot := skeleton.get_bone_global_pose(parent).basis.get_rotation_quaternion() if parent >= 0 else Quaternion.IDENTITY
 		var axis: Vector3 = (to_skel * o[0]).normalized()
 		var q := Quaternion(axis, o[1])
-		skeleton.set_bone_pose_rotation(i, parent_rot.inverse() * q * parent_rot * skeleton.get_bone_pose_rotation(i))
+		var base := skeleton.get_bone_pose_rotation(i)
+		_override_base[i] = base
+		skeleton.set_bone_pose_rotation(i, parent_rot.inverse() * q * parent_rot * base)
 	_open_fingers()
 	_apply_grip_fingers()
 	_apply_ik()
 	_apply_grip_upright()
+	nivel_korjaukset = 0 if vapaat_nivelet or Nivelet.pois else _rajaa_nivelet()
 	_update_hair_sway(delta)
 	_update_jiggle(delta)
+
+
+## Nivelrajat (Nivelet) luille, joita koodi on kääntänyt animaation päälle: IK-ketjut, otteet ja ohitukset. Animaatiot
+## itse on mitattu (tools/testit/nivelet.tscn), joten niitä ei rajata joka ruudulla. Palauttaa korjattujen luiden määrän.
+func _rajaa_nivelet() -> int:
+	if _ik.is_empty() and _grip.is_empty() and _overrides.is_empty():
+		return 0
+	var n := 0
+	var done := {}
+	for chain in _ik:
+		var c: Array = _ik[chain]
+		n += Nivelet.rajaa_ketju(self, c[0], c[1], c[2])
+		for k in 3:
+			done[c[k]] = true
+	for lr: String in _grip:
+		if not done.has("hand" + lr):
+			n += Nivelet.rajaa_ketju(self, "upperarm" + lr, "lowerarm" + lr, "hand" + lr)
+			done["hand" + lr] = true
+	if not _overrides.is_empty():
+		var idx := []
+		for bone: String in _overrides:
+			if not done.has(bone) and not is_zero_approx(float(_overrides[bone][1])):
+				idx.append(skeleton.find_bone(bone))
+		idx.sort()  # vanhemmat ensin
+		for i: int in idx:
+			n += Nivelet.rajaa_kohti(self, i, _override_base.get(i, skeleton.get_bone_pose_rotation(i)))
+	return n
 
 
 ## set_open_hand: sormet kohti lepoasentoa ennen IK:ta (IK kääntää vain ranteen, sormet seuraavat).
