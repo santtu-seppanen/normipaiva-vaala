@@ -269,6 +269,7 @@ const Endings := preload("res://scripts/endings.gd")
 const Quests := preload("res://scripts/quests.gd")
 const Luottamus := preload("res://scripts/luottamus.gd")
 const Arki := preload("res://scripts/arki.gd")
+const KalleKeikka := preload("res://scripts/kalle_keikka.gd")
 const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Journal := preload("res://scripts/journal.gd")
 const Matkaopas := preload("res://scripts/matkaopas.gd")
@@ -338,6 +339,7 @@ var suntio: CharacterBody3D
 var endings: RefCounted  # onnellisten loppujen kokoelma (endings.gd, #132)
 var quests: RefCounted  # tarinan luvut ja sivutehtävät (quests.gd, #132)
 var arki: RefCounted  # luku 1 Arki: esittely, vieraan kanto, kuistin ilta (arki.gd, #161)
+var kalle_keikka: RefCounted = KalleKeikka.new()  # Korpi-Kallen kantokeikka (kalle_keikka.gd, #162); game asetetaan _readyssä
 var _journal: Control  # Normipäiväkirja ja reppu yhtenä vihkona (O / I), journal.gd
 var _matkaopas: Control  # Matkaopas (B), matkaopas.gd; saadaan taksikuskilta
 var taneli_int: Node3D
@@ -934,6 +936,8 @@ func _ready() -> void:
 	kalle.position = Vector3(kp.x, Mokki.h(kp.x, kp.y), kp.y)
 	kalle.rotation.y = B.yaw_to(Vector3(Mokki.COTTAGE_LOCAL.x - kp.x, 0, Mokki.COTTAGE_LOCAL.y - kp.y))
 	mokki.add_child(kalle)
+	kalle_keikka.game = self
+	kalle_keikka.rakenna_pino()  # Kallen tavarat tienvarressa (#162), näkyvät keikan aikana
 	kauppa_auto = KauppaAuto.new()
 	mokki.add_child(kauppa_auto)
 	_ajastus("mökki")
@@ -1233,6 +1237,8 @@ func _process(delta: float) -> void:
 		drone_battery = minf(drone_battery + delta / DRONE_CHARGE_S, 1.0)  # latautuu alustalla
 	if mokki != null and mokki.built:
 		_puuhat_tick(at_mokki)
+		if at_mokki:
+			kalle_keikka.santtu_tick()  # Santtu huomaa Kallen kuorman tai savun hajun (#162)
 	_kajaani_mopo_hud()
 
 	_hint.text = ""
@@ -2822,7 +2828,7 @@ func _stat_effects() -> void:
 	# Nälkä: kylläisenä kulkee kevyemmin, nälkäisenä raskaammin (jalan ja pyörällä).
 	e = t.effect("nalka")
 	var perv: float = perv_mult if day * 1440.0 + clock_min < perv_until else 1.0  # pervitiini: kaikki liike +50 %
-	walker_out.speed_mult = (1.0 + 0.1 * e) * perv
+	walker_out.speed_mult = (1.0 + 0.1 * e) * perv * (KalleKeikka.HIDASTUS if _carry.begins_with("kalle_") else 1.0)
 	if mopo_trip != null and mopo_trip.mopo != null:
 		mopo_trip.mopo.boost = perv
 	# Väsymys: virkeänä juoksu ja spurtti kuluttavat vähemmän, väsyneenä kunto palautuu hitaammin.
@@ -3627,7 +3633,9 @@ func _heal() -> void:
 ## Korpi-Kalle mökin metsässä: pullo pontikkaa PONTIKKA_PRICE eurolla, PONTIKKA_DAY päivässä. Oston jälkeen
 ## nimismies voi tulla (RAID_BUY): juokse karkuun.
 func _kalle_logic() -> void:
-	if _hint.text != "" or kalle == null or player != walker_out or kalle.hiding:
+	if kalle == null or kalle_keikka.tick(Input.is_action_just_pressed("interact")):
+		return  # kantokeikan pino tai kuorman lasku pannulle (#162)
+	if _hint.text != "" or player != walker_out or kalle.hiding:
 		return
 	if walker_out.global_position.distance_to(kalle.global_position) > 3.6:
 		return
@@ -8307,6 +8315,13 @@ func _talk_options(who := "") -> Array:
 			elif money < PONTIKKA_PRICE:
 				why = "rahat ei riitä"
 			o.append(_opt("pontikka", "Osta pullo pontikkaa (%s €)" % _eur(PONTIKKA_PRICE), why == "", why))
+			# Kantokeikka (#162): tarjous kerran päivässä, kesken ollessa muistutus paikasta.
+			if kalle_keikka.kesken:
+				o.append(_opt("keikka_missa", "Missä ne tavarat olikaan? (%d / %d kannettu)" % [kalle_keikka.toimitettu,
+					KalleKeikka.KUORMAT.size()]))
+			else:
+				var kk: String = kalle_keikka.ei_voi()
+				o.append(_opt("keikka", "Onko kantohommia? (%s €)" % _eur(kalle_keikka.palkka()), kk == "", kk, kk == ""))
 			if not has_korpihiiva and not mwine_locked:
 				o.append(_opt("hiiva", "Osta korpihiivaa (%s €, viini viidessä päivässä)" % _eur(KORPIHIIVA_PRICE),
 					money >= KORPIHIIVA_PRICE, "rahat ei riitä"))
@@ -8841,9 +8856,15 @@ func _talk_choose(id: String) -> void:
 			_gasthaus_sleep()
 
 
-## Korpi-Kalle: pontikka (nimismies voi tulla oston jälkeen, RAID_BUY) ja korpihiiva viiniin.
+## Korpi-Kalle: pontikka (nimismies voi tulla oston jälkeen, RAID_BUY), korpihiiva viiniin ja kantokeikka (#162).
 func _talk_kalle(id: String) -> void:
 	match id:
+		"keikka":
+			var line: String = kalle_keikka.aloita()
+			_talk_box.reply(line, _talk_options(), kalle_keikka.ohje())
+		"keikka_missa":
+			_talk_box.reply("Tienvarressa, kuusen alla. Älä vaan kanna niitä Santun pihan kautta.", _talk_options(),
+				kalle_keikka.ohje())
 		"pontikka":
 			money -= PONTIKKA_PRICE
 			pontikka += 1
@@ -9549,7 +9570,11 @@ func _ensure_mokki_lawn() -> void:
 func _set_carry(kind: String) -> void:
 	_carry = kind
 	_carry_slosh = 0.0
-	if walker_out != null:
+	if walker_out == null:
+		return
+	if kind.begins_with("kalle_"):  # Kallen kuorma olalla (#162)
+		walker_out.set_held(KalleKeikka.kuorma_malli(kind), KalleKeikka.kuorma_luu(kind), KalleKeikka.kuorma_offset(kind))
+	else:
 		walker_out.set_held(Hommat.held_model(kind) if kind != "" else null)
 
 
@@ -11407,6 +11432,7 @@ func _sauna_cutscene(indoor := false) -> void:
 	cutscene.sauna_relax(frame, false, func() -> void:
 		walker_out.stamina = 100.0
 		walker_out.exhausted = false
+		kalle_keikka.pese("sauna")  # Kallen savun haju lähtee löylyissä (#162)
 		tilat.first("sisasauna" if indoor else "savusauna", 0.4 if not indoor else 0.2)
 		if indoor:
 			if _once_today("sisasauna"):
@@ -11737,6 +11763,7 @@ func _swim(where: String, _from: Vector3) -> void:
 		tilat.add("vireys", 0.25)
 		tilat.add("moraali", 0.15 if where == "Salminen" else 0.08)
 	tilat.first("uinti_" + where.to_lower(), 0.3)
+	kalle_keikka.pese("uinti")  # Kallen savun haju lähtee (#162)
 	if where == "Salminen":
 		_salminen_swim()
 	elif after_sauna:
@@ -14278,6 +14305,7 @@ func _load_game() -> void:
 	var roskat: Array = cfg.get_value("honganpalo", "roskat", [])
 	quests.load_from(cfg)
 	arki.load_from(cfg)
+	kalle_keikka.load_from(cfg)
 	quests.sync(tilat.firsts, quest_flag)  # vanha tallennus: näytös jo käydyistä paikoista (#157)
 	_taxi_mokki_return = cfg.get_value("tarina", "taksi_paluu", false)
 	_resume_saved = cfg.get_value("peli", "paikka", [])
@@ -14447,6 +14475,8 @@ func _save_game() -> void:
 		quests.save_to(cfg)
 	if arki != null:
 		arki.save_to(cfg)
+	if kalle_keikka != null:
+		kalle_keikka.save_to(cfg)
 	cfg.save(SAVE_PATH)
 
 
@@ -15081,9 +15111,11 @@ func _update_hud() -> void:
 			roundi(pp.distance_to(_compass.cache)), Compass.dir_name(deg), roundi(deg)])
 	if at_mokki and hommat.active and state in ["ulkona", "in_mokki"]:
 		lines.append("Santun hommat %d / %d · hermot %s" % [hommat.done.size(), hommat.tasks.size(), hommat.bar()])
-		if _carry != "":
+		if _carry in ["sanko", "halot", "kahvi"]:
 			lines.append("Kädessä: %s%s" % [{"sanko": "huussin sanko", "halot": "syli halkoja", "kahvi": "Santun kahvit"}[_carry],
 				"  ⚠ läikkyy!" if _carry_slosh > 0.5 else ""])
+	if at_mokki and state in ["ulkona", "in_mokki"]:
+		lines.append_array(kalle_keikka.rivit())  # Kallen keikka ja savun haju (#162)
 	var away := at_mokki or _in_vaala
 	_stamina_box.visible = state == "ulkona"  # juoksu ja pyörän spurtti kuluttavat samaa kuntoa
 	if _stamina_box.visible:
@@ -15649,7 +15681,7 @@ func _draw_when_hidden() -> void:
 	)
 
 
-const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_tila", "luottamus", "tie", "tarina_arki", "arki_kuvat", "arki_a_kuvat"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_tila", "luottamus", "tie", "tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 func _maybe_screenshot() -> void:
@@ -15924,9 +15956,10 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"tarina_arki", "arki_kuvat", "arki_a_kuvat":
+		"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), arki_kuvat = välikohtausten kuvat
-			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Kumpikaan ei saa muuttaa pelaajan tallennusta.
+			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
+			# ja kuvat (tools/testit/kalle_keikka.gd). Mikään ei saa muuttaa pelaajan tallennusta.
 			var saved_ak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var akt: Node = load("res://tools/testit/%s.gd" % scene).new()
 			akt.main = self

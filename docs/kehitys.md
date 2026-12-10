@@ -337,7 +337,14 @@ kannon istujien asentotarkistus (`Asento.seat_report`, `solids`; Santtu mitataan
 (`cutscene.kuisti_ilta`) kalalla ja makkaralla: aloitus, keskikohta, haukku ja loppu, suurennokset, ruoan koko ruudulla, kärjen
 etäisyys suuhun haukatessa, istuma ja läpimenot. Ruoat (`scripts/ruoka_mallit.gd`, umpinaiset palat) kaikkine haukkuineen:
 `tools/testit/aja.sh tscn tools/testit/ruoka_kuvat.tscn`. Testikohtauksen runko
-(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja palauttaa tallennuksen.
+(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja palauttaa tallennuksen.
+`--scene=kalle_keikka` (`tools/testit/kalle_keikka.gd`, #162): Korpi-Kallen kantokeikka. Tarjous Kallen valikossa (5 €), pino ja tutkan
+merkit (Ta, Pa), kolme kuormaa järjestyksessä (säkki, säkki, tynnyri; kantaessa 0,8-kertainen vauhti), maksu vasta viimeisestä
+(raha ja harmaa +5, muut laskurit ennallaan, lippu `kalle_keikka`), kerran päivässä, Santtu haistaa savun (repliikki ja luottamus −2
+pelin omassa ruutusilmukassa, ei toistu samana päivänä), seuraava päivä (7 €, näkösäde ja hajun kesto kasvavat), Santtu näkee kuorman,
+kuorma takaisin pinoon, uinti pesee hajun, tallennus ja vanha tallennus. Kuvat: pino tieltä ja läheltä, säkki ja tynnyri olalla, Santun
+huomautukset. Rivit `KK OK`. Kuormien asento erikseen: `aja.sh tscn tools/testit/kalle_kuormat.tscn` (pelaaja seisoo ja kävelee
+kuorman kanssa; luiden mitat, kuorman kulma hahmon kehyksessä ja etäisyys päähän, kuvat neljästä suunnasta).
 `--scene=luottamus` (`tools/testit/luottamus.gd`, #158): Santun luottamus. Tähtien määrät alusta 50 (rivit `LT tahti n`), rajaus 0–100,
 `_santtu_arvio` (arvostelu ja luottamus yhdestä kohdasta; main.gd:ssä tasan yksi `hommat.add_review(`), kertarajat (sauna kerran pelissä,
 tervahauta ja Korpi-Kalle kerran päivässä, Kaisua kerran per ketju, yliannos ja pidätys), sävyt arvoilla 10/24/25/30/49/50/60 tervehdyksissä
