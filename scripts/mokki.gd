@@ -14,6 +14,7 @@ const B := preload("res://scripts/build.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Ote := preload("res://scripts/ote.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const DroneGame := preload("res://scripts/drone_game.gd")
 const DartsGame := preload("res://scripts/darts_game.gd")
@@ -2699,9 +2700,11 @@ func _build_santtu() -> void:
 	santtu.set_meta("ground", true)  # korkeus jo kannon maasta (_build ei lisää maata uudestaan)
 	santtu.rotation.y = B.yaw_to(Vector3(0, 0, -1))  # kasvot kohti mökkiä (kuisti järven puolella)
 	santtu.play("Sitting_Idle", 0.0)
-	var mug := Node3D.new()
-	B.mesh(mug, B.cyl(0.035, 0.035, 0.08, 10), Vector3(0, -0.02, 0), Color(0.95, 0.95, 0.92))
-	_mug = santtu.attach("hand_r", mug, Vector3(0, -0.02, 0.03))
+	# Kahvimuki sylinteriotteessa (Ote: sormet mukin ympärillä, ranne pitää sen pystyssä).
+	_mug = Node3D.new()
+	B.mesh(_mug, B.cyl(0.035, 0.035, 0.08, 10), Vector3(0, 0.04, 0), Color(0.95, 0.95, 0.92))
+	B.mesh(_mug, B.cyl(0.031, 0.031, 0.004, 10), Vector3(0, 0.07, 0), Color(0.2, 0.11, 0.05))  # kahvi
+	Ote.hold(santtu, "_r", _mug, 0.035, Vector3(0, 0.04, 0), {"pysty": 1.0})
 	puuhat = SanttuPuuhat.new()
 	puuhat.mokki = self
 	add_child(puuhat)
@@ -3230,7 +3233,14 @@ func santtu_prop(kind: String) -> void:
 		_prop.queue_free()
 		_prop = null
 	if _mug != null:
-		_mug.visible = kind == ""
+		# Muki pois kädestä työkalun ajaksi (sormet vapaiksi), takaisin otteeseen, kun käsi on tyhjä.
+		if kind == "" and not santtu.has_grip("_r"):
+			_mug.visible = true
+			Ote.hold(santtu, "_r", _mug, 0.035, Vector3(0, 0.04, 0), {"pysty": 1.0})
+		elif kind != "" and santtu.has_grip("_r"):
+			Ote.release(santtu, "_r", true)
+			_mug.visible = false
+			santtu.add_child(_mug)
 	if kind in SanttuPuuhat.BODY_PROPS:
 		_prop = SanttuPuuhat.prop_model(kind)  # hahmon kehyksessä (eteen = +Z), ei käden luussa
 		santtu.add_child(_prop)

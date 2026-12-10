@@ -61,6 +61,7 @@ var _overrides := {}  # luu -> [akseli hahmon avaruudessa, kulma]
 var _ik := {}  # nimi -> [luu a, luu b, luu c, kohde, polvi/kyynärpää-suunta, loppuluun lisäkierto] (hahmon avaruudessa)
 var _open := {}  # "_l"/"_r" -> sormien suoristuksen paino 0..1 (set_open_hand)
 var _thumb_flat := {}  # "_l"/"_r" -> true: peukalon kärki kämmenen tasoon (set_open_hand thumb_flat)
+var _grip := {}  # "_l"/"_r" -> [{luu: Quaternion}, esineen akseli käden luun avaruudessa, pysty-paino, pysty-max] (Ote.hold)
 var _current := ""
 var _sway_x := Vector3.ZERO  # hiusten heilahdus (maailma, m), jousi Elastic.spring_step
 var _sway_v := Vector3.ZERO
@@ -451,6 +452,139 @@ func set_open_hand(lr: String, w: float, thumb_flat := false) -> void:
 		_thumb_flat.erase(lr)
 
 
+## Sylinteriote (scripts/ote.gd): sormien paikalliset kierrot asetetaan joka ruutu animaation päälle. pysty (Ote.hold):
+## {"up", "f", "n", "a": esineen akseli ja käden kehys käden luun avaruudessa, "w": paino 0..1, "kyynarpaa": saa
+## koukistaa kyynärpäätä}; tyhjä = esine seuraa kättä sellaisenaan.
+func set_grip(lr: String, rots: Dictionary, pysty := {}) -> void:
+	_grip[lr] = [rots, pysty]
+
+
+func clear_grip(lr: String) -> void:
+	_grip.erase(lr)
+
+
+func has_grip(lr: String) -> bool:
+	return _grip.has(lr)
+
+
+func _apply_grip_fingers() -> void:
+	for lr: String in _grip:
+		var rots: Dictionary = _grip[lr][0]
+		for bi: int in rots:
+			skeleton.set_bone_pose_rotation(bi, rots[bi])
+
+
+## Ihmisen nivelten liikeradat (astetta, animaation asennosta lähtien; vrt. AAOS:n normaalit liikelaajuudet: ranne
+## koukistus 80, ojennus 70, värttinäluun puolelle 20, kyynärluun puolelle 30, kyynärvarsi kierto 80 + 80,
+## kyynärpää koukistus 150). Hieman normaalia pienemmät, jotta asento näyttää luontevalta eikä ääriasennolta.
+const WRIST_FLEX := 70.0
+const WRIST_EXT := 60.0
+const WRIST_RADIAL := 18.0
+const WRIST_ULNAR := 28.0
+const FOREARM_TWIST := 75.0
+const ELBOW_MAX := 140.0
+const ELBOW_ADD := 100.0  # kyynärpää koukistuu animaatiosta enintään näin paljon
+const PYSTY_ELBOW_FROM := 12.0  # kyynärpää koukistuu vasta, kun ranne ja kyynärvarsi jättävät näin paljon kallistusta
+
+
+## Pitää otteessa olevan esineen pystyssä ihmisen nivelten rajoissa: ensin kyynärvarren kierto (pronaatio/supinaatio:
+## värttinäluu kiertyy kyynärluun ympäri, joten kierto tehdään kyynärvarren luuhun eikä ranteeseen, ja käsi kiertyy sen
+## mukana), sitten ranteen koukistus/ojennus ja sivutaivutus. Jos esine jää yhä vinoon (roikkuva käsi: tölkki
+## vaakatasossa, eikä ranne taivu niin), kyynärpää koukistuu eteen (juoma kädessä: kyynärpää koukussa, peukalo ylös)
+## ja ranne tarkennetaan uudestaan. IK:n kättä (set_ik) ei siirretä: silloin vain ranne ja kyynärvarren kierto.
+func _apply_grip_upright() -> void:
+	for lr: String in _grip:
+		var p: Dictionary = _grip[lr][1]
+		if p.is_empty() or float(p.get("w", 0.0)) <= 0.0:
+			continue
+		var w: float = p.w
+		var hi := skeleton.find_bone("hand" + lr)
+		var li := skeleton.find_bone("lowerarm" + lr)
+		var ui := skeleton.find_bone("upperarm" + lr)
+		if hi < 0 or li < 0 or ui < 0:
+			continue
+		var to_sk := (global_transform * model.transform * skeleton.transform).basis.orthonormalized().inverse()
+		var want := (to_sk * Vector3.UP).normalized()
+		# Ensin pelkkä ranne ja kyynärvarren kierto. Jos esine jää yli PYSTY_ELBOW_FROM vinoon, ne perutaan ja kyynärpää
+		# koukistuu ensin (roikkuva käsi, peukalo eteen: 90° koukistus nostaa peukalon ylös), sitten ranne tarkentaa.
+		var lq := skeleton.get_bone_pose_rotation(li)
+		var hq := skeleton.get_bone_pose_rotation(hi)
+		var tot := {"twist": 0.0, "flex": 0.0, "dev": 0.0}
+		_upright_wrist(lr, p, want, w, tot)
+		var ik_arm := false
+		for chain in _ik:
+			if _ik[chain][2] == "hand" + lr:
+				ik_arm = true
+		if not bool(p.get("kyynarpaa", true)) or ik_arm:
+			continue
+		var u0: Vector3 = (skeleton.get_bone_global_pose(hi).basis.orthonormalized() * (p.up as Vector3)).normalized()
+		if rad_to_deg(u0.angle_to(want)) <= PYSTY_ELBOW_FROM:
+			continue
+		skeleton.set_bone_pose_rotation(li, lq)
+		skeleton.set_bone_pose_rotation(hi, hq)
+		# Kyynärpään koukistus eteen: akseli olkavarren ja vartalon etusuunnan ristitulo (sama kummallekin kädelle).
+		var ug := skeleton.get_bone_global_pose(ui)
+		var lg := skeleton.get_bone_global_pose(li)
+		var hg := skeleton.get_bone_global_pose(hi)
+		var upper := (lg.origin - ug.origin).normalized()
+		var fore := (hg.origin - lg.origin).normalized()
+		var front := (to_sk * (global_basis.orthonormalized() * Vector3(0, 0, -1))).normalized()
+		var ax := upper.cross(front)
+		if ax.length() > 0.1:
+			ax = ax.normalized()
+			var u: Vector3 = (hg.basis.orthonormalized() * (p.up as Vector3)).normalized()
+			var bent := rad_to_deg(upper.angle_to(fore))
+			var lim := deg_to_rad(clampf(ELBOW_MAX - bent, 0.0, ELBOW_ADD))
+			var d := clampf(_best_angle(u, want, ax), 0.0, lim) * w
+			_set_global_rot(li, Basis(ax, d) * lg.basis.orthonormalized())
+		tot = {"twist": 0.0, "flex": 0.0, "dev": 0.0}
+		_upright_wrist(lr, p, want, w, tot)
+
+
+## Kulma akselin ax ympäri, jolla vektori u kääntyy lähimmäs vektoria want.
+static func _best_angle(u: Vector3, want: Vector3, ax: Vector3) -> float:
+	var up := u - ax * u.dot(ax)
+	var wp := want - ax * want.dot(ax)
+	if up.length() < 1e-4 or wp.length() < 1e-4:
+		return 0.0
+	return atan2(ax.dot(up.cross(wp)), up.dot(wp))
+
+
+## Kyynärvarren kierto ja ranteen kaksi akselia, kukin rajoissaan (tot = tähän mennessä käytetyt kulmat, rad).
+func _upright_wrist(lr: String, p: Dictionary, want: Vector3, w: float, tot: Dictionary) -> void:
+	var hi := skeleton.find_bone("hand" + lr)
+	var li := skeleton.find_bone("lowerarm" + lr)
+	var steps := [["twist", -FOREARM_TWIST, FOREARM_TWIST], ["flex", -WRIST_EXT, WRIST_FLEX], ["dev", -WRIST_ULNAR, WRIST_RADIAL]]
+	for st in steps:
+		var hg := skeleton.get_bone_global_pose(hi)
+		var hb := hg.basis.orthonormalized()
+		var u: Vector3 = (hb * (p.up as Vector3)).normalized()
+		var f: Vector3 = (hb * (p.f as Vector3)).normalized()
+		var n: Vector3 = (hb * (p.n as Vector3)).normalized()
+		var a: Vector3 = (hb * (p.a as Vector3)).normalized()
+		var ax: Vector3
+		match st[0]:
+			"twist":
+				ax = (hg.origin - skeleton.get_bone_global_pose(li).origin).normalized()  # kyynärvarren akseli
+			"flex":
+				ax = f.cross(n).normalized()  # + = sormet kohti kämmenen puolta
+			_:
+				ax = f.cross(a).normalized()  # + = peukalon (värttinäluun) puolelle
+		var cur: float = tot[st[0]]
+		var lo := deg_to_rad(st[1])
+		var hi_l := deg_to_rad(st[2])
+		var nxt := clampf(cur + _best_angle(u, want, ax) * w, lo, hi_l)
+		var d := nxt - cur
+		tot[st[0]] = nxt
+		if absf(d) < 1e-5:
+			continue
+		if st[0] == "twist":
+			var lg := skeleton.get_bone_global_pose(li)
+			_set_global_rot(li, Basis(ax, d) * lg.basis.orthonormalized())
+		else:
+			_set_global_rot(hi, Basis(ax, d) * hb)
+
+
 func clear_ik() -> void:
 	_ik.clear()
 	_open.clear()
@@ -615,7 +749,9 @@ func _update_pose(delta: float) -> void:
 		var q := Quaternion(axis, o[1])
 		skeleton.set_bone_pose_rotation(i, parent_rot.inverse() * q * parent_rot * skeleton.get_bone_pose_rotation(i))
 	_open_fingers()
+	_apply_grip_fingers()
 	_apply_ik()
+	_apply_grip_upright()
 	_update_hair_sway(delta)
 	_update_jiggle(delta)
 

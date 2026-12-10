@@ -1,0 +1,338 @@
+extends RefCounted
+## Sylinterin muotoisen esineen (tölkki, pullo, muki, pullonkaula) ote minkä tahansa hahmon kädessä.
+## Käyttö: const Ote := preload("res://scripts/ote.gd"); Ote.hold(hahmo, "_r", tolkki, 0.033, Vector3(0, 0.06, 0)).
+##
+## Malli on voimaote (cylindrical power grip, ks. docs/ote.md): kämmen sylinterin kylkeä vasten, sylinterin akseli
+## poikittain kämmenen yli hieman vinossa (etusormen tyvestä pikkurillin puolelle kohti rannetta), sormet koukistuvat
+## akselin ympäri sylinterin pintaan ja peukalo kiertää vastakkaiselta puolelta (tenarista) eteen. Esineen +Y osoittaa
+## peukalon ja etusormen puolelle ("ylös", kun ranne on luonteva), +Z kämmenestä poispäin.
+##
+## Kaikki lasketaan käden luun lepoavaruudessa luiden paikoista (ei luiden akseleista), joten sama koodi toimii
+## Quaterniuksen ja MPFB:n luurangoille ja vasemmalle ja oikealle kädelle: kämmenen normaali on T-asennon alaspäin
+## (molemmat luurangot ovat T-asennossa kämmenet alas), sormien suunta ranteesta keskisormen tyveen ja poikkisuunta
+## pikkurillin tyvestä etusormen tyveen. Sormien nivelkulmat ratkaistaan kerran (kukin nivel kiertyy sylinterin
+## akselin suuntaisen akselin ympäri, kunnes seuraava nivel on sormen paksuuden päässä pinnasta), ja hahmo asettaa
+## ne joka ruutu animaation päälle (character.gd set_grip).
+
+const Pose := preload("res://scripts/pose.gd")
+
+const FINGERS := ["index", "middle", "ring", "pinky"]
+## Mitat Quaterniuksen miehen käden mittakaavassa (keskisormen tyvi 0,112 m ranteesta); skaalataan käden pituudella.
+## Mitattu tools/testit/ote.gd:llä paistetusta verkosta (sormien ja kämmenen rako esineen pintaan).
+const HAND_REF := 0.112
+const PALM_H := 0.017  # kämmenen pinta käden luun linjasta (kämmenen puoli)
+const FINGER_R := 0.0085  # sormen säde (luu sormen keskellä)
+const THUMB_R := 0.010
+const GRIP_BACK := 0.22  # sylinterin akseli rystysten linjasta kohti rannetta (osuus käden pituudesta): kämmenen poimu
+const MAX_FLEX := [1.75, 1.9, 1.4]  # tyvi-, keski- ja kärkinivelen suurin koukistus (rad)
+## Sovitus verkkoon (fit): sormen ja kämmenen lähin piste näin kauas esineen pinnasta (m), korjaus enintään.
+const FIT_GAP := 0.001
+const FIT_MIN := -0.012
+const FIT_MAX := 0.03
+const FIT_ROUNDS := 7
+const TENARI_SOFT := -0.003  # peukalon tyven lihas saa painua esinettä vasten (m)
+static var _fit_cache := {}  # profiili|käsi|säde|vinous -> korjaukset (fit)
+
+
+## Ottaa esineen käteen. lr = "_r" tai "_l". radius = esineen säde (m) ottokohdassa. at = esineen omassa avaruudessa
+## (+Y akseli) kohta, joka tulee kämmenen keskelle (esim. tölkin puoliväli). opts:
+##   oblique (rad, 0,2): akselin vinous kämmenessä; spread (0..1, 1): sormien levitys akselin suuntaan;
+##   pysty (0..1, 0): esine pidetään pystyssä ihmisen nivelten rajoissa (character.gd _apply_grip_upright:
+##   kyynärvarren kierto, ranteen koukistus ja sivutaivutus, tarvittaessa kyynärpään koukistus);
+##   kyynarpaa (true): saako kyynärpää koukistua (false: vain ranne ja kyynärvarsi, kun käsivarsi on asetettu muuten).
+##   flip: true = esineen +Y pikkurillin puolelle (esim. pullo suulla alas kaadettaessa).
+## Palauttaa BoneAttachment3D:n (vapautus: release).
+static func hold(ch: Node3D, lr: String, node: Node3D, radius: float, at := Vector3.ZERO, opts := {}) -> BoneAttachment3D:
+	var old := release(ch, lr, true)
+	if old != null and old != node:
+		old.queue_free()
+	if node.get_parent() != null:
+		node.get_parent().remove_child(node)
+	var g := solve(ch, lr, radius, opts, fit(ch, lr, radius, opts))
+	if g.is_empty():
+		push_warning("Ote: hahmolla ei ole käden luita (%s)" % lr)
+		var fb: BoneAttachment3D = ch.attach("hand" + lr, node, Vector3.ZERO)
+		return fb
+	var sk: Skeleton3D = ch.skeleton
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = "hand" + lr
+	ba.name = "Ote" + lr
+	sk.add_child(ba)
+	var b: Basis = g.obj_basis
+	node.transform = Transform3D(b, g.center - b * at)
+	ba.add_child(node)
+	var pysty := {}
+	if float(opts.get("pysty", 0.0)) > 0.0:
+		pysty = {"up": g.up_local, "f": g.f, "n": g.n, "a": g.a, "w": float(opts.pysty), "kyynarpaa": bool(opts.get("kyynarpaa", true))}
+	ch.set_grip(lr, g.rots, pysty)
+	ch.refresh_pose()
+	return ba
+
+
+## Irrottaa otteen: sormet takaisin animaatiolle ja esine pois kädestä (vapautetaan, ellei keep).
+static func release(ch: Node3D, lr: String, keep := false) -> Node3D:
+	ch.clear_grip(lr)
+	var sk: Skeleton3D = ch.skeleton
+	var ba := sk.get_node_or_null("Ote" + lr)
+	if ba == null:
+		return null
+	ba.name = "Ote_pois"
+	var obj: Node3D = ba.get_child(0) if ba.get_child_count() > 0 else null
+	if keep and obj != null:
+		ba.remove_child(obj)
+	ba.queue_free()
+	return obj
+
+
+## Käden kehys luun lepoavaruudessa: wrist (origo), f (sormet), n (kämmenestä ulos sormien koukun puolelle),
+## a (pikkurillistä etusormeen), len (ranteesta keskisormen tyveen). Tyhjä, jos luita ei ole.
+static func hand_frame(sk: Skeleton3D, lr: String) -> Dictionary:
+	var hi := sk.find_bone("hand" + lr)
+	var ii := sk.find_bone("index_01" + lr)
+	var mi := sk.find_bone("middle_01" + lr)
+	var pi := sk.find_bone("pinky_01" + lr)
+	if hi < 0 or ii < 0 or mi < 0 or pi < 0:
+		return {}
+	var hg := sk.get_bone_global_rest(hi)
+	var inv := hg.affine_inverse()
+	var m := inv * sk.get_bone_global_rest(mi).origin
+	var idx := inv * sk.get_bone_global_rest(ii).origin
+	var pk := inv * sk.get_bone_global_rest(pi).origin
+	var f := m.normalized()
+	var n0 := hg.basis.inverse() * Vector3.DOWN  # T-asento: kämmen alas
+	var n := (n0 - f * f.dot(n0)).normalized()
+	var a := n.cross(f).normalized()
+	if a.dot(idx - pk) < 0.0:
+		a = -a
+	return {"hi": hi, "inv": inv, "f": f, "n": n, "a": a, "len": m.length(), "idx": idx, "pk": pk, "mid": m}
+
+
+## Ratkaisee otteen: sormien paikalliset kierrot (luu -> Quaternion) ja esineen kehys käden luun avaruudessa.
+## adj (fit): "palm" = kämmenen etäisyyden lisä (m), "fin" = {sormi: säteen lisä (m)}.
+static func solve(ch: Node3D, lr: String, radius: float, opts := {}, adj := {}) -> Dictionary:
+	var sk: Skeleton3D = ch.skeleton
+	var fr := hand_frame(sk, lr)
+	if fr.is_empty():
+		return {}
+	var s: float = (ch.model.transform * sk.transform).basis.get_scale().x
+	var hs: float = fr.len / HAND_REF
+	var r := radius / s
+	var f: Vector3 = fr.f
+	var n: Vector3 = fr.n
+	var a: Vector3 = fr.a
+	var ob := float(opts.get("oblique", 0.2))
+	var up := (a * cos(ob) + f * sin(ob)).normalized()  # esineen akseli: etusormen pää kauempana ranteesta
+	var knuck: Vector3 = (fr.idx + fr.pk) / 2.0
+	# Kämmenen taso kulkee rystysten ja ranteen kautta: nostetaan keskipiste kämmenen pinnasta säteen verran.
+	var c: Vector3 = knuck - n * n.dot(knuck) - f * (GRIP_BACK * fr.len) + n * (PALM_H * hs + r + float(adj.get("palm", 0.0)) / s)
+	var fin: Dictionary = adj.get("fin", {})
+	# 2D-taso akselia vastaan: e1 (sormien suunta akselia vastaan), e2 = n; koukistus = kierto e1 -> e2.
+	var e1 := (f - up * f.dot(up)).normalized()
+	var e2 := (n - up * n.dot(up) - e1 * n.dot(e1)).normalized()
+	var hinge := e1.cross(e2).normalized()
+	var to2 := func(p: Vector3) -> Vector2:
+		var d := p - c
+		return Vector2(d.dot(e1), d.dot(e2))
+	var inv: Transform3D = fr.inv
+	var rots := {}
+	var spread := float(opts.get("spread", 1.0))
+	for fn in FINGERS + ["thumb"]:
+		var chain: Array = []  # luuindeksit tyvestä kärkeen, viimeinen = kärki (leaf tai arvio)
+		for k in ["01", "02", "03"]:
+			var bi := sk.find_bone("%s_%s%s" % [fn, k, lr])
+			if bi >= 0:
+				chain.append(bi)
+		if chain.size() < 2:
+			continue
+		var leaf := sk.find_bone("%s_04_leaf%s" % [fn, lr])
+		# Luiden kehykset käden avaruudessa (lepo).
+		var gs: Array = []
+		for bi in chain:
+			gs.append(inv * sk.get_bone_global_rest(bi))
+		var tip_local: Vector3
+		if leaf >= 0:
+			tip_local = sk.get_bone_rest(leaf).origin
+		else:
+			var last: int = chain[chain.size() - 1]
+			tip_local = sk.get_bone_rest(last).origin.normalized() * sk.get_bone_rest(last).origin.length() * 0.85
+		var thumb: bool = fn == "thumb"
+		var rad: float = r + (THUMB_R if thumb else FINGER_R) * hs + float(fin.get(fn, 0.0)) / s
+		for j in chain.size():
+			var gj: Transform3D = gs[j]
+			var child: Vector3 = (gs[j + 1] as Transform3D).origin if j + 1 < chain.size() else gj * tip_local
+			var jp := gj.origin
+			var q := Basis()
+			if thumb and j == 0:
+				# Peukalon tyvi (tenari): suunnataan sylinterin tangenttipisteeseen, josta peukalo jatkaa myötäpäivään
+				# (sormia vastaan) eteen. Akselin suuntainen osa puolitetaan: peukalo etusormen tasolle.
+				var p2: Vector2 = to2.call(jp)
+				var d2: float = p2.length()
+				var dir2: Vector2
+				var rad0 := rad + float(adj.get("thumb0", 0.0)) / s  # tenarin sovitus (fit)
+				if d2 > rad0 * 1.001:
+					var al := acos(clampf(rad0 / d2, -1.0, 1.0))
+					var tp := Vector2.from_angle(p2.angle() - al) * rad0
+					dir2 = (tp - p2).normalized()
+				else:
+					dir2 = Vector2(sin(p2.angle()), -cos(p2.angle()))
+				# Akselin suuntainen osa pois: peukalon tyvi on etusormen tyven tasolla, joten peukalo kiertää esineen
+				# kylkeä etusormen kohdalla eikä jää sen pään yli (MPFB:n peukalo osoittaa levossa 0,38 etusormen suuntaan).
+				var cur := child - jp
+				var want := (e1 * dir2.x + e2 * dir2.y) * cur.length()
+				q = Basis(_arc(cur, want))
+			else:
+				var sign := -1.0 if thumb else 1.0
+				var th := _wrap_angle(to2.call(jp), to2.call(child), rad, sign)
+				th = clampf(th, -MAX_FLEX[mini(j, 2)], MAX_FLEX[mini(j, 2)])
+				if not thumb and j == 0 and spread < 1.0:
+					# Sormet lähemmäs toisiaan: tyvinivel kääntyy kohti keskisormea kämmenen normaalin ympäri.
+					q = Basis(n, -(1.0 - spread) * 0.15 * signf(jp.dot(a) - fr.mid.dot(a)))
+				q = Basis(hinge, th) * q
+			# Kierretään nivel jp:n ympäri ja kaikki sen jälkeiset kehykset mukana.
+			var rot := Transform3D(q, jp - q * jp)
+			for k in range(j, gs.size()):
+				gs[k] = rot * (gs[k] as Transform3D)
+			# Paikallinen kierto: vanhemman (käsi tai edellinen sormiluu) kehykseen.
+			var par: Transform3D = Transform3D() if j == 0 else gs[j - 1]
+			var loc: Transform3D = par.affine_inverse() * (gs[j] as Transform3D)
+			rots[chain[j]] = loc.basis.orthonormalized().get_rotation_quaternion()
+	var yv := -up if bool(opts.get("flip", false)) else up
+	var zv := (n - yv * n.dot(yv)).normalized()
+	var xv := yv.cross(zv).normalized()
+	var obj := Basis(xv / s, yv / s, zv / s)  # esine maailman mitoissa: luurangon mittakaava pois
+	return {"rots": rots, "center": c, "obj_basis": obj, "up_local": yv, "up_axis": up, "radius_sk": r, "scale": s,
+		"f": f, "n": n, "a": a}
+
+
+## Sovittaa otteen hahmon paistettuun verkkoon: luut eivät kulje sormien ja kämmenen keskellä (MPFB: sormen kämmenpuoli
+## n. 9 mm paksumpi kuin Quaterniuksella, Quaterniuksen peukalo paksumpi), joten kunkin sormen kiertosäde ja kämmenen
+## etäisyys korjataan, kunnes lähin pinnan piste on FIT_GAP päässä esineestä (enintään FIT_ROUNDS kierrosta). Tulos välimuistiin
+## hahmon kontaktiprofiilin (malli, pituus, vartalo) mukaan. Ilman näyttöä (headless) verkkoa ei ole: ei korjausta.
+static func fit(ch: Node3D, lr: String, radius: float, opts := {}) -> Dictionary:
+	if DisplayServer.get_name() == "headless":
+		return {}
+	var pk: String = ch.profile_key if "profile_key" in ch else ""
+	var key := "%s|%s|%d|%.2f" % [pk if pk != "" else str(ch.get_instance_id()), lr, roundi(radius * 1000.0), float(opts.get("oblique", 0.2))]
+	if _fit_cache.has(key):
+		return _fit_cache[key]
+	var adj := {"palm": 0.0, "fin": {}}
+	var had: bool = ch.has_grip(lr)
+	var dbg := OS.get_environment("OTE_DEBUG") != ""
+	for it in FIT_ROUNDS:
+		var g := solve(ch, lr, radius, opts, adj)
+		if g.is_empty():
+			return {}
+		ch.set_grip(lr, g.rots)
+		ch.refresh_pose()
+		var gaps := gaps(ch, lr, g)
+		if dbg:
+			print("OTE fit ", lr, " kierros ", it, " raot ", gaps, " korjaus ", adj)
+		var done := true
+		for part in gaps:
+			if part == "tenari":
+				# Pehmeä: saa painua TENARI_SOFT verran; syvemmällä peukalon tyvi kääntyy loivemmin (tangentti kauempaa).
+				var tc: float = (TENARI_SOFT - float(gaps[part])) * 0.85
+				var t0 := float(adj.get("thumb0", 0.0))
+				if tc > 0.0005 or t0 > 0.0:
+					var t1 := clampf(t0 + tc, 0.0, 0.04)
+					if absf(t1 - t0) > 0.0005:
+						done = false
+					adj["thumb0"] = t1
+				continue
+			var corr: float = (FIT_GAP - float(gaps[part])) * 0.85
+			if absf(corr) > 0.0005:
+				done = false
+			if part == "palm":
+				adj.palm = clampf(float(adj.palm) + corr, FIT_MIN, FIT_MAX)
+			else:
+				adj.fin[part] = clampf(float(adj.fin.get(part, 0.0)) + corr, FIT_MIN, FIT_MAX)
+		if done:
+			break
+	if not had:
+		ch.clear_grip(lr)
+	_fit_cache[key] = adj
+	return adj
+
+
+## Lähimmän pinnan pisteen rako esineen kylkeen (m) osittain ("palm", "index", ..., "thumb"), solve-tuloksen g mukaan
+## (käden nykyinen asento). Vain esineen akselin suunnassa käden kohdalla olevat pisteet (±6 cm).
+static func gaps(ch: Node3D, lr: String, g: Dictionary) -> Dictionary:
+	var bones: Array = ["hand" + lr]
+	for fn in FINGERS + ["thumb"]:
+		for k in ["01", "02", "03"]:
+			bones.append("%s_%s%s" % [fn, k, lr])
+	var w: Array = []
+	var pts := Pose.limb_points(ch, ch, bones, 1, w)
+	var sk: Skeleton3D = ch.skeleton
+	var hand: Transform3D = ch.model.transform * sk.transform * sk.get_bone_global_pose(sk.find_bone("hand" + lr))
+	var inv: Transform3D = hand.affine_inverse()
+	var s: float = g.scale
+	var c: Vector3 = g.center
+	var up: Vector3 = g.up_axis
+	var r: float = g.radius_sk
+	var out := {}
+	for i in pts.size():
+		var d: Vector3 = inv * pts[i] - c
+		var t := d.dot(up)
+		if absf(t) * s > 0.06:
+			continue
+		var gap := ((d - up * t).length() - r) * s
+		var best := ""
+		var bw := -1.0
+		for bn in (w[i] as Dictionary):
+			if float(w[i][bn]) > bw:
+				bw = float(w[i][bn])
+				best = bn
+		# Peukalon tyvi (thumb_01) on tenarin pehmeä lihas, joka painuu esinettä vasten: se ei ohjaa sovitusta.
+		# Peukalon säteeseen se veti peukalon 3 cm irti ja kämmeneen kämmenen 2 cm irti (Quaternius); erillisenä "tenari".
+		if best.begins_with("thumb_01"):
+			out["tenari"] = minf(float(out.get("tenari", INF)), gap)
+			continue
+		var part := "palm" if best.begins_with("hand") else best.get_slice("_", 0)
+		if part != "palm" and not part in FINGERS and part != "thumb":
+			continue
+		out[part] = minf(float(out.get(part, INF)), gap)
+	for k in out.keys():
+		if out[k] == INF:
+			out.erase(k)
+	return out
+
+
+## Nivelen kierto (rad, akselin ympäri), jolla lapsipiste osuu etäisyydelle rad akselista. p = nivel ja q = lapsi
+## 2D-tasossa (akseli origossa). Kahdesta leikkauspisteestä valitaan se, joka on nivelestä eteenpäin kiertosuuntaan
+## sign (sormet vastapäivään, peukalo myötäpäivään): valinta on jatkuva säteen suhteen, joten sovitus ei hypi
+## ratkaisujen välillä. Jos ei ulotu pintaan, osoitetaan kohti akselia (tai poispäin, jos nivel on liian lähellä).
+static func _wrap_angle(p: Vector2, q: Vector2, rad: float, sign: float) -> float:
+	var v := q - p
+	var l := v.length()
+	var d := p.length()
+	if l < 1e-6 or d < 1e-6:
+		return 0.0
+	var psi0 := v.angle()
+	var val := (rad * rad - d * d - l * l) / (2.0 * l * d)
+	var psi: float
+	if val >= 1.0:
+		psi = p.angle()
+	elif val <= -1.0:
+		psi = p.angle() + PI
+	else:
+		var ac := acos(val)
+		psi = p.angle() + ac
+		var x1 := p + Vector2.from_angle(psi) * l
+		if sign * p.cross(x1) < 0.0:
+			psi = p.angle() - ac
+	return wrapf(psi - psi0, -PI, PI)
+
+
+static func _arc(from: Vector3, to: Vector3) -> Quaternion:
+	var f := from.normalized()
+	var t := to.normalized()
+	var d := f.dot(t)
+	if d > 0.99999:
+		return Quaternion.IDENTITY
+	if d < -0.99999:
+		var ax := f.cross(Vector3.RIGHT)
+		if ax.length() < 0.01:
+			ax = f.cross(Vector3.UP)
+		return Quaternion(ax.normalized(), PI)
+	return Quaternion(f.cross(t).normalized(), acos(d))
