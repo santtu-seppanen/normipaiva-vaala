@@ -12559,7 +12559,7 @@ func _laake_label(key: String) -> String:
 
 ## Jatkaminen (klaffipoyta.gd, reseptit.gd): huume ja jatke kuluvat, tilalle tulee reseptin mukainen määrä annoksia, joiden
 ## jatkoaste kasvaa reseptin cuts-arvolla (teho puolittuu per aste). recipe_id "" = huumeen oletusresepti (Burana/Panadol).
-## puhdas: hoitajan lääkelaukulla jatkettu (laakelaukku.gd), syntyneet annokset kirjataan puhtaiksi (hs.lisaa_puhdas).
+## puhdas: ei enää käytössä (hoitajan lääkelaukun puhtaiden erien seuranta poistui Saloisten mukana, a04b905).
 func _jatka_laake(key: String, recipe_id := "", puhdas := false) -> String:
 	var base := _laake_base(key)
 	if recipe_id == "":
@@ -13717,7 +13717,7 @@ func _teini_hinta(key: String) -> float:
 	return APTEEKKI_MENU[_laake_base(key)][1] * APTEEKKI_TAKA_MULT
 
 
-## Paljastumisriski annokselle: TEINI_KIINNI[aste], hoitajan lääkelaukulla jatkettu (puhdas) erä porrasta alempi (hs.porras).
+## Paljastumisriski annokselle: TEINI_KIINNI[aste].
 func _teini_riski(key: String) -> float:
 	return TEINI_KIINNI[mini(_laake_tier(key), TEINI_KIINNI.size() - 1)]
 
