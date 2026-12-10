@@ -115,10 +115,10 @@ func run() -> void:
 	_maksu("kesäduuni (eka rehellinen >= 5 € päivässä)", "rehellinen", func() -> void: main._kesaduuni(), 2.0)
 	_maksu("rehellinen 10 € samana päivänä", "rehellinen", func() -> void: main.ansio(10.0, "rehellinen"))
 	_uusi_paiva()
-	_maksu("Kaisua +20 (oma luottamussyy)", "rehellinen", func() -> void: main._kaisua_paid(20.0, ""))
+	_maksu("Kaisua +20 (oma luottamussyy)", "rehellinen", func() -> void: main._kaisua_paid(20.0, "", "rehellinen"))
 	var m0k: float = main.money
 	var a0k: float = _t().ansaittu()
-	main._kaisua_paid(-5.0, "")
+	main._kaisua_paid(-5.0, "", "rehellinen")
 	_ok(main.money - m0k == -5.0 and _t().ansaittu() == a0k, "K4 Kaisua −5: raha %+.0f, laskurit ennallaan" % (main.money - m0k))
 	_uusi_paiva()
 	_maksu("pontikka", "harmaa", func() -> void: main.ansio(main.PONTIKKA_SELL, "harmaa"))
@@ -135,6 +135,7 @@ func run() -> void:
 	main.ansio(50.0, "harmaa")
 	odotus.harmaa += 50.0
 	_ok(not _t().lippu("tie_kommentti_kertomatta"), "K13 uusi ansio ei nosta lippua uudelleen")
+	_maksu("Kaisuan pimeä keikka +40 (#163)", "harmaa", func() -> void: main._kaisua_paid(40.0, "", "harmaa"))
 	# Huume: teini (arpa 1.0 = ei paljastu) ja valeostaja (aito ostaja).
 	main.laake["opiaatti"] = main.laake.get("opiaatti", 0) + 1
 	_maksu("myynti teinille", "huume", func() -> void: main._teini_myy("opiaatti", 1.0))
@@ -195,7 +196,7 @@ func run() -> void:
 		["_on_tanko_finished", "\"rehellinen\")"], ["_on_jaahalli_finished", "\"rehellinen\")"], ["_on_kajaus_finished", "\"rehellinen\")"],
 		["_on_teatteri_finished", "\"rehellinen\")"], ["_kesaduuni", "\"rehellinen\")"], ["_pullonkeraus", "\"rehellinen\")"],
 		["_hommat_reward", "\"rehellinen\", false)"], ["_tervahauta_done", "\"rehellinen\", false)"],
-		["_kaisua_paid", "ansio(amount, \"rehellinen\", false)"], ["_pontikka_sell_logic", "ansio(PONTIKKA_SELL, \"harmaa\")"],
+		["_kaisua_paid", "ansio(amount, tie, false)"], ["_pontikka_sell_logic", "ansio(PONTIKKA_SELL, \"harmaa\")"],
 		["_take_cache", "ansio(CACHE_MONEY, \"harmaa\")"], ["_teini_myy", "ansio(price, \"huume\")"], ["_kino_liimaus_result", "ei ansio:"]]
 	for k in kohdat:
 		_ok(k[1] in _runko(src, k[0]), "K4/K5 %s: %s" % [k[0], k[1]])
