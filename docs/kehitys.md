@@ -338,8 +338,15 @@ kannon istujien asentotarkistus (`Asento.seat_report`, `solids`; Santtu mitataan
 (`cutscene.sauna_relax(..., juttu)`: repliikit järjestyksessä, molempien päät kuvassa, valot palautuvat) ja kuistin iltaruoka
 (`cutscene.kuisti_ilta`) kalalla ja makkaralla: aloitus, keskikohta, haukku ja loppu, suurennokset, ruoan koko ruudulla, kärjen
 etäisyys suuhun haukatessa, istuma ja läpimenot. Ruoat (`scripts/ruoka_mallit.gd`, umpinaiset palat) kaikkine haukkuineen:
-`tools/testit/aja.sh tscn tools/testit/ruoka_kuvat.tscn`. Testikohtauksen runko
-(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja palauttaa tallennuksen.
+`tools/testit/aja.sh tscn tools/testit/ruoka_kuvat.tscn`. `--scene=laavu_makkara` (`tools/testit/laavu_makkara.gd`, entinen V-204):
+Keskimmäisen laavun makkaranpaisto pelin omaa reittiä (mopolla laavun ovelle, jalan nuotiolle ja E: `_laavu_rest` ->
+`cutscene.makkara`). Välianimaatio pysähtyy testikohtiin (`cutscene.test_pysayta`, `_testikohta`: aloitus, paisto, syönti, haukku2,
+loppu), joten kuvat ja mittaukset osuvat samaan hetkeen hitaallakin koneella: yleiskuva (pää ruudulla), lähikuva paistosta (makkara
+hiilloksen yllä, vähintään 40 px, suurennos), istuma hirsipenkillä ja läpimenot tikku kädessä, asetelma kuudesta suunnasta
+(`makkara_asento_koottu`), syönti (tikku maassa, makkara kädessä), toinen haukku (kärki suussa, suurennos), loppu ja paluu peliin
+(makkara kului, viesti, pelaaja laavulla). Testikohtauksen runko
+(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat", "laavu_makkara"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja
+palauttaa tallennuksen.
 `--scene=luottamus` (`tools/testit/luottamus.gd`, #158): Santun luottamus. Tähtien määrät alusta 50 (rivit `LT tahti n`), rajaus 0–100,
 `_santtu_arvio` (arvostelu ja luottamus yhdestä kohdasta; main.gd:ssä tasan yksi `hommat.add_review(`), kertarajat (sauna kerran pelissä,
 tervahauta ja Korpi-Kalle kerran päivässä, Kaisua kerran per ketju, yliannos ja pidätys), sävyt arvoilla 10/24/25/30/49/50/60 tervehdyksissä
