@@ -5,6 +5,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Ote := preload("res://scripts/ote.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Ruoka := preload("res://scripts/ruoka_mallit.gd")
@@ -2712,8 +2713,8 @@ func _build_garage(party := false) -> void:
 		hero.play("Fixing_Kneeling", 0.0)
 		hero.set_override("spine_01", Vector3.RIGHT, -0.35)
 		var can := Node3D.new()
-		B.mesh(can, B.cyl(0.033, 0.033, 0.12, 12), Vector3(0, -0.02, 0), Color(0.8, 0.75, 0.2))
-		hero.attach("hand_l", can, Vector3(0, -0.02, 0))
+		B.mesh(can, B.cyl(0.033, 0.033, 0.12, 12), Vector3(0, 0.06, 0), Color(0.8, 0.75, 0.2))
+		Ote.hold(hero, "_l", can, 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})  # sylinteriote, tölkki pystyssä
 	# Kuutonen työpöydällä ja lamppu katossa.
 	for i in 5:
 		B.mesh(g, B.cyl(0.033, 0.033, 0.12, 10), Vector3(-2.8 + i * 0.09, 0.96, -3.3), Color(0.8, 0.75, 0.2))
@@ -3128,10 +3129,9 @@ func maatila_talkoot(door: Vector3, yard: Vector3, ground: Callable, cast: Dicti
 	B.tube(ladle, Vector3.ZERO, Vector3(0, -0.3, 0.05), 0.008, Color(0.75, 0.76, 0.78))
 	B.mesh(ladle, B.sphere(0.04, 10), Vector3(0, -0.32, 0.06), Color(0.75, 0.76, 0.78))
 	em.attach("hand_r", ladle, Vector3(0, 0, 0.03))
-	# Maljan pullot käteen (luuhun kiinni: seuraavat kättä).
+	# Maljan pullot käteen sylinteriotteella (scripts/ote.gd: sormet pullon kyljessä, seuraavat kättä). Isännän pullo
+	# otetaan käteen vasta maljalla, jottei käsi puristu tyhjään.
 	var raised := bottle.call(_props, Vector3.ZERO) as Node3D
-	_props.remove_child(raised)
-	isa.attach("hand_r", raised, Vector3(0, -0.09, 0.02))
 	raised.visible = false
 	_cam.current = true
 	_cam.fov = 50.0
@@ -3151,13 +3151,12 @@ func maatila_talkoot(door: Vector3, yard: Vector3, ground: Callable, cast: Dicti
 	em.play("Idle", 0.3)
 	# 3. Malja: isäntä nostaa pullon talkoomiehelle, pelaaja ja apumies nostavat omansa.
 	var hero_bottle := bottle.call(_props, Vector3.ZERO) as Node3D
-	_props.remove_child(hero_bottle)
-	hero.attach("hand_r", hero_bottle, Vector3(0, -0.09, 0.02))
+	Ote.hold(hero, "_r", hero_bottle, 0.03, Vector3(0, 0.075, 0), {"pysty": 1.0})
 	var help_bottle: Node3D = null
 	if helper != null:
 		help_bottle = bottle.call(_props, Vector3.ZERO)
-		_props.remove_child(help_bottle)
-		helper.attach("hand_r", help_bottle, Vector3(0, -0.09, 0.02))
+		Ote.hold(helper, "_r", help_bottle, 0.03, Vector3(0, 0.075, 0), {"pysty": 1.0})
+	Ote.hold(isa, "_r", raised, 0.03, Vector3(0, 0.075, 0), {"pysty": 1.0})
 	raised.visible = true
 	_face(isa, (hero.position + (helper.position if helper != null else hero.position)) * 0.5)
 	isa.play("Idle_Talking", 0.3)
