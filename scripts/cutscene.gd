@@ -314,6 +314,376 @@ func wasted_phone(at: Vector3, reason: String, cause: String, wake: Vector3, fac
 	await _end(done)
 
 
+# --- Makkaranpaisto laavulla --------------------------------------------------------
+
+const MAKKARA_LINES := ["Makkara tirisee ja pullistuu. Ei liian lähelle liekkiä.", "Kuori ruskistuu, rasva sihahtaa hiillokselle.",
+	"Kärsivällisyyttä. Hyvä makkara paistetaan hiilloksella, ei liekissä.", "Savu kääntyy aina sinne missä istut."]
+const MAKKARA_PENKKI := 1.8   # hirsipenkin keskilinja nuotiosta sivuun (mokki.gd _build_keskimmainen)
+const MAKKARA_ISTUIN := 0.38  # penkin (pyöröhirsi, säde 0,18 m, keskiö 0,2 m maasta) yläpinta maasta
+const MAKKARA_TIKKU_TAKA := 0.15  # tikun pää nyrkin takana (pikkusormen puolella)
+var makkara_cast := {}  # testikoukku (laavu_makkara): {"hero", "stick", "food", "st", "front", "seat_y", "floor_y", "mouth", "pit"}
+var test_pysayta := {}  # testikoukku (laavu_makkara): kohdat, joissa välianimaatio odottaa, kunnes testi poistaa nimen
+var test_odottaa := ""  # testikoukku: kohta, jossa välianimaatio nyt odottaa
+
+
+## Testikohta: odottaa niin kauan kuin testi pitää nimen test_pysayta:ssa (kuvat ja mittaukset hitaallakin koneella
+## samasta hetkestä). Pelissä test_pysayta on tyhjä, joten kohta ei viivytä.
+func _testikohta(nimi: String) -> void:
+	while test_pysayta.get(nimi, false):
+		test_odottaa = nimi
+		await get_tree().process_frame
+	test_odottaa = ""
+
+
+## Makkaranpaisto Keskimmäisen laavulla (main.gd _laavu_rest; poistui vahingossa 3d30b56:ssa, palautettu V-204): nuotio
+## rätisee, hahmo istuu nuotion vieressä hirsipenkillä kasvot nuotiolle ja kääntelee tikun nokassa raakaa makkaraa
+## hiilloksen yllä, kunnes kuori ruskistuu, laskee tikun maahan ja syö makkaran sinapin kanssa kolmella haukulla
+## (Ruoka.makkara: umpinaiset palat, haukku = pala piiloon). pit = nuotion paikka maailmassa (maan tasolla), lake = suunta
+## järvelle. Hirsipenkit ovat nuotion molemmin puolin (mokki.gd _build_keskimmainen: sivusuunta = järven suunta x ylös),
+## pitkä akseli järvelle. Ei kirjoita pelin tilaa (done tekee sen).
+func makkara(pit: Vector3, lake: Vector3, done: Callable) -> void:
+	_begin()
+	await _fade_to(1.0, 0.4)
+	_cam.current = true
+	_cam.fov = 52.0
+	for n in hide_nodes:
+		if is_instance_valid(n):
+			n.visible = false
+	var d := Vector3(lake.x, 0, lake.z).normalized()
+	var side := d.cross(Vector3.UP)
+	# Penkki nuotion side-puolella; hahmo istuu sen keskellä kasvot nuotiolle (front = -side).
+	var front := -side
+	var bench := pit + side * MAKKARA_PENKKI
+	var ground := _maa(bench, pit.y)
+	# Nuotio: halot, hiillos, liekit ja lepattava valo.
+	var fire := Node3D.new()
+	_props.add_child(fire)
+	fire.global_position = pit
+	for k in 5:
+		var a := k * TAU / 5.0
+		var lg := B.mesh(fire, B.cyl(0.05, 0.06, 0.6, 8), Vector3(cos(a) * 0.12, 0.12, sin(a) * 0.12), Color(0.3, 0.2, 0.12))
+		lg.rotation = Vector3(0.0, -a, deg_to_rad(65.0))
+	for k in 6:
+		B.mesh(fire, B.sphere(0.05, 6), Vector3((k % 3) * 0.08 - 0.08, 0.03, (k / 3) * 0.08 - 0.04), Color.WHITE) \
+			.material_override = B.unshaded(Color(1.6, 0.5 + (k % 2) * 0.2, 0.1))
+	# Liekit ja savu pehmeäreunaisina kuvina (säteittäinen liukuväri): liekit lisäävällä sekoituksella (ydin hehkuu
+	# keltaisena, reunat oranssina), savu tavallisella. Kovareunaiset laatat ja pallot näyttivät palikoilta.
+	var soft := GradientTexture2D.new()
+	soft.width = 64
+	soft.height = 64
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(0.5, 0.0)
+	var sgr := Gradient.new()
+	sgr.set_color(0, Color(1, 1, 1, 1))
+	sgr.set_color(1, Color(1, 1, 1, 0))
+	sgr.add_point(0.5, Color(1, 1, 1, 0.55))
+	soft.gradient = sgr
+	var sprite_mat := func(add: bool) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		if add:
+			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.vertex_color_use_as_albedo = true
+		m.albedo_texture = soft
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		return m
+	var flames := CPUParticles3D.new()
+	flames.amount = 40
+	flames.lifetime = 0.6
+	flames.randomness = 0.5
+	flames.direction = Vector3.UP
+	flames.spread = 12.0
+	flames.initial_velocity_min = 0.3
+	flames.initial_velocity_max = 0.7
+	flames.gravity = Vector3(0, 0.6, 0)
+	flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	flames.emission_sphere_radius = 0.12
+	flames.scale_amount_min = 0.7
+	flames.scale_amount_max = 1.2
+	var fc := Curve.new()
+	fc.add_point(Vector2(0.0, 0.7))
+	fc.add_point(Vector2(0.3, 1.0))
+	fc.add_point(Vector2(1.0, 0.15))
+	flames.scale_amount_curve = fc
+	var fr := Gradient.new()
+	fr.set_color(0, Color(1.0, 0.85, 0.4, 0.5))
+	fr.set_color(1, Color(0.8, 0.12, 0.02, 0.0))
+	fr.add_point(0.45, Color(1.0, 0.45, 0.08, 0.42))
+	flames.color_ramp = fr
+	var fq := QuadMesh.new()
+	fq.size = Vector2(0.18, 0.32)
+	fq.material = sprite_mat.call(true)
+	flames.mesh = fq
+	# Esilaskenta: vielä lähettämättömät hiukkaset piirtyvät BILLBOARD_PARTICLES-tilassa mustina kiekkoina lähteen
+	# kohdalle (näkyi savussa, liekeissä lisäävä sekoitus peittää), ja nuotio on palanut jo hetken.
+	flames.preprocess = flames.lifetime
+	flames.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fire.add_child(flames)
+	flames.position = Vector3(0, 0.1, 0)
+	var smoke := CPUParticles3D.new()
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.amount = 16
+	smoke.lifetime = 3.4
+	smoke.direction = Vector3.UP
+	smoke.spread = 10.0
+	smoke.initial_velocity_min = 0.35
+	smoke.initial_velocity_max = 0.55
+	smoke.gravity = Vector3(0.12, 0.05, 0.05)
+	smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	smoke.emission_sphere_radius = 0.1
+	var sc := Curve.new()
+	sc.add_point(Vector2(0.0, 0.3))
+	sc.add_point(Vector2(1.0, 1.0))
+	smoke.scale_amount_curve = sc
+	var sg := Gradient.new()
+	sg.set_color(0, Color(0.55, 0.53, 0.5, 0.0))
+	sg.set_color(1, Color(0.72, 0.72, 0.72, 0.0))
+	sg.add_point(0.15, Color(0.55, 0.53, 0.5, 0.2))
+	smoke.color_ramp = sg
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.9, 0.9)
+	sq.material = sprite_mat.call(false)
+	smoke.mesh = sq
+	smoke.preprocess = smoke.lifetime
+	fire.add_child(smoke)
+	smoke.position = Vector3(0, 0.6, 0)
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(1.0, 0.55, 0.2)
+	glow.light_energy = 2.0
+	glow.omni_range = 6.0
+	fire.add_child(glow)
+	glow.position = Vector3(0, 0.6, 0)
+	var crackle := Sfx.loop_on(fire, "fire", -6.0)
+	# Hahmo penkille: lantio hirren päälle, jalat maahan (maa mitataan jalkojen kohdalta).
+	var hero: Node3D = Looks.make(_props, Looks.player())
+	Looks.add_cap(hero)
+	hero.play("Sitting_Idle", 0.0)
+	var seat_y := ground + MAKKARA_ISTUIN
+	Pose.seat(hero, front, Vector3(bench.x, seat_y, bench.z))
+	var floor_y := _maa(bench + front * 0.5, ground)
+	Pose.feet_to_floor(hero, floor_y, front)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_nyrkki(hero, "_r")
+	hero.set_open_hand("_l", 1.0)
+	Pose.hands_on_thighs(hero, _props)
+	var right := hero.global_basis.x  # kasvot -Z:aan: oikea = +X
+	var up := Vector3.UP
+	var pel: Vector3 = hero.to_global(hero.bone_position("pelvis"))
+	var sh_r: Vector3 = hero.to_global(hero.bone_position("upperarm_r"))
+	# Tikku: ote polvien takana reisien yllä, kärki hiilloksen yllä. Tikun pituus otteesta kärkeen
+	# mitataan levossa; kärki on makkaran sisällä 2 cm ennen sen päätä.
+	var grip_rest: Vector3 = pel + front * 0.4 + up * 0.22 + right * 0.03
+	var tip_cook: Vector3 = pit - front * 0.08 + up * 0.32  # makkara liekkien reunalla istujan puolella, hiilloksen yllä
+	var stick_len := grip_rest.distance_to(tip_cook)
+	var stick := Node3D.new()
+	_props.add_child(stick)
+	var wood := Color(0.52, 0.38, 0.24)
+	B.tube(stick, Vector3(0, 0, MAKKARA_TIKKU_TAKA), Vector3(0, 0, -stick_len), 0.009, wood)
+	B.mesh(stick, B.sphere(0.009, 8), Vector3(0, 0, MAKKARA_TIKKU_TAKA), wood.darkened(0.2))  # katkaistu pää
+	B.tube(stick, Vector3(0, 0, -0.45), Vector3(0.028, 0.018, -0.52), 0.004, wood.darkened(0.1))  # oksantynkä
+	B.tube(stick, Vector3(0, 0, -0.8), Vector3(-0.022, -0.012, -0.85), 0.0035, wood.darkened(0.1))
+	var food: Node3D = Ruoka.makkara("raaka")
+	stick.add_child(food)
+	food.position = Vector3(0, 0, -stick_len + 0.13)
+	# Kypsyminen: raa'an makkaran materiaalin sävy kohti Ruoka.NUOTIO_SAVY:ä (sävy kertoo vertex-värin).
+	var tint: Array = []
+	for mi: MeshInstance3D in food.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+		mi.material_override = m
+		tint.append(m)
+	# Kädessä pidettävä ruoka ja tikku: sormet niiden ympärillä, joten sisäkkäisyys on tarkoituksellinen (Asento.solids
+	# ohittaa "pehmea"-osat).
+	for mi in stick.find_children("*", "MeshInstance3D", true, false):
+		mi.set_meta("pehmea", true)
+	var st := {"cook": 0.0, "turn": 0.0, "eat": 0.0, "bite": 0, "suulla": 0, "t": 0.0, "kasi": false, "look": 1.0, "food": food,
+		"shot": 0}
+	# Ruoka st.food:ssa: lambdat kaappaavat paikalliset muuttujat arvona, ja ruoka vaihtuu kesken (raaka -> paistettu).
+	# Ote kuten kuisti_ilta: ruoka (tai tikku) kulkee nyrkin läpi kämmenen poikki ja jatkuu peukalon puolelta (D). Sormet F
+	# ovat kohtisuoraan siihen, kämmen osoittaa siihen (N = D x F) ja kyynärpää (pole) on F:n takana, jotta ranne pysyy
+	# suorana. Tikku osoittaa nuotiolle, sormet vasemmalle alas (kyynärvarsi reiden yllä); syödessä kuisti_ilta:n
+	# makkaran asento (pystyssä nyrkistä ylös, haukatessa suuhun).
+	const PALM := 0.07
+	const GRIP := 0.03
+	const GRIP_Z := 0.03
+	var reach := [0.15, 0.1, 0.05]
+	var rest_eat: Vector3 = sh_r + front * 0.3 + Vector3(0, -0.16, 0) - right * 0.04
+	var upd := func() -> void:
+		if not is_instance_valid(hero):
+			return
+		st.t += get_process_delta_time()
+		glow.light_energy = 1.8 + 0.35 * sin(st.t * 9.0) + 0.2 * sin(st.t * 23.0)
+		var head: Vector3 = hero.to_global(hero.bone_position("Head"))
+		var mouth: Vector3 = head + front * 0.12 + Vector3(0, -0.06, 0)
+		var shr: Vector3 = hero.to_global(hero.bone_position("upperarm_r"))
+		var e: float = st.eat
+		var dd: Vector3
+		var f_ref: Vector3
+		var goal: Vector3
+		var palm_off: Vector3
+		var f: Vector3
+		var n: Vector3
+		if not st.kasi:
+			var tip: Vector3 = tip_cook + Vector3(0, 0.015 * sin(st.t * 1.3), 0)
+			dd = (tip - grip_rest).normalized()
+			f_ref = -right + front * 0.3 - up * 0.35
+			f = (f_ref - dd * f_ref.dot(dd)).normalized()
+			n = dd.cross(f).normalized()
+			palm_off = f * PALM + n * GRIP - dd * GRIP_Z
+			goal = grip_rest - palm_off
+		else:
+			var dir_rest := (front * 0.25 + Vector3(0, 0.8, 0) - right * 0.45).normalized()
+			var bite_from: Vector3 = shr + front * 0.22 + Vector3(0, -0.12, 0)
+			dd = dir_rest.slerp((mouth - bite_from).normalized(), e)
+			f_ref = (front - Vector3(0, 0.25, 0)).lerp(-right + Vector3(0, -0.15, 0), e)
+			f = (f_ref - dd * f_ref.dot(dd)).normalized()
+			n = dd.cross(f).normalized()
+			palm_off = f * PALM + n * GRIP - dd * GRIP_Z
+			var r: float = reach[mini(st.bite, 2)]
+			goal = rest_eat.lerp(mouth - dd * r - palm_off, e)
+		var pole: Vector3 = goal - f * 0.3 + right * 0.12 + Vector3(0, -0.12, 0)
+		hero.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", hero.to_local(goal), hero.to_local(pole))
+		var gi := hero.global_basis.orthonormalized().inverse()
+		hero.set_ik_orient("arm_r", Pose.palm_on(gi * f, gi * n, false), 1.0)
+		var hand: Vector3 = hero.to_global(hero.bone_position("hand_r"))
+		var bas := Basis(n, (-dd).cross(n), -dd)  # -Z ruoan tai tikun suuntaan, kylki (X) kämmentä vasten
+		if not st.kasi:
+			stick.global_transform = Transform3D(bas * Basis(Vector3(0, 0, 1), st.turn), hand + palm_off)
+			for m: StandardMaterial3D in tint:
+				m.albedo_color = Color.WHITE.lerp(Ruoka.NUOTIO_SAVY, st.cook)
+		else:
+			(st.food as Node3D).global_transform = Transform3D(bas, hand + palm_off)
+		# Katse: levossa alas tikkuun tai ruokaan (negatiivinen = eteen-alas), haukatessa suoraan.
+		hero.set_override("neck_01", Vector3.RIGHT, -st.look * (1.0 - e) * 0.3)
+		makkara_cast.mouth = mouth
+	get_tree().process_frame.connect(upd)
+	makkara_cast = {"hero": hero, "stick": stick, "food": food, "st": st, "front": front, "seat_y": seat_y,
+		"floor_y": floor_y, "mouth": Vector3.ZERO, "pit": pit}
+	var glide := func(key: String, to: float, sec: float) -> Tween:
+		var t := _tween()
+		t.tween_method(func(v: float) -> void: st[key] = v, float(st[key]), to, sec).set_trans(Tween.TRANS_SINE)
+		return t
+	var bite := func() -> void:
+		await (glide.call("eat", 1.0, 0.8) as Tween).finished
+		var i: int = st.bite
+		st.suulla = i + 1  # testikoukku: pala suulla, vielä näkyvissä
+		await _testikohta("haukku%d" % (i + 1))
+		await _wait(0.15)
+		var palat: Array = (st.food as Node3D).get_meta("palat")
+		if i < palat.size():
+			(palat[i] as Node3D).visible = false
+		Sfx.play("pickup", -6.0, 0.6)
+		st.bite = i + 1
+		await _wait(0.25)
+		await (glide.call("eat", 0.0, 0.7) as Tween).finished
+	# Kamera: jokainen kuva kasvattaa st.shot:ia, jolloin edellisen kuvan liike (kierto) lopettaa (hitaalla koneella
+	# kierron viimeinen ruutu tuli muuten lähikuvan päälle).
+	var orbit := func(center: Vector3, radius: float, height: float, from_a: float, to_a: float, sec: float) -> void:
+		st.shot += 1
+		var my: int = st.shot
+		var t0 := _now_ms()
+		while my == st.shot and busy:
+			var u := clampf((_now_ms() - t0) / (sec * 1000.0), 0.0, 1.0)
+			var a := lerpf(from_a, to_a, u)
+			_cam.global_position = center + Vector3(cos(a) * radius, height, sin(a) * radius)
+			_cam.look_at(center + Vector3.UP * 1.0, Vector3.UP)
+			if u >= 1.0:
+				break
+			await get_tree().process_frame
+	var shot := func(at: Vector3, look: Vector3) -> void:
+		st.shot += 1
+		_cam.global_position = at
+		_cam.look_at(look, Vector3.UP)
+	_title.add_theme_color_override("font_color", Color(1.0, 0.7, 0.3))
+	_title.add_theme_font_size_override("font_size", 80)
+	# 1. Kiertävä yleiskuva toisen penkin puolelta: laavu, nuotio ja penkillä istuja kasvot kameraan päin.
+	_fade_to(0.0, 0.8)
+	_title.text = "MAKKARANPAISTO"
+	_sub.text = "Keskimmäisen laavu. Nuotio rätisee, järvi kimaltaa."
+	glide.call("cook", 0.45, 10.0)
+	var yaw0 := atan2(d.z, d.x)
+	orbit.call(pit, 4.2, 1.6, yaw0 - 0.5, yaw0 - 1.3, 5.0)
+	await _testikohta("aloitus")
+	await _wait(2.6)
+	_title.text = ""
+	_sub.text = MAKKARA_LINES[0]
+	await _wait(2.6)
+	# 2. Lähikuva makkarasta järven puolelta: kääntö ja ruskistuminen, hiillos alla.
+	var sausage_mid: Vector3 = food.global_transform * Vector3(0, 0, -0.075)
+	shot.call(sausage_mid + d * 0.55 + up * 0.16 - side * 0.12, sausage_mid)
+	Sfx.play("whoosh", -14.0, 0.5)
+	_sub.text = MAKKARA_LINES[1]
+	await _testikohta("paisto")
+	await (glide.call("turn", PI, 1.2) as Tween).finished
+	glide.call("cook", 1.0, 3.5)
+	await _wait(1.6)
+	_sub.text = MAKKARA_LINES.slice(2).pick_random()
+	await (glide.call("turn", TAU, 1.4) as Tween).finished
+	await _wait(1.4)
+	# 3. Kuvanvaihto: tikku maahan nuotiota kohti, paistettu makkara (sinappi päällä) käteen, syöjän edestä.
+	food.queue_free()
+	tint.clear()
+	food = Ruoka.makkara("nuotio")
+	_props.add_child(food)
+	for mi in food.find_children("*", "MeshInstance3D", true, false):
+		mi.set_meta("pehmea", true)
+	st.food = food
+	makkara_cast.food = food
+	st.kasi = true
+	st.turn = 0.0
+	var butt: Vector3 = hero.global_position + right * 0.32 + front * 0.1
+	var lie_dir := (Vector3(pit.x, 0, pit.z) - Vector3(butt.x, 0, butt.z)).normalized()
+	var b0 := Vector3(butt.x, _maa(butt, floor_y) + 0.01, butt.z)
+	var b1p := butt + lie_dir * (stick_len + MAKKARA_TIKKU_TAKA)
+	var b1 := Vector3(b1p.x, _maa(b1p, floor_y) + 0.01, b1p.z)
+	stick.global_transform = Transform3D(Basis.looking_at((b1 - b0).normalized(), Vector3.UP), b0 + (b1 - b0).normalized() * MAKKARA_TIKKU_TAKA)
+	# Syöjän edestä vasemmalta viistosti: suoraan edestä nyrkki peittää haukun (ruoka nousee nyrkistä suuhun).
+	var head0: Vector3 = hero.to_global(hero.bone_position("Head"))
+	shot.call(head0 + front * 0.8 - right * 0.45 + Vector3(0, -0.05, 0), head0 + front * 0.08 + Vector3(0, -0.15, 0))
+	_sub.text = "Valmis! Makkara tikusta käteen ja sinappia päälle."
+	await _wait(1.6)
+	await _testikohta("syonti")
+	await bite.call()
+	_sub.text = "Kuuma, mutta pakko maistaa."
+	await bite.call()
+	_sub.text = "Nam. Paras makkara ikinä, joka kerta."
+	await bite.call()
+	await _wait(1.2)
+	# 4. Loppu: kamera vetäytyy järven puolelle, nuotio jää palamaan.
+	shot.call(pit + d * 5.0 - side * 1.5 + Vector3(0, 2.0, 0), pit + side * 0.6 + Vector3(0, 0.7, 0))
+	_sub.text = "Nuotio hiipuu hiillokseksi. Keskimmäisen pinta kimaltaa."
+	await _testikohta("loppu")
+	await _wait(2.4)
+	_sub.text = ""
+	await _end(func() -> void:
+		get_tree().process_frame.disconnect(upd)
+		if is_instance_valid(crackle):
+			crackle.stop()
+		_cam.fov = 50.0
+		makkara_cast = {}
+		done.call())
+	_title.add_theme_font_size_override("font_size", 150)
+
+
+## Maan korkeus pisteen kohdalla säteellä ylhäältä (ohittaa hahmot ja muut liikkuvat kappaleet); varalla fallback.
+func _maa(p: Vector3, fallback: float) -> float:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, fallback + 3.0, p.z), Vector3(p.x, fallback - 3.0, p.z))
+	var ex: Array[RID] = []
+	for i in 4:
+		q.exclude = ex
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return fallback
+		if hit.collider is CharacterBody3D or hit.collider is RigidBody3D:
+			ex.append(hit.rid)
+			continue
+		return (hit.position as Vector3).y
+	return fallback
+
+
 # --- Savusaunan löyly ---------------------------------------------------------------
 
 const SAUNA_LINES := ["Löyly puree korvia. Ei kiirettä mihinkään.", "Savun ja tervan tuoksu. Ihan puhdas olo.",
