@@ -108,16 +108,17 @@ func set_carrying(carrying: bool) -> void:
 	_bag.visible = carrying
 
 
-## Kädessä kannettava esine (huussin sanko, halkosyli, kahvikuppi); null = tyhjät kädet.
+## Kädessä kannettava esine (huussin sanko, halkosyli, kahvikuppi); null = tyhjät kädet. Olalla kannettava kuorma
+## (Kallen säkki, #162) toiseen luuhun: bone ja offset (Character.attach).
 var _held: Node3D
 
 
-func set_held(node: Node3D) -> void:
+func set_held(node: Node3D, bone := "hand_r", offset := Vector3(0, -0.05, 0)) -> void:
 	if _held != null:
 		_held.queue_free()
 		_held = null
 	if node != null:
-		_held = _body.attach("hand_r", node, Vector3(0, -0.05, 0))
+		_held = _body.attach(bone, node, offset)
 
 
 ## Istu (on) niin, että hahmon juuri on root (maailmassa) ja kasvot yaw-kulmaan (B.yaw_to); on = false nousee

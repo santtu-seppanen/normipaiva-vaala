@@ -95,6 +95,11 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   nähty ottelu. Kainuun rönttösten leivonta tehdään mökin keittiössä (kolme vaihetta).
 - **Santtu puuhastelee:** kannolla kahvikupin kanssa istumisen välillä Santtu kävelee pihan puuhapaikoille ja palaa
   kannolle. Hänen PA-laitteensa tuvassa soittavat musiikkia, ja Korpi-Kalle keittää pontikkaa: hän myy sitä päivän aikana.
+- **Korpi-Kallen kantokeikka (#162):** kerran päivässä Kalle maksaa käteen (harmaa raha, 5 € ja +2 € joka keikalta, enintään
+  15 €), kun kannat serkun tienvarteen jättämät kaksi sokerisäkkiä ja tynnyrin Uutelanperäntien varresta pannulle olalla yksi
+  kerrallaan (tutkassa Ta ja Pa). Pysy Santun näkyvistä ja pese pannun savu järvessä tai löylyissä: jos Santtu näkee kuorman
+  tai haistaa savun, hän sanoo "Kallen hommiin ei kannata sotkeutua." ja luottamus laskee. Joka keikka houkuttaa enemmän ja
+  tekee Santusta tarkkaavaisemman. Tarkemmin: [tarinarunko.md](tarinarunko.md).
 - **MM-kulta radiosta (#111):** tuvan lipastolla takan vieressä on Santun transistoriradio teleskooppiantenneineen. Illalla
   (18.30–23.30) E aloittaa Suomi–Ruotsi-MM-finaalin (Globen 7.5.1995, 4–1) radiolähetyksenä: Santtu istuu sohvalla ja
   pelaaja pitää A/D:llä antennin suunnassa, jossa kuuluvuus on paras (suunta vaeltaa ja hyppää välillä; ei kuitenkaan juuri
@@ -1433,10 +1438,11 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
   näkyvät "(ohitettu)". Tila ja näytökset: [tarinarunko.md](tarinarunko.md). Seuraavaan vaiheeseen vihjataan puheissa (Santtu, Siitarin baarimikko, aidan takana porukka).
 - **Santun luottamus** (0–100, alkaa 0:sta, `scripts/luottamus.gd`): Santun päiväarvostelu 1★ −4, 2★ −2, 3★ +3, 4★ +5, 5★ +8;
   häätö lisäksi −4; savusaunan korjaus +5 kerran pelissä; Kaisuan ketjun valmistuminen +3 kerran per ketju; onnistunut tervahauta
-  +2 ja mestarilitrat (34 l+) +1 kerran päivässä; pontikan osto Korpi-Kallelta −2 kerran päivässä; huumekaupan yliannos −8 ja
+  +2 ja mestarilitrat (34 l+) +1 kerran päivässä; pontikan osto Korpi-Kallelta −2 kerran päivässä; Santtu huomaa Kallen
+  kantokeikan (näkee kuorman tai haistaa savun) −2 kerran päivässä; huumekaupan yliannos −8 ja
   pidätys −10. Lukua ei näytetä: Santun tervehdys ja tarinarivi kertovat sävyn (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa
   sinuun), ja kun luottamus ensimmäisen kerran nousee 50:een, Santtu sanoo kerran "Mopo on lähempänä ku luulet." Ei vielä:
-  rehellinen raha (+2) ja juoru (−5) ovat taulussa ilman kutsujaa, eikä Kallen kantohommaa ole; mopon ehto (≥ 50) tulee #160:ssa.
+  rehellinen raha (+2) ja juoru (−5) ovat taulussa ilman kutsujaa; mopon ehto (≥ 50) tulee #160:ssa.
 - **Sivutehtävät:** pontikka, ilmakuvat, Teron kädenveto Pitkässä Tanelissa, Santun viisi tähteä, viina- ja rahakätköt,
   eräjorma (kalaa ja riistaa savustimeen), tikkamestari, pihapingismestari, pummilla lavalle, rasvanappi, rakaleiman kopio,
   nyrkit puhuu (tappelut), kolmiomittaus Vaalassa, korkit ja kultainen MM-korkki. Retkien legendat (Hanhikivi,
