@@ -1132,22 +1132,33 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   autohallit ja katokset, Lippukenttä kolmella lipputangolla, Prikaatinkenttä juoksuratoineen, Prikaatintie ja
   sisätiet. Maasto MML:n korkeusmallista (harju, 35 m korkeuseroa). Talojen räystäs- ja harjakorkeudet ja kattomuodot (tasa-, harja- ja aumakatto suorakulmaisille pohjille) sekä puiden paikat, pituudet ja lajit (mänty, kuusi, koivu) MML:n laserkeilauksesta 2020. Portilla kyltti KAINUUN PRIKAATI
   tiilimuurissa, puna-valkoinen vartiopuomi, PÄÄPORTTI-kyltti, vartiosto ja vartiomies M62-asussa baretti päässä ja
-  kivääri olalla (E: neuvoo heitinpaikalle). Sotilaskodissa munkkikahvit (2 €), Hoikanhovi vain varusmiehille.
-  Prikaatinkentän laidalla heitinpaikka (kuoppa hiekkasäkkivallein, kevyt heitin, ammuslaatikot, kyltti HEITINHARJOITUS):
-  E käynnistää kertausharjoituksen (alla). Nimet ovat 90-luvun mukaan arvioituja (Pioneeri- ja viestipataljoona tuli 1998,
+  kivääri olalla. **Aita:** varuskunta-alue on aidattu OSM:n aitalinjojen mukaan (2,1 m verkkoaita, piikkilangat,
+  tolpat 3 m välein; kulkee vartioston kautta portin poikki ja Prikaatinkentän itälaitaa). Portin aukko on suljettu
+  (puomi, pyörätien verkkoportti): sisään ja ulos pääsee vain vartiomiehen kautta (E aukon ulko- tai sisäpuolella).
+  Sotilaskodissa munkkikahvit (2 €), Hoikanhovi vain varusmiehille.
+  Heitinpaikka (kuoppa hiekkasäkkivallein, kevyt heitin, ammuslaatikot, kyltti HEITINHARJOITUS) on aidan sisällä heti
+  portin takana Prikaatinkentän pohjoispäässä: E käynnistää kertausharjoituksen (alla). Nimet ovat 90-luvun mukaan arvioituja (Pioneeri- ja viestipataljoona tuli 1998,
   joten sen kasarmi on "Kasarmi 1"); rakennusten korkeudet ovat arvioita (OSM: kasarmeilla 3 kerrosta). Testi
-  `--scene=varuskunta`. Minipelistä poistuttaessa hahmo jää heitinpaikalle. **Yöpymisteltta** (olivinvihreä harjateltta,
-  makuupussi) on heitinpaikan vieressä (n. 12 m): E klo 21 jälkeen nukkuu yön, ja varuskunnassa sammuessa herätään teltan
-  edestä (ei mökiltä); bussipysäkiltä paluu lähtöpaikkaan. `sota`-huijauskoodi ja `?koodi=sota` -osoite vievät suoraan
-  heitinpaikalle (paluu bussilla samaan paikkaan, josta lähdettiin). Testi `aja.sh --headless scene heitinyo`.
+  `--scene=varuskunta`. Minipelistä poistuttaessa hahmo jää heitinpaikalle. **Majoitus: puolijoukkueteltta**
+  (kuusikulmainen oliivinvihreä kartioteltta: matalat pystyseinät, katto keskitolpan huippuun, kaminan hormi huipussa,
+  ovikaistale, harusnarut) on aidan sisällä metsän laidassa n. 110 m heitinpaikasta: E klo 21 jälkeen nukkuu yön, ja
+  varuskunnassa sammuessa herätään teltan edestä (ei mökiltä). Pysäkin taksi vie aina Kajaanin asemalle.
+  `sota`-huijauskoodi ja `?koodi=sota` -osoite vievät suoraan heitinpaikalle; silloinkin pysäkin taksi vie Kajaanin
+  asemalle, ja jos koodi annettiin mökillä, mopo odottaa Vaalan aseman edessä (paluu junalla kuten Kajaanin
+  matkalla). Testi `aja.sh --headless scene heitinyo`.
 - **Kipinävuoro (`kipina_game.gd`, teltan E klo 21 jälkeen):** puolijoukkueteltan kaminaa hoidetaan klo 2–4 (170 s). "Joku pitää
   aina kipinää": kaminaa ei saa päästää sammumaan eikä kuumenemaan liikaa (lämpömittari: hyvä 35–75°, yli 85° nukkujat valittavat,
   yli 100° pitkään = teltta palaa). Alussa kamina on kylmä ja sytytys on pulma: valitse sytyke (max 2; näkkileipä + kenkälankki on
   armeijan tornihuhujen varma yhdistelmä), raaputa tulitikku ja lisää kolme pilkettä, kun sytyke palaa. Sitten halko (E, hidas,
-  isompi) tai pilke (Välilyönti), pelti (W/S) säätää vetoa, Q vaihtaa halon. Koivu on hyvä, mänty sylkee kipinöitä kankaaseen.
+  isompi) tai pilke (Välilyönti), alaosan vetoventtiili (W/S) säätää vetoa, Q vaihtaa halon. Puut pudotetaan kannen
+  syöttöluukusta, joka aukeaa hetkeksi (liekit ja kipinät näkyvät luukusta); suljetusta kamiinasta tulen kertovat venttiilin
+  hehkuvat raot ja valo, ja yli 72 asteessa kylki ja hormi alkavat hehkua punaisina. Koivu on hyvä, mänty sylkee kipinöitä kankaaseen.
   Kuuma hiillos (yli 30°) ottaa puun itse, kylmä vaatii uuden sytytyksen. Nukkujat mutisevat unissaan tornihuhuja (osa tosia, osa
-  huonoja: märät havut ja pelti kokonaan auki). Tulos Kiitettävä / Hyvä / Tyydyttävä / Välttävä (maine ja mieliala), Esc = vuoro
-  jää väliin (maine −2). Oma 3D-lavastus teltan sisältä (6 nukkujaa makuupusseissa, kamina, halkopino, sytytyslaatikko). Testi
+  huonoja: märät havut ja venttiili kokonaan auki). Tulos Kiitettävä / Hyvä / Tyydyttävä / Välttävä (maine ja mieliala), Esc = vuoro
+  jää väliin (maine −2). Oma 3D-lavastus puolijoukkueteltan sisältä lähteiden mukaan (Takala 2014, Theseus; fi.wikipedia):
+  kahdeksankulmainen teltta (Ø 5 m, 2,85 m, keskitolppa, seinätolpat, kankaan saumat, havut ja kynttilälyhty), Puolustusvoimien
+  sylinterikamiina (lankarengasjalusta, kannessa saranoitu syöttöluukku ja hormin kaulus, kantokahvat, vetoventtiili, hormi katon
+  läpi teräsrenkaasta), viisi nukkujaa makuupusseissa puoliympyrässä jalat kamiinaan päin, halkopino ja sytytyslaatikko. Testi
   `aja.sh scene kipina` (kuvat + simulaatio), `scene heitinyo` (teltan E).
 - **Cooperin testi (Hoikankankaan Prikaatinkenttä, `cooper_game.gd`, #111 idea 18):** kentän 400 m:n juoksuradan
   kotisuoran alussa on E-paikka (arkisin klo 8–16, kerran päivässä). Pelaaja juoksee 12 minuuttia (tiivistettynä 2 minuuttiin)
@@ -1170,8 +1181,11 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **Heittimenjohtaja** antaa tulikomennon osat järjestyksessä: **TULIKOMENTOJA** (aina ensin) – panos (**nollas panos** tai
     **ensimmäinen panos**; suurempi panos = pidempi kantama; toinen tai kolmas panos menee varoalueen yli ja ammunta
     keskeytetään) – sivu lukuna (esim. **23-25**, sanotaan "kaksikymmentäkolme-kaksi-viisi") – koro lukuna ja sanoina –
-    **KERTA LATAA / KAKSI KERTAA LATAA / KOLME KERTAA LATAA** – **HUOMIO, TULTA!**. Jatkokomennossa (panos on jo ammuttu)
-    riittää TULIKOMENTOJA ja uusi sivu ja/tai uusi koro, lataus ja tulta. Suuntaajalle johtaja sanoo ensin vain sivun ja
+    **KERTA LATAA / KAKSI KERTAA LATAA / KOLME KERTAA LATAA** – **HUOMIO, TULTA!**. Kun on jo ammuttu, panos, sivu ja
+    koro ovat voimassa ja kukin on valinnainen (järjestys sama; saa sanoa, vaikka arvo ei muutu): pelkkä
+    TULIKOMENTOJA – N KERTAA LATAA – HUOMIO, TULTA ampuu vanhoilla arvoilla, ja uusi sivu tai uusi koro käy ilman
+    panosta. Tämä pätee myös seuraavan maalin ensimmäiseen komentoon (vanhat arvot ovat edellisen maalin). NPC-johtaja
+    antaa tehoammunnan vanhoilla arvoilla. Suuntaajalle johtaja sanoo ensin vain sivun ja
     koron, odottaa suuntauksen ja tasauksen ja sanoo lataa ja tulta vasta sen jälkeen. Johtaja tarkistaa arvot: jos rummut,
     kollimaattori (tarkkuus yli 95 %), koro tai kupla ei täsmää, suunnataan kokonaan uudestaan eikä ammuta. Suuntaaja
     toistaa komennot itse, ammusmies panoksen ja **polvillaan oleva lataaja** latauksen ("Lataan kaksi kertaa nollannella").
@@ -1190,7 +1204,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     vasta kun uusi sarja lähtee tai maali vaihtuu. Alle 10 m:n poikkeama on "suunnassa" / "etäisyys oikein" eikä alle
     15 m:stä korjata.
   - **Sarjan cutscene:** kun komennon mukainen määrä (1, 2 tai 3) on ammuttu, kamera siirtyy vihollisryhmään: osumat näkyvät
-    yksi kerrallaan (räjähdys: välähdys ja valo, tulipallo, pehmeä savupatsas, pölyrengas, multaa, lastuja, kipinöitä ja metallisirpaleita, jotka osuessaan maahan kaataavat hahmoja, heittävät tynnyreitä ja repivät taulua; 8 m:n säteellä hahmot kaatuvat ja niistä irtoaa kypärä ja varusteita; tynnyrit lentelevät, pressutaulu repeää paloiksi ja saa reikiä), lopuksi tilasto (kaatuneet, lähin osuma, suuntauksen
+    yksi kerrallaan (räjähdys pelien VFX-kerroksina: välähdys ja oranssiksi hiipuva valo, kohinareunainen tulipallo, joka jäähtyy
+    keltaisesta tummanpunaiseen, multapatsas, maata pitkin hidastuva pölyrengas ja painerengas, nopeuden suuntaan venytetyt
+    kipinäviirut, savuvanaiset multakokkareet, tuulen mukana ajautuva savuverho ja palojälki maassa; multaa, lastuja ja metallisirpaleita, jotka osuessaan maahan kaataavat hahmoja, heittävät tynnyreitä ja repivät taulua; 8 m:n säteellä hahmot kaatuvat ja niistä irtoaa kypärä ja varusteita; tynnyrit lentelevät, pressutaulu repeää paloiksi ja saa reikiä), lopuksi tilasto (kaatuneet, lähin osuma, suuntauksen
     tarkkuus ja osumien etäisyys käskyn mukaisesta pisteestä). E tai Esc ohittaa. Kuvakulma on viistosti ylhäältä
     (n. 35° sivuun ampumalinjasta, n. 35° ylhäältä) ja **kameran paikka lasketaan** (`_fit_tiukka`): pienin etäisyys,
     jolla kaikki ryhmän hahmot ja kaikki sarjan osumat mahtuvat kuvaan, ja katsepiste keskitetään. Siksi kuva on

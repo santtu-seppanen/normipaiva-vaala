@@ -6,11 +6,12 @@ extends CanvasLayer
 ##
 ## Alussa kamina on kylmä ja sytytys on pieni pulma (tornihuhut: näkkileipä + kenkälankki): valitse sytyke (max 2),
 ## raaputa tulitikku ja lisää pilkkeet, kun sytyke palaa. Sitten vuoro: halko ja pilke antavat polttoainetta,
-## pelti säätää vetoa. Jos tuli sammuu (hiillos alle 30 astetta), sytytys alkaa alusta; kuuma hiillos ottaa puun itse.
+## alaosan venttiili säätää vetoa. Jos tuli sammuu (hiillos alle 30 astetta), sytytys alkaa alusta; kuuma hiillos ottaa puun itse.
 ## Mänty sylkee kipinöitä kankaaseen, koivu ei. Yli 100 astetta liian kauan = teltta palaa.
 ##
-## Koordinaatit (lavastus): teltan harja Z-akselin suuntaan, kamina origossa ja sen luukku +Z:aan (kamera tulee sisäänkäynnin
-## puolelta, +Z), pelaaja kyykyssä luukun vasemmalla puolella, halkopino oikealla, sytytyslaatikko vasemmalla.
+## Koordinaatit (lavastus): kahdeksankulmaisen teltan keskitolppa origossa, ovisivu +Z:aan (kamera tulee ovelta), kamiina
+## tolpan edessä (STOVE_AT) syöttöluukku kannessa, pelaaja kyykyssä kamiinan vasemmalla edessä, halkopino oikealla,
+## sytytyslaatikko vasemmalla, nukkujat säteittäin jalat kamiinaan päin.
 ## finished(r): {quit, burned, grade, pass, score, outs, holes, good} (main.gd _on_kipina_finished).
 
 signal finished(r: Dictionary)
@@ -47,10 +48,10 @@ const RUMORS := [
 	["Näkkileipä, kenkälankkia päälle, toinen näkkäri päälle. Ei petä.", true],
 	["Pilkkeet vasta kun sytyke on syttyny. Ei ennen.", true],
 	["Koivua kaminaan. Mänty sylkee kipinää kankaaseen.", true],
-	["Pelti kiinni, niin kamina ei vedä itteään tulipunaiseksi.", true],
+	["Venttiili pienelle, niin kamina ei vedä itteään tulipunaiseksi. Kun piippu hehkuu, on liikaa vetoa.", true],
 	["Kuuma hiillos ottaa puun itte. Älä turhaan rapsuttele tikkuja.", true],
 	["Märät havut paksuna pohjalle, ne savuttaa lämpimäksi.", false],
-	["Pelti kokonaan auki, niin se lämpiää kerralla. Ei se kuumene liikaa.", false],
+	["Venttiili kokonaan auki, niin se lämpiää kerralla. Ei se kuumene liikaa.", false],
 	["Kenkälankkia pitää olla koko purkillinen, vääpeli sanoi.", false],
 ]
 const PEOPLE := [  # nukkujat: [x, jalkojen z, hiusväri, pituus]
@@ -118,7 +119,15 @@ var _me: Node3D
 var _stove: Node3D
 var _flames: Array[MeshInstance3D] = []
 var _door_glow: MeshInstance3D
-var _lever: Node3D
+var _hatch: Node3D  # syöttöluukun kansi (sarana takana)
+var _hatch_glow: MeshInstance3D
+var _hatch_open := 0.0  # 0 kiinni – 1 auki (animoitu)
+var _hatch_t := 0.0  # sekuntia, jotka luukku vielä pysyy auki
+var _valve: Node3D
+var _valve_slots: Array[MeshInstance3D] = []
+var _pipe_mat: StandardMaterial3D
+var _drop: Node3D
+var _drop_t := -1.0
 var _hud: CanvasLayer
 var _hud_c: Control
 var _keys: Control
@@ -270,8 +279,8 @@ func _build_stage() -> void:
 	_build_crate()
 	_build_sleepers()
 	_me = Looks.make(_stage, Looks.player())
-	_me.position = Vector3(-0.85, 0.0, 0.6)
-	var d := Vector3(0.85, 0, -0.4)  # luukun suuntaan
+	_me.position = STOVE_AT + Vector3(-0.5, 0.0, 0.42)
+	var d := Vector3(0.5, 0, -0.42)  # kamiinaan päin
 	_me.rotation.y = atan2(-d.x, -d.z)
 	_me.play.call_deferred("Crouch_Idle", 0.0)
 	_cam = Camera3D.new()
@@ -280,96 +289,236 @@ func _build_stage() -> void:
 	_cam.current = true
 
 
+## Puolustusvoimien puolijoukkueteltta (Takala 2014, Theseus: Ø 5,0 m, korkeus 2,85 m; fi.wikipedia: kahdeksan seinätolppaa ja
+## keskitolppa): kahdeksankulmainen, keskitolppa origossa, sivu 0 (ovi) +Z:aan. Sisältä oliivinvihreä puuvillakangas
+## saumoineen, seinätolpat kulmissa, havut ja pohjakangas lattialla, kynttilälyhty keskitolpassa.
+const TENT_N := 8
+const TENT_R := 2.5
+const TENT_WALL := 1.05
+const TENT_H := 2.85
+const STOVE_AT := Vector3(0, 0, 0.36)  # kamiina keskitolpan edessä (ovelle päin), kiinni tolpassa
+const STOVE_R := 0.2
+const STOVE_Y0 := 0.18  # rungon pohja (lankajalusta alla)
+const STOVE_H := 0.62
+const HATCH := Vector3(0, 0, 0.07)  # syöttöluukun keskus kannessa (kamiinan avaruus, ovelle päin)
+const HATCH_R := 0.085
+
+
 func _build_tent() -> void:
-	var canvas := _mat(Color(0.3, 0.34, 0.2), 0.95)
+	var canvas := _mat(Color(0.36, 0.4, 0.27), 0.95)
 	canvas.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var dark := _mat(Color(0.2, 0.23, 0.14), 0.95)
-	dark.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var half := 2.5   # puoli leveyttä
-	var eave := 0.95  # räystään korkeus
-	var ridge := 2.6
-	var zl := 3.3
-	var roof_len := Vector2(half, ridge - eave).length()
-	var ang := rad_to_deg(atan2(ridge - eave, half))
-	for sg: float in [-1.0, 1.0]:
-		_box(_stage, Vector3(0.04, eave, zl * 2.0), Vector3(sg * half, eave / 2.0, 0), canvas)  # sivuseinä
-		_box(_stage, Vector3(roof_len, 0.04, zl * 2.0), Vector3(sg * half / 2.0, (eave + ridge) / 2.0, 0), canvas, Vector3(0, 0, -sg * ang))
-	_tri(_stage, Vector3(-half, eave, -zl), Vector3(half, eave, -zl), Vector3(0, ridge, -zl), dark)  # takaseinän ylä
-	_box(_stage, Vector3(half * 2.0, eave, 0.04), Vector3(0, eave / 2.0, -zl), dark)  # takaseinän ala
-	_box(_stage, Vector3(0.05, 0.05, zl * 2.0), Vector3(0, ridge, 0), _mat(Color(0.25, 0.2, 0.15)))  # harjatanko
-	# Lattia: tumma pohjakangas ja lattialaudat kaminan ympärillä.
-	_box(_stage, Vector3(half * 2.0, 0.04, zl * 2.0), Vector3(0, -0.02, 0), _mat(Color(0.16, 0.15, 0.11)))
-	for i in 7:
-		_box(_stage, Vector3(0.22, 0.03, 2.4), Vector3(-0.66 + i * 0.22, 0.01, 0.2), _mat(Color(0.5, 0.38, 0.24).darkened(0.06 * (i % 3)), 0.8))
-	# Telttaa kannattavat tolpat.
-	for z: float in [-zl + 0.1, 0.0, zl - 0.1]:
-		_cyl(_stage, 0.035, 0.035, ridge, Vector3(0, ridge / 2.0, z), _mat(Color(0.42, 0.3, 0.2)))
+	var seam_m := _mat(Color(0.22, 0.25, 0.16), 0.95)
+	var wood := _mat(Color(0.5, 0.38, 0.25), 0.85)
+	var base: Array[Vector3] = []
+	var top: Array[Vector3] = []
+	var apex := Vector3(0, TENT_H, 0)
+	for i in TENT_N:
+		var a := TAU * (i - 0.5) / TENT_N
+		var d := Vector3(sin(a), 0, cos(a))
+		base.append(d * TENT_R)
+		top.append(d * TENT_R + Vector3(0, TENT_WALL, 0))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in TENT_N:
+		var j := (i + 1) % TENT_N
+		var shade := 1.0 - 0.07 * (i % 2)
+		var cw := Color(shade, shade, shade)
+		for tri: Array in [[base[i], base[j], top[j]], [base[i], top[j], top[i]], [top[i], top[j], apex]]:
+			var n: Vector3 = ((tri[1] as Vector3) - tri[0]).cross((tri[2] as Vector3) - tri[0]).normalized()
+			if n.dot(-((tri[0] as Vector3) + tri[1] + tri[2]) * Vector3(1, 0, 1)) < 0.0:
+				n = -n  # normaali sisäänpäin: kamera ja valot ovat sisällä
+			for v: Vector3 in tri:
+				st.set_color(cw)
+				st.set_normal(n)
+				st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	canvas.vertex_color_use_as_albedo = true
+	mi.material_override = canvas
+	_stage.add_child(mi)
+	for i in TENT_N:
+		var j := (i + 1) % TENT_N
+		_rod(top[i] * 0.995, apex, 0.018, seam_m)  # kattosaumat
+		_rod(top[i] * 0.995, top[j] * 0.995, 0.015, seam_m)  # räystässauma
+		_rod(base[i] * 0.985, top[i] * 0.985, 0.028, wood)  # seinätolppa
+	_cyl(_stage, 0.045, 0.05, TENT_H, Vector3(0, TENT_H / 2.0, 0), wood)  # keskitolppa
+	# Ovi (sivu 0, +Z): päällekkäiset kangasliepeet, pystysauma ja nauhat (kamera on oven puolella, näkyy kuvan reunalla).
+	var dm := (base[0] + base[1]) / 2.0 * 0.99
+	_rod(dm, dm + Vector3(0, 1.35, 0) - dm.normalized() * 0.16, 0.012, seam_m)
+	# Lattia: tallattu metsänpohja, pohjakangas keskellä ja havuja nukkujien alla.
+	_cyl(_stage, TENT_R, TENT_R, 0.02, Vector3(0, -0.01, 0), _mat(Color(0.24, 0.2, 0.13)))
+	_cyl(_stage, 0.9, 0.9, 0.01, Vector3(0, 0.005, 0.25), _mat(Color(0.3, 0.27, 0.2)))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 314
+	var havu := _mat(Color(0.14, 0.24, 0.12), 0.95)
+	for k in 70:
+		var a := rng.randf_range(PI * 0.45, PI * 1.55)
+		var r := rng.randf_range(1.0, 2.2)
+		var sp := _box(_stage, Vector3(0.05, 0.02, rng.randf_range(0.25, 0.45)), Vector3(sin(a) * r, 0.01, cos(a) * r), havu, Vector3(0, rng.randf() * 180.0, 0))
+		sp.scale.x = 2.5
+	# Kynttilälyhty keskitolpassa: pieni lämmin valo, jotta nukkujat erottuvat (kamiinan hehku tulee lisäksi).
+	var lan := Node3D.new()
+	lan.position = Vector3(-0.08, 1.75, -0.06)
+	_stage.add_child(lan)
+	var lm := _mat(Color(0.15, 0.15, 0.14), 0.5, 0.6)
+	_box(lan, Vector3(0.1, 0.015, 0.1), Vector3(0, 0.08, 0), lm)
+	_box(lan, Vector3(0.1, 0.015, 0.1), Vector3(0, -0.08, 0), lm)
+	_box(lan, Vector3(0.08, 0.15, 0.08), Vector3.ZERO, _glow(Color(1.0, 0.8, 0.45), 1.2))
+	var ll := OmniLight3D.new()
+	ll.light_color = Color(1.0, 0.75, 0.45)
+	ll.light_energy = 0.35
+	ll.omni_range = 4.0
+	lan.add_child(ll)
 
 
+func _rod(a: Vector3, b: Vector3, r: float, m: Material) -> void:
+	_rod_in(_stage, a, b, r, m)
+
+
+func _rod_in(parent: Node3D, a: Vector3, b: Vector3, r: float, m: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = a.distance_to(b)
+	cm.radial_segments = 6
+	mi.mesh = cm
+	mi.material_override = m
+	var y := (b - a).normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	mi.transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) / 2.0)
+	parent.add_child(mi)
+
+
+func _torus(parent: Node3D, r: float, thick: float, pos: Vector3, m: Material, rot := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = r - thick
+	tm.outer_radius = r + thick
+	tm.rings = 24
+	tm.ring_segments = 6
+	mi.mesh = tm
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation_degrees = rot
+	parent.add_child(mi)
+	return mi
+
+
+## Puolustusvoimien telttakamiina (Takala 2014: sylinterinmuotoinen pystykamiina, irrotettava jalusta, polttoaine päällä olevasta
+## luukusta, veto alaosan kierrettävästä venttiilistä; kuva käytetyistä kamiinoista): ruosteenruskea teräslieriö (Ø 40 cm,
+## 62 cm) lankarengasjalustalla, kannessa saranoitu pyöreä syöttöluukku kahvoineen ja hormin kaulus takana, kyljissä
+## taivutetut kantokahvat, edessä alhaalla pyöreä vetoventtiili (raot hehkuvat). Hormi suoraan katon läpi huipun vierestä.
+## Kamiinan avaruus: origo lattialla kamiinan alla, +Z ovelle ja pelaajaan päin.
 func _build_stove() -> void:
 	_stove = Node3D.new()
+	_stove.position = STOVE_AT
 	_stage.add_child(_stove)
-	var iron := _mat(Color(0.11, 0.11, 0.12), 0.5, 0.6)
-	_stove_mat = _mat(Color(0.13, 0.12, 0.12), 0.45, 0.6)
+	var wire := _mat(Color(0.12, 0.11, 0.1), 0.6, 0.6)
+	_stove_mat = _mat(Color(0.11, 0.085, 0.07), 0.85, 0.35)
 	_stove_mat.emission_enabled = true
 	_stove_mat.emission = Color(1, 0.22, 0.03)
 	_stove_mat.emission_energy_multiplier = 0.0
-	# Runko: tynnyrimäinen laatikko, 62 x 44 x 46 cm, jaloilla.
-	for sx: float in [-0.26, 0.26]:
-		for sz: float in [-0.17, 0.17]:
-			_box(_stove, Vector3(0.05, 0.16, 0.05), Vector3(sx, 0.08, sz), iron)
-	var w := 0.64
-	var d := 0.46
-	var h := 0.44
-	var y0 := 0.16
-	_box(_stove, Vector3(w, 0.03, d), Vector3(0, y0, 0), _stove_mat)  # pohja
-	_box(_stove, Vector3(w, 0.03, d), Vector3(0, y0 + h, 0), _stove_mat)  # kansi
-	_box(_stove, Vector3(0.03, h, d), Vector3(-w / 2.0, y0 + h / 2.0, 0), _stove_mat)
-	_box(_stove, Vector3(0.03, h, d), Vector3(w / 2.0, y0 + h / 2.0, 0), _stove_mat)
-	_box(_stove, Vector3(w, h, 0.03), Vector3(0, y0 + h / 2.0, -d / 2.0), _stove_mat)  # takaseinä
-	# Etuseinä: pesäaukko 34 x 22 cm keskellä (kehys neljästä levystä).
-	var fz := d / 2.0
-	var oy := y0 + h / 2.0 - 0.01
-	_box(_stove, Vector3(w, 0.11, 0.03), Vector3(0, y0 + h - 0.055, fz), _stove_mat)
-	_box(_stove, Vector3(w, 0.11, 0.03), Vector3(0, y0 + 0.055, fz), _stove_mat)
-	_box(_stove, Vector3(0.15, h - 0.22, 0.03), Vector3(-0.245, oy, fz), _stove_mat)
-	_box(_stove, Vector3(0.15, h - 0.22, 0.03), Vector3(0.245, oy, fz), _stove_mat)
-	# Pesän sisus: kuuma hiillos, liekit ja palavat pilkkeet.
-	_box(_stove, Vector3(0.34, 0.02, 0.36), Vector3(0, y0 + 0.09, 0), _mat(Color(0.05, 0.04, 0.04)))
-	_ember_mi = _box(_stove, Vector3(0.3, 0.05, 0.3), Vector3(0, y0 + 0.12, 0.0), _glow(Color(1.0, 0.35, 0.05), 0.0))
+	var y0 := STOVE_Y0
+	var top_y := y0 + STOVE_H
+	# Lankajalusta: kolme jalkaa ja kaksi rengasta.
+	_torus(_stove, 0.24, 0.008, Vector3(0, 0.02, 0), wire)
+	_torus(_stove, 0.19, 0.008, Vector3(0, y0, 0), wire)
+	for k in 3:
+		var a := TAU * k / 3.0 + 0.4
+		var lo := Vector3(sin(a) * 0.24, 0.02, cos(a) * 0.24)
+		var hi := Vector3(sin(a) * 0.19, y0, cos(a) * 0.19)
+		_rod_in(_stove, lo, hi, 0.009, wire)
+	# Runko, pohja- ja yläreunan vahvikevanteet, kansi.
+	var body := _cyl(_stove, STOVE_R, STOVE_R, STOVE_H, Vector3(0, y0 + STOVE_H / 2.0, 0), _stove_mat)
+	(body.mesh as CylinderMesh).radial_segments = 24
+	_torus(_stove, STOVE_R + 0.004, 0.008, Vector3(0, y0 + 0.02, 0), _stove_mat)
+	_torus(_stove, STOVE_R + 0.004, 0.008, Vector3(0, top_y - 0.01, 0), _stove_mat)
+	_cyl(_stove, STOVE_R + 0.006, STOVE_R + 0.006, 0.012, Vector3(0, top_y + 0.006, 0), _stove_mat)
+	# Ruostelaikut ja nokijuovat kyljessä (ohuet levyt pinnan päällä).
+	var rust := _mat(Color(0.3, 0.14, 0.06), 0.95)
+	for k in 5:
+		var a := 0.6 + k * 1.15
+		var rp := Vector3(sin(a) * (STOVE_R + 0.002), y0 + 0.12 + 0.09 * (k % 4), cos(a) * (STOVE_R + 0.002))
+		var r := _box(_stove, Vector3(0.07 + 0.02 * (k % 2), 0.05 + 0.03 * (k % 3), 0.004), rp, rust)
+		r.rotation.y = a
+	# Syöttöluukku: aukon hehku (näkyy luukun ollessa auki), saranoitu kansi ja kahva.
+	var hole := _cyl(_stove, HATCH_R, HATCH_R, 0.006, HATCH + Vector3(0, top_y + 0.013, 0), _glow(Color(1.0, 0.45, 0.08), 0.0))
+	_hatch_glow = hole
+	_hatch = Node3D.new()
+	_hatch.position = HATCH + Vector3(0, top_y + 0.016, -HATCH_R)  # sarana takareunassa
+	_stove.add_child(_hatch)
+	var lid_m := _mat(Color(0.17, 0.13, 0.11), 0.7, 0.4)
+	_cyl(_hatch, HATCH_R + 0.012, HATCH_R + 0.012, 0.012, Vector3(0, 0.006, HATCH_R), lid_m)
+	var hm := _mat(Color(0.3, 0.3, 0.3), 0.4, 0.8)
+	_box(_hatch, Vector3(0.012, 0.03, 0.012), Vector3(-0.03, 0.025, HATCH_R + 0.02), hm)
+	_box(_hatch, Vector3(0.012, 0.03, 0.012), Vector3(0.03, 0.025, HATCH_R + 0.02), hm)
+	_box(_hatch, Vector3(0.075, 0.012, 0.012), Vector3(0, 0.04, HATCH_R + 0.02), hm)
+	_box(_stove, Vector3(0.05, 0.02, 0.02), HATCH + Vector3(0, top_y + 0.02, -HATCH_R - 0.01), hm)  # sarana
+	# Hormin kaulus kannen takaosassa ja hormi suoraan ylös katon läpi (huipun vieressä, teräsrengas kankaassa).
+	var pipe_m := _mat(Color(0.1, 0.085, 0.075), 0.75, 0.4)
+	_pipe_mat = pipe_m
+	pipe_m.emission_enabled = true
+	pipe_m.emission = Color(1, 0.2, 0.03)
+	pipe_m.emission_energy_multiplier = 0.0
+	_cyl(_stove, 0.065, 0.065, 0.07, Vector3(0, top_y + 0.035, -0.1), _stove_mat)
+	var pipe_h := TENT_H + 0.2 - top_y
+	_cyl(_stove, 0.057, 0.057, pipe_h, Vector3(0, top_y + pipe_h / 2.0, -0.1), pipe_m)
+	for k in 4:  # putkiosien saumat
+		_torus(_stove, 0.059, 0.005, Vector3(0, top_y + 0.45 + k * 0.5, -0.1), pipe_m)
+	var apo := TENT_R * cos(PI / TENT_N)
+	var pz := absf(STOVE_AT.z - 0.1)
+	_cyl(_stove, 0.12, 0.12, 0.02, Vector3(0, TENT_H - (TENT_H - TENT_WALL) * pz / apo, -0.1), _mat(Color(0.5, 0.5, 0.48), 0.4, 0.7),
+		Vector3(rad_to_deg(atan2(TENT_H - TENT_WALL, apo)), 0, 0))  # hormin teräsrengas kankaassa
+	# Kiinnityslanka keskitolppaan.
+	_rod(STOVE_AT + Vector3(0, top_y - 0.05, -STOVE_R), Vector3(0, top_y - 0.03, 0.04), 0.004, wire)
+	# Kantokahvat kyljissä (taivutettu rauta).
+	for sx: float in [-1.0, 1.0]:
+		var hx := sx * (STOVE_R + 0.035)
+		_box(_stove, Vector3(0.012, 0.012, 0.12), Vector3(hx, top_y - 0.12, 0), hm)
+		for sz: float in [-0.06, 0.06]:
+			_box(_stove, Vector3(0.035, 0.012, 0.012), Vector3(sx * (STOVE_R + 0.018), top_y - 0.12, sz), hm)
+	# Vetoventtiili edessä alhaalla: kiinteä levy, kiertyvä kiekko (raot ja nuppi), raot hehkuvat tulen mukaan.
+	var vz := STOVE_R + 0.004
+	var vy := y0 + 0.1
+	_cyl(_stove, 0.06, 0.06, 0.008, Vector3(0, vy, vz), _stove_mat, Vector3(90, 0, 0))
+	_valve = Node3D.new()
+	_valve.position = Vector3(0, vy, vz + 0.008)
+	_stove.add_child(_valve)
+	_cyl(_valve, 0.055, 0.055, 0.006, Vector3.ZERO, lid_m, Vector3(90, 0, 0))
+	_valve_slots = []
+	for k in 4:
+		var a := TAU * k / 4.0
+		var sl := _box(_valve, Vector3(0.012, 0.03, 0.004), Vector3(cos(a) * 0.032, sin(a) * 0.032, 0.004), _glow(Color(1.0, 0.4, 0.06), 0.0))
+		sl.rotation.z = a + PI / 2.0
+		_valve_slots.append(sl)
+	_cyl(_valve, 0.012, 0.012, 0.03, Vector3(0, 0, 0.015), hm, Vector3(90, 0, 0))  # nuppi
+	_box(_valve, Vector3(0.05, 0.01, 0.01), Vector3(0, 0, 0.03), hm)  # nupin siipi (kertoo asennon)
+	# Hiillos ja liekit syöttöluukun alla (näkyvät, kun luukku on auki).
+	_ember_mi = _cyl(_stove, HATCH_R * 0.9, HATCH_R * 0.9, 0.004, HATCH + Vector3(0, top_y + 0.016, 0), _glow(Color(1.0, 0.35, 0.05), 0.0))
+	_ember_mi.visible = false
 	for i in 5:
-		var f := _sph(_stove, 0.07, Vector3(-0.1 + i * 0.05, y0 + 0.2, 0.05), _glow(Color(1.0, 0.6 + i * 0.05, 0.1), 2.5), Vector3(0.8, 1.8, 0.8))
+		var f := _sph(_stove, 0.03, HATCH + Vector3(-0.04 + i * 0.02, top_y + 0.05, 0.01 * (i % 2)), _glow(Color(1.0, 0.6 + i * 0.05, 0.1), 2.5), Vector3(0.8, 1.8, 0.8))
 		f.visible = false
 		_flames.append(f)
-	_door_glow = _box(_stove, Vector3(0.34, 0.2, 0.01), Vector3(0, oy, -d / 2.0 + 0.03), _glow(Color(0.95, 0.35, 0.08), 1.0))
-	_door_glow.visible = false
-	# Luukku auki sivulle (saranat vasemmalla).
-	_box(_stove, Vector3(0.015, 0.22, 0.26), Vector3(-0.27, oy, fz + 0.12), iron, Vector3(0, 40, 0))
-	# Hormi katon läpi ja pelti (vipu).
-	_cyl(_stove, 0.055, 0.055, 2.15, Vector3(0.18, y0 + h + 1.07, -0.1), iron)
-	_cyl(_stove, 0.12, 0.12, 0.03, Vector3(0.18, 2.2, -0.1), _mat(Color(0.2, 0.22, 0.14)))  # hormiaukon kangaskaulus
-	_lever = Node3D.new()
-	_lever.position = Vector3(0.18, y0 + h + 0.55, -0.1 + 0.058)
-	_stove.add_child(_lever)
-	_box(_lever, Vector3(0.012, 0.14, 0.012), Vector3(0, 0.07, 0), _mat(Color(0.5, 0.5, 0.5), 0.3, 0.8))
-	_sph(_lever, 0.02, Vector3(0, 0.14, 0), _mat(Color(0.7, 0.1, 0.08)))
-	# Valo
+	_door_glow = hole
+	# Valo: kamiinan kyljen ja luukun hehku (kamiinan edessä ja yllä).
 	_light = OmniLight3D.new()
-	_light.position = Vector3(0, 0.45, 0.45)
+	_light.position = Vector3(0, top_y + 0.15, 0.3)
 	_light.light_color = Color(1.0, 0.55, 0.22)
 	_light.light_energy = 0.1
-	_light.omni_range = 6.5
+	_light.omni_range = 5.0
 	_light.shadow_enabled = true
 	_stove.add_child(_light)
-	# Liekkien kielet hiukkasina pallomuotojen päälle (V-153: liekit olivat vain viisi palloa) ja pesän rätinä.
+	# Liekkien kielet syöttöluukusta (vain luukku auki) ja rätinä.
 	_flame_p = CPUParticles3D.new()
-	_flame_p.position = Vector3(0, y0 + 0.16, 0.05)
+	_flame_p.position = HATCH + Vector3(0, top_y + 0.02, 0)
 	_flame_p.emitting = false
 	_flame_p.amount = 28
-	_flame_p.lifetime = 0.45
+	_flame_p.lifetime = 0.4
 	_flame_p.randomness = 0.6
-	_flame_p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_flame_p.emission_box_extents = Vector3(0.11, 0.01, 0.09)
+	_flame_p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_flame_p.emission_sphere_radius = HATCH_R * 0.7
 	_flame_p.direction = Vector3.UP
 	_flame_p.spread = 12.0
 	_flame_p.initial_velocity_min = 0.25
@@ -388,8 +537,8 @@ func _build_stove() -> void:
 	fgrad.add_point(0.45, Color(1.0, 0.55, 0.08))
 	_flame_p.color_ramp = fgrad
 	var fm := SphereMesh.new()
-	fm.radius = 0.03
-	fm.height = 0.11
+	fm.radius = 0.025
+	fm.height = 0.09
 	fm.radial_segments = 6
 	fm.rings = 3
 	_flame_p.mesh = fm
@@ -402,19 +551,19 @@ func _build_stove() -> void:
 	_stove.add_child(_flame_p)
 	_fire_snd = Sfx.loop_on(_stove, "fire", -40.0)
 	_fire_snd.stream_paused = true
-	# Kipinät ja savu
+	# Kipinät (mänty sylkee luukusta) ja savu (luukusta, kun veto ei riitä).
 	_sparks = CPUParticles3D.new()
-	_sparks.position = Vector3(0, 0.45, 0.45)
+	_sparks.position = HATCH + Vector3(0, top_y + 0.05, 0)
 	_sparks.emitting = false
 	_sparks.one_shot = true
 	_sparks.amount = 40
-	_sparks.lifetime = 1.2
+	_sparks.lifetime = 1.4
 	_sparks.explosiveness = 1.0
-	_sparks.direction = Vector3(0.3, 1, 0.8)
-	_sparks.spread = 50.0
-	_sparks.initial_velocity_min = 1.5
-	_sparks.initial_velocity_max = 3.5
-	_sparks.gravity = Vector3(0, -4, 0)
+	_sparks.direction = Vector3(0, 1, 0.3)
+	_sparks.spread = 35.0
+	_sparks.initial_velocity_min = 2.0
+	_sparks.initial_velocity_max = 4.0
+	_sparks.gravity = Vector3(0, -3, 0)
 	var sm := SphereMesh.new()
 	sm.radius = 0.012
 	sm.height = 0.024
@@ -424,11 +573,11 @@ func _build_stove() -> void:
 	_sparks.material_override = _glow(Color(1, 0.7, 0.2), 4.0)
 	_stove.add_child(_sparks)
 	_smoke_p = CPUParticles3D.new()
-	_smoke_p.position = Vector3(0, 0.62, 0.35)
+	_smoke_p.position = HATCH + Vector3(0, top_y + 0.04, 0)
 	_smoke_p.emitting = false
 	_smoke_p.amount = 24
 	_smoke_p.lifetime = 2.5
-	_smoke_p.direction = Vector3(0, 1, 0.4)
+	_smoke_p.direction = Vector3(0, 1, 0.3)
 	_smoke_p.spread = 25.0
 	_smoke_p.initial_velocity_min = 0.2
 	_smoke_p.initial_velocity_max = 0.5
@@ -445,104 +594,117 @@ func _build_stove() -> void:
 	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_smoke_p.material_override = smat
 	_stove.add_child(_smoke_p)
-	# Sytytys: palava sytyke pesässä ja tulitikun liekki (näkyvät vain sytytyksessä).
+	# Sytytys: sytyke luukun alla ja tulitikun liekki pelaajan kädessä luukun yllä.
 	_tinder_node = Node3D.new()
-	_tinder_node.position = Vector3(0, y0 + 0.13, 0.1)
+	_tinder_node.position = HATCH + Vector3(0, top_y + 0.012, 0)
 	_stove.add_child(_tinder_node)
 	_tinder_node.visible = false
-	_box(_tinder_node, Vector3(0.16, 0.03, 0.1), Vector3(0, 0, 0), _mat(Color(0.78, 0.6, 0.35)), Vector3(0, 12, 0))
-	_match_flame = _sph(_stove, 0.025, Vector3(-0.12, y0 + 0.2, fz + 0.12), _glow(Color(1.0, 0.75, 0.25), 3.0), Vector3(0.7, 1.6, 0.7))
+	_box(_tinder_node, Vector3(0.12, 0.012, 0.08), Vector3(0, 0, 0), _mat(Color(0.78, 0.6, 0.35)), Vector3(0, 12, 0))
+	_match_flame = _sph(_stove, 0.022, HATCH + Vector3(-0.03, top_y + 0.09, 0.05), _glow(Color(1.0, 0.75, 0.25), 3.0), Vector3(0.7, 1.6, 0.7))
 	_match_flame.visible = false
+	# Pudotettava puu (animaatio: kädestä luukkuun).
+	_drop = Node3D.new()
+	_stove.add_child(_drop)
+	_drop.visible = false
+	_cyl(_drop, 0.035, 0.035, 0.28, Vector3.ZERO, _mat(Color(0.86, 0.84, 0.78), 0.95), Vector3(90, 0, 0))
 
 
 func _build_logs() -> void:
 	var pile := Node3D.new()
-	pile.position = Vector3(1.05, 0.0, 0.9)
+	pile.position = Vector3(0.78, 0.0, 0.62)
+	pile.rotation.y = 0.5
 	_stage.add_child(pile)
 	var rows := [4, 3, 2]
 	for r in rows.size():
 		for i in rows[r]:
 			var birch: bool = (i + r) % 3 != 1
 			var zc: float = -0.27 + 0.18 * i - 0.09 * (int(rows[r]) - 3)
-			_cyl(pile, 0.065, 0.065, 0.55, Vector3(0, 0.075 + r * 0.13, zc), _mat(Color(0.86, 0.84, 0.78) if birch else Color(0.42, 0.24, 0.14), 0.95), Vector3(0, 0, 90))
-			# Päätypinta (vaalea) ja koivun mustat kaarnaläiskät.
-			for sg: float in [-1.0, 1.0]:
-				_cyl(pile, 0.06, 0.06, 0.005, Vector3(sg * 0.276, 0.075 + r * 0.13, zc), _mat(Color(0.8, 0.66, 0.45)), Vector3(0, 0, 90))
+			_cyl(pile, 0.065, 0.065, 0.45, Vector3(0, 0.075 + r * 0.13, zc), _mat(Color(0.86, 0.84, 0.78) if birch else Color(0.42, 0.24, 0.14), 0.95), Vector3(0, 0, 90))
+			for sg: float in [-1.0, 1.0]:  # päätypinta (vaalea)
+				_cyl(pile, 0.06, 0.06, 0.005, Vector3(sg * 0.226, 0.075 + r * 0.13, zc), _mat(Color(0.8, 0.66, 0.45)), Vector3(0, 0, 90))
 			if birch:
-				_box(pile, Vector3(0.2, 0.02, 0.05), Vector3(0.05, 0.075 + r * 0.13 + 0.06, zc), _mat(Color(0.08, 0.08, 0.08)))
-	# Pilkkeet pinon vieressä
-	for i in 5:
-		_cyl(pile, 0.025, 0.025, 0.28, Vector3(0.0, 0.03, 0.65 + i * 0.06), _mat(Color(0.78, 0.66, 0.46)), Vector3(0, 0, 90))
+				_box(pile, Vector3(0.16, 0.02, 0.05), Vector3(0.05, 0.075 + r * 0.13 + 0.06, zc), _mat(Color(0.08, 0.08, 0.08)))
+	for i in 5:  # pilkkeet pinon vieressä
+		_cyl(pile, 0.025, 0.025, 0.26, Vector3(0.0, 0.03, 0.4 + i * 0.06), _mat(Color(0.78, 0.66, 0.46)), Vector3(0, 0, 90))
 
 
 func _build_crate() -> void:
 	var cr := Node3D.new()
-	cr.position = Vector3(-1.3, 0.0, 0.35)
+	cr.position = Vector3(-0.95, 0.0, 0.95)
+	cr.rotation.y = -0.4
 	_stage.add_child(cr)
 	var wood := _mat(Color(0.32, 0.36, 0.22), 0.9)  # ammuslaatikko, oliivi
 	_box(cr, Vector3(0.7, 0.32, 0.4), Vector3(0, 0.16, 0), wood)
 	_box(cr, Vector3(0.72, 0.03, 0.42), Vector3(0, 0.335, 0), _mat(Color(0.36, 0.4, 0.25), 0.9))
 	_box(cr, Vector3(0.2, 0.025, 0.07), Vector3(0, 0.34, 0.205), _mat(Color(0.9, 0.8, 0.2)))  # keltainen tunnus
-	# Näkkileipäpaketti
-	_box(cr, Vector3(0.22, 0.07, 0.14), Vector3(-0.22, 0.385, -0.02), _mat(Color(0.8, 0.62, 0.3)))
+	_box(cr, Vector3(0.22, 0.07, 0.14), Vector3(-0.22, 0.385, -0.02), _mat(Color(0.8, 0.62, 0.3)))  # näkkileipäpaketti
 	_box(cr, Vector3(0.12, 0.004, 0.08), Vector3(-0.22, 0.423, -0.02), _mat(Color(0.7, 0.2, 0.15)))
-	# Kenkälankkipurkki
-	_cyl(cr, 0.05, 0.05, 0.035, Vector3(0.0, 0.375, 0.0), _mat(Color(0.08, 0.08, 0.08), 0.4, 0.5))
+	_cyl(cr, 0.05, 0.05, 0.035, Vector3(0.0, 0.375, 0.0), _mat(Color(0.08, 0.08, 0.08), 0.4, 0.5))  # kenkälankki
 	_cyl(cr, 0.045, 0.045, 0.006, Vector3(0.0, 0.395, 0.0), _mat(Color(0.9, 0.75, 0.1), 0.4, 0.5))
-	# Tulitikkurasia
-	_box(cr, Vector3(0.07, 0.02, 0.045), Vector3(0.2, 0.36, 0.08), _mat(Color(0.75, 0.12, 0.1)))
-	# Sanomalehti
-	_box(cr, Vector3(0.22, 0.012, 0.16), Vector3(0.14, 0.352, -0.1), _mat(Color(0.82, 0.82, 0.78)), Vector3(0, 20, 0))
-	# Kynttilänpätkä
-	_cyl(cr, 0.015, 0.016, 0.07, Vector3(0.28, 0.375, -0.05), _mat(Color(0.94, 0.92, 0.8)))
+	_box(cr, Vector3(0.07, 0.02, 0.045), Vector3(0.2, 0.36, 0.08), _mat(Color(0.75, 0.12, 0.1)))  # tulitikkurasia
+	_box(cr, Vector3(0.22, 0.012, 0.16), Vector3(0.14, 0.352, -0.1), _mat(Color(0.82, 0.82, 0.78)), Vector3(0, 20, 0))  # sanomalehti
+	_cyl(cr, 0.015, 0.016, 0.07, Vector3(0.28, 0.375, -0.05), _mat(Color(0.94, 0.92, 0.8)))  # kynttilänpätkä
+
+
+## Nukkujat puoliympyrässä jalat kamiinaan päin ja pää ulkoseinää kohti (fi.wikipedia), makuupussissa makuualustalla.
+## Kulma +Z:sta (ovi ja kamiina) myötäpäivään; oven ja pelaajan puoli (+Z) jää vapaaksi. Jokaisella oma solmu, jonka +Z = pään suunta.
+const SLEEP_ANG := [95.0, 140.0, 185.0, 230.0, 275.0]
+const FEET_R := 0.52
 
 
 func _build_sleepers() -> void:
-	for i in PEOPLE.size():
-		var p: Array = PEOPLE[i]
+	for i in SLEEP_ANG.size():
+		var a := deg_to_rad(float(SLEEP_ANG[i]))
+		var d := Vector3(sin(a), 0, cos(a))
+		var hgt := [1.78, 1.74, 1.8, 1.72, 1.76][i] as float
+		var hair: Color = [Color(0.2, 0.14, 0.1), Color(0.78, 0.62, 0.3), Color(0.1, 0.08, 0.07), Color(0.55, 0.3, 0.12), Color(0.7, 0.55, 0.3)][i]
+		var spot := Node3D.new()
+		spot.position = d * FEET_R
+		spot.rotation.y = atan2(d.x, d.z)  # +Z = pää
+		_stage.add_child(spot)
 		var look := {"shirt": Color(0.3, 0.34, 0.22), "pants": Color(0.24, 0.27, 0.2), "shoes": Color(0.1, 0.1, 0.1), "shoe": "saapas",
-			"hair": "Hair_Buzzed", "hair_color": p[2], "height": p[3], "bulk": 0.1 * (i % 3) - 0.05}
-		var c: Node3D = Looks.make(_stage, look)
-		# Selällään makuupussissa: jalat origossa (z = p[1]), pää +Z:aan; selkä lattiassa (rotaatio x +90 asteen).
-		c.position = Vector3(p[0], 0.15, p[1])
-		c.rotation_degrees = Vector3(90, 0, 0)
+			"hair": "Hair_Buzzed", "hair_color": hair, "height": hgt, "bulk": 0.1 * (i % 3) - 0.05}
+		var c: Node3D = Looks.make(spot, look)
+		c.position = Vector3(0, 0.15, 0)
+		c.rotation_degrees = Vector3(90, 0, 0)  # selällään, jalat solmun origossa, pää +Z:aan
 		c.play.call_deferred("Idle", 0.0)
 		_people.append(c)
-		_heads.append(Vector3(p[0], 0.4, p[1] + float(p[3]) - 0.1))
-		var bag := _mat(Color(0.2, 0.25, 0.18), 0.95)
-		var zc: float = p[1] + 0.55
+		_heads.append(d * (FEET_R + hgt - 0.1) + Vector3(0, 0.4, 0))
 		var bm := MeshInstance3D.new()
 		var cap := CapsuleMesh.new()
-		cap.radius = 0.4
-		cap.height = 1.35
+		cap.radius = 0.3
+		cap.height = 1.55
 		bm.mesh = cap
-		bm.material_override = bag
-		bm.position = Vector3(p[0], 0.2, zc)
+		bm.material_override = _mat(Color(0.2, 0.25, 0.18) if i % 2 == 0 else Color(0.24, 0.28, 0.2), 0.95)
+		bm.position = Vector3(0, 0.15, 0.7)
 		bm.rotation_degrees = Vector3(90, 0, 0)
-		bm.scale = Vector3(1.0, 1.0, 0.45)  # litteä pussi: leveys 0,8, korkeus 0,36
-		_stage.add_child(bm)
-		_sph(_stage, 0.2, Vector3(p[0], 0.15, p[1] + float(p[3]) + 0.05), _mat(Color(0.75, 0.74, 0.68)), Vector3(1.0, 0.45, 0.8))  # tyyny pään alla
-		_box(_stage, Vector3(0.9, 0.03, 2.2), Vector3(p[0], 0.015, zc + 0.1), _mat(Color(0.22, 0.24, 0.16)))  # makuualusta
+		bm.scale = Vector3(0.9, 1.0, 0.5)  # pussi kattaa jalat ja vartalon rintaan asti
+		bm.set_meta("pehmea", true)  # makuupussi: hahmo on pussin sisällä tarkoituksella
+		spot.add_child(bm)
+		_sph(spot, 0.17, Vector3(0, 0.12, hgt + 0.0), _mat(Color(0.75, 0.74, 0.68)), Vector3(1.0, 0.45, 0.8))  # tyyny (reppu) pään alla
+		_box(spot, Vector3(0.55, 0.02, hgt + 0.2), Vector3(0, 0.012, hgt / 2.0), _mat(Color(0.22, 0.24, 0.16)))  # makuualusta
 
 
-## Kamera sisäänkäynnin puolelta: kamina ja sen luukku keskellä ja isona (projisoidaan, ei arvata). Pelaaja jää vasemmalle,
-## nukkujat reunoille, sytytyslaatikko ja halkopino näkyvät kamerasta.
+## Kamera ovelta: kamiinan kansi ja syöttöluukku keskellä ja isona (projisoidaan, ei arvata). Kamera pysyy teltan sisällä
+## (ovisivun apoteema 2,31 m), pelaaja vasemmalla, halkopino oikealla, nukkujat taustalla.
 func _frame_cam() -> void:
 	var size := Vector2(get_viewport().get_visible_rect().size)
-	var door := _stove.position + Vector3(0, 0.38, 0.23)
-	var edge := door + Vector3(0.32, 0, 0)
+	var top := STOVE_AT + HATCH + Vector3(0, STOVE_Y0 + STOVE_H, 0)
+	var mid := STOVE_AT + Vector3(0, STOVE_Y0 + STOVE_H * 0.5, 0)
+	var edge := mid + Vector3(STOVE_R, 0, 0)
 	var best := INF
-	var be := Vector3(0.7, 1.4, 2.7)
-	var bl := Vector3(0, 0.45, 0)
+	var be := Vector3(0.3, 1.6, 2.0)
+	var bl := mid
 	for xi in 7:
 		for yi in 7:
-			for zi in 5:
-				var eye := Vector3(-0.2 + xi * 0.15, 1.4 + yi * 0.12, 2.5 + zi * 0.18)
-				var look := Vector3(0.0, 0.3, -0.35)
+			for zi in 6:
+				var eye := Vector3(-0.3 + xi * 0.1, 1.25 + yi * 0.1, 1.55 + zi * 0.12)
+				var look := mid + Vector3(0, -0.05, -0.3)
 				_cam.look_at_from_position(eye, look)
-				var a := _cam.unproject_position(door)
-				var d := 2.0 * a.distance_to(_cam.unproject_position(edge))
-				var err := absf(a.y / size.y - 0.52) + absf(a.x / size.x - 0.5) * 0.7 + absf(d - 190.0) / 190.0
+				var a := _cam.unproject_position(top)
+				var m := _cam.unproject_position(mid)
+				var d := 2.0 * m.distance_to(_cam.unproject_position(edge))
+				var err := absf(m.y / size.y - 0.58) + absf(m.x / size.x - 0.5) * 0.7 + absf(d - 0.2 * size.y) / (0.2 * size.y) + absf(a.y - m.y) / size.y * 0.0
 				if err < best:
 					best = err
 					be = eye
@@ -698,6 +860,7 @@ func _tick_burn(delta: float) -> void:
 		_kindle += 1
 		_fuel += 0.12
 		_hand_anim = 0.6
+		_drop_t = 0.0
 		Sfx.play("pickup", -8.0)
 	if _kindle >= KINDLE_NEED:
 		_phase = "tend"
@@ -705,7 +868,7 @@ func _tick_burn(delta: float) -> void:
 		_temp = maxf(_temp, 18.0)
 		_tinder_node.visible = false
 		_sel.clear()
-		_say("Kamina syttyi! Nyt pidetään kipinää: halko %s, pilke %s, pelti %s/%s." % [Settings.cap("interact"), Settings.cap("jump"),
+		_say("Kamina syttyi! Nyt pidetään kipinää: halko %s, pilke %s, venttiili %s/%s." % [Settings.cap("interact"), Settings.cap("jump"),
 			Settings.cap("forward"), Settings.cap("back")], 5.0)
 		Sfx.play("win_small", -6.0)
 		return
@@ -721,6 +884,9 @@ func _tick_burn(delta: float) -> void:
 func _add_log(big: bool) -> void:
 	var amount := LOG_BIG if big else LOG_SMALL
 	_hand_anim = 0.6
+	_hatch_t = 1.4  # luukku auki: puu pudotetaan kannen syöttöluukusta
+	_drop_t = 0.0
+	_drop.scale = Vector3.ONE * (1.4 if big else 0.8)
 	Sfx.play("rattle", -6.0)
 	var pine := big and _next_log == "mänty"
 	_fuel = minf(_fuel + amount, 1.4)
@@ -837,14 +1003,38 @@ func _animate(delta: float) -> void:
 	var f := _flame
 	if _phase == "burn":
 		f = clampf(0.25 + 0.15 * _kindle, 0.0, 0.7)
+	# Syöttöluukku: auki sytytyksessä ja hetken puun lisäämisen jälkeen; kansi kääntyy saranasta taakse.
+	_hatch_t = maxf(0.0, _hatch_t - delta)
+	var want_open := 1.0 if (_phase in ["pick", "burn"] or _hatch_t > 0.0) else 0.0
+	_hatch_open = move_toward(_hatch_open, want_open, delta * 4.0)
+	_hatch.rotation.x = -deg_to_rad(105.0) * _hatch_open
+	var open := _hatch_open > 0.3
 	var flick := 0.85 + 0.15 * sin(_t * 17.0) * sin(_t * 9.3)
+	var top_y := STOVE_Y0 + STOVE_H
 	for i in _flames.size():
 		var fl := _flames[i]
-		fl.visible = f > 0.05
+		fl.visible = f > 0.05 and open
 		var s := f * (0.8 + 0.4 * sin(_t * (9.0 + i * 3.0) + i))
 		fl.scale = Vector3(0.7, 0.5 + 2.0 * s, 0.7) * (0.6 + 0.4 * f)
-		fl.position.y = 0.2 + 0.035 * fl.scale.y
-	_flame_p.emitting = f > 0.05
+		fl.position.y = top_y + 0.01 + 0.03 * fl.scale.y
+	# Puu kädestä luukkuun.
+	if _drop_t >= 0.0:
+		_drop_t += delta
+		var k := clampf(_drop_t / 0.35, 0.0, 1.0)
+		var from := Vector3(-0.32, top_y + 0.25, 0.3)
+		var to := HATCH + Vector3(0, top_y - 0.05, 0)
+		_drop.visible = k < 1.0
+		_drop.position = from.lerp(to, k) + Vector3(0, 0.12 * sin(k * PI), 0)
+		_drop.rotation = Vector3(-0.6 * k, 0.4, 0)
+		if k >= 1.0:
+			_drop_t = -1.0
+	# Venttiili kiertyy (nupin siipi pystyssä = auki), raot hehkuvat tulen ja vedon mukaan; hormi hehkuu kuumana.
+	_valve.rotation.z = lerpf(0.0, PI / 2.0, _air)
+	var glow_e := (f * (0.4 + _air) * 2.0 if _lit or _phase == "burn" else 0.0) * flick
+	for sl in _valve_slots:
+		(sl.material_override as StandardMaterial3D).emission_energy_multiplier = glow_e
+		(sl.material_override as StandardMaterial3D).albedo_color = Color(0.08, 0.06, 0.05).lerp(Color(1.0, 0.45, 0.08), clampf(glow_e, 0.0, 1.0))
+	_flame_p.emitting = f > 0.05 and open
 	_flame_p.speed_scale = 0.8 + 0.8 * f
 	_flame_p.scale = Vector3.ONE * (0.6 + 0.9 * f)
 	if _fire_snd != null:
@@ -852,14 +1042,21 @@ func _animate(delta: float) -> void:
 		_fire_snd.volume_db = lerpf(-26.0, -6.0, f)
 		_fire_snd.pitch_scale = 0.9 + 0.5 * f
 	var hot := clampf((_temp - 25.0) / 75.0, 0.0, 1.0)
-	_stove_mat.emission_energy_multiplier = hot * hot * 0.9
-	_stove_mat.albedo_color = Color(0.13, 0.12, 0.12).lerp(Color(0.55, 0.12, 0.05), hot * hot)
-	(_ember_mi.material_override as StandardMaterial3D).emission_energy_multiplier = (0.6 if _lit or _temp >= T_EMBER else 0.0) * (0.4 + f)
-	(_ember_mi.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.3, 0.05) * (0.3 + hot)
-	_door_glow.visible = f > 0.05 or _temp > 40.0
-	_light.light_energy = (0.15 + f * 2.2 + hot * 0.6) * flick
+	var red := clampf((_temp - 72.0) / 28.0, 0.0, 1.0)  # kylki punertuu vasta liian kuumana (yli 72 °)
+	_stove_mat.emission_energy_multiplier = red * red * 0.45
+	_stove_mat.albedo_color = Color(0.11, 0.085, 0.07).lerp(Color(0.42, 0.09, 0.04), red * red)
+	var pipe_hot := clampf((_temp - 70.0) / 30.0, 0.0, 1.0)  # yli 70 °: hormin alaosa alkaa hehkua (varoitus)
+	_pipe_mat.emission_energy_multiplier = pipe_hot * pipe_hot * 0.35
+	_pipe_mat.albedo_color = Color(0.1, 0.085, 0.075).lerp(Color(0.4, 0.08, 0.03), pipe_hot)
+	var em := (0.6 if _lit or _temp >= T_EMBER else 0.0) * (0.4 + f)
+	_ember_mi.visible = open
+	(_ember_mi.material_override as StandardMaterial3D).emission_energy_multiplier = em
+	(_ember_mi.material_override as StandardMaterial3D).albedo_color = Color(0.04, 0.035, 0.03).lerp(Color(1.0, 0.3, 0.05), clampf(em, 0.0, 1.0))  # kylmä pesä on musta
+	_hatch_glow.visible = open and (f > 0.05 or _temp > 40.0)
+	(_hatch_glow.material_override as StandardMaterial3D).emission_energy_multiplier = 1.5 * maxf(f, 0.3)
+	# Valo: luukku auki = kirkas kajo ylös telttaan, kiinni = vain kyljen ja venttiilin hehku.
+	_light.light_energy = (0.12 + f * (2.2 if open else 0.7) + hot * 0.6) * flick
 	_light.light_color = Color(1.0, 0.5 + 0.1 * f, 0.18)
-	_lever.rotation_degrees.z = lerpf(80.0, 0.0, _air)  # pelti kiinni = vipu vaakaan
 	_smoke_p.emitting = _smoke > 0.0
 	var wake := _mood < 0.4
 	for i in _people.size():
@@ -876,7 +1073,7 @@ func _update_keys() -> void:
 		"burn":
 			_keys.set_text("%s pilke pesään (%d/%d)   %s lopeta" % [Settings.cap("interact"), _kindle, KINDLE_NEED, Settings.cap("mount")])
 		"tend":
-			_keys.set_text("%s halko   %s pilke   %s pelti auki / kiinni   %s vaihda halko   %s lopeta" % [Settings.cap("interact"),
+			_keys.set_text("%s halko   %s pilke   %s venttiili auki / kiinni   %s vaihda halko   %s lopeta" % [Settings.cap("interact"),
 				Settings.cap("jump"), Settings.pair("forward", "back"), Settings.cap("bell"), Settings.cap("mount")])
 		"end":
 			_keys.set_text("%s jatka" % Settings.cap("interact"))
@@ -906,7 +1103,7 @@ func _panel(r: Rect2, col := Color(0.06, 0.07, 0.09, 0.78)) -> void:
 
 func _draw_hud() -> void:
 	var sz := _hud_c.size
-	# Vasen yläkulma: kello, lämpömittari, polttoaine ja pelti.
+	# Vasen yläkulma: kello, lämpömittari, polttoaine ja veto (venttiili).
 	var gx := 24.0
 	var gy := 22.0
 	_panel(Rect2(gx - 10, gy - 8, 330, 196))
@@ -928,12 +1125,12 @@ func _draw_hud() -> void:
 	var nx := bx + bw * clampf(_temp / scale_max, 0.0, 1.0)
 	_hud_c.draw_rect(Rect2(nx - 2, by - 5, 4, 24), Color.WHITE)
 	_text("%d°" % int(_temp), Vector2(nx - 20, by + 36), 14, Color.WHITE, 40, HORIZONTAL_ALIGNMENT_CENTER)
-	# Polttoaine ja pelti
+	# Polttoaine ja veto
 	var fy := by + 52.0
 	_text("Puuta", Vector2(bx, fy + 10), 13, Color(0.85, 0.85, 0.85))
 	_hud_c.draw_rect(Rect2(bx + 56, fy, 100, 10), Color(1, 1, 1, 0.14))
 	_hud_c.draw_rect(Rect2(bx + 56, fy, 100 * clampf(_fuel / 1.0, 0.0, 1.0), 10), Color(0.8, 0.55, 0.25))
-	_text("Pelti", Vector2(bx + 172, fy + 10), 13, Color(0.85, 0.85, 0.85))
+	_text("Veto", Vector2(bx + 172, fy + 10), 13, Color(0.85, 0.85, 0.85))
 	_hud_c.draw_rect(Rect2(bx + 214, fy, 92, 10), Color(1, 1, 1, 0.14))
 	_hud_c.draw_rect(Rect2(bx + 214, fy, 92 * _air, 10), Color(0.6, 0.75, 0.9))
 	_text("Seuraava halko: %s%s" % [_next_log.to_upper(), "  (sylkee kipinää)" if _next_log == "mänty" else ""], Vector2(bx, fy + 28), 13,

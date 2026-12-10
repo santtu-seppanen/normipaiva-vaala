@@ -18,6 +18,12 @@ const PLAY := Rect2(-1700.0, 1850.0, 920.0, 1000.0)  # kävelyalue Kajaanin kehy
 const GATE := Vector2(-1103.0, 2010.0)  # pääportin puomi (OSM 582193174)
 const STOP := Vector2(-1008.0, 1998.0)  # pysäkki "Kainuun Prikaati, pääportti"
 const GUARDHOUSE_ID := 647264972  # Pääportin vartiosto
+## Portin aukko OSM:n aitalinjalla (way, joka alkaa vartioston kulmasta ja ylittää ajoradat porttien 14121494607, 582193174 ja
+## pyörätien portin 6079590220 kohdalta): vartioston kulmasta A pyörätien taakse B. Aukko on suljettu (puomi, verkkoportti ja
+## näkymätön este); sisään ja ulos pääsee vain vartiomiehen kautta (pass_gate).
+const GAP_A := Vector2(-1112.1, 2002.2)
+const GAP_B := Vector2(-1098.0, 2017.2)
+const FENCE_H := 2.1  # verkkoaidan korkeus (piikkilangat päälle 2,3 m asti)
 const NAMES := {  # 90-luvun kyltit (OSM-nimet; Pioneeri- ja viestipataljoona tuli vasta 1998, joten sen kasarmi on "KASARMI 1")
 	150785216: "KASARMI 1", 150785277: "TYKISTÖKASARMI", 150785260: "JÄÄKÄRIKOMPPANIA", 150785256: "HUOLTOKASARMI",
 	150785238: "SOTILASKOTI", 150785252: "VARUSKUNTARAVINTOLA HOIKANHOVI", 150785231: "HEIKINHALLI",
@@ -44,6 +50,9 @@ var teltta_dir := Vector2(0, 1)  # teltan aukon suunta (Kajaanin kehys)
 var heitin_face := Vector2(-1, 0)  # heitinpaikan +Z (kenttään päin) Kajaanin kehyksessä
 var sign_wall := Vector2.ZERO  # KAINUUN PRIKAATI -muuri (Kajaanin kehys)
 var guard: Node3D
+var gate_out := Vector2.ZERO  # aidan normaali portilla ulospäin (pysäkille)
+var _fence_lines: Array[PackedVector2Array] = []  # avoimet aitalinjat (sisäpuolen pariteettitesti)
+var _fence_grid := {}  # 8 m ruutu -> [[a, b]] aidan palat (puut eivät kasva aitaan, etäisyys aitaan)
 var _enter_frame := -1
 var _gx0 := 0.0
 var _gz0 := 0.0
@@ -78,6 +87,7 @@ func _ready() -> void:
 	_build_buildings()
 	_build_fields()
 	_build_gate()
+	_build_fence()
 	_build_heitin()
 	_build_teltta()
 	_build_trees()
@@ -731,28 +741,58 @@ func _road_dir_at(k: Vector2) -> Vector2:
 	return dir
 
 
+## Puna-valkoinen puomi: tolppa (vastapaino) post-kohdassa, puomi suuntaan along, tukipukki päässä.
+func _boom(post: Vector2, along: Vector2, length: float) -> void:
+	B.mesh(self, B.boxm(Vector3(0.45, 1.1, 0.45)), kp(post, 0.55), Color(0.85, 0.85, 0.82))
+	var boom := Node3D.new()
+	boom.position = kp(post, 1.0)
+	boom.rotation.y = atan2(-along.y, along.x)  # paikallinen +X = along
+	add_child(boom)
+	var n := int(length / 0.8)
+	for k in n:
+		B.mesh(boom, B.boxm(Vector3(0.8, 0.16, 0.16)), Vector3(0.45 + k * 0.8, 0, 0), Color(0.85, 0.1, 0.1) if k % 2 == 0 else Color(0.97, 0.97, 0.95))
+	B.mesh(boom, B.boxm(Vector3(0.6, 0.3, 0.3)), Vector3(-0.45, 0, 0), Color(0.25, 0.25, 0.27))
+	var end := post + along * (0.45 + n * 0.8 - 0.3)
+	B.mesh(self, B.boxm(Vector3(0.12, 0.9, 0.12)), kp(end, 0.45), Color(0.85, 0.1, 0.1))
+
+
 func _build_gate() -> void:
 	var dir := _road_dir_at(GATE)  # Prikaatintien suunta portilla, ulospäin (pysäkille ja Kajaaniin päin)
 	if dir.dot(STOP - GATE) < 0.0:
 		dir = -dir
 	var across := dir.orthogonal()
-	# Puomi: tolppa tien reunassa, puna-valkoinen puomi tien yli (6 m), vastapaino ja tukipukki toisella reunalla.
-	var post := GATE - across * 3.6
-	var yaw := atan2(across.x, across.y)
-	B.mesh(self, B.boxm(Vector3(0.45, 1.1, 0.45)), kp(post, 0.55), Color(0.85, 0.85, 0.82))
-	var boom := Node3D.new()
-	boom.position = kp(post, 1.0)
-	boom.rotation.y = yaw - PI / 2.0
-	add_child(boom)
-	for k in 8:
-		B.mesh(boom, B.boxm(Vector3(0.8, 0.16, 0.16)), Vector3(0.45 + k * 0.8, 0, 0), Color(0.85, 0.1, 0.1) if k % 2 == 0 else Color(0.97, 0.97, 0.95))
-	B.mesh(boom, B.boxm(Vector3(0.6, 0.3, 0.3)), Vector3(-0.45, 0, 0), Color(0.25, 0.25, 0.27))
-	B.mesh(self, B.boxm(Vector3(0.12, 0.9, 0.12)), kp(GATE + across * 3.6, 0.45), Color(0.85, 0.1, 0.1))
-	var stop := StaticBody3D.new()  # puomi sulkee ajoradan, jalankulkija kulkee vartiokopin ohi
-	stop.position = kp(GATE, 1.0)
-	stop.rotation.y = yaw - PI / 2.0
-	stop.add_child(B.box_shape(Vector3(6.6, 0.4, 0.3)))
+	# Aukko kiinni koko leveydeltä (vartioston kulmasta pyörätien taakse): kulku vain vartiomiehen kautta (pass_gate).
+	var gu := (GAP_B - GAP_A).normalized()
+	gate_out = gu.orthogonal()
+	if gate_out.dot(STOP - GAP_A) < 0.0:
+		gate_out = -gate_out
+	var gl := GAP_A.distance_to(GAP_B)
+	var stop := StaticBody3D.new()
+	stop.position = kp((GAP_A + GAP_B) / 2.0, 1.2)
+	stop.rotation.y = atan2(gate_out.x, gate_out.y)
+	stop.add_child(B.box_shape(Vector3(gl, 4.0, 0.5)))
 	add_child(stop)
+	# Kaksi puomia (OSM: Pääportti - Saapuva ja - Poistuva) aidan linjalla: vartioston päästä ja pyörätien portin vierestä
+	# keskelle, yhdessä ne sulkevat ajoradat.
+	_boom(GAP_A + gu * 1.0, gu, 7.4)
+	_boom(GAP_A + gu * 15.8, -gu, 7.2)
+	# Pyörätien verkkoportti aukon B-päässä (kiinni) tolppineen.
+	var pg := GAP_B - gu * 2.0
+	var pgate := Node3D.new()
+	pgate.position = kp(pg)
+	pgate.rotation.y = atan2(gate_out.x, gate_out.y)
+	add_child(pgate)
+	for sx: float in [-2.0, 2.0]:
+		B.mesh(pgate, B.cyl(0.06, 0.06, 2.3, 8), Vector3(sx, 1.15, 0), Color(0.55, 0.57, 0.56))
+	B.mesh(pgate, B.boxm(Vector3(3.8, 0.05, 0.05)), Vector3(0, 1.95, 0), Color(0.55, 0.57, 0.56))
+	B.mesh(pgate, B.boxm(Vector3(3.8, 0.05, 0.05)), Vector3(0, 0.15, 0), Color(0.55, 0.57, 0.56))
+	var net := MeshInstance3D.new()
+	var nq := QuadMesh.new()
+	nq.size = Vector2(3.8, 1.8)
+	net.mesh = nq
+	net.position = Vector3(0, 1.05, 0)
+	net.material_override = _net_mat(3.8, 1.8)
+	pgate.add_child(net)
 	var ps := B.sign_plate(self, "PÄÄPORTTI\nSEIS · STOP", Color(0.97, 0.97, 0.95), Color(0.75, 0.08, 0.08), 0.5, 80, Color(0.75, 0.08, 0.08))
 	_post_sign(ps, GATE + dir * 14.0 + across * 5.5, dir)
 	# KAINUUN PRIKAATI tiilimuurissa tien varressa portin ulkopuolella (kadulta tultaessa luettava, fontti 150).
@@ -769,22 +809,12 @@ func _build_gate() -> void:
 	var kp_sign := B.sign_plate(wall, "KAINUUN PRIKAATI", Color(0.1, 0.25, 0.15), Color(0.98, 0.9, 0.5), 0.7, 150, Color(0.85, 0.75, 0.4))
 	kp_sign.position = Vector3(0, 0.1, 0.33)
 	kp_sign.rotation.x = -0.1
-	# Vartiomies kopin edessä tien puolella, kasvot tulijaan päin (portin ulkopuolelle, +dir).
-	var gh := Vector2.INF
-	for bd: Dictionary in data.buildings:
-		if int(bd.id) == GUARDHOUSE_ID:
-			gh = Vector2.ZERO
-			for q in bd.pts:
-				gh += Vector2(q[0], q[1])
-			gh /= bd.pts.size()
-	var gp := GATE + across * 5.0 + dir * 2.0
-	if gh != Vector2.INF:
-		var to_road := (GATE - gh).normalized()
-		gp = gh + to_road * 6.5
+	# Vartiomies vartioston vieressä portin aukossa aidan ulkopuolella, kasvot tulijaan päin (ulos, gate_out).
+	var gp := GAP_A + gu * 1.8 + gate_out * 1.0  # aukon vartioston päässä, aidan ulkopuolella
 	guard = Looks.make(self, {"shirt": Color(0.4, 0.42, 0.32), "pants": Color(0.29, 0.31, 0.23), "shoes": Color(0.08, 0.08, 0.08),
 		"skin": Color(0.93, 0.78, 0.68), "hair": "Hair_Buzzed", "hair_color": Color(0.45, 0.35, 0.22), "height": 1.8})
 	guard.position = kp(gp)
-	guard.rotation.y = atan2(dir.x, dir.y) + PI  # hahmo katsoo oletuksena -Z:aan: kasvot +dir
+	guard.rotation.y = atan2(gate_out.x, gate_out.y) + PI  # hahmo katsoo oletuksena -Z:aan: kasvot ulos
 	guard.play("Idle", 0.0)
 	# Baretti (vihreä, M62-asu) ja rynnäkkökivääri olalla.
 	Looks.add_beret(guard, Color(0.2, 0.31, 0.16))
@@ -793,8 +823,8 @@ func _build_gate() -> void:
 	B.mesh(rifle, B.boxm(Vector3(0.06, 0.25, 0.09)), Vector3(0, -0.4, 0.01), Color(0.4, 0.26, 0.14))
 	rifle.rotation.z = 0.35
 	guard.attach("spine_03", rifle, Vector3(0.05, 0.0, 0.16))
-	var gpos := kp(gp)
-	spots["vartija"] = [gpos + Vector3(dir.x, 0, dir.y) * 1.6, "[E] Puhu vartiomiehelle", 2.2]
+	spots["vartija"] = [kp(GAP_A + gu * 3.4 + gate_out * 2.4), "[E] Vartiomies: sisään portista", 2.2]
+	spots["vartija_sisa"] = [kp(GAP_A + gu * 3.4 - gate_out * 2.0), "[E] Vartiomies: ulos portista", 2.2]
 	# Pysäkki: sininen linja-autopysäkin kyltti tolpassa ja katos.
 	var sd := _road_dir_at(STOP)
 	var so := sd.orthogonal() * 5.5
@@ -816,29 +846,237 @@ func _build_gate() -> void:
 	spots["bussi"] = [stop_p, "[E] Taksi takaisin Kajaanin asemalle (maksettu)", 2.5]
 
 
+# --- Aita: OSM:n aitalinjat (barrier=fence), verkkoaita piikkilankoineen --------------------------------------------
+
+## Varuskunnan aita OSM:stä (varuskunta.json fences, tyyppi fence): 2,1 m verkkoaita, tolpat enintään 3 m välein ja kaksi
+## piikkilankaa. Portin aukko (GAP_A–GAP_B) jätetään pois; sen sulkee _build_gate. Avoimet linjat kiertävät varuskunnan:
+## inside_fence laskee sisäpuolen niiden ylityksistä. Törmäys palasta (laatikko). Vain kävelyalueella ja sen lähellä.
+func _build_fence() -> void:
+	for f: Dictionary in data.get("fences", []):
+		if f.type != "fence":
+			continue
+		var pts := _pts(f.pts)
+		if pts.size() >= 2 and pts[0].distance_to(pts[pts.size() - 1]) > 0.5:
+			_fence_lines.append(pts)
+	var net := SurfaceTool.new()
+	net.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wire := SurfaceTool.new()
+	wire.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var posts: Array[Transform3D] = []
+	var body := StaticBody3D.new()
+	add_child(body)
+	var area := PLAY.grow(60.0)
+	for f: Dictionary in data.get("fences", []):
+		if f.type != "fence":
+			continue
+		var pts := _pts(f.pts)
+		var u0 := 0.0
+		for i in pts.size() - 1:
+			var a := pts[i]
+			var b := pts[i + 1]
+			var n := maxi(1, ceili(a.distance_to(b) / 3.0))
+			for k in n:
+				var p := _off_track(a.lerp(b, float(k) / n))
+				var q := _off_track(a.lerp(b, float(k + 1) / n))
+				var m := (p + q) / 2.0
+				var piece := p.distance_to(q)
+				u0 += piece
+				if not area.has_point(m) or _gap_dist(m) < 0.8:
+					continue
+				var hp := hk(p.x, p.y)
+				var hq := hk(q.x, q.y)
+				var lp := Vector3(p.x - CENTER.x, 0, p.y - CENTER.y)
+				var lq := Vector3(q.x - CENTER.x, 0, q.y - CENTER.y)
+				var nrm := Vector3(q.y - p.y, 0, -(q.x - p.x)).normalized()
+				var c0 := lp + Vector3(0, hp + 0.05, 0)
+				var c1 := lq + Vector3(0, hq + 0.05, 0)
+				var c2 := lq + Vector3(0, hq + FENCE_H, 0)
+				var c3 := lp + Vector3(0, hp + FENCE_H, 0)
+				var ua := u0 - piece
+				for v: Array in [[c0, Vector2(ua, FENCE_H)], [c1, Vector2(u0, FENCE_H)], [c2, Vector2(u0, 0)], [c0, Vector2(ua, FENCE_H)], [c2, Vector2(u0, 0)], [c3, Vector2(ua, 0)]]:
+					net.set_normal(nrm)
+					net.set_uv(v[1])
+					net.add_vertex(v[0])
+				for wy: float in [FENCE_H + 0.1, FENCE_H + 0.25, 0.12]:  # piikkilangat päällä, alalanka maan rajassa
+					var w0 := lp + Vector3(0, hp + wy, 0)
+					var w1 := lq + Vector3(0, hq + wy, 0)
+					var up := Vector3(0, 0.012, 0)
+					for v: Vector3 in [w0 - up, w1 - up, w1 + up, w0 - up, w1 + up, w0 + up]:
+						wire.set_normal(nrm)
+						wire.add_vertex(v)
+				posts.append(Transform3D(Basis(), lp + Vector3(0, hp, 0)))
+				var cs := CollisionShape3D.new()
+				var bs := BoxShape3D.new()
+				bs.size = Vector3(piece + 0.1, 3.5, 0.3)
+				cs.shape = bs
+				cs.position = (lp + lq) / 2.0 + Vector3(0, (hp + hq) / 2.0 + 1.2, 0)
+				cs.rotation.y = atan2(nrm.x, nrm.z)
+				body.add_child(cs)
+				var cell := Vector2i(floori(m.x / 8.0), floori(m.y / 8.0))
+				for dz in range(-1, 2):
+					for dx in range(-1, 2):
+						var key := cell + Vector2i(dx, dz)
+						if not _fence_grid.has(key):
+							_fence_grid[key] = []
+						_fence_grid[key].append([p, q])
+	var mi := MeshInstance3D.new()
+	mi.mesh = net.commit()
+	mi.material_override = _net_mat(1.0, 1.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	var wm := B.mat(Color(0.42, 0.43, 0.42)).duplicate() as StandardMaterial3D
+	wm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var wi := MeshInstance3D.new()
+	wi.mesh = wire.commit()
+	wi.material_override = wm
+	add_child(wi)
+	var pm := ArrayMesh.new()
+	var pst := SurfaceTool.new()
+	pst.append_from(B.cyl(0.035, 0.035, FENCE_H + 0.35, 6), 0, Transform3D(Basis(), Vector3(0, (FENCE_H + 0.35) / 2.0, 0)))
+	pst.commit(pm)
+	pm.surface_set_material(0, B.mat(Color(0.5, 0.52, 0.51)))
+	_mm(pm, posts, Color(), -1.0)  # pinnan oma materiaali (ei kiiltoa)
+
+
+## Verkkoaidan materiaali: vinoruudukko (5 cm silmä piirtyy tiheänä harmaana, kaukaa harmaa harso). su, sv = metriä tekstuuria kohden.
+func _net_mat(su: float, sv: float) -> StandardMaterial3D:
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in 32:
+		for x in 32:
+			if (x + y) % 8 == 0 or (x - y + 64) % 8 == 0:
+				img.set_pixel(x, y, Color(0.62, 0.64, 0.63, 1.0))
+	img.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.metallic = 0.4
+	m.roughness = 0.6
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.uv1_scale = Vector3(su / 0.4, sv / 0.4, 1.0)  # 32 px = 0,4 m: silmä 10 cm
+	return m
+
+
+## OSM:n aitalinja kulkee Prikaatinkentän laidalla, mutta pelin juoksuradan ovaali (OSM-alueen suorakulmiosta) ulottuu sen yli:
+## ovaalin sisään osuva aidan piste siirretään 1,5 m radan ulkoreunan ulkopuolelle (kenttä jää aidan sisään).
+func _off_track(k: Vector2) -> Vector2:
+	if pitch_obb.is_empty():
+		return k
+	var c: Vector2 = pitch_obb.center
+	var ax: Vector2 = pitch_obb.ax
+	var sz: Vector2 = pitch_obb.size
+	var r := sz.y * 0.94 / 2.0
+	var half := maxf(sz.x * 0.94 - sz.y * 0.94, 1.0) / 2.0
+	var cl := c + ax * clampf((k - c).dot(ax), -half, half)  # lähin piste ovaalin keskiviivalla
+	var d := k - cl
+	if d.length() >= r + 1.5:
+		return k
+	return cl + (d.normalized() if d.length() > 0.01 else ax.orthogonal()) * (r + 1.5)
+
+
+func _gap_dist(k: Vector2) -> float:
+	return Geometry2D.get_closest_point_to_segment(k, GAP_A, GAP_B).distance_to(k)
+
+
+## Onko piste (Kajaanin kehys) aidan sisäpuolella: avoimien aitalinjojen ylitykset itään päin (pariteetti). Linjat kiertävät
+## varuskunnan lännestä ja pohjoisesta kävelyalueen ulkopuolelta, joten itäpuolella (pysäkki, Prikaatintie) ylityksiä on 0.
+func inside_fence(k: Vector2) -> bool:
+	var n := 0
+	for line in _fence_lines:
+		for i in line.size() - 1:
+			var a := line[i]
+			var b := line[i + 1]
+			if (a.y > k.y) == (b.y > k.y):
+				continue
+			var x := a.x + (k.y - a.y) / (b.y - a.y) * (b.x - a.x)
+			if x > k.x:
+				n += 1
+	return n % 2 == 1
+
+
+func fence_dist(k: Vector2) -> float:
+	var best := INF
+	for line in _fence_lines:
+		for i in line.size() - 1:
+			best = minf(best, Geometry2D.get_closest_point_to_segment(k, line[i], line[i + 1]).distance_to(k))
+	return best
+
+
+## Vartiomies päästää portin läpi: kävelijä toiselle puolelle aukkoa (sisältä ulos tai ulkoa sisään). Palauttaa true, jos
+## mentiin sisään.
+func pass_gate() -> bool:
+	var p := walker.position
+	var k := Vector2(p.x + CENTER.x, p.z + CENTER.y)
+	var going_in := not inside_fence(k)
+	var gu := (GAP_B - GAP_A).normalized()
+	var to := GAP_A + gu * 4.0 + gate_out * (-3.5 if going_in else 3.5)
+	walker.position = kp(to, 0.4)
+	walker.velocity = Vector3.ZERO
+	var look := -gate_out if going_in else gate_out
+	walker.rotation.y = atan2(-look.x, -look.y)  # kävelijän eteen on -Z: katse kulkusuuntaan
+	_last_ok = walker.position
+	block_interact()
+	return going_in
+
+
+## Paikka aidan sisältä (Kajaanin kehys): r_min–r_max keskipisteestä, ei teiden, talojen eikä kenttien päällä, väh. fence_m
+## aidasta. Lähin toivottua etäisyyttä want (deterministinen haku 4 m renkain, 36 suuntaa).
+func _pick_spot(center: Vector2, r_min: float, r_max: float, clear: float, fence_m: float, want: float, forest := false) -> Vector2:
+	var best := Vector2.INF
+	var bs := INF
+	var r := r_min
+	while r <= r_max:
+		for j in 36:
+			var a := TAU * j / 36.0
+			var q := center + Vector2(cos(a), sin(a)) * r
+			var score := absf(r - want) + j * 0.001
+			if forest and _code_at(q) != 2:
+				score += 60.0  # metsän laitaan (puut harvennetaan teltan ympäriltä)
+			if score >= bs or not inside_fence(q) or not _free(q, clear) or _on_field(q, clear) or fence_dist(q) < fence_m:
+				continue
+			best = q
+			bs = score
+		r += 4.0
+	return best
+
+
+func _code_at(k: Vector2) -> int:
+	var i := clampi(roundi((k.x - _gx0) / _cell), 0, _nx - 1)
+	var j := clampi(roundi((k.y - _gz0) / _cell), 0, _nz - 1)
+	return _code[j * _nx + i]
+
+
+## Kentät (Prikaatinkenttä, Lippukenttä, kasarmikentät, asfaltti): ruudukon koodi 3 tai 4 tai Prikaatinkentän suorakulmio.
+func _on_field(k: Vector2, r: float) -> bool:
+	if not pitch_obb.is_empty():
+		var d: Vector2 = k - (pitch_obb.center as Vector2)
+		var sz: Vector2 = pitch_obb.size
+		if absf(d.dot(pitch_obb.ax)) < sz.x / 2.0 + r and absf(d.dot(pitch_obb.ay)) < sz.y / 2.0 + r:
+			return true
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var q := k + Vector2(dx, dz) * r * 0.7
+			var i := clampi(roundi((q.x - _gx0) / _cell), 0, _nx - 1)
+			var j := clampi(roundi((q.y - _gz0) / _cell), 0, _nz - 1)
+			if _code[j * _nx + i] >= 3:
+				return true
+	return false
+
+
 # --- Heitinpaikka ------------------------------------------------------------------------------------------------
 
-## Heitinharjoitus Prikaatinkentän itälaidalla metsän reunassa (kentän päädystä 20–45 m, ei talojen päällä): kuoppa
-## hiekkasäkkivallein, kevyt kranaatinheitin (vastin, putki, kaksijalka), ammuslaatikot ja kyltti HEITINHARJOITUS.
-## Varsinainen kertausharjoitus on minipeli (main.gd _start_kranaatinheitin, kranaatinheitin_game.gd).
+## Heitinharjoitus aidan sisällä lähellä pääporttia (vartiomiehen ohi muutama kymmenen metriä; ei teillä, kentillä eikä
+## talojen päällä): kuoppa hiekkasäkkivallein, kevyt kranaatinheitin (vastin, putki, kaksijalka), ammuslaatikot ja kyltti
+## HEITINHARJOITUS. Varsinainen kertausharjoitus on minipeli (main.gd _start_kranaatinheitin, kranaatinheitin_game.gd).
 func _build_heitin() -> void:
-	var at := GATE + Vector2(60, 120)
-	var face := Vector2(-1, 0)
-	if not pitch_obb.is_empty():
-		var c: Vector2 = pitch_obb.center
-		var ax: Vector2 = pitch_obb.ax
-		var sz: Vector2 = pitch_obb.size
-		var done := false
-		for d: float in [22.0, 30.0, 38.0, 46.0]:
-			for s: float in [1.0, -1.0]:
-				var q := c + ax * s * (sz.x / 2.0 + d)
-				if not done and _free(q, 9.0):
-					at = q
-					face = -ax * s  # kenttään päin
-					done = true
+	var at := _pick_spot(GATE, 26.0, 140.0, 9.0, 10.0, 26.0)
+	if at == Vector2.INF:
+		at = GATE - gate_out * 40.0
+	var face := (GATE - at).normalized()  # portille päin (tulija, kamera ja kyltti), ampumasuunta poispäin
 	var root := Node3D.new()
 	root.position = kp(at)
-	root.rotation.y = atan2(face.x, face.y)  # +Z = kenttään päin (kamera ja kyltti), -Z = metsä (ampumasuunta)
+	root.rotation.y = atan2(face.x, face.y)  # +Z = portille päin (kamera ja kyltti), -Z = ampumasuunta
 	add_child(root)
 	heitin = root.position
 	heitin_at = at
@@ -846,9 +1084,9 @@ func _build_heitin() -> void:
 	var sand := Color(0.66, 0.58, 0.4)
 	var dark := Color(0.32, 0.26, 0.18)
 	B.mesh(root, B.cyl(3.2, 3.2, 0.06, 20), Vector3(0, 0.03, 0), dark)  # tallattu hiekkamaa
-	# Hiekkasäkkivalli U-muotoon (avoin kenttään päin), kaksi kerrosta.
+	# Hiekkasäkkivalli U-muotoon (avoin tulijaan päin), kaksi kerrosta.
 	for k in 13:
-		var a := PI * 0.35 + PI * 1.3 * k / 12.0  # kulma +Z:sta: aukko kenttään päin (+Z)
+		var a := PI * 0.35 + PI * 1.3 * k / 12.0  # kulma +Z:sta: aukko tulijaan päin (+Z)
 		var r := 2.6
 		var p := Vector3(sin(a) * r, 0, cos(a) * r)
 		for lv in 2:
@@ -858,7 +1096,7 @@ func _build_heitin() -> void:
 	var wall := StaticBody3D.new()
 	root.add_child(wall)
 	wall.add_child(B.box_shape(Vector3(5.6, 0.6, 0.6), Vector3(0, 0.3, -2.6)))
-	# Heitin: pyöreä vastin, putki 45° metsään päin (-Z), kaksijalkainen tuki ja suuntain.
+	# Heitin: pyöreä vastin, putki 45° ampumasuuntaan (-Z), kaksijalkainen tuki ja suuntain.
 	var olive := Color(0.27, 0.31, 0.2)
 	B.mesh(root, B.cyl(0.42, 0.45, 0.08, 16), Vector3(0, 0.08, 0.2), olive)
 	var tube := Node3D.new()
@@ -871,7 +1109,7 @@ func _build_heitin() -> void:
 	for s: float in [-1.0, 1.0]:
 		B.tube(root, collar, Vector3(s * 0.4, 0.02, -0.45), 0.02, olive.darkened(0.1))
 	B.mesh(root, B.boxm(Vector3(0.08, 0.1, 0.16)), collar + Vector3(0.1, 0.04, 0), Color(0.15, 0.15, 0.15))  # suuntain
-	# Ammuslaatikot ja maalitaulu metsän reunassa.
+	# Ammuslaatikot.
 	for k in 3:
 		B.mesh(root, B.boxm(Vector3(0.7, 0.28, 0.35)), Vector3(1.4, 0.14 + k * 0.29, 1.0), olive.darkened(0.05 * k))
 		B.mesh(root, B.boxm(Vector3(0.72, 0.03, 0.12)), Vector3(1.4, 0.29 + k * 0.29, 1.0), Color(0.85, 0.75, 0.2))
@@ -890,65 +1128,115 @@ func _free(k: Vector2, r: float) -> bool:
 	return PLAY.grow(-20.0).has_point(k)
 
 
-## Yöpymisteltta heitinpaikan lähellä (varuskunnassa yövytään teltassa, main.gd _varuskunta_night): olivinvihreä
-## kolmen hengen telttakangas (harjan suunta = tentin Z, aukko +Z-päässä heitinpaikkaan päin), makuupussi ja
-## pohjakangas. Kohde "teltta" ovella: E nukkuu yön (klo 21 jälkeen), ja sammuessa herätään tähän.
-const TENT_HALF := 1.5  # harjan puolipituus (Z)
-const TENT_SPAN := 1.5  # katon vaakasuora ulottuma harjalta (X)
-const TENT_H := 1.35    # harjan korkeus
+## Majoitus: puolijoukkueteltta (varuskunnassa yövytään teltassa, main.gd _varuskunta_night) aidan sisällä metsän laidassa
+## n. 110 m heitinpaikasta. Puolustusvoimien puolijoukkueteltta (esikuvat: käyttäjän kuva; Takala 2014, Theseus: Ø 5,0 m,
+## korkeus 2,85 m; fi.wikipedia: kahdeksan seinätolppaa ja keskitolppa): kahdeksankulmainen, matalat pystyseinät, katto
+## keskitolpan huippuun, kaminan hormi katon läpi huipun vierestä teräsrenkaan kautta, ovikaistale yhdellä sivulla,
+## harusnarut ja vaarnat; oliivinvihreä puuvillakangas. Aukko (ovisivu) heitinpaikkaan päin (+Z). Kohde "teltta" ovella: E nukkuu yön (klo 21 jälkeen), ja
+## sammuessa herätään tähän.
+const TENT_N := 8
+const TENT_R := 2.5     # pohjan kulmien säde (Ø 5,0 m)
+const TENT_WALL := 1.05 # pystyseinän korkeus (käyttäjän kuvasta: n. vyötärön korkeus)
+const TENT_H := 2.85    # huippu (keskitolppa)
+const TENT_PIPE := Vector3(0.0, 0.0, -0.32)  # hormin paikka (kamina keskitolpan takana, ovelta katsoen)
 
 
 func _build_teltta() -> void:
-	var at := heitin_at + heitin_face.orthogonal() * 12.0
-	for d: float in [12.0, 16.0, 20.0, 24.0]:
-		var found := false
-		for sg: float in [1.0, -1.0]:
-			var q := heitin_at + heitin_face.orthogonal() * sg * d
-			if not found and _free(q, 4.0):
-				at = q
-				found = true
-		if found:
-			break
+	var at := _pick_spot(heitin_at, 80.0, 220.0, 6.0, 10.0, 110.0, true)
+	if at == Vector2.INF:
+		at = heitin_at - heitin_face * 90.0
 	var dir := (heitin_at - at).normalized()  # aukko heitinpaikkaan päin
 	var root := Node3D.new()
 	root.position = kp(at)
-	root.rotation.y = atan2(dir.x, dir.y)  # +Z = aukko
+	root.rotation.y = atan2(dir.x, dir.y)  # +Z = ovisivu
 	add_child(root)
-	var canvas := Color(0.3, 0.34, 0.2)
-	var ang := atan2(TENT_H, TENT_SPAN)
-	var len := Vector2(TENT_SPAN, TENT_H).length()
-	B.mesh(root, B.boxm(Vector3(TENT_SPAN * 2.0 + 0.3, 0.04, TENT_HALF * 2.0 + 0.3)), Vector3(0, 0.02, 0), Color(0.2, 0.2, 0.15))  # pohjakangas
-	for sg: float in [1.0, -1.0]:
-		B.mesh(root, B.boxm(Vector3(len, 0.04, TENT_HALF * 2.0)), Vector3(sg * TENT_SPAN / 2.0, TENT_H / 2.0, 0),
-			canvas.darkened(0.08 if sg > 0.0 else 0.0), Vector3(0, 0, -sg * rad_to_deg(ang)))  # B.mesh: asteet
-	_tri(root, Vector3(-TENT_SPAN, 0.04, -TENT_HALF), Vector3(TENT_SPAN, 0.04, -TENT_HALF), Vector3(0, TENT_H, -TENT_HALF), canvas.darkened(0.15))  # takaseinä
-	B.tube(root, Vector3(0, TENT_H, TENT_HALF), Vector3(0, TENT_H, -TENT_HALF), 0.025, Color(0.25, 0.22, 0.18))  # harjatanko
-	for sg: float in [1.0, -1.0]:
-		B.tube(root, Vector3(0, TENT_H, TENT_HALF), Vector3(sg * (TENT_SPAN + 0.5), 0.0, TENT_HALF + 0.9), 0.01, Color(0.8, 0.78, 0.7))  # kiristysnarut
-		B.mesh(root, B.cyl(0.015, 0.015, 0.25, 6), Vector3(sg * (TENT_SPAN + 0.5), 0.1, TENT_HALF + 0.9), Color(0.7, 0.7, 0.7))  # vaarnat
-	B.mesh(root, B.boxm(Vector3(0.75, 0.14, 1.9)), Vector3(0, 0.11, -0.3), Color(0.45, 0.12, 0.1))  # makuupussi
-	B.mesh(root, B.boxm(Vector3(0.45, 0.1, 0.3)), Vector3(0, 0.2, 0.5), Color(0.8, 0.78, 0.7))  # tyyny
-	var body := StaticBody3D.new()
-	root.add_child(body)
-	body.add_child(B.box_shape(Vector3(TENT_SPAN * 1.3, 1.0, TENT_HALF * 2.0), Vector3(0, 0.5, 0)))
-	var door := Vector3(at.x, 0, at.y) + Vector3(dir.x, 0, dir.y) * (TENT_HALF + 1.1)
-	spots["teltta"] = [kp(Vector2(door.x, door.z)), "[E] Kipinävuoro ja yö teltassa (klo 21 jälkeen)", 2.2]
 	teltta = root.position
 	teltta_dir = dir
-
-
-func _tri(parent: Node3D, a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
+	var canvas := Color(0.45, 0.5, 0.36)  # oliivinvihreä puuvillakangas (kuvassa haalistunut, vaalea harmaanvihreä)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var m := B.mat(col).duplicate() as StandardMaterial3D
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	st.set_material(m)
-	st.set_normal((b - a).cross(c - a).normalized())
-	for v: Vector3 in [a, b, c]:
-		st.add_vertex(v)
+	var base: Array[Vector3] = []
+	var top: Array[Vector3] = []
+	var apex := Vector3(0, TENT_H, 0)
+	for i in TENT_N:
+		var a := TAU * (i - 0.5) / TENT_N  # kulmat ±22,5°: sivu 0 (kulmien 0 ja 1 välissä) osoittaa +Z:aan
+		var d := Vector3(sin(a), 0, cos(a))
+		var gy := h(root.position.x + d.x * TENT_R, root.position.z + d.z * TENT_R) - root.position.y
+		base.append(d * (TENT_R + 0.08) + Vector3(0, minf(gy, 0.0) - 0.05, 0))
+		top.append(d * TENT_R + Vector3(0, TENT_WALL, 0))
+	for i in TENT_N:
+		var j := (i + 1) % TENT_N
+		var shade := 1.0 - 0.06 * ((i * 2) % 3)
+		var cw := Color(canvas.r * shade * 0.92, canvas.g * shade * 0.92, canvas.b * shade * 0.92)
+		var cr := Color(canvas.r * shade, canvas.g * shade, canvas.b * shade)
+		_tri_st(st, base[i], base[j], top[j], cw)
+		_tri_st(st, base[i], top[j], top[i], cw)
+		_tri_st(st, top[i], top[j], apex, cr)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	parent.add_child(mi)
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	root.add_child(mi)
+	var seam := canvas.darkened(0.3)
+	for i in TENT_N:
+		B.tube(root, top[i], apex, 0.025, seam)  # kattosaumat kulmista huippuun
+		B.tube(root, top[i], top[(i + 1) % TENT_N], 0.02, seam)  # räystässauma
+		# Harusnarut räystäskulmista vaarnoihin.
+		var out := Vector3(top[i].x, 0, top[i].z).normalized()
+		var peg := out * (TENT_R + 1.4)
+		peg.y = h(root.position.x + peg.x, root.position.z + peg.z) - root.position.y
+		B.tube(root, top[i] + Vector3(0, -0.05, 0), peg + Vector3(0, 0.12, 0), 0.008, Color(0.82, 0.8, 0.7))
+		B.mesh(root, B.cyl(0.02, 0.015, 0.3, 6), peg + Vector3(0, 0.08, 0), Color(0.55, 0.45, 0.3))
+	# Ovikaistale sivulla 0 (+Z): tummempi päällekkäinen kangas maasta katon puoliväliin, pystysauma keskellä.
+	var mid0 := (top[0] + top[1]) / 2.0
+	var midb := (base[0] + base[1]) / 2.0
+	var n0 := Vector3(mid0.x, 0, mid0.z).normalized()
+	var door := Node3D.new()
+	door.position = Vector3(midb.x, 0, midb.z) + n0 * 0.03
+	door.rotation.y = atan2(n0.x, n0.z)
+	root.add_child(door)
+	var slope := atan2(TENT_H - TENT_WALL, mid0.length())
+	B.mesh(door, B.boxm(Vector3(1.1, TENT_WALL + 0.05, 0.02)), Vector3(0, TENT_WALL / 2.0, 0), canvas.darkened(0.18))
+	var flap := Node3D.new()
+	flap.position = Vector3(0, TENT_WALL, 0)
+	flap.rotation.x = -slope
+	door.add_child(flap)
+	B.mesh(flap, B.boxm(Vector3(1.1, 0.5, 0.02)), Vector3(0, 0.25, 0.01), canvas.darkened(0.18))
+	B.mesh(door, B.boxm(Vector3(0.03, TENT_WALL, 0.03)), Vector3(0, TENT_WALL / 2.0, 0.015), seam)
+	# Keskitolpan pää huipussa ja kaminan hormi (4,5 tuumaa) katon läpi huipun takaa teräsrenkaan kautta.
+	B.mesh(root, B.cyl(0.04, 0.05, 0.14, 8), apex + Vector3(0, 0.05, 0), Color(0.4, 0.32, 0.22))
+	var apo := TENT_R * cos(PI / TENT_N)
+	var roof_ang := atan2(TENT_H - TENT_WALL, apo)
+	var py := TENT_H - (TENT_H - TENT_WALL) * TENT_PIPE.length() / apo
+	var pipe_col := Color(0.2, 0.17, 0.15)
+	B.mesh(root, B.cyl(0.057, 0.057, TENT_H + 0.75 - py, 10), TENT_PIPE + Vector3(0, (py + TENT_H + 0.75) / 2.0, 0), pipe_col)
+	B.mesh(root, B.cyl(0.13, 0.13, 0.03, 14), TENT_PIPE + Vector3(0, py + 0.02, 0), Color(0.5, 0.5, 0.48), Vector3(-rad_to_deg(roof_ang), 0, 0))
+	B.mesh(root, B.cyl(0.02, 0.12, 0.07, 10), TENT_PIPE + Vector3(0, TENT_H + 0.8, 0), pipe_col)  # kipinähattu
+	var body := StaticBody3D.new()
+	root.add_child(body)
+	var cs := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = TENT_R
+	cyl.height = 3.0
+	cs.shape = cyl
+	cs.position = Vector3(0, 1.5, 0)
+	body.add_child(cs)
+	var dp := at + dir * (TENT_R + 1.0)
+	spots["teltta"] = [kp(dp), "[E] Kipinävuoro ja yö teltassa (klo 21 jälkeen)", 2.2]
+
+
+func _tri_st(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
+	var n := (b - a).cross(c - a).normalized()
+	if n.dot(Vector3(a.x + b.x + c.x, 0, a.z + b.z + c.z)) < 0.0 and n.y < 0.99:
+		n = -n  # ulospäin (kaksipuolinen materiaali: kiertosuunnalla ei väliä)
+	st.set_color(col)
+	st.set_normal(n)
+	for v: Vector3 in [a, b, c]:
+		st.add_vertex(v)
 
 
 ## Hahmon paikka ja suunta teltan edessä (herääminen): katse poispäin teltasta.
@@ -987,6 +1275,15 @@ func _build_trees() -> void:
 				or _road_at(k - Vector2(3, 0)) > 0:
 			continue
 		if heitin != Vector3.ZERO and Vector2(k.x - CENTER.x - heitin.x, k.y - CENTER.y - heitin.z).length() < 9.0:
+			continue
+		if teltta != Vector3.ZERO and Vector2(k.x - CENTER.x - teltta.x, k.y - CENTER.y - teltta.z).length() < TENT_R + 2.5:
+			continue
+		var near_fence := false
+		for seg: Array in _fence_grid.get(Vector2i(floori(k.x / 8.0), floori(k.y / 8.0)), []):
+			if Geometry2D.get_closest_point_to_segment(k, seg[0], seg[1]).distance_to(k) < 1.6:
+				near_fence = true
+				break
+		if near_fence:
 			continue
 		if not pitch_obb.is_empty() and k.distance_to(pitch_obb.center) < (pitch_obb.size as Vector2).x * 0.55 + 4.0:
 			continue

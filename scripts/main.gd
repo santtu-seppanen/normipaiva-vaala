@@ -4992,8 +4992,8 @@ func _open_varuskunta(at := "portti") -> void:
 	retki_int.block_interact()
 
 
-## Kertausharjoituksen huijauskoodi (`sota`): ulkoa suoraan varuskunnan heitinpaikalle ilman taksia. Paluu bussipysäkiltä
-## samaan paikkaan kuin muissa retkissä (_retki_return).
+## Kertausharjoituksen huijauskoodi (`sota`): ulkoa suoraan varuskunnan heitinpaikalle ilman taksia. Pysäkin taksi vie
+## Kajaanin asemalle kuten taksilla tultaessa (_varuskunta_kajaani_valmiiksi).
 func _varuskunta_kertaus_koodilla() -> void:
 	_varuskunta_kajaanista = false
 	_retki_id = "varuskunta"
@@ -5021,7 +5021,7 @@ func _varuskunta_night(intro: String, passed_out: bool) -> void:
 		clock_min = PASS_OUT_WAKE
 		for k in ["vireys", "keskittyminen"]:
 			tilat.add(k, -0.4)
-	if not _varuskunta_kajaanista:  # paluu uuden päivän lähtöpaikkaan eli mökille (vanha paikka voi olla Vaalassa mopon luona)
+	if not _varuskunta_kajaanista:  # koodilla tultu: yö nollasi lähtöpaikan mökille (taksi vie silti Kajaaniin)
 		_retki_vaala = false
 		_retki_from = walker_out.global_position
 	walker_out.controls_enabled = false  # _new_day laittoi mökin kävelijän ohjattavaksi: ohjataan varuskunnan kävelijää
@@ -5042,8 +5042,12 @@ func _varuskunta_acted(kind: String) -> void:
 			else:
 				_start_kipina()
 				return
-		"vartija":
-			_show_message("Vartiomies: \"Kertaamaan? Heitinpaikka on prikaatinkentän laidalla, siitä suoraan. Kasarmeille ei ole asiaa.\"", 4.5)
+		"vartija", "vartija_sisa":  # aidan portista vain vartiomiehen kautta (retki_varuskunta.gd pass_gate)
+			Sfx.play("door", -6.0)
+			if retki_int.pass_gate():
+				_show_message("Vartiomies katsoi kutsun ja nosti puomin: \"Kertaamaan? Heitinpaikka on tossa heti portin takana. Teltat on metsän laidassa. Kasarmeille ei ole asiaa.\"", 5.0)
+			else:
+				_show_message("Vartiomies kirjasi sut ulos: \"Taksi tulee pysäkille. Huomenna kahdeksalta takaisin.\"", 3.5)
 		"sotilaskoti":
 			if money < 2.0:
 				_show_message("Sotilaskotisisar: \"Munkkikahvit kaks markkaa... siis euroa. Ei riitä?\"", 3.0)
@@ -5057,6 +5061,29 @@ func _varuskunta_acted(kind: String) -> void:
 		"cooper":
 			_start_cooper()
 	retki_int.block_interact()
+
+
+## `sota`-koodilla tultu varuskuntaan: taksi vie silti Kajaanin asemalle. Kajaani rakennetaan, ja jos pelaaja ei ollut Vaalassa
+## (koodi mökillä), Vaalan tila aloitetaan ja jätetään tauolle kuten junamatkalla (_juna_kajaaniin): paluujuna Vaalaan jatkaa
+## siitä, mopo odottaa Vaalan aseman edessä.
+func _varuskunta_kajaani_valmiiksi() -> void:
+	_retki_hop = 0.0
+	_retki_vaala = false
+	var first: bool = kajaani == null or not kajaani.built
+	_ensure_kajaani()
+	if first:
+		_loading_show()
+		await _loading_step.call("Kajaani 1990-luvulla", 0.3)
+		kajaani.ensure_built()
+		_loading_hide()
+	if not _in_vaala:
+		state = "ulkona"
+		_start_mopo(false)
+		_santtu_home()  # Santtu ei hyppää mopon taakse
+		_act_begin("cutscene")
+	state = "cutscene"
+	_varuskunta_kajaanista = true
+	_varuskunta_from = kajaani.platform_board
 
 
 ## Takaisin Kajaanin aseman taksitolpalle (ruutu pimeänä).
@@ -7497,7 +7524,9 @@ func _on_retki_exited() -> void:
 	Sfx.play("door_close", -3.0)
 	state = "cutscene"
 	_hud.visible = false
-	if _retki_id == "varuskunta" and _varuskunta_kajaanista:
+	if _retki_id == "varuskunta":  # pysäkin taksi vie aina Kajaanin asemalle, myös `sota`-koodilla tultaessa
+		if not _varuskunta_kajaanista:
+			await _varuskunta_kajaani_valmiiksi()
 		cutscene.taxi_ride("KAJAANIIN", "Taksi vie takaisin Kajaanin asemalle. Paluu oli jo maksettu.", Cutscene.TAXI_HOME_LINES, _varuskunta_return)
 		return
 	cutscene.taxi_ride("TAKAISIN", "Taksi vie takaisin lähtöpaikkaan. Paluu oli jo maksettu.", Cutscene.TAXI_HOME_LINES, _retki_return)
@@ -21992,16 +22021,38 @@ func _maybe_screenshot() -> void:
 			if DisplayServer.get_name() != "headless":
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(path)
-			# Paluu bussilla lähtöpaikkaan
+			# Pysäkin taksi vie Kajaanin asemalle (myös koodilla tultaessa), ja sieltä juna Vaalaan toimii.
 			rw3.position = retki_int.spots.bussi[0] + Vector3(0, 0.4, 0)
 			_on_retki_exited()
 			var tb := 0
-			while (cutscene.busy or state != "ulkona") and tb < 60 * 60:
+			while (cutscene.busy or state != "in_kajaani") and tb < 60 * 60:
 				await get_tree().process_frame
 				tb += 1
-			print("HY paluu: tila %s, etäisyys %.1f m (lähtö %s)" % [state, walker_out.global_position.distance_to(_retki_from), _retki_from])
-			if state != "ulkona":
-				print("TESTI VIKA paluu varuskunnasta (tila %s)" % state)
+			var kw: Vector3 = kajaani.walker.position if kajaani != null else Vector3.INF
+			var ks: Vector3 = kajaani.spots.prikaati[0] if kajaani != null and kajaani.spots.has("prikaati") else Vector3.ZERO
+			print("HY paluu: tila %s, Kajaanin taksitolpalta %.1f m, Vaalassa %s" % [state, Vector2(kw.x - ks.x, kw.z - ks.z).length(), _in_vaala])
+			if state != "in_kajaani" or Vector2(kw.x - ks.x, kw.z - ks.z).length() > 3.0:
+				print("TESTI VIKA paluu varuskunnasta ei vienyt Kajaanin asemalle (tila %s)" % state)
+				get_tree().quit()
+				return
+			_juna_vaalaan()
+			var tv := 0
+			while (cutscene.busy or state != "ulkona") and tv < 60 * 90:
+				await get_tree().process_frame
+				tv += 1
+			for i in 30:
+				await get_tree().process_frame
+			var vl: Node3D = mopo_trip.vaala if mopo_trip != null else null
+			var dvm := -1.0
+			if vl != null:
+				dvm = mopo_trip.mopo.position.distance_to(vl.station_door)
+			print("HY juna Vaalaan: tila %s, Vaalassa %s, ohjaus %s, mopo näkyy %s, mopo asemalta %.1f m, kartta %s" % [state, _in_vaala,
+				walker_out.controls_enabled, mopo_trip.mopo.visible, dvm, mopo_trip.alue])
+			if state != "ulkona" or not _in_vaala or not walker_out.controls_enabled or not mopo_trip.mopo.visible or dvm < 0.0 or dvm > 3.0:
+				print("TESTI VIKA junalla Kajaanista Vaalaan varuskunnan jälkeen")
+			if DisplayServer.get_name() != "headless":
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_vaala.png"))
 			get_tree().quit()
 		"kipina":
 			# Kipinävuoro (kipina_game.gd): kuvat jokaisesta vaiheesta (kylmä kamina ja sytykkeet, sytyke palaa, sopiva lämpö,
@@ -24299,6 +24350,65 @@ func _maybe_screenshot() -> void:
 			await look.call("_puomi.png", G.call(gate + out * 10.0 - out.orthogonal() * 7.0, 2.0), G.call(gate, 0.8), 45.0)
 			var sw: Vector2 = vk.sign_wall
 			await look.call("_kyltti.png", G.call(sw + out * 9.0 + out.orthogonal() * 2.0, 1.8), G.call(sw, 1.0), 50.0)
+			# Aita ja portti: sisään ja ulos vain vartiomiehen kautta; heitinpaikka portin lähellä, teltta kauempana.
+			var kk := func(p: Vector3) -> Vector2:
+				return Vector2(p.x + vk.CENTER.x, p.z + vk.CENTER.y)
+			var hk2: Vector2 = vk.heitin_at
+			var tk: Vector2 = kk.call(vk.teltta)
+			print("VK aita: linjoja %d, heitin portilta %.0f m, teltta heittimeltä %.0f m, aidasta heitin %.0f m ja teltta %.0f m" % [
+				vk._fence_lines.size(), hk2.distance_to(gate), tk.distance_to(hk2), vk.fence_dist(hk2), vk.fence_dist(tk)])
+			if vk._fence_lines.is_empty() or hk2.distance_to(gate) > 90.0 or tk.distance_to(hk2) < 60.0:
+				print("TESTI VIKA aita puuttuu, heitin kaukana portista tai teltta liian lähellä heitintä")
+			for sid: String in ["kranaatinheitin", "teltta", "sotilaskoti", "hoikanhovi", "vartija_sisa"]:
+				if not vk.inside_fence(kk.call(vk.spots[sid][0])):
+					print("TESTI VIKA kohde %s on aidan ulkopuolella" % sid)
+			for sid: String in ["bussi", "vartija"]:
+				if vk.inside_fence(kk.call(vk.spots[sid][0])):
+					print("TESTI VIKA kohde %s on aidan sisäpuolella" % sid)
+			# Kävely portin aukosta ilman vartijaa: aita pysäyttää.
+			var gin: Vector2 = -(vk.gate_out as Vector2)
+			var gmid: Vector2 = (vk.GAP_A + vk.GAP_B) / 2.0
+			for off: float in [-6.0, 0.0, 6.0]:
+				var st: Vector2 = gmid + vk.gate_out * 5.0 + (vk.GAP_B - vk.GAP_A).normalized() * off
+				vw.position = vk.kp(st, 0.4)
+				vw.velocity = Vector3.ZERO
+				vw.rotation.y = atan2(-gin.x, -gin.y)
+				await frames.call(5)
+				Input.action_press("forward")
+				var tw := 0.0
+				while tw < 3.0:
+					await get_tree().physics_frame
+					tw += get_physics_process_delta_time()
+				Input.action_release("forward")
+				var moved: float = kk.call(vw.position).distance_to(st)
+				print("VK aukko %+.0f m: kävelty %.1f m, sisällä %s" % [off, moved, vk.inside_fence(kk.call(vw.position))])
+				if vk.inside_fence(kk.call(vw.position)):
+					print("TESTI VIKA portin aukosta pääsi sisään ilman vartijaa (kohta %+.0f m)" % off)
+				if off == 0.0 and moved < 1.0:
+					print("TESTI VIKA kävely aukkoa kohti ei liikuttanut hahmoa (testin syöte ei mennyt perille)")
+			vw.position = vk.spots.vartija[0] + Vector3(0, 0.4, 0)
+			await frames.call(10)
+			_on_retki_acted("vartija")
+			await frames.call(10)
+			var in_ok: bool = vk.inside_fence(kk.call(vw.position))
+			print("VK vartija sisään: sisällä %s, viesti '%s'" % [in_ok, _msg.text])
+			if not in_ok:
+				print("TESTI VIKA vartija ei päästänyt sisään")
+			await look.call("_portti_sisalta.png", G.call(gmid - vk.gate_out * 16.0 + vk.gate_out.orthogonal() * 3.0, 2.5), G.call(gmid, 1.2), 60.0)
+			vw.position = vk.spots.vartija_sisa[0] + Vector3(0, 0.4, 0)
+			await frames.call(10)
+			_on_retki_acted("vartija_sisa")
+			await frames.call(10)
+			print("VK vartija ulos: sisällä %s" % vk.inside_fence(kk.call(vw.position)))
+			if vk.inside_fence(kk.call(vw.position)):
+				print("TESTI VIKA vartija ei päästänyt ulos")
+			await look.call("_aita.png", G.call(gmid + vk.gate_out * 30.0 + Vector2(0, 40), 4.0), G.call(gmid + Vector2(10, -10), 1.0), 60.0)
+			await look.call("_aita_lahi.png", G.call(Vector2(-1068.0, 2047.0) + Vector2(8, -6), 1.7), G.call(Vector2(-1068.0, 2047.0), 1.2), 50.0)
+			var td: Vector2 = vk.teltta_dir
+			await look.call("_teltta.png", G.call(tk + td * 11.0 + td.orthogonal() * 2.0, 1.7), G.call(tk, 1.4), 55.0)
+			await look.call("_teltta_sivu.png", G.call(tk + td.orthogonal() * 10.0 + td * 3.0, 2.0), G.call(tk, 1.4), 55.0)
+			await look.call("_teltta_ylhaalta.png", G.call(tk + td * 6.0, 14.0), G.call(tk, 0.0), 50.0)
+			await look.call("_heitin_ja_portti.png", G.call(hk2 + (hk2 - gate).normalized() * 25.0, 12.0), G.call((hk2 + gate) / 2.0, 0.0), 60.0)
 			await look.call("_ilmasta.png", G.call(Vector2(-950, 1900), 260.0), G.call(Vector2(-1300, 2350), 0.0), 55.0)
 			await look.call("_kasarmit.png", G.call(Vector2(-1290, 2250), 30.0), G.call(Vector2(-1420, 2320), 5.0), 60.0)
 			for sid: String in ["sotilaskoti", "hoikanhovi"]:

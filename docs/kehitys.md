@@ -472,7 +472,10 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   Yksittäiset 20–50 ms:n piikit (myös ennen) ovat uusien kohteiden ensimmäisiä piirtoja. GPU-aikaa ei saatu (Metal: 0).
   Hoikankankaan varuskunta on erillinen retkikartta (`scripts/retki_varuskunta.gd`, `assets/kajaani/varuskunta.json`,
   leivonta `tools/kartta/varuskunta.py`) Kajaanin kehyksessä 1:1; taksi Kajaanin aseman tolpalta (`main.gd _varuskunta_*`,
-  tila `in_retki`, `_retki_id = "varuskunta"`), heitinpaikan E kutsuu `_start_kranaatinheitin`. Testi `--scene=varuskunta`.
+  tila `in_retki`, `_retki_id = "varuskunta"`), heitinpaikan E kutsuu `_start_kranaatinheitin`. Testi `--scene=varuskunta`
+  (myös aita: kohteet oikealla puolella `inside_fence`, kävely aukosta ilman vartijaa pysähtyy, vartija päästää sisään ja
+  ulos, heitin alle 90 m portilta ja teltta yli 60 m heittimeltä, kuvat `_portti_sisalta`, `_aita*`, `_teltta*`,
+  `_heitin_ja_portti`). `--scene=heitinyo`: `sota`-koodi, yö teltassa, pysäkin taksi Kajaanin asemalle ja juna Vaalaan.
 - Kajaanin talot rinteessä ja maasto (laservertailu 2026-12-01): pelin maasto vastaa MML:n laserin 2020 maanpintaa
   (luokka 2) talojen vierellä (mediaani 0,00 m), mutta korkeusmallin lehtisauma oli leivottu koko kartan keskiarvoksi
   (146,2 m vino viiva x ≈ 156…190 ja z ≈ −272: jopa 20 m kuoppia tai harjanteita, mm. V-36 Asemakadun "harjanne").
