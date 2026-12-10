@@ -16,3 +16,7 @@ mokkisiitariovi
 vaala_ajo
 yhteinenajo
 tarina_tila
+luottamus
+tie
+tarina_mopo
+tarina_arki

@@ -82,6 +82,7 @@ Toimintojen vaikutukset tiloihin:
 | Marjojen tai sienten myynti | moraali + |
 | Mökki: savusauna / palju (kerran päivässä) | stressi ++, väsymys ++, kipu +, vireys + / stressi ++, kipu +, stamina + |
 | Mökki: kala laiturilta / tikan täysosuma (kerran päivässä) | moraali +, stressi + / moraali +, keskittyminen + |
+| Mökki: kuistin ilta Santun kanssa (ensimmäinen oma ruoka klo 18–04, kerran, #161) | moraali + (vähän) |
 | Mökki: metsästys saaliin kanssa / hirvi ammuttu | moraali + (0,05 per saalis), stressi + / moraali −−, stressi −− |
 | Mökki: savustus valmis | stressi + |
 | Mökki: pihapingis | stamina −, nälkä −; kerran päivässä voitto: moraali +, keskittyminen +, stressi + / häviö: stressi +, moraali − |

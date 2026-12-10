@@ -245,7 +245,7 @@ func _myy(key: String) -> void:
 	if game.laake[key] <= 0:
 		game.laake.erase(key)
 	var price := _hinta(key)
-	game.money += price
+	game.ansio(price, "huume")
 	Sfx.play("coin", -4.0)
 	game._rikos_event("myynti", {"key": key, "paikka": "vaala"})
 	game._talk_box.reply("Kiitti. Ei nähty.", game._talk_options(), "+%s €. Rahaa %s €." % [game._eur(price), game._eur(game.money)])

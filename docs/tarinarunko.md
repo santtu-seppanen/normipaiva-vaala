@@ -32,7 +32,7 @@ mökille Neittävälle. Mukana on yksi kassi ja levykelaatikko. Elämä pitää 
 | III | Kajaani (juna, linja-auto, mopo) | 7 Kajaani, 8 Muutto | Vaala pelattu, kämppä, Helena | loppuun asti |
 
 Arvioitu kesto: I noin 4–6 pelipäivää, II 8–12, III 5–8. Järjestys pakotetaan (päätetty 8.12.: "ensin ollaan Paapelissa ja
-toimitaan siinä ympäristössä, kunnes ehdot täyttyvät"); varsinainen lukitus (mopon avaimet, Vaala, retket) tehdään #160:ssä.
+toimitaan siinä ympäristössä, kunnes ehdot täyttyvät"). Lukitus (mopon avaimet, Vaala, retket, juna) on pelissä (#160, ks. "Tila pelissä").
 
 ## Mittarit
 
@@ -41,15 +41,19 @@ Tarina luetaan viidestä luvusta. Kaksi on jo pelissä, kolme on uusia. Kaikki t
 
 | Mittari | Alue | Nousee | Laskee | Näkyy |
 |---|---|---|---|---|
-| **Santun luottamus** (`luottamus`, alkaa 0:sta) | 0–100 | hommien tähdet, sauna, Kaisuan työt, tervahauta, rehellinen raha | huono arvostelu, häätö, yliannos, pidätys, Santun korviin tullut juoru | Santun puheet, päiväkirjan tarinarivi |
+| **Santun luottamus** (`luottamus`, alkaa 0:sta) | 0–100 | hommien tähdet (3★ +3, 4★ +5, 5★ +8), savusaunan korjaus +5 kerran, Kaisuan ketju +3 kerran per ketju, tervahauta +2 ja mestarilitrat +1 kerran päivässä, rehellinen raha +2 kerran päivässä (`main.ansio`, >= 5 €) | arvostelu 1★ −4 ja 2★ −2, häätö −4 (lisäksi 1★), Korpi-Kallen pontikka −2/päivä, yliannos −8, pidätys −10, Santun korviin tullut juoru −5 (tulossa) | Santun tervehdys sävyn mukaan (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa), rajan 50 ylitys kerran repliikki, päiväkirjan tarinarivi sanoin; määrät `scripts/luottamus.gd SYYT` |
 | **Maine** (`main.gd maine`) | 0–100 | kuten nyt (turnajaiset, kertausharjoitus, Talbot) | kuten nyt | kuten nyt |
 | **Velka** (`rikos/velka.gd`, tila vain lukee) | € | luotto mopopojilta, korko | maksu, voitettu perintä | Riskit-sivu |
 | **Kuumuus** (`kuumuus`, "riski") | 0–100 | myynti teineille, valeostajan läheltä piti, autovarkaus, kuriirikeikka, pontikan kuskaus | hiljaiset päivät (−5/aamu), rehellinen työ näkyvästi | Riskit-sivu: "Roivainen on kysellyt susta" |
 | **Helena** (`helena`) | 0–100 | Helenan kohtaukset, lupausten pito | rikki menneet lupaukset, huume Helenan nähden, velan perintä Helenan nähden | Helenan puheet |
 
-**Tie** ei ole erillinen mittari vaan kolme laskuria, joihin jokainen rahan lähde kirjaa euronsa: **rehellinen** (työkkäri,
-Kaisua, Santun hommat, terva, turnajaiset, kertausharjoitus, pullot, Talbotin korjaus), **harmaa** (pimeät keikat, pontikka,
-"löytyneet" osat, kirppispöydän tiskin alta, viinakätköjen myynti) ja **huume** (apteekin takaovi, myynti, kuriirikeikat).
+**Tie** ei ole erillinen mittari vaan kolme laskuria (`tarina_tila.gd tie`), joihin jokainen ansaittu euro kirjataan
+`main.ansio(euroa, tie)`:n kautta (#159): **rehellinen** (muikkuverkot, kertausharjoitus, tankotanssin tipit, jäänjako, kajaus,
+teatteri, Santun hommat, terva, kesäduuni, pullot, turnajaiset, Kaisuan maksut; työkkäri ja Talbotin korjaus eivät vielä maksa),
+**harmaa** (pontikka, radanvarren kätkö; tulossa pimeät keikat, kirppispöydän tiskin alta) ja **huume** (myynti teinille ja
+valeostajalle; tulossa apteekin takaovi, kuriirikeikat). Uhkapelit, veto, nostot ja palautukset (myös kinon peruutettu ilta) eivät
+ole ansioita (koodissa `# ei ansio: <syy>`). Rehellinen ansio (>= 5 €) antaa Santun luottamusta +2 kerran päivässä, ja Santtu
+kommentoi suuntaa kerran, kun osuus on ensi kertaa vähintään 0,15 ja ansaittu vähintään 100 €. Laskureita ei näytetä pelaajalle.
 Tien osuus on `harmaa + 2 × huume` suhteessa kaikkeen ansaittuun. Raja-arvot loppuja varten:
 
 - **Puhdas:** osuus < 0,15
@@ -74,15 +78,28 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 
 | Luku | Id | Näytös | Tila |
 |---|---|---|---|
-| 1. Arki | `luku2` | I | pelissä (Santun hommat, savusauna) |
+| 1. Arki | `luku2` | I | tehty (#161): esittely, ensikerrat, kolme hommapäivää, savusauna, löylyjuttu, kuistin ilta |
 | 2. Kaisua | `luku7` | I | pelissä (Kaisuan työt), ei enää rinnakkainen |
 | 3. Tynnyrisauna | `luku_tynnyri` | I | "Tästä lisää myöhemmin." (#164–#166) |
 | 4. Vaala | `luku3` | II | pelissä |
 | 5. Helena, 6. Oma kämppä, 7. Kajaani, 8. Muutto | `luku_helena`, `luku_kamppa`, `luku_kajaani`, `luku_muutto` | II–III | tekemättä |
 
 - **Päiväkirjan tarinarivi** (Tarina-sivun yläreuna): näytös, kesken oleva luku ja Santun luottamus, esim.
-  "I Paapeli · 1. Arki · Santun luottamus 0". Myöhempiä näytöksiä ja lukuja ei näytetä etukäteen.
-- Testi: `tools/testit/aja.sh scene tarina_tila` ([kehitys.md](kehitys.md)).
+  "I Paapeli · 1. Arki · Santtu: epäluuloinen" (luottamus sanoin, ei lukua). Myöhempiä näytöksiä ja lukuja ei näytetä etukäteen.
+- **Mopon lukko (#160): näytös on lukko.** Näytöksessä 1 mopoon ei nouse ("Mopo on mun. Ansaitse se."), Santun
+  lavakyyti ei käynnisty, eivätkä taksiretket tai juna lähde ("Ilman mopoa ei pääse Paapelista mihinkään."). Häätö vie yöksi
+  Kaisuan latoon (ei Gasthausiin), ja sammuminen ja WASTED herättävät mökin kuistilta. Päiväkirjassa "4. Vaala" näkyy vain
+  rivillä "Mopon avaimet on Santulla. Tee hommia, niin hän luottaa.", eikä Santtu vihjaa Vaalasta.
+- **Avainten ehto** on yksi funktio `quests.mopo_avaimet_ehto` (syy `"ok"`, `"luvut"` tai `"luottamus"`): luvut 1. Arki ja
+  2. Kaisua tehty, 3. Tynnyrisauna tehty ja luottamus ≥ `Luottamus.RAJA_MOPO` (50). Santtu laskee sen jutellessa: ehto
+  täynnä -> avaimet kerran (lippu `mopo_avaimet`, näytös 2); luvut tehty mutta luottamus alle 50 -> "Melekein. Vielä pari
+  päivää hommia." (kerran päivässä).
+- **Väliaikainen (#166):** tynnyrisaunan korjausta ei vielä ole, joten `quests.TYNNYRI_VALIAIKAINEN = true` laskee luvun 3
+  tehdyksi avainehtoa varten (muuten peli lukittuisi). Kun #166 asettaa lipun `tynnyrisauna_tehty`, vakio vaihdetaan falseksi.
+  Siihen asti "3. Tynnyrisauna" näkyy avainten jälkeen "(ohitettu)".
+- **Vanha tallennus** ilman Vaala-käyntiä (Arki ja Kaisua tehty) lukittuu näytökseen 1 ja luottamus alkaa 0:sta: avaimet
+  ansaitaan kuten uudessa pelissä. Vaalassa käynyt tallennus saa näytöksen 2, ja mopo on auki.
+- Testit: `tools/testit/aja.sh scene tarina_tila`, `scene luottamus` ja `scene tarina_mopo` ([kehitys.md](kehitys.md)).
 
 ---
 
@@ -103,6 +120,22 @@ savustin, metsästys, kauppa-auto, pihapelit Santtua vastaan ja kiusaukset (koti
 3. Savusaunan korjaus ja ensimmäiset löylyt (nykyinen). Löylyissä Santtu kysyy, mitä oikein tapahtui. Sankari kertoo pelistä.
    Santtu nauraa ensin, sitten: "Ei se peli sitä tehny. Kyllä sää sen tiiät."
 4. Ilta kuistilla: eräjorma-tyyppinen ensimmäinen oma ruoka (kala laiturilta tai kauppa-auton makkara).
+
+**Pelissä (#161, `scripts/arki.gd`, `quests.gd` luku2):** sääntökuplan jälkeen Santtu kävelee patjalle (kuistin
+itäpää), savusaunalle ja huussille ja sanoo kuplan kullakin (5 s ja odotus pelaajaa enintään 10 s, jumissa 25 s siirto
+perille; pelaajan ei tarvitse seurata). Lippu `ilta_esitelty` kolmannen kohteen jälkeen. Vasta sen jälkeen päiväkirjaan
+tulevat ensikerrat (kahvi Santun pannusta `arki_kahvi`, halko pinosta `arki_halko`, kalja vieraan kannolla Santun
+oikealla `arki_kalja`) ja kuistin ilta. Hommavaihe on `quests.hommat_ehto`: eri päivien viimeisin arvio, vähintään 3
+päivää ja 2 ≥ 3★ (häätö 1★ on päivä); päiväkirjassa "päivät x/3, hyviä (≥ 3★) y/2". Ensimmäisten korjatun
+savusaunan löylyjen keskustelu (lippu `loylyt_juttu`) ei toistu. Kuistin ilta (lippu `ilta_kuisti`, vapaaehtoinen):
+ensimmäinen oma ruoka (itse savustettu kala `arki.oma_kala`, tai savustimen makkara) syötynä klo 18–04 mökin lähellä,
+kun Santtu on kotona; muulloin syöty ei kuluta lippua.
+- **`ei_esta`-vaihe** (`quests.gd`): ei estä seuraavia vaiheita (ensikerrat, hommat, kuisti). `active_step` ohittaa sen;
+  kun estävät on tehty, luku jatkuu pakollisesta `ei_esta`-vaiheesta (ei hypätä seuraavaan lukuun). `open_steps` antaa
+  ne ennen aktiivista (hommavihje ennen saunavihjettä). Lippuvihjeinen vaihe ei näy päiväkirjassa ennen lippua.
+- **Vanha tallennus** (siirto kerran `quests.sync`:ssä, kun lippu `arki_161` puuttuu; uusi peli asettaa sen): Santun
+  tavannut saa `arki_vanha` ja `ilta_esitelty` (uudet rivit piiloon, ensikerrat eivät lukitse), tehty vanha luku
+  `hommat_ok` (ei avaudu uudelleen) ja käydyt löylyt `loylyt_juttu` (keskustelua ei pelata jälkikäteen).
 
 **Harmaa siemen:** Korpi-Kalle pyytää kantamaan pontikkapannun tavarat kuusikkoon 5 eurolla. Ensimmäinen harmaa euro.
 Santtu huomaa savusta: "Kallen hommiin ei kannata sotkeutua." (luottamus −2, ei muuta).
@@ -284,8 +317,9 @@ vain osa sitä, mistä lähdettiin. Lapsia ei ole tarinassa.
 
 Mitä nykyiseen peliin pitää muuttaa:
 
-1. **Mopon lukitus** (`main.gd`, `mopo.gd`, #160): avaimet Santulla, kunnes luku 3 on tehty. Häätö näytöksessä I ei voi viedä
-   Gasthausiin: silloin yö Kaisuan ladossa. Näytöksen nostaa #160 `quests.tarina.nosta_naytos`:lla.
+1. **Mopon lukitus** *tehty (#160):* avaimet Santulla, kunnes luvut 1–3 on tehty ja luottamus ≥ 50 (luku 3 väliaikaisesti
+   tehdyksi, #166). Häätö näytöksessä I vie yöksi Kaisuan latoon. Näytöksen nostavat Santun avaimet (`_anna_avaimet`), vanha
+   tallennus (`quests.sync`) ja huijauskoodi `vaala`. Tekemättä: mopon varastaminen (avaimet naulasta yöllä).
 2. **Kajaanin lukitus**: juna, linja-auto ja taksiretket matkakeskukselta aukeavat Kajaanin ehdosta (Helena soittaa).
    Vanhat tallennukset, joissa Kajaanissa on jo käyty (`first:kajaani*`), saavat kaiken auki (tila päättelee näytöksen 3, #157).
 3. **Uudet mittarit:** *tila tehty (#157):* Santun luottamus, kuumuus ja Helena ovat `tarina_tila.gd`:ssä ja tallentuvat;

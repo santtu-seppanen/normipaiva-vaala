@@ -52,6 +52,8 @@ var jump_mult := 1.0  # kipu: hyppy
 var drain_mult := 1.0  # väsymys: juoksun ja spurtin kulutus
 var recover_mult := 1.0  # väsymys: palautuminen
 var no_sprint := false  # stamina: juoksu ja spurtti eivät toimi
+## Istuu (arki.gd kanto): ei liiku eikä putoa, Sitting_Idle. sit() asettaa ja purkaa.
+var seated := false
 var _breath_t := 0.0
 var _breath_tail := 0  # toipumisen jälkeiset hengityskierrokset
 
@@ -118,6 +120,21 @@ func set_held(node: Node3D) -> void:
 		_held = _body.attach("hand_r", node, Vector3(0, -0.05, 0))
 
 
+## Istu (on) niin, että hahmon juuri on root (maailmassa) ja kasvot yaw-kulmaan (B.yaw_to); on = false nousee
+## paikaltaan (kutsuja siirtää pelaajan istuimen eteen).
+func sit(on: bool, root := Vector3.ZERO, yaw := 0.0) -> void:
+	seated = on
+	speed = 0.0
+	_strafe = 0.0
+	velocity = Vector3.ZERO
+	if on:
+		rotation.y = yaw
+		global_position += root - _body.global_position
+		_body.play("Sitting_Idle", 0.3)
+	else:
+		_body.play("Idle", 0.3)
+
+
 func set_kanister(on: bool) -> void:
 	_kanister.visible = on
 
@@ -169,6 +186,11 @@ func tire(exerting: bool, resting: bool, delta: float, drain := 18.0) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if seated:
+		velocity = Vector3.ZERO
+		_body.play("Sitting_Idle", 0.3)
+		_update_camera(delta)
+		return
 	if world != null:
 		surface = world.surface_at(global_position)
 	if _stun > 0.0:

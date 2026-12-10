@@ -313,8 +313,40 @@ joten ajo vie n. 5–10 min ohjelmistopiirrolla (`GODOT_AIKARAJA=1500`). Kuvia o
 (näytös 1, ei lippuja, luottamus 0, vain luku "1. Arki", tarinarivillä ei "Vaala" eikä "Kajaani"), mittarien rajaus ja näytös vain
 ylöspäin, tallennuksen kierros (`main._save_game` ja lataus uuteen `Quests`iin: rivi `TT kierros: … sama=true`) sekä vanhat tallennukset
 ilman `[tarina_tila]`-osiota (alku; Arki tehty → Kaisua kesken; Arki ja Kaisua tehty → Tynnyrisauna tulossa ja Vaala näkyy; Vaala tehty
-ilman Kaisuaa → näytös 2, Kaisua ja Tynnyrisauna "(ohitettu)"; `first:kajaani` → näytös 3). Regressio: `kaisua_peli`, `tervahauta`,
+ilman Kaisuaa → näytös 2, Kaisua ja Tynnyrisauna "(ohitettu)"; `first:kajaani` → näytös 3). Arki ja Kaisua tehty näytöksessä 1: Vaala
+vain lukkorivinä eikä Vaala-vihjettä; näytöksessä 2 Santun Vaala-vihje (`siitari`). Regressio: `kaisua_peli`, `tervahauta`,
 `mega_manta`, `kranaatinheitin`.
+`--scene=tarina_mopo` (`tools/testit/tarina_mopo.gd`, #160): mopon avaimet ja näytös I jalan. Näytöksessä 1 `_mount_mopo`/`_mopo_board`
+eivät nosta mopoon (viesti "Ansaitse se"), Santun lavakyyti ei käynnisty, `_taxi_retki` ja `_juna_laituri` eivät muuta rahaa eikä kelloa;
+avainten ehto (`quests.mopo_avaimet_ehto`: luvut, luottamus 49/50, `TYNNYRI_VALIAIKAINEN` ja lippu `tynnyrisauna_tehty`), Santun avaimet
+kerran ja "Melekein", mopon selkään samassa istunnossa, tallennuksen kierros, vanhat tallennukset `first:siitari`/`lava`/`mopokisa_voitto`
+(näytös 2, Paapelin luvut "(ohitettu)", mopo auki; V-193), alun sääntökupla kerran, sammuminen ja `_lose` kuistille sekä häätö latoon.
+Rivit `TM`. **Testiajon näytös:** `main.gd _maybe_screenshot` nostaa muissa testikohtauksissa näytöksen 2:een (vanhat kohtaukset olettavat
+mopon ja Vaalan auki); poikkeukset `TESTIT_NAYTOS1` (`tarina_mopo`, `tarina_tila`, `luottamus`, `tie`, `tarina_arki`, `arki_kuvat`,
+`arki_a_kuvat`). Huijauskoodi `vaala` nostaa näytöksen 2 (kehittäjän pakotie, avaa mopon pysyvästi).
+`--scene=tarina_arki` (`tools/testit/tarina_arki.gd`, #161, logiikka): luku 1 Arki. `quests.hommat_ehto` neljällä esimerkillä ja
+laskuri, uudet rivit vasta lipun `ilta_esitelty` jälkeen, luku tehty ilman kuistia ja Kaisua vasta sen jälkeen, vanhan tallennuksen
+siirto (tehty / kesken / uusi peli), esittely pelissä pelaaja 40 m päässä (kuplat ja paikat järjestyksessä, alle 120 s, ei toistu),
+kahvi-, halko- ja kantokoukut (istuu, kasvot mökkiin, nousee), kuistin ilta (aamu, Santun kala, ilta, ei toistu, makkara) ja
+löylyjuttu ensimmäisellä kerralla sekä viimeisenä häätö latoon (aiemmat arvostelut säilyvät, häätöpäivä 1★, laskuri jatkuu).
+Rivit `TA`. `--scene=arki_a_kuvat` (`tools/testit/arki_a_kuvat.gd`): kuistin penkki (ylhäältä katto piilotettuna), patja,
+esittelyn kohteet (patja, sauna, huussi Santun kuplineen) ja vieraan kanto kuvina sekä sohvan, vieraan kannon ja Santun oman
+kannon istujien asentotarkistus (`Asento.seat_report`, `solids`; Santtu mitataan vasta, kun Sitting_Idle on asettunut). `--scene=arki_kuvat`
+(`tools/testit/arki_kuvat.gd`): Arjen repliikkien äänet hakemistossa (`arki_repliikit.gd`), ensimmäisten löylyjen keskustelu
+(`cutscene.sauna_relax(..., juttu)`: repliikit järjestyksessä, molempien päät kuvassa, valot palautuvat) ja kuistin iltaruoka
+(`cutscene.kuisti_ilta`) kalalla ja makkaralla: aloitus, keskikohta, haukku ja loppu, suurennokset, ruoan koko ruudulla, kärjen
+etäisyys suuhun haukatessa, istuma ja läpimenot. Ruoat (`scripts/ruoka_mallit.gd`, umpinaiset palat) kaikkine haukkuineen:
+`tools/testit/aja.sh tscn tools/testit/ruoka_kuvat.tscn`. Testikohtauksen runko
+(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja palauttaa tallennuksen.
+`--scene=luottamus` (`tools/testit/luottamus.gd`, #158): Santun luottamus. Tähtien määrät alusta 50 (rivit `LT tahti n`), rajaus 0–100,
+`_santtu_arvio` (arvostelu ja luottamus yhdestä kohdasta; main.gd:ssä tasan yksi `hommat.add_review(`), kertarajat (sauna kerran pelissä,
+tervahauta ja Korpi-Kalle kerran päivässä, Kaisua kerran per ketju, yliannos ja pidätys), sävyt arvoilla 10/24/25/30/49/50/60 tervehdyksissä
+ja tarinarivillä (ei lukua), lavatervehdyksen etusija, rajan 50 repliikki kerran, tallennuksen kierros, vanha tallennus ja häätö (−8 kerran); testi nostaa näytöksen 2:een, ettei Santun avainrepliikki voita tervehdyksiä.
+`--scene=tie` (`tools/testit/tie.gd`, #159): tien laskurit. Osuuden ja tien nimen rajat (`TarinaTila.osuus`, `tien_nimi`), `ansio`
+nollalla, negatiivisella ja tuntemattomalla tiellä (raha muuttuu, laskurit eivät), oikeat maksukohdat (pullot, kesäduuni, Kaisua +/−, pontikka,
+kätkö, teini, valeostaja: raha ja yksi laskuri kasvavat saman verran), rehellisen rahan luottamus +2 kerran päivässä (>= 5 €), Santun
+tiekommentti kerran, lähdekoodin jokainen `money +=` (`ansio`-rungossa tai `# ei ansio: <syy>`), maksukohtien tiet ja tallennus
+(kierros, vanha tallennus nollina, tuntematon alaavain säilyy). Tulostaa `TIE r=.. h=.. d=.. osuus=.. nimi=..`.
 `--scene=kainuulista`: Gasthausin ruokalista (valinnat, nälän nollaus, köyhänä pois käytöstä).
 `--scene=kalalampi`: retkirunko ja Teeriniemen kalalampi (taksivalikko, matka, lupa, onkiminen, paluu ja kello; kuvat `_alue`, `_tiski`, `_ranta`, `_koho`, `_kirjolohi`, `_taimen`; `--shot=`).
 `--scene=matkaopas`: matkaopas B (`tools/testit/matkaopas.gd`: ei opasta, saaminen taksikuskilta kerran ja tallennus, tyhjä opas, osa kuultu, kaikki käyty: hinnat = taksivalikko ja leimat latauksen jälkeen, uusi rekisteririvi, Esc sekä O ja M oppaan kanssa; kuvat `_ei_opasta`, `_saatu`, `_tyhja_<aukeama>`, `_osa_<aukeama>`, `_kaikki_<aukeama>`, `_vertailu`, `_rajaus_sivu`, `_rajaus_leima`, `_rajaus_sisallys`; `--shot=`).
@@ -386,7 +418,7 @@ skripteillä `tools/aanet/rakenna_pyora_hengitys.py`, `korosta_kolina.py` ja `ra
 
 Kaikki repliikit tehdään avoimella puhemallilla Chatterbox Multilingual (MIT, Resemble AI) hahmon malliäänen
 pohjalta (`tools/aanet/malliaanet/`, suomalaisia äänityksiä Googlen FLEURS-aineistosta, CC BY 4.0; lähteet
-`docs/tekijanoikeudet.md`). Hahmot: pelaaja, baarimikko, Ruukin porukka, kapteeni, auton omistaja sekä Helena, Marja, Liisa ja tarjoilija. Hahmolla voi
+`docs/tekijanoikeudet.md`). Hahmot: pelaaja, baarimikko, Ruukin porukka, kapteeni, auton omistaja sekä Helena, Marja, Liisa, tarjoilija ja Santtu (ryhmä `santtu`, #161: oletuksena Ruukin miehen malliääni `ruukki.flac` rauhallisempana ja matalampana, `puheaani.py HAHMOT/SAVY`). Hahmolla voi
 olla oma ryhmä (`Sfx.speak("helena", ...)`), muuten muu-ryhmän repliikin puhuja valitaan tekstin alusta (`puheaani.py PUHUJAT`, oletus Ruukin mies). Äänet ovat valmiita mp3-tiedostoja `assets/aanet/<ryhmä>/<tiiviste>.mp3`, joissa tiiviste on repliikin tekstin SHA-1:n 12 ensimmäistä
 merkkiä (`Sfx.voice_key`); `assets/aanet/hakemisto.json` kertoo, mikä tiiviste on mikä repliikki. Soitto:
 `Sfx.speak(ryhmä, teksti)` (`audio.gd`); puhekuplat (`bubble.gd`, `voice`-ominaisuus) ja

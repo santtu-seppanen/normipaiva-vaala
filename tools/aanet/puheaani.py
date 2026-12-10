@@ -36,6 +36,7 @@ HAHMOT = {
 	"kapteeni": {"ref": "kapteeni.flac", "ex": 0.8, "cfg": 0.3},  # vanha merimies, hyväntuulinen kertoja
 	"kuski": {"ref": "kuski.flac", "ex": 1.2, "cfg": 0.3},  # auton omistaja huomaa varkauden
 	"anna_liisa": {"ref": "anna_liisa.flac", "ex": 0.9, "cfg": 0.4},  # naapuri (neighbor.gd)
+	"santtu": {"ref": "ruukki.flac", "ex": 0.7, "cfg": 0.4},  # Santtu (mökki, luku 1 Arki): oletus Ruukin miehen ääni, rauhallisempi
 }
 ## Ryhmä, jolla on oma hahmo (esim. "helena": assets/aanet/helena/), puhuu sillä äänellä. Muu-ryhmän repliikin puhuja
 ## valitaan tekstin alusta; puuttuva = "ruukki" (tavallinen mies).
@@ -57,6 +58,7 @@ SAVY = {
 	"helena": ([0.95, 1.25, "atempo=0.92,lowshelf=f=250:g=2,highshelf=f=3000:g=-2,alimiter=limit=0.95"],) * 2,
 	"pelaaja": (ILO,) * 2, "marja": (ILO,) * 2, "liisa": (ILO,) * 2, "tarjoilija": (ILO,) * 2,
 	"baarimikko": (ILO,) * 2, "ruukki": (ILO,) * 2, "kapteeni": (ILO,) * 2, "anna_liisa": (ILO,) * 2,
+	"santtu": ([0.92, 1.1, "lowshelf=f=250:g=1.5,alimiter=limit=0.95"],) * 2,  # matalampi kuin Ruukin mies, eri hahmo
 }
 
 

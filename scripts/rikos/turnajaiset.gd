@@ -447,7 +447,7 @@ func _loppu(tulos: Dictionary) -> void:
 		game._show_message("Voitit taas: %s kaatui (ajot %d–%d). Mielihyvä +4. Palkinto on jo jaettu." % [o.nimi, ajot.x, ajot.y], 4.0)
 		return
 	voitot[id] = game.day
-	game.money += float(p.raha)
+	game.ansio(float(p.raha), "rehellinen")
 	game.maine = clampf(game.maine + float(p.maine), 0.0, 100.0)
 	game.tilat.first("turnaus_" + id, 0.4)
 	var seur := ""

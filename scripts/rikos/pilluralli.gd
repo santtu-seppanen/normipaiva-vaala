@@ -396,7 +396,7 @@ func choose(id: String) -> bool:
 				game._talk_box.reply(PYYNTO_KIINNI, game._talk_options(), "Kauppa on auki 9–21.")
 			else:
 				rahat = true
-				game.money += KASSI_RAHAT
+				game.money += KASSI_RAHAT  # ei ansio: ostoon annettu raha
 				Sfx.play("coin", -6.0)
 				game._talk_box.reply(PYYNTO, game._talk_options(), "Jarno antoi %s €. Rahaa %s €. Kauppa: Kauppakatu 30, ovi parkin puolella." % [
 					game._eur(KASSI_RAHAT), game._eur(game.money)])

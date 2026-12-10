@@ -247,7 +247,7 @@ func _pay(amount: float) -> void:
 	for k in n:
 		_coins.append([_tray_rect().get_center() + Vector2(randf_range(-40, 40), -150.0), Vector2(randf_range(-60, 60), randf_range(-120, 0)),
 			-k * 0.07])
-	money += amount - n  # sentit suoraan
+	money += amount - n  # ei ansio: uhkapeli (pelin oma kassa); sentit suoraan
 
 
 func _double(guess: String) -> void:
@@ -292,14 +292,14 @@ func _coin_step(delta: float) -> void:
 		if c[2] > 0.0 and c[0].y > _tray_rect().end.y - 12.0:
 			_coins.remove_at(i)
 			_tray += 1
-			money += 1.0
+			money += 1.0  # ei ansio: uhkapeli (pelin oma kassa)
 			Sfx.play("coin", -12.0, randf_range(0.9, 1.3))
 
 
 func _finish() -> void:
 	if _win > 0.0:
-		money += _win
-	money += _coins.size()
+		money += _win  # ei ansio: uhkapeli (pelin oma kassa)
+	money += _coins.size()  # ei ansio: uhkapeli (pelin oma kassa)
 	_coins.clear()
 	_done = true
 	finished.emit(money)
