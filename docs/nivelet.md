@@ -66,7 +66,11 @@ asin(sin(koukistus) · sin(kierto)). Kyynärvarren tai sääriluun kierto koukis
   lopuksi kärkiluu.
   - Sarana korjataan ensin kiertämällä luuta sen oman akselin ympäri, kunnes mutkan taso osuu saranaan. Käden tai jalan
     paikka ei tällöin muutu, ja väärin päin taipunut kyynärpää kääntyy oikein olkavarren kierrolla.
-  - Vasta mahdoton mutka (polvi taaksepäin) muuttaa suuntaa, jolloin jalka siirtyy kohteesta.
+  - **Peilaus.** Jos saranan korjaus kääntäisi kyynärvartta tai säärtä yli 10° (mutka väärään suuntaan, esim. IK:n
+    vihje väärällä puolella), kyynärpää tai polvi peilataan ensin olkapää–ranne- (lonkka–nilkka-) suoran toiselle
+    puolelle (`_mirror_hinge`). Käsi tai jalka pysyy kohteessa, ja nivel taipuu oikeaan suuntaan: taaksepäin taipunut
+    polvi nousee eteen, taaksepäin taipunut kyynärpää kääntyy sivulle kuten käsi lanteella. Peilaus pidetään vain, jos
+    se pienentää korjausta.
   - Käden tai jalkaterän asento maailmassa säilyy saranan korjauksen yli. Liika kyynärvarren kierto kämmenluussa
     siirretään kyynärvarteen, jos se mahtuu siellä rajoihin.
   - **Kiertokulma.** Jos ranne tai olkapää on yhä yli, kyynärpää (polvi) kiertyy olkapää–ranne-akselin ympäri, ja haetaan

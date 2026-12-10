@@ -538,6 +538,8 @@ static func rajaa_ketju(ch: Node3D, a: String, b: String, c: String) -> int:
 		return 0
 	var n := 0
 	var gc := sk.get_bone_global_pose(ic).basis.orthonormalized()
+	if frs.has(ib) and frs[ib].has("hinge"):
+		n += _mirror_hinge(sk, frs, ia, ib, ic)
 	if frs.has(ia):
 		var qa := sk.get_bone_pose_rotation(ia)
 		var qa2 := clamp_rot(frs[ia], qa)
@@ -618,6 +620,52 @@ static func rajaa_ketju(ch: Node3D, a: String, b: String, c: String) -> int:
 
 ## Saranaluun kehys, jonka kierron rajoja siirretään ylemmän luun (olkavarsi, reisi) oman kierron verran: olkavarren
 ## ja lonkan kierto = ylemmän luun kierto + saranaluun kierto, ja vain summa on anatomisesti rajattu.
+## Kuinka monta astetta saranan rajaus kääntäisi kyynärvartta (säärtä): iso luku = mutka väärään suuntaan.
+static func _hinge_move(sk: Skeleton3D, frs: Dictionary, ia: int, ib: int) -> float:
+	var fb := _sum_twist(frs, ia, ib, sk)
+	var qb := sk.get_bone_pose_rotation(ib)
+	var qb2 := _align_hinge(fb, qb)
+	var r0i := (fb.r0 as Quaternion).inverse()
+	var y0: Vector3 = fb.y0
+	return rad_to_deg((qb * r0i * y0).angle_to(qb2 * r0i * y0))
+
+
+const MIRROR_MIN := 10.0  # astetta: tätä isompi saranan rajaus kokeillaan peilaamalla ensin
+
+
+## Kyynärpää tai polvi taipuu väärään suuntaan (IK:n vihje osoitti väärälle puolelle): nivel peilataan olkapää-ranne-
+## (lonkka-nilkka-) suoran toiselle puolelle, jolloin sama käden tai jalan paikka saavutetaan oikeaan suuntaan taivutetulla
+## nivelellä. Olkavarsi kääntyy mutkan tasossa, kyynärvarsi osoittaa uudesta kyynärpäästä ranteeseen. Peilaus pidetään vain,
+## jos se pienentää saranan rajausta; kärkiluun maailman asento palautetaan kutsujassa.
+static func _mirror_hinge(sk: Skeleton3D, frs: Dictionary, ia: int, ib: int, ic: int) -> int:
+	var before := _hinge_move(sk, frs, ia, ib)
+	if before < MIRROR_MIN:
+		return 0
+	var qa0 := sk.get_bone_pose_rotation(ia)
+	var qb0 := sk.get_bone_pose_rotation(ib)
+	var ga := sk.get_bone_global_pose(ia)
+	var s := ga.origin
+	var e := sk.get_bone_global_pose(ib).origin
+	var w := sk.get_bone_global_pose(ic).origin
+	var u := (w - s).normalized()
+	var e2 := 2.0 * (s + u * (e - s).dot(u)) - e
+	if (e2 - e).length() < 0.005:
+		return 0
+	var pa := sk.get_bone_parent(ia)
+	var gp := sk.get_bone_global_pose(pa).basis.orthonormalized() if pa >= 0 else Basis()
+	var ga2 := Basis(_arc((e - s).normalized(), (e2 - s).normalized())) * ga.basis.orthonormalized()
+	sk.set_bone_pose_rotation(ia, (gp.inverse() * ga2).get_rotation_quaternion())
+	var gb := sk.get_bone_global_pose(ib)
+	var dc := sk.get_bone_global_pose(ic).origin - gb.origin
+	var gb2 := Basis(_arc(dc.normalized(), (w - gb.origin).normalized())) * gb.basis.orthonormalized()
+	sk.set_bone_pose_rotation(ib, (ga2.inverse() * gb2).get_rotation_quaternion())
+	if _hinge_move(sk, frs, ia, ib) < before:
+		return 2
+	sk.set_bone_pose_rotation(ia, qa0)
+	sk.set_bone_pose_rotation(ib, qb0)
+	return 0
+
+
 static func _sum_twist(frs: Dictionary, ia: int, ib: int, sk: Skeleton3D) -> Dictionary:
 	var fb: Dictionary = frs[ib]
 	if not frs.has(ia):
