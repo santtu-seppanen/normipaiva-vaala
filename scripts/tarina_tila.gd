@@ -22,9 +22,9 @@ const MITTARIT := {
 }
 
 ## Tie (#159): jokainen ansaittu euro kirjataan yhteen kolmesta laskurista (main.ansio -> kirjaa_ansio). Osuus
-## (harmaa + 2 × huume) / kaikki ratkaisee tien nimen. Korpi-Kallen kantokeikka (#162, kalle_keikka.gd) on harmaa.
-## Puuttuvat lähteet, kun ne tulevat peliin: pimeä heinäkeikka (#163): kutsu `ansio(x, "harmaa")` maksukohtaan;
-## kirppispöydän tiskin alta `ansio(x, "harmaa")`; apteekin takaovi ja kuriirikeikka `ansio(x, "huume")`.
+## (harmaa + 2 × huume) / kaikki ratkaisee tien nimen. Korpi-Kallen kantokeikka (#162, kalle_keikka.gd), Kaisuan pimeä
+## heinäkeikka ja emännän raha "leskelle" (#163, kaisua.gd _pay, main.gd _emanta_vastaus) ovat harmaata.
+## Puuttuvat lähteet, kun ne tulevat peliin: kirppispöydän tiskin alta `ansio(x, "harmaa")`; apteekin takaovi ja kuriirikeikka `ansio(x, "huume")`.
 const TIET := ["rehellinen", "harmaa", "huume"]
 const TIE_KOMMENTTI_OSUUS := 0.15  # Santun kommentti: osuus vähintään tämä ...
 const TIE_KOMMENTTI_EUROT := 100.0  # ... ja ansaittu yhteensä vähintään tämä
