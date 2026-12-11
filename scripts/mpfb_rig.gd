@@ -131,16 +131,16 @@ static func hair_mask(kind: String, mi: MeshInstance3D) -> ImageTexture:
 	if mi.skin != null:
 		for b in mi.skin.get_bind_count():
 			bname[b] = String(mi.skin.get_bind_name(b))
-	var lo := INF
-	var hi := -INF
-	for v in vs:
-		lo = minf(lo, v.y)
-		hi = maxf(hi, v.y)
-	var k := 1.79 / maxf(hi - lo, 0.01)
+	# Paikat maamerkeistä (rungon verkon avaruus, metrit): rungosta puuttuvat jalkaterät, joten pituutta ei voi normittaa
+	# rungon korkeudesta (se alkaa nilkasta ja siirsi kaiken ylös).
+	var lm := hair_landmarks(kind, mi)
+	var root: float = lm.root  # sukuelinten tyvi (häpyluun alareuna)
+	var navel: float = lm.navel
+	var nip: float = lm.nipple
 	var dens := PackedColorArray()
 	dens.resize(vs.size())
 	for i in vs.size():
-		var p := Vector3(vs[i].x * k, (vs[i].y - lo) * k, vs[i].z * k)
+		var p := vs[i]
 		var n := ns[i]
 		var best := 0
 		for j in per:
@@ -151,23 +151,27 @@ static func hair_mask(kind: String, mi: MeshInstance3D) -> ImageTexture:
 		var front := smoothstep(-0.1, 0.35, n.z)
 		var d := 0.0
 		var curl := 0.0
-		# Häpykarvat: kolmio häpyluulta alaspäin kapeneva, ylähelma pehmeä.
-		var w := 0.035 + clampf(p.y - 0.82, 0.0, 0.16) * 0.55
-		var pub := smoothstep(w + 0.02, w - 0.02, ax) * smoothstep(0.8, 0.84, p.y) * smoothstep(0.98, 0.95, p.y)
+		# Häpykarvat: tyven ympäriltä n. 7 cm ylöspäin, leveimmillään yläreunassa; ylähelma kaartuu keskeltä hieman
+		# ylös (vanaa kohti). Tyven alla karvoja kivespussin juurella ja nivusissa (kapenee).
+		var r := p.y - root
+		var w := 0.03 + clampf(r + 0.02, 0.0, 0.09) * 0.55
+		var top := 0.065 + 0.012 * smoothstep(0.05, 0.0, ax)
+		var pub := smoothstep(w + 0.015, w - 0.015, ax) * smoothstep(-0.035, -0.015, r) * smoothstep(top + 0.012, top - 0.008, r)
 		if pub > 0.0 and (bn.begins_with("pelvis") or bn.begins_with("thigh") or bn.begins_with("spine_01")):
-			d = maxf(d, pub * maxf(front, smoothstep(0.87, 0.84, p.y)))
+			d = maxf(d, pub * maxf(front, smoothstep(0.0, -0.02, r)))
 			curl = maxf(curl, pub)
-		# Ohut vana navasta häpykarvoihin ja harva rintakarvoitus rintalastan ympärillä.
-		d = maxf(d, 0.45 * front * smoothstep(0.016, 0.006, ax) * smoothstep(0.95, 0.97, p.y) * smoothstep(1.08, 1.04, p.y))
-		d = maxf(d, front * smoothstep(0.1, 0.04, ax) * smoothstep(1.23, 1.28, p.y) * smoothstep(1.41, 1.36, p.y)
+		# Ohut vana navan alta häpykarvoihin ja harva rintakarvoitus rintalastalla nännien tasolla ja vähän yläpuolella.
+		d = maxf(d, 0.45 * front * smoothstep(0.016, 0.006, ax) * smoothstep(root + 0.05, root + 0.07, p.y)
+			* smoothstep(navel - 0.005, navel - 0.025, p.y))
+		d = maxf(d, front * smoothstep(0.1, 0.04, ax) * smoothstep(nip - 0.05, nip - 0.02, p.y) * smoothstep(nip + 0.12, nip + 0.07, p.y)
 			* lerpf(0.18, 0.4, smoothstep(0.05, 0.0, ax)))
-		# Sääret ja kyynärvarret: hienot, harvat karvat (pohkeen takana vähemmän).
+		# Sääret ja kyynärvarret: hienot, harvat karvat (pohkeen takana vähemmän); reisissä hyvin harvaa.
 		if bn.begins_with("calf"):
-			d = maxf(d, lerpf(0.18, 0.32, smoothstep(-0.6, 0.2, n.z)) * smoothstep(0.1, 0.16, p.y))
+			d = maxf(d, lerpf(0.18, 0.32, smoothstep(-0.6, 0.2, n.z)))
 		elif bn.begins_with("lowerarm"):
 			d = maxf(d, 0.22)
 		elif bn.begins_with("thigh"):
-			d = maxf(d, 0.07 * smoothstep(0.5, 0.6, p.y) * smoothstep(0.84, 0.74, p.y))
+			d = maxf(d, 0.07 * smoothstep(root - 0.35, root - 0.25, p.y) * smoothstep(root - 0.04, root - 0.12, p.y))
 		dens[i] = Color(d, curl, 0.0)
 	var size := 512
 	var img := Image.create(size, size, false, Image.FORMAT_RG8)
@@ -201,6 +205,31 @@ static func hair_mask(kind: String, mi: MeshInstance3D) -> ImageTexture:
 	var tex := ImageTexture.create_from_image(img)
 	Lukko.aseta(_hair, kind, tex)
 	return tex
+
+
+## Karvoituksen maamerkit rungon verkon avaruudessa (y metreinä, lattia 0): root = sukuelinten yläreuna (tyvi), navel =
+## napa, nipple = nännien korkeus (etupinnan huippu |x| 7–13 cm). Ilman lisäosia tyvi arvioidaan pituudesta.
+static func hair_landmarks(kind: String, mi: MeshInstance3D) -> Dictionary:
+	var vs: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var root := NAN
+	var ex := extras(kind)
+	if ex.has("Genitals"):
+		var to_body := mi.transform.affine_inverse() * (ex["Genitals"][2] as Transform3D)
+		root = -INF
+		for v in (ex["Genitals"][0] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			root = maxf(root, (to_body * v).y)
+	if is_nan(root):
+		root = float(HEIGHT.get(kind, 1.79)) * 0.505
+	# Napa mittasuhteesta (häpyluu n. 0,51 ja napa n. 0,60 pituudesta): verkon muodosta navan kuoppa ei erotu
+	# luotettavasti (syvyys alle 1 mm, mahakkailla ei lainkaan).
+	var navel := root + 0.17 * float(HEIGHT.get(kind, 1.79)) / 1.79
+	var nip := root + 0.42
+	var peak := -INF
+	for v in vs:
+		if absf(v.x) > 0.07 and absf(v.x) < 0.13 and v.z > 0.0 and v.y > root + 0.3 and v.y < root + 0.55 and v.z > peak:
+			peak = v.z
+			nip = v.y
+	return {"root": root, "navel": navel, "nipple": nip}
 
 
 ## Luunimet kuten Quaterniuksella (root, Head) ja lehtiluut (ball_leaf, sormien 04_leaf) kosketuslaskentaa varten.
