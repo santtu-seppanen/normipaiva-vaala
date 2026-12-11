@@ -344,7 +344,7 @@ func sauna_layout() -> Dictionary:
 			[Vector3(3.0, 1.5, -1.95), Vector3(3.0, 1.55, -1.85), Vector3(3.0, 1.55, -0.95), Vector3(3.0, 1.6, -0.95), 4.5],
 			[Vector3(4.3, 1.5, -2.2), Vector3(4.8, 1.6, -2.45), Vector3(2.8, 1.0, -1.1), Vector3(3.0, 1.1, -1.0), 7.0]],
 		"door": [Vector3(2.85, 0.03, -3.2), Vector3(2.85, 0.03, -2.3)], "stand": Vector3(3.45, 0.03, -1.8),
-		"seat": Vector3(3.8, 0.5, -1.23),
+		"seat": Vector3(3.8, 0.5, -1.23), "bench_y": 0.93,  # peräseinän lauteen yläpinta (_build: y 0,9, paksuus 0,06)
 		"santtu_shot": [Vector3(1.7, 1.6, -0.8), Vector3(1.75, 1.6, -0.85), Vector3(2.9, 1.0, -2.5), Vector3(3.3, 0.9, -1.6), 6.0],
 	}
 
