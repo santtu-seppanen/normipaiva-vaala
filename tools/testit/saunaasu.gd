@@ -56,9 +56,12 @@ func _ready() -> void:
 	for v in [["edesta", Vector3(0, 1.0, -4.2)], ["sivulta", Vector3(4.2, 1.0, 0)], ["takaa", Vector3(0, 1.0, 4.2)]]:
 		cam.look_at_from_position(v[1], Vector3(0, 0.9, 0), Vector3.UP)
 		await _kuva("saunaasu_" + v[0])
-	# Lähikuva karvoituksesta (Santtu edestä): häpy, vana ja rinta.
-	cam.look_at_from_position(Vector3(0, 1.1, -1.3), Vector3(0, 1.05, 0), Vector3.UP)
+	# Lähikuvat karvoituksesta edestä (Santtu m_norm, pelaaja m_heavy): rinnasta sukuelinten alle, jotta häpykarvojen
+	# paikka sukuelinten tyveen ja napaan nähden näkyy.
+	cam.look_at_from_position(Vector3(0, 1.1, -1.25), Vector3(0, 1.05, 0), Vector3.UP)
 	await _kuva("saunaasu_lahi")
+	cam.look_at_from_position(Vector3(-0.9, 1.1, -1.25), Vector3(-0.9, 1.05, 0), Vector3.UP)
+	await _kuva("saunaasu_lahi_pelaaja")
 	for ch: Node3D in chars:
 		ch.play("Sitting_Idle", 0.0)
 	for k in 4:
