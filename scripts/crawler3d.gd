@@ -44,6 +44,11 @@ func setup(look: Dictionary, towel: Color, woman := false) -> void:
 	lk["tube_y"] = 0.01  # paljas yläkroppa ja jalat, pyyhe erillisenä
 	lk["sleeve_x"] = 0.0
 	lk["shorts_y"] = 1.4
+	# MPFB-hahmoilla vaatteet ovat omia verkkojaan (tube_y ja shorts_y valitsisivat putkitopin ja shortsit): pyyhkeen alla
+	# alasti ja paljain jaloin kuten saunassa (Cutscene.sauna_look).
+	lk["mpfb_shirt"] = "none"
+	lk["mpfb_pants"] = "none"
+	lk["barefoot"] = true
 	ch = Looks.make(_tilt, lk)
 	_pelvis = ch.bone_position("pelvis")
 	ch.play("Idle")
@@ -73,9 +78,11 @@ func setup(look: Dictionary, towel: Color, woman := false) -> void:
 ## Pyyhe lanteilla: kartiomainen kangasputki, helmassa raidat ja kyljessä kiinnityskohdan taite. Miehillä pieni
 ## lannevaate; naisilla kireä helma lanteilta reiden puoliväliin (yläosa maalataan vartaloon, set_towel).
 func _build_towel(col: Color, bulk: float, belly: float, woman: bool) -> void:
-	if woman:
-		# Naisilla pyyhe on kääre vartalosta (looks.gd add_towel_wrap): rintojen yltä suoraan alas, ei maalattu.
-		_towel_root = Looks.add_towel_wrap(ch, col)
+	# Pyyhe on kääre vartalosta (looks.gd add_towel_wrap): naisilla rintojen yltä, miehillä vyötäröltä polven yläpuolelle.
+	# Erillinen kangasputki (alla) vain, jos hahmolla ei ole vartaloverkkoa.
+	var wrap := Looks.add_towel_wrap(ch, col, not woman)
+	if wrap != null:
+		_towel_root = wrap
 		_woman = false  # ei varjostinmaalausta (set_towel)
 		return
 	var root := Node3D.new()

@@ -778,6 +778,16 @@ static func sauna_look(base: Dictionary) -> Dictionary:
 	return look
 
 
+## Saunassa istutaan polvet hieman erillään (Sitting_Idle pitää reidet yhdessä): haara ei jää kameran puoleisen reiden
+## taakse. Istuessa reisi on vaakasuorassa eteen (+Z), joten levitys on kierto pystyakselin ympäri: vasen polvi +X.
+const SAUNA_POLVET := 0.2
+
+
+static func sauna_polvet(ch: Node3D) -> void:
+	ch.set_override("thigh_l", Vector3.UP, SAUNA_POLVET)
+	ch.set_override("thigh_r", Vector3.UP, -SAUNA_POLVET)
+
+
 var sauna_cast := {}  # testikoukku (arki_kuvat): {"hero", "st"}
 
 
@@ -844,6 +854,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	hero.global_position = at.call(L.hero)
 	hero.global_rotation.y = frame.basis.get_euler().y + B.yaw_to(L.face)
 	hero.play("Sitting_Idle", 0.0)
+	sauna_polvet(hero)
 	_pefletti(hero, (frame * Vector3(0, L.bench_y, 0)).y if L.has("bench_y") else NAN)
 	var ladle := Node3D.new()
 	B.tube(ladle, Vector3.ZERO, Vector3(0, 0, -LADLE_LEN), 0.014, Color(0.55, 0.42, 0.26))
@@ -1214,6 +1225,7 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	await tw3.finished
 	s.global_rotation.y = frame.basis.get_euler().y + B.yaw_to(L.face)
 	s.play("Sitting_Idle", 0.3)
+	sauna_polvet(s)
 	# Liina vasta, kun istumisen sekoitus on päättynyt (lonkka ei enää laskeudu), muuten se jäisi reisien päälle.
 	var hip_y := INF
 	for k in 120:
