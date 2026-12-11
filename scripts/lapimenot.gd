@@ -91,6 +91,11 @@ static func parts(ch: Node3D) -> Dictionary:
 		if p.size() < 20:
 			continue
 		out[nm] = _fit(p)
+		out[nm]["bi"] = sk.find_bone(nm)
+		var m := 0.0
+		for x in (out[nm].r as PackedFloat32Array):
+			m = maxf(m, x)
+		out[nm]["rmax"] = m
 	_cache[key] = out
 	if loki:
 		for nm in out:
@@ -181,40 +186,47 @@ static func _radius(pt: Dictionary, t: float, dir: Vector3) -> float:
 	return lerpf(r0, r1, s - s0)
 
 
-## Kappaleen akselin päät luurangon avaruudessa nykyasennossa.
-static func _seg(sk: Skeleton3D, nm: String, pt: Dictionary) -> Array:
-	var g := sk.get_bone_global_pose(sk.find_bone(nm))
+## Kappale nykyasennossa (luurangon avaruus): {"pt", "p0", "p1", "inv" (luun käänteismuunnos), "rmax"}.
+static func _body(sk: Skeleton3D, ps: Dictionary, nm: String) -> Dictionary:
+	var pt: Dictionary = ps[nm]
+	var g := sk.get_bone_global_pose(pt.bi)
 	var c: Vector3 = g * (pt.c as Vector3)
 	var a: Vector3 = (g.basis * (pt.a as Vector3)).normalized()
-	return [c + a * float(pt.t0), c + a * float(pt.t1), g]
+	return {"nm": nm, "pt": pt, "p0": c + a * float(pt.t0), "p1": c + a * float(pt.t1), "inv": g.affine_inverse(),
+		"rmax": pt.rmax}
 
 
-## Raajan osan (limb) läpimeno kappaleeseen (obs): suurin päällekkäisyys ja työntö (luurangon avaruus, limbin pois päin).
+## Raajan osan (L) läpimeno kappaleeseen (O): suurin päällekkäisyys ja työntö (luurangon avaruus, raajasta pois päin).
 ## from_t: raajan akselin osuus, josta alkaen tarkistetaan (nivelen juuri pois).
-static func _pen(sk: Skeleton3D, ps: Dictionary, limb: String, obs: String, from_t := 0.0, allow_back := false) -> Array:
-	var lp: Dictionary = ps[limb]
-	var op: Dictionary = ps[obs]
-	var ls := _seg(sk, limb, lp)
-	var os := _seg(sk, obs, op)
-	var lg: Transform3D = ls[2]
-	var og: Transform3D = os[2]
+static func _pen(L: Dictionary, O: Dictionary, from_t := 0.0, allow_back := false) -> Array:
+	var lp0: Vector3 = L.p0
+	var lp1: Vector3 = L.p1
+	var op0: Vector3 = O.p0
+	var op1: Vector3 = O.p1
+	# Karkea testi: akselien lähin etäisyys vs. suurimmat säteet.
+	var cl := Geometry3D.get_closest_points_between_segments(lp0.lerp(lp1, from_t), lp1, op0, op1)
+	if cl[0].distance_to(cl[1]) > float(L.rmax) + float(O.rmax):
+		return [0.0, Vector3.ZERO]
+	var lp: Dictionary = L.pt
+	var op: Dictionary = O.pt
+	var linv: Transform3D = L.inv
+	var oinv: Transform3D = O.inv
 	var best := 0.0
 	var push := Vector3.ZERO
 	for k in SAMPLES:
 		var f := lerpf(from_t, 1.0, float(k) / (SAMPLES - 1))
-		var p: Vector3 = (ls[0] as Vector3).lerp(ls[1], f)
-		var q := Geometry3D.get_closest_point_to_segment(p, os[0], os[1])
+		var p: Vector3 = lp0.lerp(lp1, f)
+		var q := Geometry3D.get_closest_point_to_segment(p, op0, op1)
 		var d := p - q
 		var dist := d.length()
-		if dist < 0.0001:
+		if dist < 0.0001 or dist > float(L.rmax) + float(O.rmax):
 			continue
 		var dir := d / dist
-		if allow_back:
-			# Lantion takapuoli (pakarat): sallittu. Hahmon takasuunta luurangon avaruudessa on +Z (malli katsoo -Z:aan).
-			if dir.dot(Vector3.BACK) > 0.35:
-				continue
-		var ro := _radius(op, (og.affine_inverse() * q - (op.c as Vector3)).dot(op.a), og.basis.inverse() * dir)
-		var rl := _radius(lp, lerpf(float(lp.t0), float(lp.t1), f), lg.basis.inverse() * -dir)
+		# Lantion takapuoli (pakarat): sallittu. Luurangon avaruudessa hahmon etu on +Z (verkon etu), taka -Z.
+		if allow_back and dir.dot(Vector3.FORWARD) > 0.35:
+			continue
+		var ro := _radius(op, (oinv * q - (op.c as Vector3)).dot(op.a), oinv.basis * dir)
+		var rl := _radius(lp, lerpf(float(lp.t0), float(lp.t1), f), linv.basis * -dir)
 		var pen := ro + rl - dist
 		if pen > best:
 			best = pen
@@ -222,44 +234,53 @@ static func _pen(sk: Skeleton3D, ps: Dictionary, limb: String, obs: String, from
 	return [best, push]
 
 
-## Raajan läpimenot kaikkiin esteisiin: [suurin, työntö kärjelle, työntö nivelelle (kyynärpää/polvi), kuvaus].
-static func _limb_pen(sk: Skeleton3D, ps: Dictionary, arm: bool, lr: String) -> Array:
+## Raajan esteet nykyasennossa (lasketaan kerran korjauksen alussa: raajan korjaus ei liikuta niitä).
+static func _obstacles(sk: Skeleton3D, ps: Dictionary, arm: bool, lr: String) -> Array:
 	var other := "_r" if lr == "_l" else "_l"
+	var names := TORSO + ["thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r"] if arm \
+		else ["thigh" + other, "calf" + other, "foot" + other]
+	var out := []
+	for nm: String in names:
+		if ps.has(nm):
+			out.append(_body(sk, ps, nm))
+	return out
+
+
+## Raajan läpimenot esteisiin: [suurin, työntö kärjelle, työntö nivelelle (kyynärpää/polvi), kuvaus, energia].
+## Työnnöt ovat esteittäin summattuja (käsi reiden ja vatsan välissä työntyy molemmista pois), energia = läpimenojen
+## neliösumma (korjaus hyväksytään vain, jos se pienenee).
+static func _limb_pen(sk: Skeleton3D, ps: Dictionary, arm: bool, lr: String, obstacles: Array) -> Array:
 	var tip_part := ("hand" if arm else "foot") + lr
 	var mid_part := ("lowerarm" if arm else "calf") + lr
 	var root_part := ("upperarm" if arm else "thigh") + lr
-	var obstacles := []
-	if arm:
-		obstacles = TORSO + ["thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r"]
-	else:
-		obstacles = ["thigh" + other, "calf" + other, "foot" + other]
 	var tip := Vector3.ZERO
 	var mid := Vector3.ZERO
 	var worst := 0.0
 	var what := ""
-	for obs: String in obstacles:
-		if not ps.has(obs):
+	var energy := 0.0
+	for part: String in [tip_part, mid_part, root_part]:
+		if not ps.has(part):
 			continue
-		for part: String in [tip_part, mid_part, root_part]:
-			if not ps.has(part):
-				continue
+		var L := _body(sk, ps, part)
+		for O: Dictionary in obstacles:
+			var obs: String = O.nm
 			var from_t := 0.0
 			if part == root_part:
 				if TORSO.has(obs):
 					continue  # olkavarren ja reiden yläpää vartalossa: nivel
 				from_t = 0.5
-			var r := _pen(sk, ps, part, obs, from_t, arm and part == tip_part and obs == "pelvis")
+			var r := _pen(L, O, from_t, arm and part == tip_part and obs == "pelvis")
 			if r[0] <= TOL:
 				continue
+			energy += (r[0] as float) * (r[0] as float)
 			if r[0] > worst:
 				worst = r[0]
 				what = "%s %s" % [part, obs]
 			if part == tip_part:
-				if (r[1] as Vector3).length() > tip.length():
-					tip = r[1]
-			elif (r[1] as Vector3).length() > mid.length():
-				mid = r[1]
-	return [worst, tip, mid, what]
+				tip += r[1]
+			else:
+				mid += r[1]
+	return [worst, tip, mid, what, energy]
 
 
 ## Korjaa hahmon raajojen läpimenot. Palauttaa korjattujen raajojen määrän.
@@ -271,6 +292,11 @@ static func korjaa(ch: Node3D) -> int:
 		return 0
 	var sk: Skeleton3D = ch.skeleton
 	var n := 0
+	# Edellisen ruudun korjaus raajoittain (luiden kierrot animaation suhteen): istuessa sama korjaus pätee yleensä
+	# ruudusta toiseen, jolloin haku jää pois.
+	if not ch.has_meta("lapimeno_muisti"):
+		ch.set_meta("lapimeno_muisti", {})
+	var muisti: Dictionary = ch.get_meta("lapimeno_muisti")
 	for arm in [true, false]:
 		for lr in ["_l", "_r"]:
 			var a: String = ("upperarm" if arm else "thigh") + lr
@@ -278,22 +304,65 @@ static func korjaa(ch: Node3D) -> int:
 			var c: String = ("hand" if arm else "foot") + lr
 			if not ps.has(a) or not ps.has(b) or not ps.has(c):
 				continue
-			var r := _limb_pen(sk, ps, arm, lr)
+			var obst := _obstacles(sk, ps, arm, lr)
+			var r := _limb_pen(sk, ps, arm, lr, obst)
 			if r[0] <= TOL:
+				muisti.erase(c)
 				continue
 			var before: float = r[0]
-			for it in 3:
+			var bones := [ps[a].bi, ps[b].bi, ps[c].bi]
+			var anim := _save(sk, bones)
+			if muisti.has(c):
+				var d: Array = muisti[c]
+				for k in 3:
+					sk.set_bone_pose_rotation(bones[k], (anim[k] as Quaternion) * (d[k] as Quaternion))
+				var rm := _limb_pen(sk, ps, arm, lr, obst)
+				if (rm[4] as float) < (r[4] as float):
+					r = rm
+				else:
+					_load(sk, bones, anim)
+			for it in 4:
+				if r[0] <= TOL:
+					break
+				var e0: float = r[4]
 				var tip: Vector3 = r[1]
 				var mid: Vector3 = r[2]
-				if arm and tip.length() > 0.0:
-					_move_tip(ch, a, b, c, tip + tip.normalized() * MARGIN)
-				elif mid.length() > 0.0 or tip.length() > 0.0:
-					_swivel_out(ch, ps, arm, lr, a, b, c)
-				r = _limb_pen(sk, ps, arm, lr)
-				if r[0] <= TOL:
+				var saved := _save(sk, bones)
+				var best_e := e0
+				var best_pose := saved
+				# 1) Kärki pinnalle: käden työntö (ja kyynärvarren, jos se on reiden tai vartalon sisällä); askel puolitetaan,
+				# jos täysi askel vie toisen esteen sisään.
+				if arm:
+					var push := tip + mid
+					if push.length() > 0.0:
+						for sc in [1.0, 0.5, 0.25]:
+							_load(sk, bones, saved)
+							_move_tip(ch, a, b, c, push * sc + push.normalized() * MARGIN)
+							var e: float = _limb_pen(sk, ps, arm, lr, obst)[4]
+							if e < best_e - 1e-7:
+								best_e = e
+								best_pose = _save(sk, bones)
+								break
+				# 2) Kyynärpää (polvi) kiertyy olkapää–ranne-akselin ympäri, käsi paikallaan (vain, jos nivelen puoli on sisällä
+				# tai jalka: kärjen siirto ei poista sitä).
+				if best_e > 0.0 and (mid.length() > 0.0 or not arm):
+					_load(sk, bones, saved)
+					_swivel_out(ch, ps, arm, lr, a, b, c, obst)
+					var es: float = _limb_pen(sk, ps, arm, lr, obst)[4]
+					if es < best_e - 1e-7:
+						best_e = es
+						best_pose = _save(sk, bones)
+				_load(sk, bones, best_pose)
+				r = _limb_pen(sk, ps, arm, lr, obst)
+				if r[0] <= TOL or best_e >= e0 - 1e-7:
 					break
 			if not ch.vapaat_nivelet and not Nivelet.pois:
 				Nivelet.rajaa_ketju(ch, a, b, c)
+			var fin := _save(sk, bones)
+			var d := []
+			for k in 3:
+				d.append((anim[k] as Quaternion).inverse() * (fin[k] as Quaternion))
+			muisti[c] = d
 			n += 1
 			if loki:
 				print("LAPIMENOT %s %s: %.1f mm -> %.1f mm (%s)" % [ch.name, c, before * 1000.0, (r[0] as float) * 1000.0, r[3]])
@@ -331,7 +400,8 @@ static func _move_tip(ch: Node3D, a: String, b: String, c: String, delta: Vector
 
 
 ## Kiertää kyynärpäätä (polvea) olkapää–ranne-akselin ympäri pienimmällä kulmalla, jolla läpimeno häviää tai on pienin.
-static func _swivel_out(ch: Node3D, ps: Dictionary, arm: bool, lr: String, a: String, b: String, c: String) -> void:
+## Palauttaa true, jos läpimeno hävisi.
+static func _swivel_out(ch: Node3D, ps: Dictionary, arm: bool, lr: String, a: String, b: String, c: String, obst: Array) -> bool:
 	var sk: Skeleton3D = ch.skeleton
 	var ia := sk.find_bone(a)
 	var ic := sk.find_bone(c)
@@ -340,22 +410,34 @@ static func _swivel_out(ch: Node3D, ps: Dictionary, arm: bool, lr: String, a: St
 	var axis := (sk.get_bone_global_pose(ic).origin - ga.origin).normalized()
 	var base_rot := sk.get_bone_pose_rotation(ia)
 	var best_ang := 0.0
-	var best_pen: float = _limb_pen(sk, ps, arm, lr)[0]
-	for step in range(1, 13):
+	var best_pen: float = _limb_pen(sk, ps, arm, lr, obst)[4]
+	for step in range(1, 7):
 		for sgn in [1.0, -1.0]:
-			var ang: float = sgn * step * deg_to_rad(7.5)
+			var ang: float = sgn * step * deg_to_rad(15.0)
 			ch._set_global_rot(ia, Basis(axis, ang) * ga.basis)
 			ch._set_global_rot(ic, keep_c)
-			var pen: float = _limb_pen(sk, ps, arm, lr)[0]
-			if pen < best_pen - 0.0005:
+			var pen: float = _limb_pen(sk, ps, arm, lr, obst)[4]
+			if pen < best_pen - 1e-7:
 				best_pen = pen
 				best_ang = ang
-		if best_pen <= TOL:
+		if best_pen <= 0.0:
 			break
+	# Hienosäätö karkean haun parhaan ympärillä (7,5° ja 3,75°).
+	for fine in [7.5, 3.75]:
+		var center := best_ang
+		for sgn in [1.0, -1.0]:
+			var ang: float = center + sgn * deg_to_rad(fine)
+			ch._set_global_rot(ia, Basis(axis, ang) * ga.basis)
+			ch._set_global_rot(ic, keep_c)
+			var pen: float = _limb_pen(sk, ps, arm, lr, obst)[4]
+			if pen < best_pen - 1e-7:
+				best_pen = pen
+				best_ang = ang
 	sk.set_bone_pose_rotation(ia, base_rot)
 	if best_ang != 0.0:
 		ch._set_global_rot(ia, Basis(axis, best_ang) * ga.basis)
 	ch._set_global_rot(ic, keep_c)
+	return best_pen <= 0.0
 
 
 ## Testeille: raajojen läpimenot nykyasennossa ilman korjausta, esim. "hand_l thigh_l 12 mm" (tyhjä = ei läpimenoja).
@@ -366,7 +448,19 @@ static func mittaa(ch: Node3D) -> Array:
 		return out
 	for arm in [true, false]:
 		for lr in ["_l", "_r"]:
-			var r := _limb_pen(ch.skeleton, ps, arm, lr)
+			var r := _limb_pen(ch.skeleton, ps, arm, lr, _obstacles(ch.skeleton, ps, arm, lr))
 			if r[0] > TOL:
 				out.append("%s %.0f mm" % [r[3], (r[0] as float) * 1000.0])
 	return out
+
+
+static func _save(sk: Skeleton3D, bones: Array) -> Array:
+	var out := []
+	for i: int in bones:
+		out.append(sk.get_bone_pose_rotation(i))
+	return out
+
+
+static func _load(sk: Skeleton3D, bones: Array, rots: Array) -> void:
+	for k in bones.size():
+		sk.set_bone_pose_rotation(bones[k], rots[k])
