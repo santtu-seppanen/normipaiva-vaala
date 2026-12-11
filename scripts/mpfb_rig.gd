@@ -86,6 +86,50 @@ static func instantiate(kind: String) -> Node3D:
 static var _lisa := {}  # tyyppi -> {verkon nimi: [Mesh, Skin, Transform3D]} tiedostosta <tyyppi>_lisa.glb
 
 
+## Miehen sukuelinten painot uudelleen: MakeHumanin apuverkossa reunat seuraavat kumpikin omaa reittään, joten istuessa
+## (reidet 90° eteen) verkko litistyi reisien väliin eikä näkynyt saunan kamerasta. Nyt tyvi on lantiossa ja kärki seuraa
+## reisien keskiarvoa puoliksi (DRAPE): seistessä ja kävellessä (reidet vastakkain) ennallaan, istuessa laskeutuu eteen
+## lauteelle reisien väliin.
+const DRAPE := 0.5
+
+
+static func _genitals_drape(mesh: Mesh, skin: Skin) -> Mesh:
+	var bi := {}
+	for b in skin.get_bind_count():
+		bi[String(skin.get_bind_name(b))] = b
+	if not (bi.has("pelvis") and bi.has("thigh_l") and bi.has("thigh_r")):
+		return mesh
+	var out := ArrayMesh.new()
+	for si in mesh.get_surface_count():
+		var a: Array = mesh.surface_get_arrays(si)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var per := bones.size() / maxi(v.size(), 1)
+		var top := -INF
+		var bot := INF
+		for p in v:
+			top = maxf(top, p.y)
+			bot = minf(bot, p.y)
+		for i in v.size():
+			var t := clampf((top - v[i].y) / maxf(top - bot, 0.001), 0.0, 1.0)  # 0 tyvi, 1 kärki
+			var k := DRAPE * smoothstep(0.0, 1.0, t)
+			for j in per:
+				bones[i * per + j] = bi.pelvis
+				w[i * per + j] = 0.0
+			bones[i * per] = bi.pelvis
+			w[i * per] = 1.0 - k
+			bones[i * per + 1] = bi.thigh_l
+			w[i * per + 1] = k * 0.5
+			bones[i * per + 2] = bi.thigh_r
+			w[i * per + 2] = k * 0.5
+		a[Mesh.ARRAY_BONES] = bones
+		a[Mesh.ARRAY_WEIGHTS] = w
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, mesh.surface_get_format(si) & ~Mesh.ARRAY_FORMAT_VERTEX & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		out.surface_set_material(si, mesh.surface_get_material(si))
+	return out
+
+
 ## Paljaan vartalon lisäosat (tools/blender/luo_hahmot.py --lisat): "Feet" (paljaat jalkaterät, rungon kengän alta
 ## poistetut pinnat, sauma pisteestä pisteeseen) ja miehillä "Genitals" (MakeHumanin perusverkon apugeometria, CC0).
 ## Sama luuranko kuin tyypin glb:ssä; skinin sidonnat luiden nimillä (root, Head kuten _fix_skeleton). Tyhjä, jos tiedostoa
@@ -104,7 +148,10 @@ static func extras(kind: String) -> Dictionary:
 				for b in skin.get_bind_count():
 					var bn := skin.get_bind_name(b)
 					skin.set_bind_name(b, "root" if bn == "Root" else "Head" if bn == "head" else bn)
-			out[String(m.name)] = [m.mesh, skin, m.transform]
+			var mesh: Mesh = m.mesh
+			if String(m.name) == "Genitals" and kind.begins_with("m_") and skin != null:
+				mesh = _genitals_drape(mesh, skin)
+			out[String(m.name)] = [mesh, skin, m.transform]
 		s.free()
 	Lukko.aseta(_lisa, kind, out)
 	return out
