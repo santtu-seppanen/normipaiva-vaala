@@ -20,6 +20,7 @@ const ENDINGS := [
 	["sivikkidisko", "Sivikki-disko", "Pihadisko Sivikin bassojen tahtiin. Katja tanssi sinun kanssasi, ja Timon akku loppui."],
 	["karaokekunkku", "Karaokekunkku", "Olohuoneen karaokessa parhaat pisteet rivoimmalla laululla. Naapurit kuulivat sanat."],
 	["asemalaiturin_hyvastit", "Asemalaiturin hyvästit", "Tiina lähti sunnuntain junalla Ouluun, ja Jussi jäi laiturille vilkuttamaan. Reppu ehti mukaan, ja he lupasivat soittaa."],
+	["tynnyrisauna", "Tynnyrisauna", "Keskimmäisen laavun tynnyrisauna korjattu omin käsin. Ensimmäiset löylyt Santun kanssa, ja Korpi-Kalle haistoi savun."],
 	# Kaisuan tila (kaisua.gd): työketjut loppuun.
 	["kaisuan_heinatalkoot", "Kaisuan heinätalkoot", "Niitetty, karhottu, paalattu ja paalit latoon. Emännän lihakeitto ja isännän saunakaljat."],
 	["kaisuan_sato", "Kaisuan sato", "Ohra puitu vanhalla puimurilla ja kuivurissa. Isäntä haistoi jyviä ja nyökkäsi."],
