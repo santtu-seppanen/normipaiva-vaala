@@ -275,15 +275,24 @@ func _k3_k10() -> void:
 	# K7: tervaus pensseli pohjassa solu kerrallaan (aika-askel annetaan suoraan: ruutu kerrallaan liian hidas); yksi
 	# kohta valuu (sama solu yli 1,6 s).
 	v0 = g.virheet
+	await _frames(100)  # kyykkyyn
 	var keys: Array = g._solut.keys()
 	keys.sort()
+	var ohi := []
+	for key: Vector2i in keys:  # jokainen solu osuttavissa kyykystä
+		var kk: int = TynnyriSauna.KYLKI[key.x]
+		g.aim(_pinta(kk, -1.6 + (key.y + 0.5) * g.TERVA_SOLU))
+		var hh: Dictionary = g._hit_barrel()
+		if hh.is_empty() or hh.k != kk or int((hh.z + 1.6) / g.TERVA_SOLU) != key.y:
+			ohi.append([key, kk, hh.get("k", -1)])
+	_ok(ohi.is_empty(), "K7 kaikki solut tähdättävissä kyykystä (ohi %s, silmä %s)" % [ohi, g.eye])
 	var first := true
 	for key: Vector2i in keys:
 		if g.vaihe != "terva":
 			break
 		var k: int = TynnyriSauna.KYLKI[key.x]
 		var z: float = -1.6 + (key.y + 0.5) * g.TERVA_SOLU
-		g.aim(_pinta(k, z, 0.07))
+		g.aim(_pinta(k, z))
 		g.pensseli_pohjassa = true
 		g._tervaa(0.7)
 		if first:

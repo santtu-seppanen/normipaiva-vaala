@@ -24,6 +24,7 @@ const VAIHE_NIMI := {"irti": "Lahot palat irti", "laudat": "Uudet laudat", "vant
 const EYE_SIDE := Vector3(2.85, 0, -0.35)  # y = maa + EYE_UP
 const EYE_DOOR := Vector3(1.0, 0, 3.7)
 const EYE_UP := 1.62
+const EYE_KYYKKY := 1.0  # tervatessa kyykyssä
 const KASA := Vector3(2.6, 0, 0.9)  # mokki.gd tarvikekasa saunan kehyksessä
 const KASA_VANTEET := Vector3(-0.6, 0, 0.3)  # tynnyrisauna.gd tarvikkeet: vanteiden keskipiste kasassa
 const LIFT := 0.047  # uuden laudan keskiviiva vanhan pinnan (R + 0,025) päällä
@@ -118,8 +119,8 @@ func _remember(n: Node3D) -> void:
 	_restore.append([n, n.transform, n.visible])
 
 
-func _ground_eye(p: Vector3) -> Vector3:
-	return Vector3(p.x, ground_y(Vector2(p.x, p.z)) + EYE_UP, p.z)
+func _ground_eye(p: Vector3, up := EYE_UP) -> Vector3:
+	return Vector3(p.x, ground_y(Vector2(p.x, p.z)) + up, p.z)
 
 
 # --- Rakennus ---------------------------------------------------------------------------
@@ -777,6 +778,14 @@ func _sytyta() -> void:
 
 func _seuraava(v: String) -> void:
 	vaihe = v
+	if v == "terva":
+		# Tervatessa kyykkyyn: seisoma-asennosta kyljen alimmat laudat (k 23–24) jäävät kaarteen taakse.
+		_eye_from = eye
+		_eye_to = _ground_eye(EYE_SIDE, EYE_KYYKKY)
+		_eye_t = 0.0
+		var lk := _aim_to_from(_eye_to, Vector3(R, CY - 0.2, -0.2))
+		_yaw = lk.x
+		_pitch = lk.y
 	if v == "kiuas":
 		_eye_from = eye
 		_eye_to = _ground_eye(EYE_DOOR)
