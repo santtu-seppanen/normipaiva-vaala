@@ -130,6 +130,24 @@ static func _genitals_drape(mesh: Mesh, skin: Skin) -> Mesh:
 	return out
 
 
+## Lisäosien glb: importattuna (editori, vienti) tai, jos importtia ei ole (suoraan ajettu peli pullin jälkeen ennen
+## `godot --import`), luetaan glb itse GLTFDocumentilla. Ennen tätä hahmot jäivät ilman paljaita jalkateriä ja
+## sukuelimiä, ja load antoi null (instantiate-virhe).
+static func _lisa_scene(path: String) -> Node:
+	if ResourceLoader.exists(path):
+		var ps := load(path) as PackedScene
+		if ps != null:
+			return ps.instantiate()
+	var abs := ProjectSettings.globalize_path(path)
+	if not FileAccess.file_exists(abs):
+		return null
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	if doc.append_from_file(abs, st) != OK:
+		return null
+	return doc.generate_scene(st)
+
+
 ## Paljaan vartalon lisäosat (tools/blender/luo_hahmot.py --lisat): "Feet" (paljaat jalkaterät, rungon kengän alta
 ## poistetut pinnat, sauma pisteestä pisteeseen) ja miehillä "Genitals" (MakeHumanin perusverkon apugeometria, CC0).
 ## Sama luuranko kuin tyypin glb:ssä; skinin sidonnat luiden nimillä (root, Head kuten _fix_skeleton). Tyhjä, jos tiedostoa
@@ -139,14 +157,17 @@ static func extras(kind: String) -> Dictionary:
 		return Lukko.hae(_lisa, kind)
 	var out := {}
 	var path := DIR + kind + "_lisa.glb"
-	if ResourceLoader.exists(path):
-		var s: Node = (load(path) as PackedScene).instantiate()
+	var s: Node = _lisa_scene(path)
+	if s != null:
 		for mi in s.find_children("*", "MeshInstance3D", true, false):
 			var m := mi as MeshInstance3D
 			var skin: Skin = m.skin.duplicate() if m.skin != null else null
 			if skin != null:
+				var sk := m.get_node_or_null(m.skeleton) as Skeleton3D
 				for b in skin.get_bind_count():
-					var bn := skin.get_bind_name(b)
+					var bn := String(skin.get_bind_name(b))
+					if bn == "" and sk != null and skin.get_bind_bone(b) >= 0:
+						bn = sk.get_bone_name(skin.get_bind_bone(b))  # GLTFDocumentin skin sitoo luun numerolla, ei nimellä
 					skin.set_bind_name(b, "root" if bn == "Root" else "Head" if bn == "head" else bn)
 			var mesh: Mesh = m.mesh
 			if String(m.name) == "Genitals" and kind.begins_with("m_") and skin != null:
