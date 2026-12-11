@@ -162,13 +162,13 @@ const LETTU_LINES := {
 ## Löylykisan repliikit (loyly_game.gd, vain aikuisille). "%s" havio-rivissä = voittajan nimi.
 const LOYLY_LINES := {
 	"vaala": {
-		"alku": ["Löylykisa! Rekkakuskin sauna lämpiää sataan kahteenkymppiin. Pyyhkeet tiukalle.",
+		"alku": ["Löylykisa! Rekkakuskin sauna lämpiää sataan kahteenkymppiin. Pyyhkeet alle.",
 			"Mää heitän, te kestätte. Timo, ota ne sukat pois."],
 		"heitto": ["Lisää löylyä! Tää on ku rekan pakoputki.", "Sihisee! Tero, verottaja ei pääse tänne.",
 			"Toinen kauhallinen. Kuka on vielä hengissä?", "Kuuma? Tää on vasta tyhjäkäyntiä."],
 		"pakenee": {"tero": ["Valtio pakottaa mut lähtemään!", "Pyyhe jäi! Se on nyt valtion omaisuutta."],
-			"timo": ["Mää lähen! Sukat syttyy!", "VTEC ylikuumeni! Pyyhe jäi, älkää kattoko!"]},
-		"pakenee_sina": ["Hehe! Pyyhe jäi lauteille, ja Katja näki kaiken.", "Sää lähdit ekana. Ilman pyyhettä. Mää näin."],
+			"timo": ["Mää lähen! Sukat syttyy!", "VTEC ylikuumeni! Pyyhe jäi lauteille!"]},
+		"pakenee_sina": ["Hehe! Pyyhe jäi lauteille, ja sää menit ovesta ku tykin suusta.", "Sää lähdit ekana. Pyyhekin jäi. Mää näin."],
 		"kommentti": {"tero": ["Kiukaan kivistä ei makseta veroa. Vielä.", "Mun tatuoinnit sulaa."],
 			"timo": ["Mun sukat on aerodynaamiset.", "Tää on kuumempi ku Sivikin moottoritila."]},
 		"voitto": ["Sää kestit! Rekkakuskit arvostaa kestäviä miehiä.", "Viimeinen lauteilla. Tuu, mää heitän vielä yhen."],

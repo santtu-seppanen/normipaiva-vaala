@@ -1,6 +1,6 @@
 extends Node
 ## Mökin sisäsaunan välianimaatio (main.gd _sauna_cutscene(true) -> cutscene.sauna_relax, Santtu tuo kaljat).
-## Ajo: tools/testit/aja.sh scene sisasauna
+## Ajo: tools/testit/aja.sh scene sisasauna (Helena vieraana: SISASAUNA_VIERAS=helena tools/testit/aja.sh scene sisasauna)
 ## Kuvat jokaisesta vaiheesta, jossa tölkki on kädessä: Santtu ovella (kaksi tölkkiä), ojennus, Santtu istuu, hörppy
 ## (tölkki suulla) ja hörpyn jälkeen. Jokaisesta kuvasta suurennos käsistä. Mittaa:
 ## - OTE: tölkin kylki kämmenessä (käden luun etäisyys tölkin akselista), tölkin kallistus (pysty, paitsi hörpyssä).
@@ -129,6 +129,9 @@ func run() -> void:
 	main.tilat.values["humala"] = 0.0
 	await _odota(20)
 	var cs = main.cutscene
+	# SISASAUNA_VIERAS=helena: Santun sijaan Helena (kuten Uiton saunassa), alasti kuten kaikki saunassa.
+	cs.sauna_guest = OS.get_environment("SISASAUNA_VIERAS")
+	print("vieras %s" % (cs.sauna_guest if cs.sauna_guest != "" else "santtu"))
 	var mi = main.mokki_int
 	var valmis := [false]
 	cs.test_hold = true
@@ -152,7 +155,7 @@ func run() -> void:
 	img = await _kuva("2_santtu_sisaan")
 	_kadet(img, santtu, "2_santtu_sisaan")
 	_ote(santtu, "santtu", "2_santtu_sisaan")
-	await _kunnes(func() -> bool: return sub.text.begins_with("Santtu: "), 30.0, "Santun ojennus")
+	await _kunnes(func() -> bool: return sub.text.begins_with("Santtu: ") or sub.text.begins_with("Helena: "), 30.0, "Santun ojennus")
 	var st0: Dictionary = cs.sauna_cast.get("st", {})
 	await _kunnes(func() -> bool: return float(st0.get("reach", 0.0)) > 0.97, 10.0, "käsi kaljalla")
 	hero.refresh_pose()
