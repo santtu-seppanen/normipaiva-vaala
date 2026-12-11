@@ -79,6 +79,7 @@ func _odota_peli() -> bool:
 		n += 1
 	g = main._tynnyri_peli
 	if g != null:
+		g.pidata = true
 		g.testi = true  # ei tuulenpuuskia: testi tähtää aim()-funktiolla
 		g._gust_t = -1.0
 		g._gust_next = 1.0e9
@@ -330,6 +331,7 @@ func _k3_k10() -> void:
 	await _shot("tk_loppu")
 
 	# K10: paluu mökille.
+	g.pidata = false
 	await _odota_loppu()
 	var body: Node3D = main.mopo_trip.neittava.barrel_body()
 	_ok(_t().lippu("tynnyrisauna_korjattu") and main.tynnyri.tahdet == 2 and main.tynnyri.kysymykset == 1, "K10 lippu ja tähdet %d" % main.tynnyri.tahdet)

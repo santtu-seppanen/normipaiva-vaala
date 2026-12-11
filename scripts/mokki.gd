@@ -827,16 +827,55 @@ func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
 			var m := B.mesh(root, B.boxm(Vector3(0.18, 0.012, 1.1 + 0.3 * (k % 3))), Vector3(cos(a) * (rr + 0.028), cy + sin(a) * (rr + 0.028),
 				-0.6 + 0.4 * (k % 3)), moss.darkened(0.08 * (k % 3)))
 			m.rotation.z = a + PI / 2.0
-	if rikki:  # aukkojen takana pimeä sisus, ja irronnut lahonnut lauta maassa +X-kyljen alla poikki
-		B.mesh(root, B.cyl(r - 0.12, r - 0.12, 3.1, 16), Vector3(0, cy, 0), Color(0.07, 0.06, 0.05), Vector3(90, 0, 0))
+	if rikki:  # aukkojen takana pimeä sisus (ilman päätyjä: oviaukosta näkyy kiuas), ja irronnut lahonnut lauta maassa
+		var inner := CylinderMesh.new()
+		inner.top_radius = r - 0.12
+		inner.bottom_radius = r - 0.12
+		inner.height = 3.1
+		inner.radial_segments = 16
+		inner.rings = 0
+		inner.cap_top = false
+		inner.cap_bottom = false
+		var im := B.mesh(root, inner, Vector3(0, cy, 0), Color(0.07, 0.06, 0.05), Vector3(90, 0, 0))
+		var imat := StandardMaterial3D.new()
+		imat.albedo_color = Color(0.07, 0.06, 0.05)
+		imat.cull_mode = BaseMaterial3D.CULL_DISABLED  # sisäpinta näkyy oviaukosta
+		im.material_override = imat
 		for j in 2:
 			var piece := B.mesh(root, B.boxm(Vector3(0.24, 0.05, 1.5 - 0.3 * j)), Vector3(r + 0.45 + 0.25 * j, 0.03 + 0.05 * j, 0.6 - 1.4 * j),
 				staves.darkened(0.25))
 			piece.rotation = Vector3(0, 0.35 - 0.8 * j, 0.06 * j)
 	var steel := Color(0.1, 0.1, 0.11)
-	for z in [-1.6, 1.6]:  # päädyt ja kehät
-		B.mesh(root, B.cyl(r - 0.02, r - 0.02, 0.06, 20), Vector3(0, cy, z), staves.darkened(0.1), Vector3(90, 0, 0))
-		B.mesh(root, B.cyl(r + 0.08, r + 0.08, 0.05, 20), Vector3(0, cy, z * 1.01), steel, Vector3(90, 0, 0))
+	# Päädyt pystylaudoista (leveys 0,124 = oven leveys / 5, saumat oven reunoilla) ja oviaukko +Z-päädyssä oven kohdalla
+	# (ovi: sarana x -0,26, leveys 0,62, y cy - 0,95 .. cy + 0,65); kehä teräsrenkaana laitojen ympäri.
+	var end_col := staves.darkened(0.1)
+	var pw := 0.124
+	for z in [-1.6, 1.6]:
+		for n in range(-12, 12):
+			var x0 := -0.26 + n * pw
+			var xc := x0 + pw / 2.0
+			if absf(xc) >= r - 0.03:
+				continue
+			var hh := sqrt(r * r - xc * xc) - 0.02
+			var spans := [[cy - hh, cy + hh]]
+			if z > 0.0 and n >= 0 and n <= 4:
+				spans = [[cy - hh, cy - 0.95], [cy + 0.65, cy + hh]]
+			for sp: Array in spans:
+				if sp[1] - sp[0] < 0.02:
+					continue
+				B.mesh(root, B.boxm(Vector3(pw - 0.006, sp[1] - sp[0], 0.06)), Vector3(xc, (sp[0] + sp[1]) / 2.0, z),
+					end_col.darkened(0.05 * (absi(n) % 3)))
+		var rim := MeshInstance3D.new()
+		var rt := TorusMesh.new()
+		rt.inner_radius = r - 0.01
+		rt.outer_radius = r + 0.07
+		rt.rings = 32
+		rt.ring_segments = 6
+		rim.mesh = rt
+		rim.material_override = B.mat(steel)
+		rim.position = Vector3(0, cy, z * 1.01)
+		rim.rotation.x = PI / 2.0
+		root.add_child(rim)
 	# Teräsvanteet kuoren ympäri: ehjässä tiukalla, rikkinäisessä yksi roikkuu löysänä ja toinen on pudonnut maahan.
 	for i in 2:
 		var hoop := MeshInstance3D.new()
