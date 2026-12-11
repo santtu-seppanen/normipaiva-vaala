@@ -114,6 +114,99 @@ static func extras(kind: String) -> Dictionary:
 ## lepoasennon pisteistä (pituus normitetaan 1,79 m:iin, +Z = etupuoli) ja pisteen pääluusta, ja rasteroidaan
 ## kolmioittain (MakeHumanin UV on yksikäsitteinen, ei peilattu). Kerran tyyppiä kohden.
 static var _hair := {}
+static var _tone := {}
+
+
+## Jalkaterien sävykorjaus UV-avaruudessa (kerroin, valkoinen = ei muutosta; shaders/mpfb_skin.gdshader tone_fix):
+## MakeHumanin ihotekstuurissa jalkaterät ovat säärtä vaaleammat ja punertavammat (miehillä n. 10 %, naisilla 5 %), joten
+## paljas jalkaterä erottui nilkasta. Kerroin pisteittäin = nilkan ja säären keskisävy / pisteen ympäristön sävy, 75 %
+## voimalla; se liukuu nilkan saumasta (1, ei muutosta) 5 cm alemmas täyteen. Jalkapohjassa puolet (luonnostaan vaaleampi).
+static func foot_tone(kind: String, mi: MeshInstance3D) -> ImageTexture:
+	if Lukko.on(_tone, kind):
+		return Lukko.hae(_tone, kind)
+	var ex := extras(kind)
+	if not ex.has("Feet"):
+		Lukko.aseta(_tone, kind, null)
+		return null
+	var skin := (texture_for("Body", kind) as Texture2D).get_image()
+	if skin.is_compressed():
+		skin.decompress()
+	var sw := skin.get_width()
+	var sh := skin.get_height()
+	var to_body := mi.transform.affine_inverse() * (ex["Feet"][2] as Transform3D)
+	var fa: Array = (ex["Feet"][0] as Mesh).surface_get_arrays(0)
+	var fv: PackedVector3Array = fa[Mesh.ARRAY_VERTEX]
+	var fn: PackedVector3Array = fa[Mesh.ARRAY_NORMAL]
+	var fuv: PackedVector2Array = fa[Mesh.ARRAY_TEX_UV]
+	var fidx: PackedInt32Array = fa[Mesh.ARRAY_INDEX]
+	var seam := -INF
+	for v in fv:
+		seam = maxf(seam, (to_body * v).y)
+	# Pisteen ympäristön sävy (5 x 5 tekseliä): kerroin lasketaan pisteittäin, jolloin myös punertavat varpaat
+	# tasoittuvat, mutta pienet yksityiskohdat (kynnet, rypyt) jäävät, koska kerroin vaihtelee vain pisteiden välillä.
+	var local := PackedVector3Array()
+	local.resize(fv.size())
+	for i in fv.size():
+		var cx := clampi(int(fuv[i].x * sw), 2, sw - 3)
+		var cy := clampi(int(fuv[i].y * sh), 2, sh - 3)
+		var acc := Vector3.ZERO
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				var c := skin.get_pixel(cx + dx, cy + dy)
+				acc += Vector3(c.r, c.g, c.b)
+		local[i] = acc / 25.0
+	var ba: Array = mi.mesh.surface_get_arrays(0)
+	var bv: PackedVector3Array = ba[Mesh.ARRAY_VERTEX]
+	var buv: PackedVector2Array = ba[Mesh.ARRAY_TEX_UV]
+	var sum_leg := Vector3.ZERO
+	var n_leg := 0
+	for i in bv.size():
+		if bv[i].y > seam - 0.005 and bv[i].y < seam + 0.1:
+			var c := skin.get_pixel(clampi(int(buv[i].x * sw), 0, sw - 1), clampi(int(buv[i].y * sh), 0, sh - 1))
+			sum_leg += Vector3(c.r, c.g, c.b)
+			n_leg += 1
+	if n_leg == 0:
+		Lukko.aseta(_tone, kind, null)
+		return null
+	var leg := sum_leg / n_leg
+	var fac := PackedVector3Array()
+	fac.resize(fv.size())
+	for i in fv.size():
+		var y := (to_body * fv[i]).y
+		var w := 0.75 * smoothstep(seam, seam - 0.05, y) * lerpf(0.5, 1.0, smoothstep(-0.8, -0.3, fn[i].y))
+		var l := local[i]
+		var r := Vector3(leg.x / maxf(l.x, 0.05), leg.y / maxf(l.y, 0.05), leg.z / maxf(l.z, 0.05)).clamp(Vector3.ONE * 0.7, Vector3.ONE * 1.3)
+		fac[i] = Vector3.ONE.lerp(r, w)
+	var size := 512
+	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
+	img.fill(Color.WHITE)
+	for t in range(0, fidx.size(), 3):
+		var i0 := fidx[t]
+		var i1 := fidx[t + 1]
+		var i2 := fidx[t + 2]
+		var p0 := fuv[i0] * size
+		var p1 := fuv[i1] * size
+		var p2 := fuv[i2] * size
+		var area := (p1 - p0).cross(p2 - p0)
+		if absf(area) < 1e-6:
+			continue
+		var x0 := maxi(int(floor(minf(p0.x, minf(p1.x, p2.x)))) - 1, 0)
+		var x1 := mini(int(ceil(maxf(p0.x, maxf(p1.x, p2.x)))) + 1, size - 1)
+		var y0 := maxi(int(floor(minf(p0.y, minf(p1.y, p2.y)))) - 1, 0)
+		var y1 := mini(int(ceil(maxf(p0.y, maxf(p1.y, p2.y)))) + 1, size - 1)
+		for y in range(y0, y1 + 1):
+			for x in range(x0, x1 + 1):
+				var q := Vector2(x + 0.5, y + 0.5)
+				var b0 := (p1 - q).cross(p2 - q) / area
+				var b1 := (p2 - q).cross(p0 - q) / area
+				var b2 := 1.0 - b0 - b1
+				if b0 < -0.05 or b1 < -0.05 or b2 < -0.05:
+					continue
+				var f := fac[i0] * b0 + fac[i1] * b1 + fac[i2] * b2
+				img.set_pixel(x, y, Color(f.x, f.y, f.z))
+	var tex := ImageTexture.create_from_image(img)
+	Lukko.aseta(_tone, kind, tex)
+	return tex
 
 
 const VULVA_W := 0.052  # häpyn b-kanavan x-alue (m): b = 0,5 + x / VULVA_W (shaders/mpfb_skin.gdshader)
@@ -189,6 +282,28 @@ static func hair_mask(kind: String, mi: MeshInstance3D) -> ImageTexture:
 		elif bn.begins_with("thigh"):
 			d = maxf(d, 0.07 * smoothstep(root - 0.35, root - 0.25, p.y) * smoothstep(root - 0.04, root - 0.12, p.y))
 		dens[i] = Color(d, curl, 0.5, 0.0)
+	# Miesten paljaat jalkaterät (Feet-lisäosa, sama UV): pääreiden karvoitus jatkuu nilkan yli ja jalkapöydällä on harvaa
+	# karvaa (pohjassa ei). Muuten karvaton jalkaterä erottuu sääriä vaaleampana.
+	var ex := extras(kind)
+	if not female and ex.has("Feet"):
+		var to_body := mi.transform.affine_inverse() * (ex["Feet"][2] as Transform3D)
+		var fa: Array = (ex["Feet"][0] as Mesh).surface_get_arrays(0)
+		var fv: PackedVector3Array = fa[Mesh.ARRAY_VERTEX]
+		var fn: PackedVector3Array = fa[Mesh.ARRAY_NORMAL]
+		var seam := -INF
+		for v in fv:
+			seam = maxf(seam, (to_body * v).y)
+		var off := uvs.size()
+		uvs.append_array(fa[Mesh.ARRAY_TEX_UV])
+		dens.resize(off + fv.size())
+		for i in fv.size():
+			var y := (to_body * fv[i]).y
+			var ny := (to_body.basis * fn[i]).normalized().y
+			var d := 0.2 * smoothstep(seam - 0.05, seam, y) * smoothstep(-0.6, -0.2, ny)
+			d = maxf(d, 0.13 * smoothstep(0.1, 0.5, ny) * smoothstep(0.025, 0.06, y))
+			dens[off + i] = Color(d, 0.0, 0.5, 0.0)
+		for k in (fa[Mesh.ARRAY_INDEX] as PackedInt32Array):
+			idx.append(off + k)
 	var size := 512
 	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	for t in range(0, idx.size(), 3):

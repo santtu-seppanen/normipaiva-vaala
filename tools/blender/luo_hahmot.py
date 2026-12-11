@@ -355,6 +355,24 @@ def make_bare_parts(base, foot_idx, male):
         bmesh.ops.delete(bm, geom=dead, context="FACES")
         loose = [v for v in bm.verts if not v.link_faces]
         bmesh.ops.delete(bm, geom=loose, context="VERTS")
+        # Tarkempi muoto: pehmeä jako (jokainen reuna kahtia, uudet pisteet pyöristetään pinnan mukaan; UV ja painot
+        # interpoloituvat). Sauman (nilkka) uudet pisteet palautetaan suoraan reunan keskelle, jotta ne osuvat rungon
+        # reunaan eikä rakoa synny.
+        n0 = len(bm.verts)
+        seam = [e for e in bm.edges if e.is_boundary]
+        ends = {e: (e.verts[0].co.copy(), e.verts[1].co.copy()) for e in seam}
+        res = bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, smooth=1.0, use_grid_fill=True, use_smooth_even=True)
+        bm.verts.ensure_lookup_table()
+        mids = [(a + b) * 0.5 for a, b in ends.values()]
+        fixed = 0
+        for v in bm.verts:
+            if v.index < n0 or not any(e.is_boundary for e in v.link_edges):
+                continue
+            v.co = min(mids, key=lambda m: (m - v.co).length_squared)
+            fixed += 1
+        log("Feet: tihennetty %d -> %d pistettä, saumapisteitä suoristettu %d" % (n0, len(bm.verts), fixed))
+        for f in bm.faces:
+            f.smooth = True
 
     parts.append(keep_part(base, "Feet", feet))
     if male:

@@ -7,6 +7,7 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform float rough = 0.62;
 uniform sampler2D hair_mask : hint_default_black, filter_linear;
 uniform vec3 hair_color : source_color = vec3(0.2, 0.14, 0.09);
+uniform sampler2D tone_fix : hint_default_white, filter_linear;  // jalkaterien sävy nilkan mukaan (Mpfb.foot_tone)
 uniform float hair_amt = 0.0;  // 0 = ei karvoja, 1 = maltillinen (naisilla maski antaa vain häpykarvat)
 const float CELLS = 650.0;  // karvasoluja UV-yksikköä kohden (karva ~2 solua)
 
@@ -47,7 +48,7 @@ float strands(vec2 uv, float d, float curl) {
 }
 
 void fragment() {
-	vec3 base = texture(albedo_tex, UV).rgb * tint.rgb;
+	vec3 base = texture(albedo_tex, UV).rgb * tint.rgb * texture(tone_fix, UV).rgb;
 	ALBEDO = base;
 	ROUGHNESS = rough;
 	vec4 m = texture(hair_mask, UV);
