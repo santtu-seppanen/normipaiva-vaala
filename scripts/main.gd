@@ -542,7 +542,6 @@ const STASHES := {
 var stash := {}
 ## Jemmat, joita pelaaja on käyttänyt (näytetään paperikartalla).
 var stash_used: Array = []
-var _resume_saved: Array = []
 static var no_resume := false  # "Aloita päivä alusta": aloitetaan kotoa, ei tallennetusta paikasta
 ## Kotijemmojen summa (onnellinen loppu, kun JEMMA_GOAL täynnä). Asetus tyhjentää kotijemmat ja
 ## laittaa arvon eteisen kaappiin (testit ja loppukohtaus).
@@ -9988,8 +9987,8 @@ func _santtu_saanto_tick(dt: float) -> void:
 			if Vector2(player.global_position.x - hc.x, player.global_position.z - hc.z).length() < 6.0:
 				arki.esittely_alku(0.5)
 		return
-	if not _alku_mokki:
-		return
+	if not _alku_mokki and "santtu" in tilat.firsts:
+		return  # vanha tallennus (Santtu tavattu ennen sääntöä): ei sääntöä jälkikäteen; uuden pelin tallennus saa sen
 	_santtu_saanto_t -= dt
 	if _santtu_saanto_t > 0.0:
 		return
@@ -14385,7 +14384,6 @@ func _load_game() -> void:
 	kalle_keikka.load_from(cfg)
 	quests.sync(tilat.firsts, quest_flag)  # vanha tallennus: näytös jo käydyistä paikoista (#157)
 	_taxi_mokki_return = cfg.get_value("tarina", "taksi_paluu", false)
-	_resume_saved = cfg.get_value("peli", "paikka", [])
 
 
 ## Kajaanin päivärajat ja ostetut liput (V-142): lataus ei avaa rajaa eikä hävitä lippua.
@@ -14779,12 +14777,14 @@ var _farm_deferred := false  # Kaisuan tilan rakennus odottaa päävalikon avaut
 
 
 func _apply_saved_bike() -> String:
-	# Peli alkaa ja jatkuu aina Paapelin mökiltä (Santtu ajoi pelaajan mökille asumaan).
-	var resume := _resume_saved.size() == 3 and not no_resume
+	# Peli alkaa ja jatkuu aina Paapelin mökiltä (Santtu ajoi pelaajan mökille asumaan). Pelaajan paikkaa ei enää
+	# tallenneta (a04b905), joten jatkaminen ei saa vaatia sitä: muuten päivän hommat ja mökin yöt nollautuivat ja
+	# alkuteksti tuli joka jatkamisella.
+	var resume := not no_resume
 	no_resume = false
-	_resume_hommat = {}
 	if not (resume and _resume_mokki):
 		_resume_mokki = false
+		_resume_hommat = {}  # päivä alusta: eilisen hommat eivät palaa (jatkettaessa _resume_at_mokki palauttaa ne)
 		hommat.nights = 0  # "Aloita päivä alusta" tai ei paikkaa: mökin yöputki katkeaa
 		var testi := false
 		for arg in OS.get_cmdline_user_args():
