@@ -64,6 +64,7 @@ var _aim_label: Label
 var _santtu_cd := 0.0
 var _virhe_cd := 0.0
 var _loppu_t := -1.0
+var pidata := false  # testikoukku: loppu odottaa kuvia (hitaalla koneella 5 s ehtii kulua ennen kuvia)
 var _eye_from := Vector3.ZERO
 var _eye_to := Vector3.ZERO
 var _eye_t := -1.0
@@ -587,7 +588,7 @@ func _tick(delta: float) -> void:
 		_tervaa(delta)
 	if _loppu_t >= 0.0:
 		_loppu_t += delta
-		if _loppu_t > 5.0:
+		if _loppu_t > 5.0 and not pidata:
 			_quit()
 
 
