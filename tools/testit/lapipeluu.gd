@@ -448,6 +448,11 @@ func _saunatarkistus() -> void:
 		print("LP sauna hahmo %d: verkot %s" % [k, vis])
 		if not g.is_empty():
 			var gm: MeshInstance3D = g[0]
+			if OS.get_environment("SAUNATARKISTUS") == "magenta":  # tunnistus: missä osa on pelin kuvassa
+				var mm := StandardMaterial3D.new()
+				mm.albedo_color = Color.MAGENTA
+				mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				gm.material_override = mm
 			print("LP sauna hahmo %d: Genitals näkyy %s, aabb-keskus %s, lantio %s, materiaali %s" % [k, gm.is_visible_in_tree(),
 				gm.global_transform * gm.get_aabb().get_center(), pel, gm.material_override])
 		for sp in [1.0, -1.0]:
