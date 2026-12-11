@@ -58,7 +58,9 @@ kuvat kunnossa, 2026-12-01).
 
 `tools/testit/aja.sh tscn tools/testit/saunaasu.tscn`: saunan asu (pelaaja, Santtu, Helena ja Quaterniuksen mies): näkyvät
 verkot (ASU-rivit, vika jos housut, paita tai kengät näkyvät), kuvat edestä, sivulta, takaa ja istuen sekä lähikuvat
-karvoituksesta ja Helenan häpystä. `tools/testit/aja.sh tscn tools/testit/loyly_kuvat.tscn`: löylykisa (kaikki alasti
+karvoituksesta ja Helenan häpystä. `tools/testit/aja.sh tscn tools/testit/hapy.tscn [f_tyyppi]`: naisen häpy lähikuvina
+edestä, viistosti, alhaalta ja istuen, osa myös magentana ja yksinään (rajat ja keskiviiva näkyviin).
+`tools/testit/aja.sh tscn tools/testit/loyly_kuvat.tscn`: löylykisa (kaikki alasti
 istuinpyyhkeillä, pako: pyyhe jää lauteelle), ASU-rivit. Sisäsaunan testi Helenan kanssa: `SISASAUNA_VIERAS=helena`.
 
 `tools/testit/aja.sh scene sisasauna` (`tools/testit/sisasauna.gd`): mökin sisäsaunan löylyt Santun kanssa (istuimilla
@@ -921,12 +923,17 @@ tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm
   saunassa ja löylypeli (istutaan pyyhkeen tai pefletin päällä). Uimarannalla (`swim_look`) uimahousut; saunan
   ulkopuolella bikinihahmot pitävät kenkänsä.
 - **Karvoitus ja häpy**: MPFB-iho piirretään `shaders/mpfb_skin.gdshader`illa: miehillä maltillinen karvoitus (häpy, ohut
-  vana, harva rinta, sääret ja kyynärvarret), naisilla häpykarvat ja maalattu häpy (halkio, ulkohäpyhuulet ja poimu;
-  MakeHumanissa ei ole naisen sukuelinten verkkoa) UV-avaruuden maskista (`Mpfb.hair_mask`, laskettu kerran tyyppiä kohden lepoasennosta ja
+  vana, harva rinta, sääret ja kyynärvarret), naisilla häpykarvat UV-avaruuden maskista (`Mpfb.hair_mask`, laskettu kerran tyyppiä kohden lepoasennosta ja
   pääluusta), karvat lyhyinä viivoina, kaukaa tasaisena sävynä. Paikat ovat metreinä maamerkeistä (`Mpfb.hair_landmarks`:
   sukuelinten tyvi, napa mittasuhteesta, nännit), ei rungon korkeudesta: rungosta puuttuvat jalkaterät, joten sen alin piste
   on nilkassa. Maamerkit tulostaa `godot --headless -s tools/testit/karvamitta.gd`. Väri hiuksista tummennettuna tai `look.body_hair`;
   `look.body_hair_amt` ohittaa määrän (0 = ei karvoja).
+- **Sukuelimet** (`*_lisa.glb`, osa `Genitals`, näkyy kun `mpfb_pants` on `none`): miehillä MakeHumanin
+  `helper-genital`-apuverkko. Naisilla (MakeHumanissa ei ole naisen sukuelinten verkkoa) `luo_hahmot.py make_vulva`
+  muotoilee häpyn rungon haaran pinnasta: keskiviivan profiilista haetaan alapinnan etureuna, ja siitä 4,5 cm taakse ja
+  2,8 cm ylös kahdeksi ulkohäpyhuuleksi (n. 4,5 mm rungon pinnan yli) ja väliin uurre. Osan reunat painuvat rungon pinnan
+  alle, joten saumaa ei näy. UV ja luupainot ovat rungosta, ja iho on rungon materiaali; varjostin tummentaa halkion
+  keskiviivalla (maskin b/a-kanavat osan rajauslaatikossa).
 - **Look-avaimet**: `model` (male/female), `belly`/`bulk` (tyyppi: heavy/slim), `old` tai `perm_col` (old), `mpfb_kind` pakottaa
   tyypin, `mpfb_shirt` (short/long/tube/none), `mpfb_pants` (long/short/brief/none), `barefoot`, `body_hair_amt`, `hair`, `shoe`, `string_bikini`. Vanha
   shader-vaatejärjestelmä (Quaternius) on edelleen `character.gd:ssä`; `look.mpfb = false` käyttää sitä.
