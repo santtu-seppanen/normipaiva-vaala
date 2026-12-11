@@ -428,6 +428,42 @@ func _sulje_minipeli() -> void:
 		print("TESTI VIKA minipeli jäi auki (tila minigame)")
 
 
+## Saunan hahmot välianimaation aikana: näkyvät verkot, sukuelinten paikka lantioon nähden ja lähikuvat haarasta.
+func _saunatarkistus() -> void:
+	await _s(12.0)  # Santtu ehtii istua
+	var props: Node = main.cutscene._props
+	var cam: Camera3D = main.get_viewport().get_camera_3d()
+	var hahmot := props.find_children("*", "Node3D", true, false).filter(func(n): return n.has_method("bone_position"))
+	var k := 0
+	print("LP sauna: pelaajan kävelijä näkyy %s, paikka %s" % [main.walker_out.is_visible_in_tree(), main.walker_out.global_position])
+	var wv: bool = main.walker_out.visible
+	main.walker_out.visible = false
+	for c in hahmot:
+		var vis := []
+		for m in c.find_children("*", "MeshInstance3D", true, false):
+			if m.is_visible_in_tree() and not str(m.name).begins_with("@"):
+				vis.append(str(m.name))
+		var g: Array = c.find_children("Genitals", "", true, false)
+		var pel: Vector3 = c.to_global(c.bone_position("pelvis"))
+		print("LP sauna hahmo %d: verkot %s" % [k, vis])
+		if not g.is_empty():
+			var gm: MeshInstance3D = g[0]
+			print("LP sauna hahmo %d: Genitals näkyy %s, aabb-keskus %s, lantio %s, materiaali %s" % [k, gm.is_visible_in_tree(),
+				gm.global_transform * gm.get_aabb().get_center(), pel, gm.material_override])
+		for sp in [1.0, -1.0]:
+			var cc := Camera3D.new()
+			main.add_child(cc)
+			cc.fov = 30.0
+			cc.look_at_from_position(pel + c.global_basis.z * sp + Vector3(0, 0.25, 0), pel, Vector3.UP)
+			cc.current = true
+			await _s(0.2)
+			await _kuva("sauna_haara_%d_%s" % [k, "plus" if sp > 0 else "miinus"])
+			cc.queue_free()
+		cam.current = true
+		k += 1
+	main.walker_out.visible = wv
+
+
 func _loylyt() -> void:
 	# Lämmitys: halot pinosta pesään ja odotus (aika nopeammin), sitten löylyihin.
 	vaihe = "loylyt"
@@ -464,6 +500,8 @@ func _loylyt() -> void:
 	await _paina("interact")
 	await _s(3.0)
 	await _kuva("loylyt_1")
+	if OS.get_environment("SAUNATARKISTUS") != "":
+		await _saunatarkistus()
 	var t := Time.get_ticks_msec()
 	while (main.cutscene.busy or main.state != "ulkona") and Time.get_ticks_msec() - t < 120000:
 		await _s(8.0)
