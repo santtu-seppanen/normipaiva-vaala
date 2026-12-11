@@ -271,6 +271,8 @@ const Luottamus := preload("res://scripts/luottamus.gd")
 const Arki := preload("res://scripts/arki.gd")
 const KalleKeikka := preload("res://scripts/kalle_keikka.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
+const TynnyriKorjaus := preload("res://scripts/tynnyri_korjaus_game.gd")
+const TynnyriLaavu := preload("res://scripts/tynnyri_laavu.gd")
 const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Journal := preload("res://scripts/journal.gd")
 const Matkaopas := preload("res://scripts/matkaopas.gd")
@@ -8308,6 +8310,8 @@ func _talk_options(who := "") -> Array:
 		return o
 	match who:
 		"santtu":
+			if _tynnyri_korjattavissa():  # luku 3 (#165): korjaus laavulla
+				o.append(_opt("tynnyri_korjaa", "Lähdetään laavulle korjaamaan tynnyrisauna", true, "", true))
 			if _santtu_offers_lava():
 				o.append(_opt("lava", "Lähdetään lavalle! (Santtu mopon taakse)", true, "", true))
 			if _carry == "kahvi":
@@ -8602,6 +8606,10 @@ func _talk_choose(id: String) -> void:
 		return
 	match _talk_who:
 		"santtu":
+			if id == "tynnyri_korjaa":
+				_talk_box.close()
+				_tynnyri_korjaus()
+				return
 			var r := _on_santtu_menu(id)
 			_talk_box.reply(r[0], _talk_options(), r[1])
 		"kalle":
@@ -10285,6 +10293,77 @@ func _tynnyri_kuljetus() -> void:
 			_advance_clock(60.0)
 			_save_game()
 			_queue_message("Tynnyrisaunan tarvikkeet ovat Keskimmäisen laavulla. Seuraavaksi korjaus.", 4.0))
+
+
+## Luku 3 (#165): tarvikkeet laavulla, sauna vielä korjaamatta (Santun valinta "Lähdetään laavulle korjaamaan").
+func _tynnyri_korjattavissa() -> bool:
+	return tynnyri.kuljetettu and not TynnyriSauna.korjattu(quests.tarina, Quests.TYNNYRI_VALIAIKAINEN)
+
+
+var _tynnyri_peli: Node3D = null  # käynnissä oleva korjauspeli (testikohtaus lukee)
+
+
+## Korjauspeli laavulla (#165, tynnyri_korjaus_game.gd): häivytys mökiltä laavulle, peli tynnyrisaunan kehyksessä ja
+## häivytys takaisin. Pelaajan hahmo jää mökin pihaan (laavulle ei näytöksessä 1 kävellä); laavulla ovat kamera ja
+## kannolla istuva Santtu (tynnyri_laavu.gd), mökin Santtu piilotetaan siksi aikaa.
+func _tynnyri_korjaus() -> void:
+	_ensure_mopo_trip()
+	var vl: Node3D = mopo_trip.neittava if mopo_trip != null else null
+	var body: Node3D = vl.barrel_body() if vl != null and vl.has_method("barrel_body") else null
+	if body == null:
+		_show_message("Laavulle ei nyt pääse.", 2.5)
+		return
+	_minigame_prev = state
+	state = "minigame"
+	player.controls_enabled = false
+	player.speed = 0.0
+	_hint.text = ""
+	_hud.visible = false
+	await cutscene.blink(func() -> void:
+		Mokki.set_barrel_state(body, false, true)
+		var host: Node3D = TynnyriLaavu.new()
+		vl.add_child(host)
+		host.global_transform = body.global_transform
+		host.setup(vl, Mokki.SANTTU_LOOK)
+		if mokki.santtu != null:
+			mokki.santtu.visible = false
+		player.visible = false
+		var g: Node3D = TynnyriKorjaus.new()
+		g.sauna = body
+		g.kota = host
+		g.finished.connect(func() -> void: _tynnyri_korjaus_loppu(g, host))
+		host.add_child(g)
+		_tynnyri_peli = g)
+
+
+func _tynnyri_korjaus_loppu(g: Node3D, host: Node3D) -> void:
+	var ok: bool = g.valmis
+	var tahdet: int = g.tahdet
+	var kys: int = g.kysymykset
+	var vir: int = g.virheet
+	_tynnyri_peli = null
+	if ok:
+		tynnyri.tahdet = maxi(tynnyri.tahdet, tahdet)
+		tynnyri.kysymykset = kys
+		quests.tarina.aseta_lippu("tynnyrisauna_korjattu")
+	await cutscene.blink(func() -> void:
+		if is_instance_valid(host):
+			host.queue_free()
+		_tynnyri_nakyma()
+		player.visible = true
+		if mokki.santtu != null:
+			mokki.santtu.visible = true
+		player.activate_camera())
+	state = _minigame_prev
+	player.controls_enabled = true
+	_hud.visible = true
+	if ok:
+		_advance_clock(120.0)
+		_save_game()
+		_queue_message("Tynnyrisauna korjattu! %s (kysymyksiä Santulle %d, virheitä %d)" % ["★".repeat(tahdet) + "☆".repeat(3 - tahdet),
+			kys, vir], 4.5)
+	else:
+		_show_message("Korjaus jäi kesken. Santun kanssa voi lähteä laavulle uudestaan.", 3.0)
 
 
 ## Tynnyrisaunan näkymä laavulla (#164): rikki, kunnes korjattu (#165), ja tarvikekasa rannassa kuljetuksen jälkeen.
@@ -15874,7 +15953,7 @@ func _draw_when_hidden() -> void:
 	)
 
 
-const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_tila", "luottamus", "tie", "tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_tila", "luottamus", "tie", "tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 func _maybe_screenshot() -> void:
@@ -16150,11 +16229,12 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_tarvikkeet":
+				"tynnyri_tarvikkeet", "tynnyri_korjaus":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
 			# ja kuvat (tools/testit/kalle_keikka.gd). Luku 2 Kaisua (#163): kaisua_luku2 (tools/testit/kaisua_luku2.gd).
-			# Luku 3 tarvikkeet ja kuljetus (#164): tynnyri_tarvikkeet (tools/testit/tynnyri_tarvikkeet.gd).
+			# Luku 3 tarvikkeet ja kuljetus (#164): tynnyri_tarvikkeet (tools/testit/tynnyri_tarvikkeet.gd); korjauspeli
+			# laavulla (#165): tynnyri_korjaus (tools/testit/tynnyri_korjaus.gd).
 			# laavu_makkara = laavun makkaranpaisto (V-204, tools/testit/laavu_makkara.gd).
 			# Mikään ei saa muuttaa pelaajan tallennusta.
 			var saved_ak := FileAccess.get_file_as_bytes(SAVE_PATH)
