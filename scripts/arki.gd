@@ -136,8 +136,8 @@ func istu(kalja: bool) -> void:
 	if kalja:
 		game._on_eat("kalja")
 		var can := Node3D.new()
-		B.mesh(can, B.cyl(0.033, 0.033, 0.12, 12), Vector3(0, 0.03, 0.05), Color(0.8, 0.75, 0.2))
-		w.set_held(can)
+		B.mesh(can, B.cyl(0.033, 0.033, 0.12, 12), Vector3(0, 0.06, 0), Color(0.8, 0.75, 0.2))
+		w.set_held(can, {"r": 0.033, "at": Vector3(0, 0.06, 0)})  # sylinteriote (scripts/ote.gd), tölkki pystyssä
 		if game.quests.tarina.lippu("ilta_esitelty"):
 			game.tilat.first("arki_kalja", 0.1)
 	# Kanto kuten Santun: juuri kannon edessä (-Z, kohti mökkiä), kasvot mökille.

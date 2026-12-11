@@ -9650,9 +9650,9 @@ func _set_carry(kind: String) -> void:
 	if walker_out == null:
 		return
 	if kind.begins_with("kalle_"):  # Kallen kuorma olalla (#162)
-		walker_out.set_held(KalleKeikka.kuorma_malli(kind), KalleKeikka.kuorma_luu(kind), KalleKeikka.kuorma_offset(kind))
+		walker_out.set_held(KalleKeikka.kuorma_malli(kind), {}, KalleKeikka.kuorma_luu(kind), KalleKeikka.kuorma_offset(kind))
 	else:
-		walker_out.set_held(Hommat.held_model(kind) if kind != "" else null)
+		walker_out.set_held(Hommat.held_model(kind) if kind != "" else null, Hommat.held_grip(kind))
 
 
 ## Hommien kello: kannettavan läikkyminen, paljun tyhjennys ja tulva, Santun hermot ja häätö.
@@ -12663,7 +12663,7 @@ func _laake_label(key: String) -> String:
 
 ## Jatkaminen (klaffipoyta.gd, reseptit.gd): huume ja jatke kuluvat, tilalle tulee reseptin mukainen määrä annoksia, joiden
 ## jatkoaste kasvaa reseptin cuts-arvolla (teho puolittuu per aste). recipe_id "" = huumeen oletusresepti (Burana/Panadol).
-## puhdas: hoitajan lääkelaukulla jatkettu (laakelaukku.gd), syntyneet annokset kirjataan puhtaiksi (hs.lisaa_puhdas).
+## puhdas: ei enää käytössä (hoitajan lääkelaukun puhtaiden erien seuranta poistui Saloisten mukana, a04b905).
 func _jatka_laake(key: String, recipe_id := "", puhdas := false) -> String:
 	var base := _laake_base(key)
 	if recipe_id == "":
@@ -13821,7 +13821,7 @@ func _teini_hinta(key: String) -> float:
 	return APTEEKKI_MENU[_laake_base(key)][1] * APTEEKKI_TAKA_MULT
 
 
-## Paljastumisriski annokselle: TEINI_KIINNI[aste], hoitajan lääkelaukulla jatkettu (puhdas) erä porrasta alempi (hs.porras).
+## Paljastumisriski annokselle: TEINI_KIINNI[aste].
 func _teini_riski(key: String) -> float:
 	return TEINI_KIINNI[mini(_laake_tier(key), TEINI_KIINNI.size() - 1)]
 
@@ -16033,10 +16033,11 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2":
+		"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
 			# ja kuvat (tools/testit/kalle_keikka.gd). Luku 2 Kaisua (#163): kaisua_luku2 (tools/testit/kaisua_luku2.gd).
+			# laavu_makkara = laavun makkaranpaisto (V-204, tools/testit/laavu_makkara.gd).
 			# Mikään ei saa muuttaa pelaajan tallennusta.
 			var saved_ak := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var akt: Node = load("res://tools/testit/%s.gd" % scene).new()

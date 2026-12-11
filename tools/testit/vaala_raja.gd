@@ -10,6 +10,7 @@ var cam: Camera3D
 var _blocked := 0
 var _edges: Array = []
 const RAJA := 150.05
+var _bfs_n := 0  # _dry_path: viimeisen epäonnistuneen haun solut
 
 
 func _ready() -> void:
@@ -162,7 +163,7 @@ func _walk() -> void:
 		_vika("ei jalkaa")
 		return
 	var starts: Array = []
-	var start_ang := {}  # 1:1: lähtö -> suunta, jonka kuiva suora linja haussa löytyi
+	var paths := {}  # 1:1: lähtö -> polku (PackedVector2Array) kuivaa maata pitkin vyöhykkeen ulkopuolelle (_dry_path)
 	var n: int = vl.road.size()
 	# Vaalan kartan alueelta (lavan risteyksestä itään; mökki ja Neittävä ovat toisella kartalla).
 	if not vl.yksi:
@@ -170,67 +171,83 @@ func _walk() -> void:
 			var m: Array = vl.road[int(n * k)]
 			starts.append(Vector2(m[0], m[2]))
 	else:
-		# 1:1-Vaalassa päätien varrella on jokea, järveä ja tiheä katuverkko: lähdöt reitiltä (päätie joka 20. näyte ja
-		# sivuteiden päät, jotka ovat taajaman reunoilla), joilta jokin suunta johtaa kuivaa maata pitkin suoraan vyöhykkeen
-		# yli (reitin etäisyys 200 m:n kohdalla yli 155 m). Päätieltä yksin löytyi vain lava: keskustan katuverkko on
-		# vyöhykkeen sisällä joka suuntaan, ja joki ja järvi katkaisevat päätien varren suorat linjat.
-		var cands: Array[Vector2] = []
-		for i in range(0, n, 20):
-			cands.append(Vector2(vl.road[i][0], vl.road[i][2]))
+		# 1:1-Vaalassa päätien varrella on jokea, järveä ja tiheä katuverkko: suoraa kuivaa linjaa vyöhykkeen yli ei
+		# päätieltä löydy (V-10). Lähdöt päätieltä (joka 10. näyte, eri puolilta taajamaa) ja yksi sivutien päästä;
+		# kävelijä kulkee 10 m ruudukon lyhintä kuivaa polkua (_dry_path) ulos ja jatkaa sen suuntaan rajalle asti.
+		var main_c: Array[Vector2] = []
+		for i in range(0, n, 10):
+			main_c.append(Vector2(vl.road[i][0], vl.road[i][2]))
+		var side_c: Array[Vector2] = []
 		for r in vl.data.side_roads:
 			if r.kind != "rail" and r.pts.size() >= 2:
-				cands.append(Vector2(r.pts[0][0], r.pts[0][1]))
-				cands.append(Vector2(r.pts[-1][0], r.pts[-1][1]))
-		for s0 in cands:
-			if starts.size() >= 3:
-				break
-			if s0.distance_to(mt.raja_point()) < 150.0 or vl.route_dist(s0) > 5.0 or vl.wet(s0.x, s0.y, 0.3):
-				continue
-			if not Rect2(vl._x0, vl._z0, vl._nx * vl._cell, vl._nz * vl._cell).grow(-300.0).has_point(s0):
-				continue  # linja kulkisi maastoruudukon ulkopuolelle (ei maastoa eikä vettä)
-			if starts.any(func(o: Vector2) -> bool: return o.distance_to(s0) < 400.0):
-				continue  # eri puolilta taajamaa
-			for k in 24:
-				var a := 0.3 + k * TAU / 24.0
-				var ok: bool = vl.route_dist(s0 + Vector2.from_angle(a) * 200.0) > 155.0
-				for t in range(10, 261, 10):
-					var q := s0 + Vector2.from_angle(a) * float(t)
-					if not ok or vl.wet(q.x, q.y, 0.3) or (q - mt.raja_point()).dot(mt.raja_dir()) > -20.0:
-						ok = false
-						break
-				if ok:
-					starts.append(s0)
-					start_ang[s0] = a
+				side_c.append(Vector2(r.pts[0][0], r.pts[0][1]))
+				side_c.append(Vector2(r.pts[-1][0], r.pts[-1][1]))
+		var grid_r := Rect2(vl._x0, vl._z0, vl._nx * vl._cell, vl._nz * vl._cell).grow(-300.0)
+		var main_n := 0
+		var tried: Array[Vector2] = []
+		for pass_i in 2:
+			var cands: Array[Vector2] = main_c if pass_i == 0 else side_c
+			var want := 3 if pass_i == 0 else 1
+			var found := 0
+			var tries := 0
+			for s0 in cands:
+				if found >= want or tries >= 16:
 					break
+				if s0.distance_to(mt.raja_point()) < 150.0 or (s0 - mt.raja_point()).dot(mt.raja_dir()) > -20.0:
+					continue  # paluuviivan takana (Neittävän puolelle vie mopolla välianimaatio, jalan raja_esto)
+				if vl.route_dist(s0) > 5.0 or vl.wet(s0.x, s0.y, 0.3) or not grid_r.has_point(s0):
+					continue
+				if tried.any(func(o: Vector2) -> bool: return o.distance_to(s0) < 400.0):
+					continue  # eri puolilta taajamaa
+				tries += 1
+				tried.append(s0)
+				var pl := _dry_path(s0)
+				print("JALAN ehdokas %s %s: %s" % ["päätie" if pass_i == 0 else "sivutie", s0.round(),
+					"polku %d m" % roundi(_pl_len(pl)) if not pl.is_empty() else "ei kuivaa polkua ulos (%d solua)" % _bfs_n])
+				if pl.is_empty():
+					continue
+				starts.append(s0)
+				paths[s0] = pl
+				found += 1
+			if pass_i == 0:
+				main_n = found
+		print("JALAN lähdöt päätieltä %d, sivutien päistä %d" % [main_n, starts.size() - main_n])
+		if main_n < 2:
+			_vika("päätieltä löytyi kävelylähtöjä %d (odotus vähintään 2)" % main_n)
 	starts.append(Vector2(vl.data.lava.x, vl.data.lava.z))
 	var ang := 0.3
 	for s: Vector2 in starts:
-		# suunta, jossa 260 m päässä ollaan selvästi vyöhykkeen ulkopuolella (ja kuivalla)
-		for k in 24:
-			ang = 0.3 + k * TAU / 24.0 + s.x * 0.001
-			var far := s + Vector2.from_angle(ang) * 260.0
-			# ei paluuviivan yli (Neittävän puolelle vie mopolla välianimaatio, jalan raja_esto)
-			var west: bool = (far - mt.raja_point()).dot(mt.raja_dir()) > -20.0
-			# Koko linja kuivaa (1:1-Vaalassa joki ja järvi ovat lähellä: vesi pysäyttää kävelijän ennen vyöhykkeen rajaa).
-			var dry := true
-			for t in range(10, 261, 10):
-				var q := s + Vector2.from_angle(ang) * float(t)
-				if vl.wet(q.x, q.y, 0.3):
-					dry = false
+		var pl: PackedVector2Array = paths.get(s, PackedVector2Array())
+		if pl.is_empty():
+			# suunta, jossa 260 m päässä ollaan selvästi vyöhykkeen ulkopuolella (ja kuivalla)
+			for k in 24:
+				ang = 0.3 + k * TAU / 24.0 + s.x * 0.001
+				var far := s + Vector2.from_angle(ang) * 260.0
+				# ei paluuviivan yli (Neittävän puolelle vie mopolla välianimaatio, jalan raja_esto)
+				var west: bool = (far - mt.raja_point()).dot(mt.raja_dir()) > -20.0
+				# Koko linja kuivaa (1:1-Vaalassa joki ja järvi ovat lähellä: vesi pysäyttää kävelijän ennen vyöhykkeen rajaa).
+				var dry := true
+				for t in range(10, 261, 10):
+					var q := s + Vector2.from_angle(ang) * float(t)
+					if vl.wet(q.x, q.y, 0.3):
+						dry = false
+						break
+				if vl.route_dist(far) > 170.0 and dry and not west:
 					break
-			if vl.route_dist(far) > 170.0 and dry and not west:
-				break
-		ang = start_ang.get(s, ang)
-		var dir := Vector2.from_angle(ang)
-		var pos := s
+			pl = PackedVector2Array([s, s + Vector2.from_angle(ang) * 260.0])
+		# Kävelyreitti 0,7 m askelin; polun jälkeen samaan suuntaan rajalle asti.
+		var walk := _resample(pl, 0.7)
+		var dir: Vector2 = (pl[-1] - pl[-2]).normalized()
+		ang = dir.angle()
 		var maxd := 0.0
 		mt._reach_msg_t = 0.0
 		_blocked = 0
 		var dt := 0.1
 		var steps := 0
+		var pos := s
 		# ulos asti
-		while steps < 700:
-			pos += dir * 0.7
+		while steps < 1500:
+			pos = walk[steps] if steps < walk.size() else pos + dir * 0.7
 			w.global_position = mt.to_global(_g(pos))
 			mt._process(dt)
 			var lp: Vector3 = mt.to_local(w.global_position)
@@ -238,6 +255,8 @@ func _walk() -> void:
 			steps += 1
 			if _blocked > 0:
 				break
+		if _blocked == 0:
+			_vika("lähtö %s: raja ei tullut vastaan %d askeleella" % [s.round(), steps])
 		var lp0: Vector3 = mt.to_local(w.global_position)
 		var edge := Vector2(lp0.x, lp0.z)
 		var blocked_at := steps
@@ -261,8 +280,9 @@ func _walk() -> void:
 			tried += 0.6
 			o = (after - vl.route_nearest(after)).normalized() if after != vl.route_nearest(after) else o
 			tvec = Vector2(-o.y, o.x)
-		print("JALAN lähtö %s suunta %.0f°: raja saavutettu %d askeleella, suurin etäisyys %.2f, liuku %.0f / %.0f m, ilmoituksia 20 s: %d" % [
-			s.round(), rad_to_deg(ang), blocked_at, maxd, moved, tried, _blocked])
+		print("JALAN lähtö %s %s suunta %.0f°: raja saavutettu %d askeleella, suurin etäisyys %.2f, liuku %.0f / %.0f m, ilmoituksia 20 s: %d" % [
+			s.round(), "polku %d m" % roundi(_pl_len(pl)) if paths.has(s) else "suora", rad_to_deg(ang), blocked_at, maxd, moved,
+			tried, _blocked])
 		if maxd > RAJA:
 			_vika("jalan yli rajan: %.2f" % maxd)
 		if moved < 0.5 * tried:
@@ -270,6 +290,67 @@ func _walk() -> void:
 		if _blocked < 2 or _blocked > 3:
 			_vika("ilmoituksia 20 s aikana %d (odotus 2-3)" % _blocked)
 	print("ILMOITUS main: teksti '%s' aika %.1f" % [main._msg.text, main._msg_time])
+
+
+## 1:1: lyhin polku kuivaa maata pitkin (10 m ruudukko, 8 naapuria, enintään 800 m lähdöstä) lähimpään soluun, jonka
+## reitin etäisyys on yli 170 m. Ei paluuviivan taakse eikä maastoruudukon reunalle. Tyhjä, jos ei löydy.
+func _dry_path(s0: Vector2) -> PackedVector2Array:
+	const C := 10.0
+	const R := 80
+	var rect := Rect2(vl._x0, vl._z0, vl._nx * vl._cell, vl._nz * vl._cell).grow(-100.0)
+	var prev := {Vector2i.ZERO: Vector2i.ZERO}
+	var q: Array[Vector2i] = [Vector2i.ZERO]
+	var head := 0
+	var nb := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+		Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
+	while head < q.size():
+		var c: Vector2i = q[head]
+		head += 1
+		for d: Vector2i in nb:
+			var k: Vector2i = c + d
+			if prev.has(k) or absi(k.x) > R or absi(k.y) > R:
+				continue
+			prev[k] = c
+			var p := s0 + Vector2(k) * C
+			var mid := s0 + (Vector2(k) + Vector2(c)) * 0.5 * C
+			if not rect.has_point(p) or vl.wet(p.x, p.y, 0.3) or vl.wet(mid.x, mid.y, 0.3) \
+					or (p - mt.raja_point()).dot(mt.raja_dir()) > -20.0:
+				prev[k] = Vector2i(9999, 9999)  # este: ei laajenneta
+				continue
+			if vl.route_dist(p) > 170.0:
+				var out := PackedVector2Array()
+				var t := k
+				while t != Vector2i.ZERO:
+					out.append(s0 + Vector2(t) * C)
+					t = prev[t]
+				out.append(s0)
+				out.reverse()
+				return out
+			q.append(k)
+	_bfs_n = prev.size()
+	return PackedVector2Array()
+
+
+## Polku tasavälein (askel m), alku mukaan.
+func _resample(pl: PackedVector2Array, step: float) -> PackedVector2Array:
+	var out := PackedVector2Array([pl[0]])
+	var carry := 0.0
+	for i in range(1, pl.size()):
+		var a := pl[i - 1]
+		var seg := a.distance_to(pl[i])
+		var t := step - carry
+		while t <= seg:
+			out.append(a.lerp(pl[i], t / seg))
+			t += step
+		carry = seg - (t - step)
+	return out
+
+
+func _pl_len(pl: PackedVector2Array) -> float:
+	var l := 0.0
+	for i in range(1, pl.size()):
+		l += pl[i - 1].distance_to(pl[i])
+	return l
 
 
 func _mopo() -> void:
