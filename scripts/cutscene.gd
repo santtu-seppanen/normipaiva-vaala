@@ -3158,7 +3158,7 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 	var who: String = cast.get("isanta_name", "Isäntä")
 	# 1) Mökin pihassa: traktori keula tielle päin, kärryn perä pihaan; isäntä kärryn kyljellä, pelaaja perässä.
 	var st := _farm_stage(piha, fwd, ground_m)
-	_tynnyri_rig(st.g)
+	_tynnyri_rig(st)
 	var isa := _farm_person(st, cast.isanta_look, Vector3(-1.6, 0, 3.2), Vector3(0, 0, 4.0))
 	_farm_person(st, Looks.player(), Vector3(0.7, 0, 8.3), Vector3(0, 0, 6.0), true)
 	if not (cast.get("santtu_look", {}) as Dictionary).is_empty():
@@ -3169,7 +3169,7 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 	_fade_to(0.0, 0.8)
 	_farm_say(st, isa, who, lines[0][1])
 	var t1 := maxf(3.2, Sfx.voice_length("muu", lines[0][1]) + VOICE_TAIL)
-	await _farm_move(st, Vector3(6.8, 3.0, 11.0), Vector3(5.6, 2.7, 9.6), Vector3(0, 1.0, 5.0), Vector3(0, 1.0, 4.8), t1 + 3.5,
+	await _farm_move(st, Vector3(6.4, 4.4, 11.6), Vector3(5.4, 3.9, 10.2), Vector3(0, 1.0, 5.2), Vector3(0, 1.0, 5.0), t1 + 3.5,
 		func(sec: float) -> void:
 			if sec > t1 and st.bubble.text.ends_with(lines[0][1]):
 				_farm_say(st, isa, who, lines[1][1]))
@@ -3183,7 +3183,7 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 	var lake := sauna.basis.z
 	var side := sauna.basis.x
 	var st2 := _farm_stage(at + side * 4.4 - lake * 7.6, -lake, ground_l)  # -Z = keula pois järveltä
-	var rig2 := _tynnyri_rig(st2.g)
+	var rig2 := _tynnyri_rig(st2)
 	var to_l := func(p_sauna: Vector3) -> Vector3: return st2.g.to_local(sauna * p_sauna)
 	var isa2 := _farm_person(st2, cast.isanta_look, to_l.call(Vector3(4.0, 0, 2.3)), to_l.call(Vector3(0, 1.5, 0)))
 	var hero2 := _farm_person(st2, Looks.player(), to_l.call(Vector3(1.4, 0, 3.7)), to_l.call(Vector3(0, 1.5, 0)), true)
@@ -3219,9 +3219,18 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 
 ## Traktori ja peräkärry kuormineen (tynnyrisauna.gd tarvikkeet kärryyn). Traktorin keula -Z, kärry +Z:ssa
 ## (vetoaisan silmä Koneet.T_HITCH). Palauttaa {"root", "load"}.
-func _tynnyri_rig(parent: Node3D) -> Dictionary:
+## Rinne: etupyörät (z -1,3) ja kärryn akseli (z T_HITCH.z + 4,3) maahan, kummastakin korkeampi kylki.
+func _tynnyri_rig(st: Dictionary) -> Dictionary:
+	var parent: Node3D = st.g
 	var root := Node3D.new()
 	parent.add_child(root)
+	var z_rear := Koneet.T_HITCH.z + float(Koneet.IMPLEMENTS.perakarry.axle)
+	var hy := func(z: float) -> float:
+		return maxf((st.on_ground.call(Vector3(-1.0, 0, z)) as Vector3).y, (st.on_ground.call(Vector3(1.0, 0, z)) as Vector3).y)
+	var y_f: float = hy.call(-1.3)
+	var y_r: float = hy.call(z_rear)
+	root.position.y = y_f + (y_r - y_f) * 1.3 / (z_rear + 1.3)  # kallistus kiertää origon (z 0) ympäri
+	root.rotation.x = -atan2(y_r - y_f, z_rear + 1.3)  # +Z (perä) ylös, kun y_r > y_f
 	Koneet.traktori(root)
 	var karry: Dictionary = Koneet.implement(root, "perakarry")
 	(karry.root as Node3D).position = Vector3(0, 0, Koneet.T_HITCH.z)
