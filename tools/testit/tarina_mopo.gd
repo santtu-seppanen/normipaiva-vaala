@@ -102,7 +102,7 @@ func run() -> void:
 		_ok(main.money == m0 and main.clock_min == c0 and main.state == "ulkona" and main._menu_mode != "juna"
 			and "Ilman mopoa" in m, "K3 %s: raha ja kello ennallaan, viesti '%s'" % [k[0], m])
 	_ok("nosta_naytos(2)" in _runko(src, "_cheat_vaala"), "K3 huijauskoodi vaala nostaa näytöksen")
-	# 3) K7, K8: avainten ehto.
+	# 3) K7, K8: avainten ehto (väliaikainen = true: luku 3 tehdyksi, kuten ennen #166; viimeiset kaksi ilman).
 	# Luku 1 Arki (#161): ensikerrat, esittely ja hommapäivät mukaan.
 	var arki := ["santtu", "homma_x", "savusauna_loylyt", "arki_kahvi", "arki_halko", "arki_kalja"]
 	# Luku 2 Kaisua (#163): kaikki tilan työt; viimeinen (paalikauppa) on pakollinen, joten "ilman luku7" jättää sen pois.
@@ -114,13 +114,13 @@ func run() -> void:
 	var q := Quests.new()
 	var tulos := {}
 	q.tarina.aseta("luottamus", 80.0)
-	tulos["ei lukuja, 80"] = q.mopo_avaimet_ehto(arki, sauna)
+	tulos["ei lukuja, 80"] = q.mopo_avaimet_ehto(arki, sauna, true)
 	q.tarina.aseta("luottamus", 49.0)
-	tulos["luvut, 49"] = q.mopo_avaimet_ehto(arki + kaisua, sauna)
+	tulos["luvut, 49"] = q.mopo_avaimet_ehto(arki + kaisua, sauna, true)
 	q.tarina.aseta("luottamus", 50.0)
-	tulos["luvut, 50"] = q.mopo_avaimet_ehto(arki + kaisua, sauna)
-	tulos["ilman luku7, 50"] = q.mopo_avaimet_ehto(arki + kaisua.slice(0, kaisua.size() - 1), sauna)
-	tulos["ilman saunaa, 50"] = q.mopo_avaimet_ehto(arki + kaisua, func(_n: String) -> bool: return false)
+	tulos["luvut, 50"] = q.mopo_avaimet_ehto(arki + kaisua, sauna, true)
+	tulos["ilman luku7, 50"] = q.mopo_avaimet_ehto(arki + kaisua.slice(0, kaisua.size() - 1), sauna, true)
+	tulos["ilman saunaa, 50"] = q.mopo_avaimet_ehto(arki + kaisua, func(_n: String) -> bool: return false, true)
 	tulos["ei väliaik., 50"] = q.mopo_avaimet_ehto(arki + kaisua, sauna, false)
 	q.tarina.aseta_lippu("tynnyrisauna_tehty")
 	tulos["ei väliaik. + lippu, 50"] = q.mopo_avaimet_ehto(arki + kaisua, sauna, false)
@@ -134,6 +134,7 @@ func run() -> void:
 	main.mokki.sauna_fixed = true
 	_t().aseta_lippu("ilta_esitelty")  # luku 1 Arki (#161): esittely tehty ja hommapäivät täynnä
 	_t().aseta_lippu("hommat_ok")
+	_t().aseta_lippu("tynnyrisauna_tehty")  # luku 3 Tynnyrisauna (#166): ensilöylyt käyty
 	main._today.clear()
 	var rikos_voittaa := false
 	for r in main.rikos:

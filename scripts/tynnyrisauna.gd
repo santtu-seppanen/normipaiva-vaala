@@ -36,6 +36,34 @@ const KULJETUS_REPLIIKIT := [
 	["isanta", "Tässä ne on. Kyllä sää sen kuntoon saat. Mää lähen takasin pellolle."],
 ]
 
+## Ensilöylyt (#166): saapuminen laavulle ([nimi, teksti, äänen ryhmä]; cutscene.tynnyri_saapuminen), löylyjen juttu
+## ([ryhmä, teksti]; cutscene.sauna_relax: "santtu" tai "pelaaja"), Kallen kiusaus mökillä ja Santun avaimet.
+const SAAPUU_REPLIIKIT := [
+	["Korpi-Kalle", "Kato perkele! Se seisoo ja savuaa. Mää haistoin sen metsään asti.", "muu"],
+	["Santtu", "Mää sanoin. Ku tälle annetaan homma, se tekee sen loppuun.", "santtu"],
+	["Korpi-Kalle", "Mulla on Rosvon takana pullo. Ilta on vielä nuori, mietitään löylyjen jälkeen.", "muu"],
+]
+const LOYLY_JUTTU := [
+	["santtu", "Hyvät löylyt. Kylän sauna taas pystyssä, ja ite sen teit."],
+	["pelaaja", "Mää mietin sitä peliä. Ja vaimoa."],
+	["santtu", "Sää et tarvi vaimolta anteeks peliä vaan sitä, ettet nähny sitä ihmistä."],
+	["pelaaja", "...Niin."],
+	["santtu", "Tämän saunan sää näit loppuun asti. Siitä se alkaa."],
+]
+const KALLE_ROSVO := "No niin. Rosvon takana on se pullo. Lähetäänkö? Santtu ei huomaa mitään, ja huomenna on uus päivä."
+const ROSVO_LAHDE := "Lähetään Rosvolle (Santun luottamus laskee)"
+const ROSVO_EI := "Ei tänään. Mää jään Santun kanssa."
+const ROSVO_VIESTI := "Ilta venyi Kallen kanssa Ranta-Rosvon takana pullon äärellä. Santtu katsoi perään eikä sanonut mitään: mopon avaimet jäivät hänen taskuunsa."
+const SANTTU_VALMIS := "Tässä. Mopon avaimet. Nyt sää oot valmis. Pijä se ehjänä, ja bensat maksat ite."
+const SANTTU_LUVUT_KESKEN := "Hyvät löylyt. Mutta kaikki hommat ei oo vielä tehty. Katotaan sitte avaimia."
+## Varastus (#166): avaimet kuistin naulasta yöllä. Santtu muistaa näytöksessä 2 (tervehdys kerran päivässä, kolme kertaa).
+const VARKAUS_VIESTI := "Otit mopon avaimet naulasta. Santtu kuorsaa sisällä. Vaala aukeaa, mutta Santtu huomaa aamulla."
+const SANTTU_VARKAUS := [
+	"Avaimet hävis naulasta yöllä. Kyllä mää tiiän, kuka ne otti.",
+	"Naula on vieläki tyhjä. Mää en sano mitään, mutta muistan.",
+	"Olisit pyytäny. Mää oisin antanu, ku aika ois ollu.",
+]
+
 ## Korjauskohdat (#165): saunan +X-kylki (kasan ja laavun puoli). Lauta k (kulma k * 360° / 28, 0 = +X-kylki keskeltä,
 ## 90° = katto, kuten mokki.gd _build_barrel), paikan keskikohta z ja tila: "puuttuu" = laho pala on jo pudonnut,
 ## "laho" = irrotetaan sorkkaraudalla. Paikka on laudan mittainen (PAIKKA_L), ja kaksi uutta lautaa naulataan reiän päälle.
@@ -118,8 +146,8 @@ func lisaa_terva(litrat: int) -> int:
 	return n
 
 
-## Korjattu: #165 asettaa lipun. Väliaikainen (#160, V-201): avainten jälkeen (näytös 2) sauna on kunnossa, koska luku 3
-## lasketaan silloin tehdyksi; muuten pelaaja menettäisi tynnyrisaunan löylyt.
+## Korjattu: #165 asettaa lipun. Väliaikainen (vain ennen #166:ta, quests.TYNNYRI_VALIAIKAINEN nyt false): avainten jälkeen
+## (näytös 2) sauna oli kunnossa, koska luku 3 laskettiin silloin tehdyksi.
 ## valiaikainen = quests.TYNNYRI_VALIAIKAINEN (ei preloadia: quests.gd lataa tämän tiedoston).
 static func korjattu(tarina, valiaikainen: bool) -> bool:
 	return tarina.lippu("tynnyrisauna_korjattu") or (valiaikainen and tarina.naytos >= 2)

@@ -80,7 +80,7 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 |---|---|---|---|
 | 1. Arki | `luku2` | I | tehty (#161): esittely, ensikerrat, kolme hommapäivää, savusauna, löylyjuttu, kuistin ilta |
 | 2. Kaisua | `luku7` | I | tehty (#163): portti, pakolliset ketjut, talkooruoan valinta, pimeä keikka, vanteet |
-| 3. Tynnyrisauna | `luku_tynnyri` | I | tarvikkeet ja kuljetus (#164) ja korjauspeli (#165) tehty; löylyt (#166) tekemättä |
+| 3. Tynnyrisauna | `luku_tynnyri` | I | tehty: tarvikkeet ja kuljetus (#164), korjauspeli (#165), ensilöylyt ja avaimet (#166) |
 | 4. Vaala | `luku3` | II | pelissä |
 | 5. Helena, 6. Oma kämppä, 7. Kajaani, 8. Muutto | `luku_helena`, `luku_kamppa`, `luku_kajaani`, `luku_muutto` | II–III | tekemättä |
 
@@ -94,9 +94,9 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
   2. Kaisua tehty, 3. Tynnyrisauna tehty ja luottamus ≥ `Luottamus.RAJA_MOPO` (50). Santtu laskee sen jutellessa: ehto
   täynnä -> avaimet kerran (lippu `mopo_avaimet`, näytös 2); luvut tehty mutta luottamus alle 50 -> "Melekein. Vielä pari
   päivää hommia." (kerran päivässä).
-- **Väliaikainen (#166):** tynnyrisaunan korjausta ei vielä ole, joten `quests.TYNNYRI_VALIAIKAINEN = true` laskee luvun 3
-  tehdyksi avainehtoa varten (muuten peli lukittuisi). Kun #166 asettaa lipun `tynnyrisauna_tehty`, vakio vaihdetaan falseksi.
-  Siihen asti "3. Tynnyrisauna" näkyy avainten jälkeen "(ohitettu)".
+- **Luku 3 avaimiin (#166):** `quests.TYNNYRI_VALIAIKAINEN = false`: luku 3 on tehty vasta lipulla `tynnyrisauna_tehty`
+  (ensilöylyt). Avainten jälkeen kerrotaan näytöksen vaihtuminen ("NÄYTÖS II VAALA") ja päiväkirjan uusi luku. Jos avaimet
+  varastetaan ennen lukua 3, sen voi tehdä näytöksessä 2 (tarvikkeet, kuljetus, korjaus ja löylyt avautuvat samoin).
 - **Vanha tallennus** ilman Vaala-käyntiä (Arki ja Kaisua tehty) lukittuu näytökseen 1 ja luottamus alkaa 0:sta: avaimet
   ansaitaan kuten uudessa pelissä. Vaalassa käynyt tallennus saa näytöksen 2, ja mopo on auki.
 - Testit: `tools/testit/aja.sh scene tarina_tila`, `scene luottamus` ja `scene tarina_mopo` ([kehitys.md](kehitys.md)).
@@ -198,8 +198,8 @@ rinnakkain: tervahaudan terva menee saunalle 20 litraan asti (ei rahaa, ylimenev
 lautoja (lauta-tila: 42–58 cm ja suora pää kelpaavat, 12 kpl) ja vanteet tulevat luvun 2 lopussa isännältä. Kun kaikki on
 koossa, isäntä vie ne traktorilla (välianimaatio: lastaus mökin ajotiellä, Keskimmäisen laavulla rikkinäinen sauna ja purku
 rantaan; lippu `tynnyri_kuljetettu`). Laavun tynnyrisauna on rikki (lahot ja puuttuvat laudat, löysät vanteet, raollaan oleva
-ovi ja kylmä kiuas), eikä se lämpiä ennen korjausta (`tynnyrisauna_korjattu`, #165). Väliaikaisesti (V-201) sauna on ehjä
-avainten jälkeen. Testi `tools/testit/aja.sh scene tynnyri_tarvikkeet`.
+ovi ja kylmä kiuas), eikä se lämpiä ennen korjausta (`tynnyrisauna_korjattu`, #165), myöskään näytöksessä 2.
+Testi `tools/testit/aja.sh scene tynnyri_tarvikkeet`.
 
 **Korjaus (#165, `tynnyri_korjaus_game.gd`):** kun tarvikkeet ovat laavulla, mökin Santulta valitaan "Lähdetään laavulle
 korjaamaan tynnyrisauna": häivytys vie kameran laavulle (pelaajan hahmo jää mökille, koska laavulle ei näytöksessä 1 kävellä),
@@ -212,9 +212,21 @@ hyppynäppäin kysyy vaiheen vihjeen, ja tähdet tulevat kysymyksistä (ei yhtä
 Keskeytys palauttaa saunan rikkinäiseksi. Valmiina lippu `tynnyrisauna_korjattu`, tähdet ja kysymykset tallennukseen
 (`[tynnyrisauna]`), kello +2 h. Testi `tools/testit/aja.sh scene tynnyri_korjaus`.
 
+**Ensilöylyt ja avaimet (#166, `main.gd _tynnyri_loylyt`, `cutscene.gd tynnyri_saapuminen`, `mopon_avaimet`):** korjauksen
+jälkeen mökin Santulta "Lähdetään tynnyrisaunan ensilöylyihin laavulle". Välianimaatio laavulla: korjattu sauna savuaa,
+sankari odottaa ovella, ja Santtu ja Korpi-Kalle tulevat metsätietä saunan kylkeä pitkin; Kalle vihjaa Ranta-Rosvon pullosta.
+Sitten löylyt (`sauna_relax`, tynnyrisaunan asettelu) Santun kanssa, ja Santun suora puhe (`TynnyriSauna.LOYLY_JUTTU`). Lippu
+`tynnyrisauna_tehty`, legendaarinen hetki **Tynnyrisauna** ja kello +2 h. Mökillä **viimeinen kiusaus**: Kalle kysyy,
+lähdetäänkö Rosvon pullolle. Lähtö: lippu `tynnyri_rosvo`, luottamus −5 (kerran), Rosvon viskikätkö tyhjä (juotiin), humala ja
+ilta kuluu; Santtu antaa avaimet aikaisintaan seuraavana päivänä jutellessa. Kieltäytyminen: jos ehto on täynnä, välianimaatio
+mökin takana mopon luona: Santtu ojentaa avaimet ("Nyt sää oot valmis.") ja otsikko "NÄYTÖS II: VAALA"; muuten Santun syy
+("Melekein..." tai hommat kesken). Testi `tools/testit/aja.sh scene tynnyri_loylyt`.
+
 **Ehdot näytöksen loppuun (mopon avaimet):** luvut 1–3 tehty ja Santun luottamus ≥ 50. Jos luottamus on alempi, Santtu
 sanoo: "Melekein. Vielä pari päivää hommia." Mopon voi myös **varastaa** (avaimet kuistin naulasta yöllä): Vaala aukeaa
-heti, mutta luottamus putoaa 20 ja kuumuus nousee 10. Kenenkään ei ole pakko olla kiltti.
+heti, mutta luottamus putoaa 20 ja kuumuus nousee 10. Kenenkään ei ole pakko olla kiltti. Pelissä (#166) avaimet roikkuvat kuistin
+seinän naulassa penkin yllä (`Mokki.AVAIN_NAULA`); päivällä "Santtu näkee pihalle", yöllä 22–05 E ottaa ne (liput
+`mopo_varastettu`, `mopo_avaimet`, näytös 2). Santtu muistaa: tervehdys kolmena päivänä (`TynnyriSauna.SANTTU_VARKAUS`).
 
 ---
 
@@ -359,8 +371,8 @@ vain osa sitä, mistä lähdettiin. Lapsia ei ole tarinassa.
 Mitä nykyiseen peliin pitää muuttaa:
 
 1. **Mopon lukitus** *tehty (#160):* avaimet Santulla, kunnes luvut 1–3 on tehty ja luottamus ≥ 50 (luku 3 väliaikaisesti
-   tehdyksi, #166). Häätö näytöksessä I vie yöksi Kaisuan latoon. Näytöksen nostavat Santun avaimet (`_anna_avaimet`), vanha
-   tallennus (`quests.sync`) ja huijauskoodi `vaala`. Tekemättä: mopon varastaminen (avaimet naulasta yöllä).
+   tehdyksi vain ennen #166:ta). Häätö näytöksessä I vie yöksi Kaisuan latoon. Näytöksen nostavat Santun avaimet
+   (`_anna_avaimet`), varastus naulasta yöllä (#166), vanha tallennus (`quests.sync`) ja huijauskoodi `vaala`.
 2. **Kajaanin lukitus**: juna, linja-auto ja taksiretket matkakeskukselta aukeavat Kajaanin ehdosta (Helena soittaa).
    Vanhat tallennukset, joissa Kajaanissa on jo käyty (`first:kajaani*`), saavat kaiken auki (tila päättelee näytöksen 3, #157).
 3. **Uudet mittarit:** *tila tehty (#157):* Santun luottamus, kuumuus ja Helena ovat `tarina_tila.gd`:ssä ja tallentuvat;

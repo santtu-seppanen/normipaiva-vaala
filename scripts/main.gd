@@ -712,7 +712,8 @@ const TALKERS := {
 	"lomamies": ["Alokas Kemppainen", Color(0.65, 0.8, 0.5)],  # lomamiehet Kajaanin asemalaiturilla perjantaina (#54, rikos/lomamiehet.gd)  # Runoviikon runoilta Eino Leinon patsaalla (#55, rikos/runoviikko.gd)  # Kajaanin asemalaiturilla sunnuntai-iltana (#56, rikos/hyvastit.gd)
 	"kolmio_vaala": ["Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45)],
 	"isanta_kaisua": ["Kaisuan isäntä", Color(0.85, 0.75, 0.45)],
-	"emanta_kaisua": ["Kaisuan emäntä", Color(0.9, 0.7, 0.55)]}  # talkooruoan kysymys (luku 2, #163, _emanta_kysy)  # maatila (kaisua.gd talk_*), luku 7
+	"emanta_kaisua": ["Kaisuan emäntä", Color(0.9, 0.7, 0.55)],
+	"kalle_rosvo": ["Korpi-Kalle", Color(0.85, 0.68, 0.4)]}  # talkooruoan kysymys (luku 2, #163, _emanta_kysy)  # maatila (kaisua.gd talk_*), luku 7
 const TALK_HELLO := {
 	"arto": ["No terve naapuri!", "Kas, päivää!", "Mitäs sinne?"],
 	"pekka": ["No perkele, naapuri!", "Terve terve, saatana.", "Kas, sieltähän se tulee."],
@@ -8084,11 +8085,21 @@ func _santtu_trust_hello() -> String:
 	if not _mopo_auki():  # mopon avaimet (#160): ehdon laskee quests.mopo_avaimet_ehto
 		match quests.mopo_avaimet_ehto(tilat.firsts, quest_flag):
 			"ok":
+				if t.lippu("tynnyri_rosvo") and _rosvo_day == day:
+					return "Mene nukkumaan. Huomenna puhutaan."  # Kallen pullolta suoraan avaimia pyytämään (#166)
 				_anna_avaimet()
 				return SANTTU_AVAIMET
 			"luottamus":
 				if _once_today("santtu_melekein"):
 					return SANTTU_MELEKEIN
+	if t.lippu("varkaus_kertomatta") and _once_today("santtu_varkaus"):  # varastus (#166): kolmena päivänä muistutus
+		var n := 0
+		while n < TynnyriSauna.SANTTU_VARKAUS.size() - 1 and t.lippu("varkaus_%d" % n):
+			n += 1
+		t.aseta_lippu("varkaus_%d" % n)
+		if n >= TynnyriSauna.SANTTU_VARKAUS.size() - 1:
+			t.aseta_lippu("varkaus_kertomatta", false)
+		return TynnyriSauna.SANTTU_VARKAUS[n]
 	if t.lippu("luottamus_50_kertomatta"):
 		t.aseta_lippu("luottamus_50_kertomatta", false)
 		return Luottamus.LINE_50
@@ -8102,14 +8113,46 @@ const SANTTU_AVAIMET := "Tässä. Mopon avaimet. Sää oot tehny töitä. Pijä 
 const SANTTU_MELEKEIN := "Melekein. Vielä pari päivää hommia."
 
 
-## Santtu antaa mopon avaimet (#160): ainoa kohta, joka asettaa lipun mopo_avaimet ja nostaa näytöksen 2 pelissä.
-func _anna_avaimet() -> void:
+## Santtu antaa mopon avaimet (#160): asettaa lipun mopo_avaimet ja nostaa näytöksen 2 pelissä (myös varastus, #166).
+func _anna_avaimet(varastettu := false) -> void:
 	var t = quests.tarina
 	t.aseta_lippu("mopo_avaimet")
 	t.nosta_naytos(2)
 	t.aseta_lippu("luottamus_50_kertomatta", false)  # LINE_50:n mopovihje on nyt turha
-	_queue_message("Sait mopon avaimet! Mopo seisoo mökin takana: Vaala, retket ja juna aukeavat.", 4.0)
+	if not varastettu:
+		_queue_message("Sait mopon avaimet! Mopo seisoo mökin takana: Vaala, retket ja juna aukeavat.", 4.0)
+	_queue_message("NÄYTÖS %s  ·  Päiväkirjaan (%s) uusi luku: Vaala" % [t.naytos_nimi().to_upper(), Settings.action_key("journal")], 4.5)
 	_save_game()
+
+
+## Mopon avainten varastus (#166): näytöksessä 1 yöllä (22–05) kuistin naulasta (Mokki.AVAIN_NAULA). Vaala aukeaa heti,
+## luottamus -20 ja kuumuus +10, ja Santtu muistaa (SANTTU_VARKAUS näytöksessä 2). Palauttaa true, kun vihje näytetään.
+func _avain_varkaus(e: bool, near: Callable) -> bool:
+	if _mopo_auki() or not near.call(Vector3(Mokki.AVAIN_NAULA.x, 0, Mokki.AVAIN_NAULA.z + 0.4), 0.9):
+		return false
+	if not _yo_avaimet():
+		_hint.text = "Mopon avaimet naulassa. Santtu näkee pihalle."
+		return true
+	_hint.text = "%s Ota mopon avaimet naulasta (Santtu nukkuu)" % Settings.cap("interact")
+	if e:
+		_varasta_avaimet()
+	return true
+
+
+func _yo_avaimet() -> bool:
+	var m := fposmod(clock_min, 1440.0)
+	return m >= 22.0 * 60.0 or m < 5.0 * 60.0
+
+
+func _varasta_avaimet() -> void:
+	var t = quests.tarina
+	t.aseta_lippu("mopo_varastettu")
+	t.aseta_lippu("varkaus_kertomatta")
+	_luottamus("varastus")
+	t.muuta("kuumuus", 10.0)
+	Sfx.play("pickup", -8.0)
+	_show_message(TynnyriSauna.VARKAUS_VIESTI, 4.5)
+	_anna_avaimet(true)
 
 
 ## Santun luottamus (scripts/luottamus.gd): syyn määrä ja kertaraja. Palauttaa toteutuneen muutoksen (0 = kertaraja esti).
@@ -8302,6 +8345,10 @@ func _talk_options(who := "") -> Array:
 			o.append(_opt("kk_" + kid, "%s (%s €)" % [km[0], _eur(km[1])], money >= km[1], "rahat ei riitä"))
 		o.append(_opt("lopeta", "Lähde"))
 		return o
+	if who == "kalle_rosvo":  # ensilöylyjen jälkeen (#166): Rosvon pullo vai avaimet, ei lopetusta
+		o.append(_opt("rosvo_lahde", TynnyriSauna.ROSVO_LAHDE, true, "", true))
+		o.append(_opt("rosvo_ei", TynnyriSauna.ROSVO_EI, true, "", true))
+		return o
 	if who == "emanta_kaisua":  # talkooruoan kysymys (#163): kaksi vastausta, ei lopetusta
 		var et: Dictionary = mokki.kaisua.site.texts
 		o.append(_opt("emanta_totuus", et.emanta_totuus_valinta, true, "", true))
@@ -8311,6 +8358,8 @@ func _talk_options(who := "") -> Array:
 		"santtu":
 			if _tynnyri_korjattavissa():  # luku 3 (#165): korjaus laavulla
 				o.append(_opt("tynnyri_korjaa", "Lähdetään laavulle korjaamaan tynnyrisauna", true, "", true))
+			if _tynnyri_loylyt_auki():  # luku 3 (#166): ensilöylyt korjatussa saunassa
+				o.append(_opt("tynnyri_loylyt", "Lähdetään tynnyrisaunan ensilöylyihin laavulle", true, "", true))
 			if _santtu_offers_lava():
 				o.append(_opt("lava", "Lähdetään lavalle! (Santtu mopon taakse)", true, "", true))
 			if _carry == "kahvi":
@@ -8589,6 +8638,9 @@ func _talk_choose(id: String) -> void:
 		if sk != null:
 			_farm_legend(sk, id.substr(7))
 		return
+	if id in ["rosvo_lahde", "rosvo_ei"]:
+		_kalle_rosvo(id)
+		return
 	if id in ["emanta_totuus", "emanta_valhe"]:
 		_talk_box.reply(_emanta_vastaus(id), [_opt("lopeta", "Kiitos ruoasta")], "")
 		return
@@ -8608,6 +8660,10 @@ func _talk_choose(id: String) -> void:
 			if id == "tynnyri_korjaa":
 				_talk_box.close()
 				_tynnyri_korjaus()
+				return
+			if id == "tynnyri_loylyt":
+				_talk_box.close()
+				_tynnyri_loylyt()
 				return
 			var r := _on_santtu_menu(id)
 			_talk_box.reply(r[0], _talk_options(), r[1])
@@ -9241,6 +9297,8 @@ func _kaisua_dismount(v: Node3D, pos: Vector3) -> void:
 
 
 func _mokki_logic() -> void:
+	if mokki.avaimet_node != null:
+		mokki.avaimet_node.visible = not _mopo_auki()  # avaimet naulassa, kunnes Santtu antaa ne tai ne viedään (#166)
 	var p := player.global_position
 	var mc := mokki.global_position
 	if Vector2(p.x - mc.x, p.z - mc.z).length() > 60.0:
@@ -9263,6 +9321,8 @@ func _mokki_logic() -> void:
 		var g: Vector3 = mokki.to_global(local)
 		return Vector2(p.x - g.x, p.z - g.z).length() < r
 	if arki.kanto(e, near):
+		return
+	if _avain_varkaus(e, near):
 		return
 	if _hommat_logic(e, near):
 		return
@@ -10294,6 +10354,117 @@ func _tynnyri_kuljetus() -> void:
 			_queue_message("Tynnyrisaunan tarvikkeet ovat Keskimmäisen laavulla. Seuraavaksi korjaus.", 4.0))
 
 
+## Luku 3 (#166): korjattu, ensilöylyt vielä käymättä (Santun valinta "Lähdetään tynnyrisaunan ensilöylyihin").
+func _tynnyri_loylyt_auki() -> bool:
+	var t = quests.tarina
+	return t.lippu("tynnyrisauna_korjattu") and not t.lippu("tynnyrisauna_tehty")
+
+
+## Tynnyrisaunan ensilöylyt (#166, docs/tarinarunko.md luku 3): saapuminen laavulle (Santtu ja Korpi-Kalle tulevat
+## paikalle, Kallen viskivihje), löylyt Santun kanssa (TYNNYRI_JUTTU: Santun suora puhe), legendaarinen hetki ja lippu
+## tynnyrisauna_tehty. Takaisin mökillä Kalle kysyy, lähdetäänkö Rosvon pullolle (viimeinen kiusaus ennen avaimia).
+func _tynnyri_loylyt() -> void:
+	_ensure_mopo_trip()
+	var vl: Node3D = mopo_trip.neittava if mopo_trip != null else null
+	if vl == null or not vl.has_method("barrel_frame"):
+		_show_message("Laavulle ei nyt pääse.", 2.5)
+		return
+	_act_begin()
+	var hide: Array = [walker_out]
+	if mokki.santtu != null:
+		hide.append(mokki.santtu)
+	cutscene.hide_nodes.append_array(hide)
+	var frame: Transform3D = vl.barrel_frame()
+	var ground_l := func(p: Vector3) -> Vector3:
+		var l: Vector3 = vl.to_local(p)
+		return vl.to_global(Vector3(l.x, vl.h(l.x, l.z), l.z))
+	var cast := {"santtu_look": Mokki.SANTTU_LOOK, "kalle_look": Korpikeittaja.KALLE}
+	_tynnyri_vaihe = "saapuu"
+	cutscene.tynnyri_saapuminen(frame, ground_l, cast, TynnyriSauna.SAAPUU_REPLIIKIT, func() -> void:
+		_tynnyri_vaihe = "loylyt"
+		cutscene.sauna_relax(frame, false, func() -> void:
+			for n in hide:
+				cutscene.hide_nodes.erase(n)
+			_tynnyri_loylyt_loppu(), Cutscene.SAUNA_TYNNYRI, true, [], TynnyriSauna.LOYLY_JUTTU))
+
+
+var _rosvo_day := -1  # Rosvon pullolle lähdön päivä: avaimet aikaisintaan seuraavana päivänä (ei tallennu)
+var _tynnyri_vaihe := ""  # testikoukku: "saapuu", "loylyt", "kalle", "avaimet", "" (valmis)
+
+
+func _tynnyri_loylyt_loppu() -> void:
+	var t = quests.tarina
+	t.aseta_lippu("tynnyrisauna_tehty")
+	walker_out.stamina = 100.0
+	walker_out.exhausted = false
+	kalle_keikka.pese("sauna")
+	tilat.first("tynnyrisauna", 0.3)
+	if _once_today("tynnyrisauna"):
+		tilat.add("stressi", 0.3)
+		tilat.add("vasymys", 0.3)
+		tilat.add("kipu", 0.2)
+	tilat.add("moraali", 0.2)
+	_act_end()
+	_advance_clock(120.0)
+	_tynnyri_nakyma()
+	_ending("tynnyrisauna")
+	_save_game()
+	_tynnyri_vaihe = "kalle"
+	_talk_open("kalle_rosvo", null, TynnyriSauna.KALLE_ROSVO)
+
+
+## Kallen kiusaus (#166): Rosvon pullolle = lippu tynnyri_rosvo, luottamus -5, viskikätkö tyhjä (juotiin Kallen kanssa),
+## humala ja ilta kuluu; avaimet jäävät Santulle (tervehdys antaa ne myöhemmin, kun ehto täyttyy). Kieltäytyminen: avaimet.
+func _kalle_rosvo(id: String) -> void:
+	_talk_box.close()
+	var t = quests.tarina
+	if id == "rosvo_lahde":
+		t.aseta_lippu("tynnyri_rosvo")
+		_rosvo_day = day
+		_luottamus("rosvo_viski")
+		if not "viski" in viina_found:
+			viina_found.append("viski")  # Kalle tiesi kätkön: pullo juotiin Rosvon takana
+		tilat.add("humala", 0.35)
+		tilat.add("moraali", 0.1)
+		_advance_clock(150.0)
+		_tynnyri_vaihe = ""
+		_save_game()
+		_queue_message(TynnyriSauna.ROSVO_VIESTI, 5.0)
+		return
+	t.aseta_lippu("tynnyri_rosvo_ei")
+	_tynnyri_avaimet()
+
+
+## Avaimet löylyjen jälkeen (#166): ehto täynnä -> välianimaatio pihassa ("Nyt sää oot valmis.") ja näytös 2; muuten
+## Santun syy (luottamus: "Melekein", luvut kesken: mitä puuttuu).
+func _tynnyri_avaimet() -> void:
+	var syy: String = quests.mopo_avaimet_ehto(tilat.firsts, quest_flag)
+	if syy != "ok" or _mopo_auki():
+		_tynnyri_vaihe = ""
+		if not _mopo_auki():
+			_queue_message("Santtu: " + (SANTTU_MELEKEIN if syy == "luottamus" else TynnyriSauna.SANTTU_LUVUT_KESKEN), 4.5)
+		_save_game()
+		return
+	_tynnyri_vaihe = "avaimet"
+	_act_begin()
+	var hide: Array = [walker_out]
+	if mokki.santtu != null:
+		hide.append(mokki.santtu)
+	cutscene.hide_nodes.append_array(hide)
+	var ground_m := func(p: Vector3) -> Vector3:
+		var l: Vector3 = mokki.to_local(p)
+		return mokki.to_global(Vector3(l.x, Mokki.h(l.x, l.z), l.z))
+	var sp: Vector3 = mokki.to_global(Mokki.MOPO_LOCAL + Vector3(1.6, 0, 0.9))
+	var hp: Vector3 = mokki.to_global(Mokki.MOPO_LOCAL + Vector3(1.6, 0, 2.3))
+	cutscene.mopon_avaimet(ground_m.call(sp), ground_m.call(hp), ground_m, Mokki.SANTTU_LOOK, TynnyriSauna.SANTTU_VALMIS,
+		"NÄYTÖS II: VAALA", "Mopon avaimet. Vaala, retket ja juna aukeavat.", func() -> void:
+			for n in hide:
+				cutscene.hide_nodes.erase(n)
+			_act_end()
+			_tynnyri_vaihe = ""
+			_anna_avaimet())
+
+
 ## Luku 3 (#165): tarvikkeet laavulla, sauna vielä korjaamatta (Santun valinta "Lähdetään laavulle korjaamaan").
 func _tynnyri_korjattavissa() -> bool:
 	return tynnyri.kuljetettu and not TynnyriSauna.korjattu(quests.tarina, Quests.TYNNYRI_VALIAIKAINEN)
@@ -10375,8 +10546,8 @@ func _tynnyri_nakyma() -> void:
 
 ## Luku 3 Tynnyrisauna (#164): tarvikkeiden keräys käynnissä (Santun vihje kuultu, tavarat vielä mökillä, näytös 1).
 func _tynnyri_auki() -> bool:
-	return quests.heard.has("t_alku") and not tynnyri.kuljetettu and quests.tarina.naytos == 1 \
-		and not TynnyriSauna.korjattu(quests.tarina, Quests.TYNNYRI_VALIAIKAINEN)
+	return quests.heard.has("t_alku") and not tynnyri.kuljetettu \
+		and not TynnyriSauna.korjattu(quests.tarina, Quests.TYNNYRI_VALIAIKAINEN)  # myös näytöksessä 2 (varastetut avaimet, #166)
 
 
 func _start_mokki_chop() -> void:
@@ -15954,7 +16125,7 @@ func _draw_when_hidden() -> void:
 	)
 
 
-const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_tila", "luottamus", "tie", "tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_tila", "luottamus", "tie", "tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 func _maybe_screenshot() -> void:
@@ -16230,12 +16401,12 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_tarvikkeet", "tynnyri_korjaus":
+				"tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
 			# ja kuvat (tools/testit/kalle_keikka.gd). Luku 2 Kaisua (#163): kaisua_luku2 (tools/testit/kaisua_luku2.gd).
 			# Luku 3 tarvikkeet ja kuljetus (#164): tynnyri_tarvikkeet (tools/testit/tynnyri_tarvikkeet.gd); korjauspeli
-			# laavulla (#165): tynnyri_korjaus (tools/testit/tynnyri_korjaus.gd).
+			# laavulla (#165): tynnyri_korjaus (tools/testit/tynnyri_korjaus.gd); ensilöylyt ja avaimet (#166): tynnyri_loylyt.
 			# laavu_makkara = laavun makkaranpaisto (V-204, tools/testit/laavu_makkara.gd).
 			# Mikään ei saa muuttaa pelaajan tallennusta.
 			var saved_ak := FileAccess.get_file_as_bytes(SAVE_PATH)
