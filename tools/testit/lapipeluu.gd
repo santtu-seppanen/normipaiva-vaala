@@ -557,13 +557,37 @@ func _nuku() -> void:
 	print("LP luottamus %s, liput %s" % [main.quests.tarina.arvo("luottamus"), main.quests.tarina.liput.keys()])
 
 
+## Isännän legendakohtaus (heina/sato/kylvo): valinta isännältä ja kohtaus loppuun.
+func _legenda(kind: String) -> void:
+	vaihe = "legenda " + kind
+	await _isanta_auki()
+	await _kuva("isanta_" + kind)
+	if not await _valitse("isanta_kaisua", "isanta_" + kind):
+		await _nappi(KEY_ESCAPE)
+		return
+	var t0 := Time.get_ticks_msec()
+	var kuvattu := false
+	while (main.cutscene.busy or main._talk_box.is_open() or not main.walker_out.controls_enabled) and Time.get_ticks_msec() - t0 < 120000:
+		if main.cutscene.busy and not kuvattu and Time.get_ticks_msec() - t0 > 4000:
+			kuvattu = true
+			await _kuva("kohtaus_" + kind)
+		await _s(1.0)
+		if main._talk_box.is_open():
+			await _nappi(KEY_ESCAPE)
+		elif main.cutscene.busy:
+			await _paina("interact")
+	print("LP legenda %s: %.0f s, legends %s" % [kind, (Time.get_ticks_msec() - t0) / 1000.0, main.mokki.kaisua.tila.legends])
+
+
 ## Luku 2 Kaisua: Santun vinkki ja isännän puheille (KAISUA-kyltti mökiltä länteen).
 func _kaisua() -> void:
 	vaihe = "kaisua"
 	var k = main.mokki.kaisua
 	print("LP kaisua: rakennettu %s, Santun vinkki kuultu %s" % [k.built, main.quests.heard.has("m_kaisua")])
 	if not main.quests.heard.has("m_kaisua"):
-		await _mene(Mokki.SANTTU_LOCAL + Vector3(0, 0, -1.6))
+		var sn: Node3D = main.mokki.santtu  # Santtu liikkuu pihalla: hänen luokseen, ei kiinteään paikkaan
+		print("LP santtu: näkyy %s, paikka %s" % [sn.visible, sn.position])
+		await _mene(sn.position + Vector3(0, 0, -1.4))
 		await _s(1.0)
 		await _paina("interact")
 		await _s(2.0)
@@ -596,7 +620,161 @@ func _kaisua() -> void:
 	await _paina("journal")
 
 
+## Keskustelun vaihtoehto id:n mukaan numeronäppäimellä (kuten pelaaja); false, jos ei ole.
+func _valitse(who: String, id: String) -> bool:
+	var opts: Array = main._talk_options(who)
+	for k in opts.size():
+		if opts[k].id == id:
+			await _nappi(KEY_1 + k)
+			await _s(1.2)
+			return true
+	print("LP valinta %s/%s puuttuu: %s" % [who, id, opts.map(func(o): return o.id)])
+	return false
+
+
+func _isanta_auki() -> void:
+	var k = main.mokki.kaisua
+	main.walker_out.global_position = k.to_global(k.isanta.position) + Vector3(1.8, 0.5, 0)
+	await _s(1.0)
+	await _paina("interact")
+	await _s(1.5)
+
+
+## Luku 2 Kaisua: isännän työt, traktori, ketjut, talkooruoka, pimeä keikka, Raija, vanteet.
+func _luku2() -> void:
+	vaihe = "luku 2"
+	var k = main.mokki.kaisua
+	await _isanta_auki()
+	await _valitse("isanta_kaisua", "isanta_hommat")
+	await _kuva("isanta_hommat")
+	await _nappi(KEY_ESCAPE)
+	await _s(0.8)
+	# Traktori oikeasti: viereen, F, ajoa eteen, jarru ja alas.
+	var tr = k.traktori
+	main.walker_out.global_position = tr.to_global(Vector3(-1.3, 0.3, 0.3))
+	await _s(0.8)
+	await _paina("mount")
+	await _s(1.0)
+	print("LP traktori: kyydissä %s, tila '%s'" % [main.player == tr, k.status])
+	await _kuva("traktori")
+	var p0: Vector3 = tr.global_position
+	Input.action_press("forward")
+	await _s(4.0)
+	Input.action_release("forward")
+	await _kuva("traktori_ajo")
+	Input.action_press("brake")
+	await _s(3.0)
+	Input.action_release("brake")
+	await _s(1.0)
+	print("LP traktori: ajettu %.1f m, nopeus %.2f" % [tr.global_position.distance_to(p0), tr.speed])
+	await _paina("mount")
+	await _s(1.0)
+	print("LP traktori: alhaalla %s" % (main.player == main.walker_out))
+	# Heinäketju Kotipellolla (pelto 0) kuitataan (traktorin pelto-ohjausta ei ajurissa ole).
+	for job in ["niitto", "karhous", "paalaus", "latoon"]:
+		k._job_done(k._pelto(0), job, k.tila.book(0))
+		k.tila.set_paid(0, job)
+		await _s(2.5)
+		print("LP heinä %s: kuitattu, first %s" % [job, ("maatila_kaisua_" + job) in main.tilat.firsts])
+	await _kuva("heina_valmis")
+	# Heinätalkoiden kohtaus isännän kautta (kaisua.gd legend_wait -> cutscene maatila_heina), talkooruoka siinä.
+	await _legenda("heina")
+	# Pimeä keikka: isäntä tarjoaa heinätalkoiden jälkeen, otetaan.
+	vaihe = "pimeä keikka"
+	await _isanta_auki()
+	await _kuva("isanta_pimea")
+	var otettu := await _valitse("isanta_kaisua", "isanta_pimea_ota")
+	await _nappi(KEY_ESCAPE)
+	await _s(0.8)
+	var fi: int = k.pimea_index()
+	if otettu and fi >= 0:
+		for job in ["niitto", "karhous", "paalaus", "latoon"]:
+			k._job_done(k._pelto(fi), job, k.tila.book(fi))
+			k.tila.set_paid(fi, job)
+			await _s(2.0)
+	print("LP pimeä keikka: otettu %s, tila '%s', tiet %s" % [otettu, k.tila.pimea, main.quests.tarina.tie])
+	# Raijan paalikauppa ja viljaketju (Tienvarsipelto 1) kuitataan; sadon kohtaus isännän kautta.
+	main.tilat.first("maatila_kaisua_paalikauppa")
+	for job in ["puinti", "kuivuri"]:
+		k._job_done(k._pelto(1), job, k.tila.book(1))
+		k.tila.set_paid(1, job)
+		await _s(2.5)
+	await _legenda("sato")
+	var kf: Array = main.tilat.firsts.filter(func(f): return f.begins_with("maatila_kaisua"))
+	print("LP luku 2: firsts %s" % [kf])
+	# Vanteet isännältä.
+	await _isanta_auki()
+	await _kuva("isanta_vanteet")
+	print("LP vanteet: valinnat %s" % [main._talk_options("isanta_kaisua").map(func(o): return o.id)])
+	for o in main._talk_options("isanta_kaisua"):
+		if "vante" in o.id:
+			await _valitse("isanta_kaisua", o.id)
+	await _nappi(KEY_ESCAPE)
+	await _s(1.0)
+	print("LP vanteet: lippu %s" % main.quests.tarina.lippu("kaisua_vanteet"))
+	await _paina("journal")
+	await _s(1.0)
+	await _kuva("paivakirja_luku2")
+	await _paina("journal")
+
+
+## Talkooruoka pirtissä (kerran päivässä; heinätalkoiden päivänä syötiin jo kohtauksessa): ensimmäisellä kerralla
+## emäntä kysyy perheestä, vastataan totuus.
+func _talkooruoka() -> void:
+	vaihe = "talkooruoka"
+	var k = main.mokki.kaisua
+	print("LP talkooruoka: food_due %s, food_day %d, päivä %d" % [k.tila.food_due, k.tila.food_day, main.day])
+	main.walker_out.global_position = k.to_global(k.house_door + Vector3(0, 0.3, 1.2))
+	await _s(1.0)
+	print("LP talkooruoka: vihje '%s'" % main._hint.text)
+	await _paina("interact")
+	await _s(2.0)
+	await _kuva("talkooruoka")
+	if main._talk_box.is_open() and main._talk_who == "emanta_kaisua":
+		await _valitse("emanta_kaisua", "emanta_totuus")
+		await _kuva("emanta_totuus")
+		await _nappi(KEY_ESCAPE)
+	await _s(1.0)
+	print("LP talkooruoka: totuus %s, luottamus %s" % [main.quests.tarina.lippu("emanta_totuus"), main.quests.tarina.arvo("luottamus")])
+
+
+## Luottamus mopoon asti: hommat tehdään (kuitataan) ja nukutaan, kunnes Santtu antaa avaimet tai päiviä on 10.
+func _mopoon() -> void:
+	for d in 10:
+		var syy: String = main.quests.mopo_avaimet_ehto(main.tilat.firsts, Callable(main, "quest_flag"))
+		print("LP päivä %d: luottamus %s, avainehto %s, näytös %d" % [main.day, main.quests.tarina.arvo("luottamus"), syy, main.quests.tarina.naytos])
+		if d == 1:
+			await _talkooruoka()
+		vaihe = "santtu päivä %d" % main.day
+		var sn: Node3D = main.mokki.santtu  # Santtu liikkuu pihalla: hänen luokseen, ei kiinteään paikkaan
+		print("LP santtu: näkyy %s, paikka %s" % [sn.visible, sn.position])
+		await _mene(sn.position + Vector3(0, 0, -1.4))
+		await _s(1.0)
+		await _paina("interact")
+		await _s(2.0)
+		await _kuva("santtu_pv%d" % main.day)
+		await _nappi(KEY_ESCAPE)
+		await _s(0.8)
+		if main.quests.tarina.naytos >= 2:
+			print("LP mopon avaimet saatu päivänä %d" % main.day)
+			break
+		main._note.visible = false
+		for id in main.hommat.undone():
+			main._hommat_complete(id)
+		await _s(2.0)
+		await _nuku()
+	# Mopon selkään.
+	vaihe = "mopo"
+	await _s(1.0)
+	print("LP näytös %d, liput %s" % [main.quests.tarina.naytos, main.quests.tarina.liput.keys()])
+
+
 func _osa2() -> void:
+	if OS.get_environment("OSA") == "kaisua":  # tallennus luvun 1 jälkeen: suoraan Kaisualle
+		await _kaisua()
+		await _luku2()
+		await _mopoon()
+		return
 	for d in 3:
 		await _paiva()
 		await _paina("journal")
@@ -607,3 +785,5 @@ func _osa2() -> void:
 			break
 	print("LP luku 1: hommat_ok %s, liput %s" % [main.quests.tarina.lippu("hommat_ok"), main.quests.tarina.liput.keys()])
 	await _kaisua()
+	await _luku2()
+	await _mopoon()
