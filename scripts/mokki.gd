@@ -791,8 +791,8 @@ func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
 	var moss := Color(0.34, 0.4, 0.22)
 	var shingle := Color(0.13, 0.13, 0.14)
 	# Kulma a = k * 360° / 28 (0 = +X-kylki, 90° = katto): yläpuolen laudat k 2..12 ovat paanujen alla.
-	var missing := [15, 25, 26]  # rikki: puuttuvat laudat kyljissä ja alapuolella
-	var sagged := [16, 24]  # rikki: revenneet laudat painuneet sisään
+	var missing := [0, 15, 26]  # rikki: puuttuvat laudat kyljissä (k 0 = +X-kylki keskeltä, näkyy laavulta) ja alla
+	var sagged := [1, 16, 25]  # rikki: revenneet laudat painuneet sisään
 	for k in 28:  # laudat ympäri, yläpuolella paanut
 		if rikki and k in missing:
 			continue
@@ -810,8 +810,12 @@ func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
 			var m := B.mesh(root, B.boxm(Vector3(0.18, 0.012, 1.1 + 0.3 * (k % 3))), Vector3(cos(a) * (rr + 0.028), cy + sin(a) * (rr + 0.028),
 				-0.6 + 0.4 * (k % 3)), moss.darkened(0.08 * (k % 3)))
 			m.rotation.z = a + PI / 2.0
-	if rikki:  # aukkojen takana pimeä sisus
+	if rikki:  # aukkojen takana pimeä sisus, ja irronnut lahonnut lauta maassa +X-kyljen alla poikki
 		B.mesh(root, B.cyl(r - 0.12, r - 0.12, 3.1, 16), Vector3(0, cy, 0), Color(0.07, 0.06, 0.05), Vector3(90, 0, 0))
+		for j in 2:
+			var piece := B.mesh(root, B.boxm(Vector3(0.24, 0.05, 1.5 - 0.3 * j)), Vector3(r + 0.45 + 0.25 * j, 0.03 + 0.05 * j, 0.6 - 1.4 * j),
+				staves.darkened(0.25))
+			piece.rotation = Vector3(0, 0.35 - 0.8 * j, 0.06 * j)
 	var steel := Color(0.1, 0.1, 0.11)
 	for z in [-1.6, 1.6]:  # päädyt ja kehät
 		B.mesh(root, B.cyl(r - 0.02, r - 0.02, 0.06, 20), Vector3(0, cy, z), staves.darkened(0.1), Vector3(90, 0, 0))
