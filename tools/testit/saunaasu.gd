@@ -1,5 +1,5 @@
 extends Node3D
-## Saunan asu (cutscene.sauna_look): pelaaja ja Santtu (MPFB-miehet) sekä Quaterniuksen mies saunassa: alasti ja
+## Saunan asu (cutscene.sauna_look): pelaaja ja Santtu (MPFB-miehet), Helena ja Quaterniuksen mies saunassa: alasti ja
 ## paljain jaloin. Kuvat edestä, sivulta ja takaa (saunaasu_<suunta>.png) ja istuen (saunaasu_istuu.png).
 ## Tulostaa näkyvät verkot (ASU-rivit): ei housuja, paitaa eikä kenkiä. Vika: "TESTI VIKA".
 ## Ajo: tools/testit/aja.sh tscn tools/testit/saunaasu.tscn
@@ -18,11 +18,11 @@ func _ready() -> void:
 			out = a
 	DirAccess.make_dir_recursive_absolute(out)
 	var hahmot := [["pelaaja", Cutscene.sauna_look(Looks.player())], ["santtu", Cutscene.sauna_look(Mokki.SANTTU_LOOK)],
-		["quaternius", Cutscene.sauna_look({"mpfb": false})]]
+		["quaternius", Cutscene.sauna_look({"mpfb": false})], ["helena", Cutscene.sauna_look(Cutscene.HELENA)]]
 	var chars := []
 	for i in hahmot.size():
 		var ch: Node3D = Looks.make(self, hahmot[i][1])
-		ch.position = Vector3((i - 1) * 0.9, 0, 0)
+		ch.position = Vector3((i - 1) * 0.9, 0, 0) if i < 3 else Vector3(0.9 * 2, 0, 0)
 		ch.play("Idle", 0.0)
 		chars.append(ch)
 	var sun := DirectionalLight3D.new()
@@ -62,6 +62,10 @@ func _ready() -> void:
 	await _kuva("saunaasu_lahi")
 	cam.look_at_from_position(Vector3(-0.9, 1.1, -1.25), Vector3(-0.9, 1.05, 0), Vector3.UP)
 	await _kuva("saunaasu_lahi_pelaaja")
+	cam.look_at_from_position(Vector3(1.8, 0.98, -1.15), Vector3(1.8, 0.93, 0), Vector3.UP)
+	await _kuva("saunaasu_lahi_helena")
+	cam.look_at_from_position(Vector3(1.8, 0.86, -0.75), Vector3(1.8, 0.8, 0), Vector3.UP)  # häpy ja häpykarvat
+	await _kuva("saunaasu_lahi_helena_hapy")
 	for ch: Node3D in chars:
 		ch.play("Sitting_Idle", 0.0)
 	for k in 4:
