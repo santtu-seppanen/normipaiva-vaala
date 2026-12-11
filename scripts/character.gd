@@ -351,18 +351,18 @@ func set_topless(on := true) -> void:
 	body_mat.set_shader_parameter("topless", on)
 
 
-## Vartalon iho: tekstuuri ja sävy kuten _mpfb_tint ja maltillinen karvoitus miehillä (häpy, vana, harva rinta, sääret,
-## kyynärvarret; shaders/mpfb_skin.gdshader). Karvojen väri hiuksista tummennettuna tai look.body_hair. look.body_hair_amt
-## ohittaa määrän (0 = ei karvoja; naisilla oletus 0).
+## Vartalon iho: tekstuuri ja sävy kuten _mpfb_tint ja maltillinen karvoitus (häpy, vana, harva rinta, sääret,
+## kyynärvarret; naisilla vain häpykarvat; shaders/mpfb_skin.gdshader). Karvojen väri hiuksista tummennettuna tai
+## look.body_hair. look.body_hair_amt ohittaa määrän (0 = ei karvoja).
 func _mpfb_skin(mi: MeshInstance3D, color: Color, look: Dictionary, kind: String) -> void:
 	var sm := ShaderMaterial.new()
 	sm.shader = load(MPFB_SKIN_SHADER)
 	sm.set_shader_parameter("albedo_tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
 	sm.set_shader_parameter("tint", color)
-	var amt := float(look.get("body_hair_amt", 1.0 if kind.begins_with("m_") else 0.0))
+	var amt := float(look.get("body_hair_amt", 1.0))  # aikuiset; naisilla maski antaa vain häpykarvat
 	sm.set_shader_parameter("hair_amt", amt)
+	sm.set_shader_parameter("hair_mask", Mpfb.hair_mask(kind, mi))  # myös naisen häpy (b), karvoista riippumatta
 	if amt > 0.0:
-		sm.set_shader_parameter("hair_mask", Mpfb.hair_mask(kind, mi))
 		var hc: Color = look.get("body_hair", (look.get("hair_color", Color(0.25, 0.18, 0.12)) as Color).darkened(0.3))
 		sm.set_shader_parameter("hair_color", hc)
 	mi.material_override = sm

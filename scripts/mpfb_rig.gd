@@ -110,10 +110,13 @@ static func extras(kind: String) -> Dictionary:
 	return out
 
 
-## Karvoituksen maski ihon UV-avaruudessa (shaders/mpfb_skin.gdshader): r = karvojen tiheys, g = kiharuus. Lasketaan
+## Karvoituksen maski ihon UV-avaruudessa (miehillä alla luetellut alueet, naisilla vain häpykarvat; b ja a = naisen häpy) (shaders/mpfb_skin.gdshader): r = karvojen tiheys, g = kiharuus. Lasketaan
 ## lepoasennon pisteistä (pituus normitetaan 1,79 m:iin, +Z = etupuoli) ja pisteen pääluusta, ja rasteroidaan
 ## kolmioittain (MakeHumanin UV on yksikäsitteinen, ei peilattu). Kerran tyyppiä kohden.
 static var _hair := {}
+
+
+const VULVA_W := 0.052  # häpyn b-kanavan x-alue (m): b = 0,5 + x / VULVA_W (shaders/mpfb_skin.gdshader)
 
 
 static func hair_mask(kind: String, mi: MeshInstance3D) -> ImageTexture:
@@ -137,6 +140,7 @@ static func hair_mask(kind: String, mi: MeshInstance3D) -> ImageTexture:
 	var root: float = lm.root  # sukuelinten tyvi (häpyluun alareuna)
 	var navel: float = lm.navel
 	var nip: float = lm.nipple
+	var female := kind.begins_with("f_")  # naisilla vain häpykarvat
 	var dens := PackedColorArray()
 	dens.resize(vs.size())
 	for i in vs.size():
@@ -154,12 +158,20 @@ static func hair_mask(kind: String, mi: MeshInstance3D) -> ImageTexture:
 		# Häpykarvat: tyven ympäriltä n. 7 cm ylöspäin, leveimmillään yläreunassa; ylähelma kaartuu keskeltä hieman
 		# ylös (vanaa kohti). Tyven alla karvoja kivespussin juurella ja nivusissa (kapenee).
 		var r := p.y - root
-		var w := 0.03 + clampf(r + 0.02, 0.0, 0.09) * 0.55
+		var w := (0.025 if female else 0.03) + clampf(r + 0.02, 0.0, 0.09) * (0.5 if female else 0.55)
 		var top := 0.065 + 0.012 * smoothstep(0.05, 0.0, ax)
 		var pub := smoothstep(w + 0.015, w - 0.015, ax) * smoothstep(-0.035, -0.015, r) * smoothstep(top + 0.012, top - 0.008, r)
 		if pub > 0.0 and (bn.begins_with("pelvis") or bn.begins_with("thigh") or bn.begins_with("spine_01")):
 			d = maxf(d, pub * maxf(front, smoothstep(0.0, -0.02, r)))
 			curl = maxf(curl, pub)
+		if female:
+			# Häpy haarasta n. 4 cm eteen ja ylös: b = 0,5 + x / 5,2 cm (etumerkillinen ja lineaarinen, joten tekstuurin
+			# suodatus toistaa sen tarkasti eikä pyöristä keskiviivaa) ja a = verho (pystysuunta, vain haaran etupuoli,
+			# ei välilihaa). Varjostin piirtää halkion, huulet ja poimun |x|:n mukaan.
+			var vy := smoothstep(lm.crotch - 0.012, lm.crotch + 0.004, p.y) * smoothstep(lm.crotch + 0.046, lm.crotch + 0.03, p.y)
+			var env := vy * smoothstep(lm.crotch_z - 0.01, lm.crotch_z + 0.004, p.z) * smoothstep(0.045, 0.03, ax)
+			dens[i] = Color(d, curl, 0.5 + clampf(p.x / VULVA_W, -0.5, 0.5), env)
+			continue
 		# Ohut vana navan alta häpykarvoihin ja harva rintakarvoitus rintalastalla nännien tasolla ja vähän yläpuolella.
 		d = maxf(d, 0.45 * front * smoothstep(0.016, 0.006, ax) * smoothstep(root + 0.05, root + 0.07, p.y)
 			* smoothstep(navel - 0.005, navel - 0.025, p.y))
@@ -172,14 +184,15 @@ static func hair_mask(kind: String, mi: MeshInstance3D) -> ImageTexture:
 			d = maxf(d, 0.22)
 		elif bn.begins_with("thigh"):
 			d = maxf(d, 0.07 * smoothstep(root - 0.35, root - 0.25, p.y) * smoothstep(root - 0.04, root - 0.12, p.y))
-		dens[i] = Color(d, curl, 0.0)
+		dens[i] = Color(d, curl, 0.5, 0.0)
 	var size := 512
-	var img := Image.create(size, size, false, Image.FORMAT_RG8)
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	for t in range(0, idx.size(), 3):
 		var i0 := idx[t]
 		var i1 := idx[t + 1]
 		var i2 := idx[t + 2]
-		if dens[i0].r + dens[i1].r + dens[i2].r <= 0.0:
+		var s0: Color = dens[i0] + dens[i1] + dens[i2]
+		if s0.r + s0.a <= 0.0:
 			continue
 		var p0 := uvs[i0] * size
 		var p1 := uvs[i1] * size
@@ -201,7 +214,9 @@ static func hair_mask(kind: String, mi: MeshInstance3D) -> ImageTexture:
 					continue
 				var c: Color = dens[i0] * b0 + dens[i1] * b1 + dens[i2] * b2
 				var old := img.get_pixel(x, y)
-				img.set_pixel(x, y, Color(maxf(old.r, c.r), maxf(old.g, c.g), 0.0))
+				# b ja a kolmiosta, jonka verho on suurempi (b on etumerkillinen: maksimi ei käy)
+				var va := c.a > old.a
+				img.set_pixel(x, y, Color(maxf(old.r, c.r), maxf(old.g, c.g), c.b if va else old.b, c.a if va else old.a))
 	var tex := ImageTexture.create_from_image(img)
 	Lukko.aseta(_hair, kind, tex)
 	return tex
@@ -209,6 +224,9 @@ static func hair_mask(kind: String, mi: MeshInstance3D) -> ImageTexture:
 
 ## Karvoituksen maamerkit rungon verkon avaruudessa (y metreinä, lattia 0): root = sukuelinten yläreuna (tyvi), navel =
 ## napa, nipple = nännien korkeus (etupinnan huippu |x| 7–13 cm). Ilman lisäosia tyvi arvioidaan pituudesta.
+const CROTCH_TO_ROOT := 0.045  # haarasta sukuelinten tyveen (miehillä 0,040–0,054, karvamitta.gd); naisten tyvi tästä
+
+
 static func hair_landmarks(kind: String, mi: MeshInstance3D) -> Dictionary:
 	var vs: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var root := NAN
@@ -218,8 +236,15 @@ static func hair_landmarks(kind: String, mi: MeshInstance3D) -> Dictionary:
 		root = -INF
 		for v in (ex["Genitals"][0] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 			root = maxf(root, (to_body * v).y)
+	# Haara: keskiviivan alin rungon piste (jalkojen välissä ei ole pisteitä keskiviivalla).
+	var crotch := INF
+	var crotch_z := 0.0
+	for v in vs:
+		if absf(v.x) < 0.006 and v.y > float(HEIGHT.get(kind, 1.79)) * 0.35 and v.y < crotch:
+			crotch = v.y
+			crotch_z = v.z
 	if is_nan(root):
-		root = float(HEIGHT.get(kind, 1.79)) * 0.505
+		root = crotch + CROTCH_TO_ROOT
 	# Napa mittasuhteesta (häpyluu n. 0,51 ja napa n. 0,60 pituudesta): verkon muodosta navan kuoppa ei erotu
 	# luotettavasti (syvyys alle 1 mm, mahakkailla ei lainkaan).
 	var navel := root + 0.17 * float(HEIGHT.get(kind, 1.79)) / 1.79
@@ -229,7 +254,7 @@ static func hair_landmarks(kind: String, mi: MeshInstance3D) -> Dictionary:
 		if absf(v.x) > 0.07 and absf(v.x) < 0.13 and v.z > 0.0 and v.y > root + 0.3 and v.y < root + 0.55 and v.z > peak:
 			peak = v.z
 			nip = v.y
-	return {"root": root, "navel": navel, "nipple": nip}
+	return {"root": root, "navel": navel, "nipple": nip, "crotch": crotch, "crotch_z": crotch_z}
 
 
 ## Luunimet kuten Quaterniuksella (root, Head) ja lehtiluut (ball_leaf, sormien 04_leaf) kosketuslaskentaa varten.
