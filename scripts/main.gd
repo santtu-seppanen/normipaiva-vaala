@@ -11605,6 +11605,7 @@ func _sauna_cutscene(indoor := false) -> void:
 		state = "cutscene"
 		player.controls_enabled = false
 		hide = mokki.santtu_nodes()  # pihan Santtu tulee löylyihin
+		hide.append(walker_out)  # pelaajan oma vaatetettu kävelijä jäi muuten seisomaan saunaan alastoman hahmon viereen
 		# Ensimmäiset korjatun savusaunan löylyt (#161 K8): Santtu kysyy, mitä tapahtui. Ehto ennen ensikertaa.
 		if mokki.sauna_fixed and not "savusauna_loylyt" in tilat.firsts and not quests.tarina.lippu("loylyt_juttu"):
 			quests.tarina.aseta_lippu("loylyt_juttu")
