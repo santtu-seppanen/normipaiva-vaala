@@ -781,6 +781,136 @@ func _talkooruoka() -> void:
 	print("LP talkooruoka: totuus %s, luottamus %s" % [main.quests.tarina.lippu("emanta_totuus"), main.quests.tarina.arvo("luottamus")])
 
 
+## Mopo Vaalan kartalla ovelle (vaala.gd doors id): matka on ajettu kerran oikeasti, loput siirrot hyppäyksinä.
+func _ovelle(id: String) -> bool:
+	var mt = main.mopo_trip
+	for d in mt.vaala.doors:
+		if d.id == id:
+			var p: Vector3 = d.pos + (d.out as Vector3) * 1.5 + Vector3(0, 0.6, 0)
+			if mt.on_foot != null:
+				main.walker_out.global_position = mt.to_global(p)
+			else:
+				mt.mopo.velocity = Vector3.ZERO
+				mt.mopo.position = p
+			mt.set_world("vaala")
+			await _s(1.5)
+			await _jalan()
+			return true
+	print("TESTI VIKA ovea %s ei löydy" % id)
+	return false
+
+
+## Mopolta alas (F) ja kävelijä ovelle, kuten vihje neuvoo; E:tä painaa kutsuja.
+func _jalan() -> void:
+	var mt = main.mopo_trip
+	if mt.on_foot != null:
+		return
+	await _paina("mount")
+	await _s(1.0)
+	if mt.on_foot == null:
+		print("TESTI VIKA mopolta ei päässyt alas (vihje '%s')" % main._hint.text)
+	await _s(0.5)
+
+
+## Kiihdytys kuten pelaaja: kaasu pohjassa valoissa, vaihto kun kierrosmittari on ylhäällä (vihreä alue).
+func _kisa() -> void:
+	var r = main._race
+	if r == null:
+		print("TESTI VIKA kisa ei alkanut")
+		return
+	Input.action_press("forward")
+	var t0 := Time.get_ticks_msec()
+	var kuva := false
+	while is_instance_valid(r) and r._phase != "done" and Time.get_ticks_msec() - t0 < 40000:
+		await process_frame
+		if r._phase == "race" and r._me.shift <= 0.0 and r._rpm(r._me) > 0.86 and r._me.gear < 3:
+			await _paina("jump")
+		if r._phase == "race" and not kuva and Time.get_ticks_msec() - t0 > 6000:
+			kuva = true
+			await _kuva("kisa")
+	Input.action_release("forward")
+	await _kuva("kisa_loppu")
+	await _s(2.0)
+
+
+## Näytös 2, luku 4 Vaala: mopon selkään, Siitari, lava ja kiihdytys.
+func _naytos2() -> void:
+	vaihe = "mopo"
+	await _mene(Mokki.MOPO_LOCAL + Vector3(0.8, 0, 0))
+	await _s(1.0)
+	print("LP mopo: vihje '%s'" % main._hint.text)
+	await _paina("mount")
+	await _s(2.0)
+	print("LP mopo: kyydissä %s, tila %s" % [main.player == main.mopo_trip.mopo if main.mopo_trip else false, main.state])
+	await _kuva("mopo")
+	if main.mopo_trip == null or main.player != main.mopo_trip.mopo:
+		print("TESTI VIKA mopoon ei päästy")
+		return
+	Input.action_press("forward")
+	await _s(6.0)
+	Input.action_release("forward")
+	await _kuva("mopo_ajo")
+	var mt = main.mopo_trip
+	print("LP mopo: tie '%s', matka %.0f m" % [mt.road_name if "road_name" in mt else "?", mt.real_left()])
+	# Siitari (auki 11–02): kello iltapäivään, mopo ovelle.
+	vaihe = "siitari"
+	main.clock_min = 17 * 60
+	mt.mopo.velocity = Vector3.ZERO
+	mt.mopo.position = mt.vaala.siitari_door + Vector3(0, 0.6, 0)
+	mt.set_world("vaala")
+	await _s(1.5)
+	await _jalan()
+	await _paina("interact")
+	await _odota(func() -> bool: return main.state == "in_siitari", 30, "siitari: perillä")
+	await _s(2.0)
+	await _kuva("siitari")
+	main._on_siitari_acted("tiski")
+	await _s(1.5)
+	await _kuva("siitari_tiski")
+	await _nappi(KEY_ESCAPE)
+	await _s(0.8)
+	print("LP siitari: kuullut lava %s" % main.quests.heard.has("lava"))
+	main._on_siitari_exited()  # sama kuin E ulko-ovella ("Ulos ja mopolla takaisin Paapeliin")
+	await _s(2.0)
+	print("LP siitari: ulkona, tila %s" % main.state)
+	# Lava (auki 20–01): portti, lippu ja ovi.
+	vaihe = "lava"
+	main.clock_min = 20 * 60 + 30
+	main.money = maxf(main.money, 40.0)
+	await _ovelle("portti")
+	await _paina("interact")
+	await _s(1.5)
+	await _kuva("lava_portti")
+	print("LP lava: lippu '%s'" % main._lava_pass_now())
+	main.walker_out.global_position = mt.to_global(mt.vaala.lava_door) + Vector3(0, 0.5, 0) if mt.on_foot != null else main.walker_out.global_position
+	await _s(1.5)
+	print("LP lava: vihje '%s'" % main._hint.text)
+	await _paina("interact")
+	await _s(4.0)
+	await _kuva("lava")
+	print("LP lava: tila %s, first %s" % [main.state, "lava" in main.tilat.firsts])
+	if main._lava_game != null:
+		await _s(6.0)
+		await _kuva("lava_2")
+		main._lava_game.finished.emit(0.0)
+		await _s(3.0)
+	print("LP lava: ulos, tila %s" % main.state)
+	# Kiihdytys Zabukin pihalla.
+	vaihe = "kiihdytys"
+	main.clock_min = 18 * 60
+	await _ovelle("kiihdytys")
+	await _paina("interact")
+	await _s(1.5)
+	await _kuva("mopopojat")
+	if await _valitse("mopopojat", "kisa"):
+		await _kisa()
+	print("LP kiihdytys: voitto %s, rahat %.2f" % ["mopokisa_voitto" in main.tilat.firsts, main.money])
+	await _paina("journal")
+	await _s(1.0)
+	await _kuva("paivakirja_vaala")
+	await _paina("journal")
+
+
 ## Luottamus mopoon asti: hommat tehdään (kuitataan) ja nukutaan, kunnes Santtu antaa avaimet tai päiviä on 10.
 func _mopoon() -> void:
 	for d in 10:
@@ -813,6 +943,16 @@ func _mopoon() -> void:
 
 
 func _osa2() -> void:
+	if OS.get_environment("OSA") == "vaala":  # tallennus mopon avainten jälkeen: näytös 2
+		await _naytos2()
+		return
+	if OS.get_environment("OSA") == "tila":  # tallennuksen tarinatila
+		var q = main.quests
+		print("LP tila: näytös %d, kuullut %s" % [q.tarina.naytos, q.heard.keys()])
+		print("LP tila: avoimet %s" % [q.open_steps(main.tilat.firsts, Callable(main, "quest_flag")).map(func(a): return a[1].id)])
+		print("LP tila: tynnyri auki %s, Santun vihje '%s'" % [main._tynnyri_auki(), q.hint_for("santtu", main.tilat.firsts, Callable(main, "quest_flag"))])
+		print("LP tila: tynnyri auki vihjeen jälkeen %s" % main._tynnyri_auki())
+		return
 	if OS.get_environment("OSA") == "kaisua":  # tallennus luvun 1 jälkeen: suoraan Kaisualle
 		await _kaisua()
 		await _luku2()
