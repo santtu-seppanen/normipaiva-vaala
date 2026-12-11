@@ -546,7 +546,6 @@ const STASHES := {
 var stash := {}
 ## Jemmat, joita pelaaja on käyttänyt (näytetään paperikartalla).
 var stash_used: Array = []
-var _resume_saved: Array = []
 static var no_resume := false  # "Aloita päivä alusta": aloitetaan kotoa, ei tallennetusta paikasta
 ## Kotijemmojen summa (onnellinen loppu, kun JEMMA_GOAL täynnä). Asetus tyhjentää kotijemmat ja
 ## laittaa arvon eteisen kaappiin (testit ja loppukohtaus).
@@ -10022,8 +10021,8 @@ func _santtu_saanto_tick(dt: float) -> void:
 			if Vector2(player.global_position.x - hc.x, player.global_position.z - hc.z).length() < 6.0:
 				arki.esittely_alku(0.5)
 		return
-	if not _alku_mokki:
-		return
+	if not _alku_mokki and "santtu" in tilat.firsts:
+		return  # vanha tallennus (Santtu tavattu ennen sääntöä): ei sääntöä jälkikäteen; uuden pelin tallennus saa sen
 	_santtu_saanto_t -= dt
 	if _santtu_saanto_t > 0.0:
 		return
@@ -11685,6 +11684,7 @@ func _sauna_cutscene(indoor := false) -> void:
 		state = "cutscene"
 		player.controls_enabled = false
 		hide = mokki.santtu_nodes()  # pihan Santtu tulee löylyihin
+		hide.append(walker_out)  # pelaajan oma vaatetettu kävelijä jäi muuten seisomaan saunaan alastoman hahmon viereen
 		# Ensimmäiset korjatun savusaunan löylyt (#161 K8): Santtu kysyy, mitä tapahtui. Ehto ennen ensikertaa.
 		if mokki.sauna_fixed and not "savusauna_loylyt" in tilat.firsts and not quests.tarina.lippu("loylyt_juttu"):
 			quests.tarina.aseta_lippu("loylyt_juttu")
@@ -14578,7 +14578,6 @@ func _load_game() -> void:
 	tynnyri.load_from(cfg)
 	quests.sync(tilat.firsts, quest_flag)  # vanha tallennus: näytös jo käydyistä paikoista (#157)
 	_taxi_mokki_return = cfg.get_value("tarina", "taksi_paluu", false)
-	_resume_saved = cfg.get_value("peli", "paikka", [])
 
 
 ## Kajaanin päivärajat ja ostetut liput (V-142): lataus ei avaa rajaa eikä hävitä lippua.
@@ -14974,12 +14973,14 @@ var _farm_deferred := false  # Kaisuan tilan rakennus odottaa päävalikon avaut
 
 
 func _apply_saved_bike() -> String:
-	# Peli alkaa ja jatkuu aina Paapelin mökiltä (Santtu ajoi pelaajan mökille asumaan).
-	var resume := _resume_saved.size() == 3 and not no_resume
+	# Peli alkaa ja jatkuu aina Paapelin mökiltä (Santtu ajoi pelaajan mökille asumaan). Pelaajan paikkaa ei enää
+	# tallenneta (a04b905), joten jatkaminen ei saa vaatia sitä: muuten päivän hommat ja mökin yöt nollautuivat ja
+	# alkuteksti tuli joka jatkamisella.
+	var resume := not no_resume
 	no_resume = false
-	_resume_hommat = {}
 	if not (resume and _resume_mokki):
 		_resume_mokki = false
+		_resume_hommat = {}  # päivä alusta: eilisen hommat eivät palaa (jatkettaessa _resume_at_mokki palauttaa ne)
 		hommat.nights = 0  # "Aloita päivä alusta" tai ei paikkaa: mökin yöputki katkeaa
 		var testi := false
 		for arg in OS.get_cmdline_user_args():
@@ -15978,7 +15979,7 @@ func _maybe_screenshot() -> void:
 	await get_tree().process_frame
 	if scene != "" and not scene in TESTIT_NAYTOS1:
 		quests.tarina.nosta_naytos(2)  # vanhat kohtaukset olettavat mopon ja Vaalan auki (#160)
-	if scene.begins_with("mokki") or scene in ["kuisti", "vaatekaappi", "paapeli_viat", "kanni"]:
+	if scene.begins_with("mokki") or scene in ["kuisti", "vaatekaappi", "paapeli_viat", "kanni", "kiuaskivet"]:
 		var tb := Time.get_ticks_msec()
 		mokki.ensure_built()  # testikohtaukset menevät mökille ilman taksia
 		print("MOKKI rakennettu %d ms" % (Time.get_ticks_msec() - tb))
@@ -27218,6 +27219,35 @@ func _maybe_screenshot() -> void:
 			mp.free()
 			get_tree().quit()
 			return
+		"kiuaskivet":
+			# Savusaunan korjauksen rannan kivikasa (mokki.gd KIVI_LOCAL): kuvat pelaajan silmän korkeudelta 12, 6 ja
+			# 2,5 m päästä, rantaa pitkin 12 m päästä ja lähikuva.
+			_hud.visible = false
+			tilat.add("humala", -5.0)
+			walker_out.global_position = mokki.gpos(Mokki.KIVI_LOCAL + Vector3(-3, 0.4, -16))  # kuvien ulkopuolelle
+			var pc := Camera3D.new()
+			add_child(pc)
+			pc.fov = 55
+			pc.current = true
+			var k := Mokki.KIVI_LOCAL
+			var gy: float = mokki.ground_h(k.x, k.z)
+			print("KIUASKIVET maa: oma h %.2f, jaettu %.2f" % [Mokki.h(k.x, k.z), gy])
+			var kohde := mokki.to_global(Vector3(k.x, gy + 0.2, k.z))
+			var kp: Node3D = mokki.find_child("Kiuaskivet", true, false)
+			print("KIUASKIVET isä %s mokki %s kasa.pos %s" % [kp.get_parent().get_path(), mokki.global_position, kp.position])
+			print("KIUASKIVET kasa %s, näkyy %s, kohde %s" % [kp.global_position if kp else "puuttuu", kp.is_visible_in_tree() if kp else false, kohde])
+			for i in 60:
+				await get_tree().process_frame
+			for v in [["_12m", Vector3(-4, 0, -11)], ["_6m", Vector3(-2, 0, -5.6)], ["_2m", Vector3(-1.2, 0, -2.2)],
+					["_rannalta_12m", Vector3(-11.5, 0, 3.5)], ["_lahi", Vector3(-0.6, -0.6, -1.1)]]:
+				var e: Vector3 = k + v[1]
+				pc.look_at_from_position(mokki.to_global(Vector3(e.x, mokki.ground_h(e.x, e.z) + 1.65 + e.y - k.y, e.z)), kohde)
+				for i in 3:
+					await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", v[0] + ".png"))
+				print("KIUASKIVET kuva %s" % v[0])
+			print("TESTI valmis")
+			get_tree().quit()
 		"paapeli_viat":
 			var drink_shot := 0.9
 			# Paapelin pihan viat (2026-12-08): kuistin pöytä jalkoineen (_1), mökin sokkeli maahan asti lännestä, idästä

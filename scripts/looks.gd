@@ -654,7 +654,8 @@ static func add_gown(c: Node3D, col: Color) -> void:
 ## Pyyhe kääreenä (Rasvanapin naiset, crawler3d.gd): kainaloista polven yläpuolelle, riippuu rinnoilta suoraan alas
 ## kuten oikea pyyhe (referenssi: pyyhe rintojen yllä, suora putki, päällekkäinen pää etusivulla), matta frotee.
 ## Palauttaa verkon solmun (näkyvyys vaihdetaan pyyhkeen mukaan).
-static func add_towel_wrap(c: Node3D, col: Color) -> MeshInstance3D:
+## waist = true: miesten lannepyyhe vyötäröltä polven yläpuolelle (naisilla kainaloista).
+static func add_towel_wrap(c: Node3D, col: Color, waist := false) -> MeshInstance3D:
 	var sk: Skeleton3D = c.skeleton
 	var body: MeshInstance3D = null
 	for mi in sk.get_children():
@@ -665,7 +666,7 @@ static func add_towel_wrap(c: Node3D, col: Color) -> MeshInstance3D:
 		return null
 	var w := MeshInstance3D.new()
 	w.name = "Pyyhe"
-	w.mesh = _gown_mesh(body, sk, col, {"towel": true})
+	w.mesh = _gown_mesh(body, sk, col, {"towel": true, "waist": waist})
 	w.skin = body.skin
 	w.transform = body.transform
 	w.skeleton = body.skeleton
@@ -683,7 +684,8 @@ static func add_towel_wrap(c: Node3D, col: Color) -> MeshInstance3D:
 
 static func _gown_mesh(body: MeshInstance3D, sk: Skeleton3D, gold: Color, opt: Dictionary = {}) -> ArrayMesh:
 	var towel: bool = opt.get("towel", false)
-	var key := "towel_v4" if towel else "gown_v8"
+	var waist: bool = opt.get("waist", false)
+	var key := ("towel_waist_v1" if waist else "towel_v4") if towel else "gown_v8"
 	if body.mesh.has_meta(key):
 		return body.mesh.get_meta(key)
 	var src := body.mesh.surface_get_arrays(0)
@@ -698,6 +700,9 @@ static func _gown_mesh(body: MeshInstance3D, sk: Skeleton3D, gold: Color, opt: D
 	if towel:
 		y_top = bone_y.call("upperarm_l") - 0.065  # rintojen yläpuolelle kainaloiden alle, olkapäät paljaina
 		y_hem = bone_y.call("calf_l") + 0.08
+		if waist:  # vyötäröltä (navan alta) polven yläpuolelle
+			y_top = bone_y.call("pelvis") + 0.1
+			y_hem = bone_y.call("calf_l") + 0.12
 	# Lantion ja jalkojen pisteet (ei käsiä: lepoasennon kädet voivat olla lantion korkeudella).
 	var skip := ["arm", "hand", "thumb", "index", "middle", "ring", "pinky", "clavicle"]
 	var ok_bone := {}
