@@ -791,8 +791,10 @@ func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
 	var moss := Color(0.34, 0.4, 0.22)
 	var shingle := Color(0.13, 0.13, 0.14)
 	# Kulma a = k * 360° / 28 (0 = +X-kylki, 90° = katto): yläpuolen laudat k 2..12 ovat paanujen alla.
-	var missing := [0, 15, 26]  # rikki: puuttuvat laudat kyljissä (k 0 = +X-kylki keskeltä, näkyy laavulta) ja alla
-	var sagged := [1, 16, 25]  # rikki: revenneet laudat painuneet sisään
+	# Rikki: kyljen (+X) lahot kohdat TynnyriSauna.PAIKAT (#165: korjauspeli irrottaa "laho"-palat nimellä
+	# "Laho_k_i" ja naulaa uudet "puuttuu"-reikien päälle); toisella kyljellä yksi puuttuva ja yksi painunut lauta.
+	var missing := [15]
+	var sagged := [16]
 	for k in 28:  # laudat ympäri, yläpuolella paanut
 		if rikki and k in missing:
 			continue
@@ -802,24 +804,78 @@ func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
 		var col := shingle if up else staves.darkened(0.06 * (k % 3))
 		if rikki and up and k % 4 == 1:
 			col = staves.darkened(0.15)  # paanu irronnut, lauta näkyvissä
-		var st := B.mesh(root, B.boxm(Vector3(0.24, 0.05, 3.2)), Vector3(cos(a) * rr, cy + sin(a) * rr, 0), col)
-		st.rotation.z = a + PI / 2.0
-		if rikki and k in sagged:
-			st.rotation.x = 0.06 * (1 if k % 2 == 0 else -1)
-		if rikki and not up and k % 2 == 0:  # sammalta ja lahoa lautojen alareunassa
+		var palat: Array = TynnyriSauna.lauta_palat(k) if rikki else [[-1.6, 1.6, ""]]
+		for i in palat.size():
+			var pl: Array = palat[i]
+			if pl[2] == "puuttuu":
+				continue
+			var laho: bool = pl[2] == "laho"
+			var len: float = pl[1] - pl[0]
+			var zc: float = (pl[0] + pl[1]) / 2.0
+			var rp := rr - (0.035 if laho else 0.0)  # laho pala on painunut sisään
+			var pc := Color(0.27, 0.27, 0.2).lerp(moss, 0.3) if laho else col
+			var st := B.mesh(root, B.boxm(Vector3(0.24, 0.05, len - (0.01 if laho else 0.0))), Vector3(cos(a) * rp, cy + sin(a) * rp, zc), pc)
+			st.rotation.z = a + PI / 2.0
+			if laho:
+				st.name = "Laho_%d_%d" % [k, i]
+				st.rotation.x = 0.04 * (1 if k % 2 == 0 else -1)
+				var mo := B.mesh(st, B.boxm(Vector3(0.2, 0.012, len * 0.7)), Vector3(0, 0.03, 0.03), moss.darkened(0.1))
+				mo.name = "Sammal"
+			elif rikki and k in sagged:
+				st.rotation.x = 0.06 * (1 if k % 2 == 0 else -1)
+		if rikki and not up and k % 2 == 0 and not k in TynnyriSauna.KYLKI:  # sammalta ja lahoa lautojen alareunassa
 			var m := B.mesh(root, B.boxm(Vector3(0.18, 0.012, 1.1 + 0.3 * (k % 3))), Vector3(cos(a) * (rr + 0.028), cy + sin(a) * (rr + 0.028),
 				-0.6 + 0.4 * (k % 3)), moss.darkened(0.08 * (k % 3)))
 			m.rotation.z = a + PI / 2.0
-	if rikki:  # aukkojen takana pimeä sisus, ja irronnut lahonnut lauta maassa +X-kyljen alla poikki
-		B.mesh(root, B.cyl(r - 0.12, r - 0.12, 3.1, 16), Vector3(0, cy, 0), Color(0.07, 0.06, 0.05), Vector3(90, 0, 0))
+	if rikki:  # aukkojen takana pimeä sisus (ilman päätyjä: oviaukosta näkyy kiuas), ja irronnut lahonnut lauta maassa
+		var inner := CylinderMesh.new()
+		inner.top_radius = r - 0.12
+		inner.bottom_radius = r - 0.12
+		inner.height = 3.1
+		inner.radial_segments = 16
+		inner.rings = 0
+		inner.cap_top = false
+		inner.cap_bottom = false
+		var im := B.mesh(root, inner, Vector3(0, cy, 0), Color(0.07, 0.06, 0.05), Vector3(90, 0, 0))
+		var imat := StandardMaterial3D.new()
+		imat.albedo_color = Color(0.07, 0.06, 0.05)
+		imat.cull_mode = BaseMaterial3D.CULL_DISABLED  # sisäpinta näkyy oviaukosta
+		im.material_override = imat
 		for j in 2:
 			var piece := B.mesh(root, B.boxm(Vector3(0.24, 0.05, 1.5 - 0.3 * j)), Vector3(r + 0.45 + 0.25 * j, 0.03 + 0.05 * j, 0.6 - 1.4 * j),
 				staves.darkened(0.25))
 			piece.rotation = Vector3(0, 0.35 - 0.8 * j, 0.06 * j)
 	var steel := Color(0.1, 0.1, 0.11)
-	for z in [-1.6, 1.6]:  # päädyt ja kehät
-		B.mesh(root, B.cyl(r - 0.02, r - 0.02, 0.06, 20), Vector3(0, cy, z), staves.darkened(0.1), Vector3(90, 0, 0))
-		B.mesh(root, B.cyl(r + 0.08, r + 0.08, 0.05, 20), Vector3(0, cy, z * 1.01), steel, Vector3(90, 0, 0))
+	# Päädyt pystylaudoista (leveys 0,124 = oven leveys / 5, saumat oven reunoilla) ja oviaukko +Z-päädyssä oven kohdalla
+	# (ovi: sarana x -0,26, leveys 0,62, y cy - 0,95 .. cy + 0,65); kehä teräsrenkaana laitojen ympäri.
+	var end_col := staves.darkened(0.1)
+	var pw := 0.124
+	for z in [-1.6, 1.6]:
+		for n in range(-12, 12):
+			var x0 := -0.26 + n * pw
+			var xc := x0 + pw / 2.0
+			if absf(xc) >= r - 0.03:
+				continue
+			var hh := sqrt(r * r - xc * xc) - 0.02
+			var spans := [[cy - hh, cy + hh]]
+			if z > 0.0 and n >= 0 and n <= 4:
+				spans = [[cy - hh, cy - 0.95], [cy + 0.65, cy + hh]]
+			for sp: Array in spans:
+				if sp[1] - sp[0] < 0.02:
+					continue
+				B.mesh(root, B.boxm(Vector3(pw - 0.006, sp[1] - sp[0], 0.06)), Vector3(xc, (sp[0] + sp[1]) / 2.0, z),
+					end_col.darkened(0.05 * (absi(n) % 3)))
+		var rim := MeshInstance3D.new()
+		var rt := TorusMesh.new()
+		rt.inner_radius = r - 0.01
+		rt.outer_radius = r + 0.07
+		rt.rings = 32
+		rt.ring_segments = 6
+		rim.mesh = rt
+		rim.material_override = B.mat(steel)
+		rim.position = Vector3(0, cy, z * 1.01)
+		rim.rotation.x = PI / 2.0
+		root.add_child(rim)
 	# Teräsvanteet kuoren ympäri: ehjässä tiukalla, rikkinäisessä yksi roikkuu löysänä ja toinen on pudonnut maahan.
 	for i in 2:
 		var hoop := MeshInstance3D.new()
@@ -830,6 +886,7 @@ func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
 		tm.ring_segments = 6
 		hoop.mesh = tm
 		hoop.material_override = B.mat(steel if not rikki else Color(0.36, 0.2, 0.1))
+		hoop.name = ("Vanne_%d" % i) if not rikki else ("VanneLoysa" if i == 0 else "VannePudonnut")
 		root.add_child(hoop)
 		var z := -0.9 if i == 0 else 0.9
 		if not rikki:
@@ -845,6 +902,7 @@ func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
 			hoop.rotation = Vector3(0.0, 0.3, 0.04)
 	# Ovi: ehjässä kiinni, rikkinäisessä vinossa raollaan, ja raosta näkyy kylmä kiuas.
 	var door := Node3D.new()
+	door.name = "Ovi"  # sarana x -0,26 (korjauspeli avaa)
 	door.position = Vector3(-0.26, cy - 0.15, 1.65)
 	root.add_child(door)
 	B.mesh(door, B.boxm(Vector3(0.62, 1.6, 0.05)), Vector3(0.31, 0, 0), Color(0.72, 0.55, 0.35) if not rikki else Color(0.5, 0.42, 0.32))
@@ -852,6 +910,7 @@ func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
 	if rikki:
 		door.rotation = Vector3(0, -0.55, 0.04)
 		var stove := Node3D.new()  # kylmä kiuas oven takana: ruosteinen pesä, harmaat kivet, ei hehkua
+		stove.name = "Kiuas"
 		stove.position = Vector3(0.1, cy - 0.75, 1.0)
 		root.add_child(stove)
 		B.mesh(stove, B.boxm(Vector3(0.42, 0.55, 0.42)), Vector3(0, 0.28, 0), Color(0.33, 0.2, 0.12))
@@ -862,6 +921,7 @@ func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
 	B.mesh(root, B.boxm(Vector3(0.6, 0.06, 0.06)), Vector3(-0.55, cy + 0.65, 1.68), Color(0.55, 0.45, 0.32))  # naulakko
 	var pipe := B.mesh(root, B.cyl(0.08, 0.08, 1.4, 10), Vector3(0.45, cy + r + 0.5, -1.2),
 		Color(0.78, 0.78, 0.8) if not rikki else Color(0.48, 0.3, 0.18))  # piippu
+	pipe.name = "Piippu"
 	if rikki:
 		pipe.rotation.z = -0.18
 		pipe.position.x += 0.1

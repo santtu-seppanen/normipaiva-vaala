@@ -178,7 +178,10 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 - **Luku 3 Tynnyrisauna, tarvikkeet** (`tynnyrisauna.gd`, #164): luvun 2 jälkeen Santtu kertoo Keskimmäisen laavun lahonneesta
   tynnyrisaunasta. Tarvikkeet: tervahaudan terva saunalle 20 litraan asti (Santulle myydään vain ylimenevä), mökin sahapukilla
   Q sahaa 12 lautaa (42–58 cm ja suora pää; vinot ja väärän mittaiset eivät kelpaa) ja isännän vanteet. Kun ne ovat koossa,
-  isäntä vie ne traktorin peräkärryllä laavulle (välianimaatio). Laavun tynnyrisauna on rikki eikä lämpiä ennen korjausta (#165).
+  isäntä vie ne traktorin peräkärryllä laavulle (välianimaatio). Laavun tynnyrisauna on rikki eikä lämpiä ennen korjausta.
+- **Luku 3 Tynnyrisauna, korjaus** (`tynnyri_korjaus_game.gd`, #165): Santun valinnasta laavulle, Santtu katsoo kannolta. Lahot
+  palat irti sorkkaraudalla, uudet laudat ja naulat reikiin, vanteet kiristykseen (liika katkaisee pultin), kyljen tervaus ja
+  lopuksi piippu, ovi, puut ja tuli. Santulta voi kysyä neuvoa (hyppynäppäin), mutta jokainen kysymys vie tähtiä (3 / 2 / 1).
 - **Legendaariset hetket** koetaan kohtauksina (`cutscene.gd maatila_*`): Kaisuan heinätalkoot, Kaisuan sato ja Kaisuan kylvöt.
   Ketjun jälkeen isäntä kutsuu pelaajan, ja keskusteluikkunan valinta aloittaa kohtauksen.
 

@@ -20,7 +20,7 @@ const KUPLA_S := 5.0  # kupla näkyy kohteella
 const ODOTA_S := 10.0  # kuplan jälkeen odotetaan pelaajaa (alle ODOTA_R m) enintään näin kauan
 const ODOTA_R := 10.0
 const JUMI_S := 25.0  # ei perillä näin kauan: Santtu siirretään kohteelle
-const KANTO_R := 0.9
+const KANTO_R := 1.3  # kannon keskeltä; Santun puhe näkyy 2,6 m:n päähän Santusta (kanto 2,2 m sivussa), joten kanto ensin
 const KUISTI_R := 40.0  # kuistin ilta vain mökin lähellä syötynä
 
 var game: Node  # main.gd
@@ -121,8 +121,13 @@ func kanto(e: bool, near: Callable) -> bool:
 		if e:
 			nouse()
 		return true
-	if not near.call(Mokki.GUEST_LOCAL, KANTO_R) or game.player != game.walker_out or game._carry != "":
+	if not near.call(Mokki.GUEST_LOCAL, KANTO_R) or game.player != game.walker_out:
 		return false
+	if game._carry == "kahvi":
+		return false  # kahvit Santulle (main.gd _hommat_logic): kanto ei saa peittää antoa
+	if game._carry != "":  # muu kantamus käsissä: kerrotaan miksi ei, eikä Santun puhe peitä kantoa
+		game._hint.text = "Kanto: kädet täynnä. Vie kantamus ensin perille, niin pääset istumaan."
+		return true
 	var kalja: bool = game.beers > 0
 	game._hint.text = "[E] Istu kannolle%s" % (" ja avaa kalja" if kalja else "")
 	if e:

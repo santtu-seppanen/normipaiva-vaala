@@ -11,7 +11,8 @@ const B := preload("res://scripts/build.gd")
 
 const TERVA_L := 20
 const LAUDAT := 12
-## Laudan mitta (saw_game.gd lauta-tila): tynnyrin päädyn laudat, sopiva pituus metreinä.
+## Laudan mitta (saw_game.gd lauta-tila), sopiva pituus metreinä: kyljen kuuteen lahoon kohtaan (PAIKAT, #165) kaksi
+## 14 cm:n lautaa rinnakkain kuhunkin.
 const LAUTA_MIN := 0.42
 const LAUTA_MAX := 0.58
 
@@ -35,9 +36,66 @@ const KULJETUS_REPLIIKIT := [
 	["isanta", "Tässä ne on. Kyllä sää sen kuntoon saat. Mää lähen takasin pellolle."],
 ]
 
+## Korjauskohdat (#165): saunan +X-kylki (kasan ja laavun puoli). Lauta k (kulma k * 360° / 28, 0 = +X-kylki keskeltä,
+## 90° = katto, kuten mokki.gd _build_barrel), paikan keskikohta z ja tila: "puuttuu" = laho pala on jo pudonnut,
+## "laho" = irrotetaan sorkkaraudalla. Paikka on laudan mittainen (PAIKKA_L), ja kaksi uutta lautaa naulataan reiän päälle.
+const PAIKAT := [[0, 0.0, "puuttuu"], [1, 0.05, "laho"], [25, -0.75, "laho"], [26, -0.75, "puuttuu"], [26, 0.7, "laho"],
+	[24, 0.7, "laho"]]
+const PAIKKA_L := 0.5
+const KYLKI := [23, 24, 25, 26, 27, 0, 1]  # tervattava kylki (laudat paanujen alapuolella, +X)
+
+## Korjauspelin Santtu (tynnyri_korjaus_game.gd): ei neuvo ilman kysymystä; kysymys (välilyönti) maksaa tähden osan.
+const KORJAUS_ALKU := "Mää istun tässä. Sää korjaat. Kysy jos on pakko, mutta ite oppii paremmin."
+const KORJAUS_KYSY := {
+	"irti": "Lahot palat on tummia ja sammaleisia, ne joustaa. Sorkkarauta rakoon ja vääntöä, ehjiä ei revitä.",
+	"laudat": "Kaks lautaa rinnakkain joka reiän päälle ja kumpaankin kaks naulaa, päihin. Osu naulan kantaan.",
+	"vanteet": "Vanne kasasta paikalleen ja kiristä. Vihreällä lukkoon, liika kiristys katkasee pultin.",
+	"terva": "Siveltimellä koko kylki, rauhassa. Jos pitää yhdessä kohtaa, terva valuu.",
+	"kiuas": "Piippu suoraan ensin, sitten ovi auki, puut pesään ja tuli.",
+}
+const KORJAUS_REAKTIO := {
+	"ehja": ["Hei, se oli ehjä lauta!", "No nyt revit hyvää puuta."],
+	"ohi": ["Auts. Peukalo ei oo naula.", "Ohi meni."],
+	"naps": ["Naps! Liikaa kiristystä.", "Pultti meni. Uus pultti ja alusta."],
+	"loysa": ["Löysä vielä.", "Ei se vielä pidä."],
+	"valuu": ["Valuu.", "Terva valuu, ku jää paikalleen."],
+	"irti": ["Laho lähti.", "Siinä oli sammalta enemmän ku puuta."],
+	"lauta": ["Suora lauta. Hyvä.", "Istuu ku valettu."],
+	"vanne": ["Kireellä.", "Nyt se pysyy kasassa."],
+	"terva": ["Tuoksuu ku isoisän aikaan.", "Tervattu kylki. Kestää taas."],
+	"tuli": ["Tuli palaa! Kohta on löylyt.", "Savu nousee suoraan. Hyvä veto."],
+}
+
 var terva := 0  # saunalle kerätty terva (litraa)
 var laudat := 0  # sahatut laudat
 var kuljetettu := false  # isäntä vei tavarat laavulle
+var tahdet := 0  # korjauspelin tähdet (#165), 0 = ei korjattu
+var kysymykset := 0  # korjauspelissä Santulta kysytyt
+
+
+## Tähdet kysymysten mukaan (#165): ilman kysymyksiä kolme, yksi tai kaksi kysymystä kaksi, enemmän yksi.
+static func tahdet_kysymyksista(n: int) -> int:
+	return 3 if n <= 0 else (2 if n <= 2 else 1)
+
+
+## Laudan k palat kyljen suunnassa (z -1,6 .. 1,6) korjauskohtien (PAIKAT) mukaan: [[z0, z1, tila]], tila "" (ehjä),
+## "laho" tai "puuttuu".
+static func lauta_palat(k: int) -> Array:
+	var cuts: Array = []
+	for pk: Array in PAIKAT:
+		if int(pk[0]) == k:
+			cuts.append([float(pk[1]) - PAIKKA_L / 2.0, float(pk[1]) + PAIKKA_L / 2.0, String(pk[2])])
+	cuts.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var out: Array = []
+	var z := -1.6
+	for c: Array in cuts:
+		if c[0] > z + 0.001:
+			out.append([z, c[0], ""])
+		out.append(c)
+		z = c[1]
+	if z < 1.6 - 0.001:
+		out.append([z, 1.6, ""])
+	return out
 
 
 func terva_ok() -> bool:
@@ -94,12 +152,16 @@ func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value("tynnyrisauna", "terva", terva)
 	cfg.set_value("tynnyrisauna", "laudat", laudat)
 	cfg.set_value("tynnyrisauna", "kuljetettu", kuljetettu)
+	cfg.set_value("tynnyrisauna", "tahdet", tahdet)
+	cfg.set_value("tynnyrisauna", "kysymykset", kysymykset)
 
 
 func load_from(cfg: ConfigFile) -> void:
 	terva = clampi(int(cfg.get_value("tynnyrisauna", "terva", 0)), 0, TERVA_L)
 	laudat = clampi(int(cfg.get_value("tynnyrisauna", "laudat", 0)), 0, LAUDAT)
 	kuljetettu = bool(cfg.get_value("tynnyrisauna", "kuljetettu", false))
+	tahdet = clampi(int(cfg.get_value("tynnyrisauna", "tahdet", 0)), 0, 3)
+	kysymykset = maxi(int(cfg.get_value("tynnyrisauna", "kysymykset", 0)), 0)
 
 
 ## Tarvikkeet (#164): tervatynnyri (kannessa valunutta tervaa), kahdentoista laudan pino rimoilla ja kaksi vannetta
@@ -107,20 +169,29 @@ func load_from(cfg: ConfigFile) -> void:
 ## laudat niiden takana pituussuunnassa (+Z = kärryn perä).
 static func tarvikkeet(karry := false) -> Node3D:
 	var root := Node3D.new()
+	var tg := Node3D.new()  # osat nimettyinä: korjauspeli (#165) piilottaa käytetyt
+	tg.name = "Terva"
+	root.add_child(tg)
+	var lg := Node3D.new()
+	lg.name = "Laudat"
+	root.add_child(lg)
+	var vg := Node3D.new()
+	vg.name = "Vanteet"
+	root.add_child(vg)
 	var barrel := Vector3(0, 0, -1.2) if karry else Vector3.ZERO
 	var hoops := Vector3(0, 0, -1.2) if karry else Vector3(-0.6, 0, 0.3)
 	var tar := Color(0.12, 0.08, 0.05)
-	B.mesh(root, B.cyl(0.29, 0.29, 0.88, 16), barrel + Vector3(0, 0.44, 0), Color(0.2, 0.13, 0.08))
+	B.mesh(tg, B.cyl(0.29, 0.29, 0.88, 16), barrel + Vector3(0, 0.44, 0), Color(0.2, 0.13, 0.08))
 	for y in [0.12, 0.44, 0.76]:
-		B.mesh(root, B.cyl(0.3, 0.3, 0.03, 16), barrel + Vector3(0, y, 0), Color(0.28, 0.2, 0.14))
-	B.mesh(root, B.cyl(0.27, 0.27, 0.01, 16), barrel + Vector3(0, 0.885, 0), tar)
-	B.mesh(root, B.boxm(Vector3(0.05, 0.3, 0.01)), barrel + Vector3(0.18, 0.72, 0.285), tar).rotation.z = 0.1  # valuma
+		B.mesh(tg, B.cyl(0.3, 0.3, 0.03, 16), barrel + Vector3(0, y, 0), Color(0.28, 0.2, 0.14))
+	B.mesh(tg, B.cyl(0.27, 0.27, 0.01, 16), barrel + Vector3(0, 0.885, 0), tar)
+	B.mesh(tg, B.boxm(Vector3(0.05, 0.3, 0.01)), barrel + Vector3(0.18, 0.72, 0.285), tar).rotation.z = 0.1  # valuma
 	var board := Color(0.9, 0.79, 0.6)
 	for k in 12:  # neljä kerrosta, kolme rinnakkain
 		var layer := k / 3
 		var at := Vector3(-0.15 + (k % 3) * 0.15, 0.065 + layer * 0.047, 0.6) if karry else \
 			Vector3(0.75 + (k % 3) * 0.15, 0.065 + layer * 0.047, 0)
-		var b := B.mesh(root, B.boxm(Vector3(0.14, 0.045, 0.5)), at, board.darkened(0.04 * ((k * 7) % 3)))
+		var b := B.mesh(lg, B.boxm(Vector3(0.14, 0.045, 0.5)), at, board.darkened(0.04 * ((k * 7) % 3)))
 		b.rotation.y = 0.02 * ((k * 5) % 3 - 1)
 	for x in [-0.25, 0.25]:  # rimat laudan alla (kärryssä poikittain)
 		var rima := B.mesh(root, B.boxm(Vector3(0.04, 0.04, 0.62)), (Vector3(0, 0.02, 0.6 + x) if karry else Vector3(0.9 + x, 0.02, 0)),
@@ -137,5 +208,5 @@ static func tarvikkeet(karry := false) -> Node3D:
 		hoop.mesh = tm
 		hoop.material_override = B.mat(Color(0.3, 0.3, 0.32))
 		hoop.position = hoops + Vector3(i * 0.05, 0.02 + i * 0.032, 0)
-		root.add_child(hoop)
+		vg.add_child(hoop)
 	return root

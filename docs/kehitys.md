@@ -365,7 +365,7 @@ loppu), joten kuvat ja mittaukset osuvat samaan hetkeen hitaallakin koneella: yl
 hiilloksen yllä, vähintään 40 px, suurennos), istuma hirsipenkillä ja läpimenot tikku kädessä, asetelma kuudesta suunnasta
 (`makkara_asento_koottu`), syönti (tikku maassa, makkara kädessä), toinen haukku (kärki suussa, suurennos), loppu ja paluu peliin
 (makkara kului, viesti, pelaaja laavulla). Testikohtauksen runko
-(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", "tynnyri_tarvikkeet"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja
+(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", "tynnyri_tarvikkeet", "tynnyri_korjaus"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja
 palauttaa tallennuksen.
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
 kevättyöt), luvun avautuminen luvun 1 jälkeen Santun vinkistä ja päiväkirjan rivit, isännän portti (ei esittelyä eikä koneisiin ennen
@@ -377,6 +377,11 @@ jälkeen Santun vihjeestä (keräysvaiheet rinnakkain, päiväkirjan laskurit), 
 Santulle, lautasahaus (50 cm kelpaa, 30 cm ja vino eivät), isännän kysymys pois päältä ilman tarvikkeita, kuljetuksen
 välianimaatio testikohdissa (lastaus, laavu, purku), rikkinäinen sauna ei lämpiä, Santun repliikit ja tallennus. Kuvat `tt_*`
 (lauta pukilla ja sahattuna, kuljetus, rikkinäinen sauna, ovi ja kiuas, tarvikekasa, ehjä sauna). Rivit `TT OK`.
+`--scene=tynnyri_korjaus` (`tools/testit/tynnyri_korjaus.gd`, #165): korjauspeli laavulla. Santun valinta, keskeytys (sauna ja kasa
+palautuvat, ei lippua), Santtu kannolla ja läpimenot (`Asento.solids`), lahot irti (ehjän vääntö virhe), laudat ja naulat (ohi
+lyönti virhe), vanteet (ylikiristys katkaisee pultin, lukitus), tervaus ja valuma, kysymys Santulle (tähdet 2), piippu, ovi, puut
+ja tuli, paluu mökille (lippu, ehjä sauna) ja tallennus. Testi tähtää kohteisiin `aim()`-funktiolla eikä hiirellä. Kuvat `tk_*`
+(jokainen vaihe ja lähikuvat: kylki, Santtu kannolla, irrotus, naula, valuma, tuli). Rivit `TK OK`.
 `--scene=kalle_keikka` (`tools/testit/kalle_keikka.gd`, #162): Korpi-Kallen kantokeikka. Tarjous Kallen valikossa (5 €), pino ja tutkan
 merkit (Ta, Pa), kolme kuormaa järjestyksessä (säkki, säkki, tynnyri; kantaessa 0,8-kertainen vauhti), maksu vasta viimeisestä
 (raha ja harmaa +5, muut laskurit ennallaan, lippu `kalle_keikka`), kerran päivässä, Santtu haistaa savun (repliikki ja luottamus −2

@@ -176,6 +176,21 @@ func _end(done: Callable) -> void:
 	_layer.visible = false
 
 
+## Musta häivytys ilman palkkeja (#165: mökiltä laavulle ja takaisin): mid kutsutaan ruudun ollessa musta.
+func blink(mid: Callable, t := 0.5) -> void:
+	_layer.visible = true
+	_title.text = ""
+	_sub.text = ""
+	_band.visible = false
+	_layout_bars(0.0)
+	await _fade_to(1.0, t)
+	mid.call()
+	await get_tree().process_frame
+	await _fade_to(0.0, t)
+	if not busy:
+		_layer.visible = false
+
+
 func _fade_to(a: float, t: float) -> void:
 	var tw := _tween()
 	tw.tween_property(_fade, "color:a", a, t)
