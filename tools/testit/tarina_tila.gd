@@ -116,12 +116,14 @@ func run() -> void:
 	r = _vanha(arki + kaisua, sauna)
 	chs = r[1].chapters
 	_ok(_titles(r[1]) == ["1. Arki", "2. Kaisua", "3. Tynnyrisauna", "4. Vaala"] and chs[1].done and not chs[2].done
-		and chs[2].rows == [["Tästä lisää myöhemmin.", false, 0]], "vanha luku2+luku7: luvut %s" % [_titles(r[1])])
+		and chs[2].rows.size() == 1 and String(chs[2].rows[0][0]).begins_with("Keskimmäisen laavun tynnyrisauna"),
+		"vanha luku2+luku7: luvut %s, luku 3 %s" % [_titles(r[1]), chs[2].rows])
 	# Näytös 1: mopo lukossa (#160), Vaala näkyy vain lukkorivinä eikä Santtu vihjaa mopolla Vaalaan.
 	_ok(chs.size() == 4 and chs[3].rows == [[Quests.MOPO_LUKKO_RIVI, false, 0]] and not r[1].more,
 		"vanha luku2+luku7 näytös 1: Vaalan rivit %s" % [chs[3].rows if chs.size() > 3 else "-"])
 	a = r[0].active_step(arki + kaisua, _lipuin(r[0], sauna))
-	_ok(a.is_empty(), "vanha luku2+luku7 näytös 1: avoin vaihe %s (ei Vaala-vihjettä)" % [a[1].id if not a.is_empty() else "-"])
+	_ok(not a.is_empty() and a[1].id == "t_alku", "vanha luku2+luku7 näytös 1: avoin vaihe %s (luku 3 Santun vihjeestä, ei Vaala-vihjettä)" % [
+		a[1].id if not a.is_empty() else "-"])
 	# Näytös 2 (avaimet saatu): Vaalan ensimmäinen vaihe auki ja Santun Vaala-vihje.
 	r[0].tarina.nosta_naytos(2)
 	a = r[0].active_step(arki + kaisua, _lipuin(r[0], sauna))

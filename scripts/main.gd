@@ -270,6 +270,7 @@ const Quests := preload("res://scripts/quests.gd")
 const Luottamus := preload("res://scripts/luottamus.gd")
 const Arki := preload("res://scripts/arki.gd")
 const KalleKeikka := preload("res://scripts/kalle_keikka.gd")
+const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Journal := preload("res://scripts/journal.gd")
 const Matkaopas := preload("res://scripts/matkaopas.gd")
@@ -340,6 +341,7 @@ var endings: RefCounted  # onnellisten loppujen kokoelma (endings.gd, #132)
 var quests: RefCounted  # tarinan luvut ja sivutehtävät (quests.gd, #132)
 var arki: RefCounted  # luku 1 Arki: esittely, vieraan kanto, kuistin ilta (arki.gd, #161)
 var kalle_keikka: RefCounted = KalleKeikka.new()  # Korpi-Kallen kantokeikka (kalle_keikka.gd, #162); game asetetaan _readyssä
+var tynnyri: RefCounted = TynnyriSauna.new()  # luku 3 Tynnyrisauna: tarvikkeet ja kuljetus (tynnyrisauna.gd, #164)
 var _journal: Control  # Normipäiväkirja ja reppu yhtenä vihkona (O / I), journal.gd
 var _matkaopas: Control  # Matkaopas (B), matkaopas.gd; saadaan taksikuskilta
 var taneli_int: Node3D
@@ -2105,6 +2107,7 @@ var _idea_t := 0.0
 
 
 func _quest_ideas() -> void:
+	_tynnyri_nakyma()
 	quests.update_done(tilat.firsts, quest_flag, day, [])
 	for q in quests.newly_known(tilat.firsts, quest_flag, day):
 		if quests.check(q.done, tilat.firsts, quest_flag):
@@ -2147,6 +2150,14 @@ func quest_flag(name: String) -> bool:
 			return asema_katkot.get("vaala", 0) == 2
 		"hommat_3pv":  # luku 1 Arki (#161): kolme hommapäivää, kaksi hyvää; vanha tehty luku = hommat_ok
 			return (hommat != null and Quests.hommat_ehto(hommat.reviews).ok) or quests.tarina.lippu("hommat_ok")
+		"tynnyri_kuultu":  # luku 3 (#164): Santun vihje kuultu
+			return quests.heard.has("t_alku")
+		"tynnyri_terva":
+			return tynnyri.terva_ok()
+		"tynnyri_laudat":
+			return tynnyri.laudat_ok()
+		"tynnyri_kuljetettu":
+			return tynnyri.kuljetettu
 	return quests.tarina.lippu(name)  # tarinan liput (ilta_esitelty, ilta_kuisti, arki_vanha, ...)
 
 
@@ -2159,6 +2170,8 @@ func quest_progress(key: String) -> String:
 			return "%d / %d" % [viina_found.size(), Mokki.VIINA.size()]
 		"asemakatkot":
 			return "%d / 1" % (1 if asema_katkot.get("vaala", 0) == 2 else 0)
+		"tynnyri_terva", "tynnyri_laudat":
+			return tynnyri.edistyminen(key)
 		"hommat_3pv":
 			var he: Dictionary = Quests.hommat_ehto(hommat.reviews if hommat != null else [])
 			return "päivät %d/3, hyviä (≥ 3★) %d/2" % [mini(he.paivat, 3), mini(he.hyvat, 2)]
@@ -9015,6 +9028,9 @@ func _farm_logic(k: Node3D) -> bool:
 			if id in ["pimea_ota", "pimea_ei", "pimea_tehty", "vanteet"]:
 				_kaisua_luku2(id)
 				return
+			if id == "tynnyri_vie":  # luku 3 (#164): kuljetus, kun keskustelu on suljettu
+				_tynnyri_odottaa = true
+				return
 			if id == "vinkki":  # isäntä kertoi toisesta tilasta: sen vaihe kuultu (Kaisua, id luku7)
 				var sid := "m_" + str(k.site.toinen)
 				if not quests.heard.has(sid):
@@ -9042,10 +9058,15 @@ func _farm_logic(k: Node3D) -> bool:
 	k.avoinna = k.tila.talked or quests.heard.has("m_kaisua") or tt.naytos >= 2 or _luku_tehty("luku2")
 	k.vanteet_tarjolla = not tt.lippu("kaisua_vanteet") and _luku_tehty("luku7")
 	k.emanta_vastattu = tt.lippu("emanta_totuus") or tt.lippu("emanta_valhe")
+	k.tynnyri = "" if not _tynnyri_auki() else ("koossa" if tynnyri.koossa(tt.lippu("kaisua_vanteet")) else "kesken")
 	k.toinen_vinkki = k.site.toinen != "" and not tilat.firsts.has("maatila_%s_isanta" % k.site.toinen)
 	k.money = money
 	k.clock_min = clock_min
 	var driving: bool = player == k.traktori or player == k.puimuri
+	if _tynnyri_odottaa and not driving and player == walker_out and walker_out.controls_enabled and not cutscene.busy \
+			and not _talk_box.is_open():
+		_tynnyri_kuljetus()
+		return true
 	if _emanta_odottaa and not driving and player == walker_out and walker_out.controls_enabled and not cutscene.busy \
 			and not _talk_box.is_open():
 		_emanta_kysy()
@@ -9723,8 +9744,13 @@ func _hommat_logic(e: bool, near: Callable) -> bool:
 		return true
 	if near.call(Mokki.PUU_SAW_LOCAL, 1.6):
 		_hint.text = "[E] Sahaa saunapuita pukilla (pölkkyjä %d)" % _mokki_polkyt
+		var laudat: bool = _tynnyri_auki() and not tynnyri.laudat_ok()  # luku 3 (#164): tynnyrisaunan laudat
+		if laudat:
+			_hint.text += "   [Q] Sahaa lautoja tynnyrisaunaan (%d / %d)" % [tynnyri.laudat, TynnyriSauna.LAUDAT]
 		if e:
 			_start_mokki_saw()
+		elif laudat and Input.is_action_just_pressed("bell"):
+			_start_mokki_saw(true)
 		return true
 	if near.call(Mokki.PUU_CHOP_LOCAL, 1.4):
 		_hint.text = "[E] Halko pölkkyjä (pölkkyjä %d%s)" % [_mokki_polkyt,
@@ -10178,6 +10204,9 @@ func _on_santtu_menu(id: String) -> Array:
 func _santtu_chat_line() -> String:
 	if mokki.puuhat.working():
 		return mokki.puuhat.chat_line()
+	if (_tynnyri_auki() or (tynnyri.kuljetettu and not TynnyriSauna.korjattu(quests.tarina, Quests.TYNNYRI_VALIAIKAINEN))) \
+			and randf() < 0.6:  # luku 3 (#164): seuraava tarvike tai korjaus
+		return tynnyri.santtu_rivi(quests.tarina.lippu("kaisua_vanteet"))
 	var line: String = Mokki.SANTTU_LINES.pick_random()
 	if hommat.reviews.size() > 0 and "arvostelu" in line:
 		line = "Arvosteluja on jo %d, keskiarvo %s tähteä. Kyllä tää vielä nousee." % [hommat.reviews.size(),
@@ -10186,18 +10215,90 @@ func _santtu_chat_line() -> String:
 
 
 ## Puupaikan sahaus ja halkominen mökillä (kodan minipelit, Santtu katsojana).
-func _start_mokki_saw() -> void:
+func _start_mokki_saw(laudat := false) -> void:
 	var sg := SawGame.new()
-	sg.lines = Hommat.SAW_LINES
+	sg.lines = Hommat.LAUTA_LINES if laudat else Hommat.SAW_LINES
 	sg.watcher_spots = {"santtu": Vector3(1.6, 0, -0.55)}
-	sg.sawn.connect(func() -> void:
-		_mokki_polkyt += 1
-		tilat.first("sahaus")
-		_wood_work())
+	if laudat:  # luku 3 (#164): tynnyrisaunan päätylaudat; vinot ja väärän mittaiset eivät kelpaa
+		sg.lauta = true
+		sg.lauta_min = TynnyriSauna.LAUTA_MIN
+		sg.lauta_max = TynnyriSauna.LAUTA_MAX
+		sg.lauta_alku = tynnyri.laudat
+		sg.lauta_tavoite = TynnyriSauna.LAUDAT
+		sg.sawn.connect(func() -> void:
+			tilat.first("sahaus")
+			if sg.last_ok and not tynnyri.laudat_ok():
+				tynnyri.laudat += 1
+				if tynnyri.laudat_ok():
+					_queue_message("Kaksitoista lautaa tynnyrisaunalle! Ne odottavat pinon vieressä.", 3.5)
+					_save_game())
+	else:
+		sg.sawn.connect(func() -> void:
+			_mokki_polkyt += 1
+			tilat.first("sahaus")
+			_wood_work())
 	var l := Mokki.PUU_SAW_LOCAL
 	_start_kota_game(sg, Vector3(l.x, Mokki.h(l.x, l.z), l.z), 0.0, func() -> String:
+		if laudat:
+			_save_game()
+			return "Sahattu %d lautaa, kelvollisia %d. Tynnyrisaunalle %d / %d." % [sg.polkyt_made, sg.kelpaa,
+				tynnyri.laudat, TynnyriSauna.LAUDAT] if sg.polkyt_made > 0 else ""
 		return "Sahattu %d pölkkyä! Pölkkyjä %d. Halko ne pilkkomispölkyllä." % [sg.polkyt_made, _mokki_polkyt] \
 			if sg.polkyt_made > 0 else "", mokki)
+
+
+var _tynnyri_odottaa := false  # isäntä lupasi viedä tavarat (#164), välianimaatio alkaa keskustelun jälkeen
+
+
+## Kaisuan isäntä vie tynnyrisaunan tarvikkeet traktorilla laavulle (#164, cutscene.tynnyri_kuljetus): lastaus mökin
+## pihassa ajotien päässä (traktorin keula Kaisuantielle), purku laavulla rikkinäisen saunan viereen. Pelaaja jää
+## Kaisualle (laavulle ei näytöksessä 1 pääse jalan), ja lippu tynnyri_kuljetettu kirjataan purussa.
+func _tynnyri_kuljetus() -> void:
+	_tynnyri_odottaa = false
+	var k: Node3D = mokki.kaisua
+	_ensure_mopo_trip()
+	var vl: Node3D = mopo_trip.neittava
+	_act_begin()
+	var hide: Array = [k.isanta, k._bubble, k.isanta_guide]
+	if mokki.santtu != null:
+		hide.append(mokki.santtu)
+	cutscene.hide_nodes.append_array(hide)
+	var piha: Vector3 = mokki.to_global(Vector3(-7.0, 0, -24.0))  # ajotie mökin takana (Kaisuantie RIDE_LOCAL z -29)
+	var fwd: Vector3 = mokki.global_transform.basis * Vector3(0, 0, -1)
+	var ground_m := func(p: Vector3) -> Vector3:
+		var l: Vector3 = mokki.to_local(p)
+		return mokki.to_global(Vector3(l.x, Mokki.h(l.x, l.z), l.z))
+	var ground_l := func(p: Vector3) -> Vector3:
+		var l: Vector3 = vl.to_local(p)
+		return vl.to_global(Vector3(l.x, vl.h(l.x, l.z), l.z))
+	var cast := {"isanta_look": k.site.isanta_look, "isanta_name": k.site.isanta_name, "santtu_look": Mokki.SANTTU_LOOK}
+	var unload := func() -> void:
+		tynnyri.kuljetettu = true
+		_tynnyri_nakyma()
+	cutscene.tynnyri_kuljetus(piha, fwd, ground_m, vl.barrel_frame(), ground_l, cast, TynnyriSauna.KULJETUS_REPLIIKIT, unload,
+		func() -> void:
+			for n in hide:
+				cutscene.hide_nodes.erase(n)
+			tynnyri.kuljetettu = true
+			_tynnyri_nakyma()
+			_act_end()
+			_advance_clock(60.0)
+			_save_game()
+			_queue_message("Tynnyrisaunan tarvikkeet ovat Keskimmäisen laavulla. Seuraavaksi korjaus.", 4.0))
+
+
+## Tynnyrisaunan näkymä laavulla (#164): rikki, kunnes korjattu (#165), ja tarvikekasa rannassa kuljetuksen jälkeen.
+func _tynnyri_nakyma() -> void:
+	if mopo_trip == null or mopo_trip.neittava == null or not mopo_trip.neittava.has_method("barrel_body"):
+		return
+	var ehja: bool = TynnyriSauna.korjattu(quests.tarina, Quests.TYNNYRI_VALIAIKAINEN)
+	Mokki.set_barrel_state(mopo_trip.neittava.barrel_body(), ehja, tynnyri.kuljetettu and not ehja)
+
+
+## Luku 3 Tynnyrisauna (#164): tarvikkeiden keräys käynnissä (Santun vihje kuultu, tavarat vielä mökillä, näytös 1).
+func _tynnyri_auki() -> bool:
+	return quests.heard.has("t_alku") and not tynnyri.kuljetettu and quests.tarina.naytos == 1 \
+		and not TynnyriSauna.korjattu(quests.tarina, Quests.TYNNYRI_VALIAIKAINEN)
 
 
 func _start_mokki_chop() -> void:
@@ -10248,8 +10349,12 @@ func _tervahauta_done(g: Node3D) -> String:
 	_advance_clock(150.0)
 	tilat.add("vasymys", -0.1)
 	_terva_litrat += g.litres
-	var pay := roundi(g.litres * TERVA_PRICE)
-	ansio(pay, "rehellinen", false)  # oma luottamussyy: terva
+	# Luku 3 (#164): terva tynnyrisaunalle, kunnes 20 l on koossa; vain loput myydään Santulle.
+	var saunalle: int = tynnyri.lisaa_terva(g.litres) if _tynnyri_auki() else 0
+	var myyty: int = g.litres - saunalle
+	var pay := roundi(myyty * TERVA_PRICE)
+	if pay > 0:
+		ansio(pay, "rehellinen", false)  # oma luottamussyy: terva
 	var msg := ""
 	match g.result:
 		"ok":
@@ -10270,6 +10375,11 @@ func _tervahauta_done(g: Node3D) -> String:
 			msg = "Hauta sammui: tervaa %d litraa. Santtu osti tilkan, +%s €." % [g.litres, _eur(pay)]
 		_:
 			msg = "Hautaa jäi vahtimatta: tervaa %d litraa. +%s €." % [g.litres, _eur(pay)]
+	if saunalle > 0:  # viestit olettavat myynnin: tynnyrisaunan osuus perään
+		var kehu := " Santtu: \"Parempaa kuin isoisän.\"" if "isoisän" in msg else ""
+		msg = msg.split(" Santtu osti")[0].split(" +")[0]
+		msg += " Tynnyrisaunalle %d l (yhteensä %d / %d l)%s.%s" % [saunalle, tynnyri.terva, TynnyriSauna.TERVA_L,
+			", loput Santulle +%s €" % _eur(pay) if pay > 0 else "", kehu]
 	if g.litres > _terva_best:
 		_terva_best = g.litres
 	_save_game()
@@ -11905,6 +12015,9 @@ func _salminen_swim() -> void:
 ## Tynnyrisauna Keskimmäisen rannassa: löylyt välianimaationa (sauna on aina lämmin), Santtu tulee kylmien kaljojen
 ## kanssa kuten savusaunassa, sitten pulahdus laiturilta.
 func _barrel_sauna() -> void:
+	if not TynnyriSauna.korjattu(quests.tarina, Quests.TYNNYRI_VALIAIKAINEN):  # luku 3 (#164): korjaus ensin (#165)
+		_show_message("Tynnyrisauna on lahonnut: laudat lahot, vanteet löysällä ja kiuas kylmä. Löylyt vasta korjauksen jälkeen.", 4.0)
+		return
 	_act_begin()
 	var frame: Transform3D = mopo_trip.neittava.barrel_frame()
 	cutscene.sauna_relax(frame, false, func() -> void:
@@ -14383,6 +14496,7 @@ func _load_game() -> void:
 	quests.load_from(cfg)
 	arki.load_from(cfg)
 	kalle_keikka.load_from(cfg)
+	tynnyri.load_from(cfg)
 	quests.sync(tilat.firsts, quest_flag)  # vanha tallennus: näytös jo käydyistä paikoista (#157)
 	_taxi_mokki_return = cfg.get_value("tarina", "taksi_paluu", false)
 	_resume_saved = cfg.get_value("peli", "paikka", [])
@@ -14554,6 +14668,8 @@ func _save_game() -> void:
 		arki.save_to(cfg)
 	if kalle_keikka != null:
 		kalle_keikka.save_to(cfg)
+	if tynnyri != null:
+		tynnyri.save_to(cfg)
 	cfg.save(SAVE_PATH)
 
 
@@ -15758,7 +15874,7 @@ func _draw_when_hidden() -> void:
 	)
 
 
-const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_tila", "luottamus", "tie", "tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_tila", "luottamus", "tie", "tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 func _maybe_screenshot() -> void:
@@ -16033,10 +16149,12 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna":
+		"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
+				"tynnyri_tarvikkeet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
 			# ja kuvat (tools/testit/kalle_keikka.gd). Luku 2 Kaisua (#163): kaisua_luku2 (tools/testit/kaisua_luku2.gd).
+			# Luku 3 tarvikkeet ja kuljetus (#164): tynnyri_tarvikkeet (tools/testit/tynnyri_tarvikkeet.gd).
 			# laavu_makkara = laavun makkaranpaisto (V-204, tools/testit/laavu_makkara.gd).
 			# Mikään ei saa muuttaa pelaajan tallennusta.
 			var saved_ak := FileAccess.get_file_as_bytes(SAVE_PATH)

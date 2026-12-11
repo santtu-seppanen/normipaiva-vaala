@@ -175,6 +175,10 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   (liput `kaisua_pimea_ota`, `kaisua_pimea_tehty`); kieltäytyminen (`kaisua_pimea_ei`) ei maksa mitään.
 - **Vanteet:** kun luku 2 on tehty, isäntä antaa konevajasta vanhat tynnyrinvanteet tynnyrisaunaan (lippu `kaisua_vanteet`,
   luku 3).
+- **Luku 3 Tynnyrisauna, tarvikkeet** (`tynnyrisauna.gd`, #164): luvun 2 jälkeen Santtu kertoo Keskimmäisen laavun lahonneesta
+  tynnyrisaunasta. Tarvikkeet: tervahaudan terva saunalle 20 litraan asti (Santulle myydään vain ylimenevä), mökin sahapukilla
+  Q sahaa 12 lautaa (42–58 cm ja suora pää; vinot ja väärän mittaiset eivät kelpaa) ja isännän vanteet. Kun ne ovat koossa,
+  isäntä vie ne traktorin peräkärryllä laavulle (välianimaatio). Laavun tynnyrisauna on rikki eikä lämpiä ennen korjausta (#165).
 - **Legendaariset hetket** koetaan kohtauksina (`cutscene.gd maatila_*`): Kaisuan heinätalkoot, Kaisuan sato ja Kaisuan kylvöt.
   Ketjun jälkeen isäntä kutsuu pelaajan, ja keskusteluikkunan valinta aloittaa kohtauksen.
 
@@ -182,7 +186,8 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 
 - **Sahaus** on FPS-minipeli: tähtää tukkiin ja merkkaa katkaisukohta (pölkyn mitta näkyy, pukin välistä ei sahata), sitten
   sahaa hiiren eteen-taakse-liikkeellä. Kädet ja tuulenpuuskat kallistavat sahaa: pidä se suorassa hiiren sivuliikkeellä,
-  muuten saha kiilaa. Liian kiivas riuhtominen saa sahan hyppäämään uralta.
+  muuten saha kiilaa. Liian kiivas riuhtominen saa sahan hyppäämään uralta. Luvun 3 aikana mökin pukilla sahataan myös
+  lautoja tynnyrisaunaan (lauta lappeellaan pukilla, mitta 42–58 cm, vino pää ei kelpaa).
 - **Halonhakkuu** on FPS-minipeli: nosta pölkky läjästä, käännä se oikein päin ja aseta keskelle halkaisupölliä. Pölkky
   pysyy pystyssä vain tasainen pää alaspäin: väärin päin tai reunalle asetettu pölkky pyörähtää pois. Sitten tähtää
   kirveellä hiirellä ja iske. Keskelle osunut isku halkaisee pölkyn neljäksi haloksi, vähän sivuun osunut jää kiinni ja
@@ -1445,7 +1450,7 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
 ## Normipäiväkirja: tehtävät, onnelliset loput ja legendaariset hetket (O)
 
 - **Tarina** etenee luvuittain järjestyksessä: 1. Arki (Santun hommat ja savusaunan korjaus), 2. Kaisua (Kaisuan tilan työt),
-  3. Tynnyrisauna (tulossa: "Tästä lisää myöhemmin.") ja 4. Vaala (Siitari, Oulujärven lava, kiihdytys); seuraava luku näkyy,
+  3. Tynnyrisauna (tarvikkeet ja kuljetus, #164) ja 4. Vaala (Siitari, Oulujärven lava, kiihdytys); seuraava luku näkyy,
   kun edellinen on tehty. Tarina-sivun yläreunassa on tarinarivi: näytös, kesken oleva luku ja Santun luottamus sanoin (esim.
   "I Paapeli · 1. Arki · Santtu: epäluuloinen"). Vanhassa tallennuksessa, jossa on jo käyty Vaalassa, tekemättömät Paapelin luvut
   näkyvät "(ohitettu)". Tila ja näytökset: [tarinarunko.md](tarinarunko.md). Seuraavaan vaiheeseen vihjataan puheissa (Santtu, Siitarin baarimikko, aidan takana porukka).

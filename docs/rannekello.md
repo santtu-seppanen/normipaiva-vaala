@@ -37,4 +37,4 @@ Rannekoru on hopeinen helmiketju löysästi ranteen ympärillä (3 mm väli).
 istuen. Lähikuvat kellosta neljältä sivulta ja kaukaa sekä rannekorusta. RANNEKELLO-rivit kertovat ranteen säteet
 (selkä, kämmen ja sivut).
 
-Avoimet puutteet: `docs/avoimet-viat.md` V-228.
+Avoimet puutteet: `docs/avoimet-viat.md` V-234.

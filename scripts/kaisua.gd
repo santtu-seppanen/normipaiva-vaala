@@ -19,6 +19,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Tila := preload("res://scripts/kaisua_tila.gd")
+const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 const Pelto := preload("res://scripts/kaisua_pelto.gd")
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
 const Ajoneuvo := preload("res://scripts/kaisua_ajoneuvo.gd")
@@ -87,6 +88,9 @@ var helper_field := -1  # pelto, jota Santtu ajaa
 ## tavattu jo); vanteet_tarjolla = luku 2 tehty eikä vanteita annettu; emanta_vastattu = talkooruoan kysymys vastattu.
 var avoinna := true
 var vanteet_tarjolla := false
+## Luku 3 (#164, main asettaa joka ruutu): "" = ei tynnyrisaunan keräystä, "kesken" = tarvikkeita puuttuu, "koossa" = isäntä
+## voi viedä ne traktorilla laavulle (progress "tynnyri_vie", main.gd käynnistää välianimaation keskustelun jälkeen).
+var tynnyri := ""
 var emanta_vastattu := true
 var toinen_vinkki := false  # luku 7 (main.gd): toisen tilan isäntää ei ole tavattu, joten isäntä vinkkaa siitä
 var _toinen_day := -1  # päivä, jona isäntä viimeksi vinkkasi toisesta tilasta
@@ -2390,6 +2394,9 @@ func talk_options() -> Array:
 		o.append(["pimea_ei", site.texts.pimea_ei_valinta, true, "", true])
 	if vanteet_tarjolla and site.texts.has("vanteet"):
 		o.append(["vanteet", site.texts.vanteet_valinta, true, "", true])
+	if tynnyri != "":
+		o.append(["tynnyri_vie", TynnyriSauna.ISANTA_VALINTA, tynnyri == "koossa", "terva, laudat ja vanteet ensin",
+			tynnyri == "koossa"])
 	for lid in tila.legend_wait:
 		var kind := legend_kind(lid)
 		o.append([kind, site.texts[kind + "_valinta"], true, "", true])
@@ -2412,6 +2419,12 @@ func talk_choose(id: String) -> String:
 			tila.pimea = "kesken" if id == "pimea_ota" else "ei"
 			progress.emit(id)
 			return site.texts[id]
+		"tynnyri_vie":
+			if tynnyri != "koossa":
+				return TynnyriSauna.ISANTA_KESKEN
+			tynnyri = ""
+			progress.emit("tynnyri_vie")
+			return "No viedään. Mää tuun traktorilla mökille, nostetaan kamat kärryyn."
 		"vanteet":
 			if not vanteet_tarjolla:
 				return "Ne on jo sulla."

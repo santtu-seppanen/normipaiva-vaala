@@ -80,7 +80,7 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 |---|---|---|---|
 | 1. Arki | `luku2` | I | tehty (#161): esittely, ensikerrat, kolme hommapäivää, savusauna, löylyjuttu, kuistin ilta |
 | 2. Kaisua | `luku7` | I | tehty (#163): portti, pakolliset ketjut, talkooruoan valinta, pimeä keikka, vanteet |
-| 3. Tynnyrisauna | `luku_tynnyri` | I | "Tästä lisää myöhemmin." (#164–#166) |
+| 3. Tynnyrisauna | `luku_tynnyri` | I | tarvikkeet ja kuljetus tehty (#164); korjaus (#165) ja löylyt (#166) tekemättä |
 | 4. Vaala | `luku3` | II | pelissä |
 | 5. Helena, 6. Oma kämppä, 7. Kajaani, 8. Muutto | `luku_helena`, `luku_kamppa`, `luku_kajaani`, `luku_muutto` | II–III | tekemättä |
 
@@ -185,12 +185,21 @@ viskikätkö on viimeinen kiusaus ennen kylille lähtöä.
 
 1. **Tarvikkeet:** tervaa omasta tervahaudasta (vähintään 20 l), laudat sahaamalla (sahaus-minipeli) ja vanteet Kaisuan
    konevajasta (isäntä antaa, jos luku 2 on tehty).
-2. **Kuljetus:** tavarat soutuveneellä Keskimmäisen rannalle (kalastuksen soutu), koska tie on mopon matka.
+2. **Kuljetus:** Kaisuan isäntä vie tavarat traktorin peräkärryllä laavulle, koska tie on mopon matka. (Alkuperäinen ajatus
+   oli soutuvene, mutta mökin Likanen ja laavun Keskimmäinen eivät ole yhteydessä: valittu 11.12.)
 3. **Korjaus:** uusi minipeli laavulla (kodan minipelien pohja): vanhat laudat irti, uudet tilalle, vanteet kiristys,
    tervaus, kiuas. Rakenne kuten savusaunan korjaus, mutta ilman Santun neuvoja (vihjeet vain kysyttäessä, ja jokainen
    kysymys laskee lopputähtiä).
-4. **Ensimmäiset löylyt:** Santtu ja Korpi-Kalle soutavat paikalle. Löylyjen jälkeen Santtu ojentaa mopon avaimet:
+4. **Ensimmäiset löylyt:** Santtu ja Korpi-Kalle tulevat paikalle. Löylyjen jälkeen Santtu ojentaa mopon avaimet:
    "Nyt sää oot valmis." Legendaarinen hetki **Tynnyrisauna**.
+
+**Pelissä (#164, `tynnyrisauna.gd`):** luku 3 avautuu luvun 2 jälkeen Santun vihjeestä (`t_alku`). Keräysvaiheet ovat
+rinnakkain: tervahaudan terva menee saunalle 20 litraan asti (ei rahaa, ylimenevä Santulle), mökin sahapukilla Q sahaa
+lautoja (lauta-tila: 42–58 cm ja suora pää kelpaavat, 12 kpl) ja vanteet tulevat luvun 2 lopussa isännältä. Kun kaikki on
+koossa, isäntä vie ne traktorilla (välianimaatio: lastaus mökin ajotiellä, Keskimmäisen laavulla rikkinäinen sauna ja purku
+rantaan; lippu `tynnyri_kuljetettu`). Laavun tynnyrisauna on rikki (lahot ja puuttuvat laudat, löysät vanteet, raollaan oleva
+ovi ja kylmä kiuas), eikä se lämpiä ennen korjausta (`tynnyrisauna_korjattu`, #165). Väliaikaisesti (V-201) sauna on ehjä
+avainten jälkeen. Testi `tools/testit/aja.sh scene tynnyri_tarvikkeet`.
 
 **Ehdot näytöksen loppuun (mopon avaimet):** luvut 1–3 tehty ja Santun luottamus ≥ 50. Jos luottamus on alempi, Santtu
 sanoo: "Melekein. Vielä pari päivää hommia." Mopon voi myös **varastaa** (avaimet kuistin naulasta yöllä): Vaala aukeaa
@@ -347,7 +356,7 @@ Mitä nykyiseen peliin pitää muuttaa:
    velka luetaan `rikos/velka.gd`:stä. Tekemättä: luottamuksen nousut ja laskut (#158), tien laskurit (`rahan lähde ->
    laskuri` jokaiseen maksukohtaan, #159) ja kuumuus Riskit-sivulle.
 4. **Luvut `quests.gd`:hen:** *tehty (#157):* id:t säilyivät (`luku2` = 1 Arki, `luku7` = 2 Kaisua, `luku3` = 4 Vaala), uusi
-   `luku_tynnyri` (tulossa, ei vaiheita), lukujen järjestys ja näytös, Kaisua ei ole enää rinnakkainen. Tekemättä:
+   `luku_tynnyri` (vaiheet #164), lukujen järjestys ja näytös, Kaisua ei ole enää rinnakkainen. Tekemättä:
    `luku_helena`, `luku_kamppa`, `luku_kajaani`, `luku_muutto`.
 5. **Uutta sisältöä:** avauskohtaus, tynnyrisaunan korjaus-minipeli, Helenan kohtaukset 2–5 ja Kajaanin illat, kolme
    kämppää ja aloituspaikka kämpästä, kuriirikeikka, Korpi-Kallen kuskaus, serkun koju, paperitehtaan työ ja seitsemän
