@@ -60,6 +60,8 @@ kuvat kunnossa, 2026-12-01).
 verkot (ASU-rivit, vika jos housut, paita tai kengät näkyvät), kuvat edestä, sivulta, takaa ja istuen sekä lähikuvat
 karvoituksesta ja Helenan häpystä. `tools/testit/aja.sh tscn tools/testit/hapy.tscn [f_tyyppi]`: naisen häpy lähikuvina
 edestä, viistosti, alhaalta ja istuen, osa myös magentana ja yksinään (rajat ja keskiviiva näkyviin).
+`tools/testit/aja.sh tscn tools/testit/jalat.tscn`: paljaat jalkaterät neljällä hahmolla (tyypit ja ihonsävyt) edestä,
+sivulta, ylhäältä, takaa ja läheltä sekä sauma magentana.
 `tools/testit/aja.sh tscn tools/testit/loyly_kuvat.tscn`: löylykisa (kaikki alasti
 istuinpyyhkeillä, pako: pyyhe jää lauteelle), ASU-rivit. Sisäsaunan testi Helenan kanssa: `SISASAUNA_VIERAS=helena`.
 
@@ -928,6 +930,11 @@ tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm
   sukuelinten tyvi, napa mittasuhteesta, nännit), ei rungon korkeudesta: rungosta puuttuvat jalkaterät, joten sen alin piste
   on nilkassa. Maamerkit tulostaa `godot --headless -s tools/testit/karvamitta.gd`. Väri hiuksista tummennettuna tai `look.body_hair`;
   `look.body_hair_amt` ohittaa määrän (0 = ei karvoja).
+- **Paljaat jalkaterät** (`*_lisa.glb`, osa `Feet`, näkyy kun `barefoot`): rungon pinnat, jotka kenkien alta poistetaan,
+  tihennettyinä (`luo_hahmot.py make_bare_parts`: pehmeä jako, nilkan sauman pisteet suoraan rungon reunalle). Ihotekstuurissa
+  jalkaterät ovat säärtä vaaleammat ja punertavammat, joten varjostin kertoo ne nilkan sävyyn (`Mpfb.foot_tone`, uniform
+  `tone_fix`: pisteittäinen kerroin 75 % voimalla, liukuu saumasta 5 cm; pohja puolella voimalla). Miehillä säären karvoitus
+  jatkuu nilkan yli ja jalkapöydällä on harvaa karvaa (`Mpfb.hair_mask`).
 - **Sukuelimet** (`*_lisa.glb`, osa `Genitals`, näkyy kun `mpfb_pants` on `none`): miehillä MakeHumanin
   `helper-genital`-apuverkko. Naisilla (MakeHumanissa ei ole naisen sukuelinten verkkoa) `luo_hahmot.py make_vulva`
   muotoilee häpyn rungon haaran pinnasta: keskiviivan profiilista haetaan alapinnan etureuna, ja siitä 4,5 cm taakse ja
