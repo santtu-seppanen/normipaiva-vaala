@@ -4,6 +4,8 @@ Ajo (Blender 4.5 LTS, MPFB 2.0.18 laajennuksena, MakeHuman system assets purettu
     blender --background --python tools/blender/luo_hahmot.py -- [tyyppi ...]
 Tyypit (ARKKITYYPIT): m_norm, m_heavy, m_slim, m_old, f_norm, f_slim, f_heavy, f_old, f_bust. Ilman argumentteja kaikki.
 Tulos: assets/characters/mpfb/<tyyppi>.glb
+Lisäosat: ... -- --lisat [tyyppi ...] -> assets/characters/mpfb/<tyyppi>_lisa.glb (paljaat jalkaterät, miehillä sukuelimet;
+varsinainen glb ei muutu). Aineiston polku: ympäristömuuttuja MPFB_DATA (oletus macOS:n MPFB-käyttäjädata).
 
 Jokaisessa glb:ssä: luuranko (game_engine-rigi, T-asentoon leivottu lepoasento kuten Quaterniuksen UAL-animaatioilla,
 jotta animaatiot sopivat suoraan), runko ("Body"), silmät, kulmat, ripset sekä vaihdettavat osat, jotka character.gd
@@ -18,7 +20,8 @@ import bpy
 import bmesh
 from mathutils import Vector, Matrix
 
-ASSET_ROOT = os.path.expanduser("~/Library/Application Support/Blender/4.5/extensions/.user/blender_org/mpfb/data")
+ASSET_ROOT = os.environ.get("MPFB_DATA") or os.path.expanduser("~/Library/Application Support/Blender/4.5/extensions/.user/blender_org/mpfb/data")
+LISAT = "--lisat" in sys.argv  # vain lisäosat (paljaat jalkaterät, miehillä sukuelimet) tiedostoon <tyyppi>_lisa.glb
 OUT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "characters", "mpfb"))
 
 # Makrot: gender 0 nainen / 1 mies; age 0.5 = 25 v, 1.0 = 90 v; weight 0.5 normaali.
@@ -54,10 +57,12 @@ def log(msg):
 
 
 def mpfb(modname, cls):
-    try:
-        return getattr(importlib.import_module("bl_ext.blender_org.mpfb.services." + modname), cls)
-    except ModuleNotFoundError:
-        return getattr(importlib.import_module("mpfb.services." + modname), cls)
+    for pkg in ("bl_ext.blender_org.mpfb", "bl_ext.user_default.mpfb", "mpfb"):
+        try:
+            return getattr(importlib.import_module(pkg + ".services." + modname), cls)
+        except ModuleNotFoundError:
+            continue
+    raise ModuleNotFoundError("mpfb.services." + modname)
 
 
 def asset(rel):
@@ -294,6 +299,7 @@ def build(kind):
         idx = shoe_delete_verts(asset("clothes/%s/%s.mhclo" % (s_, s_)))
         keep = idx if keep is None else keep & idx
     keep = {i for i in keep if i < len(base.data.vertices)}
+    extra_parts = make_bare_parts(base, keep, cfg["macro"]["gender"] > 0.5) if LISAT else []
     log("jalkaterän pisteitä poistetaan %d (z %.3f..%.3f)" % (
         len(keep), min(base.data.vertices[i].co.z for i in keep), max(base.data.vertices[i].co.z for i in keep)))
     sel(base)
@@ -324,7 +330,63 @@ def build(kind):
         c.parent = rig
     height = max(v.co.z for v in base.data.vertices)
     log("pituus %.3f m" % height)
+    if LISAT:
+        for p in extra_parts:
+            p.parent = rig
+        return rig, base, extra_parts, extras
     return rig, base, clothes, extras
+
+
+def make_bare_parts(base, foot_idx, male):
+    """Paljaan vartalon lisäosat (vienti --lisat): "Feet" = ne rungon pinnat, jotka kenkien alta poistetaan (sauma osuu
+    rungon reunaan pisteestä pisteeseen), ja miehillä "Genitals" = perusverkon apugeometria helper-genital (MakeHuman,
+    CC0; makrot muotoilevat sen rungon mukana). Luupainot kopioituvat rungosta; apugeometrialla ei ole rigin painoja,
+    joten se sidotaan lantioon (pelvis) ja reisien juureen etäisyyden mukaan."""
+    parts = []
+
+    # Vain rungon pintaa: perusverkon apu- ja nivelkappaleet (helper-*, joint-*, esim. maan kuutio) pois.
+    aux = {vg.index for vg in base.vertex_groups if vg.name.startswith(("helper-", "joint-"))}
+    apu = {v.index for v in base.data.vertices if any(g.group in aux and g.weight > 0.0 for g in v.groups)}
+    log("Feet: apupisteitä pois %d" % len(apu & set(foot_idx)))
+
+    def feet(bm):
+        bm.verts.ensure_lookup_table()
+        dead = [f for f in bm.faces if not any(v.index in foot_idx for v in f.verts) or any(v.index in apu for v in f.verts)]
+        bmesh.ops.delete(bm, geom=dead, context="FACES")
+        loose = [v for v in bm.verts if not v.link_faces]
+        bmesh.ops.delete(bm, geom=loose, context="VERTS")
+
+    parts.append(keep_part(base, "Feet", feet))
+    if male:
+        gi = base.vertex_groups["helper-genital"].index
+        gen = {v.index for v in base.data.vertices if any(g.group == gi and g.weight > 0.5 for g in v.groups)}
+        log("helper-genital %d pistettä" % len(gen))
+
+        def genitals(bm):
+            dead = [f for f in bm.faces if not all(v.index in gen for v in f.verts)]
+            bmesh.ops.delete(bm, geom=dead, context="FACES")
+            loose = [v for v in bm.verts if not v.link_faces]
+            bmesh.ops.delete(bm, geom=loose, context="VERTS")
+
+        g = keep_part(base, "Genitals", genitals)
+        bones = {vg.index: vg.name for vg in g.vertex_groups}
+        weighted = sum(1 for v in g.data.vertices if any(bones.get(x.group, "") in ("pelvis", "thigh_l", "thigh_r") and x.weight > 0 for x in v.groups))
+        log("Genitals %d pistettä, painotettuja %d" % (len(g.data.vertices), weighted))
+        if weighted < len(g.data.vertices):
+            for vg in list(g.vertex_groups):
+                g.vertex_groups.remove(vg)
+            pel = g.vertex_groups.new(name="pelvis")
+            for v in g.data.vertices:
+                pel.add([v.index], 1.0, "REPLACE")
+        parts.append(g)
+    for p in parts:
+        p.data.materials.clear()
+        mat = bpy.data.materials.new("Skin_" + p.name)
+        mat.use_nodes = True
+        p.data.materials.append(mat)
+        log("%s: %d pistettä, z %.3f..%.3f" % (p.name, len(p.data.vertices), min(v.co.z for v in p.data.vertices),
+                                             max(v.co.z for v in p.data.vertices)))
+    return parts
 
 
 def save_textures(kind):
@@ -346,6 +408,20 @@ def save_textures(kind):
         img.filepath_raw = os.path.join(tex, name + "." + ext)
         img.save()
         log("tekstuuri %s.%s" % (name, ext))
+
+
+def export_lisat(kind, rig, parts):
+    """Vain luuranko ja lisäosat (Feet, Genitals) tiedostoon <tyyppi>_lisa.glb; varsinainen <tyyppi>.glb ei muutu."""
+    path = os.path.join(OUT_DIR, kind + "_lisa.glb")
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    for p in parts:
+        p.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=False, export_yup=True,
+                              export_skins=True, export_animations=False, export_morph=False, export_image_format="NONE",
+                              export_tangents=False, export_materials="NONE")
+    log("vienti " + path + " %.1f kt" % (os.path.getsize(path) / 1e3))
 
 
 def export(kind, rig):
@@ -374,11 +450,14 @@ def export(kind, rig):
 
 
 def main():
-    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    args = [a for a in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) if a != "--lisat"]
     kinds = args or list(ARKKITYYPIT)
     for k in kinds:
         rig, base, clothes, extras = build(k)
-        export(k, rig)
+        if LISAT:
+            export_lisat(k, rig, clothes)
+        else:
+            export(k, rig)
 
 
 main()
