@@ -44,6 +44,14 @@
 | Oikea nappi | nosta saha pois |
 | F | lopeta sahaus |
 
+| Tynnyrisaunan korjauksessa (laavu) | |
+|---|---|
+| Hiiri | tähtää |
+| Vasen nappi / E | väännä laho pala, nosta lauta, lyö naula, nosta vanne, kiristä pultti, tervaa (pidä pohjassa), piippu / ovi / kiuas |
+| Oikea nappi / Q | lukitse vanne |
+| Välilyönti | kysy Santulta neuvoa (laskee tähtiä) |
+| F / Esc | keskeytä (korjaus alkaa alusta) |
+
 | Halonhakkuussa | |
 |---|---|
 | Hiiri | tähtää |

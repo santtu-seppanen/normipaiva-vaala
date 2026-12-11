@@ -80,7 +80,7 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 |---|---|---|---|
 | 1. Arki | `luku2` | I | tehty (#161): esittely, ensikerrat, kolme hommapäivää, savusauna, löylyjuttu, kuistin ilta |
 | 2. Kaisua | `luku7` | I | tehty (#163): portti, pakolliset ketjut, talkooruoan valinta, pimeä keikka, vanteet |
-| 3. Tynnyrisauna | `luku_tynnyri` | I | tarvikkeet ja kuljetus tehty (#164); korjaus (#165) ja löylyt (#166) tekemättä |
+| 3. Tynnyrisauna | `luku_tynnyri` | I | tarvikkeet ja kuljetus (#164) ja korjauspeli (#165) tehty; löylyt (#166) tekemättä |
 | 4. Vaala | `luku3` | II | pelissä |
 | 5. Helena, 6. Oma kämppä, 7. Kajaani, 8. Muutto | `luku_helena`, `luku_kamppa`, `luku_kajaani`, `luku_muutto` | II–III | tekemättä |
 
@@ -200,6 +200,17 @@ koossa, isäntä vie ne traktorilla (välianimaatio: lastaus mökin ajotiellä, 
 rantaan; lippu `tynnyri_kuljetettu`). Laavun tynnyrisauna on rikki (lahot ja puuttuvat laudat, löysät vanteet, raollaan oleva
 ovi ja kylmä kiuas), eikä se lämpiä ennen korjausta (`tynnyrisauna_korjattu`, #165). Väliaikaisesti (V-201) sauna on ehjä
 avainten jälkeen. Testi `tools/testit/aja.sh scene tynnyri_tarvikkeet`.
+
+**Korjaus (#165, `tynnyri_korjaus_game.gd`):** kun tarvikkeet ovat laavulla, mökin Santulta valitaan "Lähdetään laavulle
+korjaamaan tynnyrisauna": häivytys vie kameran laavulle (pelaajan hahmo jää mökille, koska laavulle ei näytöksessä 1 kävellä),
+ja Santtu istuu kannolla kasan takana (`tynnyri_laavu.gd`). Peli on kodan minipelien FPS-pohja saunan kehyksessä, viisi
+vaihetta: lahot palat irti sorkkaraudalla (neljä tummaa, sammaleista palaa; ehjän laudan vääntö on virhe), kuuteen reikään
+kaksi lautaa kuhunkin ja jokaiseen kaksi naulaa (12 sahattua lautaa, 24 naulaa; ohi lyönti on virhe), kaksi vannetta kasasta
+kuoreen ja pultin kiristys (liika kiristys katkaisee pultin, lukitus vihreällä), kyljen tervaus pensseli pohjassa (paikalleen
+jäänyt pensseli valuttaa) ja oven päädyssä piippu suoraan, ovi auki, puut pesään ja tuli. Santtu ei neuvo ilman kysymystä:
+hyppynäppäin kysyy vaiheen vihjeen, ja tähdet tulevat kysymyksistä (ei yhtään: kolme, yksi tai kaksi: kaksi, enemmän: yksi).
+Keskeytys palauttaa saunan rikkinäiseksi. Valmiina lippu `tynnyrisauna_korjattu`, tähdet ja kysymykset tallennukseen
+(`[tynnyrisauna]`), kello +2 h. Testi `tools/testit/aja.sh scene tynnyri_korjaus`.
 
 **Ehdot näytöksen loppuun (mopon avaimet):** luvut 1–3 tehty ja Santun luottamus ≥ 50. Jos luottamus on alempi, Santtu
 sanoo: "Melekein. Vielä pari päivää hommia." Mopon voi myös **varastaa** (avaimet kuistin naulasta yöllä): Vaala aukeaa
