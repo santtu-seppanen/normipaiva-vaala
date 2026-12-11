@@ -34,7 +34,8 @@ Sallittuja ovat kosketukset, jotka ihminenkin voi tehdä:
    Muutos hyväksytään vain, jos läpimenojen neliösumma pienenee. Näin käsi ei pakene reiden sisältä vatsaan.
 4. **Nivelrajat** (`Nivelet.rajaa_ketju`) ajetaan korjatulle ketjulle.
 5. **Muisti:** korjaus talletetaan luiden kiertoina animaation suhteen (`lapimeno_muisti`-meta). Seuraavalla ruudulla
-   kokeillaan ensin samaa korjausta. Istuessa se yleensä riittää, eikä hakua tarvita. Kun läpimenoa ei enää ole, muisti
+   kokeillaan ensin samaa korjausta (kyynär- ja olkavarren tai reiden ja säären kierrot; käsi pitää asentonsa). Jos se poistaa
+   läpimenon, hakua ei tarvita, kuten istuessa yleensä; muuten haetaan animaation asennosta. Kun läpimenoa ei enää ole, muisti
    tyhjenee.
 
 Korjaus ajetaan `character.gd _update_pose`:ssa animaation, IK:n, otteiden ja nivelrajojen jälkeen, ennen hiusten heiluntaa.
