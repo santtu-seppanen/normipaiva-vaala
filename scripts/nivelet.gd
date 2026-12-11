@@ -196,7 +196,9 @@ static func _local_dir(fr: Dictionary, dv: Vector3, tw: float) -> Vector3:
 
 
 static func _twist(d: Quaternion, y0: Vector3, f0: Vector3, x0: Vector3, dv: Vector3) -> float:
-	var t := _arc(y0, dv).inverse() * d
+	# Normalisoitu: läpimenokorjauksen (lapimenot.gd) peräkkäiset kierrot kasaavat pyöristysvirhettä, ja Godot
+	# kieltäytyy kiertämästä vektoria normalisoimattomalla kvaterniolla (virhe joka ruudussa, läpipeluu 2026-12-11).
+	var t := (_arc(y0, dv).inverse() * d.normalized()).normalized()
 	var ft := t * f0
 	return rad_to_deg(atan2(ft.dot(x0), ft.dot(f0)))
 
