@@ -16,6 +16,7 @@ extends RefCounted
 
 const TarinaTila := preload("res://scripts/tarina_tila.gd")
 const Luottamus := preload("res://scripts/luottamus.gd")
+const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 ## #166 puuttuu: luku_tynnyri lasketaan tehdyksi avainehtoa varten, false kun #166 asettaa lipun tynnyrisauna_tehty.
 const TYNNYRI_VALIAIKAINEN := true
 ## Näytöksen 2 luvun paikalla näytöksessä 1 (mopo lukossa, #160).
@@ -78,8 +79,22 @@ const CHAPTERS := [
 		{"id": "m_ketju", "text": "Tee toinenkin ketju loppuun: vilja (puinti ja kuivuri) tai kevättyöt (kyntö, kivet, äestys ja kylvö).",
 			"done": KETJU_TOINEN, "hint": "auto"},
 	]},
-	# Luku 3 Tynnyrisauna (docs/tarinarunko.md, #164–#166): vaiheet tulevat myöhemmin. Tulossa-luku ei estä seuraavaa.
-	{"id": "luku_tynnyri", "title": "3. Tynnyrisauna", "naytos": 1, "tulossa": true, "steps": []},
+	# Luku 3 Tynnyrisauna (docs/tarinarunko.md, #164–#166). Santun vihje avaa keräyksen (tynnyrisauna.gd): terva, laudat ja
+	# vanteet kerätään missä järjestyksessä tahansa (ei_esta), sitten Kaisuan isäntä vie ne traktorilla laavulle. Korjaus on
+	# #165 (lippu tynnyrisauna_korjattu) ja löylyt #166; siihen asti avaimet tulevat väliaikaisella ehdolla (V-201).
+	{"id": "luku_tynnyri", "title": "3. Tynnyrisauna", "naytos": 1, "steps": [
+		{"id": "t_alku", "text": "Keskimmäisen laavun tynnyrisauna on lahonnut. Santtu lupasi sen kylälle, mutta selkä ei kestä: korjaa se itse.",
+			"done": "flag:tynnyri_kuultu", "hint": "santtu|" + TynnyriSauna.SANTTU_VIHJE},
+		{"id": "t_terva", "text": "Polta omasta tervahaudasta 20 litraa tervaa saunalle (ei myyntiin).", "done": "flag:tynnyri_terva",
+			"hint": "auto", "ei_esta": true, "progress": "tynnyri_terva"},
+		{"id": "t_laudat", "text": "Sahaa mökin sahapukilla 12 lautaa.", "done": "flag:tynnyri_laudat", "hint": "auto", "ei_esta": true,
+			"progress": "tynnyri_laudat"},
+		{"id": "t_vanteet", "text": "Hae tynnyrinvanteet Kaisuan konevajasta isännältä.", "done": "flag:kaisua_vanteet", "hint": "auto",
+			"ei_esta": true},
+		{"id": "t_kuljetus", "text": "Pyydä Kaisuan isäntää viemään tavarat traktorilla Keskimmäisen laavulle.",
+			"done": "flag:tynnyri_kuljetettu", "hint": "auto"},
+		{"id": "t_korjaus", "text": "Korjaa tynnyrisauna laavulla.", "done": "flag:tynnyrisauna_korjattu", "hint": "auto"},
+	]},
 	{"id": "luku3", "title": "4. Vaala", "naytos": 2, "steps": [
 		{"id": "siitari", "text": "Pihan mopolla Vaalaan, Hotelli-Ravintola Siitariin.", "done": "first:siitari",
 			"hint": "santtu|Pihan mopolla pääsee Vaalaan. Siitarissa on karaoke ja tanssilattia, kannattaa käydä."},
