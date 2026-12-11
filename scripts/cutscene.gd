@@ -703,7 +703,7 @@ const LADLE_LEN := 0.78
 ## pesässä (null = ei näkyvää pesää), kiulu_prop = kiulu tuodaan mukana, shell = välianimaation seinät ja katto
 ## (Rect2 x/z, korkeus; null = saunalla omat), shots = kamerakuvat [alku, loppu, katse alku, katse loppu, s] (yleis,
 ## kiuas, lähi, vetäytyvä). Santtu tuo kaljat: door = ovelta sisään (reitti), stand = ojentaa kaljan, seat = viereen
-## lauteelle, santtu_shot = kuva ovelle.
+## lauteelle, santtu_shot = kuva ovelle, bench_y = istuinlauteen yläpinta (pefletti; puuttuu = mitataan).
 const SAUNA_SAVU := {
 	"title": "SAVUSAUNA", "intro": "Hämärä, noen ja tervan tuoksu. Kiuas hehkuu.",
 	"hero": SAUNA_HERO, "face": Vector3(0, 0, 1), "stones": SAUNA_STONES, "over": SAUNA_STONES + Vector3(-0.05, 0.28, -0.05),
@@ -715,7 +715,7 @@ const SAUNA_SAVU := {
 		[Vector3(0.05, 1.5, 0.15), Vector3(0.15, 1.55, -0.05), Vector3(0.5, 1.55, -0.75), Vector3(0.5, 1.6, -0.75), 4.5],
 		[Vector3(-1.0, 1.4, 0.9), Vector3(-1.3, 1.45, 1.2), Vector3(0.6, 1.0, -0.2), Vector3(0.5, 1.1, -0.4), 7.0]],
 	"door": [Vector3(-0.8, 0.12, 2.1), Vector3(-0.8, 0.09, 0.95)], "stand": Vector3(-0.2, 0.09, 0.42),
-	"seat": Vector3(-0.45, 0.6, SAUNA_SIT_Z),
+	"seat": Vector3(-0.45, 0.6, SAUNA_SIT_Z), "bench_y": 1.035,  # ylälauteen yläpinta (mokki.gd SAUNA_BENCH_Y + puolet paksuudesta)
 	"santtu_shot": [Vector3(1.3, 1.55, -0.62), Vector3(1.2, 1.5, -0.52), Vector3(-0.7, 1.0, 1.2), Vector3(-0.2, 1.0, 0.3), 6.0],
 }
 ## Tynnyrisauna (mokki.gd _build_keskimmainen): rungon kehys perävaunun keskellä maan tasossa, +Z ovelle. Tynnyrin
@@ -754,8 +754,9 @@ static func sauna_look(base: Dictionary) -> Dictionary:
 	for k in ["tracksuit", "jeans", "belt_y", "net_shirt", "suspenders", "workwear", "flannel", "chain", "shirt_puff", "pants_puff",
 			"shoe", "shoe_rough"]:  # ei kenkiä saunassa (shoes = ihonväri -> paljas)
 		look.erase(k)
-	look.merge({"stripes": false, "shine": 0.0, "shorts_y": 0.72, "mpfb_shirt": "none",  # miehillä vain uimahousut, ei toppia
-		"pants": Color(0.12, 0.3, 0.55), "shoes": Color(0.86, 0.62, 0.52), "bare_skin": Color(0.96, 0.68, 0.58)}, true)
+	# Suomalaiseen tapaan saunaan alasti ja paljain jaloin (ei uimahousuja, paitaa eikä kenkiä tai sukkia).
+	look.merge({"stripes": false, "shine": 0.0, "mpfb_shirt": "none", "mpfb_pants": "none", "barefoot": true,
+		"shoes": Color(0.86, 0.62, 0.52), "bare_skin": Color(0.96, 0.68, 0.58)}, true)
 	return look
 
 
@@ -825,6 +826,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	hero.global_position = at.call(L.hero)
 	hero.global_rotation.y = frame.basis.get_euler().y + B.yaw_to(L.face)
 	hero.play("Sitting_Idle", 0.0)
+	_pefletti(hero, (frame * Vector3(0, L.bench_y, 0)).y if L.has("bench_y") else NAN)
 	var ladle := Node3D.new()
 	B.tube(ladle, Vector3.ZERO, Vector3(0, 0, -LADLE_LEN), 0.014, Color(0.55, 0.42, 0.26))
 	B.mesh(ladle, B.cyl(0.06, 0.045, 0.06, 10), Vector3(0, 0.0, -LADLE_LEN), Color(0.5, 0.36, 0.22))
@@ -1037,7 +1039,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	_sub.text = SAUNA_LINES.pick_random()
 	await _wait(2.2)
 	if santtu:
-		# 3b. Santtu tulee ovesta pyyhe lanteilla, ojentaa kylmän kaljan ja istuu viereen.
+		# 3b. Santtu tulee ovesta (alasti, paljain jaloin), ojentaa kylmän kaljan ja istuu viereen.
 		glide.call("back", 0.0, 0.6)
 		shot.call(-1)
 		# Kuva 4 alkaa jo, kun vieras istuu: ovikuvassa (santtu_shot) istumapaikka jää kuvan ulkopuolelle ja etualalle
@@ -1094,6 +1096,43 @@ func _thigh_top(hero: Node3D, st: Dictionary) -> Vector3:
 	var out := Vector3(p.x, (top if top > -INF else p.y + 0.07) + 0.003, p.z)
 	st.thigh_top = out
 	return out
+
+
+## Pefletti (istuinliina) istujan alle: suomalaisessa saunassa istutaan alasti liinan päällä. Paikka ja suunta istujan
+## asennosta: lonkkien keskeltä polvia kohti (etusuunta), yläpinta pakaroiden alapinnan kohdalla (paistettu verkko,
+## Pose.limb_points). Kutsu Sitting_Idlen jälkeen.
+func _pefletti(ch: Node3D, bench_top := NAN, col := Color(0.88, 0.84, 0.74), stripe := Color(0.62, 0.22, 0.16)) -> Node3D:
+	ch.anim.advance(0.0)
+	ch.refresh_pose()
+	var hip: Vector3 = ch.to_global(((ch.bone_position("thigh_l") as Vector3) + ch.bone_position("thigh_r")) * 0.5)
+	var knee: Vector3 = ch.to_global(((ch.bone_position("calf_l") as Vector3) + ch.bone_position("calf_r")) * 0.5)
+	var fwd := Vector3(knee.x - hip.x, 0, knee.z - hip.z).normalized()
+	# Liina lauteen pinnalle: asettelun bench_y (bench_top, maailman y) tai säde lonkasta alas; muuten pakaroiden
+	# alapinta verkosta.
+	var under := hip.y - 0.1
+	var lo := INF
+	for ql in Pose.limb_points(ch, _props, ["thigh_l", "thigh_r", "pelvis"]):
+		var q := _props.to_global(ql)  # pisteet _props-avaruudessa, lonkka maailmassa
+		if Vector2(q.x - hip.x, q.z - hip.z).length() < 0.12:
+			lo = minf(lo, q.y)
+	if lo < INF:
+		under = lo
+	var rq := PhysicsRayQueryParameters3D.create(hip, hip - Vector3(0, 0.6, 0))
+	var hit := (_props.get_world_3d().direct_space_state as PhysicsDirectSpaceState3D).intersect_ray(rq)
+	var on_bench := not hit.is_empty() or not is_nan(bench_top)
+	if not is_nan(bench_top):
+		under = bench_top + 0.005
+	elif on_bench:
+		under = (hit.position as Vector3).y + 0.005
+	var liina := Node3D.new()
+	_props.add_child(liina)
+	liina.global_position = Vector3(hip.x, under, hip.z) - fwd * 0.03  # pakarat lonkkanivelen takana, reidet edessä
+	liina.global_rotation.y = B.yaw_to(fwd)
+	B.mesh(liina, B.boxm(Vector3(0.46, 0.008, 0.4)), Vector3.ZERO, col)
+	for sx: float in [-0.17, 0.17]:  # kudotut raidat reunoilla
+		B.mesh(liina, B.boxm(Vector3(0.03, 0.009, 0.4)), Vector3(sx, 0.0005, 0), stripe)
+	print("PEFLETTI lonkka y %.3f, pakarat %.3f, liina %.3f (%s)" % [hip.y, lo, under, "laude" if on_bench else "verkko"])
+	return liina
 
 
 ## Kaljatölkki sylinteriotteeseen: origo pohjassa, +Y ylös (Ote.hold(..., 0.033, Vector3(0, 0.06, 0))).
@@ -1158,6 +1197,16 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	await tw3.finished
 	s.global_rotation.y = frame.basis.get_euler().y + B.yaw_to(L.face)
 	s.play("Sitting_Idle", 0.3)
+	# Liina vasta, kun istumisen sekoitus on päättynyt (lonkka ei enää laskeudu), muuten se jäisi reisien päälle.
+	var hip_y := INF
+	for k in 120:
+		await get_tree().process_frame
+		var y: float = s.to_global(s.bone_position("pelvis")).y
+		if absf(y - hip_y) < 0.001:
+			break
+		hip_y = y
+	_pefletti(s, (frame * Vector3(0, L.bench_y, 0)).y if L.has("bench_y") else NAN, Color(0.8, 0.86, 0.9),
+		Color(0.2, 0.35, 0.6))
 	st.santtu = s
 	Sfx.play("pickup", -4.0, 0.8)
 	if on_sit.is_valid():
@@ -1535,7 +1584,9 @@ const TREAD_Y := -0.22
 ## Uima-asu: paljas iho ja siniset uimahousut (saunavaatteiden pohjalta).
 static func swim_look(base: Dictionary) -> Dictionary:
 	var look := sauna_look(base)
-	look.merge({"pants": Color(0.1, 0.28, 0.62), "bare_skin": Color(0.93, 0.74, 0.62)}, true)
+	# Yleisellä uimarannalla uimahousut (saunan alastomuus ei koske rantaa), paljain jaloin.
+	look.merge({"pants": Color(0.1, 0.28, 0.62), "shorts_y": 0.72, "mpfb_pants": "short", "bare_skin": Color(0.93, 0.74, 0.62)},
+		true)
 	return look
 
 

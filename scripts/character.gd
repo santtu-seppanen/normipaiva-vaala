@@ -32,6 +32,7 @@ const Nivelet := preload("res://scripts/nivelet.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
 const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
+const MPFB_SKIN_SHADER := "res://shaders/mpfb_skin.gdshader"
 const PRESS_MAX := 6  # kontaktilaatikoita enintään (varjostimen press_xf0..5)
 
 static var _lib: AnimationLibrary
@@ -254,7 +255,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 	var shirt_kind := String(look.get("mpfb_shirt", "tube" if (bikini or look.has("tube_y")) else "long" if (look.has("tracksuit") or look.has("flannel") or look.get("ski_suit", false)) else "short"))
 	var pants_kind := String(look.get("mpfb_pants", "brief" if bikini else "short" if look.has("shorts_y") else "long"))
 	var hair_name: String = Mpfb.HAIR.get(String(look.get("hair", "Hair_SimpleParted")), "")
-	var shoe_n: int = Mpfb.SHOE.get(shoe_type, 5)
+	var shoe_n: int = -1 if look.get("barefoot", false) else Mpfb.SHOE.get(shoe_type, 5)  # barefoot: sauna, uinti
 	var fit_shirt_mi: MeshInstance3D = null
 	var fit_pants_mi: MeshInstance3D = null
 	for nm: String in parts:
@@ -283,7 +284,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 					fit_pants_mi = mi
 		elif nm == "Body":
 			body_mi = mi
-			_mpfb_tint(mi, skin, -1.0)
+			_mpfb_skin(mi, skin, look, kind)
 		elif nm.begins_with("eyebrow"):
 			_mpfb_hair(mi, hair_color)
 		elif nm.begins_with("eyelashes"):
@@ -292,6 +293,28 @@ func _setup_mpfb(look: Dictionary) -> void:
 			_mpfb_tint(mi, Color.WHITE, 0.25)
 		mi.visible = show
 	body_mi.set_meta("body", true)
+	# Paljas vartalo (sauna, uinti): jalkaterät ilman kenkiä (barefoot) ja miehillä sukuelimet ilman housuja (mpfb_pants
+	# "none"). Lisäosat samalla luurangolla (Mpfb.extras), iho samalla tekstuurilla ja sävyllä kuin runko.
+	var lisa := Mpfb.extras(kind)
+	for nm: String in ["Feet", "Genitals"]:
+		if not lisa.has(nm) or (nm == "Feet" and not look.get("barefoot", false)) or (nm == "Genitals" and pants_kind != "none"):
+			continue
+		var e: Array = lisa[nm]
+		var emi := MeshInstance3D.new()
+		emi.name = nm
+		emi.mesh = e[0]
+		emi.skin = e[1]
+		emi.transform = e[2]
+		skeleton.add_child(emi)
+		emi.skeleton = emi.get_path_to(skeleton)
+		if nm == "Feet":
+			emi.material_override = body_mi.material_override  # sama verkko ja UV kuin rungolla: sama materiaali
+			continue
+		# Sukuelinten iho hieman rungon ihoa tummempi ja punertavampi (apugeometrialla ei ole omaa ihotekstuuria).
+		var d := StandardMaterial3D.new()
+		d.albedo_color = (skin * Color(0.78, 0.6, 0.55)).lerp(Color(0.62, 0.4, 0.36), 0.25)
+		d.roughness = 0.62
+		emi.material_override = d
 	# Paidan helma (cloth_fit.gd): roikkuu housujen päällä. look.tuck = paita housuissa: vain silloin housut vedetään
 	# paidan helman päälle.
 	# Takki ei mene housuihin: verkkatakki, haalari, avoliivi ja takin helma ohittavat avaimen.
@@ -326,6 +349,23 @@ func set_topless(on := true) -> void:
 				mi.visible = false
 		return
 	body_mat.set_shader_parameter("topless", on)
+
+
+## Vartalon iho: tekstuuri ja sävy kuten _mpfb_tint ja maltillinen karvoitus miehillä (häpy, vana, harva rinta, sääret,
+## kyynärvarret; shaders/mpfb_skin.gdshader). Karvojen väri hiuksista tummennettuna tai look.body_hair. look.body_hair_amt
+## ohittaa määrän (0 = ei karvoja; naisilla oletus 0).
+func _mpfb_skin(mi: MeshInstance3D, color: Color, look: Dictionary, kind: String) -> void:
+	var sm := ShaderMaterial.new()
+	sm.shader = load(MPFB_SKIN_SHADER)
+	sm.set_shader_parameter("albedo_tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
+	sm.set_shader_parameter("tint", color)
+	var amt := float(look.get("body_hair_amt", 1.0 if kind.begins_with("m_") else 0.0))
+	sm.set_shader_parameter("hair_amt", amt)
+	if amt > 0.0:
+		sm.set_shader_parameter("hair_mask", Mpfb.hair_mask(kind, mi))
+		var hc: Color = look.get("body_hair", (look.get("hair_color", Color(0.25, 0.18, 0.12)) as Color).darkened(0.3))
+		sm.set_shader_parameter("hair_color", hc)
+	mi.material_override = sm
 
 
 ## Ihon, silmien ja kenkien materiaali: jaettu tekstuuri kerrotaan värillä. rough >= 0 ohittaa karheuden.

@@ -393,7 +393,8 @@ static func _towel_look(base: Dictionary, towel: bool, col: Color) -> Dictionary
 		lk["shorts_y"] = 1.4
 	else:
 		lk["pants"] = col if towel else bare
-		lk["shorts_y"] = 0.72 if towel else 1.4  # kuten sauna_look: pyyhe lanteilta reisiin
+		lk["shorts_y"] = 0.72 if towel else 1.4  # pyyhe lanteilta reisiin
+		lk["mpfb_pants"] = "short" if towel else "none"  # MPFB: pyyhe housujen muodolla, ilman pyyhettä alasti
 	return lk
 
 
