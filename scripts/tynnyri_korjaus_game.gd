@@ -309,6 +309,15 @@ func aim(p: Vector3) -> void:
 	_update_camera(0.0)
 
 
+## Testissä ei käsien huojuntaa eikä tärähdyksiä: aim() osuu tarkalleen (pelissä huojunta on osa tähtäystä).
+func _update_camera(delta: float) -> void:
+	if not testi:
+		super(delta)
+		return
+	_cam.transform = Transform3D(Basis(Vector3.UP, PI + _yaw) * Basis(Vector3.RIGHT, _pitch), eye)
+	_cam.fov = Settings.get_v("fov") * 0.95
+
+
 func _paikka_at(k: int, z: float) -> int:
 	for i in _paikat.size():
 		if _paikat[i].k == k and absf(z - _paikat[i].z) < TS.PAIKKA_L / 2.0 + 0.03:
