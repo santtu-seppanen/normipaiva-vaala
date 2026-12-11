@@ -13,9 +13,11 @@ const SYYT := {
 	"haato": {"d": -4.0, "kerta": ""},  # hermot meni (lisäksi tahti_1)
 	"saunakorjaus": {"d": 5.0, "kerta": "peli"},
 	"kaisua": {"d": 3.0, "kerta": "peli"},  # ali = ketjun legendan id: kerran per ketju
+	"emanta_totuus": {"d": 3.0, "kerta": "peli"},  # talkooruoalla totuus perheestä (#163); emäntä kertoo Santulle
 	"tervahauta": {"d": 2.0, "kerta": "paiva"},
 	"tervahauta_mestari": {"d": 1.0, "kerta": "paiva"},
-	"korpikalle": {"d": -2.0, "kerta": "paiva"},  # pontikan osto Kallelta (kantohommaa ei vielä ole)
+	"korpikalle": {"d": -2.0, "kerta": "paiva"},  # pontikan osto Kallelta
+	"kalle_keikka": {"d": -2.0, "kerta": "paiva"},  # Santtu huomaa kantokeikan (kalle_keikka.gd huomaa, #162)
 	"yliannos": {"d": -8.0, "kerta": "paiva"},
 	"pidatys": {"d": -10.0, "kerta": "paiva"},
 	"rehellinen_raha": {"d": 2.0, "kerta": "paiva"},  # main.ansio: rehellinen >= 5 €, ei tervalle/Kaisualle/Santun hommille

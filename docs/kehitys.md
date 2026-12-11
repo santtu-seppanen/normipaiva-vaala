@@ -361,8 +361,20 @@ loppu), joten kuvat ja mittaukset osuvat samaan hetkeen hitaallakin koneella: yl
 hiilloksen yllä, vähintään 40 px, suurennos), istuma hirsipenkillä ja läpimenot tikku kädessä, asetelma kuudesta suunnasta
 (`makkara_asento_koottu`), syönti (tikku maassa, makkara kädessä), toinen haukku (kärki suussa, suurennos), loppu ja paluu peliin
 (makkara kului, viesti, pelaaja laavulla). Testikohtauksen runko
-(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat", "laavu_makkara"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja
+(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja
 palauttaa tallennuksen.
+`--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
+kevättyöt), luvun avautuminen luvun 1 jälkeen Santun vinkistä ja päiväkirjan rivit, isännän portti (ei esittelyä eikä koneisiin ennen
+vinkkiä), emännän kysymys talkooruoalla (totuus: luottamus +3; valhe: 10 € harmaana), emännän repliikki seuraavalla ruoalla, pimeä
+keikka (tarjous kerran heinätalkoiden jälkeen, keikan pellon palkat tuplana harmaana ja muut rehellisinä, valmis latoon viennistä,
+kieltäytyminen), isännän elämänohje kerran päivässä, vanteet luvun 2 jälkeen ja tallennus. Kuvat `kl_*` (keskusteluikkunat). Rivit `KL OK`.
+`--scene=kalle_keikka` (`tools/testit/kalle_keikka.gd`, #162): Korpi-Kallen kantokeikka. Tarjous Kallen valikossa (5 €), pino ja tutkan
+merkit (Ta, Pa), kolme kuormaa järjestyksessä (säkki, säkki, tynnyri; kantaessa 0,8-kertainen vauhti), maksu vasta viimeisestä
+(raha ja harmaa +5, muut laskurit ennallaan, lippu `kalle_keikka`), kerran päivässä, Santtu haistaa savun (repliikki ja luottamus −2
+pelin omassa ruutusilmukassa, ei toistu samana päivänä), seuraava päivä (7 €, näkösäde ja hajun kesto kasvavat), Santtu näkee kuorman,
+kuorma takaisin pinoon, uinti pesee hajun, tallennus ja vanha tallennus. Kuvat: pino tieltä ja läheltä, säkki ja tynnyri olalla, Santun
+huomautukset. Rivit `KK OK`. Kuormien asento erikseen: `aja.sh tscn tools/testit/kalle_kuormat.tscn` (pelaaja seisoo ja kävelee
+kuorman kanssa; luiden mitat, kuorman kulma hahmon kehyksessä ja etäisyys päähän, kuvat neljästä suunnasta).
 `--scene=luottamus` (`tools/testit/luottamus.gd`, #158): Santun luottamus. Tähtien määrät alusta 50 (rivit `LT tahti n`), rajaus 0–100,
 `_santtu_arvio` (arvostelu ja luottamus yhdestä kohdasta; main.gd:ssä tasan yksi `hommat.add_review(`), kertarajat (sauna kerran pelissä,
 tervahauta ja Korpi-Kalle kerran päivässä, Kaisua kerran per ketju, yliannos ja pidätys), sävyt arvoilla 10/24/25/30/49/50/60 tervehdyksissä

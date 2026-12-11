@@ -109,13 +109,14 @@ func set_carrying(carrying: bool) -> void:
 	_bag.visible = carrying
 
 
-## Kädessä kannettava esine (huussin sanko, halkosyli, kahvikuppi); null = tyhjät kädet.
+## Kädessä kannettava esine (huussin sanko, halkosyli, kahvikuppi); null = tyhjät kädet. Olalla kannettava kuorma
+## (Kallen säkki, #162) toiseen luuhun: bone ja offset (Character.attach).
 var _held: Node3D
 
 
 ## grip: sylinterin muotoinen esine (tölkki, kuppi) otetaan sormilla kiinni (scripts/ote.gd): {"r": säde, "at": esineen
-## akselin kohta kämmenen keskelle, "opts": Ote.hold-optiot}. Tyhjä = vanha kiinnitys luuhun ilman otetta.
-func set_held(node: Node3D, grip := {}) -> void:
+## akselin kohta kämmenen keskelle, "opts": Ote.hold-optiot}. Tyhjä = vanha kiinnitys luuhun (bone, offset) ilman otetta.
+func set_held(node: Node3D, grip := {}, bone := "hand_r", offset := Vector3(0, -0.05, 0)) -> void:
 	if _held != null:
 		Ote.release(_body, "_r")
 		if is_instance_valid(_held):
@@ -123,7 +124,7 @@ func set_held(node: Node3D, grip := {}) -> void:
 		_held = null
 	if node != null:
 		if grip.is_empty():
-			_held = _body.attach("hand_r", node, Vector3(0, -0.05, 0))
+			_held = _body.attach(bone, node, offset)
 		else:
 			_held = Ote.hold(_body, "_r", node, float(grip.r), grip.get("at", Vector3.ZERO), grip.get("opts", {"pysty": 1.0}))
 

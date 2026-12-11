@@ -76,6 +76,12 @@ var order_total := 0  # naapurin paalitilaus: paaleja yhteensä
 var order_left := 0  # toimittamatta
 var order_day := -1  # päivä, jona tilaus tuli (yksi tilaus päivässä)
 var last_day := -1  # päivä, johon kasvu on laskettu
+## Pimeä keikka (#163): "" = ei tarjottu, "tarjottu" (isäntä kysyi, vastaus puuttuu), "kesken" (otettu: pellon heinätyöt
+## tuplapalkalla harmaana), "tehty" (pellon paalit latossa), "ei" (kieltäytyi). Pelto = pellon indeksi, eurot = maksettu.
+var pimea := ""
+var pimea_field := -1
+var pimea_eur := 0.0
+var elama_i := 0  # isännän seuraava elämänohje (kaisua.gd talk_hello, kerran päivässä)
 ## Tilan pellot (maatila_paikka.gd fields) ja tallennusosio: Kaisua oletuksena, Altaan tila omansa.
 var defs: Array = FIELDS
 var section := "kaisua"
@@ -223,6 +229,8 @@ func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value(section, "esitelty", talked)
 	cfg.set_value(section, "tilaus", [order_total, order_left, order_day])
 	cfg.set_value(section, "paiva", last_day)
+	cfg.set_value(section, "pimea", [pimea, pimea_field, pimea_eur])
+	cfg.set_value(section, "elama", elama_i)
 
 
 func load_from(cfg: ConfigFile) -> void:
@@ -265,3 +273,8 @@ func load_from(cfg: ConfigFile) -> void:
 	order_left = o[1]
 	order_day = o[2]
 	last_day = cfg.get_value(section, "paiva", -1)
+	var pk: Array = cfg.get_value(section, "pimea", ["", -1, 0.0])
+	pimea = str(pk[0])
+	pimea_field = int(pk[1])
+	pimea_eur = float(pk[2])
+	elama_i = int(cfg.get_value(section, "elama", 0))
