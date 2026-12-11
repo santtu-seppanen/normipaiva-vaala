@@ -293,8 +293,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 			_mpfb_tint(mi, Color.WHITE, 0.25)
 		mi.visible = show
 	body_mi.set_meta("body", true)
-	# Paljas vartalo (sauna, uinti): jalkaterät ilman kenkiä (barefoot) ja miehillä sukuelimet ilman housuja (mpfb_pants
-	# "none"). Lisäosat samalla luurangolla (Mpfb.extras), iho samalla tekstuurilla ja sävyllä kuin runko.
+	# Paljas vartalo (sauna, uinti): jalkaterät ilman kenkiä (barefoot) ja sukuelimet ilman housuja (mpfb_pants "none"):
+	# miehillä perusverkon apugeometria, naisilla rungon pinnasta muotoiltu häpy (luo_hahmot.py make_vulva). Lisäosat samalla luurangolla (Mpfb.extras), iho samalla tekstuurilla ja sävyllä kuin runko.
 	var lisa := Mpfb.extras(kind)
 	for nm: String in ["Feet", "Genitals"]:
 		if not lisa.has(nm) or (nm == "Feet" and not look.get("barefoot", false)) or (nm == "Genitals" and pants_kind != "none"):
@@ -307,8 +307,9 @@ func _setup_mpfb(look: Dictionary) -> void:
 		emi.transform = e[2]
 		skeleton.add_child(emi)
 		emi.skeleton = emi.get_path_to(skeleton)
-		if nm == "Feet":
-			emi.material_override = body_mi.material_override  # sama verkko ja UV kuin rungolla: sama materiaali
+		if nm == "Feet" or kind.begins_with("f_"):
+			# Sama verkko ja UV kuin rungolla (jalkaterät, naisen häpy: rungon pinnasta muotoiltu): sama materiaali.
+			emi.material_override = body_mi.material_override
 			continue
 		# Sukuelinten iho hieman rungon ihoa tummempi ja punertavampi (apugeometrialla ei ole omaa ihotekstuuria).
 		var d := StandardMaterial3D.new()

@@ -162,14 +162,18 @@ static func hair_mask(kind: String, mi: MeshInstance3D) -> ImageTexture:
 		var top := 0.065 + 0.012 * smoothstep(0.05, 0.0, ax)
 		var pub := smoothstep(w + 0.015, w - 0.015, ax) * smoothstep(-0.035, -0.015, r) * smoothstep(top + 0.012, top - 0.008, r)
 		if pub > 0.0 and (bn.begins_with("pelvis") or bn.begins_with("thigh") or bn.begins_with("spine_01")):
-			d = maxf(d, pub * maxf(front, smoothstep(0.0, -0.02, r)))
+			# Tyven alla myös alaspäin osoittavilla pinnoilla (kivespussin juuri, nivuset), mutta vain haaran etupuolella:
+			# muuten karvat jatkuisivat pakaroiden alaosaan.
+			d = maxf(d, pub * maxf(front, smoothstep(0.0, -0.02, r) * smoothstep(lm.crotch_z - 0.02, lm.crotch_z, p.z)))
 			curl = maxf(curl, pub)
 		if female:
-			# Häpy haarasta n. 4 cm eteen ja ylös: b = 0,5 + x / 5,2 cm (etumerkillinen ja lineaarinen, joten tekstuurin
-			# suodatus toistaa sen tarkasti eikä pyöristä keskiviivaa) ja a = verho (pystysuunta, vain haaran etupuoli,
-			# ei välilihaa). Varjostin piirtää halkion, huulet ja poimun |x|:n mukaan.
-			var vy := smoothstep(lm.crotch - 0.012, lm.crotch + 0.004, p.y) * smoothstep(lm.crotch + 0.046, lm.crotch + 0.03, p.y)
-			var env := vy * smoothstep(lm.crotch_z - 0.01, lm.crotch_z + 0.004, p.z) * smoothstep(0.045, 0.03, ax)
+			# Häpyn muoto tulee Genitals-osan verkosta (luo_hahmot.py make_vulva). Maski antaa vain halkion varjon:
+			# b = 0,5 + x / 5,2 cm (etumerkillinen ja lineaarinen, joten suodatus ei pyöristä keskiviivaa) ja a = verho
+			# osan rajauslaatikossa. Sama maski on myös osalla (sama UV).
+			var gb: AABB = lm.genitals
+			var env := 0.0
+			if gb.size != Vector3.ZERO and gb.grow(0.004).has_point(p):
+				env = smoothstep(0.045, 0.03, ax)
 			dens[i] = Color(d, curl, 0.5 + clampf(p.x / VULVA_W, -0.5, 0.5), env)
 			continue
 		# Ohut vana navan alta häpykarvoihin ja harva rintakarvoitus rintalastalla nännien tasolla ja vähän yläpuolella.
@@ -228,19 +232,27 @@ const CROTCH_TO_ROOT := 0.045  # haarasta sukuelinten tyveen (miehillä 0,040–
 
 
 static func hair_landmarks(kind: String, mi: MeshInstance3D) -> Dictionary:
-	var vs: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var arr: Array = mi.mesh.surface_get_arrays(0)
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 	var root := NAN
+	var gen_box := AABB()
 	var ex := extras(kind)
 	if ex.has("Genitals"):
 		var to_body := mi.transform.affine_inverse() * (ex["Genitals"][2] as Transform3D)
-		root = -INF
-		for v in (ex["Genitals"][0] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-			root = maxf(root, (to_body * v).y)
-	# Haara: keskiviivan alin rungon piste (jalkojen välissä ei ole pisteitä keskiviivalla).
+		var gv: PackedVector3Array = (ex["Genitals"][0] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		gen_box = AABB(to_body * gv[0], Vector3.ZERO)
+		for v in gv:
+			gen_box = gen_box.expand(to_body * v)
+		if not kind.begins_with("f_"):
+			root = gen_box.end.y  # naisilla häpyosan yläreuna on halkion pää, ei karvoituksen tyvi
+	# Haara: keskiviivan alin rungon piste (jalkojen välissä ei ole pisteitä keskiviivalla). Normaali ei saa osoittaa
+	# sivulle: lihavilla reisien sisäpinnat painuvat keskiviivalle.
 	var crotch := INF
 	var crotch_z := 0.0
-	for v in vs:
-		if absf(v.x) < 0.006 and v.y > float(HEIGHT.get(kind, 1.79)) * 0.35 and v.y < crotch:
+	for i in vs.size():
+		var v := vs[i]
+		if absf(v.x) < 0.006 and absf(ns[i].x) < 0.5 and v.y > float(HEIGHT.get(kind, 1.79)) * 0.35 and v.y < crotch:
 			crotch = v.y
 			crotch_z = v.z
 	if is_nan(root):
@@ -254,7 +266,7 @@ static func hair_landmarks(kind: String, mi: MeshInstance3D) -> Dictionary:
 		if absf(v.x) > 0.07 and absf(v.x) < 0.13 and v.z > 0.0 and v.y > root + 0.3 and v.y < root + 0.55 and v.z > peak:
 			peak = v.z
 			nip = v.y
-	return {"root": root, "navel": navel, "nipple": nip, "crotch": crotch, "crotch_z": crotch_z}
+	return {"root": root, "navel": navel, "nipple": nip, "crotch": crotch, "crotch_z": crotch_z, "genitals": gen_box}
 
 
 ## Luunimet kuten Quaterniuksella (root, Head) ja lehtiluut (ball_leaf, sormien 04_leaf) kosketuslaskentaa varten.

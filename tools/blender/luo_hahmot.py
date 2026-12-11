@@ -4,7 +4,7 @@ Ajo (Blender 4.5 LTS, MPFB 2.0.18 laajennuksena, MakeHuman system assets purettu
     blender --background --python tools/blender/luo_hahmot.py -- [tyyppi ...]
 Tyypit (ARKKITYYPIT): m_norm, m_heavy, m_slim, m_old, f_norm, f_slim, f_heavy, f_old, f_bust. Ilman argumentteja kaikki.
 Tulos: assets/characters/mpfb/<tyyppi>.glb
-Lisäosat: ... -- --lisat [tyyppi ...] -> assets/characters/mpfb/<tyyppi>_lisa.glb (paljaat jalkaterät, miehillä sukuelimet;
+Lisäosat: ... -- --lisat [tyyppi ...] -> assets/characters/mpfb/<tyyppi>_lisa.glb (paljaat jalkaterät, sukuelimet, naisilla make_vulva;
 varsinainen glb ei muutu). Aineiston polku: ympäristömuuttuja MPFB_DATA (oletus macOS:n MPFB-käyttäjädata).
 
 Jokaisessa glb:ssä: luuranko (game_engine-rigi, T-asentoon leivottu lepoasento kuten Quaterniuksen UAL-animaatioilla,
@@ -21,7 +21,7 @@ import bmesh
 from mathutils import Vector, Matrix
 
 ASSET_ROOT = os.environ.get("MPFB_DATA") or os.path.expanduser("~/Library/Application Support/Blender/4.5/extensions/.user/blender_org/mpfb/data")
-LISAT = "--lisat" in sys.argv  # vain lisäosat (paljaat jalkaterät, miehillä sukuelimet) tiedostoon <tyyppi>_lisa.glb
+LISAT = "--lisat" in sys.argv  # vain lisäosat (paljaat jalkaterät, sukuelimet) tiedostoon <tyyppi>_lisa.glb
 OUT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "characters", "mpfb"))
 
 # Makrot: gender 0 nainen / 1 mies; age 0.5 = 25 v, 1.0 = 90 v; weight 0.5 normaali.
@@ -379,6 +379,8 @@ def make_bare_parts(base, foot_idx, male):
             for v in g.data.vertices:
                 pel.add([v.index], 1.0, "REPLACE")
         parts.append(g)
+    else:
+        parts.append(make_vulva(base, apu))
     for p in parts:
         p.data.materials.clear()
         mat = bpy.data.materials.new("Skin_" + p.name)
@@ -387,6 +389,145 @@ def make_bare_parts(base, foot_idx, male):
         log("%s: %d pistettä, z %.3f..%.3f" % (p.name, len(p.data.vertices), min(v.co.z for v in p.data.vertices),
                                              max(v.co.z for v in p.data.vertices)))
     return parts
+
+
+def make_vulva(base, apu):
+    """Naisen häpy "Genitals" (vienti --lisat; MakeHumanissa ei ole naisen sukuelinten verkkoa). Haaran keskiviivan
+    profiilista (y, z) etsitään haaran alapinta (alimmat 8 mm) ja sen etureuna F. Häpy ulottuu keskiviivaa pitkin
+    4,5 cm F:stä taaksepäin (välilihaa kohti) ja 2,8 cm F:stä ylös häpykummulle. Rungon pinta tältä alueelta (|x| < 2,6 cm, ei reisien sisäpintoja)
+    kopioidaan, tihennetään (3 jakoa, n. 2,5 mm) ja siitä muotoillaan ulkohäpyhuulet: kaksi pehmeää pullistumaa
+    (harja 0,85 cm keskeltä, n. 4,5 mm rungon pinnan yli) ja niiden väliin uurre. Reunat ja uurre jäävät 1,5 mm rungon
+    pinnan alle, joten saumaa ei näe eikä haaran taivutus nosta reunapaloja esiin. UV ja luupainot rungosta (sama
+    ihotekstuuri, taipuu rungon mukana). Blenderin akselit: x sivulle, -y eteen, z ylös."""
+    me = base.data
+    h_tot = max(v.co.z for v in me.vertices)
+    # Keskiviivan pinta: normaali ei osoita sivulle. Lihavilla reisien sisäpinnat painuvat keskiviivalle (x ~ 0),
+    # mutta niiden normaalit osoittavat sivuille.
+    mid = [v.co.copy() for v in me.vertices
+           if v.index not in apu and abs(v.co.x) < 0.006 and v.co.z > 0.35 * h_tot and abs(v.normal.x) < 0.5]
+    zmin = min(c.z for c in mid)
+    low = [c for c in mid if c.z < zmin + 0.008]
+    front = min(low, key=lambda c: c.y)  # alapinnan etureuna
+    rear = max(low, key=lambda c: c.y)
+    # Profiili: keskiviivan pisteet takaa eteen (y laskee) alapinnan takareunasta ylös häpykummulle; kaarenpituus u
+    # etureunasta (negatiivinen taaksepäin).
+    prof = sorted({(round(c.y, 4), round(c.z, 4)) for c in mid if c.y <= rear.y + 0.001 and c.z < zmin + 0.09}, key=lambda p: -p[0])
+    pts = [Vector(p) for p in prof]
+    arc = [0.0]
+    for k in range(1, len(pts)):
+        arc.append(arc[-1] + (pts[k] - pts[k - 1]).length)
+    fu = arc[min(range(len(pts)), key=lambda k: (pts[k] - Vector((front.y, front.z))).length)]
+    log("haara: alapinta z %.3f, etureuna y %.3f, takareuna y %.3f, profiilissa %d pistettä" % (zmin, front.y, rear.y, len(pts)))
+    U0, U1 = -0.045, 0.028
+
+    def u_of(co):
+        """Lähin kohta profiilissa (y, z): kaarenpituus etureunasta ja etäisyys."""
+        q = Vector((co.y, co.z))
+        best = (1e9, 0.0)
+        for k in range(len(pts) - 1):
+            a, b = pts[k], pts[k + 1]
+            ab = b - a
+            t = 0.0 if ab.length_squared == 0 else min(max((q - a).dot(ab) / ab.length_squared, 0.0), 1.0)
+            d = (a + ab * t - q).length
+            if d < best[0]:
+                best = (d, arc[k] + ab.length * t - fu)
+        return best[1], best[0]
+
+    def inside(co):
+        u, d = u_of(co)
+        return abs(co.x) < 0.026 and U0 - 0.012 < u < U1 + 0.012 and d < 0.03
+
+    def smooth(e0, e1, t):
+        u = min(max((t - e0) / (e1 - e0), 0.0), 1.0)
+        return u * u * (3.0 - 2.0 * u)
+
+    def vulva(bm):
+        bm.verts.ensure_lookup_table()
+        ok = {v.index: inside(v.co) for v in bm.verts}
+        # Reisien sisäpinnat (normaali sivulle) pois: haaran taivutus siirtää niitä eri tavalla kuin runkoa.
+        bm.normal_update()
+        dead = [f for f in bm.faces if abs(f.normal.x) > 0.55 or any(v.index in apu or not ok[v.index] for v in f.verts)]
+        bmesh.ops.delete(bm, geom=dead, context="FACES")
+        loose = [v for v in bm.verts if not v.link_faces]
+        bmesh.ops.delete(bm, geom=loose, context="VERTS")
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+        bm.normal_update()
+        def bulge(v):
+            """Huulten pullistuma 0..1 ja uurteen kerroin (ilman reunan häivytystä)."""
+            ax = abs(v.co.x)
+            u, _ = u_of(v.co)
+            env = smooth(U0, U0 + 0.02, u) * (1.0 - smooth(U1 - 0.014, U1, u))
+            # Huulet kapenevat päistään (harja 0,85 cm keskeltä, 0,45 cm päissä). Ulkoreuna painuu rungon alle ennen
+            # osan reunaa (|x| n. 1,4 cm, nivusen pinnat on jätetty pois), ettei avoin reuna näy.
+            mid_w = 0.0045 + 0.004 * smooth(U0, U0 + 0.02, u) * (1.0 - smooth(U1 - 0.022, U1, u))
+            lip = math.exp(-((ax - mid_w) / 0.006) ** 2) * (1.0 - smooth(0.0095, 0.0135, ax))
+            groove = 0.15 + 0.85 * smooth(0.0, 0.0032, ax)  # uurre keskiviivalla
+            return env * lip, groove
+
+        # Pinnat, joissa ei ole muotoa (kaikki pisteet rungon alla), pois: niistä ei ole hyötyä, ja reunaliuska voi
+        # taivutuksessa nousta pinnan läpi (f_old).
+        raw = {v: bulge(v) for v in bm.verts}
+        flat = [f for f in bm.faces if max(raw[v][0] for v in f.verts) < 0.05]
+        bmesh.ops.delete(bm, geom=flat, context="FACES")
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        # Etäisyys osan reunasta pintaa pitkin (Dijkstra): huulet painuvat rungon alle 4 mm ennen jokaista reunaa,
+        # myös pois jätettyjen nivuspintojen kohdalla, ettei avoin reuna näy välähdyksenä.
+        import heapq
+        edge_d = {v: 1.0 for v in bm.verts}
+        heap = []
+        for v in bm.verts:
+            if any(e.is_boundary for e in v.link_edges):
+                edge_d[v] = 0.0
+                heap.append((0.0, v.index, v))
+        heapq.heapify(heap)
+        while heap:
+            dv, _, v = heapq.heappop(heap)
+            if dv > edge_d[v] or dv > 0.01:
+                continue
+            for e in v.link_edges:
+                w = e.other_vert(v)
+                nd = dv + e.calc_length()
+                if nd < edge_d[w]:
+                    edge_d[w] = nd
+                    heapq.heappush(heap, (nd, w.index, w))
+        moves = []
+        for v in bm.verts:
+            b, groove = raw[v]
+            b *= smooth(0.001, 0.004, edge_d[v])
+            moves.append((v, v.normal.copy() * (-0.0015 + 0.006 * b * groove)))
+        for v, d in moves:
+            v.co += d
+        for f in bm.faces:
+            f.smooth = True
+
+    part = keep_part(base, "Genitals", vulva)
+    # Jakopisteet perivät painot interpoloimalla; varmistus: painoton piste saa lähimmän rungon pisteen painot.
+    bare = [v for v in part.data.vertices if not v.groups]
+    if bare:
+        from mathutils import kdtree
+        kd = kdtree.KDTree(len(me.vertices))
+        for v in me.vertices:
+            kd.insert(v.co, v.index)
+        kd.balance()
+        names = {vg.index: vg.name for vg in base.vertex_groups}
+        for v in bare:
+            _, j, _ = kd.find(v.co)
+            for g in me.vertices[j].groups:
+                part.vertex_groups[names[g.group]].add([v.index], g.weight, "REPLACE")
+    # Tarkistus: etäisyys rungon pinnasta (pitää olla 0,6–5,1 mm) ja pisteiden ulottuvuus.
+    from mathutils import bvhtree
+    import bmesh as _bm
+    bb = _bm.new()
+    bb.from_mesh(me)
+    tree = bvhtree.BVHTree.FromBMesh(bb)
+    dists = [tree.find_nearest(v.co)[3] for v in part.data.vertices]
+    bb.free()
+    log("Genitals (häpy): %d pistettä, painottomia jaossa %d, etäisyys rungosta %.1f..%.1f mm, x %.3f..%.3f, -y %.3f..%.3f, z %.3f..%.3f" % (
+        len(part.data.vertices), len(bare), min(dists) * 1000, max(dists) * 1000,
+        min(v.co.x for v in part.data.vertices), max(v.co.x for v in part.data.vertices),
+        min(-v.co.y for v in part.data.vertices), max(-v.co.y for v in part.data.vertices),
+        min(v.co.z for v in part.data.vertices), max(v.co.z for v in part.data.vertices)))
+    return part
 
 
 def save_textures(kind):

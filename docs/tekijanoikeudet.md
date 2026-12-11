@@ -89,7 +89,7 @@
   `tools/blender/luo_hahmot.py`, ei kuulu peliin). Rungot, vaatteiden pohjat, hiukset, kengät, silmät ja tekstuurit
   (`assets/characters/mpfb/`) ovat MakeHuman system assets -paketista, lisenssi **CC0** (base mesh, targetit ja assetit), ja ne on
   muokattu (pienennetyt tekstuurit, rungosta leikatut paidat ja housut; saunan jalkaterät ja perusverkon apugeometriasta
-  `helper-genital` tehdyt sukuelimet, `*_lisa.glb`; MPFB:n omia ihotekstuureja ei käytetä).
+  `helper-genital` tehdyt miesten sukuelimet ja rungon haaran pinnasta muotoiltu naisen häpy, `*_lisa.glb`; MPFB:n omia ihotekstuureja ei käytetä).
 - Animaatiot (ja vanhat Superhero-hahmomallit): [Quaternius](https://quaternius.com) — Universal Base Characters ja
   Universal Animation Library, **CC0** (lisenssit kansiossa `assets/characters/`).
 - Pentin BangBus -mainosjuliste (`docs/kuvat/pentin_bangbus_juliste.png`): pelin omista 3D-malleista renderöity kuva,
