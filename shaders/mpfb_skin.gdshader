@@ -5,9 +5,9 @@ shader_type spatial;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float rough = 0.62;
-uniform sampler2D hair_mask : filter_linear;
+uniform sampler2D hair_mask : hint_default_black, filter_linear;
 uniform vec3 hair_color : source_color = vec3(0.2, 0.14, 0.09);
-uniform float hair_amt = 0.0;  // 0 = ei karvoja (naiset), 1 = maltillinen
+uniform float hair_amt = 0.0;  // 0 = ei karvoja, 1 = maltillinen (naisilla maski antaa vain häpykarvat)
 const float CELLS = 650.0;  // karvasoluja UV-yksikköä kohden (karva ~2 solua)
 
 vec2 hash2(vec2 p) {
@@ -50,8 +50,18 @@ void fragment() {
 	vec3 base = texture(albedo_tex, UV).rgb * tint.rgb;
 	ALBEDO = base;
 	ROUGHNESS = rough;
+	vec4 m = texture(hair_mask, UV);
+	// Naisen häpy (maskin b ja a, mpfb_rig.gd): muoto tulee verkosta (luo_hahmot.py make_vulva: ulkohäpyhuulet ja uurre);
+	// tässä vain uurteen pohjan varjo, jota pehmeä kokonaisvalo ei anna. b = 0,5 + x / 5,2 cm, a = verho.
+	if (m.a > 0.02) {
+		float ax = abs(m.b - 0.5) * 0.052;
+		float half_w = 0.0012 * smoothstep(0.15, 0.6, m.a);
+		float fw = max(fwidth(ax), 0.0002);
+		float cleft = (1.0 - smoothstep(half_w - fw, half_w + fw, ax)) * step(0.1, m.a);
+		base = mix(base, base * vec3(0.55, 0.42, 0.42), cleft * 0.7);
+		ALBEDO = base;
+	}
 	if (hair_amt > 0.0) {
-		vec4 m = texture(hair_mask, UV);
 		float d = m.r * hair_amt;
 		if (d > 0.01) {
 			float curl = m.g;

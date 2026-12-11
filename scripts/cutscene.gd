@@ -737,11 +737,11 @@ const SAUNA_TYNNYRI := {
 	"seat": Vector3(-0.45, 0.68, -1.15),
 	"santtu_shot": [Vector3(0.72, 1.75, -1.05), Vector3(0.7, 1.78, -0.95), Vector3(-0.12, 1.6, 1.4), Vector3(-0.3, 1.6, -0.5), 6.0],
 }
-## Jos Helena tuli mopon takana asemalaiturilta (rikos/helena.gd), Uiton saunalle tulee Santun sijaan Helena bikineissä
+## Jos Helena tuli mopon takana asemalaiturilta (rikos/helena.gd), Uiton saunalle tulee Santun sijaan Helena (alasti kuten kaikki saunassa)
 ## (main.gd helena_vaalassa -> sauna_guest = "helena").
 const SAUNA_HELENA_IN := ["Täällä on kuuma... ja kylmät kaljat. Mahdutaanko?", "Lämmintä ja kylmää, ihan niinku mää toivoin. Tässä, sun kylmä."]
 const SAUNA_HELENA_SIT := ["Kippis, komistus. Tää on parempaa kuin ravintolavaunu.", "Aaah. Lämmintä on, mutta sun vieressä lämpimämpää."]
-var sauna_guest := ""  # "" = Santtu, "helena" = Helena bikineissä
+var sauna_guest := ""  # "" = Santtu, "helena" = Helena
 const SAUNA_SANTTU_IN := ["Mahtuuko tänne? Otin kylmät mukaan.", "Löylyä ilman kaljaa? Ei meidän mökillä.",
 	"Kuulin ku kiuas sihahti. Tässä, kylmää."]
 const SAUNA_SANTTU_SIT := ["Kippis! Tää on mökin paras hetki.", "Aaah. Tätä varten tää mökki on olemassa.",
@@ -752,10 +752,11 @@ const SAUNA_SANTTU_SIT := ["Kippis! Tää on mökin paras hetki.", "Aaah. Tätä
 static func sauna_look(base: Dictionary) -> Dictionary:
 	var look: Dictionary = base.duplicate()
 	for k in ["tracksuit", "jeans", "belt_y", "net_shirt", "suspenders", "workwear", "flannel", "chain", "shirt_puff", "pants_puff",
-			"shoe", "shoe_rough"]:  # ei kenkiä saunassa (shoes = ihonväri -> paljas)
+			"shoe", "shoe_rough", "vest_open", "ski_suit", "glam", "crop_y", "tube_y", "denim", "skirt", "gown", "cap", "sandels",
+			"stripe_color", "lap_skirt", "coat_hem", "string_bikini"]:  # ei vaatteita, kenkiä eikä päähinettä saunassa
 		look.erase(k)
-	# Suomalaiseen tapaan saunaan alasti ja paljain jaloin (ei uimahousuja, paitaa eikä kenkiä tai sukkia).
-	look.merge({"stripes": false, "shine": 0.0, "mpfb_shirt": "none", "mpfb_pants": "none", "barefoot": true,
+	# Suomalaiseen tapaan saunaan alasti ja paljain jaloin, miehet ja naiset (ei uimapukua, paitaa eikä kenkiä tai sukkia).
+	look.merge({"stripes": false, "shine": 0.0, "mpfb_shirt": "none", "mpfb_pants": "none", "barefoot": true, "sleeve_x": 0.0,
 		"shoes": Color(0.86, 0.62, 0.52), "bare_skin": Color(0.96, 0.68, 0.58)}, true)
 	return look
 
@@ -1148,10 +1149,9 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	var at := func(p: Vector3) -> Vector3: return frame * p
 	var helena := sauna_guest == "helena"
 	var who := "Helena" if helena else "Santtu"
-	var s: Node3D = Looks.make(_props, helena_bikini() if helena else sauna_look(load("res://scripts/mokki.gd").SANTTU_LOOK))
+	var s: Node3D = Looks.make(_props, sauna_look(HELENA if helena else load("res://scripts/mokki.gd").SANTTU_LOOK))
 	if helena:
 		_hoops(s)
-		s.set_topless()  # saunassa ilman bikinien yläosaa
 	var path: Array = L.door + [L.stand]
 	s.global_position = at.call(path[0])
 	s.play("Walk", 0.0)
@@ -2562,18 +2562,12 @@ const HELENA := {
 	"mpfb_kind": "f_bust",  # iso rintakehä (luo_hahmot.py f_bust, cupsize 1,0)
 	"bust": 2.7,  # kuten Sinikalla: hyllyntä (Elastic.jiggle_gain) vaatii rinnan painon, joka tulee bust-muodosta
 }
+## Junan riisunta: kun Helena saa kossuryypyn, hän riisuu tuubimekon (ruutu pimenee hetkeksi): alla mustat
+## pitsialusvaatteet, paljaat jalat (kuten Looks.sinikka_bikini). Ilman tarjottua ryyppyä mekko pysyy päällä.
 const HELENA_LACE := Color(0.03, 0.03, 0.04)  # junan riisunnan alusvaatteet: musta pitsi (shader lace)
 const STRIP_LEN := 8.4  # riisunnan kesto (s) repliikkien alusta
-## Helenan saunan punaiset lappubikinit (Uiton sauna; junan riisunnassa alla on musta pitsi, ks. HELENA_LACE).
-## Kun Helena saa kossuryypyn, hän riisuu tuubimekon (ruutu pimenee hetkeksi): alla mustat pitsialusvaatteet, paljaat
-## jalat (kuten Looks.sinikka_bikini). Ilman tarjottua ryyppyä kohtaus on normaali ja mekko pysyy päällä.
-static func helena_bikini() -> Dictionary:
-	var look: Dictionary = HELENA.duplicate()
-	look.merge({"shirt": Color(0.9, 0.05, 0.12), "pants": Color(0.9, 0.05, 0.12), "shoes": Color(0.95, 0.75, 0.62), "shine": 0.7,
-		"string_bikini": true, "shoe": "paljas"}, true)
-	for k in ["tube_y", "sleeve_x", "shorts_y"]:
-		look.erase(k)
-	return look
+
+
 static func _hoops(c: Node3D) -> void:
 	for s in [-1.0, 1.0]:
 		var ring := MeshInstance3D.new()

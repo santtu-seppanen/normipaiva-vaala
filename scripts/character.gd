@@ -293,8 +293,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 			_mpfb_tint(mi, Color.WHITE, 0.25)
 		mi.visible = show
 	body_mi.set_meta("body", true)
-	# Paljas vartalo (sauna, uinti): jalkaterät ilman kenkiä (barefoot) ja miehillä sukuelimet ilman housuja (mpfb_pants
-	# "none"). Lisäosat samalla luurangolla (Mpfb.extras), iho samalla tekstuurilla ja sävyllä kuin runko.
+	# Paljas vartalo (sauna, uinti): jalkaterät ilman kenkiä (barefoot) ja sukuelimet ilman housuja (mpfb_pants "none"):
+	# miehillä perusverkon apugeometria, naisilla rungon pinnasta muotoiltu häpy (luo_hahmot.py make_vulva). Lisäosat samalla luurangolla (Mpfb.extras), iho samalla tekstuurilla ja sävyllä kuin runko.
 	var lisa := Mpfb.extras(kind)
 	for nm: String in ["Feet", "Genitals"]:
 		if not lisa.has(nm) or (nm == "Feet" and not look.get("barefoot", false)) or (nm == "Genitals" and pants_kind != "none"):
@@ -307,8 +307,9 @@ func _setup_mpfb(look: Dictionary) -> void:
 		emi.transform = e[2]
 		skeleton.add_child(emi)
 		emi.skeleton = emi.get_path_to(skeleton)
-		if nm == "Feet":
-			emi.material_override = body_mi.material_override  # sama verkko ja UV kuin rungolla: sama materiaali
+		if nm == "Feet" or kind.begins_with("f_"):
+			# Sama verkko ja UV kuin rungolla (jalkaterät, naisen häpy: rungon pinnasta muotoiltu): sama materiaali.
+			emi.material_override = body_mi.material_override
 			continue
 		# Sukuelinten iho hieman rungon ihoa tummempi ja punertavampi (apugeometrialla ei ole omaa ihotekstuuria).
 		var d := StandardMaterial3D.new()
@@ -351,18 +352,18 @@ func set_topless(on := true) -> void:
 	body_mat.set_shader_parameter("topless", on)
 
 
-## Vartalon iho: tekstuuri ja sävy kuten _mpfb_tint ja maltillinen karvoitus miehillä (häpy, vana, harva rinta, sääret,
-## kyynärvarret; shaders/mpfb_skin.gdshader). Karvojen väri hiuksista tummennettuna tai look.body_hair. look.body_hair_amt
-## ohittaa määrän (0 = ei karvoja; naisilla oletus 0).
+## Vartalon iho: tekstuuri ja sävy kuten _mpfb_tint ja maltillinen karvoitus (häpy, vana, harva rinta, sääret,
+## kyynärvarret; naisilla vain häpykarvat; shaders/mpfb_skin.gdshader). Karvojen väri hiuksista tummennettuna tai
+## look.body_hair. look.body_hair_amt ohittaa määrän (0 = ei karvoja).
 func _mpfb_skin(mi: MeshInstance3D, color: Color, look: Dictionary, kind: String) -> void:
 	var sm := ShaderMaterial.new()
 	sm.shader = load(MPFB_SKIN_SHADER)
 	sm.set_shader_parameter("albedo_tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
 	sm.set_shader_parameter("tint", color)
-	var amt := float(look.get("body_hair_amt", 1.0 if kind.begins_with("m_") else 0.0))
+	var amt := float(look.get("body_hair_amt", 1.0))  # aikuiset; naisilla maski antaa vain häpykarvat
 	sm.set_shader_parameter("hair_amt", amt)
+	sm.set_shader_parameter("hair_mask", Mpfb.hair_mask(kind, mi))  # myös naisen häpy (b), karvoista riippumatta
 	if amt > 0.0:
-		sm.set_shader_parameter("hair_mask", Mpfb.hair_mask(kind, mi))
 		var hc: Color = look.get("body_hair", (look.get("hair_color", Color(0.25, 0.18, 0.12)) as Color).darkened(0.3))
 		sm.set_shader_parameter("hair_color", hc)
 	mi.material_override = sm

@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Löylykisa naisen saunassa (kolmiomittauksen iltakiva, K-18 ja vähän rivo): pelaaja ja kaksi kaveria istuvat
-## ylälauteella pyyhkeet lanteilla, ja nainen heittää kiukaalle löylyä pitkävartisella kauhalla tasaisin välein.
-## Viimeisenä lauteilla istuva voittaa. Paennut nousee, ja pyyhe jää lauteille (rivo): hän kävelee ovesta paljaana.
+## ylälauteella alasti pyyhkeidensä päällä, ja nainen heittää kiukaalle löylyä pitkävartisella kauhalla tasaisin välein.
+## Viimeisenä lauteilla istuva voittaa. Paennut nousee, ja istuinpyyhe jää lauteille: hän kävelee ovesta ulos.
 ## Mekaniikka: tuska kasvaa löylyn mukaan. Hengitysrengas sykkii: haukku (interact) uloshengityksen kohdalla (vihreä
 ## kaari) laskee tuskaa, väärään aikaan tuska nousee (paniikki). Täysi tuska = pakenet.
 ## Saunahuone rakennetaan omaksi huoneekseen naisen talon yläpuolelle (kuten olohuone, rasvanappi_hall.gd:n kerros
@@ -87,7 +87,7 @@ func _ready() -> void:
 	_keys.centered = true
 	add_child(_keys)
 	_story = "Löylykisa! Viimeisenä lauteilla voittaa. Hengitä ulos, kun rengas on vihreällä: tuska laskee."
-	_say(3, _line("alku", "Löylykisa! Pyyhkeet tiukalle."))
+	_say(3, _line("alku", "Löylykisa! Pyyhkeet alle."))
 
 
 func _exit_tree() -> void:
@@ -130,9 +130,8 @@ func _build() -> void:
 		B.mesh(_room, B.boxm(Vector3(0.06, BENCH_TOP - 0.03, 0.06)), Vector3(x, (BENCH_TOP - 0.03) / 2.0, BENCH_D - 0.06), dark)
 		B.mesh(_room, B.boxm(Vector3(0.06, step_y - 0.03, 0.06)), Vector3(x, (step_y - 0.03) / 2.0, BENCH_D + 0.36), dark)
 	_build_kiuas()
-	# Nainen ylälauteen vasemmassa päässä kiukaan puolella, pitkävartinen kauha kädessä, bikineissä kuten Helena Uiton saunassa.
-	var w := Looks.make(_room, _bikini_look(people[3].look))
-	w.set_topless()  # kuten Helena Uiton saunassa: ilman bikinien yläosaa
+	# Nainen ylälauteen vasemmassa päässä kiukaan puolella, pitkävartinen kauha kädessä, alasti kuten kaikki saunassa.
+	var w := Looks.make(_room, _nude_look(people[3].look))
 	w.rotation.y = PI
 	w.play("Sitting_Idle", 0.0)
 	w.anim.advance(0.01)
@@ -379,34 +378,10 @@ func _place_ladle(delta: float) -> void:
 	Room.set_layers(_ladle)
 
 
-## Ulkonäkö saunassa: sama kuin Uiton ja mökin saunassa (cutscene.gd sauna_look: paljas, löylystä punertava iho, ei
-## kenkiä), pyyhkeen väri lanteille. Naiset: _bikini_look. towel = false: pyyhe jäi lauteille (paljas).
-static func _towel_look(base: Dictionary, towel: bool, col: Color) -> Dictionary:
-	var lk: Dictionary = Cutscene.sauna_look(base)
-	for key in ["net_shirt", "chain", "vest_open", "ski_suit", "glam", "crop_y", "denim", "skirt", "gown", "cap", "sandels",
-			"stripe_color", "lap_skirt", "coat_hem"]:
-		lk.erase(key)
-	lk["sleeve_x"] = 0.0
-	var bare: Color = lk.bare_skin
-	if String(lk.get("model", "male")) == "female":
-		lk["pants"] = bare
-		lk["shorts_y"] = 1.4
-	else:
-		lk["pants"] = col if towel else bare
-		lk["shorts_y"] = 0.72 if towel else 1.4  # pyyhe lanteilta reisiin
-		lk["mpfb_pants"] = "short" if towel else "none"  # MPFB: pyyhe housujen muodolla, ilman pyyhettä alasti
-	return lk
-
-
-## Naisen saunavaatteet kuten Helenalla Uiton saunassa (cutscene.gd helena_bikini): punaiset lappubikinit, paljaat
-## jalat; yläosa pois varjostimella (topless).
-static func _bikini_look(base: Dictionary) -> Dictionary:
-	var look: Dictionary = base.duplicate()
-	look.merge({"shirt": Color(0.9, 0.05, 0.12), "pants": Color(0.9, 0.05, 0.12), "shoes": Color(0.95, 0.75, 0.62), "shine": 0.7,
-		"string_bikini": true, "shoe": "paljas", "denim": false}, true)
-	for k in ["crop_y", "tube_y", "sleeve_x", "shorts_y", "skirt", "gown", "belt_y", "shoe_rough"]:
-		look.erase(k)
-	return look
+## Ulkonäkö saunassa: sama kuin Uiton ja mökin saunassa (cutscene.gd sauna_look): alasti ja paljain jaloin, miehet ja
+## nainen. Pyyhe on istuimena lauteella (_seat_people).
+static func _nude_look(base: Dictionary) -> Dictionary:
+	return Cutscene.sauna_look(base)
 
 
 ## Istujat ylälauteelle: lantio laudepinnan yläpuolelle. Palauttaa alalauteen korkeuden jalkapohjien alle (mitattu
@@ -415,7 +390,7 @@ func _seat_people() -> float:
 	var towel_cols := [Color(0.95, 0.95, 0.92), Color(0.25, 0.45, 0.75), Color(0.85, 0.3, 0.2)]
 	var low := 9.0
 	for s in 3:
-		var c := Looks.make(_room, _towel_look(people[s].look, true, towel_cols[s]))
+		var c := Looks.make(_room, _nude_look(people[s].look))
 		c.rotation.y = PI  # etu +Z
 		c.play("Sitting_Idle", 0.0)
 		c.anim.advance(0.01)
@@ -426,13 +401,12 @@ func _seat_people() -> float:
 			low = minf(low, c.to_global(c.bone_position(f)).y - _room.global_position.y)
 		_sitters.append({"pain": 0.0, "out": false, "sisu": 1.0, "skill": 0.75, "breath_t": _rng.randf() * BREATH,
 			"done_cycle": -1, "nod": 0.0})
-		# Pyyhe, joka jää lauteille paetessa (taiteltu kangas istuimella), aluksi piilossa.
+		# Pyyhe istuimena (suomalaiseen tapaan alasti pyyhkeen päällä); jää lauteille, kun istuja pakenee.
 		var tw := MeshInstance3D.new()
-		tw.mesh = B.boxm(Vector3(0.36, 0.03, 0.3))
+		tw.mesh = B.boxm(Vector3(0.5, 0.012, 0.42))
 		tw.material_override = B.mat(towel_cols[s])
-		tw.position = Vector3(SEAT_X[s], BENCH_TOP + 0.015, BENCH_D * 0.5)
-		tw.rotation.y = _rng.randf_range(-0.3, 0.3)
-		tw.visible = false
+		tw.position = Vector3(SEAT_X[s], BENCH_TOP + 0.006, BENCH_D * 0.5)
+		tw.rotation.y = _rng.randf_range(-0.12, 0.12)
 		_room.add_child(tw)
 		_towels.append(tw)
 	# Luonteet: Esa ja Tero sisukkaita, Timolla sukat jalassa (tuskaisempi), Joni tasainen.
@@ -575,7 +549,7 @@ func _sitting() -> Array:
 	return out
 
 
-## Pako: nousee lauteilta, pyyhe jää laudetta pitkin (rivo), ja kävelee ovesta ulos paljaana.
+## Pako: nousee lauteilta, istuinpyyhe jää lauteelle, ja kävelee ovesta ulos.
 func _flee(s: int) -> void:
 	var e: Dictionary = _sitters[s]
 	e.out = true
@@ -583,13 +557,12 @@ func _flee(s: int) -> void:
 	var old: Node3D = _chars[s]
 	var at := old.position
 	old.queue_free()
-	var c := Looks.make(_room, _towel_look(people[s].look, false, Color.WHITE))
+	var c := Looks.make(_room, _nude_look(people[s].look))
 	c.position = Vector3(SEAT_X[s], 0.0, BENCH_D + 0.55)  # alalauteen eteen lattialle
 	c.rotation.y = -PI / 2.0  # oikealle kohti ovea (+X), alalauteen edestä (ei kameran editse)
 	c.play("Walk", 0.0, 1.4)
 	_chars[s] = c
 	_set_layers(c)
-	(_towels[s] as Node3D).visible = true
 	var tw := c.create_tween()
 	tw.tween_property(c, "position", Vector3(ROOM.x + 0.3, 0.0, BENCH_D + 0.55), 1.6)
 	tw.tween_callback(func() -> void: c.visible = false)
