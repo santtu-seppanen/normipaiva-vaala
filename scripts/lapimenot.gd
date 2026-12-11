@@ -314,11 +314,13 @@ static func korjaa(ch: Node3D) -> int:
 			var anim := _save(sk, bones)
 			if muisti.has(c):
 				var d: Array = muisti[c]
-				for k in 3:
+				var keep_c := sk.get_bone_global_pose(bones[2]).basis
+				for k in 2:
 					sk.set_bone_pose_rotation(bones[k], (anim[k] as Quaternion) * (d[k] as Quaternion))
+				ch._set_global_rot(bones[2], keep_c)
 				var rm := _limb_pen(sk, ps, arm, lr, obst)
-				if (rm[4] as float) < (r[4] as float):
-					r = rm
+				if (rm[0] as float) <= TOL:
+					r = rm  # muistin korjaus riittää; muuten haetaan animaation asennosta (vanha korjaus voi olla huono alku)
 				else:
 					_load(sk, bones, anim)
 			for it in 4:
@@ -360,7 +362,7 @@ static func korjaa(ch: Node3D) -> int:
 				Nivelet.rajaa_ketju(ch, a, b, c)
 			var fin := _save(sk, bones)
 			var d := []
-			for k in 3:
+			for k in 2:  # käsi pitää oman asentonsa (ote, kämmen)
 				d.append((anim[k] as Quaternion).inverse() * (fin[k] as Quaternion))
 			muisti[c] = d
 			n += 1
