@@ -172,8 +172,8 @@ func _l2() -> void:
 		await _frames(20)
 		await _shot("tl_" + kohta)
 		cs.test_pysayta.erase(kohta)
-	cs.test_hold = true
 	await _kunnes(func() -> bool: return cs._title.text == "TYNNYRISAUNA" and main._tynnyri_vaihe == "loylyt", 3000, "löylyjen otsikko")
+	cs.test_hold = true  # vasta löylyissä: saapumisen _end odottaisi muuten testiä
 	await get_tree().create_timer(1.5).timeout
 	await _shot("tl_loyly_alku")
 	var suora: String = TynnyriSauna.LOYLY_JUTTU[2][1]
