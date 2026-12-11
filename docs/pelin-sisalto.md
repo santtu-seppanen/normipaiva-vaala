@@ -71,7 +71,9 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu.
 - **Palju, laituri ja uinti:** palju lämmitetään ja täytetään (vesi voi vuotaa yli), laiturilta hypätään Keskimmäiseen.
   Salmisen uimaranta (kahlaus, uinti, sukellus ahvenparven joukkoon), Ranta-Rosvo ja Keskimmäisen laavu tynnyrisaunoineen
-  ovat järviseudulla mopolla tai jalan mopon luota (E-kohteet); laavun nuotiolla paistetaan makkara. Laavulle ajetaan
+  ovat järviseudulla mopolla tai jalan mopon luota (E-kohteet); laavun nuotiolla paistetaan makkara (K-Marketin
+  grillimakkara mukana): välianimaatiossa istutaan hirsipenkillä, makkara ruskistuu tikun nokassa hiilloksen yllä ja syödään
+  sinapin kanssa kolmella haukulla (nälkä, moraali, stressi). Ilman makkaraa laavulla vain istahdetaan. Laavulle ajetaan
   kartan mukaan kahta tietä: lännestä Taka-Salmisentietä Taka-Salmisen pohjoispuolelta ja idästä Neittäväntieltä lähtevää
   Keskimmäisentien lenkkiä, joka yhtyy Taka-Salmisentiehen järven kaakkoispuolella (Keskimmäisen itärannan haara on umpiperä). Etu- ja
   Taka-Salmisen ympäri ajetaan: lenkki on kokonaan oikeaa aluetta (`mokki.gd REAL_RECTS` viides suorakulmio), ja

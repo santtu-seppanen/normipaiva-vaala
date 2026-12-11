@@ -142,9 +142,6 @@ func run() -> void:
 	var vo = _rikos_osa("valeostaja.gd")
 	if vo == null:
 		_vika("valeostajaa ei löytynyt main.rikos-listasta")
-	elif not "hs" in main:
-		# valeostaja._myy kutsuu game.hs.myyty, jota main.gd:ssä ei ole (V-198, ennestään rikki): vain lähdetarkistus alla.
-		print("TIE valeostajan maksu ei tarkistettu: main.hs puuttuu (V-198)")
 	else:
 		var vale0: bool = vo.vale
 		vo.vale = false

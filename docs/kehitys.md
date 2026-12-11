@@ -52,6 +52,16 @@ kuvat kunnossa, 2026-12-01).
 
 `tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento (läpimenotarkistus `Asento.solids` ja kuvat sivusta, edestä ja ylhäältä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
 
+`tools/testit/aja.sh tscn tools/testit/ote.tscn`: sylinteriote (`scripts/ote.gd`, [ote.md](ote.md)): kolme hahmoa pitävät tölkkiä ja pulloa; sormien, peukalon, kämmenen ja tenarin rako esineeseen (OTE-rivit), lähikuvat käsistä ja pysty-otteen kallistus kyynärpään kanssa ja ilman.
+
+`tools/testit/aja.sh tscn tools/testit/nivelet.tscn`: nivelrajat (`scripts/nivelet.gd`, [nivelet.md](nivelet.md)): kaikkien animaatioiden nivelkulmat kolmella hahmolla (NIVEL, NIVELYLI) ja mahdottomat asennot ennen ja jälkeen rajauksen (TAPAUS-rivit, kuvat `nivelet_*`). `NIVEL_LOKI=1` missä tahansa ajossa tulostaa rajaukset (NIVELRAJA).
+
+`tools/testit/aja.sh tscn tools/testit/saunaasu.tscn`: saunan asu (pelaaja, Santtu ja Quaterniuksen mies): näkyvät verkot
+(ASU-rivit, vika jos housut, paita tai kengät näkyvät), kuvat edestä, sivulta, takaa ja istuen sekä lähikuvat karvoituksesta (Santtu ja pelaaja).
+
+`tools/testit/aja.sh scene sisasauna` (`tools/testit/sisasauna.gd`): mökin sisäsaunan löylyt Santun kanssa (istuimilla
+pefletit, `cutscene.gd _pefletti`, PEFLETTI-rivit): kuvat sisääntulosta, ojennuksesta, istumisesta, hörpystä ja sen jälkeen sekä käsien suurennokset; OTE-rivit (sylinteriote, tölkin kallistus) ja HORPPY (tölkin suu suulla, enintään 4 cm). Humala nollataan (humala_fx), ja välianimaatio pysäytetään kuvan ajaksi (hidas ohjelmistopiirto).
+
 `tools/testit/aja.sh scene paapeli_viat`: Paapelin pihan viat ja tikkakisan kaljat: kuistin pöytä (`_1_poyta`), kuistin
 ikkuna loven nurkan vieressä (`_1b_ikkuna`), ikkunoista näkyvä sisätila (`_8a`–`_8d`: kuisti, lähikuva, makuuhuoneen
 ikkuna takaa, lasiovi; tulostaa portaalien tilan), mökin sokkeli
@@ -336,8 +346,15 @@ kannon istujien asentotarkistus (`Asento.seat_report`, `solids`; Santtu mitataan
 (`cutscene.sauna_relax(..., juttu)`: repliikit järjestyksessä, molempien päät kuvassa, valot palautuvat) ja kuistin iltaruoka
 (`cutscene.kuisti_ilta`) kalalla ja makkaralla: aloitus, keskikohta, haukku ja loppu, suurennokset, ruoan koko ruudulla, kärjen
 etäisyys suuhun haukatessa, istuma ja läpimenot. Ruoat (`scripts/ruoka_mallit.gd`, umpinaiset palat) kaikkine haukkuineen:
-`tools/testit/aja.sh tscn tools/testit/ruoka_kuvat.tscn`. Testikohtauksen runko
-(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja palauttaa tallennuksen.
+`tools/testit/aja.sh tscn tools/testit/ruoka_kuvat.tscn`. `--scene=laavu_makkara` (`tools/testit/laavu_makkara.gd`, entinen V-204):
+Keskimmäisen laavun makkaranpaisto pelin omaa reittiä (mopolla laavun ovelle, jalan nuotiolle ja E: `_laavu_rest` ->
+`cutscene.makkara`). Välianimaatio pysähtyy testikohtiin (`cutscene.test_pysayta`, `_testikohta`: aloitus, paisto, syönti, haukku2,
+loppu), joten kuvat ja mittaukset osuvat samaan hetkeen hitaallakin koneella: yleiskuva (pää ruudulla), lähikuva paistosta (makkara
+hiilloksen yllä, vähintään 40 px, suurennos), istuma hirsipenkillä ja läpimenot tikku kädessä, asetelma kuudesta suunnasta
+(`makkara_asento_koottu`), syönti (tikku maassa, makkara kädessä), toinen haukku (kärki suussa, suurennos), loppu ja paluu peliin
+(makkara kului, viesti, pelaaja laavulla). Testikohtauksen runko
+(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja
+palauttaa tallennuksen.
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
 kevättyöt), luvun avautuminen luvun 1 jälkeen Santun vinkistä ja päiväkirjan rivit, isännän portti (ei esittelyä eikä koneisiin ennen
 vinkkiä), emännän kysymys talkooruoalla (totuus: luottamus +3; valhe: 10 € harmaana), emännän repliikki seuraavalla ruoalla, pimeä
@@ -825,8 +842,10 @@ jälkikäsittelyskriptit on poistettu (`tools/vanhat/`).
   Vaalan viivat ajettiin Neittävän kartalla, jonka `reach_clamp` työnsi mopon oikean alueen kulmaan (900, -2200), ja ajo
   päättyi aikarajaan. Kartan vaihto kesken testin kirjataan viaksi ja palautetaan. `--ajo=kohteet`: reittihaku ei kulje
   puunrunkojen (forest.gd, törmäävät puut) 1,2 m:n sisältä: tien ja rinnakkaisen pyörätien välissä on katupuita ajoalueen
-  sisällä, ja reitti kulki niiden läpi (K-Market, apteekki, urheilutalo). `vaala_raja.gd` hakee 1:1-lähdöt myös sivuteiden
-  päistä (taajaman reunat), koska päätieltä löytyi kuiva suora linja vyöhykkeen yli vain lavalta.
+  sisällä, ja reitti kulki niiden läpi (K-Market, apteekki, urheilutalo). `vaala_raja.gd`:n kävelylähdöt 1:1-Vaalassa ovat
+  päätieltä (kolme eri puolilta taajamaa, vähintään kaksi vaaditaan) ja yhdestä sivutien päästä; kävelijä kulkee lyhintä kuivaa
+  polkua (`_dry_path`: 10 m ruudukko, ei vettä eikä paluuviivan taakse) soluun, joka on yli 170 m reitistä, ja jatkaa sen suuntaan
+  rajalle. Suoraa kuivaa linjaa vyöhykkeen yli ei päätieltä löydy (joki, järvi ja katuverkko), vain lavalta.
 
 ## Vaalan reitin vyöhyke (150 m)
 
@@ -904,8 +923,20 @@ tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm
   `Shoes_01|03|04|05` ja `Human_<hius>`. Paita ja housut leikataan rungon pinnasta (`make_clothes`), joten ne sopivat jokaiseen
   vartaloon. `character.gd _setup_mpfb` näyttää look-arvojen mukaiset osat ja sävyttää ne (`shaders/mpfb_cloth.gdshader`
   tuulipuvun raidat, `shaders/mpfb_hair.gdshader` hiusten väri).
+- **Paljas vartalo (sauna)**: `luo_hahmot.py -- --lisat <tyyppi>` (ympäristömuuttuja `MPFB_DATA` = assets-kansio, jos ei
+  oletuspaikassa) vie tiedostoon `<tyyppi>_lisa.glb` jalkaterät (`Feet`, ne rungon pinnat, jotka kenkien alta poistetaan; apu- ja
+  nivelkappaleet pois) ja miehillä sukuelimet (`Genitals`, perusverkon apugeometria `helper-genital`, CC0). `Mpfb.extras`
+  lataa ne, ja `_setup_mpfb` kiinnittää jalkaterät, kun `look.barefoot`, ja sukuelimet, kun `mpfb_pants` on `none`.
+  `Cutscene.sauna_look` on suomalaiseen tapaan alasti ja paljain jaloin; uimarannalla (`swim_look`) ja löylypelin
+  pyyhkeessä housut jäävät.
+- **Karvoitus**: miesten iho piirretään `shaders/mpfb_skin.gdshader`illa: maltillinen karvoitus (häpy, ohut vana, harva rinta,
+  sääret ja kyynärvarret) UV-avaruuden maskista (`Mpfb.hair_mask`, laskettu kerran tyyppiä kohden lepoasennosta ja
+  pääluusta), karvat lyhyinä viivoina, kaukaa tasaisena sävynä. Paikat ovat metreinä maamerkeistä (`Mpfb.hair_landmarks`:
+  sukuelinten tyvi, napa mittasuhteesta, nännit), ei rungon korkeudesta: rungosta puuttuvat jalkaterät, joten sen alin piste
+  on nilkassa. Maamerkit tulostaa `godot --headless -s tools/testit/karvamitta.gd`. Väri hiuksista tummennettuna tai `look.body_hair`;
+  `look.body_hair_amt` ohittaa määrän (naisilla 0).
 - **Look-avaimet**: `model` (male/female), `belly`/`bulk` (tyyppi: heavy/slim), `old` tai `perm_col` (old), `mpfb_kind` pakottaa
-  tyypin, `mpfb_shirt` (short/long/tube/none), `mpfb_pants` (long/short/brief/none), `hair`, `shoe`, `string_bikini`. Vanha
+  tyypin, `mpfb_shirt` (short/long/tube/none), `mpfb_pants` (long/short/brief/none), `barefoot`, `body_hair_amt`, `hair`, `shoe`, `string_bikini`. Vanha
   shader-vaatejärjestelmä (Quaternius) on edelleen `character.gd:ssä`; `look.mpfb = false` käyttää sitä.
 - **Kuvat ja mittaus**: `tools/testit/aja.sh tscn tools/testit/mpfb_hahmot.tscn [rivi|maa]`. `maa` mittaa jalkapohjan nostot
   (`SOLE` `mpfb_rig.gd`:ssä) jokaiselle tyypille.
