@@ -7,6 +7,7 @@ const B := preload("res://scripts/build.gd")
 const MpfbRig := preload("res://scripts/mpfb_rig.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Hatut := preload("res://scripts/hatut.gd")
+const Rannekello := preload("res://scripts/rannekello.gd")
 
 ## Pelaaja: 90-luvun tuulipuku (sininen, kolme valkoista raitaa) ja kaljamaha superhero-lihasten tilalla.
 const PLAYER := {
@@ -1403,24 +1404,13 @@ static func _add_player_gear(c: Node3D, look: Dictionary) -> void:
 		ch.scale = Vector3(1.0, 1.0, 0.85)
 		ch.rotation.x = deg_to_rad(-18)
 		c.attach("neck_01", ch, Vector3(0, -0.035, -0.012))
-	# Musta älykello vasemmassa ranteessa, hopeinen rannekoru oikeassa.
-	var watch := Node3D.new()
-	B.mesh(watch, B.cyl(0.031, 0.031, 0.022, 12), Vector3.ZERO, Color(0.05, 0.05, 0.055), Vector3(0, 0, 90))
-	B.mesh(watch, B.boxm(Vector3(0.022, 0.012, 0.03)), Vector3(0, 0.03, 0), Color(0.03, 0.03, 0.035))
-	c.attach("hand_l", watch, Vector3(-0.045, 0, 0))
-	var bracelet := MeshInstance3D.new()
-	var bt := TorusMesh.new()
-	bt.inner_radius = 0.03
-	bt.outer_radius = 0.034
-	bt.rings = 16
-	bt.ring_segments = 4
-	bracelet.mesh = bt
-	var silver := B.mat(Color(0.82, 0.83, 0.86)).duplicate() as StandardMaterial3D
-	silver.metallic = 0.9
-	silver.roughness = 0.25
-	bracelet.material_override = silver
-	bracelet.rotation.z = PI / 2.0
-	c.attach("hand_r", bracelet, Vector3(0.045, 0, 0))
+	# Musta digikello vasemmassa ranteessa, hopeinen rannekoru oikeassa: sovitetaan ranteen pintaan (rannekello.gd).
+	for nm in ["Rannekello", "Rannekoru"]:
+		var old: Node = c.skeleton.get_node_or_null(nm)
+		if old != null:
+			old.name = nm + "_vanha"
+			old.queue_free()
+	Rannekello.lisaa(c)
 	if look.get("letti", false):
 		_add_letti(c, look.get("hair_color", PLAYER_HAIR))
 
