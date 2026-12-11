@@ -57,4 +57,4 @@ Korjaus ajetaan `character.gd _update_pose`:ssa animaation, IK:n, otteiden ja ni
   Kuvakohtaiset LAPIMENO-rivit kertovat, mitä korjauksen jälkeen jää. Vertailukuvat saa ajamalla saman
   `LAPIMENOT_POIS=1`:llä.
 
-Avoimet puutteet: `docs/avoimet-viat.md` V-227.
+Avoimet puutteet: `docs/avoimet-viat.md` V-233.

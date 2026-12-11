@@ -369,6 +369,24 @@ const SAW_LINES := {
 	"gust": [["santtu", "Puuska! Pidä saha suorassa."], ["santtu", "Likaselta puhaltaa taas."]],
 	"idle": [["santtu", "Sahaa, sahaa. Ei se itestään katkea."], ["santtu", "Joko kahvitauko? Ei vielä."]],
 }
+## Tynnyrisaunan laudat (#164, saw_game.gd lauta-tila): samat avaimet, mitta tarkoittaa laudan pituutta (42–58 cm).
+const LAUTA_LINES := {
+	"start": [["santtu", "Puolen metrin pätkiä tynnyrin päätyihin. Merkkaa ensin."], ["santtu", "Laudat pukilla, suoraan sahaten."]],
+	"pukki": [["santtu", "Ei pukin välistä! Ulkopuolelta sahataan."]],
+	"sliver": [["santtu", "Se on lastu, ei lauta."]],
+	"bind": [["santtu", "Saha kiilaa! Suoraan, suoraan."], ["santtu", "Vinoon menee. Oiota."]],
+	"frantic": [["santtu", "Rauhassa! Lauta halkeaa, ku riuhot."], ["santtu", "Pitkät vedot."]],
+	"halfway": [["santtu", "Puolivälissä."], ["santtu", "Hyvin menee."]],
+	"perfect_len": [["santtu", "Just puoli metriä. Asettuu päätyyn ku valettu."], ["santtu", "Mittanauhalla ei ois saanu parempaa."]],
+	"good_len": [["santtu", "Kelpaa päätyyn."], ["santtu", "Hyvä lauta. Seuraava."]],
+	"short": [["santtu", "Liian lyhyt päätyyn. Sauna vuotaa, jos tuolla paikkaa."], ["santtu", "Lyhyt tuli. Saunapuiksi."]],
+	"long": [["santtu", "Pitkä. Ei mahdu päätyyn."], ["santtu", "Tuo menee halkopinoon."]],
+	"crooked": [["santtu", "Vino pää. Siitä jää rako, ja löyly karkaa."], ["santtu", "Vinoon meni. Ei kelpaa saunaan."]],
+	"straight": [["santtu", "Suora ku viivotin."], ["santtu", "Siisti pää. Tervaa kestää."]],
+	"new_log": [["santtu", "Lauta loppu. Uus pinosta."], ["santtu", "Seuraava lauta pukille."]],
+	"gust": [["santtu", "Puuska! Pidä saha suorassa."]],
+	"idle": [["santtu", "Sahaa, sahaa. Kakstoista tarvitaan."]],
+}
 const CHOP_LINES := {
 	"start": [["santtu", "Tasainen pää alas, vino ylös."], ["santtu", "Kirves on terävä. Varpaat kauemmas."],
 		["santtu", "Mää tuun kattomaan, ettei mee varpaat."]],

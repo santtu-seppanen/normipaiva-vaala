@@ -27,6 +27,7 @@ const HEIGHTS_PATH := "res://assets/mokki/rakennukset.json"
 const TREES_PATH := "res://assets/mokki/puut.bin"
 const Forest := preload("res://scripts/forest.gd")
 const Kaisua := preload("res://scripts/kaisua.gd")
+const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 ## Mökin kehys karttakehyksessä: paikallisen origon paikka (m osoitepisteestä) ja kierto (OSM:n mökin mukaan).
 const YARD_C := Vector2(1.0, 2.35)
 const YARD_ROT_DEG := 17.6
@@ -696,22 +697,15 @@ func _build_keskimmainen() -> void:
 	sauna.rotation.y = face
 	add_child(sauna)
 	_barrel_body = sauna
-	var r := 1.05
-	var cy := 1.55  # tynnyrin keskiviiva (vaunun päällä)
-	var staves := Color(0.6, 0.58, 0.54)
-	for k in 28:  # laudat ympäri, yläpuolella paanut
-		var a := k * TAU / 28.0
-		var up := sin(a) > 0.25
-		var st := B.mesh(sauna, B.boxm(Vector3(0.24, 0.05, 3.2)), Vector3(cos(a) * (r + (0.04 if up else 0.0)), cy + sin(a) * (r + (0.04 if up else 0.0)), 0),
-			Color(0.13, 0.13, 0.14) if up else staves.darkened(0.06 * (k % 3)))
-		st.rotation.z = a + PI / 2.0
-	for z in [-1.6, 1.6]:  # päädyt ja kehät
-		B.mesh(sauna, B.cyl(r - 0.02, r - 0.02, 0.06, 20), Vector3(0, cy, z), staves.darkened(0.1), Vector3(90, 0, 0))
-		B.mesh(sauna, B.cyl(r + 0.08, r + 0.08, 0.05, 20), Vector3(0, cy, z * 1.01), Color(0.1, 0.1, 0.11), Vector3(90, 0, 0))
-	B.mesh(sauna, B.boxm(Vector3(0.62, 1.6, 0.05)), Vector3(0.05, cy - 0.15, 1.65), Color(0.72, 0.55, 0.35))  # ovi
-	B.mesh(sauna, B.boxm(Vector3(0.08, 1.7, 0.08)), Vector3(-0.32, cy - 0.15, 1.68), staves)
-	B.mesh(sauna, B.boxm(Vector3(0.6, 0.06, 0.06)), Vector3(-0.55, cy + 0.65, 1.68), Color(0.55, 0.45, 0.32))  # naulakko
-	B.mesh(sauna, B.cyl(0.08, 0.08, 1.4, 10), Vector3(0.45, cy + r + 0.5, -1.2), Color(0.78, 0.78, 0.8))  # piippu
+	var r := BARREL_R
+	var cy := BARREL_CY
+	_build_barrel(sauna, false).name = "TynnyriEhja"
+	_build_barrel(sauna, true).name = "TynnyriRikki"
+	var stuff: Node3D = TynnyriSauna.tarvikkeet()
+	stuff.name = "TynnyriTarvikkeet"
+	stuff.position = Vector3(2.6, 0, 0.9)  # saunan +X-kyljessä (laavu ja lautalava ovat -X-puolella), kuistin vieressä
+	sauna.add_child(stuff)
+	set_barrel_state(sauna, true, false)  # oletus: ehjä (main.gd _tynnyri_nakyma asettaa tarinan mukaan)
 	# Perävaunu: punaiset palkit, kaksi pyörää, vetoaisa ja tukijalat; kuistilava oven edessä.
 	var red := Color(0.75, 0.12, 0.1)
 	for x in [-0.75, 0.75]:
@@ -768,6 +762,110 @@ func _build_keskimmainen() -> void:
 	north_boat.rotation.y = face + PI
 	add_child(north_boat)
 	load("res://scripts/fish_game.gd").build_boat(north_boat, true)
+
+
+const BARREL_R := 1.05
+const BARREL_CY := 1.55  # tynnyrin keskiviiva (vaunun päällä)
+
+
+## Tynnyrisaunan näkymä (#164): ehjä tai rikki (lahot laudat, löysät vanteet, kylmä kiuas), ja tarvikekasa rannassa
+## kuljetuksen jälkeen. sauna = _barrel_body (myös vaala.gd:n järviseudun kopio).
+static func set_barrel_state(sauna: Node3D, ehja: bool, tavarat: bool) -> void:
+	if sauna == null:
+		return
+	for n in [["TynnyriEhja", ehja], ["TynnyriRikki", not ehja], ["TynnyriTarvikkeet", tavarat]]:
+		var c := sauna.get_node_or_null(n[0])
+		if c != null:
+			c.visible = n[1]
+
+
+## Tynnyrin kuori päätyineen, vanteineen, ovineen ja piippuineen. Rikki: harmaantuneet ja sammaloituneet laudat, kolme
+## puuttuu ja kaksi on revennyt sisään, paanuja irti, vanteet löysällä (roikkuvat ja yksi maassa), ovi vinossa raollaan
+## (sisällä kylmä, ruosteinen kiuas), piippu ruosteessa ja kallellaan.
+func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
+	var root := Node3D.new()
+	sauna.add_child(root)
+	var r := BARREL_R
+	var cy := BARREL_CY
+	var staves := Color(0.6, 0.58, 0.54) if not rikki else Color(0.47, 0.46, 0.43)
+	var moss := Color(0.34, 0.4, 0.22)
+	var shingle := Color(0.13, 0.13, 0.14)
+	# Kulma a = k * 360° / 28 (0 = +X-kylki, 90° = katto): yläpuolen laudat k 2..12 ovat paanujen alla.
+	var missing := [0, 15, 26]  # rikki: puuttuvat laudat kyljissä (k 0 = +X-kylki keskeltä, näkyy laavulta) ja alla
+	var sagged := [1, 16, 25]  # rikki: revenneet laudat painuneet sisään
+	for k in 28:  # laudat ympäri, yläpuolella paanut
+		if rikki and k in missing:
+			continue
+		var a := k * TAU / 28.0
+		var up := sin(a) > 0.25
+		var rr := r + (0.04 if up else 0.0) - (0.06 if rikki and k in sagged else 0.0)
+		var col := shingle if up else staves.darkened(0.06 * (k % 3))
+		if rikki and up and k % 4 == 1:
+			col = staves.darkened(0.15)  # paanu irronnut, lauta näkyvissä
+		var st := B.mesh(root, B.boxm(Vector3(0.24, 0.05, 3.2)), Vector3(cos(a) * rr, cy + sin(a) * rr, 0), col)
+		st.rotation.z = a + PI / 2.0
+		if rikki and k in sagged:
+			st.rotation.x = 0.06 * (1 if k % 2 == 0 else -1)
+		if rikki and not up and k % 2 == 0:  # sammalta ja lahoa lautojen alareunassa
+			var m := B.mesh(root, B.boxm(Vector3(0.18, 0.012, 1.1 + 0.3 * (k % 3))), Vector3(cos(a) * (rr + 0.028), cy + sin(a) * (rr + 0.028),
+				-0.6 + 0.4 * (k % 3)), moss.darkened(0.08 * (k % 3)))
+			m.rotation.z = a + PI / 2.0
+	if rikki:  # aukkojen takana pimeä sisus, ja irronnut lahonnut lauta maassa +X-kyljen alla poikki
+		B.mesh(root, B.cyl(r - 0.12, r - 0.12, 3.1, 16), Vector3(0, cy, 0), Color(0.07, 0.06, 0.05), Vector3(90, 0, 0))
+		for j in 2:
+			var piece := B.mesh(root, B.boxm(Vector3(0.24, 0.05, 1.5 - 0.3 * j)), Vector3(r + 0.45 + 0.25 * j, 0.03 + 0.05 * j, 0.6 - 1.4 * j),
+				staves.darkened(0.25))
+			piece.rotation = Vector3(0, 0.35 - 0.8 * j, 0.06 * j)
+	var steel := Color(0.1, 0.1, 0.11)
+	for z in [-1.6, 1.6]:  # päädyt ja kehät
+		B.mesh(root, B.cyl(r - 0.02, r - 0.02, 0.06, 20), Vector3(0, cy, z), staves.darkened(0.1), Vector3(90, 0, 0))
+		B.mesh(root, B.cyl(r + 0.08, r + 0.08, 0.05, 20), Vector3(0, cy, z * 1.01), steel, Vector3(90, 0, 0))
+	# Teräsvanteet kuoren ympäri: ehjässä tiukalla, rikkinäisessä yksi roikkuu löysänä ja toinen on pudonnut maahan.
+	for i in 2:
+		var hoop := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = r + 0.05
+		tm.outer_radius = r + 0.085
+		tm.rings = 32
+		tm.ring_segments = 6
+		hoop.mesh = tm
+		hoop.material_override = B.mat(steel if not rikki else Color(0.36, 0.2, 0.1))
+		root.add_child(hoop)
+		var z := -0.9 if i == 0 else 0.9
+		if not rikki:
+			hoop.position = Vector3(0, cy, z)
+			hoop.rotation.x = PI / 2.0
+		elif i == 0:
+			tm.inner_radius = r + 0.16  # löysä: roikkuu kuoren alla
+			tm.outer_radius = r + 0.195
+			hoop.position = Vector3(0, cy - 0.14, z)
+			hoop.rotation = Vector3(PI / 2.0 + 0.12, 0, 0.05)
+		else:
+			hoop.position = Vector3(0.3, 0.03, -3.3)  # pudonnut perävaunun taakse nurmikolle (tarvikekasa on +X-kyljessä)
+			hoop.rotation = Vector3(0.0, 0.3, 0.04)
+	# Ovi: ehjässä kiinni, rikkinäisessä vinossa raollaan, ja raosta näkyy kylmä kiuas.
+	var door := Node3D.new()
+	door.position = Vector3(-0.26, cy - 0.15, 1.65)
+	root.add_child(door)
+	B.mesh(door, B.boxm(Vector3(0.62, 1.6, 0.05)), Vector3(0.31, 0, 0), Color(0.72, 0.55, 0.35) if not rikki else Color(0.5, 0.42, 0.32))
+	B.mesh(door, B.boxm(Vector3(0.05, 0.05, 0.04)), Vector3(0.55, 0, 0.04), Color(0.2, 0.2, 0.2))  # kahva
+	if rikki:
+		door.rotation = Vector3(0, -0.55, 0.04)
+		var stove := Node3D.new()  # kylmä kiuas oven takana: ruosteinen pesä, harmaat kivet, ei hehkua
+		stove.position = Vector3(0.1, cy - 0.75, 1.0)
+		root.add_child(stove)
+		B.mesh(stove, B.boxm(Vector3(0.42, 0.55, 0.42)), Vector3(0, 0.28, 0), Color(0.33, 0.2, 0.12))
+		for j in 7:
+			B.mesh(stove, B.sphere(0.07, 8), Vector3(-0.12 + (j % 3) * 0.12, 0.6, -0.1 + (j / 3) * 0.1), Color(0.45, 0.44, 0.42))
+		B.mesh(stove, B.boxm(Vector3(0.18, 0.12, 0.02)), Vector3(0, 0.2, 0.22), Color(0.05, 0.05, 0.05))  # tyhjä tulipesän luukku
+	B.mesh(root, B.boxm(Vector3(0.08, 1.7, 0.08)), Vector3(-0.32, cy - 0.15, 1.68), staves)
+	B.mesh(root, B.boxm(Vector3(0.6, 0.06, 0.06)), Vector3(-0.55, cy + 0.65, 1.68), Color(0.55, 0.45, 0.32))  # naulakko
+	var pipe := B.mesh(root, B.cyl(0.08, 0.08, 1.4, 10), Vector3(0.45, cy + r + 0.5, -1.2),
+		Color(0.78, 0.78, 0.8) if not rikki else Color(0.48, 0.3, 0.18))  # piippu
+	if rikki:
+		pipe.rotation.z = -0.18
+		pipe.position.x += 0.1
+	return root
 
 
 ## Mökkitikkataulun etupinnan keskipiste mökin koordinaateissa.
