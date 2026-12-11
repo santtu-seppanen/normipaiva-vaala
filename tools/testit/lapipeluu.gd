@@ -431,25 +431,35 @@ func _sulje_minipeli() -> void:
 func _loylyt() -> void:
 	# Lämmitys: halot pinosta pesään ja odotus (aika nopeammin), sitten löylyihin.
 	vaihe = "loylyt"
-	for kerta in 3:
-		await _mene(Mokki.HALKO_LOCAL)
-		print("LP sauna: pinolla vihje '%s', kannossa '%s'" % [main._hint.text, main._carry])
-		await _paina("interact")
-		await _s(0.5)
-		print("LP sauna: kannossa '%s'" % main._carry)
+	var alku := Time.get_ticks_msec()
+	var syleja := 0
+	Engine.time_scale = 4.0
+	while Time.get_ticks_msec() - alku < 240000:
 		await _mene(Mokki.SAUNA_LOCAL + Vector3(-1.2, 0, 0))
-		await _s(0.5)
-		print("LP sauna: vihje '%s'" % main._hint.text)
+		await _s(0.3)
+		var h: String = main._hint.text
+		if h.contains("Käy löylyssä"):
+			break
+		if h.contains("Mene silti") or (h.contains("lämpiää") and not h.contains("Lisää")):
+			await _s(2.0)
+			continue
+		await _mene(Mokki.HALKO_LOCAL)
+		await _s(0.3)
+		if main._carry != "halot":
+			await _paina("interact")
+		if main._carry != "halot":
+			print("TESTI VIKA halkopino ei anna halkoja (vihje '%s', kannossa '%s')" % [main._hint.text, main._carry])
+			await _kuva("halkopino_ei")
+			break
+		await _mene(Mokki.SAUNA_LOCAL + Vector3(-1.2, 0, 0))
+		await _s(0.3)
 		await _paina("interact")
+		syleja += 1
+		if syleja == 1:
+			await _kuva("sauna_lammitys")
 		await _s(1.0)
-	await _kuva("sauna_lammitys")
-	Engine.time_scale = 8.0
-	var ok := await _odota(func() -> bool: return main._hint.text.contains("Käy löylyssä") or main._hint.text.contains("Mene silti"), 120, "sauna lämmin")
 	Engine.time_scale = 1.0
-	while main._hint.text.contains("Mene silti"):
-		Engine.time_scale = 8.0
-		await _s(1.0)
-		Engine.time_scale = 1.0
+	print("LP sauna: %d sylillistä, %.0f s, vihje '%s'" % [syleja, (Time.get_ticks_msec() - alku) / 1000.0, main._hint.text])
 	print("LP sauna: vihje '%s'" % main._hint.text)
 	await _paina("interact")
 	await _s(3.0)
@@ -458,13 +468,62 @@ func _loylyt() -> void:
 	while (main.cutscene.busy or main.state != "ulkona") and Time.get_ticks_msec() - t < 120000:
 		await _s(8.0)
 		await _kuva("loylyt")
-		await _paina("interact")
 	print("LP löylyt: juttu %s" % main.quests.tarina.lippu("loylyt_juttu"))
+
+
+## Kauppa-autosta kuutonen (kalja kannolla, luku 1) ja makkara, jos auto on pihatien päässä.
+func _kauppa_auto() -> void:
+	var ka = main.kauppa_auto
+	var t := Time.get_ticks_msec()
+	main._kauppa_auto_t = 49.0  # ei odoteta 50 s (KAUPPA_AUTO_DELAY)
+	while ka.state != "parked" and Time.get_ticks_msec() - t < 60000:
+		await _s(1.0)
+	if ka.state != "parked":
+		print("LP kauppa-auto ei tullut (tila %s, päivä %d)" % [ka.state, main._kauppa_auto_day])
+		return
+	vaihe = "kauppa-auto"
+	var hp: Vector3 = ka.hatch_pos()
+	main.walker_out.global_position = main.mokki.to_global(hp) + Vector3(0, 0.4, 0) + (main.mokki.to_global(Vector3(0, 0, 0)) - main.mokki.to_global(hp)).normalized() * 1.2
+	await _f(10)
+	print("LP kauppa-auto: vihje '%s'" % main._hint.text)
+	await _paina("interact")
+	await _s(1.0)
+	await _kuva("kauppa_auto")
+	for tuote in ["kalja", "makkara"]:
+		var opts: Array = main._talk_options("kauppa_auto")
+		var i := -1
+		for k in opts.size():
+			if opts[k].id == "auto_" + tuote:
+				i = k
+		print("LP kauppa-auto: %s vaihtoehto %d / %s" % [tuote, i + 1, opts.map(func(o): return o.id)])
+		if i >= 0 and i < 9:
+			await _nappi(KEY_1 + i)
+			await _s(1.0)
+	await _kuva("kauppa_auto_ostettu")
+	await _paina("ui_cancel")
+	await _s(0.5)
+	print("LP kauppa-auto: kaljoja %d, makkara %s, rahaa %.2f" % [main.beers, main.has_sausage, main.money])
+
+
+func _kalja_kannolla() -> void:
+	if main.beers <= 0:
+		return
+	vaihe = "kanto"
+	await _mene(Mokki.GUEST_LOCAL)
+	await _paina("interact")
+	await _s(2.0)
+	await _kuva("kalja_kannolla")
+	await _paina("interact")
+	await _s(1.0)
+	print("LP kalja kannolla: %s" % ("arki_kalja" in main.tilat.firsts))
 
 
 func _paiva() -> void:
 	vaihe = "päivä %d" % main.day
 	main._note.visible = false
+	if not "arki_kalja" in main.tilat.firsts:
+		await _kauppa_auto()
+		await _kalja_kannolla()
 	var tasks: Array = main.hommat.tasks.duplicate()
 	print("LP päivä %d hommat: %s, tähdet nyt %d" % [main.day, tasks, main.hommat.stars_now()])
 	if "saunakorjaus" in tasks:
@@ -498,6 +557,45 @@ func _nuku() -> void:
 	print("LP luottamus %s, liput %s" % [main.quests.tarina.arvo("luottamus"), main.quests.tarina.liput.keys()])
 
 
+## Luku 2 Kaisua: Santun vinkki ja isännän puheille (KAISUA-kyltti mökiltä länteen).
+func _kaisua() -> void:
+	vaihe = "kaisua"
+	var k = main.mokki.kaisua
+	print("LP kaisua: rakennettu %s, Santun vinkki kuultu %s" % [k.built, main.quests.heard.has("m_kaisua")])
+	if not main.quests.heard.has("m_kaisua"):
+		await _mene(Mokki.SANTTU_LOCAL + Vector3(0, 0, -1.6))
+		await _s(1.0)
+		await _paina("interact")
+		await _s(2.0)
+		await _kuva("santtu_vinkki")
+		for i in 4:
+			await _paina("interact")
+			await _s(1.0)
+		await _nappi(KEY_ESCAPE)
+		await _s(0.5)
+		print("LP kaisua: vinkki kuultu %s" % main.quests.heard.has("m_kaisua"))
+	var ip: Vector3 = k.to_global(k.isanta.position)
+	var suunta := Vector3(1, 0, 0)
+	main.walker_out.global_position = ip + suunta * 1.8 + Vector3(0, 0.5, 0)
+	await _s(1.5)
+	print("LP kaisua: isäntä lähellä %s, vihje '%s'" % [k.isanta_near(main.walker_out), main._hint.text])
+	await _kuva("isanta")
+	await _paina("interact")
+	await _s(2.0)
+	await _kuva("isanta_puhe")
+	for i in 5:
+		await _paina("interact")
+		await _s(1.2)
+	await _kuva("isanta_puhe_2")
+	await _nappi(KEY_ESCAPE)  # keskusteluikkuna (dialogue_box.gd) sulkeutuu Escillä tai Q:lla, ei ui_cancel-toiminnolla
+	await _s(1.0)
+	print("LP kaisua: isäntä tavattu %s" % ("maatila_kaisua_isanta" in main.tilat.firsts))
+	await _paina("journal")
+	await _s(1.0)
+	await _kuva("paivakirja_kaisua")
+	await _paina("journal")
+
+
 func _osa2() -> void:
 	for d in 3:
 		await _paiva()
@@ -505,3 +603,7 @@ func _osa2() -> void:
 		await _s(1.0)
 		await _kuva("paivakirja_pv%d" % main.day)
 		await _paina("journal")
+		if main.quests.tarina.lippu("hommat_ok") or main.quests.has_method("luku_tehty") and false:
+			break
+	print("LP luku 1: hommat_ok %s, liput %s" % [main.quests.tarina.lippu("hommat_ok"), main.quests.tarina.liput.keys()])
+	await _kaisua()
