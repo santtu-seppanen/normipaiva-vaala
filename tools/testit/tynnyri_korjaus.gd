@@ -226,7 +226,7 @@ func _k3_k10() -> void:
 				if nl.lauta != j:
 					continue
 				var tries := 0
-				while nl.lyonnit < 2 and tries < 4:
+				while nl.lyonnit < 2 and tries < 6:
 					await _klik(g.to_local((nl.node as Node3D).global_position))
 					tries += 1
 				if pi == 0 and j == 0 and nl == p.naulat[0]:
@@ -234,7 +234,12 @@ func _k3_k10() -> void:
 		if pi == 2:
 			await _shot("tk_laudat_kesken")
 	await _frames(20)
-	_ok(g.vaihe == "vanteet", "K5 laudat naulattu: vaihe %s" % g.vaihe)
+	var tila: Array = []
+	for p: Dictionary in g._paikat:
+		tila.append([p.k, p.z, p.laudat.map(func(b: Node3D) -> bool: return b.visible), p.naulat.map(func(x: Dictionary) -> int: return x.lyonnit)])
+	_ok(g.vaihe == "vanteet", "K5 laudat naulattu: vaihe %s, paikat %s" % [g.vaihe, str(tila)])
+	if g.vaihe != "vanteet":
+		return
 	await _shot_lahi("tk_laudat_valmis", Vector3(g.R, g.CY - 0.3, -0.2), 45.0)
 
 	# K6: vanteet kasasta, ylikiristys ja lukitus.
@@ -242,6 +247,7 @@ func _k3_k10() -> void:
 	var gy: float = g.ground_y(Vector2(c.x + 1.0, c.z))
 	await _klik(Vector3(c.x + 1.0, gy + 0.04, c.z))
 	_ok(g._vanne_paalla, "K6 vanne kasasta kuoreen")
+	g.aim(Vector3(g.R, g.CY - 0.2, -0.9))
 	await _shot("tk_vanne_loysa")
 	v0 = g.virheet
 	var naps := false
@@ -260,14 +266,15 @@ func _k3_k10() -> void:
 			await _klik(g.pultti_nyt())
 			tries += 1
 		if vi == 0:
+			g.aim(g.pultti_nyt() + Vector3(0, -0.25, 0))
 			await _shot("tk_vanne_kiristys")
 		g._alt_action()
 		await _frames(10)
 	_ok(g.vaihe == "terva" and g._vanteet[0].lukossa and g._vanteet[1].lukossa, "K6 vanteet lukossa: vaihe %s" % g.vaihe)
 
-	# K7: tervaus pensseli pohjassa solu kerrallaan; yksi kohta valuu.
+	# K7: tervaus pensseli pohjassa solu kerrallaan (aika-askel annetaan suoraan: ruutu kerrallaan liian hidas); yksi
+	# kohta valuu (sama solu yli 1,6 s).
 	v0 = g.virheet
-	g.pensseli_pohjassa = true
 	var keys: Array = g._solut.keys()
 	keys.sort()
 	var first := true
@@ -277,14 +284,19 @@ func _k3_k10() -> void:
 		var k: int = TynnyriSauna.KYLKI[key.x]
 		var z: float = -1.6 + (key.y + 0.5) * g.TERVA_SOLU
 		g.aim(_pinta(k, z, 0.07))
-		await _frames(int(55 if not first else 120))
+		g.pensseli_pohjassa = true
+		g._tervaa(0.7)
+		if first:
+			g._tervaa(1.0)
+		g.pensseli_pohjassa = false
+		g._tervaa(0.0)  # nappi ylös: seuraava solu alkaa alusta
 		if first:
 			_ok(g.virheet == v0 + 1, "K7 paikalleen jäänyt pensseli valuttaa (%d)" % g.virheet)
+			await _frames(40)
 			await _shot_lahi("tk_terva_valuma", _pinta(k, z, 0.07), 25.0)
 			first = false
 		if key == keys[keys.size() / 2]:
 			await _shot("tk_terva_kesken")
-	g.pensseli_pohjassa = false
 	_ok(g.vaihe == "kiuas", "K7 tervattu: vaihe %s (peitto %.2f)" % [g.vaihe, g._terva_peitto()])
 
 	# K8: kysymys Santulta.
