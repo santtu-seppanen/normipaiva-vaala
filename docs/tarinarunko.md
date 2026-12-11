@@ -41,7 +41,7 @@ Tarina luetaan viidestä luvusta. Kaksi on jo pelissä, kolme on uusia. Kaikki t
 
 | Mittari | Alue | Nousee | Laskee | Näkyy |
 |---|---|---|---|---|
-| **Santun luottamus** (`luottamus`, alkaa 0:sta) | 0–100 | hommien tähdet (3★ +3, 4★ +5, 5★ +8), savusaunan korjaus +5 kerran, Kaisuan ketju +3 kerran per ketju, tervahauta +2 ja mestarilitrat +1 kerran päivässä, rehellinen raha +2 kerran päivässä (`main.ansio`, >= 5 €) | arvostelu 1★ −4 ja 2★ −2, häätö −4 (lisäksi 1★), Korpi-Kallen pontikka −2/päivä, yliannos −8, pidätys −10, Santun korviin tullut juoru −5 (tulossa) | Santun tervehdys sävyn mukaan (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa), rajan 50 ylitys kerran repliikki, päiväkirjan tarinarivi sanoin; määrät `scripts/luottamus.gd SYYT` |
+| **Santun luottamus** (`luottamus`, alkaa 0:sta) | 0–100 | hommien tähdet (3★ +3, 4★ +5, 5★ +8), savusaunan korjaus +5 kerran, Kaisuan ketju +3 kerran per ketju, totuus Kaisuan emännälle +3 kerran, tervahauta +2 ja mestarilitrat +1 kerran päivässä, rehellinen raha +2 kerran päivässä (`main.ansio`, >= 5 €) | arvostelu 1★ −4 ja 2★ −2, häätö −4 (lisäksi 1★), Korpi-Kallen pontikka −2/päivä, Santtu huomaa Kallen kantokeikan −2/päivä, yliannos −8, pidätys −10, Santun korviin tullut juoru −5 (tulossa) | Santun tervehdys sävyn mukaan (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa), rajan 50 ylitys kerran repliikki, päiväkirjan tarinarivi sanoin; määrät `scripts/luottamus.gd SYYT` |
 | **Maine** (`main.gd maine`) | 0–100 | kuten nyt (turnajaiset, kertausharjoitus, Talbot) | kuten nyt | kuten nyt |
 | **Velka** (`rikos/velka.gd`, tila vain lukee) | € | luotto mopopojilta, korko | maksu, voitettu perintä | Riskit-sivu |
 | **Kuumuus** (`kuumuus`, "riski") | 0–100 | myynti teineille, valeostajan läheltä piti, autovarkaus, kuriirikeikka, pontikan kuskaus | hiljaiset päivät (−5/aamu), rehellinen työ näkyvästi | Riskit-sivu: "Roivainen on kysellyt susta" |
@@ -50,7 +50,7 @@ Tarina luetaan viidestä luvusta. Kaksi on jo pelissä, kolme on uusia. Kaikki t
 **Tie** ei ole erillinen mittari vaan kolme laskuria (`tarina_tila.gd tie`), joihin jokainen ansaittu euro kirjataan
 `main.ansio(euroa, tie)`:n kautta (#159): **rehellinen** (muikkuverkot, kertausharjoitus, tankotanssin tipit, jäänjako, kajaus,
 teatteri, Santun hommat, terva, kesäduuni, pullot, turnajaiset, Kaisuan maksut; työkkäri ja Talbotin korjaus eivät vielä maksa),
-**harmaa** (pontikka, radanvarren kätkö; tulossa pimeät keikat, kirppispöydän tiskin alta) ja **huume** (myynti teinille ja
+**harmaa** (pontikka, radanvarren kätkö, Korpi-Kallen kantokeikka, Kaisuan pimeä heinäkeikka ja emännän raha "leskelle"; tulossa kirppispöydän tiskin alta) ja **huume** (myynti teinille ja
 valeostajalle; tulossa apteekin takaovi, kuriirikeikat). Uhkapelit, veto, nostot ja palautukset (myös kinon peruutettu ilta) eivät
 ole ansioita (koodissa `# ei ansio: <syy>`). Rehellinen ansio (>= 5 €) antaa Santun luottamusta +2 kerran päivässä, ja Santtu
 kommentoi suuntaa kerran, kun osuus on ensi kertaa vähintään 0,15 ja ansaittu vähintään 100 €. Laskureita ei näytetä pelaajalle.
@@ -79,7 +79,7 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 | Luku | Id | Näytös | Tila |
 |---|---|---|---|
 | 1. Arki | `luku2` | I | tehty (#161): esittely, ensikerrat, kolme hommapäivää, savusauna, löylyjuttu, kuistin ilta |
-| 2. Kaisua | `luku7` | I | pelissä (Kaisuan työt), ei enää rinnakkainen |
+| 2. Kaisua | `luku7` | I | tehty (#163): portti, pakolliset ketjut, talkooruoan valinta, pimeä keikka, vanteet |
 | 3. Tynnyrisauna | `luku_tynnyri` | I | "Tästä lisää myöhemmin." (#164–#166) |
 | 4. Vaala | `luku3` | II | pelissä |
 | 5. Helena, 6. Oma kämppä, 7. Kajaani, 8. Muutto | `luku_helena`, `luku_kamppa`, `luku_kajaani`, `luku_muutto` | II–III | tekemättä |
@@ -140,6 +140,17 @@ kun Santtu on kotona; muulloin syöty ei kuluta lippua.
 **Harmaa siemen:** Korpi-Kalle pyytää kantamaan pontikkapannun tavarat kuusikkoon 5 eurolla. Ensimmäinen harmaa euro.
 Santtu huomaa savusta: "Kallen hommiin ei kannata sotkeutua." (luottamus −2, ei muuta).
 
+**Pelissä (#162, `scripts/kalle_keikka.gd`):** Kallen valikossa "Onko kantohommia?" kerran päivässä. Serkku on jättänyt
+kaksi sokerisäkkiä ja sinisen muovitynnyrin Uutelanperäntien varteen kuusen alle (`PINO_LOCAL`, 79 m pannulta ja 109 m
+Santun kannolta, pihan näköpiirin ulkopuolella; tutkassa Ta, kuorman kanssa pannu Pa). Kuormat kannetaan olalla yksi
+kerrallaan (säkki, säkki, tynnyri; kävely ja juoksu 0,8-kertaiset, E pinon vieressä palauttaa kuorman). Viimeisestä kuormasta
+Kalle maksaa käteen: `ansio(palkka, "harmaa")`, palkka 5 € ja +2 € joka keikalta (enintään 15 €), lippu `kalle_keikka`.
+Jokainen kuorma tarttuu savuna vaatteisiin. Santtu huomaa keikan, jos hän näkee kuorman (alle 22 m, +6 m joka tehdyltä
+keikalta, enintään 46 m) tai haistaa savun puheetäisyydellä (haju kestää 45 pelin minuuttia viimeisestä kuormasta, +15 min
+joka keikalta, enintään 120; uinti ja löylyt pesevät): repliikki ja luottamus −2 (`kalle_keikka`, kerran päivässä).
+Ensimmäinen huomautus on yllä oleva repliikki, seuraavat kovenevat ("Mää en tykkää tästä", "Kohta tietää nimismieskin").
+Testi `tools/testit/aja.sh scene kalle_keikka` (logiikka ja kuvat).
+
 ### Luku 2: Kaisua (`luku7`, ennen "Talkoissa", ei enää rinnakkainen)
 
 Ensimmäiset omat rahat ja ensimmäinen ihminen Santun lisäksi, joka luottaa. Emännän talkooruoka ja isännän puheet ovat
@@ -154,6 +165,16 @@ aikuisen elämän malli. Raijan paalikauppa on ensimmäinen oma kauppa.
 
 **Harmaa:** isäntä tarjoaa kerran pimeää keikkaa (aja naapurin heinät ilman kuittia, kaksinkertainen palkka). Ei vastaa
 huumeelle mitään, mutta kirjataan harmaaksi.
+
+**Pelissä (#163):** isäntä esittelee työt vasta, kun Santtu on vinkannut (tai luku 1 on tehty); sitä ennen hän käskee tehdä
+Santun pihahommat, eikä koneisiin pääse. Pakolliset vaiheet ovat heinäketju, Raijan paalikauppa ja toinen ketju (`m_ketju`:
+vilja tai kevättyöt), muut ovat vapaaehtoisia. Ensimmäisellä talkooruoalla emäntä kysyy perheestä (keskusteluikkuna, emäntä on
+pirtissä): totuus antaa luottamusta +3 (`emanta_totuus`, kerran) ja lipun `emanta_totuus`; valhe ("oon leski") antaa 10 €
+harmaana ("leskelle") ja lipun `emanta_valhe`. Pimeä keikka on Ojanvarsi ("oikeesti Heikkisen pelto"): tarjous kerran heinätalkoiden
+jälkeen, otettuna pellon heinätyöt ja paalit latoon tuplana harmaana, kunnes paalit ovat latossa (`kaisua_pimea_ota`, `_tehty`,
+`_ei`). Isännän kuusi elämänohjetta (kerran päivässä) ja emännän repliikit ruoalla ovat aikuisen elämän malli. Kun luku 2 on
+tehty, isäntä antaa konevajasta tynnyrinvanteet (`kaisua_vanteet`) luvun 3 tarvikkeiksi. Myöhemmät luvut lukevat liput
+(emäntä puolustaa tai paljastaa, Helena-luku). Testi `tools/testit/aja.sh scene kaisua_luku2`.
 
 ### Luku 3: Tynnyrisauna (`luku_tynnyri`)
 

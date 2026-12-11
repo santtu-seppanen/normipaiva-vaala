@@ -38,7 +38,7 @@ Pohjana ovat ihmisen normaalit liikelaajuudet (AAOS). Lepoasento ei kuitenkaan o
 - Quaterniuksen sormet ovat levossa hieman koukussa
 
 Rajaus ei myöskään saa nykäistä animaatiota, kun luuhun lisätään ohitus. Siksi rajat ovat AAOS-arvojen ja animaatioiden
-mitattujen ääripäiden (+5°) yhdiste. Ranteen sivutaivutus on tästä poikkeus: se pidetään lähellä anatomista (ks. V-223).
+mitattujen ääripäiden (+5°) yhdiste. Ranteen sivutaivutus on tästä poikkeus: se pidetään lähellä anatomista (ks. V-228).
 
 | Nivel | Koukistus | Sivu | Kierto | Huom. |
 |---|---|---|---|---|
