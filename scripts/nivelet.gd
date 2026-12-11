@@ -14,7 +14,7 @@ extends RefCounted
 ## Rajat asteina [koukistus min, max, sivu min, max, kierto min, max]: ihmisen normaalit liikelaajuudet (AAOS, docs/nivelet.md)
 ## yhdistettynä animaatioiden mitattuihin ääripäihin (tools/testit/nivelet.tscn, +5°), koska lepoasento ei ole anatominen
 ## nolla-asento (esim. kaula on levossa etukenossa, nilkka koukussa) ja rajaus ei saa nykäistä animaatiota, kun luuhun lisätään
-## ohitus. Poikkeus: ranteen sivutaivutus pidetään lähellä anatomista (animaatioissa jopa 65°, ks. V-223).
+## ohitus. Poikkeus: ranteen sivutaivutus pidetään lähellä anatomista (animaatioissa jopa 65°, ks. V-228).
 
 ## Raajat: avain = luun nimi ilman puolta, puoli lisätään (_l/_r). Keskiluut ilman puolta.
 ## flex/side: suunta levossa ("front", "back", "up", "down", "out", "palm", "radial"); "right" keskiluille (symmetrinen).
