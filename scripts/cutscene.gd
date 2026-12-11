@@ -3522,3 +3522,196 @@ func maatila_kylvot(edge: Vector3, into: Vector3, ground: Callable, cast: Dictio
 	_title.add_theme_font_size_override("font_size", 150)
 
 
+
+
+## Savuvana piipusta (#166): harmaat läikät nousevat ja laajenevat. Origo piipun suulla.
+func _piippu_savu(parent: Node3D, at: Vector3) -> CPUParticles3D:
+	var smoke := CPUParticles3D.new()
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.amount = 18
+	smoke.lifetime = 4.0
+	smoke.direction = Vector3.UP
+	smoke.spread = 8.0
+	smoke.initial_velocity_min = 0.4
+	smoke.initial_velocity_max = 0.6
+	smoke.gravity = Vector3(0.18, 0.04, 0.06)
+	smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	smoke.emission_sphere_radius = 0.06
+	var sc := Curve.new()
+	sc.add_point(Vector2(0.0, 0.25))
+	sc.add_point(Vector2(1.0, 1.0))
+	smoke.scale_amount_curve = sc
+	var sg := Gradient.new()
+	sg.set_color(0, Color(0.5, 0.49, 0.47, 0.0))
+	sg.set_color(1, Color(0.75, 0.75, 0.75, 0.0))
+	sg.add_point(0.12, Color(0.52, 0.5, 0.48, 0.45))
+	smoke.color_ramp = sg
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.8, 0.8)
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _savu_tex()
+	sq.material = m
+	smoke.mesh = sq
+	smoke.preprocess = smoke.lifetime
+	parent.add_child(smoke)
+	smoke.global_position = at
+	return smoke
+
+
+## Pehmeä pyöreä läikkä savuun (säteittäinen gradientti).
+func _savu_tex() -> Texture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 0.0)
+	t.width = 64
+	t.height = 64
+	return t
+
+
+## Hahmo kävelee paikallisia pisteitä pitkin (path) sec sekunnissa, katse kulkusuuntaan; lopuksi Idle.
+func _walk_path(st: Dictionary, ch: Node3D, path: Array, s: float) -> void:
+	var total := 0.0
+	for i in range(1, path.size()):
+		total += (path[i] - path[i - 1]).length()
+	var d := clampf(s, 0.0, 1.0) * total
+	for i in range(1, path.size()):
+		var seg: float = (path[i] - path[i - 1]).length()
+		if d <= seg or i == path.size() - 1:
+			var p: Vector3 = path[i - 1].lerp(path[i], clampf(d / maxf(seg, 0.001), 0.0, 1.0))
+			ch.position = st.on_ground.call(p)
+			if p.distance_to(path[i]) > 0.05:
+				_face(ch, st.on_ground.call(path[i]))
+			return
+		d -= seg
+
+
+## Tynnyrisaunan ensilöylyt, saapuminen (#166, docs/tarinarunko.md luku 3): korjattu sauna laavulla savuaa, sankari odottaa
+## ovella, ja Santtu ja Korpi-Kalle tulevat metsätietä saunan takaa sen +X-kylkeä pitkin oven eteen. Repliikit lines =
+## [[nimi, teksti, ryhmä]] (Kalle, Santtu, Kalle: viskikätkön vihje). sauna = tynnyrisaunan kehys (mokki.gd barrel_frame:
+## +Z ovelle ja järvelle, laavu -X-puolella), ground_l: maailman piste -> maan pinnalla. cast: santtu_look, kalle_look.
+## Testikohdat: "saapuu" (kävely ohi), "puhe" (viimeinen repliikki).
+func tynnyri_saapuminen(sauna: Transform3D, ground_l: Callable, cast: Dictionary, lines: Array, done: Callable) -> void:
+	_begin()
+	await _fade_to(1.0, 0.5)
+	for n in hide_nodes:
+		if is_instance_valid(n):
+			n.visible = false
+	_cam.current = true
+	_cam.fov = 50.0
+	var st := _farm_stage(sauna.origin, -sauna.basis.z, ground_l)
+	var to_l := func(p: Vector3) -> Vector3: return st.g.to_local(sauna * p)
+	# Sankari oven edessä, Santtu ja Kalle tulevat hänen eteensä +X-puolelle (katseet X-akselilla); kamera järven puolelta
+	# (+Z), joten kaikki näkyvät sivuprofiilissa eikä selin, eivätkä laavun männyt ole edessä.
+	var door: Vector3 = to_l.call(Vector3(0, 1.4, 1.7))
+	var hero := _farm_person(st, Looks.player(), to_l.call(Vector3(0.2, 0, 3.6)), to_l.call(Vector3(3.0, 0, -2.0)), true)
+	var san := _farm_person(st, cast.santtu_look, to_l.call(Vector3(4.2, 0, -6.4)), door)
+	var kal := _farm_person(st, cast.kalle_look, to_l.call(Vector3(5.2, 0, -7.3)), door)
+	var p_san := [to_l.call(Vector3(4.2, 0, -6.4)), to_l.call(Vector3(3.2, 0, -1.0)), to_l.call(Vector3(2.6, 0, 3.2)),
+		to_l.call(Vector3(1.6, 0, 4.2))]
+	var p_kal := [to_l.call(Vector3(5.2, 0, -7.3)), to_l.call(Vector3(4.0, 0, -1.6)), to_l.call(Vector3(3.0, 0, 2.2)),
+		to_l.call(Vector3(1.9, 0, 3.0))]
+	_piippu_savu(st.g, sauna * Vector3(0.45, 1.55 + 1.05 + 1.25, -1.2))
+	san.play("Walk", 0.2)
+	kal.play("Walk", 0.2)
+	_fade_to(0.0, 0.8)
+	var walk_s := 7.0
+	await _farm_move(st, to_l.call(Vector3(7.6, 2.4, 6.4)), to_l.call(Vector3(1.4, 1.75, 8.6)), to_l.call(Vector3(2.4, 1.4, -1.0)),
+		to_l.call(Vector3(1.1, 1.35, 3.6)), walk_s, func(s: float) -> void:
+			_walk_path(st, san, p_san, s / walk_s)
+			_walk_path(st, kal, p_kal, (s - 0.4) / walk_s))
+	_walk_path(st, san, p_san, 1.0)
+	_walk_path(st, kal, p_kal, 1.0)
+	_face(san, hero.position)
+	_face(kal, hero.position)
+	_face(hero, san.position)
+	san.play("Idle", 0.2)
+	kal.play("Idle", 0.2)
+	await _testikohta("saapuu")
+	for i in lines.size():
+		var who: String = lines[i][0]
+		var ch := kal if who.contains("Kalle") else san
+		ch.play("Idle_Talking", 0.2)
+		_farm_say(st, ch, who, lines[i][1])
+		if i == lines.size() - 1:
+			await _testikohta("puhe")
+		await _say_wait(lines[i][1], 3.2, lines[i][2])
+		ch.play("Idle", 0.2)
+	_farm_say(st, san, "", "")
+	_farm_title("TYNNYRISAUNA", "Ensimmäiset löylyt.")
+	_band.visible = true
+	await _wait(2.0)
+	st.bubble.queue_free()
+	await _end(done)
+
+
+## Mopon avaimet mökin pihassa (#166): Santtu ojentaa avaimet sankarille ("Nyt sää oot valmis.") ja näytös vaihtuu.
+## santtu_at ja hero_at maailmassa (maan pinnalla ground_m:llä), line = Santun repliikki, title ja sub näytöksen nimi.
+## Avaimet ovat ensin Santun oikeassa kädessä ja repliikin jälkeen sankarin. Testikohta: "avaimet".
+func mopon_avaimet(santtu_at: Vector3, hero_at: Vector3, ground_m: Callable, santtu_look: Dictionary, line: String,
+		title: String, sub: String, done: Callable) -> void:
+	_begin()
+	await _fade_to(1.0, 0.5)
+	for n in hide_nodes:
+		if is_instance_valid(n):
+			n.visible = false
+	_cam.current = true
+	_cam.fov = 45.0
+	var st := _farm_stage((santtu_at + hero_at) / 2.0, hero_at - santtu_at, ground_m)
+	var sl: Vector3 = st.g.to_local(santtu_at)
+	var hl: Vector3 = st.g.to_local(hero_at)
+	var san := _farm_person(st, santtu_look, sl, hl)
+	var hero := _farm_person(st, Looks.player(), hl, sl, true)
+	var keys := _avainnippu()
+	san.attach("hand_r", keys, Vector3(0, -0.06, 0.03))
+	_fade_to(0.0, 0.6)
+	san.play("Idle_Talking", 0.2)
+	_farm_say(st, san, "Santtu", line)
+	var side := (sl - hl).cross(Vector3.UP).normalized()
+	var mid := (sl + hl) / 2.0
+	await _farm_move(st, hl + (hl - sl).normalized() * 1.4 + side * 0.7 + Vector3(0, 1.75, 0),
+		hl + (hl - sl).normalized() * 1.0 + side * 0.5 + Vector3(0, 1.7, 0), mid + Vector3(0, 1.3, 0), sl + Vector3(0, 1.35, 0),
+		maxf(3.5, Sfx.voice_length("santtu", line) + VOICE_TAIL))
+	await _testikohta("avaimet")
+	san.play("Idle", 0.2)
+	_farm_say(st, san, "", "")
+	keys.get_parent().remove_child(keys)
+	hero.attach("hand_r", keys, Vector3(0, -0.06, 0.03))
+	_farm_title(title, sub)
+	_band.visible = true
+	await _farm_move(st, mid + side * 2.6 + Vector3(0, 1.6, 0), mid + side * 3.4 + Vector3(0, 1.9, 0), mid + Vector3(0, 1.2, 0),
+		mid + Vector3(0, 1.2, 0), 3.0)
+	st.bubble.queue_free()
+	await _end(done)
+
+
+## Mopon avainnippu käteen: rengas, kaksi avainta ja punainen nahkalätkä. Origo renkaassa.
+func _avainnippu() -> Node3D:
+	var n := Node3D.new()
+	var ring := MeshInstance3D.new()
+	var rt := TorusMesh.new()
+	rt.inner_radius = 0.012
+	rt.outer_radius = 0.016
+	rt.rings = 12
+	rt.ring_segments = 6
+	ring.mesh = rt
+	ring.material_override = B.mat(Color(0.78, 0.76, 0.7))
+	ring.rotation.x = PI / 2.0
+	n.add_child(ring)
+	for i in 2:
+		var k := Node3D.new()
+		k.position = Vector3(-0.008 + i * 0.016, -0.016, 0)
+		k.rotation.z = -0.25 + i * 0.5
+		n.add_child(k)
+		B.mesh(k, B.boxm(Vector3(0.022, 0.02, 0.004)), Vector3(0, -0.008, 0), Color(0.15, 0.15, 0.16) if i == 0 else Color(0.8, 0.66, 0.3))
+		B.mesh(k, B.boxm(Vector3(0.007, 0.036, 0.003)), Vector3(0, -0.035, 0), Color(0.82, 0.8, 0.74))
+	B.mesh(n, B.boxm(Vector3(0.03, 0.045, 0.006)), Vector3(0.02, -0.035, 0.002), Color(0.75, 0.2, 0.15))
+	return n

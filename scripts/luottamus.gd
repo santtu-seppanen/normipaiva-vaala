@@ -22,6 +22,8 @@ const SYYT := {
 	"pidatys": {"d": -10.0, "kerta": "paiva"},
 	"rehellinen_raha": {"d": 2.0, "kerta": "paiva"},  # main.ansio: rehellinen >= 5 €, ei tervalle/Kaisualle/Santun hommille
 	"juoru": {"d": -5.0, "kerta": "paiva"},  # ei vielä kutsujaa
+	"rosvo_viski": {"d": -5.0, "kerta": "peli"},  # ensilöylyjen jälkeen Kallen kanssa Rosvon pullolle (#166)
+	"varastus": {"d": -20.0, "kerta": "peli"},  # mopon avaimet naulasta yöllä (#166)
 }
 
 const RAJA_LAMPENEE := 25.0
