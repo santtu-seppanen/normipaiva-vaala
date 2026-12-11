@@ -10,6 +10,8 @@ const Nivelet := preload("res://scripts/nivelet.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Ruoka := preload("res://scripts/ruoka_mallit.gd")
+const Koneet := preload("res://scripts/kaisua_koneet.gd")
+const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 
 const GARAGE_POS := Vector3(0, 0, -3000)
 ## WASTED-otsikon tilalle syyn mukaan (huumekaupan riskit): teksti ja väri.
@@ -3135,6 +3137,99 @@ func _soft_particles(col: Color, size: float) -> CPUParticles3D:
 	ramp.set_color(1, Color(1, 1, 1, 0.0))
 	p.color_ramp = ramp
 	return p
+
+
+## Tynnyrisaunan tarvikkeet laavulle (#164, tynnyrisauna.gd): Kaisuan isäntä tulee traktorilla ja peräkärryllä mökin
+## pihaan, tervatynnyri, laudat ja vanteet ovat kärryssä (lastaus), sitten traktori on Keskimmäisen laavulla rikkinäisen
+## tynnyrisaunan vieressä, ja tavarat puretaan rantaan (unload: pelin oma tarvikekasa näkyviin). Santtu katsoo pihassa.
+## piha = mökin pihan piste (maan tasolla) ja fwd = traktorin keula (vaaka); sauna = tynnyrisaunan kehys (mokki.gd
+## barrel_frame: +Z ovelle ja järvelle, laavu -X-puolella, tarvikekasa +X-kyljessä). ground_m ja ground_l: maailman piste
+## -> sama piste maan pinnalla (mökki, järviseutu). cast: isanta_look, isanta_name, santtu_look.
+## Testikohdat (test_pysayta): "lastaus", "laavu", "purku".
+func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Transform3D, ground_l: Callable, cast: Dictionary,
+		lines: Array, unload: Callable, done: Callable) -> void:
+	_begin()
+	await _fade_to(1.0, 0.5)
+	for n in hide_nodes:
+		if is_instance_valid(n):
+			n.visible = false
+	_cam.current = true
+	_cam.fov = 50.0
+	var who: String = cast.get("isanta_name", "Isäntä")
+	# 1) Mökin pihassa: traktori keula tielle päin, kärryn perä pihaan; isäntä kärryn kyljellä, pelaaja perässä.
+	var st := _farm_stage(piha, fwd, ground_m)
+	_tynnyri_rig(st.g)
+	var isa := _farm_person(st, cast.isanta_look, Vector3(-1.6, 0, 3.2), Vector3(0, 0, 4.0))
+	_farm_person(st, Looks.player(), Vector3(0.7, 0, 8.3), Vector3(0, 0, 6.0), true)
+	if not (cast.get("santtu_look", {}) as Dictionary).is_empty():
+		_farm_person(st, cast.santtu_look, Vector3(3.6, 0, 10.2), Vector3(0, 1, 5.5))
+	var hum := Sfx.loop_on(st.g, "kone_puinti", -20.0)
+	if hum != null:
+		hum.pitch_scale = 0.45
+	_fade_to(0.0, 0.8)
+	_farm_say(st, isa, who, lines[0][1])
+	var t1 := maxf(3.2, Sfx.voice_length("muu", lines[0][1]) + VOICE_TAIL)
+	await _farm_move(st, Vector3(6.8, 3.0, 11.0), Vector3(5.6, 2.7, 9.6), Vector3(0, 1.0, 5.0), Vector3(0, 1.0, 4.8), t1 + 3.5,
+		func(sec: float) -> void:
+			if sec > t1 and st.bubble.text.ends_with(lines[0][1]):
+				_farm_say(st, isa, who, lines[1][1]))
+	await _testikohta("lastaus")
+	_farm_say(st, isa, who, "")
+	await _fade_to(1.0, 0.6)
+	st.g.queue_free()
+	st.bubble.queue_free()
+	# 2) Laavulla: traktori saunan +X-puolella keula pois rannasta, kärryn perä kasan kohdalla.
+	var at := sauna.origin
+	var lake := sauna.basis.z
+	var side := sauna.basis.x
+	var st2 := _farm_stage(at + side * 4.4 - lake * 7.6, -lake, ground_l)  # -Z = keula pois järveltä
+	var rig2 := _tynnyri_rig(st2.g)
+	var to_l := func(p_sauna: Vector3) -> Vector3: return st2.g.to_local(sauna * p_sauna)
+	var isa2 := _farm_person(st2, cast.isanta_look, to_l.call(Vector3(4.0, 0, 2.3)), to_l.call(Vector3(0, 1.5, 0)))
+	var hero2 := _farm_person(st2, Looks.player(), to_l.call(Vector3(1.4, 0, 3.7)), to_l.call(Vector3(0, 1.5, 0)), true)
+	var hum2 := Sfx.loop_on(st2.g, "kone_puinti", -22.0)
+	if hum2 != null:
+		hum2.pitch_scale = 0.4
+	_fade_to(0.0, 0.8)
+	_farm_say(st2, isa2, who, lines[2][1])
+	var cam_a: Vector3 = to_l.call(Vector3(8.6, 2.9, 7.8))
+	var cam_b: Vector3 = to_l.call(Vector3(7.4, 2.4, 6.6))
+	var look_a: Vector3 = to_l.call(Vector3(0.6, 1.3, -0.2))
+	var look_b: Vector3 = to_l.call(Vector3(1.2, 1.1, 0.4))
+	await _farm_move(st2, cam_a, cam_b, look_a, look_b, maxf(5.0, Sfx.voice_length("muu", lines[2][1]) + VOICE_TAIL))
+	await _testikohta("laavu")
+	# Purku: kuorma pois kärrystä, pelin oma kasa rantaan.
+	await _fade_to(1.0, 0.4)
+	(rig2.load as Node3D).visible = false
+	unload.call()
+	_face(hero2, to_l.call(Vector3(2.6, 0, 0.9)))
+	isa2.position = st2.on_ground.call(to_l.call(Vector3(4.3, 0, 2.6)))
+	_face(isa2, hero2.position)
+	_fade_to(0.0, 0.4)
+	_farm_say(st2, isa2, who, lines[3][1])
+	await _farm_move(st2, cam_b, to_l.call(Vector3(6.2, 2.0, 5.2)), look_b, to_l.call(Vector3(2.2, 0.7, 0.9)), 4.5)
+	await _say_wait(lines[3][1], 1.0)
+	await _testikohta("purku")
+	_farm_say(st2, isa2, who, "")
+	_farm_title("TYNNYRISAUNA", "Tarvikkeet laavulla. Korjaus odottaa.")
+	_band.visible = true
+	await _wait(2.5)
+	await _end(done)
+
+
+## Traktori ja peräkärry kuormineen (tynnyrisauna.gd tarvikkeet kärryyn). Traktorin keula -Z, kärry +Z:ssa
+## (vetoaisan silmä Koneet.T_HITCH). Palauttaa {"root", "load"}.
+func _tynnyri_rig(parent: Node3D) -> Dictionary:
+	var root := Node3D.new()
+	parent.add_child(root)
+	Koneet.traktori(root)
+	var karry: Dictionary = Koneet.implement(root, "perakarry")
+	(karry.root as Node3D).position = Vector3(0, 0, Koneet.T_HITCH.z)
+	var bed: Node3D = karry.parts.bed
+	var load: Node3D = TynnyriSauna.tarvikkeet(true)
+	load.position = Vector3(0, 0.03, -2.3)  # lavan pohja (y 0,03) ja keskikohta (lava z 0 .. -4,6)
+	bed.add_child(load)
+	return {"root": root, "load": load}
 
 
 ## Kaisuan / Altaan heinätalkoot (kaisua.gd legend kind "heina"): talkoopöytä pihalla pirtin edessä. Emäntä kauhoo

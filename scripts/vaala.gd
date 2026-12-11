@@ -8545,6 +8545,11 @@ func barrel_frame() -> Transform3D:
 	return _north_rep.barrel_frame()
 
 
+## Tynnyrisaunan runko (mokki.gd set_barrel_state, #164); null, jos järviseutua ei ole rakennettu.
+func barrel_body() -> Node3D:
+	return _north_rep._barrel_body if _north_rep != null else null
+
+
 func beach_frame() -> Transform3D:
 	return global_transform * beach_tf
 
