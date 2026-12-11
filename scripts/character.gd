@@ -363,6 +363,8 @@ func _mpfb_skin(mi: MeshInstance3D, color: Color, look: Dictionary, kind: String
 	var amt := float(look.get("body_hair_amt", 1.0))  # aikuiset; naisilla maski antaa vain häpykarvat
 	sm.set_shader_parameter("hair_amt", amt)
 	sm.set_shader_parameter("hair_mask", Mpfb.hair_mask(kind, mi))  # myös naisen häpy (b), karvoista riippumatta
+	if look.get("barefoot", false):
+		sm.set_shader_parameter("tone_fix", Mpfb.foot_tone(kind, mi))  # paljaat jalkaterät nilkan sävyyn
 	if amt > 0.0:
 		var hc: Color = look.get("body_hair", (look.get("hair_color", Color(0.25, 0.18, 0.12)) as Color).darkened(0.3))
 		sm.set_shader_parameter("hair_color", hc)
