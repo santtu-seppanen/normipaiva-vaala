@@ -15900,7 +15900,7 @@ func _maybe_screenshot() -> void:
 	await get_tree().process_frame
 	if scene != "" and not scene in TESTIT_NAYTOS1:
 		quests.tarina.nosta_naytos(2)  # vanhat kohtaukset olettavat mopon ja Vaalan auki (#160)
-	if scene.begins_with("mokki") or scene in ["kuisti", "vaatekaappi", "paapeli_viat", "kanni"]:
+	if scene.begins_with("mokki") or scene in ["kuisti", "vaatekaappi", "paapeli_viat", "kanni", "kiuaskivet"]:
 		var tb := Time.get_ticks_msec()
 		mokki.ensure_built()  # testikohtaukset menevät mökille ilman taksia
 		print("MOKKI rakennettu %d ms" % (Time.get_ticks_msec() - tb))
@@ -27139,6 +27139,35 @@ func _maybe_screenshot() -> void:
 			mp.free()
 			get_tree().quit()
 			return
+		"kiuaskivet":
+			# Savusaunan korjauksen rannan kivikasa (mokki.gd KIVI_LOCAL): kuvat pelaajan silmän korkeudelta 12, 6 ja
+			# 2,5 m päästä, rantaa pitkin 12 m päästä ja lähikuva.
+			_hud.visible = false
+			tilat.add("humala", -5.0)
+			walker_out.global_position = mokki.gpos(Mokki.KIVI_LOCAL + Vector3(-3, 0.4, -16))  # kuvien ulkopuolelle
+			var pc := Camera3D.new()
+			add_child(pc)
+			pc.fov = 55
+			pc.current = true
+			var k := Mokki.KIVI_LOCAL
+			var gy: float = mokki.ground_h(k.x, k.z)
+			print("KIUASKIVET maa: oma h %.2f, jaettu %.2f" % [Mokki.h(k.x, k.z), gy])
+			var kohde := mokki.to_global(Vector3(k.x, gy + 0.2, k.z))
+			var kp: Node3D = mokki.find_child("Kiuaskivet", true, false)
+			print("KIUASKIVET isä %s mokki %s kasa.pos %s" % [kp.get_parent().get_path(), mokki.global_position, kp.position])
+			print("KIUASKIVET kasa %s, näkyy %s, kohde %s" % [kp.global_position if kp else "puuttuu", kp.is_visible_in_tree() if kp else false, kohde])
+			for i in 60:
+				await get_tree().process_frame
+			for v in [["_12m", Vector3(-4, 0, -11)], ["_6m", Vector3(-2, 0, -5.6)], ["_2m", Vector3(-1.2, 0, -2.2)],
+					["_rannalta_12m", Vector3(-11.5, 0, 3.5)], ["_lahi", Vector3(-0.6, -0.6, -1.1)]]:
+				var e: Vector3 = k + v[1]
+				pc.look_at_from_position(mokki.to_global(Vector3(e.x, mokki.ground_h(e.x, e.z) + 1.65 + e.y - k.y, e.z)), kohde)
+				for i in 3:
+					await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", v[0] + ".png"))
+				print("KIUASKIVET kuva %s" % v[0])
+			print("TESTI valmis")
+			get_tree().quit()
 		"paapeli_viat":
 			var drink_shot := 0.9
 			# Paapelin pihan viat (2026-12-08): kuistin pöytä jalkoineen (_1), mökin sokkeli maahan asti lännestä, idästä

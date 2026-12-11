@@ -2531,13 +2531,25 @@ func _build_savusauna() -> void:
 	B.mesh(wasp_nest, B.cyl(0.015, 0.02, 0.12, 6), Vector3(0, 0.08, 0), paper.darkened(0.2))
 	# Rannan kivikasa (kiuaskivet) ja korjaamattoman saunan vino ovi.
 	var pile := Node3D.new()
-	pile.position = Vector3(KIVI_LOCAL.x, h(KIVI_LOCAL.x, KIVI_LOCAL.z), KIVI_LOCAL.z)
+	pile.name = "Kiuaskivet"
+	pile.position = Vector3(KIVI_LOCAL.x, 0.0, KIVI_LOCAL.z)  # _rakennus_loppuun nostaa maanpinnalle
 	add_child(pile)
-	for k in 14:
-		var a := k * 2.4
-		var r := 0.12 + (k % 3) * 0.04
-		B.mesh(pile, B.sphere(r, 8), Vector3(cos(a) * (0.2 + k * 0.035), r * 0.7 + (0.12 if k < 4 else 0.0), sin(a) * (0.2 + k * 0.035)),
-			Color(0.36, 0.37, 0.38).lerp(Color(0.5, 0.48, 0.45), (k % 4) / 4.0)).scale = Vector3(1.0, 0.7, 1.0)
+	# Keko nyrkin kokoisia, särmikkäitä kiuaskiviä (peridotiitti ja graniitti: tummanharmaa, vihertävä ja ruskehtava),
+	# kartion muotoon pinottuna (n. 1,2 m leveä, 0,6 m korkea, vaaleat erottuvat hiekasta); isommat pohjalla. Kiinteä siemen: sama keko joka kerta.
+	var krng := RandomNumberGenerator.new()
+	krng.seed = 4242
+	var stone_cols := [Color(0.62, 0.63, 0.64), Color(0.5, 0.53, 0.52), Color(0.7, 0.68, 0.66), Color(0.3, 0.31, 0.33),
+		Color(0.58, 0.52, 0.48), Color(0.45, 0.47, 0.52)]
+	var kmeshes := [B.sphere(0.5, 6), B.sphere(0.5, 5), B.sphere(0.5, 4)]  # matalat monitahokkaat: särmikkäät kivet
+	for k in 80:
+		var f := float(k) / 80.0  # 0 = pohja, 1 = huippu
+		var ring := sqrt(1.0 - f) * 0.6  # kartio: pohjan säde 0,6 m
+		var a := k * 2.39996 + krng.randf() * 0.4
+		var sz := lerpf(0.2, 0.12, f) * krng.randf_range(0.8, 1.2)
+		var pos := Vector3(cos(a) * ring * krng.randf_range(0.6, 1.0), f * 0.5 + sz * 0.3, sin(a) * ring * krng.randf_range(0.6, 1.0))
+		var st := B.mesh(pile, kmeshes[k % 3], pos, (stone_cols[krng.randi() % stone_cols.size()] as Color).lightened(krng.randf() * 0.08))
+		st.scale = Vector3(sz * krng.randf_range(0.9, 1.3), sz * krng.randf_range(0.55, 0.8), sz * krng.randf_range(0.8, 1.1))
+		st.rotation = Vector3(krng.randf_range(-0.5, 0.5), krng.randf() * TAU, krng.randf_range(-0.5, 0.5))
 	set_sauna_fixed(sauna_fixed)
 
 
