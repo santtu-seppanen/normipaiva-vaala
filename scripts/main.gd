@@ -2621,9 +2621,26 @@ func _active_walker() -> CharacterBody3D:
 	return player
 
 
+## Sisätilat ja Kajaanin kävely (tila "in_*"), joissa hahmo kävelee vapaasti (_indoor_eat, esc_valikko_ok).
+const VAPAAT_SISATILAT := ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_taneli", "in_mokki", "in_asema", "in_retki",
+	"in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
+
+
+## Esc-taukovalikon saa auki (menu.gd): ulkona, minipelissä (minipeli lopettaa itse, ks. esc_lopettaa) ja sisätiloissa ja
+## Kajaanissa, kun hahmo on vapaana (ei keskustelua, valikkoa eikä välianimaatiota; sisätilan minipeli pitää tilan, mutta
+## ottaa hahmolta ohjauksen). Ennen vain ulkona, kaupassa ja mökissä: Kajaanissa ja muissa sisätiloissa Esc ei tehnyt mitään.
+func esc_valikko_ok() -> bool:
+	if state in ["ulkona", "in_shop", "in_mokki", "minigame"]:
+		return true
+	if not state in VAPAAT_SISATILAT or cutscene.busy or _talk_box.is_open() or _item_menu.is_open():
+		return false
+	var w := _active_walker()
+	return w != null and w.controls_enabled
+
+
 ## T sisätiloissa: sama syö/juo-valikko kuin ulkona, kun hahmo on vapaana (ei minipeliä, keskustelua tai valikkoa).
 func _indoor_eat() -> void:
-	if not state in ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_taneli", "in_mokki", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"] or _item_menu.is_open() \
+	if not state in VAPAAT_SISATILAT or _item_menu.is_open() \
 			or _talk_box.is_open() or CamCtl.typing or Engine.get_process_frames() - _eat_varattu <= 1:
 		return
 	if Input.is_action_just_pressed("eat") and _active_walker().controls_enabled:

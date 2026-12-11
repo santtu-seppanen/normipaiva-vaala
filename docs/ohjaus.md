@@ -17,7 +17,7 @@
 | G | kellon kiihdytys päälle / pois (kello kulkee 8-kertaisella nopeudella; välikuvat ja minipelit sammuttavat) |
 | V | FPS-näkymä / kolmas persoona |
 | Hiiri | kamera (Esc vapauttaa hiiren valikkoon) |
-| Esc | valikko (myös päivän aloitus alusta, tallennus ja lataus); minipelissä Esc lopettaa pelin kuten F |
+| Esc | valikko (myös päivän aloitus alusta, tallennus ja lataus) ulkona, sisätiloissa ja Kajaanissa, kun hahmo on vapaana; minipelissä Esc lopettaa pelin kuten F |
 
 | Muskeliveneessä (Vaalan satama) | |
 |---|---|
