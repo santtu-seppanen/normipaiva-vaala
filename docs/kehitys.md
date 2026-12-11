@@ -706,6 +706,8 @@ rikosjuonet osa kerrallaan (`main.gd _rikos_init_vaiheittain`), mökin piha vaih
 (`mokki.gd ensure_built_vaiheittain`, `Taustarakennus.saie`) ja Kaisuan tila vaihe kerrallaan (`kaisua.gd build_vaiheittain`; `built` on tosi
 vasta lopussa, ja `build()` kesken rakennuksen ajaa loput heti). Pisin jähmettymä 1,9 s -> 0,58 s (V-189).
 Mittari `tools/testit/ennakkovalikko.gd` (`JATKA=1`, `UUSI=1`, `LOPETA=1`, `KUVA=<alku>`).
+
+**Tarinan läpipeluu** `tools/testit/lapipeluu.gd` (2026-12-11): uusi peli tyhjällä HOME:lla päävalikosta ("Aloita peli", alkuvideo, avaus) ja luku 1 Arki oikeilla syötetapahtumilla (`Input.parse_input_event`, jotta myös keskusteluikkunat saavat ne): Santun luo (sääntökupla ja esittely), puhe, halko, kanto, tupa, kahvi, yö ja päivän 2 aamulappu ja päiväkirja. Siirrot kohteelle teleporttina. Tulostaa vihjeet ja viestit (`LP`), jumit (`TESTI VIKA jumi`) ja kuvat KUVA-kansioon: `HOME=$(mktemp -d) KUVA=/tmp/lp godot --path . --script tools/testit/lapipeluu.gd`. Pullin jälkeen aja ensin `godot --headless --import --path .`, muuten uudet mallit (esim. `*_lisa.glb`) eivät lataudu.
 **Taustarakennus** (`scripts/taustarakennus.gd`): `aja` irrottaa kartan puusta ja ajaa vaiheet omassa säikeessään (Thread) (vaiheet eivät saa käyttää
 puuta: ei `to_global`, `global_transform`, kameraa), `liita` palauttaa sen ja ajaa puuta tarvitsevat vaiheet (Kajaanin liikenne, Vaalan yhdistäminen).
 Ei WorkerThreadPoolia: Godot 4.7:ssä jokainen sen tehtävässä ladattu polku jättää sulkiessa vuotovaroituksen. Sulkeminen
