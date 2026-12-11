@@ -118,12 +118,25 @@ func _paivakirja() -> void:
 
 
 func _aja() -> void:
-	# 1. Päävalikko ja "Aloita peli".
+	# 1. Päävalikko ja "Aloita peli" (JATKA=1: "Jatka peliä" tallennuksesta ja suoraan osaan 2).
 	if not await _odota(func() -> bool: return main.get("menu") != null and main.menu.visible, 30, "valikko näkyy"):
 		quit(1)
 		return
 	await _s(1.0)
 	await _kuva("valikko")
+	if OS.get_environment("JATKA") != "":
+		(main.menu._num_cbs[0] as Callable).call()
+		await _odota(func() -> bool: return main.ladattu and not main.menu.visible, 300, "jatka: lataus")
+		await _odota(func() -> bool: return main.state == "ulkona" and not main.cutscene.busy, 60, "jatka: pihalla")
+		await _s(2.0)
+		await _kuva("jatka")
+		print("LP jatka: hommat %s, yöt %d, viesti '%s'" % [main.hommat.tasks, main.hommat.nights, main._msg.text])
+		if main.hommat.nights >= 1 and main.hommat.tasks.is_empty():
+			print("TESTI VIKA jatka: päivän hommat katosivat")
+		await _osa2()
+		print("LP valmis %.0f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+		main.lopeta_peli()
+		return
 	(main.menu._num_cbs[0] as Callable).call()
 	vaihe = "lataus"
 	await _odota(func() -> bool: return not is_instance_valid(main) or current_scene != main, 300, "uusi peli: kohtaus vaihtuu")
@@ -250,8 +263,245 @@ func _aja() -> void:
 	await _s(1.0)
 	await _kuva("paivakirja")
 	await _paina("journal")
+	await _osa2()
 	print("LP valmis %.0f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	if main.has_method("lopeta_peli"):
 		main.lopeta_peli()
 	else:
 		quit()
+
+
+# --- Osa 2: hommapäivät ----------------------------------------------------------------------------------------------
+
+func _hiiri(pos: Vector2, mask := 0) -> void:
+	var ev := InputEventMouseMotion.new()
+	ev.position = pos
+	ev.global_position = pos
+	ev.button_mask = mask
+	Input.parse_input_event(ev)
+	await process_frame
+
+
+func _nappain(pos: Vector2, pressed: bool, button := MOUSE_BUTTON_LEFT) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.position = pos
+	ev.global_position = pos
+	ev.button_index = button
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+	await process_frame
+
+
+func _klikkaa(pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
+	await _hiiri(pos)
+	await _nappain(pos, true, button)
+	await _nappain(pos, false, button)
+
+
+func _korjauspeli() -> Node:
+	for c in main.get_children():
+		if c.get_script() != null and c.get_script().resource_path.ends_with("saunakorjaus_game.gd"):
+			return c
+	return null
+
+
+## Savusaunan korjaus pelaten (sama tapa kuin main.gd saunakorjaus_pelaa): paikalle, E ja minipeli hiirellä.
+func _saunakorjaus() -> void:
+	var paikat := {"kivet": Mokki.KIVI_LOCAL, "kiuas": Mokki.KORJAUS_IN_LOCAL, "lauteet": Mokki.KORJAUS_IN_LOCAL,
+		"terva": Mokki.KORJAUS_TERVA_LOCAL, "luukku": Mokki.KORJAUS_OVI_LOCAL}
+	for step in ["kivet", "kiuas", "lauteet", "terva", "luukku"]:
+		await _mene(paikat[step])
+		await _s(0.5)
+		print("LP korjaus %s: vihje '%s'" % [step, main._hint.text])
+		await _paina("interact")
+		await _f(5)
+		var g: Node = _korjauspeli()
+		if g == null:
+			print("TESTI VIKA korjaus %s: peli ei auennut (vihje '%s')" % [step, main._hint.text])
+			await _kuva("korjaus_%s_ei" % step)
+			continue
+		await _s(0.5)
+		await _kuva("korjaus_%s" % step)
+		match step:
+			"kivet":
+				for st in g._stones.duplicate():
+					if st.good and is_instance_valid(g) and not g._done:
+						await _klikkaa(st.p)
+			"kiuas":
+				for sl in g._slots:
+					await _klikkaa((sl.rect as Rect2).get_center())
+					await _klikkaa((sl.rect as Rect2).get_center())
+				await _klikkaa(g._bag_rect(g._bag.find("pieni")).get_center())
+				for sl in g._slots:
+					if not is_instance_valid(g) or g._done:
+						break
+					var want := "iso" if sl.row == 0 else "pieni"
+					if g._held != want:
+						await _klikkaa(g._bag_rect(g._bag.find(want)).get_center())
+					await _klikkaa((sl.rect as Rect2).get_center())
+			"lauteet":
+				for i in 3:
+					for k in 4:
+						await _klikkaa(g._plank_rect(i).get_center() + Vector2(0, -12))
+					for k in 2:
+						for h in 3:
+							if is_instance_valid(g) and not g._done:
+								await _klikkaa(g._nail_pos(i, k) + Vector2(8, -6))
+			"terva":
+				var w: Rect2 = g._wall()
+				var lh: float = w.size.y / g.TH
+				for row in g.TH:
+					var y: float = w.position.y + (row + 0.5) * lh
+					var x: float = w.position.x + 2.0
+					await _nappain(Vector2(x, y), true)
+					while x < w.end.x - 2.0 and is_instance_valid(g) and not g._done:
+						await _hiiri(Vector2(x, y), MOUSE_BUTTON_MASK_LEFT)
+						x += 5.0  # ~300 px/s
+					await _nappain(Vector2(x, y), false)
+					await _f(2)
+					if is_instance_valid(g):
+						for dr in g._drips.duplicate():
+							await _klikkaa(dr.p + Vector2(0, 6), MOUSE_BUTTON_RIGHT)
+				if is_instance_valid(g):
+					for dr in g._drips.duplicate():
+						await _klikkaa(dr.p + Vector2(0, 6), MOUSE_BUTTON_RIGHT)
+			"luukku":
+				for i in 16:
+					await _paina("left" if i % 2 == 0 else "right")
+				Input.action_press("forward")
+				for i in 300:
+					await process_frame
+					if g._lift > 0.68:
+						break
+				await _paina("interact")
+				Input.action_release("forward")
+				await _f(3)
+				var c: Vector2 = g._area.position + Vector2(g._area.size.x / 2.0, 260)
+				var a := -PI / 2.0
+				for i in 400:
+					if not is_instance_valid(g) or g._done:
+						break
+					a += 0.25
+					await _hiiri(c + Vector2(cos(a), sin(a)) * 90.0)
+		if is_instance_valid(g):
+			await _kuva("korjaus_%s_lopussa" % step)
+		await _s(1.5)
+		if is_instance_valid(_korjauspeli()):
+			print("TESTI VIKA korjaus %s: peli jäi auki" % step)
+			await _paina("ui_cancel")
+			await _s(1.0)
+	print("LP korjaus: tehty %s, sauna korjattu %s" % ["saunakorjaus" in main.hommat.done, main.mokki.sauna_fixed])
+
+
+## Homma, jolle ei ole bottia: paikalle, E (minipeli tai toiminto auki, kuva) ja kuittaus suoraan. Kirjaa, että
+## minipeliä ei pelattu.
+func _homma_avaa(id: String) -> void:
+	var spot: Vector3 = main.hommat.TASKS[id].spot
+	await _mene(spot)
+	await _s(0.8)
+	print("LP homma %s: vihje '%s'" % [id, main._hint.text])
+	await _kuva("homma_%s_paikalla" % id)
+	await _paina("interact")
+	await _s(2.5)
+	await _kuva("homma_%s_auki" % id)
+	print("LP homma %s: tila %s (minipeliä ei pelattu, kuitataan)" % [id, main.state])
+	await _sulje_minipeli()
+	main._hommat_complete(id)
+	await _s(2.0)
+
+
+## Minipeli kiinni: ensin Esc kuin pelaaja, sitten pelin oma lopetus (_quit), jos Esc ei riitä.
+func _sulje_minipeli() -> void:
+	for i in 2:
+		if main.state != "minigame":
+			return
+		await _paina("ui_cancel")
+		await _s(0.6)
+	for n in main.find_children("*", "", true, false):
+		if main.state != "minigame":
+			break
+		if n.has_method("_quit") and n.get_script() != null and n.get_script().resource_path.ends_with("_game.gd"):
+			print("LP minipeli %s ei sulkeutunut Escillä, _quit()" % n.get_script().resource_path.get_file())
+			n._quit()
+			await _s(1.0)
+	if main.state == "minigame":
+		print("TESTI VIKA minipeli jäi auki (tila minigame)")
+
+
+func _loylyt() -> void:
+	# Lämmitys: halot pinosta pesään ja odotus (aika nopeammin), sitten löylyihin.
+	vaihe = "loylyt"
+	for kerta in 3:
+		await _mene(Mokki.HALKO_LOCAL)
+		print("LP sauna: pinolla vihje '%s', kannossa '%s'" % [main._hint.text, main._carry])
+		await _paina("interact")
+		await _s(0.5)
+		print("LP sauna: kannossa '%s'" % main._carry)
+		await _mene(Mokki.SAUNA_LOCAL + Vector3(-1.2, 0, 0))
+		await _s(0.5)
+		print("LP sauna: vihje '%s'" % main._hint.text)
+		await _paina("interact")
+		await _s(1.0)
+	await _kuva("sauna_lammitys")
+	Engine.time_scale = 8.0
+	var ok := await _odota(func() -> bool: return main._hint.text.contains("Käy löylyssä") or main._hint.text.contains("Mene silti"), 120, "sauna lämmin")
+	Engine.time_scale = 1.0
+	while main._hint.text.contains("Mene silti"):
+		Engine.time_scale = 8.0
+		await _s(1.0)
+		Engine.time_scale = 1.0
+	print("LP sauna: vihje '%s'" % main._hint.text)
+	await _paina("interact")
+	await _s(3.0)
+	await _kuva("loylyt_1")
+	var t := Time.get_ticks_msec()
+	while (main.cutscene.busy or main.state != "ulkona") and Time.get_ticks_msec() - t < 120000:
+		await _s(8.0)
+		await _kuva("loylyt")
+		await _paina("interact")
+	print("LP löylyt: juttu %s" % main.quests.tarina.lippu("loylyt_juttu"))
+
+
+func _paiva() -> void:
+	vaihe = "päivä %d" % main.day
+	main._note.visible = false
+	var tasks: Array = main.hommat.tasks.duplicate()
+	print("LP päivä %d hommat: %s, tähdet nyt %d" % [main.day, tasks, main.hommat.stars_now()])
+	if "saunakorjaus" in tasks:
+		vaihe = "korjaus"
+		await _saunakorjaus()
+	var muut := tasks.filter(func(x: String) -> bool: return x != "saunakorjaus")
+	# Kaksi tehdään (vähintään puolet = 3 tähteä), viimeinen jätetään: näin nähdään myös vajaa päivä.
+	for id in muut.slice(0, maxi(1, muut.size() - 1)):
+		vaihe = "homma %s" % id
+		await _homma_avaa(id)
+	print("LP päivä %d tehty %s / %s, tähdet %d, hermot %s" % [main.day, main.hommat.done, tasks, main.hommat.stars_now(), main.hommat.bar()])
+	if main.mokki.sauna_fixed and not main.quests.tarina.lippu("loylyt_juttu"):
+		await _loylyt()
+	await _nuku()
+
+
+func _nuku() -> void:
+	vaihe = "yö"
+	await _mene(Mokki.DOOR_LOCAL)
+	await _paina("interact")
+	await _odota(func() -> bool: return main.state != "ulkona", 10, "tupaan")
+	await _s(1.0)
+	await _sisalla(main.mokki_int.SPOTS.sanky[0])
+	var p0: int = main.day
+	await _paina("interact")
+	await _odota(func() -> bool: return main.day != p0 and main.state == "ulkona" and not main.cutscene.busy, 90, "aamu")
+	await _s(2.0)
+	await _kuva("aamu_pv%d" % main.day)
+	var r: Array = main.hommat.reviews
+	print("LP arvostelu: %s" % (str(r[-1]) if not r.is_empty() else "-"))
+	print("LP luottamus %s, liput %s" % [main.quests.tarina.arvo("luottamus"), main.quests.tarina.liput.keys()])
+
+
+func _osa2() -> void:
+	for d in 3:
+		await _paiva()
+		await _paina("journal")
+		await _s(1.0)
+		await _kuva("paivakirja_pv%d" % main.day)
+		await _paina("journal")
