@@ -230,6 +230,10 @@ const YARD_CENTER := Vector2(-2.0, 10.0)
 const YARD_R := Vector2(21.0, 19.0)
 const GRID_STEP := 2.0   # maastoverkon ja törmäyksen ruutu (korkeusmallin tarkkuus)
 const COTTAGE_LOCAL := Vector2(0.0, -1.0)
+## Mopon avainten naula kuistin seinässä penkin yllä (#166): mökin kehyksessä x, z (seinän pinta z 1,5) ja y kivijalan
+## päältä (rungon found_h). Kuistin kannelta käsin; ulko-ovelta (DOOR_LOCAL) 1,5 m, ettei E osu oveen.
+const AVAIN_NAULA := Vector3(2.6, 1.55, 1.5)
+var avaimet_node: Node3D  # naulan avaimet (main.gd piilottaa, kun mopo on auki)
 ## OSM-rakennukset, jotka mallinnetaan käsin (mökki) tai jätetään tyhjäksi tontiksi (käyttämätön vaja purettu).
 const OWN_BUILDINGS := ["1074462394", "1555232405"]
 const COTTAGE_SIZE := Vector2(9.4, 5.0)
@@ -2324,6 +2328,34 @@ func _build_cottage() -> void:
 		Color(0.3, 0.18, 0.1), "Helvetica Neue")
 	plate.position = Vector3(0, found_h + wall_h - 0.15, -d / 2.0 - 0.06)
 	plate.rotation.y = PI
+	# Mopon avaimet kuistin seinän naulassa penkin yllä (#166: näytöksessä 1 yöllä varastettavissa, AVAIN_NAULA).
+	var hook := Node3D.new()
+	hook.position = Vector3(-AVAIN_NAULA.x, found_h + AVAIN_NAULA.y, -(AVAIN_NAULA.z + 1.0))
+	body.add_child(hook)
+	B.mesh(hook, B.cyl(0.006, 0.006, 0.07, 6), Vector3(0, 0, -0.035), Color(0.3, 0.3, 0.32), Vector3(90, 0, 0))  # naula
+	avaimet_node = Node3D.new()
+	avaimet_node.name = "MopoAvaimet"
+	hook.add_child(avaimet_node)
+	var ring := MeshInstance3D.new()
+	var rt := TorusMesh.new()
+	rt.inner_radius = 0.012
+	rt.outer_radius = 0.016
+	rt.rings = 12
+	rt.ring_segments = 6
+	ring.mesh = rt
+	ring.material_override = B.mat(Color(0.78, 0.76, 0.7))
+	ring.position = Vector3(0, -0.016, -0.06)
+	ring.rotation.x = PI / 2.0
+	avaimet_node.add_child(ring)
+	for i in 2:  # kaksi avainta: kanta, varsi ja lovet
+		var k := Node3D.new()
+		k.position = Vector3(-0.008 + i * 0.016, -0.032, -0.06)
+		k.rotation.z = -0.25 + i * 0.5
+		avaimet_node.add_child(k)
+		B.mesh(k, B.boxm(Vector3(0.022, 0.02, 0.004)), Vector3(0, -0.008, 0), Color(0.15, 0.15, 0.16) if i == 0 else Color(0.8, 0.66, 0.3))
+		B.mesh(k, B.boxm(Vector3(0.007, 0.036, 0.003)), Vector3(0, -0.035, 0), Color(0.82, 0.8, 0.74))
+		B.mesh(k, B.boxm(Vector3(0.005, 0.01, 0.003)), Vector3(0.005, -0.045, 0), Color(0.82, 0.8, 0.74))
+	B.mesh(avaimet_node, B.boxm(Vector3(0.03, 0.045, 0.006)), Vector3(0.02, -0.05, -0.058), Color(0.75, 0.2, 0.15))  # nahkalätkä
 
 
 ## Kuistin penkki: pätkät [x0, x1] rungon X:llä, kannen pinta deck_y, seinä tasossa z = wall_z ja penkki sen -Z-puolella.

@@ -114,7 +114,7 @@ func _t1() -> void:
 	for c in Quests.CHAPTERS:
 		if c.id == "luku_tynnyri":
 			ch = c
-	_ok(not ch.get("tulossa", false) and ch.steps.size() == 6, "T1 luku 3: vaiheita %d" % ch.steps.size())
+	_ok(not ch.get("tulossa", false) and ch.steps.size() == 7, "T1 luku 3: vaiheita %d" % ch.steps.size())
 	_ok(main._luku_tehty("luku2") and main._luku_tehty("luku7"), "T1 luvut 1 ja 2 tehty")
 	_ok(_active() == "t_alku" and not main._tynnyri_auki(), "T1 avoin vaihe ennen vihjettä: %s" % _active())
 	var line: String = q.hint_for("santtu", main.tilat.firsts, main.quest_flag)

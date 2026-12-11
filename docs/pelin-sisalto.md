@@ -26,8 +26,10 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   (`--scene=`, `--shot=`) alkavat samoin mökiltä.
 - **Mopo Santulla (näytös I, #160):** alussa mopo seisoo pihassa, mutta avaimet ovat Santulla ("Mopo on mun. Ansaitse se.").
   Vaala, taksiretket ja juna ovat kiinni, ja Santtu sanoo alussa kuplassa: "Kuistilla on patja. Huomenna tehhään töitä."
-  Santtu antaa avaimet jutellessa, kun Arki ja Kaisua on tehty (Tynnyrisauna väliaikaisesti tehdyksi, #166) ja luottamus on
-  vähintään 50; muuten "Melekein. Vielä pari päivää hommia." Häätö vie yöksi Kaisuan latoon, ja sammuminen ja WASTED
+  Santtu antaa avaimet, kun Arki, Kaisua ja Tynnyrisauna on tehty ja luottamus on vähintään 50 (tynnyrisaunan ensilöylyjen
+  jälkeen pihalla: "Nyt sää oot valmis.", muuten jutellessa); muuten "Melekein. Vielä pari päivää hommia." Avaimet voi myös
+  varastaa kuistin naulasta yöllä (22–05): Vaala aukeaa heti, mutta luottamus putoaa 20, kuumuus nousee 10 ja Santtu muistaa
+  sen kolmena päivänä. Avainten jälkeen ilmoitus "NÄYTÖS II VAALA" ja päiväkirjaan uusi luku. Häätö vie yöksi Kaisuan latoon, ja sammuminen ja WASTED
   herättävät mökin kuistilta. Ks. [tarinarunko.md](tarinarunko.md) "Tila pelissä".
 - **Luku 1 Arki (#161):** sääntökuplan jälkeen Santtu näyttää kuistin patjan, savusaunan ja huussin (pelaajan ei tarvitse
   seurata). Sen jälkeen päiväkirjan ensikerrat: kahvi Santun pannusta, halko pinosta ja kalja kannolla (vieraan kanto Santun
@@ -182,6 +184,11 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 - **Luku 3 Tynnyrisauna, korjaus** (`tynnyri_korjaus_game.gd`, #165): Santun valinnasta laavulle, Santtu katsoo kannolta. Lahot
   palat irti sorkkaraudalla, uudet laudat ja naulat reikiin, vanteet kiristykseen (liika katkaisee pultin), kyljen tervaus ja
   lopuksi piippu, ovi, puut ja tuli. Santulta voi kysyä neuvoa (hyppynäppäin), mutta jokainen kysymys vie tähtiä (3 / 2 / 1).
+- **Luku 3 Tynnyrisauna, ensilöylyt** (#166): korjauksen jälkeen Santun valinnasta laavulle. Santtu ja Korpi-Kalle tulevat
+  metsätietä, saunan piippu savuaa, ja löylyissä Santtu puhuu suoraan ("Sää et tarvi vaimolta anteeks peliä vaan sitä, ettet
+  nähny sitä ihmistä."). Legendaarinen hetki **Tynnyrisauna**. Mökillä Kalle kysyy, lähdetäänkö Ranta-Rosvon pullolle: jos
+  lähtee, luottamus laskee, kätkön viski juodaan ja avaimet tulevat aikaisintaan seuraavana päivänä; jos ei, Santtu antaa
+  avaimet pihalla (kun luottamus riittää).
 - **Legendaariset hetket** koetaan kohtauksina (`cutscene.gd maatila_*`): Kaisuan heinätalkoot, Kaisuan sato ja Kaisuan kylvöt.
   Ketjun jälkeen isäntä kutsuu pelaajan, ja keskusteluikkunan valinta aloittaa kohtauksen.
 
@@ -1453,7 +1460,7 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
 ## Normipäiväkirja: tehtävät, onnelliset loput ja legendaariset hetket (O)
 
 - **Tarina** etenee luvuittain järjestyksessä: 1. Arki (Santun hommat ja savusaunan korjaus), 2. Kaisua (Kaisuan tilan työt),
-  3. Tynnyrisauna (tarvikkeet ja kuljetus, #164) ja 4. Vaala (Siitari, Oulujärven lava, kiihdytys); seuraava luku näkyy,
+  3. Tynnyrisauna (tarvikkeet, korjaus ja ensilöylyt, #164–#166) ja 4. Vaala (Siitari, Oulujärven lava, kiihdytys); seuraava luku näkyy,
   kun edellinen on tehty. Tarina-sivun yläreunassa on tarinarivi: näytös, kesken oleva luku ja Santun luottamus sanoin (esim.
   "I Paapeli · 1. Arki · Santtu: epäluuloinen"). Vanhassa tallennuksessa, jossa on jo käyty Vaalassa, tekemättömät Paapelin luvut
   näkyvät "(ohitettu)". Tila ja näytökset: [tarinarunko.md](tarinarunko.md). Seuraavaan vaiheeseen vihjataan puheissa (Santtu, Siitarin baarimikko, aidan takana porukka).

@@ -17,8 +17,9 @@ extends RefCounted
 const TarinaTila := preload("res://scripts/tarina_tila.gd")
 const Luottamus := preload("res://scripts/luottamus.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
-## #166 puuttuu: luku_tynnyri lasketaan tehdyksi avainehtoa varten, false kun #166 asettaa lipun tynnyrisauna_tehty.
-const TYNNYRI_VALIAIKAINEN := true
+## Luku 3 valmis (#166 asettaa lipun tynnyrisauna_tehty), joten väliaikaista "tehty"-oletusta ei enää tarvita. Vakio jää
+## parametriksi (tynnyrisauna.gd korjattu, mopo_avaimet_ehto), jotta testit voivat kokeilla vanhaa käytöstä.
+const TYNNYRI_VALIAIKAINEN := false
 ## Näytöksen 2 luvun paikalla näytöksessä 1 (mopo lukossa, #160).
 const MOPO_LUKKO_RIVI := "Mopon avaimet on Santulla. Tee hommia, niin hän luottaa."
 ## Luku 2 Kaisua (#163): heinäketjun lisäksi yksi muista ketjuista ("|" sitoo löysemmin kuin "&", ks. check).
@@ -81,7 +82,7 @@ const CHAPTERS := [
 	]},
 	# Luku 3 Tynnyrisauna (docs/tarinarunko.md, #164–#166). Santun vihje avaa keräyksen (tynnyrisauna.gd): terva, laudat ja
 	# vanteet kerätään missä järjestyksessä tahansa (ei_esta), sitten Kaisuan isäntä vie ne traktorilla laavulle. Korjaus on
-	# #165 (lippu tynnyrisauna_korjattu) ja löylyt #166; siihen asti avaimet tulevat väliaikaisella ehdolla (V-201).
+	# #165 (lippu tynnyrisauna_korjattu) ja ensilöylyt #166 (lippu tynnyrisauna_tehty), joka on avainehdon luku 3.
 	{"id": "luku_tynnyri", "title": "3. Tynnyrisauna", "naytos": 1, "steps": [
 		{"id": "t_alku", "text": "Keskimmäisen laavun tynnyrisauna on lahonnut. Santtu lupasi sen kylälle, mutta selkä ei kestä: korjaa se itse.",
 			"done": "flag:tynnyri_kuultu", "hint": "santtu|" + TynnyriSauna.SANTTU_VIHJE},
@@ -94,6 +95,8 @@ const CHAPTERS := [
 		{"id": "t_kuljetus", "text": "Pyydä Kaisuan isäntää viemään tavarat traktorilla Keskimmäisen laavulle.",
 			"done": "flag:tynnyri_kuljetettu", "hint": "auto"},
 		{"id": "t_korjaus", "text": "Korjaa tynnyrisauna laavulla.", "done": "flag:tynnyrisauna_korjattu", "hint": "auto"},
+		{"id": "t_loylyt", "text": "Ensimmäiset löylyt korjatussa tynnyrisaunassa Santun kanssa.", "done": "flag:tynnyrisauna_tehty",
+			"hint": "auto"},
 	]},
 	{"id": "luku3", "title": "4. Vaala", "naytos": 2, "steps": [
 		{"id": "siitari", "text": "Pihan mopolla Vaalaan, Hotelli-Ravintola Siitariin.", "done": "first:siitari",
