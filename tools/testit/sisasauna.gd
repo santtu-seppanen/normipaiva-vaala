@@ -5,6 +5,7 @@ extends Node
 ## (tölkki suulla) ja hörpyn jälkeen. Jokaisesta kuvasta suurennos käsistä. Mittaa:
 ## - OTE: tölkin kylki kämmenessä (käden luun etäisyys tölkin akselista), tölkin kallistus (pysty, paitsi hörpyssä).
 ## - HORPPY: tölkin suu suun edessä (etäisyys suuhun).
+## - LAPIMENO: kehon omat läpimenot (Lapimenot.mittaa) jokaisen kuvan hahmoilla (LAPIMENOT_POIS=1: ilman korjausta).
 ## Kuvat --shot-kansioon (shot_dir). Vikarivit "TESTI VIKA ...".
 
 var main
@@ -111,6 +112,8 @@ func _kadet(img: Image, ch: Node3D, nimi: String) -> void:
 	if not is_instance_valid(ch):
 		return
 	var cam: Camera3D = main.cutscene._cam
+	var lm: Array = load("res://scripts/lapimenot.gd").mittaa(ch)
+	print("LAPIMENO %s %s: %s" % [nimi, ch.name, ", ".join(lm) if not lm.is_empty() else "ei"])
 	for lr in ["_l", "_r"]:
 		var p: Vector3 = ch.to_global(ch.bone_position("hand" + lr))
 		if cam.is_position_behind(p):

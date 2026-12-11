@@ -29,6 +29,7 @@ const Shoes := preload("res://scripts/shoes.gd")
 const Anatomia := preload("res://scripts/anatomia.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
+const Lapimenot := preload("res://scripts/lapimenot.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
 const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
@@ -67,6 +68,8 @@ var _grip := {}  # "_l"/"_r" -> [{luu: Quaternion}, esineen akseli käden luun a
 ## true: nivelrajat pois (Nivelet): raajat saavat olla miten vain, kun hahmo jää jonkin alle, putoaa tai menee
 ## muusiksi. Tavallisesti false: ohitukset, IK ja otteet rajataan ihmisen liikelaajuuksiin (docs/nivelet.md).
 var vapaat_nivelet := false
+var lapimenot := true  # kehon omat läpimenot korjataan (Lapimenot, docs/lapimenot.md)
+var lapimeno_korjaukset := 0
 var nivel_korjaukset := 0  # viimeisen asennon rajattujen luiden määrä (testit)
 var _override_base := {}  # luu-indeksi -> animaation kierto ennen ohitusta (Nivelet.rajaa_kohti)
 var _current := ""
@@ -826,6 +829,7 @@ func _update_pose(delta: float) -> void:
 	_apply_ik()
 	_apply_grip_upright()
 	nivel_korjaukset = 0 if vapaat_nivelet or Nivelet.pois else _rajaa_nivelet()
+	lapimeno_korjaukset = Lapimenot.korjaa(self) if lapimenot and not vapaat_nivelet else 0
 	_update_hair_sway(delta)
 	_update_jiggle(delta)
 
