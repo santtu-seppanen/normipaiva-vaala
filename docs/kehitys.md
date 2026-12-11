@@ -57,7 +57,7 @@ kuvat kunnossa, 2026-12-01).
 `tools/testit/aja.sh tscn tools/testit/nivelet.tscn`: nivelrajat (`scripts/nivelet.gd`, [nivelet.md](nivelet.md)): kaikkien animaatioiden nivelkulmat kolmella hahmolla (NIVEL, NIVELYLI) ja mahdottomat asennot ennen ja jälkeen rajauksen (TAPAUS-rivit, kuvat `nivelet_*`). `NIVEL_LOKI=1` missä tahansa ajossa tulostaa rajaukset (NIVELRAJA).
 
 `tools/testit/aja.sh tscn tools/testit/saunaasu.tscn`: saunan asu (pelaaja, Santtu ja Quaterniuksen mies): näkyvät verkot
-(ASU-rivit, vika jos housut, paita tai kengät näkyvät), kuvat edestä, sivulta, takaa ja istuen sekä lähikuva karvoituksesta.
+(ASU-rivit, vika jos housut, paita tai kengät näkyvät), kuvat edestä, sivulta, takaa ja istuen sekä lähikuvat karvoituksesta (Santtu ja pelaaja).
 
 `tools/testit/aja.sh scene sisasauna` (`tools/testit/sisasauna.gd`): mökin sisäsaunan löylyt Santun kanssa (istuimilla
 pefletit, `cutscene.gd _pefletti`, PEFLETTI-rivit): kuvat sisääntulosta, ojennuksesta, istumisesta, hörpystä ja sen jälkeen sekä käsien suurennokset; OTE-rivit (sylinteriote, tölkin kallistus) ja HORPPY (tölkin suu suulla, enintään 4 cm). Humala nollataan (humala_fx), ja välianimaatio pysäytetään kuvan ajaksi (hidas ohjelmistopiirto).
@@ -919,7 +919,9 @@ tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm
   pyyhkeessä housut jäävät.
 - **Karvoitus**: miesten iho piirretään `shaders/mpfb_skin.gdshader`illa: maltillinen karvoitus (häpy, ohut vana, harva rinta,
   sääret ja kyynärvarret) UV-avaruuden maskista (`Mpfb.hair_mask`, laskettu kerran tyyppiä kohden lepoasennosta ja
-  pääluusta), karvat lyhyinä viivoina, kaukaa tasaisena sävynä. Väri hiuksista tummennettuna tai `look.body_hair`;
+  pääluusta), karvat lyhyinä viivoina, kaukaa tasaisena sävynä. Paikat ovat metreinä maamerkeistä (`Mpfb.hair_landmarks`:
+  sukuelinten tyvi, napa mittasuhteesta, nännit), ei rungon korkeudesta: rungosta puuttuvat jalkaterät, joten sen alin piste
+  on nilkassa. Maamerkit tulostaa `godot --headless -s tools/testit/karvamitta.gd`. Väri hiuksista tummennettuna tai `look.body_hair`;
   `look.body_hair_amt` ohittaa määrän (naisilla 0).
 - **Look-avaimet**: `model` (male/female), `belly`/`bulk` (tyyppi: heavy/slim), `old` tai `perm_col` (old), `mpfb_kind` pakottaa
   tyypin, `mpfb_shirt` (short/long/tube/none), `mpfb_pants` (long/short/brief/none), `barefoot`, `body_hair_amt`, `hair`, `shoe`, `string_bikini`. Vanha
