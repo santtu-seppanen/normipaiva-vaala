@@ -353,6 +353,10 @@ paalikauppa pakollinen, toinen ketju: pelkkä puinti ei riitä), Tynnyrisauna (v
 kuljetus, korjaus, ensilöylyt), Vaala lukkorivinä, luottamus 49 → "Melekein", 50 → avaimet kerran, näytös 2, Vaala auki ja
 tallennus. Lopuksi tasapaino: tyypillinen peli oikeilla `main._luottamus`-syillä päivä päivältä ja avainten päivä
 (rivi `TP tasapaino`, tavoite 5–7 päivää, tarkistetaan). Rivit `TP`.
+`--scene=tarina_vaala` (`tools/testit/tarina_vaala.gd`, #169, logiikka): luku 4 Vaala uudesta pelistä. Näytöksessä 1 luku ei
+näy eikä työkkäri anna korttia; näytöksessä 2 vaiheet näkyvät Siitarin jälkeen kerralla, työkkärin ensimmäinen jonotus antaa
+paperitehtaan kortin (lippu `tyokkari_kortti`), elokuvapäivien esitys loppuun antaa uuden pelin (lippu `uusi_peli`), ja luku on
+tehty pakollisilla ensikerroilla ilman elokuvapäiviä. Rivit `TV`.
 `--scene=tarina_mopo` (`tools/testit/tarina_mopo.gd`, #160): mopon avaimet ja näytös I jalan. Näytöksessä 1 `_mount_mopo`/`_mopo_board`
 eivät nosta mopoon (viesti "Ansaitse se"), Santun lavakyyti ei käynnisty, `_taxi_retki` ja `_juna_laituri` eivät muuta rahaa eikä kelloa;
 avainten ehto (`quests.mopo_avaimet_ehto`: luvut, luottamus 49/50, `TYNNYRI_VALIAIKAINEN` ja lippu `tynnyrisauna_tehty`), Santun avaimet

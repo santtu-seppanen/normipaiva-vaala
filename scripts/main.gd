@@ -130,6 +130,10 @@ const TYOKKARI_VIRKAILIJA := [
 	["\"Olette väärässä jonossa. Tämä on työttömyysturva. Työnhaku on tuolla.\" Toinen jono on pidempi.", "Moraali −."],
 	["\"Kesäksi haetaan marjanpoimijoita. Palkka kilon mukaan.\" Marjat poimit jo ilmaiseksikin.", "Moraali −."]]
 var _tyokkari_day := -1
+## Luku 4 (#169): ensimmäisellä jonotuskerralla näytöksessä 2 virkailija antaa kortin (docs/tarinarunko.md).
+const TYOKKARI_KORTTI := "\"Kesäduunia ei oo, mutta... Kajaanissa on paperitehtaalla sijaisuuksia, jos sulla on suosituksia. Tässä kortti. Sano että minä lähetin.\""
+## Luku 4 (#169): elokuvapäivillä sankari näkee Vaalan arkistofilmillä ja alkaa tehdä uutta peliä (loppujen kehys).
+const VVAALA_UUSI_PELI := "Filmillä Vaala on vanha ja harmaa, ja kuitenkin sama kylä. Kotimatkalla päässä pyörii peli: tämä kylä, nää ihmiset, yks tavallinen päivä. Uuteen levykkeeseen tussilla: NORMIPÄIVÄ v0.1."
 const ATM_LAMA := ["KORTTI HYLÄTTY. Ottakaa yhteys pankkiinne.", "PALVELU EI OLE KÄYTETTÄVISSÄ. Yrittäkää myöhemmin uudelleen.",
 	"Tilillä ei ole katetta... ai, ei vaan. Kone sylkäisi kortin takaisin. Kokeile uudestaan."]
 const ATM_LIMIT_LAMA := 10.0  # pankki laski nostorajaa
@@ -1996,7 +2000,12 @@ func _start_vvaala() -> void:
 		tilat.add("stressi", -0.1)
 		mielihyva = clampf(mielihyva + 4.0, 0.0, 100.0)
 		tilat.first("valentin_vaala", 0.3)
-		_show_message("Valentin Vaalan elokuvapäivät: vanha arkistoelokuva ja levymusiikkia. Kunnan 17 kelaa riittää koko viikonlopuksi.", 5.0))
+		_show_message("Valentin Vaalan elokuvapäivät: vanha arkistoelokuva ja levymusiikkia. Kunnan 17 kelaa riittää koko viikonlopuksi.", 5.0)
+		var tt = quests.tarina
+		if tt.naytos >= 2 and not tt.lippu("uusi_peli"):
+			tt.aseta_lippu("uusi_peli")
+			_queue_message(VVAALA_UUSI_PELI, 7.0)
+			_save_game())
 	add_child(g)
 
 
@@ -11661,6 +11670,12 @@ func _tyokkari_jonota() -> void:
 	_advance_clock(30.0)
 	tilat.add("moraali", -0.05)
 	tilat.first("tyokkari", 0.2)
+	var tt = quests.tarina
+	if tt.naytos >= 2 and not tt.lippu("tyokkari_kortti"):  # luku 4 (#169): rehellisen tien lanka Kajaaniin
+		tt.aseta_lippu("tyokkari_kortti")
+		_talk_box.reply(TYOKKARI_KORTTI, _talk_options(), "Virkailijan käyntikortti taskuun: Kajaanin paperitehdas, sijaisuudet. Suosituksia tarvitaan.")
+		_save_game()
+		return
 	var v: Array = TYOKKARI_VIRKAILIJA.pick_random()
 	if not "atk_esite" in tilat.firsts and (v == TYOKKARI_VIRKAILIJA[1] or randf() < 0.5):
 		v = TYOKKARI_VIRKAILIJA[1]
@@ -16170,7 +16185,7 @@ func _draw_when_hidden() -> void:
 	)
 
 
-const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_paapeli", "tarina_tila", "luottamus", "tie", "tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 func _maybe_screenshot() -> void:
@@ -16440,9 +16455,10 @@ func _maybe_screenshot() -> void:
 			await nu.run()
 			get_tree().quit()
 			return
-		"tarina_mopo", "tarina_paapeli":
+		"tarina_mopo", "tarina_paapeli", "tarina_vaala":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
+			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
 			var saved_tm := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
 			var tm: Node = load("res://tools/testit/%s.gd" % scene).new()
 			tm.main = self
