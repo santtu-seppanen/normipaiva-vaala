@@ -1349,6 +1349,7 @@ func _process(delta: float) -> void:
 			tilat.add("humala", -0.002 * delta)
 			tilat.add("stressi", 0.004 * delta)
 			siitari_int.bar_closed = not is_open("siitari")
+			siitari_int.set_helena(rikos_osa("helena").siitarissa() and _pitsa == null, Cutscene.HELENA)  # luku 5
 			if not siitari_int.in_hotel() and not siitari_int.busy:  # hotellin vastaanotto on aina auki
 				_closing_logic("siitari", "Baarimikko: \"Valomerkki! Viimeiset tilaukset, ja sitten ulos.\"",
 					func() -> void:
@@ -11333,6 +11334,8 @@ func _on_siitari_acted(kind: String) -> void:
 			_talk_open(kind, null)
 		"pitsa":
 			_pitsa_start()
+		"helena":
+			_talk_open("helena", siitari_int.helena)
 		"tiski":
 			var sh := _story_hint("siitari", true)  # tarinan uusi vihje (lava) heti tervehdyksessä, kuten muillakin
 			_talk_open("siitari", null, sh if sh != "" else "Mitäs laitetaan?")
@@ -11466,9 +11469,12 @@ func _karaoke_game() -> CanvasLayer:
 
 
 ## Karaoke: lavalle, laulu (karaoke_game.gd), yleisön reaktio ja tilavaikutukset.
-func _start_karaoke() -> void:
+## duet: Helenan kanssa (luku 5, rikos/helena.gd duetto_ohi): Helena seisoo lavalla vieressä, tulos Helenan mittariin.
+func _start_karaoke(duet := false) -> void:
 	_jukebox_stop()
 	siitari_int.to_stage()
+	if duet:
+		siitari_int.helena_lavalle(true)
 	_hud.visible = false
 	var game := KaraokeGame.new()
 	game.drunk = _hand_shake()
@@ -11477,12 +11483,18 @@ func _start_karaoke() -> void:
 	game.finished.connect(func(score: float) -> void:
 		game.queue_free()
 		_hud.visible = true
+		if duet:
+			siitari_int.helena_lavalle(false)
 		if game.cancelled:
 			siitari_int.from_stage(false, true)
 			money += KARAOKE_PRICE  # ei ansio: karaokemaksun palautus
 			_show_message("Et valinnutkaan kappaletta. Rahat takaisin.", 2.5)
 			return
 		siitari_int.from_stage(score >= 0.5)
+		if duet:
+			tilat.first("karaoke", 0.3)
+			_show_message("Duetto Helenan kanssa %d %%. %s" % [roundi(score * 100.0), rikos_osa("helena").duetto_ohi(score)], 4.5)
+			return
 		tilat.first("karaoke", 0.3)
 		var pct := roundi(score * 100.0)
 		if score >= KARAOKE_RAIKUU:
@@ -11897,7 +11909,8 @@ func _on_mopo_raja(suunta: String) -> void:
 	cutscene.hide_nodes = [mp, walker_out]
 	if suunta == "vaala":
 		_vaala_rakenna_taustalla()  # V-08: Vaala rakentuu välianimaation aikana, animaatio odottaa valmistumista
-	cutscene.mopo_ride(suunta, Mokki.SANTTU_LOOK if _santtu_riding else {}, func() -> void:
+	var kyytilainen: Dictionary = Mokki.SANTTU_LOOK if _santtu_riding else (Cutscene.HELENA if rikos_osa("helena").kyydissa else {})
+	cutscene.mopo_ride(suunta, kyytilainen, func() -> void:
 		if suunta == "vaala":
 			mopo_trip.vaala_viimeistele()  # taustarakennuksen liitos (jumittaa ~1 s) tässä mustassa ruudussa
 		_advance_clock(HOP_MOPO)
@@ -11928,6 +11941,7 @@ func _alue() -> String:
 ## Kävelyalueelle tultaessa (ajaen tai jalan) Vaalan tila päättyy paikallaan: ei viestiä, siirtoa eikä kellon hyppyä.
 ## Mopo jatkaa kuljettajalleen tai jää minne jäi, kuten pyörä.
 func _on_mopo_finished(_result: String) -> void:
+	var helena_paapeliin: bool = rikos_osa("helena").kyydissa_kohde("paapeli") and mopo_trip.alue == "neittava"
 	_santtu_home()
 	mopo_trip.end_trip()
 	_mopo_restore_hud()
@@ -11938,6 +11952,45 @@ func _on_mopo_finished(_result: String) -> void:
 	else:
 		_mopo_label.visible = false
 	_save_game()
+	if helena_paapeliin:
+		_helena_paapeli()
+
+
+## Luku 5 (rikos/helena.gd): Helena mopon takana Paapeliin. Santtu tulee pihaan ja tarkastaa hänet, sitten löylyt Helenan
+## kanssa tynnyrisaunalla (tai savusaunalla, jos tynnyrisaunaa ei vielä ole) ja Santun sana kuistilla.
+func _helena_paapeli() -> void:
+	var h = rikos_osa("helena")
+	var vl: Node3D = mopo_trip.neittava if mopo_trip != null else null
+	var tynnyri: bool = quests.tarina.lippu("tynnyrisauna_tehty") and vl != null and vl.has_method("barrel_frame")
+	_act_begin()
+	var hide: Array = [walker_out]
+	if mokki.santtu != null:
+		hide.append(mokki.santtu)
+	hide.append_array(mokki.santtu_nodes())
+	cutscene.hide_nodes.append_array(hide)
+	var loppu := func() -> void:
+		for n in hide:
+			cutscene.hide_nodes.erase(n)
+		cutscene.sauna_guest = ""
+		walker_out.stamina = 100.0
+		walker_out.exhausted = false
+		tilat.add("moraali", 0.2)
+		tilat.add("stressi", 0.2)
+		_act_end()
+		_advance_clock(120.0)
+		_show_message(h.paapeli_ohi(), 6.0)
+	cutscene.sauna_guest = "helena"
+	if not tynnyri:
+		cutscene.sauna_relax(mokki.sauna_frame(), false, loppu, {}, true)
+		return
+	var frame: Transform3D = vl.barrel_frame()
+	var ground_l := func(p: Vector3) -> Vector3:
+		var l: Vector3 = vl.to_local(p)
+		return vl.to_global(Vector3(l.x, vl.h(l.x, l.z), l.z))
+	var cast := {"santtu_look": Mokki.SANTTU_LOOK, "kalle_look": Cutscene.HELENA, "toinen": "Helena", "otsikko": "PAAPELI",
+		"ala": "Helena tapaa Santun."}
+	cutscene.tynnyri_saapuminen(frame, ground_l, cast, h.PAAPELI_SAAPUU, func() -> void:
+		cutscene.sauna_relax(frame, false, loppu, Cutscene.SAUNA_TYNNYRI, true))
 
 
 ## Mopomatka loppuu ilman viestiä ja tallennusta (päivä vaihtuu heti perään).
@@ -13292,6 +13345,9 @@ func _lava_start() -> void:
 	_lava_game.L = float(mopo_trip.vaala.data.lava.l)
 	_lava_game.bar = _lava_bar
 	_lava_game.buddy = Mokki.SANTTU_LOOK if _santtu_riding else {}
+	if rikos_osa("helena").kyydissa_kohde("lava"):  # luku 5: Helena tuli mopon takana ja on tanssipari
+		_lava_game.partner_look = Cutscene.HELENA
+		mopo_trip.mopo.set_passenger({})
 	_lava_game.juhannus = _juhannus()
 	_lava_game.tv = _juhannus() and _tv_day != day
 	if _lava_game.juhannus:
@@ -14017,6 +14073,8 @@ func _on_lava_finished(score: float) -> void:
 			_ending("lavatanssit")
 	var msg := "Lavatanssit Oulujärven lavalla! %s" % ("Ilta jää mieleen." if score > 0.6 else ("Varpaat muistavat illan." if score >= 0.0 else
 		"Tällä kertaa ei tanssittu."))
+	if rikos_osa("helena").kyydissa_kohde("lava"):
+		msg += "\n" + rikos_osa("helena").valssi_ohi(score)
 	if _tv_pending != null:
 		# Kesäillan valssi: samaan aikaan Järvikujalla Santtu katsoo lähetystä.
 		var tex: Texture2D = _tv_pending
@@ -16539,7 +16597,7 @@ func _maybe_screenshot() -> void:
 			await nu.run()
 			get_tree().quit()
 			return
-		"tarina_mopo", "tarina_paapeli", "tarina_vaala":
+		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.

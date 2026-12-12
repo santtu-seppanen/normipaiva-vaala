@@ -612,6 +612,43 @@ func _build_stage() -> void:
 		B.mesh(self, B.cyl(0.16, 0.16, 0.02, 12), Vector3(-7.24, 1.0, z), Color(0.25, 0.25, 0.27), Vector3(0, 0, 90))
 
 
+## Helena (luku 5, rikos/helena.gd siitarissa): istuu iltaisin salin keskipöydän tuolilla (0,6, 0,6) kasvot pöytään (-Z).
+## main.gd kutsuu set_helena joka ruutu Siitarissa; duetossa Helena seisoo lavalla pelaajan vieressä.
+const HELENA_TUOLI := Vector3(0.6, 0, 0.6)
+const HELENA_SPOT := Vector3(1.35, 0, 0.75)
+const HELENA_LAVA := Vector3(-6.0, 0.35, 3.9)
+var helena: Node3D
+var _helena_lavalla := false
+
+
+func set_helena(on: bool, look: Dictionary) -> void:
+	if not built:
+		return
+	if on and helena == null:
+		helena = _seat(look, HELENA_TUOLI, Vector3(0, 0, -1))
+	if helena != null:
+		helena.visible = on or _helena_lavalla
+	if on and not spots.has("helena"):
+		spots["helena"] = [HELENA_SPOT, "[E] Juttele Helenan kanssa"]
+	elif not on and spots.has("helena"):
+		spots.erase("helena")
+
+
+## Duetto: Helena lavalle pelaajan viereen (to_stage siirtää pelaajan) tai takaisin tuolille.
+func helena_lavalle(on: bool) -> void:
+	if helena == null:
+		return
+	_helena_lavalla = on
+	if on:
+		helena.clear_ik()
+		helena.position = HELENA_LAVA
+		helena.rotation.y = B.yaw_to(Vector3(-1, 0, -0.3))  # kuten pelaaja to_stage:ssa
+		helena.play("Idle_Talking", 0.3)
+	else:
+		helena.play("Sitting_Idle", 0.3)
+		_sit(helena)
+
+
 ## Pitsahaasteen sankaritaulu takaseinällä hedelmäpelin ja jukeboksin välissä (pitsa_game.gd, main.gd päivittää).
 var _pitsa_taulu: Node3D
 var _pitsa_text := ["1.12", "Rane"]
