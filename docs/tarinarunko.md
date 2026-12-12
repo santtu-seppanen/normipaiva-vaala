@@ -328,7 +328,8 @@ Santtu ja mökki muuttuvat: Santtu soittaa ja pyytää käymään ("Halot ei hak
 on toistuva tapahtuma (luottamus +2/kerta).
 
 **Kajaani avautuu**, kun luku 4 on tehty, kämppä on hankittu ja luku 5 (seurustelu) on tehty. Ilmoitus: Helena soittaa
-kämpän puhelimeen Kajaanista. Juna, linja-auto ja taksiretket aukeavat samalla.
+kämpän puhelimeen Kajaanista. Juna, linja-auto ja taksiretket Kajaaniin aukeavat samalla (muut retket ovat auki jo
+näytöksessä II, kuten avainten välianimaatio lupaa).
 
 ---
 
@@ -378,7 +379,9 @@ Loppujen 1–3 jälkeen jatko alkaa Paapelista: velka on nollattu ja kuumuus 0, 
 
 **Vaimo** (päätetty 8.12.): vaimo on vain alussa (alkukohtaus) ja yhdessä puhelussa. Hän ei esiinny, mutta soittaa kerran
 (luku 6:n jälkeen) kämpän puhelimeen. Hän on nähnyt Vaalan VHS-temput paikallistelevisiossa ja kysyy, onko sankari
-kunnossa. Vastaus ("Ihan normipäivää") näkyy loppukohtauksissa 4–6 jälkikirjoituksena. Ei sovintoa eikä katkeruutta: hän on
+kunnossa. Vastaus ("Ihan normipäivää") näkyy loppukohtauksissa 4–6 jälkikirjoituksena. *Soitto tehty (luku 6,
+`rikos/kamppa.gd`, lippu `vaimo_normipaiva`): aikaisintaan päivä Helenan soiton jälkeen; jälkikirjoitus tulee loppujen
+mukana.* Ei sovintoa eikä katkeruutta: hän on
 vain osa sitä, mistä lähdettiin. Lapsia ei ole tarinassa.
 
 ---

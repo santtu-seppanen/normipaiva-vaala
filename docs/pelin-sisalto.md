@@ -1355,8 +1355,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     kerran viikossa. Helenan voi kutsua kämppään Siitarista ("Tuu kattomaan mun kämppää"): hän nousee mopon taakse ja
     istuu kämpässä, Kiertotiellä +5 (kerran päivässä), aseman yläkerrassa −5.
   - **Kajaani aukeaa:** kun luku 5 on tehty (lupaus), Helena soittaa kämpän puhelimeen Kajaanista, ja vastaus "Mää tuun."
-    avaa näytöksen III (lippu `kajaani_auki`): juna, linja-auto ja taksiretket. Ennen sitä Kajaaniin ei pääse ("Kajaaniin
-    on vielä aikaa..."). Vanhat tallennukset, joissa Kajaanissa on jo käyty, pysyvät auki.
+    avaa näytöksen III (lippu `kajaani_auki`): juna, linja-auto ja taksiretket Kajaaniin (linnan rauniot, Paltaniemi).
+    Ennen sitä Kajaaniin ei pääse ("Kajaaniin on vielä aikaa..."); muut retket ja Vaalan sisäinen juna ovat auki jo
+    näytöksessä II. Vanhat tallennukset, joissa Kajaanissa on jo käyty, pysyvät auki.
+  - **Tuttu ääni:** aikaisintaan seuraavana päivänä kämpän puhelin soi kerran vielä: vaimo (ei nimeä) on nähnyt VHS-temput
+    paikallistelevisiossa (tai saanut numeron Santulta, jos temppuja ei ole kuvattu) ja kysyy, onko sankari kunnossa.
+    Vastaus "Ihan normipäivää." (lippu `vaimo_normipaiva`) on luvun 8 loppukohtausten 4–6 jälkikirjoitusta varten.
 
 ## Retket (taksilla Vaalan matkakeskukselta)
 

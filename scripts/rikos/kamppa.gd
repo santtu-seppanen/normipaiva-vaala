@@ -14,6 +14,8 @@ extends "res://scripts/rikos/osa.gd"
 ## Kalusteet: sänky Santun vintiltä, jääkaappi ja pöytä K-Marketin ilmoitustaululta, nojatuoli muutossa (Santun mummon).
 ## Puhelin kämpässä: Santtu soittaa perjantaisin (lauantain saunavuoro Paapelissa: luottamus +2 kerran viikossa) ja
 ## Helena soittaa Kajaanista, kun luku 4, kämppä ja luku 5 ovat valmiit: Kajaani aukeaa (lippu kajaani_auki, näytös III).
+## Vaimo soittaa kerran, aikaisintaan seuraavana päivänä (tarinarunko "Vaimo"): ei nimeä eikä kotia, vain ääni. Vastaus
+## "Ihan normipäivää" (lippu vaimo_normipaiva) näkyy loppukohtauksissa 4–6 jälkikirjoituksena.
 
 const KAMPAT := {
 	"kiertotie": {"nimi": "Kiertotie 3", "takuu": 150.0, "vuokra": 60.0, "ovi": "kamppa_kiertotie"},
@@ -49,7 +51,10 @@ const HELENA_SOITTO := [
 	"Tuu käymään. Junalla pääsee, ja mopon saa mukaan. Mää ootan.",
 ]
 const SANTTU_SOITTO := "Täällä Santtu. Huomenna on lauantai. Sauna lämpiää kuudelta, ja halot ei hakkaa ittiään. Tuu käymään."
-const KAJAANI_AUKI := "KAJAANI AUKEAA: juna, linja-auto ja taksiretket lähtevät Vaalasta."
+const VAIMO_HELLO_TEMPUT := "Hei. Tässä... no, minä. Näin sut paikallistelevisiossa, niissä VHS-tempuissa mopon kanssa. Ootko sää kunnossa?"
+const VAIMO_HELLO := "Hei. Tässä... no, minä. Santtu antoi tän numeron. Halusin vaan kuulla, ootko sää kunnossa."
+const VAIMO_VASTAUS := "Hiljaisuus. Sitten: \"Hyvä. ... Pidä huolta ittestäs.\" Puhelu katkeaa."
+const KAJAANI_AUKI := "KAJAANI AUKEAA: juna, linja-auto ja taksiretket Kajaaniin lähtevät Vaalasta."
 
 var kamppa := ""  # nykyinen kämppä ("" = asuu Santun mökillä)
 var muutto := false  # muuttopäivä pidetty: kämppä on koti (aamut, WASTED, yön raja)
@@ -66,11 +71,13 @@ var lauantai_vko := -1
 var nojatuoli_day := -1
 var jaakaappi_day := -1
 var ratsattu := false
+var kajaani_day := -1  # Helenan soitto vastattu (Kajaani auki) tänä päivänä
+var vaimo_soitti := false
 var _taulu_auki := false  # K-Marketin ilmoitustaulu luettu tällä käynnillä (kauppiaan ostovalinnat näkyviin)
 
 
 func _init() -> void:
-	talkers = ["puhelin_helena", "puhelin_santtu"]
+	talkers = ["puhelin_helena", "puhelin_santtu", "puhelin_vaimo"]
 
 
 func _t():
@@ -194,12 +201,20 @@ func helena_soittaa() -> bool:
 	return koti() and not _t().lippu("kajaani_auki") and _luku_tehty("luku3") and _t().lippu("helena_lupaus")
 
 
-## Kämppään tultaessa tai siellä herätessä: soiko puhelin? Helena ensin, Santtu perjantaisin kerran viikossa.
+## Vaimon ainoa soitto: Kajaani auki (luku 6 tehty) vähintään päivä sitten.
+func vaimo_soittaa() -> bool:
+	return koti() and not vaimo_soitti and _t().lippu("kajaani_auki") and game.day > kajaani_day
+
+
+## Kämppään tultaessa tai siellä herätessä: soiko puhelin? Helena ensin, sitten vaimo kerran, Santtu perjantaisin kerran
+## viikossa.
 func tarkista_puhelu() -> String:
 	if not koti():
 		puhelu = ""
 	elif helena_soittaa():
 		puhelu = "helena"
+	elif vaimo_soittaa():
+		puhelu = "vaimo"
 	elif (game.day - 1) % 7 == 4 and santtu_soitti_vko != _viikko(game.day):
 		puhelu = "santtu"
 	else:
@@ -216,6 +231,11 @@ func vastaa() -> String:
 			santtu_soitti_vko = _viikko(game.day)
 			puhelu = ""
 			return "puhelin_santtu"
+		"vaimo":
+			vaimo_soitti = true
+			puhelu = ""
+			game._save_game()
+			return "puhelin_vaimo"
 	return ""
 
 
@@ -250,6 +270,9 @@ func hello(who: String) -> String:
 			return HELENA_SOITTO[0]
 		"puhelin_santtu":
 			return SANTTU_SOITTO
+		"puhelin_vaimo":
+			var temput: bool = game.quests.check("firstp:temppu_", game.tilat.firsts, game.quest_flag)
+			return VAIMO_HELLO_TEMPUT if temput else VAIMO_HELLO
 		"gasthaus":
 			if kamppa == "gasthaus":
 				return GASTHAUS_HELLO
@@ -299,6 +322,9 @@ func options(who: String, o: Array) -> void:
 			o.append(game._opt("kamppa_helena_tuun", "Mää tuun. Junalla."))
 		"puhelin_santtu":
 			o.append(game._opt("kamppa_santtu_tuun", "Tuun saunaan."))
+		"puhelin_vaimo":
+			if not _t().lippu("vaimo_normipaiva"):
+				o.append(game._opt("kamppa_vaimo", "Ihan normipäivää.", true, "", true))
 
 
 func choose(id: String) -> bool:
@@ -373,6 +399,11 @@ func choose(id: String) -> bool:
 			_kajaani_aukeaa()
 			game._talk_box.reply(HELENA_SOITTO[1] + " " + HELENA_SOITTO[2], [game._opt("lopeta", "Lopeta puhelu")], KAJAANI_AUKI)
 			return true
+		"kamppa_vaimo":
+			_t().aseta_lippu("vaimo_normipaiva")
+			game._save_game()
+			game._talk_box.reply(VAIMO_VASTAUS, [game._opt("lopeta", "Lopeta puhelu")], "")
+			return true
 		"kamppa_santtu_tuun":
 			game._talk_box.reply("\"Hyvä. Ota kaljat mukaan.\" Santtu sulkee puhelimen.", [game._opt("lopeta", "Lopeta puhelu")],
 				"Lauantaina sauna Paapelissa: luottamus +2.")
@@ -382,6 +413,7 @@ func choose(id: String) -> bool:
 
 func _kajaani_aukeaa() -> void:
 	puhelu = ""
+	kajaani_day = game.day
 	_t().aseta_lippu("kajaani_auki")
 	game.quests.sync(game.tilat.firsts, game.quest_flag)
 	game.tilat.first("kajaani_auki", 0.5)
@@ -463,6 +495,8 @@ func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value(s, "santtu_soitti_vko", santtu_soitti_vko)
 	cfg.set_value(s, "lauantai_vko", lauantai_vko)
 	cfg.set_value(s, "ratsattu", ratsattu)
+	cfg.set_value(s, "kajaani_day", kajaani_day)
+	cfg.set_value(s, "vaimo_soitti", vaimo_soitti)
 
 
 func load_from(cfg: ConfigFile) -> void:
@@ -483,5 +517,7 @@ func load_from(cfg: ConfigFile) -> void:
 	santtu_soitti_vko = int(cfg.get_value(s, "santtu_soitti_vko", -1))
 	lauantai_vko = int(cfg.get_value(s, "lauantai_vko", -1))
 	ratsattu = bool(cfg.get_value(s, "ratsattu", false))
+	kajaani_day = int(cfg.get_value(s, "kajaani_day", -1))
+	vaimo_soitti = bool(cfg.get_value(s, "vaimo_soitti", false))
 	puhelu = ""
 	_taulu_auki = false

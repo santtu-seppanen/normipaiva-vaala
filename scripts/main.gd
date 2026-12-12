@@ -672,6 +672,7 @@ const TALKERS := {
 	"gasthaus": ["Gasthausin emäntä", Color(0.75, 0.9, 0.6)],
 	"puhelin_helena": ["Helena puhelimessa", Color(1.0, 0.55, 0.6)],  # luku 6: kämpän puhelin (rikos/kamppa.gd)
 	"puhelin_santtu": ["Santtu puhelimessa", Color(0.85, 0.75, 0.55)],
+	"puhelin_vaimo": ["Tuttu ääni puhelimessa", Color(0.75, 0.78, 0.9)],  # tarinarunko "Vaimo": ei nimeä
 	"valjus": ["Hotelli Valjuksen vastaanotto", Color(0.55, 0.7, 1.0)],
 	"kirjastonhoitaja": ["Kirjastonhoitaja", Color(0.85, 0.7, 0.95)],
 	"kouluttaja": ["Kouluttaja Raija", Color(0.8, 0.55, 0.9)],  # ATK-alkeet pääkirjaston kurssiluokassa (#50)
@@ -7539,7 +7540,7 @@ var _retki_vaala := false  # lähtö Vaalan taksitolpalta (mopomatkan maailma): 
 
 
 func _taxi_retki(id: String) -> void:
-	if _naytos1_esto(NAYTOS1_EI_MOPOA) or _naytos2_esto():
+	if _naytos1_esto(NAYTOS1_EI_MOPOA) or (id in KAJAANIN_RETKET and _naytos2_esto()):
 		return
 	var r: Dictionary = Retket.LISTA[id]
 	var offer := Retket.tarjous(id, _in_vaala)
@@ -11830,6 +11831,7 @@ func _gasthaus_morning(intro: String, msg: String) -> void:
 # --- Luku 6 Oma kämppä (#169, rikos/kamppa.gd) -----------------------------------------------------------------
 ## Kämpän sisätila (kamppa_interior.gd) kaukana muusta maailmasta, kolme versiota (kiertotie, gasthaus, asema).
 const KAMPPA_INT_POS := Vector3(20000, 0, -20000)
+const KAJAANIN_RETKET := ["kajaani", "paltaniemi"]  # taksiretket Kajaaniin aukeavat näytöksessä III, muut jo II:ssa
 const KAJAANI_KIINNI := "Kajaaniin on vielä aikaa. Ensin elämä kuntoon Vaalassa: oma kämppä ja joku, joka odottaa Kajaanissa."
 var kamppa_int: Node3D = null
 var _kajaani_testi := false  # testikohtaukset olettavat Kajaanin auki (tarina_kamppa testaa lukon itse)
@@ -11845,7 +11847,7 @@ func _ensure_kamppa_int() -> void:
 	kamppa_int.acted.connect(_on_kamppa_acted)
 
 
-## Kajaani (juna, linja-auto, taksiretket) aukeaa näytöksessä III: Helenan soitto kämppään (lippu kajaani_auki) tai
+## Kajaani (juna, linja-auto, Kajaanin taksiretket) aukeaa näytöksessä III: Helenan soitto kämppään (lippu kajaani_auki) tai
 ## vanhan tallennuksen Kajaanin käynti (quests.sync).
 func _kajaani_auki() -> bool:
 	return quests.tarina.naytos >= 3 or _kajaani_testi

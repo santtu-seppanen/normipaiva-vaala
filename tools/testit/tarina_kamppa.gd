@@ -156,9 +156,9 @@ func run() -> void:
 	main._bussi_pysakki("kajaani")
 	_ok(main._msg.text == main.KAJAANI_KIINNI and main._menu_mode != "bussi", "linja-auto Kajaaniin estetty")
 	main._msg.text = ""
-	var retki: String = main.Retket.LISTA.keys()[0]
-	main._taxi_retki(retki)
-	_ok(main._msg.text == main.KAJAANI_KIINNI and main.state == "ulkona", "taksiretki %s estetty" % retki)
+	main._taxi_retki("kajaani")
+	_ok(main._msg.text == main.KAJAANI_KIINNI and main.state == "ulkona", "taksiretki Kajaaniin estetty")
+	_ok(not "lampi" in main.KAJAANIN_RETKET and "paltaniemi" in main.KAJAANIN_RETKET, "muut retket auki näytöksessä II")
 
 	# --- Tarjoukset vasta luvun 4 jälkeen ---
 	main.money = 400.0
@@ -386,6 +386,26 @@ func run() -> void:
 	main._talk_box.close()
 	main._on_kamppa_exited()
 	await _frames(10)
+	# Vaimo soittaa kerran, aikaisintaan seuraavana päivänä.
+	main._kamppa_ovi()
+	await _frames(10)
+	_ok(ko.puhelu == "", "vaimo ei soita samana päivänä (%s)" % ko.puhelu)
+	main._on_kamppa_exited()
+	await _frames(10)
+	main.day += 1
+	main._kamppa_ovi()
+	await _frames(10)
+	_ok(ko.puhelu == "vaimo", "seuraavana päivänä vaimo soittaa (%s)" % ko.puhelu)
+	main._on_kamppa_acted("puhelin")
+	await _frames(6)
+	_ok(main._talk_who == "puhelin_vaimo" and "kamppa_vaimo" in _ids("puhelin_vaimo") and main._talk_hello("puhelin_vaimo") == ko.VAIMO_HELLO,
+		"puhelu: tuttu ääni (ei temppuja: Santun antama numero)")
+	ko.choose("kamppa_vaimo")
+	main._talk_box.close()
+	await _frames(4)
+	_ok(_t().lippu("vaimo_normipaiva") and ko.vaimo_soitti and ko.tarkista_puhelu() == "", "\"Ihan normipäivää\": lippu, ei toista soittoa")
+	main._on_kamppa_exited()
+	await _frames(10)
 	# Sammuminen Vaalassa, kämpässä ja mopon alle jääminen: herätys kämpästä.
 	var paiva2: int = main.day
 	main._pass_out()
@@ -428,8 +448,8 @@ func run() -> void:
 	var k2 = Kamppa.new()
 	k2.game = main
 	k2.load_from(cfg)
-	_ok(k2.kamppa == "kiertotie" and k2.muutto and k2.kalusteet.jaakaappi and k2.ratsattu and k2.maksettu_asti == ko.maksettu_asti,
-		"tallennus ja lataus")
+	_ok(k2.kamppa == "kiertotie" and k2.muutto and k2.kalusteet.jaakaappi and k2.ratsattu and k2.maksettu_asti == ko.maksettu_asti
+		and k2.vaimo_soitti and k2.kajaani_day == ko.kajaani_day, "tallennus ja lataus")
 	print("TK luku 6: %s" % [main.quests.CHAPTERS.filter(func(c: Dictionary) -> bool: return c.id == "luku_kamppa")[0].steps.map(
 		func(st: Dictionary) -> String: return "%s %s" % [st.id, main.quests.check(st.done, main.tilat.firsts, main.quest_flag)])])
 	print("TK valmis, vikoja %d" % vikoja)
