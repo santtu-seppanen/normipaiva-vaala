@@ -1227,6 +1227,10 @@ func _bridge(pts: PackedVector2Array, half: float, car: bool) -> void:
 		# Kansi nousee keskellä kaarena, ettei se ole vedessä (päät maan tasolla).
 		y0 += lift * sin(PI * t0)
 		y1 += lift * sin(PI * t1)
+		# Taitepisteessä vähintään maan tasolla: päiden välinen suora jäi kumpareissa jopa 2 m maan alle
+		# (tools/testit/maan_alla.gd). Piste on viereisillä osilla sama, joten kansi pysyy yhtenäisenä.
+		y0 = maxf(y0, h(a.x, a.y))
+		y1 = maxf(y1, h(b.x, b.y))
 		var a3 := Vector3(a.x, y0 + 0.25, a.y)
 		var b3 := Vector3(b.x, y1 + 0.25, b.y)
 		_bridges.append([a3, b3, half])
@@ -8694,7 +8698,21 @@ func _build_hupari() -> void:
 	# Tanssilava: korotettu lattia, pylväät, matala kaide ja harjakatto; takaseinällä esiintymislava.
 	var L := 16.0
 	var D := 12.0
-	_box_at(root, Vector3(L, 0.7, D), Vector3(0, 0.35, 0), wood.darkened(0.2))
+	var gy := func(lx: float, lz: float) -> float:
+		var w: Vector3 = root.transform * Vector3(lx, 0, lz)
+		return h(w.x, w.z) - root.position.y
+	# Maa nousee kadulle päin: lava korkeimman kulman (ja etuportaiden) tasolle ja alusta alas matalimpaan kulmaan,
+	# muuten etuportaat ja lattian etureuna jäivät maan alle (tools/testit/maan_alla.gd).
+	var kulmat := [Vector2(-L / 2.0, -D / 2.0), Vector2(L / 2.0, -D / 2.0), Vector2(-L / 2.0, D / 2.0), Vector2(L / 2.0, D / 2.0),
+		Vector2(-4.0, D / 2.0 + 1.3), Vector2(4.0, D / 2.0 + 1.3)]
+	var ylin := 0.0
+	for kq: Vector2 in kulmat:
+		ylin = maxf(ylin, gy.call(kq.x, kq.y))
+	root.position.y += ylin
+	var alin := 0.0
+	for kq: Vector2 in kulmat.slice(0, 4):
+		alin = minf(alin, gy.call(kq.x, kq.y))
+	_box_at(root, Vector3(L, 0.7 - alin, D), Vector3(0, (0.7 + alin) / 2.0, 0), wood.darkened(0.2))
 	B.mesh(root, B.boxm(Vector3(L - 0.2, 0.06, D - 0.2)), Vector3(0, 0.73, 0), Color(0.72, 0.56, 0.36))  # lattialaudat
 	for k in 9:
 		for sz: float in [-1.0, 1.0]:
@@ -8716,6 +8734,7 @@ func _build_hupari() -> void:
 	for k in 3:
 		var vn := Node3D.new()
 		vn.position = Vector3(L / 2.0 + 6.0 + k * 4.2, 0, -2.0 + k * 1.5)
+		vn.position.y = gy.call(vn.position.x, vn.position.z)  # lava nostettiin rinteen ylimpään kohtaan (yllä)
 		vn.rotation.y = PI / 2.0 + 0.08 * (k - 1)
 		root.add_child(vn)
 		var vl := 15.0
@@ -8731,12 +8750,24 @@ func _build_hupari() -> void:
 			for j in 6:
 				B.mesh(vn, B.boxm(Vector3(0.06, 0.7, 0.8)), Vector3(sx * 1.47, 2.3, -vl / 2.0 + 1.6 + j * 2.3), Color(0.1, 0.12, 0.15))
 		B.mesh(vn, B.boxm(Vector3(0.9, 1.9, 0.06)), Vector3(0, 1.45, vl / 2.0 + 0.02), Color(0.3, 0.18, 0.1))  # päätyovi
-	# Hiekkaparkki lavan ja kadun väliin.
-	var pk := B.mesh(root, B.boxm(Vector3(26.0, 0.06, 9.0)), Vector3(4.0, 0.03, D / 2.0 + 7.0), Color(0.62, 0.56, 0.46))
+	# Hiekkaparkki lavan ja kadun väliin. Maa nousee kadulle päin (jopa 1,7 m lavan tasosta), joten parkki kallistetaan
+	# kulmiensa maan mukaan ja autot omalle maalleen; lavan tasossa ne jäivät maan alle (tools/testit/maan_alla.gd).
+	var pc := Vector2(4.0, D / 2.0 + 7.0)
+	var ph := Vector2(13.0, 4.5)
+	var y00: float = gy.call(pc.x - ph.x, pc.y - ph.y)
+	var y10: float = gy.call(pc.x + ph.x, pc.y - ph.y)
+	var y01: float = gy.call(pc.x - ph.x, pc.y + ph.y)
+	var y11: float = gy.call(pc.x + ph.x, pc.y + ph.y)
+	var ex := Vector3(ph.x * 2.0, (y10 + y11 - y00 - y01) * 0.5, 0).normalized()
+	var ez := Vector3(0, (y01 + y11 - y00 - y10) * 0.5, ph.y * 2.0).normalized()
+	var pk := B.mesh(root, B.boxm(Vector3(26.0, 0.06, 9.0)), Vector3(pc.x, (y00 + y10 + y01 + y11) * 0.25 + 0.03, pc.y), Color(0.62, 0.56, 0.46))
+	pk.basis = Basis(ex, ez.cross(ex).normalized(), ez)
 	pk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var cols := [Color(0.6, 0.1, 0.1), Color(0.85, 0.85, 0.82), Color(0.15, 0.25, 0.45), Color(0.55, 0.5, 0.42)]
 	for k in 4:
-		B.parked_car(root, Vector3(-6.0 + k * 3.0, 0, D / 2.0 + 7.5), 0.0, cols[k])
+		var cx := -6.0 + k * 3.0
+		var cz := D / 2.0 + 7.5
+		B.parked_car(root, Vector3(cx, gy.call(cx, cz), cz), 0.0, cols[k])
 	legend_places.append(["Hupari", Vector3(c.x, 0, c.y) + Vector3(face.x, 0, face.y) * 8.0, Vector3(face.x, 0, face.y)])
 	if B.diag():
 		print("KAJAANI Hupari %s" % c.round())
@@ -10279,6 +10310,7 @@ func _build_people() -> void:
 			ch.play("Walk", 0.0)
 			ch.anim.advance(rng.randf())
 			_people.append([ch, ln[0], s0 - g * 0.3, dir, spd, float(ln[1]), 0.45 * (g * 2 - 1) if group == 2 else 0.0])
+			_place_person(_people[-1])
 			n += 1
 
 
@@ -10452,6 +10484,28 @@ func _cull(delta: float) -> void:
 		car.visible = car.global_position.distance_to(cp) < CULL_R * 2.0  # ajaa myös piilossa (liikenne kiertää)
 
 
+## Jalankulkija reitilleen matkan pe[2] kohtaan. Myös luodessa: piilotus (_cull) mittaa etäisyyden hahmon paikasta, ja
+## hahmo siirtyy vain näkyvänä, joten kartan origoon (147 m maan alle) jäänyt hahmo ei tullut kaduille ennen kuin
+## kamera kävi origon lähellä (tools/testit/maan_alla.gd).
+func _place_person(pe: Array) -> void:
+	var ch: Node3D = pe[0]
+	var s: float = clampf(float(pe[2]), 0.0, float(pe[5]))
+	var pts: PackedVector2Array = pe[1]
+	var acc := 0.0
+	for i in pts.size() - 1:
+		var seg := pts[i].distance_to(pts[i + 1])
+		if acc + seg >= s or i == pts.size() - 2:
+			var d := (pts[i + 1] - pts[i]).normalized()
+			var dirs: float = pe[3]
+			var side: Vector2 = d.orthogonal() * float(pe[6]) * dirs
+			var p: Vector2 = pts[i].lerp(pts[i + 1], clampf((s - acc) / maxf(seg, 0.01), 0.0, 1.0)) + side
+			ch.position = Vector3(p.x, h(p.x, p.y), p.y)
+			var dd: Vector2 = d * dirs
+			ch.rotation.y = atan2(-dd.x, -dd.y)  # hahmon eteenpäin on -Z
+			return
+		acc += seg
+
+
 func _process(delta: float) -> void:
 	if not active:
 		return
@@ -10461,26 +10515,12 @@ func _process(delta: float) -> void:
 		if not (pe[0] as Node3D).visible:
 			pe[2] = fposmod(float(pe[2]) + float(pe[3]) * float(pe[4]) * delta, float(pe[5]))
 			continue
-		var ch: Node3D = pe[0]
 		var s: float = float(pe[2]) + float(pe[3]) * float(pe[4]) * delta
 		if s < 0.0 or s > pe[5]:
 			pe[3] = -pe[3]
 			s = clampf(s, 0.0, pe[5])
 		pe[2] = s
-		var pts: PackedVector2Array = pe[1]
-		var acc := 0.0
-		for i in pts.size() - 1:
-			var seg := pts[i].distance_to(pts[i + 1])
-			if acc + seg >= s or i == pts.size() - 2:
-				var d := (pts[i + 1] - pts[i]).normalized()
-				var dirs: float = pe[3]
-				var side: Vector2 = d.orthogonal() * float(pe[6]) * dirs
-				var p: Vector2 = pts[i].lerp(pts[i + 1], clampf((s - acc) / maxf(seg, 0.01), 0.0, 1.0)) + side
-				ch.position = Vector3(p.x, h(p.x, p.y), p.y)
-				var dd: Vector2 = d * dirs
-				ch.rotation.y = atan2(-dd.x, -dd.y)  # hahmon eteenpäin on -Z
-				break
-			acc += seg
+		_place_person(pe)
 	for tp: Array in tori_people:
 		var ch: Node3D = tp[0]
 		var dist: float = tp[3] + tp[4] * 1.2 * delta

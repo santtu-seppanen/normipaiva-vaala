@@ -3037,6 +3037,14 @@ var aarne: Node3D
 var _sat_xf := Transform3D.IDENTITY  # laiturin kehys: origo juurella kannen korkeudella, +Z järvelle, +X sivulle
 
 
+## Keskimmäisen pinta laavun rannassa piirretyn veden mukaan (water_y): datan north_lakes-taso (122,74) on Oulujärven,
+## ja sillä laituri ja soutuvene jäivät 13 m maan alle (tools/testit/maan_alla.gd).
+func _keskimmainen_wl() -> float:
+	var lay: Dictionary = load(MOKKI_PATH).keskimmainen_layout()
+	var g := _site_pt(_north_anchor.laavu[0], _north_anchor.laavu[1], (lay.q as Vector2) + (lay.d as Vector2) * 4.0)
+	return water_y(g.x, g.y)
+
+
 ## Vedenpinnan korkeus kohdassa: lähimmän vesiruudun pohja + 1,2 (kuten _build_water), muuten järven taso.
 func water_y(x: float, z: float) -> float:
 	var i0 := int(roundf((x - _x0) / _cell))
@@ -8499,7 +8507,7 @@ func _build_north() -> void:
 		beach_pos = to_game.call("beach", rep.beach_pos)
 	if _north_anchor.has("laavu"):
 		var lay: Dictionary = M.keskimmainen_layout()
-		put.call("_build_keskimmainen", "laavu", M.water_level(lay.wi), lakes.get("Keskimmäinen", water_level))
+		put.call("_build_keskimmainen", "laavu", M.water_level(lay.wi), _keskimmainen_wl())
 		laavu_fire = to_game.call("laavu", rep.laavu_fire)
 		barrel_door = to_game.call("laavu", rep.barrel_door)
 	_north_rep = rep
@@ -8518,7 +8526,7 @@ func _build_north() -> void:
 			"text": "Uimaan: Salminen, maailman paras uimaranta", "walk": true, "r": 7.0})
 	if _north_anchor.has("laavu"):
 		var lay: Dictionary = M.keskimmainen_layout()
-		var dy: float = lakes.get("Keskimmäinen", water_level) - M.water_level(lay.wi)
+		var dy: float = _keskimmainen_wl() - M.water_level(lay.wi)
 		# Mökin paikallisesta kehyksestä pelin kehykseen (kalastuksen minipeli toimii mökin koordinaateissa).
 		var a: Vector2 = _north_anchor.laavu[0]
 		var o := _site_pt(a, _north_anchor.laavu[1], Vector2.ZERO)
