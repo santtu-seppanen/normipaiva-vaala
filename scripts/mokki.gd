@@ -1420,7 +1420,10 @@ static func forage_positions() -> Array:
 ## Mättäs varpuineen ja marjoineen tai ryhmä sieniä paikallisessa pisteessä (kuten kylän metsissä).
 func forage_visual(kind: String, local: Vector2) -> Node3D:
 	var root := Node3D.new()
-	root.position = Vector3(local.x, h(local.x, local.y), local.y)
+	# Valmiiksi maassa (meta "ground"): main.gd luo paikat mökin taustarakennuksen aikana, ja _rakennus_loppuun lisäsi
+	# maan korkeuden toiseen kertaan, jolloin rinteen marjapaikat jäivät jopa 5 m maan alle (tools/testit/maan_alla.gd).
+	root.position = Vector3(local.x, ground_h(local.x, local.y), local.y)
+	root.set_meta("ground", true)
 	add_child(root)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(local.x * 31.0 + local.y * 17.0)
@@ -1429,6 +1432,7 @@ func forage_visual(kind: String, local: Vector2) -> Node3D:
 		var leaf := Color(0.18, 0.4, 0.16) if kind == "puolukka" else Color(0.25, 0.45, 0.2)
 		for k in 7:
 			var bp := Vector3(rng.randf_range(-1.2, 1.2), 0.1, rng.randf_range(-1.2, 1.2))
+			bp.y += ground_h(local.x + bp.x, local.y + bp.z) - root.position.y  # rinteessä jokainen mätäs omalle maalleen
 			var bush := B.mesh(root, B.sphere(0.3, 8), bp, leaf.lightened(rng.randf_range(-0.05, 0.1)))
 			bush.scale = Vector3(1.0, 0.5, 1.0)
 			for bb in 5:
@@ -1436,6 +1440,7 @@ func forage_visual(kind: String, local: Vector2) -> Node3D:
 	else:
 		for k in 6:
 			var mp := Vector3(rng.randf_range(-0.9, 0.9), 0, rng.randf_range(-0.9, 0.9))
+			mp.y = ground_h(local.x + mp.x, local.y + mp.z) - root.position.y
 			var sz := rng.randf_range(0.8, 1.3)
 			if kind == "kantarelli":
 				B.mesh(root, B.cyl(0.02 * sz, 0.012 * sz, 0.06 * sz, 6), mp + Vector3(0, 0.03 * sz, 0), col.darkened(0.1))
