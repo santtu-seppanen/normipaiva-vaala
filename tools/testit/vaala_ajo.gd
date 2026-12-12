@@ -259,6 +259,10 @@ func run() -> void:
 			print("SAUMA z=%d:%s  max kaltevuus %.2f" % [z, row, worst])
 		get_tree().quit()
 		return
+	if only == "kuva":
+		await _paikka_kuvat()
+		get_tree().quit()
+		return
 	if only.begins_with("tienkuvat"):
 		await _road_shots(only)
 		get_tree().quit()
@@ -1601,3 +1605,52 @@ func _road_shots(only: String) -> void:
 			var fn := out.replace(".png", "_s%04d_%s.png" % [int(s), v[0]])
 			get_viewport().get_texture().get_image().save_png(fn)
 			print("TIENKUVA s %.0f %s (%.1f, %.1f) %s" % [s, v[0], p.x, p.z, fn])
+
+
+## Vaalan kartan kohta kuviin: --ajo=kuva [--x= --z=] [--r=]. Oletus Siitarin ja Osuuspankin (Vaalantie 19) puoliväli.
+## Ylhäältä (r m korkeudelta), neljä viistokuvaa ja maantasolta. Rivit KUVA (ajoalue ja pinta kohdassa).
+func _paikka_kuvat() -> void:
+	var out := ""
+	var x := INF
+	var z := INF
+	var r := 60.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			out = a.substr(7)
+		elif a.begins_with("--x="):
+			x = float(a.substr(4))
+		elif a.begins_with("--z="):
+			z = float(a.substr(4))
+		elif a.begins_with("--r="):
+			r = float(a.substr(4))
+	if x == INF:
+		var op := Vector2.ZERO
+		for bd in vl.data.buildings:
+			if int(bd.id) == 225699564:
+				for q in bd.pts:
+					op += Vector2(q[0], q[1]) / bd.pts.size()
+		var c: Vector2 = (vl.siitari + op) / 2.0
+		print("KUVA siitari %s osuuspankki %s" % [vl.siitari, op])
+		x = c.x
+		z = c.y
+	var p := Vector3(x, vl.h(x, z), z)
+	mp.position = p + Vector3(0, 0.6, 0)
+	mp.velocity = Vector3.ZERO
+	for i in 120:
+		await get_tree().physics_frame
+	var cam := Camera3D.new()
+	cam.far = 3000.0
+	add_child(cam)
+	cam.current = true
+	var views := [["ylla", p + Vector3(0.1, r, 0), p]]
+	for k in 4:
+		var d := Vector3(cos(TAU * k / 4.0), 0, sin(TAU * k / 4.0))
+		views.append(["vino%d" % k, p + d * r * 0.5 + Vector3(0, r * 0.3, 0), p])
+		views.append(["maa%d" % k, p + d * 25.0 + Vector3(0, 1.6, 0), p - d * 25.0 + Vector3(0, 1.0, 0)])
+	for v in views:
+		cam.look_at_from_position(vl.to_global(v[1]), vl.to_global(v[2]), Vector3.UP if v[0] != "ylla" else Vector3.FORWARD)
+		for i in 40:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(out.replace(".png", "_%s.png" % v[0]))
+	print("KUVA keskus (%.1f, %.1f)" % [x, z])
