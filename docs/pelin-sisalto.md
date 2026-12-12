@@ -57,6 +57,10 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   2 km pohjoiseen Salmisten ja Ranta-Rosvon ohi Keskimmäisen laavulle). Jalan mökillä kävelyalue on 210 m mökin ympärillä (Kaisuantie,
   piha, Likanen ja metsä) sekä Kaisuan tila ja Neittävän kylätie: Neittäväntie (asfaltti) kulkee poikittain Kaisuantien
   päässä 300 m Kaisuan takana, ja siitä lähtee Mökkiperäntie; kauemmas mennään mopolla. Maisema jatkuu horisonttiin.
+- **Pihan nuotio** (`mokki.gd _build_nuotio`, `main.gd _nuotio_logic`): paljun edessä kivikehä, jota Santun ja vieraan
+  kannot katsovat. Syli halkoja pinosta nuotioon (E) sytyttää tulen tai lisää puita: syli palaa 5 min, enintään 15 min.
+  Liekit, hehku, savu ja rätinä; hiipuessa liekit pienenevät. Ensimmäinen tuli päivässä laskee stressiä, ja kotona istuva
+  Santtu sanoo "No niin, nuotio. Tästä sitä istutaan." Tuli ei tallennu.
 - **Ikkunoista näkyy sisätila** (`mokki_ikkunat.gd`, 2026-12-09): mökin ikkunoista ja lasiovesta näkyy oikea sisätila
   (`mokki_interior.gd`, oma tasku). Neljä portaalia (keittiön ikkunat, pesuhuoneen ovi ja ikkunat, makuuhuoneen ikkuna,
   lasiovi): kukin kamera on sisätilassa samassa kohdassa seinän viitepisteeseen nähden kuin pelin kamera rungon

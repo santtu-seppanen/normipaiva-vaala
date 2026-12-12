@@ -338,6 +338,9 @@ ilman `[tarina_tila]`-osiota (alku; Arki tehty → Kaisua kesken; Arki ja Kaisua
 ilman Kaisuaa → näytös 2, Kaisua ja Tynnyrisauna "(ohitettu)"; `first:kajaani` → näytös 3). Arki ja Kaisua tehty näytöksessä 1: Vaala
 vain lukkorivinä eikä Vaala-vihjettä; näytöksessä 2 Santun Vaala-vihje (`siitari`). Regressio: `kaisua_peli`, `tervahauta`,
 `mega_manta`, `kranaatinheitin`.
+`--scene=nuotio` (`tools/testit/nuotio.gd`): pihan nuotio. Tyhjin käsin vihje eikä tulta, syli halkoja sytyttää (kantamus pois,
+paloaika `NUOTIO_SYLI`), lisäys rajaan `NUOTIO_MAX`, liekit, savu ja ääni palaessa sekä sammuminen. Kuvat `_paiva`, `_lahi`,
+`_ilta`, `_sammunut`. Rivit `NU`.
 `--scene=tarina_paapeli` (`tools/testit/tarina_paapeli.gd`, #167, logiikka): näytös I uudesta pelistä mopon avaimiin. Ensikerrat
 ja liput asetetaan suoraan vaihe kerrallaan (kohtaukset testaavat `tarina_arki`, `kaisua_luku2`, `tynnyri_*`), ja jokaisen jälkeen
 tarkistetaan pääpolun avoin vaihe (`quests.active_step`), päiväkirjan luvut ja avainten ehto (`"luvut"`, vaikka luottamus olisi

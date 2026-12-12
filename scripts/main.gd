@@ -9387,6 +9387,8 @@ func _mokki_logic() -> void:
 	if near.call(Mokki.SAUNA_LOCAL, 2.4):  # kiuas oven vieressä: oviaukolta tai sisältä
 		_sauna_logic(e)
 		return
+	if near.call(Mokki.NUOTIO_LOCAL, 1.3) and _nuotio_logic(e):
+		return
 	if near.call(Mokki.TUB_LOCAL, 1.7):
 		_palju_logic(e)
 		return
@@ -9561,6 +9563,30 @@ func _on_sauna_event(kind: String) -> void:
 
 
 ## Palju: Santun hommana tyhjennys, pesu ja täyttö pumpulla järvestä, muuten kamiina ja kylpy.
+## Pihan nuotio (mokki.gd _build_nuotio): syli halkoja pinosta nuotioon sytyttää tai lisää puita. true = vihje otettu.
+func _nuotio_logic(e: bool) -> bool:
+	if _carry == "halot":
+		_hint.text = "[E] %s" % ("Laita halot nuotioon" if mokki.nuotio_palaa() else "Latoo halot nuotioon ja sytytä")
+		if e:
+			_set_carry("")
+			var syttyi: bool = mokki.nuotio_lisaa()
+			Sfx.play("whoosh", -2.0, 0.6 if syttyi else 0.9)
+			if syttyi:
+				_show_message("Nuotio syttyy. Kannoilta näkee tuleen.", 2.5)
+				if _once_today("nuotio"):
+					tilat.add("stressi", -0.1)
+					if not mokki.santtu_out():
+						_santtu_line("No niin, nuotio. Tästä sitä istutaan.", false)
+		return true
+	if _carry != "":
+		return false
+	if mokki.nuotio_palaa():
+		_hint.text = "Nuotio palaa (%d min). Lisää puita: syli halkoja pinosta." % ceili(mokki.nuotio_aika / 60.0)
+	else:
+		_hint.text = "Nuotiopaikka. Hae syli halkoja pinosta, niin saat tulet."
+	return true
+
+
 func _palju_logic(e: bool) -> void:
 	if hommat.pending("palju"):
 		if mokki.palju_dirt > 0.0:
@@ -16404,6 +16430,14 @@ func _maybe_screenshot() -> void:
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_tie)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"nuotio":
+			# Pihan nuotio (tools/testit/nuotio.gd): sytytys halkosylillä, lisäys, sammuminen ja kuvat.
+			var nu: Node = load("res://tools/testit/nuotio.gd").new()
+			nu.main = self
+			add_child(nu)
+			await nu.run()
 			get_tree().quit()
 			return
 		"tarina_mopo", "tarina_paapeli":
