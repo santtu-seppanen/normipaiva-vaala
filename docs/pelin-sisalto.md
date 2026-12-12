@@ -1300,6 +1300,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Vaalassa), **Valeostaja** (V2: torille tulee joskus poliisi valeostajan hahmossa, ja siitä seuraa PIDÄTETTY) ja **Yliannos**
   (S2: lääkkeen otot kerryttävät kuormaa; liika johtaa yliannokseen, ELVYTETTY, jolloin Santtu elvyttää).
   Yliannos on vakava eikä vitsi: pelin loppuruudussa lukee "HUUMEET ON VAARALLISIA. OIKEASTI."
+- **Kuumuus (`rikos/kuumuus.gd`, #169):** poliisin kiinnostus 0–100. Huumemyynti Vaalassa nostaa (+4), pidätys (+15),
+  avainten varastus Santun naulasta (+10) ja Pertzan "löytynyt" akku (+5); jokainen hiljainen päivä ilman myyntiä tai
+  pidätystä laskee (−3 aamulla). Riskit-sivulla on mittari ja tilanne sanoin. Yli 70 aseman yläkerran kämppä ratsataan
+  (luku 6), ja 90 muuttoaamuna johtaa Pidätetty-loppuun (luku 8, tulossa).
 - **Auton kaappaus ja tähtijahti (`rikos/autovarkaus.gd`, `tahdet_hud.gd`):** mopolla ajaessa tiellä pysähtyvän auton viereen
   jalan menevä pelaaja voi kaapata auton (E): kuski huutaa ja soittaa, ja tähtiä tulee 5. Mopo muuttuu autoksi, ja konstaapeli
   Roivainen jahtaa (`roivainen_auto.gd`). Tähdet putoavat pakomatkalla, kun jahtaaja ei näe pelaajaa, ja nousevat ajosta ja kovista

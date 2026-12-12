@@ -54,7 +54,7 @@ func choose(_id: String) -> bool:
 
 
 ## Tapahtuma game._rikos_event(ev, data): "luukkuosto" {}, "myynti" {key, paikka: "vaala"},
-## "otto" {key, pot} sekä osien omat ("hylkasi", "epaluulo" {n}).
+## "otto" {key, pot}, "pidatys" {} (_rikos_loppu) sekä osien omat ("hylkasi", "epaluulo" {n}).
 func on_event(_ev: String, _data: Dictionary) -> void:
 	pass
 

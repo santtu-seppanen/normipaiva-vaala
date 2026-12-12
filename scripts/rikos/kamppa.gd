@@ -482,7 +482,7 @@ func riskit() -> Dictionary:
 
 
 func save_to(cfg: ConfigFile) -> void:
-	var s := "kamppa"
+	var s := "rikos_kamppa"
 	cfg.set_value(s, "kamppa", kamppa)
 	cfg.set_value(s, "muutto", muutto)
 	cfg.set_value(s, "avain_day", avain_day)
@@ -500,7 +500,7 @@ func save_to(cfg: ConfigFile) -> void:
 
 
 func load_from(cfg: ConfigFile) -> void:
-	var s := "kamppa"
+	var s := "rikos_kamppa"
 	kamppa = str(cfg.get_value(s, "kamppa", ""))
 	if not KAMPAT.has(kamppa):
 		kamppa = ""

@@ -267,8 +267,8 @@ kuitataan olemassa olevilla ensikerroilla (`siitari`, `lava`, `mopokisa_voitto`,
 `turnajaiset`). Työkkärin ensimmäinen jonotus näytöksessä 2 antaa paperitehtaan kortin (lippu `tyokkari_kortti`,
 `main.gd TYOKKARI_KORTTI`). Elokuvapäivien esitys näytöksessä 2 antaa uuden pelin idean ja levykkeen "NORMIPÄIVÄ v0.1"
 (lippu `uusi_peli`, `VVAALA_UUSI_PELI`); vaihe on valinnainen, koska esitykset ovat vain 28 päivän jakson lopussa. Vanha
-tallennus, jossa luvun kolme vanhaa vaihetta on tehty, jatkaa lukua uusilla vaiheilla. Tekemättä: Talbotin akun valinta
-(Pertza vai K-Market), Masa muuttokuskina ja kirjaston tunnistus (docs/avoimet-viat.md). Testi `aja.sh scene tarina_vaala`.
+tallennus, jossa luvun kolme vanhaa vaihetta on tehty, jatkaa lukua uusilla vaiheilla. Talbotin akun valinta (#227) ja
+Masa muuttokuskina (luku 6) on tehty. Tekemättä: kirjaston tunnistus (docs/avoimet-viat.md). Testi `aja.sh scene tarina_vaala`.
 
 ### Kolme tietä Vaalassa
 
@@ -393,11 +393,12 @@ Mitä nykyiseen peliin pitää muuttaa:
 1. **Mopon lukitus** *tehty (#160):* avaimet Santulla, kunnes luvut 1–3 on tehty ja luottamus ≥ 50 (luku 3 väliaikaisesti
    tehdyksi vain ennen #166:ta). Häätö näytöksessä I vie yöksi Kaisuan latoon. Näytöksen nostavat Santun avaimet
    (`_anna_avaimet`), varastus naulasta yöllä (#166), vanha tallennus (`quests.sync`) ja huijauskoodi `vaala`.
-2. **Kajaanin lukitus**: juna, linja-auto ja taksiretket matkakeskukselta aukeavat Kajaanin ehdosta (Helena soittaa).
-   Vanhat tallennukset, joissa Kajaanissa on jo käyty (`first:kajaani*`), saavat kaiken auki (tila päättelee näytöksen 3, #157).
+2. **Kajaanin lukitus** *tehty (luku 6, #169):* juna, linja-auto ja taksiretket Kajaaniin aukeavat Kajaanin ehdosta
+   (Helena soittaa kämppään, lippu `kajaani_auki`, `main.gd _kajaani_auki`). Vanhat tallennukset, joissa Kajaanissa on jo
+   käyty (`first:kajaani`), saavat kaiken auki (tila päättelee näytöksen 3, #157).
 3. **Uudet mittarit:** *tila tehty (#157):* Santun luottamus, kuumuus ja Helena ovat `tarina_tila.gd`:ssä ja tallentuvat;
-   velka luetaan `rikos/velka.gd`:stä. Luottamuksen nousut ja laskut (#158) ja tien laskurit (#159) tehty. Tekemättä:
-   kuumuus Riskit-sivulle.
+   velka luetaan `rikos/velka.gd`:stä. Luottamuksen nousut ja laskut (#158) ja tien laskurit (#159) tehty. Kuumuuden
+   nousut ja laskut sekä Riskit-sivun mittari tehty (`rikos/kuumuus.gd`, luku 6): myynti +4, pidätys +15, hiljainen päivä −3.
 4. **Luvut `quests.gd`:hen:** *tehty (#157):* id:t säilyivät (`luku2` = 1 Arki, `luku7` = 2 Kaisua, `luku3` = 4 Vaala), uusi
    `luku_tynnyri` (vaiheet #164), lukujen järjestys ja näytös, Kaisua ei ole enää rinnakkainen. Tekemättä:
    `luku_kajaani`, `luku_muutto` (`luku_helena` ja `luku_kamppa` tehty).

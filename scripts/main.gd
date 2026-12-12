@@ -14721,7 +14721,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "temput", "getaway", "turnajaiset", "amikset", "kamppa"]  # kamppa: luku 6 Oma kämppä (#169); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
+const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "temput", "getaway", "turnajaiset", "amikset", "kamppa"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -14790,6 +14790,7 @@ func _rikos_loppu(cause: String, reason: String) -> void:
 	if cause in ["pidatys", "yliannos"]:
 		_luottamus(cause)
 	if cause == "pidatys":
+		_rikos_event("pidatys", {})  # rikos/kuumuus.gd: Roivainen tuntee naaman (+15)
 		laake.clear()
 		perv_until = -1.0
 		money = floorf(money / 2.0)

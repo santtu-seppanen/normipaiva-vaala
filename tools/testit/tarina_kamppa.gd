@@ -160,6 +160,18 @@ func run() -> void:
 	_ok(main._msg.text == main.KAJAANI_KIINNI and main.state == "ulkona", "taksiretki Kajaaniin estetty")
 	_ok(not "lampi" in main.KAJAANIN_RETKET and "paltaniemi" in main.KAJAANIN_RETKET, "muut retket auki näytöksessä II")
 
+	# --- Kuumuus (rikos/kuumuus.gd): myynti nostaa, hiljainen päivä laskee, Riskit-sivulla mittari ---
+	var kuu = main.rikos_osa("kuumuus")
+	var k0: float = _t().arvo("kuumuus")
+	kuu.on_event("myynti", {})
+	var osiot: Array = main._rikos_riskit().filter(func(d: Dictionary) -> bool: return d.otsikko == "Kuumuus")
+	_ok(is_equal_approx(_t().arvo("kuumuus"), k0 + 4.0) and osiot.size() == 1 and osiot[0].has("mittari"),
+		"kuumuus: myynti +4 ja Riskit-sivulla mittari (%.0f)" % _t().arvo("kuumuus"))
+	kuu.kuuma_day = main.day - 2
+	kuu.aamu(false)
+	_ok(is_equal_approx(_t().arvo("kuumuus"), k0 + 1.0), "kuumuus: hiljainen päivä -3 (%.0f)" % _t().arvo("kuumuus"))
+	_t().muuta("kuumuus", -float(_t().arvo("kuumuus")))
+
 	# --- Tarjoukset vasta luvun 4 jälkeen ---
 	main.money = 400.0
 	_t().muuta("luottamus", 40.0)
