@@ -1,6 +1,6 @@
 extends Node
-## Vaalan Gasthaus (OSM 508285446, Vaalantie 13, nykyään Majatalo Varis): julkisivukuvat, oven edusta ja ajoyhteys pihalta
-## tielle (ajomaskin tulva), sekä vanhan Gasthaus-talon (534430535, torin laita) kohta ylhäältä ja tieltä (V-255).
+## Vaalan Gasthaus (OSM 534430535, torin laita): julkisivukuvat, oven edusta ja ajoyhteys pihalta
+## tielle (ajomaskin tulva), sekä Antiikki Kirppis (Vaalantie 13, 508285446) edestä, läheltä, vinosti ja ylhäältä.
 ## tools/testit/aja.sh tscn tools/testit/vaala_gasthaus.tscn
 var out := "user://vaala_gasthaus"
 var main: Node3D
@@ -24,10 +24,12 @@ func _ready() -> void:
 func _shot(tag: String, from: Vector3, to: Vector3) -> void:
 	for n in main.find_children("*", "CanvasLayer", true, false):
 		(n as CanvasLayer).visible = false
-	mt.mopo.position = to + out_dir * 3.0 + Vector3(0, 0.6, 0)  # mopo ja ovi Vaalan kehyksessä (kuten vaalan_patsaat)
+	var mp := to + out_dir * 3.0
+	mp.y = vl.h(mp.x, mp.z) + 0.6
+	mt.mopo.position = mp  # mopo ja ovi Vaalan kehyksessä (kuten vaalan_patsaat), maan pinnalla
 	var w: Node3D = main._active_walker()
 	if w != mt.mopo:
-		w.global_position = vl.to_global(to + out_dir * 6.0) + Vector3(0, 0.6, 0)  # jalan: pelaaja oven eteen (lataus seuraa pelaajaa)
+		w.global_position = vl.to_global(mp + out_dir * 3.0)  # jalan: pelaaja oven eteen (lataus seuraa pelaajaa)
 	mt.mopo.speed = 0.0
 	for i in 20:
 		await get_tree().physics_frame
@@ -37,6 +39,17 @@ func _shot(tag: String, from: Vector3, to: Vector3) -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out + "/%s.png" % tag)
+
+
+## Kirppiksen suunnattu rajaus vaala.gd:n omalla _obb:llä (pohja data.buildings:sta).
+func _kobb(c: Vector2) -> Dictionary:
+	for bd in vl.data.buildings:
+		if int(bd.id) == vl.KIRPPIS_ID:
+			var pts := PackedVector2Array()
+			for q in bd.pts:
+				pts.append(Vector2(q[0], q[1]))
+			return vl._obb(pts)
+	return {}
 
 
 func _run() -> void:
@@ -85,10 +98,22 @@ func _run() -> void:
 	await _shot("ovi", door + out * 5.0 + Vector3(0, 1.8, 0), door + Vector3(0, 1.6, 0))
 	await _shot("ylhaalta", door + out * 12.0 + Vector3(0, 40.0, 0), door + out * 6.0)
 	await _shot("pihalta_tielle", wake + Vector3(0, 1.8, 0), rp + Vector3(0, 1.0, 0))
-	# Vanha Gasthaus-talo torin laidalla (OSM 534430535, tools/vaala_yksi.py VL_GASTHAUS): mitä sen kohdalla on nyt.
-	var vanha := Vector3(8225, 0, -6055)
-	vanha.y = vl.h(vanha.x, vanha.z) if vl.has_method("h") else door.y
-	await _shot("vanha_ylhaalta", vanha + Vector3(10, 55, 25), vanha)
-	await _shot("vanha_tielta", vanha + Vector3(-25, 4, 30), vanha + Vector3(0, 3, 0))
+	# Antiikki Kirppis (Vaalantie 13, OSM 508285446, katukuva 2009): edestä tieltä, läheltä ja ylhäältä.
+	var kb := Vector2(8025, -5881)
+	for bd in vl.data.buildings:
+		if int(bd.id) == vl.KIRPPIS_ID:
+			var cc := Vector2.ZERO
+			for q in bd.pts:
+				cc += Vector2(q[0], q[1])
+			kb = cc / bd.pts.size()
+	var kd: Vector2 = vl._kirppis_door(_kobb(kb))
+	var ks: Vector2 = (kd - kb).normalized()
+	var kc := Vector3(kb.x, vl.h(kb.x, kb.y), kb.y)
+	var kf := Vector3(ks.x, 0, ks.y)
+	out_dir = kf
+	await _shot("kirppis_edesta", kc + kf * 26.0 + Vector3(0, 2.5, 0), kc + Vector3(0, 3.0, 0))
+	await _shot("kirppis_lahelta", kc + kf * 15.0 + kf.cross(Vector3.UP) * 3.0 + Vector3(0, 1.8, 0), kc + kf * 8.0 + Vector3(0, 2.0, 0))
+	await _shot("kirppis_vino", kc + kf * 18.0 + kf.cross(Vector3.UP) * 16.0 + Vector3(0, 4.0, 0), kc + Vector3(0, 3.0, 0))
+	await _shot("kirppis_ylhaalta", kc + kf * 14.0 + Vector3(0, 45, 0), kc + kf * 6.0)
 	print("GASTHAUS valmis")
 	get_tree().quit()
