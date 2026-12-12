@@ -32,7 +32,8 @@
 - Kajaanin keskusta (`assets/kajaani/`): © OpenStreetMap-tekijät (ODbL) ja korkeudet Maanmittauslaitoksen korkeusmalli
   2 m (CC BY 4.0, lehdet Q5214D, Q5214F, Q5223C, Q5223E; Kapsin peilistä). Talojen räystäs- ja harjakorkeudet ja
   kattotyypit Maanmittauslaitoksen laserkeilausaineistosta (CC BY 4.0, Kajaani kesä 2020, harvennettu; ruudut Q5214D4,
-  Q5214F2, Q5223C3, Q5223E1; Kapsin peilistä). Pistepilviä ei ole repossa, vain niistä lasketut luvut `kartta.json`:ssa.
+  Q5214F2, Q5223C3, Q5223E1; Kapsin peilistä). Pistepilviä ei ole repossa, vain niistä lasketut luvut `kartta.json`:ssa
+  ja siltojen kannet ja korjattu maasto `sillat.json`:ssa (samasta 2020 aineistosta).
   Puretut talot (`assets/kajaani/puretut.json`) MML:n laserkeilauksesta 2016 (CC BY 4.0, Kajaani Finavia kesä 2016,
   ruutu Q5223C3; Kapsin peilistä); ortodoksisen kirkon ja Raatihuoneen mitat myös laserkeilauksesta 2011 (CC BY 4.0,
   Kajaani pohjoinen 2011, ruutu Q5223C3). 90-luvun pohjat (talojaot, purettujen talojen paikat ja pudotetut uudet talot)

@@ -188,6 +188,11 @@ kartta.json. Ajo (Python 3, numpy, pillow, tifffile, imagecodecs):
    Kajaani.py jakaa nykyisen OSM-pohjan 90-luvun taloiksi taulukolla `SPLITS` (shapely): suorakaiteet seinän kehyksessä
    (s pitkin seinää OSM-solmusta a solmuun b, t sisään), jakopaikat vanhan laserin korkeusprofiileista. Jaetut osat
    ja puretut talot saavat negatiivisen tunnisteen (`kajaani.gd` `BUILDING_LOOKS`, `FACADE_SIGNS`).
+6b. Sillat: `python3 tools/kartta/kajaani_sillat.py <laz-kansio>` (vaiheen 4 jälkeen, sama laser 2020) ->
+   `sillat.json`: siltojen kansien korkeudet keskiviivalta (MML luokittelee kannen maaksi) ja maaston korjaus radan
+   ylittävien siltojen ympärillä (Sotkamontien penger puuttui korkeusmallista, 5–6 m) ja siltojen päissä. Kolme radan
+   ylittävää siltaa (Sotkamontie, kevyen liikenteen silta aseman länsipuolella, Varistie) tarkistettu Kajaanin WMS:n
+   ilmakuvista 1987 ja 2021: samat jo 1987.
 6. Puut: `python3 tools/kartta/kajaani_puut.py --lehdet <kansio> --laser <laz-kansio> --cache <välimuisti>` (vaiheen 4
    jälkeen; riippuvuudet `tools/kartta/requirements.txt`). Tuotos `puut.bin` (ONP3, `scripts/forest.gd`): latvusmallin
    valtapuut ja metsissä aukkojen täydennys `tarkka.py`:n tapaan, lajit VMI 2023:sta (haetaan Funetista välimuistiin),
