@@ -140,6 +140,7 @@ var maasto_path := MAASTO
 var trees_path := TREES
 ## 1:1-data (Vaalan kartta): ei keksittyjä siirtoja (hotelli, Siitari) eikä isojen pohjien kutistusta.
 var yksi := false
+var _omat_pihat: Array = []  # kuvien mukaan tehdyt pihat (_lot_poly), _drop_lots ei poista niitä
 var _sora_parkit: Array = []  # data.parkings-monikulmiot, jotka piirretään sorana (amiksen piha)
 var amis := {}  # ammattikoulun auto-osaston piha: {root, gy} (vaala_amis.gd build), tyhjä muilla alueilla
 
@@ -154,6 +155,7 @@ func _init(p_alue := "") -> void:
 	yksi = data.get("yksi_kohteet", false)
 	if yksi:
 		_drop_ylaaste_paths()
+		_drop_kaleva_aisle()
 		for pb: Dictionary in PURETUT:
 			data.buildings.append(pb.duplicate(true))
 	if yksi and alue == "vaala":
@@ -781,6 +783,21 @@ func _level_river_bridge() -> void:
 		rd[k2][1] = y0
 		rd[k2][6] = 1
 	data.bridges[bi] = [i0, j]
+
+
+## Kalevan liiketalon (Vaalantie 20) edessä OSM:ssä kulkee parkin ajokaista (service), joka piirtyisi omana katunaan
+## parkin ja Vaalantien väliin. Katukuvassa 2009 siinä on parkin asfaltti ja nurmikaista (_kaleva_front): kaista pois.
+const KALEVA_KAISTA := Vector2(8282.0, -6011.0)
+
+
+func _drop_kaleva_aisle() -> void:
+	data.side_roads = data.side_roads.filter(func(r: Dictionary) -> bool:
+		if str(r.get("hw", "")) != "service" or r.pts.size() < 2:
+			return true
+		var c := Vector2.ZERO
+		for q in r.pts:
+			c += Vector2(q[0], q[1])
+		return (c / float(r.pts.size())).distance_to(KALEVA_KAISTA) > 12.0)
 
 
 func _drop_ylaaste_paths() -> void:
@@ -7086,11 +7103,24 @@ func _tori_talo_front(obb: Dictionary, base: float, top: float) -> void:
 		for k in 6:
 			B.mesh(self, B.boxm(Vector3(0.05, 0.9, 0.05)), at.call(ramp_u - 2.5 + k * 1.0, 0.1 + k * 0.07, 1.0 + e), red, rot)
 	var dq := sp + dx * pu + side * 0.05
-	_gasthaus_yard(dq, side)
+	# Piha (kuva): sorapiha julkisivun levyltä ja soratie tielle, pihan reunassa kivikasa.
+	var Lt: float = (obb.size as Vector2).x
+	_drop_lots(sp, dx, side, -Lt / 2.0 - 5.0, Lt / 2.0 + 5.0, 25.0)  # OSM:n asfalttiparkki pois: kuvassa sorapiha
+	_lot_poly(_lot_rect(sp, dx, side, -Lt / 2.0, Lt / 2.0, 0.3, 9.0), true)
+	_gasthaus_yard(dq, side, true)
+	var stone := Color(0.55, 0.54, 0.52)
+	for k in 9:
+		var ku := -Lt / 2.0 + 2.0 + float(k % 3) * 0.7 + (0.3 if k >= 6 else 0.0)
+		var kv := 9.6 + float(k / 3) * 0.5
+		var r := 0.45 - float(k / 6) * 0.1
+		var q := sp + dx * ku + side * kv
+		var kivi := B.mesh(self, B.sphere(r, 8), Vector3(q.x, h(q.x, q.y) + r * 0.6 + (0.5 if k >= 6 else 0.0), q.y),
+			stone.darkened(0.12 * float(k % 3)))
+		kivi.scale = Vector3(1.2, 0.8, 1.0)
 
 
 ## Talon piha: asfalttinauha oven edestä päätielle (ajoalue), puut pois pihalta ja oven edestä (torin talo, kirppis).
-func _gasthaus_yard(dq: Vector2, side: Vector2) -> void:
+func _gasthaus_yard(dq: Vector2, side: Vector2, sora := false) -> void:
 	var ni: Array = nearest(Vector3(dq.x, 0, dq.y))
 	if ni[0] < 0:
 		return
@@ -7105,17 +7135,7 @@ func _gasthaus_yard(dq: Vector2, side: Vector2) -> void:
 	if a.distance_to(b) < 2.0:
 		return
 	var n := u.orthogonal() * 3.5
-	var poly := PackedVector2Array([a + n, b + n, b - n, a - n])
-	var arr: Array = []
-	for pt in poly:
-		arr.append([pt.x, pt.y])
-	data.parkings.append(arr)
-	if not _tree_clear.is_empty():
-		var keep := _drive
-		_drive = _tree_clear
-		_drive_poly(poly, 2.5)
-		_tree_clear = _drive
-		_drive = keep
+	_lot_poly(PackedVector2Array([a + n, b + n, b - n, a - n]), sora)
 
 
 ## Gasthausin julkisivun suunta (pitkän sivun normaali): tielle päin (tie.json), vanhassa datassa torille.
@@ -7228,8 +7248,34 @@ func _kirppis_front(obb: Dictionary, base: float, top: float) -> void:
 
 
 ## Vaalantien keskiviivan (vaala_raitti.gd ROAD) lähin piste.
+## Piirretty päätie (road-näytteet) ensin; sen puolileveys jää muuttujaan _vaalantie_hw. Muuten tie.json:n Vaalantie
+## (sivutie) tai raitin likimääräinen linja.
+var _vaalantie_hw := ROAD_HALF + ROAD_SHOULDER
+
+
 func _vaalantie_piste(c: Vector2) -> Vector2:
 	var best := Vector2.INF
+	for i in road.size() - 1:
+		var p0 := Vector2(road[i][0], road[i][2])
+		if p0.distance_to(c) > 60.0:
+			continue
+		var q := Geometry2D.get_closest_point_to_segment(c, p0, Vector2(road[i + 1][0], road[i + 1][2]))
+		if q.distance_to(c) < best.distance_to(c):
+			best = q
+			_vaalantie_hw = float(road[i][4])
+	if best.distance_to(c) < 50.0:
+		return best
+	_vaalantie_hw = ROAD_HALF + ROAD_SHOULDER  # sivutie piirretään asfalttina pientareineen
+	for r in data.get("side_roads", []):
+		if str(r.get("name", "")) != "Vaalantie":
+			continue
+		var pts: Array = r.pts
+		for i in pts.size() - 1:
+			var q := Geometry2D.get_closest_point_to_segment(c, Vector2(pts[i][0], pts[i][1]), Vector2(pts[i + 1][0], pts[i + 1][1]))
+			if q.distance_to(c) < best.distance_to(c):
+				best = q
+	if best.distance_to(c) < 80.0:
+		return best
 	for i in Raitti.ROAD.size() - 1:
 		var q := Geometry2D.get_closest_point_to_segment(c, Raitti.ROAD[i], Raitti.ROAD[i + 1])
 		if q.distance_to(c) < best.distance_to(c):
@@ -7259,20 +7305,130 @@ func _raitti_axes(obb: Dictionary) -> Array:
 
 
 ## Liiketalon edustan asfalttiparkki koko julkisivun levyltä tielle asti (katukuvat 2009) ja puut pois.
-func _front_lot(sp: Vector2, dx: Vector2, side: Vector2, L: float) -> void:
-	var depth := clampf((_vaalantie_piste(sp) - sp).dot(side) - 4.0, 4.0, 30.0)  # tien reunaan (puolileveys n. 4 m)
-	var a := sp + side * 0.3
-	var poly := PackedVector2Array([a - dx * L / 2.0, a + dx * L / 2.0, a + dx * L / 2.0 + side * depth, a - dx * L / 2.0 + side * depth])
+## Paikallinen suorakaide u0..u1 (dx), v0..v1 (side) seinän keskipisteestä sp.
+func _lot_rect(sp: Vector2, dx: Vector2, side: Vector2, u0: float, u1: float, v0: float, v1: float) -> PackedVector2Array:
+	return PackedVector2Array([sp + dx * u0 + side * v0, sp + dx * u1 + side * v0, sp + dx * u1 + side * v1, sp + dx * u0 + side * v1])
+
+
+## Piha-alue data.parkings-listaan (asfaltti tai sora) ja puut pois sen päältä.
+func _lot_poly(poly: PackedVector2Array, sora := false) -> void:
+	# Kiertosuunta kuten _gasthaus_yardissa (pinta näkyy ylhäältä): väärin päin piirretty jää näkymättömiin.
+	if Geometry2D.is_polygon_clockwise(poly) != Geometry2D.is_polygon_clockwise(
+			PackedVector2Array([Vector2(0, -1), Vector2(1, -1), Vector2(1, 1), Vector2(0, 1)])):
+		poly.reverse()
 	var arr: Array = []
 	for pt in poly:
 		arr.append([pt.x, pt.y])
 	data.parkings.append(arr)
+	_omat_pihat.append(arr)
+	if sora:
+		_sora_parkit.append(arr)
 	if not _tree_clear.is_empty():
 		var keep := _drive
 		_drive = _tree_clear
 		_drive_poly(poly, 2.5)
 		_tree_clear = _drive
 		_drive = keep
+
+
+## Matkustajakodin (vaala_raitti.gd, Vaalantie 16) pihat katukuvien 2009 mukaan, matkustajakodin kehyksessä
+## (x itään tien suuntaan, z tieltä poispäin; päärakennus x -6,2..11,3, z -0,3..7,3, siipi x 0..11,3, z 7,3..22,2):
+## - länsipäädyn vierestä asfalttiajotie tieltä siiven länsisivun pihalle, jossa Gasthausin ovi (kuva "21 Vaalantie":
+##   ajotie kaartaa pihalle, tien ja pihan välissä nurmikko ja pensas, pihan perällä lyhtypylväs ja aita);
+## - itäpäädyn ja Tekstiilin välissä ajoväylä talon taakse (kuva "18 Vaalantie"), nurmikaista seinän vieressä.
+func _matkustajakoti_piha() -> void:
+	var f: Array = Raitti._mk_frame()
+	var o: Vector2 = f[0]
+	var a: Vector2 = f[1]
+	var b: Vector2 = f[2]
+	var L := func(x: float, z: float) -> Vector2:
+		return o + a * x + b * z
+	var tie_z := (_vaalantie_piste(o) - o).dot(b)
+	tie_z += _vaalantie_hw  # tien reuna paikallisena z:nä (tie on -z:ssa)
+	var rect := func(x0: float, x1: float, z0: float, z1: float) -> PackedVector2Array:
+		return PackedVector2Array([L.call(x0, z0), L.call(x1, z0), L.call(x1, z1), L.call(x0, z1)])
+	_lot_poly(rect.call(-12.5, -6.6, tie_z, 8.0))  # länsiajotie
+	_lot_poly(rect.call(-15.0, -0.3, 6.0, 23.5))  # piha siiven länsisivulla
+	_lot_poly(rect.call(13.0, 18.5, tie_z, 25.0))  # itäinen ajoväylä
+	var place := func(x: float, z: float, y: float) -> Vector3:
+		var q: Vector2 = L.call(x, z)
+		return Vector3(q.x, h(q.x, q.y) + y, q.y)
+	var yaw := atan2(b.x, b.y)
+	# pensas nurmikolla tien ja pihan välissä
+	for k in 5:
+		var bu := B.mesh(self, B.sphere(0.8 - k * 0.08, 10), place.call(-16.0 + float(k % 3) * 0.9, -2.0 + float(k / 3) * 0.8, 0.55),
+			Color(0.2, 0.36, 0.14).lightened(0.05 * k))
+		bu.scale = Vector3(1.0, 0.8, 1.0)
+	# lyhtypylväs pihan perällä
+	B.mesh(self, B.cyl(0.06, 0.08, 4.0, 8), place.call(-12.0, 24.5, 2.0), Color(0.6, 0.6, 0.62))
+	var lamppu := B.mesh(self, B.sphere(0.22, 10), place.call(-12.0, 24.5, 4.15), Color.WHITE)
+	lamppu.material_override = B.unshaded(Color(0.95, 0.95, 0.9))
+	# matala harva puuaita pihan takareunassa
+	for k in 31:
+		B.mesh(self, B.boxm(Vector3(0.08, 1.0, 0.03)), place.call(-17.0 + k * 0.55, 26.0, 0.5), Color(0.86, 0.85, 0.8), Vector3(0, rad_to_deg(yaw), 0))
+	for y in [0.3, 0.8]:
+		B.mesh(self, B.boxm(Vector3(16.6, 0.07, 0.05)), place.call(-8.75, 26.05, y), Color(0.8, 0.79, 0.74), Vector3(0, rad_to_deg(yaw), 0))
+
+
+## Lähimmän kevyen liikenteen väylän reuna julkisivun edessä (u0..u1) julkisivusta mitattuna; INF, jos ei ole.
+## Kalevan edessä pyörätie kulkee parkin ja Vaalantien välissä: parkki päättyy sen reunaan.
+func _vayla_edessa(sp: Vector2, dx: Vector2, side: Vector2, u0: float, u1: float) -> float:
+	var best := INF
+	for r in data.get("side_roads", []):
+		if not str(r.get("hw", "")) in ["cycleway", "footway", "path"]:
+			continue
+		for q in r.pts:
+			var w := Vector2(q[0], q[1]) - sp
+			var u := w.dot(dx)
+			var v := w.dot(side)
+			if u > u0 and u < u1 and v > 2.0:
+				best = minf(best, v - 1.5)
+	return best
+
+
+## Onko piste kuvien mukaan tehdyllä pihalla (_lot_poly): turnajaisten kenttä ei asetu niille.
+func oma_piha(p: Vector2) -> bool:
+	for poly in _omat_pihat:
+		var pts := PackedVector2Array()
+		for q in poly:
+			pts.append(Vector2(q[0], q[1]))
+		if Geometry2D.is_point_in_polygon(p, pts):
+			return true
+	return false
+
+
+## Poistaa leivotut parkit (OSM), joiden keskipiste on julkisivun edessä (u0..u1, 0..v1): piha tehdään kuvan mukaan.
+func _drop_lots(sp: Vector2, dx: Vector2, side: Vector2, u0: float, u1: float, v1: float) -> void:
+	data.parkings = data.parkings.filter(func(poly: Array) -> bool:
+		if poly in _sora_parkit or poly in _omat_pihat:
+			return true
+		var c := Vector2.ZERO
+		for q in poly:
+			c += Vector2(q[0], q[1])
+		c = c / float(poly.size()) - sp
+		var u := c.dot(dx)
+		var v := c.dot(side)
+		return not (u > u0 and u < u1 and v > 0.0 and v < v1))
+
+
+## Liiketalon etupiha. nurmi > 0: parkin ja tien väliin jää nurmikaista (Kalevan kuva), ja parkki liittyy tiehen
+## päistään leveydellä liittyma. u0/u1 = parkin reunat julkisivun keskeltä (oletus julkisivun levyinen).
+func _front_lot(sp: Vector2, dx: Vector2, side: Vector2, L: float, nurmi := 0.0, liittyma := 7.0, u0 := NAN, u1 := NAN,
+		sora := false) -> void:
+	var tie := clampf((_vaalantie_piste(sp) - sp).dot(side) - _vaalantie_hw, 4.0, 30.0)  # tien reunaan
+	tie = minf(tie, _vayla_edessa(sp, dx, side, (-L / 2.0 if is_nan(u0) else u0) - 3.0, (L / 2.0 if is_nan(u1) else u1) + 3.0))
+	var a := 0.3
+	var ua := -L / 2.0 if is_nan(u0) else u0
+	var ub := L / 2.0 if is_nan(u1) else u1
+	if nurmi <= 0.0:
+		_drop_lots(sp, dx, side, ua - 5.0, ub + 5.0, tie + 3.0)
+		_lot_poly(_lot_rect(sp, dx, side, ua, ub, a, tie), sora)
+		return
+	_drop_lots(sp, dx, side, ua - 5.0, ub + 5.0, tie + 3.0)
+	var d := maxf(tie - nurmi, 4.0)
+	_lot_poly(_lot_rect(sp, dx, side, ua, ub, a, d), sora)
+	_lot_poly(_lot_rect(sp, dx, side, ua, ua + liittyma, d - 0.5, tie), sora)
+	_lot_poly(_lot_rect(sp, dx, side, ub - liittyma, ub, d - 0.5, tie), sora)
 
 
 ## Vaalan Tekstiili (TEKSTIILI_ID, katukuva 2009). u kasvaa tieltä katsoen oikealle.
@@ -7324,7 +7480,9 @@ func _tekstiili_front(obb: Dictionary, base: float) -> void:
 		Color(0.82, 0.1, 0.2), "Helvetica Neue")
 	plate.position = at.call(-0.6, 3.65, 1.6)
 	plate.rotation = rot * PI / 180.0
+	# Piha (kuva): asfaltti julkisivun levyltä tielle asti; matkustajakodin puolen ajoväylä ja piha _matkustajakoti_piha.
 	_front_lot(sp, dx, side, L)
+	_matkustajakoti_piha()
 
 
 ## Kalevan liiketalo (KALEVA_ID, katukuva 2009). Osat vasemmalta (tieltä katsoen) julkisivun pituuden osuuksina:
@@ -7402,7 +7560,9 @@ func _kaleva_front(obb: Dictionary, base: float, top: float) -> void:
 	for e: float in [-0.7, 0.7]:
 		var q := sp + side * (kv - 0.05) + dx * e
 		B.mesh(self, B.boxm(Vector3(0.06, 0.9, 0.06)), Vector3(q.x, y0 + ky0 + 0.3, q.y), Color(0.3, 0.3, 0.3))
-	_front_lot(sp, dx, side, L)
+	# Piha (kuva): leveä asfalttiparkki, jonka ja tien välissä nurmikaista; liittymät parkin päissä. Parkki jatkuu
+	# talon ohi oikealle (kuvan oikea reuna).
+	_front_lot(sp, dx, side, L, 2.5, 7.0, -L / 2.0 - 2.0, L / 2.0 + 6.0)
 
 
 ## Parvekkeet kerrostalon pitkille sivuille (toinen kerros ylöspäin), 6 m välein.

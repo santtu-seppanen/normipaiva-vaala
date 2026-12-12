@@ -150,5 +150,15 @@ func _run() -> void:
 			await _shot(pair[0] + "_lahelta", rc + rf * 22.0 + Vector3(0, 4.0, 0), rc + rf * 6.0 + Vector3(0, 4.0, 0))
 			await _shot(pair[0] + "_ylhaalta", rc + rf * 8.0 + Vector3(0, 70, 0), rc + rf * 6.0)
 			await _shot(pair[0] + "_vino", rc + rf * (dist * 0.6) + rf.cross(Vector3.UP) * (dist * 0.6) + Vector3(0, 2.5, 0), rc + Vector3(0, 3.0, 0))
+	# Matkustajakodin länsipiha kuten katukuvassa "21 Vaalantie" (tieltä luoteesta) ja itäinen ajoväylä.
+	var Raitti := preload("res://scripts/vaala_raitti.gd")
+	var mf: Array = Raitti._mk_frame()
+	var mloc := func(x: float, z: float, y: float) -> Vector3:
+		var q: Vector2 = (mf[0] as Vector2) + (mf[1] as Vector2) * x + (mf[2] as Vector2) * z
+		return Vector3(q.x, vl.h(q.x, q.y) + y, q.y)
+	out_dir = Vector3(-(mf[2] as Vector2).x, 0, -(mf[2] as Vector2).y)
+	await _shot("mk_lansipiha", mloc.call(-22.0, -13.0, 1.7), mloc.call(-6.0, 10.0, 2.5))
+	await _shot("mk_itapiha", mloc.call(24.0, -14.0, 1.7), mloc.call(15.0, 12.0, 2.5))
+	await _shot("mk_ylhaalta", mloc.call(2.0, 5.0, 75.0), mloc.call(2.0, 6.0, 0.0))
 	print("GASTHAUS valmis")
 	get_tree().quit()
