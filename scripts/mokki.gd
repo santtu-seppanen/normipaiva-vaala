@@ -170,6 +170,8 @@ const SEAT_OVER_ROOT := 0.475
 ## Juuri istuimen etureunan edessä: polvet ovat 0,15 m juuren takana, sääret roikkuvat niistä (rako 0,04 m).
 const SEAT_ROOT_FWD := 0.19
 const GUEST_SEAT_FWD := 0.45  # vieraan kannon keskeltä juureen (kanto r 0,26 + SEAT_ROOT_FWD)
+## Pihan nuotiopaikka paljun edessä (kivikehä, _build_yard): Santun ja vieraan kannolla istutaan kasvot sitä kohti.
+const NUOTIO_LOCAL := TUB_LOCAL + Vector3(0.2, 0, -3.8)
 const PORCH_DECK_TOP := 0.65  # kuistin kannen pinta maan (h) yllä: perustus 0,62 + laudan yläpinta 0,03
 const PORCH_SEAT_H := 0.05 + SEAT_OVER_ROOT  # penkin istuin kannen yllä (juuri 5 cm kannen yllä kuten kannolla)
 ## Istuessa hahmon juuri kannon keskeltä: Sitting_Idlen lantio on 0,33 m juuren takana ja 0,54 m sen yläpuolella,
@@ -2905,7 +2907,7 @@ func _build_santtu() -> void:
 	santtu = Looks.make(self, look)
 	santtu.position = santtu_seat()
 	santtu.set_meta("ground", true)  # korkeus jo kannon maasta (_build ei lisää maata uudestaan)
-	santtu.rotation.y = B.yaw_to(Vector3(0, 0, -1))  # kasvot kohti mökkiä (kuisti järven puolella)
+	santtu.rotation.y = B.yaw_to(kanto_etu(SANTTU_LOCAL))  # kasvot kohti pihan nuotiopaikkaa
 	santtu.play("Sitting_Idle", 0.0)
 	# Kahvimuki sylinteriotteessa (Ote: sormet mukin ympärillä, ranne pitää sen pystyssä).
 	_mug = Node3D.new()
@@ -3376,13 +3378,20 @@ func seat_ground(x: float, z: float) -> float:
 	return shared.h(m.x, m.y) - base_y() + 0.05
 
 
+## Kannolla istujan etusuunta (mökin kehys, vaakataso): kannon keskeltä kohti nuotiopaikkaa. Juuri on kannon edessä
+## tähän suuntaan ja kasvot samaan (Santtu, vieras, arki.gd istu/nouse).
+static func kanto_etu(kanto: Vector3) -> Vector3:
+	return Vector3(NUOTIO_LOCAL.x - kanto.x, 0, NUOTIO_LOCAL.z - kanto.z).normalized()
+
+
 func santtu_seat() -> Vector3:
-	return SANTTU_LOCAL + SANTTU_SEAT + Vector3(0, seat_ground(SANTTU_LOCAL.x, SANTTU_LOCAL.z), 0)
+	var r := SANTTU_LOCAL + kanto_etu(SANTTU_LOCAL) * absf(SANTTU_SEAT.z)
+	return Vector3(r.x, seat_ground(SANTTU_LOCAL.x, SANTTU_LOCAL.z) + SANTTU_SEAT.y, r.z)
 
 
-## Vieraan kannon istujan juuri (mökin kehys), kuten santtu_seat: kasvot kohti mökkiä (-Z).
+## Vieraan kannon istujan juuri (mökin kehys), kuten santtu_seat: kasvot kohti nuotiota (kanto_etu).
 func guest_seat() -> Vector3:
-	var r := GUEST_LOCAL + Vector3(0, 0, -GUEST_SEAT_FWD)  # juuri kannon edessä kohti mökkiä
+	var r := GUEST_LOCAL + kanto_etu(GUEST_LOCAL) * GUEST_SEAT_FWD  # juuri kannon edessä kohti nuotiota
 	return Vector3(r.x, seat_ground(r.x, r.z) + SANTTU_SEAT.y + 0.02, r.z)  # jalkaterät maahan (+2 cm: hiekan kumpu, mitattu 1,4 cm)
 
 
@@ -3505,7 +3514,7 @@ func _santtu_tick(delta: float) -> void:
 				santtu.play("Idle", 0.3)
 			else:
 				santtu.position = santtu_seat()
-				santtu.rotation.y = B.yaw_to(Vector3(0, 0, -1))
+				santtu.rotation.y = B.yaw_to(kanto_etu(SANTTU_LOCAL))
 				santtu.play("Sitting_Idle", 0.3)
 	# Puhekupla ja nimi seuraavat Santtua (istuessa matalammalla).
 	var sitting: bool = santtu.current().begins_with("Sitting")
