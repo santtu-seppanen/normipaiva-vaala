@@ -839,6 +839,15 @@ päättyvät kääntöpaikkaan, Sotkamontie ja Kettukalliontie ovat ruudukon ulk
   (molemmat kartat) ja `neittavan_tiet`. Mitatut luvut: J = Pahalahdentien alku (362,35, -609,52), päätien näyte 459-460 (s 9772-9847);
   raja B (-20, -442), varaviiva (600, -714); Neittäväntie OSM (-79,-416) -> (159,-521) -> (709,-762).
 
+**Kajaanin sillat laserista** (`tools/kartta/kajaani_sillat.py` -> `assets/kajaani/sillat.json`, `kajaani.gd
+_lue_sillat`, `_bridge_laser`): korkeusmallista sillat on poistettu, joten vanha silta kulki päiden välillä suorana ja
+radan ylitykset jäivät 3–5 m liian mataliksi (kevyen liikenteen silta radan yllä 152 m, laserissa 155,7 m). Nyt kansi
+kulkee laserin korkeuksia 4 m paloina, maalla sen alla on betonipalkki ja seinämäiset välitukipilarit 18 m välein
+(ei 4 m lähempänä raidetta eikä tien päällä, ei vedessä). Sotkamontien eritasoliittymässä korkeusmallista puuttui
+radan ja ohitustien siltojen välinen penger (tie kulki kuopassa 147 m, laser 153 m): solmut korvataan laserin maalla.
+Linnansilta ja profiiliton silta (kansi ja maa vuorottelevat laserissa) tehdään vanhalla `_bridge`:llä. Kuvat
+`kajaani_kuvat.tscn --vrt=<json>` radan varresta (esim. kamera `[-490, 74, 2.5]`, kohde `[-445, 69, 4]`).
+
 ## Vaalan kartta 1:1
 
 Vaalan kartta (`Vaala.new("vaala")`) lukee oman datansa `assets/vaala/yksi/` (`tie.json`, `maasto.bin`, `puut.bin`;

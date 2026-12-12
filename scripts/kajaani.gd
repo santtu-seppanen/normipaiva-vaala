@@ -28,6 +28,8 @@ const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 
 const DATA := "res://assets/kajaani/kartta.json"
 const MAASTO := "res://assets/kajaani/maasto.bin"
+## Siltojen kannet ja Sotkamontien penger laserista (tools/kartta/kajaani_sillat.py).
+const SILLAT := "res://assets/kajaani/sillat.json"
 
 enum { FOREST, GRASS, YARD, PAVED, WATER, RAIL, GRAVEL }
 const NO_WATER := -999.0
@@ -531,6 +533,7 @@ func _init() -> void:
 	_h = f.get_buffer(_nx * _nz * 4).to_float32_array()
 	_wl = f.get_buffer(_nx * _nz * 4).to_float32_array()
 	_codes = f.get_buffer(_nx * _nz)
+	_lue_sillat()
 	_fix_dam_water()
 	_dig_canal()
 	_pave_downtown()
@@ -1207,7 +1210,11 @@ func _build_streets() -> void:
 				_road_grid[gk].append(seg_e)
 			_mark_paved(pts[i], pts[i + 1], half, 2 if car else 1)
 		if int(r.bridge) == 1:
-			_bridge(pts, half, car)
+			var prof: Array = _kannet.get(str(int(r.id)), [])
+			if prof.size() >= 2 and not _on_linnansilta(pts, car):
+				_bridge_laser(pts, half, car, prof)
+			else:
+				_bridge(pts, half, car)
 			continue
 		if _strip_cached:
 			continue
@@ -1257,6 +1264,196 @@ func _mark_paved(a: Vector2, b: Vector2, half: float, val: int) -> void:
 				if Vector2(di, dj).length() * 2.0 <= half + 1.0:
 					var q := j * w2 + i
 					_paved[q] = maxi(_paved[q], val)
+
+
+var _kannet := {}  # tien id -> [[kaarenpituus, kannen pinta], ...] laserista
+
+
+## Siltojen kannet ja maaston korjaus laserista (sillat.json). Korkeusmallista sillat on poistettu, ja Sotkamontien
+## eritasoliittymässä myös siltojen välinen penger puuttuu (malli 147 m, laser 153 m): tie kulki kuopassa radan ja
+## alemman tien siltojen välissä. Solmut korvataan laserin maalla.
+func _lue_sillat() -> void:
+	if not FileAccess.file_exists(SILLAT):
+		return
+	var sd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SILLAT))
+	_kannet = sd.get("kannet", {})
+	for q: Array in sd.get("maa", []):
+		var i := int(q[0])
+		var j := int(q[1])
+		if i >= 0 and j >= 0 and i < _nx and j < _nz:
+			_h[j * _nx + i] = float(q[2])
+
+
+## Silta, jonka kansi on mitattu laserista: kansi kulkee mitattuja korkeuksia pitkin 4 m paloina. Maalla (radan ja
+## teiden yli) kannen alla on betonipalkki ja seinämäiset välitukipilarit, jotka eivät osu rataan tai tiehen.
+func _bridge_laser(pts: PackedVector2Array, half: float, car: bool, prof: Array) -> void:
+	var acc := PackedFloat32Array([0.0])
+	for i in pts.size() - 1:
+		acc.append(acc[-1] + pts[i].distance_to(pts[i + 1]))
+	var total := acc[-1]
+	var at_s := func(sv: float) -> Vector2:
+		for i in pts.size() - 1:
+			if sv <= acc[i + 1] or i == pts.size() - 2:
+				var t := clampf((sv - acc[i]) / maxf(acc[i + 1] - acc[i], 0.01), 0.0, 1.0)
+				return pts[i].lerp(pts[i + 1], t)
+		return pts[-1]
+	var raw_y := func(sv: float) -> float:
+		if sv <= float(prof[0][0]):
+			return float(prof[0][1])
+		for k in prof.size() - 1:
+			if sv <= float(prof[k + 1][0]):
+				var t := (sv - float(prof[k][0])) / maxf(float(prof[k + 1][0]) - float(prof[k][0]), 0.01)
+				return lerpf(float(prof[k][1]), float(prof[k + 1][1]), t)
+		return float(prof[-1][1])
+	# Pää pelin maastoon, jos ne eroavat (vesirannan solmu on mallissa uoman pohjassa): ero loivennetaan 12 m matkalla,
+	# ettei tie nouse kannelle portaana.
+	var d0 := h(pts[0].x, pts[0].y) - float(raw_y.call(0.0))
+	var d1 := h(pts[-1].x, pts[-1].y) - float(raw_y.call(total))
+	d0 = d0 if absf(d0) > 0.3 else 0.0
+	d1 = d1 if absf(d1) > 0.3 else 0.0
+	var y_s := func(sv: float) -> float:
+		return float(raw_y.call(sv)) + d0 * maxf(0.0, 1.0 - sv / 12.0) + d1 * maxf(0.0, 1.0 - (total - sv) / 12.0)
+	# Palat: polun taitepisteet ja 4 m välein.
+	var ss: Array[float] = []
+	var n := maxi(1, int(round(total / 4.0)))
+	for k in n + 1:
+		ss.append(total * k / n)
+	for i in range(1, pts.size() - 1):
+		ss.append(acc[i])
+	ss.sort()
+	var body := StaticBody3D.new()
+	add_child(body)
+	var deck_col := Color(0.6, 0.6, 0.58)
+	var beam_col := Color(0.66, 0.66, 0.63)
+	var rail_col := Color(0.72, 0.72, 0.7) if car else Color(0.36, 0.4, 0.38)
+	var rail_w := 0.4 if car else 0.08
+	var beam_h := 1.3 if car else 0.9
+	var lamp_next := 10.0
+	var pier_next := 0.0
+	for k in ss.size() - 1:
+		var s0 := ss[k]
+		var s1 := ss[k + 1]
+		if s1 - s0 < 0.05:
+			continue
+		var a: Vector2 = at_s.call(s0)
+		var b: Vector2 = at_s.call(s1)
+		var a3 := Vector3(a.x, float(y_s.call(s0)) + 0.25, a.y)
+		var b3 := Vector3(b.x, float(y_s.call(s1)) + 0.25, b.y)
+		_bridges.append([a3, b3, half])
+		var c := (a3 + b3) / 2.0
+		var dir := b3 - a3
+		var xf := Transform3D(Basis.looking_at(dir.normalized(), Vector3.UP), c)
+		var ln := dir.length() + 0.1
+		var m := (a + b) / 2.0
+		var clear := c.y - h(m.x, m.y)
+		# Kansi ja sen alla palkki (maan päällä vain siellä, missä kannen alla on tilaa).
+		var bh := clampf(clear - 0.6, 0.5, beam_h)
+		var deck := MeshInstance3D.new()
+		deck.mesh = B.boxm(Vector3(half * 2.0 + 0.8, bh, ln))
+		deck.material_override = B.mat(beam_col if clear > 2.0 else deck_col)
+		deck.transform = xf.translated_local(Vector3(0, -bh / 2.0, 0))
+		add_child(deck)
+		var top := MeshInstance3D.new()
+		top.mesh = B.boxm(Vector3(half * 2.0, 0.04, ln))
+		top.material_override = _surf_mat("asphalt" if car else "walk")
+		top.transform = xf.translated_local(Vector3(0, 0.01, 0))
+		add_child(top)
+		var cs := CollisionShape3D.new()
+		cs.shape = BoxShape3D.new()
+		(cs.shape as BoxShape3D).size = Vector3(half * 2.0 + 0.8, 0.5, ln)
+		cs.transform = xf.translated_local(Vector3(0, -0.25, 0))
+		body.add_child(cs)
+		for sx: float in [-1.0, 1.0]:
+			var rx := sx * (half + 0.3)
+			var rail := MeshInstance3D.new()
+			rail.mesh = B.boxm(Vector3(rail_w, 1.0 if car else 0.06, ln))
+			rail.material_override = B.mat(rail_col)
+			rail.transform = xf.translated_local(Vector3(rx, 0.5 if car else 1.05, 0))
+			add_child(rail)
+			if not car:
+				# Kevyen liikenteen sillan teräskaide: käsijohde, alajohde ja pinnat.
+				var low := MeshInstance3D.new()
+				low.mesh = B.boxm(Vector3(0.06, 0.06, ln))
+				low.material_override = B.mat(rail_col)
+				low.transform = xf.translated_local(Vector3(rx, 0.12, 0))
+				add_child(low)
+				var nb := maxi(1, int(ln / 0.6))
+				for q in nb:
+					var pin := MeshInstance3D.new()
+					pin.mesh = B.boxm(Vector3(0.03, 0.95, 0.03))
+					pin.material_override = B.mat(rail_col)
+					pin.transform = xf.translated_local(Vector3(rx, 0.57, -ln / 2.0 + (q + 0.5) * ln / nb))
+					add_child(pin)
+			var rcs := CollisionShape3D.new()
+			rcs.shape = BoxShape3D.new()
+			(rcs.shape as BoxShape3D).size = Vector3(0.12, 1.2, ln)
+			rcs.transform = xf.translated_local(Vector3(rx, 0.6, 0))
+			body.add_child(rcs)
+		if car and s0 >= lamp_next:
+			lamp_next = s0 + 25.0
+			for sx: float in [-1.0, 1.0]:
+				_boom_lamp(body, xf * Vector3(sx * (half + 0.3), 0.5, 0), xf.basis * Vector3(-sx, 0, 0), 8.0)
+		# Välitukipilari: kannen alla tilaa, ei vettä, ei radan eikä tien päällä, 18 m välein.
+		if clear > 3.0 and s0 >= pier_next and not is_water(m.x, m.y) and _pilarin_paikka_vapaa(m, dir, half):
+			pier_next = s0 + 18.0
+			var bottom := h(m.x, m.y) - 0.3
+			var ph := c.y - beam_h - bottom
+			if ph > 0.5:
+				var pier := MeshInstance3D.new()
+				pier.mesh = B.boxm(Vector3(half * 1.6, ph, 0.9))
+				pier.material_override = B.mat(Color(0.62, 0.62, 0.59))
+				pier.transform = Transform3D(xf.basis, Vector3(c.x, bottom + ph / 2.0, c.z))
+				add_child(pier)
+				var pcs := CollisionShape3D.new()
+				pcs.shape = BoxShape3D.new()
+				(pcs.shape as BoxShape3D).size = Vector3(half * 1.6, ph, 0.9)
+				pcs.transform = pier.transform
+				body.add_child(pcs)
+
+
+## Pilari ei saa osua rataan eikä ajotiehen (kannen alla kulkeviin): vähintään 4 m raiteesta ja tien reunasta.
+func _pilarin_paikka_vapaa(m: Vector2, dir: Vector3, half: float) -> bool:
+	var across := Vector2(dir.z, -dir.x).normalized()
+	var pa := m + across * half * 0.8
+	var pb := m - across * half * 0.8
+	for r: Dictionary in data.rails:
+		for i in r.pts.size() - 1:
+			var ra := Vector2(r.pts[i][0], r.pts[i][1])
+			var rb := Vector2(r.pts[i + 1][0], r.pts[i + 1][1])
+			if _seg_dist(pa, pb, ra, rb) < 4.0:
+				return false
+	for r: Dictionary in data.roads:
+		if int(r.get("bridge", 0)) != 0:
+			continue
+		for i in r.pts.size() - 1:
+			var ra := Vector2(r.pts[i][0], r.pts[i][1])
+			var rb := Vector2(r.pts[i + 1][0], r.pts[i + 1][1])
+			if absf(ra.x - m.x) > 80.0 or absf(ra.y - m.y) > 80.0:
+				continue
+			if _seg_dist(pa, pb, ra, rb) < float(r.w) / 2.0 + 2.0:
+				return false
+	return true
+
+
+## Linnansilta ja linnasaaren kävelysilta tehdään _bridgessä (oma rakenne / jätetään pois), ei laserkannella.
+func _on_linnansilta(pts: PackedVector2Array, car: bool) -> bool:
+	var linna := _bld(LINNA_ID)
+	if linna.is_empty():
+		return false
+	var lmid: Vector2 = _obb(_pts(linna.pts)).center
+	if car:
+		return Geometry2D.get_closest_point_to_segment(lmid, pts[0], pts[-1]).distance_to(lmid) < 25.0
+	var lc := _pts(linna.pts)[0]
+	return pts[0].distance_to(lc) < 90.0 or pts[-1].distance_to(lc) < 90.0
+
+
+static func _seg_dist(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> float:
+	if Geometry2D.segment_intersects_segment(a, b, c, d) != null:
+		return 0.0
+	return minf(minf(Geometry2D.get_closest_point_to_segment(a, c, d).distance_to(a),
+		Geometry2D.get_closest_point_to_segment(b, c, d).distance_to(b)),
+		minf(Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c),
+		Geometry2D.get_closest_point_to_segment(d, a, b).distance_to(d)))
 
 
 ## Silta: kansi päiden maanpinnan välillä suorana (vähintään 3 m vedenpinnan yläpuolella), kaiteet, pilarit ja
