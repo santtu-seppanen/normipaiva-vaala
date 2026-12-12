@@ -3638,7 +3638,7 @@ func tynnyri_saapuminen(sauna: Transform3D, ground_l: Callable, cast: Dictionary
 	await _testikohta("saapuu")
 	for i in lines.size():
 		var who: String = lines[i][0]
-		var ch := kal if who.contains("Kalle") else san
+		var ch := kal if who.contains("Kalle") or who == cast.get("toinen", "") else san  # toinen: Helenan vierailu (luku 5)
 		ch.play("Idle_Talking", 0.2)
 		_farm_say(st, ch, who, lines[i][1])
 		if i == lines.size() - 1:
@@ -3646,7 +3646,7 @@ func tynnyri_saapuminen(sauna: Transform3D, ground_l: Callable, cast: Dictionary
 		await _say_wait(lines[i][1], 3.2, lines[i][2])
 		ch.play("Idle", 0.2)
 	_farm_say(st, san, "", "")
-	_farm_title("TYNNYRISAUNA", "Ensimmäiset löylyt.")
+	_farm_title(cast.get("otsikko", "TYNNYRISAUNA"), cast.get("ala", "Ensimmäiset löylyt."))
 	_band.visible = true
 	await _wait(2.0)
 	st.bubble.queue_free()

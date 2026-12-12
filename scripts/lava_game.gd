@@ -51,6 +51,8 @@ var L := 36.0
 var courage := 0.0  # pontikkahuikka ennen lavaa (main.gd): leveämpi tahti-ikkuna, mutta kompastelee
 ## Seuralainen (Santtu tuli mopon takana): tanssii vieressä omalla parillaan. Tyhjä = yksin.
 var buddy := {}
+## Oma pari (luku 5: Helena tuli mopon takana, main.gd _lava_start): tanssii pelaajan kanssa vieraan naisen sijaan.
+var partner_look := {}
 var _buddy: Node3D
 var door_side := 1.0  # ovi itä- (1) vai länsikyljessä (-1); baari vastakkaiselle seinälle
 ## Baarin tilaus (main.gd): palauttaa [repliikki, tieto], rahat ja humala hoidetaan kutsujan puolella.
@@ -382,8 +384,8 @@ func _spawn_people() -> void:
 	_me = Looks.make(self, Looks.player())
 	_me.position = Vector3(0, 0.06, 2.0)
 	_me.play("Idle", 0.0)
-	_partner = Looks.make(self, {"model": "female", "shirt": Color(0.9, 0.25, 0.4), "pants": Color(0.12, 0.12, 0.2),
-		"hair": "Hair_Long", "hair_color": Color(0.8, 0.65, 0.35), "height": 1.66, "shoe": "sandaali"})
+	_partner = Looks.make(self, partner_look if not partner_look.is_empty() else {"model": "female", "shirt": Color(0.9, 0.25, 0.4),
+		"pants": Color(0.12, 0.12, 0.2), "hair": "Hair_Long", "hair_color": Color(0.8, 0.65, 0.35), "height": 1.66, "shoe": "sandaali"})
 	_partner.position = Vector3(1.6, 0.06, 0.6)
 	_partner.rotation.y = -0.8
 	_partner.play("Idle", 0.0)
@@ -495,9 +497,10 @@ func _start_dance(mode: String, track := "") -> void:
 		_beat = 60.0 / DISCO_BPM
 		_song = DISCO_SONGS.pick_random()
 		_me.position = Vector3(0, 0.08, (DISCO_Z + L / 2.0) / 2.0)
-		_partner.queue_free()
-		_partner = Looks.make(self, {"model": "female", "shirt": Color(0.1, 0.9, 0.9), "pants": Color(0.15, 0.2, 0.45),
-			"hair": "Hair_Buns", "hair_color": Color(0.85, 0.7, 0.4), "height": 1.65, "shoe": "sandaali"})
+		if partner_look.is_empty():  # oma pari (Helena) tanssii diskossakin
+			_partner.queue_free()
+			_partner = Looks.make(self, {"model": "female", "shirt": Color(0.1, 0.9, 0.9), "pants": Color(0.15, 0.2, 0.45),
+				"hair": "Hair_Buns", "hair_color": Color(0.85, 0.7, 0.4), "height": 1.65, "shoe": "sandaali"})
 		_title.text = "LAVAN DISKO"
 		if track == "":
 			track = Headphones.random_90s_path()  # DJ soittaa 90-luvun eurodancea, ellei toivottu muuta

@@ -53,6 +53,65 @@ const HUUDOT := ["Hei! Sulla on mopo?", "Kylmää juotavaa ja lämmintä, siinä
 const LAHTI := "Kaukaa kuuluu junan vihellys. Helena lähti illan viimeisellä junalla."
 const PUDOTUS := "Helena hyppäsi kyydistä: \"Tää ei oo mikään sauna. Mää meen junalla.\""
 
+## Luku 5 Helena (#169, docs/tarinarunko.md): ensimmäisen saunan jälkeen Helena jää viikoksi serkun luo Sahanrantaan
+## eikä enää odota asemalla: iltaisin SIITARI_AUKI hän istuu Siitarissa (siitari_interior.gd set_helena). Vaiheet ovat
+## tarinan lippuja: helena_laituri (sauna, +15), helena_duetto (karaoke, +10 tai yritys +5), helena_valssi (lava, +15),
+## helena_paapeli (mökillä Santun luona, +10) ja helena_lupaus (Helena lähtee Kajaaniin: "Tuu sitte ku sulla on
+## jotaki"). Lupaus vaatii vaiheet 1–4 ja mittarin helena >= LUPAUS_RAJA.
+## Huumetie: Vaalan myynti (tapahtuma "myynti") kantautuu kylän kautta Helenalle (arvio "näkee"-ehdosta, V-257).
+## Ensimmäisestä varoitus (−20, Helena sanoo sen seuraavalla kerralla), toisesta hän lähtee aikaisemmalla junalla.
+## Takaisin vain velattomana ja KIRJE_PV päivän puhtaalla jaksolla: kirje Kajaanista (lupaus kirjeitse).
+const SIITARI_AUKI := Vector2(18 * 60, 23 * 60)
+const LUPAUS_RAJA := 60.0
+const KIRJE_PV := 14
+const H_LAITURI := 15.0
+const H_DUETTO := 10.0
+const H_DUETTO_YRITYS := 5.0
+const H_VAROITUS := -20.0
+const DUETTO_HYVA := 0.5  # karaoken tulos, josta duetto on hyvä
+const SIITARI_HELLO := [
+	"Moi komistus. Serkku kattoo telkkaria, ja mää tulin kattoon, mitä Vaalan yöelämä tarjoaa. No, sut ainakin.",
+	"Siinähän sää. Mää jo luulin, että sää lähit Ouluun ilman mua.",
+	"Istu nyt. Täällä on niin hiljasta, että kuulen omat ajatukset.",
+]
+const SIITARI_LINES := [
+	"Kajaanissa on mun sisko. Ja kampaamosta lupas paikan syksyksi. Pitää vaan päästä sinne.",
+	"Serkku asuu Sahanrannassa. Sillä on kolme kissaa ja yks mielipide kaikesta.",
+	"Mää en oo koskaan ollu tanssilavalla. Kajaanissa käydään vaan baarissa.",
+	"Sun Santtu... onko se sun isä? Ei vai. No, joku se sulle on.",
+	"Mää tykkään tästä paikasta. Kukaan ei kysy mitään, ja karaoke on aina auki.",
+]
+const DUETTO_KYSY := "Duetto? Mää oon laulanu vaan suihkussa. No... mennään! Mut sää aloitat."
+const DUETTO_HYVA_T := "Helena halaa lavalla: \"Me ollaan hyviä! Seurue taputti ihan oikeesti.\""
+const DUETTO_HUONO_T := "Helena nauraa: \"Me oltiin ihan kamalia. Tehään uudestaan joskus.\""
+const VAROITUS := "Helena katsoo vakavana: \"Mää kuulin, mitä sää myyt niille teineille. Kylällä puhutaan. Mää oon nähny, mihin se johtaa. Yks kerta. Jos mää kuulen vielä, mää lähen.\""
+const LAHTO_HUUME := "Kylällä kerrotaan, että Helena lähti aamujunalla Kajaaniin. Serkun mukaan hän sanoi: \"En mää jää kattoon, ku se myy sitä paskaa.\""
+const KIRJE := "Postissa on kirje Kajaanista. Helena: \"Kuulin serkulta, että sää oot lopettanu sen touhun ja velatkin on maksettu. Mää en lupaa mitään. Mut tuu sitte ku sulla on jotaki.\""
+const LUPAUS_HELLO := "Mää lähen huomenna Kajaaniin. Sisko soitti, kampaamo ottaa mut jo elokuussa. ... Tuutko sää perästä?"
+const LUPAUS_VASTAUS := "Helena hymyilee: \"Tuu sitte ku sulla on jotaki. Asunto, työ, jotain. Mää ootan, mut en ikuisesti.\""
+
+const H_VALSSI := 15.0
+const H_PAAPELI := 10.0
+const LAVALLE_KYSY := "Lavalle? Mää en osaa tanssia valssia. ... Opeta sää. Mää hyppään mopon taakse, ku lähet."
+const PAAPELI_KYSY := "Sun mökille? Missä se Santtu asuu? No, nähään sitte se kuuluisa Santtu. Mää tuun mopon taakse."
+const VALSSI_T := "Helena nojaa olkapäähän valssin lopussa: \"Kukaan ei oo ennen opettanu mua tanssimaan.\" Hän lähtee kävellen serkulle."
+const VALSSI_EI_T := "Helena: \"Ei sitte tanssittu. Mää lähen serkulle.\""
+const PAAPELI_SAAPUU := [
+	["Santtu", "Vai semmonen kyytiläinen. Päivää. Mää oon Santtu.", "santtu"],
+	["Helena", "Helena. Kajaanista. Sää oot se, jolla on tynnyrisauna.", "muu"],
+	["Santtu", "Lämmitin sen jo. Ku kuulin mopon, arvasin, ettei se tuu yksin.", "santtu"],
+]
+const PAAPELI_SANTTU := "Santtu saunan jälkeen kuistilla, kun Helena kuivattelee hiuksiaan: \"Tuo on liian hyvä sulle. Älä sössi.\""
+
+var kutsu := ""  # Siitarissa sovittu kyyti: "lava" tai "paapeli" (Helena nousee mopon taakse, kun lähdet Siitarista)
+var kutsu_day := -1
+var kyyti_kohde := ""  # kyydissä: "" (sauna asemalta), "lava" tai "paapeli"
+var varoitukset := 0
+var varoitus_kertomatta := false
+var lahtenyt := false  # lähti huumetien takia (luku 5 ei valmistu ennen kirjettä)
+var huume_day := -100  # viimeisin huumemyynti
+var _sanottu := {}  # Siitarin repliikit
+
 var tavattu := false
 var saunat := 0  # saunakerrat Helenan kanssa
 var pyynto_day := -1  # päivä, jona Helena pyysi kylmiä
@@ -71,8 +130,36 @@ func _init() -> void:
 
 
 func paikalla() -> bool:
-	return game._between(game.clock_min, AUKI) and sauna_day != game.day \
+	return saunat == 0 and game._between(game.clock_min, AUKI) and sauna_day != game.day \
 		and lahti_day != game.day and not kyydissa
+
+
+func _t():
+	return game.quests.tarina
+
+
+## Luku 5: Helena istuu Siitarissa iltaisin ensimmäisen saunan jälkeen (ei saunapäivänä, ei lähdettyään eikä lupauksen
+## jälkeen: silloin hän on jo Kajaanissa).
+func siitarissa() -> bool:
+	return saunat > 0 and not lahtenyt and not _t().lippu("helena_lupaus") and sauna_day != game.day \
+		and game._between(game.clock_min, SIITARI_AUKI) and not kyydissa and lahti_day != game.day
+
+
+func lupaus_valmis() -> bool:
+	var t = _t()
+	return t.lippu("helena_laituri") and t.lippu("helena_duetto") and t.lippu("helena_valssi") and t.lippu("helena_paapeli") \
+		and t.arvo("helena") >= LUPAUS_RAJA and not t.lippu("helena_lupaus")
+
+
+## Karaokeduetto ohi (main.gd _start_karaoke duet): hyvä +10, yritys +5, kerran.
+func duetto_ohi(score: float) -> String:
+	var t = _t()
+	var eka: bool = not t.lippu("helena_duetto")
+	t.aseta_lippu("helena_duetto")
+	if eka:
+		t.muuta("helena", H_DUETTO if score >= DUETTO_HYVA else H_DUETTO_YRITYS)
+	game._save_game()
+	return DUETTO_HYVA_T if score >= DUETTO_HYVA else DUETTO_HUONO_T
 
 
 ## Kylmät mukana: ostettu tänään pyynnön jälkeen ja vielä tallella (kalja tai Koskenkorva).
@@ -192,6 +279,10 @@ func tick(_e: bool) -> void:
 	var mt: Node = game.mopo_trip
 	if kyydissa:
 		_tick_kyyti(mt)
+	elif kutsu != "" and kutsu_day == game.day:
+		_tick_kutsu(mt)
+	elif kutsu != "":
+		kutsu = ""
 	# Viimeinen juna klo 21: pyyntö jäi täyttämättä (tai kylmät tuotiin myöhässä).
 	if pyynto_day == game.day and lahti_day != game.day and sauna_day != game.day and not kyydissa \
 			and not game._between(game.clock_min, AUKI) and game.clock_min >= AUKI.y:
@@ -218,16 +309,70 @@ func tick(_e: bool) -> void:
 		_puhe(walk, mt.on_foot != null)
 
 
+## Siitarissa sovittu kyyti: kun pelaaja on Siitarista ulkona mopon selässä Vaalassa, Helena istuu takana.
+func _tick_kutsu(mt: Node) -> void:
+	if mt == null or not mt.active or mt.alue != "vaala" or mt.mopo == null or mt.on_foot != null or game._santtu_riding:
+		return
+	if game.state == "in_siitari" or game.state == "cutscene":
+		return
+	kyydissa = true
+	kyyti_kohde = kutsu
+	kutsu = ""
+	mt.mopo.set_passenger(Cut.HELENA, KYYTI_NOSTO, KYYTI_TAAKSE)
+	game._show_message("Helena hyppää mopon taakse: \"%s\"" % ("Lavalle! Mää pidän kiinni." if kyyti_kohde == "lava" else
+		"Paapeli, täältä tullaan. Älä aja ojaan."), 3.5)
+
+
 ## Kyydissä: mopo pois Vaalan kartalta tai kyytiläinen vaihtui (mopo kotiin, Santtu) = Helena jää pois.
 func _tick_kyyti(mt: Node) -> void:
-	var ok: bool = mt != null and mt.active and mt.alue == "vaala" and mt.mopo != null and mt.mopo._passenger_look == Cut.HELENA
+	var alue_ok: bool = mt != null and (mt.alue == "vaala" or (kyyti_kohde == "paapeli" and mt.alue == "neittava"))
+	var ok: bool = mt != null and mt.active and alue_ok and mt.mopo != null and mt.mopo._passenger_look == Cut.HELENA
 	if ok:
 		return
 	kyydissa = false
+	kyyti_kohde = ""
 	lahti_day = game.day
 	if mt != null and mt.mopo != null and mt.mopo._passenger_look == Cut.HELENA:
 		mt.mopo.set_passenger({})
 	game._queue_message(PUDOTUS, 4.0)
+
+
+## Kyydissä tietyllä kohteella (main.gd: lava, Paapeli).
+func kyydissa_kohde(k: String) -> bool:
+	return kyydissa and kyyti_kohde == k
+
+
+func _pois_kyydista() -> void:
+	kyydissa = false
+	kyyti_kohde = ""
+	var mt: Node = game.mopo_trip
+	if mt != null and mt.mopo != null and mt.mopo._passenger_look == Cut.HELENA:
+		mt.mopo.set_passenger({})
+
+
+## Lavan jälkeen (main.gd _on_lava_finished): tanssittu (score >= 0) = valssi, +15 kerran. Helena kävelee serkulle.
+func valssi_ohi(score: float) -> String:
+	_pois_kyydista()
+	lahti_day = game.day  # ei enää Siitarissa tänä iltana
+	if score < 0.0:
+		return VALSSI_EI_T
+	if not _t().lippu("helena_valssi"):
+		_t().aseta_lippu("helena_valssi")
+		_t().muuta("helena", H_VALSSI)
+	game._save_game()
+	return VALSSI_T
+
+
+## Paapelin vierailu ohi (main.gd _helena_paapeli): Santtu tapasi Helenan, +10 ja luottamus +5, kerran.
+func paapeli_ohi() -> String:
+	_pois_kyydista()
+	lahti_day = game.day
+	if not _t().lippu("helena_paapeli"):
+		_t().aseta_lippu("helena_paapeli")
+		_t().muuta("helena", H_PAAPELI)
+		_t().muuta("luottamus", 5.0)
+	game._save_game()
+	return PAAPELI_SANTTU
 
 
 ## Helena kääntyy tulijaan, huikkaa joskus ja tarjoaa juttelua PUHE_R:n päässä.
@@ -263,13 +408,40 @@ func hello(who: String) -> String:
 	if not _v.is_empty() and is_instance_valid(_v.helena):
 		(_v.helena as Node3D).play("Idle_Talking", 0.3)
 		(_v.kupla as Label3D).text = ""
+	if game.state == "in_siitari":
+		return _siitari_hello()
 	if pyynto_day == game.day:
 		return HELLO_KYLMAT if kylmat() else HELLO_ODOTTAA
 	return HELLO_EKA if eka or saunat == 0 else HELLO_TAAS
 
 
+func _siitari_hello() -> String:
+	if varoitus_kertomatta:
+		varoitus_kertomatta = false
+		return VAROITUS
+	if lupaus_valmis():
+		return LUPAUS_HELLO
+	return SIITARI_HELLO[game.day % SIITARI_HELLO.size()]
+
+
 func options(who: String, o: Array) -> void:
 	if who != "helena":
+		return
+	if game.state == "in_siitari":
+		if lupaus_valmis():
+			o.append(game._opt("helena_lupaa", "Mä tuun perästä. Lupaan.", true, "", true))
+		var hinta: float = game.KARAOKE_PRICE
+		o.append(game._opt("helena_duetto", "Lauletaanko duetto? (%s €)" % game._eur(hinta), game.money >= hinta, "Rahat ei riitä",
+			not _t().lippu("helena_duetto")))
+		var santtu: bool = game._santtu_riding
+		if kutsu_day != game.day or kutsu == "":
+			o.append(game._opt("helena_lavalle", "Lähetäänkö lavalle?", not santtu, "Santtu istuu jo mopon takana",
+				not _t().lippu("helena_valssi")))
+			if not _t().lippu("helena_paapeli"):
+				o.append(game._opt("helena_paapeliin", "Tuu käymään Paapelissa. Santtu lämmittää saunan.", not santtu,
+					"Santtu istuu jo mopon takana", true))
+		o.append(game._opt("helena_sjuttu", "Mitä kuuluu?"))
+		o.append(game._opt("helena_ei", "Pitää mennä."))
 		return
 	if pyynto_day != game.day:
 		o.append(game._opt("helena_kyyti", "Tarviitko kyytiä?", true, "", true))
@@ -308,9 +480,28 @@ func choose(id: String) -> bool:
 		"helena_juttu":
 			game._talk_box.reply(seuraava_repliikki(), game._talk_options(), "")
 		"helena_ei":
-			game._talk_box.reply(EI, [game._opt("lopeta", "Lopeta")], "")
+			var ei := "Mee vaan. Mää istun tässä vielä yhen lonkeron verran." if game.state == "in_siitari" else EI
+			game._talk_box.reply(ei, [game._opt("lopeta", "Lopeta")], "")
 		"helena_lahe":
 			_kyytiin()
+		"helena_lavalle", "helena_paapeliin":
+			kutsu = "lava" if id == "helena_lavalle" else "paapeli"
+			kutsu_day = game.day
+			game._talk_box.reply(LAVALLE_KYSY if kutsu == "lava" else PAAPELI_KYSY, [game._opt("lopeta", "Lopeta")],
+				"Helena nousee mopon taakse, kun lähdet Siitarista." + (" Lava on niemen kärjessä Pahalahdentien päässä."
+				if kutsu == "lava" else " Paapeliin Vuolijoentietä."))
+		"helena_sjuttu":
+			var i: int = _sanottu.get("i", game.day) % SIITARI_LINES.size()
+			_sanottu["i"] = i + 1
+			game._talk_box.reply(SIITARI_LINES[i], game._talk_options(), "")
+		"helena_duetto":
+			game._talk_box.reply(DUETTO_KYSY, [], "")
+			game._talk_box.close()
+			game.money -= game.KARAOKE_PRICE
+			game._start_karaoke(true)
+		"helena_lupaa":
+			lupaa()
+			game._talk_box.reply(LUPAUS_VASTAUS, [game._opt("lopeta", "Lopeta")], "Helena odottaa Kajaanissa.")
 	return true
 
 
@@ -341,7 +532,7 @@ func mopo_lahella() -> bool:
 
 ## Uiton sauna alkaa (main.gd _uitto_sauna): Helena mukaan, jos hän on kyydissä ja mopo on Uiton pihassa.
 func saunaan() -> bool:
-	if not kyydissa:
+	if not kyydissa or kyyti_kohde != "":
 		return false
 	var mt: Node = game.mopo_trip
 	if mt == null or mt.mopo == null or mt.vaala == null or mt.alue != "vaala":
@@ -362,10 +553,39 @@ func sauna_ohi() -> void:
 		game.tilat.add("moraali", 0.2)
 		game.tilat.add("stressi", 0.15)
 	game.tilat.first("helena_sauna", 0.4)
+	if not _t().lippu("helena_laituri"):  # luku 5 vaihe 1
+		_t().aseta_lippu("helena_laituri")
+		_t().muuta("helena", H_LAITURI)
 	game._queue_message("Helena jäi Uiton laiturille kuivattelemaan: \"Kiitti kyydistä, komistus. Kaveri saa nyt ootella.\"", 4.5)
 
 
+## Lupaus: seurustelu virallista, Helena lähtee Kajaaniin ja odottaa siellä (päiväkirja, Kajaanin avautuminen).
+func lupaa() -> void:
+	_t().aseta_lippu("helena_lupaus")
+	game.tilat.first("helena_lupaus", 0.5)
+	game._save_game()
+
+
+## Huumemyynti Vaalassa seurustelun aikana: varoitus, sitten lähtö.
+func _huumetie() -> void:
+	huume_day = game.day
+	if saunat == 0 or lahtenyt or _t().lippu("helena_lupaus"):
+		return
+	varoitukset += 1
+	if varoitukset == 1:
+		varoitus_kertomatta = true
+		_t().muuta("helena", H_VAROITUS)
+	else:
+		lahtenyt = true
+		varoitus_kertomatta = false
+		game._queue_message(LAHTO_HUUME, 6.0)
+	game._save_game()
+
+
 func on_event(ev: String, data: Dictionary) -> void:
+	if ev == "myynti":
+		_huumetie()
+		return
 	# Vaalan K-Market (main.gd _on_vaala_shop_exited): kylmät pyynnön jälkeen ennen viimeistä junaa.
 	if ev == "vaala_osto" and pyynto_day == game.day and lahti_day != game.day and sauna_day != game.day:
 		if data.get("kalja", false):
@@ -377,8 +597,16 @@ func on_event(ev: String, data: Dictionary) -> void:
 
 
 func aamu(_at_m: bool) -> String:
+	# Kirje Kajaanista: velaton ja KIRJE_PV päivää ilman huumekauppaa.
+	if lahtenyt and game.day - huume_day >= KIRJE_PV and _t().arvo("velka") <= 0.0:
+		lahtenyt = false
+		varoitukset = 0
+		lupaa()
+		return KIRJE
+	kutsu = ""
 	if kyydissa:
 		kyydissa = false
+		kyyti_kohde = ""
 		var mt: Node = game.mopo_trip
 		if mt != null and mt.mopo != null and mt.mopo._passenger_look == Cut.HELENA:
 			mt.mopo.set_passenger({})
@@ -387,7 +615,9 @@ func aamu(_at_m: bool) -> String:
 
 func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value("rikos_helena", "tila", {"tavattu": 1 if tavattu else 0, "saunat": saunat, "pyynto_day": pyynto_day,
-		"kylmat_day": kylmat_day, "kalja": 1 if kylmat_laji == "kalja" else 0, "sauna_day": sauna_day, "lahti_day": lahti_day})
+		"kylmat_day": kylmat_day, "kalja": 1 if kylmat_laji == "kalja" else 0, "sauna_day": sauna_day, "lahti_day": lahti_day,
+		"varoitukset": varoitukset, "varoitus_kertomatta": 1 if varoitus_kertomatta else 0, "lahtenyt": 1 if lahtenyt else 0,
+		"huume_day": huume_day})
 
 
 func load_from(cfg: ConfigFile) -> void:
@@ -399,6 +629,10 @@ func load_from(cfg: ConfigFile) -> void:
 	kylmat_laji = "kalja" if d.get("kalja", 1) == 1 else "kossu"
 	sauna_day = d.get("sauna_day", -1)
 	lahti_day = d.get("lahti_day", -1)
+	varoitukset = d.get("varoitukset", 0)
+	varoitus_kertomatta = d.get("varoitus_kertomatta", 0) == 1
+	lahtenyt = d.get("lahtenyt", 0) == 1
+	huume_day = d.get("huume_day", -100)
 	kyydissa = false
 
 
@@ -705,13 +939,13 @@ func testi(_arg: String) -> void:
 		_vika("sauna ei päättänyt kyytiä")
 	if not "helena_sauna" in game.tilat.firsts:
 		_vika("päiväkirjan tehtävä ei valmistunut (first:helena_sauna)")
-	# Kerran päivässä: saunan jälkeen ei enää asemalla samana iltana; seuraavana iltana taas.
+	# Saunan jälkeen ei enää asemalla; seuraavana iltana Helena on Siitarissa (luku 5, tarina_helena testaa enemmän).
 	game.clock_min = 19 * 60
 	if paikalla():
 		_vika("asemalla vielä saunan jälkeen samana päivänä")
 	game.day += 1
-	if not paikalla():
-		_vika("ei asemalla seuraavana iltana")
+	if paikalla() or not siitarissa():
+		_vika("seuraavana iltana ei Siitarissa (asemalla %s, Siitarissa %s)" % [paikalla(), siitarissa()])
 	# Myöhässä: pyyntö kuultu, mutta klo 21 Helena lähtee junalla; myöhemmät kylmät eivät kelpaa.
 	pyynto_day = game.day
 	game.clock_min = 21 * 60 + 5

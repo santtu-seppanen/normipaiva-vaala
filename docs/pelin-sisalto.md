@@ -1314,9 +1314,19 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   "johonki, missä on lämmintä ja kylmää juotavaa", kunhan kylmät tuodaan ensin. Kylmät ostetaan K-Market Tervaportista pyynnön
   jälkeen (kuutonen tai Koskenkorva; repun vanhat kaljat ovat lämpimiä), ja Helena nousee mopon takapenkille (sama istuma-asento kuin
   Santulla) ja ottaa kylmät mukaan. Uiton saunalla (Uitontien päässä) löylyvälikohtaus on Helenan kanssa Santun sijaan.
-  Kerran päivässä: saunan jälkeen hän ei ole enää laiturilla samana iltana. Jos kylmiä ei tuoda, klo 21 hän lähtee illan viimeisellä
+  Saunan jälkeen hän ei enää odota laiturilla (luku 5, alla). Jos kylmiä ei tuoda, klo 21 hän lähtee illan viimeisellä
   junalla. Kyyti päättyy, jos mopolla poistutaan Vaalan kartalta. Päiväkirjan sivutehtävä "Helena asemalaiturilla". Testi
   `--scene=helena_vaala`.
+- **Luku 5 Helena (#169, `rikos/helena.gd`, testi `aja.sh scene tarina_helena`):** ensimmäisen saunan jälkeen Helena jää
+  viikoksi serkun luo Sahanrantaan eikä enää odota asemalla, vaan istuu iltaisin klo 18–23 Siitarissa salin keskipöydässä.
+  Mittari Helena (0–100) kasvaa vaiheista: sauna +15, karaokeduetto (Helena lavalla vieressä) +10, tai +5 huonosta
+  yrityksestä, valssi lavalla +15 (Siitarista "Lähetäänkö lavalle?": Helena nousee mopon taakse, kun lähdet, ja on
+  lavalla tanssiparisi) ja Paapelin vierailu +10 ("Tuu käymään Paapelissa": mopon takana mökille, Santtu tulee
+  tynnyrisaunalle tarkastamaan, löylyt Helenan kanssa ja Santun sana kuistilla: "Tuo on liian hyvä sulle. Älä sössi.",
+  luottamus +5). Kun vaiheet on tehty ja mittari on vähintään 60, Helena kertoo lähtevänsä Kajaaniin, ja pelaaja lupaa
+  tulla perästä ("Tuu sitte ku sulla on jotaki"): luku tehty, Helena odottaa Kajaanissa. Huumemyynti Vaalassa kantautuu
+  Helenalle kylän kautta: ensimmäisestä varoitus (−20, hän sanoo sen seuraavalla kerralla), toisesta hän lähtee
+  aamujunalla. Takaisin vain velattomana ja kahden viikon jälkeen ilman huumekauppaa: kirje Kajaanista (lupaus kirjeitse).
 
 ## Retket (taksilla Vaalan matkakeskukselta)
 

@@ -120,6 +120,18 @@ const CHAPTERS := [
 		{"id": "v_elokuva", "text": "Valentin Vaalan elokuvapäivät Veturitallilla (kesäkuun lopussa, klo 13–17).",
 			"done": "flag:uusi_peli", "hint": "auto", "ei_esta": true, "optional": true},
 	]},
+	# Luku 5 Helena (docs/tarinarunko.md, #169, rikos/helena.gd): laiturilta seurusteluksi. Saunan jälkeen Helena istuu
+	# Siitarissa iltaisin 18–23; duetto ja lupaus siellä. Lupaus vaatii vaiheet 1–4 ja mittarin helena >= 60.
+	{"id": "luku_helena", "title": "5. Helena", "naytos": 2, "steps": [
+		{"id": "h_laituri", "text": "Helena asemalaiturilla: kylmät ja kyyti Uiton saunalle.", "done": "flag:helena_laituri|first:helena_sauna",
+			"hint": "auto"},
+		{"id": "h_duetto", "text": "Helena istuu iltaisin Siitarissa. Duetto karaokessa?", "done": "flag:helena_duetto",
+			"hint": "auto", "ei_esta": true},
+		{"id": "h_valssi", "text": "Lavalle Helenan kanssa: valssi.", "done": "flag:helena_valssi", "hint": "auto", "ei_esta": true},
+		{"id": "h_paapeli", "text": "Helena mopon takana Paapeliin: Santtu tapaa hänet.", "done": "flag:helena_paapeli",
+			"hint": "auto", "ei_esta": true},
+		{"id": "h_lupaus", "text": "Helena lähtee Kajaaniin. Mitä sää lupaat?", "done": "flag:helena_lupaus", "hint": "auto"},
+	]},
 ]
 
 ## Sivutehtävät: id, otsikko, kuvaus (kun tiedossa), tiedossa-ehto, valmis-ehto ja valinnainen edistymisavain
