@@ -670,6 +670,8 @@ const TALKERS := {
 	"apteekki": ["Farmaseutti", Color(0.2, 0.7, 0.45)],
 	"apteekki_taka": ["Farmaseutti (luukulla)", Color(0.45, 0.7, 0.5)],
 	"gasthaus": ["Gasthausin emäntä", Color(0.75, 0.9, 0.6)],
+	"puhelin_helena": ["Helena puhelimessa", Color(1.0, 0.55, 0.6)],  # luku 6: kämpän puhelin (rikos/kamppa.gd)
+	"puhelin_santtu": ["Santtu puhelimessa", Color(0.85, 0.75, 0.55)],
 	"valjus": ["Hotelli Valjuksen vastaanotto", Color(0.55, 0.7, 1.0)],
 	"kirjastonhoitaja": ["Kirjastonhoitaja", Color(0.85, 0.7, 0.95)],
 	"kouluttaja": ["Kouluttaja Raija", Color(0.8, 0.55, 0.9)],  # ATK-alkeet pääkirjaston kurssiluokassa (#50)
@@ -1230,7 +1232,9 @@ func _loading_hide() -> void:
 
 func _process(delta: float) -> void:
 	_url_cheat_tick()
-	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_taneli", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
+	if _kamppa_jatko and ladattu and not menu.visible:
+		_kamppa_jatka()
+	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_taneli", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa"]
 	_urheilutalo_yard_tick()
 	var at_mokki := _at_mokki()
 	_clock_fast_keys()
@@ -1359,6 +1363,9 @@ func _process(delta: float) -> void:
 			if not _item_menu.is_open():
 				_hint.text = apteekki_int.hint
 				_bar_prompt(apteekki_int, {"tiski": "apteekki"})
+		"in_kamppa":
+			if not _item_menu.is_open() and kamppa_int != null:
+				_hint.text = kamppa_int.hint
 		"in_urheilutalo":
 			if not _item_menu.is_open():
 				_hint.text = urheilutalo_int.hint
@@ -2626,6 +2633,8 @@ func _active_walker() -> CharacterBody3D:
 			return museo_int.walker
 		"in_bandi":
 			return bandi_int.walker
+		"in_kamppa":
+			return kamppa_int.walker
 		"in_mokki":
 			return mokki_int.walker
 	return player
@@ -2633,7 +2642,7 @@ func _active_walker() -> CharacterBody3D:
 
 ## Sisätilat ja Kajaanin kävely (tila "in_*"), joissa hahmo kävelee vapaasti (_indoor_eat, esc_valikko_ok).
 const VAPAAT_SISATILAT := ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_taneli", "in_mokki", "in_asema", "in_retki",
-	"in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
+	"in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa"]
 
 
 ## Esc-taukovalikon saa auki (menu.gd): ulkona, minipelissä (minipeli lopettaa itse, ks. esc_lopettaa) ja sisätiloissa ja
@@ -2735,7 +2744,7 @@ func _own_drink_in_bar() -> void:
 ## toimia hyllyllä. Suljettaessa vielä saman ruudun yli (_enter_frame).
 func _interior_busy(on: bool) -> void:
 	var it: Node = {"in_mokki": mokki_int, "in_shop": interior,
-		"in_taneli": taneli_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int, "in_kirjasto": kirjasto_int, "in_kino": kino_int, "in_sisu": sisu_int, "in_museo": museo_int, "in_bandi": bandi_int, "in_kbaari": kbaari_int}.get(state)
+		"in_taneli": taneli_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int, "in_kirjasto": kirjasto_int, "in_kino": kino_int, "in_sisu": sisu_int, "in_museo": museo_int, "in_bandi": bandi_int, "in_kbaari": kbaari_int, "in_kamppa": kamppa_int}.get(state)
 	if it == null:
 		return
 	it.busy = on
@@ -3901,6 +3910,8 @@ func _hhmm(m: float) -> String:
 ## Laiturilla E (Vaalassa kohde "kajaani", Kajaanissa "vaala"): lippuvalikko.
 func _juna_laituri(kohde: String) -> void:
 	if _naytos1_esto(NAYTOS1_EI_MOPOA):
+		return
+	if kohde == "kajaani" and _naytos2_esto():  # luku 6 (#169): Kajaani aukeaa Helenan soitosta
 		return
 	if _juna_lippu == kohde:
 		_show_message("Lippu on jo taskussa. Juna tulee laiturille, odota.", 2.5)
@@ -5492,6 +5503,8 @@ func _bussi_osta(kohde: String) -> bool:
 
 ## Laiturilla 1 (Kajaani) tai matkakeskuksen pysäkillä (Vaala) E: odotus seuraavaan vuoroon, lippu tarvittaessa kuljettajalta.
 func _bussi_pysakki(kohde: String) -> void:
+	if kohde == "kajaani" and (_naytos1_esto(NAYTOS1_EI_MOPOA) or _naytos2_esto()):
+		return
 	if _bussi_kutsuttu and kohde == "vaala":
 		_show_message("Bussi tulee laituriin. Nouse etuovesta.", 2.5)
 		return
@@ -7526,7 +7539,7 @@ var _retki_vaala := false  # lähtö Vaalan taksitolpalta (mopomatkan maailma): 
 
 
 func _taxi_retki(id: String) -> void:
-	if _naytos1_esto(NAYTOS1_EI_MOPOA):
+	if _naytos1_esto(NAYTOS1_EI_MOPOA) or _naytos2_esto():
 		return
 	var r: Dictionary = Retket.LISTA[id]
 	var offer := Retket.tarjous(id, _in_vaala)
@@ -8330,6 +8343,8 @@ func _talk_end() -> void:
 			kbaari_int.block_interact()
 		elif state == "in_kirjasto":
 			kirjasto_int.block_interact()
+		elif state == "in_kamppa":
+			kamppa_int.block_interact()
 		elif state == "in_kino":
 			kino_int.block_interact()
 		elif state == "in_sisu":
@@ -11050,7 +11065,7 @@ func _make_mopo_trip() -> void:
 			return closed_text({"kmarket": "kauppa", "siitari": "siitari", "lava": "lava", "apteekki": "apteekki", "urheilutalo": "urheilutalo"}[id]) if id in ["kmarket", "siitari", "lava", "apteekki", "urheilutalo"] else ""
 		mopo_trip.door_hidden = func(id: String) -> bool: return (id == "kokko" and not _juhannus()) or (id == "viski" and "viski" in viina_found) or \
 			(id == "katko" and asema_katkot.get("vaala", 0) != 1) or (id == "portti" and _lava_pass_now() != "") or (id == "klaffipoyta" and klaffipoyta) or \
-			(id.begins_with("kolmio_") and _kolmio_door_hidden(id))
+			(id.begins_with("kolmio_") and _kolmio_door_hidden(id)) or (id.begins_with("kamppa_") and rikos_osa("kamppa").ovi() != id)
 		if _paper != null:
 			_paper.mopo_trip = mopo_trip
 
@@ -11812,6 +11827,233 @@ func _gasthaus_morning(intro: String, msg: String) -> void:
 	_show_message(msg, 4.5)
 
 
+# --- Luku 6 Oma kämppä (#169, rikos/kamppa.gd) -----------------------------------------------------------------
+## Kämpän sisätila (kamppa_interior.gd) kaukana muusta maailmasta, kolme versiota (kiertotie, gasthaus, asema).
+const KAMPPA_INT_POS := Vector3(20000, 0, -20000)
+const KAJAANI_KIINNI := "Kajaaniin on vielä aikaa. Ensin elämä kuntoon Vaalassa: oma kämppä ja joku, joka odottaa Kajaanissa."
+var kamppa_int: Node3D = null
+var _kajaani_testi := false  # testikohtaukset olettavat Kajaanin auki (tarina_kamppa testaa lukon itse)
+
+
+func _ensure_kamppa_int() -> void:
+	if kamppa_int != null:
+		return
+	kamppa_int = load("res://scripts/kamppa_interior.gd").new()
+	kamppa_int.position = KAMPPA_INT_POS
+	add_child(kamppa_int)
+	kamppa_int.exited.connect(_on_kamppa_exited)
+	kamppa_int.acted.connect(_on_kamppa_acted)
+
+
+## Kajaani (juna, linja-auto, taksiretket) aukeaa näytöksessä III: Helenan soitto kämppään (lippu kajaani_auki) tai
+## vanhan tallennuksen Kajaanin käynti (quests.sync).
+func _kajaani_auki() -> bool:
+	return quests.tarina.naytos >= 3 or _kajaani_testi
+
+
+func _naytos2_esto() -> bool:
+	if _kajaani_auki():
+		return false
+	_show_message(KAJAANI_KIINNI, 3.5)
+	return true
+
+
+## Kämpän ovi Vaalan kartalla: [paikka oven edessä, ulos] mopo_tripin koordinaateissa tai [] (ei kämppää / ei Vaalaa).
+func _kamppa_ovi_paikka() -> Array:
+	var id: String = rikos_osa("kamppa").ovi()
+	if mopo_trip == null or mopo_trip.vaala == null or id == "":
+		return []
+	for d in mopo_trip.vaala.doors:
+		if d.id == id:
+			return [d.pos, d.out]
+	return []
+
+
+## Kämpän ovella E (ovi kamppa_kiertotie / kamppa_asema, Gasthausissa "Mene huoneeseen"): ratsia, muuttopäivä tai sisälle.
+func _kamppa_ovi() -> void:
+	var ko = rikos_osa("kamppa")
+	if ko.kamppa == "":
+		return
+	if _kamppa_ratsia():
+		return
+	if not ko.muutto:
+		_kamppa_muutto()
+		return
+	Sfx.play("door", -3.0)
+	_enter_kamppa("ovi")
+	var h = rikos_osa("helena")
+	if h.kyydissa_kohde("kamppa"):  # Helena kyydissä Siitarista: vierailu (helena.gd kamppa_vierailu)
+		kamppa_int.seat_guest(Cutscene.HELENA, "nojatuoli" if ko.kalusteet.nojatuoli else "sanky")
+		_show_message(h.kamppa_vierailu(ko.kamppa), 5.0)
+
+
+## Aseman yläkerran ratsia (kuumuus > 70): Roivainen odottaa, PIDÄTETTY (rikos/kamppa.gd ratsia_nyt).
+func _kamppa_ratsia() -> bool:
+	var ko = rikos_osa("kamppa")
+	if not ko.ratsia_ehto():
+		return false
+	if state == "in_kamppa":
+		kamppa_int.leave()
+		state = _vaala_state
+		_mopo_resume()
+	return ko.ratsia_nyt()
+
+
+## Muuttopäivä kämpän ovella (cutscene.gd muuttopaiva): mopo, Talbot jos korjattu (Masa ajaa), Santun nojatuoli.
+## Legendaarinen hetki "oma_kamppa" (lavastettu), kello +2 h, sitten sisälle.
+func _kamppa_muutto() -> void:
+	var ko = rikos_osa("kamppa")
+	var od := _kamppa_ovi_paikka()
+	var loppu := func() -> void:
+		_hud.visible = true
+		_advance_clock(120.0)
+		ko.muutto_tehty()
+		_ending("oma_kamppa")
+		if state == "cutscene":
+			state = _vaala_state
+		_enter_kamppa("ovi")
+		_show_message("Oma kämppä! Aamu alkaa nyt täältä, ja mopo odottaa pihassa.", 4.0)
+	if od.is_empty() or not cutscene.has_method("muuttopaiva"):
+		loppu.call()
+		return
+	mopo_trip.stop()
+	_mopo_foot_inside()
+	state = "cutscene"
+	_hud.visible = false
+	var talbot: bool = "talbot_maalattu" in tilat.firsts
+	var cast := {"pelaaja": Looks.player(), "santtu": Mokki.SANTTU_LOOK, "talbot": talbot, "kamppa": ko.kamppa,
+		"masa": preload("res://scripts/rikos/amikset.gd").LOOKS.masa if talbot else {}}
+	cutscene.call("muuttopaiva", mopo_trip.to_global(od[0]), od[1], cast, loppu)
+
+
+func _enter_kamppa(at := "ovi") -> void:
+	var ko = rikos_osa("kamppa")
+	_ensure_kamppa_int()
+	if mopo_trip != null:
+		mopo_trip.stop()
+		_mopo_foot_inside()
+	state = "in_kamppa"
+	_mopo_label.visible = false
+	_compass.visible = false
+	kamppa_int.set_variant(ko.kamppa)
+	kamppa_int.set_kalusteet(ko.kalusteet)
+	kamppa_int.enter(at)
+	kamppa_int.block_interact(0.5)  # ovikeskustelun (Gasthaus) tai oven E ei saa heti viedä ulos
+	var soi: bool = ko.tarkista_puhelu() != ""
+	kamppa_int.phone_ring(soi)
+	if soi:
+		_show_message("Kämpän puhelin soi!", 3.0)
+
+
+func _on_kamppa_exited() -> void:
+	kamppa_int.phone_ring(false)
+	kamppa_int.clear_guests()  # Helena lähtee serkulle
+	kamppa_int.leave()
+	Sfx.play("door_close", -3.0)
+	state = _vaala_state
+	_mopo_label.visible = true
+	_compass.visible = true
+	_mopo_resume()
+
+
+func _on_kamppa_acted(kind: String) -> void:
+	var ko = rikos_osa("kamppa")
+	kamppa_int.block_interact()
+	match kind:
+		"sanky":
+			_kamppa_sleep()
+		"puhelin":
+			var who: String = ko.vastaa()
+			kamppa_int.phone_ring(false)
+			if who == "":
+				_show_message("Puhelin tuuttaa. Kenelle sää soittaisit? Kaikki tärkeät soittaa itte.", 2.5)
+			else:
+				_talk_open(who, null)
+		"nojatuoli":
+			_show_message(ko.nojatuoli(), 3.0)
+		"jaakaappi":
+			_show_message(ko.jaakaappi(), 3.0)
+		"laatikot":
+			_show_message("Mopopoikien laatikot, teippiä joka saumassa. Parempi olla kattomatta.", 3.0)
+
+
+## Yö omassa kämpässä: aseman yläkerrassa kuuma kämppä ratsataan yöllä, muuten aamu alkaa sängyn vierestä.
+func _kamppa_sleep() -> void:
+	var ko = rikos_osa("kamppa")
+	if _kamppa_ratsia():
+		return
+	var oma: bool = ko.kalusteet.sanky or ko.kamppa == "gasthaus"
+	Sfx.play("cloth", -3.0)
+	_kamppa_morning("Nukuit omassa kämpässä. %s\n" % ("Omassa sängyssä nukkuu paremmin kuin kuistin patjalla." if oma
+		else "Patja lattialla, mutta oma."))
+
+
+## Uusi päivä kämpästä: päivä vaihtuu kuten Gasthausissa (_new_day where "kamppa"), mopo kämpän pihaan ja pelaaja
+## sisälle sängyn viereen. Maanantain häätö (rikos/kamppa.gd aamu) jättää herätyksen Paapelin kuistille.
+func _kamppa_morning(intro: String, lost := false) -> void:
+	_santtu_home()
+	mokki.ensure_built()
+	if kamppa_int != null and kamppa_int.active:
+		kamppa_int.leave()
+	var haato: bool = rikos_osa("kamppa").haato_huomenna()  # maanantain häätö: herätys Paapelista, Santun lappu
+	if _in_vaala:
+		if mopo_trip.on_foot != null:
+			walker_out.controls_enabled = false
+			mopo_trip.on_foot = null
+		state = _vaala_state
+		if haato:
+			_mopo_end_quiet()
+		else:
+			mopo_trip.stop()
+			_mopo_restore_hud()
+	if haato:
+		_new_day(mokki.porch_pos(0.9) - Vector3(0, 0.3, 0), lost, intro)
+		return
+	_new_day(mokki.porch_pos(0.9) - Vector3(0, 0.3, 0), lost, intro, "kamppa")
+	if not rikos_osa("kamppa").koti():
+		return
+	_kamppa_vaalaan()
+	_enter_kamppa("sanky")
+
+
+## Mopomatka Vaalaan ja mopo kämpän pihaan (aamu, tallennuksen jatko): ovelta 1,5 m ulos, keula poispäin ovesta,
+## matkamittari lähimmästä tienäytteestä.
+func _kamppa_vaalaan() -> void:
+	_start_mopo(false)
+	mopo_trip.target = "paapeli"
+	mopo_trip.set_world("vaala")
+	var od := _kamppa_ovi_paikka()
+	if od.is_empty():
+		return
+	var at: Vector3 = od[0]
+	var out: Vector3 = od[1]
+	var mp: CharacterBody3D = mopo_trip.mopo
+	mp.position = at + out * 1.5 + Vector3(0, 0.6, 0)
+	mp.rotation.y = atan2(-out.x, -out.z)
+	mp.speed = 0.0
+	var vl: Node3D = mopo_trip.vaala
+	var best := INF
+	for i in vl.road.size():
+		var d2 := Vector2(vl.road[i][0] - at.x, vl.road[i][2] - at.z).length_squared()
+		if d2 < best:
+			best = d2
+			mopo_trip._sample = i
+
+
+## Tallennuksen jatko (_resume_at_mokki): kun kämppä on koti, peli jatkuu kämpästä eikä mökin pihasta. Odottaa ensimmäiseen
+## ruutuun, jossa valikko on kiinni (tauko pois) ja Vaala valmis (_process).
+var _kamppa_jatko := false
+
+
+func _kamppa_jatka() -> void:
+	_kamppa_jatko = false
+	if state != "ulkona" or _in_vaala or not rikos_osa("kamppa").koti():
+		return
+	_kamppa_vaalaan()
+	_enter_kamppa("sanky")
+	_show_message("Jatkat kämpästä (%s)." % rikos_osa("kamppa").nimi_kamppa(), 2.5)
+
+
 ## Auto ajoi mopon päälle: WASTED Vaalan tiellä, Santun motkotus ja uusi päivä kotoa Vaalasta.
 ## reason_in: valmis syy (huumekaupan riskit _rikos_loppu: "pidatys", "yliannos"); tyhjä = syy auton tai junan mukaan.
 func _on_mopo_killed(cause := "car", reason_in := "") -> void:
@@ -11835,6 +12077,7 @@ func _on_mopo_killed(cause := "car", reason_in := "") -> void:
 	var here: Vector3 = mopo_trip.to_local(at)
 	var gast: Vector3 = vl.door_pos("gasthaus")
 	var to_gast := Vector2(here.x - gast.x, here.z - gast.z).length() < Vector2(here.x - mopo_trip.neittava.mokki_mopo.x, here.z - mopo_trip.neittava.mokki_mopo.z).length()
+	var kod := _kamppa_ovi_paikka() if rikos_osa("kamppa").koti() else []  # luku 6 (#169): oma kämppä on koti
 	var out := Vector3.FORWARD
 	for d in vl.doors:
 		if d.id == "gasthaus":
@@ -11850,7 +12093,11 @@ func _on_mopo_killed(cause := "car", reason_in := "") -> void:
 	var wake: Vector3
 	var face: Vector3
 	var place: String
-	if to_gast:
+	if not kod.is_empty():
+		wake = mopo_trip.to_global((kod[0] as Vector3) + (kod[1] as Vector3) * 1.0)
+		face = kod[1]
+		place = "Aamu kämpän ovella, Vaala. Kaikki paikat on kipeinä."
+	elif to_gast:
 		wake = mopo_trip.to_global(gast + out * 2.2)
 		face = out
 		place = "Aamu Gasthausin pihassa, Vaala. Kaikki paikat on kipeinä."
@@ -11860,7 +12107,9 @@ func _on_mopo_killed(cause := "car", reason_in := "") -> void:
 		face.y = 0.0
 		place = "Aamu Paapelin kuistilla. Kaikki paikat on kipeinä."
 	cutscene.wasted_phone(at, reason, cause, wake, face, place, func() -> void:
-		if to_gast:
+		if not kod.is_empty():
+			_kamppa_morning("Heräsit kämpiltä. Joku oli kantanut sut sisään ja mopon pihaan.\n", true)
+		elif to_gast:
 			_gasthaus_morning("Heräsit Gasthausin huoneesta. Joku oli kantanut sut sinne.\n",
 				"Gasthaus, Vaala. Mopo on pihassa, matka Paapeliin alkaa tästä.")
 		else:
@@ -12044,6 +12293,7 @@ func _sauna_cutscene(indoor := false) -> void:
 	_hud.visible = false
 	var frame: Transform3D = mokki_int.global_transform if indoor else mokki.sauna_frame()
 	var lay: Dictionary = mokki_int.sauna_layout() if indoor else {}
+	var lauantai: String = rikos_osa("kamppa").lauantaisauna()  # luku 6: kämpästä lauantain saunavuoroon (+2)
 	cutscene.sauna_relax(frame, false, func() -> void:
 		walker_out.stamina = 100.0
 		walker_out.exhausted = false
@@ -12068,7 +12318,8 @@ func _sauna_cutscene(indoor := false) -> void:
 			player.controls_enabled = true
 			player.activate_camera()
 		_hud.visible = true
-		_show_message("%s Kunto palautui." % ("Sisäsaunan löylyt ja Santun kaljat!" if indoor else "Löyly virkistää!"), 2.5),
+		_show_message("%s Kunto palautui.%s" % ["Sisäsaunan löylyt ja Santun kaljat!" if indoor else "Löyly virkistää!",
+			(" " + lauantai) if lauantai != "" else ""], 2.5 if lauantai == "" else 4.0),
 		lay, true, hide, juttu)
 
 
@@ -12915,6 +13166,8 @@ func _on_vaala_door(id: String) -> void:
 			_lava_gate()
 		"kiihdytys":
 			_talk_open("mopopojat", null)
+		"kamppa_kiertotie", "kamppa_asema":
+			_kamppa_ovi()
 		"pummi":
 			_pummi_lava()
 		"gasthaus":
@@ -14466,7 +14719,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "temput", "getaway", "turnajaiset", "amikset"]  # temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
+const RIKOS_OSAT := ["velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "temput", "getaway", "turnajaiset", "amikset", "kamppa"]  # kamppa: luku 6 Oma kämppä (#169); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -15120,10 +15373,25 @@ func _lose(reason: String, cause := "default", at := Vector3.INF) -> void:
 	_task_failed()
 	player.controls_enabled = false
 	_hud.visible = false
+	_day_end = {"pidatys": "poliisi", "yliannos": "ulko"}.get(cause, "auto")
+	if rikos_osa("kamppa").koti():  # luku 6 (#169): herätys omasta kämpästä, puhelu sängyn vieressä
+		var ko = rikos_osa("kamppa")
+		_ensure_kamppa_int()
+		if state == "in_kamppa" or kamppa_int.active:
+			kamppa_int.leave()
+		kamppa_int.set_variant(ko.kamppa)
+		kamppa_int.set_kalusteet(ko.kalusteet)
+		kamppa_int.visible = true
+		var kw: Vector3 = kamppa_int.to_global(kamppa_int.spots.sanky[0])
+		var kf: Vector3 = kamppa_int.global_position - kw
+		kf.y = 0.0
+		cutscene.wasted_phone(player.global_position if at == Vector3.INF else at, reason, cause, kw, kf,
+			"Aamu kämpillä. Kaikki paikat on kipeinä.",
+			func() -> void: _kamppa_morning("Heräsit kämpiltä. Joku oli tuonut sut kotiin.\n", true))
+		return
 	var wake := _koti_spawn()
 	var face: Vector3 = wake - mokki.gpos(Vector3(Mokki.COTTAGE_LOCAL.x, 0, Mokki.COTTAGE_LOCAL.y))  # kuistilta poispäin mökistä
 	face.y = 0.0
-	_day_end = {"pidatys": "poliisi", "yliannos": "ulko"}.get(cause, "auto")
 	cutscene.wasted_phone(player.global_position if at == Vector3.INF else at, reason, cause, wake, face,
 		"Aamu Paapelin kuistilla. Kaikki paikat on kipeinä.",
 		func() -> void: _new_day(wake, true, "Heräsit Paapelin kuistilta. Joku oli tuonut sut pihaan.\n"))
@@ -15209,7 +15477,7 @@ func _new_day(spawn: Vector3, lost: bool, intro := "", where := "") -> void:
 	for r in rikos:
 		var ra: String = r.aamu(true)
 		if ra != "":
-			bonus += "\n" + ra
+			_morning_info.append(ra)  # ennen luku 6:ta (#169) rivit jäivät bonus-muuttujaan, eikä esim. Helenan kirje näkynyt
 	if _juhannus():
 		_morning_info.append("Tänään on juhannusaatto! Illalla kokko Oulujärven rannalla ja juhannustanssit lavalla (TV kuvaa).")
 	var mokki_note := ""
@@ -15244,6 +15512,11 @@ func _new_day(spawn: Vector3, lost: bool, intro := "", where := "") -> void:
 		_hommat_prepare()
 		# Päivän tilarivit (stats_note) ovat Santun suulla, joten Gasthausin lapussa niitä ei ole.
 		_note.show_note([MORNING_HEAD.gasthaus.pick_random()], "– Gasthaus Vaala", 8.0)  # mopo ja matka: _gasthaus_morning
+		_flush_morning_info(intro)
+		return
+	if where == "kamppa":
+		hommat.stop()  # luku 6 (#169): omassa kämpässä ei ole lappua; herätys sängyn vierestä ja mopo pihaan: _kamppa_morning
+		_hommat_prepare()
 		_flush_morning_info(intro)
 		return
 	if where == "lato":
@@ -15325,6 +15598,7 @@ func _resume_at_mokki() -> void:
 		hommat.snitched = hm.snitched
 		hommat.carry = hm.carry
 	_hommat_prepare()
+	_kamppa_jatko = true  # luku 6: oma kämppä kotina = jatko kämpästä (_kamppa_jatka)
 
 
 
@@ -16103,7 +16377,7 @@ func _coffee() -> void:
 ## Kajaanin katu ja sen sisätilat: sammuminen vie Hotelli Valjukseen (_pass_out_kajaani). Uusi Kajaanin sisätila
 ## lisätään tähän, NIGHT_STATESiin ja _pass_out_kajaanin tekstiin.
 const KAJAANI_STATES := ["in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
-const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_taneli", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
+const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_taneli", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa"]
 
 
 func _night_tick(delta: float) -> void:
@@ -16193,7 +16467,16 @@ func _pass_out(kanni := false) -> void:
 	if state in KAJAANI_STATES or (state == "in_taneli" and _taneli_kadulta):
 		_pass_out_kajaani(drunk)  # Kajaanissa herätään Kajaanista (Hotelli Valjus), ei mökiltä
 		return
+	# Luku 6 (#169): oma kämppä on koti. Vaalassa ja retkiltä herätään kämpästä; mökillä ja sen pihalla Santun luota.
+	var alku_tila := state
+	var kamppaan: bool = rikos_osa("kamppa").koti() and state != "in_mokki" and \
+			(_in_vaala or state in ["in_kamppa", "in_asema", "in_siitari", "in_shop", "in_retki", "in_taneli"])
 	match state:
+		"in_kamppa":
+			kamppa_int.leave()
+			_mopo_end_quiet()
+			spawn = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
+			intro = "Sammuit kämpän lattialle kengät jalassa.\n"
 		"in_mokki":
 			mokki_int.leave()
 			state = _mokki_prev
@@ -16244,12 +16527,23 @@ func _pass_out(kanni := false) -> void:
 			else:
 				spawn = Vector3(player.global_position.x, 0, player.global_position.z)
 				intro = "Heräsit mökin pihalta mustikanvarvuista. Santtu: \"Sängyt on sisällä.\"\n"
+	if kamppaan and alku_tila != "in_kamppa":
+		intro = {"in_asema": "Sammuit aseman penkille. Rane talutti sut kämpille.\n",
+			"in_siitari": "Sammuit Siitarin terassille. Baarimikko soitti taksin, joka toi sut kämpille.\n",
+			"in_shop": "Sammuit Tervaportin kassajonoon. Kauppias talutti sut kämpille.\n",
+			"in_retki": "Sammuit retkellä. Taksikuski kuljetti sut kämpille eikä sanonut mitään.\n",
+			"in_taneli": "Sammuit Pitkän Tanelin nurkkapöytään. Taksi toi sut kämpille.\n"}.get(alku_tila,
+			"Sammuit kesken illan. Joku kuskasi sut kämpille ja jätti oven auki.\n")
 	if kanni:
 		money -= lost
 		intro = "Joit liikaa ja sammuit kesken päivän.\n" + intro + ("Lompakosta puuttuu %d €.\n" % lost if lost > 0 else "")
 	state = "cutscene"
 	player.controls_enabled = false
-	_new_day(spawn, false, intro + ("Krapula jyskyttää ohimoilla.\n" if drunk else "Selkä on jumissa ja silmät rähmällä.\n"))
+	var krapula := "Krapula jyskyttää ohimoilla.\n" if drunk else "Selkä on jumissa ja silmät rähmällä.\n"
+	if kamppaan:
+		_kamppa_morning(intro + krapula)
+	else:
+		_new_day(spawn, false, intro + krapula)
 	clock_min = PASS_OUT_WAKE
 	for k in ["vireys", "keskittyminen"]:
 		tilat.add(k, -0.4)
@@ -16339,6 +16633,7 @@ func _maybe_screenshot() -> void:
 	await get_tree().process_frame
 	if scene != "" and not scene in TESTIT_NAYTOS1:
 		quests.tarina.nosta_naytos(2)  # vanhat kohtaukset olettavat mopon ja Vaalan auki (#160)
+		_kajaani_testi = scene != "tarina_kamppa"  # ... ja Kajaanin (luku 6, #169)
 	if scene.begins_with("mokki") or scene in ["kuisti", "vaatekaappi", "paapeli_viat", "kanni", "kiuaskivet"]:
 		var tb := Time.get_ticks_msec()
 		mokki.ensure_built()  # testikohtaukset menevät mökille ilman taksia

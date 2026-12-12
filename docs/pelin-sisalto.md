@@ -38,9 +38,10 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   makkara) syö illalla (18–04) mökillä, välikohtaus kuistin penkillä Santun kanssa. Ks. [tarinarunko.md](tarinarunko.md).
 - **Päivä:** kello kulkee, ja päivän tilat (stressi, nälkä, humala ym.) vaikuttavat pelaamiseen (ks. [tilat.md](tilat.md)).
   Yön raja sammuttaa pelaajan siihen, missä hän on: mökillä tuvan penkille, Vaalassa herätään Gasthausista tai mökiltä
-  (Santtu hakee). Gasthausissa voi yöpyä kympillä, ja muuten nukutaan mökillä.
+  (Santtu hakee). Gasthausissa voi yöpyä kympillä, ja muuten nukutaan mökillä. Oman kämpän (luku 6) jälkeen Vaalassa ja
+  retkillä herätään kämpästä.
 - **WASTED:** jos kuolet (auto, juna, tappelu), uusi päivä alkaa lähimmästä turvapaikasta: Vaalassa Gasthausista tai
-  mökiltä. Santtu soittaa aamulla, ja pelaaja vastaa kännykkään pää painuksissa.
+  mökiltä, oman kämpän jälkeen kämpästä. Santtu soittaa aamulla, ja pelaaja vastaa kännykkään pää painuksissa.
 - **Kantaminen:** jalan jaksaa kantaa 12 kaljaa. Kalja kädessä kauppaan ei pääse (kauppias kieltää).
 - Esc avaa valikon: asetukset (grafiikan laatu, koko näyttö, V-Sync, renderöintiskaala, FOV, FPS-näyttö, leijuvat opasteet
   eli paikkojen ja hahmojen nimet (oletuksena pois), äänenvoimakkuudet, hiiren herkkyys, käänteinen Y, kameran
@@ -1327,6 +1328,35 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   tulla perästä ("Tuu sitte ku sulla on jotaki"): luku tehty, Helena odottaa Kajaanissa. Huumemyynti Vaalassa kantautuu
   Helenalle kylän kautta: ensimmäisestä varoitus (−20, hän sanoo sen seuraavalla kerralla), toisesta hän lähtee
   aamujunalla. Takaisin vain velattomana ja kahden viikon jälkeen ilman huumekauppaa: kirje Kajaanista (lupaus kirjeitse).
+- **Luku 6 Oma kämppä (#169, `rikos/kamppa.gd`, sisätila `kamppa_interior.gd`, testit `aja.sh scene tarina_kamppa` ja
+  `kamppa_sisa`):** kun luku 4 Vaala on tehty, Vaalasta voi hankkia oman kämpän (myös luvun 5 aikana), yhden kerrallaan:
+  - **Kiertotie 3** (päädyn sivuasunto, talon oma etuovi): takuu 150 € ja vuokra 60 €/viikko. Avain on Santulla ("Mää
+    haluun oman kämpän Vaalasta"), ja hän suosittelee, jos luottamus on vähintään 60. Muuten Kaisuan emäntä on jo
+    soittanut Raunolle, jos talkooruoasta puhuttiin totta. Takuu palautuu muutettaessa pois ilman rästejä.
+  - **Gasthaus Vaalan huone:** 40 €/viikko käteisellä, ei takuuta eikä kysymyksiä. Huoneeseen emännän kautta ("Mene
+    huoneeseen"); sänky ja pöytä valmiina.
+  - **Aseman yläkerta** (päädyn palveluovi): ilmainen. Torin mopopojat tarjoavat sitä, jos velka on auki tai myytyjä annoksia
+    on vähintään viisi, ja nurkassa on heidän laatikkonsa. Kun kuumuus on yli 70, Roivainen ratsaa kämpän ovella tai yöllä:
+    PIDÄTETTY, kämppä menee, ja lippu `kamppa_ratsattu` jää luvun 8 lopulle.
+  - **Muuttopäivä** ensimmäisellä kerralla kämpän ovella (`cutscene.gd muuttopaiva`): muuttolaatikot mopolla, Talbot Horizon
+    Masan ajamana (jos Talbot on maalattu) tai taksi nojatuoli katolla, ja Santtu tuo mummon nojatuolin ("Älä polta
+    tupakkaa siinä."). Kello +2 h ja legendaarinen hetki **Oma kämppä**.
+  - **Kalusteet:** sänky Santun vintiltä (Talbotilla heti, muuten kolme reissua mopon tarakalla, kello +1,5 h), jääkaappi
+    30 € ja pöytä tuoleineen 15 € K-Market Tervaportin ilmoitustaululta (kassalla). Ilman sänkyä nukutaan patjalla.
+    Nojatuoli helpottaa stressiä ja jääkaapin voileivät nälkää, kumpikin kerran päivässä.
+  - **Kämppä on koti:** aamu alkaa kämpästä sängyn vierestä, ja mopo on pihassa. Sängyssä nukkuminen vaihtaa päivän
+    (ei kellorajaa). Yön raja ja sammuminen Vaalassa, Vaalan sisätiloissa ja retkillä herättävät kämpästä, WASTED herättää
+    kämpästä puheluun sängyn vieressä ja mopon alle jääminen kämpän ovelta. Mökillä ja sen pihalla sammunut herää yhä
+    Santun luota.
+  - **Vuokra** veloitetaan maanantaiaamuisin taskusta (ensimmäinen viikko heti vuokratessa, seuraava veloitus vasta
+    maanantaina vähintään neljän päivän päästä). Jos rahat eivät riitä, tulee rästi; toinen peräkkäinen vie kämpän, ja
+    aamu alkaa taas Paapelista. Riskit-sivulla on oma osio (vuokra, rästit, puuttuvat kalusteet).
+  - **Puhelin:** Santtu soittaa perjantaisin ("halot ei hakkaa ittiään"), ja lauantain sauna Paapelissa antaa luottamusta +2
+    kerran viikossa. Helenan voi kutsua kämppään Siitarista ("Tuu kattomaan mun kämppää"): hän nousee mopon taakse ja
+    istuu kämpässä, Kiertotiellä +5 (kerran päivässä), aseman yläkerrassa −5.
+  - **Kajaani aukeaa:** kun luku 5 on tehty (lupaus), Helena soittaa kämpän puhelimeen Kajaanista, ja vastaus "Mää tuun."
+    avaa näytöksen III (lippu `kajaani_auki`): juna, linja-auto ja taksiretket. Ennen sitä Kajaaniin ei pääse ("Kajaaniin
+    on vielä aikaa..."). Vanhat tallennukset, joissa Kajaanissa on jo käyty, pysyvät auki.
 
 ## Retket (taksilla Vaalan matkakeskukselta)
 

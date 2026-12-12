@@ -27,6 +27,7 @@ const SYYT := {
 	"juoru": {"d": -5.0, "kerta": "paiva"},  # ei vielä kutsujaa
 	"rosvo_viski": {"d": -5.0, "kerta": "peli"},  # ensilöylyjen jälkeen Kallen kanssa Rosvon pullolle (#166)
 	"varastus": {"d": -20.0, "kerta": "peli"},  # mopon avaimet naulasta yöllä (#166)
+	"lauantaisauna": {"d": 2.0, "kerta": "paiva"},  # luku 6 (#169): kämpästä lauantain saunavuoroon Paapeliin (rikos/kamppa.gd)
 }
 
 const RAJA_LAMPENEE := 25.0

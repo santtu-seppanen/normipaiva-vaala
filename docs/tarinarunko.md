@@ -83,7 +83,8 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 | 3. Tynnyrisauna | `luku_tynnyri` | I | tehty: tarvikkeet ja kuljetus (#164), korjauspeli (#165), ensilöylyt ja avaimet (#166) |
 | 4. Vaala | `luku3` | II | laajennettu (#169): kahdeksan vaihetta, Siitari ensin ja muut vapaassa järjestyksessä; työkkärin kortti, elokuvapäivien uusi peli ja akun valinta tehty, kirjasto tekemättä |
 | 5. Helena | `luku_helena` | II | tehty (#169): laituri, Siitarin duetto, lavan valssi, Paapelin vierailu ja lupaus; huumetien varoitus, lähtö ja kirje |
-| 6. Oma kämppä, 7. Kajaani, 8. Muutto | `luku_kamppa`, `luku_kajaani`, `luku_muutto` | II–III | tekemättä |
+| 6. Oma kämppä | `luku_kamppa` | II | tehty (#169): kolme kämppää, muuttopäivä, kalusteet, kämppä kotina, vuokra ja häätö, ratsia, soitot ja Kajaanin avaus |
+| 7. Kajaani, 8. Muutto | `luku_kajaani`, `luku_muutto` | III | tekemättä |
 
 - **Päiväkirjan tarinarivi** (Tarina-sivun yläreuna): näytös, kesken oleva luku ja Santun luottamus, esim.
   "I Paapeli · 1. Arki · Santtu: epäluuloinen" (luottamus sanoin, ei lukua). Myöhempiä näytöksiä ja lukuja ei näytetä etukäteen.
@@ -315,13 +316,13 @@ Kolme kämppää, yksi kerrallaan:
 
 | Kämppä | Hinta | Ehto | Erikoista |
 |---|---|---|---|
-| **Kiertotien omakotitalon yläkerta** (`vaala_kiertotie.gd`) | takuu 150 € + vuokra 60 €/viikko | Santun suositus (luottamus ≥ 60) tai Kaisuan emännän | puhdas, Helena viihtyy (+5/vierailu) |
+| **Kiertotie 3:n sivuasunto** (`vaala_kiertotie.gd`; talot ovat yksikerroksisia, joten "yläkerta" on päädyn oma asunto) | takuu 150 € + vuokra 60 €/viikko | Santun suositus (luottamus ≥ 60) tai Kaisuan emännän (talkooruoasta totta) | puhdas, Helena viihtyy (+5/vierailu) |
 | **Matkustajakodin huone** (Vaalantie 16, punainen puutalo) | 40 €/viikko käteisenä, ei takuuta | ei mitään | harmaa: emäntä ei kysele, mutta ei myöskään suosittele |
 | **Aseman yläkerran kämppä** | ilmainen | mopopojat järjestää, jos velka on auki tai myyty ≥ 5 annosta | huume: kämppä on varasto, Roivainen ratsaa sen, jos kuumuus > 70 (PIDÄTETTY) |
 
 Muuttopäivä: tavarat mopolla ja Talbotilla (Masa ajaa, jos Talbot on valmis), Santtu tuo vanhan nojatuolin. Legendaarinen
 hetki **Oma kämppä**. Vuokra veloitetaan maanantaisin. Jos se jää maksamatta kahdesti, kämppä menee, ja ollaan taas Paapelissa.
-Kalusteet (sänky, pöytä, jääkaappi: kirpputori, K-Marketin ilmoitustaulu, Santun vintti) näkyvät kämpässä, kun ne on ostettu.
+Kalusteet (sänky Santun vintiltä, pöytä ja jääkaappi K-Marketin ilmoitustaululta) näkyvät kämpässä, kun ne on ostettu.
 
 Santtu ja mökki muuttuvat: Santtu soittaa ja pyytää käymään ("Halot ei hakkaa ittiään"), ja lauantain saunavuoro Paapelissa
 on toistuva tapahtuma (luottamus +2/kerta).
@@ -396,7 +397,7 @@ Mitä nykyiseen peliin pitää muuttaa:
    kuumuus Riskit-sivulle.
 4. **Luvut `quests.gd`:hen:** *tehty (#157):* id:t säilyivät (`luku2` = 1 Arki, `luku7` = 2 Kaisua, `luku3` = 4 Vaala), uusi
    `luku_tynnyri` (vaiheet #164), lukujen järjestys ja näytös, Kaisua ei ole enää rinnakkainen. Tekemättä:
-   `luku_helena`, `luku_kamppa`, `luku_kajaani`, `luku_muutto`.
+   `luku_kajaani`, `luku_muutto` (`luku_helena` ja `luku_kamppa` tehty).
 5. **Uutta sisältöä:** avauskohtaus, tynnyrisaunan korjaus-minipeli, Helenan kohtaukset 2–5 ja Kajaanin illat, kolme
    kämppää ja aloituspaikka kämpästä, kuriirikeikka, Korpi-Kallen kuskaus, serkun koju, paperitehtaan työ ja seitsemän
    loppukohtausta.
@@ -418,9 +419,10 @@ Mitä nykyiseen peliin pitää muuttaa:
 5. **Sankarin peli (6.12.):** alkuperäinen Normipäivä GitHubissa; tämä on jatko-osa. Näkyy alkuvälianimaatiossa (tehty),
    Vaalan levykkeessä "NORMIPÄIVÄ v0.1" ja lopussa 6.
 6. **Santun luottamus alkaa 0:sta (8.12.)**, joten mopon avaimet (≥ 50) pitää ansaita.
+7. **Kämpän sisätila (12.12.):** Vaalan kämppään tulee oma sisätila (`kamppa_interior.gd`), kolmena versiona (Kiertotie,
+   Gasthausin huone, aseman yläkerta).
 
 ## Avoimet
 
-1. **Kämpän sisätila:** tuleeko Vaalan kämppään sisätila (uusi interior) vai vain ovi ja herätyspaikka.
-2. **Kajaanin muutto:** asunnon paikka (keskusta vai Lehtikangas) ja tuleeko kotiin sisätila; myöhemmin omakotitalo
+1. **Kajaanin muutto:** asunnon paikka (keskusta vai Lehtikangas) ja tuleeko kotiin sisätila; myöhemmin omakotitalo
    (issue #130) ja oman auton osto, kallis (issue #131).

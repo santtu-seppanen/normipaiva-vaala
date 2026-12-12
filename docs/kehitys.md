@@ -1095,6 +1095,15 @@ kerran), kyyti lavalle Siitarista ja valssi (Helena parina), Paapelin vierailu (
 varoitus ja lähtö, kirje, lupaus ja tallennus. Kuvat `_siitari`, `_lahella`, `_duetto`, `_kyyti`, `_valssi`, `_paapeli`,
 `_paapeli_sauna`.
 
+`--scene=tarina_kamppa` (`tools/testit/tarina_kamppa.gd`): luku 6 Oma kämppä. Kajaanin lukko näytöksessä II (juna,
+linja-auto, taksiretki; testin Kajaani-ohitus `_kajaani_testi` pois vain tässä), tarjoukset vasta luvun 4 jälkeen, Santun
+ja Kaisuan emännän suositus, Kiertotien vuokraus (takuu ja viikko, ensimmäinen veloitus), vain oman kämpän ovi näkyy,
+muuttopäivä (kohtaus, legendaarinen hetki, nojatuoli, kello +2 h), sisätila ja toimintopisteet, kalusteet (Santun sänky,
+K-Marketin ilmoitustaulu), nukkuminen ja herätys kämpästä (mopo pihassa), maanantain vuokra, rästi ja häätö, Gasthausin
+huone, aseman yläkerta ja ratsia, lauantaisauna, Santun ja Helenan soitot, Helenan vierailu, Kajaani aukeaa (näytös III,
+luku tehty), sammuminen ja WASTED kämpästä sekä tallennus. Kuvat `_ovi_kiertotie`, `_ovi_asema`, `_muutto`, `_kiertotie`,
+`_kalustettu`, `_aamu`, `_gasthaus`, `_asema`, `_vierailu`, `_puhelin`, `_wasted`.
+
 `--scene=pitsa` (`tools/testit/pitsa.gd`): Siitarin pitsahaaste. Piste ja vihje, haaste alkaa (kävelijä piiloon, oma
 kamera), 24 umpinaista palaa (8 siivua x kärki, keski, reuna), haukku vie palan, yskä liian isosta suullisesta, kulaus,
 tekoäly syö koko pitsan ajassa, voitto (ei maksua, uusi ennätys taululle), toinen yritys samana päivänä estetty ja

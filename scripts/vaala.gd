@@ -4772,6 +4772,10 @@ func _build_buildings() -> void:
 			_face_road(plate, obb, Vector2(bd.door_to[0], bd.door_to[1]) if bd.has("door_to") else Vector2.INF)
 	if yksi:
 		Kiertotie.build(self, path_grid, body)
+		for hd in house_doors:  # luku 6 (#169): Kiertotie 3:n sivuasunto (vaala_kiertotie.gd IDS: -101578 = numero 3)
+			if int(hd.get("id", 0)) == -101578:
+				doors.append({"id": "kamppa_kiertotie", "pos": (hd.pos as Vector3) + (hd.out as Vector3) * 1.6, "out": hd.out,
+					"hint": "kämppään (Kiertotie 3)", "text": "Mene kämppään (Kiertotie 3)"})
 	_fill_commit()
 	_hotel_yard()
 	for pair in [[_walls, "res://shaders/facade.gdshader"], [_roofs, "res://shaders/roof.gdshader"]]:
@@ -5481,6 +5485,11 @@ func _build_station() -> void:
 	var dout := Vector3(st.out[0], 0, st.out[1])
 	station_door = Vector3(dp.x, h(dp.x, dp.y), dp.y) + dout * 2.2
 	doors.append({"id": "asema", "pos": station_door, "out": dout, "hint": "asemalle (odotussali)"})
+	# Luku 6 (#169): aseman yläkerran kämppä (rikos/kamppa.gd "asema"), sisäänkäynti päädyn (+X) palveluovesta
+	# (station_build.gd, ovi z = D/4). main.gd piilottaa oven, kun se ei ole pelaajan kämppä (door_hidden).
+	var kp: Vector3 = root.transform * Vector3(L / 2.0 + 1.6, 0, D / 4.0)
+	doors.append({"id": "kamppa_asema", "pos": Vector3(kp.x, h(kp.x, kp.z), kp.z), "out": root.basis.x.normalized(),
+		"hint": "aseman yläkertaan (päätyovi)", "text": "Mene kämppään (aseman yläkerta)"})
 	_build_veturitalli()
 	station_back = root.transform * (sdoors.plat_door as Vector3)
 	# Laituri: betonilaatta reunaviivoineen, penkit ja valaisimet.
