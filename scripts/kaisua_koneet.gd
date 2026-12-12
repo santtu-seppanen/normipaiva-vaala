@@ -991,6 +991,11 @@ static func konevaja(parent: Node3D) -> Dictionary:
 ## Viljankuivuri: punainen lautarakennus valkoisin nurkkalaudoin, korkea elevaattori kuljetinpäineen, uuni ja
 ## piippu kyljessä, edessä vastaanottosuppilo (betonilaatta ja ritilä). Palauttaa {"root", "pit": suppilon
 ## keskipiste paikallisesti}.
+const KUIVURI_JALKA := 1.5
+## Kuivurin pohja paikallisesti (rakennus, uuni ja vastaanottosuppilo): kaisua.gd sijoittaa ylimmän maan mukaan.
+const KUIVURI_POHJA := [Vector2(-3.1, -2.6), Vector2(6.7, -2.6), Vector2(6.7, 4.0), Vector2(-3.1, 4.0)]
+
+
 static func kuivuri(parent: Node3D) -> Dictionary:
 	var root := Node3D.new()
 	parent.add_child(root)
@@ -999,7 +1004,10 @@ static func kuivuri(parent: Node3D) -> Dictionary:
 	var L := 6.0
 	var W := 5.0
 	var H := 5.2
-	_p(root, B.boxm(Vector3(L + 0.2, 0.35, W + 0.2)), Vector3(0, -0.1, 0), _m(Color(0.55, 0.55, 0.53), 0.95))
+	# Kuivuri on rinteessä ylimmän maan tasossa (kaisua.gd _place_ylin): laatta, elevaattori, uuni ja suppilon
+	# laatta jatkuvat KUIVURI_JALKA verran alas, ettei alarinteen puoli jää ilmaan.
+	var jalka := KUIVURI_JALKA
+	_p(root, B.boxm(Vector3(L + 0.2, 0.35 + jalka, W + 0.2)), Vector3(0, -0.1 - jalka / 2.0, 0), _m(Color(0.55, 0.55, 0.53), 0.95))
 	_board_wall(root, Vector3(-L / 2.0, 0, -W / 2.0), 0.0, L, H, red, Vector2(2.2, 3.4), 2.2)
 	_board_wall(root, Vector3(L / 2.0, 0, W / 2.0), PI, L, H, red)
 	_board_wall(root, Vector3(-L / 2.0, 0, W / 2.0), PI / 2.0, W, H, red)
@@ -1013,17 +1021,17 @@ static func kuivuri(parent: Node3D) -> Dictionary:
 	_gable_roof(root, Vector3(0, H, 0), L, W, 1.6, 0.4, Color(0.18, 0.18, 0.2))
 	# Elevaattori: kaksi kuljetinputkea ja pää, kouru katolle.
 	var ex := L / 2.0 + 0.6
-	_p(root, B.boxm(Vector3(0.5, 9.2, 0.35)), Vector3(ex, 4.6, -1.2), _m(Color(0.7, 0.7, 0.72), 0.4, 0.6))
+	_p(root, B.boxm(Vector3(0.5, 9.2 + jalka, 0.35)), Vector3(ex, 4.6 - jalka / 2.0, -1.2), _m(Color(0.7, 0.7, 0.72), 0.4, 0.6))
 	_p(root, B.boxm(Vector3(0.8, 0.8, 0.6)), Vector3(ex, 9.4, -1.2), _m(Color(0.7, 0.7, 0.72), 0.4, 0.6))
 	_tube(root, Vector3(ex - 0.3, 9.2, -1.2), Vector3(0.5, H + 1.5, -1.2), 0.12, _m(Color(0.7, 0.7, 0.72), 0.4, 0.6))
 	for i in 8:
 		_p(root, B.boxm(Vector3(0.6, 0.04, 0.45)), Vector3(ex, 1.0 + i * 1.1, -1.2), _m(Color(0.5, 0.5, 0.52), 0.4, 0.6))
 	# Uuni ja piippu.
-	_p(root, B.boxm(Vector3(1.4, 1.6, 1.4)), Vector3(0.8, 0.8, W / 2.0 + 0.75), _m(Color(0.35, 0.35, 0.37), 0.5, 0.5))
+	_p(root, B.boxm(Vector3(1.4, 1.6 + jalka, 1.4)), Vector3(0.8, 0.8 - jalka / 2.0, W / 2.0 + 0.75), _m(Color(0.35, 0.35, 0.37), 0.5, 0.5))
 	_p(root, B.cyl(0.16, 0.16, 6.0, 12), Vector3(1.2, 3.8, W / 2.0 + 1.0), _m(Color(0.15, 0.15, 0.16), 0.6, 0.4))
 	# Vastaanottosuppilo: betonilaatta, ritilä ja kehys.
 	var pit := Vector3(ex + 1.8, 0, -1.2)
-	_p(root, B.boxm(Vector3(2.6, 0.12, 2.4)), pit + Vector3(0, 0.0, 0), _m(Color(0.6, 0.6, 0.58), 0.95))
+	_p(root, B.boxm(Vector3(2.6, 0.12 + jalka, 2.4)), pit + Vector3(0, -jalka / 2.0, 0), _m(Color(0.6, 0.6, 0.58), 0.95))
 	_p(root, B.boxm(Vector3(2.0, 0.02, 1.8)), pit + Vector3(0, 0.05, 0), _m(Color(0.05, 0.05, 0.05), 0.9))
 	for i in 12:
 		_p(root, B.boxm(Vector3(0.03, 0.04, 1.8)), pit + Vector3(-0.95 + i * 0.172, 0.07, 0), _m(Color(0.3, 0.3, 0.32), 0.5, 0.6))
