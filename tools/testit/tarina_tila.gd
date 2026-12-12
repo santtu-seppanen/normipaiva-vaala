@@ -140,7 +140,8 @@ func run() -> void:
 	r = _vanha(arki + vaala, sauna)
 	chs = r[1].chapters
 	_ok(r[0].tarina.naytos == 2 and _titles(r[1]) == ["1. Arki", "2. Kaisua  (ohitettu)", "3. Tynnyrisauna  (ohitettu)", "4. Vaala"]
-		and chs[3].done and chs[3].rows.size() == 3, "vanha luku3 tehty: näytös %d, luvut %s" % [r[0].tarina.naytos, _titles(r[1])])
+		and not chs[3].done and chs[3].rows.size() == 8,  # #169: luku 4 laajeni, vanhan tallennuksen luku jatkuu uusilla vaiheilla
+		"vanha luku3 (3 vanhaa vaihetta) jatkuu: näytös %d, luvut %s, rivejä %d" % [r[0].tarina.naytos, _titles(r[1]), chs[3].rows.size()])
 	print("TT luku3 rivi: ", r[1].tarina_rivi)
 	r = _vanha(vaala + ["kajaani"], [])
 	_ok(r[0].tarina.naytos == 3 and r[0].tarina.naytos_nimi() == "III Kajaani", "vanha kajaani: näytös %d" % r[0].tarina.naytos)

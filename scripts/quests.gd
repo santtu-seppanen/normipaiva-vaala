@@ -98,13 +98,27 @@ const CHAPTERS := [
 		{"id": "t_loylyt", "text": "Ensimmäiset löylyt korjatussa tynnyrisaunassa Santun kanssa.", "done": "flag:tynnyrisauna_tehty",
 			"hint": "auto"},
 	]},
+	# Luku 4 Vaala (docs/tarinarunko.md, #169): kaikki olemassa olevaa Vaalan sisältöä. Siitari ensin (Santun vihje), sen
+	# jälkeen muut näkyvät kerralla ja järjestys on vapaa (ei_esta). Työkkärin kortti (rehellisen tien lanka Kajaaniin) ja
+	# elokuvapäivien uusi peli ovat tämän luvun uusia repliikkejä (main.gd _tyokkari_jonota, _start_vvaala). Elokuvapäivät
+	# ovat vain 28 päivän jakson lopussa (main.gd _vvaala_paiva), joten vaihe on valinnainen eikä estä lukua.
 	{"id": "luku3", "title": "4. Vaala", "naytos": 2, "steps": [
 		{"id": "siitari", "text": "Pihan mopolla Vaalaan, Hotelli-Ravintola Siitariin.", "done": "first:siitari",
 			"hint": "santtu|Pihan mopolla pääsee Vaalaan. Siitarissa on karaoke ja tanssilattia, kannattaa käydä."},
-		{"id": "lava", "text": "Oulujärven lavalle tansseihin, niemen kärkeen.", "done": "first:lava",
+		{"id": "lava", "text": "Oulujärven lavalle tansseihin, niemen kärkeen.", "done": "first:lava", "ei_esta": true,
 			"hint": "siitari|Oulujärven lavalla on tanssit, niemen kärjessä Pahalahdentien päässä. Siellä se nuoriso on."},
-		{"id": "kiihdytys", "text": "Voita Zabukin mopopojat kiihdytyksessä.", "done": "first:mopokisa_voitto",
+		{"id": "kiihdytys", "text": "Voita Zabukin mopopojat kiihdytyksessä.", "done": "first:mopokisa_voitto", "ei_esta": true,
 			"hint": "nuoret|Zabukin pihalla mopopojat haastaa kaikki kiihdytykseen. Pakoputki-Pete on nopein."},
+		{"id": "v_tyokkari", "text": "Työkkärin jonoon aamulla kahdeksalta. Virkailijalla voi olla jotain muutakin kuin lomakkeita.",
+			"done": "flag:tyokkari_kortti", "hint": "auto", "ei_esta": true},
+		{"id": "v_helena", "text": "Aseman laiturilla seisoo iltaisin joku matkalaukun kanssa.", "done": "first:helena_tavattu",
+			"hint": "auto", "ei_esta": true},
+		{"id": "v_talbot", "text": "Amisten Talbot Horizon Teollisuustiellä: korjaa ja maalaa se poikien kanssa.",
+			"done": "first:talbot_maalattu", "hint": "auto", "ei_esta": true},
+		{"id": "v_turnajaiset", "text": "Pappa-Tunturi-turnajaiset: haasta Vaalan sankkopääritari.", "done": "first:turnajaiset",
+			"hint": "auto", "ei_esta": true},
+		{"id": "v_elokuva", "text": "Valentin Vaalan elokuvapäivät Veturitallilla (kesäkuun lopussa, klo 13–17).",
+			"done": "flag:uusi_peli", "hint": "auto", "ei_esta": true, "optional": true},
 	]},
 ]
 

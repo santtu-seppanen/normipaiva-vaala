@@ -81,7 +81,7 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 | 1. Arki | `luku2` | I | tehty (#161): esittely, ensikerrat, kolme hommapäivää, savusauna, löylyjuttu, kuistin ilta |
 | 2. Kaisua | `luku7` | I | tehty (#163): portti, pakolliset ketjut, talkooruoan valinta, pimeä keikka, vanteet |
 | 3. Tynnyrisauna | `luku_tynnyri` | I | tehty: tarvikkeet ja kuljetus (#164), korjauspeli (#165), ensilöylyt ja avaimet (#166) |
-| 4. Vaala | `luku3` | II | pelissä |
+| 4. Vaala | `luku3` | II | laajennettu (#169): kahdeksan vaihetta, Siitari ensin ja muut vapaassa järjestyksessä; työkkärin kortti ja elokuvapäivien uusi peli tehty, akun valinta ja kirjasto tekemättä |
 | 5. Helena, 6. Oma kämppä, 7. Kajaani, 8. Muutto | `luku_helena`, `luku_kamppa`, `luku_kajaani`, `luku_muutto` | II–III | tekemättä |
 
 - **Päiväkirjan tarinarivi** (Tarina-sivun yläreuna): näytös, kesken oleva luku ja Santun luottamus, esim.
@@ -258,6 +258,15 @@ Pakolliset vaiheet (järjestys vapaa, kaikki olemassa olevaa sisältöä):
    ennen, ja alkaa tehdä uutta peliä Vaalasta (uusi levyke "NORMIPÄIVÄ v0.1"). Tästä alkaa loppujen kehys.
 
 Tarinaan sopiva pieni lisä: kirjastossa joku on lukenut sankarin pelistä Vaalan Seudun Lehdestä ja tunnistaa hänet.
+
+**Pelissä (#169, `quests.gd luku3`):** Siitari on ensimmäinen vaihe (Santun vihje). Sen jälkeen päiväkirjaan tulevat kerralla
+lava, kiihdytys, työkkäri, asema, Talbot, turnajaiset ja elokuvapäivät, joiden järjestys on vapaa (`ei_esta`). Vaiheet
+kuitataan olemassa olevilla ensikerroilla (`siitari`, `lava`, `mopokisa_voitto`, `helena_tavattu`, `talbot_maalattu`,
+`turnajaiset`). Työkkärin ensimmäinen jonotus näytöksessä 2 antaa paperitehtaan kortin (lippu `tyokkari_kortti`,
+`main.gd TYOKKARI_KORTTI`). Elokuvapäivien esitys näytöksessä 2 antaa uuden pelin idean ja levykkeen "NORMIPÄIVÄ v0.1"
+(lippu `uusi_peli`, `VVAALA_UUSI_PELI`); vaihe on valinnainen, koska esitykset ovat vain 28 päivän jakson lopussa. Vanha
+tallennus, jossa luvun kolme vanhaa vaihetta on tehty, jatkaa lukua uusilla vaiheilla. Tekemättä: Talbotin akun valinta
+(Pertza vai K-Market), Masa muuttokuskina ja kirjaston tunnistus (docs/avoimet-viat.md). Testi `aja.sh scene tarina_vaala`.
 
 ### Kolme tietä Vaalassa
 
