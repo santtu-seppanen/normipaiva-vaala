@@ -15582,9 +15582,12 @@ var _resume_hommat := {}
 func _resume_at_mokki() -> void:
 	# Tavallinen käynnistys: Kaisuan tila rakennetaan vasta päävalikon auettua (_ready). Testikohtaukset rakentavat kaiken heti.
 	_farm_deferred = true
+	var testi := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot=") or arg.begins_with("--scene="):
 			_farm_deferred = false
+		if arg.begins_with("--scene="):
+			testi = arg.substr(8)
 	mokki.ensure_built(_farm_deferred)
 	_ensure_mopo_trip()
 	_place_on_foot(mokki.gpos(Mokki.RIDE_LOCAL + Vector3(0, 0.3, 2.2)))
@@ -15604,7 +15607,9 @@ func _resume_at_mokki() -> void:
 		hommat.snitched = hm.snitched
 		hommat.carry = hm.carry
 	_hommat_prepare()
-	_kamppa_jatko = true  # luku 6: oma kämppä kotina = jatko kämpästä (_kamppa_jatka)
+	# Luku 6: oma kämppä kotina = jatko kämpästä (_kamppa_jatka). Testikohtaukset alkavat mökiltä, vaikka jaettu
+	# testitallennus olisi jäänyt kämppäkodiksi (aikarajaan katkennut ajo); tarina_kamppa testaa jatkon.
+	_kamppa_jatko = testi == "" or testi == "tarina_kamppa"
 
 
 
@@ -16640,6 +16645,15 @@ func _maybe_screenshot() -> void:
 	if scene != "" and not scene in TESTIT_NAYTOS1:
 		quests.tarina.nosta_naytos(2)  # vanhat kohtaukset olettavat mopon ja Vaalan auki (#160)
 		_kajaani_testi = scene != "tarina_kamppa"  # ... ja Kajaanin (luku 6, #169)
+	if scene in TESTIT_NAYTOS1:
+		# Kaikki ajot jakavat tallennuksen (aja.sh:n HOME), ja toisen testin Vaalan tai Kajaanin käynnit nostaisivat
+		# näytöksen (quests.sync): näytöksen 1 testit alkavat ilman niitä.
+		for f in ["kajaani", "siitari", "lava", "mopokisa_voitto"]:
+			tilat.firsts.erase(f)
+		quests.tarina.aseta_lippu("kajaani_auki", false)
+		quests.tarina.naytos = 1
+	if scene != "" and not scene in ["tarina_kamppa", "kamppa_sisa", "muutto"]:
+		rikos_osa("kamppa").load_from(ConfigFile.new())  # ei jäänyttä kämppäkotia (herätykset kämpästä, luku 6)
 	if scene.begins_with("mokki") or scene in ["kuisti", "vaatekaappi", "paapeli_viat", "kanni", "kiuaskivet"]:
 		var tb := Time.get_ticks_msec()
 		mokki.ensure_built()  # testikohtaukset menevät mökille ilman taksia
