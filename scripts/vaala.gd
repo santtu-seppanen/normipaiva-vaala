@@ -4441,7 +4441,7 @@ func _build_buildings() -> void:
 			continue  # OSM:n vaja polun tai pihatien päällä (kartat eivät täsmää): tie jää ajettavaksi
 
 		# Isot laatikot pienemmiksi: laajat yksiväriset seinät näyttävät pelin mittakaavassa autioilta.
-		if not yksi and not id in [HOTEL_ID, GASTHAUS_ID, TYOKKARI_ID, KIRPPIS_ID] and not str(bd.name).contains("kirkko"):
+		if not yksi and not id in [HOTEL_ID, GASTHAUS_ID, TYOKKARI_ID, KIRPPIS_ID, TEKSTIILI_ID, KALEVA_ID] and not str(bd.name).contains("kirkko"):
 			var area0 := absf(_poly_area(pts))
 			if area0 > BIG_AREA:
 				var f := clampf(pow(BIG_AREA / area0, 0.25), 0.72, 1.0)
@@ -4450,7 +4450,7 @@ func _build_buildings() -> void:
 					pts[k] = cc + (pts[k] - cc) * f
 		# Tie tai polku kulkee pohjan läpi tai aivan seinän vierestä (aineistot eivät täsmää): rakennusta kutistetaan,
 		# kunnes tielle jää tilaa, tai se jätetään pois.
-		if not id in [HOTEL_ID, GASTHAUS_ID, TYOKKARI_ID, KIRPPIS_ID] and not str(bd.name).contains("Market"):
+		if not id in [HOTEL_ID, GASTHAUS_ID, TYOKKARI_ID, KIRPPIS_ID, TEKSTIILI_ID, KALEVA_ID] and not str(bd.name).contains("Market"):
 			var cc2 := Vector2.ZERO
 			for q in pts:
 				cc2 += q
@@ -4593,7 +4593,23 @@ func _build_buildings() -> void:
 			wall_h = 6.0  # kauppakerros 3,2 m ja asuinkerros 2,8 m (kuva)
 			roof_col = Color(0.36, 0.26, 0.22)  # ruskea huopakatto
 			roof_mat = FELT_ROOF
-		if flat and wall_h > 9.0 and not laser and not id in [HOTEL_ID, GASTHAUS_ID, KIRPPIS_ID]:
+		elif id == TEKSTIILI_ID:
+			col = Color(0.42, 0.11, 0.09)  # tummanpunainen puu (yläkerta)
+			mat = WOOD
+			flat = false
+			levels = 2
+			wall_h = 6.0
+			roof_col = Color(0.22, 0.22, 0.24)
+			roof_mat = FELT_ROOF
+		elif id == KALEVA_ID:
+			col = Color(0.92, 0.92, 0.9)
+			mat = PLASTER
+			flat = false
+			levels = 2
+			wall_h = 6.2
+			roof_col = Color(0.2, 0.2, 0.22)
+			roof_mat = FELT_ROOF
+		if flat and wall_h > 9.0 and not laser and not id in [HOTEL_ID, GASTHAUS_ID] + RAITTI_KUVAT:
 			levels = mini(maxi(levels, 1), 3)
 			wall_h = minf(wall_h, 2.9 * maxi(levels, 2) + 0.6)  # matalammiksi: Vaalan liikerakennukset ovat 1-3-kerroksisia
 		var top := base + wall_h + 0.3
@@ -4605,13 +4621,17 @@ func _build_buildings() -> void:
 			var rise := clampf(obb.size.y * 0.32, 0.8, 3.2)
 			if id == KIRPPIS_ID:
 				rise = obb.size.y * 0.5 * tan(deg_to_rad(16.0))  # matala aumakatto
-			var custom: bool = church or station or id in [HOTEL_ID, KIRPPIS_ID]
+			var custom: bool = church or station or id in [HOTEL_ID] + RAITTI_KUVAT
 			if laser and not custom:
 				rise = l_rise
 			if church:
 				rise = obb.size.y * 0.5
 			if id == KIRPPIS_ID:
 				_hip_roof(obb.center, obb.ay, obb.ax, obb.size.x, obb.size.y, top, 0.8, deg_to_rad(16.0), roof_col)  # leveät räystäät
+			elif id == TEKSTIILI_ID:
+				_hip_roof(obb.center, obb.ay, obb.ax, obb.size.x, obb.size.y, top, 1.5, deg_to_rad(14.0), roof_col)  # räystäs parvekkeen yli
+			elif id == KALEVA_ID:
+				_hip_roof(obb.center, obb.ay, obb.ax, obb.size.x, obb.size.y, top, 1.1, deg_to_rad(14.0), roof_col)
 			elif l_hip and laser and not custom and obb.size.x >= obb.size.y:
 				# Aumakatto: kulma laserin harjan noususta (räystään ulottuma 0,5 m kuten _gable).
 				_hip_roof(obb.center, obb.ay, obb.ax, obb.size.x, obb.size.y, top, 0.5, atan2(rise, obb.size.y / 2.0 + 0.5), roof_col)
@@ -4634,9 +4654,10 @@ func _build_buildings() -> void:
 				Vector3(gd.x, base + 0.3, gd.y) + Vector3(gout.x, 0, gout.y) * 0.05))
 		if kind != "shed":
 			var shop := type in ["retail", "commercial"] or name.contains("market") or name.contains("Market")
-			var door := _hotel_door_q(obb, base + 0.3) if id == HOTEL_ID else (_door(obb, base + 0.3) if not id in [GASTHAUS_ID, KIRPPIS_ID] else \
-				((obb.center as Vector2) + _gasthaus_side(obb) * ((obb.size as Vector2).y / 2.0 + 0.05) if id == GASTHAUS_ID else _kirppis_door(obb)))
-			if (kind == "house" or type in ["terrace", "house", "detached", "residential"]) and not id in [HOTEL_ID, GASTHAUS_ID, KIRPPIS_ID] \
+			var door := _hotel_door_q(obb, base + 0.3) if id == HOTEL_ID else (_door(obb, base + 0.3) if not id in [GASTHAUS_ID] + RAITTI_KUVAT else \
+				((obb.center as Vector2) + _gasthaus_side(obb) * ((obb.size as Vector2).y / 2.0 + 0.05) if id == GASTHAUS_ID else \
+				(_kirppis_door(obb) if id == KIRPPIS_ID else (_raitti_axes(obb)[2] as Vector2))))
+			if (kind == "house" or type in ["terrace", "house", "detached", "residential"]) and not id in [HOTEL_ID, GASTHAUS_ID] + RAITTI_KUVAT \
 					and not shop and not church and not station:
 				var hay: Vector2 = obb.ay
 				var hout := hay if hay.dot(door - (obb.center as Vector2)) > 0.0 else -hay
@@ -4644,12 +4665,15 @@ func _build_buildings() -> void:
 					"len": maxf((obb.size as Vector2).x, (obb.size as Vector2).y), "id": id})
 			if id == KIRPPIS_ID:  # alakerran julkisivu näyteikkunoineen _kirppis_front:issa
 				_windows(pts, base + 0.3, 2, wall_h, false, door, Vector2(1.25, 1.2), 1.4, Vector2(INF, INF), _road_side(obb))
+			elif id in [TEKSTIILI_ID, KALEVA_ID]:  # julkisivu (Kalevassa molemmat kerrokset) omalla funktiollaan
+				_windows(pts, base + 0.3, 2, wall_h, false, door, Vector2(1.25, 1.2), 1.4, Vector2(INF, INF), _raitti_axes(obb)[0],
+					2 if id == KALEVA_ID else 1)
 			else:
 				_windows(pts, base + 0.3, maxi(levels, 1) if id != HOTEL_ID else 2, wall_h, shop, door,
 					Vector2(1.25, 1.2) if not flat else Vector2(1.5, 1.3))
 			if type == "apartments":
 				_balcony_rows(pts, base + 0.3, levels, obb)
-			if flat and area > 120.0 and not id in [HOTEL_ID, GASTHAUS_ID, KIRPPIS_ID] and not church and not station and type != "roof":
+			if flat and area > 120.0 and not id in [HOTEL_ID, GASTHAUS_ID] + RAITTI_KUVAT and not church and not station and type != "roof":
 				_flat_details(pts, base + 0.3, top, obb, door, hsh)
 		_bld_polys.append(pts)
 		if area > 0.96 * obb.size.x * obb.size.y:  # suorakaide: yksi laatikko (muuten laatikko ulottuisi pohjan yli)
@@ -4671,6 +4695,10 @@ func _build_buildings() -> void:
 			_tori_talo_front(obb, base, top)
 		if id == KIRPPIS_ID:
 			_kirppis_front(obb, base, top)
+		elif id == TEKSTIILI_ID:
+			_tekstiili_front(obb, base)
+		elif id == KALEVA_ID:
+			_kaleva_front(obb, base, top)
 		if id == HOTEL_ID:
 			# Hotellin ovi pysäköinnin puoleisessa päädyssä (+ax) kuten ravintolan: vastaanotto ja huone 12, jossa Dingo
 			# riehuu (main.gd "hotelli"). Kyltit _hotel_signs.
@@ -4771,7 +4799,7 @@ var _fill_others: Array = []  # [id, pohja, rajaus]: kaikki pohjat ja hyväksyty
 ## (type roof), lama-lapulliset liiketilat (#58, oletus: ne pysyvät) sekä Taytto.keep_old (koulu, kirjasto, lv >= 4,
 ## L- tai U-muotoinen iso pohja: r = pohjan ala / suunnatun laatikon ala).
 func _fill_ok(bd: Dictionary, id: int, pts: PackedVector2Array) -> bool:
-	if str(bd.name) != "" or id in [HOTEL_ID, GASTHAUS_ID, TYOKKARI_ID, KATJA_ID, SIITARI_ID, KIRPPIS_ID, station_id]:
+	if str(bd.name) != "" or id in [HOTEL_ID, GASTHAUS_ID, TYOKKARI_ID, KATJA_ID, SIITARI_ID, KIRPPIS_ID, TEKSTIILI_ID, KALEVA_ID, station_id]:
 		return false
 	if bd.type in ["church", "train_station", "roof"]:
 		return false
@@ -5164,6 +5192,17 @@ const GASTHAUS_ID := 534430535
 ## keltainen puuovi, yläkerrassa neljä puukarmista ikkunaa, kukkaampelit seinällä ja asfalttipiha edessä. Myöhemmin (2020-)
 ## talossa Gasthaus Vaala ja Majatalo Varis.
 const KIRPPIS_ID := 508285446
+## Vaalantie 18 (OSM 508285465) katukuvan heinäkuu 2009 mukaan: Vaalan Tekstiili. Kaksi kerrosta, matala tumma aumakatto
+## syvin räystäin valkoisten tolppien varassa, yläkerta tummanpunaista puuta, koko julkisivun levyinen parveke vaalean
+## pystyprofiilipellin takana kukkalaatikoineen ja kylttinä "VAALAN TEKSTIILI", alakerrassa sisäänvedetyt näyteikkunat
+## (mallinuket) ruskeiden pilarien välissä ja punainen alalista. Laserin tasakatto on väärin (kuva ennen laseria).
+const TEKSTIILI_ID := 508285465
+## Vaalantie 20 (OSM 508285469) katukuvan heinäkuu 2009 mukaan: pitkä kaksikerroksinen liiketalo, matala tumma
+## aumakatto, katolla KALEVA-kyltti, kaksi täyskorkeaa tiiliosaa, muualla valkoinen: yläkerrassa sisäänvedetyt parvekkeet
+## valkoisin kaitein, alakerrassa liikkeiden näyteikkunat ja lasiovet, kyltit (Stora Enso, metsänhoitoyhdistys, Tapiola,
+## parturi-kampaamo) ja edessä asfalttiparkki.
+const KALEVA_ID := 508285469
+const RAITTI_KUVAT := [KIRPPIS_ID, TEKSTIILI_ID, KALEVA_ID]  # julkisivu omalla funktiollaan
 ## Lama (#58): työvoimatoimisto Siitarin lounaispuolella (OSM:n nimetön liikerakennus) jonoineen, ja muiden nimettömien
 ## liikerakennusten ikkunoissa lopettaneiden liikkeiden laput (main.gd: ovi "tyokkari").
 const TYOKKARI_ID := 1555230428
@@ -7188,6 +7227,184 @@ func _kirppis_front(obb: Dictionary, base: float, top: float) -> void:
 	_gasthaus_yard(dq, side)
 
 
+## Vaalantien keskiviivan (vaala_raitti.gd ROAD) lähin piste.
+func _vaalantie_piste(c: Vector2) -> Vector2:
+	var best := Vector2.INF
+	for i in Raitti.ROAD.size() - 1:
+		var q := Geometry2D.get_closest_point_to_segment(c, Raitti.ROAD[i], Raitti.ROAD[i + 1])
+		if q.distance_to(c) < best.distance_to(c):
+			best = q
+	return best
+
+
+## Raitin liiketalon julkisivu Vaalantien puolelle (lähin tie voi olla takakatu): [ulos, dx, seinän keskipiste, yaw,
+## julkisivun pituus, syvyys]. Akseli valitaan tien suunnan mukaan (lähes neliön pohja).
+func _raitti_axes(obb: Dictionary) -> Array:
+	var c: Vector2 = obb.center
+	var t := (_vaalantie_piste(c) - c).normalized()
+	var ax: Vector2 = obb.ax
+	var ay: Vector2 = obb.ay
+	var side := ay
+	var L: float = (obb.size as Vector2).x
+	var D: float = (obb.size as Vector2).y
+	if absf(ax.dot(t)) > absf(ay.dot(t)):
+		side = ax
+		L = (obb.size as Vector2).y
+		D = (obb.size as Vector2).x
+	if side.dot(t) < 0.0:
+		side = -side
+	var yaw := atan2(side.x, side.y)
+	var dx := Vector2(cos(yaw), -sin(yaw))
+	return [side, dx, c + side * D / 2.0, yaw, L, D]
+
+
+## Liiketalon edustan asfalttiparkki koko julkisivun levyltä tielle asti (katukuvat 2009) ja puut pois.
+func _front_lot(sp: Vector2, dx: Vector2, side: Vector2, L: float) -> void:
+	var depth := clampf((_vaalantie_piste(sp) - sp).dot(side) - 4.0, 4.0, 30.0)  # tien reunaan (puolileveys n. 4 m)
+	var a := sp + side * 0.3
+	var poly := PackedVector2Array([a - dx * L / 2.0, a + dx * L / 2.0, a + dx * L / 2.0 + side * depth, a - dx * L / 2.0 + side * depth])
+	var arr: Array = []
+	for pt in poly:
+		arr.append([pt.x, pt.y])
+	data.parkings.append(arr)
+	if not _tree_clear.is_empty():
+		var keep := _drive
+		_drive = _tree_clear
+		_drive_poly(poly, 2.5)
+		_tree_clear = _drive
+		_drive = keep
+
+
+## Vaalan Tekstiili (TEKSTIILI_ID, katukuva 2009). u kasvaa tieltä katsoen oikealle.
+func _tekstiili_front(obb: Dictionary, base: float) -> void:
+	var ax := _raitti_axes(obb)
+	var side: Vector2 = ax[0]
+	var dx: Vector2 = ax[1]
+	var sp: Vector2 = ax[2]
+	var rot := Vector3(0, rad_to_deg(float(ax[3])), 0)
+	var L: float = ax[4]
+	var y0 := base + 0.3
+	var at := func(u: float, y: float, v: float) -> Vector3:
+		var q := sp + dx * u + side * v
+		return Vector3(q.x, y0 + y, q.y)
+	var brown := Color(0.34, 0.24, 0.18)
+	var white := Color(0.95, 0.95, 0.93)
+	var panel := Color(0.82, 0.82, 0.78)
+	# alakerta: ruskea kehys ja seitsemän näyteikkunaa, ovi kuudennen kohdalla (kuvassa keskeltä oikealle)
+	B.mesh(self, B.boxm(Vector3(L, 3.0, 0.08)), at.call(0.0, 1.5, 0.04), brown, rot)
+	var n := 7
+	var bay := (L - 1.0) / n
+	for i in n:
+		var u := -L / 2.0 + 0.5 + bay * (i + 0.5)
+		if i == 4:  # ovi: tumma aukko ja porras
+			B.mesh(self, B.boxm(Vector3(1.2, 2.3, 0.06)), at.call(u, 1.15, 0.09), Color(0.08, 0.08, 0.09), rot)
+			B.mesh(self, B.boxm(Vector3(1.8, 0.15, 0.6)), at.call(u, -0.1, 0.35), Color(0.6, 0.59, 0.56), rot)
+			continue
+		B.mesh(self, B.boxm(Vector3(bay - 0.5, 2.0, 0.06)), at.call(u, 1.45, 0.09), Color(0.36, 0.42, 0.46), rot)
+		B.mesh(self, B.boxm(Vector3(bay - 0.4, 0.14, 0.12)), at.call(u, 0.4, 0.1), Color(0.8, 0.12, 0.2), rot)  # punainen alalista
+		for k in 3:  # mallinuket ja vaaterekit ikkunassa
+			var mu := u - (bay - 0.5) / 2.0 + (k + 0.5) * (bay - 0.5) / 3.0
+			var cc: Color = [Color(0.95, 0.85, 0.2), Color(0.85, 0.3, 0.5), Color(0.3, 0.45, 0.85), Color(0.95, 0.95, 0.95)][(i + k) % 4]
+			B.mesh(self, B.boxm(Vector3(0.36, 0.9, 0.12)), at.call(mu, 1.3, 0.13), cc, rot)
+			B.mesh(self, B.sphere(0.11, 8), at.call(mu, 1.9, 0.13), Color(0.92, 0.85, 0.78))
+	# parveke: laatta, vaalea pystyprofiilipeltinen kaide, kukkalaatikot, valkoiset tolpat räystääseen
+	B.mesh(self, B.boxm(Vector3(L + 0.4, 0.25, 1.5)), at.call(0.0, 3.05, 0.75), Color(0.6, 0.58, 0.55), rot)
+	B.mesh(self, B.boxm(Vector3(L + 0.4, 1.1, 0.08)), at.call(0.0, 3.7, 1.5), panel, rot)
+	for k in int(L / 0.35):
+		B.mesh(self, B.boxm(Vector3(0.05, 1.08, 0.03)), at.call(-L / 2.0 + 0.2 + k * 0.35, 3.7, 1.55), Color(0.7, 0.7, 0.66), rot)
+	for k in 6:
+		var fu := -L / 2.0 + L * (k + 0.5) / 6.0
+		B.mesh(self, B.boxm(Vector3(0.8, 0.2, 0.25)), at.call(fu, 4.35, 1.5), Color(0.55, 0.3, 0.18), rot)
+		for f in 5:
+			B.mesh(self, B.sphere(0.08, 6), at.call(fu - 0.3 + f * 0.15, 4.5, 1.5), Color(0.9, 0.2, 0.35) if f % 2 == 0 else Color(0.95, 0.95, 0.95))
+	for k in 8:
+		var pu := -L / 2.0 + 0.15 + (L - 0.3) * k / 7.0
+		B.mesh(self, B.boxm(Vector3(0.16, 6.3, 0.16)), at.call(pu, 3.0, 1.6), white, rot)
+	var plate := B.sign_plate(self, "VAALAN  TEKSTIILI", Color(0.97, 0.96, 0.95), Color(0.82, 0.1, 0.2), 0.55, 60,
+		Color(0.82, 0.1, 0.2), "Helvetica Neue")
+	plate.position = at.call(-0.6, 3.65, 1.6)
+	plate.rotation = rot * PI / 180.0
+	_front_lot(sp, dx, side, L)
+
+
+## Kalevan liiketalo (KALEVA_ID, katukuva 2009). Osat vasemmalta (tieltä katsoen) julkisivun pituuden osuuksina:
+## valkoinen, tiili 0,15–0,24, valkoinen, tiili 0,75–0,84, valkoinen.
+const KALEVA_TIILI := [[0.15, 0.24], [0.75, 0.84]]
+const KALEVA_KYLTIT := [[0.07, "STORA ENSO", Color(0.3, 0.3, 0.32), Color(1, 1, 1)],
+	[0.3, "METSÄNHOITOYHDISTYS", Color(1, 1, 1), Color(0.1, 0.5, 0.2)],
+	[0.44, "VAALAN VIESTINTÄ JA OMPELIMO", Color(0.15, 0.55, 0.3), Color(1, 1, 1)],
+	[0.585, "TAPIOLA", Color(0.35, 0.36, 0.38), Color(1, 1, 1)],
+	[0.69, "PARTURI-KAMPAAMO", Color(1, 1, 1), Color(0.75, 0.1, 0.15)],
+	[0.92, "PARTURI-KAMPAAMO SEIJA", Color(1, 1, 1), Color(0.15, 0.25, 0.6)]]
+
+
+func _kaleva_front(obb: Dictionary, base: float, top: float) -> void:
+	var ax := _raitti_axes(obb)
+	var side: Vector2 = ax[0]
+	var dx: Vector2 = ax[1]
+	var sp: Vector2 = ax[2]
+	var yaw: float = ax[3]
+	var rot := Vector3(0, rad_to_deg(yaw), 0)
+	var L: float = ax[4]
+	var D: float = ax[5]
+	var y0 := base + 0.3
+	var at := func(f: float, y: float, v: float) -> Vector3:  # f = osuus vasemmalta 0..1
+		var q := sp + dx * (L * (f - 0.5)) + side * v
+		return Vector3(q.x, y0 + y, q.y)
+	var white := Color(0.94, 0.94, 0.92)
+	var glass := Color(0.3, 0.36, 0.4)
+	var brick := Color(0.55, 0.27, 0.2)
+	var parts: Array = [[0.0, 0.15], [0.24, 0.75], [0.84, 1.0]]
+	for t: Array in KALEVA_TIILI:
+		var w: float = (t[1] - t[0]) * L
+		B.mesh(self, B.boxm(Vector3(w, 5.9, 0.3)), at.call((t[0] + t[1]) / 2.0, 2.65, 0.15), brick, rot)
+		for r in 24:  # vaakasaumat (tiilikuvio)
+			B.mesh(self, B.boxm(Vector3(w, 0.025, 0.02)), at.call((t[0] + t[1]) / 2.0, 0.1 + r * 0.24, 0.31), Color(0.68, 0.6, 0.54), rot)
+	for pr: Array in parts:
+		var f0: float = pr[0]
+		var f1: float = pr[1]
+		var fm := (f0 + f1) / 2.0
+		var w := (f1 - f0) * L
+		# alakerta: näyteikkunat ja lasiovet valkoisin karmein
+		B.mesh(self, B.boxm(Vector3(w - 0.3, 2.3, 0.06)), at.call(fm, 1.35, 0.05), glass, rot)
+		var nm := int(w / 1.6)
+		for k in nm + 1:
+			B.mesh(self, B.boxm(Vector3(0.1, 2.3, 0.1)), at.call(f0 + (f1 - f0) * k / float(nm), 1.35, 0.1), white, rot)
+		B.mesh(self, B.boxm(Vector3(w, 0.12, 0.12)), at.call(fm, 2.55, 0.1), white, rot)
+		B.mesh(self, B.boxm(Vector3(w, 0.35, 0.12)), at.call(fm, 0.05, 0.08), Color(0.6, 0.6, 0.58), rot)  # sokkeli
+		# yläkerta (kuva): parvekkeet seinän edessä (seinä on umpinainen prisma), tumma ikkunanauha seinässä, valkoinen
+		# umpikaide, laatta ja väliseinät; räystäslista ylhäällä.
+		B.mesh(self, B.boxm(Vector3(w, 0.4, 0.12)), at.call(fm, 2.95, 0.12), white, rot)
+		B.mesh(self, B.boxm(Vector3(w - 0.3, 1.6, 0.05)), at.call(fm, 4.55, 0.04), Color(0.16, 0.17, 0.19), rot)  # ikkunat
+		var nw := int(w / 1.4)
+		for k in nw + 1:  # ikkunoiden karmit
+			B.mesh(self, B.boxm(Vector3(0.08, 1.6, 0.08)), at.call(f0 + (f1 - f0) * k / float(nw), 4.55, 0.07), white, rot)
+		B.mesh(self, B.boxm(Vector3(w, 0.15, 0.8)), at.call(fm, 3.2, 0.4), Color(0.75, 0.75, 0.73), rot)  # laatta
+		B.mesh(self, B.boxm(Vector3(w, 0.95, 0.1)), at.call(fm, 3.75, 0.8), white, rot)  # kaide
+		B.mesh(self, B.boxm(Vector3(w, 0.4, 0.12)), at.call(fm, 5.75, 0.08), white, rot)  # räystäslista
+		var nb := maxi(int(w / 6.0), 1)
+		for k in nb + 1:  # parvekkeiden väliseinät
+			B.mesh(self, B.boxm(Vector3(0.15, 2.5, 0.85)), at.call(f0 + (f1 - f0) * k / float(nb), 4.4, 0.42), white, rot)
+	# ovet (lasiovet valkoisin karmein) kuvan kohdille
+	for f: float in [0.28, 0.42, 0.5, 0.88]:
+		B.mesh(self, B.boxm(Vector3(1.0, 2.2, 0.08)), at.call(f, 1.1, 0.12), white, rot)
+		B.mesh(self, B.boxm(Vector3(0.75, 1.9, 0.06)), at.call(f, 1.15, 0.16), glass.lightened(0.15), rot)
+	for ky: Array in KALEVA_KYLTIT:
+		var pl := B.sign_plate(self, ky[1], ky[2], ky[3], 0.42, 44, ky[3])
+		pl.position = at.call(ky[0], 2.95, 0.22)
+		pl.rotation.y = yaw
+	# KALEVA katolla: kaksi tolppaa etulappeella harjan alla
+	var kp := B.sign_plate(self, "KALEVA", Color(0.97, 0.97, 0.97), Color(0.1, 0.15, 0.45), 0.9, 80, Color(0.1, 0.15, 0.45))
+	var kv := -D * 0.3  # etulappeella 30 % syvyydestä seinän takana
+	var ky0 := top - y0 + (1.1 - kv) * tan(deg_to_rad(14.0))  # katon pinta kohdassa kv (räystäs 1,1 m seinän edessä)
+	kp.position = at.call(0.5, ky0 + 0.75, kv)
+	kp.rotation.y = yaw
+	for e: float in [-0.7, 0.7]:
+		var q := sp + side * (kv - 0.05) + dx * e
+		B.mesh(self, B.boxm(Vector3(0.06, 0.9, 0.06)), Vector3(q.x, y0 + ky0 + 0.3, q.y), Color(0.3, 0.3, 0.3))
+	_front_lot(sp, dx, side, L)
+
+
 ## Parvekkeet kerrostalon pitkille sivuille (toinen kerros ylöspäin), 6 m välein.
 func _balcony_rows(pts: PackedVector2Array, y0: float, levels: int, obb: Dictionary) -> void:
 	var ax: Vector2 = obb.ax
@@ -7661,9 +7878,9 @@ func _gable(obb: Dictionary, y: float, rise: float, col: Color, wall_col := Colo
 ## Ikkunat seinille kerroksittain (tummat heijastavat lasit, valkoiset karmit, puitteet ja vesipelti). Liiketiloissa
 ## maantasoon leveät näyteikkunat.
 ## size = ikkunan koko suhteessa perusikkunaan (1,1 x 1,3 m): isot ikkunat rikkovat laajat seinäpinnat.
-## skip_out: alakerrasta jätetään pois sivu, jonka ulkonormaali on tämä (oma julkisivu, esim. _kirppis_front).
+## skip_out: alimmista skip_lv kerroksesta jätetään pois sivu, jonka ulkonormaali on tämä (oma julkisivu, esim. _kirppis_front).
 func _windows(pts: PackedVector2Array, y0: float, levels: int, wall_h := 3.2, shop := false, door := Vector2(INF, INF),
-		size := Vector2.ONE, door_r := 1.4, door2 := Vector2(INF, INF), skip_out := Vector2.ZERO) -> void:
+		size := Vector2.ONE, door_r := 1.4, door2 := Vector2(INF, INF), skip_out := Vector2.ZERO, skip_lv := 1) -> void:
 	var c := Vector2.ZERO
 	for p in pts:
 		c += p
@@ -7691,7 +7908,7 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, wall_h := 3.2, sh
 					_shop_frames.append(Transform3D(sb, Vector3(q.x, y0 + 1.4, q.y)))
 					_shop_glass.append(Transform3D(sb, Vector3(q.x, y0 + 1.4, q.y) + Vector3(out.x, 0, out.y) * 0.02))
 				continue
-			if lv == 0 and out.dot(skip_out) > 0.9:
+			if lv < skip_lv and out.dot(skip_out) > 0.9:
 				continue
 			for w in n:
 				var q := a + dir * (L * (w + 0.5) / n) + out * 0.04

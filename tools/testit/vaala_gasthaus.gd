@@ -131,5 +131,24 @@ func _run() -> void:
 	await _shot("kirppis_lahelta", kc + kf * 15.0 + kf.cross(Vector3.UP) * 3.0 + Vector3(0, 1.8, 0), kc + kf * 8.0 + Vector3(0, 2.0, 0))
 	await _shot("kirppis_vino", kc + kf * 18.0 + kf.cross(Vector3.UP) * 16.0 + Vector3(0, 4.0, 0), kc + Vector3(0, 3.0, 0))
 	await _shot("kirppis_ylhaalta", kc + kf * 14.0 + Vector3(0, 45, 0), kc + kf * 6.0)
+	# Raitin liiketalot katukuvien 2009 mukaan: Vaalan Tekstiili ja Kalevan liiketalo.
+	for pair in [["tekstiili", vl.TEKSTIILI_ID], ["kaleva", vl.KALEVA_ID]]:
+		for bd in vl.data.buildings:
+			if int(bd.id) != int(pair[1]):
+				continue
+			var pts := PackedVector2Array()
+			for q in bd.pts:
+				pts.append(Vector2(q[0], q[1]))
+			var ob: Dictionary = vl._obb(pts)
+			var rs: Vector2 = vl._raitti_axes(ob)[0]
+			var rc := Vector3(ob.center.x, vl.h(ob.center.x, ob.center.y), ob.center.y)
+			var rf := Vector3(rs.x, 0, rs.y)
+			out_dir = rf
+			print("RAITTI %s keskus %s koko %s tielle %s" % [pair[0], ob.center, ob.size, rs])
+			var dist: float = maxf(ob.size.x, 20.0) * 0.95
+			await _shot(pair[0] + "_edesta", rc + rf * dist + Vector3(0, 2.2, 0), rc + Vector3(0, 3.5, 0))
+			await _shot(pair[0] + "_lahelta", rc + rf * 22.0 + Vector3(0, 4.0, 0), rc + rf * 6.0 + Vector3(0, 4.0, 0))
+			await _shot(pair[0] + "_ylhaalta", rc + rf * 8.0 + Vector3(0, 70, 0), rc + rf * 6.0)
+			await _shot(pair[0] + "_vino", rc + rf * (dist * 0.6) + rf.cross(Vector3.UP) * (dist * 0.6) + Vector3(0, 2.5, 0), rc + Vector3(0, 3.0, 0))
 	print("GASTHAUS valmis")
 	get_tree().quit()
