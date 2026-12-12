@@ -812,7 +812,12 @@ yksi maailma, jossa tiivistetty tie yhdisti ne.
   tiepisteiden alimpaan korkeuteen (`vaala.gd _coarse_road_low`), ettei kaukaa katsottu tie uppoa. Mittaus
   `--scene=vaala_ajo --ajo=tienmaa` (nauhan pinta vs. maastolohkot ja törmäyspinta 2 m välein, poikkileikkaus), kuvat
   `--ajo=tienkuvat[:s1,s2,...]` (tien tasolta, ylhäältä ja viistosti matkan s kohdalta; `--vari` värjää pientareen magentaksi
-  ja soran vihreäksi, jolloin asfaltin raot näkyvät). `vaala.gd _ribbon` täyttää loivat nivelet kiiloilla ja jyrkät
+  ja soran vihreäksi, jolloin asfaltin raot näkyvät). Vaalan kartan kohta kuviin: `--ajo=kuva [--x= --z=] [--r=]`
+(oletus Siitarin ja Osuuspankin puoliväli; ylhäältä, viistosti ja maantasolta neljästä suunnasta). Sivuteiden päät
+liitetään latauksessa (`vaala.gd _liita_sivutiet`, rivit `VAALA liitos`): leivonta katkaisee sivutien 6 m:n näytteinä
+reitin kohdalta, ja pää jäi jopa 12 m irti (Vaalantie Siitarin edessä, Käpytie, Rantatie, Rimpitie). Ajotien pää jatketaan
+reitille (alle 16 m) tai toiselle ajotielle (alle 10 m), jos pää osoittaa sitä kohti (60°) eikä jatke kulje rakennuksen
+läpi; Vaalassa 21, Neittävällä 10 päätä. `vaala.gd _ribbon` täyttää loivat nivelet kiiloilla ja jyrkät
   kiekoilla: ilman kiiloja pätkien väliin jäi kapea rako, josta piennar näkyi vaaleana poikkiviivana. `--ajo=mokki --alku=N` ajaa tiet N:stä alkaen.
   `--ajo=mokki` katkaisee tiet 15 m ennen rajaviivaa B (Neittäväntie) ja varaviivaa itäkäytävässä (`vaala_ajo.gd _before_b`): käytävän pohjoisreunan metsäautotie
   ylittää viivan (564, -795), ja ylitys aloitti matkan Vaalaan kesken testin (mopo Vaalaan, aikaskaala 1,0, loput tiet jumissa ketjuna).
