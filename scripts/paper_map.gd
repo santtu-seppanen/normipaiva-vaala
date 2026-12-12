@@ -18,7 +18,7 @@ const INK := Color(0.22, 0.16, 0.1)
 const PAPER := Color(0.93, 0.88, 0.74)
 const VAALA_MAASTO := "res://assets/vaala/neittava/maasto.bin"
 const VAALA_TIE := "res://assets/vaala/neittava/tie.json"
-const GASTHAUS_ID := 508285446  # vaala.gd
+const Raitti := preload("res://scripts/vaala_raitti.gd")  # Gasthaus matkustajakodin siivessä (Raitti.gasthaus_xz)
 const VZOOM_MAX := 4.0  # px/m (Neittävä–Vaala)
 const VZOOM_MAX_KYLA := 2.0  # kyläkartan talot ovat merkkejä, ei pohjia: tätä lähemmäs ei kannata
 ## Mopomatkan tilat (main.gd state), joissa näytetään Neittävä–Vaala-kartta.
@@ -922,7 +922,7 @@ func _nv_pois() -> void:
 		_vpois.append(["Satama", Vector2(_vd.satama.x, _vd.satama.z), "harbor", true])
 	for bd in _vd.buildings:
 		var nm: String = bd.name
-		if nm == "" and bd.type != "train_station" and int(bd.id) != GASTHAUS_ID:
+		if nm == "" and bd.type != "train_station":
 			continue
 		var cen := Vector2.ZERO
 		for q in bd.pts:
@@ -930,14 +930,13 @@ func _nv_pois() -> void:
 		cen /= float(bd.pts.size())
 		if nm.contains("K-Market"):
 			_vpois.append(["K-Market Tervaportti", cen, "shop", true])
-		elif int(bd.id) == GASTHAUS_ID:
-			_vpois.append(["Gasthaus", cen, "gasthaus", false])
 		elif bd.type == "train_station":
 			_vpois.append([nm if nm != "" else "Rautatieasema", cen, "station", false])
 		elif bd.type == "church" or nm.ends_with("kirkko"):
 			_vpois.append([nm, cen, "church", nm.ends_with("kirkko")])
 		else:
 			_vpois.append([nm, cen, "named", false])
+	_vpois.append(["Gasthaus", Raitti.gasthaus_xz(), "gasthaus", false])
 	if kes.has("kirkko"):
 		_vpois.append(["Vaalan kirkko", Vector2(kes.kirkko.c[0], kes.kirkko.c[1]), "church", true])
 	var tori := _vaala_tori()

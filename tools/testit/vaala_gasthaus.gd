@@ -1,5 +1,5 @@
 extends Node
-## Vaalan Gasthaus (OSM 534430535, torin laita): julkisivukuvat, oven edusta ja ajoyhteys pihalta
+## Vaalan Gasthaus (matkustajakodin takasiipi, vaala_raitti.gd _gasthaus) ja torin laidan keltainen talo (534430535): julkisivukuvat, oven edusta ja ajoyhteys pihalta
 ## tielle (ajomaskin tulva), sekä Antiikki Kirppis (Vaalantie 13, 508285446) edestä, läheltä, vinosti ja ylhäältä.
 ## tools/testit/aja.sh tscn tools/testit/vaala_gasthaus.tscn
 var out := "user://vaala_gasthaus"
@@ -93,11 +93,27 @@ func _run() -> void:
 		print("TESTI VIKA Gasthausin pihalta ei pääse ajamaan tielle")
 	var c: Vector3 = door - out * 4.0
 	var side := out.cross(Vector3.UP)
+	await _shot("lammittely", door + out * 16.0 + Vector3(0, 3.0, 0), c + Vector3(0, 3.5, 0))  # ensimmäinen kuva tulee vanhalla kameralla
 	await _shot("julkisivu", door + out * 16.0 + Vector3(0, 3.0, 0), c + Vector3(0, 3.5, 0))
 	await _shot("sivusta", door + out * 14.0 + side * 14.0 + Vector3(0, 4.0, 0), c + Vector3(0, 3.0, 0))
 	await _shot("ovi", door + out * 5.0 + Vector3(0, 1.8, 0), door + Vector3(0, 1.6, 0))
 	await _shot("ylhaalta", door + out * 12.0 + Vector3(0, 40.0, 0), door + out * 6.0)
 	await _shot("pihalta_tielle", wake + Vector3(0, 1.8, 0), rp + Vector3(0, 1.0, 0))
+	# Torin laidan keltainen talo (534430535, katukuva 2009).
+	var tb := Vector2(8225, -6055)
+	for bd in vl.data.buildings:
+		if int(bd.id) == vl.GASTHAUS_ID:
+			var pts := PackedVector2Array()
+			for q in bd.pts:
+				pts.append(Vector2(q[0], q[1]))
+			var ob: Dictionary = vl._obb(pts)
+			tb = ob.center
+			var ts: Vector2 = vl._gasthaus_side(ob)
+			var tc := Vector3(tb.x, vl.h(tb.x, tb.y), tb.y)
+			var tf := Vector3(ts.x, 0, ts.y)
+			out_dir = tf
+			await _shot("tori_edesta", tc + tf * 30.0 + Vector3(0, 2.0, 0), tc + Vector3(0, 3.0, 0))
+			await _shot("tori_kuisti", tc + tf * 13.0 + tf.cross(Vector3.UP) * -4.0 + Vector3(0, 1.8, 0), tc + tf * 7.0 + Vector3(0, 1.8, 0))
 	# Antiikki Kirppis (Vaalantie 13, OSM 508285446, katukuva 2009): edestä tieltä, läheltä ja ylhäältä.
 	var kb := Vector2(8025, -5881)
 	for bd in vl.data.buildings:
