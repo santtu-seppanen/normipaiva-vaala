@@ -3329,24 +3329,28 @@ func _build_station() -> void:
 	B.tube(root, Vector3(-12.0, cy - 0.55, 7.5), Vector3(-12.0, cy - 0.05, 7.95), 0.03, Color(0.15, 0.15, 0.15))
 	_st_clock(root, Vector3(-12.0, cy, 8.5), o_e, 0.42, true)
 
-	# --- Laiturin varusteet: puomivalaisimet, penkit, kukka-astiat, pyöräteline ja pieni laiturikoju.
+	# --- Laiturin varusteet: puomivalaisimet, penkit, kukka-astiat, pyöräteline ja pieni laiturikoju. Kehyksen y = 0
+	# on 0,25 m alimman pohjakulman alla, joten varusteet omalle maalleen (pyörät olivat 0,6 m maan sisällä).
+	var maassa := func(u: float, v: float) -> Vector3:
+		var w: Vector3 = root.transform * Vector3(u, 0, v)
+		return Vector3(u, h(w.x, w.z) - base, v)
 	for x: float in [-22.0, -7.0, 8.0, 23.0]:
-		_boom_lamp(root, Vector3(x, 0, 14.5), Vector3(0, 0, 1), 8.0)
+		_boom_lamp(root, maassa.call(x, 14.5), Vector3(0, 0, 1), 8.0)
 	for x: float in [-8.0, 3.0]:
-		_bench(root, Vector3(x, 0, 10.6), 0.0)
-		_flower_pot(root, Vector3(x + (1.6 if x > 0.0 else -1.6), 0, 10.3))
+		_bench(root, maassa.call(x, 10.6), 0.0)
+		_flower_pot(root, maassa.call(x + (1.6 if x > 0.0 else -1.6), 10.3))
 	for k in 6:
-		_bicycle(root, Vector3(17.4, 0, -5.5 + k * 0.7), PI / 2.0, k)
+		_bicycle(root, maassa.call(17.4, -5.5 + k * 0.7), PI / 2.0, k)
 	var kiosk := Node3D.new()
-	kiosk.position = Vector3(-24.0, 0, 11.5)
+	kiosk.position = maassa.call(-24.0, 11.5)
 	root.add_child(kiosk)
 	_box_at(kiosk, Vector3(2.4, 2.4, 1.8), Vector3(0, 1.2, 0), ST_DARK)
 	B.mesh(kiosk, B.boxm(Vector3(2.7, 0.15, 2.1)), Vector3(0, 2.5, 0), ST_ROOF)
 	B.mesh(kiosk, B.boxm(Vector3(1.2, 0.8, 0.06)), Vector3(0, 1.4, 0.93), Color(0.12, 0.16, 0.2))
 	# Kadun puolen piha: kaksihaarainen valaisinpylväs siiven edessä (ei oven ja kyltin edessä) ja kukka-astiat.
-	_boom_lamp(root, Vector3(-10.0, 0, -19.5), Vector3(1, 0, 0), 9.0, true)
+	_boom_lamp(root, maassa.call(-10.0, -19.5), Vector3(1, 0, 0), 9.0, true)
 	for x: float in [-5.4, -0.2]:
-		_flower_pot(root, Vector3(x, 0, -9.7))
+		_flower_pot(root, maassa.call(x, -9.7))
 	var t1_dbg := Time.get_ticks_usec()
 	_st_merge(root)
 	print("ASEMA_DBG rakennus %d us, yhdistys %d us, base %.2f, fl %.2f, gmax %.2f" % [t1_dbg - t0_dbg, Time.get_ticks_usec() - t1_dbg, base, fl, gmax])

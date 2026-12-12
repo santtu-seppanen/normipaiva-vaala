@@ -190,7 +190,7 @@ func _raportti(nimi: String) -> void:
 	print("MA === %s: %d esinettä, %d MultiMesh-instanssia; kokonaan maan alla %d, enimmäkseen %d" % [nimi, koko, mm_n, ali.size(), osin.size()])
 	for r in ali:
 		print("MA ALI %.2f m  %s  %s" % [r[0], r[1], r[2]])
-	for r in osin.slice(0, 80):
+	for r in osin:
 		print("MA OSIN %s  %s" % [r[1], r[2]])
 	yhteensa += ali.size()
 	ali.clear()
