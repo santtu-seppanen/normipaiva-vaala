@@ -176,6 +176,13 @@ func _vapaa(world: Node3D, tila: PhysicsDirectSpaceState3D, c: Vector2, yaw: flo
 				return false
 	# Ei kadun, pyörätien eikä polun päälle (V-155: Vaalan kenttä katkaisi torin pyörätien, mopo jumittui aitaan).
 	# Viimeisenä, koska haku käy kaikki sivutiet läpi: tänne asti pääsee vain muutama ehdokas.
+	# Ei kuvien mukaan tehdyille liikepihoille (Tekstiili, Kaleva, matkustajakoti): ne ovat kauppojen parkkeja.
+	if world.has_method("oma_piha"):
+		for x: float in [-5.5, 0.0, 5.5]:
+			for zf: float in [-1.0, 0.0, 1.0]:
+				var p4 := xf * Vector3(x, 0, zf * half)
+				if world.oma_piha(Vector2(p4.x, p4.z)):
+					return false
 	if world.has_method("_near_side_road"):
 		for x: float in [-5.5, -2.75, 0.0, 2.75, 5.5]:
 			var z3 := -half
