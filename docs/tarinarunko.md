@@ -81,8 +81,9 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 | 1. Arki | `luku2` | I | tehty (#161): esittely, ensikerrat, kolme hommapäivää, savusauna, löylyjuttu, kuistin ilta |
 | 2. Kaisua | `luku7` | I | tehty (#163): portti, pakolliset ketjut, talkooruoan valinta, pimeä keikka, vanteet |
 | 3. Tynnyrisauna | `luku_tynnyri` | I | tehty: tarvikkeet ja kuljetus (#164), korjauspeli (#165), ensilöylyt ja avaimet (#166) |
-| 4. Vaala | `luku3` | II | laajennettu (#169): kahdeksan vaihetta, Siitari ensin ja muut vapaassa järjestyksessä; työkkärin kortti ja elokuvapäivien uusi peli tehty, akun valinta ja kirjasto tekemättä |
-| 5. Helena, 6. Oma kämppä, 7. Kajaani, 8. Muutto | `luku_helena`, `luku_kamppa`, `luku_kajaani`, `luku_muutto` | II–III | tekemättä |
+| 4. Vaala | `luku3` | II | laajennettu (#169): kahdeksan vaihetta, Siitari ensin ja muut vapaassa järjestyksessä; työkkärin kortti, elokuvapäivien uusi peli ja akun valinta tehty, kirjasto tekemättä |
+| 5. Helena | `luku_helena` | II | tehty (#169): laituri, Siitarin duetto, lavan valssi, Paapelin vierailu ja lupaus; huumetien varoitus, lähtö ja kirje |
+| 6. Oma kämppä, 7. Kajaani, 8. Muutto | `luku_kamppa`, `luku_kajaani`, `luku_muutto` | II–III | tekemättä |
 
 - **Päiväkirjan tarinarivi** (Tarina-sivun yläreuna): näytös, kesken oleva luku ja Santun luottamus, esim.
   "I Paapeli · 1. Arki · Santtu: epäluuloinen" (luottamus sanoin, ei lukua). Myöhempiä näytöksiä ja lukuja ei näytetä etukäteen.
