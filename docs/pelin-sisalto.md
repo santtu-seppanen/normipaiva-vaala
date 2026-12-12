@@ -216,8 +216,10 @@ tienviitta "Vaala 9"), kello siirtyy 20 min, ja matka jatkuu Vaalan kartassa Vuo
 (Pahalahdentie lavalle), sitten radan ali, Oulujoen silta ja Vaalantie Siitarille. Takaisin samoin: Vuolijoentietä lavan
 risteyksen ohi länteen, välianimaatio ja Neittäväntie rajan länsipuolelta, Uutelanperäntien risteyksen kohdalta. Rajan yli mennään vain mopolla
 (jalan ja kaapatulla autolla ei). Kartta (M) ja tutka näyttävät sen kartan, jolla pelaaja on. Neittävä (Uutelanperäntie,
-Neittäväntie, Nuojuankoskentie ja järviseutu) ja Vaalan keskusta ovat 1:1. Km-kyltit ja jäljellä oleva matka näyttävät todellisen matkan. Mopo pysyy teillä (metsään, pellolle ja pihoille ei ajeta), ja reunalla mopo
-liukuu kuin reunakiveä vasten. Mopon selästä nousee jalan F:llä ja takaisin samalla. Taksia mökille ei ole.
+Neittäväntie, Nuojuankoskentie ja järviseutu) ja Vaalan keskusta ovat 1:1. Km-kyltit ja jäljellä oleva matka näyttävät todellisen matkan. Mopolla ajetaan myös teiden ulkopuolella
+(`vaala.gd maasto_ok`): metsässä, pellolla, suolla ja pihoilla, hitaammin pinnan mukaan (metsä noin 20 km/h, pelto 33 km/h,
+suo 15 km/h) ja töyssyissä; puunrunkoihin törmätään. Veteen, rakennuksiin, pieniin esteisiin ja lavan aidatulle pihalle ei
+ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. Kajaanissa mopo pysyy yhä kaduilla. Mopon selästä nousee jalan F:llä ja takaisin samalla. Taksia mökille ei ole.
 
 - **Liikenne ja rata:** teillä on liikennettä (henkilö- ja pakettiautoja: Saab, Lada, Volvo ja alkuperäisen Normipäivän Hyundai Pony), ja autot jarruttavat pelaajan eteen, mutta
   pysähtymismatka on pitkä. Radalla kulkee juna (punavalkoinen Sr1 ja sinisiä VR:n vaunuja): radalla ei kannata seistä,
