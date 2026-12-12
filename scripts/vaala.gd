@@ -170,6 +170,7 @@ func _init(p_alue := "") -> void:
 	if data.has("risteys_j"):
 		risteys = Vector2(data.risteys_j[0], data.risteys_j[1])
 	road = data.road
+	_liita_sivutiet()
 	road_names = data.road_names
 	k = data.k
 	real_total = data.real_total
@@ -3958,6 +3959,94 @@ const LIFT_SHOULDER := 0.03
 const LIFT_ASPHALT := 0.045
 const LIFT_DASH := 0.06
 const LIFT_GRAVEL := 0.04
+
+
+## Sivuteiden päät kiinni: leivonta (tools/vaala_bake.py on_route, 6 m näytteet) katkaisee sivutien siitä, missä se
+## osuu reittiin, joten pää jää jopa 12 m irti ja väliin jää maastoa (Vaalantie Siitarin edessä, Käpytie, Rantatie);
+## samoin osa sivuteistä jää irti toisesta sivutiestä (Pintatie, Sahanrannantie satamassa, pihatiet). Ajotien pää (ei
+## kevyen liikenteen väylä eikä rata), joka ei jo kosketa toista tietä, jatketaan lähimmän tien keskiviivalle, kun se on
+## reitistä alle LIITOS_MAX m tai toisesta ajotiestä alle LIITOS_SIVU m, pää osoittaa sitä kohti (LIITOS_KULMA) eikä
+## jatke kulje rakennuksen läpi. Sillan kohdalle ei liitetä. Rivit VAALA liitos (testiajoissa).
+const LIITOS_MAX := 16.0
+const LIITOS_SIVU := 10.0
+const LIITOS_KULMA := 60.0
+const LIITOS_FOOT := ["footway", "path", "cycleway", "pedestrian", "steps", "bridleway"]
+
+
+func _ajotie(r: Dictionary) -> bool:
+	return r.kind == "road" and not str(r.get("hw", "")) in LIITOS_FOOT and r.name != "Vaalan tori" and r.pts.size() >= 2
+
+
+func _liita_sivutiet() -> void:
+	var n := 0
+	var talot: Array = []  # [bbox, monikulmio]
+	for bd in data.buildings:
+		var poly := PackedVector2Array()
+		for q in bd.pts:
+			poly.append(Vector2(q[0], q[1]))
+		if poly.size() >= 3:
+			var bb := Rect2(poly[0], Vector2.ZERO)
+			for q in poly:
+				bb = bb.expand(q)
+			talot.append([bb, poly])
+	var teilla: Array = data.side_roads.filter(_ajotie)
+	for r: Dictionary in teilla:
+		var half: float = _side_style(r)[1]
+		for loppu in [false, true]:
+			var e := Vector2(r.pts[-1][0], r.pts[-1][1]) if loppu else Vector2(r.pts[0][0], r.pts[0][1])
+			var e2 := Vector2(r.pts[-2][0], r.pts[-2][1]) if loppu else Vector2(r.pts[1][0], r.pts[1][1])
+			# Lähin tie: reitti (silta-tieto) ja muut ajotiet; kosketus = pää jo toisen tien pinnalla.
+			var best := Vector2.INF
+			var raja := 0.0
+			var silta := false
+			var kosketus := false
+			for i in road.size() - 1:
+				var q := Geometry2D.get_closest_point_to_segment(e, Vector2(road[i][0], road[i][2]), Vector2(road[i + 1][0], road[i + 1][2]))
+				var dq := q.distance_to(e)
+				kosketus = kosketus or dq <= float(road[i][4])
+				if dq <= LIITOS_MAX and (best == Vector2.INF or dq < best.distance_to(e)):
+					best = q
+					raja = LIITOS_MAX
+					silta = int(road[i][6]) == 1 or int(road[i + 1][6]) == 1
+			for o: Dictionary in teilla:
+				if o == r:
+					continue
+				var oh: float = _side_style(o)[1]
+				for j in o.pts.size() - 1:
+					var q := Geometry2D.get_closest_point_to_segment(e, Vector2(o.pts[j][0], o.pts[j][1]), Vector2(o.pts[j + 1][0], o.pts[j + 1][1]))
+					var dq := q.distance_to(e)
+					kosketus = kosketus or dq <= oh
+					if dq <= LIITOS_SIVU and (best == Vector2.INF or dq < best.distance_to(e)):
+						best = q
+						raja = LIITOS_SIVU
+						silta = false
+			if kosketus or best == Vector2.INF or silta:
+				continue
+			if absf(rad_to_deg((e - e2).angle_to(best - e))) > LIITOS_KULMA:
+				continue  # pää ei osoita tietä kohti (kulkee sen vieressä tai kääntyy pois)
+			var lapi := false
+			var lohko := Rect2(e, Vector2.ZERO).expand(best).grow(half)
+			for t in talot:
+				if (t[0] as Rect2).intersects(lohko):
+					for k in 9:
+						if Geometry2D.is_point_in_polygon(e.lerp(best, (k + 1) / 10.0), t[1]):
+							lapi = true
+							break
+				if lapi:
+					break
+			if lapi:
+				continue
+			var pt := [snappedf(best.x, 0.01), snappedf(best.y, 0.01)]
+			if loppu:
+				r.pts.append(pt)
+			else:
+				r.pts.insert(0, pt)
+			n += 1
+			if B.diag():
+				print("VAALA liitos %s %s %s %s -> %s (%.1f m, %s)" % [alue, r.name, str(r.get("hw", "")), e, best, e.distance_to(best),
+					"reitti" if raja == LIITOS_MAX else "sivutie"])
+	if B.diag():
+		print("VAALA sivuteiden päitä liitetty %d (%s)" % [n, alue])
 
 
 func _build_side_roads() -> void:
