@@ -10412,6 +10412,7 @@ var _tynnyri_vaihe := ""  # testikoukku: "saapuu", "loylyt", "kalle", "avaimet",
 func _tynnyri_loylyt_loppu() -> void:
 	var t = quests.tarina
 	t.aseta_lippu("tynnyrisauna_tehty")
+	_luottamus("tynnyri_loylyt")
 	walker_out.stamina = 100.0
 	walker_out.exhausted = false
 	kalle_keikka.pese("sauna")
@@ -10533,6 +10534,7 @@ func _tynnyri_korjaus_loppu(g: Node3D, host: Node3D) -> void:
 		tynnyri.tahdet = maxi(tynnyri.tahdet, tahdet)
 		tynnyri.kysymykset = kys
 		quests.tarina.aseta_lippu("tynnyrisauna_korjattu")
+		_luottamus("tynnyri_korjaus")
 	await cutscene.blink(func() -> void:
 		if is_instance_valid(host):
 			host.queue_free()

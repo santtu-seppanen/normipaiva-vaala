@@ -345,7 +345,7 @@ tarkistetaan pääpolun avoin vaihe (`quests.active_step`), päiväkirjan luvut 
 paalikauppa pakollinen, toinen ketju: pelkkä puinti ei riitä), Tynnyrisauna (vihje, tarvikkeet missä järjestyksessä tahansa,
 kuljetus, korjaus, ensilöylyt), Vaala lukkorivinä, luottamus 49 → "Melekein", 50 → avaimet kerran, näytös 2, Vaala auki ja
 tallennus. Lopuksi tasapaino: tyypillinen peli oikeilla `main._luottamus`-syillä päivä päivältä ja avainten päivä
-(rivi `TP tasapaino`, tavoite 4–6 päivää, V-250). Rivit `TP`.
+(rivi `TP tasapaino`, tavoite 5–7 päivää, tarkistetaan). Rivit `TP`.
 `--scene=tarina_mopo` (`tools/testit/tarina_mopo.gd`, #160): mopon avaimet ja näytös I jalan. Näytöksessä 1 `_mount_mopo`/`_mopo_board`
 eivät nosta mopoon (viesti "Ansaitse se"), Santun lavakyyti ei käynnisty, `_taxi_retki` ja `_juna_laituri` eivät muuta rahaa eikä kelloa;
 avainten ehto (`quests.mopo_avaimet_ehto`: luvut, luottamus 49/50, `TYNNYRI_VALIAIKAINEN` ja lippu `tynnyrisauna_tehty`), Santun avaimet

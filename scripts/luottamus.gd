@@ -12,6 +12,9 @@ const SYYT := {
 	"tahti_5": {"d": 8.0, "kerta": ""},
 	"haato": {"d": -4.0, "kerta": ""},  # hermot meni (lisäksi tahti_1)
 	"saunakorjaus": {"d": 5.0, "kerta": "peli"},
+	# Luku 3 (#167): ilman näitä avaimet tulivat tyypillisessä pelissä vasta päivänä 8 (tavoite 5–7).
+	"tynnyri_korjaus": {"d": 5.0, "kerta": "peli"},  # tynnyrisauna korjattu (main.gd _tynnyri_korjaus_loppu)
+	"tynnyri_loylyt": {"d": 8.0, "kerta": "peli"},  # ensilöylyt Santun kanssa (main.gd _tynnyri_loylyt_loppu)
 	"kaisua": {"d": 3.0, "kerta": "peli"},  # ali = ketjun legendan id: kerran per ketju
 	"emanta_totuus": {"d": 3.0, "kerta": "peli"},  # talkooruoalla totuus perheestä (#163); emäntä kertoo Santulle
 	"tervahauta": {"d": 2.0, "kerta": "paiva"},

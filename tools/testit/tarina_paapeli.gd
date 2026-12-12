@@ -4,7 +4,7 @@ extends Node
 ## (pelin omat kohtaukset testaavat tarina_arki, kaisua_luku2, tynnyri_*), ja joka vaiheen jälkeen tarkistetaan
 ## pääpolun avoin vaihe, päiväkirjan näkyvät luvut ja avainten ehto (aina "luvut", vaikka luottamus olisi täynnä).
 ## Lopuksi luottamus 49 -> Santun "Melekein", 50 -> avaimet, näytös 2, mopo auki, Vaala päiväkirjaan ja tallennus.
-## Tasapaino: tyypillinen peli oikeilla main._luottamus-syillä päivä päivältä; avainten päivä tulostetaan (tavoite 4–6).
+## Tasapaino: tyypillinen peli oikeilla main._luottamus-syillä päivä päivältä; avainten päivä tulostetaan ja tarkistetaan (tavoite 5–7).
 ## Rivit TP, viat TESTI VIKA.
 
 const Quests := preload("res://scripts/quests.gd")
@@ -197,7 +197,7 @@ func run() -> void:
 		print("TP OK kaikki tarkistukset")
 
 
-## Tyypillinen näytös I (docs/tarinarunko.md: 4–6 pelipäivää): Santun hommat joka päivä (tähdet alla), savusaunan
+## Tyypillinen näytös I (docs/tarinarunko.md: 5–7 pelipäivää): Santun hommat joka päivä (tähdet alla), savusaunan
 ## korjaus, Kaisuan heinä- ja viljaketju, totuus emännälle, tervahauta palaa kolme päivää ja rehellistä rahaa (pullot,
 ## kaupan kassa) joka toinen päivä. Kutsuu main._luottamus, joten määrät ja kertarajat ovat pelin omat.
 func _tasapaino() -> void:
@@ -211,8 +211,8 @@ func _tasapaino() -> void:
 		["tahti_4", "saunakorjaus", "tervahauta"],
 		["tahti_4", "kaisua:heina", "tervahauta", "rehellinen_raha"],
 		["tahti_3", "kaisua:sato", "emanta_totuus", "tervahauta", "tervahauta_mestari"],
-		["tahti_4", "rehellinen_raha"],  # tynnyrin kuljetus ja korjaus
-		["tahti_4"],  # ensilöylyt
+		["tahti_4", "rehellinen_raha", "tynnyri_korjaus"],  # tynnyrin kuljetus ja korjaus
+		["tahti_4", "tynnyri_loylyt"],  # ensilöylyt
 		["tahti_4", "rehellinen_raha"],
 		["tahti_4"],
 	]
@@ -227,5 +227,6 @@ func _tasapaino() -> void:
 		if avain_pv == 0 and i >= 6 and l >= Luottamus.RAJA_MOPO:
 			avain_pv = i + 1
 	main.day = day0
-	print("TP tasapaino: luottamus päivittäin %s; avaimet päivänä %s (tavoite 4–6, luvut valmiit aikaisintaan päivänä 7)" % [
+	_ok(avain_pv >= 5 and avain_pv <= 7, "tasapaino: avaimet päivänä %d (tavoite 5–7)" % avain_pv)
+	print("TP tasapaino: luottamus päivittäin %s; avaimet päivänä %s (tavoite 5–7, luvut valmiit aikaisintaan päivänä 7)" % [
 		rivi, avain_pv if avain_pv > 0 else "yli %d" % paivat.size()])

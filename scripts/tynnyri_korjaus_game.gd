@@ -56,6 +56,7 @@ var _pensseli_solu := Vector2i(-1, -1)
 var _pensseli_aika := 0.0
 var _kiuas_vaihe := 0  # 0 piippu, 1 ovi, 2 puut, 3 tuli, 4 valmis
 var _restore: Array = []  # [node, transform, visible]
+var _tweens: Array[Tween] = []  # _tween(): pysäytetään keskeytyksessä
 var _splinters: CPUParticles3D
 var _drops: CPUParticles3D
 var _fire: Node3D
@@ -114,6 +115,13 @@ func _start() -> void:
 		_gust_next = 1.0e9
 	_santtu_line(TS.KORJAUS_ALKU, 5.0)
 	_update_task()
+
+
+## Tween, jonka keskeytys pysäyttää (_cleanup): muuten kesken jäänyt putoaminen siirtää palautetun palan takaisin maahan.
+func _tween() -> Tween:
+	var tw := create_tween()
+	_tweens.append(tw)
+	return tw
 
 
 func _remember(n: Node3D) -> void:
@@ -424,7 +432,7 @@ func _irti() -> void:
 func _putoaa(n: Node3D, out: Vector3) -> void:
 	var g := n.position + out * 0.7
 	g.y = ground_y(Vector2(g.x, g.z)) + 0.03
-	var tw := create_tween()
+	var tw := _tween()
 	tw.tween_property(n, "position", g, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(n, "rotation", Vector3(0.0, randf_range(-0.6, 0.6), PI / 2.0 + randf_range(-0.1, 0.1)), 0.45)
 	tw.tween_callback(func() -> void: Sfx.play("body_fall", -14.0, 1.6))
@@ -466,7 +474,7 @@ func _laudat() -> void:
 		_nosta_kasasta()
 		var final := b.position
 		b.position = final + Vector3(cos(p.k * STEP), sin(p.k * STEP), 0) * 0.25
-		create_tween().tween_property(b, "position", final, 0.25).set_trans(Tween.TRANS_BACK)
+		_tween().tween_property(b, "position", final, 0.25).set_trans(Tween.TRANS_BACK)
 		Sfx.play("pickup", -6.0, 0.7)
 		_tarkista_laudat()
 		return
@@ -658,7 +666,7 @@ func _terva_peitto() -> float:
 func _valuma(mi: MeshInstance3D) -> void:
 	var d := B.mesh(mi, B.boxm(Vector3(0.16, 0.005, 0.025)), Vector3(0.17, 0.003, randf_range(-0.12, 0.12)), Color(0.1, 0.06, 0.03))
 	d.scale = Vector3(0.1, 1, 1)
-	create_tween().tween_property(d, "scale", Vector3.ONE, 1.4)
+	_tween().tween_property(d, "scale", Vector3.ONE, 1.4)
 
 
 func _kiuas_kohde() -> bool:
@@ -684,7 +692,7 @@ func _kiuas() -> void:
 			var pipe: Node3D = _rikki.get_node_or_null("Piippu") if _rikki != null else null
 			if pipe != null:
 				_remember(pipe)
-				var tw := create_tween()
+				var tw := _tween()
 				tw.tween_property(pipe, "rotation:z", 0.0, 0.5).set_trans(Tween.TRANS_BACK)
 				tw.parallel().tween_property(pipe, "position:x", 0.45, 0.5)
 			Sfx.play("rattle_hard", -8.0, 0.6)
@@ -692,7 +700,7 @@ func _kiuas() -> void:
 			var door: Node3D = _rikki.get_node_or_null("Ovi") if _rikki != null else null
 			if door != null:
 				_remember(door)
-				create_tween().tween_property(door, "rotation", Vector3(0, -1.5, 0), 0.6)
+				_tween().tween_property(door, "rotation", Vector3(0, -1.5, 0), 0.6)
 			Sfx.play("door", -6.0, 0.8)
 		2:
 			var st := _stove()
@@ -856,6 +864,10 @@ func _gust_comment_ok() -> bool:
 
 ## Keskeytys: maailman sauna takaisin ennalleen (rikkinäinen, kasa koossa); valmiina main.gd asettaa ehjän.
 func _cleanup() -> void:
+	for tw in _tweens:
+		if tw.is_valid():
+			tw.kill()
+	_tweens.clear()
 	if valmis:
 		for r: Array in _restore:
 			if is_instance_valid(r[0]) and (r[0] as Node).name.begins_with("Halko_"):
