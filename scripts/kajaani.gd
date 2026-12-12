@@ -518,6 +518,7 @@ func _init() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	# Liikuntapuiston poikki kulkeva pyörätie on myöhempi (1987 ilmakuvassa yhtenäinen kenttä, V-143).
 	data.roads = (data.roads as Array).filter(func(r: Dictionary) -> bool: return int(r.id) != 706819973)
+	_liita_kadut()
 	var f := FileAccess.open(MAASTO, FileAccess.READ)
 	if f == null or f.get_buffer(4).get_string_from_ascii() != "KAJ1":
 		push_error("Kajaanin maasto puuttuu: aja tools/kartta/kajaani.py")
@@ -533,6 +534,84 @@ func _init() -> void:
 	_fix_dam_water()
 	_dig_canal()
 	_pave_downtown()
+
+
+## Irralliset ajotien päät kadulle: OSM:ssä osa pihateistä (ja muutama katu) päättyy muutaman metrin päähän kadusta
+## ilman liitosta, ja pelissä tie loppui pyöreään päähän nurmelle (V-252). Ajotien pää, joka ei kosketa toista ajotietä,
+## jatketaan lähimmän ajotien keskiviivalle, kun se on alle KATU_LIITOS m, pää osoittaa sitä kohti (60°), kumpikaan ei
+## ole silta eikä jatke kulje rakennuksen läpi. Kevyen liikenteen väylät eivät liity eivätkä ole kohteita.
+const KATU_LIITOS := 12.0
+
+
+func _liita_kadut() -> void:
+	var ajo: Array = (data.roads as Array).filter(func(r: Dictionary) -> bool:
+		return int(r.get("foot", 0)) == 0 and (r.pts as Array).size() >= 2)
+	var ruudut := {}  # 25 m ruutu -> [[a, b, puolileveys, tie], ...]
+	for r: Dictionary in ajo:
+		for i in r.pts.size() - 1:
+			var a := Vector2(r.pts[i][0], r.pts[i][1])
+			var b := Vector2(r.pts[i + 1][0], r.pts[i + 1][1])
+			var lo := a.min(b)
+			var hi := a.max(b)
+			for cx in range(floori(lo.x / 25.0) - 1, floori(hi.x / 25.0) + 2):
+				for cz in range(floori(lo.y / 25.0) - 1, floori(hi.y / 25.0) + 2):
+					var c := Vector2i(cx, cz)
+					if not ruudut.has(c):
+						ruudut[c] = []
+					ruudut[c].append([a, b, float(r.w) / 2.0, r])
+	var talot: Array = []
+	for bd in data.buildings:
+		var poly := PackedVector2Array()
+		for q in bd.pts:
+			poly.append(Vector2(q[0], q[1]))
+		if poly.size() >= 3:
+			var bb := Rect2(poly[0], Vector2.ZERO)
+			for q in poly:
+				bb = bb.expand(q)
+			talot.append([bb, poly])
+	var n := 0
+	for r: Dictionary in ajo:
+		if int(r.get("bridge", 0)) != 0:
+			continue
+		for loppu in [false, true]:
+			var e := Vector2(r.pts[-1][0], r.pts[-1][1]) if loppu else Vector2(r.pts[0][0], r.pts[0][1])
+			var e2 := Vector2(r.pts[-2][0], r.pts[-2][1]) if loppu else Vector2(r.pts[1][0], r.pts[1][1])
+			var best := Vector2.INF
+			var kosketus := false
+			var silta := false
+			for s: Array in ruudut.get(Vector2i(floori(e.x / 25.0), floori(e.y / 25.0)), []):
+				if s[3] == r:
+					continue
+				var q := Geometry2D.get_closest_point_to_segment(e, s[0], s[1])
+				var dq := q.distance_to(e)
+				kosketus = kosketus or dq <= float(s[2]) + 0.3
+				if dq <= KATU_LIITOS and (best == Vector2.INF or dq < best.distance_to(e)):
+					best = q
+					silta = int(s[3].get("bridge", 0)) != 0
+			if kosketus or best == Vector2.INF or silta or absf(rad_to_deg((e - e2).angle_to(best - e))) > 60.0:
+				continue
+			var lapi := false
+			var lohko := Rect2(e, Vector2.ZERO).expand(best).grow(2.0)
+			for t in talot:
+				if (t[0] as Rect2).intersects(lohko):
+					for k2 in 9:
+						if Geometry2D.is_point_in_polygon(e.lerp(best, (k2 + 1) / 10.0), t[1]):
+							lapi = true
+							break
+				if lapi:
+					break
+			if lapi:
+				continue
+			var pt := [snappedf(best.x, 0.1), snappedf(best.y, 0.1)]
+			if loppu:
+				r.pts.append(pt)
+			else:
+				r.pts.insert(0, pt)
+			n += 1
+			if B.diag():
+				print("KAJAANI liitos %s %s %s -> %s (%.1f m)" % [r.type, r.name, e, best, e.distance_to(best)])
+	if B.diag():
+		print("KAJAANI katujen päitä liitetty %d" % n)
 
 
 # --- Kyselyt (paikallinen kehys) ------------------------------------------------------------------------------

@@ -817,7 +817,10 @@ yksi maailma, jossa tiivistetty tie yhdisti ne.
 liitetään latauksessa (`vaala.gd _liita_sivutiet`, rivit `VAALA liitos`): leivonta katkaisee sivutien 6 m:n näytteinä
 reitin kohdalta, ja pää jäi jopa 12 m irti (Vaalantie Siitarin edessä, Käpytie, Rantatie, Rimpitie). Ajotien pää jatketaan
 reitille (alle 16 m) tai toiselle ajotielle (alle 10 m), jos pää osoittaa sitä kohti (60°) eikä jatke kulje rakennuksen
-läpi; Vaalassa 21, Neittävällä 10 päätä. `vaala.gd _ribbon` täyttää loivat nivelet kiiloilla ja jyrkät
+läpi; Vaalassa 21, Neittävällä 10 päätä. Kajaanissa vastaava `kajaani.gd _liita_kadut` (OSM:n irralliset pihatiet ja
+Keskuskatu, alle 12 m, rivit `KAJAANI liitos`, 11 päätä); kuvat kohdista `kajaani_kuvat.tscn --vrt=<json>`. Tarkistetut
+nimetyt päät ovat oikeita: Linnankadun ja Ratakadun välissä kevyen liikenteen yhteys, Ratakatu ja Metsäpellontie
+päättyvät kääntöpaikkaan, Sotkamontie ja Kettukalliontie ovat ruudukon ulkopuolella. `vaala.gd _ribbon` täyttää loivat nivelet kiiloilla ja jyrkät
   kiekoilla: ilman kiiloja pätkien väliin jäi kapea rako, josta piennar näkyi vaaleana poikkiviivana. `--ajo=mokki --alku=N` ajaa tiet N:stä alkaen.
   `--ajo=mokki` katkaisee tiet 15 m ennen rajaviivaa B (Neittäväntie) ja varaviivaa itäkäytävässä (`vaala_ajo.gd _before_b`): käytävän pohjoisreunan metsäautotie
   ylittää viivan (564, -795), ja ylitys aloitti matkan Vaalaan kesken testin (mopo Vaalaan, aikaskaala 1,0, loput tiet jumissa ketjuna).
