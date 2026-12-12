@@ -171,17 +171,40 @@ func syoty(ruoka: String) -> void:
 			return  # Santun antama kala ei ole oma
 		oma_kala -= 1
 	if not kuisti_ehto():
+		var syy := kuisti_este()
+		if syy != "":
+			game._show_message(syy, 3.5)
 		return
 	game.quests.tarina.aseta_lippu("ilta_kuisti")
 	_kuisti_ruoka = ruoka
 	_kuisti_t = 1.0
 
 
+## Miksi kuistin ilta ei lähtenyt (oma ruoka syöty muttei ehdot täyty): viesti pelaajalle, "" jos ei kerrottavaa
+## (ilta jo käyty, esittely tekemättä tai ollaan muualla kuin mökillä).
+func kuisti_este() -> String:
+	var t = game.quests.tarina
+	if t.lippu("ilta_kuisti") or not t.lippu("ilta_esitelty") or _xz(_player_local(), Vector3.ZERO) >= KUISTI_R:
+		return ""
+	var c: float = game.clock_min
+	if not (c >= ILTA_ALKAA * 60.0 or c < ILTA_LOPPUU * 60.0):
+		return "Kuistin ilta on vasta illalla: syö oma ruoka mökillä klo %d jälkeen (nyt %02d.%02d)." % [ILTA_ALKAA,
+			int(c / 60.0) % 24, int(c) % 60]
+	var m = game.mokki
+	if m.santtu == null or not m.santtu.visible:
+		return "Santtu ei ole kotona: kuistin ilta syödään hänen kanssaan."
+	return ""
+
+
+const ILTA_ALKAA := 18  # kuistin ilta klo 18–04 (tehtävärivi quests.gd "kuisti" kertoo ajan)
+const ILTA_LOPPUU := 4
+
+
 func kuisti_ehto() -> bool:
 	var t = game.quests.tarina
 	var c: float = game.clock_min
 	var m = game.mokki
-	return not t.lippu("ilta_kuisti") and t.lippu("ilta_esitelty") and (c >= 18.0 * 60.0 or c < 4.0 * 60.0) \
+	return not t.lippu("ilta_kuisti") and t.lippu("ilta_esitelty") and (c >= ILTA_ALKAA * 60.0 or c < ILTA_LOPPUU * 60.0) \
 		and game.state == "ulkona" and not game.cutscene.busy and m.santtu != null and m.santtu.visible \
 		and _xz(_player_local(), Vector3.ZERO) < KUISTI_R
 

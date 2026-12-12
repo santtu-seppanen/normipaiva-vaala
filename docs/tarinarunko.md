@@ -125,11 +125,12 @@ savustin, metsästys, kauppa-auto, pihapelit Santtua vastaan ja kiusaukset (koti
 itäpää), savusaunalle ja huussille ja sanoo kuplan kullakin (5 s ja odotus pelaajaa enintään 10 s, jumissa 25 s siirto
 perille; pelaajan ei tarvitse seurata). Lippu `ilta_esitelty` kolmannen kohteen jälkeen. Vasta sen jälkeen päiväkirjaan
 tulevat ensikerrat (kahvi Santun pannusta `arki_kahvi`, halko pinosta `arki_halko`, kalja vieraan kannolla Santun
-oikealla `arki_kalja`) ja kuistin ilta. Hommavaihe on `quests.hommat_ehto`: eri päivien viimeisin arvio, vähintään 3
+vieressä `arki_kalja`) ja kuistin ilta. Hommavaihe on `quests.hommat_ehto`: eri päivien viimeisin arvio, vähintään 3
 päivää ja 2 ≥ 3★ (häätö 1★ on päivä); päiväkirjassa "päivät x/3, hyviä (≥ 3★) y/2". Ensimmäisten korjatun
 savusaunan löylyjen keskustelu (lippu `loylyt_juttu`) ei toistu. Kuistin ilta (lippu `ilta_kuisti`, vapaaehtoinen):
 ensimmäinen oma ruoka (itse savustettu kala `arki.oma_kala`, tai savustimen makkara) syötynä klo 18–04 mökin lähellä,
-kun Santtu on kotona; muulloin syöty ei kuluta lippua.
+kun Santtu on kotona; muulloin syöty ei kuluta lippua. Päiväkirjan rivi kertoo ajan (klo 18 jälkeen), ja liian
+aikaisin tai Santun ollessa poissa syödystä tulee viesti (`arki.gd kuisti_este`, `ILTA_ALKAA`/`ILTA_LOPPUU`).
 - **`ei_esta`-vaihe** (`quests.gd`): ei estä seuraavia vaiheita (ensikerrat, hommat, kuisti). `active_step` ohittaa sen;
   kun estävät on tehty, luku jatkuu pakollisesta `ei_esta`-vaiheesta (ei hypätä seuraavaan lukuun). `open_steps` antaa
   ne ennen aktiivista (hommavihje ennen saunavihjettä). Lippuvihjeinen vaihe ei näy päiväkirjassa ennen lippua.
