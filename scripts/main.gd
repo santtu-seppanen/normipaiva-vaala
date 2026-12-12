@@ -16142,7 +16142,7 @@ func _draw_when_hidden() -> void:
 	)
 
 
-const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_tila", "luottamus", "tie", "tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["tarina_mopo", "tarina_paapeli", "tarina_tila", "luottamus", "tie", "tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 func _maybe_screenshot() -> void:
@@ -16404,10 +16404,11 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"tarina_mopo":
+		"tarina_mopo", "tarina_paapeli":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
+			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			var saved_tm := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
-			var tm: Node = load("res://tools/testit/tarina_mopo.gd").new()
+			var tm: Node = load("res://tools/testit/%s.gd" % scene).new()
 			tm.main = self
 			add_child(tm)
 			await tm.run()

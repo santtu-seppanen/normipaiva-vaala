@@ -1461,7 +1461,8 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
 
 - **Tarina** etenee luvuittain järjestyksessä: 1. Arki (Santun hommat ja savusaunan korjaus), 2. Kaisua (Kaisuan tilan työt),
   3. Tynnyrisauna (tarvikkeet, korjaus ja ensilöylyt, #164–#166) ja 4. Vaala (Siitari, Oulujärven lava, kiihdytys); seuraava luku näkyy,
-  kun edellinen on tehty. Tarina-sivun yläreunassa on tarinarivi: näytös, kesken oleva luku ja Santun luottamus sanoin (esim.
+  kun edellinen on tehty, ja sen ensimmäinen rivi vasta, kun Santtu on vihjannut siitä (Kaisua, Tynnyrisauna). Näytöksessä I
+  Vaala näkyy luvun 3 jälkeen pelkkänä lukkorivinä ("Mopon avaimet on Santulla. Tee hommia, niin hän luottaa."). Tarina-sivun yläreunassa on tarinarivi: näytös, kesken oleva luku ja Santun luottamus sanoin (esim.
   "I Paapeli · 1. Arki · Santtu: epäluuloinen"). Vanhassa tallennuksessa, jossa on jo käyty Vaalassa, tekemättömät Paapelin luvut
   näkyvät "(ohitettu)". Tila ja näytökset: [tarinarunko.md](tarinarunko.md). Seuraavaan vaiheeseen vihjataan puheissa (Santtu, Siitarin baarimikko, aidan takana porukka).
 - **Santun luottamus** (0–100, alkaa 0:sta, `scripts/luottamus.gd`): Santun päiväarvostelu 1★ −4, 2★ −2, 3★ +3, 4★ +5, 5★ +8;
@@ -1469,8 +1470,9 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
   +2 ja mestarilitrat (34 l+) +1 kerran päivässä; pontikan osto Korpi-Kallelta −2 kerran päivässä; Santtu huomaa Kallen
   kantokeikan (näkee kuorman tai haistaa savun) −2 kerran päivässä; huumekaupan yliannos −8 ja
   pidätys −10. Lukua ei näytetä: Santun tervehdys ja tarinarivi kertovat sävyn (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa
-  sinuun), ja kun luottamus ensimmäisen kerran nousee 50:een, Santtu sanoo kerran "Mopo on lähempänä ku luulet." Ei vielä:
-  rehellinen raha (+2) ja juoru (−5) ovat taulussa ilman kutsujaa; mopon ehto (≥ 50) tulee #160:ssa.
+  sinuun), ja kun luottamus ensimmäisen kerran nousee 50:een, Santtu sanoo kerran "Mopo on lähempänä ku luulet." Rehellinen
+  ansio (vähintään 5 €, ei Santun hommista, Kaisualta eikä tervasta) +2 kerran päivässä. Mopon avaimiin tarvitaan 50. Juoru
+  (−5) on taulussa ilman kutsujaa.
 - **Sivutehtävät:** pontikka, ilmakuvat, Teron kädenveto Pitkässä Tanelissa, Santun viisi tähteä, viina- ja rahakätköt,
   eräjorma (kalaa ja riistaa savustimeen), tikkamestari, pihapingismestari, pummilla lavalle, rasvanappi, rakaleiman kopio,
   nyrkit puhuu (tappelut), kolmiomittaus Vaalassa, korkit ja kultainen MM-korkki. Retkien legendat (Hanhikivi,

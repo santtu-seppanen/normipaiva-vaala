@@ -228,6 +228,11 @@ heti, mutta luottamus putoaa 20 ja kuumuus nousee 10. Kenenkään ei ole pakko o
 seinän naulassa penkin yllä (`Mokki.AVAIN_NAULA`); päivällä "Santtu näkee pihalle", yöllä 22–05 E ottaa ne (liput
 `mopo_varastettu`, `mopo_avaimet`, näytös 2). Santtu muistaa: tervehdys kolmena päivänä (`TynnyriSauna.SANTTU_VARKAUS`).
 
+**Kesto ja luottamus (#167):** `tarina_paapeli` laskee tyypillisen pelin luottamuksen päivä päivältä (hommat 3–4★ joka
+päivä, savusauna, kaksi Kaisuan ketjua, totuus emännälle, tervahauta kolmena päivänä, rehellinen ansio joka toinen päivä):
+0, 5, 17, 25, 35, 40, 45, 50 eli avaimet vasta päivänä 8, kun tavoite on 4–6 (V-250). Luvut itse vievät noin 6–7 päivää
+(kolme hommapäivää, tervahauta ja tynnyrisauna).
+
 ---
 
 ## Näytös II: Vaala
@@ -376,16 +381,17 @@ Mitä nykyiseen peliin pitää muuttaa:
 2. **Kajaanin lukitus**: juna, linja-auto ja taksiretket matkakeskukselta aukeavat Kajaanin ehdosta (Helena soittaa).
    Vanhat tallennukset, joissa Kajaanissa on jo käyty (`first:kajaani*`), saavat kaiken auki (tila päättelee näytöksen 3, #157).
 3. **Uudet mittarit:** *tila tehty (#157):* Santun luottamus, kuumuus ja Helena ovat `tarina_tila.gd`:ssä ja tallentuvat;
-   velka luetaan `rikos/velka.gd`:stä. Tekemättä: luottamuksen nousut ja laskut (#158), tien laskurit (`rahan lähde ->
-   laskuri` jokaiseen maksukohtaan, #159) ja kuumuus Riskit-sivulle.
+   velka luetaan `rikos/velka.gd`:stä. Luottamuksen nousut ja laskut (#158) ja tien laskurit (#159) tehty. Tekemättä:
+   kuumuus Riskit-sivulle.
 4. **Luvut `quests.gd`:hen:** *tehty (#157):* id:t säilyivät (`luku2` = 1 Arki, `luku7` = 2 Kaisua, `luku3` = 4 Vaala), uusi
    `luku_tynnyri` (vaiheet #164), lukujen järjestys ja näytös, Kaisua ei ole enää rinnakkainen. Tekemättä:
    `luku_helena`, `luku_kamppa`, `luku_kajaani`, `luku_muutto`.
 5. **Uutta sisältöä:** avauskohtaus, tynnyrisaunan korjaus-minipeli, Helenan kohtaukset 2–5 ja Kajaanin illat, kolme
    kämppää ja aloituspaikka kämpästä, kuriirikeikka, Korpi-Kallen kuskaus, serkun koju, paperitehtaan työ ja seitsemän
    loppukohtausta.
-6. **Testit:** `--scene=tarina_tila` (tila, tallennus, vanhat tallennukset, #157); tulossa `--scene=tarina_<näytös>`
-   jokaiselle avautumisehdolle ja `--scene=loppu_<n>` jokaiselle lopulle, jossa mittarit asetetaan suoraan.
+6. **Testit:** `--scene=tarina_tila` (tila, tallennus, vanhat tallennukset, #157) ja `--scene=tarina_paapeli` (näytös I
+   alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino, #167); tulossa `tarina_vaala`, `tarina_kajaani` ja
+   `--scene=loppu_<n>` jokaiselle lopulle, jossa mittarit asetetaan suoraan.
 
 ## Päätökset
 

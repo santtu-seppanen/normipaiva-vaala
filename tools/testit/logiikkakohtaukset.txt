@@ -20,3 +20,4 @@ luottamus
 tie
 tarina_mopo
 tarina_arki
+tarina_paapeli
