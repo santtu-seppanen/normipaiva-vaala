@@ -45,7 +45,7 @@ const CHAPTERS := [
 			"hint": "santtu|Se savusauna on ihan retuperällä. Kiuas, lauteet, terva ja luukku pitäs laittaa kuntoon."},
 		{"id": "loylyt", "text": "Lämmitä korjattu savusauna ja mene löylyihin.", "done": "first:savusauna_loylyt",
 			"hint": "santtu|Nyt ku sauna on kunnossa, lämmitä se. Halot pinosta, ja anna savujen tuulettua ennen löylyä."},
-		{"id": "kuisti", "text": "Syö oma ruoka (savustettu kala tai makkara) illalla kuistilla Santun kanssa.",
+		{"id": "kuisti", "text": "Syö oma ruoka (savustettu kala tai makkara) illalla klo 18 jälkeen mökillä Santun kanssa.",
 			"done": "flag:ilta_kuisti", "hint": "flag:ilta_esitelty", "optional": true, "ei_esta": true, "uusi": true},
 	]},
 	# Luku 2 Kaisua (id luku7, #163): maatilan hommat (Kaisuan tila mökin naapurissa, Kaisuantie 38). Avautuu, kun Arki on
