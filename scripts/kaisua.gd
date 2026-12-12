@@ -247,6 +247,21 @@ func _place(n: Node3D, pos: Vector3, yaw: float) -> void:
 	n.rotation.y = yaw
 
 
+## Kuten _place, mutta korkeus pohjan (paikalliset nurkat ja keskikohta) ylimmän maan mukaan: rinteessä mikään osa
+## ei jää maan alle (kuivurin vastaanottosuppilo oli 0,8 m maassa). Rakennuksen pohja jatkuu alas.
+func _place_ylin(n: Node3D, pos: Vector3, yaw: float, pohja: Array) -> void:
+	var ylin := _gy(pos.x, pos.z)
+	var kierto := Basis(Vector3.UP, yaw)
+	var pts: Array = pohja.duplicate()
+	pts.append(Vector2((pohja[0].x + pohja[1].x) / 2.0, (pohja[0].y + pohja[2].y) / 2.0))
+	for q: Vector2 in pts:
+		for t in [0.0, 0.5]:
+			var w := pos + kierto * Vector3(q.x * (1.0 - t), 0, q.y * (1.0 - t))
+			ylin = maxf(ylin, _gy(w.x, w.z))
+	n.position = Vector3(pos.x, ylin + pos.y, pos.z)
+	n.rotation.y = yaw
+
+
 func _build_yard() -> void:
 	_build_gravel()
 	_build_house()
@@ -259,7 +274,7 @@ func _build_yard_rest() -> void:
 	_konevaja = Koneet.konevaja(self)
 	_place(_konevaja.root, site.konevaja[0], site.konevaja[1])
 	_kuivuri = Koneet.kuivuri(self)
-	_place(_kuivuri.root, site.kuivuri[0], site.kuivuri[1])
+	_place_ylin(_kuivuri.root, site.kuivuri[0], site.kuivuri[1], Koneet.KUIVURI_POHJA)
 	_diesel = Koneet.diesel_tank(self)
 	_place(_diesel, site.diesel[0], site.diesel[1])
 	# Kyltti tienvarressa: kaksi tolppaa ja lautakyltti.
