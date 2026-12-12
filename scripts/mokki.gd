@@ -1059,13 +1059,14 @@ func _process(delta: float) -> void:
 	_sauna_tick(delta)
 	_palju_tick(delta)
 	_santtu_tick(delta)
+	_nuotio_tick(delta)
 	if tub_fire_on:
 		tub_fire_time -= delta
 		if tub_fire_time <= 0.0:
 			set_tub_fire(false)
 		else:
 			_tub_fire.visible = true
-	for f in [_sauna_fire, _tub_fire, _smoker_fire]:
+	for f in [_sauna_fire, _tub_fire, _smoker_fire, _nuotio_fire]:
 		if f.visible:
 			for k in 4:
 				var fl: Node3D = f.get_node("Flame%d" % k)
@@ -2652,6 +2653,99 @@ func _build_savusauna() -> void:
 	set_sauna_fixed(sauna_fixed)
 
 
+# --- Pihan nuotio ---------------------------------------------------------------
+
+## Nuotio kivikehässä (NUOTIO_LOCAL): syli halkoja pinosta (main.gd _nuotio_logic) antaa NUOTIO_SYLI s paloaikaa, enintään
+## NUOTIO_MAX. Palaessa liekit, hehku, savu ja rätinä; hiipuessa liekit pienenevät ja halot hiiltyvät. Ei tallennu.
+const NUOTIO_SYLI := 300.0
+const NUOTIO_MAX := 900.0
+var nuotio_aika := 0.0  # paloaikaa jäljellä (s)
+var _nuotio: Node3D
+var _nuotio_fire: Node3D
+var _nuotio_savu: CPUParticles3D
+var _nuotio_halot: Array[MeshInstance3D] = []
+var _nuotio_snd: AudioStreamPlayer3D
+
+
+func _build_nuotio() -> void:
+	_nuotio = Node3D.new()
+	_nuotio.name = "Nuotio"
+	_nuotio.position = NUOTIO_LOCAL
+	add_child(_nuotio)
+	# Tuhkapohja ja halot kekona (latva keskellä), näkyvät kun pesässä on puuta.
+	B.mesh(_nuotio, B.cyl(0.36, 0.38, 0.03, 14), Vector3(0, 0.015, 0), Color(0.16, 0.15, 0.14))
+	for k in 5:
+		var a := TAU * k / 5.0 + 0.3
+		var halko := B.mesh(_nuotio, B.cyl(0.045, 0.05, 0.5, 7), Vector3(cos(a) * 0.12, 0.17, sin(a) * 0.12), Color(0.48, 0.33, 0.2))
+		halko.basis = Basis(Vector3.UP, -a) * Basis(Vector3(0, 0, 1), 0.75)  # latva kallistuu keskelle (kota)
+		halko.visible = false
+		_nuotio_halot.append(halko)
+	_nuotio_fire = _make_fire(_nuotio, Vector3(0, 0.08, 0), 1.1)
+	(_nuotio_fire.get_node("Glow") as OmniLight3D).omni_range = 7.0
+	(_nuotio_fire.get_node("Glow") as OmniLight3D).position = Vector3(0, 0.6, 0)
+	_nuotio_savu = CPUParticles3D.new()
+	_nuotio_savu.position = Vector3(0, 0.7, 0)
+	_nuotio_savu.emitting = false
+	_nuotio_savu.amount = 30
+	_nuotio_savu.lifetime = 4.0
+	_nuotio_savu.direction = Vector3(0.1, 1, 0)
+	_nuotio_savu.spread = 10.0
+	_nuotio_savu.gravity = Vector3(0.2, 0.3, 0)
+	_nuotio_savu.initial_velocity_min = 0.5
+	_nuotio_savu.initial_velocity_max = 0.9
+	_nuotio_savu.scale_amount_min = 0.8
+	_nuotio_savu.scale_amount_max = 2.0
+	var puff := SphereMesh.new()
+	puff.radius = 0.12
+	puff.height = 0.24
+	puff.material = B.unshaded(Color(0.72, 0.72, 0.74, 0.22))
+	_nuotio_savu.mesh = puff
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, 0.4))
+	grow.add_point(Vector2(1, 1.8))
+	_nuotio_savu.scale_amount_curve = grow
+	_nuotio.add_child(_nuotio_savu)
+
+
+func nuotio_palaa() -> bool:
+	return nuotio_aika > 0.0
+
+
+## Syli halkoja nuotioon (main.gd): true = syttyi nyt (oli sammunut).
+func nuotio_lisaa() -> bool:
+	var syttyi := nuotio_aika <= 0.0
+	nuotio_aika = minf(nuotio_aika + NUOTIO_SYLI, NUOTIO_MAX)
+	_nuotio_paivita()
+	return syttyi
+
+
+func _nuotio_paivita() -> void:
+	if _nuotio == null:
+		return
+	var on := nuotio_aika > 0.0
+	_nuotio_fire.visible = on
+	_nuotio_savu.emitting = on
+	# Halot: määrä paloajan mukaan, hiiltyvät (tummuvat) kun aikaa on vähän.
+	var n := clampi(ceili(nuotio_aika / NUOTIO_MAX * 5.0), 0, 5)
+	for k in _nuotio_halot.size():
+		_nuotio_halot[k].visible = k < maxi(n, 2 if on else 0)
+	if on and _nuotio_snd == null:
+		_nuotio_snd = Sfx.loop_on(_nuotio, "fire", -8.0)
+	elif not on and _nuotio_snd != null:
+		_nuotio_snd.queue_free()
+		_nuotio_snd = null
+
+
+func _nuotio_tick(delta: float) -> void:
+	if nuotio_aika <= 0.0:
+		return
+	nuotio_aika = maxf(nuotio_aika - delta, 0.0)
+	if nuotio_aika <= 0.0 or Engine.get_process_frames() % 30 == 0:
+		_nuotio_paivita()
+	# Hiipuva tuli: viimeisellä minuutilla liekit pienenevät.
+	_nuotio_fire.scale = Vector3.ONE * clampf(0.35 + nuotio_aika / 60.0 * 0.65, 0.35, 1.0)
+
+
 func _make_fire(parent: Node3D, pos: Vector3, sz: float) -> Node3D:
 	var fire := Node3D.new()
 	fire.position = pos
@@ -2733,6 +2827,7 @@ func _build_yard_extras() -> void:
 	for k in 8:
 		var a := TAU * k / 8.0
 		B.mesh(self, B.sphere(0.12, 6), TUB_LOCAL + Vector3(0.2 + cos(a) * 0.45, 0.06, -3.8 + sin(a) * 0.45), Color(0.45, 0.44, 0.42))
+	_build_nuotio()
 	# Droonin alusta: sama drooni kulkee mukana Pekan kyydissä kotoa.
 	DroneGame.make_pad(self, DRONE_LOCAL, 0.0)
 	# Pihatie Pekan autolta pihaan (sora).
