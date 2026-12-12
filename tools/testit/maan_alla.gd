@@ -5,6 +5,7 @@ extends SceneTree
 ## Tuloste (MA-rivit):
 ##   ALI   esine kokonaan maan alla (yläreuna alempana kuin maa sen keskellä ja rajauslaatikon kulmissa),
 ##   OSIN  pieni esine yli 60 % maan alla (keskikohdan maasta), PUUT metsien tyvet yli 0,5 m maan alla tai ilmassa.
+## Yhdistetyt meshit (build.gd ja station_build.gd Batch, meta "osat") tarkistetaan osittain.
 ## Ohitetaan yli 60 m:n verkot (maasto, vesi, tiet: kulmien maa ei kerro niistä mitään) ja hahmot (character.gd,
 ## on_foot.gd: paikka asetetaan pelin aikana, ja Kajaanin kävelijät ovat ennen kaupunkiin tuloa origossa).
 ## Ajo (tallennus, jossa näytös 2, esim. läpipeluun lp12): HOME=<koti> godot --path . --script tools/testit/maan_alla.gd
@@ -22,6 +23,8 @@ const OHITA := ["character.gd", "on_foot.gd"]
 
 
 func _initialize() -> void:
+	(load("res://scripts/build.gd") as GDScript).Batch.osat = true
+	(load("res://scripts/station_build.gd") as GDScript).Batch.osat = true
 	main = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	current_scene = main
@@ -101,7 +104,17 @@ func _tutki(n: Node) -> void:
 
 
 func _esine(mi: MeshInstance3D) -> void:
-	var b: AABB = mi.global_transform * mi.get_aabb()
+	var nimi: String = mi.mesh.resource_name if mi.mesh.resource_name != "" else mi.mesh.get_class()
+	if mi.mesh.has_meta("osat"):
+		# Yhdistetty mesh (build.gd / station_build.gd Batch): jokainen osa erikseen.
+		var osat: Array = mi.mesh.get_meta("osat")
+		for i in osat.size():
+			_laatikko(mi, mi.global_transform * (osat[i] as AABB), "%s osa %d/%d" % [nimi, i, osat.size()])
+		return
+	_laatikko(mi, mi.global_transform * mi.get_aabb(), nimi)
+
+
+func _laatikko(mi: MeshInstance3D, b: AABB, nimi: String) -> void:
 	if maxf(b.size.x, b.size.z) > MAX_KOKO:
 		return
 	koko += 1
@@ -115,7 +128,6 @@ func _esine(mi: MeshInstance3D) -> void:
 		if is_nan(v):
 			return
 		gmin = minf(gmin, v)
-	var nimi: String = mi.mesh.resource_name if mi.mesh.resource_name != "" else mi.mesh.get_class()
 	var paikka := _kartta(mi).to_local(c).snapped(Vector3.ONE * 0.1)
 	if b.end.y < gmin - 0.03:
 		ali.append([gmin - b.end.y, _polku(mi), "%s %s paikka %s koko %s yläreuna %.2f maa %.2f" % [_vari(mi), nimi, paikka,

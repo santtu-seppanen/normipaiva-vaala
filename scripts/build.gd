@@ -644,6 +644,9 @@ class Batch:
 	## true vain kylän rakennuksen ajan (world.gd): muulloin koottuja meshejä ei pidetä tallessa. Ennen Vaalan
 	## jokainen uudelleenrakennus jätti eränsä tänne pysyvästi (muistivuoto).
 	static var record := false
+	## Testi (tools/testit/maan_alla.gd): koottuun meshiin meta "osat" = osien rajat meshin kehyksessä, jotta yhdistetyt
+	## pienet esineet (pyörät, penkit) voi tarkistaa erikseen. Pelissä pois (muisti).
+	static var osat := false
 	const Terrain := preload("res://scripts/terrain.gd")
 
 	var lift := false  # true: jokainen piste nostetaan maaston korkeudelle (maailman rakennukset, aidat)
@@ -681,12 +684,23 @@ class Batch:
 	func is_empty() -> bool:
 		return _ops.is_empty()
 
+	func _osat(am: ArrayMesh) -> ArrayMesh:
+		if osat and am != null:
+			var out: Array[AABB] = []
+			for op in _ops:
+				var b: AABB = (op[1] as Transform3D) * (op[0] as PrimitiveMesh).get_aabb()
+				if lift:
+					b.position.y += Terrain.h(b.get_center().x, b.get_center().z)
+				out.append(b)
+			am.set_meta("osat", out)
+		return am
+
 	func commit() -> ArrayMesh:
 		var key := "%d_%d_%s" % [_h, _ops.size(), lift]
 		if disk.has(key):
 			if record:
 				used[key] = disk[key]
-			return disk[key]
+			return _osat(disk[key])
 		for op in _ops:
 			_add_now(op[0], op[1], op[2])
 		var arr := []
@@ -707,7 +721,7 @@ class Batch:
 		cols = PackedColorArray()
 		uvs = PackedVector2Array()
 		idx = PackedInt32Array()
-		return am
+		return _osat(am)
 
 	static func _arrays_for(m: PrimitiveMesh) -> Array:
 		var key := "%s:%s" % [m.get_class(), _mesh_key(m)]

@@ -20,7 +20,9 @@ const STONE := Color(0.55, 0.54, 0.5)
 
 ## Laatikot yhdistettyinä yhdeksi meshiksi väreittäin (satoja lautoja ja listoja ilman satoja solmuja).
 class Batch:
+	static var osat := false  # testi: meta "osat" kuten build.gd Batch.osat
 	var _st := {}  # väri -> SurfaceTool
+	var _osat := {}  # väri -> [AABB]
 
 	func add(size: Vector3, pos: Vector3, color: Color, basis := Basis()) -> void:
 		var key := color.to_html()
@@ -28,12 +30,17 @@ class Batch:
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			_st[key] = [st, color]
+			_osat[key] = [] as Array[AABB]
 		(_st[key][0] as SurfaceTool).append_from(B.boxm(size), 0, Transform3D(basis, pos))
+		if osat:
+			(_osat[key] as Array[AABB]).append(Transform3D(basis, pos) * AABB(-size / 2.0, size))
 
 	func commit(parent: Node3D) -> void:
 		for key in _st:
 			var mi := MeshInstance3D.new()
 			mi.mesh = (_st[key][0] as SurfaceTool).commit()
+			if osat:
+				mi.mesh.set_meta("osat", _osat[key])
 			mi.material_override = B.mat(_st[key][1])
 			parent.add_child(mi)
 
