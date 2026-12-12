@@ -104,7 +104,7 @@ func run() -> void:
 	print("ASENTO vertailu: Santun oma kanto (ennestään, SANTTU_SEAT)")
 	var ss: Vector3 = m.santtu_seat()
 	vika += Asento.seat_report(m.santtu, main, m.to_global(Vector3(ss.x, ss.y + Mokki.SEAT_OVER_ROOT, ss.z)).y, m.to_global(Vector3(ss.x, ss.y - 0.05, ss.z)).y,
-		m.to_global(Vector3(0, 0, -1)) - m.to_global(Vector3.ZERO))
+		m.to_global(Mokki.kanto_etu(Mokki.SANTTU_LOCAL)) - m.to_global(Vector3.ZERO))  # kasvot pihan nuotiolle
 	vika += Asento.solids(m.santtu, main)
 	main.beers = 1
 	main.arki.istu(true)
@@ -115,13 +115,13 @@ func run() -> void:
 	var kanto_y: float = m.to_global(Vector3(gs.x, gs.y + Mokki.SEAT_OVER_ROOT, gs.z)).y
 	var maa_y: float = m.to_global(Vector3(gs.x, gs.y - Mokki.SANTTU_SEAT.y, gs.z)).y
 	_kiinni()
-	var etu: Vector3 = m.to_global(Vector3(0, 0, -1)) - m.to_global(Vector3.ZERO)
+	var etu: Vector3 = m.to_global(Mokki.kanto_etu(Mokki.GUEST_LOCAL)) - m.to_global(Vector3.ZERO)  # kasvot pihan nuotiolle
 	print("ASENTO kanto pelaaja")
 	vika += Asento.seat_report(w._body, main, kanto_y, maa_y, etu)
 	vika += Asento.solids(w._body, main)
 	var kc: Vector3 = m.to_global((Mokki.GUEST_LOCAL + Mokki.SANTTU_LOCAL) / 2.0 + Vector3(0, gy + 0.6, 0))
 	_kiinni()
-	await Asento.views(cam, shot_dir, "kanto_istujat", kc, 3.0, etu, false)
+	await Asento.views(cam, shot_dir, "kanto_istujat", kc, 2.0, etu, false)  # takaa-kamera mökin seinän edessä (istujat selin mökkiin)
 	await _shot("kanto_lahi", Mokki.GUEST_LOCAL + Vector3(0.9, gy + 1.0, -1.4), Mokki.GUEST_LOCAL + Vector3(0, gy + 0.7, 0))
 	main.arki.nouse()
 	await _esittely()

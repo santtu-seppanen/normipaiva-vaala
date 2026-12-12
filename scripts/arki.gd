@@ -145,8 +145,8 @@ func istu(kalja: bool) -> void:
 		w.set_held(can, {"r": 0.033, "at": Vector3(0, 0.06, 0)})  # sylinteriote (scripts/ote.gd), tölkki pystyssä
 		if game.quests.tarina.lippu("ilta_esitelty"):
 			game.tilat.first("arki_kalja", 0.1)
-	# Kanto kuten Santun: juuri kannon edessä (-Z, kohti mökkiä), kasvot mökille.
-	var etu: Vector3 = m.to_global(Vector3(0, 0, -1)) - m.to_global(Vector3.ZERO)
+	# Kanto kuten Santun: juuri kannon edessä, kasvot pihan nuotiolle (Mokki.kanto_etu).
+	var etu: Vector3 = m.to_global(Mokki.kanto_etu(Mokki.GUEST_LOCAL)) - m.to_global(Vector3.ZERO)
 	w.sit(true, m.to_global(m.guest_seat()), B.yaw_to(etu))
 	istuu = true
 
@@ -159,7 +159,7 @@ func nouse() -> void:
 	var w = game.walker_out
 	w.sit(false)
 	w.set_held(null)
-	var p: Vector3 = Mokki.GUEST_LOCAL + Vector3(0, 0, -0.75)  # kannon eteen
+	var p: Vector3 = Mokki.GUEST_LOCAL + Mokki.kanto_etu(Mokki.GUEST_LOCAL) * 0.75  # kannon eteen
 	w.global_position = m.to_global(Vector3(p.x, m.seat_ground(p.x, p.z) + 0.3, p.z))
 
 

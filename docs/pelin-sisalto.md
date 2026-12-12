@@ -33,7 +33,7 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   herättävät mökin kuistilta. Ks. [tarinarunko.md](tarinarunko.md) "Tila pelissä".
 - **Luku 1 Arki (#161):** sääntökuplan jälkeen Santtu näyttää kuistin patjan, savusaunan ja huussin (pelaajan ei tarvitse
   seurata). Sen jälkeen päiväkirjan ensikerrat: kahvi Santun pannusta, halko pinosta ja kalja kannolla (vieraan kanto Santun
-  oikealla, E istuu ja avaa kaljan, E nousee). Hommia kolme päivää, joista kaksi vähintään 3 tähteä. Ensimmäisissä
+  vieressä, molemmat kasvot pihan nuotiolle, E istuu ja avaa kaljan, E nousee). Hommia kolme päivää, joista kaksi vähintään 3 tähteä. Ensimmäisissä
   savusaunan löylyissä Santtu kysyy, mitä tapahtui. Kun ensimmäisen oman ruoan (itse savustettu kala tai savustimen
   makkara) syö illalla (18–04) mökillä, välikohtaus kuistin penkillä Santun kanssa. Ks. [tarinarunko.md](tarinarunko.md).
 - **Päivä:** kello kulkee, ja päivän tilat (stressi, nälkä, humala ym.) vaikuttavat pelaamiseen (ks. [tilat.md](tilat.md)).
