@@ -334,10 +334,18 @@ joten ajo vie n. 5–10 min ohjelmistopiirrolla (`GODOT_AIKARAJA=1500`). Kuvia o
 `--scene=tarina_tila` (`tools/testit/tarina_tila.gd`, #157): tarinan tila ([tarinarunko.md](tarinarunko.md) "Tila pelissä"). Uusi peli
 (näytös 1, ei lippuja, luottamus 0, vain luku "1. Arki", tarinarivillä ei "Vaala" eikä "Kajaani"), mittarien rajaus ja näytös vain
 ylöspäin, tallennuksen kierros (`main._save_game` ja lataus uuteen `Quests`iin: rivi `TT kierros: … sama=true`) sekä vanhat tallennukset
-ilman `[tarina_tila]`-osiota (alku; Arki tehty → Kaisua kesken; Arki ja Kaisua tehty → Tynnyrisauna tulossa ja Vaala näkyy; Vaala tehty
+ilman `[tarina_tila]`-osiota (alku; Arki tehty → Kaisua kesken; Arki ja Kaisua tehty → luku 3 näkyy, sen ensimmäinen rivi vasta Santun vihjeestä, eikä Vaala näy; Vaala tehty
 ilman Kaisuaa → näytös 2, Kaisua ja Tynnyrisauna "(ohitettu)"; `first:kajaani` → näytös 3). Arki ja Kaisua tehty näytöksessä 1: Vaala
 vain lukkorivinä eikä Vaala-vihjettä; näytöksessä 2 Santun Vaala-vihje (`siitari`). Regressio: `kaisua_peli`, `tervahauta`,
 `mega_manta`, `kranaatinheitin`.
+`--scene=tarina_paapeli` (`tools/testit/tarina_paapeli.gd`, #167, logiikka): näytös I uudesta pelistä mopon avaimiin. Ensikerrat
+ja liput asetetaan suoraan vaihe kerrallaan (kohtaukset testaavat `tarina_arki`, `kaisua_luku2`, `tynnyri_*`), ja jokaisen jälkeen
+tarkistetaan pääpolun avoin vaihe (`quests.active_step`), päiväkirjan luvut ja avainten ehto (`"luvut"`, vaikka luottamus olisi
+100): Arki (esittely, ei_esta-vaiheet ennen saunaa, löylyt ilman hommapäiviä eivät riitä), Kaisua (heinäketju, Raijan
+paalikauppa pakollinen, toinen ketju: pelkkä puinti ei riitä), Tynnyrisauna (vihje, tarvikkeet missä järjestyksessä tahansa,
+kuljetus, korjaus, ensilöylyt), Vaala lukkorivinä, luottamus 49 → "Melekein", 50 → avaimet kerran, näytös 2, Vaala auki ja
+tallennus. Lopuksi tasapaino: tyypillinen peli oikeilla `main._luottamus`-syillä päivä päivältä ja avainten päivä
+(rivi `TP tasapaino`, tavoite 4–6 päivää, V-250). Rivit `TP`.
 `--scene=tarina_mopo` (`tools/testit/tarina_mopo.gd`, #160): mopon avaimet ja näytös I jalan. Näytöksessä 1 `_mount_mopo`/`_mopo_board`
 eivät nosta mopoon (viesti "Ansaitse se"), Santun lavakyyti ei käynnisty, `_taxi_retki` ja `_juna_laituri` eivät muuta rahaa eikä kelloa;
 avainten ehto (`quests.mopo_avaimet_ehto`: luvut, luottamus 49/50, `TYNNYRI_VALIAIKAINEN` ja lippu `tynnyrisauna_tehty`), Santun avaimet

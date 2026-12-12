@@ -115,12 +115,17 @@ func run() -> void:
 	_ok(not a.is_empty() and a[0].id == "luku7", "vanha luku2: avoin vaihe %s" % [a[1].id if not a.is_empty() else "-"])
 	r = _vanha(arki + kaisua, sauna)
 	chs = r[1].chapters
-	_ok(_titles(r[1]) == ["1. Arki", "2. Kaisua", "3. Tynnyrisauna", "4. Vaala"] and chs[1].done and not chs[2].done
-		and chs[2].rows.size() == 1 and String(chs[2].rows[0][0]).begins_with("Keskimmäisen laavun tynnyrisauna"),
-		"vanha luku2+luku7: luvut %s, luku 3 %s" % [_titles(r[1]), chs[2].rows])
-	# Näytös 1: mopo lukossa (#160), Vaala näkyy vain lukkorivinä eikä Santtu vihjaa mopolla Vaalaan.
-	_ok(chs.size() == 4 and chs[3].rows == [[Quests.MOPO_LUKKO_RIVI, false, 0]] and not r[1].more,
-		"vanha luku2+luku7 näytös 1: Vaalan rivit %s" % [chs[3].rows if chs.size() > 3 else "-"])
+	# Luku 3 (#166): ensimmäinen rivi näkyy vasta Santun vihjeestä (hint santtu|...), ja Vaalan lukkorivi vasta, kun
+	# luku 3 on tehty (build: myöhempiä lukuja ei näytetä keskeneräisen jälkeen).
+	_ok(_titles(r[1]) == ["1. Arki", "2. Kaisua", "3. Tynnyrisauna"] and chs[1].done and not chs[2].done and chs[2].rows.is_empty(),
+		"vanha luku2+luku7: luvut %s, luku 3 %s" % [_titles(r[1]), chs[2].rows if chs.size() > 2 else "-"])
+	r[0].heard["t_alku"] = true
+	var dh := _build(r[0], arki + kaisua, sauna)
+	_ok(dh.chapters.size() == 3 and dh.chapters[2].rows.size() >= 1 and String(dh.chapters[2].rows[0][0]).begins_with("Keskimmäisen laavun tynnyrisauna"),
+		"vanha luku2+luku7 vihje kuultu: luku 3 %s" % [dh.chapters[2].rows if dh.chapters.size() > 2 else "-"])
+	r[0].heard.erase("t_alku")
+	# Näytös 1: mopo lukossa (#160), Vaala ei näy ennen lukua 3 eikä Santtu vihjaa mopolla Vaalaan (lukkorivi: tarina_paapeli).
+	_ok(not r[1].more, "vanha luku2+luku7 näytös 1: ei lisää-merkkiä")
 	a = r[0].active_step(arki + kaisua, _lipuin(r[0], sauna))
 	_ok(not a.is_empty() and a[1].id == "t_alku", "vanha luku2+luku7 näytös 1: avoin vaihe %s (luku 3 Santun vihjeestä, ei Vaala-vihjettä)" % [
 		a[1].id if not a.is_empty() else "-"])

@@ -1,0 +1,231 @@
+extends Node
+## Näytös I Paapeli alusta mopon avaimiin (#167, docs/tarinarunko.md). Ajo: aja.sh scene tarina_paapeli
+## Uudesta pelistä luvut 1. Arki, 2. Kaisua ja 3. Tynnyrisauna vaihe kerrallaan: ensikerrat ja liput asetetaan suoraan
+## (pelin omat kohtaukset testaavat tarina_arki, kaisua_luku2, tynnyri_*), ja joka vaiheen jälkeen tarkistetaan
+## pääpolun avoin vaihe, päiväkirjan näkyvät luvut ja avainten ehto (aina "luvut", vaikka luottamus olisi täynnä).
+## Lopuksi luottamus 49 -> Santun "Melekein", 50 -> avaimet, näytös 2, mopo auki, Vaala päiväkirjaan ja tallennus.
+## Tasapaino: tyypillinen peli oikeilla main._luottamus-syillä päivä päivältä; avainten päivä tulostetaan (tavoite 4–6).
+## Rivit TP, viat TESTI VIKA.
+
+const Quests := preload("res://scripts/quests.gd")
+const Luottamus := preload("res://scripts/luottamus.gd")
+
+var main
+var vikoja := 0
+
+
+func _vika(t: String) -> void:
+	vikoja += 1
+	print("TESTI VIKA " + t)
+
+
+func _ok(cond: bool, t: String) -> void:
+	if cond:
+		print("TP OK " + t)
+	else:
+		_vika(t)
+
+
+func _t():
+	return main.quests.tarina
+
+
+func _f() -> Array:
+	return main.tilat.firsts
+
+
+func _first(n: String) -> void:
+	if not n in main.tilat.firsts:
+		main.tilat.firsts.append(n)
+
+
+## Pääpolun avoin vaihe "luku/vaihe" tai "-".
+func _avoin() -> String:
+	var a: Array = main.quests.active_step(_f(), main.quest_flag)
+	return "-" if a.is_empty() else "%s/%s" % [a[0].id, a[1].id]
+
+
+## Päiväkirjan luvut (otsikot).
+func _luvut() -> Array:
+	var d: Dictionary = main.quests.build(_f(), main.quest_flag, [], func(_k: String) -> String: return "", main.day)
+	return d.chapters.map(func(c): return c.title)
+
+
+## Ehto "luvut" niin kauan kuin jokin luku puuttuu, vaikka luottamus olisi täynnä.
+func _ehto_luvut(vaihe: String) -> void:
+	var l0: float = _t().arvo("luottamus")
+	_t().aseta("luottamus", 100.0)
+	var e: String = main.quests.mopo_avaimet_ehto(_f(), main.quest_flag)
+	_t().aseta("luottamus", l0)
+	_ok(e == "luvut" and not main._mopo_auki(), "%s: avainten ehto '%s' (luottamus 100), mopo auki %s" % [vaihe, e, main._mopo_auki()])
+
+
+func _vaihe(odotus: String, vaihe: String) -> void:
+	var a := _avoin()
+	print("TP %s: avoin %s, luvut %s" % [vaihe, a, _luvut()])
+	_ok(a == odotus, "%s: avoin vaihe %s (odotus %s)" % [vaihe, a, odotus])
+
+
+func _odota(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func run() -> void:
+	var t0 := 0.0
+	while (main.state != "ulkona" or main.cutscene.busy) and t0 < 60.0:
+		await _odota(0.1)
+		t0 += 0.1
+	main.mokki.ensure_built()
+	var firsts0: Array = main.tilat.firsts.duplicate()
+	var sauna0: bool = main.mokki.sauna_fixed
+	var rev0: Array = main.hommat.reviews.duplicate()
+	var tyn = main.tynnyri
+	var tyn0 := [tyn.terva, tyn.laudat, tyn.kuljetettu]
+	# Uusi peli: ei ensikertoja, tuore tarina, korjaamaton sauna, ei hommapäiviä eikä tynnyrin tarvikkeita.
+	var lahteet = main.quests.tarina.lahteet
+	main.quests = Quests.new()
+	main.quests.tarina.lahteet = lahteet
+	main.tilat.firsts = []
+	main.mokki.sauna_fixed = false
+	main.hommat.reviews = []
+	tyn.terva = 0
+	tyn.laudat = 0
+	tyn.kuljetettu = false
+	_ok(_t().naytos == 1 and _t().arvo("luottamus") == 0.0, "uusi peli: näytös %d, luottamus %.0f" % [_t().naytos, _t().arvo("luottamus")])
+	_ok(_luvut() == ["1. Arki"], "uusi peli: päiväkirjassa vain 1. Arki %s" % [_luvut()])
+
+	# --- Luku 1 Arki ---
+	_vaihe("luku2/santtu", "A1 alku")
+	_ehto_luvut("A1")
+	_first("santtu")
+	_vaihe("luku2/esittely", "A2 Santtu tavattu")
+	_t().aseta_lippu("ilta_esitelty")
+	_vaihe("luku2/sauna", "A3 esittely tehty")
+	var avoimet: Array = main.quests.open_steps(_f(), main.quest_flag).map(func(a): return a[1].id)
+	_ok(avoimet == ["kahvi", "halko", "kalja", "hommat", "sauna"], "A3 avoimet ennen saunaa %s" % [avoimet])
+	for n in ["arki_kahvi", "arki_halko", "arki_kalja"]:
+		_first(n)
+	main.mokki.sauna_fixed = true
+	_vaihe("luku2/loylyt", "A4 sauna korjattu")
+	_first("savusauna_loylyt")
+	# Löylyt tehty, mutta hommapäivät puuttuvat: luku jatkuu pakollisesta ei_esta-vaiheesta, Kaisua ei aukea.
+	_vaihe("luku2/hommat", "A5 löylyt ilman hommapäiviä")
+	_ok(not "2. Kaisua" in _luvut(), "A5 Kaisua ei vielä päiväkirjassa %s" % [_luvut()])
+	main.hommat.reviews = [{"day": 2, "stars": 4, "text": ""}, {"day": 3, "stars": 2, "text": ""}]
+	_vaihe("luku2/hommat", "A6 kaksi hommapäivää")
+	main.hommat.reviews.append({"day": 4, "stars": 3, "text": ""})
+	_vaihe("luku7/m_kaisua", "A7 Arki tehty")
+	_ok(main.quests.luku_tehty(Quests.CHAPTERS[0], _f(), main.quest_flag), "A7 luku 1 tehty (kuisti valinnainen)")
+	_ok("2. Kaisua" in _luvut(), "A7 Kaisua päiväkirjassa %s" % [_luvut()])
+	_ehto_luvut("A7")
+
+	# --- Luku 2 Kaisua ---
+	var heina := ["isanta", "niitto", "karhous", "paalaus", "latoon"]
+	var odotus := ["luku7/m_niitto", "luku7/m_karhous", "luku7/m_paalaus", "luku7/m_latoon", "luku7/m_ketju"]
+	for i in heina.size():
+		_first("maatila_kaisua_" + heina[i])
+		_vaihe(odotus[i], "K%d %s" % [i + 1, heina[i]])
+	# Raijan paalikauppa on pakollinen, vaikka ei estä: ilman sitä luku ei valmistu.
+	_first("maatila_kaisua_puinti")
+	_first("maatila_kaisua_kuivuri")
+	_vaihe("luku7/m_paalikauppa", "K6 vilja tehty, paalikauppa puuttuu")
+	_ok(not main.quests.luku_tehty(Quests.CHAPTERS[1], _f(), main.quest_flag), "K6 luku 2 ei tehty ilman paalikauppaa")
+	_ehto_luvut("K6")
+	_first("maatila_kaisua_paalikauppa")
+	_vaihe("luku_tynnyri/t_alku", "K7 Kaisua tehty")
+	_ok("3. Tynnyrisauna" in _luvut(), "K7 Tynnyrisauna päiväkirjassa %s" % [_luvut()])
+	# Toinen ketju: pelkkä puinti ei riitä, kevättyöt kokonaan riittävät.
+	var ilman_kuivuria: Array = _f().filter(func(x): return x != "maatila_kaisua_kuivuri")
+	_ok(not Quests.check(Quests.KETJU_TOINEN, ilman_kuivuria, main.quest_flag), "K8 pelkkä puinti ei ole ketju")
+	var kevat: Array = ilman_kuivuria.filter(func(x): return x != "maatila_kaisua_puinti")
+	kevat.append_array(["maatila_kaisua_kynto", "maatila_kaisua_kivet", "maatila_kaisua_aestys", "maatila_kaisua_kylvo"])
+	_ok(Quests.check(Quests.KETJU_TOINEN, kevat, main.quest_flag), "K8 kevättyöt kokonaan on ketju")
+	_ehto_luvut("K7")
+
+	# --- Luku 3 Tynnyrisauna ---
+	main.quests.heard["t_alku"] = true  # Santun vihje kuultu (hint_for)
+	_vaihe("luku_tynnyri/t_kuljetus", "T1 vihje kuultu")
+	avoimet = main.quests.open_steps(_f(), main.quest_flag).map(func(a): return a[1].id)
+	_ok(avoimet == ["t_terva", "t_laudat", "t_vanteet", "t_kuljetus"], "T1 tarvikkeet missä järjestyksessä tahansa %s" % [avoimet])
+	tyn.terva = tyn.TERVA_L
+	tyn.laudat = tyn.LAUDAT
+	_t().aseta_lippu("kaisua_vanteet")
+	_vaihe("luku_tynnyri/t_kuljetus", "T2 tarvikkeet koossa")
+	tyn.kuljetettu = true
+	_vaihe("luku_tynnyri/t_korjaus", "T3 kuljetettu")
+	_t().aseta_lippu("tynnyrisauna_korjattu")
+	_vaihe("luku_tynnyri/t_loylyt", "T4 korjattu")
+	_ehto_luvut("T4")
+	_t().aseta_lippu("tynnyrisauna_tehty")
+	_vaihe("-", "T5 ensilöylyt")
+
+	# --- Avaimet ---
+	_t().aseta("luottamus", 49.0)
+	var e49: String = main.quests.mopo_avaimet_ehto(_f(), main.quest_flag)
+	var r49: String = main._santtu_trust_hello()
+	_ok(e49 == "luottamus" and r49 == main.SANTTU_MELEKEIN and not main._mopo_auki(), "M1 luottamus 49: ehto '%s', Santtu '%s'" % [e49, r49])
+	var d1: Dictionary = main.quests.build(_f(), main.quest_flag, [], func(_k: String) -> String: return "", main.day)
+	var vaala1: Array = d1.chapters.filter(func(c): return c.title == "4. Vaala")
+	_ok(vaala1.size() == 1 and vaala1[0].rows.size() == 1 and vaala1[0].rows[0][0] == Quests.MOPO_LUKKO_RIVI,
+		"M1 Vaala vain lukkorivinä %s" % [vaala1[0].rows if vaala1.size() == 1 else "puuttuu"])
+	_t().aseta("luottamus", 50.0)
+	var r50: String = main._santtu_trust_hello()
+	_ok(r50 == main.SANTTU_AVAIMET and _t().lippu("mopo_avaimet") and _t().naytos == 2 and main._mopo_auki(),
+		"M2 luottamus 50: Santtu '%s', näytös %d, mopo auki %s" % [r50, _t().naytos, main._mopo_auki()])
+	_ok("4. Vaala" in _luvut(), "M2 Vaala päiväkirjassa %s" % [_luvut()])
+	_vaihe("luku3/siitari", "M2 Vaalan ensimmäinen vaihe")
+	var r2: String = main._santtu_trust_hello()
+	_ok(r2 != main.SANTTU_AVAIMET, "M3 avaimet vain kerran ('%s')" % r2)
+	var cfg := ConfigFile.new()
+	cfg.load(main.SAVE_PATH)
+	var q1 := Quests.new()
+	q1.load_from(cfg)
+	_ok(q1.tarina.naytos == 2 and q1.tarina.lippu("mopo_avaimet") and q1.tarina.lippu("tynnyrisauna_tehty"),
+		"M4 tallennus: näytös %d, avaimet %s" % [q1.tarina.naytos, q1.tarina.lippu("mopo_avaimet")])
+
+	# --- Tasapaino: tyypillinen peli ---
+	_tasapaino()
+
+	main.tilat.firsts = firsts0
+	main.mokki.sauna_fixed = sauna0
+	main.hommat.reviews = rev0
+	tyn.terva = tyn0[0]
+	tyn.laudat = tyn0[1]
+	tyn.kuljetettu = tyn0[2]
+	print("TP valmis, vikoja %d" % vikoja)
+	if vikoja == 0:
+		print("TP OK kaikki tarkistukset")
+
+
+## Tyypillinen näytös I (docs/tarinarunko.md: 4–6 pelipäivää): Santun hommat joka päivä (tähdet alla), savusaunan
+## korjaus, Kaisuan heinä- ja viljaketju, totuus emännälle, tervahauta palaa kolme päivää ja rehellistä rahaa (pullot,
+## kaupan kassa) joka toinen päivä. Kutsuu main._luottamus, joten määrät ja kertarajat ovat pelin omat.
+func _tasapaino() -> void:
+	var lahteet = main.quests.tarina.lahteet
+	main.quests = Quests.new()
+	main.quests.tarina.lahteet = lahteet
+	var day0: int = main.day
+	var paivat := [
+		[],  # 1: saapuminen illalla, esittely
+		["tahti_3", "rehellinen_raha"],
+		["tahti_4", "saunakorjaus", "tervahauta"],
+		["tahti_4", "kaisua:heina", "tervahauta", "rehellinen_raha"],
+		["tahti_3", "kaisua:sato", "emanta_totuus", "tervahauta", "tervahauta_mestari"],
+		["tahti_4", "rehellinen_raha"],  # tynnyrin kuljetus ja korjaus
+		["tahti_4"],  # ensilöylyt
+		["tahti_4", "rehellinen_raha"],
+		["tahti_4"],
+	]
+	var avain_pv := 0
+	var rivi := ""
+	for i in paivat.size():
+		main.day = day0 + i
+		for s: String in paivat[i]:
+			main._luottamus(s.get_slice(":", 0), s.get_slice(":", 1) if ":" in s else "")
+		var l: float = _t().arvo("luottamus")
+		rivi += "%d:%.0f " % [i + 1, l]
+		if avain_pv == 0 and i >= 6 and l >= Luottamus.RAJA_MOPO:
+			avain_pv = i + 1
+	main.day = day0
+	print("TP tasapaino: luottamus päivittäin %s; avaimet päivänä %s (tavoite 4–6, luvut valmiit aikaisintaan päivänä 7)" % [
+		rivi, avain_pv if avain_pv > 0 else "yli %d" % paivat.size()])
