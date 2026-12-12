@@ -338,6 +338,10 @@ ilman `[tarina_tila]`-osiota (alku; Arki tehty → Kaisua kesken; Arki ja Kaisua
 ilman Kaisuaa → näytös 2, Kaisua ja Tynnyrisauna "(ohitettu)"; `first:kajaani` → näytös 3). Arki ja Kaisua tehty näytöksessä 1: Vaala
 vain lukkorivinä eikä Vaala-vihjettä; näytöksessä 2 Santun Vaala-vihje (`siitari`). Regressio: `kaisua_peli`, `tervahauta`,
 `mega_manta`, `kranaatinheitin`.
+`--scene=mokkiajoalue`: mopon ajoalue kuvaksi (`_maski`) ja maastoajo: tieltä metsään 20–90° kulmassa ajettu mopo käy
+ajoalueen ulkopuolella (`TESTI VIKA maastoajo` jos ei, 60–90°), ei aja veteen, ja tien näytepisteistä kuusi reittiä rantaan:
+yksikään ei saa päätyä veteen ja ainakin yhden pitää päästä alle 8 m:n päähän rannasta (puunrunko voi pysäyttää suoraan
+päin ajavan). `_surf`-arvo `SURF_ESTE` (3) merkitsee rakennukset ja pienet esteet maastoajolle (`DRIVE_CACHE_VERSION` 8).
 `--scene=nuotio` (`tools/testit/nuotio.gd`): pihan nuotio. Tyhjin käsin vihje eikä tulta, syli halkoja sytyttää (kantamus pois,
 paloaika `NUOTIO_SYLI`), lisäys rajaan `NUOTIO_MAX`, liekit, savu ja ääni palaessa sekä sammuminen. Kuvat `_paiva`, `_lahi`,
 `_ilta`, `_sammunut`. Rivit `NU`.

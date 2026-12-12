@@ -20329,12 +20329,65 @@ func _maybe_screenshot() -> void:
 				mp.rotation.y = atan2(-d.x, -d.z)
 				mp.speed = 10.0
 				Input.action_press("forward")
+				var tielta := false  # kävikö mopo ajoalueen ulkopuolella (maastossa)
 				for i in 60 * 4:
 					await get_tree().physics_frame
+					tielta = tielta or not vl.drivable(mp.position.x, mp.position.z)
 				Input.action_release("forward")
 				var ni: Array = vl.nearest(mp.position)
-				print("AJO näyte %d kulma %+.0f: tiestä %.1f m, ajettava %s, pinta %d, nopeus %.1f km/h" % [si, t[1], ni[1],
-					vl.drivable(mp.position.x, mp.position.z), vl.code_at(mp.position.x, mp.position.z), mp.speed * 3.6])
+				print("AJO näyte %d kulma %+.0f: tiestä %.1f m, ajettava %s, maasto %s, pinta %d, nopeus %.1f km/h" % [si, t[1], ni[1],
+					vl.drivable(mp.position.x, mp.position.z), vl.maasto_ok(mp.position.x, mp.position.z),
+					vl.code_at(mp.position.x, mp.position.z), mp.speed * 3.6])
+				# Maastoajo: tieltä metsään ajettu mopo jatkaa maastossa (ei liu'u tien reunaa pitkin), ei veteen.
+				if vl.wet(mp.position.x, mp.position.z, 0.25):
+					print("TESTI VIKA maastoajo: mopo ajoi veteen (näyte %d)" % si)
+				elif absf(t[1]) >= 60.0 and not tielta:
+					print("TESTI VIKA maastoajo: mopo ei lähtenyt tieltä maastoon (näyte %d kulma %+.0f)" % [si, t[1]])
+			# Rantaan: mopo ajaa maastossa kohti vettä ja pysähtyy rannalle (maasto_ok: ei veteen).
+			# Rantaan maastossa: tien näytepisteistä säteittäin märkä kohta, jonka edessä 30 m on maastoa (maasto_ok). Mopo
+			# ajaa kohti vettä ja pysähtyy rannalle. Puunrunko voi pysäyttää suoraan päin ajavan mopon, joten reittejä
+			# kokeillaan useita: ainakin yhden pitää päätyä rantaan, eikä yksikään saa ajaa veteen.
+			var reitit: Array = []
+			for si in range(0, vl.road.size(), 25):
+				var rp: Vector3 = vl.road_pos(si)
+				for k in 16:
+					var dd := Vector2.from_angle(TAU * k / 16.0)
+					for r in range(6, 150, 2):
+						var q := Vector2(rp.x, rp.z) + dd * r
+						if vl.wet(q.x, q.y, 0.25):
+							if r >= 36:
+								reitit.append([q - dd * 30.0, q])
+							break
+						if not vl.maasto_ok(q.x, q.y):
+							break  # rakennus tai este välissä
+					if reitit.size() >= 6:
+						break
+				if reitit.size() >= 6:
+					break
+			var perilla := 0
+			for rt in reitit:
+				var lahto: Vector2 = rt[0]
+				var ranta: Vector2 = rt[1]
+				var rd := (ranta - lahto).normalized()
+				mp.position = Vector3(lahto.x, vl.h(lahto.x, lahto.y) + 0.6, lahto.y)
+				mp.rotation.y = atan2(-rd.x, -rd.y)
+				mp.speed = 0.0
+				mp.velocity = Vector3.ZERO
+				Input.action_press("forward")
+				for i in 60 * 8:
+					await get_tree().physics_frame
+				Input.action_release("forward")
+				var kuiva: bool = not vl.wet(mp.position.x, mp.position.z, 0.25)
+				var mat := Vector2(mp.position.x - ranta.x, mp.position.z - ranta.y).length()
+				print("AJO ranta %s: mopo %.1f m rannasta, kuivalla %s" % [ranta, mat, kuiva])
+				if not kuiva:
+					print("TESTI VIKA maastoajo: mopo ajoi veteen (%s)" % ranta)
+				elif mat < 8.0:
+					perilla += 1
+			if reitit.is_empty():
+				print("TESTI VIKA maastoajo: rantareittiä ei löytynyt")
+			elif perilla == 0:
+				print("TESTI VIKA maastoajo: yksikään %d reitistä ei päässyt maastossa rantaan" % reitit.size())
 			var stops := {"siitari": vl.siitari_park, "lava": vl.lava_door, "kmarket": vl.kmarket_door, "mokki": vl.mokki_mopo}
 			for d in vl.doors:
 				stops[d.id] = d.pos
