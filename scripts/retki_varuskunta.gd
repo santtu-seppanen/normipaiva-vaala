@@ -328,14 +328,20 @@ func _build_buildings() -> void:
 		if area < 15.0:
 			continue
 		var base := INF
+		var ylin := -INF
 		for q in pts:
 			base = minf(base, hk(q.x, q.y))
+			ylin = maxf(ylin, hk(q.x, q.y))
 			_blocked[Vector2i(floori(q.x / 8.0), floori(q.y / 8.0))] = true
 		for gx in range(floori((c.x - 20.0) / 8.0), floori((c.x + 20.0) / 8.0) + 1):
 			for gz in range(floori((c.y - 20.0) / 8.0), floori((c.y + 20.0) / 8.0) + 1):
 				if Geometry2D.is_point_in_polygon(Vector2(gx * 8.0 + 4.0, gz * 8.0 + 4.0), pts):
 					_blocked[Vector2i(gx, gz)] = true
-		base -= 0.3
+		# Rinteessä lattia ylärinteen mukaan (enintään 1,5 m alimman maan yläpuolella oli ennen: Kainuun prikaatin
+		# paloasema 9,6 m:n rinteessä upposi ylärinteeltä ikkunoita myöten), ja seinä ja sokkeli jatkuvat alas
+		# alimpaan maahan (jalka).
+		var jalka := base - 0.3
+		base = maxf(base, ylin - 1.5) - 0.3
 		var type: String = bd.type
 		var lv := int(float(bd.levels))
 		if lv <= 0:
@@ -364,7 +370,8 @@ func _build_buildings() -> void:
 						ridge_y = float(bd.rz)
 		if type == "carport":
 			for q in loc:
-				B.mesh(self, B.boxm(Vector3(0.25, 4.0, 0.25)), Vector3(q.x, base + 2.3, q.y), CONCRETE)
+				var pituus := base + 4.3 - h(q.x, q.y) + 0.1  # pylväs omalta maaltaan katokseen
+				B.mesh(self, B.boxm(Vector3(0.25, pituus, 0.25)), Vector3(q.x, base + 4.3 - pituus / 2.0, q.y), CONCRETE)
 			_flat(roofs, loc, base + 4.4, Color(0.38, 0.4, 0.4))
 			continue
 		var r := float(absi(hash(id)) % 100) / 100.0
@@ -373,8 +380,8 @@ func _build_buildings() -> void:
 		for i in loc.size():
 			var a := loc[i]
 			var b := loc[(i + 1) % loc.size()]
-			var A := Vector3(a.x, base, a.y)
-			var Bv := Vector3(b.x, base, b.y)
+			var A := Vector3(a.x, jalka, a.y)
+			var Bv := Vector3(b.x, jalka, b.y)
 			var C := Vector3(b.x, top, b.y)
 			var D := Vector3(a.x, top, a.y)
 			_quad(_walls, A, Bv, C, D)
@@ -387,7 +394,7 @@ func _build_buildings() -> void:
 			var o := (b - a).normalized().orthogonal() * 0.06
 			if Geometry2D.is_point_in_polygon((a + b) / 2.0 + o * 5.0, loc):
 				o = -o
-			for band: Vector2 in [Vector2(base, base + 0.9), Vector2(top - 0.5, top)]:
+			for band: Vector2 in [Vector2(jalka, base + 0.9), Vector2(top - 0.5, top)]:
 				_quad(_walls, Vector3(a.x + o.x, band.x, a.y + o.y), Vector3(b.x + o.x, band.x, b.y + o.y),
 					Vector3(b.x + o.x, band.y, b.y + o.y), Vector3(a.x + o.x, band.y, a.y + o.y))
 		if ridge_y > 0.0:

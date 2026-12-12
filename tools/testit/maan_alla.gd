@@ -19,6 +19,8 @@ var ali: Array = []  # [syvyys, polku, kuvaus]
 var osin: Array = []  # [osuus, polku, kuvaus]
 var yhteensa := 0
 const MAX_KOKO := 60.0
+const SAARI_MAX := 400000
+var ohitettu := 0
 const OHITA := ["character.gd", "on_foot.gd"]
 
 
@@ -111,7 +113,79 @@ func _esine(mi: MeshInstance3D) -> void:
 		for i in osat.size():
 			_laatikko(mi, mi.global_transform * (osat[i] as AABB), "%s osa %d/%d" % [nimi, i, osat.size()])
 		return
-	_laatikko(mi, mi.global_transform * mi.get_aabb(), nimi)
+	var bb: AABB = mi.global_transform * mi.get_aabb()
+	if maxf(bb.size.x, bb.size.z) > MAX_KOKO or bb.size.y >= 6.0:
+		# Iso tai korkea mesh ilman osatietoja (SurfaceToolilla koottu lohko, tie, välimuistista ladattu): yhtenäiset
+		# kappaleet erikseen. Maasto ja vesi ohitetaan varjostimen mukaan.
+		var m: Material = mi.material_override if mi.material_override != null else mi.get_active_material(0)
+		if m is ShaderMaterial and (m as ShaderMaterial).shader != null:
+			var sp: String = (m as ShaderMaterial).shader.resource_path
+			if "ground" in sp or "water" in sp or "terrain" in sp:
+				ohitettu += 1
+				return
+		var saaret := _saaret(mi.mesh)
+		if saaret.is_empty():
+			ohitettu += 1
+			print("MA OHI liian iso: %s %s" % [_polku(mi), bb.size.snapped(Vector3.ONE)])
+			return
+		for i in saaret.size():
+			_laatikko(mi, mi.global_transform * (saaret[i] as AABB), "%s kappale %d/%d" % [nimi, i, saaret.size()])
+		return
+	_laatikko(mi, bb, nimi)
+
+
+## Meshin yhtenäiset kappaleet (kolmiot, joilla on yhteinen kärki samassa paikassa) rajauslaatikkoina. Tyhjä, jos
+## kärkiä on yli SAARI_MAX (tarkistus olisi hidas).
+func _saaret(mesh: Mesh) -> Array[AABB]:
+	var out: Array[AABB] = []
+	var nverts := 0
+	for si in mesh.get_surface_count():
+		nverts += (mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	if nverts > SAARI_MAX:
+		return out
+	for si in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(si)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ind: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		# Sama paikka = sama kärki (generate_normals ilman indeksiä kahdentaa kärjet).
+		var id := PackedInt32Array()
+		id.resize(v.size())
+		var paikat := {}
+		for i in v.size():
+			var k := Vector3i(roundi(v[i].x * 1000.0), roundi(v[i].y * 1000.0), roundi(v[i].z * 1000.0))
+			if not paikat.has(k):
+				paikat[k] = paikat.size()
+			id[i] = paikat[k]
+		var vanhempi := PackedInt32Array()
+		vanhempi.resize(paikat.size())
+		for i in vanhempi.size():
+			vanhempi[i] = i
+		var tri := ind.size() if not ind.is_empty() else v.size()
+		for t in range(0, tri - 2, 3):
+			var a := id[ind[t] if not ind.is_empty() else t]
+			for j in [1, 2]:
+				var b := id[ind[t + j] if not ind.is_empty() else t + j]
+				var ra := _juuri(vanhempi, a)
+				var rb := _juuri(vanhempi, b)
+				if ra != rb:
+					vanhempi[ra] = rb
+		var laatikot := {}
+		for i in v.size():
+			var r := _juuri(vanhempi, id[i])
+			if laatikot.has(r):
+				laatikot[r] = (laatikot[r] as AABB).expand(v[i])
+			else:
+				laatikot[r] = AABB(v[i], Vector3.ZERO)
+		for r in laatikot:
+			out.append(laatikot[r])
+	return out
+
+
+func _juuri(vanhempi: PackedInt32Array, i: int) -> int:
+	while vanhempi[i] != i:
+		vanhempi[i] = vanhempi[vanhempi[i]]
+		i = vanhempi[i]
+	return i
 
 
 func _laatikko(mi: MeshInstance3D, b: AABB, nimi: String) -> void:
@@ -244,5 +318,5 @@ func _aja() -> void:
 	_hroot = r
 	_tutki(r)
 	_raportti("Hoikankankaan varuskunta")
-	print("MA valmis: kokonaan maan alla yhteensä %d" % yhteensa)
+	print("MA valmis: kokonaan maan alla yhteensä %d; ohitettuja meshejä (maasto, vesi, liian iso) %d" % [yhteensa, ohitettu])
 	quit()

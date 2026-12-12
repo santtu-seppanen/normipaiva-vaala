@@ -501,7 +501,9 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   MultiMeshit ja metsien puut ja vertaa niitä maastoon (fysiikkasäde maastokerrokseen): `MA ALI` kokonaan maan alla, `MA OSIN`
   pieni esine yli 60 % maassa, `MA PUUT` tyvet maan alla tai ilmassa. Yhdistetyt meshit (`build.gd` ja `station_build.gd`
   `Batch`) tarkistetaan osittain: testi asettaa `Batch.osat = true`, jolloin koottuun meshiin tallentuu meta `osat` (osien
-  rajat). Yli 60 m:n verkot ja hahmot ohitetaan. Avoimet: V-244–V-249.
+  rajat). Muut yli 60 m:n tai yli 6 m korkeat verkot (välimuistista ladatut, SurfaceToolilla kootut) jaetaan yhtenäisiin
+  kappaleisiin (yhteiset kärjet) ja tarkistetaan kappaleittain; maasto ja vesi (varjostimen nimi) ohitetaan. Hahmot
+  ohitetaan. Avoimet: V-244–V-249.
 - Kajaani (`scripts/kajaani.gd`, `assets/kajaani/`, leivonta `tools/kartta/kajaani.py`): oma 1:1-kartta kaukana muista
   (`main.gd KAJAANI_POS`), rakennetaan ensimmäisellä juna- tai bussimatkalla välianimaation aikana taustasäikeessä (`kajaani.gd rakenna_taustalla`,
   liitos ja liikenne `viimeistele` mustassa ruudussa; maasto ja kadut levyvälimuistiin
