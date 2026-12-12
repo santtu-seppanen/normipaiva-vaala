@@ -1457,6 +1457,9 @@ Vaalan ammattikoulun auto-osaston piha on Teollisuustiellä heti Vaalantien etel
 kadunnimikyltti "Teollisuustie"; `vaala_amis.gd`). Pajan nosto-oven edessä sorakentällä seisoo ruosteinen Talbot Horizon
 konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **Jipe** (`rikos/amikset.gd`).
 
+0. **Akku** (luku 4, #169): ennen korjausta Masa kertoo, että uusi akku pitää ensin saada. Pertzan "löytynyt" akku maksaa
+   22 € eikä kysellä mistä (kyljessä raaputettu tarra "SAHAN TYÖMAA"; harmaa: kuumuus +5, lippu `akku_loytynyt`), uusi
+   K-Marketista 45 € (rehellinen, lippu `akku_ostettu`). Korjaus aukeaa vasta valinnan jälkeen.
 1. **Korjaus** (puhu Masalle tai Pertzalle): moottoritilan lähikuva (`horizon_korjaus_game.gd`), kolme vaihetta hiirellä.
    Akku: kengät irti miinus ensin, vanha akku pois, uusi tilalle, plus ensin kiinni. Tulpanjohdot: jakajan navoista
    sylintereihin sytytysjärjestyksessä 1-3-4-2. Kiilahihna: kiristä ja päästä irti, kun mittarin osoitin on vihreällä.
