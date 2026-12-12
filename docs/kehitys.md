@@ -357,7 +357,7 @@ mopon ja Vaalan auki); poikkeukset `TESTIT_NAYTOS1` (`tarina_mopo`, `tarina_tila
 `--scene=tarina_arki` (`tools/testit/tarina_arki.gd`, #161, logiikka): luku 1 Arki. `quests.hommat_ehto` neljällä esimerkillä ja
 laskuri, uudet rivit vasta lipun `ilta_esitelty` jälkeen, luku tehty ilman kuistia ja Kaisua vasta sen jälkeen, vanhan tallennuksen
 siirto (tehty / kesken / uusi peli), esittely pelissä pelaaja 40 m päässä (kuplat ja paikat järjestyksessä, alle 120 s, ei toistu),
-kahvi-, halko- ja kantokoukut (istuu, kasvot mökkiin, nousee), kuistin ilta (aamu, Santun kala, ilta, ei toistu, makkara) ja
+kahvi-, halko- ja kantokoukut (istuu, kasvot pihan nuotiolle kuten Santulla, nousee), kuistin ilta (aamu, Santun kala, ilta, ei toistu, makkara) ja
 löylyjuttu ensimmäisellä kerralla sekä viimeisenä häätö latoon (aiemmat arvostelut säilyvät, häätöpäivä 1★, laskuri jatkuu).
 Rivit `TA`. `--scene=arki_a_kuvat` (`tools/testit/arki_a_kuvat.gd`): kuistin penkki (ylhäältä katto piilotettuna), patja,
 esittelyn kohteet (patja, sauna, huussi Santun kuplineen) ja vieraan kanto kuvina sekä sohvan, vieraan kannon ja Santun oman

@@ -27257,7 +27257,11 @@ func _maybe_screenshot() -> void:
 				var th: Vector3 = mokki.to_local(s.to_global(s.bone_position("thigh_l")))
 				print("KANTO %s: juuri %s, lantio %s, reisi %s, kanto keski %s ylä %.2f, maa %.2f" % [tag, s.position, pel, th,
 					Vector2(sl.x, sl.z), top, Mokki.h(sl.x, sl.z)])
-				for v in [["sivu", Vector3(2.2, 0.9, 0.0)], ["edes", Vector3(0.0, 1.0, -2.2)], ["taka", Vector3(-0.6, 1.2, 2.2)]]:
+				var ke: Vector3 = Mokki.kanto_etu(sl)  # istujan etu: kohti pihan nuotiota
+				var kv := Vector3(-ke.z, 0, ke.x)
+				for v in [["sivu", kv * 2.2 + Vector3(0, 0.9, 0)], ["edes", ke * 2.2 + Vector3(0, 1.0, 0)],
+						["taka", -ke * 2.2 + kv * 0.6 + Vector3(0, 1.2, 0)], ["yla", ke * 0.8 + Vector3(0, 4.5, 0)],
+						["nuotio", ke * 6.0 + Vector3(0, 1.4, 0)]]:
 					var eye: Vector3 = mokki.gpos(sl + v[1])
 					eye.y = mokki.to_global(Vector3(0, Mokki.h(sl.x, sl.z), 0)).y + v[1].y
 					kc.look_at_from_position(eye, mokki.to_global(sl + Vector3(0, Mokki.h(sl.x, sl.z) + 0.5, 0)), Vector3.UP)

@@ -291,8 +291,11 @@ func _k4() -> void:
 	var bodyp: Vector3 = w._body.global_position
 	_ok(bodyp.distance_to(root) < 0.05, "K4 hahmon juuri kannolla (%.3f m)" % bodyp.distance_to(root))
 	var etu: Vector3 = -w.global_transform.basis.z
-	var mokille: Vector3 = (main.mokki.to_global(Vector3(0, 0, -1)) - main.mokki.to_global(Vector3.ZERO)).normalized()
-	_ok(etu.dot(mokille) > 0.95, "K4 kasvot mökkiin (%.2f)" % etu.dot(mokille))
+	var nuotiolle: Vector3 = (main.mokki.to_global(Mokki.kanto_etu(Mokki.GUEST_LOCAL)) - main.mokki.to_global(Vector3.ZERO)).normalized()
+	_ok(etu.dot(nuotiolle) > 0.95, "K4 kasvot nuotiolle (%.2f)" % etu.dot(nuotiolle))
+	var setu: Vector3 = -main.mokki.santtu.global_transform.basis.z
+	var snuotiolle: Vector3 = (main.mokki.to_global(Mokki.kanto_etu(Mokki.SANTTU_LOCAL)) - main.mokki.to_global(Vector3.ZERO)).normalized()
+	_ok(not main.mokki.santtu.current().begins_with("Sitting") or setu.dot(snuotiolle) > 0.95, "K4 Santtu kasvot nuotiolle (%.2f)" % setu.dot(snuotiolle))
 	main._hint.text = ""
 	main.arki.kanto(false, near)
 	_ok("Nouse" in main._hint.text, "K4 istuessa vihje '%s'" % main._hint.text)
