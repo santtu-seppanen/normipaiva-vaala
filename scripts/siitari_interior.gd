@@ -45,6 +45,7 @@ var spots := {
 	"pajatso": [Vector3(6.6, 0, -4.2), "[E] Pelaa pajatsoa (1 €)"],
 	"hedelmapeli": [Vector3(1.4, 0, -4.2), "[E] Pelaa hedelmäpeliä (1 €)"],
 	"kortit": [Vector3(3.6, 0, -1.2), "[E] Katso korttipeliä"],
+	"pitsa": [Vector3(0.6, 0, -1.25), "[E] Siitarin pitsahaaste: perhepitsa puolessatoista minuutissa (voittaja syö ilmaiseksi, muuten 16 €)"],
 	"jukeboksi": [Vector3(4.4, 0, -4.2), "[E] Jukeboksi: toivo biisi (50 snt)"],
 	"tv": [Vector3(5.9, 0, -1.4), "[E] Telkkari: lottoarvonta lauantaisin klo 20.45"],
 	"hotelli_ovi": [HOTEL + Vector3(8.2, 0, 3.4), "[E] Ulos ja mopolla takaisin Paapeliin"],
@@ -118,6 +119,7 @@ func ensure_built() -> void:
 	_build_tv()
 	_build_stage()
 	_build_tables()
+	_build_pitsa_taulu()
 	_build_people()
 	_build_hotel()
 	walker = Walker.new()
@@ -608,6 +610,33 @@ func _build_stage() -> void:
 	for z in [1.6, 5.0]:
 		_solid(Vector3(0.5, 1.0, 0.5), Vector3(-7.5, 0.85, z), Color(0.08, 0.08, 0.08))
 		B.mesh(self, B.cyl(0.16, 0.16, 0.02, 12), Vector3(-7.24, 1.0, z), Color(0.25, 0.25, 0.27), Vector3(0, 0, 90))
+
+
+## Pitsahaasteen sankaritaulu takaseinällä hedelmäpelin ja jukeboksin välissä (pitsa_game.gd, main.gd päivittää).
+var _pitsa_taulu: Node3D
+var _pitsa_text := ["1.12", "Rane"]
+
+
+func set_pitsa_taulu(aika: float, nimi: String) -> void:
+	_pitsa_text = ["%d.%02d" % [floori(aika / 60.0), floori(fmod(aika, 60.0))], nimi]
+	if built:
+		_build_pitsa_taulu()
+
+
+func _build_pitsa_taulu() -> void:
+	if _pitsa_taulu != null:
+		_pitsa_taulu.queue_free()
+	_pitsa_taulu = Node3D.new()
+	add_child(_pitsa_taulu)
+	var plate := B.sign_plate(_pitsa_taulu, "PITSAHAASTE\nperhepitsa 1,5 min\nENNÄTYS %s  %s" % _pitsa_text,
+		Color(0.12, 0.1, 0.08), Color(1.0, 0.85, 0.4), 0.1, 18, Color(0.75, 0.2, 0.12))
+	plate.position = Vector3(3.0, 1.66, -HALF.y + 0.12)  # SIITARI-kyltin alla (kyltti y 2,0..2,7)
+	# Polaroidit sankareista taulun alla (valkoinen kehys, ruskeasävyinen kuva).
+	for i in 4:
+		var px := 2.6 + i * 0.27
+		B.mesh(_pitsa_taulu, B.boxm(Vector3(0.2, 0.24, 0.01)), Vector3(px, 1.22, -HALF.y + 0.11), Color(0.96, 0.95, 0.92))
+		B.mesh(_pitsa_taulu, B.boxm(Vector3(0.18, 0.17, 0.012)), Vector3(px, 1.25, -HALF.y + 0.118),
+			Color(0.55, 0.4, 0.3).lerp(Color(0.8, 0.55, 0.35), i * 0.25))
 
 
 func _build_tables() -> void:

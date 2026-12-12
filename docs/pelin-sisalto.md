@@ -301,6 +301,13 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   Hedelmäpelissä on kolme rullaa, voitto, tuplaus pieni/suuri. Lauantaisin pajatsolla pelaa kaksi Kajaanin jätkää, jotka
   haastavat riitaa (Street Fighter -tappelu pihalla). Jukeboksissa (50 snt/biisi) on iskelmiä (78-levyt), Saapasjalkojen
   biisejä ja ysäreitä; väärä biisi suututtaa jätkät tai hedelmäpelin miehen. Hotellissa voi yöpyä.
+- **Siitarin pitsahaaste (`pitsa_game.gd`):** Siitarista saa kylän parasta pitsaa. Salin keskipöydässä (piste "pitsa")
+  kokki tuo 45 cm perhepitsan (kinkku, salami, ananas, tuplajuusto; 8 siivua), ja se on syötävä puolessatoista
+  minuutissa. Haukku (E) täyttää suuta, ja suu tyhjenee nielemällä; liian iso suullinen yskittää 2 s. Maha täyttyy
+  syödessä, ja yli puolillaan oleva maha hidastaa nielemistä. Kokis (välilyönti, 4 kulausta) huuhtoo suuta. Voittaja syö
+  ilmaiseksi, saa mainetta ja pääsee takaseinän sankaritaululle (paras aika ja nimi tallennetaan; alkuperäinen ennätys
+  Rane 1.12); muuten pitsa maksaa 16 € ja loput lähtevät foliossa. Kerran päivässä, vain baarin aukioloaikana. Syöty määrä
+  vie nälkää, ja yli kuusi siivua väsyttää.
 - **Karaoke (Frets on Fire -näppäily):** Siitarin ja Pitkän Tanelin takasalin karaokessa kappale valitaan ennen laulua (W/S ja E);
   nuotit tulevat A S K L -näppäimillä tai nuolilla.
 - **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki matkakeskuksen eteläpäädyssä torin laidalla: olut ja
