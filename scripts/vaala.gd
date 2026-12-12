@@ -1039,8 +1039,9 @@ var _surf_val := 0  # _drive_seg / _drive_poly merkitsevät myös pinnan, kun > 
 
 ## Mopolla ajettava alue (DRIVE_CELL m ruudukko tarkan maaston päällä): reitti pientareineen, risteysten haarat,
 ## sivutiet ja polut, parkit, tori, lavan ajotie ja niitty, mökin piha ja ovien edustat. Mopo ei aja tämän
-## ulkopuolelle (mopo.gd _keep_on_road): metsään, pellolle ja pihoille ei köröttele.
+## ulkopuolella mopo ajaa maastossa (maasto_ok, pinnan mukainen vauhti SURF); auto pysyy tällä alueella.
 const DRIVE_CELL := 2.0
+const SURF_ESTE := 3  # _surf: rakennuksen pohja tai pieni este, maastossakaan ei ajeta (maasto_ok)
 var _drive := PackedByteArray()
 var _dnx := 0
 var _dnz := 0
@@ -1054,6 +1055,23 @@ func drivable(x: float, z: float) -> bool:
 	if i < 0 or j < 0 or i >= _dnx or j >= _dnz:
 		return false
 	return _drive[j * _dnx + i] != 0
+
+
+## Mopolla ajettava kohta: ajoalue tai maasto (metsä, pelto, suo, piha), ei vesi, rakennus, pieni este (SURF_ESTE)
+## eikä lavan aidattu piha. Kartan reunan yli ei ajeta.
+func maasto_ok(x: float, z: float) -> bool:
+	if _drive.is_empty():
+		return true
+	var i := int((x - _x0) / DRIVE_CELL)
+	var j := int((z - _z0) / DRIVE_CELL)
+	if i < 0 or j < 0 or i >= _dnx or j >= _dnz:
+		return false
+	var c := j * _dnx + i
+	if _drive[c] != 0:
+		return true
+	if _surf[c] == SURF_ESTE or wet(x, z, 0.25):
+		return false
+	return not in_lava_yard(Vector3(x, 0, z))
 
 
 func _drive_seg(a: Vector2, b: Vector2, r: float) -> void:
@@ -1104,7 +1122,7 @@ func _drive_ellipse(c: Vector2, rx: float, rz: float) -> void:
 static var _memo := {}
 
 
-const DRIVE_CACHE_VERSION := 7  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
+const DRIVE_CACHE_VERSION := 8  # nosta, kun _build_drive_mask_calc:n laskentatapa muuttuu
 
 
 func _build_drive_mask() -> void:
@@ -1405,6 +1423,7 @@ func _clear_buildings() -> void:
 			for i in range(maxi(int((lo.x - _x0) / DRIVE_CELL), 0), mini(int((hi.x - _x0) / DRIVE_CELL), _dnx - 1) + 1):
 				if Geometry2D.is_point_in_polygon(Vector2(_x0 + (i + 0.5) * DRIVE_CELL, _z0 + (j + 0.5) * DRIVE_CELL), poly):
 					_drive[j * _dnx + i] = 0
+					_surf[j * _dnx + i] = SURF_ESTE  # maastoajossakaan ei sisään (maasto_ok)
 
 
 ## Pienet esteet (kojut, penkit, laavu, kyltit ja aidanpätkät) pois ajoalueelta: mopo liukuu niiden ohi reunaa
@@ -1420,6 +1439,7 @@ func _carve_obstacles() -> void:
 			for i in range(maxi(int((lo.x - _x0) / DRIVE_CELL), 0), mini(int((hi.x - _x0) / DRIVE_CELL), _dnx - 1) + 1):
 				if Geometry2D.is_point_in_polygon(Vector2(_x0 + (i + 0.5) * DRIVE_CELL, _z0 + (j + 0.5) * DRIVE_CELL), poly):
 					_drive[j * _dnx + i] = 0
+					_surf[j * _dnx + i] = SURF_ESTE  # maastoajossakaan ei sisään (maasto_ok)
 
 
 ## Rakennetun maailman laatikkoesteiden (max 12 m, maan päällä) pohjat kasvatettuna: ajoalueesta pois.

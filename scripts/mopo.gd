@@ -52,7 +52,7 @@ var _blink_steer := 0.0
 var _throttle_in := 0.0
 var _brake_hold := 0.0
 ## Kaapattu auto (rikos/autovarkaus.gd): sama solmu autotilassa kuten player_bike.gd set_car. Mopo ja kuski piiloon,
-## auton malli näkyviin, laatikkomuoto 1,8 × 1,4 × 4,2 ja huippunopeus car_max. Pysyy teillä kuten mopo (_keep_on_road).
+## auton malli näkyviin, laatikkomuoto 1,8 × 1,4 × 4,2 ja huippunopeus car_max. Pysyy ajoalueella (_keep_on_road, drivable); mopo ajaa myös maastossa.
 const CAR_ACCEL := 6.0
 const CAR_HIT := 9.0
 signal car_crashed  # autolla kovaa päin estettä
@@ -373,12 +373,18 @@ func _physics_process(delta: float) -> void:
 	_cam_ready = true
 
 
-## Mopo pysyy teillä (vaala.gd drivable): jos etupyörän edessä on metsää tai peltoa, mopo liukuu reunaa pitkin
-## kuin reunakiveä vasten (lähin ajettava suunta, vauhti hidastuu kulman mukaan), ja suoraan päin se pysähtyy.
-## Ajoalueen ulkopuolelta (esim. pysäköity mopo) pääsee pois hitaasti mihin suuntaan tahansa.
+## Mopo ajaa teillä ja maastossa (vaala.gd maasto_ok: metsä, pelto, suo ja pihat; vauhti pinnan mukaan, SURF), mutta
+## ei veteen, rakennuksiin, pieniin esteisiin eikä lavan aidatulle pihalle. Auto pysyy ajoalueella (drivable). Jos
+## etupyörän edessä on kielletty kohta, mopo liukuu reunaa pitkin kuin reunakiveä vasten (lähin ajettava suunta,
+## vauhti hidastuu kulman mukaan), ja suoraan päin se pysähtyy. Kielletyltä alueelta (esim. pysäköity mopo) pääsee
+## pois hitaasti mihin suuntaan tahansa.
 const OFFROAD_CREEP := 2.5
 const CURB_CREEP := 1.2  # kaasulla reunaa vasten liu'utaan vähintään tätä vauhtia (ei juututa mutkan taskuun)
 var _curb := 0.0  # viimeisimmän reunaosuman kulma (rad), kännikaatumiseen
+
+
+func _ajettava(x: float, z: float) -> bool:
+	return vaala.maasto_ok(x, z) if not car and vaala.has_method("maasto_ok") else vaala.drivable(x, z)
 
 
 func _keep_on_road(delta: float, throttle: float) -> void:
@@ -394,7 +400,7 @@ func _keep_on_road(delta: float, throttle: float) -> void:
 		v = Vector2(f.x, f.z) * 0.05  # kaasu pohjassa paikallaan reunaa vasten: haetaan liukusuunta
 		sp = 0.05
 	var p := Vector2(position.x, position.z)
-	if not vaala.drivable(p.x, p.y):
+	if not _ajettava(p.x, p.y):
 		if sp > OFFROAD_CREEP:
 			velocity.x *= OFFROAD_CREEP / sp
 			velocity.z *= OFFROAD_CREEP / sp
@@ -405,7 +411,7 @@ func _keep_on_road(delta: float, throttle: float) -> void:
 	for a: float in [0.0, 0.2, -0.2, 0.45, -0.45, 0.75, -0.75, 1.1, -1.1, 1.45, -1.45]:
 		var d := dir.rotated(a)
 		var q := p + d * reach
-		if vaala.drivable(q.x, q.y):
+		if _ajettava(q.x, q.y):
 			if a != 0.0:
 				var k := sp * cos(a)
 				if throttle > 0.0:

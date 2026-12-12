@@ -589,8 +589,8 @@ func park_safe() -> void:
 	if mopo == null:
 		return
 	var p := mopo.position
-	if not world.wet(p.x, p.z, 0.25) and world.drivable(p.x, p.z):
-		return
+	if not world.wet(p.x, p.z, 0.25) and (world.maasto_ok(p.x, p.z) if world.has_method("maasto_ok") else world.drivable(p.x, p.z)):
+		return  # kuivalla ajettavalla paikalla (myös maastossa) mopo jää siihen
 	if not _safe.is_empty():
 		var s: Array = _safe[-1]
 		for k in range(_safe.size() - 1, -1, -1):
