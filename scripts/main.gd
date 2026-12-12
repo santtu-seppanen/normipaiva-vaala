@@ -12012,7 +12012,10 @@ func _kamppa_morning(intro: String, lost := false) -> void:
 		_new_day(mokki.porch_pos(0.9) - Vector3(0, 0.3, 0), lost, intro)
 		return
 	_new_day(mokki.porch_pos(0.9) - Vector3(0, 0.3, 0), lost, intro, "kamppa")
-	if not rikos_osa("kamppa").koti():
+	if not rikos_osa("kamppa").koti():  # häätö, jota haato_huomenna ei ennakoinut (toinen osa vei aamulla rahaa)
+		if mopo_trip != null:
+			_mopo_end_quiet()  # mopo kotiin Paapeliin ja kävelijä kuistille
+		state = "ulkona"
 		return
 	_kamppa_vaalaan()
 	_enter_kamppa("sanky")
