@@ -889,8 +889,8 @@ jälkikäsittelyskriptit on poistettu (`tools/vanhat/`).
   itään torille, ja Zabukin luukku on sen eteläpäädyssä (`keskusta.matkakeskus`, `_tori_prep`; kuten vanhassa datassa,
   esikuva 7a66259 `vaala_torisiirto.py`). Zabukin piha ja parkki ovat päädyn edessä (`zabuki_lot`: 8 ruutua Gasthausin
   ja torin välissä, liittymä huoltotielle Vaalantielle). Julkisivun edessä asfalttilaituri katoksesta OSM:n huoltotiehen
-  (bussien lenkki; linja-autopysäkki `bussi` katoksella), ja mallin pysäköidyt autot jätetään 1:1-datassa pois (ne katkaisivat huoltotien). Gasthausin (534430535) eteen asfalttipiha (`parkings`) ja
-  sorapihatie Vaalantielle; puut pois talon ympäriltä 8 m, pihalta ja pihatieltä (`vaala_yksi.py gasthaus_yard`).
+  (bussien lenkki; linja-autopysäkki `bussi` katoksella), ja mallin pysäköidyt autot jätetään 1:1-datassa pois (ne katkaisivat huoltotien). Vanhan Gasthaus-talon (534430535, torin laita; pelin Gasthaus on nykyään 508285446) eteen asfalttipiha (`parkings`) ja
+  sorapihatie Vaalantielle (jäänne, V-255); puut pois talon ympäriltä 8 m, pihalta ja pihatieltä (`vaala_yksi.py gasthaus_yard`).
   Valmiiseen dataan: `venv/bin/python tools/vaala_yksi.py --lisat` (kerran; bake ajaa saman). Lavan risteys `risteys_j` (Pahalahdentien alku) ja keskustan puiden harvennus
   `town_thin` ovat datassa. Lavan parkki on aidan ulkopuolella portin edessä (`lava.lot`, kuten vanhassa datassa) ja
   Pahalahdentie päättyy sen ajokaistalle. Sivuteistä leikataan pois ruudukon reunan 10 m, päätien alun eteläpuoli
