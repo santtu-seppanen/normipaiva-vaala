@@ -1466,7 +1466,7 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
   "I Paapeli · 1. Arki · Santtu: epäluuloinen"). Vanhassa tallennuksessa, jossa on jo käyty Vaalassa, tekemättömät Paapelin luvut
   näkyvät "(ohitettu)". Tila ja näytökset: [tarinarunko.md](tarinarunko.md). Seuraavaan vaiheeseen vihjataan puheissa (Santtu, Siitarin baarimikko, aidan takana porukka).
 - **Santun luottamus** (0–100, alkaa 0:sta, `scripts/luottamus.gd`): Santun päiväarvostelu 1★ −4, 2★ −2, 3★ +3, 4★ +5, 5★ +8;
-  häätö lisäksi −4; savusaunan korjaus +5 kerran pelissä; Kaisuan ketjun valmistuminen +3 kerran per ketju; totuus Kaisuan emännälle +3 kerran; onnistunut tervahauta
+  häätö lisäksi −4; savusaunan korjaus +5 kerran pelissä; tynnyrisaunan korjaus +5 ja ensilöylyt +8 kerran; Kaisuan ketjun valmistuminen +3 kerran per ketju; totuus Kaisuan emännälle +3 kerran; onnistunut tervahauta
   +2 ja mestarilitrat (34 l+) +1 kerran päivässä; pontikan osto Korpi-Kallelta −2 kerran päivässä; Santtu huomaa Kallen
   kantokeikan (näkee kuorman tai haistaa savun) −2 kerran päivässä; huumekaupan yliannos −8 ja
   pidätys −10. Lukua ei näytetä: Santun tervehdys ja tarinarivi kertovat sävyn (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa
