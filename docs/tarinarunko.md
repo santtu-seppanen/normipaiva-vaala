@@ -31,7 +31,7 @@ mökille Neittävälle. Mukana on yksi kassi ja levykelaatikko. Elämä pitää 
 | II | Vaala (mopolla) | 4 Vaala, 5 Helena, 6 Oma kämppä | Santtu antaa mopon | aina |
 | III | Kajaani (juna, linja-auto, mopo) | 7 Kajaani, 8 Muutto | Vaala pelattu, kämppä, Helena | loppuun asti |
 
-Arvioitu kesto: I noin 4–6 pelipäivää, II 8–12, III 5–8. Järjestys pakotetaan (päätetty 8.12.: "ensin ollaan Paapelissa ja
+Arvioitu kesto: I noin 5–7 pelipäivää (#167: pelkät luvut vievät 6–7), II 8–12, III 5–8. Järjestys pakotetaan (päätetty 8.12.: "ensin ollaan Paapelissa ja
 toimitaan siinä ympäristössä, kunnes ehdot täyttyvät"). Lukitus (mopon avaimet, Vaala, retket, juna) on pelissä (#160, ks. "Tila pelissä").
 
 ## Mittarit
@@ -41,7 +41,7 @@ Tarina luetaan viidestä luvusta. Kaksi on jo pelissä, kolme on uusia. Kaikki t
 
 | Mittari | Alue | Nousee | Laskee | Näkyy |
 |---|---|---|---|---|
-| **Santun luottamus** (`luottamus`, alkaa 0:sta) | 0–100 | hommien tähdet (3★ +3, 4★ +5, 5★ +8), savusaunan korjaus +5 kerran, Kaisuan ketju +3 kerran per ketju, totuus Kaisuan emännälle +3 kerran, tervahauta +2 ja mestarilitrat +1 kerran päivässä, rehellinen raha +2 kerran päivässä (`main.ansio`, >= 5 €) | arvostelu 1★ −4 ja 2★ −2, häätö −4 (lisäksi 1★), Korpi-Kallen pontikka −2/päivä, Santtu huomaa Kallen kantokeikan −2/päivä, yliannos −8, pidätys −10, Santun korviin tullut juoru −5 (tulossa) | Santun tervehdys sävyn mukaan (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa), rajan 50 ylitys kerran repliikki, päiväkirjan tarinarivi sanoin; määrät `scripts/luottamus.gd SYYT` |
+| **Santun luottamus** (`luottamus`, alkaa 0:sta) | 0–100 | hommien tähdet (3★ +3, 4★ +5, 5★ +8), savusaunan korjaus +5 kerran, tynnyrisaunan korjaus +5 ja ensilöylyt +8 kerran, Kaisuan ketju +3 kerran per ketju, totuus Kaisuan emännälle +3 kerran, tervahauta +2 ja mestarilitrat +1 kerran päivässä, rehellinen raha +2 kerran päivässä (`main.ansio`, >= 5 €) | arvostelu 1★ −4 ja 2★ −2, häätö −4 (lisäksi 1★), Korpi-Kallen pontikka −2/päivä, Santtu huomaa Kallen kantokeikan −2/päivä, yliannos −8, pidätys −10, Santun korviin tullut juoru −5 (tulossa) | Santun tervehdys sävyn mukaan (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa), rajan 50 ylitys kerran repliikki, päiväkirjan tarinarivi sanoin; määrät `scripts/luottamus.gd SYYT` |
 | **Maine** (`main.gd maine`) | 0–100 | kuten nyt (turnajaiset, kertausharjoitus, Talbot) | kuten nyt | kuten nyt |
 | **Velka** (`rikos/velka.gd`, tila vain lukee) | € | luotto mopopojilta, korko | maksu, voitettu perintä | Riskit-sivu |
 | **Kuumuus** (`kuumuus`, "riski") | 0–100 | myynti teineille, valeostajan läheltä piti, autovarkaus, kuriirikeikka, pontikan kuskaus | hiljaiset päivät (−5/aamu), rehellinen työ näkyvästi | Riskit-sivu: "Roivainen on kysellyt susta" |
@@ -229,9 +229,9 @@ seinän naulassa penkin yllä (`Mokki.AVAIN_NAULA`); päivällä "Santtu näkee 
 `mopo_varastettu`, `mopo_avaimet`, näytös 2). Santtu muistaa: tervehdys kolmena päivänä (`TynnyriSauna.SANTTU_VARKAUS`).
 
 **Kesto ja luottamus (#167):** `tarina_paapeli` laskee tyypillisen pelin luottamuksen päivä päivältä (hommat 3–4★ joka
-päivä, savusauna, kaksi Kaisuan ketjua, totuus emännälle, tervahauta kolmena päivänä, rehellinen ansio joka toinen päivä):
-0, 5, 17, 25, 35, 40, 45, 50 eli avaimet vasta päivänä 8, kun tavoite on 4–6 (V-250). Luvut itse vievät noin 6–7 päivää
-(kolme hommapäivää, tervahauta ja tynnyrisauna).
+päivä, savusauna, kaksi Kaisuan ketjua, totuus emännälle, tervahauta kolmena päivänä, rehellinen ansio joka toinen päivä,
+tynnyrisaunan korjaus +5 ja ensilöylyt +8): 0, 5, 17, 25, 35, 45, 58, eli avaimet päivänä 7, kun luvut ovat valmiit
+(tavoite 5–7, testi tarkistaa). Ennen tynnyrisaunan luottamusta avaimet tulivat vasta päivänä 8.
 
 ---
 
