@@ -3228,6 +3228,14 @@ const LottoArvonta := preload("res://scripts/lotto_arvonta.gd")
 const LOTTO_TV := Vector2(20.5 * 60.0, 22.0 * 60.0)  # arvonta telkkarissa (lähetys klo 20.45, arvio)
 var lotto_rivi: Array = []
 var lotto_day := -1  # kupongin arvontapäivä (pelin päivä)
+## Siitarin pitsahaaste (pitsa_game.gd): perhepitsa puolessatoista minuutissa salin pöydässä, kerran päivässä. Voittaja syö
+## ilmaiseksi ja pääsee seinän sankaritaululle (paras aika ja nimi tallennetaan); hävinnyt maksaa pitsan.
+const PitsaGame := preload("res://scripts/pitsa_game.gd")
+const PITSA_PRICE := 16.0
+var pitsa_day := -1
+var pitsa_best := PitsaGame.ENNATYS
+var pitsa_best_name := "Rane"
+var _pitsa: Node3D
 var _lotto_kup: CanvasLayer
 var _lotto_draw: Node3D
 
@@ -11259,6 +11267,61 @@ func _enter_hotel() -> void:
 	siitari_int.enter_hotel()
 
 
+func _pitsa_start() -> void:
+	if _pitsa != null:
+		return
+	if siitari_int.bar_closed:
+		_show_message("Keittiö on kiinni. Pitsahaaste huomenna.", 2.5)
+		return
+	if pitsa_day == day:
+		_show_message("Kokki: \"Yks haaste päivässä. Maha ei kestä, eikä mun uuni.\"", 3.0)
+		return
+	if money < PITSA_PRICE:
+		_show_message("Pitsahaaste: jos häviät, pitsa maksaa %s €. Rahat ei riitä." % _eur(PITSA_PRICE), 3.0)
+		return
+	pitsa_day = day
+	siitari_int.busy = true
+	siitari_int.walker.controls_enabled = false
+	siitari_int.walker.visible = false
+	_hud.visible = false
+	var g: Node3D = PitsaGame.new()
+	g.room = siitari_int
+	g.best = pitsa_best
+	g.best_name = pitsa_best_name
+	g.finished.connect(_on_pitsa_done)
+	_pitsa = g
+	siitari_int.add_child(g)
+
+
+func _on_pitsa_done(r: Dictionary) -> void:
+	_pitsa = null
+	siitari_int.busy = false
+	siitari_int.walker.visible = true
+	siitari_int.walker.controls_enabled = true
+	_hud.visible = true
+	_advance_clock(20.0)
+	var eaten: float = r.get("siivut", 0.0)
+	_eat(clampf(eaten / 8.0, 0.0, 1.0))
+	if r.get("voitto", false):
+		tilat.first("pitsahaaste", 0.3)
+		maine = clampf(maine + 3.0, 0.0, 100.0)
+		tilat.add("moraali", 0.1)
+		var msg := "Siitarin pitsahaaste läpi ajassa %s! Pitsa talon piikkiin ja kuva sankaritaululle." % PitsaGame._mmss(r.aika)
+		if r.get("ennatys", false):
+			msg += " Uusi ennätys: %s rikki." % pitsa_best_name
+			pitsa_best = r.aika
+			pitsa_best_name = "Santtu"
+		siitari_int.set_pitsa_taulu(pitsa_best, pitsa_best_name)
+		_show_message(msg, 5.0)
+	else:
+		money -= PITSA_PRICE
+		tilat.add("stressi", 0.05)
+		_show_message("Pitsahaaste jäi kesken (%.1f siivua). Pitsa %s €, loput foliossa mukaan." % [eaten, _eur(PITSA_PRICE)], 4.0)
+	if eaten >= 6.0:
+		tilat.add("vireys", -0.1)  # ähky
+	_save_game()
+
+
 func _on_siitari_exited() -> void:
 	_on_siitari("lahde")
 
@@ -11268,6 +11331,8 @@ func _on_siitari_acted(kind: String) -> void:
 	match kind:
 		"vastaanotto", "dingo":
 			_talk_open(kind, null)
+		"pitsa":
+			_pitsa_start()
 		"tiski":
 			var sh := _story_hint("siitari", true)  # tarinan uusi vihje (lava) heti tervehdyksessä, kuten muillakin
 			_talk_open("siitari", null, sh if sh != "" else "Mitäs laitetaan?")
@@ -14774,6 +14839,11 @@ func _load_game() -> void:
 	var lt: Dictionary = cfg.get_value("veikkaus", "lotto", {})
 	lotto_rivi = Array(lt.get("rivi", []))
 	lotto_day = int(lt.get("paiva", -1))
+	var pz: Dictionary = cfg.get_value("siitari", "pitsahaaste", {})
+	pitsa_day = int(pz.get("paiva", -1))
+	pitsa_best = float(pz.get("ennatys", PitsaGame.ENNATYS))
+	pitsa_best_name = str(pz.get("nimi", "Rane"))
+	siitari_int.set_pitsa_taulu(pitsa_best, pitsa_best_name)
 	_krh_day = cfg.get_value("paivarajat", "kranaatinheitin", -1)
 	_cooper_day = cfg.get_value("paivarajat", "cooper", -1)
 	_muikku_day = cfg.get_value("paivarajat", "muikku", -1)
@@ -14884,6 +14954,7 @@ func _save_game() -> void:
 	cfg.set_value("paivarajat", "tv_lahetys", _tv_day)
 	cfg.set_value("paivarajat", "kokko", _kokko_day)
 	cfg.set_value("veikkaus", "lotto", {"rivi": lotto_rivi, "paiva": lotto_day})
+	cfg.set_value("siitari", "pitsahaaste", {"paiva": pitsa_day, "ennatys": pitsa_best, "nimi": pitsa_best_name})
 	cfg.set_value("paivarajat", "kranaatinheitin", _krh_day)
 	cfg.set_value("paivarajat", "cooper", _cooper_day)
 	cfg.set_value("paivarajat", "muikku", _muikku_day)
@@ -16326,6 +16397,19 @@ func _maybe_screenshot() -> void:
 			await mut.run()
 			if not saved_mu.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_mu)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"pitsa":
+			# Siitarin pitsahaaste (tools/testit/pitsa.gd): vihje, palat, haukku, yskä, kulaus, voitto, taulu, luovutus.
+			var saved_pz := FileAccess.get_file_as_bytes(SAVE_PATH)
+			var pzt: Node = load("res://tools/testit/pitsa.gd").new()
+			pzt.main = self
+			add_child(pzt)
+			await pzt.run()
+			if not saved_pz.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_pz)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
