@@ -1,0 +1,97 @@
+extends Node
+## Heinätalkoiden kohtaus (cutscene.gd maatila_talkoot, V-238): rajaus. Ajo: aja.sh scene heina_kohtaus.
+## Kohtauksen aikana mitataan joka ruudussa hahmojen päälaen paikka ruudulla (Camera3D.unproject_position): puhuvan
+## hahmon pää ei saa rajautua yläreunan mustan palkin taakse (päälaki = jalat + 1,8 m). Kuvat shot_dir-kansioon
+## sekunnin välein.
+
+var main
+var shot_dir := ""
+var vikoja := 0
+
+
+func _vika(t: String) -> void:
+	vikoja += 1
+	print("TESTI VIKA " + t)
+
+
+func _kuva(nimi: String) -> void:
+	if shot_dir == "" or DisplayServer.get_name() == "headless":
+		return
+	get_viewport().get_texture().get_image().save_png(shot_dir.path_join(nimi + ".png"))
+
+
+## Kohtauksen hahmot (Looks.make -> character.gd) kohtauksen esineiden alta.
+func _hahmot() -> Array:
+	var out: Array = []
+	var pino: Array = [main.cutscene]
+	while not pino.is_empty():
+		var n: Node = pino.pop_back()
+		if n.has_method("bone_position") and n is Node3D and (n as Node3D).is_visible_in_tree():
+			out.append(n)
+			continue
+		pino.append_array(n.get_children())
+	return out
+
+
+func run() -> void:
+	var tw := 0
+	while (main.cutscene.busy or main.state != "ulkona") and tw < 600:
+		await get_tree().process_frame
+		tw += 1
+	var m = main.mokki
+	m.ensure_built()
+	tw = 0
+	while not m.kaisua.built and tw < 3000:
+		await get_tree().process_frame
+		tw += 1
+	var k: Node3D = m.kaisua
+	main.clock_min = 13.0 * 60.0
+	var lid := ""
+	for job in k.site.legends:
+		if k.LEGEND_KIND.get(job, "") == "heina":
+			lid = k.site.legends[job]
+	var wait0: Array = k.tila.legend_wait.duplicate()
+	var legends0: Dictionary = k.tila.legends.duplicate()
+	if not lid in k.tila.legend_wait:
+		k.tila.legend_wait.append(lid)
+	main._farm_legend(k, "heina")
+	var cam: Camera3D = main.cutscene._cam
+	var vp := get_viewport().get_visible_rect().size
+	var palkki := vp.y * 0.11  # cutscene.gd _layout_bars: musta palkki ylhäällä
+	var t0 := Time.get_ticks_msec()
+	var seuraava := 0.0
+	var pahin := {}  # hahmon indeksi -> pienin päälaen y (px) kuvassa, kun hahmo on ruudun leveydellä ja edessä
+	while main.cutscene.busy and Time.get_ticks_msec() - t0 < 60000:
+		await get_tree().process_frame
+		var s := (Time.get_ticks_msec() - t0) / 1000.0
+		var hs := _hahmot()
+		for i in hs.size():
+			var ch: Node3D = hs[i]
+			var paa: Vector3 = ch.global_position + Vector3(0, 1.8, 0)
+			var jalka: Vector3 = ch.global_position
+			if cam.is_position_behind(paa):
+				continue
+			var p := cam.unproject_position(paa)
+			var pj := cam.unproject_position(jalka)
+			if p.x < 0.0 or p.x > vp.x or pj.y < 0.0:
+				continue  # sivussa tai kokonaan yläpuolella: ei rajausta vaan pois kuvasta
+			if not pahin.has(i) or p.y < pahin[i][0]:
+				pahin[i] = [p.y, s]
+		if s >= seuraava:
+			await _kuva("heina_%04.1f" % s)
+			var rivi := []
+			for i in hs.size():
+				var ch: Node3D = hs[i]
+				var paa: Vector3 = ch.global_position + Vector3(0, 1.8, 0)
+				rivi.append("%d:%s" % [i, "taka" if cam.is_position_behind(paa) else str(cam.unproject_position(paa).round())])
+			print("HK %.1f s kamera %s päät %s" % [s, cam.global_position.round(), rivi])
+			seuraava += 1.0
+	print("HK kesto %.1f s, legenda kirjattu %s" % [(Time.get_ticks_msec() - t0) / 1000.0, k.tila.legends.has(lid)])
+	for i in pahin:
+		print("HK hahmo %d: päälaki ylimmillään y=%.0f px (%.1f s)" % [i, pahin[i][0], pahin[i][1]])
+		if pahin[i][0] < palkki:
+			_vika("hahmon %d pää rajautuu yläreunasta (y %.0f px, %.1f s)" % [i, pahin[i][0], pahin[i][1]])
+	k.tila.legend_wait = wait0
+	k.tila.legends = legends0
+	print("HK valmis, vikoja %d" % vikoja)
+
