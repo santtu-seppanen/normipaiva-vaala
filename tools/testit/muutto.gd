@@ -29,6 +29,13 @@ var vikoja := 0
 var _done_n := 0
 var _ids := {}  # ajon hahmojen instance id -> nimi (nivelrajojen loki)
 var _headless := DisplayServer.get_name() == "headless"
+var _peli := 0.0  # välianimaation kello: ruudun aika enintään 0,1 s kuten cutscene.gd _muutto_ajo
+var _ruutuja := 0
+
+
+func _process(delta: float) -> void:
+	_peli += minf(delta / maxf(Engine.time_scale, 0.001), 0.1)
+	_ruutuja += 1
 
 
 func _vika(t: String) -> void:
@@ -209,6 +216,9 @@ func _ajo(nimi: String, at: Vector3, out: Vector3, talbot: bool, kohdat: Array, 
 	var cast := {"pelaaja": Looks.player(), "santtu": preload("res://scripts/mokki.gd").SANTTU_LOOK,
 		"masa": preload("res://scripts/rikos/amikset.gd").LOOKS.masa if talbot else {}, "talbot": talbot, "kamppa": kamppa}
 	var t0 := Time.get_ticks_msec()
+	var peli0 := _peli
+	var r0 := _ruutuja
+	var pito_peli := 0.0  # sama välianimaation kellossa
 	var pito := 0  # testikohtien kuvaukseen kulunut aika (ms): välianimaatio odottaa sen ajan
 	var suunniteltu := 0.0
 	var ohitettu := 0
@@ -239,9 +249,11 @@ func _ajo(nimi: String, at: Vector3, out: Vector3, talbot: bool, kohdat: Array, 
 					"%s: pelaaja ja mopo piilotettu ilman hide_nodes:ia" % nimi)
 			if talbot:
 				_ok(mc.get("maali") is Material, "%s: Talbotin korin materiaali (amikset tai pohjamaali)" % nimi)
+		var pp := _peli
 		if ohita != "":
 			cs.test_pysayta.erase(kk)
 			pito += Time.get_ticks_msec() - tp
+			pito_peli += _peli - pp
 			Input.action_press(ohita)  # oikea syöte: _muutto_ohitus lukee näppäimen tilan
 			await _frames(3)
 			Input.action_release(ohita)
@@ -251,6 +263,7 @@ func _ajo(nimi: String, at: Vector3, out: Vector3, talbot: bool, kohdat: Array, 
 		suunniteltu = float(cs.muutto_cast.get("kesto", suunniteltu))
 		cs.test_pysayta.erase(kk)
 		pito += Time.get_ticks_msec() - tp
+		pito_peli += _peli - pp
 	var f2 := 0
 	while (cs.busy or _done_n == 0) and f2 < 1500:
 		await get_tree().process_frame
@@ -259,6 +272,12 @@ func _ajo(nimi: String, at: Vector3, out: Vector3, talbot: bool, kohdat: Array, 
 	var netto := kesto - pito / 1000.0
 	print("MUUTTO %s kesto %.1f s, ilman testikohtien kuvausta %.1f s (suunniteltu %.1f s ilman laskentaa mustassa)"
 		% [nimi, kesto, netto, suunniteltu])
+	# Hidas (ohjelmallinen) renderöinti: yli 0,1 s ruudut venyttävät välianimaation seinäkelloa (_muutto_ajo rajaa
+	# ruudun ajan), joten pituus mitataan silloin välianimaation kellosta.
+	var ruutu := kesto / maxi(_ruutuja - r0, 1)
+	if ruutu > 0.1:
+		netto = _peli - peli0 - pito_peli
+		print("MUUTTO %s hidas renderöinti (%.2f s/ruutu): pituus välianimaation kellosta %.1f s" % [nimi, ruutu, netto])
 	if ohita == "":
 		_ok(netto >= 25.0 and netto <= 40.0, "%s: pituus 25-40 s (%.1f s)" % [nimi, netto])
 	else:
