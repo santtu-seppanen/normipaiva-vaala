@@ -161,19 +161,21 @@ func _istujat(cs) -> void:
 	var vl = main.mopo_trip.neittava
 	if vl.has_method("barrel_body") and vl.barrel_body() != null:
 		piiloon.append(vl.barrel_body().get_node_or_null("TynnyriEhja"))
-	var piilota := func() -> void:  # peli palauttaa ulkokuoren näkyviin (set_barrel_state), joten joka ruudulla
+	# Peli palauttaa ulkokuoren näkyviin (set_barrel_state), joten piilotus joka ruudulla juuri ennen piirtoa
+	# (frame_pre_draw tulee kaikkien _process-kutsujen jälkeen; process_frame tuli ennen niitä ja kuori jäi kahteen kuvaan).
+	var piilota := func() -> void:
 		for n in piiloon:
 			if n != null:
 				n.visible = false
 	piilota.call()
-	get_tree().process_frame.connect(piilota)
+	RenderingServer.frame_pre_draw.connect(piilota)
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.current = true
 	var c: Vector3 = frame * (lay.views as Vector3)
 	await Asento.views(cam, shot_dir, "tl_lauteet", c, 1.4, front, false)
 	cam.queue_free()
-	get_tree().process_frame.disconnect(piilota)
+	RenderingServer.frame_pre_draw.disconnect(piilota)
 	for n in piiloon:
 		if n != null:
 			n.visible = true
@@ -358,6 +360,10 @@ func _l3() -> void:
 	_ok(_t().lippu("tynnyri_rosvo") and _t().arvo("luottamus") == lu0 - 5.0 and "viski" in main.viina_found and _t().naytos == 1,
 		"L3 Rosvolle: luottamus %.0f -> %.0f, viski %s" % [lu0, _t().arvo("luottamus"), "viski" in main.viina_found])
 	_ok(_viestit().contains("Rosvon"), "L3 viesti illasta")
+	var cfg := ConfigFile.new()  # V-242(d): lähtöpäivä tallentuu, joten lataus samana päivänä ei anna avaimia
+	cfg.load(main.SAVE_PATH)
+	_ok(int(cfg.get_value("paivarajat", "rosvo", -1)) == main.day, "L3 Rosvon päivä tallessa: %s (päivä %d)"
+		% [cfg.get_value("paivarajat", "rosvo", -1), main.day])
 	var h1: String = main._santtu_trust_hello()
 	_ok(h1.begins_with("Mene nukkumaan") and _t().naytos == 1, "L3 samana päivänä ei avaimia: '%s'" % h1)
 	main._rosvo_day = -1  # seuraava päivä
