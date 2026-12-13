@@ -17,8 +17,8 @@ const SawGame := preload("res://scripts/saw_game.gd")
 
 const R := 1.05  # mokki.gd BARREL_R
 const CY := 1.55  # mokki.gd BARREL_CY
-const OVI_Z := 1.11  # oven ulkopinta: mokki.gd PORCH_Z + 0,06 (terassin perällä)
-const KIUAS_Z := 0.45  # mokki.gd RIKKI_KIUAS_Z: kylmä kiuas oven takana
+const OVI_Z := 1.66  # oven ulkopinta: mokki.gd DOOR_WALL_Z + 0,06
+const KIUAS_Z := 1.0  # mokki.gd RIKKI_KIUAS_Z: kylmä kiuas oven takana
 const STEP := TAU / 28.0
 const VAIHEET := ["irti", "laudat", "vanteet", "terva", "kiuas"]
 const VAIHE_NIMI := {"irti": "Lahot palat irti", "laudat": "Uudet laudat", "vanteet": "Vanteet", "terva": "Tervaus",

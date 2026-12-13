@@ -161,15 +161,19 @@ func _istujat(cs) -> void:
 	var vl = main.mopo_trip.neittava
 	if vl.has_method("barrel_body") and vl.barrel_body() != null:
 		piiloon.append(vl.barrel_body().get_node_or_null("TynnyriEhja"))
-	for n in piiloon:
-		if n != null:
-			n.visible = false
+	var piilota := func() -> void:  # peli palauttaa ulkokuoren näkyviin (set_barrel_state), joten joka ruudulla
+		for n in piiloon:
+			if n != null:
+				n.visible = false
+	piilota.call()
+	get_tree().process_frame.connect(piilota)
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.current = true
 	var c: Vector3 = frame * (lay.views as Vector3)
 	await Asento.views(cam, shot_dir, "tl_lauteet", c, 1.4, front, false)
 	cam.queue_free()
+	get_tree().process_frame.disconnect(piilota)
 	for n in piiloon:
 		if n != null:
 			n.visible = true
