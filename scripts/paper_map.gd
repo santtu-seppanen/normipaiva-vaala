@@ -34,12 +34,12 @@ var _view: Control
 var _paper_tex: ImageTexture
 var _tree_pts: PackedVector2Array = []
 ## Oma kohde (Saloisten normipäivän tapaan): klikkaus kartalla asettaa kompassin kohteen, oikea painike tai klikkaus
-## kohteen päälle poistaa sen, ja perillä (compass.gd ARRIVE) se poistuu itsestään. target on kartan kehyksessä
-## (target_frame: "vaala" = Neittävä, Vaala ja mökki, "kajaani" = Kajaani ja varuskunta); target_world() muuntaa
-## maailmaan kompassia varten.
+## kohteen päälle poistaa sen, ja perillä (compass.gd ARRIVE) se poistuu itsestään. Kohde kuuluu kartalle, jolta se
+## asetettiin (target_map: neittava, vaala, kajaani tai varuskunta), ja poistuu, kun pelaaja siirtyy toisen kartan
+## alueelle (_map_now). target on kartan kehyksessä; target_world() muuntaa maailmaan kompassia varten.
 var has_target := false
 var target := Vector2.ZERO
-var target_frame := ""
+var target_map := ""
 
 const SNAP_PX := 14.0
 var _vaala := false  # avattaessa: mökki tai Vaalan matka -> Neittävä–Vaala-kartta kyläkartan sijaan
@@ -171,6 +171,8 @@ func _center_on_me() -> void:
 
 
 func _process(delta: float) -> void:
+	if has_target and _map_now() not in ["", target_map]:
+		clear_target()  # kartalta poistuttiin
 	if visible and _vaala and _vland != null:
 		_vland.queue_redraw()  # maanpeite samassa ruudussa kuin muu kartta (ei yhden ruudun viivettä)
 	if Input.is_action_just_pressed("map") or (visible and Input.is_key_pressed(KEY_ESCAPE)):
@@ -276,6 +278,19 @@ func _frame_id() -> String:
 	return "vaala" if mopo_trip != null or mokki != null else ""
 
 
+## Kartta, jonka alueella pelaaja on (sama valinta kuin _vaala_load), tai "" kun sitä ei voi sanoa: sisätiloissa,
+## välianimaatioissa ja minipeleissä kohde säilyy. Muu retki kuin varuskunta on oma alueensa ilman karttaa.
+func _map_now() -> String:
+	match game.get("state") if game != null else "":
+		"ulkona":
+			return mopo_trip.alue if mopo_trip != null else ""
+		"in_kajaani":
+			return "kajaani"
+		"in_retki":
+			return "varuskunta" if _varuskunta() != null else "retki"
+	return ""
+
+
 ## Kartan kehyksen piste maailmaan (x/z), samat kehykset kuin _vaala_me. null, jos kehystä ei ole nyt pelissä.
 func _frame_to_world(p: Vector2) -> Variant:
 	var at: Vector3
@@ -298,7 +313,7 @@ func _frame_to_world(p: Vector2) -> Variant:
 
 ## Kompassille: oma kohde maailman x/z:na tai null (ei kohdetta tai kohde on toisella kartalla).
 func target_world() -> Variant:
-	if not has_target or target_frame != _frame_id():
+	if not has_target or ("kajaani" if target_map in ["kajaani", "varuskunta"] else "vaala") != _frame_id():
 		return null
 	return _frame_to_world(target)
 
@@ -314,10 +329,9 @@ func me_world() -> Variant:
 func _click(local: Vector2) -> void:
 	if not Rect2(Vector2.ZERO, _view.size).has_point(local):
 		return
-	var frame := _frame_id()
-	if frame == "":
+	if _frame_id() == "":
 		return
-	if has_target and target_frame == frame and _vpx(target).distance_to(local) < SNAP_PX:
+	if has_target and target_map == _v_alue and _vpx(target).distance_to(local) < SNAP_PX:
 		clear_target()
 		Sfx.play("whoosh", -14.0, 1.8)
 		return
@@ -329,7 +343,7 @@ func _click(local: Vector2) -> void:
 			bd = d
 			best = poi[1]
 	target = best
-	target_frame = frame
+	target_map = _v_alue
 	has_target = true
 	Sfx.play("whoosh", -14.0, 2.4)
 	_view.queue_redraw()
@@ -1398,7 +1412,7 @@ func _draw_vaala_map() -> void:
 	if not _osm_area() and mokki != null and not _vaala_trip() and mokki.mopo_parked != null and mokki.mopo_parked.visible:
 		var lp: Vector3 = mokki.to_local(mokki.mopo_parked.global_position)
 		_mopo_icon_on(v, _pxl(Vector2(lp.x, lp.z)))
-	if has_target and target_frame == _frame_id():
+	if has_target and target_map == _v_alue:
 		_target_icon_on(v, _vpx(target))
 	if not me.is_empty():
 		_you_icon_on(v, _vpx(me[0]), me[1])

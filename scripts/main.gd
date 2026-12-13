@@ -23374,7 +23374,7 @@ func _maybe_screenshot() -> void:
 			mb.call(tap, false)
 			var tw: Variant = _paper.target_world()
 			var pp := Vector2(_compass.player.global_position.x, _compass.player.global_position.z)
-			print("OMAKOHDE asetettu %s, kehys '%s', maailmassa %s, matka pelaajasta %s m" % [_paper.has_target, _paper.target_frame,
+			print("OMAKOHDE asetettu %s, kartta '%s', maailmassa %s, matka pelaajasta %s m" % [_paper.has_target, _paper.target_map,
 				str(tw), ("%.0f" % pp.distance_to(tw)) if tw != null else "-"])
 			if not _paper.has_target or tw == null:
 				print("TESTI VIKA: oma kohde ei asettunut")
@@ -23403,7 +23403,7 @@ func _maybe_screenshot() -> void:
 			# Kohde suoraan kompassin pelaajan kohdalle (napautus voisi tarttua mökin merkkiin).
 			var cpp: Vector3 = _compass.player.global_position
 			_paper.target = _paper._vaala_me()[0] if not _paper._vaala_me().is_empty() else Vector2.ZERO
-			_paper.target_frame = _paper._frame_id()
+			_paper.target_map = _paper._v_alue
 			_paper.has_target = true
 			var tw2: Variant = _paper.target_world()
 			print("OMAKOHDE perillä-testi: kohde %s, pelaaja %s" % [str(tw2), Vector2(cpp.x, cpp.z)])
@@ -23413,6 +23413,19 @@ func _maybe_screenshot() -> void:
 			print("OMAKOHDE perillä: asetettu %s" % _paper.has_target)
 			if _paper.has_target:
 				print("TESTI VIKA: kohde ei poistunut perillä")
+			# Kohde säilyy omalla kartalla ja poistuu, kun ollaan toisen kartan alueella.
+			var ok_map: String = _paper._map_now()
+			for kartta in [ok_map, "vaala" if ok_map == "neittava" else "neittava"]:
+				_paper.target = (_paper._vaala_me()[0] as Vector2) + Vector2(200, -150)
+				_paper.target_map = kartta
+				_paper.has_target = true
+				for i in 5:
+					await get_tree().process_frame
+				print("OMAKOHDE kartalla '%s', pelaaja kartalla '%s': asetettu %s" % [kartta, ok_map, _paper.has_target])
+				if _paper.has_target != (kartta == ok_map):
+					print("TESTI VIKA: kohde %s, vaikka %s" % ["säilyi" if _paper.has_target else "poistui",
+						"kartalta poistuttiin" if kartta != ok_map else "ollaan samalla kartalla"])
+			_paper.clear_target()
 			_paper.toggle()
 			_paper.toggle()
 		"mokkieat":
@@ -27658,7 +27671,7 @@ func _maybe_screenshot() -> void:
 					print("TESTI VIKA %s: ei pelaajan kohtaa kartalla tai kompassin pelaajaa" % nimi)
 				else:
 					_paper.target = pk_me[0]
-					_paper.target_frame = _paper._frame_id()
+					_paper.target_map = _paper._v_alue
 					_paper.has_target = true
 					var tw: Variant = _paper.target_world()
 					# Oikea kävelijä: Kajaanissa kajaani.walker, varuskunnassa retki_int.walker, muuten player.
@@ -27667,8 +27680,8 @@ func _maybe_screenshot() -> void:
 					var mw: Variant = _paper.me_world()
 					var ero := INF if tw == null else (tw as Vector2).distance_to(cp)
 					var ero_me := INF if mw == null else (mw as Vector2).distance_to(cp)
-					print("PK %s oma kohde: kehys '%s', kartalta maailmaan %s, kävelijä %s, ero %.2f m, kompassin minä ero %.2f m" % [
-						nimi, _paper.target_frame, tw, cp, ero, ero_me])
+					print("PK %s oma kohde: kartta '%s', kartalta maailmaan %s, kävelijä %s, ero %.2f m, kompassin minä ero %.2f m" % [
+						nimi, _paper.target_map, tw, cp, ero, ero_me])
 					if ero > 0.5 or ero_me > 0.5:
 						print("TESTI VIKA %s: oma kohde tai kompassin pelaaja ei osu kävelijään (%.2f m, %.2f m)" % [nimi, ero, ero_me])
 					if _compass.only_target != (nimi in ["kajaani", "varuskunta"]):
@@ -27693,7 +27706,7 @@ func _maybe_screenshot() -> void:
 					# Oma kohde 150 m koilliseen: kompassi tulee näkyviin (--nohud piilottaa HUDin, joten kuvaa varten
 					# kompassi hetkeksi omalle kerrokselleen).
 					_paper.target = (_paper._vaala_me()[0] as Vector2) + Vector2(106, -106)
-					_paper.target_frame = _paper._frame_id()
+					_paper.target_map = _paper._v_alue
 					_paper.has_target = true
 					var pk_hud := _compass.get_parent()
 					var pk_kl := CanvasLayer.new()
@@ -27717,12 +27730,19 @@ func _maybe_screenshot() -> void:
 				for i in 20:
 					await get_tree().process_frame
 				await pk_take.call("neittava")
+				# Oma kohde Neittävän kartalle 250 m päähän: poistuu, kun kartta vaihtuu Vaalaan.
+				_paper.target = (_paper._vaala_me()[0] as Vector2) + Vector2(150, -200)
+				_paper.target_map = _paper._v_alue
+				_paper.has_target = true
 				var kv: Node3D = mopo_trip.vaala
 				mopo_trip.set_world("vaala")
 				mopo_trip.mopo.position = kv.kmarket_door + Vector3(0, 0.6, 0)
 				mopo_trip.mopo.speed = 0.0
 				for i in 20:
 					await get_tree().process_frame
+				print("PK Neittävältä Vaalaan: oma kohde ('%s') asetettu %s" % [_paper.target_map, _paper.has_target])
+				if _paper.has_target:
+					print("TESTI VIKA Neittävän kohde ei poistunut Vaalaan tultaessa")
 				await pk_take.call("vaala")
 			else:
 				money = 50.0
@@ -27732,15 +27752,25 @@ func _maybe_screenshot() -> void:
 				for i in 40:
 					await get_tree().process_frame
 				await pk_take.call("kajaani")
+				# Oma kohde Kajaanin kartalle: säilyy taksimatkan (välianimaatio), poistuu varuskunnassa.
+				_paper.target = (_paper._vaala_me()[0] as Vector2) + Vector2(150, -200)
+				_paper.target_map = "kajaani"
+				_paper.has_target = true
 				_on_kajaani_acted("prikaati")
 				var w0 := 0
+				var pk_kesken := true  # säilyikö kohde välianimaation ajan
 				while (cutscene.busy or state != "in_retki") and w0 < 60 * 60:
 					await get_tree().process_frame
+					if state != "in_kajaani" and state != "in_retki" and not _paper.has_target:
+						pk_kesken = false
 					w0 += 1
 				if state != "in_retki" or _retki_id != "varuskunta":
 					print("TESTI VIKA varuskuntaan ei päästy (tila %s)" % state)
 				for i in 40:
 					await get_tree().process_frame
+				print("PK Kajaanista varuskuntaan: säilyi matkan ajan %s, varuskunnassa asetettu %s" % [pk_kesken, _paper.has_target])
+				if not pk_kesken or _paper.has_target:
+					print("TESTI VIKA Kajaanin kohde: matkalla säilyi %s, varuskunnassa asetettu %s" % [pk_kesken, _paper.has_target])
 				await pk_take.call("varuskunta")
 			var cw := 0
 			var ch := 0
