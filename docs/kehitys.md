@@ -74,6 +74,14 @@ pefletit, `cutscene.gd _pefletti`, PEFLETTI-rivit): kuvat sisääntulosta, ojenn
 
 `tools/testit/aja.sh scene kiuaskivet`: savusaunan korjauksen kiuaskivikasa Paapelin rannassa (`mokki.gd KIVI_LOCAL`): kuvat silmän korkeudelta 12 m (metsästä ja rantaa pitkin), 6 m ja 2 m päästä sekä lähikuva; tulostaa kasan ja maan korkeuden (KIUASKIVET).
 
+`tools/testit/aja.sh tscn tools/testit/mokki_sisa_kuvat.tscn`: Paapelin mökin sisätila (`mokki_interior.gd`) yksinään ilman
+karttaa: pelikamerat (`peli_*`), ylhäältä, keittiö, pöytä, sohvat, televisio, takka, makuuhuone, pesuhuone, sauna, kiuas ja
+wc; lopuksi päälle kytketyt tilat (televisio, takkatuli, tiskit) ja ikkunanäkymät ulkoa (`ikkuna_*`, `portal_extras`
+näkyvissä, ikkunaseinän kerros pois) sekä katto ulkoa. Tulostaa rakennusajan ja verkkojen määrän (`MOKKI_SISA`) ja
+tarkistaa, pääseekö kävelijän kapseli (säde 0,3) ovilta tulvatäytöllä jokaiseen toimintopisteeseen ja valitseeko piste
+vihjeen jostain ruudusta (`SAAVUTETTAVUUS`; vika `TESTI VIKA`, esteet listataan). Huom: testikohtauksen valossa katto näyttää
+oliivinsävyiseltä; pelissä (`paapeli_viat` `_8b`) se on vaalea.
+
 `tools/testit/aja.sh scene paapeli_viat`: Paapelin pihan viat ja tikkakisan kaljat: kuistin pöytä (`_1_poyta`), kuistin
 ikkuna loven nurkan vieressä (`_1b_ikkuna`), ikkunoista näkyvä sisätila (`_8a`–`_8d`: kuisti, lähikuva, makuuhuoneen
 ikkuna takaa, lasiovi; tulostaa portaalien tilan), mökin sokkeli

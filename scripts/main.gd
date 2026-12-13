@@ -24309,6 +24309,17 @@ func _maybe_screenshot() -> void:
 				var h: String = mokki_int.hint
 				await press.call("interact")
 				print("SISA %s: hint=%s -> msg=%s" % [id, h, _msg.text])
+				if id == "wc":  # wc avaa valikon (ykkönen/kakkonen): suljetaan kuten Esc, muuten seuraavat jäävät testaamatta
+					print("SISA wc valikko auki=%s" % _item_menu.is_open())
+					_item_menu.visible = false
+					_item_menu.cancelled.emit()
+				elif id == "sauna":  # sisäsaunan välianimaatio (tila pysyy in_mokki, busy): odotetaan loppuun (enintään 3 min)
+					print("SISA sauna busy=%s" % mokki_int.busy)
+					var ts := Time.get_ticks_msec()
+					while mokki_int.busy and Time.get_ticks_msec() - ts < 180000:
+						await get_tree().process_frame
+					print("SISA sauna takaisin busy=%s %.0f s%s" % [mokki_int.busy, (Time.get_ticks_msec() - ts) / 1000.0,
+						" TESTI VIKA sauna ei päättynyt" if mokki_int.busy else ""])
 			print("SISA tilat: ", tilat.summary(), " food=", food)
 			mokki_int.walker.position = Vector3(-1.0, 0, 1.0)
 			for i in 20:

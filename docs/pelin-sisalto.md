@@ -69,6 +69,17 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   omalla näkyvyyskerroksellaan (15–17), jonka portaali jättää pois. Ulkona ollessa sisätilalla on katto ja täyskorkeat
   väliseinät (`portal_extras`; sisällä ylhäältä kuvattaessa piilossa), eikä pelaajan sisähahmoa näy. Kuva piirretään
   puolella tarkkuudella vain 40 m:n sisällä seinän edestä, kun lasi on ruudulla.
+- **Mökin sisätila** (`mokki_interior.gd`, kalusteet `kalusteet.gd`, 2026-12-13): vaaleat mäntypaneeliseinät, maalattu
+  lautalattia ja paneelikatto riippuvalaisimineen. Keittiössä punaiset kaapit vetimineen, puinen työtaso, laattavälitila,
+  astiankuivauskaappi tiskipöydän yllä (kuten tiskipelissä), emaliliesi uuneineen ja liesikupuineen, teräksinen tiskiallas
+  hanoineen, kahvinkeitin, leipälaatikko, mikro, jääkaappi kauppalistoineen ja räsymatto; ikkunoissa karmit, verhot ja
+  kappaverho. Tuvassa mäntypöytä penkkeineen ja tuoleineen (kiikku, termos, kupit, kynttilänjalka), kaksi sohvasänkyä
+  tyynyineen ja nojatuoli, punainen kaakeliuuni, putkitelevisio antenneineen ja video, CD-torni, kivetty takka halkokorineen,
+  lipasto, taulut, ryijy, seinäkello ja naulakko. Makuuhuoneessa kerrossängyt tikkaineen, vaatekaappi, pöytä
+  kasettiradioineen ja seinävalaisin. Pesuhuoneessa laatat, klinkkerilattia, suihku, allas, peili, wc, pyyhenaulakko ja
+  lasiseinä; saunassa lauteet saumoineen, kiuas kivineen, kiulu, kauha, saunavalo ja lämpömittari. Liikkumattomat
+  osat yhdistetään rakennuksen lopuksi muutamaksi verkoksi (`_yhdista`, 3 m ruudut). Kuvat: `aja.sh tscn
+  tools/testit/mokki_sisa_kuvat.tscn`.
 - **Santun hommat:** kun mökillä on oltu yksi yö, Santtu kirjoittaa aamulappuun päivän hommat (savusaunan korjaus,
   nurmikko, halot, huussin sanko, kahvit ym.). Santtu seuraa työtä ja kommentoi, hermot kuluvat huonosta työstä, ja päivän
   lopuksi hän arvostelee hommat (1–5 tähteä). Liian huono arvostelu tai pettymys saa Santun häätämään pelaajan:
