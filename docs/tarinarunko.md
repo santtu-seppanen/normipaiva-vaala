@@ -305,7 +305,7 @@ hän jää viikoksi serkun luo Sahanrantaan. Hän haluaa Kajaaniin: siellä on s
 (Helena −20). Toisesta kerrasta hän lähtee aikaisemmalla junalla, eikä luku 5 valmistu. Hänet voi voittaa takaisin vain
 velattomana ja kahden viikon puhtaalla jaksolla (ei huumetuloja): kirje Kajaanista.
 
-**Seurustelu on tehty:** vaiheet 1–5 ja Helena ≥ 60.
+**Seurustelu on tehty:** vaiheet 1–5 ja Helena ≥ 45 (luvun 5 kertanousut 45–50; raja 60 olisi vaatinut Kiertotien vierailuja luvusta 6, 13.12.).
 
 ### Luku 6: Oma kämppä
 

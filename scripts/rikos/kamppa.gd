@@ -45,6 +45,7 @@ const ILMOITUSTAULU := "Kauppias osoittaa ilmoitustaulua: \"Siinä on kaikki. Ra
 const MUUTTO_POIS := "Avaimet takasin. Kiitti ja hei."
 const HAATO := "Vuokra jäi toisen kerran maksamatta. Kämppä meni: tavarat odottivat aamulla Paapelin kuistilla, ja Santtu sanoi vain: \"No niin.\""
 const RATSIA := "Roivainen ratsasi aseman yläkerran. Mopopoikien laatikoista löytyi kaikki, ja avain oli sun taskussa."
+const RATSIA_AAMU := "Roivainen ratsasi aseman yläkerran yöllä. Laatikot ja patja vietiin, ovessa on sinetti. Heräsit Paapelin kuistilta.\n"
 const HELENA_SOITTO := [
 	"Moi! Tää on Helena, Kajaanista. Sain sun numeron serkulta.",
 	"Sisko sanoo, että paperitehtaalle otetaan sijaisia. Ja Pitkässä Tanelissa on perjantaina bändi.",
@@ -196,6 +197,19 @@ func ratsia_nyt() -> bool:
 	return true
 
 
+## Ratsia, kun pelaaja herää kämppään (aamu, WASTED, tallennuksen jatko): kämppä menee kuten ovella, mutta pidätystä
+## ei voi ajaa välianimaation aikana (_rikos_loppu palaa tilassa cutscene). Palauttaa aamun viestin.
+func ratsia_hiljaa() -> String:
+	if not ratsia_ehto():
+		return ""
+	kamppa = ""
+	muutto = false
+	ratsattu = true
+	puhelu = ""
+	_t().aseta_lippu("kamppa_ratsattu")
+	return RATSIA_AAMU
+
+
 ## Helenan soitto Kajaanista: luku 4, muutto ja luku 5 (lupaus) valmiit, Kajaani vielä kiinni.
 func helena_soittaa() -> bool:
 	return koti() and not _t().lippu("kajaani_auki") and _luku_tehty("luku3") and _t().lippu("helena_lupaus")
@@ -232,9 +246,7 @@ func vastaa() -> String:
 			puhelu = ""
 			return "puhelin_santtu"
 		"vaimo":
-			vaimo_soitti = true
-			puhelu = ""
-			game._save_game()
+			puhelu = ""  # soitettu vasta vastauksesta (choose kamppa_vaimo): lopetus ennen sitä, niin puhelin soi uudelleen
 			return "puhelin_vaimo"
 	return ""
 
@@ -400,6 +412,7 @@ func choose(id: String) -> bool:
 			game._talk_box.reply(HELENA_SOITTO[1] + " " + HELENA_SOITTO[2], [game._opt("lopeta", "Lopeta puhelu")], KAJAANI_AUKI)
 			return true
 		"kamppa_vaimo":
+			vaimo_soitti = true
 			_t().aseta_lippu("vaimo_normipaiva")
 			game._save_game()
 			game._talk_box.reply(VAIMO_VASTAUS, [game._opt("lopeta", "Lopeta puhelu")], "")
@@ -497,6 +510,8 @@ func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value(s, "ratsattu", ratsattu)
 	cfg.set_value(s, "kajaani_day", kajaani_day)
 	cfg.set_value(s, "vaimo_soitti", vaimo_soitti)
+	cfg.set_value(s, "nojatuoli_day", nojatuoli_day)
+	cfg.set_value(s, "jaakaappi_day", jaakaappi_day)
 
 
 func load_from(cfg: ConfigFile) -> void:
@@ -519,5 +534,7 @@ func load_from(cfg: ConfigFile) -> void:
 	ratsattu = bool(cfg.get_value(s, "ratsattu", false))
 	kajaani_day = int(cfg.get_value(s, "kajaani_day", -1))
 	vaimo_soitti = bool(cfg.get_value(s, "vaimo_soitti", false))
+	nojatuoli_day = int(cfg.get_value(s, "nojatuoli_day", -1))
+	jaakaappi_day = int(cfg.get_value(s, "jaakaappi_day", -1))
 	puhelu = ""
 	_taulu_auki = false

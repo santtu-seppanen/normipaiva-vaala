@@ -42,7 +42,7 @@ func sanoin(k: float) -> String:
 		return "Roivainen tietää nimesi ja mopon rekisterinumeron."
 	if k < 90.0:
 		return "Kuuma. Roivainen odottaa vain virhettä, ja aseman yläkerta ratsataan."
-	return "Tulikuuma. Muuttopäivänä Roivainen on jo pihassa."
+	return "Tulikuuma. Roivainen odottaa vain, että lähdet."
 
 
 func riskit() -> Dictionary:

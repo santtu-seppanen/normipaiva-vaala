@@ -12014,6 +12014,10 @@ func _kamppa_morning(intro: String, lost := false) -> void:
 	if kamppa_int != null and kamppa_int.active:
 		kamppa_int.leave()
 	var haato: bool = rikos_osa("kamppa").haato_huomenna()  # maanantain häätö: herätys Paapelista, Santun lappu
+	var ratsia: String = rikos_osa("kamppa").ratsia_hiljaa()  # aseman yläkerta yli kuumuuden 70: ratsattu yöllä
+	if ratsia != "":
+		haato = true
+		intro = ratsia + intro
 	if _in_vaala:
 		if mopo_trip.on_foot != null:
 			walker_out.controls_enabled = false
@@ -12025,6 +12029,8 @@ func _kamppa_morning(intro: String, lost := false) -> void:
 			mopo_trip.stop()
 			_mopo_restore_hud()
 	if haato:
+		if not _in_vaala and mopo_trip != null:
+			_mopo_end_quiet()  # _on_mopo_killed palautti HUDin jo (_in_vaala false): mopo silti kotiin Paapeliin
 		_new_day(mokki.porch_pos(0.9) - Vector3(0, 0.3, 0), lost, intro)
 		return
 	_new_day(mokki.porch_pos(0.9) - Vector3(0, 0.3, 0), lost, intro, "kamppa")
@@ -12035,6 +12041,12 @@ func _kamppa_morning(intro: String, lost := false) -> void:
 		return
 	_kamppa_vaalaan()
 	_enter_kamppa("sanky")
+
+
+## Herätys kämppään (WASTED): koti, eikä aamulla odota häätö tai ratsia (silloin herätys Paapelista kuten ennen kämppää).
+func _kamppa_herays() -> bool:
+	var ko = rikos_osa("kamppa")
+	return ko.koti() and not ko.haato_huomenna() and not ko.ratsia_ehto()
 
 
 ## Mopomatka Vaalaan ja mopo kämpän pihaan (aamu, tallennuksen jatko): ovelta 1,5 m ulos, keula poispäin ovesta,
@@ -12070,6 +12082,10 @@ func _kamppa_jatka() -> void:
 	_kamppa_jatko = false
 	if state != "ulkona" or _in_vaala or not rikos_osa("kamppa").koti():
 		return
+	var ratsia: String = rikos_osa("kamppa").ratsia_hiljaa()
+	if ratsia != "":
+		_show_message(ratsia.strip_edges().trim_suffix("Heräsit Paapelin kuistilta.").strip_edges(), 5.0)
+		return
 	_kamppa_vaalaan()
 	_enter_kamppa("sanky")
 	_show_message("Jatkat kämpästä (%s)." % rikos_osa("kamppa").nimi_kamppa(), 2.5)
@@ -12098,7 +12114,7 @@ func _on_mopo_killed(cause := "car", reason_in := "") -> void:
 	var here: Vector3 = mopo_trip.to_local(at)
 	var gast: Vector3 = vl.door_pos("gasthaus")
 	var to_gast := Vector2(here.x - gast.x, here.z - gast.z).length() < Vector2(here.x - mopo_trip.neittava.mokki_mopo.x, here.z - mopo_trip.neittava.mokki_mopo.z).length()
-	var kod := _kamppa_ovi_paikka() if rikos_osa("kamppa").koti() else []  # luku 6 (#169): oma kämppä on koti
+	var kod := _kamppa_ovi_paikka() if _kamppa_herays() else []  # luku 6 (#169): oma kämppä on koti
 	var out := Vector3.FORWARD
 	for d in vl.doors:
 		if d.id == "gasthaus":
@@ -15396,7 +15412,7 @@ func _lose(reason: String, cause := "default", at := Vector3.INF) -> void:
 	player.controls_enabled = false
 	_hud.visible = false
 	_day_end = {"pidatys": "poliisi", "yliannos": "ulko"}.get(cause, "auto")
-	if rikos_osa("kamppa").koti():  # luku 6 (#169): herätys omasta kämpästä, puhelu sängyn vieressä
+	if _kamppa_herays():  # luku 6 (#169): herätys omasta kämpästä, puhelu sängyn vieressä
 		var ko = rikos_osa("kamppa")
 		_ensure_kamppa_int()
 		kamppa_int.leave()  # myös kävelijä piiloon: herätyksen välianimaatiossa on vain sen oma pelaajahahmo
@@ -16455,6 +16471,9 @@ func _drunk_tick(delta: float) -> void:
 		_drunk_out_t = 0.0
 		player.controls_enabled = false
 		walker_out.controls_enabled = false
+		var aw := _active_walker()  # sisätilan kävelijä (kämppä ym.) ei saa liikkua sammumisen aikana
+		if aw != null:
+			aw.controls_enabled = false
 		Sfx.play("groan", -4.0, 0.8)
 		_show_message("Jalat pettää...", 2.0)
 	if _drunk_out_t >= 0.0:
@@ -16484,7 +16503,7 @@ func _pass_out(kanni := false) -> void:
 	var drunk := _humala_peak > 0.4 or kanni
 	# Kännissä sammuminen kesken päivän: kodin ja mökin ulkopuolella lompakko on herätessä kevyempi.
 	var lost := 0
-	if kanni and (_in_vaala or state in ["in_taneli", "in_asema", "in_siitari", "in_shop", "in_retki"]):
+	if kanni and state != "in_kamppa" and (_in_vaala or state in ["in_taneli", "in_asema", "in_siitari", "in_shop", "in_retki"]):
 		lost = mini(int(money), randi_range(2, 15))
 	var spawn := Vector3.ZERO
 	var intro := ""

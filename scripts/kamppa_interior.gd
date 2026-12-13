@@ -149,6 +149,7 @@ func enter(at := "ovi") -> void:
 ## Poistuminen lopettaa soiton (vastaamaton puhelu); main.gd soittaa uudelleen phone_ring(true):lla, kun tullaan sisään.
 func leave() -> void:
 	active = false
+	clear_guests()  # vieras ei jää yöksi (sänky, sammuminen, WASTED, ratsia): katselmointi sisatila-1
 	hint = ""
 	spot = ""
 	phone_ring(false)

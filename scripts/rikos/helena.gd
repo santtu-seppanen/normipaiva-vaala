@@ -62,7 +62,7 @@ const PUDOTUS := "Helena hyppäsi kyydistä: \"Tää ei oo mikään sauna. Mää
 ## Ensimmäisestä varoitus (−20, Helena sanoo sen seuraavalla kerralla), toisesta hän lähtee aikaisemmalla junalla.
 ## Takaisin vain velattomana ja KIRJE_PV päivän puhtaalla jaksolla: kirje Kajaanista (lupaus kirjeitse).
 const SIITARI_AUKI := Vector2(18 * 60, 23 * 60)
-const LUPAUS_RAJA := 60.0
+const LUPAUS_RAJA := 45.0  # luvun 5 kertanousut 15+10/5+15+10 = 45–50 (katselmointi: 60 vaati Kiertotien vierailuja)
 const KIRJE_PV := 14
 const H_LAITURI := 15.0
 const H_DUETTO := 10.0
