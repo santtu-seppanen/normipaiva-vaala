@@ -11831,6 +11831,7 @@ func _gasthaus_morning(intro: String, msg: String) -> void:
 # --- Luku 6 Oma kämppä (#169, rikos/kamppa.gd) -----------------------------------------------------------------
 ## Kämpän sisätila (kamppa_interior.gd) kaukana muusta maailmasta, kolme versiota (kiertotie, gasthaus, asema).
 const KAMPPA_INT_POS := Vector3(20000, 0, -20000)
+const KamppaInterior := preload("res://scripts/kamppa_interior.gd")
 const KAJAANIN_RETKET := ["kajaani", "paltaniemi"]  # taksiretket Kajaaniin aukeavat näytöksessä III, muut jo II:ssa
 const KAJAANI_KIINNI := "Kajaaniin on vielä aikaa. Ensin elämä kuntoon Vaalassa: oma kämppä ja joku, joka odottaa Kajaanissa."
 var kamppa_int: Node3D = null
@@ -11840,7 +11841,7 @@ var _kajaani_testi := false  # testikohtaukset olettavat Kajaanin auki (tarina_k
 func _ensure_kamppa_int() -> void:
 	if kamppa_int != null:
 		return
-	kamppa_int = load("res://scripts/kamppa_interior.gd").new()
+	kamppa_int = KamppaInterior.new()
 	kamppa_int.position = KAMPPA_INT_POS
 	add_child(kamppa_int)
 	kamppa_int.exited.connect(_on_kamppa_exited)
@@ -11915,17 +11916,20 @@ func _kamppa_muutto() -> void:
 			state = _vaala_state
 		_enter_kamppa("ovi")
 		_show_message("Oma kämppä! Aamu alkaa nyt täältä, ja mopo odottaa pihassa.", 4.0)
-	if od.is_empty() or not cutscene.has_method("muuttopaiva"):
+	if od.is_empty():
 		loppu.call()
 		return
 	mopo_trip.stop()
 	_mopo_foot_inside()
 	state = "cutscene"
 	_hud.visible = false
+	_hint.text = ""
+	_mopo_label.visible = false  # kuten _act_begin; _enter_kamppa pitää ne piilossa sisällä
+	_compass.visible = false
 	var talbot: bool = "talbot_maalattu" in tilat.firsts
 	var cast := {"pelaaja": Looks.player(), "santtu": Mokki.SANTTU_LOOK, "talbot": talbot, "kamppa": ko.kamppa,
 		"masa": preload("res://scripts/rikos/amikset.gd").LOOKS.masa if talbot else {}}
-	cutscene.call("muuttopaiva", mopo_trip.to_global(od[0]), od[1], cast, loppu)
+	cutscene.muuttopaiva(mopo_trip.to_global(od[0]), od[1], cast, loppu)  # piilottaa pelaajan mopon ja kävelijän itse
 
 
 func _enter_kamppa(at := "ovi") -> void:
