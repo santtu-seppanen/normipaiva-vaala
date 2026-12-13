@@ -3869,6 +3869,8 @@ func _pontikka_sell_logic() -> void:
 ## Pyörä jää kaupan pihaan.
 func _on_taxi_choice(id: String) -> void:
 	if id == "taneli":
+		if _naytos2_esto():  # Pitkä Taneli on Kajaanissa: auki näytöksessä III kuten junat ja linja-autot (V-262)
+			return
 		_taxi_trip()
 	elif id.begins_with("retki_"):
 		_taxi_retki(id.trim_prefix("retki_"))
@@ -8466,12 +8468,17 @@ func _talk_options(who := "") -> Array:
 				var taneli_hop: float = taneli_offer.hop_min
 				var taneli_fare: float = taneli_offer.hinta
 				var shut := closed_text("taneli", fposmod(clock_min + taneli_hop, 1440.0))
-				o.append(_opt("taneli", "Pitkään Taneliin Kajaaniin (%s €, meno-paluu)%s" % [_eur(taneli_fare), _late_note(taneli_hop)], money >= taneli_fare and shut == "",
-					"baari on kiinni perillä, aukeaa klo %d" % int(OPEN_HOURS.taneli.x / 60.0) if shut != "" else "rahat ei riitä"))
+				# Kajaani aukeaa näytöksessä III (V-262): lukko näkyy jo valikossa eikä vasta valinnan jälkeen.
+				o.append(_opt("taneli", "Pitkään Taneliin Kajaaniin (%s €, meno-paluu)%s" % [_eur(taneli_fare), _late_note(taneli_hop)],
+					_kajaani_auki() and money >= taneli_fare and shut == "",
+					"Kajaaniin on vielä aikaa" if not _kajaani_auki()
+					else "baari on kiinni perillä, aukeaa klo %d" % int(OPEN_HOURS.taneli.x / 60.0) if shut != "" else "rahat ei riitä"))
 			for rid in Retket.lahdosta("taksi"):
 				var r: Dictionary = Retket.LISTA[rid]
 				var offer := Retket.tarjous(rid, _in_vaala)
-				o.append(_opt("retki_" + rid, "%s (%s €, meno-paluu)%s" % [r.nimi, _eur(offer.hinta), _late_note(offer.hop_min)], money >= offer.hinta, "rahat ei riitä"))
+				var lukossa: bool = rid in KAJAANIN_RETKET and not _kajaani_auki()
+				o.append(_opt("retki_" + rid, "%s (%s €, meno-paluu)%s" % [r.nimi, _eur(offer.hinta), _late_note(offer.hop_min)],
+					money >= offer.hinta and not lukossa, "Kajaaniin on vielä aikaa" if lukossa else "rahat ei riitä"))
 			if not manamansalo.heard:
 				o.append(_opt("manamansalo_kerro", "Mikä se Manamansalon kuolemansaari oikein on?", true, "", true))
 			if not hanhikivi.heard:
@@ -9757,6 +9764,7 @@ func _hommat_morning() -> Array:
 	_hommat_prepare()
 	if not hommat.active:
 		return []
+	quests.heard["hommat"] = true  # Santun lappu on hommavaiheen vihje: vaihe päiväkirjaan heti aamulla (V-231)
 	var rows: Array = ["Tämän päivän hommat:"]
 	for r in hommat.lappu_rows():
 		rows.append([r, Color(0.5, 0.26, 0.08)])
@@ -10211,7 +10219,7 @@ func _santtu_chatter(dt: float) -> void:
 			mokki.say(Luottamus.LINE_50, 4.5)
 			_queue_message("Santtu: \"%s\"" % Luottamus.LINE_50, 3.5)
 			return
-		mokki.say(Mokki.SANTTU_AMBIENT.pick_random())
+		mokki.say(_sauna_rivit(Mokki.SANTTU_AMBIENT).pick_random())
 
 
 ## Mikä homma on käynnissä pelaajan lähellä: [id, paikka mökin kehyksessä] tai []. Santtu tulee sinne katsomaan.
@@ -15562,10 +15570,18 @@ func _new_day(spawn: Vector3, lost: bool, intro := "", where := "") -> void:
 		_flush_morning_info(intro)
 		return
 	var rows: Array = _hommat_morning()
-	_note.show_note([MORNING_HEAD.mokki.pick_random()]
+	_note.show_note([_sauna_rivit(MORNING_HEAD.mokki).pick_random()]
 		+ rows + Array(("%s%s" % [stats_note, mokki_note]).strip_edges().split("\n")), "– Santtu",
 		10.0 if rows.is_empty() else 18.0)
 	_flush_morning_info(intro)
+
+
+## Santun saunarivit ("Sauna lämpiää illalla", "Löylyä riittää") vasta, kun savusauna on korjattu (luku 1, V-230).
+func _sauna_rivit(rivit: Array) -> Array:
+	if mokki.sauna_fixed:
+		return rivit
+	var r := rivit.filter(func(l: String) -> bool: return not ("auna" in l or "öyly" in l))
+	return r if not r.is_empty() else rivit
 
 
 ## Aamun lapun otsikko allekirjoittajan sanoin: mökillä Santtu, Gasthausissa emäntä.
@@ -16040,6 +16056,15 @@ func _avoid_note() -> void:
 	if _note != null and _note.is_showing():
 		left = _note._paper.get_global_rect().end.x + 40.0  # lappu on vinossa: vähän väljyyttä
 	_msg.offset_left = maxf(60.0, left)
+	# Keskusteluikkuna ruudun alalaidassa: viesti sen yläpuolelle, ettei iso teksti jää laatikon taakse (V-237).
+	var mt := -80.0
+	var mb := 120.0
+	if _talk_box != null and _talk_box.is_open():
+		var y0: float = get_viewport().get_visible_rect().size.y * 0.3
+		mb = minf(mb, _talk_box._panel.get_global_rect().position.y - y0 - 12.0)
+		mt = maxf(minf(mt, mb - 200.0), 8.0 - y0)
+	_msg.offset_top = mt
+	_msg.offset_bottom = mb
 	_hint.offset_left = left
 	if _hint_bar != null:
 		_hint_bar.left = left
