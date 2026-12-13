@@ -723,7 +723,11 @@ const TALKERS := {
 	"kolmio_vaala": ["Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45)],
 	"isanta_kaisua": ["Kaisuan isäntä", Color(0.85, 0.75, 0.45)],
 	"emanta_kaisua": ["Kaisuan emäntä", Color(0.9, 0.7, 0.55)],
-	"kalle_rosvo": ["Korpi-Kalle", Color(0.85, 0.68, 0.4)]}  # talkooruoan kysymys (luku 2, #163, _emanta_kysy)  # maatila (kaisua.gd talk_*), luku 7
+	"kalle_rosvo": ["Korpi-Kalle", Color(0.85, 0.68, 0.4)],
+	# Luku 7 Kajaani (#170): Pitkän Tanelin Tero ja tehtaan työnjohtaja (rikos/paperitehdas.gd), pomo apteekin takaovella
+	# ja mies säilytyslokeroilla (rikos/kuriiri.gd).
+	"tero": ["Tero", Color(0.9, 0.6, 0.4)], "tyonjohtaja": ["Työnjohtaja Pöllänen", Color(0.6, 0.8, 0.95)],
+	"pomo": ["Pomo (luukulla)", Color(0.8, 0.45, 0.45)], "lokeromies": ["Mies lokeroilla", Color(0.7, 0.7, 0.75)]}  # talkooruoan kysymys (luku 2, #163, _emanta_kysy)  # maatila (kaisua.gd talk_*), luku 7
 const TALK_HELLO := {
 	"arto": ["No terve naapuri!", "Kas, päivää!", "Mitäs sinne?"],
 	"pekka": ["No perkele, naapuri!", "Terve terve, saatana.", "Kas, sieltähän se tulee."],
@@ -2196,6 +2200,10 @@ func quest_flag(name: String) -> bool:
 
 ## Sivutehtävän edistyminen päiväkirjaan.
 func quest_progress(key: String) -> String:
+	for r in rikos:  # osien omat avaimet (luku 7: tehdas_suositukset, koju_paivat, kuriiri, helena_illat)
+		var rp: String = r.progress(key)
+		if rp != "":
+			return rp
 	match key:
 		"drooni":
 			return "ilmakuvat %d / %d" % [_drone_photo_count(_mokki_drone_names()), _mokki_drone_names().size()]
@@ -4195,6 +4203,9 @@ func _on_kajaani_acted(kind: String) -> void:
 			else:
 				_start_perho()
 		"linna":
+			for r in rikos:
+				if r.kajaani_acted(kind):
+					return  # luku 7 (#170): ilta linnalla Helenan kanssa (rikos/helena.gd)
 			tilat.first("kajaanin_linna", 0.3)
 			_show_message("Kajaanin linna. Sanotaan, että linnaa rakennettiin 1604 alkaen ja se räjäytettiin 1716. Messenius istui täällä vankina ja kirjoitti historiaa. Silta kulkee raunioiden yli.", 6.0)
 		_:
@@ -5347,6 +5358,9 @@ func _on_linja_exited(where: String) -> void:
 
 func _on_linja_acted(kind: String) -> void:
 	linja_int.block_interact()
+	for r in rikos:
+		if r.kajaani_acted("linja_" + kind):
+			return  # luku 7 (#170): säilytyslokerot (rikos/kuriiri.gd)
 	match kind:
 		"tiski":
 			if not is_open("matkahuolto"):
@@ -7894,6 +7908,9 @@ func _on_taneli_exited() -> void:
 
 
 func _on_taneli_acted(kind: String) -> void:
+	for r in rikos:
+		if r.kajaani_acted("taneli_" + kind):
+			return  # luku 7 (#170): Tero puhuu työnjohtajalle, Helena visapöydässä (osat ensin)
 	match kind:
 		"kapteeni":
 			_hanhikivi_kapteeni()
@@ -7987,6 +8004,7 @@ func _quiz_answer(k: int) -> void:
 	_taneli.quiz = _quiz_right
 	_quiz.clear()
 	tilat.first("pubivisa", 0.3)
+	_rikos_event("pubivisa", {"oikein": _quiz_right})  # luku 7 (#170): Helena visapöydässä (rikos/helena.gd)
 	tilat.add("keskittyminen", 0.05 * _quiz_right)
 	if _quiz_right == 3:
 		tilat.first("pubivisa_kaikki", 0.2)
@@ -8411,6 +8429,8 @@ func _talk_options(who := "") -> Array:
 		if fk != null:
 			for t: Array in fk.talk_options():
 				o.append(_opt("isanta_" + str(t[0]), t[1], t[2], t[3], t[4]))
+		for r in rikos:
+			r.options(who, o)  # luku 7 (#170): suositus paperitehtaalle (rikos/paperitehdas.gd)
 		o.append(_opt("lopeta", "Lopeta"))
 		return o
 	if KAJ_TISKIT.has(who):
@@ -14784,7 +14804,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "temput", "getaway", "turnajaiset", "amikset", "kamppa"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
+const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -17960,11 +17980,13 @@ func _maybe_screenshot() -> void:
 				return  # uudelleenlataus: seuraava vaihe jatkuu uudessa kohtauksessa
 			get_tree().quit()
 			return
-		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto":
+		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
+				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
 			# tarina_kamppa, kamppa_sisa ja muutto (#169): luku 6 Oma kämppä, kämpän sisätila ja muuttopäivä.
+			# tarina_kajaani ja kajaani_* (#170): luku 7 Kajaani ja sen neljä tietä (tehdas, koju, kuriiri, Helena).
 			var saved_tm := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
 			var tm: Node = load("res://tools/testit/%s.gd" % scene).new()
 			tm.main = self

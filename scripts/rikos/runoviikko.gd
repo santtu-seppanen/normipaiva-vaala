@@ -218,6 +218,7 @@ func _lausuttu(ok: bool, r: Dictionary) -> void:
 	game._hud.visible = true
 	CamCtl.free_mouse = false
 	paras = maxi(paras, int(r.oikein))
+	game._rikos_event("runo", {"ok": ok, "oikein": int(r.oikein), "quit": bool(r.quit)})  # luku 7: Helena yleisössä
 	if r.quit:
 		game._show_message("Lausunta jäi kesken. Hilkka: \"Runo odottaa, tule takaisin.\"", 3.0)
 		return
