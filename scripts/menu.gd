@@ -88,9 +88,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if _menu_cam != null and _menu_cam.current and game.mokki != null:
 		_cam_t += delta
-		var c: Vector3 = game.mokki.global_position + Vector3(0, 0, 0)
+		# Mökin yllä, tai jatkettaessa muualta (Vaala, Kajaani) pelaajan yllä (main.gd valikon_kierto).
+		var k: Array = game.valikon_kierto()
+		if k.is_empty():
+			return
+		var c: Vector3 = k[0]
 		var a := _cam_t * 0.08
-		_menu_cam.global_position = c + Vector3(cos(a) * 28.0, 9.0, sin(a) * 28.0)
+		_menu_cam.global_position = c + Vector3(cos(a) * float(k[1]), float(k[2]), sin(a) * float(k[1]))
 		_menu_cam.look_at(c + Vector3(0, 2.0, 0), Vector3.UP)
 
 
@@ -124,7 +128,10 @@ func _tausta() -> void:
 		_menu_cam.fov = 55.0
 		_menu_cam.far = 1500.0
 		game.add_child(_menu_cam)
-	_menu_cam.current = true
+	if game.mokki != null and game.valikon_kierto().is_empty():
+		game.aktivoi_kamera()  # sisätilassa (jatko tallennuksesta) sisätilan oma kamera: kiertävä menisi seinien läpi
+	else:
+		_menu_cam.current = true
 	game._hud.visible = false
 	get_tree().paused = true
 
@@ -170,18 +177,18 @@ func open_pause(saved := false) -> void:
 	_title("TAUKO", "Peli tallennettu · päivä %d" % game.day if saved
 		else "Päivä %d · jemmassa %d kaljaa" % [game.day, game.jemma])
 	_button("Jatka", close)
-	# Tallennus omaan paikkaan (1–5) tai automaattitallennukseen; paikkaa ei tallenneta, jatko on aina mökin pihasta.
+	# Tallennus omaan paikkaan (1–5) tai automaattitallennukseen. Paikka ja tilanne tallentuvat (main.gd _jatko_tallenna):
+	# jatko on kuin tauolta, kesken oleva toiminta alkaa alusta.
 	_button("Tallenna peli", func() -> void: _slots("save", "sub_pause"))
 	if _any_slot():
 		_button("Lataa peli", func() -> void: _slots("load", "sub_pause"))
 	_button("Asetukset", func() -> void: _settings("sub_pause"))
-	_button("Aloita päivä alusta", func() -> void:
-		get_tree().paused = false
-		game.get_script().skip_menu = true
-		game.get_script().no_resume = true  # kotoa, ei tallennetusta paikasta
-		get_tree().reload_current_scene())
+	# Päivän aamun tallennuksesta (main.gd aloita_paiva_alusta): kello, paikka ja tilanne kuten aamulla.
+	_button("Aloita päivä alusta", game.aloita_paiva_alusta)
 	_button("Päävalikkoon", func() -> void:
 		get_tree().paused = false
+		if game.ladattu:
+			game._save_game()  # päävalikon "Jatka peliä" jatkaa tästä
 		get_tree().reload_current_scene())
 	_button("Lopeta peli", game.lopeta_peli)
 
@@ -192,7 +199,7 @@ func close() -> void:
 	if _mode == "main" or _mode == "sub_main":
 		Sfx.music_stop()
 		game._hud.visible = true
-		game.player.activate_camera()
+		game.aktivoi_kamera()  # Kajaanissa ja sisätiloissa niiden oma kävelijä (jatko tallennuksesta)
 	_mode = ""
 
 

@@ -360,10 +360,10 @@ func _l3() -> void:
 	_ok(_t().lippu("tynnyri_rosvo") and _t().arvo("luottamus") == lu0 - 5.0 and "viski" in main.viina_found and _t().naytos == 1,
 		"L3 Rosvolle: luottamus %.0f -> %.0f, viski %s" % [lu0, _t().arvo("luottamus"), "viski" in main.viina_found])
 	_ok(_viestit().contains("Rosvon"), "L3 viesti illasta")
-	var cfg := ConfigFile.new()  # V-242(d): lähtöpäivä tallentuu, joten lataus samana päivänä ei anna avaimia
+	var cfg := ConfigFile.new()  # V-242(d): lähtöpäivä tallentuu päivän tilanteeseen (main.gd TILANNE_MUUTTUJAT)
 	cfg.load(main.SAVE_PATH)
-	_ok(int(cfg.get_value("paivarajat", "rosvo", -1)) == main.day, "L3 Rosvon päivä tallessa: %s (päivä %d)"
-		% [cfg.get_value("paivarajat", "rosvo", -1), main.day])
+	var tied: Dictionary = cfg.get_value("tilanne", "tiedot", {})
+	_ok(int(tied.get("_rosvo_day", -1)) == main.day, "L3 Rosvon päivä tallessa: %s (päivä %d)" % [tied.get("_rosvo_day", "-"), main.day])
 	var h1: String = main._santtu_trust_hello()
 	_ok(h1.begins_with("Mene nukkumaan") and _t().naytos == 1, "L3 samana päivänä ei avaimia: '%s'" % h1)
 	main._rosvo_day = -1  # seuraava päivä
