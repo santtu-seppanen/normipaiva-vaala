@@ -53,8 +53,8 @@ func choose(_id: String) -> bool:
 	return false
 
 
-## Tapahtuma game._rikos_event(ev, data): "luukkuosto" {}, "myynti" {key, paikka: "vaala"},
-## "otto" {key, pot} sekä osien omat ("hylkasi", "epaluulo" {n}).
+## Tapahtuma game._rikos_event(ev, data): "myynti" {key, paikka: "vaala"},
+## "otto" {key, pot}, "pidatys" {} (_rikos_loppu) sekä osien omat ("hylkasi", "epaluulo" {n}).
 func on_event(_ev: String, _data: Dictionary) -> void:
 	pass
 
@@ -68,11 +68,6 @@ func aamu(_at_m: bool) -> String:
 ## Ei saa muuttaa tilaa (journal_data kutsuu tallennusta).
 func riskit() -> Dictionary:
 	return {}
-
-
-## Vaalan apteekin luukku kiinni: palauttaa vihjetekstin ("" = luukku auki).
-func luukku_kiinni() -> String:
-	return ""
 
 
 ## Diilitappelu, jonka tämä osa aloitti (game._rikos_fight = self): palauttaa loppuviestin.

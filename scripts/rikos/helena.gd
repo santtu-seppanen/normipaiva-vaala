@@ -62,7 +62,7 @@ const PUDOTUS := "Helena hyppäsi kyydistä: \"Tää ei oo mikään sauna. Mää
 ## Ensimmäisestä varoitus (−20, Helena sanoo sen seuraavalla kerralla), toisesta hän lähtee aikaisemmalla junalla.
 ## Takaisin vain velattomana ja KIRJE_PV päivän puhtaalla jaksolla: kirje Kajaanista (lupaus kirjeitse).
 const SIITARI_AUKI := Vector2(18 * 60, 23 * 60)
-const LUPAUS_RAJA := 60.0
+const LUPAUS_RAJA := 45.0  # luvun 5 kertanousut 15+10/5+15+10 = 45–50 (katselmointi: 60 vaati Kiertotien vierailuja)
 const KIRJE_PV := 14
 const H_LAITURI := 15.0
 const H_DUETTO := 10.0
@@ -103,6 +103,16 @@ const PAAPELI_SAAPUU := [
 ]
 const PAAPELI_SANTTU := "Santtu saunan jälkeen kuistilla, kun Helena kuivattelee hiuksiaan: \"Tuo on liian hyvä sulle. Älä sössi.\""
 
+## Luku 6 (#169): Helenan vierailu omassa kämpässä (rikos/kamppa.gd). Siisti Kiertotie +5 (kerran päivässä),
+## Gasthausin huone 0, aseman yläkerran laatikot -5.
+const H_VIERAILU := 5.0
+const KAMPPA_KYSY := "Sun kämppää? No näytä. Mää hyppään mopon taakse, ku lähet."
+const VIERAILU := {
+	"kiertotie": "Helena kiertää huoneen ja istuu: \"Siisti! Ja ikkunasta näkyy pihakoivu. Tänne mää voisin tulla useemminki.\"",
+	"gasthaus": "Helena katsoo kukkatapettia: \"Vähän ankee, mut sun oma. Emäntä tuijotti mua portaissa ku varasta.\"",
+	"asema": "Helena katsoo nurkan laatikoita pitkään: \"Mitä noissa on? ... Älä vastaa. Mää en tykkää tästä paikasta.\"",
+}
+var vierailu_day := -1
 var kutsu := ""  # Siitarissa sovittu kyyti: "lava" tai "paapeli" (Helena nousee mopon taakse, kun lähdet Siitarista)
 var kutsu_day := -1
 var kyyti_kohde := ""  # kyydissä: "" (sauna asemalta), "lava" tai "paapeli"
@@ -319,8 +329,8 @@ func _tick_kutsu(mt: Node) -> void:
 	kyyti_kohde = kutsu
 	kutsu = ""
 	mt.mopo.set_passenger(Cut.HELENA, KYYTI_NOSTO, KYYTI_TAAKSE)
-	game._show_message("Helena hyppää mopon taakse: \"%s\"" % ("Lavalle! Mää pidän kiinni." if kyyti_kohde == "lava" else
-		"Paapeli, täältä tullaan. Älä aja ojaan."), 3.5)
+	game._show_message("Helena hyppää mopon taakse: \"%s\"" % {"lava": "Lavalle! Mää pidän kiinni.",
+		"paapeli": "Paapeli, täältä tullaan. Älä aja ojaan.", "kamppa": "Näytä se sun kämppä. Mää pidän kiinni."}.get(kyyti_kohde, "Mennään!"), 3.5)
 
 
 ## Kyydissä: mopo pois Vaalan kartalta tai kyytiläinen vaihtui (mopo kotiin, Santtu) = Helena jää pois.
@@ -361,6 +371,20 @@ func valssi_ohi(score: float) -> String:
 		_t().muuta("helena", H_VALSSI)
 	game._save_game()
 	return VALSSI_T
+
+
+## Vierailu kämpässä (main.gd _kamppa_ovi, luku 6): Helena istuu ja kommentoi; mittari kämpän mukaan kerran päivässä.
+func kamppa_vierailu(k: String) -> String:
+	_pois_kyydista()
+	lahti_day = game.day
+	if vierailu_day != game.day:
+		vierailu_day = game.day
+		var d: float = {"kiertotie": H_VIERAILU, "asema": -H_VIERAILU}.get(k, 0.0)
+		if d != 0.0:
+			_t().muuta("helena", d)
+		_t().aseta_lippu("helena_kamppa")
+		game._save_game()
+	return str(VIERAILU.get(k, VIERAILU.gasthaus))
 
 
 ## Paapelin vierailu ohi (main.gd _helena_paapeli): Santtu tapasi Helenan, +10 ja luottamus +5, kerran.
@@ -440,6 +464,9 @@ func options(who: String, o: Array) -> void:
 			if not _t().lippu("helena_paapeli"):
 				o.append(game._opt("helena_paapeliin", "Tuu käymään Paapelissa. Santtu lämmittää saunan.", not santtu,
 					"Santtu istuu jo mopon takana", true))
+			if game.rikos_osa("kamppa").koti():
+				o.append(game._opt("helena_kamppaan", "Tuu kattomaan mun kämppää.", not santtu, "Santtu istuu jo mopon takana",
+					vierailu_day != game.day))
 		o.append(game._opt("helena_sjuttu", "Mitä kuuluu?"))
 		o.append(game._opt("helena_ei", "Pitää mennä."))
 		return
@@ -484,12 +511,12 @@ func choose(id: String) -> bool:
 			game._talk_box.reply(ei, [game._opt("lopeta", "Lopeta")], "")
 		"helena_lahe":
 			_kyytiin()
-		"helena_lavalle", "helena_paapeliin":
-			kutsu = "lava" if id == "helena_lavalle" else "paapeli"
+		"helena_lavalle", "helena_paapeliin", "helena_kamppaan":
+			kutsu = {"helena_lavalle": "lava", "helena_paapeliin": "paapeli", "helena_kamppaan": "kamppa"}[id]
 			kutsu_day = game.day
-			game._talk_box.reply(LAVALLE_KYSY if kutsu == "lava" else PAAPELI_KYSY, [game._opt("lopeta", "Lopeta")],
-				"Helena nousee mopon taakse, kun lähdet Siitarista." + (" Lava on niemen kärjessä Pahalahdentien päässä."
-				if kutsu == "lava" else " Paapeliin Vuolijoentietä."))
+			game._talk_box.reply({"lava": LAVALLE_KYSY, "paapeli": PAAPELI_KYSY, "kamppa": KAMPPA_KYSY}[kutsu], [game._opt("lopeta", "Lopeta")],
+				"Helena nousee mopon taakse, kun lähdet Siitarista." + {"lava": " Lava on niemen kärjessä Pahalahdentien päässä.",
+				"paapeli": " Paapeliin Vuolijoentietä.", "kamppa": " Aja kämpän ovelle."}[kutsu])
 		"helena_sjuttu":
 			var i: int = _sanottu.get("i", game.day) % SIITARI_LINES.size()
 			_sanottu["i"] = i + 1

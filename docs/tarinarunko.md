@@ -44,7 +44,7 @@ Tarina luetaan viidestä luvusta. Kaksi on jo pelissä, kolme on uusia. Kaikki t
 | **Santun luottamus** (`luottamus`, alkaa 0:sta) | 0–100 | hommien tähdet (3★ +3, 4★ +5, 5★ +8), savusaunan korjaus +5 kerran, tynnyrisaunan korjaus +5 ja ensilöylyt +8 kerran, Kaisuan ketju +3 kerran per ketju, totuus Kaisuan emännälle +3 kerran, tervahauta +2 ja mestarilitrat +1 kerran päivässä, rehellinen raha +2 kerran päivässä (`main.ansio`, >= 5 €) | arvostelu 1★ −4 ja 2★ −2, häätö −4 (lisäksi 1★), Korpi-Kallen pontikka −2/päivä, Santtu huomaa Kallen kantokeikan −2/päivä, yliannos −8, pidätys −10, Santun korviin tullut juoru −5 (tulossa) | Santun tervehdys sävyn mukaan (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa), rajan 50 ylitys kerran repliikki, päiväkirjan tarinarivi sanoin; määrät `scripts/luottamus.gd SYYT` |
 | **Maine** (`main.gd maine`) | 0–100 | kuten nyt (turnajaiset, kertausharjoitus, Talbot) | kuten nyt | kuten nyt |
 | **Velka** (`rikos/velka.gd`, tila vain lukee) | € | luotto mopopojilta, korko | maksu, voitettu perintä | Riskit-sivu |
-| **Kuumuus** (`kuumuus`, "riski") | 0–100 | myynti teineille, valeostajan läheltä piti, autovarkaus, kuriirikeikka, pontikan kuskaus | hiljaiset päivät (−5/aamu), rehellinen työ näkyvästi | Riskit-sivu: "Roivainen on kysellyt susta" |
+| **Kuumuus** (`kuumuus`, "riski", `rikos/kuumuus.gd`) | 0–100 | huumemyynti +4, pidätys +15; tulossa valeostajan läheltä piti, autovarkaus, kuriirikeikka, pontikan kuskaus | hiljainen päivä −3/aamu (ei myyntiä edellisenä päivänä); tulossa rehellinen työ näkyvästi | Riskit-sivu: mittari ja sanallinen taso ("Roivainen on alkanut katsoa perään") |
 | **Helena** (`helena`) | 0–100 | Helenan kohtaukset, lupausten pito | rikki menneet lupaukset, huume Helenan nähden, velan perintä Helenan nähden | Helenan puheet |
 
 **Tie** ei ole erillinen mittari vaan kolme laskuria (`tarina_tila.gd tie`), joihin jokainen ansaittu euro kirjataan
@@ -83,7 +83,8 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 | 3. Tynnyrisauna | `luku_tynnyri` | I | tehty: tarvikkeet ja kuljetus (#164), korjauspeli (#165), ensilöylyt ja avaimet (#166) |
 | 4. Vaala | `luku3` | II | laajennettu (#169): kahdeksan vaihetta, Siitari ensin ja muut vapaassa järjestyksessä; työkkärin kortti, elokuvapäivien uusi peli ja akun valinta tehty, kirjasto tekemättä |
 | 5. Helena | `luku_helena` | II | tehty (#169): laituri, Siitarin duetto, lavan valssi, Paapelin vierailu ja lupaus; huumetien varoitus, lähtö ja kirje |
-| 6. Oma kämppä, 7. Kajaani, 8. Muutto | `luku_kamppa`, `luku_kajaani`, `luku_muutto` | II–III | tekemättä |
+| 6. Oma kämppä | `luku_kamppa` | II | tehty (#169): kolme kämppää, muuttopäivä, kalusteet, kämppä kotina, vuokra ja häätö, ratsia, soitot ja Kajaanin avaus |
+| 7. Kajaani, 8. Muutto | `luku_kajaani`, `luku_muutto` | III | tekemättä |
 
 - **Päiväkirjan tarinarivi** (Tarina-sivun yläreuna): näytös, kesken oleva luku ja Santun luottamus, esim.
   "I Paapeli · 1. Arki · Santtu: epäluuloinen" (luottamus sanoin, ei lukua). Myöhempiä näytöksiä ja lukuja ei näytetä etukäteen.
@@ -266,8 +267,8 @@ kuitataan olemassa olevilla ensikerroilla (`siitari`, `lava`, `mopokisa_voitto`,
 `turnajaiset`). Työkkärin ensimmäinen jonotus näytöksessä 2 antaa paperitehtaan kortin (lippu `tyokkari_kortti`,
 `main.gd TYOKKARI_KORTTI`). Elokuvapäivien esitys näytöksessä 2 antaa uuden pelin idean ja levykkeen "NORMIPÄIVÄ v0.1"
 (lippu `uusi_peli`, `VVAALA_UUSI_PELI`); vaihe on valinnainen, koska esitykset ovat vain 28 päivän jakson lopussa. Vanha
-tallennus, jossa luvun kolme vanhaa vaihetta on tehty, jatkaa lukua uusilla vaiheilla. Tekemättä: Talbotin akun valinta
-(Pertza vai K-Market), Masa muuttokuskina ja kirjaston tunnistus (docs/avoimet-viat.md). Testi `aja.sh scene tarina_vaala`.
+tallennus, jossa luvun kolme vanhaa vaihetta on tehty, jatkaa lukua uusilla vaiheilla. Talbotin akun valinta (#227) ja
+Masa muuttokuskina (luku 6) on tehty. Tekemättä: kirjaston tunnistus (docs/avoimet-viat.md). Testi `aja.sh scene tarina_vaala`.
 
 ### Kolme tietä Vaalassa
 
@@ -304,7 +305,7 @@ hän jää viikoksi serkun luo Sahanrantaan. Hän haluaa Kajaaniin: siellä on s
 (Helena −20). Toisesta kerrasta hän lähtee aikaisemmalla junalla, eikä luku 5 valmistu. Hänet voi voittaa takaisin vain
 velattomana ja kahden viikon puhtaalla jaksolla (ei huumetuloja): kirje Kajaanista.
 
-**Seurustelu on tehty:** vaiheet 1–5 ja Helena ≥ 60.
+**Seurustelu on tehty:** vaiheet 1–5 ja Helena ≥ 45 (luvun 5 kertanousut 45–50; raja 60 olisi vaatinut Kiertotien vierailuja luvusta 6, 13.12.).
 
 ### Luku 6: Oma kämppä
 
@@ -315,19 +316,20 @@ Kolme kämppää, yksi kerrallaan:
 
 | Kämppä | Hinta | Ehto | Erikoista |
 |---|---|---|---|
-| **Kiertotien omakotitalon yläkerta** (`vaala_kiertotie.gd`) | takuu 150 € + vuokra 60 €/viikko | Santun suositus (luottamus ≥ 60) tai Kaisuan emännän | puhdas, Helena viihtyy (+5/vierailu) |
+| **Kiertotie 3:n sivuasunto** (`vaala_kiertotie.gd`; talot ovat yksikerroksisia, joten "yläkerta" on päädyn oma asunto) | takuu 150 € + vuokra 60 €/viikko | Santun suositus (luottamus ≥ 60) tai Kaisuan emännän (talkooruoasta totta) | puhdas, Helena viihtyy (+5/vierailu) |
 | **Matkustajakodin huone** (Vaalantie 16, punainen puutalo) | 40 €/viikko käteisenä, ei takuuta | ei mitään | harmaa: emäntä ei kysele, mutta ei myöskään suosittele |
 | **Aseman yläkerran kämppä** | ilmainen | mopopojat järjestää, jos velka on auki tai myyty ≥ 5 annosta | huume: kämppä on varasto, Roivainen ratsaa sen, jos kuumuus > 70 (PIDÄTETTY) |
 
 Muuttopäivä: tavarat mopolla ja Talbotilla (Masa ajaa, jos Talbot on valmis), Santtu tuo vanhan nojatuolin. Legendaarinen
 hetki **Oma kämppä**. Vuokra veloitetaan maanantaisin. Jos se jää maksamatta kahdesti, kämppä menee, ja ollaan taas Paapelissa.
-Kalusteet (sänky, pöytä, jääkaappi: kirpputori, K-Marketin ilmoitustaulu, Santun vintti) näkyvät kämpässä, kun ne on ostettu.
+Kalusteet (sänky Santun vintiltä, pöytä ja jääkaappi K-Marketin ilmoitustaululta) näkyvät kämpässä, kun ne on ostettu.
 
 Santtu ja mökki muuttuvat: Santtu soittaa ja pyytää käymään ("Halot ei hakkaa ittiään"), ja lauantain saunavuoro Paapelissa
 on toistuva tapahtuma (luottamus +2/kerta).
 
 **Kajaani avautuu**, kun luku 4 on tehty, kämppä on hankittu ja luku 5 (seurustelu) on tehty. Ilmoitus: Helena soittaa
-kämpän puhelimeen Kajaanista. Juna, linja-auto ja taksiretket aukeavat samalla.
+kämpän puhelimeen Kajaanista. Juna, linja-auto ja taksiretket Kajaaniin aukeavat samalla (muut retket ovat auki jo
+näytöksessä II, kuten avainten välianimaatio lupaa).
 
 ---
 
@@ -377,7 +379,9 @@ Loppujen 1–3 jälkeen jatko alkaa Paapelista: velka on nollattu ja kuumuus 0, 
 
 **Vaimo** (päätetty 8.12.): vaimo on vain alussa (alkukohtaus) ja yhdessä puhelussa. Hän ei esiinny, mutta soittaa kerran
 (luku 6:n jälkeen) kämpän puhelimeen. Hän on nähnyt Vaalan VHS-temput paikallistelevisiossa ja kysyy, onko sankari
-kunnossa. Vastaus ("Ihan normipäivää") näkyy loppukohtauksissa 4–6 jälkikirjoituksena. Ei sovintoa eikä katkeruutta: hän on
+kunnossa. Vastaus ("Ihan normipäivää") näkyy loppukohtauksissa 4–6 jälkikirjoituksena. *Soitto tehty (luku 6,
+`rikos/kamppa.gd`, lippu `vaimo_normipaiva`): aikaisintaan päivä Helenan soiton jälkeen; jälkikirjoitus tulee loppujen
+mukana.* Ei sovintoa eikä katkeruutta: hän on
 vain osa sitä, mistä lähdettiin. Lapsia ei ole tarinassa.
 
 ---
@@ -389,14 +393,15 @@ Mitä nykyiseen peliin pitää muuttaa:
 1. **Mopon lukitus** *tehty (#160):* avaimet Santulla, kunnes luvut 1–3 on tehty ja luottamus ≥ 50 (luku 3 väliaikaisesti
    tehdyksi vain ennen #166:ta). Häätö näytöksessä I vie yöksi Kaisuan latoon. Näytöksen nostavat Santun avaimet
    (`_anna_avaimet`), varastus naulasta yöllä (#166), vanha tallennus (`quests.sync`) ja huijauskoodi `vaala`.
-2. **Kajaanin lukitus**: juna, linja-auto ja taksiretket matkakeskukselta aukeavat Kajaanin ehdosta (Helena soittaa).
-   Vanhat tallennukset, joissa Kajaanissa on jo käyty (`first:kajaani*`), saavat kaiken auki (tila päättelee näytöksen 3, #157).
+2. **Kajaanin lukitus** *tehty (luku 6, #169):* juna, linja-auto ja taksiretket Kajaaniin aukeavat Kajaanin ehdosta
+   (Helena soittaa kämppään, lippu `kajaani_auki`, `main.gd _kajaani_auki`). Vanhat tallennukset, joissa Kajaanissa on jo
+   käyty (`first:kajaani`), saavat kaiken auki (tila päättelee näytöksen 3, #157).
 3. **Uudet mittarit:** *tila tehty (#157):* Santun luottamus, kuumuus ja Helena ovat `tarina_tila.gd`:ssä ja tallentuvat;
-   velka luetaan `rikos/velka.gd`:stä. Luottamuksen nousut ja laskut (#158) ja tien laskurit (#159) tehty. Tekemättä:
-   kuumuus Riskit-sivulle.
+   velka luetaan `rikos/velka.gd`:stä. Luottamuksen nousut ja laskut (#158) ja tien laskurit (#159) tehty. Kuumuuden
+   nousut ja laskut sekä Riskit-sivun mittari tehty (`rikos/kuumuus.gd`, luku 6): myynti +4, pidätys +15, hiljainen päivä −3.
 4. **Luvut `quests.gd`:hen:** *tehty (#157):* id:t säilyivät (`luku2` = 1 Arki, `luku7` = 2 Kaisua, `luku3` = 4 Vaala), uusi
    `luku_tynnyri` (vaiheet #164), lukujen järjestys ja näytös, Kaisua ei ole enää rinnakkainen. Tekemättä:
-   `luku_helena`, `luku_kamppa`, `luku_kajaani`, `luku_muutto`.
+   `luku_kajaani`, `luku_muutto` (`luku_helena` ja `luku_kamppa` tehty).
 5. **Uutta sisältöä:** avauskohtaus, tynnyrisaunan korjaus-minipeli, Helenan kohtaukset 2–5 ja Kajaanin illat, kolme
    kämppää ja aloituspaikka kämpästä, kuriirikeikka, Korpi-Kallen kuskaus, serkun koju, paperitehtaan työ ja seitsemän
    loppukohtausta.
@@ -418,9 +423,10 @@ Mitä nykyiseen peliin pitää muuttaa:
 5. **Sankarin peli (6.12.):** alkuperäinen Normipäivä GitHubissa; tämä on jatko-osa. Näkyy alkuvälianimaatiossa (tehty),
    Vaalan levykkeessä "NORMIPÄIVÄ v0.1" ja lopussa 6.
 6. **Santun luottamus alkaa 0:sta (8.12.)**, joten mopon avaimet (≥ 50) pitää ansaita.
+7. **Kämpän sisätila (12.12.):** Vaalan kämppään tulee oma sisätila (`kamppa_interior.gd`), kolmena versiona (Kiertotie,
+   Gasthausin huone, aseman yläkerta).
 
 ## Avoimet
 
-1. **Kämpän sisätila:** tuleeko Vaalan kämppään sisätila (uusi interior) vai vain ovi ja herätyspaikka.
-2. **Kajaanin muutto:** asunnon paikka (keskusta vai Lehtikangas) ja tuleeko kotiin sisätila; myöhemmin omakotitalo
+1. **Kajaanin muutto:** asunnon paikka (keskusta vai Lehtikangas) ja tuleeko kotiin sisätila; myöhemmin omakotitalo
    (issue #130) ja oman auton osto, kallis (issue #131).

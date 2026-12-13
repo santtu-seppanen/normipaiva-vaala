@@ -8,6 +8,7 @@ extends Node
 ## Rivit TP, viat TESTI VIKA.
 
 const Quests := preload("res://scripts/quests.gd")
+const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 const Luottamus := preload("res://scripts/luottamus.gd")
 
 var main
@@ -115,6 +116,10 @@ func run() -> void:
 	_vaihe("luku2/hommat", "A6 kaksi hommapäivää")
 	main.hommat.reviews.append({"day": 4, "stars": 3, "text": ""})
 	_vaihe("luku7/m_kaisua", "A7 Arki tehty")
+	# Santun tervehdys antaa Kaisuan vihjeen oikeaa puhepolkua (main._talk_hello) ja merkitsee sen kuulluksi.
+	var kv: String = main._talk_hello("santtu")
+	_ok(kv.begins_with("Kaisuan isäntä") and main.quests.heard.has("m_kaisua"),
+		"A7 Santun tervehdys antaa Kaisuan vihjeen (kuultu %s): %s" % [main.quests.heard.has("m_kaisua"), kv.left(50)])
 	_ok(main.quests.luku_tehty(Quests.CHAPTERS[0], _f(), main.quest_flag), "A7 luku 1 tehty (kuisti valinnainen)")
 	_ok("2. Kaisua" in _luvut(), "A7 Kaisua päiväkirjassa %s" % [_luvut()])
 	_ehto_luvut("A7")
@@ -143,7 +148,11 @@ func run() -> void:
 	_ehto_luvut("K7")
 
 	# --- Luku 3 Tynnyrisauna ---
-	main.quests.heard["t_alku"] = true  # Santun vihje kuultu (hint_for)
+	# Santun vihje oikeaa puhepolkua: tervehdys (main._talk_hello) näyttää vihjeen ja merkitsee t_alku kuulluksi.
+	var tv: String = main._talk_hello("santtu")
+	_ok(tv == TynnyriSauna.SANTTU_VIHJE and main.quests.heard.has("t_alku"),
+		"T1 Santun tervehdys antaa tynnyrivihjeen (kuultu %s): %s" % [main.quests.heard.has("t_alku"), tv.left(50)])
+	main.quests.heard["t_alku"] = true  # jatko ei riipu yllä olevasta
 	_vaihe("luku_tynnyri/t_kuljetus", "T1 vihje kuultu")
 	avoimet = main.quests.open_steps(_f(), main.quest_flag).map(func(a): return a[1].id)
 	_ok(avoimet == ["t_terva", "t_laudat", "t_vanteet", "t_kuljetus"], "T1 tarvikkeet missä järjestyksessä tahansa %s" % [avoimet])

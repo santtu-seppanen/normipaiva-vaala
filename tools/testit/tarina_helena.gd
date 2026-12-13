@@ -264,8 +264,9 @@ func run() -> void:
 	_ok(kirje == h.KIRJE and not h.lahtenyt and _t().lippu("helena_lupaus"), "kirje velattomana kahden viikon jälkeen")
 	# Lupaus suoraan: vaiheet 1–4 ja mittari >= 60.
 	_t().aseta_lippu("helena_lupaus", false)
-	_ok(not h.lupaus_valmis(), "lupaus ei alle mittarin 60 (%.0f)" % _t().arvo("helena"))
-	_t().muuta("helena", 60.0)
+	_t().aseta("helena", h.LUPAUS_RAJA - 1.0)
+	_ok(not h.lupaus_valmis(), "lupaus ei alle rajan %.0f (%.0f)" % [h.LUPAUS_RAJA, _t().arvo("helena")])
+	_t().aseta("helena", h.LUPAUS_RAJA)
 	_ok(h.lupaus_valmis() and h.hello("helena") == h.LUPAUS_HELLO, "lupaus tarjolla")
 	ids = main._talk_options("helena").map(func(o: Dictionary) -> String: return o.id)
 	_ok("helena_lupaa" in ids, "lupausvalinta (%s, tila %s)" % [ids, main.state])
