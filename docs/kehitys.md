@@ -609,13 +609,15 @@ Zoom kaikilla sama: rulla / Q E / nipistys, 0,25…4 px/m (`VZOOM_MAX`), WASD ta
 
 **Oma kohde** (kuten Saloisten Normipäivässä): klikkaus (ei veto) asettaa kompassin kohteen klikattuun kohtaan tai alle
 14 px:n päässä olevaan merkkiin (`paper_map.gd _click`, `SNAP_PX`); oikea painike tai klikkaus kohteen päälle poistaa.
-Kohde tallentuu kartan kehyksessä (`target`, `target_frame`: "vaala" = mökki, Neittävä ja Vaala, "kajaani" = Kajaani ja
-varuskunta) ja muunnetaan maailmaan vasta kompassille (`target_world`, `_frame_to_world`), joten se pysyy samassa paikassa,
-vaikka maailman origo siirtyy; toisen kehyksen kartalla kohde ei näy eikä ohjaa kompassia. Kompassi mittaa pelaajan
+Kohde kuuluu kartalle, jolta se asetettiin (`target_map`: neittava, vaala, kajaani tai varuskunta), ja poistuu, kun
+pelaaja on toisen kartan alueella (`_map_now` pelin tilasta: ulkona `mopo_trip.alue`, `in_kajaani` Kajaani, `in_retki`
+varuskunta tai muu retki; sisätiloissa, välianimaatioissa ja minipeleissä kohde säilyy). Kohde on kartan kehyksessä
+(`target`) ja muunnetaan maailmaan vasta kompassille (`target_world`, `_frame_to_world`). Kompassi mittaa pelaajan
 kartan "olet tässä" -kohdasta (`me_world`; Kajaanissa ja varuskunnassa kävelijä on eri kappale kuin `player`), näyttää
 matkan (`compass.gd`, alle 80 m "lähellä") ja poistaa kohteen alle 10 m:n päässä (`ARRIVE`). Kajaanissa ja varuskunnassa
 kompassi näkyy vain oman kohteen kanssa (`only_target`: ei viinakätköä eikä mopomatkan kohdetta). Kohde ei tallennu
-peliin. Testit: `aja.sh scene karttaveto` (OMAKOHDE: klikkaus asettaa, oikea painike poistaa, perillä poistuu),
+peliin. Testit: `aja.sh scene karttaveto` (OMAKOHDE: klikkaus asettaa, oikea painike poistaa, perillä poistuu, omalla
+kartalla säilyy ja toisen kartan kohde poistuu),
 `paperikartat` (kustakin kartasta kohde pelaajan kohdalle, ero kävelijään alle 0,5 m; Kajaanissa ja varuskunnassa kuva
 `_<alue>_kompassi.png`) ja `omakohde_kuvat` (mökin pihalta: piha, kartta, klikattu kohde, kompassi).
 
