@@ -756,10 +756,10 @@ const SAUNA_TYNNYRI := {
 	"kiulu_prop": true, "ember": TYN_KIUAS + Vector3(-0.3, 0.9, 0.0), "ember_shadow": false, "window": Vector3(0.0, 1.75, -1.3),
 	"coals": null, "haze": Vector3(0.0, 2.15, -0.8), "haze_ext": Vector3(0.45, 0.08, 0.6), "shell": null,
 	"barrel": [1.05, 1.55, 1.6],
-	"shots": [[Vector3(0.42, 1.8, -0.2), Vector3(0.36, 1.82, -0.32), Vector3(-0.45, 1.45, -1.05), Vector3(-0.4, 1.5, -1.05), 4.0],
+	"shots": [[Vector3(0.55, 1.85, -0.15), Vector3(0.5, 1.85, -0.25), Vector3(-0.35, 1.45, -1.1), Vector3(-0.35, 1.5, -1.05), 4.0],
 		[Vector3(-0.15, 1.75, -0.55), Vector3(-0.1, 1.7, -0.62), TYN_KIUAS + Vector3(0, 1.3, 0), TYN_KIUAS + Vector3(0, 1.32, 0), 4.0],
 		[Vector3(0.15, 1.82, -0.85), Vector3(0.1, 1.84, -0.9), Vector3(-0.64, 1.9, -1.05), Vector3(-0.64, 1.92, -1.05), 4.5],
-		[Vector3(0.05, 1.85, -0.75), Vector3(0.4, 1.9, -0.15), Vector3(-0.5, 1.5, -1.0), Vector3(-0.5, 1.55, -0.8), 7.0]],
+		[Vector3(0.3, 1.85, -0.5), Vector3(0.62, 1.82, -0.72), Vector3(-0.6, 1.55, -0.95), Vector3(-0.62, 1.55, -0.75), 7.0]],
 	"door": [Vector3(-0.0, 0.68, 0.85), Vector3(-0.05, 0.68, 0.2), Vector3(-0.05, 0.68, -0.25)], "stand": Vector3(0.05, 0.68, -0.62),
 	"seat": Vector3(-0.2, 0.68, -0.42), "seat_hip": Vector3(-0.64, 0, -0.42),
 	"santtu_shot": [Vector3(0.3, 1.85, -1.42), Vector3(0.28, 1.85, -1.35), Vector3(-0.05, 1.55, 0.2), Vector3(-0.3, 1.6, -0.5), 6.0],
@@ -1025,6 +1025,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		await _wait(0.25)
 		var over: Vector3 = at.call(L.over)
 		await (glide.call("cup", over, 0.8) as Tween).finished
+		await _testikohta("sauna_kauha")
 		glide.call("pour", 2.2, 0.3)
 		drops.global_position = over
 		drops.restart()
@@ -1068,6 +1069,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	_title.text = L.title
 	_sub.text = L.intro
 	await _wait(2.6)
+	await _testikohta("sauna_alku")
 	_title.text = ""
 	# 2. Kauhallinen kiukaalle: kuva sivusta kivien ja kauhan tasolta.
 	shot.call(1)
@@ -1091,6 +1093,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 			var s4: Array = L.shots[3]
 			cam_move.call((s4[0] as Vector3).lerp(s4[1], 0.5), s4[1], (s4[2] as Vector3).lerp(s4[3], 0.5), s4[3], s4[4])
 		await _sauna_santtu(frame, L, hero, st, sit_shot)
+		await _testikohta("sauna_santtu")
 		has_beer = true
 		if sauna_guest == "" and not juttu.is_empty():
 			await _juttu(juttu, st.get("santtu"))
