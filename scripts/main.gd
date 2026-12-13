@@ -2152,8 +2152,6 @@ func quest_flag(name: String) -> bool:
 	if name.begins_with("ending_"):
 		return endings.counts.has(name.trim_prefix("ending_"))
 	match name:
-		"paapeli":
-			return endings.counts.has("paapeli")
 		"korkit_kaikki":
 			return korkit.distinct() >= Korkit.total_slots()
 		"sauna_fixed":
@@ -8264,6 +8262,11 @@ func _talk_hello(who: String) -> String:
 			return rh
 	if _santtu_hommat_later(who):
 		return SANTTU_FIRST_DAY
+	# Tarinan vihje ("puhuja|repliikki", quests.gd): kuultu vaihe aukeaa (esim. luku 3 t_alku, Kaisuan isäntä m_kaisua).
+	# Kutsu puuttui commitista a04b905 lähtien, jolloin Santun vihjeet jäivät kuulematta.
+	var sh := _story_hint(who, true)
+	if sh != "":
+		return sh
 	if who == "santtu" and _santtu_offers_lava():
 		return SANTTU_LAVA_HELLO
 	if who == "santtu":
@@ -9044,6 +9047,9 @@ func _note_places(line: String) -> String:
 func _talk_chat_line() -> String:
 	if _talk_who.begins_with("kolmio_"):
 		return (Kolmio.LINES[_talk_who.substr(7)] as Array).pick_random()
+	var sh := _story_hint(_talk_who, false)  # uusi vihje tai joskus toistona
+	if sh != "":
+		return sh
 	match _talk_who:
 		"roivainen":
 			return ROIVAINEN_LINES.pick_random()
@@ -15387,8 +15393,7 @@ func _lose(reason: String, cause := "default", at := Vector3.INF) -> void:
 	if rikos_osa("kamppa").koti():  # luku 6 (#169): herätys omasta kämpästä, puhelu sängyn vieressä
 		var ko = rikos_osa("kamppa")
 		_ensure_kamppa_int()
-		if state == "in_kamppa" or kamppa_int.active:
-			kamppa_int.leave()
+		kamppa_int.leave()  # myös kävelijä piiloon: herätyksen välianimaatiossa on vain sen oma pelaajahahmo
 		kamppa_int.set_variant(ko.kamppa)
 		kamppa_int.set_kalusteet(ko.kalusteet)
 		kamppa_int.visible = true
