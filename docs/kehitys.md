@@ -1104,6 +1104,21 @@ huone, aseman yläkerta ja ratsia, lauantaisauna, Santun ja Helenan soitot, Hele
 luku tehty), sammuminen ja WASTED kämpästä sekä tallennus. Kuvat `_ovi_kiertotie`, `_ovi_asema`, `_muutto`, `_kiertotie`,
 `_kalustettu`, `_aamu`, `_gasthaus`, `_asema`, `_vierailu`, `_puhelin`, `_wasted`.
 
+`--scene=kamppa_sisa` (`tools/testit/kamppa_sisa.gd`, `GODOT_AIKARAJA=900`): luku 6 kämpän sisätila (`kamppa_interior.gd`,
+`kalusteet.gd`) kaukana muusta maailmasta. Jokaisesta versiosta (kiertotie, gasthaus, asema) tyhjä ja kalustettu yleiskuva,
+iltakuva ja pelikamera ovelta, kohdat ja vihjeet kalusteiden mukaan, kävelijä jokaisella kohdalla, toiminnot (acted,
+exited), estoaika, kohtien saavutettavuus ovelta kävelijän kapselilla, puhelin soi (luuri, kupla, ääni, ei peitossa
+pelikameralta, leave lopettaa), vieraat (Santtu ja Helena nojatuolissa, Helena sängyllä ja patjalla: läpimenot, selän rako,
+kämmenet reisillä, ei ruutukohtaisia korjauksia), siirretty vieras, seinäryhmä ja taivas kellon mukaan sekä jäänteet
+version ja kalusteiden vaihdon jälkeen. `--osa=variantit,jaanteet,lahi,soitto,vieraat` ajaa vain osan.
+
+`--scene=muutto` (`tools/testit/muutto.gd`, `GODOT_AIKARAJA=900`): luku 6 muuttopäivän välianimaatio (`cutscene.gd
+muuttopaiva`) Vaalassa: Gasthaus Talbotilla ja taksilla, ohitus kesken (Esc) ja heti alussa (interact), Kiertotie 3
+(Talbot) ja aseman yläkerta (taksi). Pituus 25–40 s, repliikit, otsikko ja alaotsikko, kuvarajaus (toiminta palkkien
+välissä ja näkyvissä, kulkuneuvot kokonaan kuvassa tai poissa, lähiseinä enintään 12 %), kädet ja sormet kannettavan
+pinnassa, selkänoja leuan alla, läpimenot (`Asento.solids`), nivelrajat, siivous ja done kerran. `MUUTTO_VAIN=kiertotie,asema`
+ajaa vain osan. Kuvat `kuva_<ajo>_<vaihe>.png`, käsien lähikuvat ja kulmakoonnit.
+
 `--scene=pitsa` (`tools/testit/pitsa.gd`): Siitarin pitsahaaste. Piste ja vihje, haaste alkaa (kävelijä piiloon, oma
 kamera), 24 umpinaista palaa (8 siivua x kärki, keski, reuna), haukku vie palan, yskä liian isosta suullisesta, kulaus,
 tekoäly syö koko pitsan ajassa, voitto (ei maksua, uusi ennätys taululle), toinen yritys samana päivänä estetty ja

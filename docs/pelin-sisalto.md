@@ -1342,9 +1342,22 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **Aseman yläkerta** (päädyn palveluovi): ilmainen. Torin mopopojat tarjoavat sitä, jos velka on auki tai myytyjä annoksia
     on vähintään viisi, ja nurkassa on heidän laatikkonsa. Kun kuumuus on yli 70, Roivainen ratsaa kämpän ovella tai yöllä:
     PIDÄTETTY, kämppä menee, ja lippu `kamppa_ratsattu` jää luvun 8 lopulle.
-  - **Muuttopäivä** ensimmäisellä kerralla kämpän ovella (`cutscene.gd muuttopaiva`): muuttolaatikot mopolla, Talbot Horizon
-    Masan ajamana (jos Talbot on maalattu) tai taksi nojatuoli katolla, ja Santtu tuo mummon nojatuolin ("Älä polta
-    tupakkaa siinä."). Kello +2 h ja legendaarinen hetki **Oma kämppä**.
+  - **Muuttopäivä** ensimmäisellä kerralla kämpän ovella (`cutscene.gd muuttopaiva`, rekvisiitta `muutto_props.gd`):
+    muuttolaatikot mopolla, Talbot Horizon Masan ajamana (jos Talbot on maalattu; pelaajan maalaama auto, mummon nojatuoli
+    kattotelineellä hihnoissa) tai taksi nojatuoli katolla. Masa kantaa laatikon ("Talbot veti kuorman ku juna!"), Santtu ja
+    Masa nojatuolin (taksilla Santtu yksin, "Mummon nojatuoli. Älä polta tupakkaa siinä."), sankari oven edessä "Oma kämppä."
+    ja loppukuvassa kultainen otsikko OMA KÄMPPÄ ja alaotsikko (Kiertotie 3, Gasthaus Vaala, Aseman yläkerta). Noin 26–29 s,
+    ohitus interactilla, Escillä tai Enterillä. Kello +2 h ja legendaarinen hetki **Oma kämppä**, sitten suoraan sisälle.
+  - **Sisätila** (`kamppa_interior.gd`, kalusteet `kalusteet.gd`), kolme versiota: **Kiertotie** on 70-luvun päätyyksiö
+    (ympyräkuvioinen tapetti, parketti, oranssi keittiönurkkaus liesineen, kaappeineen ja kaakeleineen, verhot, patteri),
+    **Gasthaus** kukkatapetin ja maalatun lambrin huone (maalattu lautalattia, pesuallas ja peili, pitsiverho, naulakko ja
+    taulu; sänky, pöytä ja tuoli aina) ja **Aseman yläkerta** ullakko (lautaseinät, päätykolmio ja vinot katot, paljas
+    lamppu, pölyiset laudat, olutpurkit ja mopopoikien laatikot urheilukasseineen, kohta "laatikot"). Ilman sänkyä on patja
+    tyynyineen ja peittoineen, puhelin on aina (pöydällä tai jakkaralla), ja muuttolaatikot ja julisteet ovat paikallaan.
+    Ikkunan taivas seuraa kelloa ja illalla palavat seinävalaisimet. Kohdat: ovi ("Ulos"), sänky ("Nuku (päivä vaihtuu)"),
+    puhelin, nojatuoli, jääkaappi ja laatikot. Soiva puhelin: luuri hyppii, kupla "*pirr pirr*" ja kahden kellon soitto
+    toistuu, vihje "Vastaa puhelimeen". Vieraat istuvat nojatuolissa (jos se on), sängyn tai patjan reunalla tai seisovat
+    ikkunassa; nojatuolin vieras siirtyy sängylle, jos tuoli viedään.
   - **Kalusteet:** sänky Santun vintiltä (Talbotilla heti, muuten kolme reissua mopon tarakalla, kello +1,5 h), jääkaappi
     30 € ja pöytä tuoleineen 15 € K-Market Tervaportin ilmoitustaululta (kassalla). Ilman sänkyä nukutaan patjalla.
     Nojatuoli helpottaa stressiä ja jääkaapin voileivät nälkää, kumpikin kerran päivässä.
