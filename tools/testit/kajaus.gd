@@ -225,6 +225,19 @@ func run() -> void:
 	_ok(main.state == "in_kajaani" and main._kajaus_game == null, "kerran päivässä ('%s')" % main._msg.text)
 	await _frames(4)
 	await _snap("kajaani_lopussa")
+	# V-243: Esc avaa taukovalikon Kajaanin kadulla ja toinen Esc sulkee sen (ennen vain ulkona ja kaupassa).
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	_ok(main.esc_valikko_ok(), "Esc sallittu Kajaanissa (tila %s)" % main.state)
+	get_viewport().push_input(esc)
+	await _frames(4)
+	_ok(main.menu.visible and main.menu._mode == "pause" and get_tree().paused, "Esc avasi taukovalikon Kajaanissa")
+	await _snap("kajaani_esc")
+	get_viewport().push_input(esc)
+	await _frames(4)
+	_ok(not main.menu.visible and not get_tree().paused and main.state == "in_kajaani", "toinen Esc sulki valikon")
 
 	# --- Virheet erillisellä pelillä: vastaamaton puhelu, tekno, väärä levy ja hiljaisuus.
 	var t := Game.new()
