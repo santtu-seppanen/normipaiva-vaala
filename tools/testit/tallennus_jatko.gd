@@ -1,10 +1,15 @@
 extends Node
 ## Tallennuksen jatko (V-258): jatko on kuin tauolta. Ajo: aja.sh scene tallennus_jatko (kuvat <polku>_tallennus_jatko_*.png).
 ## Jokainen tapaus: tilanne valmiiksi, tallennus, kohtauksen uudelleenlataus (kuten "Jatka peliä") ja tarkistus: maailma, tila,
-## paikka ja suunta, kello, tilanne, ei alkutekstiä ja hahmo liikkuu. Vaiheet kulkevat uudelleenlatauksen yli main.gd:n
+## paikka ja suunta, kamera, kello, tilanne, ei alkutekstiä ja hahmo liikkuu. Kirjattu paikka verrataan ennen tallennusta
+## ohjattavan hahmon todelliseen paikkaan, ja kamera sotketaan ennen uudelleenlatausta (CamCtl säilyy sen yli), joten jatkon
+## tarkistus ei ole pelkkä kirjauksen kierros. Lisäksi: Vaalan ratsia ja tutka säilyvät, Siitarin kävelijän kassi, välianimaation
+## done-kutsun tallennus osoittaa perille (retken paluukyyti), ei-vapaana tehty tallennus uusitaan ensimmäisellä vapaalla
+## ruudulla ja Kajaanin jatkon jälkeen paluujuna Vaalaan. Vaiheet kulkevat uudelleenlatauksen yli main.gd:n
 ## staattisessa testi_jatko-sanakirjassa; main.gd:n testihaara ajaa run():n jokaisen käynnistyksen lopussa. Lopuksi alkuperäinen
 ## testitallennus ja tallennuspaikka 5 palautetaan. Kämpän tapaukset tarvitsevat scripts/kamppa_interior.gd:n (muuten
-## "ei tarkistettu"). Ajo kestää uudelleenlatausten takia: GODOT_AIKARAJA=1800.
+## "ei tarkistettu"). Ajo kestää uudelleenlatausten takia: GODOT_AIKARAJA=1800. TJ_KOPIO=<kansio>: jokaisen tapauksen
+## tallennus kopioidaan kansioon (<tapaus>.cfg), esim. ennakkovalikon mittaukseen (tools/testit/ennakkovalikko.gd).
 
 const Mokki := preload("res://scripts/mokki.gd")
 const PAIKKA := 5  # tallennuspaikka, jolla lataus testataan (menu.gd slot_path)
@@ -81,6 +86,15 @@ func _kavele(action: String, s: float) -> void:
 
 func _yaw_ero(a: float, b: float) -> float:
 	return absf(wrapf(a - b, -PI, PI))
+
+
+## Levyllä olevan tallennuksen paikka ([paikka] tiedot, main.gd _jatko_tallenna).
+func _tallennettu_paikka() -> Dictionary:
+	var cfg := ConfigFile.new()
+	if cfg.load(main.SAVE_PATH) != OK:
+		return {}
+	var p = cfg.get_value("paikka", "tiedot", {})
+	return p if p is Dictionary else {}
 
 
 ## Ajettavat tapaukset: kaikki, tai ympäristömuuttujan TJ_TAPAUKSET pilkuin erotetut (vianetsintään, esim.
@@ -213,26 +227,81 @@ func _alusta() -> void:
 
 ## Tallennus ja uudelleenlataus kuten "Jatka peliä": paikka kirjataan ensin (vapaa hetki), tilanne ja kello tallennushetkeltä.
 ## vaiheittain: käynnistyksen lataustapa kuten pelin oma käynnistys (_process pois palautuksen ajan; Vaala ja Kajaani
-## rakennetaan pääsäikeessä, V-260).
+## rakennetaan pääsäikeessä, V-267).
 func _tallenna_ja_lataa(kirjaa := true, vaiheittain := false) -> bool:
 	if kirjaa:
 		await _frames(2)
 		main._jatko_kirjaa()
 		_ok(not main._jatko.is_empty(), "%s: paikka kirjattu (tila %s)" % [tj.lista[tj.vaihe], main.state])
+		_tarkista_kirjattu(tj.lista[tj.vaihe])
 	tj.odotus["paikka"] = main._jatko.duplicate(true)
 	tj.odotus["kello"] = main.clock_min
 	tj.odotus["rahat"] = main.money
 	main._save_game()
+	_kopio(tj.lista[tj.vaihe])
 	_lataa_uudelleen(vaiheittain)
 	return true
 
 
-func _lataa_uudelleen(vaiheittain := false) -> void:
+## TJ_KOPIO=<kansio>: tapauksen tallennus talteen (<tapaus>.cfg), esim. ennakkovalikon mittaukseen.
+func _kopio(nimi: String) -> void:
+	var kansio := OS.get_environment("TJ_KOPIO").strip_edges()
+	if kansio != "":
+		DirAccess.make_dir_recursive_absolute(kansio)
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(main.SAVE_PATH), kansio.path_join(nimi + ".cfg"))
+
+
+## sotke: kamera (CamCtl, autoload, säilyy uudelleenlatauksen yli) toiseen asentoon, jotta jatkon kamera tulee tallennuksesta
+## (_tarkista_kamera). Ei kotiin jatkaville (ei paikkaa eikä kameraa tallennuksessa). Odottava uusintatallennus pois
+## (main.gd _tallenna_vapaana): testi on jo kirjoittanut tiedoston, jolla jatketaan.
+func _lataa_uudelleen(vaiheittain := false, sotke := true) -> void:
+	main._tallenna_vapaana = false
+	if sotke:
+		_sotke_kamera()
 	tj.jatka = true
 	tj.vaiheittain = vaiheittain
 	S.skip_menu = true
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+
+func _sotke_kamera() -> void:
+	CamCtl.fps = not CamCtl.fps
+	CamCtl.yaw = wrapf(CamCtl.yaw + 1.7, -PI, PI)
+	CamCtl.pitch = 0.35
+
+
+## Kirjattu paikka (main._jatko) vastaa ohjattavan hahmon todellista tilaa, paikkaa, suuntaa ja kameraa ennen tallennusta:
+## jatkon tarkistus vertaa tähän kirjaukseen, joten tämä sitoo sen pelin todelliseen tilaan.
+func _tarkista_kirjattu(nimi: String) -> void:
+	var p: Dictionary = main._jatko
+	_ok(str(p.get("tila", "")) == main.state, "%s (kirjattu): tila %s (%s)" % [nimi, p.get("tila", ""), main.state])
+	var w: Node3D = main._kamera_hahmo()
+	if main.state == "ulkona" and not p.has("sisa_pos") and w != null:
+		_ok(bool(p.get("jalan", true)) == (w == main.walker_out), "%s (kirjattu): jalan %s" % [nimi, p.get("jalan", true)])
+	var kam = p.get("kamera", [])
+	_ok(kam is Array and kam.size() == 3 and bool(kam[0]) == CamCtl.fps and is_equal_approx(float(kam[1]), CamCtl.yaw)
+		and is_equal_approx(float(kam[2]), CamCtl.pitch), "%s (kirjattu): kamera %s" % [nimi, kam])
+	_tarkista_paikka(nimi + " (kirjattu)", p)
+
+
+## Kamera kuten tallennettaessa (CamCtl: FPS, kierto ja kallistus). Sisätiloissa kamera palaa itsestään taakse
+## (cam_ctl.gd update_camera, hiiri ei kierrä sisällä), joten niissä vain FPS.
+func _tarkista_kamera(nimi: String, p: Dictionary) -> void:
+	var kam = p.get("kamera", [])
+	if not (kam is Array and kam.size() == 3):
+		_vika("%s: kamera puuttuu tallennuksesta" % nimi)
+		return
+	_ok(CamCtl.fps == bool(kam[0]), "%s: kamera FPS %s (%s)" % [nimi, kam[0], CamCtl.fps])
+	var sisalla: bool = main.state in main.VAPAAT_SISATILAT and main.state != "in_kajaani"  # kuten main.gd _process
+	_ok(CamCtl.indoors == sisalla, "%s: kameran sisätila %s (tila %s)" % [nimi, CamCtl.indoors, main.state])
+	if sisalla:
+		return
+	if not CamCtl._looking():
+		print("TJ ei tarkistettu: %s kameran kierto (hiiri ei kierrä kameraa: asetus mouse_look pois)" % nimi)
+		return
+	_ok(_yaw_ero(CamCtl.yaw, float(kam[1])) < 0.02 and absf(CamCtl.pitch - float(kam[2])) < 0.02,
+		"%s: kameran kierto %.2f ja kallistus %.2f (tallennettu %.2f, %.2f)" % [nimi, CamCtl.yaw, CamCtl.pitch, kam[1], kam[2]])
 
 
 ## Yhteiset tarkistukset jatkon jälkeen: paikka tallennuksen mukaan, kello, ei alkutekstiä, kuva ja liike.
@@ -245,6 +314,7 @@ func _tarkista_yhteiset(nimi: String, tulos := "paikka", liike := true) -> void:
 	if tulos == "paikka":
 		_ok(main.state == str(p.get("tila", "")), "%s: tila %s (%s)" % [nimi, p.get("tila", ""), main.state])
 		_tarkista_paikka(nimi, p)
+		_tarkista_kamera(nimi, p)
 	await _frames(20)
 	await _snap(nimi)
 	if liike:
@@ -505,6 +575,12 @@ func _tarkista_retki() -> void:
 	await _frames(10)
 	_ok(main.state == "ulkona" and main.player == main.walker_out and main.walker_out.global_position.distance_to(tj.lahto) < 1.5,
 		"%s: paluu lähtöpaikkaan (%s, %.1f m)" % [nimi, main.state, main.walker_out.global_position.distance_to(tj.lahto)])
+	# Paluukyydin done-kutsu tallentaa (main.gd _retki_return): tallennuksen paikka on lähtöpaikka perillä, ei viimeisin vapaa
+	# hetki retkellä (paikka, kello ja rahat samalta hetkeltä).
+	var pk := _tallennettu_paikka()
+	var pd: float = (pk.pos as Vector3).distance_to(main.walker_out.global_position) if pk.get("pos") is Vector3 else INF
+	_ok(str(pk.get("tila", "")) == "ulkona" and str(pk.get("maailma", "")) == "mokki" and pd < 1.5,
+		"%s: paluukyydin tallennus osoittaa lähtöpaikkaan (%s/%s, %.1f m)" % [nimi, pk.get("maailma", ""), pk.get("tila", ""), pd])
 
 
 ## Vaala jalan: mopo Siitarin ovella, kävelijä vieressä (Vaalan kartta).
@@ -514,6 +590,8 @@ func _valmistele_vaala_jalan() -> bool:
 	main._mopo_dismount()
 	await _fysiikka(10)
 	main.walker_out.rotation.y = 0.9
+	CamCtl.yaw = 0.6  # kamera sivulle ja alas: jatkon kamera tulee tallennuksesta (_tarkista_kamera)
+	CamCtl.pitch = -0.25
 	await _fysiikka(10)
 	# Juoksukaljat kesken: kauppias odottaa 25 m päässä (pitkä etumatka, ettei tappelu ala testin aikana).
 	main._chase_loot = {"kalja": true, "cart": [], "bag": {}}
@@ -543,7 +621,8 @@ func _tarkista_vaala_jalan() -> void:
 	main._chase_viina = 0
 
 
-## Vaala mopon selässä.
+## Vaala mopon selässä. Matkan ratsia ja tutka arvottu (pakotettu): jatko ei arvo niitä uudelleen (main.gd _jatko_poliisi).
+## Ratsia vähintään 150 m mopon edessä tai takana, ettei se pysäytä liiketestiä.
 func _valmistele_vaala_mopo() -> bool:
 	main._mopo_remount()
 	await _fysiikka(10)
@@ -552,16 +631,47 @@ func _valmistele_vaala_mopo() -> bool:
 	await _fysiikka(60)
 	Input.action_release("brake")
 	await _fysiikka(10)
-	tj.odotus = {}
-	return await _tallenna_ja_lataa(true, true)  # käynnistyksen lataustapa (Vaala pääsäikeessä, V-260)
+	var mp: Vector3 = main.mopo_trip.mopo.position
+	main.ratsia_force = true
+	for i in 30:
+		main._ratsia_roll()
+		if main._ratsia != null and main._ratsia.stop_pos.distance_to(mp) > 150.0:
+			break
+	main.ratsia_force = false
+	main.tutka_force = true
+	main._tutka_roll()
+	main.tutka_force = false
+	var tie = main._ratsia.get_meta("tie", []) if main._ratsia != null else []
+	_ok(tie is Array and tie.size() == 2 and main._tutka, "vaala_mopo: ratsia (%s) ja tutka arvottu" % [tie])
+	tj.odotus = {"ratsia": tie, "ratsia_pysahdys": main._ratsia.stop_pos if main._ratsia != null else Vector3.INF}
+	return await _tallenna_ja_lataa(true, true)  # käynnistyksen lataustapa (Vaala vaiheittain pääsäikeessä, V-267)
 
 
 func _tarkista_vaala_mopo() -> void:
 	var nimi := "vaala_mopo"
+	# Käynnistyksen lataustapa: turnajaiskenttä haettiin latauksen aikana vaiheittain, ei ensimmäisessä tickissä (12 s jumi).
+	var kt: Dictionary = main.rikos_osa("turnajaiset")._kentat.get("vaala", {})
+	_ok(not kt.is_empty() and is_instance_valid(kt.root) and bool(kt.get("vaiheittain", false)) and bool(kt.loytyi),
+		"%s: turnajaiskenttä rakennettu latauksen aikana (%s)" % [nimi, kt.get("c", "-")])
 	_ok(main._in_vaala and main.player == main.mopo_trip.mopo and main.mopo_trip.on_foot == null and main.mopo_trip.active,
 		"%s: mopon selässä Vaalassa" % nimi)
 	_ok(main.mopo_trip.alue == "vaala", "%s: Vaalan kartta (%s)" % [nimi, main.mopo_trip.alue])
+	var tie: Array = tj.odotus.ratsia
+	var nyt = main._ratsia.get_meta("tie", []) if main._ratsia != null and is_instance_valid(main._ratsia) else []
+	var pd: float = main._ratsia.stop_pos.distance_to(tj.odotus.ratsia_pysahdys) if not nyt.is_empty() else INF
+	_ok(nyt is Array and nyt.size() == 2 and tie.size() == 2 and int(nyt[0]) == int(tie[0]) and pd < 0.1
+		and main._ratsia_stage == "", "%s: ratsia samassa kohdassa (tie %s, %s; ero %.2f m)" % [nimi, nyt, tie, pd])
+	var vl: Node3D = main.mopo_trip.vaala
+	_ok(main._tutka and main._roivainen != null and main._roivainen.position.distance_to(vl.poliisi_roadside) < 0.1,
+		"%s: tutka tien reunassa kuten tallennettaessa" % nimi)
 	await _tarkista_yhteiset(nimi)
+	# Seuraaviin tapauksiin ilman ratsiaa ja tutkaa (Siitariin ja Kajaaniin).
+	if main._ratsia != null and is_instance_valid(main._ratsia):
+		main._ratsia.queue_free()
+	main._ratsia = null
+	main._ratsia_stage = "done"
+	main._tutka = false
+	main._tutka_stage = "done"
 
 
 ## Vaalan sisätila: Siitari.
@@ -574,16 +684,23 @@ func _valmistele_siitari() -> bool:
 	await _frames(20)
 	await _kavele("forward", 0.5)
 	main.siitari_int.walker.rotation.y = 1.0
+	# Kaljat kassissa sisätilan kävelijällä (main.gd _set_beer_carry): kassi näkyy myös jatkossa (paikan "laukku").
+	main.beers = maxi(main.beers, 2)
+	main._set_beer_carry()
 	await _fysiikka(5)
-	tj.odotus = {}
+	tj.odotus = {"kaljat": main.beers}
 	return await _tallenna_ja_lataa()
 
 
 func _tarkista_siitari() -> void:
-	await _tarkista_yhteiset("siitari")
+	var nimi := "siitari"
+	_ok(main.beers == int(tj.odotus.kaljat) and main.siitari_int.walker._bag.visible,
+		"%s: kaljat (%d) ja kassi Siitarin kävelijällä (%s)" % [nimi, main.beers, main.siitari_int.walker._bag.visible])
+	await _tarkista_yhteiset(nimi)
 
 
-## Kajaani kadulla (junalla perille, kävelijä Kajaanin kehyksessä).
+## Kajaani kadulla (junalla perille, kävelijä Kajaanin kehyksessä). Junan saapumisen tallennus (_enter_kajaani) osoittaa
+## Kajaaniin, ei Vaalan viimeisimpään vapaaseen hetkeen.
 func _valmistele_kajaani_ulko() -> bool:
 	main._on_siitari("lahde")
 	await _frames(30)
@@ -592,12 +709,30 @@ func _valmistele_kajaani_ulko() -> bool:
 	main.kajaani.ensure_built()
 	main._enter_kajaani()
 	await _frames(20)
+	var pk := _tallennettu_paikka()
+	_ok(str(pk.get("maailma", "")) == "kajaani" and str(pk.get("tila", "")) == "in_kajaani",
+		"kajaani_ulko: saapumisen tallennus osoittaa Kajaaniin (%s/%s)" % [pk.get("maailma", ""), pk.get("tila", "")])
 	await _kavele("forward", 0.8)
+	CamCtl.yaw = -0.5  # kamera sivulle ja alas: jatkon kamera tulee tallennuksesta (_tarkista_kamera)
+	CamCtl.pitch = -0.3
+	# Vaalan ratsia ja tutka (pakotettu): jatko palauttaa ne paluumatkalla, kun Vaala rakentuu (main.gd _jatko_poliisi).
+	main.ratsia_force = true
+	for i in 10:
+		main._ratsia_roll()
+		if main._ratsia != null:
+			break
+	main.ratsia_force = false
+	main.tutka_force = true
+	main._tutka_roll()
+	main.tutka_force = false
 	await _fysiikka(10)
-	tj.odotus = {"mopo": main.mopo_trip.mopo.global_position}
+	tj.odotus = {"mopo": main.mopo_trip.mopo.global_position,
+		"ratsia": main._ratsia.get_meta("tie", []) if main._ratsia != null else [], "tutka": main._tutka}
 	return await _tallenna_ja_lataa()
 
 
+## Kajaanin jatkon jälkeen paluu junalla Vaalaan (main.gd _juna_vaalaan): Vaalan puoli oli tauolla (_jatko_vaala_tauolle) ja
+## Vaalan kartta rakentuu vasta matkalla. Perillä jalan laiturilla, mopo aseman edessä, ohjaus toimii.
 func _tarkista_kajaani_ulko() -> void:
 	var nimi := "kajaani_ulko"
 	_ok(main.kajaani != null and main.kajaani.active and main.kajaani.visible and not main.walker_out.controls_enabled,
@@ -605,16 +740,48 @@ func _tarkista_kajaani_ulko() -> void:
 	_ok(main._in_vaala and main.mopo_trip.mopo.global_position.distance_to(tj.odotus.mopo) < 0.5,
 		"%s: Vaalan mopo jäi paikalleen (%.1f m)" % [nimi, main.mopo_trip.mopo.global_position.distance_to(tj.odotus.mopo)])
 	await _tarkista_yhteiset(nimi)
+	main._juna_vaalaan()
+	var n := 0
+	while (main.cutscene.busy or main.state != "ulkona") and n < 6000:
+		await _frames(1)
+		n += 1
+	await _frames(30)
+	var vl: Node3D = main.mopo_trip.vaala if main._vaala_valmis() else null
+	_ok(main.state == "ulkona" and main._in_vaala and vl != null and main.mopo_trip.alue == "vaala",
+		"%s: paluujuna Vaalaan (%s, kartta %s, %d ruutua)" % [nimi, main.state, main.mopo_trip.alue, n])
+	if vl != null:
+		var md: float = main.mopo_trip.mopo.position.distance_to(vl.station_door)
+		_ok(main.player == main.walker_out and main.walker_out.controls_enabled and main.mopo_trip.mopo.visible and md < 3.0,
+			"%s: Vaalan laiturilla jalan, mopo aseman edessä (%.1f m)" % [nimi, md])
+		var tie: Array = tj.odotus.get("ratsia", [])
+		var nyt = main._ratsia.get_meta("tie", []) if main._ratsia != null and is_instance_valid(main._ratsia) else []
+		_ok(tie.size() == 2 and nyt is Array and nyt.size() == 2 and int(nyt[0]) == int(tie[0]) and main._tutka == bool(tj.odotus.tutka)
+			and main._poliisi_odottaa.is_empty(), "%s: ratsia (%s) ja tutka (%s) kuten tallennettaessa, Vaala rakentui paluumatkalla"
+			% [nimi, nyt, main._tutka])
+	await _snap(nimi + "_vaalaan")
+	await _liikkuu(nimi + " (Vaalassa)")
+	if main._ratsia != null and is_instance_valid(main._ratsia):  # seuraaviin tapauksiin ilman ratsiaa ja tutkaa
+		main._ratsia.queue_free()
+	main._ratsia = null
+	main._ratsia_stage = "done"
+	main._tutka = false
+	main._tutka_stage = "done"
 
 
-## Kajaanin sisätila: kirjasto.
+## Kajaanin sisätila: kirjasto. Kajaaniin uudelleen junalla perille, jos edellinen tapaus palasi Vaalaan.
 func _valmistele_kajaani_sisa() -> bool:
+	if main.state != "in_kajaani":
+		main._act_begin("cutscene")
+		main._ensure_kajaani()
+		main.kajaani.ensure_built()
+		main._enter_kajaani()
+		await _frames(20)
 	main._enter_kirjasto()
 	await _frames(20)
 	await _kavele("forward", 0.5)
 	await _fysiikka(5)
 	tj.odotus = {}
-	return await _tallenna_ja_lataa(true, true)  # käynnistyksen lataustapa (Kajaani pääsäikeessä, V-260)
+	return await _tallenna_ja_lataa(true, true)  # käynnistyksen lataustapa (Kajaani pääsäikeessä, V-267)
 
 
 func _tarkista_kajaani_sisa() -> void:
@@ -639,7 +806,7 @@ func _valmistele_vanha() -> bool:
 		if cfg.has_section(s):
 			cfg.erase_section(s)
 	cfg.save(main.SAVE_PATH)
-	_lataa_uudelleen()
+	_lataa_uudelleen(false, false)
 	return true
 
 
@@ -654,8 +821,32 @@ func _tarkista_vanha() -> void:
 	await _tarkista_yhteiset(nimi, "koti")
 
 
+## Tallennus, kun pelaaja ei ole vapaa (kuten välianimaation aikana): levylle jää viimeisin vapaa paikka, ja peli tallentaa
+## uudelleen ensimmäisellä vapaalla ruudulla (main.gd _tallenna_vapaana), jolloin paikka, kello ja rahat ovat samalta hetkeltä.
+func _tarkista_viivastetty() -> void:
+	main._place_on_foot(main.mokki.gpos(Mokki.RIDE_LOCAL + Vector3(-3.0, 0.3, 2.0)))
+	await _fysiikka(10)
+	await _frames(3)
+	var p1: Vector3 = main.walker_out.global_position
+	main.cutscene.busy = true  # ei vapaa (_jatko_nyt)
+	main.walker_out.global_position = p1 + Vector3(3.0, 0.0, 0.0)
+	main._save_game()
+	var pk := _tallennettu_paikka()
+	var d1: float = (pk.pos as Vector3).distance_to(p1) if pk.get("pos") is Vector3 else INF
+	_ok(d1 < 0.3 and main._tallenna_vapaana,
+		"viivästetty: ei-vapaana tallennettu paikka on viimeisin vapaa hetki (%.2f m) ja uusinta odottaa" % d1)
+	await _frames(3)
+	main.cutscene.busy = false
+	await _frames(3)
+	pk = _tallennettu_paikka()
+	var d2: float = (pk.pos as Vector3).distance_to(main.walker_out.global_position) if pk.get("pos") is Vector3 else INF
+	_ok(d2 < 0.3 and not main._tallenna_vapaana,
+		"viivästetty: ensimmäinen vapaa ruutu tallensi nykyisen paikan (%.2f m)" % d2)
+
+
 ## Tallennuspaikka: tallennus paikkaan 5, siirto muualle ja automaattitallennus, lataus paikasta 5.
 func _valmistele_paikka5() -> bool:
+	await _tarkista_viivastetty()
 	main._place_on_foot(main.mokki.gpos(Mokki.RIDE_LOCAL + Vector3(-3.0, 0.3, 5.0)))
 	main.walker_out.rotation.y = 2.4
 	main.walker_out.activate_camera()
@@ -670,6 +861,8 @@ func _valmistele_paikka5() -> bool:
 	await _frames(2)
 	main._jatko_kirjaa()
 	main._save_game()
+	main._tallenna_vapaana = false  # lataus kirjoittaa tiedoston (kuten valikosta, jolloin pelaaja ei ole vapaa)
+	_sotke_kamera()
 	tj.jatka = true
 	tj.vaiheittain = false
 	main.menu._load_slot(PAIKKA)
@@ -706,8 +899,11 @@ func _valmistele_kamppa_sisa() -> bool:
 
 
 func _tarkista_kamppa_sisa() -> void:
-	print("TJ ei tarkistettu: kämpän tynkäkävelijä ei liiku (liiketesti ohitettu)")
-	await _tarkista_yhteiset("kamppa_sisa", "paikka", false)
+	# Oikea kämppä (player_walker.gd) liikkuu; testitynkä (ei haarassa) ei.
+	var oikea: bool = main.kamppa_int != null and main.kamppa_int.walker != null and main.kamppa_int.walker.has_method("activate")
+	if not oikea:
+		print("TJ ei tarkistettu: kämpän tynkäkävelijä ei liiku (liiketesti ohitettu)")
+	await _tarkista_yhteiset("kamppa_sisa", "paikka", oikea)
 
 
 ## Vanha tallennus kämppäkodissa: jatko kämpästä (_kamppa_jatka).
@@ -723,7 +919,7 @@ func _valmistele_kamppa_koti() -> bool:
 		if cfg.has_section(s):
 			cfg.erase_section(s)
 	cfg.save(main.SAVE_PATH)
-	_lataa_uudelleen()
+	_lataa_uudelleen(false, false)
 	return true
 
 
@@ -769,6 +965,8 @@ func _valmistele_aamu() -> bool:
 	await _frames(2)
 	main._jatko_kirjaa()
 	main._save_game()
+	main._tallenna_vapaana = false  # "Aloita päivä alusta" kirjoittaa tiedoston (valikosta, jolloin pelaaja ei ole vapaa)
+	_sotke_kamera()
 	tj.jatka = true
 	tj.vaiheittain = false
 	main.aloita_paiva_alusta()
@@ -784,6 +982,7 @@ func _tarkista_aamu() -> void:
 
 ## Alkuperäinen testitallennus ja tallennuspaikka takaisin; tulos.
 func _lopeta() -> void:
+	main._tallenna_vapaana = false  # ei uusintatallennusta palautetun tiedoston päälle
 	_kirjoita(main.SAVE_PATH, tj.tallennus)
 	_kirjoita(_paikka5(), tj.paikka5)
 	_kirjoita(VARMUUS, [false, PackedByteArray()])

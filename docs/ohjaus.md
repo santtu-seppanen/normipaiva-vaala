@@ -123,12 +123,20 @@ selässä, mopon paikka ja mopomatkan kartta, suunta ja Vaalan tila. Lisäksi p�
 kädessä kannettava (myös Kallen kuorma, pino päivittyy), nuotio, savustin, saunan ja paljun tuli ja lämpö, paljun vesi, pumppu
 ja letku, tiskit, takka ja radio tasoineen, saalis, makkara, humalan huippu ja yön kahvit, puremahaava ja väsymys, kyydissä
 oleva (Santtu tai Helena), juna- ja bussilippu, laiturin ja rännin korjaus, nurmikko, juoksukaljojen kauppias perässä
-(paikka ja etumatka), kuulokkeiden biisi ja kohta, perinnän ajastin, päivän rajat (esim. työkkäri, pajatso, kirjan sivu) ja
-rikososien päivän tila (Helenan vierailu, kämpän nojatuoli ja jääkaappi, Hakan kuulutus, autovarkauden kaappaukset).
+(paikka ja etumatka), kuulokkeiden biisi ja kohta, perinnän ajastin, päivän rajat (esim. työkkäri, pajatso, kirjan sivu),
+rikososien päivän tila (Helenan vierailu, kämpän nojatuoli ja jääkaappi, Hakan kuulutus, autovarkauden kaappaukset) sekä
+Vaalan matkan ratsia (paikka tiellä ja vaihe) ja tutka (Roivainen tien reunassa tai asemalla). Kaljakassi näkyy myös
+sisätilan kävelijällä kuten tallennettaessa.
 Rahat, kello, mittarit, päivän hommat, mökin yöputki ja tarinat tallentuivat jo ennestään; nyt myös legendat, korkit ja
-loppujen kokoelma. Jatkettaessa paikka ja tilanne rakennetaan uudelleen (Vaala tai Kajaani pääsäikeessä, jolloin latausruutu
-tai päävalikko jumittaa noin 3–20 s, V-260; kello ja muu peli seisovat sen ajan), alkuteksti näkyy vain uudessa pelissä,
-ja päivän hommat ja yöputki säilyvät aina.
+loppujen kokoelma. Paikka kirjataan tallennushetkeltä, kun pelaajalla on ohjaus; muuten (esim. välianimaation lopussa,
+keskustelussa) peli tallentaa uudelleen ensimmäisellä vapaalla hetkellä, joten paikka, kello ja rahat ovat samalta hetkeltä.
+Jatkettaessa paikka ja tilanne rakennetaan uudelleen: päivän kaljat, kertakirjaukset ja tilanteen muuttujat ensin, sitten
+paikka ja sisätila, sitten näkyvät osat. Vaala tai Kajaani rakennetaan pääsäikeessä vaihe kerrallaan latausruudun tai
+päävalikon takana ("Ladataan…" piirtyy vaiheiden välissä), Vaalassa myös turnajaiskentän paikka (`rikos/turnajaiset.gd
+esirakenna`), jonka haku muuten jumittaisi ruudun noin 12 s heti latauksen jälkeen. Mitattu (ennakkovalikko, M1 Pro,
+2026-12-13): Vaalan jatko latautuu noin 45 s, pisin jumi 3,6 s (ennen 14 s); Kajaanin noin 27 s, pisin jumi 5,1 s (ennen
+7,6–7,9 s); V-267. Kello ja muu peli seisovat sen ajan. Alkuteksti näkyy vain uudessa pelissä, ja päivän hommat ja yöputki
+säilyvät aina.
 
 **Kesken oleva toiminta alkaa alusta.** Keskustelu, välianimaatio (taksi-, juna- ja bussimatka, mopomatkan rajan kohtaus),
 minipeli, valikko ja päivän loppu eivät palaa: paikaksi jää viimeisin vapaa hetki ennen niitä (pelaajalla oli ohjaus), ja
@@ -138,7 +146,8 @@ sen sijaan käytetyiksi, koska peli tallentaa ne tarkoituksella minipelin alkaes
 pysyvät. Sisätila (kaupat, Siitari ja hotelli, apteekki, urheilutalo, Vaalan asema, mökin tupa, kämppä, Kajaanin sisätilat,
 Pitkä Taneli) avataan uudelleen kuten ovelta, ja kävelijä siirretään tallennettuun kohtaan; sisätilan henkilöt, jonot ja
 puheet alkavat alusta. Kaupan kori ja maksu säilyvät (maksetut tavarat tulevat mukaan ulos tultaessa). Mopomatka jatkuu
-tallennetusta kohdasta pysähtyneenä (vauhti nolla, liikenne, ratsiat ja tutkat arvotaan uudelleen). Retkellä kohde avautuu
+tallennetusta kohdasta pysähtyneenä (vauhti nolla, liikenne arvotaan uudelleen; ratsia ja tutka pysyvät, kesken jäänyt
+puhalluskoe tai tutkan pysäytys alkaa alusta ja jo maksettu sakko ei toistu). Retkellä kohde avautuu
 ilman uutta matka-aikaa ja paluu vie lähtöpaikkaan. Kajaanissa Vaalan puoli odottaa kuten junalla lähdettäessä (mopo jää
 paikalleen, paluujuna tai -bussi jatkaa siitä). Lomamiesten baretin paikka arvotaan uudelleen.
 
