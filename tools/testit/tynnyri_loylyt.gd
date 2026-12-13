@@ -287,24 +287,33 @@ func _l2() -> void:
 		await _frames(20)
 		await _shot("tl_" + kohta)
 		cs.test_pysayta.erase(kohta)
-	await _kunnes(func() -> bool: return cs._title.text == "TYNNYRISAUNA" and main._tynnyri_vaihe == "loylyt", 3000, "löylyjen otsikko")
-	cs.test_hold = true  # vasta löylyissä: saapumisen _end odottaisi muuten testiä
-	await get_tree().create_timer(1.5).timeout
-	await _shot("tl_loyly_alku")
-	var k := _kuva_luvut("tl_loyly_alku")
-	_ok(shot_dir == "" or k.get("tumma_yla", 1.0) < 0.02, "L2 ei mustaa läikkää saunan katossa (%.3f)" % k.get("tumma_yla", -1.0))
-	var glow0: bool = cs.env.glow_enabled
-	cs.env.glow_enabled = false
-	await _shot("tl_loyly_ilman_glow")
-	cs.env.glow_enabled = glow0
+	# Löylyissä pysäytyskohdat (cutscene.gd sauna_relax): hidas renderöinti ei saa siirtää kuvia myöhemmiksi.
+	cs.test_pysayta = {"sauna_alku": true, "sauna_kauha": true, "sauna_santtu": true}
+	if await _kunnes(func() -> bool: return cs.test_odottaa == "sauna_alku", 4000, "löylyjen alku"):
+		cs.test_hold = true  # vasta löylyissä: saapumisen _end odottaisi muuten testiä
+		await _frames(20)
+		await _shot("tl_loyly_alku")
+		var k := _kuva_luvut("tl_loyly_alku")
+		_ok(shot_dir == "" or k.get("tumma_yla", 1.0) < 0.02, "L2 ei mustaa läikkää saunan katossa (%.3f)" % k.get("tumma_yla", -1.0))
+		cs.test_pysayta.erase("sauna_alku")
+	if await _kunnes(func() -> bool: return cs.test_odottaa == "sauna_kauha", 4000, "kauha kiukaan yllä"):
+		await _frames(20)
+		await _shot("tl_kauha")
+		cs.test_pysayta.erase("sauna_kauha")
+	if await _kunnes(func() -> bool: return cs.test_odottaa == "sauna_santtu", 6000, "Santtu istuu"):
+		await _frames(20)
+		await _shot("tl_santtu_istuu")
+		_lapinakyvat(cs._cam)
+		await _istujat(cs)
+		await _frames(5)
+		await _shot("tl_santtu_istuu_jalkeen")
+		cs.test_pysayta.erase("sauna_santtu")
 	var suora: String = TynnyriSauna.LOYLY_JUTTU[2][1]
 	if await _kunnes(func() -> bool: return cs._sub.text.contains(suora), 4000, "Santun suora puhe"):
-		await get_tree().create_timer(0.6).timeout
+		await _frames(10)
 		await _shot("tl_loyly_suora")
 		var st: Dictionary = cs.sauna_cast.get("st", {})
 		_ok(st.get("santtu") != null, "L2 Santtu istuu löylyissä puheen aikana")
-		_lapinakyvat(cs._cam)
-		await _istujat(cs)
 	cs.test_hold = false
 	await _kunnes(func() -> bool: return main._tynnyri_vaihe == "kalle" and not cs.busy, 3000, "Kallen kysymys")
 	await _frames(30)
