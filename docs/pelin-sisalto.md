@@ -187,8 +187,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   Q sahaa 12 lautaa (42–58 cm ja suora pää; vinot ja väärän mittaiset eivät kelpaa) ja isännän vanteet. Kun ne ovat koossa,
   isäntä vie ne traktorin peräkärryllä laavulle (välianimaatio). Laavun tynnyrisauna on rikki eikä lämpiä ennen korjausta.
   Sauna on tavallisen tynnyrisaunan mallinen (`mokki.gd _build_barrel`, sisus `cutscene.gd _barrel_room`): 3,2 m kuori
-  perävaunulla, oven edessä kuoren sisällä terassi penkkeineen, lasi-ikkunallinen ovi, pukuhuone, väliseinässä lasiovi ja
-  takana löylyhuone, jossa pitkä ylälaude, alalaude ja kiuas takanurkassa ruostumattoman piipun alla; katolla musta kaista.
+  perävaunulla, päädyssä lasi-ikkunallinen ovi suoraan pukuhuoneeseen (1,4 m, ei terassia), väliseinässä lasiovi ja
+  takana löylyhuone (1,8 m), jossa pitkä ylälaude, alalaude ja kiuas takanurkassa ruostumattoman piipun alla; katolla
+  musta kaista.
 - **Luku 3 Tynnyrisauna, korjaus** (`tynnyri_korjaus_game.gd`, #165): Santun valinnasta laavulle, Santtu katsoo kannolta. Lahot
   palat irti sorkkaraudalla, uudet laudat ja naulat reikiin, vanteet kiristykseen (liika katkaisee pultin), kyljen tervaus ja
   lopuksi piippu, ovi, puut ja tuli. Santulta voi kysyä neuvoa (hyppynäppäin), mutta jokainen kysymys vie tähtiä (3 / 2 / 1).

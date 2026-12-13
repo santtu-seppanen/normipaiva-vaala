@@ -86,6 +86,9 @@ joten toinen ajo alkaa humalassa.
 kaatumiset, juoksun huippu), ylihumalan varoitus, sammuminen illalla (päivä vaihtuu) ja mopon `_drunk_inputs` (kaasun
 viive, silmien räpsähdys). `scene korkkikansio`: kaikki korkit kansioon, Korkit-välilehti ja suurennukset.
 `aja.sh tscn tools/testit/korkit_kuvat.tscn`: kaikkien korkkien kansikuvat isona ja kansion koossa.
+`aja.sh tscn tools/testit/tynnyri_kuvat.tscn`: tynnyrisauna yksinään (ehjä ja rikki ulkoa, välianimaation sisusta
+sisältä sekä leikkauksina ylhäältä ja kyljestä). Samat kamerat joka versiossa: ajamalla sen myös mainin työpuussa
+saa ennen/jälkeen-vertailun.
 
 `scripts/main.gd`:n `_maybe_screenshot` sisältää kymmeniä testikohtauksia. Ajo:
 
