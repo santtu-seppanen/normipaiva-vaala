@@ -384,8 +384,13 @@ loppu), joten kuvat ja mittaukset osuvat samaan hetkeen hitaallakin koneella: yl
 hiilloksen yllä, vähintään 40 px, suurennos), istuma hirsipenkillä ja läpimenot tikku kädessä, asetelma kuudesta suunnasta
 (`makkara_asento_koottu`), syönti (tikku maassa, makkara kädessä), toinen haukku (kärki suussa, suurennos), loppu ja paluu peliin
 (makkara kului, viesti, pelaaja laavulla). Testikohtauksen runko
-(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja
+(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja
 palauttaa tallennuksen.
+`--scene=heina_kohtaus` (`tools/testit/heina_kohtaus.gd`, V-238): Kaisuan heinätalkoiden kohtaus alusta loppuun; joka ruudussa
+mitataan hahmojen päälaen paikka ruudulla (`unproject_position`), eikä yksikään pää saa jäädä yläreunan mustan palkin taakse.
+Kuvat sekunnin välein. Kohtauksen pöytäotos rajataan laskemalla (`cutscene.gd _farm_fit`, puhekuplalle varataan tila
+`_kupla_osuus`).
+
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
 kevättyöt), luvun avautuminen luvun 1 jälkeen Santun vinkistä ja päiväkirjan rivit, isännän portti (ei esittelyä eikä koneisiin ennen
 vinkkiä), emännän kysymys talkooruoalla (totuus: luottamus +3; valhe: 10 € harmaana), emännän repliikki seuraavalla ruoalla, pimeä
