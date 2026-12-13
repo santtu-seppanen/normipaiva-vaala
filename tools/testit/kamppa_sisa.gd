@@ -63,6 +63,15 @@ func _wait(s: float) -> void:
 		await get_tree().process_frame
 
 
+## Pelin aikaa s sekuntia (ruutujen delta): hitaalla koneella pelin aika voi jäädä seinäkellosta. Enintään 60 s seinäkelloa.
+func _wait_peli(s: float) -> void:
+	var acc := 0.0
+	var t0 := Time.get_ticks_msec()
+	while acc < s and Time.get_ticks_msec() - t0 < 60000:
+		await get_tree().process_frame
+		acc += get_process_delta_time()
+
+
 func _snap(suffix: String, otsikko := "") -> void:
 	_otsikko.text = otsikko if otsikko != "" else suffix
 	await get_tree().process_frame
@@ -756,6 +765,7 @@ func _variantti(v: String) -> void:
 	await _paina()
 	_ok(_acted.size() == a0, "%s: block_interact estää" % v)
 	await _wait(0.45)
+	await _frames(Kamppa.ESTO_RUUDUT + 1)  # esto kestää myös ruutuina: hitaalla koneella 0,45 s on vain pari ruutua
 	await _paina()
 	_ok(_acted.size() == a0 + 1, "%s: eston jälkeen toimii" % v)
 	# Aamu: enter("sanky") sängyn viereen
@@ -903,7 +913,7 @@ func _soitto() -> void:
 	await _snap("puhelin_soi_peli", "puhelin soi: pelikamera, vihje")
 	# Soitto toistuu jaksoittain
 	var kierros: int = k._ring_cycle
-	await _wait(Kamppa.RING_CYCLE + 0.3)
+	await _wait_peli(Kamppa.RING_CYCLE + 0.3)
 	_ok(k._ring_cycle > kierros, "puhelin soi: soitto toistuu (jakso %d -> %d)" % [kierros, k._ring_cycle])
 	var a0 := _acted.size()
 	await _paina()
