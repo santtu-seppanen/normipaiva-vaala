@@ -132,6 +132,16 @@ const CHAPTERS := [
 			"hint": "auto", "ei_esta": true},
 		{"id": "h_lupaus", "text": "Helena lähtee Kajaaniin. Mitä sää lupaat?", "done": "flag:helena_lupaus", "hint": "auto"},
 	]},
+	# Luku 6 Oma kämppä (docs/tarinarunko.md, #169, rikos/kamppa.gd): kolme kämppää, muuttopäivä, kalusteet ja Helenan
+	# soitto Kajaanista (lippu kajaani_auki = näytös III). Kämpän voi vuokrata jo luvun 5 aikana (luku 4 tehty riittää).
+	{"id": "luku_kamppa", "title": "6. Oma kämppä", "naytos": 2, "steps": [
+		{"id": "k_avain", "text": "Oma kämppä Vaalasta: Santtu tai Kaisuan emäntä suosittelee, Gasthausin emäntä ei kysele, mopopojilla on omansa.",
+			"done": "flag:kamppa_avain", "hint": "auto"},
+		{"id": "k_muutto", "text": "Muuttopäivä: tavarat kämppään ja Santun nojatuoli.", "done": "flag:kamppa_muutto", "hint": "auto"},
+		{"id": "k_kalusteet", "text": "Sänky Santun vintiltä, jääkaappi ja pöytä K-Marketin ilmoitustaululta.", "done": "flag:kamppa_kalusteet",
+			"hint": "auto", "ei_esta": true, "optional": true},
+		{"id": "k_kajaani", "text": "Kämpän puhelin soi. Kajaanista?", "done": "flag:kajaani_auki", "hint": "auto"},
+	]},
 ]
 
 ## Sivutehtävät: id, otsikko, kuvaus (kun tiedossa), tiedossa-ehto, valmis-ehto ja valinnainen edistymisavain
@@ -352,7 +362,7 @@ static func check(cond: String, firsts: Array, flag: Callable) -> bool:
 ## joten sama sääntö hoitaa uudet ja vanhat tallennukset (ajetaan latauksessa, update_done:ssa ja build:ssa).
 func sync(firsts: Array, flag: Callable) -> void:
 	_siirra_arki(firsts)
-	if check("first:kajaani", firsts, flag):
+	if check("first:kajaani|flag:kajaani_auki", firsts, flag):  # luku 6 (#169): Helenan soitto avaa Kajaanin
 		tarina.nosta_naytos(3)
 	elif check("first:siitari|first:lava|first:mopokisa_voitto", firsts, flag):
 		tarina.nosta_naytos(2)

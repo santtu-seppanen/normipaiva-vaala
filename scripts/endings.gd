@@ -30,6 +30,7 @@ const ENDINGS := [
 	["getaway_vaala", "Getaway-video: Vaala", "Pilottilasit, tekoviikset ja täysi kaasu Vaalantiellä. Roivainen raapi päätään, ja kasetti kiersi koko kylän."],
 	["vhs_kuuluisuus", "Paikallinen VHS-kuuluisuus", "Temppukasetti kiersi Vaalasta Kajaanin torille, ja mummot tunnistivat. Kimmon mukaan se on mennyt Seinäjoellekin."],
 	["turnajaiskuningas", "Turnajaiskuningas", "Sankko päässä ja pömpelipeitsi tanassa joka kylän ritari nurin, Neittävältä Kajaaniin. Sir Seppo luovutti kannen."],
+	["oma_kamppa", "Oma kämppä", "Muutto pois Santun mökiltä: muuttolaatikot mopolla, mummon nojatuoli ja ensimmäinen yö omassa kämpässä Vaalassa."],
 	["megamanta", "Mega Mantan kuningas", "Mantan Grillin pihapöydässä tulisella enemmän Mega Mantoja kuin jääkäri Heikkinen. Heikkinen laski paperit ja mittasi sämpylät, eikä usko vieläkään."],
 ]
 
@@ -39,7 +40,7 @@ const LOPUT := ["mokkibileet"]
 
 ## Legendaariset hetket, jotka koetaan lavastettuna kohtauksena (cutscene.gd): ei erillistä ilmoitusta, vaan kohtauksen
 ## jälkeen hillitty rivi päiväkirjan uudesta tarinasta.
-const STAGED := ["kaisuan_sato", "kaisuan_heinatalkoot", "kaisuan_kylvot"]
+const STAGED := ["kaisuan_sato", "kaisuan_heinatalkoot", "kaisuan_kylvot", "oma_kamppa"]
 
 var counts := {}  # id -> kerrat
 var first_day := {}  # id -> päivä, jolloin saatu ensimmäisen kerran

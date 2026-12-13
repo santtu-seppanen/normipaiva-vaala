@@ -3715,3 +3715,1832 @@ func _avainnippu() -> Node3D:
 		B.mesh(k, B.boxm(Vector3(0.007, 0.036, 0.003)), Vector3(0, -0.035, 0), Color(0.82, 0.8, 0.74))
 	B.mesh(n, B.boxm(Vector3(0.03, 0.045, 0.006)), Vector3(0.02, -0.035, 0.002), Color(0.75, 0.2, 0.15))
 	return n
+
+
+# --- Muuttopäivä (luku 6 "Oma kämppä") -------------------------------------------------------------------------------
+
+const MuuttoProps := preload("res://scripts/muutto_props.gd")
+const MuuttoMaasto := preload("res://scripts/terrain.gd")
+const MuuttoMaali := preload("res://scripts/horizon_maali.gd")
+const MuuttoOhje := preload("res://scripts/hint_bar.gd")
+const MUUTTO_ALA := {"kiertotie": "Kiertotie 3", "gasthaus": "Gasthaus Vaala", "asema": "Aseman yläkerta"}
+const MUUTTO_SANTTU := "Mummon nojatuoli. Älä polta tupakkaa siinä."
+const MUUTTO_MASA := "Talbot veti kuorman ku juna!"
+const MUUTTO_PELAAJA := "Oma kämppä."
+const MUUTTO_PALM_FWD := 0.06  # kämmenen keskikohta ranteen edessä sormien suuntaan (temput.gd PALM_FWD)
+const MUUTTO_PALM_GAP := 0.058  # ranne kämmenpuolen pinnasta (temput.gd PALM_GAP, mitattu: kämmen pintaa vasten)
+const MUUTTO_RAKO := 0.035  # kannettava esine vähintään näin kaukana vartalon pinnasta (paistettu verkko)
+const MUUTTO_KURKOTUS := 0.9  # olkapää-ranne enintään tämä osuus olka- ja kyynärvarren mitasta (kyynärpää koukussa)
+const MUUTTO_KURKOTUS_LAATIKKO := 0.86  # laatikko sylissä: kyynärpäät selvästi koukussa
+const MUUTTO_KAVELY := 1.5  # m/s, jolla Walk-animaatio nopeudella 1 ei luista (villager.gd: nopeus / 1,6)
+const MUUTTO_TUOLI_V := 0.68  # nojatuolin kantajien kävelynopeus (m/s)
+const MUUTTO_MOPON_LAATIKKO := Vector3(0.4, 0.3, 0.34)
+const MUUTTO_MASAN_LAATIKKO := Vector3(0.48, 0.36, 0.4)
+const MUUTTO_TAKA := {true: 1.94, false: 2.52}  # auton keskeltä takapuskurin pintaan: Horizon, taksi (Mercedes W123, vetokoukku)
+const MUUTTO_ETU := {true: 2.02, false: 2.22}  # auton keskeltä etupuskurin (taksissa kilven) pintaan (vehicles.gd)
+const MUUTTO_KATTO := {true: 1.41, false: 1.44}  # katon yläpinta
+const MUUTTO_TUOLI_Z := {true: 0.43, false: 0.86}  # nojatuolin paikka katolla (taksissa TAXI-kuvun takana)
+const MUUTTO_SELKA_OTE_Y := Vector2(0.7, 0.78)  # Santun kämmenet selkänojan kyljillä tällä tuolin korkeudella
+const MUUTTO_KASI_ALLA := 0.24  # Santun kämmenet näin olkapään alapuolella (kyynärvarsi lähes vaakasuorassa)
+const MUUTTO_MASAN_OTE_Z := -0.345  # Masan kämmenet käsinojien alla etupään takana; sormenpäät etutolpan edessä (tuolin z)
+const MUUTTO_KAMMEN_VARA := 0.006  # käden syvin piste jää näin kauas pinnasta (_muutto_sovita; kävely heiluttaa +-4 mm)
+const MUUTTO_LEUKA_VARA := 0.12  # selkänojan yläreuna vähintään näin Santun leuan alapuolella (näkee tuolin yli)
+const MUUTTO_KURKOTUS_MASA := 0.97  # Masa kantaa tuolin etupäätä lähes suorin käsin (kyynärpää n. 28° koukussa)
+const MUUTTO_KURKOTUS_TUOLI := 0.95  # Santtu halaa selkänojaa (kyynärpää n. 36° koukussa), kun tuoli kallistuu Masan takia
+const MUUTTO_KALLISTUS := [0.0, 4.0, 8.0, 12.0, 16.0, 20.0]  # tuolin kallistus etupää ylös (astetta), jos Masa ei muuten ylety
+const MUUTTO_SORMET := ["index", "middle", "ring", "pinky"]
+const MUUTTO_SORMI_R := 0.0085  # sormen luun alkuarvo pinnasta (puolet sormen paksuudesta); tarkennetaan verkosta
+const MUUTTO_SORMI_RAKO := 0.005  # sormien paistetun verkon lähin piste näin kauas kannettavan pinnasta (kävelyn heilunta)
+const MUUTTO_SORMET_KOKOON := 0.85  # lepoasennon harallisuudesta pois tämä osuus: sormet vierekkäin
+const MUUTTO_SORMI_MAX := [1.35, 1.6, 1.15]  # tyvi-, keski- ja kärkinivelen suurin koukistus (rad, nivelet.gd FINGER)
+const MUUTTO_SORMI_MIN := [-0.3, -0.2, -0.2]  # yliojennus lepoasennosta enintään (rad)
+const MUUTTO_SORMI_RENTO := [0.12, 0.2, 0.12]  # koukistus, kun pintaa ei ole lähellä (rento sormi reunan yli)
+const MUUTTO_ETUALA_MAX := 0.1  # kuva-alasta enintään tämä osuus lähellä olevaa seinää tai kylttiä (_muutto_etuala)
+const MUUTTO_KULMAT := [0.0, 12.0, -12.0, 24.0, -24.0, 36.0, -36.0, 48.0, -48.0]  # kuvakulman kierrot (astetta, _muutto_kuva)
+const MUUTTO_KULMAT_LAAJA := [0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0, 60.0, -60.0, 75.0, -75.0, 90.0, -90.0]  # kantokuvat
+const MUUTTO_TAAKSE_LAAJA := [1.0, 1.25, 1.55]  # kantokuvat: auton katon tuoli kokonaan kuvaan tai seinä kauemmas
+const MUUTTO_JYRKKYYS_LAAJA := [0.0, 10.0, 20.0]
+const MUUTTO_IRTI_KORKEUDET := [0.09, 0.16, 0.25, 0.45, 0.8, 1.1, 1.4]  # _muutto_irti_seinasta: säteiden korkeudet maasta
+const MUUTTO_OTSIKKO_KULMAT := [0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0, 60.0, -60.0]
+const MUUTTO_TAAKSE := [1.0, 1.25]  # kameran taaksevedot tiukasta rajauksesta (_muutto_kuva)
+const MUUTTO_OTSIKKO_TAAKSE := [1.0, 1.4, 1.9, 2.5]  # otsikkokuvassa auto ja mopo mahtuvat kokonaan, kun kamera vetäytyy
+const MUUTTO_JYRKKYYS := [0.0, 10.0]  # kameran lisäkallistus alas (astetta, _muutto_kuva): ylempää seinän ja auton yli
+const MUUTTO_OTSIKKO_JYRKKYYS := [0.0, 10.0, -6.0]
+const MUUTTO_OTSIKKO_ALA := Vector2(0.575, 0.765)  # otsikkokuvassa porukka nauhan (0,36-0,56) ja alaotsikon (0,775-) välissä
+const MUUTTO_KUPLA := 0.15  # puhekuplan tila ankkurin yläpuolella (osuus ruudun korkeudesta, 2-3 riviä)
+const MUUTTO_KESTO := 27.0  # välianimaation pituus vähintään (s, häivytykset mukana): lyhyt ajo pidentää loppua
+const MUUTTO_HAIVYTYS := 1.1  # alun häivytys mustaan 0,5 s ja _end:n 0,6 s (kohtausten ulkopuolella)
+const MUUTTO_OTSIKKO_MAX := 8.0  # otsikkokuvan pituus enintään (s): lyhyetkin ajot (taksi, asema) yltävät 25 s:iin
+## Testikoukku (muutto): {"st", "hero", "santtu", "masa", "auto", "mopo", "kannettavat": {hahmon nimi: [esine, koko]},
+## "tuoli", "tuoli_ote": {"lift", "kallistus", "zc", "zm", "yk", "leuka", "yla", "suhde", "ylettyy", "ik_s", "ik_m",
+## "kosketus_s", "kosketus_m", "olka_heilunta"}, "kuvat": {kohtaus: {"kulma", "jyrkkyys", "taakse", "peitto", "piilossa", "etuala",
+## "leikattu", "ulkona", "ehja", "seinalla", "pisteet"}}, "vaihe", "seina", "sx", "maali" (Talbotin korin materiaali), "piilotetut" (pelaajan omat
+## solmut, jotka välianimaatio piilotti itse), "kesto" (suunniteltu pituus ilman testikohtien odotusta)}.
+var muutto_cast := {}
+var _muutto_ohi := false
+var _muutto_napit := {}  # ohitusnäppäinten tila edellisellä ruudulla (_muutto_ohitus)
+var _muutto_vl: Node3D = null  # Vaalan maailma (pinnan laji), ks. _muutto_vaala_solmu
+var _muutto_maa_cb := Callable()  # cast "maa": oma maan pinta (valinnainen)
+var _muutto_kesto := 0.0  # tähän asti ajettujen kohtausten pituus (s), ks. _muutto_ajo
+var _muutto_piilotetut: Array = []  # pelaajan mopo ja kävelijä, jotka piilotettiin itse (ei hide_nodes-listassa)
+var _muutto_ohje: Control = null  # ohitusvihje (hint_bar.gd compact) välianimaation ajan
+var _muutto_haivytys: Tween = null  # alun häivytys mustasta (ohitettaessa pysäytetään ennen _end:iä)
+
+
+## Muuttopäivä (luku 6 "Oma kämppä", docs/tarinarunko.md): sankari muuttaa Santun mökiltä Paapelista omaan kämppään
+## Vaalassa. at = maailman piste maan pinnalla asunnon oven edessä (Vaalan ovilista, vaala.gd door_pos), out =
+## vaakasuora yksikkövektori ovelta poispäin. cast: "pelaaja" (ulkonäkö), "santtu" (ulkonäkö), "masa" (ulkonäkö tai
+## {} = Talbot ei valmis), "talbot" (bool), "kamppa" ("kiertotie", "gasthaus" tai "asema": alaotsikko) sekä valinnaiset
+## "talbot_maali" (Horizonin Material; oletus pelaajan maalaama Horizon rikos/amikset.gd:stä, maalaamaton pohjamaalilla,
+## _muutto_talbot_maali) ja "maa" (Callable: maailman piste -> näkyvä maan pinta; oletus maasto + Vaalan asfaltin tai
+## soran nosto, kun Vaala on aktiivinen kartta).
+## Talbot: Horizon perä ovelle päin, laatikoita takatilassa ja mummon nojatuoli kattotelineellä, Masa kantaa. Ilman
+## Talbotia Vaalan taksi (kuski ratissa) toi Santun ja nojatuolin katolla, eikä Masaa ole. Kummassakin pelaajan mopo
+## seinän vierellä muuttolaatikko tavaratelineellä. Kohtaukset (n. 25-30 s): yleiskuva; laatikot sisään (sankari mopon
+## laatikon, Masa Talbotin); nojatuoli sisään (Santtu sylissä, Masa edessä takaperin); "Oma kämppä." oven edessä ja
+## legendaarinen otsikko OMA KÄMPPÄ. Kamera rajataan laskemalla (_muutto_kuva: ei peittoa, toiminta ei talon tai katon
+## takana, ei lähiseinää kuvassa, kulkuneuvot kokonaan kuvassa tai kokonaan poissa; otsikkokuvassa mieluiten kuvassa).
+## Repliikin sivuhahmot siirretään irti seinistä (ovi voi olla syvennyksessä). Ohitus: interact,
+## Esc tai Enter (vihje alakulmassa) vie suoraan loppuun. Pelaajan oma mopo ja kävelijä piilotetaan, jos ne näkyvät
+## eivätkä ole hide_nodes-listassa (main.gd ei anna listaa), ja palautetaan ennen done:a. Lopuksi kaikki solmut pois
+## (_end vapauttaa _props:n) ja done kerran.
+## Testikohdat (test_pysayta): "muutto_alku", "muutto_laatikot", "muutto_tuoli", "muutto_repliikki", "muutto_otsikko".
+func muuttopaiva(at: Vector3, out: Vector3, cast: Dictionary, done: Callable) -> void:
+	_begin()
+	_muutto_ohi = false
+	_muutto_napit = {}
+	_muutto_kesto = 0.0
+	muutto_cast = {}
+	_muutto_vl = _muutto_vaala_solmu()
+	_muutto_maa_cb = cast.get("maa", Callable())
+	_muutto_piilotetut = []
+	var m := get_parent()
+	var trip: Variant = m.get("mopo_trip") if m != null else null
+	for n: Variant in [(trip as Node).get("mopo") if is_instance_valid(trip) and trip is Node else null, m.get("walker_out") if m != null else null]:
+		if is_instance_valid(n) and n is Node3D and (n as Node3D).visible and not hide_nodes.has(n):
+			_muutto_piilotetut.append(n)
+	_muutto_ohje = MuuttoOhje.new()
+	_muutto_ohje.name = "MuuttoOhje"
+	_muutto_ohje.compact = true
+	_fade.get_parent().add_child(_muutto_ohje)
+	_fade.get_parent().move_child(_muutto_ohje, _fade.get_index())  # häivytys peittää vihjeen
+	_muutto_ohje.set_text(Settings.cap("interact") + " Ohita")
+	await _fade_to(1.0, 0.5)
+	for n in hide_nodes + _muutto_piilotetut:
+		if is_instance_valid(n):
+			n.visible = false
+	_cam.current = true
+	_cam.fov = 50.0
+	var ulos := Vector3(out.x, 0, out.z).normalized()
+	# Lavastus: -Z ovelle päin (+X oikealle ovelle katsoen), origo at:ssa, ovi z = -dw (seinä mitataan säteellä).
+	var st := _farm_stage(at, -ulos, func(p: Vector3) -> Vector3: return _muutto_maa(p))
+	var g: Node3D = st.g
+	var og: Callable = st.on_ground
+	var bubble: Label3D = st.bubble
+	var dw := _muutto_seina(at, ulos)
+	var talbot: bool = cast.get("talbot", false)
+	var masa_look: Dictionary = cast.get("masa", {})
+	var pl_look: Dictionary = cast.get("pelaaja", {})
+	if pl_look.is_empty():
+		pl_look = Looks.player()
+	var lay := _muutto_paikat(g, talbot)
+	var sx: float = lay.sx
+	var auto_p: Vector3 = lay.auto
+	var taka_z: float = auto_p.z - float(MUUTTO_TAKA[talbot])  # takapuskuri
+	var mopo_p: Vector3 = lay.mopo
+	# Auto perä ovelle päin (auton +Z = lavastuksen -Z), nojatuoli kattotelineellä selkä menosuuntaan.
+	var auto := Node3D.new()
+	auto.name = "MuuttoAuto"
+	g.add_child(auto)
+	auto.position = og.call(auto_p)
+	auto.rotation.y = PI
+	var katto: float = MUUTTO_KATTO[talbot]
+	var maali: Material = null
+	if talbot:
+		maali = _muutto_talbot_maali(cast)
+		Vehicles.horizon(auto, Color.WHITE, "VAA-104", maali)
+		# Takatilassa ja takapenkillä laatikoita (näkyvät lasien läpi vyölinjan yläpuolella).
+		for b: Array in [[Vector3(0.46, 0.42, 0.4), Vector3(-0.31, 0.68, 1.3), 4.0], [Vector3(0.44, 0.4, 0.38), Vector3(0.27, 0.68, 1.34), -6.0],
+				[Vector3(0.42, 0.4, 0.36), Vector3(0.3, 0.62, 0.55), 8.0]]:
+			var lb := MuuttoProps.muuttolaatikko(b[0])
+			lb.position = b[1]
+			lb.rotation.y = deg_to_rad(b[2])
+			auto.add_child(lb)
+	else:
+		Vehicles.taxi(auto, "")
+		Vehicles.kuski(auto, "mercedes")
+	var tuoli_z: float = MUUTTO_TUOLI_Z[talbot]
+	var jalka_z := 0.27 + MuuttoProps.TUOLI_JALKA * sin(deg_to_rad(6.0))  # jalkojen alapäät harittavat 6°
+	var teline := MuuttoProps.kattoteline(1.32, [tuoli_z - jalka_z, tuoli_z + jalka_z])
+	teline.position = Vector3(0, katto, 0)
+	auto.add_child(teline)
+	var katto_tuoli := MuuttoProps.nojatuoli()
+	katto_tuoli.position = Vector3(0, katto + MuuttoProps.TELINE_Y, tuoli_z)
+	katto_tuoli.rotation.y = PI  # istuin auton perään päin, selkänoja ajoviimaa vasten
+	auto.add_child(katto_tuoli)
+	var hihnat := Node3D.new()
+	auto.add_child(hihnat)
+	var noja_y := katto + MuuttoProps.TELINE_Y + MuuttoProps.TUOLI_KASINOJA_Y + 0.004
+	var nx := MuuttoProps.TUOLI_KASINOJA_X + MuuttoProps.TUOLI_KASINOJA_W * 0.5 + 0.004
+	for dz: float in [-0.13, 0.15]:
+		var z: float = tuoli_z + dz
+		MuuttoProps.hihna(hihnat, [Vector3(-0.64, katto + 0.06, z), Vector3(-nx, noja_y, z), Vector3(nx, noja_y, z),
+			Vector3(0.64, katto + 0.06, z)], 0.035, Color(0.95, 0.5, 0.08), Vector3.BACK, true)
+	# Mopo seinän vierellä kyljittäin, keula poispäin ovesta, keskijalalla; laatikko telineellä kumiköysin.
+	var mopo := Node3D.new()
+	mopo.name = "MuuttoMopo"
+	g.add_child(mopo)
+	mopo.position = og.call(mopo_p)
+	mopo.rotation.y = sx * PI / 2.0  # keula -sx X:ään, teline (+Z) oven puolelle
+	var Mopo: GDScript = load("res://scripts/mopo.gd")
+	Mopo.build_model(mopo)
+	for s: float in [-1.0, 1.0]:
+		B.tube(mopo, Vector3(s * 0.05, 0.27, 0.1), Vector3(s * 0.12, 0.01, 0.16), 0.012, Color(0.15, 0.15, 0.16))  # keskijalka
+	var teline_y := 0.836
+	var mopo_laatikko := MuuttoProps.muuttolaatikko(MUUTTO_MOPON_LAATIKKO)
+	mopo_laatikko.position = Vector3(0, teline_y, 0.68)
+	mopo.add_child(mopo_laatikko)
+	var koydet := Node3D.new()
+	mopo.add_child(koydet)
+	var lx := MUUTTO_MOPON_LAATIKKO.x * 0.5 + 0.005
+	var ly := teline_y + MUUTTO_MOPON_LAATIKKO.y + 0.006
+	for dz: float in [-0.085, 0.085]:
+		var z: float = 0.68 + dz
+		MuuttoProps.kumikoysi(koydet, [Vector3(-0.15, 0.82, z), Vector3(-lx, teline_y + 0.12, z), Vector3(-lx + 0.02, ly, z),
+			Vector3(lx - 0.02, ly, z), Vector3(lx, teline_y + 0.12, z), Vector3(0.15, 0.82, z)], Color(0.62, 0.1, 0.08))
+	var teline_l: Vector3 = g.to_local(mopo.to_global(Vector3(0, 1.0, 0.68)))
+	# Hahmot: sankari mopon seinän puolella laatikon takana (kasvot kameraan, laatikko näkyy), Santtu auton oven
+	# puoleisella kyljellä, Masa auton perällä.
+	var ovi := Vector3(0, 0, -dw)
+	# Oven seudun näkyvät verkot (ikkunat, kynnyslaatta, seinälaudat): hahmot irti niistä (_muutto_irti_seinasta).
+	var verkot_ovi := _muutto_verkot(st.tg.call(ovi), 8.0)
+	var hero_p0 := Vector3(teline_l.x + sx * 0.1, 0, teline_l.z - 0.62)
+	var hero := _farm_person(st, pl_look, hero_p0, teline_l, true)
+	hero.name = "Sankari"
+	var san := _farm_person(st, cast.get("santtu", {}), Vector3(auto_p.x - sx * 1.35, 0, auto_p.z - 0.2), ovi + Vector3(0, 0, 1.5))
+	san.name = "Santtu"
+	var masa: Node3D = null
+	if talbot and not masa_look.is_empty():
+		masa = _farm_person(st, masa_look, Vector3(auto_p.x - sx * 0.55, 0, taka_z - 0.55), ovi)
+		masa.name = "Masa"
+	# Otteet lasketaan valmiiksi mustassa (paistettu verkko askelsyklin vaiheissa on raskas), käyttöön kohtauksissa.
+	var ote_h := _muutto_laatikko_ote(hero, MUUTTO_MOPON_LAATIKKO)
+	var ote_m := _muutto_laatikko_ote(masa, MUUTTO_MASAN_LAATIKKO) if masa != null else {}
+	var ote := _muutto_tuoli_ote(san, masa)
+	muutto_cast = {"st": st, "hero": hero, "santtu": san, "masa": masa, "auto": auto, "mopo": mopo, "kannettavat": {},
+		"tuoli": null, "tuoli_ote": ote, "kuvat": {}, "vaihe": "alku", "seina": dw, "sx": sx, "maali": maali,
+		"piilotetut": _muutto_piilotetut.duplicate()}
+	# Kulkuneuvojen laatikot (auton avaruudessa +Z = perä, katolla tuoli; mopon keula -Z): rajaus ja "kokonaan tai ei
+	# ollenkaan kuvassa" -ehto (_muutto_leikattu).
+	var auto_pts := _muutto_kulmat(auto, Vector3(-0.9, 0, -float(MUUTTO_ETU[talbot])), Vector3(0.9, katto + 1.0, float(MUUTTO_TAKA[talbot])))
+	var mopo_pts := _muutto_kulmat(mopo, Vector3(-0.35, 0, -0.75), Vector3(0.35, 1.35, 0.9))
+	var tuoli_pts := _muutto_kulmat(katto_tuoli, Vector3(-0.4, 0, -0.45), Vector3(0.4, MuuttoProps.tuoli_korkeus(), 0.47))
+	var ovi_pts := [st.tg.call(ovi + Vector3(-0.7, 0, 0)), st.tg.call(ovi + Vector3(0.7, 0, 0)), st.tg.call(ovi + Vector3(-0.7, 2.7, 0)),
+		st.tg.call(ovi + Vector3(0.7, 2.7, 0))]
+
+	# 1) Yleiskuva mopon puolelta edestä: ovi, auto, tuoli katolla ja mopo laatikoineen. Hidas ajo lähemmäs.
+	var pts_a: Array = ovi_pts + auto_pts + mopo_pts
+	for ch: Node3D in [hero, san, masa]:
+		if ch != null:
+			pts_a.append_array(_muutto_hahmo_pts(ch))
+	var dir_a: Vector3 = g.global_basis * Vector3(sx * 0.42, -0.3, -1.0).normalized()
+	var look_a: Vector3 = st.tg.call(Vector3(sx * 0.8, 1.0, 1.0))
+	var k_a1 := _muutto_kuva("alku", look_a, dir_a, pts_a, [], 0.1)
+	var k_a2 := _muutto_kuva("alku", look_a, dir_a, pts_a, [], 0.04)
+	_face(san, ovi + Vector3(0, 0, 0.5))
+	if masa != null:
+		masa.play("Idle_Talking", 0.2)
+	hero.play("Interact", 0.2)  # irrottaa kumiköysiä
+	_muutto_haivytys = _tween()
+	_muutto_haivytys.tween_property(_fade, "color:a", 0.0, 0.8)
+	if not await _muutto_ajo(5.0, func(s: float) -> void:
+			var e := smoothstep(0.0, 1.0, s / 5.0)
+			_cam.global_position = (k_a1[0] as Vector3).lerp(k_a2[0], e)
+			_cam.look_at((k_a1[1] as Vector3).lerp(k_a2[1], e), Vector3.UP), "muutto_alku", 0.55):
+		await _muutto_loppu(st, done)
+		return
+
+	# 2) Laatikot sisään: sankari ottaa mopon laatikon telineeltä (köydet pois) ja kantaa sen ovelle, Masa Talbotin
+	# takaa toisen perässä ("Talbot veti kuorman ku juna!"). Kamera auton puolelta seinän vierestä: kasvot näkyvät.
+	muutto_cast.vaihe = "laatikot"
+	mopo_laatikko.visible = false
+	koydet.visible = false
+	var kantajat := []  # [hahmo, laatikko, paikka hahmon avaruudessa, polku, viive, nopeus]
+	# Suoraan ovelle mopon seinän puolelta; pysähtyy kynnyslaatan ja seinän eteen (laatikko 0,55 m vartalon edessä).
+	var p_hero := [hero_p0, _muutto_irti_seinasta(g, Vector3(-sx * 0.3, 0, -dw + 0.85), Vector3(0.25, 0.9, 0.55), verkot_ovi)]
+	hero.position = og.call(p_hero[0])
+	_face(hero, p_hero[1])
+	hero.play("Walk", 0.1, 0.9 / MUUTTO_KAVELY)
+	_muutto_ik(hero, ote_h.ik)
+	var lh := MuuttoProps.muuttolaatikko(MUUTTO_MOPON_LAATIKKO)
+	g.add_child(lh)
+	kantajat.append([hero, lh, ote_h.paikka, p_hero, 0.0, 0.9])
+	muutto_cast.kannettavat[hero.name] = [lh, MUUTTO_MOPON_LAATIKKO]
+	var p_masa := []
+	if masa != null:
+		p_masa = [Vector3(auto_p.x - sx * 0.45, 0, taka_z - 0.45),
+			_muutto_irti_seinasta(g, Vector3(sx * 0.4, 0, -dw + 1.05), Vector3(0.3, 0.9, 0.55), verkot_ovi)]
+		masa.position = og.call(p_masa[0])
+		_face(masa, p_masa[1])
+		masa.play("Walk", 0.1, 1.05 / MUUTTO_KAVELY)
+		_muutto_ik(masa, ote_m.ik)
+		var lm := MuuttoProps.muuttolaatikko(MUUTTO_MASAN_LAATIKKO)
+		g.add_child(lm)
+		kantajat.append([masa, lm, ote_m.paikka, p_masa, 0.55, 1.05])
+		muutto_cast.kannettavat[masa.name] = [lm, MUUTTO_MASAN_LAATIKKO]
+	san.position = og.call(Vector3(auto_p.x - sx * 1.3, 0, auto_p.z + 0.4))
+	_face(san, og.call(auto_p) + Vector3(0, 0, -0.3))
+	san.play("Interact", 0.2)  # irrottaa tuolin hihnoja
+	var kesto_b := 0.0
+	for k: Array in kantajat:
+		kesto_b = maxf(kesto_b, float(k[4]) + _muutto_pituus(k[3]) / float(k[5]))
+	kesto_b = minf(kesto_b, _muutto_pituus(p_hero) / 0.9 + 0.25)  # leikkaus, kun sankari on ovella (Masa vielä tulossa)
+	if masa != null:
+		kesto_b = maxf(kesto_b, 3.6)
+	var pts_b := []
+	var kupla_b := []
+	for k: Array in kantajat:
+		for p: Vector3 in [k[3][0], k[3][k[3].size() - 1]]:
+			var gp: Vector3 = st.tg.call(p)
+			pts_b.append_array([gp, gp + Vector3.UP * 1.95, gp + Vector3.UP * 1.0 + g.global_basis.x * 0.35,
+				gp + Vector3.UP * 1.0 - g.global_basis.x * 0.35])
+	for p: Vector3 in p_masa:
+		kupla_b.append(st.tg.call(p) + Vector3.UP * 2.1)
+	if masa != null:
+		pts_b.append_array(tuoli_pts)  # Masa lähtee Talbotin perästä katon tuolin alta: tuoli kokonaan kuvaan
+	var dir_b: Vector3 = g.global_basis * Vector3(-sx * 0.92, -0.14, 0.36).normalized()
+	var look_b: Vector3 = st.tg.call(Vector3(-sx * 0.6, 1.0, 0.2))
+	var k_b := _muutto_kuva("laatikot", look_b, dir_b, pts_b, [_muutto_hahmo_pts(san), auto_pts], 0.06, Vector2(0.5, 0.5), kupla_b,
+		[], Vector2(-1, -1), [tuoli_pts], false, MUUTTO_KULMAT_LAAJA, MUUTTO_TAAKSE_LAAJA, MUUTTO_JYRKKYYS_LAAJA)
+	var tick_b := func(s: float) -> void:
+		for k: Array in kantajat:
+			var ch: Node3D = k[0]
+			var u := clampf((s - float(k[4])) * float(k[5]) / _muutto_pituus(k[3]), 0.0, 1.0)
+			_walk_path(st, ch, k[3], u)
+			if u >= 1.0 and ch.current() == "Walk":
+				ch.play("Idle", 0.2)
+			_muutto_kanna(ch, k[1], k[2])
+		var e := smoothstep(0.0, 1.0, s / maxf(kesto_b, 0.1))
+		_cam.global_position = (k_b[0] as Vector3).lerp((k_b[1] as Vector3).lerp(k_b[0], 0.95), e)
+		_cam.look_at(k_b[1], Vector3.UP)
+		if masa != null:
+			bubble.global_position = masa.global_position + Vector3.UP * 2.1
+			if s >= 0.6 and bubble.text == "":
+				bubble.voice = "muu"
+				bubble.text = "Masa: " + MUUTTO_MASA
+	if not await _muutto_ajo(kesto_b, tick_b, "muutto_laatikot", 0.55):
+		await _muutto_loppu(st, done)
+		return
+	bubble.text = ""
+
+	# 3) Nojatuoli sisään: sankari on jo sisällä. Santtu kantaa tuolia sylissä selkänoja vatsaa vasten, kämmenet
+	# selkänojan kyljillä; Masa (jos mukana) kantaa etupäästä takaperin kävellen, kämmenet käsinojien alla. Kamera mopon
+	# puolelta seinän vierestä.
+	muutto_cast.vaihe = "tuoli"
+	hero.visible = false
+	for k: Array in kantajat:
+		_muutto_irti(k[0])
+		(k[1] as Node3D).visible = false
+	katto_tuoli.visible = false
+	hihnat.visible = false
+	var tuoli := MuuttoProps.nojatuoli()
+	g.add_child(tuoli)
+	muutto_cast.tuoli = tuoli
+	san.play("Walk", 0.1, MUUTTO_TUOLI_V / MUUTTO_KAVELY)
+	_muutto_ik(san, ote.ik_s)
+	if masa != null:
+		masa.play("Walk", 0.1, -MUUTTO_TUOLI_V / MUUTTO_KAVELY)  # takaperin: tuolin etupää edellä ovelle
+		_muutto_ik(masa, ote.ik_m)
+	var lift: float = ote.lift
+	var zc: float = ote.zc
+	var zm: float = ote.zm  # Masan juuri Santun avaruudessa
+	var kallistus := Basis(Vector3.RIGHT, float(ote.kallistus))  # tuolin etupää ylös (Masan ote)
+	var keula := -(zc + MuuttoProps.TUOLI_KASINOJA_Z0 - MuuttoProps.TUOLI_KASINOJA_W * 0.5)  # tuolin etureuna Santun edessä
+	if masa != null:
+		keula = -zm + 0.25  # Masan selkä
+	var s0 := Vector3(auto_p.x - sx * 1.35, 0, taka_z + 0.25)
+	# Kantoporukan etureuna (Masan selkä tai tuolin etureuna) ovella, irti kynnyksestä ja seinästä (takaperin kävelevän
+	# Masan kantapäät ulottuvat selän taakse).
+	var e_keula := _muutto_irti_seinasta(g, Vector3(sx * 0.12, 0, -dw + 0.75), Vector3(0.45, 0.9, 0.2), verkot_ovi)
+	var kulku := Vector3(e_keula.x - s0.x, 0, e_keula.z - s0.z).normalized()
+	s0 = s0 - kulku * maxf(keula - 1.2, 0.0)  # pitkä kantoporukka (Masa edessä) aloittaa auton kyljestä
+	var e0 := e_keula - kulku * keula
+	var kb := Basis.looking_at(kulku, Vector3.UP)  # -Z = kulkusuunta: tuolin etupuoli ja Santun katse
+	var aseta_c := func(u: float) -> void:
+		var p := s0.lerp(e0, u)
+		san.position = og.call(p)
+		san.basis = kb
+		tuoli.transform = Transform3D(kb * kallistus, san.position + kb * Vector3(0, lift, zc))
+		if masa != null:
+			masa.position = og.call(p + kb * Vector3(0, 0, zm))
+			masa.basis = kb * Basis(Vector3.UP, PI)
+			# Kantajien maan korkeusero: tuoli on noston verran Santun maan yllä, Masan kädet seuraavat tuolia.
+			_muutto_ik(masa, ote.ik_m, Vector3(0, san.position.y - masa.position.y, 0), false)
+	aseta_c.call(0.0)
+	var kesto_c := maxf(s0.distance_to(e0) / MUUTTO_TUOLI_V, 4.6)
+	var pts_c := []
+	var kupla_c := []
+	for u: float in [0.0, 1.0]:
+		var p: Vector3 = st.tg.call(s0.lerp(e0, u))
+		var f: Vector3 = g.global_basis * kulku
+		for q: Vector3 in [p, p + Vector3.UP * 1.95, p + f * (-zc + 0.45) + Vector3.UP * lift, p + f * (-zc + 0.45) + Vector3.UP * (lift + 0.95)]:
+			pts_c.append(q)
+		kupla_c.append(p + Vector3.UP * 2.15)
+		if masa != null:
+			var pm := p + f * -zm
+			pts_c.append_array([pm, pm + Vector3.UP * 1.95])
+		# Tuolin nurkat jalkoineen alussa ja lopussa (kallistettu tuoli; Santtu yksin kuvataan edestä, jalat lähellä alareunaa).
+		aseta_c.call(u)
+		for i in 8:
+			pts_c.append(tuoli.to_global(Vector3(0.38 if i & 1 else -0.38, MuuttoProps.tuoli_korkeus() if i & 2 else 0.0,
+				0.47 if i & 4 else -0.4)))
+	aseta_c.call(0.0)
+	var dir_c: Vector3 = g.global_basis * Vector3(sx * 0.9, -0.16, 0.42).normalized()
+	var look_c: Vector3 = st.tg.call((s0 + e0) * 0.5 + Vector3(0, 1.0, 0))
+	var k_c := _muutto_kuva("tuoli", look_c, dir_c, pts_c, [mopo_pts, auto_pts], 0.06, Vector2(0.5, 0.5), kupla_c, [], Vector2(-1, -1),
+		[mopo_pts], false, MUUTTO_KULMAT_LAAJA, MUUTTO_TAAKSE_LAAJA, MUUTTO_JYRKKYYS_LAAJA)
+	bubble.voice = "santtu"
+	var tick_c := func(s: float) -> void:
+		aseta_c.call(clampf(s / kesto_c, 0.0, 1.0))
+		_cam.global_position = (k_c[0] as Vector3).lerp((k_c[1] as Vector3).lerp(k_c[0], 0.94), smoothstep(0.0, 1.0, s / kesto_c))
+		_cam.look_at(k_c[1], Vector3.UP)
+		bubble.global_position = san.global_position + Vector3.UP * 2.15
+		if s >= 0.5 and bubble.text == "":
+			bubble.text = "Santtu: " + MUUTTO_SANTTU
+	if not await _muutto_ajo(maxf(kesto_c, Sfx.voice_length("santtu", MUUTTO_SANTTU) + VOICE_TAIL + 0.5), tick_c, "muutto_tuoli", 0.5):
+		await _muutto_loppu(st, done)
+		return
+	bubble.text = ""
+
+	# 4) "Oma kämppä.": tavarat sisällä, sankari oven edessä kasvot ulos, Santtu ja Masa vierellä hieman takana.
+	muutto_cast.vaihe = "repliikki"
+	_muutto_irti(san)
+	tuoli.visible = false
+	hero.visible = true
+	_muutto_irti(hero)
+	# Idle_Talking: takajalan kantapää n. 0,35 m juuren takana (mitattu läpimenosta Kiertotie 3:n kynnyslaattaan).
+	hero.position = og.call(_muutto_irti_seinasta(g, ovi + Vector3(0, 0, 1.2), Vector3(0.3, 0.9, 0.32), verkot_ovi))
+	_face(hero, hero.position + Vector3(sx * 0.15, 0, 1.0))
+	hero.play("Idle_Talking", 0.0)
+	san.position = og.call(_muutto_irti_seinasta(g, ovi + Vector3(sx * 1.1, 0, 1.0), Vector3(0.3, 0.9, 0.25), verkot_ovi))
+	_face(san, san.position + Vector3(-sx * 0.6, 0, 1.0))  # kohti oven edustaa kuten ennen (n. 30°)
+	san.play("Idle", 0.0)
+	if masa != null:
+		_muutto_irti(masa)
+		masa.position = og.call(_muutto_irti_seinasta(g, ovi + Vector3(-sx * 1.1, 0, 1.05), Vector3(0.32, 0.9, 0.28), verkot_ovi))
+		_face(masa, masa.position + Vector3(sx * 0.6, 0, 1.0))
+		masa.play("Idle", 0.0)
+	var muut := [_muutto_hahmo_pts(san)]
+	if masa != null:
+		muut.append(_muutto_hahmo_pts(masa))
+	var hp: Vector3 = hero.global_position
+	var hb := g.global_basis
+	var pts_d := [hp + Vector3.UP * 1.98, hp + Vector3.UP * 1.05 + hb.x * 0.32, hp + Vector3.UP * 1.05 - hb.x * 0.32]
+	_cam.fov = 40.0
+	var k_d := _muutto_kuva("repliikki", hp + Vector3.UP * 1.5, hb * Vector3(sx * 0.2, -0.05, -1.0).normalized(), pts_d, muut, 0.08,
+		Vector2(0.5, 0.42), [hp + Vector3.UP * 2.05])
+	bubble.voice = "pelaaja"
+	bubble.global_position = hp + Vector3.UP * 2.05
+	bubble.text = "%s: %s" % [ArkiRepliikit.nimi("pelaaja"), MUUTTO_PELAAJA]
+	var kesto_d := maxf(2.8, Sfx.voice_length("pelaaja", MUUTTO_PELAAJA) + VOICE_TAIL)
+	# Lyhyt ajo (taksi, lyhyet matkat): vajeesta osa repliikin jälkeiseksi tauoksi, loput otsikkokuvaan.
+	var vaje := maxf(0.0, MUUTTO_KESTO - MUUTTO_HAIVYTYS - _muutto_kesto - kesto_d - 4.2)
+	kesto_d += minf(vaje * 0.3, 1.2)
+	if not await _muutto_ajo(kesto_d, func(s: float) -> void:
+			_cam.global_position = (k_d[0] as Vector3).lerp((k_d[1] as Vector3).lerp(k_d[0], 0.95), s / kesto_d)
+			_cam.look_at(k_d[1], Vector3.UP), "muutto_repliikki", 0.6):
+		await _muutto_loppu(st, done)
+		return
+	bubble.text = ""
+	hero.play("Idle", 0.3)
+
+	# 5) Legendaarinen hetki: kamera vetäytyy ja nousee; porukka oven edessä otsikkonauhan ja alaotsikon välissä
+	# (MUUTTO_OTSIKKO_ALA), talo yläpuolella nauhan takana ja yllä, kulkuneuvot sivuilla (eivät saa peittää porukkaa).
+	# Otsikko tulee, kun kamera on lähtenyt liikkeelle (ei peitä lähikuvan kasvoja).
+	muutto_cast.vaihe = "otsikko"
+	var d0 := _cam.global_position
+	var l0: Vector3 = k_d[1]
+	var porukka := []
+	for ch: Node3D in [hero, san, masa]:
+		if ch != null:
+			porukka.append_array(_muutto_hahmo_pts(ch))
+	_cam.fov = 50.0
+	var k_e := _muutto_kuva("otsikko", st.tg.call(ovi + Vector3(0, 1.0, 1.1)), hb * Vector3(sx * 0.12, -0.22, -1.0).normalized(),
+		porukka, [auto_pts, mopo_pts], 0.2, Vector2(0.5, 0.5), [], [], MUUTTO_OTSIKKO_ALA, [auto_pts, mopo_pts], true,
+		MUUTTO_OTSIKKO_KULMAT, MUUTTO_OTSIKKO_TAAKSE, MUUTTO_OTSIKKO_JYRKKYYS)
+	_cam.fov = 40.0
+	var ala_teksti: String = MUUTTO_ALA.get(cast.get("kamppa", ""), "")
+	var kesto_e := clampf(MUUTTO_KESTO - MUUTTO_HAIVYTYS - _muutto_kesto, 4.2, MUUTTO_OTSIKKO_MAX)
+	muutto_cast.kesto = _muutto_kesto + kesto_e + MUUTTO_HAIVYTYS
+	if not await _muutto_ajo(kesto_e, func(s: float) -> void:
+			var e := smoothstep(0.0, 1.0, minf(s / 3.2, 1.0))
+			_cam.fov = lerpf(40.0, 50.0, e)
+			_cam.global_position = d0.lerp(k_e[0], e)
+			_cam.look_at(l0.lerp(k_e[1], e), Vector3.UP)
+			if s >= 0.9 and _title.text == "":
+				_farm_title("OMA KÄMPPÄ", ala_teksti)
+				_band.visible = true, "muutto_otsikko", 0.85):
+		await _muutto_loppu(st, done)
+		return
+	await _muutto_loppu(st, done)
+
+
+## Muuttopäivän loppu (myös ohitettaessa): kupla ja ohitusvihje pois, alun häivytys pysäytetään (nopea ohitus ei
+## kilpaile _end:in häivytyksen kanssa), _end vapauttaa kaikki solmut (_props). Kamera, tila ja itse piilotetut pelaajan
+## solmut palautetaan ennen done:a (done kerran); otsikon koko vasta _end:in jälkeen (_end tyhjentää otsikon).
+func _muutto_loppu(st: Dictionary, done: Callable) -> void:
+	var b: Label3D = st.get("bubble")
+	if b != null and is_instance_valid(b):
+		b.text = ""
+	if _muutto_haivytys != null and _muutto_haivytys.is_valid():
+		_muutto_haivytys.kill()
+	_muutto_haivytys = null
+	if is_instance_valid(_muutto_ohje):
+		_muutto_ohje.set_text("")  # hint_bar.gd häivyttää itse
+	await _end(func() -> void:
+		_cam.fov = 50.0
+		muutto_cast = {}
+		_muutto_ohi = false
+		_muutto_napit = {}
+		_muutto_kesto = 0.0
+		_muutto_vl = null
+		_muutto_maa_cb = Callable()
+		for n: Variant in _muutto_piilotetut:
+			if is_instance_valid(n):
+				(n as Node3D).visible = true
+		_muutto_piilotetut = []
+		if is_instance_valid(_muutto_ohje):
+			_muutto_ohje.queue_free()
+		_muutto_ohje = null
+		done.call())
+	_title.add_theme_font_size_override("font_size", 150)
+
+
+## Kohtauksen ajo: tick(s) joka ruutu sec sekuntia (s = kulunut aika; testikohdan odotus ei kuluta aikaa, ruudun
+## askel enintään 0,1 s, ettei hidas ruutu hyppää), testikohta kohta osuuden hetki kohdalla. Palauttaa false, jos
+## pelaaja ohitti (interact, Esc tai Enter).
+func _muutto_ajo(sec: float, tick: Callable, kohta := "", hetki := 0.5) -> bool:
+	var s := 0.0
+	var odotettu := kohta == ""
+	while true:
+		if _muutto_ohitus():
+			return false
+		tick.call(minf(s, sec))
+		if not odotettu and s >= sec * hetki:
+			odotettu = true
+			await _testikohta(kohta)
+		if s >= sec:
+			break
+		await get_tree().process_frame
+		s += minf(get_process_delta_time() / maxf(Engine.time_scale, 0.001), 0.1)
+	_muutto_kesto += sec
+	return true
+
+
+## Ohitus: interact, Esc tai Enter painettu tällä ruudulla. Tila verrataan omaan edelliseen ruutuun (is_action_just_pressed
+## ei näe painallusta, joka alkaa ja päättyy saman await-välin sisällä, esim. testin Input.action_press).
+func _muutto_ohitus() -> bool:
+	if not _muutto_ohi:
+		for a: String in ["interact", "ui_cancel", "ui_accept"]:
+			var nyt := Input.is_action_pressed(a)
+			if (nyt and not bool(_muutto_napit.get(a, true))) or Input.is_action_just_pressed(a):
+				_muutto_ohi = true
+			_muutto_napit[a] = nyt
+	return _muutto_ohi
+
+
+## Vaalan maailma (vaala.gd), jos Vaala on mopo_tripin aktiivinen kartta (alue "vaala"): mopo_trip.world (vain luetaan
+## pinnan laji). Ei mopo_trip.vaala:a: se on laiska ja rakentaisi Vaalan (n. 18 s), jos ollaan muualla.
+func _muutto_vaala_solmu() -> Node3D:
+	var m := get_parent()
+	var trip: Variant = m.get("mopo_trip") if m != null else null
+	if not is_instance_valid(trip) or not trip is Node or (trip as Node).get("alue") != "vaala":
+		return null
+	var vl: Variant = (trip as Node).get("world")
+	if is_instance_valid(vl) and vl is Node3D and (vl as Node3D).is_inside_tree() and (vl as Node3D).has_method("drive_code"):
+		return vl
+	return null
+
+
+## Talbotin korin materiaali: cast "talbot_maali", muuten pelaajan maalaama Horizon (rikos/amikset.gd: maali-kuva
+## ja sen materiaali _mat, luodaan _tekstuuri():lla); pohjamaali vain, jos Horizonia ei ole maalattu.
+func _muutto_talbot_maali(cast: Dictionary) -> Material:
+	var maali: Material = cast.get("talbot_maali", null)
+	if maali != null:
+		return maali
+	var m := get_parent()
+	var am: Variant = m.call("rikos_osa", "amikset") if m != null and m.has_method("rikos_osa") else null
+	if is_instance_valid(am) and am is Object and (am as Object).get("maali") != null and (am as Object).has_method("_tekstuuri"):
+		(am as Object).call("_tekstuuri")
+		var mat: Variant = (am as Object).get("_mat")
+		if mat is Material:
+			return mat
+	return MuuttoMaali.materiaali(ImageTexture.create_from_image(MuuttoMaali.pohja()))
+
+
+## Näkyvä maan pinta pisteen kohdalla: maaston törmäyskerros (Terrain.COLLISION_LAYER, ei talojen kattoja eikä
+## portaita) ja Vaalassa asfaltin tai soran nosto maaston päällä (vaala.gd LIFT_ASPHALT, LIFT_GRAVEL; pinnan laji
+## drive_code:sta). Pihan asfaltti on piirretty maaston yläpuolelle ilman törmäystä: ilman nostoa jalat uppoaisivat.
+## cast "maa" korvaa tämän.
+func _muutto_maa(p: Vector3) -> Vector3:
+	if _muutto_maa_cb.is_valid():
+		return _muutto_maa_cb.call(p)
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 4.0, p - Vector3.UP * 6.0, MuuttoMaasto.COLLISION_LAYER)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var y: float = (hit.position as Vector3).y if not hit.is_empty() else p.y
+	if is_instance_valid(_muutto_vl):
+		var c: int = _muutto_vl.drive_code(_muutto_vl.to_local(Vector3(p.x, y, p.z)))
+		if c == int(_muutto_vl.ROAD):
+			y += float(_muutto_vl.LIFT_ASPHALT)
+		elif c == int(_muutto_vl.SHOULDER):
+			y += float(_muutto_vl.LIFT_GRAVEL)
+	return Vector3(p.x, y, p.z)
+
+
+## Seinän etäisyys at:sta ovelle päin (säde 1,2 m korkeudella, muut kuin maasto ja liikkuvat kappaleet); oletus 2,2 m.
+func _muutto_seina(at: Vector3, ulos: Vector3) -> float:
+	var o := at + Vector3.UP * 1.2
+	var q := PhysicsRayQueryParameters3D.create(o, o - ulos * 6.0, 0xFFFFFFFF & ~MuuttoMaasto.COLLISION_LAYER)
+	var ex: Array[RID] = []
+	for i in 4:
+		q.exclude = ex
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			return 2.2
+		if hit.collider is CharacterBody3D or hit.collider is RigidBody3D:
+			ex.append(hit.rid)
+			continue
+		return clampf(o.distance_to(hit.position), 0.8, 5.0)
+	return 2.2
+
+
+## Hahmon paikka p (näyttämön paikallinen, +Z ulos ovelta) siirrettynä ulospäin 5 cm kerrallaan (enintään 2 m), kunnes
+## vartalon laatikko (puolikoko half, varaa 0,1 m) ei osu törmäyskappaleisiin (_muutto_vapaa) eikä talon näkyviin osiin,
+## joilla ei ole törmäystä (ikkunan puitteet, lasit ja ikkunalaudat seinän pinnassa, kynnyslaatta): säteet 1 m edestä
+## kohti taloa hahmon leveydeltä (-half.x, 0, half.x) korkeuksilta MUUTTO_IRTI_KORKEUDET, osuma alle half.z + 0,1 m
+## päässä p:stä = ei vapaa (_muutto_seina_osuma: maan ja laatan yläpinta ohitetaan). Alimmat säteet (alle 0,3 m) eivät
+## katso maaston laattoja ja teiden kaistaleita (meta "draped"): niiden reunat eivät ole seiniä. Jos verkoista vapaata
+## paikkaa ei löydy 2 m:n matkalta, ensimmäinen törmäyskappaleista vapaa paikka. Esim. Kiertotie 3:n ovi on 0,9 m
+## syvässä syvennyksessä ja kynnyslaatta ulottuu 0,5 m seinän eteen; Santun selkä kääntyy oven puoleen n. 30°.
+func _muutto_irti_seinasta(g: Node3D, p: Vector3, half: Vector3, verkot: Array = []) -> Vector3:
+	var b := g.global_basis
+	var sisaan := (b * Vector3(0, 0, -1)).normalized()
+	var sivu := (b * Vector3(1, 0, 0)).normalized()
+	var matalat := verkot.filter(func(v: Array) -> bool: return not (v[0] as Node).has_meta("draped"))
+	var fys := Vector3.INF
+	for i in 41:
+		var q := p + Vector3(0, 0, i * 0.05)
+		var w := g.to_global(Vector3(q.x, 0, q.z))
+		w.y = _muutto_maa(w).y
+		if not _muutto_vapaa(w + Vector3.UP * (half.y + 0.15), b, half + Vector3(0.1, 0, 0.1)):
+			continue
+		if fys == Vector3.INF:
+			fys = Vector3(q.x, 0, q.z)
+		var vapaa := true
+		for dx: float in [-half.x, 0.0, half.x]:
+			for h: float in MUUTTO_IRTI_KORKEUDET:
+				var o := w + sivu * dx + Vector3.UP * h - sisaan * 1.0
+				if _muutto_seina_osuma(o, sisaan, 1.0 + half.z + 0.1, matalat if h < 0.3 else verkot) < INF:
+					vapaa = false
+					break
+			if not vapaa:
+				break
+		if B.diag() and i == 0:
+			_muutto_irti_loki(w, sivu, sisaan, half, verkot, matalat)
+		if vapaa:
+			if B.diag():
+				print("MUUTTO irti seinästä %s -> %s (%d askelta, %d verkkoa, %d matalaa)" % [p, Vector3(q.x, 0, q.z), i,
+					verkot.size(), matalat.size()])
+			return Vector3(q.x, 0, q.z)
+	return fys if fys != Vector3.INF else Vector3(p.x, 0, p.z + 2.0)
+
+
+## Vianetsintä (B.diag): _muutto_irti_seinasta:n säteiden lähimmät seinäosumat alkupaikassa (keskeltä, eri korkeuksilta).
+func _muutto_irti_loki(w: Vector3, sivu: Vector3, sisaan: Vector3, half: Vector3, verkot: Array, matalat: Array) -> void:
+	var rivi := []
+	for h: float in MUUTTO_IRTI_KORKEUDET:
+		var o := w + Vector3.UP * h - sisaan * 1.0
+		var t := _muutto_seina_osuma(o, sisaan, 3.0, matalat if h < 0.3 else verkot)
+		var raw := _muutto_verkko_osuma(o, sisaan, 3.0, matalat if h < 0.3 else verkot)
+		rivi.append("%.2f: %s (%s)" % [h, "-" if t == INF else "%.2f" % (t - 1.0), "-" if raw.is_empty() else "%.2f n %s" % [float(raw[0]) - 1.0, (raw[1] as Vector3).snapped(Vector3.ONE * 0.01)]])
+	print("MUUTTO irti loki %s sisään %s: seinä p:n takana %s" % [w.snapped(Vector3.ONE * 0.01), sisaan.snapped(Vector3.ONE * 0.01), ", ".join(rivi)])
+
+
+## Lähin seinämäinen osuma (pinnan normaali lähes vaakasuora, |n.y| < 0,7) näkyviin verkkoihin säteellä o + d * t,
+## t < pituus: maan, laatan tai askelman yläpinta ohitetaan ja säde jatkuu osuman takaa. INF, jos ei osu.
+func _muutto_seina_osuma(o: Vector3, d: Vector3, pituus: float, verkot: Array) -> float:
+	var kulj := 0.0
+	for _i in 6:
+		var h := _muutto_verkko_osuma(o, d, pituus - kulj, verkot)
+		if h.is_empty():
+			return INF
+		var t: float = h[0]
+		if absf((h[1] as Vector3).y) < 0.7:
+			return kulj + t
+		kulj += t + 0.003
+		o += d * (t + 0.003)
+		if kulj >= pituus:
+			break
+	return INF
+
+
+## Onko laatikon (keskipiste ja puolikoot maailmassa, kierto b) kohdalla esteitä (talot, aidat, kalusteet)? Maasto,
+## hahmot ja liikkuvat kappaleet eivät ole esteitä.
+func _muutto_vapaa(center: Vector3, b: Basis, half: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = half * 2.0
+	q.shape = box
+	q.transform = Transform3D(b.orthonormalized(), center)
+	q.collision_mask = 0xFFFFFFFF & ~MuuttoMaasto.COLLISION_LAYER
+	for hit in get_world_3d().direct_space_state.intersect_shape(q, 16):
+		var c: Object = hit.collider
+		if c is CharacterBody3D or c is RigidBody3D:
+			continue
+		return false
+	return true
+
+
+## Auton ja mopon paikat lavastuksessa (-Z ovelle): auto perä ovelle päin oven sivulla (ensin +X, sitten -X, sitten
+## kauempana), mopo vastakkaisella puolella seinän vierellä. Palauttaa {"sx", "auto", "mopo"} (paikalliset, maan tasolla).
+func _muutto_paikat(g: Node3D, talbot: bool) -> Dictionary:
+	var taka: float = MUUTTO_TAKA[talbot]
+	var etu: float = MUUTTO_ETU[talbot]
+	var pit := taka + etu
+	var valinta := {"sx": 1.0, "auto": Vector3(2.7, 0, 3.1 + taka), "mopo": Vector3(-2.9, 0, 1.3)}
+	for v: Array in [[1.0, 3.1], [-1.0, 3.1], [1.0, 4.6], [-1.0, 4.6]]:
+		var sx: float = v[0]
+		var c := Vector3(sx * 2.7, 0, float(v[1]) + taka)
+		# Auto on käännetty perä ovelle (-Z): perä c.z - taka, keula c.z + etu, keskikohta (etu - taka) / 2 keskeltä.
+		var keski := c + Vector3(0, 0, (etu - taka) * 0.5)
+		if _muutto_vapaa(g.to_global(keski + Vector3(0, 0.9, 0)), g.global_basis, Vector3(1.0, 0.6, pit * 0.5 + 0.2)):
+			valinta = {"sx": sx, "auto": c, "mopo": Vector3(-sx * 2.9, 0, 1.3)}
+			break
+	for mz: float in [1.3, 2.4, 0.4]:
+		var m := Vector3(-float(valinta.sx) * 2.9, 0, mz)
+		if _muutto_vapaa(g.to_global(m + Vector3(0, 0.7, 0)), g.global_basis, Vector3(0.95, 0.5, 0.3)):
+			valinta.mopo = m
+			break
+	return valinta
+
+
+## Polun (paikalliset pisteet) pituus.
+func _muutto_pituus(path: Array) -> float:
+	var d := 0.0
+	for i in range(1, path.size()):
+		d += (path[i] as Vector3).distance_to(path[i - 1])
+	return d
+
+
+## Solmun avaruuden laatikon (lo..hi) kahdeksan kulmaa maailmassa (rajaus ja peittotarkistus).
+func _muutto_kulmat(n: Node3D, lo: Vector3, hi: Vector3) -> Array:
+	var out := []
+	for i in 8:
+		out.append(n.to_global(Vector3(hi.x if i & 1 else lo.x, hi.y if i & 2 else lo.y, hi.z if i & 4 else lo.z)))
+	return out
+
+
+## Hahmon rajauspisteet maailmassa: jalat, lantio sivuineen ja pää (päälaki).
+func _muutto_hahmo_pts(ch: Node3D) -> Array:
+	var p := ch.global_position
+	var head: Vector3 = ch.to_global(ch.bone_position("Head")) + Vector3.UP * 0.16
+	var r := ch.global_basis.x.normalized() * 0.28
+	return [p, p + Vector3.UP * 1.0 + r, p + Vector3.UP * 1.0 - r, head]
+
+
+## Kannettava esine hahmon mukana: paikka hahmon avaruudessa (origo esineen pohjassa), sama suunta kuin hahmolla.
+func _muutto_kanna(ch: Node3D, esine: Node3D, paikka: Vector3) -> void:
+	var b := ch.global_basis.orthonormalized()
+	esine.global_transform = Transform3D(b, ch.global_position + b * paikka)
+
+
+## Vartalon etupinta (pienin z hahmon avaruudessa, -Z = eteen) korkeusvälillä y0..y1 ja leveydellä |x| <= hx paistetun
+## verkon pisteistä; ilman näyttöä varaarvo.
+func _muutto_etupinta(pts: PackedVector3Array, y0: float, y1: float, hx: float, vara: float) -> float:
+	var z := INF
+	for p in pts:
+		if p.y >= y0 - 0.02 and p.y <= y1 + 0.02 and absf(p.x) <= hx + 0.02:
+			z = minf(z, p.z)
+	return z if z < INF else vara
+
+
+## Kävelevän hahmon pinta hahmon avaruudessa (paistettu verkko) koko askelsyklin ajalta: Walk kuudessa vaiheessa, jotta
+## reidet ja sääret eivät osu kannettavaan missään askeleen kohdassa. Animaatio palautetaan ennalleen.
+func _muutto_kavely_pinta(ch: Node3D, bones: Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var ap: AnimationPlayer = ch.anim
+	var oli := ap.current_animation
+	var kohta := ap.current_animation_position if oli != "" else 0.0
+	var pituus: float = ch.anim_length("Walk")
+	for i in 6:
+		ap.play("Walk", 0.0)
+		ap.seek(pituus * float(i) / 6.0, true)
+		ch.refresh_pose()
+		out.append_array(Pose.limb_points(ch, ch, bones))
+	if oli != "":
+		ap.play(oli, 0.0)
+		ap.seek(kohta, true)
+	ch.refresh_pose()
+	return out
+
+
+## Olkapäiden (upperarm) paikat hahmon avaruudessa Walk-animaation kuudessa vaiheessa: {"_r": [..], "_l": [..]}.
+## Animaatio palautetaan ennalleen. Takaperin kävely käy samat asennot läpi.
+func _muutto_kavely_olat(ch: Node3D) -> Dictionary:
+	var out := {"_r": [], "_l": []}
+	var ap: AnimationPlayer = ch.anim
+	var oli := ap.current_animation
+	var kohta := ap.current_animation_position if oli != "" else 0.0
+	var pituus: float = ch.anim_length("Walk")
+	for i in 6:
+		ap.play("Walk", 0.0)
+		ap.seek(pituus * float(i) / 6.0, true)
+		ch.refresh_pose()
+		for lr: String in ["_r", "_l"]:
+			(out[lr] as Array).append(ch.bone_position("upperarm" + lr))
+	if oli != "":
+		ap.play(oli, 0.0)
+		ap.seek(kohta, true)
+	ch.refresh_pose()
+	return out
+
+
+## Pisteen p suurin etäisyys listan pisteistä (kurotus kauimmasta olkapään paikasta).
+static func _muutto_kauimmas(p: Vector3, pts: Array) -> float:
+	var d := 0.0
+	for q: Vector3 in pts:
+		d = maxf(d, p.distance_to(q))
+	return d
+
+
+## Pistejoukon suurin keskinäinen etäisyys (olkapään liike askelsyklissä); tyhjä = 0.
+static func _muutto_hajonta(pts: Array) -> float:
+	var d := 0.0
+	for a: Vector3 in pts:
+		for b: Vector3 in pts:
+			d = maxf(d, a.distance_to(b))
+	return d
+
+
+## Olka- ja kyynärvarren mitta yhteensä (oikea käsi, hahmon avaruudessa).
+func _muutto_kasivarsi(ch: Node3D) -> float:
+	var o: Vector3 = ch.bone_position("upperarm_r")
+	var e: Vector3 = ch.bone_position("lowerarm_r")
+	return o.distance_to(e) + e.distance_to(ch.bone_position("hand_r"))
+
+
+## Kyynärpään paikka kuten character.gd _apply_ik laskee sen: olkapää a, ranne t, olka- ja kyynärvarren mitat l1 ja
+## l2, pole = vihje kyynärpään suunnasta (kaikki hahmon avaruudessa).
+func _muutto_kyynarpaa(a: Vector3, t: Vector3, l1: float, l2: float, pole: Vector3) -> Vector3:
+	var to_t := t - a
+	var d := clampf(to_t.length(), 0.01, (l1 + l2) * 0.999)
+	var dir := to_t.normalized()
+	var bend := ((pole - a) - dir * (pole - a).dot(dir)).normalized()
+	var cos_a := clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)
+	return a + dir * cos_a * l1 + bend * sqrt(1.0 - cos_a * cos_a) * l1
+
+
+## Kämmen pintaa vasten kyynärvarren jatkeena: c = kämmenen keskikohta pinnalla, into = kämmenestä pintaan (hahmon
+## avaruudessa). Sormet osoittavat kyynärvarren suuntaan pinnan tasossa (kyynärpää lasketaan IK:n tavoin vihjeestä
+## pole), joten ranne on lähes suora eikä nivelrajaus käännä kättä pinnasta irti tai sisään. Palauttaa IK-määrityksen
+## [lr, ranne, pole, käden asento, c, into] (_muutto_ik, _muutto_sovita); f0 = sormien suunnan alkuarvaus. Kämmen on
+## pinnan suuntainen; tarkka paikka mitataan kämmenen verkosta (_muutto_sovita) ja sormet sovitetaan pintaan erikseen
+## (_muutto_sormet_sovita lisää määritykseen sormien kierrot, indeksi 6).
+func _muutto_kammen(ch: Node3D, lr: String, c: Vector3, into: Vector3, pole: Vector3, f0: Vector3) -> Array:
+	var o: Vector3 = ch.bone_position("upperarm" + lr)
+	var e0: Vector3 = ch.bone_position("lowerarm" + lr)
+	var l1 := o.distance_to(e0)
+	var l2 := e0.distance_to(ch.bone_position("hand" + lr))
+	var f := (f0 - into * f0.dot(into)).normalized()
+	var w := c
+	for i in 5:
+		w = c - f * MUUTTO_PALM_FWD - into * MUUTTO_PALM_GAP
+		var fa := (w - _muutto_kyynarpaa(o, w, l1, l2, pole)).normalized()
+		var fp := fa - into * fa.dot(into)
+		if fp.length() > 0.2:
+			f = fp.normalized()
+	return [lr, w, pole, _muutto_kasi_asento(ch, lr, f, into), c, into]
+
+
+## Käden luun paikalliset akselit luuston lepoasennosta (ei oletusta luun rullauksesta: MPFB-luurangon käden luussa
+## kämmenen normaali on n. (-0,6, 0, 0,8) oikealla, ei Pose.palm_on:n olettama -X): [sormet keskisormen tyveen
+## (kuten nivelet.gd:n käden kehys), kämmenen normaali kämmenpuolelle]. Rystyslinja r pikkusormen tyvestä etusormen
+## tyveen: oikea käsi n = r x f, vasen f x r. Tyhjä, jos luita ei ole.
+func _muutto_kasi_akselit(ch: Node3D, lr: String) -> Array:
+	var sk: Skeleton3D = ch.skeleton
+	var ih := sk.find_bone("hand" + lr)
+	var ii := sk.find_bone("index_01" + lr)
+	var im := sk.find_bone("middle_01" + lr)
+	var ip := sk.find_bone("pinky_01" + lr)
+	if ih < 0 or ii < 0 or im < 0 or ip < 0:
+		return []
+	var hi := sk.get_bone_global_rest(ih).affine_inverse()
+	var f := (hi * sk.get_bone_global_rest(im).origin).normalized()
+	var r := hi * sk.get_bone_global_rest(ii).origin - hi * sk.get_bone_global_rest(ip).origin
+	r = (r - f * f.dot(r)).normalized()
+	var n := r.cross(f) if lr == "_r" else f.cross(r)
+	return [f, n.normalized()]
+
+
+## Käden asento hahmon avaruudessa (set_ik_orient): sormet suuntaan fingers ja kämmen suuntaan into käden luun omista
+## akseleista (_muutto_kasi_akselit); ilman niitä Pose.palm_on.
+func _muutto_kasi_asento(ch: Node3D, lr: String, fingers: Vector3, into: Vector3) -> Basis:
+	var ax := _muutto_kasi_akselit(ch, lr)
+	if ax.is_empty():
+		return Pose.palm_on(fingers, into, lr == "_l")
+	var fl: Vector3 = ax[0]
+	var nl: Vector3 = ax[1]
+	nl = (nl - fl * nl.dot(fl)).normalized()
+	var n := into.normalized()
+	var fw := (fingers - n * fingers.dot(n)).normalized()
+	return Basis(fw, n, fw.cross(n)) * Basis(fl, nl, fl.cross(nl)).inverse()
+
+
+## Käsivarsien IK määrityksistä (_muutto_kammen): ranne kohteeseen, kämmenen asento ja avoin käsi peukalo kämmenen tasossa;
+## sormet pintaan sovitettuina (määrityksen indeksi 6, _muutto_sormet_sovita) character.gd set_grip:llä. siirto = ranteen
+## ja vihjeen siirto hahmon avaruudessa (esim. kantajien maan korkeusero); tyhjenna = clear_ik ensin (ruutukohtaisessa
+## päivityksessä false: sormien kierrot ovat jo paikallaan).
+func _muutto_ik(ch: Node3D, specs: Array, siirto := Vector3.ZERO, tyhjenna := true) -> void:
+	if tyhjenna:
+		ch.clear_ik()
+	for sp: Array in specs:
+		var lr: String = sp[0]
+		ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, (sp[1] as Vector3) + siirto, (sp[2] as Vector3) + siirto)
+		ch.set_ik_orient("arm" + lr, sp[3], 1.0)
+		ch.set_open_hand(lr, 1.0, true)
+		if tyhjenna or not ch.has_grip(lr):
+			var rots := _muutto_peukalo(ch, lr)
+			if sp.size() > 6 and sp[6] is Dictionary:
+				rots.merge(sp[6], true)
+			ch.set_grip(lr, rots)
+
+
+## Peukalon kiinteä asento kantaessa (set_grip): lepoasento, jonka kärki käännetään kämmenen tasoon (character.gd
+## _flat_thumb, kämmenen avaruudessa, joten vasen ja oikea ovat peilikuvat). Avoin käsi (set_open_hand) jättäisi peukalon
+## puoliksi animaation asentoon, jolloin se liikkuisi kävellessä ja painuisi kannettavaan; kiinteänä kämmenen sovitus
+## (_muutto_sovita, peukalo mukana) pätee koko kannon ajan. {luu: paikallinen kierto} tai tyhjä.
+func _muutto_peukalo(ch: Node3D, lr: String) -> Dictionary:
+	var sk: Skeleton3D = ch.skeleton
+	var luut: Array[int] = []
+	for k: String in ["01", "02", "03"]:
+		var i := sk.find_bone("thumb_%s%s" % [k, lr])
+		if i < 0:
+			return {}
+		luut.append(i)
+	var vanhat: Array[Quaternion] = []
+	for i in luut:
+		vanhat.append(sk.get_bone_pose_rotation(i))
+		sk.set_bone_pose_rotation(i, sk.get_bone_rest(i).basis.get_rotation_quaternion())
+	if ch.has_method("_flat_thumb"):
+		ch.call("_flat_thumb", lr, 1.0)
+	var out := {}
+	for j in luut.size():
+		out[luut[j]] = sk.get_bone_pose_rotation(luut[j])
+		sk.set_bone_pose_rotation(luut[j], vanhat[j])
+	return out
+
+
+## Kantaja irti: IK, avoin käsi ja sormien ote (set_grip) pois molemmista käsistä.
+func _muutto_irti(ch: Node3D) -> void:
+	ch.clear_ik()
+	for lr: String in ["_l", "_r"]:
+		ch.clear_grip(lr)
+
+
+## Käden ja sormien luut (paistetun verkon pisteet kämmenen sovitukseen).
+func _muutto_kasiluut(ch: Node3D, lr: String) -> Array:
+	var out := []
+	var sk: Skeleton3D = ch.skeleton
+	for i in sk.get_bone_count():
+		var bn := sk.get_bone_name(i)
+		if bn.ends_with(lr) and (bn.begins_with("hand") or bn.begins_with("thumb") or bn.begins_with("index")
+				or bn.begins_with("middle") or bn.begins_with("ring") or bn.begins_with("pinky")):
+			out.append(bn)
+	return out
+
+
+## Kämmenet pintaan laskemalla (CLAUDE.md: mittaa pinnasta, ei luista): IK käyttöön, kämmenen (käden luun) paistettu
+## verkko hahmon avaruudessa ja syvin piste pinnan kohdalla (yli[i]: Callable(p) -> bool, pinnan alue) pinnan normaalin
+## into suunnassa; ranne siirretään niin, että syvin piste jää MUUTTO_KAMMEN_VARA:n päähän pinnasta (myös rako
+## suljetaan). Sormet sovitetaan tämän jälkeen erikseen (_muutto_sormet_sovita). Enintään kolme kierrosta (nivelrajat ja
+## IK:n tarkkuus). Muuttaa määritysten ranteen paikan; IK pois lopuksi. Ilman näyttöä (headless: ei verkkoa)
+## määritykset jäävät laskennallisiksi.
+func _muutto_sovita(ch: Node3D, specs: Array, yli: Array) -> void:
+	var luut := {}
+	for sp: Array in specs:
+		var lr := String(sp[0])
+		luut[lr] = ["hand" + lr, "thumb_01" + lr, "thumb_02" + lr, "thumb_03" + lr]  # sormet sovitetaan erikseen
+	for kierros in 3:
+		_muutto_ik(ch, specs)
+		ch.refresh_pose()
+		var valmis := true
+		for i in specs.size():
+			var sp: Array = specs[i]
+			var c: Vector3 = sp[4]
+			var into: Vector3 = sp[5]
+			var alue: Callable = yli[i]
+			var syvin := -INF
+			for p: Vector3 in Pose.limb_points(ch, ch, luut[sp[0]]):
+				if alue.call(p):
+					syvin = maxf(syvin, (p - c).dot(into))
+			if syvin == -INF:
+				continue
+			var siirto := syvin + MUUTTO_KAMMEN_VARA
+			if absf(siirto) > 0.0015:
+				valmis = false
+				sp[1] = (sp[1] as Vector3) - into * siirto
+		if valmis:
+			break
+	ch.clear_ik()
+	ch.refresh_pose()
+
+
+## Sormet kannettavan pintaan (CLAUDE.md: mittaa pinnasta, ei luista; ei harallisia "jazz-käsiä"): etu-, keski-,
+## nimettömän ja pikkusormen nivelet koukistuvat tyvestä kärkeen kukin kämmenen puolelle, kunnes nivelen jälkeinen sormen
+## osa koskee pintaa, kuten Ote.hold sylinterille mutta mielivaltaiselle pinnalle: tasolla sormi jää suoraksi pintaa
+## vasten, reunan yli jäävä sormi kiertää reunan ja tyhjään jäävä koukistuu rennosti (MUUTTO_SORMI_RENTO). Ensin sormet
+## vierekkäin (tyvinivel kämmenen normaalin ympäri kohti keskisormea, MUUTTO_SORMET_KOKOON). pinta: hahmon avaruuden
+## piste -> etumerkillinen etäisyys kannettavan pinnasta (+ = ulkona); r: sormi -> sormen luun etäisyys pinnasta
+## (paksuuden puolikas, _muutto_sormet_sovita sovittaa sen verkosta). Käden asento nykyisestä asennosta (IK käytössä),
+## sormet lepoasennosta. Kulmat lepoasennosta MUUTTO_SORMI_MIN..MAX (nivelet.gd FINGER -rajojen sisällä). Palauttaa
+## {"rots": {luu: paikallinen kierto} (set_grip), "kosketus": {sormi: bool}}; tyhjä, jos luita ei ole.
+func _muutto_sormet_pintaan(ch: Node3D, lr: String, pinta: Callable, r: Dictionary) -> Dictionary:
+	var sk: Skeleton3D = ch.skeleton
+	var ax := _muutto_kasi_akselit(ch, lr)
+	var ih := sk.find_bone("hand" + lr)
+	if ax.is_empty() or ih < 0:
+		return {}
+	var xf: Transform3D = ch.model.transform * sk.transform  # luuranko -> hahmo
+	var hg := sk.get_bone_global_pose(ih)
+	hg.basis = hg.basis.orthonormalized()
+	var n_h: Vector3 = (hg.basis * (ax[1] as Vector3)).normalized()  # kämmenen normaali kämmenen puolelle
+	var etaisyys := func(p: Vector3) -> float: return float(pinta.call(xf * p))
+	var sormet := {}
+	for fn: String in MUUTTO_SORMET:
+		var luut: Array = []
+		for k: String in ["01", "02", "03"]:
+			var bi := sk.find_bone("%s_%s%s" % [fn, k, lr])
+			if bi >= 0:
+				luut.append(bi)
+		if luut.size() < 3:
+			continue
+		var gs: Array = []
+		var par := hg
+		for bi: int in luut:
+			var g := par * Transform3D(Basis(sk.get_bone_rest(bi).basis.get_rotation_quaternion()), sk.get_bone_pose_position(bi))
+			gs.append(g)
+			par = g
+		var leaf := sk.find_bone("%s_04_leaf%s" % [fn, lr])
+		var g2: Transform3D = gs[2]
+		var tip: Vector3 = par * sk.get_bone_rest(leaf).origin if leaf >= 0 else g2.origin + (g2.origin - (gs[1] as Transform3D).origin) * 0.85
+		sormet[fn] = {"luut": luut, "gs": gs, "pts": [(gs[0] as Transform3D).origin, (gs[1] as Transform3D).origin, g2.origin, tip]}
+	if not sormet.has("middle"):
+		return {}
+	var mp: Array = sormet.middle.pts
+	var kd: Vector3 = (mp[1] as Vector3) - (mp[0] as Vector3)
+	kd = (kd - n_h * kd.dot(n_h)).normalized()
+	var rots := {}
+	var kosketus := {}
+	for fn: String in sormet:
+		var s: Dictionary = sormet[fn]
+		var gs: Array = s.gs
+		var pts: Array = s.pts
+		if fn != "middle":  # vierekkäin: tyvinivel kämmenen normaalin ympäri kohti keskisormen suuntaa
+			var d: Vector3 = (pts[1] as Vector3) - (pts[0] as Vector3)
+			d = (d - n_h * d.dot(n_h)).normalized()
+			_muutto_kierra(gs, pts, 0, Basis(n_h, atan2(n_h.dot(d.cross(kd)), d.dot(kd)) * MUUTTO_SORMET_KOKOON))
+		var sarana: Vector3 = ((pts[1] as Vector3) - (pts[0] as Vector3)).cross(n_h).normalized()  # + = kohti kämmentä
+		var rf: float = float(r.get(fn, MUUTTO_SORMI_R)) + MUUTTO_SORMI_RAKO
+		var osui := false
+		for j in 3:
+			var th := _muutto_sormi_kulma(pts, j, sarana, rf, etaisyys)
+			if is_nan(th):
+				th = MUUTTO_SORMI_RENTO[j]
+			else:
+				osui = true
+			_muutto_kierra(gs, pts, j, Basis(sarana, th))
+		kosketus[fn] = osui
+		var par := hg
+		for j in 3:
+			var g: Transform3D = gs[j]
+			rots[s.luut[j]] = (par.basis.inverse() * g.basis).orthonormalized().get_rotation_quaternion()
+			par = g
+	return {"rots": rots, "kosketus": kosketus}
+
+
+## Sormen nivelen j kierto q nivelen ympäri: nivelen ja sen jälkeisten luiden kehykset gs ja pisteet pts (nivelet ja kärki).
+static func _muutto_kierra(gs: Array, pts: Array, j: int, q: Basis) -> void:
+	var o: Vector3 = pts[j]
+	var t := Transform3D(q, o - q * o)
+	for k in range(j, gs.size()):
+		gs[k] = t * (gs[k] as Transform3D)
+	for k in range(j + 1, pts.size()):
+		pts[k] = t * (pts[k] as Vector3)
+
+
+## Sormen nivelen j koukistus (rad lepoasennosta, saranan ympäri), jolla nivelen jälkeinen sormen osa juuri koskee pintaa
+## (näytepisteiden pienin etäisyys - rf = 0): haku yliojennuksesta koukkuun 6° askelin ja puolitus. NAN = ei pintaa koko
+## liikeradalla (sormi tyhjän päällä).
+func _muutto_sormi_kulma(pts: Array, j: int, sarana: Vector3, rf: float, etaisyys: Callable) -> float:
+	var o: Vector3 = pts[j]
+	var naytteet := []
+	for k in range(j, 3):
+		var pa: Vector3 = pts[k]
+		var pb: Vector3 = pts[k + 1]
+		for u: float in ([0.4, 0.75, 1.0] if k == j else [0.25, 0.5, 0.75, 1.0]):
+			naytteet.append(pa.lerp(pb, u) - o)
+	var vapaa := func(th: float) -> float:
+		var q := Basis(sarana, th)
+		var m := INF
+		for v: Vector3 in naytteet:
+			m = minf(m, float(etaisyys.call(o + q * v)) - rf)
+		return m
+	var a: float = MUUTTO_SORMI_MIN[j]
+	var hi: float = MUUTTO_SORMI_MAX[j]
+	if float(vapaa.call(a)) <= 0.0:
+		return a  # jo yliojennettuna pinnassa: suorempaa ei saa
+	while a < hi:
+		var b := minf(a + deg_to_rad(6.0), hi)
+		if float(vapaa.call(b)) <= 0.0:
+			for i in 5:
+				var m := (a + b) * 0.5
+				if float(vapaa.call(m)) <= 0.0:
+					b = m
+				else:
+					a = m
+			return a
+		a = b
+	return NAN
+
+
+## Sormet pintaan kaikille määrityksille (pinnat[i]: määrityksen i kannettavan etäisyysfunktio hahmon avaruudessa):
+## IK käyttöön (kämmenet jo sovitettu, _muutto_sovita), kierrot _muutto_sormet_pintaan:lla ja sormen paksuus paistetusta
+## verkosta: pintaan osuvan sormen lähin verkon piste MUUTTO_SORMI_RAKO:n päähän pinnasta (r korjataan, enintään kolme
+## kierrosta). Kierrot määrityksen indeksiin 6 (_muutto_ik asettaa ne); IK ja ote pois lopuksi. Palauttaa sormet, jotka
+## koskevat pintaa ({lr: {sormi: bool}}).
+func _muutto_sormet_sovita(ch: Node3D, specs: Array, pinnat: Array) -> Dictionary:
+	for sp: Array in specs:
+		sp.resize(6)
+	_muutto_ik(ch, specs)
+	ch.refresh_pose()
+	var r := []
+	var kosk := {}
+	for i in specs.size():
+		r.append({})
+	var verkko := DisplayServer.get_name() != "headless"
+	for kierros in 3:
+		for i in specs.size():
+			var sp: Array = specs[i]
+			var t := _muutto_sormet_pintaan(ch, sp[0], pinnat[i], r[i])
+			if t.is_empty():
+				continue
+			sp.resize(7)
+			sp[6] = t.rots
+			kosk[sp[0]] = t.kosketus
+			var rots := _muutto_peukalo(ch, sp[0])
+			rots.merge(t.rots, true)
+			ch.set_grip(sp[0], rots)
+		ch.refresh_pose()
+		if not verkko:
+			break
+		var valmis := true
+		for i in specs.size():
+			var lr: String = specs[i][0]
+			var luut := []
+			for fn: String in MUUTTO_SORMET:
+				for k: String in ["01", "02", "03"]:
+					luut.append("%s_%s%s" % [fn, k, lr])
+			var w := []
+			var pts := Pose.limb_points(ch, ch, luut, 1, w)
+			var lahin := {}
+			for k in pts.size():
+				var paras := ""
+				var pw := -1.0
+				for bn: String in (w[k] as Dictionary):
+					if float(w[k][bn]) > pw:
+						pw = float(w[k][bn])
+						paras = bn
+				var fn := paras.get_slice("_", 0)
+				lahin[fn] = minf(float(lahin.get(fn, INF)), float((pinnat[i] as Callable).call(pts[k])))
+			for fn: String in lahin:
+				if not bool((kosk.get(lr, {}) as Dictionary).get(fn, false)) or float(lahin[fn]) > 0.03:
+					continue
+				var korjaus: float = MUUTTO_SORMI_RAKO - float(lahin[fn])
+				if absf(korjaus) > 0.001:
+					valmis = false
+					r[i][fn] = clampf(float(r[i].get(fn, MUUTTO_SORMI_R)) + korjaus, 0.004, 0.03)
+		if valmis:
+			break
+	_muutto_irti(ch)
+	ch.refresh_pose()
+	return kosk
+
+
+## Laatikon etumerkillinen etäisyys (+ = ulkona): p laatikon avaruudessa keskipiste origossa, h = puolikoot.
+static func _muutto_sdf_laatikko(p: Vector3, h: Vector3) -> float:
+	var q := p.abs() - h
+	return Vector3(maxf(q.x, 0.0), maxf(q.y, 0.0), maxf(q.z, 0.0)).length() + minf(maxf(q.x, maxf(q.y, q.z)), 0.0)
+
+
+## Nojatuolin osien etumerkillinen etäisyys tuolin avaruudessa (muutto_props.gd mitat): selka = selkänojan levy,
+## ylärulla ja sivureunojen kedrat; nojat = käsinojat pyöristettyine etupäineen ja etutolpat (6°:n kallistus ohitetaan).
+## Sormien sovitus ja testin raot (tools/testit/muutto.gd).
+static func _muutto_sdf_tuoli(p: Vector3, selka: bool, nojat: bool) -> float:
+	var P := MuuttoProps
+	var d := INF
+	if selka:
+		var q := Basis(Vector3.RIGHT, deg_to_rad(P.TUOLI_SELKA_KALLISTUS)).inverse() * (p - Vector3(0, P.TUOLI_ISTUIN_Y, P.TUOLI_SELKA_Z))
+		d = minf(d, _muutto_sdf_laatikko(q - Vector3(0, P.TUOLI_SELKA_KORKEUS * 0.5, P.TUOLI_SELKA_PAKSUUS * 0.5),
+			Vector3(P.TUOLI_SELKA_PUOLI, P.TUOLI_SELKA_KORKEUS * 0.5, P.TUOLI_SELKA_PAKSUUS * 0.5)))
+		var rulla := Vector2(q.y - P.TUOLI_SELKA_KORKEUS, q.z - P.TUOLI_SELKA_PAKSUUS * 0.5)
+		d = minf(d, maxf(rulla.length() - P.TUOLI_SELKA_RULLA, absf(q.x) - P.TUOLI_SELKA_PUOLI))
+		var kedra := Vector2(absf(q.x) - P.TUOLI_SELKA_PUOLI, q.z).length() - 0.007
+		d = minf(d, maxf(kedra, absf(q.y - P.TUOLI_SELKA_KORKEUS * 0.5) - P.TUOLI_SELKA_KORKEUS * 0.5))
+	if nojat:
+		var noja_y := P.TUOLI_KASINOJA_Y - P.TUOLI_KASINOJA_T * 0.5
+		var th := P.TUOLI_KASINOJA_Y - P.TUOLI_KASINOJA_T - P.TUOLI_ISTUIN_Y + 0.01
+		for sx: float in [-1.0, 1.0]:
+			var x := sx * P.TUOLI_KASINOJA_X
+			d = minf(d, _muutto_sdf_laatikko(p - Vector3(x, noja_y, (P.TUOLI_KASINOJA_Z0 + P.TUOLI_KASINOJA_Z1) * 0.5),
+				Vector3(P.TUOLI_KASINOJA_W * 0.5, P.TUOLI_KASINOJA_T * 0.5, (P.TUOLI_KASINOJA_Z1 - P.TUOLI_KASINOJA_Z0) * 0.5)))
+			var e := Vector2(p.x - x, p.z - P.TUOLI_KASINOJA_Z0)
+			d = minf(d, maxf(e.length() - P.TUOLI_KASINOJA_W * 0.5, absf(p.y - noja_y) - P.TUOLI_KASINOJA_T * 0.5))
+			d = minf(d, _muutto_sdf_laatikko(p - Vector3(sx * P.TUOLI_ETUTOLPPA_X, P.TUOLI_ISTUIN_Y - 0.005 + th * 0.5,
+				P.TUOLI_ETUTOLPPA_Z), Vector3(0.0175, th * 0.5, 0.02)))
+	return d
+
+
+## Laatikko sylissä vatsan ja rinnan edessä: kämmenet laatikon X-kyljillä alaosassa (_muutto_kasi_asento),
+## sormet kyynärvarren jatkeena, kyynärpäät alhaalla vartalon sivuilla. Laatikon takapinta MUUTTO_RAKO:n päähän vartalon
+## etupinnasta (paistettu verkko askelsyklin ajalta: vatsa, rinta ja reidet) ja pohja niin matalalle kuin kämmenet
+## ylettyvät kyynärpää koukussa (MUUTTO_KURKOTUS_LAATIKKO). Sormet laatikon kylkeä vasten vierekkäin
+## (_muutto_sormet_sovita). Hahmon avaruudessa; palauttaa {"paikka": laatikon origo (pohjan keskellä), "ik":
+## käsivarsien IK-määritykset sormineen (_muutto_ik), "kosketus": pintaan osuvat sormet}.
+func _muutto_laatikko_ote(ch: Node3D, size: Vector3) -> Dictionary:
+	_muutto_irti(ch)
+	var vartalo := _muutto_kavely_pinta(ch, ["pelvis", "spine_01", "spine_02", "spine_03", "thigh_l", "thigh_r"])
+	var olka: Vector3 = ch.bone_position("upperarm_r")
+	var mitta := _muutto_kasivarsi(ch)
+	var paikka := Vector3.ZERO
+	var y := olka.y - 0.9
+	while y < olka.y - 0.25:
+		var zc := _muutto_etupinta(vartalo, y, y + size.y, size.x * 0.5, -0.17) - MUUTTO_RAKO - size.z * 0.5
+		paikka = Vector3(0, y, zc)
+		var w := Vector3(size.x * 0.5 + MUUTTO_PALM_GAP, y + size.y * 0.42, zc + size.z * 0.15 + MUUTTO_PALM_FWD)
+		if w.distance_to(olka) <= MUUTTO_KURKOTUS_LAATIKKO * mitta:
+			break
+		y += 0.01
+	var ik := []
+	var yli := []
+	for lr: String in ["_r", "_l"]:
+		var s := 1.0 if lr == "_r" else -1.0
+		var c := Vector3(s * size.x * 0.5, paikka.y + size.y * 0.42, paikka.z + size.z * 0.15)
+		var o: Vector3 = ch.bone_position("upperarm" + lr)
+		# Kyynärpäät selvästi ulkona: kyynärvarsi ei leikkaa laatikon takakulmaa missään askeleen vaiheessa.
+		ik.append(_muutto_kammen(ch, lr, c, Vector3(-s, 0, 0), o + Vector3(s * 0.55, -0.6, 0.2), Vector3(0, -0.3, -1)))
+		var pz := paikka
+		var kylki := func(p: Vector3) -> bool:
+			return s * p.x > 0.0 and absf(p.z - pz.z) < size.z * 0.5 and p.y > pz.y and p.y < pz.y + size.y
+		yli.append(kylki)
+	_muutto_sovita(ch, ik, yli)
+	var keski := paikka + Vector3(0, size.y * 0.5, 0)
+	var pinta := func(p: Vector3) -> float: return _muutto_sdf_laatikko(p - keski, size * 0.5)
+	var kosk := _muutto_sormet_sovita(ch, ik, [pinta, pinta])
+	return {"paikka": paikka, "ik": ik, "kosketus": kosk}
+
+
+## Nojatuolin kanto. Santtu tuolin takana (sama suunta kuin tuolilla, -Z eteen): selkänoja MUUTTO_RAKO:n päässä vatsasta
+## ja rinnasta, kämmenet selkänojan kyljillä kuin halaten (MuuttoProps.tuoli_selka_kylki) ja sormet selkänojan etureunan
+## ympäri (_muutto_sormet_sovita), kyynärpäät ulkona selkänojan sivuilla. Masa (jos mukana) tuolin edessä kasvot tuoliin
+## päin (kävelee takaperin), kämmenet ylöspäin käsinojien alla etupään takana (MUUTTO_MASAN_OTE_Z), sormet käsinojan
+## alapintaa vasten, ja vartalo MUUTTO_RAKO:n päässä tuolin etureunasta. Vartalot koko askelsyklin ajalta
+## (_muutto_kavely_pinta, 1 cm:n korkeuslokerot). Nosto (lift) ja kallistus (etupää ylös, MUUTTO_KALLISTUS): selkänojan
+## yläreuna vähintään MUUTTO_LEUKA_VARA Santun leuan alapuolella (Santtu näkee tuolin yli, kasvot eivät painu rullaan),
+## Santun kämmenet mieluiten MUUTTO_KASI_ALLA olkapään alla, ja kummankin kädet ylettyvät (MUUTTO_KURKOTUS_TUOLI,
+## MUUTTO_KURKOTUS_MASA) koko askelsyklin ajan (olkapäät Walk-animaation kuudesta vaiheesta, _muutto_kavely_olat: kävely
+## heiluttaa olkapäitä, ja suorin käsin kurottava käsi irtoaisi käsinojasta): pienin
+## kallistus, jolla kaikki täyttyvät; jos mikään ei täyty, pienin ylitys ("ylettyy" false). Akselit: tuolin avaruus =
+## Santun akselit (-Z = tuolin etupuoli ja Santun katse), origo Santun avaruudessa (0, lift, zc), kallistus X-akselin
+## ympäri. Masan avaruus Santun avaruudesta: (-x, y, zm - z). Palauttaa {"lift", "kallistus" (rad), "zc", "zm" (Masan
+## juuri Santun avaruudessa, z), "yk" (Santun otteen korkeus tuolissa), "leuka", "yla" (selkänojan yläreuna tuolin
+## origosta kallistettuna), "suhde" (Santun ja Masan kurotus olka- ja kyynärvarren mitasta, kauimmasta olkapäästä),
+## "ylettyy", "olka_heilunta" (olkapään liike askelsyklissä, m), "ik_s", "ik_m"}.
+func _muutto_tuoli_ote(san: Node3D, masa: Node3D) -> Dictionary:
+	var P := MuuttoProps
+	var runko := ["pelvis", "spine_01", "spine_02", "spine_03", "thigh_l", "thigh_r", "calf_l", "calf_r"]
+	_muutto_irti(san)
+	var ps := _muutto_kavely_pinta(san, runko)
+	var olka_s: Vector3 = san.bone_position("upperarm_r")
+	var olat_s := _muutto_kavely_olat(san)  # kurotus kauimmasta olkapään paikasta: kädet ylettyvät koko askelsyklin
+	var olat_m := {}
+	var mitta_s := _muutto_kasivarsi(san)
+	var leuka := _muutto_leuka(san)
+	var s_kesk := _muutto_lokerot(ps, 0.0, 0.34)  # keskiosa: selkänoja ja istuinrunko
+	var s_sivu := _muutto_lokerot(ps, 0.22, 0.34)  # sivut: jalat
+	var m_kesk := {}
+	var m_sivu := {}
+	var mitta_m := 1.0
+	var olka_m := Vector3.ZERO
+	if masa != null:
+		_muutto_irti(masa)
+		var pm := _muutto_kavely_pinta(masa, runko)
+		m_kesk = _muutto_lokerot(pm, 0.0, 0.33)
+		m_sivu = _muutto_lokerot(pm, 0.22, 0.33)
+		mitta_m = _muutto_kasivarsi(masa)
+		olka_m = masa.bone_position("upperarm_r")
+		olat_m = _muutto_kavely_olat(masa)
+	var ala_y := P.TUOLI_KASINOJA_Y - P.TUOLI_KASINOJA_T
+	var tavoite := olka_s.y - MUUTTO_KASI_ALLA  # Santun kämmenten korkeus
+	var paras := {}
+	var paras_v := INF
+	for kd: float in (MUUTTO_KALLISTUS if masa != null else [0.0]):
+		var tb := Basis(Vector3.RIGHT, deg_to_rad(kd))
+		var taka := _muutto_tuoli_reuna(tb, true)
+		var etu := _muutto_tuoli_reuna(tb, false)
+		var yla := _muutto_tuoli_yla(tb)
+		var lift_max := leuka - MUUTTO_LEUKA_VARA - yla
+		var k_mid := P.tuoli_selka_kylki((MUUTTO_SELKA_OTE_Y.x + MUUTTO_SELKA_OTE_Y.y) * 0.5, 1.0, 0.5)
+		var lift := snappedf(minf(clampf(tavoite - (tb * k_mid).y, 0.25, 0.7), lift_max), 0.01)
+		while true:
+			var sh := roundi(lift * 100.0)
+			var zc := _muutto_rako_z(s_kesk, s_sivu, taka, sh, true)
+			if zc == INF:
+				zc = -0.62
+			var zm := 0.0
+			var suhde_m := 0.0
+			if masa != null:
+				var zr := _muutto_rako_z(m_kesk, m_sivu, etu, sh, false)
+				zm = zc + (zr if zr < INF else -0.62)
+				var u := tb * Vector3.UP
+				for lr: String in ["_r", "_l"]:
+					var sm := 1.0 if lr == "_r" else -1.0
+					var c := tb * Vector3(-sm * P.TUOLI_KASINOJA_X, ala_y, MUUTTO_MASAN_OTE_Z) + Vector3(0, lift, zc)
+					var wm := Vector3(-c.x, c.y, zm - c.z) - Vector3(-u.x, u.y, -u.z) * MUUTTO_PALM_GAP + Vector3(0, 0, MUUTTO_PALM_FWD)
+					suhde_m = maxf(suhde_m, _muutto_kauimmas(wm, olat_m[lr]) / mitta_m)
+			var yk := _muutto_selka_ote_y(tb, lift, tavoite)
+			var suhde_s := 0.0
+			for lr: String in ["_r", "_l"]:
+				var ws := tb * P.tuoli_selka_kylki(yk, 1.0 if lr == "_r" else -1.0, 0.5) + Vector3(0, lift, zc)
+				suhde_s = maxf(suhde_s, _muutto_kauimmas(ws, olat_s[lr]) / mitta_s)
+			var v := maxf(0.0, suhde_m - MUUTTO_KURKOTUS_MASA) + maxf(0.0, suhde_s - MUUTTO_KURKOTUS_TUOLI) + maxf(0.0, lift - lift_max)
+			if v < paras_v - 1e-6:
+				paras_v = v
+				paras = {"lift": lift, "kallistus": deg_to_rad(kd), "zc": zc, "zm": zm, "yk": yk, "leuka": leuka, "yla": yla,
+					"suhde": Vector2(suhde_s, suhde_m)}
+			if v <= 0.0 or lift >= lift_max - 0.005 or lift >= 0.9:
+				break
+			lift += 0.01
+		if paras_v <= 0.0:
+			break
+	var lift_f: float = paras.lift
+	var tb_f := Basis(Vector3.RIGHT, float(paras.kallistus))
+	var zc_f: float = paras.zc
+	var zm_f: float = paras.zm
+	var yk_f: float = paras.yk
+	var tuoli_t := Transform3D(tb_f, Vector3(0, lift_f, zc_f))  # tuolin avaruus -> Santun avaruus
+	var tuoli_i := tuoli_t.affine_inverse()
+	# Selkänojan levyn avaruus (nivel alareunan etureunassa, kallistukset X-akselin ympäri) Santun avaruudesta.
+	var levy_o := tuoli_t * Vector3(0, P.TUOLI_ISTUIN_Y, P.TUOLI_SELKA_Z)
+	var levy_b := (tb_f * Basis(Vector3.RIGHT, deg_to_rad(P.TUOLI_SELKA_KALLISTUS))).inverse()
+	var pinta_s := func(p: Vector3) -> float: return _muutto_sdf_tuoli(tuoli_i * p, true, true)
+	var pinta_m := func(p: Vector3) -> float: return _muutto_sdf_tuoli(tuoli_i * Vector3(-p.x, p.y, zm_f - p.z), false, true)
+	var ik_s := []
+	var ik_m := []
+	var yli_s := []
+	var yli_m := []
+	for lr: String in ["_r", "_l"]:
+		var s := 1.0 if lr == "_r" else -1.0
+		# Santtu: kämmen levyn kyljen tasossa (x = puolileveys), sormet eteen (tuolin etupuolelle).
+		var k := P.tuoli_selka_kylki(yk_f, s, 0.5)
+		var o: Vector3 = san.bone_position("upperarm" + lr)
+		ik_s.append(_muutto_kammen(san, lr, tuoli_t * Vector3(s * P.TUOLI_SELKA_PUOLI, k.y, k.z), Vector3(-s, 0, 0),
+			o + Vector3(s * 0.5, -0.45, 0.1), Vector3(0, -0.2, -1)))
+		var kylki := func(p: Vector3) -> bool:
+			var q: Vector3 = levy_b * (p - levy_o)
+			return s * q.x > 0.0 and q.y > 0.0 and q.y < MuuttoProps.TUOLI_SELKA_KORKEUS and q.z > 0.0 and q.z < MuuttoProps.TUOLI_SELKA_PAKSUUS
+		yli_s.append(kylki)
+		if masa != null:
+			# Masa kasvot tuoliin: hänen oikea kätensä on tuolin -X-käsinojalla. Kämmen ylöspäin käsinojan alapintaa vasten
+			# (tuolin ylös kallistettuna), sormet tuolin takaosaa kohti (Masan -Z); kyynärpäät alhaalla vartalon vierellä.
+			var c := tuoli_t * Vector3(-s * P.TUOLI_KASINOJA_X, ala_y, MUUTTO_MASAN_OTE_Z)
+			var u := tb_f * Vector3.UP
+			var om: Vector3 = masa.bone_position("upperarm" + lr)
+			ik_m.append(_muutto_kammen(masa, lr, Vector3(-c.x, c.y, zm_f - c.z), Vector3(-u.x, u.y, -u.z),
+				om + Vector3(s * 0.12, -0.8, 0.35), Vector3.FORWARD))
+			var alla := func(p: Vector3) -> bool:
+				var cp: Vector3 = tuoli_i * Vector3(-p.x, p.y, zm_f - p.z)
+				return absf(cp.x + s * MuuttoProps.TUOLI_KASINOJA_X) < MuuttoProps.TUOLI_KASINOJA_W * 0.5 \
+					and cp.z > MuuttoProps.TUOLI_KASINOJA_Z0 - 0.02 and cp.z < MuuttoProps.TUOLI_KASINOJA_Z1 \
+					and cp.y < MuuttoProps.TUOLI_KASINOJA_Y
+			yli_m.append(alla)
+	_muutto_sovita(san, ik_s, yli_s)
+	var kosk_s := _muutto_sormet_sovita(san, ik_s, [pinta_s, pinta_s])
+	var kosk_m := {}
+	if masa != null:
+		_muutto_sovita(masa, ik_m, yli_m)
+		kosk_m = _muutto_sormet_sovita(masa, ik_m, [pinta_m, pinta_m])
+	var ws_f: Vector3 = ik_s[0][1]
+	paras["ylettyy"] = paras_v <= 0.0 and _muutto_kauimmas(ws_f, olat_s["_r"]) <= MUUTTO_KURKOTUS_TUOLI * mitta_s
+	paras["olka_heilunta"] = Vector2(_muutto_hajonta(olat_s["_r"]), _muutto_hajonta(olat_m.get("_r", [])))
+	paras["ik_s"] = ik_s
+	paras["ik_m"] = ik_m
+	paras["kosketus_s"] = kosk_s
+	paras["kosketus_m"] = kosk_m
+	return paras
+
+
+## Leuan alin kohta hahmon avaruudessa (y): pään paistetun verkon kasvojen puoleisten pisteiden alin; ilman verkkoa
+## (headless) arvio pään luusta.
+func _muutto_leuka(ch: Node3D) -> float:
+	var hp: Vector3 = ch.bone_position("Head")
+	var y := INF
+	for p: Vector3 in Pose.limb_points(ch, ch, ["Head"], 1):
+		if p.z < hp.z - 0.03:
+			y = minf(y, p.y)
+	return y if y < INF else hp.y - 0.08
+
+
+## Vartalon pisteet 1 cm:n korkeuslokeroihin (avain = round(y * 100)): kunkin lokeron pienin z (etummainen piste,
+## kasvot -Z) pisteistä, joiden |x| on välillä xi..xa.
+static func _muutto_lokerot(pts: PackedVector3Array, xi: float, xa: float) -> Dictionary:
+	var out := {}
+	for p in pts:
+		var ax := absf(p.x)
+		if ax < xi or ax > xa:
+			continue
+		var b := roundi(p.y * 100.0)
+		out[b] = minf(float(out.get(b, INF)), p.z)
+	return out
+
+
+## Nojatuolin taka- tai etureuna kallistettuna (tb, X-akselin ympäri): 1 cm:n korkeuslokerot (tuolin origosta) ->
+## takareunan suurin tai etureunan pienin z, erikseen keskiosalle (selkänoja, istuinrunko, istuintyynyn etureuna) ja
+## sivuille (jalat, käsinojien etupäät). muutto_props.gd mitat.
+func _muutto_tuoli_reuna(tb: Basis, taka: bool) -> Dictionary:
+	var P := MuuttoProps
+	var naytteet := []  # [y, z, sivu]
+	var y := 0.0
+	while y <= P.tuoli_korkeus() + 0.001:
+		if taka:
+			if y >= P.TUOLI_ISTUIN_Y:
+				naytteet.append([y, P.tuoli_selka_taka_z(y), false])
+			elif y >= P.TUOLI_JALKA:
+				naytteet.append([y, 0.303, false])
+			else:
+				naytteet.append([y, 0.3, true])
+		else:
+			if y < P.TUOLI_JALKA:
+				naytteet.append([y, -0.3, true])
+			elif y < P.TUOLI_ISTUIN_Y:
+				naytteet.append([y, -0.333, false])
+			elif y < P.TUOLI_ISTUIN_Y + 0.1:
+				var dy := y - (P.TUOLI_ISTUIN_Y + 0.05)
+				naytteet.append([y, -0.29 - sqrt(maxf(0.0025 - dy * dy, 0.0)), false])
+			if y >= P.TUOLI_KASINOJA_Y - P.TUOLI_KASINOJA_T and y <= P.TUOLI_KASINOJA_Y:
+				naytteet.append([y, P.TUOLI_KASINOJA_Z0 - P.TUOLI_KASINOJA_W * 0.5, true])
+		y += 0.005
+	var out := {"kesk": {}, "sivu": {}}
+	for n: Array in naytteet:
+		var q := tb * Vector3(0, float(n[0]), float(n[1]))
+		var lok: Dictionary = out.sivu if n[2] else out.kesk
+		var b := roundi(q.y * 100.0)
+		if taka:
+			lok[b] = maxf(float(lok.get(b, -INF)), q.z)
+		else:
+			lok[b] = minf(float(lok.get(b, INF)), q.z)
+	return out
+
+
+## Selkänojan ylärullan yläreuna tuolin origosta kallistettuna (tb).
+func _muutto_tuoli_yla(tb: Basis) -> float:
+	var P := MuuttoProps
+	var k := deg_to_rad(P.TUOLI_SELKA_KALLISTUS)
+	var c := Vector3(0, P.TUOLI_ISTUIN_Y + P.TUOLI_SELKA_KORKEUS * cos(k) - P.TUOLI_SELKA_PAKSUUS * 0.5 * sin(k),
+		P.TUOLI_SELKA_Z + P.TUOLI_SELKA_KORKEUS * sin(k) + P.TUOLI_SELKA_PAKSUUS * 0.5 * cos(k))
+	return (tb * c).y + P.TUOLI_SELKA_RULLA
+
+
+## Vartalon ja tuolin rako z-suunnassa lokeroittain (sh = nosto senttimetreinä: vartalon lokero b on tuolin lokero b - sh).
+## Santtu (taka = true): tuolin origon suurin z Santun avaruudessa, jolla selkänojan takareuna jää MUUTTO_RAKO:n päähän
+## vartalon etupinnasta. Masa: Masan juuren etäisyys tuolin origosta (Santun avaruuden z:n lisä, negatiivinen eteen), jolla
+## tuolin etureuna jää MUUTTO_RAKO:n päähän Masan etupinnasta. INF = ei yhteisiä korkeuksia.
+static func _muutto_rako_z(kesk: Dictionary, sivu: Dictionary, reuna: Dictionary, sh: int, taka: bool) -> float:
+	var z := INF
+	for pari: Array in [[kesk, reuna.kesk], [sivu, reuna.sivu]]:
+		var vart: Dictionary = pari[0]
+		var tuoli: Dictionary = pari[1]
+		for b: int in vart:
+			var t: Variant = tuoli.get(b - sh)
+			if t == null:
+				continue
+			if taka:
+				z = minf(z, float(vart[b]) - MUUTTO_RAKO - float(t))
+			else:
+				z = minf(z, float(t) - MUUTTO_RAKO + float(vart[b]))
+	return z
+
+
+## Santun otteen korkeus tuolissa (yk), jolla kämmenet ovat kallistetun tuolin kyljellä korkeudella tavoite (Santun
+## avaruudessa): selkänojan levyn kyljellä käsinojan (yläpinta 0,62) ja ylärullan välissä (MUUTTO_SELKA_OTE_Y.x..0,79;
+## pystyssä olevan kämmenen leveys mahtuu käsinojan yläpuolelle).
+func _muutto_selka_ote_y(tb: Basis, lift: float, tavoite: float) -> float:
+	var yk := clampf(tavoite - lift, MUUTTO_SELKA_OTE_Y.x, 0.79)
+	for i in 4:
+		var y := (tb * MuuttoProps.tuoli_selka_kylki(yk, 1.0, 0.5)).y + lift
+		yk = clampf(yk + (tavoite - y), MUUTTO_SELKA_OTE_Y.x, 0.79)
+	return yk
+
+
+## Kameran rajaus laskemalla (CLAUDE.md): kamera katsoo suunnasta dir (kamerasta kohteeseen, maailmassa) ja on niin
+## kaukana, että kaikkien pisteiden pts projektiot (unproject_position) mahtuvat kuva-alaan palkkien sisäpuolelle reunan
+## (osuus ruudusta) päähän; puhekuplan ankkureille kupla lisäksi tila yläpuolelle (MUUTTO_KUPLA, kupla kasvaa ylös).
+## Katsepistettä siirretään niin, että alueen keskus on kuvan kohdassa kesk (0..1 palkkien välisestä alueesta). ala =
+## oma pystyalue (osuudet ruudun korkeudesta, esim. otsikkonauhan alla); oletus palkkien väli. kerroin > 1 vetää kameraa
+## taaksepäin tiukasta rajauksesta (alue pienenee kuvan keskellä). Seinä kameran ja kohteen välissä tuo kameran sen eteen.
+## Liikuttaa _cam:ia (kutsuja palauttaa). Palauttaa [paikka, katse, seinällä (seinä toi kameran eteensä)].
+func _muutto_rajaa(look: Vector3, dir: Vector3, pts: Array, reuna: float, kesk: Vector2, kupla := [], ala := Vector2(-1, -1),
+		kerroin := 1.0) -> Array:
+	var vp := get_viewport().get_visible_rect().size
+	var x0 := vp.x * reuna
+	var x1 := vp.x * (1.0 - reuna)
+	var y0 := vp.y * (0.11 + reuna)
+	var y1 := vp.y * (0.89 - reuna)
+	if ala.x >= 0.0:
+		y0 = vp.y * ala.x
+		y1 = vp.y * ala.y
+	var ky := vp.y * MUUTTO_KUPLA
+	dir = dir.normalized()
+	# Etäisyys alueen koosta (projektioiden laatikko mahtuu keskitettynä kohtaan want), sitten katsepiste siirretään niin,
+	# että laatikon keskus osuu kohtaan want; muutama kierros, koska siirto muuttaa perspektiiviä hieman.
+	var want := Vector2(lerpf(x0, x1, kesk.x), lerpf(y0, y1, kesk.y))
+	var hw := minf(want.x - x0, x1 - want.x)
+	var hh := minf(want.y - y0, y1 - want.y)
+	var laatikko := func() -> Rect2:  # pisteiden projektioiden laatikko (kuplille tila yläpuolelle); tyhjä = takana
+		var mn := Vector2(INF, INF)
+		var mx := -mn
+		for j in pts.size() + kupla.size():
+			var p: Vector3 = pts[j] if j < pts.size() else kupla[j - pts.size()]
+			if _cam.is_position_behind(p):
+				return Rect2()
+			var s := _cam.unproject_position(p)
+			if j >= pts.size():
+				s.y -= ky
+			mn = mn.min(s)
+			mx = mx.max(s)
+		return Rect2(mn, mx - mn)
+	var dist := 6.0
+	for kierros in 4:
+		var lo := 0.3
+		var hi := 80.0
+		for i in 24:
+			var mid := (lo + hi) * 0.5
+			_cam.global_position = look - dir * mid
+			_cam.look_at(look, Vector3.UP)
+			var r: Rect2 = laatikko.call()
+			if r.has_area() and r.size.x * 0.5 <= hw and r.size.y * 0.5 <= hh:
+				hi = mid
+			else:
+				lo = mid
+		dist = hi * kerroin
+		_cam.global_position = look - dir * dist
+		_cam.look_at(look, Vector3.UP)
+		var rr: Rect2 = laatikko.call()
+		var c := rr.get_center()
+		var per_px := 2.0 * dist * tan(deg_to_rad(_cam.fov) * 0.5) / vp.y
+		var b := _cam.global_basis
+		look += b.x * (c.x - want.x) * per_px - b.y * (c.y - want.y) * per_px
+	var pos := look - dir * dist
+	var q := PhysicsRayQueryParameters3D.create(look, pos, 0xFFFFFFFF & ~MuuttoMaasto.COLLISION_LAYER)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var seinalla := false
+	if not hit.is_empty() and not (hit.collider is CharacterBody3D or hit.collider is RigidBody3D):
+		pos = (hit.position as Vector3) + dir * 0.3
+		seinalla = true
+	return [pos, look, seinalla]
+
+
+## Onko jokin este (pistejoukko, esim. toinen hahmo tai auto) kameran ja toiminnan (pts) välissä niin, että se peittää
+## toiminnan kuvassa (projektioiden alueet leikkaavat ja este on lähempänä)? Liikuttaa _cam:ia.
+func _muutto_peittaa(pos: Vector3, look: Vector3, pts: Array, esteet: Array) -> bool:
+	_cam.global_position = pos
+	_cam.look_at(look, Vector3.UP)
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	var lahin := INF
+	for p: Vector3 in pts:
+		var s := _cam.unproject_position(p)
+		lo = lo.min(s)
+		hi = hi.max(s)
+		lahin = minf(lahin, pos.distance_to(p))
+	var alue := Rect2(lo, hi - lo)
+	for e: Array in esteet:
+		var elo := Vector2(INF, INF)
+		var ehi := -elo
+		var ed := INF
+		var nakyy := false
+		for p: Vector3 in e:
+			if _cam.is_position_behind(p):
+				continue
+			nakyy = true
+			var s := _cam.unproject_position(p)
+			elo = elo.min(s)
+			ehi = ehi.max(s)
+			ed = minf(ed, pos.distance_to(p))
+		if nakyy and ed < lahin - 0.2 and Rect2(elo, ehi - elo).intersects(alue):
+			return true
+	return false
+
+
+## Kuvakulma: _muutto_rajaa suunnasta dir kierrettynä pystyakselin ympäri kulmat-listan kulmilla, kallistettuna jyrkemmäksi
+## tai loivemmaksi jyrkkyydet-listan asteilla ja vedettynä taaksepäin etaisyydet-listan kertoimilla (1 = tiukka rajaus);
+## jokainen ehdokas pisteytetään ja paras valitaan. Sakot: este peittää toiminnan (toiminta, oletus pts; _muutto_peittaa),
+## talo, katto tai muu kiinteä kappale piilottaa toiminnan pisteitä (_muutto_piilossa: törmäyskappaleet ja näkyvät verkot),
+## jokin leikattu-listan kappale (esim. auto, mopo, katon nojatuoli) on vain osittain kuvassa palkkien tai reunan takia
+## (_muutto_leikattu: kokonaan kuvassa tai kokonaan poissa), lähellä oleva seinä, kyltti tai muu kappale peittää yli
+## MUUTTO_ETUALA_MAX kuva-alasta (_muutto_etuala: myös verkot, joilla ei ole törmäystä), mukaan = true: kappale kokonaan
+## poissa (otsikkokuva: auto ja mopo mieluiten mukana), rajaus rikki (seinä toi kameran lähemmäs, ja rajattavat pisteet
+## karkaavat omalta alueeltaan), kamera seinän pinnassa (seinä toi sen eteensä: seinä kulkee kuvan laidassa), ja pienet
+## lisät kierrosta, kallistuksesta ja taaksevedosta. Kalliit mittaukset (piilossa, etuala) vain ehdokkaille, jotka voivat
+## vielä voittaa. Kamera palautetaan ennalleen. Tulos kirjataan muutto_cast.kuvat[nimi] (testi).
+func _muutto_kuva(nimi: String, look: Vector3, dir: Vector3, pts: Array, esteet: Array, reuna: float,
+		kesk := Vector2(0.5, 0.5), kupla := [], toiminta := [], ala := Vector2(-1, -1), leikattu := [], mukaan := false,
+		kulmat: Array = MUUTTO_KULMAT, etaisyydet: Array = MUUTTO_TAAKSE, jyrkkyydet: Array = MUUTTO_JYRKKYYS) -> Array:
+	var t0 := Time.get_ticks_msec()
+	var tr := _cam.global_transform
+	var tp: Array = pts if toiminta.is_empty() else toiminta
+	var tulos: Array = []
+	var paras := INF
+	var tieto := {}
+	var verkot: Array = []
+	var n := 0
+	for jk: float in jyrkkyydet:
+		for k: float in etaisyydet:
+			for a: float in kulmat:
+				var d := _muutto_jyrkempi(dir.rotated(Vector3.UP, deg_to_rad(a)), jk)
+				var r := _muutto_rajaa(look, d, pts, reuna, kesk, kupla, ala, k)
+				if verkot.is_empty():
+					var kmax: float = etaisyydet.max()
+					verkot = _muutto_verkot(r[1], maxf((r[0] as Vector3).distance_to(r[1]) * kmax * 1.3 + 4.0, 8.0))
+				var peitto := not esteet.is_empty() and _muutto_peittaa(r[0], r[1], tp, esteet)
+				var lk := _muutto_leikattu(r[0], r[1], leikattu)
+				var ehja := _muutto_alueella(r[0], r[1], pts, ala)
+				var p := absf(a) * 0.002 + absf(jk) * 0.03 + (k - 1.0) * 2.5 + (10.0 if peitto else 0.0) + 4.0 * lk.x \
+					+ (1.5 * lk.y if mukaan else 0.0) + (0.0 if ehja else 6.0) + (3.0 if r[2] else 0.0)
+				if p >= paras:
+					continue
+				n += 1
+				var piilo := _muutto_piilossa(r[0], tp, verkot)
+				p += 12.0 * piilo + (2.0 if piilo > 0.0 else 0.0)
+				if p >= paras:
+					continue
+				var et := _muutto_etuala(r[0], r[1], tp, verkot)
+				if et > MUUTTO_ETUALA_MAX:
+					p += 2.0 + 10.0 * (et - MUUTTO_ETUALA_MAX)
+				if p < paras:
+					paras = p
+					tulos = r
+					tieto = {"kulma": a, "jyrkkyys": jk, "taakse": k, "peitto": peitto, "piilossa": snappedf(piilo, 0.01),
+						"etuala": snappedf(et, 0.001), "leikattu": lk.x, "ulkona": lk.y, "ehja": ehja, "seinalla": r[2],
+						"pisteet": snappedf(p, 0.01)}
+	if muutto_cast.has("kuvat"):
+		muutto_cast.kuvat[nimi] = tieto
+	if B.diag():
+		print("MUUTTO kuvakulma %s: %s, kamera %s, lähin verkko kuvan keskellä %s, %d verkkoa, %d/%d ehdokasta mitattu, laskenta %d ms" % [nimi,
+			str(tieto), (tulos[0] as Vector3).snapped(Vector3.ONE * 0.01), _muutto_lahin_verkko(tulos[0], tulos[1], verkot),
+			verkot.size(), n, jyrkkyydet.size() * etaisyydet.size() * kulmat.size(), Time.get_ticks_msec() - t0])
+	_cam.global_transform = tr
+	return tulos
+
+
+## Kameran suunta d (kohti katsepistettä) deg astetta jyrkemmäksi alas (negatiivinen = loivemmaksi), kallistus 0..65°.
+static func _muutto_jyrkempi(d: Vector3, deg: float) -> Vector3:
+	if is_zero_approx(deg):
+		return d.normalized()
+	var v := Vector3(d.x, 0.0, d.z)
+	if v.length() < 1e-4:
+		return d.normalized()
+	v = v.normalized()
+	var alas := clampf(asin(clampf(-d.normalized().y, -1.0, 1.0)) + deg_to_rad(deg), 0.0, deg_to_rad(65.0))
+	return (v * cos(alas) + Vector3.DOWN * sin(alas)).normalized()
+
+
+## Osuus toiminnan pisteistä (pts), jotka kiinteä kappale piilottaa kamerasta pos (talo, katto, aita, kyltti: törmäyskappaleet
+## _muutto_sade ja näkyvät verkot, ks. _muutto_verkot); osuma 0,3 m:n päässä pisteestä ei piilota (maa jalan alla, seinä
+## selän takana). Välianimaation omat hahmot ja kulkuneuvot eivät piilota (ne ovat _muutto_peittaa:n esteitä).
+func _muutto_piilossa(pos: Vector3, pts: Array, verkot: Array) -> float:
+	if pts.is_empty():
+		return 0.0
+	var piilossa := 0
+	for p: Vector3 in pts:
+		var v := p - pos
+		var dist := v.length()
+		if dist < 0.5:
+			continue
+		var d := v / dist
+		if not _muutto_sade(pos, pos + d * (dist - 0.3)).is_empty() or not _muutto_verkko_osuma(pos, d, dist - 0.3, verkot).is_empty():
+			piilossa += 1
+	return float(piilossa) / float(pts.size())
+
+
+## Montako kappaletta (joukot: kunkin kulmapisteet maailmassa) on vain osittain kuvassa (x) ja montako kokonaan poissa (y)
+## kamerasta pos katsepisteeseen look: kuva-ala = palkkien väli koko leveydeltä. Kokonaan kuvassa = reunavaran sisällä
+## (kameran hidas ajo kohti katsepistettä ei leikkaa reunalla olevaa); poissa = ei osu kuva-alaan. Liikuttaa _cam:ia.
+func _muutto_leikattu(pos: Vector3, look: Vector3, joukot: Array) -> Vector2i:
+	_cam.global_position = pos
+	_cam.look_at(look, Vector3.UP)
+	var vp := get_viewport().get_visible_rect().size
+	var kuva := Rect2(0.0, vp.y * 0.11, vp.x, vp.y * 0.78)
+	var sisa := kuva.grow_individual(-vp.x * 0.04, -vp.y * 0.03, -vp.x * 0.04, -vp.y * 0.03)
+	var osin := 0
+	var pois := 0
+	for j: Array in joukot:
+		var takana := 0
+		var mn := Vector2(INF, INF)
+		var mx := -mn
+		for p: Vector3 in j:
+			if _cam.is_position_behind(p):
+				takana += 1
+				continue
+			var s := _cam.unproject_position(p)
+			mn = mn.min(s)
+			mx = mx.max(s)
+		var r := Rect2(mn, mx - mn)
+		if takana == j.size() or not kuva.intersects(r):
+			pois += 1
+		elif takana > 0 or not sisa.encloses(r):
+			osin += 1
+	return Vector2i(osin, pois)
+
+
+## Ovatko rajattavat pisteet omalla alueellaan (ala: pystyalue ruudun korkeudesta, oletus palkkien väli; 2 %:n vara)
+## kamerasta pos katsepisteeseen look: _muutto_rajaa siirtää kameran seinän eteen, jolloin rajaus voi rikkoutua.
+## Liikuttaa _cam:ia.
+func _muutto_alueella(pos: Vector3, look: Vector3, pts: Array, ala: Vector2) -> bool:
+	_cam.global_position = pos
+	_cam.look_at(look, Vector3.UP)
+	var vp := get_viewport().get_visible_rect().size
+	var y := ala if ala.x >= 0.0 else Vector2(0.11, 0.89)
+	for p: Vector3 in pts:
+		if _cam.is_position_behind(p):
+			return false
+		var s := _cam.unproject_position(p)
+		if s.x < -vp.x * 0.02 or s.x > vp.x * 1.02 or s.y < vp.y * (y.x - 0.02) or s.y > vp.y * (y.y + 0.02):
+			return false
+	return true
+
+
+## Kuva-alasta osuus, jonka peittää lähellä oleva kiinteä kappale (seinä, ovenpieli, kyltti, katos): 16 x 9 säteen
+## ruudukko palkkien välissä kamerasta pos katsepisteeseen look; säteen lähin osuma lähempänä kuin toiminnan (tp)
+## lähin piste - 0,3 m eli etualalla (talon seinä toiminnan vierellä on miljöötä; seinä, joka peittää kävelevän toiminnan
+## loppupään, sakotetaan erikseen: _muutto_piilossa). Osumat törmäyskappaleista (_muutto_sade: ei maastoa eikä
+## liikkuvia) ja näkyvistä verkoista (verkot, _muutto_verkot: myös kyltit, listat ja talon osat ilman törmäystä; kameran
+## ollessa verkon sisällä takapinnat osuvat). Vaakapinta (laituri, porras, piha, loiva katto: osuman normaali ylös) ei
+## peitä. Liikuttaa _cam:ia.
+func _muutto_etuala(pos: Vector3, look: Vector3, tp: Array, verkot: Array = []) -> float:
+	_cam.global_position = pos
+	_cam.look_at(look, Vector3.UP)
+	var lahin := INF
+	for p: Vector3 in tp:
+		lahin = minf(lahin, pos.distance_to(p))
+	if lahin < 0.7 or lahin == INF:
+		return 0.0
+	var pituus := lahin - 0.3
+	var lahella := []  # kameran lähellä olevat verkot (ehdokkaan rajauslaatikko)
+	var alue := AABB(pos - Vector3.ONE * pituus, Vector3.ONE * pituus * 2.0)
+	for v: Array in verkot:
+		if (v[1] as AABB).intersects(alue):
+			lahella.append(v)
+	var vp := get_viewport().get_visible_rect().size
+	var osui := 0
+	for iy in 9:
+		for ix in 16:
+			var s := Vector2((ix + 0.5) / 16.0 * vp.x, lerpf(0.11, 0.89, (iy + 0.5) / 9.0) * vp.y)
+			var o := _cam.project_ray_origin(s)
+			var d := _cam.project_ray_normal(s)
+			var paras := pituus
+			var n := Vector3.UP
+			var hit := _muutto_sade(o, o + d * pituus)
+			if not hit.is_empty():
+				paras = o.distance_to(hit.position)
+				n = hit.normal
+			var vh := _muutto_verkko_osuma(o, d, paras, lahella)
+			if not vh.is_empty():
+				paras = vh[0]
+				n = vh[1]
+			if paras < pituus and absf(n.y) < 0.7:
+				osui += 1
+	return float(osui) / 144.0
+
+
+## Lähin osuma verkoista (verkot: _muutto_verkot) säteellä o + d * t, t < pituus: [t, normaali maailmassa] tai tyhjä.
+func _muutto_verkko_osuma(o: Vector3, d: Vector3, pituus: float, verkot: Array) -> Array:
+	var out: Array = []
+	var b := o + d * pituus
+	for v: Array in verkot:
+		if (v[1] as AABB).intersects_segment(o, b) == null:
+			continue
+		var mi: MeshInstance3D = v[0]
+		var tri: TriangleMesh = v[2]
+		var inv := mi.global_transform.affine_inverse()
+		var h := tri.intersect_ray(inv * o, inv.basis * d)
+		if h.is_empty():
+			continue
+		var wp: Vector3 = mi.global_transform * (h["position"] as Vector3)
+		var t := o.distance_to(wp)
+		if t < pituus:
+			pituus = t
+			out = [t, (mi.global_basis * (h["normal"] as Vector3)).normalized()]
+	return out
+
+
+## Näkyvät verkot katsepisteen c ympäriltä (säde r) kuvan peittävyyden mittaukseen (_muutto_etuala): MeshInstance3D:t
+## kolmioverkkoineen (Mesh välimuistittaa ne), myös yhdistetyt pienet kappaleet (build.gd, meta "draped": kyltit, listat),
+## ei välianimaation omia solmuja (_props: lavastus, hahmot, kulkuneuvot), ei piilotettuja eikä hahmojen ihoa.
+## [[verkko, rajauslaatikko maailmassa, TriangleMesh]].
+func _muutto_verkot(c: Vector3, r: float) -> Array:
+	var out := []
+	var alue := AABB(c - Vector3.ONE * r, Vector3.ONE * r * 2.0)
+	var pino: Array = [get_tree().current_scene]
+	while not pino.is_empty():
+		var n: Node = pino.pop_back()
+		if n == null or n == _props or (n is Node3D and not (n as Node3D).visible) or (n is CanvasItem):
+			continue
+		pino.append_array(n.get_children())
+		if not n is MeshInstance3D:
+			continue
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or mi.skin != null:
+			continue
+		var wa := mi.global_transform * mi.mesh.get_aabb()
+		if not wa.intersects(alue):
+			continue
+		var tri := mi.mesh.generate_triangle_mesh()
+		if tri != null:
+			out.append([mi, wa, tri])
+	return out
+
+
+## Testin ja vianetsinnän apu: kuvan keskisäteen lähin verkko (nimi ja etäisyys) kamerasta pos katsepisteeseen look.
+func _muutto_lahin_verkko(pos: Vector3, look: Vector3, verkot: Array) -> String:
+	var d := (look - pos).normalized()
+	var paras := 200.0
+	var nimi := "-"
+	for v: Array in verkot:
+		var vh := _muutto_verkko_osuma(pos, d, paras, [v])
+		if not vh.is_empty():
+			paras = vh[0]
+			nimi = "%s %.2f m" % [String((v[0] as Node).get_path()).get_file(), paras]
+	return nimi
+
+
+## Säde a -> b muihin kuin maastoon ja liikkuviin kappaleisiin (talot, aidat, kalusteet): osuma tai tyhjä.
+func _muutto_sade(a: Vector3, b: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(a, b, 0xFFFFFFFF & ~MuuttoMaasto.COLLISION_LAYER)
+	var ex: Array[RID] = []
+	for i in 4:
+		q.exclude = ex
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty() or not (hit.collider is CharacterBody3D or hit.collider is RigidBody3D):
+			return hit
+		ex.append(hit.rid)
+	return {}

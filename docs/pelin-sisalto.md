@@ -38,9 +38,10 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   makkara) syö illalla (18–04) mökillä, välikohtaus kuistin penkillä Santun kanssa. Ks. [tarinarunko.md](tarinarunko.md).
 - **Päivä:** kello kulkee, ja päivän tilat (stressi, nälkä, humala ym.) vaikuttavat pelaamiseen (ks. [tilat.md](tilat.md)).
   Yön raja sammuttaa pelaajan siihen, missä hän on: mökillä tuvan penkille, Vaalassa herätään Gasthausista tai mökiltä
-  (Santtu hakee). Gasthausissa voi yöpyä kympillä, ja muuten nukutaan mökillä.
+  (Santtu hakee). Gasthausissa voi yöpyä kympillä, ja muuten nukutaan mökillä. Oman kämpän (luku 6) jälkeen Vaalassa ja
+  retkillä herätään kämpästä.
 - **WASTED:** jos kuolet (auto, juna, tappelu), uusi päivä alkaa lähimmästä turvapaikasta: Vaalassa Gasthausista tai
-  mökiltä. Santtu soittaa aamulla, ja pelaaja vastaa kännykkään pää painuksissa.
+  mökiltä, oman kämpän jälkeen kämpästä. Santtu soittaa aamulla, ja pelaaja vastaa kännykkään pää painuksissa.
 - **Kantaminen:** jalan jaksaa kantaa 12 kaljaa. Kalja kädessä kauppaan ei pääse (kauppias kieltää).
 - Esc avaa valikon: asetukset (grafiikan laatu, koko näyttö, V-Sync, renderöintiskaala, FOV, FPS-näyttö, leijuvat opasteet
   eli paikkojen ja hahmojen nimet (oletuksena pois), äänenvoimakkuudet, hiiren herkkyys, käänteinen Y, kameran
@@ -1299,6 +1300,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Vaalassa), **Valeostaja** (V2: torille tulee joskus poliisi valeostajan hahmossa, ja siitä seuraa PIDÄTETTY) ja **Yliannos**
   (S2: lääkkeen otot kerryttävät kuormaa; liika johtaa yliannokseen, ELVYTETTY, jolloin Santtu elvyttää).
   Yliannos on vakava eikä vitsi: pelin loppuruudussa lukee "HUUMEET ON VAARALLISIA. OIKEASTI."
+- **Kuumuus (`rikos/kuumuus.gd`, #169):** poliisin kiinnostus 0–100. Huumemyynti Vaalassa nostaa (+4), pidätys (+15),
+  avainten varastus Santun naulasta (+10) ja Pertzan "löytynyt" akku (+5); jokainen hiljainen päivä ilman myyntiä tai
+  pidätystä laskee (−3 aamulla). Riskit-sivulla on mittari ja tilanne sanoin. Yli 70 aseman yläkerran kämppä ratsataan
+  (luku 6), ja 90 muuttoaamuna johtaa Pidätetty-loppuun (luku 8, tulossa).
 - **Auton kaappaus ja tähtijahti (`rikos/autovarkaus.gd`, `tahdet_hud.gd`):** mopolla ajaessa tiellä pysähtyvän auton viereen
   jalan menevä pelaaja voi kaapata auton (E): kuski huutaa ja soittaa, ja tähtiä tulee 5. Mopo muuttuu autoksi, ja konstaapeli
   Roivainen jahtaa (`roivainen_auto.gd`). Tähdet putoavat pakomatkalla, kun jahtaaja ei näe pelaajaa, ja nousevat ajosta ja kovista
@@ -1323,10 +1328,56 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   yrityksestä, valssi lavalla +15 (Siitarista "Lähetäänkö lavalle?": Helena nousee mopon taakse, kun lähdet, ja on
   lavalla tanssiparisi) ja Paapelin vierailu +10 ("Tuu käymään Paapelissa": mopon takana mökille, Santtu tulee
   tynnyrisaunalle tarkastamaan, löylyt Helenan kanssa ja Santun sana kuistilla: "Tuo on liian hyvä sulle. Älä sössi.",
-  luottamus +5). Kun vaiheet on tehty ja mittari on vähintään 60, Helena kertoo lähtevänsä Kajaaniin, ja pelaaja lupaa
+  luottamus +5). Kun vaiheet on tehty ja mittari on vähintään 45, Helena kertoo lähtevänsä Kajaaniin, ja pelaaja lupaa
   tulla perästä ("Tuu sitte ku sulla on jotaki"): luku tehty, Helena odottaa Kajaanissa. Huumemyynti Vaalassa kantautuu
   Helenalle kylän kautta: ensimmäisestä varoitus (−20, hän sanoo sen seuraavalla kerralla), toisesta hän lähtee
   aamujunalla. Takaisin vain velattomana ja kahden viikon jälkeen ilman huumekauppaa: kirje Kajaanista (lupaus kirjeitse).
+- **Luku 6 Oma kämppä (#169, `rikos/kamppa.gd`, sisätila `kamppa_interior.gd`, testit `aja.sh scene tarina_kamppa` ja
+  `kamppa_sisa`):** kun luku 4 Vaala on tehty, Vaalasta voi hankkia oman kämpän (myös luvun 5 aikana), yhden kerrallaan:
+  - **Kiertotie 3** (päädyn sivuasunto, talon oma etuovi): takuu 150 € ja vuokra 60 €/viikko. Avain on Santulla ("Mää
+    haluun oman kämpän Vaalasta"), ja hän suosittelee, jos luottamus on vähintään 60. Muuten Kaisuan emäntä on jo
+    soittanut Raunolle, jos talkooruoasta puhuttiin totta. Takuu palautuu muutettaessa pois ilman rästejä.
+  - **Gasthaus Vaalan huone:** 40 €/viikko käteisellä, ei takuuta eikä kysymyksiä. Huoneeseen emännän kautta ("Mene
+    huoneeseen"); sänky ja pöytä valmiina.
+  - **Aseman yläkerta** (päädyn palveluovi): ilmainen. Torin mopopojat tarjoavat sitä, jos velka on auki tai myytyjä annoksia
+    on vähintään viisi, ja nurkassa on heidän laatikkonsa. Kun kuumuus on yli 70, Roivainen ratsaa kämpän ovella tai yöllä:
+    PIDÄTETTY, kämppä menee, ja lippu `kamppa_ratsattu` jää luvun 8 lopulle.
+  - **Muuttopäivä** ensimmäisellä kerralla kämpän ovella (`cutscene.gd muuttopaiva`, rekvisiitta `muutto_props.gd`):
+    muuttolaatikot mopolla, Talbot Horizon Masan ajamana (jos Talbot on maalattu; pelaajan maalaama auto, mummon nojatuoli
+    kattotelineellä hihnoissa) tai taksi nojatuoli katolla. Masa kantaa laatikon ("Talbot veti kuorman ku juna!"), Santtu ja
+    Masa nojatuolin (taksilla Santtu yksin, "Mummon nojatuoli. Älä polta tupakkaa siinä."), sankari oven edessä "Oma kämppä."
+    ja loppukuvassa kultainen otsikko OMA KÄMPPÄ ja alaotsikko (Kiertotie 3, Gasthaus Vaala, Aseman yläkerta). Noin 26–29 s,
+    ohitus interactilla, Escillä tai Enterillä. Kello +2 h ja legendaarinen hetki **Oma kämppä**, sitten suoraan sisälle.
+  - **Sisätila** (`kamppa_interior.gd`, kalusteet `kalusteet.gd`), kolme versiota: **Kiertotie** on 70-luvun päätyyksiö
+    (ympyräkuvioinen tapetti, parketti, oranssi keittiönurkkaus liesineen, kaappeineen ja kaakeleineen, verhot, patteri),
+    **Gasthaus** kukkatapetin ja maalatun lambrin huone (maalattu lautalattia, pesuallas ja peili, pitsiverho, naulakko ja
+    taulu; sänky, pöytä ja tuoli aina) ja **Aseman yläkerta** ullakko (lautaseinät, päätykolmio ja vinot katot, paljas
+    lamppu, pölyiset laudat, olutpurkit ja mopopoikien laatikot urheilukasseineen, kohta "laatikot"). Ilman sänkyä on patja
+    tyynyineen ja peittoineen, puhelin on aina (pöydällä tai jakkaralla), ja muuttolaatikot ja julisteet ovat paikallaan.
+    Ikkunan taivas seuraa kelloa ja illalla palavat seinävalaisimet. Kohdat: ovi ("Ulos"), sänky ("Nuku (päivä vaihtuu)"),
+    puhelin, nojatuoli, jääkaappi ja laatikot. Soiva puhelin: luuri hyppii, kupla "*pirr pirr*" ja kahden kellon soitto
+    toistuu, vihje "Vastaa puhelimeen". Vieraat istuvat nojatuolissa (jos se on), sängyn tai patjan reunalla tai seisovat
+    ikkunassa; nojatuolin vieras siirtyy sängylle, jos tuoli viedään.
+  - **Kalusteet:** sänky Santun vintiltä (Talbotilla heti, muuten kolme reissua mopon tarakalla, kello +1,5 h), jääkaappi
+    30 € ja pöytä tuoleineen 15 € K-Market Tervaportin ilmoitustaululta (kassalla). Ilman sänkyä nukutaan patjalla.
+    Nojatuoli helpottaa stressiä ja jääkaapin voileivät nälkää, kumpikin kerran päivässä.
+  - **Kämppä on koti:** aamu alkaa kämpästä sängyn vierestä, ja mopo on pihassa. Sängyssä nukkuminen vaihtaa päivän
+    (ei kellorajaa). Yön raja ja sammuminen Vaalassa, Vaalan sisätiloissa ja retkillä herättävät kämpästä, WASTED herättää
+    kämpästä puheluun sängyn vieressä ja mopon alle jääminen kämpän ovelta. Mökillä ja sen pihalla sammunut herää yhä
+    Santun luota.
+  - **Vuokra** veloitetaan maanantaiaamuisin taskusta (ensimmäinen viikko heti vuokratessa, seuraava veloitus vasta
+    maanantaina vähintään neljän päivän päästä). Jos rahat eivät riitä, tulee rästi; toinen peräkkäinen vie kämpän, ja
+    aamu alkaa taas Paapelista. Riskit-sivulla on oma osio (vuokra, rästit, puuttuvat kalusteet).
+  - **Puhelin:** Santtu soittaa perjantaisin ("halot ei hakkaa ittiään"), ja lauantain sauna Paapelissa antaa luottamusta +2
+    kerran viikossa. Helenan voi kutsua kämppään Siitarista ("Tuu kattomaan mun kämppää"): hän nousee mopon taakse ja
+    istuu kämpässä, Kiertotiellä +5 (kerran päivässä), aseman yläkerrassa −5.
+  - **Kajaani aukeaa:** kun luku 5 on tehty (lupaus), Helena soittaa kämpän puhelimeen Kajaanista, ja vastaus "Mää tuun."
+    avaa näytöksen III (lippu `kajaani_auki`): juna, linja-auto ja taksiretket Kajaaniin (linnan rauniot, Paltaniemi).
+    Ennen sitä Kajaaniin ei pääse ("Kajaaniin on vielä aikaa..."); muut retket ja Vaalan sisäinen juna ovat auki jo
+    näytöksessä II. Vanhat tallennukset, joissa Kajaanissa on jo käyty, pysyvät auki.
+  - **Tuttu ääni:** aikaisintaan seuraavana päivänä kämpän puhelin soi kerran vielä: vaimo (ei nimeä) on nähnyt VHS-temput
+    paikallistelevisiossa (tai saanut numeron Santulta, jos temppuja ei ole kuvattu) ja kysyy, onko sankari kunnossa.
+    Vastaus "Ihan normipäivää." (lippu `vaimo_normipaiva`) on luvun 8 loppukohtausten 4–6 jälkikirjoitusta varten.
 
 ## Retket (taksilla Vaalan matkakeskukselta)
 
