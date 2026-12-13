@@ -178,8 +178,8 @@ static func plank_quad(parent: Node3D, x0: float, x1: float, b0: float, b1: floa
 		depth: float, color: Color) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var p := [Vector2(x0, b0), Vector2(x1, b1), Vector2(x1, t1), Vector2(x0, t0)]
-	var c := (p[0] + p[1] + p[2] + p[3]) / 4.0
+	var p: Array[Vector2] = [Vector2(x0, b0), Vector2(x1, b1), Vector2(x1, t1), Vector2(x0, t0)]
+	var c: Vector2 = (p[0] + p[1] + p[2] + p[3]) / 4.0
 	var zf := z - depth / 2.0
 	var zb := z + depth / 2.0
 	_face(st, [Vector3(p[0].x, p[0].y, zf), Vector3(p[1].x, p[1].y, zf), Vector3(p[2].x, p[2].y, zf), Vector3(p[3].x, p[3].y, zf)],
@@ -202,9 +202,12 @@ static func plank_quad(parent: Node3D, x0: float, x1: float, b0: float, b1: floa
 ## Tasainen nelikulmio q[0..3] normaalilla out; kiertosuunta valitaan normaalin mukaan (Godotissa etupinta myötäpäivään).
 static func _face(st: SurfaceTool, q: Array, out: Vector3) -> void:
 	var a: Vector3 = q[0]
-	var n := (q[1] - a).cross(q[3] - a)
+	var b: Vector3 = q[1]
+	var cc: Vector3 = q[2]
+	var d: Vector3 = q[3]
+	var n := (b - a).cross(d - a)
 	if n.length_squared() < 1e-14:
-		n = (q[2] - q[1]).cross(a - q[1])
+		n = (cc - b).cross(a - b)
 	var order := [q[0], q[2], q[1], q[0], q[3], q[2]] if n.dot(out) >= 0.0 else [q[0], q[1], q[2], q[0], q[2], q[3]]
 	for v: Vector3 in order:
 		st.set_normal(out)
