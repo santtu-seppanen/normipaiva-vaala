@@ -3129,6 +3129,30 @@ func _farm_move(st: Dictionary, from: Vector3, to: Vector3, look_from: Vector3, 
 		await get_tree().process_frame
 
 
+## Katsepiste (paikallinen) nostettuna niin, että annetut pisteet (päälaet) jäävät kuvaan mustan palkin alle: kallistus
+## lasketaan pystykulmista (palkit 11 % ruudun korkeudesta kummassakin reunassa ja 3 % ilmaa). Piste voi olla myös
+## [piste, osuus]: pisteen yläpuolelle varataan osuus ruudun korkeudesta (ylöspäin kasvava puhekupla, _kupla_osuus).
+func _farm_fit(cam_pos: Vector3, look: Vector3, tops: Array) -> Vector3:
+	var th := tan(deg_to_rad(_cam.fov) * 0.5)
+	var d := look - cam_pos
+	var hd := Vector2(d.x, d.z).length()
+	var pitch := atan2(d.y, hd)
+	for t in tops:
+		var p: Vector3 = t[0] if t is Array else t
+		var varaus: float = t[1] if t is Array else 0.0
+		var e := p - cam_pos
+		# Kuvassa kulmassa a akselin yläpuolella oleva piste on korkeudella 0,5 - tan(a) / (2 tan(fov/2)) ruudusta.
+		var half := atan((0.5 - 0.11 - 0.03 - varaus) * 2.0 * th)
+		pitch = maxf(pitch, atan2(e.y, Vector2(e.x, e.z).length()) - half)
+	return cam_pos + Vector3(d.x, tan(pitch) * hd, d.z)
+
+
+## Puhekuplan (build.gd bubble: kiinteä koko, 520 px leveä, kasvaa ylöspäin) korkeus ruudun osuutena, arvio: noin 22
+## merkkiä riville ja rivi 7,2 % ruudun korkeudesta (mitattu 720p-kuvasta).
+func _kupla_osuus(text: String) -> float:
+	return ceilf(text.length() / 22.0) * 0.072 + 0.01
+
+
 func _farm_title(title: String, sub: String) -> void:
 	_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
 	_title.add_theme_font_size_override("font_size", 78)
@@ -3368,9 +3392,16 @@ func maatila_talkoot(door: Vector3, yard: Vector3, ground: Callable, cast: Dicti
 		func(s: float) -> void:
 			if s > 2.2 and em.current() == "Interact":
 				em.play("Idle", 0.3))
-	# 2. Pöydän lähikuva: höyryävä keitto, leipä ja pullat. Emännän kehotus.
+	# 2. Pöytä päädystä viistosti: pelaaja ja apumies vasemmalla, isäntä pöydän päässä, keitto, leipä ja pullat keskellä,
+	# emäntä kehottaa oikealla.
+	# Kamera on niin kaukana, että puhujan pää ja puhekupla sekä isännän pää mahtuvat kuvaan pöydän kanssa, ja katse
+	# kallistetaan laskemalla (_farm_fit, V-238).
 	_farm_say(st, em, cast.emanta_name, lines[0])
-	await _farm_move(st, Vector3(1.5, 1.2, 1.1), Vector3(-0.4, 1.15, 1.05), Vector3(0.35, 0.8, -0.15), Vector3(-0.2, 0.8, -0.15), 4.5,
+	var tops: Array = [em.position + Vector3(0, 1.8, 0), isa.position + Vector3(0, 1.8, 0),
+		[em.position + Vector3(0, 2.0, 0), _kupla_osuus("%s: %s" % [cast.emanta_name, lines[0]])]]
+	var c2a := Vector3(4.3, 1.8, 1.1)
+	var c2b := Vector3(3.8, 1.75, 0.8)
+	await _farm_move(st, c2a, c2b, _farm_fit(c2a, Vector3(0.3, 0.95, -0.25), tops), _farm_fit(c2b, Vector3(0.2, 0.95, -0.3), tops), 4.5,
 		func(_s: float) -> void:
 			if em.current() != "Idle_Talking":
 				em.play("Idle_Talking", 0.3))
