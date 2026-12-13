@@ -106,6 +106,9 @@ func run() -> void:
 		tw += 1
 	var k := _k()
 	main.clock_min = 13.0 * 60.0
+	# Pouta: päivä tulee jaetusta tallennuksesta, ja sadeikkuna (kaisua_tila.gd rain_window) kello 13 antaisi isännän
+	# sadevastauksen tarjousten ja elämänohjeiden sijaan (L7–L10).
+	k.rain_force = 0.0
 	# Talteen: tarina, tilan tila, ensikerrat ja rahat (palautetaan lopuksi).
 	var q0 = main.quests
 	main.quests = Quests.new()
@@ -127,6 +130,7 @@ func run() -> void:
 	_l11()
 
 	main.quests = q0
+	k.rain_force = -1.0
 	main.kaisua_tila.load_from(tila_cfg)
 	main.tilat.firsts = firsts0
 	main.money = money0

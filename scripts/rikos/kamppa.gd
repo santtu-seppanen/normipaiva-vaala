@@ -169,7 +169,7 @@ func _kalusteet_valmis() -> void:
 
 func muuta_pois() -> String:
 	var palautus := takuu if rastit == 0 else 0.0
-	game.money += palautus
+	game.money += palautus  # ei ansio: oma takuu takaisin (tie.gd K2)
 	kamppa = ""
 	muutto = false
 	takuu = 0.0

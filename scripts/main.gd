@@ -8126,8 +8126,9 @@ func _santtu_offers_lava() -> bool:
 	return hommat.active and hommat.all_done() and _santtu_lava_day != day and not _santtu_riding and _mopo_auki()
 
 
-## Santun tervehdys luottamuksen sävyn mukaan; rajan 50 ylityksen jälkeen kerran LINE_50 (#158).
-func _santtu_trust_hello() -> String:
+## Santun tervehdys luottamuksen sävyn mukaan; rajan 50 ylityksen jälkeen kerran LINE_50 (#158). tone = false: vain
+## kertaluontoiset repliikit, muuten "" (_talk_hello kysyy tarinavihjeen niiden ja sävytervehdyksen välissä).
+func _santtu_trust_hello(tone := true) -> String:
 	var t = quests.tarina
 	if not _mopo_auki():  # mopon avaimet (#160): ehdon laskee quests.mopo_avaimet_ehto
 		match quests.mopo_avaimet_ehto(tilat.firsts, quest_flag):
@@ -8153,7 +8154,7 @@ func _santtu_trust_hello() -> String:
 	if t.lippu("tie_kommentti_kertomatta"):
 		t.aseta_lippu("tie_kommentti_kertomatta", false)
 		return Luottamus.LINE_TIE
-	return Luottamus.hello(t.arvo("luottamus"))
+	return Luottamus.hello(t.arvo("luottamus")) if tone else ""
 
 
 const SANTTU_AVAIMET := "Tässä. Mopon avaimet. Sää oot tehny töitä. Pijä se ehjänä, ja bensat maksat ite."
@@ -8262,13 +8263,18 @@ func _talk_hello(who: String) -> String:
 			return rh
 	if _santtu_hommat_later(who):
 		return SANTTU_FIRST_DAY
+	if who == "santtu" and _santtu_offers_lava():
+		return SANTTU_LAVA_HELLO
+	if who == "santtu":
+		# Kertaluontoiset (avaimet, Melekein, varkaus, rajan 50 rivi) voittavat tarinavihjeen, vihje sävytervehdyksen.
+		var beat := _santtu_trust_hello(false)
+		if beat != "":
+			return beat
 	# Tarinan vihje ("puhuja|repliikki", quests.gd): kuultu vaihe aukeaa (esim. luku 3 t_alku, Kaisuan isäntä m_kaisua).
 	# Kutsu puuttui commitista a04b905 lähtien, jolloin Santun vihjeet jäivät kuulematta.
 	var sh := _story_hint(who, true)
 	if sh != "":
 		return sh
-	if who == "santtu" and _santtu_offers_lava():
-		return SANTTU_LAVA_HELLO
 	if who == "santtu":
 		return _santtu_trust_hello()
 	return TALK_HELLO[who].pick_random() if TALK_HELLO.has(who) else ""

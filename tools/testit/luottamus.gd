@@ -156,6 +156,8 @@ func run() -> void:
 	_ok(ryhmat_erilliset, "K10 riviryhmät eivät jaa rivejä")
 	for v in odotetut:
 		_t().aseta("luottamus", v)
+		# Tuore tarinavihje voittaa tervehdyksen kerran (main.gd _talk_hello, quests.gd hint_for): kuullaan se ensin.
+		main._story_hint("santtu", true)
 		var sv: String = odotetut[v]
 		var kaikki := true
 		var esim := ""
