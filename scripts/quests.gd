@@ -142,6 +142,26 @@ const CHAPTERS := [
 			"hint": "auto", "ei_esta": true, "optional": true},
 		{"id": "k_kajaani", "text": "Kämpän puhelin soi. Kajaanista?", "done": "flag:kajaani_auki", "hint": "auto"},
 	]},
+	# Luku 7 Kajaani (docs/tarinarunko.md, #170): näytös III. Neljä tietä vapaassa järjestyksessä: rehellinen (paperitehtaan
+	# sijaisuus, rikos/paperitehdas.gd), harmaa (Korpi-Kallen serkun koju Kauppatorilla, rikos/koju.gd), huume (pomon
+	# kuriirikeikat Vaalan apteekilta Kajaanin linja-autoaseman lokeroon, rikos/kuriiri.gd) ja Helena (kolme iltaa,
+	# rikos/helena.gd). Luku on tehty, kun toimeentulo (yksi teistä) ja asunto (Helenan vuokrailmoitus, Valjuksen
+	# ilmoitustaulu tai pomon kämppä) on löytynyt. Luku 8 Muutto lukee samat liput.
+	{"id": "luku_kajaani", "title": "7. Kajaani", "naytos": 3, "steps": [
+		{"id": "k7_tehdas", "text": "Paperitehdas ottaa sijaisia: kaksi suositusta kolmesta (Santtu, Kaisuan isäntä, työkkärin kortti ja kertausharjoitus), sitten Pitkän Tanelin Tero puhuu työnjohtajalle.",
+			"done": "flag:tehdas_palkattu", "hint": "auto", "ei_esta": true, "optional": true, "progress": "tehdas_suositukset"},
+		{"id": "k7_koju", "text": "Korpi-Kallen serkku pitää kojua Kajaanin Kauppatorilla. Tavaroista ei kysellä.",
+			"done": "flag:koju_paikka", "hint": "flag:serkku_vinkki|flag:serkku_tavattu", "ei_esta": true, "optional": true,
+			"progress": "koju_paivat"},
+		{"id": "k7_kuriiri", "text": "Pomon keikat: paketti Vaalan apteekin takaovelta Kajaanin linja-autoaseman säilytyslokeroon.",
+			"done": "flag:kuriiri_kamppa", "hint": "flag:kuriiri_kuultu", "ei_esta": true, "optional": true, "progress": "kuriiri"},
+		{"id": "k7_helena", "text": "Helena Kajaanissa: pubivisa Pitkässä Tanelissa, Runoviikko Leinon patsaalla ja ilta linnan raunioilla.",
+			"done": "flag:helena_ilmoitus", "hint": "auto", "ei_esta": true, "optional": true, "progress": "helena_illat"},
+		{"id": "k7_toimeentulo", "text": "Toimeentulo Kajaanista: vuoro paperitehtaalla, oma pöytä torilla tai pomon keikat.",
+			"done": "flag:tehdas_vuoro|flag:koju_paikka|flag:kuriiri_kamppa", "hint": "auto", "ei_esta": true},
+		{"id": "k7_asunto", "text": "Asunto Kajaanista: kaks huonetta ja keittiö.",
+			"done": "flag:helena_ilmoitus|flag:kajaani_ilmoitus|flag:kuriiri_kamppa", "hint": "auto"},
+	]},
 ]
 
 ## Sivutehtävät: id, otsikko, kuvaus (kun tiedossa), tiedossa-ehto, valmis-ehto ja valinnainen edistymisavain
