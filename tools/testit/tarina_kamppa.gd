@@ -150,6 +150,9 @@ func run() -> void:
 	_t().nosta_naytos(2)
 	var ko = _ko()
 	_ok(ko != null and not main._kajaani_testi, "osa ladattu, testin Kajaani-ohitus pois")
+	# Jaettu testitallennus voi sisältää kesken katkenneen ajon kämpän ja kalusteet: osa alusta (tyhjä tallennus).
+	if ko != null:
+		ko.load_from(ConfigFile.new())
 
 	# --- Kajaanin lukko näytöksessä II ---
 	_ok(not main._kajaani_auki(), "Kajaani kiinni näytöksessä II")
