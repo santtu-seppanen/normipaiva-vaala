@@ -3643,8 +3643,8 @@ func _build_uitto() -> void:
 	B.mesh(fire, B.sphere(0.26, 8), Vector3(0, 0.45, 0), Color(1.0, 0.55, 0.12)).scale = Vector3(0.8, 1.5, 0.8)
 	for bx in [-1.7, 1.7]:
 		B.mesh(fire, B.cyl(0.17, 0.17, 1.5, 8), Vector3(bx, 0.2, 0), Color(0.5, 0.38, 0.26), Vector3(90, 0, 0))
-	if B.diag():  # vain testiajoissa
-		print("VAALA uiton sauna ", sbody.global_position, " laituri ", uitto_pier_door)
+	if B.diag():  # vain testiajoissa; taustarakennuksessa Vaala on irti puusta (ei global_positionia)
+		print("VAALA uiton sauna ", sbody.global_position if sbody.is_inside_tree() else sbody.position, " laituri ", uitto_pier_door)
 
 
 # --- Lavan venelaituri (muskeliveneellä lavalle) --------------------------------------------------------------------

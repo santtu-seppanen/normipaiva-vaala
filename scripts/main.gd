@@ -1090,6 +1090,9 @@ func _ready() -> void:
 			return
 	# Ennen valikkoa: pelaajan kamera aktivoituu tässä, ja valikon kiertävän kameran pitää jäädä voimaan.
 	# Jatko tallennuksen paikasta ja tilanteesta (V-258); testikuvat alkavat kotoa, paitsi tallennus_jatko-testi.
+	# Päivän kaljat, ruoka ja kertakirjaukset ensin: paikan palautus avaa sisätilat, ja niiden avaus lukee niitä (esim.
+	# Siitarin lauantain tappelu `siitari_tappelu`, kantaminen).
+	_restore_today()
 	var bike_note := ""
 	if not debug_shot or testi_jatko.get("jatka", false):
 		# Testi voi ajaa käynnistyksen lataustavan (_process pois) myös --shot-ajossa.
@@ -1117,7 +1120,6 @@ func _ready() -> void:
 	if Settings.renderer_auto_saved:
 		_morning_info.append("Yhteensopiva grafiikka on nyt käytössä myös tavallisella käynnistyksellä (vaihda Asetuksista).")
 	jemma_note = bike_note + jemma_note
-	_restore_today()
 	_ajastus("aamun palautus")
 	if _alku_mokki and not debug_shot:
 		_show_message(ALKU_TEKSTI, 9.0)
@@ -13895,6 +13897,7 @@ func _ratsia_roll() -> void:
 		_ratsia = Ratsia.new()
 		vl.add_child(_ratsia)
 		_ratsia.setup(at, dir, side, float(r[4]), vl.h)
+		_ratsia.set_meta("tie", [i, side])  # tallennuksen jatko palauttaa saman paikan (_jatko_poliisi)
 		return
 
 
@@ -15340,6 +15343,14 @@ func _save_game() -> void:
 	# Seuraavan aamun juorut ja Santun vauhti: eivät saa kadota tallennuksen yli.
 	cfg.set_value("peli", "juoru_tv", _tv_gossip)
 	# Jatko kuin tauolta (V-258): paikka (maailma, sisätila, kohta, suunta, kamera, mopo) ja tilanne (_jatko_tallenna).
+	# Paikka tallennushetkeltä, jos pelaaja on vapaa (muuten viimeisin vapaa hetki), ja tallennus uudelleen seuraavan
+	# vapaan ruudun alussa (_tallenna_vapaana, _jatko_kirjaa): tallennus osuu usein siirtymän keskelle (välianimaation
+	# done-kutsu, keskustelu, kauppa), jolloin paikka, kello ja rahat eivät muuten olisi samalta hetkeltä. Uuden päivän
+	# herätyksessä (_tilanne_kelpaa pois) paikka kirjataan vasta herätyksen jälkeen.
+	if ladattu and not _jatko_lukossa:
+		if _tilanne_kelpaa:
+			_jatko_paivita()
+		_tallenna_vapaana = true
 	_jatko_tallenna(cfg)
 	if hommat != null:
 		cfg.set_value("mokki", "yot", hommat.nights)
@@ -15690,11 +15701,12 @@ var _farm_deferred := false  # Kaisuan tilan rakennus odottaa päävalikon avaut
 
 
 ## Käynnistyksen jatko (V-258): kuin tauolta. Pohjaksi mökin piha ja saman päivän Santun hommat (_resume_at_mokki), sitten
-## tallennettu paikka (_jatka_paikasta) ja tilanne (_tilanne_palauta). Päivän hommat ja mökin yöputki säilyvät aina;
-## alkuteksti vain uudessa pelissä. Ilman paikkaa (vanha tallennus tai "Aloita päivä alusta" ilman aamun tallennusta)
-## jatko kotoa: mökin piha ("Jatkat Paapelista.") tai kämppäkoti (_kamppa_jatka, "Jatkat kämpästä").
-## vaiheittain: käynnistyksen lataustapa (_process pois kuten latausruudussa); Vaala ja Kajaani rakennetaan aina
-## pääsäikeessä (V-260).
+## tallennettu paikka (_jatka_paikasta) ja tilanne (_tilanne_palauta). Päivän kaljat ja kertakirjaukset (_restore_today,
+## _ready) ja tilanteen muuttujat (_tilanne_muuttujat) ovat paikalla jo ennen sisätilan avausta. Päivän hommat ja mökin
+## yöputki säilyvät aina; alkuteksti vain uudessa pelissä. Ilman paikkaa (vanha tallennus tai "Aloita päivä alusta" ilman
+## aamun tallennusta) jatko kotoa: mökin piha ("Jatkat Paapelista.") tai kämppäkoti (_kamppa_jatka, "Jatkat kämpästä").
+## vaiheittain: käynnistyksen lataustapa (_process pois kuten latausruudussa); Vaala ja Kajaani rakennetaan pääsäikeessä
+## vaihe kerrallaan, ruutu jokaisen vaiheen välissä (_jatko_vaala_valmiiksi, _jatko_kajaani_valmiiksi; V-267).
 func _apply_saved_bike(vaiheittain := false) -> String:
 	var resume := not no_resume
 	no_resume = false
@@ -15718,6 +15730,8 @@ func _apply_saved_bike(vaiheittain := false) -> String:
 	# Vaalan tai Kajaanin rakennusta (latausruudussa _process on jo pois, testin vaiheittain-ajossa ei).
 	var kasitteli := is_processing()
 	set_process(false)
+	if resume:
+		_tilanne_muuttujat(t)  # päivän rajat ja rikososien päivän tila ennen sisätilan avausta (esim. kämpän nojatuoli)
 	if not p.is_empty() and _jatko_kelpaa(p):
 		await _jatka_paikasta(p, vaiheittain)
 		ok = true
@@ -15768,6 +15782,12 @@ var _jatko_tulos := ""  # viimeisin käynnistys: "paikka" (tarkka jatko), "koti"
 var _aamu_kuva := {}  # päivän aamun tallennus pakattuna ("Aloita päivä alusta"): {paiva, koko, data}
 var _aamu_odottaa := false  # uusi päivä alkoi: aamun tallennus otetaan ensimmäisellä vapaalla hetkellä
 var _aamu_ota_nyt := false  # _save_game ottaa aamun tallennuksen (_aamu_tallenna)
+## Tallennus tehtiin, kun pelaaja ei ollut vapaa (välianimaation done-kutsu, keskustelu, minipeli, valikko, herätys): paikaksi
+## jäi viimeisin vapaa hetki, joten tallennetaan uudelleen ensimmäisellä vapaalla hetkellä (_jatko_kirjaa). Muuten esim.
+## junalla Kajaaniin tultaessa tallennus osoittaisi Vaalan laiturille, vaikka kello ja rahat ovat matkan jälkeiset.
+var _tallenna_vapaana := false
+## Kajaanin jatko: tallennettu Vaalan ratsia ja tutka odottavat Vaalan rakennusta paluumatkalla (_jatko_poliisi).
+var _poliisi_odottaa := {}
 ## Viimeisimmän vapaan hetken rahat ja liput [rahat, junalippu, bussilippu, bussi kutsuttu]: kesken jäänyt maksettu matka
 ## (välianimaatio) palauttaa ne, koska jatko alkaa ennen matkaa (_matka_kesken).
 var _jatko_vapaa := []
@@ -15788,20 +15808,42 @@ const TILANNE_OSAT := {"helena": ["vierailu_day"], "kamppa": ["nojatuoli_day", "
 
 
 ## Joka ruutu (_process): vapaalla hetkellä paikka talteen. Uuden päivän ensimmäisellä vapaalla hetkellä myös aamun
-## tallennus (herätys on valmis: Kajaanin, Gasthausin ja kämpän aamut siirtävät pelaajan vasta _new_day:n jälkeen).
+## tallennus (herätys on valmis: Kajaanin, Gasthausin ja kämpän aamut siirtävät pelaajan vasta _new_day:n jälkeen), ja
+## ei-vapaana tehty tallennus uudelleen (_tallenna_vapaana): paikka, kello ja rahat samalta hetkeltä.
 func _jatko_kirjaa() -> void:
-	if not ladattu or _jatko_lukossa:
+	if not ladattu or _jatko_lukossa or not _jatko_paivita():
 		return
-	var p := _jatko_nyt()
-	if p.is_empty():
-		return
-	_jatko = p
-	_jatko_vapaa = [money, _juna_lippu, _bussi_lippu, _bussi_kutsuttu]
-	_tilanne_kelpaa = true
 	if _aamu_odottaa:
 		_aamu_odottaa = false
 		_aamu_ota_nyt = true
 		_save_game()
+		_tallenna_vapaana = false  # tämä tallennus on jo vapaalta ruudulta
+	elif _tallenna_vapaana:
+		_tallenna_vapaana = false
+		# Testiajot (--shot) eivät kirjoita jaettua testitallennusta itsestään: testit palauttavat sen lopuksi, ja
+		# uusintatallennus palautuksen ja sulkemisen välissä jättäisi testin tilan seuraaville (tallennus_jatko testaa tämän).
+		if not _testiajossa() or not testi_jatko.is_empty():
+			_save_game()
+			_tallenna_vapaana = false
+
+
+## Testiajo (--shot, kuten _ready:n debug_shot; *menu.png on oikean käynnistyksen testi).
+static func _testiajossa() -> bool:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot=") and not a.ends_with("menu.png"):
+			return true
+	return false
+
+
+## Paikka talteen, jos pelaaja on vapaa (_jatko_nyt): true = kirjattu.
+func _jatko_paivita() -> bool:
+	var p := _jatko_nyt()
+	if p.is_empty():
+		return false
+	_jatko = p
+	_jatko_vapaa = [money, _juna_lippu, _bussi_lippu, _bussi_kutsuttu]
+	_tilanne_kelpaa = true
+	return true
 
 
 ## Nykyinen paikka tallennettavaksi, tai {} kun pelaajalla ei ole ohjausta (keskustelu, välianimaatio, minipeli, valikko,
@@ -15817,6 +15859,9 @@ func _jatko_nyt() -> Dictionary:
 	if w == null or not is_instance_valid(w) or not w.visible or w.get("controls_enabled") != true or _minigame_open():
 		return {}
 	var p := {"tila": state, "kamera": [CamCtl.fps, CamCtl.yaw, CamCtl.pitch]}
+	var bag = w.get("_bag")
+	if bag is Node3D:
+		p.laukku = (bag as Node3D).visible  # kaljakori tai kaupan kassi ohjattavalla hahmolla (_jatka_paikasta)
 	_jatko_ulko(p)
 	match state:
 		"ulkona":
@@ -15987,11 +16032,12 @@ func _jatko_kelpaa(p: Dictionary) -> bool:
 
 ## Palauttaa tallennetun paikan (_jatko_nyt). _resume_at_mokki on jo vienyt pelaajan mökin pihaan.
 func _jatka_paikasta(p: Dictionary, vaiheittain: bool) -> void:
+	# Kamera ennen paikkaa (sisätilan ja hahmon kamera asettuu sen mukaan) ja uudelleen lopuksi. CamCtl on autoload: edellisen
+	# pelikerran sisätilan kameratila (indoors) palauttaisi muuten kierron taakse rakennuksen aikana (cam_ctl.gd
+	# update_camera), ennen kuin _process ehtii päivittää sen. Palautus alkaa mökin pihasta (ulkona).
+	CamCtl.indoors = false
 	var kam = p.get("kamera", [])
-	if kam is Array and kam.size() == 3:
-		CamCtl.fps = bool(kam[0])
-		CamCtl.yaw = float(kam[1])
-		CamCtl.pitch = float(kam[2])
+	_jatko_kamera(kam)
 	match str(p.maailma):
 		"mokki":
 			_jatka_mokki(p)
@@ -16003,6 +16049,20 @@ func _jatka_paikasta(p: Dictionary, vaiheittain: bool) -> void:
 			await _jatka_retki(p, vaiheittain)
 		"taneli":
 			_jatka_taneli(p)
+	# Kantaminen kuten tallennettaessa myös sisätilan ja Kajaanin kävelijällä (_restore_today päivittää vain ulkokävelijän).
+	var w := _kamera_hahmo()
+	if p.has("laukku") and w != null and is_instance_valid(w) and w.has_method("set_carrying"):
+		w.set_carrying(bool(p.laukku))
+	CamCtl.indoors = state in VAPAAT_SISATILAT and state != "in_kajaani"  # sama joukko kuin _process (sisätilan kamera)
+	_jatko_kamera(kam)
+
+
+## Tallennettu kamera (CamCtl: FPS, kierto ja kallistus) takaisin.
+func _jatko_kamera(kam) -> void:
+	if kam is Array and kam.size() == 3:
+		CamCtl.fps = bool(kam[0])
+		CamCtl.yaw = float(kam[1])
+		CamCtl.pitch = float(kam[2])
 
 
 ## Mökin piha: jalan, mopo parkissa pihalla tai mopon selässä (kävelyalueen mopo, ei Vaalan tilaa); mökin tupa.
@@ -16063,6 +16123,24 @@ func _jatka_vaala(p: Dictionary, vaiheittain: bool) -> void:
 		walker_out.activate_camera()
 	if s != "":
 		_jatko_vaala_sisaan(s, p)
+	if vaiheittain and _vaala_valmis() and mopo_trip.alue == "vaala":
+		await _jatko_turnajaiset()
+
+
+## Turnajaiskenttä Vaalaan vaiheittain latauksen aikana (rikos/turnajaiset.gd esirakenna): muuten ensimmäinen tick
+## Vaalassa hakee kentän paikan kerralla ja jumittaa ruudun noin 12 s heti latauksen jälkeen. Vain aktiivisessa
+## Vaalassa: muuten sen törmäyskappaleet eivät ole tilassa, ja säteet menisivät talojen läpi.
+func _jatko_turnajaiset() -> void:
+	var tu = rikos_osa("turnajaiset")
+	if tu == null or not tu.has_method("esirakenna"):
+		return
+	await get_tree().physics_frame  # set_world palautti Vaalan törmäyskappaleet tilaan: säteet vasta fysiikkaruudun jälkeen
+	await get_tree().physics_frame
+	var ohi: Array = [(mopo_trip.mopo as CollisionObject3D).get_rid()]
+	if mopo_trip.on_foot != null:
+		ohi.append((mopo_trip.on_foot as CollisionObject3D).get_rid())
+	await tu.esirakenna("vaala", mopo_trip.vaala, ohi, func(t: String, osuus: float) -> void:
+		await _jatko_vaihe("Rakennetaan Vaalaa: " + t, osuus))
 
 
 ## Vaalan sisätila: sisään kuten ovelta (avausfunktio), sitten kävelijä tallennettuun kohtaan. Kämppä ilman sisätilaa
@@ -16103,25 +16181,43 @@ func _jatko_vaala_sisaan(s: String, p: Dictionary) -> void:
 				_jatko_sisalla(kamppa_int.walker, p)
 
 
-## Vaala valmiiksi ennen paikan palautusta: aina pääsäikeessä (vaala_solmu; latausruutu tai ennakkovalikko jumittaa noin
-## 3–20 s). Taustasäikeen rakennus (vaala_rakenna) jäi käynnistyksen palautuksessa engine-virheiden silmukkaan (V-260);
-## mopomatkan rajan välianimaatiossa se on yhä käytössä.
-func _jatko_vaala_valmiiksi(_vaiheittain: bool) -> void:
+## Vaala valmiiksi ennen paikan palautusta pääsäikeessä. vaiheittain (käynnistys, latausruutu tai ennakkovalikko):
+## vaihe kerrallaan ja ruutu jokaisen vaiheen välissä (vaala_rakenna ilman taustaa), joten valikko vastaa ja pisin
+## jumi on yhden vaiheen mittainen (sivutiet tai poliisiasema, noin 3–4 s). Muuten (testin suora lataus) kerralla.
+## Taustasäikeen rakennus (vaala_rakenna tausta) jäi käynnistyksen palautuksessa engine-virheiden silmukkaan (V-267);
+## mopomatkan rajan välianimaatiossa se on yhä käytössä. Vaala on rakennuksen ajan piilossa ja pysähdyksissä
+## (mopo_trip._apply_world: aktiivinen kartta on Neittävä), samoin pääsilmukka (_apply_saved_bike set_process).
+func _jatko_vaala_valmiiksi(vaiheittain: bool) -> void:
 	if _vaala_valmis():
 		return
-	await get_tree().process_frame  # latausruutu piirtyy ennen jumittavaa rakennusta
-	mopo_trip.vaala_solmu()
+	if not vaiheittain:
+		await get_tree().process_frame  # latausruutu piirtyy ennen jumittavaa rakennusta
+		mopo_trip.vaala_solmu()
+		return
+	await mopo_trip.vaala_rakenna(_jatko_vaihe, false)
+	while not _vaala_valmis() and not Taustarakennus.sulje_pyydetty:
+		mopo_trip.vaala_solmu()  # rakennus oli jo käynnissä (ei tavallisesti): odotetaan ja liitetään, kun säieosa on valmis
+		await get_tree().process_frame
 
 
-## Kajaani valmiiksi ennen paikan palautusta: aina pääsäikeessä (ensure_built; latausruutu tai ennakkovalikko jumittaa noin
-## 10 s). Taustasäikeen rakennus (rakenna_taustalla) jäi käynnistyksen palautuksessa engine-virheiden silmukkaan (V-260);
-## junan ja bussin matkalla se on yhä käytössä.
-func _jatko_kajaani_valmiiksi(_vaiheittain: bool) -> void:
+## Kajaani valmiiksi ennen paikan palautusta pääsäikeessä: vaiheittain kuten Vaala (rakenna_vaiheittain, pisin jumi
+## maamerkit tai kalusteet noin 2–4 s), muuten kerralla (ensure_built). Taustasäikeen rakennus (rakenna_taustalla) jäi
+## käynnistyksen palautuksessa engine-virheiden silmukkaan (V-267); junan ja bussin matkalla se on yhä käytössä.
+func _jatko_kajaani_valmiiksi(vaiheittain: bool) -> void:
 	_ensure_kajaani()
 	if kajaani.valmis:
 		return
+	if vaiheittain and not kajaani.built:
+		await kajaani.rakenna_vaiheittain(_jatko_vaihe)
+		return
 	await get_tree().process_frame  # latausruutu piirtyy ennen jumittavaa rakennusta
 	kajaani.ensure_built()
+
+
+## Jatkon rakennusvaihe (Vaala tai Kajaani): teksti latausruutuun, palkki loppupäähän (käynnistyksen vaiheet ovat jo
+## 98 %:ssa) ja kaksi ruutua ennen vaihetta (_loading_step): ennakkovalikko piirtyy ja vastaa vaiheiden välissä.
+func _jatko_vaihe(teksti: String, osuus: float) -> void:
+	await _loading_step.call(teksti, lerpf(0.98, 0.995, osuus))
 
 
 ## Kajaani: Vaalan puoli tauolle (_jatko_vaala_tauolle), Kajaanin kävelijä tai mopo paikalleen ja sisätila.
@@ -16299,6 +16395,14 @@ func _tilanne_nyt() -> Dictionary:
 		t.jahti = [_shop_chaser.global_position, _shop_chaser.mode, _shop_chaser.delay, _chase_viina, _chase_loot.duplicate(true)]
 	if headphones != null and headphones.on:  # kuulokkeissa soiva biisi jatkuu samasta kohdasta
 		t.kuulokkeet = [headphones._idx, headphones._player.get_playback_position() if headphones._player.playing else 0.0]
+	if _in_vaala and _vaala_valmis():  # Vaalan matkan ratsia ja tutka (noppa heitetty): jatko ei arvo niitä uudelleen
+		var rs := []
+		if _ratsia != null and is_instance_valid(_ratsia) and _ratsia.has_meta("tie"):
+			rs = _ratsia.get_meta("tie")
+		t.poliisi = {"paiva": day, "ratsia": rs, "ratsia_vaihe": _ratsia_stage, "ratsia_min": minf(_ratsia_min_d, 1.0e9),
+			"tutka": _tutka, "tutka_vaihe": _tutka_stage, "tutka_kmh": _tutka_kmh}
+	elif _in_vaala and not _poliisi_odottaa.is_empty():
+		t.poliisi = _poliisi_odottaa  # Kajaanin jatko: Vaala rakentuu vasta paluumatkalla (_jatko_poliisi)
 	var mk := _matka_kesken()
 	for k in mk:
 		t[k] = mk[k]
@@ -16340,14 +16444,33 @@ func _pa_taso() -> float:
 	return 1.0
 
 
-## Tilanne takaisin paikan palautuksen jälkeen (vain saman päivän tallennus). Näkyvät osat (nuotio, savustin, laituri,
-## nurmikko, tiskit, takka, PA, kannettava, kyydissä olevat) rakennetaan uudelleen.
-func _tilanne_palauta(t: Dictionary) -> void:
+## Tilanteen yksinkertaiset muuttujat (TILANNE_MUUTTUJAT) ja rikososien päivän tila (TILANNE_OSAT), vain saman päivän
+## tallennus. Ennen paikan palautusta (_apply_saved_bike), jotta sisätilan avaus näkee ne, ja uudelleen _tilanne_palauta:ssa,
+## ettei paikan palautus (esim. _start_mopo) jätä omia arvojaan voimaan.
+func _tilanne_muuttujat(t: Dictionary) -> void:
 	if t.is_empty() or int(t.get("paiva", -1)) != day:
 		return
 	for k in TILANNE_MUUTTUJAT:
 		if t.has(k) and typeof(t[k]) == typeof(get(k)):
 			set(k, t[k])
+	var osat = t.get("osat", {})
+	if osat is Dictionary:
+		for o in osat:
+			var r = rikos_osa(str(o))
+			if r == null or not TILANNE_OSAT.has(o) or not osat[o] is Dictionary:
+				continue
+			for k in TILANNE_OSAT[o]:
+				var v = osat[o].get(k)
+				if v != null and typeof(v) == typeof(r.get(k)):
+					r.set(k, v)
+
+
+## Tilanne takaisin paikan palautuksen jälkeen (vain saman päivän tallennus). Näkyvät osat (nuotio, savustin, laituri,
+## nurmikko, tiskit, takka, PA, kannettava, kyydissä olevat, ratsia) rakennetaan uudelleen.
+func _tilanne_palauta(t: Dictionary) -> void:
+	if t.is_empty() or int(t.get("paiva", -1)) != day:
+		return
+	_tilanne_muuttujat(t)
 	if t.get("saalis") is Array:
 		saalis = t.saalis
 	var sm = t.get("savustin", [])
@@ -16406,20 +16529,13 @@ func _tilanne_palauta(t: Dictionary) -> void:
 		_carry_slosh = float(t.get("_carry_slosh", 0.0))  # _set_carry nollaa läikkymisen
 		if kalle_keikka != null and _carry.begins_with("kalle_"):
 			kalle_keikka._paivita_pino()  # olalla oleva kuorma ei ole enää tienvarren pinossa
-	var osat = t.get("osat", {})
-	if osat is Dictionary:
-		for o in osat:
-			var r = rikos_osa(str(o))
-			if r == null or not TILANNE_OSAT.has(o) or not osat[o] is Dictionary:
-				continue
-			for k in TILANNE_OSAT[o]:
-				var v = osat[o].get(k)
-				if v != null and typeof(v) == typeof(r.get(k)):
-					r.set(k, v)
+	var po = t.get("poliisi", {})
+	if po is Dictionary:
+		_jatko_poliisi(po)
 	var ve = rikos_osa("velka")
 	if ve != null and t.has("perinta_ms"):
 		ve._vaalassa_ms = maxi(0, Time.get_ticks_msec() - int(t.perinta_ms))  # perintä tulee samassa ajassa kuin tauolta
-	money += float(t.get("hyvitys", 0.0))  # kesken jäänyt maksettu matka (_matka_kesken)
+	money += float(t.get("hyvitys", 0.0))  # ei ansio: kesken jäänyt maksettu matka hyvitetään (_matka_kesken)
 	var kk = t.get("kuulokkeet", [])
 	if kk is Array and kk.size() == 2 and headphones != null and headphones.found and not headphones.on:
 		headphones._idx = int(kk[0]) - 1  # toggle -> next soittaa tallennetun biisin
@@ -16462,6 +16578,49 @@ func _tilanne_palauta(t: Dictionary) -> void:
 		_chase_loot = jh[4] if jh[4] is Dictionary else {}
 		_start_shop_chase(jh[0], false)
 		_shop_chaser.delay = float(jh[2]) if str(jh[1]) == "wait" else 0.0
+
+
+## Vaalan matkan ratsia ja tutka kuten tallennettaessa (_tilanne_nyt "poliisi"): paikan palautuksen _start_mopo heitti nopan
+## uudelleen, mutta jatko ei saa arpoa ratsiaa pois, eteen tai toiseen kohtaan. Kesken jäänyt puhalluskoe tai tutkan juttu
+## (keskustelu) alkaa alusta; jo maksettu sakko ei toistu. Kajaanin jatkossa Vaala rakentuu vasta paluumatkalla: ratsia ja
+## tutka paikalleen silloin, nopan jälkeen (vaala_valmis_signaali, sama päivä).
+func _jatko_poliisi(po: Dictionary) -> void:
+	if po.is_empty() or not _in_vaala or int(po.get("paiva", -1)) != day or mopo_trip == null:
+		_poliisi_odottaa = {}
+		return
+	if not _vaala_valmis():
+		if _poliisi_odottaa.is_empty():
+			mopo_trip.vaala_valmis_signaali.connect(func() -> void: _jatko_poliisi(_poliisi_odottaa), CONNECT_ONE_SHOT)
+		_poliisi_odottaa = po  # myös Kajaanissa tehtävään tallennukseen (_tilanne_nyt), kunnes Vaala on rakennettu
+		return
+	_poliisi_odottaa = {}
+	var vl: Node3D = mopo_trip.vaala
+	if _ratsia != null and is_instance_valid(_ratsia):
+		_ratsia.queue_free()
+	_ratsia = null
+	var rs = po.get("ratsia", [])
+	if rs is Array and rs.size() == 2 and rs[1] is Vector3 and not vl.road.is_empty():
+		var i := clampi(int(rs[0]), 0, vl.road.size() - 1)
+		_ratsia = Ratsia.new()
+		vl.add_child(_ratsia)
+		_ratsia.setup(vl.road_pos(i), vl.road_dir(i), rs[1], float(vl.road[i][4]), vl.h)
+		_ratsia.set_meta("tie", [i, rs[1]])
+	var rv := str(po.get("ratsia_vaihe", ""))
+	_ratsia_stage = "warned" if rv == "puhallus" else ("done" if rv == "tulos" else rv)
+	_ratsia_min_d = float(po.get("ratsia_min", INF))
+	if _ratsia != null and _ratsia_stage == "warned":
+		_ratsia.wave()  # konstaapeli viittoo yhä sivuun
+	_tutka = bool(po.get("tutka", false))
+	var tv := str(po.get("tutka_vaihe", ""))
+	_tutka_stage = "done" if tv == "tulos" else tv
+	_tutka_kmh = float(po.get("tutka_kmh", 0.0))
+	if _roivainen != null and is_instance_valid(_roivainen) and vl.poliisi_yard != Vector3.INF:
+		_roivainen.position = vl.poliisi_roadside if _tutka else vl.poliisi_yard
+		var g := _roivainen.find_child("tutka", true, false)
+		if g != null:
+			g.visible = _tutka
+		if _tutka_stage == "pysaytys":
+			_roivainen.play("Idle_Talking", 0.2)
 
 
 ## Ohjattava hahmo: Kajaanissa sen kävelijä tai mopo, sisätiloissa sisätilan kävelijä (myös Vaalan asema, jonka tila on
