@@ -33,9 +33,13 @@ var city: Node3D  # Kajaani (main.gd, tila in_kajaani): leivottu kartta (kajaani
 var _view: Control
 var _paper_tex: ImageTexture
 var _tree_pts: PackedVector2Array = []
-## Kompassin kohde maailman x/z-koordinaatteina.
+## Oma kohde (Saloisten normipäivän tapaan): klikkaus kartalla asettaa kompassin kohteen, oikea painike tai klikkaus
+## kohteen päälle poistaa sen, ja perillä (compass.gd ARRIVE) se poistuu itsestään. target on kartan kehyksessä
+## (target_frame: "vaala" = Neittävä, Vaala ja mökki, "kajaani" = Kajaani ja varuskunta); target_world() muuntaa
+## maailmaan kompassia varten.
 var has_target := false
 var target := Vector2.ZERO
+var target_frame := ""
 
 const SNAP_PX := 14.0
 var _vaala := false  # avattaessa: mökki tai Vaalan matka -> Neittävä–Vaala-kartta kyläkartan sijaan
@@ -239,10 +243,12 @@ func _gui_input(event: InputEvent) -> void:
 					_drag_on = true
 					_dragged = 0.0
 				else:
+					if _drag_on and _dragged < DRAG_CLICK:
+						_click(local)  # napautus: kompassin kohde
 					_drag_on = false
 			MOUSE_BUTTON_RIGHT:
 				if event.pressed:
-					pass
+					clear_target()
 			MOUSE_BUTTON_WHEEL_UP:
 				if event.pressed:
 					_vzoom_by(1.2, local)
@@ -259,6 +265,73 @@ func _gui_input(event: InputEvent) -> void:
 
 func clear_target() -> void:
 	has_target = false
+	if _view != null:
+		_view.queue_redraw()
+
+
+## Kartan kehys, jossa pelaaja nyt on: Kajaanin kartat (kaupunki, varuskunta) tai Vaalan kehys (mökki, Neittävä, Vaala).
+func _frame_id() -> String:
+	if city != null or _varuskunta() != null:
+		return "kajaani"
+	return "vaala" if mopo_trip != null or mokki != null else ""
+
+
+## Kartan kehyksen piste maailmaan (x/z), samat kehykset kuin _vaala_me. null, jos kehystä ei ole nyt pelissä.
+func _frame_to_world(p: Vector2) -> Variant:
+	var at: Vector3
+	if city != null:
+		at = city.to_global(Vector3(p.x, 0.0, p.y))
+	elif _varuskunta() != null:
+		var c := p - RetkiVK.CENTER
+		at = _varuskunta().to_global(Vector3(c.x, 0.0, c.y))
+	elif mopo_trip != null and (_vaala_trip() or mopo_trip.vaala_valmis()):
+		at = mopo_trip.vaala.to_global(Vector3(p.x, 0.0, p.y))
+	elif mokki != null:
+		# Mökillä ennen kuin Vaala on rakennettu: Mokki.to_map2 käänteisenä mökin omaan kehykseen.
+		var b := deg_to_rad(Mokki.YARD_ROT_DEG)
+		var l := (p - Mokki.YARD_C).rotated(-b)
+		at = mokki.to_global(Vector3(l.x, 0.0, l.y))
+	else:
+		return null
+	return Vector2(at.x, at.z)
+
+
+## Kompassille: oma kohde maailman x/z:na tai null (ei kohdetta tai kohde on toisella kartalla).
+func target_world() -> Variant:
+	if not has_target or target_frame != _frame_id():
+		return null
+	return _frame_to_world(target)
+
+
+## Kompassille: pelaaja maailman x/z:na kartan "olet tässä" -kohdasta (Kajaanissa ja varuskunnassa niiden kävelijä,
+## Vaalan matkalla jalan kävelijä tai mopo) tai null.
+func me_world() -> Variant:
+	var me := _vaala_me()
+	return null if me.is_empty() else _frame_to_world(me[0])
+
+
+## Klikkaus kartalla: kohde klikattuun kohtaan tai lähimpään merkkiin (alle SNAP_PX); klikkaus kohteen päälle poistaa.
+func _click(local: Vector2) -> void:
+	if not Rect2(Vector2.ZERO, _view.size).has_point(local):
+		return
+	var frame := _frame_id()
+	if frame == "":
+		return
+	if has_target and target_frame == frame and _vpx(target).distance_to(local) < SNAP_PX:
+		clear_target()
+		Sfx.play("whoosh", -14.0, 1.8)
+		return
+	var best := (local - _view.size / 2.0) / _vzoom + _vcenter
+	var bd := SNAP_PX
+	for poi in _vpois:
+		var d := _vpx(poi[1]).distance_to(local)
+		if d < bd:
+			bd = d
+			best = poi[1]
+	target = best
+	target_frame = frame
+	has_target = true
+	Sfx.play("whoosh", -14.0, 2.4)
 	_view.queue_redraw()
 
 
@@ -340,7 +413,8 @@ func _draw() -> void:
 	var k := func(a: String) -> String: return Settings.action_key(a)
 	var help := ["Rulla / %s %s: zoomaa · %s%s%s%s / vedä: siirrä" % [k.call("bell"), k.call("interact"), k.call("forward"),
 		k.call("left"), k.call("back"), k.call("right")],
-		"%s: keskitä itseesi · %s sulje" % [k.call("jump"), k.call("map")]]
+		"%s: keskitä itseesi · %s sulje" % [k.call("jump"), k.call("map")],
+		"Klikkaa: oma kohde · oikea: poista"]
 	var hy := maxf(end_y + 24.0, r.end.y - 12.0 - help.size() * 16.0)
 	for line in help:
 		draw_string(font, Vector2(side.x + 10, hy), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK.lightened(0.3))
@@ -522,6 +596,12 @@ func _vaala_me() -> Array:
 		var lp: Vector3 = mopo_trip.vaala.to_local(player.global_position)
 		var f: Vector3 = mopo_trip.vaala.global_transform.basis.inverse() * (-player.global_transform.basis.z)
 		return [Vector2(lp.x, lp.z), atan2(f.z, f.x) + PI / 2.0]
+	if mokki != null and player != null:
+		# Mökillä ennen kuin Vaala on rakennettu: mökin kehys Vaalan kehykseen (Mokki.to_map2).
+		var lp: Vector3 = mokki.to_local(player.global_position)
+		var f: Vector3 = mokki.global_transform.basis.inverse() * (-player.global_transform.basis.z)
+		var fm := Vector2(f.x, f.z).rotated(deg_to_rad(Mokki.YARD_ROT_DEG))
+		return [Mokki.to_map2(Vector2(lp.x, lp.z)), atan2(fm.y, fm.x) + PI / 2.0]
 	return []
 
 
@@ -1318,6 +1398,8 @@ func _draw_vaala_map() -> void:
 	if not _osm_area() and mokki != null and not _vaala_trip() and mokki.mopo_parked != null and mokki.mopo_parked.visible:
 		var lp: Vector3 = mokki.to_local(mokki.mopo_parked.global_position)
 		_mopo_icon_on(v, _pxl(Vector2(lp.x, lp.z)))
+	if has_target and target_frame == _frame_id():
+		_target_icon_on(v, _vpx(target))
 	if not me.is_empty():
 		_you_icon_on(v, _vpx(me[0]), me[1])
 
