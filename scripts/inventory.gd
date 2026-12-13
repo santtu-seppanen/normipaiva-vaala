@@ -629,6 +629,17 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 			_r(img, 4, 5, 8, 3, Color(0.95, 0.95, 0.9))
 			_c(img, 6, 10, 1.3, Color(0.7, 0.7, 0.7))
 			_c(img, 10, 10, 1.3, Color(0.7, 0.7, 0.7))
+		"paketti":  # kuriirin paketti (rikos/kuriiri.gd): ruskea voimapaperi, jeesusteippi ristiin, ei osoitetta
+			var kraft := Color(0.66, 0.48, 0.3)
+			_r(img, 2, 4, 12, 10, kraft)
+			_r(img, 2, 4, 12, 1, kraft.lightened(0.2))  # yläreunan valo
+			_r(img, 2, 13, 12, 1, kraft.darkened(0.25))
+			_r(img, 3, 6, 1, 6, kraft.darkened(0.12))  # paperin taite
+			_r(img, 7, 4, 2, 10, Color(0.72, 0.72, 0.7))  # teippi pystyyn
+			_r(img, 2, 8, 12, 2, Color(0.72, 0.72, 0.7))  # ja vaakaan
+			_r(img, 7, 4, 1, 10, Color(0.84, 0.84, 0.82))
+			_r(img, 2, 8, 12, 1, Color(0.84, 0.84, 0.82))
+			_r(img, 10, 11, 3, 1, Color(0.25, 0.18, 0.1))  # tussilla raapustettu numero
 		"spray":
 			_r(img, 5, 4, 6, 11, Color(0.86, 0.87, 0.9))
 			_r(img, 5, 7, 6, 5, Color(0.95, 0.25, 0.65))

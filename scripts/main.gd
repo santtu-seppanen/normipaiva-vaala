@@ -8357,7 +8357,7 @@ func _talk_watch() -> void:
 
 func _talk_end() -> void:
 	_talk_end_frame = Engine.get_process_frames()
-	if _talk_who == "apteekki_taka":
+	if _talk_who in ["apteekki_taka", "pomo"]:
 		_taka_hatch(false)
 		Sfx.play("door_close", -4.0)
 	elif _talk_who == "apteekki_hoitaja":
@@ -8403,7 +8403,7 @@ func _talk_end() -> void:
 			bandi_int.block_interact()
 		elif state == "in_kajaani":
 			kajaani.block_interact()
-	if _talk_who == "poliisi" and _ratsia_stage in ["puhallus", "tulos"]:
+	if _talk_who == "poliisi" and _ratsia_stage in ["puhallus", "tulos"] and not rikos_osa("kuriiri").ratsia_kesken():
 		# Ikkuna suljettiin kesken (Esc): puhaltamatta ei lähdetä, tulos luetaan viestinä ja matka jatkuu.
 		if _ratsia_stage == "puhallus":
 			var r := _ratsia_blow(false)
@@ -13381,7 +13381,8 @@ var _taka_tween: Tween
 func _apteekki_taka() -> void:
 	Sfx.play("door", -3.0, 0.8)
 	_taka_hatch(true)
-	_talk_open("apteekki_taka", null)
+	# Luku 7 (#170): kuriirikeikan tarjouksen jälkeen luukulla on mopopoikien pomo (rikos/kuriiri.gd luukulla).
+	_talk_open("pomo" if rikos_osa("kuriiri").luukulla() else "apteekki_taka", null)
 
 
 func _taka_hatch(open: bool) -> void:
@@ -13921,6 +13922,47 @@ func _ratsia_roll() -> void:
 		return
 
 
+## Luku 7 (#170) kuriirin toinen keikka (rikos/kuriiri.gd): Roivaisen ratsia varmasti Vaalantiellä apteekin ja aseman
+## välissä, ensimmäisessä tien kohdassa (idästä katsoen Siitarin länsipuolella), joka on lähempänä asemaa kuin apteekin
+## takaovea. Korvaa arvotun ratsian, jos se ei ole jo käynnissä; meta "kuriiri" erottaa sen kuriirin tarkistuksessa.
+func _ratsia_kuriiri() -> void:
+	if not _vaala_valmis():
+		return
+	if _ratsia != null and is_instance_valid(_ratsia):
+		if _ratsia.has_meta("kuriiri") or _ratsia_stage in ["warned", "puhallus", "tulos"]:
+			return
+		_ratsia.queue_free()
+	_ratsia = null
+	_ratsia_stage = ""
+	_ratsia_min_d = INF
+	var vl: Node3D = mopo_trip.vaala
+	var apt: Vector3 = vl.door_pos("apteekki_taka")
+	var asema: Vector3 = vl.station_door
+	var n: int = vl.road.size()
+	var pick := -1
+	for i in range(int(n * 0.3), n - 12):
+		var r: Array = vl.road[i]
+		if r[5] or r[6]:
+			continue
+		var p: Vector3 = vl.road_pos(i)
+		if p.distance_to(asema) < p.distance_to(apt) and p.distance_to(asema) < 450.0:
+			pick = i
+			break
+	if pick < 0:
+		return
+	var r2: Array = vl.road[pick]
+	var at: Vector3 = vl.road_pos(pick)
+	var dir: Vector3 = vl.road_dir(pick)
+	var side := dir.cross(Vector3.UP)
+	var sh := at + side * (float(r2[4]) + 2.4)
+	if vl.wet(sh.x, sh.z, 0.5):
+		side = -side
+	_ratsia = Ratsia.new()
+	_ratsia.set_meta("kuriiri", true)
+	vl.add_child(_ratsia)
+	_ratsia.setup(at, dir, side, float(r2[4]), vl.h)
+
+
 ## Vaalan poliisiasema (vaala.gd _build_poliisi): konstaapeli Roivainen on asemalla, kun ei ole ratsiassa. 20 %
 ## matkoista hänellä on tutka tien reunassa aseman kohdalla: ylinopeus (yli 40 km/h + 7 km/h:n toleranssi) pysäyttää,
 ## ja sakoista jutellaan. Ohi ajava saa isomman sakon postissa. Vastapäätä penkillä makaa kilipäissään Janttu, jolle
@@ -14108,6 +14150,7 @@ func _ratsia_logic() -> void:
 		maine = clampf(maine - 8.0, 0.0, 100.0)
 		tilat.add("stressi", -0.2)
 		tilat.first("ratsia_ohi", 0.3)
+		_rikos_event("ratsia_ohi", {})  # luku 7 (#170): paketti tarakalla nähtiin (rikos/kuriiri.gd)
 		Sfx.play("lose", -4.0)
 		_ratsia.say_wave("Seis! Perkele...")
 		_show_message("Ajoit ratsian ohi! Roivainen kirjasi rekisterinumeron: sakko %s € postissa ja maine Vaalassa laski." % _eur(fine), 4.5)
@@ -14879,6 +14922,8 @@ func _rikos_loppu(cause: String, reason: String) -> void:
 		money = floorf(money / 2.0)
 		maine = clampf(maine - RIKOS_PIDATYS_MAINE, 0.0, 100.0)
 	_rikos_fight = null
+	if _lose_kajaani(reason, cause):
+		return  # V-263 (1): Kajaanissa ja sen sisätiloissa oma haara (myös Vaalan matkan aikana junalla tultaessa)
 	if _in_vaala and mopo_trip != null and mopo_trip.active:
 		_on_mopo_killed(cause, reason)
 	else:
@@ -15473,6 +15518,8 @@ func _save_game() -> void:
 func _lose(reason: String, cause := "default", at := Vector3.INF) -> void:
 	if state == "cutscene" or trailer_safe:
 		return
+	if _lose_kajaani(reason, cause):
+		return
 	state = "cutscene"
 	_task_failed()
 	player.controls_enabled = false
@@ -15498,6 +15545,86 @@ func _lose(reason: String, cause := "default", at := Vector3.INF) -> void:
 	cutscene.wasted_phone(player.global_position if at == Vector3.INF else at, reason, cause, wake, face,
 		"Aamu Paapelin kuistilla. Kaikki paikat on kipeinä.",
 		func() -> void: _new_day(wake, true, "Heräsit Paapelin kuistilta. Joku oli tuonut sut pihaan.\n"))
+
+
+## V-263 (1), luku 7 (#170): häviö Kajaanissa tai sen sisätilassa (kuriiripidätys linja-autoasemalla, yliannos). WASTED
+## kuvataan paikan päällä Kajaanin kävelijän kohdalla; mustassa ruudussa sisätila ja Kajaanin kartta pois kuten
+## _pass_out_kajaani, Vaalan matka (mopo asemalla) päätetään ja herätys kotoa (oma kämppä tai Paapelin kuisti) kuten _lose.
+## false = ei Kajaanissa (kutsuja jatkaa omaan haaraansa).
+func _lose_kajaani(reason: String, cause: String) -> bool:
+	if kajaani == null or not (state in KAJAANI_STATES or state == "in_taneli"):
+		return false
+	var st := state
+	var w := _active_walker()
+	var at: Vector3 = w.global_position if w != null else kajaani.global_position
+	if w != null:
+		w.controls_enabled = false
+		w.velocity = Vector3.ZERO
+	state = "cutscene"
+	_task_failed()
+	player.controls_enabled = false
+	_hud.visible = false
+	_day_end = {"pidatys": "poliisi", "yliannos": "ulko"}.get(cause, "auto")
+	_juna_lippu = ""
+	_bussi_reset()
+	var koti: bool = rikos_osa("kamppa").koti()
+	var wake: Vector3 = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
+	var face: Vector3 = wake - mokki.gpos(Vector3(Mokki.COTTAGE_LOCAL.x, 0, Mokki.COTTAGE_LOCAL.y))  # kuistilta poispäin
+	face.y = 0.0
+	var place := "Aamu Paapelin kuistilla. Kaikki paikat on kipeinä."
+	if koti:
+		var ko = rikos_osa("kamppa")
+		_ensure_kamppa_int()
+		kamppa_int.leave()
+		kamppa_int.set_variant(ko.kamppa)
+		kamppa_int.set_kalusteet(ko.kalusteet)
+		kamppa_int.visible = true
+		wake = kamppa_int.to_global(kamppa_int.spots.sanky[0])
+		face = kamppa_int.global_position - wake
+		face.y = 0.0
+		place = "Aamu kämpillä. Kaikki paikat on kipeinä."
+	cutscene.wasted_phone(at, reason, cause, wake, face, place, func() -> void:
+		_kajaani_pois(st)
+		if koti:
+			_kamppa_morning("Heräsit kämpiltä. Joku oli tuonut sut Kajaanista kotiin.\n", true)
+			return
+		if _in_vaala and mopo_trip != null:
+			if mopo_trip.on_foot != null:
+				walker_out.controls_enabled = false
+				mopo_trip.on_foot = null
+			state = _vaala_state
+			_mopo_end_quiet()  # mopo Vaalan asemalta Paapelin pihaan
+		_new_day(wake, true, "Heräsit Paapelin kuistilta. Joku oli tuonut sut Kajaanista pihaan.\n"))
+	return true
+
+
+## Sisätila (tila st) ja Kajaanin kartta pois häviön jälkeen (_lose_kajaani): kävelijät piiloon ja kartta pysähdyksiin.
+func _kajaani_pois(st: String) -> void:
+	match st:
+		"in_kbaari":
+			kbaari_int.leave()
+		"in_linja":
+			linja_int.leave()
+		"in_taneli":
+			taneli_int.leave()
+			_taneli_kadulta = false
+		"in_valjus":
+			valjus_int.leave()
+		"in_kirjasto":
+			if kirjasto_int.book_taken:
+				kirjasto_int.set_book(false, false)
+			kirjasto_int.leave()
+		"in_kino":
+			kino_int.leave()
+		"in_sisu":
+			sisu_int.leave()
+		"in_museo":
+			museo_int.leave()
+		"in_bandi":
+			bandi_int.leave()
+	kajaani.leave()
+	kajaani.visible = false
+	kajaani.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 ## Grafiikan laatu (Settings): varjot, SSAO/SSIL, hehku, ruohon tiheys, lähipuiden etäisyys, FPS-näyttö.
