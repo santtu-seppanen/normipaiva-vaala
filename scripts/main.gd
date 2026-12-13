@@ -1395,6 +1395,7 @@ func _process(delta: float) -> void:
 			if not _item_menu.is_open():
 				_hint.text = taneli_int.hint
 				_bar_prompt(taneli_int, {"tiski": "taneli", "takasali_tiski": "taneli", "visa": "visa"})
+			_taneli_helena()  # luku 7: Helena visapöydässä
 			# Santtu saattaa tulla etsimään (ei kesken minipelin tai valikon).
 			tilat.add("humala", -0.002 * delta)
 			tilat.add("stressi", 0.004 * delta)
@@ -5209,6 +5210,7 @@ func _kajaani_baari() -> void:
 	taneli_int.kapteeni_vihje = hanhikivi.heard and not hanhikivi.kapteeni
 	taneli_int.spots.ovi[1] = "[E] Ulos Linnankadulle"
 	taneli_int.enter()
+	_taneli_helena()
 	Sfx.play("door", -3.0)
 	_show_message("Pitkä Taneli, Linnankatu. Takasalissa karaoke, iltaisin visa ja Tero odottaa kädenvääntöä.", 4.0)
 	_taneli_yhtio()
@@ -7854,8 +7856,28 @@ func _enter_taneli() -> void:
 	taneli_int.kapteeni_vihje = hanhikivi.heard and not hanhikivi.kapteeni
 	taneli_int.spots.ovi[1] = "[E] Ulos Linnankadulle: taksi mökille"
 	taneli_int.enter()
+	_taneli_helena()
 	_show_message("Pitkä Taneli, Linnankatu, Kajaani. Takasalissa karaoke, iltaisin visa ja Tero odottaa kädenvääntöä.", 4.0)
 	_taneli_yhtio()
+
+
+## Luku 7 (#170): Helena Pitkän Tanelin visapöydässä illalla (rikos/helena.gd tanelissa()). Istutus sisään tultaessa ja joka
+## ruutu (kello kulkee), puhevihje juttelupisteessä kuten baarien _bar_prompt, mutta alarivi Helenan omista valinnoista
+## (kuten _talk_hint). E:n hoitaa taneli_interior: acted "helena" -> helena.gd kajaani_acted("taneli_helena").
+func _taneli_helena() -> void:
+	var h: Object = rikos_osa("helena")
+	taneli_int.set_helena(h != null and h.tanelissa(), Cutscene.HELENA)
+	if taneli_int.spot != "helena" or taneli_int.busy or _talk_box.is_open() or _item_menu.is_open() \
+			or taneli_int.helena == null or not taneli_int.helena.visible:
+		return
+	var can: Array = _talk_options("helena").filter(func(o: Dictionary) -> bool:
+		return o.enabled and not o.id in ["juttu", "lopeta", "helena_ei"])
+	var sub := " · ".join(can.slice(0, 2).map(func(o: Dictionary) -> String: return String(o.text).get_slice(" (", 0)))
+	if can.size() > 2:
+		sub += " …"
+	_hint.text = " "
+	_talk_prompt.show_for(taneli_int.helena, Settings.action_key("interact"), "Puhu", TALKERS["helena"][0], TALKERS["helena"][1],
+		sub, can.any(func(o: Dictionary) -> bool: return o.get("hot", false)))
 
 
 ## Paperitehtaan nimi (#53): Kajaani Oy -> UPM-Kymmene (1.5.1996). Pelissä ei ole vuotta, joten nimi vaihtuu
