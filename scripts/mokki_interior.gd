@@ -8,6 +8,7 @@ extends Node3D
 ## Sama suunta kuin mökin rungossa (mokki.gd _build_cottage).
 
 const B := preload("res://scripts/build.gd")
+const K := preload("res://scripts/kalusteet.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Mokki := preload("res://scripts/mokki.gd")
@@ -154,6 +155,54 @@ func _ready() -> void:
 	walker.bounds = [Rect2(-HALF.x, BACK, HALF.x * 2.0, HALF.y - BACK)]  # ovien aukoista ei ulos
 	add_child(walker)
 	walker.visible = false  # pelaajan sisähahmo näkyy vain sisällä (ikkunoista ei saa näkyä toista pelaajaa)
+	_yhdista(3.0)
+
+
+## Tasaväriset staattiset osat (laatikot, sylinterit, pallot) lohkoittain muutamaksi erämeshiksi kuten
+## B.merge_static maailmalle: vähemmän piirtokutsuja. Ikkunaseinien osat (oma näkyvyyskerros), muuttujissa olevat
+## (TV:n ruutu, PA:n valot, astiapino, takan tuli, radio, kävelijä, Santtu), piilotettavat ja skriptilliset jäävät ennalleen.
+func _yhdista(cell: float) -> void:
+	var refs := {}
+	for prop in get_property_list():
+		if prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			B._collect_refs(get(prop.name), refs, 2)
+	var batches := {}
+	var merged: Array[MeshInstance3D] = []
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if refs.has(mi) or mi.layers != 1 or mi.get_child_count() > 0 or not (mi.mesh is PrimitiveMesh) or not mi.visible:
+			continue
+		var m := mi.material_override as StandardMaterial3D
+		if m == null or m.get_class() != "StandardMaterial3D" or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED \
+				or m.emission_enabled or m.metallic != 0.0 or not is_equal_approx(m.roughness, 0.85) or m.albedo_texture != null \
+				or m.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or m.vertex_color_use_as_albedo or m.albedo_color.a < 1.0:
+			continue
+		var xf := mi.transform
+		var a: Node = mi.get_parent()
+		var ok := true
+		while a != self:
+			if a == null or refs.has(a) or a.get_script() != null or not (a is Node3D) or not (a as Node3D).visible:
+				ok = false
+				break
+			xf = (a as Node3D).transform * xf
+			a = a.get_parent()
+		if not ok:
+			continue
+		var key := Vector3i(floori(xf.origin.x / cell), floori(xf.origin.z / cell), mi.cast_shadow)
+		if not batches.has(key):
+			batches[key] = B.Batch.new()
+		(batches[key] as B.Batch).add(mi.mesh as PrimitiveMesh, xf, m.albedo_color)
+		merged.append(mi)
+	for key: Vector3i in batches:
+		var out := MeshInstance3D.new()
+		out.name = "Era_%d_%d" % [key.x, key.y]
+		out.mesh = (batches[key] as B.Batch).commit()
+		out.material_override = B.vcol_srgb_mat()
+		out.cast_shadow = key.z as GeometryInstance3D.ShadowCastingSetting
+		add_child(out)
+	for mi in merged:
+		mi.get_parent().remove_child(mi)
+		mi.queue_free()
 
 
 func enter(door := "ovi") -> void:
@@ -211,11 +260,36 @@ func _build_portal_view() -> void:
 	portal_extras = Node3D.new()
 	portal_extras.name = "IkkunaNakyma"
 	add_child(portal_extras)
-	var panel := Color(0.9, 0.89, 0.83)
+	var panel := PANEL
 	var depth := HALF.y - BACK
-	# Katto (varjostaa huoneen auringolta) ja matalien seinien yläosat seinän korkeuteen.
+	# Katto (varjostaa huoneen auringolta): vaalea paneelikatto, ja matalien seinien yläosat seinän korkeuteen.
 	var roof := B.mesh(portal_extras, B.boxm(Vector3(HALF.x * 2.0 + 0.3, 0.12, depth + 0.3)), Vector3(0, WALL_H + 0.06, (HALF.y + BACK) / 2.0), panel.darkened(0.1))
 	roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	_pinta(roof, _paneeli(Color(0.96, 0.92, 0.82), 0.0))
+	# Kattovalaisimet (vain ulkoa ikkunoista: sisällä yläkamera katsoisi niitä tyhjän päällä): oranssi 70-luvun kupu
+	# ruokapöydän yllä, opaalilasinen pallo keittiössä ja kangaskupu makuuhuoneessa. Valo tulee huoneen valoista.
+	for l: Array in [[Vector3(-3.0, 0, 1.55), 0], [Vector3(-2.6, 0, -3.4), 1], [Vector3(3.9, 0, 1.4), 2]]:
+		var lc: Vector3 = l[0]
+		var ly := 1.85 if int(l[1]) == 0 else 2.1
+		K.putki(portal_extras, lc + Vector3(0, WALL_H, 0), lc + Vector3(0, ly + 0.08, 0), 0.005, B.mat(Color(0.12, 0.11, 0.1)), 6)
+		match int(l[1]):
+			0:
+				_osa(B.cyl(0.05, 0.22, 0.17, 24), lc + Vector3(0, ly, 0), K.emali(Color(0.93, 0.52, 0.12)), Vector3.ZERO, portal_extras)
+				_osa(B.sphere(0.04, 12), lc + Vector3(0, ly - 0.06, 0), K.hehku(Color(1.0, 0.86, 0.6), 2.0), Vector3.ZERO, portal_extras)
+			1:
+				_osa(B.cyl(0.03, 0.03, 0.04, 12), lc + Vector3(0, ly + 0.05, 0), K.emali(Color(0.9, 0.9, 0.88)), Vector3.ZERO, portal_extras)
+				_osa(B.sphere(0.13, 18), lc + Vector3(0, ly - 0.1, 0), K.hehku(Color(1.0, 0.95, 0.85), 0.7), Vector3.ZERO, portal_extras)
+			_:
+				_osa(B.cyl(0.16, 0.18, 0.2, 24), lc + Vector3(0, ly - 0.05, 0), K.kangas(Color(0.95, 0.9, 0.78), 5), Vector3.ZERO, portal_extras)
+				_osa(B.sphere(0.035, 10), lc + Vector3(0, ly - 0.1, 0), K.hehku(Color(1.0, 0.86, 0.6), 2.0), Vector3.ZERO, portal_extras)
+	# Makuuhuoneen ikkuna tien puoleisen seinän yläosassa (rungon ikkuna x 2,7 -> sisätilan 4,0) verhoineen: näkyy
+	# muista ikkunoista; makuuhuoneen ikkunanäkymä jättää sen pois kuten seinänkin.
+	var bw := _ikkuna(Vector3(4.0, 1.4, HALF.y - WT), Vector3(0, 0, -1), 1.0, 1.1, Color(0.95, 0.95, 0.93), 0.14, portal_extras)
+	var verho := K.kangas(Color(0.55, 0.4, 0.7), 4, Color(0.85, 0.75, 0.92), Color(0.35, 0.2, 0.45), 0.14)
+	for s in [-1.0, 1.0]:
+		_osa(B.boxm(Vector3(0.3, 1.4, 0.03)), Vector3(4.0 + s * 0.68, 1.4, HALF.y - WT - 0.035), verho, Vector3.ZERO, portal_extras)
+	for m in bw.get_children() + portal_extras.get_children().slice(-2):
+		(m as GeometryInstance3D).layers = PORTAL_LAYERS.taka
 	var low := [[Vector2(1.0, -0.6), Vector2(HALF.x, -0.6), LOW_WALL, panel.darkened(0.05), 0],
 		[Vector2(1.0, SAUNA.position.y), Vector2(SAUNA_DOOR.x, SAUNA.position.y), LOW_WALL, Color(0.3, 0.22, 0.15), 0],
 		[Vector2(SAUNA_DOOR.y, SAUNA.position.y), Vector2(SAUNA.end.x, SAUNA.position.y), LOW_WALL, Color(0.3, 0.22, 0.15), 0],
@@ -229,6 +303,8 @@ func _build_portal_view() -> void:
 			Vector3(c.x, (WALL_H + y0) / 2.0, c.y), w[3])
 		if int(w[4]) != 0:
 			top.layers = int(w[4])
+		var wc: Color = w[3]
+		_pinta(top, _paneeli(wc, 0.0 if wc.r < 0.5 else 0.06))
 
 
 # --- Santun käynnit sisällä ---------------------------------------------------------------
@@ -364,7 +440,9 @@ func set_dishes(n: int) -> void:
 
 
 ## Paapelin viinisaavi pöntön takana olevan seinän keskellä: puinen saavi vanteineen, liina ja vesilukko.
-const WINE_VAT := Vector3(6.1, 0, -1.78)  # irti seinästä: matalan seinän takaa näkyy, että se on puinen saavi
+## x 6,35: jalusta jää 0,18 m irti ulkoseinästä, ja saunan päätyseinän ja törmäyslaatikon väliin jää 0,7 m, joten kävelijä
+## (säde 0,3) pääsee saavin viereen pisteeseen "sangot" (x 6,1:llä väli oli 0,45 m eikä saaville päässyt).
+const WINE_VAT := Vector3(6.35, 0, -1.78)  # irti seinästä: matalan seinän takaa näkyy, että se on puinen saavi
 
 
 func _build_wine_buckets() -> void:
@@ -556,50 +634,181 @@ func _solid(size: Vector3, pos: Vector3, col: Color) -> MeshInstance3D:
 	return B.solid(self, size, pos, col)
 
 
+# --- Rakennusapurit ---------------------------------------------------------------
+
+const WT := 0.075  # seinän puolipaksuus (_wall: 0,15): sisäpinta on seinälinjasta tämän verran
+const PANEL := Color(0.9, 0.89, 0.83)  # vaaleat paneeliseinät kuten kuvissa
+const PINE := Color(0.72, 0.52, 0.3)  # vaalea mänty (pöytä, penkki, vuodesohvat)
+const COUNTER := Color(0.66, 0.48, 0.3)  # keittiön työtaso (sama kuin tiski_game.gd)
+const KAAPPI := Color(0.94, 0.93, 0.89)  # keittiön kaappien ovet
+const RUNKO := Color(0.78, 0.77, 0.73)  # kaappien runko: ovien raot näkyvät tummempina
+const VETIN := Color(0.5, 0.33, 0.18)  # puiset vetimet
+
+
+## Osa omalla materiaalilla (puu, kangas, emali, kromi).
+func _osa(m: Mesh, pos: Vector3, mat: Material, rot := Vector3.ZERO, p: Node3D = null) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation_degrees = rot
+	(self if p == null else p).add_child(mi)
+	return mi
+
+
+## Puupala: syyt pisimmän sivun suuntaan (kuten kalusteet.gd _puu).
+func _puu(size: Vector3, pos: Vector3, c: Color, rot := Vector3.ZERO, p: Node3D = null) -> MeshInstance3D:
+	var ax := 0
+	if size.y >= size.x and size.y >= size.z:
+		ax = 1
+	elif size.z >= size.x:
+		ax = 2
+	return _osa(B.boxm(size), pos, K.puu(c, ax), rot, p)
+
+
+## Tasavärinen laatikko (yhdistetään lopuksi erämeshiksi, _yhdista).
+func _box(size: Vector3, pos: Vector3, c: Color, rot := Vector3.ZERO, p: Node3D = null) -> MeshInstance3D:
+	return B.mesh(self if p == null else p, B.boxm(size), pos, c, rot)
+
+
+## Törmäyslaatikko ilman näkyvää osaa (kalusteet koostuvat osista).
+func _col(size: Vector3, pos: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	body.add_child(B.box_shape(size))
+	add_child(body)
+
+
+## Pinnan kuvio huoneen koordinaateissa (seinä-, laatta- ja lattiavarjostimen ofs = palan paikka).
+func _pinta(mi: MeshInstance3D, mat: ShaderMaterial) -> MeshInstance3D:
+	var m := mat.duplicate() as ShaderMaterial
+	m.set_shader_parameter("ofs", mi.position)
+	mi.material_override = m
+	return mi
+
+
+## Kaluste paikalleen: sen paikallinen +Z (etu) osoittaa suuntaan etu.
+func _aseta(n: Node3D, pos: Vector3, etu: Vector3, p: Node3D = null) -> Node3D:
+	n.position = pos
+	n.rotation.y = atan2(etu.x, etu.z)
+	(self if p == null else p).add_child(n)
+	return n
+
+
+## Ikkuna seinän sisäpinnassa: c = keskikohta pinnassa, n = sisänormaali (huoneeseen), w x h = karmin mitat. Lasissa
+## piha (taivas ja vihreä), karmi, pysty- ja vaakapuite ja halutessa ikkunalauta (syvyys lauta). Ulkoseinän ikkunan
+## osat ovat ohuita seinän tasossa, joten _build_portal_view vie ne seinän kerrokseen (ikkunanäkymä ei näe niitä).
+func _ikkuna(c: Vector3, n: Vector3, w: float, h: float, karmi: Color, lauta := 0.0, p: Node3D = null) -> Node3D:
+	var r := _aseta(Node3D.new(), c, n, p)
+	var gw := w - 0.12
+	var gh := h - 0.12
+	_box(Vector3(gw, gh * 0.55, 0.01), Vector3(0, gh * 0.225, 0.006), Color(0.66, 0.78, 0.86), Vector3.ZERO, r)  # taivas
+	_box(Vector3(gw, gh * 0.45, 0.01), Vector3(0, -gh * 0.275, 0.006), Color(0.4, 0.55, 0.34), Vector3.ZERO, r)  # piha
+	for s in [-1.0, 1.0]:
+		_box(Vector3(w, 0.06, 0.05), Vector3(0, s * (h - 0.06) / 2.0, 0.025), karmi, Vector3.ZERO, r)
+		_box(Vector3(0.06, h - 0.12, 0.05), Vector3(s * (w - 0.06) / 2.0, 0, 0.025), karmi, Vector3.ZERO, r)
+	_box(Vector3(0.04, gh, 0.035), Vector3(0, 0, 0.02), karmi, Vector3.ZERO, r)
+	_box(Vector3(gw, 0.035, 0.03), Vector3(0, gh * 0.18, 0.02), karmi, Vector3.ZERO, r)
+	if lauta > 0.0:
+		_box(Vector3(w + 0.1, 0.03, lauta), Vector3(0, -h / 2.0 - 0.015, lauta / 2.0), karmi, Vector3.ZERO, r)
+	return r
+
+
+## Ovi seinän sisäpinnassa (c = oven alareunan keskikohta pinnassa, n = sisänormaali): karmi, ovilehti ja lasiaukko
+## (lasi = [leveys, korkeus], [0, 0] = umpiovi peileineen), kahva puolella kahva (+1 = paikallinen +X).
+func _ovi(c: Vector3, n: Vector3, lehti: Color, lasi: Vector2, kahva: float, karmi := Color(0.95, 0.95, 0.93)) -> Node3D:
+	var r := _aseta(Node3D.new(), c, n)
+	var w := 0.95
+	var h := 2.05
+	for s in [-1.0, 1.0]:
+		_box(Vector3(0.07, h, 0.05), Vector3(s * (w / 2.0 + 0.035), h / 2.0, 0.02), karmi, Vector3.ZERO, r)
+	_box(Vector3(w + 0.14, 0.07, 0.05), Vector3(0, h + 0.035, 0.02), karmi, Vector3.ZERO, r)
+	_box(Vector3(w, h, 0.03), Vector3(0, h / 2.0, 0.012), lehti, Vector3.ZERO, r)
+	if lasi.x > 0.0:
+		var gy := h - 0.15 - lasi.y / 2.0
+		_box(Vector3(lasi.x, lasi.y * 0.55, 0.01), Vector3(0, gy + lasi.y * 0.225, 0.03), Color(0.66, 0.78, 0.86), Vector3.ZERO, r)
+		_box(Vector3(lasi.x, lasi.y * 0.45, 0.01), Vector3(0, gy - lasi.y * 0.275, 0.03), Color(0.4, 0.55, 0.34), Vector3.ZERO, r)
+		for s in [-1.0, 1.0]:  # lasilistat
+			_box(Vector3(lasi.x + 0.06, 0.03, 0.02), Vector3(0, gy + s * (lasi.y / 2.0 + 0.015), 0.033), lehti.darkened(0.08), Vector3.ZERO, r)
+			_box(Vector3(0.03, lasi.y, 0.02), Vector3(s * (lasi.x / 2.0 + 0.015), gy, 0.033), lehti.darkened(0.08), Vector3.ZERO, r)
+	else:
+		for py in [0.55, 1.45]:  # peilit
+			_box(Vector3(w - 0.3, 0.7, 0.012), Vector3(0, py, 0.032), lehti.darkened(0.06), Vector3.ZERO, r)
+	var hx := kahva * (w / 2.0 - 0.08)
+	_osa(B.boxm(Vector3(0.04, 0.16, 0.012)), Vector3(hx, 1.0, 0.033), K.kromi(), Vector3.ZERO, r)
+	_osa(B.boxm(Vector3(0.12, 0.018, 0.02)), Vector3(hx - kahva * 0.05, 1.03, 0.058), K.kromi(), Vector3.ZERO, r)
+	_osa(B.boxm(Vector3(0.018, 0.018, 0.03)), Vector3(hx, 1.03, 0.045), K.kromi(), Vector3.ZERO, r)
+	return r
+
+
+## Oviaukon vuorilistat seinässä x = wx (aukko z0..z1, korkeus 2,05) molemmin puolin ja seinäpala aukon yläpuolelle.
+func _aukko_x(wx: float, z0: float, z1: float, mat: ShaderMaterial) -> void:
+	_pinta(_box(Vector3(0.15, WALL_H - 2.05, z1 - z0), Vector3(wx, (WALL_H + 2.05) / 2.0, (z0 + z1) / 2.0), Color.WHITE), mat)
+	for s in [-1.0, 1.0]:
+		var fx: float = wx + s * (WT + 0.006)
+		for z in [z0 - 0.035, z1 + 0.035]:
+			_box(Vector3(0.012, 2.12, 0.07), Vector3(fx, 1.06, z), Color(0.95, 0.94, 0.9))
+		_box(Vector3(0.012, 0.07, z1 - z0 + 0.14), Vector3(fx, 2.085, (z0 + z1) / 2.0), Color(0.95, 0.94, 0.9))
+
+
+## Seinän sisäpinnan paneeli (9 cm pystypaneeli, matalat urat; TAPETTI_SHADER paneeli koko korkeudelta).
+func _paneeli(c: Color, likaa := 0.06) -> ShaderMaterial:
+	return K.tapetti(c, Color.BLACK, Color.BLACK, 5, 0.3, likaa, 9.0, c)
+
+
 func _build_room() -> void:
-	var panel := Color(0.9, 0.89, 0.83)  # vaaleat paneeliseinät kuten kuvissa
-	# Harmaa lautalattia.
+	# Harmaaksi maalattu, kulunut lautalattia (laudat pituussuunnassa).
 	B.mesh(self, B.boxm(Vector3(80, 0.2, 80)), Vector3(0, -0.2, 0), Color(0.12, 0.12, 0.14))
 	var depth := HALF.y - BACK
 	var mid_z := (HALF.y + BACK) / 2.0
-	B.mesh(self, B.boxm(Vector3(HALF.x * 2.0, 0.1, depth)), Vector3(0, -0.05, mid_z), Color(0.48, 0.5, 0.5))
-	for i in 18:
-		var x := -HALF.x + 0.4 + i * 0.78
-		B.mesh(self, B.boxm(Vector3(0.02, 0.01, depth)), Vector3(x, 0.005, mid_z), Color(0.38, 0.4, 0.4))
+	_pinta(_box(Vector3(HALF.x * 2.0, 0.1, depth), Vector3(0, -0.05, mid_z), Color.WHITE),
+		K.lattia(2, Color(0.5, 0.52, 0.53), Color(0.56, 0.44, 0.31), 0.14))
 	# Lovi (ulkotilaa) vasemmassa nurkassa kuistin puolella: maan värinen lattia lattialautojen päälle.
 	B.mesh(self, B.boxm(Vector3(NOTCH.size.x + 0.1, 0.02, NOTCH.size.y + 0.1)), Vector3(NOTCH.get_center().x - 0.05, 0.02,
 		NOTCH.get_center().y - 0.05), Color(0.3, 0.33, 0.22))
 	# Ulkoseinät: takaseinä (keittiön perä), loven kaksi seinää ja päädyt täyskorkeat, etuseinä matala kameran
-	# vuoksi (törmäys täyskorkea).
-	_wall(Vector2(NOTCH.end.x, BACK), Vector2(HALF.x, BACK), WALL_H, panel)
-	_wall(Vector2(-HALF.x, NOTCH.end.y), Vector2(NOTCH.end.x, NOTCH.end.y), WALL_H, panel)
-	_wall(Vector2(NOTCH.end.x, BACK), Vector2(NOTCH.end.x, NOTCH.end.y), WALL_H, panel)
-	_wall(Vector2(-HALF.x, NOTCH.end.y), Vector2(-HALF.x, HALF.y), WALL_H, panel)
-	_wall(Vector2(HALF.x, BACK), Vector2(HALF.x, HALF.y), WALL_H, panel)
-	_wall(Vector2(-HALF.x, HALF.y), Vector2(HALF.x, HALF.y), 0.5, panel)
-	# Lasiovi ulos loven seinässä (tuvan vasen takanurkka), päätyseinällä ikkuna.
-	B.mesh(self, B.boxm(Vector3(1.0, 2.05, 0.06)), Vector3(SPOTS.ovi[0].x, 1.02, NOTCH.end.y + 0.08), Color(0.95, 0.95, 0.93))
-	B.mesh(self, B.boxm(Vector3(0.8, 1.8, 0.07)), Vector3(SPOTS.ovi[0].x, 1.05, NOTCH.end.y + 0.09), Color(0.6, 0.78, 0.7))
-	B.mesh(self, B.boxm(Vector3(0.06, 1.1, 1.3)), Vector3(-HALF.x + 0.08, 1.45, 2.2), Color(0.95, 0.95, 0.93))
-	B.mesh(self, B.boxm(Vector3(0.07, 0.9, 1.1)), Vector3(-HALF.x + 0.09, 1.45, 2.2), Color(0.55, 0.75, 0.6))
-	# Punapuitteinen ikkuna keittiön kuistin puoleisessa seinässä.
-	B.mesh(self, B.boxm(Vector3(1.3, 1.1, 0.06)), Vector3(-1.5, 1.45, BACK + 0.1), Color(0.55, 0.12, 0.14))
-	B.mesh(self, B.boxm(Vector3(1.1, 0.9, 0.07)), Vector3(-1.5, 1.45, BACK + 0.11), Color(0.55, 0.75, 0.6))
+	# vuoksi (törmäys täyskorkea). Seinissä vaaleat pystypaneelit (yläreuna ylhäältä katsottuna tumma leikkaus).
+	var pm := _paneeli(PANEL)
+	_pinta(_wall(Vector2(NOTCH.end.x, BACK), Vector2(HALF.x, BACK), WALL_H, PANEL), pm)
+	_pinta(_wall(Vector2(-HALF.x, NOTCH.end.y), Vector2(NOTCH.end.x, NOTCH.end.y), WALL_H, PANEL), pm)
+	_pinta(_wall(Vector2(NOTCH.end.x, BACK), Vector2(NOTCH.end.x, NOTCH.end.y), WALL_H, PANEL), pm)
+	_pinta(_wall(Vector2(-HALF.x, NOTCH.end.y), Vector2(-HALF.x, HALF.y), WALL_H, PANEL), pm)
+	_pinta(_wall(Vector2(HALF.x, BACK), Vector2(HALF.x, HALF.y), WALL_H, PANEL), pm)
+	_pinta(_wall(Vector2(-HALF.x, HALF.y), Vector2(HALF.x, HALF.y), 0.5, PANEL), pm)
+	# Valkoinen lasiovi ulos loven seinässä (tuvan vasen takanurkka), päätyseinällä ikkuna verhoineen ja kukkineen.
+	_ovi(Vector3(SPOTS.ovi[0].x, 0, NOTCH.end.y + WT), Vector3(0, 0, 1), Color(0.95, 0.95, 0.93), Vector2(0.72, 1.5), 1.0)
+	_ikkuna(Vector3(-HALF.x + WT, 1.45, 2.2), Vector3(1, 0, 0), 1.3, 1.1, Color(0.95, 0.95, 0.93), 0.16)
+	_aseta(K.kasvi(true), Vector3(-HALF.x + WT + 0.09, 0.9, 1.9), Vector3(1, 0, 0))
+	var verho := K.kangas(Color(0.86, 0.6, 0.22), 4, Color(0.95, 0.85, 0.55), Color(0.62, 0.28, 0.12), 0.16)
+	for s in [-1.0, 1.0]:
+		_osa(B.boxm(Vector3(0.03, 1.45, 0.3)), Vector3(-HALF.x + WT + 0.035, 1.38, 2.2 + s * 0.78), verho)
+	_box(Vector3(0.02, 0.02, 1.9), Vector3(-HALF.x + WT + 0.06, 2.12, 2.2), Color(0.85, 0.82, 0.75))  # verhotanko
+	# Keittiön ikkuna takaseinässä rungon keittiön ikkunan kohdalla (mokki.gd: x -0,6 -> sisätilan -2,1): punaiset
+	# puitteet, alareuna työtason yläpuolella, ruutukappaverho.
+	_ikkuna(Vector3(-2.1, 1.4, BACK + WT), Vector3(0, 0, 1), 0.95, 0.9, Color(0.55, 0.12, 0.14))
+	_osa(B.boxm(Vector3(1.05, 0.22, 0.02)), Vector3(-2.1, 1.97, BACK + WT + 0.06),
+		K.kangas(Color(0.95, 0.94, 0.9), 2, Color(0.8, 0.16, 0.14), Color.WHITE, 0.05))
 	# Väliseinät oikealla: pesuhuone kuistin puolella, sauna sen ja makuuhuoneen välissä, makuuhuone tien puolella.
-	var wall2 := panel.darkened(0.05)
-	_wall(Vector2(1.0, BACK), Vector2(1.0, WASH_DOOR.x), WALL_H, wall2)
-	_wall(Vector2(1.0, WASH_DOOR.y), Vector2(1.0, 1.55), WALL_H, wall2)
-	_wall(Vector2(1.0, 2.65), Vector2(1.0, HALF.y), WALL_H, wall2)
+	var wall2 := PANEL.darkened(0.05)
+	var pm2 := _paneeli(wall2)
+	_pinta(_wall(Vector2(1.0, BACK), Vector2(1.0, WASH_DOOR.x), WALL_H, wall2), pm2)
+	_pinta(_wall(Vector2(1.0, WASH_DOOR.y), Vector2(1.0, 1.55), WALL_H, wall2), pm2)
+	_pinta(_wall(Vector2(1.0, 2.65), Vector2(1.0, HALF.y), WALL_H, wall2), pm2)
+	_aukko_x(1.0, WASH_DOOR.x, WASH_DOOR.y, pm2)
+	_aukko_x(1.0, 1.55, 2.65, pm2)
 	# Kameran suuntaiset (x-akselin) väliseinät matalina kuten etuseinä: ylhäältä vinosti kuvattaessa ne
 	# eivät peitä takana olevia huoneita (pesuhuone, sauna); törmäys on täyskorkea.
-	_wall(Vector2(1.0, -0.6), Vector2(HALF.x, -0.6), LOW_WALL, wall2, WALL_H)
+	_pinta(_wall(Vector2(1.0, -0.6), Vector2(HALF.x, -0.6), LOW_WALL, wall2, WALL_H), pm2)
 	var dark := Color(0.3, 0.22, 0.15)
-	_wall(Vector2(1.0, SAUNA.position.y), Vector2(SAUNA_DOOR.x, SAUNA.position.y), LOW_WALL, dark, WALL_H)
-	_wall(Vector2(SAUNA_DOOR.y, SAUNA.position.y), Vector2(SAUNA.end.x, SAUNA.position.y), LOW_WALL, dark, WALL_H)
-	_wall(Vector2(SAUNA.end.x, SAUNA.position.y), Vector2(SAUNA.end.x, -0.6), WALL_H, dark)
-	# Keittiön ja tuvan väliseinä (TV:n takana) ja aukko pylvään kohdalla.
-	_wall(Vector2(NOTCH.end.x, KITCHEN.end.y), Vector2(KITCHEN_GAP.x, KITCHEN.end.y), WALL_H, wall2)
-	_wall(Vector2(KITCHEN_GAP.y, KITCHEN.end.y), Vector2(KITCHEN.end.x, KITCHEN.end.y), WALL_H, wall2)
+	var pmd := _paneeli(dark, 0.0)
+	_pinta(_wall(Vector2(1.0, SAUNA.position.y), Vector2(SAUNA_DOOR.x, SAUNA.position.y), LOW_WALL, dark, WALL_H), pmd)
+	_pinta(_wall(Vector2(SAUNA_DOOR.y, SAUNA.position.y), Vector2(SAUNA.end.x, SAUNA.position.y), LOW_WALL, dark, WALL_H), pmd)
+	_pinta(_wall(Vector2(SAUNA.end.x, SAUNA.position.y), Vector2(SAUNA.end.x, -0.6), WALL_H, dark), pmd)
+	# Keittiön ja tuvan väliseinä (TV:n takana) ja aukko pylvään kohdalla (palkki aukon yläpuolella).
+	_pinta(_wall(Vector2(NOTCH.end.x, KITCHEN.end.y), Vector2(KITCHEN_GAP.x, KITCHEN.end.y), WALL_H, wall2), pm2)
+	_pinta(_wall(Vector2(KITCHEN_GAP.y, KITCHEN.end.y), Vector2(KITCHEN.end.x, KITCHEN.end.y), WALL_H, wall2), pm2)
+	_pinta(_box(Vector3(KITCHEN_GAP.y - KITCHEN_GAP.x, 0.3, 0.15), Vector3((KITCHEN_GAP.x + KITCHEN_GAP.y) / 2.0, WALL_H - 0.15,
+		KITCHEN.end.y), Color.WHITE), pm2)
 	for l in [Vector3(-3.5, 2.3, 0.0), Vector3(-2.0, 2.3, -3.4), Vector3(4.0, 2.3, -3.8), Vector3(3.0, 2.3, -1.6),
 			Vector3(4.0, 2.3, 1.5)]:
 		var light := OmniLight3D.new()
@@ -609,63 +818,438 @@ func _build_room() -> void:
 		add_child(light)
 
 
-func _build_kitchen_dining() -> void:
-	var white := Color(0.93, 0.92, 0.88)
-	var wood := Color(0.72, 0.52, 0.3)  # vaalea mänty kuten pöytä ja penkit kuvissa
-	# Keittiö loven vieressä tuvan takana (väliseinä ja aukko _build_roomissa): valkoiset kaapit takaseinällä,
-	# liesi, mikro ja kahvinkeitin, aukon reunassa valkoinen pylväs (kuva 1), jääkaappi perällä väliseinän vieressä.
-	var kback := KITCHEN.position.y
-	var kc := -3.8
-	_solid(Vector3(2.9, 0.9, 0.8), Vector3(kc, 0.45, kback + 0.45), white)
-	B.mesh(self, B.boxm(Vector3(3.0, 0.05, 0.85)), Vector3(kc, 0.92, kback + 0.45), Color(0.62, 0.42, 0.22))
-	B.mesh(self, B.boxm(Vector3(2.9, 0.7, 0.4)), Vector3(kc, 1.85, kback + 0.25), white)  # yläkaapit
-	B.mesh(self, B.boxm(Vector3(0.7, 0.04, 0.6)), Vector3(kc + 0.4, 0.95, kback + 0.45), Color(0.1, 0.1, 0.1))  # liesi
-	for kx in [kc + 0.2, kc + 0.6]:
-		B.mesh(self, B.cyl(0.1, 0.1, 0.02, 12), Vector3(kx, 0.98, kback + 0.4), Color(0.25, 0.25, 0.25))
-	B.mesh(self, B.boxm(Vector3(0.45, 0.28, 0.35)), Vector3(kc - 1.0, 1.08, kback + 0.35), Color(0.85, 0.85, 0.85))  # mikro
-	# Tiskiallas ja hana mikron ja lieden välissä, likaiset astiat pinossa vieressä (tiskipäivinä).
-	B.mesh(self, B.boxm(Vector3(0.5, 0.03, 0.42)), Vector3(SPOTS.tiskit[0].x, 0.955, kback + 0.45), Color(0.62, 0.64, 0.67))
-	B.mesh(self, B.cyl(0.015, 0.015, 0.25, 6), Vector3(SPOTS.tiskit[0].x, 1.08, kback + 0.22), Color(0.7, 0.7, 0.72))
+## Keittiö (kuva 1) loven vieressä tuvan takana: valkoiset kaapit takaseinällä jääkaappiin asti, puinen työtaso,
+## laatoitettu välitila, tiskiallas ja sen yläpuolella astiankuivauskaappi (kuten tiski_game.gd), liesi
+## liesituulettimineen, kahvinkeitin, mikro ja leipälaatikko; aukon reunassa valkoinen pylväs, jääkaappipakastin perällä.
+func _build_kitchen() -> void:
+	var zw := BACK + WT  # takaseinän sisäpinta
+	var zf := BACK + 0.85  # alakaappien ovien etupinta (tason etureuna 3 cm edempänä)
+	var x0 := NOTCH.end.x + WT
+	var x1 := -0.03  # jääkaapin vieressä
+	var lw := x1 - x0
+	var cx := (x0 + x1) / 2.0
+	var stove := Vector2(-3.7, -3.1)
+	var sink_x: float = SPOTS.tiskit[0].x
+	_col(Vector3(lw, 0.92, zf - zw), Vector3(cx, 0.46, (zw + zf) / 2.0))
+	_box(Vector3(lw, 0.1, zf - zw - 0.06), Vector3(cx, 0.05, (zw + zf - 0.06) / 2.0), Color(0.22, 0.21, 0.2))  # sokkeli
+	_box(Vector3(lw, 0.78, zf - zw - 0.02), Vector3(cx, 0.49, (zw + zf - 0.02) / 2.0), RUNKO)
+	for seg: Vector2 in [Vector2(x0, stove.x), Vector2(stove.y, x1)]:
+		_puu(Vector3(seg.y - seg.x, 0.04, zf - zw + 0.03), Vector3((seg.x + seg.y) / 2.0, 0.9, (zw + zf + 0.03) / 2.0), COUNTER)
+	# Alakaappien ovet ja laatikostot [x alku, x loppu, laji: 0 ovi, 1 laatikosto, 2 kapea vetokaappi].
+	for d: Array in [[x0, -4.75, 0], [-4.75, -4.3, 0], [-4.3, -3.85, 0], [-3.85, stove.x, 2], [stove.y, -2.6, 1],
+			[-2.6, -2.05, 0], [-2.05, -1.5, 0], [-1.5, -1.0, 1], [-1.0, -0.515, 0], [-0.515, x1, 0]]:
+		var a: float = d[0] + 0.003
+		var b: float = d[1] - 0.003
+		var dc := (a + b) / 2.0
+		match int(d[2]):
+			1:
+				for k in 4:
+					var y0 := 0.12 + k * 0.185
+					_box(Vector3(b - a, 0.179, 0.02), Vector3(dc, y0 + 0.0895, zf - 0.01), KAAPPI)
+					_box(Vector3(0.14, 0.022, 0.022), Vector3(dc, y0 + 0.14, zf + 0.011), VETIN)
+			2:
+				_box(Vector3(b - a, 0.74, 0.02), Vector3(dc, 0.49, zf - 0.01), KAAPPI)
+				_box(Vector3(0.022, 0.14, 0.022), Vector3(dc, 0.78, zf + 0.011), VETIN)
+			_:
+				_box(Vector3(b - a, 0.74, 0.02), Vector3(dc, 0.49, zf - 0.01), KAAPPI)
+				_box(Vector3(minf(0.14, b - a - 0.06), 0.022, 0.022), Vector3(dc, 0.8, zf + 0.011), VETIN)
+	# Laatoitettu välitila (valkoiset 10 cm laatat) ikkunan molemmin puolin.
+	var laatta := K.tapetti(Color(0.66, 0.64, 0.6), Color(0.88, 0.86, 0.8), Color(0.95, 0.94, 0.9), 4, 0.1, 0.03)
+	for seg: Vector2 in [Vector2(x0, -2.58), Vector2(-1.62, x1)]:
+		_pinta(_box(Vector3(seg.y - seg.x, 0.58, 0.012), Vector3((seg.x + seg.y) / 2.0, 1.21, zw + 0.006), Color.WHITE), laatta)
+	_build_upper_cabinets(zw, x0, x1)
+	_build_stove(zw, zf, (stove.x + stove.y) / 2.0)
+	# Teräksinen tiskipöytä: allas (tumma pohja), valutusuran rimat ja pohjaventtiili; hana ja tiskiainepullo.
+	var sz := zw + 0.4
+	_osa(B.boxm(Vector3(0.86, 0.012, 0.5)), Vector3(sink_x + 0.13, 0.926, sz), K.rosteri())
+	_osa(B.boxm(Vector3(0.42, 0.004, 0.36)), Vector3(sink_x, 0.934, sz), K.rosteri(Color(0.42, 0.43, 0.45)))
+	_box(Vector3(0.05, 0.003, 0.05), Vector3(sink_x, 0.937, sz + 0.05), Color(0.2, 0.2, 0.21))
+	for k in 6:
+		_osa(B.boxm(Vector3(0.008, 0.004, 0.38)), Vector3(sink_x + 0.3 + k * 0.045, 0.934, sz), K.rosteri(Color(0.6, 0.61, 0.63)))
+	var hz := zw + 0.16
+	_osa(B.cyl(0.024, 0.03, 0.03, 12), Vector3(sink_x, 0.947, hz), K.kromi())
+	K.putki(self, Vector3(sink_x, 0.95, hz), Vector3(sink_x, 1.17, hz), 0.013, K.kromi())
+	K.putki(self, Vector3(sink_x, 1.17, hz), Vector3(sink_x, 1.12, hz + 0.2), 0.011, K.kromi())
+	_osa(B.boxm(Vector3(0.016, 0.016, 0.11)), Vector3(sink_x, 1.19, hz - 0.03), K.kromi(), Vector3(25, 0, 0))
+	_osa(B.cyl(0.028, 0.032, 0.17, 12), Vector3(sink_x - 0.32, 1.005, zw + 0.2), K.emali(Color(0.25, 0.62, 0.3)))
+	_box(Vector3(0.022, 0.03, 0.022), Vector3(sink_x - 0.32, 1.105, zw + 0.2), Color(0.95, 0.95, 0.95))
+	_puu(Vector3(0.36, 0.28, 0.02), Vector3(x0 + 0.3, 1.06, zw + 0.05), Color(0.75, 0.58, 0.36), Vector3(-12, 0, 0))  # leikkuulauta
 	_dish_pile = Node3D.new()
-	_dish_pile.position = Vector3(SPOTS.tiskit[0].x + 0.45, 0.95, kback + 0.5)
+	_dish_pile.position = Vector3(sink_x + 0.45, 0.935, BACK + 0.5)
 	add_child(_dish_pile)
 	for k in 6:
 		B.mesh(_dish_pile, B.cyl(0.13, 0.11, 0.025, 12), Vector3(randf_range(-0.03, 0.03), 0.015 + k * 0.03, randf_range(-0.03, 0.03)),
 			Color(0.92, 0.9, 0.86) if k % 2 == 0 else Color(0.78, 0.66, 0.5))
 	_dish_pile.visible = false
-	B.mesh(self, B.cyl(0.08, 0.1, 0.3, 12), Vector3(SPOTS.kahvi[0].x, 1.1, kback + 0.4), Color(0.08, 0.08, 0.08))  # kahvinkeitin
-	B.mesh(self, B.cyl(0.07, 0.07, 0.12, 12), Vector3(SPOTS.kahvi[0].x, 1.0, kback + 0.62), Color(0.6, 0.7, 0.75))  # kannu
-	B.mesh(self, B.boxm(Vector3(0.15, WALL_H, 0.15)), Vector3(KITCHEN_GAP.y, WALL_H / 2.0, KITCHEN.end.y), white)  # pylväs
-	_solid(Vector3(0.8, 1.9, 0.75), Vector3(0.4, 0.95, kback + 0.45), white)  # jääkaappi
-	# Kuvioitu matto ja pitkä mäntypöytä: penkki vuodesohvien puolella, tuolit toisella.
-	B.mesh(self, B.boxm(Vector3(4.2, 0.01, 2.8)), Vector3(-3.0, 0.01, 1.4), Color(0.72, 0.72, 0.68))
-	_solid(Vector3(3.2, 0.75, 0.9), Vector3(-3.0, 0.375, 1.55), wood)
-	_solid(Vector3(2.8, 0.45, 0.35), Vector3(-3.0, 0.22, 2.3), wood)  # penkki
+	# Kahvinkeitin, kahvipurkki ja mukit; ikkunan alla kukkia, leipälaatikko ja mikro jääkaapin vieressä.
+	_aseta(K.kahvinkeitin(), Vector3(SPOTS.kahvi[0].x, 0.92, zw + 0.22), Vector3(0, 0, 1))
+	_osa(B.cyl(0.06, 0.06, 0.15, 16), Vector3(SPOTS.kahvi[0].x - 0.25, 0.995, zw + 0.16), K.emali(Color(0.78, 0.13, 0.1)))
+	_box(Vector3(0.09, 0.005, 0.09), Vector3(SPOTS.kahvi[0].x - 0.25, 1.072, zw + 0.16), Color(0.85, 0.75, 0.3))
+	for m: Array in [[Vector3(SPOTS.kahvi[0].x + 0.25, 0.92, zw + 0.55), Color(0.95, 0.94, 0.9)],
+			[Vector3(SPOTS.kahvi[0].x + 0.35, 0.92, zw + 0.45), Color(0.75, 0.2, 0.15)]]:
+		_muki(m[0], m[1])
+	_aseta(K.kasvi(true), Vector3(-2.25, 0.92, zw + 0.26), Vector3(0, 0, 1))
+	_aseta(K.kasvi(false), Vector3(-1.8, 0.92, zw + 0.26), Vector3(0, 0, 1))
+	_puu(Vector3(0.42, 0.18, 0.28), Vector3(-1.25, 1.01, zw + 0.2), Color(0.62, 0.42, 0.24))  # leipälaatikko
+	for k in 5:
+		_box(Vector3(0.4, 0.004, 0.004), Vector3(-1.25, 0.94 + k * 0.03, zw + 0.342), Color(0.4, 0.26, 0.14))
+	var mk := Vector3(-0.55, 0.92, zw + 0.27)
+	_osa(B.boxm(Vector3(0.5, 0.29, 0.36)), mk + Vector3(0, 0.145, 0), K.emali(Color(0.86, 0.86, 0.84)))
+	_box(Vector3(0.3, 0.19, 0.006), mk + Vector3(-0.07, 0.15, 0.182), Color(0.12, 0.13, 0.13))
+	_box(Vector3(0.09, 0.24, 0.004), mk + Vector3(0.17, 0.15, 0.181), Color(0.72, 0.72, 0.7))
+	for k in 6:
+		_box(Vector3(0.025, 0.016, 0.006), mk + Vector3(0.155 + (k % 2) * 0.035, 0.2 - (k / 2) * 0.035, 0.184), Color(0.3, 0.3, 0.32))
+	_box(Vector3(0.012, 0.16, 0.02), mk + Vector3(0.1, 0.15, 0.19), Color(0.6, 0.6, 0.58))
+	# Valkoinen pylväs keittiön aukon reunassa.
+	B.mesh(self, B.boxm(Vector3(0.15, WALL_H, 0.15)), Vector3(KITCHEN_GAP.y, WALL_H / 2.0, KITCHEN.end.y), Color(0.93, 0.92, 0.88))
+	_build_fridge(zw)
+	_aseta(K.rasymatto(Vector2(2.0, 0.7), Color(0.62, 0.22, 0.18), Color(0.25, 0.4, 0.6), Color(0.85, 0.8, 0.65)),
+		Vector3(-3.7, 0, BACK + 1.35), Vector3(0, 0, 1))
+
+
+## Yläkaapit 1,5..2,2 m: astiankuivauskaappi altaan yllä (pohjaton, ritilöillä lautaset ja kupit), muut umpinaisia.
+func _build_upper_cabinets(zw: float, x0: float, x1: float) -> void:
+	var ud := 0.33
+	var y := 1.85
+	for u: Array in [[x0, -4.7, 1], [-4.7, -3.9, 2], [-3.9, -2.62, 2], [-1.6, x1, 3]]:
+		var a: float = u[0]
+		var b: float = u[1]
+		var n: int = u[2]
+		var c := (a + b) / 2.0
+		if a == -4.7:
+			_box(Vector3(b - a, 0.7, 0.012), Vector3(c, y, zw + 0.006), RUNKO)
+			for s in [-1.0, 1.0]:
+				_box(Vector3(0.018, 0.7, ud), Vector3(c + s * ((b - a) / 2.0 - 0.009), y, zw + ud / 2.0), RUNKO)
+			_box(Vector3(b - a, 0.018, ud), Vector3(c, y + 0.341, zw + ud / 2.0), RUNKO)
+			for ry in [1.52, 1.8]:
+				for k in 6:
+					_box(Vector3(b - a - 0.04, 0.008, 0.008), Vector3(c, ry, zw + 0.04 + k * 0.05), Color(0.86, 0.86, 0.86))
+			for k in 8:
+				B.mesh(self, B.cyl(0.11, 0.11, 0.012, 16), Vector3(a + 0.09 + k * 0.085, 1.635, zw + 0.17),
+					Color(0.95, 0.95, 0.92) if k % 3 != 1 else Color(0.9, 0.86, 0.95), Vector3(0, 0, 90))
+			for k in 4:
+				B.mesh(self, B.cyl(0.032, 0.04, 0.085, 12), Vector3(a + 0.14 + k * 0.17, 1.85, zw + 0.12 + (k % 2) * 0.1),
+					[Color(0.85, 0.3, 0.2), Color(0.95, 0.94, 0.9), Color(0.3, 0.45, 0.7), Color(0.95, 0.94, 0.9)][k])
+		else:
+			_box(Vector3(b - a, 0.7, ud), Vector3(c, y, zw + ud / 2.0), RUNKO)
+		var dw := (b - a) / n
+		for k in n:
+			var da := a + k * dw + 0.003
+			var db := a + (k + 1) * dw - 0.003
+			_box(Vector3(db - da, 0.68, 0.02), Vector3((da + db) / 2.0, y, zw + ud + 0.01), KAAPPI)
+			var hx := db - 0.05 if k % 2 == 0 else da + 0.05
+			_box(Vector3(0.022, 0.1, 0.022), Vector3(hx, 1.6, zw + ud + 0.031), VETIN)
+
+
+## Liesi (valkoinen emali) tason välissä: neljä keittolevyä ja kattila, säätimet etupaneelissa, uunin luukku
+## ikkunoineen ja kromikahvoineen, laatikko; liesituuletin yläkaappien alla.
+func _build_stove(zw: float, zf: float, sc: float) -> void:
+	var em := K.emali(Color(0.95, 0.94, 0.91))
+	_osa(B.boxm(Vector3(0.6, 0.9, zf - zw)), Vector3(sc, 0.47, (zw + zf) / 2.0), em)
+	for k in 4:
+		var px := sc + (-0.14 if k % 2 == 0 else 0.14)
+		var pz := zw + 0.22 + (0.0 if k < 2 else 0.3)
+		var r := 0.085 if k % 3 == 0 else 0.07
+		B.mesh(self, B.cyl(r + 0.012, r + 0.012, 0.008, 18), Vector3(px, 0.924, pz), Color(0.62, 0.62, 0.62))
+		B.mesh(self, B.cyl(r, r, 0.014, 18), Vector3(px, 0.927, pz), Color(0.1, 0.1, 0.1))
+	_box(Vector3(0.56, 0.09, 0.01), Vector3(sc, 0.835, zf + 0.004), Color(0.25, 0.25, 0.26))
+	for k in 5:
+		B.mesh(self, B.cyl(0.02, 0.022, 0.025, 12), Vector3(sc - 0.2 + k * 0.1, 0.835, zf + 0.02), Color(0.92, 0.92, 0.9), Vector3(90, 0, 0))
+	_osa(B.boxm(Vector3(0.54, 0.5, 0.02)), Vector3(sc, 0.5, zf + 0.008), em)
+	_box(Vector3(0.36, 0.22, 0.004), Vector3(sc, 0.52, zf + 0.02), Color(0.1, 0.09, 0.08))
+	K.putki(self, Vector3(sc - 0.22, 0.71, zf + 0.05), Vector3(sc + 0.22, 0.71, zf + 0.05), 0.011, K.kromi())
+	for s in [-1.0, 1.0]:
+		K.putki(self, Vector3(sc + s * 0.2, 0.71, zf + 0.018), Vector3(sc + s * 0.2, 0.71, zf + 0.05), 0.008, K.kromi())
+	_osa(B.boxm(Vector3(0.54, 0.13, 0.02)), Vector3(sc, 0.145, zf + 0.008), em)
+	_box(Vector3(0.2, 0.02, 0.02), Vector3(sc, 0.18, zf + 0.025), Color(0.7, 0.7, 0.7))
+	# Kattila takalevyllä.
+	var kp := Vector3(sc - 0.14, 0.932, zw + 0.52)
+	_osa(B.cyl(0.11, 0.1, 0.13, 20), kp + Vector3(0, 0.065, 0), K.rosteri())
+	_osa(B.cyl(0.112, 0.112, 0.008, 20), kp + Vector3(0, 0.134, 0), K.rosteri(Color(0.78, 0.79, 0.8)))
+	_box(Vector3(0.03, 0.02, 0.03), kp + Vector3(0, 0.148, 0), Color(0.1, 0.1, 0.1))
+	for s in [-1.0, 1.0]:
+		_box(Vector3(0.05, 0.015, 0.03), kp + Vector3(s * 0.13, 0.11, 0), Color(0.1, 0.1, 0.1))
+	# Liesituuletin: emaloitu kotelo, etureunan valo ja säleikkö.
+	_osa(B.boxm(Vector3(0.6, 0.12, 0.45)), Vector3(sc, 1.44, zw + 0.225), em)
+	_osa(B.boxm(Vector3(0.28, 0.004, 0.07)), Vector3(sc + 0.12, 1.378, zw + 0.38), K.hehku(Color(1.0, 0.92, 0.75), 0.8))
+	for k in 6:
+		_box(Vector3(0.24, 0.003, 0.01), Vector3(sc - 0.1, 1.379, zw + 0.12 + k * 0.035), Color(0.55, 0.55, 0.55))
+
+
+## Jääkaappipakastin (80-luvun valkoinen): pakastinosa ylhäällä, kahvat ovien vasemmassa reunassa, magneetteja ja
+## kauppalista pakastimen ovessa. Törmäys entisen kokoinen (pelaajan reitit ennallaan).
+func _build_fridge(zw: float) -> void:
+	_col(Vector3(0.8, 1.9, 0.75), Vector3(0.4, 0.95, BACK + 0.45))
+	var fe := K.emali(Color(0.95, 0.94, 0.9))
+	_osa(B.boxm(Vector3(0.74, 1.78, 0.66)), Vector3(0.4, 0.95, zw + 0.33), fe)
+	_box(Vector3(0.7, 0.06, 0.6), Vector3(0.4, 0.03, zw + 0.31), Color(0.15, 0.15, 0.15))
+	for k in 3:
+		_box(Vector3(0.6, 0.006, 0.005), Vector3(0.4, 0.015 + k * 0.014, zw + 0.613), Color(0.05, 0.05, 0.05))
+	var df := zw + 0.675
+	var de := K.emali(Color(0.97, 0.96, 0.93))
+	_osa(B.boxm(Vector3(0.73, 1.12, 0.03)), Vector3(0.4, 0.62, df), de)
+	_osa(B.boxm(Vector3(0.73, 0.635, 0.03)), Vector3(0.4, 1.515, df), de)
+	_box(Vector3(0.735, 0.012, 0.02), Vector3(0.4, 1.188, df - 0.005), Color(0.35, 0.33, 0.3))
+	for hy: Vector2 in [Vector2(0.95, 0.32), Vector2(1.32, 0.2)]:
+		_box(Vector3(0.025, hy.y, 0.03), Vector3(0.08, hy.x, df + 0.03), Color(0.78, 0.77, 0.73))
+	_box(Vector3(0.12, 0.16, 0.002), Vector3(0.5, 1.55, df + 0.016), Color(0.97, 0.96, 0.9))  # kauppalista
+	for k in 4:
+		_box(Vector3(0.08 - k * 0.012, 0.005, 0.001), Vector3(0.49, 1.6 - k * 0.03, df + 0.0175), Color(0.15, 0.2, 0.5))
+	for m: Array in [[Vector3(0.5, 1.635, df + 0.02), Color(0.85, 0.15, 0.12)], [Vector3(0.3, 1.4, df + 0.02), Color(0.2, 0.5, 0.85)],
+			[Vector3(0.62, 1.3, df + 0.02), Color(0.95, 0.8, 0.15)]]:
+		B.mesh(self, B.cyl(0.018, 0.018, 0.012, 10), m[0], m[1], Vector3(90, 0, 0))
+
+
+## Kahvimuki (korva +X).
+func _muki(at: Vector3, c: Color) -> void:
+	B.mesh(self, B.cyl(0.042, 0.036, 0.09, 14), at + Vector3(0, 0.045, 0), c)
+	B.mesh(self, B.cyl(0.036, 0.036, 0.004, 14), at + Vector3(0, 0.08, 0), Color(0.25, 0.15, 0.08))
+	_box(Vector3(0.012, 0.05, 0.03), at + Vector3(0.05, 0.05, 0), c)
+
+
+## Kahvikuppi aluslautasineen (Arabian sininen raita).
+func _kuppi(at: Vector3) -> void:
+	B.mesh(self, B.cyl(0.07, 0.06, 0.01, 18), at + Vector3(0, 0.005, 0), Color(0.96, 0.95, 0.92))
+	B.mesh(self, B.cyl(0.042, 0.032, 0.06, 16), at + Vector3(0, 0.04, 0), Color(0.96, 0.95, 0.92))
+	B.mesh(self, B.cyl(0.0425, 0.041, 0.008, 16), at + Vector3(0, 0.063, 0), Color(0.15, 0.3, 0.65))
+	B.mesh(self, B.cyl(0.038, 0.038, 0.003, 14), at + Vector3(0, 0.062, 0), Color(0.25, 0.15, 0.08))
+	_box(Vector3(0.012, 0.035, 0.025), at + Vector3(0.048, 0.042, 0), Color(0.96, 0.95, 0.92))
+
+
+func _build_kitchen_dining() -> void:
+	_build_kitchen()
+	# Pitkä mäntypöytä (kansi, vaipat, jalat) kuvioidulla matolla: penkki vuodesohvien puolella räsypehmusteineen ja
+	# kolme pinnatuolia toisella puolella; pöydällä kaitaliina, kynttilänjalka, termos, kupit ja sanomalehti.
+	var mt := K.kangas(Color(0.62, 0.6, 0.55), 4, Color(0.72, 0.7, 0.64), Color(0.5, 0.42, 0.36), 0.34)
+	_osa(B.boxm(Vector3(4.2, 0.01, 2.8)), Vector3(-3.0, 0.005, 1.4), mt)
+	for s in [-1.0, 1.0]:
+		_osa(B.boxm(Vector3(0.06, 0.004, 2.7)), Vector3(-3.0 + s * 2.13, 0.002, 1.4), K.pitsi(Color(0.85, 0.83, 0.76), 0.014))
+	var tc := Vector3(-3.0, 0, 1.55)
+	_col(Vector3(3.2, 0.75, 0.9), tc + Vector3(0, 0.375, 0))
+	_puu(Vector3(3.2, 0.05, 0.9), tc + Vector3(0, 0.725, 0), PINE)
+	for s in [-1.0, 1.0]:
+		_puu(Vector3(2.9, 0.1, 0.025), tc + Vector3(0, 0.65, s * 0.36), PINE.darkened(0.08))
+		_puu(Vector3(0.025, 0.1, 0.7), tc + Vector3(s * 1.46, 0.65, 0), PINE.darkened(0.08))
+		for t in [-1.0, 1.0]:
+			_puu(Vector3(0.07, 0.7, 0.07), tc + Vector3(s * 1.5, 0.35, t * 0.36), PINE.darkened(0.05))
+	_osa(B.boxm(Vector3(2.0, 0.003, 0.36)), Vector3(-3.55, 0.7515, 1.55),
+		K.kangas(Color(0.93, 0.9, 0.82), 1, Color(0.88, 0.84, 0.74), Color(0.75, 0.25, 0.18), 0.045))
+	var kj := Vector3(-3.55, 0.753, 1.55)  # messinkinen kynttilänjalka
+	B.mesh(self, B.cyl(0.05, 0.06, 0.02, 16), kj + Vector3(0, 0.01, 0), Color(0.72, 0.56, 0.26))
+	B.mesh(self, B.cyl(0.012, 0.018, 0.14, 10), kj + Vector3(0, 0.09, 0), Color(0.72, 0.56, 0.26))
+	B.mesh(self, B.cyl(0.03, 0.02, 0.02, 12), kj + Vector3(0, 0.17, 0), Color(0.72, 0.56, 0.26))
+	B.mesh(self, B.cyl(0.011, 0.011, 0.18, 10), kj + Vector3(0, 0.27, 0), Color(0.96, 0.95, 0.9))
+	B.mesh(self, B.cyl(0.05, 0.04, 0.06, 14), Vector3(-3.95, 0.78, 1.5), Color(0.96, 0.95, 0.92))  # sokerikko
+	B.mesh(self, B.cyl(0.052, 0.052, 0.008, 14), Vector3(-3.95, 0.813, 1.5), Color(0.15, 0.3, 0.65))
+	_osa(B.cyl(0.055, 0.055, 0.28, 16), Vector3(-2.55, 0.89, 1.45), K.emali(Color(0.72, 0.13, 0.1)))  # termos
+	_osa(B.cyl(0.04, 0.05, 0.06, 16), Vector3(-2.55, 1.06, 1.45), K.emali(Color(0.95, 0.94, 0.9)))
+	for kp: Vector3 in [Vector3(-4.0, 0.7515, 1.22), Vector3(-3.0, 0.7515, 1.22), Vector3(-2.85, 0.7515, 1.88)]:
+		_kuppi(kp)
+	var lehti := Node3D.new()  # sanomalehti
+	lehti.position = Vector3(-4.35, 0.7535, 1.78)
+	lehti.rotation.y = deg_to_rad(14.0)
+	add_child(lehti)
+	_box(Vector3(0.3, 0.004, 0.42), Vector3.ZERO, Color(0.9, 0.89, 0.85), Vector3.ZERO, lehti)
+	_box(Vector3(0.26, 0.001, 0.05), Vector3(0, 0.0025, -0.16), Color(0.2, 0.2, 0.22), Vector3.ZERO, lehti)
+	for k in 6:
+		_box(Vector3(0.11, 0.001, 0.008), Vector3(-0.07 + (k % 2) * 0.14, 0.0025, -0.09 + (k / 2) * 0.03), Color(0.45, 0.45, 0.47),
+			Vector3.ZERO, lehti)
+	_box(Vector3(0.12, 0.001, 0.09), Vector3(0.06, 0.0025, 0.08), Color(0.55, 0.5, 0.45), Vector3.ZERO, lehti)  # kuva
+	var bz := 2.3
+	_col(Vector3(2.8, 0.45, 0.35), Vector3(-3.0, 0.225, bz))
+	_puu(Vector3(2.8, 0.05, 0.35), Vector3(-3.0, 0.425, bz), PINE)
+	for s in [-1.0, 1.0]:
+		_puu(Vector3(0.05, 0.4, 0.3), Vector3(-3.0 + s * 1.15, 0.2, bz), PINE.darkened(0.06))
+	_puu(Vector3(2.25, 0.07, 0.03), Vector3(-3.0, 0.16, bz), PINE.darkened(0.06))
+	_osa(B.boxm(Vector3(2.5, 0.02, 0.3)), Vector3(-3.0, 0.46, bz),
+		K.kangas(Color(0.62, 0.22, 0.18), 3, Color(0.25, 0.4, 0.6), Color(0.85, 0.8, 0.65), 0.06))
 	for cx in [-4.0, -3.0, -2.0]:
-		B.mesh(self, B.boxm(Vector3(0.42, 0.45, 0.42)), Vector3(cx, 0.22, 0.75), Color(0.8, 0.55, 0.25))
-		B.mesh(self, B.boxm(Vector3(0.42, 0.4, 0.05)), Vector3(cx, 0.65, 0.55), Color(0.8, 0.55, 0.25))
-	# Kaksi vuodesohvaa peräkkäin tien puoleisella seinällä ja musta nojatuoli nurkassa.
-	for bx in [-1.3, -3.5]:
-		_solid(Vector3(2.0, 0.42, 0.85), Vector3(bx, 0.21, HALF.y - 0.5), wood)
-		B.mesh(self, B.boxm(Vector3(1.9, 0.12, 0.8)), Vector3(bx, 0.48, HALF.y - 0.5), Color(0.86, 0.86, 0.84))
-	_solid(Vector3(0.7, 0.5, 0.7), Vector3(-6.3, 0.25, HALF.y - 0.6), Color(0.12, 0.12, 0.13))
-	B.mesh(self, B.boxm(Vector3(0.7, 0.6, 0.12)), Vector3(-6.3, 0.8, HALF.y - 0.3), Color(0.12, 0.12, 0.13))
-	# Punainen korkea uuni päätyseinällä ikkunan ja lasioven välissä.
-	_solid(Vector3(0.6, 2.3, 0.6), Vector3(-HALF.x + 0.4, 1.15, 0.2), Color(0.62, 0.12, 0.12))
-	# TV-taso keittiön ja tuvan väliseinää vasten, CD-hylly vieressä (näyttö syttyy katsottaessa).
-	_solid(Vector3(1.2, 0.5, 0.5), Vector3(-3.9, 0.25, KITCHEN.end.y + 0.3), Color(0.18, 0.18, 0.2))
-	B.mesh(self, B.boxm(Vector3(1.0, 0.6, 0.08)), Vector3(-3.9, 0.85, KITCHEN.end.y + 0.3), Color(0.06, 0.06, 0.07))
-	_tv_screen = B.mesh(self, B.boxm(Vector3(0.9, 0.5, 0.02)), Vector3(-3.9, 0.85, KITCHEN.end.y + 0.35), Color.BLACK)
+		_aseta(K.tuoli(Color(0.8, 0.55, 0.25), false), Vector3(cx, 0, 0.75), Vector3(0, 0, 1))
+	_build_sofas()
+	_build_oven_tv()
+	_build_takka()
+
+
+## Kaksi vuodesohvaa peräkkäin tien puoleisella seinällä (mäntyrunko, patja, selkätyynyt, koristetyynyt ja viltti),
+## musta nahkanojatuoli nurkassa ja jalkalamppu sen vieressä. Istuimen korkeus 0,54 (mm_radio_game.gd SEAT).
+func _build_sofas() -> void:
+	var sofa_z := HALF.y - 0.5
+	var patja := K.kangas(Color(0.42, 0.47, 0.54), 0, Color(0.62, 0.66, 0.72), Color(0.3, 0.32, 0.4))
+	for bx: float in [-1.3, -3.5]:
+		_col(Vector3(2.0, 0.42, 0.85), Vector3(bx, 0.21, sofa_z))
+		_puu(Vector3(1.92, 0.26, 0.85), Vector3(bx, 0.23, sofa_z), PINE)
+		for s in [-1.0, 1.0]:
+			_puu(Vector3(0.04, 0.42, 0.85), Vector3(bx + s * 0.98, 0.29, sofa_z), PINE.darkened(0.06))
+			for t in [-1.0, 1.0]:
+				_box(Vector3(0.06, 0.1, 0.06), Vector3(bx + s * 0.94, 0.05, sofa_z + t * 0.38), PINE.darkened(0.3))
+		_osa(B.boxm(Vector3(1.9, 0.18, 0.8)), Vector3(bx, 0.45, sofa_z), patja)
+		for k in 3:
+			_osa(B.boxm(Vector3(0.6, 0.42, 0.16)), Vector3(bx - 0.62 + k * 0.62, 0.76, HALF.y - WT - 0.12), patja, Vector3(10, 0, 0))
+	var tyyny := K.kangas(Color(0.85, 0.55, 0.2), 4, Color(0.95, 0.85, 0.6), Color(0.55, 0.25, 0.12), 0.12)
+	for t: Array in [[Vector3(-4.25, 0.72, 3.36), 12.0], [Vector3(-2.72, 0.72, 3.36), -10.0], [Vector3(-2.05, 0.72, 3.36), 8.0]]:
+		_osa(B.boxm(Vector3(0.4, 0.36, 0.11)), t[0], tyyny, Vector3(18, t[1], 0))
+	_osa(B.boxm(Vector3(0.5, 0.07, 0.38)), Vector3(-3.5, 0.575, 3.05),
+		K.kangas(Color(0.75, 0.15, 0.12), 2, Color(0.95, 0.94, 0.9), Color.BLACK, 0.08), Vector3(0, 6, 0))  # viltti
+	var nt := Vector3(-6.3, 0, HALF.y - 0.6)
+	_col(Vector3(0.7, 0.5, 0.7), nt + Vector3(0, 0.25, 0))
+	var nahka := K.emali(Color(0.09, 0.09, 0.1))
+	_osa(B.boxm(Vector3(0.7, 0.32, 0.66)), nt + Vector3(0, 0.22, 0.02), nahka)
+	for s in [-1.0, 1.0]:
+		for t in [-1.0, 1.0]:
+			_box(Vector3(0.05, 0.06, 0.05), nt + Vector3(s * 0.3, 0.03, t * 0.28), Color(0.25, 0.17, 0.1))
+		_osa(B.boxm(Vector3(0.11, 0.26, 0.68)), nt + Vector3(s * 0.295, 0.5, 0.01), nahka)
+	_osa(B.boxm(Vector3(0.48, 0.12, 0.56)), nt + Vector3(0, 0.44, -0.04), nahka)
+	_osa(B.boxm(Vector3(0.7, 0.62, 0.14)), nt + Vector3(0, 0.72, 0.29), nahka, Vector3(8, 0, 0))
+	var jl := Vector3(-5.72, 0, HALF.y - 0.3)  # jalkalamppu
+	B.mesh(self, B.cyl(0.13, 0.15, 0.03, 18), jl + Vector3(0, 0.015, 0), Color(0.15, 0.14, 0.13))
+	K.putki(self, jl + Vector3(0, 0.03, 0), jl + Vector3(0, 1.35, 0), 0.012, K.kromi())
+	_osa(B.cyl(0.12, 0.2, 0.26, 20), jl + Vector3(0, 1.42, 0), K.kangas(Color(0.9, 0.84, 0.66), 5))
+
+
+## Punainen kaakeliuuni päätyseinällä ikkunan ja lasioven välissä, TV-taso videoineen ja kuvaputki-TV, CD-hylly,
+## maisemataulu TV:n yllä, seinäkello, ryijy ja naulakko ovensuussa.
+func _build_oven_tv() -> void:
+	var uc := Vector3(-HALF.x + 0.4, 0, 0.2)
+	_col(Vector3(0.6, 2.3, 0.6), uc + Vector3(0, 1.15, 0))
+	_box(Vector3(0.6, 0.14, 0.6), uc + Vector3(0, 0.07, 0), Color(0.33, 0.08, 0.07))
+	_pinta(_box(Vector3(0.58, 2.06, 0.58), uc + Vector3(0, 1.17, 0), Color.WHITE),
+		K.tapetti(Color(0.36, 0.07, 0.07), Color(0.7, 0.17, 0.15), Color(0.63, 0.13, 0.12), 4, 0.145, 0.05))
+	_box(Vector3(0.62, 0.04, 0.62), uc + Vector3(0, 2.22, 0), Color(0.45, 0.09, 0.08))
+	_box(Vector3(0.66, 0.08, 0.66), uc + Vector3(0, 2.28, 0), Color(0.52, 0.11, 0.1))
+	var fx := uc.x + 0.29
+	var rauta := Color(0.1, 0.1, 0.1)
+	var messinki := Color(0.75, 0.6, 0.3)
+	_box(Vector3(0.02, 0.3, 0.36), Vector3(fx + 0.01, 0.62, uc.z), Color(0.16, 0.15, 0.15))
+	_box(Vector3(0.02, 0.24, 0.3), Vector3(fx + 0.02, 0.62, uc.z), rauta)
+	B.mesh(self, B.sphere(0.018, 8), Vector3(fx + 0.04, 0.62, uc.z + 0.11), messinki)
+	_box(Vector3(0.02, 0.13, 0.22), Vector3(fx + 0.02, 0.28, uc.z), rauta)
+	B.mesh(self, B.sphere(0.014, 8), Vector3(fx + 0.035, 0.28, uc.z + 0.08), messinki)
+	for s in [-1.0, 1.0]:  # pellin vetimet
+		_box(Vector3(0.03, 0.025, 0.025), Vector3(fx + 0.02, 1.98, uc.z + s * 0.1), messinki)
+		K.putki(self, Vector3(fx + 0.035, 1.98, uc.z + s * 0.1), Vector3(fx + 0.035, 1.82, uc.z + s * 0.1), 0.004, B.mat(Color(0.3, 0.3, 0.3)))
+		B.mesh(self, B.sphere(0.016, 8), Vector3(fx + 0.035, 1.81, uc.z + s * 0.1), messinki)
+	# TV-taso (musta laminaatti, avohyllyt): videonauhuri ja VHS-kasetit hyllyillä, päällä 90-luvun kuvaputki-TV
+	# pitsiliinoineen ja huoneantenneineen. Kuvaruutu syttyy katsottaessa (_tv_screen).
+	var tvx := -3.9
+	var tz := KITCHEN.end.y + 0.3
+	var musta := Color(0.13, 0.13, 0.14)
+	_col(Vector3(1.2, 0.5, 0.5), Vector3(tvx, 0.25, tz))
+	for y in [0.045, 0.27, 0.485]:
+		_box(Vector3(1.2, 0.03, 0.5), Vector3(tvx, y, tz), musta)
+	for s in [-1.0, 1.0]:
+		_box(Vector3(0.03, 0.47, 0.5), Vector3(tvx + s * 0.585, 0.25, tz), musta)
+	_box(Vector3(1.17, 0.44, 0.01), Vector3(tvx, 0.26, tz - 0.245), musta.darkened(0.3))
+	for s in [-1.0, 1.0]:
+		for t in [-1.0, 1.0]:
+			B.mesh(self, B.cyl(0.02, 0.02, 0.03, 8), Vector3(tvx + s * 0.55, 0.015, tz + t * 0.2), Color(0.3, 0.3, 0.3))
+	_box(Vector3(0.43, 0.085, 0.3), Vector3(tvx - 0.22, 0.3275, tz + 0.04), Color(0.09, 0.09, 0.1))  # video
+	_box(Vector3(0.2, 0.03, 0.004), Vector3(tvx - 0.27, 0.335, tz + 0.192), Color(0.03, 0.03, 0.035))
+	_osa(B.boxm(Vector3(0.07, 0.016, 0.003)), Vector3(tvx - 0.08, 0.34, tz + 0.192), K.hehku(Color(0.3, 0.95, 0.5), 1.2))
+	for k in 4:
+		_box(Vector3(0.018, 0.01, 0.006), Vector3(tvx - 0.13 + k * 0.025, 0.31, tz + 0.193), Color(0.55, 0.55, 0.57))
+	var vhs := [Color(0.08, 0.08, 0.08), Color(0.88, 0.86, 0.8), Color(0.15, 0.22, 0.55), Color(0.6, 0.1, 0.1), Color(0.08, 0.08, 0.08)]
+	for k in 5:
+		_box(Vector3(0.026, 0.19, 0.105), Vector3(tvx + 0.15 + k * 0.03, 0.155, tz + 0.12), vhs[k])
+	for k in 3:
+		_box(Vector3(0.19, 0.025, 0.105), Vector3(tvx - 0.3, 0.073 + k * 0.026, tz + 0.12), vhs[(k + 2) % 5], Vector3(0, k * 7.0, 0))
+	var tvc := Color(0.17, 0.17, 0.18)
+	_box(Vector3(0.74, 0.56, 0.34), Vector3(tvx, 0.78, tz + 0.06), tvc)
+	_box(Vector3(0.52, 0.44, 0.12), Vector3(tvx, 0.76, tz - 0.17), tvc.darkened(0.15))
+	_osa(B.boxm(Vector3(0.58, 0.44, 0.012)), Vector3(tvx - 0.04, 0.81, tz + 0.232), K.emali(Color(0.09, 0.11, 0.11)))
+	_tv_screen = B.mesh(self, B.boxm(Vector3(0.55, 0.41, 0.004)), Vector3(tvx - 0.04, 0.81, tz + 0.241), Color.BLACK)
 	_tv_screen.material_override = B.unshaded(Color(0.3, 0.45, 0.8))
 	_tv_screen.visible = false
-	_solid(Vector3(0.3, 1.4, 0.25), Vector3(-5.0, 0.7, KITCHEN.end.y + 0.2), Color(0.45, 0.3, 0.18))
-	# Harmaa kivitakka mustine luukkuineen väliseinällä keskellä mökkiä, lipasto ja sisäikkuna sen vieressä
-	# (kuva 2); makuuhuoneen oviaukko oikealla.
-	_solid(Vector3(0.5, 1.3, 1.2), Vector3(0.72, 0.65, -0.9), Color(0.36, 0.37, 0.38))
-	B.mesh(self, B.boxm(Vector3(0.05, 0.6, 0.6)), Vector3(0.46, 0.55, -0.9), Color(0.05, 0.05, 0.05))
-	B.mesh(self, B.boxm(Vector3(0.9, 0.03, 1.5)), Vector3(0.4, 0.015, -0.9), Color(0.2, 0.18, 0.16))
-	_solid(Vector3(0.5, 0.8, 0.7), Vector3(0.72, 0.4, 0.35), wood)  # lipasto
-	B.mesh(self, B.boxm(Vector3(0.07, 0.6, 0.8)), Vector3(0.93, 1.45, 1.0), Color(0.55, 0.7, 0.72))  # sisäikkuna
+	for k in 5:  # kaiutinsäleikkö ja napit oikealla
+		_box(Vector3(0.07, 0.006, 0.004), Vector3(tvx + 0.31, 0.95 - k * 0.018, tz + 0.232), Color(0.07, 0.07, 0.07))
+	for k in 3:
+		_box(Vector3(0.03, 0.018, 0.008), Vector3(tvx + 0.31, 0.68 + k * 0.035, tz + 0.234), Color(0.35, 0.35, 0.37))
+	_osa(B.sphere(0.007, 6), Vector3(tvx + 0.31, 0.62, tz + 0.234), K.hehku(Color(1.0, 0.15, 0.1), 1.5))
+	_osa(B.boxm(Vector3(0.36, 0.003, 0.24)), Vector3(tvx, 1.0615, tz + 0.06), K.pitsi(Color(0.97, 0.96, 0.9), 0.045), Vector3(0, 8, 0))
+	B.mesh(self, B.sphere(0.06, 12), Vector3(tvx + 0.05, 1.07, tz + 0.04), Color(0.1, 0.1, 0.1))
+	for s in [-1.0, 1.0]:
+		K.putki(self, Vector3(tvx + 0.05, 1.1, tz + 0.04), Vector3(tvx + 0.05 + s * 0.22, 1.42, tz - 0.04), 0.004, K.kromi())
+	# CD-hylly: kahdeksan hyllyväliä täynnä levyjä (selkämykset kirjavina).
+	var cdx := -5.0
+	var cdz := KITCHEN.end.y + 0.2
+	var hc := Color(0.45, 0.3, 0.18)
+	_col(Vector3(0.3, 1.4, 0.25), Vector3(cdx, 0.7, cdz))
+	for s in [-1.0, 1.0]:
+		_puu(Vector3(0.02, 1.4, 0.25), Vector3(cdx + s * 0.14, 0.7, cdz), hc)
+	_box(Vector3(0.28, 1.4, 0.01), Vector3(cdx, 0.7, cdz - 0.12), hc.darkened(0.2))
+	for k in 9:
+		_box(Vector3(0.26, 0.012, 0.24), Vector3(cdx, 0.03 + k * 0.168, cdz), hc)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1995
+	var cds := [Color(0.85, 0.15, 0.12), Color(0.1, 0.1, 0.1), Color(0.95, 0.94, 0.9), Color(0.2, 0.35, 0.7), Color(0.95, 0.75, 0.1),
+		Color(0.2, 0.55, 0.3), Color(0.6, 0.3, 0.6), Color(0.85, 0.5, 0.15), Color(0.55, 0.55, 0.58)]
+	for k in 8:
+		var x := cdx - 0.125
+		var n := rng.randi_range(14, 21)
+		for i in n:
+			_box(Vector3(0.0095, 0.14, 0.124), Vector3(x + 0.005, 0.036 + k * 0.168 + 0.07, cdz + 0.05), cds[rng.randi() % cds.size()])
+			x += 0.0105
+	# Maisemataulu TV:n yllä ja seinäkello aukon toisella puolella.
+	_aseta(K.juliste("", Color(0.9, 0.88, 0.8), Color.BLACK, 3, Vector2(0.72, 0.46)), Vector3(tvx, 1.68, KITCHEN.end.y + WT),
+		Vector3(0, 0, 1))
+	var kello := Vector3(-0.4, 1.85, KITCHEN.end.y + WT)
+	_puu(Vector3(0.3, 0.3, 0.035), kello + Vector3(0, 0, 0.018), Color(0.5, 0.32, 0.16))
+	B.mesh(self, B.cyl(0.125, 0.125, 0.004, 24), kello + Vector3(0, 0, 0.037), Color(0.96, 0.95, 0.9), Vector3(90, 0, 0))
+	for k in 12:
+		var a := k * TAU / 12.0
+		_box(Vector3(0.006, 0.018 if k % 3 == 0 else 0.01, 0.002), kello + Vector3(sin(a) * 0.105, cos(a) * 0.105, 0.04),
+			Color(0.1, 0.1, 0.1), Vector3(0, 0, -rad_to_deg(a)))
+	_box(Vector3(0.008, 0.075, 0.002), kello + Vector3(0.026, 0.026, 0.042), Color(0.1, 0.1, 0.1), Vector3(0, 0, -45))
+	_box(Vector3(0.006, 0.1, 0.002), kello + Vector3(-0.04, -0.03, 0.043), Color(0.1, 0.1, 0.1), Vector3(0, 0, 127))
+	# Ryijy päätyseinällä uunin ja ikkunan välissä (saappaiden yläpuolella) ja naulakko ovensuussa.
+	var ry := _aseta(Node3D.new(), Vector3(-HALF.x + WT, 1.55, 1.02), Vector3(1, 0, 0))
+	_osa(B.boxm(Vector3(0.78, 0.88, 0.025)), Vector3(0, 0, 0.0125), K.kangas(Color(0.62, 0.18, 0.1), 4, Color(0.9, 0.58, 0.18),
+		Color(0.28, 0.12, 0.08), 0.2), Vector3.ZERO, ry)
+	_osa(B.cyl(0.012, 0.012, 0.9, 8), Vector3(0, 0.46, 0.02), K.puu(Color(0.5, 0.32, 0.16), 0), Vector3(0, 0, 90), ry)
+	for k in 13:
+		_box(Vector3(0.025, 0.09, 0.008), Vector3(-0.36 + k * 0.06, -0.485, 0.012), Color(0.55, 0.16, 0.09), Vector3.ZERO, ry)
+	_aseta(K.naulakko(4, Color(0.24, 0.3, 0.42)), Vector3(-HALF.x + WT, 1.78, -1.05), Vector3(1, 0, 0))
+	_osa(B.boxm(Vector3(0.9, 0.012, 0.55)), Vector3(SPOTS.ovi[0].x, 0.006, NOTCH.end.y + 0.42),
+		K.kangas(Color(0.4, 0.3, 0.2), 0, Color(0.55, 0.45, 0.3), Color(0.25, 0.18, 0.12)))  # ovimatto
+
+
+## Kivitakka (kuva 2) väliseinällä keskellä mökkiä: luonnonkivet, valurautainen luukku lasi-ikkunoineen, kivinen
+## kansi kynttilänjalkoineen ja rapattu hormi kattoon; vieressä halkokori koivuhalkoineen ja takkasetti. Lipasto
+## laatikoineen ja sisäikkuna takan vieressä (makuuhuoneen oviaukko oikealla).
+func _build_takka() -> void:
+	var tk := Vector3(0.72, 0, -0.9)
+	_col(Vector3(0.5, 1.3, 1.2), tk + Vector3(0, 0.65, 0))
+	_box(Vector3(0.5, 1.3, 1.2), tk + Vector3(0, 0.65, 0), Color(0.3, 0.3, 0.31))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var y := 0.0
+	while y < 1.29:  # kivet etupinnassa (-X) ja tuvan puoleisessa kyljessä (+Z)
+		var h := minf(rng.randf_range(0.13, 0.21), 1.3 - y)
+		var z := tk.z - 0.6
+		while z < tk.z + 0.59:
+			var w := minf(rng.randf_range(0.15, 0.3), tk.z + 0.6 - z)
+			var g := rng.randf_range(0.34, 0.54)
+			_box(Vector3(0.03, h - 0.02, w - 0.02), Vector3(tk.x - 0.262, y + h / 2.0, z + w / 2.0), Color(g, g * 0.98, g * 0.94))
+			z += w
+		var x := tk.x - 0.25
+		while x < tk.x + 0.24:
+			var w := minf(rng.randf_range(0.14, 0.26), tk.x + 0.25 - x)
+			var g := rng.randf_range(0.34, 0.54)
+			_box(Vector3(w - 0.02, h - 0.02, 0.03), Vector3(x + w / 2.0, y + h / 2.0, tk.z + 0.612), Color(g, g * 0.98, g * 0.94))
+			x += w
+		y += h
+	_box(Vector3(0.58, 0.06, 1.28), tk + Vector3(-0.02, 1.33, 0), Color(0.46, 0.46, 0.45))  # kansi
+	_box(Vector3(0.4, WALL_H - 1.36, 0.66), Vector3(tk.x + 0.03, (WALL_H + 1.36) / 2.0, tk.z), Color(0.86, 0.85, 0.81))  # hormi
+	_box(Vector3(0.04, 0.68, 0.72), Vector3(tk.x - 0.265, 0.55, tk.z), Color(0.08, 0.08, 0.08))  # luukun kehys
+	_box(Vector3(0.006, 0.48, 0.54), Vector3(tk.x - 0.287, 0.55, tk.z), Color(0.12, 0.08, 0.05))  # lasi
+	for s in [-1.0, 1.0]:
+		_box(Vector3(0.012, 0.5, 0.02), Vector3(tk.x - 0.29, 0.55, tk.z + s * 0.13), Color(0.08, 0.08, 0.08))
+	_box(Vector3(0.03, 0.03, 0.12), Vector3(tk.x - 0.3, 0.8, tk.z + 0.28), Color(0.15, 0.15, 0.15))  # kahva
+	B.mesh(self, B.boxm(Vector3(0.9, 0.03, 1.5)), Vector3(0.4, 0.015, -0.9), Color(0.22, 0.2, 0.19))  # takkataso
+	for s in [-1.0, 1.0]:
+		var kp := Vector3(tk.x - 0.12, 1.36, tk.z + s * 0.42)
+		B.mesh(self, B.cyl(0.035, 0.045, 0.02, 12), kp + Vector3(0, 0.01, 0), Color(0.72, 0.56, 0.26))
+		B.mesh(self, B.cyl(0.01, 0.014, 0.1, 8), kp + Vector3(0, 0.07, 0), Color(0.72, 0.56, 0.26))
+		B.mesh(self, B.cyl(0.011, 0.011, 0.16, 8), kp + Vector3(0, 0.2, 0), Color(0.95, 0.9, 0.8))
 	_takka_fire = Node3D.new()
 	_takka_fire.position = Vector3(0.43, 0.5, -0.9)
 	add_child(_takka_fire)
@@ -677,113 +1261,299 @@ func _build_kitchen_dining() -> void:
 	fl.position = Vector3(-0.4, 0.3, 0)
 	_takka_fire.add_child(fl)
 	_takka_fire.visible = false
+	# Halkokori (punottu) koivuhalkoineen takan ja lipaston välissä, takkasetti takan toisella puolella.
+	var hk := Vector3(0.7, 0, -0.15)
+	_osa(B.cyl(0.14, 0.12, 0.26, 18), hk + Vector3(0, 0.13, 0),
+		K.kangas(Color(0.55, 0.4, 0.22), 3, Color(0.48, 0.34, 0.18), Color(0.62, 0.47, 0.27), 0.015))
+	for k in 5:
+		var py := 0.24 + (k / 3) * 0.06
+		var pz := -0.07 + (k % 3) * 0.07 if k < 3 else -0.035 + (k - 3) * 0.07
+		B.mesh(self, B.cyl(0.035, 0.035, 0.32, 10), hk + Vector3(0.0, py, pz), Color(0.9, 0.88, 0.82), Vector3(0, 8.0 * k, 90))
+	var ts := Vector3(0.28, 0, -1.58)
+	B.mesh(self, B.cyl(0.1, 0.11, 0.02, 14), ts + Vector3(0, 0.01, 0), Color(0.1, 0.1, 0.1))
+	K.putki(self, ts + Vector3(0, 0.02, 0), ts + Vector3(0, 0.72, 0), 0.008, B.mat(Color(0.1, 0.1, 0.1)))
+	B.mesh(self, B.cyl(0.05, 0.05, 0.01, 12), ts + Vector3(0, 0.62, 0), Color(0.1, 0.1, 0.1))
+	for k in 3:
+		var a := k * TAU / 3.0
+		var o := Vector3(cos(a), 0, sin(a)) * 0.045
+		K.putki(self, ts + o + Vector3(0, 0.62, 0), ts + o * 1.3 + Vector3(0, 0.08, 0), 0.005, B.mat(Color(0.12, 0.12, 0.12)))
+		B.mesh(self, B.sphere(0.014, 8), ts + o + Vector3(0, 0.64, 0), Color(0.72, 0.56, 0.26))
+	# Lipasto: runko, kansi, kolme laatikkoa vetimineen (etu -X, radio päällä, RADIO_POS).
+	var lp := Vector3(0.72, 0, 0.35)
+	_col(Vector3(0.5, 0.8, 0.7), lp + Vector3(0, 0.4, 0))
+	_puu(Vector3(0.48, 0.71, 0.68), lp + Vector3(0.01, 0.415, 0), PINE.darkened(0.12))
+	_box(Vector3(0.44, 0.06, 0.62), lp + Vector3(0.02, 0.03, 0), Color(0.3, 0.2, 0.12))
+	_puu(Vector3(0.52, 0.03, 0.72), lp + Vector3(0, 0.785, 0), PINE.darkened(0.04))
+	for k in 3:
+		var dy := 0.17 + k * 0.205
+		_puu(Vector3(0.02, 0.19, 0.64), lp + Vector3(-0.24, dy, 0), PINE)
+		for s in [-1.0, 1.0]:
+			B.mesh(self, B.sphere(0.016, 8), lp + Vector3(-0.258, dy, s * 0.16), Color(0.35, 0.22, 0.12))
+	# Sisäikkuna valkoisine puitteineen.
+	_box(Vector3(0.02, 0.56, 0.76), Vector3(0.92, 1.45, 1.0), Color(0.62, 0.72, 0.74))
+	for s in [-1.0, 1.0]:
+		_box(Vector3(0.05, 0.05, 0.86), Vector3(0.91, 1.45 + s * 0.305, 1.0), Color(0.95, 0.94, 0.9))
+		_box(Vector3(0.05, 0.66, 0.05), Vector3(0.91, 1.45, 1.0 + s * 0.405), Color(0.95, 0.94, 0.9))
+	_box(Vector3(0.035, 0.56, 0.035), Vector3(0.91, 1.45, 1.0), Color(0.95, 0.94, 0.9))
+
+
+## Violetti kerrossänky (paikallinen X = pituus 2,0, Z = syvyys 0,85; etu = +Z tai -Z, etu-kerroin): tolpat, laidat,
+## päätylevyt, patjat, peitot käännetyin lakanoin ja tyynyt; yläpedin turvalaita ja tikkaat etupuolella.
+func _bunk(pos: Vector3, rot: float, etu: float, peitot: Array) -> void:
+	var n := Node3D.new()
+	n.position = pos
+	n.rotation.y = rot
+	add_child(n)
+	var purple := Color(0.72, 0.4, 0.72)
+	for px in [-0.98, 0.98]:
+		for pz in [-0.4, 0.4]:
+			_box(Vector3(0.07, 1.8, 0.07), Vector3(px, 0.9, pz), purple, Vector3.ZERO, n)
+	var patja := K.kangas(Color(0.9, 0.88, 0.82), 1, Color(0.78, 0.8, 0.86), Color(0.62, 0.66, 0.76), 0.03)
+	var lakana := K.kangas(Color(0.96, 0.96, 0.94), 5)
+	for li in 2:
+		var y: float = [0.4, 1.4][li]
+		for pz in [-0.41, 0.41]:
+			_box(Vector3(1.9, 0.14, 0.035), Vector3(0, y, pz), purple, Vector3.ZERO, n)
+		for px in [-0.98, 0.98]:
+			_box(Vector3(0.035, 0.14, 0.76), Vector3(px, y, 0), purple, Vector3.ZERO, n)
+			_box(Vector3(0.03, 0.26, 0.76), Vector3(px, y + 0.3, 0), purple.darkened(0.06), Vector3.ZERO, n)
+		_osa(B.boxm(Vector3(1.88, 0.14, 0.78)), Vector3(0, y + 0.1, 0), patja, Vector3.ZERO, n)
+		_osa(B.boxm(Vector3(1.36, 0.05, 0.8)), Vector3(0.24, y + 0.195, 0), peitot[li], Vector3.ZERO, n)
+		_osa(B.boxm(Vector3(0.16, 0.056, 0.8)), Vector3(-0.5, y + 0.198, 0), lakana, Vector3(0, 0, -4), n)
+		_osa(B.boxm(Vector3(0.32, 0.1, 0.56)), Vector3(-0.76, y + 0.22, 0), lakana, Vector3(0, 0, 8), n)
+	var fz := 0.41 * etu
+	_box(Vector3(1.3, 0.06, 0.035), Vector3(-0.33, 1.8, fz), purple, Vector3.ZERO, n)
+	for px in [-0.6, 0.3]:
+		_box(Vector3(0.04, 0.26, 0.035), Vector3(px, 1.66, fz), purple, Vector3.ZERO, n)
+	var lz := 0.455 * etu
+	for px in [0.5, 0.9]:
+		_box(Vector3(0.04, 1.55, 0.04), Vector3(px, 0.775, lz), purple, Vector3.ZERO, n)
+	for y in [0.25, 0.6, 0.95, 1.3]:
+		_box(Vector3(0.4, 0.03, 0.035), Vector3(0.7, y, lz), purple, Vector3.ZERO, n)
+	var body := StaticBody3D.new()
+	body.add_child(B.box_shape(Vector3(2.0, 1.8, 0.9), Vector3(0, 0.9, 0)))
+	n.add_child(body)
 
 
 func _build_bedroom() -> void:
-	var purple := Color(0.72, 0.4, 0.72)
-	var mattress := Color(0.9, 0.88, 0.82)
-	# Kaksi violettia kerrossänkyä L-muodossa perimmäisessä nurkassa (väliseinä ja päätyseinä, kuva 3).
-	for bunk in [[Vector3(5.3, 0, -0.1), 0.0], [Vector3(HALF.x - 0.5, 0, 1.9), PI / 2.0]]:
-		var n := Node3D.new()
-		n.position = bunk[0]
-		n.rotation.y = bunk[1]
-		add_child(n)
-		for y in [0.4, 1.4]:
-			B.mesh(n, B.boxm(Vector3(2.0, 0.08, 0.85)), Vector3(0, y, 0), purple)
-			B.mesh(n, B.boxm(Vector3(1.9, 0.14, 0.8)), Vector3(0, y + 0.1, 0), mattress)
-		for px in [-0.98, 0.98]:
-			for pz in [-0.4, 0.4]:
-				B.mesh(n, B.boxm(Vector3(0.07, 1.8, 0.07)), Vector3(px, 0.9, pz), purple)
-		var body := StaticBody3D.new()
-		body.add_child(B.box_shape(Vector3(2.0, 1.8, 0.9), Vector3(0, 0.9, 0)))
-		n.add_child(body)
-	# Jakkaraportaat sängyn edessä, valkoinen pöytä radioineen ikkunan alla ja oranssi tuoli.
-	B.mesh(self, B.boxm(Vector3(0.4, 0.6, 0.35)), Vector3(4.8, 0.3, 0.65), Color(0.7, 0.55, 0.35))
-	_solid(Vector3(1.3, 0.7, 0.6), Vector3(4.3, 0.35, HALF.y - 0.4), Color(0.93, 0.92, 0.88))
-	B.mesh(self, B.boxm(Vector3(0.3, 0.18, 0.12)), Vector3(4.7, 0.8, HALF.y - 0.4), Color(0.2, 0.2, 0.22))
-	B.mesh(self, B.boxm(Vector3(0.42, 0.45, 0.42)), Vector3(4.0, 0.22, 2.75), Color(0.85, 0.55, 0.15))
-	# Vaatekaappi väliseinää vasten oven vieressä: mäntyovet, nupit ja kaapin päällä Karjala-lippis.
+	# Kaksi violettia kerrossänkyä L-muodossa perimmäisessä nurkassa (väliseinä ja päätyseinä, kuva 3): ensimmäisen
+	# etupuoli +Z, toisen (käännetty 90°) huoneeseen päin -X eli paikallinen -Z.
+	_bunk(Vector3(5.3, 0, -0.1), 0.0, 1.0, [K.kangas(Color(0.25, 0.42, 0.68), 2, Color(0.92, 0.92, 0.94), Color.BLACK, 0.12),
+		K.kangas(Color(0.9, 0.6, 0.25), 4, Color(0.98, 0.88, 0.6), Color(0.7, 0.3, 0.15), 0.14)])
+	_bunk(Vector3(HALF.x - 0.5, 0, 1.9), PI / 2.0, -1.0, [K.kangas(Color(0.35, 0.58, 0.4), 1, Color(0.88, 0.92, 0.85), Color(0.2, 0.4, 0.25), 0.08),
+		K.kangas(Color(0.62, 0.45, 0.75), 4, Color(0.92, 0.85, 0.95), Color(0.4, 0.22, 0.5), 0.14)])
+	_aseta(K.seinalamppu(0), Vector3(4.55, 0.9, -0.6 + WT), Vector3(0, 0, 1))  # alapedin lukuvalo
+	# Jakkaraportaat sängyn edessä (korkeampi askelma sänkyyn päin).
+	var jp := Vector3(4.8, 0, 0.65)
+	var jc := Color(0.7, 0.55, 0.35)
+	for s in [-1.0, 1.0]:
+		_puu(Vector3(0.03, 0.3, 0.35), jp + Vector3(s * 0.185, 0.15, 0), jc.darkened(0.08))
+		_puu(Vector3(0.03, 0.3, 0.175), jp + Vector3(s * 0.185, 0.45, -0.0875), jc.darkened(0.08))
+	_puu(Vector3(0.4, 0.03, 0.175), jp + Vector3(0, 0.285, 0.0875), jc)
+	_puu(Vector3(0.4, 0.03, 0.18), jp + Vector3(0, 0.585, -0.0875), jc)
+	_box(Vector3(0.34, 0.28, 0.015), jp + Vector3(0, 0.44, 0.0), jc.darkened(0.15))
+	# Valkoinen pöytä ikkunan alla: kasettiradio, pöytävalaisin ja kirja; oranssi pinnatuoli.
+	var pt := Vector3(4.3, 0, HALF.y - 0.4)
+	_col(Vector3(1.3, 0.7, 0.6), pt + Vector3(0, 0.35, 0))
+	var valk := K.emali(Color(0.94, 0.93, 0.89))
+	_osa(B.boxm(Vector3(1.3, 0.03, 0.6)), pt + Vector3(0, 0.685, 0), valk)
+	_osa(B.boxm(Vector3(1.2, 0.1, 0.5)), pt + Vector3(0, 0.62, 0), valk)
+	for s in [-1.0, 1.0]:
+		for t in [-1.0, 1.0]:
+			_osa(B.boxm(Vector3(0.045, 0.67, 0.045)), pt + Vector3(s * 0.6, 0.335, t * 0.25), valk)
+	_box(Vector3(0.1, 0.018, 0.02), pt + Vector3(0, 0.62, -0.26), Color(0.6, 0.6, 0.58))  # laatikon vedin
+	var kr := pt + Vector3(0.4, 0.7, 0.05)  # kasettiradio, etu -Z
+	_box(Vector3(0.38, 0.17, 0.11), kr + Vector3(0, 0.085, 0), Color(0.6, 0.61, 0.64))
+	for s in [-1.0, 1.0]:
+		B.mesh(self, B.cyl(0.055, 0.055, 0.006, 16), kr + Vector3(s * 0.12, 0.08, -0.056), Color(0.12, 0.12, 0.13), Vector3(90, 0, 0))
+		B.mesh(self, B.cyl(0.018, 0.018, 0.008, 10), kr + Vector3(s * 0.12, 0.08, -0.058), Color(0.4, 0.4, 0.42), Vector3(90, 0, 0))
+	_box(Vector3(0.12, 0.07, 0.006), kr + Vector3(0, 0.075, -0.056), Color(0.2, 0.2, 0.22))
+	for k in 5:
+		_box(Vector3(0.018, 0.012, 0.02), kr + Vector3(-0.04 + k * 0.02, 0.175, 0.0), Color(0.25, 0.25, 0.27))
+	_box(Vector3(0.3, 0.018, 0.018), kr + Vector3(0, 0.22, 0.0), Color(0.3, 0.3, 0.32))
+	for s in [-1.0, 1.0]:
+		_box(Vector3(0.018, 0.05, 0.018), kr + Vector3(s * 0.14, 0.195, 0.0), Color(0.3, 0.3, 0.32))
+	var pl := pt + Vector3(-0.48, 0.7, 0.08)  # pöytävalaisin
+	B.mesh(self, B.cyl(0.065, 0.075, 0.025, 16), pl + Vector3(0, 0.0125, 0), Color(0.15, 0.3, 0.55))
+	K.putki(self, pl + Vector3(0, 0.025, 0), pl + Vector3(0, 0.3, 0), 0.008, K.kromi())
+	_osa(B.cyl(0.08, 0.13, 0.15, 18), pl + Vector3(0, 0.34, 0), K.kangas(Color(0.95, 0.9, 0.75), 5))
+	_box(Vector3(0.16, 0.03, 0.23), pt + Vector3(-0.08, 0.715, -0.05), Color(0.62, 0.12, 0.1), Vector3(0, 18, 0))  # kirja
+	_box(Vector3(0.15, 0.024, 0.22), pt + Vector3(-0.08, 0.716, -0.05), Color(0.95, 0.94, 0.88), Vector3(0, 18, 0))
+	_aseta(K.tuoli(Color(0.88, 0.52, 0.14), false), Vector3(4.0, 0, 2.75), Vector3(0, 0, 1))
+	_aseta(K.rasymatto(Vector2(1.6, 0.7), Color(0.6, 0.3, 0.55), Color(0.35, 0.45, 0.65), Color(0.9, 0.85, 0.7)),
+		Vector3(4.6, 0, 1.45), Vector3(0, 0, 1))
+	_aseta(K.juliste("", Color(0.9, 0.88, 0.8), Color.BLACK, 3, Vector2(0.45, 0.34)), Vector3(1.0 + WT, 1.5, 3.2), Vector3(1, 0, 0))
+	# Vaatekaappi väliseinää vasten oven vieressä: mäntyovet peileineen, nupit, kruunulista ja Karjala-lippis.
 	var pine := Color(0.78, 0.58, 0.34)
-	_solid(Vector3(0.55, 1.9, 1.1), Vector3(1.32, 0.95, 0.4), pine)
+	var wd := Vector3(1.32, 0, 0.4)
+	_col(Vector3(0.55, 1.9, 1.1), wd + Vector3(0, 0.95, 0))
+	_puu(Vector3(0.53, 1.82, 1.1), wd + Vector3(-0.01, 0.96, 0), pine.darkened(0.06))
+	_box(Vector3(0.5, 0.06, 1.04), wd + Vector3(-0.02, 0.03, 0), pine.darkened(0.4))
+	_puu(Vector3(0.58, 0.05, 1.16), wd + Vector3(0, 1.895, 0), pine.darkened(0.12))
 	for dz in [-0.27, 0.27]:
-		B.mesh(self, B.boxm(Vector3(0.02, 1.75, 0.52)), Vector3(1.6, 0.95, 0.4 + dz), pine.lightened(0.08))
-		B.mesh(self, B.sphere(0.02, 8), Vector3(1.62, 1.0, 0.4 + dz * 0.15), Color(0.3, 0.25, 0.2))
-	B.mesh(self, B.boxm(Vector3(0.24, 0.07, 0.2)), Vector3(1.32, 1.94, 0.4), Color(0.6, 0.05, 0.06))
+		var dc := Vector3(1.6, 0, 0.4 + dz)
+		_puu(Vector3(0.02, 1.72, 0.52), dc + Vector3(0, 0.96, 0), pine.lightened(0.08))
+		for py in [0.55, 1.35]:
+			for s in [-1.0, 1.0]:
+				_box(Vector3(0.008, 0.03, 0.38), dc + Vector3(0.013, py + s * 0.3, 0), pine.darkened(0.15))
+				_box(Vector3(0.008, 0.6, 0.03), dc + Vector3(0.013, py, s * 0.175), pine.darkened(0.15))
+		B.mesh(self, B.sphere(0.02, 8), Vector3(1.625, 1.0, 0.4 + dz * 0.15), Color(0.3, 0.25, 0.2))
+	B.mesh(self, B.boxm(Vector3(0.24, 0.07, 0.2)), Vector3(1.32, 1.955, 0.4), Color(0.6, 0.05, 0.06))
+	B.mesh(self, B.boxm(Vector3(0.12, 0.012, 0.1)), Vector3(1.32, 1.925, 0.54), Color(0.6, 0.05, 0.06))
 
 
 func _build_bath_sauna() -> void:
-	var tile := Color(0.95, 0.94, 0.9)
 	var floor_tile := Color(0.55, 0.3, 0.18)
 	var pine := Color(0.72, 0.52, 0.3)
 	# Pesuhuone: ruskea klinkkerilattia, valkoinen laatoitus seinillä, mäntypaneelikatto (katto pois kameran vuoksi).
-	B.mesh(self, B.boxm(Vector3(WASH.size.x, 0.02, WASH.size.y)), Vector3(WASH.get_center().x, 0.02, WASH.get_center().y), floor_tile)
-	for k in 12:
-		B.mesh(self, B.boxm(Vector3(0.015, 0.025, WASH.size.y)), Vector3(WASH.position.x + 0.5 * k, 0.025, WASH.get_center().y),
-			Color(0.2, 0.12, 0.08))
-	B.mesh(self, B.boxm(Vector3(WASH.size.x, WALL_H, 0.03)), Vector3(WASH.get_center().x, WALL_H / 2.0, BACK + 0.09), tile)
-	B.mesh(self, B.boxm(Vector3(0.03, WALL_H, WASH.size.y)), Vector3(HALF.x - 0.09, WALL_H / 2.0, WASH.get_center().y), tile)
-	# Vasemmalla (kuistin puoli) puinen ovi kuistille ikkunoineen ja pieni ikkuna.
-	var dx: float = SPOTS.ovi2[0].x
-	B.mesh(self, B.boxm(Vector3(0.95, 2.05, 0.06)), Vector3(dx, 1.02, BACK + 0.12), Color(0.7, 0.5, 0.3))
-	B.mesh(self, B.boxm(Vector3(0.55, 0.6, 0.07)), Vector3(dx, 1.55, BACK + 0.13), Color(0.55, 0.75, 0.6))
-	B.mesh(self, B.boxm(Vector3(0.05, 0.08, 0.1)), Vector3(dx + 0.35, 1.0, BACK + 0.16), Color(0.75, 0.72, 0.6))
-	B.mesh(self, B.boxm(Vector3(0.75, 0.6, 0.06)), Vector3(3.4, 1.7, BACK + 0.12), Color(0.55, 0.32, 0.2))
-	B.mesh(self, B.boxm(Vector3(0.6, 0.45, 0.07)), Vector3(3.4, 1.7, BACK + 0.13), Color(0.55, 0.75, 0.6))
-	# Perällä suihku: hana ja suihkuletku seinässä, lattiakaivo; oikealla lasinen suihkuseinä.
+	_pinta(_box(Vector3(WASH.size.x, 0.02, WASH.size.y), Vector3(WASH.get_center().x, 0.02, WASH.get_center().y), Color.WHITE),
+		K.lattia(0, floor_tile, floor_tile.darkened(0.12), 0.2))
+	var laatta := K.tapetti(Color(0.7, 0.7, 0.68), Color(0.93, 0.93, 0.91), Color(0.96, 0.96, 0.94), 4, 0.15, 0.04)
+	_pinta(_box(Vector3(WASH.size.x, WALL_H, 0.03), Vector3(WASH.get_center().x, WALL_H / 2.0, BACK + 0.09), Color.WHITE), laatta)
+	_pinta(_box(Vector3(0.03, WALL_H, WASH.size.y), Vector3(HALF.x - 0.09, WALL_H / 2.0, WASH.get_center().y), Color.WHITE), laatta)
+	for zz: Vector2 in [Vector2(BACK + 0.105, WASH_DOOR.x), Vector2(WASH_DOOR.y, SAUNA.position.y)]:
+		_pinta(_box(Vector3(0.03, WALL_H, zz.y - zz.x), Vector3(1.0 + 0.09, WALL_H / 2.0, (zz.x + zz.y) / 2.0), Color.WHITE), laatta)
+	for xx: Vector2 in [Vector2(1.105, SAUNA_DOOR.x), Vector2(SAUNA_DOOR.y, SAUNA.end.x - WT)]:
+		_pinta(_box(Vector3(xx.y - xx.x, LOW_WALL, 0.03), Vector3((xx.x + xx.y) / 2.0, LOW_WALL / 2.0, SAUNA.position.y - 0.09),
+			Color.WHITE), laatta)
+	# Kuistin puoleisella seinällä puinen ovi ikkunoineen kuistille ja ikkunat rungon ikkunoiden kohdalla (mokki.gd:
+	# ovesta 0,95 m oikealle pieni ja x 3,7 -> sisätilan 4,4 iso huurrelasi-ikkuna); niiden välissä pesuallas peileineen.
+	var tw := BACK + 0.105  # laatoituksen pinta
+	_ovi(Vector3(SPOTS.ovi2[0].x, 0, tw), Vector3(0, 0, 1), Color(0.7, 0.5, 0.3), Vector2(0.5, 0.55), 1.0, Color(0.62, 0.44, 0.26))
+	_ikkuna(Vector3(2.95, 1.62, tw), Vector3(0, 0, 1), 0.62, 0.5, Color(0.55, 0.32, 0.2), 0.1)
+	var iso := _ikkuna(Vector3(4.4, 1.36, tw), Vector3(0, 0, 1), 0.95, 1.05, Color(0.95, 0.95, 0.93), 0.12)
+	_box(Vector3(0.83, 0.93, 0.006), Vector3(0, 0, 0.013), Color(0.86, 0.9, 0.9), Vector3.ZERO, iso)  # huurrelasi
+	_aseta(K.pesuallas(), Vector3(3.58, 0, tw), Vector3(0, 0, 1))
+	# Perällä suihku: hana ja suihkuletku seinässä, lattiakaivo, hylly pulloineen; oikealla lasinen suihkuseinä.
 	var sx := HALF.x - 0.12
 	var sz := (BACK + SHOWER_Z) / 2.0
 	B.mesh(self, B.cyl(0.015, 0.015, 1.1, 6), Vector3(sx, 1.35, sz), Color(0.8, 0.8, 0.82))
 	B.mesh(self, B.cyl(0.06, 0.04, 0.12, 10), Vector3(sx - 0.05, 1.92, sz), Color(0.8, 0.8, 0.82), Vector3(0, 0, 60))
-	B.mesh(self, B.boxm(Vector3(0.08, 0.06, 0.2)), Vector3(sx - 0.04, 0.95, sz), Color(0.8, 0.8, 0.82))
+	_osa(B.boxm(Vector3(0.08, 0.06, 0.2)), Vector3(sx - 0.04, 0.95, sz), K.kromi())
 	B.mesh(self, B.cyl(0.08, 0.08, 0.01, 12), Vector3(HALF.x - 0.6, 0.035, sz), Color(0.35, 0.35, 0.36))
+	for k in 5:
+		_box(Vector3(0.012, 0.004, 0.12), Vector3(HALF.x - 0.656 + k * 0.028, 0.041, sz), Color(0.6, 0.6, 0.62))
+	_osa(B.boxm(Vector3(0.12, 0.012, 0.36)), Vector3(sx - 0.06, 1.15, sz - 0.38), K.kromi())
+	for b: Array in [[0.0, Color(0.2, 0.45, 0.8), 0.18], [0.1, Color(0.95, 0.85, 0.2), 0.15], [-0.1, Color(0.9, 0.35, 0.5), 0.2]]:
+		_osa(B.cyl(0.026, 0.03, b[2], 12), Vector3(sx - 0.06, 1.156 + b[2] / 2.0, sz - 0.38 + b[0]), K.emali(b[1]))
 	var glass := B.mesh(self, B.boxm(Vector3(1.1, 2.0, 0.03)), Vector3(HALF.x - 0.6, 1.0, SHOWER_Z), Color.WHITE)
 	var gm := StandardMaterial3D.new()
 	gm.albedo_color = Color(0.8, 0.9, 0.95, 0.35)
 	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass.material_override = gm
+	_osa(B.boxm(Vector3(0.025, 2.0, 0.04)), Vector3(HALF.x - 1.14, 1.0, SHOWER_Z), K.kromi())
 	var gb := StaticBody3D.new()
 	gb.position = Vector3(HALF.x - 0.6, 0, SHOWER_Z)
 	gb.add_child(B.box_shape(Vector3(1.1, WALL_H, 0.05), Vector3(0, WALL_H / 2.0, 0)))
 	add_child(gb)
-	# Pönttö suihkuseinän takana, istumasuunta suihkuun päin (-Z); peili ja pyyhkeet seinällä.
+	_osa(B.boxm(Vector3(0.7, 0.008, 0.45)), Vector3(5.35, 0.034, -4.15), K.kangas(Color(0.25, 0.45, 0.7), 1, Color(0.9, 0.92, 0.95),
+		Color(0.2, 0.35, 0.6), 0.06))  # kylpymatto
+	# Pönttö suihkuseinän takana, istumasuunta suihkuun päin (-Z): jalka, allas, istuinrengas, nostettu kansi, säiliö
+	# vetonappeineen; paperiteline seinällä, peili ja pyyhkeet.
 	var wc := Node3D.new()
 	wc.position = Vector3(HALF.x - 0.55, 0, SHOWER_Z + 0.9)  # pois päin suihkusta, tilaa saaville takana
 	add_child(wc)
-	B.mesh(wc, B.boxm(Vector3(0.38, 0.4, 0.3)), Vector3(0, 0.2, 0.05), Color(0.97, 0.97, 0.97))
-	B.mesh(wc, B.cyl(0.19, 0.17, 0.08, 16), Vector3(0, 0.42, -0.05), Color(0.97, 0.97, 0.97))
-	B.mesh(wc, B.boxm(Vector3(0.38, 0.4, 0.18)), Vector3(0, 0.62, 0.25), Color(0.97, 0.97, 0.97))  # säiliö
+	var posl := K.emali(Color(0.97, 0.97, 0.96))
+	var jalka := _osa(B.cyl(0.12, 0.15, 0.3, 18), Vector3(0, 0.15, 0.02), posl, Vector3.ZERO, wc)
+	jalka.scale = Vector3(1.0, 1.0, 1.3)
+	var allas := _osa(B.cyl(0.19, 0.15, 0.12, 20), Vector3(0, 0.34, -0.05), posl, Vector3.ZERO, wc)
+	allas.scale = Vector3(1.0, 1.0, 1.25)
+	var rengas := _osa(B.cyl(0.195, 0.195, 0.025, 20), Vector3(0, 0.4125, -0.05), K.emali(Color(0.95, 0.95, 0.93)), Vector3.ZERO, wc)
+	rengas.scale = Vector3(1.0, 1.0, 1.25)
+	var aukko := _osa(B.cyl(0.13, 0.13, 0.004, 18), Vector3(0, 0.427, -0.06), K.emali(Color(0.55, 0.62, 0.65)), Vector3.ZERO, wc)
+	aukko.scale = Vector3(1.0, 1.0, 1.3)
+	_osa(B.boxm(Vector3(0.36, 0.44, 0.025)), Vector3(0, 0.64, 0.16), K.emali(Color(0.95, 0.95, 0.93)), Vector3(3, 0, 0), wc)
+	_osa(B.boxm(Vector3(0.4, 0.38, 0.17)), Vector3(0, 0.6, 0.27), posl, Vector3.ZERO, wc)
+	_osa(B.boxm(Vector3(0.42, 0.03, 0.19)), Vector3(0, 0.805, 0.27), posl, Vector3.ZERO, wc)
+	_osa(B.cyl(0.025, 0.025, 0.012, 12), Vector3(0, 0.826, 0.27), K.kromi(), Vector3.ZERO, wc)
 	var wb := StaticBody3D.new()
 	wb.add_child(B.box_shape(Vector3(0.4, 0.8, 0.6), Vector3(0, 0.4, 0.05)))
 	wc.add_child(wb)
-	B.mesh(self, B.boxm(Vector3(0.03, 0.6, 0.5)), Vector3(HALF.x - 0.12, 1.5, SHOWER_Z + 0.95), Color(0.75, 0.8, 0.85))
-	# Oikealla saunan oven vieressä puupenkki pesuvateineen ja pyyhkeet naulakossa.
+	var pp := Vector3(HALF.x - 0.105, 0.68, SHOWER_Z + 1.25)
+	_osa(B.boxm(Vector3(0.03, 0.03, 0.14)), pp + Vector3(-0.015, 0.06, 0), K.kromi())
+	B.mesh(self, B.cyl(0.055, 0.055, 0.1, 16), pp + Vector3(-0.08, 0.0, 0), Color(0.97, 0.97, 0.95), Vector3(90, 0, 0))
+	_puu(Vector3(0.015, 0.66, 0.56), Vector3(HALF.x - 0.1125, 1.5, SHOWER_Z + 0.95), Color(0.45, 0.3, 0.18))
+	_osa(B.boxm(Vector3(0.01, 0.6, 0.5)), Vector3(HALF.x - 0.125, 1.5, SHOWER_Z + 0.95), K.peili())
+	# Saunan oven vieressä puupenkki pesuvateineen; pyyhkeet koukuissa saunan päätyseinällä pöntön takana.
 	var bench_x := SAUNA_DOOR.y + 0.9
-	_solid(Vector3(1.0, 0.45, 0.45), Vector3(bench_x, 0.225, SAUNA.position.y - 0.3), pine)
-	B.mesh(self, B.cyl(0.2, 0.16, 0.14, 12), Vector3(bench_x - 0.2, 0.52, SAUNA.position.y - 0.3), Color(0.85, 0.12, 0.12))
-	B.mesh(self, B.cyl(0.18, 0.14, 0.12, 12), Vector3(bench_x + 0.25, 0.51, SAUNA.position.y - 0.3), Color(0.9, 0.9, 0.9))
+	var bp := Vector3(bench_x, 0, SAUNA.position.y - 0.3)
+	_col(Vector3(1.0, 0.45, 0.45), bp + Vector3(0, 0.225, 0))
+	for k in 4:
+		_puu(Vector3(1.0, 0.035, 0.1), bp + Vector3(0, 0.43, -0.165 + k * 0.11), pine)
+	for s in [-1.0, 1.0]:
+		_puu(Vector3(0.05, 0.41, 0.4), bp + Vector3(s * 0.42, 0.205, 0), pine.darkened(0.08))
+	_osa(B.cyl(0.2, 0.16, 0.14, 16), bp + Vector3(-0.2, 0.52, 0), K.emali(Color(0.85, 0.12, 0.12)))
+	_osa(B.cyl(0.18, 0.14, 0.12, 16), bp + Vector3(0.25, 0.51, 0), K.emali(Color(0.92, 0.92, 0.9)))
+	_osa(B.cyl(0.17, 0.17, 0.004, 16), bp + Vector3(-0.2, 0.575, 0), K.lasi(Color(0.75, 0.85, 0.9), 0.6))
+	var pk := _aseta(K.naulakko(3), Vector3(SAUNA.end.x + WT, 1.62, -1.95), Vector3(1, 0, 0))
+	pk.name = "Pyyhenaulakko"
+	var pyyhe := [K.kangas(Color(0.35, 0.45, 0.7), 1, Color(0.9, 0.9, 0.88), Color(0.3, 0.4, 0.65), 0.08),
+		K.kangas(Color(0.9, 0.9, 0.88), 5), K.kangas(Color(0.3, 0.55, 0.75), 1, Color(0.95, 0.95, 0.92), Color(0.25, 0.5, 0.7), 0.1)]
 	for k in 3:
-		B.mesh(self, B.boxm(Vector3(0.3, 0.9, 0.05)), Vector3(bench_x + 0.8 + k * 0.32, 1.3, SAUNA.position.y - 0.05),
-			[Color(0.35, 0.45, 0.7), Color(0.9, 0.9, 0.88), Color(0.3, 0.55, 0.75)][k])
+		_osa(B.boxm(Vector3(0.035, 0.62, 0.26)), Vector3(SAUNA.end.x + WT + 0.1, 1.28, -1.95 + 0.16 - k * 0.16), pyyhe[k],
+			Vector3(0, 0, -6))
 	# Saunan lasiovi puukehyksessä (auki: oviaukko).
 	B.mesh(self, B.boxm(Vector3(0.08, LOW_WALL, 0.08)), Vector3(SAUNA_DOOR.x, LOW_WALL / 2.0, SAUNA.position.y), pine)
 	B.mesh(self, B.boxm(Vector3(0.08, LOW_WALL, 0.08)), Vector3(SAUNA_DOOR.y, LOW_WALL / 2.0, SAUNA.position.y), pine)
 	# Sisäsauna: tummat paneelit, betonilattia, ovelta katsottuna lauteet vasemmalla (+X) ja perällä,
 	# kiuas savupiippuineen oikeassa perimmäisessä nurkassa (-X, tien puoli), rappausseinä kiukaan takana.
+	# Lauteiden korkeudet ja paikat ovat sauna_layoutin (välianimaatio) mukaiset: vain pinnan saumat ja etulaudat lisätty.
 	var dark := Color(0.28, 0.2, 0.13)
 	B.mesh(self, B.boxm(Vector3(SAUNA.size.x, 0.02, SAUNA.size.y)), Vector3(SAUNA.get_center().x, 0.02, SAUNA.get_center().y),
 		Color(0.6, 0.58, 0.54))
-	B.mesh(self, B.boxm(Vector3(SAUNA.size.x, LOW_WALL, 0.03)), Vector3(SAUNA.get_center().x, LOW_WALL / 2.0, -0.63), dark)
+	_pinta(B.mesh(self, B.boxm(Vector3(SAUNA.size.x, LOW_WALL, 0.03)), Vector3(SAUNA.get_center().x, LOW_WALL / 2.0, -0.63), dark),
+		_paneeli(dark, 0.0))
 	B.mesh(self, B.boxm(Vector3(0.03, WALL_H, SAUNA.size.y)), Vector3(1.04, WALL_H / 2.0, SAUNA.get_center().y), Color(0.7, 0.7, 0.68))
 	var lx := SAUNA.end.x - 0.55
-	_solid(Vector3(1.0, 0.45, SAUNA.size.y - 0.1), Vector3(lx - 0.15, 0.225, SAUNA.get_center().y + 0.05), pine)  # alalaude
-	_solid(Vector3(0.7, 0.9, SAUNA.size.y - 0.1), Vector3(SAUNA.end.x - 0.35, 0.45, SAUNA.get_center().y + 0.05), pine)
-	B.mesh(self, B.boxm(Vector3(2.4, 0.06, 0.55)), Vector3(SAUNA.end.x - 1.25, 0.9, -0.9), pine)  # peräseinän laude
+	var sp := K.puu(pine, 2)
+	var ala := _solid(Vector3(1.0, 0.45, SAUNA.size.y - 0.1), Vector3(lx - 0.15, 0.225, SAUNA.get_center().y + 0.05), pine)  # alalaude
+	ala.material_override = sp
+	var yla := _solid(Vector3(0.7, 0.9, SAUNA.size.y - 0.1), Vector3(SAUNA.end.x - 0.35, 0.45, SAUNA.get_center().y + 0.05), pine)
+	yla.material_override = sp
+	_puu(Vector3(2.4, 0.06, 0.55), Vector3(SAUNA.end.x - 1.25, 0.9, -0.9), pine)  # peräseinän laude
+	var sauma := pine.darkened(0.45)
+	var z0 := SAUNA.position.y + 0.1
+	var z1 := -0.6
+	for k in 4:  # saumat (2 mm) ja etulautojen raot
+		_box(Vector3(0.01, 0.002, z1 - z0 - 0.02), Vector3(lx - 0.55 + 0.1 * (k + 1), 0.451, (z0 + z1) / 2.0), sauma)
+	for k in 6:
+		_box(Vector3(0.01, 0.002, z1 - z0 - 0.02), Vector3(SAUNA.end.x - 0.7 + 0.1 * (k + 1), 0.901, (z0 + z1) / 2.0), sauma)
+	for k in 4:
+		_box(Vector3(2.38, 0.002, 0.01), Vector3(SAUNA.end.x - 1.25, 0.931, -1.175 + 0.11 * (k + 1)), sauma)
+	for k in 15:
+		var zz := z0 + 0.06 + k * 0.125
+		_box(Vector3(0.002, 0.43, 0.01), Vector3(lx - 0.651, 0.225, zz), sauma)
+		_box(Vector3(0.002, 0.43, 0.01), Vector3(SAUNA.end.x - 0.701, 0.675, zz), sauma)
 	B.mesh(self, B.cyl(0.12, 0.1, 0.22, 10), Vector3(SAUNA.end.x - 0.4, 1.02, -0.9), Color(0.1, 0.35, 0.8))  # sininen kiulu
+	K.putki(self, Vector3(SAUNA.end.x - 0.52, 1.13, -0.9), Vector3(SAUNA.end.x - 0.4, 1.24, -0.9), 0.006, K.kromi())
+	K.putki(self, Vector3(SAUNA.end.x - 0.4, 1.24, -0.9), Vector3(SAUNA.end.x - 0.28, 1.13, -0.9), 0.006, K.kromi())
 	B.mesh(self, B.sphere(0.06, 8), Vector3(SAUNA.end.x - 0.8, 0.96, -0.95), Color(0.75, 0.1, 0.1))  # punainen kauha
+	K.putki(self, Vector3(SAUNA.end.x - 0.8, 0.96, -0.95), Vector3(SAUNA.end.x - 0.8, 0.95, -1.3), 0.01, K.puu(Color(0.6, 0.4, 0.2), 2))
+	# Kiuas: musta kuori, luukku ja ilmaraot, kivikori ja kivet kahdessa kerroksessa, savupiippu.
 	_solid(Vector3(0.6, 0.75, 0.55), Vector3(1.4, 0.375, -1.0), Color(0.12, 0.12, 0.12))  # kiuas
+	_box(Vector3(0.01, 0.22, 0.3), Vector3(1.705, 0.3, -1.0), Color(0.06, 0.06, 0.06))
+	_box(Vector3(0.03, 0.03, 0.1), Vector3(1.72, 0.36, -0.88), Color(0.5, 0.38, 0.2))
+	for k in 4:
+		_box(Vector3(0.008, 0.012, 0.3), Vector3(1.705, 0.52 + k * 0.03, -1.0), Color(0.03, 0.03, 0.03))
+	for s in [-1.0, 1.0]:
+		_box(Vector3(0.62, 0.12, 0.012), Vector3(1.4, 0.8, -1.0 + s * 0.28), Color(0.18, 0.18, 0.18))
 	B.mesh(self, B.cyl(0.08, 0.08, 1.4, 10), Vector3(1.25, 1.45, -0.8), Color(0.1, 0.1, 0.1))
+	var krng := RandomNumberGenerator.new()
+	krng.seed = 5
 	for k in 9:
 		B.mesh(self, B.sphere(0.08, 6), Vector3(1.25 + (k % 3) * 0.14, 0.8, -1.15 + (k / 3) * 0.14), Color(0.35, 0.35, 0.36))
+	for k in 10:
+		var g := krng.randf_range(0.28, 0.45)
+		var kv := B.mesh(self, B.sphere(krng.randf_range(0.045, 0.065), 6), Vector3(1.18 + krng.randf_range(0.0, 0.42), 0.88,
+			-1.2 + krng.randf_range(0.0, 0.4)), Color(g, g, g * 1.03))
+		kv.scale = Vector3(1.0, 0.75, 1.0)
+	# Saunalamppu (puusäleinen kupu) ja lämpömittari peräseinällä (x = SAUNA.end.x), kiukaasta kaukana.
+	var sl := Vector3(SAUNA.end.x - WT, 1.75, -2.25)
+	_osa(B.boxm(Vector3(0.12, 0.2, 0.26)), sl + Vector3(-0.06, 0, 0), K.hehku(Color(1.0, 0.8, 0.5), 0.9))
+	for k in 5:
+		_puu(Vector3(0.02, 0.22, 0.03), sl + Vector3(-0.125, 0, -0.12 + k * 0.06), Color(0.6, 0.42, 0.24))
+	_puu(Vector3(0.015, 0.22, 0.07), Vector3(SAUNA.end.x - WT - 0.008, 1.45, -1.7), Color(0.75, 0.6, 0.4))
+	_box(Vector3(0.004, 0.15, 0.006), Vector3(SAUNA.end.x - WT - 0.017, 1.45, -1.7), Color(0.85, 0.15, 0.1))
 
 
 # --- PA-laitteet -------------------------------------------------------------------
@@ -798,7 +1568,7 @@ func _build_pa() -> void:
 			B.tube(self, sp + Vector3(0, 0.45, 0), sp + leg, 0.015, Color(0.2, 0.2, 0.22))
 		B.mesh(self, B.boxm(Vector3(0.5, 0.75, 0.42)), sp + Vector3(0, 1.55, 0), black)
 		var cone := B.mesh(self, B.cyl(0.17, 0.17, 0.03, 16), sp + Vector3(0, 1.45, -0.215), Color(0.2, 0.2, 0.22),
-			Vector3(PI / 2.0, 0, 0))
+			Vector3(90, 0, 0))  # elementti kaiuttimen etupinnassa (pyöritys asteina)
 		_pa_cones.append(cone)
 		B.mesh(self, B.boxm(Vector3(0.3, 0.1, 0.02)), sp + Vector3(0, 1.8, -0.215), Color(0.3, 0.3, 0.32))
 		var p := AudioStreamPlayer3D.new()
