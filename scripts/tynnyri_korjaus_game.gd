@@ -17,6 +17,8 @@ const SawGame := preload("res://scripts/saw_game.gd")
 
 const R := 1.05  # mokki.gd BARREL_R
 const CY := 1.55  # mokki.gd BARREL_CY
+const OVI_Z := 1.11  # oven ulkopinta: mokki.gd PORCH_Z + 0,06 (terassin perällä)
+const KIUAS_Z := 0.45  # mokki.gd RIKKI_KIUAS_Z: kylmä kiuas oven takana
 const STEP := TAU / 28.0
 const VAIHEET := ["irti", "laudat", "vanteet", "terva", "kiuas"]
 const VAIHE_NIMI := {"irti": "Lahot palat irti", "laudat": "Uudet laudat", "vanteet": "Vanteet", "terva": "Tervaus",
@@ -674,9 +676,9 @@ func _kiuas_kohde() -> bool:
 		0:
 			return _aim_near(_piippu_paikka(), 0.3)
 		1:
-			return _aim_near(Vector3(0.05, CY - 0.15, 1.66), 0.42)
+			return _aim_near(Vector3(0.05, CY - 0.15, OVI_Z), 0.42)
 		2, 3:
-			return _aim_near(Vector3(0.1, CY - 0.5, 1.0), 0.4)
+			return _aim_near(Vector3(0.1, CY - 0.5, KIUAS_Z), 0.4)
 	return false
 
 
@@ -727,7 +729,7 @@ func _sytyta() -> void:
 	var st := _stove()
 	_fire = Node3D.new()
 	add_child(_fire)
-	_fire.position = Vector3(0.1, CY - 0.55, 1.0) if st == null else to_local(st.global_position) + Vector3(0, 0.2, 0)
+	_fire.position = Vector3(0.1, CY - 0.55, KIUAS_Z) if st == null else to_local(st.global_position) + Vector3(0, 0.2, 0)
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.55, 0.2)
 	light.light_energy = 2.5

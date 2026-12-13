@@ -10,6 +10,7 @@ extends Node
 const Quests := preload("res://scripts/quests.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 const Mokki := preload("res://scripts/mokki.gd")
+const Asento := preload("res://tools/testit/asento.gd")
 
 var main
 var shot_dir := ""
@@ -99,6 +100,80 @@ func _ei_tasainen(nimi: String) -> void:
 	print("TL kamera %s: %s %s, pelaaja %s, hajonta %.3f" % [nimi, cam.get_path() if cam != null else "-",
 		cam.global_position if cam != null else Vector3.ZERO, main.walker_out.global_position, k.get("hajonta", -1.0)])
 	_ok(k.get("hajonta", 0.0) > 0.04, "kuva %s ei tasainen (hajonta %.3f)" % [nimi, k.get("hajonta", 0.0)])
+
+
+## V-242 musta läikkä: läpinäkyvät (hiukkaset, Label3D, Sprite3D) kameran lähellä ja syvyystestittömät kaikkialta.
+func _lapinakyvat(cam: Camera3D) -> void:
+	var out: Array = []
+	_keraa(get_tree().root, cam, out)
+	for l in out:
+		print("TL läpinäkyvä ", l)
+
+
+func _keraa(n: Node, cam: Camera3D, out: Array) -> void:
+	if n is GeometryInstance3D and (n as Node3D).is_visible_in_tree():
+		var g := n as GeometryInstance3D
+		var d := g.global_position.distance_to(cam.global_position)
+		var mats: Array = [g.material_override]
+		var mesh: Mesh = null
+		if g is MeshInstance3D:
+			mesh = (g as MeshInstance3D).mesh
+		elif g is CPUParticles3D:
+			mesh = (g as CPUParticles3D).mesh
+		if mesh != null:
+			for i in mesh.get_surface_count():
+				mats.append(mesh.surface_get_material(i))
+		var syvyydeton := false
+		for m in mats:
+			if m is BaseMaterial3D and (m as BaseMaterial3D).no_depth_test:
+				syvyydeton = true
+		var lapi := g is CPUParticles3D or g is GPUParticles3D or g is Label3D or g is Sprite3D
+		if syvyydeton or (lapi and d < 10.0):
+			out.append("%s %s d %.1f paikka %s%s" % [g.get_class(), g.get_path(), d, g.global_position.round(),
+				" ei syvyystestiä" if syvyydeton else ""])
+	for c in n.get_children():
+		_keraa(c, cam, out)
+
+
+## Istujat lauteella (V-242/käyttäjä: jalat lauteiden läpi): lantion rako, jalat lattialla, läpimenot.
+func _istujat(cs) -> void:
+	var cast: Dictionary = cs.sauna_cast
+	var st: Dictionary = cast.get("st", {})
+	var lay: Dictionary = cs.SAUNA_TYNNYRI
+	var frame: Transform3D = main.mopo_trip.neittava.barrel_frame()
+	var seat_y: float = (frame * Vector3(0, lay.bench_y, 0)).y
+	var floor_y: float = (frame * Vector3(0, lay.floor_y, 0)).y
+	var front: Vector3 = frame.basis * (lay.face as Vector3)
+	var vika := 0
+	var lapi := 0
+	for who in ["hero", "santtu"]:
+		var ch: Node3D = cast.get("hero") if who == "hero" else st.get("santtu")
+		if ch == null:
+			_vika("istuja %s puuttuu" % who)
+			continue
+		print("ISTUMA tynnyri %s:" % who)
+		vika += Asento.seat_report(ch, cs._props, seat_y + 0.013, floor_y, front)
+		lapi += Asento.solids(ch, cs._props)
+	_ok(vika == 0, "L2 istuma-asennot lauteella (%d virhettä, ASENTO-rivit)" % vika)
+	_ok(lapi == 0, "L2 ei läpimenoja lauteisiin tai seiniin (%d)" % lapi)
+	# Kuvat edestä, päädyistä ja ylhäältä ilman kuorta (seinät ja ulkokuori piiloon hetkeksi).
+	var piiloon: Array = [cs._props.get_node_or_null("Tynnyrihuone/Kuori")]
+	var vl = main.mopo_trip.neittava
+	if vl.has_method("barrel_body") and vl.barrel_body() != null:
+		piiloon.append(vl.barrel_body().get_node_or_null("TynnyriEhja"))
+	for n in piiloon:
+		if n != null:
+			n.visible = false
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.current = true
+	var c: Vector3 = frame * (lay.views as Vector3)
+	await Asento.views(cam, shot_dir, "tl_lauteet", c, 1.4, front, false)
+	cam.queue_free()
+	for n in piiloon:
+		if n != null:
+			n.visible = true
+	cs._cam.current = true
 
 
 func _kunnes(f: Callable, max_frames: int, mita: String) -> bool:
@@ -228,6 +303,8 @@ func _l2() -> void:
 		await _shot("tl_loyly_suora")
 		var st: Dictionary = cs.sauna_cast.get("st", {})
 		_ok(st.get("santtu") != null, "L2 Santtu istuu löylyissä puheen aikana")
+		_lapinakyvat(cs._cam)
+		await _istujat(cs)
 	cs.test_hold = false
 	await _kunnes(func() -> bool: return main._tynnyri_vaihe == "kalle" and not cs.busy, 3000, "Kallen kysymys")
 	await _frames(30)

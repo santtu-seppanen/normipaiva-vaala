@@ -735,24 +735,34 @@ const SAUNA_SAVU := {
 	"seat": Vector3(-0.45, 0.6, SAUNA_SIT_Z), "bench_y": 1.035,  # ylälauteen yläpinta (mokki.gd SAUNA_BENCH_Y + puolet paksuudesta)
 	"santtu_shot": [Vector3(1.3, 1.55, -0.62), Vector3(1.2, 1.5, -0.52), Vector3(-0.7, 1.0, 1.2), Vector3(-0.2, 1.0, 0.3), 6.0],
 }
-## Tynnyrisauna (mokki.gd _build_keskimmainen): rungon kehys perävaunun keskellä maan tasossa, +Z ovelle. Tynnyrin
-## keskiviiva y 1,55, säde 1,05, päädyt z ±1,6; barrel = [säde, keskiviiva, puolipituus] rakentaa sisustan
-## (_barrel_room): vaalea paneeli kaarelle, matala lattia, laude takapäädyssä ja kiuas keskellä vasemmalla (hahmon
-## vasemmalla kädellä). Santtu istuu hahmon oikealle puolelle; kamera tulee hänen kuvaansa takanurkasta.
+## Tynnyrisauna (mokki.gd _build_keskimmainen, _build_barrel): rungon kehys perävaunun keskellä maan tasossa, +Z ovelle.
+## Tynnyrin keskiviiva y 1,55, säde 1,05, päädyt z ±1,6; barrel = [säde, keskiviiva, puolipituus] rakentaa sisustan
+## (_barrel_room): löylyhuone takana, väliseinä lasiovella (TYN_PART_Z), pukuhuone ja oven seinä (TYN_DOOR_WALL_Z).
+## Istujat ylälauteella -X-kyljellä kasvot +X:ään (-X = lauteen takareuna, +X = etureuna); kiuas takanurkassa +X-puolella
+## jää hahmon vasemmalle kädelle (-Z). hip / seat_hip = lantion paikka (xz), johon istuja sovitetaan laskemalla
+## (_istu_laudelle: pakaroiden alin piste paistetusta verkosta lauteen pintaan); hero ja seat ovat vain alkuarvaukset.
+## Santtu tulee ulko-ovesta pukuhuoneen ja lasioven kautta ja istuu hahmon oikealle puolelle (+Z).
+const TYN_PART_Z := -0.05
+const TYN_DOOR_WALL_Z := 1.05  # mokki.gd PORCH_Z
+const TYN_BENCH_Y := 1.15  # ylälauteen yläpinta: lattia 0,68 + istumakorkeus (jalkapohjat lattialla)
+const TYN_BENCH_FRONT := -0.38  # ylälauteen etureuna (x)
+const TYN_KIUAS := Vector3(0.25, 0, -1.25)
 const SAUNA_TYNNYRI := {
-	"title": "TYNNYRISAUNA", "intro": "Kaarevat paneelit, pieni kiuas ja ovenraosta kajastaa Keskimmäinen.",
-	"hero": Vector3(0.15, 0.68, -1.15), "face": Vector3(0, 0, 1), "stones": Vector3(0.35, 1.3, 0.0),
-	"over": Vector3(0.32, 1.58, -0.05), "kiulu": Vector3(0.38, 0.92, -0.7), "rest_cup": Vector3(0.45, 0.98, -0.62),
-	"kiulu_prop": true, "ember": Vector3(0.35, 0.95, -0.4), "ember_shadow": false, "window": Vector3(0.0, 1.75, -1.25),
-	"coals": null, "haze": Vector3(0.0, 2.1, -0.4), "haze_ext": Vector3(0.55, 0.1, 1.0), "shell": null,
+	"title": "TYNNYRISAUNA", "intro": "Lämmin puu, pieni kiuas nurkassa ja lasiovesta kajastaa pukuhuone.",
+	"hero": Vector3(-0.2, 0.68, -1.05), "hip": Vector3(-0.64, 0, -1.05), "face": Vector3(1, 0, 0),
+	"bench_y": TYN_BENCH_Y, "floor_y": 0.68, "views": Vector3(-0.45, 1.35, -0.75),
+	"stones": TYN_KIUAS + Vector3(0, 1.32, 0), "over": TYN_KIUAS + Vector3(-0.05, 1.62, 0.0),
+	"kiulu": Vector3(-0.08, 0.92, -1.38), "rest_cup": Vector3(-0.02, 0.98, -1.28),
+	"kiulu_prop": true, "ember": TYN_KIUAS + Vector3(-0.3, 0.9, 0.0), "ember_shadow": false, "window": Vector3(0.0, 1.75, -1.3),
+	"coals": null, "haze": Vector3(0.0, 2.15, -0.8), "haze_ext": Vector3(0.45, 0.08, 0.6), "shell": null,
 	"barrel": [1.05, 1.55, 1.6],
-	"shots": [[Vector3(-0.35, 1.75, 1.3), Vector3(-0.3, 1.78, 1.15), Vector3(0.1, 1.35, -1.1), Vector3(0.1, 1.4, -1.1), 4.0],
-		[Vector3(-0.45, 1.7, 0.6), Vector3(-0.4, 1.68, 0.55), Vector3(0.35, 1.25, 0.0), Vector3(0.35, 1.3, 0.0), 4.0],
-		[Vector3(0.05, 1.85, -0.35), Vector3(0.05, 1.88, -0.5), Vector3(0.15, 1.88, -1.15), Vector3(0.15, 1.9, -1.15), 4.5],
-		[Vector3(-0.2, 1.8, 0.9), Vector3(-0.25, 1.85, 1.35), Vector3(0.0, 1.35, -0.9), Vector3(0.0, 1.4, -1.0), 7.0]],
-	"door": [Vector3(-0.12, 0.7, 1.45), Vector3(-0.12, 0.7, 0.6)], "stand": Vector3(-0.25, 0.7, -0.35),
-	"seat": Vector3(-0.45, 0.68, -1.15),
-	"santtu_shot": [Vector3(0.72, 1.75, -1.05), Vector3(0.7, 1.78, -0.95), Vector3(-0.12, 1.6, 1.4), Vector3(-0.3, 1.6, -0.5), 6.0],
+	"shots": [[Vector3(0.42, 1.8, -0.2), Vector3(0.36, 1.82, -0.32), Vector3(-0.45, 1.45, -1.05), Vector3(-0.4, 1.5, -1.05), 4.0],
+		[Vector3(-0.15, 1.75, -0.55), Vector3(-0.1, 1.7, -0.62), TYN_KIUAS + Vector3(0, 1.3, 0), TYN_KIUAS + Vector3(0, 1.32, 0), 4.0],
+		[Vector3(0.15, 1.82, -0.85), Vector3(0.1, 1.84, -0.9), Vector3(-0.64, 1.9, -1.05), Vector3(-0.64, 1.92, -1.05), 4.5],
+		[Vector3(0.05, 1.85, -0.75), Vector3(0.4, 1.9, -0.15), Vector3(-0.5, 1.5, -1.0), Vector3(-0.5, 1.55, -0.8), 7.0]],
+	"door": [Vector3(-0.0, 0.68, 0.85), Vector3(-0.05, 0.68, 0.2), Vector3(-0.05, 0.68, -0.25)], "stand": Vector3(0.05, 0.68, -0.62),
+	"seat": Vector3(-0.2, 0.68, -0.42), "seat_hip": Vector3(-0.64, 0, -0.42),
+	"santtu_shot": [Vector3(0.3, 1.85, -1.42), Vector3(0.28, 1.85, -1.35), Vector3(-0.05, 1.55, 0.2), Vector3(-0.3, 1.6, -0.5), 6.0],
 }
 ## Jos Helena tuli mopon takana asemalaiturilta (rikos/helena.gd), Uiton saunalle tulee Santun sijaan Helena (alasti kuten kaikki saunassa)
 ## (main.gd helena_vaalassa -> sauna_guest = "helena").
@@ -855,6 +865,9 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	hero.global_rotation.y = frame.basis.get_euler().y + B.yaw_to(L.face)
 	hero.play("Sitting_Idle", 0.0)
 	sauna_polvet(hero)
+	var sit_off := Vector3.ZERO  # juuri - (lantio lauteen pinnassa): Santun istumapaikka samalla sovituksella
+	if L.has("hip"):
+		sit_off = _istu_laudelle(hero, at.call(L.hip), (frame * Vector3(0, L.bench_y, 0)).y)
 	_pefletti(hero, (frame * Vector3(0, L.bench_y, 0)).y if L.has("bench_y") else NAN)
 	var ladle := Node3D.new()
 	B.tube(ladle, Vector3.ZERO, Vector3(0, 0, -LADLE_LEN), 0.014, Color(0.55, 0.42, 0.26))
@@ -868,7 +881,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	# reiden päällä, hörpyssä (sip 0..1) käsi tuo tölkin suun suulle ja tölkki kallistuu kasvoja kohti (set_grip_up).
 	# reach 0..1: oikea käsi ojentuu kohtaan reach_to (Santun ojentama kalja).
 	var st := {"cup": Vector3.ZERO, "pour": 0.0, "lean": 0.0, "back": 0.0, "sip": 0.0, "t": 0.0, "shot": 0, "can": can,
-		"reach": 0.0, "reach_to": Vector3.ZERO, "hand_rest": Vector3.ZERO, "lip_off": Vector3.ZERO}
+		"reach": 0.0, "reach_to": Vector3.ZERO, "hand_rest": Vector3.ZERO, "lip_off": Vector3.ZERO, "sit_off": sit_off}
 	var rest_cup: Vector3 = at.call(L.rest_cup)  # kauha kiulun vieressä nojallaan
 	st.cup = rest_cup
 	var upd := func() -> void:
@@ -1127,6 +1140,27 @@ func _thigh_top(hero: Node3D, st: Dictionary) -> Vector3:
 	return out
 
 
+## Istuja lauteelle laskemalla (Sitting_Idle): lantio (pelvis-luu) vaakatasossa kohtaan hip ja pakaroiden alin piste
+## paistetusta verkosta (Pose.limb_points, kuten Asento.seat_report) pefletin päälle (lauteen pinta + 12 mm). Palauttaa
+## juuren siirtymän lantion pintapisteestä (juuri - (lantio.x, bench_top, lantio.z)), jolla toinen istuja osuu samoin.
+func _istu_laudelle(ch: Node3D, hip: Vector3, bench_top: float) -> Vector3:
+	ch.anim.advance(0.0)
+	ch.refresh_pose()
+	var pel: Vector3 = ch.to_global(ch.bone_position("pelvis"))
+	var lo := INF
+	for ql in Pose.limb_points(ch, _props, ["pelvis", "thigh_l", "thigh_r"]):
+		var q := _props.to_global(ql)
+		if Vector2(q.x - pel.x, q.z - pel.z).length() < 0.15:
+			lo = minf(lo, q.y)
+	if lo == INF:
+		lo = pel.y - Pose.HIP_OVER_SEAT  # ei verkkoa (headless): arvio luusta
+	ch.global_position += Vector3(hip.x - pel.x, bench_top + 0.012 - lo, hip.z - pel.z)
+	ch.refresh_pose()
+	print("ISTU lauteelle %s: lantio %s, pakarat %.3f -> %.3f, juuri %s" % [ch.name, Vector3(hip.x, 0, hip.z).snapped(Vector3.ONE * 0.01),
+		lo, bench_top + 0.012, ch.global_position.snapped(Vector3.ONE * 0.01)])
+	return ch.global_position - Vector3(hip.x, bench_top, hip.z)
+
+
 ## Pefletti (istuinliina) istujan alle: suomalaisessa saunassa istutaan alasti liinan päällä. Paikka ja suunta istujan
 ## asennosta: lonkkien keskeltä polvia kohti (etusuunta), yläpinta pakaroiden alapinnan kohdalla (paistettu verkko,
 ## Pose.limb_points). Kutsu Sitting_Idlen jälkeen.
@@ -1219,6 +1253,10 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	# Viereen lauteelle.
 	s.play("Walk", 0.2)
 	var seat: Vector3 = at.call(L.seat)
+	var bench_w: float = (frame * Vector3(0, L.get("bench_y", 0.0), 0)).y
+	if L.has("seat_hip"):  # juuri hahmon sovituksen mukaan (sama luuranko ja suunta), lopuksi tarkka sovitus
+		var sh: Vector3 = at.call(L.seat_hip)
+		seat = Vector3(sh.x, bench_w, sh.z) + (st.get("sit_off", Vector3.ZERO) as Vector3)
 	s.global_rotation.y = B.yaw_to(seat - s.global_position)
 	var tw3 := _tween()
 	tw3.tween_property(s, "global_position", seat, 0.9).set_trans(Tween.TRANS_SINE)
@@ -1234,6 +1272,8 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 		if absf(y - hip_y) < 0.001:
 			break
 		hip_y = y
+	if L.has("seat_hip"):
+		_istu_laudelle(s, at.call(L.seat_hip), bench_w)
 	_pefletti(s, (frame * Vector3(0, L.bench_y, 0)).y if L.has("bench_y") else NAN, Color(0.8, 0.86, 0.9),
 		Color(0.2, 0.35, 0.6))
 	st.santtu = s
@@ -1541,60 +1581,128 @@ func _sauna_shell(frame: Transform3D, shell: Array) -> void:
 ## ja päätyihin, lautalattia, laude takapäädyssä, kiuas kivineen ja hehkuvine luukkuineen, piippu
 ## kattoon, takapäädyn ikkuna ja ovesta päivänvalo. barrel = [säde, keskiviiva y, puolipituus].
 func _barrel_room(frame: Transform3D, barrel: Array) -> void:
+	# Kuten tavallinen tynnyrisauna (esikuva 4 m: löylyhuone 2 m, pukuhuone 1,25 m, terassi 0,6 m), tässä 3,2 m kuoressa:
+	# löylyhuone takapäädystä väliseinään (TYN_PART_Z), pukuhuone väliseinästä oven seinään (mokki.gd PORCH_Z) ja terassi
+	# kuoren sisällä oven edessä. Löylyhuoneessa pitkä ylälaude -X-kyljellä (istujat kasvot +X:ään), alalaude +X-kyljellä
+	# ja kiuas takanurkassa +X-puolella piipun alla. Lapset: "Kuori" (seinät, katto, väliseinä), "Lauteet", "Kiuas" (testi
+	# piilottaa kuoren kuvatessaan istujat sivuilta).
 	var r: float = barrel[0] - 0.07
 	var cy: float = barrel[1]
 	var hl: float = barrel[2] - 0.06
-	var floor_y := cy - 0.87  # matala lattia: istuvan pää ei osu kattoon (Sitting_Idle: juuri jaloissa, pakarat ~0,45 m ylempänä)
+	var floor_y := cy - 0.87  # matala lattia: istuvan pää ei osu kattoon
+	var front_z := TYN_DOOR_WALL_Z - 0.03
+	var part_z := TYN_PART_Z
 	var room := Node3D.new()
+	room.name = "Tynnyrihuone"
 	_props.add_child(room)
 	room.global_transform = frame
-	var pine := Color(0.8, 0.62, 0.4)
+	var shell := Node3D.new()
+	shell.name = "Kuori"
+	room.add_child(shell)
+	var benches := Node3D.new()
+	benches.name = "Lauteet"
+	room.add_child(benches)
+	var pine := Color(0.82, 0.63, 0.41)
 	var n := 34
+	var len_z := hl + front_z
 	for k in n:
 		var a := k * TAU / n
 		if sin(a) < -0.86:
 			continue  # lattian alla
-		B.mesh(room, B.boxm(Vector3(r * TAU / n + 0.01, 0.03, hl * 2.0)), Vector3(cos(a) * r, cy + sin(a) * r, 0),
+		B.mesh(shell, B.boxm(Vector3(r * TAU / n + 0.01, 0.03, len_z)), Vector3(cos(a) * r, cy + sin(a) * r, (front_z - hl) / 2.0),
 			pine.darkened(0.05 * (k % 3)), Vector3(0, 0, rad_to_deg(a + PI / 2.0)))
-	B.mesh(room, B.boxm(Vector3(2.0 * sqrt(r * r - 0.87 * 0.87) + 0.12, 0.05, hl * 2.0)), Vector3(0, floor_y - 0.025, 0), Color(0.55, 0.42, 0.28))
-	# Päädyt pystylaudoista: edessä oviaukko (päivänvalo), takana ikkuna.
-	var door := Vector2(-0.4, 0.2)
-	for e: float in [-1.0, 1.0]:
+	var fw := 2.0 * sqrt(r * r - 0.87 * 0.87) + 0.12
+	B.mesh(shell, B.boxm(Vector3(fw, 0.05, len_z)), Vector3(0, floor_y - 0.025, (front_z - hl) / 2.0), Color(0.5, 0.38, 0.26))
+	for k in 7:  # lattiaritilä löylyhuoneessa
+		B.mesh(benches, B.boxm(Vector3(0.09, 0.025, hl + part_z - 0.08)), Vector3(-0.33 + k * 0.11, floor_y + 0.0125, (part_z - hl) / 2.0),
+			pine.darkened(0.12 + 0.03 * (k % 2)))
+	# Päädyt ja väliseinä pystylaudoista: takana ikkuna, väliseinässä lasiovi, edessä ulko-ovi (päivänvalo raosta).
+	var wall := func(z: float, hole: Rect2, col: Color) -> void:
 		var x := -r
 		while x < r:
 			var xc := x + 0.06
 			var top := cy + sqrt(maxf(r * r - xc * xc, 0.0))
 			var bot := maxf(floor_y, cy - sqrt(maxf(r * r - xc * xc, 0.0)))
-			if e > 0.0 and xc > door.x and xc < door.y:
-				bot = floor_y + 1.55
-			if top > bot:
-				B.mesh(room, B.boxm(Vector3(0.115, top - bot, 0.03)), Vector3(xc, (top + bot) / 2.0, e * hl), pine.darkened(0.04 * (absi(int(x * 10.0)) % 3)))
+			var spans := [[bot, top]]
+			if xc > hole.position.x and xc < hole.end.x:
+				spans = [[bot, maxf(bot, hole.position.y)], [minf(top, hole.end.y), top]]
+			for sp: Array in spans:
+				if sp[1] - sp[0] > 0.02:
+					B.mesh(shell, B.boxm(Vector3(0.115, sp[1] - sp[0], 0.03)), Vector3(xc, (sp[0] + sp[1]) / 2.0, z),
+						col.darkened(0.04 * (absi(int(x * 10.0)) % 3)))
 			x += 0.12
-	var day := B.mesh(room, B.boxm(Vector3(door.y - door.x, 1.55, 0.01)), Vector3((door.x + door.y) / 2.0, floor_y + 0.775, hl + 0.03), Color.WHITE)
+	wall.call(-hl, Rect2(0, 0, 0, 0), pine)
+	wall.call(part_z, Rect2(-0.36, floor_y, 0.62, 1.9), pine.darkened(0.04))
+	wall.call(front_z, Rect2(-0.26, floor_y, 0.62, 1.6), pine.darkened(0.08))
+	var day := B.mesh(shell, B.boxm(Vector3(0.62, 1.6, 0.01)), Vector3(0.05, floor_y + 0.8, front_z + 0.03), Color.WHITE)
 	day.material_override = B.unshaded(Color(1.0, 0.96, 0.86))
-	var glass := B.mesh(room, B.boxm(Vector3(0.42, 0.3, 0.01)), Vector3(0, 1.85, -hl + 0.03), Color.WHITE)
+	var glass := B.mesh(shell, B.boxm(Vector3(0.42, 0.3, 0.01)), Vector3(0, 1.85, -hl + 0.03), Color.WHITE)
 	glass.material_override = B.unshaded(Color(0.62, 0.78, 0.9))
-	B.mesh(room, B.boxm(Vector3(0.5, 0.04, 0.04)), Vector3(0, 1.85, -hl + 0.05), pine.darkened(0.3))
-	B.mesh(room, B.boxm(Vector3(0.04, 0.38, 0.04)), Vector3(0, 1.85, -hl + 0.05), pine.darkened(0.3))
-	# Laude takapäädyssä tukijalkoineen (jalat lattialle).
-	var bench := Color(0.86, 0.7, 0.48)
-	var top := 1.13
-	B.mesh(room, B.boxm(Vector3(1.8, 0.05, hl - 0.92)), Vector3(0, top - 0.025, -(hl + 0.92) / 2.0), bench)
-	B.mesh(room, B.boxm(Vector3(1.6, 0.18, 0.03)), Vector3(0, top - 0.14, -0.93), bench.darkened(0.12))
-	for x: float in [-0.55, 0.55]:
-		B.mesh(room, B.boxm(Vector3(0.05, top - floor_y, 0.05)), Vector3(x, (top + floor_y) / 2.0, -0.97), bench.darkened(0.25))
-	# Kiuas: musta pesä, kivikori ja hehkuva luukku hahmoon päin, piippu kattoon.
+	B.mesh(shell, B.boxm(Vector3(0.5, 0.04, 0.04)), Vector3(0, 1.85, -hl + 0.05), pine.darkened(0.3))
+	B.mesh(shell, B.boxm(Vector3(0.04, 0.38, 0.04)), Vector3(0, 1.85, -hl + 0.05), pine.darkened(0.3))
+	# Lasiovi väliseinässä: sarana x -0,36, auki pukuhuoneeseen päin (-75°), pronssinen lasi puukehyksessä.
+	var gdoor := Node3D.new()
+	gdoor.name = "Lasiovi"
+	shell.add_child(gdoor)
+	gdoor.position = Vector3(-0.36, floor_y + 0.95, part_z + 0.02)
+	gdoor.rotation.y = -1.3
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(0.45, 0.32, 0.18, 0.35)
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.roughness = 0.1
+	var pane := B.mesh(gdoor, B.boxm(Vector3(0.56, 1.8, 0.01)), Vector3(0.3, 0, 0), Color.WHITE)
+	pane.material_override = gm
+	B.mesh(gdoor, B.boxm(Vector3(0.05, 0.3, 0.05)), Vector3(0.52, 0, 0.03), pine.darkened(0.3))  # puukahva
+	# Ylälaude -X-kyljellä koko löylyhuoneen pituudelta: rimat pitkittäin, poikkipuut ja etujalat (ei etulautaa:
+	# istujien sääret ja jalat ovat lauteen etureunan edessä). Kaikki mitat TYN_BENCH_*:sta.
+	var bench := Color(0.88, 0.72, 0.5)
+	var bz0 := -hl + 0.04
+	var bz1 := part_z - 0.04
+	var bx_front := TYN_BENCH_FRONT
+	var bx_back := -sqrt(r * r - pow(TYN_BENCH_Y - cy, 2.0)) + 0.02
+	var nb := int(floor((bx_front - bx_back) / 0.1))
+	for i in nb:
+		B.mesh(benches, B.boxm(Vector3(0.09, 0.035, bz1 - bz0)), Vector3(bx_front - 0.045 - i * 0.1, TYN_BENCH_Y - 0.0175, (bz0 + bz1) / 2.0), bench.darkened(0.03 * (i % 2)))
+	for zz: float in [bz0 + 0.06, (bz0 + bz1) / 2.0, bz1 - 0.06]:
+		B.mesh(benches, B.boxm(Vector3(bx_front - bx_back, 0.05, 0.05)), Vector3((bx_front + bx_back) / 2.0, TYN_BENCH_Y - 0.06, zz), bench.darkened(0.2))
+		B.mesh(benches, B.boxm(Vector3(0.05, TYN_BENCH_Y - 0.085 - floor_y, 0.05)), Vector3(bx_front - 0.04, (TYN_BENCH_Y - 0.085 + floor_y) / 2.0, zz),
+			bench.darkened(0.25))
+	# Alalaude +X-kyljellä kiukaan ja väliseinän välissä.
+	var low_y := floor_y + 0.42
+	var lx_back := sqrt(r * r - pow(low_y - cy, 2.0)) - 0.02
+	for i in 4:
+		B.mesh(benches, B.boxm(Vector3(0.09, 0.035, bz1 - (-0.95))), Vector3(lx_back - 0.045 - i * 0.1, low_y - 0.0175, (bz1 - 0.95) / 2.0), bench.darkened(0.05))
+	for zz: float in [-0.9, bz1 - 0.06]:
+		B.mesh(benches, B.boxm(Vector3(0.05, low_y - 0.05 - floor_y, 0.05)), Vector3(lx_back - 0.36, (low_y - 0.05 + floor_y) / 2.0, zz), bench.darkened(0.25))
+	# Pukuhuone: penkki -X-kyljellä, naulakko ja pyyhkeet +X-seinällä.
+	for i in 4:
+		B.mesh(benches, B.boxm(Vector3(0.09, 0.035, front_z - part_z - 0.12)), Vector3(-lx_back + 0.045 + i * 0.1, low_y - 0.0175, (part_z + front_z) / 2.0),
+			bench.darkened(0.08))
+	B.mesh(shell, B.boxm(Vector3(0.04, 0.05, 0.6)), Vector3(0.82, 1.75, (part_z + front_z) / 2.0), pine.darkened(0.3))
+	for k in 2:
+		B.mesh(shell, B.boxm(Vector3(0.03, 0.55, 0.22)), Vector3(0.8, 1.48, (part_z + front_z) / 2.0 - 0.15 + k * 0.3),
+			[Color(0.85, 0.3, 0.25), Color(0.3, 0.5, 0.75)][k])
+	# Kiuas takanurkassa: musta pesä, kivikori, hehkuva luukku istujiin päin (-X) ja piippu kattoon (ulkona mokki.gd).
+	var stove := Node3D.new()
+	stove.name = "Kiuas"
+	room.add_child(stove)
 	var iron := Color(0.12, 0.12, 0.13)
-	var sx := 0.35
-	B.mesh(room, B.boxm(Vector3(0.4, 0.55, 0.42)), Vector3(sx, floor_y + 0.275, 0.0), iron)
-	for k in 9:
-		var ang := k * TAU / 9.0
-		B.mesh(room, B.sphere(0.07 + (k % 3) * 0.012, 8), Vector3(sx + cos(ang) * 0.12, floor_y + 0.6 + (k % 2) * 0.04, sin(ang) * 0.12),
+	var sp: Vector3 = TYN_KIUAS
+	B.mesh(stove, B.boxm(Vector3(0.4, 0.55, 0.42)), Vector3(sp.x, floor_y + 0.275, sp.z), iron)
+	for k in 4:  # kivikorin pinnat
+		var side := Vector3(cos(k * PI / 2.0), 0, sin(k * PI / 2.0))
+		B.mesh(stove, B.boxm(Vector3(0.02 if absf(side.x) > 0.5 else 0.4, 0.16, 0.42 if absf(side.x) > 0.5 else 0.02)),
+			Vector3(sp.x, floor_y + 0.63, sp.z) + Vector3(side.x * 0.19, 0, side.z * 0.2), iron.lightened(0.08))
+	for k in 12:  # kivet kahtena kerroksena: 8 reunoilla, 4 päällä
+		var low := k < 8
+		var ang := k * TAU / (8.0 if low else 4.0) + (0.0 if low else 0.4)
+		var rr := 0.12 if low else 0.055
+		B.mesh(stove, B.sphere(0.065 + (k % 3) * 0.01, 8), Vector3(sp.x + cos(ang) * rr, floor_y + (0.61 if low else 0.69), sp.z + sin(ang) * rr),
 			Color(0.42, 0.4, 0.38).darkened(0.08 * (k % 3)))
-	B.mesh(room, B.sphere(0.08, 8), Vector3(sx, floor_y + 0.66, 0.0), Color(0.4, 0.38, 0.36))
-	var hatch := B.mesh(room, B.boxm(Vector3(0.18, 0.1, 0.01)), Vector3(sx, floor_y + 0.18, -0.215), Color.WHITE)
+	var hatch := B.mesh(stove, B.boxm(Vector3(0.01, 0.1, 0.18)), Vector3(sp.x - 0.205, floor_y + 0.18, sp.z), Color.WHITE)
 	hatch.material_override = B.unshaded(Color(1.6, 0.55, 0.12))
-	B.mesh(room, B.cyl(0.06, 0.06, 1.3, 10), Vector3(sx, floor_y + 1.3, 0.17), Color(0.7, 0.7, 0.72))
+	var top_y := cy + sqrt(r * r - 0.38 * 0.38)
+	B.mesh(stove, B.cyl(0.06, 0.06, top_y - (floor_y + 0.55), 10), Vector3(0.38, (top_y + floor_y + 0.55) / 2.0, sp.z), Color(0.7, 0.7, 0.72))
 
 
 # --- Salmisen uinti ja sukeltelu ----------------------------------------------------
