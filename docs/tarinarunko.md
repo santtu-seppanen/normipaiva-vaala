@@ -393,7 +393,7 @@ Mitä nykyiseen peliin pitää muuttaa:
 1. **Mopon lukitus** *tehty (#160):* avaimet Santulla, kunnes luvut 1–3 on tehty ja luottamus ≥ 50 (luku 3 väliaikaisesti
    tehdyksi vain ennen #166:ta). Häätö näytöksessä I vie yöksi Kaisuan latoon. Näytöksen nostavat Santun avaimet
    (`_anna_avaimet`), varastus naulasta yöllä (#166), vanha tallennus (`quests.sync`) ja huijauskoodi `vaala`.
-2. **Kajaanin lukitus** *tehty (luku 6, #169):* juna, linja-auto ja taksiretket Kajaaniin aukeavat Kajaanin ehdosta
+2. **Kajaanin lukitus** *tehty (luku 6, #169):* juna, linja-auto, taksiretket Kajaaniin ja Pitkän Tanelin taksi aukeavat Kajaanin ehdosta (taksin valikko näyttää lukon harmaana)
    (Helena soittaa kämppään, lippu `kajaani_auki`, `main.gd _kajaani_auki`). Vanhat tallennukset, joissa Kajaanissa on jo
    käyty (`first:kajaani`), saavat kaiken auki (tila päättelee näytöksen 3, #157).
 3. **Uudet mittarit:** *tila tehty (#157):* Santun luottamus, kuumuus ja Helena ovat `tarina_tila.gd`:ssä ja tallentuvat;

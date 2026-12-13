@@ -475,14 +475,20 @@ func open_steps(firsts: Array, flag: Callable) -> Array:
 
 
 ## Vihjeen kuuleminen keskustelussa: palauttaa repliikin, jos puhujalla on avoimen vaiheen vihje.
+## Ensin kuulematon vihje (luku 1: hommavihjeen jälkeen saunavihje, V-231), muuten ensimmäinen toistona.
 func hint_for(who: String, firsts: Array, flag: Callable) -> String:
+	var toisto := ""
 	for a in open_steps(firsts, flag):
 		var h: String = a[1].get("hint", "")
 		if h.get_slice("|", 0) != who or not "|" in h:
 			continue
+		if heard.has(a[1].id):
+			if toisto == "":
+				toisto = h.get_slice("|", 1)
+			continue
 		heard[a[1].id] = true
 		return h.get_slice("|", 1)
-	return ""
+	return toisto
 
 
 ## Onko puhujalla kertomaton tarinavihje (hint_for ilman kuulluksi merkitsemistä).

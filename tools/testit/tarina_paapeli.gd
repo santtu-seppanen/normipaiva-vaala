@@ -8,6 +8,7 @@ extends Node
 ## Rivit TP, viat TESTI VIKA.
 
 const Quests := preload("res://scripts/quests.gd")
+const Mokki := preload("res://scripts/mokki.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 const Luottamus := preload("res://scripts/luottamus.gd")
 
@@ -104,6 +105,14 @@ func run() -> void:
 	_vaihe("luku2/sauna", "A3 esittely tehty")
 	var avoimet: Array = main.quests.open_steps(_f(), main.quest_flag).map(func(a): return a[1].id)
 	_ok(avoimet == ["kahvi", "halko", "kalja", "hommat", "sauna"], "A3 avoimet ennen saunaa %s" % [avoimet])
+	# V-231: hommavihjeen (lappu) jälkeen Santtu kertoo saunavihjeen, ei toista hommavihjettä.
+	main.quests.heard["hommat"] = true
+	var sv: String = main.quests.hint_for("santtu", _f(), main.quest_flag)
+	_ok(sv.contains("savusauna") and main.quests.heard.has("sauna"), "A3 hommavihjeen jälkeen saunavihje: %s" % sv.left(40))
+	# V-230: rikkinäisestä saunasta ei puhuta lämpiävänä.
+	var rivit: Array = main._sauna_rivit(Mokki.SANTTU_AMBIENT) + main._sauna_rivit(main.MORNING_HEAD.mokki)
+	_ok(not main.mokki.sauna_fixed and rivit.all(func(l: String) -> bool: return not "öyly" in l and not "auna" in l),
+		"A3 saunarivit piilossa ennen korjausta")
 	for n in ["arki_kahvi", "arki_halko", "arki_kalja"]:
 		_first(n)
 	main.mokki.sauna_fixed = true
