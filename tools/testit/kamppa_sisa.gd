@@ -5,13 +5,18 @@ extends Node
 ## gasthaus, asema): tyhjä (patja, puhelin ja laatikot) ja kalustettu yleiskuva sekä iltakuva, pelikamera ovelta,
 ## kohtien olemassaolo ja vihjeet kalusteiden mukaan, kävelijä jokaisella kohdalla (kuva vihjeineen), toiminto oikealla
 ## näppäimellä (acted / exited), estoaika (enter, block_interact), kaikki kohdat saavutettavissa ovelta (leveyshaku
-## kävelijän kapselilla törmäyksiä vasten) eivätkä kalusteiden sisällä, puhelin soi (kuuloke hytkyy, ääni toistuu,
-## vihje) ja vieraat: Santtu nojatuolissa ja Helena sängyn tai patjan reunalla (läpimeno Asento.solids, lantion ja selän
-## rako, kuvat edestä, päädyistä ja ylhäältä). Vaihdon ja kalusteiden vaihdon jälkeen ei jäänteitä. Rivit KS, viat TESTI VIKA.
+## kävelijän kapselilla törmäyksiä vasten) eivätkä kalusteiden sisällä, puhelin soi (kuuloke hyppii, kupla, ääni
+## toistuu, vihje, kävelijä ei peitä puhelinta pelikameralta, leave lopettaa soiton) ja vieraat: Santtu ja Helena
+## nojatuolissa ja Helena sängyn tai patjan reunalla (läpimeno Asento.solids, lantion ja selän rako, kämmenet reisillä,
+## ei ruutukohtaisia läpimeno- eikä nivelkorjauksia koko animaation ajan, kuvat edestä, päädyistä ja ylhäältä muut
+## vieraat ja esteet piilossa), nojatuolin vieras siirtyy sängylle tai ikkunalle ilman nojatuolin selkäkulmia.
+## Seinäryhmä piilottaa seinät kaikkine seinäesineineen, taivas ikkunassa kellon mukaan. Vaihdon ja kalusteiden vaihdon
+## jälkeen ei jäänteitä. Rivit KS, viat TESTI VIKA.
 
 const Kamppa := preload("res://scripts/kamppa_interior.gd")
 const Asento := preload("res://tools/testit/asento.gd")
 const Seat := preload("res://scripts/seat.gd")
+const Pose := preload("res://scripts/pose.gd")
 const PAIKKA := Vector3(26000, 0, 0)
 const KAIKKI := {"sanky": true, "poyta": true, "jaakaappi": true, "nojatuoli": true}
 const EI_MITAAN := {"sanky": false, "poyta": false, "jaakaappi": false, "nojatuoli": false}
@@ -132,10 +137,164 @@ func _aabb(n: Node3D) -> AABB:
 	return out
 
 
-## Lähikuva osasta: kamera etupuolelta (solmun +Z), sivulta ja ylhäältä, etäisyys osan koosta. Kamera pidetään
-## huoneen sisällä (seinät eivät peitä).
-func _lahi(suffix: String, n: Node3D, sivu := 0.5, ylos := 0.55, vali := 1.0, nayta_vihje := false) -> void:
+## Hahmon rajaus luiden paikoista (paistettu verkko ei kelpaa AABB:ksi: skinnatun verkon AABB on lepoasennon T-asento).
+func _hahmo_aabb(ch: Node3D) -> AABB:
+	var out := AABB(ch.to_global(ch.bone_position("pelvis")), Vector3.ZERO)
+	for b: String in ["Head", "neck_01", "hand_l", "hand_r", "foot_l", "foot_r", "upperarm_l", "upperarm_r", "calf_l", "calf_r"]:
+		out = out.expand(ch.to_global(ch.bone_position(b)))
+	out = out.expand(ch.to_global(ch.bone_position("Head")) + Vector3(0, 0.16, 0))
+	return out.grow(0.1)
+
+
+## Vapaasti seisovat kalusteet ja laatikot (esteet lähikuvissa), lukuun ottamatta pidettäviä. Seinäesineet (keittiö,
+## pesuallas, naulakko, julisteet) jäävät lähikuviin: kamera on huoneen sisällä, joten ne eivät ole kameran ja kohteen
+## välissä. kaikki = myös ne (Asento.views kiertää kohteen 2,7 m:n päästä, seinien takaa).
+func _esteet(pida: Array, kaikki := false) -> Array:
+	var out := []
+	for key: String in k.osat:
+		var n: Node3D = k.osat[key]
+		if n in pida or not kaikki and (key.begins_with("juliste") or key in ["keittio", "pesuallas", "naulakko"]):
+			continue
+		out.append(n)
+	for ch: Node in k.get_node("Vieraat").get_children():
+		if not ch in pida:
+			out.append(ch)
+	out.append(k.walker)
+	return out
+
+
+## Solmun ja sen lasten näkyvien verkkojen yhteinen AABB (maailmassa); tyhjä, jos verkkoja ei ole.
+func _aabb_kaikki(n: Node3D) -> AABB:
 	var bb := _aabb(n)
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and n.is_visible_in_tree():
+		var oma: AABB = n.global_transform * (n as MeshInstance3D).get_aabb()
+		bb = oma if bb.size == Vector3.ZERO else bb.merge(oma)
+	return bb
+
+
+## Kameran ja kohteen välissä olevat solmut: solmu peittää jonkin näkösäteen (alkaa 5 cm kamerasta ja päättyy 5 cm
+## ennen kohdetta, joten seinä kohteen takana ei ole peittäjä) kohteen rajauslaatikon keskelle, kulmiin tai tahkojen
+## keskelle (laatikko 80 %:iin kutistettuna), joten myös kohteen reunan (vieraan jalat) peittävä seinävalaisin löytyy.
+## Isot pinnat (seinä, vino katto, kattoparru) peittävät vain, jos ne ovat keskisäteen tiellä: laatikon kulmat ovat
+## usein tyhjää tilaa kohteen ympärillä (ullakolla vieraan pään yläpuolinen kulma on vinon katon takana).
+## Seinäryhmän pienet esineet (seinävalaisin, kukka, patteri) ovat peittäjiä myös etualalla: kuvassa ja alle puolet
+## kohteen lähimmän kulman syvyydestä kamerasta, vaikka ne eivät peittäisi kohdetta (seinävalaisin kuvan alareunassa
+## vieraan jalkojen edessä); saman seinän viereinen juliste on kauempana eikä piiloudu. Ehdokkaat: seinäryhmän osat, kalusteet, vieraat ja kävelijä. Kohteet ja niiden lapset ja
+## vanhemmat eivät ole peittäjiä. Lähikuvissa nämä piilotetaan kuvan ajaksi (kamera on jo paikallaan).
+func _peittajat(from: Vector3, kohde: AABB, kohteet: Array) -> Array:
+	var out := []
+	var eteen := -_cam.global_transform.basis.z
+	var lahin := INF
+	for i in 8:
+		lahin = minf(lahin, (kohde.get_endpoint(i) - from).dot(eteen))
+	var seinat := get_tree().get_nodes_in_group(Kamppa.SEINA_RYHMA)
+	var c := kohde.get_center()
+	var h := kohde.size * 0.4
+	var pisteet: Array[Vector3] = [c]
+	for ix in [-1, 1]:
+		for iy in [-1, 1]:
+			for iz in [-1, 1]:
+				pisteet.append(c + Vector3(h.x * ix, h.y * iy, h.z * iz))
+	for ax in 3:
+		for sg in [-1.0, 1.0]:
+			var v := Vector3.ZERO
+			v[ax] = h[ax] * sg
+			pisteet.append(c + v)
+	var janat := []
+	for q: Vector3 in pisteet:
+		var dq := (q - from).normalized()
+		if from.distance_to(q) > 0.15:
+			janat.append([from + dq * 0.05, q - dq * 0.05])
+	var ehdokkaat: Array = []
+	ehdokkaat.append_array(seinat)
+	ehdokkaat.append_array(k.osat.values())
+	ehdokkaat.append_array(k.get_node("Vieraat").get_children())
+	ehdokkaat.append(k.walker)
+	for e: Variant in ehdokkaat:
+		if not is_instance_valid(e) or not (e as Node3D).is_visible_in_tree() or e in out:
+			continue
+		var oma := false
+		for kn: Node3D in kohteet:
+			if e == kn or kn.is_ancestor_of(e) or (e as Node).is_ancestor_of(kn):
+				oma = true
+		if not oma and _peittaa(e, janat, from, lahin * 0.5 if e in seinat else -1.0):
+			out.append(e)
+	return out
+
+
+## Peittääkö solmu jonkin janoista (janat[0] = keskisäde): hahmoilla luiden rajauslaatikko (skinnatun verkon kolmiot
+## ovat lepoasennossa), kävelijällä verkkojen rajauslaatikko, muilla verkkojen kolmiot (kalteva katto tai seinä on
+## rajauslaatikoltaan koko huoneen sivun kokoinen, joten pelkkä laatikko piilottaisi sen turhaan). Pieni esine, jonka
+## rajauslaatikon sisällä kamera on (seinävalaisimen kupu kameran edessä), peittää aina, samoin etualalla oleva pieni
+## esine, kun etuala > 0 (esine kuvassa ja syvyydeltään alle etuala kamerasta); iso pinta (laatikon lävistäjä yli 1,5 m) peittää
+## vain keskisäteen.
+func _peittaa(e: Node3D, janat: Array, cam: Vector3, etuala := -1.0) -> bool:
+	if e.has_method("bone_position") or e == k.walker:
+		var bb := _hahmo_aabb(e) if e.has_method("bone_position") else _aabb_kaikki(e)
+		if bb.size == Vector3.ZERO:
+			return false
+		for j: Array in janat:
+			if bb.intersects_segment(j[0], j[1]):
+				return true
+		return false
+	var mis: Array = e.find_children("*", "MeshInstance3D", true, false)
+	if e is MeshInstance3D:
+		mis.append(e)
+	for mi: MeshInstance3D in mis:
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var gt := mi.global_transform
+		var bb: AABB = gt * mi.get_aabb()
+		var iso := bb.size.length() > 1.5
+		if not iso and bb.grow(0.05).has_point(cam):
+			return true
+		if not iso and etuala > 0.0:
+			var eteen := -_cam.global_transform.basis.z
+			for i in 9:
+				var q: Vector3 = bb.get_center() if i == 8 else bb.get_endpoint(i)
+				var syv := (q - cam).dot(eteen)
+				if syv > 0.05 and syv < etuala and _cam.is_position_in_frustum(q):
+					return true
+		var osuvat := []
+		for j: Array in (janat.slice(0, 1) if iso else janat):
+			if bb.intersects_segment(j[0], j[1]):
+				osuvat.append(j)
+		if osuvat.is_empty():
+			continue
+		var f: PackedVector3Array = mi.mesh.get_faces()
+		for t in range(0, f.size() - 2, 3):
+			var a := gt * f[t]
+			var b := gt * f[t + 1]
+			var cc := gt * f[t + 2]
+			for j: Array in osuvat:
+				if Geometry3D.segment_intersects_triangle(j[0], j[1], a, b, cc) != null:
+					return true
+	return false
+
+
+func _piilota(lista: Array) -> Array:
+	var piilotetut := []
+	for n: Variant in lista:
+		if is_instance_valid(n) and (n as Node3D).visible:
+			(n as Node3D).visible = false
+			piilotetut.append(n)
+	return piilotetut
+
+
+func _palauta(lista: Array) -> void:
+	for n: Variant in lista:
+		if is_instance_valid(n):
+			(n as Node3D).visible = true
+
+
+## Lähikuva osasta: kamera etupuolelta (solmun +Z), sivulta ja ylhäältä, etäisyys osan koosta. Kamera pidetään
+## huoneen sisällä (seinät eivät peitä); jos raja tuo sen lähemmäs, kuvakulma levenee niin, että koko kohde mahtuu.
+## mukaan = hahmot, jotka rajataan kohteen kanssa; piiloon = solmut, jotka piilotetaan kuvan ajaksi (esteet).
+func _lahi(suffix: String, n: Node3D, sivu := 0.5, ylos := 0.55, vali := 1.0, nayta_vihje := false, mukaan := [],
+		piiloon := []) -> void:
+	var bb := _aabb(n)
+	for ch: Node3D in mukaan:
+		bb = bb.merge(_hahmo_aabb(ch))
 	var c := bb.get_center()
 	var etu: Vector3 = n.global_transform.basis.z
 	etu = Vector3(etu.x, 0, etu.z).normalized()
@@ -150,10 +309,20 @@ func _lahi(suffix: String, n: Node3D, sivu := 0.5, ylos := 0.55, vali := 1.0, na
 	p.z = clampf(p.z, g.position.y, g.end.y)
 	_cam.global_position = k.to_global(p)
 	_cam.look_at(c, Vector3.UP)
+	# Raja toi kameran lähemmäs: sama rajaus leveämmällä kuvakulmalla (kohteen koko ruudulla kuten etäisyydellä d)
+	var dist := _cam.global_position.distance_to(c)
+	if dist < d * 0.98:
+		_cam.fov = clampf(rad_to_deg(2.0 * atan(tan(deg_to_rad(22.5)) * d / maxf(dist, 0.1))), 20.0, 100.0)
 	_cam.current = true
 	_nayta_vihje = nayta_vihje
+	var kohteet: Array = [n]
+	kohteet.append_array(mukaan)
+	var lista: Array = piiloon.duplicate()
+	lista.append_array(_peittajat(_cam.global_position, bb, kohteet))
+	var piilossa := _piilota(lista)
 	await _frames(3)
 	await _snap(suffix)
+	_palauta(piilossa)
 
 
 # --- Tarkistukset ---------------------------------------------------------------------------------------------------
@@ -210,6 +379,24 @@ func _kohdat(v: String, kal: Dictionary) -> void:
 		"%s %s: puussa nojatuoleja %d, jääkaappeja %d" % [v, tila, n_nt, n_jk])
 
 
+## Peittääkö kävelijä puhelimen nykyiseltä kameralta: näkösäteen (kamerasta kuulokkeeseen) lyhin etäisyys kävelijän
+## törmäyskapselin akselista (jalkojen ja pään välillä) ja kapselin säde (m): [etäisyys, säde]. Puhelin näkyy, kun
+## etäisyys on säteen yli (kävelijän takana seisova ei peitä, vaikka on kuvassa puhelimen yllä).
+func _puhelin_nakyy() -> Array:
+	var cam := get_viewport().get_camera_3d()
+	var hs: Node3D = (k.osat["puhelin"] as Node3D).get_meta("kuuloke")
+	var w: Vector3 = k.walker.global_position
+	var r := 0.3
+	var h := 1.8
+	for cs: Node in k.walker.get_children():
+		if cs is CollisionShape3D and (cs as CollisionShape3D).shape is CapsuleShape3D:
+			r = ((cs as CollisionShape3D).shape as CapsuleShape3D).radius
+			h = ((cs as CollisionShape3D).shape as CapsuleShape3D).height
+	var q := Geometry3D.get_closest_points_between_segments(cam.global_position, hs.global_position,
+		w + Vector3(0, r, 0), w + Vector3(0, h - r, 0))
+	return [q[0].distance_to(q[1]), r]
+
+
 ## Kävelijä kohtaan, vihje ja toiminto oikealla näppäimellä. kuva = otetaanko pelikamerakuva.
 func _kohta(v: String, id: String, kuva: bool) -> void:
 	k.walker.position = k.spots[id][0]
@@ -219,6 +406,9 @@ func _kohta(v: String, id: String, kuva: bool) -> void:
 	var siirtyi: float = Vector2(k.walker.position.x - (k.spots[id][0] as Vector3).x, k.walker.position.z - (k.spots[id][0] as Vector3).z).length()
 	_ok(siirtyi < 0.03, "%s: kävelijä pysyy kohdassa %s (siirtymä %.3f m)" % [v, id, siirtyi])
 	_ok(k.spot == id and k.hint == str(k.spots[id][1]), "%s: kohdassa %s vihje '%s' (spot %s)" % [v, id, k.hint, k.spot])
+	if id == "puhelin":  # pelikamera on päällä (_peli_kamera ennen kohtia)
+		var vali := _puhelin_nakyy()
+		_ok(vali[0] > vali[1] + 0.05, "%s: kävelijä ei peitä puhelinta pelikameralta kohdassa puhelin (näkösäde %.2f m kävelijän akselista, säde %.2f)" % [v, vali[0], vali[1]])
 	if kuva:
 		await _snap("%s_kohta_%s" % [v, id], "%s: kävelijä kohdassa %s" % [v, id])
 	var a0 := _acted.size()
@@ -231,8 +421,9 @@ func _kohta(v: String, id: String, kuva: bool) -> void:
 			_acted.back() if _acted.size() > a0 else "-"])
 
 
-## Leveyshaku ovelta kävelijän kapselilla (r 0,28) 0,1 m:n ruudukossa kävelyrajojen sisällä: jokaisen kohdan pitää olla
-## saavutettavissa, eikä yksikään kohta saa olla kalusteen sisällä.
+## Leveyshaku ovelta kävelijän omalla törmäyskapselilla (player_walker.gd, säde ja korkeus sen CollisionShape3D:stä)
+## 0,1 m:n ruudukossa kävelyrajojen sisällä: jokaisen kohdan pitää olla saavutettavissa, eikä yksikään kohta saa olla
+## kalusteen sisällä.
 func _saavutettavat(v: String) -> void:
 	var r: Rect2 = (k.walker.bounds[0] as Rect2).grow(-0.35)
 	var step := 0.1
@@ -240,8 +431,16 @@ func _saavutettavat(v: String) -> void:
 	var nz := int(floor(r.size.y / step)) + 1
 	var ss := k.get_world_3d().direct_space_state
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.28
-	cap.height = 1.7
+	cap.radius = 0.3
+	cap.height = 1.8
+	var cap_y := 0.9
+	for cs: Node in k.walker.get_children():
+		if cs is CollisionShape3D and (cs as CollisionShape3D).shape is CapsuleShape3D:
+			cap.radius = ((cs as CollisionShape3D).shape as CapsuleShape3D).radius
+			cap.height = ((cs as CollisionShape3D).shape as CapsuleShape3D).height
+			cap_y = (cs as CollisionShape3D).position.y
+			break
+	print("KS %s: saavutettavuus kävelijän kapselilla r %.2f, korkeus %.2f" % [v, cap.radius, cap.height])
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = cap
 	q.collision_mask = 1
@@ -251,7 +450,7 @@ func _saavutettavat(v: String) -> void:
 	var nvapaa := 0
 	for iz in nz:
 		for ix in nx:
-			q.transform = Transform3D(Basis(), k.to_global(Vector3(r.position.x + ix * step, 0.9, r.position.y + iz * step)))
+			q.transform = Transform3D(Basis(), k.to_global(Vector3(r.position.x + ix * step, cap_y, r.position.y + iz * step)))
 			var f := ss.intersect_shape(q, 1).is_empty()
 			vapaa[iz * nx + ix] = 1 if f else 0
 			nvapaa += 1 if f else 0
@@ -279,7 +478,7 @@ func _saavutettavat(v: String) -> void:
 	print("KS %s: lattiaa vapaana %d / %d ruutua, ovelta saavutettavissa %d" % [v, nvapaa, nx * nz, n])
 	for id: String in k.spots:
 		var sp: Vector3 = k.spots[id][0]
-		q.transform = Transform3D(Basis(), k.to_global(Vector3(sp.x, 0.9, sp.z)))
+		q.transform = Transform3D(Basis(), k.to_global(Vector3(sp.x, cap_y, sp.z)))
 		var osumat := ss.intersect_shape(q, 4)
 		var nimet := osumat.map(func(o: Dictionary) -> String: return str((o["collider"] as Node).get_parent().name))
 		_ok(osumat.is_empty(), "%s: kohta %s ei kalusteen sisällä %s" % [v, id, nimet])
@@ -318,6 +517,9 @@ func _vieras(v: String, look: Dictionary, where: String, nimi: String, kuvaus: S
 	var valmis: bool = await _odota_istuu(ch)
 	var paikka := str(ch.get_meta("kamppa_paikka", ""))
 	_ok(valmis and is_instance_valid(ch), "%s: %s %s, asento valmis" % [v, nimi, kuvaus])
+	if paikka != "ikkuna":
+		await _ei_korjauksia(ch, "%s: %s %s" % [v, nimi, kuvaus])
+		_kammenet(ch, "%s: %s %s" % [v, nimi, kuvaus])
 	k.walker.visible = false
 	var keski: Vector3
 	var etu: Vector3
@@ -351,19 +553,113 @@ func _vieras(v: String, look: Dictionary, where: String, nimi: String, kuvaus: S
 		_ok(lapi == 0, "%s: %s %s ei mene kalusteen sisään (%d läpimenoa)" % [v, nimi, kuvaus, lapi])
 		keski = node.to_global(d["seat"]) + Vector3(0, 0.35, 0) + etu * 0.12
 	var kaluste := "ikkuna" if paikka == "ikkuna" else str((k.osat["nojatuoli"] if paikka == "nojatuoli" else k.osat.get("sanky", k.osat.get("patja"))).name).to_lower()
-	var prefix := "kuva_vieras_%s_%s" % [v, kaluste]
-	var seinat := get_tree().get_nodes_in_group(Kamppa.SEINA_RYHMA)  # seinät piiloon, ettei taka- ja päätykuva näe seinää
-	for sn: Node3D in seinat:
-		sn.visible = false
+	await _koottu(ch, "kuva_vieras_%s_%s" % [v, kaluste], keski, etu)
+	k.walker.visible = true
+	return ch
+
+
+## Asento.views-kooste vieraasta: seinät seinäesineineen (SEINA_RYHMA), muut vieraat, kävelijä ja vapaasti seisovat
+## kalusteet ja laatikot piiloon, jotta mikään ei ole kameran ja vieraan välissä (kamera on 2,7 m päässä, osin seinien
+## takana). Vieraan oma istuin jää.
+func _koottu(ch: Node3D, prefix: String, keski: Vector3, etu: Vector3) -> void:
+	var paikka := str(ch.get_meta("kamppa_paikka", ""))
+	var pida: Array = [ch]
+	if paikka == "nojatuoli":
+		pida.append(k.osat["nojatuoli"])
+	elif paikka == "sanky":
+		pida.append(k.osat.get("sanky", k.osat.get("patja")))
+	var lista: Array = []
+	lista.append_array(get_tree().get_nodes_in_group(Kamppa.SEINA_RYHMA))
+	lista.append_array(_esteet(pida, true))
+	var piilossa := _piilota(lista)
 	_cam.fov = 45.0
 	_cam.current = true
 	_nayta_vihje = false
 	_otsikko.text = ""
 	await Asento.views(_cam, _out, prefix, keski, 1.7, etu, false)
-	for sn: Node3D in seinat:
-		sn.visible = true
+	_palauta(piilossa)
+
+
+## Istuja pysyy asennossaan ilman ruutukohtaisia korjauksia koko animaatiosyklin ajan: kehon läpimenokorjaus
+## (Lapimenot: käsi reiteen, vatsaan tai rintaan) ja nivelrajat (IK, ohitukset) eivät muuta asentoa animaation
+## (Sitting_Idle: hengitys ja huojunta) kahdeksassa vaiheessa eivätkä 8 ruudun aikana.
+func _ei_korjauksia(ch: Node3D, kuvaus: String) -> void:
+	var lk := 0
+	var nk := 0
+	var ap: AnimationPlayer = ch.get("anim")
+	if ap != null and ap.current_animation != "" and ap.current_animation_length > 0.0:
+		var t0 := ap.current_animation_position
+		for i in 8:
+			ap.seek(fposmod(t0 + ap.current_animation_length * i / 8.0, ap.current_animation_length), true)
+			ch.refresh_pose()
+			lk = maxi(lk, int(ch.get("lapimeno_korjaukset")))
+			nk = maxi(nk, int(ch.get("nivel_korjaukset")))
+		ap.seek(t0, true)
+		ch.refresh_pose()
+	for i in 8:
+		await get_tree().process_frame
+		lk = maxi(lk, int(ch.get("lapimeno_korjaukset")))
+		nk = maxi(nk, int(ch.get("nivel_korjaukset")))
+	_ok(lk == 0 and nk == 0, "%s, asento ilman ruutukohtaisia korjauksia koko animaation ajan (läpimeno %d, nivelraja %d)" % [kuvaus, lk, nk])
+
+
+## Kämmenet lepäävät reisillä: kämmenen ja sormien alin rako reiden tai sääriluun pintaan pystysuunnassa (paistetusta
+## verkosta kuten Pose._fit_hands) kummallakin kädellä alle 2 cm (ei leijuvia käsiä, kun läpimenokorjaus on viety IK:hon).
+func _kammenet(ch: Node3D, kuvaus: String) -> void:
+	var leg := Pose.limb_points(ch, ch, ["thigh_l", "thigh_r", "calf_l", "calf_r"])
+	if leg.is_empty():
+		return
+	var raot := []
+	for lr: String in ["_l", "_r"]:
+		var names := []
+		var sk: Skeleton3D = ch.get("skeleton")
+		for i in sk.get_bone_count():
+			var bn := sk.get_bone_name(i)
+			if bn.ends_with(lr) and (bn.begins_with("hand") or bn.begins_with("thumb") or bn.begins_with("index")
+					or bn.begins_with("middle") or bn.begins_with("ring") or bn.begins_with("pinky")):
+				names.append(bn)
+		var gap := INF
+		for q in Pose.limb_points(ch, ch, names):
+			var top := Pose.top_y(leg, q, 0.03)
+			if top > -INF:
+				gap = minf(gap, q.y - top)
+		raot.append(gap)
+	_ok(raot[0] < 0.02 and raot[1] < 0.02, "%s: kämmenet reisillä (rako vasen %.3f m, oikea %.3f m)" % [kuvaus, raot[0], raot[1]])
+
+
+## Vartalon kallistus taaksepäin (astetta, + = taakse, - = eteen): lantiosta niskaan kasvojen suunnassa.
+func _kallistus(ch: Node3D) -> float:
+	var v: Vector3 = ch.to_global(ch.bone_position("neck_01")) - ch.to_global(ch.bone_position("pelvis"))
+	var face: Vector3 = -ch.global_transform.basis.z
+	face = Vector3(face.x, 0, face.z).normalized()
+	return rad_to_deg(atan2(v.dot(-face), v.y))
+
+
+## Nojatuolista siirretty vieras: nojatuolin selkäkulmat ja muut ohitukset poissa (samat ohitukset kuin suoraan paikalle
+## istutetulla, avaimet), vartalo pystyssä (istuja ei nojaa taakse tyhjään vaan istuu kuten suoraan istutettu verrokki,
+## kal_ref astetta; seisoja seisoo suorassa), ei läpimenoja ja kooste kuvista.
+func _siirretty(ch: Node3D, odotettu: String, avaimet: Array, kal_ref: float) -> void:
+	var paikka := str(ch.get_meta("kamppa_paikka", ""))
+	_ok(paikka == odotettu, "siirretty vieras: paikka %s (odotettu %s)" % [paikka, odotettu])
+	var ohitukset: Dictionary = ch.get("_overrides")
+	var omat := ohitukset.keys()
+	omat.sort()
+	var odot := avaimet.duplicate()
+	odot.sort()
+	_ok(not ch.has_meta("selka_kulmat") and omat == odot,
+		"siirretty vieras (%s): nojatuolin selkäkulmat poissa (ohitukset %s, suoraan istutetulla %s)" % [paikka, omat, odot])
+	var kal := _kallistus(ch)
+	if paikka == "ikkuna":
+		_ok(absf(kal) < 10.0, "siirretty vieras seisoo ikkunan luona suorassa (vartalo %.1f astetta)" % kal)
+	else:
+		_ok(kal < 10.0 and absf(kal - kal_ref) < 4.0, "siirretty vieras istuu sängyllä nojaamatta taakse (vartalo %.1f astetta, suoraan istutettu %.1f)" % [kal, kal_ref])
+	k.walker.visible = false
+	var lapi := Asento.solids(ch, k)
+	_ok(lapi == 0, "siirretty vieras (%s) ei mene kalusteiden sisään (%d)" % [paikka, lapi])
+	var etu: Vector3 = -ch.global_transform.basis.z
+	var keski := ch.global_position + Vector3(0, 0.9 if paikka == "ikkuna" else 0.6, 0) + Vector3(etu.x, 0, etu.z).normalized() * 0.1
+	await _koottu(ch, "kuva_vieras_siirretty_%s" % paikka, keski, etu)
 	k.walker.visible = true
-	return ch
 
 
 # --- Testi ----------------------------------------------------------------------------------------------------------
@@ -393,6 +689,8 @@ func run() -> void:
 	k.acted.connect(func(kind: String) -> void: _acted.append(kind))
 	k.ensure_built()
 	_ok(k.variant == "kiertotie" and k.walker != null and k.spots.has("ovi"), "oletus: kiertotie, kävelijä ja kohdat")
+	var runko: Variant = k.walker.get("_body")
+	print("KS kävelijän hahmo %s (NIVELRAJA-rivien tunnistukseen)" % (str((runko as Node).name) if runko is Node else "?"))
 
 	# Osat valittavissa kehitysajoon: aja.sh scene kamppa_sisa --osa=vieraat (oletus kaikki)
 	var osat: Array = ["variantit", "jaanteet", "lahi", "soitto", "vieraat"]
@@ -468,11 +766,31 @@ func _variantti(v: String) -> void:
 	var sp: Vector3 = k.spots["sanky"][0]
 	_ok(Vector2(k.walker.position.x - sp.x, k.walker.position.z - sp.z).length() < 0.05 and k.spot == "sanky",
 		"%s: enter(sanky) herättää sängyn viereen" % v)
-	# Ilta: katto- ja lisävalo
+	# Seinäryhmä: seinät ja kaikki niissä kiinni oleva piiloutuvat kerralla (välianimaatioiden kamerat)
+	var seinaesineet := []
+	for key: String in ["juliste0", "juliste1", "naulakko", "pesuallas"]:
+		if k.osat.has(key):
+			seinaesineet.append(k.osat[key])
+	var piilossa := _piilota(get_tree().get_nodes_in_group(Kamppa.SEINA_RYHMA))
+	var taivasmat := []  # ikkunoiden taivas- ja metsäpinnan materiaalit (kamppa_interior.gd _taivaat)
+	for pr: Array in k._taivaat:
+		taivasmat.append_array(pr)
+	var taivaat := k.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
+		return m.material_override in taivasmat)
+	var tutkittavat: Array = seinaesineet.duplicate()
+	tutkittavat.append_array(taivaat)
+	var nakyvat := tutkittavat.filter(func(n: Node3D) -> bool: return n.is_visible_in_tree())
+	_ok(not seinaesineet.is_empty() and not taivaat.is_empty() and nakyvat.is_empty(),
+		"%s: seinäryhmä piilottaa seinäesineet ja ikkunan taivaan (%d esinettä, %d taivasta, näkyviin jäi %d)" % [v, seinaesineet.size(), taivaat.size(), nakyvat.size()])
+	_palauta(piilossa)
+	# Ilta: seinävalaisimet ja ikkunan takana hämärä
+	var taivas_paiva: Color = (taivasmat[0] as StandardMaterial3D).albedo_color if not taivasmat.is_empty() else Color.BLACK
 	main.clock_min = 22.5 * 60.0
 	main._day_rhythm()
 	await _frames(4)
-	await _yleis(v + "_ilta", "%s: ilta, lamput" % v)
+	var taivas_ilta: Color = (taivasmat[0] as StandardMaterial3D).albedo_color if not taivasmat.is_empty() else Color.WHITE
+	_ok(taivas_ilta.v < taivas_paiva.v - 0.3, "%s: ikkunan taivas tummuu illalla (kirkkaus %.2f -> %.2f)" % [v, taivas_paiva.v, taivas_ilta.v])
+	await _yleis(v + "_ilta", "%s: ilta, seinävalaisimet" % v)
 	main.clock_min = 12.0 * 60.0
 	main._day_rhythm()
 
@@ -558,23 +876,30 @@ func _soitto() -> void:
 	await _frames(2)
 	_ok(k.is_ringing() and k.hint == Kamppa.HINT_SOI and str(k.spots["puhelin"][1]) == Kamppa.HINT_SOI,
 		"puhelin soi: vihje '%s'" % k.hint)
+	var kupla: Label3D = ph.get_node("SoittoKupla")
 	var maxd := 0.0
 	var maxr := 0.0
 	var soi := false
+	var kupla_nakyi := false
 	for i in 30:
 		await get_tree().process_frame
 		maxd = maxf(maxd, hs.transform.origin.distance_to(lepo.origin))
 		maxr = maxf(maxr, hs.transform.basis.get_euler().length())
 		soi = soi or pl.playing
-	_ok(maxd > 0.003 and maxr > 0.02, "puhelin soi: kuuloke hytkyy (%.4f m, %.3f rad)" % [maxd, maxr])
+		kupla_nakyi = kupla_nakyi or kupla.text == Kamppa.SOITTO_KUPLA
+	_ok(maxd > 0.015 and maxr > 0.05, "puhelin soi: kuuloke hyppii haarukasta (%.3f m, %.3f rad)" % [maxd, maxr])
 	_ok(soi, "puhelin soi: soittoääni soi")
+	_ok(kupla_nakyi, "puhelin soi: kupla '%s' puhelimen yllä" % Kamppa.SOITTO_KUPLA)
 	# Kuva hetkestä, jolloin kuuloke on koholla
 	for i in 60:
-		if hs.transform.origin.y - lepo.origin.y > 0.0055:
+		if hs.transform.origin.y - lepo.origin.y > 0.02:
 			break
 		await get_tree().process_frame
 	await _lahi("puhelin_soi", ph, 0.35, 0.55, 1.5, true)
 	await _peli_kamera()
+	# Pelikamerasta puhelin näkyy: kävelijä ei ole kameran ja kuulokkeen välissä
+	var vali := _puhelin_nakyy()
+	_ok(vali[0] > vali[1] + 0.05, "puhelin soi: kävelijä ei peitä puhelinta pelikameralta (näkösäde %.2f m kävelijän akselista, säde %.2f)" % [vali[0], vali[1]])
 	await _snap("puhelin_soi_peli", "puhelin soi: pelikamera, vihje")
 	# Soitto toistuu jaksoittain
 	var kierros: int = k._ring_cycle
@@ -586,7 +911,17 @@ func _soitto() -> void:
 	k.phone_ring(false)
 	await _frames(3)
 	_ok(not k.is_ringing() and k.hint == Kamppa.HINTS["puhelin"], "puhelin hiljaa: vihje '%s'" % k.hint)
-	_ok(hs.transform.origin.distance_to(lepo.origin) < 0.0005 and not pl.playing, "puhelin hiljaa: kuuloke haarukassa, ääni pois")
+	_ok(hs.transform.origin.distance_to(lepo.origin) < 0.0005 and not pl.playing and kupla.text == "",
+		"puhelin hiljaa: kuuloke haarukassa, ääni ja kupla pois")
+	# Poistuminen lopettaa soiton (main.gd soittaa uudelleen, kun palataan)
+	k.phone_ring(true)
+	await _frames(3)
+	k.leave()
+	await _frames(3)
+	_ok(not k.is_ringing() and not pl.playing and kupla.text == "" and hs.transform.origin.distance_to(lepo.origin) < 0.0005,
+		"leave lopettaa soiton")
+	k.enter("ovi")
+	await _frames(2)
 	# Soitto kalusteiden vaihdon yli: vihje säilyy, kun puhelin siirtyy pöydältä telineelle
 	k.phone_ring(true)
 	k.set_kalusteet({"poyta": false})
@@ -611,18 +946,26 @@ func _vieraat() -> void:
 		_ok(k.guest_at("nojatuoli") == s and k.guest_at("sanky") == h, "%s: vieraat paikoillaan" % v)
 		k.walker.position = k.spots["ovi"][0]
 		await _yleis("vieraat_%s" % v, "%s: Santtu nojatuolissa, Helena sängyllä" % v)
-		await _lahi("vieras_nojatuoli_%s" % v, k.osat["nojatuoli"], 0.5, 0.35, 1.6)
-		k.walker.visible = false
-		await _lahi("vieras_nojatuoli_sivu_%s" % v, k.osat["nojatuoli"], 6.0, 0.6, 1.3)
-		k.walker.visible = true
-		await _lahi("vieras_sanky_%s" % v, k.osat["sanky"], 0.35, 0.35, 1.0)
+		var nt: Node3D = k.osat["nojatuoli"]
+		await _lahi("vieras_nojatuoli_%s" % v, nt, 0.5, 0.35, 1.1, false, [s], _esteet([nt, s]))
+		await _lahi("vieras_nojatuoli_sivu_%s" % v, nt, 6.0, 0.45, 1.0, false, [s], _esteet([nt, s]))
+		await _lahi("vieras_sanky_%s" % v, k.osat["sanky"], 0.35, 0.35, 0.9, false, [h], _esteet([k.osat["sanky"], h]))
+	# Helena nojatuolissa (main.gd istuttaa Helenan vierailulla nojatuoliin, jos se on): pitkät hiukset ja eri vartalo
+	k.clear_guests()
+	k.set_variant("kiertotie")
+	k.set_kalusteet(KAIKKI)
+	await _frames(4)
+	var hn := await _vieras("kiertotie_helena", helena, "nojatuoli", "Helena", "nojatuolissa")
+	var ntk: Node3D = k.osat["nojatuoli"]
+	await _lahi("vieras_nojatuoli_helena_kiertotie", ntk, 0.5, 0.35, 1.1, false, [hn], _esteet([ntk, hn]))
+	await _lahi("vieras_nojatuoli_helena_sivu_kiertotie", ntk, 6.0, 0.45, 1.0, false, [hn], _esteet([ntk, hn]))
 	# Kiertotie: Helena patjan reunalla, Santtu ikkunan luona, nojatuolin vieras siirtyy, kun tuoli viedään
 	k.clear_guests()
 	k.set_variant("kiertotie")
 	k.set_kalusteet(EI_MITAAN)
 	await _frames(4)
 	var h2 := await _vieras("kiertotie", helena, "sanky", "Helena", "patjan reunalla")
-	await _lahi("vieras_patja_kiertotie", k.osat["patja"], 0.35, 0.4, 1.0)
+	await _lahi("vieras_patja_kiertotie", k.osat["patja"], 0.35, 0.4, 0.9, false, [h2], _esteet([k.osat["patja"], h2]))
 	var s2 := await _vieras("kiertotie", santtu, "ikkuna", "Santtu", "ikkunan luona")
 	_ok(s2.get_meta("kamppa_paikka") == "ikkuna" and s2.get_node("VierasRunko") != null, "ikkunavieras seisoo ikkunan luona")
 	await _yleis("vieras_ikkuna_kiertotie", "kiertotie: Helena patjalla, Santtu ikkunan luona")
@@ -634,21 +977,44 @@ func _vieraat() -> void:
 	var s3b: Node3D = k.seat_guest(helena, "nojatuoli")
 	_ok(s3b.get_meta("kamppa_paikka") == "ikkuna" and k.guest_at("sanky") == s3,
 		"nojatuolia ei ole ja sängyllä istutaan: toinen vieras ikkunan luo (%s)" % s3b.get_meta("kamppa_paikka"))
+	# Verrokki: Santtu istutettuna suoraan sängyn reunalle (ohitukset ja vartalon kallistus vertailuun)
 	k.clear_guests()
 	k.set_kalusteet(KAIKKI)
 	await _frames(3)
+	var vr0: Node3D = k.seat_guest(santtu, "sanky")
+	await _odota_istuu(vr0)
+	var verrokki_ohitukset: Dictionary = (vr0.get("_overrides") as Dictionary).duplicate()
+	var verrokki_kal := _kallistus(vr0)
+	print("KS verrokki: Santtu sängyn reunalla, ohitukset %s, vartalo %.1f astetta" % [verrokki_ohitukset.keys(), verrokki_kal])
+	# Nojatuoli viedään: nojatuolin vieras siirtyy sängylle (sänky vapaa)
+	k.clear_guests()
+	await _frames(2)
 	var s4: Node3D = k.seat_guest(santtu, "nojatuoli")
 	await _odota_istuu(s4)
+	_ok(s4.has_meta("selka_kulmat") and not (s4.get("_overrides") as Dictionary).is_empty(), "nojatuolissa selkä nojaa (ohitukset asetettu)")
 	k.set_kalusteet({"nojatuoli": false})
 	await _frames(2)
 	_ok(is_instance_valid(s4) and k.guest_at("sanky") == s4 and s4.get_meta("kamppa_paikka") == "sanky",
 		"nojatuoli viedään: vieras siirtyy sängylle")
 	var valmis: bool = await _odota_istuu(s4)
 	_ok(valmis, "siirretty vieras istuu")
-	k.walker.visible = false
-	var lapi := Asento.solids(s4, k)
-	_ok(lapi == 0, "siirretty vieras ei mene sängyn sisään (%d)" % lapi)
-	k.walker.visible = true
+	await _ei_korjauksia(s4, "siirretty vieras sängyllä")
+	await _siirretty(s4, "sanky", verrokki_ohitukset.keys(), verrokki_kal)
+	# Nojatuoli viedään, kun sängyllä jo istutaan: nojatuolin vieras siirtyy ikkunan luo seisomaan
+	k.clear_guests()
+	k.set_kalusteet(KAIKKI)
+	await _frames(3)
+	var h5: Node3D = k.seat_guest(helena, "sanky")
+	await _odota_istuu(h5)
+	var s5: Node3D = k.seat_guest(santtu, "nojatuoli")
+	await _odota_istuu(s5)
+	k.set_kalusteet({"nojatuoli": false})
+	await _frames(2)
+	_ok(is_instance_valid(s5) and k.guest_at("ikkuna") == s5 and k.guest_at("sanky") == h5,
+		"nojatuoli viedään, sängyllä istutaan: vieras siirtyy ikkunan luo")
+	await _odota_istuu(s5)
+	await _frames(4)
+	await _siirretty(s5, "ikkuna", [], 0.0)
 	k.clear_guests()
 	await _frames(2)
 	var vr: Node = k.get_node("Vieraat")

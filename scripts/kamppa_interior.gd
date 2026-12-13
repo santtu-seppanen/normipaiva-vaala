@@ -21,6 +21,8 @@ const Walker := preload("res://scripts/player_walker.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Seat := preload("res://scripts/seat.gd")
+const Contact := preload("res://scripts/contact.gd")
+const Elastic := preload("res://scripts/elastic.gd")
 const K := preload("res://scripts/kalusteet.gd")
 
 const VARIANTS := ["kiertotie", "gasthaus", "asema"]
@@ -42,7 +44,10 @@ const HINTS := {
 	"laatikot": "[E] Mopopoikien laatikot",
 }
 const HINT_SOI := "[E] Vastaa puhelimeen"
-const SEINA_RYHMA := "kamppa_seina"  # seinät, vinokatot ja katto (välianimaation kamera voi piilottaa ne)
+const SOITTO_KUPLA := "*pirr pirr*"
+## Seinät, vinokatot, katto ja kaikki niissä kiinni oleva (ikkunat taivaineen, verhot, listat, patterit, julisteet,
+## naulakko, pesuallas, yläkaapit ja valaisimet): välianimaation tai testin kamera voi piilottaa ne yhdellä kertaa.
+const SEINA_RYHMA := "kamppa_seina"
 
 var active := false
 var busy := false
@@ -72,6 +77,10 @@ var _ring_cycle := -1
 var _ring_player: AudioStreamPlayer3D
 var _handset: Node3D
 var _handset_rest := Transform3D.IDENTITY
+var _ring_bubble: Label3D
+var _tarkennus := []  # [hahmo, kaluste, paikka, sukupolvi, ruutu]: istuma-asento tarkentuu _process:ssa (ei korutiinia)
+var _taivaat := []  # [taivaan materiaali, metsänreunan materiaali] ikkunoiden takana: väri kellon mukaan
+var _taivas_t := -999.0
 
 static var _soitto_stream: AudioStreamWAV
 
@@ -136,10 +145,12 @@ func enter(at := "ovi") -> void:
 	walker.activate()
 
 
+## Poistuminen lopettaa soiton (vastaamaton puhelu); main.gd soittaa uudelleen phone_ring(true):lla, kun tullaan sisään.
 func leave() -> void:
 	active = false
 	hint = ""
 	spot = ""
+	phone_ring(false)
 	if walker != null:
 		walker.controls_enabled = false
 
@@ -149,7 +160,8 @@ func block_interact(t := 0.4) -> void:
 	_block_until = Time.get_ticks_msec() + int(t * 1000.0)
 
 
-## Puhelin soi: kuuloke hytkyy haarukassa, soittoääni toistuu RING_CYCLE välein ja kohdan vihje on "Vastaa".
+## Puhelin soi: kuuloke hyppii haarukassa, "*pirr pirr*" puhelimen yllä (näkyy yläkamerasta), soittoääni toistuu
+## RING_CYCLE välein ja kohdan vihje on "Vastaa". leave() lopettaa soiton.
 func phone_ring(on: bool) -> void:
 	_ringing = on
 	_ring_t = 0.0
@@ -161,6 +173,8 @@ func phone_ring(on: bool) -> void:
 			_ring_player.stop()
 		if _handset != null and is_instance_valid(_handset):
 			_handset.transform = _handset_rest
+		if _ring_bubble != null and is_instance_valid(_ring_bubble):
+			_ring_bubble.text = ""
 
 
 func is_ringing() -> bool:
@@ -202,6 +216,8 @@ func guest_at(where: String) -> Node3D:
 
 func _process(delta: float) -> void:
 	_update_ring(delta)
+	_tarkenna_vieraat()
+	_paivita_taivas()
 	if not active or busy or walker == null or not walker.controls_enabled:
 		hint = ""
 		spot = ""
@@ -270,6 +286,8 @@ func _rebuild_room() -> void:
 	add_child(_room)
 	_L = {}
 	_room_osat = {}
+	_taivaat = []
+	_taivas_t = -999.0
 	match variant:
 		"gasthaus":
 			_build_gasthaus()
@@ -339,6 +357,8 @@ func _rebuild_furniture() -> void:
 	_ring_player.max_distance = 40.0
 	_ring_player.position = Vector3(0, 0.1, 0)
 	ph.add_child(_ring_player)
+	_ring_bubble = B.bubble(ph, Vector3(0, 0.3, 0), Color(1.0, 0.85, 0.85), 0.8, false)
+	_ring_bubble.name = "SoittoKupla"
 	if e["jaakaappi"]:
 		var jk: Array = _L["jaakaappi"]
 		var f := K.jaakaappi()
@@ -353,6 +373,12 @@ func _rebuild_furniture() -> void:
 	_ring_cycle = -1
 	_rebuild_spots()
 	_replace_guests()
+
+
+## Seinäryhmään (SEINA_RYHMA): seinässä kiinni oleva osa piiloutuu seinän mukana. Palauttaa solmun.
+func _s(n: Node3D) -> Node3D:
+	n.add_to_group(SEINA_RYHMA)
+	return n
 
 
 ## Asettaa solmun paikkaan ja kääntää sen paikallisen +Z:n (etupuolen) suuntaan etu.
@@ -399,6 +425,58 @@ func _valo(pos: Vector3, c: Color, energia: float, kantama: float, varjot: bool)
 	return l
 
 
+## Seinävalaisin seinään (pos = seinän pinta, etu = seinästä huoneeseen) ja sen oma pieni valo lampun kohdalla.
+func _seinavalo(lamppu: Node3D, pos: Vector3, etu: Vector3, c: Color, energia: float) -> void:
+	_s(_aseta(lamppu, pos, etu, _room))
+	_valo(lamppu.transform * (lamppu.get_meta("valo") as Vector3), c, energia, 3.2, false)
+
+
+## Ullakon vinokatot näkyviin yläkameralle: vinokaton alin osa polviseinän päältä leikkauskorkeuteen asti (laatikko,
+## jonka yläpinta on seinien yläreunojen tumma leikkauspinta, TAPETTI-varjostin) ja päätyseinään vinot listat kattojen
+## kohdalle. Lattia hämärtyy vinokaton alla (lattiavarjostimen vino).
+func _ullakon_reunat(hx: float, hz: float, polvi: float, katto: float, xk: float, mat: ShaderMaterial) -> void:
+	var a := atan2(katto - polvi, hx - xk)  # vinokaton kulma vaakatasosta
+	var y_leik := 1.45
+	var pit := (y_leik - polvi) / sin(a)
+	var lista := K.puu(Color(0.32, 0.23, 0.15), 0)
+	for sx: float in [-1.0, 1.0]:
+		var dv := Vector3(-sx * cos(a), sin(a), 0)  # vinoa ylös huoneeseen päin
+		var nv := Vector3(sx * sin(a), cos(a), 0)  # katon yläpinnan normaali (ulos ja ylös)
+		var m := mat.duplicate() as ShaderMaterial
+		m.set_shader_parameter("ofs", Vector3(0, 10, 0))
+		var reuna := _box(Vector3(pit, 0.06, 2.0 * hz + 2.0 * T), Vector3.ZERO, m)
+		# 2 mm vinokaton sisäpinnan (yksipuolinen _vinokatto) takana, ettei alapinta välky sen kanssa
+		reuna.transform = Transform3D(Basis(dv, nv, dv.cross(nv)), Vector3(sx * hx, polvi, 0) + dv * (pit / 2.0) + nv * 0.032)
+		reuna.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_s(reuna)
+		# Päätyseinän lista vinokaton reunassa koko matkalta polviseinästä tasakattoon
+		var p0 := Vector3(sx * hx, polvi, -hz + 0.012)
+		var p1 := Vector3(sx * xk, katto, -hz + 0.012)
+		var ls := _box(Vector3(p0.distance_to(p1), 0.09, 0.024), Vector3.ZERO, lista)
+		ls.transform = Transform3D(Basis(dv, Vector3(0, 0, 1).cross(dv), Vector3(0, 0, 1)), (p0 + p1) / 2.0 - nv * 0.045)
+		_s(ls)
+
+
+## Ikkunoiden takainen taivas kellon mukaan (vanhemman eli main.gd:n clock_min, sama auringon korkeus kuin main.gd
+## _sun_elevation): päivällä vaalea, illalla hämärän sininen ja punertava, yöllä tumma. Ilman kelloa ennallaan.
+func _paivita_taivas() -> void:
+	var p := get_parent()
+	if _taivaat.is_empty() or p == null or not ("clock_min" in p):
+		return
+	var t := float(p.get("clock_min"))
+	if absf(t - _taivas_t) < 2.0:
+		return
+	_taivas_t = t
+	var e := 26.0 + 30.0 * cos((t - 13.5 * 60.0) / 1440.0 * TAU)
+	var day := clampf(e / 20.0, 0.0, 1.0)
+	var low := 1.0 - clampf(absf(e - 4.0) / 14.0, 0.0, 1.0)
+	var taivas := Color(0.13, 0.17, 0.32).lerp(Color(0.7, 0.81, 0.92), day).lerp(Color(0.86, 0.55, 0.42), low * 0.4)
+	var metsa := Color(0.03, 0.05, 0.05).lerp(Color(0.17, 0.27, 0.18), day)
+	for pr: Array in _taivaat:
+		(pr[0] as StandardMaterial3D).albedo_color = taivas
+		(pr[1] as StandardMaterial3D).albedo_color = metsa
+
+
 func _lattia(hx: float, hz: float, mat: ShaderMaterial) -> void:
 	_pinta(Vector3(2.0 * hx + 2.0 * T, 0.1, 2.0 * hz + 2.0 * T), Vector3(0, -0.05, 0), mat)
 	B.mesh(_room, B.boxm(Vector3(60, 0.2, 60)), Vector3(0, -0.4, 0), Color(0.03, 0.03, 0.035))
@@ -432,20 +510,21 @@ func _etuseina(hx: float, hz: float, ovi_x: float, ovi_w: float, mat: ShaderMate
 	var pieli := K.puu(Color(0.48, 0.32, 0.18), 1)
 	_box(Vector3(ovi_w, 0.02, T), Vector3(ovi_x, 0.01, z), K.puu(Color(0.48, 0.32, 0.18), 0))
 	for sx: float in [-1.0, 1.0]:
-		_box(Vector3(0.06, ETU_H + 0.05, T + 0.03), Vector3(ovi_x + sx * (ovi_w / 2.0 + 0.03), (ETU_H + 0.05) / 2.0, z), pieli)
+		_s(_box(Vector3(0.06, ETU_H + 0.05, T + 0.03), Vector3(ovi_x + sx * (ovi_w / 2.0 + 0.03), (ETU_H + 0.05) / 2.0, z), pieli))
 	var kyltti := B.sign_plate(_room, "ULOS", Color(0.16, 0.32, 0.2), Color(0.96, 0.96, 0.9), 0.2, 40)
 	kyltti.position = Vector3(ovi_x, 0.85, hz - 0.04)
 	kyltti.rotation.x = -0.6
+	_s(kyltti)
 
 
 func _jalkalistat(hx: float, hz: float, c: Color, ovi_x: float, ovi_w: float) -> void:
-	_box(Vector3(2.0 * hx, 0.07, 0.014), Vector3(0, 0.035, -hz + 0.007), K.puu(c, 0))
+	_s(_box(Vector3(2.0 * hx, 0.07, 0.014), Vector3(0, 0.035, -hz + 0.007), K.puu(c, 0)))
 	for sx: float in [-1.0, 1.0]:
-		_box(Vector3(0.014, 0.07, 2.0 * hz), Vector3(sx * (hx - 0.007), 0.035, 0), K.puu(c, 2))
+		_s(_box(Vector3(0.014, 0.07, 2.0 * hz), Vector3(sx * (hx - 0.007), 0.035, 0), K.puu(c, 2)))
 	var a := ovi_x - ovi_w / 2.0 - 0.06
 	var b := ovi_x + ovi_w / 2.0 + 0.06
-	_box(Vector3(a + hx, 0.07, 0.014), Vector3((a - hx) / 2.0, 0.035, hz - 0.007), K.puu(c, 0))
-	_box(Vector3(hx - b, 0.07, 0.014), Vector3((b + hx) / 2.0, 0.035, hz - 0.007), K.puu(c, 0))
+	_s(_box(Vector3(a + hx, 0.07, 0.014), Vector3((a - hx) / 2.0, 0.035, hz - 0.007), K.puu(c, 0)))
+	_s(_box(Vector3(hx - b, 0.07, 0.014), Vector3((b + hx) / 2.0, 0.035, hz - 0.007), K.puu(c, 0)))
 
 
 ## Ikkuna takaseinän aukkoon win = [x0, x1, y0, y1]: karmi, puitteet (nx x ny ruutua), lasi, ikkunalauta ja
@@ -462,20 +541,24 @@ func _ikkuna(win: Array, zw: float, kc: Color, nx: int, ny: int, likainen := fal
 	var zc := zw - T / 2.0
 	var km := K.emali(kc)
 	var k := 0.06
-	_box(Vector3(w, k, T), Vector3(cx, y1 - k / 2.0, zc), km)
-	_box(Vector3(w, k, T), Vector3(cx, y0 + k / 2.0, zc), km)
-	_box(Vector3(k, hgt, T), Vector3(x0 + k / 2.0, cy, zc), km)
-	_box(Vector3(k, hgt, T), Vector3(x1 - k / 2.0, cy, zc), km)
+	_s(_box(Vector3(w, k, T), Vector3(cx, y1 - k / 2.0, zc), km))
+	_s(_box(Vector3(w, k, T), Vector3(cx, y0 + k / 2.0, zc), km))
+	_s(_box(Vector3(k, hgt, T), Vector3(x0 + k / 2.0, cy, zc), km))
+	_s(_box(Vector3(k, hgt, T), Vector3(x1 - k / 2.0, cy, zc), km))
 	for i in range(1, nx):
-		_box(Vector3(0.05, hgt - 2.0 * k, 0.07), Vector3(x0 + w * i / nx, cy, zc + 0.02), km)
+		_s(_box(Vector3(0.05, hgt - 2.0 * k, 0.07), Vector3(x0 + w * i / nx, cy, zc + 0.02), km))
 	for j in range(1, ny):
-		_box(Vector3(w - 2.0 * k, 0.03, 0.05), Vector3(cx, y0 + hgt * j / ny, zc + 0.02), km)
+		_s(_box(Vector3(w - 2.0 * k, 0.03, 0.05), Vector3(cx, y0 + hgt * j / ny, zc + 0.02), km))
 	var lasi := K.lasi(Color(0.62, 0.62, 0.55), 0.55) if likainen else K.lasi(Color(0.78, 0.86, 0.95), 0.25)
-	_box(Vector3(w - 2.0 * k, hgt - 2.0 * k, 0.006), Vector3(cx, cy, zc), lasi)
-	_box(Vector3(w + 0.12, 0.025, 0.2), Vector3(cx, y0 - 0.0125, zw + 0.05), K.puu(Color(0.82, 0.78, 0.68) if not likainen else Color(0.5, 0.42, 0.32), 0))
+	_s(_box(Vector3(w - 2.0 * k, hgt - 2.0 * k, 0.006), Vector3(cx, cy, zc), lasi))
+	_s(_box(Vector3(w + 0.12, 0.025, 0.2), Vector3(cx, y0 - 0.0125, zw + 0.05), K.puu(Color(0.82, 0.78, 0.68) if not likainen else Color(0.5, 0.42, 0.32), 0)))
+	# Taivas ja metsänreuna lasin takana: värit päivitetään kellon mukaan (_paivita_taivas), illalla hämärä.
 	var zt := zw - T - 0.06
-	_box(Vector3(w + 0.3, hgt + 0.3, 0.01), Vector3(cx, cy, zt), B.unshaded(Color(0.7, 0.81, 0.92)))
-	_box(Vector3(w + 0.3, hgt * 0.32, 0.01), Vector3(cx, y0 + hgt * 0.16 - 0.15, zt + 0.012), B.unshaded(Color(0.17, 0.27, 0.18)))
+	var taivas := B.unshaded(Color(0.7, 0.81, 0.92))
+	var metsa := B.unshaded(Color(0.17, 0.27, 0.18))
+	_s(_box(Vector3(w + 0.3, hgt + 0.3, 0.01), Vector3(cx, cy, zt), taivas))
+	_s(_box(Vector3(w + 0.3, hgt * 0.32, 0.01), Vector3(cx, y0 + hgt * 0.16 - 0.15, zt + 0.012), metsa))
+	_taivaat.append([taivas, metsa])
 
 
 ## Verho: laskokset pystykaistaleina vuorotellen edessä ja takana.
@@ -485,7 +568,7 @@ func _verho(x0: float, x1: float, y_top: float, y_bot: float, z: float, mat: Mat
 		var x := x0 + w * (i + 0.5)
 		var dz := 0.016 if i % 2 == 0 else -0.016
 		var rot := 28.0 if i % 2 == 0 else -28.0
-		_box(Vector3(w * 1.16, y_top - y_bot, 0.012), Vector3(x, (y_top + y_bot) / 2.0, z + dz), mat, Vector3(0, rot, 0))
+		_s(_box(Vector3(w * 1.16, y_top - y_bot, 0.012), Vector3(x, (y_top + y_bot) / 2.0, z + dz), mat, Vector3(0, rot, 0)))
 
 
 func _laatikot(lista: Array) -> void:  # [[koko, paikka, kierto astetta], ...]
@@ -499,11 +582,12 @@ func _laatikot(lista: Array) -> void:  # [[koko, paikka, kierto astetta], ...]
 		i += 1
 
 
-func _tolkki(pos: Vector3, tila: int, yaw: float, c := Color(0.72, 0.74, 0.77), nauha := Color(0.15, 0.3, 0.7)) -> void:
+func _tolkki(pos: Vector3, tila: int, yaw: float, c := Color(0.72, 0.74, 0.77), nauha := Color(0.15, 0.3, 0.7)) -> Node3D:
 	var t := K.tolkki(c, nauha, tila)
 	t.position = pos
 	t.rotation_degrees.y = yaw
 	_room.add_child(t)
+	return t
 
 
 ## Suulakepuristettu monikulmio (x, y) z0..z1: ullakon päätyseinän palat.
@@ -646,13 +730,14 @@ func _keittio(x0: float, zb: float) -> void:
 	K.putki(kn, Vector3(cx + 0.24, 1.1, zb + 0.06), Vector3(cx + 0.24, 1.07, zb + 0.24), 0.009, K.kromi())
 	for sx: float in [-1.0, 1.0]:
 		K._osa(kn, B.cyl(0.016, 0.02, 0.03, 10), Vector3(cx + 0.24 + sx * 0.08, 0.915, zb + 0.06), K.kromi())
-	_box(Vector3(1.7, 0.62, 0.32), Vector3(x0 + 0.85, 1.83, zb + 0.16), runko, Vector3.ZERO, kn)
+	# Yläkaapit ja liesituuletin ovat seinässä kiinni (seinäryhmä)
+	_s(_box(Vector3(1.7, 0.62, 0.32), Vector3(x0 + 0.85, 1.83, zb + 0.16), runko, Vector3.ZERO, kn))
 	for i in 4:
 		var ux := x0 + 0.2125 + i * 0.425
-		_box(Vector3(0.418, 0.6, 0.02), Vector3(ux, 1.83, zb + 0.33), oranssi, Vector3.ZERO, kn)
-		_box(Vector3(0.014, 0.1, 0.02), Vector3(ux + (0.17 if i % 2 == 0 else -0.17), 1.6, zb + 0.348), kahva, Vector3.ZERO, kn)
-	_box(Vector3(0.6, 0.1, 0.36), Vector3(lx, 1.47, zb + 0.18), K.emali(Color(0.5, 0.32, 0.17)), Vector3.ZERO, kn)
-	_box(Vector3(0.5, 0.008, 0.2), Vector3(lx, 1.418, zb + 0.22), B.mat(Color(0.3, 0.3, 0.3)), Vector3.ZERO, kn)
+		_s(_box(Vector3(0.418, 0.6, 0.02), Vector3(ux, 1.83, zb + 0.33), oranssi, Vector3.ZERO, kn))
+		_s(_box(Vector3(0.014, 0.1, 0.02), Vector3(ux + (0.17 if i % 2 == 0 else -0.17), 1.6, zb + 0.348), kahva, Vector3.ZERO, kn))
+	_s(_box(Vector3(0.6, 0.1, 0.36), Vector3(lx, 1.47, zb + 0.18), K.emali(Color(0.5, 0.32, 0.17)), Vector3.ZERO, kn))
+	_s(_box(Vector3(0.5, 0.008, 0.2), Vector3(lx, 1.418, zb + 0.22), B.mat(Color(0.3, 0.3, 0.3)), Vector3.ZERO, kn))
 	_pinta(Vector3(1.7, 0.625, 0.01), Vector3(x0 + 0.85, 1.2075, zb + 0.005),
 		K.tapetti(Color(0.9, 0.86, 0.76), Color(0.9, 0.52, 0.16), Color(0.48, 0.3, 0.16), 4, 0.15, 0.0), false, kn)
 	_aseta(K.kahvinkeitin(), Vector3(cx + 0.95, 0.895, zb + 0.2), Vector3(0, 0, 1), kn)
@@ -684,30 +769,30 @@ func _build_kiertotie() -> void:
 	var verho := K.kangas(Color(0.86, 0.5, 0.16), 4, Color(0.95, 0.78, 0.45), Color(0.55, 0.28, 0.12), 0.16)
 	_verho(-1.42, -0.98, 2.16, 0.78, -hz + 0.08, verho)
 	_verho(0.08, 0.52, 2.16, 0.78, -hz + 0.08, verho)
-	K.putki(_room, Vector3(-1.5, 2.2, -hz + 0.08), Vector3(0.6, 2.2, -hz + 0.08), 0.012, K.puu(Color(0.4, 0.25, 0.12), 0))
-	_aseta(K.patteri(0.9), Vector3(-0.35, 0, -hz), Vector3(0, 0, 1), _room)
-	_aseta(K.kasvi(), Vector3(-0.62, 0.85, -hz + 0.06), Vector3(0, 0, 1), _room)
+	_s(K.putki(_room, Vector3(-1.5, 2.2, -hz + 0.08), Vector3(0.6, 2.2, -hz + 0.08), 0.012, K.puu(Color(0.4, 0.25, 0.12), 0)))
+	_s(_aseta(K.patteri(0.9), Vector3(-0.35, 0, -hz), Vector3(0, 0, 1), _room))
+	_s(_aseta(K.kasvi(), Vector3(-0.62, 0.85, -hz + 0.06), Vector3(0, 0, 1), _room))
 	_keittio(0.62, -hz)
 	# Jääkaapin paikka: pistorasia ja vaaleampi jälki linoleumissa (näkyvät, kun jääkaappia ei vielä ole)
-	_box(Vector3(0.08, 0.08, 0.02), Vector3(2.82, 0.32, -hz + 0.01), K.emali(Color(0.95, 0.95, 0.92)))
+	_s(_box(Vector3(0.08, 0.08, 0.02), Vector3(2.82, 0.32, -hz + 0.01), K.emali(Color(0.95, 0.95, 0.92))))
 	for sx: float in [-1.0, 1.0]:
-		_box(Vector3(0.012, 0.012, 0.004), Vector3(2.82 + sx * 0.012, 0.32, -hz + 0.021), B.mat(Color(0.1, 0.1, 0.1)))
+		_s(_box(Vector3(0.012, 0.012, 0.004), Vector3(2.82 + sx * 0.012, 0.32, -hz + 0.021), B.mat(Color(0.1, 0.1, 0.1))))
 	_box(Vector3(0.54, 0.002, 0.56), Vector3(2.66, 0.005, -hz + 0.3), B.mat(Color(0.5, 0.36, 0.24)))
-	var lamppu := K.kattolamppu(0)
-	_aseta(lamppu, Vector3(-0.5, h, 0.5), Vector3(0, 0, 1), _room)  # yläkamerasta lamppu näkyy n. 1 m taaempana
-	_valo(Vector3(-0.5, h + float(lamppu.get_meta("valo_y")) - 0.05, 0.5), Color(1.0, 0.86, 0.66), 0.9, 8.0, true)
+	# Yleisvalo näkymättömänä keskellä (kuten muissa sisätiloissa) ja oranssi lukuvalo seinällä nojatuolin yllä.
+	_valo(Vector3(-0.5, 1.9, 0.5), Color(1.0, 0.86, 0.66), 0.9, 8.0, true)
 	_valo(Vector3(1.6, 2.1, -1.4), Color(1.0, 0.92, 0.8), 0.3, 5.0, false)
+	_seinavalo(K.seinalamppu(0), Vector3(-hx, 1.5, 0.95), Vector3(1, 0, 0), Color(1.0, 0.82, 0.55), 0.55)
 	var j1 := K.juliste("ROUTASIELU", Color(0.14, 0.1, 0.16), Color(0.98, 0.86, 0.3), 0, Vector2(0.5, 0.7))
-	_aseta(j1, Vector3(-2.42, 1.5, -hz + 0.001), Vector3(0, 0, 1), _room)
+	_s(_aseta(j1, Vector3(-2.42, 1.5, -hz + 0.001), Vector3(0, 0, 1), _room))
 	_room_osat["juliste0"] = j1
 	var j2 := K.juliste("LEIJONAT 95", Color(0.96, 0.96, 0.94), Color(0.1, 0.22, 0.6), 1, Vector2(0.42, 0.56),
 		Color(0.96, 0.96, 0.94), Color(0.1, 0.25, 0.62))
-	_aseta(j2, Vector3(-1.7, 1.6, -hz + 0.001), Vector3(0, 0, 1), _room)
+	_s(_aseta(j2, Vector3(-1.7, 1.6, -hz + 0.001), Vector3(0, 0, 1), _room))
 	_room_osat["juliste1"] = j2
 	_aseta(K.rasymatto(Vector2(1.5, 0.7)), Vector3(-1.94, 0, -0.75), Vector3(0, 0, 1), _room)
 	_box(Vector3(0.8, 0.012, 0.5), Vector3(ovi_x, 0.006, hz - 0.32), K.kangas(Color(0.42, 0.3, 0.18), 0, Color(0.6, 0.48, 0.3), Color(0.25, 0.17, 0.1)))
 	var naul := K.naulakko(3, Color(0.24, 0.3, 0.2))
-	_aseta(naul, Vector3(hx, 1.62, 1.35), Vector3(-1, 0, 0), _room)
+	_s(_aseta(naul, Vector3(hx, 1.62, 1.35), Vector3(-1, 0, 0), _room))
 	_room_osat["naulakko"] = naul
 	_laatikot([[Vector3(0.55, 0.42, 0.42), Vector3(-2.5, 0, 1.75), 4.0],
 		[Vector3(0.45, 0.32, 0.36), Vector3(-2.48, 0.42, 1.74), -10.0],
@@ -722,7 +807,7 @@ func _build_kiertotie() -> void:
 	_L["poyta"] = [Vector3(0.95, 0, -0.35), Vector3(0, 0, 1), Vector2(0.8, 0.6), 1, Color(0.6, 0.42, 0.25)]
 	_L["tuolit"] = [[Vector3(0.35, 0, -0.35), Vector3(1, 0, 0)], [Vector3(1.55, 0, -0.35), Vector3(-1, 0, 0)]]
 	_L["puhelin_poyta"] = [Vector3(0.18, 0, -0.06), Vector3(-0.2, 0, 1).normalized()]
-	_L["spot_puhelin_poyta"] = Vector3(1.05, 0, 0.35)
+	_L["spot_puhelin_poyta"] = Vector3(1.1, 0, -1.12)  # pöydän takana: kävelijä ei peitä puhelinta yläkameralta
 	_L["puhelin_teline"] = [Vector3(hx - 0.25, 0, 0.3), Vector3(-1, 0, 0), "poyta"]
 	_L["spot_puhelin_teline"] = Vector3(hx - 0.9, 0, 0.3)
 	_L["nojatuoli"] = [Vector3(-2.38, 0, 0.35), Vector3(1, 0, 0.32).normalized()]
@@ -746,39 +831,39 @@ func _build_gasthaus() -> void:
 	var lista := K.puu(Color(0.45, 0.3, 0.18), 0)
 	var x0: float = win[0]
 	var x1: float = win[1]
-	_box(Vector3(x0 + hx, 0.035, 0.022), Vector3((-hx + x0) / 2.0, 0.95, -hz + 0.011), lista)
-	_box(Vector3(hx - x1, 0.035, 0.022), Vector3((x1 + hx) / 2.0, 0.95, -hz + 0.011), lista)
+	_s(_box(Vector3(x0 + hx, 0.035, 0.022), Vector3((-hx + x0) / 2.0, 0.95, -hz + 0.011), lista))
+	_s(_box(Vector3(hx - x1, 0.035, 0.022), Vector3((x1 + hx) / 2.0, 0.95, -hz + 0.011), lista))
 	for sx: float in [-1.0, 1.0]:
-		_box(Vector3(0.022, 0.035, 2.0 * hz), Vector3(sx * (hx - 0.011), 0.95, 0), K.puu(Color(0.45, 0.3, 0.18), 2))
+		_s(_box(Vector3(0.022, 0.035, 2.0 * hz), Vector3(sx * (hx - 0.011), 0.95, 0), K.puu(Color(0.45, 0.3, 0.18), 2)))
 	_ikkuna(win, -hz, Color(0.95, 0.95, 0.93), 2, 3)
 	var pm := K.pitsi(Color(0.97, 0.96, 0.92), 0.05)
 	_verho(-0.32, -0.04, 2.26, 0.86, -hz + 0.07, pm, 4)
 	_verho(0.54, 0.82, 2.26, 0.86, -hz + 0.07, pm, 4)
-	_box(Vector3(1.2, 0.2, 0.01), Vector3(0.25, 2.2, -hz + 0.09), pm)
-	K.putki(_room, Vector3(-0.42, 2.31, -hz + 0.075), Vector3(0.92, 2.31, -hz + 0.075), 0.008, K.kromi())
-	_aseta(K.patteri(0.65, true), Vector3(0.25, 0, -hz), Vector3(0, 0, 1), _room)
-	_aseta(K.kasvi(true), Vector3(0.45, 0.82, -hz + 0.06), Vector3(0, 0, 1), _room)
+	_s(_box(Vector3(1.2, 0.2, 0.01), Vector3(0.25, 2.2, -hz + 0.09), pm))
+	_s(K.putki(_room, Vector3(-0.42, 2.31, -hz + 0.075), Vector3(0.92, 2.31, -hz + 0.075), 0.008, K.kromi()))
+	_s(_aseta(K.patteri(0.65, true), Vector3(0.25, 0, -hz), Vector3(0, 0, 1), _room))
+	_s(_aseta(K.kasvi(true), Vector3(0.45, 0.82, -hz + 0.06), Vector3(0, 0, 1), _room))
 	var pa := K.pesuallas()
-	_aseta(pa, Vector3(hx, 0, -0.05), Vector3(-1, 0, 0), _room)
+	_s(_aseta(pa, Vector3(hx, 0, -0.05), Vector3(-1, 0, 0), _room))
 	_room_osat["pesuallas"] = pa
 	var pb := StaticBody3D.new()  # kävelijä ei kulje altaan läpi
 	pb.position = Vector3(hx - 0.22, 0.55, -0.05)
 	pb.add_child(B.box_shape(Vector3(0.44, 1.1, 0.52)))
 	_room.add_child(pb)
 	var naul := K.naulakko(4, Color(0.3, 0.3, 0.33))
-	_aseta(naul, Vector3(hx, 1.7, 1.15), Vector3(-1, 0, 0), _room)
+	_s(_aseta(naul, Vector3(hx, 1.7, 1.15), Vector3(-1, 0, 0), _room))
 	_room_osat["naulakko"] = naul
 	var taulu := K.juliste("", Color(0.95, 0.93, 0.86), Color.BLACK, 3, Vector2(0.46, 0.36))
-	_aseta(taulu, Vector3(-0.95, 1.62, -hz + 0.001), Vector3(0, 0, 1), _room)
+	_s(_aseta(taulu, Vector3(-0.95, 1.62, -hz + 0.001), Vector3(0, 0, 1), _room))
 	_room_osat["juliste0"] = taulu
 	var j2 := K.juliste("LEIJONAT 95", Color(0.96, 0.96, 0.94), Color(0.1, 0.22, 0.6), 1, Vector2(0.36, 0.48),
 		Color(0.96, 0.96, 0.94), Color(0.1, 0.25, 0.62))
-	_aseta(j2, Vector3(1.2, 1.55, -hz + 0.001), Vector3(0, 0, 1), _room)
+	_s(_aseta(j2, Vector3(1.2, 1.55, -hz + 0.001), Vector3(0, 0, 1), _room))
 	_room_osat["juliste1"] = j2
-	var lamppu := K.kattolamppu(1)
-	_aseta(lamppu, Vector3(-0.2, h, 0.55), Vector3(0, 0, 1), _room)
-	_valo(Vector3(-0.2, h + float(lamppu.get_meta("valo_y")) - 0.05, 0.55), Color(1.0, 0.84, 0.62), 0.85, 7.0, true)
+	# Yleisvalo näkymättömänä (kuten muissa sisätiloissa) ja messinkinen seinävalaisin sängyn päädyssä.
+	_valo(Vector3(-0.2, 2.15, 0.55), Color(1.0, 0.84, 0.62), 0.85, 7.0, true)
 	_valo(Vector3(1.4, 2.0, 0.6), Color(1.0, 0.9, 0.78), 0.25, 5.0, false)
+	_seinavalo(K.seinalamppu(1), Vector3(-hx, 1.3, -1.6), Vector3(1, 0, 0), Color(1.0, 0.84, 0.6), 0.5)
 	_aseta(K.rasymatto(Vector2(1.3, 0.6), Color(0.45, 0.5, 0.3), Color(0.7, 0.35, 0.3), Color(0.82, 0.78, 0.62)),
 		Vector3(-0.95, 0, -0.95), Vector3(1, 0, 0), _room)
 	_laatikot([[Vector3(0.5, 0.38, 0.4), Vector3(-0.4, 0, 1.62), 8.0],
@@ -811,7 +896,7 @@ func _build_asema() -> void:
 	var ovi_x := 1.5
 	var lauta := K.tapetti(Color(0.5, 0.4, 0.29), Color.BLACK, Color.BLACK, 2, 0.13, 0.45)
 	var lauta1 := K.tapetti(Color(0.45, 0.36, 0.26), Color.BLACK, Color.BLACK, 2, 0.15, 0.3, 0.0, Color.BLACK, false)
-	_lattia(hx, hz, K.lattia(3, Color(0.4, 0.34, 0.26), Color(0.48, 0.4, 0.31), 0.2))
+	_lattia(hx, hz, K.lattia(3, Color(0.4, 0.34, 0.26), Color(0.48, 0.4, 0.31), 0.2, Vector2(hx, hz), hx - xk))
 	for sx: float in [-1.0, 1.0]:
 		_pinta(Vector3(T, polvi, 2.0 * hz + 2.0 * T), Vector3(sx * (hx + T / 2.0), polvi / 2.0, 0), lauta, true)
 	var wy0 := 1.35
@@ -832,9 +917,10 @@ func _build_asema() -> void:
 	_vinokatto(Vector2(-hx, polvi), Vector2(-xk, katto), hz, lauta1)
 	_vinokatto(Vector2(hx, polvi), Vector2(xk, katto), hz, lauta1)
 	_tasakatto(xk, katto, hz, lauta1)
-	var lamppu := K.kattolamppu(2)
-	_aseta(lamppu, Vector3(0.0, katto, -0.3), Vector3(0, 0, 1), _room)
-	_valo(Vector3(0.0, katto + float(lamppu.get_meta("valo_y")) - 0.06, -0.3), Color(1.0, 0.8, 0.52), 1.0, 7.0, true)
+	_ullakon_reunat(hx, hz, polvi, katto, xk, lauta1)
+	# Yleisvalo näkymättömänä (kuten muissa sisätiloissa) ja paljas hehkulamppu posliinikannassa päätyseinällä.
+	_valo(Vector3(0.0, 1.95, -0.3), Color(1.0, 0.8, 0.52), 1.0, 7.0, true)
+	_seinavalo(K.seinalamppu(2), Vector3(-0.62, 1.8, -hz), Vector3(0, 0, 1), Color(1.0, 0.8, 0.5), 0.6)
 	# Mopopoikien kätkö takanurkassa vinokaton alla: pinotut pahvilaatikot ja urheilukassi
 	var kat := Node3D.new()
 	kat.name = "Katko"
@@ -854,14 +940,14 @@ func _build_asema() -> void:
 	_tolkki(Vector3(-2.2, 0, -2.3), 0, 0.0, Color(0.85, 0.7, 0.25), Color(0.6, 0.12, 0.1))
 	_tolkki(Vector3(2.15, 0.85, -2.2), 0, 0.0)
 	_tolkki(Vector3(1.8, 0, -1.25), 2, 70.0, Color(0.85, 0.7, 0.25), Color(0.6, 0.12, 0.1))
-	_tolkki(Vector3(0.12, 1.35, -hz + 0.05), 0, 0.0)
+	_s(_tolkki(Vector3(0.12, 1.35, -hz + 0.05), 0, 0.0))  # ikkunalaudalla
 	var j1 := K.juliste("MOPOKERHO", Color(0.95, 0.82, 0.2), Color(0.1, 0.08, 0.08), 2, Vector2(0.45, 0.6),
 		Color(0.95, 0.82, 0.2), Color(0.1, 0.08, 0.08))
-	_aseta(j1, Vector3(-1.1, 1.35, -hz + 0.001), Vector3(0, 0, 1), _room)
+	_s(_aseta(j1, Vector3(-1.1, 1.35, -hz + 0.001), Vector3(0, 0, 1), _room))
 	_room_osat["juliste0"] = j1
 	var j2 := K.juliste("LEIJONAT 95", Color(0.9, 0.9, 0.86), Color(0.1, 0.22, 0.6), 1, Vector2(0.38, 0.5),
 		Color(0.9, 0.9, 0.86), Color(0.1, 0.25, 0.62))
-	_aseta(j2, Vector3(1.62, 1.25, -hz + 0.001), Vector3(0, 0, 1), _room)
+	_s(_aseta(j2, Vector3(1.62, 1.25, -hz + 0.001), Vector3(0, 0, 1), _room))
 	j2.rotation_degrees.z = -4.0
 	_room_osat["juliste1"] = j2
 	_laatikot([[Vector3(0.5, 0.38, 0.4), Vector3(0.45, 0, 1.95), -6.0], [Vector3(0.45, 0.32, 0.36), Vector3(-0.2, 0, 2.05), 10.0]])
@@ -875,7 +961,7 @@ func _build_asema() -> void:
 	_L["poyta"] = [Vector3(0.1, 0, 0.0), Vector3(0, 0, 1), Vector2(0.8, 0.6), 0, Color(0.5, 0.36, 0.22)]
 	_L["tuolit"] = [[Vector3(-0.5, 0, 0.0), Vector3(1, 0, 0)], [Vector3(0.7, 0, 0.0), Vector3(-1, 0, 0)]]
 	_L["puhelin_poyta"] = [Vector3(-0.15, 0, 0.05), Vector3(0, 0, 1)]
-	_L["spot_puhelin_poyta"] = Vector3(0.0, 0, 0.7)
+	_L["spot_puhelin_poyta"] = Vector3(-0.05, 0, -0.68)  # pöydän takana: kävelijä ei peitä puhelinta yläkameralta
 	_L["puhelin_teline"] = [Vector3(-1.6, 0, -2.2), Vector3(0, 0, 1), "jakkara"]
 	_L["spot_puhelin_teline"] = Vector3(-1.05, 0, -1.9)
 	_L["nojatuoli"] = [Vector3(-1.75, 0, 1.45), Vector3(0.8, 0, -0.6).normalized()]
@@ -901,6 +987,13 @@ func _place_guest(ch: Node3D, w: String) -> void:
 	ch.set_meta("istuu_valmis", false)
 	ch.clear_ik()
 	ch.clear_contacts()
+	# Edellisen paikan ohitukset pois: nojatuolin selkäkulmat jäivät muuten sängylle tai ikkunalle siirretyn vieraan
+	# selkään (taaksepäin nojaava seisoja). Looks.make ei aseta ohituksia, joten tyhjästä aloittaminen on turvallista.
+	ch.clear_overrides()
+	if ch.has_meta("selka_kulmat"):
+		ch.remove_meta("selka_kulmat")
+	ch.lapimenot = true
+	Contact.reset_hats(ch)
 	var body: StaticBody3D = ch.get_node_or_null("VierasRunko")
 	if body != null:
 		ch.remove_child(body)
@@ -918,6 +1011,10 @@ func _place_guest(ch: Node3D, w: String) -> void:
 		return
 	body.add_child(B.capsule_shape(0.25, 1.1))
 	var node: Node3D = _seat_nodes[w]
+	# Kehon läpimenokorjaus (Lapimenot) pois tarkennuksen loppuun (_tarkenna): Sitting_Idle-animaation kädet painuvat
+	# alustavassa asennossa reisiin (Santtu 5-6 cm), ja korjaus kiertäisi kyynärpäätä yli nivelrajan (NIVELRAJA
+	# kiertokulma). Pose.sit:n käsien sovitus (_fit_hands) mittaa silloin myös todellisen raon eikä korjattua.
+	ch.lapimenot = false
 	ch.play("Sitting_Idle", 0.0)
 	var d := Seat.of(node)
 	if is_inside_tree() and ch.is_inside_tree():
@@ -926,49 +1023,244 @@ func _place_guest(ch: Node3D, w: String) -> void:
 		front = Vector3(front.x, 0, front.z).normalized()
 		Pose.seat(ch, front, node.transform * (d["seat"] as Vector3))
 		Pose.feet_to_floor(ch, 0.0, front)
-	_refine_guest(ch, node, w, gen)
+	_tarkennus.append([ch, node, w, gen, Engine.get_process_frames()])
 
 
-func _refine_guest(ch: Node3D, node: Node3D, w: String, gen: int) -> void:
-	if not is_inside_tree():
-		await tree_entered
-	while true:
-		if not is_inside_tree():
-			return
-		await get_tree().process_frame
-		if not is_instance_valid(ch) or int(ch.get_meta("istu_gen", 0)) != gen or not is_instance_valid(node):
-			return
-		if ch.is_inside_tree() and node.is_inside_tree() and Engine.get_process_frames() >= int(ch.get("born_frame")) + 4:
-			break
-	var style := Pose.RENTO if w == "nojatuoli" else Pose.SUORA
+## Odottavat istujat tarkennetaan, kun verkko on paistettavissa (4 ruutua hahmon luonnista) ja vähintään ruutu on kulunut
+## sijoituksesta. Ajetaan _process:ssa eikä korutiinina: jos huone tai vieras vapautetaan kesken, mitään ei jää odottamaan.
+func _tarkenna_vieraat() -> void:
+	if _tarkennus.is_empty():
+		return
+	var lista := _tarkennus
+	_tarkennus = []
+	var f := Engine.get_process_frames()
+	for t: Array in lista:
+		var ch: Variant = t[0]
+		var node: Variant = t[1]
+		if not is_instance_valid(ch) or (ch as Node).is_queued_for_deletion() or int((ch as Node).get_meta("istu_gen", 0)) != int(t[3]) \
+				or not is_instance_valid(node) or (node as Node).is_queued_for_deletion():
+			continue  # vieras poistettu tai istutettu jo uudelleen
+		if not ((ch as Node).is_inside_tree() and (node as Node).is_inside_tree()) or f < int((ch as Node).get("born_frame")) + 4 or f <= int(t[4]):
+			_tarkennus.append(t)
+			continue
+		_tarkenna(ch, node, str(t[2]))
+
+
+func _tarkenna(ch: Node3D, node: Node3D, w: String) -> void:
 	var opts := {}
 	if w == "sanky" and node.name.begins_with("Patja"):
 		opts = {"jalat_ulos": 1.6}  # matala patja: jalat pidemmälle eteen, ettei polvi nouse leukaan
-	Pose.sit(ch, node, style, opts)
+	Pose.sit(ch, node, Pose.SUORA, opts)
 	if w == "nojatuoli":
 		_selka_nojaan(ch, node)
+	ch.lapimenot = true  # pois _place_guest:ssa
+	_kadet_irti(ch)
+	_kadet_korjattuina(ch)
 	ch.set_meta("istuu_valmis", true)
 
 
-## Selkä selkätyynyyn. Pose.sit (Contact.fit_back) sovittaa selän alhaalta ylös, mutta alaselkä ei yllä tasaiseen
-## tyynyyn (pakarat ulottuvat taaemmas), jolloin sovitus jää alaselkään ja keski- ja yläselkä jäävät n. 12 cm irti.
-## Kallistetaan rintarankaa (spine_02, spine_03; alaselkä ja lantio pysyvät paikallaan) lisää taaksepäin samasta
-## x-akselista kuin Contact.lean_spine (+ = taakse), kunnes keski- ja yläselän takapinta on tyynyn pinnassa (rako
-## 0...1,2 cm, mitattu paistetusta verkosta). Lisäkallistus enintään 0,55 rad (nivelet.gd: ojennus spine_02 24,
-## spine_03 17 astetta), eikä alaselkä saa painua tyynyyn yli 1 cm. Lopuksi niska ja pää taipuvat eteen niin, että
-## katse on yhtä vaakasuora kuin ennen lisäkallistusta (korkeintaan 5 astetta ylös), eikä mies tuijota kattoon.
+const KASI_LIUKU := 0.02  # käden liu'utus reittä pitkin kerrallaan (m)
+const KASI_EHDOKKAITA := 9  # _kasi_ehdokas: 3 liu'utusta polvea kohti, 6 asentoa reiden ulkosyrjällä
+## Ehdokkaat 3-8: käsi ulospäin (m) ja eteenpäin reittä pitkin (m) perusasennosta.
+const KASI_ULOS := [[0.06, 0.0], [0.09, 0.0], [0.12, 0.0], [0.06, 0.04], [0.09, 0.04], [0.12, 0.04]]
+
+
+## Kädet irti vartalosta. Jos kehon läpimenokorjaus (Lapimenot) siirtää kättä tai kyynärpäätä jossain Sitting_Idle-
+## animaation vaiheessa (_korjattavat), käsi kokeilee ehdokasasentoja (_kasi_ehdokas) perusasennon (Pose.sit,
+## _selka_nojaan) suhteen järjestyksessä, ja kämmen lasketaan joka kerta reiden pintaan (Pose._fit_hands paistetusta
+## verkosta, läpimenokorjaus pois mittauksen ajaksi). Ensimmäinen ehdokas, jossa korjattavaa ei ole, jää voimaan; jos
+## mikään ei kelpaa, käsi palaa perusasentoon ja korjaus paistetaan IK:hon (_kadet_korjattuina). Kämmen jää näin
+## reidelle: pelkkä paisto nostaisi kättä ilmaan. Hahmon avaruudessa kuten set_ik; kädet erikseen (eri esteet).
+func _kadet_irti(ch: Node3D) -> void:
+	var ik: Dictionary = ch.get("_ik")
+	var base := {}
+	var idx := {"_l": -1, "_r": -1}
+	for lr: String in ["_l", "_r"]:
+		if ik.has("arm" + lr):
+			base[lr] = [(ik["arm" + lr] as Array)[3], (ik["arm" + lr] as Array)[4]]
+	var sivut := _korjattavat(ch)
+	for it in KASI_EHDOKKAITA:
+		if sivut.is_empty():
+			break
+		var moved := false
+		for lr: String in sivut:
+			if idx[lr] + 1 >= KASI_EHDOKKAITA:
+				continue
+			idx[lr] += 1
+			var pe := _kasi_ehdokas(ch, lr, base[lr], idx[lr])
+			(ik["arm" + lr] as Array)[3] = pe[0]
+			(ik["arm" + lr] as Array)[4] = pe[1]
+			moved = true
+		if not moved:
+			break
+		ch.lapimenot = false
+		Pose._fit_hands(ch)
+		ch.lapimenot = true
+		sivut = _korjattavat(ch)
+	var palautettu := []
+	for lr: String in sivut:
+		if idx[lr] >= 0:
+			(ik["arm" + lr] as Array)[3] = base[lr][0]
+			(ik["arm" + lr] as Array)[4] = base[lr][1]
+			palautettu.append(lr)
+	if not palautettu.is_empty():
+		ch.lapimenot = false
+		Pose._fit_hands(ch)
+		ch.lapimenot = true
+	ch.refresh_pose()
+	if B.diag() and (idx["_l"] >= 0 or idx["_r"] >= 0):
+		print("KAMPPA kädet irti %s: ehdokas vasen %d, oikea %d (-1 = perusasento), perusasentoon palautettu %s" % [
+			ch.name, idx["_l"], idx["_r"], str(palautettu)])
+
+
+## Käden ehdokasasento i perusasennon base = [kohde, napa] suhteen (hahmon avaruus): [kohde, napa].
+##  0-2: käsi ja kyynärpää liukuvat reittä pitkin polvea kohti ja hieman ulos KASI_LIUKU kerrallaan (sängyllä oikea
+##       käsi pois rinnan alta).
+##  3-8: käsi reiden ulkosyrjälle (KASI_ULOS) ja kyynärpää ulos sivulle: nojatuolissa nojaavan kyynärvarret kulkisivat
+##       keskilinjan sylistä vatsan läpi (Helena: kyynärvarsi spine_01- ja spine_02-kappaleissa 2-3 cm); ulompaa ne
+##       kulkevat vatsan sivuitse reiden suuntaisesti.
+func _kasi_ehdokas(ch: Node3D, lr: String, base: Array, i: int) -> Array:
+	var hip: Vector3 = ch.bone_position("thigh" + lr)
+	var knee: Vector3 = ch.bone_position("calf" + lr)
+	var hip_o: Vector3 = ch.bone_position("thigh" + ("_r" if lr == "_l" else "_l"))
+	var fwd := Vector3(knee.x - hip.x, 0, knee.z - hip.z).normalized()
+	var ulos := Vector3(hip.x - hip_o.x, 0, hip.z - hip_o.z).normalized()
+	var p0: Vector3 = base[0]
+	var e0: Vector3 = base[1]
+	if i < 3:
+		var dv := (fwd + ulos * 0.4).normalized() * KASI_LIUKU * (i + 1)
+		return [p0 + dv, e0 + dv]
+	var sh: Vector3 = ch.bone_position("upperarm" + lr)
+	var u: Array = KASI_ULOS[i - 3]
+	var p := p0 + ulos * float(u[0]) + fwd * float(u[1])
+	return [p, (sh + p) * 0.5 + ulos * 0.25 + Vector3.DOWN * 0.05]
+
+
+## Kädet, joita kehon läpimenokorjaus siirtää (käsi tai kyynärpää yli 2 mm) jossain animaation viidestä vaiheesta.
+func _korjattavat(ch: Node3D) -> Array:
+	var out := []
+	var ik: Dictionary = ch.get("_ik")
+	var ap: AnimationPlayer = ch.get("anim")
+	var t0 := 0.0
+	var pituus := 0.0
+	if ap != null and ap.current_animation != "":
+		t0 = ap.current_animation_position
+		pituus = ap.current_animation_length
+	var vanha: bool = ch.get("lapimenot")
+	for vaihe: float in ([0.0, 0.2, 0.4, 0.6, 0.8] if pituus > 0.0 else [0.0]):
+		if pituus > 0.0:
+			ap.seek(fposmod(t0 + vaihe * pituus, pituus), true)
+		ch.lapimenot = false
+		ch.refresh_pose()
+		var ennen := {}
+		for lr: String in ["_l", "_r"]:
+			ennen[lr] = [ch.bone_position("hand" + lr), ch.bone_position("lowerarm" + lr)]
+		ch.lapimenot = true
+		ch.refresh_pose()
+		for lr: String in ["_l", "_r"]:
+			if lr in out or not ik.has("arm" + lr):
+				continue
+			var e: Array = ennen[lr]
+			if ch.bone_position("hand" + lr).distance_to(e[0]) > 0.002 or ch.bone_position("lowerarm" + lr).distance_to(e[1]) > 0.002:
+				out.append(lr)
+	if pituus > 0.0:
+		ap.seek(t0, true)
+	ch.lapimenot = vanha
+	ch.refresh_pose()
+	return out
+
+
+## Varakeino, jos _kadet_irti ei löytänyt puhdasta asentoa: kehon läpimenokorjaus (Lapimenot) paistetaan käsien
+## IK:hon, ettei sama korjaus toistu joka ruudulla (käsi voi silloin jäädä reiden yläpuolelle). Korjaus ajetaan
+## animaation viidessä vaiheessa, ja käden kohde ja IK:n napa (kyynärpää) otetaan korjatusta asennosta (hahmon avaruus,
+## kuten set_ik); osittainen korjaus jatkuu seuraavalla kierroksella (enintään 4 kertaa vaihetta kohden). Korjaus vie
+## kättä vain ulos kappaleista, joten myöhemmän vaiheen korjaus ei tuo läpimenoa aiempaan vaiheeseen.
+func _kadet_korjattuina(ch: Node3D) -> void:
+	var ik: Dictionary = ch.get("_ik")
+	var ap: AnimationPlayer = ch.get("anim")
+	var t0 := 0.0
+	var pituus := 0.0
+	if ap != null and ap.current_animation != "":
+		t0 = ap.current_animation_position
+		pituus = ap.current_animation_length
+	var ennen := 0
+	var vaiheet := [0.0, 0.2, 0.4, 0.6, 0.8] if pituus > 0.0 else [0.0]
+	for vaihe: float in vaiheet:
+		if pituus > 0.0:
+			ap.seek(fposmod(t0 + vaihe * pituus, pituus), true)
+		ch.refresh_pose()
+		ennen = maxi(ennen, int(ch.get("lapimeno_korjaukset")))
+		for i in 4:
+			if int(ch.get("lapimeno_korjaukset")) == 0:
+				break
+			for lr: String in ["_l", "_r"]:
+				if ik.has("arm" + lr):
+					var c: Array = ik["arm" + lr]
+					c[3] = ch.bone_position("hand" + lr)
+					c[4] = ch.bone_position("lowerarm" + lr)
+			ch.refresh_pose()
+	if pituus > 0.0:
+		ap.seek(t0, true)
+	ch.refresh_pose()
+	if B.diag() and ennen > 0:
+		print("KAMPPA kädet korjattuina %s: läpimenokorjauksia enintään %d -> %d" % [ch.name, ennen, int(ch.get("lapimeno_korjaukset"))])
+
+
+const NOJA_PAINUMA := 0.015  # pakaroiden suurin painuma rakolevyyn tai selkätyynyn alareunaan (m)
+
+
+## Selkä nojatuolin selkätyynyyn. Tuolissa on rako istuintyynyn ja selkätyynyn välissä ja sen takana rakolevy
+## (kalusteet.gd nojatuoli): pakarat menevät tyynyn alle, joten koko selkä nojaa tyynyyn ilman notkoa eikä selkärankaa
+## tarvitse taivuttaa kaarelle. Pose.sit SUORA istuttaa ensin (pakarat istuimelle), sitten tämä. Kaikki mitataan
+## paistetusta verkosta maailman avaruudessa; kulmat + = taakse samasta x-akselista kuin Contact.lean_spine.
+##  1. Selkäranka taakse tyynyn kulmassa (Contact.lean_spine, kuten Pose RENTO).
+##  2. Koko hahmo vaakasuunnassa taakse, kunnes alaselkä (spine_01 tyynyn kohdalla) painuu tyynyyn; pakarat eivät saa
+##     painua rakolevyyn eivätkä tyynyn alareunaan yli NOJA_PAINUMA (puolitushaku, jos ne tulevat vastaan ensin).
+##  3. Keski- ja yläselkä (spine_02, spine_03) alhaalta ylös tyynyyn kääntämällä nikamaa nivelrajojen sisällä.
+##  4. Niska ja pää: katse yhtä vaakasuora kuin istuessa (korkeintaan 5 astetta ylös), ei tuijoteta kattoon.
+##  5. Jalat ojennukseen (kuten Pose RENTO), kädet syliin ja painuvat kontaktipinnat (istuin ja selkätyyny).
 func _selka_nojaan(ch: Node3D, node: Node3D) -> void:
 	var d := Seat.of(node)
-	if not d.has("back") or DisplayServer.get_name() == "headless":
+	if not d.has("back") or not node.has_meta("selkatyyny") or not node.has_meta("rakolevy") or DisplayServer.get_name() == "headless":
 		return
-	var bp: Vector3 = to_local(node.to_global(d["back"]["p"]))
-	var bn: Vector3 = (global_transform.basis.inverse() * (node.global_transform.basis * (d["back"]["n"] as Vector3))).normalized()
-	var ang: Dictionary = (ch.get_meta("selka_kulmat") as Dictionary).duplicate() if ch.has_meta("selka_kulmat") else {}
+	# Välivaiheissa (selkä taakse, hahmon siirto) Pose.sit:n kädet jäisivät reisille olkapäiden siirtyessä: ilman käsien
+	# IK:ta asennot, joita ei koskaan piirretä, eivät väännä kyynärpäätä nivelrajoille (kehon läpimenokorjaus on pois
+	# _place_guest:sta _tarkenna:n loppuun). Kädet asetetaan uudelleen lopussa (vaihe 5).
+	ch.clear_ik_chain("arm_l")
+	ch.clear_ik_chain("arm_r")
+	var lp := Pose.limb_points
+	var bp: Vector3 = node.to_global(d["back"]["p"])
+	var bn: Vector3 = (node.global_transform.basis * (d["back"]["n"] as Vector3)).normalized()
+	var nh := Vector3(bn.x, 0, bn.z)
+	var tyyny: MeshInstance3D = node.get_meta("selkatyyny")
+	var levy: MeshInstance3D = node.get_meta("rakolevy")
+	var tilt := asin(clampf(bn.y, 0.0, 0.9))
+	var sink: float = Elastic.sink("selka", ch.body_shape)
+	var tavoite := -sink * 0.7  # selkä painuu tyynyyn
+	# Pisteen syvyys laatikon sisällä (<= 0 ulkona) ja onko piste selkätyynyn jalanjäljellä (2 cm marginaali).
+	var syvyys := func(mi: MeshInstance3D, p: Vector3) -> float:
+		var h: Vector3 = (mi.mesh as BoxMesh).size * 0.5
+		var q: Vector3 = mi.global_transform.affine_inverse() * p
+		return minf(minf(h.x - absf(q.x), h.y - absf(q.y)), h.z - absf(q.z))
+	var th: Vector3 = (tyyny.mesh as BoxMesh).size * 0.5
+	var tinv: Transform3D = tyyny.global_transform.affine_inverse()
 	var rako := func(bones: Array) -> float:
 		var g := INF
-		for q in Pose.limb_points(ch, self, bones):
-			g = minf(g, (q - bp).dot(bn))
+		for p in Contact.world_points(ch, lp, bones):
+			var q: Vector3 = tinv * p
+			if absf(q.x) <= th.x + 0.02 and absf(q.y) <= th.y + 0.02:
+				g = minf(g, (p - bp).dot(bn))
 		return g
+	var painuma := func() -> float:  # lantion ja alaselän syvin piste rakolevyssä tai tyynyn sisällä alhaalta
+		var w := 0.0
+		for p in Contact.world_points(ch, lp, ["pelvis", "spine_01"]):
+			w = maxf(w, float(syvyys.call(levy, p)))
+			if (p - bp).dot(bn) < -sink - 0.004:  # etupinnan painumaa syvemmällä: tyynyn alla, ei sen edessä
+				w = maxf(w, float(syvyys.call(tyyny, p)))
+		return w
+	var siirra := func(dd: float) -> void:  # etäisyys tyynyn tasoon pienenee dd (vaakasiirto -nh)
+		ch.position += (ch.get_parent() as Node3D).global_transform.basis.inverse() * (-nh * dd / nh.length_squared())
+		ch.refresh_pose()
 	# Katseen nousukulma (rad, + = ylös): pään luun lepoasennon eteenpäin (-Z) osoittava suunta nykyasennossa.
 	var sk: Skeleton3D = ch.skeleton
 	var hi := sk.find_bone("Head")
@@ -980,37 +1272,112 @@ func _selka_nojaan(ch: Node3D, node: Node3D) -> void:
 		var f: Vector3 = to_ch * (g * (r.inverse() * (to_ch.inverse() * Vector3.FORWARD)))
 		return asin(clampf(f.normalized().y, -1.0, 1.0))
 	var k0: float = katse.call() if hi >= 0 else 0.0
-	var osuus := {"spine_02": 0.6, "spine_03": 0.4}
-	var lisa := 0.0
-	var gu := INF
-	var gl := INF
-	for i in 12:
-		ch.refresh_pose()
-		gu = rako.call(["spine_02", "spine_03"])
-		gl = rako.call(["spine_01"])
-		if gu == INF or gu < 0.012 or gl < -0.01 or lisa >= 0.55:
+	# 1. Selkäranka tyynyn kulmaan
+	var ang := {"pelvis": tilt * 0.2, "spine_01": tilt * 0.25, "spine_02": tilt * 0.3, "spine_03": tilt * 0.25, "neck_01": 0.0, "Head": 0.0}
+	for b: String in ang:
+		ch.set_override(b, Vector3.RIGHT, ang[b])
+	ch.refresh_pose()
+	# 2. Hahmo taakse, kunnes alaselkä on tyynyssä (pakarat raossa)
+	var g0: float = rako.call(["spine_01"])
+	var siirto := 0.0
+	if g0 < INF:
+		var want := g0 - tavoite
+		siirra.call(want)
+		siirto = want
+		if want > 0.0 and float(painuma.call()) > NOJA_PAINUMA:
+			var a := 0.0
+			var b := want
+			for j in 9:
+				var m := (a + b) * 0.5
+				siirra.call(m - siirto)
+				siirto = m
+				if float(painuma.call()) > NOJA_PAINUMA:
+					b = m
+				else:
+					a = m
+			siirra.call(a - siirto)
+			siirto = a
+	var g1: float = rako.call(["spine_01"])
+	var pw: float = painuma.call()
+	# 3. Keski- ja yläselkä tyynyyn alhaalta ylös (nivelet.gd: ojennus spine_02 24, spine_03 17 astetta)
+	var raja := {"spine_02": [-0.2, 0.38], "spine_03": [-0.2, 0.26]}
+	for rd in 24:
+		var fixed := false
+		for bone: String in ["spine_02", "spine_03"]:
+			var g: float = rako.call([bone])
+			if g == INF or absf(g - tavoite) <= 0.003:
+				continue
+			var r: Array = raja[bone]
+			var na := clampf(float(ang[bone]) + atan2(g - tavoite, 0.12) * 0.7, r[0], r[1])
+			if absf(na - float(ang[bone])) < 0.0005:
+				continue  # nivelraja vastassa: seuraava nikama
+			ang[bone] = na
+			ch.set_override(bone, Vector3.RIGHT, na)
+			ch.refresh_pose()
+			fixed = true
 			break
-		var da := minf(clampf(atan2(gu - 0.004, 0.3), 0.0, 0.12), 0.55 - lisa)
-		lisa += da
-		for b: String in osuus:
-			ang[b] = float(ang.get(b, 0.0)) + da * float(osuus[b])
-			ch.set_override(b, Vector3.RIGHT, ang[b])
+		if not fixed:
+			break
+	var g2: float = rako.call(["spine_02"])
+	var g3: float = rako.call(["spine_03"])
+	# 4. Katse vaakaan niskasta ja päästä
 	var k1 := k0
-	if hi >= 0 and lisa > 0.0:
-		var tavoite := minf(k0, 0.09)
-		for j in 8:
+	if hi >= 0:
+		var kt := minf(k0, 0.09)
+		for j in 10:
 			k1 = katse.call()
-			if absf(k1 - tavoite) < 0.015:
+			if absf(k1 - kt) < 0.015:
 				break
-			ang["neck_01"] = float(ang.get("neck_01", 0.0)) - (k1 - tavoite) * 0.4
-			ang["Head"] = float(ang.get("Head", 0.0)) - (k1 - tavoite) * 0.6
+			ang["neck_01"] = clampf(float(ang["neck_01"]) - (k1 - kt) * 0.4, -0.5, 0.4)
+			ang["Head"] = clampf(float(ang["Head"]) - (k1 - kt) * 0.6, -0.5, 0.5)
 			ch.set_override("neck_01", Vector3.RIGHT, ang["neck_01"])
 			ch.set_override("Head", Vector3.RIGHT, ang["Head"])
 	ch.set_meta("selka_kulmat", ang)
+	# 5. Pakarat istuimelle, jalat ojennukseen, kädet syliin ja painuvat pinnat
+	var front: Vector3 = node.global_transform.basis * (d["front"] as Vector3)
+	front = Vector3(front.x, 0, front.z).normalized()
+	var seat_g: Vector3 = node.to_global(d["seat"])
+	var prof := Contact.profile(ch, lp)
+	Contact.settle_seat(ch, node, seat_g.y, lp)
+	_jalat_ojaan(ch, node, prof, front, seat_g)
+	Pose.hands_on_thighs(ch, ch.get_parent() as Node3D, true)
+	var kasi := Contact.clear_arms(ch, prof)
+	Pose._fit_hands(ch)
+	ch.set_contacts(Contact.contacts(node, seat_g.y))
 	ch.refresh_pose()
 	if B.diag():
-		print("KAMPPA selkä nojaan %s: lisäkallistus %.2f rad, keski- ja yläselän rako %.3f, alaselkä %.3f, katse %.2f -> %.2f rad, kulmat %s" % [
-			node.name, lisa, gu, gl, k0, k1, str(ang)])
+		var prof_txt := []
+		var pts := Contact.world_points(ch, lp, ["pelvis", "spine_01", "spine_02", "spine_03"])
+		for k in 9:
+			var y0 := seat_g.y + k * 0.06
+			var m := INF
+			for p in pts:
+				if p.y >= y0 and p.y < y0 + 0.06:
+					m = minf(m, (p - bp).dot(bn))
+			prof_txt.append("%.2f:%s" % [y0 - seat_g.y, ("%.3f" % m) if m < INF else "-"])
+		print("KAMPPA selkä nojaan %s: alaselän rako %.3f -> %.3f (siirto %.3f), pakaroiden painuma %.3f, keskiselkä %.3f, yläselkä %.3f, katse %.2f -> %.2f rad, käsivarsi %.3f, kulmat %s, selän profiili (korkeus istuimesta: rako) %s" % [
+			node.name, g0, g1, siirto, pw, g2, g3, k0, k1, kasi, str(ang), " ".join(prof_txt)])
+
+
+## Jalat ojennukseen kuten Pose RENTO (_place_legs): jalkaterä lonkan eteen 0,88 jalan mitasta, korkeus ja pohjan
+## asento Contact.place_foot.
+func _jalat_ojaan(ch: Node3D, node: Node3D, prof: Dictionary, front: Vector3, seat_g: Vector3) -> void:
+	ch.refresh_pose()
+	var solids := Contact.world_solids(node)
+	for lr: String in ["_l", "_r"]:
+		var hip: Vector3 = ch.to_global(ch.bone_position("thigh" + lr))
+		var l1: float = ch.bone_position("thigh" + lr).distance_to(ch.bone_position("calf" + lr))
+		var l2: float = ch.bone_position("calf" + lr).distance_to(ch.bone_position("foot" + lr))
+		var gx := hip.x + front.x * 0.4
+		var gz := hip.z + front.z * 0.4
+		var guess := maxf(Contact.support_y(solids, gx, gz, seat_g.y - 0.1), Contact.ground_y(node, gx, gz, seat_g.y - 0.1))
+		if guess == -INF:
+			guess = seat_g.y - 0.45
+		var dy := hip.y - (guess + float((prof.foot[lr] as Dictionary).sole))
+		var reach := (l1 + l2) * 0.88
+		var fwd := sqrt(maxf(reach * reach - dy * dy, 0.0025))
+		Contact.place_foot(ch, node, prof, lr, Vector3(hip.x, 0, hip.z) + front * fwd, front, seat_g.y - 0.1, 0.0, 0.25)
+	ch.refresh_pose()
 
 
 func _replace_guests() -> void:
@@ -1045,9 +1412,12 @@ func _update_ring(delta: float) -> void:
 	var c := fmod(_ring_t, RING_CYCLE)
 	var xf := _handset_rest
 	if c < RING_ON:
-		xf.origin.y += 0.003 + 0.005 * absf(sin(_ring_t * TAU * 11.0))
-		xf = xf * Transform3D(Basis(Vector3(1, 0, 0), sin(_ring_t * TAU * 13.0) * 0.08) * Basis(Vector3(0, 0, 1), sin(_ring_t * TAU * 9.0) * 0.05), Vector3.ZERO)
+		# Sarjakuvamainen hypähtely 1-3 cm haarukasta ja keikkuminen: näkyy yläkameran etäisyydeltä.
+		xf.origin.y += 0.01 + 0.018 * absf(sin(_ring_t * TAU * 6.5))
+		xf = xf * Transform3D(Basis(Vector3(1, 0, 0), sin(_ring_t * TAU * 9.0) * 0.12) * Basis(Vector3(0, 0, 1), sin(_ring_t * TAU * 7.0) * 0.09), Vector3.ZERO)
 	_handset.transform = xf
+	if _ring_bubble != null and is_instance_valid(_ring_bubble):
+		_ring_bubble.text = SOITTO_KUPLA if c < RING_ON + 0.3 else ""
 
 
 ## Sähkömekaanisen puhelinkellon soitto (kaksi kelloa, vasara 24 iskua sekunnissa, 1 s), syntetisoitu kerran.

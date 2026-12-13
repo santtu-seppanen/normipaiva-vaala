@@ -12,10 +12,18 @@ const Seat := preload("res://scripts/seat.gd")
 
 # --- Mitat, joihin istuminen ja sijoittelu nojaavat ----------------------------------------------------------------
 
-const NT_ISTUIN := 0.38  # nojatuolin istuintyynyn yläpinta: matala lepotuoli, reidet vaakasuorassa jalat ojossa (Pose RENTO)
-const NT_KALLISTUS := 0.27  # selkänojan kallistus taaksepäin (rad): selkätyyny, selkälevy, pystypuut ja liina tästä
-const NT_P0 := Vector3(0, 0.25, -0.27)  # selkätyynyn etualareuna (selkänojan kiertopiste)
-const NT_ETU := 0.23  # istuintyynyn etureuna (z): istuinsyvyys selkätyynystä n. 0,46 m, polvi jää reunan yli
+const NT_ISTUIN := 0.38  # nojatuolin istuintyynyn yläpinta: matala lepotuoli, reidet vaakasuorassa jalat ojossa
+const NT_KALLISTUS := 0.27  # selkänojan kallistus taaksepäin (rad): selkätyyny, selkälevy, pystypuut, rimat ja liina tästä
+const NT_TASO_Z := -0.15  # selkätyynyn etupinnan taso istuimen korkeudella (z); istuinsyvyys mitataan tästä
+## Istuintyynyn ja selkätyynyn alareunan väli (60-luvun tiikkituoli: irtotyynyt kehyksessä). Pakarat ulottuvat alaselkää
+## taaemmas, joten ne menevät selkätyynyn alle rakoon, kun alaselkä ja yläselkä ovat tyynyssä (kamppa_interior.gd).
+const NT_RAKO := 0.13
+const NT_TASKU := 0.16  # raon takana oleva rakolevy näin syvällä tyynyn etupinnan tasosta (pakaroiden tila)
+const NT_PAKSUUS := 0.14  # selkätyynyn paksuus; rimat sen takana
+const NT_SYVYYS := 0.40  # istuintyynyn etureuna tyynyn tasosta: polvet jäävät reunan yli, kun selkä on tyynyssä
+const NT_ETU := NT_TASO_Z + NT_SYVYYS  # istuintyynyn etureuna (z)
+const NT_TYYNY_H := 0.5  # selkätyynyn korkeus kallistuksen suuntaan (yläreuna olkapäiden kohdalla)
+const NT_KASINOJA := 0.2  # käsinojan yläpinta istuimen yläpuolella
 const SK_PATJA := 0.44  # sängyn patjan yläpinta
 const SK_ISTUIN := 0.46  # sängyn päiväpeitteen yläpinta (istuin)
 const SK_PUOLI := 0.495  # sängyn puolileveys helman ulkopintaan (etureuna z = +SK_PUOLI)
@@ -275,7 +283,8 @@ void fragment() {
 """
 
 ## Lattia (paikallinen kehys ofs:n kautta): 0 ruskea linoleumi, 1 lamelliparketti, 2 maalatut ja kuluneet laudat,
-## 3 pölyiset raakalaudat. Laudat kulkevat X-suuntaan.
+## 3 pölyiset raakalaudat. Laudat kulkevat X-suuntaan. puoli = huoneen puolileveys ja -syvyys (pöly kertyy seinien
+## vierille), vino = ullakon vinokaton alue sivuseinistä (lattia hämärtyy matalaa polviseinää kohti).
 const LATTIA_SHADER := """
 shader_type spatial;
 render_mode diffuse_burley;
@@ -284,6 +293,8 @@ uniform vec4 v2 : source_color = vec4(0.55, 0.38, 0.22, 1.0);
 uniform int laji = 0;
 uniform float koko = 0.2;
 uniform vec3 ofs = vec3(0.0);
+uniform vec2 puoli = vec2(0.0);
+uniform float vino = 0.0;
 varying vec3 lp;
 #NOISE
 void vertex() {
@@ -331,13 +342,23 @@ void fragment() {
 			rough = 0.55;
 		} else {
 			col = wood;
-			// Pöly: harmaa, himmeä ja hienojakoinen nukka. Isot vaaleat läikät näyttivät päivällä jauhoilta.
-			float dust = smoothstep(0.5, 0.95, vn(uv * 3.3 + 3.0)) * 0.6 + smoothstep(0.55, 0.95, vn(uv * 11.0 + 7.0)) * 0.4;
-			col = mix(col, vec3(0.47, 0.45, 0.41), dust * 0.34);
+			// Pöly: harmaa, himmeä ja hienojakoinen nukka, joka kertyy seinien vierille ja nurkkiin (keskeltä kävelty
+			// puhtaammaksi). Isot vaaleat läikät huoneen keskellä näyttivät jauhoilta.
+			float reuna = 0.3;
+			if (puoli.x > 0.0) {
+				float dw = min(puoli.x - abs(uv.x), puoli.y - abs(uv.y));
+				reuna = 1.0 - smoothstep(0.06, 0.7, dw);
+			}
+			float nukka = smoothstep(0.52, 0.9, vn(uv * 19.0 + 3.0) * 0.65 + vn(uv * 57.0 + 7.0) * 0.35);
+			col = mix(col, vec3(0.45, 0.43, 0.39), reuna * 0.15 + nukka * (0.04 + 0.14 * reuna));
 			rough = 0.92;
 		}
 		float seam = smoothstep(0.0, 0.04, fz) * smoothstep(1.0, 0.96, fz) * smoothstep(0.0, 0.004, fx) * smoothstep(1.0, 0.996, fx);
 		col *= mix(0.42, 1.0, seam);
+	}
+	if (vino > 0.0 && puoli.x > 0.0) {
+		float sv = clamp((abs(uv.x) - (puoli.x - vino)) / vino, 0.0, 1.0);
+		col *= 1.0 - 0.5 * sv * sv;
 	}
 	ALBEDO = col;
 	ROUGHNESS = rough;
@@ -426,13 +447,15 @@ static func tapetti(pohja: Color, kuvio: Color, kuvio2: Color, laji := 0, koko :
 	return m
 
 
-static func lattia(laji: int, v1: Color, v2: Color, koko := 0.2) -> ShaderMaterial:
+static func lattia(laji: int, v1: Color, v2: Color, koko := 0.2, puoli := Vector2.ZERO, vino := 0.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _shader("lattia")
 	m.set_shader_parameter("laji", laji)
 	m.set_shader_parameter("v1", v1)
 	m.set_shader_parameter("v2", v2)
 	m.set_shader_parameter("koko", koko)
+	m.set_shader_parameter("puoli", puoli)
+	m.set_shader_parameter("vino", vino)
 	return m
 
 
@@ -642,46 +665,83 @@ static func kierrejohto(polku: PackedVector3Array, r_kierre: float, r_lanka: flo
 
 # --- Kalusteet ------------------------------------------------------------------------------------------------------
 
-## Santun mummon vanha nojatuoli: kulunut vihreä tweed, puiset käsinojat ja jalat, pitsiliina selkänojalla.
-## Etu +Z, selkänoja -Z; istumapaikka Seat.spot (RENTO: selkä selkätyynyä vasten).
+## Santun mummon vanha nojatuoli (60-luvun tiikkinen lepotuoli): puurunko, käsinojat pyöreine etupäineen, irtotyynyt
+## kuluneessa vihreässä tweedissä ja pitsiliina selkätyynyllä. Etu +Z, selkänoja -Z.
+## Selkätyyny on kehyksessä istuintyynyn yläpuolella (rako NT_RAKO), ja raon takana on rakolevy NT_TASKU syvemmällä:
+## pakarat menevät tyynyn alle rakoon, joten alaselkä ja yläselkä nojaavat tyynyyn yhtä aikaa (kamppa_interior.gd
+## _selka_nojaan). Kallistuvat osat (selkätyyny, rakolevy, rimat, pystypuut, yläpuu, liina) johdetaan samasta kulmasta
+## NT_KALLISTUS: lean = osien pystyakseli, n = selkätyynyn etupinnan normaali istujaa kohti.
+## Seat.spot: back = selkätyynyn etupinta. Metat: "selkatyyny" ja "rakolevy" (laatikkosolmut, joihin istujan pakaroiden
+## ja selän painuma mitataan).
 static func nojatuoli(kv := Color(0.33, 0.38, 0.22), pv := Color(0.42, 0.26, 0.14), tormays := true) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Nojatuoli"
 	var km := kangas(kv, 0, kv.lightened(0.3), kv.darkened(0.35), 0.05, 0.55)
 	var km_selka := kangas(kv, 0, kv.lightened(0.3), kv.darkened(0.35), 0.05, 0.0)
-	var runko_y := NT_ISTUIN - 0.15  # istuintyynyn alapinta = istuinkehyksen yläpinta
-	for sx in [-1.0, 1.0]:
-		for z in [NT_ETU - 0.01, -0.30]:
-			_osa(root, B.cyl(0.024, 0.016, runko_y - 0.08, 10), Vector3(0.31 * sx, (runko_y - 0.08) / 2.0, z), puu(pv, 1))
-	_puu(root, Vector3(0.70, 0.08, NT_ETU + 0.39), Vector3(0, runko_y - 0.04, (NT_ETU - 0.35) / 2.0), pv)  # istuinkehys
-	var syv := NT_ETU + 0.27
-	_laatikko(root, Vector3(0.58, 0.15, syv), Vector3(0, NT_ISTUIN - 0.075, NT_ETU - syv / 2.0), km).name = "Istuintyyny"
-	_osa(root, B.cyl(0.012, 0.012, 0.58, 8), Vector3(0, NT_ISTUIN - 0.012, NT_ETU), kangas(kv.darkened(0.3), 5),
-		Vector3(0, 0, 90)).name = "Reunanauha"
-	# Selkänoja: kaikki osat samasta kallistuksesta (lean = osien pystyakseli, n = selkätyynyn etupinnan normaali).
+	var nauha := kangas(kv.darkened(0.3), 5)
 	var t := NT_KALLISTUS
 	var lean := Vector3(0, cos(t), -sin(t))
 	var n := Vector3(0, sin(t), cos(t))
 	var rot := Vector3(-rad_to_deg(t), 0, 0)
-	_laatikko(root, Vector3(0.58, 0.58, 0.14), NT_P0 + lean * 0.29 - n * 0.07, km_selka, rot).name = "Selkatyyny"
-	_puu(root, Vector3(0.68, 0.64, 0.03), NT_P0 + lean * 0.31 - n * 0.155, pv, rot)  # selkälevy
-	_puu(root, Vector3(0.72, 0.05, 0.06), NT_P0 + lean * 0.63 - n * 0.10, pv, rot)  # yläpuu
-	var kn_y := NT_ISTUIN + 0.2  # käsinojan yläpinta
+	# Piste korkeudella y tasolla, joka on syv m selkätyynyn etupinnan takana (kaikki selkänojan osat tästä).
+	var taso := func(y: float, syv: float) -> Vector3:
+		var p0 := Vector3(0, NT_ISTUIN, NT_TASO_Z) - n * syv
+		return p0 + lean * ((y - p0.y) / cos(t))
+	var runko_y := NT_ISTUIN - 0.15  # istuintyynyn alapinta = istuinkehyksen yläpinta
+	var y_ala := NT_ISTUIN + NT_RAKO  # selkätyynyn alareuna (etupinta)
+	var y_yla: float = (taso.call(y_ala, 0.0) + lean * NT_TYYNY_H).y  # selkätyynyn yläreuna
+	var taka_z: float = (taso.call(NT_ISTUIN - 0.075, NT_TASKU) as Vector3).z  # rakolevyn etupinta istuintyynyn keskikorkeudella
+	# Jalat ja istuinkehys
 	for sx in [-1.0, 1.0]:
-		_puu(root, Vector3(0.045, 0.66, 0.045), Vector3(0.33 * sx, 0, 0) + NT_P0 + lean * 0.31 - n * 0.12, pv, rot)
+		for z in [NT_ETU - 0.03, taka_z + 0.02]:
+			_osa(root, B.cyl(0.024, 0.016, runko_y - 0.08, 10), Vector3(0.31 * sx, (runko_y - 0.08) / 2.0, z), puu(pv, 1))
+	var kehys := NT_ETU + 0.01 - (taka_z - 0.03)
+	_puu(root, Vector3(0.70, 0.08, kehys), Vector3(0, runko_y - 0.04, NT_ETU + 0.01 - kehys / 2.0), pv)
+	# Istuintyyny etureunasta rakolevyyn asti (pakarat ovat raossa tyynyn päällä)
+	var syv := NT_ETU - taka_z
+	_laatikko(root, Vector3(0.58, 0.15, syv), Vector3(0, NT_ISTUIN - 0.075, NT_ETU - syv / 2.0), km).name = "Istuintyyny"
+	_osa(root, B.cyl(0.012, 0.012, 0.58, 8), Vector3(0, NT_ISTUIN - 0.012, NT_ETU), nauha, Vector3(0, 0, 90)).name = "Reunanauha"
+	# Selkätyyny raon yläpuolella, alareunassa paksumpi nauha (tyynyn pyöreä etureuna)
+	var ala_p: Vector3 = taso.call(y_ala, 0.0)
+	var tyyny := _laatikko(root, Vector3(0.58, NT_TYYNY_H, NT_PAKSUUS), ala_p + lean * (NT_TYYNY_H / 2.0) - n * (NT_PAKSUUS / 2.0), km_selka, rot)
+	tyyny.name = "Selkatyyny"
+	root.set_meta("selkatyyny", tyyny)
+	_osa(root, B.cyl(0.014, 0.014, 0.58, 8), ala_p + lean * 0.012 - n * 0.012, nauha, Vector3(0, 0, 90))
+	_osa(root, B.cyl(0.012, 0.012, 0.58, 8), ala_p + lean * (NT_TYYNY_H - 0.01) - n * 0.012, nauha, Vector3(0, 0, 90))
+	# Rakolevy raon takana: istuinkehyksestä selkätyynyn alareunan taakse
+	var lv_y0 := runko_y
+	var lv_y1 := y_ala + 0.05
+	var lv_pit := (lv_y1 - lv_y0) / cos(t)
+	var levy := _puu(root, Vector3(0.62, lv_pit, 0.022), taso.call((lv_y0 + lv_y1) / 2.0, NT_TASKU + 0.011), pv, rot)
+	levy.name = "Rakolevy"
+	root.set_meta("rakolevy", levy)
+	# Rimat selkätyynyn takana ja yläpuu sen yläreunan takana
+	for k in 3:
+		var y := y_ala + 0.08 + k * (y_yla - y_ala - 0.12) / 2.0
+		_puu(root, Vector3(0.64, 0.06, 0.02), taso.call(y, NT_PAKSUUS + 0.01), pv, rot)
+	_puu(root, Vector3(0.72, 0.05, 0.06), taso.call(y_yla + 0.02, NT_PAKSUUS * 0.55), pv, rot)  # yläpuu
+	# Pystypuut runkona: istuinkehyksestä yläpuuhun tyynyn sivuilla
+	var py0 := runko_y - 0.06
+	var py1 := y_yla + 0.05
+	var pp: Vector3 = taso.call((py0 + py1) / 2.0, NT_PAKSUUS * 0.7)
+	var kn_y := NT_ISTUIN + NT_KASINOJA  # käsinojan yläpinta
+	var kn_taka: float = (taso.call(kn_y, NT_PAKSUUS * 0.7) as Vector3).z  # käsinojan takapää pystypuun kohdalla
+	for sx in [-1.0, 1.0]:
+		_puu(root, Vector3(0.045, (py1 - py0) / cos(t), 0.045), Vector3(0.33 * sx, pp.y, pp.z), pv, rot)
 		_puu(root, Vector3(0.045, kn_y - runko_y + 0.05, 0.045), Vector3(0.33 * sx, (kn_y + runko_y - 0.05) / 2.0, NT_ETU - 0.01), pv)  # käsinojan etutolppa
-		_puu(root, Vector3(0.075, 0.03, NT_ETU + 0.51), Vector3(0.33 * sx, kn_y - 0.015, (NT_ETU - 0.47) / 2.0 + 0.02), pv)  # käsinoja
+		var kp := NT_ETU + 0.04 - kn_taka
+		_puu(root, Vector3(0.075, 0.03, kp), Vector3(0.33 * sx, kn_y - 0.015, NT_ETU + 0.04 - kp / 2.0), pv)  # käsinoja
 		_osa(root, B.cyl(0.0375, 0.0375, 0.03, 14), Vector3(0.33 * sx, kn_y - 0.015, NT_ETU + 0.04), puu(pv, 1))  # pyöreä etupää
-	# Pitsiliina selkätyynyn yläosassa. Pehmeä: pää painuu liinaan ja tyynyyn (läpimenotesti ohittaa, meta "pehmea").
-	var liina := _laatikko(root, Vector3(0.36, 0.2, 0.004), NT_P0 + lean * 0.47 + n * 0.003, pitsi(Color(0.97, 0.96, 0.9), 0.05), rot)
+	# Pitsiliina selkätyynyn yläosassa. Pehmeä: pää ja hiukset painuvat liinaan ja tyynyyn (läpimenotesti ohittaa, meta "pehmea").
+	var liina := _laatikko(root, Vector3(0.36, 0.2, 0.004), ala_p + lean * (NT_TYYNY_H - 0.13) + n * 0.003, pitsi(Color(0.97, 0.96, 0.9), 0.05), rot)
 	liina.name = "Pitsiliina"
 	liina.set_meta("pehmea", true)
-	# Istumapaikka: lantio selkätyynyn eteen (selkätaso istuimen korkeudella + 0,13 m), polvet etureunan yli.
-	var selka_z := NT_P0.z + (NT_ISTUIN - NT_P0.y) * tan(t)
-	Seat.spot(root, {"seat": Vector3(0, NT_ISTUIN, selka_z + 0.13), "front": Vector3(0, 0, 1), "ground": 0.0,
-		"back": {"p": NT_P0 + lean * 0.30, "n": n}, "width": 0.58, "depth": NT_ETU - selka_z})
+	# Istumapaikka: lantio selkätyynyn tason eteen (0,13 m), polvet etureunan yli. Selkä: tyynyn etupinta.
+	Seat.spot(root, {"seat": Vector3(0, NT_ISTUIN, NT_TASO_Z + 0.13), "front": Vector3(0, 0, 1), "ground": 0.0,
+		"back": {"p": taso.call(y_ala + 0.15, 0.0), "n": n}, "width": 0.58, "depth": NT_SYVYYS})
 	if tormays:
-		_tormays(root, Vector3(0.76, 0.86, 0.80), Vector3(0, 0.43, NT_ETU + 0.07 - 0.40))
+		var z_taka: float = (taso.call(py1, NT_PAKSUUS) as Vector3).z
+		_tormays(root, Vector3(0.76, py1, NT_ETU + 0.06 - z_taka), Vector3(0, py1 / 2.0, (NT_ETU + 0.06 + z_taka) / 2.0))
 	return root
 
 
@@ -717,7 +777,8 @@ static func sanky(rv := Color(0.55, 0.36, 0.2), pv := Color(0.32, 0.44, 0.62), t
 	return root
 
 
-## Patja lattialla: raitakangas, rypistynyt lakana, tyyny ja jalkopäähän myttyyn jäänyt ruutupeitto.
+## Patja lattialla: raitakangas, lakana, tyyny ja jalkopäähän heitetty ruutupeitto, joka laskostuu ja roikkuu
+## etureunan yli. Lakana ja peitto ovat kumpikin yksi matalasti laskostuva verkko (_kangaspinta).
 ## Pituus X, tyyny puolella `tyyny`, etureuna +Z.
 static func patja(pv := Color(0.56, 0.34, 0.2), tyyny := -1.0, tormays := true) -> Node3D:
 	var root := Node3D.new()
@@ -725,38 +786,89 @@ static func patja(pv := Color(0.56, 0.34, 0.2), tyyny := -1.0, tormays := true) 
 	var s := -1.0 if tyyny < 0.0 else 1.0
 	_laatikko(root, Vector3(1.9, PJ_YLA, 0.8), Vector3(0, PJ_YLA / 2.0, 0),
 		kangas(Color(0.84, 0.83, 0.76), 1, Color(0.5, 0.58, 0.72), Color(0.4, 0.45, 0.6), 0.03)).name = "Patjakangas"
+	# Lakana: patjan päälle levitetty 1 cm:n kerros (istuimen pinta, jolle pakara painuu: Contact.settle_seat) ja sen
+	# päällä rypyt matalasti laskostuvana verkkona. Rypyt ja peitto ovat pehmeää kangasta: istuja painaa niitä
+	# (läpimenotesti ohittaa, meta "pehmea").
 	var lm := kangas(Color(0.8, 0.85, 0.9), 5)
-	_laatikko(root, Vector3(1.15, 0.01, 0.72), Vector3(s * 0.3, PJ_YLA + 0.005, 0.0), lm, Vector3(0, 2.5, 0)).name = "Lakana"
-	_laatikko(root, Vector3(0.6, 0.012, 0.62), Vector3(-s * 0.4, PJ_YLA + 0.006, 0.04), lm, Vector3(0, -4.0, 0))
-	for r in [[0.15, 0.05, 30.0], [0.45, -0.2, -20.0], [-0.1, -0.25, 70.0]]:  # lakanan rypyt
-		var ry := _osa(root, B.cyl(0.02, 0.02, 0.32, 8), Vector3(s * float(r[0]), PJ_YLA + 0.006, r[1]), lm, Vector3(0, r[2], 90))
-		ry.scale = Vector3(1.0, 1.0, 0.45)
+	_laatikko(root, Vector3(1.86, 0.01, 0.76), Vector3(0, PJ_YLA + 0.005, 0), lm).name = "Lakana"
+	var rypyt := MeshInstance3D.new()
+	rypyt.mesh = _kangaspinta(-0.92, 0.92, -0.37, 0.37, PJ_YLA + 0.012, 0.006, 1.3)
+	rypyt.material_override = lm
+	rypyt.name = "LakananRypyt"
+	rypyt.set_meta("pehmea", true)
+	root.add_child(rypyt)
 	# Tyyny: kapseli patjan poikki (Z), litistetty ja leveä kuin sängyn tyyny, pyöreät päät.
 	var ty := _osa(root, B.capsule(0.15, 0.58), Vector3(s * 0.7, PJ_YLA + 0.05, -0.02), kangas(Color(0.9, 0.88, 0.8), 5),
 		Vector3(90, 6.0, 0))
 	ty.scale = Vector3(1.15, 1.0, 0.36)
 	ty.name = "Tyyny"
 	ty.set_meta("pehmea", true)
-	# Ruutupeitto heitettynä jalkopäähän: levitetty osa, etureunan yli roikkuva liepeen pala ja rypyt (rullat).
-	var pm := kangas(pv, 2, pv.lightened(0.45), pv, 0.09)
-	var levy := _laatikko(root, Vector3(0.82, 0.022, 0.74), Vector3(-s * 0.5, PJ_YLA + 0.013, -0.02), pm, Vector3(0, s * 7.0, 0))
-	levy.name = "Peitto"
-	levy.set_meta("pehmea", true)
-	var liepe := _laatikko(root, Vector3(0.5, 0.11, 0.02), Vector3(-s * 0.62, PJ_YLA - 0.035, 0.405), pm, Vector3(-12, s * 4.0, 0))
-	liepe.name = "Peitto"
-	liepe.set_meta("pehmea", true)
-	for b in [[-0.32, 0.05, 0.05, 0.62, 65.0, 1.0], [-0.62, 0.04, -0.12, 0.5, 100.0, 0.85], [-0.78, 0.06, 0.16, 0.36, 40.0, 1.1],
-			[-0.48, 0.035, -0.26, 0.3, 15.0, 0.7]]:  # [x, säde, z, pituus, kierto, korkeuskerroin]
-		var r := _osa(root, B.capsule(float(b[1]), float(b[3])), Vector3(s * float(b[0]), PJ_YLA + 0.02 + float(b[1]) * 0.5 * float(b[5]), b[2]),
-			pm, Vector3(0, s * float(b[4]), 90))
-		r.scale = Vector3(float(b[5]) * 0.75, 1.0, 1.0)
-		r.name = "Peitto"
-		r.set_meta("pehmea", true)  # rypistynyt peitto, ei kova kappale
+	# Ruutupeitto jalkopäässä: matalat laskokset ja etureunan yli lattian tuntumaan roikkuva liepe.
+	var peitto := MeshInstance3D.new()
+	var xa := -s * 0.92
+	var xb := -s * 0.06
+	peitto.mesh = _kangaspinta(minf(xa, xb), maxf(xa, xb), -0.36, 0.41, PJ_YLA + 0.015, 0.045, 4.1, 0.035)
+	peitto.material_override = kangas(pv, 2, pv.lightened(0.45), pv, 0.09)
+	peitto.name = "Peitto"
+	peitto.set_meta("pehmea", true)
+	root.add_child(peitto)
 	Seat.spot(root, {"seat": Vector3(s * 0.15, PJ_YLA, 0.17), "front": Vector3(0, 0, 1), "ground": 0.0,
 		"width": 0.6, "depth": 0.4})
 	if tormays:
 		_tormays(root, Vector3(1.9, 0.3, 0.8), Vector3(0, 0.15, 0))
 	return root
+
+
+## Kangas (lakana, peitto) korkeuskenttänä: ruudukko x0..x1, z0..z1 korkeudella y, matalat vinot laskokset (korkeintaan
+## amp) ja reunoilla ohenee pintaan. y_liepe < INF: etureuna (z1) taittuu pyöreästi ja roikkuu alas korkeuteen y_liepe.
+## Yksi verkko ja yhteiset normaalit (pehmeät taitteet); kangasvarjostin valitsee kuvion projektion normaalista
+## (päällä xz, liepeessä xy). Kolmiot myötäpäivään ulkopuolelta katsottuna (Godotin etupuoli).
+static func _kangaspinta(x0: float, x1: float, z0: float, z1: float, y: float, amp: float, siemen: float, y_liepe := INF) -> ArrayMesh:
+	var nx := 30
+	var nz := 20
+	var nl := 0 if y_liepe == INF else 7
+	var korkeus := func(u: float, v: float) -> float:
+		var h := (sin(u * 8.5 + siemen + sin(v * 3.7 + siemen) * 1.7) * 0.5 + 0.5) * 0.55
+		h += (sin(v * 6.3 - u * 2.9 + siemen * 2.1) * 0.5 + 0.5) * 0.3
+		h += (sin(u * 21.0 + v * 15.0 + siemen * 0.7) * 0.5 + 0.5) * 0.15
+		var reuna := minf(minf(u, 1.0 - u), v)
+		if nl == 0:
+			reuna = minf(reuna, 1.0 - v)
+		return amp * h * smoothstep(0.0, 0.14, reuna)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := nz + 1 + nl
+	for j in rows:
+		for i in nx + 1:
+			var u := float(i) / nx
+			var x := lerpf(x0, x1, u)
+			var p: Vector3
+			if j <= nz:
+				var v := float(j) / nz
+				p = Vector3(x, y + float(korkeus.call(u, v)), lerpf(z0, z1, v))
+			else:
+				# Liepe: neljännesympyrä etureunan yli (säde r), sitten suoraan alas pieni pullistus ulospäin.
+				var k := float(j - nz) / nl
+				var h0 := y + float(korkeus.call(u, 1.0))
+				var r := 0.03
+				if k < 0.35:
+					var a := k / 0.35 * PI * 0.5
+					p = Vector3(x, h0 - r + r * cos(a), z1 + r * sin(a))
+				else:
+					var kk := (k - 0.35) / 0.65
+					var aalto := sin(u * 11.0 + siemen) * 0.008
+					p = Vector3(x, lerpf(h0 - r, y_liepe, kk), z1 + r + aalto * kk + 0.01 * sin(kk * PI))
+			st.add_vertex(p)
+	for j in rows - 1:
+		for i in nx:
+			var a := j * (nx + 1) + i
+			var b := a + 1
+			var c := a + nx + 1
+			var d := c + 1
+			for idx in [a, b, c, b, d, c]:
+				st.add_index(idx)
+	st.generate_normals()
+	return st.commit()
 
 
 ## Pieni keittiönpöytä: kansi, laudat ja kartiojalat. liina: 0 ei, 1 punavalkoinen vahakangas, 2 virkattu liina.
@@ -1174,43 +1286,66 @@ static func naulakko(koukkuja := 4, takki := Color(0, 0, 0, 0), pv := Color(0.5,
 	for sx in [-1.0, 1.0]:
 		_puu(root, Vector3(0.02, 0.16, 0.12), Vector3(sx * (w / 2.0 - 0.03), 0.14, 0.06), pv)
 	if takki.a > 0.0:
-		var x0 := -w / 2.0 + 0.13
+		# Takki roikkuu kauluksen ripustuslenkistä ensimmäisessä koukussa: pyöreät olkapäät, helmaa kohti levenevä
+		# vartalo, sivuilla roikkuvat hihat kalvosimineen, käännetty kaulus, napit ja taskunläpät.
+		var cx := -w / 2.0 + 0.13
+		var z := 0.105
 		var tk := kangas(takki, 0, takki.lightened(0.15), takki.darkened(0.25), 0.05)
-		_laatikko(root, Vector3(0.42, 0.75, 0.12), Vector3(x0 + 0.05, -0.42, 0.1), tk).name = "Takki"
-		_laatikko(root, Vector3(0.1, 0.6, 0.1), Vector3(x0 - 0.18, -0.38, 0.11), tk, Vector3(0, 0, -6))
-		_laatikko(root, Vector3(0.1, 0.6, 0.1), Vector3(x0 + 0.28, -0.38, 0.11), tk, Vector3(0, 0, 6))
-		_laatikko(root, Vector3(0.22, 0.09, 0.14), Vector3(x0 + 0.05, -0.04, 0.095), tk)
+		var tumma := kangas(takki.darkened(0.3), 0, takki.darkened(0.15), takki.darkened(0.45), 0.05)
+		var vartalo := _osa(root, B.cyl(0.16, 0.205, 0.66, 18), Vector3(cx, -0.45, z), tk)
+		vartalo.scale = Vector3(1.0, 1.0, 0.42)
+		vartalo.name = "Takki"
+		var olat := _osa(root, B.capsule(0.07, 0.4), Vector3(cx, -0.13, z), tk, Vector3(0, 0, 90))
+		olat.scale = Vector3(1.0, 1.0, 0.8)
+		for sx in [-1.0, 1.0]:
+			var hiha := _osa(root, B.capsule(0.052, 0.62), Vector3(cx + sx * 0.205, -0.43, z + 0.006), tk, Vector3(0, 0, sx * 4.0))
+			hiha.scale = Vector3(1.0, 1.0, 0.85)
+			_osa(root, B.cyl(0.05, 0.05, 0.04, 12), Vector3(cx + sx * 0.225, -0.725, z + 0.006), tumma, Vector3(0, 0, sx * 4.0))
+			_laatikko(root, Vector3(0.075, 0.17, 0.016), Vector3(cx + sx * 0.045, -0.17, z + 0.068), tumma, Vector3(-8, 0, sx * 22.0))  # kaulus
+			_laatikko(root, Vector3(0.11, 0.035, 0.01), Vector3(cx + sx * 0.095, -0.58, z + 0.084), tumma)  # taskunläppä
+		_osa(root, B.cyl(0.035, 0.035, 0.05, 10), Vector3(cx, -0.06, z - 0.01), tumma)  # kaulus takaa
 		for i in 4:
-			_osa(root, B.cyl(0.01, 0.01, 0.006, 8), Vector3(x0 + 0.05, -0.18 - i * 0.14, 0.163), B.mat(Color(0.12, 0.1, 0.08)), Vector3(90, 0, 0))
+			_osa(root, B.cyl(0.011, 0.011, 0.006, 10), Vector3(cx, -0.27 - i * 0.12, z + 0.084), B.mat(Color(0.12, 0.1, 0.08)), Vector3(90, 0, 0))
+		putki(root, Vector3(cx, 0.012, 0.085), Vector3(cx, -0.06, z + 0.01), 0.004, tumma, 6)  # ripustuslenkki
 	return root
 
 
-## Kattolamppu (juuri = kiinnityskohta katossa, lamppu roikkuu alaspäin): 0 oranssi 70-luvun kupu, 1 vanha
-## kangasvarjostin, 2 paljas hehkulamppu johdon päässä. Meta "valo_y" = lampun korkeus juuresta (negatiivinen).
-static func kattolamppu(laji := 0) -> Node3D:
+## Seinävalaisin (juuri = kiinnityskohta seinässä, seinä z = 0, etu +Z ulos seinästä): 0 oranssi 70-luvun
+## kupuvalaisin varressa (lukuvalo), 1 messinkivarsi ja vanha kangasvarjostin pitsireunuksin, 2 paljas hehkulamppu
+## posliinikannassa puupalan päällä, johto seinää pitkin kattoon. Meta "valo" = lampun paikka juuren kehyksessä.
+## Huoneiden yleisvalo on näkymätön (kuten muissa sisätiloissa): kattolamppu roikkuisi yläkamerasta tyhjän päällä.
+static func seinalamppu(laji := 0) -> Node3D:
 	var root := Node3D.new()
-	root.name = "Kattolamppu"
+	root.name = "Seinalamppu"
 	var johto := B.mat(Color(0.12, 0.11, 0.1))
 	match laji:
 		0:
-			putki(root, Vector3.ZERO, Vector3(0, -0.4, 0), 0.005, johto, 6)
-			_osa(root, B.cyl(0.05, 0.05, 0.03, 16), Vector3(0, -0.4, 0), emali(Color(0.92, 0.5, 0.12)))
-			_osa(root, B.cyl(0.06, 0.2, 0.15, 24), Vector3(0, -0.49, 0), emali(Color(0.95, 0.52, 0.1)))
-			_osa(root, B.cyl(0.19, 0.19, 0.004, 24), Vector3(0, -0.566, 0), hehku(Color(1.0, 0.86, 0.6), 1.6))
-			root.set_meta("valo_y", -0.6)
+			var oranssi := emali(Color(0.94, 0.5, 0.11))
+			_osa(root, B.cyl(0.055, 0.055, 0.02, 18), Vector3(0, 0, 0.01), oranssi, Vector3(90, 0, 0))
+			putkiketju(root, [Vector3(0, 0, 0.02), Vector3(0, 0.03, 0.14), Vector3(0, 0.02, 0.24)], 0.008, kromi())
+			_osa(root, B.cyl(0.05, 0.13, 0.15, 24), Vector3(0, -0.04, 0.26), oranssi)
+			_osa(root, B.cyl(0.035, 0.05, 0.02, 18), Vector3(0, 0.04, 0.26), emali(Color(0.86, 0.44, 0.1)))
+			_osa(root, B.cyl(0.122, 0.122, 0.004, 24), Vector3(0, -0.113, 0.26), hehku(Color(1.0, 0.86, 0.6), 1.6))
+			root.set_meta("valo", Vector3(0, -0.08, 0.26))
 		1:
-			putki(root, Vector3.ZERO, Vector3(0, -0.45, 0), 0.005, johto, 6)
-			_osa(root, B.cyl(0.11, 0.22, 0.2, 24), Vector3(0, -0.55, 0), kangas(Color(0.9, 0.84, 0.66), 5))
-			_osa(root, B.cyl(0.222, 0.222, 0.03, 24), Vector3(0, -0.66, 0), pitsi(Color(0.92, 0.86, 0.66), 0.03))
-			_osa(root, B.sphere(0.04, 12), Vector3(0, -0.6, 0), hehku(Color(1.0, 0.85, 0.6), 2.0))
-			root.set_meta("valo_y", -0.62)
+			var messinki := StandardMaterial3D.new()
+			messinki.albedo_color = Color(0.78, 0.6, 0.3)
+			messinki.metallic = 0.8
+			messinki.roughness = 0.35
+			_osa(root, B.cyl(0.045, 0.045, 0.02, 16), Vector3(0, 0, 0.01), messinki, Vector3(90, 0, 0))
+			putkiketju(root, [Vector3(0, 0, 0.02), Vector3(0, -0.04, 0.12), Vector3(0, 0.04, 0.2)], 0.007, messinki)
+			_osa(root, B.cyl(0.06, 0.12, 0.16, 24), Vector3(0, 0.1, 0.2), kangas(Color(0.9, 0.84, 0.66), 5))
+			_osa(root, B.cyl(0.122, 0.122, 0.025, 24), Vector3(0, 0.025, 0.2), pitsi(Color(0.92, 0.86, 0.66), 0.03))
+			_osa(root, B.sphere(0.03, 12), Vector3(0, 0.07, 0.2), hehku(Color(1.0, 0.85, 0.6), 2.0))
+			root.set_meta("valo", Vector3(0, 0.07, 0.2))
 		_:
-			putki(root, Vector3.ZERO, Vector3(0, -0.36, 0), 0.004, johto, 6)
-			_osa(root, B.cyl(0.017, 0.017, 0.05, 10), Vector3(0, -0.385, 0), B.mat(Color(0.08, 0.08, 0.08)))
-			_osa(root, B.sphere(0.034, 14), Vector3(0, -0.44, 0), hehku(Color(1.0, 0.82, 0.55), 3.0))
-			root.set_meta("valo_y", -0.44)
-	# Lamppu ei heitä varjoja: kattoa ei ole, joten päivänvalo piirsi varjon pyöreäksi läiskäksi lattiaan, ja
-	# pitsireunuksen reiät heijastuivat lampun omasta valosta seinille isoina kaarina.
+			_puu(root, Vector3(0.1, 0.1, 0.022), Vector3(0, 0, 0.011), Color(0.4, 0.3, 0.2))
+			_osa(root, B.cyl(0.03, 0.034, 0.05, 14), Vector3(0, 0, 0.047), emali(Color(0.93, 0.92, 0.88)), Vector3(90, 0, 0))
+			_osa(root, B.cyl(0.016, 0.016, 0.02, 10), Vector3(0, 0, 0.082), B.mat(Color(0.55, 0.55, 0.52)), Vector3(90, 0, 0))
+			_osa(root, B.sphere(0.034, 14), Vector3(0, 0, 0.12), hehku(Color(1.0, 0.82, 0.55), 3.0))
+			putki(root, Vector3(0, 0.05, 0.012), Vector3(0, 0.6, 0.012), 0.004, johto, 6)
+			root.set_meta("valo", Vector3(0, 0, 0.13))
+	# Lamppu ei heitä varjoja (oma valo on sen sisällä, ja kupu tai varjostin piirsi varjon seinälle).
 	for c in root.get_children():
 		if c is GeometryInstance3D:
 			(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
