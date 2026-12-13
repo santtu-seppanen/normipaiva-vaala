@@ -10485,7 +10485,7 @@ func _tynnyri_loylyt() -> void:
 			_tynnyri_loylyt_loppu(), Cutscene.SAUNA_TYNNYRI, true, [], TynnyriSauna.LOYLY_JUTTU))
 
 
-var _rosvo_day := -1  # Rosvon pullolle lähdön päivä: avaimet aikaisintaan seuraavana päivänä (ei tallennu)
+var _rosvo_day := -1  # Rosvon pullolle lähdön päivä: avaimet aikaisintaan seuraavana päivänä (tallennus: paivarajat/rosvo)
 var _tynnyri_vaihe := ""  # testikoukku: "saapuu", "loylyt", "kalle", "avaimet", "" (valmis)
 
 
@@ -15204,6 +15204,7 @@ func _load_game() -> void:
 	_krh_day = cfg.get_value("paivarajat", "kranaatinheitin", -1)
 	_cooper_day = cfg.get_value("paivarajat", "cooper", -1)
 	_muikku_day = cfg.get_value("paivarajat", "muikku", -1)
+	_rosvo_day = cfg.get_value("paivarajat", "rosvo", -1)  # Rosvon pullolta avaimet vasta seuraavana päivänä (#166)
 	cooper_best = cfg.get_value("varuskunta", "cooper_ennatys", 0)
 	_tv_gossip = cfg.get_value("peli", "juoru_tv", false)
 	_resume_mokki = cfg.get_value("mokki", "jatka_mokilta", false)
@@ -15315,6 +15316,7 @@ func _save_game() -> void:
 	cfg.set_value("paivarajat", "kranaatinheitin", _krh_day)
 	cfg.set_value("paivarajat", "cooper", _cooper_day)
 	cfg.set_value("paivarajat", "muikku", _muikku_day)
+	cfg.set_value("paivarajat", "rosvo", _rosvo_day)
 	cfg.set_value("varuskunta", "cooper_ennatys", cooper_best)
 	# Seuraavan aamun juorut ja Santun vauhti: eivät saa kadota tallennuksen yli.
 	cfg.set_value("peli", "juoru_tv", _tv_gossip)
