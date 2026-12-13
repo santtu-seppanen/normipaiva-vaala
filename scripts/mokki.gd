@@ -2656,7 +2656,8 @@ func _build_savusauna() -> void:
 # --- Pihan nuotio ---------------------------------------------------------------
 
 ## Nuotio kivikehässä (NUOTIO_LOCAL): syli halkoja pinosta (main.gd _nuotio_logic) antaa NUOTIO_SYLI s paloaikaa, enintään
-## NUOTIO_MAX. Palaessa liekit, hehku, savu ja rätinä; hiipuessa liekit pienenevät ja halot hiiltyvät. Ei tallennu.
+## NUOTIO_MAX. Palaessa liekit, hehku, savu ja rätinä; hiipuessa liekit pienenevät ja halot hiiltyvät. Tallentuu
+## päivän tilanteeseen (main.gd _tilanne_nyt).
 const NUOTIO_SYLI := 300.0
 const NUOTIO_MAX := 900.0
 var nuotio_aika := 0.0  # paloaikaa jäljellä (s)

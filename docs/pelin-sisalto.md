@@ -22,8 +22,9 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   kosketus ohittaa videon (ennen latausta ohitus hyppää nimiruutuun). Tallennuksen lataus ja päivän aloitus alusta
   näyttävät tavallisen latausruudun. Tarina: [tarinarunko.md](tarinarunko.md).
 - **Alku:** uusi peli alkaa Paapelin mökin kuistilta ("Sinut jätettiin Paapelin mökin pihaan vain kassi mukana.").
-  Peli tallentuu ja jatkuu aina mökin pihasta (`main.gd ALKU_TEKSTI`, `_alku_mokki`, `_resume_at_mokki`). Testikohtaukset
-  (`--scene=`, `--shot=`) alkavat samoin mökiltä.
+  Jatko tallennuksesta on kuin tauolta: peli jatkuu tallennetusta paikasta ja tilanteesta, alkuteksti vain uudessa pelissä
+  (`main.gd ALKU_TEKSTI`, `_alku_mokki`, `_apply_saved_bike`; [ohjaus.md](ohjaus.md) "Tallennus"). Testikohtaukset
+  (`--scene=`, `--shot=`) alkavat mökiltä (paitsi `tallennus_jatko`).
 - **Mopo Santulla (näytös I, #160):** alussa mopo seisoo pihassa, mutta avaimet ovat Santulla ("Mopo on mun. Ansaitse se.").
   Vaala, taksiretket ja juna ovat kiinni, ja Santtu sanoo alussa kuplassa: "Kuistilla on patja. Huomenna tehhään töitä."
   Santtu antaa avaimet, kun Arki, Kaisua ja Tynnyrisauna on tehty ja luottamus on vähintään 50 (tynnyrisaunan ensilöylyjen
