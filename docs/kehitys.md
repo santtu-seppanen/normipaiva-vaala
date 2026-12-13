@@ -1117,6 +1117,27 @@ pelikameralta, leave lopettaa), vieraat (Santtu ja Helena nojatuolissa, Helena s
 kämmenet reisillä, ei ruutukohtaisia korjauksia), siirretty vieras, seinäryhmä ja taivas kellon mukaan sekä jäänteet
 version ja kalusteiden vaihdon jälkeen. `--osa=variantit,jaanteet,lahi,soitto,vieraat` ajaa vain osan.
 
+`--scene=tarina_kajaani` (`tools/testit/tarina_kajaani.gd`, rivit TKA): luku 7 Kajaani kokonaisuutena. Luku näkyy vasta
+Helenan soiton jälkeen (näytös 3), koju- ja kuriirivaihe vasta vinkistä, luku on tehty toimeentulolla ja asunnolla (tehtaan
+palkkaus ilman vuoroa ei riitä), edistymisrivit osilta (`quest_progress`), osat ja puhujat paikallaan, kuumuuden yleinen
+tapahtuma ja tallennus. Teiden omat testit:
+
+- `--scene=kajaani_tehdas` (`rikos/paperitehdas.gd`): suositukset jokaisesta lähteestä ja raja 2, Teron porttivahti ja
+  vanha kädenvääntö, portti ja kyltti (UPM-nimi päivästä), Pöllänen arkisin 6–16, vuoron ehdot (arkipäivä, kello, humala,
+  kerran päivässä), kello +8 h, 60 €, kuumuus −5, kirjaston tunnistus ja tallennus. Kuvat portista, Pölläsestä, Terosta
+  ja kirjastosta.
+- `--scene=kajaani_koju` (lyhenne KK, `rikos/koju.gd`, `getaway.gd`): Kallen vinkki vain näytöksessä III, Kimmon
+  paljastus, kojupäivän ehdot, palkka ja kuumuus, pelaaja kojun takana, asiakastapaus molemmilla valinnoilla, oma pöytä
+  (45 €), vahvistin Jarnolle illalla, Kimmon ja Ailin aukiolo 9–18, getawayn vanhat ostot, tallennus ja lataus.
+- `--scene=kajaani_kuriiri` (kuvat `_ku_*`, `rikos/kuriiri.gd`, `linja_autoasema_interior.gd`, `main.gd _apteekki_taka`,
+  `_ratsia_kuriiri`, `_lose_kajaani`): tarjous kerran, pomon luukku (ehdot, aukiolo, kerran päivässä), paketti repussa ja
+  Riskit-rivi, toimitus lokeroon 14 junalla Kajaaniin, toisen keikan ratsia (pidätys, ohiajo, päästö), kolmannen keikan
+  lokeromies (pidätys Kajaanissa ilman jäänteitä, kämppätarjous), toimittamaton paketti = velka 300 € ja tallennus.
+- `--scene=kajaani_helena` (kuvat `_kh_*`, myös `NIVEL_LOKI=1`): Helena Tanelin visapöydässä vain lupauksen ja Kajaanin
+  jälkeen illalla (asento ilman läpimenoja, kulmakuvat), ensitapaaminen, visa ja Runoviikko Helenan kanssa ja ilman,
+  linnan kutsu ja rikkoutuminen, välianimaatio `helena_linna` (vaiheet kuvina, done kerran, siivous), huumetien
+  reaktio, Valjuksen varapolku, edistymisrivit, tallennus ja lataus (myös vanha tallennus).
+
 `--scene=muutto` (`tools/testit/muutto.gd`, `GODOT_AIKARAJA=900`): luku 6 muuttopäivän välianimaatio (`cutscene.gd
 muuttopaiva`) Vaalassa: Gasthaus Talbotilla ja taksilla, ohitus kesken (Esc) ja heti alussa (interact), Kiertotie 3
 (Talbot) ja aseman yläkerta (taksi). Pituus 25–40 s, repliikit, otsikko ja alaotsikko, kuvarajaus (toiminta palkkien
