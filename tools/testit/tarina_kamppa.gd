@@ -163,6 +163,17 @@ func run() -> void:
 	main._taxi_retki("kajaani")
 	_ok(main._msg.text == main.KAJAANI_KIINNI and main.state == "ulkona", "taksiretki Kajaaniin estetty")
 	_ok(not "lampi" in main.KAJAANIN_RETKET and "paltaniemi" in main.KAJAANIN_RETKET, "muut retket auki näytöksessä II")
+	# V-262: lukko näkyy jo taksin valikossa (harmaana syyllä), ja Pitkän Tanelin taksi on Kajaanissa eli lukossa.
+	var tos := {}
+	for o in main._talk_options("taksi"):
+		tos[o.id] = o
+	var kr: Dictionary = tos.get("retki_kajaani", {})
+	var tn: Dictionary = tos.get("taneli", {})
+	_ok(not kr.is_empty() and not kr.enabled and String(kr.reason).begins_with("Kajaaniin") and (tn.is_empty() or not tn.enabled),
+		"taksin valikko: Kajaanin retki ja Pitkä Taneli harmaana (%s, %s)" % [kr.get("reason", "-"), tn.get("reason", "ei tolpalla")])
+	main._msg.text = ""
+	main._on_taxi_choice("taneli")
+	_ok(main._msg.text == main.KAJAANI_KIINNI and main.state == "ulkona", "Pitkän Tanelin taksi estetty")
 
 	# --- Kuumuus (rikos/kuumuus.gd): myynti nostaa, hiljainen päivä laskee, Riskit-sivulla mittari ---
 	var kuu = main.rikos_osa("kuumuus")
