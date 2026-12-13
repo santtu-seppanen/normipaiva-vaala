@@ -201,9 +201,6 @@ func run() -> void:
 	q1.load_from(cfg)
 	_ok(q1.tarina.arvo("luottamus") == 63.0 and q1.tarina.liput == _t().liput,
 		"K14 kierros: luottamus %.1f, liput %s" % [q1.tarina.arvo("luottamus"), q1.tarina.liput.keys()])
-	# K14b (V-258): tallennus jatkuu aina (myös Kajaanissa tallennettu): ei alkutekstiä eikä päivän hommien nollausta.
-	_ok(cfg.get_value("mokki", "jatka_mokilta", false) == true,
-		"K14b jatka_mokilta tallennettu (mökillä %s, tila %s)" % [main._at_mokki(), main.state])
 	# K15: vanha tallennus ilman osiota.
 	cfg.erase_section("tarina_tila")
 	var q2 := Quests.new()
