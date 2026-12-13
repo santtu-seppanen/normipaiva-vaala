@@ -781,6 +781,29 @@ func rakenna_taustalla() -> void:
 		print("KAJAANI rakennettu taustalla %d ms, taloja %d" % [Time.get_ticks_msec() - t0, _bld_polys.size()])
 
 
+## Sama rakennus pääsäikeessä vaihe kerrallaan (korutiini): step_cb(teksti, osuus) odottaa ruudunpäivityksen ennen
+## jokaista vaihetta. Tallennuksen jatko käynnistyksessä (main.gd _jatko_kajaani_valmiiksi): ennakkovalikko vastaa
+## vaiheiden välissä, eikä taustasäiettä käytetä (V-267). Kajaani on puussa piilossa ja pysähdyksissä (_ensure_kajaani).
+func rakenna_vaiheittain(step_cb: Callable) -> void:
+	if built:
+		ensure_built()
+		return
+	built = true
+	var t0 := Time.get_ticks_msec()
+	var times: Array[String] = []
+	_rng.seed = 1904
+	var vaiheet := _rakennusvaiheet()
+	for i in vaiheet.size():
+		await step_cb.call("Rakennetaan Kajaania: %s" % vaiheet[i][0], float(i) / vaiheet.size())
+		var ts := Time.get_ticks_msec()
+		(vaiheet[i][1] as Callable).call()
+		times.append("%s %d" % [vaiheet[i][0], Time.get_ticks_msec() - ts])
+	_rakennus_loppuun()
+	if B.diag():
+		print("KAJAANI vaiheet (ms): ", ", ".join(times))
+		print("KAJAANI rakennettu vaiheittain %d ms, taloja %d" % [Time.get_ticks_msec() - t0, _bld_polys.size()])
+
+
 ## Taustarakennuksen loppu pääsäikeessä: Kajaani takaisin puuhun, liikenne (to_global), kävelijä ja mopo. Jumittaa
 ## ruutua noin 2 s, joten main.gd kutsuu tätä (ensure_built) välianimaation done-kutsussa mustassa ruudussa.
 func viimeistele() -> void:
