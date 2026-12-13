@@ -142,6 +142,7 @@ func enter(at := "ovi") -> void:
 		face = (_L["sanky"] as Array)[1]  # aamulla sängyn vierestä huoneeseen päin
 	walker.position = spots[id][0]
 	walker.rotation = Vector3(0, B.yaw_to(face), 0)
+	walker.visible = true
 	walker.activate()
 
 
@@ -153,6 +154,7 @@ func leave() -> void:
 	phone_ring(false)
 	if walker != null:
 		walker.controls_enabled = false
+		walker.visible = false  # ei toista pelaajaa kämppää kuvaavaan välianimaatioon (WASTED-herätys sängyn vieressä)
 
 
 func block_interact(t := 0.4) -> void:

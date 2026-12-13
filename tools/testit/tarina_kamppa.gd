@@ -80,12 +80,16 @@ func _opt(who: String, id: String) -> Dictionary:
 
 
 ## Välianimaatio loppuun (kuva halutulla ruudulla).
+var _kavelija_kuvassa := false  # kämpän kävelijä näkyvissä kohtauksen kuvaushetkellä (kaksi pelaajaa kuvassa)
+
+
 func _odota_kohtaus(kuva := "", kuva_ruutu := 0, max_ruudut := 6000) -> int:
 	var n := 0
 	while (main.state == "cutscene" or main.cutscene.busy) and n < max_ruudut:
 		await _frames(1)
 		n += 1
 		if kuva != "" and n == kuva_ruutu:
+			_kavelija_kuvassa = main.kamppa_int != null and main.kamppa_int.walker.visible
 			await _snap(kuva)
 	await _frames(10)
 	return n
@@ -441,6 +445,8 @@ func run() -> void:
 	main._lose("Testi: kaaduit.")
 	await _odota_kohtaus("wasted", 700)
 	_ok(main.day == paiva3 + 1 and main.state == "in_kamppa", "WASTED: herätys kämpästä (tila %s, päivä %d)" % [main.state, main.day])
+	_ok(not _kavelija_kuvassa, "WASTED: kämpän kävelijä piilossa herätyskohtauksessa (ei kahta pelaajaa)")
+	_ok(main.kamppa_int.walker.visible, "WASTED: kävelijä näkyy taas kämpässä kohtauksen jälkeen")
 
 	# Tallennuksen jatko: kämppä kotina = peli jatkuu kämpästä, ei mökin pihasta.
 	main._on_kamppa_exited()
