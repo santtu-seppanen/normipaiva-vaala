@@ -170,7 +170,7 @@ func open_pause(saved := false) -> void:
 	_title("TAUKO", "Peli tallennettu · päivä %d" % game.day if saved
 		else "Päivä %d · jemmassa %d kaljaa" % [game.day, game.jemma])
 	_button("Jatka", close)
-	# Tallennus omaan paikkaan (1–5) tai automaattitallennukseen; myös pelaajan paikka tallentuu.
+	# Tallennus omaan paikkaan (1–5) tai automaattitallennukseen; paikkaa ei tallenneta, jatko on aina mökin pihasta.
 	_button("Tallenna peli", func() -> void: _slots("save", "sub_pause"))
 	if _any_slot():
 		_button("Lataa peli", func() -> void: _slots("load", "sub_pause"))

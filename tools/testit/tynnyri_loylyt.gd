@@ -66,6 +66,41 @@ func _shot_from(nimi: String, from: Vector3, at: Vector3, fov := 40.0) -> void:
 		prev.current = true
 
 
+## Kuvan tarkistus tiedostosta: luminanssin hajonta (tasainen harmaa ruutu = väärä kamera, V-242) ja tummien pikselien
+## osuus yläneljänneksessä (musta glow-läikkä saunan katossa, V-242).
+func _kuva_luvut(nimi: String) -> Dictionary:
+	var im := Image.load_from_file(shot_dir.path_join(nimi + ".png"))
+	if im == null:
+		return {}
+	var n := 0
+	var s := 0.0
+	var s2 := 0.0
+	var tumma := 0
+	var yla := 0
+	for y in range(0, im.get_height(), 4):
+		for x in range(0, im.get_width(), 4):
+			var l := im.get_pixel(x, y).get_luminance()
+			n += 1
+			s += l
+			s2 += l * l
+			if y < im.get_height() / 4:
+				yla += 1
+				if l < 0.05:
+					tumma += 1
+	var ka := s / n
+	return {"hajonta": sqrt(maxf(s2 / n - ka * ka, 0.0)), "tumma_yla": float(tumma) / maxi(yla, 1)}
+
+
+func _ei_tasainen(nimi: String) -> void:
+	if shot_dir == "":
+		return
+	var k := _kuva_luvut(nimi)
+	var cam := get_viewport().get_camera_3d()
+	print("TL kamera %s: %s %s, pelaaja %s, hajonta %.3f" % [nimi, cam.get_path() if cam != null else "-",
+		cam.global_position if cam != null else Vector3.ZERO, main.walker_out.global_position, k.get("hajonta", -1.0)])
+	_ok(k.get("hajonta", 0.0) > 0.04, "kuva %s ei tasainen (hajonta %.3f)" % [nimi, k.get("hajonta", 0.0)])
+
+
 func _kunnes(f: Callable, max_frames: int, mita: String) -> bool:
 	var n := 0
 	while not f.call() and n < max_frames:
@@ -130,6 +165,11 @@ func run() -> void:
 	var fixed0: bool = m.sauna_fixed
 	var viina0: Array = main.viina_found.duplicate()
 	m.sauna_fixed = true
+	# Pelaaja mökin pihaan Santun viereen, kuten pelissä valinnan hetkellä (muuten kamera jää alkupaikkaan).
+	if m.santtu != null:
+		main.walker_out.global_position = m.santtu.global_position + m.global_transform.basis * Vector3(0, 0.4, 2.0)
+		main.walker_out.velocity = Vector3.ZERO
+		await _frames(10)
 
 	_tila(60.0)
 	_l1()
@@ -176,6 +216,12 @@ func _l2() -> void:
 	cs.test_hold = true  # vasta löylyissä: saapumisen _end odottaisi muuten testiä
 	await get_tree().create_timer(1.5).timeout
 	await _shot("tl_loyly_alku")
+	var k := _kuva_luvut("tl_loyly_alku")
+	_ok(shot_dir == "" or k.get("tumma_yla", 1.0) < 0.02, "L2 ei mustaa läikkää saunan katossa (%.3f)" % k.get("tumma_yla", -1.0))
+	var glow0: bool = cs.env.glow_enabled
+	cs.env.glow_enabled = false
+	await _shot("tl_loyly_ilman_glow")
+	cs.env.glow_enabled = glow0
 	var suora: String = TynnyriSauna.LOYLY_JUTTU[2][1]
 	if await _kunnes(func() -> bool: return cs._sub.text.contains(suora), 4000, "Santun suora puhe"):
 		await get_tree().create_timer(0.6).timeout
@@ -186,6 +232,7 @@ func _l2() -> void:
 	await _kunnes(func() -> bool: return main._tynnyri_vaihe == "kalle" and not cs.busy, 3000, "Kallen kysymys")
 	await _frames(30)
 	await _shot("tl_kalle")
+	_ei_tasainen("tl_kalle")
 	_ok(_t().lippu("tynnyrisauna_tehty") and main.endings.counts.get("tynnyrisauna", 0) == e0 + 1,
 		"L2 lippu tynnyrisauna_tehty ja legendaarinen hetki (%d)" % main.endings.counts.get("tynnyrisauna", 0))
 	_ok(_active() != "t_loylyt" and main.quests.luku_tehty(Quests.CHAPTERS.filter(func(c: Dictionary) -> bool: return c.id == "luku_tynnyri")[0],
@@ -208,6 +255,7 @@ func _l2() -> void:
 	await _frames(5)
 	_ok(not main.mokki.avaimet_node.visible, "L2 naula tyhjä avainten jälkeen")
 	await _shot("tl_piha_jalkeen")
+	_ei_tasainen("tl_piha_jalkeen")
 
 
 ## L3: Rosvon pullo: luottamus -5, viski juotu, avaimet vasta huomenna.

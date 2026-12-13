@@ -3646,17 +3646,20 @@ func tynnyri_saapuminen(sauna: Transform3D, ground_l: Callable, cast: Dictionary
 	var hero := _farm_person(st, Looks.player(), to_l.call(Vector3(0.2, 0, 3.6)), to_l.call(Vector3(3.0, 0, -2.0)), true)
 	var san := _farm_person(st, cast.santtu_look, to_l.call(Vector3(4.2, 0, -6.4)), door)
 	var kal := _farm_person(st, cast.kalle_look, to_l.call(Vector3(5.2, 0, -7.3)), door)
-	var p_san := [to_l.call(Vector3(4.2, 0, -6.4)), to_l.call(Vector3(3.2, 0, -1.0)), to_l.call(Vector3(2.6, 0, 3.2)),
-		to_l.call(Vector3(1.6, 0, 4.2))]
-	var p_kal := [to_l.call(Vector3(5.2, 0, -7.3)), to_l.call(Vector3(4.0, 0, -1.6)), to_l.call(Vector3(3.0, 0, 2.2)),
-		to_l.call(Vector3(1.9, 0, 3.0))]
+	# Loppupaikat rinnakkain kameran suunnasta (kamera +Z:ssa): Santtu lähempänä sankaria, Kalle hänen oikealla
+	# puolellaan eikä takanaan (V-242: Kalle jäi Santun taakse).
+	var p_san := [to_l.call(Vector3(4.2, 0, -6.4)), to_l.call(Vector3(3.2, 0, -1.0)), to_l.call(Vector3(2.5, 0, 3.0)),
+		to_l.call(Vector3(1.7, 0, 4.0))]
+	var p_kal := [to_l.call(Vector3(5.2, 0, -7.3)), to_l.call(Vector3(4.2, 0, -1.6)), to_l.call(Vector3(3.5, 0, 1.6)),
+		to_l.call(Vector3(2.8, 0, 3.3))]
 	_piippu_savu(st.g, sauna * Vector3(0.45, 1.55 + 1.05 + 1.25, -1.2))
 	san.play("Walk", 0.2)
 	kal.play("Walk", 0.2)
 	_fade_to(0.0, 0.8)
 	var walk_s := 7.0
-	await _farm_move(st, to_l.call(Vector3(7.6, 2.4, 6.4)), to_l.call(Vector3(1.4, 1.75, 8.6)), to_l.call(Vector3(2.4, 1.4, -1.0)),
-		to_l.call(Vector3(1.1, 1.35, 3.6)), walk_s, func(s: float) -> void:
+	# Lopussa katse pään korkeudelle, jotta puhekupla mahtuu yläpalkin alle.
+	await _farm_move(st, to_l.call(Vector3(7.6, 2.4, 6.4)), to_l.call(Vector3(1.5, 1.95, 9.2)), to_l.call(Vector3(2.4, 1.4, -1.0)),
+		to_l.call(Vector3(1.4, 1.75, 3.6)), walk_s, func(s: float) -> void:
 			_walk_path(st, san, p_san, s / walk_s)
 			_walk_path(st, kal, p_kal, (s - 0.4) / walk_s))
 	_walk_path(st, san, p_san, 1.0)

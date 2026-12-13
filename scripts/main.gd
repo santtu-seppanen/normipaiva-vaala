@@ -15318,8 +15318,9 @@ func _save_game() -> void:
 	cfg.set_value("varuskunta", "cooper_ennatys", cooper_best)
 	# Seuraavan aamun juorut ja Santun vauhti: eivät saa kadota tallennuksen yli.
 	cfg.set_value("peli", "juoru_tv", _tv_gossip)
-	# Mökillä tai Vaalassa tallennettu peli jatkuu mökin pihasta (_resume_at_mokki), Santun hommat samana päivänä.
-	cfg.set_value("mokki", "jatka_mokilta", _away_at_mokki())
+	# Tallennettu peli jatkuu aina mökin pihasta (_resume_at_mokki), Santun hommat ja yöputki samana päivänä, missä
+	# tahansa tallennettiin (paikkaa ei tallenneta, a04b905). false vain vanhoissa tallennuksissa (V-258).
+	cfg.set_value("mokki", "jatka_mokilta", true)
 	if hommat != null:
 		cfg.set_value("mokki", "yot", hommat.nights)
 		cfg.set_value("mokki", "hommat", {"paiva": day, "active": hommat.active, "tasks": hommat.tasks, "done": hommat.done,
@@ -15607,15 +15608,6 @@ func _flush_morning_info(intro := "") -> void:
 	_morning_info.clear()
 	for l in lines:
 		_queue_message(l, 3.0)
-
-
-## Tallennettu pyörä paikalleen ja pelaaja jalan kotiin. Palauttaa aamumuistutuksen.
-## Tallennus tehtiin mökillä tai Vaalassa (myös Siitarissa, Tervaportin kaupassa ja Vaalan asemalla).
-func _away_at_mokki() -> bool:
-	if mokki == null or player == null:
-		return false
-	return _at_mokki() or _in_vaala or state == "in_siitari" or (state == "in_shop" and _shop_vaala) \
-		or (state == "in_asema" and _asema_town == "vaala")
 
 
 var _resume_mokki := false
