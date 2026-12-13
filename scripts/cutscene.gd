@@ -5575,3 +5575,270 @@ func _muutto_sade(a: Vector3, b: Vector3) -> Dictionary:
 			return hit
 		ex.append(hit.rid)
 	return {}
+
+
+# --- Ilta linnalla Helenan kanssa (luku 7 Kajaani, rikos/helena.gd) -------------------------------------------------
+
+const HL_MESSENIUS := "Messenius istu tuolla vankina. Mää en jaksais viikkoakaan."
+const HL_ILMOITUS := "Kato. Kaks huonetta ja keittiö. Tämä vois olla meiän."
+const HL_VALI := 0.95  # parin väli (m)
+const HL_PAPERI := Vector2(0.17, 0.22)  # vuokrailmoituksen lehtileike (leveys, korkeus)
+const HL_PAPERI_MIN_PX := 40.0  # leike ruudulla vähintään (CLAUDE.md: pienet esineet näkyviin)
+const HL_KIERROT := [0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0, 60.0, -60.0, 75.0, -75.0, 90.0, -90.0]
+## Testikoukku (kajaani_helena): {"st", "helena", "hero", "paperi", "kuvat": {kohta: {"ok", "d", "kierto", "paperi_px"}}}.
+var helena_linna_cast := {}
+var _hl_tolppa := Vector3.INF  # lipputangon juuri (ei törmäystä): _hl_vapaa estää näkymän sen läpi
+
+
+## Ilta linnan raunioilla (luku 7, docs/tarinarunko.md): Helena ja sankari seisovat iltavalossa linnan itäosan huoneessa
+## kasvot länteen (Messeniuksen vankitorni ja ilta-aurinko). Helena: "Messenius istu tuolla vankina..." ja kääntyy
+## sitten sankariin päin ja näyttää vuokrailmoituksen molemmin käsin (IK, kämmenet leikkeen reunoilla): "Kato. Kaks
+## huonetta ja keittiö. Tämä vois olla meiän." Lopuksi otsikko. p = rikos/helena.gd linna_paikat(): "at" parin keskellä
+## maan pinnalla, "fwd" katse (vaakasuora), "kohde" torni, "maa" (maailman piste -> maan pinnalla). pelaaja = ulkonäkö.
+## Kamera rajataan laskemalla (_hl_kuva: hahmot ja leike ruudulla sovitulla alueella, ei raunion muuria edessä).
+## Ei kirjoita pelin tilaa; done kerran, kohtauksen solmut vapautuvat _end:ssä.
+## Testikohdat (test_pysayta): "linna_alku", "linna_messenius", "linna_ilmoitus", "linna_otsikko".
+func helena_linna(p: Dictionary, pelaaja: Dictionary, done: Callable) -> void:
+	_begin()
+	helena_linna_cast = {"kuvat": {}}
+	_hl_tolppa = p.get("tolppa", Vector3.INF)
+	await _fade_to(1.0, 0.5)
+	for n in hide_nodes:
+		if is_instance_valid(n):
+			n.visible = false
+	_cam.current = true
+	_cam.fov = 45.0
+	var st := _farm_stage(p.at, p.fwd, p.maa)
+	# Paikallinen kehys: -Z = katse länteen (torni ja aurinko), +X = parin oikea puoli. Helena vasemmalla.
+	var hl := Vector3(-HL_VALI / 2.0, 0, 0)
+	var pl := Vector3(HL_VALI / 2.0, 0, 0)
+	var kohde_l: Vector3 = (st.g as Node3D).to_local(p.kohde)
+	var he := _farm_person(st, HELENA, hl, kohde_l)
+	var hero := _farm_person(st, pelaaja, pl, kohde_l, true)
+	var paperi := _hl_paperi()
+	paperi.visible = false
+	_props.add_child(paperi)
+	helena_linna_cast.merge({"st": st, "helena": he, "hero": hero, "paperi": paperi})
+	var fwd: Vector3 = (p.fwd as Vector3).normalized()
+	var side := fwd.cross(Vector3.UP).normalized()  # maailman +X paikallisesti (parin oikea)
+	var mid: Vector3 = (st.tg as Callable).call(Vector3.ZERO)
+	var pts_pari := func(kupla: Node3D) -> Array:
+		var a: Array = []
+		for ch: Node3D in [he, hero]:
+			a.append(ch.global_position + Vector3(0, 0.1, 0))
+			a.append(ch.global_position + Vector3(0, 1.8, 0))
+		if kupla != null:
+			a.append(kupla.to_global(Vector3(0, 2.1, 0)))
+		return a
+	# 1. Yleiskuva ylhäältä lännestä: pari raunioiden keskellä muurien välissä, kasvot iltaan päin.
+	_sub.text = "Kajaanin linnan rauniot, ilta."
+	var k1 := _hl_kuva("linna_alku", mid + Vector3(0, 1.0, 0), _hl_suunnat(-fwd + side * 0.25 + Vector3(0, -0.55, 0), 1.0),
+		pts_pari.call(null), Rect2(0.2, 0.3, 0.6, 0.55), 4.0, 16.0)
+	_fade_to(0.0, 0.6)
+	await _hl_ajo(k1, 0.06, 3.5)
+	await _testikohta("linna_alku")
+	# 2. Messenius: Helena puhuu tornia katsoen, kamera edestä.
+	_sub.text = ""
+	he.play("Idle_Talking", 0.2)
+	_farm_say(st, he, "Helena", HL_MESSENIUS)
+	var k2 := _hl_kuva("linna_messenius", mid + Vector3(0, 1.35, 0), _hl_suunnat(-fwd + side * 0.3 + Vector3(0, -0.12, 0), 1.0),
+		[he.global_position + Vector3(0, 0.9, 0), hero.global_position + Vector3(0, 0.9, 0), he.global_position + Vector3(0, 1.8, 0),
+		hero.global_position + Vector3(0, 1.8, 0), he.to_global(Vector3(0, 2.95, 0))], Rect2(0.06, 0.12, 0.88, 0.76), 1.6, 12.0)
+	await _hl_ajo(k2, 0.05, maxf(3.6, Sfx.voice_length("muu", HL_MESSENIUS) + VOICE_TAIL))
+	await _testikohta("linna_messenius")
+	he.play("Idle", 0.25)
+	_farm_say(st, he, "", "")
+	# 3. Ilmoitus: kääntyvät toisiinsa päin, Helena näyttää leikkeen. Kamera sankarin olan yli.
+	_face(he, pl)
+	_face(hero, hl)
+	paperi.visible = true
+	he.play("Idle_Talking", 0.2)
+	var pito := he.create_tween().set_loops()  # sidottu hahmoon: loppuu, jos kohtauksen solmut vapautuvat kesken
+	pito.tween_method(func(_v: float) -> void: _hl_pida(he, hero, paperi), 0.0, 1.0, 1.0)
+	_hl_pida(he, hero, paperi)
+	await get_tree().process_frame
+	_hl_pida(he, hero, paperi)
+	_sub.text = "Helena: \"%s\"" % HL_ILMOITUS  # tekstityksenä: kupla veisi kameran kauas ja leike jäisi pieneksi
+	var olka: Vector3 = hero.global_position + Vector3(0, 1.45, 0)
+	var k3 := _hl_kuva("linna_ilmoitus", paperi.global_position.lerp(he.global_position + Vector3(0, 1.6, 0), 0.5),
+		_hl_suunnat(he.global_position + Vector3(0, 1.3, 0) - olka + fwd * 0.45, 0.5),
+		[he.global_position + Vector3(0, 1.85, 0), he.global_position + Vector3(0, 1.0, 0)]
+		+ _hl_kulmat(paperi), Rect2(0.08, 0.13, 0.84, 0.59), 1.0, 5.0, paperi)
+	await _hl_ajo(k3, 0.04, maxf(4.0, Sfx.voice_length("muu", HL_ILMOITUS) + VOICE_TAIL))
+	await _testikohta("linna_ilmoitus")
+	he.play("Idle", 0.3)
+	_sub.text = ""
+	# 4. Otsikko: pari edestä (lännestä) nauhan alla; katse parin yläpuolelle, jolloin pari jää ruudun alaosaan.
+	_farm_title("LINNAN ILTA", "Kaks huonetta ja keittiö.")
+	_band.visible = true
+	var k4 := _hl_kuva("linna_otsikko", mid + Vector3(0, 2.6, 0), _hl_suunnat(-fwd + side * 0.2 + Vector3(0, -0.05, 0), 1.0),
+		pts_pari.call(null), Rect2(0.08, 0.57, 0.84, 0.31), 2.0, 14.0)
+	await _hl_ajo(k4, 0.05, 3.0)
+	await _testikohta("linna_otsikko")
+	st.bubble.queue_free()
+	helena_linna_cast = {}
+	await _end(done)
+
+
+## Kamerasuunnat: perussuunta kierrettynä HL_KIERROT-kulmilla pystyakselin ympäri (laaja = osuus kulmista).
+func _hl_suunnat(base: Vector3, laaja: float) -> Array:
+	var out: Array = []
+	var n := maxi(1, roundi(HL_KIERROT.size() * laaja))
+	for a: float in HL_KIERROT.slice(0, n):
+		out.append([base.normalized().rotated(Vector3.UP, deg_to_rad(a)), a])
+	return out
+
+
+## Leikkeen kulmat maailmassa (rajaus: koko leike kuvaan).
+func _hl_kulmat(paperi: Node3D) -> Array:
+	var a: Array = []
+	for sx in [-0.5, 0.5]:
+		for sy in [-0.5, 0.5]:
+			a.append(paperi.to_global(Vector3(HL_PAPERI.x * sx, HL_PAPERI.y * sy, 0)))
+	return a
+
+
+## Kameran paikka laskemalla: katse kohti look suunnista dirs ([suunta, kierto]) järjestyksessä; etäisyys kasvaa d_min:stä,
+## kunnes kaikki pisteet osuvat ruudun alueelle ala (osuudet) eikä kiinteä kappale peitä yhtäkään pistettä tai ole
+## kameran ja katsepisteen välissä (hahmot ja liikkuvat kappaleet ohitetaan). paperi: leikkeen leveys ruudulla
+## vähintään HL_PAPERI_MIN_PX (muuten kamera lähemmäs tai seuraava suunta). Ellei mikään kelpaa, ensimmäinen ruudulle
+## mahtuva (ok = false, testi raportoi).
+func _hl_kuva(nimi: String, look: Vector3, dirs: Array, pts: Array, ala: Rect2, d_min: float, d_max: float,
+		paperi: Node3D = null) -> Dictionary:
+	var vs := get_viewport().get_visible_rect().size
+	var vara := {}
+	for dk: Array in dirs:
+		var dn: Vector3 = dk[0]
+		var d := d_min
+		while d <= d_max:
+			var pos := look - dn * d
+			var sis := pos.y > _maa(pos, pos.y - 1.0) + 0.4
+			if sis:
+				_cam.global_position = pos
+				_cam.look_at(look, Vector3.UP)
+				for q: Vector3 in pts:
+					if _cam.is_position_behind(q) or not ala.has_point(_cam.unproject_position(q) / vs):
+						sis = false
+						break
+			if sis:
+				var px := 0.0
+				if paperi != null:
+					px = _cam.unproject_position(paperi.to_global(Vector3(HL_PAPERI.x / 2.0, 0, 0))).distance_to(
+						_cam.unproject_position(paperi.to_global(Vector3(-HL_PAPERI.x / 2.0, 0, 0))))
+				var r := {"pos": pos, "look": look, "ok": true, "d": d, "kierto": dk[1], "paperi_px": px}
+				if vara.is_empty():
+					vara = r.duplicate()
+					vara.ok = false
+				if (paperi == null or px >= HL_PAPERI_MIN_PX) and _hl_vapaa(pos, look) \
+						and pts.all(func(q: Vector3) -> bool: return _hl_vapaa(pos, q)):
+					helena_linna_cast.kuvat[nimi] = r
+					return r
+				break  # ruudulle mahtuu: kauempaa peitto vain pahenee, seuraava suunta
+			d += maxf(0.1, d * 0.04)
+	if vara.is_empty():
+		vara = {"pos": look - (dirs[0][0] as Vector3) * d_max, "look": look, "ok": false, "d": d_max, "kierto": dirs[0][1], "paperi_px": 0.0}
+	helena_linna_cast.kuvat[nimi] = vara
+	print("HELENA_LINNA rajaus %s ei löytynyt peitotta: käytetään %s" % [nimi, str(vara)])
+	return vara
+
+
+## Säde a -> b (lopusta 0,12 m vara) ilman kiinteää estettä; hahmot ja liikkuvat kappaleet ohitetaan.
+func _hl_vapaa(a: Vector3, b: Vector3) -> bool:
+	var l := a.distance_to(b)
+	if l < 0.2:
+		return true
+	if _hl_tolppa != Vector3.INF:  # lipputanko (säde 0,08 m + vara) vaakatasossa janan a-b lähellä
+		var a2 := Vector2(a.x, a.z)
+		var b2 := Vector2(b.x, b.z)
+		var t2 := Vector2(_hl_tolppa.x, _hl_tolppa.z)
+		var u := clampf((t2 - a2).dot(b2 - a2) / maxf((b2 - a2).length_squared(), 0.0001), 0.0, 1.0)
+		if (a2 + (b2 - a2) * u).distance_to(t2) < 0.3 and u < 0.98:
+			return false
+	var q := PhysicsRayQueryParameters3D.create(a, a.move_toward(b, l - 0.12))
+	var ex: Array[RID] = []
+	for i in 6:
+		q.exclude = ex
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			return true
+		if hit.collider is CharacterBody3D or hit.collider is RigidBody3D:
+			ex.append(hit.rid)
+			continue
+		return false
+	return true
+
+
+## Kameran hidas ajo kohti katsepistettä (osuus matkasta) sec sekunnissa laskemastaan paikasta.
+func _hl_ajo(k: Dictionary, osuus: float, sec: float) -> void:
+	var a: Vector3 = k.pos
+	var b: Vector3 = a.lerp(k.look, osuus)
+	var t0 := _now_ms()
+	while true:
+		var u := clampf((_now_ms() - t0) / 1000.0 / sec, 0.0, 1.0)
+		_cam.global_position = a.lerp(b, u * u * (3.0 - 2.0 * u))
+		_cam.look_at(k.look, Vector3.UP)
+		if u >= 1.0:
+			break
+		await get_tree().process_frame
+
+
+## Helena näyttää leikettä avoimella oikealla kämmenellä rinnan edessä sankaria kohti (aiemmat nipistysotteet jättivät
+## sormet leikkeen läpi tai sen eteen): ranne IK:lla eteen, kämmen ylös ja hieman sisään (palm_on), sormet suorina
+## (set_open_hand). Leike lepää kämmenellä kallistettuna sankariin päin (HL_KALLISTUS), yläreuna Helenaan päin, jolloin
+## teksti on sankarin suunnasta oikein päin. Leikkeen taso nostetaan käden luiden yläpuolelle (sormet eivät painu läpi).
+const HL_KALLISTUS := 38.0  # leikkeen kallistus vaakatasosta sankaria kohti (astetta)
+
+
+func _hl_pida(he: Node3D, hero: Node3D, paperi: Node3D) -> void:
+	if not is_instance_valid(he) or not is_instance_valid(hero) or not is_instance_valid(paperi):
+		return
+	var to: Vector3 = he.to_local(hero.global_position)
+	var f := Vector3(to.x, 0, to.z).normalized()  # sankaria kohti (hahmon avaruudessa)
+	var right := f.cross(Vector3.UP).normalized()  # Helenan oikea
+	var head: Vector3 = he.bone_position("Head")
+	var hold := Vector3(head.x, head.y - 0.48, head.z) + f * 0.36 + right * 0.06
+	var fingers := (f * 0.85 - right * 0.25 + Vector3.UP * 0.1).normalized()
+	var wrist := hold - fingers * 0.08
+	he.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", wrist, wrist + right * 0.35 + Vector3(0, -0.5, 0) - f * 0.1)
+	he.set_ik_orient("arm_r", Pose.palm_on(fingers, (Vector3.UP - right * 0.5).normalized(), false), 1.0)
+	he.set_open_hand("_r", 0.9)
+	var a := deg_to_rad(HL_KALLISTUS)
+	var z := (Vector3.UP * cos(a) + f * sin(a)).normalized()  # etupuoli ylös ja sankariin
+	var y := (-f - z * (-f).dot(z)).normalized()  # yläreuna Helenaan päin
+	var pb := Basis(y.cross(z), y, z)
+	var kammen: Vector3 = (he.bone_position("hand_r") + he.bone_position("middle_01_r")) / 2.0
+	var yli := 0.0
+	for bn in ["hand_r", "thumb_03_r", "index_03_r", "middle_03_r", "ring_03_r", "pinky_03_r", "index_01_r", "pinky_01_r"]:
+		yli = maxf(yli, (he.bone_position(bn) - kammen).dot(z))
+	var c := kammen + z * (yli + 0.016) + y * 0.02
+	paperi.global_transform = he.global_transform * Transform3D(pb, c)
+
+
+## Vuokrailmoituksen lehtileike: kellertävä paperi, otsikko ja tekstirivit painettuna (Label3D pinnassa, ei kyltti).
+## Origo keskellä, etupuoli +Z.
+func _hl_paperi() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Vuokrailmoitus"
+	B.mesh(n, B.boxm(Vector3(HL_PAPERI.x, HL_PAPERI.y, 0.002)), Vector3.ZERO, Color(0.93, 0.9, 0.8))
+	B.mesh(n, B.boxm(Vector3(HL_PAPERI.x * 0.86, 0.004, 0.0005)), Vector3(0, HL_PAPERI.y * 0.27, 0.0013), Color(0.15, 0.15, 0.15))
+	var t := Label3D.new()
+	t.text = "VUOKRATAAN"
+	t.font_size = 48
+	t.pixel_size = 0.0004
+	t.modulate = Color(0.08, 0.08, 0.1)
+	t.outline_size = 0
+	t.double_sided = false
+	t.alpha_cut = Label3D.ALPHA_CUT_DISCARD  # läpinäkyvyyden lajittelu ei piilota tekstiä paperin taakse
+	t.position = Vector3(0, HL_PAPERI.y * 0.36, 0.0018)
+	n.add_child(t)
+	var r := Label3D.new()
+	r.text = "2 h + k, 52 m²\nKeskusta, Kajaani\nHeti vapaa.\nPuh. iltaisin"
+	r.font_size = 34
+	r.pixel_size = 0.0004
+	r.modulate = Color(0.12, 0.12, 0.14)
+	r.outline_size = 0
+	r.double_sided = false
+	r.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	r.position = Vector3(0, -HL_PAPERI.y * 0.08, 0.0018)
+	n.add_child(r)
+	return n
