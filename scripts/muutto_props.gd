@@ -263,23 +263,25 @@ static func muuttolaatikko(size: Vector3) -> Node3D:
 		sivu.material_override = teippi
 		sivu.position = Vector3(0, h - alas * 0.5, sz * (d * 0.5 + 0.0008))
 		n.add_child(sivu)
-	# Lappu etusivulla: valkoinen paperi teipin vieressä ja tussilla kirjoitetut rivit (sanan muotoiset viivat).
+	# Lappu etusivulla: valkoinen paperi teipin vieressä ja tussilla kirjoitetut rivit (sanan muotoiset viivat). Pinnat
+	# selvästi erillään (paperin etupinta 3 mm ja tussi 5 mm pahvin pinnasta), etteivät ne välky kaukaa (syvyyspuskuri).
 	var lw := minf(0.14, w * 0.32)
 	var lh := minf(0.085, hb * 0.32)
 	var lx := w * 0.25
 	var ly := hb * 0.55
-	B.mesh(n, B.boxm(Vector3(lw, lh, 0.001)), Vector3(lx, ly, z0 - 0.0006), Color(0.93, 0.92, 0.86))
+	B.mesh(n, B.boxm(Vector3(lw, lh, 0.002)), Vector3(lx, ly, z0 - 0.002), Color(0.93, 0.92, 0.86))
 	var tussi := Color(0.08, 0.08, 0.1)
 	var rivit := [[0.0, 0.8], [-0.28, 0.55], [0.27, 0.62]]
 	for r: Array in rivit:
 		var rl: float = lw * float(r[1])
-		B.mesh(n, B.boxm(Vector3(rl, lh * 0.11, 0.0008)), Vector3(lx - lw * 0.42 + rl * 0.5, ly + lh * float(r[0]), z0 - 0.0013), tussi)
-	# Tussilla vedetty nuoli (tämä puoli ylös) vasempaan yläkulmaan.
+		B.mesh(n, B.boxm(Vector3(rl, lh * 0.11, 0.001)), Vector3(lx - lw * 0.42 + rl * 0.5, ly + lh * float(r[0]), z0 - 0.0045), tussi)
+	# Tussilla vedetty nuoli (tämä puoli ylös) vasempaan yläkulmaan: varsi ja kärjen sakarat, joiden yläpäät kohtaavat
+	# varren yläpäässä (^, ei Y).
 	var nx := -w * 0.3
-	B.mesh(n, B.boxm(Vector3(0.008, hb * 0.18, 0.0008)), Vector3(nx, hb * 0.72, z0 - 0.0006), tussi)
+	B.mesh(n, B.boxm(Vector3(0.008, hb * 0.18, 0.001)), Vector3(nx, hb * 0.72, z0 - 0.0045), tussi)
 	for s: float in [-1.0, 1.0]:
-		B.mesh(n, B.boxm(Vector3(0.007, 0.03, 0.0008)), Vector3(nx + s * 0.009, hb * 0.72 + hb * 0.09 - 0.01, z0 - 0.0006), tussi,
-			Vector3(0, 0, -s * 40.0))
+		B.mesh(n, B.boxm(Vector3(0.007, 0.03, 0.001)), Vector3(nx + s * 0.009, hb * 0.72 + hb * 0.09 - 0.01, z0 - 0.0045), tussi,
+			Vector3(0, 0, s * 40.0))
 	return n
 
 
