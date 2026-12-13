@@ -117,6 +117,40 @@ Peli tallentuu automaattisesti (päävalikon **Jatka peliä**). Lisäksi on viis
 jatkuu automaattitallennuksena; oma paikka muuttuu vain, kun siihen tallennetaan uudelleen. Tiedostot:
 `user://normipaiva.cfg` (automaattinen) ja `user://tallennus_1.cfg` … `_5.cfg`. Testi: `tools/testit/aja.sh scene tallennuspaikat`.
 
+**Jatko on kuin tauolta** (V-258, `main.gd` "Tallennuksen jatko"). Tallennukseen menee pelaajan paikka (osio `paikka`):
+maailma (mökin piha, Vaalan mopomatka, Kajaani, retki tai Pitkä Taneli), sisätila, kohta ja suunta, kamera, jalan vai mopon
+selässä, mopon paikka ja mopomatkan kartta, suunta ja Vaalan tila. Lisäksi päivän tilanne (osio `tilanne`, vain samana päivänä):
+kädessä kannettava (myös Kallen kuorma, pino päivittyy), nuotio, savustin, saunan ja paljun tuli ja lämpö, paljun vesi, pumppu
+ja letku, tiskit, takka ja radio tasoineen, saalis, makkara, humalan huippu ja yön kahvit, puremahaava ja väsymys, kyydissä
+oleva (Santtu tai Helena), juna- ja bussilippu, laiturin ja rännin korjaus, nurmikko, juoksukaljojen kauppias perässä
+(paikka ja etumatka), kuulokkeiden biisi ja kohta, perinnän ajastin, päivän rajat (esim. työkkäri, pajatso, kirjan sivu) ja
+rikososien päivän tila (Helenan vierailu, kämpän nojatuoli ja jääkaappi, Hakan kuulutus, autovarkauden kaappaukset).
+Rahat, kello, mittarit, päivän hommat, mökin yöputki ja tarinat tallentuivat jo ennestään; nyt myös legendat, korkit ja
+loppujen kokoelma. Jatkettaessa paikka ja tilanne rakennetaan uudelleen (Vaala tai Kajaani pääsäikeessä, jolloin latausruutu
+tai päävalikko jumittaa noin 3–20 s, V-260; kello ja muu peli seisovat sen ajan), alkuteksti näkyy vain uudessa pelissä,
+ja päivän hommat ja yöputki säilyvät aina.
+
+**Kesken oleva toiminta alkaa alusta.** Keskustelu, välianimaatio (taksi-, juna- ja bussimatka, mopomatkan rajan kohtaus),
+minipeli, valikko ja päivän loppu eivät palaa: paikaksi jää viimeisin vapaa hetki ennen niitä (pelaajalla oli ohjaus), ja
+kello on tallennushetken. Kesken jäänyt maksettu matka (ikkuna suljettu kyydissä) ei vie rahoja: käytetty juna- tai
+bussilippu palaa ja taksin tai Kajaanin-bussin maksu hyvitetään (`_matka_kesken`). Minipelin maksu ja päivän raja jäävät
+sen sijaan käytetyiksi, koska peli tallentaa ne tarkoituksella minipelin alkaessa, ja keskustelun ostokset ja palkkiot
+pysyvät. Sisätila (kaupat, Siitari ja hotelli, apteekki, urheilutalo, Vaalan asema, mökin tupa, kämppä, Kajaanin sisätilat,
+Pitkä Taneli) avataan uudelleen kuten ovelta, ja kävelijä siirretään tallennettuun kohtaan; sisätilan henkilöt, jonot ja
+puheet alkavat alusta. Kaupan kori ja maksu säilyvät (maksetut tavarat tulevat mukaan ulos tultaessa). Mopomatka jatkuu
+tallennetusta kohdasta pysähtyneenä (vauhti nolla, liikenne, ratsiat ja tutkat arvotaan uudelleen). Retkellä kohde avautuu
+ilman uutta matka-aikaa ja paluu vie lähtöpaikkaan. Kajaanissa Vaalan puoli odottaa kuten junalla lähdettäessä (mopo jää
+paikalleen, paluujuna tai -bussi jatkaa siitä). Lomamiesten baretin paikka arvotaan uudelleen.
+
+**Vanha tallennus** ilman paikkaa jatkuu kotoa: Paapelin pihasta ("Jatkat Paapelista.") tai luvusta 6 kämpästä, kun se on
+koti ("Jatkat kämpästä"). Samoin, jos tallennettua paikkaa ei voi palauttaa (tarkistus ennen muutoksia).
+
+**Aloita päivä alusta** (taukovalikko) lataa päivän aamun tallennuksen. Uuden päivän ensimmäisellä vapaalla hetkellä
+(herätys valmis) koko tallennus otetaan talteen pakattuna (osio `aamu`, kulkee myös tallennuspaikkoihin), ja valinta jatkaa
+siitä kuten tallennuspaikan lataus: kello, paikka, kaljat ja tilanne ovat aamun. Ilman aamun tallennusta (vanha tallennus)
+valinta jatkaa kotoa. **Päävalikkoon** tallentaa ensin, joten päävalikon "Jatka peliä" jatkaa siitä. Testi:
+`GODOT_AIKARAJA=1800 tools/testit/aja.sh scene tallennus_jatko`.
+
 ## Puhelin ja tabletti (selainversio)
 
 Kosketusnäytöllä peliin tulevat ruudulle omat ohjaimet (`scripts/touch_controls.gd`, autoload `Touch`).

@@ -1124,6 +1124,20 @@ välissä ja näkyvissä, kulkuneuvot kokonaan kuvassa tai poissa, lähiseinä e
 pinnassa, selkänoja leuan alla, läpimenot (`Asento.solids`), nivelrajat, siivous ja done kerran. `MUUTTO_VAIN=kiertotie,asema`
 ajaa vain osan. Kuvat `kuva_<ajo>_<vaihe>.png`, käsien lähikuvat ja kulmakoonnit.
 
+`--scene=tallennus_jatko` (`tools/testit/tallennus_jatko.gd`, V-258): jatko tallennuksesta on kuin tauolta. Jokainen
+tapaus tallentaa ja lataa kohtauksen uudelleen kuten "Jatka peliä" (vaiheet kulkevat uudelleenlatauksen yli `main.gd`:n
+staattisessa `testi_jatko`-sanakirjassa, ja käynnistys palauttaa paikan myös testiajossa) ja tarkistaa tilan, paikan ja
+suunnan (0,3 m, 0,05 rad), kellon (3 min, myös Vaalan ja Kajaanin rakennuksen ajan, kun `_process` on pois kuten latausruudussa), alkutekstin puuttumisen ja
+liikkeen. Tapaukset: mökin piha jalan ja tilanne (halot, nuotio, makkara, humala, saalis, savustin, sauna, palju, tiskit,
+takka, radio ja rikososien päivän tila), mopo pihalla Santtu kyydissä, mökin tupa, välianimaatio kesken (taksi: jatko
+kyytiä edeltävästä vapaasta hetkestä, maksu hyvitetään), retki (ja paluu lähtöpaikkaan), Vaala jalan (juoksukaljojen
+kauppias perässä) ja mopolla, Siitari, Kajaani kadulla (Vaalan mopo paikallaan) ja kirjastossa, vanha tallennus ilman paikkaa (mökin
+piha, hommat ja yöputki säilyvät), tallennuspaikka 5, kämppä sisältä ja kämppäkoti (vain kun `scripts/kamppa_interior.gd`
+on, muuten "ei tarkistettu") ja "Aloita päivä alusta" (aamun tallennus). Alkuperäinen testitallennus ja paikka 5
+palautetaan lopuksi (myös katkenneen ajon jälkeen varmuuskopiosta). Ajo kestää uudelleenlatausten takia:
+`GODOT_AIKARAJA=1800`. Kuvat `_<tapaus>` jokaisesta jatkosta. Vianetsintään osa tapauksista: `TJ_TAPAUKSET=vaala_jalan,
+vaala_mopo,siitari,kajaani_ulko,kajaani_sisa` (pilkuin, järjestyksessä; Vaalan tapaukset alkavat `_test_mopo`-kutsulla).
+
 `--scene=pitsa` (`tools/testit/pitsa.gd`): Siitarin pitsahaaste. Piste ja vihje, haaste alkaa (kävelijä piiloon, oma
 kamera), 24 umpinaista palaa (8 siivua x kärki, keski, reuna), haukku vie palan, yskä liian isosta suullisesta, kulaus,
 tekoäly syö koko pitsan ajassa, voitto (ei maksua, uusi ennätys taululle), toinen yritys samana päivänä estetty ja
