@@ -84,7 +84,8 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 | 4. Vaala | `luku3` | II | laajennettu (#169): kahdeksan vaihetta, Siitari ensin ja muut vapaassa järjestyksessä; työkkärin kortti, elokuvapäivien uusi peli ja akun valinta tehty, kirjasto tekemättä |
 | 5. Helena | `luku_helena` | II | tehty (#169): laituri, Siitarin duetto, lavan valssi, Paapelin vierailu ja lupaus; huumetien varoitus, lähtö ja kirje |
 | 6. Oma kämppä | `luku_kamppa` | II | tehty (#169): kolme kämppää, muuttopäivä, kalusteet, kämppä kotina, vuokra ja häätö, ratsia, soitot ja Kajaanin avaus |
-| 7. Kajaani, 8. Muutto | `luku_kajaani`, `luku_muutto` | III | tekemättä |
+| 7. Kajaani | `luku_kajaani` | III | tehty (#170): paperitehdas, serkun koju, kuriirikeikat ja Helenan kolme iltaa; toimeentulo ja asunto |
+| 8. Muutto | `luku_muutto` | III | tekemättä |
 
 - **Päiväkirjan tarinarivi** (Tarina-sivun yläreuna): näytös, kesken oleva luku ja Santun luottamus, esim.
   "I Paapeli · 1. Arki · Santtu: epäluuloinen" (luottamus sanoin, ei lukua). Myöhempiä näytöksiä ja lukuja ei näytetä etukäteen.
@@ -352,6 +353,11 @@ Tavoite: toimeentulo ja asunto Kajaanista. Kaikki kolme tietä jatkuvat isommin.
 - **Helena:** kolme iltaa (Pitkän Tanelin pubivisa, Runoviikko, Kajaanin linnan rauniot illalla). Viimeisenä iltana hän
   näyttää vuokrailmoituksen: "Tämä vois olla meiän."
 
+**Pelissä (#170, `quests.gd luku_kajaani`):** vaiheet tehdas, koju, kuriiri ja Helena ovat valinnaisia ja rinnakkaisia;
+luku on tehty toimeentulolla (`tehdas_vuoro`, `koju_paikka` tai `kuriiri_kamppa`) ja asunnolla (`helena_ilmoitus`,
+`kajaani_ilmoitus` Hotelli Valjuksen ilmoitustaululta tai `kuriiri_kamppa`). Osat `rikos/paperitehdas.gd`, `koju.gd`,
+`kuriiri.gd` ja `helena.gd`; tarkemmin [pelin-sisalto.md](pelin-sisalto.md) "Luku 7 Kajaani".
+
 ### Luku 8: Muutto
 
 Muutto käynnistetään Kajaanin kämpän ovelta, kun toimeentulo on (työ tai koju tai keikat) ja muuttoraha 200 € on koossa.
@@ -401,12 +407,12 @@ Mitä nykyiseen peliin pitää muuttaa:
    nousut ja laskut sekä Riskit-sivun mittari tehty (`rikos/kuumuus.gd`, luku 6): myynti +4, pidätys +15, hiljainen päivä −3.
 4. **Luvut `quests.gd`:hen:** *tehty (#157):* id:t säilyivät (`luku2` = 1 Arki, `luku7` = 2 Kaisua, `luku3` = 4 Vaala), uusi
    `luku_tynnyri` (vaiheet #164), lukujen järjestys ja näytös, Kaisua ei ole enää rinnakkainen. Tekemättä:
-   `luku_kajaani`, `luku_muutto` (`luku_helena` ja `luku_kamppa` tehty).
+   `luku_muutto` (`luku_helena`, `luku_kamppa` ja `luku_kajaani` tehty).
 5. **Uutta sisältöä:** avauskohtaus, tynnyrisaunan korjaus-minipeli, Helenan kohtaukset 2–5 ja Kajaanin illat, kolme
    kämppää ja aloituspaikka kämpästä, kuriirikeikka, Korpi-Kallen kuskaus, serkun koju, paperitehtaan työ ja seitsemän
    loppukohtausta.
 6. **Testit:** `--scene=tarina_tila` (tila, tallennus, vanhat tallennukset, #157) ja `--scene=tarina_paapeli` (näytös I
-   alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino, #167); tulossa `tarina_vaala`, `tarina_kajaani` ja
+   alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino, #167); `tarina_kajaani` tehty (luku 7); tulossa `tarina_vaala` ja
    `--scene=loppu_<n>` jokaiselle lopulle, jossa mittarit asetetaan suoraan.
 
 ## Päätökset

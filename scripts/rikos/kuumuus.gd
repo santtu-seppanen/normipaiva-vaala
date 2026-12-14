@@ -16,7 +16,9 @@ func _t():
 	return game.quests.tarina
 
 
-func on_event(ev: String, _data: Dictionary) -> void:
+## Tapahtumat: "myynti" (+4), "pidatys" (+15) ja yleinen "kuumuus" {d} (luku 7, #170: koju, osat pilluralli-pojille,
+## kuriirikeikat ja ratsiat; tehtaan vuoro d < 0). Nousu (d > 0) estää seuraavan aamun hiljaisen päivän laskun.
+func on_event(ev: String, data: Dictionary) -> void:
 	match ev:
 		"myynti":
 			_t().muuta("kuumuus", MYYNTI)
@@ -24,6 +26,11 @@ func on_event(ev: String, _data: Dictionary) -> void:
 		"pidatys":
 			_t().muuta("kuumuus", PIDATYS)
 			kuuma_day = game.day
+		"kuumuus":
+			var d := float(data.get("d", 0.0))
+			_t().muuta("kuumuus", d)
+			if d > 0.0:
+				kuuma_day = game.day
 
 
 ## Uusi päivä (_new_day, päivä on jo vaihtunut): eilen ei myyty eikä jääty kiinni = hiljainen päivä, kuumuus laskee.

@@ -1397,6 +1397,34 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **Tuttu ääni:** aikaisintaan seuraavana päivänä kämpän puhelin soi kerran vielä: vaimo (ei nimeä) on nähnyt VHS-temput
     paikallistelevisiossa (tai saanut numeron Santulta, jos temppuja ei ole kuvattu) ja kysyy, onko sankari kunnossa.
     Vastaus "Ihan normipäivää." (lippu `vaimo_normipaiva`) on luvun 8 loppukohtausten 4–6 jälkikirjoitusta varten.
+- **Luku 7 Kajaani (#170, `quests.gd luku_kajaani`, testit `aja.sh scene tarina_kajaani`, `kajaani_tehdas`,
+  `kajaani_koju`, `kajaani_kuriiri` ja `kajaani_helena`):** näytöksessä III Kajaanista haetaan toimeentulo ja asunto.
+  Luku on tehty, kun toimeentulo on (vuoro tehtaalla, oma pöytä torilla tai pomon kolmas keikka) ja asunto on (Helenan
+  vuokrailmoitus, Valjuksen ilmoitustaulu tai pomon kämppä). Neljä tietä kulkevat rinnakkain:
+  - **Paperitehdas** (rehellinen, `rikos/paperitehdas.gd`): kaksi suositusta kolmesta: Santtu (luottamus vähintään 70,
+    myös kämpän puhelimessa), Kaisuan isäntä (luvun 2 jälkeen) tai työkkärin kortti ja kertausharjoitus. Pitkän Tanelin
+    Tero (kädenväännön voittaja) puhuu työnjohtaja Pölläselle. Portti, puomi, vartijakoppi ja kyltti (KAJAANI OY PAPERITEHDAS,
+    UPM-Kymmene samana päivänä kuin Tanelin viiri) ovat Tehdaskadun päässä (paikka arvio). Päivävuoro
+    rullavarastolla arkisin, aloitus klo 7–11, kerran päivässä, ei humalassa: kello +8 h, 60 € ja kuumuus −5. Kajaanin
+    pääkirjaston hoitaja tunnistaa Vaalan pelintekijän kerran.
+  - **Serkun koju** (harmaa, `rikos/koju.gd`, `getaway.gd`): Korpi-Kalle vinkkaa serkusta, ja Video-Kainuun Kimmo tunnistaa
+    kantajan. Kojupäivä (aloitus 9–16, kerran päivässä): pelaaja kojun takana, kello +2 h, 30 € (oman pöydän jälkeen 45 €)
+    ja kuumuus +2. Joka kolmas päivä asiakas tunnistaa radionsa: anna takaisin (−10 €) tai "kuitti on serkulla" (kuumuus
+    +5). Kolmen päivän jälkeen oma pöytä. Kimmo antaa vahvistimen pilluralli-pojille, ja Jarno ottaa sen illalla parkissa
+    (40 €, kuumuus +5). Kimmo ja kirppis-Aili ovat torilla klo 9–18.
+  - **Kuriiri** (huume, `rikos/kuriiri.gd`): mopopojat kertovat pomon keikasta, ja pomo antaa paketin Vaalan apteekin
+    takaoven luukulta (klo 7–20, kerran päivässä). Paketti Kajaanin linja-autoaseman säilytyslokeroon 14: 150 € ja kuumuus
+    +6. Toisella keikalla Roivaisen moporatsia Vaalantiellä apteekin ja aseman välissä kysyy paketista (kuumuus vähintään
+    50 = pidätys, muuten +5, ohi ajaen +10). Kolmannella siviilipoliisi odottaa lokeroilla: paketti hänelle = pidätys
+    Kajaanissa, kieltäytyminen tai "Sää oot kyttä." vie lokerolle, ja kuoressa on tarjous kämpästä. Viemättä jäänyt tai
+    menetetty paketti kirjataan aamulla 300 € velaksi. Pidätys Kajaanissa tai sen sisätiloissa vie siististi pois
+    Kajaanista.
+  - **Helena** (`rikos/helena.gd`): lupauksen jälkeen Helena istuu iltaisin 18–23 Pitkän Tanelin visapöydässä. Kolme iltaa:
+    pubivisa yhdessä (+10, alle kaksi oikein +5), Runoviikon lausunta Helenan kuullen (hän seisoo yleisössä, +10 tai +5) ja
+    ilta linnan raunioilla kutsuiltana klo 20 jälkeen (välianimaatio `cutscene.gd helena_linna`): "Kato. Kaks huonetta ja
+    keittiö. Tämä vois olla meiän." (+10, vuokrailmoitus reppuun). Rikottu kutsu −10 ("Mää ootin tunnin."). Huumemyynti tai
+    kuriirikeikka seurustelun aikana −10 kerran päivässä. Ilman Helenaa asunnon voi kysyä Hotelli Valjuksen vastaanotosta,
+    kun toimeentulo on.
 
 ## Retket (taksilla Vaalan matkakeskukselta)
 
