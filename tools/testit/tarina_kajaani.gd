@@ -150,7 +150,10 @@ func _ehdot() -> void:
 	var r := _rivit()
 	print("TKA luku 7 tehty: %s" % r)
 	_ok(bool(_luku().get("done", false)) and r.contains("[x] Toimeentulo") and r.contains("[x] Asunto"), "päiväkirjassa tehty")
-	_ok(bool(b.get("more", false)), "kaikki luvut tehty: tarina jatkuu myöhemmin (more)")
+	# Luvun 7 jälkeen tarina jatkuu luvulla 8 Muutto (rikos/muutto_kajaani.gd): ei "jatkuu myöhemmin".
+	var l8: Array = b.chapters.filter(func(c: Dictionary) -> bool: return String(c.title).begins_with("8."))
+	_ok(not bool(b.get("more", true)) and l8.size() == 1 and not bool(l8[0].done),
+		"luku 7 tehty: seuraavana luku 8 kesken (more %s, luku 8 %s)" % [b.get("more"), l8.map(func(c: Dictionary) -> String: return c.title)])
 	_liput([])
 
 
