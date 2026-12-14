@@ -309,8 +309,9 @@ levysoittimesta puhelimeen ruudulla, levy ≥ 40 px), DJ:n istuma-asennon ja lä
 myös juonnon aikana ja luuri korvalla), ohjelmoidun juontajan koko lähetyksen (`press`, `browse`, `advance`: 5/5 oikein,
 ei hiljaisuutta, tulos ≥ 0,95, musiikki soi ja hiljenee juonnon alle), palkan, sivutehtävän, tallennuksen ja kerran
 päivässä. Erillinen virhepeli: vastaamaton puhelu, tekno (pomo soittaa), väärät levyt ja myöhästely (hiljaisuus ≥ 4 s,
-tulos < 0,5). Kuvat `_kj_talo`, `_ovi`, `_aloitus`, `_puhelin`, `_puhelu`, `_kortisto`, `_keltainen`, `_juonto`,
-`_loppu`, `_pomo`, `_huono_juonto`, `_huono_loppu`, `_kajaani_lopussa` ja `_dj_koottu`. Peli etenee testissä
+tulos < 0,5). Lopuksi Esc-taukovalikko Kajaanin kadulla ja kirjastossa (avaus ja sulku, V-243) ja kuulokkeiden tauko
+valikon yli (`stream_paused` säilyy, V-186). Kuvat `_kj_talo`, `_ovi`, `_aloitus`, `_puhelin`, `_puhelu`, `_kortisto`, `_keltainen`, `_juonto`,
+`_loppu`, `_pomo`, `_huono_juonto`, `_huono_loppu`, `_kajaani_lopussa`, `_kajaani_esc`, `_kirjasto_esc` ja `_dj_koottu`. Peli etenee testissä
 `advance`-askelin (`bot`).
 `--scene=teatteri` (`tools/testit/teatteri.gd`): kaupunginteatterin lavamies (`teatteri_game.gd`). Tarkistaa oven
 E-paikan ja vihjeen, kiinni klo 12, talo- ja ovikuvat, aloituksen, rajauksen (`unproject_position`: näyttämöaukon
@@ -507,6 +508,9 @@ merkkiä (`Sfx.voice_key`); `assets/aanet/hakemisto.json` kertoo, mikä tiiviste
 `Sfx.speak(ryhmä, teksti)` (`audio.gd`); puhekuplat (`bubble.gd`, `voice`-ominaisuus) ja
 dialogiruutu (`dialogue_box.gd`, puhujan nimi) kutsuvat sitä itse, joten uusi repliikki saa äänen ilman koodimuutosta.
 Puuttuva ääni on hiljaisuutta.
+Puhekuplan paikka (`bubble.gd`, guard-kuplat): kupla, joka menisi ruudun yläreunan yli, lasketaan alemmas, ja kupla,
+joka osuisi HUD:n kellon tai sen alla olevan tilarivin kohdalle (`hud_rects`, main.gd `_update_hud`), siirretään sivuun
+tai alas lyhyemmän matkan mukaan. Testi: `scene siitaripelit` kuva `_tervehdys` (baarimikon tervehdys yläkamerassa).
 
 Laatu: jokaisesta repliikistä tehdään kolme versiota, ja suomen puheentunnistus (wav2vec2) valitsee selvimmän, koska
 puhemalli sotkee välillä tavuja.
@@ -1109,7 +1113,8 @@ ja Kaisuan emännän suositus, Kiertotien vuokraus (takuu ja viikko, ensimmäine
 muuttopäivä (kohtaus, legendaarinen hetki, nojatuoli, kello +2 h), sisätila ja toimintopisteet, kalusteet (Santun sänky,
 K-Marketin ilmoitustaulu), nukkuminen ja herätys kämpästä (mopo pihassa), maanantain vuokra, rästi ja häätö, Gasthausin
 huone, aseman yläkerta ja ratsia, lauantaisauna, Santun ja Helenan soitot, Helenan vierailu, Kajaani aukeaa (näytös III,
-luku tehty), sammuminen ja WASTED kämpästä sekä tallennus. Kuvat `_ovi_kiertotie`, `_ovi_asema`, `_muutto`, `_kiertotie`,
+luku tehty), sammuminen (Vaalassa, kämpässä, apteekissa ja urheilutalolla: yön tila, sisätila kiinni) ja WASTED kämpästä
+sekä tallennus. Kuvat `_ovi_kiertotie`, `_ovi_asema`, `_muutto`, `_kiertotie`,
 `_kalustettu`, `_aamu`, `_gasthaus`, `_asema`, `_vierailu`, `_puhelin`, `_wasted`.
 
 `--scene=kamppa_sisa` (`tools/testit/kamppa_sisa.gd`, `GODOT_AIKARAJA=900`): luku 6 kämpän sisätila (`kamppa_interior.gd`,

@@ -10,6 +10,10 @@ const MARGIN := 10.0
 ## Kuplan näkyvyysraja kamerasta (m); 0 = ei rajaa. main.gd asettaa Vaalan matkan ajaksi: kaukaiset kuplat (kiinteä koko,
 ## ei syvyystestiä) eivät saa leijua tyhjän maiseman päällä.
 static var far_limit := 0.0
+## HUD:n alueet viewportin koordinaateissa (vasemman yläkulman kello ja sen alla oleva tilarivi; main.gd _update_hud
+## asettaa joka ruudulla, tyhjä = HUD piilossa). Guard-kupla, joka osuisi niiden kohdalle, siirretään sivuun (puhujan
+## pään korkeudelle) tai pieni matka alas, jotta repliikki ei jää kellon alle (V-240, Siitarin baarimikko yläkamerassa).
+static var hud_rects: Array[Rect2] = []
 
 var rest := Vector3.ZERO  # kuplan paikka hahmon kehyksessä ilman siirtoa
 var guard := true
@@ -134,9 +138,45 @@ func _process(_delta: float) -> void:
 	var sy := cam.unproject_position(global_position).y
 	var lines := minf(ceilf(float(text.length()) / _wrap_chars) + float(text.count("\n")), 8.0)
 	var need := lines * LINE_PX * get_viewport().get_visible_rect().size.y / 1080.0
-	if sy - need >= MARGIN:
+	if sy - need < MARGIN:
+		var vp_h := get_viewport().get_visible_rect().size.y
+		var dist := cam.global_position.distance_to(global_position)
+		var per_px := 2.0 * dist * tan(deg_to_rad(cam.fov) / 2.0) / vp_h
+		global_position -= cam.global_transform.basis.y * ((MARGIN + need - sy) * per_px)
+	_avoid_hud(cam, lines)
+
+
+## Kuplan alue ruudulla (Label3D: fixed_size, keskitetty vaakaan, alareuna ankkurissa) ja siirto HUD:n alueiden alta.
+## Mitat lasketaan kuten Label3D:n fixed_size: perspektiivissä px * pixel_size / (2 tan(fov/2)) ruudun korkeudesta,
+## ortografisessa px * pixel_size / 2.
+func _avoid_hud(cam: Camera3D, lines: float) -> void:
+	if hud_rects.is_empty():
 		return
 	var vp_h := get_viewport().get_visible_rect().size.y
-	var dist := cam.global_position.distance_to(global_position)
-	var per_px := 2.0 * dist * tan(deg_to_rad(cam.fov) / 2.0) / vp_h
-	global_position -= cam.global_transform.basis.y * ((MARGIN + need - sy) * per_px)
+	var persp := cam.projection == Camera3D.PROJECTION_PERSPECTIVE
+	var half := tan(deg_to_rad(cam.fov) / 2.0)
+	var ls := pixel_size * vp_h / (2.0 * half if persp else 2.0)  # kuplan pikseli ruudun pikseleinä
+	var longest := 0
+	for ln in text.split("\n"):
+		longest = maxi(longest, ln.length())
+	var w := minf(float(longest), _wrap_chars) * width / _wrap_chars * ls
+	var hgt := lines * float(font_size) * 1.25 * ls + float(outline_size) * ls
+	var p := cam.unproject_position(global_position)
+	var r := Rect2(p.x - w / 2.0, p.y - hgt, w, hgt)
+	var depth := -(cam.global_transform.affine_inverse() * global_position).z
+	var per_px := (2.0 * depth * half if persp else cam.size) / vp_h  # maailman metriä ruudun pikseliä kohden
+	var vp_w := get_viewport().get_visible_rect().size.x
+	for h: Rect2 in hud_rects:
+		if not r.intersects(h):
+			continue
+		var down := h.end.y + MARGIN - r.position.y
+		var right := h.end.x + MARGIN - r.position.x
+		# Sivulle, jos se on lyhyempi matka tai jos alas siirretty kupla menisi puhujan pään alle (näyttäisi alempana
+		# seisovan hahmon repliikiltä); alas vain, jos sivulla ei ole tilaa.
+		var sivu_mahtuu := r.end.x + right <= vp_w - MARGIN
+		if sivu_mahtuu and (right < down or down > hgt * 0.6):
+			global_position += cam.global_transform.basis.x * (right * per_px)
+			r.position.x += right
+		else:
+			global_position -= cam.global_transform.basis.y * (down * per_px)
+			r.position.y += down
