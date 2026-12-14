@@ -1185,6 +1185,14 @@ rajaus, läpimenot, otsikko ja jälkikirjoitus, LOPPU päiväkirjaan sekä jatko
 Salainen loppu Santun avaimilla molempiin suuntiin (Kajaani = 6, Paapeli = 7 mökin pihalla), loppu 4 tallennuksesta
 muuttoaamuna (kohtaus alusta) sekä tallennus ja vanha tallennus.
 
+`--scene=oma_auto` (`tools/testit/oma_auto.gd`, rivit OA, kuvat `_oma_auto_*`, #131): Kettukallion vaihtoautopiha (autot
+ajoalueella ja ilman päällekkäisiä kappaleita, pinnalla, myyjä ilman läpimenoja, aukiolo), myyjän puhe, tinkiminen ja
+hintalaput, koeajo (humalassa ei, auto ja mopo palaavat), osto ja avainten välianimaatio (vaiheet kuvina, laskettu
+rajaus, auto näkyvissä, läpimenot), ensimmäinen ajo ja tankkaus, pysäköinti (auto jää, kuljettaja ovelle), auton valikko,
+aamun kulut, Ladan vika ja korjaus, vaihto ja osamaksu (käsiraha, erät, takaisinhaku), huumerahalla ostettu auto ja
+pidätys, tallennus ja lataus (myös kesken ajon) sekä ajo Vaalaan (välianimaatio, peräkärry, auto aseman pihassa) ja
+takaisin Kajaanin aseman eteen.
+
 `--scene=muutto` (`tools/testit/muutto.gd`, `GODOT_AIKARAJA=900`): luku 6 muuttopäivän välianimaatio (`cutscene.gd
 muuttopaiva`) Vaalassa: Gasthaus Talbotilla ja taksilla, ohitus kesken (Esc) ja heti alussa (interact), Kiertotie 3
 (Talbot) ja aseman yläkerta (taksi). Pituus 25–40 s, repliikit, otsikko ja alaotsikko, kuvarajaus (toiminta palkkien
