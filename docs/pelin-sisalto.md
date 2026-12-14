@@ -1453,6 +1453,16 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Yksin Kajaanissa (kaikki muu). Lopuissa 4–6 jälkikirjoitus vaimon puhelusta, jos se on käyty. Loppu on päiväkirjan
   LOPPU-merkintä. Loppujen 1–3 ja 7 jälkeen herätään Paapelin kuistilla (1–3: velka ja kuumuus nollassa) ja ovi kysyy
   taas; loppujen 4–6 jälkeen jatketaan kämpän ovelta, ja kämppä on koti.
+- **Omakotitalo (#130, `rikos/omakotitalo.gd`, testi `aja.sh scene omakotitalo`):** kun luku 7 on tehty, Hakakatu
+  14:n (Lehtikangas) pihaan tulee MYYTÄVÄNÄ-kyltti, postilaatikko ja osoitekyltti, ja välittäjä näyttää taloa 12–18.
+  Hinta 9 000 €. Pankkilaina (Osuuspankki): käsiraha 1 800 € ja loput 15 € aamulla; pankki vaatii vakituisen työn
+  (tehtaan sijaisuus), ei velkaa mopopojille eikä kuumuutta 30 tai yli. Viisi maksamatonta erää peräkkäin, ja pankki
+  ottaa talon (käsiraha menee). Käteisellä 9 000 €; kuumuudella 50 tai yli talo maksetaan huumerahalla (kuumuus +8), ja
+  pidätys vie sen takavarikkoon. Avainten välianimaatio (OMA TALO) ja ensimmäinen ilta talossa (legendaarinen hetki
+  "Oma talo"; Helena istuu nojatuolissa, jos hän ei ole lähtenyt ja suhde on vähintään 40). Sen jälkeen talo on koti:
+  ovesta sisään, sänky vaihtaa päivän, aamu alkaa talosta ja Kajaanissa sammuttua herätään sieltä. Sisällä tupakeittiö,
+  jääkaappi, puhelin, nojatuoli ja televisio sekä saunan ovi (`kamppa_interior.gd` versio "talo"). Sähkö ja lämmitys
+  2 €/aamu. Päiväkirjan Riskit-sivulla laina ja rästit sekä huumerahalla maksettu talo.
 
 ## Retket (taksilla Vaalan matkakeskukselta)
 
