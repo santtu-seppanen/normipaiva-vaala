@@ -83,11 +83,21 @@ func _opt(who: String, id: String) -> Dictionary:
 
 
 ## Odota, kunnes kojupäivän vaihe on v (tai aikaraja s).
-func _odota_vaihe(v: String, s := 8.0) -> bool:
+func _odota_vaihe(v: String, s := 900.0) -> bool:  # seinäkelloa: hitaalla koneella ruutu kestää sekunteja
 	var t0 := Time.get_ticks_msec()
 	while _ko()._vaihe != v and Time.get_ticks_msec() - t0 < s * 1000.0:
 		await get_tree().process_frame
 	return _ko()._vaihe == v
+
+
+## Kojupäivän häivytys valmis (koju.gd _feidi): kuva ei musta. Seinäkelloa, koska pelikello on hidastettu.
+func _odota_valo(s := 60.0) -> void:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < s * 1000.0:
+		var r = _ko()._fade_rect
+		if r == null or not is_instance_valid(r) or r.modulate.a < 0.02:
+			return
+		await get_tree().process_frame
 
 
 func _walker_kimmolle() -> void:
@@ -210,9 +220,12 @@ func run() -> void:
 	_ok(_opt("videokimmo", "koju_pida").get("enabled", false) == true, "kojupäivä klo 12")
 
 	# --- Päivä 1: palkka, kuumuus, kello ja pelaaja kojun takana ---
+	# Hitaalla ohjelmallisella renderöinnillä ruutu kestää sekunteja, mutta pelin aika etenee ruudussa enintään
+	# fysiikka-askelten katon verran (n. 0,13 s): kojulla oloaika (3,2 pelisekuntia, koju.gd aloita) on kymmeniä
+	# ruutuja. Siksi odotukset seinäkelloa väljästi, ja kuvat otetaan heti häivytyksen jälkeen (_odota_valo).
 	var e1: Dictionary = await _kojupaiva()
 	_ok(await _odota_vaihe("kojulla"), "häivytyksen jälkeen kojulla")
-	await _frames(30)
+	await _odota_valo()
 	var mp: Vector3 = ko.myyjan_paikka()
 	var wd := Vector2(k.walker.position.x - mp.x, k.walker.position.z - mp.z).length()
 	_ok(wd < 0.4 and not km.visible, "pelaaja kojun takana (%.2f m), Kimmo poissa" % wd)
@@ -224,7 +237,7 @@ func run() -> void:
 	# Kävelijä seisoo Kajaanissa maaston törmäyksellä (asfalttinauha 7 cm yllä, Asento.solids näkee jalat asfaltissa):
 	# yleinen kävelijän piirre, ei koju.gd:n vika, joten vain tieto (avoimissa vioissa).
 	print("KK kävelijä kojun takana: jalat %.2f, maasto %.2f" % [k.walker.position.y, k.h(k.walker.position.x, k.walker.position.z)])
-	_ok(await _odota_vaihe("", 8.0), "Kimmo palasi")
+	_ok(await _odota_vaihe(""), "Kimmo palasi")
 	await _frames(5)
 	_ok(km.visible and main._talk_box.is_open() and main._talk_box.speaker == main.TALKERS.videokimmo[0], "Kimmo näkyy ja puhuu palattuaan")
 	var wf: Vector3 = k.walker.position
@@ -247,7 +260,7 @@ func run() -> void:
 	main.day += 1
 	main.clock_min = 10.0 * 60.0
 	await _kojupaiva()
-	_ok(await _odota_vaihe("kojulla") and await _odota_vaihe("", 8.0), "päivä 2 läpi")
+	_ok(await _odota_vaihe("kojulla") and await _odota_vaihe(""), "päivä 2 läpi")
 	main._talk_box.close()
 	await _frames(3)
 	_ok(ko.paivat == 2 and main.quest_progress("koju_paivat") == "kojupäiviä 2 / 3", "edistyminen 2 / 3")
@@ -256,7 +269,7 @@ func run() -> void:
 	main.day += 1
 	main.clock_min = 11.0 * 60.0
 	await _kojupaiva()
-	_ok(await _odota_vaihe("asiakas", 8.0), "päivä 3: asiakastapaus")
+	_ok(await _odota_vaihe("asiakas"), "päivä 3: asiakastapaus")
 	await _frames(10)
 	_ok(main._talk_box.is_open() and main._talk_box.speaker == "Asiakas" and main._talk_box._line == ko.ASIAKAS.trim_prefix("Asiakas: "), "asiakkaan repliikki")
 	var asiakas: Node3D = ko._asiakas
@@ -273,7 +286,7 @@ func run() -> void:
 	var m3: float = main.money
 	main._talk_choose("koju_radio_anna")
 	_ok(is_equal_approx(main.money, m3 - ko.RADIO_HINTA), "radio takaisin −10 €")
-	_ok(await _odota_vaihe("", 8.0), "Kimmo palasi asiakkaan jälkeen")
+	_ok(await _odota_vaihe(""), "Kimmo palasi asiakkaan jälkeen")
 	await _frames(5)
 	_ok(main._talk_box.is_open() and main._talk_box._line == ko.KIMMO_RADIO, "Kimmo: 'No voi...' ('%s')" % str(main._talk_box._line).left(30))
 	_ok(_t().lippu("koju_paikka") and main.quest_flag("koju_paikka"), "kolmannen päivän jälkeen oma pöytä (koju_paikka)")
@@ -293,12 +306,12 @@ func run() -> void:
 	main.clock_min = 12.0 * 60.0
 	var e4: Dictionary = await _kojupaiva()
 	_ok(await _odota_vaihe("kojulla"), "päivä 4 kojulla")
-	await _frames(20)
+	await _odota_valo()
 	mp = ko.myyjan_paikka()
 	wd = Vector2(k.walker.position.x - mp.x, k.walker.position.z - mp.z).length()
 	_ok(wd < 0.4, "pelaaja oman pöydän takana (%.2f m)" % wd)
 	await _snap_at("07_oma_poyta_myymassa", kt * Vector3(ko._poyta_x(), 1.7, 4.0), kt * Vector3(ko._poyta_x(), 1.0, 0), 45.0)
-	_ok(await _odota_vaihe("", 8.0), "päivä 4 läpi")
+	_ok(await _odota_vaihe(""), "päivä 4 läpi")
 	_ok(is_equal_approx(main.money, e4.money + ko.PALKKA_OMA), "oman pöydän palkka 45 € (%.0f)" % (main.money - e4.money))
 	main._talk_box.close()
 	await _frames(3)
@@ -308,7 +321,7 @@ func run() -> void:
 	main.day += 1
 	main.clock_min = 12.0 * 60.0
 	await _kojupaiva()
-	_ok(await _odota_vaihe("asiakas", 8.0), "päivä 6: asiakastapaus")
+	_ok(await _odota_vaihe("asiakas"), "päivä 6: asiakastapaus")
 	await _frames(4)
 	var k6: float = _t().arvo("kuumuus")
 	var m6: float = main.money
@@ -317,7 +330,7 @@ func run() -> void:
 	_ok(main._talk_box._line == ko.MUTINA and str(main._talk_box._info).contains(ko.KIELTO), "asiakas lähtee mutisten")
 	await _snap("08_kiisto")
 	main._talk_choose("koju_jatka")
-	_ok(await _odota_vaihe("", 8.0), "päivä 6 läpi")
+	_ok(await _odota_vaihe(""), "päivä 6 läpi")
 	main._talk_box.close()
 	await _frames(3)
 
