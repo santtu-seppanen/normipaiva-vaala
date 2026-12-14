@@ -85,7 +85,7 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 | 5. Helena | `luku_helena` | II | tehty (#169): laituri, Siitarin duetto, lavan valssi, Paapelin vierailu ja lupaus; huumetien varoitus, lähtö ja kirje |
 | 6. Oma kämppä | `luku_kamppa` | II | tehty (#169): kolme kämppää, muuttopäivä, kalusteet, kämppä kotina, vuokra ja häätö, ratsia, soitot ja Kajaanin avaus |
 | 7. Kajaani | `luku_kajaani` | III | tehty (#170): paperitehdas, serkun koju, kuriirikeikat ja Helenan kolme iltaa; toimeentulo ja asunto |
-| 8. Muutto | `luku_muutto` | III | tekemättä |
+| 8. Muutto | `luku_muutto` | III | tehty (#170): muuttoraha, ovi Kajaanin kämpälle, muuttoaamun loppu ja seitsemän loppukohtausta |
 
 - **Päiväkirjan tarinarivi** (Tarina-sivun yläreuna): näytös, kesken oleva luku ja Santun luottamus, esim.
   "I Paapeli · 1. Arki · Santtu: epäluuloinen" (luottamus sanoin, ei lukua). Myöhempiä näytöksiä ja lukuja ei näytetä etukäteen.
@@ -364,6 +364,16 @@ Muutto käynnistetään Kajaanin kämpän ovelta, kun toimeentulo on (työ tai k
 Ennen muuttoa peli kysyy kerran: "Muutetaanko? Tästä ei ole paluuta." Kaikki muu on jo päätetty teoilla. Loppu valitaan
 mittareista muuttopäivän aamuna. Muutto ei lopeta peliä: Vaalan tilanne (velat, maine, kontaktit) kulkee mukana.
 
+**Pelissä (#170, `quests.gd luku_muutto`, `rikos/muutto_kajaani.gd`):** kun luku 7 on tehty, asunnon talon kadun
+puoleiseen seinään tulee ovi ja rapun kyltti (`B.sign_plate`): Helenan vuokrailmoitus vie keskustaan Pohjolankatu
+12:een, Valjuksen ilmoitus ja kuriirin kämppä Lehtikankaalle Sudenpolku 4:ään (90-luvun kerrostalot OSM:stä). Ovi kysyy
+kerran, kun 200 € on koossa (vähemmällä se kertoo summan); suostuttua raha lähtee, yö on Valjuksessa ja muuttopäivän aamuna
+loppukohtaus pelataan kämpän ovella (`cutscene.gd tarina_loppu`: muuttolaatikot, lopun hahmot 3D:nä, repliikit,
+otsikko ja jälkikirjoitus, kamera rajataan laskemalla). Loppu kirjataan päiväkirjaan LOPPU-merkinnäksi (`endings.gd
+TARINA`). Loppujen 1–3 ja 7 jälkeen herätään Paapelin kuistilla (1–3: velka ja kuumuus nollaan), loppujen 4–6 jälkeen
+jatketaan kämpän ovelta, ja ovi on koti. Jos peli suljetaan yön ja kohtauksen välissä, kohtaus alkaa aamulla alusta.
+Liput `muuttoraha`, `muutettu`, `loppu_nahty` ja `loppu_<n>`.
+
 ---
 
 ## Loput
@@ -373,15 +383,17 @@ Tarkistetaan ylhäältä alas, ja ensimmäinen täyttyvä valitaan. Jokainen lop
 
 | # | Loppu | Ehto | Kohtaus |
 |---|---|---|---|
-| 1 | **Pidätetty** | kuumuus ≥ 90 muuttoaamuna, tai kämppä ratsattu | Roivainen odottaa muuttokuorman vieressä. Kajaanin putka, sitten Santtu hakee vankilan portilta vuoden päästä: "Patja on vielä kuistilla." |
+| 1 | **Pidätetty** | kuumuus ≥ 90 muuttoaamuna, tai kämppä ratsattu ja kuumuus yhä ≥ 50 | Roivainen odottaa muuttokuorman vieressä. Kajaanin putka, sitten Santtu hakee vankilan portilta vuoden päästä: "Patja on vielä kuistilla." |
 | 2 | **Perintä** | velka auki muuttaessa (huumetie) | Uuden kämpän rapussa odottaa mopopoikien pomo. Kassi lentää ulos ikkunasta. Sankari seisoo Paapelin pihassa samalla repliikillä kuin alussa. Kehä sulkeutuu. |
-| 3 | **Kuriiri** | tie pimeä, velka maksettu, ei pidätystä | Rahaa on, hieno kämppä Lehtikankaalla, Helena ei vastaa puhelimeen, Santtu ei soita. Sankari pelaa yksin peliään. Loppuruutu: "HUUMEET ON VAARALLISIA. OIKEASTI." |
+| 3 | **Kuriiri** | tie pimeä, velka maksettu, ei pidätystä | Rahaa on, hieno kämppä (Lehtikangas tai keskusta asunnon mukaan), Helena ei vastaa puhelimeen, Santtu ei soita. Sankari pelaa yksin peliään. Loppuruutu: "HUUMEET ON VAARALLISIA. OIKEASTI." |
 | 4 | **Harmaa mies** | tie harmaa, Helena ≥ 60 | Yhteinen kämppä, koju torilla. Helena katsoo kassalaatikkoa pitkään: "Mistä nää tavarat oikein tulee?" Elämä on uomissaan, melkein. Santtu tulee tupaantuliaisiin, mutta jättää kahvit kesken. |
-| 5 | **Yksin Kajaanissa** | Helena < 60 (tai lähti), tie puhdas tai harmaa | Yksiö, työvuoro tehtaalla, illalla puhelu Santulle. "Ens lauantaina saunaan?" Hiljainen, mutta toiveikas: Helena ohittaa kadulla ja hymyilee. |
+| 5 | **Yksin Kajaanissa** | kaikki muu: Helena < 60 (tai lähti), tai puhdas tie ilman Santun luottamusta 70 | Yksiö, työvuoro tehtaalla, illalla puhelu Santulle. "Ens lauantaina saunaan?" Hiljainen, mutta toiveikas: Helena ohittaa kadulla ja hymyilee. |
 | 6 | **Normipäivä** | tie puhdas, Helena ≥ 60, Santun luottamus ≥ 70 | Lauantai: muuttokuorma Talbotissa, Masa ajaa, Santtu tuo savukalaa. Illalla kerrostalon saunassa sankari näyttää Helenalle uuden pelinsä, jossa Helena on mukana. Helena: "No, ihan näytän ittelleni." Paras loppu. |
-| 7 | **Paapelin isäntä** (salainen) | luottamus 100, tynnyrisauna ja kaikki Paapelin legendat, Helena ≥ 80 | Muuttoaamuna Santtu ilmoittaa lähtevänsä siskonsa luo Ouluun ja ojentaa mökin avaimet. Valinta: Kajaani (loppu 6) tai jäädä. Jäädessä Helena muuttaa Paapeliin, ja sankarista tulee se, joka istuu kannolla kahvikupin kanssa. |
+| 7 | **Paapelin isäntä** (salainen) | luottamus 100, tynnyrisauna ja kaikki Paapelin legendat (savusauna, tynnyrisauna, mökkibileet), Helena ≥ 80; tarkistetaan ennen 6:ta | Muuttoaamuna Santtu ilmoittaa lähtevänsä siskonsa luo Ouluun ja ojentaa mökin avaimet. Valinta: Kajaani (loppu 6) tai jäädä. Jäädessä Helena muuttaa Paapeliin, ja sankarista tulee se, joka istuu kannolla kahvikupin kanssa. |
 
 Loppujen 1–3 jälkeen jatko alkaa Paapelista: velka on nollattu ja kuumuus 0, ja vain päiväkirja muistaa.
+Salaisen lopun ehdot sisältävät 6:n ehdot, joten se tarkistetaan ennen 6:ta (Santun avaimet ensin, sitten valinta);
+kaikki, mikä ei osu loppuihin 1–4, 6 tai 7, on loppu 5 (Päätökset 8).
 
 **Vaimo** (päätetty 8.12.): vaimo on vain alussa (alkukohtaus) ja yhdessä puhelussa. Hän ei esiinny, mutta soittaa kerran
 (luku 6:n jälkeen) kämpän puhelimeen. Hän on nähnyt Vaalan VHS-temput paikallistelevisiossa ja kysyy, onko sankari
@@ -406,14 +418,14 @@ Mitä nykyiseen peliin pitää muuttaa:
    velka luetaan `rikos/velka.gd`:stä. Luottamuksen nousut ja laskut (#158) ja tien laskurit (#159) tehty. Kuumuuden
    nousut ja laskut sekä Riskit-sivun mittari tehty (`rikos/kuumuus.gd`, luku 6): myynti +4, pidätys +15, hiljainen päivä −3.
 4. **Luvut `quests.gd`:hen:** *tehty (#157):* id:t säilyivät (`luku2` = 1 Arki, `luku7` = 2 Kaisua, `luku3` = 4 Vaala), uusi
-   `luku_tynnyri` (vaiheet #164), lukujen järjestys ja näytös, Kaisua ei ole enää rinnakkainen. Tekemättä:
-   `luku_muutto` (`luku_helena`, `luku_kamppa` ja `luku_kajaani` tehty).
+   `luku_tynnyri` (vaiheet #164), lukujen järjestys ja näytös, Kaisua ei ole enää rinnakkainen. Myös `luku_helena`,
+   `luku_kamppa`, `luku_kajaani` ja `luku_muutto` tehty.
 5. **Uutta sisältöä:** avauskohtaus, tynnyrisaunan korjaus-minipeli, Helenan kohtaukset 2–5 ja Kajaanin illat, kolme
    kämppää ja aloituspaikka kämpästä, kuriirikeikka, Korpi-Kallen kuskaus, serkun koju, paperitehtaan työ ja seitsemän
    loppukohtausta.
 6. **Testit:** `--scene=tarina_tila` (tila, tallennus, vanhat tallennukset, #157) ja `--scene=tarina_paapeli` (näytös I
-   alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino, #167); `tarina_kajaani` tehty (luku 7); tulossa `tarina_vaala` ja
-   `--scene=loppu_<n>` jokaiselle lopulle, jossa mittarit asetetaan suoraan.
+   alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino, #167); `tarina_kajaani` tehty (luku 7) ja `tarina_muutto` (luku 8: jokainen
+   loppu mittarit suoraan asettaen, kohtausten kuvat); tulossa `tarina_vaala`.
 
 ## Päätökset
 
@@ -431,8 +443,14 @@ Mitä nykyiseen peliin pitää muuttaa:
 6. **Santun luottamus alkaa 0:sta (8.12.)**, joten mopon avaimet (≥ 50) pitää ansaita.
 7. **Kämpän sisätila (12.12.):** Vaalan kämppään tulee oma sisätila (`kamppa_interior.gd`), kolmena versiona (Kiertotie,
    Gasthausin huone, aseman yläkerta).
+8. **Loppujen järjestys ja aukot (13.12., V-263 (2) ja (5)):** järjestys 1, 2, 3, 7, 6, 4, 5: salainen ennen
+   Normipäivää, ja loppu 5 ottaa kaiken muun (myös puhtaan tien, kun Helena ≥ 60 mutta luottamus < 70). Ratsattu kämppä
+   vie pidätykseen vain, jos kuumuus on muuttoaamuna yhä ≥ 50 (ratsian jälkeen voi jäähdytellä). Kuumuusraja 90 on
+   koodissa (`rikos/muutto_kajaani.gd valitse`). Paapelin legendat = savusauna, tynnyrisauna ja mökkibileet.
+   Asunto: Helenan ilmoitus keskustaan (Pohjolankatu 12), muut Lehtikankaalle (Sudenpolku 4); kämpällä ei vielä ole
+   sisätilaa (V-271).
 
 ## Avoimet
 
-1. **Kajaanin muutto:** asunnon paikka (keskusta vai Lehtikangas) ja tuleeko kotiin sisätila; myöhemmin omakotitalo
-   (issue #130) ja oman auton osto, kallis (issue #131).
+1. **Kajaanin koti:** tuleeko kämppään sisätila ja aamun herätys (V-271); myöhemmin omakotitalo (issue #130) ja oman
+   auton osto, kallis (issue #131).

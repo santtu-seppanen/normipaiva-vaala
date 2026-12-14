@@ -1172,6 +1172,14 @@ tapahtuma ja tallennus. Teiden omat testit:
   linnan kutsu ja rikkoutuminen, välianimaatio `helena_linna` (vaiheet kuvina, done kerran, siivous), huumetien
   reaktio, Valjuksen varapolku, edistymisrivit, tallennus ja lataus (myös vanha tallennus).
 
+`--scene=tarina_muutto` (`tools/testit/tarina_muutto.gd`, rivit TM, kuvat `_tm_*`, myös `NIVEL_LOKI=1`; `TM_LOPUT=1,2,3,4,5,7k,7p`
+rajaa ajettavat loput): luku 8 Muutto ja loput. Lopun valinta mittaritaulukosta (myös V-263 (2) aukko ja jäähtynyt
+ratsia), ovi ja rapun kyltti vasta luvun 7 jälkeen ja asunnon mukaan, muuttoraha (viesti, lippu, edistyminen), kysymys
+ja kieltäytyminen ja jokainen loppu kämpän ovella mittarit suoraan asettaen: kohtauksen vaiheet kuvina, laskettu
+rajaus, läpimenot, otsikko ja jälkikirjoitus, LOPPU päiväkirjaan sekä jatko (1–3 ja 7 Paapelista, 4–6 kämpän ovelta).
+Salainen loppu Santun avaimilla molempiin suuntiin (Kajaani = 6, Paapeli = 7 mökin pihalla), loppu 4 tallennuksesta
+muuttoaamuna (kohtaus alusta) sekä tallennus ja vanha tallennus.
+
 `--scene=muutto` (`tools/testit/muutto.gd`, `GODOT_AIKARAJA=900`): luku 6 muuttopäivän välianimaatio (`cutscene.gd
 muuttopaiva`) Vaalassa: Gasthaus Talbotilla ja taksilla, ohitus kesken (Esc) ja heti alussa (interact), Kiertotie 3
 (Talbot) ja aseman yläkerta (taksi). Pituus 25–40 s, repliikit, otsikko ja alaotsikko, kuvarajaus (toiminta palkkien
