@@ -776,8 +776,8 @@ func tick(_e: bool) -> void:
 		return
 	var vl: Node3D = mt.vaala
 	if _v.is_empty() or _v.get("vl") != vl or not _v.has("auto") or not is_instance_valid(_v.auto) \
-			or (_v.auto as Node3D).get_meta("auto_id", "") != oma:
-		_v_rakenna(vl)
+			or (_v.auto as Node3D).get_meta("auto_id", "") != oma or int(_v.get("esteet", 0)) != _v_esteet(vl).size():
+		_v_rakenna(vl)  # myös kun Sivikki tai Tero ja Timo ilmestyvät pihaan auton jälkeen
 
 
 ## Vaalan aseman pihan oven (mopo_trip doors) E: auton valikko (main.gd _on_vaala_door "oma_auto").
@@ -789,6 +789,21 @@ func vaala_ovi() -> void:
 func _v_ovi_pois(vl: Variant) -> void:
 	if vl is Node3D and is_instance_valid(vl):
 		(vl as Node3D).doors = (vl as Node3D).doors.filter(func(d: Dictionary) -> bool: return d.id != "oma_auto")
+
+
+## Vaalan aseman pihan esteet auton paikalle (Vaalan kehyksessä): [[paikka, säde], ...]. Sivikki 2,1 + 2,4 m (puolikkaat
+## pituudet ja väli), Tero ja Timo 2,4 + 0,6 m.
+func _v_esteet(vl: Node3D) -> Array:
+	var out: Array = []
+	var c: Variant = game.get("_kolmio_civic")
+	if c is Node3D and is_instance_valid(c) and (c as Node3D).get_parent() == vl:
+		out.append([(c as Node3D).position, 4.5])
+	var npcs: Variant = game.get("_kolmio_vaala_npcs")
+	if npcs is Array:
+		for v: Variant in npcs:
+			if v is Node3D and is_instance_valid(v) and (v as Node3D).get_parent() == vl:
+				out.append([(v as Node3D).position, 3.0])
+	return out
 
 
 ## Vaalan aseman piha: auto aseman oven edustalta ulos ja sivuun (mopon paikka on oven edessä).
@@ -805,7 +820,20 @@ func _v_rakenna(vl: Node3D) -> void:
 	if ovi == Vector3.INF:
 		return
 	var side := out.cross(Vector3.UP).normalized()
+	# Paikka oven edustalta ulos ja sivuun niin, ettei auto osu Teron ja Timon Sivikkiin eikä heihin (main.gd
+	# _kolmio_vaala_spawn: Sivikki 4,2 m pitkä, sivun suuntaan; testissä auto oli Sivikin päällä).
+	var esteet := _v_esteet(vl)
 	var p := ovi + out * 6.0 + side * 4.5
+	for d: float in [6.0, 9.0, 12.0]:
+		var loytyi := false
+		for sd: float in [4.5, -4.5, 9.0, -9.0, 13.5, -13.5]:
+			var q: Vector3 = ovi + out * d + side * sd
+			if esteet.all(func(e: Array) -> bool: return Vector2(q.x - e[0].x, q.z - e[0].z).length() > e[1]):
+				p = q
+				loytyi = true
+				break
+		if loytyi:
+			break
 	p.y = vl.h(p.x, p.z)
 	var a := auto_tiedot(oma)
 	var body := StaticBody3D.new()
@@ -815,7 +843,7 @@ func _v_rakenna(vl: Node3D) -> void:
 	body.add_child(B.box_shape(AUTO_LAATIKKO, Vector3(0, 0.78, 0.07)))
 	Vehicles.henkiloauto(body, a.malli, a.vari, a.kilpi)
 	body.set_meta("auto_id", oma)
-	_v = {"vl": vl, "auto": body, "ovi": body.transform * OVI}
+	_v = {"vl": vl, "auto": body, "ovi": body.transform * OVI, "esteet": esteet.size()}
 	# Kuljettajan ovi aseman pihan oviin (mopo_trip valitsee lähimmän): Teron ja Timon juttelupisteellä on r 7 (main.gd
 	# _kolmio_vaala_spawn), joten sama säde, ettei heidän vihjeensä peitä autoa sen vieressä.
 	_v_ovi_pois(vl)

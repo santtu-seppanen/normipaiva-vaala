@@ -123,6 +123,19 @@ func _paallekkain(body: StaticBody3D) -> Array:
 	return out
 
 
+## Kuvan kamera auton ympäriltä: ensimmäinen kohta, josta on näköyhteys autoon (aseman edessä talon seinä on lähellä).
+func _vapaa_kamera(kohde: Vector3, b: Basis) -> Vector3:
+	var ss: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
+	for o: Vector3 in [Vector3(-7.0, 3.0, -6.0), Vector3(7.0, 3.0, -6.0), Vector3(-7.0, 3.0, 6.0), Vector3(7.0, 3.0, 6.0),
+			Vector3(0.0, 4.0, -9.0), Vector3(0.0, 4.0, 9.0)]:
+		var c: Vector3 = kohde + b * o
+		var q := PhysicsRayQueryParameters3D.create(c, kohde + Vector3(0, 0.6, 0))
+		var hit: Dictionary = ss.intersect_ray(q)
+		if hit.is_empty() or (hit.position as Vector3).distance_to(kohde) < 2.6:
+			return c
+	return kohde + b * Vector3(-7.0, 3.0, -6.0)
+
+
 func run() -> void:
 	var w0 := 0.0
 	while (main.state != "ulkona" or main.cutscene.busy) and w0 < 60.0:
@@ -503,6 +516,10 @@ func run() -> void:
 		var va: StaticBody3D = oa._v.auto
 		var pk2: Array = _paallekkain(va)
 		_ok(pk2.is_empty(), "Vaalan auto ei minkään päällä %s" % str(pk2))
+		var civ: Variant = main.get("_kolmio_civic")
+		if civ is Node3D and is_instance_valid(civ):
+			var dc: float = (civ as Node3D).global_position.distance_to(va.global_position)
+			_ok(dc > 4.4, "Vaalan auto ei Teron ja Timon Sivikin päällä (%.1f m)" % dc)
 		var wv: Vector3 = main.walker_out.global_position
 		_ok(wv.distance_to(va.global_position) < 4.0, "pelaaja auton vieressä (%.1f m)" % wv.distance_to(va.global_position))
 		await _snap_at("10_vaalan_asema", va.global_position + va.global_basis * Vector3(-7.0, 3.0, -6.0), va.global_position + Vector3(0, 0.8, 0), 50.0)
@@ -531,6 +548,6 @@ func run() -> void:
 		if kb != null:
 			_ok(_paallekkain(kb).is_empty(), "aseman auto ei minkään päällä %s" % str(_paallekkain(kb)))
 			_ok(k.walker.position.distance_to(kb.position) < 4.0, "pelaaja auton vieressä")
-			await _snap_at("13_kajaanin_asema", k.to_global(kb.position + kb.transform.basis * Vector3(-7.0, 3.0, -6.0)),
+			await _snap_at("13_kajaanin_asema", _vapaa_kamera(k.to_global(kb.position + Vector3(0, 0.8, 0)), kb.global_basis),
 				k.to_global(kb.position + Vector3(0, 0.8, 0)), 50.0)
 	print("OA valmis, vikoja %d" % vikoja)
