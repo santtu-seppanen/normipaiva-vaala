@@ -78,9 +78,12 @@ func _ankkuri(id: String, world: Node3D) -> Vector2:
 
 ## Vapaa, tasainen kaista (pituus Peli.L + 2, leveys 11 m) ankkurin läheltä: [keskipiste, kierto] tai [] jos ei löydy.
 ## Korkeusero enintään 0,7 m, ei vettä, eikä törmäyskappaleita (talot, autot, puut, kojut) 0,45 ja 1,4 m:n korkeudella.
+const HAKU_R := [0.0, 8.0, 16.0, 24.0, 34.0, 46.0, 60.0, 80.0]  # hakurenkaat ankkurista (m)
+
+
 func _etsi(world: Node3D, anchor: Vector2, ohi: Array) -> Array:
 	var tila: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	for r: float in [0.0, 8.0, 16.0, 24.0, 34.0, 46.0, 60.0, 80.0]:
+	for r: float in HAKU_R:
 		for ai in (1 if r == 0.0 else 10):
 			var c := anchor + Vector2.from_angle(ai * TAU / 10.0) * r
 			for yi in 24:  # täysi kierros: kyltti ja airut ovat radan toisella sivulla
@@ -194,10 +197,11 @@ func _vapaa(world: Node3D, tila: PhysicsDirectSpaceState3D, c: Vector2, yaw: flo
 	return true
 
 
-func _rakenna(id: String, world: Node3D, ohi: Array) -> void:
+## haettu: esirakenna-haun tulos ([keskipiste, kierto] tai []), muuten haetaan nyt.
+func _rakenna(id: String, world: Node3D, ohi: Array, haettu = null) -> void:
 	var p := paikka(id)
 	var anchor := _ankkuri(id, world)
-	var loyto := _etsi_pelto(world, ohi) if id == "neittava" else _etsi(world, anchor, ohi)
+	var loyto: Array = haettu if haettu is Array else (_etsi_pelto(world, ohi) if id == "neittava" else _etsi(world, anchor, ohi))
 	var loytyi := not loyto.is_empty()
 	if not loytyi:
 		loyto = [anchor, 0.0]
@@ -238,6 +242,41 @@ func _kentta(id: String, world: Node3D, ohi: Array) -> Dictionary:
 		_rakenna(id, world, ohi)
 		k = _kentat[id]
 	return k
+
+
+## Kenttä valmiiksi vaiheittain (korutiini) ennen ensimmäistä tickiä. Tallennuksen jatko kutsuu tätä latauksen aikana
+## (main.gd _jatko_turnajaiset): Vaalassa haku käy läpi satoja ehdokkaita, ja yhdellä kertaa se jumittaa ruudun noin
+## 12 s. step_cb(teksti, osuus) odottaa ruudunpäivityksen noin 0,1 s:n työn välein. Neittävän peltohaku jää tickille.
+func esirakenna(id: String, world: Node3D, ohi: Array, step_cb: Callable) -> void:
+	var k: Dictionary = _kentat.get(id, {})
+	if id == "neittava" or paikka(id).is_empty() or (not k.is_empty() and is_instance_valid(k.root) and k.world == world):
+		return
+	var loyto: Array = await _etsi_vaiheittain(world, _ankkuri(id, world), ohi, step_cb)
+	if not is_instance_valid(world):
+		return
+	k = _kentat.get(id, {})
+	if k.is_empty() or not is_instance_valid(k.root) or k.world != world:  # tick ei rakentanut sitä välissä
+		_rakenna(id, world, ohi, loyto)
+		_kentat[id].vaiheittain = true  # tallennus_jatko-testi: rakennettu latauksen aikana
+
+
+## Kuten _etsi, mutta ruutu välissä (step_cb) noin 0,1 s:n työn välein.
+func _etsi_vaiheittain(world: Node3D, anchor: Vector2, ohi: Array, step_cb: Callable) -> Array:
+	var t := Time.get_ticks_msec()
+	for ri in HAKU_R.size():
+		var r: float = HAKU_R[ri]
+		for ai in (1 if r == 0.0 else 10):
+			var c := anchor + Vector2.from_angle(ai * TAU / 10.0) * r
+			for yi in 24:
+				if Time.get_ticks_msec() - t > 100:
+					await step_cb.call("Turnajaiskenttä", float(ri) / HAKU_R.size())
+					if not is_instance_valid(world):
+						return []
+					t = Time.get_ticks_msec()
+				var yaw := yi * PI / 12.0
+				if _vapaa(world, world.get_world_3d().direct_space_state, c, yaw, ohi):
+					return [c, yaw]
+	return []
 
 
 # --- Tikit -----------------------------------------------------------------------------------------------------------

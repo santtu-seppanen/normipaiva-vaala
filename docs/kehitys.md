@@ -74,6 +74,14 @@ pefletit, `cutscene.gd _pefletti`, PEFLETTI-rivit): kuvat sisääntulosta, ojenn
 
 `tools/testit/aja.sh scene kiuaskivet`: savusaunan korjauksen kiuaskivikasa Paapelin rannassa (`mokki.gd KIVI_LOCAL`): kuvat silmän korkeudelta 12 m (metsästä ja rantaa pitkin), 6 m ja 2 m päästä sekä lähikuva; tulostaa kasan ja maan korkeuden (KIUASKIVET).
 
+`tools/testit/aja.sh tscn tools/testit/mokki_sisa_kuvat.tscn`: Paapelin mökin sisätila (`mokki_interior.gd`) yksinään ilman
+karttaa: pelikamerat (`peli_*`), ylhäältä, keittiö, pöytä, sohvat, televisio, takka, makuuhuone, pesuhuone, sauna, kiuas ja
+wc; lopuksi päälle kytketyt tilat (televisio, takkatuli, tiskit) ja ikkunanäkymät ulkoa (`ikkuna_*`, `portal_extras`
+näkyvissä, ikkunaseinän kerros pois) sekä katto ulkoa. Tulostaa rakennusajan ja verkkojen määrän (`MOKKI_SISA`) ja
+tarkistaa, pääseekö kävelijän kapseli (säde 0,3) ovilta tulvatäytöllä jokaiseen toimintopisteeseen ja valitseeko piste
+vihjeen jostain ruudusta (`SAAVUTETTAVUUS`; vika `TESTI VIKA`, esteet listataan). Huom: testikohtauksen valossa katto näyttää
+oliivinsävyiseltä; pelissä (`paapeli_viat` `_8b`) se on vaalea.
+
 `tools/testit/aja.sh scene paapeli_viat`: Paapelin pihan viat ja tikkakisan kaljat: kuistin pöytä (`_1_poyta`), kuistin
 ikkuna loven nurkan vieressä (`_1b_ikkuna`), ikkunoista näkyvä sisätila (`_8a`–`_8d`: kuisti, lähikuva, makuuhuoneen
 ikkuna takaa, lasiovi; tulostaa portaalien tilan), mökin sokkeli
@@ -86,6 +94,9 @@ joten toinen ajo alkaa humalassa.
 kaatumiset, juoksun huippu), ylihumalan varoitus, sammuminen illalla (päivä vaihtuu) ja mopon `_drunk_inputs` (kaasun
 viive, silmien räpsähdys). `scene korkkikansio`: kaikki korkit kansioon, Korkit-välilehti ja suurennukset.
 `aja.sh tscn tools/testit/korkit_kuvat.tscn`: kaikkien korkkien kansikuvat isona ja kansion koossa.
+`aja.sh tscn tools/testit/tynnyri_kuvat.tscn`: tynnyrisauna yksinään (ehjä ja rikki ulkoa, välianimaation sisusta
+sisältä sekä leikkauksina ylhäältä ja kyljestä). Samat kamerat joka versiossa: ajamalla sen myös mainin työpuussa
+saa ennen/jälkeen-vertailun.
 
 `scripts/main.gd`:n `_maybe_screenshot` sisältää kymmeniä testikohtauksia. Ajo:
 
@@ -1137,6 +1148,42 @@ muuttopaiva`) Vaalassa: Gasthaus Talbotilla ja taksilla, ohitus kesken (Esc) ja 
 välissä ja näkyvissä, kulkuneuvot kokonaan kuvassa tai poissa, lähiseinä enintään 12 %), kädet ja sormet kannettavan
 pinnassa, selkänoja leuan alla, läpimenot (`Asento.solids`), nivelrajat, siivous ja done kerran. `MUUTTO_VAIN=kiertotie,asema`
 ajaa vain osan. Kuvat `kuva_<ajo>_<vaihe>.png`, käsien lähikuvat ja kulmakoonnit.
+
+`--scene=tallennus_jatko` (`tools/testit/tallennus_jatko.gd`, V-258): jatko tallennuksesta on kuin tauolta. Jokainen
+tapaus tallentaa ja lataa kohtauksen uudelleen kuten "Jatka peliä" (vaiheet kulkevat uudelleenlatauksen yli `main.gd`:n
+staattisessa `testi_jatko`-sanakirjassa, ja käynnistys palauttaa paikan myös testiajossa) ja tarkistaa tilan, paikan ja
+suunnan (0,3 m, 0,05 rad), kameran (FPS, kierto ja kallistus; sisätiloissa vain FPS; `CamCtl.indoors` tilan mukaan, ei
+edellisen pelikerran sisätilasta), kellon (3 min, myös Vaalan ja
+Kajaanin rakennuksen ajan, kun `_process` on pois kuten latausruudussa), alkutekstin puuttumisen ja liikkeen. Ettei
+tarkistus ole pelkkä kirjauksen kierros, kirjattu paikka verrataan ennen tallennusta ohjattavan hahmon todelliseen
+paikkaan, suuntaan ja kameraan, ja kamera sotketaan ennen uudelleenlatausta (`CamCtl` on autoload ja säilyisi muuten).
+Tapaukset: mökin piha jalan ja tilanne (halot, nuotio, makkara, humala, saalis, savustin, sauna, palju, tiskit,
+takka, radio ja rikososien päivän tila), mopo pihalla Santtu kyydissä, mökin tupa, välianimaatio kesken (taksi: jatko
+kyytiä edeltävästä vapaasta hetkestä, maksu hyvitetään), retki (paluu lähtöpaikkaan, ja paluukyydin tallennus osoittaa
+lähtöpaikkaan eikä retkelle), Vaala jalan (juoksukaljojen kauppias perässä, kamera sivulla) ja mopolla (ratsia ja tutka
+pysyvät; Vaala vaiheittain kuten käynnistyksessä, ja turnajaiskenttä haetaan latauksen aikana), Siitari (kaljakassi
+kävelijällä), Kajaani kadulla (saapumisen tallennus osoittaa Kajaaniin, Vaalan mopo paikallaan, jatkon jälkeen paluujuna
+Vaalaan: Vaalan kartta rakentuu matkalla taustasäikeessä, ja tallennettu ratsia ja tutka palaavat silloin) ja kirjastossa
+(Kajaani vaiheittain), vanha tallennus ilman paikkaa (mökin piha, hommat ja yöputki
+säilyvät), ei-vapaana tehdyn tallennuksen uusinta ensimmäisellä vapaalla ruudulla, tallennuspaikka 5, kämppä sisältä ja
+kämppäkoti (vain kun `scripts/kamppa_interior.gd` on, muuten "ei tarkistettu"; testitynkä ei liiku, joten liiketesti
+vain oikealla kämpällä) ja "Aloita päivä alusta" (aamun
+tallennus). Alkuperäinen testitallennus ja paikka 5 palautetaan lopuksi (myös katkenneen ajon jälkeen varmuuskopiosta
+`user://tallennus_jatko_varmuus.bin` seuraavan ajon alussa, jolloin ajo on jonon lukon alla). Ajo kestää uudelleenlatausten
+takia: `GODOT_AIKARAJA=1800`. Kuvat `_<tapaus>` jokaisesta jatkosta. Vianetsintään osa tapauksista: `TJ_TAPAUKSET=vaala_jalan,
+vaala_mopo,siitari,kajaani_ulko,kajaani_sisa` (pilkuin, järjestyksessä; Vaalan tapaukset alkavat `_test_mopo`-kutsulla).
+`TJ_KOPIO=<kansio>` kopioi jokaisen tapauksen tallennuksen kansioon (`<tapaus>.cfg`), esim. ennakkovalikon mittaukseen
+omassa kodissa: `HOME=<koti> JATKA=1 tools/testit/godot_jono.sh --path . --script tools/testit/ennakkovalikko.gd`, kun
+`<koti>/Library/Application Support/Godot/app_userdata/Normipäivä/normipaiva.cfg` on kopio. Ennakkovalikon jumirivit
+kertovat myös ruudun skriptien ja fysiikan ajan (`Performance.TIME_PROCESS`, `TIME_PHYSICS_PROCESS`; arvo voi osua
+viereiselle riville). `-- --ajastus` tulostaa vaiheiden ajat (`AJASTUS main:`), mutta hidastaa rakennusta
+(diagnostiikka päällä).
+
+Jaettu testitallennus (`$TMPDIR/normipaiva_ajot/home`, kaikki `aja.sh`-ajot): testi palauttaa löytämänsä tallennuksen
+lopuksi, eikä peli testiajossa (`--shot`) tallenna itsestään uudelleen ensimmäisellä vapaalla ruudulla (paitsi
+tallennus_jatko, joka testaa sen). Jos tallennus_jatko katkeaa, aja se uudelleen: alku palauttaa varmuuskopion jonon
+lukon alla. Älä palauta tai muokkaa jaettua tallennusta käsin muuten kuin lukon alla (`godot_jono.sh`:n protokolla:
+`mkdir $TMPDIR/normipaiva_godot.lukko` ja pid-tiedosto), ettei muutos osu toisen ajon kesken.
 
 `--scene=pitsa` (`tools/testit/pitsa.gd`): Siitarin pitsahaaste. Piste ja vihje, haaste alkaa (kävelijä piiloon, oma
 kamera), 24 umpinaista palaa (8 siivua x kärki, keski, reuna), haukku vie palan, yskä liian isosta suullisesta, kulaus,
