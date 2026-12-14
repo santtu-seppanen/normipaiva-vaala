@@ -36,10 +36,13 @@ var _prev_cam: Camera3D
 ## Välianimaatioiden kello (ms): ruutujen skaalaamattomat deltat yhteen. Pelissä sama kuin seinäkello, mutta
 ## Movie Maker -tallennuksessa (traileri, kiinteä fps) kulkee videon tahtiin, kun Time.get_ticks_msec ei kulkisi.
 var _clock_ms := 0.0
+## Kelauskerroin (traileri: välianimaation loppu mustan alla, tools/traileri/traileri.gd _kohtaus): kello, odotukset ja
+## häivytykset kulkevat tällä kertoimella. Pelissä aina 1.
+var pikakelaus := 1.0
 
 
 func _process(delta: float) -> void:
-	_clock_ms += delta / maxf(Engine.time_scale, 0.001) * 1000.0
+	_clock_ms += delta / maxf(Engine.time_scale, 0.001) * 1000.0 * pikakelaus
 
 
 func _now_ms() -> float:
@@ -111,7 +114,7 @@ func _layout_bars(amount: float) -> void:
 
 
 func _wait(sec: float) -> void:
-	await get_tree().create_timer(sec, true, false, true).timeout
+	await get_tree().create_timer(sec / maxf(pikakelaus, 0.001), true, false, true).timeout
 
 
 ## Repliikin kohta: vähintään min_sec, mutta aina äänen kesto + VOICE_TAIL, ettei seuraava repliikki katkaise edellistä.
@@ -123,7 +126,7 @@ func _say_wait(text: String, min_sec: float, group := "muu") -> void:
 
 
 func _tween() -> Tween:
-	return create_tween().set_ignore_time_scale(true)
+	return create_tween().set_ignore_time_scale(true).set_speed_scale(pikakelaus)
 
 
 var hide_nodes: Array = []  # pelaajan hahmot piiloon välianimaation ajaksi
@@ -3827,12 +3830,26 @@ func mopon_avaimet(santtu_at: Vector3, hero_at: Vector3, ground_m: Callable, san
 	san.attach("hand_r", keys, Vector3(0, -0.06, 0.03))
 	_fade_to(0.0, 0.6)
 	san.play("Idle_Talking", 0.2)
-	_farm_say(st, san, "Santtu", line)
+	_farm_say(st, san, "Santtu", line, KUPLA_YLOS)
 	var side := (sl - hl).cross(Vector3.UP).normalized()
 	var mid := (sl + hl) / 2.0
-	await _farm_move(st, hl + (hl - sl).normalized() * 1.4 + side * 0.7 + Vector3(0, 1.75, 0),
-		hl + (hl - sl).normalized() * 1.0 + side * 0.5 + Vector3(0, 1.7, 0), mid + Vector3(0, 1.3, 0), sl + Vector3(0, 1.35, 0),
-		maxf(3.5, Sfx.voice_length("santtu", line) + VOICE_TAIL))
+	# Sankarin olan yli kohti Santtua; rajaus lasketaan (hahmot ja koko repliikkikupla kuvassa: kiinteä kamera leikkasi
+	# monirivisen kuplan yläreunasta).
+	helena_linna_cast = {"kuvat": {}}  # _hl_kuva kirjaa rajaukset tähän
+	_hl_tolppa = Vector3.INF
+	var g: Node3D = st.g
+	var pts: Array = []
+	for ch: Node3D in [san, hero]:
+		pts.append(ch.global_position + Vector3(0, 0.55, 0))  # polvet: jalkoja peittää mopo (törmäys)
+		pts.append(ch.global_position + Vector3(0, 1.85, 0))
+	pts.append([san.to_global(Vector3(0, KUPLA_YLOS, 0)), _kupla_osuus("Santtu: " + line)])
+	# Santun olan yli kohti sankaria: mökin pihassa sankari seisoo mopon ja mökin takaseinän välissä (main.gd
+	# _tynnyri_avaimet), joten sankarin takaa kamera jäi seinän, räystään tai tikkaiden taakse. Santun takana on avointa;
+	# kaikki kierrot, jos sekin peittyy.
+	var suunta: Vector3 = g.global_basis * ((hl - sl).normalized() + side * 0.35) + Vector3(0, -0.22, 0)
+	var k1 := _hl_kuva("mopon_avaimet", g.to_global(mid + Vector3(0, 1.25, 0)), _hl_suunnat(suunta, 1.0), pts,
+		Rect2(0.08, 0.08, 0.84, 0.84), 2.0, 9.0, null, true)
+	await _hl_ajo(k1, 0.05, maxf(3.5, Sfx.voice_length("santtu", line) + VOICE_TAIL))
 	await _testikohta("avaimet")
 	san.play("Idle", 0.2)
 	_farm_say(st, san, "", "")
@@ -5828,7 +5845,7 @@ func _hl_kulmat(paperi: Node3D) -> Array:
 ## varataan osuus ruudun korkeudesta (ylöspäin kasvava puhekupla, _kupla_osuus; kuplan koko ruudulla ei riipu
 ## etäisyydestä, joten varausta ei voi antaa metreinä).
 func _hl_kuva(nimi: String, look: Vector3, dirs: Array, pts: Array, ala: Rect2, d_min: float, d_max: float,
-		paperi: Node3D = null) -> Dictionary:
+		paperi: Node3D = null, etuala := false) -> Dictionary:
 	var vs := get_viewport().get_visible_rect().size
 	var vara := {}
 	var varaus: Array = []  # osuus ruudun korkeudesta pisteen yläpuolelle
@@ -5862,7 +5879,8 @@ func _hl_kuva(nimi: String, look: Vector3, dirs: Array, pts: Array, ala: Rect2, 
 					vara = r.duplicate()
 					vara.ok = false
 				if (paperi == null or px >= HL_PAPERI_MIN_PX) and _hl_vapaa(pos, look) \
-						and pts.all(func(q: Vector3) -> bool: return _hl_vapaa(pos, q)):
+						and pts.all(func(q: Vector3) -> bool: return _hl_vapaa(pos, q)) \
+						and (not etuala or _hl_etuala_vapaa(pos, d)):
 					helena_linna_cast.kuvat[nimi] = r
 					return r
 				break  # ruudulle mahtuu: kauempaa peitto vain pahenee, seuraava suunta
@@ -5872,6 +5890,23 @@ func _hl_kuva(nimi: String, look: Vector3, dirs: Array, pts: Array, ala: Rect2, 
 	helena_linna_cast.kuvat[nimi] = vara
 	print("HELENA_LINNA rajaus %s ei löytynyt peitotta: käytetään %s" % [nimi, str(vara)])
 	return vara
+
+
+## Etuala (_hl_kuva etuala): säteet kamerasta ruudun reunoille ja kulmiin (5 x 3 pistettä, 6 % reunasta) eivät osu
+## pystysuoraan kiinteään pintaan lähempänä kuin 70 % katse-etäisyydestä (talon nurkka tai seinä kuvan reunassa). Kamera on jo
+## asetettu (_cam).
+func _hl_etuala_vapaa(pos: Vector3, d: float) -> bool:
+	var vs := get_viewport().get_visible_rect().size
+	for ix in 5:
+		for iy in 3:
+			var sp := Vector2(lerpf(0.06, 0.94, ix / 4.0), lerpf(0.16, 0.84, iy / 2.0)) * vs
+			var dn := _cam.project_ray_normal(sp)
+			var q := PhysicsRayQueryParameters3D.create(pos, pos + dn * d * 0.7)
+			var hit := get_world_3d().direct_space_state.intersect_ray(q)
+			if not hit.is_empty() and not (hit.collider is CharacterBody3D or hit.collider is RigidBody3D) \
+					and (hit.normal as Vector3).y < 0.7:  # maa ja lattiat (pinta ylöspäin) eivät ole etualan esteitä
+				return false
+	return true
 
 
 ## Säde a -> b (lopusta 0,12 m vara) ilman kiinteää estettä; hahmot ja liikkuvat kappaleet ohitetaan.

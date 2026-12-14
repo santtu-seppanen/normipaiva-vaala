@@ -311,6 +311,25 @@ func _kohtaus(n: int) -> void:
 	for nd: Node3D in [k.walker, k.mopo]:
 		if nd != null and not nd in game.cutscene.hide_nodes:
 			game.cutscene.hide_nodes.append(nd)
+	game.cutscene.tarina_loppu(n, _paikat(op), _cast(n), func() -> void: _kohtaus_ohi(n))
+
+
+## Traileri (tools/traileri/traileri.gd): loppukohtaus n talon nimi ovella ilman pelin tilaa; cast_lisa korvaa
+## näyttelijöitä (esim. "talbot"). done kohtauksen jälkeen (myös, jos ovea ei voi rakentaa).
+func esita(n: int, nimi: String, done: Callable, cast_lisa := {}) -> void:
+	var k: Node3D = game.kajaani
+	if k == null or _rakenna_ovi(k, nimi) == Vector3.INF:
+		done.call()
+		return
+	var cast := _cast(n)
+	cast.merge(cast_lisa, true)
+	game.cutscene.tarina_loppu(n, _paikat(oven_paikka()), cast, done)
+
+
+## Kohtauksen paikat oven edustasta (oven_paikka): at maassa, fwd ovelta ulos ja maa (piste -> jalat maan tai näkyvän
+## päällysteen päällä).
+func _paikat(op: Dictionary) -> Dictionary:
+	var k: Node3D = game.kajaani
 	var kt: Transform3D = k.global_transform
 	var cs: Node = game.cutscene
 	var maa := func(p: Vector3) -> Vector3:
@@ -326,7 +345,7 @@ func _kohtaus(n: int) -> void:
 	var p := {"at": maa.call(kt * op.at), "fwd": (kt.basis * op.out).normalized(), "maa": maa}
 	if _kyltti != null and is_instance_valid(_kyltti):
 		p["kyltti"] = _kyltti.to_global(Vector3(0, float(_kyltti.get_meta("height")) * 0.5, 0))
-	game.cutscene.tarina_loppu(n, p, _cast(n), func() -> void: _kohtaus_ohi(n))
+	return p
 
 
 ## Ovi rakennetaan heti (esim. jatko tallennuksesta suoraan muuttopäivään).
