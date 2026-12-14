@@ -94,6 +94,11 @@ func _tutki(n: Node) -> void:
 	var sk := _skripti(n)
 	if sk in OHITA:
 		return
+	if n.name == "Tervakanava":
+		# Kaivanto on tarkoituksella törmäyskerroksen alla: maa on kaivannon kohdalla reunan tasossa ja maastoverkosta
+		# puuttuu seinien välinen alue (kajaani.gd _dig_canal, _canal_patch; V-244). Tarkistetaan kuvista.
+		print("MA OHI Tervakanava (kaivanto, maastoverkossa aukko)")
+		return
 	if sk == "forest.gd":
 		_puut(n)
 		return
