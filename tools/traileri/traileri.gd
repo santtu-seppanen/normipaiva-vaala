@@ -389,29 +389,42 @@ func _paapeli() -> void:
 func _halot() -> void:
 	var mk: Node3D = main.mokki
 	var wo: CharacterBody3D = main.walker_out
-	var pino: Vector3 = mk.gpos(Mokki.HALKO_LOCAL)
-	var sauna: Vector3 = _m(5.9, 19.1)
-	var suunta: Vector3 = (sauna - pino) * Vector3(1, 0, 1)
-	wo.global_position = pino + suunta.normalized() * 0.6 + Vector3(0, 0.3, 0)
+	# Mökin kehyksessä: pino (HALKO_LOCAL) -> savusauna (SAUNA_C, länsiseinä x 4,2). Alku kesäkeittiön katoksen ohi
+	# (katos, tiski ja savustin olivat etualalla), loppu ennen saunaa (seuraavaksi kuva kävelijän seurannasta jäi seinään).
+	var alku: Vector3 = mk.gpos(Vector3(-9.0, 0.3, 18.7))
+	var sauna: Vector3 = mk.gpos(Mokki.SAUNA_C)
+	wo.global_position = alku
+	var d0: Vector3 = sauna - alku
+	wo.rotation.y = atan2(-d0.x, -d0.z)  # kävelijän eteen on -Z
 	wo.controls_enabled = true
 	main._set_carry("halot")
 	await _frames(4)
-	var askel := func() -> void:
-		var d: Vector3 = sauna - wo.global_position
-		wo.rotation.y = atan2(-d.x, -d.z)  # kävelijän eteen on -Z
-		Input.action_press("forward")
-	# Kamera edestä viistosti sille puolelle, josta näkyy pelaajaan (pinon vieressä on grillikatos ja tiski: ensimmäinen
-	# ajo kuvasi tiskin takaa). Säde kameralta rintaan ja syliin; ensimmäinen vapaa ehdokas.
-	var yaw: float = wo.global_rotation.y
-	var off := Vector3(-1.7, 1.4, -2.8)
-	for o: Vector3 in [Vector3(-1.7, 1.4, -2.8), Vector3(1.6, 1.5, -3.0), Vector3(-2.6, 1.6, -1.2), Vector3(2.6, 1.6, -1.2),
-			Vector3(0.0, 1.8, -3.2)]:
-		var c: Vector3 = wo.global_position + Basis(Vector3.UP, yaw) * o
-		if _vapaa(c, wo.global_position + Vector3(0, 1.3, 0), wo) and _vapaa(c, wo.global_position + Vector3(0, 0.9, 0), wo):
-			off = o
+	# Kiinteä kamera polun vierellä (järven puoli tai pihan puoli), josta näkyy polun keskikohtaan: ensimmäinen vapaa.
+	var keski: Vector3 = mk.gpos(Vector3(-3.5, 1.1, 18.9))
+	var kp: Vector3 = mk.gpos(Vector3(-1.2, 1.5, 22.4))
+	for c: Vector3 in [mk.gpos(Vector3(-1.2, 1.5, 22.4)), mk.gpos(Vector3(-1.5, 1.5, 15.6)), mk.gpos(Vector3(-6.0, 1.5, 22.6)),
+			mk.gpos(Vector3(1.0, 1.6, 20.5))]:
+		if _vapaa(c, keski) and _vapaa(c, keski + Vector3(0, -0.6, 0)):
+			kp = c
 			break
-	print("TRAILERI halot kamera %s" % off)
-	await _follow(wo, off, Vector3(0, 1.0, 0), 3.2, "halot", askel, 50.0)
+	print("TRAILERI halot kamera %s" % mk.to_local(kp))
+	cam.current = true
+	cam.fov = 50.0
+	main._hud.visible = false
+	var n := int(3.2 * FPS)
+	for i in n + 1:
+		var d: Vector3 = sauna - wo.global_position
+		wo.rotation.y = atan2(-d.x, -d.z)
+		Input.action_press("forward")
+		cam.global_position = kp
+		cam.look_at(wo.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+		var lx: float = mk.to_local(wo.global_position).x
+		if (kuvat and (lx >= -3.5 or i == n)) or (not kuvat and i == n / 2):
+			await _shot("halot")
+			if kuvat:
+				break
+		else:
+			await get_tree().process_frame
 	Input.action_release("forward")
 	main._set_carry("")
 
