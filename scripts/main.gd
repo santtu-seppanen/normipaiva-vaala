@@ -728,7 +728,10 @@ const TALKERS := {
 	# ja mies säilytyslokeroilla (rikos/kuriiri.gd).
 	"tero": ["Tero", Color(0.9, 0.6, 0.4)], "tyonjohtaja": ["Työnjohtaja Pöllänen", Color(0.6, 0.8, 0.95)],
 	"pomo": ["Pomo (luukulla)", Color(0.8, 0.45, 0.45)], "lokeromies": ["Mies lokeroilla", Color(0.7, 0.7, 0.75)],
-	"muutto": ["Kajaanin kämppä", Color(0.95, 0.85, 0.55)], "santtu_avaimet": ["Santtu", Color(0.45, 0.75, 1.0)]}  # talkooruoan kysymys (luku 2, #163, _emanta_kysy)  # maatila (kaisua.gd talk_*), luku 7
+	"muutto": ["Kajaanin kämppä", Color(0.95, 0.85, 0.55)], "santtu_avaimet": ["Santtu", Color(0.45, 0.75, 1.0)],
+	# Oma auto (#131, rikos/oma_auto.gd): Kettukallion vaihtoautoliikkeen myyjä ja oman auton valikko (Kajaani, Vaala).
+	"autokauppias": ["Autokauppias", Color(0.95, 0.75, 0.35)], "oma_auto": ["Oma auto", Color(0.75, 0.85, 0.95)],
+	"oma_auto_vaala": ["Oma auto", Color(0.75, 0.85, 0.95)]}  # talkooruoan kysymys (luku 2, #163, _emanta_kysy)  # maatila (kaisua.gd talk_*), luku 7
 const TALK_HELLO := {
 	"arto": ["No terve naapuri!", "Kas, päivää!", "Mitäs sinne?"],
 	"pekka": ["No perkele, naapuri!", "Terve terve, saatana.", "Kas, sieltähän se tulee."],
@@ -4048,22 +4051,29 @@ func _ensure_kajaani() -> void:
 
 
 ## Vaalan laiturilta junaan: mopo jää aseman eteen, välianimaatio ja saapuminen Kajaanin laiturille.
-func _juna_kajaaniin() -> void:
+## auto (rikos/oma_auto.gd kajaaniin): omalla autolla {"malli", "vari", "kilpi", "min", "title", "repliikit"}.
+func _juna_kajaaniin(auto := {}) -> void:
 	_act_begin("cutscene")
 	_hud.visible = false
 	var first: bool = kajaani == null or not kajaani.built
 	_ensure_kajaani()
 	if first:
 		kajaani.rakenna_taustalla()  # matkan aikana taustasäikeessä; välianimaatio odottaa lopussa valmistumista
+	var ready := func() -> bool: return kajaani.valmis or kajaani.tausta_valmis
+	if not auto.is_empty():
+		Sfx.play("door_close", -6.0)
+		cutscene.oma_auto_ajo("kajaani", auto, func() -> void:
+			_advance_clock(float(auto.get("min", JUNA_MIN)))
+			_enter_kajaani(auto), ready)
+		return
 	Sfx.play("door_close", -3.0)
 	tilat.first("juna", 0.3)
 	cutscene.train_ride("kajaani", func() -> void:
 		_advance_clock(JUNA_MIN)
-		_enter_kajaani(),
-		func() -> bool: return kajaani.valmis or kajaani.tausta_valmis)
+		_enter_kajaani(), ready)
 
 
-func _enter_kajaani() -> void:
+func _enter_kajaani(auto := {}) -> void:
 	kajaani.ensure_built()  # taustarakennuksen liitos (jumittaa ~2 s) tässä mustassa ruudussa
 	state = "in_kajaani"
 	_hud.visible = true
@@ -4071,35 +4081,55 @@ func _enter_kajaani() -> void:
 	kajaani.process_mode = Node.PROCESS_MODE_INHERIT
 	kajaani.arrive()
 	tilat.first("kajaani", 0.5)
+	if not auto.is_empty():
+		var oa = rikos_osa("oma_auto")
+		var at: Array = oa.saavu_kajaaniin() if oa != null else []
+		if not at.is_empty():
+			kajaani.enter_at(at[0], at[1])
+		_show_message("Kajaanin asema, kello %s. Auto aseman edessä, mopo kärrystä parkkiin." % _hhmm(clock_min), 4.5)
+		_save_game()
+		return
 	_show_message("Kajaanin asema, kello %s. Keskusta on aseman pohjoispuolella: Kauppakatu, tori ja joen rannassa linnan rauniot. Mopo tuli tavaravaunussa ja odottaa aseman edessä." % _hhmm(clock_min), 5.5)
 	_save_game()
 
 
 ## Kajaanin laiturilta junaan Vaalaan: perillä Vaalan laiturilla jalan, mopo odottaa aseman edessä.
-func _juna_vaalaan() -> void:
+## auto (rikos/oma_auto.gd vaalaan): omalla autolla, perillä aseman pihassa auton vieressä.
+func _juna_vaalaan(auto := {}) -> void:
 	state = "cutscene"
 	_hud.visible = false
 	kajaani.leave()
-	Sfx.play("door_close", -3.0)
+	Sfx.play("door_close", -3.0 if auto.is_empty() else -6.0)
 	_vaala_rakenna_taustalla()
-	cutscene.train_ride("vaala", func() -> void:
+	var perilla := func() -> void:
 		kajaani.visible = false
 		kajaani.process_mode = Node.PROCESS_MODE_DISABLED
-		_advance_clock(JUNA_MIN)
+		_advance_clock(float(auto.get("min", JUNA_MIN)))
 		var vl: Node3D = mopo_trip.vaala
 		walker_out.global_position = mopo_trip.to_global(vl.station_board + Vector3(0, 0.4, 0))
+		if not auto.is_empty():
+			var oa = rikos_osa("oma_auto")
+			var at: Vector3 = oa.saavu_vaalaan() if oa != null else Vector3.INF
+			if at != Vector3.INF:
+				walker_out.global_position = mopo_trip.to_global(at)
 		walker_out.velocity = Vector3.ZERO
 		_act_prev = "ulkona"
 		_act_end()  # Vaalan tila jatkuu jalan laiturilta (mopo parkissa aseman edessä)
-		if vl.train != null:
+		if vl.train != null and auto.is_empty():
 			vl.train.arrive_stopped(vl.station_t, 10.0)
 		# Mopo seisoo aseman edessä, vaikka se jätettiin muualle Vaalassa (V-38): viesti pitää paikkansa.
 		mopo_trip.mopo.position = vl.station_door + Vector3(0, 0.6, 0)
 		mopo_trip.mopo.velocity = Vector3.ZERO
 		mopo_trip.mopo.speed = 0.0
-		_show_message("Vaalan asema, kello %s. Mopo odottaa aseman edessä." % _hhmm(clock_min), 4.0)
-		_save_game(),
-		_vaala_saa_paattya)  # liitos mopo_trip.vaala-kyselyssä (vaala_solmu) mustassa ruudussa
+		if auto.is_empty():
+			_show_message("Vaalan asema, kello %s. Mopo odottaa aseman edessä." % _hhmm(clock_min), 4.0)
+		else:
+			_show_message("Vaalan asema, kello %s. Auto aseman pihassa, mopo kärrystä aseman eteen." % _hhmm(clock_min), 4.0)
+		_save_game()
+	if not auto.is_empty():
+		cutscene.oma_auto_ajo("vaala", auto, perilla, _vaala_saa_paattya)
+		return
+	cutscene.train_ride("vaala", perilla, _vaala_saa_paattya)  # liitos mopo_trip.vaala-kyselyssä (vaala_solmu) mustassa ruudussa
 
 
 func _on_kajaani_acted(kind: String) -> void:
@@ -13241,6 +13271,8 @@ func _on_vaala_door(id: String) -> void:
 		_kolmio_vaala_door(id)
 		return
 	match id:
+		"oma_auto":
+			rikos_osa("oma_auto").vaala_ovi()
 		"kmarket":
 			_enter_vaala_shop(id)
 		"apteekki":
@@ -14875,7 +14907,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri", "muutto_kajaani"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; luku 8 (#170): muutto_kajaani (muutto ja loput); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
+const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri", "muutto_kajaani", "oma_auto"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; luku 8 (#170): muutto_kajaani (muutto ja loput); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16); oma_auto: auton osto Kajaanista (#131)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -18209,13 +18241,14 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
-				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto":
+				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
 			# tarina_kamppa, kamppa_sisa ja muutto (#169): luku 6 Oma kämppä, kämpän sisätila ja muuttopäivä.
 			# tarina_kajaani ja kajaani_* (#170): luku 7 Kajaani ja sen neljä tietä (tehdas, koju, kuriiri, Helena).
 			# tarina_muutto (#170): luku 8 Muutto ja tarinan loput (rikos/muutto_kajaani.gd, cutscene.gd tarina_loppu).
+			# oma_auto (#131): vaihtoautoliike, osto, ajo, kulut ja matkat Vaalaan (rikos/oma_auto.gd).
 			var saved_tm := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
 			var tm: Node = load("res://tools/testit/%s.gd" % scene).new()
 			tm.main = self

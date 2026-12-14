@@ -450,7 +450,12 @@ Mitä nykyiseen peliin pitää muuttaa:
    Asunto: Helenan ilmoitus keskustaan (Pohjolankatu 12), muut Lehtikankaalle (Sudenpolku 4); kämpällä ei vielä ole
    sisätilaa (V-271).
 
+9. **Oma auto (14.12., #131):** sankarilla on ajokortti voimassa (ratti löytyy jo autovarkauksista ja Talbotista), joten
+   auton saa ostaa Kajaanin Kettukallion vaihtoautoliikkeestä luvusta 7 alkaen, kun rahaa on (halvin 650 €). Humalassa ei
+   ajeta. Osamaksu vain tehtaan sijaisuuden saaneelle, ja huumerahalla ostettu auto takavarikoidaan pidätyksessä. Auto ei
+   ole tarinan ehto eikä vaikuta loppuihin; se on rahan käyttökohde ja kulkuneuvo Kajaanin ja Vaalan välillä.
+
 ## Avoimet
 
-1. **Kajaanin koti:** tuleeko kämppään sisätila ja aamun herätys (V-271); myöhemmin omakotitalo (issue #130) ja oman
-   auton osto, kallis (issue #131).
+1. **Kajaanin koti:** tuleeko kämppään sisätila ja aamun herätys (V-271); myöhemmin omakotitalo (issue #130). Oma auto
+   on tehty (päätös 9); Vaalassa ja Paapelissa sillä ei vielä ajeta (V-274).
