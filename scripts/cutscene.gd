@@ -63,7 +63,7 @@ func _ready() -> void:
 	_bottom = _rect(root, Color.BLACK)
 	_band = _rect(root, Color(0, 0, 0, 0.55))
 	_fade = _rect(root, Color(0, 0, 0, 0))
-	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)  # koko ruutu heti (pelkkä anchors-preset puussa jättää koon 0)
 	_title = _text(root, 150)
 	_sub = _text(root, 34)
 	_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # pitkä tilastorivi rivittyy eikä leikkaudu reunoista
@@ -5824,11 +5824,19 @@ func _hl_kulmat(paperi: Node3D) -> Array:
 ## kunnes kaikki pisteet osuvat ruudun alueelle ala (osuudet) eikä kiinteä kappale peitä yhtäkään pistettä tai ole
 ## kameran ja katsepisteen välissä (hahmot ja liikkuvat kappaleet ohitetaan). paperi: leikkeen leveys ruudulla
 ## vähintään HL_PAPERI_MIN_PX (muuten kamera lähemmäs tai seuraava suunta). Ellei mikään kelpaa, ensimmäinen ruudulle
-## mahtuva (ok = false, testi raportoi).
+## mahtuva (ok = false, testi raportoi). Piste voi olla myös [piste, osuus]: pisteen yläpuolelle alueen yläreunaan asti
+## varataan osuus ruudun korkeudesta (ylöspäin kasvava puhekupla, _kupla_osuus; kuplan koko ruudulla ei riipu
+## etäisyydestä, joten varausta ei voi antaa metreinä).
 func _hl_kuva(nimi: String, look: Vector3, dirs: Array, pts: Array, ala: Rect2, d_min: float, d_max: float,
 		paperi: Node3D = null) -> Dictionary:
 	var vs := get_viewport().get_visible_rect().size
 	var vara := {}
+	var varaus: Array = []  # osuus ruudun korkeudesta pisteen yläpuolelle
+	var pp: Array = []
+	for t in pts:
+		pp.append(t[0] if t is Array else t)
+		varaus.append(t[1] if t is Array else 0.0)
+	pts = pp
 	for dk: Array in dirs:
 		var dn: Vector3 = dk[0]
 		var d := d_min
@@ -5838,8 +5846,10 @@ func _hl_kuva(nimi: String, look: Vector3, dirs: Array, pts: Array, ala: Rect2, 
 			if sis:
 				_cam.global_position = pos
 				_cam.look_at(look, Vector3.UP)
-				for q: Vector3 in pts:
-					if _cam.is_position_behind(q) or not ala.has_point(_cam.unproject_position(q) / vs):
+				for i in pts.size():
+					var q: Vector3 = pts[i]
+					var sp: Vector2 = _cam.unproject_position(q) / vs
+					if _cam.is_position_behind(q) or not ala.has_point(sp) or sp.y < ala.position.y + float(varaus[i]):
 						sis = false
 						break
 			if sis:
@@ -5971,12 +5981,14 @@ func _hl_paperi() -> Node3D:
 ## lyhyin repliikein, lopuksi otsikko ja jälkikirjoitus. Loppu 7 on Paapelin pihalla (p.paapeli). n = -7: Santtu tuo
 ## mökin avaimet (ei otsikkoa; valinta keskustelussa kohtauksen jälkeen). Kamera rajataan laskemalla kuten linnan
 ## illassa (_hl_kuva: hahmot ruudun alueelle, ei kiinteää estettä edessä). Ei kirjoita pelin tilaa; done kerran.
-## p: "at" oven edusta maassa, "fwd" ovelta ulos (vaakasuora), "maa" (maailman piste -> maan pinnalla).
+## p: "at" oven edusta maassa, "fwd" ovelta ulos (vaakasuora), "maa" (maailman piste -> maan pinnalla), "kyltti" (valinn.:
+## rapun kyltin yläreuna maailmassa, yleiskuvaan).
 ## cast: "pelaaja", "santtu", "masa", "poliisi" (ulkonäöt), "vaimo" (jälkikirjoitus 4–6), "talbot".
 ## Testikohdat (test_pysayta): "loppu_alku", "loppu_repliikki_<i>", "loppu_otsikko" (ja loppu 3: "loppu_kortti").
 const LOPPU_POMO := {"shirt": Color(0.1, 0.1, 0.12), "pants": Color(0.14, 0.14, 0.17), "shoes": Color(0.05, 0.05, 0.05),
 	"shoe": "nauhakenka", "hair": "Hair_Buzzed", "hair_color": Color(0.12, 0.1, 0.08), "height": 1.86, "belly": 0.15}
 const LOPPU_KORTTI := "HUUMEET ON VAARALLISIA. OIKEASTI."
+const KUPLA_YLOS := 2.0  # repliikkikuplan ankkuri puhujan origosta (m); kupla kasvaa tästä ylöspäin (_farm_say, _hl_kuva varaus)
 const LOPPU_VAIMO := "Jossain joku kysyi puhelimessa, onko hän kunnossa. Ihan normipäivää."
 ## n -> {"otsikko", "ala", "hahmot": [[rooli, paikallinen paikka]], "repliikit": [[hahmon indeksi, nimi, repliikki]],
 ## "tuoli", "kassi"}. Paikallinen kehys: -Z = ovelta kadulle, +X = oikealle kadulta katsoen vasemmalle (ovelta oikealle).
@@ -5985,9 +5997,9 @@ const LOPPU_KOHTAUS := {
 		"hahmot": [["pelaaja", Vector3(0.45, 0, -1.1)], ["poliisi", Vector3(-0.55, 0, -2.0)]],
 		"repliikit": [[1, "Roivainen", "Muuttopäivä, vai? Kuorma jää purkamatta. Sää lähet mun kyydissä."]]},
 	2: {"otsikko": "PERINTÄ", "ala": "Kassi lensi ikkunasta. Sankari seisoo taas Paapelin pihassa, vain kassi mukana. Kehä sulkeutuu.",
-		"hahmot": [["pelaaja", Vector3(0.45, 0, -1.1)], ["pomo", Vector3(-0.6, 0, -0.4)]],
+		"hahmot": [["pelaaja", Vector3(0.45, 0, -1.1)], ["pomo", Vector3(0.0, 0, -0.45)]],
 		"repliikit": [[1, "Pomo", "Uus kämppä, vanha velka. Pomo ei unohda."]], "kassi": true},
-	3: {"otsikko": "KURIIRI", "ala": "Rahaa on, ja Lehtikankaan kämppä on hieno. Helena ei vastaa puhelimeen, eikä Santtu soita.",
+	3: {"otsikko": "KURIIRI", "ala": "Rahaa on, ja uusi kämppä on hieno. Helena ei vastaa puhelimeen, eikä Santtu soita.",
 		"hahmot": [["pelaaja", Vector3(0.2, 0, -1.2)]],
 		"repliikit": [[0, "Sankari", "Hieno kämppä. Hiljasta."]], "kortti": true},
 	4: {"otsikko": "HARMAA MIES", "ala": "Yhteinen kämppä ja koju torilla. Elämä on uomissaan, melkein. Santtu tuli tupaantuliaisiin, mutta jätti kahvit kesken.",
@@ -6083,6 +6095,8 @@ func tarina_loppu(n: int, p: Dictionary, cast: Dictionary, done: Callable) -> vo
 		yleis.append(b.global_position)
 	if auto != null:
 		yleis.append(auto.to_global(Vector3(0, 1.2, 0)))
+	if p.has("kyltti"):
+		yleis.append(p.kyltti)  # rapun kyltti (osoite) yleiskuvaan
 	var k1 := _hl_kuva("loppu_alku", mid + Vector3(0, 1.1, 0), _hl_suunnat(-fwd + side * 0.3 + Vector3(0, -0.35, 0), 1.0),
 		yleis, Rect2(0.1, 0.18, 0.8, 0.66), 3.0, 16.0)
 	_fade_to(0.0, 0.6)
@@ -6098,10 +6112,10 @@ func tarina_loppu(n: int, p: Dictionary, cast: Dictionary, done: Callable) -> vo
 		if hahmot.size() > 1:
 			muut.append(hahmot[1] if int(r[0]) == 0 else hahmot[0])
 		puhuja.play("Idle_Talking", 0.2)
-		_farm_say(st, puhuja, r[1], r[2])
+		_farm_say(st, puhuja, r[1], r[2], KUPLA_YLOS)
 		var look: Vector3 = (puhuja.global_position + (muut[-1] as Node3D).global_position) * 0.5 + Vector3(0, 1.35, 0)
 		var kk := _hl_kuva("loppu_repliikki_%d" % i, look, _hl_suunnat(-fwd + side * (0.35 if i % 2 == 0 else -0.35) + Vector3(0, -0.15, 0), 1.0),
-			pts.call(muut, null) + [puhuja.to_global(Vector3(0, 2.0 + _kupla_osuus("%s: %s" % [r[1], r[2]]) * 3.0, 0))],
+			pts.call(muut, null) + [[puhuja.to_global(Vector3(0, KUPLA_YLOS, 0)), _kupla_osuus("%s: %s" % [r[1], r[2]])]],
 			Rect2(0.06, 0.12, 0.88, 0.76), 1.8, 12.0)
 		if spec.get("kassi", false) and i == 0:
 			_loppu_kassi(st, hahmot[0])
@@ -6123,7 +6137,8 @@ func tarina_loppu(n: int, p: Dictionary, cast: Dictionary, done: Callable) -> vo
 		if spec.get("kortti", false):
 			await _fade_to(1.0, 0.8)
 			_band.visible = false
-			_farm_title(LOPPU_KORTTI, "")
+			_farm_title(LOPPU_KORTTI.replace(". ", ".\n"), "")  # kahdelle riville: yhdellä rivillä 78 px leveämpi kuin ruutu
+			_title.add_theme_font_size_override("font_size", 64)
 			await _wait(3.5)
 			await _testikohta("loppu_kortti")
 	st.bubble.queue_free()
