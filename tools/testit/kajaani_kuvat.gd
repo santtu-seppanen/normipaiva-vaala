@@ -545,8 +545,9 @@ func _run() -> void:
 				tk_alku.round(), Vector2(tk_p.x, tk_p.z).round(), absf(tk_e.y), tk_e.x, tk_ymin, k.h(tk_p.x, tk_p.z)])
 			if tk_sisalla or tk_ymin < k.h(tk_p.x, tk_p.z) - 1.0:
 				print("TESTI VIKA kävelijä pääsi Tervakanavaan (%s)" % tk_kv[0])
-			if Vector2(tk_p.x, tk_p.z).distance_to(tk_alku) < 1.5:
-				print("TESTI VIKA kävelijä ei liikkunut kanavatestissä (%s)" % tk_kv[0])
+			# Kansikiven reuna (5,5 m akselista) pysäyttää kävelijän jo ennen kaidetta (ajo 14.12.: 5,8 m).
+			if absf(tk_e.y) < Kajaani.CANAL_HALF + 0.2:
+				print("TESTI VIKA kävelijä seinällä tai sen yli (%s, %.2f m)" % [tk_kv[0], absf(tk_e.y)])
 		await _shot("kanava_kaide", k.walker.global_position + Vector3(4, 3, 4), k.walker.global_position + Vector3(0, 0.8, 0), 60.0)
 		k.walker.visible = false
 	# Kävelijä laiturilla (junasta tultu).
