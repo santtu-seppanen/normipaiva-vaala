@@ -8740,7 +8740,9 @@ func _talk_options(who := "") -> Array:
 		_kolmio_gift_option(o)
 	if chat:
 		o.append(_opt("juttu", "Mitä kuuluu?"))
-	if who != "poliisi" and not (who == "roivainen" and _tutka_stage in ["pysaytys", "tulos"]):  # ratsiasta ja tutkasta ei kävellä pois kesken
+	# Ratsiasta ja tutkasta ei kävellä pois kesken; Santun avaimista (luku 8, salainen loppu) on valittava Kajaani tai
+	# Paapeli (suljettu keskustelu avautuu uudelleen, rikos/muutto_kajaani.gd tick_kajaani).
+	if who != "poliisi" and who != "santtu_avaimet" and not (who == "roivainen" and _tutka_stage in ["pysaytys", "tulos"]):
 		o.append(_opt("lopeta", "Lopeta"))
 	return o
 

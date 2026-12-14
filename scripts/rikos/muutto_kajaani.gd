@@ -22,6 +22,7 @@ const EI_RAHAA := "Kajaanin kämppä. Muuttoon tarvitaan %d € (takuu ja ensimm
 const MUUTTO_OK := "Muutetaan."
 const MUUTTO_EI := "Ei vielä."
 const KOTI := "Kajaanin kämppä: koti. Muuttolaatikot on vielä purkamatta."
+const KATOS_YLA := 2.59  # kajaani.gd _door_mesh: oven katoksen yläpinta
 const KUORMA := "Muuttokuorma on jo tilattu."
 ## Talot: [OSM id, katu (oven puoli), osoite].
 const TALOT := {
@@ -58,6 +59,7 @@ var muutto_day := -1  # muuttopäivä (suostumuksen jälkeinen aamu); -1 = ei so
 var loppu := 0  # viimeisin loppu (1–7), 0 = ei vielä
 var talo := ""  # "keskusta" tai "lehtikangas": muutetun kämpän talo
 var _ovi: Node3D = null
+var _kyltti: Node3D = null  # rapun kyltti (_rakenna_ovi)
 var _ovi_talo := ""
 var _seq := false  # loppujakso käynnissä (välianimaatio, avainten valinta, siirtymä)
 var _avaimet := false  # Santun avainten valinta auki: keskustelu avataan uudelleen, jos se suljetaan valitsematta
@@ -153,9 +155,11 @@ func _rakenna_ovi(k: Node3D, nimi: String) -> Vector3:
 	var door := MeshInstance3D.new()
 	door.mesh = k._door_mesh(Color(0.42, 0.3, 0.2))
 	_ovi.add_child(door)
-	# Rapun kyltti oven yllä: osoite ja rappu (B.sign_plate, CLAUDE.md "Kyltit").
+	# Rapun kyltti oven katoksen yllä: osoite ja rappu (B.sign_plate, CLAUDE.md "Kyltit"). Alareuna KATOS_YLA:n
+	# yläpuolelle kyltin mitatusta korkeudesta (kajaani.gd _door_mesh: katos y 2,51–2,59, 1,1 m seinästä).
 	var kyl: Node3D = B.sign_plate(_ovi, "%s · A" % tt[2], Color(0.12, 0.2, 0.42), Color(0.95, 0.95, 0.9), 0.26, 40)
-	kyl.position = Vector3(0, 2.45, 0.06)
+	kyl.position = Vector3(0, KATOS_YLA + 0.06 + float(kyl.get_meta("height")) * 0.5, 0.06)
+	_kyltti = kyl
 	_ovi_talo = nimi
 	var p := m + out * 1.3
 	return Vector3(p.x, k.h(p.x, p.y), p.y)
@@ -320,6 +324,8 @@ func _kohtaus(n: int) -> void:
 				return Vector3(p.x, y + PAALLYSTE, p.z)
 		return Vector3(p.x, y, p.z)
 	var p := {"at": maa.call(kt * op.at), "fwd": (kt.basis * op.out).normalized(), "maa": maa}
+	if _kyltti != null and is_instance_valid(_kyltti):
+		p["kyltti"] = _kyltti.to_global(Vector3(0, float(_kyltti.get_meta("height")) * 0.5, 0))
 	game.cutscene.tarina_loppu(n, p, _cast(n), func() -> void: _kohtaus_ohi(n))
 
 

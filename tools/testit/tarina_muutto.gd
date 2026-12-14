@@ -194,7 +194,11 @@ func _ovi_kuva(nimi: String) -> void:
 	var ovi: Vector3 = k.to_global(mk._ovi.position)
 	await _snap_at(nimi, at + out * 4.5 + Vector3(0, 1.6, 0), ovi + Vector3(0, 1.5, 0), 50.0)
 	var side := out.cross(Vector3.UP).normalized()
-	await _snap_at(nimi + "_kyltti", ovi + out * 1.6 + side * 0.3 + Vector3(0, 1.9, 0), ovi + Vector3(0, 2.4, 0), 40.0)
+	# Kyltti on oven katoksen yllä (muutto_kajaani.gd KATOS_YLA): kamera niin ylhäällä ja kaukana, että katoksen
+	# reuna (1,1 m seinästä, y 2,59) jää kyltin alareunan alle.
+	var kyl: Node3D = mk._kyltti
+	var kp: Vector3 = kyl.global_position if kyl != null else ovi + Vector3(0, 2.85, 0)
+	await _snap_at(nimi + "_kyltti", ovi + out * 3.2 + side * 0.4 + Vector3(0, 2.8, 0), kp, 40.0)
 
 
 ## Ovelta muuttoon: kysymys, suostumus, yö Valjuksessa ja kohtaus (n = odotettu kohtaus, -7 = Santun avaimet).
@@ -265,7 +269,9 @@ func _kohtaus(n: int, etuliite: String) -> String:
 			otsikko = "%s\n%s" % [cs._title.text, cs._sub.text]
 			_ok(cs._title.text.contains(spec.otsikko), "%s: otsikko '%s'" % [etuliite, cs._title.text])
 		if kk == "loppu_kortti":
-			_ok(cs._title.text == Cutscene.LOPPU_KORTTI, "%s: kortti '%s'" % [etuliite, cs._title.text])
+			_ok(cs._title.text.replace("\n", " ") == Cutscene.LOPPU_KORTTI and cs._fade.color.a > 0.95 \
+				and cs._fade.size.x >= get_viewport().get_visible_rect().size.x - 1.0,
+				"%s: kortti '%s' mustalla (häivytys %.2f, leveys %.0f)" % [etuliite, cs._title.text, cs._fade.color.a, cs._fade.size.x])
 		await _snap("%s_%s" % [etuliite, kk])
 		cs.test_pysayta.erase(kk)
 	for kk in kohdat:
@@ -304,9 +310,10 @@ func _jatko(n: int, etuliite: String) -> void:
 		var eteen: Vector3 = -k.walker.global_transform.basis.z
 		var ulos: Vector3 = (k.global_transform.basis * (op.out as Vector3)) if not op.is_empty() else Vector3.ZERO
 		_ok(eteen.dot(ulos) > 0.5, "%s: kasvot kadulle (%.2f)" % [etuliite, eteen.dot(ulos)])
-		_ok(k.walker.visible and k.walker.controls_enabled and main._hud.visible and not k.busy,
-			"%s: ohjaus palasi (näkyy %s, ohjaus %s, HUD %s, busy %s, tila %s)" % [etuliite, k.walker.visible,
-			k.walker.controls_enabled, main._hud.visible, k.busy, main.state])
+		# HUD:ia ei tarkisteta: aja.sh antaa --nohud, jolloin main.gd piilottaa sen joka ruudussa.
+		_ok(k.walker.visible and k.walker.controls_enabled and not k.busy and not main.cutscene.busy,
+			"%s: ohjaus palasi (näkyy %s, ohjaus %s, busy %s, tila %s)" % [etuliite, k.walker.visible,
+			k.walker.controls_enabled, k.busy, main.state])
 		await _snap(etuliite + "_jatko")
 		main.kajaani.block_interact()
 		main._on_kajaani_acted("muutto_ovi")
