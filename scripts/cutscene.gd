@@ -2536,6 +2536,7 @@ func auton_avaimet(at: Vector3, ulos: Vector3, maa: Callable, myyja_look: Dictio
 	_farm_say(st, myyja, "", "")
 	# Luun kiinnitys seuraa animaation kättä ennen IK:ta: avaimet irti kädestä ja kämmenelle laskettuun kohtaan (_ojenna).
 	keys.reparent(st.g as Node3D)
+	keys.scale = Vector3.ONE * 1.6  # lähikuvassa vähän oikeaa isompi (CLAUDE.md: pienet esineet näkyviin)
 	myyja.set_meta("ojennus", keys)
 	var pito := myyja.create_tween().set_loops()  # käsi ojennettuna joka ruutu (animaatio kirjoittaisi sen yli)
 	pito.tween_method(func(_v: float) -> void: _ojenna(myyja, hero), 0.0, 1.0, 1.0)
@@ -2549,6 +2550,7 @@ func auton_avaimet(at: Vector3, ulos: Vector3, maa: Callable, myyja_look: Dictio
 	await _testikohta("avaimet_lahi")
 	pito.kill()
 	myyja.remove_meta("ojennus")
+	keys.scale = Vector3.ONE
 	myyja.clear_ik_chain("arm_r")
 	keys.get_parent().remove_child(keys)
 	hero.attach("hand_r", keys, Vector3(0, -0.06, 0.03))
@@ -2556,13 +2558,16 @@ func auton_avaimet(at: Vector3, ulos: Vector3, maa: Callable, myyja_look: Dictio
 	# Otsikkokuva: auto kokonaan, hahmot sen vieressä.
 	_farm_title("OMA AUTO", "%s, vm %d" % [a.get("nimi", ""), int(a.get("vm", 0))])
 	_band.visible = true
-	var p2: Array = [pts[1], pts[3]]  # päät: jalat jäävät hintalapun taakse (_hl_vapaa näkee sen törmäyksen)
+	# Päät ja vyötäröt: jalat jäävät hintalapun taakse (_hl_vapaa näkee sen törmäyksen).
+	var p2: Array = [pts[1], pts[3], hero.global_position + Vector3(0, 1.0, 0), myyja.global_position + Vector3(0, 1.0, 0)]
 	for q: Vector3 in [auto_tr * Vector3(-0.75, 1.0, -2.3), auto_tr * Vector3(0.75, 1.0, -2.3), katto]:
 		p2.append(q)
 	# Edestä, kamera pihan viirinauhan sisäpuolella (viirit 8 m autorivin edessä, ilman törmäystä: _hl_vapaa ei näe niitä),
 	# hahmot ja auton keula otsikkonauhan alle kuten loppukohtauksissa.
-	var k2 := _hl_kuva("auto_otsikko", (mid + katto) / 2.0, _hl_suunnat(-auto_fwd + sivu * 0.25 + Vector3(0, -0.3, 0), 0.6),
-		p2, Rect2(0.08, 0.5, 0.84, 0.38), 2.5, 7.0)
+	# Katsepiste hahmojen yllä: kuvan keskikohta osuu otsikkonauhaan, ja hahmot ja auto jäävät sen alle (puolivälissä
+	# kattoa se oli auton törmäyslaatikon sisällä, ja hahmojen keskellä kaikki ei mahtunut ruudun alaosaan).
+	var k2 := _hl_kuva("auto_otsikko", mid + Vector3(0, 2.4, 0), _hl_suunnat(-auto_fwd + sivu * 0.25 + Vector3(0, -0.3, 0), 0.6),
+		p2, Rect2(0.06, 0.48, 0.88, 0.38), 2.5, 12.0)  # alareuna palkin yläpuolelle (0,89); 7 m ei riittänyt
 	await _hl_ajo(k2, 0.04, 3.4)
 	await _testikohta("auto_otsikko")
 	st.bubble.queue_free()
@@ -2578,14 +2583,15 @@ func _ojenna(ch: Node3D, kohde: Node3D) -> void:
 	var f := Vector3(to.x, 0, to.z).normalized()  # vastaanottajaa kohti (hahmon avaruudessa)
 	var right := f.cross(Vector3.UP).normalized()  # hahmon oikea
 	var head: Vector3 = ch.bone_position("Head")
-	var hold := Vector3(head.x, head.y - 0.5, head.z) + f * 0.42 + right * 0.12
+	var hold := Vector3(head.x, head.y - 0.36, head.z) + f * 0.42 + right * 0.12  # rinnan korkeus (−0,5 jäi vyötärölle)
 	var fingers := (f * 0.95 + Vector3.UP * 0.05).normalized()
 	var wrist := hold - fingers * 0.08
 	ch.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", wrist, wrist + right * 0.35 + Vector3(0, -0.5, 0) - f * 0.1)
 	ch.set_ik_orient("arm_r", Pose.palm_on(fingers, Vector3.UP, false), 1.0)
 	var esine: Variant = ch.get_meta("ojennus", null)  # ojennettava esine kämmenelle (luun kiinnitys ei seuraa IK:ta)
 	if esine is Node3D and is_instance_valid(esine):
-		(esine as Node3D).global_position = ch.to_global(hold + Vector3(0, 0.035, 0))
+		# Kämmenen päälle sormien suuntaan (0,035 m jäi sormien ja kämmenen sisään piiloon).
+		(esine as Node3D).global_position = ch.to_global(hold + f * 0.02 + Vector3(0, 0.075, 0))
 
 
 # --- Mopomatka Neittävän ja Vaalan välillä (kaksi karttaa, main.gd _on_mopo_raja) --------------------------------
@@ -6096,6 +6102,15 @@ func _hl_kuva(nimi: String, look: Vector3, dirs: Array, pts: Array, ala: Rect2, 
 		vara = {"pos": look - (dirs[0][0] as Vector3) * d_max, "look": look, "ok": false, "d": d_max, "kierto": dirs[0][1], "paperi_px": 0.0}
 	helena_linna_cast.kuvat[nimi] = vara
 	print("HELENA_LINNA rajaus %s ei löytynyt peitotta: käytetään %s" % [nimi, str(vara)])
+	# Mikä peittää (varakamerasta): katsepiste ja pisteet, ensimmäinen kiinteä este.
+	var vp: Vector3 = vara.pos
+	for i in pts.size() + 1:
+		var q: Vector3 = look if i == pts.size() else pts[i]
+		if not _hl_vapaa(vp, q):
+			var rq := PhysicsRayQueryParameters3D.create(vp, vp.move_toward(q, vp.distance_to(q) - 0.12))
+			var hit := get_world_3d().direct_space_state.intersect_ray(rq)
+			print("HELENA_LINNA  peitossa %s %s: %s" % ["katse" if i == pts.size() else "piste %d" % i, q,
+				(hit.collider as Node).get_path() if not hit.is_empty() and hit.collider is Node else "tolppa"])
 	return vara
 
 
