@@ -290,10 +290,13 @@ func run() -> void:
 	var pv0: int = main.day
 	main._lose("Testi: yliannos kirjastossa.", "yliannos")
 	var nk := 0
+	var t_lose := Time.get_ticks_msec()
+	var kuvattu := false
 	while (main.state == "cutscene" or main.cutscene.busy) and nk < 6000:
 		await _frames(1)
 		nk += 1
-		if nk == 60:
+		if not kuvattu and Time.get_ticks_msec() - t_lose > 2000:  # kohtauksen ajastimet kulkevat oikeassa ajassa
+			kuvattu = true
 			await _snap("kirjasto_wasted")
 	await _frames(20)
 	var vo: Array = main._valjus_ovi()
