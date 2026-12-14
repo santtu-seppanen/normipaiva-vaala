@@ -1187,6 +1187,13 @@ välissä ja näkyvissä, kulkuneuvot kokonaan kuvassa tai poissa, lähiseinä e
 pinnassa, selkänoja leuan alla, läpimenot (`Asento.solids`), nivelrajat, siivous ja done kerran. `MUUTTO_VAIN=kiertotie,asema`
 ajaa vain osan. Kuvat `kuva_<ajo>_<vaihe>.png`, käsien lähikuvat ja kulmakoonnit.
 
+`--scene=omakotitalo` (`tools/testit/omakotitalo.gd`, rivit OT, kuvat `_omakotitalo_*`, #130): Hakakatu 14 ei myynnissä
+ennen lukua 7 ja myynnissä sen jälkeen, ovi, kyltit ja välittäjä maassa (välittäjä ilman läpimenoja), pankin ehdot (työ,
+kuumuus, velka), lainakauppa ja avainten välianimaatio (vaiheet kuvina, avainnippu ruudulla vähintään 40 px), ensimmäinen
+ilta sisällä (loppu "oma_talo", kohdat, Helena nojatuolissa ilman läpimenoja), sauna ja televisio, nukkuminen ja aamun
+kulut, ulos ja sisään, Riskit, tallennus ja lataus (myös vanha tallennus), sammuminen Kajaanissa, viisi rästiä ja
+pankki ottaa talon sekä käteiskauppa huumerahalla ja takavarikko pidätyksessä.
+
 `--scene=tallennus_jatko` (`tools/testit/tallennus_jatko.gd`, V-258): jatko tallennuksesta on kuin tauolta. Jokainen
 tapaus tallentaa ja lataa kohtauksen uudelleen kuten "Jatka peliä" (vaiheet kulkevat uudelleenlatauksen yli `main.gd`:n
 staattisessa `testi_jatko`-sanakirjassa, ja käynnistys palauttaa paikan myös testiajossa) ja tarkistaa tilan, paikan ja
