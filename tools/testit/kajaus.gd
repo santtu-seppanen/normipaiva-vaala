@@ -249,13 +249,16 @@ func run() -> void:
 		await _frames(4)
 		hp.toggle()
 		await _frames(2)
-	else:  # testiympäristössä ei biisejä: sama soitin pitkällä äänellä tauolle kuten toggle() (stream_paused = true)
-		var st: AudioStream = load("res://assets/sounds/saw_0.wav")
+	else:  # testiympäristössä ei biisejä: sama soitin silmukkaäänellä tauolle kuten toggle() (stream_paused = true).
+		# Silmukka, koska stream_paused lukee false, kun toistoa ei enää ole (lyhyt ääni ehtisi loppua).
+		var st: AudioStreamOggVorbis = (load("res://assets/sounds/coins_1.ogg") as AudioStreamOggVorbis).duplicate()
+		st.loop = true
 		hp_p.stream = st
 		hp_p.play()
 		await _frames(2)
 		hp_p.stream_paused = true
 		await _frames(2)
+	print("KJ kuulokkeet ennen valikkoa: tauolla %s" % hp_p.stream_paused)
 	get_viewport().push_input(esc)
 	await _frames(4)
 	_ok(main.menu.visible and main.menu._mode == "pause" and get_tree().paused, "Esc avasi taukovalikon Kajaanissa")
