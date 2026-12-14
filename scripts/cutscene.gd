@@ -6094,7 +6094,8 @@ func tarina_loppu(n: int, p: Dictionary, cast: Dictionary, done: Callable) -> vo
 	for b: Node3D in laatikot:
 		yleis.append(b.global_position)
 	if auto != null:
-		yleis.append(auto.to_global(Vector3(0, 1.2, 0)))
+		# Katon päältä (törmäyslaatikon yläpuolelta): auton sisällä oleva piste on aina "peitossa" (_hl_vapaa).
+		yleis.append(auto.to_global(Vector3(0, MUUTTO_KATTO[true] + 0.05, 0)))
 	if p.has("kyltti"):
 		yleis.append(p.kyltti)  # rapun kyltti (osoite) yleiskuvaan
 	var k1 := _hl_kuva("loppu_alku", mid + Vector3(0, 1.1, 0), _hl_suunnat(-fwd + side * 0.3 + Vector3(0, -0.35, 0), 1.0),
