@@ -3830,12 +3830,23 @@ func mopon_avaimet(santtu_at: Vector3, hero_at: Vector3, ground_m: Callable, san
 	san.attach("hand_r", keys, Vector3(0, -0.06, 0.03))
 	_fade_to(0.0, 0.6)
 	san.play("Idle_Talking", 0.2)
-	_farm_say(st, san, "Santtu", line)
+	_farm_say(st, san, "Santtu", line, KUPLA_YLOS)
 	var side := (sl - hl).cross(Vector3.UP).normalized()
 	var mid := (sl + hl) / 2.0
-	await _farm_move(st, hl + (hl - sl).normalized() * 1.4 + side * 0.7 + Vector3(0, 1.75, 0),
-		hl + (hl - sl).normalized() * 1.0 + side * 0.5 + Vector3(0, 1.7, 0), mid + Vector3(0, 1.3, 0), sl + Vector3(0, 1.35, 0),
-		maxf(3.5, Sfx.voice_length("santtu", line) + VOICE_TAIL))
+	# Sankarin olan yli kohti Santtua; rajaus lasketaan (hahmot ja koko repliikkikupla kuvassa: kiinteä kamera leikkasi
+	# monirivisen kuplan yläreunasta).
+	helena_linna_cast = {"kuvat": {}}  # _hl_kuva kirjaa rajaukset tähän
+	_hl_tolppa = Vector3.INF
+	var g: Node3D = st.g
+	var pts: Array = []
+	for ch: Node3D in [san, hero]:
+		pts.append(ch.global_position + Vector3(0, 0.3, 0))
+		pts.append(ch.global_position + Vector3(0, 1.85, 0))
+	pts.append([san.to_global(Vector3(0, KUPLA_YLOS, 0)), _kupla_osuus("Santtu: " + line)])
+	var suunta: Vector3 = g.global_basis * ((sl - hl).normalized() + side * 0.35) + Vector3(0, -0.22, 0)
+	var k1 := _hl_kuva("mopon_avaimet", g.to_global(mid + Vector3(0, 1.25, 0)), _hl_suunnat(suunta, 0.6), pts,
+		Rect2(0.1, 0.1, 0.8, 0.8), 2.2, 9.0)
+	await _hl_ajo(k1, 0.05, maxf(3.5, Sfx.voice_length("santtu", line) + VOICE_TAIL))
 	await _testikohta("avaimet")
 	san.play("Idle", 0.2)
 	_farm_say(st, san, "", "")
