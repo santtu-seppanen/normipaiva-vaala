@@ -28,7 +28,10 @@ func tick_kajaani(_e: bool) -> void:
 	pass
 
 
-## Kajaanin kohteen E (kajaani.gd acted, main.gd _on_kajaani_acted): true = osa hoiti kohteen.
+## Kajaanin kohteen E (kajaani.gd acted, main.gd _on_kajaani_acted): true = osa hoiti kohteen. Sama koukku saa myös
+## Kajaanin sisätilojen kohdat etuliitteellä: "taneli_<kohta>" (Pitkä Taneli: tero, visa, tiski, ...; main.gd
+## _on_taneli_acted) ja "linja_<kohta>" (linja-autoasema: tiski, kioski, taulu ja osien omat; _on_linja_acted).
+## Kohteet "linna", "asema" ja muut kysytään osilta ennen pelin omaa viestiä.
 func kajaani_acted(_kind: String) -> bool:
 	return false
 
@@ -54,9 +57,16 @@ func choose(_id: String) -> bool:
 
 
 ## Tapahtuma game._rikos_event(ev, data): "myynti" {key, paikka: "vaala"},
-## "otto" {key, pot}, "pidatys" {} (_rikos_loppu) sekä osien omat ("hylkasi", "epaluulo" {n}).
+## "otto" {key, pot}, "pidatys" {} (_rikos_loppu), "pubivisa" {oikein} (Pitkän Tanelin visa laskettu, main.gd
+## _quiz_answer), "runo" {ok, oikein, quit} (Runoviikon lausunta, rikos/runoviikko.gd) sekä osien omat ("hylkasi",
+## "epaluulo" {n}).
 func on_event(_ev: String, _data: Dictionary) -> void:
 	pass
+
+
+## Päiväkirjan vaiheen edistyminen (quests.gd "progress", main.gd quest_progress): "" = ei tämän osan avain.
+func progress(_key: String) -> String:
+	return ""
 
 
 ## Uuden päivän alku (_new_day): palauttaa aamulapun lisärivin ("" = ei mitään). at_m = herätys mökillä.

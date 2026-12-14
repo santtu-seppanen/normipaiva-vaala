@@ -91,6 +91,16 @@ func _kuittaa() -> void:
 	otettu = 0
 
 
+## Muun osan kirjaama velka (kuriiri.gd: viemättä jäänyt paketti): uusi velka aloittaa eräpäivän laskurin alusta,
+## olemassa olevaan lisätään. Luottoannosten laskuriin (otettu) ei kosketa.
+func lisaa(e: int) -> void:
+	if e <= 0:
+		return
+	if velka == 0:
+		paivat = 0
+	velka += e
+
+
 ## Korko ja eräpäivän laskuri kerran päivässä; aamulappuun ei mitään.
 func aamu(_at_m: bool) -> String:
 	if velka > 0:

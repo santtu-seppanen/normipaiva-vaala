@@ -74,6 +74,14 @@ pefletit, `cutscene.gd _pefletti`, PEFLETTI-rivit): kuvat sisääntulosta, ojenn
 
 `tools/testit/aja.sh scene kiuaskivet`: savusaunan korjauksen kiuaskivikasa Paapelin rannassa (`mokki.gd KIVI_LOCAL`): kuvat silmän korkeudelta 12 m (metsästä ja rantaa pitkin), 6 m ja 2 m päästä sekä lähikuva; tulostaa kasan ja maan korkeuden (KIUASKIVET).
 
+`tools/testit/aja.sh tscn tools/testit/mokki_sisa_kuvat.tscn`: Paapelin mökin sisätila (`mokki_interior.gd`) yksinään ilman
+karttaa: pelikamerat (`peli_*`), ylhäältä, keittiö, pöytä, sohvat, televisio, takka, makuuhuone, pesuhuone, sauna, kiuas ja
+wc; lopuksi päälle kytketyt tilat (televisio, takkatuli, tiskit) ja ikkunanäkymät ulkoa (`ikkuna_*`, `portal_extras`
+näkyvissä, ikkunaseinän kerros pois) sekä katto ulkoa. Tulostaa rakennusajan ja verkkojen määrän (`MOKKI_SISA`) ja
+tarkistaa, pääseekö kävelijän kapseli (säde 0,3) ovilta tulvatäytöllä jokaiseen toimintopisteeseen ja valitseeko piste
+vihjeen jostain ruudusta (`SAAVUTETTAVUUS`; vika `TESTI VIKA`, esteet listataan). Huom: testikohtauksen valossa katto näyttää
+oliivinsävyiseltä; pelissä (`paapeli_viat` `_8b`) se on vaalea.
+
 `tools/testit/aja.sh scene paapeli_viat`: Paapelin pihan viat ja tikkakisan kaljat: kuistin pöytä (`_1_poyta`), kuistin
 ikkuna loven nurkan vieressä (`_1b_ikkuna`), ikkunoista näkyvä sisätila (`_8a`–`_8d`: kuisti, lähikuva, makuuhuoneen
 ikkuna takaa, lasiovi; tulostaa portaalien tilan), mökin sokkeli
@@ -310,8 +318,8 @@ myös juonnon aikana ja luuri korvalla), ohjelmoidun juontajan koko lähetyksen 
 ei hiljaisuutta, tulos ≥ 0,95, musiikki soi ja hiljenee juonnon alle), palkan, sivutehtävän, tallennuksen ja kerran
 päivässä. Erillinen virhepeli: vastaamaton puhelu, tekno (pomo soittaa), väärät levyt ja myöhästely (hiljaisuus ≥ 4 s,
 tulos < 0,5). Lopuksi Esc-taukovalikko Kajaanin kadulla ja kirjastossa (avaus ja sulku, V-243), kuulokkeiden tauko
-valikon yli (`stream_paused` säilyy, V-186) ja häviö (yliannos) kirjastossa: kirjasto kiinni, herätys Valjuksen ovelta
-(V-263). Virhepelin väärä levy valitaan niin, ettei se ole teknoa eikä EI LÖYDY (V-265). Kuvat `_kj_talo`, `_ovi`, `_aloitus`, `_puhelin`, `_puhelu`, `_kortisto`, `_keltainen`, `_juonto`,
+valikon yli (`stream_paused` säilyy, V-186) ja viimeisenä häviö (yliannos) kirjastossa: kirjasto ja Kajaani kiinni, herätys kotona
+(`_lose_kajaani`, V-263). Virhepelin väärä levy valitaan niin, ettei se ole teknoa eikä EI LÖYDY (V-265). Kuvat `_kj_talo`, `_ovi`, `_aloitus`, `_puhelin`, `_puhelu`, `_kortisto`, `_keltainen`, `_juonto`,
 `_loppu`, `_pomo`, `_huono_juonto`, `_huono_loppu`, `_kajaani_lopussa`, `_kajaani_esc`, `_kirjasto_esc`, `_kirjasto_wasted`, `_kirjasto_wasted_aamu` ja `_dj_koottu`. Peli etenee testissä
 `advance`-askelin (`bot`).
 `--scene=teatteri` (`tools/testit/teatteri.gd`): kaupunginteatterin lavamies (`teatteri_game.gd`). Tarkistaa oven
@@ -614,6 +622,20 @@ liikenne katkoviiva, rata), rakennuspohjat kolmioina (tavallinen musta, julkinen
 `_draw_road_names` (pisin pätkä ensin, sama nimi 320 px:n välein; päätiet 0,4 px/m:stä, muut 0,9:stä), kohteet merkkeinä
 (`_poi_icon_on`), selite (`LEGEND_POIS` kartoittain, `LEGEND_LINES` kaikille samat), pohjoisnuoli ja mittakaava.
 Zoom kaikilla sama: rulla / Q E / nipistys, 0,25…4 px/m (`VZOOM_MAX`), WASD tai veto siirtää, välilyönti keskittää.
+
+**Oma kohde** (kuten Saloisten Normipäivässä): klikkaus (ei veto) asettaa kompassin kohteen klikattuun kohtaan tai alle
+14 px:n päässä olevaan merkkiin (`paper_map.gd _click`, `SNAP_PX`); oikea painike tai klikkaus kohteen päälle poistaa.
+Kohde kuuluu kartalle, jolta se asetettiin (`target_map`: neittava, vaala, kajaani tai varuskunta), ja poistuu, kun
+pelaaja on toisen kartan alueella (`_map_now` pelin tilasta: ulkona `mopo_trip.alue`, `in_kajaani` Kajaani, `in_retki`
+varuskunta tai muu retki; sisätiloissa, välianimaatioissa ja minipeleissä kohde säilyy). Kohde on kartan kehyksessä
+(`target`) ja muunnetaan maailmaan vasta kompassille (`target_world`, `_frame_to_world`). Kompassi mittaa pelaajan
+kartan "olet tässä" -kohdasta (`me_world`; Kajaanissa ja varuskunnassa kävelijä on eri kappale kuin `player`), näyttää
+matkan (`compass.gd`, alle 80 m "lähellä") ja poistaa kohteen alle 10 m:n päässä (`ARRIVE`). Kajaanissa ja varuskunnassa
+kompassi näkyy vain oman kohteen kanssa (`only_target`: ei viinakätköä eikä mopomatkan kohdetta). Kohde ei tallennu
+peliin. Testit: `aja.sh scene karttaveto` (OMAKOHDE: klikkaus asettaa, oikea painike poistaa, perillä poistuu, omalla
+kartalla säilyy ja toisen kartan kohde poistuu),
+`paperikartat` (kustakin kartasta kohde pelaajan kohdalle, ero kävelijään alle 0,5 m; Kajaanissa ja varuskunnassa kuva
+`_<alue>_kompassi.png`) ja `omakohde_kuvat` (mökin pihalta: piha, kartta, klikattu kohde, kompassi).
 
 | Kartta | Tiet | Rakennukset | Maanpeite | Nimet ja kohteet |
 |---|---|---|---|---|
@@ -1125,6 +1147,27 @@ exited), estoaika, kohtien saavutettavuus ovelta kävelijän kapselilla, puhelin
 pelikameralta, leave lopettaa), vieraat (Santtu ja Helena nojatuolissa, Helena sängyllä ja patjalla: läpimenot, selän rako,
 kämmenet reisillä, ei ruutukohtaisia korjauksia), siirretty vieras, seinäryhmä ja taivas kellon mukaan sekä jäänteet
 version ja kalusteiden vaihdon jälkeen. `--osa=variantit,jaanteet,lahi,soitto,vieraat` ajaa vain osan.
+
+`--scene=tarina_kajaani` (`tools/testit/tarina_kajaani.gd`, rivit TKA): luku 7 Kajaani kokonaisuutena. Luku näkyy vasta
+Helenan soiton jälkeen (näytös 3), koju- ja kuriirivaihe vasta vinkistä, luku on tehty toimeentulolla ja asunnolla (tehtaan
+palkkaus ilman vuoroa ei riitä), edistymisrivit osilta (`quest_progress`), osat ja puhujat paikallaan, kuumuuden yleinen
+tapahtuma ja tallennus. Teiden omat testit:
+
+- `--scene=kajaani_tehdas` (`rikos/paperitehdas.gd`): suositukset jokaisesta lähteestä ja raja 2, Teron porttivahti ja
+  vanha kädenvääntö, portti ja kyltti (UPM-nimi päivästä), Pöllänen arkisin 6–16, vuoron ehdot (arkipäivä, kello, humala,
+  kerran päivässä), kello +8 h, 60 €, kuumuus −5, kirjaston tunnistus ja tallennus. Kuvat portista, Pölläsestä, Terosta
+  ja kirjastosta.
+- `--scene=kajaani_koju` (lyhenne KK, `rikos/koju.gd`, `getaway.gd`): Kallen vinkki vain näytöksessä III, Kimmon
+  paljastus, kojupäivän ehdot, palkka ja kuumuus, pelaaja kojun takana, asiakastapaus molemmilla valinnoilla, oma pöytä
+  (45 €), vahvistin Jarnolle illalla, Kimmon ja Ailin aukiolo 9–18, getawayn vanhat ostot, tallennus ja lataus.
+- `--scene=kajaani_kuriiri` (kuvat `_ku_*`, `rikos/kuriiri.gd`, `linja_autoasema_interior.gd`, `main.gd _apteekki_taka`,
+  `_ratsia_kuriiri`, `_lose_kajaani`): tarjous kerran, pomon luukku (ehdot, aukiolo, kerran päivässä), paketti repussa ja
+  Riskit-rivi, toimitus lokeroon 14 junalla Kajaaniin, toisen keikan ratsia (pidätys, ohiajo, päästö), kolmannen keikan
+  lokeromies (pidätys Kajaanissa ilman jäänteitä, kämppätarjous), toimittamaton paketti = velka 300 € ja tallennus.
+- `--scene=kajaani_helena` (kuvat `_kh_*`, myös `NIVEL_LOKI=1`): Helena Tanelin visapöydässä vain lupauksen ja Kajaanin
+  jälkeen illalla (asento ilman läpimenoja, kulmakuvat), ensitapaaminen, visa ja Runoviikko Helenan kanssa ja ilman,
+  linnan kutsu ja rikkoutuminen, välianimaatio `helena_linna` (vaiheet kuvina, done kerran, siivous), huumetien
+  reaktio, Valjuksen varapolku, edistymisrivit, tallennus ja lataus (myös vanha tallennus).
 
 `--scene=muutto` (`tools/testit/muutto.gd`, `GODOT_AIKARAJA=900`): luku 6 muuttopäivän välianimaatio (`cutscene.gd
 muuttopaiva`) Vaalassa: Gasthaus Talbotilla ja taksilla, ohitus kesken (Esc) ja heti alussa (interact), Kiertotie 3
