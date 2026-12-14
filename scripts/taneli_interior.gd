@@ -300,6 +300,42 @@ func set_screen(text: String) -> void:
 	_screen.text = text
 
 
+## Luku 7 (#170): Helena illalla visapöydässä (main.gd _taneli_helena, rikos/helena.gd tanelissa()). Tuoli visapöydän
+## länsipuolella, katse pöytään (+X); visamestari seisoo pöydän pohjoispuolella, joten Helena ei istu hänen edessään.
+## Juttelupiste tuolin lounaispuolella ikkunoiden suunnasta, 1,7 m visapisteestä (lähin piste voittaa, säde 1,4 m).
+## Piilossa törmäyskapseli pois (kävelijä ei törmää näkymättömään).
+const HELENA_TUOLI := Vector3(-2.4, 0, 1.4)
+const HELENA_KATSE := Vector3(1, 0, 0)
+const HELENA_SPOT := Vector3(-3.2, 0, 1.9)
+var helena: Node3D
+var _helena_body: StaticBody3D
+
+
+func set_helena(on: bool, look: Dictionary) -> void:
+	if on and helena == null:
+		helena = Looks.make(self, look)
+		helena.play("Sitting_Idle", 0.0)
+		helena.set_meta("sitting", true)
+		helena.set_meta("seat", [HELENA_TUOLI, HELENA_KATSE])
+		_sit(helena)
+		_helena_body = StaticBody3D.new()
+		_helena_body.position = HELENA_TUOLI
+		_helena_body.add_child(B.capsule_shape(0.3, 1.4))
+		add_child(_helena_body)
+		_add_bubble(helena)
+	if helena != null and helena.visible != on:
+		helena.visible = on
+		helena.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+		_helena_body.process_mode = helena.process_mode
+		_helena_body.collision_layer = 1 if on else 0
+		if not on:
+			_bubbles[helena].text = ""
+	if on and not spots.has("helena"):
+		spots["helena"] = [HELENA_SPOT, "[E] Juttele Helenan kanssa"]
+	elif not on and spots.has("helena"):
+		spots.erase("helena")
+
+
 ## Pelaaja takasalin lavalle mikin taakse (karaoke).
 func to_stage() -> void:
 	busy = true

@@ -11,6 +11,7 @@ extends "res://scripts/rikos/osa.gd"
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const RunoGame := preload("res://scripts/runo_game.gd")
+const Cut := preload("res://scripts/cutscene.gd")
 
 const AUKI := Vector2(17 * 60, 21 * 60)
 const PAIVAT := [3, 4]  # torstai ja perjantai (juhannusaatto)
@@ -30,6 +31,9 @@ const KUULIJAT := [
 	[Vector3(3.0, 0, 3.5), {"shirt": Color(0.35, 0.5, 0.75), "pants": Color(0.2, 0.27, 0.42), "hair": "Hair_SimpleParted", "hair_color": Color(0.45, 0.32, 0.2), "height": 1.5}],  # nuori
 ]
 const HILKKA_PAIKKA := Vector3(1.4, 0, 2.5)
+## Luku 7 (#170): Helena yleisössä pubivisan jälkeen (rikos/helena.gd runoviikossa()). Vasemmassa etukulmassa kuulijoiden
+## edessä, ei keskikäytävällä (minipelin kamera näkee lausujan), kasvot lausujaan. Muuten piilossa.
+const HELENA_PAIKKA := Vector3(-1.5, 0, 3.4)
 const KIVEYS_R := 2.4  # patsaan pyöreä kiveys (kajaani.gd _paving_disc 2,4)
 const KIVEYS_Y := 0.09  # kiveyksen pinta juuresta (laatta 0,08 keskellä y 0,02) + kävelytien verkko sen päällä
 const NOSTO := 0.05  # puiston kävelytiet ovat h():n yläpuolella (yksi iso verkko): Asento.solids löysi 2–4 cm läpimenot
@@ -101,7 +105,17 @@ func _rakenna() -> void:
 	B.mesh(mic, B.cyl(0.012, 0.012, 1.42, 8), Vector3(0, 0.72, 0), Color(0.12, 0.12, 0.13))
 	B.mesh(mic, B.cyl(0.018, 0.012, 0.16, 8), Vector3(0, 1.47, -0.06), Color(0.1, 0.1, 0.1), Vector3(-60, 0, 0))
 	B.mesh(mic, B.sphere(0.03, 8), Vector3(0, 1.52, -0.13), Color(0.55, 0.56, 0.58))
-	_v = {"root": root, "hilkka": hl, "kupla": kupla, "kuulijat": kuulijat}
+	var he := Looks.make(root, Cut.HELENA)
+	_maahan(k, root, he, HELENA_PAIKKA)
+	he.rotation.y = B.yaw_to(Vector3(0, 0, 1.75) - HELENA_PAIKKA)
+	he.play("Idle", 0.0)
+	he.visible = false
+	_v = {"root": root, "hilkka": hl, "kupla": kupla, "kuulijat": kuulijat, "helena": he}
+
+
+## Yleisön Helena (rikos/helena.gd: puhevihje ja testit) tai null, jos runoiltaa ei ole rakennettu.
+func helena_node() -> Node3D:
+	return _v.get("helena") if not _v.is_empty() and is_instance_valid(_v.root) else null
 
 
 ## Solmu juuren paikkaan p maanpinnan korkeudelle: korkein näyte jalkojen ympäriltä + NOSTO (kävelytien verkko voi olla
@@ -136,6 +150,9 @@ func tick_kajaani(_e: bool) -> void:
 	var wp: Vector3 = k.mopo.global_position if k.riding else w.global_position
 	var nakyy := on and (_v.root as Node3D).global_position.distance_to(wp) < NAKYY_R
 	_nayta(nakyy)
+	var ho: Object = game.rikos_osa("helena")
+	var he: Node3D = _v.helena
+	he.visible = nakyy and ho != null and (ho.runoviikossa() or (_peli != null and he.visible))  # lausunnan loppuun asti
 	if not nakyy or _peli != null:
 		return
 	var hl: Node3D = _v.hilkka
@@ -195,7 +212,7 @@ func lausu(rounds: Array = []) -> void:
 	g.drunk = game.tilat.value("humala")
 	g.host = _v.hilkka
 	g.host_bubble = _v.kupla
-	g.crowd = _v.kuulijat
+	g.crowd = _v.kuulijat + ([_v.helena] if (_v.helena as Node3D).visible else [])
 	g.rounds = rounds
 	g.finished.connect(_lausuttu)
 	k.walker.controls_enabled = false
@@ -218,6 +235,7 @@ func _lausuttu(ok: bool, r: Dictionary) -> void:
 	game._hud.visible = true
 	CamCtl.free_mouse = false
 	paras = maxi(paras, int(r.oikein))
+	game._rikos_event("runo", {"ok": ok, "oikein": int(r.oikein), "quit": bool(r.quit)})  # luku 7: Helena yleisössä
 	if r.quit:
 		game._show_message("Lausunta jäi kesken. Hilkka: \"Runo odottaa, tule takaisin.\"", 3.0)
 		return

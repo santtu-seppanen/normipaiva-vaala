@@ -286,30 +286,6 @@ func run() -> void:
 	main._on_kirjasto_exited("")
 	await _frames(10)
 	_ok(main.state == "in_kajaani", "kirjastosta takaisin kadulle (%s)" % main.state)
-	# V-263: häviö (yliannos) Kajaanin sisätilassa: kohtaus kirjastossa, sisätila kiinni, herätys Valjuksen ovelta Kajaanissa.
-	main.clock_min = 12.0 * 60.0
-	main._enter_kirjasto()
-	await _frames(20)
-	var pv0: int = main.day
-	main._lose("Testi: yliannos kirjastossa.", "yliannos")
-	var nk := 0
-	var t_lose := Time.get_ticks_msec()
-	var kuvattu := false
-	while (main.state == "cutscene" or main.cutscene.busy) and nk < 6000:
-		await _frames(1)
-		nk += 1
-		if not kuvattu and Time.get_ticks_msec() - t_lose > 2000:  # kohtauksen ajastimet kulkevat oikeassa ajassa
-			kuvattu = true
-			await _snap("kirjasto_wasted")
-	await _frames(20)
-	var vo: Array = main._valjus_ovi()
-	var kw: Vector3 = main.kajaani.walker.global_position
-	print("KJ häviö: tila %s, päivä %d -> %d, kirjasto auki %s, kävelijä %s, Valjus %s" % [main.state, pv0, main.day,
-		main.kirjasto_int.active, kw.round(), (vo[0] as Vector3).round()])
-	_ok(main.state == "in_kajaani" and main.day == pv0 + 1 and not main.kirjasto_int.active and main.kajaani.walker.visible,
-		"häviö kirjastossa: herätys Kajaanista (tila %s)" % main.state)
-	_ok(Vector2(kw.x - vo[0].x, kw.z - vo[0].z).length() < 4.0, "häviö kirjastossa: Valjuksen ovella")
-	await _snap("kirjasto_wasted_aamu")
 
 	# --- Virheet erillisellä pelillä: vastaamaton puhelu, tekno, väärä levy ja hiljaisuus.
 	var t := Game.new()
@@ -329,4 +305,28 @@ func run() -> void:
 	await _snap("huono_loppu")
 	t._end(false)
 	await _frames(4)
+	# Viimeisenä, koska häviö vie pois Kajaanista.
+	# V-263: häviö (yliannos) Kajaanin sisätilassa (_lose_kajaani): kohtaus kirjastossa, sisätila ja Kajaani kiinni, herätys
+	# kotona (oma kämppä tai Paapelin kuisti).
+	main.clock_min = 12.0 * 60.0
+	main._enter_kirjasto()
+	await _frames(20)
+	var pv0: int = main.day
+	main._lose("Testi: yliannos kirjastossa.", "yliannos")
+	var nk := 0
+	var t_lose := Time.get_ticks_msec()
+	var kuvattu := false
+	while (main.state == "cutscene" or main.cutscene.busy) and nk < 6000:
+		await _frames(1)
+		nk += 1
+		if not kuvattu and Time.get_ticks_msec() - t_lose > 2000:  # kohtauksen ajastimet kulkevat oikeassa ajassa
+			kuvattu = true
+			await _snap("kirjasto_wasted")
+	await _frames(20)
+	var koti: bool = main.rikos_osa("kamppa").koti()
+	print("KJ häviö: tila %s, päivä %d -> %d, kirjasto auki %s, Kajaani näkyy %s, kämppä %s" % [main.state, pv0, main.day,
+		main.kirjasto_int.active, main.kajaani.visible, koti])
+	_ok(main.state == ("in_kamppa" if koti else "ulkona") and main.day == pv0 + 1 and not main.kirjasto_int.active
+		and not main.kajaani.visible, "häviö kirjastossa: herätys kotona, Kajaani kiinni (tila %s)" % main.state)
+	await _snap("kirjasto_wasted_aamu")
 	print("KJ valmis, vikoja %d" % vikoja)
