@@ -44,6 +44,9 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
 - **WASTED:** jos kuolet (auto, juna, tappelu), uusi päivä alkaa lähimmästä turvapaikasta: Vaalassa Gasthausista tai
   mökiltä, oman kämpän jälkeen kämpästä. Santtu soittaa aamulla, ja pelaaja vastaa kännykkään pää painuksissa.
 - **Kantaminen:** jalan jaksaa kantaa 12 kaljaa. Kalja kädessä kauppaan ei pääse (kauppias kieltää).
+- **Oma kohde:** paperikartalla (M) klikkaus merkitsee oman kohteen, ja kompassi näyttää sen suunnan ja matkan. Merkki
+  poistuu perillä ja kun kartalta poistutaan (esim. Neittävältä Vaalaan tai junalla Kajaaniin), ja oikea painike poistaa
+  sen (ks. [kehitys.md](kehitys.md) "Paperikartat").
 - Esc avaa valikon: asetukset (grafiikan laatu, koko näyttö, V-Sync, renderöintiskaala, FOV, FPS-näyttö, leijuvat opasteet
   eli paikkojen ja hahmojen nimet (oletuksena pois), äänenvoimakkuudet, hiiren herkkyys, käänteinen Y, kameran
   automaattikeskitys), ohjaimet ja tekijät.
