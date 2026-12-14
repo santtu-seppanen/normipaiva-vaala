@@ -22,8 +22,9 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   kosketus ohittaa videon (ennen latausta ohitus hyppää nimiruutuun). Tallennuksen lataus ja päivän aloitus alusta
   näyttävät tavallisen latausruudun. Tarina: [tarinarunko.md](tarinarunko.md).
 - **Alku:** uusi peli alkaa Paapelin mökin kuistilta ("Sinut jätettiin Paapelin mökin pihaan vain kassi mukana.").
-  Peli tallentuu ja jatkuu aina mökin pihasta (`main.gd ALKU_TEKSTI`, `_alku_mokki`, `_resume_at_mokki`). Testikohtaukset
-  (`--scene=`, `--shot=`) alkavat samoin mökiltä.
+  Jatko tallennuksesta on kuin tauolta: peli jatkuu tallennetusta paikasta ja tilanteesta, alkuteksti vain uudessa pelissä
+  (`main.gd ALKU_TEKSTI`, `_alku_mokki`, `_apply_saved_bike`; [ohjaus.md](ohjaus.md) "Tallennus"). Testikohtaukset
+  (`--scene=`, `--shot=`) alkavat mökiltä (paitsi `tallennus_jatko`).
 - **Mopo Santulla (näytös I, #160):** alussa mopo seisoo pihassa, mutta avaimet ovat Santulla ("Mopo on mun. Ansaitse se.").
   Vaala, taksiretket ja juna ovat kiinni, ja Santtu sanoo alussa kuplassa: "Kuistilla on patja. Huomenna tehhään töitä."
   Santtu antaa avaimet, kun Arki, Kaisua ja Tynnyrisauna on tehty ja luottamus on vähintään 50 (tynnyrisaunan ensilöylyjen
@@ -72,6 +73,17 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   omalla näkyvyyskerroksellaan (15–17), jonka portaali jättää pois. Ulkona ollessa sisätilalla on katto ja täyskorkeat
   väliseinät (`portal_extras`; sisällä ylhäältä kuvattaessa piilossa), eikä pelaajan sisähahmoa näy. Kuva piirretään
   puolella tarkkuudella vain 40 m:n sisällä seinän edestä, kun lasi on ruudulla.
+- **Mökin sisätila** (`mokki_interior.gd`, kalusteet `kalusteet.gd`, 2026-12-13): vaaleat mäntypaneeliseinät, maalattu
+  lautalattia ja paneelikatto riippuvalaisimineen. Keittiössä punaiset kaapit vetimineen, puinen työtaso, laattavälitila,
+  astiankuivauskaappi tiskipöydän yllä (kuten tiskipelissä), emaliliesi uuneineen ja liesikupuineen, teräksinen tiskiallas
+  hanoineen, kahvinkeitin, leipälaatikko, mikro, jääkaappi kauppalistoineen ja räsymatto; ikkunoissa karmit, verhot ja
+  kappaverho. Tuvassa mäntypöytä penkkeineen ja tuoleineen (kiikku, termos, kupit, kynttilänjalka), kaksi sohvasänkyä
+  tyynyineen ja nojatuoli, punainen kaakeliuuni, putkitelevisio antenneineen ja video, CD-torni, kivetty takka halkokorineen,
+  lipasto, taulut, ryijy, seinäkello ja naulakko. Makuuhuoneessa kerrossängyt tikkaineen, vaatekaappi, pöytä
+  kasettiradioineen ja seinävalaisin. Pesuhuoneessa laatat, klinkkerilattia, suihku, allas, peili, wc, pyyhenaulakko ja
+  lasiseinä; saunassa lauteet saumoineen, kiuas kivineen, kiulu, kauha, saunavalo ja lämpömittari. Liikkumattomat
+  osat yhdistetään rakennuksen lopuksi muutamaksi verkoksi (`_yhdista`, 3 m ruudut). Kuvat: `aja.sh tscn
+  tools/testit/mokki_sisa_kuvat.tscn`.
 - **Santun hommat:** kun mökillä on oltu yksi yö, Santtu kirjoittaa aamulappuun päivän hommat (savusaunan korjaus,
   nurmikko, halot, huussin sanko, kahvit ym.). Santtu seuraa työtä ja kommentoi, hermot kuluvat huonosta työstä, ja päivän
   lopuksi hän arvostelee hommat (1–5 tähteä). Liian huono arvostelu tai pettymys saa Santun häätämään pelaajan:
@@ -189,6 +201,10 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   tynnyrisaunasta. Tarvikkeet: tervahaudan terva saunalle 20 litraan asti (Santulle myydään vain ylimenevä), mökin sahapukilla
   Q sahaa 12 lautaa (42–58 cm ja suora pää; vinot ja väärän mittaiset eivät kelpaa) ja isännän vanteet. Kun ne ovat koossa,
   isäntä vie ne traktorin peräkärryllä laavulle (välianimaatio). Laavun tynnyrisauna on rikki eikä lämpiä ennen korjausta.
+  Sauna on tavallisen tynnyrisaunan mallinen (`mokki.gd _build_barrel`, sisus `cutscene.gd _barrel_room`): 3,2 m kuori
+  perävaunulla, päädyssä lasi-ikkunallinen ovi suoraan pukuhuoneeseen (1,4 m, ei terassia), väliseinässä lasiovi ja
+  takana löylyhuone (1,8 m), jossa pitkä ylälaude, alalaude ja kiuas takanurkassa ruostumattoman piipun alla; katolla
+  musta kaista.
 - **Luku 3 Tynnyrisauna, korjaus** (`tynnyri_korjaus_game.gd`, #165): Santun valinnasta laavulle, Santtu katsoo kannolta. Lahot
   palat irti sorkkaraudalla, uudet laudat ja naulat reikiin, vanteet kiristykseen (liika katkaisee pultin), kyljen tervaus ja
   lopuksi piippu, ovi, puut ja tuli. Santulta voi kysyä neuvoa (hyppynäppäin), mutta jokainen kysymys vie tähtiä (3 / 2 / 1).
