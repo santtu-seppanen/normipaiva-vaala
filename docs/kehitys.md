@@ -492,7 +492,11 @@ ruudussa jää mainilta näkemättä, jos testisolmu ajetaan mainin jälkeen. Ru
 
 `tools/traileri/tee.sh [ulos.mp4]` tekee pelin trailerin tarinan mukaan ([tarinarunko.md](tarinarunko.md)): kohtaus `--scene=traileri`
 (`tools/traileri/traileri.gd`) kuvaa Paapelin, Kaisuan, tervahaudan ja tynnyrisaunan, mopomatkan, Vaalan (Siitari, tori,
-amikset, lava, työkkäri, apteekin takaovi, poliisi), Helenan, Kiertotien kämpän ja Kajaanin tekstikortteineen. Movie Maker
+amikset, lava, työkkäri, apteekin takaovi, poliisi), Helenan, Kiertotien kämpän ja Kajaanin tekstikortteineen. Tarinan
+käänteet ovat pelin omia välianimaatioita (`_kohtaus`): syli halkoja savusaunalle, tynnyrisaunan ensilöylyt, mopon avaimet,
+Helena mopon kyydissä, muuttopäivä Kiertotielle, linnan ilta ja loppu 6 Kajaanin kämpän ovella. Välianimaatiosta näytetään
+pätkä testikohdasta toiseen (`cutscene.gd test_pysayta`), ja muu osa kelataan mustan alla (`cutscene.pikakelaus` ja
+`Engine.time_scale`, `KELAUS`); näkyvä kesto tulostuu riville `TRAILERI kohtaus`. Movie Maker
 1920x1080 30 fps (`AJO_RESOLUUTIO`), ääneksi päävalikon biisi alusta (ffmpeg, häivytys lopussa). Tulos `traileri.mp4` (ei
 gitissä). Nopea tarkistus: `tools/testit/aja.sh scene traileri --tr=kuvat` (kuva jokaisesta otosta), yksi osa
 `--tr-osa=<alku|paapeli|kaisua|tynnyri|mopolla|vaala|tiet|helena|kamppa|kajaani|loput>`.
