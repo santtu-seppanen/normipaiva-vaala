@@ -2597,6 +2597,90 @@ func _ojenna(ch: Node3D, kohde: Node3D) -> void:
 		(esine as Node3D).global_position = ch.to_global(hold + f * 0.02 + Vector3(0, 0.075, 0))
 
 
+# --- Kajaanin omakotitalo: avaimet (#130, rikos/omakotitalo.gd) --------------------------------------------------
+
+var talo_cast := {}
+
+
+## Välittäjä ojentaa talon avaimet oven edessä: yleiskuva kadulta talo taustalla, lähikuva avaimista (vähintään n. 40 px)
+## ja otsikkokuva "OMA TALO". p: at (oven edusta), fwd (ovelta kadulle), maa, kyltti (oven kyltin keskipiste),
+## pelaaja ja valittaja (Looks). Testikohdat talo_avaimet, talo_avaimet_lahi ja talo_otsikko.
+func talon_avaimet(p: Dictionary, done: Callable) -> void:
+	_begin()
+	await _fade_to(1.0, 0.5)
+	for n in hide_nodes:
+		if is_instance_valid(n):
+			n.visible = false
+	_cam.current = true
+	_cam.fov = 45.0
+	var fwd: Vector3 = p.fwd
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var st := _farm_stage(p.at, fwd, p.maa)
+	# Paikallinen kehys: -Z = ovelta kadulle, origo oven edustalla. Pelaaja ja välittäjä vastakkain oven edessä.
+	var hl := Vector3(0.55, 0, -0.3)
+	var vl := Vector3(-0.5, 0, -0.2)
+	var hero := _farm_person(st, p.get("pelaaja", Looks.player()), hl, vl, true)
+	var va := _farm_person(st, p.valittaja, vl, hl)
+	var keys := _avainnippu()
+	va.attach("hand_r", keys, Vector3(0, -0.06, 0.03))
+	talo_cast = {"st": st, "hero": hero, "valittaja": va, "avain": keys, "kuvat": {}}
+	helena_linna_cast = {"kuvat": talo_cast.kuvat}  # _hl_kuva kirjaa rajaukset tähän
+	_hl_tolppa = Vector3.INF
+	var rivi := "Avaimet. Tervetuloa kotiin."
+	_fade_to(0.0, 0.6)
+	va.play("Idle_Talking", 0.2)
+	_farm_say(st, va, "Välittäjä", rivi, KUPLA_YLOS)
+	var pts: Array = []
+	for ch: Node3D in [hero, va]:
+		pts.append(ch.global_position + Vector3(0, 0.1, 0))
+		pts.append(ch.global_position + Vector3(0, 1.85, 0))
+	pts.append([va.to_global(Vector3(0, KUPLA_YLOS, 0)), _kupla_osuus("Välittäjä: " + rivi)])
+	var mid: Vector3 = (hero.global_position + va.global_position) / 2.0
+	var sivu: Vector3 = (st.g as Node3D).global_transform.basis.x
+	# Kadulta kohti taloa (katsesuunta -fwd): ovi ja seinä hahmojen takana.
+	var k1 := _hl_kuva("talo_avaimet", mid + Vector3(0, 1.1, 0), _hl_suunnat(-fwd + sivu * 0.3 + Vector3(0, -0.2, 0), 0.6),
+		pts, Rect2(0.12, 0.2, 0.76, 0.62), 2.4, 12.0)
+	await _hl_ajo(k1, 0.05, maxf(3.4, Sfx.voice_length("valittaja", rivi) + VOICE_TAIL))
+	await _testikohta("talo_avaimet")
+	# Lähikuva: avaimet välittäjän ojennetussa kädessä (CLAUDE.md: toiminnan kohde näkyviin).
+	va.play("Idle", 0.2)
+	_farm_say(st, va, "", "")
+	# Luun kiinnitys seuraa animaation kättä ennen IK:ta: avaimet irti kädestä ja kämmenelle laskettuun kohtaan (_ojenna).
+	keys.reparent(st.g as Node3D)
+	keys.scale = Vector3.ONE * 1.6  # lähikuvassa vähän oikeaa isompi (CLAUDE.md: pienet esineet näkyviin)
+	va.set_meta("ojennus", keys)
+	var pito := va.create_tween().set_loops()  # käsi ojennettuna joka ruutu (animaatio kirjoittaisi sen yli)
+	pito.tween_method(func(_v: float) -> void: _ojenna(va, hero), 0.0, 1.0, 1.0)
+	_ojenna(va, hero)
+	await get_tree().process_frame
+	_ojenna(va, hero)
+	var kp: Vector3 = keys.global_position
+	var k3 := _hl_kuva("talo_avainlahi", kp, _hl_suunnat(-fwd + sivu * 0.5 + Vector3(0, -0.2, 0), 0.6),
+		[kp, kp + Vector3(0, 0.12, 0)], Rect2(0.25, 0.25, 0.5, 0.5), 0.6, 2.0)
+	await _hl_ajo(k3, 0.02, 1.8)
+	await _testikohta("talo_avaimet_lahi")
+	pito.kill()
+	va.remove_meta("ojennus")
+	keys.scale = Vector3.ONE
+	va.clear_ik_chain("arm_r")
+	keys.get_parent().remove_child(keys)
+	hero.attach("hand_r", keys, Vector3(0, -0.06, 0.03))
+	Sfx.play("pickup", -4.0)
+	# Otsikkokuva: hahmot oven edessä, ovi ja osoitekyltti näkyvissä.
+	_farm_title("OMA TALO", "Hakakatu 14, Lehtikangas")
+	_band.visible = true
+	var p2: Array = pts.slice(0, 4)
+	if p.has("kyltti"):
+		p2.append(p.kyltti)
+	var k2 := _hl_kuva("talo_otsikko", mid + Vector3(0, 1.4, 0), _hl_suunnat(-fwd + sivu * 0.25 + Vector3(0, -0.25, 0), 0.6),
+		p2, Rect2(0.08, 0.5, 0.84, 0.38), 3.0, 16.0)
+	await _hl_ajo(k2, 0.04, 3.4)
+	await _testikohta("talo_otsikko")
+	st.bubble.queue_free()
+	await _end(done)
+
+
 # --- Mopomatka Neittävän ja Vaalan välillä (kaksi karttaa, main.gd _on_mopo_raja) --------------------------------
 
 const MOPO_STAGE := Vector3(-3000, 0, -3400)
