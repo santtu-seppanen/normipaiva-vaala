@@ -259,6 +259,14 @@ func _kohtaus(aloita: Callable, alku: String, loppu: String, katso: float, enint
 	main._hud.visible = false
 
 
+## Näkyykö kohta kamerasta (törmäyskappaleet; pois-kappaleen omat törmäykset ohitetaan).
+func _vapaa(from: Vector3, to: Vector3, pois: CollisionObject3D = null) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	if pois != null:
+		q.exclude = [pois.get_rid()]
+	return main.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
 func _kelaa(on: bool) -> void:
 	main.cutscene.pikakelaus = KELAUS if on else 1.0
 	Engine.time_scale = KELAUS if on else 1.0
@@ -392,7 +400,18 @@ func _halot() -> void:
 		var d: Vector3 = sauna - wo.global_position
 		wo.rotation.y = atan2(-d.x, -d.z)  # kävelijän eteen on -Z
 		Input.action_press("forward")
-	await _follow(wo, Vector3(1.6, 1.5, -3.0), Vector3(0, 1.0, 0), 3.2, "halot", askel, 50.0)
+	# Kamera edestä viistosti sille puolelle, josta näkyy pelaajaan (pinon vieressä on grillikatos ja tiski: ensimmäinen
+	# ajo kuvasi tiskin takaa). Säde kameralta rintaan ja syliin; ensimmäinen vapaa ehdokas.
+	var yaw: float = wo.global_rotation.y
+	var off := Vector3(-1.7, 1.4, -2.8)
+	for o: Vector3 in [Vector3(-1.7, 1.4, -2.8), Vector3(1.6, 1.5, -3.0), Vector3(-2.6, 1.6, -1.2), Vector3(2.6, 1.6, -1.2),
+			Vector3(0.0, 1.8, -3.2)]:
+		var c: Vector3 = wo.global_position + Basis(Vector3.UP, yaw) * o
+		if _vapaa(c, wo.global_position + Vector3(0, 1.3, 0), wo) and _vapaa(c, wo.global_position + Vector3(0, 0.9, 0), wo):
+			off = o
+			break
+	print("TRAILERI halot kamera %s" % off)
+	await _follow(wo, off, Vector3(0, 1.0, 0), 3.2, "halot", askel, 50.0)
 	Input.action_release("forward")
 	main._set_carry("")
 
