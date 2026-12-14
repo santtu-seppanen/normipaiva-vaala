@@ -84,9 +84,17 @@ func _dj(g: Node3D, mistakes := {}, shots := {}) -> void:
 						if g._cards[i].foreign and g._cards[i].title == r.want.title:
 							target = i
 				if g._round == int(mistakes.get("wrong", -1)):
-					target = (target + 3) % g._cards.size()
-					if g._cards[target].title == Game.EI_LOYDY or g._cards[target].foreign:
-						target = (target + 2) % g._cards.size()
+					# Väärä levy, joka ei ole EI LÖYDY eikä ulkomainen tekno (V-265: kiinteä +3/+2-siirto osui joskus
+					# teknokorttiin, jolloin tekno kirjautui kahdesti).
+					var vanha: int = (target + 3) % g._cards.size()
+					if g._cards[vanha].title == Game.EI_LOYDY or g._cards[vanha].foreign:
+						vanha = (vanha + 2) % g._cards.size()
+					print("KJ väärä levy: vanha sääntö olisi valinnut teknon: %s" % g._cards[vanha].foreign)
+					for k in range(3, 3 + g._cards.size()):
+						var j: int = (target + k) % g._cards.size()
+						if j != target and g._cards[j].title != Game.EI_LOYDY and not g._cards[j].foreign:
+							target = j
+							break
 				if g._card_i != target:
 					g.browse(1)
 				else:
@@ -231,6 +239,26 @@ func run() -> void:
 	esc.keycode = KEY_ESCAPE
 	esc.pressed = true
 	_ok(main.esc_valikko_ok(), "Esc sallittu Kajaanissa (tila %s)" % main.state)
+	# V-186: tauolle pannut kuulokkeet (stream_paused) eivät ala soida, kun taukovalikko suljetaan.
+	var hp: Node = main.headphones
+	var hp_p: AudioStreamPlayer = hp._player
+	print("KJ kuulokkeet: biisejä löytyi %s" % hp.found)
+	if hp.found:
+		if not hp.on:
+			hp.toggle()
+		await _frames(4)
+		hp.toggle()
+		await _frames(2)
+	else:  # testiympäristössä ei biisejä: sama soitin silmukkaäänellä tauolle kuten toggle() (stream_paused = true).
+		# Silmukka, koska stream_paused lukee false, kun toistoa ei enää ole (lyhyt ääni ehtisi loppua).
+		var st: AudioStreamOggVorbis = (load("res://assets/sounds/coins_1.ogg") as AudioStreamOggVorbis).duplicate()
+		st.loop = true
+		hp_p.stream = st
+		hp_p.play()
+		await _frames(2)
+		hp_p.stream_paused = true
+		await _frames(2)
+	print("KJ kuulokkeet ennen valikkoa: tauolla %s" % hp_p.stream_paused)
 	get_viewport().push_input(esc)
 	await _frames(4)
 	_ok(main.menu.visible and main.menu._mode == "pause" and get_tree().paused, "Esc avasi taukovalikon Kajaanissa")
@@ -238,6 +266,26 @@ func run() -> void:
 	get_viewport().push_input(esc)
 	await _frames(4)
 	_ok(not main.menu.visible and not get_tree().paused and main.state == "in_kajaani", "toinen Esc sulki valikon")
+	await _frames(4)
+	_ok(not hp.on and hp_p.stream_paused, "kuulokkeet pysyvät tauolla valikon jälkeen (on %s, tauolla %s)" % [hp.on, hp_p.stream_paused])
+	if not hp.found:
+		hp_p.stop()
+		hp_p.stream = null
+	# Sama Kajaanin sisätilassa (pääkirjasto, auki 10–20).
+	main.clock_min = 12.0 * 60.0
+	main._enter_kirjasto()
+	await _frames(20)
+	_ok(main.state == "in_kirjasto" and main.esc_valikko_ok(), "Esc sallittu Kajaanin kirjastossa (tila %s)" % main.state)
+	get_viewport().push_input(esc)
+	await _frames(4)
+	_ok(main.menu.visible and main.menu._mode == "pause" and get_tree().paused, "Esc avasi taukovalikon kirjastossa")
+	await _snap("kirjasto_esc")
+	get_viewport().push_input(esc)
+	await _frames(4)
+	_ok(not main.menu.visible and not get_tree().paused and main.state == "in_kirjasto", "toinen Esc sulki valikon kirjastossa")
+	main._on_kirjasto_exited("")
+	await _frames(10)
+	_ok(main.state == "in_kajaani", "kirjastosta takaisin kadulle (%s)" % main.state)
 
 	# --- Virheet erillisellä pelillä: vastaamaton puhelu, tekno, väärä levy ja hiljaisuus.
 	var t := Game.new()
@@ -257,4 +305,28 @@ func run() -> void:
 	await _snap("huono_loppu")
 	t._end(false)
 	await _frames(4)
+	# Viimeisenä, koska häviö vie pois Kajaanista.
+	# V-263: häviö (yliannos) Kajaanin sisätilassa (_lose_kajaani): kohtaus kirjastossa, sisätila ja Kajaani kiinni, herätys
+	# kotona (oma kämppä tai Paapelin kuisti).
+	main.clock_min = 12.0 * 60.0
+	main._enter_kirjasto()
+	await _frames(20)
+	var pv0: int = main.day
+	main._lose("Testi: yliannos kirjastossa.", "yliannos")
+	var nk := 0
+	var t_lose := Time.get_ticks_msec()
+	var kuvattu := false
+	while (main.state == "cutscene" or main.cutscene.busy) and nk < 6000:
+		await _frames(1)
+		nk += 1
+		if not kuvattu and Time.get_ticks_msec() - t_lose > 2000:  # kohtauksen ajastimet kulkevat oikeassa ajassa
+			kuvattu = true
+			await _snap("kirjasto_wasted")
+	await _frames(20)
+	var koti: bool = main.rikos_osa("kamppa").koti()
+	print("KJ häviö: tila %s, päivä %d -> %d, kirjasto auki %s, Kajaani näkyy %s, kämppä %s" % [main.state, pv0, main.day,
+		main.kirjasto_int.active, main.kajaani.visible, koti])
+	_ok(main.state == ("in_kamppa" if koti else "ulkona") and main.day == pv0 + 1 and not main.kirjasto_int.active
+		and not main.kajaani.visible, "häviö kirjastossa: herätys kotona, Kajaani kiinni (tila %s)" % main.state)
+	await _snap("kirjasto_wasted_aamu")
 	print("KJ valmis, vikoja %d" % vikoja)

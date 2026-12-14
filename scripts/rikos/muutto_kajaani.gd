@@ -451,13 +451,21 @@ func _isanta_kohtaus() -> void:
 	_seq = true
 	var m: Node3D = game.mokki
 	var at: Vector3 = m.gpos(Vector3(m.NUOTIO_LOCAL.x + 2.2, 0, m.NUOTIO_LOCAL.z))
-	var fwd: Vector3 = (m.gpos(Vector3(m.COTTAGE_LOCAL.x, 0, m.COTTAGE_LOCAL.y)) - at)
+	# Etusuunta mökistä poispäin (kuten kämpän ovelta kadulle): kamera seisoo avoimella pihalla ja mökki on taustalla.
+	# Mökin suuntaan kamera joutui kuistille, jonka pylväillä ei ole törmäyskappaleita (_hl_vapaa ei näe niitä).
+	var fwd: Vector3 = at - m.gpos(Vector3(m.COTTAGE_LOCAL.x, 0, m.COTTAGE_LOCAL.y))
 	fwd.y = 0.0
+	# Lavan origo 2,2 m mökkiin päin: hahmot (z -1,0...-1,2 eli etusuuntaan) seisovat samassa vapaassa kohdassa kuin
+	# ennen suunnan kääntöä, eivät nuotiopaikan penkillä.
+	at -= fwd.normalized() * 2.2
 	var cs: Node = game.cutscene
+	var hiekka := _hiekka_kolmiot()
 	var maa := func(p: Vector3) -> Vector3:
 		var l: Vector3 = m.to_local(p)
 		var y0: float = m.to_global(Vector3(l.x, m.seat_ground(l.x, l.z), l.z)).y  # yhteisen maailman pihan pinta
-		return Vector3(p.x, cs._maa(p, y0), p.z)
+		# Säde osuu maastoon, ei hiekkaan (hiekalla ei törmäyskappaletta): jalat hiekan pinnalle, ei 5-8 cm sisään.
+		# +1,5 cm: hahmo seisoo yhdessä pisteessä, mutta hiekka kallistuu jalkaterien alla (läpimenotarkistus 1,2 cm).
+		return Vector3(p.x, maxf(cs._maa(p, y0), _pinta_y(hiekka, p) + 0.015), p.z)
 	var p := {"at": at, "fwd": fwd.normalized(), "maa": maa, "paapeli": true}
 	game._act_begin()
 	cs.hide_nodes = [game.walker_out, game.mopo_trip.mopo] if game.mopo_trip != null else [game.walker_out]
@@ -469,6 +477,33 @@ func _isanta_kohtaus() -> void:
 		game._act_end()
 		_seq = false
 		game._save_game())
+
+
+## Mökin pihan hiekkaverkon kolmiot maailman koordinaateissa (vaala.gd _build_mokki_yard: maaston myötäinen verkko
+## 5 cm maaston yllä, ilman törmäyskappaletta, joten säde ei osu siihen). Tyhjä, jos pihaa ei ole.
+func _hiekka_kolmiot() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var piha := game.find_child("MokinPiha", true, false) as Node3D
+	if piha == null:
+		return out
+	for c in piha.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null:
+			var mi := c as MeshInstance3D
+			var tr := mi.global_transform
+			for v in mi.mesh.get_faces():
+				out.append(tr * v)
+	return out
+
+
+## Pinnan korkein kohta pisteen kohdalla (pystysuora säde kolmioihin), -INF = ei osumaa.
+static func _pinta_y(kolmiot: PackedVector3Array, p: Vector3) -> float:
+	var paras := -INF
+	var o := Vector3(p.x, p.y + 50.0, p.z)
+	for i in range(0, kolmiot.size() - 2, 3):
+		var hit: Variant = Geometry3D.ray_intersects_triangle(o, Vector3.DOWN, kolmiot[i], kolmiot[i + 1], kolmiot[i + 2])
+		if hit != null:
+			paras = maxf(paras, (hit as Vector3).y)
+	return paras
 
 
 ## Uuden päivän alku: muuttopäivä, joka jäi väliin, perutaan. (Jatko tallennuksesta muuttopäivän aamuna: kohtaus
