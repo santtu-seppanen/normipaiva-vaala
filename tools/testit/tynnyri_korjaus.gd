@@ -318,16 +318,16 @@ func _k3_k10() -> void:
 	# K9: piippu, ovi, puut ja tuli.
 	await _klik(g._piippu_paikka())
 	await _frames(40)
-	await _klik(Vector3(0.05, g.CY - 0.15, 1.66))
+	await _klik(Vector3(0.05, g.CY - 0.15, g.OVI_Z))
 	await _frames(50)
 	await _shot("tk_ovi_auki")
-	await _klik(Vector3(0.1, g.CY - 0.5, 1.0))
+	await _klik(Vector3(0.1, g.CY - 0.5, g.KIUAS_Z))
 	await _frames(10)
-	await _klik(Vector3(0.1, g.CY - 0.5, 1.0))
+	await _klik(Vector3(0.1, g.CY - 0.5, g.KIUAS_Z))
 	await _frames(40)
 	_ok(g.vaihe == "loppu" and g.valmis and g.tahdet == 2, "K9 tuli palaa: vaihe %s, tähdet %d" % [g.vaihe, g.tahdet])
 	await _shot("tk_tuli")
-	await _shot_lahi("tk_tuli_lahi", Vector3(0.1, g.CY - 0.5, 1.0), 30.0)
+	await _shot_lahi("tk_tuli_lahi", Vector3(0.1, g.CY - 0.5, g.KIUAS_Z), 30.0)
 	await _shot("tk_loppu")
 
 	# K10: paluu mökille.

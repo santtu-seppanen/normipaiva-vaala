@@ -772,6 +772,8 @@ func _build_keskimmainen() -> void:
 
 const BARREL_R := 1.05
 const BARREL_CY := 1.55  # tynnyrin keskiviiva (vaunun päällä)
+const DOOR_WALL_Z := 1.6  # oven seinä tynnyrin +Z-päädyssä (ei terassia: pukuhuone alkaa heti ovesta)
+const RIKKI_KIUAS_Z := 1.0  # rikkinäisen saunan kylmä kiuas heti oven takana (korjauspeli sytyttää sen)
 
 
 ## Tynnyrisaunan näkymä (#164): ehjä tai rikki (lahot laudat, löysät vanteet, kylmä kiuas), ja tarvikekasa rannassa
@@ -793,10 +795,12 @@ func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
 	sauna.add_child(root)
 	var r := BARREL_R
 	var cy := BARREL_CY
+	# Harmaa laudoitus ja päädyt (alkuperäinen väri) ja musta kattokaista; sisällä pukuhuone oven takana ja löylyhuone
+	# takapäädyssä (tavallinen tynnyrisauna, tässä 3,2 m, ei terassia). Rikki: tummempi harmaa.
 	var staves := Color(0.6, 0.58, 0.54) if not rikki else Color(0.47, 0.46, 0.43)
 	var moss := Color(0.34, 0.4, 0.22)
-	var shingle := Color(0.13, 0.13, 0.14)
-	# Kulma a = k * 360° / 28 (0 = +X-kylki, 90° = katto): yläpuolen laudat k 2..12 ovat paanujen alla.
+	var shingle := Color(0.11, 0.11, 0.12)
+	# Kulma a = k * 360° / 28 (0 = +X-kylki, 90° = katto): yläpuolen laudat k 3..11 ovat kattokaistan alla.
 	# Rikki: kyljen (+X) lahot kohdat TynnyriSauna.PAIKAT (#165: korjauspeli irrottaa "laho"-palat nimellä
 	# "Laho_k_i" ja naulaa uudet "puuttuu"-reikien päälle); toisella kyljellä yksi puuttuva ja yksi painunut lauta.
 	var missing := [15]
@@ -805,7 +809,7 @@ func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
 		if rikki and k in missing:
 			continue
 		var a := k * TAU / 28.0
-		var up := sin(a) > 0.25
+		var up := sin(a) > 0.5
 		var rr := r + (0.04 if up else 0.0) - (0.06 if rikki and k in sagged else 0.0)
 		var col := shingle if up else staves.darkened(0.06 * (k % 3))
 		if rikki and up and k % 4 == 1:
@@ -856,21 +860,28 @@ func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
 	# (ovi: sarana x -0,26, leveys 0,62, y cy - 0,95 .. cy + 0,65); kehä teräsrenkaana laitojen ympäri.
 	var end_col := staves.darkened(0.1)
 	var pw := 0.124
-	for z in [-1.6, 1.6]:
+	for z in [-1.6, DOOR_WALL_Z]:
+		# Laudan päät kaaren jänteinä säteellä r - 0,02 (B.plank_quad): reunalaudat ulottuvat kehään asti ilman porrasta.
+		var re := r - 0.02
 		for n in range(-12, 12):
-			var x0 := -0.26 + n * pw
-			var xc := x0 + pw / 2.0
-			if absf(xc) >= r - 0.03:
+			var x0 := maxf(-0.26 + n * pw + 0.003, -re)
+			var x1 := minf(-0.26 + (n + 1) * pw - 0.003, re)
+			if x1 - x0 < 0.01:
 				continue
-			var hh := sqrt(r * r - xc * xc) - 0.02
-			var spans := [[cy - hh, cy + hh]]
+			var h0 := sqrt(maxf(re * re - x0 * x0, 0.0))
+			var h1 := sqrt(maxf(re * re - x1 * x1, 0.0))
+			var spans := [[cy - h0, cy - h1, cy + h0, cy + h1]]
 			if z > 0.0 and n >= 0 and n <= 4:
-				spans = [[cy - hh, cy - 0.95], [cy + 0.65, cy + hh]]
+				spans = [[cy - h0, cy - h1, cy - 0.95, cy - 0.95], [cy + 0.65, cy + 0.65, cy + h0, cy + h1]]
 			for sp: Array in spans:
-				if sp[1] - sp[0] < 0.02:
+				if maxf(sp[2] - sp[0], sp[3] - sp[1]) < 0.02:
 					continue
-				B.mesh(root, B.boxm(Vector3(pw - 0.006, sp[1] - sp[0], 0.06)), Vector3(xc, (sp[0] + sp[1]) / 2.0, z),
-					end_col.darkened(0.05 * (absi(n) % 3)))
+				B.plank_quad(root, x0, x1, sp[0], sp[1], sp[2], sp[3], z, 0.06, end_col.darkened(0.05 * (absi(n) % 3)))
+		# Pyöreä tuuletusventtiili päädyn yläosassa (takana löylyhuoneen, edessä pukuhuoneen).
+		var ve := B.mesh(root, B.cyl(0.075, 0.075, 0.03, 14), Vector3(0.05 if z > 0.0 else 0.0, cy + 0.8, z + signf(z) * 0.035),
+			Color(0.16, 0.15, 0.14), Vector3(90, 0, 0))
+		B.mesh(ve, B.cyl(0.055, 0.055, 0.032, 14), Vector3.ZERO, Color(0.05, 0.05, 0.05))
+	for z in [-1.6, 1.6]:
 		var rim := MeshInstance3D.new()
 		var rt := TorusMesh.new()
 		rt.inner_radius = r - 0.01
@@ -906,28 +917,49 @@ func _build_barrel(sauna: Node3D, rikki: bool) -> Node3D:
 		else:
 			hoop.position = Vector3(0.3, 0.03, -3.3)  # pudonnut perävaunun taakse nurmikolle (tarvikekasa on +X-kyljessä)
 			hoop.rotation = Vector3(0.0, 0.3, 0.04)
-	# Ovi: ehjässä kiinni, rikkinäisessä vinossa raollaan, ja raosta näkyy kylmä kiuas.
+	# Ovi: ehjässä kiinni, rikkinäisessä vinossa raollaan, ja raosta näkyy kylmä kiuas. Kapea lasi-ikkuna ja kahva.
 	var door := Node3D.new()
 	door.name = "Ovi"  # sarana x -0,26 (korjauspeli avaa)
-	door.position = Vector3(-0.26, cy - 0.15, 1.65)
+	door.position = Vector3(-0.26, cy - 0.15, DOOR_WALL_Z + 0.05)
 	root.add_child(door)
-	B.mesh(door, B.boxm(Vector3(0.62, 1.6, 0.05)), Vector3(0.31, 0, 0), Color(0.72, 0.55, 0.35) if not rikki else Color(0.5, 0.42, 0.32))
-	B.mesh(door, B.boxm(Vector3(0.05, 0.05, 0.04)), Vector3(0.55, 0, 0.04), Color(0.2, 0.2, 0.2))  # kahva
+	var door_col := Color(0.74, 0.56, 0.36) if not rikki else Color(0.5, 0.42, 0.32)
+	B.mesh(door, B.boxm(Vector3(0.62, 1.6, 0.05)), Vector3(0.31, 0, 0), door_col)
+	var glass := B.mesh(door, B.boxm(Vector3(0.2, 0.78, 0.054)), Vector3(0.24, 0.22, 0), Color.WHITE)
+	glass.material_override = B.unshaded(Color(0.5, 0.62, 0.66) if not rikki else Color(0.2, 0.22, 0.22))
+	for gx: float in [0.13, 0.35]:
+		B.mesh(door, B.boxm(Vector3(0.03, 0.84, 0.06)), Vector3(gx, 0.22, 0), door_col.darkened(0.15))
+	for gy: float in [-0.19, 0.63]:
+		B.mesh(door, B.boxm(Vector3(0.25, 0.03, 0.06)), Vector3(0.24, gy, 0), door_col.darkened(0.15))
+	B.mesh(door, B.boxm(Vector3(0.04, 0.14, 0.04)), Vector3(0.54, 0, 0.045), Color(0.62, 0.45, 0.25))  # puukahva
 	if rikki:
 		door.rotation = Vector3(0, -0.55, 0.04)
 		var stove := Node3D.new()  # kylmä kiuas oven takana: ruosteinen pesä, harmaat kivet, ei hehkua
 		stove.name = "Kiuas"
-		stove.position = Vector3(0.1, cy - 0.75, 1.0)
+		stove.position = Vector3(0.1, cy - 0.75, RIKKI_KIUAS_Z)
 		root.add_child(stove)
 		B.mesh(stove, B.boxm(Vector3(0.42, 0.55, 0.42)), Vector3(0, 0.28, 0), Color(0.33, 0.2, 0.12))
 		for j in 7:
 			B.mesh(stove, B.sphere(0.07, 8), Vector3(-0.12 + (j % 3) * 0.12, 0.6, -0.1 + (j / 3) * 0.1), Color(0.45, 0.44, 0.42))
 		B.mesh(stove, B.boxm(Vector3(0.18, 0.12, 0.02)), Vector3(0, 0.2, 0.22), Color(0.05, 0.05, 0.05))  # tyhjä tulipesän luukku
-	B.mesh(root, B.boxm(Vector3(0.08, 1.7, 0.08)), Vector3(-0.32, cy - 0.15, 1.68), staves)
-	B.mesh(root, B.boxm(Vector3(0.6, 0.06, 0.06)), Vector3(-0.55, cy + 0.65, 1.68), Color(0.55, 0.45, 0.32))  # naulakko
-	var pipe := B.mesh(root, B.cyl(0.08, 0.08, 1.4, 10), Vector3(0.45, cy + r + 0.5, -1.2),
-		Color(0.78, 0.78, 0.8) if not rikki else Color(0.48, 0.3, 0.18))  # piippu
+	B.mesh(root, B.boxm(Vector3(0.08, 1.7, 0.08)), Vector3(-0.32, cy - 0.15, DOOR_WALL_Z + 0.08), end_col.darkened(0.2))  # karmi
+	B.mesh(root, B.boxm(Vector3(0.08, 1.7, 0.08)), Vector3(0.4, cy - 0.15, DOOR_WALL_Z + 0.08), end_col.darkened(0.2))
+	B.mesh(root, B.boxm(Vector3(0.8, 0.08, 0.08)), Vector3(0.04, cy + 0.69, DOOR_WALL_Z + 0.08), end_col.darkened(0.2))
+	B.mesh(root, B.boxm(Vector3(0.36, 0.06, 0.06)), Vector3(-0.62, cy + 0.65, DOOR_WALL_Z + 0.08), Color(0.55, 0.45, 0.32))  # naulakko
+	# Takapäädyssä löylyhuoneen pieni ikkuna (sisältä cutscene.gd _barrel_room).
+	var win := B.mesh(root, B.boxm(Vector3(0.42, 0.3, 0.02)), Vector3(0, 1.85, -1.64), Color.WHITE)
+	win.material_override = B.unshaded(Color(0.34, 0.42, 0.46) if not rikki else Color(0.12, 0.12, 0.12))
+	for wy: float in [1.69, 2.01]:
+		B.mesh(root, B.boxm(Vector3(0.5, 0.04, 0.04)), Vector3(0, wy, -1.645), end_col.darkened(0.25))
+	for wx: float in [-0.23, 0.23]:
+		B.mesh(root, B.boxm(Vector3(0.04, 0.36, 0.04)), Vector3(wx, 1.85, -1.645), end_col.darkened(0.25))
+	# Ruostumaton piippu hattuineen löylyhuoneen kiukaan kohdalla (sisällä kiuas x 0,45 z -1,2).
+	var pipe_col := Color(0.78, 0.78, 0.8) if not rikki else Color(0.48, 0.3, 0.18)
+	var pipe := B.mesh(root, B.cyl(0.08, 0.08, 1.4, 10), Vector3(0.45, cy + r + 0.5, -1.2), pipe_col)  # piippu
 	pipe.name = "Piippu"
+	B.mesh(pipe, B.cyl(0.11, 0.11, 0.05, 12), Vector3(0, -0.62, 0), pipe_col.darkened(0.15))  # läpivientikaulus
+	B.mesh(pipe, B.cyl(0.02, 0.17, 0.09, 12), Vector3(0, 0.83, 0), pipe_col.darkened(0.08))  # sadehattu
+	for hx: float in [-0.06, 0.06]:
+		B.mesh(pipe, B.boxm(Vector3(0.012, 0.09, 0.012)), Vector3(hx, 0.74, 0), pipe_col.darkened(0.2))
 	if rikki:
 		pipe.rotation.z = -0.18
 		pipe.position.x += 0.1
