@@ -1075,7 +1075,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   tasakattoiset luukkukopit ruskein ovin ja musta putkikaide harjalla; Ämmäkosken padosta ei löytynyt kuvaa, joten se on
   samaa tyyppiä. Tervakanava (116908396) Kalkkisillantien vieressä: graniittilohkoseinäinen kaivanto (matkailijakuva
   1976), puiset sulkuportit kääntöpuomeineen joen puoleisessa päässä ja sulun portaassa keskellä (alaosa alajuoksun
-  tasossa), TERVAKANAVA-kyltti tien puolella. Ämmäkosken voimala (Onni Tarjanne 1917, `_build_amma_voimala`):
+  tasossa), TERVAKANAVA-kyltti tien puolella. Kaivanto ei mahdu 4 m maastoruudukkoon: maa jää reunan tasoon, kaivantoon osuvat ruudut korvataan 0,5 m paikkaverkolla ilman seinien välistä aluetta, ja seinien päällä on näkymätön kaide (V-244). Ämmäkosken voimala (Onni Tarjanne 1917, `_build_amma_voimala`):
   massat MML:n laserista 2020 (halli 141,7 m, siivet 137,5 ja 134,3 m, tulokanavan kansi 130,7 m kaakkoisreunalla),
   suunnat ilmakuvista 1987 ja 2021 ja ulkoasu Commons-kuvista (2014–2021): hiekanvärinen rappaus, alajuoksun
   (koillis)puolella graniittijalusta, kapeat korkeat ja pyöreät ikkunat, hallin kaakkoisseinässä säleikkö, kannella
