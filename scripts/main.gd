@@ -18745,6 +18745,21 @@ func _maybe_screenshot() -> void:
 			print("SIITARI tervehdys '%s' kupla %s kello %s" % [tb.text, trect, crect])
 			if tb.text == "" or trect.intersects(crect):
 				print("TESTI VIKA tervehdyskupla kellon alla tai puuttuu (V-240)")
+			# V-237: pitkä viesti ja keskusteluikkuna yhtä aikaa: viestin teksti keskusteluikkunan yläpuolella.
+			_show_message("Kaisuan hommat: traktorilla ([F]) pellolle, heinät kuormaan ja kuorma latoon. Isäntä maksaa illalla.", 8.0)
+			_talk_box.open("Testi", Color(0.95, 0.8, 0.45), "Terve. Mitäs sulle kuuluu? Kävitkö jo pellolla, vai lähetäänkö yhdessä?",
+				[{"id": "a", "text": "Hyvää kuuluu."}, {"id": "b", "text": "En vielä."}, {"id": "c", "text": "Lähetään."}])
+			await snap.call("_viesti_keskustelu.png", 20)
+			var vr := _msg.get_global_rect()
+			var vh: float = _msg.get_visible_line_count() * _msg.get_line_height()
+			var vy1: float = vr.get_center().y + vh / 2.0
+			var vp: Rect2 = _talk_box._panel.get_global_rect()
+			print("SIITARI viesti %s rivejä %d tekstin alareuna %.0f, keskusteluikkuna %s" % [vr, _msg.get_visible_line_count(), vy1, vp])
+			if vy1 > vp.position.y or vr.get_center().y - vh / 2.0 < 0.0:
+				print("TESTI VIKA viesti keskusteluikkunan takana tai ruudun yli (V-237)")
+			_talk_box.visible = false  # ei close(): _talk_end palauttaisi ohjauksen kesken testin
+			_msg.text = ""
+			_msg_time = 0.0
 			_testi_hud = false
 			siitari_int.walker.position = siitari_int.spots.hedelmapeli[0] + Vector3(0.8, 0, 1.4)
 			await snap.call("_sali.png", 40)

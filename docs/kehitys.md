@@ -520,6 +520,9 @@ Puuttuva ääni on hiljaisuutta.
 Puhekuplan paikka (`bubble.gd`, guard-kuplat): kupla, joka menisi ruudun yläreunan yli, lasketaan alemmas, ja kupla,
 joka osuisi HUD:n kellon tai sen alla olevan tilarivin kohdalle (`hud_rects`, main.gd `_update_hud`), siirretään sivuun
 tai alas lyhyemmän matkan mukaan. Testi: `scene siitaripelit` kuva `_tervehdys` (baarimikon tervehdys yläkamerassa).
+Ruudun iso viesti (`_msg`) siirtyy keskusteluikkunan yläpuolelle, kun ikkuna on auki (`main.gd _avoid_note`, V-237);
+sama testi avaa keskusteluikkunan pitkän viestin aikana ja tarkistaa, ettei viestin teksti ulotu ikkunan päälle (kuva
+`_viesti_keskustelu`).
 
 Laatu: jokaisesta repliikistä tehdään kolme versiota, ja suomen puheentunnistus (wav2vec2) valitsee selvimmän, koska
 puhemalli sotkee välillä tavuja.
