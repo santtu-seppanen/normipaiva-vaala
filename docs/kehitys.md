@@ -317,8 +317,10 @@ levysoittimesta puhelimeen ruudulla, levy ≥ 40 px), DJ:n istuma-asennon ja lä
 myös juonnon aikana ja luuri korvalla), ohjelmoidun juontajan koko lähetyksen (`press`, `browse`, `advance`: 5/5 oikein,
 ei hiljaisuutta, tulos ≥ 0,95, musiikki soi ja hiljenee juonnon alle), palkan, sivutehtävän, tallennuksen ja kerran
 päivässä. Erillinen virhepeli: vastaamaton puhelu, tekno (pomo soittaa), väärät levyt ja myöhästely (hiljaisuus ≥ 4 s,
-tulos < 0,5). Kuvat `_kj_talo`, `_ovi`, `_aloitus`, `_puhelin`, `_puhelu`, `_kortisto`, `_keltainen`, `_juonto`,
-`_loppu`, `_pomo`, `_huono_juonto`, `_huono_loppu`, `_kajaani_lopussa` ja `_dj_koottu`. Peli etenee testissä
+tulos < 0,5). Lopuksi Esc-taukovalikko Kajaanin kadulla ja kirjastossa (avaus ja sulku, V-243), kuulokkeiden tauko
+valikon yli (`stream_paused` säilyy, V-186) ja viimeisenä häviö (yliannos) kirjastossa: kirjasto ja Kajaani kiinni, herätys kotona
+(`_lose_kajaani`, V-263). Virhepelin väärä levy valitaan niin, ettei se ole teknoa eikä EI LÖYDY (V-265). Kuvat `_kj_talo`, `_ovi`, `_aloitus`, `_puhelin`, `_puhelu`, `_kortisto`, `_keltainen`, `_juonto`,
+`_loppu`, `_pomo`, `_huono_juonto`, `_huono_loppu`, `_kajaani_lopussa`, `_kajaani_esc`, `_kirjasto_esc`, `_kirjasto_wasted`, `_kirjasto_wasted_aamu` ja `_dj_koottu`. Peli etenee testissä
 `advance`-askelin (`bot`).
 `--scene=teatteri` (`tools/testit/teatteri.gd`): kaupunginteatterin lavamies (`teatteri_game.gd`). Tarkistaa oven
 E-paikan ja vihjeen, kiinni klo 12, talo- ja ovikuvat, aloituksen, rajauksen (`unproject_position`: näyttämöaukon
@@ -519,6 +521,12 @@ merkkiä (`Sfx.voice_key`); `assets/aanet/hakemisto.json` kertoo, mikä tiiviste
 `Sfx.speak(ryhmä, teksti)` (`audio.gd`); puhekuplat (`bubble.gd`, `voice`-ominaisuus) ja
 dialogiruutu (`dialogue_box.gd`, puhujan nimi) kutsuvat sitä itse, joten uusi repliikki saa äänen ilman koodimuutosta.
 Puuttuva ääni on hiljaisuutta.
+Puhekuplan paikka (`bubble.gd`, guard-kuplat): kupla, joka menisi ruudun yläreunan yli, lasketaan alemmas, ja kupla,
+joka osuisi HUD:n kellon tai sen alla olevan tilarivin kohdalle (`hud_rects`, main.gd `_update_hud`), siirretään sivuun
+tai alas lyhyemmän matkan mukaan. Testi: `scene siitaripelit` kuva `_tervehdys` (baarimikon tervehdys yläkamerassa).
+Ruudun iso viesti (`_msg`) siirtyy keskusteluikkunan yläpuolelle, kun ikkuna on auki (`main.gd _avoid_note`, V-237);
+sama testi avaa keskusteluikkunan pitkän viestin aikana ja tarkistaa, ettei viestin teksti ulotu ikkunan päälle (kuva
+`_viesti_keskustelu`).
 
 Laatu: jokaisesta repliikistä tehdään kolme versiota, ja suomen puheentunnistus (wav2vec2) valitsee selvimmän, koska
 puhemalli sotkee välillä tavuja.
@@ -548,7 +556,7 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   liitos ja liikenne `viimeistele` mustassa ruudussa; maasto ja kadut levyvälimuistiin
   `kajaani_maasto`, `kajaani_kadut`). Tila `in_kajaani`, kävelijä `on_foot.gd` (world = kajaani). Juna: `main.gd _juna_*`,
   välianimaatio `cutscene.gd train_ride`, veturi `train.gd build_diesel` (`loco = "diesel"`, myös Vaalassa: 90-luvulla
-  rata oli sähköistämätön). Testit `--scene=kajaani_juna` ja `tools/testit/kajaani_kuvat.tscn` (Pitkä Taneli ulkoa: `--vain=taneli`, kuvat `taneli_edesta` ja `taneli_vino`).
+  rata oli sähköistämätön). Testit `--scene=kajaani_juna` ja `tools/testit/kajaani_kuvat.tscn` (Pitkä Taneli ulkoa: `--vain=taneli`, kuvat `taneli_edesta` ja `taneli_vino`). Tervakanava: `--vain=kanava` (kuvat `kanava_ylha`, `kanava_polku`, `kanava_ylla`, `kanava_sulku`, `kanava_etela`, `kanava_kaide`; kävelijä kävelee kanavaa kohti kolmesta kohdasta eikä saa päästä seinien väliin, V-244).
   Linja-autoasema: pihan bussit `scripts/linja_autoliikenne.gd` (aseman paikallisessa kehyksessä, reitit leivotun
   kartan kaduista; paikat L1, L3, L5, L7), bussin malli `scripts/linja_auto.gd` (myös välianimaatiossa
   `cutscene.gd bus_ride`), odotushalli `scripts/linja_autoasema_interior.gd` (tila `in_linja`, tasku `LINJA_INT_POS`),
@@ -1135,7 +1143,8 @@ ja Kaisuan emännän suositus, Kiertotien vuokraus (takuu ja viikko, ensimmäine
 muuttopäivä (kohtaus, legendaarinen hetki, nojatuoli, kello +2 h), sisätila ja toimintopisteet, kalusteet (Santun sänky,
 K-Marketin ilmoitustaulu), nukkuminen ja herätys kämpästä (mopo pihassa), maanantain vuokra, rästi ja häätö, Gasthausin
 huone, aseman yläkerta ja ratsia, lauantaisauna, Santun ja Helenan soitot, Helenan vierailu, Kajaani aukeaa (näytös III,
-luku tehty), sammuminen ja WASTED kämpästä sekä tallennus. Kuvat `_ovi_kiertotie`, `_ovi_asema`, `_muutto`, `_kiertotie`,
+luku tehty), sammuminen (Vaalassa, kämpässä, apteekissa ja urheilutalolla: yön tila, sisätila kiinni) ja WASTED kämpästä
+sekä tallennus. Kuvat `_ovi_kiertotie`, `_ovi_asema`, `_muutto`, `_kiertotie`,
 `_kalustettu`, `_aamu`, `_gasthaus`, `_asema`, `_vierailu`, `_puhelin`, `_wasted`.
 
 `--scene=kamppa_sisa` (`tools/testit/kamppa_sisa.gd`, `GODOT_AIKARAJA=900`): luku 6 kämpän sisätila (`kamppa_interior.gd`,

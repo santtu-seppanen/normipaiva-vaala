@@ -444,6 +444,35 @@ func run() -> void:
 	main._pass_out()
 	await _frames(30)
 	_ok(main.day == paiva2 + 2 and main.state == "in_kamppa" and main._in_vaala, "sammuminen kämpän lattialle: herätys kämpästä (%s)" % main.state)
+	# V-266: Vaalan apteekki ja urheilutalo kuuluvat yön tiloihin; sammuminen sulkee sisätilan ja herättää kämpästä.
+	for paikka in ["apteekki", "urheilutalo"]:
+		main._on_kamppa_exited()
+		await _frames(10)
+		var sisa: Node3D = main.apteekki_int if paikka == "apteekki" else main.urheilutalo_int
+		main.clock_min = 20.5 * 60.0  # disko on auki 19–23 (OPEN_HOURS), muuten valvoja ajaa ulos heti
+		if paikka == "apteekki":
+			main._enter_apteekki()
+		else:
+			main._enter_urheilutalo()
+		await _frames(10)
+		_ok(main.state == "in_" + paikka and main.state in main.NIGHT_STATES and sisa.active,
+			"%s: yön tila (tila %s, sisällä %s)" % [paikka, main.state, sisa.active])
+		var pv: int = main.day
+		main._pass_out()
+		await _frames(30)
+		_ok(main.day == pv + 1 and main.state == "in_kamppa" and not sisa.active and main.kamppa_int.active,
+			"sammuminen: %s kiinni, herätys kämpästä (tila %s, päivä %d)" % [paikka, main.state, main.day])
+	# V-263: häviö (yliannos) Vaalan sisätilassa: apteekki kiinni välianimaation jälkeen, herätys kämpästä.
+	main._on_kamppa_exited()
+	await _frames(10)
+	main.clock_min = 12.0 * 60.0
+	main._enter_apteekki()
+	await _frames(10)
+	var pv5: int = main.day
+	main._lose("Testi: yliannos apteekissa.", "yliannos")
+	await _odota_kohtaus()
+	_ok(main.day == pv5 + 1 and main.state == "in_kamppa" and not main.apteekki_int.active,
+		"häviö apteekissa: apteekki kiinni, herätys kämpästä (tila %s, apteekki auki %s)" % [main.state, main.apteekki_int.active])
 	main._on_kamppa_exited()
 	await _frames(10)
 	var paiva4: int = main.day

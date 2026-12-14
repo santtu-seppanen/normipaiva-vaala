@@ -128,6 +128,11 @@ func _run() -> void:
 		["pato_amma", Vector3(-445, 126.0, -1090), Vector3(-386, 128.5, -1072), 58.0],
 		["pato_amma_ylha", Vector3(-470, 158, -1120), Vector3(-388, 126, -1072), 55.0],
 		["kanava_ylha", Vector3(-372, 148, -1090), Vector3(-415, 123, -1132), 55.0],
+		# Kanava maan tasolta (V-244): pohjoisreunan polulta, akselin yltä, sululta ja eteläreunalta.
+		["kanava_polku", g.call(-391.5, -1129.8, 1.7), g.call(-416.5, -1132.55, -1.5), 60.0],
+		["kanava_ylla", g.call(-389.7, -1121.45, 6.0), g.call(-429.95, -1138.1, -3.0), 60.0],
+		["kanava_sulku", g.call(-399.4, -1130.9, 1.7), g.call(-407.6, -1128.85, -2.0), 60.0],
+		["kanava_etela", g.call(-424.06, -1127.0, 1.7), g.call(-420.2, -1136.3, -1.5), 60.0],
 		# Laajennus etelään 2026-12 (Hoikankatu 35): Titty Twister kadulta ja kartan uusi etelälaita ylhäältä.
 		["titty_twister"] + front.call("titty_twister", Vector2(-205, 740), 16.0, 1.7) + [60.0],
 		["titty_twister_kulma", g.call(-160, 778, 1.7), g.call(-204, 740, 4.0), 55.0],
@@ -516,6 +521,35 @@ func _run() -> void:
 		if not _wanted(str(s[0])):
 			continue
 		await _shot(s[0], s[1], s[2], s[3])
+	# Tervakanavan kaide (V-244): kävelijä kävelee kohti kanavaa molemmilta reunoilta ja sulun kohdalla (päät ovat jokea);
+	# se ei saa päästä seinien väliin (maa ja törmäys ovat kaivannon kohdalla reunan tasossa) eikä pudota.
+	if _wanted("kanava_kaide"):
+		var tk_d: Vector2 = Kajaani.CANAL_B - Kajaani.CANAL_A
+		var tk_n := tk_d.normalized().orthogonal()
+		for tk_kv: Array in [["pohjoinen", Kajaani.CANAL_A + tk_d * 0.3 - tk_n * 7.0, tk_n], ["etela", Kajaani.CANAL_A + tk_d * 0.7 + tk_n * 7.0, -tk_n],
+				["sulku", Kajaani.CANAL_A + tk_d * Kajaani.CANAL_LOCK - tk_n * 7.0, tk_n]]:
+			var tk_alku: Vector2 = tk_kv[1]
+			var tk_suunta: Vector2 = tk_kv[2]
+			k.enter_at(Vector3(tk_alku.x, k.h(tk_alku.x, tk_alku.y), tk_alku.y), atan2(-tk_suunta.x, -tk_suunta.y))
+			await get_tree().process_frame
+			Input.action_press("forward")
+			var tk_ymin := INF
+			for i in 150:
+				await get_tree().physics_frame
+				tk_ymin = minf(tk_ymin, k.walker.position.y)
+			Input.action_release("forward")
+			var tk_p: Vector3 = k.walker.position
+			var tk_e: Vector3 = k._canal_local(Vector2(tk_p.x, tk_p.z))
+			var tk_sisalla: bool = k._in_canal(Vector2(tk_p.x, tk_p.z), 0.0)
+			print("KAJAANI kanavan kaide %s: alku %s loppu %s, akselilta %.2f m, matka %.1f m, alin y %.2f, maa %.2f" % [tk_kv[0],
+				tk_alku.round(), Vector2(tk_p.x, tk_p.z).round(), absf(tk_e.y), tk_e.x, tk_ymin, k.h(tk_p.x, tk_p.z)])
+			if tk_sisalla or tk_ymin < k.h(tk_p.x, tk_p.z) - 1.0:
+				print("TESTI VIKA kävelijä pääsi Tervakanavaan (%s)" % tk_kv[0])
+			# Kansikiven reuna (5,5 m akselista) pysäyttää kävelijän jo ennen kaidetta (ajo 14.12.: 5,8 m).
+			if absf(tk_e.y) < Kajaani.CANAL_HALF + 0.2:
+				print("TESTI VIKA kävelijä seinällä tai sen yli (%s, %.2f m)" % [tk_kv[0], absf(tk_e.y)])
+		await _shot("kanava_kaide", k.walker.global_position + Vector3(4, 3, 4), k.walker.global_position + Vector3(0, 0.8, 0), 60.0)
+		k.walker.visible = false
 	# Kävelijä laiturilla (junasta tultu).
 	if only == "" or "kavelija".contains(only):
 		k.arrive()
