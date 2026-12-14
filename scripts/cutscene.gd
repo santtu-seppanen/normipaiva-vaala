@@ -2274,12 +2274,9 @@ const BUS_LINES := {
 }
 
 
-## Bussimatka: 90-luvun pikavuoroauto ajaa valtatietä järven ja metsän välissä, pelaaja istuu ikkunapaikalla (näkyy
-## lasin läpi), kamera seuraa ovikyljen puolelta ja sitten edestä; alarivillä matkan repliikit. kohde = "vaala" tai "kajaani".
-func bus_ride(kohde: String, done: Callable, ready := Callable()) -> void:
-	_begin()
-	Sfx.music_play(0.6)
-	await _fade_to(1.0, 0.4)
+## Valtatie 22 Oulujärven rannalla (bussi ja oma auto): pelto ja metsä, järvi, asfaltti viivoineen, sähkölinja ja
+## etäisyyskyltti. kohde = "vaala" (järvi vasemmalla) tai "kajaani".
+func _valtatie(kohde: String) -> Node3D:
 	var stage := Node3D.new()
 	stage.position = BUS_STAGE
 	_props.add_child(stage)
@@ -2313,6 +2310,17 @@ func bus_ride(kohde: String, done: Callable, ready := Callable()) -> void:
 		B.box(stage, Vector3(0.08, 2.4, 0.08), Vector3(5.2 + k * 1.6, 1.2, sign_z), Color(0.6, 0.6, 0.62), false)
 	var sg := B.sign_plate(stage, "VAALA  35\nOULU  110" if kohde == "vaala" else "KAJAANI  40\nPALTAMO  15", Color(0.1, 0.3, 0.7), Color.WHITE, 0.34, 60)
 	sg.position = Vector3(6.0, 2.6, sign_z)
+	return stage
+
+
+## Bussimatka: 90-luvun pikavuoroauto ajaa valtatietä järven ja metsän välissä, pelaaja istuu ikkunapaikalla (näkyy
+## lasin läpi), kamera seuraa ovikyljen puolelta ja sitten edestä; alarivillä matkan repliikit. kohde = "vaala" tai "kajaani".
+func bus_ride(kohde: String, done: Callable, ready := Callable()) -> void:
+	_begin()
+	Sfx.music_play(0.6)
+	await _fade_to(1.0, 0.4)
+	var stage := _valtatie(kohde)
+	var lake := -1.0 if kohde == "vaala" else 1.0
 	var bus := Node3D.new()
 	stage.add_child(bus)
 	var lv: Array = LinjaAuto.LIVERIES[0]
@@ -2361,6 +2369,223 @@ func bus_ride(kohde: String, done: Callable, ready := Callable()) -> void:
 	await _wait_ready(ready)
 	await _end(done)
 	_title.add_theme_font_size_override("font_size", 150)
+
+
+# --- Oma auto (#131, rikos/oma_auto.gd) ---------------------------------------------------------------------------
+
+const AUTO_AJO_SEC := 9.0
+const AUTO_AJO_V := 20.0  # m/s (72 km/h)
+const AUTO_KARRY := 1.1  # peräkärryn keskikohta auton perästä taaksepäin (vetoaisa välissä)
+## Testikoukku (oma_auto): {"st", "hero", "myyja", "avaimet", "auto", "karry", "mopo"} ja kuvat helena_linna_cast.kuvat.
+var oma_auto_cast := {}
+
+
+## Omalla autolla Kajaanin ja Vaalan väliä (rikos/oma_auto.gd vaalaan/kajaaniin): auto valtatiellä (_valtatie), pelaaja
+## ratissa ja mopo perässä peräkärryssä. Kamera ensin kyljestä (auto ja kärry), sitten edestä viistosti järvi taustalla.
+## auto: {"malli", "vari", "kilpi", "title", "repliikit"}; done pimeässä (saapuminen main.gd:ssä).
+func oma_auto_ajo(kohde: String, auto: Dictionary, done: Callable, ready := Callable()) -> void:
+	_begin()
+	Sfx.music_play(0.7)
+	await _fade_to(1.0, 0.4)
+	var stage := _valtatie(kohde)
+	var lake := -1.0 if kohde == "vaala" else 1.0
+	var car := Node3D.new()
+	stage.add_child(car)
+	var malli: String = auto.get("malli", "saab")
+	var wheels: Array = Vehicles.henkiloauto(car, malli, auto.get("vari", Color.WHITE), auto.get("kilpi", ""))
+	var kuski := Vehicles.kuski(car, malli, Looks.player())
+	if kuski != null:
+		Looks.add_cap(kuski)
+	var mitat: Dictionary = Vehicles.TUUNAUS_MITAT.get("volvo" if malli == "volvo_farmari" else malli, Vehicles.TUUNAUS_MITAT.saab)
+	var karry := _perakarry(car, float(mitat.back))
+	oma_auto_cast = {"auto": car, "karry": karry}
+	var engine := AudioStreamPlayer.new()
+	engine.stream = Sfx.stream("engine")
+	engine.bus = "SFX"
+	engine.pitch_scale = 0.7
+	engine.volume_db = -10.0
+	_props.add_child(engine)
+	engine.play()
+	_cam.current = true
+	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
+	_title.add_theme_font_size_override("font_size", 90)
+	var lines: Array = auto.get("repliikit", [])
+	var t0 := _now_ms()
+	var faded := false
+	var half := AUTO_AJO_SEC / 2.0
+	while _now_ms() - t0 < AUTO_AJO_SEC * 1000.0:
+		var t := (_now_ms() - t0) / 1000.0
+		var dist := t * AUTO_AJO_V
+		car.position = Vector3(1.9, 0, -dist)
+		for w: Node3D in wheels:
+			w.rotation.x = -dist / 0.32
+		for w: Node3D in karry.get_meta("pyorat"):
+			w.rotation.x = -dist / 0.28
+		var cp := car.global_position
+		if t < half:  # kyljestä matalalta: auto, aisa ja kärry mopoineen
+			_cam.global_position = cp + Vector3(lerpf(7.5, 6.5, t / half), 1.5, lerpf(1.0, 2.5, t / half))
+			_cam.look_at(cp + Vector3(0, 0.9, 1.6), Vector3.UP)
+		else:
+			_cam.global_position = cp + Vector3(-lake * 2.5 + 2.0, 2.6, -15.0 + (t - half) * 1.2)
+			_cam.look_at(cp + Vector3(0, 1.0, 1.0), Vector3.UP)
+		if not faded:
+			faded = true
+			_fade_to(0.0, 0.6)
+			_title.text = auto.get("title", "")
+		if not lines.is_empty():
+			_sub.text = lines[mini(int(t / (AUTO_AJO_SEC / lines.size())), lines.size() - 1)]
+		if t > half - 0.3:
+			await _testikohta("auto_ajo")
+		await get_tree().process_frame
+	engine.stop()
+	await _wait_ready(ready)
+	await _end(done)
+	_title.add_theme_font_size_override("font_size", 150)
+
+
+## Yksiakselinen peräkärry auton perään (vetoaisa, lavan laidat, pyörät lokasuojineen) ja Paapelin mopo lavalla
+## kuljetusliinoin. back = auton perän z (Vehicles.TUUNAUS_MITAT). Pyörät metatiedossa "pyorat".
+func _perakarry(car: Node3D, back: float) -> Node3D:
+	var k := Node3D.new()
+	car.add_child(k)
+	var lava_pit := 1.9
+	k.position = Vector3(0, 0, back + AUTO_KARRY + lava_pit / 2.0)
+	var harmaa := Color(0.5, 0.52, 0.55)
+	var musta := Color(0.06, 0.06, 0.06)
+	B.mesh(k, B.boxm(Vector3(1.25, 0.06, lava_pit)), Vector3(0, 0.52, 0), Color(0.42, 0.33, 0.22))  # vanerilava
+	for sx: float in [-0.64, 0.64]:  # laidat
+		B.mesh(k, B.boxm(Vector3(0.03, 0.28, lava_pit)), Vector3(sx, 0.68, 0), harmaa)
+	for sz: float in [-lava_pit / 2.0, lava_pit / 2.0]:
+		B.mesh(k, B.boxm(Vector3(1.3, 0.28, 0.03)), Vector3(0, 0.68, sz), harmaa)
+	# Vetoaisa kolmiona auton vetokoukulle.
+	var koukku := Vector3(0, 0.45, -lava_pit / 2.0 - AUTO_KARRY + 0.05)
+	for sx: float in [-0.5, 0.5]:
+		B.tube(k, Vector3(sx, 0.5, -lava_pit / 2.0 + 0.05), koukku, 0.03, harmaa)
+	B.mesh(k, B.sphere(0.05, 8), koukku, musta)
+	var pyorat: Array = []
+	for sx: float in [-0.74, 0.74]:
+		var w := Node3D.new()
+		w.position = Vector3(sx, 0.28, 0.1)
+		k.add_child(w)
+		B.mesh(w, B.cyl(0.28, 0.28, 0.16, 14), Vector3.ZERO, musta, Vector3(0, 0, 90))
+		B.mesh(w, B.cyl(0.15, 0.15, 0.17, 10), Vector3.ZERO, Color(0.7, 0.7, 0.72), Vector3(0, 0, 90))
+		pyorat.append(w)
+		B.mesh(k, B.boxm(Vector3(0.22, 0.03, 0.7)), Vector3(sx, 0.62, 0.1), harmaa)  # lokasuoja
+	k.set_meta("pyorat", pyorat)
+	# Mopo lavalla keula eteen (auton suuntaan), kuljetusliinat ohjaustankoon.
+	var mopo := Node3D.new()
+	k.add_child(mopo)
+	mopo.position = Vector3(0, 0.55, 0.02)
+	(load("res://scripts/mopo.gd") as GDScript).build_model(mopo)
+	for sx: float in [-0.35, 0.35]:
+		B.tube(k, Vector3(sx * 0.3, 1.5, -0.5), Vector3(sx * 1.7, 0.83, -0.9), 0.012, Color(0.95, 0.6, 0.1))
+	k.set_meta("mopo", mopo)
+	return k
+
+
+## Avaimet käteen: myyjä ojentaa oman auton avaimet keulan edessä, lähikuva avaimista, avaimet siirtyvät pelaajan käteen
+## ja otsikko OMA AUTO (auton nimi ja vuosimalli). at = lavan origo keulan edessä (maailma), ulos = auton keulan suunta,
+## maa = piste -> maan pinta, auto_tr = auton paikka (maailma; auto on pelimaailman propi). Rajaus lasketaan (_hl_kuva):
+## molemmat hahmot ja auton katto kuvaan, kupla ylös.
+func auton_avaimet(at: Vector3, ulos: Vector3, maa: Callable, myyja_look: Dictionary, a: Dictionary, auto_tr: Transform3D,
+		done: Callable) -> void:
+	_begin()
+	await _fade_to(1.0, 0.5)
+	for n in hide_nodes:
+		if is_instance_valid(n):
+			n.visible = false
+	_cam.current = true
+	_cam.fov = 45.0
+	var auto_fwd: Vector3 = -(auto_tr.basis.z)
+	auto_fwd.y = 0.0
+	auto_fwd = auto_fwd.normalized()
+	var st := _farm_stage(at, auto_fwd, maa)
+	# Paikallinen kehys: -Z = auton keulan suunta (pihalle), origo keulan edessä (oma_auto.gd avaimet). Pelaaja ja myyjä
+	# vastakkain auton akselin poikki; rivin autojen välissä (1,6 m) ei ole tilaa kahdelle hahmolle.
+	var hl := Vector3(-0.5, 0, 0.0)
+	var ml := Vector3(0.55, 0, -0.1)
+	var hero := _farm_person(st, Looks.player(), hl, ml, true)
+	var myyja := _farm_person(st, myyja_look, ml, hl)
+	var keys := _avainnippu()
+	myyja.attach("hand_r", keys, Vector3(0, -0.06, 0.03))
+	oma_auto_cast = {"st": st, "hero": hero, "myyja": myyja, "avaimet": keys, "kuvat": {}}
+	helena_linna_cast = {"kuvat": oma_auto_cast.kuvat}  # _hl_kuva kirjaa rajaukset tähän
+	_hl_tolppa = Vector3.INF
+	# Rajauspisteet törmäyslaatikon yläpuolelta (oma_auto.gd AUTO_LAATIKKO: yläpinta 1,5 m): laatikon sisällä oleva piste
+	# on _hl_vapaa:lle aina peitossa.
+	var katto: Vector3 = auto_tr * Vector3(0, 1.58, 0)
+	var rivi := "Tässä avaimet. Ajele nätisti."  # lyhyt kupla: rajaus mahtuu pihalle (auton nimi on otsikossa)
+	_fade_to(0.0, 0.6)
+	myyja.play("Idle_Talking", 0.2)
+	_farm_say(st, myyja, "Myyjä", rivi, KUPLA_YLOS)
+	var hahmot := [hero, myyja]
+	var pts: Array = []
+	for ch: Node3D in hahmot:
+		pts.append(ch.global_position + Vector3(0, 0.1, 0))
+		pts.append(ch.global_position + Vector3(0, 1.85, 0))
+	pts.append([myyja.to_global(Vector3(0, KUPLA_YLOS, 0)), _kupla_osuus("Myyjä: " + rivi)])
+	var mid: Vector3 = (hero.global_position + myyja.global_position) / 2.0
+	var sivu: Vector3 = (st.g as Node3D).global_transform.basis.x
+	# Kamera pihan puolelta kohti autoa (katsesuunta -auto_fwd): auto hahmojen takana.
+	var k1 := _hl_kuva("auto_avaimet", mid + Vector3(0, 1.1, 0), _hl_suunnat(-auto_fwd + sivu * 0.35 + Vector3(0, -0.25, 0), 0.6),
+		pts, Rect2(0.12, 0.2, 0.76, 0.62), 2.4, 12.0)
+	await _hl_ajo(k1, 0.05, maxf(3.6, Sfx.voice_length("myyja", rivi) + VOICE_TAIL))
+	await _testikohta("avaimet")
+	# Lähikuva: avaimet myyjän kädessä vähintään n. 40 px (CLAUDE.md: toiminnan kohde näkyviin), kädet ja kasvot rajautuvat.
+	myyja.play("Idle", 0.2)
+	_farm_say(st, myyja, "", "")
+	# Luun kiinnitys seuraa animaation kättä ennen IK:ta: avaimet irti kädestä ja kämmenelle laskettuun kohtaan (_ojenna).
+	keys.reparent(st.g as Node3D)
+	myyja.set_meta("ojennus", keys)
+	var pito := myyja.create_tween().set_loops()  # käsi ojennettuna joka ruutu (animaatio kirjoittaisi sen yli)
+	pito.tween_method(func(_v: float) -> void: _ojenna(myyja, hero), 0.0, 1.0, 1.0)
+	_ojenna(myyja, hero)
+	await get_tree().process_frame
+	_ojenna(myyja, hero)
+	var kp: Vector3 = keys.global_position
+	var k3 := _hl_kuva("auto_avainlahi", kp, _hl_suunnat(-auto_fwd + sivu * 0.5 + Vector3(0, -0.2, 0), 0.6),
+		[kp, kp + Vector3(0, 0.12, 0)], Rect2(0.25, 0.25, 0.5, 0.5), 0.6, 2.0)
+	await _hl_ajo(k3, 0.02, 1.8)
+	await _testikohta("avaimet_lahi")
+	pito.kill()
+	myyja.remove_meta("ojennus")
+	myyja.clear_ik_chain("arm_r")
+	keys.get_parent().remove_child(keys)
+	hero.attach("hand_r", keys, Vector3(0, -0.06, 0.03))
+	Sfx.play("pickup", -4.0)
+	# Otsikkokuva: auto kokonaan, hahmot sen vieressä.
+	_farm_title("OMA AUTO", "%s, vm %d" % [a.get("nimi", ""), int(a.get("vm", 0))])
+	_band.visible = true
+	var p2: Array = [pts[1], pts[3]]  # päät: jalat jäävät hintalapun taakse (_hl_vapaa näkee sen törmäyksen)
+	for q: Vector3 in [auto_tr * Vector3(-0.75, 1.0, -2.3), auto_tr * Vector3(0.75, 1.0, -2.3), katto]:
+		p2.append(q)
+	# Edestä, kamera pihan viirinauhan sisäpuolella (viirit 8 m autorivin edessä, ilman törmäystä: _hl_vapaa ei näe niitä),
+	# hahmot ja auton keula otsikkonauhan alle kuten loppukohtauksissa.
+	var k2 := _hl_kuva("auto_otsikko", (mid + katto) / 2.0, _hl_suunnat(-auto_fwd + sivu * 0.25 + Vector3(0, -0.3, 0), 0.6),
+		p2, Rect2(0.08, 0.5, 0.84, 0.38), 2.5, 7.0)
+	await _hl_ajo(k2, 0.04, 3.4)
+	await _testikohta("auto_otsikko")
+	st.bubble.queue_free()
+	await _end(done)
+
+
+## Ojentaa oikean käden esineineen (avaimet) kohti vastaanottajaa: käsi rinnan korkeudella edessä, kämmen ylös
+## (IK kuten _hl_pida). Kutsutaan joka ruutu (tween), koska animaatio kirjoittaa käden yli.
+func _ojenna(ch: Node3D, kohde: Node3D) -> void:
+	if not is_instance_valid(ch) or not is_instance_valid(kohde):
+		return
+	var to: Vector3 = ch.to_local(kohde.global_position)
+	var f := Vector3(to.x, 0, to.z).normalized()  # vastaanottajaa kohti (hahmon avaruudessa)
+	var right := f.cross(Vector3.UP).normalized()  # hahmon oikea
+	var head: Vector3 = ch.bone_position("Head")
+	var hold := Vector3(head.x, head.y - 0.5, head.z) + f * 0.42 + right * 0.12
+	var fingers := (f * 0.95 + Vector3.UP * 0.05).normalized()
+	var wrist := hold - fingers * 0.08
+	ch.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", wrist, wrist + right * 0.35 + Vector3(0, -0.5, 0) - f * 0.1)
+	ch.set_ik_orient("arm_r", Pose.palm_on(fingers, Vector3.UP, false), 1.0)
+	var esine: Variant = ch.get_meta("ojennus", null)  # ojennettava esine kämmenelle (luun kiinnitys ei seuraa IK:ta)
+	if esine is Node3D and is_instance_valid(esine):
+		(esine as Node3D).global_position = ch.to_global(hold + Vector3(0, 0.035, 0))
 
 
 # --- Mopomatka Neittävän ja Vaalan välillä (kaksi karttaa, main.gd _on_mopo_raja) --------------------------------
