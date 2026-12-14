@@ -727,7 +727,8 @@ const TALKERS := {
 	# Luku 7 Kajaani (#170): Pitkän Tanelin Tero ja tehtaan työnjohtaja (rikos/paperitehdas.gd), pomo apteekin takaovella
 	# ja mies säilytyslokeroilla (rikos/kuriiri.gd).
 	"tero": ["Tero", Color(0.9, 0.6, 0.4)], "tyonjohtaja": ["Työnjohtaja Pöllänen", Color(0.6, 0.8, 0.95)],
-	"pomo": ["Pomo (luukulla)", Color(0.8, 0.45, 0.45)], "lokeromies": ["Mies lokeroilla", Color(0.7, 0.7, 0.75)]}  # talkooruoan kysymys (luku 2, #163, _emanta_kysy)  # maatila (kaisua.gd talk_*), luku 7
+	"pomo": ["Pomo (luukulla)", Color(0.8, 0.45, 0.45)], "lokeromies": ["Mies lokeroilla", Color(0.7, 0.7, 0.75)],
+	"muutto": ["Kajaanin kämppä", Color(0.95, 0.85, 0.55)], "santtu_avaimet": ["Santtu", Color(0.45, 0.75, 1.0)]}  # talkooruoan kysymys (luku 2, #163, _emanta_kysy)  # maatila (kaisua.gd talk_*), luku 7
 const TALK_HELLO := {
 	"arto": ["No terve naapuri!", "Kas, päivää!", "Mitäs sinne?"],
 	"pekka": ["No perkele, naapuri!", "Terve terve, saatana.", "Kas, sieltähän se tulee."],
@@ -2115,7 +2116,10 @@ func _ending(id: String) -> void:
 		return
 	var kind := "loppu" if Endings.is_loppu(id) else "hetki"
 	Sfx.play("win_small", -6.0, 1.1)
-	_queue_message("%s: %s%s  ·  yhteensä %d" % ["ONNELLINEN LOPPU" if kind == "loppu" else "LEGENDAARINEN HETKI", Endings.name_of(id),
+	var otsikko := "LEGENDAARINEN HETKI"
+	if kind == "loppu":
+		otsikko = "LOPPU" if id in Endings.TARINA else "ONNELLINEN LOPPU"
+	_queue_message("%s: %s%s  ·  yhteensä %d" % [otsikko, Endings.name_of(id),
 		"  ·  UUSI! %d / %d" % [endings.distinct(kind), Endings.max_count(kind)] if new else "", endings.total(kind)], 4.5)
 	_save_game()
 
@@ -14869,7 +14873,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
+const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri", "muutto_kajaani"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; luku 8 (#170): muutto_kajaani (muutto ja loput); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -18131,12 +18135,13 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
-				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena":
+				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
 			# tarina_kamppa, kamppa_sisa ja muutto (#169): luku 6 Oma kämppä, kämpän sisätila ja muuttopäivä.
 			# tarina_kajaani ja kajaani_* (#170): luku 7 Kajaani ja sen neljä tietä (tehdas, koju, kuriiri, Helena).
+			# tarina_muutto (#170): luku 8 Muutto ja tarinan loput (rikos/muutto_kajaani.gd, cutscene.gd tarina_loppu).
 			var saved_tm := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
 			var tm: Node = load("res://tools/testit/%s.gd" % scene).new()
 			tm.main = self

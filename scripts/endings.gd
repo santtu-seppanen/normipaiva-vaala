@@ -31,12 +31,24 @@ const ENDINGS := [
 	["vhs_kuuluisuus", "Paikallinen VHS-kuuluisuus", "Temppukasetti kiersi Vaalasta Kajaanin torille, ja mummot tunnistivat. Kimmon mukaan se on mennyt Seinäjoellekin."],
 	["turnajaiskuningas", "Turnajaiskuningas", "Sankko päässä ja pömpelipeitsi tanassa joka kylän ritari nurin, Neittävältä Kajaaniin. Sir Seppo luovutti kannen."],
 	["oma_kamppa", "Oma kämppä", "Muutto pois Santun mökiltä: muuttolaatikot mopolla, mummon nojatuoli ja ensimmäinen yö omassa kämpässä Vaalassa."],
+	# Tarinan loput (luku 8, docs/tarinarunko.md "Loput", rikos/muutto_kajaani.gd): muuttopäivän aamu ratkaisee.
+	["tarina_pidatetty", "Pidätetty", "Roivainen odotti muuttokuorman vieressä. Vuoden päästä Santtu haki vankilan portilta: patja on vielä kuistilla."],
+	["tarina_perinta", "Perintä", "Uuden kämpän rapussa odotti mopopoikien pomo. Kassi lensi ikkunasta, ja kehä sulkeutui Paapelin pihassa."],
+	["tarina_kuriiri", "Kuriiri", "Rahaa ja hieno kämppä Lehtikankaalla, mutta Helena ei vastaa eikä Santtu soita. Huumeet on vaarallisia. Oikeasti."],
+	["tarina_harmaa", "Harmaa mies", "Yhteinen kämppä ja koju torilla. Helena katsoi kassalaatikkoa pitkään: mistä nää tavarat oikein tulee?"],
+	["tarina_yksin", "Yksin Kajaanissa", "Yksiö, työvuoro ja puhelu Santulle: ens lauantaina saunaan? Helena ohitti kadulla ja hymyili."],
+	["tarina_normipaiva", "Normipäivä", "Muuttokuorma Talbotissa, Masa ajoi ja Santtu toi savukalaa. Illalla saunassa Helena näki itsensä uudessa pelissä."],
+	["tarina_isanta", "Paapelin isäntä", "Santtu antoi mökin avaimet. Helena muutti Paapeliin, ja sankari istuu kannolla kahvikupin kanssa."],
 	["megamanta", "Mega Mantan kuningas", "Mantan Grillin pihapöydässä tulisella enemmän Mega Mantoja kuin jääkäri Heikkinen. Heikkinen laski paperit ja mittasi sämpylät, eikä usko vieläkään."],
 ]
 
 ## Oikeat onnelliset loput: päivä päättyy loppukohtaukseen (mökkibileet). Muut ovat
 ## legendaarisia hetkiä: saavutuksia, joiden jälkeen peli jatkuu.
-const LOPUT := ["mokkibileet"]
+const LOPUT := ["mokkibileet", "tarina_pidatetty", "tarina_perinta", "tarina_kuriiri", "tarina_harmaa", "tarina_yksin",
+	"tarina_normipaiva", "tarina_isanta"]
+## Tarinan loput (luku 8): kaikki eivät ole onnellisia, joten ilmoitus on "LOPPU" (main.gd _ending).
+const TARINA := ["tarina_pidatetty", "tarina_perinta", "tarina_kuriiri", "tarina_harmaa", "tarina_yksin", "tarina_normipaiva",
+	"tarina_isanta"]
 
 ## Legendaariset hetket, jotka koetaan lavastettuna kohtauksena (cutscene.gd): ei erillistä ilmoitusta, vaan kohtauksen
 ## jälkeen hillitty rivi päiväkirjan uudesta tarinasta.
