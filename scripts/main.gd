@@ -15537,11 +15537,19 @@ func _save_game() -> void:
 
 ## Häviö: WASTED-välianimaatio ja Santun motkotus, sitten uusi päivä lähimmästä turvapaikasta.
 ## at = häviön paikka (oletus pelaaja); annettuna (mopomatka) uusi päivä alkaa kotoa.
+## Kajaanin häviö menee _lose_kajaaniin. Vaalan sisätilassa lyyhistyminen kuvataan paikan päällä (ohjattavan kävelijän
+## kohdalla), ja sisätila suljetaan vasta välianimaation jälkeen kuten sammuessa (_vaala_sisatila_kiinni, V-263).
 func _lose(reason: String, cause := "default", at := Vector3.INF) -> void:
 	if state == "cutscene" or trailer_safe:
 		return
 	if _lose_kajaani(reason, cause):
 		return
+	var alku_tila := state
+	var aw := _active_walker()
+	if at == Vector3.INF and aw != null:
+		at = aw.global_position
+	if aw != null and "controls_enabled" in aw:
+		aw.controls_enabled = false
 	state = "cutscene"
 	_task_failed()
 	player.controls_enabled = false
@@ -15559,14 +15567,51 @@ func _lose(reason: String, cause := "default", at := Vector3.INF) -> void:
 		kf.y = 0.0
 		cutscene.wasted_phone(player.global_position if at == Vector3.INF else at, reason, cause, kw, kf,
 			"Aamu kämpillä. Kaikki paikat on kipeinä.",
-			func() -> void: _kamppa_morning("Heräsit kämpiltä. Joku oli tuonut sut kotiin.\n", true))
+			func() -> void:
+				_vaala_sisatila_kiinni(alku_tila)
+				_kamppa_morning("Heräsit kämpiltä. Joku oli tuonut sut kotiin.\n", true))
 		return
 	var wake := _koti_spawn()
 	var face: Vector3 = wake - mokki.gpos(Vector3(Mokki.COTTAGE_LOCAL.x, 0, Mokki.COTTAGE_LOCAL.y))  # kuistilta poispäin mökistä
 	face.y = 0.0
 	cutscene.wasted_phone(player.global_position if at == Vector3.INF else at, reason, cause, wake, face,
 		"Aamu Paapelin kuistilla. Kaikki paikat on kipeinä.",
-		func() -> void: _new_day(wake, true, "Heräsit Paapelin kuistilta. Joku oli tuonut sut pihaan.\n"))
+		func() -> void:
+			_vaala_sisatila_kiinni(alku_tila)
+			if _in_vaala:  # Vaalan sisätilasta: mopo ja Vaalan tila kotiin kuten _on_mopo_killed
+				state = _vaala_state
+				_mopo_end_quiet()
+			_new_day(wake, true, "Heräsit Paapelin kuistilta. Joku oli tuonut sut pihaan.\n"))
+
+
+## Vaalan, mökin ja retken sisätila kiinni häviön jälkeen (_lose): samat sulut kuin _pass_outin haaroissa, ilman tekstejä.
+## Ulkona ei tehdä mitään (Vaalan mopomatkan häviö menee _on_mopo_killediin).
+func _vaala_sisatila_kiinni(tila: String) -> void:
+	match tila:
+		"in_kamppa":
+			if kamppa_int != null and kamppa_int.active:
+				kamppa_int.leave()
+		"in_mokki":
+			mokki_int.leave()
+		"in_taneli":
+			taneli_int.leave()
+		"in_retki":
+			_retki_close()
+			if _retki_id == "varuskunta" and kajaani != null:  # Kajaanista tultu: Kajaani piiloon
+				kajaani.visible = false
+				kajaani.process_mode = Node.PROCESS_MODE_DISABLED
+		"in_asema":
+			asema_int.leave()
+		"in_siitari":
+			siitari_int.leave()
+		"in_apteekki":
+			apteekki_int.leave()
+		"in_urheilutalo":
+			urheilutalo_int.leave()
+		"in_shop":
+			interior.leave()
+			interior.vaala = false
+			_shop_vaala = false
 
 
 ## V-263 (1), luku 7 (#170): häviö Kajaanissa tai sen sisätilassa (kuriiripidätys linja-autoasemalla, yliannos). WASTED
@@ -17259,6 +17304,13 @@ func _update_hud() -> void:
 		_minimap.player = player
 		_paper.player = player
 	preload("res://scripts/bubble.gd").far_limit = 30.0 if _in_vaala and _minimap.vaala_on else 0.0
+	# Puhekuplat väistävät kelloa ja sen alla olevaa tilariviä (bubble.gd hud_rects, V-240).
+	var kupla_hud: Array[Rect2] = []
+	if _hud.visible and _clock_hud.visible:
+		kupla_hud.append(Rect2(_clock_hud.position - Vector2(0, 6), ClockHud.SIZE + Vector2(0, 12)))
+		if _stats.visible and _stats.text != "":
+			kupla_hud.append(Rect2(_stats.position, _stats.size))
+	preload("res://scripts/bubble.gd").hud_rects = kupla_hud
 	if _minimap.vaala_on:
 		_minimap.vaala = mopo_trip.world  # kartta pelaajan alueen mukaan (Neittävä tai Vaala)
 		_minimap.vaala_mopo = mopo_trip.mopo if _in_vaala or mopo_trip.mopo.visible else null  # kotipaikalla piilossa oleva mopo ei kartalle
@@ -17587,7 +17639,10 @@ func _coffee() -> void:
 ## Kajaanin katu ja sen sisätilat: sammuminen vie Hotelli Valjukseen (_pass_out_kajaani). Uusi Kajaanin sisätila
 ## lisätään tähän, NIGHT_STATESiin ja _pass_out_kajaanin tekstiin.
 const KAJAANI_STATES := ["in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
-const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_taneli", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa"]
+## Yön tikki (väsymys, sammuminen) ja kuulokkeet: ulkona ja vapaissa sisätiloissa (VAPAAT_SISATILAT); uusi tila tarvitsee
+## myös oman haaran _pass_outiin (sisätilasta poistuminen), muuten sammuminen jättää sisätilan auki (V-266).
+const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_taneli", "in_asema",
+	"in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa"]
 
 
 func _night_tick(delta: float) -> void:
@@ -17671,7 +17726,8 @@ func _pass_out(kanni := false) -> void:
 	var drunk := _humala_peak > 0.4 or kanni
 	# Kännissä sammuminen kesken päivän: kodin ja mökin ulkopuolella lompakko on herätessä kevyempi.
 	var lost := 0
-	if kanni and state != "in_kamppa" and (_in_vaala or state in ["in_taneli", "in_asema", "in_siitari", "in_shop", "in_retki"]):
+	if kanni and state != "in_kamppa" and (_in_vaala or state in ["in_taneli", "in_asema", "in_siitari", "in_shop", "in_retki",
+			"in_apteekki", "in_urheilutalo"]):
 		lost = mini(int(money), randi_range(2, 15))
 	var spawn := Vector3.ZERO
 	var intro := ""
@@ -17683,7 +17739,8 @@ func _pass_out(kanni := false) -> void:
 	# Luku 6 (#169): oma kämppä on koti. Vaalassa ja retkiltä herätään kämpästä; mökillä ja sen pihalla Santun luota.
 	var alku_tila := state
 	var kamppaan: bool = rikos_osa("kamppa").koti() and state != "in_mokki" and \
-			(_in_vaala or state in ["in_kamppa", "in_asema", "in_siitari", "in_shop", "in_retki", "in_taneli"])
+			(_in_vaala or state in ["in_kamppa", "in_asema", "in_siitari", "in_shop", "in_retki", "in_taneli", "in_apteekki",
+			"in_urheilutalo"])
 	match state:
 		"in_kamppa":
 			kamppa_int.leave()
@@ -17722,6 +17779,16 @@ func _pass_out(kanni := false) -> void:
 			_mopo_end_quiet()
 			spawn = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
 			intro = "Sammuit Siitarin terassille. Santtu haki sut autolla ja kirosi koko matkan.\n"
+		"in_apteekki":
+			apteekki_int.leave()
+			_mopo_end_quiet()
+			spawn = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
+			intro = "Sammuit apteekin odotustuoliin. Farmaseutti soitti Santulle, ja Santtu haki sut autolla.\n"
+		"in_urheilutalo":
+			urheilutalo_int.leave()
+			_mopo_end_quiet()
+			spawn = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
+			intro = "Sammuit diskon penkille. Valvoja kantoi sut ulos, ja Santtu haki sut autolla.\n"
 		"in_shop":
 			interior.leave()
 			interior.vaala = false
@@ -17745,7 +17812,9 @@ func _pass_out(kanni := false) -> void:
 			"in_siitari": "Sammuit Siitarin terassille. Baarimikko soitti taksin, joka toi sut kämpille.\n",
 			"in_shop": "Sammuit Tervaportin kassajonoon. Kauppias talutti sut kämpille.\n",
 			"in_retki": "Sammuit retkellä. Taksikuski kuljetti sut kämpille eikä sanonut mitään.\n",
-			"in_taneli": "Sammuit Pitkän Tanelin nurkkapöytään. Taksi toi sut kämpille.\n"}.get(alku_tila,
+			"in_taneli": "Sammuit Pitkän Tanelin nurkkapöytään. Taksi toi sut kämpille.\n",
+			"in_apteekki": "Sammuit apteekin odotustuoliin. Farmaseutti soitti taksin, joka toi sut kämpille.\n",
+			"in_urheilutalo": "Sammuit diskon penkille. Valvoja talutti sut kämpille.\n"}.get(alku_tila,
 			"Sammuit kesken illan. Joku kuskasi sut kämpille ja jätti oven auki.\n")
 	if kanni:
 		money -= lost
@@ -17768,6 +17837,7 @@ func _advance_clock(minutes: float) -> void:
 
 
 # --- Debug -------------------------------------------------------------------
+var _testi_hud := false  # --nohud-ajossa kohtaus voi näyttää HUDin hetkeksi (esim. kuplan väistö kellosta, siitaripelit)
 # `godot --path . -- --shot=/polku/kuva.png [--scene=shop|juntti|wife] [--nohud]`
 # ottaa kuvakaappauksen n. 1,5 s jälkeen ja sulkee pelin. --nohud piilottaa HUDin (lappu, minikartta, palkit)
 # julisteen kuvia varten; minipelien omat kerrokset jäävät näkyviin.
@@ -17841,7 +17911,9 @@ func _maybe_screenshot() -> void:
 	if path.is_empty():
 		return
 	if nohud:
-		get_tree().process_frame.connect(func() -> void: _hud.visible = false)
+		get_tree().process_frame.connect(func() -> void:
+			if not _testi_hud:
+				_hud.visible = false)
 	_draw_when_hidden()
 	await get_tree().process_frame
 	if scene != "" and not scene in TESTIT_NAYTOS1:
@@ -18659,6 +18731,39 @@ func _maybe_screenshot() -> void:
 					await get_tree().process_frame
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+			# V-240: baarimikon tervehdyskupla (salin yläreunassa) ei jää kellon alle: kuplan ruutualue vs. kello (HUD näkyviin).
+			_testi_hud = true
+			_hud.visible = true
+			await snap.call("_tervehdys.png", 20)
+			var tb: Label3D = siitari_int._bubbles[siitari_int._bartender]
+			var tcam := get_viewport().get_camera_3d()
+			var tp := tcam.unproject_position(tb.global_position)
+			var tls: float = tb.pixel_size * get_viewport().get_visible_rect().size.y / (2.0 * tan(deg_to_rad(tcam.fov) / 2.0))
+			var tw: float = minf(float(tb.text.length()), 17.0) * tb.width / 17.0 * tls
+			var trect := Rect2(tp.x - tw / 2.0, tp.y - 2.0 * tb.font_size * 1.25 * tls, tw, 2.0 * tb.font_size * 1.25 * tls)
+			var crect := Rect2(_clock_hud.position, ClockHud.SIZE)
+			print("SIITARI tervehdys '%s' kupla %s kello %s" % [tb.text, trect, crect])
+			if tb.text == "" or trect.intersects(crect):
+				print("TESTI VIKA tervehdyskupla kellon alla tai puuttuu (V-240)")
+			# V-237: pitkä viesti ja keskusteluikkuna yhtä aikaa: viestin teksti keskusteluikkunan yläpuolella.
+			_show_message("Kaisuan hommat: traktorilla ([F]) pellolle, heinät kuormaan ja kuorma latoon. Isäntä maksaa illalla.", 8.0)
+			_talk_kind = _talk_state_kind()  # muuten _talk_watch sulkee testin ikkunan heti (ei puhujaa)
+			_talk_node = null
+			_talk_box.open("Testi", Color(0.95, 0.8, 0.45), "Terve. Mitäs sulle kuuluu? Kävitkö jo pellolla, vai lähetäänkö yhdessä?",
+				[{"id": "a", "text": "Hyvää kuuluu."}, {"id": "b", "text": "En vielä."}, {"id": "c", "text": "Lähetään."}])
+			await snap.call("_viesti_keskustelu.png", 20)
+			var vr := _msg.get_global_rect()
+			var vh: float = _msg.get_visible_line_count() * _msg.get_line_height()
+			var vy1: float = vr.get_center().y + vh / 2.0
+			var vp: Rect2 = _talk_box._panel.get_global_rect()
+			print("SIITARI viesti %s rivejä %d tekstin alareuna %.0f, keskusteluikkuna %s" % [vr, _msg.get_visible_line_count(), vy1, vp])
+			if not _talk_box.is_open() or vy1 > vp.position.y or vr.get_center().y - vh / 2.0 < 0.0:
+				print("TESTI VIKA viesti keskusteluikkunan takana tai ruudun yli, tai ikkuna sulkeutui (V-237, auki %s)"
+					% _talk_box.is_open())
+			_talk_box.visible = false  # ei close(): _talk_end palauttaisi ohjauksen kesken testin
+			_msg.text = ""
+			_msg_time = 0.0
+			_testi_hud = false
 			siitari_int.walker.position = siitari_int.spots.hedelmapeli[0] + Vector3(0.8, 0, 1.4)
 			await snap.call("_sali.png", 40)
 			siitari_int.walker.position = siitari_int.spots.hedelmapeli[0]
@@ -26795,11 +26900,13 @@ func _maybe_screenshot() -> void:
 				print("TESTI VIKA heitinpaikan E-kohde ei löydy kävellen (%s)" % vk.spot)
 			if "_krh_day" in self:
 				set("_krh_day", -1)  # tallennus voi muistaa edellisen ajon harjoituksen samalta päivältä
+			print("VK ennen harjoitusta: viikonpäivä %d, kello %s, humala %.2f, krh_day %d, päivä %d, retki %s" % [_weekday(),
+				_hhmm(clock_min), tilat.value("humala"), _krh_day, day, _retki_id])
 			_on_retki_acted("kranaatinheitin")
 			await frames.call(30)
 			print("VK heitinharjoitus: tila %s, peli %s" % [state, get("_krh_game") != null])
 			if has_method("_start_kranaatinheitin") and state != "minigame":
-				print("TESTI VIKA heitinharjoitus ei käynnistynyt arkena klo 9 (tila %s)" % state)
+				print("TESTI VIKA heitinharjoitus ei käynnistynyt arkena klo 9 (tila %s, viesti \"%s\")" % [state, _msg.text])
 			await vshot.call("_heitinharjoitus.png")
 			if get("_krh_game") != null:
 				var gm: Node = get("_krh_game")
