@@ -18747,6 +18747,8 @@ func _maybe_screenshot() -> void:
 				print("TESTI VIKA tervehdyskupla kellon alla tai puuttuu (V-240)")
 			# V-237: pitkä viesti ja keskusteluikkuna yhtä aikaa: viestin teksti keskusteluikkunan yläpuolella.
 			_show_message("Kaisuan hommat: traktorilla ([F]) pellolle, heinät kuormaan ja kuorma latoon. Isäntä maksaa illalla.", 8.0)
+			_talk_kind = _talk_state_kind()  # muuten _talk_watch sulkee testin ikkunan heti (ei puhujaa)
+			_talk_node = null
 			_talk_box.open("Testi", Color(0.95, 0.8, 0.45), "Terve. Mitäs sulle kuuluu? Kävitkö jo pellolla, vai lähetäänkö yhdessä?",
 				[{"id": "a", "text": "Hyvää kuuluu."}, {"id": "b", "text": "En vielä."}, {"id": "c", "text": "Lähetään."}])
 			await snap.call("_viesti_keskustelu.png", 20)
@@ -18755,8 +18757,9 @@ func _maybe_screenshot() -> void:
 			var vy1: float = vr.get_center().y + vh / 2.0
 			var vp: Rect2 = _talk_box._panel.get_global_rect()
 			print("SIITARI viesti %s rivejä %d tekstin alareuna %.0f, keskusteluikkuna %s" % [vr, _msg.get_visible_line_count(), vy1, vp])
-			if vy1 > vp.position.y or vr.get_center().y - vh / 2.0 < 0.0:
-				print("TESTI VIKA viesti keskusteluikkunan takana tai ruudun yli (V-237)")
+			if not _talk_box.is_open() or vy1 > vp.position.y or vr.get_center().y - vh / 2.0 < 0.0:
+				print("TESTI VIKA viesti keskusteluikkunan takana tai ruudun yli, tai ikkuna sulkeutui (V-237, auki %s)"
+					% _talk_box.is_open())
 			_talk_box.visible = false  # ei close(): _talk_end palauttaisi ohjauksen kesken testin
 			_msg.text = ""
 			_msg_time = 0.0
