@@ -501,7 +501,8 @@ pätkä testikohdasta toiseen (`cutscene.gd test_pysayta`), ja muu osa kelataan 
 `Engine.time_scale`, `KELAUS`); näkyvä kesto tulostuu riville `TRAILERI kohtaus`. Movie Maker
 1920x1080 30 fps (`AJO_RESOLUUTIO`), ääneksi päävalikon biisi alusta (ffmpeg, häivytys lopussa). Tulos `traileri.mp4` (ei
 gitissä). Nopea tarkistus: `tools/testit/aja.sh scene traileri --tr=kuvat` (kuva jokaisesta otosta), yksi osa
-`--tr-osa=<alku|paapeli|kaisua|tynnyri|mopolla|vaala|tiet|helena|kamppa|kajaani|loput>`.
+`--tr-osa=<alku|paapeli|kaisua|tynnyri|mopolla|vaala|tiet|helena|kamppa|kajaani|loput>`. Koko kuva-ajo kestää tässä
+ympäristössä n. 1,7 h (`GODOT_AIKARAJA=7000`), yksi osa 10–25 min.
 
 ## Hengityksen äänet
 
