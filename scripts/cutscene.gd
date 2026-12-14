@@ -36,10 +36,13 @@ var _prev_cam: Camera3D
 ## Välianimaatioiden kello (ms): ruutujen skaalaamattomat deltat yhteen. Pelissä sama kuin seinäkello, mutta
 ## Movie Maker -tallennuksessa (traileri, kiinteä fps) kulkee videon tahtiin, kun Time.get_ticks_msec ei kulkisi.
 var _clock_ms := 0.0
+## Kelauskerroin (traileri: välianimaation loppu mustan alla, tools/traileri/traileri.gd _kohtaus): kello, odotukset ja
+## häivytykset kulkevat tällä kertoimella. Pelissä aina 1.
+var pikakelaus := 1.0
 
 
 func _process(delta: float) -> void:
-	_clock_ms += delta / maxf(Engine.time_scale, 0.001) * 1000.0
+	_clock_ms += delta / maxf(Engine.time_scale, 0.001) * 1000.0 * pikakelaus
 
 
 func _now_ms() -> float:
@@ -111,7 +114,7 @@ func _layout_bars(amount: float) -> void:
 
 
 func _wait(sec: float) -> void:
-	await get_tree().create_timer(sec, true, false, true).timeout
+	await get_tree().create_timer(sec / maxf(pikakelaus, 0.001), true, false, true).timeout
 
 
 ## Repliikin kohta: vähintään min_sec, mutta aina äänen kesto + VOICE_TAIL, ettei seuraava repliikki katkaise edellistä.
@@ -123,7 +126,7 @@ func _say_wait(text: String, min_sec: float, group := "muu") -> void:
 
 
 func _tween() -> Tween:
-	return create_tween().set_ignore_time_scale(true)
+	return create_tween().set_ignore_time_scale(true).set_speed_scale(pikakelaus)
 
 
 var hide_nodes: Array = []  # pelaajan hahmot piiloon välianimaation ajaksi
