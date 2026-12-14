@@ -1,8 +1,9 @@
 extends Node
 ## Pelin traileri tarinan mukaan (docs/tarinarunko.md): Paapeli, Kaisua, tynnyrisauna ja mopo, Vaala (Siitari, lava, mopopojat,
 ## amikset ja Talbot, työkkäri, apteekin takaovi, Roivainen), Helena, oma kämppä, Kajaani ja loput. Kamera-ajot pelin
-## omissa paikoissa; tekstikortit ja tekstitykset CanvasLayerillä. Ääni lisätään jälkikäteen päävalikon biisistä
-## (tools/traileri/tee.sh: Movie Maker -> ffmpeg).
+## omissa paikoissa ja pelin omat välianimaatiot (_kohtaus: halot, tynnyrisaunan ensilöylyt, mopon avaimet, Helena mopon
+## kyydissä, muuttopäivä, linnan ilta ja loppu 6); tekstikortit ja tekstitykset CanvasLayerillä. Ääni lisätään
+## jälkikäteen päävalikon biisistä (tools/traileri/tee.sh: Movie Maker -> ffmpeg).
 ## Ajo: tools/traileri/tee.sh  (tai still-kuvat: godot --path . -- --shot=/tmp/t.png --scene=traileri --tr=kuvat)
 
 var main: Node3D
@@ -20,7 +21,14 @@ var shot_n := 0
 var frame_n := 0
 
 const FPS := 30.0
+const KELAUS := 16.0  # välianimaation näyttämättömät osat mustan alla tällä kertoimella (_kohtaus)
+const KOHTA_MAX := 90.0  # s: testikohtaa odotetaan enintään (kohtaus jumissa -> jatketaan)
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
+const Mokki := preload("res://scripts/mokki.gd")
+const Looks := preload("res://scripts/looks.gd")
+const Cutscene := preload("res://scripts/cutscene.gd")
+const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
+const Korpikeittaja := preload("res://scripts/korpikeittaja.gd")
 
 
 func _frames(n: int) -> void:
@@ -202,6 +210,76 @@ func _follow(n3: Node3D, off: Vector3, look: Vector3, secs: float, tag: String, 
 			await get_tree().process_frame
 
 
+# --- Pelin välianimaatiot ------------------------------------------------------------------------------------------
+
+## Pelin oma välianimaatio (cutscene.gd) trailerissa ilman pelin tilaa: aloita käynnistää sen. Näytetään testikohdasta
+## alku ("" = alusta) testikohtaan loppu ("" = enint sekuntia) ja pidetään loppukohtaa katso sekuntia; näyttö katkeaa
+## viimeistään enint sekunnin jälkeen. Muu osa kelataan mustan alla (cutscene.pikakelaus ja Engine.time_scale), ja
+## lopuksi trailerin kamera takaisin. piilota: pelaajan hahmot ja muut kohtauksen ajaksi piiloon (cutscene.hide_nodes).
+## kuvat-tilassa kaikki kelataan ja kuva otetaan loppukohdasta.
+func _kohtaus(aloita: Callable, alku: String, loppu: String, katso: float, enint: float, tag: String, piilota: Array = []) -> void:
+	var cs: Node = main.cutscene
+	_sub("", "")
+	black.visible = true
+	for nd in piilota:
+		if nd != null and not nd in cs.hide_nodes:
+			cs.hide_nodes.append(nd)
+	cs.test_pysayta.clear()
+	for k in [alku, loppu]:
+		if k != "":
+			cs.test_pysayta[k] = true
+	_kelaa(alku != "" or kuvat)
+	aloita.call()
+	await get_tree().process_frame
+	if alku != "":
+		await _odota_kohta(alku)
+		cs.test_pysayta.erase(alku)
+	_kelaa(kuvat)
+	black.visible = false
+	var n0 := frame_n
+	if loppu != "":
+		while cs.test_odottaa != loppu and cs.busy and (frame_n - n0) < int(enint * FPS) and not (kuvat and (frame_n - n0) > KOHTA_MAX * FPS):
+			await get_tree().process_frame
+	else:
+		await _secs(enint)
+	if cs.test_odottaa == loppu or loppu == "":
+		await _secs(minf(katso, maxf(0.0, enint - (frame_n - n0) / FPS)))
+	print("TRAILERI kohtaus %s: %.1f s näkyvissä (loppukohta %s)" % [tag, (frame_n - n0) / FPS, cs.test_odottaa == loppu])
+	await _shot(tag)
+	black.visible = true
+	_kelaa(true)
+	cs.test_pysayta.clear()
+	var n1 := frame_n
+	while cs.busy and (frame_n - n1) < int(KOHTA_MAX * FPS):
+		await get_tree().process_frame
+	_kelaa(false)
+	for nd in piilota:
+		cs.hide_nodes.erase(nd)
+	cam.current = true
+	main._hud.visible = false
+
+
+## Näkyykö kohta kamerasta (törmäyskappaleet; pois-kappaleen omat törmäykset ohitetaan).
+func _vapaa(from: Vector3, to: Vector3, pois: CollisionObject3D = null) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	if pois != null:
+		q.exclude = [pois.get_rid()]
+	return main.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func _kelaa(on: bool) -> void:
+	main.cutscene.pikakelaus = KELAUS if on else 1.0
+	Engine.time_scale = KELAUS if on else 1.0
+
+
+func _odota_kohta(nimi: String) -> void:
+	var n0 := frame_n
+	while main.cutscene.test_odottaa != nimi and (frame_n - n0) < int(KOHTA_MAX * FPS):
+		await get_tree().process_frame
+	if main.cutscene.test_odottaa != nimi:
+		print("TRAILERI testikohta %s ei tullut" % nimi)
+
+
 # --- Maailmat --------------------------------------------------------------------------------------------------------
 
 func _m(x: float, z: float, up := 0.0) -> Vector3:
@@ -299,11 +377,56 @@ func _paapeli() -> void:
 	await _orbit(st, 3.2, 1.3, 1.0, atan2(sf.z, sf.x), 0.6, 3.8, "santtu", 45.0)
 	_sub("", "")
 	# Santun hommat: halkopino ja sahapukki, savusauna, laituri.
-	await _fly(_m(-11, 9, 1.6), _m(-13, 11, 1.8), _m(-16, 15, 0.8), _m(-17, 16, 0.6), 2.6, "halot")
+	await _halot()
 	await _orbit(_m(5.9, 19.1), 8.0, 2.6, 1.6, -PI * 0.3, 0.6, 3.0, "savusauna")
 	_sub("Santtu", "Se savusauna on ihan retuperällä.")
 	await _fly(_m(6, 36, 1.7), _m(8, 46, 1.4), _m(9, 56, 0.6), _m(9, 70, 0.5), 3.0, "laituri")
 	_sub("", "")
+
+
+## Syli halkoja pinosta savusaunan pesään (pelin oma kantaminen, main.gd _set_carry "halot"): pelaaja kävelee
+## eteenpäin-näppäimellä kohti saunaa, kamera edessä viistosti.
+func _halot() -> void:
+	var mk: Node3D = main.mokki
+	var wo: CharacterBody3D = main.walker_out
+	# Mökin kehyksessä: pino (HALKO_LOCAL) -> savusauna (SAUNA_C, länsiseinä x 4,2). Alku kesäkeittiön katoksen ohi
+	# (katos, tiski ja savustin olivat etualalla), loppu ennen saunaa (seuraavaksi kuva kävelijän seurannasta jäi seinään).
+	var alku: Vector3 = mk.gpos(Vector3(-9.0, 0.3, 18.7))
+	var sauna: Vector3 = mk.gpos(Mokki.SAUNA_C)
+	wo.global_position = alku
+	var d0: Vector3 = sauna - alku
+	wo.rotation.y = atan2(-d0.x, -d0.z)  # kävelijän eteen on -Z
+	wo.controls_enabled = true
+	main._set_carry("halot")
+	await _frames(4)
+	# Kiinteä kamera polun vierellä (järven puoli tai pihan puoli), josta näkyy polun keskikohtaan: ensimmäinen vapaa.
+	var keski: Vector3 = mk.gpos(Vector3(-3.5, 1.1, 18.9))
+	var kp: Vector3 = mk.gpos(Vector3(-1.2, 1.5, 22.4))
+	for c: Vector3 in [mk.gpos(Vector3(-1.2, 1.5, 22.4)), mk.gpos(Vector3(-1.5, 1.5, 15.6)), mk.gpos(Vector3(-6.0, 1.5, 22.6)),
+			mk.gpos(Vector3(1.0, 1.6, 20.5))]:
+		if _vapaa(c, keski) and _vapaa(c, keski + Vector3(0, -0.6, 0)):
+			kp = c
+			break
+	print("TRAILERI halot kamera %s" % mk.to_local(kp))
+	cam.current = true
+	cam.fov = 50.0
+	main._hud.visible = false
+	var n := int(3.2 * FPS)
+	for i in n + 1:
+		var d: Vector3 = sauna - wo.global_position
+		wo.rotation.y = atan2(-d.x, -d.z)
+		Input.action_press("forward")
+		cam.global_position = kp
+		cam.look_at(wo.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+		var lx: float = mk.to_local(wo.global_position).x
+		if (kuvat and (lx >= -3.5 or i == n)) or (not kuvat and i == n / 2):
+			await _shot("halot")
+			if kuvat:
+				break
+		else:
+			await get_tree().process_frame
+	Input.action_release("forward")
+	main._set_carry("")
 
 
 func _kaisua() -> void:
@@ -353,18 +476,31 @@ func _tynnyri() -> void:
 	# Tervahauta savuaa.
 	await _orbit(_m(-11, 22), 7.0, 2.2, 0.8, PI * 0.9, 0.5, 2.6, "tervahauta")
 	var nv: Node3D = main.mopo_trip.neittava
-	var bd: Vector3 = nv.barrel_door
-	var lf: Vector3 = nv.laavu_fire
-	if bd == Vector3.ZERO:
+	var hide: Array = [main.walker_out, mk.santtu]
+	if nv != null and nv.has_method("barrel_frame"):
+		# Ensilöylyt (main.gd _tynnyri_loylyt): Santtu ja Korpi-Kalle tulevat korjatulle saunalle, sitten löylyt.
+		var frame: Transform3D = nv.barrel_frame()
+		var ground_l := func(p: Vector3) -> Vector3:
+			var l: Vector3 = nv.to_local(p)
+			return nv.to_global(Vector3(l.x, nv.h(l.x, l.z), l.z))
+		var cast := {"santtu_look": Mokki.SANTTU_LOOK, "kalle_look": Korpikeittaja.KALLE}
+		_cap("KESKIMMÄISEN TYNNYRISAUNA")
+		await _kohtaus(func() -> void: main.cutscene.tynnyri_saapuminen(frame, ground_l, cast, TynnyriSauna.SAAPUU_REPLIIKIT,
+			func() -> void: pass), "", "saapuu", 0.5, 6.0, "tynnyri_saapuu", hide)
+		_cap("")
+		await _kohtaus(func() -> void: main.cutscene.sauna_relax(frame, false, func() -> void: pass, Cutscene.SAUNA_TYNNYRI, true,
+			[], TynnyriSauna.LOYLY_JUTTU), "sauna_alku", "sauna_kauha", 0.5, 4.5, "tynnyri_loylyt", hide)
+	else:
 		print("TRAILERI tynnyrisaunaa ei löydy")
-		return
-	_cap("KESKIMMÄISEN TYNNYRISAUNA")
-	await _orbit(_wv(nv, bd), 8.5, 2.6, 1.0, atan2(bd.z - lf.z, bd.x - lf.x) - 0.9, 0.5, 3.4, "tynnyrisauna")
-	_cap("")
-	_sub("Santtu", "Nyt sää oot valmis.")
-	# Mopon avaimet: mopo pihassa iltavalossa.
-	await _orbit(_m(-1.2, -8.0), 3.4, 1.1, 0.6, PI * 0.25, 0.6, 2.8, "mopo", 50.0)
-	_sub("", "")
+	# Mopon avaimet pihassa (main.gd _tynnyri_avaimet): "Nyt sää oot valmis."
+	var ground_m := func(p: Vector3) -> Vector3:
+		var l: Vector3 = mk.to_local(p)
+		return mk.to_global(Vector3(l.x, Mokki.h(l.x, l.z), l.z))
+	var sp: Vector3 = ground_m.call(mk.to_global(Mokki.MOPO_LOCAL + Vector3(1.6, 0, 0.9)))
+	var hp: Vector3 = ground_m.call(mk.to_global(Mokki.MOPO_LOCAL + Vector3(1.6, 0, 2.3)))
+	await _kohtaus(func() -> void: main.cutscene.mopon_avaimet(sp, hp, ground_m, Mokki.SANTTU_LOOK, TynnyriSauna.SANTTU_VALMIS,
+		"NÄYTÖS II: VAALA", "Mopon avaimet. Vaala, retket ja juna aukeavat.", func() -> void: pass), "", "avaimet", 1.2, 6.0,
+		"avaimet", hide)
 
 
 func _mopolla() -> void:
@@ -469,6 +605,9 @@ func _helena() -> void:
 	await _orbit(_wv(vl, ud), 9.0, 2.5, 1.5, PI * 1.2, 0.5, 3.4, "uitto")
 	_sub("", "")
 	_cap("")
+	# Helena mopon kyydissä (main.gd _on_mopo_raja: kyytilainen Cutscene.HELENA).
+	await _kohtaus(func() -> void: main.cutscene.mopo_ride("neittava", Cutscene.HELENA, func() -> void: pass), "", "", 0.0, 3.6,
+		"helena_mopo", [main.mopo_trip.mopo, main.walker_out])
 
 
 func _kamppa() -> void:
@@ -485,9 +624,21 @@ func _kamppa() -> void:
 		print("TRAILERI Kiertotie 3 puuttuu")
 		c = vl.siitari_door
 	_cap("OMA KÄMPPÄ, KIERTOTIE")
-	_sub("", "Muutto pois mökiltä.")
-	await _street_shot(vl, c, 1.8, 3.4, "kamppa", 2.5)
-	_sub("", "")
+	# Muuttopäivä (main.gd _kamppa_muutto): mopo, Talbot ja Santun nojatuoli.
+	var ko = main.rikos_osa("kamppa")
+	var k0: String = ko.kamppa
+	ko.kamppa = "kiertotie"
+	var od: Array = main._kamppa_ovi_paikka()
+	ko.kamppa = k0
+	if od.is_empty():
+		_sub("", "Muutto pois mökiltä.")
+		await _street_shot(vl, c, 1.8, 3.4, "kamppa", 2.5)
+		_sub("", "")
+	else:
+		var cast := {"pelaaja": Looks.player(), "santtu": Mokki.SANTTU_LOOK, "talbot": true, "kamppa": "kiertotie",
+			"masa": preload("res://scripts/rikos/amikset.gd").LOOKS.masa}
+		await _kohtaus(func() -> void: main.cutscene.muuttopaiva(main.mopo_trip.to_global(od[0]), od[1], cast, func() -> void: pass),
+			"muutto_alku", "muutto_laatikot", 0.5, 6.0, "kamppa")
 	_cap("")
 
 
@@ -514,11 +665,21 @@ func _kajaani() -> void:
 	var tc := Vector3(-161, 0, -528)
 	await _fly(_wv(k, tc + Vector3(14, 0, 16), 5.0), _wv(k, tc + Vector3(-12, 0, 12), 3.0), _wv(k, tc, 1.0), _wv(k, tc + Vector3(-5, 0, 0), 1.0), 3.2, "tori")
 	_cap("")
+	# Ilta linnalla Helenan kanssa (rikos/helena.gd _linna_ilta): vuokrailmoitus, "Tämä vois olla meiän."
+	var he = main.rikos_osa("helena")
+	if he != null and he.has_method("linna_paikat"):
+		await _kohtaus(func() -> void: main.cutscene.helena_linna(he.linna_paikat(), Looks.player(), func() -> void: pass),
+			"linna_messenius", "linna_ilmoitus", 0.8, 6.0, "linna", [k.walker])
 
 
 func _loput() -> void:
 	await _card("Työ. Velka. Helena. Santtu.", 2.2)
 	await _card("Seitsemän loppua.", 2.0, "Mihin sää päädyt?")
+	# Loppu 6 Normipäivä kämpän ovella Kajaanissa (rikos/muutto_kajaani.gd esita): Helenan repliikki ja otsikko.
+	var mk = main.rikos_osa("muutto_kajaani")
+	if mk != null and main.kajaani != null and main.kajaani.visible:
+		await _kohtaus(func() -> void: mk.esita(6, "keskusta", func() -> void: pass, {"talbot": true, "vaimo": false}),
+			"loppu_repliikki_1", "loppu_otsikko", 0.6, 7.0, "loppu6", [main.kajaani.walker, main.kajaani.mopo])
 	big.add_theme_font_size_override("font_size", 120)
 	big.add_theme_color_override("font_color", Color(1.0, 0.82, 0.3))
 	await _card("NORMIPÄIVÄ", 4.5, "Paapeli · Vaala · Kajaani", "nimi")

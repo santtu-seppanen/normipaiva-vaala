@@ -494,10 +494,15 @@ ruudussa jää mainilta näkemättä, jos testisolmu ajetaan mainin jälkeen. Ru
 
 `tools/traileri/tee.sh [ulos.mp4]` tekee pelin trailerin tarinan mukaan ([tarinarunko.md](tarinarunko.md)): kohtaus `--scene=traileri`
 (`tools/traileri/traileri.gd`) kuvaa Paapelin, Kaisuan, tervahaudan ja tynnyrisaunan, mopomatkan, Vaalan (Siitari, tori,
-amikset, lava, työkkäri, apteekin takaovi, poliisi), Helenan, Kiertotien kämpän ja Kajaanin tekstikortteineen. Movie Maker
+amikset, lava, työkkäri, apteekin takaovi, poliisi), Helenan, Kiertotien kämpän ja Kajaanin tekstikortteineen. Tarinan
+käänteet ovat pelin omia välianimaatioita (`_kohtaus`): syli halkoja savusaunalle, tynnyrisaunan ensilöylyt, mopon avaimet,
+Helena mopon kyydissä, muuttopäivä Kiertotielle, linnan ilta ja loppu 6 Kajaanin kämpän ovella. Välianimaatiosta näytetään
+pätkä testikohdasta toiseen (`cutscene.gd test_pysayta`), ja muu osa kelataan mustan alla (`cutscene.pikakelaus` ja
+`Engine.time_scale`, `KELAUS`); näkyvä kesto tulostuu riville `TRAILERI kohtaus`. Movie Maker
 1920x1080 30 fps (`AJO_RESOLUUTIO`), ääneksi päävalikon biisi alusta (ffmpeg, häivytys lopussa). Tulos `traileri.mp4` (ei
 gitissä). Nopea tarkistus: `tools/testit/aja.sh scene traileri --tr=kuvat` (kuva jokaisesta otosta), yksi osa
-`--tr-osa=<alku|paapeli|kaisua|tynnyri|mopolla|vaala|tiet|helena|kamppa|kajaani|loput>`.
+`--tr-osa=<alku|paapeli|kaisua|tynnyri|mopolla|vaala|tiet|helena|kamppa|kajaani|loput>`. Koko kuva-ajo kestää tässä
+ympäristössä n. 1,7 h (`GODOT_AIKARAJA=7000`), yksi osa 10–25 min.
 
 ## Hengityksen äänet
 
@@ -1179,6 +1184,14 @@ ja kieltäytyminen ja jokainen loppu kämpän ovella mittarit suoraan asettaen: 
 rajaus, läpimenot, otsikko ja jälkikirjoitus, LOPPU päiväkirjaan sekä jatko (1–3 ja 7 Paapelista, 4–6 kämpän ovelta).
 Salainen loppu Santun avaimilla molempiin suuntiin (Kajaani = 6, Paapeli = 7 mökin pihalla), loppu 4 tallennuksesta
 muuttoaamuna (kohtaus alusta) sekä tallennus ja vanha tallennus.
+
+`--scene=oma_auto` (`tools/testit/oma_auto.gd`, rivit OA, kuvat `_oma_auto_*`, #131): Kettukallion vaihtoautopiha (autot
+ajoalueella ja ilman päällekkäisiä kappaleita, pinnalla, myyjä ilman läpimenoja, aukiolo), myyjän puhe, tinkiminen ja
+hintalaput, koeajo (humalassa ei, auto ja mopo palaavat), osto ja avainten välianimaatio (vaiheet kuvina, laskettu
+rajaus, auto näkyvissä, läpimenot), ensimmäinen ajo ja tankkaus, pysäköinti (auto jää, kuljettaja ovelle), auton valikko,
+aamun kulut, Ladan vika ja korjaus, vaihto ja osamaksu (käsiraha, erät, takaisinhaku), huumerahalla ostettu auto ja
+pidätys, tallennus ja lataus (myös kesken ajon) sekä ajo Vaalaan (välianimaatio, peräkärry, auto aseman pihassa) ja
+takaisin Kajaanin aseman eteen.
 
 `--scene=muutto` (`tools/testit/muutto.gd`, `GODOT_AIKARAJA=900`): luku 6 muuttopäivän välianimaatio (`cutscene.gd
 muuttopaiva`) Vaalassa: Gasthaus Talbotilla ja taksilla, ohitus kesken (Esc) ja heti alussa (interact), Kiertotie 3
