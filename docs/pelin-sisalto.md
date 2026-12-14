@@ -1425,6 +1425,20 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     keittiö. Tämä vois olla meiän." (+10, vuokrailmoitus reppuun). Rikottu kutsu −10 ("Mää ootin tunnin."). Huumemyynti tai
     kuriirikeikka seurustelun aikana −10 kerran päivässä. Ilman Helenaa asunnon voi kysyä Hotelli Valjuksen vastaanotosta,
     kun toimeentulo on.
+- **Luku 8 Muutto ja loput (#170, `quests.gd luku_muutto`, `rikos/muutto_kajaani.gd`, testi `aja.sh scene
+  tarina_muutto`):** kun luku 7 on tehty, asunnon talon kadun puolelle tulee kämpän ovi ja rapun kyltti: Helenan
+  vuokrailmoituksella Pohjolankatu 12 (keskusta), muuten Sudenpolku 4 (Lehtikangas). Ovi kertoo muuttorahan (200 €:
+  takuu ja ensimmäinen vuokra) ja kysyy sitten kerran: "Muutetaanko? Tästä ei ole paluuta." Suostuttua raha lähtee, yö
+  on Hotelli Valjuksessa, ja muuttopäivän aamuna mittarit valitsevat lopun (ensimmäinen täyttyvä): 1 Pidätetty
+  (kuumuus vähintään 90, tai ratsattu kämppä ja kuumuus vähintään 50: Roivainen odottaa kuorman vieressä), 2 Perintä
+  (velka auki: pomo ovella, kassi lentää ikkunasta), 3 Kuriiri (tie pimeä: hiljainen hieno kämppä ja loppukortti), 7
+  Paapelin isäntä (salainen: luottamus 100, Helena vähintään 80, tynnyrisauna sekä savusaunan, tynnyrisaunan ja
+  mökkibileiden legendat; Santtu tuo mökin avaimet, ja valinta on Kajaani = loppu 6 tai Paapeli, jolloin kohtaus on
+  mökin pihalla), 6 Normipäivä (puhdas tie, Helena vähintään 60, luottamus vähintään 70: Helena, Santtu savukaloineen,
+  Masa ja mummon nojatuoli, Talbot kadulla, jos se on maalattu), 4 Harmaa mies (harmaa tie, Helena vähintään 60) ja 5
+  Yksin Kajaanissa (kaikki muu). Lopuissa 4–6 jälkikirjoitus vaimon puhelusta, jos se on käyty. Loppu on päiväkirjan
+  LOPPU-merkintä. Loppujen 1–3 ja 7 jälkeen herätään Paapelin kuistilla (1–3: velka ja kuumuus nollassa) ja ovi kysyy
+  taas; loppujen 4–6 jälkeen jatketaan kämpän ovelta, ja kämppä on koti.
 
 ## Retket (taksilla Vaalan matkakeskukselta)
 

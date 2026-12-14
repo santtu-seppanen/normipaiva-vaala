@@ -5964,3 +5964,201 @@ func _hl_paperi() -> Node3D:
 	r.position = Vector3(0, -HL_PAPERI.y * 0.08, 0.0018)
 	n.add_child(r)
 	return n
+
+
+# --- Luku 8: loppukohtaukset (#170, docs/tarinarunko.md "Loput", rikos/muutto_kajaani.gd) ------------------------
+## Muuttopäivän aamu Kajaanin kämpän ovella: muuttolaatikot oven vieressä ja lopun hahmot (oikeat 3D-hahmot, Looks.make)
+## lyhyin repliikein, lopuksi otsikko ja jälkikirjoitus. Loppu 7 on Paapelin pihalla (p.paapeli). n = -7: Santtu tuo
+## mökin avaimet (ei otsikkoa; valinta keskustelussa kohtauksen jälkeen). Kamera rajataan laskemalla kuten linnan
+## illassa (_hl_kuva: hahmot ruudun alueelle, ei kiinteää estettä edessä). Ei kirjoita pelin tilaa; done kerran.
+## p: "at" oven edusta maassa, "fwd" ovelta ulos (vaakasuora), "maa" (maailman piste -> maan pinnalla).
+## cast: "pelaaja", "santtu", "masa", "poliisi" (ulkonäöt), "vaimo" (jälkikirjoitus 4–6), "talbot".
+## Testikohdat (test_pysayta): "loppu_alku", "loppu_repliikki_<i>", "loppu_otsikko" (ja loppu 3: "loppu_kortti").
+const LOPPU_POMO := {"shirt": Color(0.1, 0.1, 0.12), "pants": Color(0.14, 0.14, 0.17), "shoes": Color(0.05, 0.05, 0.05),
+	"shoe": "nauhakenka", "hair": "Hair_Buzzed", "hair_color": Color(0.12, 0.1, 0.08), "height": 1.86, "belly": 0.15}
+const LOPPU_KORTTI := "HUUMEET ON VAARALLISIA. OIKEASTI."
+const LOPPU_VAIMO := "Jossain joku kysyi puhelimessa, onko hän kunnossa. Ihan normipäivää."
+## n -> {"otsikko", "ala", "hahmot": [[rooli, paikallinen paikka]], "repliikit": [[hahmon indeksi, nimi, repliikki]],
+## "tuoli", "kassi"}. Paikallinen kehys: -Z = ovelta kadulle, +X = oikealle kadulta katsoen vasemmalle (ovelta oikealle).
+const LOPPU_KOHTAUS := {
+	1: {"otsikko": "PIDÄTETTY", "ala": "Kajaanin putka. Vuoden päästä Santtu hakee vankilan portilta: \"Patja on vielä kuistilla.\"",
+		"hahmot": [["pelaaja", Vector3(0.45, 0, -1.1)], ["poliisi", Vector3(-0.55, 0, -2.0)]],
+		"repliikit": [[1, "Roivainen", "Muuttopäivä, vai? Kuorma jää purkamatta. Sää lähet mun kyydissä."]]},
+	2: {"otsikko": "PERINTÄ", "ala": "Kassi lensi ikkunasta. Sankari seisoo taas Paapelin pihassa, vain kassi mukana. Kehä sulkeutuu.",
+		"hahmot": [["pelaaja", Vector3(0.45, 0, -1.1)], ["pomo", Vector3(-0.6, 0, -0.4)]],
+		"repliikit": [[1, "Pomo", "Uus kämppä, vanha velka. Pomo ei unohda."]], "kassi": true},
+	3: {"otsikko": "KURIIRI", "ala": "Rahaa on, ja Lehtikankaan kämppä on hieno. Helena ei vastaa puhelimeen, eikä Santtu soita.",
+		"hahmot": [["pelaaja", Vector3(0.2, 0, -1.2)]],
+		"repliikit": [[0, "Sankari", "Hieno kämppä. Hiljasta."]], "kortti": true},
+	4: {"otsikko": "HARMAA MIES", "ala": "Yhteinen kämppä ja koju torilla. Elämä on uomissaan, melkein. Santtu tuli tupaantuliaisiin, mutta jätti kahvit kesken.",
+		"hahmot": [["pelaaja", Vector3(0.5, 0, -1.2)], ["helena", Vector3(-0.5, 0, -1.4)]],
+		"repliikit": [[1, "Helena", "Mistä nää tavarat oikein tulee?"], [0, "Sankari", "Torilta. Ei kuitteja, ei kysymyksiä."]]},
+	5: {"otsikko": "YKSIN KAJAANISSA", "ala": "Yksiö ja työvuoro. Hiljainen, mutta toiveikas: Helena ohitti kadulla ja hymyili.",
+		"hahmot": [["pelaaja", Vector3(0.2, 0, -1.2)]],
+		"repliikit": [[0, "Sankari", "Santtu? Ens lauantaina saunaan?"]]},
+	6: {"otsikko": "NORMIPÄIVÄ", "ala": "Illalla kerrostalon saunassa sankari näytti Helenalle uuden pelinsä, jossa Helena on mukana. Helena: \"No, ihan näytän ittelleni.\"",
+		"hahmot": [["pelaaja", Vector3(0.35, 0, -1.2)], ["helena", Vector3(-0.55, 0, -1.3)], ["santtu", Vector3(1.4, 0, -2.0)],
+			["masa", Vector3(-1.5, 0, -2.2)]],
+		"repliikit": [[3, "Masa", "Talbot veti kuorman ku juna!"], [2, "Santtu", "Savukalaa tupaantuliaisiksi."],
+			[1, "Helena", "Kaks huonetta ja keittiö. Meiän."]], "tuoli": true},
+	7: {"otsikko": "PAAPELIN ISÄNTÄ", "ala": "Santtu lähti siskonsa luo Ouluun. Helena muutti Paapeliin, ja sankarista tuli se, joka istuu kannolla kahvikupin kanssa.",
+		"hahmot": [["pelaaja", Vector3(0.45, 0, -1.0)], ["helena", Vector3(-0.55, 0, -1.2)]],
+		"repliikit": [[1, "Helena", "Tästä tulee hyvä. Keitä sää kahvit."], [0, "Sankari", "Normipäivää."]]},
+	-7: {"otsikko": "", "ala": "",
+		"hahmot": [["pelaaja", Vector3(0.45, 0, -1.1)], ["santtu", Vector3(-0.6, 0, -1.9)]],
+		"repliikit": [[1, "Santtu", "Kuorma on tuotu. Mää lähen siskon luo Ouluun, ja mökki jää tyhjäksi."]]},
+}
+## Testikoukku (tarina_muutto): {"n", "st", "hahmot", "laatikot", "kassi", "kuvat": {kohta: rajaus}}.
+var tarina_loppu_cast := {}
+
+
+func tarina_loppu(n: int, p: Dictionary, cast: Dictionary, done: Callable) -> void:
+	_begin()
+	var spec: Dictionary = LOPPU_KOHTAUS[n]
+	tarina_loppu_cast = {"n": n, "kuvat": {}}
+	helena_linna_cast = {"kuvat": tarina_loppu_cast.kuvat}  # _hl_kuva kirjaa rajaukset tähän
+	_hl_tolppa = Vector3.INF
+	await _fade_to(1.0, 0.5)
+	for nd in hide_nodes:
+		if is_instance_valid(nd):
+			nd.visible = false
+	_cam.current = true
+	_cam.fov = 45.0
+	var st := _farm_stage(p.at, p.fwd, p.maa)
+	var looks := {"pelaaja": cast.get("pelaaja", {}), "santtu": cast.get("santtu", {}), "masa": cast.get("masa", {}),
+		"poliisi": cast.get("poliisi", {}), "helena": HELENA, "pomo": LOPPU_POMO}
+	var hahmot: Array = []
+	for h: Array in spec.hahmot:
+		var lk: Dictionary = looks.get(h[0], {})
+		hahmot.append(_farm_person(st, lk if not lk.is_empty() else Looks.player(), h[1], Vector3.ZERO, h[0] == "pelaaja"))
+	# Katseet: ensimmäinen (pelaaja) toiseen, muut pelaajaan; yksin ollessa kadulle.
+	for i in hahmot.size():
+		var ch: Node3D = hahmot[i]
+		if hahmot.size() == 1:
+			_face(ch, ch.position + Vector3(0, 0, -2.0))
+		else:
+			var kohde: Node3D = hahmot[1] if i == 0 else hahmot[0]
+			_face(ch, kohde.position)
+	var laatikot := _loppu_laatikot(st, Vector3(-1.45, 0, -0.45) if not p.get("paapeli", false) else Vector3(-1.6, 0, -0.2))
+	var tuoli: Node3D = null
+	if spec.get("tuoli", false):
+		tuoli = MuuttoProps.nojatuoli()
+		st.g.add_child(tuoli)
+		tuoli.position = st.on_ground.call(Vector3(1.55, 0, -0.5))
+		tuoli.rotation.y = PI * 0.85
+	# Loppu 6: Masan Talbot (pelaajan maalaama Horizon) kadun varressa kyljittäin; törmäyslaatikko, jotta laskettu
+	# rajaus (_hl_vapaa) ei katso auton läpi.
+	var auto: Node3D = null
+	if spec.get("tuoli", false) and cast.get("talbot", false):
+		auto = Node3D.new()
+		auto.name = "LoppuTalbot"
+		st.g.add_child(auto)
+		auto.position = st.on_ground.call(Vector3(3.0, 0, -3.8))
+		auto.rotation.y = PI * 0.5
+		Vehicles.horizon(auto, Color.WHITE, "VAA-104", _muutto_talbot_maali(cast))
+		var sb := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = Vector3(1.72, MUUTTO_KATTO[true], MUUTTO_ETU[true] + MUUTTO_TAKA[true])
+		cs.shape = bx
+		cs.position = Vector3(0, MUUTTO_KATTO[true] / 2.0, (MUUTTO_TAKA[true] - MUUTTO_ETU[true]) / 2.0)
+		sb.add_child(cs)
+		auto.add_child(sb)
+	tarina_loppu_cast.merge({"st": st, "hahmot": hahmot, "laatikot": laatikot, "tuoli": tuoli, "auto": auto})
+	var fwd: Vector3 = (p.fwd as Vector3).normalized()
+	var side := fwd.cross(Vector3.UP).normalized()
+	var mid: Vector3 = (st.tg as Callable).call(Vector3(0, 0, -1.2))
+	var pts := func(lista: Array, kupla: Node3D) -> Array:
+		var a: Array = []
+		for ch: Node3D in lista:
+			a.append(ch.global_position + Vector3(0, 0.1, 0))
+			a.append(ch.global_position + Vector3(0, 1.85, 0))
+		if kupla != null:
+			a.append(kupla.to_global(Vector3(0, 2.2, 0)))
+		return a
+	# 1. Yleiskuva kadulta: ovi, laatikot ja hahmot.
+	_sub.text = "Muuttopäivä, Paapeli." if p.get("paapeli", false) else "Muuttopäivän aamu."
+	var yleis: Array = pts.call(hahmot, null)
+	for b: Node3D in laatikot:
+		yleis.append(b.global_position)
+	if auto != null:
+		yleis.append(auto.to_global(Vector3(0, 1.2, 0)))
+	var k1 := _hl_kuva("loppu_alku", mid + Vector3(0, 1.1, 0), _hl_suunnat(-fwd + side * 0.3 + Vector3(0, -0.35, 0), 1.0),
+		yleis, Rect2(0.1, 0.18, 0.8, 0.66), 3.0, 16.0)
+	_fade_to(0.0, 0.6)
+	await _hl_ajo(k1, 0.06, 3.2)
+	await _testikohta("loppu_alku")
+	_sub.text = ""
+	# 2. Repliikit: puhuja puheanimaatiossa, kupla puhujan yllä, kamera puhujan ja kuulijan edestä.
+	var rep: Array = spec.repliikit
+	for i in rep.size():
+		var r: Array = rep[i]
+		var puhuja: Node3D = hahmot[int(r[0])]
+		var muut: Array = [puhuja]
+		if hahmot.size() > 1:
+			muut.append(hahmot[1] if int(r[0]) == 0 else hahmot[0])
+		puhuja.play("Idle_Talking", 0.2)
+		_farm_say(st, puhuja, r[1], r[2])
+		var look: Vector3 = (puhuja.global_position + (muut[-1] as Node3D).global_position) * 0.5 + Vector3(0, 1.35, 0)
+		var kk := _hl_kuva("loppu_repliikki_%d" % i, look, _hl_suunnat(-fwd + side * (0.35 if i % 2 == 0 else -0.35) + Vector3(0, -0.15, 0), 1.0),
+			pts.call(muut, null) + [puhuja.to_global(Vector3(0, 2.0 + _kupla_osuus("%s: %s" % [r[1], r[2]]) * 3.0, 0))],
+			Rect2(0.06, 0.12, 0.88, 0.76), 1.8, 12.0)
+		if spec.get("kassi", false) and i == 0:
+			_loppu_kassi(st, hahmot[0])
+		await _hl_ajo(kk, 0.05, maxf(3.6, Sfx.voice_length("muu", r[2]) + VOICE_TAIL))
+		await _testikohta("loppu_repliikki_%d" % i)
+		puhuja.play("Idle", 0.25)
+		_farm_say(st, puhuja, "", "")
+	# 3. Otsikko ja jälkikirjoitus (ei avainten kohtauksessa).
+	if spec.otsikko != "":
+		var ala: String = spec.ala
+		if cast.get("vaimo", false):
+			ala += "\n" + LOPPU_VAIMO
+		_farm_title(spec.otsikko, ala)
+		_band.visible = true
+		var k3 := _hl_kuva("loppu_otsikko", mid + Vector3(0, 2.6, 0), _hl_suunnat(-fwd + side * 0.2 + Vector3(0, -0.05, 0), 1.0),
+			pts.call(hahmot, null), Rect2(0.08, 0.57, 0.84, 0.31), 2.5, 16.0)
+		await _hl_ajo(k3, 0.05, 5.0)
+		await _testikohta("loppu_otsikko")
+		if spec.get("kortti", false):
+			await _fade_to(1.0, 0.8)
+			_band.visible = false
+			_farm_title(LOPPU_KORTTI, "")
+			await _wait(3.5)
+			await _testikohta("loppu_kortti")
+	st.bubble.queue_free()
+	helena_linna_cast = {}
+	tarina_loppu_cast = {}
+	await _end(done)
+
+
+## Kolme muuttolaatikkoa pinossa ja yksi vieressä (paikallinen paikka c).
+func _loppu_laatikot(st: Dictionary, c: Vector3) -> Array:
+	var out: Array = []
+	var koot := [Vector3(0.55, 0.42, 0.4), Vector3(0.5, 0.38, 0.38), Vector3(0.45, 0.34, 0.34), Vector3(0.6, 0.4, 0.42)]
+	var y := 0.0
+	for i in koot.size():
+		var b: Node3D = MuuttoProps.muuttolaatikko(koot[i])
+		st.g.add_child(b)
+		var at: Vector3 = c + (Vector3(0.75, 0, 0.05) if i == 3 else Vector3(0, 0, 0))
+		var g: Vector3 = st.on_ground.call(at)
+		b.position = g + Vector3(0, (0.0 if i == 3 else y) + koot[i].y / 2.0, 0)
+		b.rotation.y = [0.05, -0.12, 0.2, 0.35][i]
+		if i < 3:
+			y += koot[i].y
+		out.append(b)
+	return out
+
+
+## Loppu 2: kassi putoaa ylhäältä (ikkunasta) pelaajan viereen ja tömähtää.
+func _loppu_kassi(st: Dictionary, hero: Node3D) -> void:
+	var kassi: Node3D = preload("res://scripts/kalusteet.gd").urheilukassi(Color(0.13, 0.2, 0.48), false)
+	st.g.add_child(kassi)
+	var maa: Vector3 = st.on_ground.call(hero.position + Vector3(0.7, 0, 0.5))
+	kassi.position = maa + Vector3(0, 7.5, 0)
+	tarina_loppu_cast["kassi"] = kassi
+	var tw := kassi.create_tween()
+	tw.tween_interval(0.8)
+	tw.tween_property(kassi, "position", maa + Vector3(0, 0.02, 0), 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(kassi, "rotation", Vector3(0.3, 1.2, 0.2), 1.0)
+	tw.tween_callback(func() -> void: Sfx.play("punch", -8.0, 0.7))  # tömähdys
