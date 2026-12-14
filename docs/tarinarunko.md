@@ -455,7 +455,14 @@ Mitä nykyiseen peliin pitää muuttaa:
    ajeta. Osamaksu vain tehtaan sijaisuuden saaneelle, ja huumerahalla ostettu auto takavarikoidaan pidätyksessä. Auto ei
    ole tarinan ehto eikä vaikuta loppuihin; se on rahan käyttökohde ja kulkuneuvo Kajaanin ja Vaalan välillä.
 
+10. **Omakotitalo (14.12., #130):** kallein koti ja iso tavoite luvun 7 jälkeen: Hakakatu 14 Lehtikankaalla, 9 000 €.
+    Pankkilaina vaatii vakituisen työn (tehtaan sijaisuus), puhtaat paperit (ei velkaa, kuumuus alle 30) ja käsirahan;
+    käteisellä huumerahalla ostettu talo takavarikoidaan pidätyksessä, ja rästit vievät talon pankille. Talo on sen
+    jälkeen koti (sisätila, sänky ja aamut), ja ensimmäinen ilta on legendaarinen hetki "Oma talo". Talo ei muuta
+    luvun 8 loppuja: muuttopäivän aamu valitsee lopun samoin mittarein.
+
 ## Avoimet
 
-1. **Kajaanin koti:** tuleeko kämppään sisätila ja aamun herätys (V-271); myöhemmin omakotitalo (issue #130). Oma auto
-   on tehty (päätös 9); Vaalassa ja Paapelissa sillä ei vielä ajeta (V-274).
+1. **Kajaanin koti:** tuleeko kämppään sisätila ja aamun herätys (V-271). Oma auto (päätös 9) ja omakotitalo (päätös 10)
+   on tehty; Vaalassa ja Paapelissa autolla ei vielä ajeta (V-274), ja talon kauppa ei vielä näy loppujen
+   jälkikirjoituksissa (V-277).

@@ -7,6 +7,9 @@ extends Node3D
 ##    (aina, set_kalusteet ei vaikuta niihin); jääkaappi ja nojatuoli ovat omia. Vähän nuhjuinen mutta siisti.
 ##  - "asema": Vaalan aseman yläkerran ullakkokämppä: vinot katot molemmin puolin, vanhat lautaseinät, paljas
 ##    hehkulamppu, pieni päätyikkuna, pölyiset lattialaudat ja mopopoikien kätkö (laatikot ja urheilukassi). Synkkä.
+##  - "talo": Kajaanin omakotitalon (Hakakatu 14, rikos/omakotitalo.gd) tupakeittiö: 70-luvun ruskea tapetti,
+##    lamelliparketti, keittiö ja jääkaappi takaseinällä, ruokapöytä, nojatuoli television edessä, sänky ikkunan alla
+##    ja saunan ovi vasemmalla seinällä (kohdat "sauna" ja "tv"). Kaikki kalusteet ovat aina (muutettu valmiiseen taloon).
 ## Kalusteet (set_kalusteet): sänky (muuten patja lattialla), pöytä ja kaksi tuolia, 80-luvun jääkaappi ja Santun mummon
 ## nojatuoli. Lankapuhelin on aina (pöydällä, jos pöytä on, muuten puhelinpöydällä tai jakkaralla), samoin
 ## muuttolaatikot ja juliste tai pari. Kalusteiden rakentajat ovat tiedostossa kalusteet.gd.
@@ -25,7 +28,7 @@ const Contact := preload("res://scripts/contact.gd")
 const Elastic := preload("res://scripts/elastic.gd")
 const K := preload("res://scripts/kalusteet.gd")
 
-const VARIANTS := ["kiertotie", "gasthaus", "asema"]
+const VARIANTS := ["kiertotie", "gasthaus", "asema", "talo"]
 const KALUSTEET := ["sanky", "poyta", "jaakaappi", "nojatuoli"]
 const T := 0.14  # seinän paksuus (seinät ovat huoneen rajan ulkopuolella)
 const ETU_H := 0.55  # matala etuseinä: yläkamera näkee yli
@@ -41,6 +44,8 @@ const HINTS := {
 	"puhelin": "[E] Puhelin",
 	"nojatuoli": "[E] Istu nojatuoliin",
 	"jaakaappi": "[E] Jääkaappi",
+	"sauna": "[E] Saunaan (lämpenee puolessa tunnissa)",
+	"tv": "[E] Katso telkkaria",
 	"laatikot": "[E] Mopopoikien laatikot",
 }
 const HINT_SOI := "[E] Vastaa puhelimeen"
@@ -271,6 +276,8 @@ func _rebuild_spots() -> void:
 		spots["jaakaappi"] = [(jk[0] as Vector3) + (jk[1] as Vector3) * 0.85, HINTS["jaakaappi"]]
 	if _L.has("spot_laatikot"):
 		spots["laatikot"] = [_L["spot_laatikot"], HINTS["laatikot"]]
+	for id: String in (_L.get("lisa_spots", {}) as Dictionary):  # variantin omat kohdat: id -> paikka (vihje HINTS)
+		spots[id] = [_L["lisa_spots"][id], HINTS[id]]
 	var g: Rect2 = (_L["bounds"] as Rect2).grow(-Walker.BOUND_MARGIN - 0.05)  # kävelijä mahtuu kohtaan rajoja vasten
 	for id: String in spots:
 		var sp: Vector3 = spots[id][0]
@@ -296,6 +303,8 @@ func _rebuild_room() -> void:
 			_build_gasthaus()
 		"asema":
 			_build_asema()
+		"talo":
+			_build_talo()
 		_:
 			_build_kiertotie()
 	walker.bounds = [_L["bounds"]]
@@ -971,6 +980,107 @@ func _build_asema() -> void:
 	_L["jaakaappi"] = [Vector3(0.85, 0, -hz + 0.3), Vector3(0, 0, 1)]
 	_L["ikkuna"] = [Vector3(-0.5, 0, -2.15), Vector3(0.25, 0, 1).normalized()]
 	_L["spot_laatikot"] = Vector3(1.45, 0, -0.75)
+
+
+## Kajaanin omakotitalon tupakeittiö (rikos/omakotitalo.gd). Etu = +Z (matala seinä ja ulko-ovi oikealla), takaseinällä
+## vasemmalta sänky, ikkuna patterin yllä, televisio, jääkaappi ja keittiö; saunan ovi vasemmalla seinällä.
+func _build_talo() -> void:
+	var hx := 4.2
+	var hz := 2.8
+	var h := 2.5
+	var ovi_x := 3.0
+	var tap := K.tapetti(Color(0.86, 0.76, 0.58), Color(0.62, 0.42, 0.24), Color(0.5, 0.3, 0.16), 0, 0.3, 0.08)
+	var win := [-1.6, 0.0, 0.85, 2.05]
+	_lattia(hx, hz, K.lattia(1, Color(0.62, 0.42, 0.22), Color(0.76, 0.56, 0.34), 0.24))
+	_takaseina(hx, hz, h, tap, win)
+	_sivuseinat(hx, hz, h, tap)
+	_etuseina(hx, hz, ovi_x, 0.95, tap)
+	_jalkalistat(hx, hz, Color(0.4, 0.25, 0.13), ovi_x, 0.95)
+	_ikkuna(win, -hz, Color(0.92, 0.92, 0.9), 2, 1)
+	var verho := K.kangas(Color(0.78, 0.62, 0.3), 4, Color(0.92, 0.84, 0.6), Color(0.5, 0.32, 0.14), 0.16)
+	_verho(-1.95, -1.5, 2.16, 0.8, -hz + 0.08, verho)
+	_verho(-0.1, 0.35, 2.16, 0.8, -hz + 0.08, verho)
+	_s(K.putki(_room, Vector3(-2.05, 2.2, -hz + 0.08), Vector3(0.45, 2.2, -hz + 0.08), 0.012, K.puu(Color(0.4, 0.25, 0.12), 0)))
+	_s(_aseta(K.patteri(1.1), Vector3(-0.8, 0, -hz), Vector3(0, 0, 1), _room))
+	_s(_aseta(K.kasvi(), Vector3(-0.35, 0.85, -hz + 0.06), Vector3(0, 0, 1), _room))
+	_keittio(2.2, -hz)
+	_tv(Vector3(0.75, 0, -hz + 0.25))
+	_saunan_ovi(-hx, 0.9)
+	_valo(Vector3(0.0, 1.9, 0.3), Color(1.0, 0.86, 0.66), 1.0, 10.0, true)
+	_valo(Vector3(2.9, 2.1, -1.2), Color(1.0, 0.92, 0.8), 0.35, 5.0, false)
+	_seinavalo(K.seinalamppu(0), Vector3(-hx, 1.5, -1.0), Vector3(1, 0, 0), Color(1.0, 0.82, 0.55), 0.5)
+	var taulu := K.juliste("", Color(0.95, 0.93, 0.86), Color.BLACK, 3, Vector2(0.6, 0.45))
+	_s(_aseta(taulu, Vector3(1.55, 1.6, -hz + 0.001), Vector3(0, 0, 1), _room))
+	_room_osat["juliste0"] = taulu
+	_aseta(K.rasymatto(Vector2(1.6, 0.8), Color(0.55, 0.3, 0.2), Color(0.85, 0.62, 0.3), Color(0.35, 0.45, 0.3)),
+		Vector3(0.75, 0, -0.85), Vector3(1, 0, 0), _room)
+	_box(Vector3(0.8, 0.012, 0.5), Vector3(ovi_x, 0.006, hz - 0.32), K.kangas(Color(0.42, 0.3, 0.18), 0, Color(0.6, 0.48, 0.3), Color(0.25, 0.17, 0.1)))
+	var naul := K.naulakko(4, Color(0.24, 0.3, 0.2))
+	_s(_aseta(naul, Vector3(hx, 1.62, 1.6), Vector3(-1, 0, 0), _room))
+	_room_osat["naulakko"] = naul
+	_laatikot([[Vector3(0.55, 0.42, 0.42), Vector3(-3.6, 0, 2.2), 6.0],
+		[Vector3(0.45, 0.32, 0.36), Vector3(-3.58, 0.42, 2.18), -9.0]])
+	_L["aina"] = {"sanky": true, "poyta": true, "jaakaappi": true, "nojatuoli": true}
+	_L["bounds"] = Rect2(-hx, -hz, 2.0 * hx, 2.0 * hz)
+	_L["spot_ovi"] = Vector3(ovi_x, 0, hz - 0.55)
+	_L["sanky"] = [Vector3(-3.15, 0, -hz + 0.5), Vector3(0, 0, 1), -1.0]
+	_L["patja"] = [Vector3(-3.15, 0, -hz + 0.45)]
+	_L["sanky_runko"] = Color(0.5, 0.32, 0.18)
+	_L["sanky_peite"] = Color(0.62, 0.3, 0.22)
+	_L["patja_peite"] = Color(0.6, 0.36, 0.2)
+	_L["poyta"] = [Vector3(2.9, 0, 0.3), Vector3(0, 0, 1), Vector2(1.1, 0.75), 1, Color(0.6, 0.42, 0.25)]
+	_L["tuolit"] = [[Vector3(2.2, 0, 0.3), Vector3(1, 0, 0)], [Vector3(3.6, 0, 0.3), Vector3(-1, 0, 0)]]
+	_L["puhelin_poyta"] = [Vector3(0.3, 0, -0.1), Vector3(-0.2, 0, 1).normalized()]
+	_L["spot_puhelin_poyta"] = Vector3(3.2, 0, -0.55)  # pöydän takana: kävelijä ei peitä puhelinta yläkameralta
+	_L["puhelin_teline"] = [Vector3(hx - 0.25, 0, -0.4), Vector3(-1, 0, 0), "poyta"]
+	_L["spot_puhelin_teline"] = Vector3(hx - 0.9, 0, -0.4)
+	_L["nojatuoli"] = [Vector3(0.75, 0, 0.6), Vector3(0, 0, -1)]
+	_L["jaakaappi"] = [Vector3(1.85, 0, -hz + 0.3), Vector3(0, 0, 1)]
+	_L["ikkuna"] = [Vector3(-0.8, 0, -2.0), Vector3(0.25, 0, 1).normalized()]
+	_L["lisa_spots"] = {"sauna": Vector3(-hx + 0.7, 0, 0.9), "tv": Vector3(0.75, 0, -1.1)}
+
+
+## 80-luvun putkitelevisio tiikkisellä tasolla (paikallinen +Z = kuvaruutu). Törmäys tasolle.
+func _tv(pos: Vector3) -> void:
+	var tv := Node3D.new()
+	tv.name = "Televisio"
+	_room.add_child(tv)
+	tv.position = pos
+	_room_osat["tv"] = tv
+	var tiikki := K.puu(Color(0.5, 0.3, 0.15), 0, 0.4)
+	_box(Vector3(0.95, 0.5, 0.45), Vector3(0, 0.25, 0), tiikki, Vector3.ZERO, tv)
+	_box(Vector3(0.9, 0.012, 0.42), Vector3(0, 0.505, 0), K.puu(Color(0.42, 0.25, 0.12), 0, 0.3), Vector3.ZERO, tv)
+	for sx: float in [-1.0, 1.0]:
+		_box(Vector3(0.42, 0.38, 0.02), Vector3(sx * 0.225, 0.25, 0.225), K.puu(Color(0.46, 0.27, 0.13), 1, 0.4), Vector3.ZERO, tv)
+		_box(Vector3(0.012, 0.08, 0.02), Vector3(sx * 0.03, 0.3, 0.24), B.mat(Color(0.75, 0.62, 0.35)), Vector3.ZERO, tv)
+	var kuori := K.emali(Color(0.12, 0.12, 0.13))
+	_box(Vector3(0.62, 0.48, 0.44), Vector3(0, 0.75, -0.02), kuori, Vector3.ZERO, tv)
+	_box(Vector3(0.5, 0.38, 0.06), Vector3(0, 0.76, -0.27), kuori, Vector3.ZERO, tv)
+	_box(Vector3(0.48, 0.36, 0.006), Vector3(0, 0.77, 0.203), K.lasi(Color(0.1, 0.14, 0.13), 0.85), Vector3.ZERO, tv)
+	_box(Vector3(0.62, 0.06, 0.012), Vector3(0, 0.54, 0.205), K.emali(Color(0.2, 0.2, 0.22)), Vector3.ZERO, tv)
+	for i in 4:
+		_box(Vector3(0.03, 0.015, 0.01), Vector3(0.12 + i * 0.045, 0.54, 0.214), K.kromi(), Vector3.ZERO, tv)
+	K.putki(tv, Vector3(-0.08, 0.99, -0.05), Vector3(-0.22, 1.3, -0.1), 0.004, K.kromi())  # sisäantenni
+	K.putki(tv, Vector3(0.08, 0.99, -0.05), Vector3(0.24, 1.28, -0.08), 0.004, K.kromi())
+	var body := StaticBody3D.new()
+	body.position = Vector3(0, 0.45, 0)
+	body.add_child(B.box_shape(Vector3(0.95, 0.9, 0.46)))
+	tv.add_child(body)
+
+
+## Saunan ovi seinässä x = wx (lehti lautaa, pieni lasi, kahva ja karmi). Kohdan "sauna" eteen.
+func _saunan_ovi(wx: float, z: float) -> void:
+	var sx := signf(-wx)  # huoneeseen päin
+	var karmi := K.puu(Color(0.66, 0.5, 0.3), 1, 0.5)
+	var lehti := K.puu(Color(0.74, 0.58, 0.36), 1, 0.55)
+	_s(_box(Vector3(0.03, 1.98, 0.78), Vector3(wx + sx * 0.015, 0.99, z), lehti))
+	for dz: float in [-0.43, 0.43]:
+		_s(_box(Vector3(0.05, 2.06, 0.07), Vector3(wx + sx * 0.025, 1.03, z + dz), karmi))
+	_s(_box(Vector3(0.05, 0.07, 0.93), Vector3(wx + sx * 0.025, 2.03, z), karmi))
+	for i in 6:  # lautaosat
+		_s(_box(Vector3(0.004, 1.9, 0.006), Vector3(wx + sx * 0.032, 0.97, z - 0.33 + i * 0.13), K.puu(Color(0.58, 0.42, 0.24), 1)))
+	_s(_box(Vector3(0.012, 0.5, 0.26), Vector3(wx + sx * 0.035, 1.42, z), K.lasi(Color(0.55, 0.45, 0.3), 0.6)))
+	_s(_box(Vector3(0.05, 0.03, 0.14), Vector3(wx + sx * 0.06, 1.02, z + 0.28), K.puu(Color(0.4, 0.24, 0.12), 0)))
 
 
 # --- Vieraat --------------------------------------------------------------------------------------------------------

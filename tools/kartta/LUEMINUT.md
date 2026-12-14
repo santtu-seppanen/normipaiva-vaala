@@ -218,6 +218,18 @@ tarkistettiin vain kontaktiarkeilta. Vanhan alueen talot, maasto, puut ja kattov
 jaettujen talojen laserkorkeudet, puiden täydennys ja kattovärien tasapaino riippuvat alueesta). Uusi alue: 633 taloa,
 n. 42 000 puuta; kartassa 2 332 taloa ja 90 500 puuta.
 
+Harjukuja (Puistola, 2026-12-14): Kajaanin WMS-ilmakuvien "Ilmakuva 2001 keskusta" ja "Ilmakuva2021" vertailussa
+Harjukujan pientaloalueen 20 taloa (OSM 708908032–708908041 sekä 708515421–424 ja 708515436–441) puuttuvat 2001 (pohjalla
+niittyä), joten ne ovat 2010-luvun taloja ja `DROP_BUILDINGS`-listalla (syyteksti ei sisällä sanoja "ilmakuvassa 2001", jottei
+niiden kohdalle tehdä metsää). Talot 708515428, 429, 434 ja 435 näkyvät jo 2001 ja jäivät.
+
+### Omakotitalo: Hakakatu 14 (scripts/rikos/omakotitalo.gd, #130)
+
+Talo on Hakakatu 14 Lehtikankaalla (OSM way 825143739, omakotitalo, harjakatto ja korkeudet laserista 2020 kuten muutkin
+laajennuksen talot). Lehtikankaan pientaloalue on sama ilmakuvissa 1987, 2001 ja 2021 (Kajaanin WMS), joten talo on
+90-luvulla paikallaan. Talon rakennusvuotta, väriä ja sisätilaa ei löytynyt: sisätila on keksitty 70-luvun tupakeittiö
+(`kamppa_interior.gd` "talo"), ja välittäjä ja hinta ovat keksittyjä. Kuvia ei ole repossa.
+
 Tuotos: `maasto.bin` (4 m ruudukko: maanpinta, vedenpinta ja maankäyttö; vesiruuduissa pohja 1,2 m pinnan alla,
 vedenpinta mallin tasoitetusta pinnasta, joten Ämmäkosken ja Koivukosken portaat ovat oikein), `kartta.json` (tiet,
 radat, rakennukset, laiturit, parkit, aukiot ja kauppatori (`squares`, `market`), aidat, puut, nimetyt paikat ja pois jätetyt) ja `kartta.png` (tutka ja
