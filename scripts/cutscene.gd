@@ -2548,7 +2548,7 @@ func auton_avaimet(at: Vector3, ulos: Vector3, maa: Callable, myyja_look: Dictio
 	_ojenna(myyja, hero)
 	var kp: Vector3 = keys.global_position
 	var k3 := _hl_kuva("auto_avainlahi", kp, _hl_suunnat(-auto_fwd + sivu * 0.5 + Vector3(0, -0.2, 0), 0.6),
-		[kp, kp + Vector3(0, 0.12, 0)], Rect2(0.25, 0.25, 0.5, 0.5), 0.6, 2.0)
+		[kp + Vector3(0, 0.03, 0), kp + Vector3(0, -0.13, 0)], Rect2(0.25, 0.25, 0.5, 0.5), 0.6, 2.0)  # roikkuvat renkaasta
 	await _hl_ajo(k3, 0.02, 1.8)
 	await _testikohta("avaimet_lahi")
 	pito.kill()
@@ -2587,14 +2587,21 @@ func _ojenna(ch: Node3D, kohde: Node3D) -> void:
 	var right := f.cross(Vector3.UP).normalized()  # hahmon oikea
 	var head: Vector3 = ch.bone_position("Head")
 	var hold := Vector3(head.x, head.y - 0.36, head.z) + f * 0.42 + right * 0.12  # rinnan korkeus (−0,5 jäi vyötärölle)
-	var fingers := (f * 0.95 + Vector3.UP * 0.05).normalized()
+	# Kämmen alas: animaation sormet ovat koukussa, joten esine roikkuu sormenpäistä (kämmenen päällä se leijui nyrkin yllä).
+	var fingers := f
 	var wrist := hold - fingers * 0.08
 	ch.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", wrist, wrist + right * 0.35 + Vector3(0, -0.5, 0) - f * 0.1)
-	ch.set_ik_orient("arm_r", Pose.palm_on(fingers, Vector3.UP, false), 1.0)
-	var esine: Variant = ch.get_meta("ojennus", null)  # ojennettava esine kämmenelle (luun kiinnitys ei seuraa IK:ta)
+	ch.set_ik_orient("arm_r", Pose.palm_down(fingers, false), 1.0)
+	var esine: Variant = ch.get_meta("ojennus", null)  # ojennettava esine (luun kiinnitys ei seuraa IK:ta)
 	if esine is Node3D and is_instance_valid(esine):
-		# Kämmenen päälle sormien suuntaan (0,035 m jäi sormien ja kämmenen sisään piiloon).
-		(esine as Node3D).global_position = ch.to_global(hold + f * 0.02 + Vector3(0, 0.075, 0))
+		var e := esine as Node3D
+		# Rengas peukalon ja etusormen kärkien väliin (luut IK:n jälkeen, edellisen ruudun asento), avaimet roikkuvat alas.
+		# Avainten lape (paikallinen Z) hahmon oikealle: sivulta katsova kamera näkee lappeen, ei syrjää.
+		var tip: Vector3 = (ch.bone_position("thumb_03_r") + ch.bone_position("index_03_r")) / 2.0
+		var gb: Basis = ch.global_basis.orthonormalized()
+		var s := e.scale
+		e.global_basis = Basis(gb * f, Vector3.UP, (gb * right).normalized()).orthonormalized().scaled(s)
+		e.global_position = ch.to_global(tip) + Vector3(0, -0.01, 0)
 
 
 # --- Kajaanin omakotitalo: avaimet (#130, rikos/omakotitalo.gd) --------------------------------------------------
@@ -2656,8 +2663,9 @@ func talon_avaimet(p: Dictionary, done: Callable) -> void:
 	await get_tree().process_frame
 	_ojenna(va, hero)
 	var kp: Vector3 = keys.global_position
+	# Avaimet roikkuvat renkaasta alas (1,6 × 8 cm): rajauspisteet renkaasta avainten kärkeen.
 	var k3 := _hl_kuva("talo_avainlahi", kp, _hl_suunnat(-fwd + sivu * 0.5 + Vector3(0, -0.2, 0), 0.6),
-		[kp, kp + Vector3(0, 0.12, 0)], Rect2(0.25, 0.25, 0.5, 0.5), 0.6, 2.0)
+		[kp + Vector3(0, 0.03, 0), kp + Vector3(0, -0.13, 0)], Rect2(0.25, 0.25, 0.5, 0.5), 0.6, 2.0)
 	await _hl_ajo(k3, 0.02, 1.8)
 	await _testikohta("talo_avaimet_lahi")
 	pito.kill()
@@ -2670,11 +2678,14 @@ func talon_avaimet(p: Dictionary, done: Callable) -> void:
 	# Otsikkokuva: hahmot oven edessä, ovi ja osoitekyltti näkyvissä.
 	_farm_title("OMA TALO", "Hakakatu 14, Lehtikangas")
 	_band.visible = true
-	var p2: Array = pts.slice(0, 4)
-	if p.has("kyltti"):
-		p2.append(p.kyltti)
-	var k2 := _hl_kuva("talo_otsikko", mid + Vector3(0, 1.4, 0), _hl_suunnat(-fwd + sivu * 0.25 + Vector3(0, -0.25, 0), 0.6),
-		p2, Rect2(0.08, 0.5, 0.84, 0.38), 3.0, 16.0)
+	# Päät ja vyötäröt (jalat saavat jäädä nauhan ja alareunan väliin rajautumaan).
+	var p2: Array = [pts[1], pts[3], hero.global_position + Vector3(0, 1.0, 0), va.global_position + Vector3(0, 1.0, 0)]
+	# Oven nimikyltti (2,7 m) ei ole rajauspiste: se on katsepisteen tasolla ja jäisi aina ruudun alaosan rajauksen
+	# yläpuolelle (osoite on otsikon alatekstissä).
+	# Katsepiste hahmojen yllä kuten auto_otsikko: kuvan keskikohta otsikkonauhaan, hahmot ja ovi sen alle (hahmojen
+	# korkeudelta 3–16 m ei löytynyt peitotonta rajausta).
+	var k2 := _hl_kuva("talo_otsikko", mid + Vector3(0, 2.4, 0), _hl_suunnat(-fwd + sivu * 0.25 + Vector3(0, -0.3, 0), 0.6),
+		p2, Rect2(0.06, 0.57, 0.88, 0.16), 2.5, 12.0)  # nauhan (0,36–0,56) ja alatekstin (0,74–) väliin: jalat tekstin alle
 	await _hl_ajo(k2, 0.04, 3.4)
 	await _testikohta("talo_otsikko")
 	st.bubble.queue_free()

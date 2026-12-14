@@ -141,6 +141,9 @@ func run() -> void:
 	await _frames(4)
 
 	# --- Pankin ehdot ---
+	# Pelaaja välittäjän eteen: puhe sulkeutuu, jos puhuja on yli 7 m päässä (main.gd _talk_tick).
+	k.walker.global_position = va.global_position + out * 1.3 + Vector3(0, 0.3, 0)
+	await _frames(3)
 	main._talk_open("talon_valittaja", va)
 	await _frames(3)
 	_ok(main._talk_box.is_open() and main._talk_who == "talon_valittaja", "välittäjän puhe auki")
@@ -160,11 +163,12 @@ func run() -> void:
 	main._talk_choose("talo_tiedot")
 	await _frames(3)
 	_ok(str(main._talk_box._line).contains("yhdeksäntuhatta"), "hinta kerrotaan")
-	await _snap("03_puhe")
+	# Siirretyn kävelijän pelikamera katsoi kadulle päin (kävelijä ei käänny siirrossa): kuva kävelijän takaa välittäjää kohti.
+	await _snap_at("03_puhe", va.global_position + out * 4.0 + sivu * 1.2 + Vector3(0, 1.6, 0), va.global_position + Vector3(0, 1.2, 0) - sivu * 2.0, 50.0)  # välittäjä puhelaatikon vasemmalle puolelle
 
 	# --- Kauppa lainalla ja avaimet ---
 	t.aseta("helena", 70.0)
-	cs.test_pysayta = {"talo_avaimet": true, "talo_avaimet_lahi": true}
+	cs.test_pysayta = {"talo_avaimet": true, "talo_avaimet_lahi": true, "talo_otsikko": true}
 	main._talk_choose("talo_laina")
 	await _frames(2)
 	_ok(ot.omistaja and is_equal_approx(ot.laina, float(Talo.HINTA - Talo.KASIRAHA)) and is_equal_approx(main.money, 3000.0 - Talo.KASIRAHA),
@@ -185,11 +189,20 @@ func run() -> void:
 			get_viewport().get_visible_rect().size).has_point(a0), "avaimet näkyvät (%.0f px)" % (a0.distance_to(a1) * 1.6))
 	await _snap("05_avaimet_lahi")
 	cs.test_pysayta.erase("talo_avaimet_lahi")
+	_ok(await _kunnes(func() -> bool: return cs.test_odottaa == "talo_otsikko", 60.0), "otsikkokuva")
+	var otk: Dictionary = (tc.get("kuvat", {}) as Dictionary).get("talo_otsikko", {})
+	_ok(otk.get("ok", false), "otsikkokuvan rajaus löytyi (d %.1f)" % float(otk.get("d", 0.0)))
+	await _frames(4)
+	await _snap("05b_otsikko")
+	cs.test_pysayta.erase("talo_otsikko")
 	_ok(await _kunnes(func() -> bool: return not cs.busy and main.state == "in_talo", 120.0), "ensimmäinen ilta talossa (tila %s)" % main.state)
 	await _frames(20)
 	var ti: Node3D = main.talo_int
 	_ok(main.clock_min >= 20.0 * 60.0 and "oma_talo" in main.endings.counts, "kello vähintään 20 ja legendaarinen hetki oma_talo")
 	_ok(ti != null and ti.variant == "talo" and ti.active, "talon sisätila (variantti talo)")
+	if ti == null:
+		print("OT valmis, vikoja %d" % vikoja)
+		return
 	for id: String in ["ovi", "sanky", "puhelin", "nojatuoli", "jaakaappi", "sauna", "tv"]:
 		_ok(ti.spots.has(id), "kohta %s" % id)
 	var hel: Node3D = ti.guest_at("nojatuoli")
@@ -266,6 +279,10 @@ func run() -> void:
 	main._on_talo_exited()
 	await _frames(6)
 
+	# Ulos talosta Hakakadulle (sammumisen jälkeen herättiin sisältä): välittäjä ja kauppa ovat pihalla.
+	main._on_talo_exited()
+	await _frames(10)
+
 	# --- Lainaerät jäävät maksamatta: pankki ottaa talon ---
 	main.money = 0.0
 	for i in Talo.RASTIT_MAX:
@@ -280,6 +297,10 @@ func run() -> void:
 	# --- Huumerahalla käteisellä: takavarikko pidätyksessä ---
 	main.money = 9500.0
 	t.aseta("kuumuus", 60.0)
+	main.clock_min = 13.0 * 60.0  # näytön aika: välittäjä pihalla
+	k.walker.global_position = va.global_position + out * 1.3 + Vector3(0, 0.3, 0)
+	await _frames(4)
+	_ok(main.state == "in_kajaani" and va.visible, "Hakakadulla välittäjän luona (tila %s)" % main.state)
 	main._talk_open("talon_valittaja", va)
 	await _frames(3)
 	_ok(_opt("talon_valittaja", "talo_kateinen").get("enabled", false), "käteinen riittää")
@@ -288,7 +309,7 @@ func run() -> void:
 	await _frames(3)
 	_ok(ot.omistaja and ot.likainen and t.arvo("kuumuus") >= 60.0 + Talo.LIKAINEN_LISA - 0.01 and str(main._talk_box._line).contains("muovipussissa"),
 		"huumerahalla: talo likainen, kuumuus +%d" % int(Talo.LIKAINEN_LISA))
-	_ok(await _kunnes(func() -> bool: return not cs.busy and main.state == "in_talo", 120.0), "toinen kauppa: illaksi taloon")
+	_ok(await _kunnes(func() -> bool: return not cs.busy and main.state == "in_talo", 300.0), "toinen kauppa: illaksi taloon (tila %s)" % main.state)  # ohjelmistopiirto: välianimaatio yli 2 min
 	await _frames(10)
 	_ok(not ot.riskit().is_empty() and str(ot.riskit().rivit).contains("huumerahalla"), "Riskit: huumerahalla maksettu")
 	main._on_talo_exited()
