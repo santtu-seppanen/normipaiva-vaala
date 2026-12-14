@@ -31,6 +31,7 @@ const ENDINGS := [
 	["vhs_kuuluisuus", "Paikallinen VHS-kuuluisuus", "Temppukasetti kiersi Vaalasta Kajaanin torille, ja mummot tunnistivat. Kimmon mukaan se on mennyt Seinäjoellekin."],
 	["turnajaiskuningas", "Turnajaiskuningas", "Sankko päässä ja pömpelipeitsi tanassa joka kylän ritari nurin, Neittävältä Kajaaniin. Sir Seppo luovutti kannen."],
 	["oma_kamppa", "Oma kämppä", "Muutto pois Santun mökiltä: muuttolaatikot mopolla, mummon nojatuoli ja ensimmäinen yö omassa kämpässä Vaalassa."],
+	["oma_talo", "Oma talo", "Hakakatu 14 Lehtikankaalla: välittäjä ojensi avaimet, ja ensimmäisenä iltana lattia natisi omaa natinaansa."],
 	# Tarinan loput (luku 8, docs/tarinarunko.md "Loput", rikos/muutto_kajaani.gd): muuttopäivän aamu ratkaisee.
 	["tarina_pidatetty", "Pidätetty", "Roivainen odotti muuttokuorman vieressä. Vuoden päästä Santtu haki vankilan portilta: patja on vielä kuistilla."],
 	["tarina_perinta", "Perintä", "Uuden kämpän rapussa odotti mopopoikien pomo. Kassi lensi ikkunasta, ja kehä sulkeutui Paapelin pihassa."],
@@ -52,7 +53,7 @@ const TARINA := ["tarina_pidatetty", "tarina_perinta", "tarina_kuriiri", "tarina
 
 ## Legendaariset hetket, jotka koetaan lavastettuna kohtauksena (cutscene.gd): ei erillistä ilmoitusta, vaan kohtauksen
 ## jälkeen hillitty rivi päiväkirjan uudesta tarinasta.
-const STAGED := ["kaisuan_sato", "kaisuan_heinatalkoot", "kaisuan_kylvot", "oma_kamppa"]
+const STAGED := ["kaisuan_sato", "kaisuan_heinatalkoot", "kaisuan_kylvot", "oma_kamppa", "oma_talo"]
 
 var counts := {}  # id -> kerrat
 var first_day := {}  # id -> päivä, jolloin saatu ensimmäisen kerran

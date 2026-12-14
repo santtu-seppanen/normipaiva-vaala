@@ -728,7 +728,8 @@ const TALKERS := {
 	# ja mies säilytyslokeroilla (rikos/kuriiri.gd).
 	"tero": ["Tero", Color(0.9, 0.6, 0.4)], "tyonjohtaja": ["Työnjohtaja Pöllänen", Color(0.6, 0.8, 0.95)],
 	"pomo": ["Pomo (luukulla)", Color(0.8, 0.45, 0.45)], "lokeromies": ["Mies lokeroilla", Color(0.7, 0.7, 0.75)],
-	"muutto": ["Kajaanin kämppä", Color(0.95, 0.85, 0.55)], "santtu_avaimet": ["Santtu", Color(0.45, 0.75, 1.0)]}  # talkooruoan kysymys (luku 2, #163, _emanta_kysy)  # maatila (kaisua.gd talk_*), luku 7
+	"muutto": ["Kajaanin kämppä", Color(0.95, 0.85, 0.55)], "santtu_avaimet": ["Santtu", Color(0.45, 0.75, 1.0)],
+	"talon_valittaja": ["Välittäjä", Color(0.95, 0.6, 0.65)]}  # talkooruoan kysymys (luku 2, #163, _emanta_kysy)  # maatila (kaisua.gd talk_*), luku 7
 const TALK_HELLO := {
 	"arto": ["No terve naapuri!", "Kas, päivää!", "Mitäs sinne?"],
 	"pekka": ["No perkele, naapuri!", "Terve terve, saatana.", "Kas, sieltähän se tulee."],
@@ -1255,7 +1256,7 @@ func _process(delta: float) -> void:
 	_jatko_kirjaa()
 	if _kamppa_jatko and ladattu and not menu.visible:
 		_kamppa_jatka()
-	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_taneli", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa"]
+	CamCtl.indoors = state in ["in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_taneli", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa", "in_talo"]
 	_urheilutalo_yard_tick()
 	var at_mokki := _at_mokki()
 	_clock_fast_keys()
@@ -1387,6 +1388,9 @@ func _process(delta: float) -> void:
 		"in_kamppa":
 			if not _item_menu.is_open() and kamppa_int != null:
 				_hint.text = kamppa_int.hint
+		"in_talo":
+			if not _item_menu.is_open() and talo_int != null:
+				_hint.text = talo_int.hint
 		"in_urheilutalo":
 			if not _item_menu.is_open():
 				_hint.text = urheilutalo_int.hint
@@ -2662,6 +2666,8 @@ func _active_walker() -> CharacterBody3D:
 			return bandi_int.walker
 		"in_kamppa":
 			return kamppa_int.walker
+		"in_talo":
+			return talo_int.walker
 		"in_mokki":
 			return mokki_int.walker
 	return player
@@ -2669,7 +2675,7 @@ func _active_walker() -> CharacterBody3D:
 
 ## Sisätilat ja Kajaanin kävely (tila "in_*"), joissa hahmo kävelee vapaasti (_indoor_eat, esc_valikko_ok).
 const VAPAAT_SISATILAT := ["in_shop", "in_siitari", "in_apteekki", "in_urheilutalo", "in_taneli", "in_mokki", "in_asema", "in_retki",
-	"in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa"]
+	"in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa", "in_talo"]
 
 
 ## Esc-taukovalikon saa auki (menu.gd): ulkona, minipelissä (minipeli lopettaa itse, ks. esc_lopettaa) ja sisätiloissa ja
@@ -2771,7 +2777,7 @@ func _own_drink_in_bar() -> void:
 ## toimia hyllyllä. Suljettaessa vielä saman ruudun yli (_enter_frame).
 func _interior_busy(on: bool) -> void:
 	var it: Node = {"in_mokki": mokki_int, "in_shop": interior,
-		"in_taneli": taneli_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int, "in_kirjasto": kirjasto_int, "in_kino": kino_int, "in_sisu": sisu_int, "in_museo": museo_int, "in_bandi": bandi_int, "in_kbaari": kbaari_int, "in_kamppa": kamppa_int}.get(state)
+		"in_taneli": taneli_int, "in_retki": retki_int, "in_kajaani": kajaani, "in_siitari": siitari_int, "in_apteekki": apteekki_int, "in_urheilutalo": urheilutalo_int, "in_asema": asema_int, "in_linja": linja_int, "in_valjus": valjus_int, "in_kirjasto": kirjasto_int, "in_kino": kino_int, "in_sisu": sisu_int, "in_museo": museo_int, "in_bandi": bandi_int, "in_kbaari": kbaari_int, "in_kamppa": kamppa_int, "in_talo": talo_int}.get(state)
 	if it == null:
 		return
 	it.busy = on
@@ -4968,8 +4974,26 @@ func _pass_out_kajaani(drunk: bool) -> void:
 		"in_bandi":
 			bandi_int.leave()
 			where = "Sammuit bändikämpän sohvalle. Pete talutti sut Valjukseen, ja yöportieeri kantoi huoneeseen 214."
+		"in_talo":
+			talo_int.leave()
+			where = "Sammuit omaan lattiaan kengät jalassa."
 		_:
 			where = "Sammuit Kauppakadun penkille. Valjuksen yöportieeri löysi sut ja kantoi huoneeseen 214."
+	var ot = rikos_osa("omakotitalo")
+	if ot != null and ot.omistaja:
+		# Oma talo (#130): herätys kotoa, ei Valjuksesta.
+		_juna_lippu = ""
+		_bussi_reset()
+		state = "cutscene"
+		player.controls_enabled = false
+		if not where.begins_with("Sammuit omaan"):
+			where = where.split(".")[0] + ". Taksi toi sut Hakakadulle, ja jotenkin pääsit sisälle."
+		_talo_morning(where + "\n" + ("Krapula jyskyttää ohimoilla.\n" if drunk else "Selkä on jumissa ja silmät rähmällä.\n"),
+			"Heräsit kotoa Hakakadulta. Kello %s." % _hhmm(PASS_OUT_WAKE))
+		clock_min = PASS_OUT_WAKE
+		for k in ["vireys", "keskittyminen"]:
+			tilat.add(k, -0.4)
+		return
 	var fee := 0.0 if _valjus_key else minf(money, VALJUS_PRICE)  # huone jo maksettu: ei toista laskua
 	money -= fee
 	_juna_lippu = ""
@@ -8419,6 +8443,8 @@ func _talk_end() -> void:
 			kirjasto_int.block_interact()
 		elif state == "in_kamppa":
 			kamppa_int.block_interact()
+		elif state == "in_talo":
+			talo_int.block_interact()
 		elif state == "in_kino":
 			kino_int.block_interact()
 		elif state == "in_sisu":
@@ -11934,6 +11960,79 @@ func _ensure_kamppa_int() -> void:
 	kamppa_int.acted.connect(_on_kamppa_acted)
 
 
+# --- Kajaanin omakotitalo (#130, rikos/omakotitalo.gd) ------------------------------------------------------------
+## Hakakatu 14:n tupakeittiö: kämpän sisätila (kamppa_interior.gd) variantilla "talo" omassa taskussaan, tila "in_talo".
+## Ovesta Kajaanin kadulle, sängyllä päivä vaihtuu ja aamu alkaa talosta (_talo_morning).
+const TALO_INT_POS := Vector3(20000, 0, -24000)
+var talo_int: Node3D = null
+
+
+func _ensure_talo_int() -> void:
+	if talo_int != null:
+		return
+	talo_int = KamppaInterior.new()
+	talo_int.name = "TaloSisa"
+	talo_int.variant = "talo"
+	talo_int.position = TALO_INT_POS
+	add_child(talo_int)
+	talo_int.exited.connect(_on_talo_exited)
+	talo_int.acted.connect(_on_talo_acted)
+
+
+func _enter_talo(at := "ovi") -> void:
+	_ensure_talo_int()
+	kajaani.leave()
+	state = "in_talo"
+	Sfx.play("door", -3.0)
+	talo_int.enter(at)
+	talo_int.block_interact(0.5)
+
+
+func _on_talo_exited() -> void:
+	talo_int.clear_guests()
+	talo_int.leave()
+	Sfx.play("door_close", -3.0)
+	state = "in_kajaani"
+	kajaani.visible = true
+	kajaani.process_mode = Node.PROCESS_MODE_INHERIT
+	var op: Dictionary = rikos_osa("omakotitalo").oven_paikka()
+	kajaani.enter_at(op.get("at", kajaani.platform_board), 0.0)
+	kajaani.block_interact()
+
+
+func _on_talo_acted(kind: String) -> void:
+	talo_int.block_interact()
+	match kind:
+		"sanky":
+			Sfx.play("cloth", -3.0)
+			_talo_morning("Nukuit omassa sängyssä Hakakadulla. Talo natisi pakkasessa, ja jääkaappi hurisi.\n",
+				"Huomenta omasta talosta! Kello %s." % _hhmm(DAY_START))
+		"puhelin":
+			_show_message("Puhelin tuuttaa. Kenelle sää soittaisit? Kaikki tärkeät soittaa itte.", 2.5)
+		"nojatuoli":
+			tilat.add("vireys", 0.05)
+			_show_message("Nojatuoli on vielä uuden tuoksuinen. Hetki hiljaisuutta omassa talossa.", 3.0)
+		"jaakaappi":
+			_show_message("Jääkaapissa on maitoa, leipää ja kaljaa. Ja kaikki on omaa.", 3.0)
+		"tv":
+			_show_message("Telkkarista tulee Ylen uutiset ja sitten Kotikatu. Ihan normipäivää.", 3.5)
+		"sauna":
+			_advance_clock(45.0)
+			tilat.add("vireys", 0.15)
+			tilat.add("humala", -0.1)
+			_show_message("Oma sauna lämpesi puolessa tunnissa. Löylyt, pesu ja jäähyt rappusilla.", 4.0)
+
+
+## Uusi päivä talosta: päivä vaihtuu kuten Valjuksessa (_kajaani_morning), sitten sisälle sängyn viereen.
+func _talo_morning(intro: String, msg: String) -> void:
+	var ot = rikos_osa("omakotitalo")
+	_kajaani_morning(intro, msg)
+	if ot == null or not ot.omistaja:  # pankki tai takavarikko vei talon aamulla: herätys jäi Valjukseen
+		return
+	ot.valmiiksi()
+	_enter_talo("sanky")
+
+
 ## Kajaani (juna, linja-auto, Kajaanin taksiretket) aukeaa näytöksessä III: Helenan soitto kämppään (lippu kajaani_auki) tai
 ## vanhan tallennuksen Kajaanin käynti (quests.sync).
 func _kajaani_auki() -> bool:
@@ -14875,7 +14974,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri", "muutto_kajaani"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; luku 8 (#170): muutto_kajaani (muutto ja loput); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
+const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri", "muutto_kajaani", "omakotitalo"]  # omakotitalo: Kajaanin talo (#130); kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; luku 8 (#170): muutto_kajaani (muutto ja loput); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -15640,7 +15739,8 @@ func _lose_kajaani(reason: String, cause: String) -> bool:
 	_day_end = {"pidatys": "poliisi", "yliannos": "ulko"}.get(cause, "auto")
 	_juna_lippu = ""
 	_bussi_reset()
-	var koti: bool = rikos_osa("kamppa").koti()
+	var talo_koti: bool = rikos_osa("omakotitalo").omistaja
+	var koti: bool = rikos_osa("kamppa").koti() and not talo_koti
 	var wake: Vector3 = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
 	var face: Vector3 = wake - mokki.gpos(Vector3(Mokki.COTTAGE_LOCAL.x, 0, Mokki.COTTAGE_LOCAL.y))  # kuistilta poispäin
 	face.y = 0.0
@@ -15656,8 +15756,20 @@ func _lose_kajaani(reason: String, cause: String) -> bool:
 		face = kamppa_int.global_position - wake
 		face.y = 0.0
 		place = "Aamu kämpillä. Kaikki paikat on kipeinä."
+	if talo_koti:  # oma talo (#130): herätys Hakakadulta
+		_ensure_talo_int()
+		talo_int.ensure_built()
+		talo_int.leave()
+		talo_int.visible = true
+		wake = talo_int.to_global(talo_int.spots.sanky[0])
+		face = talo_int.global_position - wake
+		face.y = 0.0
+		place = "Aamu omassa talossa. Kaikki paikat on kipeinä."
 	cutscene.wasted_phone(at, reason, cause, wake, face, place, func() -> void:
 		_kajaani_pois(st)
+		if talo_koti:
+			_talo_morning("Heräsit kotoa Hakakadulta. Joku oli tuonut sut sinne.\n", "Aamu omassa talossa.")
+			return
 		if koti:
 			_kamppa_morning("Heräsit kämpiltä. Joku oli tuonut sut Kajaanista kotiin.\n", true)
 			return
@@ -15695,6 +15807,8 @@ func _kajaani_pois(st: String) -> void:
 			museo_int.leave()
 		"in_bandi":
 			bandi_int.leave()
+		"in_talo":
+			talo_int.leave()
 	kajaani.leave()
 	kajaani.visible = false
 	kajaani.process_mode = Node.PROCESS_MODE_DISABLED
@@ -16013,7 +16127,7 @@ var _poliisi_odottaa := {}
 var _jatko_vapaa := []
 
 ## Kajaanin sisätilat (tila = sisätila): sisään sen omalla avausfunktiolla (_jatko_kajaani_sisaan).
-const JATKO_KAJAANI_SISA := ["in_kino", "in_sisu", "in_museo", "in_bandi", "in_kirjasto", "in_valjus", "in_linja", "in_kbaari"]
+const JATKO_KAJAANI_SISA := ["in_kino", "in_sisu", "in_museo", "in_bandi", "in_kirjasto", "in_valjus", "in_linja", "in_kbaari", "in_talo"]
 ## Tilanteen yksinkertaiset muuttujat (päivän rajat, laskurit, liput, humala): tallennus ja palautus nimellä.
 const TILANNE_MUUTTUJAT := ["sausage_done", "_night_coffee", "_humala_peak", "_humala_base", "_night_warned", "bitten",
 	"wound_big", "drone_battery", "_juna_lippu", "_bussi_lippu", "_valjus_key", "_mokki_polkyt", "_mokki_halot",
@@ -16494,6 +16608,12 @@ func _jatko_kajaani_sisaan(s: String, p: Dictionary) -> void:
 			_enter_bandi()
 		"in_kirjasto":
 			_enter_kirjasto()
+		"in_talo":
+			var ot = rikos_osa("omakotitalo")
+			if ot != null and ot.omistaja:
+				ot.valmiiksi()
+				_enter_talo("ovi")
+				_jatko_sisalla(talo_int.walker, p)
 		"in_valjus":
 			_enter_valjus()
 		"in_linja":
@@ -16927,7 +17047,7 @@ var _hint_shown := ""
 ## Näppäimet asetuksista.
 func _help_text() -> String:
 	if cutscene.busy or not state in ["ulkona", "in_shop", "in_mokki", "in_taneli",
-			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]:
+			"in_siitari", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_talo"]:
 		return ""  # minipeleillä ja välianimaatioilla omat ohjeensa
 	var k := func(action: String, what: String) -> String:
 		return "[%s] %s" % [Settings.action_key(action), what]
@@ -17299,7 +17419,7 @@ func _update_hud() -> void:
 	_clock_hud.juhannus = _juhannus()
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
-	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_taneli", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "lava", "mopokisa", "rakaleima", "cutscene"])
+	_minimap.visible = not (state in ["in_shop", "in_mokki", "in_siitari", "in_taneli", "in_asema", "in_retki", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_talo", "lava", "mopokisa", "rakaleima", "cutscene"])
 	_minimap.vaala_on = (_in_vaala or _at_mokki()) and mopo_trip != null and state != "in_kajaani"  # mökki on osa Vaalan maailmaa: sama tutka
 	_minimap.city = kajaani if state == "in_kajaani" else null
 	_paper.city = _minimap.city
@@ -17336,7 +17456,7 @@ func _update_hud() -> void:
 
 	var nb: CharacterBody3D = interior.neighbor
 	_sus_box.visible = state == "in_shop" and nb != null
-	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_taneli", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
+	_stat_bars.visible = state in ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_taneli", "in_asema", "in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_talo"]
 	_stat_bars.offset_top = 90 if _sus_box.visible else 36
 	if _sus_box.visible:
 		_sus_bar.value = nb.suspicion
@@ -17644,11 +17764,12 @@ func _coffee() -> void:
 
 ## Kajaanin katu ja sen sisätilat: sammuminen vie Hotelli Valjukseen (_pass_out_kajaani). Uusi Kajaanin sisätila
 ## lisätään tähän, NIGHT_STATESiin ja _pass_out_kajaanin tekstiin.
-const KAJAANI_STATES := ["in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari"]
+const KAJAANI_STATES := ["in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_talo"]
 ## Yön tikki (väsymys, sammuminen) ja kuulokkeet: ulkona ja vapaissa sisätiloissa (VAPAAT_SISATILAT); uusi tila tarvitsee
 ## myös oman haaran _pass_outiin (sisätilasta poistuminen), muuten sammuminen jättää sisätilan auki (V-266).
 const NIGHT_STATES := ["ulkona", "in_shop", "in_mokki", "in_siitari", "in_apteekki", "in_urheilutalo", "in_taneli", "in_asema",
-	"in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa"]
+	"in_retki", "in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa",
+	"in_talo"]
 
 
 func _night_tick(delta: float) -> void:
@@ -18209,13 +18330,15 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
-				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto":
+				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", \
+				"omakotitalo":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
 			# tarina_kamppa, kamppa_sisa ja muutto (#169): luku 6 Oma kämppä, kämpän sisätila ja muuttopäivä.
 			# tarina_kajaani ja kajaani_* (#170): luku 7 Kajaani ja sen neljä tietä (tehdas, koju, kuriiri, Helena).
 			# tarina_muutto (#170): luku 8 Muutto ja tarinan loput (rikos/muutto_kajaani.gd, cutscene.gd tarina_loppu).
+			# omakotitalo (#130): Hakakatu 14:n kauppa, sisätila ja aamut (rikos/omakotitalo.gd).
 			var saved_tm := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
 			var tm: Node = load("res://tools/testit/%s.gd" % scene).new()
 			tm.main = self

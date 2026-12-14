@@ -349,6 +349,9 @@ func _eff(v: String, kal: Dictionary) -> Dictionary:
 	if v == "gasthaus":
 		e["sanky"] = true
 		e["poyta"] = true
+	if v == "talo":  # omakotitalo: kaikki kalusteet aina
+		for key: String in ["sanky", "poyta", "jaakaappi", "nojatuoli"]:
+			e[key] = true
 	return e
 
 
@@ -361,6 +364,8 @@ func _kohdat(v: String, kal: Dictionary) -> void:
 		odotettu.append("jaakaappi")
 	if v == "asema":
 		odotettu.append("laatikot")
+	if v == "talo":
+		odotettu.append_array(["sauna", "tv"])
 	odotettu.sort()
 	var on: Array = k.spots.keys()
 	on.sort()
@@ -707,7 +712,7 @@ func run() -> void:
 		if a.begins_with("--osa="):
 			osat = Array(a.substr(6).split(","))
 	if "variantit" in osat:
-		for v: String in ["kiertotie", "gasthaus", "asema"]:
+		for v: String in ["kiertotie", "gasthaus", "asema", "talo"]:
 			await _variantti(v)
 	if "jaanteet" in osat:
 		await _jaanteet()
@@ -945,7 +950,7 @@ func _soitto() -> void:
 func _vieraat() -> void:
 	var santtu: Dictionary = load("res://scripts/mokki.gd").SANTTU_LOOK
 	var helena: Dictionary = load("res://scripts/cutscene.gd").HELENA
-	for v: String in ["kiertotie", "gasthaus", "asema"]:
+	for v: String in ["kiertotie", "gasthaus", "asema", "talo"]:
 		k.clear_guests()
 		k.set_variant(v)
 		k.set_kalusteet(KAIKKI)
