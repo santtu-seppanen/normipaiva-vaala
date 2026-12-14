@@ -293,6 +293,17 @@ OSM:n `start_date`-tiedolla (`DROP`), mutta 90-luvun jälkeisiä lisäosia ei vo
 Tuotos: maanpinta 4 m ruudukkona (`h`, metrejä alueen alimmasta kohdasta, N2000-taso `base_n2000`), tiet, rakennukset,
 alueet (kentät, nurmet, metsät), aidat ja portit. 90-luvun tila: `DROP` (Kasarmi 5, 1998) ja `start_date` > 1999 pois.
 
+### Oma auto: Kettukallion vaihtoautopiha (scripts/rikos/oma_auto.gd, #131)
+
+Vaihtoautoliike on Kettukalliontie 11:n liikerakennuksessa (OSM way 265236810, Kajaanin kehyksessä x -1157...-1090,
+z 193...234, TM35 n. E 534680-534747, N 7121490-7121531) ja sen pohjoispuolen asfalttipihalla. Lähteet (2026-12-14):
+Kajaanin WMS (`https://kajaani.asiointi.fi/TeklaOGCWeb/WMS.ashx`, EPSG:3067) taso "Ilmakuva 1987": Kettukalliontie 11:n ja
+13:n pihoilla autorivejä; "Ilmakuva 2001 keskusta": talon 11 pohjoispuolella n. 20 m syvä asfalttikenttä radan suuntaan
+(`PIHA_SYVYYS` 21 m). 90-luvun liikkeen nimeä ei löytynyt: Korpi-Auto Oy oli Lönnrotinkatu 3:ssa vuodesta 1971
+(kainuunmobilistit.fi, keskustan kortteli ilman pihaa) ja No-Pan Auto Kajaanissa vuodesta 1988 (nykyisin Kettukalliontie
+13, fonecta.fi), joten kyltti on yleinen "VAIHTOAUTOT" ja myyjä keksitty. Talo 13 on osin pelialueen länsireunan (x -1210)
+ulkopuolella, joten piha tehtiin talolle 11. Kuvia ei ole repossa, vain nämä mitat.
+
 ## Vaalan patsaat (scripts/vaala_patsaat.gd, mokki.gd _build_rosvo)
 
 Paikat lat/lonina koodissa (muunnos kuten `vaala_lava.py to_xz`): Laskumies Wikidatasta (Q136758712, 64.55889 N

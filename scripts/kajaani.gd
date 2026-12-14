@@ -10741,6 +10741,9 @@ func _build_traffic() -> void:
 				return mopo
 			return walker if walker != null and walker.visible else null
 		car.hit.connect(func() -> void:
+			if riding and mopo.car:
+				Sfx.play("punch_heavy", -4.0, 0.8)  # oma auto (rikos/oma_auto.gd): peltikolhu, ei kaatumista
+				return
 			if riding:
 				_mopo_fall("car")  # kuski lentää selästä kadulle, main.gd stun ja viesti (car_hit)
 			car_hit.emit())
@@ -11055,9 +11058,10 @@ func _mopo_off(show := true) -> void:
 	mopo.set_rider_visible(false)
 	walker.collision_layer = _walker_layer
 	var side := mopo.transform.basis.x
-	var p := mopo.position + side * 1.1
+	var sivu := 1.75 if mopo.car else 1.1  # autosta (rikos/oma_auto.gd) kuljettajan ovelle, ei auton sisään
+	var p := mopo.position - side * sivu if mopo.car else mopo.position + side * sivu
 	if not _no_building(Vector2(p.x, p.z), 0.5):
-		p = mopo.position - side * 1.1
+		p = mopo.position + side * sivu if mopo.car else mopo.position - side * sivu
 	walker.position = Vector3(p.x, maxf(h(p.x, p.z), mopo.position.y) + 0.3, p.z)
 	walker.rotation.y = mopo.rotation.y
 	walker.velocity = Vector3.ZERO

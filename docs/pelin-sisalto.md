@@ -486,6 +486,20 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   etuovesta (jos ei ehdi, bussi lähtee ja lippu raukeaa); Vaalassa bussi tulee suoraan. Välianimaatio (pelaaja
   ikkunapaikalla, Oulujärvi tien vieressä) ja matka 70 min. Perillä Kajaanissa pelaaja on laiturilla 1 bussin ovella
   (bussi lähtee hetken kuluttua) ja Vaalassa jalan pysäkillä; mopo on siellä, mihin se jäi. Lippu raukeaa yön yli.
+- **Oma auto (#131, `rikos/oma_auto.gd`):** Kettukallion vaihtoautoliike (Kettukalliontie 11, asfalttipiha talon
+  pohjoispuolella, ilmakuvat 1987 ja 2001; kyltti VAIHTOAUTOT, aukiolokyltti ja viirinauha). Pihassa viisi autoa
+  hintalappupukein: Lada 2105 (1986, 650 €), Hyundai Pony (1988, 900 €), Saab 900 (1985, 1 300 €), Volvo 240 (1987,
+  1 700 €) ja Volvo 245 farmari (1988, 2 200 €). Myyjä (auki 9–18) kertoo autoista, antaa tinkiä kerran (−10 %) ja
+  koeajaa: auto palaa pihaan, kun nousee pois (F). Osto käteisellä tai osamaksulla (vain tehtaan sijaisuuden saaneelle:
+  käsiraha kolmannes, loput 10 € aamulla; kolme maksamatonta erää ja auto haetaan takaisin). Uusi auto vanhan tilalle:
+  vanha hyvitetään puoleen listahintaan. Käteiskauppa kuumuudella 50 tai yli: myyjä laskee setelit, kuumuus +5 ja
+  pidätyksessä auto takavarikoidaan. Avainten välianimaatio (OMA AUTO) ja ensimmäinen ajo pihalta. Ajaessa
+  liikenteeseen törmäys ei kaada; pois noustessa auto jää siihen ja kuljettaja nousee vasemmalle. Kuljettajan ovella E:
+  Aja, Aja Vaalaan (bensa 5 €, 55 min, välianimaatio: auto valtatiellä ja mopo peräkärryssä; auto jää Vaalan aseman
+  pihaan, josta Aja Kajaaniin aseman eteen) ja Soita korjaamolle. Kulut: vakuutus ja vero 2 €/aamu ja bensa 4 €
+  päivän ensimmäisellä ajolla. Lada hajoaa (laturi, 60 €) kolmantena ja Saab (kytkin, 90 €) viidentenä päivänä
+  ostosta. Humalassa (0,3) ei ajeta. Päiväkirjan Riskit-sivulla Oma auto. Vaalassa ja Paapelissa autolla ei vielä
+  ajeta (V-274).
 - **Linja-autoaseman piha:** bussit ajavat pihalle, seisovat laitureissa ovet auki ja lähtevät (`linja_autoliikenne.gd`).
   Lönnrotinkatu on aseman kohdalla kaksiajoratainen, ja piha on yksisuuntainen kierto: hallin laitureille (1–4, ovet
   halliin päin) tullaan Lönnrotinkadun itäistä ajorataa, Sammonkatua ja hallin itäpään ohi ja lähdetään ajoliittymästä
