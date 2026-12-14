@@ -309,9 +309,10 @@ levysoittimesta puhelimeen ruudulla, levy ≥ 40 px), DJ:n istuma-asennon ja lä
 myös juonnon aikana ja luuri korvalla), ohjelmoidun juontajan koko lähetyksen (`press`, `browse`, `advance`: 5/5 oikein,
 ei hiljaisuutta, tulos ≥ 0,95, musiikki soi ja hiljenee juonnon alle), palkan, sivutehtävän, tallennuksen ja kerran
 päivässä. Erillinen virhepeli: vastaamaton puhelu, tekno (pomo soittaa), väärät levyt ja myöhästely (hiljaisuus ≥ 4 s,
-tulos < 0,5). Lopuksi Esc-taukovalikko Kajaanin kadulla ja kirjastossa (avaus ja sulku, V-243) ja kuulokkeiden tauko
-valikon yli (`stream_paused` säilyy, V-186). Kuvat `_kj_talo`, `_ovi`, `_aloitus`, `_puhelin`, `_puhelu`, `_kortisto`, `_keltainen`, `_juonto`,
-`_loppu`, `_pomo`, `_huono_juonto`, `_huono_loppu`, `_kajaani_lopussa`, `_kajaani_esc`, `_kirjasto_esc` ja `_dj_koottu`. Peli etenee testissä
+tulos < 0,5). Lopuksi Esc-taukovalikko Kajaanin kadulla ja kirjastossa (avaus ja sulku, V-243), kuulokkeiden tauko
+valikon yli (`stream_paused` säilyy, V-186) ja häviö (yliannos) kirjastossa: kirjasto kiinni, herätys Valjuksen ovelta
+(V-263). Virhepelin väärä levy valitaan niin, ettei se ole teknoa eikä EI LÖYDY (V-265). Kuvat `_kj_talo`, `_ovi`, `_aloitus`, `_puhelin`, `_puhelu`, `_kortisto`, `_keltainen`, `_juonto`,
+`_loppu`, `_pomo`, `_huono_juonto`, `_huono_loppu`, `_kajaani_lopussa`, `_kajaani_esc`, `_kirjasto_esc`, `_kirjasto_wasted`, `_kirjasto_wasted_aamu` ja `_dj_koottu`. Peli etenee testissä
 `advance`-askelin (`bot`).
 `--scene=teatteri` (`tools/testit/teatteri.gd`): kaupunginteatterin lavamies (`teatteri_game.gd`). Tarkistaa oven
 E-paikan ja vihjeen, kiinni klo 12, talo- ja ovikuvat, aloituksen, rajauksen (`unproject_position`: näyttämöaukon
