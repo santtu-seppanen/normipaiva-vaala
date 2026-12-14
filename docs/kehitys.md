@@ -74,6 +74,14 @@ pefletit, `cutscene.gd _pefletti`, PEFLETTI-rivit): kuvat sisääntulosta, ojenn
 
 `tools/testit/aja.sh scene kiuaskivet`: savusaunan korjauksen kiuaskivikasa Paapelin rannassa (`mokki.gd KIVI_LOCAL`): kuvat silmän korkeudelta 12 m (metsästä ja rantaa pitkin), 6 m ja 2 m päästä sekä lähikuva; tulostaa kasan ja maan korkeuden (KIUASKIVET).
 
+`tools/testit/aja.sh tscn tools/testit/mokki_sisa_kuvat.tscn`: Paapelin mökin sisätila (`mokki_interior.gd`) yksinään ilman
+karttaa: pelikamerat (`peli_*`), ylhäältä, keittiö, pöytä, sohvat, televisio, takka, makuuhuone, pesuhuone, sauna, kiuas ja
+wc; lopuksi päälle kytketyt tilat (televisio, takkatuli, tiskit) ja ikkunanäkymät ulkoa (`ikkuna_*`, `portal_extras`
+näkyvissä, ikkunaseinän kerros pois) sekä katto ulkoa. Tulostaa rakennusajan ja verkkojen määrän (`MOKKI_SISA`) ja
+tarkistaa, pääseekö kävelijän kapseli (säde 0,3) ovilta tulvatäytöllä jokaiseen toimintopisteeseen ja valitseeko piste
+vihjeen jostain ruudusta (`SAAVUTETTAVUUS`; vika `TESTI VIKA`, esteet listataan). Huom: testikohtauksen valossa katto näyttää
+oliivinsävyiseltä; pelissä (`paapeli_viat` `_8b`) se on vaalea.
+
 `tools/testit/aja.sh scene paapeli_viat`: Paapelin pihan viat ja tikkakisan kaljat: kuistin pöytä (`_1_poyta`), kuistin
 ikkuna loven nurkan vieressä (`_1b_ikkuna`), ikkunoista näkyvä sisätila (`_8a`–`_8d`: kuisti, lähikuva, makuuhuoneen
 ikkuna takaa, lasiovi; tulostaa portaalien tilan), mökin sokkeli
@@ -86,6 +94,9 @@ joten toinen ajo alkaa humalassa.
 kaatumiset, juoksun huippu), ylihumalan varoitus, sammuminen illalla (päivä vaihtuu) ja mopon `_drunk_inputs` (kaasun
 viive, silmien räpsähdys). `scene korkkikansio`: kaikki korkit kansioon, Korkit-välilehti ja suurennukset.
 `aja.sh tscn tools/testit/korkit_kuvat.tscn`: kaikkien korkkien kansikuvat isona ja kansion koossa.
+`aja.sh tscn tools/testit/tynnyri_kuvat.tscn`: tynnyrisauna yksinään (ehjä ja rikki ulkoa, välianimaation sisusta
+sisältä sekä leikkauksina ylhäältä ja kyljestä). Samat kamerat joka versiossa: ajamalla sen myös mainin työpuussa
+saa ennen/jälkeen-vertailun.
 
 `scripts/main.gd`:n `_maybe_screenshot` sisältää kymmeniä testikohtauksia. Ajo:
 
@@ -606,6 +617,20 @@ liikenne katkoviiva, rata), rakennuspohjat kolmioina (tavallinen musta, julkinen
 `_draw_road_names` (pisin pätkä ensin, sama nimi 320 px:n välein; päätiet 0,4 px/m:stä, muut 0,9:stä), kohteet merkkeinä
 (`_poi_icon_on`), selite (`LEGEND_POIS` kartoittain, `LEGEND_LINES` kaikille samat), pohjoisnuoli ja mittakaava.
 Zoom kaikilla sama: rulla / Q E / nipistys, 0,25…4 px/m (`VZOOM_MAX`), WASD tai veto siirtää, välilyönti keskittää.
+
+**Oma kohde** (kuten Saloisten Normipäivässä): klikkaus (ei veto) asettaa kompassin kohteen klikattuun kohtaan tai alle
+14 px:n päässä olevaan merkkiin (`paper_map.gd _click`, `SNAP_PX`); oikea painike tai klikkaus kohteen päälle poistaa.
+Kohde kuuluu kartalle, jolta se asetettiin (`target_map`: neittava, vaala, kajaani tai varuskunta), ja poistuu, kun
+pelaaja on toisen kartan alueella (`_map_now` pelin tilasta: ulkona `mopo_trip.alue`, `in_kajaani` Kajaani, `in_retki`
+varuskunta tai muu retki; sisätiloissa, välianimaatioissa ja minipeleissä kohde säilyy). Kohde on kartan kehyksessä
+(`target`) ja muunnetaan maailmaan vasta kompassille (`target_world`, `_frame_to_world`). Kompassi mittaa pelaajan
+kartan "olet tässä" -kohdasta (`me_world`; Kajaanissa ja varuskunnassa kävelijä on eri kappale kuin `player`), näyttää
+matkan (`compass.gd`, alle 80 m "lähellä") ja poistaa kohteen alle 10 m:n päässä (`ARRIVE`). Kajaanissa ja varuskunnassa
+kompassi näkyy vain oman kohteen kanssa (`only_target`: ei viinakätköä eikä mopomatkan kohdetta). Kohde ei tallennu
+peliin. Testit: `aja.sh scene karttaveto` (OMAKOHDE: klikkaus asettaa, oikea painike poistaa, perillä poistuu, omalla
+kartalla säilyy ja toisen kartan kohde poistuu),
+`paperikartat` (kustakin kartasta kohde pelaajan kohdalle, ero kävelijään alle 0,5 m; Kajaanissa ja varuskunnassa kuva
+`_<alue>_kompassi.png`) ja `omakohde_kuvat` (mökin pihalta: piha, kartta, klikattu kohde, kompassi).
 
 | Kartta | Tiet | Rakennukset | Maanpeite | Nimet ja kohteet |
 |---|---|---|---|---|

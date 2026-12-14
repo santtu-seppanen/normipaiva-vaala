@@ -10,6 +10,7 @@ extends Node
 const Quests := preload("res://scripts/quests.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 const Mokki := preload("res://scripts/mokki.gd")
+const Asento := preload("res://tools/testit/asento.gd")
 
 var main
 var shot_dir := ""
@@ -64,6 +65,121 @@ func _shot_from(nimi: String, from: Vector3, at: Vector3, fov := 40.0) -> void:
 	cam.queue_free()
 	if prev != null:
 		prev.current = true
+
+
+## Kuvan tarkistus tiedostosta: luminanssin hajonta (tasainen harmaa ruutu = väärä kamera, V-242) ja tummien pikselien
+## osuus yläneljänneksessä (musta glow-läikkä saunan katossa, V-242).
+func _kuva_luvut(nimi: String) -> Dictionary:
+	var im := Image.load_from_file(shot_dir.path_join(nimi + ".png"))
+	if im == null:
+		return {}
+	var n := 0
+	var s := 0.0
+	var s2 := 0.0
+	var tumma := 0
+	var yla := 0
+	for y in range(0, im.get_height(), 4):
+		for x in range(0, im.get_width(), 4):
+			var l := im.get_pixel(x, y).get_luminance()
+			n += 1
+			s += l
+			s2 += l * l
+			if y < im.get_height() / 4:
+				yla += 1
+				if l < 0.05:
+					tumma += 1
+	var ka := s / n
+	return {"hajonta": sqrt(maxf(s2 / n - ka * ka, 0.0)), "tumma_yla": float(tumma) / maxi(yla, 1)}
+
+
+func _ei_tasainen(nimi: String) -> void:
+	if shot_dir == "":
+		return
+	var k := _kuva_luvut(nimi)
+	var cam := get_viewport().get_camera_3d()
+	print("TL kamera %s: %s %s, pelaaja %s, hajonta %.3f" % [nimi, cam.get_path() if cam != null else "-",
+		cam.global_position if cam != null else Vector3.ZERO, main.walker_out.global_position, k.get("hajonta", -1.0)])
+	_ok(k.get("hajonta", 0.0) > 0.04, "kuva %s ei tasainen (hajonta %.3f)" % [nimi, k.get("hajonta", 0.0)])
+
+
+## V-242 musta läikkä: läpinäkyvät (hiukkaset, Label3D, Sprite3D) kameran lähellä ja syvyystestittömät kaikkialta.
+func _lapinakyvat(cam: Camera3D) -> void:
+	var out: Array = []
+	_keraa(get_tree().root, cam, out)
+	for l in out:
+		print("TL läpinäkyvä ", l)
+
+
+func _keraa(n: Node, cam: Camera3D, out: Array) -> void:
+	if n is GeometryInstance3D and (n as Node3D).is_visible_in_tree():
+		var g := n as GeometryInstance3D
+		var d := g.global_position.distance_to(cam.global_position)
+		var mats: Array = [g.material_override]
+		var mesh: Mesh = null
+		if g is MeshInstance3D:
+			mesh = (g as MeshInstance3D).mesh
+		elif g is CPUParticles3D:
+			mesh = (g as CPUParticles3D).mesh
+		if mesh != null:
+			for i in mesh.get_surface_count():
+				mats.append(mesh.surface_get_material(i))
+		var syvyydeton := false
+		for m in mats:
+			if m is BaseMaterial3D and (m as BaseMaterial3D).no_depth_test:
+				syvyydeton = true
+		var lapi := g is CPUParticles3D or g is GPUParticles3D or g is Label3D or g is Sprite3D
+		if syvyydeton or (lapi and d < 10.0):
+			out.append("%s %s d %.1f paikka %s%s" % [g.get_class(), g.get_path(), d, g.global_position.round(),
+				" ei syvyystestiä" if syvyydeton else ""])
+	for c in n.get_children():
+		_keraa(c, cam, out)
+
+
+## Istujat lauteella (V-242/käyttäjä: jalat lauteiden läpi): lantion rako, jalat lattialla, läpimenot.
+func _istujat(cs) -> void:
+	var cast: Dictionary = cs.sauna_cast
+	var st: Dictionary = cast.get("st", {})
+	var lay: Dictionary = cs.SAUNA_TYNNYRI
+	var frame: Transform3D = main.mopo_trip.neittava.barrel_frame()
+	var seat_y: float = (frame * Vector3(0, lay.bench_y, 0)).y
+	var floor_y: float = (frame * Vector3(0, lay.floor_y, 0)).y
+	var front: Vector3 = frame.basis * (lay.face as Vector3)
+	var vika := 0
+	var lapi := 0
+	for who in ["hero", "santtu"]:
+		var ch: Node3D = cast.get("hero") if who == "hero" else st.get("santtu")
+		if ch == null:
+			_vika("istuja %s puuttuu" % who)
+			continue
+		print("ISTUMA tynnyri %s:" % who)
+		vika += Asento.seat_report(ch, cs._props, seat_y + 0.013, floor_y, front)
+		lapi += Asento.solids(ch, cs._props)
+	_ok(vika == 0, "L2 istuma-asennot lauteella (%d virhettä, ASENTO-rivit)" % vika)
+	_ok(lapi == 0, "L2 ei läpimenoja lauteisiin tai seiniin (%d)" % lapi)
+	# Kuvat edestä, päädyistä ja ylhäältä ilman kuorta (seinät ja ulkokuori piiloon hetkeksi).
+	var piiloon: Array = [cs._props.get_node_or_null("Tynnyrihuone/Kuori")]
+	var vl = main.mopo_trip.neittava
+	if vl.has_method("barrel_body") and vl.barrel_body() != null:
+		piiloon.append(vl.barrel_body().get_node_or_null("TynnyriEhja"))
+	# Peli palauttaa ulkokuoren näkyviin (set_barrel_state), joten piilotus joka ruudulla juuri ennen piirtoa
+	# (frame_pre_draw tulee kaikkien _process-kutsujen jälkeen; process_frame tuli ennen niitä ja kuori jäi kahteen kuvaan).
+	var piilota := func() -> void:
+		for n in piiloon:
+			if n != null:
+				n.visible = false
+	piilota.call()
+	RenderingServer.frame_pre_draw.connect(piilota)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.current = true
+	var c: Vector3 = frame * (lay.views as Vector3)
+	await Asento.views(cam, shot_dir, "tl_lauteet", c, 1.4, front, false)
+	cam.queue_free()
+	RenderingServer.frame_pre_draw.disconnect(piilota)
+	for n in piiloon:
+		if n != null:
+			n.visible = true
+	cs._cam.current = true
 
 
 func _kunnes(f: Callable, max_frames: int, mita: String) -> bool:
@@ -130,6 +246,11 @@ func run() -> void:
 	var fixed0: bool = m.sauna_fixed
 	var viina0: Array = main.viina_found.duplicate()
 	m.sauna_fixed = true
+	# Pelaaja mökin pihaan Santun viereen, kuten pelissä valinnan hetkellä (muuten kamera jää alkupaikkaan).
+	if m.santtu != null:
+		main.walker_out.global_position = m.santtu.global_position + m.global_transform.basis * Vector3(0, 0.4, 2.0)
+		main.walker_out.velocity = Vector3.ZERO
+		await _frames(10)
 
 	_tila(60.0)
 	_l1()
@@ -172,13 +293,30 @@ func _l2() -> void:
 		await _frames(20)
 		await _shot("tl_" + kohta)
 		cs.test_pysayta.erase(kohta)
-	await _kunnes(func() -> bool: return cs._title.text == "TYNNYRISAUNA" and main._tynnyri_vaihe == "loylyt", 3000, "löylyjen otsikko")
-	cs.test_hold = true  # vasta löylyissä: saapumisen _end odottaisi muuten testiä
-	await get_tree().create_timer(1.5).timeout
-	await _shot("tl_loyly_alku")
+	# Löylyissä pysäytyskohdat (cutscene.gd sauna_relax): hidas renderöinti ei saa siirtää kuvia myöhemmiksi.
+	cs.test_pysayta = {"sauna_alku": true, "sauna_kauha": true, "sauna_santtu": true}
+	if await _kunnes(func() -> bool: return cs.test_odottaa == "sauna_alku", 4000, "löylyjen alku"):
+		cs.test_hold = true  # vasta löylyissä: saapumisen _end odottaisi muuten testiä
+		await _frames(20)
+		await _shot("tl_loyly_alku")
+		var k := _kuva_luvut("tl_loyly_alku")
+		_ok(shot_dir == "" or k.get("tumma_yla", 1.0) < 0.02, "L2 ei mustaa läikkää saunan katossa (%.3f)" % k.get("tumma_yla", -1.0))
+		cs.test_pysayta.erase("sauna_alku")
+	if await _kunnes(func() -> bool: return cs.test_odottaa == "sauna_kauha", 4000, "kauha kiukaan yllä"):
+		await _frames(20)
+		await _shot("tl_kauha")
+		cs.test_pysayta.erase("sauna_kauha")
+	if await _kunnes(func() -> bool: return cs.test_odottaa == "sauna_santtu", 6000, "Santtu istuu"):
+		await _frames(20)
+		await _shot("tl_santtu_istuu")
+		_lapinakyvat(cs._cam)
+		await _istujat(cs)
+		await _frames(5)
+		await _shot("tl_santtu_istuu_jalkeen")
+		cs.test_pysayta.erase("sauna_santtu")
 	var suora: String = TynnyriSauna.LOYLY_JUTTU[2][1]
 	if await _kunnes(func() -> bool: return cs._sub.text.contains(suora), 4000, "Santun suora puhe"):
-		await get_tree().create_timer(0.6).timeout
+		await _frames(10)
 		await _shot("tl_loyly_suora")
 		var st: Dictionary = cs.sauna_cast.get("st", {})
 		_ok(st.get("santtu") != null, "L2 Santtu istuu löylyissä puheen aikana")
@@ -186,6 +324,7 @@ func _l2() -> void:
 	await _kunnes(func() -> bool: return main._tynnyri_vaihe == "kalle" and not cs.busy, 3000, "Kallen kysymys")
 	await _frames(30)
 	await _shot("tl_kalle")
+	_ei_tasainen("tl_kalle")
 	_ok(_t().lippu("tynnyrisauna_tehty") and main.endings.counts.get("tynnyrisauna", 0) == e0 + 1,
 		"L2 lippu tynnyrisauna_tehty ja legendaarinen hetki (%d)" % main.endings.counts.get("tynnyrisauna", 0))
 	_ok(_active() != "t_loylyt" and main.quests.luku_tehty(Quests.CHAPTERS.filter(func(c: Dictionary) -> bool: return c.id == "luku_tynnyri")[0],
@@ -208,6 +347,7 @@ func _l2() -> void:
 	await _frames(5)
 	_ok(not main.mokki.avaimet_node.visible, "L2 naula tyhjä avainten jälkeen")
 	await _shot("tl_piha_jalkeen")
+	_ei_tasainen("tl_piha_jalkeen")
 
 
 ## L3: Rosvon pullo: luottamus -5, viski juotu, avaimet vasta huomenna.
@@ -220,6 +360,10 @@ func _l3() -> void:
 	_ok(_t().lippu("tynnyri_rosvo") and _t().arvo("luottamus") == lu0 - 5.0 and "viski" in main.viina_found and _t().naytos == 1,
 		"L3 Rosvolle: luottamus %.0f -> %.0f, viski %s" % [lu0, _t().arvo("luottamus"), "viski" in main.viina_found])
 	_ok(_viestit().contains("Rosvon"), "L3 viesti illasta")
+	var cfg := ConfigFile.new()  # V-242(d): lähtöpäivä tallentuu päivän tilanteeseen (main.gd TILANNE_MUUTTUJAT)
+	cfg.load(main.SAVE_PATH)
+	var tied: Dictionary = cfg.get_value("tilanne", "tiedot", {})
+	_ok(int(tied.get("_rosvo_day", -1)) == main.day, "L3 Rosvon päivä tallessa: %s (päivä %d)" % [tied.get("_rosvo_day", "-"), main.day])
 	var h1: String = main._santtu_trust_hello()
 	_ok(h1.begins_with("Mene nukkumaan") and _t().naytos == 1, "L3 samana päivänä ei avaimia: '%s'" % h1)
 	main._rosvo_day = -1  # seuraava päivä

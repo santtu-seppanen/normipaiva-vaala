@@ -171,6 +171,49 @@ static func mesh(parent: Node3D, m: Mesh, pos: Vector3, color: Color, rot := Vec
 	return mi
 
 
+## Pystylauta, jonka ala- ja yläpää ovat vinot: nelikulmio xy-tasossa (x0, b0) (x1, b1) (x1, t1) (x0, t0) paksuutena
+## depth z:n ympärillä. Pyöreän päädyn tai väliseinän laudat (mokki.gd _build_barrel, cutscene.gd _barrel_room):
+## päät ovat kaaren jänteitä, joten reunaan ei jää porrasta kuten suorapäisistä laatikoista.
+static func plank_quad(parent: Node3D, x0: float, x1: float, b0: float, b1: float, t0: float, t1: float, z: float,
+		depth: float, color: Color) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var p: Array[Vector2] = [Vector2(x0, b0), Vector2(x1, b1), Vector2(x1, t1), Vector2(x0, t0)]
+	var c: Vector2 = (p[0] + p[1] + p[2] + p[3]) / 4.0
+	var zf := z - depth / 2.0
+	var zb := z + depth / 2.0
+	_face(st, [Vector3(p[0].x, p[0].y, zf), Vector3(p[1].x, p[1].y, zf), Vector3(p[2].x, p[2].y, zf), Vector3(p[3].x, p[3].y, zf)],
+		Vector3(0, 0, -1))
+	_face(st, [Vector3(p[0].x, p[0].y, zb), Vector3(p[1].x, p[1].y, zb), Vector3(p[2].x, p[2].y, zb), Vector3(p[3].x, p[3].y, zb)],
+		Vector3(0, 0, 1))
+	for i in 4:
+		var a: Vector2 = p[i]
+		var b: Vector2 = p[(i + 1) % 4]
+		if a.distance_to(b) < 1e-5:
+			continue
+		var e := b - a
+		var nrm := Vector2(e.y, -e.x).normalized()
+		if nrm.dot((a + b) / 2.0 - c) < 0.0:
+			nrm = -nrm
+		_face(st, [Vector3(a.x, a.y, zf), Vector3(b.x, b.y, zf), Vector3(b.x, b.y, zb), Vector3(a.x, a.y, zb)], Vector3(nrm.x, nrm.y, 0))
+	return mesh(parent, st.commit(), Vector3.ZERO, color)
+
+
+## Tasainen nelikulmio q[0..3] normaalilla out; kiertosuunta valitaan normaalin mukaan (Godotissa etupinta myötäpäivään).
+static func _face(st: SurfaceTool, q: Array, out: Vector3) -> void:
+	var a: Vector3 = q[0]
+	var b: Vector3 = q[1]
+	var cc: Vector3 = q[2]
+	var d: Vector3 = q[3]
+	var n := (b - a).cross(d - a)
+	if n.length_squared() < 1e-14:
+		n = (cc - b).cross(a - b)
+	var order := [q[0], q[2], q[1], q[0], q[3], q[2]] if n.dot(out) >= 0.0 else [q[0], q[1], q[2], q[0], q[2], q[3]]
+	for v: Vector3 in order:
+		st.set_normal(out)
+		st.add_vertex(v)
+
+
 ## Sylinteri kahden pisteen välille (putket, pinnat).
 static func tube(parent: Node3D, a: Vector3, b: Vector3, radius: float, color: Color) -> MeshInstance3D:
 	var mi := mesh(parent, cyl(radius, radius, a.distance_to(b), 6), (a + b) / 2.0, color)
