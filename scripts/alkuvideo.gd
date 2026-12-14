@@ -57,7 +57,7 @@ func _ready() -> void:
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_label)
 	_fade = _rect(Color(0, 0, 0, 0))
-	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)  # koko ruutu heti (pelkkä anchors-preset puussa jättää koon 0)
 	_keys = HintBar.new()
 	_keys.compact = true
 	_keys.visible = false

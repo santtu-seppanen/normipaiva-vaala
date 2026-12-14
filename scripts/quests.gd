@@ -162,6 +162,13 @@ const CHAPTERS := [
 		{"id": "k7_asunto", "text": "Asunto Kajaanista: kaks huonetta ja keittiö.",
 			"done": "flag:helena_ilmoitus|flag:kajaani_ilmoitus|flag:kuriiri_kamppa", "hint": "auto"},
 	]},
+	{"id": "luku_muutto", "title": "8. Muutto", "naytos": 3, "steps": [
+		{"id": "m8_raha", "text": "Muuttoraha kokoon: 200 € takuuseen ja ensimmäiseen vuokraan.", "done": "flag:muuttoraha",
+			"hint": "auto", "ei_esta": true, "progress": "muuttoraha"},
+		{"id": "m8_muutto", "text": "Muuta Kajaanin kämpän ovelta. Tästä ei ole paluuta.", "done": "flag:muutettu|flag:loppu_nahty",
+			"hint": "auto"},
+		{"id": "m8_aamu", "text": "Muuttopäivän aamu.", "done": "flag:loppu_nahty", "hint": "auto"},
+	]},
 ]
 
 ## Sivutehtävät: id, otsikko, kuvaus (kun tiedossa), tiedossa-ehto, valmis-ehto ja valinnainen edistymisavain

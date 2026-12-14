@@ -426,7 +426,7 @@ func _draw_endings() -> void:
 	var lo: Dictionary = _data.get("loput", {})
 	var lp := _page(false)
 	var x0 := lp.position.x + 54
-	draw_string(font, Vector2(x0, lp.position.y + 70), "Onnelliset loput", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, red)
+	draw_string(font, Vector2(x0, lp.position.y + 70), "Loput", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, red)
 	draw_string(font, Vector2(x0, lp.position.y + 124), "%d / %d" % [lo.get("distinct", 0), lo.get("max", 0)], HORIZONTAL_ALIGNMENT_LEFT,
 		-1, 48, Color(0.85, 0.55, 0.05))
 	draw_string(_hand, Vector2(x0 + 140, lp.position.y + 118), "kertaa yhteensä %d" % lo.get("total", 0), HORIZONTAL_ALIGNMENT_LEFT,
