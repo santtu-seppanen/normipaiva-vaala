@@ -879,7 +879,7 @@ func _add_strips(meshes: Dictionary) -> void:
 
 const TCHUNK := 32
 const TLOD := 360.0
-const CACHE_VERSION := 1
+const CACHE_VERSION := 2  # 2: Tervakanavan ruudut pois verkosta (V-244)
 
 
 func _build_terrain() -> void:
@@ -914,6 +914,12 @@ func _build_terrain() -> void:
 			mi.visibility_range_begin = maxf(TLOD - half, 0.0)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+	var patch := MeshInstance3D.new()
+	patch.name = "Maasto kanavan kohdalla"
+	patch.mesh = _canal_patch(lin)
+	patch.material_override = mat
+	patch.visibility_range_end = TLOD + half
+	add_child(patch)
 	var body := StaticBody3D.new()
 	body.collision_layer = Terrain.COLLISION_LAYER
 	body.collision_mask = 0
@@ -952,28 +958,34 @@ func _terrain_chunks(lin: Dictionary) -> Array:
 	norms.resize(n)
 	cols.resize(n)
 	cust.resize(n * 4)
-	for j in _nz:
-		for i in _nx:
-			var q := j * _nx + i
-			verts[q] = Vector3(_x0 + i * _cell, _h[q], _z0 + j * _cell)
-			var hl := _h[q - 1] if i > 0 else _h[q]
-			var hr := _h[q + 1] if i < _nx - 1 else _h[q]
-			var hu := _h[q - _nx] if j > 0 else _h[q]
-			var hd := _h[q + _nx] if j < _nz - 1 else _h[q]
-			norms[q] = Vector3(hl - hr, 2.0 * _cell, hu - hd).normalized()
-			var e: Array = lin.get(_codes[q], lin[YARD])
-			cols[q] = e[0]
-			var b: Color = e[1]
-			cust[q * 4] = b.r
-			cust[q * 4 + 1] = b.g
-			cust[q * 4 + 2] = b.b
-			cust[q * 4 + 3] = e[2]
+	for q in n:
+		var tv := _terrain_vertex(q, lin)
+		verts[q] = tv[0]
+		norms[q] = tv[1]
+		cols[q] = tv[2]
+		var cu: Array = tv[3]
+		for m in 4:
+			cust[q * 4 + m] = cu[m]
 	var out: Array = []
 	for cj in range(0, _nz - 1, TCHUNK):
 		for ci in range(0, _nx - 1, TCHUNK):
 			for li in 2:
 				out.append([_terrain_chunk(ci, cj, mini(ci + TCHUNK, _nx - 1), mini(cj + TCHUNK, _nz - 1), 1 + li * 3, verts, norms, cols, cust), li])
 	return out
+
+
+## Maastoverkon piste q: [paikka, normaali, väri, custom (b-väri ja sorapintaisuus)].
+func _terrain_vertex(q: int, lin: Dictionary) -> Array:
+	var i := q % _nx
+	var j := q / _nx
+	var hl := _h[q - 1] if i > 0 else _h[q]
+	var hr := _h[q + 1] if i < _nx - 1 else _h[q]
+	var hu := _h[q - _nx] if j > 0 else _h[q]
+	var hd := _h[q + _nx] if j < _nz - 1 else _h[q]
+	var e: Array = lin.get(_codes[q], lin[YARD])
+	var b: Color = e[1]
+	return [Vector3(_x0 + i * _cell, _h[q], _z0 + j * _cell), Vector3(hl - hr, 2.0 * _cell, hu - hd).normalized(), e[0],
+		[b.r, b.g, b.b, float(e[2])]]
 
 
 func _terrain_chunk(i0: int, j0: int, i1: int, j1: int, st: int, verts: PackedVector3Array, norms: PackedVector3Array,
@@ -1001,6 +1013,8 @@ func _terrain_chunk(i0: int, j0: int, i1: int, j1: int, st: int, verts: PackedVe
 	var ids := PackedInt32Array()
 	for b in jj.size() - 1:
 		for a in w - 1:
+			if st == 1 and _canal_cells.has(int(jj[b]) * _nx + int(ii[a])):
+				continue  # Tervakanavan kaivanto: paikkaverkko (_canal_patch)
 			var q := b * w + a
 			ids.append_array([q, q + 1, q + w, q + 1, q + w + 1, q + w])
 	if st > 1:
@@ -6235,7 +6249,9 @@ const CANAL_UP_WATER := 125.1
 const CANAL_LO_BED := 121.0
 const CANAL_LO_WATER := 122.9
 const CANAL_STONE := Color(0.5, 0.49, 0.47)
-var _canal_top := PackedFloat32Array()  # kaivannon reunan alkuperäinen maa 4 m paloittain (seinien yläreuna)
+var _canal_bank: Array[PackedFloat32Array] = []  # reunan maa 4 m paloittain sivuittain [-nn (pohjoinen), +nn]: seinän yläreuna
+var _canal_cells := {}  # maastoruudut (j * _nx + i), joiden kolmiot osuvat kaivantoon: pois maastoverkosta, tilalle _canal_patch
+const CANAL_PATCH_N := 8  # kaivannon ruutujen tiheys paikkaverkossa (4 m / 8 = 0,5 m)
 
 
 ## Keskustan jalkakäytävät talojen seiniin asti (Commons-katukuvat 2009–2017: Kauppakadulla ja sen poikkikaduilla
@@ -6630,40 +6646,154 @@ func _canal_bed(t: float) -> float:
 	return CANAL_UP_BED if t < CANAL_LOCK else CANAL_LO_BED
 
 
-## Kaivanto maastoon: kanavan akselin lähellä olevat maaston pisteet lasketaan pohjaan (ei joen soluja). Alkuperäinen
-## reunan korkeus talteen 4 m paloittain seinien yläreunaksi.
+## Kaivanto maastoon (V-244). 4 m maastoruudukko ei pysty esittämään 5,2 m leveää pystyseinäistä kaivantoa (kaivetun ja
+## kaivamattoman ruudun välinen rinne täytti seinien välin, ja pohja, vesi ja seinät jäivät maan alle). Siksi maa jätetään
+## kaivannon kohdalla reunan tasoon (törmäys ja h() kuten kadulla) ja kaivantoon osuvat ruudut jätetään maastoverkosta
+## pois (_canal_cells); tilalle tulee tiheämpi paikkaverkko ilman seinien välistä aluetta (_canal_patch). Kävelijä ei
+## putoa kaivantoon: seinien päällä näkymätön kaide (_build_canal).
 func _dig_canal() -> void:
 	var d := CANAL_B - CANAL_A
 	var ln := d.length()
+	var nn := (d / ln).orthogonal()
 	var n_parts := int(ceilf(ln / 4.0))
-	_canal_top.resize(n_parts)
+	# Reunan maa sivuittain 5,5–7,5 m akselista (2 m korkeusmallissa kaivanto näkyy osin vielä 3 m:n päässä), ei
+	# vedenpinnan alle (kanavan suulla joen puolella).
+	_canal_bank = [PackedFloat32Array(), PackedFloat32Array()]
+	for s_i in 2:
+		_canal_bank[s_i].resize(n_parts)
 	for k in n_parts:
 		var t := (k + 0.5) / n_parts
 		var c := CANAL_A + d * t
-		var nn := d.orthogonal().normalized()
-		var top := -INF
-		for side: float in [-1.0, 1.0]:
-			for off: float in [3.0, 5.0]:
-				top = maxf(top, h(c.x + nn.x * off * side, c.y + nn.y * off * side))
-		_canal_top[k] = top
+		var water := CANAL_UP_WATER if t < CANAL_LOCK else CANAL_LO_WATER
+		for s_i in 2:
+			var side := -1.0 if s_i == 0 else 1.0
+			var top := water + 0.6
+			for off: float in [5.5, 6.5, 7.5]:
+				var g := c + nn * off * side
+				if not is_water(g.x, g.y):
+					top = maxf(top, h(g.x, g.y))
+			_canal_bank[s_i][k] = top
+	# Seinän yläreuna tasaisemmaksi: liukuva maksimi kolmen palan yli, ettei kansikivi porrastu joka palassa.
+	for s_i in 2:
+		var raw := _canal_bank[s_i].duplicate()
+		for k in n_parts:
+			_canal_bank[s_i][k] = maxf(raw[k], maxf(raw[maxi(k - 1, 0)], raw[mini(k + 1, n_parts - 1)]))
+	var x_lo := minf(CANAL_A.x, CANAL_B.x) - 12.0
+	var x_hi := maxf(CANAL_A.x, CANAL_B.x) + 12.0
+	var z_lo := minf(CANAL_A.y, CANAL_B.y) - 12.0
+	var z_hi := maxf(CANAL_A.y, CANAL_B.y) + 12.0
+	var half_diag := _cell * 0.71
 	for j in _nz:
 		var z := _z0 + j * _cell
-		if z < minf(CANAL_A.y, CANAL_B.y) - 8.0 or z > maxf(CANAL_A.y, CANAL_B.y) + 8.0:
+		if z < z_lo or z > z_hi:
 			continue
 		for i in _nx:
 			var x := _x0 + i * _cell
-			if x < minf(CANAL_A.x, CANAL_B.x) - 8.0 or x > maxf(CANAL_A.x, CANAL_B.x) + 8.0:
+			if x < x_lo or x > x_hi:
 				continue
-			var p := Vector2(x, z)
-			var t := clampf((p - CANAL_A).dot(d) / (ln * ln), 0.0, 1.0)
-			if t < CANAL_T0 or t > 0.97:
-				continue
-			if p.distance_to(CANAL_A + d * t) > 3.9:
-				continue
+			# Kansikiven alla ja kaivannon kohdalla oleva maa reunan tasoon (kansikiven alapinnan alle).
 			var q := j * _nx + i
-			if _codes[q] == WATER:
-				continue
-			_h[q] = minf(_h[q], _canal_bed(t))
+			var e: Vector3 = _canal_local(Vector2(x, z))
+			if e.x >= CANAL_T0 * ln - 0.5 and e.x <= ln and absf(e.y) <= CANAL_HALF + 2.9 and _codes[q] != WATER:
+				_h[q] = _canal_bank_at(e.x / ln, signf(e.y) if e.y != 0.0 else 1.0) - 0.1
+			# Ruutu verkosta pois, jos se ulottuu seinien väliin (ruudun keskipisteestä puolen lävistäjän päähän).
+			if i < _nx - 1 and j < _nz - 1:
+				var ce: Vector3 = _canal_local(Vector2(x + _cell * 0.5, z + _cell * 0.5))
+				var da := maxf(CANAL_T0 * ln - ce.x, ce.x - ln)
+				var dp := absf(ce.y) - CANAL_HALF
+				if Vector2(maxf(da, 0.0), maxf(dp, 0.0)).length() < half_diag:
+					_canal_cells[q] = true
+
+
+## Piste kanavan kehyksessä: x = matka A:sta akselia pitkin (m), y = sivuttainen matka (+nn-puolelle positiivinen).
+func _canal_local(p: Vector2) -> Vector3:
+	var d := CANAL_B - CANAL_A
+	var ln := d.length()
+	var dir := d / ln
+	var r := p - CANAL_A
+	return Vector3(r.dot(dir), r.dot(dir.orthogonal()), 0.0)
+
+
+## Reunan maa kohdassa t (0..1) puolella side (-1 = -nn, 1 = +nn).
+func _canal_bank_at(t: float, side: float) -> float:
+	var arr: PackedFloat32Array = _canal_bank[0 if side < 0.0 else 1]
+	return arr[clampi(int(t * arr.size()), 0, arr.size() - 1)]
+
+
+## Onko piste seinien välissä (kaivannon sisällä, maa puuttuu). pad 0,4: 0,5 m paikkakolmion kärki on enintään 0,37 m
+## keskipisteestä, joten jäljelle jäävä maa pysyy seinän sisällä (seinä 2,6–3,4 m akselista).
+func _in_canal(p: Vector2, pad := 0.4) -> bool:
+	var e: Vector3 = _canal_local(p)
+	var ln := (CANAL_B - CANAL_A).length()
+	return e.x >= CANAL_T0 * ln and e.x <= ln and absf(e.y) < CANAL_HALF + pad
+
+
+## Maaston paikkaverkko kaivannon ruuduille (_canal_cells): ruudun kolmiot tiheämmin (sama lävistäjä ja samat
+## korkeudet kuin maastoverkossa, joten reunat osuvat naapuriruutuihin), seinien välinen alue pois.
+func _canal_patch(lin: Dictionary) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var u := PackedFloat32Array()
+	var N := CANAL_PATCH_N
+	for q: int in _canal_cells:
+		var cv: Array = []  # kulmat 00, 10, 01, 11: [paikka, normaali, väri, custom]
+		for qq: int in [q, q + 1, q + _nx, q + _nx + 1]:
+			cv.append(_terrain_vertex(qq, lin))
+		var grid: Array = []  # (N + 1)^2 pistettä [paikka, normaali, väri, custom]
+		for b in N + 1:
+			for a in N + 1:
+				var fu := float(a) / N
+				var fv := float(b) / N
+				var w: Array
+				if fu + fv <= 1.0:
+					w = [1.0 - fu - fv, fu, fv, 0.0]
+				else:
+					w = [0.0, 1.0 - fv, 1.0 - fu, fu + fv - 1.0]
+				var pos := Vector3.ZERO
+				var nor := Vector3.ZERO
+				var col := Color(0, 0, 0, 0)
+				var cu := [0.0, 0.0, 0.0, 0.0]
+				for k in 4:
+					var wk: float = w[k]
+					if wk == 0.0:
+						continue
+					pos += (cv[k][0] as Vector3) * wk
+					nor += (cv[k][1] as Vector3) * wk
+					col += (cv[k][2] as Color) * wk
+					for m in 4:
+						cu[m] += float(cv[k][3][m]) * wk
+				grid.append([pos, nor.normalized(), col, cu])
+		var tri := func(i0: int, i1: int, i2: int) -> void:
+			var g0: Array = grid[i0]
+			var g1: Array = grid[i1]
+			var g2: Array = grid[i2]
+			var m: Vector3 = ((g0[0] as Vector3) + (g1[0] as Vector3) + (g2[0] as Vector3)) / 3.0
+			if _in_canal(Vector2(m.x, m.z)):
+				return
+			for g: Array in [g0, g1, g2]:
+				v.append(g[0])
+				n.append(g[1])
+				c.append(g[2])
+				u.append_array(g[3])
+		var w1 := N + 1
+		for b in N:
+			for a in N:
+				var k := b * w1 + a
+				tri.call(k, k + 1, k + w1)
+				tri.call(k + 1, k + w1 + 1, k + w1)
+	var am := ArrayMesh.new()
+	if v.is_empty():
+		return am
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_COLOR] = c
+	arr[Mesh.ARRAY_CUSTOM0] = u
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {},
+		Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return am
 
 
 func _build_canal() -> void:
@@ -6675,13 +6805,13 @@ func _build_canal() -> void:
 	var dir := d / ln
 	var nn := dir.orthogonal()
 	var yaw := atan2(-dir.y, dir.x)
-	var n_parts := _canal_top.size()
-	# Seinän yläreuna tasaisemmaksi: liukuva maksimi kolmen palan yli, ettei kansikivi porrastu joka palassa.
-	var tops := PackedFloat32Array()
-	tops.resize(n_parts)
-	for k in n_parts:
-		tops[k] = maxf(_canal_top[k], maxf(_canal_top[maxi(k - 1, 0)], _canal_top[mini(k + 1, n_parts - 1)]))
-	# Graniittilohkoseinät 4 m paloina: pohjasta reunan maahan, päällä leveä kansikivi (peittää kaivannon luiskan).
+	var n_parts := _canal_bank[0].size()
+	# Kävelijä ei putoa kaivantoon: näkymätön kaide seinien päällä (maa ja sen törmäys ovat kaivannon kohdalla reunan
+	# tasossa, _dig_canal). Joen puoleiset päät ovat vettä, jota kävelijä ei ylitä (_walker_logic).
+	var kaide := StaticBody3D.new()
+	kaide.name = "Kaide"
+	root.add_child(kaide)
+	# Graniittilohkoseinät 4 m paloina: pohjasta reunan maahan, päällä leveä kansikivi (seinän ja maan rajan päällä).
 	for k in n_parts:
 		var t0 := float(k) / n_parts
 		var t1 := float(k + 1) / n_parts
@@ -6690,8 +6820,8 @@ func _build_canal() -> void:
 		t0 = maxf(t0, CANAL_T0)
 		var tm := (t0 + t1) / 2.0
 		var bed := _canal_bed(tm)
-		var top: float = tops[k] + 0.15
 		for side: float in [-1.0, 1.0]:
+			var top: float = _canal_bank[0 if side < 0.0 else 1][k] + 0.15
 			var a := CANAL_A + d * t0 + nn * (CANAL_HALF + 0.4) * side
 			var b := CANAL_A + d * t1 + nn * (CANAL_HALF + 0.4) * side
 			_seg_box(root, a, b, bed - 0.5, top, 0.8, CANAL_STONE)
@@ -6705,6 +6835,10 @@ func _build_canal() -> void:
 			var ca := CANAL_A + d * t0 + nn * (CANAL_HALF + 1.6) * side
 			var cb := CANAL_A + d * t1 + nn * (CANAL_HALF + 1.6) * side
 			_seg_box(root, ca, cb, top - 0.25, top, 2.6, Color(0.47, 0.46, 0.43))
+			var km := (a + b) / 2.0
+			var ks := B.box_shape(Vector3((b - a).length() + 0.05, 1.4, 0.4), Vector3(km.x, top + 0.7, km.y))
+			ks.rotation.y = yaw
+			kaide.add_child(ks)
 		# Pohja ja vesi.
 		var pa := CANAL_A + d * t0
 		var pb := CANAL_A + d * t1
@@ -6712,10 +6846,19 @@ func _build_canal() -> void:
 		var wy := CANAL_UP_WATER if tm < CANAL_LOCK else CANAL_LO_WATER
 		var wm := _seg_box(root, pa, pb, wy - 0.05, wy, CANAL_HALF * 2.0, Color(0.16, 0.15, 0.12), false) as MeshInstance3D
 		wm.material_override = B.shader_mat("res://shaders/water.gdshader")
+	# Päätyihin poikittain: yläportin seinällä ja alapään suulla (maa jatkuu suun ohi rannalle).
+	for t: float in [CANAL_T0, 1.0]:
+		var kt := mini(int(t * n_parts), n_parts - 1)
+		var kk := maxf(_canal_bank[0][kt], _canal_bank[1][kt]) + 0.15
+		var kc := CANAL_A + d * t - dir * (0.0 if t < 0.5 else 0.25)
+		var ks := B.box_shape(Vector3(0.4, 1.4, CANAL_HALF * 2.0 + 1.6), Vector3(kc.x, kk + 0.7, kc.y))
+		ks.rotation.y = yaw
+		kaide.add_child(ks)
 	# Päätyseinät: rannan puoleinen pää (yläportin takana joki) ja sulun porras.
 	for t: float in [CANAL_T0, CANAL_LOCK]:
 		var c := CANAL_A + d * t
-		var top: float = tops[mini(int(t * n_parts), n_parts - 1)] + 0.15
+		var kt := mini(int(t * n_parts), n_parts - 1)
+		var top: float = maxf(_canal_bank[0][kt], _canal_bank[1][kt]) + 0.15
 		var low := CANAL_LO_BED if t == CANAL_LOCK else CANAL_UP_BED
 		var wall := B.box(root, Vector3(0.8, top - low + 0.5, CANAL_HALF * 2.0 + 1.6), Vector3(c.x, (top + low - 0.5) / 2.0, c.y), CANAL_STONE)
 		wall.rotation.y = yaw
