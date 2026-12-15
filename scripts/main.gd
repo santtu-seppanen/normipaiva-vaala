@@ -3462,6 +3462,72 @@ func _on_lotto_drawn(r: Dictionary, had_coupon: bool) -> void:
 	_lotto_pay([r.hits, r.extra, r.prize], "Lotto: ")
 
 
+## Sotilaskotisisaren apuna (#111 idea 19, sotku_game.gd): sotilaskodin sivuovelta vuoro linjastolle klo 10–20, kerran
+## päivässä. Vapaaehtoistyö: palkkana munkkikahvit, ja hyvä vuoro tuo mainetta. Esc = vuoro jää kesken.
+const SotkuGame := preload("res://scripts/sotku_game.gd")
+var _sotku_game: CanvasLayer
+var _sotku_day := -1
+
+
+func _start_sotku(force := false) -> bool:
+	if _sotku_game != null:
+		return false
+	var hr := clock_min / 60.0
+	if not force and (hr < 10.0 or hr >= 20.0):
+		_show_message("Sivuovi on lukossa. Ikkunasta näkyy tyhjä linjasto: sotilaskoti on auki kymmenestä kahdeksaan.", 3.5)
+		return false
+	if not force and _sotku_day == day:
+		_show_message("Sisar ovella: \"Kiitos, tänään pärjätään. Tuu huomenna uudestaan!\"", 3.0)
+		return false
+	_sotku_day = day
+	_minigame_prev = state
+	state = "minigame"
+	var w: Node = _active_walker()
+	if w != null and "controls_enabled" in w:
+		w.controls_enabled = false
+	_hud.visible = false
+	_hint.text = ""
+	CamCtl.free_mouse = true
+	tilat.first("sotku", 0.2)
+	var g := SotkuGame.new()
+	g.clock0 = clock_min
+	g.finished.connect(_on_sotku_finished)
+	_sotku_game = g
+	add_child(g)
+	return true
+
+
+func _on_sotku_finished(r: Dictionary) -> void:
+	_sotku_game = null
+	CamCtl.free_mouse = false
+	state = _minigame_prev
+	_hud.visible = true
+	var w: Node = _active_walker()
+	if w != null and "controls_enabled" in w:
+		w.controls_enabled = true
+	var msg := ""
+	if r.get("quit", false):
+		_advance_clock(20.0)
+		msg = "Lähdit kesken vuoron. Sisar jäi linjastolle yksin: \"No, kiitos kuitenkin.\""
+	else:
+		_advance_clock(SotkuGame.SHIFT_GAME_MIN)
+		_eat(0.25)
+		tilat.add("stamina", -0.1)
+		tilat.add("stressi", 0.05 + 0.03 * float(r.get("lahti", 0)))
+		var fame := 0.0
+		if r.get("pass", false):
+			tilat.add("moraali", 0.15)
+			fame = 3.0 if r.get("arvosana", "") == "Kiitettävä" else 1.0
+			maine = clampf(maine + fame, 0.0, 100.0)
+		if r.get("arvosana", "") == "Kiitettävä":
+			tilat.first("sotku_kiitettava", 0.4)
+		msg = "Vuoro sotilaskodissa (%s): %d varusmiestä palveltu, %d lähti jonosta. Sisar tarjosi munkkikahvit.%s" % [
+			String(r.get("arvosana", "")).to_lower(), int(r.get("palveltu", 0)), int(r.get("lahti", 0)),
+			" Maine +%d." % int(fame) if fame > 0.0 else ""]
+	_save_game()
+	_show_message(msg, 6.0)
+
+
 ## Kipinävuoro (kipina_game.gd): yöpyminen varuskunnan teltassa alkaa kaminan hoidolla (klo 2–4); Esc = vuoro jää väliin.
 var _kipina_game: CanvasLayer
 
@@ -5283,6 +5349,8 @@ func _varuskunta_acted(kind: String) -> void:
 			_show_message("Varuskuntaravintola Hoikanhovi: ruokailu on varusmiehille ja henkilökunnalle. Hernekeiton tuoksu leijuu ulos asti.", 4.0)
 		"cooper":
 			_start_cooper()
+		"sotku":
+			_start_sotku()
 	retki_int.block_interact()
 
 
@@ -15574,6 +15642,7 @@ func _load_game() -> void:
 	siitari_int.set_pitsa_taulu(pitsa_best, pitsa_best_name)
 	_krh_day = cfg.get_value("paivarajat", "kranaatinheitin", -1)
 	_cooper_day = cfg.get_value("paivarajat", "cooper", -1)
+	_sotku_day = cfg.get_value("paivarajat", "sotku", -1)
 	_muikku_day = cfg.get_value("paivarajat", "muikku", -1)
 	_lintu_day = cfg.get_value("paivarajat", "lintu", -1)
 	lintu_lajit = Array(cfg.get_value("lintubongaus", "lajit", []))
@@ -15690,6 +15759,7 @@ func _save_game() -> void:
 	cfg.set_value("siitari", "pitsahaaste", {"paiva": pitsa_day, "ennatys": pitsa_best, "nimi": pitsa_best_name})
 	cfg.set_value("paivarajat", "kranaatinheitin", _krh_day)
 	cfg.set_value("paivarajat", "cooper", _cooper_day)
+	cfg.set_value("paivarajat", "sotku", _sotku_day)
 	cfg.set_value("paivarajat", "muikku", _muikku_day)
 	cfg.set_value("paivarajat", "lintu", _lintu_day)
 	cfg.set_value("lintubongaus", "lajit", lintu_lajit)
@@ -18498,7 +18568,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus":
+				"omakotitalo", "lintubongaus", "sotku":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
@@ -18508,6 +18578,7 @@ func _maybe_screenshot() -> void:
 			# oma_auto (#131): vaihtoautoliike, osto, ajo, kulut ja matkat Vaalaan (rikos/oma_auto.gd).
 			# omakotitalo (#130): Hakakatu 14:n kauppa, sisätila ja aamut (rikos/omakotitalo.gd).
 			# lintubongaus (#111 idea 7): Sahanrannan luontopolku, kiikari ja muistikirja (lintubongaus.gd).
+			# sotku (#111 idea 19): sotilaskodin linjasto, sisar ja varusmiesjono (sotku.gd).
 			var saved_tm := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
 			var tm: Node = load("res://tools/testit/%s.gd" % scene).new()
 			tm.main = self

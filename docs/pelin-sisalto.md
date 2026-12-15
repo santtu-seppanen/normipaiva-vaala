@@ -1258,6 +1258,22 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kunto laskee loppujuoksuksi, joten liian kova alku kostautuu. Kunto tulee staminasta (humala laskee). Arvosanat
   puolustusvoimien rajoilla: kiitettävä ≥ 3 000 m, hyvä ≥ 2 700 m, tyydyttävä ≥ 2 450 m, välttävä ≥ 2 200 m, heikko.
   Testi vie kellosta 45 min ja staminaa. Kiitettävä antaa mainetta +3 ja hyvä +1, ja ennätys tallentuu.
+- **Sotilaskotisisaren apuna (Hoikankankaan Sotilaskoti, `sotku_game.gd`, #111 idea 19):** sotilaskodin pääovelta saa
+  munkkikahvit (2 €), ja saman seinän sivuovelta (E klo 10–20, kerran päivässä) pääsee sisarten avuksi linjastolle. Oma
+  3D-lavastus: puupaneloitu linjasto teräskansineen ja tarjotinkiskoineen, lasivitriini (sokerimunkit, kinuskimunkit,
+  munkkipossut ja voileivät), teräksinen kahvisäiliö hanoineen, kassa, takaseinällä SOTILASKOTI-kyltti, hinnasto, kello ja
+  keittiön luukku munkkipelteineen. Pelaaja on tiskin takana, sotilaskotisisar vihreässä työasussa kassalla ja varusmiehet
+  jonossa tiskin edessä. Etumaisen tilaus näkyy puhekuplassa ja tilauslapussa (rastit ja kärsivällisyyspalkki): vasen ja
+  oikea valitsevat paikan linjastolla, E nostaa tuotteen tarjottimelle, ja kahvi kaadetaan hanasta pitämällä E pohjassa,
+  kunnes kuppi on täynnä (vajaa kuppi jää hanan alle, yli kaadettu läikkyy ja tilalle tulee uusi). Väärä tuote palaa ja
+  maksaa kärsivällisyyttä; valmiista tarjottimesta sisar ottaa maksun. Etumainen lähtee, kun kärsivällisyys loppuu, ja
+  kauempana jonottava lähtee pitkän odotuksen jälkeen. Vuoron (150 s, pelin kellossa 1,5 h) keskellä komppania tulee
+  metsästä ja jono kasvaa. Arvosana palveltujen ja lähteneiden mukaan; vuoro on vapaaehtoistyötä, joten palkkana on
+  munkkikahvit (kylläisyys), hyvä vuoro antaa moraalia ja mainetta +1 (kiitettävä +3). Esikuva: Yle 11.6.2009
+  (yle.fi/a/3-5266147, Luonetjärven sotilaskoti): sisarten työasun vihreä väri, kahvi ja munkit, voileivät, kinuskimunkki
+  varusmiesten suosikkina, munkkipossu ja linjasto; Hoikankankaan sotilaskoti valmistui 1967 (Senaatti, Hoikankankaan
+  rakennushistoriaselvitys) ja Kajaanin Sotilaskotiyhdistys perustettiin 1968. Sisustus, hinnat ja tilaukset ovat arvioita
+  (sisäkuvia ei löytynyt), ks. V-280.
 - **Kertausharjoitus: kevyt kranaatinheitin (Hoikankankaan varuskunta, `kranaatinheitin_game.gd`):** varuskunnan
   "Heitinharjoitus"-kohteesta (main.gd `_start_kranaatinheitin`) arkisin klo 8–16, kerran päivässä; humalassa portilta
   käännytetään ("Puhallappa tähän"). Oma 3D-lavastus (ampuma-alue: mäntykangas, heitinkuoppa hiekkasäkkeineen, ampuma-alueen
