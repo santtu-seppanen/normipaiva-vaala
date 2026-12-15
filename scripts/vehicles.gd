@@ -192,7 +192,7 @@ static func _plate(parent: Node3D, pos: Vector3, back: bool, text: String) -> vo
 
 ## Henkilöauto -Z-suuntaan, n. 1,8 × 1,45 × 4,3 m. Palauttaa pyörät pyöritystä varten.
 ## merge = false jättää korin osat erillisiksi solmuiksi (ei yhdistettyä meshiä): tarvitaan, kun auto hajoaa
-## palasittain osumakohdasta (kranaatinheitinharjoituksen maalit). Piirtokutsuja tulee silloin kymmeniä, joten
+## palasittain osumakohdasta (rikkoutuva maaliauto). Piirtokutsuja tulee silloin kymmeniä, joten
 ## yhdistämättä jätetään vain yksittäisiä autoja.
 static func car(parent: Node3D, color: Color, plate := "", merge := true) -> Array[Node3D]:
 	var first := parent.get_child_count()

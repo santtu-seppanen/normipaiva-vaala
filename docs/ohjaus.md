@@ -81,15 +81,21 @@ asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (oh
 | eteen + K | kiertopotku |
 | K ilmassa | lentopotku |
 
-| Kertausharjoituksessa (kranaatinheitin) | |
+| Kertausharjoituksen ammunnassa | |
 |---|---|
-| E | jatka, toista komento (suuntaaja), anna valittu komento (johtaja), VALMIS (suuntaaja), ohita sarjan cutscene |
+| E | jatka, lataa, laukaise; ohita taulu ja ruotu |
 | Q | kuulosuojaimet päähän / pois |
-| W / S, 1–0 | roolin tai komennon valinta (numerot suoraan) / suuntaajana korotusruuvi |
-| A / D | johtajana valitun luvun muutos: panos ±1, sivuttaissuunnan loppuosa ±10, koro ±10; suuntaajana suuntaruuvi |
-| J / K | johtajana sivuttaissuunnan satojen osa ±1 (12-20 → 13-20); suuntaajana kallistus (sivukupla) |
-| Hiiri (suuntaaja) | 1 vedä suuntaimen nuppeja (SATOJA, TARKKA, KORO) ympyrää, kunnes luvut ovat käskyn mukaiset; 2 vedä sivu- ja korokampea ympyrää (60 piirua / kierros), kunnes ristikko ja apukeppi ovat laatan keskustasta yhtä kaukana; 3 kuplat; VALMIS-painike. Rulla nupin tai kammen päällä hienosäätää, Shift hidastaa |
-| Shift | tarkka säätö (±1, ruuvit hitaasti) |
+| Nuolet / WASD | tähtää (Shift hitaasti) |
+| Välilyönti (pidä) | pidätä hengitystä |
+| F / Esc | lopeta |
+
+| Sulkeisissa | |
+|---|---|
+| E | ASENTO ja OSASTO – SEIS |
+| Välilyönti | LEPO |
+| ← / → | KÄÄNNÖS VASEMPAAN / OIKEAAN – PÄIN |
+| ↓ | TÄYSKÄÄNNÖS VASEMPAAN – PÄIN |
+| ↑ | TAHDISSA – MARS |
 | Välilyönti pohjassa | kiikari (johtaja) |
 | Esc | ohita sarjan cutscene; muulloin lopeta kesken (ei palkintoa) |
 | F | lopeta kesken (ei palkintoa) |
@@ -182,7 +188,7 @@ Työpöydällä ohjaimia voi kokeilla käynnistämällä pelin `godot --path . -
 
 ## Huijauskoodit
 
-Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin pihaan seuraavaan aamuun ja avaa mopon (tarinan näytös 2, #160), `rahaa` antaa 20 mk, `sota` vie varuskunnan heitinpaikalle ja käynnistää kranaatinheittimen kertausharjoituksen heti (myös mökin sisältä; hahmo jää heitinpaikalle, paluu bussipysäkiltä; ei kello-, päivä- eikä humalarajaa; testi `scene sotakoodi`). Selainversiossa osoite ajaa koodin ilman näppäimistöä: `<sivu>/normipaiva-vaala/vaala` ja `/rahaa` ohjautuvat `404.html`:n kautta osoitteeseen `?koodi=<koodi>`, ja koodi ajetaan, kun pelaaja on ulkona (toimii puhelimella; testi `scene urlkoodi`).
+Ulkona kirjoitetut kirjainjonot (ei valikkoa): `vaala` vie Vaalan Gasthausin pihaan seuraavaan aamuun ja avaa mopon (tarinan näytös 2, #160), `rahaa` antaa 20 mk, `sota` vie varuskunnan ampumaradalle ja käynnistää kertausharjoituksen ammunnan heti (myös mökin sisältä; hahmo jää ampumapaikalle, paluu bussipysäkiltä; ei kello-, päivä- eikä humalarajaa; testi `scene sotakoodi`). Selainversiossa osoite ajaa koodin ilman näppäimistöä: `<sivu>/normipaiva-vaala/vaala` ja `/rahaa` ohjautuvat `404.html`:n kautta osoitteeseen `?koodi=<koodi>`, ja koodi ajetaan, kun pelaaja on ulkona (toimii puhelimella; testi `scene urlkoodi`).
 
 Polku `/sota` on eri asia kuin näppäinkoodi: se avaa pelkän kertausharjoituksen esittelynä. Pelimaailmaa ei rakenneta
 (sivu aukeaa heti harjoitukseen) eikä peliä tallenneta, joten linkki ei siirrä pelaajan omaa tallennusta minnekään.

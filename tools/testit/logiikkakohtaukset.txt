@@ -3,7 +3,7 @@ kainuulista
 karaokesim
 kolmio_juttu
 lavatappelu
-heitinyo
+telttayo
 sotapolku
 mokkibotti
 mokkijarvi_e
