@@ -290,7 +290,7 @@ kuitataan olemassa olevilla ensikerroilla (`siitari`, `lava`, `mopokisa_voitto`,
 `main.gd TYOKKARI_KORTTI`). Elokuvapäivien esitys näytöksessä 2 antaa uuden pelin idean ja levykkeen "NORMIPÄIVÄ v0.1"
 (lippu `uusi_peli`, `VVAALA_UUSI_PELI`); vaihe on valinnainen, koska esitykset ovat vain 28 päivän jakson lopussa. Vanha
 tallennus, jossa luvun kolme vanhaa vaihetta on tehty, jatkaa lukua uusilla vaiheilla. Talbotin akun valinta (#227) ja
-Masa muuttokuskina (luku 6) on tehty. Tekemättä: kirjaston tunnistus (docs/avoimet-viat.md). Testi `aja.sh scene tarina_vaala`.
+Masa muuttokuskina (luku 6) on tehty. Tekemättä: kirjaston tunnistus (docs/avoimet-viat.md V-281). Testi `aja.sh scene tarina_vaala`.
 
 ### Kolme tietä Vaalassa
 
