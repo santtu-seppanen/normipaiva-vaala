@@ -1382,7 +1382,7 @@ func _draw_vaala_map() -> void:
 		taken.append(Rect2(p - Vector2(10, 9), Vector2(20, 18)))
 		if poi[3] or _vzoom >= 0.9:
 			var col := Color(0.7, 0.3, 0.0) if kind == "shop" else (Color(0.6, 0.08, 0.05) if kind in ["siitari", "lava", "home", "zabuki", "gasthaus",
-				"bar", "taxi", "mortar", "cafe", "food"] else INK)
+				"bar", "taxi", "range", "drill", "cafe", "food"] else INK)
 			var tw := font.get_string_size(poi[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 			var at := p + (Vector2(-12 - tw, 5) if p.x + 12 + tw > v.size.x - 4 else Vector2(12, 5))
 			for dy in [0.0, 15.0, -15.0]:
