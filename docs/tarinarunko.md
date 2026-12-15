@@ -464,5 +464,6 @@ Mitä nykyiseen peliin pitää muuttaa:
 ## Avoimet
 
 1. **Kajaanin koti:** kämpän sisätila ja aamun herätys on tehty (14.12.), samoin oma auto (päätös 9) ja omakotitalo
-   (päätös 10); Vaalassa ja Paapelissa autolla ei vielä ajeta (V-274), ja talon kauppa ei vielä näy loppujen
-   jälkikirjoituksissa (V-277).
+   (päätös 10); Vaalassa ja Paapelissa autolla ei vielä ajeta (V-274). Talo ei muuta loppua, mutta loput 1–3 ja 7
+   vievät sen (aamun rivi) ja 4–6 jättävät (`muutto_kajaani.gd TALO_LOPPU`, 15.12.); loppukohtaukset eivät näytä taloa
+   (V-277).
