@@ -90,7 +90,7 @@ func _nollaa() -> void:
 	for n in ["suositus_santtu", "suositus_isanta", "tehdas_suositukset", "tehdas_tero", "tehdas_palkattu", "tehdas_vuoro",
 			"tyokkari_kortti", "kirjasto_tunnistus", "uusi_peli"]:
 		_t().aseta_lippu(n, false)
-	for f in ["tero_voitto", "kranaatinheitin_johtaja", "kranaatinheitin_suuntaaja"]:
+	for f in ["tero_voitto", "ammunta_lapi"]:
 		main.tilat.firsts.erase(f)
 	var pt = _pt()
 	pt.vuorot = 0
@@ -179,8 +179,8 @@ func run() -> void:
 	_t().aseta_lippu("tehdas_suositukset", false)
 	_t().aseta_lippu("tyokkari_kortti")
 	_ok(pt.suositukset().is_empty(), "kortti ilman kertausta ei ole suositus")
-	main.tilat.firsts.append("kranaatinheitin_suuntaaja")
-	_ok(pt.suositukset() == ["kortti"], "kortti + kertaus (suuntaaja) = yksi suositus")
+	main.tilat.firsts.append("ammunta_lapi")
+	_ok(pt.suositukset() == ["kortti"], "kortti + kertaus (ammunta) = yksi suositus")
 	pt.tick(false)
 	_ok(not _lippu("tehdas_suositukset"), "pelkkä kortti + kertaus ei riitä")
 	_t().aseta_lippu("suositus_santtu")

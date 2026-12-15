@@ -101,8 +101,7 @@ func suositukset() -> Array:
 
 
 func _kortti_ok() -> bool:
-	return _lippu("tyokkari_kortti") and ("kranaatinheitin_johtaja" in game.tilat.firsts
-		or "kranaatinheitin_suuntaaja" in game.tilat.firsts)
+	return _lippu("tyokkari_kortti") and "ammunta_lapi" in game.tilat.firsts
 
 
 ## Kaksi suositusta: lippu tehdas_suositukset (kerran). true = lippu nousi nyt.

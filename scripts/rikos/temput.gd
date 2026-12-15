@@ -223,7 +223,7 @@ func _kamera_asento(ch: Node3D) -> void:
 	_kasi(ch, "_l", g - up * (KAMERA_H / 2.0) - fwd * 0.02, up, -1.0, fwd)
 
 
-## Kämmen pintaa vasten (kranaatinheitin_game.gd _hand): sormet annettuun suuntaan kameran pintaa pitkin (oikea
+## Kämmen pintaa vasten: sormet annettuun suuntaan kameran pintaa pitkin (oikea
 ## kyljellä eteen ja ylös hihnan alle, vasen rungon alla eteen), kyynärpää alhaalla, joten kyynärvarsi jatkaa sormia.
 func _kasi(ch: Node3D, lr: String, contact: Vector3, into: Vector3, pole_side: float, fingers: Vector3) -> void:
 	var inv := ch.global_basis.inverse()

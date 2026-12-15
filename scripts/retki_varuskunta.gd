@@ -3,14 +3,19 @@ extends Node3D
 ## Kajaanin aseman tolpalta (main.gd _varuskunta_taksi); taksi odottaa portin pysäkillä. Kaikki OSM-pohjilta (assets/kajaani/varuskunta.json,
 ## tools/kartta/varuskunta.py) Kajaanin kartan kehyksessä 1:1: tämän solmun paikallinen piste = Kajaanin kehys - CENTER.
 ## Pääportti ja vartiosto Prikaatintiellä, kasarmit puolikuun kehässä, keskusryhmä (Hoikanhovi, Sotilaskoti, Heikinhalli)
-## ja Lippukenttä, Prikaatinkenttä juoksuratoineen ja sen itälaidalla heitinpaikka "Heitinharjoitus" (E -> main.gd
-## _start_kranaatinheitin). Kävely on_foot.gd:llä (world = self), maasto korkeusmallista (harju, 35 m korkeuseroa).
+## ja Lippukenttä, Prikaatinkenttä juoksuratoineen. KASARMI 1:n (Pioneeri- ja viestikasarmi, lähin portista) takana etelässä
+## OSM:n metsäkortteli on raivattu takakentäksi: sillä kertausharjoituksen teltta, sulkeiskenttä (E -> main.gd _start_sulkeiset)
+## ja ampumarata 300 m (E -> main.gd _start_ammunta), taulut taustavallin edessä. KASARMI 1:n takaseinällä kolme porraskäytävää;
+## keskimmäisestä tupaan (kasarmi_interior.gd: punkat ja pinkat). Kävely on_foot.gd:llä (world = self), maasto korkeusmallista
+## (harju, 35 m korkeuseroa).
 ## Rajapinta kuten muut retkikohteet (retket.gd): exited, acted(kind), walker, hint, busy, spot, enter(), leave(),
 ## block_interact().
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const OnFoot := preload("res://scripts/on_foot.gd")
+const Ampumarata := preload("res://scripts/ampumarata.gd")
+const KasarmiInterior := preload("res://scripts/kasarmi_interior.gd")
 
 const DATA := "res://assets/kajaani/varuskunta.json"
 const CENTER := Vector2(-1240.0, 2350.0)  # Kajaanin kehyksessä; paikallinen origo
@@ -29,6 +34,17 @@ const NAMES := {  # 90-luvun kyltit (OSM-nimet; Pioneeri- ja viestipataljoona tu
 	150785238: "SOTILASKOTI", 150785252: "VARUSKUNTARAVINTOLA HOIKANHOVI", 150785231: "HEIKINHALLI",
 	150785259: "TERVEYSASEMA", 150785257: "PALOASEMA", 150785219: "VARUSVARASTO", 647264972: "PÄÄPORTTI · VARTIOSTO",
 }
+## KASARMI 1 ja sen takakenttä (OSM-metsäalue 647265061 KASARMI 1:n etelänpuolella, raivattu kentäksi). Ampumapaikka
+## (300 m linja) ja radan suunta Kajaanin kehyksessä: suunta 28° itäkaakkoon valittiin laskemalla (rakennuksista vähintään
+## 44 m koko 300 m:n matkalla; tools/kartta/LUEMINUT.md). Rata ylittää yhden huoltotien (puomit) ja polkuja (jätetty pois).
+const KASARMI1_ID := 150785216
+const TAKAKENTTA_ID := 647265061
+const RATA_AT := Vector2(-1410.0, 2266.0)
+const RATA_ANG := 28.0  # astetta x-akselilta z:aan (Kajaanin kehys: x itään, z etelään)
+const RATA_M := 300.0
+const RATA_HALF := 17.0  # raivatun radan puolileveys
+const SULKEIS_AT := Vector2(-1372.0, 2218.0)  # takakentän pohjoisosa, KASARMI 1:n takaseinän edessä
+const TELTTA_AT := Vector2(-1452.0, 2292.0)  # takakentän länsilaita, ampujien takana
 const BRICK := Color(0.56, 0.25, 0.17)
 const YELLOW_BRICK := Color(0.82, 0.7, 0.45)
 const CONCRETE := Color(0.72, 0.71, 0.68)
@@ -44,11 +60,19 @@ var spot := ""
 var spots := {}  # id -> [paikka (paikallinen), vihje, säde]
 var sotku_door := Vector3.INF  # sotilaskodin sivuovi (sotku-paikka), testi
 var data := {}
-var heitin := Vector3.ZERO  # heitinpaikan keskus (paikallinen)
-var heitin_at := Vector2.ZERO  # heitinpaikan keskus Kajaanin kehyksessä
+var rata := Vector3.ZERO  # ampumapaikan (300 m) keskus, paikallinen
+var rata_at := RATA_AT  # sama Kajaanin kehyksessä
+var rata_dir := Vector2(cos(deg_to_rad(RATA_ANG)), sin(deg_to_rad(RATA_ANG)))  # ampumasuunta (Kajaanin kehys)
+var rata_len := RATA_M
+var rata_clear := 0.0  # radan keskilinjan pienin etäisyys rakennuksiin (testi)
+var kentta_at := Vector2.ZERO  # takakentän keskipiste (Kajaanin kehys)
+var sulkeis_root: Node3D  # sulkeiskenttä (sulkeiset_game.gd lisätään tämän lapseksi): +X rivin suunta, +Z kouluttajaan päin
+var kasarmi_doors: Array = []  # KASARMI 1:n takaseinän porraskäytävät [paikka Kajaanin kehyksessä, ulos]
+var kasarmi_int: Node3D  # tupa (kasarmi_interior.gd)
+var in_kasarmi := false
+var _out_walker: CharacterBody3D  # ulkona kävelijä tuvassa käynnin ajan
 var teltta := Vector3.ZERO  # yöpymistelttä (paikallinen)
 var teltta_dir := Vector2(0, 1)  # teltan aukon suunta (Kajaanin kehys)
-var heitin_face := Vector2(-1, 0)  # heitinpaikan +Z (kenttään päin) Kajaanin kehyksessä
 var sign_wall := Vector2.ZERO  # KAINUUN PRIKAATI -muuri (Kajaanin kehys)
 var guard: Node3D
 var gate_out := Vector2.ZERO  # aidan normaali portilla ulospäin (pysäkille)
@@ -89,9 +113,13 @@ func _ready() -> void:
 	_build_fields()
 	_build_gate()
 	_build_fence()
-	_build_heitin()
+	_build_rata()
+	_build_sulkeiskentta()
 	_build_teltta()
 	_build_trees()
+	kasarmi_int = KasarmiInterior.new()
+	kasarmi_int.position = Vector3(4000.0, 0.0, 0.0)  # erillinen tasku kartan ulkopuolella
+	add_child(kasarmi_int)
 	walker = OnFoot.new()
 	walker.world = self
 	walker.controls_enabled = false
@@ -133,6 +161,14 @@ static func _pts(arr: Array) -> PackedVector2Array:
 ## Maankäyttö ruudukon pisteisiin ja kenttien tasaus (Prikaatinkenttä, Lippukenttä, kasarmikentät: OSM-alue
 ## tasataan keskikorkeuteensa, jottei rata ja asfaltti jää rinteessä maan alle).
 func _classify() -> void:
+	for ar: Dictionary in data.areas:  # KASARMI 1:n takakenttä: metsäkortteli raivattu ja tasattu kentäksi
+		if int(ar.id) == TAKAKENTTA_ID:
+			ar.kind = "pitch"
+			ar.name = "KASARMI 1:n takakenttä"
+			var c := Vector2.ZERO
+			for q in ar.pts:
+				c += Vector2(q[0], q[1])
+			kentta_at = c / ar.pts.size()
 	var order := {"forest": 2, "grass": 1, "parking": 3, "square": 3, "pitch": 4, "water": 1}
 	for kind: String in ["forest", "grass", "parking", "square", "pitch"]:
 		for ar: Dictionary in data.areas:
@@ -222,10 +258,18 @@ func _build_roads() -> void:
 	asphalt.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var sand := SurfaceTool.new()
 	sand.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var parts: Array = []
 	for r: Dictionary in data.roads:
-		var pts := _pts(r.pts)
-		var half: float = float(r.w) / 2.0
-		var foot: bool = int(r.foot) == 1
+		var foot0: bool = int(r.foot) == 1
+		if foot0 or String(r.type) in ["path", "footway", "track"]:
+			for part in _outside_rata(_pts(r.pts)):  # rata on raivattu polkujen päälle
+				parts.append([part, float(r.w) / 2.0, foot0])
+		else:
+			parts.append([_pts(r.pts), float(r.w) / 2.0, foot0])
+	for pr: Array in parts:
+		var pts: PackedVector2Array = pr[0]
+		var half: float = pr[1]
+		var foot: bool = pr[2]
 		_ribbon(sand if foot else asphalt, pts, half, 0.05 if foot else 0.08)
 		for i in pts.size() - 1:
 			var key := Vector2i(floori(pts[i].x / 40.0), floori(pts[i].y / 40.0))
@@ -242,6 +286,33 @@ func _build_roads() -> void:
 		mi.mesh = st.commit()
 		mi.material_override = B.mat(pair[1])
 		add_child(mi)
+
+
+## Polun osat radan käytävän ulkopuolella (näytteistys 2 m välein, käytävän pisteet katkaisevat viivan).
+func _outside_rata(pts: PackedVector2Array) -> Array:
+	var out: Array = []
+	var cur := PackedVector2Array()
+	for i in pts.size() - 1:
+		var n := maxi(1, int(pts[i].distance_to(pts[i + 1]) / 2.0))
+		for k in n + (1 if i == pts.size() - 2 else 0):
+			var q := pts[i].lerp(pts[i + 1], float(k) / n)
+			if on_rata(q, 2.0):
+				if cur.size() >= 2:
+					out.append(cur)
+				cur = PackedVector2Array()
+			else:
+				cur.append(q)
+	if cur.size() >= 2:
+		out.append(cur)
+	return out
+
+
+## Onko piste (Kajaanin kehys) ampumaradan raivatulla käytävällä (ampumapaikan takaa taustavallin taakse).
+func on_rata(k: Vector2, margin := 0.0) -> bool:
+	var d := k - RATA_AT
+	var t := d.dot(rata_dir)
+	var s := absf(d.dot(rata_dir.orthogonal()))
+	return t > -14.0 - margin and t < RATA_M + 24.0 + margin and s < RATA_HALF + margin
 
 
 ## Nauha maaston päälle: viiva Kajaanin kehyksessä, 3 m välein näytteistetty, reunat maanpinnan mukaan.
@@ -402,7 +473,10 @@ func _build_buildings() -> void:
 			_gable(roofs, loc, top, ridge_y, int(bd.get("lridge", 0)), Color(0.27, 0.26, 0.26), col)
 		else:
 			_flat(roofs, loc, top, Color(0.26, 0.26, 0.27))
+		var w0 := _win.size()
 		_windows(loc, base + 0.3, lv, storey, type)
+		if id == KASARMI1_ID:
+			_kasarmi1(loc, base + 0.3, top, w0)
 		var door := _door(loc, base + 0.3)
 		if NAMES.has(id):
 			var m: Vector2 = door[0]
@@ -452,6 +526,61 @@ func _build_buildings() -> void:
 		st.commit(dm)
 		dm.surface_set_material(dm.get_surface_count() - 1, B.mat(part[2]))
 	_mm(dm, _doors, Color.WHITE, -1.0)
+
+
+## KASARMI 1:n takaseinä (takakentän puoli): kolme porraskäytävää A, B ja C. Kullakin ovi katoksineen ja porrasaskelmineen
+## (sama ovimalli kuin muilla taloilla), porraskäytävän pystyikkunanauha, ovivalaisin ja kirjainkyltti. Ikkunat oven
+## kohdalta pois. Keskimmäinen ovi vie tupaan (kohde "kasarmi"). 60-luvun kasarmien tapaan (Puurunen 2017); oven paikat
+## arvio, laserista seinän korkeus.
+func _kasarmi1(loc: PackedVector2Array, y0: float, top: float, w0: int) -> void:
+	var cands: Array = []
+	for i in loc.size():
+		var a := loc[i]
+		var b := loc[(i + 1) % loc.size()]
+		var L := a.distance_to(b)
+		if L < 15.0:
+			continue
+		var mid := (a + b) / 2.0
+		var o := (b - a).normalized().orthogonal()
+		if Geometry2D.is_point_in_polygon(mid + o * 0.3, loc):
+			o = -o
+		if o.dot(kentta_at - CENTER - mid) <= 0.0:
+			continue  # ei takakentän puolella
+		cands.append([mid, o, L])
+	if cands.is_empty():
+		return
+	var axis := (cands[-1][0] as Vector2 - cands[0][0] as Vector2).normalized()
+	cands.sort_custom(func(p: Array, q: Array) -> bool: return (p[0] as Vector2).dot(axis) < (q[0] as Vector2).dot(axis))
+	var pick: Array = [cands[0], cands[cands.size() / 2], cands[-1]] if cands.size() >= 3 else cands
+	for k in pick.size():
+		var m: Vector2 = pick[k][0]
+		var out: Vector2 = pick[k][1]
+		_doors.append(Transform3D(Basis(Vector3.UP, atan2(out.x, out.y)), Vector3(m.x, y0, m.y) + Vector3(out.x, 0, out.y) * 0.04))
+		var yaw := atan2(out.x, out.y)
+		for j in range(_win.size() - 1, w0 - 1, -1):  # ikkunat oven ja porrasikkunan kohdalta pois
+			var wp := _win[j].origin
+			if Vector2(wp.x - m.x, wp.z - m.y).length() < 1.6:
+				_win.remove_at(j)
+		# Porraskäytävän pystyikkunanauha (lasi) oven yläpuolella räystääseen.
+		var gl := B.mesh(self, B.boxm(Vector3(1.2, top - y0 - 3.6, 0.06)), Vector3(m.x, (y0 + 3.2 + top - 0.4) / 2.0, m.y) + Vector3(out.x, 0, out.y) * 0.05,
+			Color(0.16, 0.2, 0.26))
+		gl.rotation.y = yaw
+		for f in range(1, 3):  # välipohjien vaakapuitteet
+			var fr := B.mesh(self, B.boxm(Vector3(1.26, 0.12, 0.08)), Vector3(m.x, y0 + f * (top - y0) / 3.0 + 0.6, m.y) + Vector3(out.x, 0, out.y) * 0.07, CONCRETE)
+			fr.rotation.y = yaw
+		var lamp := B.mesh(self, B.boxm(Vector3(0.25, 0.25, 0.14)), Vector3(m.x, y0 + 2.95, m.y) + Vector3(out.x, 0, out.y) * 0.12 + Vector3(out.orthogonal().x, 0, out.orthogonal().y) * 1.25,
+			Color(0.95, 0.93, 0.8))
+		lamp.rotation.y = yaw
+		var letter := B.sign_plate(self, ["A", "B", "C"][k], Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.4, 90, Color(0.2, 0.3, 0.2))
+		letter.position = Vector3(m.x, y0 + 3.25, m.y) + Vector3(out.x, 0, out.y) * 0.1 - Vector3(out.orthogonal().x, 0, out.orthogonal().y) * 1.25
+		letter.rotation.y = yaw
+		kasarmi_doors.append([m + CENTER, out])
+		if k == pick.size() / 2:
+			var at := m + out * 2.0
+			spots["kasarmi"] = [Vector3(at.x, h(at.x, at.y), at.y), "[E] KASARMI 1, porras B: tupaan (punkat ja pinkat)", 2.2]
+			var kyl := B.sign_plate(self, "KASARMI 1", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.6, 110, Color(0.2, 0.3, 0.2))
+			kyl.position = Vector3(m.x, y0 + 4.3, m.y) + Vector3(out.x, 0, out.y) * 0.14
+			kyl.rotation.y = yaw
 
 
 static func _poly_area(p: PackedVector2Array) -> float:
@@ -1078,59 +1207,96 @@ func _on_field(k: Vector2, r: float) -> bool:
 	return false
 
 
-# --- Heitinpaikka ------------------------------------------------------------------------------------------------
+# --- Ampumarata ja sulkeiskenttä KASARMI 1:n takana ---------------------------------------------------------------
 
-## Heitinharjoitus aidan sisällä lähellä pääporttia (vartiomiehen ohi muutama kymmenen metriä; ei teillä, kentillä eikä
-## talojen päällä): kuoppa hiekkasäkkivallein, kevyt kranaatinheitin (vastin, putki, kaksijalka), ammuslaatikot ja kyltti
-## HEITINHARJOITUS. Varsinainen kertausharjoitus on minipeli (main.gd _start_kranaatinheitin, kranaatinheitin_game.gd).
-func _build_heitin() -> void:
-	var at := _pick_spot(GATE, 26.0, 140.0, 9.0, 10.0, 26.0)
-	if at == Vector2.INF:
-		at = GATE - gate_out * 40.0
-	var face := (GATE - at).normalized()  # portille päin (tulija, kamera ja kyltti), ampumasuunta poispäin
-	var root := Node3D.new()
-	root.position = kp(at)
-	root.rotation.y = atan2(face.x, face.y)  # +Z = portille päin (kamera ja kyltti), -Z = ampumasuunta
-	add_child(root)
-	heitin = root.position
-	heitin_at = at
-	heitin_face = face
-	var sand := Color(0.66, 0.58, 0.4)
-	var dark := Color(0.32, 0.26, 0.18)
-	B.mesh(root, B.cyl(3.2, 3.2, 0.06, 20), Vector3(0, 0.03, 0), dark)  # tallattu hiekkamaa
-	# Hiekkasäkkivalli U-muotoon (avoin tulijaan päin), kaksi kerrosta.
-	for k in 13:
-		var a := PI * 0.35 + PI * 1.3 * k / 12.0  # kulma +Z:sta: aukko tulijaan päin (+Z)
-		var r := 2.6
-		var p := Vector3(sin(a) * r, 0, cos(a) * r)
-		for lv in 2:
-			var bag := B.mesh(root, B.sphere(0.5, 8), p + Vector3(0, 0.16 + lv * 0.26, 0), sand.darkened(0.06 * ((k + lv) % 3)))
-			bag.scale = Vector3(0.75, 0.3, 0.42)
-			bag.rotation.y = a
-	var wall := StaticBody3D.new()
-	root.add_child(wall)
-	wall.add_child(B.box_shape(Vector3(5.6, 0.6, 0.6), Vector3(0, 0.3, -2.6)))
-	# Heitin: pyöreä vastin, putki 45° ampumasuuntaan (-Z), kaksijalkainen tuki ja suuntain.
-	var olive := Color(0.27, 0.31, 0.2)
-	B.mesh(root, B.cyl(0.42, 0.45, 0.08, 16), Vector3(0, 0.08, 0.2), olive)
-	var tube := Node3D.new()
-	tube.position = Vector3(0, 0.15, 0.2)
-	tube.rotation.x = deg_to_rad(-45.0)  # putki nousee -Z:aan
-	root.add_child(tube)
-	B.mesh(tube, B.cyl(0.045, 0.05, 1.2, 12), Vector3(0, 0.6, 0), olive)
-	B.mesh(tube, B.cyl(0.055, 0.055, 0.05, 12), Vector3(0, 1.2, 0), olive.darkened(0.3))
-	var collar := Vector3(0, 0.15, 0.2) + Vector3(0, cos(PI / 4.0), -sin(PI / 4.0)) * 0.8
-	for s: float in [-1.0, 1.0]:
-		B.tube(root, collar, Vector3(s * 0.4, 0.02, -0.45), 0.02, olive.darkened(0.1))
-	B.mesh(root, B.boxm(Vector3(0.08, 0.1, 0.16)), collar + Vector3(0.1, 0.04, 0), Color(0.15, 0.15, 0.15))  # suuntain
-	# Ammuslaatikot.
-	for k in 3:
-		B.mesh(root, B.boxm(Vector3(0.7, 0.28, 0.35)), Vector3(1.4, 0.14 + k * 0.29, 1.0), olive.darkened(0.05 * k))
-		B.mesh(root, B.boxm(Vector3(0.72, 0.03, 0.12)), Vector3(1.4, 0.29 + k * 0.29, 1.0), Color(0.85, 0.75, 0.2))
-	var sign := B.sign_plate(self, "HEITINHARJOITUS", Color(0.95, 0.9, 0.2), Color(0.1, 0.1, 0.1), 0.6, 110, Color(0.1, 0.1, 0.1))
-	_post_sign(sign, at + face * 1.5 + face.orthogonal() * 5.0, face)  # kuopan sivulla, ei pelaajan ja kameran välissä
-	var sp := Vector3(at.x, 0, at.y) + Vector3(face.x, 0, face.y) * 3.4
-	spots["kranaatinheitin"] = [kp(Vector2(sp.x, sp.z)), "[E] Heitinharjoitus: kertausharjoitus (arkisin klo 8–16)", 2.6]
+## Ampumarata (rynnäkkökivääriammunta, main.gd _start_ammunta, rk_ammunta_game.gd): ampumapaikat 300, 150 ja 50 metrissä
+## (Ampumarata.ampumapaikka), maalialue 300 m:n päässä taustavallin edessä (Ampumarata.maalialue, esikuva käyttäjän kuvasta),
+## punainen lippu ja AMPUMARATA-kyltti 300 m:n paikalla, huoltotien ylityksessä puomit ja varoituskyltit molemmin puolin.
+## Raivattu käytävä (puut pois, polut pois: _outside_rata) hiekkaa ampumapaikoilla ja maalialueella.
+func _build_rata() -> void:
+	var dir := rata_dir
+	var side := dir.orthogonal()
+	rata = kp(RATA_AT)
+	var yaw := atan2(-dir.x, -dir.y)  # solmun +Z = ampujiin päin (taaksepäin radalla), -Z = tauluille
+	var mk := func(t: float) -> Node3D:
+		var n := Node3D.new()
+		var k := RATA_AT + dir * t
+		n.position = Vector3(k.x - CENTER.x, hk(k.x, k.y), k.y - CENTER.y)
+		n.rotation.y = yaw
+		add_child(n)
+		return n
+	var ground_of := func(n: Node3D) -> Callable:
+		return func(x: float, z: float) -> float:
+			var g := n.to_global(Vector3(x, 0, z))
+			var l := to_local(g)
+			return h(l.x, l.z) - n.position.y
+	for m: float in [300.0, 150.0, 50.0]:
+		var ap: Node3D = mk.call(RATA_M - m)
+		Ampumarata.ampumapaikka(ap, int(m), ground_of.call(ap))
+	var ma: Node3D = mk.call(RATA_M)
+	Ampumarata.maalialue(ma, ground_of.call(ma))
+	# Nurmikaista taulujen ja ampumapaikkojen välissä (raivattu käytävä).
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_ribbon(st, PackedVector2Array([RATA_AT - dir * 4.0, RATA_AT + dir * (RATA_M + 2.0)]), Ampumarata.RADAT * Ampumarata.RATA_DX * 0.5 + 3.0, 0.03)
+	var gm := MeshInstance3D.new()
+	gm.mesh = st.commit()
+	gm.material_override = B.mat(Color(0.4, 0.48, 0.26))
+	add_child(gm)
+	# Punainen lippu ja kyltti 300 m:n paikan vasemmalla puolella.
+	var w := Ampumarata.RADAT * Ampumarata.RATA_DX * 0.5 + 3.0
+	var lp := RATA_AT - side * (w + 1.5) - dir * 3.0
+	B.mesh(self, B.cyl(0.04, 0.05, 6.0, 8), kp(lp, 3.0), Color(0.85, 0.85, 0.82))
+	var flag := B.mesh(self, B.boxm(Vector3(1.2, 0.8, 0.02)), kp(lp, 5.5) + Vector3(side.x, 0, side.y) * -0.62, Color(0.85, 0.08, 0.06))
+	flag.rotation.y = atan2(side.x, side.y) + PI / 2.0
+	var sign := B.sign_plate(self, "AMPUMARATA\nPUNAINEN LIPPU: AMMUNTA KÄYNNISSÄ", Color(0.85, 0.08, 0.06), Color(0.98, 0.97, 0.94), 0.34, 64, Color(0.97, 0.96, 0.93))
+	_post_sign(sign, RATA_AT - side * (w + 4.5) - dir * 8.0, -dir)
+	# Huoltotien ylitys: puomi ja kyltti kummallakin puolella.
+	for tt in range(10, int(RATA_M), 2):
+		var q := RATA_AT + dir * float(tt)
+		if _road_at(q) == 2:
+			var road := _road_dir_at(q)
+			if road.length() < 0.1:
+				road = side
+			var reach := (w + 3.0) / maxf(0.3, absf(road.dot(side)))  # tietä pitkin radan reunan yli
+			for sd: float in [-1.0, 1.0]:
+				var face := road * sd  # radalta poispäin tulijaa kohti
+				var pp := q + face * reach
+				var across := face.orthogonal()
+				_boom(pp - across * 3.2, across, 5.6)  # puomi tien poikki
+				var sgn := B.sign_plate(self, "AMPUMARATA – VAARA-ALUE\nKULKU KIELLETTY AMMUNTOJEN AIKANA", Color(0.95, 0.85, 0.1), Color(0.08, 0.08, 0.08), 0.3, 56, Color(0.1, 0.1, 0.1))
+				_post_sign(sgn, pp + face * 2.5 + across * 5.0, face)
+			break
+	var ap300 := RATA_AT + dir * -2.0
+	spots["ammunta"] = [kp(ap300), "[E] Ampumarata: rynnäkkökivääriammunta 300 / 150 / 50 m (arkisin klo 8–16)", 2.6]
+	# Radan etäisyys rakennuksiin (testi): keskilinjan näytteet 5 m välein.
+	rata_clear = INF
+	for bd: Dictionary in data.buildings:
+		var pts := _pts(bd.pts)
+		for tt in range(0, int(RATA_M) + 1, 5):
+			var q := RATA_AT + dir * float(tt)
+			for i in pts.size():
+				rata_clear = minf(rata_clear, Geometry2D.get_closest_point_to_segment(q, pts[i], pts[(i + 1) % pts.size()]).distance_to(q))
+
+
+## Sulkeiskenttä takakentän pohjoisosassa KASARMI 1:n takaseinän edessä: hiekkapintainen ruutu, rivin merkit (valkoiset
+## laatat) ja kouluttajan paikka. sulkeis_root: +X rivin suunta (vasemmalta oikealle rivistä katsoen), +Z kouluttajaan päin;
+## rivi seisoo origossa kasvot +Z:aan, selkä kasarmiin. sulkeiset_game.gd lisätään tämän lapseksi.
+func _build_sulkeiskentta() -> void:
+	var k1 := kp(SULKEIS_AT)
+	var to_k := (kentta_at - SULKEIS_AT).normalized()  # kentälle päin (pois kasarmilta)
+	sulkeis_root = Node3D.new()
+	sulkeis_root.position = k1
+	sulkeis_root.rotation.y = atan2(to_k.x, to_k.y)
+	add_child(sulkeis_root)
+	B.mesh(sulkeis_root, B.boxm(Vector3(22.0, 0.04, 16.0)), Vector3(0, 0.0, 3.0), Ampumarata.SAND)
+	for i in 8:
+		B.mesh(sulkeis_root, B.boxm(Vector3(0.3, 0.03, 0.3)), Vector3((i - 3.5) * 0.95, 0.03, -0.4), Color(0.93, 0.93, 0.9))
+	var sign := B.sign_plate(self, "SULKEISKENTTÄ", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.5, 90, Color(0.2, 0.3, 0.2))
+	var sp := SULKEIS_AT + to_k.orthogonal() * 13.0
+	_post_sign(sign, sp, to_k)
+	var at := SULKEIS_AT + to_k * 9.0
+	spots["sulkeiset"] = [kp(at), "[E] Sulkeiset: kersantti komentaa ryhmää (arkisin klo 8–16)", 2.6]
 
 
 func _free(k: Vector2, r: float) -> bool:
@@ -1142,11 +1308,11 @@ func _free(k: Vector2, r: float) -> bool:
 	return PLAY.grow(-20.0).has_point(k)
 
 
-## Majoitus: puolijoukkueteltta (varuskunnassa yövytään teltassa, main.gd _varuskunta_night) aidan sisällä metsän laidassa
-## n. 110 m heitinpaikasta. Puolustusvoimien puolijoukkueteltta (esikuvat: käyttäjän kuva; Takala 2014, Theseus: Ø 5,0 m,
+## Majoitus: puolijoukkueteltta (varuskunnassa yövytään teltassa, main.gd _varuskunta_night) KASARMI 1:n takakentän
+## länsilaidalla ampujien takana (TELTTA_AT), aukko kentän keskelle päin. Puolustusvoimien puolijoukkueteltta (esikuvat: käyttäjän kuva; Takala 2014, Theseus: Ø 5,0 m,
 ## korkeus 2,85 m; fi.wikipedia: kahdeksan seinätolppaa ja keskitolppa): kahdeksankulmainen, matalat pystyseinät, katto
 ## keskitolpan huippuun, kaminan hormi katon läpi huipun vierestä teräsrenkaan kautta, ovikaistale yhdellä sivulla,
-## harusnarut ja vaarnat; oliivinvihreä puuvillakangas. Aukko (ovisivu) heitinpaikkaan päin (+Z). Kohde "teltta" ovella: E nukkuu yön (klo 21 jälkeen), ja
+## harusnarut ja vaarnat; oliivinvihreä puuvillakangas. Aukko (ovisivu) kentälle päin (+Z). Kohde "teltta" ovella: E nukkuu yön (klo 21 jälkeen), ja
 ## sammuessa herätään tähän.
 const TENT_N := 8
 const TENT_R := 2.5     # pohjan kulmien säde (Ø 5,0 m)
@@ -1156,10 +1322,8 @@ const TENT_PIPE := Vector3(0.0, 0.0, -0.32)  # hormin paikka (kamina keskitolpan
 
 
 func _build_teltta() -> void:
-	var at := _pick_spot(heitin_at, 80.0, 220.0, 6.0, 10.0, 110.0, true)
-	if at == Vector2.INF:
-		at = heitin_at - heitin_face * 90.0
-	var dir := (heitin_at - at).normalized()  # aukko heitinpaikkaan päin
+	var at := TELTTA_AT
+	var dir := (kentta_at - at).normalized()  # aukko kentälle päin
 	var root := Node3D.new()
 	root.position = kp(at)
 	root.rotation.y = atan2(dir.x, dir.y)  # +Z = ovisivu
@@ -1288,7 +1452,7 @@ func _build_trees() -> void:
 		if _blocked.has(Vector2i(floori(k.x / 8.0), floori(k.y / 8.0))) or _road_at(k) > 0 or _road_at(k + Vector2(3, 0)) > 0 \
 				or _road_at(k - Vector2(3, 0)) > 0:
 			continue
-		if heitin != Vector3.ZERO and Vector2(k.x - CENTER.x - heitin.x, k.y - CENTER.y - heitin.z).length() < 9.0:
+		if on_rata(k, 3.0):
 			continue
 		if teltta != Vector3.ZERO and Vector2(k.x - CENTER.x - teltta.x, k.y - CENTER.y - teltta.z).length() < TENT_R + 2.5:
 			continue
@@ -1374,8 +1538,50 @@ func block_interact() -> void:
 	_enter_frame = Engine.get_process_frames()
 
 
+## Tupaan KASARMI 1:n keskimmäisestä ovesta: ulkokävelijä piiloon, tuvan kävelijä (player_walker, kamera ylhäältä) ohjattavaksi.
+## walker osoittaa tuvan kävelijään käynnin ajan (main.gd _active_walker lukee sen).
+func enter_kasarmi() -> void:
+	if in_kasarmi:
+		return
+	in_kasarmi = true
+	_out_walker = walker
+	_out_walker.controls_enabled = false
+	_out_walker.visible = false
+	_out_walker.process_mode = Node.PROCESS_MODE_DISABLED
+	kasarmi_int.ensure_built()
+	walker = kasarmi_int.walker
+	kasarmi_int.enter()
+	_enter_frame = Engine.get_process_frames()
+
+
+func leave_kasarmi() -> void:
+	if not in_kasarmi:
+		return
+	in_kasarmi = false
+	kasarmi_int.leave()
+	walker = _out_walker
+	walker.process_mode = Node.PROCESS_MODE_INHERIT
+	walker.visible = true
+	var sp: Vector3 = spots.kasarmi[0]
+	var out: Vector2 = kasarmi_doors[kasarmi_doors.size() / 2][1]
+	walker.position = sp + Vector3(0, 0.4, 0)
+	walker.rotation.y = atan2(-out.x, -out.y)  # selkä oveen
+	walker.velocity = Vector3.ZERO
+	walker.controls_enabled = true
+	walker.activate_camera()
+	_last_ok = walker.position
+	_enter_frame = Engine.get_process_frames()
+
+
 func _process(_delta: float) -> void:
 	if not active or walker == null:
+		return
+	if in_kasarmi:
+		hint = kasarmi_int.hint
+		spot = kasarmi_int.spot
+		if spot != "" and walker.controls_enabled and not busy and Input.is_action_just_pressed("interact") \
+				and Engine.get_process_frames() != _enter_frame:
+			acted.emit(spot)
 		return
 	var p := walker.position
 	var k := Vector2(p.x + CENTER.x, p.z + CENTER.y)
@@ -1388,7 +1594,7 @@ func _process(_delta: float) -> void:
 		walker.position = Vector3(p.x, h(p.x, p.z) + 0.5, p.z)
 	hint = ""
 	spot = ""
-	# Minipelin (heitinharjoitus) jälkeen sen kamera on poistettu: kävelijän kamera takaisin, kun ohjaus palaa.
+	# Minipelin (ammunta) jälkeen sen kamera on poistettu: kävelijän kamera takaisin, kun ohjaus palaa.
 	if walker.controls_enabled and not _was_enabled:
 		walker.activate_camera()
 	_was_enabled = walker.controls_enabled
