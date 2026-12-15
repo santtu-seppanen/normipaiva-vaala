@@ -203,7 +203,7 @@ func _draw_ui() -> void:
 		MG.ball(ci, bc, 19.0, Color(0.97, 0.97, 0.95), 0.6)
 		ci.draw_arc(bc, 19.0, 0, TAU, 24, Color(0.3, 0.3, 0.35), 1.5)
 		ci.draw_string(_font, bc + Vector2(-19, 7), str(s[k]), HORIZONTAL_ALIGNMENT_CENTER, 38, 20, Color(0.1, 0.1, 0.15))
-	ci.draw_string(_font, Vector2(paper.end.x - 190, by), "Hinta 1,00 €", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.3, 0.3, 0.35))
+	ci.draw_string(_font, Vector2(paper.end.x - 190, by), "Hinta 1,00 mk", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.3, 0.3, 0.35))
 	# Lyijykynä kursorin kohdalla: keltainen runko, kärki ruudussa, kumi ja varjo.
 	var cr := _cell_rect(_cur, L)
 	cr.position += off

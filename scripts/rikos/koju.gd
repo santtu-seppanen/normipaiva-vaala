@@ -6,9 +6,9 @@ extends "res://scripts/rikos/osa.gd"
 ## aukiolo (9–18) ovat rikos/getaway.gd:ssä (kimmo(), koju_solmu(), myyjat(), kimmo_poissa).
 ##
 ## Kojupäivä (Kimmon valinta, aloitus 9–16, kerran päivässä): häivytys, pelaaja kojun takana, kello +2 h, harmaa ansio
-## (30 €, oman pöydän jälkeen 45 €) ja kuumuus +2. Joka kolmas päivä asiakas tunnistaa radionsa (anna takaisin −10 € tai
+## (30 mk, oman pöydän jälkeen 45 mk) ja kuumuus +2. Joka kolmas päivä asiakas tunnistaa radionsa (anna takaisin −10 mk tai
 ## kiellä, kuumuus +5). Kolmannen päivän jälkeen Kimmo tarjoaa oman pöydän (koju_paikka). Vahvistin: Kimmo antaa
-## (kerran päivässä), Jarno ottaa illalla parkissa (harmaa 40 €, kuumuus +5, pilluralli_osat).
+## (kerran päivässä), Jarno ottaa illalla parkissa (harmaa 40 mk, kuumuus +5, pilluralli_osat).
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -164,13 +164,13 @@ func choose(id: String) -> bool:
 			game.tilat.first("koju_osat", 0.2)
 			Sfx.play("coin", -4.0)
 			game._talk_box.reply(JARNO_EKA if eka else JARNO_TAAS[(osat - 2) % JARNO_TAAS.size()], game._talk_options(),
-				"+%s € (harmaa). Rahaa %s €." % [game._eur(OSAT_PALKKA), game._eur(game.money)])
+				"+%s mk (harmaa). Rahaa %s mk." % [game._eur(OSAT_PALKKA), game._eur(game.money)])
 		"koju_radio_anna":
 			game.money -= RADIO_HINTA
 			palautettu += 1
 			_asiakas_lahtee(true)
 			_paluu_rivi = KIMMO_RADIO
-			_paluu_info = "Radio takaisin omistajalle (−%s €). Rahaa %s €." % [game._eur(RADIO_HINTA), game._eur(game.money)]
+			_paluu_info = "Radio takaisin omistajalle (−%s mk). Rahaa %s mk." % [game._eur(RADIO_HINTA), game._eur(game.money)]
 			game._talk_box.close()
 			_paluu()
 		"koju_radio_kiella":
@@ -214,7 +214,7 @@ func aloita() -> void:
 		_asiakas_tulee()
 	_vaihe = "kojulla"
 	_feidi(0.0, 0.6)
-	var info := "Pidit kojua kaksi tuntia. Ei kuitteja, ei kysymyksiä. +%s € (harmaa), rahaa %s €." % [
+	var info := "Pidit kojua kaksi tuntia. Ei kuitteja, ei kysymyksiä. +%s mk (harmaa), rahaa %s mk." % [
 		game._eur(palkka), game._eur(game.money)]
 	if paivat < PAIVAT_POYTA:
 		info += " Kojupäiviä %d / %d." % [paivat, PAIVAT_POYTA]
@@ -235,7 +235,7 @@ func aloita() -> void:
 func _avaa_asiakas() -> void:
 	game._talk_open("videokimmo", null, ASIAKAS)
 	game._talk_box.open("Asiakas", Color(0.95, 0.75, 0.5), ASIAKAS.trim_prefix("Asiakas: "), [
-		game._opt("koju_radio_anna", "Anna radio takaisin (−%s €)" % game._eur(RADIO_HINTA)),
+		game._opt("koju_radio_anna", "Anna radio takaisin (−%s mk)" % game._eur(RADIO_HINTA)),
 		game._opt("koju_radio_kiella", "Torilta ostettu, kuitti on serkulla")], "")
 	if _asiakas != null:
 		_asiakas.play("Idle_Talking", 0.3)
@@ -268,7 +268,7 @@ func _paluu() -> void:
 	if paivat >= PAIVAT_POYTA and not oma_poyta():
 		_t().aseta_lippu("koju_paikka")
 		rivit.append(OMA_POYTA)
-		_paluu_info = (_paluu_info + " " if _paluu_info != "" else "") + "Oma pöytä Kimmon kojun viereen: kojupäivä 45 €."
+		_paluu_info = (_paluu_info + " " if _paluu_info != "" else "") + "Oma pöytä Kimmon kojun viereen: kojupäivä 45 mk."
 	var km := _kimmo()
 	if rivit.is_empty() or km == null:
 		return

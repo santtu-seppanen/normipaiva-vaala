@@ -45,7 +45,7 @@ const COOK_LINES := {
 	"yska": ["Hengitä välillä, poika!", "Juusto on kuumaa, ei sitä tarvi kerralla.", "Kokista välissä!"],
 	"puoli": ["Puolet mennyt. Nyt alkaa se oikea haaste.", "Puoliväli! Maha sanoo kohta vastaan."],
 	"voitto": ["No niin! Kuva seinälle ja pitsa talon piikkiin.", "Siitarin sankari! Mää en uskonu."],
-	"havio": ["Ei se mitään. Kuusitoista euroa ja loput mukaan foliossa.", "Pitsa voitti tällä kertaa."],
+	"havio": ["Ei se mitään. Kuusitoista markkaa ja loput mukaan foliossa.", "Pitsa voitti tällä kertaa."],
 }
 const CHEER := ["Anna mennä!", "Vielä siivu!", "Ei tuo pojan maha anna periksi!", "Puree kuin Ranekin aikoinaan!"]
 

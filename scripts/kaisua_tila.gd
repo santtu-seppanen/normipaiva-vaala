@@ -63,7 +63,7 @@ var baler_hay := 0.0  # paalaimen kammiossa (yksikköä)
 var paid := {}
 ## Työkierroksen kirjanpito: kenttä -> {"karho_max": int, "baled": int, "harvested": float}
 var books := {}
-var earned := 0.0  # isännän maksamat palkat yhteensä (€)
+var earned := 0.0  # isännän maksamat palkat yhteensä (mk)
 var food_day := -1  # päivä, jona talkooruoka on syöty
 var food_due := false  # isäntä kutsuu pirttiin (työ tehty tänään, ruoka syömättä)
 var beer_due := 0  # isännän saunakaljoja odottamassa (koko ketju tehty)
@@ -77,7 +77,7 @@ var order_left := 0  # toimittamatta
 var order_day := -1  # päivä, jona tilaus tuli (yksi tilaus päivässä)
 var last_day := -1  # päivä, johon kasvu on laskettu
 ## Pimeä keikka (#163): "" = ei tarjottu, "tarjottu" (isäntä kysyi, vastaus puuttuu), "kesken" (otettu: pellon heinätyöt
-## tuplapalkalla harmaana), "tehty" (pellon paalit latossa), "ei" (kieltäytyi). Pelto = pellon indeksi, eurot = maksettu.
+## tuplapalkalla harmaana), "tehty" (pellon paalit latossa), "ei" (kieltäytyi). Pelto = pellon indeksi, markat = maksettu.
 var pimea := ""
 var pimea_field := -1
 var pimea_eur := 0.0

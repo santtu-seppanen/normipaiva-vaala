@@ -1198,7 +1198,7 @@ func _draw_hud() -> void:
 	var prog := clampf(_t / SHIFT, 0.0, 1.0)
 	_hud_c.draw_rect(Rect2(gx, gy + 22, 306, 5), Color(1, 1, 1, 0.15))
 	_hud_c.draw_rect(Rect2(gx, gy + 22, 306 * prog, 5), Color(1, 0.8, 0.35))
-	_text("Palveltu %d    Lähti %d    Kassassa %s €" % [_r.palveltu, _r.lahti, _eur(_r.kassa)], Vector2(gx, gy + 50), 16, Color(0.92, 0.92, 0.92))
+	_text("Palveltu %d    Lähti %d    Kassassa %s mk" % [_r.palveltu, _r.lahti, _eur(_r.kassa)], Vector2(gx, gy + 50), 16, Color(0.92, 0.92, 0.92))
 	var q := _queue()
 	_text("Jonossa %d%s" % [q.size(), "   RUUHKA" if _rush and _t < RUSH_END else ""], Vector2(gx, gy + 76), 16,
 		Color(1, 0.6, 0.4) if _rush and _t < RUSH_END else Color(0.92, 0.92, 0.92))
@@ -1234,7 +1234,7 @@ func _draw_hud() -> void:
 	if _phase == "vuoro":
 		var t: Dictionary = TUOTTEET[_sel]
 		var sp := _cam.unproject_position(Vector3(float(t.x), COUNTER_Y - 0.12, FRONT_Z - 0.2))
-		var label := "%s %s €" % [String(t.nimi).to_upper(), _eur(float(t.hinta))]
+		var label := "%s %s mk" % [String(t.nimi).to_upper(), _eur(float(t.hinta))]
 		_text(label, Vector2(sp.x - 120, sp.y), 18, Color(1, 0.92, 0.55), 240.0, HORIZONTAL_ALIGNMENT_CENTER)
 		# Kahvimittari kupin vieressä.
 		if _sel == 0:
@@ -1277,7 +1277,7 @@ func _draw_hud() -> void:
 		_text(String(_r.arvosana), Vector2(cr.position.x, cr.position.y + 82), 24, Color(0.5, 1, 0.55) if _r.pass else Color(1, 0.45, 0.4),
 			cw, HORIZONTAL_ALIGNMENT_CENTER)
 		var rows := ["Palveltu %d varusmiestä" % _r.palveltu, "Lähti jonosta %d" % _r.lahti, "Vääriä tuotteita %d, läikkyneitä kuppeja %d" % [_r.vaarin, _r.kaatui],
-			"Kassaan %s € (sotilaskodin hyväksi)" % _eur(_r.kassa)]
+			"Kassaan %s mk (sotilaskodin hyväksi)" % _eur(_r.kassa)]
 		for i in rows.size():
 			_text(rows[i], Vector2(cr.position.x, cr.position.y + 124 + i * 26.0), 18, Color(0.9, 0.9, 0.9), cw, HORIZONTAL_ALIGNMENT_CENTER)
 		var thanks := "Sisar: \"Kiitos avusta! Ota munkkikahvit talon piikkiin.\"" if _r.pass else "Sisar: \"No, ensi kerralla menee paremmin.\""

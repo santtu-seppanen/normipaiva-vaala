@@ -387,7 +387,7 @@ func choose(id: String) -> bool:
 			game._talk_box.reply(REPPU_KIITOS, game._talk_options(), "")
 		"hyv_kahvi":
 			kahvi_pyynto_day = d
-			game._talk_box.reply(KAHVI_PYYNTO, game._talk_options(), "Kaksi kahvia Asemanbaarista, %s €." % game._eur(KAHVI_HINTA))
+			game._talk_box.reply(KAHVI_PYYNTO, game._talk_options(), "Kaksi kahvia Asemanbaarista, %s mk." % game._eur(KAHVI_HINTA))
 		"hyv_kahvi_anna":
 			kahvi_annettu_day = d
 			game.tilat.add("moraali", 0.05)
@@ -441,9 +441,9 @@ func kajaani_acted(kind: String) -> bool:
 			game.money -= KAHVI_HINTA
 			kahvi_day = d
 			Sfx.play("coin", -6.0)
-			rivit.append("Kaksi kahvia pahvimukeissa, toiseen maitoa. −%s €." % game._eur(KAHVI_HINTA))
+			rivit.append("Kaksi kahvia pahvimukeissa, toiseen maitoa. −%s mk." % game._eur(KAHVI_HINTA))
 		else:
-			rivit.append("Kahveihin ei riitä rahat (%s €)." % game._eur(KAHVI_HINTA))
+			rivit.append("Kahveihin ei riitä rahat (%s mk)." % game._eur(KAHVI_HINTA))
 	if rivit.is_empty():
 		return false
 	game._show_message("\n".join(rivit), 5.0)

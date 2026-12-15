@@ -5,6 +5,9 @@
 Normipäivä Vaalassa: Paapelin mökki Neittävällä, Vaalan keskusta ja taksiretket muualle. Ohjaus: [ohjaus.md](ohjaus.md),
 päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md).
 
+Raha on markkoja (mk), koska peli sijoittuu 90-luvulle. Luvut ovat euroajan tasolla (tuoppi 4,50 mk, kahvi 1 mk);
+maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V-282).
+
 ## Pelin kulku
 
 - **Alkuvideo:** vain pelin aloituksesta: päävalikon "Uusi peli" tai ilman tallennusta "Aloita peli" lataa pelin
@@ -119,8 +122,8 @@ päivän tilat: [tilat.md](tilat.md), kehitys ja testit: [kehitys.md](kehitys.md
   nähty ottelu. Kainuun rönttösten leivonta tehdään mökin keittiössä (kolme vaihetta).
 - **Santtu puuhastelee:** kannolla kahvikupin kanssa istumisen välillä Santtu kävelee pihan puuhapaikoille ja palaa
   kannolle. Hänen PA-laitteensa tuvassa soittavat musiikkia, ja Korpi-Kalle keittää pontikkaa: hän myy sitä päivän aikana.
-- **Korpi-Kallen kantokeikka (#162):** kerran päivässä Kalle maksaa käteen (harmaa raha, 5 € ja +2 € joka keikalta, enintään
-  15 €), kun kannat serkun tienvarteen jättämät kaksi sokerisäkkiä ja tynnyrin Uutelanperäntien varresta pannulle olalla yksi
+- **Korpi-Kallen kantokeikka (#162):** kerran päivässä Kalle maksaa käteen (harmaa raha, 5 mk ja +2 mk joka keikalta, enintään
+  15 mk), kun kannat serkun tienvarteen jättämät kaksi sokerisäkkiä ja tynnyrin Uutelanperäntien varresta pannulle olalla yksi
   kerrallaan (tutkassa Ta ja Pa). Pysy Santun näkyvistä ja pese pannun savu järvessä tai löylyissä: jos Santtu näkee kuorman
   tai haistaa savun, hän sanoo "Kallen hommiin ei kannata sotkeutua." ja luottamus laskee. Joka keikka houkuttaa enemmän ja
   tekee Santusta tarkkaavaisemman. Tarkemmin: [tarinarunko.md](tarinarunko.md).
@@ -162,7 +165,7 @@ keskeltä, `kota_minigame.gd walk_ring`): kanto- ja turvepino, tynnyri, Santtu s
   **oikea nappi** = ilmareikä (kuumentaa 0,13). Kuumana kasan pinnasta puskee liekki (tähtää siihen: jäähdytys tuplaantuu) ja
   kylmänä yksi tyvillä olevista ilmarei'istä tukkeutuu (hohtaa: tähtää siihen, kuumennus tuplaantuu). Yli 0,96 lämpö 2,2 s =
   **paloi** (tervaa puolet kertyneestä), alle 0,05 lämpö 3 s = **sammui** (kertynyt terva jää).
-- **Palkinto:** Santtu ostaa tervan 1,5 €/l. Valmis hauta ≥ 34 l: maine +3 ja päiväkirjan "Tervahauta" (sivutehtävä, kirjataan
+- **Palkinto:** Santtu ostaa tervan 1,5 mk/l. Valmis hauta ≥ 34 l: maine +3 ja päiväkirjan "Tervahauta" (sivutehtävä, kirjataan
   `tervahauta`, `tervahauta_valmis`, `tervahauta_mestari`). Poltto vie 2,5 h kellosta ja väsyttää. Poltetun päivän paikalla on
   painunut musta kasa, hiiltyneitä kantoja ja kantinen tynnyri (`PoltettuHauta`); seuraavana päivänä hauta on taas tyhjä.
   Ennätys (litroina) ja kerran päivässä -merkintä talletetaan (`mokki/tervahauta`).
@@ -183,14 +186,14 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   opastetaan nuolilla ja renkailla. Koneisiin noustaan F:llä (ks. [ohjaus.md](ohjaus.md)).
 - **Työketjut:** heinä (niitto, karhous, paalaus, paalit latoon), vilja (puinti, kuivuri) ja kevättyöt (kyntö, kivien keruu,
   äestys, kylvö). Isäntä maksaa valmiista työstä, emäntä tarjoaa talkooruoan, ja Raijan paalikauppa vie paaleja naapuriin.
-  Apumieheksi pyydetään Santtu (Q traktorin vieressä, 15 €). Diesel kuluu, ja noin joka kolmas päivä sataa (märkää ei paalata eikä puida).
+  Apumieheksi pyydetään Santtu (Q traktorin vieressä, 15 mk). Diesel kuluu, ja noin joka kolmas päivä sataa (märkää ei paalata eikä puida).
 - **Luku 2 Kaisua** (`quests.gd luku7`, #163): Paapelin toinen luku, joka näkyy päiväkirjassa, kun luku 1 Arki on tehty.
   Isäntä esittelee työt vasta Santun vinkin jälkeen (sitä ennen "tee ensin Santun pihahommat", eikä koneisiin pääse).
   Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt); muut työt ja talkooruoka ovat
   vapaaehtoisia. Työ kuittautuu, kun pelaaja tekee sen itse (`tilat.first("maatila_kaisua_<työ>")`).
 - **Talkooruoka ja emäntä:** ensimmäisellä talkooruoalla (pirtissä tai heinätalkoiden pöydässä) emäntä kysyy perheestä.
   Totuus (vaimo heitti ulos pelin takia): Santun luottamus +3 ja lippu `emanta_totuus` (emäntä puolustaa sankaria myöhemmin).
-  Valhe (leski): emäntä antaa 10 € harmaana ja lippu `emanta_valhe` (emäntä saa myöhemmin tietää). Myöhemmillä ruoilla emäntä
+  Valhe (leski): emäntä antaa 10 mk harmaana ja lippu `emanta_valhe` (emäntä saa myöhemmin tietää). Myöhemmillä ruoilla emäntä
   sanoo elämänohjeen; isäntä antaa omansa kerran päivässä tervehdyksenä (kuusi ohjetta järjestyksessä).
 - **Pimeä keikka:** heinätalkoiden jälkeen isäntä tarjoaa kerran Ojanvarren heinät ("oikeesti Heikkisen pelto") ilman kuittia.
   Otettuna Ojanvarren heinätyöt ja paalit latoon maksetaan tuplana ja kirjataan harmaaksi, kunnes paalit ovat latossa
@@ -326,41 +329,41 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   minuutissa. Haukku (E) täyttää suuta, ja suu tyhjenee nielemällä; liian iso suullinen yskittää 2 s. Maha täyttyy
   syödessä, ja yli puolillaan oleva maha hidastaa nielemistä. Kokis (välilyönti, 4 kulausta) huuhtoo suuta. Voittaja syö
   ilmaiseksi, saa mainetta ja pääsee takaseinän sankaritaululle (paras aika ja nimi tallennetaan; alkuperäinen ennätys
-  Rane 1.12); muuten pitsa maksaa 16 € ja loput lähtevät foliossa. Kerran päivässä, vain baarin aukioloaikana. Syöty määrä
+  Rane 1.12); muuten pitsa maksaa 16 mk ja loput lähtevät foliossa. Kerran päivässä, vain baarin aukioloaikana. Syöty määrä
   vie nälkää, ja yli kuusi siivua väsyttää.
 - **Karaoke (Frets on Fire -näppäily):** Siitarin ja Pitkän Tanelin takasalin karaokessa kappale valitaan ennen laulua (W/S ja E);
   nuotit tulevat A S K L -näppäimillä tai nuolilla.
 - **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki matkakeskuksen eteläpäädyssä torin laidalla: olut ja
-  hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Kunnantalon vieressä punaisen matkustajakodin takasiivessä on Gasthaus (yöpyminen 10 €, aamukahvi kuuluu
+  hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Kunnantalon vieressä punaisen matkustajakodin takasiivessä on Gasthaus (yöpyminen 10 mk, aamukahvi kuuluu
   hintaan; emäntä vihjaa seuraavista paikoista). Vaalantie 13:ssa Siitarin länsipuolella on Antiikki Kirppis (valkoinen peltitalo näyteikkunoineen) ja torin laidalla keltainen puinen hallitalo; matkustajakodin vieressä Vaalan Tekstiili ja sen vieressä Kalevan liiketalo (Tapiola, metsänhoitoyhdistys, parturit; katukuvien 2009 mukaan). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.
-- **Kiihdytys:** Zabukin pihan mopopojat haastavat kiihdytykseen Vaalantien suoralla (Tunturi-Jani 5 € tai Pakoputki-Pete
-  20 €); kolme punaista, vihreä ja ajo.
+- **Kiihdytys:** Zabukin pihan mopopojat haastavat kiihdytykseen Vaalantien suoralla (Tunturi-Jani 5 mk tai Pakoputki-Pete
+  20 mk); kolme punaista, vihreä ja ajo.
 - **K-Market Tervaportti:** Siitarin vieressä Vaalantien varressa. Kaupasta saa kuutosen, grillimakkaran ja tulitikut, ja
-  vasemmalla seinällä on Alkon hylly (Koskenkorva). Pankkiautomaatti (Otto., 20 € kerran päivässä, joskus oikuttelee)
+  vasemmalla seinällä on Alkon hylly (Koskenkorva). Pankkiautomaatti (Otto., 20 mk kerran päivässä, joskus oikuttelee)
   on kaupan seinällä (toinen Otto osuuspankin seinässä, sama päiväraja). Maksamatta ulos juoksemalla (juoksukaljat) kauppias lähtee perään ja nimismies tulee
   jalan. Kaupan edustan penkillä istuu kaksi mummoa, ja vieressä seisoo kolmas rollaattorinsa takana keppi kahvassa.
 - **Lotto:** K-Marketin kassan vieressä on Veikkaus-piste (sininen teline, VEIKKAUS-kyltti). E avaa lottokupongin
-  lähikuvaan: 7 numeroa 39:stä ruksataan kynällä (Q pikapoiminta), kuponki (1 €) maksetaan kassalla. Arvonta on
+  lähikuvaan: 7 numeroa 39:stä ruksataan kynällä (Q pikapoiminta), kuponki (1 mk) maksetaan kassalla. Arvonta on
   lauantaisin klo 20.45 Siitarin telkkarista (20.30–22): pelaaja katsoo arvontaa, osumat näkyvät omalla rivillä, ja voitto
-  maksetaan heti (4 oikein 6 €, 5 oikein 45 €, 6 oikein 1 200 €, 6+1 15 000 €, 7 oikein 250 000 €). Katsomatta jäänyt
+  maksetaan heti (4 oikein 6 mk, 5 oikein 45 mk, 6 oikein 1 200 mk, 6+1 15 000 mk, 7 oikein 250 000 mk). Katsomatta jäänyt
   kuponki tarkistetaan Veikkaus-pisteellä. Arkena telkkarista tulee muuta.
   Jos ajat mopolla lujaa vierestä, mummot heittelevät kettukarkkeja (osuma horjauttaa), ja maahan jääneet karkit voi
   poimia jalan. Rollaattorimummon eteen ei kannata mennä: hän huitaisee kepillä, ja osuma päähän on kuolema.
 - **Rautatieasema:** keltainen puuasema (punainen peltikatto, laituri ja katos). Kadun puoleisesta ovesta (E) pääsee
-  odotussaliin: ruutulattia, puupenkit, suljettu lippuluukku, kahviautomaatti (1 €). Penkeillä notkuvat juopot ja
+  odotussaliin: ruutulattia, puupenkit, suljettu lippuluukku, kahviautomaatti (1 mk). Penkeillä notkuvat juopot ja
   narkkarit (Nisse ja Jonna) pyytävät viinahörppyä (kalja, Koskenkorva tai pontikka), ja hörpyn jälkeen kerrotaan
-  rahakätkön paikka (merkki minikarttaan; radan varressa pölkkypinon alla on 100 €). Junat eivät enää vie minnekään
+  rahakätkön paikka (merkki minikarttaan; radan varressa pölkkypinon alla on 100 mk). Junat eivät enää vie minnekään
   ("Ei vuoroja"), mutta laiturille pääsee ja siellä voi katsella ohikulkevia junia. Aseman vieressä on vanha
   makasiini (Rasvanappi, ks. alla).
 - **Apteekki:** Sahanrannantien ja Vaalankurkuntien kulmassa (Vaalankurkuntie 1, Sahanranta; apteekki oli siellä 90- ja
   2000-luvulla ja muutti Vaalantie 19:ään n. 2019) (vihreä APTEEKKI-kyltti). Tiskiltä saa käsikauppalääkkeitä (Burana,
-  Panadol ym.), ja takaovesta (teräsovi kurkistusluukulla) myydään reseptilääkkeitä ilman reseptiä (Oksikodoni 249 €,
-  Pervitiini 199 €), kun luukulle koputtaa ja hoitaja on paikalla. Apteekin vieressä on klaffipöytä (ks. Huumekauppa).
+  Panadol ym.), ja takaovesta (teräsovi kurkistusluukulla) myydään reseptilääkkeitä ilman reseptiä (Oksikodoni 249 mk,
+  Pervitiini 199 mk), kun luukulle koputtaa ja hoitaja on paikalla. Apteekin vieressä on klaffipöytä (ks. Huumekauppa).
 - **Vaalan Karhun urheilutalo (Niskantie 2 / Kolehmaisentie 12):** keskustan luoteisreunalla Niskantien varrella (OSM:ssä
   "Seurantalo"; kunnan sivujen mukaan urheilutalo). Edessä parkki ja pyörateline. Iltaisin klo 19–23 on nuorisodisko: pihalla teinit seisoskelevat ryhmissä (tytöt ja pojat
   erikseen), ovi vie hämärään saliin, jossa pyörivä peilipallo ja värivalot valaisevat tanssilattiaa. Tytöt tanssivat
   keskellä ryhmänä ja pojat kiertävät rinkiä kävellen (välillä pysähtyen juttelemaan), seinillä on teinejä, takaseinällä
-  DJ-pöytä kaiuttimineen, oikeassa takanurkassa kahvio (limsa 2,50 €) ja ovella kaksi Karhun valvojaa. Päivällä ovi on kiinni.
+  DJ-pöytä kaiuttimineen, oikeassa takanurkassa kahvio (limsa 2,50 mk) ja ovella kaksi Karhun valvojaa. Päivällä ovi on kiinni.
   Ulkoasu käyttäjän kuvista ja laserkeilauksesta 2022: korkea beige peltisali loivalla harjakatolla, matalat osat
   punaisin räystäslistoin ja punapilarinen katos.
 - **Keskustan tiet ja talot oikean kartan mukaan:** keskustan portin itäpuolella (alikulun ja joen jälkeen) kaikki OSM:n
@@ -380,7 +383,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   markiiseineen, käyttäjän talvikuvat ja Commons 2008), Osuuspankin talo (Vaalantie 19, käyttäjän katukuvat:
   tummanruskea pankkiosa ikkunanauhoineen, kolme sinistä markiisia, katolla OSUUSPANKKI ja antenni, kolme lipputankoa,
   sisäänkäyntisyvennyksessä lasiovet, digitaalinen kello ja keltainen Otto-automaatti, itäpäässä beige tiiliosa
-  OP-merkillä, länsipäädyssä tiiliseinä khakivöin ja rinteeseen paljastuva kellari; automaatista voi nostaa kuten K-Marketin Otosta, sama 20 € päivässä), punatiilinen liiketalo (i-kyltti), Vaalantie 3 (tiilitorninen toimistotalo pyöreine
+  OP-merkillä, länsipäädyssä tiiliseinä khakivöin ja rinteeseen paljastuva kellari; automaatista voi nostaa kuten K-Marketin Otosta, sama 20 mk päivässä), punatiilinen liiketalo (i-kyltti), Vaalantie 3 (tiilitorninen toimistotalo pyöreine
   ikkunoineen) ja K-Rauta (Vaalantie 4, keltainen halli ja myymäläosa, K RAUTA -pylväs). Testi `--scene=vaalan_kunnantalo`.
 - **Kiertotie (`vaala_kiertotie.gd`, katu `tools/vaala_kiertotie.py`):** 70-luvun omakotitalot Kiertotie 3:n katukuvan
   (käyttäjä) ja laserin mukaan: matala loiva peltiharjakatto, pystylaudoitus, leveä tummanpunainen räystäslauta ja
@@ -421,7 +424,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   kellarin suuaukkoineen, 1800-luvun keltainen asuinrakennus (punainen tiilikatto), suuri punamultainen makasiini, 1940-luvun kivitalli, pihasauna ja kesäteatterin puinen katsomo nurmirinteessä (käyttäjän kuvat) (Vaalan kunnan
   Lumman lenkki -esite). Testi `--scene=vaalan_patsaat`.
 - **Lama:** Siitarin lounaispuolella on työvoimatoimisto, jonka ovella jonottaa kuusi ihmistä ("Sahalta..."): aamulla 8–12
-  kesäduuni (rantojen siivous 4 h, 28 €). Näytöksessä 2 ensimmäisellä jonotuskerralla virkailija antaa Kajaanin paperitehtaan
+  kesäduuni (rantojen siivous 4 h, 28 mk). Näytöksessä 2 ensimmäisellä jonotuskerralla virkailija antaa Kajaanin paperitehtaan
   käyntikortin (sijaisuudet, luku 4, docs/tarinarunko.md).
 - **Satama ja Sahanranta:** Sahanrannantie vie satamaan ja Uitontie Uiton saunalle (hirsisauna Oulujoen uiton jäljiltä, löylyt ja
   uinti välianimaationa). Satamassa laiturin juuressa E ajaa **muskeliveneen** vesille: W/S kaasu (huippu n. 60 km/h),
@@ -431,7 +434,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   Poijun luona E aloittaa noston: verkkoa vedetään vuorokäsin (A ja D vuorotellen, sama käsi kahdesti lipsauttaa), ja
   laidan yli tuleva muikku irrotetaan E:llä jäälaatikkoon; jos vetää ohi, muikku putoaa järveen. Seassa on joskus ahven tai
   kiiski. Pohjaan takertunut verkko löysätään S:llä, väkisin vetäminen repii verkon ja kalat karkaavat. Laiturissa Aarne
-  punnitsee saaliin ja maksaa 3,40 €/kg. Esc järvellä jättää verkot kesken ilman palkkaa.
+  punnitsee saaliin ja maksaa 3,40 mk/kg. Esc järvellä jättää verkot kesken ilman palkkaa.
   Sahanrannan teiden varrella on pientaloja, aittoja ja rantamökkejä.
   **Lintubongaus** (#111 idea 7, `lintu_game.gd`): Sahanrannan luontopolun eteläpäästä rantaan, jossa luontopolun kyltti
   tolpassa ("Lintujen tarkkailupaikka", pelin keksimä: lintutornia ei Sahanrannassa ole). Klo 5–22 kerran päivässä E nostaa
@@ -443,14 +446,14 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   oikean lajin tuntomerkit kerrotaan. Lopuksi muistikirjan sivu; varmat lajit menevät bongauslistaan (tallentuu), hyvä
   reissu laskee stressiä ja kalasääski on oma ensikertansa. Ei rahaa.
 - **Oulujärven lava:** Pahalahdentien päässä niemen kärjessä 90-luvun asussaan (punamullatut seinät) lautatarha-aidan
-  sisällä. Lippu (12 €) ostetaan portilta, jossa portsari leimaa käden. Lavalla soittaa Humppaveikot (laulaja, harmonikka,
+  sisällä. Lippu (12 mk) ostetaan portilta, jossa portsari leimaa käden. Lavalla soittaa Humppaveikot (laulaja, harmonikka,
   kitara, basso, rummut) ja yleisö tanssii. Iltaisin klo 20–24 pihalla käy järkkäri, jonka kanssa voi tapella (kerran
   päivässä), ja parkkipaikalla seisoo muutama auto. **Juhannusaattona** (perjantai) niemen rannassa palaa kokko, lavalla on
   juhannustanssit ja TV-ryhmä kuvaa Kesäillan valssia (onnistunut humppa on onnellinen loppu).
 - **Pummi lavalle ja rakaleima:** rahaton pääsee pihalle pummilla kahlaamalla aidan järvenpuoleisen pään ohi (portsarin
   näkökenttä, riski joutua ulos), tai kopioimalla tuoreen leiman teinin kädestä (Räkäleima: oikein päin ja tarpeeksi tumma).
-- **Nuoret lavan pihalla (hupihommat):** pullonkeräys aamulla 6–11 (pantti 0,15 €/kpl), uutta purukumia portailla
-  istuville lapsille illalla (1,50 €), kasetin äänitys (tyhjä kasetti 1 €, 20 min radiosta) ja sen soitto teinien soittimella,
+- **Nuoret lavan pihalla (hupihommat):** pullonkeräys aamulla 6–11 (pantti 0,15 mk/kpl), uutta purukumia portailla
+  istuville lapsille illalla (1,50 mk), kasetin äänitys (tyhjä kasetti 1 mk, 20 min radiosta) ja sen soitto teinien soittimella,
   uimakilpailu Oulujokeen ponkkarilta iltapäivällä (hyppy ja 100 m A/D vuorotellen; voitto maine +4), kioskilla hengailu
   ja Pakoputki-Peten kiihdytys. Kasetti ja purukumi nostavat mainetta.
 - **Rasvanappi (vain aikuisille):** ks. omasta kohdasta alla.
@@ -481,7 +484,7 @@ mukaan (`tools/kartta/LUEMINUT.md`). Kävelyalue on 70 m karttaruudukon
 reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli) kantavat.
 
 - **Junalla:** Vaalan asemalla laiturille (odotussalin laituriovesta tai ulkoa) ja laiturin kohdalla E: lippu
-  Kajaaniin 9,40 €. Kello siirtyy seuraavaan lähtöön (Vaalasta 6.40, 9.50, 13.05, 16.25, 19.40, 22.15; Kajaanista
+  Kajaaniin 9,40 mk. Kello siirtyy seuraavaan lähtöön (Vaalasta 6.40, 9.50, 13.05, 16.25, 19.40, 22.15; Kajaanista
   7.30, 10.45, 14.00, 17.20, 20.35, 23.05), dieseljuna (Dv12 ja siniset vaunut) saapuu laiturille ja pelaaja nousee
   kyytiin, kun se seisoo. Välianimaatio (Kontiomäellä veturi vaihtaa päätä) ja matka 65 min. Odotussalin taulu näyttää
   seuraavat lähdöt. Mopo kulkee junan tavaravaunussa: Kajaanissa se odottaa aseman edessä, Vaalassa aseman edessä,
@@ -490,23 +493,23 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Linja-autolla:** 90-luvulla Kajaanista lähti linja-autoja Vaalan kautta Ouluun (vt 22 Oulujärven pohjoisrantaa).
   Kajaanissa vuoro lähtee vanhan linja-autoaseman laiturilta 1 (Kajaanista 6.45, 9.15, 11.50, 14.20, 16.40, 19.30) ja
   Vaalassa matkakeskuksen pysäkiltä katoksen edestä (sininen PYSÄKKI-kyltti; Vaalasta 8.10, 10.35, 13.10, 15.45, 18.05,
-  20.50; aikataulu on keksitty). Lippu 11,20 € Matkahuollon tiskiltä tai kuljettajalta; pummilla ei pääse. Pysäkillä E:
+  20.50; aikataulu on keksitty). Lippu 11,20 mk Matkahuollon tiskiltä tai kuljettajalta; pummilla ei pääse. Pysäkillä E:
   kello siirtyy lähtöön. Kajaanissa Oulun auto ajaa pihalle laituriin 1 ja odottaa ovet auki, ja pelaaja nousee
   etuovesta (jos ei ehdi, bussi lähtee ja lippu raukeaa); Vaalassa bussi tulee suoraan. Välianimaatio (pelaaja
   ikkunapaikalla, Oulujärvi tien vieressä) ja matka 70 min. Perillä Kajaanissa pelaaja on laiturilla 1 bussin ovella
   (bussi lähtee hetken kuluttua) ja Vaalassa jalan pysäkillä; mopo on siellä, mihin se jäi. Lippu raukeaa yön yli.
 - **Oma auto (#131, `rikos/oma_auto.gd`):** Kettukallion vaihtoautoliike (Kettukalliontie 11, asfalttipiha talon
   pohjoispuolella, ilmakuvat 1987 ja 2001; kyltti VAIHTOAUTOT, aukiolokyltti ja viirinauha). Pihassa viisi autoa
-  hintalappupukein: Lada 2105 (1986, 650 €), Hyundai Pony (1988, 900 €), Saab 900 (1985, 1 300 €), Volvo 240 (1987,
-  1 700 €) ja Volvo 245 farmari (1988, 2 200 €). Myyjä (auki 9–18) kertoo autoista, antaa tinkiä kerran (−10 %) ja
+  hintalappupukein: Lada 2105 (1986, 650 mk), Hyundai Pony (1988, 900 mk), Saab 900 (1985, 1 300 mk), Volvo 240 (1987,
+  1 700 mk) ja Volvo 245 farmari (1988, 2 200 mk). Myyjä (auki 9–18) kertoo autoista, antaa tinkiä kerran (−10 %) ja
   koeajaa: auto palaa pihaan, kun nousee pois (F). Osto käteisellä tai osamaksulla (vain tehtaan sijaisuuden saaneelle:
-  käsiraha kolmannes, loput 10 € aamulla; kolme maksamatonta erää ja auto haetaan takaisin). Uusi auto vanhan tilalle:
+  käsiraha kolmannes, loput 10 mk aamulla; kolme maksamatonta erää ja auto haetaan takaisin). Uusi auto vanhan tilalle:
   vanha hyvitetään puoleen listahintaan. Käteiskauppa kuumuudella 50 tai yli: myyjä laskee setelit, kuumuus +5 ja
   pidätyksessä auto takavarikoidaan. Avainten välianimaatio (OMA AUTO) ja ensimmäinen ajo pihalta. Ajaessa
   liikenteeseen törmäys ei kaada; pois noustessa auto jää siihen ja kuljettaja nousee vasemmalle. Kuljettajan ovella E:
-  Aja, Aja Vaalaan (bensa 5 €, 55 min, välianimaatio: auto valtatiellä ja mopo peräkärryssä; auto jää Vaalan aseman
-  pihaan, josta Aja Kajaaniin aseman eteen) ja Soita korjaamolle. Kulut: vakuutus ja vero 2 €/aamu ja bensa 4 €
-  päivän ensimmäisellä ajolla. Lada hajoaa (laturi, 60 €) kolmantena ja Saab (kytkin, 90 €) viidentenä päivänä
+  Aja, Aja Vaalaan (bensa 5 mk, 55 min, välianimaatio: auto valtatiellä ja mopo peräkärryssä; auto jää Vaalan aseman
+  pihaan, josta Aja Kajaaniin aseman eteen) ja Soita korjaamolle. Kulut: vakuutus ja vero 2 mk/aamu ja bensa 4 mk
+  päivän ensimmäisellä ajolla. Lada hajoaa (laturi, 60 mk) kolmantena ja Saab (kytkin, 90 mk) viidentenä päivänä
   ostosta. Humalassa (0,3) ei ajeta. Päiväkirjan Riskit-sivulla Oma auto. Vaalassa ja Paapelissa autolla ei vielä
   ajeta (V-274).
 - **Linja-autoaseman piha:** bussit ajavat pihalle, seisovat laitureissa ovet auki ja lähtevät (`linja_autoliikenne.gd`).
@@ -521,7 +524,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Odotushalli ja Matkahuolto:** hallin pariovista (E) odotushalliin (`linja_autoasema_interior.gd`, auki 6–23):
   terrazzolattia, ruskea rimapaneeli, oranssit 70-luvun tuolirivit ja odottajia (mummo, varusmies, opiskelija,
   matkalaukkumies), Matkahuollon tiski (auki 7–19: lippu Vaalaan, aikataulut, muut kohteet), lähtevien vuorojen
-  taulu, kioski (kahvi 1,20 €, kahvi ja munkki 2,20 €, Iltalehti 1 €), säilytyslokerot ja WC.
+  taulu, kioski (kahvi 1,20 mk, kahvi ja munkki 2,20 mk, Iltalehti 1 mk), säilytyslokerot ja WC.
 - **Asema** (G. Nyström 1904): muoto Commons-kuvista (2006–2026) ja korkeudet laserkeilauksesta 2020, väritys
   Rautatiemuseon kuvista 1978 ja 1983. Kaksikerroksinen jugend-puurakennus, harjakatto päätyineen ja koristekaitein,
   keskellä jyrkkä poikkipääty kadulle ja laiturille (huipulla shakkiruutuikkuna ja koristeristikko), laiturin puolella
@@ -564,10 +567,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     yökerho ROSIS CLUB.
   - **Yöpyminen Kajaanissa: Hotelli Valjus** (`hotelli_valjus_interior.gd`, `main.gd` tila `in_valjus`, E ovella
     Kauppakadulla): aula (viininpunainen matto, vastaanottotiski, avainteline, nahkasohva) ja huone 214 (parisänky,
-    yöpöydät, putkitelevisio, ikkuna) yhdessä näkymässä. Vastaanotolla huone yöksi 30 € (avain), sängystä päivä vaihtuu ja
+    yöpöydät, putkitelevisio, ikkuna) yhdessä näkymässä. Vastaanotolla huone yöksi 30 mk (avain), sängystä päivä vaihtuu ja
     aamu alkaa **Kajaanista** hotellin ovelta (aamiainen kuuluu hintaan; vastaanotto on aina auki). Jos päivä loppuu
     Kajaanissa (sammuminen kadulla, linja-autoasemalla tai Pitkässä Tanelissa), yöportieeri vie Valjukseen ja yö kirjataan
-    laskuun (rahat eivät mene alle nollan; aamulla pelin pohjakassa 20 €), kello 10. Vaalan tila (mopo asemalla, juna) jää
+    laskuun (rahat eivät mene alle nollan; aamulla pelin pohjakassa 20 mk), kello 10. Vaalan tila (mopo asemalla, juna) jää
     ennalleen, joten paluu junalla tai bussilla Vaalaan toimii aamulla kuten ennenkin. Valittu hotelli: Valjus on
     keskustassa ja sen 1989 kuva ja kyltti ovat jo pelissä; Hotelli Kajanus (Koskikatu 3, 1986) ja Hotelli Kajaani
     (Onnelantie 1) jäivät pois. Hinta ja sisustus ovat arvioita (90-luvun hinnastoa tai sisäkuvia ei löytynyt;
@@ -588,7 +591,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     monitoimisali, jossa Kajaanin elokuvakerho näytti elokuvia 1986–1998 (kerhon historiikki). Ovi KINO KALEVALA -kyltin
     alla (`kajaani.gd` FACADE_SIGNS "spot"), auki illalla 18–23. Sisällä lippupöytä ja kerholainen ("tää ei oo oikea
     elokuvateatteri, mutta parempi ku ei mitään"), tuolirivit, lava, valkokangas punaisin verhoin ja 16 mm projektori
-    keskikäytävällä. Lippu 4 €, sitten istutaan käytävän viereen: valot sammuvat, projektorin valokeila osuu kankaaseen
+    keskikäytävällä. Lippu 4 mk, sitten istutaan käytävän viereen: valot sammuvat, projektorin valokeila osuu kankaaseen
     ja kankaalla pyörii keksitty elokuva (päivän mukaan "Hiljainen ranta", "Talvisaaren mies" tai "Pohjoinen tuuli",
     ei oikeita elokuvia). Ensimmäisellä kerralla (myöhemmin joka kolmas kerta) filmi katkeaa: kangas valkoiseksi ja
     palava reikä, yleisö buuaa. Projektorin vieressä on **filmin liimaus** (2D, liimauspuristin lähikuvassa): vasen
@@ -611,9 +614,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **Kino Sisu** (#60, `kino_sisu_interior.gd`, `kino_kelanvaihto_game.gd`, `main.gd` tila `in_sisu`): Kainuun
     Kansanpirtin sali, talkoilla 1952–1956 rakennettu tanssitalo, jossa toimi elokuvateatteri noin 1981–2003. Ovi KINO
     SISU -kyltin alla, auki illalla 18–23. Sisällä vanha tanssilattia, paneloidut seinät, lava ja esiripun edessä
-    kangas, puiset riviistuimet, kahvio (kahvi ja pulla 1,50 €), lippuluukku ja takana parvi, jonka keskellä on
+    kangas, puiset riviistuimet, kahvio (kahvi ja pulla 1,50 mk), lippuluukku ja takana parvi, jonka keskellä on
     projektorikoppi kahdella 35 mm koneella. **Kinon isäntä** (keksitty hahmo) myy lipun laatuelokuvaan tai
-    toimintaleffaan (5 €, keksityt elokuvat). Valinta vaikuttaa vain isännän repliikkiin ("jotain oikeaa elokuvaa eikä
+    toimintaleffaan (5 mk, keksityt elokuvat). Valinta vaikuttaa vain isännän repliikkiin ("jotain oikeaa elokuvaa eikä
     sitä amerikkalaista paukuttelua"). Katsojana esitys kestää 110 min, ja isäntä vaihtaa kelat itse. Isännältä voi
     kysyä apua kopissa (koneenkäyttäjä on flunssassa), ja silloin portaat parvelle vievät koppiin. **Kelanvaihto**
     pelataan 3D:nä kopissa katseluaukosta kankaalle: projektorit A ja B ovat ruudun reunoilla. Kelan lopussa
@@ -642,7 +645,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     renkaalla: hoitolaitteen alle jäänyt kiekko juuttuu ruuviin, pysäyttää koneen 1,5 s ja jättää raidan, ja hitaasti kiekon
     vieressä E heittää sen katsomoon (pikkupoika nappaa; mielihyvä +). Jäähallin sumu ajelehtii kentän yllä ja peittää
     jään. Kannattajat laulavat ja hyppivät. Erätauko (17 min) on tiivistetty 190 sekuntiin (hyvä ajo n. 150 s). Peli päättyy, kun kone
-    palaa portista (tai aika loppuu: pelaajat odottavat, yleisö viheltää, palkka puolittuu). Palkka 0–25 € hoidetun
+    palaa portista (tai aika loppuu: pelaajat odottavat, yleisö viheltää, palkka puolittuu). Palkka 0–25 mk hoidetun
     osuuden mukaan (50 % → 0, 96 % → 25), ≥ 88 % "hyvä jää" (päiväkirjan sivutehtävä "Jäänhoitaja",
     `jaahalli_valmis`), ≥ 96 % peilijää ja kerran maine +2. Iltaporukka Mantan Grillillä vihjaa Kaukon etsivän
     apukuskia. Ennätys ja päivä tallentuvat (`kajaani/jaahalli`). Hallin sisäkuvaa ei löytynyt (V-176). Testi
@@ -675,7 +678,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     (keltainen ikkuna), E avaa mikin, terveiset luetaan ja seuraava kappale alkaa. Musiikki on pelin omia
     kappaleita (`Iskelmat`), ja se hiljenee juonnon alle. Hiljaisuus (kappale loppui eikä mikki ole auki), vastaamaton
     puhelu (toimittajan oma valinta), väärä levy ja ulkomainen tekno (pomo soittaa: "Kotimaista soitetaan!") vievät
-    pisteitä. Palkka 20 € × tulos, aikaa kuluu tunti; ≥ 80 % päiväkirjan sivutehtävä "Aamun toivekonsertti"
+    pisteitä. Palkka 20 mk × tulos, aikaa kuluu tunti; ≥ 80 % päiväkirjan sivutehtävä "Aamun toivekonsertti"
     (`kajaus_valmis`) ja kerran maine +1. Kerran päivässä; juoru Mantan Grillillä. Keksittyä: studio, soittajat,
     pomon sääntö ja lähetysaika (V-183). Testi `--scene=kajaus`.
   - **Kaupunginteatterin ensi-ilta** (#109 idea 2, `teatteri_game.gd`, `main.gd _start_teatteri`): Kauppakatu 14:n
@@ -688,7 +691,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     ukkosvihje tehdään avainrepliikissä ("myrsky nousee", "kuu nousee", "Tulen!"), ei aikaisemmin. Esine viedään
     oikeaan kulissiin ennen näyttelijän sisääntuloa. Väliajan vaihto tehdään pimeässä: tupa ylös ja metsä alas.
     Väärä köysi tai liian aikainen ukkonen naurattaa yleisöä. Väärällä esineellä näyttelijä improvisoi ("Toin... sateenvarjon.
-    Valaiseekohan se?"). Myöhästyneen vihjeen hoitaa inspisientti, mutta piste menee. Palkka 25 € × tulos, aikaa kuluu
+    Valaiseekohan se?"). Myöhästyneen vihjeen hoitaa inspisientti, mutta piste menee. Palkka 25 mk × tulos, aikaa kuluu
     1,5 h. Hyvästä illasta (≥ 80 %) saa päiväkirjan sivutehtävän "Ensi-ilta" (`teatteri_valmis`) ja kerran maine +1.
     Lavamieheksi pääsee kerran päivässä, ja Mantan Grillillä kerrotaan asiasta juoruna. Keksittyä: näytelmä,
     näyttelijät, vaiheet, esitysaika ja näyttämön sisätila (V-184). Testi `--scene=teatteri`.
@@ -696,7 +699,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     puolivälistä lähtien paljon Ouluun ja Helsinkiin (lukuja ei esitetä). Sunnuntai-iltana klo 18.30 alkaen asema-
     laiturilla, 13 m junaan nousun kohdasta, Tiina odottaa Oulun junaa (lähtee 20.35) matkalaukun kanssa, ja Jussi
     saattaa (keksityt hahmot). Hiljainen tarina, ei vitsejä. "Onko kaikki mukana?": reppu jäi Asemanbaariin, ja sen
-    saa aseman ovelta (E). Samasta baarista saa kaksi kahvia (2,40 €, vapaaehtoinen). Kun reppu on tuotu, valitaan
+    saa aseman ovelta (E). Samasta baarista saa kaksi kahvia (2,40 mk, vapaaehtoinen). Kun reppu on tuotu, valitaan
     yksi kolmesta tavasta sanoa hyvästit (soittakaa joka sunnuntai, juna kulkee kumpaankin suuntaan, hiljaisuus). Kaikki
     päättyvät samoin: juna tulee laiturille, Tiina nousee kyytiin, ja Jussi vilkuttaa. Molemmat lupaavat soittaa.
     Legendaarinen hetki "Asemalaiturin hyvästit" (`endings.gd`), maine +2 kerran, ei rahaa. Päiväkirjaan tulee
@@ -738,7 +741,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     maalit: `kajaani.gd _build_liikuntapuisto`; ottelu, vaihtopenkki, yleisö ja koju ovat kentän kehyksessä). Lauantaisin klo 15–16.50 Haka pelaa
     kotiottelun Ilvestä vastaan: 22 pelaajaa, tuomari ja rajamies, yksinkertainen syöttö- ja laukaussimulaatio, ei tulosta.
     Katsomon edessä yleisö ja Hakan kannattaja (talker "hakafani", "melkein liigaan" ja karsinnat kerrotaan-muodossa),
-    eteläpäädyssä makkarakoju (makkara 2,50 €, kahvi 1 €). Lähestyessä kuulutus. Kerran ottelussa pallo lentää pohjoispään
+    eteläpäädyssä makkarakoju (makkara 2,50 mk, kahvi 1 mk). Lähestyessä kuulutus. Kerran ottelussa pallo lentää pohjoispään
     yli: nosta se (E) ja vie rajamiehelle (E) -> maine +1 kerran. Sivutehtävä "Haka kotiottelussa". Testi `--scene=haka`.
   - **ATK-alkeet pääkirjastossa** (#50, `kirjasto_interior.gd` luokka, minipeli `atk_game.gd`): Vaalan työvoimatoimiston
     virkailija antaa kurssiesitteen (reppuun). Kajaanin pääkirjaston salin länsiseinällä ovi ATK-luokkaan: neljä
@@ -847,12 +850,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     puukaiteineen, kaksi pöytää ja aurinkovarjo sekä lähes täysi pysäköintipaikka ("piha täysi"). Terassin etukulmassa
     on haastepöytä (`kajaani.manta_poyta`, Mega Manta -haaste alla). Luukulla E (auki 9–03, sama kuin asemalla), lista Sluurpy 2025:n
     annosnimistä ja Suomi24 2009:stä ("Mantan tulinen kebab-kastike", isot annokset), hinnat pelin arvioita:
-    Mega Manta 8,90 €, Mantan erikoinen 5,90 €, kebab ranskalaisilla tulisella kastikkeella 7,40 €, kebab-salaatti
-    makkaran paloilla 6,90 €, makkaraperunat 5,60 €, lihapiirakka kahdella nakilla 3,90 €, lihapiirakka lenkillä
-    4,40 €, herkkuhampurilainen 5,20 €, aurajuustoburgeri 5,60 €, ananashampurilainen 5,40 € ja ranskalaiset 2,80 €.
+    Mega Manta 8,90 mk, Mantan erikoinen 5,90 mk, kebab ranskalaisilla tulisella kastikkeella 7,40 mk, kebab-salaatti
+    makkaran paloilla 6,90 mk, makkaraperunat 5,60 mk, lihapiirakka kahdella nakilla 3,90 mk, lihapiirakka lenkillä
+    4,40 mk, herkkuhampurilainen 5,20 mk, aurajuustoburgeri 5,60 mk, ananashampurilainen 5,40 mk ja ranskalaiset 2,80 mk.
     Isot annokset vievät enemmän nälkää. Myyjä kysyy "tulisella vai miedolla?" ja puhuu jonosta ja lomalaisista.
   - **Mega Manta -haaste** (`megamanta_game.gd`, pohja lihapiirakkahaaste): pääpisteen luukulta
-    valinta "Mega Manta -haaste" (Mega Mantan hinta 8,90 €), kerran päivässä aukioloaikana; ei linja-autoaseman
+    valinta "Mega Manta -haaste" (Mega Mantan hinta 8,90 mk), kerran päivässä aukioloaikana; ei linja-autoaseman
     pisteessä. Syödään FPS-näkymässä terassin etukulman pihapöydässä (`kajaani.manta_frame`; kolmas pöytä penkkeineen,
     penkeille lisättiin jalat). Kädessä Mega Manta: pitkä paahdettu sämpylä rasvapaperissa, kansi nojaa taakse,
     täytteinä pihvi, kebab, makkaraviipaleet, tomaatti, kurkku, kurkkusalaatti, jäävuorisalaattisilppu, raastettu juusto,
@@ -912,7 +915,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     (`kajaani_baari_interior.gd`, tila `in_kbaari`, taskut `KBAARI_POS`), ja tiskillä E avaa valikon. K-marketissa E
     avaa kassan valikon ovelta. Aukioloajat, hinnat, sisustus ja kylttien asu ovat arvioita (kuvia sisältä ei löytynyt).
     Sulkemisaikaan baarimikko antaa valomerkin ja saattaa ulos; sammuminen baarissa vie Valjukseen kuten kadulla.
-    - Domino, Kauppakatu 30:n kellari (kyltin alla ovi portaisiin): tuoppi 4,50 €, lonkero, kossu. Suomi24:n
+    - Domino, Kauppakatu 30:n kellari (kyltin alla ovi portaisiin): tuoppi 4,50 mk, lonkero, kossu. Suomi24:n
       keskusteluissa Domino on "90-luvun lopulta", halpa ja rähjäinen, ja se lopetti vuoden 2000 lopussa, joten se oli
       auki vuonna 1999. Auki 12–02. Sisällä matala kellari: ruutumatto, lätäköitä ja lasinsiruja, tiiliseinä ja putket,
       välkkyvä loisteputki, jukeboksi (E: biisi), pajatso (E: sama peli kuin Siitarissa) ja vessa "EPÄKUNNOSSA".
@@ -923,7 +926,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       punaiset samettisohvat, narikka ja tyylitelty Marilyn-juliste.
     - Kympin paikka, kaupungin laidalla Hoikankadun eteläpäässä (Lehtikankaan suunta). Käyttäjän muistin mukaan paikka ei
       ollut keskustassa Marilynin vieressä (Suomi24:n "Maakunnan baari ... nykyisin Kympin paikka" tarkoittanee eri
-      paikkaa). Talo on arvaus. Nimi tulee 10 markan tuopista, joten pelissä kympin tuoppi on 1,70 €
+      paikkaa). Talo on arvaus. Nimi tulee 10 markan tuopista, joten pelissä kympin tuoppi on 1,70 mk
       (10 mk). Auki 10–02. Sisällä lankkulattia, puupaneeli, liitutaulun hinnat, telkkarissa ravit (E) ja pajatso.
     - Titty Twister, Hoikankatu (yrityshakemisto: Hoikankatu 35, Lehtikangas, "eroottinen ravintola" ma–su 18–02;
       Suomi24 2007–2023: "strippi baari lehtikankaalla", lopetti 2010-luvulla). Pelissä oikeassa talossa: Hoikankatu 35
@@ -933,12 +936,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       Lavan edessä E: amatööri-illan **tankotanssi** (`tanko_game.gd`, kerran illassa, 20 min): pelaaja tarttuu tankoon
       (käsien IK) ja tekee kuusi liikettä (kävely, keinahdus, tuulimylly, kiipeäminen, palomiehen liuku, kumarrus).
       Liike onnistuu, kun hyppy-näppäintä painaa rytmipalkin vihreällä; humala heiluttaa merkkiä. Yleisö heittää
-      markan seteleitä lavalle (juomarahat euroina). Kolme ohilyöntiä: ote pettää ja putoat. Läpi mennyt show nostaa
+      markan seteleitä lavalle (juomarahat markkoina). Kolme ohilyöntiä: ote pettää ja putoat. Läpi mennyt show nostaa
       mainetta ja moraalia.
     - K-market, Kauppakatu 10: ilmakuvissa 1987 ja 2001 paikalla on matala, laaja myymälä parkkeineen, ja nyt siinä on
       K-Citymarket. Ketjun nimi vuonna 1999 ei selvinnyt, joten K-market on arvaus. Kassalta saa kuutosen (sama hinta
       kuin Vaalassa), grillimakkaran, korvapuustin ja lihapiirakan. Auki 8–21.
-    - Otto (pankkiautomaatti) K-marketin seinällä oven vieressä. Siinä on sama 20 €:n päiväraja ja laman oikut kuin
+    - Otto (pankkiautomaatti) K-marketin seinällä oven vieressä. Siinä on sama 20 mk:n päiväraja ja laman oikut kuin
       Vaalan automaateissa (`main.gd _atm_use`). Paikka on arvio.
   - Pois, koska paikka tai 90-luvun toiminta ei ole varma: Monttu/Harlekiini ja Black Horse ("Centrum", Kauppakatu 24–28?), Brahen tupa, Puubaari, Kruunun Grilli, Hesburger
     (avausvuosi), Sokos (90-luvun paikka), linja-autoaseman Gulf-huoltoasema (mainitaan kaavaselostuksessa, paikka
@@ -1188,8 +1191,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     CITY), kylkiraita kiilalla, keltaiset lisävalot puskurin alla, pohjamaalilaikku etuovessa (osassa), pehmonopat ja
     kuusentuoksu taustapeilissä ja iso pakoputken pää. Muuhun ei raha riitä: kori, vanteet ja moottori ovat vakiot.
   - **Kymppikassi:** Jarno (keksitty, porukan johtaja ja Volvon kuski) pyytää hakemaan kymppikassin, koska alaikäiset
-    eivät saa ostaa, ja antaa 20 €. Kauppakatu 30:n kaupassa (ovi parkin puolella, auki 9–21, kassan valinta
-    "Kymppikassi keskiolutta" 19,90 €) kassi ostetaan, ja se näkyy kädessä ja repussa. Jarnolle vietynä palkka on kaksi
+    eivät saa ostaa, ja antaa 20 mk. Kauppakatu 30:n kaupassa (ovi parkin puolella, auki 9–21, kassan valinta
+    "Kymppikassi keskiolutta" 19,90 mk) kassi ostetaan, ja se näkyy kädessä ja repussa. Jarnolle vietynä palkka on kaksi
     pulloa olutta (kannossa, T juo), moraali +0,10. Kerran päivässä; kaupan sulkeuduttua pyyntöä ei tule.
   - **Kyyti:** kassin jälkeen samana iltana "Hyppää takapenkille": pelaaja istuu Volvon vasemmalla takapenkillä,
     Jarno ratissa, Sanna edessä ja Mikko vieressä. Auto ajaa kierroksen oikeilla kaduilla liikenteen seassa (36 km/h),
@@ -1214,7 +1217,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   (sammuminen tai yöpyminen missä tahansa: `main.gd _juna_reset`), ja asemien junat palaavat satunnaisiksi.
 - **Hoikankankaan varuskunta (Kainuun prikaati, Prikaatintie 97; `retki_varuskunta.gd`, `assets/kajaani/varuskunta.json`):**
   Kajaanin aseman kadun puolella on taksitolppa (kyltti TAKSI ja "Hoikankangas · Kainuun prikaati"): E vie taksilla
-  (8 € meno-paluu, 10 min suuntaansa) pääportin pysäkille ja takaisin samalle tolpalle. Varuskunta on oma retkikartta
+  (8 mk meno-paluu, 10 min suuntaansa) pääportin pysäkille ja takaisin samalle tolpalle. Varuskunta on oma retkikartta
   samassa 1:1-kehyksessä kuin Kajaani (1,2–3 km kartan eteläreunan ulkopuolella; kartan laajentaminen sinne olisi
   kolminkertaistanut Kajaanin maaston ja latauksen). OSM-pohjilta: kasarmit puolikuun kehässä punatiilisinä ja
   betonilistoin (Kasarmi 1, Tykistökasarmi, Jääkärikomppania, Huoltokasarmi; kasarmi 5 valmistui 1998 ja puuttuu),
@@ -1225,7 +1228,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kivääri olalla. **Aita:** varuskunta-alue on aidattu OSM:n aitalinjojen mukaan (2,1 m verkkoaita, piikkilangat,
   tolpat 3 m välein; kulkee vartioston kautta portin poikki ja Prikaatinkentän itälaitaa). Portin aukko on suljettu
   (puomi, pyörätien verkkoportti): sisään ja ulos pääsee vain vartiomiehen kautta (E aukon ulko- tai sisäpuolella).
-  Sotilaskodissa munkkikahvit (2 €), Hoikanhovi vain varusmiehille.
+  Sotilaskodissa munkkikahvit (2 mk), Hoikanhovi vain varusmiehille.
   Heitinpaikka (kuoppa hiekkasäkkivallein, kevyt heitin, ammuslaatikot, kyltti HEITINHARJOITUS) on aidan sisällä heti
   portin takana Prikaatinkentän pohjoispäässä: E käynnistää kertausharjoituksen (alla). Nimet ovat 90-luvun mukaan arvioituja (Pioneeri- ja viestipataljoona tuli 1998,
   joten sen kasarmi on "Kasarmi 1"); rakennusten korkeudet ovat arvioita (OSM: kasarmeilla 3 kerrosta). Testi
@@ -1259,7 +1262,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   puolustusvoimien rajoilla: kiitettävä ≥ 3 000 m, hyvä ≥ 2 700 m, tyydyttävä ≥ 2 450 m, välttävä ≥ 2 200 m, heikko.
   Testi vie kellosta 45 min ja staminaa. Kiitettävä antaa mainetta +3 ja hyvä +1, ja ennätys tallentuu.
 - **Sotilaskotisisaren apuna (Hoikankankaan Sotilaskoti, `sotku_game.gd`, #111 idea 19):** sotilaskodin pääovelta saa
-  munkkikahvit (2 €), ja saman seinän sivuovelta (E klo 10–20, kerran päivässä) pääsee sisarten avuksi linjastolle. Oma
+  munkkikahvit (2 mk), ja saman seinän sivuovelta (E klo 10–20, kerran päivässä) pääsee sisarten avuksi linjastolle. Oma
   3D-lavastus: puupaneloitu linjasto teräskansineen ja tarjotinkiskoineen, lasivitriini (sokerimunkit, kinuskimunkit,
   munkkipossut ja voileivät), teräksinen kahvisäiliö hanoineen, kassa, takaseinällä SOTILASKOTI-kyltti, hinnasto, kello ja
   keittiön luukku munkkipelteineen. Pelaaja on tiskin takana, sotilaskotisisar vihreässä työasussa kassalla ja varusmiehet
@@ -1333,7 +1336,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Turvallisuusrikkeet (lataus ennen kuin heitin on suunnattu, laukaus ilman kuulosuojaimia, suunta turvakulman 27-50 – 32-50
   ulkopuolelle) keskeyttävät ammunnan heti ("SEIS! AMMUNTA KESKEYTETTY"), tulitoiminnan valvoja tulee paikalle, harjoitus
   hylätään ja maine −2. Tulos: arvosana (Kiitettävä / Hyvä / Tyydyttävä / Uusinta ensi kertauksessa), laukaukset, kaatuneet ja
-  aika per maali, vääpelin kommentti; palkka 15 € (Kiitettävä 20 €), maine +3 (+5), kokemus ensikerroilla. Harjoitus vie
+  aika per maali, vääpelin kommentti; palkka 15 mk (Kiitettävä 20 mk), maine +3 (+5), kokemus ensikerroilla. Harjoitus vie
   kellosta 6 h (kesken lopetus 1 h, rike 3 h). Päiväkirjan sivutehtävä "Kertausharjoitus" (ilmoittautumisesta; tehty
   läpäisyllä, kumpikin rooli kirjataan). **Komentosanat** ("TULEE ULOS!", "VALMIS!", "HUOMIO, TULTA!"), piiruluvut
   (perussuunta 30-00, kantama = (2200 − 1,5 × koro) × panoksen kerroin 0,7 / 1,0, toinen ja kolmas panos 1,3 / 1,6 = varoalueen yli) ja suuntalaatan ja
@@ -1392,10 +1395,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   aamujunalla. Takaisin vain velattomana ja kahden viikon jälkeen ilman huumekauppaa: kirje Kajaanista (lupaus kirjeitse).
 - **Luku 6 Oma kämppä (#169, `rikos/kamppa.gd`, sisätila `kamppa_interior.gd`, testit `aja.sh scene tarina_kamppa` ja
   `kamppa_sisa`):** kun luku 4 Vaala on tehty, Vaalasta voi hankkia oman kämpän (myös luvun 5 aikana), yhden kerrallaan:
-  - **Kiertotie 3** (päädyn sivuasunto, talon oma etuovi): takuu 150 € ja vuokra 60 €/viikko. Avain on Santulla ("Mää
+  - **Kiertotie 3** (päädyn sivuasunto, talon oma etuovi): takuu 150 mk ja vuokra 60 mk/viikko. Avain on Santulla ("Mää
     haluun oman kämpän Vaalasta"), ja hän suosittelee, jos luottamus on vähintään 60. Muuten Kaisuan emäntä on jo
     soittanut Raunolle, jos talkooruoasta puhuttiin totta. Takuu palautuu muutettaessa pois ilman rästejä.
-  - **Gasthaus Vaalan huone:** 40 €/viikko käteisellä, ei takuuta eikä kysymyksiä. Huoneeseen emännän kautta ("Mene
+  - **Gasthaus Vaalan huone:** 40 mk/viikko käteisellä, ei takuuta eikä kysymyksiä. Huoneeseen emännän kautta ("Mene
     huoneeseen"); sänky ja pöytä valmiina.
   - **Aseman yläkerta** (päädyn palveluovi): ilmainen. Torin mopopojat tarjoavat sitä, jos velka on auki tai myytyjä annoksia
     on vähintään viisi, ja nurkassa on heidän laatikkonsa. Kun kuumuus on yli 70, Roivainen ratsaa kämpän ovella tai yöllä:
@@ -1417,7 +1420,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     toistuu, vihje "Vastaa puhelimeen". Vieraat istuvat nojatuolissa (jos se on), sängyn tai patjan reunalla tai seisovat
     ikkunassa; nojatuolin vieras siirtyy sängylle, jos tuoli viedään.
   - **Kalusteet:** sänky Santun vintiltä (Talbotilla heti, muuten kolme reissua mopon tarakalla, kello +1,5 h), jääkaappi
-    30 € ja pöytä tuoleineen 15 € K-Market Tervaportin ilmoitustaululta (kassalla). Ilman sänkyä nukutaan patjalla.
+    30 mk ja pöytä tuoleineen 15 mk K-Market Tervaportin ilmoitustaululta (kassalla). Ilman sänkyä nukutaan patjalla.
     Nojatuoli helpottaa stressiä ja jääkaapin voileivät nälkää, kumpikin kerran päivässä.
   - **Kämppä on koti:** aamu alkaa kämpästä sängyn vierestä, ja mopo on pihassa. Sängyssä nukkuminen vaihtaa päivän
     (ei kellorajaa). Yön raja ja sammuminen Vaalassa, Vaalan sisätiloissa ja retkillä herättävät kämpästä, WASTED herättää
@@ -1444,19 +1447,19 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     myös kämpän puhelimessa), Kaisuan isäntä (luvun 2 jälkeen) tai työkkärin kortti ja kertausharjoitus. Pitkän Tanelin
     Tero (kädenväännön voittaja) puhuu työnjohtaja Pölläselle. Portti, puomi, vartijakoppi ja kyltti (KAJAANI OY PAPERITEHDAS,
     UPM-Kymmene samana päivänä kuin Tanelin viiri) ovat Tehdaskadun päässä (paikka arvio). Päivävuoro
-    rullavarastolla arkisin, aloitus klo 7–11, kerran päivässä, ei humalassa: kello +8 h, 60 € ja kuumuus −5. Kajaanin
+    rullavarastolla arkisin, aloitus klo 7–11, kerran päivässä, ei humalassa: kello +8 h, 60 mk ja kuumuus −5. Kajaanin
     pääkirjaston hoitaja tunnistaa Vaalan pelintekijän kerran.
   - **Serkun koju** (harmaa, `rikos/koju.gd`, `getaway.gd`): Korpi-Kalle vinkkaa serkusta, ja Video-Kainuun Kimmo tunnistaa
-    kantajan. Kojupäivä (aloitus 9–16, kerran päivässä): pelaaja kojun takana, kello +2 h, 30 € (oman pöydän jälkeen 45 €)
-    ja kuumuus +2. Joka kolmas päivä asiakas tunnistaa radionsa: anna takaisin (−10 €) tai "kuitti on serkulla" (kuumuus
+    kantajan. Kojupäivä (aloitus 9–16, kerran päivässä): pelaaja kojun takana, kello +2 h, 30 mk (oman pöydän jälkeen 45 mk)
+    ja kuumuus +2. Joka kolmas päivä asiakas tunnistaa radionsa: anna takaisin (−10 mk) tai "kuitti on serkulla" (kuumuus
     +5). Kolmen päivän jälkeen oma pöytä. Kimmo antaa vahvistimen pilluralli-pojille, ja Jarno ottaa sen illalla parkissa
-    (40 €, kuumuus +5). Kimmo ja kirppis-Aili ovat torilla klo 9–18.
+    (40 mk, kuumuus +5). Kimmo ja kirppis-Aili ovat torilla klo 9–18.
   - **Kuriiri** (huume, `rikos/kuriiri.gd`): mopopojat kertovat pomon keikasta, ja pomo antaa paketin Vaalan apteekin
-    takaoven luukulta (klo 7–20, kerran päivässä). Paketti Kajaanin linja-autoaseman säilytyslokeroon 14: 150 € ja kuumuus
+    takaoven luukulta (klo 7–20, kerran päivässä). Paketti Kajaanin linja-autoaseman säilytyslokeroon 14: 150 mk ja kuumuus
     +6. Toisella keikalla Roivaisen moporatsia Vaalantiellä apteekin ja aseman välissä kysyy paketista (kuumuus vähintään
     50 = pidätys, muuten +5, ohi ajaen +10). Kolmannella siviilipoliisi odottaa lokeroilla: paketti hänelle = pidätys
     Kajaanissa, kieltäytyminen tai "Sää oot kyttä." vie lokerolle, ja kuoressa on tarjous kämpästä. Viemättä jäänyt tai
-    menetetty paketti kirjataan aamulla 300 € velaksi. Pidätys Kajaanissa tai sen sisätiloissa vie siististi pois
+    menetetty paketti kirjataan aamulla 300 mk velaksi. Pidätys Kajaanissa tai sen sisätiloissa vie siististi pois
     Kajaanista.
   - **Helena** (`rikos/helena.gd`): lupauksen jälkeen Helena istuu iltaisin 18–23 Pitkän Tanelin visapöydässä. Kolme iltaa:
     pubivisa yhdessä (+10, alle kaksi oikein +5), Runoviikon lausunta Helenan kuullen (hän seisoo yleisössä, +10 tai +5) ja
@@ -1466,7 +1469,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     kun toimeentulo on.
 - **Luku 8 Muutto ja loput (#170, `quests.gd luku_muutto`, `rikos/muutto_kajaani.gd`, testi `aja.sh scene
   tarina_muutto`):** kun luku 7 on tehty, asunnon talon kadun puolelle tulee kämpän ovi ja rapun kyltti: Helenan
-  vuokrailmoituksella Pohjolankatu 12 (keskusta), muuten Sudenpolku 4 (Lehtikangas). Ovi kertoo muuttorahan (200 €:
+  vuokrailmoituksella Pohjolankatu 12 (keskusta), muuten Sudenpolku 4 (Lehtikangas). Ovi kertoo muuttorahan (200 mk:
   takuu ja ensimmäinen vuokra) ja kysyy sitten kerran: "Muutetaanko? Tästä ei ole paluuta." Suostuttua raha lähtee, yö
   on Hotelli Valjuksessa, ja muuttopäivän aamuna mittarit valitsevat lopun (ensimmäinen täyttyvä): 1 Pidätetty
   (kuumuus vähintään 90, tai ratsattu kämppä ja kuumuus vähintään 50: Roivainen odottaa kuorman vieressä), 2 Perintä
@@ -1484,19 +1487,19 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   2 mopopojille, 3 ja 7 myyntiin (aamun tekstissä). Lopuissa 4–6 talo jää ("Hakakatu 14 on yhä sun").
 - **Omakotitalo (#130, `rikos/omakotitalo.gd`, testi `aja.sh scene omakotitalo`):** kun luku 7 on tehty, Hakakatu
   14:n (Lehtikangas) pihaan tulee MYYTÄVÄNÄ-kyltti, postilaatikko ja osoitekyltti, ja välittäjä näyttää taloa 12–18.
-  Hinta 9 000 €. Pankkilaina (Osuuspankki): käsiraha 1 800 € ja loput 15 € aamulla; pankki vaatii vakituisen työn
+  Hinta 9 000 mk. Pankkilaina (Osuuspankki): käsiraha 1 800 mk ja loput 15 mk aamulla; pankki vaatii vakituisen työn
   (tehtaan sijaisuus), ei velkaa mopopojille eikä kuumuutta 30 tai yli. Viisi maksamatonta erää peräkkäin, ja pankki
-  ottaa talon (käsiraha menee). Käteisellä 9 000 €; kuumuudella 50 tai yli talo maksetaan huumerahalla (kuumuus +8), ja
+  ottaa talon (käsiraha menee). Käteisellä 9 000 mk; kuumuudella 50 tai yli talo maksetaan huumerahalla (kuumuus +8), ja
   pidätys vie sen takavarikkoon. Avainten välianimaatio (OMA TALO) ja ensimmäinen ilta talossa (legendaarinen hetki
   "Oma talo"; Helena istuu nojatuolissa, jos hän ei ole lähtenyt ja suhde on vähintään 40). Sen jälkeen talo on koti:
   ovesta sisään, sänky vaihtaa päivän, aamu alkaa talosta ja Kajaanissa sammuttua herätään sieltä. Sisällä tupakeittiö,
   jääkaappi, puhelin, nojatuoli ja televisio sekä saunan ovi (`kamppa_interior.gd` versio "talo"). Sähkö ja lämmitys
-  2 €/aamu. Päiväkirjan Riskit-sivulla laina ja rästit sekä huumerahalla maksettu talo.
+  2 mk/aamu. Päiväkirjan Riskit-sivulla laina ja rästit sekä huumerahalla maksettu talo.
 
 ## Retket (taksilla Vaalan matkakeskukselta)
 
 - **Taksi Kajaanin baariin:** Vaalan matkakeskuksen taksitolpalla (Zabukin parkin päässä) odottaa taksi (jalan E) Kajaanin Pitkään Taneliin (ks. "Pitkä Taneli sisältä" Kajaani-osiossa). Ulko-ovelta taksi vie kotiin, ja päivä vaihtuu.
-- **Retkien hinta:** jokaiselle kohteelle otetaan halvempi hinta rekisterin luvusta (`retket.gd LISTA`) tai matkan pituudesta lasketusta; kesto kulkee hinnan mukana, ja taksivalikko ja matkaopas näyttävät saman luvun (esim. kalalampi 6 €).
+- **Retkien hinta:** jokaiselle kohteelle otetaan halvempi hinta rekisterin luvusta (`retket.gd LISTA`) tai matkan pituudesta lasketusta; kesto kulkee hinnan mukana, ja taksivalikko ja matkaopas näyttävät saman luvun (esim. kalalampi 6 mk).
 - **Retket (retkirunko):** taksikuski vie Kajaanin baarin lisäksi muihinkin kohteisiin (taksivalikko generoidaan rekisteristä
   `scripts/retket.gd`: nimi, lähtöpaikka, matkan kesto, meno-paluu-hinta ja kohtaus). Kohde on oma taskukohtaus (`retki_*.gd`), jossa
   kävellään kuten Kajaanin baarissa. Ovelta (taksille) E vie takaisin **lähtöpaikkaan** samaan paikkaan, josta lähdettiin: päivä ei vaihdu,
@@ -1510,8 +1513,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kohteessa on käyty (`retki_<id>`) tai siitä on kuultu (rekisterin `kuultu`-ehto: taksikuskin legendat Hanhikivi ja
   Manamansalo); muuten "???". Käydyllä sivulla on KÄYTY-kumileima. Kuvaukset eivät paljasta legendojen ratkaisuja.
   "→ taksitolppa kartalle" asettaa kompassin taksitolpalle. Selaus A/D, nuolet, rulla ja sivunkulmat; peli on tauolla, Esc tai B sulkee.
-- **Teeriniemen kalalampi (retki):** taksilla 6 € (meno-paluu, 15 min suuntaansa) Teeriniemen leirintäalueelle: tukkimökin tiskiltä
-  ostetaan kalalupa (8 €, kerran, tallentuu; hintaan kuuluu vuokraonki ja 8 matoa, jotka eivät kuluta omia matoja). Ilman lupaa lammella
+- **Teeriniemen kalalampi (retki):** taksilla 6 mk (meno-paluu, 15 min suuntaansa) Teeriniemen leirintäalueelle: tukkimökin tiskiltä
+  ostetaan kalalupa (8 mk, kerran, tallentuu; hintaan kuuluu vuokraonki ja 8 matoa, jotka eivät kuluta omia matoja). Ilman lupaa lammella
   ei onkea. Istutetussa lammessa (kalat kiertävät näkyvissä) onkiminen on pelin onkimekaniikka (`shore_fish_game.gd`, tila `stocked`):
   istutettu kala syö nopeasti (tärppi 1-3 s), ei roskaa eikä parvirenkaita (toisin kuin soutuveneessä). Saalis on kirjolohi
   (vaaleanharmaa, punertava kylkiraita, mustat pilkut) tai harvinaisempi ja väkevämpi taimen (ruskea, punaiset pilkut vaaleissa
@@ -1519,37 +1522,37 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Legenda: Hanhikiven rajakivi (#250 P4, tarkistettava):** Pyhäjoen Hanhikivi, Koskipuisto ja Hourunkosken kosket ovat
   oikeita paikkoja; rajakiviteoria ("kivi oli ennen rajamerkki ja joku siirsi sen") on epävarma ja esitetään vain huhuna
   ("sanotaan", "kuulemma"), kukaan ei tiedä kuka. Ketju: taksikuski kertoo (valinta "Mikä se Hanhikivi oikein on?") ->
-  vihje 1: Kajaanin Pitkän Tanelin vakioasiakas Kapteeni -> vihje 2: Koskipuiston opaskyltti Pyhäjoella (retki taksilla 20 €, 35 min,
+  vihje 1: Kajaanin Pitkän Tanelin vakioasiakas Kapteeni -> vihje 2: Koskipuiston opaskyltti Pyhäjoella (retki taksilla 20 mk, 35 min,
   `retki_hanhikivi.gd`: puisto, kosket, kivi ja laatta, kalastaja, penkki) -> kiveä tutkimalla, kun molemmat vihjeet on kuultu,
   loppu "Hanhikiven rajakivi" (maine +3, ei rahaa, kerran). Näkyy päiväkirjassa. Tila `hanhikivi_legenda.gd`. Testi `--scene=hanhikivi`.
 - **Legenda: Manamansalon muistokirkko (#250 P7, tarkistettava):** Oulujärven suurin saari Vaalassa; sen sanotaan olleen metsästäjien hautausmaasaari ja
   Kainuun ensimmäisen kirkon sanotaan rakennetun sinne 1559. Nimen "kuolemansaari" tulkinta on epävarma, ja peli esittää sen vain taksikuskin ja oppaan
-  tulkintana. Ketju: taksikuski kertoo (valinta "Mikä se Manamansalon kuolemansaari oikein on?") -> vihje 1: opas kirkon edessä (retki taksilla 30 €, 60 min,
+  tulkintana. Ketju: taksikuski kertoo (valinta "Mikä se Manamansalon kuolemansaari oikein on?") -> vihje 1: opas kirkon edessä (retki taksilla 30 mk, 60 min,
   `retki_manamansalo.gd`: muistokirkko, hautausmaa, laituri) -> vihje 2: hautausmaan infotaulu -> kirkon kivijalka mäellä: legendan loppu, kynttilä
   syttyy, maine +3 (ei rahaa). Näkyy päiväkirjassa. Tila `manamansalo_legenda.gd`. Testi `--scene=manamansalo`.
-- **Retki: Paltaniemen kuvakirkko, piilokuvaetsintä (#250 P9, tarkistettava):** taksilla Kajaanin Paltaniemen kuvakirkkoon (valinta "Paltaniemen kuvakirkkoon", 28 €, 55 min,
+- **Retki: Paltaniemen kuvakirkko, piilokuvaetsintä (#250 P9, tarkistettava):** taksilla Kajaanin Paltaniemen kuvakirkkoon (valinta "Paltaniemen kuvakirkkoon", 28 mk, 55 min,
   `retki_paltaniemi.gd`). Kirkon sisällä on penkkirivit, alttari, saarnastuoli ja takaseinällä kolme maalausta; suntio kertoo kirkosta (sanotaan: seinät maalattu 1700-luvulla).
   Maalauksille E avaa minipelin `kuvakirkko_game.gd`: taivas ja maa, arkki ja puutarha -maalauksissa on kuusi piilokuvaa (tähti, kala, kissa, lintu, avain, etana). Hiirellä
   (suurennuslasi) klikataan löydetty, alareunan lokerikko ja laskuri n/6 näyttävät tilan, huti värähdyttää ja 20 s ilman löytöä kimaltaa lähin. Löydöt säilyvät käyntien välillä
   (Esc kesken); kaikki kuusi: maine +2 (kerran). Näkyy päiväkirjassa. Kirkon 3D-seinämaalaukset piirretään samalla koodilla kuin minipeli (SubViewport-tekstuuri, `painting_viewport`); suntion kupla on maailmassa vasemmalla (ei maalauksen päällä). Maalaukset ovat tyyliteltyjä, eivät kopioita kirkon maalauksista. Tila `kuvakirkko_legenda.gd`. Testi `--scene=kuvakirkko`.
-- **Retki: Kuhmon karhukätkö (#250 P12, tarkistettava):** taksilla Kuhmoon (valinta "Kuhmon karhukätköön", 45 €, 90 min, `retki_kuhmo.gd`). Puinen kätkö, penkki, infokyltti ja opas puhekuplineen
+- **Retki: Kuhmon karhukätkö (#250 P12, tarkistettava):** taksilla Kuhmoon (valinta "Kuhmon karhukätköön", 45 mk, 90 min, `retki_kuhmo.gd`). Puinen kätkö, penkki, infokyltti ja opas puhekuplineen
   (paikka ja aikataulut "sanotaan"). Ikkunasta alkaa minipeli `karhu_game.gd`: hämärä niitty, odotus, karhu kävelee tai nousee pystyyn; etsin hiirellä, kuva klikkauksella/Välilyönnillä,
   kuusi ruutua. Karhu keskellä, iso ja pystyssä = paras kuva. Humala (`tilat` humala) heiluttaa etsintä. Hyvä kuva (60+/100): mielihyvä +6 ja maine +1 kerran (`karhut_legenda.gd`),
   paras tulos tallentuu. Näkyy päiväkirjassa oppaan puheen jälkeen. Testi `--scene=karhut`.
-- **Retki: Sotkamon Hiidenportti (#250 P13, tarkistettava):** taksilla Sotkamoon (valinta "Sotkamon Hiidenporttiin", 38 €, 70 min, `retki_hiidenportti.gd`). Kalliorotko (kerroksittain porrastetut, vaaleahuuliset kalliot halkeamineen ja sammalineen, puro pohjalla, havupuita reunalla; esikuva Porttijoen rotko), lepolavat, infokyltti ja
+- **Retki: Sotkamon Hiidenportti (#250 P13, tarkistettava):** taksilla Sotkamoon (valinta "Sotkamon Hiidenporttiin", 38 mk, 70 min, `retki_hiidenportti.gd`). Kalliorotko (kerroksittain porrastetut, vaaleahuuliset kalliot halkeamineen ja sammalineen, puro pohjalla, havupuita reunalla; esikuva Porttijoen rotko), lepolavat, infokyltti ja
   retkeilijä puhekuplineen (tiedot "sanotaan"). Seinältä alkaa minipeli `rotko_game.gd`: klikkaa ote käden ulottuvilta, ote ja roikkuminen kuluttavat voimia, lepolavalla ne palautuvat;
   punertava ote murtuu, humala lisää lipsumista. Putoaminen palauttaa viimeiselle lavalle. Ylälavalle päästyä mielihyvä +6 ja maine +1 kerran (`hiidenportti_legenda.gd`).
   Näkyy päiväkirjassa kyltin lukemisen jälkeen. Testi `--scene=hiidenportti`.
-- **Retki: Pyhäkosken voimalaitoskylä (#250 P16, tarkistettava):** taksilla Oulujoen varteen (valinta "Pyhäkosken voimalaitoskylään", 24 €, 45 min, `retki_pyhakoski.gd`). Voimalaitos,
+- **Retki: Pyhäkosken voimalaitoskylä (#250 P16, tarkistettava):** taksilla Oulujoen varteen (valinta "Pyhäkosken voimalaitoskylään", 24 mk, 45 min, `retki_pyhakoski.gd`). Voimalaitos,
   punainen kioski, tanssipaikan portaat, rivitalot ja vahtimestari puhekuplineen (kyltit fontti 60-72). Kolme tarinaa: vahtimestari (voimalaitos), kioski ja portaat; kaikki "sanotaan"-muodossa,
   hiljainen sävy, ei minipeliä. Kun kaikki kolme on kuultu: mielihyvä +4 ja maine +1 kerran (`pyhakoski_legenda.gd`). Näkyy päiväkirjassa ensimmäisen tarinan jälkeen. Testi `--scene=pyhakoski`.
-- **Retki: Kajaanin linna ja Messenius (#250 P17-P18, tarkistettava):** taksilla Kajaaniin (valinta "Kajaanin linnan raunioille", 30 €, 60 min, `retki_kajaani.gd`). Joen saaren harmaakiviset rauniot, tervavene laiturissa ja Messeniuksen muistotaulu
+- **Retki: Kajaanin linna ja Messenius (#250 P17-P18, tarkistettava):** taksilla Kajaaniin (valinta "Kajaanin linnan raunioille", 30 mk, 60 min, `retki_kajaani.gd`). Joen saaren harmaakiviset rauniot, tervavene laiturissa ja Messeniuksen muistotaulu
   (kyltit fontti 60-72), tervamies puhekuplineen. Kolme asiaa: rauniot, tervavene (kohtaus: vene lipuu joen poikki ja tervamies kertoo) ja Messeniuksen vankeus (1616-1636, sanotaan); kaikki "sanotaan"-muodossa, ei minipeliä.
   Kun kaikki kolme on koettu: mielihyvä +5 ja maine +1 kerran (`messenius_legenda.gd`). Näkyy päiväkirjassa ensimmäisen jälkeen. Testi `--scene=kajaani`.
-- **Retki: Kalajoen Hiekkasärkät, rantajalkapallo (#250 P19, tarkistettava):** taksilla Kalajoelle (valinta "Kalajoen Hiekkasärkille", 42 €, 80 min, `retki_kalajoki.gd`). Ranta, meri, dyynit, kenttä maaleineen, Hiekkasärkät-kyltti ja turnauksen järjestäjä puhekuplineen (kyltit fontti 60-72).
+- **Retki: Kalajoen Hiekkasärkät, rantajalkapallo (#250 P19, tarkistettava):** taksilla Kalajoelle (valinta "Kalajoen Hiekkasärkille", 42 mk, 80 min, `retki_kalajoki.gd`). Ranta, meri, dyynit, kenttä maaleineen, Hiekkasärkät-kyltti ja turnauksen järjestäjä puhekuplineen (kyltit fontti 60-72).
   Kentällä E käynnistää minipelin `rantapallo_game.gd`: sivukuvan rantajalkapallo (A/D liike, W hyppy, Väli potku), kone vastustajana, ensin kolmeen maaliin; pallo pomppii hiekasta ja rimasta, maalit verkolla.
   Juhannusaattona (perjantai, `_juhannus()`) voitto on turnausvoitto: mielihyvä +6 ja maine +1 kerran (`kalajoki_legenda.gd`), ja kentälle ilmestyvät koivut ja siimalippu. Muina päivinä saa harjoitella ilman palkkiota. Turnauksen koko ja tiedot "sanotaan"-muodossa, tarkistettava. Testi `--scene=kalajoki`.
-- **Retki: Raatteen Portti, Suomussalmi (#250 P20, tarkistettava):** taksilla itään (valinta "Raatteen Portille", 30 €, 100 min, `retki_raate.gd`). Kunnioittava tarinaetappi talvisodan muistopaikalle: ei minipeliä eikä vitsejä. Kivipylväsportti Raatteentien päällä, muistokivi soihtuineen ja vanha vierailija puhekuplineen (kyltit fontti 60-72).
+- **Retki: Raatteen Portti, Suomussalmi (#250 P20, tarkistettava):** taksilla itään (valinta "Raatteen Portille", 30 mk, 100 min, `retki_raate.gd`). Kunnioittava tarinaetappi talvisodan muistopaikalle: ei minipeliä eikä vitsejä. Kivipylväsportti Raatteentien päällä, muistokivi soihtuineen ja vanha vierailija puhekuplineen (kyltit fontti 60-72).
   Kolme kohtaa (vierailija/tie, portti, muistokivi), kaikki "sanotaan"-muodossa; aukioloa tai museota ei esitetä varmana. Kun kaikki on käyty: mielihyvä +3 ja maine +1 kerran (`raate_legenda.gd`). Näkyy päiväkirjassa ensimmäisen kohdan jälkeen. Testi `--scene=raate`.
 - **Valentin Vaala -elokuvapäivät (#250 P14, ohjelma ja päivät tarkistettava):** Vaalan Veturitalli (punatiilinen vaja OSM:n "Vanhan veturitallin" paikalla Siitarin pohjoispuolella radan lähellä, etuseinä lähimmälle tielle päin, kyltti "VAALAN VETURITALLI") on auki esityksiin kolmena viimeisenä päivänä 28 päivän jaksossa (päivät 26-28) klo 13-17; muulloin ovella kerrotaan syy. Ovella banderolli. E ovella: mykkäelokuvan tyylinen sepiaesitys (ohjelma yleinen, ei väitettyjä elokuvanimiä) ja 78-levyn iskelmä (`iskelmat.gd`); kello +40 min, stressi -0,1, mielihyvä +4. Esc poistuu kesken. Näytöksessä 2 ensimmäinen esitys antaa sankarille idean uudesta pelistä (levyke "NORMIPÄIVÄ v0.1", luku 4). Hotelli Siitarin ulko-ovi on samassa päädyssä kuin baarin ulko-ovi (ulkona +ax, sisänäkymässä +X, z 3,4; hotellin sisätilat peilattu `siitari_interior.gd _hp`). Tiedostot `vaala.gd _build_veturitalli`, `vaala_esitys.gd`. Testi `--scene=valentinvaala`.
 
@@ -1622,7 +1625,7 @@ Ottelut ajetaan klo 12–22, ei maksa mitään; voiton jälkeen uusinta vasta se
   myös), mutta alle 6,5 m/s sankko vain kolahtaa, ja nopeaan ajajaan vastustajan on vaikeampi osua.
 - **Pisteet:** sankko 3 (lähtee lentoon pömpeli pohjassa kiinni), kolahdus tai kilpi 1, ohi 0. Ajon voittaa enemmän pisteitä
   saanut; ottelun voittaa kaksi ajoa (enintään viisi ajoa, tasan = pisteet, niidenkin ollessa tasan kotikenttä voittaa).
-- **Palkinto** ensimmäisestä voitosta paikkakunnalla: 5 / 10 / 25 €, maine +1 / +2 / +3, mielihyvä +4; tappio moraali −0,05.
+- **Palkinto** ensimmäisestä voitosta paikkakunnalla: 5 / 10 / 25 mk, maine +1 / +2 / +3, mielihyvä +4; tappio moraali −0,05.
   Kun kaikki on voitettu: legendaarinen hetki "Turnajaiskuningas" (`turnajaiskuningas`). Tilanne näkyy päiväkirjan
   Riskit-sivulla ("Turnajaisten voittaja X / 3").
 
@@ -1633,8 +1636,8 @@ kadunnimikyltti "Teollisuustie"; `vaala_amis.gd`). Pajan nosto-oven edessä sora
 konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **Jipe** (`rikos/amikset.gd`).
 
 0. **Akku** (luku 4, #169): ennen korjausta Masa kertoo, että uusi akku pitää ensin saada. Pertzan "löytynyt" akku maksaa
-   22 € eikä kysellä mistä (kyljessä raaputettu tarra "SAHAN TYÖMAA"; harmaa: kuumuus +5, lippu `akku_loytynyt`), uusi
-   K-Marketista 45 € (rehellinen, lippu `akku_ostettu`). Korjaus aukeaa vasta valinnan jälkeen.
+   22 mk eikä kysellä mistä (kyljessä raaputettu tarra "SAHAN TYÖMAA"; harmaa: kuumuus +5, lippu `akku_loytynyt`), uusi
+   K-Marketista 45 mk (rehellinen, lippu `akku_ostettu`). Korjaus aukeaa vasta valinnan jälkeen.
 1. **Korjaus** (puhu Masalle tai Pertzalle): moottoritilan lähikuva (`horizon_korjaus_game.gd`), kolme vaihetta hiirellä.
    Akku: kengät irti miinus ensin, vanha akku pois, uusi tilalle, plus ensin kiinni. Tulpanjohdot: jakajan navoista
    sylintereihin sytytysjärjestyksessä 1-3-4-2. Kiilahihna: kiristä ja päästä irti, kun mittarin osoitin on vihreällä.
@@ -1663,7 +1666,7 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
   kantokeikan (näkee kuorman tai haistaa savun) −2 kerran päivässä; huumekaupan yliannos −8 ja
   pidätys −10. Lukua ei näytetä: Santun tervehdys ja tarinarivi kertovat sävyn (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa
   sinuun), ja kun luottamus ensimmäisen kerran nousee 50:een, Santtu sanoo kerran "Mopo on lähempänä ku luulet." Rehellinen
-  ansio (vähintään 5 €, ei Santun hommista, Kaisualta eikä tervasta) +2 kerran päivässä. Mopon avaimiin tarvitaan 50. Juoru
+  ansio (vähintään 5 mk, ei Santun hommista, Kaisualta eikä tervasta) +2 kerran päivässä. Mopon avaimiin tarvitaan 50. Juoru
   (−5) on taulussa ilman kutsujaa.
 - **Sivutehtävät:** pontikka, ilmakuvat, Teron kädenveto Pitkässä Tanelissa, Santun viisi tähteä, viina- ja rahakätköt,
   eräjorma (kalaa ja riistaa savustimeen), tikkamestari, pihapingismestari, pummilla lavalle, rasvanappi, rakaleiman kopio,

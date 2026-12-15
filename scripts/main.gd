@@ -483,7 +483,7 @@ var mopo_trip: Node3D
 ## pelaajana mopo tai sen vierestä kävelevä. Kylän omat asiat odottavat Vaalassa kuten mökillä.
 var _in_vaala := false
 var _vaala_state := "ulkona"  # tila, johon Vaalan sisätiloista palataan
-## Pankkiautomaatti: 20 € kerran päivässä (Vaalassa K-Marketin takana, Vaalassa K-Market Tervaportin seinällä Siitarin vieressä).
+## Pankkiautomaatti: 20 mk kerran päivässä (Vaalassa K-Marketin takana, Vaalassa K-Market Tervaportin seinällä Siitarin vieressä).
 var atm_day := 0
 var _mopo_label: Label
 var _drone_parked: Node3D
@@ -3253,7 +3253,7 @@ func _on_muikku_finished(r: Dictionary) -> void:
 		return
 	var pay := snappedf(float(r.kg) * MuikkuGame.PRICE_KG, 0.01)
 	ansio(pay, "rehellinen")
-	var lines := "Aarne punnitsee saaliin: %d muikkua%s, %s kg. \"Tässä %s €.\"" % [r.muikut,
+	var lines := "Aarne punnitsee saaliin: %d muikkua%s, %s kg. \"Tässä %s mk.\"" % [r.muikut,
 		(" ja %d muuta" % (r.ahvenet + r.kiisket)) if r.ahvenet + r.kiisket > 0 else "", ("%.1f" % r.kg).replace(".", ","), _eur(pay)]
 	if r.torn > 0:
 		lines += " Verkkoon tuli reikä: \"Ensi kerralla annat löysää.\""
@@ -3403,7 +3403,7 @@ func _on_lotto_requested() -> void:
 		if r.size() == 7:
 			interior.cart["lotto"] = ShopInterior.LOTTO_PRICE
 			interior.lotto_rivi = r
-			_show_message("Lottokuponki täytetty: %s. Maksu kassalla (%s €)." % [", ".join(r.map(func(n): return str(n))),
+			_show_message("Lottokuponki täytetty: %s. Maksu kassalla (%s mk)." % [", ".join(r.map(func(n): return str(n))),
 				_eur(ShopInterior.LOTTO_PRICE)], 3.5)
 		else:
 			_show_message("Kuponki jäi telineeseen.", 2.0))
@@ -3665,7 +3665,7 @@ func _on_kranaatinheitin_finished(r: Dictionary) -> void:
 		if r.get("pass", false):
 			tilat.first("kranaatinheitin_" + String(r.get("role", "")), 0.3)
 			tilat.add("moraali", 0.2)
-		msg = "Kertausharjoitus (%s): %s. Reserviläispalkka %s €, maine +%d. Varusteet palautettu, olet taas heitinpaikalla." % [
+		msg = "Kertausharjoitus (%s): %s. Reserviläispalkka %s mk, maine +%d. Varusteet palautettu, olet taas heitinpaikalla." % [
 			"heittimenjohtaja" if r.get("role", "") == "johtaja" else "suuntaaja", g, _eur(pay), int(fame)]
 	_save_game()
 	_show_message(msg, 6.0)
@@ -3859,7 +3859,7 @@ func _heal() -> void:
 	walker_out.hurt_speed = walker_out.HURT_SPEED
 
 
-## Korpi-Kalle mökin metsässä: pullo pontikkaa PONTIKKA_PRICE eurolla, PONTIKKA_DAY päivässä. Oston jälkeen
+## Korpi-Kalle mökin metsässä: pullo pontikkaa PONTIKKA_PRICE markalla, PONTIKKA_DAY päivässä. Oston jälkeen
 ## nimismies voi tulla (RAID_BUY): juokse karkuun.
 func _kalle_logic() -> void:
 	if kalle == null or kalle_keikka.tick(Input.is_action_just_pressed("interact")):
@@ -3907,12 +3907,12 @@ func _on_kauppa_auto_arrived() -> void:
 func _kauppa_auto_buy(k: String) -> void:
 	var m: Array = KauppaAuto.MENU[k]
 	if money < m[1]:
-		_talk_box.reply("Velaksi en anna, ei lamassa.", _talk_options(), "Rahaa %s €." % _eur(money))
+		_talk_box.reply("Velaksi en anna, ei lamassa.", _talk_options(), "Rahaa %s mk." % _eur(money))
 		return
 	money -= m[1]
 	Sfx.play("coin", -4.0)
 	tilat.first("kauppa_auto", 0.3)
-	var note := "%s, −%s €." % [m[0], _eur(m[1])]
+	var note := "%s, −%s mk." % [m[0], _eur(m[1])]
 	match k:
 		"kalja":
 			beers += 6
@@ -3986,7 +3986,7 @@ func _nimismies_shop_raid() -> void:
 		tilat.add("stressi", -0.2)
 		maine = clampf(maine - 8.0, 0.0, 100.0)
 		Sfx.play("lose", -4.0)
-		_show_message("Nimismies pidätti myymälävarkaan. Sakko %s € ja kaljat takavarikkoon." % _eur(fine), 4.0))
+		_show_message("Nimismies pidätti myymälävarkaan. Sakko %s mk ja kaljat takavarikkoon." % _eur(fine), 4.0))
 	n.gave_up.connect(func() -> void:
 		tilat.first("nimismiespako", 0.4)
 		_show_message("Pääsit nimismieheltä karkuun!", 3.0))
@@ -4005,7 +4005,7 @@ func _pontikka_busted(why: String) -> void:
 	tilat.add("moraali", -0.1)
 	maine = clampf(maine - 5.0, 0.0, 100.0)
 	Sfx.play("lose", -4.0)
-	var fine_txt := "Sakko %s €" % _eur(fine) if fine > 0.01 else "Rahaa ei ollut edes sakkoon"
+	var fine_txt := "Sakko %s mk" % _eur(fine) if fine > 0.01 else "Rahaa ei ollut edes sakkoon"
 	_show_message("%s %s, ja %d pulloa pontikkaa takavarikkoon." % [why, fine_txt, lost], 4.0)
 
 
@@ -4021,7 +4021,7 @@ func _pontikka_sell_logic() -> void:
 			near = d[0]
 	if near == "":
 		return
-	_hint.text = (_hint.text + "   " if _hint.text != "" else "") + "[Q] Myy pontikkapullo %s pihalla (%s €)" % [near, _eur(PONTIKKA_SELL)]
+	_hint.text = (_hint.text + "   " if _hint.text != "" else "") + "[Q] Myy pontikkapullo %s pihalla (%s mk)" % [near, _eur(PONTIKKA_SELL)]
 	if not Input.is_action_just_pressed("bell"):
 		return
 	if randf() < RAID_SELL:
@@ -4031,8 +4031,8 @@ func _pontikka_sell_logic() -> void:
 	ansio(PONTIKKA_SELL, "harmaa")
 	Sfx.play("coin", -4.0)
 	tilat.first("pontikka_myynti", 0.3)
-	_show_message(["\"Korpi-Kallen tavaraa? Annappa tänne.\" +%s €", "Pullo vaihtoi omistajaa %s pihalla. +%s €" % [near, "%s"],
-		"\"Älä kerro kenellekään.\" +%s €"].pick_random() % _eur(PONTIKKA_SELL), 2.5)
+	_show_message(["\"Korpi-Kallen tavaraa? Annappa tänne.\" +%s mk", "Pullo vaihtoi omistajaa %s pihalla. +%s mk" % [near, "%s"],
+		"\"Älä kerro kenellekään.\" +%s mk"].pick_random() % _eur(PONTIKKA_SELL), 2.5)
 
 
 ## Taksireissu: menomatka, kädenvääntö Pitkässä Tanelissa, paluu kotipihaan Santun eteen ja uusi päivä kotoa.
@@ -4097,8 +4097,8 @@ func _juna_laituri(kohde: String) -> void:
 	else:
 		_mopo_menu(true)
 		walker_out.controls_enabled = false
-	var buy := ["osta", "Osta lippu (%s €) ja odota junaa" % _eur(JUNA_HINTA)] if money >= JUNA_HINTA \
-		else ["pummi", "Rahat ei riitä (%s €): odota junaa ja hyppää kyytiin pummilla" % _eur(JUNA_HINTA)]
+	var buy := ["osta", "Osta lippu (%s mk) ja odota junaa" % _eur(JUNA_HINTA)] if money >= JUNA_HINTA \
+		else ["pummi", "Rahat ei riitä (%s mk): odota junaa ja hyppää kyytiin pummilla" % _eur(JUNA_HINTA)]
 	_item_menu.open([buy, ["ei", "Ei nyt"]], title)
 
 
@@ -4134,7 +4134,7 @@ func _on_juna_menu(id: String) -> void:
 		tr.random = false
 		tr.call_station(stop_t, true)
 	_show_message(("Pummilla %s: konnari kirjoittaa lisämaksun, maine −2. " % ["Kajaaniin" if kohde == "kajaani" else "Vaalaan"] if pummi
-			else "Lippu %s, %s €. " % ["Kajaaniin" if kohde == "kajaani" else "Vaalaan", _eur(JUNA_HINTA)])
+			else "Lippu %s, %s mk. " % ["Kajaaniin" if kohde == "kajaani" else "Vaalaan", _eur(JUNA_HINTA)])
 		+ ("Odotit laiturilla. " if wait > 2.0 else "") + "Juna saapuu, kello %s." % _hhmm(clock_min + 2.0), 4.0)
 
 
@@ -4515,7 +4515,7 @@ func _kino_liimaus_result(ok: bool, r: Dictionary) -> void:
 	_hud.visible = true
 	_kino_lippu_day = -1
 	money += KINO_PRICE  # ei ansio: peruuntuneen illan lippujen hyvitys
-	_show_message("Ilta peruttiin. Kerholainen hyvitti liput: +%s €. \"Ensi kerralla sitten.\"" % _eur(KINO_PRICE), 4.0)
+	_show_message("Ilta peruttiin. Kerholainen hyvitti liput: +%s mk. \"Ensi kerralla sitten.\"" % _eur(KINO_PRICE), 4.0)
 
 
 # --- Kino Sisu (#60) ---------------------------------------------------------------------------------------------
@@ -4528,7 +4528,7 @@ func _kino_liimaus_result(ok: bool, r: Dictionary) -> void:
 const SisuInterior := preload("res://scripts/kino_sisu_interior.gd")
 const SisuGame := preload("res://scripts/kino_kelanvaihto_game.gd")
 const SISU_INT_POS := Vector3(-24000, 0, 24000)
-const SISU_PRICE := 5.0  # arvio (90-luvun lippuhinta ei selvinnyt, noin 30 mk)
+const SISU_PRICE := 5.0  # arvio (90-luvun lippuhinta ei selvinnyt, oikeasti noin 30 mk; pelin hintataso on euroajan)
 const SISU_MIN := 110.0
 var sisu_int: Node3D
 var _sisu_lippu_day := -1
@@ -4582,12 +4582,12 @@ func _on_sisu_acted(kind: String) -> void:
 			_talk_open("pariskunta", null)
 		"kahvio":
 			if money < 1.5:
-				_show_message("Kahvi ja pulla 1,50 €. Rahat ei riitä.", 2.5)
+				_show_message("Kahvi ja pulla 1,50 mk. Rahat ei riitä.", 2.5)
 				return
 			money -= 1.5
 			mielihyva = clampf(mielihyva + 0.5, 0.0, 100.0)
 			Sfx.play("coin", -4.0)
-			_show_message("Kahvi ja korvapuusti, 1,50 €. Kahvi on keitetty kahdeksalta, ja se maistuu siltä.", 3.0)
+			_show_message("Kahvi ja korvapuusti, 1,50 mk. Kahvi on keitetty kahdeksalta, ja se maistuu siltä.", 3.0)
 		"paikka":
 			if _sisu_lippu_day != day:
 				_show_message("Isäntä: \"Lippu ensin, kiitos! Luukku on oven vieressä.\"", 3.0)
@@ -4650,7 +4650,7 @@ func _sisu_kelanvaihto_result(ok: bool, r: Dictionary) -> void:
 		var refund := ""
 		if had_ticket:
 			money += SISU_PRICE  # ei ansio: Sisun lipun palautus
-			refund = " Isäntä palautti lipun hinnan: +%s €." % _eur(SISU_PRICE)
+			refund = " Isäntä palautti lipun hinnan: +%s mk." % _eur(SISU_PRICE)
 		Sfx.play("win_small", -2.0)
 		_show_message("Elokuva meni läpi ilman katkoja (täydellisiä vaihtoja %d/3), kello %s. Isäntä: \"Sulla on koneenkäyttäjän kädet!\"%s" %
 			[r.perfect, _hhmm(clock_min), refund], 4.5)
@@ -5167,7 +5167,7 @@ func _pass_out_kajaani(drunk: bool) -> void:
 
 
 func _valjus_sleep_intro(where: String, fee: float, drunk: bool) -> void:
-	_kajaani_morning(where + (" Yö kirjattiin laskuun (−%s €).\n" % _eur(fee) if fee > 0.0
+	_kajaani_morning(where + (" Yö kirjattiin laskuun (−%s mk).\n" % _eur(fee) if fee > 0.0
 		else (" Huone oli jo maksettu.\n" if _valjus_key else " Rahat ei riittänyt: yö jäi velaksi.\n"))
 		+ ("Krapula jyskyttää ohimoilla.\n" if drunk else "Selkä on jumissa ja silmät rähmällä.\n"),
 		"Heräsit Hotelli Valjuksen huoneesta Kajaanissa. Kello %s." % _hhmm(PASS_OUT_WAKE))
@@ -5231,7 +5231,7 @@ var _varuskunta_from := Vector3.ZERO  # Kajaanin kävelijän paikka (paikallinen
 
 func _varuskunta_taksi() -> void:
 	if money < VARUSKUNTA_HINTA:
-		_show_message("Kuski: \"Hoikankankaalle ja takaisin %s €. Ei riitä.\"" % _eur(VARUSKUNTA_HINTA), 3.0)
+		_show_message("Kuski: \"Hoikankankaalle ja takaisin %s mk. Ei riitä.\"" % _eur(VARUSKUNTA_HINTA), 3.0)
 		return
 	money -= VARUSKUNTA_HINTA
 	_varuskunta_from = kajaani.walker.position
@@ -5339,12 +5339,12 @@ func _varuskunta_acted(kind: String) -> void:
 				_show_message("Vartiomies kirjasi sut ulos: \"Taksi tulee pysäkille. Huomenna kahdeksalta takaisin.\"", 3.5)
 		"sotilaskoti":
 			if money < 2.0:
-				_show_message("Sotilaskotisisar: \"Munkkikahvit kaks markkaa... siis euroa. Ei riitä?\"", 3.0)
+				_show_message("Sotilaskotisisar: \"Munkkikahvit kaks markkaa. Ei riitä?\"", 3.0)
 				return
 			money -= 2.0
 			_eat(0.2)
 			Sfx.play("coin", -4.0)
-			_show_message("Sotilaskodin munkkikahvit, 2 €. Munkki on vielä lämmin.", 3.5)
+			_show_message("Sotilaskodin munkkikahvit, 2 mk. Munkki on vielä lämmin.", 3.5)
 		"hoikanhovi":
 			_show_message("Varuskuntaravintola Hoikanhovi: ruokailu on varusmiehille ja henkilökunnalle. Hernekeiton tuoksu leijuu ulos asti.", 4.0)
 		"cooper":
@@ -5427,7 +5427,7 @@ const BUSSIT_MUUT := [["Kuhmo", 5, [430.0, 735.0, 1020.0]], ["Sotkamo", 3, [380.
 ## Mantan Grilli (linja-autoaseman piste): [nimi, hinta, nälkä, moraali, stressi].
 ## Kajaanin tiskit 1999 (kajaani.gd KAJ_PAIKAT): id -> menu {tuote: [nimi, hinta, humala, stressi, moraali, nälkä]} ja
 ## tiskin repliikit. Hinnat ovat pelin arvioita. Kympin paikan nimi tulee 10 markan tuopista (Suomi24 2004), joten tuoppi
-## on 10 mk eli noin 1,70 €. Dominossa oli halpaa (Suomi24 2025).
+## oli oikeasti 10 mk; pelin hintataso on euroajan (1,70 mk), ks. V-282. Dominossa oli halpaa (Suomi24 2025).
 const KAJ_TISKIT := {
 	"domino": {"menu": {
 		"tuoppi": ["Tuoppi hanasta 0,5 l", 4.5, 0.14, 0.1, 0.04, 0.0],
@@ -5442,7 +5442,7 @@ const KAJ_TISKIT := {
 		"lines": ["Tanssilattialla soi Popeda.", "Ikkunapöydästä näkyy Raatihuoneentori ja taksijono.", "Tarjoilija: \"Narikka on oven vieressä.\"",
 			"Seinällä on kehystetty kuva Marilyn Monroesta."]},
 	"kympin_paikka": {"menu": {
-		"kymppi": ["Kympin tuoppi 0,5 l (10 mk)", 1.7, 0.14, 0.08, 0.03, 0.0],
+		"kymppi": ["Kympin tuoppi 0,5 l", 1.7, 0.14, 0.08, 0.03, 0.0],
 		"kaks": ["Kaks kympin tuoppia", 3.4, 0.28, 0.14, 0.04, 0.0],
 		"makkara": ["Lämmin makkara ja sinappi", 2.0, 0.0, 0.02, 0.02, 0.35]},
 		"lines": ["Pöydässä istuu sama porukka kuin eilen.", "Tiskillä lasketaan markkoja.", "Joku kertoo, että keskustaan on liian pitkä matka.",
@@ -5567,7 +5567,7 @@ func _on_linja_acted(kind: String) -> void:
 			_talk_open("linja_kioski", null)
 		"taulu":
 			var dep := _bussi_seuraava("vaala", clock_min)
-			_show_message("Seuraava linja-auto Vaalan kautta Ouluun lähtee klo %s laiturilta 1. Lippu %s €." % [_hhmm(dep), _eur(BUSSI_HINTA)], 4.0)
+			_show_message("Seuraava linja-auto Vaalan kautta Ouluun lähtee klo %s laiturilta 1. Lippu %s mk." % [_hhmm(dep), _eur(BUSSI_HINTA)], 4.0)
 
 
 ## Kajaanin baarit 1999 sisältä (kajaani_baari_interior.gd, tila "in_kbaari"): Domino, Marilyn ja Kympin paikka.
@@ -5706,13 +5706,13 @@ func _on_tanko_finished(tips: float, result: String) -> void:
 			tilat.add("stressi", -0.1)
 			tilat.first("tankotanssi_valmis", 0.3)
 			kbaari_int.bartender_say("Ei hassumpi! Tuu ensi viikolla uudestaan.")
-			_show_message("Show meni läpi! Juomarahoja lavalta %s €." % _eur(tips), 4.0)
+			_show_message("Show meni läpi! Juomarahoja lavalta %s mk." % _eur(tips), 4.0)
 		"putosi":
 			tilat.add("moraali", -0.08)
 			kbaari_int.bartender_say("Sattuko? Ota kossu kipuun.")
-			_show_message("Putosit tangosta. Yleisö nauroi, mutta heitti silti %s €." % _eur(tips), 4.0)
+			_show_message("Putosit tangosta. Yleisö nauroi, mutta heitti silti %s mk." % _eur(tips), 4.0)
 		_:
-			_show_message("Lopetit kesken ja hiippailit lavalta. Rahaa jäi %s €." % _eur(tips), 3.0)
+			_show_message("Lopetit kesken ja hiippailit lavalta. Rahaa jäi %s mk." % _eur(tips), 3.0)
 
 
 ## Lippu Matkahuollon tiskiltä tai kuljettajalta (kohde "vaala" Kajaanissa, "kajaani" Vaalassa).
@@ -5747,9 +5747,9 @@ func _bussi_pysakki(kohde: String) -> void:
 	if _bussi_lippu == kohde:
 		opts.append(["odota", "Odota bussia (lippu on jo taskussa)"])
 	elif money >= BUSSI_HINTA:
-		opts.append(["osta", "Odota bussia ja osta lippu kuljettajalta (%s €)" % _eur(BUSSI_HINTA)])
+		opts.append(["osta", "Odota bussia ja osta lippu kuljettajalta (%s mk)" % _eur(BUSSI_HINTA)])
 	else:
-		opts.append(["eiraha", "Rahat ei riitä (%s €): kuljettaja ei ota pummeja" % _eur(BUSSI_HINTA)])
+		opts.append(["eiraha", "Rahat ei riitä (%s mk): kuljettaja ei ota pummeja" % _eur(BUSSI_HINTA)])
 	opts.append(["ei", "Ei nyt"])
 	_item_menu.open(opts, title)
 
@@ -5777,10 +5777,10 @@ func _on_bussi_menu(id: String) -> void:
 	if kohde == "vaala":
 		kajaani.bus_traffic.call_bus("L1", "OULU", 150.0)
 		_bussi_kutsuttu = true
-		_show_message(("Lippu Vaalaan, %s €. " % _eur(BUSSI_HINTA) if id == "osta" else "") + ("Odotit laiturilla. " if wait > 3.0 else "")
+		_show_message(("Lippu Vaalaan, %s mk. " % _eur(BUSSI_HINTA) if id == "osta" else "") + ("Odotit laiturilla. " if wait > 3.0 else "")
 			+ "Oulun auto kääntyy pihalle, kello %s. Nouse etuovesta." % _hhmm(clock_min), 4.0)
 	else:
-		_show_message(("Lippu Kajaaniin, %s €. " % _eur(BUSSI_HINTA) if id == "osta" else "") + ("Odotit pysäkillä. " if wait > 3.0 else "")
+		_show_message(("Lippu Kajaaniin, %s mk. " % _eur(BUSSI_HINTA) if id == "osta" else "") + ("Odotit pysäkillä. " if wait > 3.0 else "")
 			+ "Bussi pysähtyy matkakeskuksen eteen.", 3.0)
 		_bussi_lippu = ""
 		_bussi_kajaaniin()
@@ -5871,7 +5871,7 @@ func _bussi_kajaaniin() -> void:
 func _on_kaj_tiski(who: String, id: String) -> Array:
 	var m: Array = KAJ_TISKIT[who].menu[id]
 	if money < m[1]:
-		return ["Ei riitä. Tuu ku on rahaa.", "Rahaa %s €." % _eur(money)]
+		return ["Ei riitä. Tuu ku on rahaa.", "Rahaa %s mk." % _eur(money)]
 	money -= m[1]
 	tilat.add("humala", m[2])
 	tilat.add("stressi", m[3])
@@ -5880,18 +5880,18 @@ func _on_kaj_tiski(who: String, id: String) -> Array:
 		_eat(m[5])
 	Sfx.play("glass" if m[2] > 0.0 else "pickup", -6.0, 0.9)
 	tilat.first("%s_%s" % [who, id], 0.1)
-	return [(KAJ_TISKIT[who].lines as Array).pick_random(), "%s, −%s €." % [m[0], _eur(m[1])]]
+	return [(KAJ_TISKIT[who].lines as Array).pick_random(), "%s, −%s mk." % [m[0], _eur(m[1])]]
 
 
 ## Ostos Kajaanin K-marketista (KMARKET_KAJ): kuutonen kantoon, ruoka reppuun kuten kauppa-autosta.
 func _on_kmarket_kaj(id: String) -> Array:
 	var m: Array = KMARKET_KAJ[id]
 	if money < m[1]:
-		return ["Puuttuu vähän. Laitetaanko jotain takas?", "Rahaa %s €." % _eur(money)]
+		return ["Puuttuu vähän. Laitetaanko jotain takas?", "Rahaa %s mk." % _eur(money)]
 	money -= m[1]
 	Sfx.play("coin", -4.0)
 	tilat.first("kmarket_kajaani", 0.1)
-	var note := "%s, −%s €." % [m[0], _eur(m[1])]
+	var note := "%s, −%s mk." % [m[0], _eur(m[1])]
 	match id:
 		"kuutonen":
 			beers += 6
@@ -5908,7 +5908,7 @@ func _on_kmarket_kaj(id: String) -> Array:
 func _on_manta(id: String) -> Array:
 	var m: Array = MANTA_MENU[id]
 	if money < m[1]:
-		return ["Ei riitä, kaveri. Tuu takas ku on kolikoita.", "Rahaa %s €." % _eur(money)]
+		return ["Ei riitä, kaveri. Tuu takas ku on kolikoita.", "Rahaa %s mk." % _eur(money)]
 	money -= m[1]
 	_eat(m[2])
 	tilat.add("moraali", m[3])
@@ -5925,7 +5925,7 @@ func _on_manta(id: String) -> Array:
 		"mega":
 			lines = ["Mega Manta. Iso on, saa nähdä jaksatko.", "Tällä pärjää varusmieskin aamuun asti."]
 	return [lines.pick_random(),
-		"%s, −%s €. Nälkä hellittää." % [m[0], _eur(m[1])]]
+		"%s, −%s mk. Nälkä hellittää." % [m[0], _eur(m[1])]]
 
 
 ## --- Mantan Grilli: Mega Manta -haaste ja iltaporukka (pääpiste Sudenpolulla; megamanta_game.gd) ------------------
@@ -6000,7 +6000,7 @@ func _megamanta_option(o: Array) -> void:
 		return
 	var hinta: float = MANTA_MENU.mega[1]
 	var ok := _megamanta_day != day and money >= hinta and _megamanta_game == null
-	o.insert(0, _opt("megamanta", "Mega Manta -haaste (%s €): ennätys %s, %s" % [_eur(hinta), _megamanta_holder,
+	o.insert(0, _opt("megamanta", "Mega Manta -haaste (%s mk): ennätys %s, %s" % [_eur(hinta), _megamanta_holder,
 		MegaMantaGame.mantas_num(_megamanta_record)], ok, "syötiin jo tänään" if _megamanta_day == day else "rahat ei riitä", true))
 
 
@@ -6134,7 +6134,7 @@ func _on_jaahalli_finished(cover: float, quit: bool, info: Dictionary) -> void:
 		tilat.add("stressi", 0.05)
 	if int(info.get("tossed", 0)) > 0:
 		mielihyva = clampf(mielihyva + 1.0, 0.0, 100.0)
-	msg += " Palkka %s €." % _eur(pay) if pay > 0.0 else " Palkkaa ei herunut."
+	msg += " Palkka %s mk." % _eur(pay) if pay > 0.0 else " Palkkaa ei herunut."
 	_jaa_best = maxi(_jaa_best, pct)
 	_show_message(msg, 5.0)
 	_save_game()
@@ -6204,7 +6204,7 @@ func _on_kajaus_finished(sc: float, quit: bool, info: Dictionary) -> void:
 		msg += "Tuottaja: \"Kuuntelijat soitti, mutta valittamaan.\""
 	if int(info.get("techno", 0)) > 0:
 		msg += " Pomo ei tykännyt teknosta."
-	msg += " Palkka %s €." % _eur(pay) if pay > 0.0 else " Palkkaa ei herunut."
+	msg += " Palkka %s mk." % _eur(pay) if pay > 0.0 else " Palkkaa ei herunut."
 	_kajaus_best = maxi(_kajaus_best, pct)
 	_show_message(msg, 5.0)
 	_save_game()
@@ -6272,7 +6272,7 @@ func _on_teatteri_finished(sc: float, quit: bool, info: Dictionary) -> void:
 	else:
 		tilat.add("stressi", -0.1)  # suurempi on parempi: kömmähdykset stressaavat
 		msg += "Ohjaaja: \"Kriitikko kirjoittaa tästä huomenna. Kiitos vaan.\""
-	msg += " Palkka %s €." % _eur(pay) if pay > 0.0 else " Palkkaa ei herunut."
+	msg += " Palkka %s mk." % _eur(pay) if pay > 0.0 else " Palkkaa ei herunut."
 	_teatteri_best = maxi(_teatteri_best, pct)
 	_show_message(msg, 5.0)
 	_save_game()
@@ -6288,7 +6288,7 @@ func _manta_juoru() -> String:
 func _on_linja_kioski(id: String) -> Array:
 	var m: Array = LINJA_KIOSKI[id]
 	if money < m[1]:
-		return ["Ei riitä. Pullon palautuksesta saa vähän.", "Rahaa %s €." % _eur(money)]
+		return ["Ei riitä. Pullon palautuksesta saa vähän.", "Rahaa %s mk." % _eur(money)]
 	money -= m[1]
 	Sfx.play("coin", -6.0)
 	if m[2] > 0.0:
@@ -6297,8 +6297,8 @@ func _on_linja_kioski(id: String) -> Array:
 		_coffee()
 	if id == "lehti":
 		tilat.add("moraali", 0.05)
-		return ["Ole hyvä. Tänään on horoskoopit.", "Iltalehti: \"Lama hellittää?\" Ei hellitä. Horoskooppi lupaa rakkautta. −%s €." % _eur(m[1])]
-	return ["Kahvi on tuoretta, keitin juuri.", "%s, −%s €. Herättää." % [m[0], _eur(m[1])]]
+		return ["Ole hyvä. Tänään on horoskoopit.", "Iltalehti: \"Lama hellittää?\" Ei hellitä. Horoskooppi lupaa rakkautta. −%s mk." % _eur(m[1])]
+	return ["Kahvi on tuoretta, keitin juuri.", "%s, −%s mk. Herättää." % [m[0], _eur(m[1])]]
 
 
 ## Kuulokkeet päähän / pois (H) ja seuraava biisi (N): kävellen, pyörällä, mopolla ja sisätiloissa, ei minipeleissä
@@ -7214,7 +7214,7 @@ func _kolmio_gift_option(o: Array) -> void:
 	if s.stage != "mittaus" or s.gift:
 		return
 	var info: Dictionary = Kolmio.SITES[site]
-	o.append(_opt("kolmio_lahja", "Osta %s tiskiltä (%s €)" % [info.gift_me, _eur(Kolmio.GIFT_PRICE)], money >= Kolmio.GIFT_PRICE,
+	o.append(_opt("kolmio_lahja", "Osta %s tiskiltä (%s mk)" % [info.gift_me, _eur(Kolmio.GIFT_PRICE)], money >= Kolmio.GIFT_PRICE,
 		"rahat ei riitä", true))
 
 
@@ -7336,7 +7336,7 @@ func _kolmio_knock(site: String, idx: int) -> void:
 			return
 		_act_end()
 		if r.mode == "ovi":
-			_show_message("Ovi kiinni. Oma lahja puuttuu: %s kaupan tiskiltä (%s €)." % [info.gift_me, _eur(Kolmio.GIFT_PRICE)], 4.5)
+			_show_message("Ovi kiinni. Oma lahja puuttuu: %s kaupan tiskiltä (%s mk)." % [info.gift_me, _eur(Kolmio.GIFT_PRICE)], 4.5)
 		else:
 			tilat.add("moraali", -0.03)
 		_save_game())
@@ -7574,10 +7574,10 @@ func _on_asema_acted(kind: String) -> void:
 	match kind:
 		"taulu":
 			var dep := _juna_seuraava("kajaani", clock_min)
-			_show_message("Seuraava juna Kajaaniin lähtee klo %s raiteelta 1. Lippu %s € laiturilta." % [_hhmm(dep), _eur(JUNA_HINTA)], 3.5)
+			_show_message("Seuraava juna Kajaaniin lähtee klo %s raiteelta 1. Lippu %s mk laiturilta." % [_hhmm(dep), _eur(JUNA_HINTA)], 3.5)
 		"automaatti":
 			if money < 1.0:
-				_show_message("Automaatti haluaa euron. Ei ole.", 2.0)
+				_show_message("Automaatti haluaa markan. Ei ole.", 2.0)
 				return
 			money -= 1.0
 			Sfx.play("coin", -6.0)
@@ -7643,7 +7643,7 @@ var helena_vaalassa := false  # Helena mopon takana asemalaiturilta (rikos/helen
 ## Huijauskoodi: "vaala" ulkona (Vaalassa, mökillä tai Vaalan matkalla) vie Vaalaan Gasthausin pihaan kuin yön
 ## jälkeen: päivä vaihtuu kuten Gasthausissa nukkuessa (ilmaiseksi) ja mopo odottaa pihassa.
 const CHEAT_VAALA := "vaala"
-## Huijauskoodi: "rahaa" missä tahansa antaa 20 €.
+## Huijauskoodi: "rahaa" missä tahansa antaa 20 mk.
 const CHEAT_RAHAA := "rahaa"
 const CHEAT_RAHAA_EUR := 20.0
 ## Huijauskoodi: "sota" ulkona ja mökillä (myös sisällä) vie suoraan kranaatinheittimen kertausharjoitukseen (ei kelloa, päivärajaa eikä humalatarkistusta).
@@ -7698,7 +7698,7 @@ func _cheat_rahaa() -> void:
 		_inventory.toggle()  # koodin I ei kirjoita, mutta varmuuden vuoksi kuten muissa koodeissa
 	money += CHEAT_RAHAA_EUR  # ei ansio: huijauskoodi
 	Sfx.play("coin", -4.0)
-	_show_message("Taskusta löytyi kaksikymppinen! +%s €. Rahaa %s €." % [_eur(CHEAT_RAHAA_EUR), _eur(money)], 2.5)
+	_show_message("Taskusta löytyi kaksikymppinen! +%s mk. Rahaa %s mk." % [_eur(CHEAT_RAHAA_EUR), _eur(money)], 2.5)
 
 
 func _cheat_sota() -> void:
@@ -7769,7 +7769,7 @@ func _taxi_retki(id: String) -> void:
 	var r: Dictionary = Retket.LISTA[id]
 	var offer := Retket.tarjous(id, _in_vaala)
 	if money < offer.hinta:
-		_show_message("Kuski: \"%s € tai ei mitään.\"" % _eur(offer.hinta), 3.0)
+		_show_message("Kuski: \"%s mk tai ei mitään.\"" % _eur(offer.hinta), 3.0)
 		return
 	money -= offer.hinta
 	_retki_id = id
@@ -7900,7 +7900,7 @@ func _on_retki_acted(kind: String) -> void:
 		"lampi":
 			if not kalalupa:
 				retki_int.say("Kalalupa pitää ostaa tiskiltä ennen kuin heität.")
-				_show_message("Ei lupaa: ostetaan tiskiltä (%s €)." % _eur(KALALUPA_PRICE), 3.0)
+				_show_message("Ei lupaa: ostetaan tiskiltä (%s mk)." % _eur(KALALUPA_PRICE), 3.0)
 				retki_int.block_interact()
 			else:
 				_start_lampi_fishing()
@@ -7914,11 +7914,11 @@ func _talk_leirintaalue(id: String) -> void:
 			Sfx.play("coin", -4.0)
 			tilat.first("kalalupa", 0.3)
 			_talk_box.reply("Tässä lupa. Vuokraonki ja kahdeksan matoa kuuluu hintaan. Lammelle vaan, ja saalis omaksi.",
-				_talk_options(), "Kalalupa ostettu. Rahaa %s €." % _eur(money))
+				_talk_options(), "Kalalupa ostettu. Rahaa %s mk." % _eur(money))
 		"lampi_kysy":
 			_talk_box.reply(["Lampeen istutetaan kirjolohta ja taimenta joka kevät. Ne syö kuin nälkäinen.",
 				"Kirjolohi on vaaleanpunaraitainen, taimen ruskea ja punapilkkuinen. Taimen vetää kovempaa.",
-				"Muuta ei saa onkia kuin tuolta penkalta. Ruovikossa ei ole mitään."].pick_random(), _talk_options(), "Rahaa %s €." % _eur(money))
+				"Muuta ei saa onkia kuin tuolta penkalta. Ruovikossa ei ole mitään."].pick_random(), _talk_options(), "Rahaa %s mk." % _eur(money))
 
 
 ## --- Linnanvirta: perhonsidonta ja perhokalastus (#109 idea 3) ---------------------------------------------------------
@@ -8106,7 +8106,7 @@ func _on_taneli_exited() -> void:
 	if won == 1:
 		parts.append("Voitit kädenväännön, Tero tarjosi.")
 	elif won == 0:
-		parts.append("Hävisit kädenväännön ja tarjosit kierroksen (%s €)." % _eur(_taneli.paid))
+		parts.append("Hävisit kädenväännön ja tarjosit kierroksen (%s mk)." % _eur(_taneli.paid))
 	if _taneli.quiz >= 0:
 		parts.append("Visassa %d/3 oikein." % _taneli.quiz)
 	if _taneli.karaoke >= 0.0:
@@ -8115,7 +8115,7 @@ func _on_taneli_exited() -> void:
 		parts.append("Baarimikko heitti sinut ulos omien juomien takia.")
 	if parts.is_empty():
 		parts.append("Ilta Pitkässä Tanelissa.")
-	var fare := "Rekkakyyti ilmaiseksi." if _taneli_fare < 0.0 else "Taksi %s €." % _eur(_taneli_fare)
+	var fare := "Rekkakyyti ilmaiseksi." if _taneli_fare < 0.0 else "Taksi %s mk." % _eur(_taneli_fare)
 	var stats := "%s %s\nMielihyvä %d · Maine %d" % [" ".join(parts), fare, roundi(mielihyva), roundi(maine)]
 	_day_end = "taneli"
 	cutscene.taxi_home(_koti_spawn(), stats, func() -> void:
@@ -8154,7 +8154,7 @@ func _on_taneli_acted(kind: String) -> void:
 				+ _quiz_question())
 		"karaoke":
 			if money < TANELI_KARAOKE_PRICE:
-				_show_message("Karaoke maksaa %s €. Rahat ei riitä." % _eur(TANELI_KARAOKE_PRICE), 2.5)
+				_show_message("Karaoke maksaa %s mk. Rahat ei riitä." % _eur(TANELI_KARAOKE_PRICE), 2.5)
 				return
 			money -= TANELI_KARAOKE_PRICE
 			_taneli_karaoke()
@@ -8191,7 +8191,7 @@ func _taneli_wrestle() -> void:
 			_taneli.paid += paid
 			tilat.add("humala", 0.14)
 			taneli_int.tero_say("Heh. Paperikoneella nostellaan isompia. Sää tarjoot.")
-			_show_message("Hävisit. Tarjosit paperitehtaan porukalle kierroksen (%s €)." % _eur(paid), 3.5))
+			_show_message("Hävisit. Tarjosit paperitehtaan porukalle kierroksen (%s mk)." % _eur(paid), 3.5))
 
 
 func _quiz_question() -> String:
@@ -8273,7 +8273,7 @@ func _taneli_karaoke() -> void:
 func _on_taneli(id: String) -> Array:
 	var m: Array = TANELI_MENU[id]
 	if money < m[1]:
-		return ["Rahat ei riitä.", "Rahaa %s €." % _eur(money)]
+		return ["Rahat ei riitä.", "Rahaa %s mk." % _eur(money)]
 	money -= m[1]
 	if id == "kahvi":
 		_coffee()
@@ -8282,7 +8282,7 @@ func _on_taneli(id: String) -> Array:
 	tilat.add("moraali", m[4])
 	Sfx.play("glass" if m[2] > 0.0 else "pickup", -6.0, 0.9)
 	tilat.first("raahe_" + id, 0.1)
-	return [TANELI_LINES.pick_random(), "%s, −%s €." % [m[0], _eur(m[1])]]
+	return [TANELI_LINES.pick_random(), "%s, −%s mk." % [m[0], _eur(m[1])]]
 
 
 ## Puhevihje hahmolle (talk_prompt.gd) ja E avaa keskustelun. Vihjeriville jää välilyönti, joka estää muut vihjeet
@@ -8483,14 +8483,14 @@ func _luottamus_muuta(d: float) -> float:
 	return jalkeen - ennen
 
 
-## Kaikki pelaajan ansaitsema raha (#159): raha kuten ennen, tien laskuri (tarina_tila), rehellisestä >= 5 € luottamus kerran
+## Kaikki pelaajan ansaitsema raha (#159): raha kuten ennen, tien laskuri (tarina_tila), rehellisestä >= 5 mk luottamus kerran
 ## päivässä (ei niille, joilla on oma luottamussyy: luottamus = false) ja Santun kertakommentti suunnasta (LINE_TIE).
-func ansio(euroa: float, tie: String, luottamus := true) -> void:
-	money += euroa
+func ansio(markkaa: float, tie: String, luottamus := true) -> void:
+	money += markkaa
 	var t = quests.tarina
-	if not t.kirjaa_ansio(euroa, tie):
+	if not t.kirjaa_ansio(markkaa, tie):
 		return
-	if tie == "rehellinen" and luottamus and euroa >= 5.0:
+	if tie == "rehellinen" and luottamus and markkaa >= 5.0:
 		_luottamus("rehellinen_raha")
 	if not t.lippu("tie_kommentti") and t.ansaittu() >= t.TIE_KOMMENTTI_EUROT and t.tie_osuus() >= t.TIE_KOMMENTTI_OSUUS:
 		t.aseta_lippu("tie_kommentti")
@@ -8544,13 +8544,13 @@ func _talk_open_info(who: String) -> String:
 		"kauppias":
 			return interior.price_note()
 		"apteekki":
-			return "Rahaa %s €. Reseptejä %d." % [_eur(money), reseptit]
+			return "Rahaa %s mk. Reseptejä %d." % [_eur(money), reseptit]
 		"apteekki_taka", "apteekki_hoitaja":
-			return "Rahaa %s €. Hinnat x10, ei reseptiä." % _eur(money)
+			return "Rahaa %s mk. Hinnat x10, ei reseptiä." % _eur(money)
 		"taneli", "siitari", "zabuki", "gasthaus", "valjus", "kauppa_auto", "leirintaalue", "kaukalo_teinit", "laavu_teinit":
-			return "Rahaa %s €." % _eur(money)
+			return "Rahaa %s mk." % _eur(money)
 		"mopopojat":
-			return "Rahaa %s €. Kisoja voitettu %d." % [_eur(money), _race_wins]
+			return "Rahaa %s mk. Kisoja voitettu %d." % [_eur(money), _race_wins]
 		"nuoret":
 			return "Lavalta kuuluu humppa aidan yli. Kaljoja mukana %d." % beers
 	return ""
@@ -8653,13 +8653,13 @@ func _talk_options(who := "") -> Array:
 	if KAJ_TISKIT.has(who):
 		var tm: Dictionary = KAJ_TISKIT[who].menu
 		for tid: String in tm:
-			o.append(_opt("tiski_" + tid, "%s (%s €)" % [tm[tid][0], _eur(tm[tid][1])], money >= tm[tid][1], "rahat ei riitä"))
+			o.append(_opt("tiski_" + tid, "%s (%s mk)" % [tm[tid][0], _eur(tm[tid][1])], money >= tm[tid][1], "rahat ei riitä"))
 		o.append(_opt("lopeta", "Lähde"))
 		return o
 	if who == "kmarket_kaj":
 		for kid: String in KMARKET_KAJ:
 			var km: Array = KMARKET_KAJ[kid]
-			o.append(_opt("kk_" + kid, "%s (%s €)" % [km[0], _eur(km[1])], money >= km[1], "rahat ei riitä"))
+			o.append(_opt("kk_" + kid, "%s (%s mk)" % [km[0], _eur(km[1])], money >= km[1], "rahat ei riitä"))
 		o.append(_opt("lopeta", "Lähde"))
 		return o
 	if who == "kalle_rosvo":  # ensilöylyjen jälkeen (#166): Rosvon pullo vai avaimet, ei lopetusta
@@ -8704,16 +8704,16 @@ func _talk_options(who := "") -> Array:
 				why = "tänään ei enää"
 			elif money < PONTIKKA_PRICE:
 				why = "rahat ei riitä"
-			o.append(_opt("pontikka", "Osta pullo pontikkaa (%s €)" % _eur(PONTIKKA_PRICE), why == "", why))
+			o.append(_opt("pontikka", "Osta pullo pontikkaa (%s mk)" % _eur(PONTIKKA_PRICE), why == "", why))
 			# Kantokeikka (#162): tarjous kerran päivässä, kesken ollessa muistutus paikasta.
 			if kalle_keikka.kesken:
 				o.append(_opt("keikka_missa", "Missä ne tavarat olikaan? (%d / %d kannettu)" % [kalle_keikka.toimitettu,
 					KalleKeikka.KUORMAT.size()]))
 			else:
 				var kk: String = kalle_keikka.ei_voi()
-				o.append(_opt("keikka", "Onko kantohommia? (%s €)" % _eur(kalle_keikka.palkka()), kk == "", kk, kk == ""))
+				o.append(_opt("keikka", "Onko kantohommia? (%s mk)" % _eur(kalle_keikka.palkka()), kk == "", kk, kk == ""))
 			if not has_korpihiiva and not mwine_locked:
-				o.append(_opt("hiiva", "Osta korpihiivaa (%s €, viini viidessä päivässä)" % _eur(KORPIHIIVA_PRICE),
+				o.append(_opt("hiiva", "Osta korpihiivaa (%s mk, viini viidessä päivässä)" % _eur(KORPIHIIVA_PRICE),
 					money >= KORPIHIIVA_PRICE, "rahat ei riitä"))
 		"taksi":
 			chat = false
@@ -8724,7 +8724,7 @@ func _talk_options(who := "") -> Array:
 				var taneli_fare: float = taneli_offer.hinta
 				var shut := closed_text("taneli", fposmod(clock_min + taneli_hop, 1440.0))
 				# Kajaani aukeaa näytöksessä III (V-262): lukko näkyy jo valikossa eikä vasta valinnan jälkeen.
-				o.append(_opt("taneli", "Pitkään Taneliin Kajaaniin (%s €, meno-paluu)%s" % [_eur(taneli_fare), _late_note(taneli_hop)],
+				o.append(_opt("taneli", "Pitkään Taneliin Kajaaniin (%s mk, meno-paluu)%s" % [_eur(taneli_fare), _late_note(taneli_hop)],
 					_kajaani_auki() and money >= taneli_fare and shut == "",
 					"Kajaaniin on vielä aikaa" if not _kajaani_auki()
 					else "baari on kiinni perillä, aukeaa klo %d" % int(OPEN_HOURS.taneli.x / 60.0) if shut != "" else "rahat ei riitä"))
@@ -8732,7 +8732,7 @@ func _talk_options(who := "") -> Array:
 				var r: Dictionary = Retket.LISTA[rid]
 				var offer := Retket.tarjous(rid, _in_vaala)
 				var lukossa: bool = rid in KAJAANIN_RETKET and not _kajaani_auki()
-				o.append(_opt("retki_" + rid, "%s (%s €, meno-paluu)%s" % [r.nimi, _eur(offer.hinta), _late_note(offer.hop_min)],
+				o.append(_opt("retki_" + rid, "%s (%s mk, meno-paluu)%s" % [r.nimi, _eur(offer.hinta), _late_note(offer.hop_min)],
 					money >= offer.hinta and not lukossa, "Kajaaniin on vielä aikaa" if lukossa else "rahat ei riitä"))
 			if not manamansalo.heard:
 				o.append(_opt("manamansalo_kerro", "Mikä se Manamansalon kuolemansaari oikein on?", true, "", true))
@@ -8742,14 +8742,14 @@ func _talk_options(who := "") -> Array:
 				o.append(_opt("matkaopas", "Onko sulla mitään esitettä näistä retkipaikoista?", true, "", true))
 		"leirintaalue":
 			chat = false
-			o.append(_opt("lupa", "Osta kalalupa (%s €): vuokraonki ja 8 matoa mukana" % _eur(KALALUPA_PRICE), money >= KALALUPA_PRICE and not kalalupa,
+			o.append(_opt("lupa", "Osta kalalupa (%s mk): vuokraonki ja 8 matoa mukana" % _eur(KALALUPA_PRICE), money >= KALALUPA_PRICE and not kalalupa,
 				"lupa on jo ostettu" if kalalupa else "rahat ei riitä", not kalalupa))
 			o.append(_opt("lampi_kysy", "Mitä lammessa on?"))
 		"taneli", "siitari":
 			var menu: Dictionary = TANELI_MENU if who == "taneli" else SIITARI_MENU
 			for id in menu:
 				var m: Array = menu[id]
-				o.append(_opt("juo_" + id, "%s (%s €)" % [m[0], _eur(m[1])], money >= m[1], "rahat ei riitä"))
+				o.append(_opt("juo_" + id, "%s (%s mk)" % [m[0], _eur(m[1])], money >= m[1], "rahat ei riitä"))
 		"visa":
 			chat = false
 			if _quiz_i < _quiz.size():
@@ -8760,7 +8760,7 @@ func _talk_options(who := "") -> Array:
 			if _tutka_stage == "pysaytys":
 				chat = false
 				var fine := _tutka_fine()
-				o.append(_opt("sakko_maksa", "Maksa sakko (%s €)" % _eur(fine), true, "", true))
+				o.append(_opt("sakko_maksa", "Maksa sakko (%s mk)" % _eur(fine), true, "", true))
 				o.append(_opt("sakko_selitys", "Mää vaan testasin, kulkeeko tää", true, "", true))
 			elif _tutka_stage == "tulos":
 				chat = false
@@ -8779,8 +8779,8 @@ func _talk_options(who := "") -> Array:
 				o.append(_opt("jatka", "Jatka matkaa", true, "", true))
 		"mopopojat":
 			_teini_myynti_valinnat(o)
-			o.append(_opt("kisa", "Kiihdytys Tunturi-Janin kanssa (panos %s €)" % _eur(RACE_BET), money >= RACE_BET, "rahat ei riitä", true))
-			o.append(_opt("kisa_iso", "Kiihdytys Pakoputki-Peteä vastaan (panos %s €, viritetty mopo)" % _eur(RACE_BET_BIG),
+			o.append(_opt("kisa", "Kiihdytys Tunturi-Janin kanssa (panos %s mk)" % _eur(RACE_BET), money >= RACE_BET, "rahat ei riitä", true))
+			o.append(_opt("kisa_iso", "Kiihdytys Pakoputki-Peteä vastaan (panos %s mk, viritetty mopo)" % _eur(RACE_BET_BIG),
 				money >= RACE_BET_BIG, "rahat ei riitä", true))
 		"nuoret":
 			_nuoret_new_day()
@@ -8795,10 +8795,10 @@ func _talk_options(who := "") -> Array:
 				o.append(_opt("jarkkari", "Haasta lavan järkkäri tappelemaan pihalle (kerran päivässä, illalla)", tappelu_ok,
 					"järkkäri on töissä vasta illalla 20–24" if not _between(clock_min, Vector2(20 * 60, 24 * 60)) else "tapeltu jo tänään"))
 				if _between(clock_min, Vector2(18 * 60, 23 * 60)):
-					o.append(_opt("purkka", "Osta portailla istuville lapsille uutta purukumia (%s €)" % _eur(1.5), money >= 1.5 and _purkka_day != day,
+					o.append(_opt("purkka", "Osta portailla istuville lapsille uutta purukumia (%s mk)" % _eur(1.5), money >= 1.5 and _purkka_day != day,
 						"lapset on jo ostettu onnellisiksi tänään" if _purkka_day == day else "rahat ei riitä"))
 				if not _kasetti:
-					o.append(_opt("kasetti_aanita", "Äänitä oma kasetti radiosta (tyhjä kasetti 1 €, 20 min)", money >= 1.0, "rahat ei riitä"))
+					o.append(_opt("kasetti_aanita", "Äänitä oma kasetti radiosta (tyhjä kasetti 1 mk, 20 min)", money >= 1.0, "rahat ei riitä"))
 				else:
 					o.append(_opt("kasetti_soita", "Laita oma kasetti soimaan teinien soittimeen", _kasetti_day != day, "kasetti on jo soinut tänään", true))
 			if _nuoret_yard and _between(clock_min, Vector2(18 * 60, 23 * 60)) and "korkki" in tilat.firsts:
@@ -8814,7 +8814,7 @@ func _talk_options(who := "") -> Array:
 				var m: Array = KauppaAuto.MENU[k]
 				var has: bool = {"makkara": has_sausage, "tikut": has_matches, "sokeri": has_sugar, "turbohiiva": has_turbo}.get(k, false)
 				var why := "on jo mukana" if has else ("rahat ei riitä" if money < m[1] else "")
-				o.append(_opt("auto_" + k, "%s (%s €)" % [m[0], _eur(m[1])], why == "", why))
+				o.append(_opt("auto_" + k, "%s (%s mk)" % [m[0], _eur(m[1])], why == "", why))
 		"vastaanotto":
 			o.append(_opt("huone", "Saisiko huoneen yöksi?"))
 			o.append(_opt("valita", "Huoneesta 12 kuuluu kauhea meteli"))
@@ -8825,44 +8825,44 @@ func _talk_options(who := "") -> Array:
 		"tyokkari":
 			o.append(_opt("jonota", "Jonota virkailijalle (puoli tuntia)", _tyokkari_day != day, "kävit jo tänään", true))
 			var duuni_aika := _between(clock_min, Vector2(8 * 60, 12 * 60))
-			o.append(_opt("kesaduuni", "Kesäduuni voimayhtiöllä: rantojen siivous (4 h, 28 €)", duuni_aika and _kesaduuni_day != day,
+			o.append(_opt("kesaduuni", "Kesäduuni voimayhtiöllä: rantojen siivous (4 h, 28 mk)", duuni_aika and _kesaduuni_day != day,
 				"hommia jaetaan aamulla 8–12" if not duuni_aika else "teit jo päivän työn", true))
 		"apteekki":
 			for id in APTEEKKI_MENU:
 				var am: Array = APTEEKKI_MENU[id]
 				var no_rx: bool = am[2] and reseptit <= 0
-				o.append(_opt("osta_" + id, "%s (%s €)" % [am[0], _eur(am[1])], money >= am[1] and not no_rx, "ei reseptiä" if no_rx else "rahat ei riitä"))
+				o.append(_opt("osta_" + id, "%s (%s mk)" % [am[0], _eur(am[1])], money >= am[1] and not no_rx, "ei reseptiä" if no_rx else "rahat ei riitä"))
 		"apteekki_taka":
 			for id in APTEEKKI_TAKA:
 				var price: float = APTEEKKI_MENU[id][1] * APTEEKKI_TAKA_MULT
-				o.append(_opt("osta_" + id, "%s (%s €)" % [APTEEKKI_MENU[id][0].trim_suffix(" ▲"), _eur(price)], money >= price, "rahat ei riitä"))
+				o.append(_opt("osta_" + id, "%s (%s mk)" % [APTEEKKI_MENU[id][0].trim_suffix(" ▲"), _eur(price)], money >= price, "rahat ei riitä"))
 		"manta":
 			_megamanta_option(o)
 			for id in MANTA_MENU:
 				var mm: Array = MANTA_MENU[id]
-				o.append(_opt("osta_" + id, "%s (%s €)" % [mm[0], _eur(mm[1])], money >= mm[1], "rahat ei riitä"))
+				o.append(_opt("osta_" + id, "%s (%s mk)" % [mm[0], _eur(mm[1])], money >= mm[1], "rahat ei riitä"))
 		"linja_kioski":
 			chat = false
 			for id in LINJA_KIOSKI:
 				var km: Array = LINJA_KIOSKI[id]
-				o.append(_opt("osta_" + id, "%s (%s €)" % [km[0], _eur(km[1])], money >= km[1], "rahat ei riitä"))
+				o.append(_opt("osta_" + id, "%s (%s mk)" % [km[0], _eur(km[1])], money >= km[1], "rahat ei riitä"))
 		"matkahuolto":
 			chat = false
 			var has := _bussi_lippu == "vaala"
-			o.append(_opt("lippu", "Lippu Vaalaan (%s €, laituri 1, seuraava klo %s)" % [_eur(BUSSI_HINTA), _hhmm(_bussi_seuraava("vaala", clock_min))],
+			o.append(_opt("lippu", "Lippu Vaalaan (%s mk, laituri 1, seuraava klo %s)" % [_eur(BUSSI_HINTA), _hhmm(_bussi_seuraava("vaala", clock_min))],
 				money >= BUSSI_HINTA and not has, "lippu on jo taskussa" if has else "rahat ei riitä", true))
 			o.append(_opt("aikataulu", "Mihin aikaan Vaalan kautta lähtee?"))
 			o.append(_opt("muut", "Mihin muualle täältä pääsee?"))
 		"zabuki":
 			for id in ZABUKI_MENU:
 				var m: Array = ZABUKI_MENU[id]
-				o.append(_opt("osta_" + id, "%s (%s €)" % [m[0], _eur(m[1])], money >= m[1], "rahat ei riitä"))
+				o.append(_opt("osta_" + id, "%s (%s mk)" % [m[0], _eur(m[1])], money >= m[1], "rahat ei riitä"))
 			var open_eve := _between(clock_min, Vector2(18 * 60, 23 * 60))
 			o.append(_opt("hengaile", "Hengaile kioskin edessä (tunti, vain illalla)", open_eve and _hengailu_day != day,
 				"kioskilla hengaillaan vasta illalla 18–23" if not open_eve else "hengailit jo tänään"))
 		"kerholainen":
 			var has := _kino_lippu_day == day
-			o.append(_opt("lippu", "Lippu iltanäytökseen (%s €)" % _eur(KINO_PRICE), money >= KINO_PRICE and not has,
+			o.append(_opt("lippu", "Lippu iltanäytökseen (%s mk)" % _eur(KINO_PRICE), money >= KINO_PRICE and not has,
 				"lippu on jo taskussa: istu käytävän viereen" if has else "rahat ei riitä", true))
 			o.append(_opt("ohjelma", "Mitä tänään näytetään?"))
 		"bandi":
@@ -8881,7 +8881,7 @@ func _talk_options(who := "") -> Array:
 			var has := _sisu_lippu_day == day
 			for kind: String in ["laatu", "toiminta"]:
 				var f: Array = sisu_int.film_today(day, kind)
-				o.append(_opt("lippu_" + kind, "Lippu: %s (%s, %s €)" % [f[0], "laatuelokuva" if kind == "laatu" else "toimintaleffa",
+				o.append(_opt("lippu_" + kind, "Lippu: %s (%s, %s mk)" % [f[0], "laatuelokuva" if kind == "laatu" else "toimintaleffa",
 					_eur(SISU_PRICE)], money >= SISU_PRICE and not has, "lippu on jo taskussa" if has else "rahat ei riitä", kind == "laatu"))
 			o.append(_opt("koppi", "Tarvitsetko apua kopissa?", _sisu_koppi_day != day and _sisu_koppi_tehty != day,
 				"kelat on jo vaihdettu tänään" if _sisu_koppi_tehty == day else "lupa on jo annettu: portaat parvelle"))
@@ -8900,24 +8900,24 @@ func _talk_options(who := "") -> Array:
 			o.append(_opt("atk_paasy", "Miten kurssille pääsee?"))
 			o.append(_opt("atk_ketka", "Keitä täällä käy?"))
 		"valjus":
-			o.append(_opt("huone", "Huone yöksi (%s €, avain ja aamiainen, päivä päättyy sängystä)" % _eur(VALJUS_PRICE),
+			o.append(_opt("huone", "Huone yöksi (%s mk, avain ja aamiainen, päivä päättyy sängystä)" % _eur(VALJUS_PRICE),
 				money >= VALJUS_PRICE and not _valjus_key, "avain on jo taskussa: huone 214 on oikealla" if _valjus_key else "rahat ei riitä", true))
 		"gasthaus":
 			for id in GASTHAUS_MENU:
 				var gm: Array = GASTHAUS_MENU[id]
-				o.append(_opt("ruoka_" + id, "%s (%s €)" % [gm[0], _eur(gm[1])], money >= gm[1], "rahat ei riitä"))
-			o.append(_opt("yo", "Huone yöksi (%s €, päivä päättyy)" % _eur(GASTHAUS_PRICE), money >= GASTHAUS_PRICE,
+				o.append(_opt("ruoka_" + id, "%s (%s mk)" % [gm[0], _eur(gm[1])], money >= gm[1], "rahat ei riitä"))
+			o.append(_opt("yo", "Huone yöksi (%s mk, päivä päättyy)" % _eur(GASTHAUS_PRICE), money >= GASTHAUS_PRICE,
 				"rahat ei riitä", true))
 		"siitari_sinikka":
 			o.append(_opt("tanssi", "Tanssitaanko?"))
 			var price: float = SIITARI_MENU.lonkero[1]
-			o.append(_opt("drinkki", "Tarjoa lonkero (%s €)" % _eur(price), money >= price, "rahat ei riitä"))
+			o.append(_opt("drinkki", "Tarjoa lonkero (%s mk)" % _eur(price), money >= price, "rahat ei riitä"))
 		"kauppias":
 			chat = false
 			if not interior.has_paid and interior.at_till:
 				var total: float = interior.till_total()
-				o.append(_opt("maksa", "Maksa %s €" % _eur(total), interior.can_pay(),
-					"%s € puuttuu" % _eur(total - interior.money)))
+				o.append(_opt("maksa", "Maksa %s mk" % _eur(total), interior.can_pay(),
+					"%s mk puuttuu" % _eur(total - interior.money)))
 				if not interior.can_pay() and interior.own_items():
 					o.append(_opt("jata", "Jätä omat ostokset tiskille"))
 			o.append(_opt("neuvo", "Mistä löytyy mitäkin?"))
@@ -8944,11 +8944,11 @@ func _talk_choose(id: String) -> void:
 		return
 	if id.begins_with("tiski_") and KAJ_TISKIT.has(_talk_who):
 		var tr := _on_kaj_tiski(_talk_who, id.trim_prefix("tiski_"))
-		_talk_box.reply(tr[0], _talk_options(), tr[1] + "   Rahaa %s €." % _eur(money))
+		_talk_box.reply(tr[0], _talk_options(), tr[1] + "   Rahaa %s mk." % _eur(money))
 		return
 	if id.begins_with("kk_") and _talk_who == "kmarket_kaj":
 		var kr := _on_kmarket_kaj(id.trim_prefix("kk_"))
-		_talk_box.reply(kr[0], _talk_options(), kr[1] + "   Rahaa %s €." % _eur(money))
+		_talk_box.reply(kr[0], _talk_options(), kr[1] + "   Rahaa %s mk." % _eur(money))
 		return
 	for r in rikos:
 		if r.choose(id):
@@ -9009,7 +9009,7 @@ func _talk_choose(id: String) -> void:
 			_talk_leirintaalue(id)
 		"taneli", "siitari":
 			var r: Array = _on_taneli(id.trim_prefix("juo_")) if _talk_who == "taneli" else _on_siitari(id.trim_prefix("juo_"))
-			_talk_box.reply(r[0], _talk_options(), r[1] + "   Rahaa %s €." % _eur(money))
+			_talk_box.reply(r[0], _talk_options(), r[1] + "   Rahaa %s mk." % _eur(money))
 		"visa":
 			_quiz_answer(int(id.trim_prefix("visa_")))
 		"siitari_sinikka":
@@ -9082,25 +9082,25 @@ func _talk_choose(id: String) -> void:
 			_talk_hotel(id)
 		"apteekki", "apteekki_taka":
 			var ar := _on_apteekki(id.trim_prefix("osta_"), _talk_who == "apteekki_taka")
-			_talk_box.reply(ar[0], _talk_options(), ar[1] + "   Rahaa %s €." % _eur(money))
+			_talk_box.reply(ar[0], _talk_options(), ar[1] + "   Rahaa %s mk." % _eur(money))
 		"manta":
 			if id == "megamanta":
 				_talk_box.close()
 				_start_megamanta()
 				return
 			var mr := _on_manta(id.trim_prefix("osta_"))
-			_talk_box.reply(mr[0], _talk_options(), mr[1] + "   Rahaa %s €." % _eur(money))
+			_talk_box.reply(mr[0], _talk_options(), mr[1] + "   Rahaa %s mk." % _eur(money))
 		"linja_kioski":
 			var kr := _on_linja_kioski(id.trim_prefix("osta_"))
-			_talk_box.reply(kr[0], _talk_options(), kr[1] + "   Rahaa %s €." % _eur(money))
+			_talk_box.reply(kr[0], _talk_options(), kr[1] + "   Rahaa %s mk." % _eur(money))
 		"matkahuolto":
 			match id:
 				"lippu":
 					if _bussi_osta("vaala"):
 						_talk_box.reply("Ole hyvä, lippu Vaalaan. Oulun auto lähtee laiturilta 1 kello %s. Kuljettajalle näytetään." % _hhmm(_bussi_seuraava("vaala", clock_min)),
-							_talk_options(), "Bussilippu Vaalaan −%s €. Rahaa %s €." % [_eur(BUSSI_HINTA), _eur(money)])
+							_talk_options(), "Bussilippu Vaalaan −%s mk. Rahaa %s mk." % [_eur(BUSSI_HINTA), _eur(money)])
 					else:
-						_talk_box.reply("Ei riitä, valitettavasti.", _talk_options(), "Rahaa %s €." % _eur(money))
+						_talk_box.reply("Ei riitä, valitettavasti.", _talk_options(), "Rahaa %s mk." % _eur(money))
 				"aikataulu":
 					var times := PackedStringArray()
 					for t: float in BUSSIT.vaala:
@@ -9115,7 +9115,7 @@ func _talk_choose(id: String) -> void:
 				_hengaile_kioskilla()
 				return
 			var r := _on_zabuki(id.trim_prefix("osta_"))
-			_talk_box.reply(r[0], _talk_options(), r[1] + "   Rahaa %s €." % _eur(money))
+			_talk_box.reply(r[0], _talk_options(), r[1] + "   Rahaa %s mk." % _eur(money))
 		"kerholainen":
 			match id:
 				"lippu":
@@ -9127,7 +9127,7 @@ func _talk_choose(id: String) -> void:
 					Sfx.play("coin", -4.0)
 					tilat.first("kino_lippu", 0.2)
 					_talk_box.reply("Kiitos! Paikat vapaat, käytävän viereen mahtuu hyvin. Valot sammuu, kun istut.", _talk_options(),
-						"Lippu −%s €. Istu käytävän viereen (rivi 5 oikealla). Rahaa %s €." % [_eur(KINO_PRICE), _eur(money)])
+						"Lippu −%s mk. Istu käytävän viereen (rivi 5 oikealla). Rahaa %s mk." % [_eur(KINO_PRICE), _eur(money)])
 				"ohjelma":
 					var f: Array = kino_int.film_today(day)
 					_talk_box.reply("Tänään \"%s\": %s. Kerhon oma valinta." % [f[0], f[1]], _talk_options(), "")
@@ -9178,7 +9178,7 @@ func _talk_choose(id: String) -> void:
 					var f: Array = sisu_int.film_today(day, _sisu_film)
 					var line := "Hyvä valinta! Tää on oikeaa elokuvaa, saat nähä." if _sisu_film == "laatu" else \
 						"No... jos ny välttämättä. Ens kerralla jotain oikeaa elokuvaa eikä sitä amerikkalaista paukuttelua."
-					_talk_box.reply(line, _talk_options(), "Lippu \"%s\" −%s €. Istu keskikäytävän viereen. Rahaa %s €." % [f[0], _eur(SISU_PRICE), _eur(money)])
+					_talk_box.reply(line, _talk_options(), "Lippu \"%s\" −%s mk. Istu keskikäytävän viereen. Rahaa %s mk." % [f[0], _eur(SISU_PRICE), _eur(money)])
 				"koppi":
 					_sisu_koppi_day = day
 					_talk_box.reply("Kysyit oikeaan aikaan! Koneenkäyttäjä on flunssassa. Kaks konetta, ja kelat vaihdetaan käsin: " +
@@ -9239,7 +9239,7 @@ func _talk_choose(id: String) -> void:
 		"valjus":
 			if id == "huone":
 				if money < VALJUS_PRICE or _valjus_key:
-					_talk_box.reply("Valitettavasti ei onnistu.", _talk_options(), "Rahaa %s €." % _eur(money))
+					_talk_box.reply("Valitettavasti ei onnistu.", _talk_options(), "Rahaa %s mk." % _eur(money))
 					return
 				money -= VALJUS_PRICE
 				_valjus_key = true
@@ -9247,13 +9247,13 @@ func _talk_choose(id: String) -> void:
 				Sfx.play("coin", -4.0)
 				tilat.first("hotelli_valjus", 0.4)
 				_talk_box.reply("Huone kaksi-yksi-neljä, avain tässä. Hissi on rikki, mutta huone on tuossa oikealla. Hyvää yötä!", _talk_options(),
-					"Huone maksettu −%s €. Mene sänkyyn huoneeseen (oikealla), niin päivä päättyy. Rahaa %s €." % [_eur(VALJUS_PRICE), _eur(money)])
+					"Huone maksettu −%s mk. Mene sänkyyn huoneeseen (oikealla), niin päivä päättyy. Rahaa %s mk." % [_eur(VALJUS_PRICE), _eur(money)])
 			return
 		"gasthaus":
 			if id.begins_with("ruoka_"):
 				var gm: Array = GASTHAUS_MENU[id.trim_prefix("ruoka_")]
 				if money < gm[1]:
-					_talk_box.reply("Ei riitä, kulta.", _talk_options(), "Rahaa %s €." % _eur(money))
+					_talk_box.reply("Ei riitä, kulta.", _talk_options(), "Rahaa %s mk." % _eur(money))
 					return
 				money -= gm[1]
 				_eat(1.0 - tilat.value("nalka"))
@@ -9261,7 +9261,7 @@ func _talk_choose(id: String) -> void:
 				tilat.add("moraali", gm[3])
 				Sfx.play("pickup", -6.0, 0.6)
 				_talk_box.reply("Emäntä: \"Hyvää ruokahalua.\"", _talk_options(),
-					"%s, −%s €. Nälkä lähti. Rahaa %s €." % [gm[0], _eur(gm[1]), _eur(money)])
+					"%s, −%s mk. Nälkä lähti. Rahaa %s mk." % [gm[0], _eur(gm[1]), _eur(money)])
 				return
 			_talk_box.close()
 			_gasthaus_sleep()
@@ -9535,7 +9535,7 @@ func _kaisua_paid(amount: float, why: String, tie: String) -> void:
 	else:
 		money += amount  # ei ansio: apurin palkka (kulu)
 	if why != "":
-		_show_message("%s: +%s €" % [why, _eur(amount)], 1.6)
+		_show_message("%s: +%s mk" % [why, _eur(amount)], 1.6)
 
 
 func _kaisua_food() -> void:
@@ -9581,7 +9581,7 @@ func _emanta_vastaus(id: String) -> String:
 	else:
 		var eur: float = et.emanta_valhe_raha
 		ansio(eur, "harmaa")
-		_queue_message("Emäntä painoi kouraan %s € \"leskelle\". Valhe maksoi itsensä, toistaiseksi." % _eur(eur), 4.0)
+		_queue_message("Emäntä painoi kouraan %s mk \"leskelle\". Valhe maksoi itsensä, toistaiseksi." % _eur(eur), 4.0)
 	_save_game()
 	return et[id]
 
@@ -10355,7 +10355,7 @@ func _hommat_reward() -> void:
 	mielihyva = clampf(mielihyva + 15.0, 0.0, 100.0)
 	Sfx.play("win", -4.0)
 	_santtu_line("Kaikki hommat tehty! Viiden tähden vieras!", false)
-	_queue_message("KAIKKI SANTUN HOMMAT TEHTY!\nSanttu antoi %s € palkkioksi, savukalaa ja pullon pontikkaa." % _eur(PEKKA_RIDE_PRICE), 5.0)
+	_queue_message("KAIKKI SANTUN HOMMAT TEHTY!\nSanttu antoi %s mk palkkioksi, savukalaa ja pullon pontikkaa." % _eur(PEKKA_RIDE_PRICE), 5.0)
 
 
 ## Mopolla Siitariin hommat kesken: Santtu huutaa perään ja soittaa Santulle.
@@ -10924,7 +10924,7 @@ func _start_mokki_chop() -> void:
 
 
 ## Tervahauta mökin pihan reunalla (tervahauta_game.gd): kerran päivässä; ennätys litroina talteen.
-const TERVA_PRICE := 1.5  # Santtu ostaa tervan (€ / litra)
+const TERVA_PRICE := 1.5  # Santtu ostaa tervan (mk / litra)
 
 
 func _terva_logic(e: bool) -> void:
@@ -10966,7 +10966,7 @@ func _tervahauta_done(g: Node3D) -> String:
 			tilat.first("tervahauta_valmis", 0.4)
 			tilat.add("stressi", 0.05)
 			_luottamus("tervahauta")
-			msg = "Hauta paloi loppuun: tervaa %d litraa. Santtu osti sen, +%s €." % [g.litres, _eur(pay)]
+			msg = "Hauta paloi loppuun: tervaa %d litraa. Santtu osti sen, +%s mk." % [g.litres, _eur(pay)]
 			if g.litres >= 34:
 				tilat.first("tervahauta_mestari", 0.3)
 				_luottamus("tervahauta_mestari")
@@ -10974,17 +10974,17 @@ func _tervahauta_done(g: Node3D) -> String:
 				msg += " Santtu: \"Parempaa kuin isoisän.\""
 		"paloi":
 			tilat.add("stressi", -0.1)
-			msg = "Hauta meni roihuksi: tervaa vain %d litraa. Santtu osti tilkan, +%s €." % [g.litres, _eur(pay)]
+			msg = "Hauta meni roihuksi: tervaa vain %d litraa. Santtu osti tilkan, +%s mk." % [g.litres, _eur(pay)]
 		"sammui":
 			tilat.add("stressi", -0.05)
-			msg = "Hauta sammui: tervaa %d litraa. Santtu osti tilkan, +%s €." % [g.litres, _eur(pay)]
+			msg = "Hauta sammui: tervaa %d litraa. Santtu osti tilkan, +%s mk." % [g.litres, _eur(pay)]
 		_:
-			msg = "Hautaa jäi vahtimatta: tervaa %d litraa. +%s €." % [g.litres, _eur(pay)]
+			msg = "Hautaa jäi vahtimatta: tervaa %d litraa. +%s mk." % [g.litres, _eur(pay)]
 	if saunalle > 0:  # viestit olettavat myynnin: tynnyrisaunan osuus perään
 		var kehu := " Santtu: \"Parempaa kuin isoisän.\"" if "isoisän" in msg else ""
 		msg = msg.split(" Santtu osti")[0].split(" +")[0]
 		msg += " Tynnyrisaunalle %d l (yhteensä %d / %d l)%s.%s" % [saunalle, tynnyri.terva, TynnyriSauna.TERVA_L,
-			", loput Santulle +%s €" % _eur(pay) if pay > 0 else "", kehu]
+			", loput Santulle +%s mk" % _eur(pay) if pay > 0 else "", kehu]
 	if g.litres > _terva_best:
 		_terva_best = g.litres
 	_save_game()
@@ -11118,7 +11118,7 @@ func _start_tiskit() -> void:
 
 func _atm_use() -> void:
 	if atm_day == day:
-		_show_message("Päivän nostoraja on käytetty. Huomenna taas 20 €.", 2.5)
+		_show_message("Päivän nostoraja on käytetty. Huomenna taas 20 mk.", 2.5)
 		Sfx.play("alert", -8.0)
 		return
 	# Lama: joskus kortti hylätään (uusi yritys onnistuu) tai pankki on laskenut nostorajaa. Kerran päivässä.
@@ -11137,9 +11137,9 @@ func _atm_use() -> void:
 	money += amount  # ei ansio: pankkiautomaatin nosto
 	Sfx.play("coin", -2.0)
 	if amount < Atm.DAILY:
-		_show_message("Pankki on laskenut nostorajaa: vain %s €. Rahaa nyt %s €." % [_eur(amount), _eur(money)], 3.0)
+		_show_message("Pankki on laskenut nostorajaa: vain %s mk. Rahaa nyt %s mk." % [_eur(amount), _eur(money)], 3.0)
 	else:
-		_show_message("Nostit %s €. Rahaa nyt %s €." % [_eur(amount), _eur(money)], 2.5)
+		_show_message("Nostit %s mk. Rahaa nyt %s mk." % [_eur(amount), _eur(money)], 2.5)
 	_save_game()
 
 
@@ -11571,7 +11571,7 @@ func _pitsa_start() -> void:
 		_show_message("Kokki: \"Yks haaste päivässä. Maha ei kestä, eikä mun uuni.\"", 3.0)
 		return
 	if money < PITSA_PRICE:
-		_show_message("Pitsahaaste: jos häviät, pitsa maksaa %s €. Rahat ei riitä." % _eur(PITSA_PRICE), 3.0)
+		_show_message("Pitsahaaste: jos häviät, pitsa maksaa %s mk. Rahat ei riitä." % _eur(PITSA_PRICE), 3.0)
 		return
 	pitsa_day = day
 	siitari_int.busy = true
@@ -11610,7 +11610,7 @@ func _on_pitsa_done(r: Dictionary) -> void:
 	else:
 		money -= PITSA_PRICE
 		tilat.add("stressi", 0.05)
-		_show_message("Pitsahaaste jäi kesken (%.1f siivua). Pitsa %s €, loput foliossa mukaan." % [eaten, _eur(PITSA_PRICE)], 4.0)
+		_show_message("Pitsahaaste jäi kesken (%.1f siivua). Pitsa %s mk, loput foliossa mukaan." % [eaten, _eur(PITSA_PRICE)], 4.0)
 	if eaten >= 6.0:
 		tilat.add("vireys", -0.1)  # ähky
 	_save_game()
@@ -11634,7 +11634,7 @@ func _on_siitari_acted(kind: String) -> void:
 			_talk_open("siitari", null, sh if sh != "" else "Mitäs laitetaan?")
 		"karaoke":
 			if money < KARAOKE_PRICE:
-				_show_message("Karaoke maksaa %s €. Rahat ei riitä." % _eur(KARAOKE_PRICE), 2.5)
+				_show_message("Karaoke maksaa %s mk. Rahat ei riitä." % _eur(KARAOKE_PRICE), 2.5)
 				return
 			money -= KARAOKE_PRICE
 			_start_karaoke()
@@ -11649,7 +11649,7 @@ func _on_siitari_acted(kind: String) -> void:
 				_raahe_quarrel()
 				return
 			if money < PAJATSO_PRICE:
-				_show_message("Pajatso vie euron. Rahat ei riitä.", 2.0)
+				_show_message("Pajatso vie markan. Rahat ei riitä.", 2.0)
 				return
 			_start_pajatso()
 		"hedelmapeli":
@@ -11660,7 +11660,7 @@ func _on_siitari_acted(kind: String) -> void:
 				_show_message("Seurue antoi vuoron. Hedelmäpeli on vapaa.", 2.5)
 				return
 			if money < PAJATSO_PRICE:
-				_show_message("Hedelmäpeli vie euron. Rahat ei riitä.", 2.0)
+				_show_message("Hedelmäpeli vie markan. Rahat ei riitä.", 2.0)
 				return
 			_start_hedelmapeli()
 		"tanssi_loppu":
@@ -11737,13 +11737,13 @@ func _gamble_result(what: String, net: float) -> void:
 	if net >= 10.0:
 		tilat.add("moraali", 0.15)
 		mielihyva = clampf(mielihyva + 6.0, 0.0, 100.0)
-		_show_message("%s: plussalla %s €! Tänään on onnenpäivä." % [what, _eur(net)], 3.0)
+		_show_message("%s: plussalla %s mk! Tänään on onnenpäivä." % [what, _eur(net)], 3.0)
 	elif net > 0.0:
-		_show_message("%s: plussalla %s €." % [what, _eur(net)], 2.5)
+		_show_message("%s: plussalla %s mk." % [what, _eur(net)], 2.5)
 	elif net < 0.0:
 		if net <= -5.0:
 			tilat.add("moraali", -0.05)
-		_show_message("%s vei %s €. Ei se mitään, se oli huvia." % [what, _eur(-net)], 2.5)
+		_show_message("%s vei %s mk. Ei se mitään, se oli huvia." % [what, _eur(-net)], 2.5)
 
 
 ## Sinikan kanssa peuhaaminen kantautuu Santulle: puhelu hetken päästä ja aamulla vielä motkotusta.
@@ -11821,7 +11821,7 @@ func _on_siitari(id: String) -> Array:
 			"sinikka_drinkki":
 				var price: float = SIITARI_MENU.lonkero[1]
 				if money < price:
-					return ["Ens kerralla sitten, kulta.", "Rahat ei riitä Sinikan lonkeroon (%s €)." % _eur(money)]
+					return ["Ens kerralla sitten, kulta.", "Rahat ei riitä Sinikan lonkeroon (%s mk)." % _eur(money)]
 				money -= price
 				Sfx.play("glass", -6.0, 0.9)
 				_sinikka_flirt()
@@ -11847,7 +11847,7 @@ func _on_siitari(id: String) -> Array:
 		return ["", ""]
 	var m: Array = SIITARI_MENU[id]
 	if money < m[1]:
-		return ["Rahat ei riitä.", "Rahaa %s €." % _eur(money)]
+		return ["Rahat ei riitä.", "Rahaa %s mk." % _eur(money)]
 	money -= m[1]
 	if id == "kahvi":
 		_coffee()
@@ -11859,7 +11859,7 @@ func _on_siitari(id: String) -> Array:
 	else:
 		Sfx.play("pickup", -8.0, 0.8)
 	tilat.first("siitari_" + id, 0.1)
-	return [SIITARI_LINES.pick_random(), "%s, −%s €." % [m[0], _eur(m[1])]]
+	return [SIITARI_LINES.pick_random(), "%s, −%s mk." % [m[0], _eur(m[1])]]
 
 
 ## Zabukin tiski: juoma tai hampurilainen (syödään saman tien).
@@ -11875,7 +11875,7 @@ func _nuoret_hupi(id: String) -> void:
 			Sfx.play("coin", -6.0)
 			_save_game()
 			_talk_box.reply("Lapset ovat liian nuoria tansseihin ja istuvat portailla. Ennen ne keräsi pureskellut purkat portaiden alta, pesi joessa ja käytti uudestaan. "
-				+ "Uusi paketti: \"Setä on paras! Ei tarvii enää pestä!\"", _talk_options(), "Purukumia −1,50 €, maine +1.")
+				+ "Uusi paketti: \"Setä on paras! Ei tarvii enää pestä!\"", _talk_options(), "Purukumia −1,50 mk, maine +1.")
 		"kasetti_aanita":
 			money -= 1.0
 			_kasetti = true
@@ -11914,7 +11914,7 @@ func _nuoret_hupi(id: String) -> void:
 				_talk_box.close()
 
 
-## Kesäduuni voimayhtiöllä (#183): rantojen siivous neljä tuntia, 28 €.
+## Kesäduuni voimayhtiöllä (#183): rantojen siivous neljä tuntia, 28 mk.
 func _kesaduuni() -> void:
 	_kesaduuni_day = day
 	ansio(28.0, "rehellinen")
@@ -11927,7 +11927,7 @@ func _kesaduuni() -> void:
 	Sfx.play("coin", -4.0)
 	_save_game()
 	_talk_box.reply("Voimayhtiön ranta-aluevastaava antaa kahdet hanskat ja jätesäkin. Neljässä tunnissa kertyy kymmenen säkkiä oksia, tölkkejä ja yksi kenkä.",
-		_talk_options(), "Kesäduuni +28 €. Voimat kuluivat.")
+		_talk_options(), "Kesäduuni +28 mk. Voimat kuluivat.")
 
 
 ## Pullonkeräys lavan pihalta aamulla (#183): tyhjät pullot ja tölkit pantiksi.
@@ -11943,7 +11943,7 @@ func _pullonkeraus() -> void:
 	Sfx.play("rattle", -4.0, 1.1)
 	_save_game()
 	_talk_box.reply(["Hei, se kerää meidän pullot! Kiitti, setä.", "Aamulla on aina enemmän pulloja ku väkeä. Ota vaan.", "Pantti jaetaan puoliksi. Ei, vitsi, ota kaikki."].pick_random(),
-		_talk_options(), "%d pulloa ja tölkkiä aidan takaa, pantti +%s €. Talteen %s. 40 minuuttia kului." % [n, _eur(pantti),
+		_talk_options(), "%d pulloa ja tölkkiä aidan takaa, pantti +%s mk. Talteen %s. 40 minuuttia kului." % [n, _eur(pantti),
 		_korkit_kasa(randi_range(1, 3))])
 
 
@@ -11965,7 +11965,7 @@ func _hengaile_kioskilla() -> void:
 func _on_zabuki(id: String) -> Array:
 	var m: Array = ZABUKI_MENU[id]
 	if money < m[1]:
-		return ["Ei riitä, kaveri.", "Rahaa %s €." % _eur(money)]
+		return ["Ei riitä, kaveri.", "Rahaa %s mk." % _eur(money)]
 	money -= m[1]
 	tilat.add("humala", m[2])
 	tilat.add("stressi", m[3])
@@ -11975,10 +11975,10 @@ func _on_zabuki(id: String) -> Array:
 		Sfx.play("pickup", -6.0, 0.6)
 		tilat.first("zabuki_burgeri", 0.2)
 		return [["Rasvaa ja suolaa, juuri sitä mitä tarvittiin.", "Kastike valuu hihaan. Ei haittaa.",
-			"Paras burgeri tällä puolen Oulujokea."].pick_random(), "%s, −%s €. Nälkä lähti." % [m[0], _eur(m[1])]]
+			"Paras burgeri tällä puolen Oulujokea."].pick_random(), "%s, −%s mk. Nälkä lähti." % [m[0], _eur(m[1])]]
 	Sfx.play("glass", -6.0, 0.9)
 	tilat.first("zabuki_" + id, 0.1)
-	return [ZABUKI_LINES.pick_random(), "%s, −%s €." % [m[0], _eur(m[1])]]
+	return [ZABUKI_LINES.pick_random(), "%s, −%s mk." % [m[0], _eur(m[1])]]
 
 
 ## Hotelli Siitari (siitari_interior.gd): vastaanotto ja huoneessa 12 riehuva Dingo. Nimmari kerran päivässä,
@@ -12027,7 +12027,7 @@ func _talk_hotel(id: String) -> void:
 				var paid := minf(money, DINGO_TV_SAKKO)
 				money -= paid
 				_talk_box.reply("KUKA HEITTI?! ...Sää. Sää et oo bändissä. Vahingot sun piikkiin! – Marjatta ovella", _talk_options(),
-					"Marjatta näki: huoneen vahingot −%s €. Maine +3 bändin silmissä." % _eur(paid))
+					"Marjatta näki: huoneen vahingot −%s mk. Maine +3 bändin silmissä." % _eur(paid))
 			else:
 				_talk_box.reply("YEAH! Suoraan parkkipaikalle! Sää oot kunniajäsen!", _talk_options(),
 					"Telkkari lensi ikkunasta. Moraali +, maine +3.")
@@ -12059,7 +12059,7 @@ func _tyokkari_jonota() -> void:
 ## ovelta mopon vierestä (mopo jäi pihaan).
 func _gasthaus_sleep() -> void:
 	if money < GASTHAUS_PRICE:
-		_show_message("Rahat ei riitä Gasthausiin (%s €)." % _eur(GASTHAUS_PRICE), 2.5)
+		_show_message("Rahat ei riitä Gasthausiin (%s mk)." % _eur(GASTHAUS_PRICE), 2.5)
 		return
 	money -= GASTHAUS_PRICE
 	Sfx.play("coin", -4.0)
@@ -13783,12 +13783,12 @@ func _on_urheilutalo_exited() -> void:
 func _on_urheilutalo_acted(kind: String) -> void:
 	if kind == "kahvio":
 		if money < 2.5:
-			_show_message("Limsaan tarvitaan 2,50 €. Rahaa %s €." % _eur(money), 3.0)
+			_show_message("Limsaan tarvitaan 2,50 mk. Rahaa %s mk." % _eur(money), 3.0)
 			return
 		money -= 2.5
 		tilat.add("stressi", -0.04)
 		Sfx.play("glass", -4.0)
-		_show_message("Limsa 2,50 €. Kylmää ja hieman liian makeaa. Rahaa %s €." % _eur(money), 3.0)
+		_show_message("Limsa 2,50 mk. Kylmää ja hieman liian makeaa. Rahaa %s mk." % _eur(money), 3.0)
 	elif kind == "dj":
 		_show_message("DJ: \"Toivebiisit täytyy kysyä edellisellä viikolla. Tänään soi tää.\"", 3.5)
 
@@ -13820,13 +13820,13 @@ func _on_apteekki(id: String, taka := false) -> Array:
 	if rx and reseptit <= 0:
 		return ["Kolmiolääkkeisiin tarvitaan resepti. Ilman sitä en voi myydä.", "Reseptejä 0."]
 	if money < price:
-		return ["Ei riitä, valitettavasti." if not taka else "Ei riitä. Tule takaisin kun on.", "Rahaa %s €." % _eur(money)]
+		return ["Ei riitä, valitettavasti." if not taka else "Ei riitä. Tule takaisin kun on.", "Rahaa %s mk." % _eur(money)]
 	money -= price
 	if rx:
 		reseptit -= 1
 	laake[id] = laake.get(id, 0) + 1
 	Sfx.play("pickup", -6.0, 0.8)
-	var note := "%s reppuun, −%s €. Ota sitten, kun on sen aika." % [m[0], _eur(price)]
+	var note := "%s reppuun, −%s mk. Ota sitten, kun on sen aika." % [m[0], _eur(price)]
 	if taka:
 		return [["Pussiin ja taskuun. Et ole nähnyt minua.", "Luukku kiinni, kiitos."].pick_random(), note]
 	if m[2]:
@@ -14015,7 +14015,7 @@ func _enter_lava(free := false) -> void:
 		if _lava_pass_now() == "pummi" and _lava_game != null:
 			_lava_game._intro_text("Pummilla sisällä! Farkut märkänä vyötäröön asti, mutta lippu jäi ostamatta.\n")
 		return
-	_show_message("Lippu ostetaan aidan portilta (%s €), portsari leimaa käden." % _eur(MopoTrip.LAVA_TICKET), 3.0)
+	_show_message("Lippu ostetaan aidan portilta (%s mk), portsari leimaa käden." % _eur(MopoTrip.LAVA_TICKET), 3.0)
 
 
 func _lava_start() -> void:
@@ -14162,8 +14162,8 @@ func _lava_gate() -> void:
 		return
 	if money < MopoTrip.LAVA_TICKET:
 		if _portsari != null:
-			_portsari.say("Lippu %s €. Ei rahaa, ei lavaa." % _eur(MopoTrip.LAVA_TICKET))
-		_show_message("Lippu maksaa %s €, rahaa %s €. Portsari ei päästä. %s" % [_eur(MopoTrip.LAVA_TICKET), _eur(money),
+			_portsari.say("Lippu %s mk. Ei rahaa, ei lavaa." % _eur(MopoTrip.LAVA_TICKET))
+		_show_message("Lippu maksaa %s mk, rahaa %s mk. Portsari ei päästä. %s" % [_eur(MopoTrip.LAVA_TICKET), _eur(money),
 			"Rahaton pääsee pummilla: aidan pää on järvessä, kahlaa ympäri (varo portsaria)."], 4.0)
 		return
 	money -= MopoTrip.LAVA_TICKET
@@ -14173,7 +14173,7 @@ func _lava_gate() -> void:
 	tilat.first("lava_lippu", 0.1)
 	if _portsari != null:
 		_portsari.say("Kättä. Noin, leima. Hyvää iltaa!")
-	_show_message("Lippu %s €, portsari leimasi käden. Portti auki: lavan ovelle!" % _eur(MopoTrip.LAVA_TICKET), 3.0)
+	_show_message("Lippu %s mk, portsari leimasi käden. Portti auki: lavan ovelle!" % _eur(MopoTrip.LAVA_TICKET), 3.0)
 
 
 func _lava_yard_logic() -> void:
@@ -14221,7 +14221,7 @@ func _on_portsari_busted() -> void:
 		mopo_trip.mopo.position = vl.gate_out + Vector3(0, 0.6, 0)
 		mopo_trip.mopo.speed = 0.0
 	Sfx.play("lose", -4.0)
-	_show_message("Portsari talutti sinut niskasta portista ulos: \"Leimaa ei näy! Lippu %s € tai kotiin.\"" % _eur(MopoTrip.LAVA_TICKET), 4.0)
+	_show_message("Portsari talutti sinut niskasta portista ulos: \"Leimaa ei näy! Lippu %s mk tai kotiin.\"" % _eur(MopoTrip.LAVA_TICKET), 4.0)
 
 
 ## Poliisin moporatsia (ratsia.gd) mopomatkan varrella: joka matkalla mahdollinen, iltaisin todennäköisempi.
@@ -14419,7 +14419,7 @@ func _poliisi_logic() -> void:
 		money -= fine
 		maine = clampf(maine - 5.0, 0.0, 100.0)
 		Sfx.play("lose", -4.0)
-		_show_message("Ajoit tutkan ohi pysähtymättä! Roivainen kirjasi kilven: sakko %s € postissa." % _eur(fine), 4.5)
+		_show_message("Ajoit tutkan ohi pysähtymättä! Roivainen kirjasi kilven: sakko %s mk postissa." % _eur(fine), 4.5)
 
 
 ## Sakko tai selittely: palauttaa [Roivaisen repliikki, inforivi].
@@ -14432,12 +14432,12 @@ func _tutka_result(excuse: bool) -> Array:
 				"Selitys meni läpi: pelkkä varoitus."]
 		fine += 20.0
 		money -= minf(fine, money)
-		return ["Testaa jarruja seuraavaks. Rikesakko %s euroa, ja selittely maksaa vähän päälle." % _eur(fine),
-			"Sakko %s € (selittely +20 €)." % _eur(fine)]
+		return ["Testaa jarruja seuraavaks. Rikesakko %s markkaa, ja selittely maksaa vähän päälle." % _eur(fine),
+			"Sakko %s mk (selittely +20 mk)." % _eur(fine)]
 	money -= minf(fine, money)
 	maine = clampf(maine + 1.0, 0.0, 100.0)
-	return ["Kiitos. Rikesakko %s euroa. Ja hiljempaa sillalle, siellä on lapsia kalassa." % _eur(fine),
-		"Sakko %s € maksettu. Roivainen arvostaa, maine Vaalassa +1." % _eur(fine)]
+	return ["Kiitos. Rikesakko %s markkaa. Ja hiljempaa sillalle, siellä on lapsia kalassa." % _eur(fine),
+		"Sakko %s mk maksettu. Roivainen arvostaa, maine Vaalassa +1." % _eur(fine)]
 
 
 ## Jantulle tarjotaan: hän herää hetkeksi ja kertoo, missä Roivainen ratsaa tänään (tai ettei ratsiaa ole).
@@ -14506,7 +14506,7 @@ func _ratsia_logic() -> void:
 		_rikos_event("ratsia_ohi", {})  # luku 7 (#170): paketti tarakalla nähtiin (rikos/kuriiri.gd)
 		Sfx.play("lose", -4.0)
 		_ratsia.say_wave("Seis! Perkele...")
-		_show_message("Ajoit ratsian ohi! Roivainen kirjasi rekisterinumeron: sakko %s € postissa ja maine Vaalassa laski." % _eur(fine), 4.5)
+		_show_message("Ajoit ratsian ohi! Roivainen kirjasi rekisterinumeron: sakko %s mk postissa ja maine Vaalassa laski." % _eur(fine), 4.5)
 
 
 func _ratsia_stop() -> void:
@@ -14538,7 +14538,7 @@ func _ratsia_blow(excuse: bool) -> Array:
 		tilat.first("ratsia_torkea", 0.4)
 		Sfx.play("lose", -4.0)
 		return [pre + "%s. Törkeä rattijuopumus! Tästä tulee kunnon sakot. Ajakaa nyt sitten hiljaa." % pt,
-			"Sakko %s €%s." % [_eur(fine), "" if fine >= RATSIA_FINE_DUI_BAD else " (enempää ei ollut)"]]
+			"Sakko %s mk%s." % [_eur(fine), "" if fine >= RATSIA_FINE_DUI_BAD else " (enempää ei ollut)"]]
 	if pr >= 0.5:
 		var fine := minf(RATSIA_FINE_DUI, money)
 		money -= fine
@@ -14549,14 +14549,14 @@ func _ratsia_blow(excuse: bool) -> Array:
 		_advance_clock(60.0)
 		tilat.add("humala", -0.2)
 		return [pre + "%s. Rattijuopumus. Avaimet otetaan tunniksi, istukaa tuohon pientareelle selviämään." % pt,
-			"Sakko %s €%s. Tunti pientareella, humala laski." % [_eur(fine), "" if fine >= RATSIA_FINE_DUI else " (enempää ei ollut)"]]
+			"Sakko %s mk%s. Tunti pientareella, humala laski." % [_eur(fine), "" if fine >= RATSIA_FINE_DUI else " (enempää ei ollut)"]]
 	var hum := "Nollat." if pr < 0.05 else "%s, alle rajan." % pt
 	if randf() < 0.35:
 		var fault: String = MOPO_FAULTS.pick_random()
 		var fine := minf(RATSIA_FINE_FAULT, money)
 		money -= fine
 		tilat.add("stressi", -0.05)
-		return [pre + "%s Mutta mopossa on vikaa: %s Korjatkaa se." % [hum, fault], "Rikesakko %s €." % _eur(fine)]
+		return [pre + "%s Mutta mopossa on vikaa: %s Korjatkaa se." % [hum, fault], "Rikesakko %s mk." % _eur(fine)]
 	tilat.add("moraali", 0.05)
 	return [pre + "%s Mopo on kunnossa. Hyvää illanjatkoa ja ajakaa varovasti." % hum, "Puhallus puhdas. Matka jatkuu."]
 
@@ -14637,12 +14637,12 @@ func _on_race_finished(won: bool, my_time: float, opp_time: float) -> void:
 		# Luku 4 alkaa: pojat ohjaavat Gasthausiin, jonka emäntä kertoo junista (quests.gd luku4 vihje).
 		var tip := "\nMopopojat: \"Ja kotiin pääsee junalla. Kysy Gasthausin emännältä, se tietää junat.\"" \
 			if first_win and not "asema_vaala" in tilat.firsts else ""
-		_show_message("Voitit kiihdytyksen (%s)! +%s €. Mopopojat katsoo mopoa uusin silmin.%s" % [t, _eur(_race_bet), tip],
+		_show_message("Voitit kiihdytyksen (%s)! +%s mk. Mopopojat katsoo mopoa uusin silmin.%s" % [t, _eur(_race_bet), tip],
 			5.5 if tip != "" else 4.0)
 	else:
 		money -= _race_bet
 		tilat.add("moraali", -0.05)
-		_show_message("Hävisit kiihdytyksen (%s). Panos %s € meni. \"Hanki parempi mopo, ukko.\"" % [t, _eur(_race_bet)], 4.0)
+		_show_message("Hävisit kiihdytyksen (%s). Panos %s mk meni. \"Hanki parempi mopo, ukko.\"" % [t, _eur(_race_bet)], 4.0)
 
 
 ## Räkäleima (rakaleima_game.gd): pummilla lavan pihalle päässyt kopioi tuoreen leiman pihalla juovan teinin kädestä.
@@ -14786,14 +14786,14 @@ const LAVA_BAR_LINES := ["Tuoppi tulee.", "Kylmää on, olkaa hyvä.", "Humppave
 
 func _lava_bar() -> Array:
 	if money < LAVA_BEER:
-		return ["Ei riitä rahat, ystävä.", "Rahaa %s €." % _eur(money)]
+		return ["Ei riitä rahat, ystävä.", "Rahaa %s mk." % _eur(money)]
 	money -= LAVA_BEER
 	tilat.add("humala", 0.14)
 	tilat.add("stressi", 0.1)
 	tilat.add("moraali", 0.05)
 	Sfx.play("glass", -6.0, 0.9)
 	tilat.first("lava_baari", 0.1)
-	return [LAVA_BAR_LINES.pick_random(), "Tuoppi, −%s €. Rahaa %s €." % [_eur(LAVA_BEER), _eur(money)]]
+	return [LAVA_BAR_LINES.pick_random(), "Tuoppi, −%s mk. Rahaa %s mk." % [_eur(LAVA_BEER), _eur(money)]]
 
 
 func _on_lava_finished(score: float) -> void:
@@ -15094,7 +15094,7 @@ func _teini_myynti_valinnat(o: Array) -> void:
 		if laake.get(k, 0) <= 0 or not LAAKE_JATKE.has(_laake_base(k)):
 			continue
 		var risk := _teini_riski(k)
-		o.append(_opt("myy_" + k, "Myy %s (%s €)%s" % [_laake_label(k), _eur(_teini_hinta(k)), ", kiinnijäämisriski %d %%" % roundi(risk * 100.0) if risk > 0.0 else ""]))
+		o.append(_opt("myy_" + k, "Myy %s (%s mk)%s" % [_laake_label(k), _eur(_teini_hinta(k)), ", kiinnijäämisriski %d %%" % roundi(risk * 100.0) if risk > 0.0 else ""]))
 
 
 func _teini_hinta(key: String) -> float:
@@ -15129,7 +15129,7 @@ func _teini_myy(key: String, roll := -1.0, fight := Callable(), caught := "", li
 	var line: String = "Hyvää kamaa! Ei kysytä mistä." if pot >= 1.0 else ["Hmm, aika mietoa... mut ok.", "Vähän laimeeta, mut kelpaa.", "Joo joo, ota rahat."].pick_random()
 	if lines.size() == 2:
 		line = (lines[0] if pot >= 1.0 else lines[1]).pick_random()
-	_talk_box.reply(line, _talk_options(), "+%s €. Rahaa %s €." % [_eur(price), _eur(money)])
+	_talk_box.reply(line, _talk_options(), "+%s mk. Rahaa %s mk." % [_eur(price), _eur(money)])
 
 
 func _start_teini_fight() -> void:
@@ -15191,7 +15191,7 @@ func _teini_tulos(won: bool) -> String:
 	maine = clampf(maine - 5.0, 0.0, 100.0)
 	_advance_clock(KO_MINUTES)
 	Sfx.play("glass", -6.0, 0.8)
-	return "Hävisit! Teini ryösti kaiken: %s € ja %d annosta lääkkeitä. Heräsit tunnin päästä. Maine −5." % [_eur(took), pills]
+	return "Hävisit! Teini ryösti kaiken: %s mk ja %d annosta lääkkeitä. Heräsit tunnin päästä. Maine −5." % [_eur(took), pills]
 
 
 # --- Huumekaupan riskit (scripts/rikos/, osa.gd) -----------------------------------------------------------------
@@ -15330,7 +15330,7 @@ func _lava_tappelu_end(won: bool, bags_used: int, thrown: int) -> void:
 		tilat.add("kipu", -0.2)
 		tilat.add("moraali", -0.1)
 		maine = clampf(maine - 3.0, 0.0, 100.0)
-		_show_message("Hävisit! Järkkäri vei %s ja käski lähteä ennen leimatarkastusta. Maine −3." % ("%s €" % _eur(took) if took > 0.0 else "ylpeyden"), 4.0)
+		_show_message("Hävisit! Järkkäri vei %s ja käski lähteä ennen leimatarkastusta. Maine −3." % ("%s mk" % _eur(took) if took > 0.0 else "ylpeyden"), 4.0)
 
 
 func _siitari_fight_end(won: bool, bags_used: int, thrown: int) -> void:
@@ -15363,7 +15363,7 @@ func _siitari_fight_end(won: bool, bags_used: int, thrown: int) -> void:
 		tilat.add("kipu", -0.2)
 		tilat.add("moraali", -0.1)
 		maine = clampf(maine - 3.0, 0.0, 100.0)
-		var lost := "%s €" % _eur(took) if took > 0.0 else "ylpeyden"
+		var lost := "%s mk" % _eur(took) if took > 0.0 else "ylpeyden"
 		if raahe:
 			siitari_int.raahe_say("Pajatso on meiän, sanoin mää!", 0)
 			_show_message("Hävisit! Kajaanin jätkät vei %s ja jatkaa pajatsoa." % lost, 3.5)
@@ -18182,7 +18182,7 @@ func _pass_out(kanni := false) -> void:
 			"Sammuit kesken illan. Joku kuskasi sut kämpille ja jätti oven auki.\n")
 	if kanni:
 		money -= lost
-		intro = "Joit liikaa ja sammuit kesken päivän.\n" + intro + ("Lompakosta puuttuu %d €.\n" % lost if lost > 0 else "")
+		intro = "Joit liikaa ja sammuit kesken päivän.\n" + intro + ("Lompakosta puuttuu %d mk.\n" % lost if lost > 0 else "")
 	state = "cutscene"
 	player.controls_enabled = false
 	var krapula := "Krapula jyskyttää ohimoilla.\n" if drunk else "Selkä on jumissa ja silmät rähmällä.\n"
@@ -18962,7 +18962,7 @@ func _maybe_screenshot() -> void:
 			print("PJ ikkuna %s, skaala %.2f, siima %s, kolikoita %d" % [get_viewport().get_visible_rect().size, pg._scale, pg.siima,
 				pg.coins])
 			await snap.call("_alku.png")
-			# Vaihtokone: 2 € -> kaksi euron kolikkoa kuppiin; syöttö kiinnikkeen raosta pidikkeeseen.
+			# Vaihtokone: 2 mk -> kaksi markan kolikkoa kuppiin; syöttö kiinnikkeen raosta pidikkeeseen.
 			pg._change()
 			await snap.call("_vaihto.png", 8)
 			var tc := Time.get_ticks_msec()
@@ -26204,7 +26204,7 @@ func _maybe_screenshot() -> void:
 			await snap.call("sakko", rv + vl.poliisi_out * 4.0 + leave * 4.0 + Vector3(0, 2.0, 0), rv + leave * 4.0 + Vector3(0, 1.0, 0), true)
 			var m0 := money
 			_talk_choose("sakko_maksa")
-			print("POLIISI sakko %.0f €, vaihe %s, vaihtoehdot %s" % [m0 - money, _tutka_stage, _talk_options().map(func(o): return o.id)])
+			print("POLIISI sakko %.0f mk, vaihe %s, vaihtoehdot %s" % [m0 - money, _tutka_stage, _talk_options().map(func(o): return o.id)])
 			_talk_choose("jatka")
 			# Jalan Jantun luo ja kalja.
 			_mopo_dismount()
@@ -26977,7 +26977,7 @@ func _maybe_screenshot() -> void:
 			# 1. Junalla Vaalasta.
 			_hud.visible = true
 			walker_out.activate_camera()
-			say.call("Junalla Vaalasta", "Vaalan asemalla laiturille ja E: lippu Kajaaniin 9,40 €. Kello siirtyy seuraavaan lähtöön (kuusi vuoroa kumpaankin suuntaan).")
+			say.call("Junalla Vaalasta", "Vaalan asemalla laiturille ja E: lippu Kajaaniin 9,40 mk. Kello siirtyy seuraavaan lähtöön (kuusi vuoroa kumpaankin suuntaan).")
 			await frames.call(120)
 			_juna_laituri("kajaani")
 			await frames.call(45)
@@ -28945,7 +28945,7 @@ func _maybe_screenshot() -> void:
 			return
 		"valjus":
 			# Hotelli Valjus (docs/pelin-sisalto.md "Kajaani"): ovi Kauppakadulla, aula ja huone kuvina, huone vastaanotolta
-			# (−VALJUS_PRICE €, avain), sänky ilman avainta ei käy, sängystä uusi päivä KAJAANISSA hotellin ovelta
+			# (−VALJUS_PRICE mk, avain), sänky ilman avainta ei käy, sängystä uusi päivä KAJAANISSA hotellin ovelta
 			# (tila in_kajaani, kello DAY_START), sammuminen Kajaanin kadulla / linja-autoasemalla / Pitkässä Tanelissa vie
 			# samaan hotelliin (yö laskuun, rahat eivät mene miinukselle) ja paluu junalla Vaalaan toimii yön jälkeen.
 			var saved_vj := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta (yöt tallentavat)
@@ -30233,7 +30233,7 @@ func _take_cache(town: String) -> void:
 	Sfx.play("win", -4.0)
 	tilat.add("moraali", 0.2)
 	tilat.first("asema_katko", 0.3)
-	_show_message("Muovikassissa rypistynyt satanen! +%s €. Juoppo puhui totta.\nSatasen välissä on lääkärin resepti: kipulääkkeitä apteekista!" % _eur(CACHE_MONEY), 5.0)
+	_show_message("Muovikassissa rypistynyt satanen! +%s mk. Juoppo puhui totta.\nSatasen välissä on lääkärin resepti: kipulääkkeitä apteekista!" % _eur(CACHE_MONEY), 5.0)
 	_save_game()
 
 ## Kartan kätkömerkit: [asema, paikka (Vaalassa maailman x/z, Vaalassa Vaalan kehyksen x/z)] kerrotuille kätköille.

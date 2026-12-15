@@ -265,7 +265,7 @@ static func _matkustajakoti(v: Node3D) -> PackedVector2Array:
 	return poly
 
 
-## Gasthaus siiven länsiovella (X = 0, katsoo -X:ään): kyltti lipan yllä, "HUONEET 10 €" ja ruokalista oven pielessä
+## Gasthaus siiven länsiovella (X = 0, katsoo -X:ään): kyltti lipan yllä, "HUONEET 10 mk" ja ruokalista oven pielessä
 ## (hinnat main.gd GASTHAUS_MENU), lamppu, porras ja ovi "gasthaus" Vaalan ovilistaan (herätys oven edessä pihalla).
 static func _gasthaus(v: Node3D, root: Node3D, at: Callable, a_w: Vector2) -> void:
 	var z: float = GASTHAUS_OVI.y
@@ -274,7 +274,7 @@ static func _gasthaus(v: Node3D, root: Node3D, at: Callable, a_w: Vector2) -> vo
 		Color(0.6, 0.5, 0.2), "Georgia")
 	plate.position = Vector3(-0.12, 3.45, z)
 	plate.rotation.y = face
-	var price := B.sign_plate(root, "HUONEET 10 €", Color(0.95, 0.93, 0.86), Color(0.16, 0.24, 0.16), 0.22, 36,
+	var price := B.sign_plate(root, "HUONEET 10 mk", Color(0.95, 0.93, 0.86), Color(0.16, 0.24, 0.16), 0.22, 36,
 		Color(0.16, 0.24, 0.16), "Georgia")
 	# Oven karmi on 1,1 m leveä (z 14,25–15,35): kyltit sen eteläpuolelle (+z), levyn sisäreuna 0,12 m karmista.
 	var pw := float(price.get_meta("width"))
@@ -290,7 +290,7 @@ static func _gasthaus(v: Node3D, root: Node3D, at: Callable, a_w: Vector2) -> vo
 	var dq: Vector2 = at.call(-0.05, z)
 	var out := Vector3(-a_w.x, 0, -a_w.y)
 	var front := Vector3(dq.x, v.h(dq.x, dq.y), dq.y) + out * 2.2
-	v.doors.append({"id": "gasthaus", "pos": front, "out": out, "hint": "Gasthausiin (huone yöksi 10 €)"})
+	v.doors.append({"id": "gasthaus", "pos": front, "out": out, "hint": "Gasthausiin (huone yöksi 10 mk)"})
 
 
 ## Puuovi valkoisin karmein ja porras (tienpuoleinen julkisivu z = fz).

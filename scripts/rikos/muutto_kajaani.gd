@@ -2,7 +2,7 @@ extends "res://scripts/rikos/osa.gd"
 ## Luku 8 Muutto (#170, docs/tarinarunko.md "Luku 8: Muutto" ja "Loput"). Kun luku 7 on tehty (toimeentulo ja asunto),
 ## Kajaanin kämpän ovelle tulee kohta. Asunto ratkaisee talon: Helenan vuokrailmoitus (kaks huonetta ja keittiö) on
 ## keskustassa Pohjolankatu 12:ssa, Valjuksen ilmoitustaulun yksiö ja pomon kämppä Lehtikankaalla Sudenpolku 4:ssä
-## (talot OSM:stä, assets/kajaani/kartta.json; kumpikin 90-luvun kerrostalo). Muuttoraha MUUTTORAHA € (takuu ja
+## (talot OSM:stä, assets/kajaani/kartta.json; kumpikin 90-luvun kerrostalo). Muuttoraha MUUTTORAHA mk (takuu ja
 ## ensimmäinen vuokra). Ovella kysytään kerran: "Muutetaanko? Tästä ei ole paluuta." Suostuttua yö Valjuksessa
 ## (main.gd _kajaani_morning) ja muuttopäivän aamuna loppu valitaan mittareista (valitse), loppukohtaus kämpän ovella
 ## (cutscene.gd tarina_loppu) ja päiväkirjaan LOPPU (endings.gd TARINA). Salaisen lopun ehdoilla Santtu tuo ensin
@@ -18,7 +18,7 @@ const MuuttoProps := preload("res://scripts/muutto_props.gd")
 
 const MUUTTORAHA := 200
 const KYSYMYS := "Muutetaanko? Tästä ei ole paluuta."
-const EI_RAHAA := "Kajaanin kämppä. Muuttoon tarvitaan %d € (takuu ja ensimmäinen vuokra). Sulla on %d €."
+const EI_RAHAA := "Kajaanin kämppä. Muuttoon tarvitaan %d mk (takuu ja ensimmäinen vuokra). Sulla on %d mk."
 const MUUTTO_OK := "Muutetaan."
 const MUUTTO_EI := "Ei vielä."
 const KOTI := "Kajaanin kämppä: koti. Muuttolaatikot on vielä purkamatta."
@@ -540,7 +540,7 @@ func aamu(_at_m: bool) -> String:
 
 func progress(key: String) -> String:
 	if key == "muuttoraha":
-		return "%d / %d €" % [mini(int(game.money), MUUTTORAHA), MUUTTORAHA]
+		return "%d / %d mk" % [mini(int(game.money), MUUTTORAHA), MUUTTORAHA]
 	return ""
 
 
@@ -551,7 +551,7 @@ func tavarat() -> Array:
 func riskit() -> Dictionary:
 	if not luku7_tehty() or loppu > 0:
 		return {}
-	return {"otsikko": "Muutto Kajaaniin", "rivit": ["Muuttoraha: %d / %d €" % [mini(int(game.money), MUUTTORAHA), MUUTTORAHA],
+	return {"otsikko": "Muutto Kajaaniin", "rivit": ["Muuttoraha: %d / %d mk" % [mini(int(game.money), MUUTTORAHA), MUUTTORAHA],
 		"Muuttopäivän aamuna mittarit ratkaisevat lopun."]}
 
 

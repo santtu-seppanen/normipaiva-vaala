@@ -233,9 +233,9 @@ func options(who: String, o: Array) -> void:
 			0:
 				if akku == "":
 					var m: float = game.money
-					o.append(game._opt("amikset_akku_loytynyt", "Ota Pertzan \"löytynyt\" akku (%d €, ei kysellä mistä)" % int(AKKU_LOYTYNYT),
+					o.append(game._opt("amikset_akku_loytynyt", "Ota Pertzan \"löytynyt\" akku (%d mk, ei kysellä mistä)" % int(AKKU_LOYTYNYT),
 						m >= AKKU_LOYTYNYT, "Rahat ei riitä", true))
-					o.append(game._opt("amikset_akku_ostettu", "Osta uusi akku K-Marketista (%d €)" % int(AKKU_UUSI),
+					o.append(game._opt("amikset_akku_ostettu", "Osta uusi akku K-Marketista (%d mk)" % int(AKKU_UUSI),
 						m >= AKKU_UUSI, "Rahat ei riitä", true))
 				else:
 					o.append(game._opt("amikset_korjaa", "Auta korjaamaan Talbot (akku, tulpanjohdot, kiilahihna)", true, "", true))
@@ -304,13 +304,13 @@ func valitse_akku(mista: String) -> void:
 		akku = "loytynyt"
 		t.aseta_lippu("akku_loytynyt")
 		t.muuta("kuumuus", 5.0)
-		game._show_message("Pertza kaivaa akun takakontista. Kyljessä on raaputettu tarra: \"SAHAN TYÖMAA\". Pertza: \"Älä kysy.\" (%d €)" %
+		game._show_message("Pertza kaivaa akun takakontista. Kyljessä on raaputettu tarra: \"SAHAN TYÖMAA\". Pertza: \"Älä kysy.\" (%d mk)" %
 			int(AKKU_LOYTYNYT), 5.0)
 	else:
 		game.money -= AKKU_UUSI
 		akku = "ostettu"
 		t.aseta_lippu("akku_ostettu")
-		game._show_message("Haet K-Marketista uuden akun, kuitti taskussa. Masa: \"Tää on niinku virallinen auto nyt.\" (%d €)" %
+		game._show_message("Haet K-Marketista uuden akun, kuitti taskussa. Masa: \"Tää on niinku virallinen auto nyt.\" (%d mk)" %
 			int(AKKU_UUSI), 5.0)
 	game._save_game()
 

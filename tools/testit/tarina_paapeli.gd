@@ -5,7 +5,7 @@ extends Node
 ## pääpolun avoin vaihe, päiväkirjan näkyvät luvut ja avainten ehto (aina "luvut", vaikka luottamus olisi täynnä).
 ## Lopuksi luottamus 49 -> Santun "Melekein", 50 -> avaimet, näytös 2, mopo auki, Vaala päiväkirjaan ja tallennus.
 ## Tasapaino: tyypillinen peli oikeilla main._luottamus-syillä päivä päivältä; avainten päivä tulostetaan ja tarkistetaan (tavoite 5–7).
-## Rahat (V-251): sama tyypillinen peli ja ahkera peli euroina pelin omista hinnoista ja Kaisuan peltojen pinta-aloista;
+## Rahat (V-251): sama tyypillinen peli ja ahkera peli markkoina pelin omista hinnoista ja Kaisuan peltojen pinta-aloista;
 ## tyypillisen loppusaldo tarkistetaan näytöksen II ensimmäisiä menoja (akku, viikko majapaikassa) vasten, ahkeran tulostetaan.
 ## Rivit TP, viat TESTI VIKA.
 
@@ -333,7 +333,7 @@ func _rahat() -> void:
 		[palkkio + koti, 0.0, 0.0],  # Kotipelto kasvaa kolmessa päivässä uudelleen niittokypsäksi
 	]
 	var a := _rahat_rivi("ahkera", ahk)
-	print("TP rahat: ketjut: Kotipellon heinät %.0f €, Tienvarsipellon vilja %.0f €, Isopellon kevättyöt %.0f €, Ojanvarren pimeä %.0f €, Raija %.0f €, täysi tervahauta %.0f €, Kallen 6 keikkaa %.0f €" % [
+	print("TP rahat: ketjut: Kotipellon heinät %.0f mk, Tienvarsipellon vilja %.0f mk, Isopellon kevättyöt %.0f mk, Ojanvarren pimeä %.0f mk, Raija %.0f mk, täysi tervahauta %.0f mk, Kallen 6 keikkaa %.0f mk" % [
 		koti, tienvarsi, kevat, pimea, raija, tynnyri_eur, kalle])
 	var akku: float = Amikset.AKKU_UUSI
 	var viikko: float = Kamppa.KAMPAT.gasthaus.vuokra
@@ -342,12 +342,12 @@ func _rahat() -> void:
 	var auto := 1.0e9
 	for m in preload("res://scripts/rikos/oma_auto.gd").AUTOT:
 		auto = minf(auto, float(m.hinta))
-	print("TP rahat: näytöksen II menot: akku %.0f €, Gasthaus %.0f €/vk, Kiertotie kalustettuna %.0f €, halvin auto %.0f €" % [
+	print("TP rahat: näytöksen II menot: akku %.0f mk, Gasthaus %.0f mk/vk, Kiertotie kalustettuna %.0f mk, halvin auto %.0f mk" % [
 		akku, viikko, kiertotie, auto])
-	_ok(t[0] >= akku + viikko, "rahat: tyypillinen rehellinen saldo %.0f € riittää akkuun ja viikkoon Gasthausissa (%.0f €)" % [
+	_ok(t[0] >= akku + viikko, "rahat: tyypillinen rehellinen saldo %.0f mk riittää akkuun ja viikkoon Gasthausissa (%.0f mk)" % [
 		t[0], akku + viikko])
 	# Yläraja vain tiedoksi (V-251): ahkeran päivien peliaikaa ei ole mitattu, joten kaiken mahtumista päiviin ei tiedetä.
-	print("TP rahat: ahkeran saldo %.0f € (harmaata %.0f €) = %.1f x halvin auto, %.1f x Kiertotie kalustettuna" % [
+	print("TP rahat: ahkeran saldo %.0f mk (harmaata %.0f mk) = %.1f x halvin auto, %.1f x Kiertotie kalustettuna" % [
 		a[0] + a[1], a[1], (a[0] + a[1]) / auto, (a[0] + a[1]) / kiertotie])
 
 
@@ -364,6 +364,6 @@ func _rahat_rivi(nimi: String, paivat: Array) -> Array:
 		ansaittu += paivat[i][0]
 		menot += paivat[i][2]
 		rivi += "%d:%.0f " % [i + 1, saldo + harmaa]
-	print("TP rahat %s: saldo päivittäin %s; ansaittu rehellisesti %.0f €, harmaata %.0f € (tien osuus %.2f), ostot %.0f €" % [
+	print("TP rahat %s: saldo päivittäin %s; ansaittu rehellisesti %.0f mk, harmaata %.0f mk (tien osuus %.2f), ostot %.0f mk" % [
 		nimi, rivi, ansaittu, harmaa, harmaa / maxf(1.0, ansaittu + harmaa), menot])
 	return [saldo, harmaa]

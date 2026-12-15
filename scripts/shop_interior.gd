@@ -170,7 +170,7 @@ func _process(delta: float) -> void:
 	if _flat(p, DOOR) < 1.4:
 		if has_items and not has_paid:
 			# Maksamatta saa lähteä milloin vain, mutta kauppias tulee perään (main.gd _start_shop_chase).
-			hint = "[E] Lähde maksamatta (%s €) – kauppias tulee perään!%s" % [_eur(_total()),
+			hint = "[E] Lähde maksamatta (%s mk) – kauppias tulee perään!%s" % [_eur(_total()),
 				"" if not broke else "  · Tai vie tavarat takaisin hyllyyn."]
 			if e:
 				_run_out()
@@ -189,7 +189,7 @@ func _process(delta: float) -> void:
 		if next == "":
 			hint = "Makkarat ja tikut kassissa. Kassalle!"
 		else:
-			hint = "[E] Ota %s (%s €)" % [EXTRAS[next][0], _eur(EXTRAS[next][1])]
+			hint = "[E] Ota %s (%s mk)" % [EXTRAS[next][0], _eur(EXTRAS[next][1])]
 			if e:
 				cart[next] = EXTRAS[next][1]
 				walker.set_carrying(true)
@@ -204,7 +204,7 @@ func _process(delta: float) -> void:
 		if next == "":
 			hint = "Korvapuusti ja lihapiirakka kassissa."
 		else:
-			hint = "[E] Ota %s (%s €)" % [BAKERY[next][0], _eur(BAKERY[next][1])]
+			hint = "[E] Ota %s (%s mk)" % [BAKERY[next][0], _eur(BAKERY[next][1])]
 			if e:
 				cart[next] = BAKERY[next][1]
 				walker.set_carrying(true)
@@ -215,7 +215,7 @@ func _process(delta: float) -> void:
 		if n >= ALKO_MAX:
 			hint = "Kaksi pulloa riittää. Kassalle!"
 		else:
-			hint = "[E] Ota %s Alkon hyllystä (%s €)" % [ALKO[0], _eur(ALKO[1])]
+			hint = "[E] Ota %s Alkon hyllystä (%s mk)" % [ALKO[0], _eur(ALKO[1])]
 			if e:
 				cart["viina%d" % n] = ALKO[1]
 				walker.set_carrying(true)
@@ -240,7 +240,7 @@ func _process(delta: float) -> void:
 				lotto_rivi = []
 				Sfx.play("cloth", -8.0, 1.2)
 		else:
-			hint = "[E] Lotto: täytä kuponki (%s €, arvonta lauantaina klo 20.45)" % _eur(LOTTO_PRICE)
+			hint = "[E] Lotto: täytä kuponki (%s mk, arvonta lauantaina klo 20.45)" % _eur(LOTTO_PRICE)
 			if e:
 				lotto_requested.emit()
 	elif _flat(p, BREW_SPOT) < 1.2 and not has_paid:
@@ -252,7 +252,7 @@ func _process(delta: float) -> void:
 		if next == "":
 			hint = "Turbohiiva ja sokeri kassissa."
 		else:
-			hint = "[E] Ota %s (%s €)" % [BREW[next][0], _eur(BREW[next][1])]
+			hint = "[E] Ota %s (%s mk)" % [BREW[next][0], _eur(BREW[next][1])]
 			if e:
 				cart[next] = BREW[next][1]
 				walker.set_carrying(true)
@@ -267,7 +267,7 @@ func _process(delta: float) -> void:
 		if next == "":
 			hint = "Teipit ja nippusiteet kassissa."
 		else:
-			hint = "[E] Ota %s (%s €)" % [TARVIKE[next][0], _eur(TARVIKE[next][1])]
+			hint = "[E] Ota %s (%s mk)" % [TARVIKE[next][0], _eur(TARVIKE[next][1])]
 			if e:
 				cart[next] = TARVIKE[next][1]
 				walker.set_carrying(true)
@@ -281,7 +281,7 @@ func _process(delta: float) -> void:
 				_update_carry()
 				Sfx.play("pickup", -8.0, 0.7)
 		else:
-			hint = "[E] Ota %s (%s €)" % [CANDY[1], _eur(CANDY[2])]
+			hint = "[E] Ota %s (%s mk)" % [CANDY[1], _eur(CANDY[2])]
 			if e:
 				cart[CANDY[0]] = CANDY[2]
 				walker.set_carrying(true)
@@ -300,7 +300,7 @@ func _process(delta: float) -> void:
 		hint = "Kassajonoon (keltainen ympyrä)%s" % ("" if has_beer else " – tai kaljat takaseinältä")
 		if broke:
 			hint += "
-Rahat ei riitä (%s / %s €): palauta tavaraa samaan hyllyyn, josta otit" % [_eur(money), _eur(_total())]
+Rahat ei riitä (%s / %s mk): palauta tavaraa samaan hyllyyn, josta otit" % [_eur(money), _eur(_total())]
 	elif not has_paid:
 		hint = where_text()
 	else:

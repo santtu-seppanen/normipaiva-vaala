@@ -123,7 +123,7 @@ func open(who: String, color: Color, line: String, options: Array, info := "") -
 	_refresh()
 
 
-## Hahmon vastaus ja päivitetyt vaihtoehdot (info = pieni keltainen rivi, esim. "+17 €").
+## Hahmon vastaus ja päivitetyt vaihtoehdot (info = pieni keltainen rivi, esim. "+17 mk").
 func reply(line: String, options: Array, info := "") -> void:
 	_line = line
 	_info = info

@@ -168,7 +168,7 @@ func run() -> void:
 		_ok(not _opt("talon_valittaja", "talo_laina").get("enabled", true), "velkaa: ei lainaa ('%s')" % _opt("talon_valittaja", "talo_laina").get("reason", ""))
 		ve.velka = 0
 	_ok(_opt("talon_valittaja", "talo_laina").get("enabled", false), "työ, ei velkaa, viileä: laina käy")
-	_ok(not _opt("talon_valittaja", "talo_kateinen").get("enabled", true), "käteiseen ei riitä (3000 €)")
+	_ok(not _opt("talon_valittaja", "talo_kateinen").get("enabled", true), "käteiseen ei riitä (3000 mk)")
 	main._talk_choose("talo_tiedot")
 	await _frames(3)
 	_ok(str(main._talk_box._line).contains("yhdeksäntuhatta"), "hinta kerrotaan")

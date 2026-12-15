@@ -628,7 +628,7 @@ func _build_lobby() -> void:
 	B.mesh(self, B.boxm(Vector3(0.36, 0.2, 0.3)), tc + Vector3(-0.45, 1.09, 0), Color(0.25, 0.25, 0.27))  # kassakone
 	B.mesh(self, B.boxm(Vector3(0.3, 0.06, 0.18)), tc + Vector3(-0.45, 1.21, -0.05), Color(0.6, 0.6, 0.6), Vector3(-25, 0, 0))
 	B.mesh(self, B.cyl(0.07, 0.07, 0.06, 16), tc + Vector3(0.4, 1.06, 0), Color(0.95, 0.55, 0.3), Vector3(90, 0, 0))  # lippurulla
-	var lk := B.sign_plate(self, "LIPUT 5 €", Color(0.97, 0.96, 0.9), Color(0.15, 0.15, 0.15), 0.14, 24)
+	var lk := B.sign_plate(self, "LIPUT 5 mk", Color(0.97, 0.96, 0.9), Color(0.15, 0.15, 0.15), 0.14, 24)
 	lk.position = tc + Vector3(0, 0.7, -0.31)
 	lk.rotation.y = PI
 	var pt := B.sign_plate(self, "KINO SISU\nTÄNÄÄN KLO 19\nLAATUA JA VAUHTIA", Color(0.1, 0.1, 0.12), Color(0.98, 0.85, 0.3), 0.2, 26)

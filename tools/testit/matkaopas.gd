@@ -158,7 +158,7 @@ func run() -> void:
 	var bad_price: Array = []
 	for p in pages:
 		var o: Array = opts.filter(func(x): return x.id == "retki_" + p.id)
-		var price: String = "%s €" % main._eur(p.hinta)
+		var price: String = "%s mk" % main._eur(p.hinta)
 		if Retket.LISTA[p.id].lahto == "taksi" and (o.is_empty() or not price in String(o[0].text) or not String(p.nimi) in String(o[0].text)):
 			bad_price.append(p.id)
 		if p.hop_min != Retket.tarjous(p.id).hop_min:

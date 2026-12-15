@@ -23,7 +23,7 @@ const Headphones := preload("res://scripts/headphones.gd")
 
 const AUKI := Vector2(18 * 60, 0)  # 18–24 (loppu ennen alkua = puoleenyöhön)
 const VIIKONLOPPU := [4, 5]  # pe ja la: enemmän autoja kierroksella
-const KASSI_HINTA := 19.9  # kymppikassi keskiolutta (kutonen 12,90 €, BEER_PRICE)
+const KASSI_HINTA := 19.9  # kymppikassi keskiolutta (kutonen 12,90 mk, BEER_PRICE)
 const KASSI_RAHAT := 20.0  # porukka antaa kaksikymppisen
 const PALKKA_PULLOT := 2
 const KYYTI_MIN := 40.0
@@ -371,7 +371,7 @@ func hello(who: String) -> String:
 func options(who: String, o: Array) -> void:
 	if who == "pk_kassa":
 		var on: bool = game.is_open("kauppa30")
-		o.append(game._opt("pk_osta_kassi", "Kymppikassi keskiolutta (%s €)" % game._eur(KASSI_HINTA),
+		o.append(game._opt("pk_osta_kassi", "Kymppikassi keskiolutta (%s mk)" % game._eur(KASSI_HINTA),
 			on and not kassi and game.money >= KASSI_HINTA,
 			"kassi on jo kädessä" if kassi else ("kauppa sulkeutuu" if not on else "rahat ei riitä"), rahat))
 		return
@@ -399,7 +399,7 @@ func choose(id: String) -> bool:
 				rahat = true
 				game.money += KASSI_RAHAT  # ei ansio: ostoon annettu raha
 				Sfx.play("coin", -6.0)
-				game._talk_box.reply(PYYNTO, game._talk_options(), "Jarno antoi %s €. Rahaa %s €. Kauppa: Kauppakatu 30, ovi parkin puolella." % [
+				game._talk_box.reply(PYYNTO, game._talk_options(), "Jarno antoi %s mk. Rahaa %s mk. Kauppa: Kauppakatu 30, ovi parkin puolella." % [
 					game._eur(KASSI_RAHAT), game._eur(game.money)])
 		"pk_anna":
 			kassi = false
@@ -417,7 +417,7 @@ func choose(id: String) -> bool:
 			kyyti()
 		"pk_osta_kassi":
 			if game.money < KASSI_HINTA or kassi:
-				game._talk_box.reply("Ei riitä, valitettavasti.", game._talk_options(), "Rahaa %s €." % game._eur(game.money))
+				game._talk_box.reply("Ei riitä, valitettavasti.", game._talk_options(), "Rahaa %s mk." % game._eur(game.money))
 			else:
 				game.money -= KASSI_HINTA
 				kassi = true
@@ -425,7 +425,7 @@ func choose(id: String) -> bool:
 				if game.kajaani != null:
 					game.kajaani.walker.set_carrying(true)
 				game._talk_box.reply("Kymppikassi, %s. Painava on, kanna alhaalta." % game._eur(KASSI_HINTA), game._talk_options(),
-					"Kymppikassi −%s €. Rahaa %s €. Vie se Jarnolle parkkiin." % [game._eur(KASSI_HINTA), game._eur(game.money)])
+					"Kymppikassi −%s mk. Rahaa %s mk. Vie se Jarnolle parkkiin." % [game._eur(KASSI_HINTA), game._eur(game.money)])
 	return true
 
 

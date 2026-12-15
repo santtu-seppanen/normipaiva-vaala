@@ -211,7 +211,7 @@ func run() -> void:
 	ko.choose("kamppa_kysy")
 	_ok(ko.suositus == "santtu" and "kamppa_kiertotie" in _ids("santtu"), "luottamus 65: Kiertotie tarjolla")
 	main.money = 100.0
-	_ok(not _opt("santtu", "kamppa_kiertotie").get("enabled", true), "100 €: vuokraus estetty (takuu + viikko 210 €)")
+	_ok(not _opt("santtu", "kamppa_kiertotie").get("enabled", true), "100 mk: vuokraus estetty (takuu + viikko 210 mk)")
 	main.money = 300.0
 	ko.choose("kamppa_kiertotie")
 	main._talk_box.close()
@@ -302,7 +302,7 @@ func run() -> void:
 	main._on_kamppa_acted("sanky")
 	await _frames(30)
 	_ok(is_equal_approx(main.money, 40.0) and ko.rastit == 0 and ko.maksettu_asti == asti0 + 7 and ko.koti(),
-		"maanantai: vuokra 60 € maksettu (rahaa %.0f, rästit %d)" % [main.money, ko.rastit])
+		"maanantai: vuokra 60 mk maksettu (rahaa %.0f, rästit %d)" % [main.money, ko.rastit])
 	main.money = 10.0
 	main.day = ko.maksettu_asti - 1
 	main._on_kamppa_acted("sanky")
@@ -321,7 +321,7 @@ func run() -> void:
 	_ok("kamppa_gasthaus" in _ids("gasthaus"), "Gasthausin emäntä vuokraa huoneen")
 	ko.choose("kamppa_gasthaus")
 	main._talk_box.close()
-	_ok(ko.kamppa == "gasthaus" and is_equal_approx(main.money, 60.0) and "kamppa_huone" in _ids("gasthaus"), "huone vuokrattu (40 €)")
+	_ok(ko.kamppa == "gasthaus" and is_equal_approx(main.money, 60.0) and "kamppa_huone" in _ids("gasthaus"), "huone vuokrattu (40 mk)")
 	await _to_vaala()
 	await _mopo_ovelle("gasthaus")
 	ko.choose("kamppa_huone")

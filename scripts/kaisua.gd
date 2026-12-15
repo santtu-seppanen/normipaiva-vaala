@@ -49,7 +49,7 @@ const BALE_PRICE := 6.0
 ## Isännän ja Raijan vartalon mitat ovat samat kuin jyväjemmarilla ja laavun akalla (Looks.JEMMARI ja AKKA):
 ## vartaloprofiili (character.gd profile_key) on silloin jo valmiina, eikä mökin rakennus kasva 2,4 s:lla.
 
-## Palkat (€): hehtaarilta tai paalilta, vilja kilolta.
+## Palkat (mk): hehtaarilta tai paalilta, vilja kilolta.
 const PAY := {"niitto": 30.0, "karhous": 18.0, "paalaus": 2.5, "latoon": 2.0, "puinti": 55.0, "kuivuri": 0.012,
 	"kynto": 35.0, "kivet": 0.0, "kivi": 0.6, "aestys": 28.0, "kylvo": 28.0}
 const JOB_NAMES := {"niitto": "niitetty", "karhous": "karhottu", "paalaus": "paalattu", "latoon": "paalit ladossa",
@@ -631,11 +631,11 @@ func _helper_logic(walker: Node3D, q: bool) -> String:
 		return ""
 	var pe := _pelto(fi)
 	if money < HELPER_FEE:
-		return "%s ajaisi %s (%d €), mutta rahat ei riitä" % [site.helper.name, pe.field_name(), roundi(HELPER_FEE)]
+		return "%s ajaisi %s (%d mk), mutta rahat ei riitä" % [site.helper.name, pe.field_name(), roundi(HELPER_FEE)]
 	if q:
 		_start_helper(fi, info)
 		return ""
-	return "%s Pyydä %s ajamaan: %s, %s (%d €)" % [Settings.cap("bell"), site.helper.name, pe.field_name(), _job_label(info.work).to_lower(),
+	return "%s Pyydä %s ajamaan: %s, %s (%d mk)" % [Settings.cap("bell"), site.helper.name, pe.field_name(), _job_label(info.work).to_lower(),
 		roundi(HELPER_FEE)]
 
 
@@ -1844,7 +1844,7 @@ func _deliver_bale() -> void:
 	if tila.order_left <= 0:
 		naapuri_say(["Kiitos! Lehmät kiittää, ja tässä vielä pullaa isännälle.", "Hyvät paalit, tuoksuu kesältä!", "No nyt riittää rehua viikoksi. Kiitos!"][randi() % 3], 5.0)
 		progress.emit("paalikauppa")
-		message.emit("Raijan tilaus toimitettu: %d paalia, %d € taskuun." % [tila.order_total, roundi(BALE_PRICE * tila.order_total)], 4.0)
+		message.emit("Raijan tilaus toimitettu: %d paalia, %d mk taskuun." % [tila.order_total, roundi(BALE_PRICE * tila.order_total)], 4.0)
 	else:
 		naapuri_say(["Sinne vaan!", "Hyvä, vielä %d." % tila.order_left, "Varo aitaa!"][randi() % 3], 2.5)
 
@@ -2179,9 +2179,9 @@ func _job_done(pe: Pelto, id: String, bk: Dictionary) -> void:
 	tila.food_due = true
 	var msg := "%s %s!" % [pe.field_name(), JOB_NAMES[id]]
 	if maksu > amount:
-		msg += " Isäntä maksoi %s € käteen, ei kuittia." % _eur(maksu)
+		msg += " Isäntä maksoi %s mk käteen, ei kuittia." % _eur(maksu)
 	elif amount > 0.0:
-		msg += " Isäntä maksoi %s €." % _eur(amount)
+		msg += " Isäntä maksoi %s mk." % _eur(amount)
 	if id == "latoon" and tila.pimea == "kesken" and pe.index == tila.pimea_field:
 		tila.pimea = "tehty"  # pimeä keikka (#163): pellon paalit latossa
 		progress.emit("pimea_tehty")
@@ -2457,7 +2457,7 @@ func talk_choose(id: String) -> String:
 			tila.order_total = mini(4, tila.bales_in_lato())
 			tila.order_left = tila.order_total
 			tila.order_day = day
-			return "Naapurin Raija soitti: tarvitsee %d paalia lehmille. Vie piikillä ladosta, paalipaikka on tien toisella puolella vajan vieressä. Raija maksaa %d € paalilta." % [tila.order_total, roundi(BALE_PRICE)]
+			return "Naapurin Raija soitti: tarvitsee %d paalia lehmille. Vie piikillä ladosta, paalipaikka on tien toisella puolella vajan vieressä. Raija maksaa %d mk paalilta." % [tila.order_total, roundi(BALE_PRICE)]
 		"koneet":
 			return "Aja traktorilla koneen eteen ja peruuta suoraan sen kohdalle: keltainen nuoli näyttää kytkentäkohdan ja viiva maassa suunnan. Kun merkit muuttuu vihreiksi, %s kytkee. Irti saat samalla napilla, kun traktori seisoo." % Settings.cap("bell")
 	var parts: Array[String] = []

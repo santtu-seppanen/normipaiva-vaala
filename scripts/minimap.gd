@@ -322,11 +322,11 @@ func _police_icon(p: Vector2) -> void:
 	draw_arc(p, rad, 0, TAU, 16, Color.WHITE, 1.5)
 
 
-## Rahakätkö: kultainen €-merkki.
+## Rahakätkö: kultainen mk-merkki.
 func _cache_icon(p: Vector2) -> void:
 	draw_circle(p, 7.5, Color(0.1, 0.1, 0.1))
 	draw_circle(p, 6.0, Color(1.0, 0.82, 0.15))
-	draw_string(ThemeDB.fallback_font, p + Vector2(-4, 5), "€", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.BLACK)
+	draw_string(ThemeDB.fallback_font, p + Vector2(-ThemeDB.fallback_font.get_string_size("mk", HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x / 2.0, 3.5), "mk", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color.BLACK)
 
 
 func _marker(p: Vector2, col: Color, txt: String) -> void:

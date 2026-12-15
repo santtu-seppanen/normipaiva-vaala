@@ -21,7 +21,7 @@ const MITTARIT := {
 	"helena": {"min": 0.0, "max": 100.0, "alku": 0.0, "otsikko": "Helena"},
 }
 
-## Tie (#159): jokainen ansaittu euro kirjataan yhteen kolmesta laskurista (main.ansio -> kirjaa_ansio). Osuus
+## Tie (#159): jokainen ansaittu markka kirjataan yhteen kolmesta laskurista (main.ansio -> kirjaa_ansio). Osuus
 ## (harmaa + 2 × huume) / kaikki ratkaisee tien nimen. Korpi-Kallen kantokeikka (#162, kalle_keikka.gd), Kaisuan pimeä
 ## heinäkeikka ja emännän raha "leskelle" (#163, kaisua.gd _pay, main.gd _emanta_vastaus) ovat harmaata.
 ## Puuttuvat lähteet, kun ne tulevat peliin: kirppispöydän tiskin alta `ansio(x, "harmaa")`; apteekin takaovi ja kuriirikeikka `ansio(x, "huume")`.
@@ -83,14 +83,14 @@ func naytos_nimi() -> String:
 	return "%s %s" % [t.roomalainen, t.nimi]
 
 
-## false: ei kirjattu (euroa <= 0 tai tuntematon tie). Kutsuu vain main.ansio.
-func kirjaa_ansio(euroa: float, t: String) -> bool:
+## false: ei kirjattu (markkaa <= 0 tai tuntematon tie). Kutsuu vain main.ansio.
+func kirjaa_ansio(markkaa: float, t: String) -> bool:
 	if not t in TIET:
 		push_error("tarina_tila: tuntematon tie " + t)
 		return false
-	if euroa <= 0.0:
+	if markkaa <= 0.0:
 		return false
-	tie[t] = float(tie.get(t, 0.0)) + euroa
+	tie[t] = float(tie.get(t, 0.0)) + markkaa
 	return true
 
 

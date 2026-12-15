@@ -4039,4 +4039,4 @@ func reward_text() -> String:
 	var pay := 20 if g == "Kiitettävä" else 15
 	var fame := 5 if g == "Kiitettävä" else 3 if g in ["Hyvä", "Tyydyttävä"] else 0
 	var mit := " Mitali %s." % ("johtamisesta" if _mitali == "johtaminen" else "suuntaamisesta") if _mitali != "" else ""
-	return "Reserviläispalkka %d €, maine +%d.%s Varusteet palautetaan varusvarastoon." % [pay, fame, mit]
+	return "Reserviläispalkka %d mk, maine +%d.%s Varusteet palautetaan varusvarastoon." % [pay, fame, mit]

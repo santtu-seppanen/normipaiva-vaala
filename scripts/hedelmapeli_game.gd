@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Siitarin hedelmäpeli (siitari_interior.gd "hedelmapeli"): vanha kolmirullainen peli. Valaistu yläpaneeli,
-## voittotaulukko, kolme rullaa ja keskellä voittolinja. Panos 1 €. Kolme samaa linjalla voittaa taulukon mukaan,
-## kirsikka ensimmäisellä rullalla antaa panoksen takaisin ja kaksi kirsikkaa 3 €. Häviön jälkeen rullia voi lukita
+## voittotaulukko, kolme rullaa ja keskellä voittolinja. Panos 1 mk. Kolme samaa linjalla voittaa taulukon mukaan,
+## kirsikka ensimmäisellä rullalla antaa panoksen takaisin ja kaksi kirsikkaa 3 mk. Häviön jälkeen rullia voi lukita
 ## (1, 2, 3), mutta ei kahdesti peräkkäin. Voiton voi tuplata: kortti 1–6 PIENI, 8–13 SUURI, seiska vie aina.
 ## E pelaa, voiton jälkeen E vie voiton talteen, vasen = pieni, oikea = suuri. F / Esc lopettaa (voitto talteen).
 ## finished(money): rahat pelin jälkeen.
@@ -88,7 +88,7 @@ func _ready() -> void:
 		_strip[j] = tmp
 	for r in 3:
 		_pos[r] = float(randi() % _strip.size())
-	_msg = "PANOS 1 €"
+	_msg = "PANOS 1 mk"
 	comment.emit(LINES.pick_random())
 
 
@@ -139,10 +139,10 @@ func _process(delta: float) -> void:
 			_card_t += delta
 			if _card_t > 1.1:
 				_double_result()
-	_info.text = "HEDELMÄPELI · Rahaa %s €%s" % [_eur(money), "  ·  Voitto %s €" % _eur(_win) if _win > 0.0 else ""]
+	_info.text = "HEDELMÄPELI · Rahaa %s mk%s" % [_eur(money), "  ·  Voitto %s mk" % _eur(_win) if _win > 0.0 else ""]
 	match _phase:
 		"idle":
-			_keys.set_text("%s pelaa (1 €)%s   %s lopeta" % [Settings.cap("interact"),
+			_keys.set_text("%s pelaa (1 mk)%s   %s lopeta" % [Settings.cap("interact"),
 				"   [1] [2] [3] lukitse rulla" if _lock_ok else "", Settings.cap("mount")])
 		"win":
 			_keys.set_text("%s voitot talteen   %s tuplaa PIENI (1–6)   %s tuplaa SUURI (8–13)" % [Settings.cap("interact"),
@@ -217,7 +217,7 @@ func _resolve() -> void:
 		_phase = "win"
 		_lock_ok = false
 		_flash = 1.5
-		_msg = "VOITTO %s €" % _eur(_win)
+		_msg = "VOITTO %s mk" % _eur(_win)
 		if _win >= 10.0:
 			Sfx.play("win", -4.0)
 			MG.sparks_burst(_sparks, _reel_rect(1).get_center(), Color(1.0, 0.85, 0.2), 50)
@@ -229,7 +229,7 @@ func _resolve() -> void:
 	else:
 		_phase = "idle"
 		_lock_ok = not _was_locked
-		_msg = "LUKITSE?" if _lock_ok else "PANOS 1 €"
+		_msg = "LUKITSE?" if _lock_ok else "PANOS 1 mk"
 		if _lock_ok and (a == b or b == c or a == c):
 			comment.emit("Kaksi samaa! Lukitse ne (1 2 3) ja yritä kolmatta.")
 
@@ -239,7 +239,7 @@ func _collect() -> void:
 	_win = 0.0
 	_card = 0
 	_phase = "idle"
-	_msg = "PANOS 1 €"
+	_msg = "PANOS 1 mk"
 
 
 func _pay(amount: float) -> void:
@@ -265,7 +265,7 @@ func _double_result() -> void:
 		_win *= 2.0
 		_flash = 1.0
 		Sfx.play("win_small", -6.0, 1.1)
-		_msg = "TUPLAUS %s €" % _eur(_win)
+		_msg = "TUPLAUS %s mk" % _eur(_win)
 		if _win >= TUPLA_MAX:
 			comment.emit("Tuplausraja täynnä. Kone maksaa voiton ulos.")
 			_collect()
@@ -275,7 +275,7 @@ func _double_result() -> void:
 		Sfx.play("lose", -6.0)
 		comment.emit("Seiska! Seiska vie aina." if _card == 7 else ["Väärin arvattu. Voitto meni.", "Ahneella on paskanen loppu."].pick_random())
 		_win = 0.0
-		_msg = "PANOS 1 €"
+		_msg = "PANOS 1 mk"
 		_phase = "idle"
 		_lock_ok = false
 
@@ -401,7 +401,7 @@ func _draw_marquee(r: Rect2, font: Font) -> void:
 	_root.draw_string(font, tp, "HEDELMÄPELI", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 54, Color(1.0, 0.92, 0.3))
 
 
-## Voittotaulukko: kolme samaa = voitto euroina, kirsikat erikseen.
+## Voittotaulukko: kolme samaa = voitto markkoina, kirsikat erikseen.
 func _draw_paytable(r: Rect2, font: Font) -> void:
 	MG.box(_root, r, Color(0.06, 0.08, 0.2), 8, 0, Color(0.7, 0.7, 0.75), 2)
 	var order := ["seiska", "bar", "kello", "meloni", "rypale", "luumu", "appelsiini", "sitruuna", "kirsikka"]
@@ -414,8 +414,8 @@ func _draw_paytable(r: Rect2, font: Font) -> void:
 			MG.box(_root, Rect2(p - Vector2(6, 4), Vector2(160, 40)), Color(1.0, 0.85, 0.2, 0.5), 6)
 		for k in 3:
 			_draw_symbol(order[i], p + Vector2(14 + k * 26, 16), 0.2)
-		_root.draw_string(font, p + Vector2(88, 24), "%d €" % PAY[order[i]], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1.0, 0.9, 0.4))
-	_root.draw_string(font, r.position + Vector2(0, r.size.y - 8), "Kirsikka 1. rullalla 1 €  ·  kaksi kirsikkaa 3 €",
+		_root.draw_string(font, p + Vector2(88, 24), "%d mk" % PAY[order[i]], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1.0, 0.9, 0.4))
+	_root.draw_string(font, r.position + Vector2(0, r.size.y - 8), "Kirsikka 1. rullalla 1 mk  ·  kaksi kirsikkaa 3 mk",
 		HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Color(0.9, 0.9, 0.95))
 
 
@@ -458,7 +458,7 @@ func _draw_panel(r: Rect2, font: Font) -> void:
 	var led := Rect2(r.position + Vector2(14, 12), Vector2(150, 44))
 	MG.box(_root, led, Color(0.08, 0.02, 0.02), 4, 0, Color(0.4, 0.4, 0.42), 2)
 	_root.draw_string(font, led.position + Vector2(0, -2), "RAHAA", HORIZONTAL_ALIGNMENT_CENTER, led.size.x, 12, Color(0.8, 0.8, 0.8))
-	_root.draw_string(font, led.position + Vector2(0, 34), "%s €" % _eur(money), HORIZONTAL_ALIGNMENT_CENTER, led.size.x, 28, Color(1.0, 0.25, 0.15))
+	_root.draw_string(font, led.position + Vector2(0, 34), "%s mk" % _eur(money), HORIZONTAL_ALIGNMENT_CENTER, led.size.x, 28, Color(1.0, 0.25, 0.15))
 	var msg := Rect2(r.position + Vector2(180, 12), Vector2(r.size.x - 194, 44))
 	MG.box(_root, msg, Color(0.02, 0.06, 0.02), 4, 0, Color(0.4, 0.4, 0.42), 2)
 	var mtxt := _msg
@@ -497,7 +497,7 @@ func _draw_tray(font: Font) -> void:
 			pts.append(p + Vector2(cos(TAU * j / 14.0) * 10.0, sin(TAU * j / 14.0) * 3.5))
 		_root.draw_colored_polygon(pts, Color(0.88, 0.74, 0.32))
 	if _tray > 0:
-		_root.draw_string(font, r.position + Vector2(0, r.size.y + 24), "Tarjottimella %d €" % _tray, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18,
+		_root.draw_string(font, r.position + Vector2(0, r.size.y + 24), "Tarjottimella %d mk" % _tray, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18,
 			Color(1, 0.92, 0.6))
 
 

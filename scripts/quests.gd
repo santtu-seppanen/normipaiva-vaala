@@ -163,7 +163,7 @@ const CHAPTERS := [
 			"done": "flag:helena_ilmoitus|flag:kajaani_ilmoitus|flag:kuriiri_kamppa", "hint": "auto"},
 	]},
 	{"id": "luku_muutto", "title": "8. Muutto", "naytos": 3, "steps": [
-		{"id": "m8_raha", "text": "Muuttoraha kokoon: 200 € takuuseen ja ensimmäiseen vuokraan.", "done": "flag:muuttoraha",
+		{"id": "m8_raha", "text": "Muuttoraha kokoon: 200 mk takuuseen ja ensimmäiseen vuokraan.", "done": "flag:muuttoraha",
 			"hint": "auto", "ei_esta": true, "progress": "muuttoraha"},
 		{"id": "m8_muutto", "text": "Muuta Kajaanin kämpän ovelta. Tästä ei ole paluuta.", "done": "flag:muutettu|flag:loppu_nahty",
 			"hint": "auto"},

@@ -100,7 +100,7 @@ func aloita() -> String:
 	game._save_game()
 	if keikat == 0:
 		return "Serkku toi yöllä sokerit ja tynnyrin. Jätti ne Uutelanperäntien varteen kuusen alle, ku ei uskaltanu ajaa tänne asti. Kanna ne tänne, niin saat viitosen. Ja Santulle ei sanaa."
-	return "Sokerit taas tienvarressa, kuusen alla. %s euroa tällä kertaa, ku sää oot hyvä kantamaan." % game._eur(palkka())
+	return "Sokerit taas tienvarressa, kuusen alla. %s markkaa tällä kertaa, ku sää oot hyvä kantamaan." % game._eur(palkka())
 
 
 func ohje() -> String:
@@ -193,8 +193,8 @@ func maksa() -> void:
 	game.tilat.first("kalle_keikka", 0.3)
 	game.quests.tarina.aseta_lippu("kalle_keikka")
 	Sfx.play("coin", -4.0)
-	game.kalle.say("Siinä %s euroa. Ei kuittia, ei veroja, eikä Santulle sanaa." % game._eur(p), 4.0)
-	game._show_message("Korpi-Kalle maksoi %s € käteen (harmaa raha). Vaatteet haisee pannun savulta. Huomenna uusi keikka." % game._eur(p), 4.0)
+	game.kalle.say("Siinä %s markkaa. Ei kuittia, ei veroja, eikä Santulle sanaa." % game._eur(p), 4.0)
+	game._show_message("Korpi-Kalle maksoi %s mk käteen (harmaa raha). Vaatteet haisee pannun savulta. Huomenna uusi keikka." % game._eur(p), 4.0)
 	game._save_game()
 
 

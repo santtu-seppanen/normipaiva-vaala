@@ -143,7 +143,7 @@ func _draw_left() -> void:
 	_draw_portrait(port)
 	draw_string(_hand, Vector2(port.position.x + 4, port.end.y + 32), "Minä", HORIZONTAL_ALIGNMENT_LEFT, port.size.x, 20, INK)
 	_tape(Vector2(port.get_center().x, port.position.y - 10), -4.0)
-	var entries: Array = [["Rahaa %s €" % _info.get("money", "0,00"), 22, RED]]
+	var entries: Array = [["Rahaa %s mk" % _info.get("money", "0,00"), 22, RED]]
 	for l in _info.get("lines", []):
 		entries.append([str(l), 19, INK])
 	var list: Array = _info.get("list", [])

@@ -209,7 +209,7 @@ func options(who: String, o: Array) -> void:
 		return
 	for r in _myytavaa():
 		var k: String = String(r.id).trim_prefix("myy_")
-		o.append(game._opt("valeostaja_myy_" + k, "Myy %s (%s €)" % [game._laake_label(k), game._eur(_hinta(k))]))
+		o.append(game._opt("valeostaja_myy_" + k, "Myy %s (%s mk)" % [game._laake_label(k), game._eur(_hinta(k))]))
 	o.append(game._opt("valeostaja_kytta", "Sää oot kyttä."))
 	o.append(game._opt("valeostaja_ei", "Ei oo mitään myytävää."))
 
@@ -247,7 +247,7 @@ func _myy(key: String) -> void:
 	game.ansio(price, "huume")
 	Sfx.play("coin", -4.0)
 	game._rikos_event("myynti", {"key": key, "paikka": "vaala"})
-	game._talk_box.reply("Kiitti. Ei nähty.", game._talk_options(), "+%s €. Rahaa %s €." % [game._eur(price), game._eur(game.money)])
+	game._talk_box.reply("Kiitti. Ei nähty.", game._talk_options(), "+%s mk. Rahaa %s mk." % [game._eur(price), game._eur(game.money)])
 
 
 func _kytta() -> void:

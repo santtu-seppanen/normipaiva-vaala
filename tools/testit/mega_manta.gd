@@ -136,7 +136,7 @@ func run() -> void:
 	var m0: float = main.money
 	var g: Node3D = await _start(false)
 	_ok(g != null and main.state == "minigame", "haaste alkoi (tila %s)" % main.state)
-	_ok(absf(m0 - main.money - main.MANTA_MENU.mega[1]) < 0.01, "hinta %.2f €" % (m0 - main.money))
+	_ok(absf(m0 - main.money - main.MANTA_MENU.mega[1]) < 0.01, "hinta %.2f mk" % (m0 - main.money))
 	_ok(not kj.manta_seller.visible, "myyjä lähti luukulta")
 	await _wait(0.6)
 	await _snap("05_alkulaskenta")

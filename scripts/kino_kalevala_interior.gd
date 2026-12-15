@@ -456,7 +456,7 @@ func _build_lobby() -> void:
 	B.mesh(self, B.boxm(Vector3(0.3, 0.01, 0.2)), tc + Vector3(-0.35, 0.885, 0.05), Color(0.6, 0.6, 0.62))
 	B.mesh(self, B.cyl(0.07, 0.07, 0.06, 16), tc + Vector3(0.3, 0.81, 0.05), Color(0.9, 0.75, 0.3), Vector3(90, 0, 0))  # lippurulla
 	B.mesh(self, B.boxm(Vector3(0.06, 0.003, 0.18)), tc + Vector3(0.3, 0.781, 0.18), Color(0.9, 0.75, 0.3))
-	var lk := B.sign_plate(self, "LIPUT 4 €", Color(0.97, 0.96, 0.9), Color(0.15, 0.15, 0.15), 0.14, 24)
+	var lk := B.sign_plate(self, "LIPUT 4 mk", Color(0.97, 0.96, 0.9), Color(0.15, 0.15, 0.15), 0.14, 24)
 	lk.position = tc + Vector3(0, 0.55, 0.36)
 	# Ohjelmataulu seinällä oven vieressä.
 	var pt := B.sign_plate(self, "ELOKUVAKERHO\nKINO KALEVALA\nTÄNÄÄN KLO 19", Color(0.1, 0.1, 0.12), Color(0.98, 0.85, 0.3), 0.2, 26)

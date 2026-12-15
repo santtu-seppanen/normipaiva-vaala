@@ -23,7 +23,7 @@ const SYYT := {
 	"kalle_keikka": {"d": -2.0, "kerta": "paiva"},  # Santtu huomaa kantokeikan (kalle_keikka.gd huomaa, #162)
 	"yliannos": {"d": -8.0, "kerta": "paiva"},
 	"pidatys": {"d": -10.0, "kerta": "paiva"},
-	"rehellinen_raha": {"d": 2.0, "kerta": "paiva"},  # main.ansio: rehellinen >= 5 €, ei tervalle/Kaisualle/Santun hommille
+	"rehellinen_raha": {"d": 2.0, "kerta": "paiva"},  # main.ansio: rehellinen >= 5 mk, ei tervalle/Kaisualle/Santun hommille
 	"juoru": {"d": -5.0, "kerta": "paiva"},  # ei vielä kutsujaa
 	"rosvo_viski": {"d": -5.0, "kerta": "peli"},  # ensilöylyjen jälkeen Kallen kanssa Rosvon pullolle (#166)
 	"varastus": {"d": -20.0, "kerta": "peli"},  # mopon avaimet naulasta yöllä (#166)
@@ -43,7 +43,7 @@ const HELLO := {
 }
 const RIVI := {"epaluuloinen": "Santtu: epäluuloinen", "lampeneva": "Santtu: lämpenevä", "luottaa": "Santtu: luottaa sinuun"}
 const LINE_50 := "Tiiäkkö mitä. Sää oot ollu ihan luotettava. Mopo on lähempänä ku luulet."
-## Kerran pelissä, kun ansioista harmaan/huumeen osuus >= 0,15 ja ansaittu >= 100 € (main.ansio, #159).
+## Kerran pelissä, kun ansioista harmaan/huumeen osuus >= 0,15 ja ansaittu >= 100 mk (main.ansio, #159).
 const LINE_TIE := "Kylillä puhutaan, mistä sää rahas saat. Mää en tykkää siitä suunnasta."
 
 
