@@ -425,8 +425,9 @@ func _standing(r: String) -> void:
 	ch.play("Idle", 0.0, 0.0)
 	# Pää kääntyy tauluille (kaula ja pää yhteensä n. vartalon käännön verran) ja kallistuu oikealle poskelle perää
 	# vasten, hieman eteen. Yhdistetty kierto per luu (set_override pitää yhden kierron luuta kohden).
-	_ovr(ch, "neck_01", Basis(Vector3.UP, PYSTY_KAANTO * 0.5) * Basis(Vector3.FORWARD, -0.22))
-	_ovr(ch, "Head", Basis(Vector3.UP, PYSTY_KAANTO * 0.45) * Basis(Vector3.FORWARD, -0.18) * Basis(Vector3.RIGHT, 0.12))
+	_ovr(ch, "spine_03", Basis(Vector3.RIGHT, 0.12))  # yläselkä hieman eteen kiväärin taakse
+	_ovr(ch, "neck_01", Basis(Vector3.UP, PYSTY_KAANTO * 0.5) * Basis(Vector3.FORWARD, -0.3) * Basis(Vector3.RIGHT, 0.15))
+	_ovr(ch, "Head", Basis(Vector3.UP, PYSTY_KAANTO * 0.45) * Basis(Vector3.FORWARD, -0.25) * Basis(Vector3.RIGHT, 0.2))
 	var g: Node3D = _guns.get(r)
 	if g != null:
 		g.set_meta("kanto", false)
@@ -449,7 +450,9 @@ func _aim_guns() -> void:
 		var ch: Node3D = _people.get(r)
 		if g.get_meta("kanto", false) or ch == null or not ch.has_meta("asento"):
 			continue
-		var anchor := ch.to_global(ch.bone_position("upperarm_r") + Vector3(-0.07, 0.03, -0.07))
+		# Pystyssä perä nousee olkakuopan yläosaan (kyynärpää ylhäällä), makuulla olan eteen; pää painuu perälle.
+		var nosto := 0.1 if ch.get_meta("asento", "") == "pysty" else 0.05
+		var anchor := ch.to_global(ch.bone_position("upperarm_r") + Vector3(-0.07, nosto, -0.07))
 		var tgt := Vector3(_rata_x(_lane(r)), TAULU_Y, -TAULU_Z)
 		var d := (tgt - anchor).normalized()
 		if r == role:

@@ -40,7 +40,7 @@ const KOMENNOT := {
 }
 ## Harjoituksen kulku (ansat "!..." : valmistava osa ilman toimeenpanoa). Rivi palaa lopussa alkuasemiin kasvot kouluttajaan.
 const KULKU := ["asento", "oik", "vas", "taakse", "!vas", "taakse", "lepo", "asento", "vas", "mars", "seis", "taakse", "mars", "seis",
-	"!oik", "vas", "oik", "oik", "taakse", "oik", "lepo"]
+	"!oik", "vas", "oik", "oik", "taakse", "lepo"]
 const NIMET := ["Huotari", "Pasanen", "Pelkonen", "Korhonen", "Kemppainen", "sinä", "Heikkinen", "Moilanen"]
 
 var drunk := 0.0

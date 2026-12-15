@@ -41,9 +41,9 @@ var punkat := 0
 var pinkat := 0
 ## Testin kuvakulmat: [silmä, katsepiste] paikallisessa avaruudessa.
 var kuvat: Array = [
-	[Vector3(0.0, 2.5, -0.6), Vector3(0.0, 0.7, -6.0)],
+	[Vector3(0.0, 2.4, -1.8), Vector3(0.0, 0.6, -6.8)],
 	[Vector3(-0.2, 1.6, -2.0), Vector3(2.0, 0.7, -3.2)],
-	[Vector3(-1.0, 1.6, -1.9), Vector3(-1.8, 1.2, -1.5)],
+	[Vector3(-0.7, 1.5, -3.3), Vector3(-1.45, 1.3, -1.5)],
 	[Vector3(-8.0, 1.7, 0.6), Vector3(4.0, 1.1, -0.4)],
 ]
 var _vanhin: Node3D
