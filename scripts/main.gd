@@ -27266,9 +27266,11 @@ func _maybe_screenshot() -> void:
 			var tk: Vector2 = kk.call(vk.teltta)
 			var kc: Vector2 = vk.kentta_at
 			var sk: Vector2 = kk.call(vk.spots.sulkeiset[0])
-			print("VK takakenttä %s: rata %s (%.0f m kentältä), sulkeiset %.0f m, teltta %.0f m kentän keskeltä, radan pituus %.0f m, lähin talo radalta %.1f m" % [
-				kc, hk2, hk2.distance_to(kc), sk.distance_to(kc), tk.distance_to(kc), vk.rata_len, vk.rata_clear])
-			if vk._fence_lines.is_empty() or hk2.distance_to(kc) > 80.0 or sk.distance_to(kc) > 70.0 or tk.distance_to(kc) > 70.0 \
+			var kpoly: PackedVector2Array = vk.kentta_poly
+			var on_k := func(p: Vector2) -> bool: return Geometry2D.is_point_in_polygon(p, kpoly)
+			print("VK takakenttä %s: rata %s (kentällä %s), sulkeiset kentällä %s, teltta kentällä %s, radan pituus %.0f m, lähin talo radalta %.1f m" % [
+				kc, hk2, on_k.call(hk2), on_k.call(sk), on_k.call(tk), vk.rata_len, vk.rata_clear])
+			if vk._fence_lines.is_empty() or not on_k.call(hk2) or not on_k.call(sk) or not on_k.call(tk) \
 					or absf(vk.rata_len - 300.0) > 1.0 or vk.rata_clear < 10.0:
 				print("TESTI VIKA aita puuttuu tai rata, sulkeiset ja teltta eivät ole kasarmin takakentällä")
 			for sid: String in ["ammunta", "sulkeiset", "kasarmi", "teltta", "sotilaskoti", "hoikanhovi", "vartija_sisa"]:

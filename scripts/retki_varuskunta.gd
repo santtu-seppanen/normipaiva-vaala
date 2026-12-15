@@ -66,6 +66,7 @@ var rata_dir := Vector2(cos(deg_to_rad(RATA_ANG)), sin(deg_to_rad(RATA_ANG)))  #
 var rata_len := RATA_M
 var rata_clear := 0.0  # radan keskilinjan pienin etäisyys rakennuksiin (testi)
 var kentta_at := Vector2.ZERO  # takakentän keskipiste (Kajaanin kehys)
+var kentta_poly := PackedVector2Array()  # takakentän reuna (Kajaanin kehys)
 var sulkeis_root: Node3D  # sulkeiskenttä (sulkeiset_game.gd lisätään tämän lapseksi): +X rivin suunta, +Z kouluttajaan päin
 var kasarmi_doors: Array = []  # KASARMI 1:n takaseinän porraskäytävät [paikka Kajaanin kehyksessä, ulos]
 var kasarmi_int: Node3D  # tupa (kasarmi_interior.gd)
@@ -168,6 +169,7 @@ func _classify() -> void:
 			var c := Vector2.ZERO
 			for q in ar.pts:
 				c += Vector2(q[0], q[1])
+				kentta_poly.append(Vector2(q[0], q[1]))
 			kentta_at = c / ar.pts.size()
 	var order := {"forest": 2, "grass": 1, "parking": 3, "square": 3, "pitch": 4, "water": 1}
 	for kind: String in ["forest", "grass", "parking", "square", "pitch"]:
@@ -1452,7 +1454,7 @@ func _build_trees() -> void:
 		if _blocked.has(Vector2i(floori(k.x / 8.0), floori(k.y / 8.0))) or _road_at(k) > 0 or _road_at(k + Vector2(3, 0)) > 0 \
 				or _road_at(k - Vector2(3, 0)) > 0:
 			continue
-		if on_rata(k, 3.0):
+		if on_rata(k, 3.0) or _code_at(k) == 4:  # rata ja kentät (myös KASARMI 1:n raivattu takakenttä)
 			continue
 		if teltta != Vector3.ZERO and Vector2(k.x - CENTER.x - teltta.x, k.y - CENTER.y - teltta.z).length() < TENT_R + 2.5:
 			continue
