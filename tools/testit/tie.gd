@@ -189,7 +189,7 @@ func run() -> void:
 	_ok(luvatut == 1 and ansio_runko != "", "K2 %d tiedostoa: ansio-funktiossa %d, poikkeuksia %d" % [tiedostot, luvatut, poikkeukset])
 
 	# K4, K5: maksukohdat kutsuvat ansiota oikealla tiellä, kino on poikkeus.
-	var kohdat := [["_on_muikku_finished", "\"rehellinen\")"], ["_on_kranaatinheitin_finished", "\"rehellinen\")"],
+	var kohdat := [["_on_muikku_finished", "\"rehellinen\")"], ["_on_ammunta_finished", "\"rehellinen\")"], ["_on_sulkeiset_finished", "\"rehellinen\")"],
 		["_on_tanko_finished", "\"rehellinen\")"], ["_on_jaahalli_finished", "\"rehellinen\")"], ["_on_kajaus_finished", "\"rehellinen\")"],
 		["_on_teatteri_finished", "\"rehellinen\")"], ["_kesaduuni", "\"rehellinen\")"], ["_pullonkeraus", "\"rehellinen\")"],
 		["_hommat_reward", "\"rehellinen\", false)"], ["_tervahauta_done", "\"rehellinen\", false)"],
