@@ -64,6 +64,12 @@ const FILES := {
 	"kone_kylvo": [["kone_kylvo.ogg"], true],
 	"kone_puinti": [["kone_puinti.ogg"], true],
 	"sade": [["sade.ogg"], true],  # sadepäivä mökin seudulla (syntetisoitu)
+	# Lintubongauksen huudot (syntetisoitu, tools/aanet/rakenna_linnut.py): yksi huuto kukin.
+	"lintu_kuikka": [["lintu_kuikka.ogg"], false],
+	"lintu_lokki": [["lintu_lokki.ogg"], false],
+	"lintu_tiira": [["lintu_tiira.ogg"], false],
+	"lintu_telkka": [["lintu_telkka.ogg"], false],
+	"lintu_saaksi": [["lintu_saaksi.ogg"], false],
 }
 
 

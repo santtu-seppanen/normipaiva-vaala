@@ -3267,6 +3267,72 @@ func _on_muikku_finished(r: Dictionary) -> void:
 	_show_message(lines, 5.0)
 
 
+## Lintubongaus (#111 idea 7): Sahanrannan luontopolun päässä Oulujärven rannalla (vaala.gd lintu_spot, ovi "lintu",
+## lintu_game.gd). Kerran päivässä klo 5–22. Ei rahaa: varmat lajit kirjataan bongauslistaan (tallentuu), ja hyvä
+## reissu rauhoittaa. Kalasääski on harvinainen (kolmasosa päivistä).
+const LintuGame := preload("res://scripts/lintu_game.gd")
+var _lintu_day := -1
+var _lintu_game: Node3D
+var lintu_lajit: Array = []  # kaikki koskaan varmasti bongatut lajit (lintu_game.gd LAJIT-avaimet)
+
+
+func _start_lintu(force := false) -> bool:
+	var vl: Node3D = mopo_trip.vaala
+	if _lintu_game != null or vl == null or vl.lintu_spot == Vector3.ZERO:
+		return false
+	var hr := clock_min / 60.0
+	if not force and (hr < 5.0 or hr >= 22.0):
+		_show_message("Liian hämärää: järveltä kuuluu vain loiskeita. Lintuja bongataan päivällä (5–22).", 3.0)
+		return false
+	if not force and _lintu_day == day:
+		_show_message("Muistikirjassa on jo tämän päivän sivu. Linnut ovat taas huomenna liikkeellä.", 3.0)
+		return false
+	_lintu_day = day
+	_act_begin("minigame")
+	var g := LintuGame.new()
+	g.vaala = vl
+	g.spot = vl.lintu_spot
+	g.look_dir = vl.lintu_dir
+	g.drunk = _hand_shake()
+	g.seed_day = day
+	g.finished.connect(_on_lintu_finished)
+	_lintu_game = g
+	vl.add_child(g)
+	tilat.first("lintubongaus", 0.2)
+	return true
+
+
+func _on_lintu_finished(r: Dictionary) -> void:
+	var vl: Node3D = mopo_trip.vaala
+	walker_out.global_position = vl.to_global(vl.lintu_spot - vl.lintu_dir * 1.5 + Vector3(0, 0.6, 0))
+	walker_out.velocity = Vector3.ZERO
+	_mopo_dry = walker_out.global_position
+	if _lintu_game != null:
+		_lintu_game.queue_free()
+	_lintu_game = null
+	_act_end()
+	_advance_clock(40.0)
+	var uudet: Array = []
+	for l: String in r.oikein:
+		if not l in lintu_lajit:
+			lintu_lajit.append(l)
+			uudet.append(LintuGame.LAJIT[l].nimi)
+	if r.kesken and r.oikein.is_empty():
+		_show_message("Kiikari takaisin kaulaan. Muistikirjan sivu jäi tyhjäksi.", 3.0)
+		return
+	tilat.add("stressi", 0.05 + 0.03 * r.oikein.size())
+	if r.oikein.size() >= 3:
+		tilat.add("moraali", 0.1)
+	if r.saaksi:
+		tilat.first("kalasaaski", 0.4)
+	var msg := "Muistikirjaan %d lajia: %s." % [r.oikein.size(), ", ".join(r.oikein.map(func(l: String) -> String:
+		return LintuGame.LAJIT[l].nimi.to_lower()))] if not r.oikein.is_empty() else "Ei yhtään varmaa havaintoa."
+	if not uudet.is_empty():
+		msg += " Uusia bongauslistaan: %s (yhteensä %d/%d)." % [", ".join(uudet), lintu_lajit.size(), LintuGame.LAJIT.size()]
+	_show_message(msg, 5.0)
+	_save_game()
+
+
 ## Lotto (#111 idea 9): kuponki Vaalan K-Marketin Veikkaus-pisteeltä (lotto_kuponki.gd, maksetaan kassalla) ja arvonta
 ## lauantaina klo 20.45 Siitarin telkkarista (lotto_arvonta.gd). Kuponki on seuraavan lauantain arvonnassa (lauantaina
 ## klo 20 jälkeen ostettu seuraavan viikon). Katsomatta jäänyt kuponki tarkistetaan Veikkaus-pisteellä.
@@ -13489,6 +13555,8 @@ func _on_vaala_door(id: String) -> void:
 			_start_boat_vaala("satama")
 		"muikku":
 			_start_muikku()
+		"lintu":
+			_start_lintu()
 		"lavalaituri":
 			_start_boat_vaala("lava")
 		"salminen":
@@ -15507,6 +15575,8 @@ func _load_game() -> void:
 	_krh_day = cfg.get_value("paivarajat", "kranaatinheitin", -1)
 	_cooper_day = cfg.get_value("paivarajat", "cooper", -1)
 	_muikku_day = cfg.get_value("paivarajat", "muikku", -1)
+	_lintu_day = cfg.get_value("paivarajat", "lintu", -1)
+	lintu_lajit = Array(cfg.get_value("lintubongaus", "lajit", []))
 	cooper_best = cfg.get_value("varuskunta", "cooper_ennatys", 0)
 	_tv_gossip = cfg.get_value("peli", "juoru_tv", false)
 	_jatko_lue(cfg)
@@ -15621,6 +15691,8 @@ func _save_game() -> void:
 	cfg.set_value("paivarajat", "kranaatinheitin", _krh_day)
 	cfg.set_value("paivarajat", "cooper", _cooper_day)
 	cfg.set_value("paivarajat", "muikku", _muikku_day)
+	cfg.set_value("paivarajat", "lintu", _lintu_day)
+	cfg.set_value("lintubongaus", "lajit", lintu_lajit)
 	cfg.set_value("varuskunta", "cooper_ennatys", cooper_best)
 	# Seuraavan aamun juorut ja Santun vauhti: eivät saa kadota tallennuksen yli.
 	cfg.set_value("peli", "juoru_tv", _tv_gossip)
@@ -18426,7 +18498,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo":
+				"omakotitalo", "lintubongaus":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
@@ -18435,6 +18507,7 @@ func _maybe_screenshot() -> void:
 			# tarina_muutto (#170): luku 8 Muutto ja tarinan loput (rikos/muutto_kajaani.gd, cutscene.gd tarina_loppu).
 			# oma_auto (#131): vaihtoautoliike, osto, ajo, kulut ja matkat Vaalaan (rikos/oma_auto.gd).
 			# omakotitalo (#130): Hakakatu 14:n kauppa, sisätila ja aamut (rikos/omakotitalo.gd).
+			# lintubongaus (#111 idea 7): Sahanrannan luontopolku, kiikari ja muistikirja (lintubongaus.gd).
 			var saved_tm := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
 			var tm: Node = load("res://tools/testit/%s.gd" % scene).new()
 			tm.main = self
