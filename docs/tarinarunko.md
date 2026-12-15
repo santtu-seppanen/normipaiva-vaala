@@ -447,8 +447,8 @@ Mitä nykyiseen peliin pitää muuttaa:
    Normipäivää, ja loppu 5 ottaa kaiken muun (myös puhtaan tien, kun Helena ≥ 60 mutta luottamus < 70). Ratsattu kämppä
    vie pidätykseen vain, jos kuumuus on muuttoaamuna yhä ≥ 50 (ratsian jälkeen voi jäähdytellä). Kuumuusraja 90 on
    koodissa (`rikos/muutto_kajaani.gd valitse`). Paapelin legendat = savusauna, tynnyrisauna ja mökkibileet.
-   Asunto: Helenan ilmoitus keskustaan (Pohjolankatu 12), muut Lehtikankaalle (Sudenpolku 4); kämpällä ei vielä ole
-   sisätilaa (V-271).
+   Asunto: Helenan ilmoitus keskustaan (Pohjolankatu 12), muut Lehtikankaalle (Sudenpolku 4); kummassakin sama
+   kerrostaloyksiön sisätila (14.12., `kamppa_interior.gd` "kerrostalo"), ja aamu alkaa kämpästä.
 
 9. **Oma auto (14.12., #131):** sankarilla on ajokortti voimassa (ratti löytyy jo autovarkauksista ja Talbotista), joten
    auton saa ostaa Kajaanin Kettukallion vaihtoautoliikkeestä luvusta 7 alkaen, kun rahaa on (halvin 650 €). Humalassa ei
@@ -463,6 +463,6 @@ Mitä nykyiseen peliin pitää muuttaa:
 
 ## Avoimet
 
-1. **Kajaanin koti:** tuleeko kämppään sisätila ja aamun herätys (V-271). Oma auto (päätös 9) ja omakotitalo (päätös 10)
-   on tehty; Vaalassa ja Paapelissa autolla ei vielä ajeta (V-274), ja talon kauppa ei vielä näy loppujen
+1. **Kajaanin koti:** kämpän sisätila ja aamun herätys on tehty (14.12.), samoin oma auto (päätös 9) ja omakotitalo
+   (päätös 10); Vaalassa ja Paapelissa autolla ei vielä ajeta (V-274), ja talon kauppa ei vielä näy loppujen
    jälkikirjoituksissa (V-277).

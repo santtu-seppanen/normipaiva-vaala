@@ -178,7 +178,7 @@ func oven_paikka() -> Dictionary:
 
 func _ovi_teksti() -> String:
 	if muutettu:
-		return "Kajaanin kämppä (koti)"
+		return "[E] Kotiin: %s" % TALOT[_ovi_talo][2]
 	return "[E] Kajaanin kämppä: %s" % TALOT[_ovi_talo][2]
 
 
@@ -222,6 +222,7 @@ func kajaani_acted(kind: String) -> bool:
 	if kind != "muutto_ovi":
 		return false
 	if muutettu:
+		game._enter_talo("ovi", "kerrostalo")  # kämppä on koti: sisätila (main.gd, kamppa_interior.gd "kerrostalo", V-271)
 		game._show_message(KOTI, 3.5)
 		return true
 	if _seq or muutto_day >= 0:
@@ -299,7 +300,7 @@ func _kohtaus(n: int) -> void:
 	var k: Node3D = game.kajaani
 	var op := oven_paikka()
 	if op.is_empty():
-		_ovi_valmiiksi()
+		ovi_valmiiksi()
 		op = oven_paikka()
 	_seq = true
 	game._note.hide()  # Valjuksen aamulappu (_kajaani_morning) ei jää kohtauksen päälle
@@ -349,7 +350,7 @@ func _paikat(op: Dictionary) -> Dictionary:
 
 
 ## Ovi rakennetaan heti (esim. jatko tallennuksesta suoraan muuttopäivään).
-func _ovi_valmiiksi() -> void:
+func ovi_valmiiksi() -> void:
 	var k: Node3D = game.kajaani
 	var nimi := talo if talo != "" else asunnon_talo()
 	if nimi == "" or k == null:

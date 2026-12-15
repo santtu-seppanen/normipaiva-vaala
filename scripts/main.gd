@@ -5010,17 +5010,17 @@ func _pass_out_kajaani(drunk: bool) -> void:
 			where = "Sammuit omaan lattiaan kengät jalassa."
 		_:
 			where = "Sammuit Kauppakadun penkille. Valjuksen yöportieeri löysi sut ja kantoi huoneeseen 214."
-	var ot = rikos_osa("omakotitalo")
-	if ot != null and ot.omistaja:
-		# Oma talo (#130): herätys kotoa, ei Valjuksesta.
+	var kk := _kajaani_koti()
+	if kk != "":
+		# Oma talo (#130) tai Kajaanin kämppä (V-271): herätys kotoa, ei Valjuksesta.
 		_juna_lippu = ""
 		_bussi_reset()
 		state = "cutscene"
 		player.controls_enabled = false
 		if not where.begins_with("Sammuit omaan"):
-			where = where.split(".")[0] + ". Taksi toi sut Hakakadulle, ja jotenkin pääsit sisälle."
+			where = where.split(".")[0] + ". Taksi toi sut %s, ja jotenkin pääsit sisälle." % KOTI_TEKSTI[kk][0]
 		_talo_morning(where + "\n" + ("Krapula jyskyttää ohimoilla.\n" if drunk else "Selkä on jumissa ja silmät rähmällä.\n"),
-			"Heräsit kotoa Hakakadulta. Kello %s." % _hhmm(PASS_OUT_WAKE))
+			"Heräsit kotoa %s. Kello %s." % [KOTI_TEKSTI[kk][1], _hhmm(PASS_OUT_WAKE)])
 		clock_min = PASS_OUT_WAKE
 		for k in ["vireys", "keskittyminen"]:
 			tilat.add(k, -0.4)
@@ -11998,6 +11998,44 @@ const TALO_INT_POS := Vector3(20000, 0, -24000)
 var talo_int: Node3D = null
 
 
+## Kajaanin koti (V-271): sama sisätilasolmu kahtena varianttina. "kerrostalo" = luvun 8 loppujen 4–6 kämppä
+## (rikos/muutto_kajaani.gd muutettu: Pohjolankatu 12 tai Sudenpolku 4), kalusteet Vaalan kämpästä.
+## KOTI_TEKSTI: [minne taksi toi, mistä heräsit, sängyn aamuteksti, aamun viesti].
+const KOTI_TEKSTI := {
+	"talo": ["Hakakadulle", "Hakakadulta", "Nukuit omassa sängyssä Hakakadulla. Talo natisi pakkasessa, ja jääkaappi hurisi.\n",
+		"Huomenta omasta talosta! Kello %s."],
+	"kerrostalo": ["kotiovelle", "Kajaanin kämpästä",
+		"Nukuit Kajaanin kämpässä. Naapurin radio kuului seinän läpi, ja aamulla rappukäytävässä kolisi lehdenjakaja.\n",
+		"Huomenta Kajaanista! Kello %s."],
+}
+
+
+## Kajaanin kodit, joihin pääsee: ["talo", "kerrostalo"] omistuksen ja muuton mukaan.
+func _kajaani_kodit() -> Array:
+	var r: Array = []
+	var ot = rikos_osa("omakotitalo")
+	if ot != null and ot.omistaja:
+		r.append("talo")
+	var mk = rikos_osa("muutto_kajaani")
+	if mk != null and mk.muutettu:
+		r.append("kerrostalo")
+	return r
+
+
+## Koti, josta aamu alkaa (sänky, sammuminen, WASTED): oma talo ennen kämppää (kalliimpi ja myöhempi); "" = ei kotia.
+func _kajaani_koti() -> String:
+	var r := _kajaani_kodit()
+	return "" if r.is_empty() else str(r[0])
+
+
+## Kodin oven solmut valmiiksi (aamu tai jatko ennen ensimmäistä Kajaanin ruutua): ulos tultaessa ovelle.
+func _koti_ovi_valmiiksi(v: String) -> void:
+	if v == "talo":
+		rikos_osa("omakotitalo").valmiiksi()
+	elif v == "kerrostalo":
+		rikos_osa("muutto_kajaani").ovi_valmiiksi()
+
+
 func _ensure_talo_int() -> void:
 	if talo_int != null:
 		return
@@ -12010,8 +12048,23 @@ func _ensure_talo_int() -> void:
 	talo_int.acted.connect(_on_talo_acted)
 
 
-func _enter_talo(at := "ovi") -> void:
+## Sisätila valmiiksi variantille v ("" = _kajaani_koti()): kämpässä Vaalan kämpän kalusteet.
+func _valmista_talo_int(v := "") -> void:
 	_ensure_talo_int()
+	if v == "":
+		v = _kajaani_koti()
+	if v == "":
+		v = "talo"
+	talo_int.set_variant(v)
+	if v == "kerrostalo":
+		var ko = rikos_osa("kamppa")
+		if ko != null:
+			talo_int.set_kalusteet(ko.kalusteet)
+	talo_int.ensure_built()
+
+
+func _enter_talo(at := "ovi", v := "") -> void:
+	_valmista_talo_int(v)
 	kajaani.leave()
 	state = "in_talo"
 	Sfx.play("door", -3.0)
@@ -12026,7 +12079,7 @@ func _on_talo_exited() -> void:
 	state = "in_kajaani"
 	kajaani.visible = true
 	kajaani.process_mode = Node.PROCESS_MODE_INHERIT
-	var op: Dictionary = rikos_osa("omakotitalo").oven_paikka()
+	var op: Dictionary = rikos_osa("muutto_kajaani" if talo_int.variant == "kerrostalo" else "omakotitalo").oven_paikka()
 	kajaani.enter_at(op.get("at", kajaani.platform_board), 0.0)
 	kajaani.block_interact()
 
@@ -12036,13 +12089,14 @@ func _on_talo_acted(kind: String) -> void:
 	match kind:
 		"sanky":
 			Sfx.play("cloth", -3.0)
-			_talo_morning("Nukuit omassa sängyssä Hakakadulla. Talo natisi pakkasessa, ja jääkaappi hurisi.\n",
-				"Huomenta omasta talosta! Kello %s." % _hhmm(DAY_START))
+			var kt: Array = KOTI_TEKSTI[talo_int.variant]
+			_talo_morning(kt[2], kt[3] % _hhmm(DAY_START), talo_int.variant)
 		"puhelin":
 			_show_message("Puhelin tuuttaa. Kenelle sää soittaisit? Kaikki tärkeät soittaa itte.", 2.5)
 		"nojatuoli":
 			tilat.add("vireys", 0.05)
-			_show_message("Nojatuoli on vielä uuden tuoksuinen. Hetki hiljaisuutta omassa talossa.", 3.0)
+			_show_message("Nojatuoli on vielä uuden tuoksuinen. Hetki hiljaisuutta omassa talossa." if talo_int.variant == "talo"
+				else "Mummon nojatuoli muutti mukana. Hetki hiljaisuutta omassa kämpässä.", 3.0)
 		"jaakaappi":
 			_show_message("Jääkaapissa on maitoa, leipää ja kaljaa. Ja kaikki on omaa.", 3.0)
 		"tv":
@@ -12054,14 +12108,17 @@ func _on_talo_acted(kind: String) -> void:
 			_show_message("Oma sauna lämpesi puolessa tunnissa. Löylyt, pesu ja jäähyt rappusilla.", 4.0)
 
 
-## Uusi päivä talosta: päivä vaihtuu kuten Valjuksessa (_kajaani_morning), sitten sisälle sängyn viereen.
-func _talo_morning(intro: String, msg: String) -> void:
-	var ot = rikos_osa("omakotitalo")
+## Uusi päivä kotoa (talo tai kämppä, v "" = _kajaani_koti()): päivä vaihtuu kuten Valjuksessa (_kajaani_morning), sitten
+## sisälle sängyn viereen.
+func _talo_morning(intro: String, msg: String, v := "") -> void:
 	_kajaani_morning(intro, msg)
-	if ot == null or not ot.omistaja:  # pankki tai takavarikko vei talon aamulla: herätys jäi Valjukseen
+	var kodit := _kajaani_kodit()
+	if kodit.is_empty():  # pankki tai takavarikko vei talon aamulla eikä muuta kotia ole: herätys jäi Valjukseen
 		return
-	ot.valmiiksi()
-	_enter_talo("sanky")
+	if not v in kodit:
+		v = str(kodit[0])
+	_koti_ovi_valmiiksi(v)
+	_enter_talo("sanky", v)
 
 
 ## Kajaani (juna, linja-auto, Kajaanin taksiretket) aukeaa näytöksessä III: Helenan soitto kämppään (lippu kajaani_auki) tai
@@ -15772,7 +15829,8 @@ func _lose_kajaani(reason: String, cause: String) -> bool:
 	_day_end = {"pidatys": "poliisi", "yliannos": "ulko"}.get(cause, "auto")
 	_juna_lippu = ""
 	_bussi_reset()
-	var talo_koti: bool = rikos_osa("omakotitalo").omistaja
+	var talo_v := _kajaani_koti()  # oma talo tai Kajaanin kämppä (V-271)
+	var talo_koti := talo_v != ""
 	var koti: bool = rikos_osa("kamppa").koti() and not talo_koti
 	var wake: Vector3 = mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
 	var face: Vector3 = wake - mokki.gpos(Vector3(Mokki.COTTAGE_LOCAL.x, 0, Mokki.COTTAGE_LOCAL.y))  # kuistilta poispäin
@@ -15789,19 +15847,19 @@ func _lose_kajaani(reason: String, cause: String) -> bool:
 		face = kamppa_int.global_position - wake
 		face.y = 0.0
 		place = "Aamu kämpillä. Kaikki paikat on kipeinä."
-	if talo_koti:  # oma talo (#130): herätys Hakakadulta
-		_ensure_talo_int()
-		talo_int.ensure_built()
+	if talo_koti:  # oma talo (#130) tai Kajaanin kämppä (V-271): herätys sieltä
+		_valmista_talo_int(talo_v)
 		talo_int.leave()
 		talo_int.visible = true
 		wake = talo_int.to_global(talo_int.spots.sanky[0])
 		face = talo_int.global_position - wake
 		face.y = 0.0
-		place = "Aamu omassa talossa. Kaikki paikat on kipeinä."
+		place = "Aamu omassa talossa. Kaikki paikat on kipeinä." if talo_v == "talo" else "Aamu Kajaanin kämpässä. Kaikki paikat on kipeinä."
 	cutscene.wasted_phone(at, reason, cause, wake, face, place, func() -> void:
 		_kajaani_pois(st)
 		if talo_koti:
-			_talo_morning("Heräsit kotoa Hakakadulta. Joku oli tuonut sut sinne.\n", "Aamu omassa talossa.")
+			_talo_morning("Heräsit kotoa %s. Joku oli tuonut sut sinne.\n" % KOTI_TEKSTI[talo_v][1],
+				"Aamu omassa talossa." if talo_v == "talo" else "Aamu Kajaanin kämpässä.", talo_v)
 			return
 		if koti:
 			_kamppa_morning("Heräsit kämpiltä. Joku oli tuonut sut Kajaanista kotiin.\n", true)
@@ -16275,6 +16333,8 @@ func _jatko_nyt() -> Dictionary:
 			p.sisatila = state
 			if state == "in_kbaari":
 				p.ovi = kbaari_int.kind
+			elif state == "in_talo" and talo_int != null:
+				p.ovi = talo_int.variant  # "talo" tai "kerrostalo" (V-271)
 	if (state != "ulkona" and state != "in_kajaani") or asema_vaala:
 		p.sisa_pos = w.position  # sisätilan oma kehys
 		p.sisa_yaw = w.rotation.y
@@ -16642,10 +16702,12 @@ func _jatko_kajaani_sisaan(s: String, p: Dictionary) -> void:
 		"in_kirjasto":
 			_enter_kirjasto()
 		"in_talo":
-			var ot = rikos_osa("omakotitalo")
-			if ot != null and ot.omistaja:
-				ot.valmiiksi()
-				_enter_talo("ovi")
+			var kv := str(p.get("ovi", ""))
+			if not _kajaani_kodit().has(kv):
+				kv = _kajaani_koti()
+			if kv != "":
+				_koti_ovi_valmiiksi(kv)
+				_enter_talo("ovi", kv)
 				_jatko_sisalla(talo_int.walker, p)
 		"in_valjus":
 			_enter_valjus()
