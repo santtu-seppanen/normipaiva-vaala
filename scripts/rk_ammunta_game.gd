@@ -1242,7 +1242,7 @@ func _draw_sight(s: Vector2, k: float) -> void:
 	var rad := s.y * 0.36
 	var dark := Color(0.02, 0.02, 0.02)
 	# Maski: ruutu ympyrän ulkopuolelta kahtena monikulmiona (ylä- ja alapuolisko), reuna pehmeänä renkaina sisäpuolella.
-	for half in [-1.0, 1.0]:
+	for half: float in [-1.0, 1.0]:
 		var poly := PackedVector2Array([Vector2(0, c.y), Vector2(0, 0 if half < 0.0 else s.y), Vector2(s.x, 0 if half < 0.0 else s.y), Vector2(s.x, c.y)])
 		for i in 65:
 			var a := half * PI * i / 64.0
