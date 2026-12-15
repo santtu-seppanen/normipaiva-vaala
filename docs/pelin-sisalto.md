@@ -1455,7 +1455,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   taas; loppujen 4–6 jälkeen jatketaan kämpän ovelta, ja kämppä on koti: ovesta ("Kotiin") kerrostaloyksiöön, jossa on
   Vaalan kämpän kalusteet, televisio ja purkamattomat muuttolaatikot (`kamppa_interior.gd` versio "kerrostalo"). Sängyllä
   päivä vaihtuu ja aamu alkaa kämpästä, ja Kajaanissa sammuttua herätään sieltä. Jos omistaa myös omakotitalon, aamut
-  alkavat talosta.
+  alkavat talosta. Omakotitalo ei muuta loppua, mutta jatko Paapelista (loput 1–3 ja 7) vie sen: 1 pankille,
+  2 mopopojille, 3 ja 7 myyntiin (aamun tekstissä). Lopuissa 4–6 talo jää ("Hakakatu 14 on yhä sun").
 - **Omakotitalo (#130, `rikos/omakotitalo.gd`, testi `aja.sh scene omakotitalo`):** kun luku 7 on tehty, Hakakatu
   14:n (Lehtikangas) pihaan tulee MYYTÄVÄNÄ-kyltti, postilaatikko ja osoitekyltti, ja välittäjä näyttää taloa 12–18.
   Hinta 9 000 €. Pankkilaina (Osuuspankki): käsiraha 1 800 € ja loput 15 € aamulla; pankki vaatii vakituisen työn

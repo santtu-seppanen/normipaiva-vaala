@@ -50,6 +50,15 @@ const PAAPELIIN := {
 	3: "Lehtikankaan kämppä jäi tyhjäksi. Paapelin kuisti odotti, ja Santtu keitti kahvit kysymättä mitään.\n",
 	7: "Helena muutti Paapeliin. Santtu lähti Ouluun ja jätti avaimet naulaan.\n",
 }
+## Omakotitalo (#130, V-277) lopuissa: talo ei muuta loppua (tarinarunko päätös 10), mutta jatko Paapelista (1–3 ja 7)
+## vie sen, ja aamun tekstissä kerrotaan miten. Loput 4–6 jättävät talon (aamut alkavat talosta, main.gd _kajaani_koti).
+const TALO_LOPPU := {
+	1: "Hakakadun talo meni pankille: vankilavuonna lainaerät jäivät maksamatta.\n",
+	2: "Hakakadun talo myytiin, ja rahat menivät mopopojille.\n",
+	3: "Hakakadun talo myytiin pois. Kahta tyhjää kotia ei jaksanut.\n",
+	7: "Hakakadun talo myytiin, ja rahoilla Paapelin mökkiin tuli uusi katto.\n",
+}
+const TALO_JAA := "Hakakatu 14 on yhä sun: kämppä arkeen, oma piha viikonloppuihin."
 const SANTTU_AVAIMET := "Tässä on mökin avaimet. Kumman otat: Kajaanin vai Paapelin?"
 const AVAIN_KAJAANI := "Kajaaniin. Helena odottaa."
 const AVAIN_PAAPELI := "Jään Paapeliin."
@@ -407,6 +416,9 @@ func _kohtaus_ohi(n: int) -> void:
 	k.block_interact()
 	game._hud.visible = true
 	game._save_game()
+	var ot = game.rikos_osa("omakotitalo")
+	if ot != null and ot.omistaja:
+		game._queue_message(TALO_JAA, 4.0)
 	game._queue_message("Normipäivä jatkuu. Muut loput jäävät haettaviksi.", 4.0)
 
 
@@ -433,11 +445,21 @@ func _paapeliin(n: int) -> void:
 		game._mopo_end_quiet()
 	var wake: Vector3 = game.mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
 	_seq = false
-	game._new_day(wake, false, PAAPELIIN.get(n, ""))
+	game._new_day(wake, false, PAAPELIIN.get(n, "") + _talo_loppu(n))
 	game._queue_message("Normipäivä jatkuu. Muut loput jäävät haettaviksi.", 4.0)
 	if n == 7:
 		_seq = true
 		game.get_tree().create_timer(1.5).timeout.connect(_isanta_kohtaus)  # aamun häivytyksen jälkeen mökin pihalla
+
+
+## Talo pois lopuissa 1–3 ja 7 (TALO_LOPPU): pankki tai myynti, käsiraha ja laina nollaan (omakotitalo.gd _luovu).
+## Palauttaa aamun rivin ("" = ei taloa).
+func _talo_loppu(n: int) -> String:
+	var ot = game.rikos_osa("omakotitalo")
+	if ot == null or not ot.omistaja or not TALO_LOPPU.has(n):
+		return ""
+	ot._luovu()
+	return TALO_LOPPU[n]
 
 
 ## Santun avaimet: Paapeli. Kohtaus mökin pihalla uuden päivän alussa (_paapeliin).
