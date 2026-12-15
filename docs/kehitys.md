@@ -1263,6 +1263,12 @@ Veikkaus-pisteellä sekä voittoluokat. Kuvat `_lotto_kauppa`, `_kuponki`, `_alk
 vesi edessä, vihje, yöllä kiinni, jokainen laji järvellä (vesiruudun päällä, lajin korkeus), kiikari ja tarkennus (lintu
 keskellä, kiikarissa vähintään 40 px), muistikirjan valinnat (oikea ja väärä), sääksi, loppusivu, bongauslista, ensikerrat,
 tallennus ja päiväraja. Kuvat `_lb_paikka`, `_alku`, `_<laji>_paljas`, `_kiikari`, `_kirja`, `_merkitty`, `_loppu`.
+`--scene=sotku` (`tools/testit/sotku.gd`): sotilaskotisisaren apuna. Sivuoven E-paikka maalla ja eri kohdassa kuin
+munkkikahvien ovi, vihje, illalla kiinni, rajaus laskettuna (kuppi, vitriinin tuotteet, tarjotin, kassa, sisar, pelaaja ja
+etumainen varusmies ruudulla, varusmies ei peitä tarjotinta, munkki noin 40 px), kaksi asiakasta käsin (vajaa kuppi ei lähde),
+väärä tuote ja läikkyvä kuppi, botin vuoro ruuhkineen (palvellut, lähteneet, arvosana), ensikerta, rahat ennallaan, kello,
+päiväraja tallessa, toinen vuoro estetty ja keskeytys. Kuvat `_sotku_paikka`, `_alku`, `_kaato` (kun ensimmäisessä tilauksessa on kahvi), `_tilaus`, `_vaarin`,
+`_laikkyi`, `_ruuhka`, `_loppu`.
 `--scene=muikku` (`tools/testit/muikku.gd`): Muikunverkot Vaalan satamassa. Aarne, vene ja ovi, vihje laiturilla, illalla
 kiinni, kolme verkkoa vapaassa vedessä, ohjelmoitu soutaja verkoille, noston rajaus laskettuna (laidan kohta keskellä,
 kala vähintään 40 px, pää ruudulla), sama käsi lipsauttaa, ohi vedetty muikku putoaa, irrotus laatikkoon, pohjaan
