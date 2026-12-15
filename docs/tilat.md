@@ -101,7 +101,7 @@ Toimintojen vaikutukset tiloihin:
 | Poliisilta pakoon | stressi + |
 | Kolmiomittaus: väärä ovi | moraali − (vähän) |
 | Kolmiomittaus: onnellinen loppu (Rasvanappi naisen luona ja aamukahvit) | moraali +, stressi +, vireys +, kokemus + (ensikerrat) |
-| Kertausharjoitus (kranaatinheitin): läpäisy / rike | moraali +, kokemus + (ensikerta, kumpikin rooli) / moraali − |
+| Kertausharjoitus: ammunta läpi / rike, sulkeiset läpi / uusinta | moraali +, kokemus + (ensikerta) / moraali − |
 | WASTED | moraali −−, stressi −− |
 | Mantan Grilli (linja-autoasema): makkaraperunat, lihapiirakka, hampurilainen, ranskalaiset, höyrynakit | nälkä + (0,25–0,6), moraali + ja stressi + (vähän) |
 | Linja-autoaseman kioski: kahvi / kahvi ja munkki / Iltalehti | vireys (kahvi siirtää iltaa) / nälkä + (vähän) / moraali + (vähän) |

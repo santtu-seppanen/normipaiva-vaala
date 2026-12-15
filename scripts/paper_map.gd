@@ -471,7 +471,7 @@ const LEGEND_POIS := {
 		["castle", "Linnan rauniot"], ["bar", "Pitkä Taneli (pubi)"], ["taxi", "Taksi Hoikankankaalle"], ["named", "Muistomerkki, julkinen talo"],
 		["link", "Kainuun prikaati (suunta)"]],
 	"varuskunta": [["gate", "Portti ja vartiosto"], ["taxi", "Taksi Kajaaniin"], ["cafe", "Sotilaskoti"], ["food", "Hoikanhovi (ruokala)"],
-		["mortar", "Heitinpaikka"], ["named", "Kasarmi, halli"], ["link", "Kajaanin keskusta (suunta)"]],
+		["range", "Ampumarata"], ["drill", "Sulkeiskenttä"], ["named", "Kasarmi, halli"], ["link", "Kajaanin keskusta (suunta)"]],
 }
 const LEGEND_LINES := [["road", "Päätie"], ["street", "Katu"], ["gravel", "Soratie"], ["rail", "Rautatie"], ["foot", "Polku, kevyt liik."],
 	["fence", "Aita"], ["forest", "Metsä"], ["park", "Puisto, nurmi"], ["field", "Pelto"], ["bog", "Suo"], ["water", "Vesi"],
@@ -884,7 +884,7 @@ func _osm_pois(vk: Node3D) -> void:
 				_vwater_names.append(["Kajaaninjoki", best])
 		return
 	var cen := RetkiVK.CENTER
-	for sp: Array in [["sotilaskoti", "Sotilaskoti", "cafe"], ["hoikanhovi", "Hoikanhovi", "food"], ["kranaatinheitin", "Heitinpaikka", "mortar"],
+	for sp: Array in [["sotilaskoti", "Sotilaskoti", "cafe"], ["hoikanhovi", "Hoikanhovi", "food"], ["ammunta", "Ampumarata", "range"], ["sulkeiset", "Sulkeiset", "drill"],
 			["bussi", "Taksi Kajaaniin", "taxi"]]:
 		if vk.spots.has(sp[0]):
 			var q: Vector3 = vk.spots[sp[0]][0]
@@ -1792,12 +1792,18 @@ func _poi_icon_on(ci: CanvasItem, p: Vector2, kind: String) -> void:
 			ci.draw_line(p + Vector2(9, -6), p + Vector2(9, 7), INK, 1.5)
 			ci.draw_line(p + Vector2(-10.5, -6), p + Vector2(-10.5, -2), INK, 1.0)
 			ci.draw_line(p + Vector2(-7.5, -6), p + Vector2(-7.5, -2), INK, 1.0)
-		"mortar":
-			# Kranaatinheitin: vinoputki jalustalla ja pohjalevy.
+		"range":
+			# Ampumarata: rengastaulu (musta keskiö, valkoiset renkaat).
+			ci.draw_circle(p, 8.0, Color(0.97, 0.96, 0.92))
+			ci.draw_arc(p, 8.0, 0, TAU, 20, INK, 1.0)
+			ci.draw_arc(p, 5.5, 0, TAU, 18, INK, 1.0)
+			ci.draw_circle(p, 3.2, INK)
+		"drill":
+			# Sulkeiset: kolme pientä hahmoa rivissä.
 			var olive := Color(0.3, 0.36, 0.2)
-			ci.draw_line(p + Vector2(-5, 6), p + Vector2(4, -8), olive, 3.5)
-			ci.draw_line(p + Vector2(1, -2), p + Vector2(7, 6), olive, 1.5)
-			ci.draw_rect(Rect2(p + Vector2(-9, 5), Vector2(8, 3)), olive.darkened(0.3))
+			for x in [-6.0, 0.0, 6.0]:
+				ci.draw_circle(p + Vector2(x, -5), 2.0, olive)
+				ci.draw_line(p + Vector2(x, -3), p + Vector2(x, 6), olive, 2.5)
 
 
 ## Rautatie: musta viiva valkoisin välein.

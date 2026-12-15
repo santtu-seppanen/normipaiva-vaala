@@ -876,7 +876,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **Mantan iltaporukka** klo 18–23: kaksi mopoa, musta auto ja neljä nuorta katoksen sivulla (`kajaani.manta_porukka`).
     E juttelee: juoruja Kajaanin sivutehtävistä ja paikoista (Teron kädenvääntö ja pubivisa Pitkässä Tanelissa, Hakan
     kotiottelu Liikuntapuistossa, Kauppakadun ympyrä ja Raatihuoneentorin parkki, Titty Twisterin amatööri-ilta,
-    perjantain lomalaiset ja baretti, Nurmikadun nuorisotila, linnan Messenius, Hoikankankaan kranaatinheittimet ja
+    perjantain lomalaiset ja baretti, Nurmikadun nuorisotila, linnan Messenius, Hoikankankaan ammunnat ja
     Mega Manta -haaste). Myyjällä on "Mitä kuuluu?" -juttuja haasteesta, kastikkeesta ja lomalaisista. Testi
     `--scene=mega_manta`.
   - Hupari (Kajaanin Huvipuisto, työväenyhdistyksen tanssipaikka, Setti Vuorelan bändi-illat 70-luvun lopulta):
@@ -1229,16 +1229,23 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   tolpat 3 m välein; kulkee vartioston kautta portin poikki ja Prikaatinkentän itälaitaa). Portin aukko on suljettu
   (puomi, pyörätien verkkoportti): sisään ja ulos pääsee vain vartiomiehen kautta (E aukon ulko- tai sisäpuolella).
   Sotilaskodissa munkkikahvit (2 mk), Hoikanhovi vain varusmiehille.
-  Heitinpaikka (kuoppa hiekkasäkkivallein, kevyt heitin, ammuslaatikot, kyltti HEITINHARJOITUS) on aidan sisällä heti
-  portin takana Prikaatinkentän pohjoispäässä: E käynnistää kertausharjoituksen (alla). Nimet ovat 90-luvun mukaan arvioituja (Pioneeri- ja viestipataljoona tuli 1998,
+  **KASARMI 1:n takakenttä:** lähimmän kasarmin (Pioneeri- ja viestikasarmi, pelissä KASARMI 1) takana etelässä OSM:n
+  metsäkortteli on raivattu ja tasattu kentäksi. Sillä ovat teltta, sulkeiskenttä (E: sulkeiset, alla) ja ampumarata:
+  ampumapaikat 300, 150 ja 50 metrissä, maalialue taustavallin edessä (puiset tolpat ja palkit, ratanumerot 1–8 mustalla ja
+  valkoisella, taulut kehyksissä; esikuva käyttäjän kuvasta), punainen lippu ja AMPUMARATA-kyltti; huoltotien ylityksessä
+  puomit ja varoituskyltit (`retki_varuskunta.gd _build_rata`, `ampumarata.gd`). Radan suunta 28° itäkaakkoon on laskettu
+  niin, ettei rakennuksia ole 44 m lähempänä. E 300 m:n paikalla käynnistää ammunnan (alla). KASARMI 1:n takaseinällä
+  kolme porraskäytävää (A, B, C); B:stä tupaan 104 (`kasarmi_interior.gd`): kahdeksan punkkaa kerrossängyissä pedattuina,
+  pinkat punkkien jalkopäissä ja avoimissa kaapeissa, pöytä ja jakkarat, tuvanvanhin juttelee, oma punkka antaa puolen
+  tunnin torkut. Tuvan mitat ja kalusteet ovat arvio. Nimet ovat 90-luvun mukaan arvioituja (Pioneeri- ja viestipataljoona tuli 1998,
   joten sen kasarmi on "Kasarmi 1"); rakennusten korkeudet ovat arvioita (OSM: kasarmeilla 3 kerrosta). Testi
-  `--scene=varuskunta`. Minipelistä poistuttaessa hahmo jää heitinpaikalle. **Majoitus: puolijoukkueteltta**
+  `--scene=varuskunta`. Minipelistä poistuttaessa hahmo jää ampumapaikalle. **Majoitus: puolijoukkueteltta**
   (kuusikulmainen oliivinvihreä kartioteltta: matalat pystyseinät, katto keskitolpan huippuun, kaminan hormi huipussa,
-  ovikaistale, harusnarut) on aidan sisällä metsän laidassa n. 110 m heitinpaikasta: E klo 21 jälkeen nukkuu yön, ja
+  ovikaistale, harusnarut) on takakentän länsilaidalla ampujien takana: E klo 21 jälkeen nukkuu yön, ja
   varuskunnassa sammuessa herätään teltan edestä (ei mökiltä). Pysäkin taksi vie aina Kajaanin asemalle.
-  `sota`-huijauskoodi ja `?koodi=sota` -osoite vievät suoraan heitinpaikalle; silloinkin pysäkin taksi vie Kajaanin
+  `sota`-huijauskoodi ja `?koodi=sota` -osoite vievät suoraan ampumaradalle ammuntaan; silloinkin pysäkin taksi vie Kajaanin
   asemalle, ja jos koodi annettiin mökillä, mopo odottaa Vaalan aseman edessä (paluu junalla kuten Kajaanin
-  matkalla). Testi `aja.sh --headless scene heitinyo`.
+  matkalla). Testi `aja.sh --headless scene telttayo`.
 - **Kipinävuoro (`kipina_game.gd`, teltan E klo 21 jälkeen):** puolijoukkueteltan kaminaa hoidetaan klo 2–4 (170 s). "Joku pitää
   aina kipinää": kaminaa ei saa päästää sammumaan eikä kuumenemaan liikaa (lämpömittari: hyvä 35–75°, yli 85° nukkujat valittavat,
   yli 100° pitkään = teltta palaa). Alussa kamina on kylmä ja sytytys on pulma: valitse sytyke (max 2; näkkileipä + kenkälankki on
@@ -1252,7 +1259,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kahdeksankulmainen teltta (Ø 5 m, 2,85 m, keskitolppa, seinätolpat, kankaan saumat, havut ja kynttilälyhty), Puolustusvoimien
   sylinterikamiina (lankarengasjalusta, kannessa saranoitu syöttöluukku ja hormin kaulus, kantokahvat, vetoventtiili, hormi katon
   läpi teräsrenkaasta), viisi nukkujaa makuupusseissa puoliympyrässä jalat kamiinaan päin, halkopino ja sytytyslaatikko. Testi
-  `aja.sh scene kipina` (kuvat + simulaatio), `scene heitinyo` (teltan E).
+  `aja.sh scene kipina` (kuvat + simulaatio), `scene telttayo` (teltan E).
 - **Cooperin testi (Hoikankankaan Prikaatinkenttä, `cooper_game.gd`, #111 idea 18):** kentän 400 m:n juoksuradan
   kotisuoran alussa on E-paikka (arkisin klo 8–16, kerran päivässä). Pelaaja juoksee 12 minuuttia (tiivistettynä 2 minuuttiin)
   radalla 1 kolmen varusmiehen kanssa (vauhtimallit n. 2 450, 2 750 ja 3 080 m), ja vääpeli huutaa kierrokset ja ajat
@@ -1277,71 +1284,29 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   varusmiesten suosikkina, munkkipossu ja linjasto; Hoikankankaan sotilaskoti valmistui 1967 (Senaatti, Hoikankankaan
   rakennushistoriaselvitys) ja Kajaanin Sotilaskotiyhdistys perustettiin 1968. Sisustus, hinnat ja tilaukset ovat arvioita
   (sisäkuvia ei löytynyt), ks. V-280.
-- **Kertausharjoitus: kevyt kranaatinheitin (Hoikankankaan varuskunta, `kranaatinheitin_game.gd`):** varuskunnan
-  "Heitinharjoitus"-kohteesta (main.gd `_start_kranaatinheitin`) arkisin klo 8–16, kerran päivässä; humalassa portilta
-  käännytetään ("Puhallappa tähän"). Oma 3D-lavastus (ampuma-alue: mäntykangas, heitinkuoppa hiekkasäkkeineen, ampuma-alueen
-  kyltti, jonka levyn kulmat kuuluvat yleis- ja johtajakameran rajaukseen, joten se näkyy aina kokonaan, kuorma-auto ja avoin rinne 480–760 m päässä).
-  Maalina on kolme **vihollisryhmää**: kuusi pahvista kokohahmomaalia (kypäräpäinen siluetti, valkoinen maalipiste, kaatuu
-  osumasta kuten ampumaradalla) maamerkin (puupino, tynnyrit, pressutaulu) edessä. Heitin on 81 KRH 71 -tyyppinen "kevyt
-  heitin" (putki, vastin, kaksijalkainen tuki suunta- ja korotusruuvein, suuntain kollimaattorin ja kahden kuplan kera);
-  heittimen takana on **suuntalaatta** (ampumahiihtotaulun kaltainen valkoinen levy, viisi mustaa palloa rivissä,
-  keskimmäinen = keskusta) ja niiden välissä puna-valkoinen **apukeppi**. Vääpeli antaa M91-tyylisen maastopuvun, kypärän ja
-  kuulosuojaimet (suojaimet päähän itse, Q). Roolit:
-  - **Heittimenjohtaja** antaa tulikomennon osat järjestyksessä: **TULIKOMENTOJA** (aina ensin) – panos (**nollas panos** tai
-    **ensimmäinen panos**; suurempi panos = pidempi kantama; toinen tai kolmas panos menee varoalueen yli ja ammunta
-    keskeytetään) – sivu lukuna (esim. **23-25**, sanotaan "kaksikymmentäkolme-kaksi-viisi") – koro lukuna ja sanoina –
-    **KERTA LATAA / KAKSI KERTAA LATAA / KOLME KERTAA LATAA** – **HUOMIO, TULTA!**. Kun on jo ammuttu, panos, sivu ja
-    koro ovat voimassa ja kukin on valinnainen (järjestys sama; saa sanoa, vaikka arvo ei muutu): pelkkä
-    TULIKOMENTOJA – N KERTAA LATAA – HUOMIO, TULTA ampuu vanhoilla arvoilla, ja uusi sivu tai uusi koro käy ilman
-    panosta. Tämä pätee myös seuraavan maalin ensimmäiseen komentoon (vanhat arvot ovat edellisen maalin). NPC-johtaja
-    antaa tehoammunnan vanhoilla arvoilla. Suuntaajalle johtaja sanoo ensin vain sivun ja
-    koron, odottaa suuntauksen ja tasauksen ja sanoo lataa ja tulta vasta sen jälkeen. Johtaja tarkistaa arvot: jos rummut,
-    kollimaattori (tarkkuus yli 95 %), koro tai kupla ei täsmää, suunnataan kokonaan uudestaan eikä ammuta. Suuntaaja
-    toistaa komennot itse, ammusmies panoksen ja **polvillaan oleva lataaja** latauksen ("Lataan kaksi kertaa nollannella").
-    Väärä järjestys tuo "Häh?" eikä laukausta. NPC-suuntaaja toistaa joskus suunnan väärin ja lataaja panoksen väärin:
-    korjaus = sama komento uudelleen. Kiikarissa piiruasteikko; maalialueella (30 m) seuraava sarja on tehoammunta.
-  - **Suuntaaja** katsoo vain suuntaimen läpi (FPS: pyöreä rajaus, hiusristikko, piirukaluet; laatta 1 m maasta 20 m päässä,
-    apukeppi 10 m). Komennot toistuvat itsestään. **Sivurumpu** (←→, luvut juoksevat vasemmalta oikealle) ja **kororumpu**
-    (↑↓, luvut ylhäältä alas) aktivoituvat heti, kun komento alkaa kuulua; Shift nopea, pito kiihtyy. Johtajan komento
-    luetaan myös ääneen (suomalainen järjestelmä-ääni, jos sellainen on). Suuntauksessa E vahvistaa rummut, sitten
-    **suuntaus** (←→ putki, kunnes risti ja apukeppi ovat yhtä kaukana laatan keskustasta), E, sitten **pyöreä kupla**
-    keskelle (↑↓ koro, ←→ sivukallistus; sivun kääntö heittää heitintä satunnaisesti sivulle), E = VALMIS.
-
-  - **Tähystys:** sarjan jälkeen ruudun vasempaan laitaan (tilanneruudun alle) jää laatikko, joka kertoo mihin sarjan
-    keskiosuma meni metreinä ja mikä korjaus siitä seuraa: "Sarja osui: 50 m vasemmalla, 60 m pitkä — Korjaus: oikealle
-    50 m, lyhennä 60 m". Laatikko pysyy koko komennon ajan, jotta johtaja ehtii laskea uudet ampuma-arvot; se katoaa
-    vasta kun uusi sarja lähtee tai maali vaihtuu. Alle 10 m:n poikkeama on "suunnassa" / "etäisyys oikein" eikä alle
-    15 m:stä korjata.
-  - **Sarjan cutscene:** kun komennon mukainen määrä (1, 2 tai 3) on ammuttu, kamera siirtyy vihollisryhmään: osumat näkyvät
-    yksi kerrallaan (räjähdys pelien VFX-kerroksina: välähdys ja oranssiksi hiipuva valo, kohinareunainen tulipallo, joka jäähtyy
-    keltaisesta tummanpunaiseen, multapatsas, maata pitkin hidastuva pölyrengas ja painerengas, nopeuden suuntaan venytetyt
-    kipinäviirut, savuvanaiset multakokkareet, tuulen mukana ajautuva savuverho ja palojälki maassa; multaa, lastuja ja metallisirpaleita, jotka osuessaan maahan kaataavat hahmoja, heittävät tynnyreitä ja repivät taulua; 8 m:n säteellä hahmot kaatuvat ja niistä irtoaa kypärä ja varusteita; tynnyrit lentelevät, pressutaulu repeää paloiksi ja saa reikiä), lopuksi tilasto (kaatuneet, lähin osuma, suuntauksen
-    tarkkuus ja osumien etäisyys käskyn mukaisesta pisteestä). E tai Esc ohittaa. Kuvakulma on viistosti ylhäältä
-    (n. 35° sivuun ampumalinjasta, n. 35° ylhäältä) ja **kameran paikka lasketaan** (`_fit_tiukka`): pienin etäisyys,
-    jolla kaikki ryhmän hahmot ja kaikki sarjan osumat mahtuvat kuvaan, ja katsepiste keskitetään. Siksi kuva on
-    lähellä, kun sarja osuu maaliin, ja kaukaa, kun sarja menee kymmeniä metrejä ohi — osumien pitää näkyä aina.
-    Testi `aja.sh scene maalikuva` tarkistaa rajauksen kaikille kolmelle maalille. Suuntaajan pisteet = 0,7 × suuntaus
-    (virhe, kuplat, aika) + 30 × osumat käskyn pisteeseen; johtajan pisteet komentojen oikeellisuudesta (järjestys, väärät
-    toistot korjaamatta), laukausmäärästä, ajasta ja kaatuneista.
-  - **Ruotu tulitehtävien välissä:** kun tulitehtävä on ohi, ryhmä menee riviin heitinaseman taakse (hiekkasäkkirenkaan
-    ulkopuolelle) ja vääpeli sanoo sanottavansa juuri ammutusta tehtävästä: kehut yli 75 pisteestä, "menee mutta ei kehuta"
-    yli 45:stä ja ryhdistäytymiskäsky sen alta. E tai Esc ohittaa, muuten ruotu kestää 5 s, ja sen jälkeen ryhmä palaa
-    paikoilleen seuraavaa maalia varten. (Ennen välissä oli kiikarinäkymä seuraavaan maaliin, mutta ampuma-alueen kyltti
-    osui näkölinjalle eikä maalia näkynyt lainkaan.)
-  - **Loppuruotu:** kolmannen tulitehtävän jälkeen ryhmä on rivissä ja vääpeli astuu pelaajan eteen. Arvosanalla Hyvä tai
-    Kiitettävä hän kiinnittää **mitalin** pelaajan vasempaan rinnukseen (sininen nauha, messinkilaatta; johtamisesta tai
-    suuntaamisesta roolin mukaan) ja mitali näkyy palkintorivillä ja `finished`-tuloksessa. Sitä heikommalla tulee huuti
-    kasvokkain: vääpeli astuu kiinni, huutaa isoilla kirjaimilla, kamera tärisee, sylki lentää ja viimeisestä huudosta
-    pelaaja nytkähtää. Lopuksi tulosruutu. E tai Esc ohittaa. Testi `aja.sh scene ruotu`.
-  Turvallisuusrikkeet (lataus ennen kuin heitin on suunnattu, laukaus ilman kuulosuojaimia, suunta turvakulman 27-50 – 32-50
-  ulkopuolelle) keskeyttävät ammunnan heti ("SEIS! AMMUNTA KESKEYTETTY"), tulitoiminnan valvoja tulee paikalle, harjoitus
-  hylätään ja maine −2. Tulos: arvosana (Kiitettävä / Hyvä / Tyydyttävä / Uusinta ensi kertauksessa), laukaukset, kaatuneet ja
-  aika per maali, vääpelin kommentti; palkka 15 mk (Kiitettävä 20 mk), maine +3 (+5), kokemus ensikerroilla. Harjoitus vie
-  kellosta 6 h (kesken lopetus 1 h, rike 3 h). Päiväkirjan sivutehtävä "Kertausharjoitus" (ilmoittautumisesta; tehty
-  läpäisyllä, kumpikin rooli kirjataan). **Komentosanat** ("TULEE ULOS!", "VALMIS!", "HUOMIO, TULTA!"), piiruluvut
-  (perussuunta 30-00, kantama = (2200 − 1,5 × koro) × panoksen kerroin 0,7 / 1,0, toinen ja kolmas panos 1,3 / 1,6 = varoalueen yli) ja suuntalaatan ja
-  apukepin geometria ovat pelin keksimiä, eivät ammuntataulukoita; lataus- ja suuntamuodot ("kerta lataa", "lataan 2 kertaa
-  nollannella", "kaksitoista-kaksi-nolla", koro sanoina) ovat käyttäjän kuvauksesta. Testi `--scene=kranaatinheitin`.
+- **Kertausharjoitus: rynnäkkökivääriammunta (`rk_ammunta_game.gd`, main.gd `_start_ammunta`):** KASARMI 1:n takakentän
+  ampumaradalla arkisin klo 8–16, kerran päivässä; humalassa ampumavalvoja käännyttää. Oma 3D-lavastus samasta radasta
+  (`ampumarata.gd`). Alku: vääpeli Kyllönen varustaa (M91-puku, kypärä, kuulosuojaimet, Q päähän). Kolme tulitehtävää, kukin
+  viisi laukausta: **300 m makuulta, 150 m makuulta ja 50 m pystystä**. Komennot PAIKOILLENNE (ampujat makuulle tai seisomaan),
+  LATAA (E), TULTA ja LOPETA TULI. Tähtäys RK 62:n diopterin läpi: jyvä ja suojarengas kameran edessä, diopterin reikä
+  ruudulla; nuolet tähtäävät (Shift hitaasti), Välilyönti pidättää hengityksen (huojunta pienenee, yli 7 s alkaa vapista ja
+  sen jälkeen hengästyttää), E laukaisee (tähtäyksen liike juuri ennen laukausta nykäisee). Sivutuuli siirtää osumaa (liput
+  radan varrella, tilanneruudussa nopeus ja suunta). Vääpeli katsoo osuman kaukoputkella ("kasi, kello kolmessa"). Sarjan
+  jälkeen "Taululle!": osumat näkyvät taulussa yksi kerrallaan ja pisteet. Tehtävien välissä ruotu, lopuksi loppuruotu:
+  vähintään Hyvä (100/150) = vääpeli kiinnittää mitalin rintaan, muuten huuti (vääpeli huutaa naama kiinni, sylki
+  lentää). Arvosana: Kiitettävä ≥ 120, Hyvä ≥ 100, Tyydyttävä ≥ 75 pistettä. Rikkeet (laukaus ilman kuulosuojaimia, ennen
+  TULTA-käskyä tai LOPETA TULI -käskyn jälkeen) keskeyttävät: hylätty, maine −2. Läpäisy: reserviläispalkka 15 mk
+  (Kiitettävä 20 mk), maine +3 / +5, kello +6 h, lippu `ammunta_lapi` (paperitehtaan suositus työkkärin kortin kanssa).
+  Taulun mitoitus (paperi 0,75 × 0,8 m, renkaat 3 cm, musta keskiö renkaat 7–10), tuulen siirtymät ja pistekuvio ovat
+  pelin omia. Testi `--scene=ammunta`.
+- **Kertausharjoitus: sulkeiset (`sulkeiset_game.gd`, main.gd `_start_sulkeiset`):** takakentän sulkeiskentällä arkisin
+  klo 8–16, kerran päivässä. Pelataan pelimaailmassa: kahdeksan reserviläisen rivi (pelaaja kuudes vasemmalta) ja
+  kersantti edessä. Komennot Sulkeisjärjestysoppaan (SULKOPAS 2016) muodoissa: ASENTO, LEPO, KÄÄNNÖS OIKEAAN – PÄIN,
+  KÄÄNNÖS VASEMPAAN – PÄIN, TÄYSKÄÄNNÖS VASEMPAAN – PÄIN, TAHDISSA – MARS (kuusi askelta), OSASTO – SEIS. Liike vasta
+  toimeenpano-osasta: E = asento ja seis, Välilyönti = lepo, ←/→ = käännökset, ↓ = täyskäännös, ↑ = tahdissa mars.
+  Valmistavan osan aikana painettu on ennakointi, väärä liike tai yli 1,3 s on virhe, ja kahdesti kersantti jättää
+  toimeenpano-osan sanomatta (ansa). Muut kääntyvät pienellä viiveellä, Pelkonen erehtyy joskus. Läpi ≥ 70 % oikein:
+  palkka 5 mk ja maine +1 (Kiitettävä ≥ 95 %: +3), kello +1 h, lippu `sulkeiset_lapi`. Testi `--scene=sulkeiset`.
 - Testit: `--scene=kajaani_juna` (koko matka Vaalasta Kajaaniin, baari ja takaisin, lippu ei jää yön yli),
   `--scene=kajaani_mopo` (mopo aseman edestä torille ja takaisin, ei talotörmäyksiä, ruutuaika), `--scene=varuskunta` ja
   `tools/testit/kajaani_kuvat.tscn` (kartan kuvat ja rakennusaika).
@@ -1702,4 +1667,4 @@ valitsee `scripts/taytto.gd` pohjasta. Täyttö on vain Vaalassa (`vaala.gd`).
   riitä, ylärinteen puoli uppoaa maahan.
 
 
-- **Heitin, suuntaaja:** katsotaan suuntaimen läpi (FPS). Johtajan komennot toistuvat automaattisesti. Rummut aktivoituvat heti, kun suunta- tai korotuskomento alkaa kuulua: ←/→ sivu, ↑/↓ koro (pito kiihtyy, Shift nopea). Suuntauksessa E vahvistaa rummut, sitten tasataan nuolilla (Shift hidas) ja E = VALMIS.
+- **Ammunta:** tähtäys diopterin läpi (FPS): nuolet tähtäävät, Shift hitaasti, Välilyönti pidättää hengitystä, E laukaisee.
