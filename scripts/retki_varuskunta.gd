@@ -42,6 +42,7 @@ var walker: CharacterBody3D
 var hint := ""
 var spot := ""
 var spots := {}  # id -> [paikka (paikallinen), vihje, säde]
+var sotku_door := Vector3.INF  # sotilaskodin sivuovi (sotku-paikka), testi
 var data := {}
 var heitin := Vector3.ZERO  # heitinpaikan keskus (paikallinen)
 var heitin_at := Vector2.ZERO  # heitinpaikan keskus Kajaanin kehyksessä
@@ -414,6 +415,12 @@ func _build_buildings() -> void:
 			var at := m + out * 2.2
 			if id == 150785238:
 				spots["sotilaskoti"] = [Vector3(at.x, h(at.x, at.y), at.y), "[E] Sotilaskoti: munkkikahvit (2 €)", 2.6]
+				# Sivuovi samalla seinällä: sisaret tarvitsevat apua linjastolle (sotku_game.gd, #111 idea 19).
+				var side := m + out.orthogonal() * 5.0 + out * 2.2
+				if Geometry2D.is_point_in_polygon(side - out * 2.6, loc):
+					side = m - out.orthogonal() * 5.0 + out * 2.2
+				spots["sotku"] = [Vector3(side.x, h(side.x, side.y), side.y), "[E] Sotilaskodin sivuovi: sisaret kaipaa apua linjastolle", 2.2]
+				sotku_door = Vector3(side.x, h(side.x, side.y), side.y)
 			elif id == 150785252:
 				spots["hoikanhovi"] = [Vector3(at.x, h(at.x, at.y), at.y), "[E] Hoikanhovi: varuskuntaravintola", 2.6]
 	roofs.generate_normals()
