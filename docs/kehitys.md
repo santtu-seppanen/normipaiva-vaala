@@ -1259,6 +1259,10 @@ telkkari arkena (ei arvontaa) ja lauantaina 20.50, rajaus laskettuna (kuvaruudun
 arvonta kolminkertaisella ajalla rivillä, jossa 5 oikein, voitto ja viesti, katsomatta jäänyt kuponki tarkistetaan
 Veikkaus-pisteellä sekä voittoluokat. Kuvat `_lotto_kauppa`, `_kuponki`, `_alku`, `_pallot`, `_tulos`, `_jalkeen`.
 
+`--scene=lintubongaus` (`tools/testit/lintubongaus.gd`): lintubongaus Sahanrannassa. Paikka luontopolun päässä maalla ja
+vesi edessä, vihje, yöllä kiinni, jokainen laji järvellä (vesiruudun päällä, lajin korkeus), kiikari ja tarkennus (lintu
+keskellä, kiikarissa vähintään 40 px), muistikirjan valinnat (oikea ja väärä), sääksi, loppusivu, bongauslista, ensikerrat,
+tallennus ja päiväraja. Kuvat `_lb_paikka`, `_alku`, `_<laji>_paljas`, `_kiikari`, `_kirja`, `_merkitty`, `_loppu`.
 `--scene=muikku` (`tools/testit/muikku.gd`): Muikunverkot Vaalan satamassa. Aarne, vene ja ovi, vihje laiturilla, illalla
 kiinni, kolme verkkoa vapaassa vedessä, ohjelmoitu soutaja verkoille, noston rajaus laskettuna (laidan kohta keskellä,
 kala vähintään 40 px, pää ruudulla), sama käsi lipsauttaa, ohi vedetty muikku putoaa, irrotus laatikkoon, pohjaan
