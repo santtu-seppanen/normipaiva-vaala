@@ -159,11 +159,10 @@ static func ampumapaikka(root: Node3D, metrit: int, ground := Callable()) -> voi
 	B.mesh(root, B.boxm(Vector3(w, 0.03, 6.0)), Vector3(0, gy.call(0.0, 1.5) + 0.01, 1.5), SAND)
 	for r in range(1, RADAT + 1):
 		B.mesh(root, B.boxm(Vector3(0.05, 0.02, 2.6)), Vector3(rata_x(r) - RATA_DX * 0.5, gy.call(rata_x(r), 1.0) + 0.03, 1.0), Color(0.92, 0.92, 0.88))
-		# Ampumapaikan numero tolpassa paikan takana (ampujaan tulijan puolelle), ei tähtäyslinjalla.
+		# Ampumapaikan numero maassa paikan takana (laatta lappeellaan): ei nouse lähempien ampumapaikkojen tulilinjalle.
 		var num := B.sign_plate(root, str(r), Color(0.97, 0.97, 0.95), Color(0.1, 0.1, 0.1), 0.22, 54, Color(0.2, 0.2, 0.2))
-		num.position = Vector3(rata_x(r) - RATA_DX * 0.42, gy.call(rata_x(r), 3.6) + 0.75, 3.6)
-		num.rotation.y = PI
-		B.mesh(root, B.cyl(0.03, 0.03, 0.75, 6), Vector3(rata_x(r) - RATA_DX * 0.42, gy.call(rata_x(r), 3.62) + 0.37, 3.62), Color(0.45, 0.35, 0.22))
+		num.position = Vector3(rata_x(r), gy.call(rata_x(r), 3.4) + 0.04, 3.4)
+		num.rotation = Vector3(-PI / 2.0, PI, 0)
 	var px := -w * 0.5 - 0.8
 	var post := B.sign_plate(root, "%d m" % metrit, Color(0.96, 0.96, 0.93), Color(0.1, 0.1, 0.1), 0.3, 60, Color(0.2, 0.2, 0.2))
 	post.position = Vector3(px, gy.call(px, -0.6) + 1.0, -0.6)

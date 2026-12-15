@@ -98,10 +98,12 @@ func run() -> void:
 	_ok(not main._start_ammunta(), "A1 toista kertaa samana päivänä ei ammuta")
 	# Huono ammunta: huuti.
 	main._ammunta_day = -1
+	main.clock_min = 9.0 * 60.0
 	main._start_ammunta()
 	await _ajo(false, "huono")
 	# Rikkeet.
 	main._ammunta_day = -1
+	main.clock_min = 9.0 * 60.0
 	main._start_ammunta()
 	await _rike()
 	print("AMMUNTA yhteensä vikoja: ", vikoja)
@@ -196,6 +198,7 @@ func _rike() -> void:
 	g.advance()
 	await _frames(20)
 	main._ammunta_day = -1
+	main.clock_min = 9.0 * 60.0
 	main._start_ammunta()
 	g = _game()
 	g.auto = true
@@ -216,9 +219,9 @@ func _asento(g: CanvasLayer, ti: int) -> void:
 	await _frames(10)
 	var me: Node3D = g._people[g.role]
 	var gun: Node3D = g._guns[g.role]
-	var eye: Vector3 = g._eye(g.role)
-	var d := gun.global_position.distance_to(eye)
-	_ok(d < 0.15, "A7 tehtävä %d: diopteri %.3f m silmästä" % [ti + 1, d])
+	var eye: Vector3 = g.head_eye(g.role)
+	var d := (gun.get_meta("silma") as Vector3).distance_to(eye)
+	_ok(d < 0.09, "A7 tehtävä %d: tähtäyslinjan silmä %.3f m pään silmästä (poskituki)" % [ti + 1, d])
 	var n := Asento.solids(me, g._stage, 2.0)
 	_ok(n == 0, "A7 tehtävä %d: pelaajan asennossa läpimenoja %d" % [ti + 1, n])
 	for r: String in ["a1", "a2", "a3"]:

@@ -74,6 +74,8 @@ var _answered := false
 var _ended := false
 var _march := false
 var _march_dir := Vector3.ZERO
+var _march_left := 0.0  # marssin matka jäljellä (m): kuusi askelta, sitten tahti paikallaan SEIS-käskyyn asti
+const ASKELIA := 6
 var _shake := 0.0
 var _flash := 0.0
 var _flash_col := Color.WHITE
@@ -320,6 +322,7 @@ func _turn(i: int, d: float) -> void:
 ## Koko rivi marssii tahdissa nykyiseen suuntaansa (kaikki samaan suuntaan); SEIS pysäyttää.
 func _start_march() -> void:
 	_march = true
+	_march_left = STEP * ASKELIA
 	var y := float(_yaw[ME])
 	_march_dir = Vector3(-sin(y), 0, -cos(y))
 	for ch: Node3D in _people:
@@ -407,10 +410,11 @@ func _process(delta: float) -> void:
 				return
 		else:
 			qi += 1
-	if _march:
+	if _march and _march_left > 0.0:
+		var dm := minf(_march_left, STEP * TAHTI * delta)
+		_march_left -= dm
 		for i in N:
-			if _state[i] == "mars":
-				(_people[i] as Node3D).position += _march_dir * STEP * TAHTI * delta
+			(_people[i] as Node3D).position += _march_dir * dm
 	if not auto and not _ended:
 		_read_input()
 	_update_cam(delta)

@@ -423,43 +423,62 @@ func _standing(r: String) -> void:
 	ch.rotation = Vector3(0, -PYSTY_KAANTO, 0)
 	ch.position = Vector3(_rata_x(_lane(r)), 0, 0.4)
 	ch.play("Idle", 0.0, 0.0)
-	ch.set_override("neck_01", Vector3.UP, PYSTY_KAANTO * 0.45)
-	ch.set_override("Head", Vector3.UP, PYSTY_KAANTO * 0.45)
-	ch.set_override("Head", Vector3.FORWARD, 0.12)  # poski perään
+	# Pää kääntyy tauluille (kaula ja pää yhteensä n. vartalon käännön verran) ja kallistuu oikealle poskelle perää
+	# vasten, hieman eteen. Yhdistetty kierto per luu (set_override pitää yhden kierron luuta kohden).
+	_ovr(ch, "neck_01", Basis(Vector3.UP, PYSTY_KAANTO * 0.5) * Basis(Vector3.FORWARD, -0.22))
+	_ovr(ch, "Head", Basis(Vector3.UP, PYSTY_KAANTO * 0.45) * Basis(Vector3.FORWARD, -0.18) * Basis(Vector3.RIGHT, 0.12))
 	var g: Node3D = _guns.get(r)
 	if g != null:
 		g.set_meta("kanto", false)
 	ch.set_meta("asento", "pysty")
 
 
-## Kiväärit ampuma-asennossa: diopteri silmän edessä, piippu kohti oman radan taulua (huojunta mukana pelaajalla).
+## Luun kierto yhdistettynä (akseli ja kulma Basisista).
+static func _ovr(ch: Node3D, bone: String, b: Basis) -> void:
+	var q := b.get_rotation_quaternion()
+	var ang := q.get_angle()
+	if ang > 0.0001:
+		ch.set_override(bone, q.get_axis(), ang)
+
+
+## Kiväärit ampuma-asennossa: perä oikean olan kuopassa (olkanivelestä sisään ja eteen), piippu kohti oman radan taulua
+## (pelaajalla tähtäys, huojunta ja rekyyli). Silmä (tähtäinkamera) on tähtäyslinjalla diopterin takana (meta "silma").
 func _aim_guns() -> void:
 	for r: String in _guns:
 		var g: Node3D = _guns[r]
 		var ch: Node3D = _people.get(r)
 		if g.get_meta("kanto", false) or ch == null or not ch.has_meta("asento"):
 			continue
-		var eye := _eye(r)
+		var anchor := ch.to_global(ch.bone_position("upperarm_r") + Vector3(-0.07, 0.03, -0.07))
 		var tgt := Vector3(_rata_x(_lane(r)), TAULU_Y, -TAULU_Z)
-		var d := (tgt - eye).normalized()
+		var d := (tgt - anchor).normalized()
 		if r == role:
-			d = _aim_dir(eye)
+			d = _aim_dir(anchor)
 		var z := -d
 		var x := Vector3.UP.cross(z).normalized()
 		var bs := Basis(x, z.cross(x), z)
 		var kick := _kick * 0.004 if r == role else 0.0
 		bs = bs.rotated(x, kick)
-		g.global_transform = Transform3D(bs, eye + d * 0.075)
+		var origin := anchor - bs * Vector3(0, -0.08, 0.31)
+		g.global_transform = Transform3D(bs, origin)
+		g.set_meta("silma", origin + bs * Vector3(0, 0, 0.075))
 		Sotilas.aim_hands(ch, g)
 
 
-## Silmän paikka (lavastuksen avaruus).
+## Silmän paikka (lavastuksen avaruus): ampuma-asennossa tähtäyslinjalla diopterin takana, muuten pään edessä.
 func _eye(r: String) -> Vector3:
+	var g: Node3D = _guns.get(r)
+	if g != null and g.has_meta("silma") and not g.get_meta("kanto", false):
+		return g.get_meta("silma")
+	return head_eye(r)
+
+
+## Oikean silmän paikka päästä (pääluun edessä ja yläpuolella): testi vertaa tätä tähtäyslinjaan (poskituki).
+func head_eye(r: String) -> Vector3:
 	var ch: Node3D = _people.get(r)
-	var head := ch.to_global(ch.bone_position("Head"))
-	if ch.get_meta("asento", "") == "makuu":
-		return head + Vector3(0.035, 0.02, -0.1)
-	return head + Vector3(0.0, 0.035, -0.11)
+	var hb: Basis = ch.global_basis.orthonormalized()
+	return ch.to_global(ch.bone_position("Head")) + hb * Vector3(0.032, 0.075, -0.085) if ch.get_meta("asento", "") != "makuu" \
+		else ch.to_global(ch.bone_position("Head")) + hb * Vector3(0.032, 0.085, -0.075)
 
 
 ## Tähtäyssuunta silmästä: taulun keskusta + tähtäys ja huojunta (mrad) + rekyyli.
@@ -1221,11 +1240,16 @@ func _draw_ui() -> void:
 func _draw_sight(s: Vector2, k: float) -> void:
 	var c := s * 0.5
 	var rad := s.y * 0.36
-	var big := s.length()
-	for i in 6:  # pehmeä reuna
-		var rr := rad + i * 6.0 * k
-		_view.draw_arc(c, rr + big * 0.5, 0, TAU, 128, Color(0.02, 0.02, 0.02, 0.35 + i * 0.13), big)
-	_view.draw_arc(c, rad + big * 0.5 + 36 * k, 0, TAU, 128, Color(0.02, 0.02, 0.02), big)
+	var dark := Color(0.02, 0.02, 0.02)
+	# Maski: ruutu ympyrän ulkopuolelta kahtena monikulmiona (ylä- ja alapuolisko), reuna pehmeänä renkaina sisäpuolella.
+	for half in [-1.0, 1.0]:
+		var poly := PackedVector2Array([Vector2(0, c.y), Vector2(0, 0 if half < 0.0 else s.y), Vector2(s.x, 0 if half < 0.0 else s.y), Vector2(s.x, c.y)])
+		for i in 65:
+			var a := half * PI * i / 64.0
+			poly.append(c + Vector2(cos(a), sin(a)) * rad)
+		_view.draw_colored_polygon(poly, dark)
+	for i in 8:
+		_view.draw_arc(c, rad - (i + 0.5) * 3.0 * k, 0, TAU, 128, Color(dark.r, dark.g, dark.b, 0.55 * (1.0 - i / 8.0)), 3.2 * k)
 	var font := ThemeDB.fallback_font
 	var hb := Rect2(c.x - 120 * k, s.y - 96 * k, 240 * k, 12 * k)
 	var f := 1.0 - clampf(hold_t / 9.0, 0.0, 1.0) if hold else (1.0 - _recover / 2.5)
