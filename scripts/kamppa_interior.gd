@@ -10,6 +10,10 @@ extends Node3D
 ##  - "talo": Kajaanin omakotitalon (Hakakatu 14, rikos/omakotitalo.gd) tupakeittiö: 70-luvun ruskea tapetti,
 ##    lamelliparketti, keittiö ja jääkaappi takaseinällä, ruokapöytä, nojatuoli television edessä, sänky ikkunan alla
 ##    ja saunan ovi vasemmalla seinällä (kohdat "sauna" ja "tv"). Kaikki kalusteet ovat aina (muutettu valmiiseen taloon).
+##  - "kerrostalo": Kajaanin kerrostaloyksiö (luvun 8 loput 4–6, rikos/muutto_kajaani.gd: Pohjolankatu 12 tai Sudenpolku 4,
+##    kumpikin OSM:ssä kerrostalo): 80-luvun vaalea kukkatapetti, vaalea parketti, leveä kolmiruutuinen ikkuna, keittiö
+##    takaseinällä, televisio nojatuolin edessä (kohta "tv") ja purkamattomat muuttolaatikot. Kalusteet tulevat Vaalan
+##    kämpästä (set_kalusteet), kuten muutossa.
 ## Kalusteet (set_kalusteet): sänky (muuten patja lattialla), pöytä ja kaksi tuolia, 80-luvun jääkaappi ja Santun mummon
 ## nojatuoli. Lankapuhelin on aina (pöydällä, jos pöytä on, muuten puhelinpöydällä tai jakkaralla), samoin
 ## muuttolaatikot ja juliste tai pari. Kalusteiden rakentajat ovat tiedostossa kalusteet.gd.
@@ -28,7 +32,7 @@ const Contact := preload("res://scripts/contact.gd")
 const Elastic := preload("res://scripts/elastic.gd")
 const K := preload("res://scripts/kalusteet.gd")
 
-const VARIANTS := ["kiertotie", "gasthaus", "asema", "talo"]
+const VARIANTS := ["kiertotie", "gasthaus", "asema", "talo", "kerrostalo"]
 const KALUSTEET := ["sanky", "poyta", "jaakaappi", "nojatuoli"]
 const T := 0.14  # seinän paksuus (seinät ovat huoneen rajan ulkopuolella)
 const ETU_H := 0.55  # matala etuseinä: yläkamera näkee yli
@@ -305,6 +309,8 @@ func _rebuild_room() -> void:
 			_build_asema()
 		"talo":
 			_build_talo()
+		"kerrostalo":
+			_build_kerrostalo()
 		_:
 			_build_kiertotie()
 	walker.bounds = [_L["bounds"]]
@@ -1040,12 +1046,73 @@ func _build_talo() -> void:
 	_L["lisa_spots"] = {"sauna": Vector3(-hx + 0.7, 0, 0.9), "tv": Vector3(0.75, 0, -1.1)}
 
 
-## 80-luvun putkitelevisio tiikkisellä tasolla (paikallinen +Z = kuvaruutu). Törmäys tasolle.
-func _tv(pos: Vector3) -> void:
+## Kajaanin kerrostaloyksiö (luvun 8 loput 4–6). Etu = +Z (matala seinä ja ulko-ovi oikealla). Takaseinällä vasemmalta
+## sänky, leveä ikkuna patterin yllä ja keittiö jääkaappeineen; nojatuoli vasemmalla seinällä ja televisio sen edessä
+## huoneen keskellä (kuvaruutu nojatuolia kohti). Muuttolaatikot pinoissa oven vieressä ja ikkunan alla.
+func _build_kerrostalo() -> void:
+	var hx := 3.2
+	var hz := 2.4
+	var h := 2.5
+	var ovi_x := 2.1
+	var tap := K.tapetti(Color(0.93, 0.91, 0.84), Color(0.78, 0.8, 0.7), Color(0.7, 0.6, 0.62), 1, 0.26, 0.04)
+	var win := [-1.4, 0.6, 0.8, 2.1]
+	_lattia(hx, hz, K.lattia(1, Color(0.72, 0.56, 0.36), Color(0.82, 0.68, 0.46), 0.22))
+	_pinta(Vector3(2.6, 0.004, 1.2), Vector3(1.9, 0.002, -hz + 0.6), K.lattia(0, Color(0.56, 0.52, 0.44), Color(0.66, 0.62, 0.52), 0.3))
+	_takaseina(hx, hz, h, tap, win)
+	_sivuseinat(hx, hz, h, tap)
+	_etuseina(hx, hz, ovi_x, 0.95, tap)
+	_jalkalistat(hx, hz, Color(0.86, 0.84, 0.78), ovi_x, 0.95)
+	_ikkuna(win, -hz, Color(0.95, 0.95, 0.93), 3, 1)
+	var verho := K.kangas(Color(0.62, 0.7, 0.66), 4, Color(0.84, 0.88, 0.8), Color(0.38, 0.46, 0.42), 0.18)
+	_verho(-1.8, -1.35, 2.2, 0.75, -hz + 0.08, verho)
+	_verho(0.5, 0.8, 2.2, 0.75, -hz + 0.08, verho)  # keittiö alkaa x 0,85
+	_s(K.putki(_room, Vector3(-1.9, 2.24, -hz + 0.08), Vector3(0.82, 2.24, -hz + 0.08), 0.012, K.kromi()))
+	_s(_aseta(K.patteri(1.4), Vector3(-0.4, 0, -hz), Vector3(0, 0, 1), _room))
+	_keittio(0.85, -hz)  # 0,85–2,55; jääkaappi sen oikealla puolella
+	_tv(Vector3(-0.7, 0, 0.95), Vector3(-1.0, 0, -0.45).normalized())
+	_valo(Vector3(-0.4, 1.9, 0.4), Color(1.0, 0.88, 0.7), 0.9, 9.0, true)
+	_valo(Vector3(2.0, 2.1, -1.4), Color(1.0, 0.93, 0.82), 0.35, 5.0, false)
+	_seinavalo(K.seinalamppu(0), Vector3(-hx, 1.55, -0.6), Vector3(1, 0, 0), Color(1.0, 0.84, 0.6), 0.5)
+	var taulu := K.juliste("", Color(0.9, 0.92, 0.95), Color.BLACK, 3, Vector2(0.55, 0.4))
+	_s(_aseta(taulu, Vector3(-2.55, 1.6, -hz + 0.001), Vector3(0, 0, 1), _room))
+	_room_osat["juliste0"] = taulu
+	_aseta(K.rasymatto(Vector2(1.5, 0.75), Color(0.35, 0.45, 0.55), Color(0.85, 0.8, 0.62), Color(0.6, 0.3, 0.25)),
+		Vector3(-1.6, 0, 0.35), Vector3(1, 0, 0), _room)
+	_box(Vector3(0.8, 0.012, 0.5), Vector3(ovi_x, 0.006, hz - 0.32), K.kangas(Color(0.3, 0.3, 0.32), 0, Color(0.5, 0.5, 0.52), Color(0.2, 0.2, 0.22)))
+	var naul := K.naulakko(3, Color(0.3, 0.3, 0.32))
+	_s(_aseta(naul, Vector3(hx, 1.62, 1.45), Vector3(-1, 0, 0), _room))
+	_room_osat["naulakko"] = naul
+	# Purkamattomat muuttolaatikot (muutto_kajaani.gd KOTI: "Muuttolaatikot on vielä purkamatta").
+	_laatikot([[Vector3(0.55, 0.42, 0.42), Vector3(0.9, 0, 1.95), 6.0],
+		[Vector3(0.45, 0.32, 0.36), Vector3(0.92, 0.42, 1.94), -8.0],
+		[Vector3(0.5, 0.38, 0.4), Vector3(0.25, 0, 2.0), -14.0],
+		[Vector3(0.5, 0.36, 0.4), Vector3(0.6, 0, -1.55), 10.0]])
+	_L["bounds"] = Rect2(-hx, -hz, 2.0 * hx, 2.0 * hz)
+	_L["spot_ovi"] = Vector3(ovi_x, 0, hz - 0.55)
+	_L["sanky"] = [Vector3(-2.15, 0, -hz + 0.5), Vector3(0, 0, 1), -1.0]
+	_L["patja"] = [Vector3(-2.15, 0, -hz + 0.45)]
+	_L["sanky_runko"] = Color(0.55, 0.36, 0.2)
+	_L["sanky_peite"] = Color(0.3, 0.42, 0.6)
+	_L["patja_peite"] = Color(0.6, 0.36, 0.2)
+	_L["poyta"] = [Vector3(1.6, 0, -0.15), Vector3(0, 0, 1), Vector2(0.8, 0.6), 1, Color(0.6, 0.42, 0.25)]
+	_L["tuolit"] = [[Vector3(1.0, 0, -0.15), Vector3(1, 0, 0)], [Vector3(2.2, 0, -0.15), Vector3(-1, 0, 0)]]
+	_L["puhelin_poyta"] = [Vector3(0.18, 0, -0.06), Vector3(-0.2, 0, 1).normalized()]
+	_L["spot_puhelin_poyta"] = Vector3(1.75, 0, -0.92)  # pöydän takana: kävelijä ei peitä puhelinta yläkameralta
+	_L["puhelin_teline"] = [Vector3(hx - 0.25, 0, 0.35), Vector3(-1, 0, 0), "poyta"]
+	_L["spot_puhelin_teline"] = Vector3(hx - 0.9, 0, 0.35)
+	_L["nojatuoli"] = [Vector3(-2.6, 0, 0.55), Vector3(1, 0, 0.2).normalized()]
+	_L["jaakaappi"] = [Vector3(2.85, 0, -hz + 0.3), Vector3(0, 0, 1)]
+	_L["ikkuna"] = [Vector3(-0.4, 0, -1.85), Vector3(0.25, 0, 1).normalized()]
+	_L["lisa_spots"] = {"tv": Vector3(0.15, 0, 1.0)}  # television oikealla puolella (edessä on nojatuolin kohta)
+
+
+## 80-luvun putkitelevisio tiikkisellä tasolla (paikallinen +Z = kuvaruutu, etu = kuvaruudun suunta). Törmäys tasolle.
+func _tv(pos: Vector3, etu := Vector3(0, 0, 1)) -> void:
 	var tv := Node3D.new()
 	tv.name = "Televisio"
 	_room.add_child(tv)
 	tv.position = pos
+	tv.rotation.y = atan2(etu.x, etu.z)  # kuten _aseta
 	_room_osat["tv"] = tv
 	var tiikki := K.puu(Color(0.5, 0.3, 0.15), 0, 0.4)
 	_box(Vector3(0.95, 0.5, 0.45), Vector3(0, 0.25, 0), tiikki, Vector3.ZERO, tv)

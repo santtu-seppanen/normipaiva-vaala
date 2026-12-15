@@ -366,6 +366,8 @@ func _kohdat(v: String, kal: Dictionary) -> void:
 		odotettu.append("laatikot")
 	if v == "talo":
 		odotettu.append_array(["sauna", "tv"])
+	if v == "kerrostalo":  # Kajaanin kämppä (V-271)
+		odotettu.append("tv")
 	odotettu.sort()
 	var on: Array = k.spots.keys()
 	on.sort()
@@ -712,7 +714,7 @@ func run() -> void:
 		if a.begins_with("--osa="):
 			osat = Array(a.substr(6).split(","))
 	if "variantit" in osat:
-		for v: String in ["kiertotie", "gasthaus", "asema", "talo"]:
+		for v: String in ["kiertotie", "gasthaus", "asema", "talo", "kerrostalo"]:
 			await _variantti(v)
 	if "jaanteet" in osat:
 		await _jaanteet()
@@ -950,7 +952,7 @@ func _soitto() -> void:
 func _vieraat() -> void:
 	var santtu: Dictionary = load("res://scripts/mokki.gd").SANTTU_LOOK
 	var helena: Dictionary = load("res://scripts/cutscene.gd").HELENA
-	for v: String in ["kiertotie", "gasthaus", "asema", "talo"]:
+	for v: String in ["kiertotie", "gasthaus", "asema", "talo", "kerrostalo"]:
 		k.clear_guests()
 		k.set_variant(v)
 		k.set_kalusteet(KAIKKI)

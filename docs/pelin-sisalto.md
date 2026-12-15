@@ -1452,7 +1452,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Masa ja mummon nojatuoli, Talbot kadulla, jos se on maalattu), 4 Harmaa mies (harmaa tie, Helena vähintään 60) ja 5
   Yksin Kajaanissa (kaikki muu). Lopuissa 4–6 jälkikirjoitus vaimon puhelusta, jos se on käyty. Loppu on päiväkirjan
   LOPPU-merkintä. Loppujen 1–3 ja 7 jälkeen herätään Paapelin kuistilla (1–3: velka ja kuumuus nollassa) ja ovi kysyy
-  taas; loppujen 4–6 jälkeen jatketaan kämpän ovelta, ja kämppä on koti.
+  taas; loppujen 4–6 jälkeen jatketaan kämpän ovelta, ja kämppä on koti: ovesta ("Kotiin") kerrostaloyksiöön, jossa on
+  Vaalan kämpän kalusteet, televisio ja purkamattomat muuttolaatikot (`kamppa_interior.gd` versio "kerrostalo"). Sängyllä
+  päivä vaihtuu ja aamu alkaa kämpästä, ja Kajaanissa sammuttua herätään sieltä. Jos omistaa myös omakotitalon, aamut
+  alkavat talosta.
 - **Omakotitalo (#130, `rikos/omakotitalo.gd`, testi `aja.sh scene omakotitalo`):** kun luku 7 on tehty, Hakakatu
   14:n (Lehtikangas) pihaan tulee MYYTÄVÄNÄ-kyltti, postilaatikko ja osoitekyltti, ja välittäjä näyttää taloa 12–18.
   Hinta 9 000 €. Pankkilaina (Osuuspankki): käsiraha 1 800 € ja loput 15 € aamulla; pankki vaatii vakituisen työn
