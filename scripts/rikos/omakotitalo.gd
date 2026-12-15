@@ -232,7 +232,7 @@ func kajaani_acted(kind: String) -> bool:
 	if kind != "talo_ovi":
 		return false
 	if omistaja:
-		game._enter_talo("ovi")
+		game._enter_talo("ovi", "talo")
 		return true
 	if naytto():
 		game._talk_open("talon_valittaja", _k.get("valittaja"))
@@ -365,7 +365,7 @@ func _ilta() -> void:
 	if game.clock_min < 20.0 * 60.0:
 		game.clock_min = 20.0 * 60.0
 	game._hud.visible = true
-	game._enter_talo("ovi")
+	game._enter_talo("ovi", "talo")
 	var he = game.rikos_osa("helena")
 	var helena: bool = he != null and not he.lahtenyt and _t().arvo("helena") >= 40.0
 	if helena:

@@ -319,6 +319,28 @@ func _jatko(n: int, etuliite: String) -> void:
 		main._on_kajaani_acted("muutto_ovi")
 		await _frames(2)
 		_ok(str(main._msg.text) == Muutto.KOTI and not main._talk_box.is_open(), "%s: ovi on koti ('%s')" % [etuliite, main._msg.text])
+		# V-271: ovesta kämpän sisätilaan (kamppa_interior.gd "kerrostalo"), kalusteet Vaalan kämpästä, ja takaisin ovelle.
+		_ok(main.state == "in_talo" and main.talo_int.variant == "kerrostalo", "%s: kämpän sisätila (tila %s, %s)" % [etuliite,
+			main.state, main.talo_int.variant if main.talo_int != null else "-"])
+		if main.state == "in_talo":
+			await _frames(6)
+			if n == 6:
+				await _snap(etuliite + "_kamppa_sisa")
+				# Sängyllä päivä vaihtuu, ja aamu alkaa kämpästä (ei Valjuksesta eikä Vaalasta).
+				var d0: int = main.day
+				main._on_talo_acted("sanky")
+				var t0 := Time.get_ticks_msec()
+				while (main.day == d0 or main.state != "in_talo" or main.cutscene.busy) and Time.get_ticks_msec() - t0 < 90000:
+					await get_tree().process_frame
+				_ok(main.day == d0 + 1 and main.state == "in_talo" and main.talo_int.variant == "kerrostalo",
+					"%s: aamu kämpästä (päivä %d -> %d, tila %s)" % [etuliite, d0, main.day, main.state])
+				await _frames(6)
+				await _snap(etuliite + "_kamppa_aamu")
+			main._on_talo_exited()
+			await _frames(3)
+			var wl2: Vector3 = k.walker.position
+			var d2: float = Vector2(wl2.x, wl2.z).distance_to(Vector2(op.at.x, op.at.z)) if not op.is_empty() else 99.0
+			_ok(main.state == "in_kajaani" and d2 < 2.5, "%s: ulos kämpän ovelle (%s, %.1f m)" % [etuliite, main.state, d2])
 
 
 ## Muutto-osa alkutilaan seuraavaa loppua varten (kuten uusi kierros).
