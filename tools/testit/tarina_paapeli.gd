@@ -5,12 +5,21 @@ extends Node
 ## pääpolun avoin vaihe, päiväkirjan näkyvät luvut ja avainten ehto (aina "luvut", vaikka luottamus olisi täynnä).
 ## Lopuksi luottamus 49 -> Santun "Melekein", 50 -> avaimet, näytös 2, mopo auki, Vaala päiväkirjaan ja tallennus.
 ## Tasapaino: tyypillinen peli oikeilla main._luottamus-syillä päivä päivältä; avainten päivä tulostetaan ja tarkistetaan (tavoite 5–7).
+## Rahat (V-251): sama tyypillinen peli ja ahkera peli euroina pelin omista hinnoista ja Kaisuan peltojen pinta-aloista;
+## tyypillisen loppusaldo tarkistetaan näytöksen II ensimmäisiä menoja (akku, viikko majapaikassa) vasten, ahkeran tulostetaan.
 ## Rivit TP, viat TESTI VIKA.
 
 const Quests := preload("res://scripts/quests.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 const Luottamus := preload("res://scripts/luottamus.gd")
+const Kaisua := preload("res://scripts/kaisua.gd")
+const Tila := preload("res://scripts/kaisua_tila.gd")
+const Terva := preload("res://scripts/tervahauta_game.gd")
+const KalleKeikka := preload("res://scripts/kalle_keikka.gd")
+const KauppaAuto := preload("res://scripts/kauppa_auto.gd")
+const Kamppa := preload("res://scripts/rikos/kamppa.gd")
+const Amikset := preload("res://scripts/rikos/amikset.gd")
 
 var main
 var vikoja := 0
@@ -203,6 +212,7 @@ func run() -> void:
 
 	# --- Tasapaino: tyypillinen peli ---
 	_tasapaino()
+	await _rahat()
 
 	main.tilat.firsts = firsts0
 	main.mokki.sauna_fixed = sauna0
@@ -248,3 +258,112 @@ func _tasapaino() -> void:
 	_ok(avain_pv >= 5 and avain_pv <= 7, "tasapaino: avaimet päivänä %d (tavoite 5–7)" % avain_pv)
 	print("TP tasapaino: luottamus päivittäin %s; avaimet päivänä %s (tavoite 5–7, luvut valmiit aikaisintaan päivänä 7)" % [
 		rivi, avain_pv if avain_pv > 0 else "yli %d" % paivat.size()])
+
+
+## Kaisuan pellon tulot ketjusta (Kaisua.PAY, oikea pinta-ala): heinä niitosta latoon (paalit niittokypsästä nurmesta),
+## vilja puinnista kuivuriin tai kevättyöt kynnöstä kylvöön kivineen.
+func _pelto_eur(ala: float, ketju: String) -> float:
+	var ha := ala / 10000.0
+	match ketju:
+		"heina":
+			var paalit := floorf(ala * Tila.HAY_PER_M2[Tila.H_VALMIS] / Tila.BALE_HAY)
+			return ha * (Kaisua.PAY.niitto + Kaisua.PAY.karhous) + paalit * (Kaisua.PAY.paalaus + Kaisua.PAY.latoon)
+		"vilja":
+			return ha * Kaisua.PAY.puinti + ala * Tila.GRAIN_PER_M2 * Kaisua.PAY.kuivuri
+		"kevat":
+			return ha * (Kaisua.PAY.kynto + Kaisua.PAY.aestys + Kaisua.PAY.kylvo) + floorf(ala * Tila.STONE_PER_M2) * Kaisua.PAY.kivi
+	return 0.0
+
+
+## Näytöksen I rahat (V-251, docs/tarinarunko.md "Rahat"). Pakollisia menoja ei ole (Santtu majoittaa, nälkä on vain
+## yksi päivän arvotuista tiloista, tynnyrisaunan tarvikkeet tehdään itse), joten saldo on tulot miinus vapaaehtoiset ostot.
+## Tyypillinen peli seuraa _tasapainon päiviä: Santun palkkio (vain 5 tähteä = kaikki hommat) joka toinen päivä, terva
+## kolmena päivänä 3/4 tynnyristä (viimeisenä päivänä 20 l tynnyrisaunalle), Kotipellon heinät, Tienvarsipellon vilja ja
+## Raijan tilaus, sekä kaksi kuutosta ja makkarat kauppa-autosta. Ahkera tekee kaiken: palkkio joka päivä, täysi tynnyri
+## kuutena päivänä, Kallen keikat, emännälle valhe, Ojanvarren pimeä keikka tuplana ja Isopellon kevättyöt.
+func _rahat() -> void:
+	var k = main.mokki.kaisua
+	var tw := 0
+	while k != null and not k.built and tw < 3000:
+		await get_tree().process_frame
+		tw += 1
+	var ala := {}
+	if k != null and k.built:
+		for pe in k.pellot:
+			ala[pe.field_name()] = pe.area
+	_ok(ala.size() == Tila.FIELDS.size(), "rahat: Kaisuan pellot %s" % [ala.keys()])
+	if ala.size() != Tila.FIELDS.size():
+		return
+	var pellot := []
+	for n in ala:
+		pellot.append("%s %.2f ha" % [n, ala[n] / 10000.0])
+	print("TP rahat: pellot %s" % ", ".join(pellot))
+	var palkkio: float = main.PEKKA_RIDE_PRICE
+	var litra: float = main.TERVA_PRICE
+	var tynnyri: float = Terva.BARREL_L
+	var koti := _pelto_eur(ala["Kotipelto"], "heina")
+	var tienvarsi := _pelto_eur(ala["Tienvarsipelto"], "vilja")
+	var raija: float = Kaisua.BALE_PRICE * 4.0
+	# Päivät 1–8 kuten _tasapaino: [tulot, harmaat, menot].
+	var tyyp := [
+		[main.START_MONEY, 0.0, 0.0],
+		[palkkio, 0.0, 0.0],
+		[0.75 * tynnyri * litra, 0.0, KauppaAuto.MENU.kalja[1]],
+		[palkkio + 0.75 * tynnyri * litra + koti, 0.0, KauppaAuto.MENU.makkara[1]],
+		[tienvarsi + raija + maxf(0.0, 0.75 * tynnyri - 20.0) * litra, 0.0, 0.0],
+		[palkkio, 0.0, KauppaAuto.MENU.kalja[1] + KauppaAuto.MENU.makkara[1]],
+		[0.0, 0.0, 0.0],
+		[palkkio, 0.0, 0.0],
+	]
+	var t := _rahat_rivi("tyypillinen", tyyp)
+	var kalle := 0.0
+	for i in 6:
+		kalle += minf(KalleKeikka.PALKKA_ALKU + KalleKeikka.PALKKA_NOUSU * i, KalleKeikka.PALKKA_MAX)
+	var pimea := 2.0 * _pelto_eur(ala["Ojanvarsi"], "heina")
+	var kevat := _pelto_eur(ala["Isopelto"], "kevat")
+	var tynnyri_eur := tynnyri * litra
+	var ahk := [
+		[main.START_MONEY, 0.0, 0.0],
+		[palkkio + tynnyri_eur, kalle / 6.0, 0.0],
+		[palkkio + tynnyri_eur, kalle / 6.0, 0.0],
+		[palkkio + tynnyri_eur + koti, kalle / 6.0, 0.0],
+		[palkkio + (tynnyri - 20.0) * litra + tienvarsi + raija, kalle / 6.0 + 10.0, 0.0],
+		[palkkio + tynnyri_eur + kevat, kalle / 6.0 + pimea, 0.0],
+		[palkkio + tynnyri_eur, kalle / 6.0, 0.0],
+		[palkkio + koti, 0.0, 0.0],  # Kotipelto kasvaa kolmessa päivässä uudelleen niittokypsäksi
+	]
+	var a := _rahat_rivi("ahkera", ahk)
+	print("TP rahat: ketjut: Kotipellon heinät %.0f €, Tienvarsipellon vilja %.0f €, Isopellon kevättyöt %.0f €, Ojanvarren pimeä %.0f €, Raija %.0f €, täysi tervahauta %.0f €, Kallen 6 keikkaa %.0f €" % [
+		koti, tienvarsi, kevat, pimea, raija, tynnyri_eur, kalle])
+	var akku: float = Amikset.AKKU_UUSI
+	var viikko: float = Kamppa.KAMPAT.gasthaus.vuokra
+	var kiertotie: float = Kamppa.KAMPAT.kiertotie.takuu + Kamppa.KAMPAT.kiertotie.vuokra + Kamppa.JAAKAAPPI_HINTA \
+		+ Kamppa.POYTA_HINTA
+	var auto := 1.0e9
+	for m in preload("res://scripts/rikos/oma_auto.gd").AUTOT:
+		auto = minf(auto, float(m.hinta))
+	print("TP rahat: näytöksen II menot: akku %.0f €, Gasthaus %.0f €/vk, Kiertotie kalustettuna %.0f €, halvin auto %.0f €" % [
+		akku, viikko, kiertotie, auto])
+	_ok(t[0] >= akku + viikko, "rahat: tyypillinen rehellinen saldo %.0f € riittää akkuun ja viikkoon Gasthausissa (%.0f €)" % [
+		t[0], akku + viikko])
+	# Yläraja vain tiedoksi (V-251): ahkeran päivien peliaikaa ei ole mitattu, joten kaiken mahtumista päiviin ei tiedetä.
+	print("TP rahat: ahkeran saldo %.0f € (harmaata %.0f €) = %.1f x halvin auto, %.1f x Kiertotie kalustettuna" % [
+		a[0] + a[1], a[1], (a[0] + a[1]) / auto, (a[0] + a[1]) / kiertotie])
+
+
+## Päivittäinen saldo [tulot, harmaat, menot]-riveistä: tulostaa ja palauttaa [rehellinen saldo, harmaat yhteensä].
+func _rahat_rivi(nimi: String, paivat: Array) -> Array:
+	var saldo := 0.0
+	var harmaa := 0.0
+	var ansaittu := -float(main.START_MONEY)  # aloitusraha ei ole ansio
+	var menot := 0.0
+	var rivi := ""
+	for i in paivat.size():
+		saldo += paivat[i][0] - paivat[i][2]
+		harmaa += paivat[i][1]
+		ansaittu += paivat[i][0]
+		menot += paivat[i][2]
+		rivi += "%d:%.0f " % [i + 1, saldo + harmaa]
+	print("TP rahat %s: saldo päivittäin %s; ansaittu rehellisesti %.0f €, harmaata %.0f € (tien osuus %.2f), ostot %.0f €" % [
+		nimi, rivi, ansaittu, harmaa, harmaa / maxf(1.0, ansaittu + harmaa), menot])
+	return [saldo, harmaa]
