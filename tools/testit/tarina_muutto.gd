@@ -216,9 +216,12 @@ func _muuta(n_odotettu: int) -> bool:
 	_ok(main._talk_box.is_open() and _line() == Muutto.KYSYMYS and "muutto_kylla" in _ids("muutto"),
 		"ovella kysymys '%s'" % _line())
 	var d0: int = main.day
+	var ot = main.rikos_osa("omakotitalo")
+	# Oma talo (V-277): muuttoaamuna myös talon sähkö ja lainaerä (omakotitalo.gd aamu).
+	var kulut: float = float(ot.LAMMITYS) + float(ot.ERA) if ot != null and ot.omistaja else 0.0
 	main._talk_choose("muutto_kylla")
 	await _frames(3)
-	_ok(is_equal_approx(main.money, 60.0), "muuttoraha maksettu (%.0f €)" % main.money)
+	_ok(is_equal_approx(main.money, 60.0 - kulut), "muuttoraha maksettu (%.0f €, talon kulut %.0f €)" % [main.money, kulut])
 	_ok(main.day == d0 + 1 and mk.muutto_day == main.day, "yö Valjuksessa: päivä %d, muuttopäivä %d" % [main.day, mk.muutto_day])
 	_ok(_t().lippu("muutettu"), "lippu muutettu")
 	var alkoi: bool = await _odota(func() -> bool: return main.cutscene.busy, 60.0)
@@ -458,6 +461,12 @@ func run() -> void:
 			await _kajaaniin(10.0 * 60.0)
 		_luku7("keskusta")
 		_mittarit(7 if n == -7 else n)
+		var ot = main.rikos_osa("omakotitalo")
+		if ot != null:  # V-277: talo lopuissa 1 (pankille) ja 5 (jää), muissa ei taloa
+			ot.load_from(ConfigFile.new())
+			if nimi in ["1", "5"]:
+				ot.omistaja = true
+				ot.laina = 4000.0
 		await _frames(6)
 		if not await _muuta(n):
 			await _close_talk()
@@ -468,6 +477,11 @@ func run() -> void:
 			await _odota(func() -> bool: return main.state in ["ulkona", "in_kajaani"] and not main.cutscene.busy, 120.0)
 			await _frames(30)
 			await _jatko(n, "l%d" % n)
+			if ot != null and nimi == "1":
+				_ok(not ot.omistaja and ot.laina == 0.0, "l1: talo meni pankille (omistaja %s, laina %.0f)" % [ot.omistaja, ot.laina])
+			elif ot != null and nimi == "5":
+				_ok(ot.omistaja and main._kajaani_koti() == "talo", "l5: talo jäi, ja aamut alkavat talosta (%s)" % main._kajaani_koti())
+				ot.load_from(ConfigFile.new())
 			continue
 		# Salainen loppu: Santtu tuo avaimet.
 		await _kohtaus(-7, "l7_avaimet" if nimi == "7k" else "l7b_avaimet")
