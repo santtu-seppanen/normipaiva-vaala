@@ -1594,7 +1594,7 @@ func _build_steps() -> Array:
 	if alue == "neittava":
 		var skip := [_build_underpass, _tori_prep, _build_tori, _build_kunnantalo, _build_raitti, _build_talot, _build_amis, _build_patsaat, _build_kirkko, _build_apteekki,
 			_build_urheilutalo, _build_station, _build_poliisi, _build_atm, _build_kmarket_yard, _build_lava, _build_satama,
-			_build_uitto, _build_lava_pier, _build_lava_grounds, _build_lamps, _build_street_details]
+			_build_uitto, _build_lintupaikka, _build_lava_pier, _build_lava_grounds, _build_lamps, _build_street_details]
 		return steps.filter(func(st: Array) -> bool: return not skip.has(st[1]))
 	if alue == "vaala":
 		var skip2 := [_plan_north, _build_mokki_yard, _build_north, _build_salminen_trees]
@@ -1611,7 +1611,7 @@ func _all_build_steps() -> Array:
 		["Kirkko", _build_kirkko], ["Apteekki", _build_apteekki], ["Urheilutalo", _build_urheilutalo], ["Asema", _build_station], ["Poliisi", _build_poliisi],
 		["Kyltit", _build_signs], ["Puut", _build_trees], ["Katuvalot", _build_lamps], ["Kadun varusteet", _build_street_details],
 		["Pankkiautomaatti", _build_atm], ["K-Market", _build_kmarket_yard], ["Lava", _build_lava], ["Satama", _build_satama],
-		["Uitto", _build_uitto], ["Lavan laituri", _build_lava_pier], ["Mökin piha", _build_mokki_yard],
+		["Uitto", _build_uitto], ["Lintupaikka", _build_lintupaikka], ["Lavan laituri", _build_lava_pier], ["Mökin piha", _build_mokki_yard],
 		["Järviseutu", _build_north], ["Salmisen puut", _build_salminen_trees], ["Ajoalue", _build_drive_mask],
 		["Lavan pihat", _build_lava_grounds], ["Yhdistetään", _merge_static_meshes]]
 
@@ -3338,6 +3338,62 @@ func _build_satama() -> void:
 	muikku_door = _sat_xf * Vector3(0.4, 0, dl - 4.7)  # Aarnesta n. 1,8 m, ettei paluu osu häneen
 	doors.append({"id": "muikku", "pos": muikku_door, "out": Vector3(-d.x, 0, -d.y), "r": 3.5, "walk": true,
 		"text": "Aarnen kanssa muikkuverkoille (aamupäivällä 8–12)"})
+
+
+# --- Lintubongaus (Sahanrannan luontopolun pää, #111 idea 7) -----------------------------------------------------
+## Polun (OSM "Sahanrannan luontopolku") eteläpäästä lähimmälle rannalle: seisomapaikka 4 m vesirajasta, katse järvelle.
+## Paikalla luontopolun kyltti tolpassa (ovi "lintu", main.gd _start_lintu, lintu_game.gd). Paikka ja kyltti ovat
+## pelin keksimiä: lintutornia Sahanrannassa ei löytynyt.
+var lintu_spot := Vector3.ZERO
+var lintu_dir := Vector3(0, 0, 1)
+
+
+func _build_lintupaikka() -> void:
+	var pts: Array = []
+	for r in data.side_roads:
+		if r.get("name", "") == "Sahanrannan luontopolku":
+			pts = r.pts
+	if pts.is_empty():
+		return
+	# Polun pää, joka on lähempänä vettä.
+	var best := Vector3.INF
+	var from := Vector3.ZERO
+	for e in [pts[0], pts[pts.size() - 1]]:
+		var p := Vector3(e[0], 0, e[1])
+		for a in 32:
+			var d := Vector3(cos(a * TAU / 32.0), 0, sin(a * TAU / 32.0))
+			for st in range(2, 160, 2):
+				var w := p + d * st
+				if code_at(w.x, w.z) == WATER:
+					if best == Vector3.INF or w.distance_to(p) < best.distance_to(from):
+						best = w
+						from = p
+					break
+	if best == Vector3.INF:
+		return
+	var dir := (best - from).normalized()
+	var sp := best - dir * 4.0
+	while code_at(sp.x, sp.z) == WATER and sp.distance_to(from) > 2.0:
+		sp -= dir
+	sp.y = h(sp.x, sp.z)
+	lintu_spot = sp
+	lintu_dir = dir
+	# Kyltti tolpassa seisomapaikan vieressä, kasvot polulle päin.
+	var side := Vector3(dir.z, 0, -dir.x)
+	var post_p := sp - dir * 1.2 + side * 1.6
+	post_p.y = h(post_p.x, post_p.z)
+	var post := Node3D.new()
+	post.position = post_p
+	post.rotation.y = B.yaw_to(-dir)
+	add_child(post)
+	B.mesh(post, B.boxm(Vector3(0.1, 1.5, 0.1)), Vector3(0, 0.75, 0), Color(0.42, 0.3, 0.18))
+	var plate := B.sign_plate(post, "SAHANRANNAN LUONTOPOLKU\nLintujen tarkkailupaikka", Color(0.12, 0.3, 0.18),
+		Color(0.96, 0.94, 0.82), 0.36, 40, Color(0.85, 0.8, 0.6))
+	plate.position = Vector3(0, 1.35, 0.06)
+	# Matala kivi, jolle voi nousta (kivikkoista rantaa).
+	B.mesh(self, B.sphere(0.5, 10), sp + side * -1.4 + Vector3(0, 0.05, 0), Color(0.48, 0.47, 0.45)).scale = Vector3(1.1, 0.45, 0.9)
+	doors.append({"id": "lintu", "pos": sp, "out": -dir, "r": 2.5, "walk": true,
+		"text": "Bongaa lintuja kiikarilla (Oulujärvi)"})
 
 
 # --- Uiton sauna (Sahanranta, tools/vaala_sahanranta.py "uitto") ---------------------------------------------------
