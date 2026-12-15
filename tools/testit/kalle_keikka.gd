@@ -1,11 +1,11 @@
 extends Node
 ## Korpi-Kallen kantokeikka (#162, scripts/kalle_keikka.gd). Ajo: aja.sh scene kalle_keikka (logiikka ja kuvat).
-## Tarkistaa: K1 tarjous Kallen valikossa (5 €), K2 keikka alkaa (pino näkyy, tutkassa Ta), K3 kolme kuormaa pinosta
+## Tarkistaa: K1 tarjous Kallen valikossa (5 mk), K2 keikka alkaa (pino näkyy, tutkassa Ta), K3 kolme kuormaa pinosta
 ## pannulle oikeassa järjestyksessä (säkki, säkki, tynnyri; kantaessa hitaampi, tutkassa Pa), K4 maksu vasta
 ## viimeisestä: raha +5 ja harmaa +5, muut laskurit ennallaan, lippu kalle_keikka, ei luottamusta, K5 kerran päivässä,
-## K6 Santtu haistaa savun: tarinarungon repliikki ja luottamus −2 kerran päivässä, K7 seuraava päivä: palkka 7 €,
+## K6 Santtu haistaa savun: tarinarungon repliikki ja luottamus −2 kerran päivässä, K7 seuraava päivä: palkka 7 mk,
 ## näkösäde ja hajun kesto kasvavat, K8 Santtu näkee kantamisen: kovempi repliikki ja −2, K9 kuorma takaisin pinoon,
-## K10 uinti pesee hajun, K11 tallennus ja lataus, K12 toinen maksu 7 € (harmaa yhteensä 12).
+## K10 uinti pesee hajun, K11 tallennus ja lataus, K12 toinen maksu 7 mk (harmaa yhteensä 12).
 ## Kuvat shot_dir-kansioon: pino tienvarressa, säkki ja tynnyri olalla (sivu ja edestä), Santun huomautus.
 
 const Quests := preload("res://scripts/quests.gd")
@@ -112,7 +112,7 @@ func run() -> void:
 	_pos(_pannun_eteen())
 	await _frames(3)
 	var o1 := _optio("keikka")
-	_ok(not o1.is_empty() and o1.enabled and String(o1.text).contains(main._eur(5.0) + " €"), "K1 tarjous '%s' käytössä %s" % [o1.get("text", "-"), o1.get("enabled", false)])
+	_ok(not o1.is_empty() and o1.enabled and String(o1.text).contains(main._eur(5.0) + " mk"), "K1 tarjous '%s' käytössä %s" % [o1.get("text", "-"), o1.get("enabled", false)])
 
 	# K2: keikka alkaa Kallen puheesta.
 	main._talk_open("kalle", main.kalle)
@@ -199,7 +199,7 @@ func run() -> void:
 	k.tehty_paiva = main.day - 1
 	k.haju_asti = -1.0
 	var o7 := _optio("keikka")
-	_ok(not o7.is_empty() and o7.enabled and String(o7.text).contains(main._eur(7.0) + " €") and k.palkka() == 7.0
+	_ok(not o7.is_empty() and o7.enabled and String(o7.text).contains(main._eur(7.0) + " mk") and k.palkka() == 7.0
 		and k.nako_r() > KK.NAKO_R and k.haju_kesto() > KK.HAJU_MIN,
 		"K7 uusi päivä: '%s', näkösäde %.0f m (alku %.0f), haju %.0f min (alku %.0f)" % [o7.get("text", "-"), k.nako_r(), KK.NAKO_R, k.haju_kesto(), KK.HAJU_MIN])
 	main._talk_open("kalle", main.kalle)

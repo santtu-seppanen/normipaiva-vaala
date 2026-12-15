@@ -5,7 +5,7 @@ extends Node3D
 ## paina hyppyä (tai E:tä), kun merkki on vihreällä, niin seuraava liike onnistuu ja yleisö heittää seteleitä lavalle.
 ## Ohi: ote lipsuu (kolme lipsahdusta = putoat lavalle). Ruudun päällä vain tilanne, rytmipalkki ja näppäinohje.
 ## Akselit: solmun origo = tangon juuri lavan pinnalla, face = lavalta yleisöön (kamera tällä puolella).
-## finished(tips: float, result: String): juomarahat euroina, result "valmis", "putosi" tai "lopetti".
+## finished(tips: float, result: String): juomarahat markkoina, result "valmis", "putosi" tai "lopetti".
 
 signal finished(tips: float, result: String)
 
@@ -312,7 +312,7 @@ func _draw_hud() -> void:
 	MG.box(ci, Rect2(20, 14, 660, 44), Color(0.1, 0.03, 0.07, 0.85), 8, 0, Color(1.0, 0.3, 0.5), 2)
 	var dots := "%d/3" % _grip
 	var nm: String = MOVES[mini(_i, MOVES.size() - 1)].nimi
-	ci.draw_string(font, Vector2(20, 44), "AMATÖÖRI-ILTA · liike %d/%d: %s · juomarahat %.2f € · ote %s" % [mini(_i + 1, MOVES.size()),
+	ci.draw_string(font, Vector2(20, 44), "AMATÖÖRI-ILTA · liike %d/%d: %s · juomarahat %.2f mk · ote %s" % [mini(_i + 1, MOVES.size()),
 		MOVES.size(), nm, tips, dots], HORIZONTAL_ALIGNMENT_CENTER, 660, 18, Color(1, 0.93, 0.95))
 	if _phase == "wait":
 		var w := 460.0

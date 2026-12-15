@@ -221,7 +221,7 @@ func _muuta(n_odotettu: int) -> bool:
 	var kulut: float = float(ot.LAMMITYS) + float(ot.ERA) if ot != null and ot.omistaja else 0.0
 	main._talk_choose("muutto_kylla")
 	await _frames(3)
-	_ok(is_equal_approx(main.money, 60.0 - kulut), "muuttoraha maksettu (%.0f €, talon kulut %.0f €)" % [main.money, kulut])
+	_ok(is_equal_approx(main.money, 60.0 - kulut), "muuttoraha maksettu (%.0f mk, talon kulut %.0f mk)" % [main.money, kulut])
 	_ok(main.day == d0 + 1 and mk.muutto_day == main.day, "yö Valjuksessa: päivä %d, muuttopäivä %d" % [main.day, mk.muutto_day])
 	_ok(_t().lippu("muutettu"), "lippu muutettu")
 	var alkoi: bool = await _odota(func() -> bool: return main.cutscene.busy, 60.0)
@@ -432,10 +432,10 @@ func run() -> void:
 	main._on_kajaani_acted("muutto_ovi")
 	await _frames(2)
 	_ok(str(main._msg.text).contains("200") and not main._talk_box.is_open(), "rahaa ei ole: '%s'" % main._msg.text)
-	_ok(not _t().lippu("muuttoraha") and mk.progress("muuttoraha") == "50 / 200 €", "edistyminen %s" % mk.progress("muuttoraha"))
+	_ok(not _t().lippu("muuttoraha") and mk.progress("muuttoraha") == "50 / 200 mk", "edistyminen %s" % mk.progress("muuttoraha"))
 	main.money = 230.0
 	await _frames(6)
-	_ok(_t().lippu("muuttoraha") and main.quest_progress("muuttoraha") == "200 / 200 €", "muuttoraha koossa (lippu, %s)" %
+	_ok(_t().lippu("muuttoraha") and main.quest_progress("muuttoraha") == "200 / 200 mk", "muuttoraha koossa (lippu, %s)" %
 		main.quest_progress("muuttoraha"))
 	main.kajaani.block_interact()
 	main._on_kajaani_acted("muutto_ovi")

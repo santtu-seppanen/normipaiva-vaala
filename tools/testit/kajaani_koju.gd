@@ -3,7 +3,7 @@ extends Node
 ## Ajo: aja.sh scene kajaani_koju  (kuvat <polku>_kajaani_koju_*.png, lyhenne KK).
 ## Tarkistaa: Kallen vinkki vain näytöksessä III, Kimmon paljastus kerran ja kolmella ehdolla, kojupäivän ehdot (9–16,
 ## kerran päivässä), palkka ja kuumuus, pelaaja kojun takana, asiakastapaus molemmilla valinnoilla (ja Esc ei ohita sitä),
-## kolmas päivä ja oma pöytä (45 €), vahvistin Jarnolle illalla (raha, kuumuus, lippu, näkyy kädessä), Kimmon ja Ailin
+## kolmas päivä ja oma pöytä (45 mk), vahvistin Jarnolle illalla (raha, kuumuus, lippu, näkyy kädessä), Kimmon ja Ailin
 ## aukiolo 9–18, getawayn vanhat ostot, edistymisrivit, tallennus ja lataus.
 
 const Quests := preload("res://scripts/quests.gd")
@@ -243,7 +243,7 @@ func run() -> void:
 	var wf: Vector3 = k.walker.position
 	var mp2: Vector3 = ko.myyjan_paikka()
 	_ok(Vector2(wf.x - mp2.x, wf.z - mp2.z).length() > 1.2, "pelaaja kojun edessä, ei Kimmon päällä")
-	_ok(is_equal_approx(main.money, e1.money + ko.PALKKA), "palkka 30 € (%.0f -> %.0f)" % [e1.money, main.money])
+	_ok(is_equal_approx(main.money, e1.money + ko.PALKKA), "palkka 30 mk (%.0f -> %.0f)" % [e1.money, main.money])
 	_ok(is_equal_approx(float(_t().tie.get("harmaa", 0.0)), e1.harmaa + ko.PALKKA), "palkka harmaan tien laskuriin")
 	_ok(is_equal_approx(_t().arvo("kuumuus"), e1.kuumuus + ko.KUUMUUS_PAIVA), "kuumuus +2 (%.0f)" % _t().arvo("kuumuus"))
 	_ok(absf(main.clock_min - e1.clock - 120.0) < 10.0, "kello +2 h (%s)" % main._hhmm(main.clock_min))
@@ -285,7 +285,7 @@ func run() -> void:
 	_ok(main._talk_box.is_open() and main._talk_box.speaker == "Asiakas", "suljettu asiakastapaus aukeaa uudelleen")
 	var m3: float = main.money
 	main._talk_choose("koju_radio_anna")
-	_ok(is_equal_approx(main.money, m3 - ko.RADIO_HINTA), "radio takaisin −10 €")
+	_ok(is_equal_approx(main.money, m3 - ko.RADIO_HINTA), "radio takaisin −10 mk")
 	_ok(await _odota_vaihe(""), "Kimmo palasi asiakkaan jälkeen")
 	await _frames(5)
 	_ok(main._talk_box.is_open() and main._talk_box._line == ko.KIMMO_RADIO, "Kimmo: 'No voi...' ('%s')" % str(main._talk_box._line).left(30))
@@ -301,7 +301,7 @@ func run() -> void:
 		_ok(pd > 1.5, "oma pöytä ei Ailin päällä (%.1f m)" % pd)
 		await _snap_at("06_oma_poyta", kt * Vector3(ko._poyta_x() * 0.5, 2.2, 5.0), kt * Vector3(ko._poyta_x() * 0.5, 0.8, 0.2), 50.0)
 
-	# --- Päivä 4: oma pöytä 45 € ---
+	# --- Päivä 4: oma pöytä 45 mk ---
 	main.day += 1
 	main.clock_min = 12.0 * 60.0
 	var e4: Dictionary = await _kojupaiva()
@@ -312,7 +312,7 @@ func run() -> void:
 	_ok(wd < 0.4, "pelaaja oman pöydän takana (%.2f m)" % wd)
 	await _snap_at("07_oma_poyta_myymassa", kt * Vector3(ko._poyta_x(), 1.7, 4.0), kt * Vector3(ko._poyta_x(), 1.0, 0), 45.0)
 	_ok(await _odota_vaihe(""), "päivä 4 läpi")
-	_ok(is_equal_approx(main.money, e4.money + ko.PALKKA_OMA), "oman pöydän palkka 45 € (%.0f)" % (main.money - e4.money))
+	_ok(is_equal_approx(main.money, e4.money + ko.PALKKA_OMA), "oman pöydän palkka 45 mk (%.0f)" % (main.money - e4.money))
 	main._talk_box.close()
 	await _frames(3)
 
@@ -376,7 +376,7 @@ func run() -> void:
 		main._talk_choose("koju_vahvistin")
 		await _frames(3)
 		_ok(is_equal_approx(main.money, m7 + ko.OSAT_PALKKA) and is_equal_approx(_t().arvo("kuumuus"), k7 + ko.KUUMUUS_OSAT),
-			"Jarno: +40 € ja kuumuus +5")
+			"Jarno: +40 mk ja kuumuus +5")
 		_ok(_t().lippu("pilluralli_osat") and not ko.vahvistin and ko.osat == 1 and main._talk_box._line == ko.JARNO_EKA, "lippu pilluralli_osat, vahvistin pois")
 		await _snap("10_jarno_kiittaa")
 		main._talk_box.close()

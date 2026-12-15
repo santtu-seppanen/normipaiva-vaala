@@ -501,7 +501,7 @@ func _loppu(tulos: Dictionary) -> void:
 		if not voitot.has(q.id):
 			seur = " Airut: \"Seuraavaksi %s. Siellä odottaa %s.\"" % [q.missa, (q.opp as Dictionary).nimi]
 			break
-	game._show_message("%s TURNAJAISTEN VOITTAJA! %s kaatui (ajot %d–%d). Palkinto %s €, maine +%d, mielihyvä +4. Voitettu %d / %d.%s" % [
+	game._show_message("%s TURNAJAISTEN VOITTAJA! %s kaatui (ajot %d–%d). Palkinto %s mk, maine +%d, mielihyvä +4. Voitettu %d / %d.%s" % [
 		_gen(p.nimi).to_upper(), o.nimi, ajot.x, ajot.y, game._eur(float(p.raha)), int(p.maine), voitot.size(), PAIKAT.size(), seur], 6.0)
 	if voitot.size() >= PAIKAT.size():
 		game._ending("turnajaiskuningas")

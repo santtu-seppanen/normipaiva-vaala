@@ -41,19 +41,19 @@ Tarina luetaan viidestä luvusta. Kaksi on jo pelissä, kolme on uusia. Kaikki t
 
 | Mittari | Alue | Nousee | Laskee | Näkyy |
 |---|---|---|---|---|
-| **Santun luottamus** (`luottamus`, alkaa 0:sta) | 0–100 | hommien tähdet (3★ +3, 4★ +5, 5★ +8), savusaunan korjaus +5 kerran, tynnyrisaunan korjaus +5 ja ensilöylyt +8 kerran, Kaisuan ketju +3 kerran per ketju, totuus Kaisuan emännälle +3 kerran, tervahauta +2 ja mestarilitrat +1 kerran päivässä, rehellinen raha +2 kerran päivässä (`main.ansio`, >= 5 €) | arvostelu 1★ −4 ja 2★ −2, häätö −4 (lisäksi 1★), Korpi-Kallen pontikka −2/päivä, Santtu huomaa Kallen kantokeikan −2/päivä, yliannos −8, pidätys −10, Santun korviin tullut juoru −5 (tulossa) | Santun tervehdys sävyn mukaan (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa), rajan 50 ylitys kerran repliikki, päiväkirjan tarinarivi sanoin; määrät `scripts/luottamus.gd SYYT` |
+| **Santun luottamus** (`luottamus`, alkaa 0:sta) | 0–100 | hommien tähdet (3★ +3, 4★ +5, 5★ +8), savusaunan korjaus +5 kerran, tynnyrisaunan korjaus +5 ja ensilöylyt +8 kerran, Kaisuan ketju +3 kerran per ketju, totuus Kaisuan emännälle +3 kerran, tervahauta +2 ja mestarilitrat +1 kerran päivässä, rehellinen raha +2 kerran päivässä (`main.ansio`, >= 5 mk) | arvostelu 1★ −4 ja 2★ −2, häätö −4 (lisäksi 1★), Korpi-Kallen pontikka −2/päivä, Santtu huomaa Kallen kantokeikan −2/päivä, yliannos −8, pidätys −10, Santun korviin tullut juoru −5 (tulossa) | Santun tervehdys sävyn mukaan (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa), rajan 50 ylitys kerran repliikki, päiväkirjan tarinarivi sanoin; määrät `scripts/luottamus.gd SYYT` |
 | **Maine** (`main.gd maine`) | 0–100 | kuten nyt (turnajaiset, kertausharjoitus, Talbot) | kuten nyt | kuten nyt |
-| **Velka** (`rikos/velka.gd`, tila vain lukee) | € | luotto mopopojilta, korko | maksu, voitettu perintä | Riskit-sivu |
+| **Velka** (`rikos/velka.gd`, tila vain lukee) | mk | luotto mopopojilta, korko | maksu, voitettu perintä | Riskit-sivu |
 | **Kuumuus** (`kuumuus`, "riski", `rikos/kuumuus.gd`) | 0–100 | huumemyynti +4, pidätys +15; tulossa valeostajan läheltä piti, autovarkaus, kuriirikeikka, pontikan kuskaus | hiljainen päivä −3/aamu (ei myyntiä edellisenä päivänä); tulossa rehellinen työ näkyvästi | Riskit-sivu: mittari ja sanallinen taso ("Roivainen on alkanut katsoa perään") |
 | **Helena** (`helena`) | 0–100 | Helenan kohtaukset, lupausten pito | rikki menneet lupaukset, huume Helenan nähden, velan perintä Helenan nähden | Helenan puheet |
 
-**Tie** ei ole erillinen mittari vaan kolme laskuria (`tarina_tila.gd tie`), joihin jokainen ansaittu euro kirjataan
-`main.ansio(euroa, tie)`:n kautta (#159): **rehellinen** (muikkuverkot, kertausharjoitus, tankotanssin tipit, jäänjako, kajaus,
+**Tie** ei ole erillinen mittari vaan kolme laskuria (`tarina_tila.gd tie`), joihin jokainen ansaittu markka kirjataan
+`main.ansio(markkaa, tie)`:n kautta (#159): **rehellinen** (muikkuverkot, kertausharjoitus, tankotanssin tipit, jäänjako, kajaus,
 teatteri, Santun hommat, terva, kesäduuni, pullot, turnajaiset, Kaisuan maksut; työkkäri ja Talbotin korjaus eivät vielä maksa),
 **harmaa** (pontikka, radanvarren kätkö, Korpi-Kallen kantokeikka, Kaisuan pimeä heinäkeikka ja emännän raha "leskelle"; tulossa kirppispöydän tiskin alta) ja **huume** (myynti teinille ja
 valeostajalle; tulossa apteekin takaovi, kuriirikeikat). Uhkapelit, veto, nostot ja palautukset (myös kinon peruutettu ilta) eivät
-ole ansioita (koodissa `# ei ansio: <syy>`). Rehellinen ansio (>= 5 €) antaa Santun luottamusta +2 kerran päivässä, ja Santtu
-kommentoi suuntaa kerran, kun osuus on ensi kertaa vähintään 0,15 ja ansaittu vähintään 100 €. Laskureita ei näytetä pelaajalle.
+ole ansioita (koodissa `# ei ansio: <syy>`). Rehellinen ansio (>= 5 mk) antaa Santun luottamusta +2 kerran päivässä, ja Santtu
+kommentoi suuntaa kerran, kun osuus on ensi kertaa vähintään 0,15 ja ansaittu vähintään 100 mk. Laskureita ei näytetä pelaajalle.
 Tien osuus on `harmaa + 2 × huume` suhteessa kaikkeen ansaittuun. Raja-arvot loppuja varten:
 
 - **Puhdas:** osuus < 0,15
@@ -115,7 +115,7 @@ Korpi-Kalle ja kodan tarinat tuovat kylän pihaan.
 ### Luku 1: Arki (`luku2`, ennen "Paapelin isäntä")
 
 Opetellaan elämään: syöminen, nukkuminen, halot, vesi, huussi. Pelissä jo: Santun hommat aamulapulta (tähdet 1–5, huono
-työ → häätö Gasthausiin), savusaunan korjaus, sahaus, halonhakkuu, tervahauta (terva 1,5 €/l Santulle), kalastus,
+työ → häätö Gasthausiin), savusaunan korjaus, sahaus, halonhakkuu, tervahauta (terva 1,5 mk/l Santulle), kalastus,
 savustin, metsästys, kauppa-auto, pihapelit Santtua vastaan ja kiusaukset (kotiviini, viinakätköt, pontikka).
 
 1. Ensimmäinen ilta: Santtu näyttää patjan, saunan ja huussin. Tutoriaalin "ensikerrat": kahvi, halko, kalja kannolla.
@@ -141,14 +141,14 @@ aikaisin tai Santun ollessa poissa syödystä tulee viesti (`arki.gd kuisti_este
   tavannut saa `arki_vanha` ja `ilta_esitelty` (uudet rivit piiloon, ensikerrat eivät lukitse), tehty vanha luku
   `hommat_ok` (ei avaudu uudelleen) ja käydyt löylyt `loylyt_juttu` (keskustelua ei pelata jälkikäteen).
 
-**Harmaa siemen:** Korpi-Kalle pyytää kantamaan pontikkapannun tavarat kuusikkoon 5 eurolla. Ensimmäinen harmaa euro.
+**Harmaa siemen:** Korpi-Kalle pyytää kantamaan pontikkapannun tavarat kuusikkoon 5 markalla. Ensimmäinen harmaa markka.
 Santtu huomaa savusta: "Kallen hommiin ei kannata sotkeutua." (luottamus −2, ei muuta).
 
 **Pelissä (#162, `scripts/kalle_keikka.gd`):** Kallen valikossa "Onko kantohommia?" kerran päivässä. Serkku on jättänyt
 kaksi sokerisäkkiä ja sinisen muovitynnyrin Uutelanperäntien varteen kuusen alle (`PINO_LOCAL`, 79 m pannulta ja 109 m
 Santun kannolta, pihan näköpiirin ulkopuolella; tutkassa Ta, kuorman kanssa pannu Pa). Kuormat kannetaan olalla yksi
 kerrallaan (säkki, säkki, tynnyri; kävely ja juoksu 0,8-kertaiset, E pinon vieressä palauttaa kuorman). Viimeisestä kuormasta
-Kalle maksaa käteen: `ansio(palkka, "harmaa")`, palkka 5 € ja +2 € joka keikalta (enintään 15 €), lippu `kalle_keikka`.
+Kalle maksaa käteen: `ansio(palkka, "harmaa")`, palkka 5 mk ja +2 mk joka keikalta (enintään 15 mk), lippu `kalle_keikka`.
 Jokainen kuorma tarttuu savuna vaatteisiin. Santtu huomaa keikan, jos hän näkee kuorman (alle 22 m, +6 m joka tehdyltä
 keikalta, enintään 46 m) tai haistaa savun puheetäisyydellä (haju kestää 45 pelin minuuttia viimeisestä kuormasta, +15 min
 joka keikalta, enintään 120; uinti ja löylyt pesevät): repliikki ja luottamus −2 (`kalle_keikka`, kerran päivässä).
@@ -173,7 +173,7 @@ huumeelle mitään, mutta kirjataan harmaaksi.
 **Pelissä (#163):** isäntä esittelee työt vasta, kun Santtu on vinkannut (tai luku 1 on tehty); sitä ennen hän käskee tehdä
 Santun pihahommat, eikä koneisiin pääse. Pakolliset vaiheet ovat heinäketju, Raijan paalikauppa ja toinen ketju (`m_ketju`:
 vilja tai kevättyöt), muut ovat vapaaehtoisia. Ensimmäisellä talkooruoalla emäntä kysyy perheestä (keskusteluikkuna, emäntä on
-pirtissä): totuus antaa luottamusta +3 (`emanta_totuus`, kerran) ja lipun `emanta_totuus`; valhe ("oon leski") antaa 10 €
+pirtissä): totuus antaa luottamusta +3 (`emanta_totuus`, kerran) ja lipun `emanta_totuus`; valhe ("oon leski") antaa 10 mk
 harmaana ("leskelle") ja lipun `emanta_valhe`. Pimeä keikka on Ojanvarsi ("oikeesti Heikkisen pelto"): tarjous kerran heinätalkoiden
 jälkeen, otettuna pellon heinätyöt ja paalit latoon tuplana harmaana, kunnes paalit ovat latossa (`kaisua_pimea_ota`, `_tehty`,
 `_ei`). Isännän kuusi elämänohjetta (kerran päivässä) ja emännän repliikit ruoalla ovat aikuisen elämän malli. Kun luku 2 on
@@ -239,24 +239,24 @@ tynnyrisaunan korjaus +5 ja ensilöylyt +8): 0, 5, 17, 25, 35, 45, 58, eli avaim
 
 **Rahat (#167, V-251):** näytöksessä I ei ole pakollisia menoja: Santtu majoittaa, nälkä on vain yksi päivän arvotuista
 tiloista (aamulla −1, ei vaadi syömistä), ja tynnyrisaunan tarvikkeet tehdään itse. Raha kertyy siis tuloista miinus
-vapaaehtoiset ostot (kauppa-auto, Kallen pontikka, kotiviinin aineet, Kaisuan apumies 15 €). `tarina_paapeli` laskee
-saman tyypillisen pelin euroina pelin omista hinnoista ja Kaisuan peltojen oikeista pinta-aloista (Kotipelto 0,71 ha,
+vapaaehtoiset ostot (kauppa-auto, Kallen pontikka, kotiviinin aineet, Kaisuan apumies 15 mk). `tarina_paapeli` laskee
+saman tyypillisen pelin markkoina pelin omista hinnoista ja Kaisuan peltojen oikeista pinta-aloista (Kotipelto 0,71 ha,
 Tienvarsipelto 0,55, Isopelto 2,14, Ojanvarsi 0,97):
 
 | Lähde | Määrä |
 |---|---|
-| Santun palkkio | 10 € vain, kun kaikki hommat on tehty (5★); 3★-päivänä ei mitään |
-| Tervahauta | 1,5 €/l, täysi tynnyri 40 l = 60 € kerran päivässä (luvun 3 aikana 20 l saunalle ilmaiseksi) |
-| Kaisua | Kotipellon heinät 79 €, Tienvarsipellon vilja 55 €, Isopellon kevättyöt 238 €, Raijan tilaus 24 € |
-| Harmaa | Kallen keikat 5–15 € (kuusi keikkaa 60 €), emännän "leskelle" 10 €, Ojanvarren pimeä keikka 219 € |
+| Santun palkkio | 10 mk vain, kun kaikki hommat on tehty (5★); 3★-päivänä ei mitään |
+| Tervahauta | 1,5 mk/l, täysi tynnyri 40 l = 60 mk kerran päivässä (luvun 3 aikana 20 l saunalle ilmaiseksi) |
+| Kaisua | Kotipellon heinät 79 mk, Tienvarsipellon vilja 55 mk, Isopellon kevättyöt 238 mk, Raijan tilaus 24 mk |
+| Harmaa | Kallen keikat 5–15 mk (kuusi keikkaa 60 mk), emännän "leskelle" 10 mk, Ojanvarren pimeä keikka 219 mk |
 
 - **Tyypillinen** (palkkio joka toinen päivä, terva kolmena päivänä 3/4 tynnyristä, Kotipelto, Tienvarsipelto ja Raija,
-  kaksi kuutosta ja makkarat): saldo päivittäin 20, 30, 60, 191, 285, 276, 276, 286 €; ansaittu 303 € rehellisesti,
-  ostot 37 €. Riittää näytöksen II alkuun (uusi akku 45 € ja viikko Gasthausissa 40 €) ja Kiertotien takuuseen ja
-  kalusteisiin (255 €), kun Santun suositus tulee.
-- **Ahkera** (kaikki joka päivä: palkkio, täysi tynnyri, kaikki pellot, Kallen keikat, valhe ja pimeä keikka): 1 184 €,
-  josta harmaata 289 € (tien osuus 0,25, siis harmaa jo näytöksessä I). Tämä on 1,8 kertaa halvin auto ja vie
-  näytöksen II rahapaineen. Raja on laskettu vain euroina: mahtuuko kaikki päiviin, ei tiedetä (V-251).
+  kaksi kuutosta ja makkarat): saldo päivittäin 20, 30, 60, 191, 285, 276, 276, 286 mk; ansaittu 303 mk rehellisesti,
+  ostot 37 mk. Riittää näytöksen II alkuun (uusi akku 45 mk ja viikko Gasthausissa 40 mk) ja Kiertotien takuuseen ja
+  kalusteisiin (255 mk), kun Santun suositus tulee.
+- **Ahkera** (kaikki joka päivä: palkkio, täysi tynnyri, kaikki pellot, Kallen keikat, valhe ja pimeä keikka): 1 184 mk,
+  josta harmaata 289 mk (tien osuus 0,25, siis harmaa jo näytöksessä I). Tämä on 1,8 kertaa halvin auto ja vie
+  näytöksen II rahapaineen. Raja on laskettu vain markkoina: mahtuuko kaikki päiviin, ei tiedetä (V-251).
 
 ---
 
@@ -303,7 +303,7 @@ uomilleen tavalla, joka vie sitä samalla kauemmas.
 | | Rehellinen | Harmaa | Huume |
 |---|---|---|---|
 | Lähde | työkkäri, pullot, Kaisua, Santun hommat, terva, turnajaiset | Korpi-Kallen pontikan kuskaus Vaalaan (mopon tavaratelineellä, ratsiariski), "löytyneet" osat amiksille, kirppispöydän tiskin alta, pimeät heinäkeikat | apteekin takaovi, myynti teineille, mopopoikien luotto |
-| Tahti | hidas (noin 30–50 €/päivä) | keskinopea (50–90 €) | nopea (100+ €) |
+| Tahti | hidas (noin 30–50 mk/päivä) | keskinopea (50–90 mk) | nopea (100+ mk) |
 | Riski | väsymys, ei muuta | kuumuus +5…10 keikalta, Santun luottamus, jos jää kiinni | kuumuus, velka, valeostaja, yliannos |
 | Ovi Kajaaniin | työkkärin kortti, Kaisuan ja Santun suositus | Korpi-Kallen serkku Kajaanin torilla (kojupaikka) | kuriirikeikka Kajaanin linja-autoasemalle (näytös III) |
 
@@ -338,8 +338,8 @@ Kolme kämppää, yksi kerrallaan:
 
 | Kämppä | Hinta | Ehto | Erikoista |
 |---|---|---|---|
-| **Kiertotie 3:n sivuasunto** (`vaala_kiertotie.gd`; talot ovat yksikerroksisia, joten "yläkerta" on päädyn oma asunto) | takuu 150 € + vuokra 60 €/viikko | Santun suositus (luottamus ≥ 60) tai Kaisuan emännän (talkooruoasta totta) | puhdas, Helena viihtyy (+5/vierailu) |
-| **Matkustajakodin huone** (Vaalantie 16, punainen puutalo) | 40 €/viikko käteisenä, ei takuuta | ei mitään | harmaa: emäntä ei kysele, mutta ei myöskään suosittele |
+| **Kiertotie 3:n sivuasunto** (`vaala_kiertotie.gd`; talot ovat yksikerroksisia, joten "yläkerta" on päädyn oma asunto) | takuu 150 mk + vuokra 60 mk/viikko | Santun suositus (luottamus ≥ 60) tai Kaisuan emännän (talkooruoasta totta) | puhdas, Helena viihtyy (+5/vierailu) |
+| **Matkustajakodin huone** (Vaalantie 16, punainen puutalo) | 40 mk/viikko käteisenä, ei takuuta | ei mitään | harmaa: emäntä ei kysele, mutta ei myöskään suosittele |
 | **Aseman yläkerran kämppä** | ilmainen | mopopojat järjestää, jos velka on auki tai myyty ≥ 5 annosta | huume: kämppä on varasto, Roivainen ratsaa sen, jos kuumuus > 70 (PIDÄTETTY) |
 
 Muuttopäivä: tavarat mopolla ja Talbotilla (Masa ajaa, jos Talbot on valmis), Santtu tuo vanhan nojatuolin. Legendaarinen
@@ -381,14 +381,14 @@ luku on tehty toimeentulolla (`tehdas_vuoro`, `koju_paikka` tai `kuriiri_kamppa`
 
 ### Luku 8: Muutto
 
-Muutto käynnistetään Kajaanin kämpän ovelta, kun toimeentulo on (työ tai koju tai keikat) ja muuttoraha 200 € on koossa.
+Muutto käynnistetään Kajaanin kämpän ovelta, kun toimeentulo on (työ tai koju tai keikat) ja muuttoraha 200 mk on koossa.
 Ennen muuttoa peli kysyy kerran: "Muutetaanko? Tästä ei ole paluuta." Kaikki muu on jo päätetty teoilla. Loppu valitaan
 mittareista muuttopäivän aamuna. Muutto ei lopeta peliä: Vaalan tilanne (velat, maine, kontaktit) kulkee mukana.
 
 **Pelissä (#170, `quests.gd luku_muutto`, `rikos/muutto_kajaani.gd`):** kun luku 7 on tehty, asunnon talon kadun
 puoleiseen seinään tulee ovi ja rapun kyltti (`B.sign_plate`): Helenan vuokrailmoitus vie keskustaan Pohjolankatu
 12:een, Valjuksen ilmoitus ja kuriirin kämppä Lehtikankaalle Sudenpolku 4:ään (90-luvun kerrostalot OSM:stä). Ovi kysyy
-kerran, kun 200 € on koossa (vähemmällä se kertoo summan); suostuttua raha lähtee, yö on Valjuksessa ja muuttopäivän aamuna
+kerran, kun 200 mk on koossa (vähemmällä se kertoo summan); suostuttua raha lähtee, yö on Valjuksessa ja muuttopäivän aamuna
 loppukohtaus pelataan kämpän ovella (`cutscene.gd tarina_loppu`: muuttolaatikot, lopun hahmot 3D:nä, repliikit,
 otsikko ja jälkikirjoitus, kamera rajataan laskemalla). Loppu kirjataan päiväkirjaan LOPPU-merkinnäksi (`endings.gd
 TARINA`). Loppujen 1–3 ja 7 jälkeen herätään Paapelin kuistilla (1–3: velka ja kuumuus nollaan), loppujen 4–6 jälkeen
@@ -472,11 +472,11 @@ Mitä nykyiseen peliin pitää muuttaa:
    kerrostaloyksiön sisätila (14.12., `kamppa_interior.gd` "kerrostalo"), ja aamu alkaa kämpästä.
 
 9. **Oma auto (14.12., #131):** sankarilla on ajokortti voimassa (ratti löytyy jo autovarkauksista ja Talbotista), joten
-   auton saa ostaa Kajaanin Kettukallion vaihtoautoliikkeestä luvusta 7 alkaen, kun rahaa on (halvin 650 €). Humalassa ei
+   auton saa ostaa Kajaanin Kettukallion vaihtoautoliikkeestä luvusta 7 alkaen, kun rahaa on (halvin 650 mk). Humalassa ei
    ajeta. Osamaksu vain tehtaan sijaisuuden saaneelle, ja huumerahalla ostettu auto takavarikoidaan pidätyksessä. Auto ei
    ole tarinan ehto eikä vaikuta loppuihin; se on rahan käyttökohde ja kulkuneuvo Kajaanin ja Vaalan välillä.
 
-10. **Omakotitalo (14.12., #130):** kallein koti ja iso tavoite luvun 7 jälkeen: Hakakatu 14 Lehtikankaalla, 9 000 €.
+10. **Omakotitalo (14.12., #130):** kallein koti ja iso tavoite luvun 7 jälkeen: Hakakatu 14 Lehtikankaalla, 9 000 mk.
     Pankkilaina vaatii vakituisen työn (tehtaan sijaisuus), puhtaat paperit (ei velkaa, kuumuus alle 30) ja käsirahan;
     käteisellä huumerahalla ostettu talo takavarikoidaan pidätyksessä, ja rästit vievät talon pankille. Talo on sen
     jälkeen koti (sisätila, sänky ja aamut), ja ensimmäinen ilta on legendaarinen hetki "Oma talo". Talo ei muuta

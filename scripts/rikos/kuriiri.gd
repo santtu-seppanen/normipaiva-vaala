@@ -2,22 +2,22 @@ extends "res://scripts/rikos/osa.gd"
 ## Luku 7 Kajaani (#170), huumetie: mopopoikien pomo antaa kuriirikeikan. Mopopojat kertovat tarjouksesta näytöksessä 3
 ## (lippu kuriiri_kuultu). Pomo on Vaalan apteekin takaoven luukulla klo 7–20 (main.gd _apteekki_taka avaa keskustelun
 ## "pomo", kun luukulla() on tosi): paketti reppuun, yksi päivässä. Paketti viedään samana päivänä Kajaanin
-## linja-autoaseman säilytyslokeroon 14 (sisätilan kohta "lokero", kajaani_acted "linja_lokero"): 150 € (huumetie),
+## linja-autoaseman säilytyslokeroon 14 (sisätilan kohta "lokero", kajaani_acted "linja_lokero"): 150 mk (huumetie),
 ## kuumuus +6 ja tapahtuma "kuriiri" {keikka} (Helenan tie kuulee keikat). Ensimmäinen keikka menee läpi (lippu kuriiri_1).
 ## Toisella keikalla Roivaisen moporatsia on varmasti Vaalan päätiellä apteekin ja aseman välissä (main.gd
 ## _ratsia_kuriiri): Roivainen kysyy paketista, ja kuumuus vähintään 50 = pidätys, muuten kuumuus +5; ohi ajaminen
 ## kuumuus +10 (tapahtuma "ratsia_ohi"). Kolmannella keikalla lokeroilla odottaa siviilipoliisi ("lokeromies",
 ## korvanappi ja hohtavat lenkkarit): paketin antaminen = pidätys Kajaanissa, kieltäytyminen tai "Sää oot kyttä." (maine
 ## +2) päästää lokerolle, ja kirjekuoressa on tarjous kämpästä (lippu kuriiri_kamppa). Epäonnistuminen (pidätys paketin
-## kanssa tai viemättä jäänyt paketti seuraavana aamuna): paketti menee ja pomo kirjaa 300 € velaksi (velka.gd lisaa).
+## kanssa tai viemättä jäänyt paketti seuraavana aamuna): paketti menee ja pomo kirjaa 300 mk velaksi (velka.gd lisaa).
 ## Vaihe quests.gd luku_kajaani k7_kuriiri, edistyminen "kuriiri". Testi: tools/testit/kajaani_kuriiri.gd (KU).
 
 const B := preload("res://scripts/build.gd")
 const Valeostaja := preload("res://scripts/rikos/valeostaja.gd")
 
 const KEIKAT := 3
-const PALKKIO := 150  # € keikalta
-const VELKA := 300  # € viemättä jääneestä paketista
+const PALKKIO := 150  # mk keikalta
+const VELKA := 300  # mk viemättä jääneestä paketista
 const KUUMUUS_TOIMITUS := 6.0
 const KUUMUUS_RAJA := 50.0  # ratsiassa paketin kanssa vähintään tämä = pidätys
 const KUUMUUS_PAASTO := 5.0  # Roivainen päästi menemään, mutta naama jäi mieleen
@@ -36,7 +36,7 @@ const MIES_HELLO := "Sää oot se Vaalan kuski? Pomo lähetti mut vastaan. Anna 
 const MIES_LAHTEE := "No, lokeroon sitten."
 const TOIMITUS := "Lokero 14. Paketti sisään, kirjekuori ulos."
 const LAPPU := "Kajaanissa on kämppä valmiina, jos jatkat. –P"
-const VELKA_AAMU := "Paketti jäi viemättä. Pomo kirjasi sen velaksi: 300 €."
+const VELKA_AAMU := "Paketti jäi viemättä. Pomo kirjasi sen velaksi: 300 mk."
 
 ## Lokeromies linja-autoaseman hallissa (linja_autoasema_interior.gd: +X-päädyn lokerot, kohta "lokero" niiden edessä):
 ## seisoo lokeroston kulmalla ja katsoo hallin ovia kohti. Lähtiessä kävelee ovelle ovi1 ja häviää.
@@ -151,7 +151,7 @@ func _ota() -> void:
 	Sfx.play("pickup", -6.0)
 	game._save_game()
 	game._talk_box.reply(POMO_OTA, game._talk_options(),
-		"Paketti reppuun: Kajaanin linja-autoaseman lokero 14, tänään. Viemättä jäänyt paketti = %d € velkaa." % VELKA)
+		"Paketti reppuun: Kajaanin linja-autoaseman lokero 14, tänään. Viemättä jäänyt paketti = %d mk velkaa." % VELKA)
 	if keikat == 1:
 		_pakota_ratsia()
 
@@ -247,7 +247,7 @@ func _toimita() -> void:
 	Sfx.play("coin", -4.0)
 	if game.linja_int != null and game.linja_int.has_method("lokero_toimitus"):
 		game.linja_int.lokero_toimitus()
-	game._show_message("%s\n+%d €. Rahaa %s €. Kuumuus +%d. Keikkoja %d / %d." % [msg, PALKKIO, game._eur(game.money),
+	game._show_message("%s\n+%d mk. Rahaa %s mk. Kuumuus +%d. Keikkoja %d / %d." % [msg, PALKKIO, game._eur(game.money),
 		int(KUUMUUS_TOIMITUS), keikat, KEIKAT], 6.0)
 	game._save_game()
 
@@ -384,9 +384,9 @@ func riskit() -> Dictionary:
 		return {}
 	var rivit: Array = []
 	if paketti:
-		rivit.append("Paketti repussa: lokero 14, Kajaanin linja-autoasema, tänään. Viemättä jäänyt paketti = %d € velkaa pomolle." % VELKA)
+		rivit.append("Paketti repussa: lokero 14, Kajaanin linja-autoasema, tänään. Viemättä jäänyt paketti = %d mk velkaa pomolle." % VELKA)
 		rivit.append("Ratsiassa paketin kanssa: kuumuus %d tai yli = pidätys." % int(KUUMUUS_RAJA))
-	rivit.append("Keikkoja %d / %d, %d € keikalta." % [keikat, KEIKAT, PALKKIO])
+	rivit.append("Keikkoja %d / %d, %d mk keikalta." % [keikat, KEIKAT, PALKKIO])
 	return {"otsikko": "Kuriiri (pomo, Vaala–Kajaani)", "rivit": rivit}
 
 

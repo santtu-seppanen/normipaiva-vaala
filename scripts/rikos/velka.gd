@@ -2,19 +2,19 @@ extends "res://scripts/rikos/osa.gd"
 ## V1 Velka (Vaala): torin mopopojat antavat annoksen myyntiin luotolla (annos nyt, raha myöhemmin). Velka kasvaa
 ## korolla joka aamu ja näkyy päiväkirjan Riskit-sivulla. Kolmannen aamun jälkeen mopopojat perivät seuraavalla
 ## Vaalan-käynnillä: diilitappelu (main.gd _start_teini_fight, game._rikos_fight = self). Voitto kuittaa velan, häviö vie
-## rahaa velan verran. Velan voi maksaa milloin vain mopopojille, jos rahat riittävät. Luvut ovat pelin euroja.
+## rahaa velan verran. Velan voi maksaa milloin vain mopopojille, jos rahat riittävät. Luvut ovat pelin markkoja.
 
 const LUOTTO := ["opiaatti", "perv"]  # annokset, joita mopopojat antavat luotolla (main.gd APTEEKKI_MENU)
 const LUOTTO_MAX := 2  # annosta saman velan aikana
 const LUOTTO_KERROIN := 0.8  # luottohinta suhteessa teinien myyntihintaan (_teini_hinta)
-const KATTO := 1000  # velkakatto (€): uutta luottoa ei anneta yli tämän
-const KORKO := 0.15  # päivässä, pyöristys tasaeuroihin
+const KATTO := 1000  # velkakatto (mk): uutta luottoa ei anneta yli tämän
+const KORKO := 0.15  # päivässä, pyöristys tasamarkkoihin
 const ERA := 3  # aamuja ottamisesta perintään
 const PERINTA_VIIVE := 3.0  # s Vaalassa ennen kuin mopopojat kaartavat viereen
 const MAINE_VOITTO := 2.0
 const MAINE_HAVIO := 5.0
 
-var velka := 0  # €
+var velka := 0  # mk
 var paivat := 0  # aamuja velan ottamisesta (tai edellisestä perinnästä)
 var otettu := 0  # luotolla otetut annokset tämän velan aikana
 var _vaalassa_ms := -1  # perinnän ajastin: Vaalaan tulon hetki (Time.get_ticks_msec), -1 = ei käynnissä
@@ -42,12 +42,12 @@ func options(who: String, o: Array) -> void:
 		if otettu >= LUOTTO_MAX:
 			syy = "luotolla jo %d annosta, maksa ensin velka" % otettu
 		elif velka + h > KATTO:
-			syy = "velkakatto %d € tulee vastaan" % KATTO
-		o.append(game._opt("velka_luotto_" + base, "Ota luotolla: %s (velkaa +%d €, korko %d %% päivässä)" %
+			syy = "velkakatto %d mk tulee vastaan" % KATTO
+		o.append(game._opt("velka_luotto_" + base, "Ota luotolla: %s (velkaa +%d mk, korko %d %% päivässä)" %
 			[game._laake_label(base).trim_suffix(" ▲"), h, roundi(KORKO * 100.0)], syy == "", syy))
 	if velka > 0:
-		o.append(game._opt("velka_maksa", "Maksa velka (%d €)" % velka, game.money >= velka,
-			"rahat ei riitä: velka %d €, rahaa %s €" % [velka, game._eur(game.money)]))
+		o.append(game._opt("velka_maksa", "Maksa velka (%d mk)" % velka, game.money >= velka,
+			"rahat ei riitä: velka %d mk, rahaa %s mk" % [velka, game._eur(game.money)]))
 
 
 func choose(id: String) -> bool:
@@ -55,7 +55,7 @@ func choose(id: String) -> bool:
 		var base := id.trim_prefix("velka_luotto_")
 		var h := hinta(base)
 		if otettu >= LUOTTO_MAX or velka + h > KATTO:
-			game._talk_box.reply("Ei enää. Maksa eka se mitä oot velkaa.", game._talk_options(), "Velka %d €." % velka)
+			game._talk_box.reply("Ei enää. Maksa eka se mitä oot velkaa.", game._talk_options(), "Velka %d mk." % velka)
 			return true
 		if velka == 0:
 			paivat = 0
@@ -65,14 +65,14 @@ func choose(id: String) -> bool:
 		game.tilat.first("velka_luotto", 0.2)
 		game._save_game()
 		game._talk_box.reply("Tässä. Kolmen päivän päästä maksat korkoineen, tai tullaan hakemaan.", game._talk_options(),
-			"Velka %d €, korko %d %% päivässä. Riskit-sivu (7) päiväkirjassa." % [velka, roundi(KORKO * 100.0)])
+			"Velka %d mk, korko %d %% päivässä. Riskit-sivu (7) päiväkirjassa." % [velka, roundi(KORKO * 100.0)])
 		return true
 	if id == "velka_maksa":
 		if velka <= 0:
 			game._talk_box.reply("Ei sulla oo velkaa.", game._talk_options())
 		elif game.money < velka:
-			game._talk_box.reply("Toi ei riitä. %d € ja velka on kuitattu." % velka, game._talk_options(),
-				"Rahaa %s €." % game._eur(game.money))
+			game._talk_box.reply("Toi ei riitä. %d mk ja velka on kuitattu." % velka, game._talk_options(),
+				"Rahaa %s mk." % game._eur(game.money))
 		else:
 			var maksu := velka
 			game.money -= maksu
@@ -80,7 +80,7 @@ func choose(id: String) -> bool:
 			Sfx.play("coin", -4.0)
 			game._save_game()
 			game._talk_box.reply("Hyvä. Velka on kuitattu.", game._talk_options(),
-				"−%d €. Rahaa %s €." % [maksu, game._eur(game.money)])
+				"−%d mk. Rahaa %s mk." % [maksu, game._eur(game.money)])
 		return true
 	return false
 
@@ -126,7 +126,7 @@ func tick(_e: bool) -> void:
 	if Time.get_ticks_msec() - _vaalassa_ms < int(PERINTA_VIIVE * 1000.0):
 		return
 	_tulossa = true
-	game._show_message("Mopopojat kaartaa viereen: \"Velka on erääntynyt. %d €. Me tultiin hakemaan.\"" % velka, 2.5)
+	game._show_message("Mopopojat kaartaa viereen: \"Velka on erääntynyt. %d mk. Me tultiin hakemaan.\"" % velka, 2.5)
 	game.get_tree().create_timer(1.6).timeout.connect(_perinta)
 
 
@@ -159,8 +159,8 @@ func fight_end(won: bool) -> String:
 			otettu = 0
 		game.maine = clampf(game.maine - MAINE_HAVIO, 0.0, 100.0)
 		Sfx.play("glass", -6.0, 0.8)
-		t = "Hävisit! Mopopojat otti %d € velan lyhennykseksi. %s Maine −%d." % [vie,
-			"Velka on kuitattu." if velka == 0 else "Velkaa jäi %d €." % velka, roundi(MAINE_HAVIO)]
+		t = "Hävisit! Mopopojat otti %d mk velan lyhennykseksi. %s Maine −%d." % [vie,
+			"Velka on kuitattu." if velka == 0 else "Velkaa jäi %d mk." % velka, roundi(MAINE_HAVIO)]
 	game._save_game()
 	return t
 
@@ -171,7 +171,7 @@ func riskit() -> Dictionary:
 	var era := "Perintä seuraavalla Vaalan-käynnillä!" if eraantynyt() else \
 		"Eräpäivään %d %s." % [ERA - paivat, "päivä" if ERA - paivat == 1 else "päivää"]
 	return {"otsikko": "Velka (mopopojat, Vaala)", "mittari": float(velka) / float(KATTO), "rivit": [
-		"Velkaa %d € (korko %d %% päivässä, katto %d €)." % [velka, roundi(KORKO * 100.0), KATTO],
+		"Velkaa %d mk (korko %d %% päivässä, katto %d mk)." % [velka, roundi(KORKO * 100.0), KATTO],
 		era,
 		"Luotolla %d/%d annosta. Maksu mopopojille torilla." % [otettu, LUOTTO_MAX]]}
 
@@ -259,7 +259,7 @@ func testi(_arg: String) -> void:
 	var h := hinta("opiaatti")
 	game._talk_choose("velka_luotto_opiaatti")
 	game._talk_choose("velka_luotto_opiaatti")
-	print("VELKA luotto 2 × %d €: velka %d, otettu %d, laake %s" % [h, velka, otettu, game.laake])
+	print("VELKA luotto 2 × %d mk: velka %d, otettu %d, laake %s" % [h, velka, otettu, game.laake])
 	if velka != 2 * h or otettu != 2 or game.laake.get("opiaatti", 0) != 2:
 		_vika("luotto: velka %d (odotettiin %d), laake %s" % [velka, 2 * h, game.laake])
 	o = _valinta("velka_luotto_perv")
@@ -272,7 +272,7 @@ func testi(_arg: String) -> void:
 	# V1.4 maksu ilman rahaa: valinta estetty syyn kanssa, valinta ei muuta mitään eikä jumita.
 	game.money = 100.0
 	o = _valinta("velka_maksa")
-	print("VELKA maksu 100 €:lla: enabled %s, syy '%s'" % [o.get("enabled"), o.get("reason")])
+	print("VELKA maksu 100 mk:lla: enabled %s, syy '%s'" % [o.get("enabled"), o.get("reason")])
 	if o.is_empty() or o.enabled or not "rahat" in str(o.reason):
 		_vika("maksu ilman rahaa: %s" % [o])
 	game._talk_choose("velka_maksa")
@@ -283,7 +283,7 @@ func testi(_arg: String) -> void:
 	print("VELKA riskit %s" % [rs])
 	if rs.filter(func(d: Dictionary) -> bool: return str(d.otsikko).begins_with("Velka")).is_empty():
 		_vika("velka ei näy Riskit-sivulla")
-	# V1.2 korko: 15 % aamussa tasaeuroihin; tallennus ja lataus edestakaisin.
+	# V1.2 korko: 15 % aamussa tasamarkkoihin; tallennus ja lataus edestakaisin.
 	var ennen := velka
 	aamu(false)
 	print("VELKA korko %d -> %d (päivät %d)" % [ennen, velka, paivat])
@@ -342,7 +342,7 @@ func testi(_arg: String) -> void:
 	game.money = 800.0
 	velka = 500
 	fight_end(false)
-	print("VELKA häviö 800 €:lla: velka %d rahat %s" % [velka, game.money])
+	print("VELKA häviö 800 mk:lla: velka %d rahat %s" % [velka, game.money])
 	if velka != 0 or game.money != 300.0 or otettu != 0:
 		_vika("häviö rahalla: velka %d rahat %s" % [velka, game.money])
 	print("VELKA testi valmis, %d vikaa" % _vikoja)

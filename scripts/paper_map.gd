@@ -465,7 +465,7 @@ const LEGEND_POIS := {
 	"neittava": [["home", "Mökki Paapeli"], ["beach", "Salmisen uimaranta"], ["statue", "Ranta-Rosvo"], ["laavu", "Keskimmäisen laavu"],
 		["barrel", "Tynnyrisauna"], ["dock", "Laituri ja soutuvene"], ["link", "Toinen kartta (mopolla)"]],
 	"vaala": [["siitari", "Hotelli-Ravintola Siitari"], ["shop", "K-Market Tervaportti"], ["zabuki", "Zabuki (olut, burgerit)"],
-		["gasthaus", "Gasthaus (yö 10 €)"], ["apteekki", "Apteekki"], ["atm", "Pankkiautomaatti"], ["lava", "Oulujärven lava"],
+		["gasthaus", "Gasthaus (yö 10 mk)"], ["apteekki", "Apteekki"], ["atm", "Pankkiautomaatti"], ["lava", "Oulujärven lava"],
 		["church", "Kirkko"], ["station", "Rautatieasema"], ["harbor", "Vaalan satama (muskelivene)"], ["link", "Toinen kartta (mopolla)"]],
 	"kajaani": [["station", "Rautatieasema"], ["bus", "Linja-autoasema"], ["church", "Kirkko"], ["townhall", "Raatihuone"],
 		["castle", "Linnan rauniot"], ["bar", "Pitkä Taneli (pubi)"], ["taxi", "Taksi Hoikankankaalle"], ["named", "Muistomerkki, julkinen talo"],
@@ -1724,7 +1724,7 @@ func _poi_icon_on(ci: CanvasItem, p: Vector2, kind: String) -> void:
 			ci.draw_rect(Rect2(p - Vector2(6, 2), Vector2(12, 4)), Color(0.1, 0.55, 0.25))
 		"atm":
 			ci.draw_rect(Rect2(p - Vector2(6, 5), Vector2(12, 10)), Color(0.1, 0.45, 0.25))
-			ci.draw_string(font, p + Vector2(-4, 4), "€", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+			ci.draw_string(font, p + Vector2(-font.get_string_size("mk", HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x / 2.0, 3.5), "mk", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color.WHITE)
 		"lava":
 			# Punamullattu tanssilava: pitkä runko ja matala harjakatto.
 			ci.draw_rect(Rect2(p + Vector2(-9, -3), Vector2(18, 9)), Color(0.55, 0.16, 0.11))
@@ -1882,11 +1882,11 @@ func _kolmio_rings_on(ci: CanvasItem, rings: Array, to_view: Callable) -> void:
 		ci.draw_arc(c, 5.0, 0, TAU, 12, col, 1.2, true)
 		_outlined(ci, c + Vector2(7, -6), "%s %s" % [r.who, Kolmio.dist_text(r.m)], 12, col)
 
-## Juopon kertoma rahakätkö: käsin piirretty rasti ympyrässä ja €.
+## Juopon kertoma rahakätkö: käsin piirretty rasti ympyrässä ja mk.
 func _cache_icon_on(ci: CanvasItem, p: Vector2) -> void:
 	var col := Color(0.75, 0.5, 0.0)
 	ci.draw_arc(p, 10.0, 0, TAU, 20, col, 2.0)
 	ci.draw_line(p - Vector2(5, 5), p + Vector2(5, 5), Color(0.6, 0.1, 0.05), 2.2)
 	ci.draw_line(p + Vector2(-5, 5), p + Vector2(5, -5), Color(0.6, 0.1, 0.05), 2.2)
-	_outlined(ci, p + Vector2(13, 5), "Kätkö 100 €", 13, col)
+	_outlined(ci, p + Vector2(13, 5), "Kätkö 100 mk", 13, col)
 

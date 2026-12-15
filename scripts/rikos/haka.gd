@@ -504,7 +504,7 @@ func tick_kajaani(e: bool) -> void:
 		return
 	var my: Vector3 = _v.myynti
 	if Vector2(wp.x - my.x, wp.z - my.z).length() < 1.6:
-		game._hint.text = "%s Makkara (%s €)   %s Kahvi (%s €)" % [Settings.cap("interact"), game._eur(MAKKARA_HINTA),
+		game._hint.text = "%s Makkara (%s mk)   %s Kahvi (%s mk)" % [Settings.cap("interact"), game._eur(MAKKARA_HINTA),
 			Settings.cap("eat"), game._eur(KAHVI_HINTA)]
 		game._eat_varattu = Engine.get_process_frames()  # T ostaa kahvin: syömisvalikko ei aukea (main.gd _indoor_eat)
 		if e and Engine.get_process_frames() != game._talk_end_frame:
@@ -551,11 +551,11 @@ func osta(mita: String) -> void:
 	if mita == "makkara":
 		game._eat(0.35)
 		game.mielihyva = clampf(game.mielihyva + 1.5, 0.0, 100.0)
-		game._show_message("Grillimakkara sinapilla, pahvialustalla. Katsomossa makkara maistuu aina paremmalta. −%s €." % game._eur(hinta), 3.5)
+		game._show_message("Grillimakkara sinapilla, pahvialustalla. Katsomossa makkara maistuu aina paremmalta. −%s mk." % game._eur(hinta), 3.5)
 	else:
 		game.tilat.add("vireys", 0.08)
 		game.mielihyva = clampf(game.mielihyva + 0.5, 0.0, 100.0)
-		game._show_message("Termarikahvi muovimukista. Kuumaa ja vahvaa. −%s €." % game._eur(hinta), 3.0)
+		game._show_message("Termarikahvi muovimukista. Kuumaa ja vahvaa. −%s mk." % game._eur(hinta), 3.0)
 	game.kajaani.block_interact()
 
 

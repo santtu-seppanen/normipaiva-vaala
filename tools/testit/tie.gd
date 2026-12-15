@@ -2,7 +2,7 @@ extends Node
 ## Tien laskurit (scripts/tarina_tila.gd tie, main.ansio, #159). Ajo: aja.sh scene tie
 ## Tarkistaa: osuuden ja tien nimen rajat, ansio(0/-5/tuntematon), oikeat maksukohdat (pullot, kesäduuni, Kaisua +/−,
 ## pontikka, kätkö, teini, valeostaja): raha kasvaa täsmälleen maksun verran ja yksi laskuri saman verran, rehellisen
-## rahan luottamus kerran päivässä (>= 5 €), Santun tiekommentti kerran, lähdekoodin `money +=` -rivit ja tallennus.
+## rahan luottamus kerran päivässä (>= 5 mk), Santun tiekommentti kerran, lähdekoodin `money +=` -rivit ja tallennus.
 
 const Quests := preload("res://scripts/quests.gd")
 const Luottamus := preload("res://scripts/luottamus.gd")
@@ -109,11 +109,11 @@ func run() -> void:
 			"K1 ansio(%.0f, %s): raha %+.0f, ansaittu %.0f" % [c[0], c[1], main.money - m0, _t().ansaittu()])
 	_ok(not _t().kirjaa_ansio(5.0, "tuntematon") and _t().ansaittu() == 0.0, "K1 kirjaa_ansio tuntematon -> false")
 
-	# K10, K12: oikeat maksukohdat. Pullot alle 5 € eivät anna luottamusta.
+	# K10, K12: oikeat maksukohdat. Pullot alle 5 mk eivät anna luottamusta.
 	_maksu("pullot", "rehellinen", func() -> void: main._pullonkeraus())
 	_uusi_paiva()
-	_maksu("kesäduuni (eka rehellinen >= 5 € päivässä)", "rehellinen", func() -> void: main._kesaduuni(), 2.0)
-	_maksu("rehellinen 10 € samana päivänä", "rehellinen", func() -> void: main.ansio(10.0, "rehellinen"))
+	_maksu("kesäduuni (eka rehellinen >= 5 mk päivässä)", "rehellinen", func() -> void: main._kesaduuni(), 2.0)
+	_maksu("rehellinen 10 mk samana päivänä", "rehellinen", func() -> void: main.ansio(10.0, "rehellinen"))
 	_uusi_paiva()
 	_maksu("Kaisua +20 (oma luottamussyy)", "rehellinen", func() -> void: main._kaisua_paid(20.0, "", "rehellinen"))
 	var m0k: float = main.money

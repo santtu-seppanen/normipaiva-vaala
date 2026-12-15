@@ -392,7 +392,7 @@ func options(who: String, o: Array) -> void:
 				o.append(game._opt("paperitehdas_palkkaus", "Tero lähetti. Mää tulin töihin.", true, "", true))
 			if _lippu("tehdas_palkattu"):
 				var ve := vuoro_ehto()
-				o.append(game._opt("paperitehdas_vuoro", "Päivävuoro rullavarastolla (8 h, %s €)" % game._eur(PALKKA), ve[0], ve[1],
+				o.append(game._opt("paperitehdas_vuoro", "Päivävuoro rullavarastolla (8 h, %s mk)" % game._eur(PALKKA), ve[0], ve[1],
 					ve[0]))
 			o.append(game._opt("paperitehdas_kysy", "Mitä tehtaalla tehdään?"))
 
@@ -450,7 +450,7 @@ func choose(id: String) -> bool:
 			game.tilat.first("tehdas_palkattu", 0.4)
 			game._save_game()
 			game._talk_box.reply(" ".join(rivit.slice(1)), game._talk_options(),
-				"Paperitehtaan sijainen: päivävuoro rullavarastolla arkisin, aloitus portilla 7–11, %s € / vuoro." % game._eur(PALKKA))
+				"Paperitehtaan sijainen: päivävuoro rullavarastolla arkisin, aloitus portilla 7–11, %s mk / vuoro." % game._eur(PALKKA))
 			return true
 		"paperitehdas_vuoro":
 			var ve := vuoro_ehto()
@@ -495,7 +495,7 @@ func _vuoro() -> void:
 	Sfx.play("coin", -4.0)
 	game._save_game()
 	game._talk_box.reply(VUORO_TXT, [game._opt("lopeta", "Lopeta")],
-		"Vuoro %d tehty: +%s €, kello %s. Kuumuus laskee." % [vuorot, game._eur(PALKKA), game._hhmm(game.clock_min)])
+		"Vuoro %d tehty: +%s mk, kello %s. Kuumuus laskee." % [vuorot, game._eur(PALKKA), game._hhmm(game.clock_min)])
 
 
 func aamu(_at_m: bool) -> String:

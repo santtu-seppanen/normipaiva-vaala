@@ -116,7 +116,7 @@ static func kaisua() -> RefCounted:
 			"shoe": "kumisaapas", "hair": "Hair_Long", "hair_color": Color(0.55, 0.42, 0.3), "height": 1.62,
 			"skin": Color(0.97, 0.84, 0.76), "model": "female"}}
 	s.helper = {"name": "Santtu", "look": Mokki.SANTTU_LOOK, "away": true,
-		"start": "Santtu polkaisi mökiltä (%d €): – Mää ajan %s, sää voit vaikka kerätä kiviä.",
+		"start": "Santtu polkaisi mökiltä (%d mk): – Mää ajan %s, sää voit vaikka kerätä kiviä.",
 		"stop": "Santtu: – No jätetään kesken. Mää meen mökille.",
 		"done": "Santtu soitti: – %s ajettu! Mää lähin mökille.",
 		"fuel_out": "Santtu soitti: – Diesel loppu kesken, traktori jäi pellolle (%s).",
@@ -195,7 +195,7 @@ static func kaisua() -> RefCounted:
 		"pimea_ota": "Hyvä. Ojanvarren heinät, niitto latoon asti. Ja tästä ei puhuta kellekään, ei edes emännälle.",
 		"pimea_ei": "No hyvä. Mää kysyin vaan. Kuitti on kuitti, ja sillä pärjää kauemmin.",
 		"pimea_muistutus": "Se Heikkisen juttu: tuplat käteen, ei kuittia.",
-		"pimea_tehty": "Ojanvarren heinät latossa. Isäntä työnsi setelit kouraan pirtin nurkalla: %s € ilman kuittia.",
+		"pimea_tehty": "Ojanvarren heinät latossa. Isäntä työnsi setelit kouraan pirtin nurkalla: %s mk ilman kuittia.",
 		# Vanteet tynnyrisaunaan (luku 3): luku 2 tehty.
 		"vanteet": "Kuule, Santtu kyseli vanteita siihen laavun tynnyrisaunaan. Konevajan perällä on vanhat tynnyrinvanteet, ota ne. Sää oot ne ansainnu.",
 		"vanteet_valinta": "Otan vanteet.",

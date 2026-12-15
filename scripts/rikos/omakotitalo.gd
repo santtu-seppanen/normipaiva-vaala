@@ -7,12 +7,12 @@ extends "res://scripts/rikos/osa.gd"
 ##
 ## Kauppa: kun luku 7 on tehty (toimeentulo ja asunto, muutto_kajaani.gd luku7_tehty), talon pihaan tulee MYYTÄVÄNÄ-
 ## kyltti ja välittäjä (puhuja "talon_valittaja", näyttö NAYTTO). Kaksi tapaa:
-##  - pankkilaina (Osuuspankki): käsiraha KASIRAHA €, loput ERA €/aamu. Pankki vaatii vakituisen työn (lippu
+##  - pankkilaina (Osuuspankki): käsiraha KASIRAHA mk, loput ERA mk/aamu. Pankki vaatii vakituisen työn (lippu
 ##    tehdas_palkattu), ei velkaa mopopojille (velka.gd) eikä kuumuutta PANKKI_KUUMUUS tai yli. RASTIT_MAX maksamatonta
 ##    erää peräkkäin: pankki ottaa talon, ja käsiraha menee.
-##  - käteinen HINTA €: kuumuudella LIKAINEN_KUUMUUS tai yli talo on "likainen" (huumerahaa, kuumuus +LIKAINEN_LISA),
+##  - käteinen HINTA mk: kuumuudella LIKAINEN_KUUMUUS tai yli talo on "likainen" (huumerahaa, kuumuus +LIKAINEN_LISA),
 ##    ja pidätys vie sen takavarikkoon.
-## Kulut: sähkö ja lämmitys LAMMITYS €/aamu (maksamatta jäänyt ei kerry).
+## Kulut: sähkö ja lämmitys LAMMITYS mk/aamu (maksamatta jäänyt ei kerry).
 ##
 ## Kaupan jälkeen välianimaatio (cutscene.gd talon_avaimet) ja ensimmäinen ilta talossa (legendaarinen hetki
 ## "oma_talo", lavastettu). Talo on sen jälkeen koti: ovesta sisään (main.gd _enter_talo, tila "in_talo"), sänky
@@ -56,7 +56,7 @@ const PANKKI_VEI := "Pankki otti talon: %d lainaerää jäi maksamatta. Käsirah
 const TAKAVARIKKO := "Poliisi takavarikoi Hakakadun talon: se maksettiin huumerahalla."
 
 var omistaja := false  # talo on oma (koti)
-var laina := 0.0  # lainaa jäljellä €
+var laina := 0.0  # lainaa jäljellä mk
 var rastit := 0
 var likainen := false
 var osto_day := -1
@@ -96,11 +96,11 @@ func pankin_syy() -> String:
 	if not _t().lippu("tehdas_palkattu"):
 		return "pankki vaatii vakituisen työn"
 	if _velka() > 0:
-		return "velkaa %d €" % _velka()
+		return "velkaa %d mk" % _velka()
 	if _t().arvo("kuumuus") >= PANKKI_KUUMUUS:
 		return "pankki on kuullut huhuja"
 	if game.money < KASIRAHA:
-		return "käsirahaan %d €" % KASIRAHA
+		return "käsirahaan %d mk" % KASIRAHA
 	return ""
 
 
@@ -275,10 +275,10 @@ func options(who: String, o: Array) -> void:
 		return
 	o.append(game._opt("talo_tiedot", "Paljonko se maksaa?"))
 	var syy := pankin_syy()
-	o.append(game._opt("talo_laina", "Osta pankkilainalla (käsiraha %d €, %s €/päivä)" % [KASIRAHA, game._eur(ERA)],
+	o.append(game._opt("talo_laina", "Osta pankkilainalla (käsiraha %d mk, %s mk/päivä)" % [KASIRAHA, game._eur(ERA)],
 		syy == "", syy, true))
-	o.append(game._opt("talo_kateinen", "Osta käteisellä (%d €)" % HINTA, game.money >= HINTA,
-		"rahaa %s €" % game._eur(game.money)))
+	o.append(game._opt("talo_kateinen", "Osta käteisellä (%d mk)" % HINTA, game.money >= HINTA,
+		"rahaa %s mk" % game._eur(game.money)))
 	o.append(game._opt("talo_ei", "Mietin vielä."))
 
 
@@ -385,7 +385,7 @@ func aamu(_at_m: bool) -> String:
 		return " ".join(rivit)
 	var lammitys := minf(LAMMITYS, maxf(game.money, 0.0))
 	game.money -= lammitys
-	rivit.append("Talon sähkö ja lämmitys −%s €." % game._eur(lammitys) if lammitys >= LAMMITYS
+	rivit.append("Talon sähkö ja lämmitys −%s mk." % game._eur(lammitys) if lammitys >= LAMMITYS
 		else "Talon sähkö ja lämmitys jäi maksamatta.")
 	if laina > 0.0:
 		var era := minf(ERA, laina)
@@ -393,7 +393,7 @@ func aamu(_at_m: bool) -> String:
 			game.money -= era
 			laina -= era
 			rastit = 0
-			rivit.append("Lainaerä −%s € (lainaa jäljellä %s €)." % [game._eur(era), game._eur(laina)] if laina > 0.0
+			rivit.append("Lainaerä −%s mk (lainaa jäljellä %s mk)." % [game._eur(era), game._eur(laina)] if laina > 0.0
 				else "Viimeinen lainaerä maksettu: talo on kokonaan sun.")
 		else:
 			rastit += 1
@@ -426,7 +426,7 @@ func riskit() -> Dictionary:
 		return {}
 	var rivit: Array = []
 	if laina > 0.0:
-		rivit.append("Talolainaa %s €, erä %s € joka aamu. Maksamatta %d / %d." % [game._eur(laina), game._eur(ERA), rastit,
+		rivit.append("Talolainaa %s mk, erä %s mk joka aamu. Maksamatta %d / %d." % [game._eur(laina), game._eur(ERA), rastit,
 			RASTIT_MAX])
 	if likainen:
 		rivit.append("Talo on maksettu huumerahalla: pidätys vie sen.")

@@ -1,10 +1,10 @@
 extends "res://scripts/rikos/osa.gd"
 ## Luku 6 Oma kämppä (#169, docs/tarinarunko.md): muutto pois Santun mökiltä Vaalaan. Kolme kämppää, yksi kerrallaan:
 ## - "kiertotie": Kiertotie 3:n päädyn sivuasunto (talot ovat laserin ja kuvan mukaan yksikerroksisia, joten rungon
-##   "yläkerta" on päädyn oma asunto). Takuu 150 € + vuokra 60 €/vko. Ehto: Santun suositus (luottamus >= 60) tai Kaisuan
+##   "yläkerta" on päädyn oma asunto). Takuu 150 mk + vuokra 60 mk/vko. Ehto: Santun suositus (luottamus >= 60) tai Kaisuan
 ##   emännän (talkooruoan kysymykseen vastattiin totuudella, lippu emanta_totuus; emäntä soittaa Raunolle). Kysytään
 ##   Santulta, jolla on avain. Puhdas: Helena viihtyy (+5 vierailusta, helena.gd).
-## - "gasthaus": Gasthaus Vaalan huone (Vaalantie 16). 40 €/vko käteisellä, ei takuuta eikä ehtoja. Kalustettu (sänky, pöytä).
+## - "gasthaus": Gasthaus Vaalan huone (Vaalantie 16). 40 mk/vko käteisellä, ei takuuta eikä ehtoja. Kalustettu (sänky, pöytä).
 ## - "asema": aseman yläkerta. Ilmainen: mopopojat järjestää, jos velka on auki tai myyty vähintään 5 annosta. Kämppä on
 ##   varasto: kun kuumuus > 70, Roivainen ratsaa sen (PIDÄTETTY, kämppä menee, lippu kamppa_ratsattu luvun 8 loppua varten).
 ## Tarjoukset tulevat, kun luku 4 Vaala on tehty. Vuokraus antaa avaimen; ensimmäisellä kerralla kämpän ovella on
@@ -133,7 +133,7 @@ func vuokraa(k: String) -> String:
 	var d: Dictionary = KAMPAT[k]
 	var hinta: float = float(d.takuu) + float(d.vuokra)
 	if game.money < hinta:
-		return "Rahat ei riitä (%s €)." % game._eur(hinta)
+		return "Rahat ei riitä (%s mk)." % game._eur(hinta)
 	game.money -= hinta
 	if hinta > 0.0:
 		Sfx.play("coin", -4.0)
@@ -177,7 +177,7 @@ func muuta_pois() -> String:
 	rastit = 0
 	puhelu = ""
 	game._save_game()
-	return MUUTTO_POIS + (" Takuu %s € takaisin." % game._eur(palautus) if palautus > 0.0 else "")
+	return MUUTTO_POIS + (" Takuu %s mk takaisin." % game._eur(palautus) if palautus > 0.0 else "")
 
 
 ## Aseman yläkerran ratsia (main.gd kutsuu ovella ja nukkumaan mennessä): true = ratsia alkoi.
@@ -302,16 +302,16 @@ func options(who: String, o: Array) -> void:
 					o.append(game._opt("kamppa_kysy", "Mää haluun oman kämpän Vaalasta."))
 				else:
 					var h: float = float(KAMPAT.kiertotie.takuu) + float(KAMPAT.kiertotie.vuokra)
-					o.append(game._opt("kamppa_kiertotie", "Vuokraa Kiertotie 3 (takuu 150 € + viikko 60 €)", game.money >= h,
-						"%s € puuttuu" % game._eur(h - game.money)))
+					o.append(game._opt("kamppa_kiertotie", "Vuokraa Kiertotie 3 (takuu 150 mk + viikko 60 mk)", game.money >= h,
+						"%s mk puuttuu" % game._eur(h - game.money)))
 			if koti() and not kalusteet.sanky and kamppa != "gasthaus":
 				o.append(game._opt("kamppa_sanky", "Onko vintillä ylimääräistä sänkyä?"))
 			if kamppa == "kiertotie":
 				o.append(game._opt("kamppa_pois", "Muutan pois Kiertotieltä."))
 		"gasthaus":
 			if tarjolla():
-				o.append(game._opt("kamppa_gasthaus", "Huone viikoksi (40 € käteisellä)", game.money >= float(KAMPAT.gasthaus.vuokra),
-					"%s € puuttuu" % game._eur(float(KAMPAT.gasthaus.vuokra) - game.money)))
+				o.append(game._opt("kamppa_gasthaus", "Huone viikoksi (40 mk käteisellä)", game.money >= float(KAMPAT.gasthaus.vuokra),
+					"%s mk puuttuu" % game._eur(float(KAMPAT.gasthaus.vuokra) - game.money)))
 			if kamppa == "gasthaus":
 				o.append(game._opt("kamppa_huone", "Mene huoneeseen"))
 				o.append(game._opt("kamppa_pois", "Luovutan huoneen."))
@@ -325,11 +325,11 @@ func options(who: String, o: Array) -> void:
 				o.append(game._opt("kamppa_taulu", "Ilmoitustaulun ilmoitukset"))
 			if _k_market() and _taulu_auki:
 				if not kalusteet.jaakaappi:
-					o.append(game._opt("kamppa_jaakaappi", "Osta jääkaappi (%s €)" % game._eur(JAAKAAPPI_HINTA), game.money >= JAAKAAPPI_HINTA,
-						"%s € puuttuu" % game._eur(JAAKAAPPI_HINTA - game.money)))
+					o.append(game._opt("kamppa_jaakaappi", "Osta jääkaappi (%s mk)" % game._eur(JAAKAAPPI_HINTA), game.money >= JAAKAAPPI_HINTA,
+						"%s mk puuttuu" % game._eur(JAAKAAPPI_HINTA - game.money)))
 				if not kalusteet.poyta and kamppa != "gasthaus":
-					o.append(game._opt("kamppa_poyta", "Osta pöytä ja tuolit (%s €)" % game._eur(POYTA_HINTA), game.money >= POYTA_HINTA,
-						"%s € puuttuu" % game._eur(POYTA_HINTA - game.money)))
+					o.append(game._opt("kamppa_poyta", "Osta pöytä ja tuolit (%s mk)" % game._eur(POYTA_HINTA), game.money >= POYTA_HINTA,
+						"%s mk puuttuu" % game._eur(POYTA_HINTA - game.money)))
 		"puhelin_helena":
 			o.append(game._opt("kamppa_helena_tuun", "Mää tuun. Junalla."))
 		"puhelin_santtu":
@@ -344,10 +344,10 @@ func choose(id: String) -> bool:
 		"kamppa_kysy":
 			if float(_t().arvo("luottamus")) >= SUOSITUS_RAJA:
 				suositus = "santtu"
-				game._talk_box.reply(SANTTU_KYSY_OK, game._talk_options(), "Kiertotie 3: takuu 150 €, vuokra 60 €/vko maanantaisin.")
+				game._talk_box.reply(SANTTU_KYSY_OK, game._talk_options(), "Kiertotie 3: takuu 150 mk, vuokra 60 mk/vko maanantaisin.")
 			elif _t().lippu("emanta_totuus"):
 				suositus = "emanta"
-				game._talk_box.reply(EMANTA_SOITTI, game._talk_options(), "Kaisuan emäntä suositteli. Kiertotie 3: takuu 150 €, vuokra 60 €/vko maanantaisin.")
+				game._talk_box.reply(EMANTA_SOITTI, game._talk_options(), "Kaisuan emäntä suositteli. Kiertotie 3: takuu 150 mk, vuokra 60 mk/vko maanantaisin.")
 			else:
 				game._talk_box.reply(SANTTU_KYSY_EI, game._talk_options(),
 					"Santun suositus vaatii luottamusta (%d)%s. Gasthausista saa huoneen ilman suosituksia." % [roundi(SUOSITUS_RAJA),
@@ -394,7 +394,7 @@ func choose(id: String) -> bool:
 			kalusteet.jaakaappi = true
 			Sfx.play("coin", -4.0)
 			game._talk_box.reply("Rautaharkko tuo jääkaapin kämpille illalla. \"Hurisee vähän, mutta kylmää se tekee.\"",
-				game._talk_options(), "Jääkaappi kämpässä. Rahaa %s €." % game._eur(game.money))
+				game._talk_options(), "Jääkaappi kämpässä. Rahaa %s mk." % game._eur(game.money))
 			_kalusteet_valmis()
 			game._save_game()
 			return true
@@ -403,7 +403,7 @@ func choose(id: String) -> bool:
 			kalusteet.poyta = true
 			Sfx.play("coin", -4.0)
 			game._talk_box.reply("Keittiönpöytä ja kaksi tuolia. \"Mummo söi siinä viiskymmentä vuotta.\"",
-				game._talk_options(), "Pöytä ja tuolit kämpässä. Rahaa %s €." % game._eur(game.money))
+				game._talk_options(), "Pöytä ja tuolit kämpässä. Rahaa %s mk." % game._eur(game.money))
 			_kalusteet_valmis()
 			game._save_game()
 			return true
@@ -460,7 +460,7 @@ func aamu(_at_m: bool) -> String:
 	if game.money >= v:
 		game.money -= v
 		rastit = 0
-		return "Maanantai: vuokra %s € maksettu (%s). Rahaa jäi %s €." % [game._eur(v), nimi_kamppa(), game._eur(game.money)]
+		return "Maanantai: vuokra %s mk maksettu (%s). Rahaa jäi %s mk." % [game._eur(v), nimi_kamppa(), game._eur(game.money)]
 	rastit += 1
 	if rastit >= RASTIT_HAATO:
 		kamppa = ""
@@ -470,7 +470,7 @@ func aamu(_at_m: bool) -> String:
 		puhelu = ""
 		_t().aseta_lippu("kamppa_haato")
 		return HAATO
-	return "Maanantai: vuokra %s € jäi maksamatta (%s). Vielä kerran, niin kämppä menee." % [game._eur(v), nimi_kamppa()]
+	return "Maanantai: vuokra %s mk jäi maksamatta (%s). Vielä kerran, niin kämppä menee." % [game._eur(v), nimi_kamppa()]
 
 
 func riskit() -> Dictionary:
@@ -479,7 +479,7 @@ func riskit() -> Dictionary:
 	var rivit: Array[String] = ["%s%s" % [nimi_kamppa(), "" if muutto else " (muuttopäivä odottaa: mene ovelle)"]]
 	var v: float = float(KAMPAT[kamppa].vuokra)
 	if v > 0.0:
-		rivit.append("Vuokra %s €/vko maanantaisin, maksettu päivään %d asti" % [game._eur(v), maksettu_asti])
+		rivit.append("Vuokra %s mk/vko maanantaisin, maksettu päivään %d asti" % [game._eur(v), maksettu_asti])
 		if rastit > 0:
 			rivit.append("Rästit %d / %d: seuraava maksamaton vie kämpän" % [rastit, RASTIT_HAATO])
 	else:

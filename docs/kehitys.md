@@ -282,7 +282,7 @@ nollaa lainan tilan alussa (tallennus voi olla edellisestä ajosta). Viestit tar
 kuvista). Kuvat `_ovi`, `_aula`, `_sali`, `_kotiseutuhylly`, `_tiski`, `_paate`, `_hoitaja`, `_selailija`, `_kirja_kansi`,
 `_kirja_kadessa`, `_tiski_keskustelu`, `_lainattu`, `_luku1`, `_reppu`, `_hylly_aukko`.
 
-`--scene=valjus`: Hotelli Valjus Kajaanissa (ovi Kauppakadulla, aula, huone, vastaanotto: huone yöksi −30 € ja avain, sänky ilman avainta ei käy, sängystä uusi päivä Kajaanissa hotellin ovelta, kello 8, avain palautuu; sammuminen Kajaanin kadulla ja linja-autoasemalla vie hotelliin ja yö menee laskuun; kuvat `_ovi`, `_aula`, `_vastaanotto`, `_huone`, `_aamu`, `_sammuminen`).
+`--scene=valjus`: Hotelli Valjus Kajaanissa (ovi Kauppakadulla, aula, huone, vastaanotto: huone yöksi −30 mk ja avain, sänky ilman avainta ei käy, sängystä uusi päivä Kajaanissa hotellin ovelta, kello 8, avain palautuu; sammuminen Kajaanin kadulla ja linja-autoasemalla vie hotelliin ja yö menee laskuun; kuvat `_ovi`, `_aula`, `_vastaanotto`, `_huone`, `_aamu`, `_sammuminen`).
 `--scene=mega_manta` (`tools/testit/mega_manta.gd`): Mantan Grillin Mega Manta -haaste ja iltaporukka. Tarkistaa luukun
 vihjeen, haastevalinnan vain pääpisteessä, hinnan, aloituksen (myyjä lähtee luukulta), annoksen koon ruudulla
 (`unproject_position`: sämpylä yli 300 px, tomaatti vähintään 40 px), kommentoijien läpimenot (`Asento.solids`) ja
@@ -365,7 +365,7 @@ tarkistetaan pääpolun avoin vaihe (`quests.active_step`), päiväkirjan luvut 
 paalikauppa pakollinen, toinen ketju: pelkkä puinti ei riitä), Tynnyrisauna (vihje, tarvikkeet missä järjestyksessä tahansa,
 kuljetus, korjaus, ensilöylyt), Vaala lukkorivinä, luottamus 49 → "Melekein", 50 → avaimet kerran, näytös 2, Vaala auki ja
 tallennus. Lopuksi tasapaino: tyypillinen peli oikeilla `main._luottamus`-syillä päivä päivältä ja avainten päivä
-(rivi `TP tasapaino`, tavoite 5–7 päivää, tarkistetaan) ja samat päivät euroina (`TP rahat`: Kaisuan peltojen
+(rivi `TP tasapaino`, tavoite 5–7 päivää, tarkistetaan) ja samat päivät markkoina (`TP rahat`: Kaisuan peltojen
 pinta-alat pelistä, tyypillinen ja ahkera saldo; tyypillisen on katettava näytöksen II akku ja viikko Gasthausissa,
 ahkeran saldo vain tulostetaan, ks. `docs/tarinarunko.md` "Rahat"). Rivit `TP`.
 `--scene=tarina_vaala` (`tools/testit/tarina_vaala.gd`, #169, logiikka): luku 4 Vaala uudesta pelistä. Näytöksessä 1 luku ei
@@ -408,7 +408,7 @@ Kuvat sekunnin välein. Kohtauksen pöytäotos rajataan laskemalla (`cutscene.gd
 
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
 kevättyöt), luvun avautuminen luvun 1 jälkeen Santun vinkistä ja päiväkirjan rivit, isännän portti (ei esittelyä eikä koneisiin ennen
-vinkkiä), emännän kysymys talkooruoalla (totuus: luottamus +3; valhe: 10 € harmaana), emännän repliikki seuraavalla ruoalla, pimeä
+vinkkiä), emännän kysymys talkooruoalla (totuus: luottamus +3; valhe: 10 mk harmaana), emännän repliikki seuraavalla ruoalla, pimeä
 keikka (tarjous kerran heinätalkoiden jälkeen, keikan pellon palkat tuplana harmaana ja muut rehellisinä, valmis latoon viennistä,
 kieltäytyminen), isännän elämänohje kerran päivässä, vanteet luvun 2 jälkeen ja tallennus. Kuvat `kl_*` (keskusteluikkunat). Rivit `KL OK`.
 `--scene=tynnyri_tarvikkeet` (`tools/testit/tynnyri_tarvikkeet.gd`, #164): luku 3 tarvikkeet ja kuljetus. Luku avautuu luvun 2
@@ -426,10 +426,10 @@ jälkeen, saapuminen (Santtu ja Korpi-Kalle, testikohdat saapuu ja puhe), löyly
 hetki, Kallen kysymys; kieltäytyminen -> avaimet pihalla (testikohta avaimet), näytös 2 ja ilmoitus; Rosvon pullo (luottamus −5,
 viski juotu, avaimet vasta seuraavana päivänä); luottamus 40 (Melekein); varastus kuistin naulasta (päivällä ei, yöllä kyllä,
 luottamus −20, kuumuus +10, Santtu muistaa kolmena päivänä). Kuvat `tl_*`. Rivit `TL OK`.
-`--scene=kalle_keikka` (`tools/testit/kalle_keikka.gd`, #162): Korpi-Kallen kantokeikka. Tarjous Kallen valikossa (5 €), pino ja tutkan
+`--scene=kalle_keikka` (`tools/testit/kalle_keikka.gd`, #162): Korpi-Kallen kantokeikka. Tarjous Kallen valikossa (5 mk), pino ja tutkan
 merkit (Ta, Pa), kolme kuormaa järjestyksessä (säkki, säkki, tynnyri; kantaessa 0,8-kertainen vauhti), maksu vasta viimeisestä
 (raha ja harmaa +5, muut laskurit ennallaan, lippu `kalle_keikka`), kerran päivässä, Santtu haistaa savun (repliikki ja luottamus −2
-pelin omassa ruutusilmukassa, ei toistu samana päivänä), seuraava päivä (7 €, näkösäde ja hajun kesto kasvavat), Santtu näkee kuorman,
+pelin omassa ruutusilmukassa, ei toistu samana päivänä), seuraava päivä (7 mk, näkösäde ja hajun kesto kasvavat), Santtu näkee kuorman,
 kuorma takaisin pinoon, uinti pesee hajun, tallennus ja vanha tallennus. Kuvat: pino tieltä ja läheltä, säkki ja tynnyri olalla, Santun
 huomautukset. Rivit `KK OK`. Kuormien asento erikseen: `aja.sh tscn tools/testit/kalle_kuormat.tscn` (pelaaja seisoo ja kävelee
 kuorman kanssa; luiden mitat, kuorman kulma hahmon kehyksessä ja etäisyys päähän, kuvat neljästä suunnasta).
@@ -439,7 +439,7 @@ tervahauta ja Korpi-Kalle kerran päivässä, Kaisua kerran per ketju, yliannos 
 ja tarinarivillä (ei lukua), lavatervehdyksen etusija, rajan 50 repliikki kerran, tallennuksen kierros, vanha tallennus ja häätö (−8 kerran); testi nostaa näytöksen 2:een, ettei Santun avainrepliikki voita tervehdyksiä.
 `--scene=tie` (`tools/testit/tie.gd`, #159): tien laskurit. Osuuden ja tien nimen rajat (`TarinaTila.osuus`, `tien_nimi`), `ansio`
 nollalla, negatiivisella ja tuntemattomalla tiellä (raha muuttuu, laskurit eivät), oikeat maksukohdat (pullot, kesäduuni, Kaisua +/−, pontikka,
-kätkö, teini, valeostaja: raha ja yksi laskuri kasvavat saman verran), rehellisen rahan luottamus +2 kerran päivässä (>= 5 €), Santun
+kätkö, teini, valeostaja: raha ja yksi laskuri kasvavat saman verran), rehellisen rahan luottamus +2 kerran päivässä (>= 5 mk), Santun
 tiekommentti kerran, lähdekoodin jokainen `money +=` (`ansio`-rungossa tai `# ei ansio: <syy>`), maksukohtien tiet ja tallennus
 (kierros, vanha tallennus nollina, tuntematon alaavain säilyy). Tulostaa `TIE r=.. h=.. d=.. osuus=.. nimi=..`.
 `--scene=kainuulista`: Gasthausin ruokalista (valinnat, nälän nollaus, köyhänä pois käytöstä).
@@ -1120,7 +1120,7 @@ Keskusta oikean kartan mukaan: `venv/bin/python tools/vaala_keskusta_oikea.py` (
 
 Vaalan Oulujoen tiesilta on tasainen (`vaala.gd _level_river_bridge`): kansi nostettu länsipään tien korkeudelle ja jatkettu itäpäässä, kunnes tie nousee samaan korkeuteen (aiemmin kansi laski 4,5 m ja itäpäässä tie nousi jyrkästi penkereelle sillan tason alta). Testi `tools/testit/aja.sh tscn tools/testit/vaala_silta.tscn` tarkistaa kannen tasaisuuden ja päiden tason ja ottaa kuvat päistä.
 
-Taksitolppa on Vaalan matkakeskuksen Zabukin parkin ensimmäisessä ruudussa (`vaala.gd _build_taxi_stand`; ennen K-Marketin pihalla), koska OSM:n taksiasema on matkakeskuksella. Gasthaus on matkustajakodin (Vaalantie 16, `vaala_raitti.gd`) takasiiven länsiovella (`_gasthaus`: kyltti lipan yllä, HUONEET 10 € ja ruokalista oven pielessä, ovi "gasthaus"; paperikartta `Raitti.gasthaus_xz`). Käyttäjän mukaan 90-luvun Gasthaus oli punaisen talon takasiivessä (osoitteeksi annettu Vaalantie 21; OSM:ssä talo on 16, katukuva 2009 näyttää sen Vaalan Tekstiilin vieressä). Torin laidan talo 534430535 (ennen Gasthausin paikka, leivottu piha) on katukuvan 2009 mukaan keltainen puinen hallitalo punaisella peltiharjakatolla, harjakattoinen kuisti, lasitettu pariovi ja luiska punaisin kaitein (`vaala.gd _tori_talo_front`, vakio yhä `GASTHAUS_ID`). Vaalantie 13 (508285446) on katukuvan 2009 mukaan Antiikki Kirppis (`KIRPPIS_ID`, `_kirppis_front`): valkoinen pystyprofiilipelti, matala ruskea aumakatto, alakerrassa neljä näyteikkunaa okrankeltaisin karmein ja raidallisin markiisein, keltainen ovi (ikkuna, ovi, ikkuna, väli, ikkuna, ikkuna tieltä katsoen), kyltti "Antiikki Kirppis", kukka-ampelit ja asfalttipiha; nykyinen Gasthaus Vaala Oy (2020-) toimii siinä. Kauppaan ei pääse sisään. Vaalantie 18 (508285465) on katukuvan 2009 mukaan Vaalan Tekstiili (`TEKSTIILI_ID`, `_tekstiili_front`): tummanpunainen yläkerta, koko julkisivun parveke vaalean pystypeltikaiteen takana kukkalaatikoineen, valkoiset tolpat matalan aumakaton räystääseen, alakerrassa näyteikkunat mallinukkeineen ja punainen alalista. Vaalantie 20 (508285469) on Kalevan liiketalo (`KALEVA_ID`, `_kaleva_front`): valkoinen kaksikerroksinen, kaksi tiiliosaa, yläkerrassa parvekkeet, alakerrassa liikkeiden näyteikkunat ja kyltit (Stora Enso, metsänhoitoyhdistys, Tapiola, parturi-kampaamot), KALEVA-kyltti katolla. Molempien julkisivu käännetään Vaalantien puolelle (`_raitti_axes`, lähin tie voi olla takakatu). Pihat katukuvien 2009 mukaan (`_front_lot`, `_lot_poly`): OSM:n leivotut parkit julkisivujen edestä poistetaan (`_drop_lots`); Tekstiilin asfaltti ulottuu tielle, Kalevan parkin ja pyörätien välissä on nurmikaista ja parkki liittyy tiehen päistään (`_vayla_edessa`; OSM:n parkin ajokaista pois, `_drop_kaleva_aisle`). Matkustajakodin pihat (`_matkustajakoti_piha`, kuvat "21 Vaalantie" ja "18 Vaalantie"): länsipäädyn vierestä asfalttiajotie siiven länsisivun pihalle Gasthausin ovelle, nurmikolla pensas, pihan perällä lyhtypylväs ja harva puuaita, ja itäpäädyn ja Tekstiilin välissä ajoväylä talon taakse. Torin keltaisen talon edessä on sorapiha ja kivikasa (OSM:n asfalttiparkki pois). Turnajaisten kenttä ei asetu näille pihoille (`oma_piha`, `rikos/turnajaiset.gd`). `_lot_poly` kääntää monikulmion kiertosuunnan, muuten pinta näkyy vain alta. `vaala_gasthaus`-testi kuvaa talot ja pihat.
+Taksitolppa on Vaalan matkakeskuksen Zabukin parkin ensimmäisessä ruudussa (`vaala.gd _build_taxi_stand`; ennen K-Marketin pihalla), koska OSM:n taksiasema on matkakeskuksella. Gasthaus on matkustajakodin (Vaalantie 16, `vaala_raitti.gd`) takasiiven länsiovella (`_gasthaus`: kyltti lipan yllä, HUONEET 10 mk ja ruokalista oven pielessä, ovi "gasthaus"; paperikartta `Raitti.gasthaus_xz`). Käyttäjän mukaan 90-luvun Gasthaus oli punaisen talon takasiivessä (osoitteeksi annettu Vaalantie 21; OSM:ssä talo on 16, katukuva 2009 näyttää sen Vaalan Tekstiilin vieressä). Torin laidan talo 534430535 (ennen Gasthausin paikka, leivottu piha) on katukuvan 2009 mukaan keltainen puinen hallitalo punaisella peltiharjakatolla, harjakattoinen kuisti, lasitettu pariovi ja luiska punaisin kaitein (`vaala.gd _tori_talo_front`, vakio yhä `GASTHAUS_ID`). Vaalantie 13 (508285446) on katukuvan 2009 mukaan Antiikki Kirppis (`KIRPPIS_ID`, `_kirppis_front`): valkoinen pystyprofiilipelti, matala ruskea aumakatto, alakerrassa neljä näyteikkunaa okrankeltaisin karmein ja raidallisin markiisein, keltainen ovi (ikkuna, ovi, ikkuna, väli, ikkuna, ikkuna tieltä katsoen), kyltti "Antiikki Kirppis", kukka-ampelit ja asfalttipiha; nykyinen Gasthaus Vaala Oy (2020-) toimii siinä. Kauppaan ei pääse sisään. Vaalantie 18 (508285465) on katukuvan 2009 mukaan Vaalan Tekstiili (`TEKSTIILI_ID`, `_tekstiili_front`): tummanpunainen yläkerta, koko julkisivun parveke vaalean pystypeltikaiteen takana kukkalaatikoineen, valkoiset tolpat matalan aumakaton räystääseen, alakerrassa näyteikkunat mallinukkeineen ja punainen alalista. Vaalantie 20 (508285469) on Kalevan liiketalo (`KALEVA_ID`, `_kaleva_front`): valkoinen kaksikerroksinen, kaksi tiiliosaa, yläkerrassa parvekkeet, alakerrassa liikkeiden näyteikkunat ja kyltit (Stora Enso, metsänhoitoyhdistys, Tapiola, parturi-kampaamot), KALEVA-kyltti katolla. Molempien julkisivu käännetään Vaalantien puolelle (`_raitti_axes`, lähin tie voi olla takakatu). Pihat katukuvien 2009 mukaan (`_front_lot`, `_lot_poly`): OSM:n leivotut parkit julkisivujen edestä poistetaan (`_drop_lots`); Tekstiilin asfaltti ulottuu tielle, Kalevan parkin ja pyörätien välissä on nurmikaista ja parkki liittyy tiehen päistään (`_vayla_edessa`; OSM:n parkin ajokaista pois, `_drop_kaleva_aisle`). Matkustajakodin pihat (`_matkustajakoti_piha`, kuvat "21 Vaalantie" ja "18 Vaalantie"): länsipäädyn vierestä asfalttiajotie siiven länsisivun pihalle Gasthausin ovelle, nurmikolla pensas, pihan perällä lyhtypylväs ja harva puuaita, ja itäpäädyn ja Tekstiilin välissä ajoväylä talon taakse. Torin keltaisen talon edessä on sorapiha ja kivikasa (OSM:n asfalttiparkki pois). Turnajaisten kenttä ei asetu näille pihoille (`oma_piha`, `rikos/turnajaiset.gd`). `_lot_poly` kääntää monikulmion kiertosuunnan, muuten pinta näkyy vain alta. `vaala_gasthaus`-testi kuvaa talot ja pihat.
 
 Gasthausin talo on matkustajakodin malli (`vaala_raitti.gd`, kärrynpyörät tienpuoleisella sivulla); mopo herää siiven oven edessä ja pääsee tielle (testi tarkistaa). Torin talon ja kirppiksen edessä asfalttinauha päätielle (`_gasthaus_yard`). Testi `tools/testit/aja.sh tscn tools/testit/vaala_gasthaus.tscn` (kuvat Gasthausista ja kirppiksestä, ajoyhteyden tarkistus ajomaskin tulvalla). Taksi on matkakeskuksen parkin toisessa ruudussa ja ensimmäinen ruutu jää tolpalle.
 
@@ -1165,15 +1165,15 @@ tapahtuma ja tallennus. Teiden omat testit:
 
 - `--scene=kajaani_tehdas` (`rikos/paperitehdas.gd`): suositukset jokaisesta lähteestä ja raja 2, Teron porttivahti ja
   vanha kädenvääntö, portti ja kyltti (UPM-nimi päivästä), Pöllänen arkisin 6–16, vuoron ehdot (arkipäivä, kello, humala,
-  kerran päivässä), kello +8 h, 60 €, kuumuus −5, kirjaston tunnistus ja tallennus. Kuvat portista, Pölläsestä, Terosta
+  kerran päivässä), kello +8 h, 60 mk, kuumuus −5, kirjaston tunnistus ja tallennus. Kuvat portista, Pölläsestä, Terosta
   ja kirjastosta.
 - `--scene=kajaani_koju` (lyhenne KK, `rikos/koju.gd`, `getaway.gd`): Kallen vinkki vain näytöksessä III, Kimmon
   paljastus, kojupäivän ehdot, palkka ja kuumuus, pelaaja kojun takana, asiakastapaus molemmilla valinnoilla, oma pöytä
-  (45 €), vahvistin Jarnolle illalla, Kimmon ja Ailin aukiolo 9–18, getawayn vanhat ostot, tallennus ja lataus.
+  (45 mk), vahvistin Jarnolle illalla, Kimmon ja Ailin aukiolo 9–18, getawayn vanhat ostot, tallennus ja lataus.
 - `--scene=kajaani_kuriiri` (kuvat `_ku_*`, `rikos/kuriiri.gd`, `linja_autoasema_interior.gd`, `main.gd _apteekki_taka`,
   `_ratsia_kuriiri`, `_lose_kajaani`): tarjous kerran, pomon luukku (ehdot, aukiolo, kerran päivässä), paketti repussa ja
   Riskit-rivi, toimitus lokeroon 14 junalla Kajaaniin, toisen keikan ratsia (pidätys, ohiajo, päästö), kolmannen keikan
-  lokeromies (pidätys Kajaanissa ilman jäänteitä, kämppätarjous), toimittamaton paketti = velka 300 € ja tallennus.
+  lokeromies (pidätys Kajaanissa ilman jäänteitä, kämppätarjous), toimittamaton paketti = velka 300 mk ja tallennus.
 - `--scene=kajaani_helena` (kuvat `_kh_*`, myös `NIVEL_LOKI=1`): Helena Tanelin visapöydässä vain lupauksen ja Kajaanin
   jälkeen illalla (asento ilman läpimenoja, kulmakuvat), ensitapaaminen, visa ja Runoviikko Helenan kanssa ja ilman,
   linnan kutsu ja rikkoutuminen, välianimaatio `helena_linna` (vaiheet kuvina, done kerran, siivous), huumetien

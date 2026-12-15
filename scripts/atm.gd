@@ -1,5 +1,5 @@
 extends RefCounted
-## Pankkiautomaatti (Otto.): seinään tai omaan kioskiin. Nosto 20 € kerran päivässä (main.gd _atm_use).
+## Pankkiautomaatti (Otto.): seinään tai omaan kioskiin. Nosto 20 mk kerran päivässä (main.gd _atm_use).
 ## Vaalassa K-Market Tervaportin seinällä Siitarin vieressä (vaala.gd), Vaalassa K-Marketin takaseinällä (world.gd / main.gd)
 ## ja osuuspankin seinässä keltaisena (vaala_raitti.gd, vaala.gd atm_extra).
 

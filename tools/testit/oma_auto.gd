@@ -236,7 +236,7 @@ func run() -> void:
 	for l in (oa._k.laput.lada.get_meta("levy") as Node3D).get_children():
 		if l is Label3D:
 			lt = (l as Label3D).text
-	_ok(lt.contains("590 €"), "hintalappu päivittyi ('%s')" % lt.replace("\n", " / "))
+	_ok(lt.contains("590 mk"), "hintalappu päivittyi ('%s')" % lt.replace("\n", " / "))
 	main._talk_box.close()
 	await _frames(3)
 
@@ -280,7 +280,7 @@ func run() -> void:
 	var hv: int = oa.hinta("volvo")
 	main._talk_choose("auto_osta_volvo")
 	await _frames(2)
-	_ok(is_equal_approx(main.money, 3000.0 - hv) and hv == 1530, "Volvo ostettu %d € (tingitty)" % hv)
+	_ok(is_equal_approx(main.money, 3000.0 - hv) and hv == 1530, "Volvo ostettu %d mk (tingitty)" % hv)
 	_ok(oa.oma == "volvo" and _t().lippu("auto_ostettu") and not oa.likainen and oa.osamaksu == 0.0, "oma auto ja lippu auto_ostettu")
 	_ok(main._talk_box._line == OmaAuto.OSTO_RIVI and not _box_opt("auto_avaimet").is_empty(), "myyjä: kaupat, valinta 'Avaimet käteen'")
 	_ok(not oa._k.autot.volvo.visible and oa._k.get("auto") != null and oa._k.auto.visible, "Volvo omana autona pihassa")
@@ -313,7 +313,7 @@ func run() -> void:
 	_ok(await _kunnes(func() -> bool: return not cs.busy and main.state == "in_kajaani", 300.0), "välianimaation jälkeen Kajaanissa")
 	await _frames(10)
 	_ok(k.riding and k.mopo.car and oa._ajossa == "oma", "ensimmäinen ajo: ratissa")
-	_ok(is_equal_approx(main.money, m1 - OmaAuto.BENSA) and oa.tankattu_day == main.day, "tankkaus −4 € (%.0f)" % (m1 - main.money))
+	_ok(is_equal_approx(main.money, m1 - OmaAuto.BENSA) and oa.tankattu_day == main.day, "tankkaus −4 mk (%.0f)" % (m1 - main.money))
 	_ok(not is_instance_valid(oma_body) or not oma_body.visible or oa._k.get("auto") == null, "propi pois ajon ajaksi")
 	await _snap("06_ratissa")
 
@@ -351,7 +351,7 @@ func run() -> void:
 	var m2r: float = main.money
 	main.day += 1
 	var ar: String = oa.aamu(true)
-	_ok(is_equal_approx(main.money, m2r - OmaAuto.KULUT_PAIVA) and ar.contains("vakuutus"), "aamu: vakuutus ja vero −2 € ('%s')" % ar)
+	_ok(is_equal_approx(main.money, m2r - OmaAuto.KULUT_PAIVA) and ar.contains("vakuutus"), "aamu: vakuutus ja vero −2 mk ('%s')" % ar)
 	main.money = 1.0
 	main.day += 1
 	oa.aamu(true)
@@ -379,7 +379,7 @@ func run() -> void:
 	main._talk_choose("auto_korjaa")
 	await _frames(2)
 	_ok(not oa.rikki and oa.korjattu and is_equal_approx(main.money, mk - 60.0) and absf(main.clock_min - c0 - 60.0) < 1.0,
-		"korjaus 60 € ja tunti")
+		"korjaus 60 mk ja tunti")
 	main._talk_box.close()
 	main.day += 5
 	oa.aamu(true)
@@ -390,14 +390,14 @@ func run() -> void:
 	oa.kp = Vector3.INF
 	oa._paivita_piha()
 	main.money = 100.0
-	_ok(oa.hyvitys() == 850, "Volvon hyvitys 850 € (%d)" % oa.hyvitys())
+	_ok(oa.hyvitys() == 850, "Volvon hyvitys 850 mk (%d)" % oa.hyvitys())
 	_t().aseta_lippu("tehdas_palkattu")
 	await _kauppiaalle()
 	main._talk_choose("auto_kerro_saab")
 	await _frames(2)
 	var ks: int = oa.kasiraha("saab")
-	_ok(ks == 110, "Saabin käsiraha vaihdossa 110 € ((1170 − 850) / 3) (%d)" % ks)
-	_ok(not _box_opt("auto_osamaksu_saab").get("enabled", true), "käsiraha ei riitä (100 €)")
+	_ok(ks == 110, "Saabin käsiraha vaihdossa 110 mk ((1170 − 850) / 3) (%d)" % ks)
+	_ok(not _box_opt("auto_osamaksu_saab").get("enabled", true), "käsiraha ei riitä (100 mk)")
 	main.money = 200.0
 	main._talk_choose("auto_muut")
 	main._talk_choose("auto_kerro_saab")
@@ -414,7 +414,7 @@ func run() -> void:
 	main.money = 20.0
 	main.day += 1
 	oa.aamu(true)
-	_ok(is_equal_approx(main.money, 20.0 - 2.0 - 10.0) and oa.rastit == 0, "osamaksuerä −10 €")
+	_ok(is_equal_approx(main.money, 20.0 - 2.0 - 10.0) and oa.rastit == 0, "osamaksuerä −10 mk")
 	for i in 2:
 		main.money = 0.0
 		main.day += 1
@@ -508,7 +508,7 @@ func run() -> void:
 	cs.test_pysayta.erase("auto_ajo")
 	_ok(await _kunnes(func() -> bool: return not cs.busy and main.state == "ulkona" and main._in_vaala, 300.0), "perillä Vaalassa (tila %s, Vaalassa %s)" % [main.state, main._in_vaala])
 	await _frames(20)
-	_ok(oa.paikka == "vaala" and oa.matkat == m0 + 1 and is_equal_approx(main.money, 500.0 - OmaAuto.BENSA_VAALA), "bensa 5 € ja auto Vaalassa (%s, matkat %d, rahat %.2f)" % [oa.paikka, oa.matkat, main.money])
+	_ok(oa.paikka == "vaala" and oa.matkat == m0 + 1 and is_equal_approx(main.money, 500.0 - OmaAuto.BENSA_VAALA), "bensa 5 mk ja auto Vaalassa (%s, matkat %d, rahat %.2f)" % [oa.paikka, oa.matkat, main.money])
 	_ok(absf(main.clock_min - c1 - OmaAuto.AJO_MIN) < 5.0, "matka n. tunti (%s)" % main._hhmm(main.clock_min))
 	_ok(oa._v.has("auto") and is_instance_valid(oa._v.auto), "auto Vaalan aseman pihassa")
 	_ok(oa._k.get("auto") == null, "auto ei enää Kajaanissa")

@@ -173,7 +173,7 @@ func run() -> void:
 			served += 1
 	_ok(served == 2, "kaksi palveltu käsin (%d)" % served)
 	var st: Dictionary = g.state()
-	_ok(st.r.kassa > 0.0, "kassaan rahaa (%.2f €)" % st.r.kassa)
+	_ok(st.r.kassa > 0.0, "kassaan rahaa (%.2f mk)" % st.r.kassa)
 
 	# --- Väärä tuote: tuote, jota etumainen ei tilannut, palaa eikä täytä tilausta.
 	await _wait(g, func() -> bool: return not g.state().front.is_empty(), 3000)

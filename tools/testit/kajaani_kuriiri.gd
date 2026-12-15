@@ -5,7 +5,7 @@ extends Node
 ## repussa ja Riskit-rivi, toimitus lokeroon 14 junalla Kajaaniin (raha, kuumuus, liput, edistyminen), toisen keikan ratsia
 ## Vaalantiellä apteekin ja aseman välissä (kuumuus >= 50 = pidätys ja velka aamulla, ohiajo +10, muuten päästö +5),
 ## kolmannen keikan lokeromies (paketti hänelle = pidätys Kajaanissa ilman jäänteitä, "Sää oot kyttä." = toimitus ja
-## kämppätarjous), toimittamaton paketti aamulla = velka 300 € ja tallennus.
+## kämppätarjous), toimittamaton paketti aamulla = velka 300 mk ja tallennus.
 
 const Kuriiri := preload("res://scripts/rikos/kuriiri.gd")
 const Linja := preload("res://scripts/linja_autoasema_interior.gd")
@@ -241,7 +241,7 @@ func run() -> void:
 	_ok(main.linja_int.spots.has("lokero"), "hallissa kohta lokero (%s)" % main.linja_int.spots.get("lokero", [Vector3.ZERO, ""])[1])
 	await _lokerolla()
 	print("KU toimitus: raha %.0f -> %.0f, kuumuus %.1f -> %.1f, viesti '%s'" % [raha0, main.money, kuum0, _t().arvo("kuumuus"), main._msg.text])
-	_ok(ku.keikat == 1 and not ku.paketti and main.money == raha0 + Kuriiri.PALKKIO, "toimitus: +150 € ja keikka 1")
+	_ok(ku.keikat == 1 and not ku.paketti and main.money == raha0 + Kuriiri.PALKKIO, "toimitus: +150 mk ja keikka 1")
 	_ok(absf(_t().arvo("kuumuus") - kuum0 - Kuriiri.KUUMUUS_TOIMITUS) < 0.01, "toimitus: kuumuus +6")
 	_ok(_t().lippu("kuriiri_1") and not _t().lippu("kuriiri_kamppa"), "lippu kuriiri_1")
 	_ok(main.quest_progress("kuriiri") == "keikat 1 / 3", "edistyminen 1 / 3")
@@ -359,7 +359,7 @@ func run() -> void:
 	_ok(main.day == paiva3 + 1 and not main.state in main.KAJAANI_STATES and main.state != "cutscene", "pidätys Kajaanissa: herätys kotona (tila %s)" % main.state)
 	_ok(not main.kajaani.visible and main.kajaani.process_mode == Node.PROCESS_MODE_DISABLED and not main.linja_int.active,
 		"Kajaanin kartta ja halli pois päältä")
-	# Vanhaan velkaan (ratsiapidätyksen 300 €) tulee yön korko ennen uutta kirjausta (velka.gd on listassa ennen kuriiria).
+	# Vanhaan velkaan (ratsiapidätyksen 300 mk) tulee yön korko ennen uutta kirjausta (velka.gd on listassa ennen kuriiria).
 	_ok(ku._mies == null and not ku.paketti and velka.velka >= velka0 + Kuriiri.VELKA, "mies pois, paketti meni, velka +300 (%d -> %d)" % [velka0, velka.velka])
 	_ok(main.player.controls_enabled or main.walker_out.controls_enabled or main._active_walker().controls_enabled, "ohjaus takaisin")
 	await _snap("kotona_pidatyksen_jalkeen")
@@ -388,7 +388,7 @@ func run() -> void:
 	await _frames(5)
 	print("KU kolmas toimitus: '%s'" % main._msg.text)
 	_ok(ku.keikat == 3 and _t().lippu("kuriiri_kamppa") and main._msg.text.contains("–P"), "kolmas keikka: kämppätarjous")
-	_ok(main.money == raha0 + Kuriiri.PALKKIO, "kolmas keikka: +150 €")
+	_ok(main.money == raha0 + Kuriiri.PALKKIO, "kolmas keikka: +150 mk")
 	_ok(main.quest_progress("kuriiri") == "keikat 3 / 3", "edistyminen 3 / 3")
 	await _odota_aika(6.0)
 	_ok(ku._mies == null, "lokeromies lähti hallista")

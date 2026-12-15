@@ -576,7 +576,7 @@ func options(who: String, o: Array) -> void:
 		if lupaus_valmis():
 			o.append(game._opt("helena_lupaa", "Mä tuun perästä. Lupaan.", true, "", true))
 		var hinta: float = game.KARAOKE_PRICE
-		o.append(game._opt("helena_duetto", "Lauletaanko duetto? (%s €)" % game._eur(hinta), game.money >= hinta, "Rahat ei riitä",
+		o.append(game._opt("helena_duetto", "Lauletaanko duetto? (%s mk)" % game._eur(hinta), game.money >= hinta, "Rahat ei riitä",
 			not _t().lippu("helena_duetto")))
 		var santtu: bool = game._santtu_riding
 		if kutsu_day != game.day or kutsu == "":

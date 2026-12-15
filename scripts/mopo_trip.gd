@@ -824,7 +824,7 @@ func _process(delta: float) -> void:
 		if on_foot == null:
 			hint = _dismount_hint("pankkiautomaatille")
 			return
-		hint = "[E] Nosta rahaa pankkiautomaatista (20 € kerran päivässä)"
+		hint = "[E] Nosta rahaa pankkiautomaatista (20 mk kerran päivässä)"
 		if _interact():
 			atm.emit()
 		return
@@ -835,7 +835,7 @@ func _process(delta: float) -> void:
 		hint = _dismount_hint("lavalle")
 		return
 	if world.lava_door != Vector3.ZERO and pos.distance_to(world.lava_door) < 6.0 and _actor_still():
-		hint = lava_hint if lava_hint != "" else "[E] Oulujärven lava: lavatanssit (lippu %s €)" % ("%.2f" % LAVA_TICKET).replace(".", ",")
+		hint = lava_hint if lava_hint != "" else "[E] Oulujärven lava: lavatanssit (lippu %s mk)" % ("%.2f" % LAVA_TICKET).replace(".", ",")
 		if _interact():
 			mopo.speed = 0.0
 			lava.emit()

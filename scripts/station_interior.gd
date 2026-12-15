@@ -25,7 +25,7 @@ var spots := {
 	"laituri": [Vector3(-1.5, 0, -3.7), "[E] Laiturille"],
 	"luukku": [Vector3(-5.8, 0, -0.8), "[E] Lippuluukku"],
 	"taulu": [Vector3(2.4, 0, -3.7), "[E] Lähtevät junat"],
-	"automaatti": [Vector3(5.5, 0, 2.6), "[E] Kahviautomaatti (1 €)"],
+	"automaatti": [Vector3(5.5, 0, 2.6), "[E] Kahviautomaatti (1 mk)"],
 }
 ## Asukkaat: nimi, ulkonäkö, paikka, katse, asento ja vihjeen kuvaus.
 const PEOPLE := [

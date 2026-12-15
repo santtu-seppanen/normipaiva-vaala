@@ -23,7 +23,7 @@ const PULL := 0.42          # yhden vedon matka
 const U_GUN := 1.9          # verkon matka vedestä laidan yli (polun pituus)
 const MUIKKU_KG := 0.025
 const AHVEN_KG := 0.15
-const PRICE_KG := 3.4       # € / kg Aarnelle (n. 20 mk/kg, arvio)
+const PRICE_KG := 3.4       # mk / kg Aarnelle (90-luvulla n. 20 mk/kg, arvio; pelin hintataso on euroajan)
 const BOAT_HW := 0.62       # laidan puoliväli (fish_game.build_boat)
 const START_SLIDE := 1.2
 

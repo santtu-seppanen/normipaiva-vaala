@@ -2,7 +2,7 @@ extends Node
 ## Luku 2 Kaisua (#163, quests.gd luku7, kaisua.gd, main.gd _emanta_*/_kaisua_luku2). Ajo: aja.sh scene kaisua_luku2.
 ## Tarkistaa: L1 pakolliset (heinäketju, Raijan paalikauppa ja vilja tai kevättyöt; muut vapaaehtoisia), L2 luku avautuu
 ## vasta luvun 1 jälkeen Santun vinkistä, L3 isännän portti ennen vinkkiä (ei töitä, ei koneisiin) ja esittely vinkin
-## jälkeen, L4 talkooruoka: emäntä kysyy, totuus = luottamus +3 ja lippu, L5 valhe = 10 € harmaana ja lippu, ei
+## jälkeen, L4 talkooruoka: emäntä kysyy, totuus = luottamus +3 ja lippu, L5 valhe = 10 mk harmaana ja lippu, ei
 ## luottamusta, L6 emännän repliikki seuraavalla ruoalla, L7 pimeä keikka: tarjous kerran heinätalkoiden jälkeen,
 ## otettu = pellon palkat tuplana harmaana, muut pellot rehellisinä, valmis latoon viennistä, L8 kieltäytyminen,
 ## L9 isännän elämänohje kerran päivässä, L10 vanteet luvun 2 jälkeen, L11 tallennus. Kuvat shot_dir-kansioon.

@@ -9,7 +9,7 @@ extends "res://scripts/rikos/osa.gd"
 ## Kauppa: viisi autoa (vehicles.gd MALLIT) hintalapuin pihassa. Myyjältä (puhuja "autokauppias", auki AUKI): auton
 ## tiedot, koeajo (auto palaa pihaan, kun noustaan ulos), tinkiminen (kerran, TINKI), osto käteisellä tai osamaksulla.
 ## Osamaksu vaatii vakituisen työn (paperitehtaan sijaisuus, lippu tehdas_palkattu): käsiraha kolmannes, loput
-## OSAMAKSU_ERA €/aamu. RASTIT_MAX maksamatonta erää: auto haetaan takaisin. Käteiskauppa kuumuudella >=
+## OSAMAKSU_ERA mk/aamu. RASTIT_MAX maksamatonta erää: auto haetaan takaisin. Käteiskauppa kuumuudella >=
 ## LIKAINEN_KUUMUUS: myyjä laskee setelit kahdesti, kuumuus nousee ja auto on "likainen": pidätyksessä se
 ## takavarikoidaan. Uusi auto vanhan tilalle: vanha hyvitetään puoleen hintaan ja palaa pihaan.
 ##
@@ -17,7 +17,7 @@ extends "res://scripts/rikos/osa.gd"
 ## Vaalaan, korjauta. Ajettaessa Kajaanin mopo (kajaani.gd mopo, mopo.gd set_car) on autotilassa auton paikalla ja
 ## mopon paikka otetaan talteen; noustessa (F, kajaani.gd _mopo_off) auto jää siihen propina ja mopo palaa paikalleen
 ## (kuten autovarkaus.gd). Ajokortti on voimassa (docs/tarinarunko.md päätös 9); humalassa (HUMALA_RAJA) ei ajeta.
-## Kulut: vakuutus ja vero KULUT_PAIVA €/aamu, bensa BENSA € päivän ensimmäisellä ajolla ja BENSA_VAALA € Vaalan
+## Kulut: vakuutus ja vero KULUT_PAIVA mk/aamu, bensa BENSA mk päivän ensimmäisellä ajolla ja BENSA_VAALA mk Vaalan
 ## matkalla. Halvimpien autojen vika ilmenee aamulla vika_paiva päivää oston jälkeen: auto ei käynnisty ennen korjausta.
 ##
 ## Vaala: "Aja Vaalaan" (cutscene.gd oma_auto_ajo, mopo peräkärryssä) vie Vaalan aseman pihaan, jossa auto seisoo
@@ -51,9 +51,9 @@ const LIKAINEN_LISA := 5.0
 const HYVITYS := 0.5
 const PAALLYSTE := 0.07  # pihan asfaltti maaston yllä (kajaani.gd parkit 0,07)
 
-## Pihan autot: malli (vehicles.gd), nimi, vuosimalli, km (tuhansia), hinta €, väri, kunto (myyjän sanoin), vika
+## Pihan autot: malli (vehicles.gd), nimi, vuosimalli, km (tuhansia), hinta mk, väri, kunto (myyjän sanoin), vika
 ## (päivää oston jälkeen, 0 = ei vikaa), vian nimi ja korjauksen hinta. Hinnat 90-luvun käytetyistä suhteutettuina
-## pelin palkkoihin (keikat 5–20 €, tehtaan vuoro 60 €): halvinkin vaatii pitkän säästämisen.
+## pelin palkkoihin (keikat 5–20 mk, tehtaan vuoro 60 mk): halvinkin vaatii pitkän säästämisen.
 const AUTOT := [
 	{"id": "lada", "malli": "lada", "nimi": "Lada 2105", "vm": 1986, "km": 142, "hinta": 650, "vari": Color(0.84, 0.78, 0.6),
 		"kilpi": "ZIK-482", "kunto": "Ruostetta helmoissa, mutta käy joka pakkasella. Venäläistä tekniikkaa, vasaralla korjaat.",
@@ -99,7 +99,7 @@ var osto_day := -1
 var rikki := false
 var korjattu := false  # vika on jo tullut ja korjattu
 var tankattu_day := -1
-var osamaksu := 0.0  # jäljellä €
+var osamaksu := 0.0  # jäljellä mk
 var rastit := 0  # maksamattomia eriä peräkkäin
 var likainen := false
 var tingitty := false
@@ -306,7 +306,7 @@ func _hintalappu(parent: Node3D, k: Node3D, a: Dictionary, p: Vector3, yaw: floa
 
 
 func _lappu_teksti(a: Dictionary) -> String:
-	return "%s\nvm %d · %d tkm\n%d €" % [String(a.nimi).to_upper(), int(a.vm), int(a.km), hinta(a.id)]
+	return "%s\nvm %d · %d tkm\n%d mk" % [String(a.nimi).to_upper(), int(a.vm), int(a.km), hinta(a.id)]
 
 
 ## Viirinauha: tolpat päissä, köysi ja kolmioviirit vuorovärein.
@@ -416,7 +416,7 @@ func tick_kajaani(e: bool) -> void:
 		var b: StaticBody3D = _k.autot[id]
 		if b.visible and Vector2(wp.x - b.position.x, wp.z - b.position.z).length() < 3.2:
 			var a := auto_tiedot(id)
-			game._hint.text = "%s, vm %d, %d tkm: %d €. Kysy myyjältä." % [a.nimi, int(a.vm), int(a.km), hinta(id)]
+			game._hint.text = "%s, vm %d, %d tkm: %d mk. Kysy myyjältä." % [a.nimi, int(a.vm), int(a.km), hinta(id)]
 			return
 
 
@@ -450,25 +450,25 @@ func options(who: String, o: Array) -> void:
 			for a: Dictionary in AUTOT:
 				if a.id == oma:
 					continue
-				o.append(game._opt("auto_kerro_" + a.id, "%s, vm %d (%d €)" % [a.nimi, int(a.vm), hinta(a.id)]))
+				o.append(game._opt("auto_kerro_" + a.id, "%s, vm %d (%d mk)" % [a.nimi, int(a.vm), hinta(a.id)]))
 			if not tingitty:
 				o.append(game._opt("auto_tingi", "Eikö hinnoista voi tinkiä?"))
 			if osamaksu > 0.0:
-				o.append(game._opt("auto_maksa", "Maksa osamaksu pois (%s €)" % game._eur(osamaksu), game.money >= osamaksu,
-					"rahaa %s €" % game._eur(game.money)))
+				o.append(game._opt("auto_maksa", "Maksa osamaksu pois (%s mk)" % game._eur(osamaksu), game.money >= osamaksu,
+					"rahaa %s mk" % game._eur(game.money)))
 		"oma_auto":
 			var syy := _ajo_syy()
 			o.append(game._opt("auto_aja", "Aja", syy == "", syy, true))
 			var vsyy := syy
 			if vsyy == "" and game.money < BENSA_VAALA:
-				vsyy = "bensaan %s €" % game._eur(BENSA_VAALA)
-			o.append(game._opt("auto_vaalaan", "Aja Vaalaan (bensa %s €, n. tunti)" % game._eur(BENSA_VAALA), vsyy == "", vsyy))
+				vsyy = "bensaan %s mk" % game._eur(BENSA_VAALA)
+			o.append(game._opt("auto_vaalaan", "Aja Vaalaan (bensa %s mk, n. tunti)" % game._eur(BENSA_VAALA), vsyy == "", vsyy))
 			_korjaus_valinta(o)
 		"oma_auto_vaala":
 			var syy := _ajo_syy()
 			if syy == "" and game.money < BENSA_VAALA:
-				syy = "bensaan %s €" % game._eur(BENSA_VAALA)
-			o.append(game._opt("auto_kajaaniin", "Aja Kajaaniin (bensa %s €, n. tunti)" % game._eur(BENSA_VAALA), syy == "",
+				syy = "bensaan %s mk" % game._eur(BENSA_VAALA)
+			o.append(game._opt("auto_kajaaniin", "Aja Kajaaniin (bensa %s mk, n. tunti)" % game._eur(BENSA_VAALA), syy == "",
 				syy, true))
 			_korjaus_valinta(o)
 
@@ -476,8 +476,8 @@ func options(who: String, o: Array) -> void:
 func _korjaus_valinta(o: Array) -> void:
 	if rikki:
 		var hk := int(auto_tiedot(oma).korjaus)
-		o.append(game._opt("auto_korjaa", "Soita korjaamolle (%d €, kello +1 h)" % hk, game.money >= hk,
-			"rahaa %s €" % game._eur(game.money), true))
+		o.append(game._opt("auto_korjaa", "Soita korjaamolle (%d mk, kello +1 h)" % hk, game.money >= hk,
+			"rahaa %s mk" % game._eur(game.money), true))
 
 
 ## Miksi omalla autolla ei voi lähteä: "" = voi.
@@ -487,24 +487,24 @@ func _ajo_syy() -> String:
 	if _humalassa():
 		return "kännissä ei ajeta: kortti lähtee"
 	if tankattu_day != game.day and game.money < BENSA:
-		return "bensaan %s €" % game._eur(BENSA)
+		return "bensaan %s mk" % game._eur(BENSA)
 	return ""
 
 
 func _auto_valinnat(id: String) -> Array:
 	var o: Array = []
 	var h := hinta(id) - hyvitys()
-	var vaihto := " (vanha hyvitetään %d €)" % hyvitys() if oma != "" else ""
-	o.append(game._opt("auto_osta_" + id, "Ostetaan! (%d €%s)" % [maxi(h, 0), vaihto], game.money >= h,
-		"rahaa %s €" % game._eur(game.money), true))
+	var vaihto := " (vanha hyvitetään %d mk)" % hyvitys() if oma != "" else ""
+	o.append(game._opt("auto_osta_" + id, "Ostetaan! (%d mk%s)" % [maxi(h, 0), vaihto], game.money >= h,
+		"rahaa %s mk" % game._eur(game.money), true))
 	var ksyy := ""
 	if not _t().lippu("tehdas_palkattu"):
 		ksyy = "vaatii vakituisen työn"
 	elif game.money < kasiraha(id):
-		ksyy = "käsiraha %d €" % kasiraha(id)
+		ksyy = "käsiraha %d mk" % kasiraha(id)
 	if osamaksu > 0.0 and ksyy == "":
 		ksyy = "edellinen osamaksu kesken"
-	o.append(game._opt("auto_osamaksu_" + id, "Osamaksulla (käsiraha %d €, sitten %d € päivässä)" % [kasiraha(id),
+	o.append(game._opt("auto_osamaksu_" + id, "Osamaksulla (käsiraha %d mk, sitten %d mk päivässä)" % [kasiraha(id),
 		int(OSAMAKSU_ERA)], ksyy == "", ksyy))
 	var syy := "kännissä ei ajeta" if _humalassa() else ""
 	o.append(game._opt("auto_koeajo_" + id, "Koeajo", syy == "", syy))
@@ -518,7 +518,7 @@ func choose(id: String) -> bool:
 		return false
 	if id.begins_with("auto_kerro_"):
 		var a := auto_tiedot(id.substr(11))
-		game._talk_box.reply(a.kunto, _auto_valinnat(a.id), "%s, vm %d, %d tkm. Hinta %d €." % [a.nimi, int(a.vm),
+		game._talk_box.reply(a.kunto, _auto_valinnat(a.id), "%s, vm %d, %d tkm. Hinta %d mk." % [a.nimi, int(a.vm),
 			int(a.km), hinta(a.id)])
 		return true
 	if id.begins_with("auto_osta_"):
@@ -544,7 +544,7 @@ func choose(id: String) -> bool:
 			game._talk_box.reply(TINKI_RIVI, game._talk_options(), "Hinnat −10 %.")
 		"auto_maksa":
 			game.money -= osamaksu
-			var info := "Osamaksu maksettu (%s €). Auto on nyt kokonaan sun." % game._eur(osamaksu)
+			var info := "Osamaksu maksettu (%s mk). Auto on nyt kokonaan sun." % game._eur(osamaksu)
 			osamaksu = 0.0
 			rastit = 0
 			game._talk_box.reply("Kiitos! Paperit on puhtaat.", game._talk_options(), info)
@@ -564,7 +564,7 @@ func choose(id: String) -> bool:
 			korjattu = true
 			game._advance_clock(60.0)
 			game._talk_box.reply("Korjaamon mies: \"%s vaihdettu. Kulkee taas.\"" % String(auto_tiedot(oma).vika).capitalize(),
-				game._talk_options(), "−%d €. Kello %s." % [hk, game._hhmm(game.clock_min)])
+				game._talk_options(), "−%d mk. Kello %s." % [hk, game._hhmm(game.clock_min)])
 		_:
 			return false
 	return true
@@ -598,7 +598,7 @@ func _osta(id: String, osamaksulla: bool) -> void:
 	_paivita_piha()
 	Sfx.play("coin", -4.0)
 	game._talk_box.reply(rivi, [game._opt("auto_avaimet", "Avaimet käteen", true, "", true)],
-		"%s: −%d €%s. Rahaa %s €." % [a.nimi, maksu, ", loput %d € osamaksulla" % int(osamaksu) if osamaksulla else "",
+		"%s: −%d mk%s. Rahaa %s mk." % [a.nimi, maksu, ", loput %d mk osamaksulla" % int(osamaksu) if osamaksulla else "",
 		game._eur(game.money)])
 
 
@@ -651,7 +651,7 @@ func aja(eka := false) -> void:
 	if tankattu_day != game.day:
 		game.money -= BENSA
 		tankattu_day = game.day
-		info = "Tankkasit (−%s €). " % game._eur(BENSA)
+		info = "Tankkasit (−%s mk). " % game._eur(BENSA)
 	var body: StaticBody3D = _k.get("auto")
 	if body == null:
 		return
@@ -879,16 +879,16 @@ func aamu(_at_m: bool) -> String:
 	if kulut <= 0.0:
 		rivit.append("Auton vakuutus ja vero jäi maksamatta.")
 	elif kulut < KULUT_PAIVA:
-		rivit.append("Auton vakuutus ja vero −%s € (loput jäi maksamatta)." % game._eur(kulut))
+		rivit.append("Auton vakuutus ja vero −%s mk (loput jäi maksamatta)." % game._eur(kulut))
 	else:
-		rivit.append("Auton vakuutus ja vero −%s €." % game._eur(kulut))
+		rivit.append("Auton vakuutus ja vero −%s mk." % game._eur(kulut))
 	if osamaksu > 0.0:
 		var era := minf(OSAMAKSU_ERA, osamaksu)
 		if game.money >= era:
 			game.money -= era
 			osamaksu -= era
 			rastit = 0
-			rivit.append("Osamaksuerä −%s € (jäljellä %s €)." % [game._eur(era), game._eur(osamaksu)] if osamaksu > 0.0
+			rivit.append("Osamaksuerä −%s mk (jäljellä %s mk)." % [game._eur(era), game._eur(osamaksu)] if osamaksu > 0.0
 				else "Viimeinen osamaksuerä maksettu: auto on kokonaan sun.")
 		else:
 			rastit += 1
@@ -899,7 +899,7 @@ func aamu(_at_m: bool) -> String:
 			rivit.append("Osamaksuerä jäi maksamatta (%d / %d). Kolmannesta lähtee auto." % [rastit, RASTIT_MAX])
 	if not rikki and not korjattu and int(a.vika_paiva) > 0 and game.day - osto_day >= int(a.vika_paiva):
 		rikki = true
-		rivit.append("%s ei käynnisty: %s hajosi. Korjaus %d €." % [a.nimi, a.vika, int(a.korjaus)])
+		rivit.append("%s ei käynnisty: %s hajosi. Korjaus %d mk." % [a.nimi, a.vika, int(a.korjaus)])
 	return " ".join(rivit)
 
 
@@ -936,13 +936,13 @@ func riskit() -> Dictionary:
 		return {}
 	var a := auto_tiedot(oma)
 	var rivit := ["%s, vm %d (%s)" % [a.nimi, int(a.vm), "Kajaanissa" if paikka == "kajaani" else "Vaalan asemalla"],
-		"Kulut: vakuutus ja vero %s €/päivä, bensa %s € ajopäivänä" % [game._eur(KULUT_PAIVA), game._eur(BENSA)]]
+		"Kulut: vakuutus ja vero %s mk/päivä, bensa %s mk ajopäivänä" % [game._eur(KULUT_PAIVA), game._eur(BENSA)]]
 	if osamaksu > 0.0:
-		rivit.append("Osamaksua jäljellä %s € (%s €/päivä)" % [game._eur(osamaksu), game._eur(OSAMAKSU_ERA)])
+		rivit.append("Osamaksua jäljellä %s mk (%s mk/päivä)" % [game._eur(osamaksu), game._eur(OSAMAKSU_ERA)])
 	if likainen:
 		rivit.append("Ostettu huumerahalla: pidätyksessä auto takavarikoidaan")
 	if rikki:
-		rivit.append("Rikki: %s (korjaus %d €)" % [a.vika, int(a.korjaus)])
+		rivit.append("Rikki: %s (korjaus %d mk)" % [a.vika, int(a.korjaus)])
 	return {"otsikko": "Oma auto", "rivit": rivit}
 
 

@@ -414,7 +414,7 @@ func _build_buildings() -> void:
 			plate.rotation.y = atan2(out.x, out.y)
 			var at := m + out * 2.2
 			if id == 150785238:
-				spots["sotilaskoti"] = [Vector3(at.x, h(at.x, at.y), at.y), "[E] Sotilaskoti: munkkikahvit (2 €)", 2.6]
+				spots["sotilaskoti"] = [Vector3(at.x, h(at.x, at.y), at.y), "[E] Sotilaskoti: munkkikahvit (2 mk)", 2.6]
 				# Sivuovi samalla seinällä: sisaret tarvitsevat apua linjastolle (sotku_game.gd, #111 idea 19).
 				var side := m + out.orthogonal() * 5.0 + out * 2.2
 				if Geometry2D.is_point_in_polygon(side - out * 2.6, loc):

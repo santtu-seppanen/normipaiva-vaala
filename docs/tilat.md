@@ -35,7 +35,7 @@ tallennus `ylihumala`; selviäminen vähentää ensin sitä). Kalja on +0,12 (pa
 - **Näkö** (`humala_fx.gd`): yli 0,5 kahtena näkeminen, ylihumalassa tunneli ja sykkivä reuna.
 - **Varoitus** ylihumalassa 0,3 (noin 11. kalja): "Maailma pyörii ja reunat pimenee..." **Sammuminen** 0,6:ssa (noin 14. kalja) mihin aikaan tahansa
   (ulkona ja sisätiloissa), ei kohtauksissa eikä minipeleissä: ruutu pimenee 2,5 s ja päivä vaihtuu kuten nukkuessa; muualla kuin kotona tai
-  mökillä taskusta katoaa 2–15 €. Testi `scene kanni`.
+  mökillä taskusta katoaa 2–15 mk. Testi `scene kanni`.
 
 Toimintojen vaikutukset tiloihin:
 

@@ -52,7 +52,7 @@ var spots := {
 	"lasikaappi": [Vector3(-6.6, 0, -3.4), "[E] Katso lasikaappia: Pitkä Taneli"],
 	"takasaliin": [Vector3(7.8, 0, 4.0), "[E] Takasaliin (karaoke)"],
 	"saliin": [TAKASALI + Vector3(6.0, 0, 3.4), "[E] Takaisin saliin"],
-	"karaoke": [TAKASALI + Vector3(-2.9, 0, 2.2), "[E] Laula karaokea (2 €)"],
+	"karaoke": [TAKASALI + Vector3(-2.9, 0, 2.2), "[E] Laula karaokea (2 mk)"],
 	"takasali_tiski": [TAKASALI + Vector3(1.5, 0, -2.9), "[E] Tilaa takasalin tiskiltä"],
 	"takasali_porukka": [TAKASALI + Vector3(2.4, 0, 1.0), "[E] Juttele karaokeporukan kanssa"],
 }

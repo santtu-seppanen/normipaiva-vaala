@@ -7831,7 +7831,7 @@ func _build_kaj_paikat() -> void:
 			var gy := h(q.x, q.y)
 			Atm.build(self, Vector3(q.x, gy, q.y) - Vector3(out.x, 0, out.y) * 0.25, atan2(-out.x, -out.y))  # näyttö (-Z) kadulle
 			var ap := q + out * 1.3
-			spots["kaj_otto"] = [Vector3(ap.x, h(ap.x, ap.y), ap.y), "[E] Otto.: nosta rahaa (20 € päivässä)", 1.0]
+			spots["kaj_otto"] = [Vector3(ap.x, h(ap.x, ap.y), ap.y), "[E] Otto.: nosta rahaa (20 mk päivässä)", 1.0]
 		if B.diag():
 			print("KAJAANI paikka %s (%.1f, %.1f) ulos (%.2f, %.2f)" % [kp[0], p.x, p.y, out.x, out.y])
 
@@ -9932,7 +9932,7 @@ func _build_prikaati_taksi() -> void:
 	sub.position = Vector3(at.x, y + 2.05, at.y) + fwd
 	sub.rotation.y = plate.rotation.y
 	var sp := at - to_st * 1.2
-	spots["prikaati"] = [Vector3(sp.x, h(sp.x, sp.y), sp.y), "[E] Taksi Hoikankankaalle, Kainuun prikaatin portille (8 € meno-paluu)", 2.2]
+	spots["prikaati"] = [Vector3(sp.x, h(sp.x, sp.y), sp.y), "[E] Taksi Hoikankankaalle, Kainuun prikaatin portille (8 mk meno-paluu)", 2.2]
 
 
 # --- Puut, kalusteet ja ihmiset ----------------------------------------------------------------------------------
