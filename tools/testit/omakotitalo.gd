@@ -95,6 +95,15 @@ func run() -> void:
 	var cs = main.cutscene
 	var t = _t()
 
+	# Alkutila tallennuksesta riippumatta (aja.sh:n HOME on ajokansiossa yhteinen: aiempi ajo, esim. tarina_muutto tai
+	# tämä testi, jättää tallennukseen luvun 7 liput, ostetun talon tai muuton).
+	ot.load_from(ConfigFile.new())
+	var mk = main.rikos_osa("muutto_kajaani")
+	if mk != null:
+		mk.load_from(ConfigFile.new())
+	for l in ["tehdas_vuoro", "tehdas_palkattu", "koju_paikka", "kajaani_ilmoitus", "helena_ilmoitus", "kuriiri_kamppa", "talo_ostettu"]:
+		t.aseta_lippu(l, false)
+
 	# --- Ennen lukua 7: ei kylttiä eikä ovea ---
 	main.money = 3000.0
 	main.clock_min = 13.0 * 60.0
