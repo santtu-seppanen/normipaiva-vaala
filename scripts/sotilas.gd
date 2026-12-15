@@ -188,7 +188,7 @@ static func rk62() -> Node3D:
 const PRONE_LIFT := 0.14  # vartalon etupinnan etäisyys luista: lantio ja rinta maan pinnalle
 const PRONE_NECK := 34.0  # niskan ojennus (astetta, kaksi niveltä): katse eteen
 const PRONE_CHEST := 11.0  # rintarangan ojennus (kyynärpäiden varassa)
-const PRONE_ANKLE_H := 0.07  # nilkan korkeus maasta (jalkaterä nauhapuoli maata vasten)
+const PRONE_ANKLE_H := 0.095  # nilkan korkeus maasta (jalkaterä nauhapuoli maata vasten)
 
 
 static func prone(ch: Node3D, feet: Vector3, yaw: float) -> void:
