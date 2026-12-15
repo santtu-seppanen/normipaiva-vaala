@@ -1181,9 +1181,11 @@ tapahtuma ja tallennus. Teiden omat testit:
 rajaa ajettavat loput): luku 8 Muutto ja loput. Lopun valinta mittaritaulukosta (myös V-263 (2) aukko ja jäähtynyt
 ratsia), ovi ja rapun kyltti vasta luvun 7 jälkeen ja asunnon mukaan, muuttoraha (viesti, lippu, edistyminen), kysymys
 ja kieltäytyminen ja jokainen loppu kämpän ovella mittarit suoraan asettaen: kohtauksen vaiheet kuvina, laskettu
-rajaus, läpimenot, otsikko ja jälkikirjoitus, LOPPU päiväkirjaan sekä jatko (1–3 ja 7 Paapelista, 4–6 kämpän ovelta).
-Salainen loppu Santun avaimilla molempiin suuntiin (Kajaani = 6, Paapeli = 7 mökin pihalla), loppu 4 tallennuksesta
-muuttoaamuna (kohtaus alusta) sekä tallennus ja vanha tallennus.
+rajaus, läpimenot, otsikko ja jälkikirjoitus, LOPPU päiväkirjaan sekä jatko (1–3 ja 7 Paapelista, 4–6 kämpän ovelta:
+ovesta kämpän sisätilaan "kerrostalo" ja takaisin ovelle, ja loppu 6:n jälkeen sängyltä aamu kämpästä, kuvat
+`_tm_l6_kamppa_sisa` ja `_tm_l6_kamppa_aamu`). Salainen loppu Santun avaimilla molempiin suuntiin (Kajaani = 6, Paapeli =
+7 mökin pihalla), loppu 4 tallennuksesta muuttoaamuna (kohtaus alusta) sekä tallennus ja vanha tallennus. Koko ajo vie
+ohjelmistopiirrolla yli 50 min (`GODOT_AIKARAJA=3000` ei riitä; aja osissa `TM_LOPUT`:lla).
 
 `--scene=oma_auto` (`tools/testit/oma_auto.gd`, rivit OA, kuvat `_oma_auto_*`, #131): Kettukallion vaihtoautopiha (autot
 ajoalueella ja ilman päällekkäisiä kappaleita, pinnalla, myyjä ilman läpimenoja, aukiolo), myyjän puhe, tinkiminen ja
