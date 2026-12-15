@@ -237,6 +237,27 @@ päivä, savusauna, kaksi Kaisuan ketjua, totuus emännälle, tervahauta kolmena
 tynnyrisaunan korjaus +5 ja ensilöylyt +8): 0, 5, 17, 25, 35, 45, 58, eli avaimet päivänä 7, kun luvut ovat valmiit
 (tavoite 5–7, testi tarkistaa). Ennen tynnyrisaunan luottamusta avaimet tulivat vasta päivänä 8.
 
+**Rahat (#167, V-251):** näytöksessä I ei ole pakollisia menoja: Santtu majoittaa, nälkä on vain yksi päivän arvotuista
+tiloista (aamulla −1, ei vaadi syömistä), ja tynnyrisaunan tarvikkeet tehdään itse. Raha kertyy siis tuloista miinus
+vapaaehtoiset ostot (kauppa-auto, Kallen pontikka, kotiviinin aineet, Kaisuan apumies 15 €). `tarina_paapeli` laskee
+saman tyypillisen pelin euroina pelin omista hinnoista ja Kaisuan peltojen oikeista pinta-aloista (Kotipelto 0,71 ha,
+Tienvarsipelto 0,55, Isopelto 2,14, Ojanvarsi 0,97):
+
+| Lähde | Määrä |
+|---|---|
+| Santun palkkio | 10 € vain, kun kaikki hommat on tehty (5★); 3★-päivänä ei mitään |
+| Tervahauta | 1,5 €/l, täysi tynnyri 40 l = 60 € kerran päivässä (luvun 3 aikana 20 l saunalle ilmaiseksi) |
+| Kaisua | Kotipellon heinät 79 €, Tienvarsipellon vilja 55 €, Isopellon kevättyöt 238 €, Raijan tilaus 24 € |
+| Harmaa | Kallen keikat 5–15 € (kuusi keikkaa 60 €), emännän "leskelle" 10 €, Ojanvarren pimeä keikka 219 € |
+
+- **Tyypillinen** (palkkio joka toinen päivä, terva kolmena päivänä 3/4 tynnyristä, Kotipelto, Tienvarsipelto ja Raija,
+  kaksi kuutosta ja makkarat): saldo päivittäin 20, 30, 60, 191, 285, 276, 276, 286 €; ansaittu 303 € rehellisesti,
+  ostot 37 €. Riittää näytöksen II alkuun (uusi akku 45 € ja viikko Gasthausissa 40 €) ja Kiertotien takuuseen ja
+  kalusteisiin (255 €), kun Santun suositus tulee.
+- **Ahkera** (kaikki joka päivä: palkkio, täysi tynnyri, kaikki pellot, Kallen keikat, valhe ja pimeä keikka): 1 184 €,
+  josta harmaata 289 € (tien osuus 0,25, siis harmaa jo näytöksessä I). Tämä on 1,8 kertaa halvin auto ja vie
+  näytöksen II rahapaineen. Raja on laskettu vain euroina: mahtuuko kaikki päiviin, ei tiedetä (V-251).
+
 ---
 
 ## Näytös II: Vaala
