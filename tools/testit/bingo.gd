@@ -99,6 +99,14 @@ func run() -> void:
 	fc.current = true
 	await _frames(4)
 	await _snap("ovi")
+	# Koko julkisivu kadun yli (vertailu: Yhdyspankki_Kajaani_1989.jpg, sama suunta Yhdyspankki oikealla).
+	var sivu: Vector3 = ko.cross(Vector3.UP)
+	fc.look_at_from_position(dg + ko * 15.0 - sivu * 1.0 + Vector3(0, 2.0, 0), dg - sivu * 3.0 + Vector3(0, 4.2, 0))
+	await _frames(4)
+	await _snap("talo")
+	fc.look_at_from_position(dg + ko * 7.5 - sivu * 2.5 + Vector3(0, 1.7, 0), dg - sivu * 2.5 + Vector3(0, 1.9, 0))
+	await _frames(4)
+	await _snap("katutaso")
 	fc.queue_free()
 	main.kajaani.walker.activate_camera()
 	main.kajaani.block_interact()
