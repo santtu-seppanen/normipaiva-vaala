@@ -400,7 +400,7 @@ const FACADE_SIGNS := {
 	-202: [
 		{"text": "CITY BINGO", "bg": Color(0.2, 0.3, 0.7), "fg": Color(0.97, 0.97, 0.97), "style": "pysty", "katu": "Kauppakatu", "x": -4.6, "y": 4.6},
 		{"text": "B\nI\nN\nG\nO", "bg": Color(0.95, 0.8, 0.15), "fg": Color(0.15, 0.2, 0.6), "katu": "Kauppakatu", "x": -3.4, "y": 1.7, "koko": 0.2,
-			"font": 40},
+			"font": 40, "spot": "bingo", "spot_text": "[E] City Bingo: bingoilta, kolme korttia 4 mk (17–22)"},
 		# Parturitolpat oven molemmin puolin (havainnot 1989: parturi samassa talossa).
 		{"text": "", "style": "tolppa", "katu": "Kauppakatu", "x": -1.9, "y": 1.9},
 		{"text": "", "style": "tolppa", "katu": "Kauppakatu", "x": -4.9, "y": 1.9},
