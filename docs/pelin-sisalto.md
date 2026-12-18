@@ -695,6 +695,22 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     1,5 h. Hyvästä illasta (≥ 80 %) saa päiväkirjan sivutehtävän "Ensi-ilta" (`teatteri_valmis`) ja kerran maine +1.
     Lavamieheksi pääsee kerran päivässä, ja Mantan Grillillä kerrotaan asiasta juoruna. Keksittyä: näytelmä,
     näyttelijät, vaiheet, esitysaika ja näyttämön sisätila (V-184). Testi `--scene=teatteri`.
+  - **Bingoilta City Bingossa** (#111 idea 16, `bingo_game.gd`, `main.gd _start_bingo`): Kauppakadun ja Lönnrotinkadun
+    kulman City Bingon keltaisen BINGO-kyltin alla on ovi ja E-paikka. Illalla 17–22 (arvio), kerran päivässä, kolmen
+    kortin vihko maksaa 4 mk. Peli on puhdas 2D: bingopöydän pinta lähikuvassa (kolme korttia, leimasin, kahvikuppi ja
+    vihkon kansi) ja salin numerotaulu pöydän takana seinällä. Numeroita on 75 (sarakkeet B 1–15, I 16–30, N 31–45,
+    G 46–60, O 61–75), ja kuuluttaja huutaa uuden noin 2,5–2,8 sekunnin välein: viimeisin näkyy isona pallona ja kaikki
+    huudetut numerotaulun lamppuina, joten ohi menneen numeron voi leimata myöhemmin. Leimasinta liikutetaan ruuduissa
+    (A/D, W/S, Q hyppää seuraavalle kortille) tai hiirellä, E leimaa ja välilyönti huutaa BINGO. Kierroksia on kaksi:
+    yksi rivi (vaaka, pysty tai lävistäjä) ja kaksi riviä samalla kortilla. Salin viisi muuta pelaajaa (Eila kahdella
+    kortilla, Raili, Martta, Veikko ja Aune) pelaavat oikeilla korteilla samoista numeroista ja huutavat 1,2–2,6 s
+    kuvionsa täyttymisen jälkeen, joten kierroksen voittaa noin 39 % kerroista, jos leimaa kaiken ja huutaa heti
+    (simuloitu 300 kierrosta). Kun kuvio on leimattu, kortin reunus hehkuu. Huutamattoman numeron leima jää korttiin
+    (muste ei lähde) mutta ei kelpaa valvojalle, ja väärä huuto nolottaa (stressi). Palkinnot ovat tavaraa, ei rahaa:
+    yhdestä rivistä kahvipaketti ja lenkkimakkara (makkara mukaan, kuten kaupasta) ja kahdesta rivistä K-kaupan
+    ostokortti (25 mk). Voitosta moraalia ja maine +1, ilta vie 1 h 15 min. Esikuva: talon julkisivu 1989 kuvasta;
+    Suomessa bingon voitot ovat tavarapalkintoja ja ostokortteja, ja pohjoisen bingohallit kukoistivat (Kaleva). Keksittyä:
+    salin sisustus, aukiolo, hinnat, kierrosten kuviot ja pelaajat (V-284). Testi `--scene=bingo`.
   - **Asemalaiturin hyvästit** (#56, `rikos/hyvastit.gd`, osa kuten pilluralli): Kajaanista muutettiin 90-luvun
     puolivälistä lähtien paljon Ouluun ja Helsinkiin (lukuja ei esitetä). Sunnuntai-iltana klo 18.30 alkaen asema-
     laiturilla, 13 m junaan nousun kohdasta, Tiina odottaa Oulun junaa (lähtee 20.35) matkalaukun kanssa, ja Jussi
