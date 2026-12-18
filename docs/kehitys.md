@@ -1263,6 +1263,12 @@ Veikkaus-pisteellä sekä voittoluokat. Kuvat `_lotto_kauppa`, `_kuponki`, `_alk
 vesi edessä, vihje, yöllä kiinni, jokainen laji järvellä (vesiruudun päällä, lajin korkeus), kiikari ja tarkennus (lintu
 keskellä, kiikarissa vähintään 40 px), muistikirjan valinnat (oikea ja väärä), sääksi, loppusivu, bongauslista, ensikerrat,
 tallennus ja päiväraja. Kuvat `_lb_paikka`, `_alku`, `_<laji>_paljas`, `_kiikari`, `_kirja`, `_merkitty`, `_loppu`.
+`--scene=bingo` (`tools/testit/bingo.gd`): bingoilta City Bingossa. Oven E-paikka ja vihje, kiinni päivällä, ilman rahaa
+ei vihkoa, rajaus (kortit, numerotaulu ja kerronta ruudulla, ruutu vähintään 40 px), korttien numerot sarakkeittain,
+kohdistimen liike, reunan kierto ja seuraava kortti, leima, väärä leima ja väärä huuto, rivi täyteen ja BINGO (arvonta
+ohjattu `rig`:llä), toinen kierros salin pelaajalle, palkinnot, kello, päiväraja, toinen ilta estetty, pääpalkinto
+(ostokortti), keskeytys ja täydellisen pelaajan voitto-osuus simuloituna (300 kierrosta, 20–50 %). Kuvat `_bingo_ovi`,
+`_alku`, `_huuto`, `_vaara_huuto`, `_rivi`, `_bingo`, `_voitto`, `_kierros2`, `_havio`, `_loppu`, `_kaksi_rivia`, `_paavoitto`.
 `--scene=sotku` (`tools/testit/sotku.gd`): sotilaskotisisaren apuna. Sivuoven E-paikka maalla ja eri kohdassa kuin
 munkkikahvien ovi, vihje, illalla kiinni, rajaus laskettuna (kuppi, vitriinin tuotteet, tarjotin, kassa, sisar, pelaaja ja
 etumainen varusmies ruudulla, varusmies ei peitä tarjotinta, munkki noin 40 px), kaksi asiakasta käsin (vajaa kuppi ei lähde),

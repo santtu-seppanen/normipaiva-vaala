@@ -417,13 +417,14 @@ const OPEN_HOURS := {
 	"jaahalli": Vector2(18 * 60, 22 * 60),  # Kajaanin jäähalli: Hokin kotiottelun erätauot (arvio, ottelut alkoivat n. 18.30)
 	"bandikamppa": Vector2(16 * 60, 22 * 60),  # Nurmikadun nuorisotila, harjoitusvuorot (arvio)
 	"perho": Vector2(8 * 60, 22 * 60),  # Linnanvirran perhokalastajat rannalla (arvio: kesäpäivän kalastusaika)
+	"bingo": Vector2(17 * 60, 22 * 60),  # City Bingo, bingoilta (arvio: aukioloajat eivät selvinneet)
 	"taidemuseo": Vector2(11 * 60, 18 * 60),  # Kajaanin taidemuseo (arvio: 90-luvun aukioloajat eivät selvinneet)  # Kino Sisu, iltanäytös (arvio: 90-luvun näytösajat eivät selvinneet)
 }
 const OPEN_NAMES := {"perho": "Perhokalastajien pöytä", "kauppa": "K-Market", "alko": "Alko", "siitari": "Siitari", "taneli": "Pitkä Taneli", "lava": "Lavatanssit", "apteekki": "Apteekki", "urheilutalo": "Urheilutalon disko",
 	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa",
 	"kirjasto": "Pääkirjasto", "kino": "Kino Kalevala", "kino_sisu": "Kino Sisu", "taidemuseo": "Taidemuseo",
 	"jaahalli": "Jäähalli", "kajaus": "Radio Kajauksen studio", "teatteri": "Kaupunginteatteri", "bandikamppa": "Nurmikadun nuorisotila",
-	"domino": "Domino", "marilyn": "Marilyn", "kympin_paikka": "Kympin paikka", "titty_twister": "Titty Twister", "kmarket_kaj": "K-market"}
+	"bingo": "City Bingo", "domino": "Domino", "marilyn": "Marilyn", "kympin_paikka": "Kympin paikka", "titty_twister": "Titty Twister", "kmarket_kaj": "K-market"}
 const CLOSE_GRACE := 15.0
 var _closing_at := -1.0  # sulkemisvaroituksen kellonaika (sisällä), -1 = ei varoitettu
 var _closing_nag := 0.0
@@ -3594,6 +3595,89 @@ func _on_sotku_finished(r: Dictionary) -> void:
 	_show_message(msg, 6.0)
 
 
+## Bingoilta City Bingossa (#111 idea 16, bingo_game.gd): Kauppakadun BINGO-kyltin ovelta klo 17–22, kerran päivässä,
+## kolmen kortin vihko BINGO_PRICE. Kaksi kierrosta; voitot ovat tavaraa (kahvi ja lenkkimakkara, ostokortti), ei rahaa.
+const BingoGame := preload("res://scripts/bingo_game.gd")
+const BINGO_PRICE := 4.0  # arvio (90-luvun korttihinta ei selvinnyt)
+const BINGO_KORTTI := 25.0  # pääpalkinnon ostokortin arvo
+const BINGO_GAME_MIN := 75.0
+var _bingo_game: CanvasLayer
+var _bingo_day := -1
+
+
+func _start_bingo(force := false) -> bool:
+	if kajaani == null or _bingo_game != null:
+		return false
+	if not force and not is_open("bingo"):
+		_show_message(closed_text("bingo") + " Ovessa lappu: BINGOILTA JOKA ILTA, KAHVIO AUKI.", 3.5)
+		return false
+	if not force and _bingo_day == day:
+		_show_message("Ovimies: \"Tämän illan vihkot on myyty. Huomenna uudestaan viideltä.\"", 3.0)
+		return false
+	if not force and money < BINGO_PRICE:
+		_show_message("Kassa: \"Kolmen kortin vihko on %s mk.\" Taskusta ei löydy." % _eur(BINGO_PRICE), 3.0)
+		return false
+	if not force:
+		money -= BINGO_PRICE
+	_bingo_day = day
+	tilat.first("bingo", 0.1)
+	_minigame_prev = state
+	state = "minigame"
+	kajaani.busy = true
+	kajaani.walker.controls_enabled = false
+	kajaani.walker.visible = false
+	_hud.visible = false
+	_hint.text = ""
+	CamCtl.free_mouse = true
+	Sfx.play("register", -8.0)
+	var g := BingoGame.new()
+	g.drunk = _hand_shake()
+	g.finished.connect(_on_bingo_finished)
+	_bingo_game = g
+	add_child(g)
+	return true
+
+
+func _on_bingo_finished(r: Dictionary) -> void:
+	_bingo_game = null
+	CamCtl.free_mouse = false
+	state = _minigame_prev
+	kajaani.busy = false
+	kajaani.walker.visible = true
+	kajaani.walker.controls_enabled = true
+	kajaani.walker.activate_camera()
+	kajaani.block_interact()
+	_hud.visible = true
+	var voitot: Array = r.get("voitot", [])
+	var msg := ""
+	if r.get("quit", false):
+		_advance_clock(15.0 + 25.0 * voitot.size())
+		msg = "Lähdit kesken illan. Vihko jäi pöytään, ja joku muu leimasi loput."
+	else:
+		_advance_clock(BINGO_GAME_MIN)
+		msg = "Bingoilta City Bingossa: "
+	var saalis: Array = []
+	if voitot.size() > 0 and voitot[0]:
+		has_sausage = true
+		saalis.append("kahvipaketti ja lenkkimakkara")
+	if voitot.size() > 1 and voitot[1]:
+		money += BINGO_KORTTI  # ei ansio: bingon tavarapalkinto (ostokortti), ei työn palkkaa (tie.gd K2)
+		saalis.append("K-kaupan ostokortti (%s mk)" % _eur(BINGO_KORTTI))
+	if not saalis.is_empty():
+		tilat.first("bingo_voitto", 0.3)
+		tilat.add("moraali", 0.1 * saalis.size())
+		maine = clampf(maine + float(saalis.size()), 0.0, 100.0)
+		msg += "voitit: %s. Maine +%d." % [", ".join(saalis), saalis.size()] if not r.get("quit", false) \
+			else " Mukaan lähti: %s." % ", ".join(saalis)
+	elif not r.get("quit", false):
+		msg += "ei voittoa tällä kertaa. Kahvi oli hyvää ja seura hiljaista."
+	var vaarat := int(r.get("vaarat", 0))
+	if vaarat > 0:
+		tilat.add("stressi", -0.04 * mini(vaarat, 3))  # suurempi on parempi: väärä huuto nolottaa
+	_save_game()
+	_show_message(msg, 6.0)
+
+
 ## Kipinävuoro (kipina_game.gd): yöpyminen varuskunnan teltassa alkaa kaminan hoidolla (klo 2–4); Esc = vuoro jää väliin.
 var _kipina_game: CanvasLayer
 
@@ -4411,6 +4495,8 @@ func _on_kajaani_acted(kind: String) -> void:
 				_show_message(closed_text("kirjasto"), 3.0)
 				return
 			_enter_kirjasto()
+		"bingo":
+			_start_bingo()
 		"linja_halli0", "linja_halli1":
 			_enter_linja(int(kind.substr(11)))
 		"linja_laituri1":
@@ -15722,6 +15808,7 @@ func _load_game() -> void:
 	_sulkeiset_day = cfg.get_value("paivarajat", "sulkeiset", -1)
 	_cooper_day = cfg.get_value("paivarajat", "cooper", -1)
 	_sotku_day = cfg.get_value("paivarajat", "sotku", -1)
+	_bingo_day = cfg.get_value("paivarajat", "bingo", -1)
 	_muikku_day = cfg.get_value("paivarajat", "muikku", -1)
 	_lintu_day = cfg.get_value("paivarajat", "lintu", -1)
 	lintu_lajit = Array(cfg.get_value("lintubongaus", "lajit", []))
@@ -15840,6 +15927,7 @@ func _save_game() -> void:
 	cfg.set_value("paivarajat", "sulkeiset", _sulkeiset_day)
 	cfg.set_value("paivarajat", "cooper", _cooper_day)
 	cfg.set_value("paivarajat", "sotku", _sotku_day)
+	cfg.set_value("paivarajat", "bingo", _bingo_day)
 	cfg.set_value("paivarajat", "muikku", _muikku_day)
 	cfg.set_value("paivarajat", "lintu", _lintu_day)
 	cfg.set_value("lintubongaus", "lajit", lintu_lajit)
@@ -18643,7 +18731,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "sotku":
+				"omakotitalo", "lintubongaus", "sotku", "bingo":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
@@ -18654,6 +18742,7 @@ func _maybe_screenshot() -> void:
 			# omakotitalo (#130): Hakakatu 14:n kauppa, sisätila ja aamut (rikos/omakotitalo.gd).
 			# lintubongaus (#111 idea 7): Sahanrannan luontopolku, kiikari ja muistikirja (lintubongaus.gd).
 			# sotku (#111 idea 19): sotilaskodin linjasto, sisar ja varusmiesjono (sotku.gd).
+			# bingo (#111 idea 16): City Bingon bingoilta, kortit, leimat ja huuto (bingo.gd).
 			var saved_tm := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
 			var tm: Node = load("res://tools/testit/%s.gd" % scene).new()
 			tm.main = self
