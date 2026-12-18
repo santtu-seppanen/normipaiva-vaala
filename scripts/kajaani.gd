@@ -304,7 +304,8 @@ const BUILDING_LOOKS := {
 ## "pysty" (seinästä ulkoneva pystykyltti) tai "katto" (iso kyltti räystäällä), "katu": seinä, jonka edessä on tämä
 ## katu (muuten oven seinä), "x": siirto seinän suunnassa (m), "y": korkeus talon alareunasta (m), "maasta": true = "y"
 ## mitataan kyltin kohdan maanpinnasta (rinnetalo, jonka alareuna on katua alempana), "koko", "font", "spot" ja
-## "spot_text": E-paikka (spots) kyltin alle 2 m seinästä}.
+## "spot_text": E-paikka (spots) kyltin alle 2 m seinästä ja ovi seinään (näyteikkuna poistuu oven kohdalta), "ovi_x":
+## oven ja E-paikan siirto kyltistä seinän suunnassa (kyltti oven pielessä)}.
 const FACADE_SIGNS := {
 	# Kaupungintalo: punainen sisäänkäyntikatos, jonka otsassa valkoiset kirjaimet KAUPUNGINTALO (KajaaniTownHall.jpg 2011,
 	# City_Hall_Pohjolankatu_13_Kajaani_20210623.jpg 2021).
@@ -397,13 +398,14 @@ const FACADE_SIGNS := {
 			"font": 170},
 	],
 	# City Bingo 1989: sininen CITY BINGO -pystykyltti ja keltainen BINGO oven pielessä Lönnrotinkadun kulman puolella.
+	# Ovi on umpiseinässä näyteikkunoiden vieressä (ikkuna poistuu oven kohdalta, _facade_sign), kyltti oven vasemmalla puolella.
 	-202: [
 		{"text": "CITY BINGO", "bg": Color(0.2, 0.3, 0.7), "fg": Color(0.97, 0.97, 0.97), "style": "pysty", "katu": "Kauppakatu", "x": -4.6, "y": 4.6},
-		{"text": "B\nI\nN\nG\nO", "bg": Color(0.95, 0.8, 0.15), "fg": Color(0.15, 0.2, 0.6), "katu": "Kauppakatu", "x": -3.4, "y": 1.7, "koko": 0.2,
-			"font": 40, "spot": "bingo", "spot_text": "[E] City Bingo: bingoilta, kolme korttia 4 mk (17–22)"},
+		{"text": "B\nI\nN\nG\nO", "bg": Color(0.95, 0.8, 0.15), "fg": Color(0.15, 0.2, 0.6), "katu": "Kauppakatu", "x": -3.95, "y": 1.7, "koko": 0.2,
+			"font": 40, "ovi_x": 0.95, "spot": "bingo", "spot_text": "[E] City Bingo: bingoilta, kolme korttia 4 mk (17–22)"},
 		# Parturitolpat oven molemmin puolin (havainnot 1989: parturi samassa talossa).
 		{"text": "", "style": "tolppa", "katu": "Kauppakatu", "x": -1.9, "y": 1.9},
-		{"text": "", "style": "tolppa", "katu": "Kauppakatu", "x": -4.9, "y": 1.9},
+		{"text": "", "style": "tolppa", "katu": "Kauppakatu", "x": -4.6, "y": 1.9},  # siirto rajautuu 1,5 m:iin seinän päästä
 	],
 	# Commons-kuvat 2026. Lisäavaimet: "suunta" seinä ilmansuunnan mukaan (COMPASS), "ulos" siirto seinästä ulos (kuistin
 	# friisi), "reuna" reunuksen väri (seinän värinen = kirjaimet suoraan rappauksessa); "katto"-kyltti käyttää "koko" ja "font".
@@ -2907,6 +2909,17 @@ func _edge_facing(pts: PackedVector2Array, street: String, min_len := 3.0) -> Ar
 	return best
 
 
+## Poistaa saman seinän näyteikkunat (kehys tai lasi), jotka osuisivat oven (1,3 m) päälle. Palauttaa poistettujen määrän.
+func _drop_shop_window(arr: Array[Transform3D], door_at: Vector2, out: Vector2) -> int:
+	var n := 0
+	for k in range(arr.size() - 1, -1, -1):
+		var o := arr[k].origin
+		if arr[k].basis.z.dot(Vector3(out.x, 0, out.y)) > 0.9 and Vector2(o.x, o.z).distance_to(door_at) < 2.2:
+			arr.remove_at(k)
+			n += 1
+	return n
+
+
 ## Julkisivun kyltti FACADE_SIGNS-määrityksen mukaan (ks. vakion kommentti).
 func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float, spec: Dictionary) -> void:
 	var m: Vector2 = door[0]
@@ -2930,14 +2943,19 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 	var shift := clampf(float(spec.get("x", 0.0)), -maxf(span / 2.0 - 1.5, 0.0), maxf(span / 2.0 - 1.5, 0.0)) if spec.has("katu") else float(spec.get("x", 0.0))
 	m += along * shift + out * float(spec.get("ulos", 0.0))  # "ulos": kuistin friisiin
 	if spec.has("spot"):  # E-paikka kyltin alle kadulle (esim. Kino Kalevalan lippuluukku, main.gd _on_kajaani_acted)
-		var sq := m + out * 2.0
+		var dm := m + along * float(spec.get("ovi_x", 0.0))  # "ovi_x": ovi kyltin vieressä, ei alla (kyltti oven pielessä)
+		var sq := dm + out * 2.0
 		spots[spec.spot] = [Vector3(sq.x, h(sq.x, sq.y), sq.y), spec.get("spot_text", ""), 2.6]
 		set_meta("spot_out_" + str(spec.spot), Vector3(out.x, 0, out.y))  # testikuvat: seinästä ulos
-		# Ovi kyltin alle (lasiovi tummissa puitteissa), jos talossa ei ole siinä omaa ovea.
-		var dy := h(m.x, m.y)
+		# Näyteikkuna pois oven kohdalta: ovi on umpiseinässä ikkunoiden välissä, ei keskellä lasia.
+		var pois := _drop_shop_window(_shop_frames, dm, out) + _drop_shop_window(_shop_glass, dm, out)
+		if B.diag():
+			print("KAJAANI ovi %s: näyteikkunan osia pois %d" % [spec.spot, pois])
+		# Ovi (lasiovi tummissa puitteissa), jos talossa ei ole siinä omaa ovea.
+		var dy := h(dm.x, dm.y)
 		var dyaw := rad_to_deg(atan2(out.x, out.y))
-		B.mesh(self, B.boxm(Vector3(1.3, 2.25, 0.08)), Vector3(m.x, dy + 1.125, m.y) + Vector3(out.x, 0, out.y) * 0.05, Color(0.18, 0.17, 0.16), Vector3(0, dyaw, 0))
-		B.mesh(self, B.boxm(Vector3(1.0, 1.9, 0.09)), Vector3(m.x, dy + 1.1, m.y) + Vector3(out.x, 0, out.y) * 0.05, Color(0.2, 0.26, 0.3), Vector3(0, dyaw, 0))
+		B.mesh(self, B.boxm(Vector3(1.3, 2.25, 0.08)), Vector3(dm.x, dy + 1.125, dm.y) + Vector3(out.x, 0, out.y) * 0.05, Color(0.18, 0.17, 0.16), Vector3(0, dyaw, 0))
+		B.mesh(self, B.boxm(Vector3(1.0, 1.9, 0.09)), Vector3(dm.x, dy + 1.1, dm.y) + Vector3(out.x, 0, out.y) * 0.05, Color(0.2, 0.26, 0.3), Vector3(0, dyaw, 0))
 	var yaw := atan2(out.x, out.y)
 	var reuna: Color = spec.get("reuna", Color.WHITE)  # reunus; seinän värinen = kirjaimet suoraan friisissä
 	match str(spec.get("style", "lauta")):
