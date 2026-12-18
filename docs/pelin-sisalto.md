@@ -1019,7 +1019,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   peli on 1990–97 asussa. Kauppakadun osuus Kirkkokadulta Koivukoskenkadulle muuttui kävelypainotteiseksi 2015. Liiketalojen kadunpuolella näyteikkunat ja markiisit (musta, punavalkoinen raita, vihreä, sininen).
   Liikkeiden kyltit vain varmistettuihin taloihin (ks. legendaariset paikat). 1989 kuvien talot Kauppakadun
   lounaispuolella kaakosta luoteeseen (talojen järjestys kuvista, jakopaikat ja korkeudet laserista 2011–2020):
-  Lönnrotinkadun kulmassa 2-kerroksinen City Bingo (sininen pystykyltti, keltainen BINGO oven pielessä), sitten Suomen
+  Lönnrotinkadun kulmassa 2-kerroksinen City Bingo (`Yhdyspankki_Kajaani_1989.jpg`: yläkerta ruskeaa lasia
+  betoniruudukossa ja räystäslaatta; katutasossa pankin vierestä lukien parturin ovi parturitolppien välissä, näyteikkuna
+  PAPILLA, bingon lasiovi keltaisessa kehyksessä kelta-sinisen nauhan alla, keltainen BINGO-pystykyltti oven oikealla
+  puolella ja sininen CITY BINGO -ulokekyltti oven yllä; kuva rajautuu bingon oveen, siitä kulmaan arvio), sitten Suomen
   Yhdyspankki (katutaso ja 4 lasikerrosta, YHDYSPANKKI-pystykyltti ja otsakirjaimet, kultainen SYP valkoisella
   päätyseinällä Bingon katon yllä), hotelli Valjus Koivukoskenkadulle asti; Koivukoskenkadun toisella puolella Texmanin
   ruskea tiilitalo aumakatolla (TEXMAN-pystykyltti, sinivalkoiset markiisit), 2-kerroksinen Wuoren kirjakauppa,

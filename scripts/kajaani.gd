@@ -124,8 +124,9 @@ const BUILDING_LOOKS := {
 	# Suomen Yhdyspankki (kuva 1989, laser 14,4 m): katutaso ja 3 lasikerrosta = 4 kerrosta (käyttäjä, #124), tummat rintapellit ja leveät ikkunat
 	# (päätyseinän valkoinen SYP-kenttä on kylttinä).
 	-201: {"col": Color(0.25, 0.27, 0.27), "kind": CONCRETE, "levels": 4, "flat": true, "shop": true, "awn": -1},
-	# City Bingo Lönnrotinkadun kulmassa (kuva 1989, laser 8 m): 2 kerrosta, yläkerrassa korkeat ikkunat.
-	-202: {"col": Color(0.72, 0.7, 0.66), "kind": CONCRETE, "levels": 2, "flat": true, "shop": true, "awn": -1},
+	# City Bingo Lönnrotinkadun kulmassa (kuva 1989, laser 8 m): 2 kerrosta, vaalea betonirunko.
+	-202: {"col": Color(0.72, 0.7, 0.66), "kind": CONCRETE, "levels": 2, "flat": true, "shop": true, "awn": -1, "win_levels": 1},
+	# (yläkerta on ruskeaa lasia betoniruudukossa: FACADE_SIGNS "lasiruudukko", Yhdyspankki_Kajaani_1989.jpg)
 	# Commons-kuvat 2026 (havainnot katu, talot ja historia): kuva ennen laseria. Lisäavaimet: "korkeus" räystään korkeus
 	# maasta kuvasta (laser hylätään), "sokkeli" korkea sokkeli ikkunoiden alla, "rise" katon nousu, "lape" aumakaton
 	# lappeen syvyys monikulmaisella pohjalla (_hip_any), "roof" 90-luvun kattoväri, "win" ikkunan koko (kertoimet), "gap"
@@ -305,7 +306,9 @@ const BUILDING_LOOKS := {
 ## katu (muuten oven seinä), "x": siirto seinän suunnassa (m), "y": korkeus talon alareunasta (m), "maasta": true = "y"
 ## mitataan kyltin kohdan maanpinnasta (rinnetalo, jonka alareuna on katua alempana), "koko", "font", "spot" ja
 ## "spot_text": E-paikka (spots) kyltin alle 2 m seinästä ja ovi seinään (näyteikkuna poistuu oven kohdalta), "ovi_x":
-## oven ja E-paikan siirto kyltistä seinän suunnassa (kyltti oven pielessä)}.
+## oven ja E-paikan siirto kyltistä seinän suunnassa (kyltti oven pielessä), "ovi_vari" ja "ovi_otsa" oven kehys ja nauha,
+## "vapaa": true = siirtoa ei rajata 1,5 m:iin seinän päästä, tyylit "ovi" (pelkkä ovi, "leveys") ja "ikkuna"
+## (näyteikkuna kohtaan x, "leveys") sekä "lasiruudukko" (yläkerran lasiseinä betoniruudukossa koko seinälle)}.
 const FACADE_SIGNS := {
 	# Kaupungintalo: punainen sisäänkäyntikatos, jonka otsassa valkoiset kirjaimet KAUPUNGINTALO (KajaaniTownHall.jpg 2011,
 	# City_Hall_Pohjolankatu_13_Kajaani_20210623.jpg 2021).
@@ -397,15 +400,33 @@ const FACADE_SIGNS := {
 		{"text": "SYP", "bg": Color(0.93, 0.93, 0.89), "fg": Color(0.72, 0.58, 0.25), "katu": "Lönnrotinkatu", "x": 5.5, "y": 12.0, "koko": 0.9,
 			"font": 170},
 	],
-	# City Bingo 1989: sininen CITY BINGO -pystykyltti ja keltainen BINGO oven pielessä Lönnrotinkadun kulman puolella.
-	# Ovi on umpiseinässä näyteikkunoiden vieressä (ikkuna poistuu oven kohdalta, _facade_sign), kyltti oven vasemmalla puolella.
+	# City Bingo, Yhdyspankki_Kajaani_1989.jpg (Commons, katsottu 2026-12-19; kuvateksti "Viereisessä talossa Bingohalli").
+	# Katutaso Yhdyspankin rajalta Lönnrotinkadulle päin: parturin ovi parturitolppien välissä aivan pankin vieressä,
+	# näyteikkuna (PAPILLA), bingon lasiovi keltaisessa kehyksessä, oven oikealla puolella keltainen pystykyltti BINGO
+	# sinisin kirjaimin ja oven yllä kelta-sininen nauha; sininen CITY BINGO -ulokekyltti oven yllä 2. kerroksen kohdalla.
+	# Kuva rajautuu bingon oven vasempaan reunaan: siitä Lönnrotinkadun kulmaan ikkunat ovat arvio. Ikkunan yläpuolen
+	# punatekstiset kyltit eivät ole luettavissa (PARTURI · KAMPAAMO on arvio tolpista). "vapaa": mitat seinän päähän asti.
 	-202: [
-		{"text": "CITY BINGO", "bg": Color(0.2, 0.3, 0.7), "fg": Color(0.97, 0.97, 0.97), "style": "pysty", "katu": "Kauppakatu", "x": -4.6, "y": 4.6},
-		{"text": "B\nI\nN\nG\nO", "bg": Color(0.95, 0.8, 0.15), "fg": Color(0.15, 0.2, 0.6), "katu": "Kauppakatu", "x": -3.95, "y": 1.7, "koko": 0.2,
-			"font": 40, "ovi_x": 0.95, "spot": "bingo", "spot_text": "[E] City Bingo: bingoilta, kolme korttia 4 mk (17–22)"},
-		# Parturitolpat oven molemmin puolin (havainnot 1989: parturi samassa talossa).
-		{"text": "", "style": "tolppa", "katu": "Kauppakatu", "x": -1.9, "y": 1.9},
-		{"text": "", "style": "tolppa", "katu": "Kauppakatu", "x": -4.6, "y": 1.9},  # siirto rajautuu 1,5 m:iin seinän päästä
+		# Ovet ensin: ovi poistaa kohdaltaan tasajaon näyteikkunat, "ikkuna"-rivit lisäävät omansa vasta sen jälkeen.
+		{"text": "", "style": "ovi", "katu": "Kauppakatu", "x": 5.2, "leveys": 0.95, "ovi_vari": Color(0.8, 0.8, 0.78), "vapaa": true},
+		{"text": "CITY BINGO", "bg": Color(0.2, 0.3, 0.7), "fg": Color(0.97, 0.97, 0.97), "style": "pysty", "katu": "Kauppakatu", "x": 0.35, "y": 4.3,
+			"vapaa": true},
+		{"text": "B\nI\nN\nG\nO", "bg": Color(0.95, 0.8, 0.15), "fg": Color(0.15, 0.2, 0.6), "reuna": Color(0.95, 0.8, 0.15), "katu": "Kauppakatu",
+			"x": 1.98, "y": 1.2, "koko": 0.3, "font": 60, "vapaa": true, "ovi_x": -0.98, "ovi_vari": Color(0.95, 0.8, 0.15),
+			"ovi_otsa": [Color(0.95, 0.8, 0.15), Color(0.2, 0.3, 0.7)], "spot": "bingo",
+			"spot_text": "[E] City Bingo: bingoilta, kolme korttia 4 mk (17–22)"},
+		{"text": "", "style": "ikkuna", "katu": "Kauppakatu", "x": 3.4, "leveys": 2.1, "vapaa": true},
+		{"text": "PAPILLA", "bg": Color(0.9, 0.93, 0.92), "fg": Color(0.1, 0.45, 0.45), "katu": "Kauppakatu", "x": 3.4, "y": 1.75, "koko": 0.17,
+			"font": 44, "vapaa": true},
+		{"text": "PARTURI · KAMPAAMO", "bg": Color(0.96, 0.96, 0.94), "fg": Color(0.75, 0.12, 0.1), "katu": "Kauppakatu", "x": 3.4, "y": 3.0,
+			"koko": 0.2, "font": 44, "vapaa": true},
+		{"text": "", "style": "tolppa", "katu": "Kauppakatu", "x": 4.59, "y": 1.45, "vapaa": true},
+		{"text": "", "style": "tolppa", "katu": "Kauppakatu", "x": 5.81, "y": 1.45, "vapaa": true},
+		{"text": "", "style": "ikkuna", "katu": "Kauppakatu", "x": -1.25, "leveys": 2.2, "vapaa": true},
+		# Yläkerta: ruskea lasi betoniruudukossa ja räystäslaatta (kuvassa kolme ruutua pankin puolelta; Lönnrotinkadun
+		# sivu ei näy kuvassa, sama jako on arvio).
+		{"text": "", "style": "lasiruudukko", "katu": "Kauppakatu", "bg": Color(0.36, 0.22, 0.14), "fg": Color(0.8, 0.79, 0.75)},
+		{"text": "", "style": "lasiruudukko", "katu": "Lönnrotinkatu", "bg": Color(0.36, 0.22, 0.14), "fg": Color(0.8, 0.79, 0.75)},
 	],
 	# Commons-kuvat 2026. Lisäavaimet: "suunta" seinä ilmansuunnan mukaan (COMPASS), "ulos" siirto seinästä ulos (kuistin
 	# friisi), "reuna" reunuksen väri (seinän värinen = kirjaimet suoraan rappauksessa); "katto"-kyltti käyttää "koko" ja "font".
@@ -2909,6 +2930,20 @@ func _edge_facing(pts: PackedVector2Array, street: String, min_len := 3.0) -> Ar
 	return best
 
 
+## Lasiovi puitteissa seinän pintaan (leveys puitteineen). otsa = [pohjaväri, raidan väri]: nauha oven yllä.
+func _facade_door(at: Vector2, out: Vector2, w: float, kehys: Color, otsa: Array) -> void:
+	var dy := h(at.x, at.y)
+	var dyaw := rad_to_deg(atan2(out.x, out.y))
+	var o3 := Vector3(out.x, 0, out.y)
+	B.mesh(self, B.boxm(Vector3(w, 2.25, 0.08)), Vector3(at.x, dy + 1.125, at.y) + o3 * 0.05, kehys, Vector3(0, dyaw, 0))
+	B.mesh(self, B.boxm(Vector3(w - 0.3, 1.9, 0.09)), Vector3(at.x, dy + 1.1, at.y) + o3 * 0.05, Color(0.2, 0.26, 0.3), Vector3(0, dyaw, 0))
+	B.mesh(self, B.boxm(Vector3(0.04, 0.3, 0.05)), Vector3(at.x, dy + 1.1, at.y) + o3 * 0.12 + Vector3(out.y, 0, -out.x) * (w / 2.0 - 0.24),
+		Color(0.75, 0.75, 0.72), Vector3(0, dyaw, 0))  # vedin
+	if otsa.size() >= 2:
+		B.mesh(self, B.boxm(Vector3(w + 0.5, 0.36, 0.1)), Vector3(at.x, dy + 2.45, at.y) + o3 * 0.05, otsa[0], Vector3(0, dyaw, 0))
+		B.mesh(self, B.boxm(Vector3(w + 0.5, 0.1, 0.11)), Vector3(at.x, dy + 2.45, at.y) + o3 * 0.05, otsa[1], Vector3(0, dyaw, 0))
+
+
 ## Poistaa saman seinän näyteikkunat (kehys tai lasi), jotka osuisivat oven (1,3 m) päälle. Palauttaa poistettujen määrän.
 func _drop_shop_window(arr: Array[Transform3D], door_at: Vector2, out: Vector2) -> int:
 	var n := 0
@@ -2940,7 +2975,8 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 			out = es[1]
 	var along := out.orthogonal()
 	# Siirto seinän sisään (ennen kyltti saattoi jäädä lyhyen seinän ohi ilmaan).
-	var shift := clampf(float(spec.get("x", 0.0)), -maxf(span / 2.0 - 1.5, 0.0), maxf(span / 2.0 - 1.5, 0.0)) if spec.has("katu") else float(spec.get("x", 0.0))
+	var shift := clampf(float(spec.get("x", 0.0)), -maxf(span / 2.0 - 1.5, 0.0), maxf(span / 2.0 - 1.5, 0.0)) \
+		if spec.has("katu") and not bool(spec.get("vapaa", false)) else float(spec.get("x", 0.0))
 	m += along * shift + out * float(spec.get("ulos", 0.0))  # "ulos": kuistin friisiin
 	if spec.has("spot"):  # E-paikka kyltin alle kadulle (esim. Kino Kalevalan lippuluukku, main.gd _on_kajaani_acted)
 		var dm := m + along * float(spec.get("ovi_x", 0.0))  # "ovi_x": ovi kyltin vieressä, ei alla (kyltti oven pielessä)
@@ -2950,12 +2986,51 @@ func _facade_sign(pts: PackedVector2Array, door: Array, base: float, top: float,
 		# Näyteikkuna pois oven kohdalta: ovi on umpiseinässä ikkunoiden välissä, ei keskellä lasia.
 		var pois := _drop_shop_window(_shop_frames, dm, out) + _drop_shop_window(_shop_glass, dm, out)
 		if B.diag():
-			print("KAJAANI ovi %s: näyteikkunan osia pois %d" % [spec.spot, pois])
-		# Ovi (lasiovi tummissa puitteissa), jos talossa ei ole siinä omaa ovea.
-		var dy := h(dm.x, dm.y)
-		var dyaw := rad_to_deg(atan2(out.x, out.y))
-		B.mesh(self, B.boxm(Vector3(1.3, 2.25, 0.08)), Vector3(dm.x, dy + 1.125, dm.y) + Vector3(out.x, 0, out.y) * 0.05, Color(0.18, 0.17, 0.16), Vector3(0, dyaw, 0))
-		B.mesh(self, B.boxm(Vector3(1.0, 1.9, 0.09)), Vector3(dm.x, dy + 1.1, dm.y) + Vector3(out.x, 0, out.y) * 0.05, Color(0.2, 0.26, 0.3), Vector3(0, dyaw, 0))
+			print("KAJAANI ovi %s: näyteikkunan osia pois %d, seinä %.1f m, siirto %.2f" % [spec.spot, pois, span, shift])
+		# Ovi (lasiovi puitteissa, oletus tumma; "ovi_vari" kehyksen väri, "ovi_otsa" [pohja, raita] nauha oven yllä).
+		_facade_door(dm, out, 1.3, spec.get("ovi_vari", Color(0.18, 0.17, 0.16)), spec.get("ovi_otsa", []))
+	match str(spec.get("style", "")):
+		"ovi":  # pelkkä ovi ilman E-paikkaa (esim. parturin ovi): näyteikkuna pois kohdalta
+			_drop_shop_window(_shop_frames, m, out)
+			_drop_shop_window(_shop_glass, m, out)
+			_facade_door(m, out, float(spec.get("leveys", 1.0)), spec.get("ovi_vari", Color(0.18, 0.17, 0.16)), spec.get("ovi_otsa", []))
+			return
+		"ikkuna":  # näyteikkuna määrättyyn kohtaan ("leveys" m), kun ovien väliin ei jää tasajaon ikkunaa
+			var kb := Basis(Vector3.UP, atan2(out.x, out.y)) * Basis.from_scale(Vector3(float(spec.get("leveys", 2.2)) / 3.1, 1.0, 1.0))
+			var kp := Vector3(m.x, base + 0.25 + 1.4, m.y) + Vector3(out.x, 0, out.y) * 0.04
+			_shop_frames.append(Transform3D(kb, kp))
+			_shop_glass.append(Transform3D(kb, kp + Vector3(out.x, 0, out.y) * 0.02))
+			return
+		"lasiruudukko":
+			# Yläkerran lasiseinä betoniruudukossa koko seinän leveydeltä (City Bingo 1989): ruskeaksi sävytetty lasi
+			# kolmena päällekkäisenä ruutuna, kapeat betonipilarit ruutujen välissä, palkit ala- ja yläreunassa ja
+			# ohut ulkoneva räystäslaatta. "y" lasin alareuna, "ylavara" väli katon reunaan, "ruutu" pilarijako (m).
+			var y0g := base + float(spec.get("y", 3.4))
+			var y1g := top - float(spec.get("ylavara", 0.45))
+			var nb := maxi(1, roundi(span / float(spec.get("ruutu", 2.4))))
+			var bw := span / nb
+			var o3 := Vector3(out.x, 0, out.y)
+			var a3 := Vector3(along.x, 0, along.y)
+			var gdeg := rad_to_deg(atan2(out.x, out.y))
+			var gm := StandardMaterial3D.new()
+			gm.albedo_color = spec.bg
+			gm.roughness = 0.12
+			gm.metallic = 0.55
+			var c0 := Vector3(m.x, 0, m.y)
+			var gh := y1g - y0g
+			for k in nb:
+				var cx := c0 + a3 * (-span / 2.0 + bw * (k + 0.5))
+				var gl := B.mesh(self, B.boxm(Vector3(bw - 0.26, gh, 0.06)), cx + Vector3(0, y0g + gh / 2.0, 0) + o3 * 0.03, spec.bg, Vector3(0, gdeg, 0))
+				gl.material_override = gm
+				for t in [1, 2]:
+					B.mesh(self, B.boxm(Vector3(bw - 0.26, 0.07, 0.1)), cx + Vector3(0, y0g + gh * t / 3.0, 0) + o3 * 0.04, spec.fg, Vector3(0, gdeg, 0))
+			for k in nb + 1:
+				var px := c0 + a3 * clampf(-span / 2.0 + bw * k, -span / 2.0 + 0.13, span / 2.0 - 0.13)
+				B.mesh(self, B.boxm(Vector3(0.26, gh + 0.3, 0.16)), px + Vector3(0, y0g + gh / 2.0, 0) + o3 * 0.05, spec.fg, Vector3(0, gdeg, 0))
+			for by: float in [y0g - 0.1, y1g + 0.1]:
+				B.mesh(self, B.boxm(Vector3(span, 0.2, 0.16)), c0 + Vector3(0, by, 0) + o3 * 0.05, spec.fg, Vector3(0, gdeg, 0))
+			B.mesh(self, B.boxm(Vector3(span + 0.5, 0.14, 0.7)), c0 + Vector3(0, top + 0.03, 0) + o3 * 0.15, Color(spec.fg).lightened(0.15), Vector3(0, gdeg, 0))
+			return
 	var yaw := atan2(out.x, out.y)
 	var reuna: Color = spec.get("reuna", Color.WHITE)  # reunus; seinän värinen = kirjaimet suoraan friisissä
 	match str(spec.get("style", "lauta")):
