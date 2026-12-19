@@ -42,8 +42,38 @@ func _ready() -> void:
 				vika += 1
 				print("TESTI VIKA saunassa %s" % nm)
 	await _kuva("loyly_alku")
+	# Sukuelimet lauteen päällä, eivät sen läpi (Asento.sukuelimet: ei istuimen sietorajaa).
+	var AsentoS = load("res://tools/testit/asento.gd")
+	for ch: Node3D in g._chars:
+		var su: float = AsentoS.sukuelimet(ch, self)
+		if su > 0.005:
+			vika += 1
+			print("TESTI VIKA sukuelimet lauteen sisällä %.3f m (%s)" % [su, ch.name])
 	var cam: Camera3D = g._cam
 	var keep := cam.global_transform
+	# Haaran lähikuvat (SUKU_LAHI=1): edestä ja sivulta, tavallinen ja sukuelimet magentana läpi kaiken (no_depth_test).
+	if OS.get_environment("SUKU_LAHI") != "":
+		for ch: Node3D in g._chars:
+			var gm := (ch.skeleton as Skeleton3D).get_node_or_null("Genitals") as MeshInstance3D
+			if gm == null or not gm.is_visible_in_tree():
+				continue
+			var pel: Vector3 = ch.to_global(ch.bone_position("pelvis"))
+			var fw: Vector3 = -ch.global_basis.z  # hahmon kasvojen suunta (-Z, kuten Asento.seat_report)
+			var side: Vector3 = fw.cross(Vector3.UP).normalized()
+			for v in [["etu", fw * 0.75 + Vector3(0, 0.12, 0)], ["sivu", side * 0.7 + fw * 0.15 + Vector3(0, 0.05, 0)], ["yla", fw * 0.35 + Vector3(0, 0.6, 0)]]:
+				cam.look_at_from_position(pel + (v[1] as Vector3), pel + fw * 0.08 + Vector3(0, -0.08, 0), Vector3.UP)
+				cam.fov = 40.0
+				await _kuva("haara_%s_%s" % [ch.name.validate_node_name(), v[0]])
+				var mm := StandardMaterial3D.new()
+				mm.albedo_color = Color(1, 0, 1)
+				mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				mm.no_depth_test = true
+				var vanha := gm.material_override
+				gm.material_override = mm
+				await _kuva("haara_%s_%s_magenta" % [ch.name.validate_node_name(), v[0]])
+				gm.material_override = vanha
+			break
+		cam.fov = 58.0
 	var c: Vector3 = g._room.global_position + Vector3(1.4, 0.95, 0.3)
 	cam.look_at_from_position(c + Vector3(0.0, 0.35, 1.9), c, Vector3.UP)
 	await _kuva("loyly_lahi")

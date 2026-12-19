@@ -1072,7 +1072,19 @@ tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm
   `tone_fix`: pisteittäinen kerroin 75 % voimalla, liukuu saumasta 5 cm; pohja puolella voimalla). Miehillä säären karvoitus
   jatkuu nilkan yli ja jalkapöydällä on harvaa karvaa (`Mpfb.hair_mask`).
 - **Sukuelimet** (`*_lisa.glb`, osa `Genitals`, näkyy kun `mpfb_pants` on `none`): miehillä MakeHumanin
-  `helper-genital`-apuverkko. Naisilla (MakeHumanissa ei ole naisen sukuelinten verkkoa) `luo_hahmot.py make_vulva`
+  `helper-genital`-apuverkko, löysänä ja roikkuvana (`mpfb_rig.gd _genitals_drape`, `character.gd _drape_genitals`).
+  Verkko jaetaan kolmioiden yhtenäisyydestä kahteen osaan, penis (edessä) ja kivespussi (takana), ja kumpikin sidotaan
+  omaan luuketjuunsa (`GEN_CHAINS`: penis 4 luuta, pussi 3; ensimmäinen luu lantion lapsi osan tyvessä). Penis on
+  1,5-kertainen ja pussi 1,15-kertainen tyvestä mitattuna (`GEN_SIZE`). Kiinnityskohdat (peniksen tyven rengas ja osien
+  sauma) saavat lähimmän rungon pisteen painot (`_body_skin_near`), joten liitos liikkuu rungon ihon mukana. Ketjut
+  simuloidaan joka ruudussa (verlet, painovoima, vaimennus `GEN_DAMP`, taivutusjäykkyys tyvestä kärkeen): seistessä ne
+  roikkuvat ja heilahtavat lantion liikkeessä, istuessa laskeutuvat istuimelle (pinta kontaktilaatikoista tai ilman
+  niitä lantion luusta 0,1 m alas, kun reidet ovat koukussa) ja asettuvat sen päälle ja reunan yli. Tarkistukset
+  `tools/testit/asento.gd`: `Asento.sukuelimet` (läpimeno istuimeen, ei sietorajaa) ja `Asento.sauma` (kiinnitysrenkaan
+  etäisyyden muutos rungosta ja osien sauma, raja 3 mm), saunatesteissä (`sisasauna`, `mokkisavusauna`,
+  `tynnyri_loylyt`, `loyly_kuvat`). Haaran lähikuvat ja magentakuvat: `aja.sh tscn tools/testit/loyly_kuvat.tscn`
+  ympäristöllä `SUKU_LAHI=1`. Video heilunnasta: `aja.sh --video tscn tools/testit/heilunta.tscn` (alaston mies
+  heiluttaa lantiota eteen ja taakse ja sivuille, pyörittää ympyrää ja istuu penkille). Naisilla (MakeHumanissa ei ole naisen sukuelinten verkkoa) `luo_hahmot.py make_vulva`
   muotoilee häpyn rungon haaran pinnasta: keskiviivan profiilista haetaan alapinnan etureuna, ja siitä 4,5 cm taakse ja
   2,8 cm ylös kahdeksi ulkohäpyhuuleksi (n. 4,5 mm rungon pinnan yli) ja väliin uurre. Osan reunat painuvat rungon pinnan
   alle, joten saumaa ei näy. UV ja luupainot ovat rungosta, ja iho on rungon materiaali; varjostin tummentaa halkion

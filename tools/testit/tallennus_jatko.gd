@@ -512,6 +512,31 @@ func _valmistele_valianimaatio() -> bool:
 	await _frames(2)
 	main._jatko_kirjaa()
 	var vapaa: Dictionary = main._jatko.duplicate(true)
+	# V-258 (2): minipelin aikana tehty tallennus kirjoittaa minipelin alussa asetetut päivän rajat ja maksetun hinnan
+	# viimeisimmän vapaan hetken arvoina (main.gd _minipeli_kesken); muistissa ne pysyvät. Synkroninen: tila käsin.
+	var r_amm: int = main._ammunta_day
+	var r_manta: int = main._megamanta_day
+	var m_vapaa: float = main.money
+	var h_manta: float = float(main.MANTA_MENU.mega[1])
+	var st0: String = main.state
+	main._ammunta_day = main.day
+	main._megamanta_day = main.day
+	main.money -= h_manta
+	main.state = "minigame"
+	main._save_game()
+	var mc := ConfigFile.new()
+	mc.load(main.SAVE_PATH)
+	var t_amm := int(mc.get_value("paivarajat", "ammunta", -99))
+	var t_manta := int((mc.get_value("kajaani", "megamanta", {}) as Dictionary).get("paiva", -99))
+	var t_raha := float(mc.get_value("peli", "rahat", 0.0))
+	var muisti_ok: bool = main._ammunta_day == main.day and main._megamanta_day == main.day and is_equal_approx(main.money, m_vapaa - h_manta)
+	main.state = st0
+	main._ammunta_day = r_amm
+	main._megamanta_day = r_manta
+	main.money = m_vapaa
+	_ok(t_amm == r_amm and t_manta == r_manta and is_equal_approx(t_raha, m_vapaa) and muisti_ok,
+		"valianimaatio: minipeli kesken -> tallennuksessa vapaan hetken rajat (ammunta %d/%d, manta %d/%d) ja rahat %.2f/%.2f, muisti %s (V-258 2)" % [
+		t_amm, r_amm, t_manta, r_manta, t_raha, m_vapaa, muisti_ok])
 	# V-258 (8): aiemman Tanelin taksin hinta ei hyvity, jos välianimaatiossa maksetaan muuta saman verran. Synkroninen
 	# tarkistus ilman ruutuja (välianimaation lippu ja tila käsin, palautetaan heti).
 	var tf0: float = main._taneli_fare

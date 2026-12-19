@@ -16857,7 +16857,46 @@ func _kajaani_paivat_load(cfg: ConfigFile) -> void:
 	_manta_board_text = ""
 
 
+## Tallennus. Minipelin aikana (V-258 2) minipelin alussa asetetut päivän rajat ja maksettu hinta kirjoitetaan viimeisimmän
+## vapaan hetken arvoina (_minipeli_kesken), koska jatko alkaa siitä eikä minipeli palaa; muistissa ne pysyvät ennallaan.
 func _save_game() -> void:
+	var kesken := _minipeli_kesken()
+	var nyt := {}
+	for k in kesken:
+		nyt[k] = get(k)
+		set(k, kesken[k])
+	_save_game_kirjoita()
+	for k in nyt:
+		set(k, nyt[k])
+
+
+## Minipelien päivän rajat, jotka minipelin alku asettaa (rk-ammunta tallentaa heti alussa, muut esim. aamun tai
+## matkan tallennuksessa minipelin aikana).
+const MINIPELI_RAJAT := ["_ammunta_day", "_sulkeiset_day", "_cooper_day", "_vala_day", "_sotku_day", "_keitto_day",
+	"_sulku_day", "_soitto_day", "_bingo_day", "_megamanta_day", "_sali_day"]
+var _jatko_rajat := {}  # MINIPELI_RAJAT viimeisimmällä vapaalla hetkellä (_jatko_paivita)
+
+
+## Minipeli kesken tallennettaessa: {muuttuja: arvo viimeisimmällä vapaalla hetkellä} niille päivän rajoille, jotka ovat
+## muuttuneet sen jälkeen, ja "money", jos rahat putosivat vapaan hetken jälkeen tasan minipelin hinnan (bingo, Mega
+## Manta; kuten _matka_kesken). {} = ei minipeliä kesken.
+func _minipeli_kesken() -> Dictionary:
+	if state != "minigame" or _jatko_rajat.is_empty():
+		return {}
+	var out := {}
+	for k in _jatko_rajat:
+		if get(k) != _jatko_rajat[k]:
+			out[k] = _jatko_rajat[k]
+	if _jatko_vapaa.size() == 4:
+		var pudotus: float = float(_jatko_vapaa[0]) - money
+		for hinta: float in [BINGO_PRICE, float(MANTA_MENU.mega[1])]:
+			if absf(pudotus - hinta) < 0.01:
+				out["money"] = float(_jatko_vapaa[0])
+				break
+	return out
+
+
+func _save_game_kirjoita() -> void:
 	if _sota:
 		return  # /sota ei rakenna peliä: tallennus kirjoittaisi tyhjän päivän pelaajan oman tallennuksen päälle
 	if _jatko_palauttaa:
@@ -17560,6 +17599,8 @@ func _jatko_paivita() -> bool:
 		return false
 	_jatko = p
 	_jatko_vapaa = [money, _juna_lippu, _bussi_lippu, _bussi_kutsuttu]
+	for k in MINIPELI_RAJAT:
+		_jatko_rajat[k] = get(k)
 	_tilanne_kelpaa = true
 	return true
 
@@ -28067,6 +28108,50 @@ func _maybe_screenshot() -> void:
 			print("KPELI poistuttu: pelaaja on kävelijä %s" % [player == walker_out])
 			if player != walker_out:
 				print("TESTI VIKA traktorista ei päästy alas")
+			# V-248: niittopalkki kelluu maan mukaan. Traktori niittokoneineen peltojen sisäosiin neljään suuntaan; palkin
+			# pohjan ja lautasten alareunan pisteet verrataan tilan maastoon (site.height).
+			kk._hitch_now("niittokone")
+			tr.set_working(true)
+			var nk_pahin := -INF
+			var nk_missa := ""
+			var nk_n := 0
+			var nk_bar: Node3D = tr.implement_parts.bar
+			for pe in kk.pellot:
+				var inner: Array = Geometry2D.offset_polygon(pe.poly, -7.0)
+				if inner.is_empty():
+					continue
+				var ip: PackedVector2Array = inner[0]
+				var cs := Vector2.ZERO
+				for q in ip:
+					cs += q / ip.size()
+				var qs: Array = [cs]
+				for k in 3:
+					qs.append(ip[int(ip.size() * k / 3.0)].lerp(cs, 0.15))
+				for q: Vector2 in qs:
+					for yaw: float in [0.0, PI / 2.0, PI, PI * 1.5]:
+						tr.global_position = kk.to_global(Vector3(q.x, float(kk.site.height.call(q.x, q.y)) + 0.2, q.y))
+						tr.global_rotation = Vector3(0, kk.global_rotation.y + yaw, 0)
+						tr.speed = 0.0
+						for i in 45:
+							await get_tree().physics_frame
+						var pts: Array = []
+						for x: float in [0.0, 1.15, 2.3, 3.4]:
+							for z: float in [-0.16, 0.16]:
+								pts.append(nk_bar.to_global(Vector3(x, -0.08, z)))
+						for d in tr.implement_parts.spin:
+							for k in 8:
+								pts.append((d as Node3D).to_global(Vector3(cos(TAU * k / 8.0) * 0.24, -0.025, sin(TAU * k / 8.0) * 0.24)))
+						for p3: Vector3 in pts:
+							var l: Vector3 = kk.to_local(p3)
+							var pen: float = kk.to_global(Vector3(l.x, float(kk.site.height.call(l.x, l.z)), l.z)).y - p3.y
+							if pen > nk_pahin:
+								nk_pahin = pen
+								nk_missa = "%s suunta %d°, palkin kallistus %.2f rad" % [Vector2(l.x, l.z).round(), roundi(rad_to_deg(yaw)), nk_bar.rotation.z]
+						nk_n += 1
+			print("KPELI niittopalkki: %d asentoa, syvin kohta %.3f m maan alla (%s) (V-248)" % [nk_n, nk_pahin, nk_missa])
+			if nk_n < 8 or nk_pahin > 0.04:
+				print("TESTI VIKA niittopalkki maan sisällä %.3f m tai liian vähän asentoja (%d) (V-248)" % [nk_pahin, nk_n])
+			tr.set_working(false)
 			var save_cfg := ConfigFile.new()
 			kaisua_tila.save_to(save_cfg)
 			var back := KaisuaTila.new()
@@ -30853,10 +30938,24 @@ func _maybe_screenshot() -> void:
 			walker_out.activate_camera()
 			beers = 1
 			_sauna_cutscene()
+			# Sukuelimet eivät mene lauteiden läpi (Asento.sukuelimet: ei istuimen sietorajaa).
+			var AsentoS = load("res://tools/testit/asento.gd")
+			var su_syvin := 0.0
+			var su_n := 0
 			for k in 22:
 				await get_tree().create_timer(0.9).timeout
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_cs%02d.png" % k))
+				var su_chars := []
+				AsentoS._chars(get_tree().current_scene, su_chars)
+				for su_ch in su_chars:
+					var su_g = (su_ch.skeleton as Skeleton3D).get_node_or_null("Genitals")
+					if su_g != null and su_g.is_visible_in_tree():
+						su_syvin = maxf(su_syvin, AsentoS.sukuelimet(su_ch, self))
+						su_n += 1
+			print("SAUNA sukuelimet: %d tarkistusta, syvin %.3f m lauteen tai kappaleen sisällä" % [su_n, su_syvin])
+			if su_n == 0 or su_syvin > 0.005:
+				print("TESTI VIKA sukuelimet lauteiden sisällä %.3f m (%d tarkistusta)" % [su_syvin, su_n])
 		"mokkikaide":
 			# Kuistin kaide järven puolelta läheltä vinosti.
 			var kc := Camera3D.new()

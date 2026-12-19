@@ -154,6 +154,8 @@ func _istujat(cs) -> void:
 		print("ISTUMA tynnyri %s:" % who)
 		vika += Asento.seat_report(ch, cs._props, seat_y + 0.013, floor_y, front)
 		lapi += Asento.solids(ch, cs._props)
+		var su: float = Asento.sukuelimet(ch, cs._props)
+		_ok(su <= 0.005, "L2 %s: sukuelimet lauteen päällä, eivät sen läpi (%.3f m)" % [who, su])
 	_ok(vika == 0, "L2 istuma-asennot lauteella (%d virhettä, ASENTO-rivit)" % vika)
 	_ok(lapi == 0, "L2 ei läpimenoja lauteisiin tai seiniin (%d)" % lapi)
 	# Kuvat edestä, päädyistä ja ylhäältä ilman kuorta (seinät ja ulkokuori piiloon hetkeksi).

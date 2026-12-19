@@ -94,6 +94,13 @@ func run() -> void:
 	_ok(n == 24, "pitsassa 24 palaa (%d)" % n)
 	await _frames(20)
 	await _snap("alku")
+	# V-256 (1): kokin pää ja hattu kuvassa (puhekuplan nuoli osoittaa päähän, ei yläreunaan); pitsa iso.
+	var vs: Vector2 = g.get_viewport().get_visible_rect().size
+	var hattu: Vector2 = g._cam.unproject_position(g._cook.to_global(g._cook.bone_position("Head")) + Vector3(0, 0.34, 0))
+	var pc: Vector3 = g.room.to_global(Vector3(g.PIZZA_C.x, g.TABLE_TOP, g.PIZZA_C.z))
+	var px: float = g._cam.unproject_position(pc + Vector3(g.PIZZA_R, 0, 0)).x - g._cam.unproject_position(pc - Vector3(g.PIZZA_R, 0, 0)).x
+	_ok(hattu.y >= vs.y * 0.15 and hattu.x > 0.0 and hattu.x < vs.x and px >= 90.0,
+		"kokin hattu kuvassa (y %.0f / %.0f) ja pitsa iso (%.0f px) (V-256 1)" % [hattu.y, vs.y, px])
 	while g._phase == "alku":
 		await _frames(2)
 	# Käsin: haukku vie palan, liian iso suullinen yskittää, kulaus huuhtoo.

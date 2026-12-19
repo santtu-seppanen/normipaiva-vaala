@@ -313,6 +313,13 @@ func _setup_mpfb(look: Dictionary) -> void:
 		emi.mesh = e[0]
 		emi.skin = e[1]
 		emi.transform = e[2]
+		if nm == "Genitals":
+			_gen_chains = []  # miehillä roikkuvat luuketjut (mpfb_rig.gd _genitals_drape)
+			for cd: Dictionary in emi.mesh.get_meta("gen_chains", []):
+				var gi := Mpfb.add_genital_chain(skeleton, emi.skin, cd.names)
+				if gi.size() >= 2:
+					_gen_chains.append({"bones": gi, "rad": cd.rad, "seg": cd.seg, "stiff": cd.stiff, "dir": cd.dir,
+						"front": cd.front, "p": PackedVector3Array(), "prev": PackedVector3Array(), "root": Vector3.INF})
 		skeleton.add_child(emi)
 		emi.skeleton = emi.get_path_to(skeleton)
 		if nm == "Feet" and look.has("sukat"):
@@ -842,8 +849,141 @@ func _update_pose(delta: float) -> void:
 	_apply_grip_upright()
 	nivel_korjaukset = 0 if vapaat_nivelet or Nivelet.pois else _rajaa_nivelet()
 	lapimeno_korjaukset = Lapimenot.korjaa(self) if lapimenot and not vapaat_nivelet else 0
+	_drape_genitals(delta)
 	_update_hair_sway(delta)
 	_update_jiggle(delta)
+
+
+## Löysät, roikkuvat sukuelimet (Mpfb.GEN_CHAINS: penis ja kivespussi omina luuketjuinaan): ketjun nivelet simuloidaan
+## maailmassa (verlet, painovoima, vaimennus GEN_DAMP) tyven seuratessa lantiota, joten ne heilahtavat liikkeessä ja
+## roikkuvat aina alaspäin. Rajoitteet: nivelväli, taivutusjäykkyys (suunta kohti edellistä nivelväliä, tyvessä lantion
+## lepoasennon roikkumissuunta), ei taakse vartalon sisään (lepoasennon linjaa GEN_BACK pidemmälle) ja istuimen pinta
+## (nivelen säde + GEN_CLEAR, väli kattaa lauteen pyyhkeen). Istuin kontaktilaatikoista (press_boxes, Pose.sit) tai
+## ilman niitä lantion luusta GEN_SEAT_HIP alas (= Pose.HIP_OVER_SEAT), kun reidet ovat taivutettuina yli GEN_SIT.
+const GEN_H := 1.0 / 60.0
+const GEN_DAMP := 0.95
+const GEN_ITER := 2
+const GEN_BACK := 0.01
+const GEN_CLEAR := 0.014
+const GEN_SEAT_HIP := 0.1
+const GEN_SIT := deg_to_rad(60.0)
+const GEN_LIFT := 0.03  # istuessa ketjun tyvi saa nousta näin paljon istuimen yläpuolelle (tyven pinta lantiossa venyy)
+var _gen_chains: Array = []
+func _drape_genitals(delta: float) -> void:
+	if _gen_chains.is_empty():
+		return
+	var ip := skeleton.find_bone("pelvis")
+	var sg := skeleton.global_transform
+	var pel := skeleton.get_bone_global_pose(ip)
+	var seat_y := _gen_seat(sg, pel, ip)
+	for c: Dictionary in _gen_chains:
+		c.seat = seat_y
+		_gen_chain(c, delta, sg, pel.basis.orthonormalized(), seat_y)
+
+
+## Istuimen pinnan korkeus maailmassa lantion kohdalla (-INF = ei istuinta).
+func _gen_seat(sg: Transform3D, pel: Transform3D, ip: int) -> float:
+	var pel_w := sg * pel.origin
+	if not press_boxes.is_empty() and body_mi != null:
+		var mg := body_mi.global_transform
+		var r := mg.affine_inverse() * pel_w
+		var best := -INF
+		for b in press_boxes:
+			var q: Vector3 = (b[0] as Transform3D) * r
+			var h: Vector3 = b[1]
+			if absf(q.x) <= h.x + 0.1 and absf(q.z) <= h.z + 0.1:
+				best = maxf(best, (mg * ((b[0] as Transform3D).affine_inverse() * Vector3(q.x, h.y, q.z))).y)
+		if best > -INF:
+			return best
+	# Reisien taivutus lantion avaruudessa (lonkasta polveen, lepo vs. nyt).
+	var pg := pel.basis.orthonormalized().inverse()
+	var pr := skeleton.get_bone_global_rest(ip).basis.orthonormalized().inverse()
+	var flex := 0.0
+	for lr in ["_l", "_r"]:
+		var it := skeleton.find_bone("thigh" + lr)
+		var ic := skeleton.find_bone("calf" + lr)
+		if it < 0 or ic < 0:
+			return -INF
+		var now: Vector3 = pg * (skeleton.get_bone_global_pose(ic).origin - skeleton.get_bone_global_pose(it).origin)
+		var rest: Vector3 = pr * (skeleton.get_bone_global_rest(ic).origin - skeleton.get_bone_global_rest(it).origin)
+		flex += now.angle_to(rest) * 0.5
+	if flex < GEN_SIT:
+		return -INF
+	return pel_w.y - GEN_SEAT_HIP * sg.basis.get_scale().y
+
+
+func _gen_chain(c: Dictionary, delta: float, sg: Transform3D, pel_b: Basis, seat_y: float) -> void:
+	var bones: PackedInt32Array = c.bones
+	var n := bones.size()
+	for b in bones:
+		skeleton.set_bone_pose_rotation(b, Quaternion.IDENTITY)
+	skeleton.set_bone_pose_position(bones[0], skeleton.get_bone_rest(bones[0]).origin)
+	var root: Vector3 = sg * skeleton.get_bone_global_pose(bones[0]).origin
+	var seg: float = (sg * skeleton.get_bone_global_pose(bones[1]).origin).distance_to(root)
+	var base: Vector3 = (sg.basis * (pel_b * (c.dir as Vector3))).normalized()  # lepoasennon roikkumissuunta
+	var fwd: Vector3 = (sg.basis * (pel_b * (c.front as Vector3))).normalized()
+	var p: PackedVector3Array = c.p
+	var pv: PackedVector3Array = c.prev
+	if p.size() != n + 1 or root.distance_to(c.root) > 0.5:  # alku tai siirto: suoraan roikkumaan
+		p.resize(n + 1)
+		pv.resize(n + 1)
+		for k in n + 1:
+			p[k] = root + base * seg * k
+			pv[k] = p[k]
+	var sc := seg / float(c.seg)  # verkon mitoista maailmaan (hahmon koko)
+	if seat_y > -INF:  # tyvi istuimen yläpuolelle (säde + väli), enintään GEN_LIFT
+		var lift := clampf(seat_y + (c.rad as PackedFloat32Array)[0] * sc + GEN_CLEAR - root.y, 0.0, GEN_LIFT)
+		if lift > 0.0:
+			var pb := skeleton.get_bone_global_pose(skeleton.get_bone_parent(bones[0])).basis
+			skeleton.set_bone_pose_position(bones[0], skeleton.get_bone_rest(bones[0]).origin
+				+ pb.inverse() * (sg.basis.inverse() * Vector3(0, lift, 0)))
+			root.y += lift
+	p[0] = root
+	pv[0] = root
+	c.root = root
+	var steps := int(ceil(minf(delta, 0.25) / GEN_H)) if delta > 0.0 else 0
+	var g := Vector3(0, -9.8, 0) * GEN_H * GEN_H
+	for _s in steps:
+		for k in range(1, n + 1):
+			var v := (p[k] - pv[k]) * GEN_DAMP
+			pv[k] = p[k]
+			p[k] += v + g
+		p = _gen_rajat(c, p, root, base, fwd, seg, sc, seat_y)
+	if steps == 0:
+		p = _gen_rajat(c, p, root, base, fwd, seg, sc, seat_y)
+	c.p = p
+	c.prev = pv
+	# Luut nivelestä seuraavaan: lepoasennon suunta (c.dir, kannat identiteettejä) kohti simuloitua.
+	var sinv := sg.basis.inverse()
+	var rd: Vector3 = (c.dir as Vector3).normalized()
+	for k in n:
+		var bb := skeleton.get_bone_global_pose(skeleton.get_bone_parent(bones[k])).basis.orthonormalized()
+		var want := (bb.inverse() * (sinv * (p[k + 1] - p[k]))).normalized()
+		if want.length() > 0.5 and want.dot(rd) > -0.999:
+			skeleton.set_bone_pose_rotation(bones[k], Quaternion(rd, want))
+
+
+func _gen_rajat(c: Dictionary, p: PackedVector3Array, root: Vector3, base: Vector3, fwd: Vector3, seg: float, sc: float,
+		seat_y: float) -> PackedVector3Array:
+	var n := p.size() - 1
+	var stiff: Array = c.stiff
+	var rad: PackedFloat32Array = c.rad
+	var back := base.dot(fwd)  # lepoasennon linjan etäisyys tyven tasosta nivelväliä kohti (pussilla negatiivinen)
+	for _it in GEN_ITER:
+		for k in range(1, n + 1):
+			var pd: Vector3 = base if k == 1 else (p[k - 1] - p[k - 2]).normalized()
+			var d := p[k] - p[k - 1]
+			d = (d / d.length() if d.length() > 0.0001 else pd).lerp(pd, float(stiff[k - 1])).normalized()
+			var q := p[k - 1] + d * seg
+			var f := (q - root).dot(fwd) - minf(back, 0.0) * seg * k
+			if f < -GEN_BACK:
+				q -= fwd * (f + GEN_BACK)
+			if seat_y > -INF:
+				var lim := seat_y + rad[k] * sc + GEN_CLEAR
+				if q.y < lim:
+					q.y = lim
+			p[k] = q
+	return p
 
 
 ## Nivelrajat (Nivelet) luille, joita koodi on kääntänyt animaation päälle: IK-ketjut, otteet ja ohitukset. Animaatiot

@@ -622,7 +622,7 @@ func _update_implement(delta: float) -> void:
 		for w in implement_parts.get("wheels", []):
 			(w as Node3D).rotation.x -= speed * delta / 0.33 * (1.0 - _lift)
 		if implement_parts.has("bar"):
-			(implement_parts.bar as Node3D).rotation.z = _lift * 1.35
+			_float_bar(implement_parts.bar as Node3D)
 	else:
 		# Perävaunu: aisan silmä koukussa, akseli seuraa (aisa osoittaa akselilta koukulle), kone maan tasolla.
 		var hp := hitch_point()
@@ -650,6 +650,29 @@ func _update_implement(delta: float) -> void:
 		else:
 			n.rotation.x = -_spin
 	_dust.emitting = working and speed > 0.5 and implement_id in ["aes", "kylvokone", "aura"]
+
+
+## Niittopalkki kelluu maan mukaan (V-248): nivel nousee tai laskee ja palkki kallistuu niin, että palkin pohja kulkee
+## sisä- ja ulkopään kohdalla BAR_CLEAR maan yläpuolella (oikea lautasniittokone kelluu jousien varassa; jäykkä palkki
+## painui rinteessä 0,1–0,3 m maan sisään). Kuljetukseen (_lift = 1) palkki kääntyy pystyyn kuten ennen.
+const BAR_BASE := Vector3(0.55, 0.12, 0.9)  # palkin nivel koneen kehyksessä (kaisua_koneet.gd _niittokone)
+const BAR_LEN := 3.45      # nivelestä ulkopään suojalevyyn
+const BAR_BOTTOM := 0.08   # palkin pohja nivelen alapuolella (teräspalkki 0,08 m)
+const BAR_CLEAR := 0.02
+const BAR_TILT := 0.35     # kellunnan kallistus enintään (rad)
+const BAR_RISE := Vector2(-0.25, 0.35)  # nivelen nousu tai lasku enintään (m)
+
+
+func _float_bar(bar: Node3D) -> void:
+	var dy := 0.0
+	var a := 0.0
+	if to_local_fn.is_valid():
+		var gi := implement.to_local(_ground_at(implement.to_global(BAR_BASE))).y
+		var go := implement.to_local(_ground_at(implement.to_global(BAR_BASE + Vector3(BAR_LEN, 0, 0)))).y
+		a = clampf(asin(clampf((go - gi) / BAR_LEN, -1.0, 1.0)), -BAR_TILT, BAR_TILT)
+		dy = clampf(gi + BAR_CLEAR + BAR_BOTTOM * cos(a) - BAR_BASE.y, BAR_RISE.x, BAR_RISE.y)
+	bar.position = BAR_BASE + Vector3(0, dy * (1.0 - _lift), 0)
+	bar.rotation.z = lerpf(a, 1.35, _lift)
 
 
 ## Työalue pellolle (koneen kehyksestä mökin paikalliseen) ja work_fn.

@@ -136,6 +136,8 @@ sisätilan kävelijällä kuten tallennettaessa.
 Rahat, kello, mittarit, päivän hommat, mökin yöputki ja tarinat tallentuivat jo ennestään; nyt myös legendat, korkit ja
 loppujen kokoelma. Paikka kirjataan tallennushetkeltä, kun pelaajalla on ohjaus; muuten (esim. välianimaation lopussa,
 keskustelussa) peli tallentaa uudelleen ensimmäisellä vapaalla hetkellä, joten paikka, kello ja rahat ovat samalta hetkeltä.
+Kesken jäänyt minipeli ei palaa jatkettaessa, joten sen alkaessa käytetyt päivän rajat (esim. ammunta, megamanta) ja maksu
+(bingo, megamanta) kirjoitetaan tallennukseen viimeisen vapaan hetken arvoina (`main.gd _minipeli_kesken`, `MINIPELI_RAJAT`).
 Jatkettaessa paikka ja tilanne rakennetaan uudelleen: päivän kaljat, kertakirjaukset ja tilanteen muuttujat ensin, sitten
 paikka ja sisätila, sitten näkyvät osat. Vaala tai Kajaani rakennetaan pääsäikeessä vaihe kerrallaan latausruudun tai
 päävalikon takana ("Ladataan…" piirtyy vaiheiden välissä), Vaalassa myös turnajaiskentän paikka (`rikos/turnajaiset.gd
