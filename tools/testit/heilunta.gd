@@ -32,6 +32,8 @@ var viat := 0
 var reisi_max := 0.0
 var reisi_kohta := ""
 var reisi_vaihe := {}
+var heil := {}  # vaihe -> [suurin poikkeama, summa, n, kärki tyven takana n, läpikulut, viimeisin puoli, roikkuu n]
+var lepo := Vector3.ZERO
 
 
 func _mat(c: Color, rough := 0.8) -> StandardMaterial3D:
@@ -184,7 +186,8 @@ func _process(delta: float) -> void:
 				Pose.sit(ch, bench, Pose.SUORA)
 				_polvet_erilleen()
 				_kadet_penkille()
-	if Engine.get_process_frames() % 3 == 0 and vaihe != "seisoo":
+	_heil_mittaa()
+	if Engine.get_process_frames() % 3 == 0 and (vaihe != "seisoo" or t > 1.0):
 		var syv: float = Asento.reidet(ch, false)
 		if syv > 0.015 and OS.has_environment("REISI_DEBUG"):
 			Asento.reidet(ch, true)
@@ -253,6 +256,41 @@ func _kadet_penkille() -> void:
 		ch.set_ik_orient("arm" + lr, Pose.palm_on(gb * front, gb * Vector3.DOWN, lr == "_l"), 1.0)
 
 
+## Heilahduksen laajuus: peniksen kärjen suunnan poikkeama seisoma-asennon suunnasta (jänne, 0,5 = n. 29°) ja osuus
+## ajasta, jolloin kärki on tyven takana (reisien välissä, piilossa edestä).
+func _heil_mittaa() -> void:
+	var chains = ch.get("_gen_chains")
+	if chains == null or (chains as Array).is_empty():
+		return
+	var p: PackedVector3Array = (chains as Array)[0].p
+	if p.size() < 2:
+		return
+	var v: Vector3 = ch.global_transform.basis.inverse() * (p[p.size() - 1] - p[0])
+	if vaihe == "seisoo":
+		if t > 1.0:
+			lepo += v.normalized()
+		return
+	var h: Array = heil.get(vaihe, [0.0, 0.0, 0, 0, 0, 0, 0])
+	var dv := v.normalized() - lepo.normalized()
+	var dev := dv.length()
+	# Läpikulut: heilunnan pääsuunnan (eteen-taakse -vaiheessa eteen, muuten sivulle) merkin vaihdot keskikohdan yli
+	# (raja 0,05). Jumiin sivulle jäänyt penis ei heilu läpi, vaikka poikkeama on suuri.
+	var comp := -dv.z if vaihe == "eteen_taakse" else dv.x
+	var puoli := 1 if comp > 0.05 else (-1 if comp < -0.05 else 0)
+	if dev < 0.12:  # käy roikkuma-asennossa (heiluu läpi eikä jää jumiin sivulle)
+		h[6] = int(h[6]) + 1
+	if puoli != 0 and puoli != int(h[5]):
+		if int(h[5]) != 0:
+			h[4] = int(h[4]) + 1
+		h[5] = puoli
+	h[0] = maxf(h[0], dev)
+	h[1] = float(h[1]) + dev
+	h[2] = int(h[2]) + 1
+	if v.z > 0.0:
+		h[3] = int(h[3]) + 1
+	heil[vaihe] = h
+
+
 func _kuva(nimi: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(ulos.path_join(nimi + ".png"))
@@ -265,12 +303,34 @@ func _loppu() -> void:
 	if syvin > 0.005:
 		viat += 1
 		print("TESTI VIKA heilunta: sukuelimet penkin sisällä %.3f m" % syvin)
+	var hr := []
+	for k: String in heil:
+		var h: Array = heil[k]
+		hr.append("%s max %.2f ka %.2f taakse %d%% läpi %d roikkuu %d%%" % [k, h[0], float(h[1]) / maxi(1, h[2]),
+			roundi(100.0 * h[3] / maxi(1, h[2])), h[4], roundi(100.0 * h[6] / maxi(1, h[2]))])
+	print("HEILUNTA heilahdus: ", ", ".join(hr))
 	print("HEILUNTA reidet: syvin %.3f m (%s), vaiheittain %s" % [reisi_max, reisi_kohta, reisi_vaihe])
-	# Raja: pussin reuna saa painua reiden yläpään sisään voimakkaassa heilunnassa (reisien välissä, V-301 1); sivuttain
-	# ja istuessa raja on 5 mm.
-	var sivu: float = maxf(float(reisi_vaihe.get("sivuille", 0.0)), float(reisi_vaihe.get("istuu", 0.0)))
-	if reisi_max > 0.03 or sivu > 0.005:
+	# Rajat: reiden kappaleen arvio leikkaa haaraa jo seistessä levossa (kiinnityskohdan lähellä), joten liikkeen
+	# läpimeno verrataan seisovaan lepoarvoon (enintään 1,2 cm lisää; istuutumisen Pose.sit-hyppy pois). Penis heiluu
+	# läpi eikä jää jumiin: eteen-taakse ja sivuille vähintään 6 läpikulkua ja sivuheilunnassa roikkuma-asennossa
+	# vähintään 30 % ajasta (jumiin sivulle jäänyt penis 24 %).
+	var lepo_syv: float = reisi_vaihe.get("seisoo", 0.0)
+	var liike := 0.0
+	var liike_k := ""
+	for k: String in reisi_vaihe:
+		if k != "seisoo" and k != "istuutuu" and float(reisi_vaihe[k]) - lepo_syv > liike:
+			liike = float(reisi_vaihe[k]) - lepo_syv
+			liike_k = k
+	print("HEILUNTA reidet liikkeessä yli levon: %.3f m (%s, lepo %.3f m)" % [liike, liike_k, lepo_syv])
+	if liike > 0.012:
 		viat += 1
-		print("TESTI VIKA heilunta: sukuelimet reiden sisällä %.3f m (%s)" % [reisi_max, reisi_kohta])
+		print("TESTI VIKA heilunta: sukuelimet reiden sisällä liikkeessä %.3f m yli levon (%s)" % [liike, liike_k])
+	for k: String in ["eteen_taakse", "sivuille"]:
+		var h: Array = heil.get(k, [0.0, 0.0, 1, 0, 0, 0, 0])
+		var roikkuu := float(h[6]) / maxi(1, h[2])
+		if int(h[4]) < 6 or (k == "sivuille" and roikkuu < 0.3):
+			viat += 1
+			print("TESTI VIKA heilunta %s: penis ei heilu läpi (%d läpikulkua, roikkuma-asennossa %d %%)" % [k, h[4],
+				roundi(roikkuu * 100.0)])
 	print("HEILUNTA valmis, viat %d" % viat)
 	get_tree().quit()

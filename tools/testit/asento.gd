@@ -485,8 +485,12 @@ static func sauma(ch: Node3D) -> float:
 
 
 ## Sukuelinten verkon pisteiden syvyys reisien sisällä (Lapimenot.parts: säde lihan sisällä, + REISI_PINTA = arvioitu
-## iho); reiden yläpäässä säde kapenee kuten character.gd _gen_reidet (pussi painuu reisien väliin). Palauttaa syvimmän (m) ja tulostaa REISI-rivin, jos tulosta.
+## iho); reiden yläpäässä säde kapenee kuten character.gd _gen_reisivoima (pussi painuu reisien väliin). Palauttaa syvimmän (m) ja tulostaa REISI-rivin, jos tulosta.
 const REISI_PINTA := 0.008
+## Kiinnityskohtien (tyven rengas ja osien sauma) ympäristö jää pois reisimittauksesta: se on haaran ihossa, ja reiden
+## kappaleen arvio (sylinteri) leikkaa haaraa jo seistessä levossa (2,5 cm:n rajauksella 1,9 cm syvyys tyven sivuilla).
+## Saunan haarakuvissa (SUKU_LAHI=1, ylhäältä) näissä kohdissa ei näy läpimenoa, joten mitataan vapaat osat.
+const REISI_KIINNITYS := 0.04
 static func reidet(ch: Node3D, tulosta := true) -> float:
 	var skel: Skeleton3D = ch.skeleton
 	var gm := skel.get_node_or_null("Genitals") as MeshInstance3D
@@ -496,7 +500,7 @@ static func reidet(ch: Node3D, tulosta := true) -> float:
 	var ps: Dictionary = Lapimenot.parts(ch)
 	if gs.is_empty() or ps.is_empty():
 		return 0.0
-	# Kiinnityskohdat (tyven rengas ja osien sauma, 2,5 cm säteellä) ovat haaran ihossa: ne eivät ole läpimenoja.
+	# Kiinnityskohdat (tyven rengas ja osien sauma, REISI_KIINNITYS säteellä) ovat haaran ihossa: ne eivät ole läpimenoja.
 	var gv: PackedVector3Array = gs.vs
 	var top := -INF
 	var bot := INF
@@ -514,7 +518,7 @@ static func reidet(ch: Node3D, tulosta := true) -> float:
 	for i in gv.size():
 		var ok := true
 		for q in att:
-			if gv[i].distance_to(q) < 0.025:
+			if gv[i].distance_to(q) < REISI_KIINNITYS:
 				ok = false
 				break
 		if ok:
