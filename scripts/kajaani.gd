@@ -23,6 +23,7 @@ const Train := preload("res://scripts/train.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Atm := preload("res://scripts/atm.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
+const KeittoGame := preload("res://scripts/keitto_game.gd")
 const BusTraffic := preload("res://scripts/linja_autoliikenne.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 
@@ -6985,6 +6986,7 @@ func _build_canal() -> void:
 ## maalatut puiset pukkipöydät käsin maalatuin kyltein ("SUKEVAN MANSIKKAA SUORAAN TILALTA"), kauppiaiden
 ## pakettiautot kojujen vieressä, pieni harjakattoinen kahvikoju ja grillikioski. Rannan puolella iso lehtipuurivi
 ## ja kaksi isoa kuusta (toisessa jouluvalot talvella; Yle 2025). Kesälauantaina 14–16 myyntipaikkaa.
+var keittokoju: Node3D  # muikkukeittokoju torin rannan puoleisella reunalla (keitto_game.gd, #111 idea 13)
 var tori_people: Array = []  # [hahmo, x0, x1, matka, suunta, z, juuri, maa]
 
 
@@ -7110,7 +7112,9 @@ func _build_tori() -> void:
 			if rng.randf() < 0.45:
 				var cp: Vector3 = at.call(x2, side * (hz - 7.1))
 				var cg: Vector3 = root.transform * cp
-				B.parked_car(self, cg, root.rotation.y + (PI if side > 0.0 else 0.0), car_cols[rng.randi() % car_cols.size()])
+				var ccol: Color = car_cols[rng.randi() % car_cols.size()]
+				if side < 0.0 or absf(x2) > 7.5:  # keittokojun edusta (rannan puoli) jää jonolle vapaaksi
+					B.parked_car(self, cg, root.rotation.y + (PI if side > 0.0 else 0.0), ccol)
 			x2 += 2.6
 	# Kahvikoju ja grillikioski katujen puoleisissa kulmissa.
 	for e: Array in [[-hx + 3.5, "kahvi"], [hx - 3.5, "grilli"]]:
@@ -7126,6 +7130,20 @@ func _build_tori() -> void:
 			cu.position = Vector3(-0.8 + q * 0.8, 0, 2.2 + q * 0.6)
 			cu.play("Idle", 0.0)
 			cu.anim.advance(rng.randf_range(0.0, 2.0))
+	# Muikkukeittokoju rannan puoleisella reunalla keskimmäisten penkkien välissä (#111 idea 13, keitto_game.gd): keksitty
+	# koju, myyntipuoli (kojun +Z) torin keskelle. E-paikka tiskin edessä.
+	# Koju on kaupungin lapsi, ei torin juuren: torin kehys (ax, ay) voi olla peilattu, jolloin kylttien teksti kääntyy
+	# peilikuvaksi ja pelin kamera (look_at) ylösalaisin.
+	var keitto := Node3D.new()
+	keitto.name = "Keittokoju"
+	var kpos: Vector3 = root.transform * Vector3(0.0, 0, hz - 3.4)
+	keitto.position = Vector3(kpos.x, h(kpos.x, kpos.z), kpos.z)
+	keitto.rotation.y = atan2(-ay.x, -ay.y)  # kojun +Z torin keskelle
+	add_child(keitto)
+	KeittoGame.build_stall(keitto)
+	keittokoju = keitto
+	var ksp: Vector3 = root.transform * Vector3(0.0, 0, hz - 3.4 - 2.2)
+	spots["keitto"] = [Vector3(ksp.x, h(ksp.x, ksp.z), ksp.z), "[E] Muikkukeittokoju: auta Aunea lounasruuhkassa (10–15)", 2.0]
 	# Penkit ja roska-astiat rannan puoleiselle reunalle, juttelijat seisaaltaan.
 	for k in 4:
 		var bx := -hx * 0.6 + k * hx * 0.4
@@ -7164,8 +7182,13 @@ func _build_tori() -> void:
 		var ch := Looks.make(root, _tori_look(rng, true))
 		ch.play("Walk", 0.0)
 		tori_people.append([ch, -hx + 5.0, hx - 5.0, rng.randf_range(0.0, sz.x - 10.0), 1.0 if k % 3 else -1.0, lz, root, ground])
+	# Torin kehys (ax, ay) on peilattu, kun ranta on akselien "väärällä" puolella: tekstit (GRILLI, KAHVI, hintalaput,
+	# kilvet) näkyivät peilikuvina. Käännetään tekstisolmut takaisin (`scene keitto`, kuva _grilli).
+	if root.transform.basis.determinant() < 0.0:
+		for l: Node in root.find_children("*", "Label3D", true, false):
+			(l as Label3D).scale.x *= -1.0
 	if B.diag():
-		print("KAJAANI tori %.0f x %.0f m, pöytiä %d, autoja %d" % [sz.x, sz.y, gi, used])
+		print("KAJAANI tori %.0f x %.0f m, pöytiä %d, autoja %d, peilattu %s" % [sz.x, sz.y, gi, used, root.transform.basis.determinant() < 0.0])
 
 
 ## Nauhat meshiksi ilman välimuistiin tallennusta (torin pinta lisätään katujen jälkeen).
