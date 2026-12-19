@@ -6,6 +6,7 @@
 ##   Asento.report(hahmo, self, [["upperarm_l", "lowerarm_l", "hand_l"]], ["pelvis", "spine_01", "spine_02", "spine_03"])
 
 const Pose := preload("res://scripts/pose.gd")
+const Lapimenot := preload("res://scripts/lapimenot.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 
 const RAJA := 0.035  # luun keskilinjan pienin sallittu rako pintaan (raajan puolipaksuus hihan kanssa)
@@ -434,6 +435,8 @@ static func sukuelimet(ch: Node3D, space: Node3D) -> float:
 		alin.y, pinta])
 	if sauma(ch) > 0.003:
 		print("TESTI VIKA sukuelinten sauma aukeaa (SAUMA-rivi, %s)" % ch.name)
+	if reidet(ch) > 0.005:
+		print("TESTI VIKA sukuelimet reiden sisällä (REISI-rivi, %s)" % ch.name)
 	return syvin
 
 
@@ -479,6 +482,66 @@ static func sauma(ch: Node3D) -> float:
 	print("SAUMA %s: kiinnitysrengas rungosta enintään %.4f m (muutos lepoasennosta), osien saumat enintään %.4f m" % [
 		ch.name, rengas, sauma_osat])
 	return maxf(rengas, sauma_osat)
+
+
+## Sukuelinten verkon pisteiden syvyys reisien sisällä (Lapimenot.parts: säde lihan sisällä, + REISI_PINTA = arvioitu
+## iho); reiden yläpäässä säde kapenee kuten character.gd _gen_reidet (pussi painuu reisien väliin). Palauttaa syvimmän (m) ja tulostaa REISI-rivin, jos tulosta.
+const REISI_PINTA := 0.008
+static func reidet(ch: Node3D, tulosta := true) -> float:
+	var skel: Skeleton3D = ch.skeleton
+	var gm := skel.get_node_or_null("Genitals") as MeshInstance3D
+	if gm == null or not gm.is_visible_in_tree() or ch.body_mi == null:
+		return 0.0
+	var gs: Dictionary = Pose._src_arrays(gm)
+	var ps: Dictionary = Lapimenot.parts(ch)
+	if gs.is_empty() or ps.is_empty():
+		return 0.0
+	# Kiinnityskohdat (tyven rengas ja osien sauma, 2,5 cm säteellä) ovat haaran ihossa: ne eivät ole läpimenoja.
+	var gv: PackedVector3Array = gs.vs
+	var top := -INF
+	var bot := INF
+	for q in gv:
+		top = maxf(top, q.y)
+		bot = minf(bot, q.y)
+	var att := PackedVector3Array()
+	for i in gv.size():
+		if top - gv[i].y < (top - bot) * 0.06:
+			att.append(gv[i])
+		for j in range(i + 1, gv.size()):
+			if gv[i].distance_squared_to(gv[j]) < 1e-10:
+				att.append(gv[i])
+	var vapaa := []
+	for i in gv.size():
+		var ok := true
+		for q in att:
+			if gv[i].distance_to(q) < 0.025:
+				ok = false
+				break
+		if ok:
+			vapaa.append(i)
+	var syvin := 0.0
+	var missa := ""
+	for nm in ["thigh_l", "thigh_r"]:
+		if not ps.has(nm):
+			continue
+		var pt: Dictionary = ps[nm]
+		var gi := skel.get_bone_global_pose(pt.bi).affine_inverse()
+		var ax: Vector3 = pt.a
+		var t0: float = pt.t0
+		var t1: float = pt.t1
+		for i: int in vapaa:
+			var d: Vector3 = gi * _skinned(skel, gm, gs, i) - (pt.c as Vector3)
+			var tt := d.dot(ax)
+			if tt < t0 or tt > t1:
+				continue
+			var kap := lerpf(0.75, 1.0, smoothstep(t0, t0 + (t1 - t0) * 0.15, tt))  # = character.gd GEN_THIGH_TOP, _FROM
+			var syv := Lapimenot._radius(pt, tt, d) * kap + REISI_PINTA - (d - ax * tt).length()
+			if syv > syvin:
+				syvin = syv
+				missa = "%s (lepo %s, t %.2f / %.2f..%.2f)" % [nm, gv[i], tt, t0, t1]
+	if tulosta:
+		print("REISI %s: sukuelimet reiden sisällä syvimmillään %.3f m %s" % [ch.name, syvin, missa])
+	return syvin
 
 
 ## Verkon pisteen vi paikka luurangon avaruudessa nykyasennossa (skinnaus kuten Pose.limb_points, ilman painumaa).

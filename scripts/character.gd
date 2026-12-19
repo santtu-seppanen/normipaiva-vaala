@@ -862,12 +862,19 @@ func _update_pose(delta: float) -> void:
 ## ilman niitä lantion luusta GEN_SEAT_HIP alas (= Pose.HIP_OVER_SEAT), kun reidet ovat taivutettuina yli GEN_SIT.
 const GEN_H := 1.0 / 60.0
 const GEN_DAMP := 0.95
-const GEN_ITER := 2
+const GEN_ITER := 3
 const GEN_BACK := 0.01
 const GEN_CLEAR := 0.014
 const GEN_SEAT_HIP := 0.1
 const GEN_SIT := deg_to_rad(60.0)
 const GEN_LIFT := 0.03  # istuessa ketjun tyvi saa nousta näin paljon istuimen yläpuolelle (tyven pinta lantiossa venyy)
+## Reidet: ketjun nivelet pidetään reisien kappaleiden (Lapimenot.parts, säde lihan sisällä) ulkopuolella nivelen säteen
+## ja GEN_THIGH_PAD:n verran. Reiden yläpäässä (GEN_THIGH_FROM pituudesta) säde kapenee GEN_THIGH_TOP-kertaiseksi, koska
+## pussi painuu reisien väliin. Työntö kiertää niveltä edellisen ympäri (nivelväli säilyy), muuten luut eivät seuraa.
+const GEN_THIGH_PAD := 0.016
+const GEN_THIGH_FROM := 0.15
+const GEN_THIGH_TOP := 0.75
+const GEN_SQUASH := 0.55  # pienin sivuskaala reisien väliin puristuvalle osalle
 var _gen_chains: Array = []
 func _drape_genitals(delta: float) -> void:
 	if _gen_chains.is_empty():
@@ -876,8 +883,16 @@ func _drape_genitals(delta: float) -> void:
 	var sg := skeleton.global_transform
 	var pel := skeleton.get_bone_global_pose(ip)
 	var seat_y := _gen_seat(sg, pel, ip)
+	var thighs := []
+	var ps: Dictionary = Lapimenot.parts(self) if body_mi != null else {}
+	for nm in ["thigh_l", "thigh_r"]:
+		if ps.has(nm):
+			var pt: Dictionary = ps[nm]
+			thighs.append([pt, skeleton.get_bone_global_pose(pt.bi)])
 	for c: Dictionary in _gen_chains:
 		c.seat = seat_y
+		c.thighs = thighs
+		c.sg = sg
 		_gen_chain(c, delta, sg, pel.basis.orthonormalized(), seat_y)
 
 
@@ -917,6 +932,7 @@ func _gen_chain(c: Dictionary, delta: float, sg: Transform3D, pel_b: Basis, seat
 	var n := bones.size()
 	for b in bones:
 		skeleton.set_bone_pose_rotation(b, Quaternion.IDENTITY)
+	skeleton.set_bone_pose_scale(bones[0], Vector3.ONE)
 	skeleton.set_bone_pose_position(bones[0], skeleton.get_bone_rest(bones[0]).origin)
 	var root: Vector3 = sg * skeleton.get_bone_global_pose(bones[0]).origin
 	var seg: float = (sg * skeleton.get_bone_global_pose(bones[1]).origin).distance_to(root)
@@ -953,11 +969,18 @@ func _gen_chain(c: Dictionary, delta: float, sg: Transform3D, pel_b: Basis, seat
 		p = _gen_rajat(c, p, root, base, fwd, seg, sc, seat_y)
 	c.p = p
 	c.prev = pv
-	# Luut nivelestä seuraavaan: lepoasennon suunta (c.dir, kannat identiteettejä) kohti simuloitua.
+	# Reisien väliin puristuva osa litistyy sivusuunnassa (ketjun ensimmäisen luun x-skaala periytyy muille): kapein väli
+	# nivelen kohdalla reiden pintaan (säde + GEN_THIGH_PAD) suhteessa nivelen säteeseen, enintään GEN_SQUASH.
+	var lit := 1.0
+	for k in range(1, n + 1):
+		lit = minf(lit, _gen_vali(c, p[k]) / maxf((c.rad as PackedFloat32Array)[k], 0.005))
+	skeleton.set_bone_pose_scale(bones[0], Vector3(clampf(lit, GEN_SQUASH, 1.0), 1, 1))
+	# Luut nivelestä seuraavaan: lepoasennon suunta (c.dir, kannat identiteettejä) kohti simuloitua. Vanhemman kanta
+	# skaaloineen, jotta litistetyn vanhemman lapsi osoittaa oikeaan suuntaan.
 	var sinv := sg.basis.inverse()
 	var rd: Vector3 = (c.dir as Vector3).normalized()
 	for k in n:
-		var bb := skeleton.get_bone_global_pose(skeleton.get_bone_parent(bones[k])).basis.orthonormalized()
+		var bb := skeleton.get_bone_global_pose(skeleton.get_bone_parent(bones[k])).basis
 		var want := (bb.inverse() * (sinv * (p[k + 1] - p[k]))).normalized()
 		if want.length() > 0.5 and want.dot(rd) > -0.999:
 			skeleton.set_bone_pose_rotation(bones[k], Quaternion(rd, want))
@@ -978,12 +1001,55 @@ func _gen_rajat(c: Dictionary, p: PackedVector3Array, root: Vector3, base: Vecto
 			var f := (q - root).dot(fwd) - minf(back, 0.0) * seg * k
 			if f < -GEN_BACK:
 				q -= fwd * (f + GEN_BACK)
+			q = _gen_reidet(c, q, rad[k])
+			q = p[k - 1] + (q - p[k - 1]).normalized() * seg
 			if seat_y > -INF:
 				var lim := seat_y + rad[k] * sc + GEN_CLEAR
 				if q.y < lim:
 					q.y = lim
 			p[k] = q
 	return p
+
+
+## Nivelen q (maailmassa) vapaa väli lähimmän reiden pintaan (kappaleen säde + GEN_THIGH_PAD); INF, jos reisi ei ole kohdalla.
+func _gen_vali(c: Dictionary, q: Vector3) -> float:
+	var sg: Transform3D = c.get("sg", Transform3D())
+	var best := INF
+	for th: Array in c.get("thighs", []):
+		var pt: Dictionary = th[0]
+		var d: Vector3 = (th[1] as Transform3D).affine_inverse() * (sg.affine_inverse() * q) - (pt.c as Vector3)
+		var tt := d.dot(pt.a)
+		var t0: float = pt.t0
+		var t1: float = pt.t1
+		if tt < t0 or tt > t1:
+			continue
+		var kap := lerpf(GEN_THIGH_TOP, 1.0, smoothstep(t0, t0 + (t1 - t0) * GEN_THIGH_FROM, tt))
+		best = minf(best, (d - (pt.a as Vector3) * tt).length() - Lapimenot._radius(pt, tt, d) * kap - GEN_THIGH_PAD)
+	return best
+
+
+## Nivel q (maailmassa) reisien kappaleiden ulkopuolelle: luun avaruudessa akselilta säteittäin ulos, säde kappaleen säde
+## siihen suuntaan + nivelen säde (verkon mitoissa = luurangon avaruus) + GEN_THIGH_PAD.
+func _gen_reidet(c: Dictionary, q: Vector3, rj: float) -> Vector3:
+	var sg: Transform3D = c.get("sg", Transform3D())
+	for th: Array in c.get("thighs", []):
+		var pt: Dictionary = th[0]
+		var g: Transform3D = th[1]
+		var lq: Vector3 = g.affine_inverse() * (sg.affine_inverse() * q)
+		var d: Vector3 = lq - (pt.c as Vector3)
+		var ax: Vector3 = pt.a
+		var tt := d.dot(ax)
+		var t0: float = pt.t0
+		var t1: float = pt.t1
+		if tt < t0 or tt > t1:
+			continue
+		var radial := d - ax * tt
+		var kap := lerpf(GEN_THIGH_TOP, 1.0, smoothstep(t0, t0 + (t1 - t0) * GEN_THIGH_FROM, tt))
+		var r := Lapimenot._radius(pt, tt, d) * kap + rj + GEN_THIGH_PAD
+		if radial.length() < r and radial.length() > 0.0001:
+			lq = (pt.c as Vector3) + ax * tt + radial.normalized() * r
+			q = sg * (g * lq)
+	return q
 
 
 ## Nivelrajat (Nivelet) luille, joita koodi on kääntänyt animaation päälle: IK-ketjut, otteet ja ohitukset. Animaatiot
