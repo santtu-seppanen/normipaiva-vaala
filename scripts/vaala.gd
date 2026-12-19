@@ -6435,6 +6435,7 @@ func _hip_roof(c: Vector2, f: Vector2, ax: Vector2, bl: float, bd: float, y0: fl
 ## harjakatolla, matala etuosa ja itäsiipi punaisin räystäslistoin, punapilarinen katos.
 var urheilutalo_yard: Node3D
 var urheilutalo_door := Vector3.INF
+var urheilutalo_ovi := {}  # oven sanakirja (doors): main.gd vaihtaa tekstin salibandyvuoron ajaksi (_urheilutalo_yard_tick)
 var urheilutalo_lights: Array[OmniLight3D] = []
 var urheilutalo_win: StandardMaterial3D  # ikkunat: päivällä tummaa lasia, illalla hehkuvat (main.gd _urheilutalo_yard_tick)
 
@@ -6548,8 +6549,16 @@ func _build_urheilutalo() -> void:
 	club.position = at.call(0, front + 0.06, 3.95)
 	club.rotation.y = yaw
 	var poster := B.sign_plate(self, "DISKO\niltaisin klo 19-23\nnuorille 13-17 v", Color(0.12, 0.1, 0.22), Color(1.0, 0.45, 0.85), 0.22, 36, Color(0.95, 0.85, 0.2), "Helvetica Neue")
-	poster.position = at.call(-3.9, front + 0.06, 1.7)
+	# Oven ja ikkunan välissä (u 1,8–3,25): ennen u -3,9, jolloin ikkunan karmi peitti julisteen yläosan.
+	poster.scale = Vector3.ONE * minf(1.0, 1.2 / float(poster.get_meta("width")))
+	poster.position = at.call(-2.52, front + 0.06, 1.75)
 	poster.rotation.y = yaw
+	# Salibandyvuoron ilmoitus oven lasissa (#111 idea 8; vuoro ja ajat keksittyjä). Ei seinälle oven toiselle puolelle:
+	# katoksen pilari (u 2,25) jäisi sen eteen.
+	var sali := B.sign_plate(self, "SALIBANDY\nKarhun vuoro klo 17-19\nkaikki mukaan", Color(0.97, 0.95, 0.88), Color(0.1, 0.25, 0.5), 0.16, 30, Color(0.1, 0.25, 0.5), "Helvetica Neue")
+	sali.scale = Vector3.ONE * minf(1.0, 0.95 / float(sali.get_meta("width")))
+	sali.position = at.call(0.82, front + 0.11, 1.55)
+	sali.rotation.y = yaw
 	# Törmäys: saliosa ja sisäänkäyntisiipi.
 	var body := StaticBody3D.new()
 	add_child(body)
@@ -6559,7 +6568,8 @@ func _build_urheilutalo() -> void:
 		body.add_child(cs)
 	# Ovi: oven eteen parkin puolelle, mopolla ajetaan lähelle.
 	urheilutalo_door = ground.call(0.0, front + 2.4, 0.0)
-	doors.append({"id": "urheilutalo", "pos": urheilutalo_door, "out": Vector3(f.x, 0, f.y), "hint": "Urheilutalolle (iltaisin disko)"})
+	urheilutalo_ovi = {"id": "urheilutalo", "pos": urheilutalo_door, "out": Vector3(f.x, 0, f.y), "hint": "Urheilutalolle (salibandy klo 17–19, disko klo 19–23)"}
+	doors.append(urheilutalo_ovi)
 	# Parkki: ruutuviivat, pyörätelineessä pyöriä ja parkissa pari autoa (asfaltti piirtyy data.parkings-listasta).
 	var pv := front + 9.0
 	for k in 8:

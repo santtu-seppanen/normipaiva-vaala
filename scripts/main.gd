@@ -41,6 +41,7 @@ const Klaffipoyta := preload("res://scripts/klaffipoyta.gd")
 const SiitariInterior := preload("res://scripts/siitari_interior.gd")
 const ApteekkiInterior := preload("res://scripts/apteekki_interior.gd")
 const UrheilutaloInterior := preload("res://scripts/urheilutalo_interior.gd")
+const SalibandyGame := preload("res://scripts/salibandy_game.gd")
 ## Rautatieasemien odotussali (station_interior.gd): juopot ja narkkarit, rahakätkö viinahörpystä.
 const StationInterior := preload("res://scripts/station_interior.gd")
 const ASEMA_INT_POS := Vector3(0, 0, -16000)
@@ -399,6 +400,7 @@ const OPEN_HOURS := {
 	"lava": Vector2(20 * 60, 1 * 60),     # Oulujärven lavan tanssit
 	"apteekki": Vector2(9 * 60, 17 * 60), # Vaalan apteekki
 	"urheilutalo": Vector2(19 * 60, 23 * 60),  # Vaalan Karhun nuorisodisko urheilutalolla (iltaisin)
+	"salibandy": Vector2(17 * 60, 19 * 60),  # Karhun salibandyvuoro urheilutalolla ennen diskoa (#111 idea 8)
 	"linja_asema": Vector2(6 * 60, 23 * 60),  # Kajaanin linja-autoaseman odotushalli
 	"matkahuolto": Vector2(7 * 60, 19 * 60),  # Matkahuollon tiski odotushallissa
 	"manta": Vector2(9 * 60, 3 * 60),  # Mantan Grillin piste linja-autoasemalla (yöllä bussien ja baarien väki)
@@ -12179,6 +12181,8 @@ func _make_mopo_trip() -> void:
 			if id == "veturitalli":
 				tilat.first("vvaala_ovi", 0.0)  # päiväkirjaan: elokuvapäivistä kuultu (ovella aikataulu)
 				return "" if _vvaala_auki() else _vvaala_kiinni_teksti()
+			if id == "urheilutalo" and is_open("salibandy"):
+				return ""
 			return closed_text({"kmarket": "kauppa", "siitari": "siitari", "lava": "lava", "apteekki": "apteekki", "urheilutalo": "urheilutalo"}[id]) if id in ["kmarket", "siitari", "lava", "apteekki", "urheilutalo"] else ""
 		mopo_trip.door_hidden = func(id: String) -> bool: return (id == "kokko" and not _juhannus()) or (id == "viski" and "viski" in viina_found) or \
 			(id == "katko" and asema_katkot.get("vaala", 0) != 1) or (id == "portti" and _lava_pass_now() != "") or (id == "klaffipoyta" and klaffipoyta) or \
@@ -14408,7 +14412,10 @@ func _on_vaala_door(id: String) -> void:
 		"apteekki":
 			_enter_apteekki()
 		"urheilutalo":
-			_enter_urheilutalo()
+			if is_open("salibandy"):
+				_start_salibandy()
+			else:
+				_enter_urheilutalo()
 		"asema":
 			_enter_asema("vaala")
 		"laituri":
@@ -14636,6 +14643,77 @@ func _on_urheilutalo_acted(kind: String) -> void:
 		_show_message("DJ: \"Toivebiisit täytyy kysyä edellisellä viikolla. Tänään soi tää.\"", 3.5)
 
 
+## Salibandyilta urheilutalolla (#111 idea 8, salibandy_game.gd): Karhun vuoro klo 17–19 ennen diskoa, kolme kolmea
+## vastaan. Kerran päivässä, ei rahaa: liikunta laskee stressiä, voitto nostaa moraalia ja mainetta.
+const SALI_GAME_MIN := 45.0
+var _sali_game: Node3D
+var _sali_day := -1
+var _sali_kello := 0.0  # kello vuoron alkaessa: vuoro vie vähintään SALI_GAME_MIN, vaikka ottelu on kolme minuuttia
+
+
+func _start_salibandy(force := false) -> bool:
+	if _sali_game != null:
+		return false
+	if not force and _sali_day == day:
+		_show_message("Jarkko ovella: \"Sinä pelasit jo tänään. Vuoro on taas huomenna viideltä.\"", 3.5)
+		return false
+	if not force and tilat.value("humala") > 0.3:
+		_show_message("Jarkko ovella nuuhkaisee: \"Kaljapäissä ei kaukaloon. Tuu huomenna selvänä.\"", 3.5)
+		return false
+	_sali_day = day
+	_sali_kello = clock_min
+	tilat.first("salibandy", 0.2)
+	mopo_trip.stop()
+	_mopo_foot_inside()
+	state = "minigame"
+	_mopo_label.visible = false
+	_compass.visible = false
+	_hud.visible = false
+	_hint.text = ""
+	Sfx.play("door", -3.0)
+	var g := SalibandyGame.new()
+	g.position = URHEILUTALO_INT_POS + Vector3(0, 0, 400)
+	g.finished.connect(_on_salibandy_finished)
+	_sali_game = g
+	add_child(g)
+	return true
+
+
+func _on_salibandy_finished(r: Dictionary) -> void:
+	_sali_game = null
+	Sfx.play("door_close", -3.0)
+	state = _vaala_state
+	_mopo_label.visible = true
+	_compass.visible = true
+	_hud.visible = true
+	_mopo_resume()
+	var msg := ""
+	if r.get("quit", false):
+		_advance_clock(10.0)
+		tilat.add("stressi", -0.05)  # suurempi on parempi: kesken lähteminen nolottaa
+		msg = "Lähdit kesken vuoron. Karhu jäi pelaamaan kahdella kolmea vastaan."
+	else:
+		_advance_clock(maxf(0.0, SALI_GAME_MIN - (clock_min - _sali_kello)))
+		_eat(0.15)
+		tilat.add("vireys", -0.15)
+		tilat.add("stressi", 0.1)
+		var tulos := "%d–%d" % [int(r.omat), int(r.vieraat)]
+		if r.voitto:
+			tilat.first("salibandy_voitto", 0.3)
+			tilat.add("moraali", 0.12)
+			maine += 1.0
+			msg = "Karhu voitti Uiton %s. Hiki virtaa ja olo on kevyt. Maine +1." % tulos
+		elif r.tasan:
+			tilat.add("moraali", 0.05)
+			msg = "Tasapeli %s. Hiki virtaa ja olo on kevyt." % tulos
+		else:
+			msg = "Uitto vei vuoron %s. Hiki tuli silti." % tulos
+		if int(r.maalit) > 0:
+			msg += " Omia maaleja %d." % int(r.maalit)
+	_save_game()
+	_show_message(msg, 5.0)
+
+
 ## Teinit urheilutalon pihalla vain disko-aikaan (vaala.gd urheilutalo_yard).
 func _urheilutalo_yard_tick() -> void:
 	if not _vaala_valmis():
@@ -14645,6 +14723,10 @@ func _urheilutalo_yard_tick() -> void:
 	if yard != null:
 		var evening := is_open("urheilutalo")
 		yard.visible = evening
+		if is_open("salibandy"):
+			vl.urheilutalo_ovi["text"] = "Karhun salibandyvuoro: mukaan peliin"
+		else:
+			vl.urheilutalo_ovi.erase("text")
 		vl.urheilutalo_win.emission_energy_multiplier = 1.6 if evening else 0.0
 		for l in vl.urheilutalo_lights:
 			l.visible = evening
@@ -18763,7 +18845,8 @@ func closed_text(place: String, at := -1.0) -> String:
 		return ""
 	var span: Vector2 = OPEN_HOURS[place]
 	if place == "urheilutalo":
-		return "Urheilutalolla on disko iltaisin: ovet aukeavat klo %d, disko loppuu klo %d." % [int(span.x / 60.0), int(span.y / 60.0)]
+		var sb: Vector2 = OPEN_HOURS["salibandy"]
+		return "Urheilutalo on kiinni. Karhun salibandyvuoro klo %d–%d, disko klo %d–%d." % [int(sb.x / 60.0), int(sb.y / 60.0), int(span.x / 60.0), int(span.y / 60.0)]
 	var verb := "alkaa" if place == "lava" else "aukeaa"
 	return "%s on kiinni: %s klo %d (auki %d–%02d)." % [OPEN_NAMES[place], verb, int(span.x / 60.0), int(span.x / 60.0),
 		int(span.y / 60.0)] if place != "lava" else "Lavatanssit alkaa klo %d (tanssit %d–%02d)." % [int(span.x / 60.0),
@@ -19429,7 +19512,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus":
+				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.

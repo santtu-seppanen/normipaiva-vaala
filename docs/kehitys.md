@@ -1269,6 +1269,15 @@ kohdistimen liike, reunan kierto ja seuraava kortti, leima, väärä leima ja v�
 ohjattu `rig`:llä), toinen kierros salin pelaajalle, palkinnot, kello, päiväraja, toinen ilta estetty, pääpalkinto
 (ostokortti), keskeytys ja täydellisen pelaajan voitto-osuus simuloituna (300 kierrosta, 20–50 %). Kuvat `_bingo_ovi`,
 `_alku`, `_huuto`, `_vaara_huuto`, `_rivi`, `_bingo`, `_voitto`, `_kierros2`, `_havio`, `_loppu`, `_kaksi_rivia`, `_paavoitto` sekä `_talo` ja `_katutaso` (julkisivu kadun yli, vertailu 1989 kuvaan).
+`--scene=salibandy` (`tools/testit/salibandy.gd`): salibandyilta Vaalan Karhun urheilutalolla. Ovi päivällä kiinni
+ja kertoo vuoron, vuoron aikana (17.30) ovi vie peliin, humalassa ei pääse, aloitus (pallo pelaajalla keskipisteessä),
+liike, laidat ja viistetty kulma, laukaus ja maali, aloitus maalin jälkeen vastustajalle, syöttö, syötön pyyntö, riisto
+(liian kaukaa, epäonnistunut, onnistunut), pallo pysyy kaukalossa, vastustajan maali, loppu ja vaikutukset (45 min
+kellosta, maine vain voitosta, kerran päivässä), lopetus kesken ja tasapaino: tekoäly pelaa kuusi ottelua
+(`simulate`), maaleja 2–12 ottelussa ja kumpikin joukkue tekee maaleja. Kuvat `_kyltti_a` (disko), `_kyltti_b`
+(salibandy), `_ovi`, `_alku`, `_ylta`, `_sali`, `_katsojat`, `_taulu`, `_lahi_pelaaja`, `_lahi_kadet`,
+`_lahi_pelaaja_takaa`, `_lahi_pelaaja_ylta`, `_lahi_vastustaja`, `_lahi_maalikehikko`, `_lahi_juoksu_ylta`, `_peli`,
+`_lahi_juoksu`, `_laukaus`, `_maali`, `_maali_lahi`, `_loppu` ja `_jalkeen`.
 `--scene=eu_hakemus` (`tools/testit/eu_hakemus.gd`): EU-tukihakemus Kaisuan tilalla. Isännän valinta avaa mittauksen,
 lomaketta ei saa ennen mittausta, paalu vain pellon reunalla, paalut kulmiin ja sulkeminen ensimmäisellä (ala = pellon
 ala), kesken olevan lohkon ohje, viimeisimmän paalun poisto, suljetun lohkon uusinta, oikaistu mittaus on liian pieni,
