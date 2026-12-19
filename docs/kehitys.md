@@ -1079,9 +1079,11 @@ tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm
   sauma) saavat lähimmän rungon pisteen painot (`_body_skin_near`), joten liitos liikkuu rungon ihon mukana. Ketjut
   simuloidaan joka ruudussa (verlet, painovoima, vaimennus `GEN_DAMP`, taivutusjäykkyys tyvestä kärkeen): seistessä ne
   roikkuvat ja heilahtavat lantion liikkeessä, istuessa laskeutuvat istuimelle (pinta kontaktilaatikoista tai ilman
-  niitä lantion luusta 0,1 m alas, kun reidet ovat koukussa) ja asettuvat sen päälle ja reunan yli. Nivelet pidetään
-  reisien kappaleiden ulkopuolella (`Lapimenot.parts`, `_gen_reidet`, työntö kiertää niveltä edellisen ympäri), ja reisien
-  väliin puristuva osa litistyy sivuttain (ketjun ensimmäisen luun x-skaala, `GEN_SQUASH`). Tarkistukset
+  niitä lantion luusta 0,1 m alas, kun reidet ovat koukussa) ja asettuvat sen päälle ja reunan yli. Reidet työntävät
+  niveliä pehmeällä jousivoimalla (`Lapimenot.parts`, `_gen_reisivoima`, `GEN_THIGH_K`), joka lisätään liikkeeseen
+  painovoiman tapaan ja jonka kosketuksessa normaalinopeus vaimenee; työntö ei vie taaksepäin reisien väliin. Kova siirto
+  nivelvälin rajoitteen sisällä (19.12. ensimmäinen korjaus) taisteli jäykkyyden kanssa: penis jäi sivulle vaakaan ja
+  hytkyi. Tarkistukset
   `tools/testit/asento.gd`: `Asento.sukuelimet` (läpimeno istuimeen, ei sietorajaa), `Asento.sauma` (kiinnitysrenkaan
   etäisyyden muutos rungosta ja osien sauma, raja 3 mm) ja `Asento.reidet` (verkon pisteet reisien sisällä, raja 5 mm), saunatesteissä (`sisasauna`, `mokkisavusauna`,
   `tynnyri_loylyt`, `loyly_kuvat`). Haaran lähikuvat ja magentakuvat: `aja.sh tscn tools/testit/loyly_kuvat.tscn`
