@@ -95,7 +95,7 @@ static var _lisa := {}  # tyyppi -> {verkon nimi: [Mesh, Skin, Transform3D]} tie
 ## pisteen painot (lantio ja reidet, _body_skin_near), joten rengas liikkuu rungon ihon mukana eikä sauma repeä. Aiemmin kärki seurasi reisiä lineaarisella painotuksella, jolloin istuessa verkko litistyi lauteen
 ## pintaan haaran ihon alle ja penis näytti menevän lauteen läpi (19.12.).
 const GEN_BONE := "genitals_"
-const GEN_CHAINS := [["p", 4, [0.14, 0.06, 0.04, 0.03]], ["s", 3, [0.1, 0.05, 0.03]]]
+const GEN_CHAINS := [["p", 4, [0.07, 0.05, 0.04, 0.03]], ["s", 3, [0.1, 0.05, 0.03]]]
 const GEN_ATTACH := 0.016
 const GEN_SIZE := [1.5, 1.15]  # penis ja pussi suuremmiksi tyvestä (MakeHumanin apuverkko oli pieni, 19.12.)
 
