@@ -3291,6 +3291,74 @@ func _on_cooper_finished(r: Dictionary) -> void:
 			" Maine +%d." % int(fame) if fame > 0.0 else ""]
 	_save_game()
 	_show_message(msg, 6.0)
+
+
+## Valatilaisuus Hoikankankaan Lippukentällä (vala_game.gd, #111 idea 17): perjantaisin ja lauantaisin klo 12–15, kerran
+## päivässä, ei humalassa. Pelataan maailmassa (retki_varuskunta.gd vala_root). Ei rahaa: moraalia ja mainetta arvosanan
+## mukaan ja kenttälounas (hernekeitto). Vie kellosta 75 min (kesken 20 min). Keksittyä: päivät, kellonaika ja se, että
+## kertausharjoituksen osasto seisoo valajoukon jatkona.
+const ValaGame := preload("res://scripts/vala_game.gd")
+const VALA_PAIVAT := [4, 5]
+var _vala_day := -1
+var _vala_game: Node3D
+
+
+func _start_vala(force := false) -> bool:
+	if _vala_game != null or retki_int == null or not ("vala_root" in retki_int) or retki_int.vala_root == null:
+		return false
+	if not force and (_weekday() not in VALA_PAIVAT or clock_min < 12.0 * 60.0 or clock_min >= 15.0 * 60.0):
+		_show_message("Lippukenttä on tyhjä. Kyltissä: valatilaisuus perjantaisin ja lauantaisin klo 12–15.", 4.0)
+		return false
+	if not force and _vala_day == day:
+		_show_message("Vääpeli: \"Vala vannotaan kerran. Lounasjono on tuolla.\"", 3.5)
+		return false
+	if not force and tilat.value("humala") > 0.3:
+		_show_message("Vääpeli haistaa viinan: \"Tuossa kunnossa et seiso lipun edessä. Pois kentältä.\"", 4.0)
+		return false
+	_vala_day = day
+	_minigame_prev = state
+	state = "minigame"
+	retki_int.walker.controls_enabled = false
+	retki_int.walker.visible = false  # rivissä seisoo pelin oma hahmo
+	_hud.visible = false
+	_hint.text = ""
+	var g := ValaGame.new()
+	g.drunk = _hand_shake()
+	g.finished.connect(_on_vala_finished)
+	_vala_game = g
+	(retki_int.vala_root as Node3D).add_child(g)
+	return true
+
+
+func _on_vala_finished(r: Dictionary) -> void:
+	_vala_game = null
+	state = _minigame_prev
+	if retki_int != null:
+		retki_int.walker.visible = true
+		retki_int.walker.controls_enabled = true
+		retki_int.block_interact()
+	_hud.visible = true
+	var msg := ""
+	if r.get("quit", false):
+		_advance_clock(20.0)
+		tilat.add("moraali", -0.05)
+		msg = "Lähdit rivistä kesken valatilaisuuden. Vääpeli katsoo perään, omaiset myös."
+	else:
+		_advance_clock(75.0)
+		_eat(0.4)
+		var g := String(r.get("grade", ""))
+		var fame := 3.0 if g == "Kiitettävä" else 1.0 if g == "Hyvä" else 0.0
+		maine = clampf(maine + fame, 0.0, 100.0)
+		tilat.first("vala", 0.3)
+		if g == "Kiitettävä":
+			tilat.first("vala_kiitettava", 0.4)
+		tilat.add("moraali", 0.15 if g == "Kiitettävä" else 0.08 if g == "Hyvä" else 0.0 if g == "Tyydyttävä" else -0.08)
+		msg = "Valatilaisuus: %d pistettä, %s. Kenttälounaalla hernekeittoa ja pannukakkua pakista.%s" % [int(r.get("pisteet", 0)), g.to_lower(),
+			" Maine +%d." % int(fame) if fame > 0.0 else ""]
+	_save_game()
+	_show_message(msg, 6.0)
+
+
 ## Muikunverkot (#111 idea 6): Aarnen soutuveneellä Vaalan satamasta Oulujärvelle aamupäivällä klo 8–12, kerran päivässä
 ## (muikku_game.gd). Aarne ostaa saaliin laiturilla; järvelle lopetettu (Esc) reissu ei tuota mitään.
 const MuikkuGame := preload("res://scripts/muikku_game.gd")
@@ -5847,6 +5915,8 @@ func _varuskunta_acted(kind: String) -> void:
 			_show_message("Varuskuntaravintola Hoikanhovi: ruokailu on varusmiehille ja henkilökunnalle. Hernekeiton tuoksu leijuu ulos asti.", 4.0)
 		"cooper":
 			_start_cooper()
+		"vala":
+			_start_vala()
 		"sotku":
 			_start_sotku()
 	retki_int.block_interact()
@@ -16154,6 +16224,7 @@ func _load_game() -> void:
 	_ammunta_day = cfg.get_value("paivarajat", "ammunta", -1)
 	_sulkeiset_day = cfg.get_value("paivarajat", "sulkeiset", -1)
 	_cooper_day = cfg.get_value("paivarajat", "cooper", -1)
+	_vala_day = cfg.get_value("paivarajat", "vala", -1)
 	_sotku_day = cfg.get_value("paivarajat", "sotku", -1)
 	_bingo_day = cfg.get_value("paivarajat", "bingo", -1)
 	_keitto_day = cfg.get_value("paivarajat", "keitto", -1)
@@ -16276,6 +16347,7 @@ func _save_game() -> void:
 	cfg.set_value("paivarajat", "ammunta", _ammunta_day)
 	cfg.set_value("paivarajat", "sulkeiset", _sulkeiset_day)
 	cfg.set_value("paivarajat", "cooper", _cooper_day)
+	cfg.set_value("paivarajat", "vala", _vala_day)
 	cfg.set_value("paivarajat", "sotku", _sotku_day)
 	cfg.set_value("paivarajat", "bingo", _bingo_day)
 	cfg.set_value("paivarajat", "keitto", _keitto_day)
@@ -19091,7 +19163,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku":
+				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.

@@ -1278,6 +1278,16 @@ läpipeluu (vähintään 5 annosta). Asiakasjärjestys ohjataan `rig`:llä ja ke
 `_koju_takaa`, `_koju_ylta`, `_tori`, `_grilli` (torin vanhan grillikioskin kyltti: torin kehys on peilattu, ja tekstien
 pitää näkyä oikein päin), `_alku`, `_perkaus`, `_mummo`, `_annostelu`, `_kiitos`, `_liian_kuuma`, `_laiha`, `_kiehuu`,
 `_loppu`, `_paluu`, `_botti`.
+`--scene=vala` (`tools/testit/vala.gd`): valatilaisuus Hoikankankaan Lippukentällä. E-paikka, kyltti ja vihje, kiinni
+klo 16 ja maanantaina, aloitus perjantaina klo 12:30, rivistö (14 sotilasta, pelaaja eturivissä), rajaus (pelaaja
+vähintään 60 px; rivistö, komentaja, esilukija ja lippu ruudulla), ASENTO oikein, huojunta ilman korjausta (kallistus
+näkyy, horjahdus), korjaamalla pysyy pystyssä, nauru myöhässä ja pidätetty, vala (kuudestatoista vuorosta 14 oikein,
+huuto esilukijan päälle kirjataan kerran), käännöksen ennakointi, väärä näppäin marssikomentoon, marssi, loppu ja
+pisteet, paluu (ei rahaa, kello, päiväraja, ensikerta), toinen kerta estetty, keskeytys ja botin läpipeluu (100
+pistettä, kiitettävä, maine +3). Testi ohjaa `auto`-tilassa (`press`, `set_axis`, `set_voice`). Kuvat `_paikka`,
+`_kentta`, `_kyltti` (pelimaailma), `_alku`, `_asento`, `_huojuu`, `_nauru`, `_vala_esilukija`, `_vala_joukko`,
+`_vala_vaarin`, `_valmistava`, `_marssi`, `_loppu`, `_paluu`, `_botti_puhe` ja lähikuvat kiinteällä kameralla
+(`set_cam`): `_lahi_rivi`, `_lahi_lepo_takaa`, `_lahi_puhuja`, `_lahi_lippu`, `_lahi_katsomo`, `_lahi_huojuu`, `_ylta`.
 `--scene=sulku` (`tools/testit/sulku.gd`): sulkuvahdin apulaisena Tervakanavalla. E-paikka ja vihje Kajaanin
 TERVAKANAVA-kyltillä, kiinni illalla, aloitus iltapäivällä, alkutila (yläportti kiinni, alaportti auki, kammio alhaalla),
 rajaus kummallakin portilla (pelaaja vähintään 55 px, portin lehti vähintään 100 px), kolme virhettä (yläluukku alaportin
