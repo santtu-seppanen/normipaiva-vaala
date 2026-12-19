@@ -759,6 +759,30 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     1,5 h. Hyvästä illasta (≥ 80 %) saa päiväkirjan sivutehtävän "Ensi-ilta" (`teatteri_valmis`) ja kerran maine +1.
     Lavamieheksi pääsee kerran päivässä, ja Mantan Grillillä kerrotaan asiasta juoruna. Keksittyä: näytelmä,
     näyttelijät, vaiheet, esitysaika ja näyttämön sisätila (V-184). Testi `--scene=teatteri`.
+  - **Lehdenjako Kainuun Sanomien talolta** (#111 idea 10, `lehdenjako_game.gd`, `kajaani.gd _build_lehdenjako_spot`,
+    `main.gd _start_lehdenjako`): Kainuun Sanomien talon (Kauppakatu 34) oven pielessä on kyltti "Kainuun Sanomat,
+    jakelu: lehdenjakajia otetaan iltaisin klo 21 alkaen". Illalla klo 21 jälkeen (selvin päin) pelaaja saa yöksi
+    jakovuoron. Peli on pelimaailmassa: aamuyön tyhjässä keskustassa (ei autoja eikä kulkijoita, ruudulla sinertävä
+    hämärä, joka vaalenee aamua kohti) pelaaja kulkee omalla hahmollaan lehtilaukku lanteilla. Laukussa on kymmenen
+    lehteä ja listalla kahdeksan tilaajaa talon ympärillä (Pohjolankatu 33 ja 35, Kauppakatu 21, 23, 25, 28 ja 30,
+    Välikatu 19). Kello käy 4.10:stä 6.00:aan (270 s). Tilaajia on kahta lajia: luukku on postilaatikko talon oven
+    pielessä, ja vieressä on naapurin laatikko, joka ei tilaa lehteä (nimi ja kirjain luetaan kilvestä tai
+    näppäinohjeesta; väärään laatikkoon jaettu lehti menee hukkaan), ja rappu on talon ovi kynnysportaineen ja
+    osoitekilpineen. Toiminto (E) jakaa lehden lähimpään laatikkoon tai rappuun; nuoli ruudun alareunassa näyttää
+    suunnan ja matkan lähimmälle jakamattomalle tilaajalle. Haitat: rappujen edessä kivetys on kasteesta märkä, ja
+    juosten (Shift) sen yli liukastuu (kaatuminen, päällimmäinen lehti kastuu). Kahdella pihalla nukkuu pystykorva
+    ketjussa kopin edessä (Musti ja Reku): juoksuaskelet 6,5 m:n sisällä tai alle 1,2 m:n päästä kulkeminen herättävät
+    sen, se hyökkää ketjun mitan (4,8 m) päähän ja puree lahkeesta, ja haukku herättää naapureita (kello hyppää
+    eteenpäin). Kävellen laatikolle pääsee herättämättä, ja herännyt koira käpertyy takaisin nukkumaan, kun pysyy
+    hetken poissa. Jako päättyy, kun kaikki kahdeksan on jaettu, laukku on tyhjä tai kello lyö kuusi. Palkka (rehellistä
+    ansiota): 3 mk kuivasta ja 1,50 mk kastuneesta lehdestä, 6 mk lisä, jos kaikki on jaettu ennen kuutta, ja 2 mk pois
+    väärästä laatikosta (enintään 30 mk). Jaon jälkeen pelaaja nukkuu jakelun taukohuoneen sohvalla ja päivä vaihtuu
+    Kajaanissa (kello 8, vireys −0,25 lyhyistä unista); kaikki ajoissa ja oikein jaettuna maine +2, vähintään viisi
+    +1, kesken jättäminen (F) −1 eikä palkkaa. Kainuun Sanomat on Kajaanin aamulehti (perustettu 1918). Keksittyä:
+    jakelureitti, tilaajat ja nimet, postilaatikot (keskustan liike- ja kerrostaloissa lehti jaettiin oikeasti oven
+    postiluukkuun tai rappukäytävään), koirat ja kopit liiketalojen edessä, yövuoron järjestely, taukohuone ja palkka;
+    jakelusta ei löytynyt lähdettä. Ovet ovat pelin talojen omia ovia (kadun puoleisen seinän keskellä), eivät
+    oikeiden rappujen paikkoja. Pelissä ei ole yövalaistusta: hämärä on ruudun sävy.
   - **Sotilassoittokunnan rumpalina** (#111 idea 14, `soittokunta_game.gd`, `kajaani.gd _build_soittokunta_spot`,
     `main.gd _start_soittokunta`): Kauppakadun ja Urho Kekkosen kadun kulmassa on kyltti "Kainuun Sotilassoittokunta,
     marssi torille la klo 12". Lauantaisin klo 11–14 pelaaja pääsee kerran päivässä (selvin päin) kuumeisen rumpalin

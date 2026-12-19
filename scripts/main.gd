@@ -3959,6 +3959,67 @@ func _on_sulku_finished(r: Dictionary) -> void:
 	_show_message(msg, 6.0)
 
 
+## Lehdenjako Kainuun Sanomien talolta (#111 idea 10, lehdenjako_game.gd): jakelun kyltiltä (kajaani.gd spot
+## "lehdenjako") illalla klo 21 jälkeen, selvin päin. Peli on aamuyön jako (kello 4.10–6.00) pelaajan omalla kävelijällä
+## Kajaanin keskustassa. Jaon jälkeen pelaaja nukkuu jakelun taukohuoneessa ja päivä vaihtuu kuten Valjuksessa
+## (_kajaani_morning), mutta ilmaiseksi ja lyhyin unin (vireys -0,25). Palkka on rehellistä ansiota.
+const LehdenjakoGame := preload("res://scripts/lehdenjako_game.gd")
+const LEHTI_ALKAA := 21.0 * 60.0
+var _lehti_game: Node3D
+
+
+func _start_lehdenjako(force := false) -> bool:
+	if kajaani == null or _lehti_game != null:
+		return false
+	if not force and _awake_min() < LEHTI_ALKAA - DAY_START:
+		_show_message("Jakelun ovi on kiinni. Kyltissä: lehdet tulevat painosta yöllä, jakajia otetaan iltaisin klo 21 alkaen.", 4.5)
+		return false
+	if not force and tilat.value("humala") > 0.3:
+		_show_message("Jakelupäällikkö katsoo pitkään: \"Nukupa pääsi selväksi. Lehti jaetaan suorin jaloin.\"", 3.5)
+		return false
+	tilat.first("lehdenjako", 0.2)
+	_minigame_prev = state
+	state = "minigame"
+	kajaani.busy = true
+	_hud.visible = false
+	_hint.text = ""
+	var g := LehdenjakoGame.new()
+	g.finished.connect(_on_lehdenjako_finished)
+	_lehti_game = g
+	kajaani.add_child(g)
+	return true
+
+
+func _on_lehdenjako_finished(r: Dictionary) -> void:
+	_lehti_game = null
+	state = _minigame_prev
+	kajaani.busy = false
+	kajaani.walker.controls_enabled = true
+	_hud.visible = true
+	var intro := ""
+	if r.get("quit", false):
+		maine = clampf(maine - 1.0, 0.0, 100.0)
+		intro = "Jätit lehtinipun kesken jaon Kainuun Sanomien rappuun ja nukuit loppuyön jakelun taukohuoneen sohvalla.\n"
+	else:
+		var palkka := float(r.get("palkka", 0.0))
+		if palkka > 0.0:
+			ansio(palkka, "rehellinen")
+		if r.get("ajoissa", false) and int(r.get("vaarat", 0)) == 0:
+			tilat.first("lehdenjako_kaikki", 0.3)
+			maine = clampf(maine + 2.0, 0.0, 100.0)
+		elif int(r.get("jaettu", 0)) >= 5:
+			maine = clampf(maine + 1.0, 0.0, 100.0)
+		intro = "Jaoit aamuyöllä %d/%d Kainuun Sanomat (palkka %s) ja nukuit pari tuntia jakelun taukohuoneen sohvalla.\n" % [
+			int(r.get("jaettu", 0)), int(r.get("tilaajia", 8)), _eur(palkka)]
+	_kajaani_morning(intro, "Huomenta Kajaanista! Kello %s. Lehti on luettu jo joka keittiössä." % _hhmm(DAY_START))
+	var sp: Array = kajaani.spots.get("lehdenjako", [])
+	if not sp.is_empty():
+		kajaani.enter_at(sp[0], kajaani.lehdenjako_yaw)
+		kajaani.block_interact()
+	tilat.add("vireys", -0.25)  # lyhyet unet sohvalla
+	_save_game()
+
+
 ## Kainuun Sotilassoittokunnan rumpalina (#111 idea 14, soittokunta_game.gd): Kauppakadun kyltiltä (kajaani.gd spot
 ## "soittokunta") lauantaisin klo 11–14, kerran päivässä, ei humalassa. Pelimaailmassa: marssi Kauppakatua torin ohi,
 ## Lönnrotinkadun kautta torin laitaan Brahen patsaalle. Ei rahaa: torikahvit, moraalia ja mainetta arvosanan mukaan.
@@ -5046,6 +5107,8 @@ func _on_kajaani_acted(kind: String) -> void:
 			_start_sulku()
 		"soittokunta":
 			_start_soittokunta()
+		"lehdenjako":
+			_start_lehdenjako()
 		"linja_halli0", "linja_halli1":
 			_enter_linja(int(kind.substr(11)))
 		"linja_laituri1":
@@ -19316,7 +19379,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta":
+				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
