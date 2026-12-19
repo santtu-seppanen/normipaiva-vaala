@@ -65,6 +65,7 @@ func _run_e3() -> void:
 	looks.append(["minttu_sandaali", Looks.MINTTU])
 	_jakauma()
 	looks.append(["sinikka_bikini", Looks.sinikka_bikini()])
+	looks.append(["tuppi_sukat", (load("res://scripts/tuppi_game.gd") as GDScript).rasy_look(Looks.player("farkut"), 1)])  # V-232: miehen sukat
 	for i in looks.size():
 		var ch: Node3D = Looks.make(self, looks[i][1])
 		ch.position = Vector3(i * 1.2, 0, 0)
@@ -77,6 +78,14 @@ func _run_e3() -> void:
 		print("KENKA %s tyyppi %s" % [r[0], r[1].shoe_type])
 	if row[3][1].shoe_type != "sandaali" or row[5][1].shoe_type != "paljas":
 		print("TESTI VIKA Sinikan kengät: arki %s (odotus sandaali), bikini %s (odotus paljas)" % [row[3][1].shoe_type, row[5][1].shoe_type])
+	_paljas_mpfb(row[5][1], row[5][0])
+	# Tuppi-pelin vaihe 1 (sukkasillaan): miehen paljaan jalan verkko sukan värisenä (tuppi_game.gd rasy_look "sukat").
+	var fe: Node = row[6][1].find_child("Feet", true, false)
+	var sukka: bool = fe != null and (fe as MeshInstance3D).is_visible_in_tree() and fe.material_override is StandardMaterial3D \
+		and (fe.material_override as StandardMaterial3D).albedo_color.is_equal_approx(Color(0.93, 0.93, 0.9))
+	print("KENKA tuppi_sukat: Feet %s, sukan värinen %s" % [fe != null, sukka])
+	if not sukka:
+		print("TESTI VIKA tuppi_sukat: miehen sukat eivät näy sukkasillaan-vaiheessa (V-232)")
 	_measure()
 	for r in row:
 		await _views(r[0], r[1])
@@ -95,6 +104,26 @@ func _run_e3() -> void:
 		_sheet(nm + "_kavely", [nm + "_kavely_0", nm + "_kavely_1", nm + "_kavely_2", nm + "_varpaat"])
 	print("KENKA valmis ", ProjectSettings.globalize_path(out))
 	get_tree().quit()
+
+
+## MPFB-hahmon eksplisiittinen paljas jalka (bikiniasu, V-232): ei näkyvää kenkäverkkoa (shoes01..06), paljaat jalkaterät
+## (Feet) näkyvissä. Quaternius-hahmolla paljas jalka on vartalon jalkaterä, joten tarkistus vain MPFB:lle.
+func _paljas_mpfb(ch: Node3D, nm: String) -> void:
+	if ch.get("_mpfb_kind") == null or String(ch._mpfb_kind) == "":
+		print("KENKA %s ei MPFB-hahmo: paljaan jalan tarkistus ohitettu" % nm)
+		return
+	var kenka := []
+	var feet := false
+	for mi: MeshInstance3D in ch.find_children("*", "MeshInstance3D", true, false):
+		if not mi.is_visible_in_tree():
+			continue
+		if mi.name.begins_with("shoes"):
+			kenka.append(String(mi.name))
+		if mi.name == "Feet":
+			feet = true
+	print("KENKA %s paljas MPFB: kenkäverkot %s, Feet %s" % [nm, kenka, feet])
+	if not kenka.is_empty() or not feet:
+		print("TESTI VIKA %s: paljas jalka MPFB:llä, mutta kenkäverkot %s ja Feet %s (V-232)" % [nm, kenka, feet])
 
 
 ## Sandaalin hihnat ihon pinnassa: jokaisen hihnan ulkopinnan kärjen etäisyys lähimpään ihon kärkeen lepoasennossa.

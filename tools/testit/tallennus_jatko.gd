@@ -512,6 +512,24 @@ func _valmistele_valianimaatio() -> bool:
 	await _frames(2)
 	main._jatko_kirjaa()
 	var vapaa: Dictionary = main._jatko.duplicate(true)
+	# V-258 (8): aiemman Tanelin taksin hinta ei hyvity, jos välianimaatiossa maksetaan muuta saman verran. Synkroninen
+	# tarkistus ilman ruutuja (välianimaation lippu ja tila käsin, palautetaan heti).
+	var tf0: float = main._taneli_fare
+	var hinta := 37.13
+	main._taneli_fare = hinta
+	main.money -= hinta
+	main.state = "cutscene"
+	main.cutscene.busy = true
+	var mk_muu: Dictionary = main._matka_kesken()
+	main._taneli_menossa = true
+	var mk_taksi: Dictionary = main._matka_kesken()
+	main._taneli_menossa = false
+	main.cutscene.busy = false
+	main.state = "ulkona"
+	main.money += hinta
+	main._taneli_fare = tf0
+	_ok(not mk_muu.has("hyvitys") and is_equal_approx(float(mk_taksi.get("hyvitys", 0.0)), hinta),
+		"valianimaatio: Tanelin taksimaksu hyvitetään vain kyydin aikana (muu %s, kyyti %s) (V-258 8)" % [mk_muu, mk_taksi])
 	var ennen: float = main.money
 	main._taxi_retki("lampi")
 	_ok(main.state == "cutscene" and main.cutscene.busy and main.money < ennen,
