@@ -7205,10 +7205,12 @@ func _build_tori() -> void:
 		print("KAJAANI tori %.0f x %.0f m, pöytiä %d, autoja %d, peilattu %s" % [sz.x, sz.y, gi, used, root.transform.basis.determinant() < 0.0])
 	_build_soittokunta_spot()
 	_build_lehdenjako_spot()
+	_build_karolineburg_spot()
 
 
 ## Kainuun Sanomien jakelu (#111 idea 10, lehdenjako_game.gd): kyltti tolpassa talon (Kauppakatu 34) seinustalla ja
 ## E-paikka oven edessä. Ovi on talon oma (LehdenjakoGame.site -> _door_for), kuten pelin luukut ja raput.
+var karolineburg_yaw := 0.0
 var lehdenjako_yaw := 0.0
 
 
@@ -8813,6 +8815,46 @@ func _build_karolineburg() -> void:
 	for k in int(wa.distance_to(wb) / 0.9):
 		var q := wa + (wb - wa).normalized() * (0.45 + k * 0.9) + out * 0.46
 		B.mesh(root, B.boxm(Vector3(0.05, base + 0.3 - wy, 0.04)), Vector3(q.x, (base + 0.3 + wy) / 2.0, q.y), Color(0.38, 0.37, 0.36))
+
+
+## Karolineburgin infotaulu (#111 idea 15, karolineburg_game.gd): taulu kahdessa tolpassa kartanon pohjoispuolella
+## ja E-paikka sen edessä. Paikka haetaan vapaasta maasta seinän edestä (ei talon sisään eikä veteen).
+func _build_karolineburg_spot() -> void:
+	var bi := _bld_ids.find(828268026)
+	if bi < 0:
+		return
+	var e := _edge_toward(_bld_polys[bi], "N")
+	if e.is_empty():
+		return
+	var m: Vector2 = e[0]
+	var out: Vector2 = e[1]
+	var along := out.orthogonal()
+	var sp := Vector2.INF
+	for d: float in [3.0, 4.0, 5.0]:  # lähellä seinää pihan puolella, ei tien reunassa; sivussa ovesta
+		for a: float in [4.0, -4.0, 6.0, -6.0, 0.0]:
+			var q := m + out * d + along * a
+			if sp == Vector2.INF and _no_building(q, 1.4) and _no_building(q + out * 1.5, 0.8) and not is_water(q.x, q.y):
+				sp = q
+	if sp == Vector2.INF:
+		return
+	var gy := h(sp.x, sp.y)
+	var wood := Color(0.3, 0.2, 0.12)
+	for sx: float in [-0.62, 0.62]:
+		var q := sp + along * sx
+		B.mesh(self, B.boxm(Vector3(0.08, 2.35, 0.08)), Vector3(q.x, h(q.x, q.y) + 1.175, q.y), wood, Vector3(0, rad_to_deg(atan2(out.x, out.y)), 0))
+	var plate := B.sign_plate(self, "KAROLINEBURG\nKainuun ainoa kartano, 1836\nKerrotaan, että isännän pöydässä\nistui myös tohtori Lönnrot", Color(0.95, 0.92, 0.82), Color(0.15, 0.12, 0.1),
+		0.3, 44, Color(0.3, 0.2, 0.12))
+	var k := 0.8 / float(plate.get_meta("height"))
+	plate.scale = Vector3.ONE * k
+	# Taulu kävelijän pään yläpuolella (1,45–2,25 m), jotta teksti näkyy seuraavasta kamerasta. Teksti 12 mm irti
+	# levystä: pienennetyn kyltin 3 mm:n rako katoaa Kajaanin etäisyydellä origosta (liukulukutarkkuus) ja teksti välkkyy.
+	plate.position = Vector3(sp.x, gy + 1.85, sp.y) + Vector3(out.x, 0, out.y) * 0.06
+	plate.rotation.y = atan2(out.x, out.y)
+	for l: Node in plate.find_children("*", "Label3D", true, false):
+		(l as Label3D).position.z = signf((l as Label3D).position.z) * 0.021 / k
+	var ssp := sp + out * 1.8
+	spots["karolineburg"] = [Vector3(ssp.x, h(ssp.x, ssp.y), ssp.y), "[E] Karolineburg: kuvittele kartanon illalliset", 2.6]
+	karolineburg_yaw = atan2(out.x, out.y)  # kävelijä kasvot tauluun ja kartanoon päin (etusuunta = -out)
 
 
 ## Pohjan kulman viisto (BUILDING_LOOKS "viisto": {"kulma": lähin kulmapiste, "pituus": leikkaus kummastakin seinästä

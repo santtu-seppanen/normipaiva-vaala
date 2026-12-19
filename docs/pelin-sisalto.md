@@ -794,6 +794,27 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     1,5 h. Hyvästä illasta (≥ 80 %) saa päiväkirjan sivutehtävän "Ensi-ilta" (`teatteri_valmis`) ja kerran maine +1.
     Lavamieheksi pääsee kerran päivässä, ja Mantan Grillillä kerrotaan asiasta juoruna. Keksittyä: näytelmä,
     näyttelijät, vaiheet, esitysaika ja näyttämön sisätila (V-184). Testi `--scene=teatteri`.
+  - **Illalliset Karolineburgin kartanossa** (#111 idea 15, `karolineburg_game.gd`, `kajaani.gd
+    _build_karolineburg_spot`, `main.gd _start_karolineburg`): kartanon (Karoliinantie 8) pohjoisseinän edessä on
+    infotaulu "Karolineburg, Kainuun ainoa kartano, 1836. Kerrotaan, että isännän pöydässä istui myös tohtori
+    Lönnrot". Taululta (E, selvin päin) pelaaja kuvittelee itsensä kartanon tarjoilijaksi 1830-luvun illallisille.
+    Peli on oma 3D-lavastus: sali kynttilänvalossa (lankkulattia ja matto, kuusiruutuiset ikkunat, muotokuvat,
+    lampetit, pyöreä kaakeliuuni), kolme katettua pöytää (isännän pöytä: isäntä, kartanon rouva ja pormestari;
+    Lönnrotin pöytä: Lönnrot muistivihkoineen, rovasti ja apteekkari; rouvien pöytä), tarjoilupöytä keittiön oven
+    vieressä ja runonlaulaja kanteleineen penkillä uunin kupeessa. Isäntä kutsuu ruokalajin pöytään (maljat, keitto,
+    paisti, kahvi; 4 ruokalajia × 3 pöytää = 12 kutsua, enintään kaksi kerrallaan, kärsivällisyys 30 s). Tarjotin
+    otetaan tarjoilupöydältä (E) ja viedään oikean pöydän eteen (E): nopea tarjoilu 3 p, hidas 2 p, väärä pöytä −1.
+    Tarjottimen kanssa kävellään: juoksu (Shift) läikyttää (−1 p; läikkyneen saa vaihtaa tarjoilupöydällä). Kolmen
+    ja kahdeksan kutsun jälkeen runonlaulaja laulaa 20 s: silloin ei juosta ollenkaan (kolina −1 ja isäntä
+    hyssyttelee). Lopuksi runonlaulaja laulaa vielä kerran ja Lönnrot kirjoittaa. Laulun sanoja ei esitetä. Arvosana
+    36 pisteestä: kiitettävä ≥ 30, hyvä ≥ 22, välttävä ≥ 12. Vähintään välttävä ilta on legendaarinen hetki
+    **Illalliset Karolineburgissa** (`karolineburg`); ensimmäisestä mielihyvä +5 ja kiitettävästä maine +1 kerran.
+    Kello +30 min, ei rahaa; kesken lopettaminen (F) +5 min. Lähteet: kartano valmistui 1836 ja on Kainuun ainoa
+    kartano, ja sen juhliin osallistuivat kaupungin johtomiehet, mm. piirilääkäri Elias Lönnrot (yksi lähde:
+    ancient-history-sites.com/?p=242804; Visit Kajaani). Keksittyä: infotaulu, illallisten kulku, ruokalajit,
+    vieraat, sali ja sen sisustus sekä runonlaulaja. Isäntä on nimetön: issue nimesi isännäksi Norbladin, mutta
+    lähteen mukaan Norblad asui kartanossa vasta 1886 alkaen, Lönnrotin kuoleman (1884) jälkeen. Testi
+    `--scene=karolineburg`.
   - **Lehdenjako Kainuun Sanomien talolta** (#111 idea 10, `lehdenjako_game.gd`, `kajaani.gd _build_lehdenjako_spot`,
     `main.gd _start_lehdenjako`): Kainuun Sanomien talon (Kauppakatu 34) oven pielessä on kyltti "Kainuun Sanomat,
     jakelu: lehdenjakajia otetaan iltaisin klo 21 alkaen". Illalla klo 21 jälkeen (selvin päin) pelaaja saa yöksi

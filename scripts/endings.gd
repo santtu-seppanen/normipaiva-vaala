@@ -41,6 +41,7 @@ const ENDINGS := [
 	["tarina_normipaiva", "Normipäivä", "Muuttokuorma Talbotissa, Masa ajoi ja Santtu toi savukalaa. Illalla saunassa Helena näki itsensä uudessa pelissä."],
 	["tarina_isanta", "Paapelin isäntä", "Santtu antoi mökin avaimet. Helena muutti Paapeliin, ja sankari istuu kannolla kahvikupin kanssa."],
 	["megamanta", "Mega Mantan kuningas", "Mantan Grillin pihapöydässä tulisella enemmän Mega Mantoja kuin jääkäri Heikkinen. Heikkinen laski paperit ja mittasi sämpylät, eikä usko vieläkään."],
+	["karolineburg", "Illalliset Karolineburgissa", "Kartanon sali kynttilänvalossa: maljat isännän pöytään, keitto tohtori Lönnrotille ja hiljaa runon aikana. Näin sen on täytynyt mennä, ainakin melkein."],
 ]
 
 ## Oikeat onnelliset loput: päivä päättyy loppukohtaukseen (mökkibileet). Muut ovat
