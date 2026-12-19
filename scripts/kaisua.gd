@@ -654,6 +654,8 @@ func _helper_field_for(op: String) -> int:
 		for k in (1 if r == 0.0 else 12):
 			var q: Vector2 = p + Vector2(cos(k * TAU / 12.0), sin(k * TAU / 12.0)) * r
 			var fi := _field_at(q)
+			if fi >= 0 and fi == tila.pimea_field and tila.pimea == "kesken":
+				continue  # pimeä keikka on pelaajan ja isännän juttu: apumies ei aja sitä (V-227)
 			if fi >= 0 and String(_next_job(_pelto(fi)).get("id", "")) == op:
 				return fi
 	return -1

@@ -30,6 +30,10 @@ const COUPLES := 11
 const YOUTH := 12
 const BAND := "OULUJÄRVEN HUMPPAVEIKOT"
 ## Esiintyjä (main.gd voi vaihtaa: juhannuksena isompi bändi).
+## Tanssiparin väli (lantiot, m): Dance-animaatiossa kädet ja polvet ulottuvat eteen; 0,5 m:llä vartalot menivät
+## päällekkäin (V-257). Mitattu Asento.solids:lla (tarina_helena, valssi).
+var pari_vali := 0.85
+
 var band := BAND
 const JUHANNUS_BAND := "VAALAN TÄHTIORKESTERI"
 ## Juhannustanssit (main.gd): isompi bändi puhaltimineen ja taustalaulajineen, koivunoksat ja tupaten täysi lattia.
@@ -377,7 +381,7 @@ func _spawn_people() -> void:
 		_buddy.play("Dance", 0.0, 0.95)
 		var bp := Looks.make(self, {"model": "female", "shirt": Color(0.95, 0.8, 0.3), "pants": Color(0.2, 0.2, 0.3),
 			"hair": "Hair_Long", "hair_color": Color(0.5, 0.3, 0.15), "height": 1.66, "shoe": "sandaali"})
-		bp.position = _buddy.position + Vector3(0, 0, -0.5)
+		bp.position = _buddy.position + Vector3(0, 0, -pari_vali)
 		bp.rotation.y = PI
 		bp.play("Dance", 0.0, 0.95)
 		B.label(self, "Santtu", _buddy.position + Vector3(0, 2.2, 0), 24, Color(0.45, 0.75, 1.0), true).pixel_size = 0.005
@@ -507,7 +511,7 @@ func _start_dance(mode: String, track := "") -> void:
 		if track != "":
 			Sfx.music_play(0.8, 0.0, track)
 			_song = Headphones.song_title(track)
-	_partner.position = _me.position + Vector3(0, 0, -0.5)
+	_partner.position = _me.position + Vector3(0, 0, -pari_vali)
 	_partner.rotation.y = PI
 	_me.rotation.y = 0.0
 	_me.play("Dance", 0.2, 1.3 if mode == "disco" else 1.0)
@@ -666,7 +670,8 @@ func _dance(_delta: float) -> void:
 	var turn := _t * 0.35
 	var base := Vector3(0, 0.08, (DISCO_Z + L / 2.0) / 2.0) if _mode == "disco" else Vector3(0, 0.06, 2.0)
 	_me.position = base + Vector3(sin(turn) * 1.2, 0, cos(turn) * 1.2)
-	_partner.position = _me.position + Vector3(0, 0, -0.5).rotated(Vector3.UP, _me.rotation.y)
+	_partner.position = _me.position + Vector3(0, 0, -pari_vali).rotated(Vector3.UP, _me.rotation.y)
+	_partner.rotation.y = _me.rotation.y + PI  # pari kasvokkain myös, kun pelaaja kääntyy
 	_score_bar.value = _score() * 100.0
 	_info.text = "%s · tahtiin %d, hutia %d · seuraavaksi %s" % [_song, _hits, _misses, Settings.action_key(_next)]
 	if _t >= SONG:

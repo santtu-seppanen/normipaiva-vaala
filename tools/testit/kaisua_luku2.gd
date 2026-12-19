@@ -232,6 +232,9 @@ func _l4_l6() -> void:
 		k.tila.food_day = -1
 		k._eat()
 		await _frames(6)
+		var cf := ConfigFile.new()
+		cf.load(main.SAVE_PATH)
+		_ok(cf.get_value("peli", "emanta_odottaa", false) == true, "L6 kysymyksen odotus tallentui ruoan jälkeen (V-227)")
 		var auki: bool = main._talk_box.is_open() and main._talk_who == "emanta_kaisua"
 		var ids := _ids("emanta_kaisua")
 		_ok(auki and ids == ["emanta_totuus", "emanta_valhe"] and main._talk_hello("emanta_kaisua") == k.site.texts.emanta_kysyy,
@@ -290,6 +293,13 @@ func _l7_l8() -> void:
 	await _sulje()
 	_ok(k.tila.pimea == "kesken" and k.tila.pimea_field == fi and t.lippu("kaisua_pimea_ota"), "L7 otettu: '%s', lippu %s" % [
 		k.tila.pimea, t.lippu("kaisua_pimea_ota")])
+	# Apumies ei aja keikan peltoa (V-227): traktori pellon keskellä, työ on pellon seuraava työ.
+	var kpe = k._pelto(fi)
+	var tr0: Vector3 = k.traktori.global_position
+	k.traktori.global_position = k.to_global(Vector3(kpe.center.x, k.to_local(tr0).y, kpe.center.y))
+	var kop := String(k._next_job(kpe).get("id", ""))
+	_ok(kop == "" or k._helper_field_for(kop) != fi, "L7 apumies ei tarjoudu keikan pellolle (työ '%s')" % kop)
+	k.traktori.global_position = tr0
 	# Keikan pelto tuplana harmaana, muu pelto rehellisenä.
 	var m0: float = main.money
 	var h0 := _lask("harmaa")
