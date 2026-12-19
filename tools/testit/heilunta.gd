@@ -1,0 +1,257 @@
+extends Node3D
+## Video löysistä sukuelimistä (character.gd _drape_genitals, mpfb_rig.gd _genitals_drape): alaston mies seisoo,
+## heiluttaa lantiota eteen ja taakse ja sivuille, pyörittää ympyrää ja istuu penkille. Ajo:
+##   tools/testit/aja.sh --video tscn tools/testit/heilunta.tscn
+## Kuvat vaiheista ja video (.avi) ajokansioon. Lantion liike: hahmon paikka liikkuu (jalat paikallaan IK:lla, polvet
+## joustavat) ja lantio kallistuu liikkeen mukana, selkä vastakkaiseen suuntaan. Lopuksi kyykky taaksepäin penkille ja
+## Pose.sit. Mittaa istuessa sukuelinten läpimenon (Asento.sukuelimet) ja sauman (Asento.sauma); vikarivit "TESTI VIKA".
+const Looks := preload("res://scripts/looks.gd")
+const Cutscene := preload("res://scripts/cutscene.gd")
+const Pose := preload("res://scripts/pose.gd")
+const Seat := preload("res://scripts/seat.gd")
+const Asento := preload("res://tools/testit/asento.gd")
+
+const SEAT_H := 0.45
+const BENCH_Z := 0.42  # penkin keskikohta hahmon takana (+Z; hahmo katsoo -Z)
+## Vaiheet: [alku s, loppu s, nimi]
+const VAIHEET := [[0.0, 2.0, "seisoo"], [2.0, 5.5, "eteen_taakse"], [5.5, 9.0, "sivuille"], [9.0, 14.5, "ympyra"],
+	[14.5, 15.5, "tasaantuu"], [15.5, 18.0, "istuutuu"], [18.0, 21.5, "istuu"]]
+const AMP := 0.07
+const TILT := 0.22
+
+var ulos := "user://heilunta"
+var ch: Node3D
+var cam: Camera3D
+var bench: Node3D
+var t := 0.0
+var feet := {}
+var vaihe := ""
+var istuu := false
+var cam_kohde := Vector3(0, 0.85, 0)
+var viat := 0
+
+
+func _mat(c: Color, rough := 0.8) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	return m
+
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, c: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.position = pos
+	mi.material_override = _mat(c)
+	parent.add_child(mi)
+	return mi
+
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	if not a.is_empty():
+		ulos = a[0]
+	DirAccess.make_dir_recursive_absolute(ulos)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.18, 0.13, 0.1)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(1.0, 0.85, 0.7)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation = Vector3(deg_to_rad(-45), deg_to_rad(-35), 0)
+	sun.light_energy = 1.1
+	sun.light_color = Color(1.0, 0.9, 0.78)
+	sun.shadow_enabled = true
+	add_child(sun)
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(-0.8, 1.9, -0.9)
+	lamp.light_color = Color(1.0, 0.75, 0.5)
+	lamp.light_energy = 1.2
+	lamp.omni_range = 5.0
+	add_child(lamp)
+	# Pukuhuone: lautalattia, paneeliseinä ja penkki.
+	var puu := Color(0.72, 0.52, 0.32)
+	for i in 12:
+		_box(self, Vector3(6, 0.04, 0.24), Vector3(0, -0.02, -3.0 + i * 0.5), puu.darkened(0.12 * float(i % 2)))
+		_box(self, Vector3(6, 0.04, 0.26), Vector3(0, -0.021, -2.75 + i * 0.5), puu.darkened(0.06))
+	for i in 24:
+		_box(self, Vector3(0.24, 2.6, 0.03), Vector3(-2.9 + i * 0.25, 1.3, 1.0), Color(0.8, 0.6, 0.4).darkened(0.08 * float(i % 3)))
+	bench = Node3D.new()
+	bench.name = "Penkki"
+	bench.position = Vector3(0, 0, BENCH_Z)
+	add_child(bench)
+	for k in 3:
+		_box(bench, Vector3(1.8, 0.035, 0.12), Vector3(0, SEAT_H - 0.0175, -0.14 + k * 0.14), puu.lightened(0.1))
+	for x in [-0.8, 0.8]:
+		_box(bench, Vector3(0.06, SEAT_H - 0.035, 0.36), Vector3(x, (SEAT_H - 0.035) / 2.0, 0), puu.darkened(0.25))
+	Seat.spot(bench, {"seat": Vector3(0, SEAT_H, 0), "front": Vector3(0, 0, -1), "depth": 0.4, "width": 1.8})
+	ch = Looks.make(self, Cutscene.sauna_look(Looks.player("")))
+	ch.position = Vector3.ZERO
+	ch.play("Idle")
+	cam = Camera3D.new()
+	cam.fov = 36.0
+	add_child(cam)
+	cam.current = true
+	_aseta_kamera(0.0)
+
+
+func _aseta_kamera(delta: float) -> void:
+	var want := Vector3(0, 0.82, 0)
+	if ch != null and ch.skeleton != null:
+		var ip: int = ch.skeleton.find_bone("pelvis")
+		want = ch.skeleton.global_transform * ch.skeleton.get_bone_global_pose(ip).origin + Vector3(0, -0.05, 0)
+		want.x *= 0.3
+		want.z *= 0.3
+	# Istuessa kamera korkeammalle ja enemmän eteen, jotta haara näkyy reisien välistä eivätkä polvet peitä.
+	var k := smoothstep(15.5, 18.0, t)
+	if ch != null and ch.skeleton != null and k > 0.0:
+		var ip: int = ch.skeleton.find_bone("pelvis")
+		var pel: Vector3 = ch.skeleton.global_transform * ch.skeleton.get_bone_global_pose(ip).origin
+		want = want.lerp(pel + Vector3(0, 0.12, -0.2), k)
+	cam_kohde = want if delta == 0.0 else cam_kohde.lerp(want, minf(1.0, delta * 3.0))
+	var kulma := deg_to_rad(lerpf(35.0, 20.0, k))
+	var suunta := Vector3(sin(kulma), lerpf(0.05, 0.55, k), -cos(kulma)).normalized()
+	cam.position = cam_kohde + suunta * lerpf(1.5, 1.75, k)
+	cam.look_at(cam_kohde, Vector3.UP)
+
+
+func _vaihe_nyt() -> Array:
+	for v: Array in VAIHEET:
+		if t < v[1]:
+			return v
+	return []
+
+
+func _process(delta: float) -> void:
+	t += delta
+	var v := _vaihe_nyt()
+	if v.is_empty():
+		_loppu()
+		set_process(false)
+		return
+	if v[2] != vaihe:
+		if vaihe != "":
+			_kuva(vaihe)
+		vaihe = v[2]
+		print("VAIHE ", vaihe, " %.1f s" % t)
+	if feet.is_empty() and ch.skeleton != null:
+		# Jalat tasajalkaa lantion alle (Idlen askelasento jättäisi oikean jalan penkin alle kyykyssä).
+		var zl: Vector3 = ch.transform * ch.bone_position("thigh_l")
+		var zr: Vector3 = ch.transform * ch.bone_position("thigh_r")
+		var fy: float = minf((ch.transform * ch.bone_position("foot_l")).y, (ch.transform * ch.bone_position("foot_r")).y)
+		var zm := (zl.z + zr.z) / 2.0 - 0.04
+		feet["_l"] = Vector3(zl.x * 1.3, fy, zm)
+		feet["_r"] = Vector3(zr.x * 1.3, fy, zm)
+	var s: float = t - float(v[0])
+	var len: float = float(v[1]) - float(v[0])
+	var off := Vector3.ZERO
+	var tilt_x := 0.0
+	var tilt_z := 0.0
+	var ramp := smoothstep(0.0, 0.6, s) * smoothstep(0.0, 0.4, len - s)
+	match vaihe:
+		"eteen_taakse":  # lantio eteen (-Z): lantion yläreuna taakse (kierto +X)
+			var w := sin(TAU * 1.6 * s) * ramp
+			off.z = -AMP * w
+			tilt_x = TILT * w
+		"sivuille":  # lantio +X:ään: sen puoli ylös (kierto +Z)
+			var w := sin(TAU * 1.6 * s) * ramp
+			off.x = AMP * w
+			tilt_z = TILT * w
+		"ympyra":  # kierrosnopeus 1,1 -> 1,9 Hz
+			var ph := TAU * (1.1 * s + 0.8 * s * s / (2.0 * len))
+			off = Vector3(cos(ph), 0, -sin(ph)) * AMP * ramp
+			tilt_x = TILT * sin(ph) * ramp
+			tilt_z = TILT * cos(ph) * ramp
+		"istuutuu":  # kyykky taaksepäin penkille, yläkroppa eteen
+			var k := smoothstep(0.0, 1.0, s / len)
+			off = Vector3(0, -0.42 * k, BENCH_Z * 0.55 * k)
+			tilt_x = -0.25 * sin(PI * k)
+			if s / len > 0.92 and not istuu:
+				istuu = true
+				ch.clear_ik()
+				ch.set_override("pelvis", Vector3(1, 0, 0), 0.0)
+				ch.set_override("spine_01", Vector3(1, 0, 0), 0.0)
+				Pose.sit(ch, bench, Pose.SUORA)
+				_polvet_erilleen()
+				_kadet_penkille()
+	if istuu:
+		_aseta_kamera(delta)
+		return
+	if vaihe != "istuutuu":
+		off.y -= 0.03 * ramp
+	ch.position = off
+	var ax := Vector3(tilt_x, 0, tilt_z)
+	if ax.length() > 0.0001:
+		ch.set_override("pelvis", ax.normalized(), ax.length())
+		ch.set_override("spine_01", ax.normalized(), -ax.length() * (0.8 if vaihe != "istuutuu" else -1.6))
+	else:
+		ch.set_override("pelvis", Vector3(1, 0, 0), 0.0)
+		ch.set_override("spine_01", Vector3(1, 0, 0), 0.0)
+	if not feet.is_empty():
+		var inv: Transform3D = ch.transform.affine_inverse()
+		for lr: String in feet:
+			var tgt: Vector3 = feet[lr]
+			var knee: Vector3 = tgt + Vector3(0.15 * (-1.0 if lr == "_l" else 1.0), 0.5, -0.45)  # polvet eteen ja hieman ulos
+			ch.set_ik("leg" + lr, "thigh" + lr, "calf" + lr, "foot" + lr, inv * tgt, inv * knee)
+	if vaihe == "istuutuu" and int(t * 4.0) != int((t - delta) * 4.0):
+		var sk: Skeleton3D = ch.skeleton
+		var r := []
+		for bn in ["thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]:
+			var q: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(bn)).origin
+			r.append("%s (%.2f %.2f %.2f)" % [bn, q.x, q.y, q.z])
+		print("JALAT %.2f s: %s" % [t, ", ".join(r)])
+	_aseta_kamera(delta)
+
+
+## Istuessa polvet erilleen (Pose.sit panee jalat yhteen, jolloin reidet peittävät haaran): jalkaterien IK-kohteet ja
+## polvien suunta sivuille hahmon avaruudessa (oikea = +X).
+func _polvet_erilleen() -> void:
+	var ik: Dictionary = ch.get("_ik")
+	for lr: String in ["_l", "_r"]:
+		if not ik.has("leg" + lr):
+			continue
+		var c: Array = ik["leg" + lr]
+		var sgn := -1.0 if lr == "_l" else 1.0
+		c[3] = (c[3] as Vector3) + Vector3(sgn * 0.1, 0, 0)
+		c[4] = (c[4] as Vector3) + Vector3(sgn * 0.25, 0, 0)
+
+
+## Kädet penkille lantion viereen (Pose.sit panee ne reisille, jolloin ne peittävät haaran): kämmen alas, kyynärpää
+## sivulle ja taakse. Hahmo katsoo -Z:aan, joten sen oikea puoli on +X.
+func _kadet_penkille() -> void:
+	var inv: Transform3D = ch.global_transform.affine_inverse()
+	var gb: Basis = ch.global_transform.basis.inverse()
+	var ip: int = ch.skeleton.find_bone("pelvis")
+	var pel: Vector3 = ch.skeleton.global_transform * ch.skeleton.get_bone_global_pose(ip).origin
+	var front := Vector3(0, 0, -1)
+	var right := Vector3(1, 0, 0)
+	for lr: String in ["_l", "_r"]:
+		var sgn := -1.0 if lr == "_l" else 1.0
+		var p := Vector3(pel.x + sgn * 0.27, SEAT_H + 0.03, pel.z + 0.02)
+		var sh: Vector3 = ch.to_global(ch.bone_position("upperarm" + lr))
+		var elbow := (sh + p) / 2.0 + right * sgn * 0.12 - front * 0.1
+		ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, inv * p, inv * elbow)
+		ch.set_ik_orient("arm" + lr, Pose.palm_on(gb * front, gb * Vector3.DOWN, lr == "_l"), 1.0)
+
+
+func _kuva(nimi: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(ulos.path_join(nimi + ".png"))
+	print("kuva ", nimi)
+
+
+func _loppu() -> void:
+	await _kuva("istuu")
+	var syvin: float = Asento.sukuelimet(ch, self)
+	if syvin > 0.005:
+		viat += 1
+		print("TESTI VIKA heilunta: sukuelimet penkin sisällä %.3f m" % syvin)
+	print("HEILUNTA valmis, viat %d" % viat)
+	get_tree().quit()

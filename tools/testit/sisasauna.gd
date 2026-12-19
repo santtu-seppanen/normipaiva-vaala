@@ -171,6 +171,13 @@ func run() -> void:
 	await _kunnes(func() -> bool: return cs.sauna_cast.get("st", {}).has("santtu"), 20.0, "Santtu istuu")
 	await get_tree().create_timer(1.0).timeout
 	img = await _kuva("4_istuu")
+	# Sukuelimet lauteen päällä, eivät sen läpi (Asento.sukuelimet: ei istuimen sietorajaa).
+	var AsentoS = load("res://tools/testit/asento.gd")
+	for su_ch in [hero, santtu]:
+		if su_ch != null:
+			var su: float = AsentoS.sukuelimet(su_ch, cs)
+			if su > 0.005:
+				_vika("sukuelimet lauteen sisällä %.3f m (%s)" % [su, su_ch.name])
 	_kadet(img, santtu, "4_istuu_santtu")
 	_kadet(img, hero, "4_istuu_hero")
 	_ote(santtu, "santtu", "4_istuu")
