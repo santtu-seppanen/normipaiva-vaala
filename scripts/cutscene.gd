@@ -98,6 +98,9 @@ func _text(root: Control, size: int) -> Label:
 	return l
 
 
+var _otsikko_ylos := false  # _layout_bars: otsikko ja alateksti ruudun yläosaan (tarina_loppu)
+
+
 func _layout_bars(amount: float) -> void:
 	var sz := get_viewport().get_visible_rect().size
 	var h := sz.y * 0.11 * amount
@@ -105,12 +108,20 @@ func _layout_bars(amount: float) -> void:
 	_top.size = Vector2(sz.x, h)
 	_bottom.position = Vector2(0, sz.y - h)
 	_bottom.size = Vector2(sz.x, h)
-	_band.position = Vector2(0, sz.y * 0.36)
+	_layout_titles()
+
+
+func _layout_titles() -> void:
+	var sz := get_viewport().get_visible_rect().size
+	# Otsikko ylhäällä (_otsikko_ylos, luvun 8 lopun otsikkokuva, V-273 2): nauha ja otsikko 0,08:aan ja alateksti heti
+	# niiden alle, jolloin ruudun alaosa (0,46–0,88) jää hahmoille.
+	var ty := 0.08 if _otsikko_ylos else 0.36
+	_band.position = Vector2(0, sz.y * ty)
 	_band.size = Vector2(sz.x, sz.y * 0.2)
-	_title.position = Vector2(0, sz.y * 0.36)
+	_title.position = Vector2(0, sz.y * ty)
 	_title.size = Vector2(sz.x, sz.y * 0.2)
-	_sub.position = Vector2(sz.x * 0.05, sz.y * 0.74)
-	_sub.size = Vector2(sz.x * 0.9, sz.y * 0.12)
+	_sub.position = Vector2(sz.x * 0.05, sz.y * (0.29 if _otsikko_ylos else 0.74))
+	_sub.size = Vector2(sz.x * 0.9, sz.y * (0.16 if _otsikko_ylos else 0.12))
 
 
 func _wait(sec: float) -> void:
@@ -6629,12 +6640,18 @@ func tarina_loppu(n: int, p: Dictionary, cast: Dictionary, done: Callable) -> vo
 			ala += "\n" + LOPPU_VAIMO
 		_farm_title(spec.otsikko, ala)
 		_band.visible = true
+		# Otsikko ja alateksti ylös ja hahmot niiden alle (V-273 2: alateksti oli hahmojen jalkojen päällä); etualan este
+		# (katuvalon tolppa kuvan reunassa, V-273 1) hylätään kuten linnan illassa (_hl_etuala_vapaa).
+		_otsikko_ylos = true
+		_layout_titles()
 		var k3 := _hl_kuva("loppu_otsikko", mid + Vector3(0, 2.6, 0), _hl_suunnat(-fwd + side * 0.2 + Vector3(0, -0.05, 0), 1.0),
-			pts.call(hahmot, null), Rect2(0.08, 0.57, 0.84, 0.31), 2.5, 16.0)
+			pts.call(hahmot, null), Rect2(0.08, 0.46, 0.84, 0.42), 2.5, 16.0, null, true)
 		await _hl_ajo(k3, 0.05, 5.0)
 		await _testikohta("loppu_otsikko")
 		if spec.get("kortti", false):
 			await _fade_to(1.0, 0.8)
+			_otsikko_ylos = false  # loppukortti mustalla ruudun keskellä
+			_layout_titles()
 			_band.visible = false
 			_farm_title(LOPPU_KORTTI.replace(". ", ".\n"), "")  # kahdelle riville: yhdellä rivillä 78 px leveämpi kuin ruutu
 			_title.add_theme_font_size_override("font_size", 64)
@@ -6643,6 +6660,8 @@ func tarina_loppu(n: int, p: Dictionary, cast: Dictionary, done: Callable) -> vo
 	st.bubble.queue_free()
 	helena_linna_cast = {}
 	tarina_loppu_cast = {}
+	_otsikko_ylos = false
+	_layout_titles()
 	await _end(done)
 
 

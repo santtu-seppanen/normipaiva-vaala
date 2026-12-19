@@ -307,6 +307,191 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 	return found
 
 
+## Miehen sukuelimet (Genitals-osa, mpfb_rig.gd _genitals_drape) kiinteiden kappaleiden (lauteet, penkit) sisällä: syvin
+## kohta metreinä (0 = ei läpimenoa tai osaa ei näy). Ei istuimen sietorajaa (SOLID_TOP): pakarat painuvat laudetta vasten,
+## mutta sukuelin lepää lauteen pinnalla eikä mene sen läpi. Tulostaa SUKUELIN-rivin.
+static func sukuelimet(ch: Node3D, space: Node3D) -> float:
+	var skel: Skeleton3D = ch.skeleton
+	var gm := skel.get_node_or_null("Genitals") as MeshInstance3D
+	if gm == null or not gm.is_visible_in_tree():
+		return 0.0
+	var piilo := []
+	for c in skel.get_children():
+		if c is MeshInstance3D and c != gm and (c as MeshInstance3D).visible:
+			(c as MeshInstance3D).visible = false
+			piilo.append(c)
+	var bones := []
+	for i in skel.get_bone_count():
+		bones.append(skel.get_bone_name(i))
+	var pts := Pose.limb_points(ch, space, bones)
+	for c in piilo:
+		(c as MeshInstance3D).visible = true
+	if pts.is_empty():
+		return 0.0
+	var gp := PackedVector3Array()
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	for q in pts:
+		var g := space.to_global(q)
+		gp.append(g)
+		lo = lo.min(g)
+		hi = hi.max(g)
+	var box := AABB(lo, hi - lo).grow(0.05)
+	var all := []
+	_meshes(ch.get_tree().current_scene, all)
+	var syvin := 0.0
+	var missa := ""
+	var n_sis := 0
+	for mi: MeshInstance3D in all:
+		if ch.is_ancestor_of(mi) or mi.skin != null or mi.has_meta("pehmea") or mi.has_meta("draped"):
+			continue
+		var m: Mesh = mi.mesh
+		var xf: Transform3D = mi.global_transform
+		if not (xf * m.get_aabb()).intersects(box) or m is PlaneMesh or m is QuadMesh:
+			continue
+		var prim := m is BoxMesh or m is CylinderMesh or m is SphereMesh or m is CapsuleMesh
+		var tri: TriangleMesh = null if prim else m.generate_triangle_mesh()
+		if not prim and tri == null:
+			continue
+		var inv := xf.affine_inverse()
+		var k: float = xf.basis.get_scale().abs()[xf.basis.get_scale().abs().min_axis_index()]
+		var upl := (inv.basis * Vector3.UP).normalized()
+		for g in gp:
+			var lp := inv * g
+			var dep := 0.0
+			if prim:
+				dep = _depth_local(m, lp, upl, 0.0) * k
+			else:
+				var hits := 0
+				var first := INF
+				var o := lp
+				for _i in 8:
+					var h := tri.intersect_ray(o, inv.basis * Vector3.UP)
+					if h.is_empty():
+						break
+					hits += 1
+					if hits == 1:
+						first = (h["position"] - lp).length() * k
+					o = h["position"] + inv.basis * Vector3.UP * 0.0005
+				if hits % 2 == 1:
+					dep = first
+			if dep > 0.002:
+				n_sis += 1
+			if dep > syvin:
+				syvin = dep
+				missa = str(ch.get_tree().current_scene.get_path_to(mi))
+	# Alin piste ja lähin sen alla oleva ylöspäin osoittava pinta (säde alas): rako lauteeseen.
+	var alin := gp[0]
+	for g in gp:
+		if g.y < alin.y:
+			alin = g
+	var rq := PhysicsRayQueryParameters3D.create(alin + Vector3(0, 0.25, 0), alin - Vector3(0, 0.6, 0))
+	var osu := ch.get_world_3d().direct_space_state.intersect_ray(rq)
+	var pinta := "ei törmäyspintaa alla" if osu.is_empty() else "törmäyspinta %.3f (%s)" % [(osu.position as Vector3).y, (osu.collider as Node).name]
+	var kansi := -INF  # verkkojen rajauslaatikoiden yläreunat alimman pisteen kohdalla (lauteet ovat laatikoita)
+	var kansi_nimi := ""
+	for mi: MeshInstance3D in all:
+		if ch.is_ancestor_of(mi) or mi.skin != null:
+			continue
+		var bb: AABB = mi.global_transform * mi.mesh.get_aabb()
+		if bb.size.y > 1.5 or maxf(bb.size.x, bb.size.z) > 6.0:
+			continue
+		if alin.x >= bb.position.x and alin.x <= bb.end.x and alin.z >= bb.position.z and alin.z <= bb.end.z \
+				and bb.end.y > alin.y - 0.25 and bb.end.y < alin.y + 0.25 and bb.end.y > kansi:
+			kansi = bb.end.y
+			kansi_nimi = str(mi.name)
+	pinta += ", verkon kansi %.3f (%s)" % [kansi, kansi_nimi] if kansi > -INF else ", ei verkkoa alla"
+	for c in ch.get("_gen_chains"):
+		var ys := []
+		for q: Vector3 in c.p:
+			ys.append("%.3f" % q.y)
+		print("SUKUKETJU %s: istuin %.3f, nivelet y %s, säde %s" % [ch.name, float(c.get("seat", -INF)), ys, c.rad])
+	if OS.get_environment("SUKU_DEBUG") != "":
+		var bk: ArrayMesh = gm.bake_mesh_from_current_skeleton_pose()
+		var bmin := Vector3(INF, INF, INF)
+		var bmax := -bmin
+		for v in bk.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			var gv: Vector3 = gm.global_transform * v
+			bmin = bmin.min(gv)
+			bmax = bmax.max(gv)
+		print("SUKU_DEBUG paistettu (Godot) %s..%s, laskettu %s..%s, Genitals.transform %s, body.transform %s" % [
+			bmin.snapped(Vector3.ONE * 0.001), bmax.snapped(Vector3.ONE * 0.001), lo.snapped(Vector3.ONE * 0.001),
+			hi.snapped(Vector3.ONE * 0.001), gm.transform, ch.body_mi.transform])
+		for mi: MeshInstance3D in all:
+			if ch.is_ancestor_of(mi) or mi.skin != null:
+				continue
+			var bb: AABB = mi.global_transform * mi.mesh.get_aabb()
+			if alin.x >= bb.position.x and alin.x <= bb.end.x and alin.z >= bb.position.z and alin.z <= bb.end.z \
+					and bb.end.y > alin.y - 0.1 and bb.position.y < alin.y + 0.4:
+				var sis := 0
+				for g in gp:
+					if bb.has_point(g):
+						sis += 1
+				print("SUKU_DEBUG %s (%s, isä %s) %s aabb %s..%s pehmea %s draped %s pisteitä aabb:ssa %d" % [mi.name, mi.mesh.get_class(),
+					mi.get_parent().name, str(ch.get_tree().current_scene.get_path_to(mi)).right(60), bb.position.snapped(Vector3.ONE * 0.01),
+					bb.end.snapped(Vector3.ONE * 0.01), mi.has_meta("pehmea"), mi.has_meta("draped"), sis])
+	print("SUKUELIN %s: %d pistettä, %d kappaleen sisällä, syvin %.3f m %s; alin %.3f, %s" % [ch.name, gp.size(), n_sis, syvin, missa,
+		alin.y, pinta])
+	if sauma(ch) > 0.003:
+		print("TESTI VIKA sukuelinten sauma aukeaa (SAUMA-rivi, %s)" % ch.name)
+	return syvin
+
+
+## Sukuelinten sauma rungon ihoon ja peniksen ja pussin välillä (mpfb_rig.gd _genitals_drape): kiinnitysrenkaan pisteelle
+## (verkon ylin 6 %) lähin rungon piste lepoasennossa, ja asennossa näiden etäisyyden muutos; osien yhteisten pisteiden
+## (sauma) etäisyys asennossa. Palauttaa suurimman raon metreinä ja tulostaa SAUMA-rivin. Ilman puristuslaatikoita
+## (press_boxes) rungon piste ilman painumaa.
+static func sauma(ch: Node3D) -> float:
+	var skel: Skeleton3D = ch.skeleton
+	var gm := skel.get_node_or_null("Genitals") as MeshInstance3D
+	if gm == null or not gm.is_visible_in_tree() or ch.body_mi == null:
+		return 0.0
+	var gs: Dictionary = Pose._src_arrays(gm)
+	var bs: Dictionary = Pose._src_arrays(ch.body_mi)
+	if gs.is_empty() or bs.is_empty():
+		return 0.0
+	var gv: PackedVector3Array = gs.vs
+	var bv: PackedVector3Array = bs.vs
+	var top := -INF
+	var bot := INF
+	for q in gv:
+		top = maxf(top, q.y)
+		bot = minf(bot, q.y)
+	var rengas := 0.0
+	for i in gv.size():
+		if top - gv[i].y >= (top - bot) * 0.06:
+			continue
+		var best := -1
+		var bd := INF
+		for j in bv.size():
+			var dd := gv[i].distance_squared_to(bv[j])
+			if dd < bd:
+				bd = dd
+				best = j
+		var d0 := sqrt(bd)
+		var d1 := _skinned(skel, gm, gs, i).distance_to(_skinned(skel, ch.body_mi, bs, best))
+		rengas = maxf(rengas, absf(d1 - d0))
+	var sauma_osat := 0.0
+	for i in gv.size():
+		for j in range(i + 1, gv.size()):
+			if gv[i].distance_squared_to(gv[j]) < 1e-10:
+				sauma_osat = maxf(sauma_osat, _skinned(skel, gm, gs, i).distance_to(_skinned(skel, gm, gs, j)))
+	print("SAUMA %s: kiinnitysrengas rungosta enintään %.4f m (muutos lepoasennosta), osien saumat enintään %.4f m" % [
+		ch.name, rengas, sauma_osat])
+	return maxf(rengas, sauma_osat)
+
+
+## Verkon pisteen vi paikka luurangon avaruudessa nykyasennossa (skinnaus kuten Pose.limb_points, ilman painumaa).
+static func _skinned(skel: Skeleton3D, mi: MeshInstance3D, src: Dictionary, vi: int) -> Vector3:
+	var per: int = src.per
+	var out := Vector3.ZERO
+	for k in per:
+		var wk: float = (src.bw as PackedFloat32Array)[vi * per + k]
+		if wk > 0.0:
+			out += (Pose._bind_mat(skel, mi.skin, (src.bi as PackedInt32Array)[vi * per + k]) * (src.vs as PackedVector3Array)[vi]) * wk
+	return out
+
+
 ## Tarkistaa kaikki hahmot, jotka ovat center-pisteen lähellä (size/2 + 0.5 m). Kutsutaan views-kuvauksen yhteydessä.
 static func solids_near(cam: Camera3D, center: Vector3, size: float, radius := 2.0) -> int:
 	var root := cam.get_tree().current_scene

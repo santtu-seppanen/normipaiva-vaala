@@ -86,47 +86,293 @@ static func instantiate(kind: String) -> Node3D:
 static var _lisa := {}  # tyyppi -> {verkon nimi: [Mesh, Skin, Transform3D]} tiedostosta <tyyppi>_lisa.glb
 
 
-## Miehen sukuelinten painot uudelleen: MakeHumanin apuverkossa reunat seuraavat kumpikin omaa reittään, joten istuessa
-## (reidet 90° eteen) verkko litistyi reisien väliin eikä näkynyt saunan kamerasta. Nyt tyvi on lantiossa ja kärki seuraa
-## reisien keskiarvoa puoliksi (DRAPE): seistessä ja kävellessä (reidet vastakkain) ennallaan, istuessa laskeutuu eteen
-## lauteelle reisien väliin.
-const DRAPE := 0.5
+## Miehen sukuelimet löysinä ja roikkuvina: MakeHumanin apuverkossa on kaksi osaa, penis (edessä, +Z, tyvi verkon
+## ylimpänä) ja kivespussi (takana, sauma peniksen tyven alapintaan). Kumpikin sidotaan omaan luuketjuunsa (GEN_CHAINS:
+## nimi, luita, taivutusjäykkyys tyvestä kärkeen; ensimmäinen luu lantion lapsi osan tyvessä, ketju lepoasennossa osan
+## akselin suuntaan), ja character.gd _drape_genitals simuloi ketjut joka ruudussa painovoimalla ja hitaudella:
+## seistessä roikkuvat ja heilahtavat liikkeessä, istuessa laskeutuvat istuimelle ja asettuvat sen pinnalle eteen.
+## Kiinnityskohdat (peniksen tyven rengas ja peniksen ja pussin sauma) saavat GEN_ATTACH:n säteellä lähimmän rungon
+## pisteen painot (lantio ja reidet, _body_skin_near), joten rengas liikkuu rungon ihon mukana eikä sauma repeä. Aiemmin kärki seurasi reisiä lineaarisella painotuksella, jolloin istuessa verkko litistyi lauteen
+## pintaan haaran ihon alle ja penis näytti menevän lauteen läpi (19.12.).
+const GEN_BONE := "genitals_"
+const GEN_CHAINS := [["p", 4, [0.14, 0.06, 0.04, 0.03]], ["s", 3, [0.1, 0.05, 0.03]]]
+const GEN_ATTACH := 0.016
+const GEN_SIZE := [1.5, 1.15]  # penis ja pussi suuremmiksi tyvestä (MakeHumanin apuverkko oli pieni, 19.12.)
 
 
-static func _genitals_drape(mesh: Mesh, skin: Skin) -> Mesh:
+static func _uf(par: Array, x: int) -> int:
+	while par[x] != x:
+		par[x] = par[par[x]]
+		x = par[x]
+	return x
+
+
+## Rungon (Body) pisteet laatikon box sisällä painoineen: {"v": pisteet, "b": [[luun nimi, paino]...], "bind": nimi ->
+## sidonta}, sukuelinten kiinnityksen painoiksi (_genitals_drape). Tyhjä, jos runkoa ei löydy.
+static func _body_skin_near(kind: String, box: AABB) -> Dictionary:
+	var ps: PackedScene = Lukko.hae(_scenes, kind)
+	if ps == null:
+		ps = load(DIR + kind + ".glb")
+		Lukko.aseta(_scenes, kind, ps)
+	if ps == null:
+		return {}
+	var s: Node = ps.instantiate()
+	var out := {}
+	for mi in s.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if String(m.name).trim_prefix("Human_") != "Body" or m.skin == null or m.mesh == null:
+			continue
+		var sk := m.get_node_or_null(m.skeleton) as Skeleton3D
+		var names := []
+		var bind := {}
+		for b in m.skin.get_bind_count():
+			var bn := String(m.skin.get_bind_name(b))
+			if bn == "" and sk != null and m.skin.get_bind_bone(b) >= 0:
+				bn = sk.get_bone_name(m.skin.get_bind_bone(b))
+			bn = "root" if bn == "Root" else "Head" if bn == "head" else bn
+			names.append(bn)
+			bind[bn] = m.skin.get_bind_pose(b)
+		var vs := PackedVector3Array()
+		var ws := []
+		for si in m.mesh.get_surface_count():
+			var a: Array = m.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var bi: PackedInt32Array = a[Mesh.ARRAY_BONES] if a[Mesh.ARRAY_BONES] != null else PackedInt32Array()
+			var bw: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS] if a[Mesh.ARRAY_WEIGHTS] != null else PackedFloat32Array()
+			if v.is_empty() or bi.size() % v.size() != 0:
+				continue
+			var per := bi.size() / v.size()
+			for i in v.size():
+				var q := m.transform * v[i]
+				if not box.has_point(q):
+					continue
+				var e := []
+				for k in per:
+					if bw[i * per + k] > 0.0:
+						e.append([names[bi[i * per + k]], bw[i * per + k]])
+				vs.append(q)
+				ws.append(e)
+		out = {"v": vs, "b": ws, "bind": bind}
+		break
+	s.free()
+	return out
+
+
+static func _genitals_drape(mesh: Mesh, skin: Skin, body := {}) -> Mesh:
 	var bi := {}
 	for b in skin.get_bind_count():
 		bi[String(skin.get_bind_name(b))] = b
-	if not (bi.has("pelvis") and bi.has("thigh_l") and bi.has("thigh_r")):
+	if not bi.has("pelvis") or mesh.get_surface_count() == 0:
 		return mesh
+	var a0: Array = mesh.surface_get_arrays(0)
+	var v0: PackedVector3Array = (a0[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+	var a0v: PackedVector3Array = a0[Mesh.ARRAY_VERTEX]  # alkuperäiset (ennen kokoa) rungon lähimpiä pisteitä varten
+	var ix: PackedInt32Array = a0[Mesh.ARRAY_INDEX]
+	if ix.is_empty() or mesh.get_surface_count() != 1:
+		return mesh
+	# Osat kolmioiden yhtenäisyydestä (UV-saumat jakavat osan puolikkaisiin); osan keskikohdan z:n mukaan penis tai pussi.
+	var par := []
+	par.resize(v0.size())
+	for i in v0.size():
+		par[i] = i
+	for i in range(0, ix.size(), 3):
+		for k in [1, 2]:
+			var ra := _uf(par, ix[i])
+			var rb := _uf(par, ix[i + k])
+			if ra != rb:
+				par[ra] = rb
+	var zs := {}
+	for i in v0.size():
+		var r := _uf(par, i)
+		var e: Vector2 = zs.get(r, Vector2.ZERO)
+		zs[r] = e + Vector2(v0[i].z, 1.0)
+	var zmid := 0.0
+	for r in zs:
+		zmid += (zs[r] as Vector2).x / (zs[r] as Vector2).y / zs.size()
+	var grp := PackedInt32Array()  # 0 penis, 1 pussi
+	grp.resize(v0.size())
+	for i in v0.size():
+		var e: Vector2 = zs[_uf(par, i)]
+		grp[i] = 0 if e.x / e.y > zmid else 1
+	var top := -INF
+	var bot := INF
+	for p in v0:
+		top = maxf(top, p.y)
+		bot = minf(bot, p.y)
+	# Kiinnityskohdat: tyven rengas (verkon ylin reuna) ja eri osien yhteiset pisteet (sauma).
+	var att := PackedVector3Array()
+	var seam := PackedVector3Array()
+	for i in v0.size():
+		if top - v0[i].y < (top - bot) * 0.06:
+			att.append(v0[i])
+		for j in range(i + 1, v0.size()):
+			if grp[i] != grp[j] and v0[i].distance_squared_to(v0[j]) < 1e-10:
+				att.append(v0[i])
+				seam.append(v0[i])
+	var datt := PackedFloat32Array()  # etäisyys lähimpään kiinnityskohtaan
+	datt.resize(v0.size())
+	for i in v0.size():
+		datt[i] = INF
+		for q in att:
+			datt[i] = minf(datt[i], v0[i].distance_to(q))
+	var bind_pel: Transform3D = skin.get_bind_pose(bi.pelvis)
+	var chains := []
+	var cw := []  # osa -> [ketjun luiden sidontaindeksit, tyvi, suunta, nivelväli, luita]
+	for g in GEN_CHAINS.size():
+		var nm: String = GEN_CHAINS[g][0]
+		var n: int = GEN_CHAINS[g][1]
+		var root := Vector3.ZERO
+		var nr := 0
+		var gtop := -INF
+		var gbot := INF
+		for i in v0.size():
+			if grp[i] == g:
+				gtop = maxf(gtop, v0[i].y)
+				gbot = minf(gbot, v0[i].y)
+		var src: PackedVector3Array = seam if g == 1 and not seam.is_empty() else PackedVector3Array()
+		if src.is_empty():
+			for i in v0.size():
+				if grp[i] == g and gtop - v0[i].y < (gtop - gbot) * 0.08:
+					src.append(v0[i])
+		for p in src:
+			root += p
+			nr += 1
+		root /= maxf(nr, 1)
+		# Koko: osa skaalataan tyvestä; kiinnityskohdat (rengas, sauma) pysyvät, väli liukuu GEN_ATTACH * 2:n matkalla.
+		for i in v0.size():
+			if grp[i] == g:
+				v0[i] = root + (v0[i] - root) * lerpf(1.0, GEN_SIZE[g], smoothstep(0.0, GEN_ATTACH * 2.0, datt[i]))
+				gbot = minf(gbot, v0[i].y)
+		var tip := Vector3.ZERO
+		var nt := 0
+		for i in v0.size():
+			if grp[i] == g and v0[i].y - gbot < (gtop - gbot) * 0.15:
+				tip += v0[i]
+				nt += 1
+		tip /= maxf(nt, 1)
+		var dir := (tip - root).normalized()
+		var length := 0.0
+		for i in v0.size():
+			if grp[i] == g:
+				length = maxf(length, (v0[i] - root).dot(dir))
+		var seg := maxf(length, 0.01) / n
+		var rad := PackedFloat32Array()
+		rad.resize(n + 1)
+		for i in v0.size():
+			if grp[i] == g and datt[i] > GEN_ATTACH * 0.5:  # vain liikkuvat pisteet (kiinnityskohdan lähellä lantiossa)
+				var d := v0[i] - root
+				var s := clampi(roundi(d.dot(dir) / seg), 0, n)
+				rad[s] = maxf(rad[s], (d - dir * d.dot(dir)).length())
+		var names := []
+		var idx := PackedInt32Array()
+		for k in n:
+			var bn := GEN_BONE + nm + str(k)
+			if not bi.has(bn):
+				skin.add_named_bind(bn, Transform3D(Basis(), -(bind_pel * (root + dir * seg * k))) * bind_pel)
+				bi[bn] = skin.get_bind_count() - 1
+			names.append(bn)
+			idx.append(bi[bn])
+		cw.append([idx, root, dir, seg, n])
+		chains.append({"names": names, "rad": rad, "seg": seg, "stiff": GEN_CHAINS[g][2],
+			"dir": (bind_pel.basis * dir).normalized(), "front": (bind_pel.basis * Vector3(0, 0, 1)).normalized()})
 	var out := ArrayMesh.new()
-	for si in mesh.get_surface_count():
-		var a: Array = mesh.surface_get_arrays(si)
-		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-		var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
-		var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
-		var per := bones.size() / maxi(v.size(), 1)
-		var top := -INF
-		var bot := INF
-		for p in v:
-			top = maxf(top, p.y)
-			bot = minf(bot, p.y)
-		for i in v.size():
-			var t := clampf((top - v[i].y) / maxf(top - bot, 0.001), 0.0, 1.0)  # 0 tyvi, 1 kärki
-			var k := DRAPE * smoothstep(0.0, 1.0, t)
+	var a: Array = a0
+	a[Mesh.ARRAY_VERTEX] = v0
+	var bones: PackedInt32Array = (a[Mesh.ARRAY_BONES] as PackedInt32Array).duplicate()
+	var w: PackedFloat32Array = (a[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array).duplicate()
+	var ob: PackedInt32Array = a[Mesh.ARRAY_BONES]  # alkuperäiset painot (jos rungon pisteitä ei ole)
+	var ow: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / maxi(v0.size(), 1)
+	var bv: PackedVector3Array = body.get("v", PackedVector3Array())
+	var bbind: Dictionary = body.get("bind", {})
+	for i in v0.size():
+		var c: Array = cw[grp[i]]
+		var d := v0[i] - (c[1] as Vector3)
+		var s := clampf(d.dot(c[2]) / float(c[3]), 0.0, float(c[4]))  # 0 tyvi, luita = kärki
+		# Kiinnitys (kiinnityskohdan lähellä ja tyven yläpuolinen hattu) alkuperäisillä painoilla, jotta rengas ja sauma
+		# liikkuvat rungon ihon mukana (lantio ja reidet) eikä rako aukea; muu osa ketjun luissa.
+		var wp := 1.0 - smoothstep(0.0, GEN_ATTACH, datt[i])
+		var ch := {}
+		var hr := maxf(0.0, 1.0 - absf(s + 0.5))
+		for k in int(c[4]):
+			var wk := maxf(0.0, 1.0 - absf(s - (k + 0.5)))
+			if wk > 0.0:
+				ch[(c[0] as PackedInt32Array)[k]] = wk
+		var sum := hr
+		for b in ch:
+			sum += ch[b]
+		var body_w := wp + (1.0 - wp) * hr / sum  # rungon painojen osuus
+		var ws := {}
+		for b in ch:
+			ws[b] = ch[b] / sum * (1.0 - wp)
+		var near := -1  # lähin rungon piste lepoasennossa: sen painot, jotta liitos liikkuu rungon ihon mukana
+		if body_w > 0.0 and not bv.is_empty():
+			var bd := INF
+			for j in bv.size():
+				var dd := a0v[i].distance_squared_to(bv[j])
+				if dd < bd:
+					bd = dd
+					near = j
+		if near >= 0:
+			for e: Array in (body.b as Array)[near]:
+				var bn: String = e[0]
+				if not bi.has(bn):
+					skin.add_named_bind(bn, bbind.get(bn, Transform3D()))
+					bi[bn] = skin.get_bind_count() - 1
+				ws[bi[bn]] = float(ws.get(bi[bn], 0.0)) + float(e[1]) * body_w
+		else:
 			for j in per:
-				bones[i * per + j] = bi.pelvis
-				w[i * per + j] = 0.0
-			bones[i * per] = bi.pelvis
-			w[i * per] = 1.0 - k
-			bones[i * per + 1] = bi.thigh_l
-			w[i * per + 1] = k * 0.5
-			bones[i * per + 2] = bi.thigh_r
-			w[i * per + 2] = k * 0.5
-		a[Mesh.ARRAY_BONES] = bones
-		a[Mesh.ARRAY_WEIGHTS] = w
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, mesh.surface_get_format(si) & ~Mesh.ARRAY_FORMAT_VERTEX & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
-		out.surface_set_material(si, mesh.surface_get_material(si))
+				if ow[i * per + j] > 0.0:
+					ws[ob[i * per + j]] = float(ws.get(ob[i * per + j], 0.0)) + ow[i * per + j] * body_w
+		var keys := ws.keys()
+		keys.sort_custom(func(x, y) -> bool: return ws[x] > ws[y])
+		keys = keys.slice(0, per)
+		var tot := 0.0
+		for b in keys:
+			tot += ws[b]
+		for j in per:
+			bones[i * per + j] = bi.pelvis
+			w[i * per + j] = 0.0
+		for j in keys.size():
+			bones[i * per + j] = keys[j]
+			w[i * per + j] = ws[keys[j]] / tot
+	a[Mesh.ARRAY_BONES] = bones
+	a[Mesh.ARRAY_WEIGHTS] = w
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, mesh.surface_get_format(0) & ~Mesh.ARRAY_FORMAT_VERTEX & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+	out.surface_set_material(0, mesh.surface_get_material(0))
+	out.set_meta("gen_chains", chains)
+	return out
+
+
+## Sukuelinten luuketju luurankoon (names, ensimmäinen lantion lapsi), jos skinissä on sille sidonnat (_genitals_drape).
+## Nivel k lantion avaruudessa J_k = lantion sidonta * luun k sidonta^-1 (siirto); luun lepo vanhemman suhteen
+## J_k - J_(k-1), kannat identiteettejä. Palauttaa luiden indeksit (tyhjä, jos ketjua ei ole).
+static func add_genital_chain(sk: Skeleton3D, skin: Skin, names: Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var ip := sk.find_bone("pelvis")
+	if ip < 0 or skin == null:
+		return out
+	var binds := {}
+	for b in skin.get_bind_count():
+		binds[String(skin.get_bind_name(b))] = skin.get_bind_pose(b)
+	if not binds.has("pelvis"):
+		return out
+	var prev := Vector3.ZERO
+	var parent := ip
+	for nm: String in names:
+		if not binds.has(nm):
+			return PackedInt32Array()
+		var j: Vector3 = ((binds.pelvis as Transform3D) * (binds[nm] as Transform3D).affine_inverse()).origin
+		var i := sk.find_bone(nm)
+		if i < 0:
+			sk.add_bone(nm)
+			i = sk.find_bone(nm)
+			sk.set_bone_parent(i, parent)
+			sk.set_bone_rest(i, Transform3D(Basis(), j - prev))
+			sk.reset_bone_pose(i)
+		out.append(i)
+		prev = j
+		parent = i
 	return out
 
 
@@ -171,7 +417,7 @@ static func extras(kind: String) -> Dictionary:
 					skin.set_bind_name(b, "root" if bn == "Root" else "Head" if bn == "head" else bn)
 			var mesh: Mesh = m.mesh
 			if String(m.name) == "Genitals" and kind.begins_with("m_") and skin != null:
-				mesh = _genitals_drape(mesh, skin)
+				mesh = _genitals_drape(mesh, skin, _body_skin_near(kind, mesh.get_aabb().grow(0.05)))
 			out[String(m.name)] = [mesh, skin, m.transform]
 		s.free()
 	Lukko.aseta(_lisa, kind, out)

@@ -35,7 +35,9 @@ const AIKA := 90.0
 const KULAUKSET := 4
 const KULAUS := 0.45  # kulaus kokista vie suusta
 const ENNATYS := 72.0  # taulun alkuperäinen ennätys (Rane, 1.12)
-const COOK_AT := Vector3(1.2, 0.0, -0.95)  # pelaajan oikealla puolella takana, kameraa vinosti kohti  # pelaajan vieressä pöydän takana: näkyy kuvassa
+## Kokki pelaajan oikealla puolella pöydän takakulmassa (0,85 m pöydän keskeltä, pöydän säde 0,55), kameraa vinosti
+## kohti: lähempänä kameraa kuin pelaaja, jotta pää ja hattu mahtuvat kuvaan (V-256 1: 0,95 m takana pää rajautui).
+const COOK_AT := Vector3(1.25, 0.0, -0.75)
 const COOK_LOOK := {"shirt": Color(0.96, 0.96, 0.94), "pants": Color(0.2, 0.2, 0.22), "shoes": Color(0.1, 0.1, 0.1),
 	"shoe": "nauhakenka", "hair": "Hair_Buzzed", "hair_color": Color(0.1, 0.08, 0.06), "beard": true, "height": 1.76,
 	"belly": 0.7, "skin": Color(0.9, 0.74, 0.6)}
@@ -306,7 +308,8 @@ func _frame_cam() -> void:
 	var dir := Vector3(0.15, 0.75, 1.0).normalized()
 	var heads: Array[Vector3] = []
 	heads.append(_me.to_global(_me.bone_position("Head")) + Vector3(0, 0.16, 0))
-	heads.append(_cook.to_global(_cook.bone_position("spine_03")))  # kokin rinta riittää; pää saa rajautua
+	heads.append(_cook.to_global(_cook.bone_position("Head")) + Vector3(0, 0.34, 0))  # kokin hatun yläreuna (V-256 1:
+	# pää rajautui, ja puhekuplan nuoli osoitti yläreunaan)
 	for i in 80:
 		var eye := pc + dir * (0.8 + i * 0.03)
 		_cam.global_transform = Transform3D(Basis.looking_at(room.to_global(pc) - room.to_global(eye), Vector3.UP),
@@ -324,6 +327,10 @@ func _frame_cam() -> void:
 		if ok:
 			break
 	_cam_base = _cam.transform
+	print("PITSA rajaus: kamera %.2f m pitsasta, pitsa %.0f px, kokin hattu y %.0f, pelaajan pää y %.0f (ruutu %d)" % [
+		_cam.global_position.distance_to(room.to_global(pc)),
+		_cam.unproject_position(room.to_global(pc + Vector3(PIZZA_R, 0, 0))).x - _cam.unproject_position(room.to_global(pc - Vector3(PIZZA_R, 0, 0))).x,
+		_cam.unproject_position(heads[1]).y, _cam.unproject_position(heads[0]).y, int(vs.y)])
 
 
 # --- Haaste --------------------------------------------------------------------------------------------------------

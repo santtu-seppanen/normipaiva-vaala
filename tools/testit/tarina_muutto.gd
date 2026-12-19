@@ -507,10 +507,12 @@ func run() -> void:
 			await _frames(3)
 			var paapeli: bool = await _odota(func() -> bool: return main.cutscene.busy and not main.kajaani.visible, 120.0)
 			_ok(paapeli, "isännän kohtaus alkoi Paapelissa")
-			var santtu_piilossa := true
-			for nd in main.mokki.santtu_nodes():
-				if nd != null and nd.visible:
-					santtu_piilossa = false
+			# Kohtaus piilottaa mökin Santun vasta häivytyksen (0,5 s) jälkeen (cutscene.gd tarina_loppu).
+			var santtu_piilossa: bool = await _odota(func() -> bool:
+				for nd in main.mokki.santtu_nodes():
+					if nd != null and nd.visible:
+						return false
+				return true, 5.0)
 			_ok(santtu_piilossa, "Santtu lähti: ei mökin Santtua kohtauksessa")
 			await _kohtaus(7, "l7")
 			await _odota(func() -> bool: return main.state == "ulkona" and not main.cutscene.busy, 120.0)
