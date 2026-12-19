@@ -532,6 +532,11 @@ tai alas lyhyemmän matkan mukaan. Testi: `scene siitaripelit` kuva `_tervehdys`
 Ruudun iso viesti (`_msg`) siirtyy keskusteluikkunan yläpuolelle, kun ikkuna on auki (`main.gd _avoid_note`, V-237);
 sama testi avaa keskusteluikkunan pitkän viestin aikana ja tarkistaa, ettei viestin teksti ulotu ikkunan päälle (kuva
 `_viesti_keskustelu`).
+Puhekuplan näkyvyysetäisyys (V-226 d, 2026-12-19): guard-kupla katoaa yli 60 m:n päässä kamerasta (`B.BUBBLE_RANGE`,
+`visibility_range_end`), ettei kiinteän kokoinen kupla ilman syvyystestiä näy puiden läpi. Avoimen kentän yli huutavat
+saavat `B.bubble(..., range = 0.0)` (Cooperin vääpeli, Kaisuan isäntä, Hakan kannattaja); mökin pihalla kaukaa
+huudettu repliikki (kauppa- ja kirjastoauton lähtö, Santun savustinhuuto) tulee viestinä (`main.gd _huuto_kaukaa`).
+Testit: `scene kalle_keikka` K14 ja `scene kirjastoauto` (huuto laiturilta).
 
 Laatu: jokaisesta repliikistä tehdään kolme versiota, ja suomen puheentunnistus (wav2vec2) valitsee selvimmän, koska
 puhemalli sotkee välillä tavuja.
@@ -614,6 +619,11 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   _build_trees` raivaa nyt `_road_grid`in ajoradat (samat rajatut janat kuin piirretty katu), siltojen kannet ja
   tervakanavan reunuksineen; leivonta rajaa myös sillat. Tarkistus `aja.sh scene kajaani_mopovideo --mv=puut`: puu sillalla,
   ajoradalla, talossa, vedessä tai rakenteen (törmäyskappale rungon yllä) alla on vika; kuvat `kuva_linnansilta_*`.
+- Puiden tyvet maastoon (`forest.gd _ground_trees`, V-247, 2026-12-19): puut on leivottu laserin maanpinnasta ennen pelin
+  maastomuokkauksia (tieleikkaukset, penkereet, padot, mökin maaston liukuma, tarkan ja kaukomaaston saumat). Kartta antaa
+  `load_data`:lle `clear.maa`-funktion (Vaala ja Neittävä `h`, Kajaani `h`, mökki `ground_h`): yli 0,3 m:n ero siirretään
+  pintaan ja yli 2,5 m:n ero (rakennettu kohta) raivataan, n. 0,1 s / 200 000 puuta. Tarkistus: `scene mokkikartta`
+  (`MOKKIKARTTA metsä`) ja `kajaani_kuvat --vain=pato` (`KAJAANI puut`), kumpikin 0 tyveä irti.
 - Puiden tarkkuustasot (`scripts/forest.gd`, 2026-12-01): lohkojen `visibility_range` mitataan kamerasta lohkon AABB:n
   keskipisteeseen, ja AABB oli kiinteästi y -60...140 m (keskipiste 40 m). Kajaanissa (maa 125-175 m, N2000) keskipiste oli
   yli 100 m puiden alla, joten lähitason lohko piiloutui jo n. 85 m:n vaakaetäisyydellä, eikä sen alle 80 m:n puita

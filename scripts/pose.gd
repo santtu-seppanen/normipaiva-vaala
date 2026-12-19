@@ -27,6 +27,20 @@ static func palm_down(fingers: Vector3, left: bool) -> Basis:
 	return b * Basis(Vector3.UP, PI) if left else b
 
 
+## Muunnos solmun a avaruudesta solmun b avaruuteen. Jos b on a:n esivanhempi (ketjussa vain Node3D-solmuja ilman
+## top_leveliä), tulos lasketaan paikallisista muunnoksista: kaukana origosta globaalien muunnosten float32-pyöristys on
+## millimetrejä (Kajaanissa n. 4 mm). Muuten globaalien kautta.
+static func rel_xf(a: Node3D, b: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var k: Node = a
+	while k != b:
+		if k == null or not k is Node3D or (k as Node3D).top_level:
+			return b.global_transform.affine_inverse() * a.global_transform
+		t = (k as Node3D).transform * t
+		k = k.get_parent()
+	return t
+
+
 ## Hahmon pinnan pisteet (space-solmun avaruudessa), joiden pääluu on bones-listassa (esim. reisi ja sääri). Verkko
 ## lasketaan nykyasentoon (luiden asennosta, heti ajan tasalla), ja housujen pöyhennys (pants_puff, varjostin) lisätään, jotta käsi ja jalat
 ## sovitetaan näkyvään pintaan eikä luuhun kiinteällä välillä (tuulipuku on paksumpi kuin farkut).
@@ -84,8 +98,9 @@ static func limb_points(ch: Node3D, space: Node3D, bones: Array, meshes := 0, we
 			if nm in bones and bn >= 0:
 				want[bind] = skel.get_bone_global_pose(bn) * sk.get_bind_pose(bind)
 		# Ihon pinta lasketaan itse luiden nykyasennosta (ei bake_mesh: se päivittyy vasta seuraavassa ruudussa).
-		var xf: Transform3D = skel.global_transform
-		var tb: Transform3D = (mi as MeshInstance3D).global_transform.affine_inverse() * xf  # skeleton -> mesh-avaruus
+		# Paikallisten muunnosten ketju globaalien sijaan: kaukana origosta (Kajaani) float32-pyöristys oli n. 4 mm (V-292 3).
+		var xf: Transform3D = rel_xf(skel, space)  # skeleton -> space
+		var tb: Transform3D = (mi as MeshInstance3D).transform.affine_inverse()  # skeleton -> mesh-avaruus (mi on luurangon lapsi)
 		var tb_inv := tb.affine_inverse()
 		var vmap := PackedInt32Array()  # verkon kärki -> palautetun pisteen indeksi (-1 = ei mukana; tris)
 		if tris != null:
@@ -136,7 +151,7 @@ static func limb_points(ch: Node3D, space: Node3D, bones: Array, meshes := 0, we
 						var bn: String = bnames.get(bi[v * per + k], "")
 						wd[bn] = float(wd.get(bn, 0.0)) + wk
 				(weights as Array).append(wd)
-			out.append(space.to_local(xf * vp))
+			out.append(xf * vp)
 		if tris != null:
 			var ix: PackedInt32Array = src.get("ix", PackedInt32Array())
 			if ix.is_empty():  # indeksoimaton verkko: kärjet kolmioittain

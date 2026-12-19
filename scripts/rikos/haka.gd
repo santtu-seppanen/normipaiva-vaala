@@ -204,7 +204,8 @@ func _rakenna_ottelu(k: Node3D) -> void:
 	B.mesh(huivi, B.boxm(Vector3(0.08, 0.32, 0.02)), Vector3(0.05, -0.17, -0.12), HAKA_PAITA)
 	B.mesh(huivi, B.boxm(Vector3(0.082, 0.05, 0.022)), Vector3(0.05, -0.25, -0.12), Color(0.95, 0.95, 0.95))
 	fani.attach("neck_01", huivi, Vector3(0, -0.02, 0.0))
-	var kupla := B.bubble(fani, Vector3(0, 2.0, 0), Color.WHITE, 0.7)
+	# Kannattaja huutaa kentän yli ("Hae se! Rajamiehelle!", 100+ m): kupla ilman etäisyysrajaa (B.BUBBLE_RANGE).
+	var kupla := B.bubble(fani, Vector3(0, 2.0, 0), Color.WHITE, 0.7, true, 0.0)
 	# Makkarakoju katsomon eteläpäädyssä: koju, katos, kyltti, grilli ja myyjä tiskin takana.
 	var kp := C + Vector2(-TRACK_OUT.x - 4.0, 30.0)
 	var ky := _y(k, kp.x, kp.y)

@@ -130,6 +130,22 @@ func run() -> void:
 	_ok(int(tila_ka.get("_kirjastoauto_day", main.day)) != main.day and main._kirjastoauto_day == main.day,
 		"pysäkillä tallennettu: auto saa tulla jatkossa uudelleen (tallennettu päivä %s, peli %d) (V-286 7)" % [tila_ka.get("_kirjastoauto_day"), main._kirjastoauto_day])
 	_ok(ka.seller.visible and not ka._driver.visible and not ka._door.visible and ka._aukko.visible, "pysäkillä ovi auki, Maire oven vieressä, ratti tyhjä")
+	# V-226 (d): kaukaa huudettu repliikki tulee viestinä, kun puhujan kupla on kamerasta näkyvyysetäisyyden takana.
+	var vanha_cam := get_viewport().get_camera_3d()
+	var hc := Camera3D.new()
+	main.add_child(hc)
+	hc.global_position = mokki.to_global(Mokki.DOCK_LOCAL + Vector3(0, 3, 0))
+	hc.current = true
+	main._huuto_kaukaa(ka, "Kirjastoauton Maire", "Testihuuto kaukaa")
+	var kaukaa_ok: bool = main._msg.text.contains("Testihuuto kaukaa") or str(main._msg_queue).contains("Testihuuto kaukaa")
+	hc.global_position = mokki.to_global(ka.door_pos() + Vector3(0, 2, 3))
+	main._huuto_kaukaa(ka, "Kirjastoauton Maire", "Testihuuto lahelta")
+	var lahelta: bool = main._msg.text.contains("Testihuuto lahelta") or str(main._msg_queue).contains("Testihuuto lahelta")
+	_ok(kaukaa_ok and not lahelta, "kaukaa huuto viestinä (laiturilta %s), lähellä ei (%s) (V-226 d)" % [kaukaa_ok, lahelta])
+	main._msg_queue = main._msg_queue.filter(func(q) -> bool: return not str(q).contains("Testihuuto"))
+	if vanha_cam != null:
+		vanha_cam.current = true
+	hc.queue_free()
 	var dp: Vector3 = mokki.to_global(ka.door_pos())
 	var kg: Vector3 = mokki.to_global(ka.position)
 	main.walker_out.global_position = dp + Vector3(0, 0.5, 0)

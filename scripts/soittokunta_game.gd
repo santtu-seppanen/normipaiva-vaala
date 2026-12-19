@@ -19,6 +19,7 @@ signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Pose := preload("res://scripts/pose.gd")  # nappien sovitus rinnan pintaan (limb_points)
 const HintBar := preload("res://scripts/hint_bar.gd")
 
 const BPM := 116.0
@@ -323,10 +324,63 @@ func _trim(ch: Node3D, belly: float) -> void:
 	ring.position.z = -0.02 - 0.03 * belly
 	_bm(belt, B.boxm(Vector3(0.05, 0.04, 0.012)), Vector3(0, 0, -0.15 - 0.07 * belly))
 	ch.attach("pelvis", belt, Vector3(0, 0.1, 0))
-	var but := Node3D.new()
+	# Napit rinnan etupinnalle (V-292 3), kukin sen luun mukana, jolla on pinnan kohdalla suurin paino (alimmat
+	# spine_02:n tai spine_01:n), jotta ne eivät Idle- ja marssiasennossa uppoa kankaaseen tai irtoa siitä.
+	var luut: Array = []
+	var pinta := button_points(ch, luut)
+	var sk: Skeleton3D = ch.skeleton
+	var isannat := {}  # luu -> [napin isäntä, hahmon kehyksestä isäntään]
+	var napit: Array = []
 	for k in 4:
-		_bm(but, B.sphere(0.011, 6), Vector3(0, 0.12 - k * 0.085, -0.118 - (0.012 + 0.03 * belly) * k))
-	ch.attach("spine_03", but, Vector3.ZERO)
+		var luu_n: String = luut[k] if pinta.size() == 4 else "spine_03"
+		if not isannat.has(luu_n):
+			var host := Node3D.new()
+			ch.attach(luu_n, host, Vector3.ZERO)
+			var luu: Transform3D = (ch.model as Node3D).transform * sk.transform * sk.get_bone_global_pose(sk.find_bone(luu_n))
+			isannat[luu_n] = [host, (luu * host.transform).affine_inverse()]
+			napit.append(host)
+		var p := Vector3(0, 0.12 - k * 0.085, -0.118 - (0.012 + 0.03 * belly) * k)  # varalla (headless): vanha arvio spine_03:sta
+		if pinta.size() == 4:
+			p = (isannat[luu_n][1] as Transform3D) * pinta[k]
+		_bm(isannat[luu_n][0], B.sphere(BUTTON_R, 6), p).set_meta("nappi", k)
+	ch.set_meta("napit", napit)
+
+
+const BUTTON_R := 0.011
+const BUTTON_SINK := 0.005  # napin keskipiste näin syvällä pinnan alla: puolet näkyy
+
+
+## Nappien paikat hahmon kehyksessä: rinnan keskilinjan etumaisin pinta (paidan pöyhennys mukana, -Z = etu) neljällä
+## korkeudella spine_03:n mukaan, BUTTON_SINK pinnan sisään. luut (valinnainen): jokaiselle napille pinnan kohdan
+## painavin luu. Tyhjä headless-ajossa (ei paistettua verkkoa).
+static func button_points(ch: Node3D, luut: Array = []) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var w: Array = []
+	var pts := Pose.limb_points(ch, ch, ["spine_01", "spine_02", "spine_03"], 1, w, null, true)
+	if pts.is_empty():
+		return out
+	var s3: Vector3 = ch.bone_position("spine_03")
+	luut.clear()
+	for k in 4:
+		var y := s3.y + 0.12 - k * 0.085
+		var bi := -1
+		for i in pts.size():
+			var q := pts[i]
+			if absf(q.x) < 0.025 and absf(q.y - y) < 0.02 and (bi < 0 or q.z < pts[bi].z):
+				bi = i
+		if bi < 0:
+			luut.clear()
+			return PackedVector3Array()
+		out.append(Vector3(0.0, y, pts[bi].z + BUTTON_SINK))
+		var paras := "spine_03"
+		var pw := -1.0
+		var wd: Dictionary = w[bi] if bi < w.size() else {}
+		for bn: String in wd:
+			if bn in ["spine_01", "spine_02", "spine_03"] and float(wd[bn]) > pw:
+				pw = float(wd[bn])
+				paras = bn
+		luut.append(paras)
+	return out
 
 
 func _arm(ch: Node3D, right: bool, target: Vector3, out := 0.4) -> void:

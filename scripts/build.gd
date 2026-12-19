@@ -349,7 +349,11 @@ static func label(parent: Node3D, text: String, pos: Vector3, size: int, color: 
 const BUBBLE_WIDTH := 520.0
 const BUBBLE_FONT := 40
 const BUBBLE_PIXEL := 0.0012
-static func bubble(parent: Node3D, pos: Vector3, color := Color.WHITE, scale := 1.0, guard := true) -> Label3D:
+## Guard-kuplan oletusnäkyvyysetäisyys kamerasta (m): kiinteän kokoinen kupla ilman syvyystestiä näkyisi muuten puiden ja
+## seinien läpi satojen metrien päähän (V-226 d). Kaukaa avoimen kentän yli huutava (Cooperin vääpeli radan toisella
+## puolella) antaa bubble(..., range = 0.0) = ei rajaa. Välianimaatioiden kuplat (guard = false) rajaa ohjaaja itse.
+const BUBBLE_RANGE := 60.0
+static func bubble(parent: Node3D, pos: Vector3, color := Color.WHITE, scale := 1.0, guard := true, range := BUBBLE_RANGE) -> Label3D:
 	var l: Label3D = preload("res://scripts/bubble.gd").new()
 	l.rest = pos
 	l.guard = guard
@@ -369,6 +373,8 @@ static func bubble(parent: Node3D, pos: Vector3, color := Color.WHITE, scale := 
 	l.outline_render_priority = 9
 	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM  # kasvaa ylöspäin, alareuna pysyy hahmon yläpuolella
 	l.offset = Vector2(0, 0)
+	if guard and range > 0.0:
+		l.visibility_range_end = range
 	parent.add_child(l)
 	return l
 

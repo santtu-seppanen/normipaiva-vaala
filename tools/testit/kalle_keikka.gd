@@ -11,6 +11,7 @@ extends Node
 const Quests := preload("res://scripts/quests.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const KK := preload("res://scripts/kalle_keikka.gd")
+const B := preload("res://scripts/build.gd")
 
 var main
 var shot_dir := ""
@@ -265,6 +266,16 @@ func run() -> void:
 	var vanha := ConfigFile.new()
 	k2.load_from(vanha)
 	_ok(k2.keikat == 0 and not k2.kesken and k2.tehty_paiva == -1 and not k2.haisee(), "K11 vanha tallennus ilman osiota: oletukset")
+
+	# K14 (V-226 d): Kallen ja Santun kuplilla on näkyvyysetäisyys, joten kaukainen kupla ei näy puiden läpi.
+	var kuplat := 0
+	var rajatta := 0
+	for kl: Node in main.find_children("*", "Label3D", true, false):
+		if kl.get_script() == preload("res://scripts/bubble.gd") and kl.guard:
+			kuplat += 1
+			if absf((kl as Label3D).visibility_range_end - B.BUBBLE_RANGE) > 0.01:
+				rajatta += 1
+	_ok(kuplat > 0 and rajatta == 0, "K14 kuplien näkyvyysetäisyys %.0f m: kuplia %d, ilman rajaa %d" % [B.BUBBLE_RANGE, kuplat, rajatta])
 
 	# K13: kuorman kanssa ei mennä mökkiin (V-226): ovella vihje, E ei avaa ovea (lopussa: Santun näkö ei sotke muita).
 	main._set_carry(KK.KUORMAT[0])

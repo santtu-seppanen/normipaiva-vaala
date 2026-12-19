@@ -10377,7 +10377,7 @@ func _build_trees() -> void:
 				var u := d.dot(LP_U)
 				if Vector2(d.dot(LP_U.orthogonal()), u - clampf(u, -LP_SUORA / 2.0, LP_SUORA / 2.0)).length() < lp_r:
 					mask[j * cnx + i] = 1
-		var clear := {"mask": mask, "x0": gr.position.x, "z0": gr.position.y, "cell": cell, "nx": cnx, "nz": cnz}
+		var clear := {"mask": mask, "x0": gr.position.x, "z0": gr.position.y, "cell": cell, "nx": cnx, "nz": cnz, "maa": h}  # maa: V-247
 		if lf.load_data(TREES_PATH, clear):
 			if B.diag():
 				print("KAJAANI puita laserista %d" % lf.count)

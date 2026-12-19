@@ -70,6 +70,13 @@ func _run() -> void:
 			if lp.y + 0.025 < k.h(lp.x, lp.z) - 0.02:
 				haudattu += 1
 	print("KAJAANI padon vaahtokiekot %d, maan alla %d, pois jätetty %d" % [vaahdot, haudattu, k.pato_vaahto_pois])
+	# V-247: laserpuiden tyvet maaston pinnassa.
+	var lf := k.get_node_or_null("KajaaninPuut")
+	if lf != null:
+		var irti: Vector2i = lf.tyvet_irti(k.h)
+		print("KAJAANI puut %d: maan alla %d, ilmassa %d (siirretty %d, raivattu %d)" % [lf.count, irti.x, irti.y, lf.tyvi_siirretty, lf.tyvi_raivattu])
+		if irti != Vector2i.ZERO:
+			print("TESTI VIKA Kajaanin puiden tyviä irti maasta: alla %d, ilmassa %d (V-247)" % [irti.x, irti.y])
 	if haudattu > 0:
 		print("TESTI VIKA padon vaahtokiekkoja maan alla %d (V-245)" % haudattu)
 	var g := func(x: float, z: float, up: float) -> Vector3: return Vector3(x, k.h(x, z) + up, z)

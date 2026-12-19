@@ -96,7 +96,8 @@ func _ready() -> void:
 	_vaapeli.rotation.y = B.yaw_to(Vector3(0, 0, -1))
 	_vaapeli.play("Idle_Talking", 0.0)
 	Looks.add_beret(_vaapeli, Color(0.2, 0.31, 0.16))
-	_bubble = B.bubble(self, _vaapeli.position + Vector3(0, 2.25, 0), Color.WHITE, 0.9)
+	# Vääpeli huutaa ajat ja varoitukset radan toiselle puolelle (n. 120 m): kupla ilman etäisyysrajaa (B.BUBBLE_RANGE).
+	_bubble = B.bubble(self, _vaapeli.position + Vector3(0, 2.25, 0), Color.WHITE, 0.9, true, 0.0)
 	_bubble.text = ""
 	_prev_cam = get_viewport().get_camera_3d()
 	_cam = Camera3D.new()

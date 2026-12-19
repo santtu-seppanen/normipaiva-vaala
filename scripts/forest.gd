@@ -23,6 +23,10 @@ const BUSH_END := 140.0  # pensaat (alle 3 m) eivät erotu kauempaa: ei keski- e
 const SHADOW_END := 45.0  # keskitason (yli 80 m) puiden varjot vain lähimmistä lohkoista: kauempana ne eivät erotu, ja ne maksoivat mökillä 2,5 M kolmiota
 const COLLIDE_RADIUS := 1
 const MIN_COLLIDE_H := 2.5
+## Tyvien sovitus maastoon (V-247, load_data clear.maa): yli TYVI_SIIRTO m:n ero siirretään pintaan, yli TYVI_RAIVAUS m:n
+## ero on rakennettu kohta (penger, pato, tieleikkaus), josta puu raivataan.
+const TYVI_SIIRTO := 0.3
+const TYVI_RAIVAUS := 2.5
 
 var count := 0
 var far_chunk := 256.0
@@ -35,6 +39,8 @@ var nnz := 0
 var far_tab := PackedInt32Array()
 var near_tab := PackedInt32Array()
 var data_a := PackedFloat32Array()
+var tyvi_siirretty := 0  # load_data clear.maa: maaston pintaan siirretyt puut
+var tyvi_raivattu := 0  # ja raivatut (testi, diag)
 
 var _tex_a: ImageTexture
 var _tex_b: ImageTexture
@@ -52,7 +58,8 @@ var mid_end := MID_END
 
 ## Lataa puut tiedostosta ja rakentaa kaukotason. Palauttaa false, jos dataa ei ole.
 ## clear (valinnainen): raivausruudukko {mask: PackedByteArray, x0, z0, cell, nx, nz}, jonka 1-ruuduista puut
-## jätetään pois (esim. käsin lisätyt tiet).
+## jätetään pois (esim. käsin lisätyt tiet), ja maa: Callable(x, z) -> maan korkeus solmun kehyksessä, jonka mukaan
+## tyvet sovitetaan (_ground_trees). maa kutsutaan myös taustasäikeestä (mökin metsä): vain luku karttadatasta.
 func load_data(path: String, clear := {}) -> bool:
 	set_meta("ground", true)
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -73,8 +80,10 @@ func load_data(path: String, clear := {}) -> bool:
 	near_tab = f.get_buffer(nnx * nnz * SPECIES * 8).to_int32_array()
 	var raw_a := f.get_buffer(w * h * 16)
 	var raw_b := f.get_buffer(w * h * 4)
-	if not clear.is_empty():
+	if clear.has("mask") or clear.has("thin"):
 		raw_a = _clear_trees(raw_a, clear)
+	if clear.has("maa"):
+		raw_a = _ground_trees(raw_a, clear.maa)
 	_setup(raw_a, raw_b, w, h)
 	return true
 
@@ -111,6 +120,44 @@ static func _clear_trees(raw_a: PackedByteArray, clear: Dictionary) -> PackedByt
 			a[i * 4 + 1] = -1000.0
 			a[i * 4 + 3] = 0.0
 	return a.to_byte_array()
+
+
+## Tyvet maaston pintaan (V-247): puut on leivottu laserkeilauksen maanpinnasta ennen pelin maastomuokkauksia
+## (tieleikkaukset, penkereet, padot, mökin maaston liukuma, tarkan ja kaukomaaston saumat), joten muokatussa kohdassa
+## tyvi oli maan alla tai ilmassa. Pieni ero siirretään, iso raivataan (TYVI_RAIVAUS). n. 0,1 s / 200 000 puuta.
+func _ground_trees(raw_a: PackedByteArray, maa: Callable) -> PackedByteArray:
+	var a := raw_a.to_float32_array()
+	tyvi_siirretty = 0
+	tyvi_raivattu = 0
+	for i in a.size() / 4:
+		if a[i * 4 + 3] <= 0.0:
+			continue
+		var g: float = maa.call(a[i * 4], a[i * 4 + 2])
+		var d := absf(a[i * 4 + 1] - g)
+		if d > TYVI_RAIVAUS:
+			a[i * 4 + 1] = -1000.0
+			a[i * 4 + 3] = 0.0
+			tyvi_raivattu += 1
+		elif d > TYVI_SIIRTO:
+			a[i * 4 + 1] = g
+			tyvi_siirretty += 1
+	if B.diag():
+		print("METSÄ tyvet maastoon: siirretty %d, raivattu %d / %d" % [tyvi_siirretty, tyvi_raivattu, a.size() / 4])
+	return a.to_byte_array()
+
+
+## Testi: puut, joiden tyvi on yli raja m maan alla (x) tai ilmassa (y) maa(x, z):n mukaan (raivatut ohitetaan).
+func tyvet_irti(maa: Callable, raja := 0.5) -> Vector2i:
+	var n := Vector2i.ZERO
+	for i in data_a.size() / 4:
+		if data_a[i * 4 + 3] <= 0.0:
+			continue
+		var d: float = data_a[i * 4 + 1] - float(maa.call(data_a[i * 4], data_a[i * 4 + 2]))
+		if d < -raja:
+			n.x += 1
+		elif d > raja:
+			n.y += 1
+	return n
 
 
 ## Käsin sijoitetut puut (esim. mökin pihan männyt) samoilla malleilla kuin laserkeilattu metsä:

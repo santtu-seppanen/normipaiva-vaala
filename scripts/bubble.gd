@@ -8,7 +8,8 @@ const LINE_PX := 46.0  # yhden rivin korkeus ruudulla (BUBBLE_FONT * BUBBLE_PIXE
 const MARGIN := 10.0
 
 ## Kuplan näkyvyysraja kamerasta (m); 0 = ei rajaa. main.gd asettaa Vaalan matkan ajaksi: kaukaiset kuplat (kiinteä koko,
-## ei syvyystestiä) eivät saa leijua tyhjän maiseman päällä.
+## ei syvyystestiä) eivät saa leijua tyhjän maiseman päällä. Muualla guard-kuplia rajaa B.bubble:n visibility_range_end
+## (B.BUBBLE_RANGE, V-226 d).
 static var far_limit := 0.0
 ## HUD:n alueet viewportin koordinaateissa (vasemman yläkulman kello ja sen alla oleva tilarivi; main.gd _update_hud
 ## asettaa joka ruudulla, tyhjä = HUD piilossa). Guard-kupla, joka osuisi niiden kohdalle, siirretään sivuun (puhujan
