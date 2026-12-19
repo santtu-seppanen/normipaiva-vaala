@@ -1047,12 +1047,21 @@ animaation jälkeen). Käytössä oletuksena aikuisilla (pituus >= 1,5 m); `look
 
 ## Hahmot MPFB 2:lla (MakeHuman)
 
-Kaikki hahmot ovat realistisia MakeHuman-ihmisiä. `tools/blender/luo_hahmot.py` (Blender 4.5 LTS, MPFB 2.0.18
-laajennuksena, MakeHuman system assets -paketti purettu `~/Library/Application Support/Blender/4.5/extensions/.user/blender_org/mpfb/data/`)
-tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm`, `f_slim`, `f_heavy`, `f_old`) tiedostoihin
-`assets/characters/mpfb/<tyyppi>.glb` ja jaetut tekstuurit kansioon `assets/characters/mpfb/tex/`. Ajo:
-`~/Applications/Blender.app/Contents/MacOS/Blender --background --python tools/blender/luo_hahmot.py [-- tyyppi ...]`, sitten
-`godot --headless --path . --import`.
+Kaikki hahmot ovat realistisia MakeHuman-ihmisiä. `tools/blender/luo_hahmot.py` (tehty Blender 4.5 LTS:lle, MPFB 2.0.18
+laajennuksena, MakeHuman system assets -paketti purettu MPFB:n käyttäjädataan) tekee yhdeksän ruumiintyyppiä (`m_norm`,
+`m_heavy`, `m_slim`, `m_old`, `f_norm`, `f_slim`, `f_heavy`, `f_old`, `f_bust`) tiedostoihin
+`assets/characters/mpfb/<tyyppi>.glb` ja jaetut tekstuurit kansioon `assets/characters/mpfb/tex/`.
+
+Ympäristö (asennettu 2026-12-20): Blender 5.2.6 LTS Homebrew'lla (`brew install --cask blender@lts`, `/Applications/Blender.app`,
+komento `blender`; 4.5:tä ei ole Homebrew'ssa), MPFB 2.0.18 (`blender --background --online-mode -c extension install -s -e mpfb`)
+ja MakeHumanin `makehuman_system_assets_cc0.zip` purettuna kansioon
+`~/Library/Application Support/Blender/5.2/extensions/.user/blender_org/mpfb/data/`. Blender 5.2 leipoo `f_bust`in samaksi kuin
+repossa (luut, pistemäärät ja rajauslaatikot; myös `--lisat`). Skriptin `ASSET_ROOT`-oletus on vielä 4.5:n polku (V-308), joten ajo:
+`MPFB_DATA="$HOME/Library/Application Support/Blender/5.2/extensions/.user/blender_org/mpfb/data" blender --background --python tools/blender/luo_hahmot.py [-- tyyppi ...]`,
+sitten `godot --headless --path . --import`. Huom: `save_textures` kirjoittaa joka ajossa kaikki jaetut tekstuurit, ja Blender 5.2
+muuttaa aina niiden metatiedot: palauta `git checkout -- assets/characters/mpfb/tex` ja lisää vain uudet. Godot 4.8 kirjoittaa
+myös muita `.import`-tiedostoja (V-309). Vertailukuva ja mitat: `tools/blender/glb_kuva.py`, `tools/blender/glb_mitat.py`. Suunnitteilla
+oleva karikatyyrirunko `f_strippari`: `docs/suunnitelma-strippari-vartalo.md`.
 
 - **Luuranko** on game_engine-rigi, jonka lepoasento on käännetty T-asentoon (`tpose`) kuten Quaterniuksen UAL-animaatioilla.
   `scripts/mpfb_rig.gd` siistii luunimet (`root`, `Head`, lehtiluut `ball_leaf`, `*_04_leaf`), siirtää luuston niin, että lantio on
