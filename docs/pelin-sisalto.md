@@ -811,6 +811,36 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     1,5 h. Hyvästä illasta (≥ 80 %) saa päiväkirjan sivutehtävän "Ensi-ilta" (`teatteri_valmis`) ja kerran maine +1.
     Lavamieheksi pääsee kerran päivässä, ja Mantan Grillillä kerrotaan asiasta juoruna. Keksittyä: näytelmä,
     näyttelijät, vaiheet, esitysaika ja näyttämön sisätila (V-184). Testi `--scene=teatteri`.
+  - **Penkkarit Kauppakadulla** (#111 idea 11, `penkkarit_game.gd`, `kajaani.gd _build_penkkarit_spot`,
+    `main.gd _start_penkkarit`): Kajaanin lyseon (Urho Kekkosen katu 1) koillisseinän edessä Väinämöisenkadun puolella
+    on koulun nimikyltti "Kajaanin lyseon yläaste ja lukio" (nimi vuodesta 1995) ja sen alla abien ilmoitus "Abit -96:
+    penkkarit to 15.2., rekka lähtee Kauppatorilta" (keksitty). Kyltiltä (E, selvin päin) pelaaja kuvittelee itsensä
+    lyseon abiksi penkkarirekan lavalle helmikuun torstaina 1996. Peli on oma 3D-lavastus: talvinen Kauppakatu
+    Lönnrotinkadulta Raatihuoneentorille (noin 344 m, suoristettu). Julkisivut, kyltit ja korttelien pituudet ovat pelin
+    Kajaanin kartasta: City Bingo, Yhdyspankki, hotelli Valjus, Texman, Wuoren kirjakauppa, Pekka Pietarin tori,
+    Suutari, Kauppakatu 26, Domino ja Kainuun Sanomat lounaispuolella, Anttila, Kauppakatu 9, Seurahuone, Kauppakatu
+    15, Kuvakeskus Hynninen ja Radio Kajaus koillispuolella sekä Raatihuoneentorin pysäköintialue ja raatihuone
+    tornineen. Ajorata on aurattu ja urilla, sen reunoilla hanget, jalkakäytävät hiekoitettu, valaisimet puomipylväissä
+    ja helmikuun aurinko matalalla. Rekassa on punainen ohjaamo, lava puulaitoineen ja 1,2 m:n kaiteineen,
+    lakanabanderollit "KAJAANIN LYSEON ABIT -96" ja "LUKULOMALLE!" sekä viirit. Se ajaa noin 11 km/h ja hidastaa
+    Koivukosken- ja Kirkkokadun kulmissa. Lavalla on kuusi naamiaisasuista abia (kaljakypärä, Rambo, sulhanen
+    morsiuspuvussa, foliohattuinen avaruusolio, Chaplin ja pipopää) ja pelaaja hiihtohaalarissa karkkisäkin (50
+    kourallista) kanssa. Tähtäinrengas kadulla liikkuu liikkumisnäppäimillä, ja heitto (E) on alakautta. Rengas on
+    vihreä, kun heitto tuo pisteitä (sama päätös kuin pisteissä), ja punainen ajoradalla sekä pään, koiran, kauppiaan rapun ja näyteikkunan
+    kohdalla. Yleisössä on 20 lasta (haluavat kaksi), 6 mummoa, aikuisia, kolme kauppiasta, koira, poliisi
+    Koivukoskenkadun kulmassa ja äidinkielen lehtori Kirkkokadun kulmassa. Pisteet:
+    - lapsi +2 (kahdesti), lähelle lasta +1, mummo +3 kerran
+    - lehtori +4 ensimmäisestä ja −2 toisesta (lahjontaa); kiitetty lehtori väistää vieressä odottavia lapsia ja mummoja
+    - päähän −3 (lehtori ja poliisi −5), koiralle −3
+    - ajoradalle −2 (poliisin lähellä −4 ja pilli), kauppiaan rappuun ja näyteikkunaan −1, hankeen 0
+
+    Enintään 102 pistettä: kiitettävä vähintään 80 %, hyvä 55 % ja välttävä 30 %. Vähintään välttävä ajo on
+    legendaarinen hetki **Penkkarit Kauppakadulla** (`penkkarit`); ensimmäisestä mielihyvä +5 ja kiitettävästä maine +1
+    kerran. Kello kulkee pelin ajan, vähintään +20 min, eikä rahaa tule; kesken lopettaminen (F) +5 min. Lähteet:
+    penkkarit ovat helmikuun torstaina (viikot 6–7), ja niitä seuraa wanhojen tanssit; Kajaanin lyseon yläaste ja lukio
+    toimi 1990-luvulla Urho Kekkosen kadun talossa; poliisi kieltää heittämästä karkkeja ajoradalle. Keksittyä: koko peli
+    ja säännöt, päivämäärä 15.2.1996, reitti, tyhjä katu, rekka ja kankaat, asut, yleisö, Kainuun Sanomien mittarin
+    "−14°", hangen korkeus, kyltin teksti ja suoristettu katu (V-298). Testi `--scene=penkkarit`.
   - **Illalliset Karolineburgin kartanossa** (#111 idea 15, `karolineburg_game.gd`, `kajaani.gd
     _build_karolineburg_spot`, `main.gd _start_karolineburg`): kartanon (Karoliinantie 8) pohjoisseinän edessä on
     infotaulu "Karolineburg, Kainuun ainoa kartano, 1836. Kerrotaan, että isännän pöydässä istui myös tohtori

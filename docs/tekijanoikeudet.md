@@ -137,3 +137,11 @@ koodilla, ei valmiita malleja tai kuvia. Tien nimi ja linjaus ovat OpenStreetMap
 ODbL). Historiatiedot (1600-luvun yhteystie, Aleksanteri I:n matka 1819) ovat tietoja lähteistä (Pohjois-Pohjanmaan
 liiton kulttuuriympäristöselvitys, Vaalan kunnan Aleksanteri-selostus), ei lainattua tekstiä; kärrypeli, kiesit,
 hahmot ja muistotaulu ovat keksittyjä.
+
+Penkkarit Kauppakadulla (`penkkarit_game.gd`): katu, talot, rekka, asut, yleisö ja karkit on rakennettu koodilla, ja
+äänet (pilli, aplodit ja puheensorina) on syntetisoitu koodissa, ei valmiita kuvia tai äänitteitä. Koira on pelin oma
+ShibaInu-malli. Julkisivujen paikat, värit ja kyltit ovat pelin Kajaanin kartasta (MML:n maastotietokanta ja
+laserkeilaus, CC BY 4.0; OpenStreetMap, © OpenStreetMapin tekijät, ODbL) ja pelin aiemmista kuvavertailuista.
+Penkkari- ja koulutiedot ovat tietoja lähteistä, ei lainattua tekstiä: suomenkielinen Wikipedia (Penkkarit), Yle
+(penkkarit 2016 ja 2026), Kaleva 2015 (poliisin ohje katsojille) ja Kajaanin kaupungin Kajaanin lyseon historiikki
+(2020). Penkkaripäivä, reitti, rekka, kankaiden tekstit, asut, yleisö ja kyltin ilmoitus ovat keksittyjä.

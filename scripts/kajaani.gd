@@ -7206,11 +7206,13 @@ func _build_tori() -> void:
 	_build_soittokunta_spot()
 	_build_lehdenjako_spot()
 	_build_karolineburg_spot()
+	_build_penkkarit_spot()
 
 
 ## Kainuun Sanomien jakelu (#111 idea 10, lehdenjako_game.gd): kyltti tolpassa talon (Kauppakatu 34) seinustalla ja
 ## E-paikka oven edessä. Ovi on talon oma (LehdenjakoGame.site -> _door_for), kuten pelin luukut ja raput.
 var karolineburg_yaw := 0.0
+var penkkarit_yaw := 0.0
 var lehdenjako_yaw := 0.0
 
 
@@ -8855,6 +8857,52 @@ func _build_karolineburg_spot() -> void:
 	var ssp := sp + out * 1.8
 	spots["karolineburg"] = [Vector3(ssp.x, h(ssp.x, ssp.y), ssp.y), "[E] Karolineburg: kuvittele kartanon illalliset", 2.6]
 	karolineburg_yaw = atan2(out.x, out.y)  # kävelijä kasvot tauluun ja kartanoon päin (etusuunta = -out)
+
+
+## Penkkarit Kauppakadulla (#111 idea 11, penkkarit_game.gd): Kajaanin lyseon (-191, Urho Kekkosen katu 1) koillisseinän
+## edessä Väinämöisenkadun puolella koulun nimikyltti tolpissa ja sen alla abien ilmoitus (keksitty). Lyseo oli
+## 1995 alkaen "Kajaanin lyseon yläaste ja lukio" (ennen Vuohengin lukio). E-paikka kyltin edessä, kävelijä kasvot kylttiin.
+func _build_penkkarit_spot() -> void:
+	var bi := _bld_ids.find(-191)
+	if bi < 0:
+		return
+	var e := _edge_toward(_bld_polys[bi], "NE")
+	if e.is_empty():
+		return
+	var m: Vector2 = e[0]
+	var out: Vector2 = e[1]
+	var along := out.orthogonal()
+	var sp := Vector2.INF
+	for d: float in [3.0, 4.0, 5.0]:
+		for a: float in [4.0, -4.0, 6.0, -6.0, 0.0]:
+			var q := m + out * d + along * a
+			if sp == Vector2.INF and _no_building(q, 1.4) and _no_building(q + out * 1.5, 0.8) and not is_water(q.x, q.y):
+				sp = q
+	if sp == Vector2.INF:
+		return
+	var gy := h(sp.x, sp.y)
+	var steel := Color(0.35, 0.37, 0.4)
+	for sx: float in [-0.95, 0.95]:
+		var q := sp + along * sx
+		B.mesh(self, B.boxm(Vector3(0.07, 2.35, 0.07)), Vector3(q.x, h(q.x, q.y) + 1.175, q.y), steel, Vector3(0, rad_to_deg(atan2(out.x, out.y)), 0))
+	var plate := B.sign_plate(self, "KAJAANIN LYSEON\nYLÄASTE JA LUKIO", Color(0.12, 0.28, 0.55), Color(0.97, 0.97, 0.95), 0.3, 44, Color(0.97, 0.97, 0.95))
+	var k := 0.55 / float(plate.get_meta("height"))
+	plate.scale = Vector3.ONE * k
+	# Teksti 21 mm irti levystä kuten Karolineburgin taulussa (liukulukutarkkuus Kajaanin etäisyydellä origosta).
+	plate.position = Vector3(sp.x, gy + 2.0, sp.y) + Vector3(out.x, 0, out.y) * 0.06
+	plate.rotation.y = atan2(out.x, out.y)
+	for l: Node in plate.find_children("*", "Label3D", true, false):
+		(l as Label3D).position.z = signf((l as Label3D).position.z) * 0.021 / k
+	var note := B.sign_plate(self, "ABIT -96:\nPENKKARIT TO 15.2.\nREKKA LÄHTEE KAUPPATORILTA", Color(0.97, 0.95, 0.88), Color(0.6, 0.08, 0.08), 0.3, 44, Color(0.6, 0.08, 0.08))
+	var k2 := 0.42 / float(note.get_meta("height"))
+	note.scale = Vector3.ONE * k2
+	note.position = Vector3(sp.x, gy + 1.45, sp.y) + Vector3(out.x, 0, out.y) * 0.06
+	note.rotation.y = atan2(out.x, out.y)
+	for l: Node in note.find_children("*", "Label3D", true, false):
+		(l as Label3D).position.z = signf((l as Label3D).position.z) * 0.021 / k2
+	var ssp := sp + out * 1.8
+	spots["penkkarit"] = [Vector3(ssp.x, h(ssp.x, ssp.y), ssp.y), "[E] Kajaanin lyseo: kuvittele helmikuun penkkarit", 2.6]
+	penkkarit_yaw = atan2(out.x, out.y)  # kävelijä kasvot kylttiin ja kouluun päin (etusuunta = -out)
 
 
 ## Pohjan kulman viisto (BUILDING_LOOKS "viisto": {"kulma": lähin kulmapiste, "pituus": leikkaus kummastakin seinästä
