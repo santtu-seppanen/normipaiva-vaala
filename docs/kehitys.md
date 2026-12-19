@@ -414,7 +414,9 @@ kieltäytyminen), isännän elämänohje kerran päivässä, vanteet luvun 2 jä
 `--scene=tynnyri_tarvikkeet` (`tools/testit/tynnyri_tarvikkeet.gd`, #164): luku 3 tarvikkeet ja kuljetus. Luku avautuu luvun 2
 jälkeen Santun vihjeestä (keräysvaiheet rinnakkain, päiväkirjan laskurit), terva saunalle 20 l asti ilman rahaa ja ylimenevä
 Santulle, lautasahaus (50 cm kelpaa, 30 cm ja vino eivät), isännän kysymys pois päältä ilman tarvikkeita, kuljetuksen
-välianimaatio testikohdissa (lastaus, laavu, purku), rikkinäinen sauna ei lämpiä, Santun repliikit ja tallennus. Kuvat `tt_*`
+välianimaatio testikohdissa (lastaus, laavu, purku) ja laavun kamera puiden välissä (`cutscene.gd _laavu_kamera`: rungot
+`forest.gd trunks_near`, kärry ja sauna fysiikkasäteillä, puhekupla palkin alla), kuljetuksen odotus tallennuksessa,
+rikkinäinen sauna ei lämpiä, Santun repliikit ja tallennus. Kuvat `tt_*`
 (lauta pukilla ja sahattuna, kuljetus, rikkinäinen sauna, ovi ja kiuas, tarvikekasa, ehjä sauna). Rivit `TT OK`.
 `--scene=tynnyri_korjaus` (`tools/testit/tynnyri_korjaus.gd`, #165): korjauspeli laavulla. Santun valinta, keskeytys (sauna ja kasa
 palautuvat, ei lippua), Santtu kannolla ja läpimenot (`Asento.solids`), lahot irti (ehjän vääntö virhe), laudat ja naulat (ohi
