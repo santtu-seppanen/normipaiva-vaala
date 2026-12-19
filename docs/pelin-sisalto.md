@@ -221,6 +221,23 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   lomakkeen ulkoasu ja numero, mittaustapa paaluilla ja nauhalla, sallitut poikkeamat, kirjeen sisältö ja palkkio.
   Vuonna 1995 viljelijät ilmoittivat lohkojen alat ja kasvit itse ja hakemus jätettiin kunnan maaseutuviranomaiselle,
   mutta menettelyn yksityiskohtia ei ole tarkistettu lähteestä.
+- **Keisarin kyyti Keisarintiellä** (#111 idea 1, `keisarin_kyyti_game.gd`, `vaala.gd _build_keisarintie`, `main.gd
+  _start_keisarin_kyyti`): Neittäväntien ja Keisarintien risteyksessä (heti rajan B länsipuolella, noin 0,5 km mökiltä)
+  vanhan kärrytien urat lähtevät länteen, ja niiden varressa on muistotaulu ("Kerrotaan, että keisari Aleksanteri I
+  kulki tätä tietä vuonna 1819"). Taululla (E, selvin päin) pelaaja kuvittelee kyydin: vuosi 1819, ja hän on
+  postimestarin apulainen, joka ohjaa keisarin kiesejä 420 m metsätietä Oulujärven rantaan. Oma lavastus (ei
+  nykyajan taloja): suomenhevonen luokkivaljaissa, punapyöräiset kiesit, keisari vihreässä univormussa ja
+  kaksikolkkahatussa, kuusikkoa, virstanpylväät, heinälato ja kumartavia kyläläisiä. Vasen/oikea ohjaa, eteen hoputtaa,
+  taakse pidättää. Kuopat, kannot ja kivet (26 riviä, viisi kaistaa) väistetään: pyörän osuma kallistaa kiesejä ja vie
+  keisarin mukavuutta, kannon tai kiven eteen hevonen pysähtyy, ojan reunalla ajaminen kaataa kyydin. Hevonen
+  kiihdyttää itsestään, kolme kurakohtaa hidastaa ja kaksi kapulasiltaa ylitetään hiljaa (yli 3,7 m/s kapulat
+  hakkaavat). Tasainen ravi (3,0–5,5 m/s) pitää mukavuuden; liian hiljaa tai kovaa keisari huomauttaa. Mittarit:
+  kallistus, vauhti (askellaji ja vihreä alue), keisarin mukavuus ja matka rantaan. Arvosana mukavuudesta: kiitettävä
+  ≥ 80 %, hyvä ≥ 55 %, välttävä ≥ 30 %. Perille päässyt kyyti (ei heikko) kirjaa legendaarisen hetken "Keisarin
+  kyyti", ensimmäisellä kerralla mielihyvä +5 ja kiitettävästä kerran maine +1; kello +20 min (keskeytys +5 min).
+  Kaatunut kyyti: ei palkintoa, taululta voi yrittää uudelleen. **Keksittyä:** koko kärrypeli, kiesit, reitti rantaan,
+  hahmot, esteet ja muistotaulu; lähteistä on vain tien nimi ja ikä (1600-luvun yhteystie) ja keisarin matka seudulla
+  1819.
 - **Luku 2 Kaisua** (`quests.gd luku7`, #163): Paapelin toinen luku, joka näkyy päiväkirjassa, kun luku 1 Arki on tehty.
   Isäntä esittelee työt vasta Santun vinkin jälkeen (sitä ennen "tee ensin Santun pihahommat", eikä koneisiin pääse).
   Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt); muut työt ja talkooruoka ovat

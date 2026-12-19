@@ -1597,7 +1597,7 @@ func _build_steps() -> Array:
 			_build_uitto, _build_lintupaikka, _build_lava_pier, _build_lava_grounds, _build_lamps, _build_street_details]
 		return steps.filter(func(st: Array) -> bool: return not skip.has(st[1]))
 	if alue == "vaala":
-		var skip2 := [_plan_north, _build_mokki_yard, _build_north, _build_salminen_trees]
+		var skip2 := [_plan_north, _build_mokki_yard, _build_north, _build_salminen_trees, _build_keisarintie]
 		steps = steps.filter(func(st: Array) -> bool: return not skip2.has(st[1]))
 		steps.push_front(["Maasto", _road_tree_clear])
 		return steps
@@ -1611,7 +1611,7 @@ func _all_build_steps() -> Array:
 		["Kirkko", _build_kirkko], ["Apteekki", _build_apteekki], ["Urheilutalo", _build_urheilutalo], ["Asema", _build_station], ["Poliisi", _build_poliisi],
 		["Kyltit", _build_signs], ["Puut", _build_trees], ["Katuvalot", _build_lamps], ["Kadun varusteet", _build_street_details],
 		["Pankkiautomaatti", _build_atm], ["K-Market", _build_kmarket_yard], ["Lava", _build_lava], ["Satama", _build_satama],
-		["Uitto", _build_uitto], ["Lintupaikka", _build_lintupaikka], ["Lavan laituri", _build_lava_pier], ["Mökin piha", _build_mokki_yard],
+		["Uitto", _build_uitto], ["Lintupaikka", _build_lintupaikka], ["Keisarintie", _build_keisarintie], ["Lavan laituri", _build_lava_pier], ["Mökin piha", _build_mokki_yard],
 		["Järviseutu", _build_north], ["Salmisen puut", _build_salminen_trees], ["Ajoalue", _build_drive_mask],
 		["Lavan pihat", _build_lava_grounds], ["Yhdistetään", _merge_static_meshes]]
 
@@ -3394,6 +3394,145 @@ func _build_lintupaikka() -> void:
 	B.mesh(self, B.sphere(0.5, 10), sp + side * -1.4 + Vector3(0, 0.05, 0), Color(0.48, 0.47, 0.45)).scale = Vector3(1.1, 0.45, 0.9)
 	doors.append({"id": "lintu", "pos": sp, "out": -dir, "r": 2.5, "walk": true,
 		"text": "Bongaa lintuja kiikarilla (Oulujärvi)"})
+
+
+# --- Keisarintien muistotaulu (Neittävä, #111 idea 1) ---------------------------------------------------------------
+## Keisarintien (OSM "Keisarintie", polku länteen Neittäväntien risteyksestä noin (-66, -422), 50 m rajan B länsipuolella)
+## varressa on muistotaulu kahdessa tolpassa vähintään 12 m risteyksestä ja 3,4 m polun sivussa (ovi "keisarintie",
+## main.gd _start_keisarin_kyyti, keisarin_kyyti_game.gd). Pelin kartassa Keisarintietä ei ole piirretty, joten tässä
+## piirretään myös vanhan kärrytien urat risteyksestä 90 m länteen. Taulu on pelin keksimä.
+var keisari_spot := Vector3.ZERO
+var keisari_dir := Vector3(0, 0, 1)  # katsojasta tauluun
+
+
+func _build_keisarintie() -> void:
+	if alue == "vaala":
+		return
+	# Neittävän kartassa tiet ovat mökin karttadatassa (M.map_data().roads, mökin kehys -> M.to_map2): lähin
+	# Keisarintien piste risteyksen länsipuolella ja siitä 10 m polkua länteen (länsihaara on metsäpolku).
+	var M: GDScript = load(MOKKI_PATH)
+	var risteys := Vector2(-66.0, -422.0)
+	var pts := PackedVector2Array()
+	var bi := -1
+	var bd := 60.0
+	for r in M.map_data().roads:
+		if String(r.get("name", "")) != "Keisarintie":
+			continue
+		var rp := PackedVector2Array()
+		for q: Vector2 in r.pts:
+			rp.append(M.to_map2(q))
+		for k in rp.size():
+			var d := rp[k].distance_to(risteys)
+			if d < bd and rp[k].x <= risteys.x:
+				bd = d
+				bi = k
+				pts = rp
+	if bi < 0 or pts.size() < 2:
+		return
+	var step := 1 if (bi + 1 < pts.size() and pts[bi + 1].x < pts[bi].x) or bi == 0 else -1
+	# Kaikkien teiden janat (taulu ei saa jäädä tielle): etäisyys lasketaan janoihin, ei pisteisiin.
+	var segs: Array = []
+	for r in M.map_data().roads:
+		for k in r.pts.size() - 1:
+			segs.append([M.to_map2(r.pts[k]), M.to_map2(r.pts[k + 1]), String(r.get("name", "")) == "Keisarintie"])
+	var p := pts[bi]
+	var dir := Vector2(-1, 0)
+	var bp := Vector2.INF
+	var out := Vector2.ZERO
+	for want: float in [12.0, 16.0, 20.0, 26.0]:
+		var along := want
+		var a := pts[bi]
+		p = a
+		var k2 := bi + step
+		while k2 >= 0 and k2 < pts.size():
+			var b := pts[k2]
+			var seg := a.distance_to(b)
+			dir = (b - a).normalized() if seg > 0.01 else dir
+			if along <= seg:
+				p = a + dir * along
+				break
+			along -= seg
+			a = b
+			p = b
+			k2 += step
+		for sd: float in [1.0, -1.0]:
+			var side := dir.orthogonal() * sd
+			var cand := p + side * 3.4
+			var okk := true
+			for sg: Array in segs:
+				var d := Geometry2D.get_closest_point_to_segment(cand, sg[0], sg[1]).distance_to(cand)
+				var d2 := Geometry2D.get_closest_point_to_segment(cand - side * 1.9, sg[0], sg[1]).distance_to(cand - side * 1.9)
+				if (bool(sg[2]) and d < 2.8) or (not bool(sg[2]) and (d < 6.5 or d2 < 5.0)):
+					okk = false
+			if okk and bp == Vector2.INF and code_at(cand.x, cand.y) != WATER:
+				bp = cand
+				out = -side  # taulun kasvot polulle
+	if bp == Vector2.INF:
+		return
+	# Vanha kärrytie näkyviin: pelin kartassa Keisarintietä ei ole piirretty, joten risteyksestä 90 m länteen kaksi
+	# pyöränuraa ja kulunut keskikaista maastoon sovitettuna (_ribbon), loppu häipyy peltoon (urat lyhenevät katkoiksi).
+	var line := PackedVector2Array()
+	var want_d := 4.5  # päätien pientareen reunasta
+	var acc := 0.0
+	var ka := pts[bi]
+	var kk := bi + step
+	while kk >= 0 and kk < pts.size() and want_d <= 90.0:
+		var kb := pts[kk]
+		var kd := ka.distance_to(kb)
+		while want_d <= acc + kd and want_d <= 90.0:
+			line.append(ka.lerp(kb, (want_d - acc) / maxf(kd, 0.01)))
+			want_d += 3.0
+		acc += kd
+		ka = kb
+		kk += step
+	if line.size() >= 3:
+		var cols := {"ura": Color(0.45, 0.4, 0.32), "keski": Color(0.42, 0.45, 0.29)}
+		var sts := {}
+		for key: String in cols:
+			sts[key] = SurfaceTool.new()
+			(sts[key] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
+		var solid := mini(line.size(), 21)  # 60 m yhtenäistä, sitten katkoja
+		for off: float in [-0.68, 0.0, 0.68]:
+			var rut := PackedVector2Array()
+			for q in line.size():
+				var tg := (line[mini(q + 1, line.size() - 1)] - line[maxi(q - 1, 0)]).normalized()
+				rut.append(line[q] + tg.orthogonal() * off)
+			var st: SurfaceTool = sts["keski" if off == 0.0 else "ura"]
+			var hw := 0.4 if off == 0.0 else 0.27
+			_ribbon(st, rut.slice(0, solid), hw, 0.03 if off == 0.0 else 0.04)
+			var q2 := solid
+			while q2 + 1 < rut.size():
+				if off != 0.0:
+					_ribbon(st, rut.slice(q2, q2 + 2), hw * 0.8, 0.04)
+				q2 += 3
+		for key: String in cols:
+			var tm := MeshInstance3D.new()
+			tm.mesh = (sts[key] as SurfaceTool).commit()
+			tm.material_override = B.mat(cols[key])
+			tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			tm.set_meta("ground", true)
+			add_child(tm)
+	var gy := h(bp.x, bp.y)
+	var post := Node3D.new()
+	post.position = Vector3(bp.x, gy, bp.y)
+	post.rotation.y = atan2(out.x, out.y)
+	add_child(post)
+	var wood := Color(0.36, 0.26, 0.16)
+	for sx: float in [-0.66, 0.66]:
+		B.mesh(post, B.boxm(Vector3(0.09, 2.3, 0.09)), Vector3(sx, 1.15, 0), wood)
+	B.mesh(post, B.boxm(Vector3(1.6, 0.06, 0.22)), Vector3(0, 2.33, 0), wood.darkened(0.15))  # katos
+	var plate := B.sign_plate(post, "KEISARINTIE\nVanha yhteystie Oulujärven rantaan\nKerrotaan, että keisari Aleksanteri I\nkulki tätä tietä vuonna 1819", Color(0.93, 0.9, 0.8),
+		Color(0.14, 0.11, 0.09), 0.3, 44, Color(0.36, 0.26, 0.16))
+	var k := 0.8 / float(plate.get_meta("height"))
+	plate.scale = Vector3.ONE * k
+	plate.position = Vector3(0, 1.8, 0.07)
+	for l: Node in plate.find_children("*", "Label3D", true, false):
+		(l as Label3D).position.z = signf((l as Label3D).position.z) * 0.021 / k
+	var sp := bp + out * 1.9
+	keisari_spot = Vector3(sp.x, h(sp.x, sp.y), sp.y)
+	keisari_dir = Vector3(-out.x, 0, -out.y)
+	doors.append({"id": "keisarintie", "pos": keisari_spot, "out": Vector3(out.x, 0, out.y), "r": 2.6, "walk": true,
+		"text": "Keisarintie: kuvittele keisarin kyyti 1819"})
 
 
 # --- Uiton sauna (Sahanranta, tools/vaala_sahanranta.py "uitto") ---------------------------------------------------
