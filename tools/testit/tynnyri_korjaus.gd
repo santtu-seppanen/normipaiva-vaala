@@ -326,6 +326,7 @@ func _k3_k10() -> void:
 	await _klik(Vector3(0.1, g.CY - 0.5, g.KIUAS_Z))
 	await _frames(40)
 	_ok(g.vaihe == "loppu" and g.valmis and g.tahdet == 2, "K9 tuli palaa: vaihe %s, tähdet %d" % [g.vaihe, g.tahdet])
+	_ok(g.help_text.find("lukitse") < 0 and g.help_text.find("jatka") >= 0, "K10 loppuruudun ohje '%s' (V-241)" % g.help_text)
 	await _shot("tk_tuli")
 	await _shot_lahi("tk_tuli_lahi", Vector3(0.1, g.CY - 0.5, g.KIUAS_Z), 30.0)
 	await _shot("tk_loppu")

@@ -60,6 +60,7 @@ var _wind_label: Label
 var _sub: Label
 var _sub_t := 0.0
 var _count: Label
+var _keys: Control  # näppäinohjeen palkki (hint_bar.gd); set_help vaihtaa tekstin (esim. loppuruutu)
 var _talk_t := {}
 var _last_line := ""
 
@@ -484,6 +485,14 @@ func _build_hud() -> void:
 	keys.centered = true
 	_layer.add_child(keys)
 	keys.set_text(help_text)
+	_keys = keys
+
+
+## Näppäinohje vaihtuu pelin aikana (loppuruutu: vain jatko, ei pelin toimintoja).
+func set_help(t: String) -> void:
+	help_text = t
+	if _keys != null:
+		_keys.set_text(t)
 
 
 func _set_crosshair(v: bool) -> void:

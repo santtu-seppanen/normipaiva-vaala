@@ -406,6 +406,7 @@ func tick(_e: bool) -> void:
 		_tick_kutsu(mt)
 	elif kutsu != "":
 		kutsu = ""
+	_tick_seis(mt)
 	# Viimeinen juna klo 21: pyyntö jäi täyttämättä (tai kylmät tuotiin myöhässä).
 	if pyynto_day == game.day and lahti_day != game.day and sauna_day != game.day and not kyydissa \
 			and not game._between(game.clock_min, AUKI) and game.clock_min >= AUKI.y:
@@ -430,6 +431,36 @@ func tick(_e: bool) -> void:
 	_nayta(nakyy and not _v.is_empty())
 	if nakyy and not _v.is_empty():
 		_puhe(walk, mt.on_foot != null)
+
+
+## Kyydin aikana pelaaja nousi selästä (mopo parkissa, kyytiläinen piilossa, mopo.gd set_rider_visible): Helena seisoo
+## mopon vasemmalla puolella kasvot pelaajaan (pelaaja nousee oikealle, main.gd _mopo_dismount +X) (V-20). Laiturilta
+## kyytiin noussut Helena istuu parkissa olevan mopon takana (näkyvä kyytiläinen), joten silloin ei seisovaa.
+var _seis: Node3D
+
+
+func _tick_seis(mt: Node) -> void:
+	var pitaa: bool = kyydissa and mt != null and mt.active and mt.on_foot != null and mt.mopo != null \
+		and mt.mopo._passenger_look == Cut.HELENA and (mt.mopo as Node3D).is_visible_in_tree() \
+		and mt.mopo._passenger != null and not mt.mopo._passenger.visible  # laiturilta kyytiin: istuu parkissa mopon takana
+	if not pitaa:
+		if _seis != null:
+			if is_instance_valid(_seis):
+				_seis.queue_free()
+			_seis = null
+		return
+	var m: Node3D = mt.mopo
+	if _seis == null or not is_instance_valid(_seis) or _seis.get_parent() != m.get_parent():
+		if _seis != null and is_instance_valid(_seis):
+			_seis.queue_free()
+		_seis = Looks.make(m.get_parent(), Cut.HELENA)
+		_seis.name = "HelenaMopolla"
+		_seis.play("Idle", 0.2)
+	var side := Vector3(m.global_transform.basis.x.x, 0, m.global_transform.basis.x.z).normalized()
+	_seis.global_position = Vector3(m.global_position.x, m.global_position.y, m.global_position.z) - side * 0.95
+	var w: Vector3 = (mt.on_foot as Node3D).global_position - _seis.global_position
+	if Vector2(w.x, w.z).length() > 0.3:
+		_seis.global_rotation = Vector3(0, B.yaw_to(Vector3(w.x, 0, w.z)), 0)
 
 
 ## Siitarissa sovittu kyyti: kun pelaaja on Siitarista ulkona mopon selässä Vaalassa, Helena istuu takana.
@@ -1315,6 +1346,8 @@ func testi(_arg: String) -> void:
 		_vika("Helena ei noussut mopon taakse")
 	if (_v.root as Node3D).visible:
 		_vika("Helena näkyy yhä laiturilla")
+	if _seis != null:
+		_vika("seisova Helena mopon vieressä, vaikka Helena istuu parkissa olevan mopon takana (V-20)")
 	# Mopon selkään: Helena takana. Kuvat pelikameralta ja asento edestä, päädyistä ja ylhäältä.
 	walk.global_position = mp.global_position + mp.global_basis.x * 1.1 + Vector3(0, 0.3, 0)
 	await _tf(3, kc)
@@ -1322,6 +1355,25 @@ func testi(_arg: String) -> void:
 	await _tf(30, kc)
 	if mp._passenger == null or not mp._passenger.visible:
 		_vika("kyytiläinen ei näy mopon selässä")
+	if _seis != null:
+		_vika("seisova Helena jäi mopon viereen selkään noustessa (V-20)")
+	# Selästä pois kyydin aikana: kyytiläinen piiloon, Helena seisoo mopon vieressä (V-20); takaisin selkään.
+	game._mopo_dismount()
+	await _tf(4, kc)
+	var sh: Node3D = _seis
+	if sh == null or not is_instance_valid(sh) or not sh.is_visible_in_tree() or (mp._passenger != null and mp._passenger.visible) \
+			or Vector2(sh.global_position.x - mp.global_position.x, sh.global_position.z - mp.global_position.z).length() > 1.3:
+		_vika("Helena ei seiso mopon vieressä, kun pelaaja on jalan (V-20)")
+	else:
+		print("HELENA OK seisoo mopon vieressä %.2f m" % sh.global_position.distance_to(mp.global_position))
+		await _lahikuva("6b_helena_mopolla", mp.global_position - mp.global_basis.z * 3.4 + mp.global_basis.x * 1.2 + Vector3(0, 1.5, 0),
+			mp.global_position + Vector3(0, 0.9, 0), 50.0)
+	walk.global_position = mp.global_position + mp.global_basis.x * 1.1 + Vector3(0, 0.3, 0)
+	await _tf(3, kc)
+	game._mopo_remount()
+	await _tf(10, kc)
+	if _seis != null or mp._passenger == null or not mp._passenger.visible:
+		_vika("Helena ei palannut kyytiin selkään noustessa (V-20)")
 	await _kuva("7_kyyti_pelikamera")
 	var mf: Vector3 = -mp.global_basis.z
 	# Läpimenot vain Helenalle (oma osa): kuskin vanha ajoasento (jalat tankissa) ei kuulu tähän. Kuskin rivi "-> hahmo"

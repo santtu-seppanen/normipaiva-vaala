@@ -819,6 +819,7 @@ func _loppu() -> void:
 	tahdet = TS.tahdet_kysymyksista(kysymykset)
 	_set_crosshair(false)
 	_aim_label.text = ""
+	set_help("%s jatka" % Settings.cap("mount"))  # pelin toiminnot pois loppuruudusta (V-241)
 	Sfx.play("win", -4.0)
 	_loppu_t = 0.0
 	_update_task()

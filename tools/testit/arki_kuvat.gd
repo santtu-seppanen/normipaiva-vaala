@@ -213,7 +213,7 @@ func _kuisti(ruoka: String) -> void:
 	var sl: Array = ArkiRepliikit.KUISTI_JUTTU[0]
 	var haukut := 1
 	await _kunnes(func() -> bool: return st.suulla >= 1, 20.0, "%s haukku 1" % ruoka)
-	_haukku_mitta(ruoka, 1, food, cast)
+	await _haukku_mitta(ruoka, 1, food, cast)
 	await _kunnes(func() -> bool: return sub.text == "Santtu: \"%s\"" % sl[1], 30.0, "kuistin Santun repliikki")
 	await get_tree().create_timer(1.0).timeout
 	img = await _kuva(p + "keskikohta")
@@ -231,7 +231,7 @@ func _kuisti(ruoka: String) -> void:
 	await _kadet(cs, santtu, hero, p)
 	for b in [2, 3]:
 		await _kunnes(func() -> bool: return st.suulla == b, 30.0, "%s haukku %d" % [ruoka, b])
-		_haukku_mitta(ruoka, b, food, cast)
+		await _haukku_mitta(ruoka, b, food, cast)
 		if b == 2:
 			img = await _kuva(p + "haukku")
 			_zoom(img, cam.unproject_position(cast.mouth), 150, p + "haukku_suurennos")
@@ -287,7 +287,12 @@ func _kadet(cs, santtu: Node3D, hero: Node3D, p: String) -> void:
 	cam.queue_free()
 
 
+## Mittaus haukun hetkellä (st.suulla asetettu tweenin lopussa). Kaksi ruutua odotusta: suulla-lippu nousee tweenin
+## käsittelyssä ruudun lopussa, ja kuisti_ilta:n upd (process_frame) ja luuston IK vievät käden suulle vasta seuraavissa
+## ruuduissa; heti luettuna luut olivat vielä lepoasennossa (V-209). Pala pysyy suulla 0,15 s (n. 9 ruutua).
 func _haukku_mitta(ruoka: String, b: int, food: Node3D, cast: Dictionary) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
 	var tip := _karki(food)
 	var mouth: Vector3 = cast.mouth
 	var hero: Node3D = cast.hero
