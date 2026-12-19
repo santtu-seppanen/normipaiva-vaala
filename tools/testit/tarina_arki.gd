@@ -393,10 +393,19 @@ func _k8() -> void:
 ## Ajaa pihan savusaunan löylyt ja palauttaa tekstitykset (_sub) järjestyksessä.
 func _sauna() -> Array:
 	await _odota_ulkona(30.0)
+	# V-239 a: löylyt saunan sisältä: katto piiloon pelaajan ollessa sisällä, välianimaatiossa näkyvissä.
+	var wo: Node3D = main.walker_out
+	var w0: Vector3 = wo.global_position
+	wo.global_position = main.mokki._sauna_body.global_position + Vector3(0, 0.4, 0)
+	await _odota(0.3)
+	var leikattu: bool = main.mokki._sauna_cut
 	main._sauna_cutscene()
 	var subs: Array = []
 	var t := 0.0
 	await _odota(0.2)
+	var katto: bool = main.cutscene.busy and main.mokki._sauna_roof.all(func(m: MeshInstance3D) -> bool: return m.visible)
+	_ok(leikattu and katto, "K10b savusaunan katto välianimaatiossa (sisällä leikattu %s, välianimaatiossa näkyvissä %s) (V-239 a)" % [leikattu, katto])
+	wo.global_position = w0
 	while main.cutscene.busy and t < 120.0:
 		var s: String = main.cutscene._sub.text
 		if s != "" and (subs.is_empty() or subs[-1] != s):

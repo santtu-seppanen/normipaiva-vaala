@@ -779,6 +779,8 @@ func _toisto_tick() -> void:
 	_t7.toisto_tick()
 	if _rulla != null:
 		_rulla.toisto_tick(float(gw._toisto.t) * float(gw._toisto.k))
+	if _keulinta != null:
+		_keulinta.toisto_tick(float(gw._toisto.t) * float(gw._toisto.k))
 	if _toisto_roiske.is_empty():
 		return
 	var u: float = float(gw._toisto.t) * float(gw._toisto.k)

@@ -147,7 +147,9 @@ säilyvät aina.
 **Kesken oleva toiminta alkaa alusta.** Keskustelu, välianimaatio (taksi-, juna- ja bussimatka, mopomatkan rajan kohtaus),
 minipeli, valikko ja päivän loppu eivät palaa: paikaksi jää viimeisin vapaa hetki ennen niitä (pelaajalla oli ohjaus), ja
 kello on tallennushetken. Kesken jäänyt maksettu matka (ikkuna suljettu kyydissä) ei vie rahoja: käytetty juna- tai
-bussilippu palaa ja taksin tai Kajaanin-bussin maksu hyvitetään (`_matka_kesken`). Minipelin maksu ja päivän raja jäävät
+bussilippu palaa ja taksin tai Kajaanin-bussin maksu hyvitetään (`_matka_kesken`; Pitkän Tanelin taksin maksu vain, kun sen
+kyyti on käynnissä). Mökin pihalla pysähtynyt tai tulossa oleva kauppa-auto tai kirjastoauto saa tulla jatkossa uudelleen
+samana päivänä (kirjastoauto vain, ellei siinä ehditty asioida). Minipelin maksu ja päivän raja jäävät
 sen sijaan käytetyiksi, koska peli tallentaa ne tarkoituksella minipelin alkaessa, ja keskustelun ostokset ja palkkiot
 pysyvät. Sisätila (kaupat, Siitari ja hotelli, apteekki, urheilutalo, Vaalan asema, mökin tupa, kämppä, Kajaanin sisätilat,
 Pitkä Taneli) avataan uudelleen kuten ovelta, ja kävelijä siirretään tallennettuun kohtaan; sisätilan henkilöt, jonot ja

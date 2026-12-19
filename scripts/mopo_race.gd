@@ -45,6 +45,7 @@ var _rev: ProgressBar
 var _zone_rect: ColorRect
 var _info: Label
 var _big: Label
+var _title: Label  # kisan otsikko vasemmassa yläkulmassa (testit tarkistavat, ettei se jää valojen alle)
 var _engine: AudioStreamPlayer
 var _note := ""  # viimeisimmän vaihdon arvio
 var _note_t := 0.0
@@ -303,14 +304,17 @@ func _build_hud() -> void:
 	_layer = CanvasLayer.new()
 	_layer.layer = 5
 	add_child(_layer)
+	# Otsikko kahdella rivillä vasemmassa yläkulmassa: yksirivisenä se ulottui keskellä oleviin lähtövaloihin, ja temppuoton
+	# REC-kehyksen kulma (temput.gd, 40 px reunasta) kulki sen läpi (V-149 i).
 	var title := Label.new()
-	title.text = "KIIHDYTYS 150 m · %s" % opp_name
-	title.add_theme_font_size_override("font_size", 32)
+	title.text = "KIIHDYTYS 150 m\n%s" % opp_name
+	title.add_theme_font_size_override("font_size", 26)
 	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	title.add_theme_constant_override("outline_size", 10)
 	title.add_theme_color_override("font_outline_color", Color.BLACK)
-	title.position = Vector2(40, 24)
+	title.position = Vector2(64, 52)
 	_layer.add_child(title)
+	_title = title
 	for i in 3:
 		var p := Panel.new()
 		var sb := StyleBoxFlat.new()

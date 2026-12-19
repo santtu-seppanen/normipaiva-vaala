@@ -2510,6 +2510,14 @@ func sauna_cutaway(player_pos: Vector3) -> void:
 		m.visible = not inside
 
 
+## Löylyjen välianimaatioon katto takaisin (V-239 a): sauna_cutaway ajetaan vain pihatilassa (main.gd _mokki_logic),
+## joten sisältä aloitetut löylyt jäivät ilman kattoa. Välianimaation jälkeen _mokki_logic leikkaa taas, jos pelaaja on sisällä.
+func sauna_katto_esiin() -> void:
+	_sauna_cut = false
+	for m in _sauna_roof:
+		m.visible = true
+
+
 func _build_savusauna() -> void:
 	var w := SAUNA_SIZE.x
 	var d := SAUNA_SIZE.y

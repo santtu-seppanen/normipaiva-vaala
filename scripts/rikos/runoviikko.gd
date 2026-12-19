@@ -95,8 +95,11 @@ func _rakenna() -> void:
 	var ps := B.sign_plate(ban, "RUNOVIIKKO\nrunoilta klo 17–21", Color(0.96, 0.93, 0.82), Color(0.45, 0.12, 0.15), 0.5, 72, Color(0.45, 0.12, 0.15))
 	var w: float = float(ps.get_meta("width"))
 	ps.position = Vector3(0, 1.95, 0.03)
+	var ban_body := StaticBody3D.new()  # tolpat törmäävät (V-122 e); kyltti on tolppien välissä 1,7 m:n yläpuolella
+	ban.add_child(ban_body)
 	for sx: float in [-1.0, 1.0]:
 		B.mesh(ban, B.cyl(0.035, 0.035, 2.35, 8), Vector3(sx * (w / 2.0 - 0.08), 1.175, 0), Color(0.35, 0.25, 0.15))
+		ban_body.add_child(B.box_shape(Vector3(0.12, 2.35, 0.12), Vector3(sx * (w / 2.0 - 0.08), 1.175, 0)))
 	# Mikrofoniteline lausujan edessä: musta jalka, varsi ja mikrofoni lausujan suun korkeudella.
 	var mic := Node3D.new()
 	root.add_child(mic)
@@ -105,12 +108,16 @@ func _rakenna() -> void:
 	B.mesh(mic, B.cyl(0.012, 0.012, 1.42, 8), Vector3(0, 0.72, 0), Color(0.12, 0.12, 0.13))
 	B.mesh(mic, B.cyl(0.018, 0.012, 0.16, 8), Vector3(0, 1.47, -0.06), Color(0.1, 0.1, 0.1), Vector3(-60, 0, 0))
 	B.mesh(mic, B.sphere(0.03, 8), Vector3(0, 1.52, -0.13), Color(0.55, 0.56, 0.58))
+	var mic_body := StaticBody3D.new()  # telineen jalka ja varsi törmäävät (V-122 e)
+	mic.add_child(mic_body)
+	mic_body.add_child(B.box_shape(Vector3(0.3, 1.55, 0.3), Vector3(0, 0.775, 0)))
 	var he := Looks.make(root, Cut.HELENA)
 	_maahan(k, root, he, HELENA_PAIKKA)
 	he.rotation.y = B.yaw_to(Vector3(0, 0, 1.75) - HELENA_PAIKKA)
 	he.play("Idle", 0.0)
 	he.visible = false
-	_v = {"root": root, "hilkka": hl, "kupla": kupla, "kuulijat": kuulijat, "helena": he}
+	_v = {"root": root, "hilkka": hl, "kupla": kupla, "kuulijat": kuulijat, "helena": he, "bodies": [ban_body, mic_body],
+		"layer": mic_body.collision_layer}
 
 
 ## Yleisön Helena (rikos/helena.gd: puhevihje ja testit) tai null, jos runoiltaa ei ole rakennettu.
@@ -133,6 +140,8 @@ static func _maahan(k: Node3D, root: Node3D, n: Node3D, p: Vector3) -> void:
 func _nayta(on: bool) -> void:
 	if not _v.is_empty() and is_instance_valid(_v.root):
 		(_v.root as Node3D).visible = on
+		for bd: StaticBody3D in _v.bodies:
+			bd.collision_layer = _v.layer if on else 0
 
 
 func tick_kajaani(_e: bool) -> void:
@@ -343,6 +352,21 @@ func _valitse(g: Node3D, sana: String, kuva := "") -> void:
 	await _tf(4)
 
 
+## Testin apu (V-122 e): montako törmäyskappaleesta (banderolli, teline) vaakasäde 1 m:n korkeudella osuu 1,5 m:n päästä.
+func _tormays_osumat() -> int:
+	var n := 0
+	for bd: StaticBody3D in _v.bodies:
+		var shp: CollisionShape3D = bd.get_child(0)
+		var tgt: Vector3 = shp.global_position
+		tgt.y = bd.global_position.y + 1.0
+		var a0: Vector3 = tgt + bd.global_basis.z * 1.5
+		var q := PhysicsRayQueryParameters3D.create(a0, tgt - bd.global_basis.z * 0.5)
+		var hit: Dictionary = bd.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty() and hit.collider == bd:
+			n += 1
+	return n
+
+
 func testi(_arg: String) -> void:
 	_vikoja = 0
 	game.tilat.firsts.erase("runoviikko_lausunta")
@@ -385,6 +409,17 @@ func testi(_arg: String) -> void:
 	print("RV läpimenot %d" % lapi)
 	if lapi > 0:
 		_vika("läpimenoja %d" % lapi)
+	# V-122 (e): mikrofoniteline ja banderollin tolpat törmäävät, kun runoilta näkyy, eivät muuten.
+	# Piilotus tarkistetaan synkronisesti: tick_kajaani asettaa näkyvyyden joka ruutu pelaajan etäisyydestä.
+	var osumat := _tormays_osumat()
+	_nayta(false)
+	var piilossa := 0
+	for bd: StaticBody3D in _v.bodies:
+		piilossa += 1 if bd.collision_layer != 0 else 0
+	_nayta(true)
+	print("RV törmäys: näkyvissä %d/2 kappaletta osuu, piilossa törmäävät %d" % [osumat, piilossa])
+	if osumat != 2 or piilossa != 0:
+		_vika("mikrofonitelineen ja banderollin törmäys: näkyvissä %d/2, piilossa %d (V-122 e)" % [osumat, piilossa])
 	await _lahikuva("_01_ylhaalta", c + fz * 9.0 + Vector3(0, 9.0, 0), c + fz * 2.5, 55.0)
 	await _lahikuva("_02_yleiso", c + fz * 9.5 + fx * 1.5 + Vector3(0, 2.0, 0), c + fz * 2.0 + Vector3(0, 1.4, 0), 50.0)
 	await _lahikuva("_03_banderolli", c + fz * 5.0 - fx * 3.5 + Vector3(0, 1.8, 0), c + fz * 1.2 - fx * 2.7 + Vector3(0, 1.6, 0), 45.0)

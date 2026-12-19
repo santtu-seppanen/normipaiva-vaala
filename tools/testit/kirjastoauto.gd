@@ -125,6 +125,10 @@ func run() -> void:
 	if ka.state != "parked":
 		return
 	_ok(main._msg.text.contains("Kirjastoauto"), "saapumisviesti ('%s')" % main._msg.text)
+	# V-286 (7): pysäkillä tallennettu tilanne päästää auton jatkossa uudelleen (auton tila ei tallennu).
+	var tila_ka: Dictionary = main._tilanne_nyt()
+	_ok(int(tila_ka.get("_kirjastoauto_day", main.day)) != main.day and main._kirjastoauto_day == main.day,
+		"pysäkillä tallennettu: auto saa tulla jatkossa uudelleen (tallennettu päivä %s, peli %d) (V-286 7)" % [tila_ka.get("_kirjastoauto_day"), main._kirjastoauto_day])
 	_ok(ka.seller.visible and not ka._driver.visible and not ka._door.visible and ka._aukko.visible, "pysäkillä ovi auki, Maire oven vieressä, ratti tyhjä")
 	var dp: Vector3 = mokki.to_global(ka.door_pos())
 	var kg: Vector3 = mokki.to_global(ka.position)
@@ -252,6 +256,14 @@ func run() -> void:
 	_ok(bool(res.get("varaus", false)) and String(res.get("oma", "")) == "Seitsemän veljestä" and int(res.get("vaarat", 0)) == 1, "tulos: varaus, oma laina, 1 väärä")
 	_ok(main.walker_out.controls_enabled, "ohjaus takaisin")
 	_ok(main._kirjastoauto_asiointi_day == main.day, "asiointi kirjattu päivälle")
+	var tl2: Dictionary = main._tilanne_nyt()
+	_ok(int(tl2.get("_kirjastoauto_day", -1)) == main.day, "asioinnin jälkeen tallennettu: auto ei tule uudelleen (%s) (V-286 7)" % tl2.get("_kirjastoauto_day"))
+	# Sama kauppa-autolle: pysäkillä tallennettu kauppa-auto saa tulla jatkossa uudelleen (tila käsin, palautetaan heti).
+	var kst: String = main.kauppa_auto.state
+	main.kauppa_auto.state = "parked"
+	var tl3: Dictionary = main._tilanne_nyt()
+	main.kauppa_auto.state = kst
+	_ok(int(tl3.get("_kauppa_auto_day", main.day)) == -1, "pysäkillä tallennettu kauppa-auto saa tulla uudelleen (%s) (V-286 7)" % tl3.get("_kauppa_auto_day"))
 	_ok(main.clock_min - c0 >= main.KIRJASTOAUTO_MIN and main.clock_min - c0 < main.KIRJASTOAUTO_MIN + 20.0, "kello +%d min (%.0f)" % [int(main.KIRJASTOAUTO_MIN), main.clock_min - c0])
 	_ok(main._kirjastoauto_laina.contains("Seitsemän veljestä") and _has_item("kirjastokirja"), "oma laina repussa ('%s')" % main._kirjastoauto_laina)
 	_ok("kirjastoauto" in main.tilat.firsts, "ensimmäinen kerta kirjattu")

@@ -235,6 +235,11 @@ func _setup_mpfb(look: Dictionary) -> void:
 	born_frame = Engine.get_process_frames()
 	anat_on = false
 	shoe_type = String(look.get("shoe", "lenkkari"))
+	if shoe_type == "paljas" and not look.get("barefoot", false):
+		# Eksplisiittinen paljas jalka (bikiniasu): MPFB-kenkätaulukossa ei ole avainta, joten kengät pois,
+		# paljaat jalkaterät (Feet) ja nilkan sävy kuten saunassa (V-232).
+		look = look.duplicate()
+		look["barefoot"] = true
 	var height := float(look.get("height", REST_HEIGHT))
 	profile_key = "mpfb_%s_%.3f_%s" % [kind, height, shoe_type]
 	model = Mpfb.instantiate(kind)
@@ -310,6 +315,13 @@ func _setup_mpfb(look: Dictionary) -> void:
 		emi.transform = e[2]
 		skeleton.add_child(emi)
 		emi.skeleton = emi.get_path_to(skeleton)
+		if nm == "Feet" and look.has("sukat"):
+			# Sukkasillaan (tuppi_game.gd rasy_look): jalkaterä sukan värisenä kankaana, MPFB:llä ei ole sukkaverkkoa.
+			var sk := StandardMaterial3D.new()
+			sk.albedo_color = look.sukat
+			sk.roughness = 0.95
+			emi.material_override = sk
+			continue
 		if nm == "Feet" or kind.begins_with("f_"):
 			# Sama verkko ja UV kuin rungolla (jalkaterät, naisen häpy: rungon pinnasta muotoiltu): sama materiaali.
 			emi.material_override = body_mi.material_override

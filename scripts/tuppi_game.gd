@@ -187,6 +187,8 @@ static func rasy_look(base: Dictionary, stage: int) -> Dictionary:
 	var k: float = float(look.get("height", 1.76)) / 1.76  # lepoasennon korkeudet suhteessa pituuteen
 	look["shoe"] = "paljas"
 	look["shoes"] = Color(0.93, 0.93, 0.9) if not woman else skin  # miehillä valkoiset tennissukat
+	if not woman:
+		look["sukat"] = Color(0.93, 0.93, 0.9)  # MPFB: paljaan jalan verkko sukan värisenä (character.gd _setup_mpfb)
 	look.erase("shoe_rough")
 	if stage >= 2:
 		for key in ["tracksuit", "net_shirt", "suspenders", "flannel", "chain", "shirt_puff", "vest_open", "ski_suit", "glam",
