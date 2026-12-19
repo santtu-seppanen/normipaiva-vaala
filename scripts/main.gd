@@ -3089,6 +3089,75 @@ func _start_korkkilapsy() -> void:
 	vl.add_child(g)
 
 
+## Helikopterikisa (helikopteri_game.gd): Santun kanssa Paapelin laiturilla saunan jälkeen, kerran päivässä. Kävelijä ja
+## pihan Santtu piiloon (pelissä omat alastomat hahmot), peli laiturin päähän kasvot järvelle.
+const HelikopteriGame := preload("res://scripts/helikopteri_game.gd")
+var _heli_day := -1
+var _heli_game: Node3D
+
+
+func _helikopteri_auki() -> bool:
+	return "sauna" in _today or "sisasauna" in _today
+
+
+func _start_helikopteri() -> void:
+	if _heli_game != null or mokki == null:
+		return
+	_heli_day = day
+	var g := HelikopteriGame.new()
+	g.player_look = Cutscene.sauna_look(Looks.player())
+	g.santtu_look = Cutscene.sauna_look(Mokki.SANTTU_LOOK)
+	g.drunk = tilat.value("humala")
+	var dl := Mokki.DOCK_LOCAL
+	var z := dl.z - 2.4
+	g.position = Vector3(dl.x, mokki.walk_y(dl.x, z), z)
+	_mokki_prev = state
+	state = "cutscene"
+	player.controls_enabled = false
+	var hide: Array = mokki.santtu_nodes()
+	hide.append(walker_out)
+	var hidden: Array = []
+	for n in hide:
+		if is_instance_valid(n) and n.visible:
+			n.visible = false
+			hidden.append(n)
+	g.set_meta("piilotetut", hidden)
+	_hud.visible = false
+	CamCtl.free_mouse = true
+	tilat.first("helikopterikisa", 0.3)
+	g.finished.connect(_on_helikopteri_finished)
+	_heli_game = g
+	mokki.add_child(g)
+
+
+func _on_helikopteri_finished(me: int, santtu: int, quit: bool) -> void:
+	var g := _heli_game
+	_heli_game = null
+	if is_instance_valid(g):
+		for n in g.get_meta("piilotetut", []):
+			if is_instance_valid(n):
+				n.visible = true
+		# Kävelijä laiturille kisapaikan viereen rantaan päin.
+		walker_out.global_position = mokki.to_global(g.position + Vector3(0, 0.1, -1.2))
+	CamCtl.free_mouse = false
+	state = _mokki_prev
+	player.controls_enabled = true
+	player.activate_camera()
+	_hud.visible = true
+	_advance_clock(15.0)
+	if quit:
+		_show_message("Lopetit helikopterikisan kesken. Santtu julisti itsensä voittajaksi.", 3.0)
+	elif me > santtu:
+		tilat.first("helikopterikisa_voitto", 0.3)
+		tilat.add("moraali", 0.15)
+		_show_message("Helikopterikisa: sää %d, Santtu %d. Olet Paapelin helikopterikuningas!" % [me, santtu], 4.0)
+	else:
+		tilat.add("moraali", 0.05)
+		_show_message("Helikopterikisa: sää %d, Santtu %d. %s" % [me, santtu,
+			"Tasapeli." if me == santtu else "Santtu puolusti titteliään."], 4.0)
+	_save_game()
+
+
 func _on_korkkilapsy_finished(won: Array, quit: bool) -> void:
 	_lapsy_game = null
 	CamCtl.free_mouse = false
@@ -9665,6 +9734,10 @@ func _talk_options(who := "") -> Array:
 					if not any:
 						o.append(_opt("kalja", "Tarjoa juotavaa (Santtu tekee yhden homman)", false,
 							"ei kaljaa, pontikkaa eikä viinaa"))
+			if _at_mokki():  # helikopterikisa laiturilla saunan jälkeen (helikopteri_game.gd)
+				var heli_ok := _helikopteri_auki() and _heli_day != day
+				o.append(_opt("helikopteri", "Helikopterikisa laiturilla", heli_ok,
+					"kisattiin jo tänään" if _heli_day == day else "vasta saunan jälkeen", heli_ok))
 			if not mokki_forage_revealed:
 				o.append(_opt("marjat", "Missä täällä on marja- ja sienipaikat?"))
 			if bitten:
@@ -9962,6 +10035,10 @@ func _talk_choose(id: String) -> void:
 			if id == "tynnyri_loylyt":
 				_talk_box.close()
 				_tynnyri_loylyt()
+				return
+			if id == "helikopteri":
+				_talk_box.close()
+				_start_helikopteri()
 				return
 			var r := _on_santtu_menu(id)
 			_talk_box.reply(r[0], _talk_options(), r[1])
@@ -17554,7 +17631,7 @@ const JATKO_KAJAANI_SISA := ["in_kino", "in_sisu", "in_museo", "in_bandi", "in_k
 const TILANNE_MUUTTUJAT := ["sausage_done", "_night_coffee", "_humala_peak", "_humala_base", "_night_warned", "bitten",
 	"wound_big", "drone_battery", "_juna_lippu", "_bussi_lippu", "_valjus_key", "_mokki_polkyt", "_mokki_halot",
 	"_palju_draining", "_palju_overflow", "_carry_slosh", "_kalle_sold", "_beasts_today", "_beast_forest_t", "_tyokkari_day",
-	"_atm_lama_day", "_lava_courage_day", "_lapsy_day", "_tanko_day", "_dingo_nimmari_day", "_dingo_tv_day", "_dingo_huikat",
+	"_atm_lama_day", "_lava_courage_day", "_lapsy_day", "_heli_day", "_tanko_day", "_dingo_nimmari_day", "_dingo_tv_day", "_dingo_huikat",
 	"_dingo_huikka_day", "_nuoret_day", "_nuoret_huikat", "_rosvo_day", "_kauppa_auto_day", "_pajatso_pot", "_kirja_sivu",
 	"_kirjastoauto_day", "_kirjastoauto_asiointi_day", "_kirjastoauto_laina", "_kirjastoauto_luku_day",
 	"_pummi_tip", "_race_wins"]
@@ -30956,6 +31033,91 @@ func _maybe_screenshot() -> void:
 			print("SAUNA sukuelimet: %d tarkistusta, syvin %.3f m lauteen tai kappaleen sisällä" % [su_n, su_syvin])
 			if su_n == 0 or su_syvin > 0.005:
 				print("TESTI VIKA sukuelimet lauteiden sisällä %.3f m (%d tarkistusta)" % [su_syvin, su_n])
+		"mokkihelikopteri":
+			# Helikopterikisa laiturilla (helikopteri_game.gd): valinta Santulla saunan jälkeen, pelaajan lantiota ohjaa
+			# tekoäly täydellä taidolla. Kuvat vaiheista, penis kuvassa (vähintään 40 px), reisien läpimeno (raja 3 cm),
+			# temppujen mittaus (täydellä taidolla vähintään 6 p) ja paluu pihalle.
+			var AsentoH = load("res://tools/testit/asento.gd")
+			_today.append("sauna")
+			walker_out.global_position = mokki.gpos(Mokki.SANTTU_LOCAL + Vector3(1.6, 0.5, 0.4))  # pihalle Santun luo
+			for i in 10:
+				await get_tree().physics_frame
+			var heli_opt := false
+			for o: Dictionary in _talk_options("santtu"):
+				if o.id == "helikopteri" and o.enabled:
+					heli_opt = true
+			print("HELI valinta Santulla saunan jälkeen: %s (mökillä %s, tila %s, valinnat %s)" % [heli_opt, _at_mokki(), state,
+				_talk_options("santtu").map(func(o: Dictionary) -> String: return o.id)])
+			if not heli_opt:
+				print("TESTI VIKA helikopterikisa ei ole Santun valinnoissa saunan jälkeen")
+			_start_helikopteri()
+			var hg = _heli_game
+			hg.autopilot = true
+			var tul: Array = hg.tulokset
+			var otetut := {}
+			var h_reisi := 0.0
+			var h_reisi_kohta := ""
+			var h_px := {}
+			var hf := 0
+			while is_instance_valid(hg) and hf < 60 * 160:
+				await get_tree().process_frame
+				hf += 1
+				if not is_instance_valid(hg):
+					break
+				var ph: String = hg._phase
+				var hpt: float = hg._pt
+				var hti: int = hg._ti
+				var key := ""
+				if ph == "intro" and hpt > 2.5:
+					key = "intro"
+				elif ph == "kortti" and hpt > 1.2 and hti == 0:
+					key = "kortti"
+				elif ph == "tee" and hti == 4 and hpt > 5.0:
+					key = "tee_4_seis"
+				elif ph == "tee" and hpt > 3.5:
+					key = "tee_%d" % hti
+				elif ph == "tulos" and hpt > 1.2 and hti in [0, 4]:
+					key = "tulos_%d" % hti
+				elif ph == "loppu" and hpt > 1.5:
+					key = "loppu"
+				if key != "" and not otetut.has(key):
+					otetut[key] = true
+					await RenderingServer.frame_post_draw
+					get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % key))
+					if key == "intro":  # penis seisoessa kuvassa: tyvestä kärkeen pikseleinä
+						var cam3 := get_viewport().get_camera_3d()
+						for he in [hg._me, hg._sa]:
+							var chs = he.ch.get("_gen_chains")
+							if chs != null and not (chs as Array).is_empty():
+								var pp: PackedVector3Array = (chs as Array)[0].p
+								h_px[he.nimi] = cam3.unproject_position(pp[0]).distance_to(cam3.unproject_position(pp[pp.size() - 1]))
+				if ph == "tee" and hf % 3 == 0:
+					for he in [hg._me, hg._sa]:
+						var syv: float = AsentoH.reidet(he.ch, false)
+						if syv > h_reisi:
+							h_reisi = syv
+							h_reisi_kohta = "%s temppu %d %.1f s" % [he.nimi, hti, hpt]
+			for i in 10:
+				await get_tree().process_frame
+			print("HELI kuvat: ", otetut.keys())
+			print("HELI penis kuvassa seisoessa (px): ", h_px)
+			print("HELI reidet: syvin %.3f m (%s)" % [h_reisi, h_reisi_kohta])
+			print("HELI tulokset [temppu, pelaaja (täysi taito), Santtu]: ", tul)
+			print("HELI paluu: tila %s, kävelijä näkyy %s, peli auki %s" % [state, walker_out.visible, _heli_game != null])
+			for pxk: String in h_px:
+				if float(h_px[pxk]) < 40.0:
+					print("TESTI VIKA %s: penis kuvassa vain %.0f px (vähintään 40)" % [pxk, h_px[pxk]])
+			if h_px.size() < 2:
+				print("TESTI VIKA penistä ei mitattu kuvasta (%d hahmoa)" % h_px.size())
+			if h_reisi > 0.03:
+				print("TESTI VIKA helikopterikisassa sukuelimet reiden sisällä %.3f m (%s)" % [h_reisi, h_reisi_kohta])
+			if tul.size() != 5:
+				print("TESTI VIKA temppuja %d / 5 (peli jäi kesken)" % tul.size())
+			for r: Array in tul:
+				if int(r[1]) < 6:
+					print("TESTI VIKA temppu %s: täydellä taidolla vain %d p (mittari tai rajat väärin)" % [r[0], r[1]])
+			if state == "cutscene" or not walker_out.visible or _heli_game != null:
+				print("TESTI VIKA helikopterikisan jälkeen ei palattu pihalle (tila %s)" % state)
 		"mokkikaide":
 			# Kuistin kaide järven puolelta läheltä vinosti.
 			var kc := Camera3D.new()
