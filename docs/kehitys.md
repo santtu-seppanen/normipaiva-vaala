@@ -1269,6 +1269,17 @@ kohdistimen liike, reunan kierto ja seuraava kortti, leima, väärä leima ja v�
 ohjattu `rig`:llä), toinen kierros salin pelaajalle, palkinnot, kello, päiväraja, toinen ilta estetty, pääpalkinto
 (ostokortti), keskeytys ja täydellisen pelaajan voitto-osuus simuloituna (300 kierrosta, 20–50 %). Kuvat `_bingo_ovi`,
 `_alku`, `_huuto`, `_vaara_huuto`, `_rivi`, `_bingo`, `_voitto`, `_kierros2`, `_havio`, `_loppu`, `_kaksi_rivia`, `_paavoitto` sekä `_talo` ja `_katutaso` (julkisivu kadun yli, vertailu 1989 kuvaan).
+`--scene=penkkarit` (`tools/testit/penkkarit.gd`): penkkarit Kauppakadulla. Lyseon kyltti ja E-paikka (3–9 m
+koillisseinästä), humalassa ei, alku (säkissä 50, yläraja 102), tähtäimen liike ja rajat, pisteet (lapsi +2 kahdesti,
+pää −3, mummo +3, lehtori +4, kiitetty lehtori väistää lasta, lahjonta −2, ajoradalle poliisin lähellä −4 ja pilli, muualla −2, koira −3, kauppias −1,
+näyteikkuna −1, hanki 0, renkaan väri vastaa pisteitä jokaisessa heitossa), jäähy, botti ajaa koko reitin (pysähdys Raatihuoneentorille, ei päähän, ajoradalle eikä
+koiralle, vähintään hyvä, 80–180 s), tulos ja vaikutukset (legendaarinen hetki, mielihyvä +5 vain kerran, kello
+vähintään +20 min) sekä lopetus kesken. Kuvat `_taulu`, `_taulu_kavelija`, `_lyseo`, `_taulu_ylta`, `_alku`,
+`_rekka_sivu`, `_rekka_ylta`, `_rekka_taka`, `_abit`, `_pelaaja`, `_katu_vasen`, `_katu_oikea`, `_hanki`, `_risteys`,
+`_raatihuone`, `_lapset`, `_mummo`, `_lehtori`, `_poliisi`, `_koira`, `_kauppias`, `_kiinni`, `_paahan`,
+`_mummo_kiitos`, `_poliisi_pilli`, `_koira_syo`, `_heitto`, `_heitto_lahi`, `_ajo`, `_ajo_heitto`, `_risteys_poliisi`,
+`_kirkkokatu`, `_perilla`, `_loppu` ja `_jalkeen`.
+
 `--scene=keisarin_kyyti` (`tools/testit/keisarin_kyyti.gd`): keisarin kyyti Keisarintiellä. Muistotaulu, kärrytien
 urat ja ovi Neittävän kartalla, humalassa ei, esittely ja lähtö, radan läpäistävyys (joka esterivistä pääsee ohi
 0,15 m pelivaralla), hevosen oma kiihdytys, liian hidas vauhti (keisarin repliikki), pyörän osuma kuoppaan

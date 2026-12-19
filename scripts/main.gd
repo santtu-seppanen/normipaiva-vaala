@@ -3603,7 +3603,7 @@ func _on_keisarin_kyyti_finished(r: Dictionary) -> void:
 		_advance_clock(5.0)
 		_show_message("Ajatus katkesi kesken kyydin. Keisarintie on taas hiljainen metsäpolku.", 3.5)
 		return
-	_advance_clock(maxf(0.0, KYYTI_GAME_MIN - (clock_min - _kyyti_kello)))
+	_advance_clock(maxf(0.0, KYYTI_GAME_MIN - fposmod(clock_min - _kyyti_kello, 1440.0)))
 	var msg := ""
 	if r.get("kaatui", false):
 		msg = "Keisarin kyyti kaatui tien sivuun. Taululta voi kuvitella matkan uudelleen."
@@ -4074,7 +4074,7 @@ func _on_karolineburg_finished(r: Dictionary) -> void:
 		_advance_clock(5.0)
 		_show_message("Ajatus katkesi kesken illallisten. Kartano seisoo hiljaa mäellään.", 3.5)
 		return
-	_advance_clock(maxf(0.0, KARO_GAME_MIN - (clock_min - _karo_kello)))
+	_advance_clock(maxf(0.0, KARO_GAME_MIN - fposmod(clock_min - _karo_kello, 1440.0)))
 	var msg := "Illalliset Karolineburgissa: %s (%d / %d pistettä)." % [String(r.arvosana).to_lower(), int(r.pisteet), int(r.max)]
 	if String(r.arvosana) == "Heikko":
 		msg += " Isäntä pudisti päätään. Taululta voi kuvitella illan uudelleen."
@@ -4086,6 +4086,66 @@ func _on_karolineburg_finished(r: Dictionary) -> void:
 			maine = clampf(maine + 1.0, 0.0, 100.0)
 			msg += " Maine +1."
 		_ending("karolineburg")
+	_save_game()
+	_show_message(msg, 5.0)
+
+
+## Penkkarit Kauppakadulla (#111 idea 11, penkkarit_game.gd): Kajaanin lyseon kyltiltä (kajaani.gd penkkarit) kuviteltu
+## helmikuun torstai 1996, pelaaja abina rekan lavalla. Vähintään välttävä ajo on legendaarinen hetki "penkkarit";
+## ensimmäisestä mielihyvä +5 ja kiitettävästä maine +1 kerran. Ei rahaa. Kello +20 min (kesken lopetettu +5).
+const PenkkaritGame := preload("res://scripts/penkkarit_game.gd")
+const PENKKA_GAME_MIN := 20.0
+const PENKKA_MIELIHYVA := 5.0
+var _penkka_game: CanvasLayer
+var _penkka_kello := 0.0
+
+
+func _start_penkkarit(force := false) -> bool:
+	if kajaani == null or _penkka_game != null:
+		return false
+	if not force and tilat.value("humala") > 0.3:
+		_show_message("Kyltin kirjaimet hyppivät. Penkkarit on parempi kuvitella selvin päin.", 3.5)
+		return false
+	tilat.first("penkkarit_taulu", 0.2)
+	_penkka_kello = clock_min
+	_minigame_prev = state
+	state = "minigame"
+	kajaani.busy = true
+	kajaani.walker.controls_enabled = false
+	_hud.visible = false
+	_hint.text = ""
+	var g := PenkkaritGame.new()
+	g.finished.connect(_on_penkkarit_finished)
+	_penkka_game = g
+	add_child(g)
+	return true
+
+
+func _on_penkkarit_finished(r: Dictionary) -> void:
+	_penkka_game = null
+	state = _minigame_prev
+	kajaani.busy = false
+	kajaani.walker.controls_enabled = true
+	kajaani.walker.rotation.y = kajaani.penkkarit_yaw
+	kajaani.walker.activate_camera()
+	kajaani.block_interact()
+	_hud.visible = true
+	if r.get("quit", false):
+		_advance_clock(5.0)
+		_show_message("Ajatus katkesi kesken penkkarien. Lyseon pihalla on hiljaista.", 3.5)
+		return
+	_advance_clock(maxf(0.0, PENKKA_GAME_MIN - fposmod(clock_min - _penkka_kello, 1440.0)))
+	var msg := "Penkkarit Kauppakadulla: %s (%d / %d pistettä)." % [String(r.arvosana).to_lower(), int(r.pisteet), int(r.max)]
+	if String(r.arvosana) == "Heikko":
+		msg += " Liian moni karkki osui päähän tai hankeen. Kyltiltä voi kuvitella päivän uudelleen."
+	else:
+		if tilat.first("penkkarit", 0.3):
+			mielihyva = clampf(mielihyva + PENKKA_MIELIHYVA, 0.0, 100.0)
+			msg += " Mielihyvä +%d." % int(PENKKA_MIELIHYVA)
+		if String(r.arvosana) == "Kiitettävä" and tilat.first("penkkarit_kiitettava", 0.3):
+			maine = clampf(maine + 1.0, 0.0, 100.0)
+			msg += " Maine +1."
+		_ending("penkkarit")
 	_save_game()
 	_show_message(msg, 5.0)
 
@@ -5233,6 +5293,8 @@ func _on_kajaani_acted(kind: String) -> void:
 			_start_lehdenjako()
 		"karolineburg":
 			_start_karolineburg()
+		"penkkarit":
+			_start_penkkarit()
 		"linja_halli0", "linja_halli1":
 			_enter_linja(int(kind.substr(11)))
 		"linja_laituri1":
@@ -14817,7 +14879,7 @@ func _on_salibandy_finished(r: Dictionary) -> void:
 		tilat.add("stressi", -0.05)  # suurempi on parempi: kesken lähteminen nolottaa
 		msg = "Lähdit kesken vuoron. Karhu jäi pelaamaan kahdella kolmea vastaan."
 	else:
-		_advance_clock(maxf(0.0, SALI_GAME_MIN - (clock_min - _sali_kello)))
+		_advance_clock(maxf(0.0, SALI_GAME_MIN - fposmod(clock_min - _sali_kello, 1440.0)))
 		_eat(0.15)
 		tilat.add("vireys", -0.15)
 		tilat.add("stressi", 0.1)
@@ -19636,7 +19698,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti":
+				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
