@@ -3970,6 +3970,67 @@ const LEHTI_ALKAA := 21.0 * 60.0
 var _lehti_game: Node3D
 
 
+## Illalliset Karolineburgin kartanossa (#111 idea 15, karolineburg_game.gd): kartanon infotaululta kuviteltu ilta
+## 1830-luvulla, pelaaja tarjoilijana. Legendaarinen hetki "karolineburg" (endings.gd), kun ilta menee vähintään
+## välttävästi; ensimmäisestä mielihyvä +5 ja kiitettävästä maine +1 kerran. Ei rahaa.
+const KarolineburgGame := preload("res://scripts/karolineburg_game.gd")
+const KARO_GAME_MIN := 30.0
+const KARO_MIELIHYVA := 5.0
+var _karo_game: Node3D
+var _karo_kello := 0.0
+
+
+func _start_karolineburg(force := false) -> bool:
+	if kajaani == null or _karo_game != null:
+		return false
+	if not force and tilat.value("humala") > 0.3:
+		_show_message("Infotaulun teksti hyppii silmissä. Kartanon illalliset on parempi kuvitella selvin päin.", 3.5)
+		return false
+	tilat.first("karolineburg_taulu", 0.2)
+	_karo_kello = clock_min
+	_minigame_prev = state
+	state = "minigame"
+	kajaani.busy = true
+	kajaani.walker.controls_enabled = false
+	_hud.visible = false
+	_hint.text = ""
+	var g := KarolineburgGame.new()
+	g.position = URHEILUTALO_INT_POS + Vector3(0, 0, 800)
+	g.finished.connect(_on_karolineburg_finished)
+	_karo_game = g
+	add_child(g)
+	return true
+
+
+func _on_karolineburg_finished(r: Dictionary) -> void:
+	_karo_game = null
+	state = _minigame_prev
+	kajaani.busy = false
+	kajaani.walker.controls_enabled = true
+	kajaani.walker.rotation.y = kajaani.karolineburg_yaw
+	kajaani.walker.activate_camera()
+	kajaani.block_interact()
+	_hud.visible = true
+	if r.get("quit", false):
+		_advance_clock(5.0)
+		_show_message("Ajatus katkesi kesken illallisten. Kartano seisoo hiljaa mäellään.", 3.5)
+		return
+	_advance_clock(maxf(0.0, KARO_GAME_MIN - (clock_min - _karo_kello)))
+	var msg := "Illalliset Karolineburgissa: %s (%d / %d pistettä)." % [String(r.arvosana).to_lower(), int(r.pisteet), int(r.max)]
+	if String(r.arvosana) == "Heikko":
+		msg += " Isäntä pudisti päätään. Taululta voi kuvitella illan uudelleen."
+	else:
+		if tilat.first("karolineburg", 0.3):
+			mielihyva = clampf(mielihyva + KARO_MIELIHYVA, 0.0, 100.0)
+			msg += " Mielihyvä +%d." % int(KARO_MIELIHYVA)
+		if String(r.arvosana) == "Kiitettävä" and tilat.first("karolineburg_kiitettava", 0.3):
+			maine = clampf(maine + 1.0, 0.0, 100.0)
+			msg += " Maine +1."
+		_ending("karolineburg")
+	_save_game()
+	_show_message(msg, 5.0)
+
+
 func _start_lehdenjako(force := false) -> bool:
 	if kajaani == null or _lehti_game != null:
 		return false
@@ -5111,6 +5172,8 @@ func _on_kajaani_acted(kind: String) -> void:
 			_start_soittokunta()
 		"lehdenjako":
 			_start_lehdenjako()
+		"karolineburg":
+			_start_karolineburg()
 		"linja_halli0", "linja_halli1":
 			_enter_linja(int(kind.substr(11)))
 		"linja_laituri1":
@@ -19512,7 +19575,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy":
+				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.

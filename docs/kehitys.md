@@ -1269,6 +1269,15 @@ kohdistimen liike, reunan kierto ja seuraava kortti, leima, väärä leima ja v�
 ohjattu `rig`:llä), toinen kierros salin pelaajalle, palkinnot, kello, päiväraja, toinen ilta estetty, pääpalkinto
 (ostokortti), keskeytys ja täydellisen pelaajan voitto-osuus simuloituna (300 kierrosta, 20–50 %). Kuvat `_bingo_ovi`,
 `_alku`, `_huuto`, `_vaara_huuto`, `_rivi`, `_bingo`, `_voitto`, `_kierros2`, `_havio`, `_loppu`, `_kaksi_rivia`, `_paavoitto` sekä `_talo` ja `_katutaso` (julkisivu kadun yli, vertailu 1989 kuvaan).
+`--scene=karolineburg` (`tools/testit/karolineburg.gd`): illalliset Karolineburgin kartanossa. Infotaulu ja E-paikka
+kartanolla, humalassa ei, alku (12 kutsua jonossa), kutsu, tyhjät kädet pöydässä, tarjottimen otto, väärä pöytä (−1),
+oikea pöytä (+3), läikkyminen juostessa ja vaihto tarjoilupöydällä, kävely ei läikytä, runonlaulu (kävely ei kolise,
+juoksu −1), myöhästynyt kutsu, törmäykset (pöydät, tarjoilupöytä, uuni, penkki, seinät), tekoäly tarjoilee loput
+(vähintään 10 / 12), loppuruno, tulos ja vaikutukset (legendaarinen hetki, mielihyvä +5 vain kerran, kello +30 min)
+sekä lopetus kesken. Kuvat `_taulu`, `_taulu_kavelija`, `_kartano`, `_taulu_ylta`, `_alku`, `_ylta`, `_sali`,
+`_lahi_poyta0`–`2`, `_lahi_laulaja`, `_lahi_senkki`, `_lahi_neiti`, `_lahi_rouvat_takaa`, `_lahi_uuni`,
+`_lahi_tarjoilija`, `_lahi_tarjoilija_ylta`, `_tarjoiltu`, `_lahi_tarjoiltu`, `_lahi_laikkyi`, `_laulu`,
+`_lahi_laulu`, `_peli`, `_runo`, `_lahi_runo`, `_loppu` ja `_jalkeen`.
 `--scene=salibandy` (`tools/testit/salibandy.gd`): salibandyilta Vaalan Karhun urheilutalolla. Ovi päivällä kiinni
 ja kertoo vuoron, vuoron aikana (17.30) ovi vie peliin, humalassa ei pääse, aloitus (pallo pelaajalla keskipisteessä),
 liike, laidat ja viistetty kulma, laukaus ja maali, aloitus maalin jälkeen vastustajalle, syöttö, syötön pyyntö, riisto
