@@ -20,6 +20,13 @@ linja-autoasema, legendaariset baarit ja grillit lähteineen, Commonsin Vaala-ku
 
 Ks. `kehitys.md` "Kaksi karttaa". Uusi koodi, joka koskee Vaalaan Neittävän puolelta, tarvitsee `_vaala_valmis()`-ehdon.
 
-## 3. Muut avoimet
+## 3. Stripparin karikatyyrivartalo (suunnitelma)
+
+`docs/suunnitelma-strippari-vartalo.md`: uusi MPFB-tyyppi `f_strippari` Titty Twisterin lavatanssijalle. Blender 5.2.6,
+MPFB 2.0.18 ja MakeHuman-assetit on asennettu, ja ehdotusarvot on koeleivottu scratch-kansioon. Tekemättä:
+`luo_hahmot.py`:n muutokset (painot yli 1,0, maadoitus, firmness, vyötärö sivuilta, tuubitopin leikkaus rungosta), leivonta repoon, pelin
+integraatio ja kuvat.
+
+## 4. Muut avoimet
 
 Kaikki avoimet viat ovat `avoimet-viat.md`:ssä.

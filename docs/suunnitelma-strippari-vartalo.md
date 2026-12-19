@@ -1,0 +1,270 @@
+# Suunnitelma: stripparin karikatyyrivartalo Blenderillä (`f_strippari`)
+
+Tila 2026-12-20: suunnitelma, ei vielä pelissä. Blender-ympäristö on asennettu ja koeleivonnat tehty scratch-kansioon;
+repon glb:t ja `luo_hahmot.py` ovat ennallaan.
+
+## Tavoite
+
+Titty Twisterin lavatanssija (`kajaani_baari_interior.gd`, `stage_dancer`) saa oman MPFB-rungon, joka on karikatyyri:
+hyvin isot ja korkealla olevat rinnat, ampiaisvyötärö (kapea sivuilta, ei selästä: selkäranka kulkee selän ihon alla),
+leveät lanteet, isot pyöreät pakarat, pitkät sääret ja täyteläiset
+huulet. Runko leivotaan samalla `tools/blender/luo_hahmot.py`-ketjulla kuin muut hahmot (MakeHuman-targetit ovat CC0),
+joten luuranko, animaatiot, vaatteet, iho ja kengät toimivat kuten muillakin.
+
+Nyt tanssija ei ole edes `f_bust`: look ratkeaa `Mpfb.kind_for`:ssa tyypiksi `f_norm`, koska `curves` ja `bust`
+vaikuttavat vain vanhaan Quaternius-varjostimeen, eivät MPFB-runkoihin.
+
+![Koeleivonta: f_bust, koe 3 ja koe 4 edestä ja sivulta](kuvat/strippari_koeleivonta.png)
+
+Kuvassa vasemmalta `f_bust`, koe 3 (vyötärötarget 1,8) ja koe 4 (ehdotus, kohta 3), `tools/blender/glb_kuva.py` T-asennosta.
+Koe 3:n vyötärö on sivulta ohut varsi, koska vyötärötarget litistää vartaloa edestä taakse ja selkä kuroutuu rangan
+päälle. Koe 4 kaventaa vyötäröä vain sivuilta (kohta 4.4), joten selkä laskee suoraan pakaroihin. Tuubitopin kiinteä
+sivuleikkaus jättää isojen rintojen kyljet paljaiksi (kohta 4.5).
+
+## 1. Ympäristö (asennettu ja todennettu 2026-12-20)
+
+- **Blender 5.2.6 LTS**: `brew install --cask blender@lts`, sovellus `/Applications/Blender.app`, komento `blender`
+  (`/opt/homebrew/bin/blender`). Homebrew'ssa ei ole 4.5:tä, jolle skripti tehtiin.
+- **MPFB 2.0.18** (sama kuin skriptissä): `blender --background --online-mode -c extension install -s -e mpfb`. Komento
+  hakee uusimman version: tarkista `blender_manifest.toml`:n `version = "2.0.18"`, ennen kuin leivot repoon.
+  Lisäosa on kansiossa `~/Library/Application Support/Blender/5.2/extensions/blender_org/mpfb`, ja targetit tulevat sen
+  mukana (`data/targets/`).
+- **MakeHuman system assets** (CC0, 267 Mt): `makehuman_system_assets_cc0.zip` MakeHuman-yhteisön sivulta
+  (`static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html`), purettuna MPFB:n käyttäjädataan
+  `~/Library/Application Support/Blender/5.2/extensions/.user/blender_org/mpfb/data/`. Kaikki skriptin tarvitsemat
+  iho-, silmä-, kulma-, ripsi-, hius- ja kenkäassetit löytyvät.
+- `luo_hahmot.py`:n `ASSET_ROOT`-oletus osoittaa 4.5:n kansioon. Joko oletus päivitetään 5.2:een tai ajossa annetaan
+  `MPFB_DATA=...` (kohta 4.1).
+- **Koeleivonta**: `f_bust` leivottuna Blender 5.2.6:lla on sama kuin repossa: samat 53 luuta, jokaisen osan pistemäärä ja
+  rajauslaatikko samat, ja koko eroaa 316 tavua. `--lisat f_bust` toimii samoin (ero 172 tavua). Ketju toistuu siis
+  sellaisenaan, eikä 5.2 vaadi koodimuutoksia.
+
+Koeleivonnat tehdään kopioon, jotta repon glb:t eivät muutu: `luo_hahmot.py` kirjoittaa kansioon
+`<skriptin kansio>/../../assets/characters/mpfb/`, joten kopio kansioon `<scratch>/tools/blender/` kirjoittaa
+`<scratch>/assets/characters/mpfb/`.
+
+## 2. Varmistetut havainnot
+
+1. **Yli 1,0:n target-paino leikkautuu 1,0:aan.** `TargetService.load_target` asettaa vain `shape_key.value = weight`, ja
+   Blender rajaa arvon muotoavaimen `slider_max`:iin (oletus 1,0). Koe: rintatargetit painolla 1,8 antoivat täsmälleen
+   saman verkon kuin 1,0. Kun `slider_max` nostetaan ennen arvon asettamista, muoto jatkuu lineaarisesti (rinnan kylki
+   0,179 → 0,197 m keskiviivasta). Makrot (cupsize, weight, muscle, proportions, firmness) ovat käytännössä 0..1:
+   1,01:stä alkaen makro ei lataa yhtään tiedostoa.
+2. **Jalkojen pituustargetit painavat jalat maan alle.** `create_human(feet_on_ground=True)` maadoittaa ennen targetteja, ja
+   `upperlegs-height-incr`/`lowerlegs-height-incr` pidentävät jalkoja alaspäin: koeleivonnassa jalat olivat 7,1–7,6 cm
+   maan alla (verkon alin piste −0,096 vs. `f_bust`in −0,026, eli 7,0 cm; `foot_l`-luu 7,6 cm). Korjaus (kohta 4.3)
+   siirtää verkon ylös ennen rigin sovitusta; koe 3:ssa siirto oli 0,071 m ja alin piste −0,025.
+3. **`firmness` on pakotettu 0,5:een** (`macro["firmness"] = 0.5`), joten arkkityyppi ei voi asettaa sitä. Karikatyyriin
+   halutaan 1,0 (rinnat korkealla ja kiinteinä).
+4. **`measure-waist-circ-decr` litistää vyötäröä edestä taakse eikä niinkään kavenna sitä.** Selkä kuroutuu rangan
+   päälle, mikä on anatomisesti väärin: rangan okahaarakkeet ovat selän ihon alla ja nikamien rungot niiden edessä.
+   Mitattu (`glb_mitat.py`, vyötärön leveys / syvyys metreinä):
+
+   | vyötärötarget | 0 | 0,7 | 1,4 | 1,8 |
+   |---|---|---|---|---|
+   | leveys | 0,214 | 0,202 | 0,189 | 0,182 |
+   | syvyys | 0,133 | 0,103 | 0,075 | 0,059 |
+
+   `f_bust`in vyötärö on 0,239 / 0,180. Koe 3:ssa (1,8) `spine_02`-luu on 0,2 cm selän pinnasta (`f_bust` 3,4 cm).
+   Siksi vyötärötarget pidetään pienenä (0,4) ja kapeus tehdään sivuilta (kohta 4.4).
+5. **Osa targeteista toimii tavoitetta vastaan** (tutkimusagentin mittaukset MakeHumanin mittalenkeillä, ei toistettu):
+   - `hip-scale-horiz-incr` leventää lanteita (+12 cm), mutta myös vyötäröä (+9 cm). Lanteisiin `measure-hips-circ-incr`
+     (+19 cm, vyötärö vain +0,4 cm).
+   - `measure-bust-circ-incr` kasvattaa rintoja (+16 cm), mutta leventää myös rintakehää (aliympärys +12 cm), joten pariksi
+     `measure-underbust-circ-decr`.
+   - `breast-volume-vert-up` ei muuta ympärysmittoja (vain rintojen pystyjakaumaa).
+   - Huulitargetit liikuttavat pisteitä vain 3–5 mm painolla 1,0; karikatyyriin tarvitaan 2,0.
+   - `weight` ja `muscle` liikuttavat vyötäröä ja lanteita yhtä paljon, joten tiimalasi tulee targeteista.
+   - `proportions` 1,0: vyötärö −4,6 cm ja sääret +3,3 cm (0,5 ei lataa mitään).
+6. **Tuubitoppi ei peitä isojen rintojen kylkiä.** `make_clothes.tube` leikkaa kiinteästi |x| ≤ 0,14 m ja kaulasta
+   −0,30…−0,15 m. Koe 3:n rinnan kylki on 0,177 m keskiviivasta, joten kyljet jäävät paljaiksi (kuva). Alareuna on
+   kohdallaan: koe 3:ssa helma on rinnan alapoimussa (rinta alimmillaan y 1,080, helma 1,071); vain kokeessa, jossa
+   rintatargetit olivat 1,8, rinta ulottui 6 mm helman alle. Sama sivuvika on jo `f_bust`issa (V-304).
+7. **Alaosa (`Pants_brief`) on hotpantsit**: helma on 4 cm haaran alla (`pel − 0,13`). Isommilla pakaroilla
+   pakarapoimu laskee ja suora helma leikkaa pakaran alaosan.
+
+Tarkat target-nimet on luettu asennetun MPFB:n `data/targets/`-kansiosta. Nimi annetaan ilman kansiota
+(`target_full_path` vertaa vain tiedostonimeen).
+
+## 3. Arkkityyppi (lähtöarvot)
+
+Koe 4 (kuvassa oikealla) leivottiin näillä arvoilla. Koe 3:sta poiketen vyötärötarget on 0,4 (oli 1,8), vatsa 0,8 ja
+vyötäröä kavennetaan sivuilta 22 % (`waist_x`, kohta 4.4). Lopulliset arvot säädetään pelin kuvista (kohta 6).
+
+```python
+"f_strippari": {"macro": {"gender": 0.0, "age": 0.45, "muscle": 0.35, "weight": 0.42, "height": 0.45, "cupsize": 1.0,
+                          "proportions": 1.0, "firmness": 1.0}, "skin": "young_caucasian_female", "waist_x": 0.22,
+                "targets": {"measure-waist-circ-decr": 0.4, "measure-hips-circ-incr": 1.2, "buttocks-volume-incr": 1.5,
+                            "breast-point-incr": 1.0, "measure-bust-circ-incr": 1.5, "measure-underbust-circ-decr": 1.0,
+                            "breast-trans-up": 0.4, "nipple-point-incr": 0.5, "stomach-pregnant-decr": 0.8,
+                            "mouth-upperlip-volume-incr": 2.0, "mouth-lowerlip-volume-incr": 2.0,
+                            "upperlegs-height-incr": 0.5, "lowerlegs-height-incr": 0.3}},
+```
+
+Koe 4:n mitat (`tools/blender/glb_mitat.py`, glTF y ylös, +z eteen; koe 3 ja `f_bust` suluissa):
+
+| mitta | koe 4 | koe 3 | `f_bust` |
+|---|---|---|---|
+| pituus (m) | 1,616 | 1,616 | 1,604 |
+| rinnan kärki edessä (m) | 0,229 | 0,228 | 0,204 |
+| rinnan kylki keskiviivasta (m) | 0,175 | 0,177 | 0,157 |
+| vyötärön leveys / syvyys (m) | 0,162 / 0,113 | 0,182 / 0,059 | 0,239 / 0,180 |
+| lantion leveys (m) | 0,455 | 0,455 | 0,372 |
+| pakarat takana (m) | 0,136 | 0,136 | 0,087 |
+| `spine_02`: luusta selkään / syvyys (cm) | 3,3 / 15,0 | 0,2 / 9,6 | 3,4 / 17,6 |
+| `spine_03`: luusta selkään / syvyys (cm) | 5,1 / 17,5 | 3,1 / 13,5 | 3,5 / 19,9 |
+
+Hyväksymisraja: rangan luut (`spine_02`, `spine_03`) vähintään 3 cm selän pinnasta ja vyötärön syvyys vähintään 0,11 m.
+Kapeus haetaan leveydestä, ei syvyydestä. Nimen pitää alkaa `f_`:llä: `mpfb_rig.gd` ja `character.gd` haarautuvat
+etuliitteen mukaan (naisen häpy, karvamaski, asusteiden siirto).
+
+## 4. Muutokset `luo_hahmot.py`:hin
+
+### 4.1 Ympäristö ja dokumentaatio
+
+- `ASSET_ROOT`-oletus 5.2:n polkuun (tai etsi uusin `~/Library/Application Support/Blender/*/extensions/.user/blender_org/mpfb/data`).
+- Docstringiin tyyppi `f_strippari` ja Blender 5.2.6 LTS.
+
+### 4.2 Yli 1,0:n painot ja firmness (koeleivottu)
+
+```python
+    macro.setdefault("firmness", 0.5)  # oli: macro["firmness"] = 0.5
+    ...
+    for name, val in cfg["targets"].items():
+        path = TargetService.target_full_path(name)
+        TargetService.load_target(base, path, weight=val, name=name)
+        kb = base.data.shape_keys.key_blocks.get(name) if base.data.shape_keys else None
+        if kb is not None and val > kb.slider_max:
+            kb.slider_max = val  # Blender rajaa arvon slider_max:iin (oletus 1,0)
+            kb.value = val
+```
+
+Nykyisten tyyppien arvot (0,2 ja 0,55) eivät muutu, joten muut glb:t pysyvät samoina.
+
+### 4.3 Maadoitus targettien jälkeen (koeleivottu)
+
+```python
+    dg = bpy.context.evaluated_depsgraph_get()
+    z_ground = min(v.co.z for v in base.evaluated_get(dg).to_mesh().vertices)  # makrojen jälkeen, ennen targetteja
+    base.evaluated_get(dg).to_mesh_clear()
+    ... targetit ja shape_key_remove(apply_mix=True) ...
+    dz = z_ground - min(v.co.z for v in base.data.vertices)
+    log("maadoitus: siirto %.4f m" % dz)
+    for v in base.data.vertices:
+        v.co.z += dz  # rigi sovitetaan vasta tämän jälkeen, joten luut seuraavat
+```
+
+Ilman pituustargetteja `dz` on 0, joten muut tyypit eivät muutu (tarkistettu: `f_bust` ja `m_heavy` uudella koodilla
+tavu tavulta samat kuin vanhalla). Tarkista: koe 3:ssa `foot_l` z 0,059 (`f_bust` 0,069). MPFB maadoittaa itse vain
+perusverkon pisteillä (indeksi < 13380), tämä myös apugeometrialla, joten kenkien pohjat jäävät 2–4 mm alemmas
+kuin `f_bust`illa; `SOLE`-mittaus (kohta 6) korjaa sen.
+
+### 4.4 Vyötärö sivuilta (koeleivottu, koe 4)
+
+Vyötärön leveys kerrotaan Gaussin käyrällä vyötärön korkeuden ympärillä; syvyys (z Blenderissä on ylös, y syvyys) ei
+muutu, joten selkä pysyy rangan päällä ja vatsa ennallaan. Ajetaan T-asennon jälkeen, ennen vaatteita, joten luut ja
+painot ovat valmiit ja vaatteet leikataan jo kavennetusta rungosta. Käsivarsien, olkien ja käsien pisteet eivät liiku.
+
+```python
+def narrow_waist(rig, base, k, sigma=0.07):
+    s1 = bone_world(rig, "spine_01")[0].z
+    s3 = bone_world(rig, "spine_03")[0].z
+    arm = {vg.index for vg in base.vertex_groups if vg.name.startswith(("upperarm", "lowerarm", "hand", "thumb", "index",
+                                                                         "middle", "ring", "pinky", "clavicle"))}
+    torso = [v for v in base.data.vertices if abs(v.co.x) < 0.3 and sum(g.weight for g in v.groups if g.group in arm) < 0.05]
+
+    def width(z):
+        xs = [v.co.x for v in torso if abs(v.co.z - z) < 0.006]
+        return max(xs) - min(xs) if xs else 9.0
+
+    zw = min((s1 + (s3 + 0.06 - s1) * i / 40.0 for i in range(41)), key=width)  # kapein kohta rangan välillä
+    w0 = width(zw)
+    for v in torso:
+        v.co.x *= 1.0 - k * math.exp(-((v.co.z - zw) / sigma) ** 2)
+    log("vyötärö z %.3f leveys %.3f -> %.3f (vain sivuilta)" % (zw, w0, width(zw)))
+...
+    tpose(rig, base)
+    if cfg.get("waist_x", 0.0) > 0.0:
+        narrow_waist(rig, base, cfg["waist_x"])
+```
+
+Koe 4: `vyötärö z 1.053 leveys 0.207 -> 0.162`. Käyrä kaventaa rintojen korkeudella vielä noin 6 % (rinnan kylki
+0,177 → 0,175); jos se haittaa, käytä ylöspäin pienempää sigmaa. Vaihtoehto, jota ei ole kokeiltu: leveystargetit
+(`torso-scale-horiz-decr`, `torso-vshape-incr`), mutta ne kaventavat koko vartaloa eivätkä vain vyötäröä.
+
+### 4.5 Tuubitoppi rungon muodosta (ei vielä kokeiltu)
+
+Kiinteät luvut korvataan rungosta lasketuilla:
+
+- **Kyljet**: naisilla x-leikkaus jätetään pois. Topin korkeudella jokaisen pisteen painavin luu on `spine_02`/`spine_03`,
+  ja `clavicle`/`upperarm`-pisteet alkavat vasta 0,4–2,2 cm topin yläreunan yläpuolelta (`f_heavy` 1,210 vs. 1,206),
+  joten painoihin perustuva sääntö ei poistaisi mitään. Tarkista kainalo: siellä rako on vain 4 mm, kun paksunnus on 8 mm.
+- **Alareuna**: rinnan alin piste ennen paksunnusta (sama tapa kuin `glb_mitat.py`:n "rinnan alareuna"), leikkaus 1 cm
+  sen alle. Etuprofiili rinnan kärjen kohdalta ei käy: karikatyyrissä rinnan alla ei ole pintapisteitä kärjen x:llä.
+- **Yläreuna**: nykyinen `neck − 0,15`, mutta enintään kainalon korkeus, ettei käsivarren alapinta tartu mukaan.
+- **Paksuus**: 8 mm riittää; tarkista, ettei rintojen väliin jää rakoa tai kalvo.
+- Sama korjaa `f_bust`in halkeaman (V-304). Kaikki tyypit leivotaan uudelleen; Blender 5.2 muuttaa jokaista glb:tä
+  tavutasolla, joten vertaa osa kerrallaan (pistemäärät ja rajat, `glb_mitat.py`), että vain `Shirt_tube` muuttui.
+  `*_lisa.glb`:t eivät sisällä vaatteita, joten niitä ei leivota uudelleen. Kuvat: Helena (`aja.sh scene helena`, tuubitoppi
+  `tube_y`:llä) sekä galleriasta SINIKKA ja MINTTU (`looks.gd`:n ainoat tuubitopit); galleria ei näytä kaikkia tyyppejä.
+
+### 4.6 Alaosa (valinnainen)
+
+Bikinialaosa painoista: helma pinnoista, joiden painavin luu on `thigh_*` yli 0,6:lla, jolloin lahje seuraa nivustaivetta.
+Halutessa oma `Pants_string` (kapea takakaistale) ja `look.mpfb_pants = "string"`; silloin myös `character.gd:291`
+(`if pants_kind != "brief": fit_pants_mi = mi`) laajennetaan, ettei stringi saa ClothFit-sovitusta. Ratkaisee V-303 (3).
+
+## 5. Pelin integraatio
+
+| Tiedosto | Kohta | Muutos |
+|---|---|---|
+| `scripts/mpfb_rig.gd` | `KINDS` (r. 9), kommentti "Yhdeksän tyyppiä" | lisää `f_strippari` |
+| `scripts/mpfb_rig.gd` | `HEIGHT` (r. 12) | lokin `pituus` (koe 3: 1,616); `character.gd` lukee suoraan, puuttuva avain kaatuu |
+| `scripts/mpfb_rig.gd` | `SOLE` (r. 15–25) | ensin `f_norm`in rivi, sitten mittaus `maa` |
+| `tools/testit/mpfb_hahmot.gd` | r. 68 | iteroi `Mpfb.KINDS` kiinteän listan sijaan (nyt puuttuu `f_bust`, V-306) |
+| `scripts/kajaani_baari_interior.gd` | `stage_dancer = _stand({...})` | `"mpfb_kind": "f_strippari"`; `curves` pois, `bust` jää (se ei muuta MPFB-rungon muotoa, mutta `Elastic.part_limit("rinta")` käyttää sitä kosketuksessa) |
+| `assets/characters/mpfb/` | uudet | `f_strippari.glb`, `f_strippari_lisa.glb`, `tex/skin_f_strippari.jpg` ja niiden `.import` (`godot --headless --path . --import`; älä kirjoita käsin). Asennettu Godot on 4.8 ja projekti 4.7, joten tuonti kirjoittaa muutkin `.import`-tiedostot uusilla avaimilla (V-309): palauta ne ja committaa vain uudet |
+| `docs/kehitys.md` | MPFB-osio | tyyppi, arvot ja ajokomento; `pelin-sisalto.md` Titty Twister -kappale |
+
+Automaattisesti toimivat (tarkistettu koodista): `Mpfb.kind_for` päästää `mpfb_kind`in läpi, `texture_for` lataa
+`skin_<tyyppi>.jpg`, `Lapimenot`-kappaleet sovitetaan verkosta, `Asento.solids` käyttää verkkoa, välimuistit
+täyttyvät tyypeittäin. `tools/testit/karvamitta.gd` iteroi `Mpfb.KINDS`, joten uuden tyypin glb:n ja `_lisa.glb`:n pitää
+olla olemassa ennen sitä. `save_textures` kirjoittaa joka ajossa kaikki jaetut tekstuurit, ja Blender 5.2 muuttaa aina
+niiden metatiedot (png +73 t, jpg +13 t): `git checkout -- assets/characters/mpfb/tex` ja lisää vain `skin_f_strippari.jpg`.
+
+## 6. Testit ja kuvat
+
+1. Leivonta: `MPFB_DATA=... blender --background --python tools/blender/luo_hahmot.py -- f_strippari` ja `-- --lisat f_strippari`;
+   lokista `maadoitus`, `vyötärö`, `mitat`, `kaula z`, `pituus`.
+2. Nopea kuva ennen peliä: `blender --background --factory-startup --python tools/blender/glb_kuva.py -- <ulos> a.glb b.glb`
+   (Workbench edestä ja sivulta, vain runko, toppi, alaosa ja hius) ja mitat `python3 -I tools/blender/glb_mitat.py a.glb`,
+   myös selkärangan rivit (hyväksymisraja kohdassa 3).
+3. `godot --headless --path . --import` (palauta muut `.import`-tiedostot), `godot --headless -s tools/testit/karvamitta.gd`,
+   sitten `tools/testit/aja.sh kaantyy`.
+4. Jalkapohja: `tools/testit/aja.sh --ei-kuvia tscn tools/testit/mpfb_hahmot.tscn maa` → `SOLE`.
+5. Häpy (naisen `Genitals` haaran pinnasta): `tools/testit/aja.sh tscn tools/testit/hapy.tscn f_strippari`.
+6. Kehon läpimenot: lisää tanssija `tools/testit/lapimenot.gd`:n hahmoihin ja aja `aja.sh tscn tools/testit/lapimenot.tscn`;
+   lisäksi `LAPIMENOT_LOKI=1` ja tarkista `spine_03`-kappaleen akseli ja säde.
+7. Käärmetanssi: `aja.sh scene kaarmetanssi` (kuvat edestä, sivulta, ylhäältä, lähikuvat) ja video
+   `KAARME_VIDEO=1 aja.sh --video scene kaarmetanssi`. Katso suurennettuna: rinnat topin sisällä, kyynärvarret ja käärme
+   eivät rintojen läpi, vyötärö ja lanteet animaatiossa ehjinä.
+8. Tuubitopin muutos (koskee kaikkia tyyppejä): `aja.sh scene helena` ja `aja.sh tscn tools/testit/hahmogalleria.tscn`
+   (SINIKKA, MINTTU) sekä `glb_kuva.py` kaikista glb:istä.
+
+## 7. Riskit
+
+- **Läpimenot rintoihin.** `Lapimenot`-kappaleen säde on pisteiden 40. persentiili: jo `f_bust`issa noin 5 cm rinnasta jää
+  törmäyskappaleen ulkopuolelle, ja karikatyyrillä enemmän. Kädet (`Lapimenot.korjaa`) ja käärme (`pyyttoni._push_out`)
+  voivat upota rintoihin. Isot rinnat voivat myös kääntää `spine_03`-kappaleen akselin sivusuunnasta etu–takasuuntaan.
+  Ratkaisuehdotus: rinnoille omat pallokappaleet (paikka rinnan kärjestä, säde verkosta) `Lapimenot.parts`iin naisilla.
+- **Rinnoilla ei ole luita**, joten ne liikkuvat jäykästi `spine_03`:n mukana, ja MPFB-rungoilla ei ole hyllyntää
+  (`body_mat` on tyhjä, V-307). Karikatyyrissä hyllyntä olisi luonteva jatko (varjostimen `jiggle_*` MPFB-ihoon).
+- **T-asennon painot**: isojen rintojen ulkoreunalla voi olla olkavarren painoa, jolloin käsi alhaalla venyttää rintaa
+  tai olkavarsi menee sen sisään. Tarkista kuvista käärmetanssin asennoissa.
+- **Kaula-aukko ja paita**: muut vaatteet (`Shirt_short`, `Shirt_long`) leikataan samasta rungosta, joten ne seuraavat
+  muotoa, mutta ClothFit-sovitus on tehty normaalivartaloille. Strippari käyttää vain toppia ja alaosaa.
+- **Blender 5.2 vs. 4.5**: todennettu samaksi `f_bust`illa (kohta 1). Uusi koodi (`slider_max`, maadoitus, vyötärö) on
+  kokeiltu 5.2:lla. Blender varoittaa, että `Material.use_nodes` poistuu 6.0:ssa (`luo_hahmot.py` materiaalit), joten 6.0
+  vaatii skriptiin muutoksen.
+- **Vyötärön kavennus ja liike**: kavennus muuttaa vain lepoasennon verkkoa, painot pysyvät. Taivutuksessa ja lantion
+  pyörityksessä kapea vyötärö voi rypistyä tai venyä; katso käärmetanssin video suurennettuna.
