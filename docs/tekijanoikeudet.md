@@ -126,3 +126,8 @@ tavaramerkkejä.
 EU-tukihakemuksen lomake (`eu_lomake_game.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Sen kulmassa on koodilla
 piirretty Euroopan lippu (kaksitoista keltaista tähteä sinisellä pohjalla), jota saa käyttää, kun käyttö ei anna
 kuvaa EU:n tuesta tai hyväksynnästä.
+
+Karolineburgin illalliset (`karolineburg_game.gd`): sali, kalusteet, astiat, kantele ja asut on rakennettu koodilla,
+ei valmiita malleja tai kuvia. Runonlaulun sanoja tai sävelmää ei esitetä (laulu on vain kerrontaa). Historiatiedot
+(valmistuminen 1836, juhlien vieraat) ovat tietoja lähteistä (ancient-history-sites.com, Visit Kajaani), ei lainattua
+tekstiä; illallisten kulku ja infotaulu ovat keksittyjä.
