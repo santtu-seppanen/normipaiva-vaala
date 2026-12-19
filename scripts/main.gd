@@ -8695,6 +8695,7 @@ func _cheat_vaala() -> void:
 
 
 var _taneli_fare := 0.0  # Pitkän Tanelin reissun taksimaksu (meno-paluu); -1 = rekkakyyti
+var _taneli_menossa := false  # taksi Tanelille ajossa (_taxi_trip -> _enter_taneli): vain silloin maksu hyvitetään jatkossa (V-258 8)
 
 
 var _taneli_hop := HOP_TANELI
@@ -8711,6 +8712,7 @@ func _taxi_trip(escape := false) -> void:
 	var before := money
 	money = maxf(0.0, money - fare) if escape else money - fare  # paossa kuski ottaa mitä on
 	_taneli_fare = before - money
+	_taneli_menossa = true
 	Sfx.play("door_close", -3.0)
 	cutscene.taxi_to_taneli(_enter_taneli)
 
@@ -9002,6 +9004,7 @@ func _start_lampi_fishing() -> void:
 
 ## Taksilla Vaalasta Pitkään Taneliin (taneli_interior.gd). Ulko-ovelta taksi kotiin ja uusi päivä.
 func _enter_taneli() -> void:
+	_taneli_menossa = false
 	_advance_clock(_taneli_hop)
 	_taneli_hop = HOP_TANELI
 	state = "in_taneli"
@@ -13700,6 +13703,7 @@ func _helena_paapeli() -> void:
 		_show_message(h.paapeli_ohi(), 6.0)
 	cutscene.sauna_guest = "helena"
 	if not tynnyri:
+		mokki.sauna_katto_esiin()  # V-239 a
 		cutscene.sauna_relax(mokki.sauna_frame(), false, loppu, {}, true)
 		return
 	var frame: Transform3D = vl.barrel_frame()
@@ -13762,6 +13766,8 @@ func _sauna_cutscene(indoor := false) -> void:
 			_ending("savusauna")
 	_hud.visible = false
 	var frame: Transform3D = mokki_int.global_transform if indoor else mokki.sauna_frame()
+	if not indoor:
+		mokki.sauna_katto_esiin()  # sisältä aloitetut löylyt: katto näkyviin (V-239 a)
 	var lay: Dictionary = mokki_int.sauna_layout() if indoor else {}
 	var lauantai: String = rikos_osa("kamppa").lauantaisauna()  # luku 6: kämpästä lauantain saunavuoroon (+2)
 	cutscene.sauna_relax(frame, false, func() -> void:
@@ -18083,6 +18089,12 @@ func _tilanne_nyt() -> Dictionary:
 		"savustin": [smoker_load.duplicate(true), smoker_temp, smoker_fuel, smoker_progress, smoker_burnt]}
 	for k in TILANNE_MUUTTUJAT:
 		t[k] = get(k)
+	# Kirjastoauto tai kauppa-auto tulossa tai pysäkillä: auton tila ei tallennu (latauksessa "away"), joten se saa tulla
+	# jatkossa uudelleen samana päivänä; kirjastoauto vain, jos siinä ei ehditty asioida (V-286 7).
+	if kirjastoauto != null and String(kirjastoauto.state) in ["coming", "parked"] and _kirjastoauto_asiointi_day != day:
+		t._kirjastoauto_day = -1
+	if kauppa_auto != null and String(kauppa_auto.state) in ["coming", "parked"]:
+		t._kauppa_auto_day = -1
 	if walker_out != null:
 		t.keho = [walker_out.hurt, walker_out.hurt_speed, walker_out.stamina, walker_out.exhausted]
 	if mokki != null:
@@ -18144,7 +18156,7 @@ func _matka_kesken() -> Dictionary:
 	var vapaa_tila := str(_jatko.get("tila", ""))
 	if state == "cutscene" and pudotus > 0.0:
 		var hinnat := [_retki_fare if _retki_id != "" and vapaa_tila != "in_retki" else 0.0,  # taksi retkelle
-			_taneli_fare if vapaa_tila == "ulkona" else 0.0,  # taksi Pitkälle Tanelille
+			_taneli_fare if vapaa_tila == "ulkona" and _taneli_menossa else 0.0,  # taksi Pitkälle Tanelille (vain kyydin aikana)
 			BUSSI_HINTA if vapaa_tila == "ulkona" and str(_jatko.get("maailma", "")) == "vaala" else 0.0]  # bussi Kajaaniin
 		for hinta in hinnat:
 			if hinta > 0.0 and absf(pudotus - hinta) < 0.01:
@@ -22854,6 +22866,12 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			await snap.call("_valot.png")
 			var rc: Node3D = _race
+			# V-149 (i): otsikko ei saa jäädä lähtövalojen alle eikä temppuoton REC-kehyksen kulmaan (40 px reunasta).
+			var otsikko: Rect2 = rc._title.get_global_rect()
+			var valoissa: bool = rc._lights.any(func(l: Panel) -> bool: return l.get_global_rect().intersects(otsikko))
+			print("KISA otsikko %s, valoissa %s" % [otsikko, valoissa])
+			if valoissa or otsikko.position.x < 44.0 or otsikko.position.y < 44.0:
+				print("TESTI VIKA kisan otsikko valojen tai REC-kulman alla (%s)" % otsikko)
 			Input.action_press("forward")  # kaasu pohjassa jo punaisilla: ei vilppilähtöä, lähtö vihreällä
 			for i in 40:
 				await get_tree().process_frame
