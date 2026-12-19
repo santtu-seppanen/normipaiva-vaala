@@ -417,6 +417,7 @@ const OPEN_HOURS := {
 	"jaahalli": Vector2(18 * 60, 22 * 60),  # Kajaanin jäähalli: Hokin kotiottelun erätauot (arvio, ottelut alkoivat n. 18.30)
 	"bandikamppa": Vector2(16 * 60, 22 * 60),  # Nurmikadun nuorisotila, harjoitusvuorot (arvio)
 	"perho": Vector2(8 * 60, 22 * 60),  # Linnanvirran perhokalastajat rannalla (arvio: kesäpäivän kalastusaika)
+	"keitto": Vector2(10 * 60, 15 * 60),  # Kauppatorin muikkukeittokoju, lounasaika (keksitty koju ja aukiolo)
 	"bingo": Vector2(17 * 60, 22 * 60),  # City Bingo, bingoilta (arvio: aukioloajat eivät selvinneet)
 	"taidemuseo": Vector2(11 * 60, 18 * 60),  # Kajaanin taidemuseo (arvio: 90-luvun aukioloajat eivät selvinneet)  # Kino Sisu, iltanäytös (arvio: 90-luvun näytösajat eivät selvinneet)
 }
@@ -424,7 +425,7 @@ const OPEN_NAMES := {"perho": "Perhokalastajien pöytä", "kauppa": "K-Market", 
 	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa",
 	"kirjasto": "Pääkirjasto", "kino": "Kino Kalevala", "kino_sisu": "Kino Sisu", "taidemuseo": "Taidemuseo",
 	"jaahalli": "Jäähalli", "kajaus": "Radio Kajauksen studio", "teatteri": "Kaupunginteatteri", "bandikamppa": "Nurmikadun nuorisotila",
-	"bingo": "City Bingo", "domino": "Domino", "marilyn": "Marilyn", "kympin_paikka": "Kympin paikka", "titty_twister": "Titty Twister", "kmarket_kaj": "K-market"}
+	"bingo": "City Bingo", "keitto": "Muikkukeittokoju", "domino": "Domino", "marilyn": "Marilyn", "kympin_paikka": "Kympin paikka", "titty_twister": "Titty Twister", "kmarket_kaj": "K-market"}
 const CLOSE_GRACE := 15.0
 var _closing_at := -1.0  # sulkemisvaroituksen kellonaika (sisällä), -1 = ei varoitettu
 var _closing_nag := 0.0
@@ -3617,6 +3618,80 @@ func _on_sotku_finished(r: Dictionary) -> void:
 	_show_message(msg, 6.0)
 
 
+## Muikkukeittokoju Kauppatorilla (#111 idea 13, keitto_game.gd): Aunen kojulla lounasruuhka klo 10–15, kerran päivässä.
+## Peli on pelimaailmassa kojun lapsena (kajaani.keittokoju). Palkka KeittoGame.PALKKA mk myydystä annoksesta ja
+## juomarahat; vuoron päätteeksi lautasellinen keittoa. Keksittyä: koju, Aune, hinnat ja palkka.
+const KeittoGame := preload("res://scripts/keitto_game.gd")
+const KEITTO_GAME_MIN := 60.0
+var _keitto_game: Node3D
+var _keitto_day := -1
+
+
+func _start_keitto(force := false) -> bool:
+	if kajaani == null or _keitto_game != null or kajaani.keittokoju == null:
+		return false
+	if not force and not is_open("keitto"):
+		_show_message(closed_text("keitto") + " Kattila on kannen alla ja poltin kylmänä.", 3.5)
+		return false
+	if not force and _keitto_day == day:
+		_show_message("Aune: \"Tämän päivän keitot on myyty. Tuu huomenna kymmeneltä, niin pääset kauhan varteen.\"", 3.5)
+		return false
+	_keitto_day = day
+	tilat.first("keitto", 0.1)
+	_minigame_prev = state
+	state = "minigame"
+	kajaani.busy = true
+	kajaani.walker.controls_enabled = false
+	kajaani.walker.visible = false
+	_hud.visible = false
+	_hint.text = ""
+	var g := KeittoGame.new()
+	g.finished.connect(_on_keitto_finished)
+	_keitto_game = g
+	kajaani.keittokoju.add_child(g)
+	return true
+
+
+func _on_keitto_finished(r: Dictionary) -> void:
+	_keitto_game = null
+	state = _minigame_prev
+	kajaani.busy = false
+	kajaani.walker.visible = true
+	kajaani.walker.controls_enabled = true
+	kajaani.walker.activate_camera()
+	kajaani.block_interact()
+	_hud.visible = true
+	var myyty := int(r.get("myyty", 0))
+	var palkka := float(r.get("palkka", 0.0))
+	var msg := ""
+	if r.get("quit", false):
+		_advance_clock(20.0)
+		tilat.add("stressi", -0.05)  # suurempi on parempi: kesken lähteminen jää vaivaamaan
+		msg = "Jätit kauhan kesken ruuhkan. Aune: \"No, minä jatkan tästä.\""
+		if palkka > 0.0:
+			msg += " Sait silti %s mk myydyistä annoksista." % _eur(palkka)
+	else:
+		_advance_clock(KEITTO_GAME_MIN)
+		_eat(0.3)
+		tilat.add("stamina", -0.08)
+		var fame := 0.0
+		if r.get("arvosana", "") == "Kiitettävä":
+			tilat.first("keitto_kiitettava", 0.4)
+			tilat.add("moraali", 0.15)
+			fame = 2.0
+		elif r.get("arvosana", "") == "Hyvä":
+			tilat.add("moraali", 0.08)
+			fame = 1.0
+		maine = clampf(maine + fame, 0.0, 100.0)
+		msg = "Lounasruuhka keittokojulla (%s): %d annosta myyty, %d asiakasta menetetty. Palkka ja juomarahat %s mk, ja lautasellinen keittoa päälle.%s" % [
+			String(r.get("arvosana", "")).to_lower(), myyty, int(r.get("menetetty", 0)), _eur(palkka),
+			" Maine +%d." % int(fame) if fame > 0.0 else ""]
+	if palkka > 0.0:
+		ansio(palkka, "rehellinen")
+	_save_game()
+	_show_message(msg, 6.0)
+
+
 ## Bingoilta City Bingossa (#111 idea 16, bingo_game.gd): Kauppakadun BINGO-kyltin ovelta klo 17–22, kerran päivässä,
 ## kolmen kortin vihko BINGO_PRICE. Kaksi kierrosta; voitot ovat tavaraa (kahvi ja lenkkimakkara, ostokortti), ei rahaa.
 const BingoGame := preload("res://scripts/bingo_game.gd")
@@ -4618,6 +4693,8 @@ func _on_kajaani_acted(kind: String) -> void:
 			_enter_kirjasto()
 		"bingo":
 			_start_bingo()
+		"keitto":
+			_start_keitto()
 		"linja_halli0", "linja_halli1":
 			_enter_linja(int(kind.substr(11)))
 		"linja_laituri1":
@@ -15941,6 +16018,7 @@ func _load_game() -> void:
 	_cooper_day = cfg.get_value("paivarajat", "cooper", -1)
 	_sotku_day = cfg.get_value("paivarajat", "sotku", -1)
 	_bingo_day = cfg.get_value("paivarajat", "bingo", -1)
+	_keitto_day = cfg.get_value("paivarajat", "keitto", -1)
 	_muikku_day = cfg.get_value("paivarajat", "muikku", -1)
 	_lintu_day = cfg.get_value("paivarajat", "lintu", -1)
 	lintu_lajit = Array(cfg.get_value("lintubongaus", "lajit", []))
@@ -16060,6 +16138,7 @@ func _save_game() -> void:
 	cfg.set_value("paivarajat", "cooper", _cooper_day)
 	cfg.set_value("paivarajat", "sotku", _sotku_day)
 	cfg.set_value("paivarajat", "bingo", _bingo_day)
+	cfg.set_value("paivarajat", "keitto", _keitto_day)
 	cfg.set_value("paivarajat", "muikku", _muikku_day)
 	cfg.set_value("paivarajat", "lintu", _lintu_day)
 	cfg.set_value("lintubongaus", "lajit", lintu_lajit)
@@ -18870,7 +18949,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto":
+				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.

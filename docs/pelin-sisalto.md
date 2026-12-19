@@ -708,6 +708,23 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     1,5 h. Hyvästä illasta (≥ 80 %) saa päiväkirjan sivutehtävän "Ensi-ilta" (`teatteri_valmis`) ja kerran maine +1.
     Lavamieheksi pääsee kerran päivässä, ja Mantan Grillillä kerrotaan asiasta juoruna. Keksittyä: näytelmä,
     näyttelijät, vaiheet, esitysaika ja näyttämön sisätila (V-184). Testi `--scene=teatteri`.
+  - **Muikkukeittokoju Kauppatorilla** (#111 idea 13, `keitto_game.gd`, `kajaani.gd _build_tori`, `main.gd
+    _start_keitto`): torin rannan puoleisella reunalla keskimmäisten penkkien välissä on sinivalkoraitainen katos ja
+    MUIKKUKEITTOA-kyltti (tiskissä "Annos ja ruisleipä 12 mk"). Kojua pitää Aune, ja lounasaikaan klo 10–15 pelaaja
+    pääsee kerran päivässä kauhan varteen (E tiskin edessä). Peli on pelimaailmassa 3D:nä kojulla: pelaajan hahmo seisoo
+    tiskin takana kattilan vieressä, Aune takakulmassa ja asiakkaat jonottavat tiskin eteen (enintään kolme kerrallaan,
+    kymmenen 100 sekunnin ruuhkassa). Jonon kärki kertoo toiveensa puhekuplassa, ja kärsivällisyys kuluu kuplan
+    palkissa: mummo haluaa kuumaa (82–96 °C), lyseolainen ei liian kuumaa (58–76 °C), turisti sakeaa (paljon kalaa) ja
+    työmies tavallisen annoksen. Kattilan mittarit ovat vasemmalla: lämpö alueineen ja kärjen toive kehyksenä, sakeus
+    (kalaa annosta kohti: alle 0,45 on laihaa, yli 0,9 sakeaa), annokset, peratut kalat ja liekin taso. Liekkiä
+    säädetään (A/D, neljä tasoa: lämpö hakeutuu tasoa vastaavaan lämpöön noin viidessä sekunnissa), muikku perataan
+    kolmella painalluksella (Q: pää, perkeet, huuhtelu), peratut kaadetaan kattilaan (välilyönti), lientä lisätään kaksi
+    annosta kerrallaan (S: laimentaa ja jäähdyttää) ja E annostelee jonon kärjelle. Liian kuuma polttaa suun, haalea tai
+    laiha keitto ei mene kaupaksi, ja yli 98 asteessa keitto kiehuu yli (annoksia hukkaan). Palkka on 2 mk myydystä
+    annoksesta ja 1 mk juomaraha nopeasta palvelusta (rehellistä ansiota), vuoron päätteeksi lautasellinen keittoa
+    (nälkä), hyvästä vuorosta moraalia ja mainetta; vuoro vie tunnin. Muikkukeitto nimettiin Kajaanin pitäjäruoaksi
+    1980-luvulla (Wikipedia: Kajaani). Keksittyä: koju ja sen paikka, Aune, hinnat, palkka, aukiolo, asiakkaiden
+    toiveet ja lämpörajat sekä se, myytiinkö keittoa torilla 90-luvulla. Testi `--scene=keitto`.
   - **Bingoilta City Bingossa** (#111 idea 16, `bingo_game.gd`, `main.gd _start_bingo`): Kauppakadun ja Lönnrotinkadun
     kulman City Bingon keltaisen BINGO-kyltin alla on ovi ja E-paikka. Illalla 17–22 (arvio), kerran päivässä, kolmen
     kortin vihko maksaa 4 mk. Peli on puhdas 2D: bingopöydän pinta lähikuvassa (kolme korttia, leimasin, kahvikuppi ja
