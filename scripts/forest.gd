@@ -326,6 +326,31 @@ func _update_bodies(c: Vector2i) -> void:
 		_bodies[k] = body
 
 
+## Runkojen tyvet (globaali xyz, w = pituus) säteellä r pisteestä gp: puut ja pensaat, jotka ovat vähintään min_h.
+## Kameran rajaus laskee näistä, osuuko puu kuvaan (cutscene.gd _laavu_kamera, V-236); data ei riipu kameran lähilohkoista.
+func trunks_near(gp: Vector3, r: float, min_h := MIN_COLLIDE_H) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	if count == 0 or near_tab.is_empty() or data_a.is_empty():
+		return out
+	var p := to_local(gp)
+	var i0 := floori((p.x - r - origin.x) / near_chunk)
+	var i1 := floori((p.x + r - origin.x) / near_chunk)
+	var j0 := floori((p.z - r - origin.y) / near_chunk)
+	var j1 := floori((p.z + r - origin.y) / near_chunk)
+	for j in range(maxi(j0, 0), mini(j1, nnz - 1) + 1):
+		for i in range(maxi(i0, 0), mini(i1, nnx - 1) + 1):
+			for sp in SPECIES:
+				var rr := _range(near_tab, j * nnx + i, sp)
+				for t in range(rr.x, rr.x + rr.y):
+					if data_a[t * 4 + 3] < min_h:
+						continue
+					var q := Vector3(data_a[t * 4], data_a[t * 4 + 1], data_a[t * 4 + 2])
+					if Vector2(q.x - p.x, q.z - p.z).length() <= r:
+						var g := to_global(q)
+						out.append(Vector4(g.x, g.y, g.z, data_a[t * 4 + 3]))
+	return out
+
+
 # --- Puiden mallit --------------------------------------------------------------------------------------------
 
 func _mat(shader: String, params: Dictionary, ref_h: float, ref_r: float) -> ShaderMaterial:

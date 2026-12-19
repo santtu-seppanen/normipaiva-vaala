@@ -224,6 +224,10 @@ func _t4_t5() -> void:
 	main._talk_choose("isanta_tynnyri_vie")
 	await _frames(2)
 	_ok(main._tynnyri_odottaa, "T5 kuljetus odottaa keskustelun loppua")
+	main._save_game()
+	var cf := ConfigFile.new()
+	cf.load(main.SAVE_PATH)
+	_ok(cf.get_value("peli", "tynnyri_odottaa", false) == true, "T5 odotus tallentuu (V-236)")
 	main.cutscene.test_pysayta = {"lastaus": true, "laavu": true, "purku": true}
 	main._talk_box.close()
 	main._talk_end()
@@ -242,6 +246,9 @@ func _t4_t5() -> void:
 		await _shot("tt_kuljetus_" + kohta)
 		if kohta == "laavu":
 			_ok(not main.tynnyri.kuljetettu, "T5 laavulla kuorma vielä kärryssä")
+		if kohta != "lastaus":
+			var kk: Dictionary = main.cutscene.tynnyri_kamera.get(kohta, {})
+			_ok(kk.get("ok", false) and int(kk.get("puita", 0)) > 0, "T5 %s: kamera puiden välissä (V-236) %s" % [kohta, kk])
 		main.cutscene.test_pysayta.erase(kohta)
 	tw = 0
 	while main.cutscene.busy and tw < 2000:

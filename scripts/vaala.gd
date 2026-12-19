@@ -138,6 +138,7 @@ var risteys := LAVAN_RISTEYS
 var tie_path := TIE
 var maasto_path := MAASTO
 var trees_path := TREES
+var forest: Node3D  # laserpuut (forest.gd, _build_trees): välianimaatioiden rajaus kysyy rungot (trunks_near)
 ## 1:1-data (Vaalan kartta): ei keksittyjä siirtoja (hotelli, Siitari) eikä isojen pohjien kutistusta.
 var yksi := false
 var _omat_pihat: Array = []  # kuvien mukaan tehdyt pihat (_lot_poly), _drop_lots ei poista niitä
@@ -8658,6 +8659,7 @@ const TOWN_THIN_KEEP := 0.15
 func _build_trees() -> void:
 	var f := Forest.new()
 	add_child(f)
+	forest = f
 	var tt: Dictionary = data.get("town_thin", {"c": [TOWN_THIN_C.x, TOWN_THIN_C.y], "r": TOWN_THIN_R})
 	var clear := {"thin": {"c": Vector2(tt.c[0], tt.c[1]), "r": float(tt.r), "keep": TOWN_THIN_KEEP}}
 	_clear_mokki_zone_trees()

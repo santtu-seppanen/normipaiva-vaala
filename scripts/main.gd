@@ -11721,7 +11721,13 @@ func _tynnyri_kuljetus() -> void:
 	var ground_l := func(p: Vector3) -> Vector3:
 		var l: Vector3 = vl.to_local(p)
 		return vl.to_global(Vector3(l.x, vl.h(l.x, l.z), l.z))
-	var cast := {"isanta_look": k.site.isanta_look, "isanta_name": k.site.isanta_name, "santtu_look": Mokki.SANTTU_LOOK}
+	var cast := {"isanta_look": k.site.isanta_look, "isanta_name": k.site.isanta_name, "santtu_look": Mokki.SANTTU_LOOK,
+		"puut": func(p: Vector3, r: float) -> PackedVector4Array:  # laavun puut: mökin metsä peittää laavun (V-236)
+			var out := PackedVector4Array()
+			for fo in mokki._forests + ([vl.forest] if vl.get("forest") != null else []):
+				if is_instance_valid(fo) and (fo as Node3D).is_visible_in_tree():
+					out.append_array(fo.trunks_near(p, r, 1.5))  # myös pensaat, jotka peittävät hahmon
+			return out}
 	var unload := func() -> void:
 		tynnyri.kuljetettu = true
 		_tynnyri_nakyma()
@@ -16772,6 +16778,7 @@ func _load_game() -> void:
 	cooper_best = cfg.get_value("varuskunta", "cooper_ennatys", 0)
 	_tv_gossip = cfg.get_value("peli", "juoru_tv", false)
 	_emanta_odottaa = cfg.get_value("peli", "emanta_odottaa", false)
+	_tynnyri_odottaa = cfg.get_value("peli", "tynnyri_odottaa", false)  # isännän lupaama kuljetus (V-236)
 	_jatko_lue(cfg)
 	hommat.nights = cfg.get_value("mokki", "yot", 0)
 	var hm: Dictionary = cfg.get_value("mokki", "hommat", {})
@@ -16899,6 +16906,7 @@ func _save_game() -> void:
 	# Seuraavan aamun juorut ja Santun vauhti: eivät saa kadota tallennuksen yli.
 	cfg.set_value("peli", "juoru_tv", _tv_gossip)
 	cfg.set_value("peli", "emanta_odottaa", _emanta_odottaa)
+	cfg.set_value("peli", "tynnyri_odottaa", _tynnyri_odottaa)
 	# Jatko kuin tauolta (V-258): paikka (maailma, sisätila, kohta, suunta, kamera, mopo) ja tilanne (_jatko_tallenna).
 	# Paikka tallennushetkeltä, jos pelaaja on vapaa (muuten viimeisin vapaa hetki), ja tallennus uudelleen seuraavan
 	# vapaan ruudun alussa (_tallenna_vapaana, _jatko_kirjaa): tallennus osuu usein siirtymän keskelle (välianimaation
