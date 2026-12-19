@@ -6233,6 +6233,14 @@ func _build_kirkko() -> void:
 	var kd = data.get("keskusta", {}).get("kirkko")
 	if kd != null:
 		kirkko_door = Talot.kirkko(self) if yksi else VaalaKirkko.build(self, kd)
+		# Kirkon ovi (#111 idea 20, main.gd _start_suvivirsi): lauantaiaamuna koulun kevätjuhla, muulloin ovi on lukossa.
+		var kc := Vector2(kd.c[0], kd.c[1]) if kd.has("c") else Vector2(kirkko_door.x, kirkko_door.z)
+		var kout := Vector3(kirkko_door.x - kc.x, 0, kirkko_door.z - kc.y)
+		if yksi:
+			kout = Vector3(Talot.KIRKKO_AX.y, 0, -Talot.KIRKKO_AX.x)  # v < 0 = Järvikyläntien puoli, pääovi sillä sivulla
+		if kirkko_door != Vector3.ZERO:
+			doors.append({"id": "kirkko", "pos": kirkko_door, "out": kout.normalized() if kout.length() > 0.01 else Vector3(0, 0, 1), "r": 3.0,
+				"walk": true, "text": "Vaalan kirkko: koulun kevätjuhla lauantaisin klo 9–12"})
 
 
 ## Apteekki Satamantien varressa radan alikulun jälkeen oikealla (tie.json keskusta.apteekki; tools/vaala_apteekki.py):
