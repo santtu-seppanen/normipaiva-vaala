@@ -400,6 +400,20 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   DJ-pöytä kaiuttimineen, oikeassa takanurkassa kahvio (limsa 2,50 mk) ja ovella kaksi Karhun valvojaa. Päivällä ovi on kiinni.
   Ulkoasu käyttäjän kuvista ja laserkeilauksesta 2022: korkea beige peltisali loivalla harjakatolla, matalat osat
   punaisin räystäslistoin ja punapilarinen katos.
+- **Salibandyilta urheilutalolla** (#111 idea 8, `salibandy_game.gd`, `main.gd _start_salibandy`): ennen diskoa klo
+  17–19 on Vaalan Karhun salibandyvuoro (ilmoitus oven lasissa; ovella lukee silloin "Karhun salibandyvuoro: mukaan
+  peliin"). Vuorolta puuttuu yksi, ja pelaaja pääsee keltaisiin kolmanneksi: kolme kolmea vastaan puulaaki Uittoa
+  (punaiset) vastaan pienpelimaaleihin ilman maalivahteja, ottelu kestää kolme minuuttia. Oma 3D-lavastus: liikuntasali
+  (parketti, puolapuut, koripallotelineet, yläikkunat, tulostaulu, katsojia penkillä), kaukalo 20 x 11 m valkoisin
+  laidoin ja viistetyin kulmin, kamera sivulta ylhäältä seuraa palloa. Pelaaja liikkuu suuntanäppäimillä ja juoksee
+  juoksunäppäimellä (kunto kuluu). Pallon kanssa toiminto (E) laukoo kohti maalia ja hyppy (välilyönti) syöttää
+  kulkusuunnan puoleiselle kanssapelaajalle; ilman palloa E yrittää riistoa (enintään 1,25 m:n päästä, onnistuu noin
+  joka toinen kerta) ja hyppy pyytää syöttöä. Pallo kimpoaa laidoista, kova laukaus voi kimmota pelaajasta, ja maalin
+  jälkeen aloittaa päästänyt joukkue keskeltä. Tekoäly kuljettaa, väistää, syöttää paineen alla ja laukoo noin 6 m:n
+  sisältä; puolustaessa lähin prässää ja pakki pysyy maalin edessä. Vuoro vie 45 min kellosta, kerran päivässä, ei
+  humalassa (yli 0,3). Ei rahaa: stressi helpottaa (+0,1), vireys −0,15, voitosta moraali +0,12 ja maine +1,
+  tasapelistä moraali +0,05; kesken lähteminen (F) nolottaa. Keksittyä: vuoro, sen ajat, joukkue Uitto, pelaajien nimet
+  ja salin sisustus (sisäkuvaa ei ole); siitä, pelattiinko urheilutalolla 90-luvulla salibandya, ei ole lähdettä.
 - **Keskustan tiet ja talot oikean kartan mukaan:** keskustan portin itäpuolella (alikulun ja joen jälkeen) kaikki OSM:n
   kadut ja talot ovat oikeilla paikoillaan Siitarin ympärillä noin 640 m:n säteellä (Niskantie, Koulutie, Käpytie, Ratatie,
   Järvikyläntie ym.), eikä pelaaja ole enää sidottu 150 m:n käytävään reitin ympärillä. Pelin omat paikat (Zabuki, torin
