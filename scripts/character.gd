@@ -260,8 +260,10 @@ func _setup_mpfb(look: Dictionary) -> void:
 	var hair_color: Color = look.get("hair_color", Color(0.25, 0.18, 0.12))
 	var skin: Color = look.get("skin", Color(1.0, 0.95, 0.92))
 	var bikini: bool = look.get("string_bikini", false)
-	var shirt_kind := String(look.get("mpfb_shirt", "tube" if (bikini or look.has("tube_y")) else "long" if (look.has("tracksuit") or look.has("flannel") or look.get("ski_suit", false)) else "short"))
-	var pants_kind := String(look.get("mpfb_pants", "brief" if bikini else "short" if look.has("shorts_y") else "long"))
+	# Bikinit: naisilla oikeat bikinit (luo_hahmot.py make_bikini: kolmiokupit, olkaimet, matala alaosa), miehillä toppi ja alaosa.
+	var bikini_parts := bikini and kind.begins_with("f_")
+	var shirt_kind := String(look.get("mpfb_shirt", "bikini" if bikini_parts else "tube" if (bikini or look.has("tube_y")) else "long" if (look.has("tracksuit") or look.has("flannel") or look.get("ski_suit", false)) else "short"))
+	var pants_kind := String(look.get("mpfb_pants", "bikini" if bikini_parts else "brief" if bikini else "short" if look.has("shorts_y") else "long"))
 	var hair_name: String = Mpfb.HAIR.get(String(look.get("hair", "Hair_SimpleParted")), "")
 	var shoe_n: int = -1 if look.get("barefoot", false) else Mpfb.SHOE.get(shoe_type, 5)  # barefoot: sauna, uinti
 	var fit_shirt_mi: MeshInstance3D = null
@@ -282,13 +284,13 @@ func _setup_mpfb(look: Dictionary) -> void:
 			show = nm == "Shirt_" + shirt_kind and shirt_kind != "none"
 			if show:
 				_mpfb_cloth(mi, look.get("shirt", Color(0.5, 0.5, 0.5)), look)
-				if shirt_kind != "tube":
+				if shirt_kind != "tube" and shirt_kind != "bikini":
 					fit_shirt_mi = mi
 		elif nm.begins_with("Pants_"):
 			show = nm == "Pants_" + pants_kind and pants_kind != "none"
 			if show:
 				_mpfb_cloth(mi, (look.tracksuit.b if look.has("tracksuit") else look.get("pants", Color(0.2, 0.25, 0.4))), look)
-				if pants_kind != "brief":
+				if pants_kind != "brief" and pants_kind != "bikini":
 					fit_pants_mi = mi
 		elif nm == "Body":
 			body_mi = mi
@@ -368,7 +370,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 ## Ilman yläosaa (sauna): MPFB-hahmolla paita piiloon, muuten varjostimen topless-parametri.
 func set_topless(on := true) -> void:
 	if _mpfb_kind != "":
-		for nm in ["Shirt_short", "Shirt_long", "Shirt_tube"]:
+		for nm in ["Shirt_short", "Shirt_long", "Shirt_tube", "Shirt_bikini"]:
 			var mi: MeshInstance3D = Mpfb.meshes(skeleton).get(nm)
 			if mi != null and on:
 				mi.visible = false

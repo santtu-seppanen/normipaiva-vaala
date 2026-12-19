@@ -1,7 +1,33 @@
 # Suunnitelma: stripparin karikatyyrivartalo Blenderillä (`f_strippari`)
 
-Tila 2026-12-20: suunnitelma, ei vielä pelissä. Blender-ympäristö on asennettu ja koeleivonnat tehty scratch-kansioon;
-repon glb:t ja `luo_hahmot.py` ovat ennallaan.
+Tila 2026-12-20: **toteutettu**. `f_strippari` on pelissä Titty Twisterin lavatanssijana, ja `luo_hahmot.py` sisältää
+kohtien 4.1–4.5 muutokset. Poikkeamat suunnitelmasta:
+
+- **Voimakkuus 45 %** (käyttäjä: "vähän liian karikatyyri"): kohdan 3 targetit ja vyötärön kavennus (`waist_x` 0,099)
+  ovat 45 % suunnitelman arvoista, makrot ennallaan. Täysi karikatyyri (vyötärö 0,162 m, lantio leveämpi kuin hartiat)
+  näkyy alla olevassa vertailukuvassa oikealla; käytössä on toinen vasemmalta. Pituus 1,578 m, vyötärö 0,214 → 0,193 m.
+
+- **Oikeat bikinit** (käyttäjän toive: tuubitoppi ja hotpantsit eivät ole stripparin asu): `make_bikini` tekee kaikille
+  naistyypeille `Shirt_bikini` (kolmiokupit, alapoimun nauha selän ympäri, olkaimet) ja `Pants_bikini` (matala alaosa,
+  vinot lahjeaukot haarasta lanteille). `look.string_bikini` näyttää ne naisilla; miehillä tuubitoppi ja `Pants_brief`.
+  Kohta 4.6 (string-alaosa) jäi tekemättä.
+- **Tuubitoppi** muuttui vain naisilla: sivuleikkaus pois, yläreuna kainalon alle ja helma alapoimun alle. Miesten glb:itä ei
+  leivottu uudelleen.
+- **Alapoimu** etsitään etuprofiilista säteillä (`BVHTree`, säde edestä kärjen x:llä): verkon pisteviipaleet olivat liian
+  harvoja. Riippuvan rinnan alla säde hyppää rinnasta rintakehän seinään, ja se tunnistetaan erikseen. Jos vyötärö on
+  kärjen x:n sisäpuolella, säde ohittaa vartalon: poimu on viimeinen osuma ja seinä mitataan 0,6 × kärjen x:stä.
+- **Kainalo** vain luiden painoryhmistä: MPFB:n lisäryhmissä (esim. `body`) paino on 1,0.
+- **Kupit** rajataan kallistetun tason eteen (alapoimun seinä ja kupin kärjen etupinta, 1,2 cm sisempänä), muuten kolmion
+  ulkokulma toi kyljen ihoa kuppiin. Pieni porras jää (V-310).
+- **Haaran alapinta** keskiviivan pisteistä, joiden normaali ei osoita sivulle (kuten `make_vulva`): täyteläisillä reiden
+  sisäpinnat koskettavat keskiviivaa.
+
+![Voimakkuudet: f_bust, 45 % (käytössä), 65 % ja 100 % karikatyyri](kuvat/strippari_voimakkuus.png)
+
+![Bikinit: f_slim, f_bust ja f_strippari edestä, sivulta ja takaa](kuvat/bikinit.png)
+
+Leivonnan jälkeen muiden naistyyppien glb:issä muuttui vain `Shirt_tube`, ja uudet osat lisättiin (luut ja muut osat
+pistemäärineen ja rajoineen samat). Alla alkuperäinen suunnitelma.
 
 ## Tavoite
 
