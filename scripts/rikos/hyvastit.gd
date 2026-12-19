@@ -313,13 +313,14 @@ func _tick_loppu(k: Node3D, dt: float) -> void:
 				kupla.text = ""
 
 
-## Vilkutus: oikea käsi pään sivulle ja edestakaisin (IK hahmon omassa kehyksessä, -Z = eteen).
+## Vilkutus: vapaa vasen käsi pään sivulle ja edestakaisin (oikeassa kädessä on kahvimuki, V-121 b; IK hahmon omassa
+## kehyksessä, -Z = eteen).
 func _vilkuta(ch: Node3D, t: float) -> void:
-	var sh: Vector3 = ch.bone_position("upperarm_r")
+	var sh: Vector3 = ch.bone_position("upperarm_l")
 	var side := Vector3(signf(sh.x), 0, 0)
 	var tgt := sh + Vector3(0, 0.5, 0) + side * (0.2 + sin(t * 7.0) * 0.12) + Vector3(0, 0, -0.12)
 	var pole := sh + side * 0.5 + Vector3(0, -0.3, 0.2)
-	ch.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", tgt, pole)
+	ch.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", tgt, pole)
 
 
 ## Legenda: maine kerran, legendaarinen hetki kokoelmaan. Ei rahaa.
@@ -677,6 +678,15 @@ func testi(_arg: String) -> void:
 			await _lahikuva("_09c_nousu", sw + alo * 4.0 - fwd * 0.8 + Vector3(0, 1.6, 0), sw + Vector3(0, 1.1, 0) - fwd * 1.2, 50.0)
 		if _loppu == "kyydissa" and not kuva_juna and _vilkutus > 0.6:
 			kuva_juna = true
+			# V-121 (b): Jussi vilkuttaa vapaalla vasemmalla kädellä, mukikäsi (oikea) pysyy alhaalla.
+			var ju2: Node3D = _v.jussi
+			var hl: float = ju2.bone_position("hand_l").y
+			var hr: float = ju2.bone_position("hand_r").y
+			var pa: float = ju2.bone_position("Head").y
+			var ur: float = ju2.bone_position("upperarm_r").y
+			print("HY vilkutus: vasen käsi %.2f, pää %.2f, oikea käsi %.2f, oikea olka %.2f" % [hl, pa, hr, ur])
+			if hl < pa - 0.1 or hr > ur:
+				_vika("Jussi ei vilkuta vapaalla kädellä tai mukikäsi nousi (V-121 b)")
 			await _lahikuva("_10_vilkutus", sw + alo * 4.0 - fwd * 0.8 + Vector3(0, 1.6, 0), sw + Vector3(0, 1.4, 0) - fwd * 1.5, 50.0)
 			await _kuva("_11_juna_pelikamera")
 	print("HY loppu %s (%.0f s), maine %.1f -> %.1f, legenda %s, tehtävä %s" % [_loppu, (Time.get_ticks_msec() - t0) / 1000.0,

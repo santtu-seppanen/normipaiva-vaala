@@ -6701,17 +6701,26 @@ func _hut(parent: Node3D, p: Vector2, yaw: float, y: float) -> void:
 
 
 ## Kuohu luukun alla: valkoiset laikat ja roiske.
+var pato_vaahto_pois := 0  # testi: padon alajuoksun vaahtokiekot, jotka jätettiin pois maan alta (V-245)
+
+
 func _spill(parent: Node3D, p: Vector2, n: Vector2, dir: Vector2, lo: float) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.93, 0.96, 0.97, 0.8)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for k in 7:
 		var q := p + n * _rng.randf_range(0.0, 6.0) + dir * _rng.randf_range(-1.6, 1.6)
-		var f := B.mesh(parent, B.cyl(_rng.randf_range(0.8, 1.6), _rng.randf_range(0.8, 1.6), 0.05, 10), Vector3(q.x, lo + 0.07, q.y), Color.WHITE)
+		var r1 := _rng.randf_range(0.8, 1.6)  # säteet arvotaan aina, ettei arvontajärjestys muutu (muu sisältö)
+		var r2 := _rng.randf_range(0.8, 1.6)
+		if h(q.x, q.y) > lo + 0.02:
+			pato_vaahto_pois += 1  # kuiva maa padon juurella: kiekko jäisi maan alle (V-245)
+			continue
+		var f := B.mesh(parent, B.cyl(r1, r2, 0.05, 10), Vector3(q.x, lo + 0.07, q.y), Color.WHITE)
 		f.material_override = mat
 		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		f.set_meta("pato_vaahto", true)
 	var spray := CPUParticles3D.new()
-	spray.position = Vector3(p.x, lo + 0.4, p.y)
+	spray.position = Vector3(p.x, maxf(lo, h(p.x, p.y)) + 0.4, p.y)
 	spray.amount = 24
 	spray.lifetime = 1.6
 	spray.direction = Vector3(n.x, 0.6, n.y)

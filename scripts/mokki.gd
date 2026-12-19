@@ -55,10 +55,11 @@ const WALK_ZONES := [[Vector2(0.0, 90.0), 210.0], [Vector2(-370.0, 40.0), 260.0]
 ## tynnyrisauna. Suorakulmiot (karttakehys: x itään, z etelään) ovat ympyröiden (WALK_ZONES) lisäksi "oikeaa aluetta".
 ## Neljäs suorakulmio on Neittäväntien itäkäytävä varaviivalle (600, -714) ja 100 m sen yli (vaala.gd RAJA_B_KAYTAVA; raja B on
 ## nyt käytävän länsipuolella Keisarintien risteyksen jälkeen, joten tie jatkuu näkyvissä rajan yli). Viides kattaa
-## Keskimmäisentien lenkin Etu-Salmisen kaakkoispuolella: ilman sitä lenkki katkesi 400 m:n matkalta (2026-12-08).
+## Keskimmäisentien lenkin Etu-Salmisen kaakkoispuolella: ilman sitä lenkki katkesi 400 m:n matkalta (2026-12-08). Viides
+## ulottuu neljänteen asti (z -800): 10 m:n rako katkaisi paperikartalla metsätien (V-199).
 const REAL_RECTS := [Rect2(-560.0, -1000.0, 680.0, 900.0), Rect2(-560.0, -2200.0, 1460.0, 1200.0), Rect2(-1200.0, -760.0, 640.0, 840.0),
 	Rect2(120.0, -800.0, 600.0, 330.0),
-	Rect2(80.0, -1070.0, 490.0, 260.0)]  # Keskimmäisentien lenkki Etu-Salmisen kaakkoispuolella (OSM-pisteet 19-30)
+	Rect2(80.0, -1070.0, 490.0, 270.0)]  # Keskimmäisentien lenkki Etu-Salmisen kaakkoispuolella (OSM-pisteet 19-30)
 
 
 ## Etumerkillinen etäisyys kävelyalueen reunaan (karttakehys): negatiivinen sisällä, positiivinen ulkona.

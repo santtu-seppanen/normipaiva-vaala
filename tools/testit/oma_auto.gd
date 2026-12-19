@@ -258,6 +258,15 @@ func run() -> void:
 	var pony: StaticBody3D = oa._k.autot.pony
 	_ok(k.riding and k.mopo.car and oa._ajossa == "pony" and not pony.visible, "koeajo: ratissa, pihan Pony piilossa")
 	_ok(k.mopo.global_position.distance_to(pony.global_position) < 0.5, "ajettava auto Ponyn paikalla")
+	var pk := ""
+	for au: Dictionary in oa.AUTOT:
+		if au.id == "pony":
+			pk = String(au.kilpi)
+	var kilvet := 0
+	for l: Label3D in k.mopo._car.find_children("*", "Label3D", true, false):
+		if l.text == pk:
+			kilvet += 1
+	_ok(pk != "" and kilvet >= 2, "ajettavassa autossa oma kilpi %s edessä ja takana (%d) (V-274 3)" % [pk, kilvet])
 	var kf: Vector3 = -k.mopo.global_basis.z
 	await _snap_at("05_koeajo", k.mopo.global_position - kf * 6.0 + k.mopo.global_basis.x * 3.0 + Vector3(0, 2.6, 0),
 		k.mopo.global_position + Vector3(0, 0.8, 0), 50.0)
