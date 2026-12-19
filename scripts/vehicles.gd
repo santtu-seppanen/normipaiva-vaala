@@ -775,6 +775,14 @@ const ISTUIMET := {
 		"lattia": 0.46,
 		"ratti": Vector3(-0.36, 1.33, -1.37),
 	},
+	# Kirjastoauto (kirjastoauto.gd, linja-autokori): Hiacen istuin, lattia ja ratti samoissa keskinäisissä mitoissa,
+	# siirrettynä 0,55 ylös, 1,9 eteen ja 0,26 vasemmalle: kuljettaja istuu korokkeella (1,01) tuulilasin takana niin, että
+	# hartiat ja ratti näkyvät lasin alareunan (1,52) yli.
+	"kirjastoauto": {
+		"kuski": {"p": Vector3(-0.62, 1.26, -2.93), "nojaus": 0.25},
+		"lattia": 1.01,
+		"ratti": Vector3(-0.62, 1.88, -3.27),
+	},
 }
 
 

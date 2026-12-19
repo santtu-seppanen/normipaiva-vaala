@@ -136,6 +136,19 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   (kello +2,5 h, moraali ja stressi paranevat; kaikki neljä Suomen maalia kuultuna maine +1).
 - **Kauppa-auto:** Neittävän kyläkauppa lopetti laman alla, joten kerran päivässä mökin pihatien päähän tulee vanha
   kauppa-auto (KAUPPA-AUTO-kyltti), josta ostetaan kauppatavaraa.
+- **Kirjastoauto** (#111 idea 4, `kirjastoauto.gd`, `kirjastoauto_game.gd`, `main.gd _kirjastoauto_logic`): Vaalan
+  kunnankirjaston kirjastoauto kiertää syrjäkylät ja pysähtyy mökin pihatien päähän keskiviikkoisin klo 9–19, kun
+  kauppa-auto on jo käynyt (sama pysäkki Kaisuantiellä). Auto tööttää, kirjastonhoitaja Maire nousee oven viereen ja
+  odottaa hetken; puhu (E) ja nouse autoon. Sisällä hyllypeli (oma 3D-lavastus, näkymä käytävältä hyllyyn): laske Santun
+  lainat tiskille, etsi Santun varaus hyllystä Mairen vihjeillä (hylly, sitten selän väri, sitten tekijä tai selän
+  teksti; väärä kirja vie 3 s ja tuo seuraavan vihjeen) ja lainaa lopuksi itsellesi kirja ennen kuin auto lähtee
+  (70 s). Toinen asiakas Hilja selaa hyllyä ja peittää osan siitä: odota tai pyydä väistämään (Q, "anteeksi"). Santun
+  varaus tuo moraalia ja mainetta, löytymättä jäänyt varaus vähän stressiä. Oma laina on repussa (lue kerran päivässä:
+  puoli tuntia, stressi laskee) ja palautuu seuraavalla käynnillä. Asiointi vie 20 min, kerran päivässä.
+  Lähde: käyttäjän tieto (2026-12): Vaalassa oli kirjasto, jonka kirjastoauto kävi syrjäkylillä. Keksittyä: auton malli,
+  väri ja tekstit, kilpi, pysähdyspäivä ja kellonaika, reitti (Neittävä, Nuojua, Veneheitto, Pelso, Säräisniemi), Maire,
+  Hilja, sisustus, satutunti-juliste, hyllyn valikoima ja järjestys (kirjat ovat oikeita, tieto- ja eräkirjat yleisnimiä)
+  ja Santun varaukset.
 - **Viiniä ja viinakätköjä:** pihan saaviin tehdään kotiviiniä (marjat ämpäristä, hiiva, sokeri); valmis viini on mökkibileet
   (onnellinen loppu, jonka jälkeen viinin teko lukitaan lupauksella). Mökin metsissä on vanhoja viinakätköjä (seitsemäs
   Ranta-Rosvolla), joiden paikat näkyvät minikartalla löydettyään.

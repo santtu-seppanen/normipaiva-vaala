@@ -103,7 +103,7 @@ func _ready() -> void:
 	seller = Looks.make(_model, EILA)
 	_driver = Vehicles.kuski(_model, "hiace", EILA)  # ajaessa Eila ratissa, pysähtyneenä luukulla (_open)
 	seller.position = Vector3(1.75, 0, 0.7)
-	seller.rotation.y = PI / 2.0  # kasvot ulos kyljestä (+X)
+	seller.rotation.y = -PI / 2.0  # kasvot ulos kyljestä (+X): hahmon etusuunta on -Z
 	seller.visible = false
 	_bubble = B.bubble(_model, Vector3(1.75, 2.5, 0.7))
 	_body = StaticBody3D.new()
