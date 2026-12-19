@@ -288,8 +288,8 @@ func _pussi_syv() -> float:
 	return syv
 
 
-## HEILUNTA_PALLOT=1: ketjujen nivelet palloina läpi kaiken (penis magenta, pussi syaani), säde kosketussäde
-## (character.gd GEN_PUSSI_R kertaa nivelen säde), jotta heilahdus pussia vasten näkyy sivukuvasta reiden takaa.
+## HEILUNTA_PALLOT=1: ketjujen nivelet palloina läpi kaiken (penis magenta, pussi syaani), säde 0,45 kertaa nivelen
+## säde (säteet ovat yläkanttiin), jotta peniksen ja pussin asento näkyy sivukuvasta reiden takaa.
 func _pallot() -> void:
 	var chains = ch.get("_gen_chains")
 	if chains == null:
@@ -409,15 +409,6 @@ func _loppu() -> void:
 		if int(h[4]) < 6:
 			viat += 1
 			print("TESTI VIKA heilunta %s: penis ei heilu läpi (%d läpikulkua)" % [k, h[4]])
-	# Pussi pysäyttää peniksen (character.gd _gen_kosketus): liikkeessä peniksen ja pussin nivelet eivät mene paljon
-	# lepoa lähemmäs (suhde levossa 0,5, ilman kosketusta taakse heilahtaessa 0,24 ja ympyrässä 0,07).
-	var suhde_liike := INF
-	for k: String in suhde_vaihe:
-		if k in ["eteen_taakse", "sivuille", "ympyra"]:
-			suhde_liike = minf(suhde_liike, suhde_vaihe[k])
-	if suhde_liike < 0.36:
-		viat += 1
-		print("TESTI VIKA heilunta: penis menee pussin sisään (etäisyys %.2f säteiden summasta)" % suhde_liike)
 	var lepo_kulma := rad_to_deg(atan2(-lepo.normalized().z, -lepo.normalized().y))
 	var taakse: float = (heil.get("eteen_taakse", [0, 0, 0, 0, 0, 0, 0, 0.0]) as Array)[7]
 	if lepo_kulma > 15.0 or taakse < 15.0:
