@@ -680,7 +680,7 @@ func _kyytiin(kuka: String, a: Dictionary, tr: Transform3D) -> void:
 	_paivita_piha()
 	mp.transform = Transform3D(Basis(Vector3.UP, tr.basis.get_euler().y), tr.origin + Vector3(0, 0.1, 0))
 	mp.velocity = Vector3.ZERO
-	mp.set_car(true, a.vari, false, a.malli)
+	mp.set_car(true, a.vari, false, a.malli, a.kilpi)  # sama kilpi kuin pihan propissa (V-274 3)
 	k._mopo_on()
 	Sfx.play("door_close", -6.0)
 

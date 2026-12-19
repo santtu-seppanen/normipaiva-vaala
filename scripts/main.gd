@@ -27828,6 +27828,31 @@ func _maybe_screenshot() -> void:
 			print("OMAT loppu: tila=%s potkittu=%s" % [state, _taneli.get("kicked", false)])
 		"mokkikartta":
 			# Paperikartta (M) ja tutka mökillä: oikean kartan järvet, tiet ja rakennukset.
+			# V-199: tie ei saa katketa oikean alueen suorakulmioiden väliin (sisältä ulos ja takaisin alle 150 m:llä).
+			# Tiet tihennetään 2 m:n välein, jotta kapeakin rako löytyy; 1 m:n vara reunasta, ettei kahden toisiaan koskettavan
+			# suorakulmion sauma näy katkona.
+			var katkot := 0
+			for rd: Dictionary in Mokki.map_data().roads:
+				var rp: PackedVector2Array = rd.pts
+				var ulkona := -1.0  # ulkona kuljettu matka viimeisen sisäpisteen jälkeen; -1 = ei vielä ollut sisällä
+				var ed := Vector2.INF
+				for ri in rp.size():
+					var b2: Vector2 = Mokki.to_map2(rp[ri])
+					var a2: Vector2 = b2 if ed == Vector2.INF else ed
+					var askeleet := maxi(1, ceili(a2.distance_to(b2) / 2.0))
+					for si in askeleet:
+						var q2: Vector2 = a2.lerp(b2, float(si + 1) / askeleet)
+						var sis := Mokki.real_sd(q2) < 1.0
+						if sis:
+							if ulkona > 0.0 and ulkona < 150.0:
+								katkot += 1
+								print("TESTI VIKA tie katkeaa oikean alueen suorakulmioiden välissä: %s '%s' %.0f m, palaa kohdassa %s (V-199)" % [
+									rd.get("type", ""), rd.get("name", ""), ulkona, q2.round()])
+							ulkona = 0.0
+						elif ulkona >= 0.0:
+							ulkona += a2.distance_to(b2) / askeleet
+					ed = b2
+			print("MOKKIKARTTA tien katkoja oikean alueen välissä %d" % katkot)
 			walker_out.global_position = mokki.porch_pos(1.5)
 			for i in 10:
 				await get_tree().physics_frame

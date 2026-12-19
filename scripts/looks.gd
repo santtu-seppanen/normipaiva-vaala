@@ -1659,6 +1659,20 @@ static func add_beret(c: Node3D, col: Color) -> Node3D:
 	return n
 
 
+## Tukka hatun alle vain, jos painettavaa on (V-132 b: pipo, kypärä, sotilaslakki): MPFB:n sänki (short03, short04) ja
+## kalju ohitetaan, koska _tuck_hair käy läpi kaikki vaateverkot ja sotilaita on minipeleissä kymmenkunta.
+static func tuck_hair_if_hair(c: Node3D) -> void:
+	var sk: Skeleton3D = c.get("skeleton")
+	if sk == null:
+		return
+	for mi in sk.get_children():
+		if mi is MeshInstance3D and (mi as MeshInstance3D).visible:
+			var nm := MpfbRig.mesh_key(mi)
+			if nm in MpfbRig.HAIR.values() and not nm in ["short03", "short04"]:
+				tuck_hair(c)
+				return
+
+
 ## Tukka hatun alle (baretti, pipo, kypärä): lippiksen reunan yläpuolinen tukka painetaan kallon pintaan (_tuck_hair),
 ## reunan alta se näkyy. Ilman tätä MPFB-tukka tulee matalan hatun läpi.
 static func tuck_hair(c: Node3D) -> void:

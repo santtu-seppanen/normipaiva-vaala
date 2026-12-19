@@ -702,6 +702,7 @@ func _pipo(c: Node3D, col: Color, k := 1.0) -> void:
 	B.mesh(pipo, B.cyl(0.108, 0.11, 0.05, 16), Vector3(0, -0.035, 0), col.darkened(0.25))  # käänne
 	B.mesh(pipo, B.sphere(0.035, 8), Vector3(0, 0.085, 0), Color(0.95, 0.93, 0.88))  # tupsu
 	pipo.scale = Vector3.ONE * k
+	Looks.tuck_hair_if_hair(c)  # tukka pipon alle (V-132 b)
 	Looks.attach_head(c, pipo, Vector3(0, 0.142 if k >= 1.0 else 0.158, -0.005))  # käänne kulmakarvojen yläpuolelle (kuvasta)
 
 

@@ -40,6 +40,7 @@ static func dress(ch: Node3D, helmet := true, muffs := false) -> Node3D:
 		shell.scale = Vector3(1.0, 0.78, 1.1)
 		var rim := B.mesh(hm, B.cyl(0.152, 0.152, 0.012, 22), Vector3(0, -0.035, 0.004), OLIVE.darkened(0.2))
 		rim.scale = Vector3(1.0, 1.0, 1.1)
+		Looks.tuck_hair_if_hair(ch)  # pitkä tukka kypärän alle (V-132 b)
 		Looks.attach_head(ch, hm, Vector3(0, 0.155, 0.0))
 		ch.set_meta("kypara", hm)
 	if not muffs:
@@ -61,6 +62,7 @@ static func cap(ch: Node3D) -> Node3D:
 	crown.scale = Vector3(1.0, 0.55, 1.12)
 	B.mesh(hat, B.cyl(0.118, 0.12, 0.05, 18), Vector3(0, -0.02, 0.0), M91[1].darkened(0.2)).scale = Vector3(1.0, 1.0, 1.1)
 	B.mesh(hat, B.boxm(Vector3(0.15, 0.008, 0.06)), Vector3(0, -0.04, -0.13), M91[1].darkened(0.3), Vector3(-12, 0, 0))
+	Looks.tuck_hair_if_hair(ch)  # V-132 b
 	Looks.attach_head(ch, hat, Vector3(0, 0.13, 0.0))
 	return hat
 

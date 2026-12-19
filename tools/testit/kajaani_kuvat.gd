@@ -60,6 +60,18 @@ func _run() -> void:
 		if not k.spots.has(s):
 			print("TESTI VIKA kohde puuttuu: " + s)
 	print("KAJAANI laituri %s, juna t %.0f, vesi %.2f" % [k.platform_board, k.station_t, k.water_level])
+	# V-245: padon alajuoksun vaahtokiekot eivät saa olla maan alla (kuivan maan kohdalta ne jätetään pois).
+	var vaahdot := 0
+	var haudattu := 0
+	for mi: MeshInstance3D in k.find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("pato_vaahto"):
+			vaahdot += 1
+			var lp: Vector3 = k.to_local(mi.global_position)
+			if lp.y + 0.025 < k.h(lp.x, lp.z) - 0.02:
+				haudattu += 1
+	print("KAJAANI padon vaahtokiekot %d, maan alla %d, pois jätetty %d" % [vaahdot, haudattu, k.pato_vaahto_pois])
+	if haudattu > 0:
+		print("TESTI VIKA padon vaahtokiekkoja maan alla %d (V-245)" % haudattu)
 	var g := func(x: float, z: float, up: float) -> Vector3: return Vector3(x, k.h(x, z) + up, z)
 	# Kadulta: lähin katu pisteen (x, z) kohdalla, silmän korkeudella.
 	var st := func(x: float, z: float, up := 1.7) -> Vector3:

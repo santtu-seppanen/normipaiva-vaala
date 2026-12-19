@@ -137,6 +137,7 @@ func _rakenna(k: Node3D) -> void:
 	var pipo := Node3D.new()  # Janin pipo
 	B.mesh(pipo, B.sphere(0.115, 12), Vector3(0, 0.0, 0), Color(0.1, 0.1, 0.12)).scale = Vector3(1.0, 0.85, 1.05)
 	B.mesh(pipo, B.cyl(0.118, 0.118, 0.05, 14), Vector3(0, -0.06, 0), Color(0.85, 0.15, 0.15))
+	Looks.tuck_hair_if_hair(_teinit[0])  # V-132 b
 	Looks.attach_head(_teinit[0], pipo, Vector3(0, 0.13, -0.005))
 	_tkupla = B.bubble(_teinit[0], Vector3(0, 2.0, 0), Color.WHITE, 0.7)
 	_spray = CPUParticles3D.new()
@@ -195,10 +196,9 @@ func _rakenna(k: Node3D) -> void:
 	bb.add_child(B.box_shape(Vector3(1.8, 0.47, 0.5), Vector3(0, 0.235, -0.05)))
 	var look: Dictionary = (Looks.MUMMOT[1] as Dictionary).duplicate()
 	look["shirt"] = Color(0.42, 0.3, 0.5)  # liila villatakki
-	look.erase("perm")  # add_perm jättää päälaen paljaaksi ylhäältä katsoen: harmaa nuttura (kuten Raija, atk)
-	look["hair"] = "Hair_Buns"
-	look["hair_color"] = Color(0.78, 0.78, 0.8)
 	_hilma = Looks.make(bench, look)
+	# Harmaa permanentti kuten kaupan edustan mummoilla (mummot.gd): add_perm peittää nyt myös päälaen (V-129 e, V-132 e).
+	Looks.add_perm(_hilma, look.perm, float(look.get("height", 1.8)) / 1.8)
 	_hilma.play("Sitting_Idle", 0.0)
 	Pose.seat(_hilma, Vector3(0, 0, 1), Vector3(-0.3, 0.48, 0.0))
 	Pose.feet_to_floor(_hilma, 0.0, Vector3(0, 0, 1))
