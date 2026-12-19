@@ -1269,6 +1269,15 @@ kohdistimen liike, reunan kierto ja seuraava kortti, leima, väärä leima ja v�
 ohjattu `rig`:llä), toinen kierros salin pelaajalle, palkinnot, kello, päiväraja, toinen ilta estetty, pääpalkinto
 (ostokortti), keskeytys ja täydellisen pelaajan voitto-osuus simuloituna (300 kierrosta, 20–50 %). Kuvat `_bingo_ovi`,
 `_alku`, `_huuto`, `_vaara_huuto`, `_rivi`, `_bingo`, `_voitto`, `_kierros2`, `_havio`, `_loppu`, `_kaksi_rivia`, `_paavoitto` sekä `_talo` ja `_katutaso` (julkisivu kadun yli, vertailu 1989 kuvaan).
+`--scene=keitto` (`tools/testit/keitto.gd`): muikkukeittokoju Kauppatorilla. Koju ja E-paikka torilla, kiinni illalla,
+aloitus, rajaus (kattila vähintään 140 px, keittäjä, kulho ja jonon kärki ruudulla), liekki lämmittää ja sammutettuna
+jäähtyy, perkaus kolmella painalluksella, kalat kattilaan, liemen lisäys (sakeus ja lämpö laskevat), kuuma annos
+mummolle (myynti ja juomaraha), sama liian kuumaa lyseolaiselle, liian vähän kalaa turistille, laiha keitto, yli
+kiehuminen, kärsimätön asiakas, loppu, palkka (`ansio`), kello, päiväraja, toinen vuoro estetty, keskeytys ja botin
+läpipeluu (vähintään 5 annosta). Asiakasjärjestys ohjataan `rig`:llä ja keitto `set_soup`:lla. Kuvat `_koju`,
+`_koju_takaa`, `_koju_ylta`, `_tori`, `_grilli` (torin vanhan grillikioskin kyltti: torin kehys on peilattu, ja tekstien
+pitää näkyä oikein päin), `_alku`, `_perkaus`, `_mummo`, `_annostelu`, `_kiitos`, `_liian_kuuma`, `_laiha`, `_kiehuu`,
+`_loppu`, `_paluu`, `_botti`.
 `--scene=kirjastoauto` (`tools/testit/kirjastoauto.gd`): kirjastoauto mökin pihatien päässä. Ei tule tiistaina, ei ennen
 kauppa-autoa eikä illalla; keskiviikkona tulo (kuljettaja ratissa, ovi kiinni), pysäkki (ovi auki, Maire oven vieressä,
 puhevihje), valikko ja autoon nousu, hyllypelin vaiheet (palautus, varaus ja ensimmäinen vihje, Hilja edessä ja "anteeksi",
