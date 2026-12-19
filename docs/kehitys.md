@@ -1047,28 +1047,38 @@ animaation jälkeen). Käytössä oletuksena aikuisilla (pituus >= 1,5 m); `look
 
 ## Hahmot MPFB 2:lla (MakeHuman)
 
-Kaikki hahmot ovat realistisia MakeHuman-ihmisiä. `tools/blender/luo_hahmot.py` (tehty Blender 4.5 LTS:lle, MPFB 2.0.18
-laajennuksena, MakeHuman system assets -paketti purettu MPFB:n käyttäjädataan) tekee yhdeksän ruumiintyyppiä (`m_norm`,
-`m_heavy`, `m_slim`, `m_old`, `f_norm`, `f_slim`, `f_heavy`, `f_old`, `f_bust`) tiedostoihin
-`assets/characters/mpfb/<tyyppi>.glb` ja jaetut tekstuurit kansioon `assets/characters/mpfb/tex/`.
+Kaikki hahmot ovat realistisia MakeHuman-ihmisiä. `tools/blender/luo_hahmot.py` (Blender 5.2 LTS tai 4.5 LTS, MPFB 2.0.18
+laajennuksena, MakeHuman system assets -paketti purettu MPFB:n käyttäjädataan) tekee kymmenen ruumiintyyppiä (`m_norm`,
+`m_heavy`, `m_slim`, `m_old`, `f_norm`, `f_slim`, `f_heavy`, `f_old`, `f_bust`, `f_strippari`) tiedostoihin
+`assets/characters/mpfb/<tyyppi>.glb` ja jaetut tekstuurit kansioon `assets/characters/mpfb/tex/`. `f_strippari` on Titty
+Twisterin tanssijan pin-up-vartalo (`docs/suunnitelma-strippari-vartalo.md`, 45 % suunnitelman karikatyyristä):
+target-painot voivat olla yli 1,0 (`slider_max` nostetaan), maadoitus tehdään jalkatargettien jälkeen ja vyötärö kavennetaan
+vain sivuilta (`waist_x`, `narrow_waist`), jotta selkä pysyy rangan päällä. Tarkista uudet vartalot `glb_mitat.py`:llä:
+rangan luut vähintään 3 cm selän pinnasta.
+
+Naisten vaatteisiin kuuluvat bikinit (`make_bikini`): `Shirt_bikini` = kolmiokupit rintojen päälle (kolmion kärjet
+rinnan kärjestä, alapoimusta ja sivureunasta; vain rintakehän seinän etupuolelta), nauha alapoimussa selän ympäri ja
+olkaimet kupin kärjestä olan yli selän nauhaan; `Pants_bikini` = matala alaosa, sivuilla kapea nauha ja vinot lahjeaukot
+haarasta lanteille (takaa pakaroiden alaosa paljas). Rinnan kärki, alapoimu (etuprofiili säteillä) ja kainalo lasketaan
+rungosta (`breast_geom`, loki "rinnat:"). Naisten tuubitopissa ei ole sivuleikkausta, ja helma on vähintään 1 cm alapoimun alla.
+`look.string_bikini` näyttää naisilla bikinit, miehillä tuubitopin ja `Pants_brief`in.
 
 Ympäristö (asennettu 2026-12-20): Blender 5.2.6 LTS Homebrew'lla (`brew install --cask blender@lts`, `/Applications/Blender.app`,
 komento `blender`; 4.5:tä ei ole Homebrew'ssa), MPFB 2.0.18 (`blender --background --online-mode -c extension install -s -e mpfb`)
 ja MakeHumanin `makehuman_system_assets_cc0.zip` purettuna kansioon
 `~/Library/Application Support/Blender/5.2/extensions/.user/blender_org/mpfb/data/`. Blender 5.2 leipoo `f_bust`in samaksi kuin
-repossa (luut, pistemäärät ja rajauslaatikot; myös `--lisat`). Skriptin `ASSET_ROOT`-oletus on vielä 4.5:n polku (V-308), joten ajo:
-`MPFB_DATA="$HOME/Library/Application Support/Blender/5.2/extensions/.user/blender_org/mpfb/data" blender --background --python tools/blender/luo_hahmot.py [-- tyyppi ...]`,
+repossa (luut, pistemäärät ja rajauslaatikot; myös `--lisat`). Skripti etsii uusimman Blender-version MPFB-datan (tai
+`MPFB_DATA`), joten ajo: `blender --background --python tools/blender/luo_hahmot.py [-- tyyppi ...]`,
 sitten `godot --headless --path . --import`. Huom: `save_textures` kirjoittaa joka ajossa kaikki jaetut tekstuurit, ja Blender 5.2
 muuttaa aina niiden metatiedot: palauta `git checkout -- assets/characters/mpfb/tex` ja lisää vain uudet. Godot 4.8 kirjoittaa
-myös muita `.import`-tiedostoja (V-309). Vertailukuva ja mitat: `tools/blender/glb_kuva.py`, `tools/blender/glb_mitat.py`. Suunnitteilla
-oleva karikatyyrirunko `f_strippari`: `docs/suunnitelma-strippari-vartalo.md`.
+myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja takaa) ja mitat: `tools/blender/glb_kuva.py`, `tools/blender/glb_mitat.py`.
 
 - **Luuranko** on game_engine-rigi, jonka lepoasento on käännetty T-asentoon (`tpose`) kuten Quaterniuksen UAL-animaatioilla.
   `scripts/mpfb_rig.gd` siistii luunimet (`root`, `Head`, lehtiluut `ball_leaf`, `*_04_leaf`), siirtää luuston niin, että lantio on
   Quaterniuksen paikalla, ja sovittaa kaikki UAL-animaatiot luurankoon (maailmankierron muutos lepoasennosta, 30 Hz) kerran
   per tyyppi. Pään asusteet (lippis, hatut) siirretään absoluuttiseen paikkaan (`attach_shift`).
-- **Osat glb:ssä**: `Body`, silmät, kulmat, ripset sekä vaihdettavat `Shirt_short|long|tube`, `Pants_long|short|brief`,
-  `Shoes_01|03|04|05` ja `Human_<hius>`. Paita ja housut leikataan rungon pinnasta (`make_clothes`), joten ne sopivat jokaiseen
+- **Osat glb:ssä**: `Body`, silmät, kulmat, ripset sekä vaihdettavat `Shirt_short|long|tube`, `Pants_long|short|brief`
+  (naisilla myös `Shirt_bikini` ja `Pants_bikini`), kengät `Human.shoes01|03|04|05` ja hiukset `Human.<hius>`. Paita ja housut leikataan rungon pinnasta (`make_clothes`), joten ne sopivat jokaiseen
   vartaloon. `character.gd _setup_mpfb` näyttää look-arvojen mukaiset osat ja sävyttää ne (`shaders/mpfb_cloth.gdshader`
   tuulipuvun raidat, `shaders/mpfb_hair.gdshader` hiusten väri).
 - **Paljas vartalo (sauna)**: `luo_hahmot.py -- --lisat <tyyppi>` (ympäristömuuttuja `MPFB_DATA` = assets-kansio, jos ei
@@ -1121,10 +1131,11 @@ oleva karikatyyrirunko `f_strippari`: `docs/suunnitelma-strippari-vartalo.md`.
   alle, joten saumaa ei näy. UV ja luupainot ovat rungosta, ja iho on rungon materiaali; varjostin tummentaa halkion
   keskiviivalla (maskin b/a-kanavat osan rajauslaatikossa).
 - **Look-avaimet**: `model` (male/female), `belly`/`bulk` (tyyppi: heavy/slim), `old` tai `perm_col` (old), `mpfb_kind` pakottaa
-  tyypin, `mpfb_shirt` (short/long/tube/none), `mpfb_pants` (long/short/brief/none), `barefoot`, `body_hair_amt`, `hair`, `shoe`, `string_bikini`. Vanha
+  tyypin, `mpfb_shirt` (short/long/tube/bikini/none), `mpfb_pants` (long/short/brief/bikini/none; bikini vain naisilla), `barefoot`, `body_hair_amt`, `hair`, `shoe`, `string_bikini`. Vanha
   shader-vaatejärjestelmä (Quaternius) on edelleen `character.gd:ssä`; `look.mpfb = false` käyttää sitä.
-- **Kuvat ja mittaus**: `tools/testit/aja.sh tscn tools/testit/mpfb_hahmot.tscn [rivi|maa]`. `maa` mittaa jalkapohjan nostot
-  (`SOLE` `mpfb_rig.gd`:ssä) jokaiselle tyypille.
+- **Kuvat ja mittaus**: `tools/testit/aja.sh tscn tools/testit/mpfb_hahmot.tscn [rivi|maa]`. `maa` mittaa jokaiselle tyypille
+  korjauksen jalkapohjan nostoon (`SOLE` `mpfb_rig.gd`:ssä): hahmo on jo nostettu, joten uusi arvo = SOLE + tulos, ja
+  0 tarkoittaa, että nosto on kohdallaan. Älä kopioi tulosta sellaisenaan SOLEen.
 - **Lisenssit**: MPFB-koodi on GPL, mutta sitä käytetään vain työkaluna eikä se kuulu peliin. MakeHuman-mallit, tekstuurit ja
   system assets ovat CC0 (`docs/tekijanoikeudet.md`).
 

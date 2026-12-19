@@ -682,9 +682,10 @@ func _build_people() -> void:
 				"hair": "Hair_Buzzed", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.92, "bulk": 0.6, "shoulders": 0.6, "muscle": 0.4},
 				Vector3(HALF.x - 1.6, 0, HALF.y - 1.9), Vector3(-1, 0, 0))
 			_people.append(bouncer)
-			# Strippari: kiiltävät mustat string-bikinit, mustat sandaalit, kultaiset korvarenkaat, rusketus.
-			stage_dancer = _stand({"model": "female", "shirt": Color(0.05, 0.03, 0.05), "pants": Color(0.05, 0.03, 0.05), "shoes": Color(0.05, 0.03, 0.05),
-				"string_bikini": true, "shoe": "sandaali", "glam": true, "glam_hat": false, "curves": 0.8, "bust": 1.8, "bulk": -0.15,
+			# Strippari: pin-up-runko f_strippari (luo_hahmot.py; docs/suunnitelma-strippari-vartalo.md), kiiltävät mustat
+			# kolmiobikinit, mustat sandaalit, kultaiset korvarenkaat, rusketus. bust: kosketuksen rintaraja (Elastic.part_limit).
+			stage_dancer = _stand({"model": "female", "mpfb_kind": "f_strippari", "shirt": Color(0.05, 0.03, 0.05), "pants": Color(0.05, 0.03, 0.05),
+				"shoes": Color(0.05, 0.03, 0.05), "string_bikini": true, "shoe": "sandaali", "glam": true, "glam_hat": false, "bust": 1.8, "bulk": -0.15,
 				"skin": Color(1.0, 0.95, 0.9), "hair": "Hair_Long", "hair_color": Color(0.95, 0.85, 0.55), "height": 1.7, "shine": 0.95},
 				POLE + Vector3(0.55, STAGE_Y, 0.2), Vector3(1, 0, 0.3), "Dance")
 			_dancers.append(stage_dancer)

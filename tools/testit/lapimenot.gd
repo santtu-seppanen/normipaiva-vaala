@@ -1,6 +1,6 @@
 extends Node3D
-## Kehon omat läpimenot (scripts/lapimenot.gd) kaikissa animaatioissa: neljä hahmotyyppiä (Santtu m_norm, Helena f_bust,
-## m_heavy, f_heavy), jokaisesta animaatiosta 6 hetkeä. Kullekin animaatiolle suurin läpimeno ilman korjausta (ENNEN) ja
+## Kehon omat läpimenot (scripts/lapimenot.gd) kaikissa animaatioissa: viisi hahmotyyppiä (Santtu m_norm, Helena f_bust,
+## m_heavy, f_heavy ja Titty Twisterin tanssija f_strippari), jokaisesta animaatiosta 6 hetkeä. Kullekin animaatiolle suurin läpimeno ilman korjausta (ENNEN) ja
 ## korjauksen jälkeen (JALKEEN). Kuvat pahimmista (lapimeno_<n>_ennen/_jalkeen.png).
 ## Ajo: tools/testit/aja.sh tscn tools/testit/lapimenot.tscn
 
@@ -27,7 +27,8 @@ func _ready() -> void:
 	var santtu: Dictionary = load("res://scripts/mokki.gd").SANTTU_LOOK
 	var looks := [Cutscene.sauna_look(santtu), Cutscene.sauna_look(Cutscene.HELENA),
 		Cutscene.sauna_look(santtu.merged({"mpfb_kind": "m_heavy"}, true)),
-		Cutscene.sauna_look(Cutscene.HELENA.merged({"mpfb_kind": "f_heavy"}, true))]
+		Cutscene.sauna_look(Cutscene.HELENA.merged({"mpfb_kind": "f_heavy"}, true)),
+		Cutscene.sauna_look(Cutscene.HELENA.merged({"mpfb_kind": "f_strippari", "height": 1.7}, true))]
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-40, 25, 0)
 	add_child(sun)

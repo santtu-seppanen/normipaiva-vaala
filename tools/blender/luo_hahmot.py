@@ -1,11 +1,12 @@
 """Pelin hahmojen rungot MPFB 2:lla (MakeHuman Blenderissä): yksi glb per ruumiintyyppi.
 
-Ajo (Blender 4.5 LTS, MPFB 2.0.18 laajennuksena, MakeHuman system assets purettu MPFB:n käyttäjädataan):
+Ajo (Blender 5.2 LTS tai 4.5 LTS, MPFB 2.0.18 laajennuksena, MakeHuman system assets purettu MPFB:n käyttäjädataan):
     blender --background --python tools/blender/luo_hahmot.py -- [tyyppi ...]
-Tyypit (ARKKITYYPIT): m_norm, m_heavy, m_slim, m_old, f_norm, f_slim, f_heavy, f_old, f_bust. Ilman argumentteja kaikki.
+Tyypit (ARKKITYYPIT): m_norm, m_heavy, m_slim, m_old, f_norm, f_slim, f_heavy, f_old, f_bust, f_strippari. Ilman argumentteja
+kaikki. Blender 5.2 kirjoittaa jaettuihin tekstuureihin (tex/) eri metatiedot: palauta ne (git checkout) ja lisää vain uudet.
 Tulos: assets/characters/mpfb/<tyyppi>.glb
 Lisäosat: ... -- --lisat [tyyppi ...] -> assets/characters/mpfb/<tyyppi>_lisa.glb (paljaat jalkaterät, sukuelimet, naisilla make_vulva;
-varsinainen glb ei muutu). Aineiston polku: ympäristömuuttuja MPFB_DATA (oletus macOS:n MPFB-käyttäjädata).
+varsinainen glb ei muutu). Aineiston polku: ympäristömuuttuja MPFB_DATA (oletus uusimman Blenderin MPFB-käyttäjädata macOS:ssä).
 
 Jokaisessa glb:ssä: luuranko (game_engine-rigi, T-asentoon leivottu lepoasento kuten Quaterniuksen UAL-animaatioilla,
 jotta animaatiot sopivat suoraan), runko ("Body"), silmät, kulmat, ripset sekä vaihdettavat osat, jotka character.gd
@@ -19,8 +20,27 @@ import importlib
 import bpy
 import bmesh
 from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
 
-ASSET_ROOT = os.environ.get("MPFB_DATA") or os.path.expanduser("~/Library/Application Support/Blender/4.5/extensions/.user/blender_org/mpfb/data")
+def _mpfb_data():
+    """MPFB:n käyttäjädata: MPFB_DATA tai uusimman Blender-version kansio, jossa data on (5.2, 4.5, ...)."""
+    if os.environ.get("MPFB_DATA"):
+        return os.environ["MPFB_DATA"]
+    root = os.path.expanduser("~/Library/Application Support/Blender")
+    found = []
+    for ver in (os.listdir(root) if os.path.isdir(root) else []):
+        path = os.path.join(root, ver, "extensions", ".user", "blender_org", "mpfb", "data")
+        try:
+            key = tuple(int(x) for x in ver.split("."))
+        except ValueError:
+            continue
+        # MPFB luo data-kansion jokaiseen Blenderiin, jossa se on päällä: hyväksy vain kansio, jossa assetit ovat purettuina.
+        if os.path.isfile(os.path.join(path, "skins", "young_caucasian_female", "young_caucasian_female.mhmat")):
+            found.append((key, path))
+    return max(found)[1] if found else os.path.join(root, "4.5", "extensions", ".user", "blender_org", "mpfb", "data")
+
+
+ASSET_ROOT = _mpfb_data()
 LISAT = "--lisat" in sys.argv  # vain lisäosat (paljaat jalkaterät, sukuelimet) tiedostoon <tyyppi>_lisa.glb
 OUT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "characters", "mpfb"))
 
@@ -42,6 +62,17 @@ ARKKITYYPIT = {
                 "targets": {}},
     "f_bust": {"macro": {"gender": 0.0, "age": 0.5, "muscle": 0.3, "weight": 0.5, "height": 0.5, "cupsize": 1.0}, "skin": "middleage_caucasian_female",
                "targets": {}},  # Helena: iso rintakehä (cupsize 1,0)
+    # Titty Twisterin lavatanssija: pin-up-vartalo (docs/suunnitelma-strippari-vartalo.md). Targetit ja vyötärön kavennus ovat
+    # 45 % suunnitelman karikatyyristä (täysi oli liikaa: vyötärö 0,162 m, lantio leveämpi kuin hartiat). Vyötärö kavennetaan
+    # vain sivuilta (waist_x): vyötärötarget litistäisi selän rangan päälle. Painot yli 1,0 toimivat (slider_max), ja
+    # jalkatargettien jälkeen maadoitus. Tarkista glb_mitat.py:llä: rangan luut vähintään 3 cm selän pinnasta.
+    "f_strippari": {"macro": {"gender": 0.0, "age": 0.45, "muscle": 0.35, "weight": 0.42, "height": 0.45, "cupsize": 1.0,
+                              "proportions": 1.0, "firmness": 1.0}, "skin": "young_caucasian_female", "waist_x": 0.099,
+                    "targets": {"measure-waist-circ-decr": 0.18, "measure-hips-circ-incr": 0.54, "buttocks-volume-incr": 0.68,
+                                "breast-point-incr": 0.45, "measure-bust-circ-incr": 0.68, "measure-underbust-circ-decr": 0.45,
+                                "breast-trans-up": 0.18, "nipple-point-incr": 0.23, "stomach-pregnant-decr": 0.36,
+                                "mouth-upperlip-volume-incr": 0.9, "mouth-lowerlip-volume-incr": 0.9,
+                                "upperlegs-height-incr": 0.23, "lowerlegs-height-incr": 0.14}},
     "f_old": {"macro": {"gender": 0.0, "age": 0.85, "muscle": 0.2, "weight": 0.5, "height": 0.45, "cupsize": 0.5}, "skin": "old_caucasian_female",
               "targets": {}},
 }
@@ -146,7 +177,183 @@ def inflate(bm, thickness):
         v.co += v.normal * thickness
 
 
-def make_clothes(rig, body):
+def narrow_waist(rig, base, k, sigma=0.07):
+    """Vyötärö kapeammaksi vain sivuilta (x): selän ja vatsan syvyys ennallaan, koska selkäranka kulkee selän ihon alla eikä
+    selkä saa kuroutua sen päälle. Gaussin käyrä vyötärön kapeimman kohdan ympärillä (spine_01..spine_03 + 6 cm). T-asennon
+    jälkeen (luut ja painot valmiit, vaatteet leikataan tästä rungosta); käsivarsien, olkien ja käsien pisteet eivät liiku."""
+    s1 = bone_world(rig, "spine_01")[0].z
+    s3 = bone_world(rig, "spine_03")[0].z
+    arm = {vg.index for vg in base.vertex_groups if vg.name.startswith(("upperarm", "lowerarm", "hand", "thumb", "index",
+                                                                         "middle", "ring", "pinky", "clavicle"))}
+    torso = [v for v in base.data.vertices if abs(v.co.x) < 0.3 and sum(g.weight for g in v.groups if g.group in arm) < 0.05]
+
+    def width(z):
+        xs = [v.co.x for v in torso if abs(v.co.z - z) < 0.006]
+        return max(xs) - min(xs) if xs else 9.0
+
+    zw = min((s1 + (s3 + 0.06 - s1) * i / 40.0 for i in range(41)), key=width)
+    w0 = width(zw)
+    for v in torso:
+        v.co.x *= 1.0 - k * math.exp(-((v.co.z - zw) / sigma) ** 2)
+    log("vyötärö z %.3f leveys %.3f -> %.3f (vain sivuilta)" % (zw, w0, width(zw)))
+
+
+def breast_geom(rig, body, neck):
+    """Rintojen mitat rungosta (Blender: z ylös, -y eteen): kärki (etummainen piste rintakehän korkeudella), sivureuna (suurin |x|
+    kärjen korkeudella etupuolella), alapoimu ja kainalo. Alapoimu etuprofiilista (säde edestä taaksepäin kärjen x:llä, 3 mm:n
+    välein alas): kun etupinta on vetäytynyt yli 2 cm kärjestä, poimu on viimeinen korkeus ennen kuin pinta lakkaa vetäytymästä
+    (rintakehän seinä), tai riippuvan rinnan alla korkeus, jossa säde hyppää rinnasta seinään. Kärjen alla pinta on aluksi lähes pystysuora, joten ehto
+    ei koske sitä. Kainalo: alin piste, jonka painavin luu (vain luiden ryhmät; MPFB:n lisäryhmissä paino on 1) on upperarm tai
+    clavicle."""
+    bones = {vg.index: vg.name for vg in body.vertex_groups if vg.name in rig.data.bones}
+    pit = []
+    for v in body.data.vertices:
+        gs = [g for g in v.groups if g.group in bones]
+        if gs and abs(v.co.x) < 0.25 and bones[max(gs, key=lambda g: g.weight).group].startswith(("upperarm", "clavicle")):
+            pit.append(v.co.z)
+    chest = [v.co for v in body.data.vertices if neck - 0.40 < v.co.z < neck - 0.10 and 0.03 < abs(v.co.x) < 0.2]
+    apex = min(chest, key=lambda c: c.y)
+    side = [c for c in chest if abs(c.z - apex.z) < 0.05 and -c.y > -apex.y - 0.09 and abs(c.x) < 0.25]
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bvh = BVHTree.FromBMesh(bm)
+
+    def front(z):
+        hit = bvh.ray_cast(Vector((abs(apex.x), -2.0, z)), Vector((0.0, 1.0, 0.0)))
+        return -hit[0].y if hit[0] is not None else None
+
+    front0 = -apex.y
+    prev, last, fold, wall = front0, apex.z, None, front0 - 0.06
+    z = apex.z - 0.003
+    while z > apex.z - 0.15:
+        f = front(z)
+        if f is None and front0 - prev > 0.02:
+            # Säde ohitti vartalon (kapea vyötärö rinnan kärjen x:n sisäpuolella): poimu on viimeinen osuma, seinä mitataan
+            # lähempää keskilinjaa.
+            hit = bvh.ray_cast(Vector((abs(apex.x) * 0.6, -2.0, last - 0.006)), Vector((0.0, 1.0, 0.0)))
+            fold, wall = last, (-hit[0].y if hit[0] is not None else prev - 0.03)
+            break
+        if f is not None:
+            if prev - f > 0.012:  # hyppy: säde ohitti riippuvan rinnan alareunan ja osui rintakehän seinään
+                fold, wall = z, f
+                break
+            if front0 - prev > 0.02 and f > prev - 0.0006:
+                fold, wall = last, prev
+                break
+            prev, last = f, z
+        z -= 0.003
+    # Bikinikupin kärki (kolmion yläkulma) ja etupinta siinä: kuppi rajataan alapoimun seinän ja kärjen etupinnan kautta
+    # kulkevan kallistetun tason eteen (pystytaso ei käy: karikatyyrin rintakehän yläosa on alapoimun seinää taempana).
+    z_top = apex.z + 1.25 * max(apex.z - (fold if fold is not None else apex.z - 0.05), 0.04)
+    top_front = front(z_top)
+    bm.free()
+    g = {"x": abs(apex.x), "y": apex.y, "z": apex.z, "side": max(abs(c.x) for c in side), "fold": fold,
+         "armpit": min(pit) if pit else 9.0, "wall_y": -wall, "top_z": z_top,
+         "top_y": -(top_front if top_front is not None else wall)}
+    log("rinnat: kärki x %.3f z %.3f eteen %.3f, sivu %.3f, alapoimu %s (seinä eteen %.3f), kainalo z %.3f" % (
+        g["x"], g["z"], front0, g["side"], "z %.3f" % fold if fold is not None else "ei löytynyt", wall, g["armpit"]))
+    return g
+
+
+def tube_limits(bg, neck):
+    """Naisten tuubitopin ylä- ja alareuna: yläreuna enintään 6 mm kainalon alle, alareuna vähintään 1 cm rinnan alapoimun alle.
+    Oletusreunat (kaula - 0,15 ja - 0,30) pysyvät, jos ne riittävät."""
+    bottom = neck - 0.30
+    if bg["fold"] is not None:
+        bottom = max(min(bottom, bg["fold"] - 0.01), neck - 0.38)
+    return min(neck - 0.15, bg["armpit"] - 0.006), bottom
+
+
+def cut_line(bm, p, q, inside, drop_outer=True):
+    """Leikkaa tasolla, joka sisältää xz-janan p-q ja y-akselin (läpi koko vartalon edestä taakse); inside-pisteen puoli jää."""
+    n = Vector((-(q[1] - p[1]), 0.0, q[0] - p[0])).normalized()
+    if n.x * (inside[0] - p[0]) + n.z * (inside[1] - p[1]) > 0.0:
+        n = -n
+    cut(bm, Vector((p[0], 0.0, p[1])), n, "outer")
+
+
+def join_parts(objs, name):
+    """Yhdistä osat yhdeksi objektiksi (ensimmäinen jää)."""
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    o = objs[0]
+    o.name = name
+    o.data.name = name
+    return o
+
+
+def make_bikini(rig, body, bg, neck, sh_top, pel):
+    """Bikinit rungon pinnasta (naiset): yläosa = kolmiokupit rintojen päälle, nauha rinnan alapoimussa selän ympäri ja olkaimet
+    kupin kärjestä olan yli selän nauhaan; alaosa = matala, sivuilta kapea, lahjeaukot vinosti haarasta lanteille.
+    Leikkaukset tasoilla (suorat reunat). Paksunnus: kupit ja alaosa 6 mm, nauhat 4 mm (jäävät kupin alle)."""
+    yc = bone_world(rig, "spine_03")[0].y  # rintakehän keskitaso: kupit vain sen etupuolelta
+    fold = bg["fold"] if bg["fold"] is not None else bg["z"] - 0.05
+    z_top = bg["top_z"]
+    ax = bg["x"]
+    # Rintakehän pinnan taso (yz): alapoimun seinä ja kupin kärjen etupinta, 1,2 cm sisempänä. Sen takana oleva kylki ei kuulu kuppiin.
+    p1 = Vector((0.0, bg["wall_y"] + 0.012, fold))
+    p2 = Vector((0.0, bg["top_y"] + 0.012, z_top))
+    d = p2 - p1
+    n_back = Vector((0.0, d.z, -d.y)).normalized()
+    if n_back.y < 0.0:
+        n_back = -n_back
+
+    def cup(sx):
+        def fn(bm):
+            inflate(bm, 0.006)
+            cut(bm, Vector((0, yc, 0)), Vector((0, 1, 0)), "outer")
+            cut(bm, p1, n_back, "outer")
+            t_ = (sx * (ax - 0.01), z_top)
+            i_ = (sx * 0.012, fold - 0.003)
+            o_ = (sx * (bg["side"] + 0.006), fold - 0.003)
+            mid = ((t_[0] + i_[0] + o_[0]) / 3.0, (t_[1] + i_[1] + o_[1]) / 3.0)
+            cut_line(bm, t_, i_, mid)
+            cut_line(bm, t_, o_, mid)
+            cut(bm, Vector((0, 0, fold - 0.003)), Vector((0, 0, 1)), "inner")
+        return fn
+
+    def band(bm):
+        inflate(bm, 0.004)
+        cut(bm, Vector((0, 0, fold + 0.004)), Vector((0, 0, 1)), "outer")
+        cut(bm, Vector((0, 0, fold - 0.012)), Vector((0, 0, 1)), "inner")
+
+    def strap(sx):
+        def fn(bm):
+            inflate(bm, 0.004)
+            xs = sx * (ax - 0.01)
+            cut(bm, Vector((xs + 0.006, 0, 0)), Vector((1, 0, 0)), "outer")
+            cut(bm, Vector((xs - 0.006, 0, 0)), Vector((-1, 0, 0)), "outer")
+            cut(bm, Vector((0, 0, fold)), Vector((0, 0, 1)), "inner")
+            cut(bm, Vector((0, 0, sh_top + 0.03)), Vector((0, 0, 1)), "outer")
+            dead = [f for f in bm.faces if f.calc_center_median().y < yc and f.calc_center_median().z < z_top - 0.01]
+            bmesh.ops.delete(bm, geom=dead, context="FACES")  # edessä vain kupin kärjestä ylös (kuppi peittää liitoksen)
+        return fn
+
+    top = [keep_part(body, "Bikini_cup_l", cup(1.0)), keep_part(body, "Bikini_cup_r", cup(-1.0)),
+           keep_part(body, "Bikini_band", band), keep_part(body, "Bikini_strap_l", strap(1.0)),
+           keep_part(body, "Bikini_strap_r", strap(-1.0))]
+    top = join_parts(top, "Shirt_bikini")
+
+    # Alaosa: haaran alapinta keskiviivalla (kuten make_vulva: normaali ei osoita sivulle, joten toisiinsa painuvat reisien
+    # sisäpinnat eivät kelpaa) ja lantion puolileveys sivunauhan korkeudella.
+    zc = min(v.co.z for v in body.data.vertices if abs(v.co.x) < 0.006 and pel - 0.30 < v.co.z < pel and abs(v.normal.x) < 0.5)
+    hx = max(abs(v.co.x) for v in body.data.vertices if abs(v.co.z - (pel - 0.02)) < 0.01 and abs(v.co.x) < 0.4)
+    log("bikinit: kuppi z %.3f..%.3f, alaosa haara z %.3f lantio %.3f" % (fold - 0.003, z_top, zc, hx))
+
+    def bottom(bm):
+        inflate(bm, 0.006)
+        cut(bm, Vector((0, 0, pel - 0.01)), Vector((0, 0, 1)), "outer")
+        cut(bm, Vector((0, 0, zc - 0.03)), Vector((0, 0, 1)), "inner")
+        for sx in (1.0, -1.0):
+            cut_line(bm, (sx * 0.035, zc - 0.005), (sx * (hx + 0.02), pel - 0.03), (0.0, pel - 0.05))
+
+    return [top, keep_part(body, "Pants_bikini", bottom)]
+
+
+def make_clothes(rig, body, female=False):
     """Paita (lyhyt/pitkä hiha) ja housut (pitkät/lyhyet) rungon pinnasta."""
     pel = bone_world(rig, "pelvis")[0].z
     neck = bone_world(rig, "neck_01")[0].z
@@ -162,7 +369,8 @@ def make_clothes(rig, body):
     sh_top = max(v.co.z for v in body.data.vertices if 0.12 < abs(v.co.x) < 0.25 and neck - 0.15 < v.co.z < neck + 0.12)
     neck_cut = neck + 0.03  # päälaki pois; varsinainen kaula-aukko leikataan laatikolla (neck_hole)
     neck_y = bone_world(rig, "neck_01")[0].y
-    female = body.get("is_female", False)
+    bg = breast_geom(rig, body, neck) if female else None
+    tube_top, tube_bottom = tube_limits(bg, neck) if female else (neck - 0.15, neck - 0.30)
     log("kaula z %.3f (olkapää %.3f)" % (neck, sh_top))
 
     def neck_hole(bm):
@@ -193,10 +401,11 @@ def make_clothes(rig, body):
 
     def tube(bm):
         inflate(bm, 0.008)
-        cut(bm, Vector((0, 0, neck - 0.15)), Vector((0, 0, 1)), "outer")
-        cut(bm, Vector((0, 0, neck - 0.30)), Vector((0, 0, 1)), "inner")
-        cut(bm, Vector((0.14, 0, 0)), Vector((1, 0, 0)), "outer")
-        cut(bm, Vector((-0.14, 0, 0)), Vector((-1, 0, 0)), "outer")
+        cut(bm, Vector((0, 0, tube_top)), Vector((0, 0, 1)), "outer")
+        cut(bm, Vector((0, 0, tube_bottom)), Vector((0, 0, 1)), "inner")
+        if not female:  # naisilla ei sivuleikkausta: x = ±0,14 halkaisi topin rintojen kohdalta
+            cut(bm, Vector((0.14, 0, 0)), Vector((1, 0, 0)), "outer")
+            cut(bm, Vector((-0.14, 0, 0)), Vector((-1, 0, 0)), "outer")
 
     def pants(bm, zcut, waist=0.10):
         inflate(bm, 0.011)
@@ -209,6 +418,8 @@ def make_clothes(rig, body):
     parts.append(keep_part(body, "Pants_short", lambda bm: pants(bm, knee + 0.10)))
     parts.append(keep_part(body, "Pants_brief", lambda bm: pants(bm, pel - 0.13, 0.02)))
     parts.append(keep_part(body, "Shirt_tube", tube))
+    if female:
+        parts += make_bikini(rig, body, bg, neck, sh_top, pel)
     for p in parts:
         p.data.materials.clear()
         mat = bpy.data.materials.new("Cloth_" + p.name)
@@ -247,17 +458,29 @@ def build(kind):
     macro = dict(cfg["macro"])
     macro.setdefault("proportions", 0.5)
     macro.setdefault("cupsize", 0.5)
-    macro["firmness"] = 0.5
+    macro.setdefault("firmness", 0.5)
     macro["race"] = dict(RACE)
     log("[%s] runko" % kind)
     base = HumanService.create_human(mask_helpers=False, detailed_helpers=True, extra_vertex_groups=True,
                                      feet_on_ground=True, scale=0.1, macro_detail_dict=macro)
+    dg = bpy.context.evaluated_depsgraph_get()
+    z_ground = min(v.co.z for v in base.evaluated_get(dg).to_mesh().vertices)  # makrojen jälkeen (feet_on_ground)
+    base.evaluated_get(dg).to_mesh_clear()
     for name, val in cfg["targets"].items():
         path = TargetService.target_full_path(name)
         TargetService.load_target(base, path, weight=val, name=name)
+        kb = base.data.shape_keys.key_blocks.get(name) if base.data.shape_keys else None
+        if kb is not None and val > kb.slider_max:
+            kb.slider_max = val  # Blender rajaa arvon slider_max:iin (oletus 1,0): karikatyyrin painot yli 1,0
+            kb.value = val
+            log("target %s: paino %.2f (slider_max nostettu)" % (name, val))
     sel(base)
     if base.data.shape_keys:
         bpy.ops.object.shape_key_remove(all=True, apply_mix=True)  # kaikki muodot kiinteästi verkkoon
+    dz = z_ground - min(v.co.z for v in base.data.vertices)
+    log("maadoitus: siirto %.4f m" % dz)
+    for v in base.data.vertices:
+        v.co.z += dz  # jalkojen pituustargetit painoivat jalat maan alle; rigi sovitetaan vasta tämän jälkeen
 
     log("rigi")
     rig = HumanService.add_builtin_rig(base, "game_engine", import_weights=True)
@@ -267,6 +490,8 @@ def build(kind):
     log("T-asento; rig loc %s scale %s rot %s parent %s; base loc %s scale %s" % (rig.location, rig.scale, rig.rotation_euler, rig.parent, base.location, base.scale))
     log("ennen: x-väli %.3f..%.3f" % (min(v.co.x for v in base.data.vertices), max(v.co.x for v in base.data.vertices)))
     tpose(rig, base)
+    if cfg.get("waist_x", 0.0) > 0.0:
+        narrow_waist(rig, base, cfg["waist_x"])
     log("jälkeen: x-väli %.3f..%.3f" % (min(v.co.x for v in base.data.vertices), max(v.co.x for v in base.data.vertices)))
     sel(rig)
     for n in ("upperarm_l", "hand_l"):
@@ -324,7 +549,7 @@ def build(kind):
     for m in [m for m in base.modifiers if m.type == "MASK"]:
         base.modifiers.remove(m)
 
-    clothes = make_clothes(rig, base)
+    clothes = make_clothes(rig, base, kind.startswith("f_"))
     base.name = "Body"
     for c in clothes:
         c.parent = rig
