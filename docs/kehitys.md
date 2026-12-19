@@ -1278,6 +1278,17 @@ läpipeluu (vähintään 5 annosta). Asiakasjärjestys ohjataan `rig`:llä ja ke
 `_koju_takaa`, `_koju_ylta`, `_tori`, `_grilli` (torin vanhan grillikioskin kyltti: torin kehys on peilattu, ja tekstien
 pitää näkyä oikein päin), `_alku`, `_perkaus`, `_mummo`, `_annostelu`, `_kiitos`, `_liian_kuuma`, `_laiha`, `_kiehuu`,
 `_loppu`, `_paluu`, `_botti`.
+`--scene=sulku` (`tools/testit/sulku.gd`): sulkuvahdin apulaisena Tervakanavalla. E-paikka ja vihje Kajaanin
+TERVAKANAVA-kyltillä, kiinni illalla, aloitus iltapäivällä, alkutila (yläportti kiinni, alaportti auki, kammio alhaalla),
+rajaus kummallakin portilla (pelaaja vähintään 55 px, portin lehti vähintään 100 px), kolme virhettä (yläluukku alaportin
+ollessa auki, yläportti paineen alla, molemmat luukut auki), portti ei sulkeudu veneen päälle, kammion täyttö ja
+tyhjennys, vene laskee veden mukana, toinen vene ylävirtaan, loppu, palkka (ansio), kello, päiväraja, toinen kerta
+estetty, keskeytys ilman palkkaa, aikaraja (välttävä) ja botin läpipeluu (virheittä, kiitettävä). Testi juoksuttaa
+hahmoa `set_move`:lla ja painaa `press`:llä. Kuvat `_kyltti` (pelimaailma), `_alku`, `_alku_ilman`, `_ylaportilla`,
+`_paine`, `_alaportti_tyonto`, `_luukku_veivaus`, `_tayttyy`, `_vene_portissa`, `_vene_kammiossa`, `_lapivirtaus`,
+`_laskee`, `_vene_ulos`, `_vene2_kammiossa`, `_vene2_ylhaalla`, `_vene2_ulos`, `_loppu`, `_paluu`, `_botti` ja lähikuvat
+kiinteällä kameralla (`set_cam`): `_lahi_soutu`, `_lahi_soutu_ylta`, `_lahi_vene2`, `_lahi_vahti`, `_lahi_tyonto`,
+`_lahi_tyonto_ylta`, `_lahi_vipu`, `_lahi_vipu_sivu`, `_lahi_kammio`.
 `--scene=suvivirsi` (`tools/testit/suvivirsi.gd`): kevätjuhla ja Suvivirsi Vaalan kirkossa. Kirkon ovi Vaalan ovissa
 ja sen vihje, lukossa maanantaina ja lauantai-iltana, aloitus lauantaiaamuna, rajaus (kuoro, kanttori, urut, virsitaulu
 ja pelaaja ruudulla viivaston yläpuolella, lapsi vähintään 60 px, nuotti varsineen vähintään 40 px), väärä ja oikea

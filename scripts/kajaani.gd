@@ -6975,6 +6975,13 @@ func _build_canal() -> void:
 	var plate := B.sign_plate(root, "TERVAKANAVA", Color(0.36, 0.22, 0.12), Color(0.96, 0.92, 0.82), 0.34, 52, Color(0.96, 0.92, 0.82))
 	plate.position = Vector3(sp.x, gy + 1.75, sp.y)
 	plate.rotation.y = atan2(-nn.x, -nn.y)
+	# Näytöksen kyltti saman tolpan alle ja E-paikka kyltin eteen tien puolelle (#111 idea 12, sulku_game.gd).
+	var plate2 := B.sign_plate(root, "TERVANSOUTUNÄYTÖS KLO 12–16", Color(0.96, 0.92, 0.82), Color(0.2, 0.12, 0.08), 0.3, 44, Color(0.36, 0.22, 0.12))
+	plate2.scale = Vector3.ONE * (0.2 / float(plate2.get_meta("height")))
+	plate2.position = Vector3(sp.x, gy + 1.42, sp.y)
+	plate2.rotation.y = atan2(-nn.x, -nn.y)
+	var ssp := sp - nn * 1.3
+	spots["sulku"] = [Vector3(ssp.x, h(ssp.x, ssp.y), ssp.y), "[E] Tervakanava: auta sulkuvahtia sulutuksessa (12–16)", 3.0]
 
 
 # --- Kauppatori 90-luvulla --------------------------------------------------------------------------------------
