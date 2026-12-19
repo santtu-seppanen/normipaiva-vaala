@@ -472,6 +472,25 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   lauletaan koulujen kevätjuhlissa, tavallisesti kolme ensimmäistä säkeistöä. Keksittyä: että Vaalan koulun kevätjuhla
   pidettiin kirkossa, juhlan toistuminen joka lauantai (pelin viikko, kuten juhannus), kanttori, opettaja, kuoro ja
   koko kirkkosalin sisustus (sisäkuvaa ei ollut: vain ulkoa tiedetty pulpettikatto ja kattoikkunanauha ovat oikeat).
+- **Sulkuvahdin apulaisena Tervakanavalla** (#111 idea 12, `sulku_game.gd`, `main.gd _start_sulku`): Kajaanissa
+  Kalkkisillantien TERVAKANAVA-kyltiltä klo 12–16, kerran päivässä (kyltin alla lappu TERVANSOUTUNÄYTÖS KLO 12–16).
+  Kesän tervansoutunäytöksessä Santtu on sulkuvahdin apulainen ja suluttaa kaksi tervavenettä Ämmäkosken sulusta: ensin
+  tervatynnyrilastin alavirtaan ja sitten paluukuorman (suola- ja jauhosäkit) ylävirtaan. Oma 3D-lavastus: lautavuorattu
+  sulkukammio, graniittilohkoinen kanava, kaksi tervattua puuporttia kääntöpuomeineen ja luukkuvipuineen, valkoiset
+  säleaidat, katsojia, Lussitupa ja Linnansilta taustalla. Santtu juoksee kantta pitkin porttien väliä; portin luona
+  toiminto työntää tai vetää portin puomista ja hyppy veivaa portin luukun auki tai kiinni. Sulun säännöt: portti liikkuu
+  vain, kun vesi on sen molemmin puolin samalla tasolla (muuten virhe), luukkua käytetään portti kiinni, yläluukku
+  täyttää ja alaluukku tyhjentää kammion (noin 5 s), luukkua ei saa avata toisen portin ollessa auki eikä molempia
+  luukkuja pitää auki (virhe: vesi valuisi sulun läpi), eikä portti sulkeudu veneen päälle. Vene ajaa itse sisään ja
+  ulos, kun portti on auki. Vasemman yläkulman leikkauskuva näyttää pinnat, portit, luukut ja veneet; sulkuvahti kulkee
+  kannella mukana ja neuvoo seuraavan vaiheen, jos pelaaja jää miettimään. Arvosana ajasta ja virheistä (kiitettävä
+  enintään 2:10 ja yksi virhe, hyvä 2:55 ja kolme, aikaraja 5 min), vaivanpalkka 25, 18 tai 10 mk, moraalia ja mainetta.
+  Esikuva: kanava rakennettiin 1840-luvulla (lähteissä 1846 tai 1847) tervaveneille Ämmä- ja Koivukosken ohi, Ämmäkosken
+  sulku kunnostettiin ja avattiin uudelleen 1984, ja kesäisin sulku avataan tervansoutunäytöksissä; ulkoasu Commonsin
+  kuvista (ks. `docs/tekijanoikeudet.md`). Keksittyä tai epävarmaa: näytösten järjestäminen 90-luvulla ja joka päivä,
+  kellonaika, sulkuvahti ja palkka, se että ohikulkija pääsee apulaiseksi, paluukuorma, veneen miehistö, porttien
+  yksilehtinen rakenne ja mitat (kuvista ei näe lehtien määrää), ja etelän puolen aidan puuttuminen (jätetty pois, ettei
+  se peitä kammiota). Lavastus ei vastaa pelimaailman kanavaa, joka on rinteessä ja jonka sulkuportit ovat kiinteät.
 - **Oulujärven lava:** Pahalahdentien päässä niemen kärjessä 90-luvun asussaan (punamullatut seinät) lautatarha-aidan
   sisällä. Lippu (12 mk) ostetaan portilta, jossa portsari leimaa käden. Lavalla soittaa Humppaveikot (laulaja, harmonikka,
   kitara, basso, rummut) ja yleisö tanssii. Iltaisin klo 20–24 pihalla käy järkkäri, jonka kanssa voi tapella (kerran
