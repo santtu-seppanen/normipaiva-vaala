@@ -6157,6 +6157,22 @@ func _build_kunnantalo() -> void:
 		return
 	var kt: Dictionary = Kunnantalo.build(self)
 	kunnantalo_door = kt.door
+	# Vaalihuone (#111 idea 5, main.gd _start_vaalihuone): pääovesta vaalisunnuntaina vahtimestariksi. Pihalla portaiden
+	# vieressä vaalikyltti kahdella jalalla (talon kehys: julkisivu katsoo -z:aan, pääovi x = 9).
+	var kroot: Node3D = kt.root
+	var kout: Vector3 = (kroot.transform.basis * Vector3(0, 0, -1)).normalized()
+	doors.append({"id": "vaalihuone", "pos": kunnantalo_door, "out": kout, "r": 3.0, "walk": true,
+		"text": "Kunnantalo: vaalihuoneen vahtimestariksi (sunnuntaisin klo 9–20)"})
+	var vw := Kunnantalo.to_world(4.6, -3.6)
+	var vy: float = h(vw.x, vw.y) - kroot.position.y
+	var vplate := B.sign_plate(kroot, "VAALIHUONE\nEU-KANSANÄÄNESTYS\nSUNNUNTAINA KLO 9–20", Color(0.97, 0.97, 0.95), Color(0.1, 0.14, 0.35), 0.17, 46,
+		Color(0.1, 0.14, 0.35))
+	var vph: float = vplate.get_meta("height")
+	var vpw: float = vplate.get_meta("width")
+	vplate.position = Vector3(4.6, vy + 0.75 + vph / 2.0, -3.6)
+	vplate.rotation.y = PI  # teksti pihalle ja tielle (-z)
+	for s: float in [-1.0, 1.0]:
+		B.mesh(kroot, B.cyl(0.03, 0.03, 0.75 + vph, 8), Vector3(4.6 + s * (vpw / 2.0 - 0.06), vy + (0.75 + vph) / 2.0, -3.56), Color(0.5, 0.5, 0.52))
 	for poly: PackedVector2Array in kt.polys:
 		_bld_polys.append(poly)
 

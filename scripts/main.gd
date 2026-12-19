@@ -3497,6 +3497,70 @@ func _on_suvivirsi_finished(r: Dictionary) -> void:
 	_show_message(msg, 6.0)
 
 
+## Vaalihuoneen vahtimestari (#111 idea 5): Vaalan kunnantalon pääovesta (vaala.gd ovi "vaalihuone") sunnuntaisin
+## klo 9–20, kerran päivässä, ei humalassa. EU-kansanäänestys 16.10.1994: pelaaja tarkistaa äänestäjän todistuksen ja
+## vaaliluettelon, antaa lipun tai käännyttää ja leimaa lipun (vaalihuone_game.gd, oma 3D-lavastus). Pelissä ei ole
+## kalenteria, joten vaalisunnuntai toistuu joka sunnuntai. Palkkio 20–35 mk arvosanan mukaan (rehellinen).
+const VaalihuoneGame := preload("res://scripts/vaalihuone_game.gd")
+const VAALI_WD := 6  # sunnuntai
+const VAALI_AIKA := Vector2(9 * 60, 20 * 60)
+const VAALI_GAME_MIN := 120.0
+var _vaali_game: CanvasLayer
+var _vaali_day := -1
+
+
+func _start_vaalihuone(force := false) -> bool:
+	if _vaali_game != null:
+		return false
+	if not force and (_weekday() != VAALI_WD or not _between(clock_min, VAALI_AIKA)):
+		_show_message("Kunnantalon ovi on lukossa. Ovessa lappu: VAALIHUONE AVOINNA SUNNUNTAINA KLO 9–20. Tänään on %s." % WEEKDAYS[_weekday()], 4.5)
+		return false
+	if not force and _vaali_day == day:
+		_show_message("Vahtimestarin vuoro on jo tehty. Vaalilautakunta laskee ääniä suljettujen ovien takana.", 3.5)
+		return false
+	if not force and tilat.value("humala") > 0.3:
+		_show_message("Vaalilautakunnan puheenjohtaja haistaa viinan jo ovelta: vahtimestariksi ei ole asiaa.", 3.5)
+		return false
+	_vaali_day = day
+	_act_begin("minigame")
+	tilat.first("vaalihuone", 0.2)
+	Sfx.play("door", -6.0)
+	var g := VaalihuoneGame.new()
+	g.finished.connect(_on_vaalihuone_finished)
+	_vaali_game = g
+	add_child(g)
+	return true
+
+
+func _on_vaalihuone_finished(r: Dictionary) -> void:
+	_vaali_game = null
+	_act_end()
+	var msg := ""
+	if r.get("quit", false):
+		_advance_clock(20.0)
+		tilat.add("stressi", -0.05)  # suurempi on parempi: kesken lähteminen nolottaa
+		msg = "Jätit vaalihuoneen kesken. Puheenjohtaja jäi yksin jonon kanssa."
+	else:
+		_advance_clock(VAALI_GAME_MIN)
+		var palkka := float(r.get("palkka", 0.0))
+		ansio(palkka, "rehellinen")
+		var fame := 0.0
+		match String(r.get("arvosana", "")):
+			"Kiitettävä":
+				tilat.first("vaalihuone_kiitettava", 0.4)
+				tilat.add("moraali", 0.15)
+				fame = 2.0
+			"Hyvä":
+				tilat.add("moraali", 0.08)
+				fame = 1.0
+		maine = clampf(maine + fame, 0.0, 100.0)
+		msg = "Vaalipäivä kunnantalolla (%s): oikeita päätöksiä %d, vaalivirheitä %d, valituksia %d. Vahtimestarin palkkio %s mk.%s" % [
+			String(r.get("arvosana", "")).to_lower(), int(r.get("oikein", 0)), int(r.get("vaalivirheet", 0)), int(r.get("valitukset", 0)), _eur(palkka),
+			" Maine +%d." % int(fame) if fame > 0.0 else ""]
+	_save_game()
+	_show_message(msg, 6.0)
+
+
 func _start_lintu(force := false) -> bool:
 	var vl: Node3D = mopo_trip.vaala
 	if _lintu_game != null or vl == null or vl.lintu_spot == Vector3.ZERO:
@@ -14206,6 +14270,8 @@ func _on_vaala_door(id: String) -> void:
 			_start_lintu()
 		"kirkko":
 			_start_suvivirsi()
+		"vaalihuone":
+			_start_vaalihuone()
 		"lavalaituri":
 			_start_boat_vaala("lava")
 		"salminen":
@@ -16232,6 +16298,7 @@ func _load_game() -> void:
 	_muikku_day = cfg.get_value("paivarajat", "muikku", -1)
 	_lintu_day = cfg.get_value("paivarajat", "lintu", -1)
 	_suvi_day = cfg.get_value("paivarajat", "suvivirsi", -1)
+	_vaali_day = cfg.get_value("paivarajat", "vaalihuone", -1)
 	lintu_lajit = Array(cfg.get_value("lintubongaus", "lajit", []))
 	cooper_best = cfg.get_value("varuskunta", "cooper_ennatys", 0)
 	_tv_gossip = cfg.get_value("peli", "juoru_tv", false)
@@ -16355,6 +16422,7 @@ func _save_game() -> void:
 	cfg.set_value("paivarajat", "muikku", _muikku_day)
 	cfg.set_value("paivarajat", "lintu", _lintu_day)
 	cfg.set_value("paivarajat", "suvivirsi", _suvi_day)
+	cfg.set_value("paivarajat", "vaalihuone", _vaali_day)
 	cfg.set_value("lintubongaus", "lajit", lintu_lajit)
 	cfg.set_value("varuskunta", "cooper_ennatys", cooper_best)
 	# Seuraavan aamun juorut ja Santun vauhti: eivät saa kadota tallennuksen yli.
@@ -19163,7 +19231,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala":
+				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
