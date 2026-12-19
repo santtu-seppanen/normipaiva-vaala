@@ -156,6 +156,39 @@ func run() -> void:
 		var q: Vector2 = sp[k]
 		_ok(q.x > 20.0 and q.x < vs.x - 20.0 and q.y > 100.0 and q.y < vs.y - 120.0, "%s ruudulla (%s)" % [k, q.round()])
 	await _snap("alku")
+	# V-292 (3): asun napit rinnan pinnassa (puoliksi kankaassa) seisovilla soittajilla, ja napit lähikuvassa.
+	var pahin := 0.0
+	var mitattu := 0
+	for mm: Dictionary in g.members():
+		var mch: Node3D = mm.node
+		if not mch.has_meta("napit"):
+			continue
+		var rp: PackedVector3Array = Game.Pose.limb_points(mch, mch, ["spine_01", "spine_02", "spine_03"], 1, null, null, true)
+		if rp.is_empty():
+			continue
+		var nappilista: Array = []
+		for host: Node3D in mch.get_meta("napit"):
+			nappilista.append_array(host.get_children())
+		for bn: Node in nappilista:
+			if bn.has_meta("nappi"):
+				var bz: Vector3 = Game.Pose.rel_xf(bn as Node3D, mch).origin
+				var zs := INF  # rinnan etumaisin pinta napin kohdalla (-Z = etu)
+				for q in rp:
+					if absf(q.x - bz.x) < 0.025 and absf(q.y - bz.y) < 0.02 and q.z < zs:
+						zs = q.z
+				var poikk := absf(bz.z - (zs + Game.BUTTON_SINK))
+				if poikk > 0.004:
+					print("SK nappi %s %d (%s): nappi %s pinta z %.4f" % [mm.instr, int(bn.get_meta("nappi")), bn.get_parent().get_parent().bone_name, bz, zs])
+				pahin = maxf(pahin, poikk)
+				mitattu += 1
+	print("SK napit: mitattu %d, suurin poikkeama pinnasta %.1f mm" % [mitattu, pahin * 1000.0])
+	_ok(mitattu >= 20 and pahin < 0.005, "napit rinnan pinnassa: %d nappia, poikkeama %.1f mm (V-292 3)" % [mitattu, pahin * 1000.0])
+	var nch: Node3D = g.major()
+	var nf: Vector3 = g.to_local(nch.global_position)
+	var netu: Vector3 = g.to_local(nch.global_transform * Vector3(0, 0, -1)) - nf
+	var nsivu: Vector3 = netu.cross(Vector3.UP).normalized()
+	await _close(g, "lahi_napit", nf + Vector3(0, 1.35, 0) + netu * 0.9 + nsivu * 0.35, nf + Vector3(0, 1.3, 0))
+	await _close(g, "lahi_napit_sivu", nf + Vector3(0, 1.35, 0) + nsivu * 0.8 + netu * 0.15, nf + Vector3(0, 1.3, 0) + netu * 0.1)
 	# Reitti ylhäältä: lähtö, kulmat ja patsas (esteet näkyviin).
 	for it: Array in [["ylta_lahto", 14.0], ["ylta_katu", 60.0], ["ylta_k1", float(ro.k1)], ["ylta_k2", float(ro.k2)], ["ylta_patsas", float(ro.stop)]]:
 		await _close(g, String(it[0]), g.frame_point(float(it[1]) - 3.0, 0.0, 46.0), g.frame_point(float(it[1]), 0.0, 0.0))

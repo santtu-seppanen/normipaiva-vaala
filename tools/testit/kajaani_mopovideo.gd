@@ -207,8 +207,13 @@ func _drive(pts: PackedVector2Array, pan: Array = []) -> void:
 		var dt := 1.0 / 30.0
 		t += dt
 		still = still + dt if absf(mp.speed) < 0.4 else 0.0
+		# Viimeinen piste (pysähdys): jos mopo jää reunakiveä, ajoalueen reunaa tai estettä vasten alle 30 m:n päähän, se on
+		# perillä heti, ettei videossa näy 1,5 s:n seisontaa pelikamerassa eikä siirtoa ennen kiertokuvaa (V-92).
+		if last and still > 0.2 and p.distance_to(pts[i]) < 30.0:
+			print("MV perillä %.1f m ennen pistettä %s" % [p.distance_to(pts[i]), mp.position.round()])
+			break
 		if still > 1.5:
-			print("MV jumi kohdassa %s, piste %d/%d" % [mp.position.round(), i, pts.size()])
+			print("MV jumi kohdassa %s, piste %d/%d, %.0f m" % [mp.position.round(), i, pts.size(), p.distance_to(pts[i])])
 			if i == pts.size() - 1 and p.distance_to(pts[i]) < 14.0:
 				break  # perillä riittävän lähellä
 			# Jumi: seuraavaan reittipisteeseen.
