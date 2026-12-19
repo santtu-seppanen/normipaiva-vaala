@@ -29,6 +29,9 @@ var vaihe := ""
 var istuu := false
 var cam_kohde := Vector3(0, 0.85, 0)
 var viat := 0
+var reisi_max := 0.0
+var reisi_kohta := ""
+var reisi_vaihe := {}
 
 
 func _mat(c: Color, rough := 0.8) -> StandardMaterial3D:
@@ -181,6 +184,15 @@ func _process(delta: float) -> void:
 				Pose.sit(ch, bench, Pose.SUORA)
 				_polvet_erilleen()
 				_kadet_penkille()
+	if Engine.get_process_frames() % 3 == 0 and vaihe != "seisoo":
+		var syv: float = Asento.reidet(ch, false)
+		if syv > 0.015 and OS.has_environment("REISI_DEBUG"):
+			Asento.reidet(ch, true)
+		if syv > float(reisi_vaihe.get(vaihe, 0.0)):
+			reisi_vaihe[vaihe] = syv
+		if syv > reisi_max:
+			reisi_max = syv
+			reisi_kohta = "%s %.1f s" % [vaihe, t]
 	if istuu:
 		_aseta_kamera(delta)
 		return
@@ -253,5 +265,12 @@ func _loppu() -> void:
 	if syvin > 0.005:
 		viat += 1
 		print("TESTI VIKA heilunta: sukuelimet penkin sisällä %.3f m" % syvin)
+	print("HEILUNTA reidet: syvin %.3f m (%s), vaiheittain %s" % [reisi_max, reisi_kohta, reisi_vaihe])
+	# Raja: pussin reuna saa painua reiden yläpään sisään voimakkaassa heilunnassa (reisien välissä, V-301 1); sivuttain
+	# ja istuessa raja on 5 mm.
+	var sivu: float = maxf(float(reisi_vaihe.get("sivuille", 0.0)), float(reisi_vaihe.get("istuu", 0.0)))
+	if reisi_max > 0.03 or sivu > 0.005:
+		viat += 1
+		print("TESTI VIKA heilunta: sukuelimet reiden sisällä %.3f m (%s)" % [reisi_max, reisi_kohta])
 	print("HEILUNTA valmis, viat %d" % viat)
 	get_tree().quit()
