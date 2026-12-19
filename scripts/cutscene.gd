@@ -3689,12 +3689,23 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 	var hum2 := Sfx.loop_on(st2.g, "kone_puinti", -22.0)
 	if hum2 != null:
 		hum2.pitch_scale = 0.4
-	_fade_to(0.0, 0.8)
 	_farm_say(st2, isa2, who, lines[2][1])
-	var cam_a: Vector3 = to_l.call(Vector3(8.6, 2.9, 7.8))
-	var cam_b: Vector3 = to_l.call(Vector3(7.4, 2.4, 6.6))
-	var look_a: Vector3 = to_l.call(Vector3(0.6, 1.3, -0.2))
-	var look_b: Vector3 = to_l.call(Vector3(1.2, 1.1, 0.4))
+	await get_tree().process_frame  # kuplan teksti rivitetty (koko rajausta varten), ruutu vielä musta
+	# Kamera laskemalla puiden väliin (V-236): rungot eivät peitä hahmoja eivätkä saunaa eikä etualalla ole runkoa.
+	var puut: PackedVector4Array = (cast.puut as Callable).call(sauna.origin, 24.0) if cast.has("puut") else PackedVector4Array()
+	# Kohteet: hahmojen päät ja jalat, sauna, kärry (traktorin kehys 4,4 m sivulla ja 7,6 m rannasta, kärry rantaa kohti)
+	# ja isännän puhekupla kokonaan mustan palkin alapuolella.
+	var kohteet := [Vector3(4.0, 1.6, 2.3), Vector3(4.0, 0.3, 2.3), Vector3(1.4, 1.6, 3.7), Vector3(1.4, 0.3, 3.7), Vector3(0, 1.2, 0),
+		Vector3(4.4, 1.0, -2.8)]
+	var ka := _laavu_kamera("laavu", sauna, puut, ground_l, Vector3(0.6, 1.3, -0.2), kohteet, Vector3(8.6, 2.9, 7.8), 7.0, 12.5,
+		st2.bubble, 0.9)
+	_fade_to(0.0, 0.8)
+	var ca_s: Vector3 = ka.cam
+	var la0: Vector3 = ka.look
+	var cam_a: Vector3 = to_l.call(ca_s)
+	var cam_b: Vector3 = to_l.call(la0 + (ca_s - la0) * 0.9)
+	var look_a: Vector3 = to_l.call(la0)
+	var look_b: Vector3 = look_a  # lähennys suoraan katsepistettä kohti (rajaus tarkistettu alusta ja lopusta)
 	await _farm_move(st2, cam_a, cam_b, look_a, look_b, maxf(5.0, Sfx.voice_length("muu", lines[2][1]) + VOICE_TAIL))
 	await _testikohta("laavu")
 	# Purku: kuorma pois kärrystä, pelin oma kasa rantaan.
@@ -3704,9 +3715,14 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 	_face(hero2, to_l.call(Vector3(2.6, 0, 0.9)))
 	isa2.position = st2.on_ground.call(to_l.call(Vector3(4.3, 0, 2.6)))
 	_face(isa2, hero2.position)
-	_fade_to(0.0, 0.4)
 	_farm_say(st2, isa2, who, lines[3][1])
-	await _farm_move(st2, cam_b, to_l.call(Vector3(6.2, 2.0, 5.2)), look_b, to_l.call(Vector3(2.2, 0.7, 0.9)), 4.5)
+	await get_tree().process_frame
+	var pk := [Vector3(4.3, 1.6, 2.6), Vector3(4.3, 0.3, 2.6), Vector3(1.4, 1.6, 3.7), Vector3(1.4, 0.3, 3.7), Vector3(2.2, 0.7, 0.9)]
+	var la_s := Vector3(2.2, 0.7, 0.9)
+	var kp := _laavu_kamera("purku", sauna, puut, ground_l, la_s, pk, la_s + Vector3(ca_s.x - la_s.x, 0, ca_s.z - la_s.z).normalized() * 6.0
+		+ Vector3(0, 1.3, 0), 5.0, 8.0, st2.bubble)
+	_fade_to(0.0, 0.4)
+	await _farm_move(st2, cam_b, to_l.call(kp.cam), look_b, to_l.call(kp.look), 4.5)
 	await _say_wait(lines[3][1], 1.0)
 	await _testikohta("purku")
 	_farm_say(st2, isa2, who, "")
@@ -3714,6 +3730,118 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 	_band.visible = true
 	await _wait(2.5)
 	await _end(done)
+
+
+## Laavun kohtauksen kamera saunan kehyksessä (V-236): kiertää haluttua paikkaa (prefer) katsepisteen ympäri (kulma ±90°
+## 5° välein, etäisyys d_min..d_max, korkeus -0,4..+1,2 m) ja nostaa tarvittaessa katsepistettä (0..1,5 m, jolloin
+## hahmot laskevat ruudulla ja puhekupla mahtuu niiden ylle). Valitsee ensimmäisen paikan, jossa (1) puu ei peitä
+## kohteita eikä ole etualalla (_laavu_vapaa), (2) kiinteä esine (kärry, traktori, sauna) ei ole hahmojen edessä
+## (fysiikkasäteet, kohteet 0..3 = hahmojen pää ja jalat) ja (3) ajon alussa ja lopussa (lahenna: loppupaikka
+## katsepisteen ja alun välissä) kohteet ovat ruudulla mustien palkkien välissä ja kuplan yläreuna palkin alla.
+## Palauttaa {"cam", "look"} saunan kehyksessä; tulos testille myös tynnyri_kamera[nimi].
+var tynnyri_kamera := {}
+
+
+func _laavu_kamera(nimi: String, sauna: Transform3D, puut: PackedVector4Array, ground: Callable, look_s: Vector3, kohteet: Array,
+		prefer: Vector3, d_min: float, d_max: float, kupla: Label3D = null, lahenna := 1.0) -> Dictionary:
+	var kg: Array = kohteet.map(func(k: Vector3) -> Vector3: return sauna * k)
+	var vs := get_viewport().get_visible_rect().size
+	var tan_v := tan(deg_to_rad(_cam.fov) * 0.5)
+	var hfov := atan(tan_v * vs.x / vs.y)
+	var rel := Vector2(prefer.x - look_s.x, prefer.z - look_s.z)
+	var a0 := rel.angle()
+	var d0 := clampf(rel.length(), d_min, d_max)
+	# Kuplan korkeus ruudun korkeudesta (fixed_size: vakio, alareuna ankkurissa): rivitetty teksti fontista
+	# (Label3D:n AABB on billboardin kuutio), ääriviiva ja 8 % vara.
+	var kupla_f := 0.0
+	if kupla != null and kupla.text != "":
+		var fnt: Font = kupla.font if kupla.font != null else ThemeDB.fallback_font
+		var ts := fnt.get_multiline_string_size(kupla.text, HORIZONTAL_ALIGNMENT_CENTER, kupla.width, kupla.font_size)
+		kupla_f = (ts.y + kupla.outline_size) * kupla.pixel_size * 1.08 * 0.5 / tan_v
+	var keep := _cam.global_transform
+	var tulos := {"cam": prefer, "look": look_s}
+	var ok := false
+	var syy := {}
+	for ly: float in [0.0, 0.5, 1.0, 1.5]:
+		var l_s := look_s + Vector3(0, ly, 0)
+		var lg: Vector3 = sauna * l_s
+		for ai in 37:
+			var da := deg_to_rad(5.0 * floorf((ai + 1) / 2.0) * (1 if ai % 2 == 1 else -1))
+			for di in 13:
+				var d := d0 + 0.5 * floorf((di + 1) / 2.0) * (1 if di % 2 == 1 else -1)
+				if d < d_min or d > d_max:
+					continue
+				for hy: float in [0.0, -0.4, 0.4, 0.8, 1.2]:
+					var c_s := look_s + Vector3(cos(a0 + da) * d, 0, sin(a0 + da) * d)
+					c_s.y = prefer.y + hy
+					var vika := _laavu_arvio(sauna * c_s, lg, kg, puut, hfov, ground, kupla, kupla_f, lahenna, vs)
+					if vika != "":
+						syy[vika] = syy.get(vika, 0) + 1
+						continue
+					tulos = {"cam": c_s, "look": l_s}
+					ok = true
+					break
+				if ok:
+					break
+			if ok:
+				break
+		if ok:
+			break
+	_cam.global_transform = keep
+	tynnyri_kamera[nimi] = {"ok": ok, "cam": tulos.cam, "look": tulos.look, "puita": puut.size(), "hylatyt": syy}
+	print("TYNNYRI_KAMERA %s %s" % [nimi, tynnyri_kamera[nimi]])
+	return tulos
+
+
+## Yksi kameran paikka (_laavu_kamera): "" kelpaa, muuten hylkäyksen syy. Jättää _cam:n viimeksi kokeiltuun paikkaan.
+func _laavu_arvio(cg: Vector3, lg: Vector3, kg: Array, puut: PackedVector4Array, hfov: float, ground: Callable, kupla: Label3D,
+		kupla_f: float, lahenna: float, vs: Vector2) -> String:
+	if cg.y < (ground.call(cg) as Vector3).y + 1.4:
+		return "maa"
+	var pv := _laavu_vapaa(cg, lg, kg, puut, hfov)
+	if pv != "":
+		return pv
+	for hi in range(0, mini(4, kg.size()), 2):  # hahmojen pää ja lantio kiinteiden esineiden takana?
+		var pa: Vector3 = kg[hi]
+		if not (_hl_vapaa(cg, pa) and _hl_vapaa(cg, pa.lerp(kg[hi + 1], 0.6))):
+			return "este"
+	for cp: Vector3 in [cg, lg + (cg - lg) * lahenna]:  # ajon alku ja loppu
+		_cam.global_position = cp
+		_cam.look_at(lg, Vector3.UP)
+		if kupla_f > 0.0:
+			var kp := kupla.global_position
+			if _cam.is_position_behind(kp) or _cam.unproject_position(kp).y / vs.y - kupla_f < 0.13:
+				return "kupla"
+		for k: Vector3 in kg:
+			var sp := _cam.unproject_position(k) / vs
+			if _cam.is_position_behind(k) or sp.x < 0.06 or sp.x > 0.94 or sp.y < 0.13 or sp.y > 0.87:
+				return "ruutu"
+	return ""
+
+
+## Puu ei peitä kohteita eikä ole etualalla (_laavu_kamera). Puut pystysuoria: vertailu vaakatasossa. Isot puut
+## (w = pituus vähintään 6 m) peittävät rungolla (0,55 m), pienet puut ja pensaat latvuksella (0,95 m). Etualalla
+## (kuvassa) ei saa olla puuta 6 m eikä pensasta (alle 2,5 m) 3 m sisällä kamerasta.
+func _laavu_vapaa(cg: Vector3, lg: Vector3, kg: Array, puut: PackedVector4Array, hfov: float) -> String:
+	var c2 := Vector2(cg.x, cg.z)
+	var suunta := (Vector2(lg.x, lg.z) - c2).normalized()
+	for tp in puut:
+		var t2 := Vector2(tp.x, tp.z)
+		var ct := t2 - c2
+		var l := ct.length()
+		var etu := 6.0 if tp.w >= 2.5 else 3.0
+		if l < etu and l > 0.01 and absf(suunta.angle_to(ct / l)) < hfov + deg_to_rad(4.0):
+			return "etu_puu" if tp.w >= 2.5 else "etu_pensas"
+		var sade := 0.55 if tp.w >= 6.0 else 0.95
+		for k: Vector3 in kg:
+			if k.y > tp.y + tp.w:
+				continue  # kohde puun latvan yllä
+			var k2 := Vector2(k.x, k.z)
+			var ab := k2 - c2
+			var u := clampf(ct.dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+			if u > 0.02 and u < 0.97 and (c2 + ab * u).distance_to(t2) < sade:
+				return "peitto_iso" if tp.w >= 6.0 else "peitto_pieni"
+	return ""
 
 
 ## Traktori ja peräkärry kuormineen (tynnyrisauna.gd tarvikkeet kärryyn). Traktorin keula -Z, kärry +Z:ssa
