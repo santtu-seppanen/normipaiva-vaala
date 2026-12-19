@@ -10210,6 +10210,11 @@ func _farm_logic(k: Node3D) -> bool:
 			if id == "tynnyri_vie":  # luku 3 (#164): kuljetus, kun keskustelu on suljettu
 				_tynnyri_odottaa = true
 				return
+			if id == "eu_lomake":  # EU-tukihakemus (#111 idea 2): lomake, kun keskustelu on suljettu
+				_eu_odottaa = true
+				return
+			if id == "eu_kirje_ok":
+				_luottamus("kaisua", "eu_hakemus")
 			if id == "vinkki":  # isäntä kertoi toisesta tilasta: sen vaihe kuultu (Kaisua, id luku7)
 				var sid := "m_" + str(k.site.toinen)
 				if not quests.heard.has(sid):
@@ -10250,6 +10255,10 @@ func _farm_logic(k: Node3D) -> bool:
 			and not _talk_box.is_open():
 		_emanta_kysy()
 		return true
+	if _eu_odottaa and not driving and player == walker_out and walker_out.controls_enabled and not cutscene.busy \
+			and not _talk_box.is_open():
+		_eu_lomake(k)
+		return true
 	if not driving and (player != walker_out or _hint.text != "" or player.is_stunned() or not walker_out.controls_enabled):
 		return false
 	if not driving and k.isanta_near(walker_out) and not _talk_box.is_open():
@@ -10266,6 +10275,47 @@ func _farm_logic(k: Node3D) -> bool:
 	if driving:
 		_mopo_label.text = k.status
 	return driving or hint != ""
+
+
+## EU-tukihakemuksen lomake Kaisuan pirtin pöydällä (#111 idea 2, eu_lomake_game.gd): rivit pelaajan mittaamista
+## lohkoista (eu_mittaus.gd measured). Jätetty hakemus lukitsee mittauksen; kirje tulee isännälle seuraavana päivänä
+## (kaisua.gd _eu_kirje), ja isäntä maksaa palkkion (paid -> _kaisua_paid).
+const EuLomake := preload("res://scripts/eu_lomake_game.gd")
+var _eu_odottaa := false
+var _eu_game: CanvasLayer
+
+
+func _eu_lomake(k: Node3D) -> void:
+	_eu_odottaa = false
+	if _eu_game != null or k.eu == null or k.eu.state() != "mittaus":
+		return
+	var m: Dictionary = k.eu.measured()
+	if m.is_empty():
+		return
+	walker_out.controls_enabled = false
+	walker_out.speed = 0.0
+	_hud.visible = false
+	_hint.text = ""
+	var g := EuLomake.new()
+	for fi in k.eu.fields():
+		if m.has(fi):
+			g.rows.append({"fi": fi, "nimi": m[fi].nimi, "m2": m[fi].m2, "piiri": m[fi].piiri, "pts": m[fi].pts})
+	_eu_game = g
+	g.finished.connect(func(res: Dictionary) -> void:
+		_eu_game = null
+		walker_out.controls_enabled = true
+		_hud.visible = true
+		if res.get("quit", false):
+			_show_message("Lomake jäi pöydälle. Isäntä: \"Täytetään, kun ehdit.\"", 3.5)
+			return
+		k.eu.jata(res.ilmoitus, day)
+		tilat.first("eu_hakemus", 0.2)
+		_advance_clock(30.0)
+		var puuttuu: int = k.eu.fields().size() - (res.ilmoitus as Dictionary).size()
+		_show_message("Hakemus on allekirjoitettu (%d lohkoa%s). Isäntä vie sen kunnan maaseutusihteerille: päätös tulee postissa huomenna." % [
+			(res.ilmoitus as Dictionary).size(), "" if puuttuu == 0 else ", %d jäi pois" % puuttuu], 6.0)
+		_save_game())
+	add_child(g)
 
 
 ## Maatilan legendaarinen hetki lavastettuna (kaisua.gd legend_wait): "heina" = talkoopöytä pihalla, "sato" = isäntä
@@ -19379,7 +19429,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako":
+				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.

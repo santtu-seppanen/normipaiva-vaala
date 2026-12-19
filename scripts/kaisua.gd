@@ -23,6 +23,7 @@ const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 const Pelto := preload("res://scripts/kaisua_pelto.gd")
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
 const Ajoneuvo := preload("res://scripts/kaisua_ajoneuvo.gd")
+const EuMittaus := preload("res://scripts/eu_mittaus.gd")
 
 static var mokki_tila: Tila  # Kaisuan pysyvä tila (main.gd asettaa ennen mökin rakentamista)
 var tila: Tila  # tämän tilan pysyvä tila (build ottaa mokki_tila:n Kaisualle, muuten uusi tai annettu)
@@ -77,6 +78,7 @@ var puimuri: Ajoneuvo
 var koneet := {}  # id -> {"root": Node3D, "parts": Dictionary}
 var bale_nodes: Array = []  # tila.bales-järjestyksessä
 var isanta: Node3D
+var eu: EuMittaus  # EU-tukihakemuksen lohkojen mittaus (vain Kaisua, #111 idea 2)
 var built := false
 var build_ms := 0  # rakennusaika (testit tulostavat)
 var status := ""  # koneen tilarivi ratissa (main.gd näyttää mopon mittarin paikalla): nopeus, kone, pelto ja työ
@@ -222,6 +224,11 @@ func _rakennusvaiheet() -> Array[Callable]:
 	v.append(func() -> void:
 		_build_naapuri()
 		_lap("naapuri"))
+	if site.section == "kaisua":
+		v.append(func() -> void:
+			eu = EuMittaus.new()
+			add_child(eu)
+			_lap("eu"))
 	return v
 
 
@@ -1207,6 +1214,8 @@ func _logic_body(player: Node3D, walker: Node3D, e: bool, f: bool, q: bool) -> S
 				_mount(veh)
 			var line := "%s %s" % [Settings.cap("mount"), "Traktorin rattiin" if veh == traktori else "Puimurin ohjaamoon"]
 			return line if veh != traktori or hh == "" else line + "  ·  " + hh
+	if hh == "" and eu != null:
+		return eu.logic(walker, p, e, q)  # EU-lohkojen mittaus pellon reunalla (eu_mittaus.gd)
 	return hh
 
 
@@ -2355,6 +2364,8 @@ func talk_hello() -> String:
 		progress.emit("isanta")
 		message.emit(site.texts.intro % [Settings.cap("mount"), Settings.cap("bell")], 7.0)
 		return site.texts.hello
+	if eu != null and eu.state() == "jatetty" and day > int(tila.eu.get("paiva", day)):
+		return _eu_kirje()
 	if raining():
 		return "Sataa. Paalaus ja puinti odottaa poutaa (%s), mutta kyntää ja äestää voi." % rain_end_text()
 	if not tila.legend_wait.is_empty():
@@ -2392,7 +2403,26 @@ func talk_info() -> String:
 		parts.append("Raijalle vielä %d paalia." % tila.order_left)
 	if tila.pimea == "kesken":
 		parts.append("Pimeä keikka: %s, tuplapalkka käteen." % site.pimea_pelto)
+	if eu != null and eu.state() == "mittaus":
+		parts.append("EU-lomake: mitattu %d/%d lohkoa." % [eu.measured().size(), eu.fields().size()])
+	elif eu != null and eu.state() == "jatetty":
+		parts.append("EU-hakemus on jätetty: päätös tulee postissa.")
 	return " ".join(parts)
+
+
+## Maaseutusihteerin kirje EU-hakemuksesta (#111 idea 2): isäntä lukee tuloksen ja maksaa mittauspalkkion.
+func _eu_kirje() -> String:
+	var t: Dictionary = eu.tulos()
+	tila.eu.tila = "valmis"
+	tila.eu.palkka = float(t.palkka)
+	var maksu := _pay(float(t.palkka), "EU-lohkojen mittaus")
+	progress.emit("eu_kirje_ok" if bool(t.kaikki) else "eu_kirje")
+	var alku := "Maaseutusihteeriltä tuli kirje. " + eu.kirje(t)
+	if bool(t.kaikki):
+		return alku + " Joka lohko meni kerralla läpi! Tuossa %d mk, renki on palkkansa ansainnut." % roundi(maksu)
+	if maksu > 0.0:
+		return alku + " No, ensi vuonna tarkemmin. Tuossa %d mk siitä, mikä meni oikein." % roundi(maksu)
+	return alku + " Tästä ei makseta mitään, ja minä selitän virastolle lopun kesää."
 
 
 func _order_possible() -> bool:
@@ -2415,6 +2445,12 @@ func talk_options() -> Array:
 	for lid in tila.legend_wait:
 		var kind := legend_kind(lid)
 		o.append([kind, site.texts[kind + "_valinta"], true, "", true])
+	if eu != null and tila.talked:
+		if eu.state() == "":
+			o.append(["eu", "Mikä lomake tuossa pöydällä on?", true, "", true])
+		elif eu.state() == "mittaus":
+			o.append(["eu_lomake", "Täytetään EU-lomake", not eu.measured().is_empty() and eu.open_field() < 0,
+				"lohko on kesken" if eu.open_field() >= 0 else "yhtään lohkoa ei ole mitattu", eu.measured().size() == eu.fields().size()])
 	o.append(["hommat", "Mitä hommia tänään on?", true, "", false])
 	if toinen_vinkki and site.texts.has("toinen"):
 		o.append(["toinen", "Tarviiko muualla renkiä?", _toinen_day != day, "kysyit jo tänään", _toinen_day != day])
@@ -2458,6 +2494,18 @@ func talk_choose(id: String) -> String:
 			tila.order_left = tila.order_total
 			tila.order_day = day
 			return "Naapurin Raija soitti: tarvitsee %d paalia lehmille. Vie piikillä ladosta, paalipaikka on tien toisella puolella vajan vieressä. Raija maksaa %d mk paalilta." % [tila.order_total, roundi(BALE_PRICE)]
+		"eu":
+			if eu == null or eu.state() != "":
+				return "Se on jo puhuttu."
+			tila.eu = {"tila": "mittaus", "paalut": {}, "suljettu": {}, "auki": -1}
+			progress.emit("eu_alku")
+			return "EU:n tukihakemus. Suomi meni unioniin, ja nyt joka lohkon ala pitää ilmoittaa aarin tarkkuudella. Meillä on neljä lohkoa: Kotipelto, Tienvarsipelto, Isopelto ja Ojanvarsi. Ota tuosta nippu merkkipaaluja: kierrä pellon reuna ja lyö paalu (%s) joka kulmaan, viimeiseksi takaisin ensimmäiselle. Kun lohkot on mitattu, täytetään lomake yhdessä. Jos ala on väärin tai lohko unohtuu, virastolta tulee kirje." % Settings.cap("interact")
+		"eu_lomake":
+			if eu == null or eu.state() != "mittaus" or eu.measured().is_empty():
+				return "Mitataan ensin."
+			progress.emit("eu_lomake")
+			var puuttuu: int = eu.fields().size() - eu.measured().size()
+			return "Istutaan pirtin pöydän ääreen." if puuttuu == 0 else "Istutaan pirtin pöydän ääreen. Sinähän ne mittasit, sinä tiedät."
 		"koneet":
 			return "Aja traktorilla koneen eteen ja peruuta suoraan sen kohdalle: keltainen nuoli näyttää kytkentäkohdan ja viiva maassa suunnan. Kun merkit muuttuu vihreiksi, %s kytkee. Irti saat samalla napilla, kun traktori seisoo." % Settings.cap("bell")
 	var parts: Array[String] = []
