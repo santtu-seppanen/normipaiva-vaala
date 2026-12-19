@@ -210,8 +210,14 @@ func run() -> void:
 	var lg = main._lava_game
 	_ok(lg != null and lg.partner_look == h.Cut.HELENA, "lavalla Helena parina")
 	if lg != null:
+		var As = load("res://tools/testit/asento.gd")
 		lg._start_dance("humppa")
-		await _frames(60)
+		var nmax := 0
+		for k in 6:
+			await _frames(10)
+			nmax = maxi(nmax, As.solids(lg._me, lg, 1.5) + As.solids(lg._partner, lg, 1.5))
+		_ok(nmax == 0 and is_equal_approx(lg._me.position.distance_to(lg._partner.position), lg.pari_vali),
+			"valssi: pari %.2f m päässä, läpimenoja %d (V-257)" % [lg._me.position.distance_to(lg._partner.position), nmax])
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_path("valssi"))
 		print("kuva valssi")

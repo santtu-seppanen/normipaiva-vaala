@@ -113,6 +113,23 @@ func _k5() -> void:
 	var rs: Dictionary = Quests.hommat_ehto(sama)
 	_ok(rs.paivat == 2 and rs.hyvat == 2, "K5 sama päivä kahdesti: päivät %d, hyviä %d (viimeisin arvio)" % [rs.paivat, rs.hyvat])
 	var h = main.hommat
+	# Tähdet tehtyjen osuudesta (V-251): 4 hommaa -> 0/1/2/3/4 tehty = 1/2/3/4/5 tähteä, 3 hommaa -> 2/3 = 3.
+	var t0: Array = h.tasks.duplicate()
+	var d0: Array = h.done.duplicate()
+	var a0: bool = h.active
+	h.active = true
+	var got := []
+	h.tasks = ["a", "b", "c", "d"]
+	for n in 5:
+		h.done = h.tasks.slice(0, n)
+		got.append(h.stars_now())
+	h.tasks = ["a", "b", "c"]
+	h.done = ["a", "b"]
+	got.append(h.stars_now())
+	h.tasks = t0
+	h.done = d0
+	h.active = a0
+	_ok(got == [1, 2, 3, 4, 5, 3], "K5 tähdet tehtyjen osuudesta %s (odotus [1, 2, 3, 4, 5, 3])" % [got])
 	h.reviews = _rev([3, 2])
 	var p: String = main.quest_progress("hommat_3pv")
 	_ok(p == "päivät 2/3, hyviä (≥ 3★) 1/2", "K6 laskuri '%s'" % p)

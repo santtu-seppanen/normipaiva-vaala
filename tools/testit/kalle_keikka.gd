@@ -5,7 +5,7 @@ extends Node
 ## viimeisestä: raha +5 ja harmaa +5, muut laskurit ennallaan, lippu kalle_keikka, ei luottamusta, K5 kerran päivässä,
 ## K6 Santtu haistaa savun: tarinarungon repliikki ja luottamus −2 kerran päivässä, K7 seuraava päivä: palkka 7 mk,
 ## näkösäde ja hajun kesto kasvavat, K8 Santtu näkee kantamisen: kovempi repliikki ja −2, K9 kuorma takaisin pinoon,
-## K10 uinti pesee hajun, K11 tallennus ja lataus, K12 toinen maksu 7 mk (harmaa yhteensä 12).
+## K10 uinti pesee hajun, K11 tallennus ja lataus, K12 toinen maksu 7 mk (harmaa yhteensä 12), K13 kuorma ei mökkiin.
 ## Kuvat shot_dir-kansioon: pino tienvarressa, säkki ja tynnyri olalla (sivu ja edestä), Santun huomautus.
 
 const Quests := preload("res://scripts/quests.gd")
@@ -265,6 +265,17 @@ func run() -> void:
 	var vanha := ConfigFile.new()
 	k2.load_from(vanha)
 	_ok(k2.keikat == 0 and not k2.kesken and k2.tehty_paiva == -1 and not k2.haisee(), "K11 vanha tallennus ilman osiota: oletukset")
+
+	# K13: kuorman kanssa ei mennä mökkiin (V-226): ovella vihje, E ei avaa ovea (lopussa: Santun näkö ei sotke muita).
+	main._set_carry(KK.KUORMAT[0])
+	_pos(Mokki.DOOR_LOCAL + Vector3(0, 0, 0.6))
+	await _frames(3)
+	Input.action_press("interact")
+	await _frames(2)
+	Input.action_release("interact")
+	await _frames(2)
+	_ok(main.state != "in_mokki" and String(main._hint.text).begins_with("Kuorma olalla"),
+		"K13 kuorma %s ovella: tila %s, vihje '%s'" % [main._carry, main.state, main._hint.text])
 
 	# Palautus.
 	k.kesken = false

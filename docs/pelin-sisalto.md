@@ -89,7 +89,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   tools/testit/mokki_sisa_kuvat.tscn`.
 - **Santun hommat:** kun mökillä on oltu yksi yö, Santtu kirjoittaa aamulappuun päivän hommat (savusaunan korjaus,
   nurmikko, halot, huussin sanko, kahvit ym.). Santtu seuraa työtä ja kommentoi, hermot kuluvat huonosta työstä, ja päivän
-  lopuksi hän arvostelee hommat (1–5 tähteä). Liian huono arvostelu tai pettymys saa Santun häätämään pelaajan:
+  lopuksi hän arvostelee hommat (1–5 tähteä: kaikki tehty 5, vähintään kolme neljäsosaa 4, puolet 3, jotain 2,
+  ei mitään 1). Liian huono arvostelu tai pettymys saa Santun häätämään pelaajan:
   silloin yö vietetään Vaalan Gasthausissa. Täydet tähdet ovat päiväkirjan tehtävä "Viisi tähteä Santulta".
 - **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi), jonka jälkeen se
   lämmitetään halkopinosta tuoduilla halolla. Löylyt ovat välianimaatio, jossa Santtu tulee kylmien kaljojen kanssa
@@ -124,7 +125,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   kannolle. Hänen PA-laitteensa tuvassa soittavat musiikkia, ja Korpi-Kalle keittää pontikkaa: hän myy sitä päivän aikana.
 - **Korpi-Kallen kantokeikka (#162):** kerran päivässä Kalle maksaa käteen (harmaa raha, 5 mk ja +2 mk joka keikalta, enintään
   15 mk), kun kannat serkun tienvarteen jättämät kaksi sokerisäkkiä ja tynnyrin Uutelanperäntien varresta pannulle olalla yksi
-  kerrallaan (tutkassa Ta ja Pa). Pysy Santun näkyvistä ja pese pannun savu järvessä tai löylyissä: jos Santtu näkee kuorman
+  kerrallaan (tutkassa Ta ja Pa; kuorman kanssa ei mennä mökkiin). Pysy Santun näkyvistä ja pese pannun savu järvessä tai löylyissä: jos Santtu näkee kuorman
   tai haistaa savun, hän sanoo "Kallen hommiin ei kannata sotkeutua." ja luottamus laskee. Joka keikka houkuttaa enemmän ja
   tekee Santusta tarkkaavaisemman. Tarkemmin: [tarinarunko.md](tarinarunko.md).
 - **MM-kulta radiosta (#111):** tuvan lipastolla takan vieressä on Santun transistoriradio teleskooppiantenneineen. Illalla
@@ -248,7 +249,8 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   sanoo elämänohjeen; isäntä antaa omansa kerran päivässä tervehdyksenä (kuusi ohjetta järjestyksessä).
 - **Pimeä keikka:** heinätalkoiden jälkeen isäntä tarjoaa kerran Ojanvarren heinät ("oikeesti Heikkisen pelto") ilman kuittia.
   Otettuna Ojanvarren heinätyöt ja paalit latoon maksetaan tuplana ja kirjataan harmaaksi, kunnes paalit ovat latossa
-  (liput `kaisua_pimea_ota`, `kaisua_pimea_tehty`); kieltäytyminen (`kaisua_pimea_ei`) ei maksa mitään.
+  (liput `kaisua_pimea_ota`, `kaisua_pimea_tehty`); kieltäytyminen (`kaisua_pimea_ei`) ei maksa mitään. Apumies Santtu
+  ei aja keikan peltoa.
 - **Vanteet:** kun luku 2 on tehty, isäntä antaa konevajasta vanhat tynnyrinvanteet tynnyrisaunaan (lippu `kaisua_vanteet`,
   luku 3).
 - **Luku 3 Tynnyrisauna, tarvikkeet** (`tynnyrisauna.gd`, #164): luvun 2 jälkeen Santtu kertoo Keskimmäisen laavun lahonneesta

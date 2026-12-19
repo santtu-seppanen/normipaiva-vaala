@@ -8,10 +8,17 @@ extends RefCounted
 const Mokki := preload("res://scripts/mokki.gd")
 
 ## Arvostelun tähdet hommien mukaan: kaikki tehty 5, vähintään puolet 3, muuten 1.
+## Päivän tähdet tehtyjen hommien osuudesta (luottamus.gd tahti_1..tahti_5): kaikki 5, vähintään kolme neljäsosaa 4,
+## puolet 3, jotain 2, ei mitään 1. Häätö antaa aina yhden (_hommat_evict).
 func stars_now() -> int:
 	if all_done():
 		return 5
-	return 3 if done.size() * 2 >= tasks.size() else 1
+	if tasks.is_empty() or done.is_empty():
+		return 1
+	var f := float(done.size()) / float(tasks.size())
+	if f >= 0.75:
+		return 4
+	return 3 if f >= 0.5 else 2
 
 
 ## Hommat: lappu = rivi Santun aamulapussa, spot = missä homma tehdään (Santtu tulee sinne katsomaan).
@@ -172,10 +179,12 @@ const HERMO_LINES := [
 const REVIEWS := {
 	1: ["Vieras ei tehnyt mitään. Makoili ja söi jääkaapin tyhjäksi. Ei suositella.",
 		"Laiskin vieras viiteen vuoteen. Pekka tuli hakemaan.", "Hommat jäi tekemättä. Superhost suosittelee kotiin jäämistä."],
-	# Yksi tähti, vaikka jotain tehtiin (alle puolet tai hermot meni kesken): ei "ei tehnyt mitään".
+	# Yksi tähti, vaikka jotain tehtiin (häätö: hermot meni kesken): ei "ei tehnyt mitään".
 	-1: ["Teki pari hommaa ja jätti loput. Hermot meni. Ei suositella.",
 		"Aloitti hyvin, mutta loppu jäi kesken. Pekka tuli hakemaan.", "Vähän tehtiin, paljon makoiltiin. Superhost on pettynyt."],
+	2: ["Teki jotain, mutta enimmät jäi. Kahvia sentään keitettiin.", "Pari hommaa tehty, loput odottaa. Kaksi tähteä."],
 	3: ["Teki osan hommista, loput jäi. Ihan kelpo vieras.", "Hommat puolittain tehty. Kahvit juotiin."],
+	4: ["Melkein kaikki tehty! Yks jäi, mutta kelpo vieras.", "Neljä tähteä. Ahkera ku muurahainen, yks homma unohtu."],
 	5: ["Paras vieras ikinä! Teki kaikki hommat ja vielä pyytämättä kehui savustinta.",
 		"Viisi tähteä! Huussi tyhjä, palju puhdas ja laituri kantaa.", "Tervetuloa uudestaan! Mökki on paremmassa kunnossa ku ennen."],
 }

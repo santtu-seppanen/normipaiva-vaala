@@ -10568,10 +10568,10 @@ func _kaisua_food() -> void:
 	tilat.add("stressi", 0.15)
 	tilat.add("vireys", 0.1)
 	Sfx.play("door", -6.0)
-	_save_game()
 	var t = quests.tarina
 	if not (t.lippu("emanta_totuus") or t.lippu("emanta_valhe")):
 		_emanta_odottaa = true  # _farm_logic avaa kysymyksen, kun heinätalkoiden kohtaus on ohi ja pelaaja jalan
+	_save_game()  # odotus tallennukseen (V-227): heti ruoan jälkeen suljettu peli kysyy jatkettaessa
 
 
 var _emanta_odottaa := false  # talkooruoka syöty, emännän kysymys avaamatta (#163)
@@ -10692,6 +10692,10 @@ func _mokki_logic() -> void:
 		_hint.text = "[E] Käy huussissa"
 		if e:
 			_open_wc_menu("huussi")
+		return
+	if (near.call(Mokki.DOOR_LOCAL, 1.2) or near.call(Mokki.DOOR2_LOCAL, 1.1)) and _carry.begins_with("kalle_"):
+		# Kallen kuormaa ei viedä sisälle (sisähahmolla ei ole kuormaa, V-226): ensin perille.
+		_hint.text = "Kuorma olalla: vie se ensin Kallen pannulle"
 		return
 	if near.call(Mokki.DOOR_LOCAL, 1.2):
 		_hint.text = "[E] Mene sisälle mökkiin"
@@ -16767,6 +16771,7 @@ func _load_game() -> void:
 	lintu_lajit = Array(cfg.get_value("lintubongaus", "lajit", []))
 	cooper_best = cfg.get_value("varuskunta", "cooper_ennatys", 0)
 	_tv_gossip = cfg.get_value("peli", "juoru_tv", false)
+	_emanta_odottaa = cfg.get_value("peli", "emanta_odottaa", false)
 	_jatko_lue(cfg)
 	hommat.nights = cfg.get_value("mokki", "yot", 0)
 	var hm: Dictionary = cfg.get_value("mokki", "hommat", {})
@@ -16893,6 +16898,7 @@ func _save_game() -> void:
 	cfg.set_value("varuskunta", "cooper_ennatys", cooper_best)
 	# Seuraavan aamun juorut ja Santun vauhti: eivät saa kadota tallennuksen yli.
 	cfg.set_value("peli", "juoru_tv", _tv_gossip)
+	cfg.set_value("peli", "emanta_odottaa", _emanta_odottaa)
 	# Jatko kuin tauolta (V-258): paikka (maailma, sisätila, kohta, suunta, kamera, mopo) ja tilanne (_jatko_tallenna).
 	# Paikka tallennushetkeltä, jos pelaaja on vapaa (muuten viimeisin vapaa hetki), ja tallennus uudelleen seuraavan
 	# vapaan ruudun alussa (_tallenna_vapaana, _jatko_kirjaa): tallennus osuu usein siirtymän keskelle (välianimaation
