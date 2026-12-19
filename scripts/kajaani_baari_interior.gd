@@ -11,6 +11,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
+const Kaarmetanssi := preload("res://scripts/kaarmetanssi.gd")
 
 const HALF := Vector2(7.5, 4.6)
 const SEAT_Y := 0.48  # _chair: istuimen yläpinta
@@ -33,7 +34,8 @@ const BAR_LINES := {
 	"kympin_paikka": ["Kymppi on kymppi. Ei oo nostettu, eikä nosteta.", "Telkkarista tulee ravit, jos joku haluaa katsoa.",
 		"Keskustaan on matkaa, mutta täällä tuoppi on halvempi.", "Pöydässä istuu samat äijät kuin eilen."],
 	"titty_twister": ["Amatööri-ilta joka arki-ilta. Juomarahat jää esiintyjälle.", "Lavalla ei kosketa tanssijaa. Portsari katsoo.",
-		"Kuohari on talon hinnalla. Talon hinta on kova.", "Täällä on käyny Oulusta asti porukkaa."],
+		"Kuohari on talon hinnalla. Talon hinta on kova.", "Täällä on käyny Oulusta asti porukkaa.",
+		"Käärme on Make. Se syö kerran kuussa kanan, ja sitten se nukkuu viikon.", "Älä mene käärmeen eteen. Se ei pure, mutta se tuijottaa."],
 }
 const PORUKKA_LINES := {
 	"domino": ["Viiden markan tuopit oli joskus. Ne oli aikoja.", "Älä mee vessaan, ei siellä oo yhtään ehjää pönttöä.",
@@ -43,7 +45,8 @@ const PORUKKA_LINES := {
 	"kympin_paikka": ["Kymppi tuoppi. Missä muualla?", "Tehtaalla tuli taas lappua. Ei tässä mitään.",
 		"Ravit alkaa kohta. Mää pelasin Toto-kuutosen.", "Sampola oli ennen ihan ykkönen. Nyt tää.", "Istu alas, Vaalan poika. Kerro mitä sinne kuuluu."],
 	"titty_twister": ["Mene sääkin lavalle! Viime viikolla yks tehtaan äijä kiipes kattoon asti.", "Nimi on jostain leffasta. Siinä oli vampyyrejä.",
-		"Älä kerro mun akalle, että olin täällä.", "Juomarahat heitetään lavalle, ei kouraan.", "Tankoon tarttuu paremmin, kun ottaa kossun ensin."],
+		"Älä kerro mun akalle, että olin täällä.", "Juomarahat heitetään lavalle, ei kouraan.", "Tankoon tarttuu paremmin, kun ottaa kossun ensin.",
+		"Toi käärme on pidempi ku mää.", "Ootko nähny, kun se käärme kattoo yleisöä? Mää en ainakaan mee eturiviin."],
 }
 const JUKEBOX_SONGS := ["♪ Eppu Normaali: Murheellisten laulujen maa ♪", "♪ Popeda: Kuka mä oon ♪", "♪ Dingo: Autiotalo ♪",
 	"♪ Sielun Veljet: Peltirumpu ♪", "♪ Leevi and the Leavings: Mikan faijan BMW ♪"]
@@ -75,6 +78,7 @@ var _ball: Node3D
 var _tv: Label3D
 var _tube: OmniLight3D
 var stage_dancer: Node3D  # Titty Twisterin tanssija (piiloon amatööriesityksen ajaksi)
+var stage_snake: Node  # tanssijan käärmetanssi (kaarmetanssi.gd)
 var bouncer: Node3D
 var _chat_t := 6.0
 var _t := 0.0
@@ -580,7 +584,10 @@ func set_show(on: bool) -> void:
 		return
 	stage_dancer.position = (Vector3(STAGE.position.x + 0.5, STAGE_Y, STAGE.position.y + 0.6) if on else POLE + Vector3(0.55, STAGE_Y, 0.2))
 	stage_dancer.rotation.y = B.yaw_to(Vector3(1, 0, 0.3))
-	stage_dancer.play("Idle" if on else "Dance", 0.3)
+	if stage_snake != null:
+		stage_snake.dancing = not on
+	else:
+		stage_dancer.play("Idle" if on else "Dance", 0.3)
 
 
 # --- Väki -------------------------------------------------------------------------
@@ -675,9 +682,14 @@ func _build_people() -> void:
 				"hair": "Hair_Buzzed", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.92, "bulk": 0.6, "shoulders": 0.6, "muscle": 0.4},
 				Vector3(HALF.x - 1.6, 0, HALF.y - 1.9), Vector3(-1, 0, 0))
 			_people.append(bouncer)
-			stage_dancer = _stand({"model": "female", "shirt": Color(0.85, 0.05, 0.25), "pants": Color(0.05, 0.04, 0.05), "shoes": Color(0.85, 0.05, 0.25),
-				"hair": "Hair_Long", "hair_color": Color(0.95, 0.85, 0.55), "height": 1.7, "shine": 0.6}, POLE + Vector3(0.55, STAGE_Y, 0.2), Vector3(1, 0, 0.3), "Dance")
+			# Strippari: kiiltävät mustat string-bikinit, mustat sandaalit, kultaiset korvarenkaat, rusketus.
+			stage_dancer = _stand({"model": "female", "shirt": Color(0.05, 0.03, 0.05), "pants": Color(0.05, 0.03, 0.05), "shoes": Color(0.05, 0.03, 0.05),
+				"string_bikini": true, "shoe": "sandaali", "glam": true, "glam_hat": false, "curves": 0.8, "bust": 1.8, "bulk": -0.15,
+				"skin": Color(1.0, 0.95, 0.9), "hair": "Hair_Long", "hair_color": Color(0.95, 0.85, 0.55), "height": 1.7, "shine": 0.95},
+				POLE + Vector3(0.55, STAGE_Y, 0.2), Vector3(1, 0, 0.3), "Dance")
 			_dancers.append(stage_dancer)
+			stage_snake = Kaarmetanssi.new()  # käärmetanssi pyyttonin kanssa
+			stage_snake.setup(stage_dancer)
 			var looks := [
 				{"shirt": Color(0.35, 0.35, 0.4), "pants": Color(0.2, 0.22, 0.35), "shoes": Color(0.1, 0.08, 0.06), "shoe": "tyokenka",
 					"hair": "Hair_SimpleParted", "hair_color": Color(0.4, 0.32, 0.22), "beard": true, "height": 1.78, "belly": 0.6},

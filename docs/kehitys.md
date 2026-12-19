@@ -345,6 +345,11 @@ päivässä, lopetuksen ennen sytytystä (päivä ei kulu), paloi (puolet) ja sa
 `_th_paikka`, `_alku`, `_kasa_puoli`, `_kasa_valmis`, `_peite_puoli`, `_peite_valmis`, `_sytytys`, `_vahti_alku`, `_vahti_kuuma`,
 `_vahti_kylma`, `_vahti_hyva`, `_vahti_yo`, `_tulos`, `_poltettu`, `_tulos_paloi`, `_tulos_sammui`. Vahti kestää 64 s pelin aikaa,
 joten ajo vie n. 5–10 min ohjelmistopiirrolla (`GODOT_AIKARAJA=1500`). Kuvia ottavaan ajoon tarvitaan näyttö (xvfb-run).
+`--scene=kaarmetanssi`: Titty Twisterin käärmetanssija (`kaarmetanssi.gd`, `pyyttoni.gd`): kuvat edestä, sivulta ja
+ylhäältä neljästä tanssin hetkestä (asento A, B ja siirtymät) ja lähikuva käärmeen päästä. Käärme on köysi luurangon
+avaruudessa: häntä ja kaula kiinteillä kierteillä kyynärvarsien ympäri, väli pehmeillä tukipisteillä olilla ja niskassa
+ja vartalon kappaleiden pinnalla (`Lapimenot.parts`), pää ohjattu kuutiollisella Bézier-kaarella katsesuuntaan.
+
 `--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), Titty Twisterissä tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
 
 `--scene=ammunta`: kertausharjoituksen ammunta (`tools/testit/ammunta.gd`): aikaikkuna, varustus, kolme tulitehtävää (300 m ja 150 m makuulta, 50 m pystystä) tuulen korjauksella, taulu ja ruodut, hyvästä mitali ja ohi ammutusta huuti, rikkeet (ilman kuulosuojaimia, ennen TULTA), makuu- ja pystyasennon läpimenot (Asento.solids) ja kuvat `_am_*`. `--scene=sulkeiset` (`tools/testit/sulkeiset.gd`): aikaikkuna, koko kulku oikeilla vastauksilla, ennakointi ja väärä liike virheinä, rivi palaa paikalleen, lepoasennon läpimenot ja palkinto, kuvat `_su_*`.
