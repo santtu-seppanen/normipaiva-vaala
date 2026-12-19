@@ -25,6 +25,7 @@ const Atm := preload("res://scripts/atm.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const KeittoGame := preload("res://scripts/keitto_game.gd")
 const SoittokuntaGame := preload("res://scripts/soittokunta_game.gd")
+const LehdenjakoGame := preload("res://scripts/lehdenjako_game.gd")
 const BusTraffic := preload("res://scripts/linja_autoliikenne.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 
@@ -7203,6 +7204,31 @@ func _build_tori() -> void:
 	if B.diag():
 		print("KAJAANI tori %.0f x %.0f m, pöytiä %d, autoja %d, peilattu %s" % [sz.x, sz.y, gi, used, root.transform.basis.determinant() < 0.0])
 	_build_soittokunta_spot()
+	_build_lehdenjako_spot()
+
+
+## Kainuun Sanomien jakelu (#111 idea 10, lehdenjako_game.gd): kyltti tolpassa talon (Kauppakatu 34) seinustalla ja
+## E-paikka oven edessä. Ovi on talon oma (LehdenjakoGame.site -> _door_for), kuten pelin luukut ja raput.
+var lehdenjako_yaw := 0.0
+
+
+func _build_lehdenjako_spot() -> void:
+	var st := LehdenjakoGame.site(self, LehdenjakoGame.KS_ADDR)
+	if st.is_empty():
+		return
+	var wall: Vector2 = st.wall
+	var out: Vector2 = st.out
+	var sp := wall + out * 0.7 + (st.tan as Vector2) * 1.9  # tolppa oven pielessä, ei oven edessä
+	var gy := h(sp.x, sp.y)
+	B.sign_pole(self, Vector3(sp.x, gy, sp.y), 2.0)
+	var plate := B.sign_plate(self, "KAINUUN SANOMAT · JAKELU\nLEHDENJAKAJIA OTETAAN\nILTAISIN KLO 21 ALKAEN", Color(0.97, 0.97, 0.95), Color(0.1, 0.1, 0.12), 0.3, 44,
+		Color(0.1, 0.1, 0.12))
+	plate.scale = Vector3.ONE * (0.72 / float(plate.get_meta("height")))
+	plate.position = Vector3(sp.x, gy + 2.0, sp.y)
+	plate.rotation.y = atan2(out.x, out.y)
+	var ssp := wall + out * 2.4
+	spots["lehdenjako"] = [Vector3(ssp.x, h(ssp.x, ssp.y), ssp.y), "[E] Kainuun Sanomat: yöksi lehdenjakoon (klo 21 jälkeen)", 3.0]
+	lehdenjako_yaw = atan2(out.x, out.y)  # kävelijä kasvot oveen päin (kamera kadun puolella)
 
 
 ## Siirtää pisteen vähintään min_d metrin päähän sotilassoittokunnan marssireitin väylästä torin laidalla

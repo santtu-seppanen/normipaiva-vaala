@@ -1269,6 +1269,17 @@ kohdistimen liike, reunan kierto ja seuraava kortti, leima, väärä leima ja v�
 ohjattu `rig`:llä), toinen kierros salin pelaajalle, palkinnot, kello, päiväraja, toinen ilta estetty, pääpalkinto
 (ostokortti), keskeytys ja täydellisen pelaajan voitto-osuus simuloituna (300 kierrosta, 20–50 %). Kuvat `_bingo_ovi`,
 `_alku`, `_huuto`, `_vaara_huuto`, `_rivi`, `_bingo`, `_voitto`, `_kierros2`, `_havio`, `_loppu`, `_kaksi_rivia`, `_paavoitto` sekä `_talo` ja `_katutaso` (julkisivu kadun yli, vertailu 1989 kuvaan).
+`--scene=lehdenjako` (`tools/testit/lehdenjako.gd`): lehdenjako Kainuun Sanomien talolta. Kyltti ja E-paikka
+Kauppakatu 34:n ovella, ei jakoa päivällä, aloitus illalla, paikat (8 tilaajaa, 12 laatikkoa ja rappua, 2 koiraa, 4
+märkää kivetystä; jokaisella tilaajalla talon oma ovi, eteen pääsee, alle 200 m talolta), lehti tilaajan luukkuun,
+jo jaettuun ei toista, naapurin laatikko on väärä, märällä kivetyksellä kävellen ei liukastu ja juosten liukastuu
+(lehti kastuu), kastunut lehti rappuun, koira nukkuu kävellessä, herää juoksuun (kello hyppää), puree, pysyy ketjun
+mitassa ja rauhoittuu, kello 6.00 päättää jaon, tulos ja palkka, aamu (päivä vaihtuu, kello 8, kävelijä jakelun
+ovella, liikenne takaisin), botin läpipeluu (8/8, 30 mk, maine +2) ja keskeytys. Testi asettaa kävelijän paikalleen
+ja vauhdin `test_speed`-kentällä (ei kävele reittiä) ja jakaa `press()`-kutsulla. Kuvat `_kyltti`, `_talo`, `_alku`,
+`_paikka0..7` ja `_ylta0..7` (jokainen tilaaja edestä ja ylhäältä), `_luukulla`, `_lahi_luukku`, `_liukastui`,
+`_rapulla`, `_lahi_rappu`, `_lahi_koira`, `_koira_nukkuu`, `_koira_puree`, `_lahi_koira_hereilla`, `_loppu`, `_aamu`
+ja `_botti`.
 `--scene=soittokunta` (`tools/testit/soittokunta.gd`): Kainuun Sotilassoittokunnan rumpalina. Kyltti ja E-paikka
 Kauppakadulla, ei marssia arkena eikä lauantai-iltana, aloitus lauantaina klo 12, reitti (pituus, kulmat, viiva,
 nuotit, katsojat), rajaus (rumpali vähintään 90 px, tamburimajuri ja eturivi ruudulla), tarkat lyönnit (tahti nousee,
