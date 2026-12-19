@@ -458,6 +458,24 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   1,2 s, kuva tarkentuu ja muistikirja aukeaa: laji valitaan kolmesta (vasen/oikea, E). Väärä merkintä pyyhitään ja
   oikean lajin tuntomerkit kerrotaan. Lopuksi muistikirjan sivu; varmat lajit menevät bongauslistaan (tallentuu), hyvä
   reissu laskee stressiä ja kalasääski on oma ensikertansa. Ei rahaa.
+- **Vaalihuoneen vahtimestari: EU-kansanäänestys 1994** (#111 idea 5, `vaalihuone_game.gd`, `main.gd _start_vaalihuone`):
+  kunnantalon pääovesta (pihalla kyltti VAALIHUONE · EU-KANSANÄÄNESTYS · SUNNUNTAINA KLO 9–20) sunnuntaisin klo 9–20,
+  kerran päivässä, ei humalassa. Oma 3D-lavastus: sali vaalihuoneena (vaalilautakunnan pöytä, vaaliluettelo, lippupino,
+  leimasin, kaksi verhollista äänestyskoppia, sinetöity vaaliuurna, Suomen lippu), pelaaja ja lautakunnan puheenjohtaja
+  pöydän takana, 14 äänestäjää jonossa (iltapäivällä ruuhka). Äänestäjä näyttää todistuksen (kortti oikealla alhaalla)
+  ja vasemmalla on vaaliluettelon aukeama: toiminto antaa lipun, taakse käännyttää. Lipun saa, kun nimi on luettelossa
+  ilman ennakkomerkintää ja henkilöllisyys selviää (todistuksessa sama nimi, tai lautakunta tuntee: Reiska ja
+  Helvi-mummo tulevat ilman papereita). Käännytettäviä: alle 18-vuotiaat (eivät ole luettelossa), Säräisniemen
+  äänestysalueen asukas, ennakkoon jo äänestäneet, vaimon passilla tullut isäntä ja paperiton tuntematon. Hyväksytty
+  käy kopissa (verho kiinni), palaa pöydälle ja lippu leimataan hypyllä, kun heiluva leimasin on lipun kohdalla (siisti
+  tai suttuinen leima), ja pudottaa lipun uurnaan. Virheet: lippu äänioikeudettomalle = vaalivirhe, äänioikeutetun
+  käännytys = valitus, 18 s odottanut lähtee. Pisteet: oikea päätös 10, siisti leima 3; kiitettävä vähintään 88 %
+  ilman vaalivirheitä, hyvä 60 %. Palkkio 35/28/20 mk, kiitettävästä maine +2, hyvästä +1; kello +120 min.
+  Vaalisalaisuus: peli ei näytä, miten kukaan äänestää. Lopputaulussa illan radiouutisten tulos: koko maa kyllä 56,9 %,
+  Kainuun lääni ei 64,45 % (en.wikipedia: 1994 Finnish European Union membership referendum). Keksittyä tai
+  epävarmaa: Vaalan äänestyspaikka (kunnantalo on arvaus) ja sali (sisäkuvaa ei ole), henkilöt ja nimet, sääntöjen
+  yksinkertaistus, leimausmekaniikka, palkkio ja se, että ohikulkija pääsee vahtimestariksi; pelissä ei ole kalenteria,
+  joten vaalisunnuntai toistuu joka sunnuntai. Testi `--scene=vaalihuone`.
 - **Kevätjuhla ja Suvivirsi Vaalan kirkossa** (#111 idea 20, `suvivirsi_game.gd`, `main.gd _start_suvivirsi`): kirkon
   pääovelta (Järvikyläntie 3) lauantaisin klo 9–12, kerran päivässä; muulloin ovi on lukossa. Koulun kevätjuhlassa
   Santtu on kanttorin ja lapsikuoron apuri (oma 3D-lavastus: kirkkosali, alttari, urut ja kanttori, lapsikuoro
