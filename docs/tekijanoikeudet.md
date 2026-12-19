@@ -93,12 +93,13 @@
 - Hahmot: [MakeHuman](https://makehumancommunity.org) ja MPFB 2 (Blender-laajennus, koodi GPL, käytössä vain työkaluna
   `tools/blender/luo_hahmot.py`, ei kuulu peliin). Rungot, vaatteiden pohjat, hiukset, kengät, silmät ja tekstuurit
   (`assets/characters/mpfb/`) ovat MakeHuman system assets -paketista, lisenssi **CC0** (base mesh, targetit ja assetit), ja ne on
-  muokattu (pienennetyt tekstuurit, rungosta leikatut paidat ja housut; saunan jalkaterät ja perusverkon apugeometriasta
+  muokattu (pienennetyt tekstuurit, rungosta leikatut paidat, housut ja bikinit; saunan jalkaterät ja perusverkon apugeometriasta
   `helper-genital` tehdyt miesten sukuelimet ja rungon haaran pinnasta muotoiltu naisen häpy, `*_lisa.glb`; MPFB:n omia ihotekstuureja ei käytetä).
 - Animaatiot (ja vanhat Superhero-hahmomallit): [Quaternius](https://quaternius.com) — Universal Base Characters ja
   Universal Animation Library, **CC0** (lisenssit kansiossa `assets/characters/`).
-- Stripparin vartalon koeleivonnan kuva (`docs/kuvat/strippari_koeleivonta.png`): MakeHuman-rungoista (CC0) Blenderin
-  Workbenchillä renderöity vertailukuva.
+- Stripparin vartalon koeleivonnan kuva (`docs/kuvat/strippari_koeleivonta.png`), voimakkuusvertailu
+  (`docs/kuvat/strippari_voimakkuus.png`) ja bikinikuva (`docs/kuvat/bikinit.png`): MakeHuman-rungoista (CC0) Blenderin
+  Workbenchillä renderöidyt vertailukuvat.
 - Pentin BangBus -mainosjuliste (`docs/kuvat/pentin_bangbus_juliste.png`): pelin omista 3D-malleista renderöity kuva,
   tekstit [Inter](https://rsms.me/inter/)-fontilla (**SIL Open Font License 1.1**; kuvaan piirretty teksti, fonttia ei
   jaeta). Kansiossa on `.gdignore`, joten kuva ei tule pelin mukaan.
