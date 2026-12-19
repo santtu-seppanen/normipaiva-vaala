@@ -24,6 +24,7 @@ const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Atm := preload("res://scripts/atm.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const KeittoGame := preload("res://scripts/keitto_game.gd")
+const SoittokuntaGame := preload("res://scripts/soittokunta_game.gd")
 const BusTraffic := preload("res://scripts/linja_autoliikenne.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 
@@ -7174,11 +7175,16 @@ func _build_tori() -> void:
 		var tx := -hx + k * sz.x / 8.0
 		var tz := hz + 6.0 + rng.randf_range(-1.5, 1.5)
 		var g: Vector3 = root.transform * Vector3(tx, 0, tz)
-		if not is_water(g.x, g.z):
-			trees.append({"pos": Vector3(g.x, h(g.x, g.z), g.z), "h": rng.randf_range(14.0, 19.0), "sp": Forest.BIRCH if k % 3 else Forest.ASPEN})
+		# Puurivi osui torin laidan kevyen liikenteen väylälle (sotilassoittokunnan marssireitti): rungot väylän viereen.
+		var gp := _off_parade_path(Vector2(g.x, g.z), 3.8, false)
+		if not is_water(gp.x, gp.y):
+			trees.append({"pos": Vector3(gp.x, h(gp.x, gp.y), gp.y), "h": rng.randf_range(14.0, 19.0), "sp": Forest.BIRCH if k % 3 else Forest.ASPEN})
 	for tx: float in [-hx * 0.25, hx * 0.25]:
 		var g2: Vector3 = root.transform * Vector3(tx, 0, hz + 3.0)
-		trees.append({"pos": Vector3(g2.x, h(g2.x, g2.z), g2.z), "h": 22.0, "sp": Forest.SPRUCE})
+		# Ison kuusen alaoksat ulottuvat yli viiden metrin päähän: puiston puolelle, ettei väylä jää oksiston sisään.
+		var gp2 := _off_parade_path(Vector2(g2.x, g2.z), 8.0, true)
+		if not is_water(gp2.x, gp2.y):
+			trees.append({"pos": Vector3(gp2.x, h(gp2.x, gp2.y), gp2.y), "h": 22.0, "sp": Forest.SPRUCE})
 	var f := Forest.new()
 	f.name = "TorinPuut"
 	add_child(f)
@@ -7196,6 +7202,55 @@ func _build_tori() -> void:
 			(l as Label3D).scale.x *= -1.0
 	if B.diag():
 		print("KAJAANI tori %.0f x %.0f m, pöytiä %d, autoja %d, peilattu %s" % [sz.x, sz.y, gi, used, root.transform.basis.determinant() < 0.0])
+	_build_soittokunta_spot()
+
+
+## Siirtää pisteen vähintään min_d metrin päähän sotilassoittokunnan marssireitin väylästä torin laidalla
+## (soittokunta_game.gd ROUTE, PUISTO_I:stä loppuun). Piste pysyy omalla puolellaan; park = aina torilta poispäin.
+func _off_parade_path(p: Vector2, min_d: float, park: bool) -> Vector2:
+	var best := Vector2.INF
+	var bn := Vector2.ZERO
+	for i in range(SoittokuntaGame.PUISTO_I, SoittokuntaGame.ROUTE.size() - 1):
+		var a: Vector2 = SoittokuntaGame.ROUTE[i]
+		var b: Vector2 = SoittokuntaGame.ROUTE[i + 1]
+		var c := Geometry2D.get_closest_point_to_segment(p, a, b)
+		if c.distance_to(p) < best.distance_to(p):
+			best = c
+			bn = (b - a).normalized().orthogonal()
+	if best.distance_to(p) >= min_d:
+		return p
+	var n := (p - best).normalized() if best.distance_to(p) > 0.05 else bn
+	if park and n.dot(TORI - best) > 0.0:
+		n = -n
+	return best + n * min_d
+
+
+## Sotilassoittokunnan lähtöpaikka Kauppakadulla (#111 idea 14, soittokunta_game.gd ROUTE): kyltti tolpassa jalkakäytävän
+## reunassa ja E-paikka sen edessä kadun puolella. Puoli valitaan niin, ettei tolppa jää talon sisään.
+func _build_soittokunta_spot() -> void:
+	var a: Vector2 = SoittokuntaGame.ROUTE[0]
+	var d: Vector2 = (SoittokuntaGame.ROUTE[1] - a).normalized()
+	var right := Vector2(-d.y, d.x)
+	var sp := Vector2.INF
+	var side := 1.0
+	for sd: float in [1.0, -1.0]:
+		var q: Vector2 = a + d * 3.0 + right * sd * 5.0
+		if _no_building(q, 1.0):
+			sp = q
+			side = sd
+			break
+	if sp == Vector2.INF:
+		return
+	var gy := h(sp.x, sp.y)
+	B.sign_pole(self, Vector3(sp.x, gy, sp.y), 2.0)
+	var plate := B.sign_plate(self, "KAINUUN SOTILASSOITTOKUNTA\nMARSSI TORILLE LA KLO 12", Color(0.2, 0.3, 0.2), Color(0.96, 0.94, 0.86), 0.3, 44,
+		Color(0.96, 0.94, 0.86))
+	plate.scale = Vector3.ONE * (0.66 / float(plate.get_meta("height")))
+	plate.position = Vector3(sp.x, gy + 2.05, sp.y)
+	var to_street := -right * side
+	plate.rotation.y = atan2(to_street.x, to_street.y)  # teksti kadulle
+	var ssp := sp + to_street * 1.4
+	spots["soittokunta"] = [Vector3(ssp.x, h(ssp.x, ssp.y), ssp.y), "[E] Sotilassoittokunta: rumpaliksi marssille torille (la klo 11–14)", 3.0]
 
 
 ## Nauhat meshiksi ilman välimuistiin tallennusta (torin pinta lisätään katujen jälkeen).

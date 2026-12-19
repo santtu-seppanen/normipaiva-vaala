@@ -759,6 +759,27 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     1,5 h. Hyvästä illasta (≥ 80 %) saa päiväkirjan sivutehtävän "Ensi-ilta" (`teatteri_valmis`) ja kerran maine +1.
     Lavamieheksi pääsee kerran päivässä, ja Mantan Grillillä kerrotaan asiasta juoruna. Keksittyä: näytelmä,
     näyttelijät, vaiheet, esitysaika ja näyttämön sisätila (V-184). Testi `--scene=teatteri`.
+  - **Sotilassoittokunnan rumpalina** (#111 idea 14, `soittokunta_game.gd`, `kajaani.gd _build_soittokunta_spot`,
+    `main.gd _start_soittokunta`): Kauppakadun ja Urho Kekkosen kadun kulmassa on kyltti "Kainuun Sotilassoittokunta,
+    marssi torille la klo 12". Lauantaisin klo 11–14 pelaaja pääsee kerran päivässä (selvin päin) kuumeisen rumpalin
+    tilalle. Peli on pelimaailmassa 3D:nä: tamburimajuri sauvoineen ja kaksitoista soittajaa neljässä rivissä
+    (trumpetit, klarinetit, pasuunat ja baritonitorvi, takarivissä tuuba, pelaaja pikkurumpuineen ja bassorumpu)
+    marssivat Kauppakatua torin ohi, kääntyvät oikealle Lönnrotinkadulle ja uudelleen oikealle torin laidan kevyen
+    liikenteen väylälle ja pysähtyvät Pietari Brahen patsaan kohdalle (noin 220 m, 116 iskua minuutissa, askel 75 cm).
+    Ruudun alareunassa on rumpurata: vasen ja oikea kapula (A ja D) lyödään, kun nuotti on osumaviivalla (tarkka alle
+    0,055 s, hyvä alle 0,13 s; tyhjään lyöty on harhalyönti). Tahtimittari seuraa osumia: hyvällä tahdilla lähellä
+    seisova yleisö taputtaa iskuun, huonolla rivit hajoavat ja torvet soivat epävireessä. Ennen kumpaakin kulmaa
+    tamburimajuri nostaa sauvan, ja kulmassa lyödään merkkilyönti (E) kultaisen nuotin kohdalla. Patsaan lähellä E
+    pysäyttää soittokunnan: osasto ottaa vielä yhden tai kaksi askelta, ja tavoite on maahan vedetty viiva kahden
+    Suomen viirin välissä (metrin sisään täydet, 2,5 m puolet; ohi marssivan osaston pysäyttää tamburimajuri).
+    Pysähdyttyään osasto kääntyy patsaaseen päin ja yleisö taputtaa. Pisteet: 70 % lyöntien tarkkuudesta, 15 %
+    merkkilyönneistä ja 15 % pysäytyksestä (kiitettävä 85, hyvä 65, tyydyttävä 45). Rahaa ei saa: kapellimestari
+    tarjoaa torikahvit ja munkin (nälkä), moraali nousee ja maine +3, +2 tai +1; kello etenee 40 min ja pelaaja jää
+    torin laitaan. Marssi on tehty peliä varten (oma 16 tahdin sävel, syntetisoidut torvet, tuuba ja rummut).
+    **Keksittyä:** Kainuun Sotilassoittokunta toimi Kajaanissa 1990–2013, mutta marssi tällä reitillä, lauantai ja
+    kellonaika, ohikulkija rumpalina, tamburimajurin merkit ja pysäytys rumpalin merkistä ovat keksittyjä. Asu (harmaa
+    puku, lippalakki, musta vyö ja messinkinapit) ja soitinkokoonpano ovat arvioita: kuvaa soittokunnasta ei löytynyt.
+    Torin rannan puoleinen puurivi ja kaksi isoa kuusta (pelin omaa koristelua) siirrettiin väylän päältä sen viereen.
   - **Muikkukeittokoju Kauppatorilla** (#111 idea 13, `keitto_game.gd`, `kajaani.gd _build_tori`, `main.gd
     _start_keitto`): torin rannan puoleisella reunalla keskimmäisten penkkien välissä on sinivalkoraitainen katos ja
     MUIKKUKEITTOA-kyltti (tiskissä "Annos ja ruisleipä 12 mk"). Kojua pitää Aune, ja lounasaikaan klo 10–15 pelaaja
