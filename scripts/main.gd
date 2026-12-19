@@ -3366,6 +3366,68 @@ var _lintu_game: Node3D
 var lintu_lajit: Array = []  # kaikki koskaan varmasti bongatut lajit (lintu_game.gd LAJIT-avaimet)
 
 
+## Kevätjuhla ja Suvivirsi Vaalan kirkossa (#111 idea 20, suvivirsi_game.gd): kirkon ovelta lauantaisin klo 9–12
+## (koulun päättäjäiset ovat lauantaina; juhannuksen tapaan juhla toistuu pelin joka viikko), kerran päivässä.
+## Vapaaehtoistyötä: ei palkkaa, juhlan jälkeen kirkkokahvit seurakuntasalissa. Keksittyä: että Vaalan koulun kevätjuhla
+## pidettiin kirkossa, kanttori, opettaja ja kirkkosalin sisustus.
+const SuvivirsiGame := preload("res://scripts/suvivirsi_game.gd")
+const SUVIVIRSI_WD := 5  # lauantai
+const SUVIVIRSI_AIKA := Vector2(9 * 60, 12 * 60)
+const SUVIVIRSI_GAME_MIN := 60.0
+var _suvi_game: CanvasLayer
+var _suvi_day := -1
+
+
+func _start_suvivirsi(force := false) -> bool:
+	if _suvi_game != null:
+		return false
+	if not force and (_weekday() != SUVIVIRSI_WD or not _between(clock_min, SUVIVIRSI_AIKA)):
+		_show_message("Kirkon ovi on lukossa. Ilmoitustaululla: KOULUN KEVÄTJUHLA LAUANTAINA KLO 9–12, LAPSIKUORO LAULAA SUVIVIRREN. Tänään on %s." % WEEKDAYS[_weekday()], 4.5)
+		return false
+	if not force and _suvi_day == day:
+		_show_message("Juhla on jo ohi: lapset juoksevat pihalla todistukset kädessä.", 3.0)
+		return false
+	_suvi_day = day
+	_act_begin("minigame")
+	tilat.first("kevatjuhla", 0.2)
+	Sfx.play("door", -6.0)
+	var g := SuvivirsiGame.new()
+	g.finished.connect(_on_suvivirsi_finished)
+	_suvi_game = g
+	add_child(g)
+	return true
+
+
+func _on_suvivirsi_finished(r: Dictionary) -> void:
+	_suvi_game = null
+	_act_end()
+	var msg := ""
+	if r.get("quit", false):
+		_advance_clock(15.0)
+		tilat.add("stressi", -0.05)  # suurempi on parempi: kesken lähteminen nolottaa
+		msg = "Hiivit ulos kesken juhlan. Kanttori katsoi perään urkujen takaa."
+	else:
+		_advance_clock(SUVIVIRSI_GAME_MIN)
+		_eat(0.2)
+		var fame := 0.0
+		match String(r.get("arvosana", "")):
+			"Kiitettävä":
+				tilat.first("suvivirsi_kiitettava", 0.4)
+				tilat.add("moraali", 0.2)
+				fame = 2.0
+			"Hyvä":
+				tilat.add("moraali", 0.12)
+				fame = 1.0
+			_:
+				tilat.add("moraali", 0.04)
+		tilat.add("stressi", 0.08)
+		maine = clampf(maine + fame, 0.0, 100.0)
+		msg = "Kevätjuhla Vaalan kirkossa (%s): sävelessä %d %% nuoteista. Todistukset jaettiin, ja seurakuntasalissa oli kirkkokahvit ja pullaa.%s" % [
+			String(r.get("arvosana", "")).to_lower(), roundi(float(r.get("osuus", 0.0)) * 100.0), " Maine +%d." % int(fame) if fame > 0.0 else ""]
+	_save_game()
+	_show_message(msg, 6.0)
+
+
 func _start_lintu(force := false) -> bool:
 	var vl: Node3D = mopo_trip.vaala
 	if _lintu_game != null or vl == null or vl.lintu_spot == Vector3.ZERO:
@@ -13998,6 +14060,8 @@ func _on_vaala_door(id: String) -> void:
 			_start_muikku()
 		"lintu":
 			_start_lintu()
+		"kirkko":
+			_start_suvivirsi()
 		"lavalaituri":
 			_start_boat_vaala("lava")
 		"salminen":
@@ -16021,6 +16085,7 @@ func _load_game() -> void:
 	_keitto_day = cfg.get_value("paivarajat", "keitto", -1)
 	_muikku_day = cfg.get_value("paivarajat", "muikku", -1)
 	_lintu_day = cfg.get_value("paivarajat", "lintu", -1)
+	_suvi_day = cfg.get_value("paivarajat", "suvivirsi", -1)
 	lintu_lajit = Array(cfg.get_value("lintubongaus", "lajit", []))
 	cooper_best = cfg.get_value("varuskunta", "cooper_ennatys", 0)
 	_tv_gossip = cfg.get_value("peli", "juoru_tv", false)
@@ -16141,6 +16206,7 @@ func _save_game() -> void:
 	cfg.set_value("paivarajat", "keitto", _keitto_day)
 	cfg.set_value("paivarajat", "muikku", _muikku_day)
 	cfg.set_value("paivarajat", "lintu", _lintu_day)
+	cfg.set_value("paivarajat", "suvivirsi", _suvi_day)
 	cfg.set_value("lintubongaus", "lajit", lintu_lajit)
 	cfg.set_value("varuskunta", "cooper_ennatys", cooper_best)
 	# Seuraavan aamun juorut ja Santun vauhti: eivät saa kadota tallennuksen yli.
@@ -18949,7 +19015,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto":
+				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
