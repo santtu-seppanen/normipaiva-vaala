@@ -29095,6 +29095,67 @@ func _maybe_screenshot() -> void:
 				print("TESTI VIKA junalippu jäi voimaan yön yli")
 			print("KJ valmis")
 			get_tree().quit()
+		"kaarmetanssi":
+			# Titty Twisterin käärmetanssija (kaarmetanssi.gd, pyyttoni.gd): kuvat edestä, sivulta ja ylhäältä tanssin
+			# vaiheista (asento A, siirtymä, asento B) ja lähikuva käärmeen päästä.
+			var shot := func(suffix: String) -> void:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+			var tw := 0
+			while (cutscene.busy or state != "ulkona") and tw < 600:
+				await get_tree().process_frame
+				tw += 1
+			clock_min = 21.0 * 60.0
+			_ensure_kajaani()
+			kajaani.ensure_built()
+			_enter_kajaani()
+			for i in 30:
+				await get_tree().process_frame
+			kajaani.enter_at(kajaani.spots["titty_twister"][0], 0.0)
+			for i in 10:
+				await get_tree().process_frame
+			_on_kajaani_acted("titty_twister")
+			for i in 40:
+				await get_tree().process_frame
+			if state != "in_kbaari" or kbaari_int.stage_snake == null:
+				print("TESTI VIKA kaarmetanssi: Titty Twisteriin ei päästy tai tanssijalla ei ole käärmettä")
+			else:
+				var KB = kbaari_int
+				var dn: Node3D = KB.stage_dancer
+				var kt = KB.stage_snake
+				var fc := Camera3D.new()
+				fc.fov = 40.0
+				KB.add_child(fc)
+				fc.current = true
+				var fwd := (dn.global_basis * Vector3(0, 0, -1)).normalized()
+				var rgt := (dn.global_basis * Vector3(1, 0, 0)).normalized()
+				var chest := dn.global_position + Vector3.UP * 1.3
+				var views := {"edesta": chest + fwd * 2.2 + Vector3.UP * 0.1, "sivulta": chest + rgt * 2.2,
+					"ylhaalta": chest + Vector3.UP * 0.95 + fwd * 0.35}
+				if OS.get_environment("KAARME_VIDEO") != "":
+					# Videoksi (aja.sh --video): kamera kiertää hitaasti tanssijan edessä kaksi asentokierrosta.
+					var t0: float = kt._t
+					while kt._t - t0 < 26.0:
+						var u: float = (kt._t - t0) / 26.0
+						var ang: float = lerpf(-0.9, 0.9, 0.5 - 0.5 * cos(u * TAU))
+						var dist: float = lerpf(2.6, 1.6, 0.5 - 0.5 * cos(u * TAU * 2.0))
+						var eye: Vector3 = chest + (fwd * cos(ang) + rgt * sin(ang)) * dist + Vector3.UP * 0.05
+						fc.look_at_from_position(eye, chest + Vector3.DOWN * 0.05, Vector3.UP)
+						await get_tree().process_frame
+				for t_s: float in ([] if OS.get_environment("KAARME_VIDEO") != "" else [2.0, 6.5, 9.0, 13.5]):
+					while kt._t < t_s:
+						await get_tree().process_frame
+					var tag := "%04.1f" % t_s
+					for vn: String in views:
+						fc.look_at_from_position(views[vn], chest + Vector3.DOWN * 0.1, Vector3.UP if vn != "ylhaalta" else fwd)
+						await shot.call("_%s_%s.png" % [vn, tag])
+					var hp: Vector3 = kt.snake.global_transform * kt.snake._p[kt.snake._p.size() - 1]
+					fc.look_at_from_position(hp + fwd * 0.45 + rgt * 0.15 + Vector3.UP * 0.08, hp, Vector3.UP)
+					await shot.call("_paa_%s.png" % tag)
+					print("KAARME %s s: asento %.2f, pää %s" % [tag, kt.pose_w(), hp - dn.global_position])
+				fc.look_at_from_position(KB.to_global(Vector3(1.5, 1.7, 1.2)), dn.global_position + Vector3.UP * 1.1)
+				await shot.call("_sali.png")
+				fc.queue_free()
 		"kajaani_baarit":
 			# Kajaanin baarit 1999 sisältä (docs/pelin-sisalto.md "Baarit ja kauppa 1999"): kadun E-pisteestä sisään
 			# (tila in_kbaari), kuva sisältä, tiskiltä tuoppi (rahat vähenevät), istujat eivät mene kalusteiden läpi
