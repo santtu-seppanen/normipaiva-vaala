@@ -1278,6 +1278,15 @@ läpipeluu (vähintään 5 annosta). Asiakasjärjestys ohjataan `rig`:llä ja ke
 `_koju_takaa`, `_koju_ylta`, `_tori`, `_grilli` (torin vanhan grillikioskin kyltti: torin kehys on peilattu, ja tekstien
 pitää näkyä oikein päin), `_alku`, `_perkaus`, `_mummo`, `_annostelu`, `_kiitos`, `_liian_kuuma`, `_laiha`, `_kiehuu`,
 `_loppu`, `_paluu`, `_botti`.
+`--scene=vaalihuone` (`tools/testit/vaalihuone.gd`): vaalihuoneen vahtimestari Vaalan kunnantalolla. Säännöt
+(`oikeus()`: 7 äänioikeutettua 14:stä), kunnantalon ovi, vihje ja kyltti, lukossa maanantaina ja sunnuntaina klo 21,
+aloitus sunnuntaina klo 10, rajaus (pöytä, leimauspaikka, uurna, kopit, ovi, jonon viimeinen paikka ja puheenjohtaja
+ruudulla, pelaaja vähintään 90 px), lipun anto ja koppi, siisti ja suttuinen leima, vaalivirhe, valitus, jonosta
+lähtenyt, loppu (11 oikein, arvosana hyvä), paluu (palkkio, kello +120, päiväraja, ensikerta), toinen kerta estetty,
+keskeytys ilman palkkiota ja botin läpipeluu (14/14, kiitettävä, maine +2). Testi ohjaa `auto`-tilassa (`press`,
+`skip_wait`, `press_end`). Kuvat `_ovi`, `_kyltti`, `_kyltti_b` (pelimaailma), `_alku`, `_tiski`, `_passi`,
+`_vaara_passi`, `_ei_todistusta`, `_ennakko`, `_vaalivirhe`, `_kopissa`, `_leima`, `_leimattu`, `_jono`, `_loppu`,
+`_paluu` ja lähikuvat (`set_cam`): `_lahi_poyta`, `_lahi_uurna`, `_lahi_kopit`, `_lahi_jono`, `_huone`, `_ylta`.
 `--scene=vala` (`tools/testit/vala.gd`): valatilaisuus Hoikankankaan Lippukentällä. E-paikka, kyltti ja vihje, kiinni
 klo 16 ja maanantaina, aloitus perjantaina klo 12:30, rivistö (14 sotilasta, pelaaja eturivissä), rajaus (pelaaja
 vähintään 60 px; rivistö, komentaja, esilukija ja lippu ruudulla), ASENTO oikein, huojunta ilman korjausta (kallistus
