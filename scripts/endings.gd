@@ -43,6 +43,7 @@ const ENDINGS := [
 	["megamanta", "Mega Mantan kuningas", "Mantan Grillin pihapöydässä tulisella enemmän Mega Mantoja kuin jääkäri Heikkinen. Heikkinen laski paperit ja mittasi sämpylät, eikä usko vieläkään."],
 	["karolineburg", "Illalliset Karolineburgissa", "Kartanon sali kynttilänvalossa: maljat isännän pöytään, keitto tohtori Lönnrotille ja hiljaa runon aikana. Näin sen on täytynyt mennä, ainakin melkein."],
 	["keisarin_kyyti", "Keisarin kyyti", "Vuosi 1819, metsätie Oulujärven rantaan ja ohjakset sinun käsissäsi. Kuopat kierrettiin, kapulasilta ylitettiin hiljaa, eikä keisarin hattu pudonnut."],
+	["penkkarit", "Penkkarit Kauppakadulla", "Helmikuu, pakkasta neljätoista astetta ja säkki karkkia rekan lavalla. Lapset saivat, mummot saivat ja lehtori sai yhden."],
 ]
 
 ## Oikeat onnelliset loput: päivä päättyy loppukohtaukseen (mökkibileet). Muut ovat
