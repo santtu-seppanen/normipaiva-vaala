@@ -3564,6 +3564,65 @@ func _on_vaalihuone_finished(r: Dictionary) -> void:
 	_show_message(msg, 6.0)
 
 
+## Keisarin kyyti Keisarintiellä (#111 idea 1, keisarin_kyyti_game.gd): Neittävässä Keisarintien muistotaululta
+## (vaala.gd keisari_spot, ovi "keisarintie") kuviteltu kyyti vuodelta 1819. Perille päässyt kyyti (vähintään
+## välttävä) on legendaarinen hetki "keisarin_kyyti"; ensimmäisestä mielihyvä +5 ja kiitettävästä maine +1 kerran.
+## Ei rahaa. Kello +20 min (kesken lopetettu +5).
+const KeisarinKyytiGame := preload("res://scripts/keisarin_kyyti_game.gd")
+const KYYTI_GAME_MIN := 20.0
+const KYYTI_MIELIHYVA := 5.0
+var _kyyti_game: CanvasLayer
+var _kyyti_kello := 0.0
+
+
+func _start_keisarin_kyyti(force := false) -> bool:
+	var vl: Node3D = mopo_trip.neittava
+	if _kyyti_game != null or vl == null or vl.keisari_spot == Vector3.ZERO:
+		return false
+	if not force and tilat.value("humala") > 0.3:
+		_show_message("Taulun kirjaimet tanssivat. Keisarin kyyti on parempi kuvitella selvin päin.", 3.5)
+		return false
+	tilat.first("keisarintie_taulu", 0.2)
+	_kyyti_kello = clock_min
+	_act_begin("minigame")
+	var g := KeisarinKyytiGame.new()
+	g.finished.connect(_on_keisarin_kyyti_finished)
+	_kyyti_game = g
+	add_child(g)
+	return true
+
+
+func _on_keisarin_kyyti_finished(r: Dictionary) -> void:
+	var vl: Node3D = mopo_trip.neittava
+	walker_out.global_position = vl.to_global(vl.keisari_spot + Vector3(0, 0.6, 0))
+	walker_out.velocity = Vector3.ZERO
+	_mopo_dry = walker_out.global_position
+	_kyyti_game = null
+	_act_end()
+	if r.get("quit", false):
+		_advance_clock(5.0)
+		_show_message("Ajatus katkesi kesken kyydin. Keisarintie on taas hiljainen metsäpolku.", 3.5)
+		return
+	_advance_clock(maxf(0.0, KYYTI_GAME_MIN - (clock_min - _kyyti_kello)))
+	var msg := ""
+	if r.get("kaatui", false):
+		msg = "Keisarin kyyti kaatui tien sivuun. Taululta voi kuvitella matkan uudelleen."
+	else:
+		msg = "Keisarin kyyti perillä Oulujärven rannassa: %s (mukavuus %d %%)." % [String(r.arvosana).to_lower(), int(round(float(r.mukavuus) * 100.0))]
+		if String(r.arvosana) == "Heikko":
+			msg += " Keisari hieroi selkäänsä. Taululta voi yrittää uudelleen."
+		else:
+			if tilat.first("keisarin_kyyti", 0.3):
+				mielihyva = clampf(mielihyva + KYYTI_MIELIHYVA, 0.0, 100.0)
+				msg += " Mielihyvä +%d." % int(KYYTI_MIELIHYVA)
+			if String(r.arvosana) == "Kiitettävä" and tilat.first("keisarin_kyyti_kiitettava", 0.3):
+				maine = clampf(maine + 1.0, 0.0, 100.0)
+				msg += " Maine +1."
+			_ending("keisarin_kyyti")
+	_save_game()
+	_show_message(msg, 5.0)
+
+
 func _start_lintu(force := false) -> bool:
 	var vl: Node3D = mopo_trip.vaala
 	if _lintu_game != null or vl == null or vl.lintu_spot == Vector3.ZERO:
@@ -14534,6 +14593,8 @@ func _on_vaala_door(id: String) -> void:
 			_start_muikku()
 		"lintu":
 			_start_lintu()
+		"keisarintie":
+			_start_keisarin_kyyti()
 		"kirkko":
 			_start_suvivirsi()
 		"vaalihuone":
@@ -19575,7 +19636,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg":
+				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.

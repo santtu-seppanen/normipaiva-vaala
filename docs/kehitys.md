@@ -1269,6 +1269,17 @@ kohdistimen liike, reunan kierto ja seuraava kortti, leima, väärä leima ja v�
 ohjattu `rig`:llä), toinen kierros salin pelaajalle, palkinnot, kello, päiväraja, toinen ilta estetty, pääpalkinto
 (ostokortti), keskeytys ja täydellisen pelaajan voitto-osuus simuloituna (300 kierrosta, 20–50 %). Kuvat `_bingo_ovi`,
 `_alku`, `_huuto`, `_vaara_huuto`, `_rivi`, `_bingo`, `_voitto`, `_kierros2`, `_havio`, `_loppu`, `_kaksi_rivia`, `_paavoitto` sekä `_talo` ja `_katutaso` (julkisivu kadun yli, vertailu 1989 kuvaan).
+`--scene=keisarin_kyyti` (`tools/testit/keisarin_kyyti.gd`): keisarin kyyti Keisarintiellä. Muistotaulu, kärrytien
+urat ja ovi Neittävän kartalla, humalassa ei, esittely ja lähtö, radan läpäistävyys (joka esterivistä pääsee ohi
+0,15 m pelivaralla), hevosen oma kiihdytys, liian hidas vauhti (keisarin repliikki), pyörän osuma kuoppaan
+(kallistus, mukavuus), väistö, hevonen pysähtyy kantoon, kura hidastaa, kapulasilta hiljaa ja kovaa, ojan reuna kaataa,
+kaatuneen kyydin loppu (ei legendaarista hetkeä), tekoälyn koko matka perille nopeutettuna (vähintään hyvä, 60–150 s),
+vaikutukset (hetki, mielihyvä kerran, kello +20 min), uusinta ja keskeytys. Kuvat `_kyyti_taulu`, `_taulu_kauempaa`,
+`_taulu_kartta`, `_taulu_risteyksesta`, `_alku`, `_ajo`, `_ajo_b`–`_ajo_d`, `_kuoppa_edessa`, `_osuma`, `_kanto_edessa`,
+`_kura_edessa`, `_silta_edessa`, `_sillalla`, `_aukea`, `_kaatui`, `_loppu_kaatui`, `_perilla`, `_loppu`, `_jalkeen` ja
+lähikuvat `_lahi_*` (hevonen sivulta, edestä ja pää, ravi, kiesit, matkustajat, keisari, takaa, ylhäältä, kallistus,
+silta, kyläläiset, kaatunut kyyti, ranta, vene). `KK_VAIN_TAULU=1` ajaa vain taulun osan.
+
 `--scene=karolineburg` (`tools/testit/karolineburg.gd`): illalliset Karolineburgin kartanossa. Infotaulu ja E-paikka
 kartanolla, humalassa ei, alku (12 kutsua jonossa), kutsu, tyhjät kädet pöydässä, tarjottimen otto, väärä pöytä (−1),
 oikea pöytä (+3), läikkyminen juostessa ja vaihto tarjoilupöydällä, kävely ei läikytä, runonlaulu (kävely ei kolise,
