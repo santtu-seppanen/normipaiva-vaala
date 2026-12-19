@@ -1083,12 +1083,13 @@ tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm
   niveliä pehmeällä jousivoimalla (`Lapimenot.parts`, `_gen_reisivoima`, `GEN_THIGH_K`), joka lisätään liikkeeseen
   painovoiman tapaan ja jonka kosketuksessa normaalinopeus vaimenee; työntö ei vie taaksepäin reisien väliin. Kova siirto
   nivelvälin rajoitteen sisällä (19.12. ensimmäinen korjaus) taisteli jäykkyyden kanssa: penis jäi sivulle vaakaan ja
-  hytkyi. Peniksen tyven taivutusjäykkyys (`Mpfb.GEN_CHAINS`) on pieni ja taaksepäin vielä neljäsosa (`GEN_BACK_SOFT`),
-  ja penis saa mennä 6 cm lepolinjan taakse (`GEN_BACK_P`). Taakse heilahtava penis pysähtyy pussin etupintaan
-  (`_gen_kosketus`: pehmeä työntö hahmon eteen, pussi saa vastavoiman taakse), joten se ei mene pussin läpi eikä liu'u
-  sen ohi. Heiluntatesti: levossa alle 15° eteen, eteen–taakse-heilunnassa vähintään 15° taakse ja peniksen ja pussin
-  nivelet liikkeessä vähintään 0,36 säteiden summasta toisistaan (levossa 0,5). `HEILUNTA_KULMA=88 HEILUNTA_PALLOT=1`
-  antaa sivukuvan, jossa nivelet näkyvät palloina läpi reiden (penis magenta, pussi syaani). Tarkistukset
+  hytkyi. Penis saa heilahtaa 10 cm lepolinjan taakse reisien väliin (`GEN_BACK_P`; 1 cm:n raja pysäytti heilahduksen
+  taakse noin 12°:een), ja simulointi etenee kiinteällä askeleella `GEN_H` (`_gen_acc`): aiemmin askelia oli
+  ceil(delta / GEN_H), joten reaaliajassa simulointi kulki ruudunpäivityksen mukaan jopa kaksinkertaisella nopeudella,
+  kun taas 30 fps:n videotallennus oli oikea. Vertaa heilunnan laajuutta siksi videotilassa (`--video`): eteen–taakse
+  noin 35° taakse ja 59° eteen. Heiluntatesti: levossa alle 15° eteen ja eteen–taakse-heilunnassa vähintään 15° taakse;
+  `HEILUNTA_KULMA=88 HEILUNTA_PALLOT=1` antaa sivukuvan, jossa nivelet näkyvät palloina läpi reiden (penis magenta,
+  pussi syaani). Tarkistukset
   `tools/testit/asento.gd`: `Asento.sukuelimet` (läpimeno istuimeen, ei sietorajaa), `Asento.sauma` (kiinnitysrenkaan
   etäisyyden muutos rungosta ja osien sauma, raja 3 mm) ja `Asento.reidet` (verkon pisteet reisien sisällä, raja 5 mm), saunatesteissä (`sisasauna`, `mokkisavusauna`,
   `tynnyri_loylyt`, `loyly_kuvat`). Haaran lähikuvat ja magentakuvat: `aja.sh tscn tools/testit/loyly_kuvat.tscn`
