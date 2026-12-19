@@ -67,6 +67,7 @@ var rata_len := RATA_M
 var rata_clear := 0.0  # radan keskilinjan pienin etäisyys rakennuksiin (testi)
 var kentta_at := Vector2.ZERO  # takakentän keskipiste (Kajaanin kehys)
 var kentta_poly := PackedVector2Array()  # takakentän reuna (Kajaanin kehys)
+var vala_root: Node3D  # valatilaisuuden rivistön paikka Lippukentällä (vala_game.gd lisätään tämän lapseksi): +Z lipputankoihin päin
 var sulkeis_root: Node3D  # sulkeiskenttä (sulkeiset_game.gd lisätään tämän lapseksi): +X rivin suunta, +Z kouluttajaan päin
 var kasarmi_doors: Array = []  # KASARMI 1:n takaseinän porraskäytävät [paikka Kajaanin kehyksessä, ulos]
 var kasarmi_int: Node3D  # tupa (kasarmi_interior.gd)
@@ -789,6 +790,15 @@ func _build_fields() -> void:
 		add_child(mi)
 		for k in 3:
 			_flagpole(lc + Vector2(-6.0 + k * 6.0, 0))
+		# Valatilaisuuden paikka (vala_game.gd, #111 idea 17): rivistö 12 m lipputangoista kentän avoimella puolella
+		# (Kajaanin kehyksen +Z), kasvot tankoihin. vala_root: +X rivin suunta, +Z eteen (tankoihin päin).
+		vala_root = Node3D.new()
+		vala_root.position = kp(lc + Vector2(0, 12.0), 0.1)
+		vala_root.rotation.y = PI
+		add_child(vala_root)
+		spots["vala"] = [kp(lc + Vector2(10.0, 13.0)), "[E] Valatilaisuus: riviin Lippukentälle (pe–la klo 12–15)", 3.0]
+		var vplate := B.sign_plate(self, "VALATILAISUUS PE JA LA KLO 12", Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.12), 0.36, 80, Color(0.2, 0.3, 0.2))
+		_post_sign(vplate, lc + Vector2(12.5, 13.0), Vector2(-1, 0))
 
 
 func _oval(root: Node3D, straight: float, r: float, y: float, col: Color) -> void:

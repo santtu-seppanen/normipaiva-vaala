@@ -1350,6 +1350,23 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   kunto laskee loppujuoksuksi, joten liian kova alku kostautuu. Kunto tulee staminasta (humala laskee). Arvosanat
   puolustusvoimien rajoilla: kiitettävä ≥ 3 000 m, hyvä ≥ 2 700 m, tyydyttävä ≥ 2 450 m, välttävä ≥ 2 200 m, heikko.
   Testi vie kellosta 45 min ja staminaa. Kiitettävä antaa mainetta +3 ja hyvä +1, ja ennätys tallentuu.
+- **Valatilaisuus Lippukentällä (Hoikankankaan Lippukenttä, `vala_game.gd`, #111 idea 17):** Lippukentän kyltiltä
+  (VALATILAISUUS PE JA LA KLO 12) perjantaisin ja lauantaisin klo 12–15, kerran päivässä, ei humalassa. Pelataan
+  pelimaailmassa lipputankojen edessä: kaksi seitsemän miehen riviä maastopuvuissa (pelaaja eturivissä), komentaja
+  puhujanpöntössä, valan esilukija mikrofonilla, lippuvartio Suomen lipun kanssa ja omaiset katsomossa rivistön takana
+  (Reiska mukana). Neljä osaa: (1) ASENTO-komento, (2) komentajan puhe (28 s): tuulenpuuskat huojuttavat, vasen/oikea
+  korjaa ja mittari näyttää huojunnan ja tuulen suunnan; yli reunan = horjahdus; kahdesti vierustoveri kuiskii ja nauru
+  pidätetään taakse-näppäimellä 1,5 sekunnissa, (3) vala: esilukija lukee säkeen ja joukko toistaa, kahdeksan säettä;
+  toiminto pidetään pohjassa vain joukon vuorolla (aikajana näyttää vuorot, esilukijan päälle huutaminen on virhe),
+  (4) KÄÄNNÖS VASEMPAAN – PÄIN ja TAHDISSA – MARS (valmistava osa ja toimeenpano-osa kuten sulkeisissa: ennakointi ja
+  väärä näppäin ovat virheitä) ja osasto marssii kenttälounaalle. Pisteet: asento 35 %, vala 40 %, komennot ja pokka
+  25 %; kiitettävä vähintään 88, hyvä 72, tyydyttävä 55. Ei rahaa: moraalia ja mainetta arvosanan mukaan, kenttälounas
+  (hernekeitto, nälkä laskee), kello +75 min. Valan sanoja ei näytetä ensimmäistä säettä lukuun ottamatta (90-luvun
+  sanamuotoa ei tarkistettu), ja puhe ja valan toisto kuuluvat sanattomana sorinana (syntetisoitu). Esikuva:
+  valatilaisuuteen kuuluvat valaparaati, kenttähartaus, kalustoesittely ja kenttälounas, ja omaiset ovat paikalla.
+  Keksittyä tai epävarmaa: pidettiinkö vala 90-luvulla Lippukentällä, päivät ja kellonaika, se että kertausharjoituksen
+  osasto seisoo valajoukon jatkona ja toistaa valan, komentajan puhe, henkilöt (eversti, kapteeni Tolonen),
+  komentojen järjestys tilaisuudessa, tuuli- ja naurumekaniikka, katsomo ja lippuvartion paikka. Testi `--scene=vala`.
 - **Sotilaskotisisaren apuna (Hoikankankaan Sotilaskoti, `sotku_game.gd`, #111 idea 19):** sotilaskodin pääovelta saa
   munkkikahvit (2 mk), ja saman seinän sivuovelta (E klo 10–20, kerran päivässä) pääsee sisarten avuksi linjastolle. Oma
   3D-lavastus: puupaneloitu linjasto teräskansineen ja tarjotinkiskoineen, lasivitriini (sokerimunkit, kinuskimunkit,
