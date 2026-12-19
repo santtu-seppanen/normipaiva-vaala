@@ -200,6 +200,27 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 - **Työketjut:** heinä (niitto, karhous, paalaus, paalit latoon), vilja (puinti, kuivuri) ja kevättyöt (kyntö, kivien keruu,
   äestys, kylvö). Isäntä maksaa valmiista työstä, emäntä tarjoaa talkooruoan, ja Raijan paalikauppa vie paaleja naapuriin.
   Apumieheksi pyydetään Santtu (Q traktorin vieressä, 15 mk). Diesel kuluu, ja noin joka kolmas päivä sataa (märkää ei paalata eikä puida).
+- **EU-tukihakemus** (#111 idea 2, `eu_mittaus.gd`, `eu_lomake_game.gd`, `kaisua.gd talk_choose "eu"` ja `_eu_kirje`,
+  `main.gd _eu_lomake`): kun isäntä on esitellyt työt, häneltä voi kysyä pöydällä olevasta lomakkeesta. Suomi on
+  mennyt unioniin (1.1.1995), ja joka lohkon ala pitää ilmoittaa. Isäntä antaa nipun merkkipaaluja (nippu näkyy
+  pelaajan selässä), ja pelaaja kiertää jalan pellon reunaa: toiminto (E) lyö paalun enintään 6 m:n päähän reunasta,
+  paalujen väliin vedetään merkkinauha, ja kun paaluja on vähintään kolme, E ensimmäisellä (keltapäisellä) paalulla
+  sulkee lohkon. Ala lasketaan paalujen monikulmiosta: kulmasta oikaisu pienentää alaa ja pellon ulkopuolelle
+  mittaaminen kasvattaa sitä. Soittokello (Q) poistaa viimeisimmän paalun tai avaa suljetun lohkon uudelleen. Ruudun
+  oikeassa reunassa on lohkolista (mittaamatta, kesken, ala ja piiri) ja lähimmän pellon nimi, kasvi ja matka reunaan.
+  Lohkot ovat tilan oikeat pellot: Kotipelto 0,71 ha (piiri 350 m), Tienvarsipelto 0,55 ha (342 m), Ojanvarsi 0,97 ha
+  (614 m) ja Isopelto 2,14 ha (1 160 m). Mittauksen voi tehdä usean päivän aikana (paalut tallentuvat). Kun vähintään
+  yksi lohko on mitattu, isännän kanssa täytetään lomake pirtin pöydällä (2D: ruutuvihko, jossa mittaukset ovat
+  neliömetreinä piirroksineen, ja lomake): joka mitatulle lohkolle valitaan kasvi (nurmi, ohra, kaura, kesanto) ja
+  pinta-ala hehtaareina kahdella desimaalilla (A/D ruutu, W/S arvo), ja allekirjoitus (E kahdesti) jättää hakemuksen
+  (kello +30 min). Mittaamatta jäänyt lohko ei ole lomakkeella. Seuraavana päivänä isäntä lukee maaseutusihteerin
+  kirjeen: ilmoitettua alaa verrataan pellon oikeaan alaan. Enintään 3 % poikkeama ja oikea kasvi hyväksytään (15 mk
+  lohkolta); liian pieni ala jättää tukea saamatta (8 mk, yli 10 % 4 mk), 3–10 % liian suuri leikkaa tukea (6 mk), yli
+  10 % liian suuri hylkää lohkon (0 mk), väärä kasvi 5 mk ja puuttuva lohko 0 mk. Kaikki neljä oikein tuo 20 mk lisän
+  (yhteensä 80 mk) ja luottamusta +3 kerran. Palkkio on rehellistä ansiota. Hakemus tehdään kerran pelissä. Keksittyä:
+  lomakkeen ulkoasu ja numero, mittaustapa paaluilla ja nauhalla, sallitut poikkeamat, kirjeen sisältö ja palkkio.
+  Vuonna 1995 viljelijät ilmoittivat lohkojen alat ja kasvit itse ja hakemus jätettiin kunnan maaseutuviranomaiselle,
+  mutta menettelyn yksityiskohtia ei ole tarkistettu lähteestä.
 - **Luku 2 Kaisua** (`quests.gd luku7`, #163): Paapelin toinen luku, joka näkyy päiväkirjassa, kun luku 1 Arki on tehty.
   Isäntä esittelee työt vasta Santun vinkin jälkeen (sitä ennen "tee ensin Santun pihahommat", eikä koneisiin pääse).
   Pakolliset: heinäketju, Raijan paalikauppa ja toinen ketju (vilja tai kevättyöt); muut työt ja talkooruoka ovat
@@ -1788,7 +1809,7 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
   "I Paapeli · 1. Arki · Santtu: epäluuloinen"). Vanhassa tallennuksessa, jossa on jo käyty Vaalassa, tekemättömät Paapelin luvut
   näkyvät "(ohitettu)". Tila ja näytökset: [tarinarunko.md](tarinarunko.md). Seuraavaan vaiheeseen vihjataan puheissa (Santtu, Siitarin baarimikko, aidan takana porukka).
 - **Santun luottamus** (0–100, alkaa 0:sta, `scripts/luottamus.gd`): Santun päiväarvostelu 1★ −4, 2★ −2, 3★ +3, 4★ +5, 5★ +8;
-  häätö lisäksi −4; savusaunan korjaus +5 kerran pelissä; tynnyrisaunan korjaus +5 ja ensilöylyt +8 kerran; Kaisuan ketjun valmistuminen +3 kerran per ketju; totuus Kaisuan emännälle +3 kerran; onnistunut tervahauta
+  häätö lisäksi −4; savusaunan korjaus +5 kerran pelissä; tynnyrisaunan korjaus +5 ja ensilöylyt +8 kerran; Kaisuan ketjun valmistuminen +3 kerran per ketju; EU-hakemus kaikki lohkot oikein +3 kerran; totuus Kaisuan emännälle +3 kerran; onnistunut tervahauta
   +2 ja mestarilitrat (34 l+) +1 kerran päivässä; pontikan osto Korpi-Kallelta −2 kerran päivässä; Santtu huomaa Kallen
   kantokeikan (näkee kuorman tai haistaa savun) −2 kerran päivässä; huumekaupan yliannos −8 ja
   pidätys −10. Lukua ei näytetä: Santun tervehdys ja tarinarivi kertovat sävyn (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa

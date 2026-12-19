@@ -122,3 +122,7 @@ Mallit on tehty koodilla; esikuvina käyttäjän lähettämät tuotekuvat (kalja
 Kaljakypärän kuosi on yleinen sinivalkoinen vinoruutu ilman vaakunaa. Sankoissa ja laatikossa on kauppojen ja oluen
 nimet (Puuilo, Tokmanni, Karhu) pelkkänä tekstinä järjestelmäfontilla; logoja ei ole käytetty. Nimet ovat omistajiensa
 tavaramerkkejä.
+
+EU-tukihakemuksen lomake (`eu_lomake_game.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Sen kulmassa on koodilla
+piirretty Euroopan lippu (kaksitoista keltaista tähteä sinisellä pohjalla), jota saa käyttää, kun käyttö ei anna
+kuvaa EU:n tuesta tai hyväksynnästä.
