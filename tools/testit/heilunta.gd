@@ -121,7 +121,9 @@ func _aseta_kamera(delta: float) -> void:
 		var pel: Vector3 = ch.skeleton.global_transform * ch.skeleton.get_bone_global_pose(ip).origin
 		want = want.lerp(pel + Vector3(0, 0.12, -0.2), k)
 	cam_kohde = want if delta == 0.0 else cam_kohde.lerp(want, minf(1.0, delta * 3.0))
-	var kulma := deg_to_rad(lerpf(35.0, 20.0, k))
+	# HEILUNTA_KULMA: kameran kulma edestä (astetta oikealle, 90 = sivukuva, josta heilahdus taakse näkyy).
+	var ka := OS.get_environment("HEILUNTA_KULMA")
+	var kulma := deg_to_rad(lerpf(float(ka) if ka != "" else 35.0, 20.0, k))
 	var suunta := Vector3(sin(kulma), lerpf(0.05, 0.55, k), -cos(kulma)).normalized()
 	cam.position = cam_kohde + suunta * lerpf(1.5, 1.75, k)
 	cam.look_at(cam_kohde, Vector3.UP)
@@ -270,7 +272,7 @@ func _heil_mittaa() -> void:
 		if t > 1.0:
 			lepo += v.normalized()
 		return
-	var h: Array = heil.get(vaihe, [0.0, 0.0, 0, 0, 0, 0, 0])
+	var h: Array = heil.get(vaihe, [0.0, 0.0, 0, 0, 0, 0, 0, 0.0, 0.0, 0])
 	var dv := v.normalized() - lepo.normalized()
 	var dev := dv.length()
 	# Läpikulut: heilunnan pääsuunnan (eteen-taakse -vaiheessa eteen, muuten sivulle) merkin vaihdot keskikohdan yli
@@ -288,6 +290,12 @@ func _heil_mittaa() -> void:
 	h[2] = int(h[2]) + 1
 	if v.z > 0.0:
 		h[3] = int(h[3]) + 1
+	# Kulma pystysuorasta sivukuvassa (yz-taso): taakse (+Z) ja eteen (-Z), asteina.
+	var kulma := rad_to_deg(atan2(v.z, -v.y))
+	h[7] = maxf(h[7], kulma)
+	h[8] = maxf(h[8], -kulma)
+	if rad_to_deg(acos(clampf(-v.normalized().y, -1.0, 1.0))) > 55.0:  # lähes vaakasuorassa (jumi sivulle tai eteen)
+		h[9] = int(h[9]) + 1
 	heil[vaihe] = h
 
 
@@ -306,14 +314,17 @@ func _loppu() -> void:
 	var hr := []
 	for k: String in heil:
 		var h: Array = heil[k]
-		hr.append("%s max %.2f ka %.2f taakse %d%% läpi %d roikkuu %d%%" % [k, h[0], float(h[1]) / maxi(1, h[2]),
-			roundi(100.0 * h[3] / maxi(1, h[2])), h[4], roundi(100.0 * h[6] / maxi(1, h[2]))])
+		hr.append("%s max %.2f ka %.2f taakse %d%% (%d°, eteen %d°) läpi %d roikkuu %d%% vaaka %d%%" % [k, h[0],
+			float(h[1]) / maxi(1, h[2]), roundi(100.0 * h[3] / maxi(1, h[2])), roundi(h[7]), roundi(h[8]), h[4],
+			roundi(100.0 * h[6] / maxi(1, h[2])), roundi(100.0 * h[9] / maxi(1, h[2]))])
+	var ln := lepo.normalized()
+	print("HEILUNTA lepo: %d° eteen pystysuorasta" % roundi(rad_to_deg(atan2(-ln.z, -ln.y))))
 	print("HEILUNTA heilahdus: ", ", ".join(hr))
 	print("HEILUNTA reidet: syvin %.3f m (%s), vaiheittain %s" % [reisi_max, reisi_kohta, reisi_vaihe])
 	# Rajat: reiden kappaleen arvio leikkaa haaraa jo seistessä levossa (kiinnityskohdan lähellä), joten liikkeen
 	# läpimeno verrataan seisovaan lepoarvoon (enintään 1,2 cm lisää; istuutumisen Pose.sit-hyppy pois). Penis heiluu
-	# läpi eikä jää jumiin: eteen-taakse ja sivuille vähintään 6 läpikulkua ja sivuheilunnassa roikkuma-asennossa
-	# vähintään 30 % ajasta (jumiin sivulle jäänyt penis 24 %).
+	# läpi eikä jää jumiin: eteen-taakse ja sivuille vähintään 6 läpikulkua, levossa roikkuu lähes pystyssä (alle 15°
+	# eteen; jumiin jäänyt #272:n versio 33°) ja heilahtaa eteen-taakse-heilunnassa vähintään 15° taakse (reisien väliin).
 	var lepo_syv: float = reisi_vaihe.get("seisoo", 0.0)
 	var liike := 0.0
 	var liike_k := ""
@@ -326,11 +337,15 @@ func _loppu() -> void:
 		viat += 1
 		print("TESTI VIKA heilunta: sukuelimet reiden sisällä liikkeessä %.3f m yli levon (%s)" % [liike, liike_k])
 	for k: String in ["eteen_taakse", "sivuille"]:
-		var h: Array = heil.get(k, [0.0, 0.0, 1, 0, 0, 0, 0])
-		var roikkuu := float(h[6]) / maxi(1, h[2])
-		if int(h[4]) < 6 or (k == "sivuille" and roikkuu < 0.3):
+		var h: Array = heil.get(k, [0.0, 0.0, 1, 0, 0, 0, 0, 0.0, 0.0, 0])
+		if int(h[4]) < 6:
 			viat += 1
-			print("TESTI VIKA heilunta %s: penis ei heilu läpi (%d läpikulkua, roikkuma-asennossa %d %%)" % [k, h[4],
-				roundi(roikkuu * 100.0)])
+			print("TESTI VIKA heilunta %s: penis ei heilu läpi (%d läpikulkua)" % [k, h[4]])
+	var lepo_kulma := rad_to_deg(atan2(-lepo.normalized().z, -lepo.normalized().y))
+	var taakse: float = (heil.get("eteen_taakse", [0, 0, 0, 0, 0, 0, 0, 0.0]) as Array)[7]
+	if lepo_kulma > 15.0 or taakse < 15.0:
+		viat += 1
+		print("TESTI VIKA heilunta: penis jumissa (levossa %d° eteen, heilahdus taakse %d°)" % [roundi(lepo_kulma),
+			roundi(taakse)])
 	print("HEILUNTA valmis, viat %d" % viat)
 	get_tree().quit()

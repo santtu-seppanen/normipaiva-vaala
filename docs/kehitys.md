@@ -1083,7 +1083,9 @@ tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm
   niveliä pehmeällä jousivoimalla (`Lapimenot.parts`, `_gen_reisivoima`, `GEN_THIGH_K`), joka lisätään liikkeeseen
   painovoiman tapaan ja jonka kosketuksessa normaalinopeus vaimenee; työntö ei vie taaksepäin reisien väliin. Kova siirto
   nivelvälin rajoitteen sisällä (19.12. ensimmäinen korjaus) taisteli jäykkyyden kanssa: penis jäi sivulle vaakaan ja
-  hytkyi. Tarkistukset
+  hytkyi. Peniksen tyven taivutusjäykkyys (`Mpfb.GEN_CHAINS`) on pieni ja taaksepäin vielä neljäsosa (`GEN_BACK_SOFT`),
+  ja penis saa mennä 6 cm lepolinjan taakse (`GEN_BACK_P`), joten se heilahtaa reisien väliin (heiluntatesti: levossa
+  alle 15° eteen ja eteen–taakse-heilunnassa vähintään 15° taakse; `HEILUNTA_KULMA=85` antaa sivukuvan). Tarkistukset
   `tools/testit/asento.gd`: `Asento.sukuelimet` (läpimeno istuimeen, ei sietorajaa), `Asento.sauma` (kiinnitysrenkaan
   etäisyyden muutos rungosta ja osien sauma, raja 3 mm) ja `Asento.reidet` (verkon pisteet reisien sisällä, raja 5 mm), saunatesteissä (`sisasauna`, `mokkisavusauna`,
   `tynnyri_loylyt`, `loyly_kuvat`). Haaran lähikuvat ja magentakuvat: `aja.sh tscn tools/testit/loyly_kuvat.tscn`

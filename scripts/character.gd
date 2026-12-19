@@ -318,8 +318,10 @@ func _setup_mpfb(look: Dictionary) -> void:
 			for cd: Dictionary in emi.mesh.get_meta("gen_chains", []):
 				var gi := Mpfb.add_genital_chain(skeleton, emi.skin, cd.names)
 				if gi.size() >= 2:
+					var penis := String(cd.names[0]).begins_with(Mpfb.GEN_BONE + "p")
 					_gen_chains.append({"bones": gi, "rad": cd.rad, "seg": cd.seg, "stiff": cd.stiff, "dir": cd.dir,
-						"front": cd.front, "p": PackedVector3Array(), "prev": PackedVector3Array(), "root": Vector3.INF})
+						"front": cd.front, "p": PackedVector3Array(), "prev": PackedVector3Array(), "root": Vector3.INF,
+						"back": GEN_BACK_P if penis else GEN_BACK, "back_soft": GEN_BACK_SOFT if penis else 1.0})
 		skeleton.add_child(emi)
 		emi.skeleton = emi.get_path_to(skeleton)
 		if nm == "Feet" and look.has("sukat"):
@@ -857,13 +859,17 @@ func _update_pose(delta: float) -> void:
 ## Löysät, roikkuvat sukuelimet (Mpfb.GEN_CHAINS: penis ja kivespussi omina luuketjuinaan): ketjun nivelet simuloidaan
 ## maailmassa (verlet, painovoima, vaimennus GEN_DAMP) tyven seuratessa lantiota, joten ne heilahtavat liikkeessä ja
 ## roikkuvat aina alaspäin. Rajoitteet: nivelväli, taivutusjäykkyys (suunta kohti edellistä nivelväliä, tyvessä lantion
-## lepoasennon roikkumissuunta), ei taakse vartalon sisään (lepoasennon linjaa GEN_BACK pidemmälle) ja istuimen pinta
+## lepoasennon roikkumissuunta), ei taakse vartalon sisään (lepoasennon linjaa GEN_BACK, penis GEN_BACK_P pidemmälle) ja istuimen pinta
 ## (nivelen säde + GEN_CLEAR, väli kattaa lauteen pyyhkeen). Istuin kontaktilaatikoista (press_boxes, Pose.sit) tai
 ## ilman niitä lantion luusta GEN_SEAT_HIP alas (= Pose.HIP_OVER_SEAT), kun reidet ovat taivutettuina yli GEN_SIT.
 const GEN_H := 1.0 / 60.0
 const GEN_DAMP := 0.95
 const GEN_ITER := 2
 const GEN_BACK := 0.01
+const GEN_BACK_P := 0.06  # penis saa heilahtaa taaksepäin reisien väliin (pussi pysyy lepolinjallaan, GEN_BACK)
+## Peniksen tyven taivutusjäykkyys (Mpfb.GEN_CHAINS) vetää ketjua lepoasennon suuntaan, joka on hieman eteen alas:
+## taaksepäin taivuttaessa jäykkyys kerrotaan tällä, jotta heilahdus taakse on lähes yhtä laaja kuin eteen.
+const GEN_BACK_SOFT := 0.25
 const GEN_CLEAR := 0.014
 const GEN_SEAT_HIP := 0.1
 const GEN_SIT := deg_to_rad(60.0)
@@ -997,11 +1003,16 @@ func _gen_rajat(c: Dictionary, p: PackedVector3Array, root: Vector3, base: Vecto
 		for k in range(1, n + 1):
 			var pd: Vector3 = base if k == 1 else (p[k - 1] - p[k - 2]).normalized()
 			var d := p[k] - p[k - 1]
-			d = (d / d.length() if d.length() > 0.0001 else pd).lerp(pd, float(stiff[k - 1])).normalized()
+			d = d / d.length() if d.length() > 0.0001 else pd
+			var st := float(stiff[k - 1])
+			if k == 1 and d.dot(fwd) < pd.dot(fwd):
+				st *= c.get("back_soft", 1.0)  # penis taipuu tyvestä taaksepäin helpommin kuin eteen (reisien väliin)
+			d = d.lerp(pd, st).normalized()
 			var q := p[k - 1] + d * seg
 			var f := (q - root).dot(fwd) - minf(back, 0.0) * seg * k
-			if f < -GEN_BACK:
-				q -= fwd * (f + GEN_BACK)
+			var blim: float = c.get("back", GEN_BACK)
+			if f < -blim:
+				q -= fwd * (f + blim)
 			if seat_y > -INF:
 				var lim := seat_y + rad[k] * sc + GEN_CLEAR
 				if q.y < lim:
