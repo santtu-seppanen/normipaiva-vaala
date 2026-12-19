@@ -1269,6 +1269,20 @@ kohdistimen liike, reunan kierto ja seuraava kortti, leima, väärä leima ja v�
 ohjattu `rig`:llä), toinen kierros salin pelaajalle, palkinnot, kello, päiväraja, toinen ilta estetty, pääpalkinto
 (ostokortti), keskeytys ja täydellisen pelaajan voitto-osuus simuloituna (300 kierrosta, 20–50 %). Kuvat `_bingo_ovi`,
 `_alku`, `_huuto`, `_vaara_huuto`, `_rivi`, `_bingo`, `_voitto`, `_kierros2`, `_havio`, `_loppu`, `_kaksi_rivia`, `_paavoitto` sekä `_talo` ja `_katutaso` (julkisivu kadun yli, vertailu 1989 kuvaan).
+`--scene=soittokunta` (`tools/testit/soittokunta.gd`): Kainuun Sotilassoittokunnan rumpalina. Kyltti ja E-paikka
+Kauppakadulla, ei marssia arkena eikä lauantai-iltana, aloitus lauantaina klo 12, reitti (pituus, kulmat, viiva,
+nuotit, katsojat), rajaus (rumpali vähintään 90 px, tamburimajuri ja eturivi ruudulla), tarkat lyönnit (tahti nousee,
+yleisö taputtaa), lyömättä jättäminen (tahti laskee, taputus loppuu), harhalyönnit, tamburimajurin sauva ennen kulmaa,
+merkkilyönti kulmassa ja toinen lyömättä, pysäytys ennen viivaa (osasto ottaa 1–2 askelta), loppu ja pisteet, paluu
+(kävelijä torin laidassa, ei rahaa, kello, päiväraja, liikenne takaisin), toinen kerta estetty, keskeytys ja botin
+läpipeluu (kiitettävä, merkit 2/2, pysäytys metrin sisään). Testi ohjaa `auto`-tilassa (`press`, `next_note`,
+`skip_to_beat`) ja ajaa pelin kaksinkertaisella nopeudella. Kuvat `_kyltti`, `_alku`, `_marssi`, `_sekaisin`, `_sauva`,
+`_kulma`, `_kulma2`, `_pysaytys`, `_seis`, `_loppu`, `_paluu`, reitti ylhäältä (`_ylta_lahto`, `_ylta_katu`,
+`_ylta_k1`, `_ylta_k2`, `_ylta_patsas`, `_ylta_sekaisin`, `_ylta_kulma`, `_ylta_tori`, `_ylta_seis`) ja lähikuvat
+kiinteällä kameralla ilman käyttöliittymää (`set_cam`): `_lahi_sivu`, `_lahi_edesta`, `_lahi_marssi_sivu`,
+`_lahi_takarivi_v`, `_lahi_takarivi_o`, `_lahi_rivi3`, `_lahi_rivi2`, `_lahi_eturivi`, `_lahi_majuri`, `_lahi_rumpali`,
+`_lahi_rumpali_sivu` (kolmas rivi piilossa), `_lahi_yleiso`, `_lahi_sauva`, `_lahi_patsas`.
+
 `--scene=keitto` (`tools/testit/keitto.gd`): muikkukeittokoju Kauppatorilla. Koju ja E-paikka torilla, kiinni illalla,
 aloitus, rajaus (kattila vähintään 140 px, keittäjä, kulho ja jonon kärki ruudulla), liekki lämmittää ja sammutettuna
 jäähtyy, perkaus kolmella painalluksella, kalat kattilaan, liemen lisäys (sakeus ja lämpö laskevat), kuuma annos
