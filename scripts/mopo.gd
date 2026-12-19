@@ -198,7 +198,8 @@ static func make_passenger(parent: Node3D, look: Dictionary, lift := 0.0, back :
 
 
 ## Autotila päälle (väri, pakettiauto) tai pois (mopo ja kuski takaisin).
-func set_car(on: bool, color := Color.WHITE, van := false, malli := "saab") -> void:
+## kilpi: oman auton rekisterikilpi (oma_auto.gd); "" = malli arpoo (kaapattu liikenneauto).
+func set_car(on: bool, color := Color.WHITE, van := false, malli := "saab", kilpi := "") -> void:
 	car = on
 	speed = 0.0
 	if _car != null:
@@ -208,7 +209,7 @@ func set_car(on: bool, color := Color.WHITE, van := false, malli := "saab") -> v
 	if on:
 		_car = Node3D.new()
 		add_child(_car)
-		_car_wheels = Vehicles.van(_car, color) if van else Vehicles.henkiloauto(_car, malli, color)  # sama malli kuin kaapattu liikenneauto
+		_car_wheels = Vehicles.van(_car, color) if van else Vehicles.henkiloauto(_car, malli, color, kilpi)  # sama malli kuin kaapattu liikenneauto
 		var istuin := "hiace" if van else malli
 		var kuski := Vehicles.kuski(_car, istuin, Looks.player())  # pelaajan hahmo ratissa
 		if kuski != null:

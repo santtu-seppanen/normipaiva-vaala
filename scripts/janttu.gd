@@ -90,6 +90,7 @@ func _add_pipo() -> void:
 	cap.scale = Vector3(0.21, 0.16, 0.22)
 	B.mesh(pipo, B.cyl(0.108, 0.11, 0.05, 16), Vector3(0, -0.035, 0), col.darkened(0.25))  # käänne
 	B.mesh(pipo, B.sphere(0.035, 8), Vector3(0, 0.085, 0), Color(0.9, 0.88, 0.8))  # tupsu
+	Looks.tuck_hair_if_hair(body)  # V-132 b (Jantun sänki ohitetaan)
 	Looks.attach_head(body, pipo, Vector3(0, 0.13, -0.005))
 
 

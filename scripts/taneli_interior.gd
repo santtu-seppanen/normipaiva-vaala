@@ -731,13 +731,21 @@ func _add_bubble(c: Node3D) -> void:
 
 ## Kapteenin lakki: tummansininen kupu, valkoinen yläosa, musta lippa ja kultainen ankkurimerkki.
 func _captain_cap(c: Node3D) -> void:
+	# Lakki pään mittojen mukaan (Looks.head_band kuten baretti): nauhan alareuna n. 7 cm laesta ja tukka kuvun alle.
+	# Kiinteällä 0,1 m:n alasäteellä valkoinen tukka pisti nauhan etureunan läpi (V-124 e). Kasvot -Z: lippa ja merkki eteen.
+	var drop := 0.07 * float(Looks.skull_fit(c).r.y) / 0.1
+	var hb := Looks.head_band(c, drop)
+	Looks.tuck_hair(c)
+	var rx := float(hb.rx) + 0.012  # tukan vara
+	var rz := float(hb.rz) + 0.012
 	var cap := Node3D.new()
-	B.mesh(cap, B.cyl(0.115, 0.1, 0.08, 16), Vector3(0, 0.0, 0), Color(0.06, 0.08, 0.18))
-	# Kasvot ovat pääluun -Z-puolella (parta looks.gd z -0,088): lippa ja merkki eteen.
-	B.mesh(cap, B.cyl(0.13, 0.115, 0.04, 16), Vector3(0, 0.06, 0.01), Color(0.95, 0.95, 0.93))
-	B.mesh(cap, B.boxm(Vector3(0.18, 0.015, 0.08)), Vector3(0, -0.03, -0.12), Color(0.04, 0.04, 0.04), Vector3(15, 0, 0))
-	B.mesh(cap, B.sphere(0.02, 6), Vector3(0, 0.01, -0.11), Color(0.95, 0.75, 0.25))
-	Looks.attach_head(c, cap, Vector3(0, 0.15, 0.0))
+	var band := B.mesh(cap, B.cyl(rx + 0.012, rx, 0.08, 20), Vector3(0, 0.04, 0), Color(0.06, 0.08, 0.18))
+	band.scale = Vector3(1.0, 1.0, rz / rx)
+	var top := B.mesh(cap, B.cyl(rx + 0.03, rx + 0.014, 0.04, 20), Vector3(0, 0.1, 0.01), Color(0.95, 0.95, 0.93))
+	top.scale = Vector3(1.0, 1.0, rz / rx)
+	B.mesh(cap, B.boxm(Vector3(0.18, 0.015, 0.08)), Vector3(0, 0.01, -rz - 0.025), Color(0.04, 0.04, 0.04), Vector3(15, 0, 0))
+	B.mesh(cap, B.sphere(0.02, 6), Vector3(0, 0.05, -rz - 0.008), Color(0.95, 0.75, 0.25))
+	c.attach("Head", cap, hb.pos)
 
 
 func _build_people() -> void:
