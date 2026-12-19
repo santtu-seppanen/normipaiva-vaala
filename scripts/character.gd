@@ -864,6 +864,7 @@ func _update_pose(delta: float) -> void:
 ## ilman niitä lantion luusta GEN_SEAT_HIP alas (= Pose.HIP_OVER_SEAT), kun reidet ovat taivutettuina yli GEN_SIT.
 const GEN_H := 1.0 / 60.0
 const GEN_DAMP := 0.95
+const GEN_REBASE := 4.0  # m: simuloinnin origo siirtyy luurangon luo, kun tämä ylittyy (_gen_chain)
 const GEN_ITER := 2
 const GEN_BACK := 0.01
 ## Penis saa heilahtaa taaksepäin reisien väliin 10 cm lepolinjan taakse (pussi pysyy lepolinjallaan, GEN_BACK). 1 cm:n
@@ -886,16 +887,16 @@ const GEN_THIGH_R := 0.5
 const GEN_THIGH_K := 2500.0  # 1/s²: 1 cm syvyys = 25 m/s² ulospäin
 const GEN_THIGH_DAMP := 0.4  # osuus pintaa kohti olevasta nopeudesta, joka vaimenee askeleella
 var _gen_chains: Array = []
-var _gen_acc := 0.0
 func _drape_genitals(delta: float) -> void:
 	if _gen_chains.is_empty():
 		return
-	# Kiinteä askel GEN_H ruudunpäivityksestä riippumatta: jäännös siirtyy seuraavaan ruutuun. (Aiemmin askelia oli
-	# ceil(delta / GEN_H), jolloin 60 Hz:n ruudun pienikin ylitys antoi kaksi askelta ja yli 60 Hz:n näytöllä simulaatio
-	# kulki nopeammin kuin aika; videotallennus 30 fps:llä oli oikea, 2 askelta.)
-	_gen_acc = minf(_gen_acc + maxf(delta, 0.0), 0.25)
-	var steps := floori(_gen_acc / GEN_H + 0.0001)
-	_gen_acc = maxf(_gen_acc - steps * GEN_H, 0.0)
+	# Ruudun aika jaetaan yhtä pitkiin, enintään GEN_H:n mittaisiin askeliin (verletin nopeus aikakorjataan), joten
+	# simulointi kulkee ajan tahdissa kaikilla ruudunpäivitysnopeuksilla eikä hytki. Aiemmin askeleet olivat aina GEN_H
+	# (ceil(delta / GEN_H) kpl), joten yli 60 Hz:n näytöllä simulointi kulki nopeammin kuin aika, ja kiinteällä askeleella
+	# jäännöksineen 120 Hz:n ruutu sai vuorotellen 0 ja 1 askelta (hytkyi). 30 fps:n video: 2 askelta à 1/60 s kuten ennen.
+	var dt := minf(maxf(delta, 0.0), 0.25)
+	var steps := ceili(dt / GEN_H - 0.001) if dt > 0.0 else 0
+	var h := dt / steps if steps > 0 else GEN_H
 	var ip := skeleton.find_bone("pelvis")
 	var sg := skeleton.global_transform
 	var pel := skeleton.get_bone_global_pose(ip)
@@ -909,8 +910,7 @@ func _drape_genitals(delta: float) -> void:
 	for c: Dictionary in _gen_chains:
 		c.seat = seat_y
 		c.thighs = thighs
-		c.sg = sg
-		_gen_chain(c, steps, sg, pel.basis.orthonormalized(), seat_y)
+		_gen_chain(c, steps, h, sg, pel.basis.orthonormalized(), seat_y)
 
 
 ## Istuimen pinnan korkeus maailmassa lantion kohdalla (-INF = ei istuinta).
@@ -944,19 +944,40 @@ func _gen_seat(sg: Transform3D, pel: Transform3D, ip: int) -> float:
 	return pel_w.y - GEN_SEAT_HIP * sg.basis.get_scale().y
 
 
-func _gen_chain(c: Dictionary, steps: int, sg: Transform3D, pel_b: Basis, seat_y: float) -> void:
+func _gen_chain(c: Dictionary, steps: int, h: float, sg: Transform3D, pel_b: Basis, seat_y: float) -> void:
 	var bones: PackedInt32Array = c.bones
 	var n := bones.size()
 	for b in bones:
 		skeleton.set_bone_pose_rotation(b, Quaternion.IDENTITY)
 	skeleton.set_bone_pose_position(bones[0], skeleton.get_bone_rest(bones[0]).origin)
-	var root: Vector3 = sg * skeleton.get_bone_global_pose(bones[0]).origin
-	var seg: float = (sg * skeleton.get_bone_global_pose(bones[1]).origin).distance_to(root)
+	# Simulointi omassa avaruudessaan: maailman suunnat, origo c.o (luurangon paikka, siirtyy vasta GEN_REBASE:n päässä).
+	# Maailmakoordinaatit ovat kaukana origosta liian epätarkkoja (float32: 13 km:n päässä, kuten Paapelissa, noin 1 mm),
+	# ja millimetrin kohina joka askeleella piti peniksen heilumassa seisovallakin hahmolla. c.p ja c.root ovat
+	# maailmassa (testit ja näkymä), simuloinnin tila on c.lp, c.lprev ja c.lroot.
+	var o: Vector3 = c.get("o", Vector3.INF)
+	var lp: PackedVector3Array = c.get("lp", PackedVector3Array())
+	var lpv: PackedVector3Array = c.get("lprev", PackedVector3Array())
+	if not o.is_finite() or (sg.origin - o).length() > GEN_REBASE:
+		if o.is_finite():
+			var sh := o - sg.origin
+			for k in lp.size():
+				lp[k] += sh
+				lpv[k] += sh
+			c.lroot = (c.get("lroot", Vector3.INF) as Vector3) + sh
+		o = sg.origin
+		c.o = o
+	var sgr := Transform3D(sg.basis, sg.origin - o)
+	c.sg = sgr
+	var root: Vector3 = sgr * skeleton.get_bone_global_pose(bones[0]).origin
+	var seg: float = (sg.basis * (skeleton.get_bone_global_pose(bones[1]).origin
+		- skeleton.get_bone_global_pose(bones[0]).origin)).length()
 	var base: Vector3 = (sg.basis * (pel_b * (c.dir as Vector3))).normalized()  # lepoasennon roikkumissuunta
 	var fwd: Vector3 = (sg.basis * (pel_b * (c.front as Vector3))).normalized()
-	var p: PackedVector3Array = c.p
-	var pv: PackedVector3Array = c.prev
-	if p.size() != n + 1 or root.distance_to(c.root) > 0.5:  # alku tai siirto: suoraan roikkumaan
+	var p := lp
+	var pv := lpv
+	var r0: Vector3 = c.get("lroot", Vector3.INF)  # edellisen ruudun tyvi
+	if p.size() != n + 1 or root.distance_to(r0) > 0.5:  # alku tai siirto: suoraan roikkumaan
+		r0 = root
 		p.resize(n + 1)
 		pv.resize(n + 1)
 		for k in n + 1:
@@ -964,6 +985,7 @@ func _gen_chain(c: Dictionary, steps: int, sg: Transform3D, pel_b: Basis, seat_y
 			pv[k] = p[k]
 	var sc := seg / float(c.seg)  # verkon mitoista maailmaan (hahmon koko)
 	c.sc = sc
+	seat_y = seat_y - o.y if seat_y > -INF else -INF  # simuloinnin avaruuteen
 	if seat_y > -INF:  # tyvi istuimen yläpuolelle (säde + väli), enintään GEN_LIFT
 		var lift := clampf(seat_y + (c.rad as PackedFloat32Array)[0] * sc + GEN_CLEAR - root.y, 0.0, GEN_LIFT)
 		if lift > 0.0:
@@ -973,22 +995,40 @@ func _gen_chain(c: Dictionary, steps: int, sg: Transform3D, pel_b: Basis, seat_y
 			root.y += lift
 	p[0] = root
 	pv[0] = root
-	c.root = root
-	var g := Vector3(0, -9.8, 0) * GEN_H * GEN_H
+	c.lroot = root
+	c.root = root + o
+	var g := Vector3(0, -9.8, 0) * h * h
+	var damp := pow(GEN_DAMP, h / GEN_H)  # vaimennukset GEN_H-askeleen mukaan
+	var tdamp := 1.0 - pow(1.0 - GEN_THIGH_DAMP, h / GEN_H)
+	c.sk = h / GEN_H
+	var hp: float = c.get("h", h)  # edellisen askeleen pituus: verletin siirtymä skaalataan uuteen askeleeseen
 	for _s in steps:
+		# Tyvi kulkee ruudun aikana tasaisesti edellisestä paikasta uuteen: hyppäys kerralla nykäisi penistä sitä
+		# enemmän, mitä harvemmin ruutuja tulee (30 fps:n video heilui reaaliaikaa laajemmin).
+		var rs := r0.lerp(root, float(_s + 1) / float(steps))
+		p[0] = rs
+		var vs := h / hp
 		for k in range(1, n + 1):
-			var v := (p[k] - pv[k]) * GEN_DAMP
+			var v := (p[k] - pv[k]) * damp * vs
 			var push := _gen_reisivoima(c, p[k], k, fwd)
 			if push != Vector3.ZERO:
 				var nw := push.normalized()
-				v -= nw * v.dot(nw) * GEN_THIGH_DAMP  # kosketuksessa normaalinopeus vaimenee kumpaankin suuntaan: ei pomppua
+				v -= nw * v.dot(nw) * tdamp  # kosketuksessa normaalinopeus vaimenee kumpaankin suuntaan: ei pomppua
 			pv[k] = p[k]
-			p[k] += v + g + push * GEN_H * GEN_H
-		p = _gen_rajat(c, p, root, base, fwd, seg, sc, seat_y)
+			p[k] += v + g + push * h * h
+		p = _gen_rajat(c, p, rs, base, fwd, seg, sc, seat_y)
+		hp = h
+	c.h = hp
 	if steps == 0:
+		c.sk = 0.0  # aika ei kulu: vain kovat rajat
 		p = _gen_rajat(c, p, root, base, fwd, seg, sc, seat_y)
-	c.p = p
-	c.prev = pv
+	c.lp = p
+	c.lprev = pv
+	var pw := PackedVector3Array()
+	pw.resize(p.size())
+	for k in p.size():
+		pw[k] = p[k] + o
+	c.p = pw
 	# Luut nivelestä seuraavaan: lepoasennon suunta (c.dir, kannat identiteettejä) kohti simuloitua.
 	var sinv := sg.basis.inverse()
 	var rd: Vector3 = (c.dir as Vector3).normalized()
@@ -1005,12 +1045,15 @@ func _gen_rajat(c: Dictionary, p: PackedVector3Array, root: Vector3, base: Vecto
 	var stiff: Array = c.stiff
 	var rad: PackedFloat32Array = c.rad
 	var back := base.dot(fwd)  # lepoasennon linjan etäisyys tyven tasosta nivelväliä kohti (pussilla negatiivinen)
+	# Jäykkyys (Mpfb.GEN_CHAINS stiff) on GEN_H-askeleelle: lyhyemmällä askeleella vastaavasti vähemmän, muuten nopea
+	# ruudunpäivitys jäykistäisi ketjua (reaaliajassa 120 fps heilui puolet vähemmän kuin 30 fps:n video).
+	var sk: float = c.get("sk", 1.0)
 	for _it in GEN_ITER:
 		for k in range(1, n + 1):
 			var pd: Vector3 = base if k == 1 else (p[k - 1] - p[k - 2]).normalized()
 			var d := p[k] - p[k - 1]
 			d = d / d.length() if d.length() > 0.0001 else pd
-			d = d.lerp(pd, float(stiff[k - 1])).normalized()
+			d = d.lerp(pd, 1.0 - pow(1.0 - float(stiff[k - 1]), sk)).normalized()
 			var q := p[k - 1] + d * seg
 			var f := (q - root).dot(fwd) - minf(back, 0.0) * seg * k
 			var blim: float = c.get("back", GEN_BACK)

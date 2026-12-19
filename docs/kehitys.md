@@ -94,6 +94,10 @@ joten toinen ajo alkaa humalassa.
 kaatumiset, juoksun huippu), ylihumalan varoitus, sammuminen illalla (päivä vaihtuu) ja mopon `_drunk_inputs` (kaasun
 viive, silmien räpsähdys). `scene korkkikansio`: kaikki korkit kansioon, Korkit-välilehti ja suurennukset.
 `aja.sh tscn tools/testit/korkit_kuvat.tscn`: kaikkien korkkien kansikuvat isona ja kansion koossa.
+`aja.sh scene mokkihelikopteri`: helikopterikisa laiturilla (`helikopteri_game.gd`): valinta Santulla saunan jälkeen,
+pelaajan lantiota ohjaa tekoäly täydellä taidolla, kuvat vaiheista (aloitus, temppukortti, jokainen temppu, Torkun SEIS,
+tulos, loppu), penis kuvassa vähintään 40 px, reisien läpimeno (raja 3 cm), täydellä taidolla vähintään 6 p tempulta ja
+paluu pihalle.
 `aja.sh tscn tools/testit/tynnyri_kuvat.tscn`: tynnyrisauna yksinään (ehjä ja rikki ulkoa, välianimaation sisusta
 sisältä sekä leikkauksina ylhäältä ja kyljestä). Samat kamerat joka versiossa: ajamalla sen myös mainin työpuussa
 saa ennen/jälkeen-vertailun.
@@ -1084,10 +1088,13 @@ tekee kahdeksan ruumiintyyppiä (`m_norm`, `m_heavy`, `m_slim`, `m_old`, `f_norm
   painovoiman tapaan ja jonka kosketuksessa normaalinopeus vaimenee; työntö ei vie taaksepäin reisien väliin. Kova siirto
   nivelvälin rajoitteen sisällä (19.12. ensimmäinen korjaus) taisteli jäykkyyden kanssa: penis jäi sivulle vaakaan ja
   hytkyi. Penis saa heilahtaa 10 cm lepolinjan taakse reisien väliin (`GEN_BACK_P`; 1 cm:n raja pysäytti heilahduksen
-  taakse noin 12°:een), ja simulointi etenee kiinteällä askeleella `GEN_H` (`_gen_acc`): aiemmin askelia oli
-  ceil(delta / GEN_H), joten reaaliajassa simulointi kulki ruudunpäivityksen mukaan jopa kaksinkertaisella nopeudella,
-  kun taas 30 fps:n videotallennus oli oikea. Vertaa heilunnan laajuutta siksi videotilassa (`--video`): eteen–taakse
-  noin 35° taakse ja 59° eteen. Heiluntatesti: levossa alle 15° eteen ja eteen–taakse-heilunnassa vähintään 15° taakse;
+  taakse noin 12°:een). Simulointi on ruudunpäivityksestä riippumaton: ruudun aika jaetaan enintään `GEN_H`:n
+  mittaisiin askeliin, vaimennus, jäykkyys ja verletin nopeus skaalataan askeleen pituudella, ja tyvi kulkee ruudun
+  aikana tasaisesti uuteen paikkaansa. (Aiemmin jäykkyys vedettiin joka askeleella, joten 120 fps:n reaaliaika heilui
+  puolet vähemmän kuin 30 fps:n video.) Simuloinnin koordinaatisto on hahmon luona (`c.o`, `GEN_REBASE`): Paapeli on
+  13 km:n päässä origosta, jossa float32-maailmakoordinaattien millimetrin kohina piti seisovan hahmon peniksen
+  heilumassa. Eteen–taakse noin 35° taakse ja 59° eteen (video ja `--kiintea`; kevyessä testikohtauksessa reaaliajan
+  suuri ruutunopeus antaa vielä noin 27°). Heiluntatesti: levossa alle 15° eteen ja eteen–taakse-heilunnassa vähintään 15° taakse;
   `HEILUNTA_KULMA=88 HEILUNTA_PALLOT=1` antaa sivukuvan, jossa nivelet näkyvät palloina läpi reiden (penis magenta,
   pussi syaani). Tarkistukset
   `tools/testit/asento.gd`: `Asento.sukuelimet` (läpimeno istuimeen, ei sietorajaa), `Asento.sauma` (kiinnitysrenkaan

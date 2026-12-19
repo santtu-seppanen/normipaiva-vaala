@@ -121,6 +121,16 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   Humala imeytyy pelin aikana: käsi ja kroppa huojuvat enemmän, keskittyminen (oikea nappi) auttaa humalassa vähemmän, ja
   yli 0,3:n humalassa tulee satunnaisia isoja horjahduksia, jotka heilauttavat kuvaa ja tähtäystä (`darts_game.gd`). Pihapingis Santtua vastaan (mailat kannolla) on Street Fighter -tyylinen sivulta
   nähty ottelu. Kainuun rönttösten leivonta tehdään mökin keittiössä (kolme vaihetta).
+- **Helikopterikisa** (`helikopteri_game.gd`): saunan jälkeen (savusauna tai sisäsauna samana päivänä) Santulta voi
+  pyytää kisaa laiturilla kerran päivässä. Pelaaja ja Santtu seisovat alasti laiturin päässä kasvot Likaselle ja
+  pyörittävät kumpikin omaa lantiotaan; löysät sukuelimet heiluvat fysiikalla, ja temppu mitataan peniksen kärjen
+  liikkeestä. Viisi temppua jojotemppujen tapaan: **Heiluri** (eteen–taakse, 16 heilahdusta), **Tuulilasinpyyhin**
+  (sivulta sivulle, 16), **Helikopteri** (ympyrä samaan suuntaan, 8 kierrosta; vrt. Around the World), **Kahdeksikko**
+  (silmukka vuorotellen kumpaankin suuntaan, 4) ja **Torkku** (iso heilunta ja Santun SEIS-huudosta pysäytys: täydet
+  pisteet, kun penis on paikallaan 1,4 s:ssa; vrt. Sleeper). Nopea ympyrä (lantio kaksi kierrosta sekunnissa kahden sekunnin ajan) antaa tyylipisteen **Propelli**. Kumpikin tekee tempun yhtä aikaa,
+  Santun lantiota ohjaa tekoäly samalla fysiikalla (taito ja tahti vaihtelevat tempusta toiseen), pisteet 0–10 tempulta.
+  Ohjaus liikenappeina tai hiirellä (lantio seuraa osoitinta), humala huojuttaa. Ruudulla heiluntamittarit (kärjen rata
+  ylhäältä) kummallekin. Voitto: päiväkirjaan "helikopterikisa_voitto" ja moraali; häviäjä hakee kaljat.
 - **Santtu puuhastelee:** kannolla kahvikupin kanssa istumisen välillä Santtu kävelee pihan puuhapaikoille ja palaa
   kannolle. Hänen PA-laitteensa tuvassa soittavat musiikkia, ja Korpi-Kalle keittää pontikkaa: hän myy sitä päivän aikana.
 - **Korpi-Kallen kantokeikka (#162):** kerran päivässä Kalle maksaa käteen (harmaa raha, 5 mk ja +2 mk joka keikalta, enintään
