@@ -33,6 +33,10 @@ var reisi_max := 0.0
 var reisi_kohta := ""
 var reisi_vaihe := {}
 var heil := {}  # vaihe -> [suurin poikkeama, summa, n, kärki tyven takana n, läpikulut, viimeisin puoli, roikkuu n]
+var pussi_vaihe := {}
+var pallot: Array = []
+var suhde_vaihe := {}
+var suhde_min := INF
 var lepo := Vector3.ZERO
 
 
@@ -260,7 +264,70 @@ func _kadet_penkille() -> void:
 
 ## Heilahduksen laajuus: peniksen kärjen suunnan poikkeama seisoma-asennon suunnasta (jänne, 0,5 = n. 29°) ja osuus
 ## ajasta, jolloin kärki on tyven takana (reisien välissä, piilossa edestä).
+## Penis pussin sisällä: syvin peniksen nivelen (k >= 2) pallo pussin nivelen (j >= 1) pallon sisällä (m) ja pienin
+## etäisyys suhteessa säteiden summaan (suhde_min; säteet verkon mitoista maailmaan, seg / c.seg). Säteet ovat yläkanttiin,
+## joten levossa suhde on noin 0,5. Tyven nivelet jäävät pois: ne ovat saumassa kiinni toisissaan.
+func _pussi_syv() -> float:
+	var chains = ch.get("_gen_chains")
+	if chains == null or (chains as Array).size() < 2:
+		return 0.0
+	var a: Dictionary = chains[0]
+	var b: Dictionary = chains[1]
+	var pa: PackedVector3Array = a.p
+	var pb: PackedVector3Array = b.p
+	if pa.size() < 3 or pb.size() < 2:
+		return 0.0
+	var sa: float = pa[1].distance_to(pa[0]) / float(a.seg)
+	var sb: float = pb[1].distance_to(pb[0]) / float(b.seg)
+	var syv := 0.0
+	for k in range(2, pa.size()):
+		for j in range(1, pb.size()):
+			var r: float = (a.rad as PackedFloat32Array)[k] * sa + (b.rad as PackedFloat32Array)[j] * sb
+			syv = maxf(syv, r - pa[k].distance_to(pb[j]))
+			suhde_min = minf(suhde_min, pa[k].distance_to(pb[j]) / r)
+	return syv
+
+
+## HEILUNTA_PALLOT=1: ketjujen nivelet palloina läpi kaiken (penis magenta, pussi syaani), säde kosketussäde
+## (character.gd GEN_PUSSI_R kertaa nivelen säde), jotta heilahdus pussia vasten näkyy sivukuvasta reiden takaa.
+func _pallot() -> void:
+	var chains = ch.get("_gen_chains")
+	if chains == null:
+		return
+	var i := 0
+	for ci in (chains as Array).size():
+		var c: Dictionary = chains[ci]
+		var p: PackedVector3Array = c.p
+		var sc: float = c.get("sc", 1.0)
+		for k in p.size():
+			if i >= pallot.size():
+				var mi := MeshInstance3D.new()
+				var sm := SphereMesh.new()
+				sm.radius = 1.0
+				sm.height = 2.0
+				mi.mesh = sm
+				var m := StandardMaterial3D.new()
+				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				m.no_depth_test = true
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				m.render_priority = 10
+				mi.material_override = m
+				add_child(mi)
+				pallot.append(mi)
+			var pm: MeshInstance3D = pallot[i]
+			(pm.material_override as StandardMaterial3D).albedo_color = Color(1, 0, 1, 0.75) if ci == 0 else Color(0, 1, 1, 0.6)
+			pm.global_position = p[k]
+			pm.scale = Vector3.ONE * maxf(0.004, (c.rad as PackedFloat32Array)[k] * sc * 0.45)
+			i += 1
+
+
 func _heil_mittaa() -> void:
+	if OS.get_environment("HEILUNTA_PALLOT") != "":
+		_pallot()
+	suhde_min = INF
+	var ps := _pussi_syv()
+	suhde_vaihe[vaihe] = snappedf(minf(suhde_vaihe.get(vaihe, INF), suhde_min), 0.01)
+	pussi_vaihe[vaihe] = snappedf(maxf(pussi_vaihe.get(vaihe, 0.0), ps), 0.001)
 	var chains = ch.get("_gen_chains")
 	if chains == null or (chains as Array).is_empty():
 		return
@@ -320,6 +387,7 @@ func _loppu() -> void:
 	var ln := lepo.normalized()
 	print("HEILUNTA lepo: %d° eteen pystysuorasta" % roundi(rad_to_deg(atan2(-ln.z, -ln.y))))
 	print("HEILUNTA heilahdus: ", ", ".join(hr))
+	print("HEILUNTA penis pussin sisällä (syvin, m): %s, etäisyys / säteiden summa pienin %s" % [pussi_vaihe, suhde_vaihe])
 	print("HEILUNTA reidet: syvin %.3f m (%s), vaiheittain %s" % [reisi_max, reisi_kohta, reisi_vaihe])
 	# Rajat: reiden kappaleen arvio leikkaa haaraa jo seistessä levossa (kiinnityskohdan lähellä), joten liikkeen
 	# läpimeno verrataan seisovaan lepoarvoon (enintään 1,2 cm lisää; istuutumisen Pose.sit-hyppy pois). Penis heiluu
@@ -341,6 +409,15 @@ func _loppu() -> void:
 		if int(h[4]) < 6:
 			viat += 1
 			print("TESTI VIKA heilunta %s: penis ei heilu läpi (%d läpikulkua)" % [k, h[4]])
+	# Pussi pysäyttää peniksen (character.gd _gen_kosketus): liikkeessä peniksen ja pussin nivelet eivät mene paljon
+	# lepoa lähemmäs (suhde levossa 0,5, ilman kosketusta taakse heilahtaessa 0,24 ja ympyrässä 0,07).
+	var suhde_liike := INF
+	for k: String in suhde_vaihe:
+		if k in ["eteen_taakse", "sivuille", "ympyra"]:
+			suhde_liike = minf(suhde_liike, suhde_vaihe[k])
+	if suhde_liike < 0.36:
+		viat += 1
+		print("TESTI VIKA heilunta: penis menee pussin sisään (etäisyys %.2f säteiden summasta)" % suhde_liike)
 	var lepo_kulma := rad_to_deg(atan2(-lepo.normalized().z, -lepo.normalized().y))
 	var taakse: float = (heil.get("eteen_taakse", [0, 0, 0, 0, 0, 0, 0, 0.0]) as Array)[7]
 	if lepo_kulma > 15.0 or taakse < 15.0:

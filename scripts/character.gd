@@ -321,7 +321,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 					var penis := String(cd.names[0]).begins_with(Mpfb.GEN_BONE + "p")
 					_gen_chains.append({"bones": gi, "rad": cd.rad, "seg": cd.seg, "stiff": cd.stiff, "dir": cd.dir,
 						"front": cd.front, "p": PackedVector3Array(), "prev": PackedVector3Array(), "root": Vector3.INF,
-						"back": GEN_BACK_P if penis else GEN_BACK, "back_soft": GEN_BACK_SOFT if penis else 1.0})
+						"back": GEN_BACK_P if penis else GEN_BACK, "back_soft": GEN_BACK_SOFT if penis else 1.0,
+						"penis": penis})
 		skeleton.add_child(emi)
 		emi.skeleton = emi.get_path_to(skeleton)
 		if nm == "Feet" and look.has("sukat"):
@@ -870,6 +871,10 @@ const GEN_BACK_P := 0.06  # penis saa heilahtaa taaksepäin reisien väliin (pus
 ## Peniksen tyven taivutusjäykkyys (Mpfb.GEN_CHAINS) vetää ketjua lepoasennon suuntaan, joka on hieman eteen alas:
 ## taaksepäin taivuttaessa jäykkyys kerrotaan tällä, jotta heilahdus taakse on lähes yhtä laaja kuin eteen.
 const GEN_BACK_SOFT := 0.25
+const GEN_PUSSI_R := 0.45  # peniksen ja pussin kosketus (_gen_kosketus): takaraja, osuus säteiden summasta
+const GEN_PUSSI_LAT := 0.7  # kosketus, kun penis on pussin kohdalla sivusuunnassa (osuus säteiden summasta)
+const GEN_PUSSI_K := 2500.0  # 1/s²
+const GEN_PUSSI_REAKT := 0.6  # pussin vastavoima (pussi painavampi ja reisien välissä tuettu)
 const GEN_CLEAR := 0.014
 const GEN_SEAT_HIP := 0.1
 const GEN_SIT := deg_to_rad(60.0)
@@ -904,6 +909,7 @@ func _drape_genitals(delta: float) -> void:
 		c.seat = seat_y
 		c.thighs = thighs
 		c.sg = sg
+		c.toinen = _gen_chains[1] if c == _gen_chains[0] and _gen_chains.size() > 1 else _gen_chains[0]
 		_gen_chain(c, delta, sg, pel.basis.orthonormalized(), seat_y)
 
 
@@ -957,6 +963,7 @@ func _gen_chain(c: Dictionary, delta: float, sg: Transform3D, pel_b: Basis, seat
 			p[k] = root + base * seg * k
 			pv[k] = p[k]
 	var sc := seg / float(c.seg)  # verkon mitoista maailmaan (hahmon koko)
+	c.sc = sc
 	if seat_y > -INF:  # tyvi istuimen yläpuolelle (säde + väli), enintään GEN_LIFT
 		var lift := clampf(seat_y + (c.rad as PackedFloat32Array)[0] * sc + GEN_CLEAR - root.y, 0.0, GEN_LIFT)
 		if lift > 0.0:
@@ -972,7 +979,7 @@ func _gen_chain(c: Dictionary, delta: float, sg: Transform3D, pel_b: Basis, seat
 	for _s in steps:
 		for k in range(1, n + 1):
 			var v := (p[k] - pv[k]) * GEN_DAMP
-			var push := _gen_reisivoima(c, p[k], k, fwd)
+			var push := _gen_reisivoima(c, p[k], k, fwd) + _gen_kosketus(c, p[k], k, fwd)
 			if push != Vector3.ZERO:
 				var nw := push.normalized()
 				v -= nw * v.dot(nw) * GEN_THIGH_DAMP  # kosketuksessa normaalinopeus vaimenee kumpaankin suuntaan: ei pomppua
@@ -1023,6 +1030,36 @@ func _gen_rajat(c: Dictionary, p: PackedVector3Array, root: Vector3, base: Vecto
 
 ## Reisien jousivoima (m/s², maailmassa) nivelelle k pisteessä q (ks. GEN_THIGH_K). Syvyys luurangon avaruudessa
 ## (verkon mitat), suunta maailmaan luurangon muunnoksella.
+## Pussi pysäyttää taakse heilahtavan peniksen (pehmeä kosketus kuten reidet): pussin nivelen (j >= 1) etupinta on
+## peniksen nivelen (k >= 2) takaraja, kun penis on sen kohdalla sivusuunnassa (alle GEN_PUSSI_LAT kertaa säteiden
+## summa, reunoilla vaimeten). Työntö on aina hahmon eteen, joten penis ei liu'u pussin ohi sen taakse, ja pussi saa
+## vastavoiman taakse (GEN_PUSSI_REAKT; pussin oma takaraja GEN_BACK pitää sen paikallaan). Säteet (Mpfb: viipaleen
+## suurin etäisyys akselista) ovat yläkanttiin: levossa nivelet ovat noin puolet säteiden summasta toisistaan, joten
+## raja on GEN_PUSSI_R kertaa summa. Tyven nivelet ovat saumassa kiinni toisissaan, joten ne jäävät pois.
+func _gen_kosketus(c: Dictionary, q: Vector3, k: int, fwd: Vector3) -> Vector3:
+	var o: Dictionary = c.get("toinen", {})
+	if o.is_empty() or o == c or not o.has("sc"):
+		return Vector3.ZERO
+	var penis: bool = c.get("penis", false)
+	if k < (2 if penis else 1):
+		return Vector3.ZERO
+	var po: PackedVector3Array = o.p
+	var ro: PackedFloat32Array = o.rad
+	var rc: float = (c.rad as PackedFloat32Array)[k] * float(c.get("sc", 1.0))
+	var so: float = o.sc
+	var out := Vector3.ZERO
+	for j in range((1 if penis else 2), po.size()):
+		var rel := (q - po[j]) * (1.0 if penis else -1.0)  # peniksen nivel pussin nivelestä
+		var rs := rc + ro[j] * so
+		var f := rel.dot(fwd)
+		var lat := (rel - fwd * f).length()
+		var w := clampf((GEN_PUSSI_LAT * rs - lat) / (0.3 * rs), 0.0, 1.0)
+		var syv := GEN_PUSSI_R * rs - f
+		if w > 0.0 and syv > 0.0 and f > -rs:
+			out += fwd * syv * w * GEN_PUSSI_K
+	return out if penis else -out * GEN_PUSSI_REAKT
+
+
 func _gen_reisivoima(c: Dictionary, q: Vector3, k: int, fwd: Vector3) -> Vector3:
 	var thighs: Array = c.get("thighs", [])
 	if thighs.is_empty():
