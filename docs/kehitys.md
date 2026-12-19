@@ -1269,6 +1269,15 @@ kohdistimen liike, reunan kierto ja seuraava kortti, leima, väärä leima ja v�
 ohjattu `rig`:llä), toinen kierros salin pelaajalle, palkinnot, kello, päiväraja, toinen ilta estetty, pääpalkinto
 (ostokortti), keskeytys ja täydellisen pelaajan voitto-osuus simuloituna (300 kierrosta, 20–50 %). Kuvat `_bingo_ovi`,
 `_alku`, `_huuto`, `_vaara_huuto`, `_rivi`, `_bingo`, `_voitto`, `_kierros2`, `_havio`, `_loppu`, `_kaksi_rivia`, `_paavoitto` sekä `_talo` ja `_katutaso` (julkisivu kadun yli, vertailu 1989 kuvaan).
+`--scene=eu_hakemus` (`tools/testit/eu_hakemus.gd`): EU-tukihakemus Kaisuan tilalla. Isännän valinta avaa mittauksen,
+lomaketta ei saa ennen mittausta, paalu vain pellon reunalla, paalut kulmiin ja sulkeminen ensimmäisellä (ala = pellon
+ala), kesken olevan lohkon ohje, viimeisimmän paalun poisto, suljetun lohkon uusinta, oikaistu mittaus on liian pieni,
+pelaajan oma E ja Q pellon reunalla (`_farm_logic`), käyttöliittymä, lomake (ruudut ja arvot näppäimillä, kesken oleva
+rivi estää allekirjoituksen, vahvistus, allekirjoitus), jätetty hakemus lukitsee mittauksen, kirje vasta seuraavana
+päivänä, tulos (hyväksytty, kasvi väärin, hylätty, puuttuu; 20 mk), poikkeaman luokat, kaikki oikein 80 mk ja
+tallennus. Testi siirtää kävelijän pellon kulmiin ja kutsuu `eu.logic`-funktiota suoraan (ei kävele reunaa). Kuvat
+`_mittaus`, `_lahi_paalu`, `_lahi_nippu`, `_ylta_kotipelto`, `_viisto_kotipelto`, `_ylta_isopelto`, `_lomake_alku`,
+`_lomake_taytto`, `_lomake_vahvistus`, `_lomake_allekirjoitettu` ja `_kirje`.
 `--scene=lehdenjako` (`tools/testit/lehdenjako.gd`): lehdenjako Kainuun Sanomien talolta. Kyltti ja E-paikka
 Kauppakatu 34:n ovella, ei jakoa päivällä, aloitus illalla, paikat (8 tilaajaa, 12 laatikkoa ja rappua, 2 koiraa, 4
 märkää kivetystä; jokaisella tilaajalla talon oma ovi, eteen pääsee, alle 200 m talolta), lehti tilaajan luukkuun,

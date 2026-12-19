@@ -72,6 +72,9 @@ var legend_wait: Array = []  # legendaariset hetket odottamassa kohtausta (esim.
 var legend_day := {}  # legendaarinen hetki -> päivä, jona se koettiin (isännän muistelut seuraavina päivinä)
 var legend_react := ""  # toistettu ketju: isäntä kommentoi sitä seuraavalla juttelulla (kaisua.gd talk_hello)
 var talked := false  # isäntä on esitellyt hommat
+## EU-tukihakemus (#111 idea 2, eu_mittaus.gd): {"tila": "" | "mittaus" | "jatetty" | "valmis", "paalut": {pelto: [Vector2]},
+## "suljettu": {pelto: true}, "auki": pelto tai -1, "ilmoitus": {pelto: {"kasvi", "ha"}}, "paiva": jättöpäivä, "palkka": mk}.
+var eu := {}
 var order_total := 0  # naapurin paalitilaus: paaleja yhteensä
 var order_left := 0  # toimittamatta
 var order_day := -1  # päivä, jona tilaus tuli (yksi tilaus päivässä)
@@ -231,6 +234,7 @@ func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value(section, "paiva", last_day)
 	cfg.set_value(section, "pimea", [pimea, pimea_field, pimea_eur])
 	cfg.set_value(section, "elama", elama_i)
+	cfg.set_value(section, "eu", eu)
 
 
 func load_from(cfg: ConfigFile) -> void:
@@ -278,3 +282,4 @@ func load_from(cfg: ConfigFile) -> void:
 	pimea_field = int(pk[1])
 	pimea_eur = float(pk[2])
 	elama_i = int(cfg.get_value(section, "elama", 0))
+	eu = cfg.get_value(section, "eu", {})
