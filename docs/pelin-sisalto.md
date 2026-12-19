@@ -458,6 +458,20 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   1,2 s, kuva tarkentuu ja muistikirja aukeaa: laji valitaan kolmesta (vasen/oikea, E). Väärä merkintä pyyhitään ja
   oikean lajin tuntomerkit kerrotaan. Lopuksi muistikirjan sivu; varmat lajit menevät bongauslistaan (tallentuu), hyvä
   reissu laskee stressiä ja kalasääski on oma ensikertansa. Ei rahaa.
+- **Kevätjuhla ja Suvivirsi Vaalan kirkossa** (#111 idea 20, `suvivirsi_game.gd`, `main.gd _start_suvivirsi`): kirkon
+  pääovelta (Järvikyläntie 3) lauantaisin klo 9–12, kerran päivässä; muulloin ovi on lukossa. Koulun kevätjuhlassa
+  Santtu on kanttorin ja lapsikuoron apuri (oma 3D-lavastus: kirkkosali, alttari, urut ja kanttori, lapsikuoro
+  korokkeella, opettaja todistuspinon kanssa, vanhempia penkeissä ja Santtu kuoron päässä). Kolme vaihetta: (1) hae
+  nuottikaapista virsitaulun numeron nuotit (571, vieressä 517 ja 577), (2) puhalla äänipillistä kuorolle alkusävel
+  (a), (3) Suvivirren kolme säkeistöä: urut soittavat alkusoiton, nuotit liukuvat viivastolla soittoviivalle ja
+  laulajan merkki pidetään nuotin korkeudella (ylös/alas). Nuotti on sävelessä, kun merkki on sen tasolla vähintään
+  puolet kestosta; oma ääni kuuluu, joten väärä sävel riitelee urkujen kanssa. Lopuksi arvosana (kiitettävä vähintään
+  85 % ja enintään yksi huti alussa, hyvä 60 %), opettaja jakaa todistukset ja seurakuntasalissa on kirkkokahvit
+  (nälkä laskee, moraalia ja mainetta arvosanan mukaan, kello +1 h, ei rahaa). Virren sanoja ei näytetä; sävelmä on
+  vanha ruotsalainen (1697) ja urut ja laulu syntetisoidaan. Esikuva: Suvivirsi (virsi 571 vuoden 1986 virsikirjassa)
+  lauletaan koulujen kevätjuhlissa, tavallisesti kolme ensimmäistä säkeistöä. Keksittyä: että Vaalan koulun kevätjuhla
+  pidettiin kirkossa, juhlan toistuminen joka lauantai (pelin viikko, kuten juhannus), kanttori, opettaja, kuoro ja
+  koko kirkkosalin sisustus (sisäkuvaa ei ollut: vain ulkoa tiedetty pulpettikatto ja kattoikkunanauha ovat oikeat).
 - **Oulujärven lava:** Pahalahdentien päässä niemen kärjessä 90-luvun asussaan (punamullatut seinät) lautatarha-aidan
   sisällä. Lippu (12 mk) ostetaan portilta, jossa portsari leimaa käden. Lavalla soittaa Humppaveikot (laulaja, harmonikka,
   kitara, basso, rummut) ja yleisö tanssii. Iltaisin klo 20–24 pihalla käy järkkäri, jonka kanssa voi tapella (kerran

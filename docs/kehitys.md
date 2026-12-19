@@ -1278,6 +1278,15 @@ läpipeluu (vähintään 5 annosta). Asiakasjärjestys ohjataan `rig`:llä ja ke
 `_koju_takaa`, `_koju_ylta`, `_tori`, `_grilli` (torin vanhan grillikioskin kyltti: torin kehys on peilattu, ja tekstien
 pitää näkyä oikein päin), `_alku`, `_perkaus`, `_mummo`, `_annostelu`, `_kiitos`, `_liian_kuuma`, `_laiha`, `_kiehuu`,
 `_loppu`, `_paluu`, `_botti`.
+`--scene=suvivirsi` (`tools/testit/suvivirsi.gd`): kevätjuhla ja Suvivirsi Vaalan kirkossa. Kirkon ovi Vaalan ovissa
+ja sen vihje, lukossa maanantaina ja lauantai-iltana, aloitus lauantaiaamuna, rajaus (kuoro, kanttori, urut, virsitaulu
+ja pelaaja ruudulla viivaston yläpuolella, lapsi vähintään 60 px, nuotti varsineen vähintään 40 px), väärä ja oikea
+vihko, väärä ja oikea alkusävel, urkujen sovitus (koskettimisto kanttorin ranteiden alla), sävelmän rakenne (3 säkeistöä,
+52 nuottia kussakin, 64 iskua, alkaa a:sta), alkusoittoa ei pisteytetä, oikealla tasolla laulettu nuotti ok ja väärällä
+ohi, loppu, kello, ei palkkaa, päiväraja, toinen kerta estetty, keskeytys ja botin läpipeluu (vähintään 85 %,
+kiitettävä). Kello siirretään `set_clock`:lla. Kuvat `_ovi`, `_nuotit`, `_vaara_vihko`, `_savel`, `_kuoro`, `_urut`,
+`_urut_sivu`, `_urut_ylta`, `_sali`, `_ylta` (lähikuvat ilman käyttöliittymää), `_vaara_savel`, `_alkusoitto`, `_virsi`,
+`_ohi`, `_loppu`, `_botti`.
 `--scene=kirjastoauto` (`tools/testit/kirjastoauto.gd`): kirjastoauto mökin pihatien päässä. Ei tule tiistaina, ei ennen
 kauppa-autoa eikä illalla; keskiviikkona tulo (kuljettaja ratissa, ovi kiinni), pysäkki (ovi auki, Maire oven vieressä,
 puhevihje), valikko ja autoon nousu, hyllypelin vaiheet (palautus, varaus ja ensimmäinen vihje, Hilja edessä ja "anteeksi",
