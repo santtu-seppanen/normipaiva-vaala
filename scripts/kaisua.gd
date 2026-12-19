@@ -506,7 +506,8 @@ func _build_isanta() -> void:
 	isanta = Looks.make(self, site.isanta_look)
 	_place(isanta, site.isanta[0], site.isanta[1])
 	isanta.play("Idle", 0.0)
-	_bubble = B.bubble(self, isanta.position + Vector3(0, 2.05, 0), Color.WHITE)
+	# Isäntä huutaa pellolle (kutsut, diesel) avoimen pellon yli jopa 400 m: kupla ilman etäisyysrajaa (B.BUBBLE_RANGE).
+	_bubble = B.bubble(self, isanta.position + Vector3(0, 2.05, 0), Color.WHITE, 1.0, true, 0.0)
 	isanta_guide = B.guide(self, site.isanta_name, isanta.position + Vector3(0, 2.25, 0), 34, Color(1, 0.9, 0.6), true)
 
 

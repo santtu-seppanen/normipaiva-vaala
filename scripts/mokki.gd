@@ -381,7 +381,7 @@ func ensure_built_vaiheittain(defer_farm := false) -> void:
 		if st == _build_forest:
 			var f := Forest.new()
 			# Raivausruudukko (~0,6 s) ja metsä samassa taustatehtävässä: kumpikaan ei käytä puuta (vain karttadataa).
-			var rakenna_metsa := func() -> void: f.load_data(TREES_PATH, _forest_clear() if shared != null else {})
+			var rakenna_metsa := func() -> void: f.load_data(TREES_PATH, _forest_maa(_forest_clear() if shared != null else {}))
 			if not await Taustarakennus.saie(get_tree(), rakenna_metsa, "mökin metsä"):
 				f.free()
 				return  # peli suljettiin kesken
@@ -1965,12 +1965,18 @@ func _neighbor_wanted(bd: Dictionary, vaala_c: Array) -> bool:
 func _build_forest() -> void:
 	var f := Forest.new()
 	add_child(f)
-	f.load_data(TREES_PATH, _forest_clear() if shared != null else {})
+	f.load_data(TREES_PATH, _forest_maa(_forest_clear() if shared != null else {}))
 	_forests.append(f)
 
 
 ## Yhteisessä maailmassa mökin metsä vain kävelyalueella (muualla Vaalan oma metsä) ja ilman Kaisuan pihan soraa: raivausruudukko
 ## mökin paikallisessa kehyksessä (5 m ruudut), 1 = puu pois.
+## Metsän tyvet mökin maaston pintaan (V-247: maaston liukuma ja tiet muuttavat leivottua maanpintaa).
+func _forest_maa(clear: Dictionary) -> Dictionary:
+	clear["maa"] = ground_h
+	return clear
+
+
 func _forest_clear() -> Dictionary:
 	var lo := Vector2(INF, INF)
 	var hi := -lo

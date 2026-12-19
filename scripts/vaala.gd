@@ -1197,6 +1197,7 @@ func _drive_key() -> String:
 		hash(_obstacle_polys()), hash(MokkiScript.map_data().roads), hash(MokkiScript.WALK_ZONES), hash(MokkiScript.REAL_RECTS), hash(road),
 		# Puiden aineisto (_fill_notches jättää lovet runkojen kohdalle, V-15): tiedoston tiiviste vaihtaa avaimen, kun puut muuttuvat.
 		FileAccess.get_md5(trees_path) if FileAccess.file_exists(trees_path) else "",
+		[Forest.TYVI_SIIRTO, Forest.TYVI_RAIVAUS],  # tyvien sovitus maastoon raivaa puita (forest.gd _ground_trees, V-247)
 	]
 	return "v%d/%d/%d" % [DRIVE_CACHE_VERSION, hash(parts), hash(str(parts))]
 
@@ -8665,6 +8666,7 @@ func _build_trees() -> void:
 	_clear_mokki_zone_trees()
 	if not _tree_clear.is_empty():
 		clear.merge({"mask": _tree_clear, "x0": _x0, "z0": _z0, "cell": DRIVE_CELL, "nx": _dnx, "nz": _dnz})
+	clear["maa"] = h  # tyvet maaston pintaan (V-247)
 	f.load_data(trees_path, clear)
 
 

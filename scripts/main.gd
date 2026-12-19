@@ -4729,6 +4729,7 @@ func _kauppa_auto_logic() -> void:
 				ka.wait_t -= get_process_delta_time()
 				if ka.wait_t <= 0.0:
 					ka.say("No, eipä tänään kauppa käy. Ensi kertaan!")
+					_huuto_kaukaa(ka, "Kauppa-auton myyjä", "No, eipä tänään kauppa käy. Ensi kertaan!")
 					ka.leave()
 					return
 			if near and _hint.text == "" and not player.is_stunned():
@@ -4765,6 +4766,7 @@ func _kirjastoauto_logic() -> void:
 				ka.wait_t -= get_process_delta_time()
 				if ka.wait_t <= 0.0:
 					ka.say("Aikataulu kutsuu. Ensi keskiviikkona taas!")
+					_huuto_kaukaa(ka, "Kirjastoauton Maire", "Aikataulu kutsuu. Ensi keskiviikkona taas!")
 					ka.leave()
 					return
 			if near and _hint.text == "" and not player.is_stunned():
@@ -14578,6 +14580,7 @@ func _smoker_tick(delta: float) -> void:
 	if smoker_progress >= 1.0:
 		Sfx.play("alert", -6.0, 1.2)
 		mokki.say("Savustin on valmis! Tuoksuu jo tänne asti.")
+		_huuto_kaukaa(mokki.santtu, "Santtu", "Savustin on valmis! Tuoksuu jo tänne asti.")
 
 
 ## Puiden teko (pölkky sahattu tai halottu): voimat kuluvat, mutta mieli rauhoittuu.
@@ -19017,6 +19020,16 @@ func _centered_label(layer: CanvasLayer, size: int, anchor_y: float, top: float,
 ## Viesti jonoon: näytetään, kun edellinen on ehtinyt näkyä loppuun.
 ## max_age = peliminuutit, joiden jälkeen jonossa odottanut viesti on vanha eikä näy (esim. kellonaikaviesti junamatkan
 ## yli); -1 = näytetään aina.
+## Kaukaa huudettu repliikki viestinä, kun puhujan kupla on kamerasta näkyvyysetäisyyden (B.BUBBLE_RANGE) takana eikä
+## näy (V-226 d: mökin pihan puiden takaa kauppa- ja kirjastoauto tieltä, Santtu laiturilta).
+func _huuto_kaukaa(puhuja: Node3D, nimi: String, line: String) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if puhuja == null or not is_instance_valid(puhuja) or cam == null:
+		return
+	if cam.global_position.distance_to(puhuja.global_position) > B.BUBBLE_RANGE - 5.0:
+		_queue_message("%s huutaa: \"%s\"" % [nimi, line], 3.0)
+
+
 func _queue_message(text: String, seconds: float, max_age := -1.0) -> void:
 	if _msg_time <= 0.0 and _hud.visible:
 		_show_message(text, seconds)
@@ -27853,6 +27866,22 @@ func _maybe_screenshot() -> void:
 							ulkona += a2.distance_to(b2) / askeleet
 					ed = b2
 			print("MOKKIKARTTA tien katkoja oikean alueen välissä %d" % katkot)
+			# V-247: metsien tyvet maaston pinnassa (Vaalan ja Neittävän metsä kartan h:n, mökin metsät ground_h:n mukaan).
+			var metsat: Array = []
+			if mopo_trip != null and mopo_trip.vaala != null and mopo_trip.vaala.forest != null:
+				metsat.append([mopo_trip.vaala.forest, mopo_trip.vaala.h, "Vaala"])
+			if mopo_trip != null and mopo_trip.neittava != null and mopo_trip.neittava.forest != null:
+				metsat.append([mopo_trip.neittava.forest, mopo_trip.neittava.h, "Neittävä"])
+			for mf: Node3D in mokki._forests:
+				metsat.append([mf, mokki.ground_h, "mökki"])
+			for mt: Array in metsat:
+				var irti: Vector2i = mt[0].tyvet_irti(mt[1])
+				print("MOKKIKARTTA metsä %s: %d puuta, maan alla %d, ilmassa %d (siirretty %d, raivattu %d)" % [mt[2], mt[0].count, irti.x,
+					irti.y, mt[0].tyvi_siirretty, mt[0].tyvi_raivattu])
+				if irti != Vector2i.ZERO:
+					print("TESTI VIKA metsän %s tyviä irti maasta: alla %d, ilmassa %d (V-247)" % [mt[2], irti.x, irti.y])
+			if metsat.size() < 3:
+				print("TESTI VIKA metsiä ei tarkistettu (%d) (V-247)" % metsat.size())
 			walker_out.global_position = mokki.porch_pos(1.5)
 			for i in 10:
 				await get_tree().physics_frame
