@@ -601,6 +601,22 @@ const KAUPPA_AUTO_DELAY := 50.0
 var kauppa_auto: Node3D
 var _kauppa_auto_day := -1  # päivä, jona auto on jo lähtenyt liikkeelle
 var _kauppa_auto_t := 0.0
+## Kirjastoauto (#111 idea 4, kirjastoauto.gd): Vaalan kunnankirjaston auto kiertää syrjäkylät ja pysähtyy mökin pihatien
+## päähän kerran viikossa (KIRJASTOAUTO_PAIVA, klo 9–19), kun kauppa-auto on jo käynyt (_kirjastoauto_logic). Autossa
+## hyllypeli kirjastoauto_game.gd: Santun lainat takaisin, Santun varaus hyllystä ja oma laina reppuun (luetaan kerran
+## päivässä). Lähde: käyttäjän tieto (2026-12): Vaalan kirjastolla oli syrjäkyliä kiertävä kirjastoauto.
+const Kirjastoauto := preload("res://scripts/kirjastoauto.gd")
+const KirjastoautoGame := preload("res://scripts/kirjastoauto_game.gd")
+const KIRJASTOAUTO_PAIVA := 2  # keskiviikko (_weekday)
+const KIRJASTOAUTO_DELAY := 20.0
+const KIRJASTOAUTO_MIN := 20.0  # asiointi autossa, pelikellon minuutteja
+var kirjastoauto: Node3D
+var _kirjastoauto_day := -1  # päivä, jona auto on jo lähtenyt liikkeelle
+var _kirjastoauto_t := 0.0
+var _kirjastoauto_asiointi_day := -1  # päivä, jona autossa on jo asioitu
+var _kirjastoauto_laina := ""  # oma laina (tekijä: nimi), palautuu seuraavalla käynnillä
+var _kirjastoauto_luku_day := -1  # päivä, jona lainaa on jo luettu
+var _kirjastoauto_game: Node
 var pontikka := 0  # pulloja repussa
 var _kalle_sold := 0  # tänään myydyt
 var _nimismies: Node3D = null
@@ -694,6 +710,7 @@ const TALKERS := {
 	"janttu": ["Janttu", Color(0.85, 0.75, 0.5)],
 	"kauppias": ["Kauppias", Color(0.6, 0.82, 1.0)],
 	"kauppa_auto": ["Kauppa-auton Eila", Color(0.55, 0.75, 1.0)],
+	"kirjastoauto": ["Kirjastoauton Maire", Color(0.7, 0.85, 1.0)],
 	"vastaanotto": ["Vastaanoton Marjatta", Color(0.85, 0.75, 0.95)],
 	"dingo": ["Dingo", Color(1.0, 0.45, 0.6)],
 	"tyokkari": ["Työvoimatoimiston jono", Color(0.8, 0.8, 0.7)],
@@ -743,6 +760,7 @@ const TALK_HELLO := {
 	"taksi": ["No mihinkäs lähetään?", "Kyytiä vailla?"],
 	"kauppias": ["Päivää! Löytykö kaikki?", "Seuraava, olkaa hyvä."],
 	"kauppa_auto": KauppaAuto.HELLO,
+	"kirjastoauto": Kirjastoauto.HELLO,
 	"vastaanotto": ["Hotelli Siitari, iltaa. Huoneet on täynnä.", "Jos se on huoneesta kakstoista, mää tiedän jo."],
 	"dingo": ["Kuka sä oot? Roudari? Tuu sisään!", "Hei, fani! Ota kalja, ota tuoli. Tai heitä se.",
 		"Shh, ei kerrota vastaanottoon. Tuu sisään."],
@@ -971,6 +989,9 @@ func _ready() -> void:
 	if loading:  # ruutu vaiheiden väliin: latausmerkki ja palkki päivittyvät (alkuvideon jälkeen nimiruudulla)
 		await _loading_step.call("Sisätilat", 0.92)
 	kauppa_auto.arrived.connect(_on_kauppa_auto_arrived)
+	kirjastoauto = Kirjastoauto.new()
+	mokki.add_child(kirjastoauto)
+	kirjastoauto.arrived.connect(_on_kirjastoauto_arrived)
 	for fp in Mokki.forage_positions():
 		var lp: Vector2 = fp[0]
 		var node: Node3D = mokki.forage_visual(fp[1], lp)
@@ -1483,6 +1504,7 @@ func _outside_logic() -> void:
 		_viina_logic()
 		_kalle_logic()
 		_kauppa_auto_logic()
+		_kirjastoauto_logic()
 		_mokki_logic()
 		return
 
@@ -4051,6 +4073,105 @@ func _kauppa_auto_logic() -> void:
 func _on_kauppa_auto_arrived() -> void:
 	if _at_mokki():
 		_show_message("Tööt tööt! Kauppa-auto seisoo pihatien päässä Kaisuantiellä. Se ei jää odottelemaan kauaa.", 4.0)
+
+
+## Kirjastoauto mökin pihatien päässä: keskiviikkoisin (KIRJASTOAUTO_PAIVA) klo 9–19, kun kauppa-auto on jo käynyt ja
+## pysäkki on vapaa. Odottaa oven vieressä ja lähtee, kun odotus on kulunut tai autossa on asioitu.
+func _kirjastoauto_logic() -> void:
+	if kirjastoauto == null:
+		return
+	var ka: Node3D = kirjastoauto
+	match ka.state:
+		"away":
+			if _kirjastoauto_day == day or _weekday() != KIRJASTOAUTO_PAIVA or state == "cutscene" or cutscene.busy:
+				return
+			if kauppa_auto.state != "away" or _kauppa_auto_day != day or not _between(clock_min, Vector2(9 * 60, 19 * 60)):
+				return
+			_kirjastoauto_t += get_process_delta_time()
+			if _kirjastoauto_t >= KIRJASTOAUTO_DELAY:
+				_kirjastoauto_day = day
+				_kirjastoauto_t = 0.0
+				ka.come()
+		"parked":
+			if is_instance_valid(_kirjastoauto_game):
+				return
+			var near := player == walker_out and walker_out.global_position.distance_to(mokki.to_global(ka.door_pos())) < 2.4
+			if _talk_who != "kirjastoauto" and not near:
+				ka.wait_t -= get_process_delta_time()
+				if ka.wait_t <= 0.0:
+					ka.say("Aikataulu kutsuu. Ensi keskiviikkona taas!")
+					ka.leave()
+					return
+			if near and _hint.text == "" and not player.is_stunned():
+				_talk_hint("kirjastoauto", ka.seller)
+
+
+func _on_kirjastoauto_arrived() -> void:
+	if _at_mokki():
+		_show_message("Tööt! Kirjastoauto seisoo pihatien päässä. Santu: \"Vie mun lainat takaisin ja hae varaus. Se ei odota kauaa.\"", 5.0)
+
+
+## Hyllypeli auton sisällä (kirjastoauto_game.gd). force = testi: ei tarkista päivää. Palauttaa, käynnistyikö.
+func _start_kirjastoauto(force := false) -> bool:
+	if is_instance_valid(_kirjastoauto_game) or (not force and _kirjastoauto_asiointi_day == day):
+		return false
+	walker_out.controls_enabled = false
+	walker_out.speed = 0.0
+	_hud.visible = false
+	_hint.text = ""
+	CamCtl.free_mouse = true
+	var g := KirjastoautoGame.new()
+	_kirjastoauto_game = g
+	g.finished.connect(_on_kirjastoauto_finished)
+	add_child(g)
+	return true
+
+
+func _on_kirjastoauto_finished(r: Dictionary) -> void:
+	_kirjastoauto_game = null
+	CamCtl.free_mouse = false
+	walker_out.controls_enabled = true
+	_hud.visible = true
+	if bool(r.get("quit", false)):
+		_show_message("Nousit autosta kesken. Maire odottaa vielä hetken.", 3.0)
+		return
+	_kirjastoauto_asiointi_day = day
+	_advance_clock(KIRJASTOAUTO_MIN)
+	tilat.first("kirjastoauto", 0.3)
+	var rivit := PackedStringArray()
+	if bool(r.get("varaus", false)):
+		tilat.add("moraali", 0.1)
+		maine += 1.0
+		rivit.append("Santun varaus mukana: %s. Santu: \"Sitä minä olen odottanut.\"" % String(r.get("varaus_nimi", "")))
+	else:
+		tilat.add("stressi", 0.05)
+		rivit.append("Santun varaus (%s) jäi autoon. Santu: \"No, ensi viikolla sitten.\"" % String(r.get("varaus_nimi", "")))
+	var oma := String(r.get("oma", ""))
+	if oma != "":
+		var tekija := String(r.get("oma_tekija", ""))
+		_kirjastoauto_laina = oma if tekija == "" else "%s: %s" % [tekija, oma]
+		_kirjastoauto_luku_day = -1
+		rivit.append("Repussa oma laina: %s." % _kirjastoauto_laina)
+	else:
+		_kirjastoauto_laina = ""
+	_show_message("\n".join(rivit), 6.0)
+	if kirjastoauto.state == "parked":
+		kirjastoauto.say("Ensi keskiviikkona taas!")
+		kirjastoauto.leave()
+	_save_game()
+
+
+## Repusta "lue": kirjastoauton laina rauhoittaa kerran päivässä (puoli tuntia lukemista).
+func _read_kirjastokirja() -> void:
+	Sfx.play("cloth", -8.0)
+	if _kirjastoauto_luku_day == day:
+		_show_message("%s: luit jo tänään. Huomenna lisää." % _kirjastoauto_laina, 3.0)
+		return
+	_kirjastoauto_luku_day = day
+	_advance_clock(30.0)
+	tilat.add("stressi", -0.1)
+	tilat.add("moraali", 0.05)
+	_show_message("Luit puoli tuntia: %s. Mieli rauhoittui." % _kirjastoauto_laina, 4.0)
 
 
 ## Kauppa-auton ostos: tavara reppuun, Iltalehdestä päivän lama-lööppi.
@@ -8713,6 +8834,8 @@ func _talk_open_info(who: String) -> String:
 			return "Rahaa %s mk. Hinnat x10, ei reseptiä." % _eur(money)
 		"taneli", "siitari", "zabuki", "gasthaus", "valjus", "kauppa_auto", "leirintaalue", "kaukalo_teinit", "laavu_teinit":
 			return "Rahaa %s mk." % _eur(money)
+		"kirjastoauto":
+			return "Oma laina: %s." % (_kirjastoauto_laina if _kirjastoauto_laina != "" else "ei ole")
 		"mopopojat":
 			return "Rahaa %s mk. Kisoja voitettu %d." % [_eur(money), _race_wins]
 		"nuoret":
@@ -8973,6 +9096,9 @@ func _talk_options(who := "") -> Array:
 			if _nuoret_yard:
 				var why := "sulla on jo leima kädessä" if _lava_pass_now() == "lippu" else ("teini ei anna enää" if _leima_day == day else "")
 				o.append(_opt("leima", "Kopioi tuore leima teinin kädestä", why == "", why, true))
+		"kirjastoauto":
+			o.append(_opt("kirjastoauto_sisaan", "Nouse autoon: palauta Santun lainat ja hae varaus", _kirjastoauto_asiointi_day != day,
+				"asioit jo tänään", true))
 		"kauppa_auto":
 			for k in KauppaAuto.MENU:
 				var m: Array = KauppaAuto.MENU[k]
@@ -9237,6 +9363,10 @@ func _talk_choose(id: String) -> void:
 			_talk_box.reply(r[0], _talk_options(), r[1])
 		"kauppa_auto":
 			_kauppa_auto_buy(id.trim_prefix("auto_"))
+		"kirjastoauto":
+			if id == "kirjastoauto_sisaan":
+				_talk_box.close()
+				_start_kirjastoauto()
 		"tyokkari":
 			if id == "kesaduuni":
 				_kesaduuni()
@@ -9512,6 +9642,8 @@ func _talk_chat_line() -> String:
 			return ["Älä seiso siinä.", "Maksa ja häivy.", "Ei kysymyksiä, ei kuitteja."].pick_random()
 		"kauppa_auto":
 			return KauppaAuto.LINES.pick_random()
+		"kirjastoauto":
+			return Kirjastoauto.LINES.pick_random()
 		"tyokkari":
 			return TYOKKARI_LINES.pick_random()
 		"vastaanotto":
@@ -10621,7 +10753,7 @@ func _santtu_chatter(dt: float) -> void:
 	if _talk_box.is_open() or arki.esittely_kay():
 		return
 	_santtu_chat_t -= dt
-	if _santtu_chat_t > 0.0 or mokki.santtu_out():
+	if _santtu_chat_t > 0.0 or mokki.santtu == null or mokki.santtu_out():
 		return
 	_santtu_chat_t = randf_range(10.0, 18.0)
 	var sc: Vector3 = mokki.santtu.global_position
@@ -16535,6 +16667,7 @@ const TILANNE_MUUTTUJAT := ["sausage_done", "_night_coffee", "_humala_peak", "_h
 	"_palju_draining", "_palju_overflow", "_carry_slosh", "_kalle_sold", "_beasts_today", "_beast_forest_t", "_tyokkari_day",
 	"_atm_lama_day", "_lava_courage_day", "_lapsy_day", "_tanko_day", "_dingo_nimmari_day", "_dingo_tv_day", "_dingo_huikat",
 	"_dingo_huikka_day", "_nuoret_day", "_nuoret_huikat", "_rosvo_day", "_kauppa_auto_day", "_pajatso_pot", "_kirja_sivu",
+	"_kirjastoauto_day", "_kirjastoauto_asiointi_day", "_kirjastoauto_laina", "_kirjastoauto_luku_day",
 	"_pummi_tip", "_race_wins"]
 ## Rikososien päivän tila, jota osan oma tallennus (save_to) ei kata: tallennus ja palautus nimellä. Lomamiesten baretin
 ## paikka arvotaan jatkossa uudelleen (solmu sijoitetaan vain arvottaessa, lomamiehet.gd).
@@ -17884,6 +18017,9 @@ func inventory_items() -> Array:
 	if _kirja_lainassa():
 		add.call("kirja", "Pikkukaupungin unelmia", 1, "Kajaanin kaupungin historia 4, kirjastosta lainassa. Luettu %d / %d lukua." %
 			[mini(_kirja_sivu, KIRJA_FAKTAT.size()), KIRJA_FAKTAT.size()], {"use": "kirja", "use_label": "lue"})
+	if _kirjastoauto_laina != "":
+		add.call("kirjastokirja", "Kirjastoauton laina", 1, "%s. Palautuu, kun asioit kirjastoautossa seuraavan kerran (keskiviikkoisin)." %
+			_kirjastoauto_laina, {"use": "kirjastokirja", "use_label": "lue"})
 	if "atk_esite" in tilat.firsts and not "atk_todistus" in tilat.firsts:
 		add.call("esite", "Kurssiesite", 1, "ATK-alkeet: hiiri, ikkunat ja tekstinkäsittely. Kajaanin pääkirjaston kurssiluokka, ma–to 10–15.")
 	if "atk_todistus" in tilat.firsts:
@@ -17969,6 +18105,9 @@ func _laake_desc(key: String) -> String:
 func use_item(id: String) -> void:
 	if id == "kirja":
 		_read_kirja()
+		return
+	if id == "kirjastokirja":
+		_read_kirjastokirja()
 		return
 	var w := _active_walker()
 	var was: bool = w.controls_enabled
@@ -18731,7 +18870,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "sotku", "bingo":
+				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
@@ -18743,6 +18882,7 @@ func _maybe_screenshot() -> void:
 			# lintubongaus (#111 idea 7): Sahanrannan luontopolku, kiikari ja muistikirja (lintubongaus.gd).
 			# sotku (#111 idea 19): sotilaskodin linjasto, sisar ja varusmiesjono (sotku.gd).
 			# bingo (#111 idea 16): City Bingon bingoilta, kortit, leimat ja huuto (bingo.gd).
+			# kirjastoauto (#111 idea 4): kirjastoauto pihatien päässä ja hyllypeli (kirjastoauto.gd).
 			var saved_tm := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
 			var tm: Node = load("res://tools/testit/%s.gd" % scene).new()
 			tm.main = self

@@ -1269,6 +1269,14 @@ kohdistimen liike, reunan kierto ja seuraava kortti, leima, väärä leima ja v�
 ohjattu `rig`:llä), toinen kierros salin pelaajalle, palkinnot, kello, päiväraja, toinen ilta estetty, pääpalkinto
 (ostokortti), keskeytys ja täydellisen pelaajan voitto-osuus simuloituna (300 kierrosta, 20–50 %). Kuvat `_bingo_ovi`,
 `_alku`, `_huuto`, `_vaara_huuto`, `_rivi`, `_bingo`, `_voitto`, `_kierros2`, `_havio`, `_loppu`, `_kaksi_rivia`, `_paavoitto` sekä `_talo` ja `_katutaso` (julkisivu kadun yli, vertailu 1989 kuvaan).
+`--scene=kirjastoauto` (`tools/testit/kirjastoauto.gd`): kirjastoauto mökin pihatien päässä. Ei tule tiistaina, ei ennen
+kauppa-autoa eikä illalla; keskiviikkona tulo (kuljettaja ratissa, ovi kiinni), pysäkki (ovi auki, Maire oven vieressä,
+puhevihje), valikko ja autoon nousu, hyllypelin vaiheet (palautus, varaus ja ensimmäinen vihje, Hilja edessä ja "anteeksi",
+väärä kirja ja toinen vihje, oikea kirja, oma laina, loppu), selän leveys vähintään 40 px, palkinnot, repun laina ja
+lukeminen kerran päivässä, toinen asiointi estetty, auton lähtö, aika loppuu, keskeytys ja botin läpipeluu. Kuvat
+`_tulee`, `_kuski`, `_pysakki`, `_ovi`, `_edesta`, `_takaa`, `_valikko`, `_palautus`, `_leima`, `_varaus`, `_edessa`,
+`_vaisti`, `_vaara`, `_kohdalla`, `_loytyi`, `_oma`, `_oma_valinta`, `_loppu`, `_lahtee`, `_aika_loppui`. Testi rakentaa
+mökin itse (`mokki.ensure_built()`): ilman sitä kävelijä putoaa maan läpi.
 `--scene=sotku` (`tools/testit/sotku.gd`): sotilaskotisisaren apuna. Sivuoven E-paikka maalla ja eri kohdassa kuin
 munkkikahvien ovi, vihje, illalla kiinni, rajaus laskettuna (kuppi, vitriinin tuotteet, tarjotin, kassa, sisar, pelaaja ja
 etumainen varusmies ruudulla, varusmies ei peitä tarjotinta, munkki noin 40 px), kaksi asiakasta käsin (vajaa kuppi ei lähde),
