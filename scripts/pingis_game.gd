@@ -34,7 +34,7 @@ const SANTTU_ROUND_LOSE := ["Perkele!", "Tuuripallo.", "No huh.", "Aurinko paist
 const SANTTU_WIN := ["Pihapingismestari Neittävältä!", "Tuu uuestaan, harjottelet vähän."]
 const SANTTU_LOSE := ["Hyvä peli. Sää saat kahvit.", "Ensi kerralla mää voitan, oikeesti."]
 
-## Vastustaja ja paikka (oletuksena Santtu mökin pihalla; #143: kylän nuoret koulun pihalla).
+## Vastustaja ja paikka (Santtu mökin pihalla; #143:n koulun piha jäi poistetusta kylästä, venue = "koulu" ei käytössä).
 var opp_name := "SANTTU"
 var opp_title := "pihapingismestari"
 var opp_look := {}  # tyhjä = Mokki.SANTTU_LOOK

@@ -167,8 +167,8 @@ const TERO := {
 	"shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15), "beard": true, "height": 1.88,
 	"belly": 0.6, "bulk": 0.6, "shoulders": 0.6, "muscle": 0.3,
 }
-## Naapurin Sinikka, kylän seksipommi Salosten tapaan: platinablondi, tiimalasivartalo, punainen ysärin
-## tuubitoppi, revityt minifarkkushortsit ja punaiset korkokengät, kesärusketus; leveälierinen olkihattu
+## Sinikka, kylän seksipommi (Siitarissa, siitari_interior.gd): platinablondi, tiimalasivartalo, punainen ysärin
+## tuubitoppi, revityt minifarkkushortsit ja punaiset sandaalit, kesärusketus; leveälierinen olkihattu
 ## ja kultaiset rengaskorvakorut (glam, ks. add_glam).
 const SINIKKA := {
 	"model": "female", "shirt": Color(0.82, 0.02, 0.1), "pants": Color(0.38, 0.5, 0.7), "shoes": Color(0.78, 0.02, 0.08),
@@ -176,14 +176,15 @@ const SINIKKA := {
 	"curves": 1.0, "bust": 2.7, "skin": Color(1.0, 0.97, 0.93), "bare_skin": Color(0.8, 0.58, 0.46), "glam": true,
 	"shorts_y": 0.8, "crop_y": 1.23, "tube_y": 1.41, "sleeve_x": 0.2, "denim": true,
 	"shoe": "sandaali",  # punaiset avokärkiset sandaalit, punaiset varpaankynnet (#273), myös tanssissa (#274); bikinissä paljas
+	"mpfb_kind": "f_sinikka",  # f_slim isommilla rinnoilla (luo_hahmot.py f_sinikka, cupsize 0,95; käyttäjä 2026-12-20)
 }
-## Sinikka seuraintalolla (kirppis_interior.gd sinikka_seura, tanssi_game.gd): ilman olkihattua.
+## Sinikka sisätiloissa ilman olkihattua (kolmio_kohtaus.gd _look, lasit_kuvat.gd; seuraintalo ja tanssi_game.gd poistuivat).
 static func sinikka_seura() -> Dictionary:
 	var look: Dictionary = SINIKKA.duplicate()
 	look["glam_hat"] = false  # kengät SINIKKA-vakiosta: punaiset sandaalit myös tanssissa (#274)
 	return look
 
-## Sinikka uimarannalla (world.gd): pienet punaiset lappubikinit, paljaat jalat.
+## Sinikka bikineissä (uimaranta poistui kylän mukana, nyt vain testeissä: sinikka_mitat.gd, main.gd): pienet punaiset lappubikinit, paljaat jalat.
 static func sinikka_bikini() -> Dictionary:
 	var look: Dictionary = SINIKKA.duplicate()
 	look.merge({"shirt": Color(0.9, 0.05, 0.12), "pants": Color(0.9, 0.05, 0.12), "shoes": Color(0.95, 0.75, 0.62), "shine": 0.7,
@@ -192,13 +193,13 @@ static func sinikka_bikini() -> Dictionary:
 		look.erase(k)
 	return look
 
-## Sinikka ottaa aurinkoa rannalla (aurinko_sinikka.gd): samat bikinit kuin uidessa, olkihattu hiekalla eikä päässä.
+## Sinikka ottaa aurinkoa rannalla (aurinko_sinikka.gd poistui kylän mukana, nyt vain kengat.gd-testissä): samat bikinit kuin uidessa, olkihattu hiekalla eikä päässä.
 static func sinikka_aurinko() -> Dictionary:
 	var look := sinikka_bikini()
 	look["glam_hat"] = false
 	return look
 
-## Mirkku Vaalan luontopolulla (laavupolku, main.gd): punertavan vaaleat hiukset kammattu sivulle paksuksi
+## Mirkku (luontopolku poistettu, nyt vain testeissä: mirkku_kuvat.gd): punertavan vaaleat hiukset kammattu sivulle paksuksi
 ## palmikoksi oikean olan yli rinnalle (add_braid), pisamainen vaalea iho, valkoinen väljä paita ja farkut.
 const MIRKKU := {
 	"model": "female", "shirt": Color(0.95, 0.93, 0.88), "pants": Color(0.32, 0.42, 0.6), "shoes": Color(0.55, 0.42, 0.3),
@@ -237,13 +238,13 @@ const MUMMOT := [
 		"skirt": Color(0.2, 0.24, 0.32), "coat_hem": true, "shorts_y": 0.62, "bare_skin": Color(0.62, 0.48, 0.4),
 		"hair_color": Color(0.85, 0.85, 0.83), "height": 1.54, "skin": Color(1.0, 0.9, 0.86), "bulk": 0.25, "belly": 0.35, "shoulders": -0.5, "muscle": -1.0},
 ]
-## Seppo (world.gd _build_seppo): lippis, verkkarit, iso vatsa ja tummanruskeat työkengät.
+## Seppo (world.gd _build_seppo poistui kylän mukana; nyt vain testeissä: main.gd "vaatteet", kengat.gd): lippis, verkkarit, iso vatsa ja tummanruskeat työkengät.
 const SEPPO := {
 	"model": "male", "shirt": Color(0.2, 0.3, 0.5), "tuck": true, "pants": Color(0.12, 0.12, 0.14), "shoes": Color(0.3, 0.2, 0.12),
 	"shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.45, 0.4), "height": 1.76,
 	"skin": Color(0.93, 0.74, 0.62), "belly": 0.9, "beard": true,
 }
-## Hongan vahtimestari Reijo: harmaa työtakki, mustat työkengät (avainnippu world.gd:ssä).
+## Hongan koulun vahtimestari Reijo (koulu poistui kylän mukana; nyt vain kengat.gd-testissä): harmaa työtakki, mustat työkengät.
 const REIJO := {
 	"model": "male", "shirt": Color(0.45, 0.48, 0.5), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.1, 0.1, 0.1),
 	"shoe": "tyokenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.75, 0.75, 0.75), "height": 1.78,
@@ -272,7 +273,7 @@ const PENTTI := {
 	"pentti": true,
 }
 
-## Kolmiomittaus (#255): Vaalan Joni ja Esa, Vaalan Hevari-Tero ja Sivikki-Timo sekä Sytkäri-mätsit Minttu ja Katja.
+## Kolmiomittaus (#255): Vaalan Hevari-Tero ja Sivikki-Timo sekä Sytkäri-mätsi Katja; Joni, Esa ja Minttu jäivät poistetusta kohteesta.
 ## Joni: tummatukkainen golfari (valkoinen pikee, vaaleat chinot), selässä Sandels-päkkirinkka (add_sandels_rinkka).
 const JONI := {
 	"shirt": Color(0.95, 0.95, 0.92), "pants": Color(0.82, 0.75, 0.58), "shoes": Color(0.92, 0.92, 0.9),

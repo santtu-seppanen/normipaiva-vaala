@@ -1,5 +1,5 @@
 extends RefCounted
-## Suomalainen puinen rautatieasema (Vaala, world.gd ja vaala.gd): keltainen pystylautaverhous
+## Suomalainen puinen rautatieasema (Vaalan asema, vaala.gd): keltainen pystylautaverhous
 ## valkoisine vyö- ja nurkkalistoineen, ristikkoikkunat valkoisin puittein, punainen saumattu peltikatto, tiiliset
 ## piiput ja kolme kolmiokattolyhtyä kummallakin pitkällä lappeella (aumakatto). Kadun puolella sisäänkäyntikatos portaineen ja
 ## pariovi, päädyssä pieni lippa, laiturin puolella katos keskiosan kohdalla pilareineen, ovi laiturille, kello ja penkki.

@@ -1,5 +1,5 @@
 extends Node3D
-## Rautatieaseman odotussali sisältä (Vaala, sama tasku; enter() vaihtaa nimen): ruutulattia, ruskea
+## Rautatieaseman odotussali sisältä (Vaalan asema; enter() asettaa nimen kylttiin): ruutulattia, ruskea
 ## paneloitu seinän alaosa ja vaaleanvihreä yläosa, selkä selkää vasten olevat puupenkit, suljettu lippuluukku,
 ## lähtevien junien taulu, kaakeliuuni, seinäkello, kahviautomaatti ja VR:n juliste. Loisteputket, yksi välkkyy.
 ## Penkeillä ja nurkissa kaksi juoppoa ja kaksi narkkaria, jotka pyytävät viinahörppyä ja kertovat palkaksi

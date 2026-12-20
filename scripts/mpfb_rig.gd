@@ -6,10 +6,12 @@ const Lukko := preload("res://scripts/lukko.gd")
 
 const DIR := "res://assets/characters/mpfb/"
 const ANIM_FILE := "res://assets/characters/UAL1_Standard.glb"
-const KINDS := ["m_norm", "m_heavy", "m_slim", "m_old", "f_norm", "f_slim", "f_heavy", "f_old", "f_bust", "f_strippari"]
+const KINDS := ["m_norm", "m_heavy", "m_slim", "m_old", "f_norm", "f_slim", "f_heavy", "f_old", "f_bust", "f_strippari",
+	"f_sinikka"]
 const TEX := DIR + "tex/"
 ## Runkojen pituudet (m, luo_hahmot.py:n loki); look.height skaalaa niistä.
-const HEIGHT := {"m_norm": 1.793, "m_heavy": 1.781, "m_slim": 1.736, "m_old": 1.724, "f_norm": 1.603, "f_slim": 1.557, "f_heavy": 1.603, "f_old": 1.567, "f_bust": 1.604, "f_strippari": 1.578}
+const HEIGHT := {"m_norm": 1.793, "m_heavy": 1.781, "m_slim": 1.736, "m_old": 1.724, "f_norm": 1.603, "f_slim": 1.557, "f_heavy": 1.603, "f_old": 1.567, "f_bust": 1.604, "f_strippari": 1.578,
+	"f_sinikka": 1.557}
 ## Jalkapohjan nosto (m, mallin mittakaava) animaatioryhmittäin, mitattu `mpfb_hahmot.tscn maa` (alin jalan/kengän piste y = 0:n alla).
 ## Avain on animaation nimen alku, "" = muut jaloilla tehtävät. Istuessa, ajaessa ja uidessa ei nostoa (sovitus kontaktilla).
 const SOLE := {
@@ -23,14 +25,19 @@ const SOLE := {
 	"f_bust": {"": 0.022, "Walk": 0.033, "Jog": 0.025, "Sprint": 0.004, "Crouch": 0.004},  # mitattu 2026-12-20: sama kuin f_norm
 	"f_strippari": {"": 0.022, "Walk": 0.023, "Jog": 0.012, "Sprint": -0.005, "Crouch": -0.004},  # mitattu 2026-12-20 (45 %:n runko)
 	"f_old": {"": 0.020, "Walk": 0.030, "Jog": 0.022, "Sprint": 0.001, "Crouch": 0.004},
+	"f_sinikka": {"": 0.020, "Walk": 0.032, "Jog": 0.024, "Sprint": 0.004, "Crouch": 0.004},  # f_slim isommilla rinnoilla: jalat samat
 }
 ## look.hair (Quaternius-nimi) -> MPFB-hiusverkko (glb:n verkon nimi). "" = kalju.
 const HAIR := {
 	"Hair_SimpleParted": "short02", "Hair_Buzzed": "short03", "Hair_BuzzedFemale": "short04", "Hair_Long": "long01",
 	"Hair_Buns": "bob02", "long": "long01", "short": "short02", "parted": "short02", "bob": "bob02", "ponytail": "ponytail01",
 }
-## look.shoe -> MPFB-kenkä (1..6)
-const SHOE := {"lenkkari": 5, "saapas": 1, "tyokenka": 1, "kavelykenka": 1, "kuukenka": 5, "kumisaapas": 1}
+## look.shoe -> MPFB-kenkä (1..6). MakeHumanin kengät ovat kaikki umpikenkiä (01/04 nauhakenkä, 03 juhlakenkä, 02/05/06
+## lenkkareita), joten sandaali on lenkkari, kunnes sille tehdään oma malli (V-232).
+const SHOE := {"lenkkari": 5, "saapas": 1, "tyokenka": 1, "kavelykenka": 1, "kuukenka": 5, "kumisaapas": 1, "sandaali": 5}
+## Kengän alimman kohdan nousu lenkkariin (shoes05) nähden, jolla SOLE on mitattu (m, mallin mittakaava): malli lasketaan
+## sen verran (character.gd _shoe_lift). shoes01: kengat.tscn --e3 19.12. oikea jalka 13,4–14,2 mm lattiasta, lenkkari 0,3–0,5 mm.
+const SHOE_DROP := {1: 0.013}
 ## Runkoon ja päähän kiinnitettyjen asusteiden luut: paikka on absoluuttinen Quaterniuksen mukaan (attach_shift).
 const CORE_BONES := ["Head", "neck_01", "spine_03", "spine_02", "spine_01", "pelvis"]
 const LEAF_FINGERS := ["thumb", "index", "middle", "ring", "pinky"]

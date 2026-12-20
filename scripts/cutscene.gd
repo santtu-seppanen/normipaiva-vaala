@@ -934,13 +934,21 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 			var hi := sk.find_bone("hand_r")
 			var base_local: Vector3 = cn.transform * Vector3(0, 0.004, 0)  # tölkin pohja käden luun avaruudessa (Ote.hold)
 			var lip_local: Vector3 = cn.transform * Vector3(0, 0.12, 0)  # tölkin suu
+			# Levossa IK:n vihje alas ja hieman taakse: kyynärpää riippuu vartalon vieressä ja kyynärvarsi on
+			# loiva, reiden suuntainen. Sivulle osoittava vihje nosti kyynärpään sivulle ja kyynärvarsi osoitti
+			# n. 30° alas nivusiin, eikä ranne (peukalon puolelle 18°; IK:n käsivarressa pysty ei koukista
+			# kyynärpäätä) jaksanut nostaa tölkkiä pystyyn, koska otteen akseli on vinossa sormia kohti (Ote
+			# oblique): tölkki jäi 21-22° vinoon (V-302). Hörpyssä ja ojennuksessa kyynärpää sivulle kuten ennen.
+			var rest_off: Vector3 = hero.global_basis.x * 0.1 + hero.global_basis.z * 0.25 + Vector3(0, -0.5, 0)
+			var pole_rest: Vector3 = hero.to_local(shr + rest_off)
+			var pole_can: Vector3 = pole_rest.lerp(pole, maxf(float(st.sip), float(st.reach)))
 			for _k in 3:
 				var hg: Transform3D = sk.global_transform * sk.get_bone_global_pose(hi)
 				var rest_goal: Vector3 = thigh - (hg * base_local - hg.origin)
 				st.lip_off = hg * lip_local - hg.origin
 				# Juuri otettu kalja: käsi palaa ojennuksesta (reach 1 -> 0) reidelle.
 				var goal: Vector3 = rest_goal.lerp(mouth - st.lip_off, st.sip).lerp(st.reach_to, st.reach)
-				hero.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", hero.to_local(goal), pole)
+				hero.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", hero.to_local(goal), pole_can)
 				hero.refresh_pose()
 			st.hand_rest = hero.to_global(hero.bone_position("hand_r"))
 		elif st.reach > 0.0:
@@ -2041,6 +2049,9 @@ func _bubbles() -> CPUParticles3D:
 const TAXI_ROAD := Vector3(0, 0, -3400)
 const TAXI_OUT_LINES := ["Kajaaniin vai? No mennään.", "Kuutonen jää kotiin, baarissa juodaan hanasta.",
 	"Siellä on paperitehtaan porukka taas liikkeellä..."]
+## Paluukyyti retkeltä tai varuskunnasta (ei kotimatka: TAXI_HOME_LINES puhuu Paapelin pihasta).
+const TAXI_BACK_LINES := ["No, oliko reissu rahan arvoinen?", "Samaa tietä takasin, ei tarvi neuvoa.",
+	"Kertokaa sitten kavereille, kuka ajoi."]
 const TAXI_HOME_LINES := ["No, oliko reissu rahan arvoinen?", "Paapelin pihaan asti. Onnea vaan.", "Santtu taitaa olla hereillä..."]
 
 
@@ -2049,7 +2060,7 @@ func taxi_to_taneli(done: Callable) -> void:
 	taxi_ride("KAJAANIIN", "Taksi kaahaa kohti Kajaanin valoja.", TAXI_OUT_LINES, done)
 
 
-## Taksimatka (title ja sub ruudulla, kuskin repliikit lines): Kajaaniin, Paapeliin tai Paapelista kotiin.
+## Taksimatka (title ja sub ruudulla, kuskin repliikit lines): Kajaaniin, Hoikankankaalle, retkelle ja retkeltä takaisin.
 func taxi_ride(title: String, sub: String, lines: Array, done: Callable, truck := false) -> void:
 	_begin()
 	Sfx.music_play(0.8)
@@ -3455,7 +3466,7 @@ func maatila_sato(dryer: Node3D, ground: Callable, isanta_look: Dictionary, spea
 		if not reached and _now_ms() - t0 > 1200:
 			reached = true
 			isa.play("Interact", 0.15)
-			Sfx.play_on(isa, "rattle_1", -12.0, 1.4)
+			Sfx.play_on(isa, "rattle", -12.0, 1.4)
 		if reached and not handful.visible and _now_ms() - t0 > 1200 + isa.anim_length("Interact") * 550.0:
 			handful.visible = true
 		await get_tree().process_frame
@@ -4025,7 +4036,7 @@ func maatila_talkoot(door: Vector3, yard: Vector3, ground: Callable, cast: Dicti
 				_farm_say(st, isa, cast.isanta_name, lines[2]))
 	_farm_say(st, isa, "", "")
 	Sfx.music_play(1.2, Sfx.MUSIC_CHORUS)
-	Sfx.play_on(isa, "glass_1", -6.0)
+	Sfx.play_on(isa, "glass", -6.0)
 	# 4. Kamera nousee pihan ylle: pöytä, pirtti ja lato.
 	var named := false
 	await _farm_move(st, Vector3(3.0, 2.2, 5.0), Vector3(9.0, 12.0, 15.0), Vector3(0, 1.0, 0), Vector3(0, 1.5, -2.0), 7.5,

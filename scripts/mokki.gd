@@ -228,7 +228,7 @@ const VIINA := [
 const VIINA_R := Vector2(45.0, 220.0)  # etäisyys mökistä (min, max)
 const VIINA_GAP := 45.0                # kätköjen väli vähintään
 
-# Karttageometria (ks. minimap.gd ja paper_map.gd: mökin oma kartta korvaa kyläkartan täällä).
+# Karttageometria (ks. minimap.gd ja paper_map.gd: mökin piha piirretään Neittävä–Vaala-kartalle).
 const YARD_CENTER := Vector2(-2.0, 10.0)
 const YARD_R := Vector2(21.0, 19.0)
 const GRID_STEP := 2.0   # maastoverkon ja törmäyksen ruutu (korkeusmallin tarkkuus)
@@ -1453,7 +1453,7 @@ static func forage_positions() -> Array:
 	return _forage_pos
 
 
-## Mättäs varpuineen ja marjoineen tai ryhmä sieniä paikallisessa pisteessä (kuten kylän metsissä).
+## Mättäs varpuineen ja marjoineen tai ryhmä sieniä paikallisessa pisteessä (Santun marja- ja sienipaikat).
 func forage_visual(kind: String, local: Vector2) -> Node3D:
 	var root := Node3D.new()
 	# Valmiiksi maassa (meta "ground"): main.gd luo paikat mökin taustarakennuksen aikana, ja _rakennus_loppuun lisäsi
@@ -1614,7 +1614,7 @@ func _is_yard(p: Vector2) -> bool:
 
 ## Maasto korkeusmallin mukaan: pihan ympärillä 2 m verkko, kauempana 8 m verkko horisonttiin asti. Metsä,
 ## pihat, pellot, suo, hiekka ja järvien pohjat omilla materiaaleillaan, törmäys samoista ruudukoista
-## (HeightMapShape3D kuten world.gd:ssä). Karkean verkon sisäosa painetaan tarkan verkon alle.
+## (HeightMapShape3D kuten vaala.gd:ssä ja kajaani.gd:ssä). Karkean verkon sisäosa painetaan tarkan verkon alle.
 func _build_ground() -> void:
 	var mats := {
 		"forest": _ground_mat(Color(0.28, 0.32, 0.17), Color(0.5, 0.48, 0.32), 0.03, 0.6),

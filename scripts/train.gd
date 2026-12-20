@@ -6,7 +6,7 @@ extends Node3D
 ## Aikataulun mukainen juna (main.gd _train_schedule): call_station tuo matkustajajunan asemalle, joka jarruttaa
 ## junan keskikohta laiturin kohdalle, seisoo STOP_DWELL s (vain silloin pääsee kyytiin, at_station) ja jatkaa
 ## matkaa. arrive_stopped: juna jolla pelaaja juuri tuli, seisoo asemalla ja lähtee. random = false: ei
-## satunnaisia ohikulkujunia (Vaalassa vain aikataulun junat).
+## satunnaisia ohikulkujunia (lipun oston tai junalla tulon jälkeen vain kutsuttu juna; main.gd _juna_reset palauttaa).
 
 const B := preload("res://scripts/build.gd")
 

@@ -96,7 +96,10 @@ tölkkiä oikeassa ja pulloa vasemmassa kädessä.
   käsi IK:lla kaljaan, ote siirtyy) ja pelaajan kalja. Levossa tölkin pohja on reiden pinnalla (`_thigh_top`, paistettu
   verkko), hörpyssä tölkin suu suulla ja tölkki kallistuu kasvoja kohti (`character.set_grip_up`). Käden paikka haetaan
   kolmella kierroksella samassa ruudussa tölkin luun avaruuden paikasta (BoneAttachment3D päivittyy vasta ruudun
-  lopussa). Testi `aja.sh scene sisasauna`.
+  lopussa). Levossa IK:n vihje on alas ja hieman taakse: kyynärpää riippuu vartalon vieressä ja kyynärvarsi on reiden
+  suuntainen. Sivulle nostettu kyynärpää käänsi kyynärvarren jyrkästi alas, eikä ranne jaksanut nostaa tölkkiä pystyyn
+  (IK:n käsivarressa pysty ei koukista kyynärpäätä, ja otteen akseli on 0,2 rad vinossa sormia kohti). Testi
+  `aja.sh scene sisasauna`.
 
 Vanhat kiinnitykset (`attach("hand_r", ...)` ilman otetta) ovat yhä mm. spraypurkeissa, viinilaseissa ja tappelupelin
 tölkissä; ks. `docs/avoimet-viat.md`.

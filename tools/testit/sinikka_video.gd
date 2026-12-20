@@ -77,6 +77,18 @@ func _ready() -> void:
 	cam.current = true
 	cam.fov = 38.0
 	ch = Looks.make(self, Looks.sinikka_bikini())
+	# Hyllyntäpainot (V-307): näkyvien verkkojen CUSTOM1.r (rinta, 0..255), ihon varjostin ja vaatteet, jotka hyllyvät mukana.
+	for mi in ch.skeleton.get_children():
+		if mi is MeshInstance3D and (mi as MeshInstance3D).visible:
+			var c1: Variant = (mi as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM1]
+			if c1 != null:
+				var b: PackedByteArray = c1
+				var top := 0
+				for i in range(0, b.size(), 4):
+					top = maxi(top, b[i])
+				print("HYLLYNTA painot %s: rinta max %d/255" % [mi.name, top])
+	var ish: Shader = ch.body_mat.shader
+	print("HYLLYNTA iho %s, vaatteita %d" % [ish.resource_path.get_file() if ish != null else "-", ch.jig_mats.size()])
 	var jl: Dictionary = Looks.JUNTTI.duplicate()
 	jl.shirt = Color(0.85, 0.35, 0.2)  # vaalea paita: musta ei näytä vatsan muotoa
 	juntti = Looks.make(self, jl)
@@ -247,11 +259,15 @@ func _stills() -> void:
 				for part in ["rinta", "vatsa", "pakara"]:
 					keep[part] = who.body_mat.get_shader_parameter("jiggle_" + part)
 					who.body_mat.set_shader_parameter("jiggle_" + part, Vector3.ZERO)
+					for m: ShaderMaterial in who.jig_mats:  # MPFB: tiukka yläosa hyllyy rungon mukana
+						m.set_shader_parameter("jiggle_" + part, Vector3.ZERO)
 				await RenderingServer.frame_post_draw
 				await RenderingServer.frame_post_draw
 				var ilman := _crop(cam.get_viewport().get_texture().get_image(), who)
 				for part in keep:
 					who.body_mat.set_shader_parameter("jiggle_" + part, keep[part])
+					for m: ShaderMaterial in who.jig_mats:
+						m.set_shader_parameter("jiggle_" + part, keep[part])
 				Engine.time_scale = 1.0
 				var both := Image.create(lahi.get_width() * 2 + 8, lahi.get_height(), false, lahi.get_format())
 				both.fill(Color.WHITE)

@@ -22,3 +22,4 @@ tarina_mopo
 tarina_arki
 tarina_paapeli
 tarina_kajaani
+mokkimarjat

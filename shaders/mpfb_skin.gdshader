@@ -11,6 +11,20 @@ uniform sampler2D tone_fix : hint_default_white, filter_linear;  // jalkaterien 
 uniform float hair_amt = 0.0;  // 0 = ei karvoja, 1 = maltillinen (naisilla maski antaa vain häpykarvat)
 const float CELLS = 650.0;  // karvasoluja UV-yksikköä kohden (karva ~2 solua)
 
+// Hyllyntä (character.gd _update_jiggle, V-307): siirto verkon avaruudessa, paino CUSTOM1 kuten character.gdshaderissa
+// (r rinta, g vatsa, b pakara). MPFB:llä vain rinnat (character.gd _mpfb_jiggle_mesh); jalkaterillä ja häpyosalla ei ole
+// CUSTOM1:tä, joten paino on 0.
+uniform vec3 jiggle_rinta = vec3(0.0);
+uniform vec3 jiggle_vatsa = vec3(0.0);
+uniform vec3 jiggle_pakara = vec3(0.0);
+uniform bool jiggle_debug = false;  // painot väreinä: magenta rinta, syaani vatsa, vihreä pakara
+varying vec3 jig_w;
+
+void vertex() {
+	jig_w = CUSTOM1.rgb;
+	VERTEX += jiggle_rinta * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;
+}
+
 vec2 hash2(vec2 p) {
 	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
 	return fract(sin(p) * 43758.5453);
@@ -75,5 +89,9 @@ void fragment() {
 			ALBEDO = mix(under, hair_color, s * 0.85);
 			ROUGHNESS = mix(rough, 0.8, s);
 		}
+	}
+	if (jiggle_debug) {
+		ALBEDO = mix(vec3(0.5), vec3(1.0, 0.0, 1.0), jig_w.r) * (1.0 - jig_w.g) + vec3(0.0, 1.0, 1.0) * jig_w.g;
+		ALBEDO = mix(ALBEDO, vec3(0.0, 1.0, 0.0), jig_w.b);
 	}
 }

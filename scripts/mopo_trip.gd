@@ -168,13 +168,14 @@ func _vaala_valmistui() -> void:
 
 
 ## Kartta pisteelle (tämän solmun kehys): Neittävä oikealla alueella (Mokki.real_sd), muuten Vaala; Vaalan kohteet
-## oikean alueen suorakulmion sisällä (urheilutalo) kuuluvat Vaalaan.
-func world_at(p: Vector3) -> String:
+## oikean alueen suorakulmion sisällä (urheilutalo) kuuluvat Vaalaan. vara: Neittävä ulottuu näin monta metriä oikean
+## alueen reunan yli (parkkimopo, _mopo_kartalle).
+func world_at(p: Vector3, vara := 0.0) -> String:
 	var q := Vector2(p.x, p.z)
 	for sr: Array in _vaala_saaret:
 		if q.distance_to(sr[0]) < float(sr[1]):
 			return "vaala"
-	return "neittava" if Mokki.real_sd(q) < 0.0 else "vaala"
+	return "neittava" if Mokki.real_sd(q) < vara else "vaala"
 
 
 func world_node(nimi: String) -> Node3D:
@@ -196,6 +197,7 @@ func set_world(nimi: String) -> void:
 	world = w
 	alue = nimi
 	_apply_world()
+	_mopo_kartalle()
 	if mopo != null:
 		mopo.vaala = world
 	_line.clear()
@@ -223,6 +225,33 @@ func sync_world(global_p: Vector3) -> void:
 	_sync_prev = p
 	if jump and not _raja_kesken and world_at(p) != alue:
 		set_world(world_at(p))
+	_mopo_kartalle()
+
+
+## V-03: parkkimopo kuuluu karttaan, jonka alueella se seisoo. Mopo on tämän solmun lapsi eikä kartan, joten kartan vaihto
+## (_apply_world) ei piilota sitä: toisen kartan alueelle jäänyt mopo näkyisi tyhjän päällä ja putoaisi, koska sen kartan
+## törmäykset ovat poissa. Jalan (on_foot) toisen kartan mopo piiloon ja pois prosessista; näkyviin samaan paikkaan, kun sen
+## kartta on taas aktiivinen tai mopo on siirretty aktiiviselle kartalle (esim. junalla Vaalan asemalle). Näkyviin palautetaan
+## vain tämän piilottama mopo (mopo_toisella); kotiin viety mopo (main.gd _mopo_home) ja matkan alku (start) nollaavat lipun.
+const MOPO_KARTTA_VARA := 50.0  # jalan reach_clamp rajaa vain kävelijää: Neittävän parkkimopo voi jäädä hieman reunan yli
+var mopo_toisella := false
+
+
+func _mopo_kartalle() -> void:
+	if mopo == null:
+		return
+	var oma := world_at(mopo.position, MOPO_KARTTA_VARA) == alue
+	if mopo_toisella:
+		if oma:
+			mopo_toisella = false
+			mopo.visible = true
+			mopo.velocity = Vector3.ZERO
+			mopo.process_mode = Node.PROCESS_MODE_INHERIT
+	elif not oma and on_foot != null and mopo.visible:
+		mopo_toisella = true
+		mopo.visible = false
+		mopo.velocity = Vector3.ZERO
+		mopo.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 ## Siirto toiseen karttaan välianimaation jälkeen: kartta vaihtuu ja mopo saapumispisteeseen nokka tien suuntaan.
@@ -417,6 +446,7 @@ func start(to: String, drunk := 0.0, keep := false) -> void:
 	target = to
 	_resume_frame = Engine.get_process_frames()  # Siitarin ovesta ulos tullut E ei saa viedä heti takaisin sisälle
 	on_foot = null
+	mopo_toisella = false  # V-03: matka alkaa mopon kartalta (keep vaihtaa sen aktiiviseksi), mopo näkyviin
 	mopo.visible = true
 	mopo.set_rider_visible(true)
 	mopo.drunk = drunk
@@ -586,8 +616,8 @@ func _get_up() -> void:
 ## Mopo kuivalle: vedessä tai ajoalueen ulkopuolella seisova mopo siirretään viimeisimpään ajopaikkaan (tai
 ## päätielle), ettei se jää järveen, kun pelaaja lähtee siltä esim. uimaan.
 func park_safe() -> void:
-	if mopo == null:
-		return
+	if mopo == null or world_at(mopo.position, MOPO_KARTTA_VARA) != alue:
+		return  # V-03: toisen kartan parkkimopo jää paikalleen (tämän kartan haku veisi sen tämän kartan tien näytteelle 3)
 	var p := mopo.position
 	if not world.wet(p.x, p.z, 0.25) and (world.maasto_ok(p.x, p.z) if world.has_method("maasto_ok") else world.drivable(p.x, p.z)):
 		return  # kuivalla ajettavalla paikalla (myös maastossa) mopo jää siihen
@@ -659,7 +689,7 @@ func resume() -> void:
 	mopo.set_engine(on_foot == null)
 	if on_foot == null:
 		mopo.activate_camera()
-	mopo.process_mode = Node.PROCESS_MODE_INHERIT
+	mopo.process_mode = Node.PROCESS_MODE_DISABLED if mopo_toisella else Node.PROCESS_MODE_INHERIT  # V-03: piilossa ei pudota
 	for car in _cars:
 		car.process_mode = Node.PROCESS_MODE_INHERIT
 		car.visible = true

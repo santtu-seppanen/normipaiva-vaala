@@ -18,7 +18,7 @@ func setup() -> void:
 	pass
 
 
-## Joka ruutu ulkona: Vaalassa _vaala_logic. e = E painettu.
+## Joka ruutu ulkona Vaalassa (main.gd _vaala_logic): e = E painettu.
 func tick(_e: bool) -> void:
 	pass
 

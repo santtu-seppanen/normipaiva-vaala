@@ -1,5 +1,5 @@
 extends Node3D
-## Kalastus rannalta Vaalassa (Oravajärvi ja Haapajärven tekojärvi): pelaaja seisoo rannalla vapa kädessä.
+## Kalastus rannalta (Teeriniemen kalalampi, retki_lampi.gd; perholla Kajaanin Linnanvirta): pelaaja seisoo rannalla vapa kädessä.
 ## Onki: lyhyt heitto (pidä E, päästä), koho kellumaan, nykäisyssä E heti, ja pikku väsytys. Yksi mato per heitto.
 ## Virveli: pitkä heitto, sitten pidä E kelataksesi uistinta rantaa kohti: kala iskee kelatessa. Väsytys kuten
 ## mökin kalastuksessa (fish_game.gd): kireys vihreällä, liian kireä katkeaa, löysällä kala karkaa. F lopettaa.
@@ -122,13 +122,13 @@ func _ready() -> void:
 	add_child(_cam)
 	_cam.current = true
 	_build_ui()
-	if gear == "onki":
+	if stocked:  # istutettu lampi on aina onki, joten tämä ennen onkea (muuten haara ei toteutunut koskaan)
+		_say("%s rannalla, onki kädessä. Istutettu kala syö vikkelästi. Matoja %d. Pidä %s: heiton pituus, päästä: heitto." % [place, worms, Settings.action_key("interact")], 4.5)
+	elif gear == "onki":
 		_say("%s rannalla, onki kädessä. Matoja %d. Pidä %s: heiton pituus, päästä: heitto." % [place, worms, Settings.action_key("interact")], 4.0)
 	elif gear == "perho":
 		_say("%s. Perhona %s. Heitä virran yläpuolelle ja anna perhon ajelehtia: kun kala nousee, %s heti." %
 			[place, str(fly.get("name", "perho")).to_lower(), Settings.action_key("interact")], 5.0)
-	elif stocked:
-		_say("%s rannalla, onki kädessä. Istutettu kala syö vikkelästi. Matoja %d. Pidä %s: heiton pituus, päästä: heitto." % [place, worms, Settings.action_key("interact")], 4.5)
 	elif lure == "ukko":
 		_say("Ukon kuparilusikka siiman päässä. Ilta-aurinko, Kaitasaaren kärki. Nyt tai ei koskaan.", 4.5)
 	else:

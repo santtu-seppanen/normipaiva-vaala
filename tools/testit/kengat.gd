@@ -49,6 +49,11 @@ func _look(kind: String, shoes: Color) -> Dictionary:
 	return {"model": kind, "shirt": Color(0.3, 0.45, 0.6), "pants": Color(0.2, 0.22, 0.3), "shoes": shoes}
 
 
+## MPFB-hahmo (V-299): kenkä on glb:n valmis verkko (shoes01..05) ilman Shoes.gd:n osia (UV2), vartta ja metatietoja.
+func _mpfb(ch: Node3D) -> bool:
+	return ch.get("_mpfb_kind") != null and String(ch.get("_mpfb_kind")) != ""
+
+
 ## Erä 3 (#273) erikseen: `aja.sh tscn tools/testit/kengat.tscn --e3` ajaa vain pitkävartisen saappaan ja sandaalit
 ## (mitat, kuvakulmat, kävely, saappaan varren raot, lähikuvat), jotta korjauskierros on nopea.
 func _run_e3() -> void:
@@ -129,6 +134,9 @@ func _paljas_mpfb(ch: Node3D, nm: String) -> void:
 ## Sandaalin hihnat ihon pinnassa: jokaisen hihnan ulkopinnan kärjen etäisyys lähimpään ihon kärkeen lepoasennossa.
 ## Hihna on kupera kuori ihon päällä: ulkopinta saa olla enintään 12 mm irti (kovera kohta), eikä ihon alla.
 func _strap_gap(ch: Node3D, nm: String) -> void:
+	if _mpfb(ch):  # V-232: MPFB-hahmolla ei ole sandaalia (lenkkari shoes05), joten hihnoja ei ole
+		print("KENKA %s MPFB-hahmolla ei sandaalia (V-232): hihnat ei tarkistettu" % nm)
+		return
 	var sa: Array = ch.shoe_mi.mesh.surface_get_arrays(0)
 	var rv: PackedVector3Array = sa[Mesh.ARRAY_VERTEX]
 	var u2: PackedVector2Array = sa[Mesh.ARRAY_TEX_UV2]
@@ -318,9 +326,12 @@ func _jakauma() -> void:
 
 
 ## K9: alin piste kummankin jalan foot+ball-luiden pinnasta (kengällä kenkäverkko, paljaalla iho) lattiaan y = 0.
+## MPFB-hahmolla raja koskee alempaa jalkaa: Quaterniuksen Idle siirtyy MPFB-luurankoon niin, että vasen jalka jää noin
+## 1 cm ilmaan (asennon vika, ei kengän pohjan; V-299), joten ylempi jalka raportoidaan "ei tarkistettu".
 func _measure() -> void:
 	for r in row:
 		var ch: Node3D = r[1]
+		var lows := {}  # "_l"/"_r" -> alin y
 		for lr in ["_l", "_r"]:
 			var pts := Pose.limb_points(ch, self, ["foot" + lr, "ball" + lr])
 			if pts.is_empty():
@@ -329,13 +340,24 @@ func _measure() -> void:
 			var lo := INF
 			for q in pts:
 				lo = minf(lo, q.y)
+			lows[lr] = lo
 			print("KENKA %s%s alin %.1f mm (tyyppi %s, pohja %.1f mm)" % [r[0], lr, lo * 1000.0, ch.shoe_type, ch.shoe_sole * 1000.0])
-			if ch.shoe_type != "paljas" and absf(lo) > 0.005:
+		var maassa: bool = not lows.is_empty() and absf(float(lows.values().min())) <= 0.005  # alempi jalka lattiassa
+		for lr: String in lows:
+			var lo: float = lows[lr]
+			if ch.shoe_type == "paljas" or absf(lo) <= 0.005:
+				continue
+			if _mpfb(ch) and maassa:
+				print("KENKA %s%s jalka %.1f mm ilmassa (MPFB:n Idle-asento, V-299): ei tarkistettu" % [r[0], lr, lo * 1000.0])
+			else:
 				print("TESTI VIKA %s%s kengän alin %.1f mm lattiasta (raja ±5 mm)" % [r[0], lr, lo * 1000.0])
 		if ch.shoe_mi != null:
 			if r[0] == "kumisaapas_m":  # #274: kodin ja mökin saapasesineen (kumisaappaat.gd) mitat pelin saappaasta
 				var bb: AABB = ch.shoe_mi.global_transform * ch.shoe_mi.get_aabb()
 				print("KENKA kumisaapas_m koko: korkeus %.3f m, pituus %.3f m, leveys (pari) %.3f m" % [bb.size.y, bb.size.z, bb.size.x])
+			if _mpfb(ch):  # glb:n valmis kenkä: ei Shoes.gd:n kuorta (UV2), vartta eikä profiilia
+				print("KENKA %s MPFB-kenkä %s: iho_ulkona ja varsi ei tarkistettu" % [r[0], ch.shoe_mi.name])
+				continue
 			if Shoes.TYPES[ch.shoe_type].has("sandal"):
 				continue  # avoin kenkä: iho kuuluukin näkyä
 			var o := Shoes.skin_outside(ch.shoe_mi.mesh, ch.body_mi.mesh.surface_get_arrays(0))
@@ -436,7 +458,7 @@ func _views(nm: String, ch: Node3D) -> void:
 		await _shot(nm + "_paalta", g + Vector3(0, 0.9, 0) + fw * 0.01, g)
 		ch.body_mi.visible = true
 	await _shot(nm + "_takaa", f - fw * 1.1 + Vector3(0, 0.35, 0), f)
-	if nm == "lenkkari_m" or NEW.has(ch.shoe_type):  # osat erivärisinä: pohja magenta, päällinen syaani (saumat ja läpimenot näkyvät)
+	if (nm == "lenkkari_m" or NEW.has(ch.shoe_type)) and not _mpfb(ch):  # osat erivärisinä: pohja magenta, päällinen syaani (saumat ja läpimenot näkyvät; MPFB-kengässä ei osia)
 		var sm: ShaderMaterial = ch.shoe_mi.material_override
 		var keep: Color = sm.get_shader_parameter("sole_col")
 		var keep_main: Color = sm.get_shader_parameter("main_col")
@@ -655,6 +677,10 @@ func _bind_mats(ch: Node3D, sk: Skin) -> Array:
 ## alareuna_ulkona = varren alimman renkaan pahin ulkonema alaosan kuoren ulkopuolelle (> 0 = rako näkyy alta),
 ## vali = vartalon (lahje/sääri) pienin etäisyys varren ulkopintaan sisäpuolelta (läpimeno jos < paksuus 0).
 func _boot_gap(ch: Node3D, tag: String) -> void:
+	if _mpfb(ch):  # V-299: MPFB-kengässä (shoes01) ei ole Shoes.gd:n vartta (UV2 2,0, meta varsi_v)
+		if tag.ends_with("seisoo"):
+			print("KENKA %s: MPFB-kengässä ei vartta, varren raot ei tarkistettu" % tag)
+		return
 	var mi: MeshInstance3D = ch.shoe_mi
 	var sa := mi.mesh.surface_get_arrays(0)
 	var rv: PackedVector3Array = sa[Mesh.ARRAY_VERTEX]

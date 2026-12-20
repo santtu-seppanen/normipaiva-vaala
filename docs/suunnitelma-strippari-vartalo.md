@@ -283,8 +283,9 @@ niiden metatiedot (png +73 t, jpg +13 t): `git checkout -- assets/characters/mpf
   törmäyskappaleen ulkopuolelle, ja karikatyyrillä enemmän. Kädet (`Lapimenot.korjaa`) ja käärme (`pyyttoni._push_out`)
   voivat upota rintoihin. Isot rinnat voivat myös kääntää `spine_03`-kappaleen akselin sivusuunnasta etu–takasuuntaan.
   Ratkaisuehdotus: rinnoille omat pallokappaleet (paikka rinnan kärjestä, säde verkosta) `Lapimenot.parts`iin naisilla.
-- **Rinnoilla ei ole luita**, joten ne liikkuvat jäykästi `spine_03`:n mukana, ja MPFB-rungoilla ei ole hyllyntää
-  (`body_mat` on tyhjä, V-307). Karikatyyrissä hyllyntä olisi luonteva jatko (varjostimen `jiggle_*` MPFB-ihoon).
+- **Rinnoilla ei ole luita**, joten ne liikkuvat jäykästi `spine_03`:n mukana, ja hyllyntä on vain
+  varjostimessa: rintojen painot (CUSTOM1) leivotaan MPFB-runkoon ja tiukkaan yläosaan (`character.gd _mpfb_jiggle_mesh`,
+  `jiggle_*` `mpfb_skin`- ja `mpfb_cloth`-varjostimissa). Väljän paidan kanssa ei hyllyntää, ks. V-307.
 - **T-asennon painot**: isojen rintojen ulkoreunalla voi olla olkavarren painoa, jolloin käsi alhaalla venyttää rintaa
   tai olkavarsi menee sen sisään. Tarkista kuvista käärmetanssin asennoissa.
 - **Kaula-aukko ja paita**: muut vaatteet (`Shirt_short`, `Shirt_long`) leikataan samasta rungosta, joten ne seuraavat

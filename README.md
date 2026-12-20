@@ -14,7 +14,7 @@ Avaa `project.godot` Godot 4.7:llä tai aja `godot --path .`. Windowsin ja Macin
 - Kymmeniä minipelejä: sahaus, kalastus, kädenveto, karaoke, tikat, pingis, Street Fighter -tappelut…
 - Junalla tai linja-autolla Vaalasta 90-luvun Kajaaniin: karttatarkka keskusta, asema, tori, linnan rauniot, Pitkä Taneli
   ja linja-autoasema (Matkahuolto, Mantan Grilli, bussit pihalla) sekä iltaisin pilluralli tuunatuilla autoilla.
-- Retket taksilla (Raahe, Kajaani, Kuhmo, Hanhikivi ym.), sivutehtävät ja onnelliset loput Normipäiväkirjassa (O).
+- Retket taksilla (Kajaani, Kuhmo, Hanhikivi, Kalajoki ym.), sivutehtävät ja onnelliset loput Normipäiväkirjassa (O).
 
 ## Ohjaus lyhyesti
 
