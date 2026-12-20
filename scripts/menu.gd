@@ -23,7 +23,8 @@ var _key_note: Label
 var lataa := false
 var _odottava := Callable()  # valinta, joka toteutetaan, kun maailma on valmis
 ## Selain (ei säikeitä): maailma rakennetaan vasta valinnan jälkeen latausruudussa, koska rakennus valikon takana
-## jumittaisi valikon. main.gd odottaa signaalia valittu. Kentän uudelleen lataavat valinnat toteutuvat heti.
+## jumittaisi valikon. Samoin työpöydällä ilman tallennusta, koska silloin kaikki valinnat lataavat kentän uudelleen
+## (V-229). main.gd odottaa signaalia valittu. Kentän uudelleen lataavat valinnat toteutuvat heti.
 var odottaa_valintaa := false
 signal valittu
 var _num_cbs: Array[Callable] = []  # painikkeet järjestyksessä: numeronäppäin 1-9 painaa vastaavaa (numeroita ei näytetä)
@@ -137,7 +138,8 @@ func _tausta() -> void:
 
 
 ## Toteuttaa valinnan heti tai, jos maailma vielä latautuu, kun se on valmis (ruudulla "Ladataan…").
-## uudelleen = valinta lataa kentän uudelleen: selaimessa (odottaa_valintaa) heti, koska mitään ei ole vielä rakennettu.
+## uudelleen = valinta lataa kentän uudelleen: selaimessa ja ilman tallennusta (odottaa_valintaa) heti, koska mitään
+## ei ole vielä rakennettu.
 func kun_valmis(cb: Callable, uudelleen := false) -> void:
 	if not lataa or (odottaa_valintaa and uudelleen):
 		cb.call()

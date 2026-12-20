@@ -303,10 +303,12 @@ func _build_stage() -> void:
 	la.position = Vector3(-1.22, 1.78, -0.47)
 	# Hahmot: Maire tiskin takana (kasvot käytävälle, +Z) ja Hilja hyllyn edessä (kasvot hyllyyn, -Z).
 	_maire = Looks.make(_stage, Kirjastoauto.MAIRE)
+	_maire.name = "Maire_tiski"  # nimet NIVELRAJA-riveihin (V-286)
 	_maire.position = MAIRE_AT
 	_maire.rotation.y = PI
 	_maire.play.call_deferred("Idle", 0.0)
 	_hilja = Looks.make(_stage, HILJA_LOOK)
+	_hilja.name = "Hilja"
 	_hilja_x = HILJA_SLOTS[_rng.randi_range(1, 3)]
 	_hilja_to = _hilja_x
 	_hilja.position = Vector3(_hilja_x, 0.0, HILJA_Z)

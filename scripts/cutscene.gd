@@ -797,8 +797,9 @@ static func sauna_look(base: Dictionary) -> Dictionary:
 			"stripe_color", "lap_skirt", "coat_hem", "string_bikini"]:  # ei vaatteita, kenkiä eikä päähinettä saunassa
 		look.erase(k)
 	# Suomalaiseen tapaan saunaan alasti ja paljain jaloin, miehet ja naiset (ei uimapukua, paitaa eikä kenkiä tai sukkia).
+	# Pelaajan rannekello ja -koru jäävät pois (kello: false, looks.gd _add_player_gear).
 	look.merge({"stripes": false, "shine": 0.0, "mpfb_shirt": "none", "mpfb_pants": "none", "barefoot": true, "sleeve_x": 0.0,
-		"shoes": Color(0.86, 0.62, 0.52), "bare_skin": Color(0.96, 0.68, 0.58)}, true)
+		"shoes": Color(0.86, 0.62, 0.52), "bare_skin": Color(0.96, 0.68, 0.58), "kello": false}, true)
 	return look
 
 

@@ -17,7 +17,10 @@ func _ready() -> void:
 		if not a.begins_with("--"):
 			out = a
 	DirAccess.make_dir_recursive_absolute(out)
-	var looks: Array = [Cutscene.sauna_look(Looks.player()), Looks.player()]
+	# Paljas ranne saunan asusta, kello pakotettuna: oikeassa saunassa kelloa ei ole (sauna_look "kello", V-234 f).
+	var alasti: Dictionary = Cutscene.sauna_look(Looks.player())
+	alasti["kello"] = true
+	var looks: Array = [alasti, Looks.player()]
 	var chars: Array = []
 	for i in looks.size():
 		var ch: Node3D = Looks.make(self, looks[i])

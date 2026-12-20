@@ -159,7 +159,8 @@ puheet alkavat alusta. Kaupan kori ja maksu säilyvät (maksetut tavarat tulevat
 tallennetusta kohdasta pysähtyneenä (vauhti nolla, liikenne arvotaan uudelleen; ratsia ja tutka pysyvät, kesken jäänyt
 puhalluskoe tai tutkan pysäytys alkaa alusta ja jo maksettu sakko ei toistu). Retkellä kohde avautuu
 ilman uutta matka-aikaa ja paluu vie lähtöpaikkaan. Kajaanissa Vaalan puoli odottaa kuten junalla lähdettäessä (mopo jää
-paikalleen, paluujuna tai -bussi jatkaa siitä). Lomamiesten baretin paikka arvotaan uudelleen.
+paikalleen, paluujuna tai -bussi jatkaa siitä). Kaisuan traktorin tai puimurin ratista jatketaan jalan koneen vierestä,
+ja kone on siinä, mihin se jäi. Lomamiesten baretin paikka arvotaan uudelleen.
 
 **Vanha tallennus** ilman paikkaa jatkuu kotoa: Paapelin pihasta ("Jatkat Paapelista.") tai luvusta 6 kämpästä, kun se on
 koti ("Jatkat kämpästä"). Samoin, jos tallennettua paikkaa ei voi palauttaa (tarkistus ennen muutoksia).
@@ -168,7 +169,7 @@ koti ("Jatkat kämpästä"). Samoin, jos tallennettua paikkaa ei voi palauttaa (
 (herätys valmis) koko tallennus otetaan talteen pakattuna (osio `aamu`, kulkee myös tallennuspaikkoihin), ja valinta jatkaa
 siitä kuten tallennuspaikan lataus: kello, paikka, kaljat ja tilanne ovat aamun. Ilman aamun tallennusta (vanha tallennus)
 valinta jatkaa kotoa. **Päävalikkoon** tallentaa ensin, joten päävalikon "Jatka peliä" jatkaa siitä. Testi:
-`GODOT_AIKARAJA=1800 tools/testit/aja.sh scene tallennus_jatko`.
+`GODOT_AIKARAJA=2400 tools/testit/aja.sh scene tallennus_jatko`.
 
 ## Puhelin ja tabletti (selainversio)
 

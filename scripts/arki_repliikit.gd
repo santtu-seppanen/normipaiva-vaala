@@ -26,6 +26,9 @@ const KUISTI_JUTTU := [
 	["santtu", "Ilta on pitkä, ja huomenna taas hommiin. Hyvä näin."],
 ]
 
+## Ensimmäinen kanto-kalja (arki.gd kanto, V-231): Santtu ojentaa kaljan, kun omaa ei ole. Kupla (mokki.say), ei ääntä.
+const KANTO_KALJA := "Ota tuosta yks. Vieraan kannolla ei istuta kuivin suin."
+
 ## Puhujan nimi tekstitykseen.
 static func nimi(ryhma: String) -> String:
 	return "Santtu" if ryhma == "santtu" else "Sinä"

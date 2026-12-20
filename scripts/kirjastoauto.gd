@@ -37,6 +37,9 @@ const LINES := [
 	"Eräpäivä on neljän viikon päästä. Myöhästymismaksua en ole täällä perinyt kertaakaan.",
 	"Talvella lämmitin hurisee ja ikkunat huurtuu, mutta kirjat pysyy kuivina.",
 ]
+## Santun ennakkotieto (main.gd _kirjastoauto_vihje, V-286): tiistaina huomisesta, keskiviikkona tämän päivän autosta.
+const SANTTU_HUOMENNA := "Huomenna on keskiviikko. Kirjastoauto tulee pihatien päähän kauppa-auton perässä, mulla on lainat palautettavana."
+const SANTTU_TANAAN := "Tänään tulee kirjastoauto, kauppa-auton perässä pihatien päähän. Vie mun lainat, jos kerkiät. Ei se kauaa oota."
 
 signal arrived
 signal left
@@ -68,7 +71,9 @@ func _ready() -> void:
 	seller.position = Vector3(1.85, 0, DOOR_Z + 0.95)  # maassa oven takapuolella, ei oviaukon edessä
 	seller.rotation.y = -PI / 2.0  # kasvot ulos kyljestä (+X): hahmon etusuunta on -Z
 	seller.visible = false
+	seller.name = "Maire_ovella"  # nimet NIVELRAJA-riveihin (V-286)
 	_driver = Vehicles.kuski(_model, "kirjastoauto", MAIRE)
+	_driver.name = "Maire_ratissa"
 	_bubble = B.bubble(_model, Vector3(1.85, 2.5, DOOR_Z + 0.95))
 	_body = StaticBody3D.new()
 	_model.add_child(_body)

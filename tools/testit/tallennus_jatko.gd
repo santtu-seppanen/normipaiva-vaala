@@ -5,17 +5,19 @@ extends Node
 ## ohjattavan hahmon todelliseen paikkaan, ja kamera sotketaan ennen uudelleenlatausta (CamCtl säilyy sen yli), joten jatkon
 ## tarkistus ei ole pelkkä kirjauksen kierros. Lisäksi: Vaalan ratsia ja tutka säilyvät, Siitarin kävelijän kassi, välianimaation
 ## done-kutsun tallennus osoittaa perille (retken paluukyyti), ei-vapaana tehty tallennus uusitaan ensimmäisellä vapaalla
-## ruudulla ja Kajaanin jatkon jälkeen paluujuna Vaalaan. Vaiheet kulkevat uudelleenlatauksen yli main.gd:n
+## ruudulla, Kajaanin jatkon jälkeen paluujuna Vaalaan, herätyksen paikka levyllä heti seuraavalla ruudulla (herays) ja
+## kämpän soiva puhelin soi jatkossa uudelleen. Vaiheet kulkevat uudelleenlatauksen yli main.gd:n
 ## staattisessa testi_jatko-sanakirjassa; main.gd:n testihaara ajaa run():n jokaisen käynnistyksen lopussa. Lopuksi alkuperäinen
 ## testitallennus ja tallennuspaikka 5 palautetaan. Kämpän tapaukset tarvitsevat scripts/kamppa_interior.gd:n (muuten
-## "ei tarkistettu"). Ajo kestää uudelleenlatausten takia: GODOT_AIKARAJA=1800. TJ_KOPIO=<kansio>: jokaisen tapauksen
+## "ei tarkistettu"). Ajo kestää uudelleenlatausten takia: GODOT_AIKARAJA=2400. TJ_KOPIO=<kansio>: jokaisen tapauksen
 ## tallennus kopioidaan kansioon (<tapaus>.cfg), esim. ennakkovalikon mittaukseen (tools/testit/ennakkovalikko.gd).
 
 const Mokki := preload("res://scripts/mokki.gd")
 const PAIKKA := 5  # tallennuspaikka, jolla lataus testataan (menu.gd slot_path)
 const VARMUUS := "user://tallennus_jatko_varmuus.bin"  # alkuperäiset tiedostot ajon ajan
 const TAPAUKSET := ["piha_jalan", "piha_mopo", "mokki_sisa", "valianimaatio", "retki", "vaala_jalan", "vaala_mopo", "siitari",
-	"kajaani_ulko", "kajaani_sisa", "vanha", "paikka5", "kamppa_sisa", "kamppa_koti", "aamu"]
+	"kajaani_ulko", "kajaani_sisa", "taneli", "herays", "vanha", "paikka5", "kamppa_sisa", "kamppa_koti", "aamu", "kaisua_kone",
+	"taneli_taksi"]
 
 var main
 var S  # main.gd-skripti: staattiset muuttujat (testi_jatko, skip_menu) säilyvät uudelleenlatauksen yli
@@ -153,6 +155,10 @@ func _valmistele(nimi: String) -> bool:
 			return await _valmistele_kajaani_ulko()
 		"kajaani_sisa":
 			return await _valmistele_kajaani_sisa()
+		"taneli":
+			return await _valmistele_taneli()
+		"herays":
+			return await _valmistele_herays()
 		"vanha":
 			return await _valmistele_vanha()
 		"paikka5":
@@ -163,6 +169,10 @@ func _valmistele(nimi: String) -> bool:
 			return await _valmistele_kamppa_koti()
 		"aamu":
 			return await _valmistele_aamu()
+		"kaisua_kone":
+			return await _valmistele_kaisua_kone()
+		"taneli_taksi":
+			return await _valmistele_taneli_taksi()
 	return false
 
 
@@ -188,6 +198,10 @@ func _tarkista(nimi: String) -> void:
 			await _tarkista_kajaani_ulko()
 		"kajaani_sisa":
 			await _tarkista_kajaani_sisa()
+		"taneli":
+			await _tarkista_taneli()
+		"herays":
+			await _tarkista_herays()
 		"vanha":
 			await _tarkista_vanha()
 		"paikka5":
@@ -198,6 +212,10 @@ func _tarkista(nimi: String) -> void:
 			await _tarkista_kamppa_koti()
 		"aamu":
 			await _tarkista_aamu()
+		"kaisua_kone":
+			await _tarkista_kaisua_kone()
+		"taneli_taksi":
+			await _tarkista_taneli_taksi()
 
 
 ## Ensimmäinen käynnistys: alkuperäiset tiedostot talteen ja peli mökin pihaan kuten jatkossa.
@@ -834,6 +852,78 @@ func _tarkista_kajaani_sisa() -> void:
 	_ok(main.state == "in_kajaani" and main.kajaani.walker.visible, "kajaani_sisa: ulos kadulle (%s)" % main.state)
 
 
+## Kajaanin kadulle kuten junalla perille, jos edellinen tapaus jäi muualle (taneli tai herays yksinään ajettuna).
+func _kajaaniin() -> void:
+	if main.state == "in_kajaani":
+		return
+	main._act_begin("cutscene")
+	main._ensure_kajaani()
+	main.kajaani.ensure_built()
+	main._enter_kajaani()
+	await _frames(20)
+
+
+## Pitkä Taneli kadulta (V-258 5): jatko Tanelin sisältä, illan tilanne (_taneli) säilyy ja ovesta pääsee Linnankadulle.
+func _valmistele_taneli() -> bool:
+	await _kajaaniin()
+	main._kajaani_baari()
+	await _frames(20)
+	await _kavele("forward", 0.5)
+	main.taneli_int.walker.rotation.y = 0.8
+	main._taneli["quiz"] = 2  # illan tilanne: visassa kaksi oikein
+	await _fysiikka(5)
+	tj.odotus = {}
+	return await _tallenna_ja_lataa()
+
+
+func _tarkista_taneli() -> void:
+	var nimi := "taneli"
+	_ok(main._taneli_kadulta and int(main._taneli.get("quiz", -1)) == 2,
+		"%s: kadulta, illan tilanne säilyi (visa %s)" % [nimi, main._taneli.get("quiz", -1)])
+	await _tarkista_yhteiset(nimi)
+	main._on_taneli_exited()
+	await _frames(10)
+	_ok(main.state == "in_kajaani" and main.kajaani.walker.visible, "%s: ulos Linnankadulle (%s)" % [nimi, main.state])
+
+
+## Herätys Valjuksesta (V-258 6): päivän vaihdon tallennus (_new_day) on ilman paikkaa, ja aamun paikka kirjataan
+## ensimmäisellä vapaalla ruudulla (_jatko_kirjaa, _aamu_odottaa). Herätyksessä ei ole välianimaatiota (pelaaja hotellin
+## ovelle samassa kutsussa), joten levyllä on Kajaanin paikka jo seuraavalla ruudulla, vaikka ikkunan sulkemisen tallennus
+## (_notification) osuisi herätyksen ruudulle. Jatko pelin omasta aamun tallennuksesta: hotellin ovelta, ei kotoa.
+func _valmistele_herays() -> bool:
+	await _kajaaniin()
+	main._enter_valjus()
+	await _frames(10)
+	main._valjus_key = true
+	var d0: int = main.day
+	main._on_valjus_acted("sanky")
+	main._save_game()  # ikkunan sulkeminen herätyksen ruudulla (main.gd _notification)
+	print("TJ herays: herätyksen ruudun tallennus, paikka '%s'" % _tallennettu_paikka().get("maailma", ""))
+	var n := 0
+	while str(_tallennettu_paikka().get("maailma", "")) != "kajaani" and n < 30:
+		await _frames(1)
+		n += 1
+	var pk := _tallennettu_paikka()
+	_ok(main.day == d0 + 1 and main.state == "in_kajaani", "herays: uusi päivä Kajaanissa (päivä %d, %s)" % [main.day, main.state])
+	_ok(str(pk.get("tila", "")) == "in_kajaani" and n <= 3,
+		"herays: aamun paikka levyllä %d ruudun päästä herätyksestä (%s/%s)" % [n, pk.get("maailma", ""), pk.get("tila", "")])
+	tj.odotus = {"paikka": pk.duplicate(true), "kello": main.clock_min, "paiva": main.day}
+	_kopio("herays")
+	_lataa_uudelleen()
+	return true
+
+
+func _tarkista_herays() -> void:
+	var nimi := "herays"
+	var sp: Array = main.kajaani.spots.get("valjus", [main.kajaani.platform_board, "", 0.0])
+	var ovi: Vector3 = sp[0]
+	var w: Node3D = main.kajaani.walker
+	var d := Vector2(w.position.x - ovi.x, w.position.z - ovi.z).length()
+	_ok(main.day == int(tj.odotus.paiva) and main.state == "in_kajaani" and d < 1.0,
+		"%s: jatko hotellin ovelta, ei kotoa (päivä %d, %s, %.2f m)" % [nimi, main.day, main.state, d])
+	await _tarkista_yhteiset(nimi)
+
+
 ## Vanha tallennus ilman paikkaa ja tilannetta: jatko kotoa (mökin piha), päivän hommat ja yöputki säilyvät.
 func _valmistele_vanha() -> bool:
 	main.hommat.nights = 3
@@ -930,10 +1020,17 @@ func _valmistele_kamppa_sisa() -> bool:
 	var ko = main.rikos_osa("kamppa")
 	ko.kamppa = "kiertotie"
 	ko.muutto = true
+	# V-258 (5): puhelin soi tallennushetkellä (vaimon soitto, rikos/kamppa.gd tarkista_puhelu): jatkossa soi uudelleen.
+	tj.kamppa_soitto = [main.quests.tarina.lippu("kajaani_auki"), ko.kajaani_day, ko.vaimo_soitti]
+	main.quests.tarina.aseta_lippu("kajaani_auki")
+	ko.vaimo_soitti = false
+	ko.kajaani_day = main.day - 1
 	main._kamppa_vaalaan()
 	await _fysiikka(10)
 	main._enter_kamppa("ovi")
 	await _frames(5)
+	if main.kamppa_int.has_method("is_ringing"):
+		_ok(main.kamppa_int.is_ringing(), "kamppa_sisa: puhelin soi tallennettaessa (%s)" % ko.puhelu)
 	main.kamppa_int.walker.position += Vector3(0.5, 0, -0.5)
 	main.kamppa_int.walker.rotation.y = 0.7
 	await _frames(2)
@@ -946,7 +1043,17 @@ func _tarkista_kamppa_sisa() -> void:
 	var oikea: bool = main.kamppa_int != null and main.kamppa_int.walker != null and main.kamppa_int.walker.has_method("activate")
 	if not oikea:
 		print("TJ ei tarkistettu: kämpän tynkäkävelijä ei liiku (liiketesti ohitettu)")
+	var ko = main.rikos_osa("kamppa")
+	if main.kamppa_int != null and main.kamppa_int.has_method("is_ringing"):
+		_ok(main.kamppa_int.is_ringing() and ko.puhelu == "vaimo", "kamppa_sisa: puhelin soi jatkossa uudelleen (%s)" % ko.puhelu)
 	await _tarkista_yhteiset("kamppa_sisa", "paikka", oikea)
+	# Seuraaviin tapauksiin ilman soittoa: Kajaanin lippu ja vaimon soiton tila kuten ennen.
+	if main.kamppa_int != null:
+		main.kamppa_int.phone_ring(false)
+	var ennen: Array = tj.get("kamppa_soitto", [false, -1, false])
+	main.quests.tarina.aseta_lippu("kajaani_auki", bool(ennen[0]))
+	ko.kajaani_day = int(ennen[1])
+	ko.vaimo_soitti = bool(ennen[2])
 
 
 ## Vanha tallennus kämppäkodissa: jatko kämpästä (_kamppa_jatka).
@@ -1023,9 +1130,119 @@ func _tarkista_aamu() -> void:
 	await _tarkista_yhteiset(nimi)
 
 
+## Kaisuan traktorin ratissa (V-258 3): jatko jalan koneen vierestä (main.gd _jatko_nyt), ja traktori on Kaisuan tilan
+## tallentamassa paikassa (kaisua.gd sync_state). Mökin pihalta: kämppä ja Vaalan matka ensin pois kuten aamu-tapauksessa.
+func _valmistele_kaisua_kone() -> bool:
+	if main.state == "in_kamppa":
+		main._on_kamppa_exited()
+		await _frames(10)
+	if main.state == "in_mokki":
+		main._on_mokki_exited()
+		await _frames(10)
+	if main._in_vaala:
+		main.mopo_trip.stop()
+		main._mopo_end_quiet()
+		main.state = "ulkona"
+		main._in_vaala = false
+		await _frames(10)
+	var kk: Node3D = main.mokki.kaisua
+	if kk == null or not kk.built or main.state != "ulkona":
+		print("TJ ei tarkistettu: kaisua_kone (Kaisuan tila rakennettu %s, tila %s)" % [kk != null and kk.built, main.state])
+		return false
+	if main.player == main.mopo_trip.mopo:
+		main._mopo_dismount()
+		await _fysiikka(10)
+	var tr: Node3D = kk.traktori
+	main._place_on_foot(tr.to_global(Vector3(-1.3, 0.3, 0.3)))  # istuimen vierestä (kaisua.gd _logic_body)
+	await _fysiikka(10)
+	kk._mount(tr)
+	await _frames(5)
+	_ok(main.player == tr and tr.driven, "kaisua_kone: traktorin ratissa (pelaaja on traktori %s)" % [main.player == tr])
+	tr.fuel = 1.0
+	var p0: Vector3 = tr.global_position
+	await _kavele("forward", 2.0)
+	Input.action_press("brake")
+	await _fysiikka(60)
+	Input.action_release("brake")
+	var n := 0
+	while absf(tr.speed) > 0.3 and n < 600:
+		n += 1
+		await _fysiikka(1)
+	print("TJ kaisua_kone: ajettu %.1f m, vauhti %.2f m/s" % [tr.global_position.distance_to(p0), tr.speed])
+	await _frames(2)
+	main._jatko_kirjaa()
+	var p: Dictionary = main._jatko
+	var odotus: Vector3 = tr.global_position + tr.global_transform.basis.x * 2.5 + Vector3(0, 0.3, 0)
+	var pp: Vector3 = p.get("pos", Vector3.INF)
+	_ok(str(p.get("maailma", "")) == "mokki" and str(p.get("tila", "")) == "ulkona" and bool(p.get("jalan", false))
+		and pp.distance_to(odotus) < 0.3, "kaisua_kone (kirjattu): jalan koneen vierestä (%s/%s, ero %.2f m)" % [
+		p.get("maailma", ""), p.get("tila", ""), pp.distance_to(odotus)])
+	tj.odotus = {"kone": tr.global_position, "kone_yaw": tr.rotation.y}
+	return await _tallenna_ja_lataa(false)
+
+
+func _tarkista_kaisua_kone() -> void:
+	var nimi := "kaisua_kone"
+	var kk: Node3D = main.mokki.kaisua
+	if kk == null or not kk.built:
+		_vika("%s: Kaisuan tila puuttuu jatkossa" % nimi)
+		return
+	var tr: Node3D = kk.traktori
+	var kp: Vector3 = tj.odotus.kone
+	var kd := Vector2(tr.global_position.x - kp.x, tr.global_position.z - kp.z).length()
+	var ky := _yaw_ero(tr.rotation.y, float(tj.odotus.kone_yaw))
+	_ok(kd < 0.5 and ky < 0.1, "%s: traktori tallennetussa paikassa (ero %.2f m, %.3f rad)" % [nimi, kd, ky])
+	var wp: Vector3 = main.walker_out.global_position
+	var wd := Vector2(wp.x - tr.global_position.x, wp.z - tr.global_position.z).length()
+	_ok(main.player == main.walker_out and main.walker_out.visible and not tr.driven and wd > 1.8 and wd < 3.5,
+		"%s: jalan koneen vierellä (%.2f m), ei ratissa" % [nimi, wd])
+	await _tarkista_yhteiset(nimi)
+
+
+## Pitkä Taneli taksilla (V-258 5): jatko Tanelin sisältä (main.gd _jatka_taneli), illan tilanne ja taksin hinta säilyvät
+## ja kotipihan kävelijä odottaa. Ovesta taksi kotiin ja uusi päivä kuten ilman tallennusta.
+func _valmistele_taneli_taksi() -> bool:
+	if main.state != "ulkona" or main._in_vaala:
+		print("TJ ei tarkistettu: taneli_taksi vaatii mökin pihan (tila %s, Vaala %s)" % [main.state, main._in_vaala])
+		return false
+	if main.player == main.mopo_trip.mopo:
+		main._mopo_dismount()
+		await _fysiikka(10)
+	main.money = maxf(main.money, 200.0)
+	main._taxi_trip()
+	var t0 := Time.get_ticks_msec()
+	while (main.cutscene.busy or main.state != "in_taneli") and Time.get_ticks_msec() - t0 < 60000:
+		await _frames(1)
+	await _frames(20)
+	_ok(main.state == "in_taneli" and not main._taneli_kadulta, "taneli_taksi: taksilla perillä (%s)" % main.state)
+	await _kavele("forward", 0.5)
+	main.taneli_int.walker.rotation.y = -0.6
+	main._taneli["won"] = 1  # illan tilanne: kädenvääntö voitettu
+	await _fysiikka(5)
+	tj.odotus = {"paiva": main.day, "taksi": main._taneli_fare}
+	return await _tallenna_ja_lataa()
+
+
+func _tarkista_taneli_taksi() -> void:
+	var nimi := "taneli_taksi"
+	_ok(not main._taneli_kadulta and int(main._taneli.get("won", -1)) == 1
+		and is_equal_approx(main._taneli_fare, float(tj.odotus.taksi)) and not main.walker_out.controls_enabled,
+		"%s: illan tilanne, taksin hinta %.2f ja kotipiha odottaa (kävelijän ohjaus %s)" % [nimi, main._taneli_fare,
+		main.walker_out.controls_enabled])
+	await _tarkista_yhteiset(nimi)
+	main._on_taneli_exited()
+	var t0 := Time.get_ticks_msec()
+	while (main.state == "cutscene" or main.cutscene.busy) and Time.get_ticks_msec() - t0 < 60000:
+		await _frames(1)
+	await _frames(10)
+	_ok(main.state == "ulkona" and main.day == int(tj.odotus.paiva) + 1 and main.player == main.walker_out
+		and main.walker_out.controls_enabled, "%s: ovesta taksi kotiin ja uusi päivä (%s, päivä %d)" % [nimi, main.state, main.day])
+
+
 ## Alkuperäinen testitallennus ja tallennuspaikka takaisin; tulos.
 func _lopeta() -> void:
 	main._tallenna_vapaana = false  # ei uusintatallennusta palautetun tiedoston päälle
+	main._aamu_odottaa = false  # eikä aamun tallennusta (taneli_taksi päättyy uuteen päivään, main.gd _jatko_kirjaa)
 	_kirjoita(main.SAVE_PATH, tj.tallennus)
 	_kirjoita(_paikka5(), tj.paikka5)
 	_kirjoita(VARMUUS, [false, PackedByteArray()])

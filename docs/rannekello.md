@@ -1,7 +1,8 @@
 # Pelaajan rannekello ja rannekoru (`scripts/rannekello.gd`)
 
 Pelaajalla on vasemmassa ranteessa musta 90-luvun digikello ja oikeassa hopeinen rannekoru
-(`looks.gd _add_player_gear` → `Rannekello.lisaa`).
+(`looks.gd _add_player_gear` → `Rannekello.lisaa`). Saunassa niitä ei ole: `cutscene.gd sauna_look` asettaa look-avaimen
+`kello: false` (testi `saunaasu.tscn`, rivi `ASU pelaaja: ranneasusteet []`).
 
 ## Sovitus ranteeseen
 
@@ -33,7 +34,7 @@ Rannekoru on hopeinen helmiketju löysästi ranteen ympärillä (3 mm väli).
 
 ## Testi
 
-`tools/testit/aja.sh tscn tools/testit/rannekello.tscn`: pelaaja alasti (saunan asu) ja verryttelyasussa, seisten ja
+`tools/testit/aja.sh tscn tools/testit/rannekello.tscn`: pelaaja alasti (saunan asu, kello pakotettu `kello: true`) ja verryttelyasussa, seisten ja
 istuen. Lähikuvat kellosta neljältä sivulta ja kaukaa sekä rannekorusta. RANNEKELLO-rivit kertovat ranteen säteet
 (selkä, kämmen ja sivut).
 

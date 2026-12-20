@@ -137,9 +137,12 @@ func _aja() -> void:
 		print("LP valmis %.0f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
 		main.lopeta_peli()
 		return
+	var t_uusi := Time.get_ticks_msec()
 	(main.menu._num_cbs[0] as Callable).call()
 	vaihe = "lataus"
 	await _odota(func() -> bool: return not is_instance_valid(main) or current_scene != main, 300, "uusi peli: kohtaus vaihtuu")
+	if Time.get_ticks_msec() - t_uusi > 5000:  # ilman tallennusta valikko ei rakenna maailmaa, joten lataus alkaa heti
+		print("TESTI VIKA uusi peli odotti päävalikon taustalatausta %.0f s (V-229)" % ((Time.get_ticks_msec() - t_uusi) / 1000.0))
 	await _f(2)
 	main = current_scene
 	await _s(3.0)
@@ -229,6 +232,7 @@ func _aja() -> void:
 	await _kuva("kannolla")
 	await _paina("interact")
 	await _s(1.0)
+	print("LP kanto: arki_kalja %s, kaljoja %d (V-231: Santtu tarjoaa ensimmäisen)" % ["arki_kalja" in main.tilat.firsts, main.beers])
 	vaihe = "tupa"
 	await _mene(Mokki.DOOR_LOCAL)
 	await _paina("interact")
@@ -931,6 +935,10 @@ func _mopoon() -> void:
 		if main.quests.tarina.naytos >= 2:
 			print("LP mopon avaimet saatu päivänä %d" % main.day)
 			break
+		await _luku3()
+		if main.quests.tarina.naytos >= 2:
+			print("LP mopon avaimet saatu luvun 3 jälkeen päivänä %d" % main.day)
+			break
 		main._note.visible = false
 		for id in main.hommat.undone():
 			main._hommat_complete(id)
@@ -940,6 +948,28 @@ func _mopoon() -> void:
 	vaihe = "mopo"
 	await _s(1.0)
 	print("LP näytös %d, liput %s" % [main.quests.tarina.naytos, main.quests.tarina.liput.keys()])
+
+
+## Luku 3 Tynnyrisauna oikoteitse (V-242 f): tarvikkeet, kuljetus ja korjaus suoraan tilaan, ensilöylyjen loppu ja
+## Kallen kysymys pelin omilla funktioilla (kohtaukset testaa scene tynnyri_loylyt). Vasta kun Santun vihje on kuultu.
+func _luku3() -> void:
+	var t = main.quests.tarina
+	if t.lippu("tynnyrisauna_tehty") or not main.quests.heard.has("t_alku"):
+		return
+	vaihe = "luku 3"
+	main.tynnyri.terva = main.TynnyriSauna.TERVA_L
+	main.tynnyri.laudat = main.TynnyriSauna.LAUDAT
+	t.aseta_lippu("kaisua_vanteet")
+	main.tynnyri.kuljetettu = true
+	t.aseta_lippu("tynnyrisauna_korjattu")
+	main._tynnyri_nakyma()
+	main._tynnyri_loylyt_loppu()
+	await _s(1.0)
+	main._talk_choose("rosvo_ei")
+	await _odota(func() -> bool: return not main.cutscene.busy and main.state == "ulkona", 60, "avainten välianimaatio")
+	await _s(1.0)
+	print("LP luku 3 oikoteitse: tehty %s, avainehto %s, näytös %d" % [t.lippu("tynnyrisauna_tehty"),
+		main.quests.mopo_avaimet_ehto(main.tilat.firsts, Callable(main, "quest_flag")), t.naytos])
 
 
 func _osa2() -> void:

@@ -933,7 +933,9 @@ func _ready() -> void:
 	# työpöydällä. (1) Valikko aukeaa heti, mutta maailma rakennetaan vasta valinnan (Jatka peliä) jälkeen latausruudussa
 	# (menu.gd odottaa_valintaa). (2) Alkuvideo vasta, kun peli on ladattu (latausruutu ensin), ettei video tökki.
 	var selaintapa := OS.has_feature("web") or "--selaintapa" in OS.get_cmdline_user_args()
-	var selain := ennakko and selaintapa
+	# Ilman tallennusta valikko odottaa samoin: kaikki sen valinnat (Aloita peli, Lataa peli) lataavat kentän uudelleen,
+	# joten valikon takana rakennettu maailma menisi hukkaan ja "Aloita peli" odottaisi sitä minuutin (V-229).
+	var odota_valinta := ennakko and (selaintapa or not FileAccess.file_exists(SAVE_PATH))
 	var video_lopuksi := video and selaintapa
 	if video_lopuksi:
 		video = false  # video vasta latauksen jälkeen (alla); lataus kuten tavallinen latausruutu
@@ -946,14 +948,14 @@ func _ready() -> void:
 			menu = Menu.new()
 			menu.game = self
 			menu.lataa = true
-			menu.odottaa_valintaa = selain
+			menu.odottaa_valintaa = odota_valinta
 			add_child(menu)
 			menu.open_main()
 		else:
 			_loading_show()
 		await get_tree().process_frame
 		await get_tree().process_frame
-		if selain:
+		if odota_valinta:
 			await menu.valittu  # uudelleen lataavat valinnat (Uusi peli, Lataa peli) vapauttavat kohtauksen jo tässä
 			_loading_show()
 			await get_tree().process_frame
@@ -978,7 +980,7 @@ func _ready() -> void:
 		# Taustasäikeessä vain videon aikana: siellä vaiheet ovat hitaampia (kylmällä välimuistilla maasto 10 s vs 1,8 s),
 		# joten pelkkä latausruutu rakentaa pääsäikeessä.
 		# Ennakkovalikon takana samoin taustasäikeessä, jotta valikko vastaa.
-		await mopo_trip.neittava.build_stepwise(_loading_step, 0.1, 0.85, video or (ennakko and not selain), _odota_alkuvideota)  # Vaala rakennetaan vasta rajan välianimaation aikana (V-08)
+		await mopo_trip.neittava.build_stepwise(_loading_step, 0.1, 0.85, video or (ennakko and not odota_valinta), _odota_alkuvideota)  # Vaala rakennetaan vasta rajan välianimaation aikana (V-08)
 		await _loading_step.call("Mopo ja liikenne", 0.86)
 		_make_mopo_trip()
 		await mopo_trip.ensure_built_vaiheittain()  # mopo ja autot eri ruuduissa (_ensure_mopo_trip vaiheittain)
@@ -5134,7 +5136,20 @@ func _kirjastoauto_logic() -> void:
 
 func _on_kirjastoauto_arrived() -> void:
 	if _at_mokki():
-		_show_message("Tööt! Kirjastoauto seisoo pihatien päässä. Santu: \"Vie mun lainat takaisin ja hae varaus. Se ei odota kauaa.\"", 5.0)
+		_show_message("Tööt! Kirjastoauto seisoo pihatien päässä. Santtu: \"Vie mun lainat takaisin ja hae varaus. Se ei odota kauaa.\"", 5.0)
+
+
+## Kirjastoauton ennakkotieto (V-286): tiistaina huomisesta ja keskiviikkona ennen auton tuloa (klo 5–19) Santtu kertoo
+## autosta kerran päivässä kummassakin kanavassa (kerta: juttu _santtu_chat_line tai pihan kupla _santtu_chatter).
+func _kirjastoauto_vihje(kerta := "kirjastoauto_vihje") -> String:
+	var wd := _weekday()
+	if _kirjastoauto_day == day or not wd in [KIRJASTOAUTO_PAIVA - 1, KIRJASTOAUTO_PAIVA]:
+		return ""
+	if wd == KIRJASTOAUTO_PAIVA and not _between(clock_min, Vector2(5 * 60, 19 * 60)):
+		return ""  # keskiviikkoiltana auto ei enää tule (_kirjastoauto_logic klo 9–19)
+	if not _once_today(kerta):
+		return ""
+	return Kirjastoauto.SANTTU_TANAAN if wd == KIRJASTOAUTO_PAIVA else Kirjastoauto.SANTTU_HUOMENNA
 
 
 ## Hyllypeli auton sisällä (kirjastoauto_game.gd). force = testi: ei tarkista päivää. Palauttaa, käynnistyikö.
@@ -5168,10 +5183,10 @@ func _on_kirjastoauto_finished(r: Dictionary) -> void:
 	if bool(r.get("varaus", false)):
 		tilat.add("moraali", 0.1)
 		maine += 1.0
-		rivit.append("Santun varaus mukana: %s. Santu: \"Sitä minä olen odottanut.\"" % String(r.get("varaus_nimi", "")))
+		rivit.append("Santun varaus mukana: %s. Santtu: \"Sitä minä olen odottanut.\"" % String(r.get("varaus_nimi", "")))
 	else:
 		tilat.add("stressi", 0.05)
-		rivit.append("Santun varaus (%s) jäi autoon. Santu: \"No, ensi viikolla sitten.\"" % String(r.get("varaus_nimi", "")))
+		rivit.append("Santun varaus (%s) jäi autoon. Santtu: \"No, ensi viikolla sitten.\"" % String(r.get("varaus_nimi", "")))
 	var oma := String(r.get("oma", ""))
 	if oma != "":
 		var tekija := String(r.get("oma_tekija", ""))
@@ -12092,6 +12107,10 @@ func _santtu_chatter(dt: float) -> void:
 			mokki.say(Luottamus.LINE_50, 4.5)
 			_queue_message("Santtu: \"%s\"" % Luottamus.LINE_50, 3.5)
 			return
+		var kv := _kirjastoauto_vihje("kirjastoauto_kupla")  # V-286: kirjastoauton ennakkotieto kerran päivässä
+		if kv != "":
+			mokki.say(kv, 4.5)
+			return
 		mokki.say(_sauna_rivit(Mokki.SANTTU_AMBIENT).pick_random())
 
 
@@ -12241,6 +12260,9 @@ func _on_santtu_menu(id: String) -> Array:
 func _santtu_chat_line() -> String:
 	if mokki.puuhat.working():
 		return mokki.puuhat.chat_line()
+	var kv := _kirjastoauto_vihje()  # V-286: tiistaina ja keskiviikkona kerran päivässä
+	if kv != "":
+		return kv
 	if (_tynnyri_auki() or (tynnyri.kuljetettu and not TynnyriSauna.korjattu(quests.tarina, Quests.TYNNYRI_VALIAIKAINEN))) \
 			and randf() < 0.6:  # luku 3 (#164): seuraava tarvike tai korjaus
 		return tynnyri.santtu_rivi(quests.tarina.lippu("kaisua_vanteet"))
@@ -17982,7 +18004,10 @@ func _new_day(spawn: Vector3, lost: bool, intro := "", where := "") -> void:
 	_night_warned = 0
 	_hud.visible = true
 	# Eilinen paikka ei kelpaa jatkoon: aamun paikka kirjataan, kun herätys on valmis ja pelaaja vapaa (_jatko_kirjaa),
-	# ja samalla otetaan aamun tallennus "Aloita päivä alusta" -valintaa varten (_aamu_tallenna).
+	# ja samalla otetaan aamun tallennus "Aloita päivä alusta" -valintaa varten (_aamu_tallenna). Kutsujat siirtävät
+	# pelaajan herätyspaikkaan heti tämän jälkeen samassa kutsussa (ei välianimaatiota), joten aamun paikka on levyllä
+	# seuraavalla ruudulla (tallennus_jatko herays). Herätyksen välianimaatio tämän jälkeen jättäisi sen ajan tallennukset
+	# ilman paikkaa (jatko kotoa).
 	_jatko = {}
 	_tilanne_kelpaa = false  # eilisen tilanne (laituri, palju, tiskit) ei kelpaa: hommat nollataan alla vasta tallennuksen jälkeen
 	_aamu_kuva = {}
@@ -18337,7 +18362,8 @@ func _jatko_ulko(p: Dictionary) -> void:
 		return
 	var mp: CharacterBody3D = mopo_trip.mopo
 	p.jalan = (mopo_trip.on_foot != null) if _in_vaala else (player != mp)
-	p.mopo = {"pos": mp.position, "yaw": mp.rotation.y, "nakyvissa": mp.visible}
+	# nakyvissa = mopo ei ole kotipaikalla: myös toisen kartan piilotettu parkkimopo (V-03, mökin tilan tallennus ei vie sitä kotiin).
+	p.mopo = {"pos": mp.position, "yaw": mp.rotation.y, "nakyvissa": mp.visible or mopo_trip.mopo_toisella}
 	p.alue = mopo_trip.alue
 	p.kohde = mopo_trip.target
 	p.nayte = mopo_trip._sample
@@ -18494,6 +18520,8 @@ func _jatka_mokki(p: Dictionary) -> void:
 		if mokki.mopo_parked != null:
 			mokki.mopo_parked.visible = false
 		mopo_trip.set_on_foot(walker_out)  # parkissa: moottori sammuksissa, kuski pois
+		mopo_trip.mopo_toisella = false
+		mopo_trip._mopo_kartalle()  # V-03: Vaalan kartalle jätetty mopo piiloon paikalleen (ei kotiin, ei putoa tyhjän läpi)
 		if not bool(p.get("jalan", true)):
 			mp.drunk = tilat.value("humala")
 			_mopo_remount()
@@ -19522,7 +19550,8 @@ func _update_hud() -> void:
 	preload("res://scripts/bubble.gd").hud_rects = kupla_hud
 	if _minimap.vaala_on:
 		_minimap.vaala = mopo_trip.world  # kartta pelaajan alueen mukaan (Neittävä tai Vaala)
-		_minimap.vaala_mopo = mopo_trip.mopo if _in_vaala or mopo_trip.mopo.visible else null  # kotipaikalla piilossa oleva mopo ei kartalle
+		# Kotipaikalla piilossa oleva mopo ei kartalle; toisen kartan parkkimopo (V-03) reunalle myös mökin tilassa.
+		_minimap.vaala_mopo = mopo_trip.mopo if _in_vaala or mopo_trip.mopo.visible or mopo_trip.mopo_toisella else null
 	_minimap.mokki_forage = mokki_forage if mokki_forage_revealed else []
 	_minimap.show_target = false  # ei tehtäväkohdetta: kauppa ja koti näkyvät kartalla merkkeinä
 	# Kajaanissa ja varuskunnassa kompassi näkyy vain, kun paperikartalle on merkitty oma kohde (paper_map.gd _click).
@@ -23972,8 +24001,7 @@ func _maybe_screenshot() -> void:
 			_hud.visible = false
 			var vstage := Node3D.new()
 			add_child(vstage)
-			var vbase := _koti_spawn() + Vector3(6, 0, 10)
-			vbase.y = Terrain.h(vbase.x, vbase.z)
+			var vbase := _testi_nayttamo()
 			vstage.position = vbase
 			var vlooks: Array = [
 				{"shirt": Color(0.85, 0.85, 0.82), "pants": Color(0.2, 0.25, 0.4), "mpfb_shirt": "short"},
@@ -24070,8 +24098,7 @@ func _maybe_screenshot() -> void:
 			_hud.visible = false
 			var hstage := Node3D.new()
 			add_child(hstage)
-			var hbase := _koti_spawn() + Vector3(6, 0, 10)
-			hbase.y = Terrain.h(hbase.x, hbase.z)
+			var hbase := _testi_nayttamo()
 			hstage.position = hbase
 			var hids: Array = Looks.Hatut.LISTA.keys()
 			var hcs: Array = []
@@ -24126,8 +24153,7 @@ func _maybe_screenshot() -> void:
 			_hud.visible = false
 			var stage := Node3D.new()
 			add_child(stage)
-			var base := _koti_spawn() + Vector3(6, 0, 10)
-			base.y = Terrain.h(base.x, base.z)
+			var base := _testi_nayttamo()
 			stage.position = base
 			var cs: Array = []
 			var ids := ["tuulipuku", "farkut", "tyovaatteet", "hiihtohaalari"]
@@ -27860,7 +27886,9 @@ func _maybe_screenshot() -> void:
 			for i in 210:
 				await get_tree().process_frame
 		"carbump":
-			# Hiljaa tuleva auto tönäisee (ei hit-signaalia), lujaa tuleva tappaa (hit-signaali).
+			# Hiljaa tuleva auto tönäisee (ei hit-signaalia), lujaa tuleva tappaa (hit-signaali). Kävelijä mökin pihalle
+			# näyttämölle (V-315): muuten se seisoo maailman ulkopuolella tyhjässä, eikä mökin maa ole sen alla.
+			walker_out.global_position = _testi_nayttamo() + Vector3(0, 0.4, 0)
 			for i in 10:
 				await get_tree().physics_frame
 			for c in [[5.0, 3.5], [16.0, 4.0]]:
@@ -27876,12 +27904,18 @@ func _maybe_screenshot() -> void:
 				var pts := []
 				for k in 41:
 					var x := wp.x - 40.0 + k * 2.0
-					pts.append(Vector3(x, Terrain.h(x, wp.z), wp.z))
+					pts.append(Vector3(x, _mokki_maa_y(x, wp.z), wp.z))  # mökin maan pinnalla (V-315)
 				car.setup_line(pts, (40.0 - c[1]) / 2.0, 1)
 				for i in 90:
 					await get_tree().physics_frame
 					stunned = stunned or walker_out.is_stunned()
-				print("CARBUMP cruise=", c[0], " hits=", hits[0], " stunned=", stunned)
+				print("CARBUMP cruise=", c[0], " hits=", hits[0], " stunned=", stunned, " auto y %.1f, kävelijä y %.1f" % [
+					car.global_position.y, wp.y])
+				if absf(car.global_position.y - wp.y) > 3.0:  # Terrain.h (aina 0) jätti auton mökin maan alle (V-315)
+					print("TESTI VIKA auto ei ole kävelijän maan tasolla (auto y %.1f, kävelijä y %.1f)" % [car.global_position.y, wp.y])
+				var hiljaa: bool = float(c[0]) < TrafficCar.HIT_SPEED  # hiljaa tönäisee kumoon, lujaa osuu
+				if (hiljaa and (hits[0] > 0 or not stunned)) or (not hiljaa and hits[0] == 0):
+					print("TESTI VIKA auto %s m/s: osumia %d, kaatui %s" % [c[0], hits[0], stunned])
 				car.queue_free()
 				for i in 120:
 					await get_tree().physics_frame
@@ -28155,6 +28189,14 @@ func _maybe_screenshot() -> void:
 				await get_tree().physics_frame
 			Input.action_release("forward")
 			print("MDROONI raja: vel=%s msg=%s" % [dg._vel, dg._warn.text])
+			# Lentoalueen raja on droonin ainoa kantama (V-316): varoitus juuri nyt ja nopeus kohti alustaa.
+			var raja_koti := Vector2(dg._home.x - dg.body.global_position.x, dg._home.z - dg.body.global_position.z)
+			var raja_t: float = dg._t - float(dg._warned.get("edge", -99.0))
+			var raja_v: float = Vector2(dg._vel.x, dg._vel.z).dot(raja_koti.normalized())
+			print("MDROONI raja: alustalle %.0f m, varoitus %.2f s sitten, nopeus alustaa kohti %.1f m/s" % [raja_koti.length(),
+				raja_t, raja_v])
+			if raja_t > 1.0 or raja_v <= 0.0:
+				print("TESTI VIKA droonin lentoalueen raja ei käännä takaisin (varoitus %.2f s sitten, nopeus %s)" % [raja_t, dg._vel])
 			dg.body.global_position = pad + Vector3(10, 20, 10)
 			var ev := InputEventKey.new()
 			ev.physical_keycode = KEY_H
@@ -31337,6 +31379,21 @@ func _maybe_screenshot() -> void:
 			print("KK lähtö: alue %s, _in_vaala %s, ajettava %s" % [mopo_trip.alue, _in_vaala, nv.drivable(start.x, start.z)])
 			if mopo_trip.alue != "neittava" or not _in_vaala:
 				print("TESTI VIKA lähtö ei Neittävän kartassa Vaalan tilassa (alue %s, _in_vaala %s)" % [mopo_trip.alue, _in_vaala])
+			# V-58: HUD:n matka = Neittävän ajossa laskettu matka (uusi pihatie) rajalle B + leivottu reittimatka B:stä Siitariin.
+			# Vaalan 1:1-datan s on leivottu vanhalla, lyhyemmällä pihatiellä (sama leivonta kuin Neittävän tie.json). Raaka _vaala:
+			# Vaala rakentuu vasta välianimaatiossa.
+			var v58_tie: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Vaala.TIE))
+			var v58_rd: Array = v58_tie.road
+			var v58_kb := 0
+			for i in v58_rd.size():
+				if Vector2(v58_rd[i][0], v58_rd[i][2]).distance_to(Vaala.RAJA_B) < Vector2(v58_rd[v58_kb][0], v58_rd[v58_kb][2]).distance_to(Vaala.RAJA_B):
+					v58_kb = i
+			var v58_odotus: float = mopo_trip.raja_s() - nv.real_s(mopo_trip._sample) + mopo_trip._vaala.real_total - float(v58_rd[v58_kb][3])
+			var v58_hud: float = mopo_trip.real_left()
+			print("KK V-58 pihatie_ero %.1f m, mopo_matka %.0f m, HUD %.0f m, odotettu %.0f m" % [nv.pihatie_ero, mopo_trip.mopo_matka(),
+				v58_hud, v58_odotus])
+			if absf(v58_hud - v58_odotus) > 1.0:
+				print("TESTI VIKA V-58 HUD:n matka Siitariin heittää %.1f m (pihatie)" % (v58_hud - v58_odotus))
 			await shot.call("_b_raja.png")
 			var dirs := [["vaala", "_vaala"], ["neittava", "_neittava"]]
 			for dk in dirs:
@@ -31387,6 +31444,16 @@ func _maybe_screenshot() -> void:
 				if to == "vaala":
 					var jd := Vector2(lp.x, lp.z).distance_to(mopo_trip.vaala.risteys)
 					print("KK Vaala: lavan risteykseen %.0f m linnuntietä" % jd)
+					# V-58: paluun HUD (kohde Paapeli) = matka tietä pitkin mökille: Vaalan leivottu s - leivottu s rajalla B
+					# (Neittävän tie.json) + Neittävän ajossa laskettu s rajalla B.
+					var v58_kohde: String = mopo_trip.target
+					mopo_trip.target = "paapeli"
+					var v58_paluu: float = mopo_trip.real_left()
+					mopo_trip.target = v58_kohde
+					var v58_paluu_odotus: float = float(mopo_trip._vaala.real_s(mopo_trip._sample)) - float(v58_rd[v58_kb][3]) + mopo_trip.raja_s()
+					print("KK V-58 paluu: HUD %.0f m, odotettu %.0f m" % [v58_paluu, v58_paluu_odotus])
+					if absf(v58_paluu - v58_paluu_odotus) > 1.0:
+						print("TESTI VIKA V-58 paluun HUD:n matka mökille heittää %.1f m" % (v58_paluu - v58_paluu_odotus))
 				await shot.call("%s_saapuminen.png" % dk[1])
 				var layer := CanvasLayer.new()
 				add_child(layer)
@@ -31518,6 +31585,33 @@ func _maybe_screenshot() -> void:
 				mp.position.distance_to(mp0)])
 			if mopo_trip.alue != "neittava" or not mp.visible or mp.position.distance_to(mp0) > 0.5:
 				print("TESTI VIKA V-03 parkkimopo ei palannut näkyviin paikalleen omalla kartallaan")
+			# V-03: Vaalan kartalle jätetty parkkimopo mökin tilassa: minikartan reunalla, ja mökin tilan tallennus säilyttää sen
+			# paikan (ei vie kotiin). Mopo Vaalan kartalle (piiloon), kulkija mökin kuistille (Vaalan tila päättyy).
+			mp.position = mopo_trip.vaala.siitari_park + Vector3(0, 0.6, 0)
+			mopo_trip._mopo_kartalle()
+			var mp1 := mp.position
+			walker_out.global_position = mokki.porch_pos(2.5)
+			walker_out.velocity = Vector3.ZERO
+			for i in 60:
+				await get_tree().physics_frame
+			_minimap.vaala_mopo = null  # arvo tulee seuraavasta _update_hudista, ei Vaalan tilan ajalta
+			for i in 5:
+				await get_tree().process_frame
+			print("KK V-03 mökin tila: _in_vaala %s, tila %s, mopo piilossa %s, minikartalla %s" % [_in_vaala, state,
+				mopo_trip.mopo_toisella, _minimap.vaala_mopo != null])
+			if _in_vaala or not mopo_trip.mopo_toisella or _minimap.vaala_mopo == null:
+				print("TESTI VIKA V-03 Vaalan kartan parkkimopo ei näy mökin tilan minikartan reunalla")
+			var p03 := {}
+			_jatko_ulko(p03)
+			_jatka_mokki(p03)
+			for i in 10:
+				await get_tree().physics_frame
+			var mo03: Dictionary = p03.get("mopo", {})
+			var piha03: bool = mokki.mopo_parked != null and mokki.mopo_parked.visible
+			print("KK V-03 mökin tilan tallennus: lippu %s, mopo piilossa %s, näkyy %s, siirtyi %.2f m, pihan mopo näkyy %s" % [
+				mo03.get("nakyvissa"), mopo_trip.mopo_toisella, mp.visible, mp.position.distance_to(mp1), piha03])
+			if not bool(mo03.get("nakyvissa", false)) or mp.visible or not mopo_trip.mopo_toisella or mp.position.distance_to(mp1) > 0.5 or piha03:
+				print("TESTI VIKA V-03 mökin tilan tallennus ei säilytä Vaalan kartan parkkimopoa")
 			# Gasthaus-aamu (yöpyminen, kuolema, huijauskoodi, Katjan loppu): Vaalan kartalle Gasthausin pihaan.
 			_gasthaus_morning("Testi: Gasthaus-aamu.\n", "Gasthaus-aamu")
 			for i in 120:
@@ -31529,7 +31623,8 @@ func _maybe_screenshot() -> void:
 				mopo_trip.vaala.visible, mokki.visible, state])
 			if mopo_trip.alue != "vaala" or gm > 10.0 or not mopo_trip.vaala.visible or mokki.visible:
 				print("TESTI VIKA Gasthaus-aamu ei jättänyt pelaajaa Vaalan kartalle Gasthausin pihaan")
-			# Tieto (ei vikaa): Vaalan hyppykohteiden kartta world_at:n mukaan (Neittävä = Vaalan tie J:n lähellä, REAL_RECTS[3]).
+			# V-07: Vaalan hyppykohteet ja päätien näytteet kuuluvat Vaalan karttaan (world_at). 1:1-Vaala on x 6 600-9 000 ja
+			# oikea alue (Mokki.REAL_RECTS) enintään x 900: Neittäväksi luokiteltu Vaalan kohta olisi vika.
 			var vk: Node3D = mopo_trip.vaala
 			var kohteet := {"race_spot": vk.race_spot, "saapuminen": mopo_trip.saapuminen("vaala")[0]}
 			var rt: Array[Vector3] = vk.race_track()
@@ -31538,9 +31633,53 @@ func _maybe_screenshot() -> void:
 				kohteet["kisa_loppu"] = rt[-1]
 			for dd: Dictionary in vk.doors:
 				kohteet["ovi_" + String(dd.id)] = dd.pos
+			for i in vk.road.size():
+				kohteet["tie_%d" % i] = vk.road_pos(i)
+			var v07 := 0
 			for kn: String in kohteet:
-				if mopo_trip.world_at(kohteet[kn]) != "vaala":
-					print("KK world_at Neittävä Vaalan kohteelle %s %s" % [kn, (kohteet[kn] as Vector3).round()])
+				if (kohteet[kn] as Vector3) != Vector3.ZERO and mopo_trip.world_at(kohteet[kn]) != "vaala":
+					v07 += 1
+					print("TESTI VIKA V-07 world_at Neittävä Vaalan kohteelle %s %s" % [kn, (kohteet[kn] as Vector3).round()])
+			print("KK V-07 world_at: %d Vaalan kohdetta ja tien näytettä, Neittäväksi %d" % [kohteet.size(), v07])
+			# V-57: Keskimmäisentien polulta Neittäväntielle B:n taakse (polun risteys (159, -521)): mopolla itään raja laukeaa
+			# heti risteyksen itäpuolella (mopo_trip.gd _b_takana), ei vasta varaviivalla (600, -714).
+			mopo_trip.set_world("neittava")
+			for car in mopo_trip._cars:
+				car.process_mode = Node.PROCESS_MODE_DISABLED
+				car.visible = false
+			var pj := Vector2(159.0, -521.0)
+			for g: Array in [[pj, false], [pj + Vaala.RAJA_B_DIR * 40.0, true], [Vector2(131.0, -531.0), false], [Vector2(300.0, -613.0), false]]:
+				var gq: Vector2 = g[0]
+				var gb: bool = mopo_trip._b_takana(Vector3(gq.x, 0, gq.y))
+				if gb != bool(g[1]):
+					print("TESTI VIKA V-57 _b_takana %s = %s, pitäisi %s" % [gq.round(), gb, g[1]])
+			mopo_trip._raja_t = 0.0
+			mopo_trip.target = "siitari"
+			mp.drunk = 0.0
+			mp.position = Vector3(pj.x, nv.h(pj.x, pj.y) + 0.6, pj.y)
+			mp.rotation.y = atan2(-bdir.x, -bdir.z)
+			mp.speed = 0.0
+			mp.velocity = Vector3.ZERO
+			for i in 20:
+				await get_tree().physics_frame
+			var v57_at := Vector3.INF
+			Input.action_press("forward")
+			for i in 600:
+				await get_tree().physics_frame
+				if state == "cutscene":
+					v57_at = mopo_trip.to_local(mp.global_position)
+					break
+			Input.action_release("forward")
+			print("KK V-57 polulta Neittäväntielle: raja laukesi %s, kohdassa %s (alue %s, mopo nyt %s)" % [v57_at != Vector3.INF,
+				v57_at.round(), mopo_trip.alue, mopo_trip.to_local(mp.global_position).round()])
+			if v57_at == Vector3.INF or v57_at.x > 210.0:
+				print("TESTI VIKA V-57 raja ei lauennut polun risteyksen itäpuolella")
+			var t57 := Time.get_ticks_msec()
+			while state == "cutscene" and Time.get_ticks_msec() - t57 < 30000:
+				await get_tree().process_frame
+			print("KK V-57 välianimaation jälkeen: alue %s, tila %s" % [mopo_trip.alue, state])
+			if v57_at != Vector3.INF and mopo_trip.alue != "vaala":
+				print("TESTI VIKA V-57 välianimaatio ei vienyt Vaalaan")
 			get_tree().quit()
 		"paperikartat":
 			# Paperikartat samalla piirtokoodilla (paper_map.gd, docs/kehitys.md "Paperikartat"): --osa=nv Neittävä ja Vaala,
@@ -31861,7 +32000,8 @@ func _maybe_screenshot() -> void:
 		"mokkihelikopteri":
 			# Helikopterikisa laiturilla (helikopteri_game.gd): valinta Santulla saunan jälkeen, pelaajan lantiota ohjaa
 			# tekoäly täydellä taidolla. Kuvat vaiheista, penis kuvassa (vähintään 40 px), reisien läpimeno (raja 3 cm),
-			# temppujen mittaus (täydellä taidolla vähintään 6 p) ja paluu pihalle.
+			# temppujen mittaus (täydellä taidolla vähintään 6 p) ja paluu pihalle. Aja --kiintea (V-318): reaaliajassa
+			# kuvankaappauksen tai kuorman pitkä ruutu voi pudottaa pisteitä; pisin ruutu tempun aikana tulostetaan.
 			var AsentoH = load("res://tools/testit/asento.gd")
 			_today.append("sauna")
 			walker_out.global_position = mokki.gpos(Mokki.SANTTU_LOCAL + Vector3(1.6, 0.5, 0.4))  # pihalle Santun luo
@@ -31887,6 +32027,7 @@ func _maybe_screenshot() -> void:
 			var h_reisi := 0.0
 			var h_reisi_kohta := ""
 			var h_px := {}
+			var h_ruutu := {}  # temppu -> pisin ruutu (pelin aika, s) tempun aikana (V-318)
 			var hf := 0
 			while is_instance_valid(hg) and hf < 60 * 160:
 				await get_tree().process_frame
@@ -31896,6 +32037,8 @@ func _maybe_screenshot() -> void:
 				var ph: String = hg._phase
 				var hpt: float = hg._pt
 				var hti: int = hg._ti
+				if ph == "tee":
+					h_ruutu[hti] = maxf(float(h_ruutu.get(hti, 0.0)), get_process_delta_time())
 				var key := ""
 				if ph == "intro" and hpt > 2.5:
 					key = "intro"
@@ -31932,6 +32075,12 @@ func _maybe_screenshot() -> void:
 			print("HELI penis kuvassa seisoessa (px): ", h_px)
 			print("HELI reidet: syvin %.3f m (%s)" % [h_reisi, h_reisi_kohta])
 			print("HELI tulokset [temppu, pelaaja (täysi taito), Santtu]: ", tul)
+			var h_pisin := 0.0
+			for hk in h_ruutu:
+				h_pisin = maxf(h_pisin, float(h_ruutu[hk]))
+			print("HELI pisin ruutu tempun aikana %.3f s (temppu -> s: %s)" % [h_pisin, h_ruutu])
+			if h_pisin > 0.05:
+				print("HELI ruutu %.3f s yli 1/20 s: pisteet riippuvat koneen kuormasta, aja --kiintea (V-318); ei tarkistettu" % h_pisin)
 			print("HELI paluu: tila %s, kävelijä näkyy %s, peli auki %s" % [state, walker_out.visible, _heli_game != null])
 			for pxk: String in h_px:
 				if float(h_px[pxk]) < 40.0:
@@ -31942,9 +32091,11 @@ func _maybe_screenshot() -> void:
 				print("TESTI VIKA helikopterikisassa sukuelimet reiden sisällä %.3f m (%s)" % [h_reisi, h_reisi_kohta])
 			if tul.size() != 5:
 				print("TESTI VIKA temppuja %d / 5 (peli jäi kesken)" % tul.size())
-			for r: Array in tul:
+			for ri in tul.size():
+				var r: Array = tul[ri]
 				if int(r[1]) < 6:
-					print("TESTI VIKA temppu %s: täydellä taidolla vain %d p (mittari tai rajat väärin)" % [r[0], r[1]])
+					print("TESTI VIKA temppu %s: täydellä taidolla vain %d p (mittari tai rajat väärin; pisin ruutu %.3f s)" % [r[0],
+						r[1], float(h_ruutu.get(ri, 0.0))])
 			if state == "cutscene" or not walker_out.visible or _heli_game != null:
 				print("TESTI VIKA helikopterikisan jälkeen ei palattu pihalle (tila %s)" % state)
 		"mokkikaide":
@@ -32624,6 +32775,24 @@ func _start_kota_game(game: Node3D, local: Vector3, rot_y: float, message: Calla
 func _koti_spawn() -> Vector3:
 	mokki.ensure_built()
 	return mokki.porch_pos(0.9) - Vector3(0, 0.3, 0)
+
+
+## Mökin maanpinnan korkeus maailman kohdassa (x, z) (Mokki.h) testikohtauksille. Terrain.h on aina 0 (Saloisten
+## korkeusmalli poistui), ja mökin maa on 125–134 m (N2000) sen yläpuolella (V-315).
+func _mokki_maa_y(x: float, z: float) -> float:
+	var l: Vector3 = mokki.to_local(Vector3(x, 0, z))
+	return mokki.gpos(Vector3(l.x, 0, l.z)).y
+
+
+## Testikohtausten (vaatteet, hatut, asut) näyttämö mökin pihalle kuistin viereen maan pinnalle.
+func _testi_nayttamo() -> Vector3:
+	var p := _koti_spawn() + Vector3(6, 0, 10)
+	p.y = _mokki_maa_y(p.x, p.z)
+	var kuisti := _koti_spawn().y
+	print("NAYTTAMO y %.2f, kuisti %.2f" % [p.y, kuisti])
+	if absf(p.y - kuisti) > 5.0:
+		print("TESTI VIKA testinäyttämö ei ole mökin pihan tasolla (y %.2f, kuisti %.2f)" % [p.y, kuisti])
+	return p
 
 
 func _on_paid(total: float) -> void:

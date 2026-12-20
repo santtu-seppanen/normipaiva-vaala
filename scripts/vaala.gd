@@ -83,6 +83,9 @@ var road: Array = []        # [x, y, z, s_real, half_w, gravel, bridge]
 var road_names: Array = []
 var k := 6.0
 var real_total := 11583.0
+## V-58: Neittävän ajossa laskettu s (uusi pihatie, _mokki_yard_road) miinus leivottu s rajalla B (noin 16 m). Leivottu s on
+## sama reittimatka kuin Vaalan 1:1-datassa (vanha pihatie), joten Vaalan s + pihatie_ero = matka mökiltä (mopo_trip.gd).
+var pihatie_ero := 0.0
 var siitari := Vector2.ZERO  # ravintolan keskipiste (paikallinen)
 var siitari_door := Vector3.ZERO
 var siitari_park := Vector3.ZERO
@@ -129,6 +132,10 @@ const RAJA_B_HALF := 22.0
 ## Varaviiva itäkäytävässä (entinen B): Neittäväntielle B:n itäpuolelle pääsee myös Keskimmäisentieltä polkua (159, -521)
 ## pitkin tai metsän kautta; käytävän päässä ylitys vie silti Vaalaan. Data (vaala_bake.py NEITTAVA_B) on leivottu tänne asti.
 const RAJA_B_KAYTAVA := Vector2(600.0, -714.0)
+## V-57: polun risteyksen (159, -521) itäpuoli Neittäväntiellä. Tästä itään päätielle (RAJA_B_TIE_M:n päähän) mopolla tulo
+## laukaisee rajan heti (mopo_trip.gd _b_takana): polulta, metsästä ja käytävän metsäteiltä ei ajeta varaviivalle asti.
+const RAJA_B_POLKU := Vector2(175.0, -528.0)
+const RAJA_B_TIE_M := 12.0
 ## Neittävän päätien katkaisukohta Neittäväntiellä (OSM 5107824 kulkee tästä; vanhassa tiivistetyssä datassa lavan risteys J):
 ## _trim_to_neittava jatkaa tien tästä OSM-viivaa pitkin rajan B yli.
 const LAVAN_RISTEYS := Vector2(362.35, -609.52)
@@ -521,6 +528,11 @@ func _trim_to_neittava() -> void:
 			best = d
 			jn = i
 	var cut := _extend_to_raja_b(M, jn)
+	var ib := 0  # V-58: leivottu s rajalla B talteen ennen uudelleenlaskua (B:n kohdalla näytteet ennallaan)
+	for i in road.size():
+		if Vector2(road[i][0], road[i][2]).distance_squared_to(RAJA_B) < Vector2(road[ib][0], road[ib][2]).distance_squared_to(RAJA_B):
+			ib = i
+	var s_b0: float = road[ib][3]
 	# Neittävän päätie on kokonaan 1:1 (mökki -> Uutelanperäntie -> Neittäväntie -> B): matka = pelin metrit.
 	var acc := 0.0
 	for i in road.size():
@@ -528,6 +540,7 @@ func _trim_to_neittava() -> void:
 			acc += Vector2(road[i][0] - road[i - 1][0], road[i][2] - road[i - 1][2]).length()
 		road[i][3] = acc
 	real_total = acc
+	pihatie_ero = float(road[ib][3]) - s_b0
 	data.road = road
 	data.road_names = road_names
 	_road_grid.clear()

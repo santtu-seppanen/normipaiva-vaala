@@ -99,7 +99,9 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
   päivää hommia." (kerran päivässä).
 - **Luku 3 avaimiin (#166):** `quests.TYNNYRI_VALIAIKAINEN = false`: luku 3 on tehty vasta lipulla `tynnyrisauna_tehty`
   (ensilöylyt). Avainten jälkeen kerrotaan näytöksen vaihtuminen ("NÄYTÖS II VAALA") ja päiväkirjan uusi luku. Jos avaimet
-  varastetaan ennen lukua 3, sen voi tehdä näytöksessä 2 (tarvikkeet, kuljetus, korjaus ja löylyt avautuvat samoin).
+  varastetaan kesken luvun 3 (Santun vihje kuultu), sen voi tehdä loppuun näytöksessä 2 (tarvikkeet, kuljetus, korjaus ja
+  löylyt avautuvat samoin): päiväkirjassa se on kesken eikä ohitettu, eikä se estä lukua 4 (`quests.jatkuu`, V-242).
+  Aloittamaton luku 3 näkyy ohitettuna, koska Santtu ei anna sen vihjettä näytöksessä 2.
 - **Vanha tallennus** ilman Vaala-käyntiä (Arki ja Kaisua tehty) lukittuu näytökseen 1 ja luottamus alkaa 0:sta: avaimet
   ansaitaan kuten uudessa pelissä. Vaalassa käynyt tallennus saa näytöksen 2, ja mopo on auki.
 - Testit: `tools/testit/aja.sh scene tarina_tila`, `scene luottamus` ja `scene tarina_mopo` ([kehitys.md](kehitys.md)).

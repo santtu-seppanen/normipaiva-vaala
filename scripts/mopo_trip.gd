@@ -344,7 +344,7 @@ func raja_dir() -> Vector2:
 
 
 ## Kaikki laukaisuviivat: pääviiva ja Neittävällä varaviiva itäkäytävän päässä (vaala.gd RAJA_B_KAYTAVA, vain käytävässä:
-## pohjoisempi oikea alue on Neittävää), jos Neittäväntielle B:n taakse on tultu polkua tai metsän kautta.
+## pohjoisempi oikea alue on Neittävää), jos B:n taakse on tultu metsää pitkin päätiehen koskematta (päätielle: _b_takana).
 func _raja_lines() -> Array:
 	if alue == "neittava":
 		return [_raja_line(), [Vaala.RAJA_B_KAYTAVA, Vaala.RAJA_B_DIR, 400.0, (Mokki.REAL_RECTS[3] as Rect2).grow(5.0)]]
@@ -354,6 +354,18 @@ func _raja_lines() -> Array:
 ## Neittävän päätien matka rajalla B (pelin metrit mökiltä): HUD-etäisyydet ja välianimaation matka.
 func raja_s() -> float:
 	return neittava.real_s(neittava.nearest(Vector3(Vaala.RAJA_B.x, 0, Vaala.RAJA_B.y))[0])
+
+
+## V-57: Neittäväntiellä B:n takana polun risteyksen itäpuolella (vaala.gd RAJA_B_POLKU): lähin päätien näyte siitä itään
+## ja tie RAJA_B_TIE_M:n päässä. Mopolla tälle tielle tulo (tietä pitkin, polulta tai metsästä) on rajan ylitys.
+var _b_polku_i := -1
+
+
+func _b_takana(p: Vector3) -> bool:
+	if _b_polku_i < 0:
+		_b_polku_i = neittava.nearest(Vector3(Vaala.RAJA_B_POLKU.x, 0, Vaala.RAJA_B_POLKU.y))[0]
+	var ni: Array = neittava.nearest(p)
+	return _b_polku_i >= 0 and int(ni[0]) >= _b_polku_i and float(ni[1]) < Vaala.RAJA_B_TIE_M
 
 
 ## Suunnattu ylitys: edellisellä ruudulla viivan sisäpuolella, nyt ulkopuolella ja viivan pituuden sisällä. Mopolla
@@ -374,6 +386,8 @@ func _raja_check(pos: Vector3, delta: float) -> bool:
 				and (ln.size() < 4 or (ln[3] as Rect2).has_point(Vector2(pos.x, pos.z))):
 			over = true
 			break
+	if not over and alue == "neittava" and on_foot == null:
+		over = _b_takana(pos) and not _b_takana(prev)  # V-57: päätielle B:n taakse polkua tai metsän kautta
 	if not over:
 		return false
 	var kielto: String = raja_kielto.call() if on_foot == null and raja_kielto.is_valid() else ""
@@ -608,6 +622,7 @@ func _get_up() -> void:
 		mopo.rotation.y = atan2(-dir.x, -dir.z)
 	mopo.velocity = Vector3.ZERO
 	_safe.clear()
+	_raja_prev = Vector3.INF  # pelin oma siirto tielle ei ole rajan ylitys (V-57: B:n takana metsästä nostettu)
 	mopo.reset_drunk()
 	mopo.controls_enabled = true
 	mopo.set_engine(true)
@@ -767,11 +782,12 @@ const MOPO_MATKA_M := 9000.0
 
 
 ## Välianimaation matka: 1:1-Vaalassa tien näytteiden s on todellinen reittimatka mökiltä, joten matka Neittävän tien
-## rajalta B (raja_s) Vaalan saapumiseen on niiden erotus; vanhassa tiivistetyssä datassa MOPO_MATKA_M.
+## rajalta B (raja_s) Vaalan saapumiseen on niiden erotus; vanhassa tiivistetyssä datassa MOPO_MATKA_M. Vaalan s on
+## leivottu vanhalla, lyhyemmällä pihatiellä: siihen lisätään Neittävän pihatie_ero (V-58).
 func mopo_matka() -> float:
 	if not _vaala.yksi:
 		return MOPO_MATKA_M
-	return maxf(_vaala.real_s(_vaala_before_j(SAAPUMINEN_VAALA_M)) - raja_s(), 0.0)
+	return maxf(_vaala.real_s(_vaala_before_j(SAAPUMINEN_VAALA_M)) + neittava.pihatie_ero - raja_s(), 0.0)
 
 
 func real_left() -> float:
@@ -782,7 +798,10 @@ func real_left() -> float:
 	if alue == "vaala" and target != "siitari":
 		var ip := _vaala_before_j(PALUU_VAALA_M)
 		var k: int = neittava.nearest(Vector3(SAAPUMINEN_NEITTAVA.x, 0, SAAPUMINEN_NEITTAVA.y))[0]
-		return maxf(s - _vaala.real_s(ip), 0.0) + mopo_matka() + neittava.real_s(k)
+		# Paluuviivalta (ip) Neittävän saapumiseen (k) tietä pitkin, ei mopo_matka (B:stä Vaalan saapumiseen, noin 10 m
+		# pidempi): Vaalan leivottu s + pihatie_ero = Neittävän ajossa laskettu s (V-58).
+		var paluu: float = maxf(_vaala.real_s(ip) + neittava.pihatie_ero - neittava.real_s(k), 0.0) if _vaala.yksi else mopo_matka()
+		return maxf(s - _vaala.real_s(ip), 0.0) + paluu + neittava.real_s(k)
 	return (world.real_total - s) if target == "siitari" else s
 
 
