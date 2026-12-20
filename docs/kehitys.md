@@ -1432,6 +1432,13 @@ kiinteällä kameralla ilman käyttöliittymää (`set_cam`): `_lahi_sivu`, `_la
 `_lahi_takarivi_v`, `_lahi_takarivi_o`, `_lahi_rivi3`, `_lahi_rivi2`, `_lahi_eturivi`, `_lahi_majuri`, `_lahi_rumpali`,
 `_lahi_rumpali_sivu` (kolmas rivi piilossa), `_lahi_yleiso`, `_lahi_sauva`, `_lahi_patsas`.
 
+`--scene=torimyynti` (`tools/testit/torimyynti.gd`): oma marjapöytä Kauppatorilla. Pöytä torin asfaltilla muiden
+myyntipaikkojen ja Kimmon kojun ulkopuolella, vihje, kiinni illalla, tyhjä ämpäri, rahat eivät riitä torimaksuun, aloitus
+ja maksu, rajaus (pöytä 700–1150 px, astiat ja litranmitta vähintään 40 px, asiakkaan pää ruudulla), roskahuomautus ja
+rajan lasku, pyyntö hintalapusta, liian kova pyyntö (asiakas korottaa puoliväliin), kauppa pyynnöllä, puolityhjän
+ämpärin pinta seinän sisällä, maksavalle ei myydä uudestaan, tarjouksen hyväksyntä, ei kauppaa, kärsivällisyys loppuu (neljäs yritys), pakkaus kesken, ämpäri ja kori,
+tulot (`ansio`), kello, ensikerta, päiväraja ja tallennus, toisen päivän loppuruutu. Asiakkaat ohjataan `rig`:llä ja
+rajat `set_raja`:lla. Rivit `TO`, kuvat `_tori_paikka`, `_paikka_ylta`, `_alku`, `_tinki`, `_kaato`, `_kauppa`, `_loppu`.
 `--scene=keitto` (`tools/testit/keitto.gd`): muikkukeittokoju Kauppatorilla. Koju ja E-paikka torilla, kiinni illalla,
 aloitus, rajaus (kattila vähintään 140 px, keittäjä, kulho ja jonon kärki ruudulla), liekki lämmittää ja sammutettuna
 jäähtyy, perkaus kolmella painalluksella, kalat kattilaan, liemen lisäys (sakeus ja lämpö laskevat), kuuma annos
