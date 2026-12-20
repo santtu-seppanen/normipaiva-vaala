@@ -64,6 +64,7 @@ Toimintojen vaikutukset tiloihin:
 | Syöminen T:llä: kantarellit voissa / herkkutatit pannulla (paistettu litra) | nälkä +0,35, stressi +, moraali + / nälkä +0,4, stressi +, moraali + |
 | Sienten paisto kesäkeittiössä | stressi +, kello +15 min |
 | Marjojen perkaus Vaalan marjanostajan pöydällä | stressi +, kello +10 min |
+| Toripäivä omalla marjapöydällä (Kajaani) | stamina −, moraali + (jos myi), kello +20 min ja 8 min ostajaa kohti |
 | Syöminen T:llä: savukala / savuriista / karrella | nälkä +0,5, stressi +, moraali + / nälkä +0,6, stressi +, moraali + / nälkä +0,25 |
 | Syöminen Gasthausissa (kalakeitto / kukkoleipä / talkkuna / rieska) | nälkä täyteen, stamina puolet nälän muutoksesta, stressi + ja moraali + (kevyempi talkkunalla ja rieskalla) |
 | Tappelu | stressi −, kipu −−, stamina −, moraali −, nälkä − |
