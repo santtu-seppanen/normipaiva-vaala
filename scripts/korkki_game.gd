@@ -357,7 +357,7 @@ func _resolve() -> void:
 			stack.remove_at(i)
 	if too_hard:
 		_say = "Liian kova! Korkit asfaltilla, ei kenellekään." if mine else "%s löi liian kovaa. Korkit takaisin pinoon." % opp_name
-		Sfx.play("hit", -6.0, 0.8)
+		Sfx.play("punch", -6.0, 0.8)
 	else:
 		_say = ("%d korkkia kääntyi! Sun." % n_won if n_won > 0 else "Ei yhtään. Pino pysyi nurin.") if mine else \
 			("%s sai %d." % [opp_name, n_won] if n_won > 0 else "%s löi ohi." % opp_name)
@@ -377,7 +377,7 @@ func _next_turn() -> void:
 		_phase = "done"
 		_say = "Pino on tyhjä. Sää voitit %d korkkia, %s %d." % [_won_me.size(), opp_name, _won_teen.size()]
 		_say_t = 99.0
-		Sfx.play("win_small" if _won_me.size() >= _won_teen.size() else "hit", -4.0)
+		Sfx.play("win_small" if _won_me.size() >= _won_teen.size() else "lose", -4.0)
 		get_tree().create_timer(2.6).timeout.connect(_end.bind(false))
 		return
 	_turn = "teini" if _turn == "me" else "me"

@@ -863,12 +863,16 @@ func press(action: String) -> void:
 
 func _tick_bot() -> void:
 	var b := beat()
-	var lead := get_process_delta_time() * 0.5 / BEAT  # puoli ruutua ennakkoa: virhe jää puolen ruudun sisään
+	# Puoli ruutua ennakkoa (virhe jää puolen ruudun sisään), mutta enintään osumaikkunan verran: yli 2 * W_OK:n ruudussa
+	# (testissä time_scale 2:lla pisin ruutu 0,28–0,30 s pelin aikaa) puolikas ylitti ikkunan, ja press() kirjasi vasta
+	# ikkunan jälkeen tulevan nuotin harhalyönniksi (V-300). Oikean pelaajan ikkuna ei muutu.
+	var lead := minf(get_process_delta_time() * 0.5, W_OK) / BEAT
 	for i in range(_first_pending, _notes.size()):
 		var n: Dictionary = _notes[i]
-		if float(n.b) > b + lead:
+		var d := float(n.b) - b  # sama erotus kuin press():n ikkunatarkistuksessa
+		if d > lead:
 			break
-		if int(n.st) == 0 and b - float(n.b) <= W_OK / BEAT:  # ruudun nykäyksessä ohi mennyttä ei lyödä harhaan
+		if int(n.st) == 0 and -d <= W_OK / BEAT:  # ruudun nykäyksessä ohi mennyttä ei lyödä harhaan
 			press("left" if n.k == "l" else "right" if n.k == "r" else "interact")
 	if _armed and _halt_beat < 0 and floori(b) + 2 >= roundi((_s_stop - S0) / STEP):
 		press("interact")

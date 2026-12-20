@@ -512,7 +512,7 @@ func testi(_arg: String) -> void:
 	kantelu_day = -1
 	if aamu(false) != "":
 		_vika("aamurivi ilman kantelua")
-	# Toinen kyyti: tavallinen, ei uutta legendaarista hetkeä. Kolmas: kiertue (onnellinen loppu), herätys kotipihalta.
+	# Toinen kyyti: tavallinen, ei uutta legendaarista hetkeä. Kolmas: kiertue (onnellinen loppu), herätys Gasthausin pihalta.
 	todistaja_pakko = 0
 	for nro in [2, 3]:
 		while not (game._weekday() in PAIVAT):

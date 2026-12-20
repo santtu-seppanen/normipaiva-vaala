@@ -1,10 +1,10 @@
 extends CharacterBody3D
-## Liikenteen auto: ajaa oikeaa kaistaa joko kylän tieverkossa (setup_graph, satunnaiset käännökset risteyksissä)
+## Liikenteen auto: ajaa oikeaa kaistaa joko Kajaanin katuverkossa (setup_graph, satunnaiset käännökset risteyksissä)
 ## tai Vaalan mopomatkan tiellä (setup_line, tien näytteitä pitkin). Jarruttaa, kun pelaaja on edessä, mutta
 ## pysähtymismatka on pitkä: eteen hyppäävä jää alle (hit-signaali, kun auto osuu kovassa vauhdissa).
 ## Hiljaa liikkuva auto vain tönäisee pelaajan kumoon (stun), eikä siihen kuole.
 ## Pitää välimatkan edellä samaan suuntaan ajavaan (ryhmä "liikenne"): jonot eivät ajele
-## toistensa läpi. Kylässä nopeus tien mukaan: maantiellä kovempaa kuin asuinkadulla (setup_graph fast).
+## toistensa läpi. Katuverkossa nopeus tien mukaan: maantiellä kovempaa kuin asuinkadulla (setup_graph fast).
 
 const B := preload("res://scripts/build.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
@@ -40,7 +40,7 @@ var _jumi_t := 0.0
 var _ohita_t := 0.0
 var cruise := 11.0
 var lane := 1.7
-var ground_fn: Callable  # (x, z) -> y; oletuksena kylän maasto
+var ground_fn: Callable  # (x, z) -> y; kutsuja antaa kartan maaston, oletuksena Terrain.h (ilman korkeusmallia 0)
 
 var _speed := 0.0
 var _honk_t := 0.0

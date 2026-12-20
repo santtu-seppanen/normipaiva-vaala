@@ -51,9 +51,9 @@ const SPOTS := {
 	"pa": [Vector3(-0.9, 0, 1.55), "[E] Kytke Santun PA-laitteet"],
 	"radio": [Vector3(0.0, 0, 0.4), "[E] Santun transistoriradio"],  # vihje main.gd:stä (radio_hint)
 	"sokeri": [Vector3(-1.4, 0, -3.7), "[E] Ota sokeria Santun keittiön kaapista (Santtu suuttuu!)"],
-	"sangot": [Vector3(5.55, 0, -1.6), ""],
+	"sangot": [Vector3(5.55, 0, -1.6), ""],  # Paapelin viinisaavi pöntön takana olevalla seinällä: vihje main.gd:stä
 	"vaatekaappi": [Vector3(2.0, 0, 0.4), "[E] Vaatekaappi: asut"],
-	"saappaat": [Vector3(-6.1, 0, 0.93), ""],  # kumisaappaat punaisen uunin vieressä (vihje kumisaappaat.gd, vaihto main.gd)  # Paapelin viinisaavi pöntön takana olevalla seinällä: vihje main.gd:stä
+	"saappaat": [Vector3(-6.1, 0, 0.93), ""],  # kumisaappaat punaisen uunin vieressä (vihje kumisaappaat.gd, vaihto main.gd)
 }
 ## PA-kaiuttimet (jalustoilla sohvien päädyissä) ja tunnusmusiikin voimakkuus: taso 0..1 -> dB.
 const PA_SPEAKERS := [Vector3(-4.95, 0, 3.2), Vector3(0.2, 0, 3.2)]

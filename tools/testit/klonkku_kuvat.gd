@@ -197,7 +197,8 @@ func _mittaa(nimi: String, levossa := true) -> void:
 				for zs: float in slats:
 					if absf(q.z - zs) < 0.03 + 0.01:
 						tyhja = false
-				# Etureunan yli saa ulottua enintään 4 cm (kärki nojaa reisiin, fysiikassa ei etureunaa: V-314).
+				# Etureunan yli saa ulottua enintään 4 cm: kärki nojaa reisiin (fysiikassa ei etureunaa), ja noin 3 cm:n
+				# ylitys on hyväksytty, ei vika (käyttäjä 2026-12-20). Yli 4 cm = penis leijuu laudan ohi.
 				var yli: float = q.z - (slats[-1] + 0.03)
 				var lepaa := ci == 0 and levossa and q.y > top and q.y < top + 0.05 and tyhja
 				if lepaa and yli > 0.0:

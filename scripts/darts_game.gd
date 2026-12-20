@@ -192,7 +192,7 @@ func _update_drink(delta: float) -> void:
 	var was := _drink_t
 	_drink_t += delta
 	if was < 0.5 and _drink_t >= 0.5:
-		Sfx.play("pour", -6.0, 0.6)
+		Sfx.play("glass", -6.0, 0.6)  # "pour"-ääntä ei ole (audio.gd FILES)
 	if _drink_t < DRINK_TIME:
 		return
 	_bottle.visible = false

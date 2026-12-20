@@ -175,7 +175,7 @@ func open_pause(saved := false) -> void:
 	_mode = "pause"
 	_show()
 	_title("TAUKO", "Peli tallennettu · päivä %d" % game.day if saved
-		else "Päivä %d · jemmassa %d kaljaa" % [game.day, game.jemma])
+		else "Päivä %d · rahaa %s mk" % [game.day, game._eur(game.money)])  # kotijemmat jäivät poistettuun kylään
 	_button("Jatka", close)
 	# Tallennus omaan paikkaan (1–5) tai automaattitallennukseen. Paikka ja tilanne tallentuvat (main.gd _jatko_tallenna):
 	# jatko on kuin tauolta, kesken oleva toiminta alkaa alusta.
@@ -318,9 +318,9 @@ func _credits(from: String) -> void:
 	_mode = from
 	_clear()
 	_title("TEKIJÄT", "")
-	for t in ["Normipäivä Vaalassa – tehty Godot 4 -pelimoottorilla", "Kartta: Neittävä, Vaala",
+	for t in ["Normipäivä Vaalassa – tehty Godot 4 -pelimoottorilla", "Kartta: Neittävä, Vaala ja Kajaani",
+			"© OpenStreetMap-tekijät (ODbL), Maanmittauslaitos (CC BY 4.0)",
 			"Hahmot ja animaatiot: Quaternius (CC0)", "Äänet: OpenGameArt ja Kenney (CC0)",
-
 			"Kiitos Santulle, Pirjolle ja Pekalle"]:
 		_box.add_child(_label(t, 18, Color.WHITE))
 	_button("Takaisin", func() -> void: _back(from))

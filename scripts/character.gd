@@ -38,6 +38,8 @@ const PRESS_MAX := 6  # kontaktilaatikoita enintään (varjostimen press_xf0..5)
 
 static var _lib: AnimationLibrary
 static var _meshes := {}
+static var _jig_geo := {}  # MPFB-tyyppi -> rintojen hyllyntäalue (_mpfb_bust_geo)
+static var _jig_meshes := {}  # "tyyppi|verkko" -> heikko viittaus verkkoon, jossa on hyllyntäpainot (_mpfb_jiggle_mesh)
 
 var skeleton: Skeleton3D
 var anim: AnimationPlayer
@@ -84,6 +86,7 @@ var _head_bone := -1
 var _jig := []  # hyllyntä (Elastic.JIGGLE): [osa, luu, piste luun avaruudessa, voimakkuus, x, v, edell. paikka, edell. nopeus]
 var _jig_valid := false
 var _jig_zero := true  # jiggle_*-uniformit ovat jo nolla
+var jig_mats: Array = []  # MPFB: vaatteiden materiaalit, jotka saavat samat jiggle_*-uniformit kuin iho (_set_jiggle)
 
 
 ## look: model, shirt, pants, shoes, skin, hair (tiedoston nimi ilman päätettä tai ""), hair_color,
@@ -199,6 +202,7 @@ func setup(look: Dictionary) -> void:
 	_jig.clear()
 	_jig_valid = false
 	_jig_zero = true
+	jig_mats.clear()
 
 	var hair_color: Color = look.get("hair_color", Color(0.25, 0.18, 0.12))
 	for mi in skeleton.get_children():
@@ -214,7 +218,7 @@ func setup(look: Dictionary) -> void:
 	_attach_shoes(look, kind, body, shape)
 	_attach_anatomia(look, kind, body, shape)
 
-	# Matalilla laatutasoilla kaukaiset hahmot jäävät piirtämättä (kylässä 130–190 hahmoa, jokaisella oma luusto).
+	# Matalilla laatutasoilla kaukaiset hahmot jäävät piirtämättä (Kajaanin keskustassa kymmeniä hahmoja, jokaisella oma luusto).
 	var q: int = Settings.get_v("quality")
 	if q <= 1:
 		for gi in model.find_children("*", "GeometryInstance3D", true, false):
@@ -232,6 +236,11 @@ func setup(look: Dictionary) -> void:
 func _setup_mpfb(look: Dictionary) -> void:
 	var kind := Mpfb.kind_for(look)
 	_mpfb_kind = kind
+	# Uusi ulkonäkö (restyle): jouset ja voimakkuudet (bust) alusta, vanhan mallin vaatemateriaalit pois.
+	_jig.clear()
+	_jig_valid = false
+	_jig_zero = true
+	jig_mats.clear()
 	born_frame = Engine.get_process_frames()
 	anat_on = false
 	shoe_type = String(look.get("shoe", "lenkkari"))
@@ -255,7 +264,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 		"shoulders": float(look.get("shoulders", 0.0)), "muscle": float(look.get("muscle", DEFAULT_MUSCLE)),
 		"curves": float(look.get("curves", 0.0)), "bust": float(look.get("bust", 0.0)), "sag": float(look.get("sag", 0.0)),
 		"anat": 0.0, "anat_arch": 0.0}
-	body_mat = ShaderMaterial.new()  # tyhjä: pose.gd/loyly_game lukevat ja kirjoittavat varjostinparametreja, MPFB-vaatteissa ei ole
+	body_mat = ShaderMaterial.new()  # varalla: _mpfb_skin vaihtaa ihon materiaaliin (hyllyntä). pose.gd lukee Quaterniuksen parametreja, joita MPFB-ihossa ei ole (null)
 	var parts := Mpfb.meshes(skeleton)
 	var hair_color: Color = look.get("hair_color", Color(0.25, 0.18, 0.12))
 	var skin: Color = look.get("skin", Color(1.0, 0.95, 0.92))
@@ -266,8 +275,11 @@ func _setup_mpfb(look: Dictionary) -> void:
 	var pants_kind := String(look.get("mpfb_pants", "bikini" if bikini_parts else "brief" if bikini else "short" if look.has("shorts_y") else "long"))
 	var hair_name: String = Mpfb.HAIR.get(String(look.get("hair", "Hair_SimpleParted")), "")
 	var shoe_n: int = -1 if look.get("barefoot", false) else Mpfb.SHOE.get(shoe_type, 5)  # barefoot: sauna, uinti
+	# SOLE on mitattu lenkkarilla (shoes05): muun kengän ohuempi pohja laskee mallia (_lift_sole, V-299).
+	_shoe_lift = -float(Mpfb.SHOE_DROP.get(shoe_n, 0.0))
 	var fit_shirt_mi: MeshInstance3D = null
 	var fit_pants_mi: MeshInstance3D = null
+	var top_mi: MeshInstance3D = null  # näkyvä yläosa (hyllyntä)
 	for nm: String in parts:
 		var mi: MeshInstance3D = parts[nm]
 		var show := true
@@ -284,6 +296,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 			show = nm == "Shirt_" + shirt_kind and shirt_kind != "none"
 			if show:
 				_mpfb_cloth(mi, look.get("shirt", Color(0.5, 0.5, 0.5)), look)
+				top_mi = mi
 				if shirt_kind != "tube" and shirt_kind != "bikini":
 					fit_shirt_mi = mi
 		elif nm.begins_with("Pants_"):
@@ -355,6 +368,16 @@ func _setup_mpfb(look: Dictionary) -> void:
 		ClothFit.shirt_tucked(fit_shirt_mi, fit_pants_mi)
 	elif fit_shirt_mi != null:
 		ClothFit.shirt(fit_shirt_mi, skeleton, float(look.get("fit_shirt", 1.0)), fit_pants_mi)
+	# Hyllyntä (V-307): naisilla rintojen painot (CUSTOM1) runkoon ja tiukkaan yläosaan (bikinit, tuubi: rungon pinnan kopio
+	# 6–8 mm irti), jonka materiaali saa samat jiggle_*-uniformit kuin iho (_set_jiggle). Väljän paidan kanssa ei hyllyntää:
+	# paita on 17 mm irti, painot eroavat rinnan reunoilla ja rinta voisi työntyä läpi.
+	if kind.begins_with("f_") and (top_mi == null or shirt_kind == "bikini" or shirt_kind == "tube"):
+		var bg := _mpfb_bust_geo(kind, body_mi)
+		if not bg.is_empty():
+			_mpfb_jiggle_mesh(body_mi, bg)
+			if top_mi != null:
+				_mpfb_jiggle_mesh(top_mi, bg)
+				jig_mats.append(top_mi.material_override)
 	var q: int = Settings.get_v("quality")
 	if q <= 1:
 		for gi in model.find_children("*", "GeometryInstance3D", true, false):
@@ -395,6 +418,7 @@ func _mpfb_skin(mi: MeshInstance3D, color: Color, look: Dictionary, kind: String
 		var hc: Color = look.get("body_hair", (look.get("hair_color", Color(0.25, 0.18, 0.12)) as Color).darkened(0.3))
 		sm.set_shader_parameter("hair_color", hc)
 	mi.material_override = sm
+	body_mat = sm  # hyllyntä (_update_jiggle: jiggle_*) ja testien jiggle_debug (V-307)
 
 
 ## Ihon, silmien ja kenkien materiaali: jaettu tekstuuri kerrotaan värillä. rough >= 0 ohittaa karheuden.
@@ -426,6 +450,83 @@ func _mpfb_hair(mi: MeshInstance3D, color: Color) -> void:
 	sm.set_shader_parameter("tex", Mpfb.texture_for(Mpfb.mesh_key(mi), _mpfb_kind))
 	sm.set_shader_parameter("color", color)
 	mi.material_override = sm
+
+
+## Rintojen hyllyntäalue MPFB-rungolle (lepoasento, rungon verkon avaruus, kasvot +Z, metrit): kärki = etummainen piste
+## nännien korkeudella (Mpfb.hair_landmarks), keskikohta cx = etupinnan pisteiden (2 cm kärjestä) |x|:n keskiarvo, seinä =
+## rintalastan yläosan etupinta 12 cm kärjen yläpuolella ja säde ulkoneman (kärki - seinä) mukaan. Mitattu glb:istä
+## 2026-12-20: f_norm kärki z 0,164, seinä 0,102, säde 7,9 cm; f_bust 8,6 cm; f_strippari 8,9 cm.
+static func _mpfb_bust_geo(kind: String, body: MeshInstance3D) -> Dictionary:
+	if Lukko.on(_jig_geo, kind):
+		return Lukko.hae(_jig_geo, kind)
+	var vs: PackedVector3Array = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var nip: float = Mpfb.hair_landmarks(kind, body).nipple
+	var tip := Vector3(0.0, nip, -INF)
+	for v in vs:
+		if absf(v.x) > 0.05 and absf(v.x) < 0.16 and absf(v.y - nip) < 0.06 and v.z > tip.z:
+			tip = Vector3(absf(v.x), v.y, v.z)
+	var g := {}
+	if tip.z > -INF:
+		var wall := tip.z - 0.06
+		var top := -INF
+		var sx := 0.0
+		var n := 0
+		for v in vs:
+			if absf(v.x) < 0.015 and absf(v.y - tip.y - 0.12) < 0.015:
+				top = maxf(top, v.z)
+			if v.z > tip.z - 0.02 and absf(v.y - tip.y) < 0.03 and absf(v.x) > 0.02:
+				sx += absf(v.x)
+				n += 1
+		if top > -INF:
+			wall = top
+		g = {"tip": tip, "cx": sx / n if n > 0 else tip.x, "wall": wall, "r": clampf(0.055 + 0.4 * (tip.z - wall), 0.06, 0.12)}
+	Lukko.aseta(_jig_geo, kind, g)
+	return g
+
+
+## Rinnan hyllyntäpaino (0..1) MPFB-verkon pisteelle (rungon verkon avaruus): pyöreä alue rinnan keskikohdan ympärillä
+## etutasossa (sivuille 0,85, alas 0,9 ja ylös 1,2 x säde; täysi 0,7:ään, nolla 1,25:stä), vain rintakehän seinän
+## etupuolella (selkä, kyljet ja T-asennon käsivarret jäävät pois), yläreuna puoliksi kiinni rintakehässä kuten
+## Elastic.jiggle_weights. Vain paikasta: saumojen kaksoispisteet, nännipinta ja tiukka yläosa saavat lähes saman painon.
+static func _mpfb_bust_w(p: Vector3, g: Dictionary) -> float:
+	var tip: Vector3 = g.tip
+	var r: float = g.r
+	var dy := p.y - (tip.y + 0.01)
+	var q := Vector2((absf(p.x) - float(g.cx)) / (r * 0.85), dy / (r * (1.2 if dy > 0.0 else 0.9)))
+	var w := 1.0 - smoothstep(0.7, 1.25, q.length())
+	w *= smoothstep(float(g.wall) - 0.08, float(g.wall) - 0.02, p.z)
+	return w * lerpf(1.0, 0.5, smoothstep(tip.y, tip.y + r, p.y))
+
+
+## MPFB-verkko hyllyntäpainoineen: kopio, jossa CUSTOM1 = (rinta, 0, 0, 0) kuten Quaterniuksen rungossa (r rinta, g vatsa,
+## b pakara; MPFB:llä vatsa ja pakara puuttuvat, V-307). Kaikki pinnat (runko, nännit, huulet, kynnet, korvat) samalla
+## kentällä, LOD-tasot lähteestä (_source_lods). Kopio jaetaan saman tyypin ja verkon hahmoille (heikko välimuisti).
+func _mpfb_jiggle_mesh(mi: MeshInstance3D, g: Dictionary) -> void:
+	var src := mi.mesh as ArrayMesh
+	if src == null:
+		return
+	var key := "%s|%s" % [_mpfb_kind, ClothFit._id(src)]
+	var out: ArrayMesh = Lukko.hae_heikko(_jig_meshes, key)
+	if out == null:
+		var to_body := body_mi.transform.affine_inverse() * mi.transform
+		out = ArrayMesh.new()
+		for s in src.get_surface_count():
+			var arr := src.surface_get_arrays(s)
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var jig := PackedByteArray()
+			jig.resize(vs.size() * 4)  # g, b, a = 0
+			for v in vs.size():
+				jig[v * 4] = roundi(_mpfb_bust_w(to_body * vs[v], g) * 255.0)
+			for c in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
+				arr[c] = null
+			arr[Mesh.ARRAY_CUSTOM1] = jig
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], _source_lods("mpfb|" + key, src, s, vs.size()),
+				(src.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+			out.surface_set_material(s, src.surface_get_material(s))
+		out.shadow_mesh = src.shadow_mesh
+		out.set_meta("fit_id", key)
+		Lukko.aseta_heikko(_jig_meshes, key, out)
+	mi.mesh = out
 
 
 ## Uusi ulkonäkö paikallaan (pelaajan asun vaihto, looks.gd restyle_player): malli vaihdetaan, mutta tämä solmu,
@@ -770,8 +871,8 @@ func attach(bone: String, node: Node3D, offset: Vector3) -> BoneAttachment3D:
 	return ba
 
 
-## Kaukana tai piilossa olevat hahmot päivittyvät harvemmin (luuston animaatio ja IK ovat kalliita: kylässä on
-## 130-190 hahmoa): kertynyt aika ajetaan kerralla, joten animaatio ei hidastu. Lähellä joka ruutu.
+## Kaukana tai piilossa olevat hahmot päivittyvät harvemmin (luuston animaatio ja IK ovat kalliita: Kajaanin keskustassa on
+## kymmeniä hahmoja): kertynyt aika ajetaan kerralla, joten animaatio ei hidastu. Lähellä joka ruutu.
 const LOD_STEPS := [[35.0, 1], [80.0, 2], [160.0, 4], [INF, 8]]
 static var _cam_frame := -1
 static var _cam_pos := Vector3.INF
@@ -1685,7 +1786,7 @@ func _update_jiggle(delta: float) -> void:
 		var xl := x.length()
 		var shown := x * (m * tanh(xl / m) / xl) if xl > 0.0 else Vector3.ZERO  # pehmeä raja: suurin siirto m
 		if x != Vector3.ZERO or not _jig_zero:
-			body_mat.set_shader_parameter("jiggle_" + j[0], to_mesh * shown)
+			_set_jiggle(j[0], to_mesh * shown)
 	_jig_zero = not any
 
 
@@ -1696,7 +1797,14 @@ func _reset_jiggle() -> void:
 		return
 	_jig_zero = true
 	for part in Elastic.JIGGLE:
-		body_mat.set_shader_parameter("jiggle_" + part, Vector3.ZERO)
+		_set_jiggle(part, Vector3.ZERO)
+
+
+## Hyllynnän siirto ihoon (body_mat) ja sen mukana liikkuviin vaatteisiin (jig_mats: MPFB:n tiukka yläosa).
+func _set_jiggle(part: String, v: Vector3) -> void:
+	body_mat.set_shader_parameter("jiggle_" + part, v)
+	for m: ShaderMaterial in jig_mats:
+		m.set_shader_parameter("jiggle_" + part, v)
 
 
 func _tint(mi: MeshInstance3D, color: Color) -> void:

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Santun hommat: kun mökillä on oltu yksi yö, isäntä Santtu alkaa antaa päivän hommia (mökin aamulappu).
 ## Joka aamu arvotaan HOMMIA_N hommaa ja Santun hermot (0–100) alkavat kiristyä sitä nopeammin, mitä enemmän
-## hommia on tekemättä. Tehty homma rauhoittaa. Täysillä hermoilla tulee lähtö: Pekan kyydillä kotiin ja yhden
+## hommia on tekemättä. Tehty homma rauhoittaa. Täysillä hermoilla tulee lähtö: Pekan kyydillä Gasthausiin (näytöksessä 1 latoon) ja yhden
 ## tähden arvostelu. Kaikki tehty: palkinto ja viiden tähden arvostelu. Pelilogiikka main.gd:ssä (_hommat_*).
 ## Santtu tulee paikalle kommentoimaan jokaista hommaa (mokki.gd santtu_visit, minipeleissä katsojana).
 

@@ -66,9 +66,9 @@ func _play_to(g, b_end: float, hit := true) -> void:
 		if not is_instance_valid(g) or not hit:
 			continue
 		var b: float = g.state().beat
-		var lead: float = get_process_delta_time() * 0.5 / Game.BEAT
+		var lead: float = minf(get_process_delta_time() * 0.5, Game.W_OK) / Game.BEAT  # enintään osumaikkuna, ks. _tick_bot (V-300)
 		var nt: Dictionary = g.next_note()
-		while not nt.is_empty() and float(nt.b) <= b + lead and String(nt.k) != "x":
+		while not nt.is_empty() and float(nt.b) - b <= lead and String(nt.k) != "x":
 			g.press("left" if nt.k == "l" else "right")
 			var nx: Dictionary = g.next_note()
 			if nx == nt:
