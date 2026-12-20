@@ -68,6 +68,14 @@ edestä, viistosti, alhaalta ja istuen, osa myös magentana ja yksinään (rajat
 sivulta, ylhäältä, takaa ja läheltä sekä sauma magentana.
 `tools/testit/aja.sh tscn tools/testit/loyly_kuvat.tscn`: löylykisa (kaikki alasti
 istuinpyyhkeillä, pako: pyyhe jää lauteelle), ASU-rivit. Sisäsaunan testi Helenan kanssa: `SISASAUNA_VIERAS=helena`.
+`tools/testit/aja.sh tscn tools/testit/klonkku_kuvat.tscn`: klonkku (`klonkku_game.gd`): yleiskuva, pelikamera, poikien
+asennot, pussit lähikuvina edestä ja sivulta (myös magentana), soitto, väärä pallo ja loppu. SUKU-rivit (nivelet
+huoneessa), RAAJAT (istujien sääret ja pelaajan kädet ylälauteen laudoissa, paistettu verkko), KAMERA, NUPPI ja RUUTU
+(kulkusen koko ruudulla). TESTI VIKA, jos näkyvä rako (rakennetut laudat `_slats`) ei ole sama kuin fysiikan rako (`GAP`),
+nivel tai raaja on laudan sisällä, pussi ei roiku raosta, penis putoaa raosta tai leijuu laudan ohi (etureunan yli
+sallitaan 4 cm), isku ei liikuta pussia tai automaatti ei osu. Fysiikka: `Character.gen_reunat` (raon reunat tasoina),
+`gen_reunat_penis = false` (vain pussi roikkuu raosta) ja `gen_isku`. `VIDEO=1 aja.sh --video tscn ...`: koko peli
+automaatilla, lopuksi tarkistus, että pussit roikkuvat yhä raosta.
 
 `tools/testit/aja.sh scene sisasauna` (`tools/testit/sisasauna.gd`): mökin sisäsaunan löylyt Santun kanssa (istuimilla
 pefletit, `cutscene.gd _pefletti`, PEFLETTI-rivit): kuvat sisääntulosta, ojennuksesta, istumisesta, hörpystä ja sen jälkeen sekä käsien suurennokset; OTE-rivit (sylinteriote, tölkin kallistus) ja HORPPY (tölkin suu suulla, enintään 4 cm). LAPIMENO-rivit kertovat kuvittain hahmojen raajojen läpimenot korjauksen jälkeen (`ei` = ei läpimenoja); vertailu ilman korjausta `LAPIMENOT_POIS=1`. Humala nollataan (humala_fx), ja välianimaatio pysäytetään kuvan ajaksi (hidas ohjelmistopiirto).

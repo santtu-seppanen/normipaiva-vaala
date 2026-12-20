@@ -176,6 +176,27 @@ const LOYLY_LINES := {
 	},
 }
 
+## Klonkun repliikit (klonkku_game.gd, Katjan sauna, vain aikuisille): Katja johtaa, pojat ovat soittimina. Avaimet
+## suoraan pelin _line-kutsuista (vaara_<id> = väärä pallo, kommentti_<id> = osuman jälkeen).
+const KLONKKU_LINES := {
+	"vaala": {
+		"alku": ["Klonkku! Pojat, klonkkuraon päälle istumaan. Kulkuset roikkuu lauteen alla ku kirkonkellot.",
+			"Rekkakuskin saunassa soitetaan kulkusilla. Sää lauteen alle kapuloiden kanssa, ja tahdissa! Mää lyön kauhalla."],
+		"huti": ["Tahtiin, tahtiin! Kulkunen ei soi itsestään.", "Myöhässä ku Sivikki pakkasaamuna.",
+			"Nopeempaa! Ukko Nooa ei odota."],
+		"kierros": ["Uudestaan ja nopeammin! Pojat, pitäkää kulkuset paikallaan.", "Hyvin menee. Nyt rekan vauhdilla!"],
+		"vaara_tero": ["Väärä pallo! Se on valtion omaisuutta!", "Hei! Toi oli D, ei C. Verottajakin osuu paremmin."],
+		"vaara_timo": ["Hei! Toi oli mun F-pallo, ei E!", "Varovasti, ne on VTEC-kulkuset!"],
+		"osuma": ["Kling klong! Kuulostaa ku joulu.", "Puhdas! Tero, sulla on hyvä viritys."],
+		"kommentti_tero": ["Mun kulkuset on bassoa. Aina ollu.", "Kulkusten soitosta ei makseta veroa. Vielä."],
+		"kommentti_timo": ["Mun pallot on diskanttia. Kevyttä metallia.", "Tää on ku Sivikin äänitorvi, mutta pehmeempi."],
+		"voitto": ["Ukko Nooa oli kunnon mies, ja niin oot säkin! Pojat, kulkuset lepoon.",
+			"Puhdas klonkku! Rekkakuskit taputtaa."],
+		"havio": ["Ukko Nooa itkee. Pojat, peittäkää kulkuset ennen ku ne vilustuu.",
+			"Väärät pallot ja väärä tahti. Ens kerralla harjotellaan kellopelillä."],
+	},
+}
+
 ## Sivikki-diskon repliikit (disko_game.gd, vain Vaala, vain aikuisille). "%s" havio-rivissä = voittajan nimi.
 const DISKO_LINES := {
 	"vaala": {
@@ -229,7 +250,9 @@ func _fresh() -> Dictionary:
 
 
 ## Iltakivat Rasvanapin jälkeen kiertävässä järjestyksessä (kohde -> lista); Sivikki-disko vain Vaalassa (Timon auto).
-const KIVAT := {"vaala": ["tuppi", "disko", "loyly", "lettu", "karaoke"]}
+## Uusi kiva lisätään loppuun. Kierto lasketaan illat modulo listan pituus, joten vanhan tallennuksen seuraava kiva voi
+## vaihtua (esim. sama kiva kahtena iltana peräkkäin); hyväksytty, koska kierto on vain vaihtelua.
+const KIVAT := {"vaala": ["tuppi", "disko", "loyly", "lettu", "karaoke", "klonkku"]}
 
 
 ## Seuraavan illan iltakiva: ensimmäinen ilta on aina Rasvanappi, sen jälkeen KIVAT kiertäen.

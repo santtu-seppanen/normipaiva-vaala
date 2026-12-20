@@ -28,7 +28,7 @@ var gifts: Array = []  # [[antaja, lahja], ...]
 var missing := ""  # pelaajan puuttuva lahja ("" = kaikki mukana)
 var resident := {}  # väärä ovi: kolmiomittaus.gd WRONG_DOORS
 var stats := ""  # aamun tilastorivi
-var kiva := "rasvanappi"  # illan iltakiva (aamun repliikit): rasvanappi, tuppi, lettu, loyly, disko, karaoke
+var kiva := "rasvanappi"  # illan iltakiva (aamun repliikit): rasvanappi, tuppi, lettu, loyly, disko, karaoke, klonkku
 var lines: Array = []  # [puhuja, teksti]; rakennetaan _ready:ssä
 var auto := true  # rivit etenevät itsestään 6,5 s välein (testi pysäyttää)
 
@@ -173,7 +173,9 @@ const KIVA_AAMU := {
 		"disko": [["Hevari-Tero", "Pihadisko ilman lupaa. Valtio kuuli bassot Muhokselle asti."],
 			["Sivikki-Timo", "Akku loppu kolmelta, mutta pyllistys jatku aamuun. Katja sano, että mää liikun ku hirvi."]],
 		"karaoke": [["Hevari-Tero", "Mun laulun sanoissa oli viesti verottajalle. Se meni perille."],
-			["Sivikki-Timo", "Katja lauloi mun kanssa duetton. Mää luulen, että se rakastaa mua."]]}}
+			["Sivikki-Timo", "Katja lauloi mun kanssa duetton. Mää luulen, että se rakastaa mua."]],
+		"klonkku": [["Hevari-Tero", "Mun kulkuset on viritetty C:hen ja D:hen. Valtio saa tulla kuuntelemaan."],
+			["Sivikki-Timo", "Ukko Nooa soi päässä vieläki. Ja vähän muuallakin."]]}}
 
 
 func _morning_lines() -> Array:
