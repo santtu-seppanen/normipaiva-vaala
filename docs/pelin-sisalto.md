@@ -177,8 +177,9 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   7,50 mk/kg vaihtelee sadon mukaan ±15 % (sama koko päivän), litralta noin kaksi kertaa Eilan hinta, eikä päivärajaa ole.
   Marjoissa on roskia: jokainen poiminnan räpellys tuo lehtiä ja raakoja (3 % pohja, +3 % räpellykseltä, enintään 30 %,
   ämpärin osuus litroilla painotettuna, näkyy repussa), ja ostaja vähentää ne hinnasta. Pöydällä perkaus vie 10 min ja
-  jättää 3 %. Sienistä ei vähennetä. Kajaanin torimyynti maksaa vielä enemmän, mutta vaatii matkan (tulossa). Keksittyä:
-  hinnat ja tiheydet (arvioita pelin hintatasolla, V-282), Eilan päiväraja, Toivo, hänen autonsa ja repliikit.
+  jättää 3 %. Sienistä ei vähennetä. **Oma marjapöytä Kajaanin Kauppatorilla** maksaa eniten, mutta vaatii matkan ja
+  torimaksun (ks. Kajaani, Kauppatori). Keksittyä: hinnat ja tiheydet (arvioita pelin hintatasolla, V-282), Eilan päiväraja,
+  Toivo, hänen autonsa ja repliikit.
 - **Viiniä ja viinakätköjä:** pihan saaviin tehdään kotiviiniä (marjat ämpäristä, hiiva, sokeri); valmis viini on mökkibileet
   (onnellinen loppu, jonka jälkeen viinin teko lukitaan lupauksella). Mökin metsissä on vanhoja viinakätköjä (seitsemäs
   Ranta-Rosvolla), joiden paikat näkyvät minikartalla löydettyään.
@@ -947,6 +948,23 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     kellonaika, ohikulkija rumpalina, tamburimajurin merkit ja pysäytys rumpalin merkistä ovat keksittyjä. Asu (harmaa
     puku, lippalakki, musta vyö ja messinkinapit) ja soitinkokoonpano ovat arvioita: kuvaa soittokunnasta ei löytynyt.
     Torin rannan puoleinen puurivi ja kaksi isoa kuusta (pelin omaa koristelua) siirrettiin väylän päältä sen viereen.
+  - **Oma marjapöytä Kauppatorilla** (Marjat ja sienet, `torimyynti_game.gd`, `kajaani.gd _build_marjapoyta`, `main.gd
+    _start_torimyynti`): torin rannan puoleisessa myyntirivissä vaateteltan ja pakettiautokojun välissä on tyhjä harmaa
+    pukkipöytä ja pahvikyltti TORIPAIKKA 17 · VAPAA · 15 MK. Klo 8–14 kerran päivässä E pöydän edessä maksaa torimaksun
+    (15 mk etukäteen) ja levittää ämpärin marjat ja sienikorin sienet pöydälle: marjat valkoisissa ämpäreissä, sienet
+    pajukorissa, pahviset hintalaput (puolukka 2,00, mustikka 2,60, kantarelli 6,00 ja herkkutatti 5,00 mk/l, noin 1,6
+    kertaa Vaalan ostajan litrahinta), litranmitta ja paperipussit. Peli on pelimaailmassa 3D:nä: pelaajan hahmo seisoo
+    pöydän takana, ja ostajat (mummo, mökkiläinen, ravintolan kokki, turisti ja säilövä emäntä) tulevat käytävältä yksi
+    kerrallaan. Ostaja haluaa litran tai muutaman yhtä lajia ja tarjoaa litrahinnan puhekuplassa; alhaalla tinkimispaneeli
+    näyttää tarjouksen ja oman pyynnön (alkaa hintalapusta). W/S nostaa ja laskee pyyntöä 10 penniä, E tarjoaa
+    pyynnöllä, välilyönti hyväksyy ostajan tarjouksen ja Q jättää kaupan tekemättä. Ostajalla on piilotettu raja
+    (0,9–1,5 kertaa hintalappu tyypin mukaan): pyyntö sen alla = kauppa (mitta kaatuu pussiin, pussi ostajalle,
+    kolikot), muuten ostaja korottaa puoliväliin rajaansa ja kärsivällisyys (kuplan palkki) vähenee, ja loppuun kulunut
+    kärsivällisyys vie ostajan pois. Roskaiset marjat (yli 8 %) ostaja huomaa, ja raja laskee 1,5 kertaa roskaosuuden.
+    Myynti päättyy, kun tavara loppuu tai kahdeksan ostajaa on käynyt (F tai Esc pakkaa pöydän kesken): myymättömät
+    palaavat ämpäriin ja koriin, tulot ovat rehellisiä ansioita, ja kello kulkee pelin ajan lisäksi 20 min ja 8 min
+    ostajaa kohti.
+    Keksittyä: toripaikka, maksu, hinnat (V-282), ostajat ja repliikit.
   - **Muikkukeittokoju Kauppatorilla** (#111 idea 13, `keitto_game.gd`, `kajaani.gd _build_tori`, `main.gd
     _start_keitto`): torin rannan puoleisella reunalla keskimmäisten penkkien välissä on sinivalkoraitainen katos ja
     MUIKKUKEITTOA-kyltti (tiskissä "Annos ja ruisleipä 12 mk"). Kojua pitää Aune, ja lounasaikaan klo 10–15 pelaaja

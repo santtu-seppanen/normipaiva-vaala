@@ -417,6 +417,7 @@ const OPEN_HOURS := {
 	"bandikamppa": Vector2(16 * 60, 22 * 60),  # Nurmikadun nuorisotila, harjoitusvuorot (arvio)
 	"perho": Vector2(8 * 60, 22 * 60),  # Linnanvirran perhokalastajat rannalla (arvio: kesäpäivän kalastusaika)
 	"keitto": Vector2(10 * 60, 15 * 60),  # Kauppatorin muikkukeittokoju, lounasaika (keksitty koju ja aukiolo)
+	"torimyynti": Vector2(8 * 60, 14 * 60),  # oma toripaikka Kauppatorilla (arvio: torikauppa aamupäivisin)
 	"sulku": Vector2(12 * 60, 16 * 60),  # Tervakanavan tervansoutunäytös (kesän näytökset ovat oikeita, kellonaika keksitty)
 	"soittokunta": Vector2(11 * 60, 14 * 60),  # Kainuun Sotilassoittokunnan marssi torille lauantaisin (keksitty päivä ja aika)
 	"bingo": Vector2(17 * 60, 22 * 60),  # City Bingo, bingoilta (arvio: aukioloajat eivät selvinneet)
@@ -426,7 +427,7 @@ const OPEN_NAMES := {"perho": "Perhokalastajien pöytä", "kauppa": "K-Market", 
 	"linja_asema": "Linja-autoasema", "matkahuolto": "Matkahuollon tiski", "manta": "Mantan Grilli", "kauppa30": "Kauppa",
 	"kirjasto": "Pääkirjasto", "kino": "Kino Kalevala", "kino_sisu": "Kino Sisu", "taidemuseo": "Taidemuseo",
 	"jaahalli": "Jäähalli", "kajaus": "Radio Kajauksen studio", "teatteri": "Kaupunginteatteri", "bandikamppa": "Nurmikadun nuorisotila",
-	"bingo": "City Bingo", "keitto": "Muikkukeittokoju", "sulku": "Tervakanavan sulku", "soittokunta": "Sotilassoittokunta", "domino": "Domino", "marilyn": "Marilyn", "kympin_paikka": "Kympin paikka", "titty_twister": "Titty Twister", "kmarket_kaj": "K-market"}
+	"bingo": "City Bingo", "keitto": "Muikkukeittokoju", "torimyynti": "Toripaikka", "sulku": "Tervakanavan sulku", "soittokunta": "Sotilassoittokunta", "domino": "Domino", "marilyn": "Marilyn", "kympin_paikka": "Kympin paikka", "titty_twister": "Titty Twister", "kmarket_kaj": "K-market"}
 const CLOSE_GRACE := 15.0
 var _closing_at := -1.0  # sulkemisvaroituksen kellonaika (sisällä), -1 = ei varoitettu
 var _closing_nag := 0.0
@@ -4220,6 +4221,92 @@ func _on_keitto_finished(r: Dictionary) -> void:
 	_show_message(msg, 6.0)
 
 
+## Oma marjapöytä Kajaanin Kauppatorilla (Marjat ja sienet, osa C; torimyynti_game.gd, kajaani.gd _build_marjapoyta):
+## E-paikka pöydän edessä klo 8–14 kerran päivässä, torimaksu TORIMAKSU etukäteen. Ämpärin marjat ja sienikorin sienet
+## myydään litroittain tinkien (hintalappu noin 1,6 kertaa Vaalan ostajan litrahinta, hyvä tinkijä saa enemmän).
+## Myymättä jääneet palaavat astioihin, tulot ovat rehellisiä ansioita. Keksittyä: maksu, hinnat (V-282) ja asiakkaat.
+const TorimyyntiGame := preload("res://scripts/torimyynti_game.gd")
+const TORIMAKSU := 15.0
+const TORI_ASIAKAS_MIN := 8.0  # kello: asiakasta kohti (pelin aika ei kulje pelin aikana)
+const TORI_PYSTYTYS_MIN := 20.0
+var _tori_game: Node3D
+var _tori_day := -1
+
+
+func _start_torimyynti(force := false) -> bool:
+	if kajaani == null or _tori_game != null or kajaani.marjapoyta == null:
+		return false
+	if not force and not is_open("torimyynti"):
+		_show_message(closed_text("torimyynti") + " Pöydällä on pahvikyltti: TORIPAIKKA 17 · VAPAA.", 3.5)
+		return false
+	if not force and _tori_day == day:
+		_show_message("Torivalvoja: \"Yks paikka päivässä. Huomenna uusiks, kaheksalta.\"", 3.5)
+		return false
+	var stock := {}
+	for k in TorimyyntiGame.LAJIT:
+		if int(bucket.get(k, 0)) > 0:
+			stock[k] = int(bucket[k])
+	if stock.is_empty():
+		_show_message("Toripaikka olis vapaana, mutta myytävää ei ole: ämpäri ja sienikori ovat tyhjiä.", 3.5)
+		return false
+	if money < TORIMAKSU:
+		_show_message("Torivalvoja: \"Toripaikka maksaa %s markkaa, ja se maksetaan etukäteen.\"" % _eur(TORIMAKSU).trim_suffix(",00"), 3.5)
+		return false
+	money -= TORIMAKSU
+	_tori_day = day
+	tilat.first("torimyynti", 0.2)
+	_minigame_prev = state
+	state = "minigame"
+	kajaani.busy = true
+	kajaani.walker.controls_enabled = false
+	kajaani.walker.visible = false
+	_hud.visible = false
+	_hint.text = ""
+	var g := TorimyyntiGame.new()
+	g.stock = stock
+	g.roska = marja_roska
+	g.maksu = TORIMAKSU
+	g.finished.connect(_on_torimyynti_finished)
+	_tori_game = g
+	kajaani.marjapoyta.add_child(g)
+	return true
+
+
+func _on_torimyynti_finished(r: Dictionary) -> void:
+	_tori_game = null
+	state = _minigame_prev
+	kajaani.busy = false
+	kajaani.walker.visible = true
+	kajaani.walker.controls_enabled = true
+	kajaani.walker.activate_camera()
+	kajaani.block_interact()
+	_hud.visible = true
+	var myyty: Dictionary = r.get("myyty", {})
+	var osat := PackedStringArray()
+	for k: String in myyty:
+		var l := int(myyty[k])
+		if l <= 0:
+			continue
+		bucket[k] = maxi(0, int(bucket.get(k, 0)) - l)
+		if int(bucket[k]) == 0:
+			bucket.erase(k)
+		osat.append("%d l %s" % [l, TorimyyntiGame.NIMI[k]])
+	var tulot := float(r.get("tulot", 0.0))
+	_advance_clock(TORI_PYSTYTYS_MIN + TORI_ASIAKAS_MIN * int(r.get("asiakkaat", 0)))
+	tilat.add("stamina", -0.05)
+	if tulot > 0.0:
+		ansio(tulot, "rehellinen")
+		tilat.add("moraali", 0.05)
+		if tulot - TORIMAKSU >= 20.0:
+			tilat.first("torimyynti_hyva", 0.3)
+	var msg := "Toripäivä: myit %s ja sait %s mk. Torimaksu oli %s mk, käteen jäi %s mk." % [", ".join(osat) if not osat.is_empty() else "et mitään",
+		_eur(tulot), _eur(TORIMAKSU), _eur(tulot - TORIMAKSU)]
+	if r.get("quit", false):
+		msg = "Pakkasit pöydän kesken. " + msg
+	_save_game()
+	_show_message(msg, 6.0)
+
+
 ## Sulkuvahdin apulaisena Tervakanavalla (#111 idea 12, sulku_game.gd): TERVAKANAVA-kyltiltä klo 12–16 kerran päivässä.
 ## Tervansoutunäytöksessä sulutetaan kaksi tervavenettä (alas ja ylös). Oma 3D-lavastus. Palkka SulkuGame.PALKKA mk
 ## arvosanan mukaan. Keksittyä: näytöksen kellonaika, sulkuvahti, palkka ja se, että ohikulkija pääsee apulaiseksi.
@@ -5748,6 +5835,8 @@ func _on_kajaani_acted(kind: String) -> void:
 			_start_bingo()
 		"keitto":
 			_start_keitto()
+		"torimyynti":
+			_start_torimyynti()
 		"sulku":
 			_start_sulku()
 		"soittokunta":
@@ -17330,6 +17419,7 @@ func _load_game() -> void:
 	_sotku_day = cfg.get_value("paivarajat", "sotku", -1)
 	_bingo_day = cfg.get_value("paivarajat", "bingo", -1)
 	_keitto_day = cfg.get_value("paivarajat", "keitto", -1)
+	_tori_day = cfg.get_value("paivarajat", "torimyynti", -1)
 	_sulku_day = cfg.get_value("paivarajat", "sulku", -1)
 	_soitto_day = cfg.get_value("paivarajat", "soittokunta", -1)
 	_muikku_day = cfg.get_value("paivarajat", "muikku", -1)
@@ -17426,7 +17516,7 @@ func _save_game() -> void:
 ## Minipelien päivän rajat, jotka minipelin alku asettaa (rk-ammunta tallentaa heti alussa, muut esim. aamun tai
 ## matkan tallennuksessa minipelin aikana).
 const MINIPELI_RAJAT := ["_ammunta_day", "_sulkeiset_day", "_cooper_day", "_vala_day", "_sotku_day", "_keitto_day",
-	"_sulku_day", "_soitto_day", "_bingo_day", "_megamanta_day", "_sali_day"]
+	"_sulku_day", "_soitto_day", "_bingo_day", "_megamanta_day", "_sali_day", "_tori_day"]
 var _jatko_rajat := {}  # MINIPELI_RAJAT viimeisimmällä vapaalla hetkellä (_jatko_paivita)
 
 
@@ -17442,7 +17532,7 @@ func _minipeli_kesken() -> Dictionary:
 			out[k] = _jatko_rajat[k]
 	if _jatko_vapaa.size() == 4:
 		var pudotus: float = float(_jatko_vapaa[0]) - money
-		for hinta: float in [BINGO_PRICE, float(MANTA_MENU.mega[1])]:
+		for hinta: float in [BINGO_PRICE, float(MANTA_MENU.mega[1]), TORIMAKSU]:
 			if absf(pudotus - hinta) < 0.01:
 				out["money"] = float(_jatko_vapaa[0])
 				break
@@ -17496,6 +17586,7 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("paivarajat", "sotku", _sotku_day)
 	cfg.set_value("paivarajat", "bingo", _bingo_day)
 	cfg.set_value("paivarajat", "keitto", _keitto_day)
+	cfg.set_value("paivarajat", "torimyynti", _tori_day)
 	cfg.set_value("paivarajat", "sulku", _sulku_day)
 	cfg.set_value("paivarajat", "soittokunta", _soitto_day)
 	cfg.set_value("paivarajat", "muikku", _muikku_day)
@@ -20338,7 +20429,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "marjaostaja", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit":
+				"omakotitalo", "lintubongaus", "marjaostaja", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
@@ -20349,6 +20440,7 @@ func _maybe_screenshot() -> void:
 			# omakotitalo (#130): Hakakatu 14:n kauppa, sisätila ja aamut (rikos/omakotitalo.gd).
 			# lintubongaus (#111 idea 7): Sahanrannan luontopolku, kiikari ja muistikirja (lintubongaus.gd).
 			# marjaostaja: Vaalan marjanostaja K-Marketin pihalla, punnitus, roskat ja perkaus (marjaostaja.gd).
+			# torimyynti: oma marjapöytä Kajaanin Kauppatorilla, torimaksu ja tinkiminen (torimyynti.gd).
 			# sotku (#111 idea 19): sotilaskodin linjasto, sisar ja varusmiesjono (sotku.gd).
 			# bingo (#111 idea 16): City Bingon bingoilta, kortit, leimat ja huuto (bingo.gd).
 			# kirjastoauto (#111 idea 4): kirjastoauto pihatien päässä ja hyllypeli (kirjastoauto.gd).

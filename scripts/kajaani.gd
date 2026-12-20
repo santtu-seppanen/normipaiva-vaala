@@ -24,6 +24,7 @@ const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Atm := preload("res://scripts/atm.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const KeittoGame := preload("res://scripts/keitto_game.gd")
+const TorimyyntiGame := preload("res://scripts/torimyynti_game.gd")
 const SoittokuntaGame := preload("res://scripts/soittokunta_game.gd")
 const LehdenjakoGame := preload("res://scripts/lehdenjako_game.gd")
 const BusTraffic := preload("res://scripts/linja_autoliikenne.gd")
@@ -7005,6 +7006,8 @@ func _build_canal() -> void:
 ## pakettiautot kojujen vieressä, pieni harjakattoinen kahvikoju ja grillikioski. Rannan puolella iso lehtipuurivi
 ## ja kaksi isoa kuusta (toisessa jouluvalot talvella; Yle 2025). Kesälauantaina 14–16 myyntipaikkaa.
 var keittokoju: Node3D  # muikkukeittokoju torin rannan puoleisella reunalla (keitto_game.gd, #111 idea 13)
+const TORI_ASFALTTI := 0.095  # torin asfalttikeskustan korkeus maaston (h) yllä
+var marjapoyta: Node3D  # pelaajan oma toripaikka rannan puoleisessa rivissä (torimyynti_game.gd); +Z = asiakkaiden puoli
 var tori_people: Array = []  # [hahmo, x0, x1, matka, suunta, z, juuri, maa]
 
 
@@ -7051,7 +7054,7 @@ func _build_tori() -> void:
 	for q: Vector2 in [Vector2(-hx + 4, -hz + 4), Vector2(hx - 4, -hz + 4), Vector2(hx - 4, hz - 4), Vector2(-hx + 4, hz - 4)]:
 		var g: Vector3 = root.transform * Vector3(q.x, 0, q.y)
 		inner.append(Vector2(g.x, g.z))
-	_poly_surface(_strip("asphalt"), inner, 0.095)
+	_poly_surface(_strip("asphalt"), inner, TORI_ASFALTTI)
 	for side: float in [-1.0, 1.0]:
 		var lz := side * (hz - 9.5)
 		var x := -hx + 6.0
@@ -7074,7 +7077,7 @@ func _build_tori() -> void:
 	var rows := [-hz * 0.5, -hz * 0.05, hz * 0.4]
 	var plan := [["teltta_kukat", 8.0], ["poyta", 3.2], ["poyta", 3.2], ["auto", 6.5], ["poyta", 3.2], ["teltta_vaatteet", 7.0],
 		["poyta", 3.2], ["auto", 6.5], ["poyta", 3.2], ["poyta", 3.2], ["teltta_kukat", 8.0], ["poyta", 3.2], ["auto", 6.5],
-		["poyta", 3.2], ["poyta", 3.2], ["teltta_vaatteet", 7.0], ["poyta", 3.2], ["auto", 6.5], ["poyta", 3.2], ["poyta", 3.2]]
+		["poyta", 3.2], ["poyta", 3.2], ["teltta_vaatteet", 7.0], ["oma", 3.2], ["auto", 6.5], ["poyta", 3.2], ["poyta", 3.2]]
 	var goods := ["mansikka", "peruna", "kala", "mustikka", "vihannes", "herne", "leipa", "mansikka", "kasityo", "puolukka"]
 	var gi := 0
 	var pi := 0
@@ -7090,6 +7093,8 @@ func _build_tori() -> void:
 			node.position = at.call(cx, rz)
 			node.rotation.y = 0.0 if rz < 0.0 else PI  # myyntipuoli käytävälle
 			root.add_child(node)
+			if item[0] == "oma":
+				_build_marjapoyta(root, cx, rz, ay)
 			match item[0]:
 				"teltta_kukat":
 					_tori_tent(node, w, true, rng)
@@ -7119,6 +7124,12 @@ func _build_tori() -> void:
 				buyer.position = Vector3(rng.randf_range(-1.0, 1.0), 0, 1.6)
 				buyer.play("Interact" if rng.randf() < 0.3 else "Idle_Talking", 0.0)
 				buyer.anim.advance(rng.randf_range(0.0, 2.0))
+			if item[0] == "oma":
+				# Oma toripaikka (pelaajan marjapöytä) on rakennettu kaupungin lapseksi; tämä tavallinen pöytä myyjineen
+				# rakennetaan silti, ettei satunnaislukujen järjestys ja torin muu asu (autot, asiakkaat) muutu, ja poistetaan
+				# puusta heti (ei torin väkeen, _crowd).
+				root.remove_child(node)
+				node.queue_free()
 			x += w + 1.4
 			pi += 1
 	# Asiakkaiden autoja pysäköintiruuduissa torin laidoilla (90-luvun autot).
@@ -7216,6 +7227,22 @@ func _build_tori() -> void:
 	_build_lehdenjako_spot()
 	_build_karolineburg_spot()
 	_build_penkkarit_spot()
+
+
+## Pelaajan oma toripaikka (Marjat ja sienet, osa C; torimyynti_game.gd, main.gd _start_torimyynti): tyhjä harmaa
+## pukkipöytä ja pahvikyltti TORIPAIKKA 17 · VAPAA rannan puoleisen rivin vapaassa ruudussa. Pöytä on kaupungin lapsi kuten
+## keittokoju (torin kehys voi olla peilattu): +Z = asiakkaiden puoli torin keskelle. E-paikka pöydän edessä käytävällä.
+func _build_marjapoyta(root: Node3D, cx: float, rz: float, ay: Vector2) -> void:
+	var g: Vector3 = root.transform * Vector3(cx, 0, rz)
+	var n := Node3D.new()
+	n.name = "Marjapoyta"
+	n.position = Vector3(g.x, h(g.x, g.z) + TORI_ASFALTTI, g.z)  # jalat ja pukit asfaltin päälle, ei sen sisään
+	n.rotation.y = atan2(-ay.x, -ay.y) if rz > 0.0 else atan2(ay.x, ay.y)  # +Z torin keskelle
+	add_child(n)
+	TorimyyntiGame.build_stall(n)
+	marjapoyta = n
+	var sp: Vector3 = n.transform * Vector3(0, 0, 1.5)
+	spots["torimyynti"] = [Vector3(sp.x, h(sp.x, sp.z) + TORI_ASFALTTI, sp.z), "[E] Oma marjapöytä: myy marjat ja sienet torilla (8–14, torimaksu 15 mk)", 2.0]
 
 
 ## Kainuun Sanomien jakelu (#111 idea 10, lehdenjako_game.gd): kyltti tolpassa talon (Kauppakatu 34) seinustalla ja
