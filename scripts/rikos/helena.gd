@@ -5,7 +5,8 @@ extends "res://scripts/rikos/osa.gd"
 ## (kuutonen tai Koskenkorva, ostettu pyynnön jälkeen; repun vanhat kaljat ovat lämpimiä), ja Helena nousee mopon
 ## takapenkille (mopo.gd set_passenger, sama istuma-asento kuin Santulla). Uiton saunalla (ovi "uittosauna") sauna-
 ## välikohtaus on Helenan kanssa (main.gd helena_vaalassa -> cutscene.gd sauna_guest = "helena"), ja sen jälkeen Helena
-## ei ole enää asemalla samana päivänä. Ilman kylmiä klo 21 Helena lähtee illan viimeisellä junalla.
+## kuivattelee loppupäivän Uiton laiturilla (_tick_uitto) eikä ole enää asemalla. Ilman kylmiä klo 21 Helena lähtee
+## illan viimeisellä junalla.
 ## Osa käyttää rikos-osien rajapintaa kuten Pentti (osa.gd: puhe, logiikka, tapahtumat, aamu, tallennus, testi).
 ## Kehys: Helenan juuri laiturin pinnalla, -Z = kasvot. Laiturin akselit vaala.gd _build_station: along = radan suunta,
 ## across = asemarakennukselta raiteelle.
@@ -407,6 +408,7 @@ func tick(_e: bool) -> void:
 	elif kutsu != "":
 		kutsu = ""
 	_tick_seis(mt)
+	_tick_uitto(mt)
 	# Viimeinen juna klo 21: pyyntö jäi täyttämättä (tai kylmät tuotiin myöhässä).
 	if pyynto_day == game.day and lahti_day != game.day and sauna_day != game.day and not kyydissa \
 			and not game._between(game.clock_min, AUKI) and game.clock_min >= AUKI.y:
@@ -461,6 +463,75 @@ func _tick_seis(mt: Node) -> void:
 	var w: Vector3 = (mt.on_foot as Node3D).global_position - _seis.global_position
 	if Vector2(w.x, w.z).length() > 0.3:
 		_seis.global_rotation = Vector3(0, B.yaw_to(Vector3(w.x, 0, w.z)), 0)
+
+
+## Saunan jälkeen (sauna_ohi) Helena kuivattelee loppupäivän Uiton laiturilla (V-20): laukun bikinit, paljaat jalat. Hän
+## seisoo laiturin päässä pelastusrenkaan puolella pollaririvin ja rengaspylvään välissä (penkki ja tikkaat jäävät
+## vapaiksi) ja kääntyy tulijaan. Laiturin kehys vaala.gd _build_uitto: +Z = järvelle (uitto_dir), +X = tikkaiden puoli,
+## uitto_pier_end = laiturin pää kannen pinnalla. Hahmon juuri kannella, -Z = kasvot.
+const UITTO_PAASTA := 1.85  # laiturin päästä rantaan: pollarit 1,3 m (r 0,1), rengaspylväs 2,4 m, penkki 0,3–0,7 m
+const UITTO_SIVU := 0.1  # keskiviivalta renkaan puolelle (-X; kansi 1,7 m leveä, pollarit ja rengaspylväs 0,71–0,73 m;
+## 0,45:llä rengas peitti hänet rannalta katsottuna, kuva 10b)
+const UITTO_HEI := "Mää jään serkulle Sahanrantaan. Huomisesta iltasin mää oon Siitarissa."
+var _uitto: Node3D
+var _uitto_kupla: Label3D
+var _uitto_sanottu := false
+
+
+## Laukun bikinit ("Laukussa on bikinit ja kolme mekkoa"): tuubitopin punainen, paljaat jalat (kuten Looks.sinikka_bikini).
+static func uitto_look() -> Dictionary:
+	var look: Dictionary = Cut.HELENA.duplicate()
+	look.merge({"string_bikini": true, "shoe": "paljas", "shoes": Color(0.84, 0.62, 0.5), "shine": 0.7}, true)
+	for k in ["tube_y", "sleeve_x", "shorts_y"]:
+		look.erase(k)
+	return look
+
+
+## Helena Uiton laiturilla: saunapäivänä saunan jälkeen (ei, jos hän lähti huumetien takia).
+func uitolla() -> bool:
+	return saunat > 0 and sauna_day == game.day and not kyydissa and not lahtenyt
+
+
+func _tick_uitto(mt: Node) -> void:
+	var vl: Node3D = null
+	if mt != null and mt.active and mt.alue == "vaala" and mt.vaala != null and mt.vaala.built and uitolla() \
+			and mt.vaala.uitto_pier_end != Vector3.ZERO:
+		vl = mt.vaala
+	var walk: Node3D = null
+	var at := Vector3.ZERO
+	if vl != null:
+		walk = mt.on_foot if mt.on_foot != null else mt.mopo
+		var d := Vector3(vl.uitto_dir.x, 0, vl.uitto_dir.y).normalized()  # rannalta järvelle (laiturin +Z)
+		var side := Vector3(d.z, 0, -d.x)  # laiturin +X: tikkaiden puoli
+		at = vl.uitto_pier_end - d * UITTO_PAASTA - side * UITTO_SIVU
+		var g: Vector3 = vl.to_global(at)
+		if walk == null or Vector2(walk.global_position.x - g.x, walk.global_position.z - g.z).length() >= NAKYY_R:
+			vl = null
+	if vl == null:
+		if _uitto != null:
+			if is_instance_valid(_uitto):
+				_uitto.queue_free()
+			_uitto = null
+		return
+	if _uitto == null or not is_instance_valid(_uitto) or _uitto.get_parent() != vl:
+		if _uitto != null and is_instance_valid(_uitto):
+			_uitto.queue_free()
+		_uitto = Looks.make(vl, uitto_look())
+		_uitto.name = "HelenaUitolla"
+		_uitto.position = at
+		_uitto.rotation.y = B.yaw_to(Vector3(-vl.uitto_dir.x, 0, -vl.uitto_dir.y))  # kasvot rantaan
+		_uitto.play("Idle", 0.0)
+		_uitto_kupla = B.bubble(_uitto, Vector3(0, 2.05, 0))
+		_uitto_sanottu = false
+	var to := walk.global_position - _uitto.global_position
+	to.y = 0.0
+	if to.length() < 10.0 and to.length() > 0.3:
+		_uitto.global_rotation.y = lerp_angle(_uitto.global_rotation.y, B.yaw_to(to), 0.06)
+	if to.length() < 6.0 and not _uitto_sanottu:
+		_uitto_sanottu = true
+		_uitto_kupla.text = UITTO_HEI
+	elif to.length() > 10.0 and _uitto_kupla.text != "":
+		_uitto_kupla.text = ""
 
 
 ## Siitarissa sovittu kyyti: kun pelaaja on Siitarista ulkona mopon selässä Vaalassa, Helena istuu takana.
@@ -724,7 +795,7 @@ func saunaan() -> bool:
 	return Vector2(mt.mopo.global_position.x - ud.x, mt.mopo.global_position.z - ud.z).length() <= SAUNA_MOPO_R
 
 
-## Saunan jälkeen: Helena jää Uitolle, ei enää asemalla tänään. Päiväkirjan tehtävä valmis.
+## Saunan jälkeen: Helena jää Uiton laiturille loppupäiväksi (_tick_uitto), ei enää asemalla tänään. Päiväkirjan tehtävä valmis.
 func sauna_ohi() -> void:
 	kyydissa = false
 	sauna_day = game.day
@@ -1437,6 +1508,24 @@ func testi(_arg: String) -> void:
 		_vika("sauna ei päättänyt kyytiä")
 	if not "helena_sauna" in game.tilat.firsts:
 		_vika("päiväkirjan tehtävä ei valmistunut (first:helena_sauna)")
+	# Saunan jälkeen Helena kuivattelee Uiton laiturilla bikineissä (V-20): näkyy, seisoo kannen pinnalla, ei läpimenoja.
+	await _tf(5, kc)
+	if _uitto == null or not is_instance_valid(_uitto) or not _uitto.is_visible_in_tree():
+		_vika("Helena ei näy Uiton laiturilla saunan jälkeen (V-20)")
+	else:
+		var hp: Vector3 = _uitto.global_position
+		# Kannen pinta säteellä (laiturin StaticBody, vaala.gd _build_uitto), ei laskettuna samasta pisteestä.
+		var kq := PhysicsRayQueryParameters3D.create(hp + Vector3(0, 1.5, 0), hp - Vector3(0, 2.0, 0))
+		var kh := _uitto.get_world_3d().direct_space_state.intersect_ray(kq)
+		var kansi: float = hp.y - kh.position.y if not kh.is_empty() else NAN
+		var nu: int = Asento.solids(_uitto, game.get_tree().current_scene)
+		var wp: Vector3 = (mt.on_foot as Node3D).global_position if mt.on_foot != null else mp.global_position
+		print("HELENA OK Uiton laiturilla: %.1f m pelaajasta, kannesta %.3f m, läpimenoja %d" % [hp.distance_to(wp), kansi, nu])
+		if is_nan(kansi) or absf(kansi) > 0.03:
+			_vika("Uiton Helena ei seiso laiturin kannella (%.3f m)" % kansi)
+		if nu > 0:
+			_vika("Uiton laiturin Helenalla läpimenoja %d" % nu)
+		await _lahikuva("10b_helena_uitolla", hp - _uitto.global_basis.z * 3.2 + Vector3(0, 1.5, 0), hp + Vector3(0, 1.0, 0))
 	# Saunan jälkeen ei enää asemalla; seuraavana iltana Helena on Siitarissa (luku 5, tarina_helena testaa enemmän).
 	game.clock_min = 19 * 60
 	if paikalla():
@@ -1451,6 +1540,8 @@ func testi(_arg: String) -> void:
 	print("HELENA klo 21.05: lähti %s, paikalla %s" % [lahti_day == game.day, paikalla()])
 	if lahti_day != game.day:
 		_vika("Helena ei lähtenyt junalla klo 21")
+	if _uitto != null:
+		_vika("Helena jäi Uiton laiturille seuraavana päivänä (V-20)")
 	on_event("vaala_osto", {"kalja": true, "pullot": 0})
 	if kylmat_day == game.day:
 		_vika("myöhässä tuodut kylmät kelpasivat")

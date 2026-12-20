@@ -482,7 +482,7 @@ tiekommentti kerran, lähdekoodin jokainen `money +=` (`ansio`-rungossa tai `# e
 `tools/testit/aja.sh tscn tools/testit/pony_kuvat.tscn`: Hyundai Pony (`Vehicles.pony`, alkuperäisestä Normipäivästä) liikenteen mallina: kuski ja etumatkustaja, kuvat edestä, sivusta, takaa, ylhäältä ja ohjaamosta.
 
 `tools/testit/aja.sh scene alkuvideo`: alun välianimaatio (`scripts/alkukohtaus.gd`) tarkistuskuviksi `alku_<kohtaus>.png` (`1_koti`, `1_ikkuna`, `2_kone`, `2_ruutu`, `3_vaimo`, `4_kassi`, `4_ovi`, `5_koppi`, `5_santtu`, `6_taksi`, `7_piha`, `8_nimi`). **Alkuvideo:** `tools/alkuvideo.sh` tallentaa saman kohtauksen Movie Makerilla (`aja.sh --video scene alkuvideo`), rajaa sen lokin `ALKUKOHTAUS alku/loppu ruutu` -rivien mukaan ja muuntaa ffmpegillä tiedostoksi `assets/video/alkuvideo.ogv` (960x540, Theora ja Vorbis), jonka `scripts/alkuvideo.gd` toistaa latauksen aikana. Aja uudelleen aina, kun kohtaus muuttuu. **Alkuvideon tökkiminen:** `tools/testit/alkuvideo_tokkiminen.gd` -mittari (main.tscn alkuvideolla, ruutujen välit videon soidessa) antoi ennen taustarakennusta 10 yli 50 ms:n jumia (yht. 5,4 s, pisin 1,6 s), jälkeen 0–5 (pisin 121 ms). `--ei-taustarakennusta` rakentaa Vaalan pääsäikeessä myös videon aikana (vertailuun; `kaantyyko.sh` käyttää sitä, koska `--quit-after` ei voi keskeyttää taustavaihetta). Taustasäikeessä rakennettu Vaala on sama kuin pääsäikeessä (4171 solmua, 1,47 M verteksiä, samat tyypit ja rajat). Ilman ffmpegin libtheoraa (Homebrew) `tools/alkuvideo.sh` antaa Godotin kirjoittaa Theoran itse (`AJO_VIDEOMUOTO=ogv`, tilapäinen `override.cfg`: 960x540, avainkuva 30 ruudun välein, laatu 0,55, n. 10 Mt) ja rajaa sen ffmpegillä kopioimalla. Jos vain ääni muuttuu, `tools/alkuvideo.sh --vain-aani` kopioi vanhan kuvan ja koodaa uuden äänen (Homebrew'n ffmpegissä ei ole libtheoraa). Tunnari kuuluu nörtin koneen pelistä, ei taustamusiikkina: `alkukohtaus.gd _theme` soittaa sen väylään Alkutunnari (kaista 350 Hz – 4,5 kHz, kadulla ikkunan läpi alipäästö 900 Hz), huoneessa -8 dB.
-`--scene=helena_vaala` (`rikos/helena.gd testi`): Helena asemalaiturilla klo 18–21 (ei klo 17 eikä 21.10), paikka laiturin pinnalla (rako laiturin pintaan Helenalle, laukulle ja jalkapohjille), pyyntö, ilman kylmiä (myös repun lämpimät) ei kyytiä, kuutonen K-Marketin ovien kautta, kyyti mopon takana, Uiton sauna Helenan kanssa (`helena_vaalassa` pois jälkeen), kerran päivässä, lähtö junalla klo 21, kyyti päättyy kyytiläisen kadotessa ja tallennus; kuvat `_1_asema_pelikamera`, `_2_asema_yleis`, `_3_laukku*`, `_4_vihje`, `_5_dialogi*`, `_6_dialogi_kylmat`, `_7_kyyti_pelikamera`, `_8_uitto_perilla`, `_9_sauna*`, `_10_saunan_jalkeen` sekä `helena_laituri_koottu.png` ja `helena_kyyti_koottu.png` (edestä, päädyistä, ylhäältä, takaa; läpimenotarkistus).
+`--scene=helena_vaala` (`rikos/helena.gd testi`): Helena asemalaiturilla klo 18–21 (ei klo 17 eikä 21.10), paikka laiturin pinnalla (rako laiturin pintaan Helenalle, laukulle ja jalkapohjille), pyyntö, ilman kylmiä (myös repun lämpimät) ei kyytiä, kuutonen K-Marketin ovien kautta, kyyti mopon takana, Uiton sauna Helenan kanssa (`helena_vaalassa` pois jälkeen), Helena Uiton laiturilla saunan jälkeen (näkyy, kannen pinnalla, läpimenot, pois seuraavana päivänä), kerran päivässä, lähtö junalla klo 21, kyyti päättyy kyytiläisen kadotessa ja tallennus; kuvat `_1_asema_pelikamera`, `_2_asema_yleis`, `_3_laukku*`, `_4_vihje`, `_5_dialogi*`, `_6_dialogi_kylmat`, `_7_kyyti_pelikamera`, `_8_uitto_perilla`, `_9_sauna*`, `_10_saunan_jalkeen`, `_10b_helena_uitolla` sekä `helena_laituri_koottu.png` ja `helena_kyyti_koottu.png` (edestä, päädyistä, ylhäältä, takaa; läpimenotarkistus).
 `--scene=uittorinne`: Uiton saunan rinne; törmäyskorkeus vs. `h()` saunan ovelta rantaan, hahmo neljässä kohdassa (jalan korkeus ja rinteen kulma lokiin) ja kuvat `_t1`…`_t10`. Törmä on loivennettu ~20° (maasto 4 m ruudukossa; ennen 39°, jolloin jalka upposi rinteeseen). Rinne on lisäksi loivennettu `tools/vaala_uitto_rinne.py`:llä (piha 1,6 m vedenpinnan yläpuolella, terassin reunalta vesirajaan ~16–18°, rannan vesiruudut maaksi; vesiruutujen pohjaa ei saa nostaa, koska se määrää vedenpinnan). Ajo: `venv/bin/python tools/vaala_uitto_rinne.py`; jos ajaa uudestaan, aja ensin `git checkout assets/vaala`.
 `--scene=satama`: mopolla Vaalan satamaan, E laiturilla, autopilotti ajaa muskeliveneen kaakkoon kartan reunaan ja
 takaisin laiturille (loki: törmäykset, huippunopeus, humala, tallennus) ja ottaa kuvat `_satama`, `_laituri`, `_kyltti`,
@@ -662,7 +662,7 @@ liikenne katkoviiva, rata), rakennuspohjat kolmioina (tavallinen musta, julkinen
 (`_poi_icon_on`), selite (`LEGEND_POIS` kartoittain, `LEGEND_LINES` kaikille samat), pohjoisnuoli ja mittakaava.
 Zoom kaikilla sama: rulla / Q E / nipistys, 0,25…4 px/m (`VZOOM_MAX`), WASD tai veto siirtää, välilyönti keskittää.
 
-**Oma kohde** (kuten Saloisten Normipäivässä): klikkaus (ei veto) asettaa kompassin kohteen klikattuun kohtaan tai alle
+**Oma kohde** (kuten alkuperäisessä Normipäivässä): klikkaus (ei veto) asettaa kompassin kohteen klikattuun kohtaan tai alle
 14 px:n päässä olevaan merkkiin (`paper_map.gd _click`, `SNAP_PX`); oikea painike tai klikkaus kohteen päälle poistaa.
 Kohde kuuluu kartalle, jolta se asetettiin (`target_map`: neittava, vaala, kajaani tai varuskunta), ja poistuu, kun
 pelaaja on toisen kartan alueella (`_map_now` pelin tilasta: ulkona `mopo_trip.alue`, `in_kajaani` Kajaani, `in_retki`
@@ -873,7 +873,10 @@ yksi maailma, jossa tiivistetty tie yhdisti ne.
   kuolema, huijauskoodi, Katjan loppu) vaihtaa Vaalan kartan mopon sijoituksen jälkeen; `set_world` nollaa `_sync_prev` ja
   `_raja_prev`. Ratsia, tutka ja Janttu toimivat vain Vaalan kartalla (`_ratsia_logic`, `_poliisi_logic`). Hyppy (juna, kyyti, testit) toisen kartan alueelle vaihtaa
   kartan hiljaa (`sync_world`, kutsutaan `main.gd _process`issa ulkona; `world_at`: Neittävä = `Mokki.real_sd < 0`, paitsi Vaalan ovet
-  oikean alueen sisällä, esim. urheilutalo).
+  oikean alueen sisällä, esim. urheilutalo). Jalan jätetty parkkimopo jää omalle kartalleen (V-03, `mopo_trip.gd _mopo_kartalle`,
+  `set_world`issa ja `sync_world`issa): toisen kartan alueella (`world_at`, Neittävälle 50 m:n vara) se on piilossa ja pois
+  prosessista (`mopo_toisella`, `resume` ei herätä sitä), `park_safe` ei siirrä sitä, ja se palaa näkyviin samaan paikkaan, kun
+  sen kartta on taas aktiivinen. `main.gd _mopo_home` ja `start` nollaavat lipun.
 - **Viittaukset:** `mopo_trip.vaala` = Vaalan kohteet (lava, keskusta, asema, satama, Uitto, rikokset Vaalassa), `mopo_trip.neittava` =
   mökki ja järviseutu (Salminen, tynnyrisauna, laavu, kalastus, drooni, mökin mopopaikka), `mopo_trip.world` = pelaajan kohdan kyselyt
   (maasto, vesi, kahlaus, autovarkaus, takaa-ajon maa). `main.gd _alue()` palauttaa kartan.
@@ -1056,8 +1059,8 @@ animaation jälkeen). Käytössä oletuksena aikuisilla (pituus >= 1,5 m); `look
 ## Hahmot MPFB 2:lla (MakeHuman)
 
 Kaikki hahmot ovat realistisia MakeHuman-ihmisiä. `tools/blender/luo_hahmot.py` (Blender 5.2 LTS tai 4.5 LTS, MPFB 2.0.18
-laajennuksena, MakeHuman system assets -paketti purettu MPFB:n käyttäjädataan) tekee kymmenen ruumiintyyppiä (`m_norm`,
-`m_heavy`, `m_slim`, `m_old`, `f_norm`, `f_slim`, `f_heavy`, `f_old`, `f_bust`, `f_strippari`) tiedostoihin
+laajennuksena, MakeHuman system assets -paketti purettu MPFB:n käyttäjädataan) tekee yksitoista ruumiintyyppiä (`m_norm`,
+`m_heavy`, `m_slim`, `m_old`, `f_norm`, `f_slim`, `f_sinikka`, `f_heavy`, `f_old`, `f_bust`, `f_strippari`) tiedostoihin
 `assets/characters/mpfb/<tyyppi>.glb` ja jaetut tekstuurit kansioon `assets/characters/mpfb/tex/`. `f_strippari` on Titty
 Twisterin tanssijan pin-up-vartalo (`docs/suunnitelma-strippari-vartalo.md`, 45 % suunnitelman karikatyyristä):
 target-painot voivat olla yli 1,0 (`slider_max` nostetaan), maadoitus tehdään jalkatargettien jälkeen ja vyötärö kavennetaan
@@ -1143,7 +1146,8 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
   shader-vaatejärjestelmä (Quaternius) on edelleen `character.gd:ssä`; `look.mpfb = false` käyttää sitä.
 - **Kuvat ja mittaus**: `tools/testit/aja.sh tscn tools/testit/mpfb_hahmot.tscn [rivi|maa]`. `maa` mittaa jokaiselle tyypille
   korjauksen jalkapohjan nostoon (`SOLE` `mpfb_rig.gd`:ssä): hahmo on jo nostettu, joten uusi arvo = SOLE + tulos, ja
-  0 tarkoittaa, että nosto on kohdallaan. Älä kopioi tulosta sellaisenaan SOLEen.
+  0 tarkoittaa, että nosto on kohdallaan. Älä kopioi tulosta sellaisenaan SOLEen. Mittaus tehdään lenkkarilla (shoes05);
+  muiden kenkien pohjan ero on `Mpfb.SHOE_DROP`issa (shoes01 13 mm, `kengat.tscn --e3`).
 - **Lisenssit**: MPFB-koodi on GPL, mutta sitä käytetään vain työkaluna eikä se kuulu peliin. MakeHuman-mallit, tekstuurit ja
   system assets ovat CC0 (`docs/tekijanoikeudet.md`).
 
@@ -1168,7 +1172,9 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
 
 ### Helenan runko (f_bust) ja saunan miehet
 
-- Helenalla on oma ruumiintyyppi `f_bust` (`luo_hahmot.py`, cupsize 1,0; `HELENA.mpfb_kind`): isommat rinnat kuin muilla naisilla. Uusi glb: `Blender --background --python tools/blender/luo_hahmot.py -- f_bust`.
+- Helenalla on oma ruumiintyyppi `f_bust` (`luo_hahmot.py`, cupsize 1,0; `HELENA.mpfb_kind`): isommat rinnat kuin muilla naisilla.
+- Sinikalla on oma `f_sinikka` (2026-12-20): `f_slim` cupsizella 0,95 ja firmnessillä 0,8 (`Looks.SINIKKA.mpfb_kind`), jotta
+  muut hoikat naiset pysyvät `f_slim`inä. Jalat ja pituus ovat samat kuin `f_slim`issä (SOLE kopioitu, `maa`-mittaus). Uusi glb: `Blender --background --python tools/blender/luo_hahmot.py -- f_bust`.
 - `Cutscene.sauna_look` (miehet saunassa): ei toppia (`mpfb_shirt: none`), vain siniset uimahousut.
 
 ## Kaisuan tila (portattu normipaiva-reposta)

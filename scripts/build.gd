@@ -683,14 +683,14 @@ static func _collect_refs(v: Variant, refs: Dictionary, depth: int) -> void:
 				_collect_refs(e, refs, depth - 1)
 
 ## Kerää monta primitiiviä yhdeksi verteksivärilliseksi meshiksi (vähemmän piirtokutsuja).
-## Lisäykset kirjataan ja kootaan vasta commitissa; valmis mesh haetaan levyvälimuistista (disk, world.gd lataa ja
-## tallentaa), jos samat lisäykset on koottu aiemmin (kokoaminen GDScriptillä verteksi kerrallaan on hidasta).
+## Lisäykset kirjataan ja kootaan vasta commitissa. Levyvälimuistin (disk) latasi ja tallensi kylän world.gd, joka on poistettu:
+## nyt disk pysyy tyhjänä ja jokainen erä kootaan (kokoaminen GDScriptillä verteksi kerrallaan on hidasta).
 class Batch:
 	static var _cache := {}
 	static var disk := {}  # lisäysten tiiviste -> ArrayMesh
 	static var disk_new := 0
 	static var used := {}  # tällä käynnistyksellä käytetyt (vain ne tallennetaan: välimuisti ei kasva vanhoista)
-	## true vain kylän rakennuksen ajan (world.gd): muulloin koottuja meshejä ei pidetä tallessa. Ennen Vaalan
+	## Oli true vain kylän rakennuksen ajan (poistettu world.gd); nyt aina false, koottuja meshejä ei pidetä tallessa. Ennen Vaalan
 	## jokainen uudelleenrakennus jätti eränsä tänne pysyvästi (muistivuoto).
 	static var record := false
 	## Testi (tools/testit/maan_alla.gd): koottuun meshiin meta "osat" = osien rajat meshin kehyksessä, jotta yhdistetyt

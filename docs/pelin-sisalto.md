@@ -160,6 +160,10 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   väri ja tekstit, kilpi, pysähdyspäivä ja kellonaika, reitti (Neittävä, Nuojua, Veneheitto, Pelso, Säräisniemi), Maire,
   Hilja, sisustus, satutunti-juliste, hyllyn valikoima ja järjestys (kirjat ovat oikeita, tieto- ja eräkirjat yleisnimiä)
   ja Santun varaukset.
+- **Marjat ja sienet:** mökin metsässä on 12 puolukka-, mustikka-, kantarelli- ja herkkutattipaikkaa (Santtu merkitsee ne
+  karttaan). Jalan E: sieni poimitaan odottamalla, marjat kyykkimällä A/D-tahdissa (räpellys pudottaa marjoja, kyykkiminen
+  vie kuntoa). Ämpäriin mahtuu 8 l, ja poimittu paikka kasvaa takaisin 1–5 päivässä (tallentuu; `main.gd _forage_logic`).
+  Ostajia ei ole: marjat menevät viinisaaviin, ja marjat ja sienet syödään ämpäristä (T).
 - **Viiniä ja viinakätköjä:** pihan saaviin tehdään kotiviiniä (marjat ämpäristä, hiiva, sokeri); valmis viini on mökkibileet
   (onnellinen loppu, jonka jälkeen viinin teko lukitaan lupauksella). Mökin metsissä on vanhoja viinakätköjä (seitsemäs
   Ranta-Rosvolla), joiden paikat näkyvät minikartalla löydettyään.
@@ -1635,7 +1639,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   "johonki, missä on lämmintä ja kylmää juotavaa", kunhan kylmät tuodaan ensin. Kylmät ostetaan K-Market Tervaportista pyynnön
   jälkeen (kuutonen tai Koskenkorva; repun vanhat kaljat ovat lämpimiä), ja Helena nousee mopon takapenkille (sama istuma-asento kuin
   Santulla) ja ottaa kylmät mukaan. Uiton saunalla (Uitontien päässä) löylyvälikohtaus on Helenan kanssa Santun sijaan.
-  Saunan jälkeen hän ei enää odota laiturilla (luku 5, alla). Jos kylmiä ei tuoda, klo 21 hän lähtee illan viimeisellä
+  Saunan jälkeen hän kuivattelee loppupäivän bikineissä Uiton laiturilla eikä enää odota asemalla (luku 5, alla). Jos kylmiä ei tuoda, klo 21 hän lähtee illan viimeisellä
   junalla. Kyyti päättyy, jos mopolla poistutaan Vaalan kartalta. Kun pelaaja nousee kyydin aikana selästä, Helena seisoo
   mopon vieressä ja palaa kyytiin, kun pelaaja nousee selkään. Päiväkirjan sivutehtävä "Helena asemalaiturilla". Testi
   `--scene=helena_vaala`.
@@ -1926,7 +1930,7 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
   (−5) on taulussa ilman kutsujaa.
 - **Sivutehtävät:** pontikka, ilmakuvat, Teron kädenveto Pitkässä Tanelissa, Santun viisi tähteä, viina- ja rahakätköt,
   eräjorma (kalaa ja riistaa savustimeen), tikkamestari, pihapingismestari, pummilla lavalle, rasvanappi, rakaleiman kopio,
-  nyrkit puhuu (tappelut), kolmiomittaus Vaalassa, korkit ja kultainen MM-korkki. Retkien legendat (Hanhikivi,
+  nyrkit puhuu (tappelut), kolmiomittaus Vaalassa ja korkit. Retkien legendat (Hanhikivi,
   Manamansalo, kuvakirkon piilokuvat, Kuhmon karhukuva,
   Hiidenportti, Pyhäkosken tarinat, Kajaanin linna ja Raatteen Portti, Kalajoen rantafutis) tulevat tiedoksi perillä.
   Lisäksi Teeriniemen kalalampi, Pitkän Tanelin pubivisa, ponkkarin uimakisa, Valentin Vaalan elokuvapäivät, hanttihommat

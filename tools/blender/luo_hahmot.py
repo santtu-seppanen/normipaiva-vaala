@@ -2,7 +2,7 @@
 
 Ajo (Blender 5.2 LTS tai 4.5 LTS, MPFB 2.0.18 laajennuksena, MakeHuman system assets purettu MPFB:n käyttäjädataan):
     blender --background --python tools/blender/luo_hahmot.py -- [tyyppi ...]
-Tyypit (ARKKITYYPIT): m_norm, m_heavy, m_slim, m_old, f_norm, f_slim, f_heavy, f_old, f_bust, f_strippari. Ilman argumentteja
+Tyypit (ARKKITYYPIT): m_norm, m_heavy, m_slim, m_old, f_norm, f_slim, f_sinikka, f_heavy, f_old, f_bust, f_strippari. Ilman argumentteja
 kaikki. Blender 5.2 kirjoittaa jaettuihin tekstuureihin (tex/) eri metatiedot: palauta ne (git checkout) ja lisää vain uudet.
 Tulos: assets/characters/mpfb/<tyyppi>.glb
 Lisäosat: ... -- --lisat [tyyppi ...] -> assets/characters/mpfb/<tyyppi>_lisa.glb (paljaat jalkaterät, sukuelimet, naisilla make_vulva;
@@ -58,6 +58,10 @@ ARKKITYYPIT = {
                "targets": {}},
     "f_slim": {"macro": {"gender": 0.0, "age": 0.45, "muscle": 0.3, "weight": 0.25, "height": 0.5, "cupsize": 0.5}, "skin": "young_caucasian_female",
                "targets": {}},
+    # Sinikka (looks.gd SINIKKA): f_slim isommilla rinnoilla (käyttäjä 2026-12-20: "Sinikalla vois olla isommat rinnat").
+    # Oma tyyppi, jotta muut hoikat naiset (f_slim) eivät muutu.
+    "f_sinikka": {"macro": {"gender": 0.0, "age": 0.45, "muscle": 0.3, "weight": 0.25, "height": 0.5, "cupsize": 0.95,
+                            "firmness": 0.8}, "skin": "young_caucasian_female", "targets": {}},
     "f_heavy": {"macro": {"gender": 0.0, "age": 0.58, "muscle": 0.3, "weight": 0.78, "height": 0.5, "cupsize": 0.7}, "skin": "middleage_caucasian_female",
                 "targets": {}},
     "f_bust": {"macro": {"gender": 0.0, "age": 0.5, "muscle": 0.3, "weight": 0.5, "height": 0.5, "cupsize": 1.0}, "skin": "middleage_caucasian_female",

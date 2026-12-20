@@ -1,8 +1,8 @@
 extends RefCounted
 ## Maatilan paikka (kaisua.gd): pellot, maasto, pihan rakennukset ja koneiden kotipaikat, isäntä, naapuri, apumies,
-## tekstit, sade ja tallennusosio. Kaksi tilaa: Kaisua mökillä (Kaisuantie 38, mökin paikallinen kehys) ja Altaan tila
-## kodin itäpuolella (Altaantie, kylän maailmakehys). Kehys on tilan solmun kehys: solmu on mökin tai
-## kylän maailman lapsi origossa.
+## tekstit, sade ja tallennusosio. Pelissä yksi tila: Kaisua mökillä (Kaisuantie 38, mökin paikallinen kehys); Altaan
+## tila (Altaantie, kylän maailmakehys) poistui kylän mukana. Kehys on tilan solmun kehys: solmu on mökin
+## lapsi origossa.
 ##
 ## Paikat [Vector3, yaw]: yaw = rotation.y, rakennuksen etusivu -Z (konevajan avoin sivu, ladon ovet), kuivurin
 ## suppilo +X.
@@ -19,7 +19,7 @@ var field_polys: Array = []
 var height: Callable
 var grid_step := 2.0  # maastoverkon kärkipisteväli
 var grid_origin := Vector2.ZERO  # kärkipisteet grid_origin + (i, j) * grid_step
-var diag_main := true  # kolmion lävistäjä (0,0)-(1,1) (mökki); false = (1,0)-(0,1) (kylän terrain.gd)
+var diag_main := true  # kolmion lävistäjä (0,0)-(1,1) (mökki); false = (1,0)-(0,1) (terrain.gd, ei enää käytössä)
 var yard := Vector3.ZERO  # pihan keskipiste (kivikasat lähimpään pellon kulmaan tästä)
 var yard_circles: Array = []  # sora: [[Vector2 keskipiste, säde]]
 ## Päärakennus: {"poly": PackedVector2Array (4 kulmaa), "ridge": harjakorkeus, "door": Vector3 kuistin kohta}.
@@ -51,7 +51,7 @@ var toinen := ""  # toisen tilan tallennusosio (luku 7: onko sen isäntä jo tav
 var legends := {}  # työ -> legendaarinen hetki (endings.gd)
 var rain_offset := 0  # sadepäivien siemen: eri tiloilla eri päivät
 var rain_radius := 1500.0  # sade näkyy, kun kamera on näin lähellä pihaa
-var forest_clear := true  # mökin metsä raivataan pihasta (mokki.gd _kaisua_clear); kylässä world.gd
+var forest_clear := true  # ei luettu: mökin metsä raivataan Kaisuan pihasta aina (mokki.gd _forest_clear, KAISUA_YARD)
 
 
 ## Kaisuan tila mökillä (mökin paikallinen kehys).

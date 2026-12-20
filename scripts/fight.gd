@@ -65,7 +65,7 @@ const FOES := {
 ## Kauppiaan kung fu -vastaiskujen huudot (torjutun lyönnin jälkeen).
 const KUNGFU_LINES := ["HIIII-YAH!", "Varaston takana treenattu!", "Kassakone-isku!", "Hinnoittelupotku!",
 	"Turhaa lyödä, nakkaa kaljaa jos uskallat!", "Kakskymmentä vuotta kung fuuta!"]
-const PLAYER_WIN := ["Takasin Raaheen siitä!", "Normipäivä jatkuu."]
+const PLAYER_WIN := ["Takasin Kajaaniin siitä!", "Normipäivä jatkuu."]
 
 signal finished(player_won: bool, bags_used: int, thrown: int)
 

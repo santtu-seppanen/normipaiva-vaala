@@ -1,9 +1,9 @@
 extends Control
 ## Paperikarttanäkymä (M): kellertävä paperi taitoksineen, maastokartan värit ja merkit,
 ## paikannimet, tienimet, kompassiruusu, mittakaava ja selite. Peli on pysäytettynä kun kartta on auki.
-## Molemmat kartat zoomataan ja siirretään samalla tavalla: rulla zoomaa hiiren kohtaan, kello/toiminto (Q/E) tai
+## Kaikki kartat zoomataan ja siirretään samalla tavalla: rulla zoomaa hiiren kohtaan, kello/toiminto (Q/E) tai
 ## kahden sormen nipistys zoomaa, W/A/S/D tai vetäminen siirtää, hyppy (välilyönti) keskittää pelaajaan, M tai Esc
-## sulkee. Kyläkartalla klikkaus asettaa kompassin kohteen (tarttuu lähimpään merkkiin), klikkaus kohteen päälle tai
+## sulkee. Klikkaus asettaa kompassin kohteen (tarttuu lähimpään merkkiin), klikkaus kohteen päälle tai
 ## oikea nappi poistaa sen.
 ## Mökillä ja Vaalan mopomatkalla kartta on yksi iso Neittävä–Vaala-kartta mopomatkan kehyksessä (vaala.gd:
 ## origo mökin osoitepisteessä, x itään, z etelään): mökin piha, tie Vaalaan ja Vaalan keskusta kohteineen.
@@ -33,7 +33,7 @@ var city: Node3D  # Kajaani (main.gd, tila in_kajaani): leivottu kartta (kajaani
 var _view: Control
 var _paper_tex: ImageTexture
 var _tree_pts: PackedVector2Array = []
-## Oma kohde (Saloisten normipäivän tapaan): klikkaus kartalla asettaa kompassin kohteen, oikea painike tai klikkaus
+## Oma kohde (alkuperäisen Normipäivän tapaan): klikkaus kartalla asettaa kompassin kohteen, oikea painike tai klikkaus
 ## kohteen päälle poistaa sen, ja perillä (compass.gd ARRIVE) se poistuu itsestään. Kohde kuuluu kartalle, jolta se
 ## asetettiin (target_map: neittava, vaala, kajaani tai varuskunta), ja poistuu, kun pelaaja siirtyy toisen kartan
 ## alueelle (_map_now). target on kartan kehyksessä; target_world() muuntaa maailmaan kompassia varten.
@@ -42,7 +42,7 @@ var target := Vector2.ZERO
 var target_map := ""
 
 const SNAP_PX := 14.0
-var _vaala := false  # avattaessa: mökki tai Vaalan matka -> Neittävä–Vaala-kartta kyläkartan sijaan
+var _vaala := false  # true ensimmäisestä avauksesta lähtien: kaikki kartat piirretään _vaala_load-koodilla (ei kyläkarttaa)
 var _vd := {}  # tie.json
 ## Kaksi karttaa: paperikartta piirtää pelaajan kartan (mopo_trip.world: "neittava" tai "vaala"), ladattu alue.
 var _v_alue := "-"
@@ -50,7 +50,7 @@ var _vtex: ImageTexture  # tarkan maaston maankäyttökoodit (R8), piirretään 
 var _vland: Control  # maanpeite kartan alla (show_behind_parent), oma materiaali
 var _vgrid := {}  # maastoruudukon nx, nz, x0, z0, cell
 var _vcodes := PackedByteArray()
-var _vtree_pts := PackedVector2Array()  # puumerkit metsään (Vaalan tapaan)
+var _vtree_pts := PackedVector2Array()  # puumerkit metsään
 var _vaala_rect := Rect2()  # Neittävä–Vaala-kartan alue (kahden kartan rajaus, _vaala_load)
 var _vgrid_rect := Rect2()  # maastoruudukon koko alue (maanpeitteen tekstuuri piirretään tähän)
 const VROAD_HALF := 4.0  # Vaalan asfalttitien puolileveys (vaala.gd ROAD_HALF)
@@ -58,7 +58,7 @@ const VROAD_STREET_HALF := 2.75  # kapea asfalttikatu (vaala.gd STREET_HALF)
 const VROAD_GRAVEL_HALF := 2.6
 const VROAD_OUT := Color(0.45, 0.25, 0.1)
 const VROAD_FILL := Color(0.98, 0.86, 0.4)
-## Näkymä (molemmat kartat): _vrect = kartan alue (kyläkartalla maailman x/z, Vaalassa kehyksen x/z), _vcenter
+## Näkymä (kaikki kartat): _vrect = kartan alue kartan kehyksessä (_frame_id: Vaalan kehys tai Kajaanin kartta), _vcenter
 ## keskipiste samassa kehyksessä, _vzoom pikseliä metrille.
 var _vrect := Rect2()
 var _vbld_pts := PackedVector2Array()  # rakennusten kolmiot (kehyksen x/z), yksi piirtokutsu
@@ -157,7 +157,7 @@ func _clamped(c: Vector2) -> Vector2:
 	return out
 
 
-## Näkymä pelaajan kohdalle (kyläkartalla maailman x/z, Vaalassa mökin tai mopon paikka kehyksessä).
+## Näkymä pelaajan kohdalle (pelaajan paikka kartan kehyksessä, _vaala_me).
 func _center_on_me() -> void:
 	if _vaala:
 		var me := _vaala_me()
@@ -690,7 +690,7 @@ func _vaala_load() -> void:
 		var tris := Geometry2D.triangulate_polygon(pts)
 		if tris.is_empty():
 			continue
-		var col := INK  # tavalliset talot mustina kuten Vaalan kartalla
+		var col := INK  # tavalliset talot mustina kuten selitteessä (_legend_vaala)
 		if bd.name != "" or bd.type in PUBLIC_TYPES:
 			col = Color(0.55, 0.22, 0.16)
 		var base := _vbld_pts.size()
@@ -1251,7 +1251,7 @@ func _vaala_tori() -> Array:
 	return [c, at if at != Vector2.INF else c + Vector2(0, -12.0)]
 
 
-## Vaalan maanpeite (kartan alla): ruutukoodit shaderilla Vaalan kartan väreihin ja reunaviivoihin.
+## Vaalan maanpeite (kartan alla): ruutukoodit shaderilla (vaala_kartta.gdshader) maastokartan väreihin ja reunaviivoihin.
 func _draw_vaala_land() -> void:
 	if _vtex == null or not _vaala or _vland.material == null:
 		return
@@ -1262,7 +1262,7 @@ func _draw_vaala_land() -> void:
 func _draw_vaala_map() -> void:
 	var v := _view
 	var font := ThemeDB.fallback_font
-	v.draw_rect(Rect2(Vector2.ZERO, v.size), Color(0.95, 0.92, 0.82, 0.55))  # paperi, kuten Vaalan kartalla
+	v.draw_rect(Rect2(Vector2.ZERO, v.size), Color(0.95, 0.92, 0.82, 0.55))  # paperin sävy maanpeitteen (_vland) päälle
 	if _vtex == null:
 		return
 	# Maanpeite piirretään _vland-lapsella (show_behind_parent, shaders/vaala_kartta.gdshader) tämän alle.
@@ -1276,7 +1276,7 @@ func _draw_vaala_map() -> void:
 	if _nv_neittava():
 		_draw_mokki_overlay(v)
 
-	# Tiet kuten Vaalan kartalla (ruskea reunus, keltainen täyttö), mutta leveys metreinä (_draw_vaala_roads).
+	# Tiet ruskealla reunuksella ja keltaisella täytöllä, leveys metreinä (_draw_vaala_roads).
 	var rw := clampf(_vzoom / 0.4, 1.0, 3.0)
 	_draw_vaala_ground(v)
 	if _vd.has("satama"):
@@ -1875,7 +1875,7 @@ func _you_icon_on(ci: CanvasItem, p: Vector2, ang: float) -> void:
 
 ## Kolmiomittauksen (#255) harppiympyrät: pyöristyksen vyöhyke haaleana punakynävarjostuksena (päällekkäin tummuu,
 ## joten leikkausalue erottuu), harpin viiva näytetyllä etäisyydellä, harpin kärjen jälki ja mittaajan nimi.
-## to_view: kartan koordinaatit (kylässä maailman x/z, Vaalassa kehys) näkymän pikseleiksi.
+## to_view: kartan koordinaatit (Vaalan kehys) näkymän pikseleiksi.
 func _kolmio_rings_on(ci: CanvasItem, rings: Array, to_view: Callable) -> void:
 	var col := Color(0.6, 0.1, 0.12)
 	for r: Dictionary in rings:
