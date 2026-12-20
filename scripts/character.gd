@@ -889,6 +889,35 @@ const GEN_THIGH_R := 0.5
 const GEN_THIGH_K := 2500.0  # 1/s²: 1 cm syvyys = 25 m/s² ulospäin
 const GEN_THIGH_DAMP := 0.4  # osuus pintaa kohti olevasta nopeudesta, joka vaimenee askeleella
 var _gen_chains: Array = []
+## Istuimen reunat (klonkku_game.gd): maailman tasoja, normaali osoittaa laudalta pois vapaaseen tilaan. Nivel on vapaa
+## (ei nojaa istuimeen), kun se on kaikkien tasojen positiivisella puolella: yksi taso = istuimen etureuna, kaksi
+## vastakkaista = rako laudassa (pussi roikkuu lauteen raosta). Reunoissa laudan paksuuden (GEN_LAUTA) verran seinää ja
+## pyöristetty kulma (_gen_reunat). Tyhjä = istuin jatkuu joka suuntaan (ennen).
+var gen_reunat: Array = []
+## Penis noudattaa reunoja (oletus). false: vain pussi roikkuu raosta, ja penikselle istuin jatkuu joka suuntaan, jottei
+## raon reunalla lepäävä penis valu rakoon (klonkku: tyvi vain 1 cm raon etureunasta).
+var gen_reunat_penis := true
+const GEN_LAUTA := 0.035  # laudan paksuus: reunan seinä ulottuu pinnasta näin syvälle
+const GEN_REUNA_VALI := 0.004  # väli reunan seinään ja kulmaan (raossa ei ole pyyhettä, toisin kuin GEN_CLEAR)
+
+
+## Isku sukuelimeen (klonkku_game.gd napautus): nopeuden muutos dv (m/s, maailmassa) ketjulle i (0 penis, 1 pussi),
+## tyvestä kärkeen kasvaen (tyvi on kiinni lantiossa). Verletin edellisiä paikkoja siirretään, joten isku näkyy
+## seuraavassa askeleessa ja vaimenee kuten muukin heilunta.
+func gen_isku(i: int, dv: Vector3) -> void:
+	if i < 0 or i >= _gen_chains.size():
+		return
+	var c: Dictionary = _gen_chains[i]
+	var pv: PackedVector3Array = c.get("lprev", PackedVector3Array())
+	var n := pv.size() - 1
+	if n < 1:
+		return
+	var h: float = c.get("h", GEN_H)
+	for k in range(1, n + 1):
+		pv[k] -= dv * h * (float(k) / n)
+	c.lprev = pv
+
+
 func _drape_genitals(delta: float) -> void:
 	if _gen_chains.is_empty():
 		return
@@ -909,9 +938,11 @@ func _drape_genitals(delta: float) -> void:
 		if ps.has(nm):
 			var pt: Dictionary = ps[nm]
 			thighs.append([pt, skeleton.get_bone_global_pose(pt.bi)])
-	for c: Dictionary in _gen_chains:
+	for ci in _gen_chains.size():
+		var c: Dictionary = _gen_chains[ci]
 		c.seat = seat_y
 		c.thighs = thighs
+		c.reunaton = ci == 0 and not gen_reunat_penis  # [0] penis, [1] pussi
 		_gen_chain(c, steps, h, sg, pel.basis.orthonormalized(), seat_y)
 
 
@@ -978,17 +1009,40 @@ func _gen_chain(c: Dictionary, steps: int, h: float, sg: Transform3D, pel_b: Bas
 	var p := lp
 	var pv := lpv
 	var r0: Vector3 = c.get("lroot", Vector3.INF)  # edellisen ruudun tyvi
-	if p.size() != n + 1 or root.distance_to(r0) > 0.5:  # alku tai siirto: suoraan roikkumaan
-		r0 = root
-		p.resize(n + 1)
-		pv.resize(n + 1)
-		for k in n + 1:
-			p[k] = root + base * seg * k
-			pv[k] = p[k]
 	var sc := seg / float(c.seg)  # verkon mitoista maailmaan (hahmon koko)
 	c.sc = sc
 	seat_y = seat_y - o.y if seat_y > -INF else -INF  # simuloinnin avaruuteen
-	if seat_y > -INF:  # tyvi istuimen yläpuolelle (säde + väli), enintään GEN_LIFT
+	var es: Array = []  # istuimen reunat simuloinnin avaruuteen
+	var reunat: Array = [] if c.get("reunaton", false) else gen_reunat
+	var root_yli := not reunat.is_empty()  # tyvi vapaassa tilassa (reunan edessä tai raon kohdalla)
+	for e: Plane in reunat:
+		var pe := Plane(e.normal, e.d - e.normal.dot(o))
+		es.append(pe)
+		if pe.distance_to(root) < 0.0:
+			root_yli = false
+	c.reunat = es
+	# Alku tai siirto: suoraan roikkumaan. Reunallisella istuimella myös silloin, kun ketju alustettiin ennen istuinta
+	# (animaatio ei vielä istunut, seat_y -INF): roikkuva alku jäisi laudan sisään ja lähtisi lyhintä tietä rakoon.
+	var reunallinen: bool = not gen_reunat.is_empty()  # reunallinen istuin (myös penis, joka ei itse noudata reunoja)
+	var ilman_istuinta: bool = reunallinen and seat_y > -INF and not c.get("alku_istuin", false)
+	if p.size() != n + 1 or root.distance_to(r0) > 0.5 or ilman_istuinta:
+		c.alku_istuin = seat_y > -INF
+		r0 = root
+		p.resize(n + 1)
+		pv.resize(n + 1)
+		# Reunallisella istuimella (gen_reunat) laudan päällä alkava ketju alkaa makaamasta laudalla eteenpäin: suoraan
+		# alas roikkuva alku painuisi laudan sisään ja reunan lähellä se työntyisi lyhintä tietä rakoon (penis raosta).
+		var lie := reunallinen and seat_y > -INF and not root_yli
+		var dir0 := base
+		if lie:
+			dir0 = Vector3(fwd.x, 0.0, fwd.z).normalized()
+		for k in n + 1:
+			p[k] = root + dir0 * seg * k
+			if lie and k > 0:
+				p[k].y = maxf(p[k].y, seat_y + (c.rad as PackedFloat32Array)[k] * sc + GEN_CLEAR)
+			pv[k] = p[k]
+	if seat_y > -INF and not root_yli:
+		# tyvi istuimen yläpuolelle (säde + väli), enintään GEN_LIFT; reunan edessä tyvi saa olla pinnan alla
 		var lift := clampf(seat_y + (c.rad as PackedFloat32Array)[0] * sc + GEN_CLEAR - root.y, 0.0, GEN_LIFT)
 		if lift > 0.0:
 			var pb := skeleton.get_bone_global_pose(skeleton.get_bone_parent(bones[0])).basis
@@ -1064,9 +1118,49 @@ func _gen_rajat(c: Dictionary, p: PackedVector3Array, root: Vector3, base: Vecto
 			if seat_y > -INF:
 				var lim := seat_y + rad[k] * sc + GEN_CLEAR
 				if q.y < lim:
-					q.y = lim
+					var es: Array = c.get("reunat", [])
+					if es.is_empty():
+						q.y = lim
+					else:
+						q = _gen_reunat(q, es, seat_y, rad[k] * sc)
 			p[k] = q
 	return p
+
+
+## Istuimen reunojen kontakti (gen_reunat) nivelelle q (säde r): laudan päällä nivel pysyy pinnalla (r + GEN_CLEAR,
+## pyyhe), laudan kohdalla pinnan alle painunut nivel siirtyy lyhyemmän matkan ulos (vapaaseen tilaan tai pinnalle) ja
+## laudan alla se on vapaa. Vapaassa tilassa (reunan edessä, raossa) nivel pysyy laudan seinästä irti laudan paksuuden
+## syvyydellä ja kulmasta r + GEN_REUNA_VALI:n päässä (pyöreä kulma: reunalle osittain työntynyt nivel vierii alas, ei jää
+## kulmalle). Kun kuvaus koskee kaistaa (lim), q.y on jo alle pinnan + r + GEN_CLEAR.
+func _gen_reunat(q: Vector3, es: Array, seat_y: float, r: float) -> Vector3:
+	var rw := r + GEN_REUNA_VALI
+	var up := q.y - seat_y
+	var wd := INF
+	var we: Plane
+	for e: Plane in es:
+		var dd := e.distance_to(q)
+		if dd < wd:
+			wd = dd
+			we = e
+	if wd > 0.0:  # vapaassa tilassa
+		for e: Plane in es:
+			var dd := e.distance_to(q)
+			if up > 0.0:
+				var v := Vector2(dd, up)
+				if v.length() < rw:
+					v = v.normalized() * rw
+					q += e.normal * (v.x - dd)
+					q.y = seat_y + v.y
+					up = v.y
+			elif up > -GEN_LAUTA - rw and dd < rw:  # laudan seinä
+				q += e.normal * (rw - dd)
+	elif up < -GEN_LAUTA - rw:
+		pass  # laudan alla
+	elif up < 0.0 and rw - wd < r + GEN_CLEAR - up:  # laudan sisällä lähellä reunaa: ulos vapaaseen tilaan
+		q += we.normal * (rw - wd)
+	else:
+		q.y = seat_y + r + GEN_CLEAR
+	return q
 
 
 ## Reisien jousivoima (m/s², maailmassa) nivelelle k pisteessä q (ks. GEN_THIGH_K). Syvyys luurangon avaruudessa

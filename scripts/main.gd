@@ -50,6 +50,7 @@ const Headphones := preload("res://scripts/headphones.gd")
 const TuppiGame := preload("res://scripts/tuppi_game.gd")
 const LettuGame := preload("res://scripts/lettu_game.gd")
 const LoylyGame := preload("res://scripts/loyly_game.gd")
+const KlonkkuGame := preload("res://scripts/klonkku_game.gd")
 const DiskoGame := preload("res://scripts/disko_game.gd")
 const IltaKaraoke := preload("res://scripts/ilta_karaoke.gd")
 var headphones: Node
@@ -8380,9 +8381,9 @@ func _kolmio_knock(site: String, idx: int) -> void:
 
 
 ## Iltakivat sivutehtävää varten (quests.gd "iltakivat"): koettu kiva kirjataan aamulla tilat.first("kiva_<nimi>").
-const KOLMIO_KIVAT := ["rasvanappi", "tuppi", "lettu", "loyly", "disko", "karaoke"]
+const KOLMIO_KIVAT := ["rasvanappi", "tuppi", "lettu", "loyly", "disko", "karaoke", "klonkku"]
 ## Iltakiva naisen luona: kohteen ensimmäinen ilta on Rasvanappi, seuraavat kiertävät (kolmiomittaus.gd KIVAT):
-## räsytuppi, lettukisa, löylykisa, Sivikki-disko (Vaala) ja karaoke. Kaikki K-18 ja vähän rivoja.
+## räsytuppi, lettukisa, löylykisa, Sivikki-disko (Vaala), karaoke ja klonkku (saunassa). Kaikki K-18 ja vähän rivoja.
 func _kolmio_kiva(site: String, kiva: String) -> void:
 	match kiva:
 		"tuppi":
@@ -8397,6 +8398,10 @@ func _kolmio_kiva(site: String, kiva: String) -> void:
 			var k := IltaKaraoke.new()
 			k.drunk = _hand_shake()
 			_kolmio_ilta(site, k, Kolmio.KARAOKE_LINES, "karaokekunkku")
+		"klonkku":
+			var kl := KlonkkuGame.new()
+			kl.drunk = _hand_shake()
+			_kolmio_ilta(site, kl, Kolmio.KLONKKU_LINES, "klonkkukunkku")
 		_:
 			_kolmio_rasvanappi(site)
 
@@ -8511,7 +8516,8 @@ func _kolmio_morning(site: String, r: Dictionary) -> void:
 	if r.has("rasy"):  # räsytuppi: kumpi pari pantiin tuppeen
 		ilta = "Räsytuppi: kaverit tupessa ✔" if r.get("voitto", false) else "Räsytuppi: te tupessa, kalsareissa"
 	elif r.has("kiva"):
-		var nimi: String = {"tuppi": "Räsytuppi", "lettu": "Lettukisa", "loyly": "Löylykisa", "disko": "Sivikki-disko", "karaoke": "Karaoke"}.get(r.kiva, "Ilta")
+		var nimi: String = {"tuppi": "Räsytuppi", "lettu": "Lettukisa", "loyly": "Löylykisa", "disko": "Sivikki-disko", "karaoke": "Karaoke",
+			"klonkku": "Klonkku"}.get(r.kiva, "Ilta")
 		ilta = "%s: %s" % [nimi, "voitit ✔" if r.get("voitto", false) else ("luovutit" if r.get("luovutti", false) else "hävisit")]
 	var stats := "Kolme ympyrää ✔  ·  Kolme lahjaa ✔  ·  %s  ·  %s" % [ilta, _ending_line(info.ending)]
 	kolmio.maito_day = day + 1
