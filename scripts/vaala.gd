@@ -8587,7 +8587,12 @@ func _build_kmarket_yard() -> void:
 	var aisle := clampf(avail - LOT_BAY_D, 0.0, 6.0)
 	var ua := -hx - 1.0
 	var nb := int((hx * 2.0 + 2.0) / LOT_BAY_W)
-	_lot_build(c, ax, front, ua, nb, v0, aisle, [])
+	# Marjanostajan ruudut parkin siitä päästä, joka on kauempana ovesta (mummot ovat oven vieressä).
+	var door_u0 := (Vector2(kmarket_door.x, kmarket_door.z) - c).dot(ax)
+	var ostaja_k := [nb - 1, nb - 2] if door_u0 < 0.0 else [0, 1]  # [auto, pöytä]
+	var bay := func(k: int) -> Vector2: return c + ax * (ua + (k + 0.5) * LOT_BAY_W) + front * (v0 + LOT_BAY_D / 2.0)
+	_lot_build(c, ax, front, ua, nb, v0, aisle, [bay.call(ostaja_k[0]), bay.call(ostaja_k[1])])
+	_build_marjaostaja(bay.call(ostaja_k[0]), bay.call(ostaja_k[1]), ax * (1.0 if ostaja_k[0] > ostaja_k[1] else -1.0), front)
 	var yaw := atan2(front.x, front.y)
 	# Mummot penkillä ja rollaattorin kanssa seinustalla, oven vieressä.
 	var door_u := (Vector2(kmarket_door.x, kmarket_door.z) - c).dot(ax)
@@ -8597,6 +8602,117 @@ func _build_kmarket_yard() -> void:
 	mummot.position = Vector3(mq.x, h(mq.x, mq.y) + LIFT_ASPHALT, mq.y)  # pihan asfaltti on maan päällä LIFT_ASPHALT
 	mummot.rotation.y = yaw
 	add_child(mummot)
+
+
+## Marjanostaja K-Market Tervaportin pihalla (main.gd _ostaja_*, ovi "marjaostaja"): valkoinen pakettiauto keula kauppaa
+## kohti omassa ruudussaan, viereisessä ruudussa kokoontaitettava pöytä, lattiavaaka kellotauluineen, muoviset
+## marjalaatikot pinossa (päällimmäisissä mustikoita ja puolukoita) ja kyltti OSTETAAN MARJOJA JA SIENIÄ. Ostaja seisoo
+## pöydän takana kasvot ajokaistalle; pelaaja tulee ajokaistalta. Keksitty: auto, ostaja (Toivo), varusteet ja kyltti.
+## van_c ja table_c = ruutujen keskipisteet, to_van = rivin suunta pöydältä autolle, front = kaupasta pois.
+var marja_ostaja: Node3D
+var marja_ostaja_door := Vector3.ZERO
+var marja_vaaka := Vector3.ZERO  # vaa'an kellotaulun keskipiste (testikuvat)
+const OSTAJA_LOOK := {
+	"shirt": Color(0.28, 0.4, 0.62), "pants": Color(0.22, 0.24, 0.26), "shoes": Color(0.08, 0.1, 0.08), "shoe": "kumisaapas",
+	"hair": "Hair_Buzzed", "hair_color": Color(0.45, 0.42, 0.38), "beard": true, "height": 1.8, "skin": Color(0.96, 0.8, 0.7),
+	"belly": 0.45,
+}
+
+
+func _build_marjaostaja(van_c: Vector2, table_c: Vector2, to_van: Vector2, front: Vector2) -> void:
+	var yaw := atan2(front.x, front.y)
+	var g := func(q: Vector2) -> Vector3: return Vector3(q.x, h(q.x, q.y) + LIFT_ASPHALT, q.y)
+	# Auto keula kauppaa kohti (Hiacen keula -Z: rotation.y = yaw kääntää +Z:n ajokaistalle).
+	var van := Node3D.new()
+	van.position = g.call(van_c)
+	van.rotation.y = yaw
+	add_child(van)
+	Vehicles.van(van, Color(0.93, 0.93, 0.9), "MRJ-118")
+	var vb := StaticBody3D.new()
+	van.add_child(vb)
+	vb.add_child(B.box_shape(Vector3(1.75, 2.0, 4.7), Vector3(0, 1.0, 0)))
+	# Pöydän ruudun paikallinen kehys: x = rivin suunta (sx = auton puoli), z = ajokaistalle.
+	var st := Node3D.new()
+	st.position = g.call(table_c)
+	st.rotation.y = yaw
+	add_child(st)
+	var side := to_van.dot(Vector2(cos(yaw), -sin(yaw)))  # paikallinen +X maailmassa (cos, -sin)
+	var sx := signf(side) if side != 0.0 else 1.0  # paikallinen x auton puolelle
+	# Kokoontaitettava pöytä: vaalea levy alumiinireunalla ja ristijalat.
+	var tz := 0.55
+	var top := Color(0.9, 0.88, 0.82)
+	var alu := Color(0.72, 0.74, 0.76)
+	B.mesh(st, B.boxm(Vector3(1.25, 0.03, 0.62)), Vector3(0, 0.735, tz), top)
+	B.mesh(st, B.boxm(Vector3(1.27, 0.035, 0.015)), Vector3(0, 0.735, tz + 0.31), alu)
+	B.mesh(st, B.boxm(Vector3(1.27, 0.035, 0.015)), Vector3(0, 0.735, tz - 0.31), alu)
+	for lx in [-0.5, 0.5]:
+		for d in [-1.0, 1.0]:
+			B.mesh(st, B.boxm(Vector3(0.025, 0.8, 0.025)), Vector3(lx, 0.36, tz), alu, Vector3(d * 32.0, 0, 0))
+	# Pöydällä: muistivihko, kynä ja rahakukkaro (metallilaatikko).
+	B.mesh(st, B.boxm(Vector3(0.22, 0.012, 0.3)), Vector3(-0.3, 0.757, tz + 0.05), Color(0.95, 0.95, 0.9), Vector3(0, 8.0, 0))
+	B.mesh(st, B.boxm(Vector3(0.012, 0.01, 0.14)), Vector3(-0.15, 0.758, tz + 0.06), Color(0.1, 0.2, 0.6), Vector3(0, -20.0, 0))
+	B.mesh(st, B.boxm(Vector3(0.3, 0.1, 0.2)), Vector3(0.3, 0.8, tz - 0.12), Color(0.2, 0.32, 0.25))
+	B.mesh(st, B.boxm(Vector3(0.06, 0.015, 0.03)), Vector3(0.3, 0.855, tz - 0.01), Color(0.75, 0.75, 0.72))
+	# Lattiavaaka pöydän ajokaistan puoleisella kulmalla: lavetti, pylväs ja kellotaulu ajokaistalle.
+	var vx := sx * -0.95
+	var vz := tz + 0.55
+	var grey := Color(0.4, 0.45, 0.42)
+	B.mesh(st, B.boxm(Vector3(0.55, 0.09, 0.55)), Vector3(vx, 0.045, vz), grey)
+	B.mesh(st, B.boxm(Vector3(0.5, 0.012, 0.5)), Vector3(vx, 0.096, vz), Color(0.25, 0.27, 0.26))
+	B.mesh(st, B.boxm(Vector3(0.06, 0.85, 0.06)), Vector3(vx, 0.52, vz - 0.24), grey)
+	var dial := Vector3(vx, 1.02, vz - 0.24)
+	B.mesh(st, B.cyl(0.17, 0.17, 0.08, 24), dial, Color(0.85, 0.2, 0.15), Vector3(90, 0, 0))
+	B.mesh(st, B.cyl(0.145, 0.145, 0.085, 24), dial, Color(0.97, 0.96, 0.92), Vector3(90, 0, 0))
+	for i in 10:  # asteikon viivat
+		var a := TAU * i / 10.0
+		B.mesh(st, B.boxm(Vector3(0.008, 0.025, 0.004)), dial + Vector3(sin(a) * 0.12, cos(a) * 0.12, 0.044), Color(0.1, 0.1, 0.1),
+			Vector3(0, 0, -rad_to_deg(a)))
+	B.mesh(st, B.boxm(Vector3(0.008, 0.11, 0.004)), dial + Vector3(0.03, 0.045, 0.047), Color(0.8, 0.1, 0.1), Vector3(0, 0, -35.0))
+	# Punnittavana ämpärillinen mustikoita lavetilla: marjapinta keoksi ämpärin suun yläpuolelle (ämpärin kansi y 0,34).
+	var amp := Vector3(vx, 0.22, vz + 0.04)
+	B.mesh(st, B.cyl(0.14, 0.11, 0.24, 16), amp, Color(0.9, 0.9, 0.86))
+	B.mesh(st, B.cyl(0.145, 0.145, 0.012, 16), amp + Vector3(0, 0.122, 0), Color(0.82, 0.82, 0.78))  # reunus
+	B.mesh(st, B.cyl(0.13, 0.13, 0.016, 16), amp + Vector3(0, 0.128, 0), Color(0.14, 0.16, 0.36))
+	for j in 14:
+		var ka := TAU * j / 14.0 * 2.0
+		var kr := 0.03 + 0.085 * fmod(j * 0.37, 1.0)
+		B.mesh(st, B.sphere(0.017, 6), amp + Vector3(cos(ka) * kr, 0.138, sin(ka) * kr), Color(0.2, 0.22, 0.5))
+	marja_vaaka = st.transform * dial
+	# Marjalaatikot pinoissa pöydän takana auton puolella: muovilaatikot, päällimmäisissä marjoja.
+	var laatikko := func(at: Vector3, col: Color, marja: Color) -> void:
+		B.mesh(st, B.boxm(Vector3(0.6, 0.02, 0.4)), at + Vector3(0, 0.01, 0), col.darkened(0.2))
+		for sz in [-1.0, 1.0]:
+			B.mesh(st, B.boxm(Vector3(0.6, 0.22, 0.02)), at + Vector3(0, 0.11, sz * 0.19), col)
+			B.mesh(st, B.boxm(Vector3(0.02, 0.22, 0.4)), at + Vector3(sz * 0.29, 0.11, 0), col)
+		if marja.a > 0.0:
+			B.mesh(st, B.boxm(Vector3(0.56, 0.16, 0.36)), at + Vector3(0, 0.09, 0), marja.darkened(0.15))
+			for j in 18:
+				var bp := Vector3(-0.25 + (j % 6) * 0.1, 0.18, -0.14 + floori(j / 6.0) * 0.14)
+				B.mesh(st, B.sphere(0.022, 6), at + bp, marja)
+	var px := sx * 0.75
+	for i in 3:
+		laatikko.call(Vector3(px, i * 0.23, -1.25), [Color(0.2, 0.45, 0.75), Color(0.85, 0.3, 0.15), Color(0.2, 0.55, 0.3)][i],
+			Color(0.18, 0.2, 0.5) if i == 2 else Color(0, 0, 0, 0))
+	for i in 2:
+		laatikko.call(Vector3(px - sx * 0.65, i * 0.23, -1.25), [Color(0.2, 0.55, 0.3), Color(0.2, 0.45, 0.75)][i],
+			Color(0.75, 0.08, 0.1) if i == 1 else Color(0, 0, 0, 0))
+	# Kyltti tolpassa ostajan takana vaa'an puolella, levy pään yläpuolella (alareuna n. 1,9 m), ettei se peitä pöytää.
+	var pole := B.sign_pole(st, Vector3(-sx * 0.65, 0, -0.95), 2.4)
+	var plate := B.sign_plate(pole, "OSTETAAN\nMARJOJA JA SIENIÄ", Color(0.97, 0.95, 0.85), Color(0.12, 0.3, 0.6), 0.18, 26,
+		Color(0.12, 0.3, 0.6))
+	plate.position.y = 2.4 - float(plate.get_meta("height")) / 2.0 - 0.04
+	# Ostaja pöydän takana kasvot ajokaistalle (+Z paikallisesti; hahmon etu on -Z, joten PI).
+	marja_ostaja = Looks.make(st, OSTAJA_LOOK)
+	marja_ostaja.position = Vector3(0.1, 0, tz - 0.6)
+	marja_ostaja.rotation.y = PI
+	marja_ostaja.play.call_deferred("Idle", 0.0)
+	var tb := StaticBody3D.new()
+	st.add_child(tb)
+	tb.add_child(B.box_shape(Vector3(1.3, 0.8, 0.7), Vector3(0, 0.4, tz)))
+	tb.add_child(B.box_shape(Vector3(1.4, 0.7, 0.5), Vector3(px - sx * 0.3, 0.35, -1.25)))
+	marja_ostaja_door = st.transform * Vector3(0, 0, tz + 1.3)
+	doors.append({"id": "marjaostaja", "pos": marja_ostaja_door, "out": Vector3(front.x, 0, front.y), "r": 2.2, "walk": true,
+		"text": "Marjanostaja: punnitus ja päivän hinta (14–20)"})
 
 
 func _build_parkings() -> void:
