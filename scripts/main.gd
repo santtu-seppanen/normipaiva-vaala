@@ -520,6 +520,8 @@ var _pick_t := -1.0
 var _pick_locked := false  # poiminta otti ohjauksen pois
 var _pick_spot: Dictionary = {}
 var _pick_meter := 0.0  # marjojen poimintamittari 0–1
+var _pick_fumbles := 0  # räpellykset tässä poiminnassa: lehtiä ja raakoja marjoja ämpäriin (marja_roska)
+var marja_roska := 0.0  # ämpärin marjojen roskaosuus 0–ROSKA_MAX (tallentuu); Vaalan ostaja vähentää sen hinnasta
 var _pick_down := false  # kyykyssä: seuraavaksi odotetaan ylös (D)
 var _pick_idle := 0.0  # aika edellisestä painalluksesta
 var _grunt_next := 0  # ms: seuraava ähkäisy aikaisintaan
@@ -720,6 +722,7 @@ const TALKERS := {
 	"janttu": ["Janttu", Color(0.85, 0.75, 0.5)],
 	"kauppias": ["Kauppias", Color(0.6, 0.82, 1.0)],
 	"kauppa_auto": ["Kauppa-auton Eila", Color(0.55, 0.75, 1.0)],
+	"marjaostaja": ["Marjanostaja Toivo", Color(0.65, 0.5, 0.9)],
 	"kirjastoauto": ["Kirjastoauton Maire", Color(0.7, 0.85, 1.0)],
 	"vastaanotto": ["Vastaanoton Marjatta", Color(0.85, 0.75, 0.95)],
 	"dingo": ["Dingo", Color(1.0, 0.45, 0.6)],
@@ -770,6 +773,7 @@ const TALK_HELLO := {
 	"taksi": ["No mihinkäs lähetään?", "Kyytiä vailla?"],
 	"kauppias": ["Päivää! Löytykö kaikki?", "Seuraava, olkaa hyvä."],
 	"kauppa_auto": KauppaAuto.HELLO,
+	"marjaostaja": ["Marjoja? Vaaka on tässä.", "Päivää. Mitä ämpärissä on?", "No, kattotaan mitä toit."],
 	"kirjastoauto": Kirjastoauto.HELLO,
 	"vastaanotto": ["Hotelli Siitari, iltaa. Huoneet on täynnä.", "Jos se on huoneesta kakstoista, mää tiedän jo."],
 	"dingo": ["Kuka sä oot? Roudari? Tuu sisään!", "Hei, fani! Ota kalja, ota tuoli. Tai heitä se.",
@@ -2572,6 +2576,7 @@ func _forage_logic() -> void:
 		if near.kind in BERRIES:
 			# A/D ovat poimiessa kyykky ja ylös, joten hahmo ei käänny niistä.
 			_pick_meter = 0.0
+			_pick_fumbles = 0
 			_pick_down = false
 			_pick_idle = PICK_IDLE
 			_pick_locked = true
@@ -2613,6 +2618,7 @@ func _pick_berries(dt: float) -> void:
 	if Input.is_action_just_pressed(want):
 		if _pick_idle < PICK_TOO_FAST:
 			_pick_meter -= PICK_FUMBLE
+			_pick_fumbles += 1
 		else:
 			_pick_meter += PICK_GAIN
 		_grunt(lerpf(0.25, 0.8, 1.0 - walker_out.stamina / 100.0))  # väsyneenä ähistään tiheämmin
@@ -2621,6 +2627,7 @@ func _pick_berries(dt: float) -> void:
 		_pick_idle = 0.0
 	elif Input.is_action_just_pressed(other):
 		_pick_meter -= PICK_FUMBLE
+		_pick_fumbles += 1
 		_pick_idle = 0.0
 		Sfx.play("rattle", -12.0, 1.4)
 	elif _pick_idle > PICK_IDLE:
@@ -2635,6 +2642,11 @@ func _pick_berries(dt: float) -> void:
 
 func _pick_done() -> void:
 	var liters: int = mini(int(FORAGE_GOODS[_pick_spot.kind].liters), _astia_tilaa(_pick_spot.kind))
+	if _pick_spot.kind in BERRIES and liters > 0:
+		# Roskat: perusosuus ja jokainen räpellys lisää lehtiä ja raakoja; ämpärin osuus litroilla painotettuna.
+		var era := clampf(ROSKA_POHJA + _pick_fumbles * ROSKA_RAPELLYS, 0.0, ROSKA_MAX)
+		var vanhat := _ampari_l()
+		marja_roska = (marja_roska * vanhat + era * liters) / float(vanhat + liters)
 	bucket[_pick_spot.kind] = int(bucket.get(_pick_spot.kind, 0)) + liters
 	_pick_spot.taken = true
 	_pick_spot.regrow = day + randi_range(FORAGE_REGROW.x, FORAGE_REGROW.y)  # kasvaa takaisin 1–5 päivän päästä
@@ -5231,6 +5243,98 @@ func _eila_piirakka(hae: bool) -> void:
 	Sfx.play("win_small", -6.0)
 	_talk_box.reply("Tässä, vielä lämmin. Toinen puolikas Santulle, älä syö sitä matkalla.", _talk_options(),
 		"Eilan mustikkapiirakka reppuun (T syö).%s" % (" Santtu saa puolikkaan: \"No nyt. Tätä mää oon kaivannu.\"" if d != 0.0 else ""))
+	_save_game()
+
+
+## Vaalan marjanostaja Toivo K-Market Tervaportin pihalla (vaala.gd _build_marjaostaja, ovi "marjaostaja") OSTAJA_AUKI:
+## punnitsee kiloina (litrat × TIHEYS) ja maksaa päivän hinnan, joka vaihtelee sadon mukaan ±15 % (_ostaja_hinta,
+## päivästä ja lajista). Marjojen roskat (räpellykset poimiessa, marja_roska) vähennetään hinnasta; pöydällä perkaus
+## vie OSTAJA_PERKAUS_MIN ja jättää ROSKA_POHJA. Ei päivärajaa. Perushinnat ovat noin kaksinkertaiset Eilaan nähden
+## litraa kohti; kilohinnat, tiheydet ja Toivo ovat arvioita ja keksittyjä (V-282, docs/pelin-sisalto.md).
+const OSTAJA_KG := {"puolukka": 1.85, "mustikka": 2.6, "kantarelli": 10.0, "herkkutatti": 7.5}  # mk/kg ennen päivän kerrointa
+const TIHEYS := {"puolukka": 0.65, "mustikka": 0.62, "kantarelli": 0.35, "herkkutatti": 0.4}  # kg/l
+const OSTAJA_AUKI := Vector2(14 * 60, 20 * 60)
+const OSTAJA_PERKAUS_MIN := 10.0
+const ROSKA_POHJA := 0.03
+const ROSKA_RAPELLYS := 0.03
+const ROSKA_MAX := 0.3
+const OSTAJA_LINES := [
+	"Mää ajan tällä autolla joka ilta Ouluun mehutehtaalle. Aamulla takasin.",
+	"Kilon mukaan maksetaan. Litra on litra, mutta vaaka ei valehtele.",
+	"Roskaiset marjat mää perkaan itte, ja se maksaa sulle. Puhtaat tuo, ni saat täyden hinnan.",
+	"Kantarellit menee etelän ravintoloihin. Ne maksaa hyvin, ku sienet on puhtaita.",
+	"Ku puolukkaa tulee paljon, hinta laskee. Huonona vuonna saat enemmän.",
+	"Neittävällä Eila ostaa piirakkamarjoja, mutta ei se paljon ota. Täällä vaaka kestää.",
+]
+
+
+## Lajin päivän kilohinta (mk/kg): perushinta × päivän kerroin 0,85–1,15 (sama koko päivän), viiden pennin tarkkuudella.
+func _ostaja_hinta(k: String) -> float:
+	return snappedf(float(OSTAJA_KG[k]) * _ostaja_kerroin(k), 0.05)
+
+
+func _ostaja_kerroin(k: String) -> float:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("%s:%d" % [k, day])
+	return r.randf_range(0.85, 1.15)
+
+
+## Kaksi riviä (puhelaatikon info-rivi ei rivitä): kauppa ja rahat, sitten päivän hinnat.
+func _ostaja_info(kauppa := "") -> String:
+	var rivit := PackedStringArray()
+	for k in BUCKET_KINDS:
+		rivit.append("%s %s" % [k, _eur(_ostaja_hinta(k))])
+	var eka := "Rahaa %s mk" % _eur(money)
+	if _ampari_l() > 0:
+		eka += " · marjoissa roskaa %d %%" % roundi(marja_roska * 100.0)
+	if kauppa != "":
+		eka = kauppa + " · " + eka
+	return eka + "\nTänään mk/kg: " + " · ".join(rivit)
+
+
+func _ostaja_options(o: Array) -> void:
+	if _ampari_l() > 0 and marja_roska > ROSKA_POHJA + 0.005:
+		o.append(_opt("ostaja_perkaa", "Perkaa marjat pöydällä ensin (roskaa %d %%, %d min)" % [roundi(marja_roska * 100.0),
+			int(OSTAJA_PERKAUS_MIN)], true, "", true))
+	for k in BUCKET_KINDS:
+		var n := int(bucket.get(k, 0))
+		if n <= 0:
+			continue
+		o.append(_opt("ostaja_" + k, "Punnitse %s (%d l ≈ %s kg × %s mk/kg)" % [EILA_NIMI[k], n, _eur(n * float(TIHEYS[k])).trim_suffix("0"),
+			_eur(_ostaja_hinta(k))]))
+
+
+## Perkaus pöydällä: lehdet ja raa'at pois, aikaa kuluu.
+func _ostaja_perkaa() -> void:
+	marja_roska = ROSKA_POHJA
+	_advance_clock(OSTAJA_PERKAUS_MIN)
+	tilat.first("marjojen_perkaus", 0.1)
+	tilat.add("stressi", 0.03)
+	Sfx.play("rattle", -10.0, 1.3)
+	_talk_box.reply("Hyvä. Tuulettaa vaan laatikossa ja lehdet pois. Nyt ne on kaupan tavaraa.", _talk_options(), _ostaja_info())
+	_save_game()
+
+
+## Punnitus ja maksu: lajin kaikki litrat kiloina päivän hinnalla, marjoista roskaosuus pois.
+func _ostaja_osta(k: String) -> void:
+	var n := int(bucket.get(k, 0))
+	if n <= 0 or not OSTAJA_KG.has(k):
+		return
+	var kg := n * float(TIHEYS[k])
+	var roska := marja_roska if k in BERRIES else 0.0
+	var mk := snappedf(kg * _ostaja_hinta(k) * (1.0 - roska), 0.05)
+	bucket.erase(k)
+	ansio(mk, "rehellinen")
+	Sfx.play("coin", -4.0)
+	tilat.first("marjaostaja", 0.3)
+	var kerroin := _ostaja_kerroin(k)
+	var sato := "Huono vuosi, ni hinta on hyvä." if kerroin > 1.07 else ("Hyvä sato, ni hinta on alhaalla." if kerroin < 0.93 else "")
+	var line := "%s kiloa. %s" % [_eur(kg).trim_suffix("0"), sato]
+	if roska > ROSKA_POHJA + 0.005:
+		line += " Roskaa %d %%, se lähtee hinnasta." % roundi(roska * 100.0)
+	var kauppa := "+%s mk (%s kg × %s%s)" % [_eur(mk), _eur(kg).trim_suffix("0"), _eur(_ostaja_hinta(k)),
+		", roskat −%d %%" % roundi(roska * 100.0) if roska > 0.0 else ""]
+	_talk_box.reply(line.strip_edges(), _talk_options(), _ostaja_info(kauppa))
 	_save_game()
 
 
@@ -9882,6 +9986,8 @@ func _talk_open_info(who: String) -> String:
 			return "Rahaa %s mk." % _eur(money)
 		"kauppa_auto":
 			return _eila_info()
+		"marjaostaja":
+			return _ostaja_info()
 		"kirjastoauto":
 			return "Oma laina: %s." % (_kirjastoauto_laina if _kirjastoauto_laina != "" else "ei ole")
 		"mopopojat":
@@ -10151,6 +10257,8 @@ func _talk_options(who := "") -> Array:
 		"kirjastoauto":
 			o.append(_opt("kirjastoauto_sisaan", "Nouse autoon: palauta Santun lainat ja hae varaus", _kirjastoauto_asiointi_day != day,
 				"asioit jo tänään", true))
+		"marjaostaja":
+			_ostaja_options(o)
 		"kauppa_auto":
 			_eila_options(o)
 			for k in KauppaAuto.MENU:
@@ -10418,6 +10526,11 @@ func _talk_choose(id: String) -> void:
 				return
 			var r := _on_nuoret(id)
 			_talk_box.reply(r[0], _talk_options(), r[1])
+		"marjaostaja":
+			if id == "ostaja_perkaa":
+				_ostaja_perkaa()
+			elif id.begins_with("ostaja_"):
+				_ostaja_osta(id.trim_prefix("ostaja_"))
 		"kauppa_auto":
 			if id == "eila_piirakka_anna" or id == "eila_piirakka_hae":
 				_eila_piirakka(id == "eila_piirakka_hae")
@@ -10704,6 +10817,8 @@ func _talk_chat_line() -> String:
 			return ["Älä seiso siinä.", "Maksa ja häivy.", "Ei kysymyksiä, ei kuitteja."].pick_random()
 		"kauppa_auto":
 			return KauppaAuto.LINES.pick_random()
+		"marjaostaja":
+			return OSTAJA_LINES.pick_random()
 		"kirjastoauto":
 			return Kirjastoauto.LINES.pick_random()
 		"tyokkari":
@@ -12760,6 +12875,9 @@ func _make_mopo_trip() -> void:
 				return "" if _vvaala_auki() else _vvaala_kiinni_teksti()
 			if id == "urheilutalo" and is_open("salibandy"):
 				return ""
+			if id == "marjaostaja":
+				return "" if _between(clock_min, OSTAJA_AUKI) else "Marjanostaja lajittelee laatikoita: punnitus klo %d–%d." % [
+					int(OSTAJA_AUKI.x / 60.0), int(OSTAJA_AUKI.y / 60.0)]
 			return closed_text({"kmarket": "kauppa", "siitari": "siitari", "lava": "lava", "apteekki": "apteekki", "urheilutalo": "urheilutalo"}[id]) if id in ["kmarket", "siitari", "lava", "apteekki", "urheilutalo"] else ""
 		mopo_trip.door_hidden = func(id: String) -> bool: return (id == "kokko" and not _juhannus()) or (id == "viski" and "viski" in viina_found) or \
 			(id == "katko" and asema_katkot.get("vaala", 0) != 1) or (id == "portti" and _lava_pass_now() != "") or (id == "klaffipoyta" and klaffipoyta) or \
@@ -15095,6 +15213,11 @@ func _on_vaala_door(id: String) -> void:
 			_start_boat_vaala("satama")
 		"muikku":
 			_start_muikku()
+		"marjaostaja":
+			if not _between(clock_min, OSTAJA_AUKI):
+				_show_message("Marjanostaja nostelee laatikoita autoon: \"Punnitus kahesta kaheksaan. Tuu sillon.\"", 3.0)
+				return
+			_talk_open("marjaostaja", mopo_trip.vaala.marja_ostaja)
 		"lintu":
 			_start_lintu()
 		"keisarintie":
@@ -17141,6 +17264,7 @@ func _load_game() -> void:
 	# halot ja rikkinäinen drooni.
 	bucket = cfg.get_value("peli", "ampari", {})
 	eila_piirakka_day = cfg.get_value("kauppa_auto", "piirakka", -1)
+	marja_roska = cfg.get_value("peli", "roska", 0.0)
 	var fs: Array = cfg.get_value("peli", "poimitut", [])  # [indeksi, kasvaa takaisin -päivä]; paikat seedillä, järjestys pysyy
 	for e in mokki_forage:
 		e.taken = false
@@ -17456,6 +17580,7 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("paapeli", "marjapaikat", mokki_forage_revealed)
 	cfg.set_value("peli", "ampari", bucket)
 	cfg.set_value("kauppa_auto", "piirakka", eila_piirakka_day)
+	cfg.set_value("peli", "roska", marja_roska)
 	var poimitut := []
 	for i in mokki_forage.size():
 		if mokki_forage[i].taken:
@@ -19402,7 +19527,7 @@ func inventory_items() -> Array:
 	add.call("viina", "Kätköviina", viina_pullot, "Pulloja mökin metsän kätköistä · T ottaa huikan",
 		{"food": true, "use": "viina", "use_label": "ota huikka"})
 	for k in BERRIES:
-		add.call(k, k.capitalize(), bucket.get(k, 0), "litraa ämpärissä · T syö litran · kauppa-auton Eila ostaa",
+		add.call(k, k.capitalize(), bucket.get(k, 0), "litraa ämpärissä · roskaa %d %% · T syö litran · Eila ja Vaalan ostaja ostavat" % roundi(marja_roska * 100.0),
 			{"food": true, "use": k, "use_label": "syö litra"})
 	for k in MUSHROOMS:
 		add.call(k, k.capitalize(), bucket.get(k, 0), "litraa sienikorissa · paista kesäkeittiön pannulla · Eila ostaa")
@@ -20213,7 +20338,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit":
+				"omakotitalo", "lintubongaus", "marjaostaja", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
@@ -20223,6 +20348,7 @@ func _maybe_screenshot() -> void:
 			# oma_auto (#131): vaihtoautoliike, osto, ajo, kulut ja matkat Vaalaan (rikos/oma_auto.gd).
 			# omakotitalo (#130): Hakakatu 14:n kauppa, sisätila ja aamut (rikos/omakotitalo.gd).
 			# lintubongaus (#111 idea 7): Sahanrannan luontopolku, kiikari ja muistikirja (lintubongaus.gd).
+			# marjaostaja: Vaalan marjanostaja K-Marketin pihalla, punnitus, roskat ja perkaus (marjaostaja.gd).
 			# sotku (#111 idea 19): sotilaskodin linjasto, sisar ja varusmiesjono (sotku.gd).
 			# bingo (#111 idea 16): City Bingon bingoilta, kortit, leimat ja huuto (bingo.gd).
 			# kirjastoauto (#111 idea 4): kirjastoauto pihatien päässä ja hyllypeli (kirjastoauto.gd).

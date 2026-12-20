@@ -170,9 +170,15 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   **Myynti:** kauppa-auton Eila ostaa pihatien päässä marjoja ja sieniä noin puolella Vaalan hinnasta (puolukka 0,60,
   mustikka 0,80, kantarelli 1,80, herkkutatti 1,50 mk/l) ja enintään 4 l päivässä, koska Neittävällä jokainen poimii itse.
   Rahat ovat rehellisiä ansioita. Kahdesta litrasta mustikoita Eila leipoo piirakan, joka on valmis seuraavalla käynnillä:
-  mustikkapiirakka reppuun ja puolikas Santulle (luottamus +2, kerran päivässä). Vaalan ostaja ja Kajaanin torimyynti
-  maksavat enemmän, mutta vaativat matkan (tulossa). Keksittyä: hinnat (arvioita pelin hintatasolla, V-282), Eilan
-  päiväraja ja repliikit.
+  mustikkapiirakka reppuun ja puolikas Santulle (luottamus +2, kerran päivässä). **Vaalan marjanostaja Toivo** seisoo
+  K-Market Tervaportin pihan perällä valkoisen pakettiauton vieressä (pöytä, lattiavaaka, laatikkopinot ja kyltti OSTETAAN
+  MARJOJA JA SIENIÄ) klo 14–20. Hän punnitsee kiloina (litra puolukoita 0,65 kg, mustikoita 0,62, kantarelleja 0,35,
+  herkkutatteja 0,4) ja maksaa päivän hinnan: perushinta puolukka 1,85, mustikka 2,60, kantarelli 10,00 ja herkkutatti
+  7,50 mk/kg vaihtelee sadon mukaan ±15 % (sama koko päivän), litralta noin kaksi kertaa Eilan hinta, eikä päivärajaa ole.
+  Marjoissa on roskia: jokainen poiminnan räpellys tuo lehtiä ja raakoja (3 % pohja, +3 % räpellykseltä, enintään 30 %,
+  ämpärin osuus litroilla painotettuna, näkyy repussa), ja ostaja vähentää ne hinnasta. Pöydällä perkaus vie 10 min ja
+  jättää 3 %. Sienistä ei vähennetä. Kajaanin torimyynti maksaa vielä enemmän, mutta vaatii matkan (tulossa). Keksittyä:
+  hinnat ja tiheydet (arvioita pelin hintatasolla, V-282), Eilan päiväraja, Toivo, hänen autonsa ja repliikit.
 - **Viiniä ja viinakätköjä:** pihan saaviin tehdään kotiviiniä (marjat ämpäristä, hiiva, sokeri); valmis viini on mökkibileet
   (onnellinen loppu, jonka jälkeen viinin teko lukitaan lupauksella). Mökin metsissä on vanhoja viinakätköjä (seitsemäs
   Ranta-Rosvolla), joiden paikat näkyvät minikartalla löydettyään.
@@ -419,6 +425,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   vasemmalla seinällä on Alkon hylly (Koskenkorva). Pankkiautomaatti (Otto., 20 mk kerran päivässä, joskus oikuttelee)
   on kaupan seinällä (toinen Otto osuuspankin seinässä, sama päiväraja). Maksamatta ulos juoksemalla (juoksukaljat) kauppias lähtee perään ja nimismies tulee
   jalan. Kaupan edustan penkillä istuu kaksi mummoa, ja vieressä seisoo kolmas rollaattorinsa takana keppi kahvassa.
+  Pihan perällä on iltapäivisin marjanostaja (ks. Marjat ja sienet).
 - **Lotto:** K-Marketin kassan vieressä on Veikkaus-piste (sininen teline, VEIKKAUS-kyltti). E avaa lottokupongin
   lähikuvaan: 7 numeroa 39:stä ruksataan kynällä (Q pikapoiminta), kuponki (1 mk) maksetaan kassalla. Arvonta on
   lauantaisin klo 20.45 Siitarin telkkarista (20.30–22): pelaaja katsoo arvontaa, osumat näkyvät omalla rivillä, ja voitto
