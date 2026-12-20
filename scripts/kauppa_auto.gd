@@ -105,6 +105,8 @@ func _ready() -> void:
 	_aukko.visible = false
 	seller = Looks.make(_model, EILA)
 	_driver = Vehicles.kuski(_model, "hiace", EILA)  # ajaessa Eila ratissa, pysähtyneenä luukulla (_open)
+	seller.name = "Eila_luukulla"  # nimet NIVELRAJA-riveihin (V-286: sama istuinmitoitus kuin kirjastoautossa)
+	_driver.name = "Eila_ratissa"
 	seller.position = Vector3(1.75, 0, 0.7)
 	seller.rotation.y = -PI / 2.0  # kasvot ulos kyljestä (+X): hahmon etusuunta on -Z
 	seller.visible = false

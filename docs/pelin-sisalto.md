@@ -37,7 +37,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   herättävät mökin kuistilta. Ks. [tarinarunko.md](tarinarunko.md) "Tila pelissä".
 - **Luku 1 Arki (#161):** sääntökuplan jälkeen Santtu näyttää kuistin patjan, savusaunan ja huussin (pelaajan ei tarvitse
   seurata). Sen jälkeen päiväkirjan ensikerrat: kahvi Santun pannusta, halko pinosta ja kalja kannolla (vieraan kanto Santun
-  vieressä, molemmat kasvot pihan nuotiolle, E istuu ja avaa kaljan, E nousee). Hommia kolme päivää, joista kaksi vähintään 3 tähteä. Ensimmäisissä
+  vieressä, molemmat kasvot pihan nuotiolle, E istuu ja avaa kaljan, E nousee; ilman omaa kaljaa kannon lähellä oleva Santtu ojentaa ensimmäisen, muuten vihje neuvoo kauppa-autoon). Hommia kolme päivää, joista kaksi vähintään 3 tähteä. Ensimmäisissä
   savusaunan löylyissä Santtu kysyy, mitä tapahtui. Kun ensimmäisen oman ruoan (itse savustettu kala tai savustimen
   makkara) syö illalla (18–04) mökillä, välikohtaus kuistin penkillä Santun kanssa. Ks. [tarinarunko.md](tarinarunko.md).
 - **Päivä:** kello kulkee, ja päivän tilat (stressi, nälkä, humala ym.) vaikuttavat pelaamiseen (ks. [tilat.md](tilat.md)).
@@ -150,7 +150,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   mustikkapiirakan (ks. Marjat ja sienet).
 - **Kirjastoauto** (#111 idea 4, `kirjastoauto.gd`, `kirjastoauto_game.gd`, `main.gd _kirjastoauto_logic`): Vaalan
   kunnankirjaston kirjastoauto kiertää syrjäkylät ja pysähtyy mökin pihatien päähän keskiviikkoisin klo 9–19, kun
-  kauppa-auto on jo käynyt (sama pysäkki Kaisuantiellä). Auto tööttää, kirjastonhoitaja Maire nousee oven viereen ja
+  kauppa-auto on jo käynyt (sama pysäkki Kaisuantiellä). Santtu kertoo autosta tiistaina ja keskiviikkona ennen auton tuloa
+  (klo 5–19): kerran päivässä juttuna ja kerran pihan kuplana. Auto tööttää, kirjastonhoitaja Maire nousee oven viereen ja
   odottaa hetken; puhu (E) ja nouse autoon. Sisällä hyllypeli (oma 3D-lavastus, näkymä käytävältä hyllyyn): laske Santun
   lainat tiskille, etsi Santun varaus hyllystä Mairen vihjeillä (hylly, sitten selän väri, sitten tekijä tai selän
   teksti; väärä kirja vie 3 s ja tuo seuraavan vihjeen) ja lainaa lopuksi itsellesi kirja ennen kuin auto lähtee

@@ -325,6 +325,42 @@ func _k4() -> void:
 	main.arki.tick(0.016)
 	main.state = "ulkona"
 	_ok(not main.arki.istuu and not w.seated, "K4 nousee tilan vaihtuessa")
+	# V-231: ilman kaljaa Santtu tarjoaa ensimmäisen, vain kerran; Santun ollessa poissa vihje kauppa-autosta.
+	var sv: bool = main.mokki.santtu.visible
+	var pu: Node = main.mokki.puuhat
+	var pm := pu.process_mode
+	pu.process_mode = Node.PROCESS_MODE_DISABLED  # puuhastelu ei vie Santtua kannolta kesken tarkistuksen
+	main.mokki.santtu.visible = true
+	main.mokki.santtu_go_home()
+	var st := 0.0
+	while main.mokki.santtu_out() and st < 30.0:
+		await _odota(0.25)
+		st += 0.25
+	t.firsts.erase("arki_kalja")
+	main.beers = 0
+	_pos(Mokki.GUEST_LOCAL + Vector3(0, 0, -0.6))
+	await _odota(0.3)
+	main._hint.text = ""
+	_ok(main.arki.kanto(false, near) and "Santtu tarjoaa" in main._hint.text,
+		"V-231 Santtu tarjoaa kaljan kannolla ('%s', Santtu %.1f m kannosta)" % [main._hint.text,
+		main.arki._xz(main.mokki.santtu.position, Mokki.GUEST_LOCAL)])
+	main.arki.kanto(true, near)
+	await _odota(0.5)
+	_ok(main.arki.istuu and "arki_kalja" in t.firsts and main.beers == 0,
+		"V-231 Santun kalja kannolla kirjaa arki_kalja (istuu %s, oluita %d)" % [main.arki.istuu, main.beers])
+	main.arki.nouse()
+	main._hint.text = ""
+	main.arki.kanto(false, near)
+	_ok(not "Santtu tarjoaa" in main._hint.text, "V-231 tarjous vain kerran ('%s')" % main._hint.text)
+	t.firsts.erase("arki_kalja")
+	main.mokki.santtu.visible = false
+	main._hint.text = ""
+	main.arki.kanto(false, near)
+	_ok("kauppa-auto" in main._hint.text, "V-231 Santtu poissa: vihje kauppa-autosta ('%s')" % main._hint.text)
+	main.mokki.santtu.visible = sv
+	pu.process_mode = pm
+	if not "arki_kalja" in t.firsts:
+		t.firsts.append("arki_kalja")
 
 
 ## K11: kuistin ilta. Aamulla syöty ei kuluta lippua, illalla laukeaa kerran, Santun kala ei ole oma.

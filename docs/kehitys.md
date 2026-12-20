@@ -102,10 +102,11 @@ joten toinen ajo alkaa humalassa.
 kaatumiset, juoksun huippu), ylihumalan varoitus, sammuminen illalla (päivä vaihtuu) ja mopon `_drunk_inputs` (kaasun
 viive, silmien räpsähdys). `scene korkkikansio`: kaikki korkit kansioon, Korkit-välilehti ja suurennukset.
 `aja.sh tscn tools/testit/korkit_kuvat.tscn`: kaikkien korkkien kansikuvat isona ja kansion koossa.
-`aja.sh scene mokkihelikopteri`: helikopterikisa laiturilla (`helikopteri_game.gd`): valinta Santulla saunan jälkeen,
+`aja.sh --kiintea scene mokkihelikopteri`: helikopterikisa laiturilla (`helikopteri_game.gd`): valinta Santulla saunan jälkeen,
 pelaajan lantiota ohjaa tekoäly täydellä taidolla, kuvat vaiheista (aloitus, temppukortti, jokainen temppu, Torkun SEIS,
 tulos, loppu), penis kuvassa vähintään 40 px, reisien läpimeno (raja 3 cm), täydellä taidolla vähintään 6 p tempulta ja
-paluu pihalle.
+paluu pihalle. `--kiintea`, koska reaaliajassa pitkä ruutu (kuvankaappaus, kuorma) voi pudottaa temppujen pisteitä
+(V-318); `HELI pisin ruutu` kertoo pisimmän ruudun, ja yli 1/20 s:n ruudusta tulee varoitus.
 `aja.sh tscn tools/testit/tynnyri_kuvat.tscn`: tynnyrisauna yksinään (ehjä ja rikki ulkoa, välianimaation sisusta
 sisältä sekä leikkauksina ylhäältä ja kyljestä). Samat kamerat joka versiossa: ajamalla sen myös mainin työpuussa
 saa ennen/jälkeen-vertailun.
@@ -331,7 +332,7 @@ ei hiljaisuutta, tulos ≥ 0,95, musiikki soi ja hiljenee juonnon alle), palkan,
 päivässä. Erillinen virhepeli: vastaamaton puhelu, tekno (pomo soittaa), väärät levyt ja myöhästely (hiljaisuus ≥ 4 s,
 tulos < 0,5). Lopuksi Esc-taukovalikko Kajaanin kadulla ja kirjastossa (avaus ja sulku, V-243), kuulokkeiden tauko
 valikon yli (`stream_paused` säilyy, V-186) ja viimeisenä häviö (yliannos) kirjastossa: kirjasto ja Kajaani kiinni, herätys kotona
-(`_lose_kajaani`, V-263). Virhepelin väärä levy valitaan niin, ettei se ole teknoa eikä EI LÖYDY (V-265). Kuvat `_kj_talo`, `_ovi`, `_aloitus`, `_puhelin`, `_puhelu`, `_kortisto`, `_keltainen`, `_juonto`,
+(`_rikos_loppu` → `_lose_kajaani` kuten `rikos/yliannos.gd`, V-263). Virhepelin väärä levy valitaan niin, ettei se ole teknoa eikä EI LÖYDY (V-265). Kuvat `_kj_talo`, `_ovi`, `_aloitus`, `_puhelin`, `_puhelu`, `_kortisto`, `_keltainen`, `_juonto`,
 `_loppu`, `_pomo`, `_huono_juonto`, `_huono_loppu`, `_kajaani_lopussa`, `_kajaani_esc`, `_kirjasto_esc`, `_kirjasto_wasted`, `_kirjasto_wasted_aamu` ja `_dj_koottu`. Peli etenee testissä
 `advance`-askelin (`bot`).
 `--scene=teatteri` (`tools/testit/teatteri.gd`): kaupunginteatterin lavamies (`teatteri_game.gd`). Tarkistaa oven
@@ -807,7 +808,10 @@ teksti "Ladataan…"), ja liitos puuhun ja yhdistäminen (~1 s) tehdään done-k
 kiertävään maisemaan (`menu.maailma_tausta`, `maailma_valmis`). Latausta vaativat valinnat (Jatka peliä, Uusi peli, tallennuksen lataus) odottavat
 ruudulla "Ladataan…" (`menu.kun_valmis`); Lopeta sulkee pelin kesken olevan taustavaiheen jälkeen eikä tallenna (`main.lopeta_peli`).
 Valikko näkyy 0,2–1,6 s käynnistyksestä (ennen 8,2 s), lataus valmis 8,8–9,1 s. `--ei-ennakkovalikkoa` palauttaa latausruudun.
-Käynnistys avaa valikon myös ilman tallennusta; silloin "Aloita peli" toimii kuten "Uusi peli" (kenttä uudelleen alkuvideon kanssa).
+Käynnistys avaa valikon myös ilman tallennusta; silloin "Aloita peli" toimii kuten "Uusi peli" (kenttä uudelleen alkuvideon kanssa),
+ja valikko odottaa valintaa kuten selaimessa (alla) eikä rakenna maailmaa turhaan: valinta lataa kentän heti (`main.gd odota_valinta`,
+V-229; ennen "Aloita peli" odotti taustalatausta noin minuutin). Skriptit, jotka odottavat latausta tuoreella HOMEella
+(`selain_valimuistit.gd`, `sulkeminen.gd`, `matka_tokkiminen.gd`), käynnistävät siksi latausruudulla (`skip_menu`); `kaantyyko.sh` `--ei-ennakkovalikkoa`.
 **Selaimessa** (ei säikeitä) rakennus valikon takana jumittaisi valikon, joten valikko vain odottaa: maailma rakennetaan vasta "Jatka peliä"
 -valinnan jälkeen latausruudussa (`menu.odottaa_valintaa`, signaali `valittu`), ja kentän uudelleen lataavat valinnat (Uusi peli, Aloita
 peli, Lataa peli) toteutuvat heti (`kun_valmis(cb, true)`), jolloin maailmaa ei rakenneta turhaan. Työpöydällä samaa kokeilee
@@ -827,7 +831,10 @@ erissä (`taustarakennus.gd liita_vaiheittain`), mopo ja jokainen liikenneauto o
 rikosjuonet osa kerrallaan (`main.gd _rikos_init_vaiheittain`), mökin piha vaihe kerrallaan ja sen metsä raivausruudukkoineen taustasäikeessä
 (`mokki.gd ensure_built_vaiheittain`, `Taustarakennus.saie`) ja Kaisuan tila vaihe kerrallaan (`kaisua.gd build_vaiheittain`; `built` on tosi
 vasta lopussa, ja `build()` kesken rakennuksen ajaa loput heti). Pisin jähmettymä 1,9 s -> 0,58 s (V-189).
-Mittari `tools/testit/ennakkovalikko.gd` (`JATKA=1`, `UUSI=1`, `LOPETA=1`, `KUVA=<alku>`).
+Mittari `tools/testit/ennakkovalikko.gd` (`JATKA=1`, `UUSI=1`, `LOPETA=1`, `KUVA=<alku>`). `KAMPPA=1 JATKA=1`: kämppäkodin
+jatko (luku 6) oikean päävalikon kautta (V-262). Aja omalla kodilla, jonka
+`Library/Application Support/Godot/app_userdata/Normipäivä/normipaiva.cfg` on kopio testitallennuksesta:
+`HOME=<koti> KAMPPA=1 JATKA=1 tools/testit/godot_jono.sh --path . --script tools/testit/ennakkovalikko.gd`.
 
 **Tarinan läpipeluu** `tools/testit/lapipeluu.gd` (2026-12-11): uusi peli tyhjällä HOME:lla päävalikosta ("Aloita peli", alkuvideo, avaus) ja luku 1 Arki oikeilla syötetapahtumilla (`Input.parse_input_event`, jotta myös keskusteluikkunat saavat ne): Santun luo (sääntökupla ja esittely), puhe, halko, kanto, tupa, kahvi, yö ja päivän 2 aamulappu ja päiväkirja. Siirrot kohteelle teleporttina. Tulostaa vihjeet ja viestit (`LP`), jumit (`TESTI VIKA jumi`) ja kuvat KUVA-kansioon: `HOME=$(mktemp -d) KUVA=/tmp/lp godot --path . --script tools/testit/lapipeluu.gd`. Pullin jälkeen aja ensin `godot --headless --import --path .`, muuten uudet mallit (esim. `*_lisa.glb`) eivät lataudu.
 **Taustarakennus** (`scripts/taustarakennus.gd`): `aja` irrottaa kartan puusta ja ajaa vaiheet omassa säikeessään (Thread) (vaiheet eivät saa käyttää
@@ -865,8 +872,10 @@ yksi maailma, jossa tiivistetty tie yhdisti ne.
   (`_road_tree_clear`). Data on 1:1 omassa kansiossaan (`assets/vaala/yksi/`, ks. "Vaalan kartta 1:1" alla).
 - **Raja ja siirto:** mopolla suunnattu ylitys (`mopo_trip.gd _raja_check`): Neittävällä rajaviiva B (`vaala.gd RAJA_B` (-20, -442),
   50 m Keisarintien risteyksen (-66, -422) itäpuolella, reittiä noin 0,5 km pihasta; suunta `RAJA_B_DIR` itään, puolipituus
-  `RAJA_B_HALF` 22 m, koska Keisarintie kulkee 30 m sivussa) ja varaviiva itäkäytävän päässä (`RAJA_B_KAYTAVA`, `_raja_lines`:
-  Neittäväntielle B:n taakse pääsee Keskimmäisentien polkua (159, -521) pitkin). Lähemmäs ei voi: Neittäväntien länsihaara
+  `RAJA_B_HALF` 22 m, koska Keisarintie kulkee 30 m sivussa) ja varaviiva itäkäytävän päässä (`RAJA_B_KAYTAVA`, `_raja_lines`).
+  Neittäväntielle B:n taakse pääsee Keskimmäisentien polkua (159, -521) pitkin tai metsän kautta: mopolla päätielle tulo polun
+  risteyksen itäpuolella (`RAJA_B_POLKU` (175, -528), tie alle `RAJA_B_TIE_M` 12 m:n päässä, `mopo_trip.gd _b_takana`) on
+  ylitys (V-57), joten varaviivalle asti ajetaan vain metsää pitkin. Lähemmäs ei voi: Neittäväntien länsihaara
   vie Nuojuankoskelle, Keskimmäiselle ja Salmisille. Matka rajalle `mopo_trip.raja_s()` (HUD, välianimaation matka), Vaalassa paluuviiva päätiellä `PALUU_VAALA_M` = 110 m ennen J:tä länteen. Ylitys -> signaali `raja(suunta)` ->
   `main.gd _on_mopo_raja` ajaa välianimaation `cutscene.gd mopo_ride` (mopo, kuski ja kyytiläinen maantiellä, tienviitta), siirtää kellon
   kerran `HOP_MOPO` (20 min) ja kutsuu `mopo_trip.siirra(alue, paikka, suunta)` (`saapuminen`: Vaalaan päätielle `SAAPUMINEN_VAALA_M` =
@@ -880,7 +889,9 @@ yksi maailma, jossa tiivistetty tie yhdisti ne.
   oikean alueen sisällä, esim. urheilutalo). Jalan jätetty parkkimopo jää omalle kartalleen (V-03, `mopo_trip.gd _mopo_kartalle`,
   `set_world`issa ja `sync_world`issa): toisen kartan alueella (`world_at`, Neittävälle 50 m:n vara) se on piilossa ja pois
   prosessista (`mopo_toisella`, `resume` ei herätä sitä), `park_safe` ei siirrä sitä, ja se palaa näkyviin samaan paikkaan, kun
-  sen kartta on taas aktiivinen. `main.gd _mopo_home` ja `start` nollaavat lipun.
+  sen kartta on taas aktiivinen. `main.gd _mopo_home` ja `start` nollaavat lipun. Mökin tilassa piilossa oleva mopo näkyy
+  minikartan reunalla, ja mökin tilan tallennus säilyttää sen paikan (`_jatko_ulko` "nakyvissa", `_jatka_mokki` piilottaa
+  sen `_mopo_kartalle`lla).
 - **Viittaukset:** `mopo_trip.vaala` = Vaalan kohteet (lava, keskusta, asema, satama, Uitto, rikokset Vaalassa), `mopo_trip.neittava` =
   mökki ja järviseutu (Salminen, tynnyrisauna, laavu, kalastus, drooni, mökin mopopaikka), `mopo_trip.world` = pelaajan kohdan kyselyt
   (maasto, vesi, kahlaus, autovarkaus, takaa-ajon maa). `main.gd _alue()` palauttaa kartan.
@@ -919,8 +930,9 @@ päättyvät kääntöpaikkaan, Sotkamontie ja Kettukalliontie ovat ruudukon ulk
   (`_start_mopo(false, true)`), ja alueelle tultaessa se päättyy (`finished("home")`). Kompassi näyttää toisen kartan kohteeseen
   rajan kautta (`target_global`).
 - **Testit:** `--scene=kaksikarttaa` (mopolla B:n yli ja takaisin: kartta, kello, saapumispaikka, mökin näkyvyys, kuvat välianimaatiosta,
-  saapumisista, minikartoista ja paperikartoista; jalan rajalla), `tools/testit/aja.sh --ei-kuvia tscn tools/testit/kaksi_karttaa.tscn`
-  (molempien karttojen rakennus: ovet, raja B ajettava), `--scene=yhteinenmaailma`, `--scene=yhteinenajo`, `--scene=vaala_ajo --ajo=yhteys`
+  saapumisista, minikartoista ja paperikartoista; jalan rajalla; rivit `KK V-03`, `KK V-07`, `KK V-57` ja `KK V-58`),
+  `tools/testit/aja.sh --ei-kuvia tscn tools/testit/kaksi_karttaa.tscn` (molempien karttojen rakennus: ovet, raja B ajettava,
+  `KK V-06` mokki_map), `--scene=yhteinenmaailma`, `--scene=yhteinenajo`, `--scene=vaala_ajo --ajo=yhteys`
   (molemmat kartat) ja `neittavan_tiet`. Mitatut luvut: J = Pahalahdentien alku (362,35, -609,52), päätien näyte 459-460 (s 9772-9847);
   raja B (-20, -442), varaviiva (600, -714); Neittäväntie OSM (-79,-416) -> (159,-521) -> (709,-762).
 
@@ -978,7 +990,10 @@ jälkikäsittelyskriptit on poistettu (`tools/vanhat/`).
   (sinne pääsee vain kartan ulkopuolelta), mallien suorakaiteet etupihoineen (polut) ja polkujen päät rakennusten
   seinillä (OSM:n polku vie ovelle; ajoalue ei ulotu seinään).
 - **Siirto:** `mopo_trip.gd` laskee saapumisen ja paluuviivan J:stä tietä pitkin (`vaala.risteys`), ja välianimaation matka
-  (`mopo_matka()`) on Vaalan saapumisen todellinen `s` miinus Neittävän tien pituus. Paperikartta rajataan paluuviivan
+  (`mopo_matka()`) on Vaalan saapumisen todellinen `s` miinus Neittävän tien pituus. Vaalan `s` on leivottu vanhalla, noin
+  17 m lyhyemmällä pihatiellä, joten siihen lisätään `neittava.pihatie_ero` (`_trim_to_neittava`: ajossa laskettu miinus
+  leivottu `s` rajalla B, V-58). Paluun HUD (`real_left`, kohde Paapeli) laskee paluuviivalta Neittävän saapumiseen samoin
+  tietä pitkin eikä `mopo_matka()`:lla, joka on B:stä Vaalan saapumiseen (noin 10 m pidempi). Paperikartta rajataan paluuviivan
   takaa sen suunnassa (1:1: etelään Vuolijoentietä).
 - **Sijainti maailmassa:** Vaalan kartta on paikallisesti x 6 600-9 000, z -6 800..-4 500, joten maailmassa (`VAALA_POS`)
   x n. 19 600-22 700. Hyppy karttojen välillä (`mopo_trip.sync_world`) tunnistaa kartan karttojen ruudukoista (ennen |x|, |z| < 6 000),
@@ -1148,7 +1163,8 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
 - **Look-avaimet**: `model` (male/female), `belly`/`bulk` (tyyppi: heavy/slim), `old` tai `perm_col` (old), `mpfb_kind` pakottaa
   tyypin, `mpfb_shirt` (short/long/tube/bikini/none), `mpfb_pants` (long/short/brief/bikini/none; bikini vain naisilla), `barefoot`, `body_hair_amt`, `hair`, `shoe`, `string_bikini`. Vanha
   shader-vaatejärjestelmä (Quaternius) on edelleen `character.gd:ssä`; `look.mpfb = false` käyttää sitä.
-- **Kuvat ja mittaus**: `tools/testit/aja.sh tscn tools/testit/mpfb_hahmot.tscn [rivi|maa]`. `maa` mittaa jokaiselle tyypille
+- **Kuvat ja mittaus**: `tools/testit/aja.sh tscn tools/testit/mpfb_hahmot.tscn [rivi|maa]` (`maa` ei ota kuvia: aja
+  `aja.sh --ei-kuvia tscn ... maa`, muuten aja.sh antaa VIKA kuvia=0). `maa` mittaa jokaiselle tyypille
   korjauksen jalkapohjan nostoon (`SOLE` `mpfb_rig.gd`:ssä): hahmo on jo nostettu, joten uusi arvo = SOLE + tulos, ja
   0 tarkoittaa, että nosto on kohdallaan. Älä kopioi tulosta sellaisenaan SOLEen. Mittaus tehdään lenkkarilla (shoes05);
   muiden kenkien pohjan ero on `Mpfb.SHOE_DROP`issa (shoes01 13 mm, `kengat.tscn --e3`).
@@ -1310,13 +1326,18 @@ lähtöpaikkaan eikä retkelle), Vaala jalan (juoksukaljojen kauppias perässä,
 pysyvät; Vaala vaiheittain kuten käynnistyksessä, ja turnajaiskenttä haetaan latauksen aikana), Siitari (kaljakassi
 kävelijällä), Kajaani kadulla (saapumisen tallennus osoittaa Kajaaniin, Vaalan mopo paikallaan, jatkon jälkeen paluujuna
 Vaalaan: Vaalan kartta rakentuu matkalla taustasäikeessä, ja tallennettu ratsia ja tutka palaavat silloin) ja kirjastossa
-(Kajaani vaiheittain), vanha tallennus ilman paikkaa (mökin piha, hommat ja yöputki
-säilyvät), ei-vapaana tehdyn tallennuksen uusinta ensimmäisellä vapaalla ruudulla, tallennuspaikka 5, kämppä sisältä ja
+(Kajaani vaiheittain), Pitkä Taneli kadulta (illan tilanne säilyy, ovesta Linnankadulle), herätys Valjuksesta (aamun paikka
+on levyllä jo seuraavalla ruudulla, vaikka sulkemisen tallennus osuisi herätyksen ruudulle; jatko hotellin ovelta eikä
+kotoa), vanha tallennus ilman paikkaa (mökin piha, hommat ja yöputki
+säilyvät), ei-vapaana tehdyn tallennuksen uusinta ensimmäisellä vapaalla ruudulla, tallennuspaikka 5, kämppä sisältä
+(vaimon soitto: puhelin soi tallennettaessa ja jatkossa uudelleen) ja
 kämppäkoti (vain kun `scripts/kamppa_interior.gd` on, muuten "ei tarkistettu"; testitynkä ei liiku, joten liiketesti
 vain oikealla kämpällä) ja "Aloita päivä alusta" (aamun
-tallennus). Alkuperäinen testitallennus ja paikka 5 palautetaan lopuksi (myös katkenneen ajon jälkeen varmuuskopiosta
+tallennus). Viimeisinä Kaisuan traktorin ratista (jatko jalan koneen vierestä, traktori tallennetussa paikassa) ja Pitkä
+Taneli taksilla (illan tilanne ja taksin hinta säilyvät, kotipihan kävelijä odottaa; ovesta taksi kotiin ja uusi päivä).
+Alkuperäinen testitallennus ja paikka 5 palautetaan lopuksi (myös katkenneen ajon jälkeen varmuuskopiosta
 `user://tallennus_jatko_varmuus.bin` seuraavan ajon alussa, jolloin ajo on jonon lukon alla). Ajo kestää uudelleenlatausten
-takia: `GODOT_AIKARAJA=1800`. Kuvat `_<tapaus>` jokaisesta jatkosta. Vianetsintään osa tapauksista: `TJ_TAPAUKSET=vaala_jalan,
+takia: `GODOT_AIKARAJA=2400`. Kuvat `_<tapaus>` jokaisesta jatkosta. Vianetsintään osa tapauksista: `TJ_TAPAUKSET=vaala_jalan,
 vaala_mopo,siitari,kajaani_ulko,kajaani_sisa` (pilkuin, järjestyksessä; Vaalan tapaukset alkavat `_test_mopo`-kutsulla).
 `TJ_KOPIO=<kansio>` kopioi jokaisen tapauksen tallennuksen kansioon (`<tapaus>.cfg`), esim. ennakkovalikon mittaukseen
 omassa kodissa: `HOME=<koti> JATKA=1 tools/testit/godot_jono.sh --path . --script tools/testit/ennakkovalikko.gd`, kun

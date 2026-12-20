@@ -10,6 +10,10 @@ var t := -1.0
 
 
 func _initialize() -> void:
+	if not FileAccess.file_exists("user://normipaiva.cfg"):
+		# Ilman tallennusta päävalikko odottaa valintaa eikä rakenna maailmaa (V-229): latausruutu rakentaa sen.
+		load("res://scripts/main.gd").skip_menu = true
+		print("SULKEMINEN ei tallennusta: latausruutu; sulkeminen valikon takaisen taustarakennuksen aikana ei tarkistettu")
 	main = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	current_scene = main

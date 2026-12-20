@@ -5,8 +5,8 @@ extends Node3D
 ## Hiiren pystyliike kallistaa kameran gimbaalia. Vasen nappi / Enter ottaa ilmakuvan: tunnetut paikat ja hahmot
 ## (pois-lista) tunnistetaan kuvasta ja tallentuvat kokoelmaan (photographed-signaali). V vaihtaa FPV- ja
 ## seurantakameran, H palaa kotiin, F laskeutuu alustalle (vain alustan lähellä).
-## Akku riittää viideksi minuutiksi; 20 %:ssa varoitus, 8 %:ssa automaattinen paluu kotiin. Yli kantaman
-## signaali heikkenee ja drooni palaa itse. Kova törmäys maahan, taloon tai puuhun rikkoo droonin.
+## Akku riittää viideksi minuutiksi; 20 %:ssa varoitus, 8 %:ssa automaattinen paluu kotiin. Lentoalueen rajalla
+## (in_bounds, mökiltä MOKKI_DRONE_R) drooni kääntyy takaisin. Kova törmäys maahan, taloon tai puuhun rikkoo droonin.
 ## main.gd:n lapsi, paikka = laskeutumisalusta; body liikkuu maailmassa (tutka, kompassi ja kartta seuraavat sitä).
 ## Lennetään mökin pihan alustalta: maanpinta, vesi ja lentoalue annetaan kutsuttavina
 ## (oletuksena terrain.gd:n maasto; lentoalue in_bounds on annettava).
@@ -22,8 +22,6 @@ const SPORT := 19.0
 const VSPEED := 4.0
 const YAW_KEY := 1.6
 const MAX_ALT := 120.0  # EU:n avoimen luokan korkeusraja lähtöpisteestä
-const RANGE := 2700.0  # kantama alustalta (luku jäi poistetusta kylästä, jossa se yletti tekojärvelle asti)
-const RANGE_WARN := 2300.0
 const CRASH_SPEED := 7.5
 const BATTERY_S := 300.0
 const RTH_ALT := 40.0
@@ -267,7 +265,6 @@ func _physics_process(delta: float) -> void:
 	elif pos.y > floor_y + 0.4:
 		_landed = false
 	_tick_battery(delta, sport)
-	_tick_range()
 	_update_visuals(delta)
 
 
@@ -287,14 +284,6 @@ func _tick_battery(delta: float, sport: bool) -> void:
 	if battery <= 0.0:
 		battery = 0.0
 		_crash("Akku loppui kesken lennon!")
-
-
-func _tick_range() -> void:
-	var d := _home_dist()
-	if d > RANGE_WARN:
-		_warn_once("range", "Signaali heikkenee...")
-	if d > RANGE and _mode == "fly":
-		_start_rth("Signaali katkesi: drooni palaa kotiin.")
 
 
 func _start_rth(msg: String) -> void:
