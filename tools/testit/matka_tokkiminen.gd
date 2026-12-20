@@ -13,6 +13,7 @@ var musta_ennen := false  # edellinen ruutu oli mustaa (välianimaation häivyty
 var mustat := 0
 var matka := OS.get_environment("MATKA")
 func _initialize() -> void:
+	load("res://scripts/main.gd").skip_menu = true  # ilman tallennusta päävalikko vain odottaisi valintaa (V-229)
 	main = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 func _valmis() -> bool:

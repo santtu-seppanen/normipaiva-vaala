@@ -53,6 +53,15 @@ func _ready() -> void:
 			if nm.begins_with("Pants_") or nm.begins_with("Shirt_") or nm.begins_with("shoes"):
 				vika += 1
 				print("TESTI VIKA %s: saunassa %s" % [hahmot[i][0], nm])
+		# Pelaajan rannekello ja -koru jäävät saunassa pois (sauna_look "kello": false, V-234 f).
+		var ranne := []
+		for rn: String in ["Rannekello", "Rannekoru"]:
+			if ch.skeleton.get_node_or_null(rn) != null:
+				ranne.append(rn)
+		print("ASU %s: ranneasusteet %s" % [hahmot[i][0], ranne])
+		if not ranne.is_empty():
+			vika += 1
+			print("TESTI VIKA %s: saunassa %s" % [hahmot[i][0], ranne])
 	for v in [["edesta", Vector3(0, 1.0, -4.2)], ["sivulta", Vector3(4.2, 1.0, 0)], ["takaa", Vector3(0, 1.0, 4.2)]]:
 		cam.look_at_from_position(v[1], Vector3(0, 0.9, 0), Vector3.UP)
 		await _kuva("saunaasu_" + v[0])

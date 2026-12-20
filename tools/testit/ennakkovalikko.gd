@@ -3,11 +3,16 @@ extends SceneTree
 ## näkymiseen ja latauksen valmistumiseen sekä ruutujen välit latauksen aikana (valikon vaste). Ympäristö:
 ## KUVA=<polun alku> (kuvat _alku, _odotus, _valmis), JATKA=1 painaa "Jatka peliä" (ilman tallennusta "Aloita peli":
 ## kohtaus ladataan uudelleen alkuvideon kanssa) sekunnin kuluttua (odottaa latausta).
-## LOPETA=1 ja UUSI=1: ne valinnat kesken latauksen (UUSI poistaa testikodin tallennuksen).
+## LOPETA=1 ja UUSI=1: ne valinnat kesken latauksen (UUSI poistaa testikodin tallennuksen). Ilman tallennusta valikko
+## odottaa valintaa eikä rakenna maailmaa (V-229): "Aloita peli" (JATKA) ja "Uusi peli" (UUSI) lataavat kohtauksen heti
+## (yli 5 s = TESTI VIKA), ja ilman valintaa testi päättyy 3 s:n jälkeen (latauksen mittaus: LATAUSRUUTU=1).
 ## VALEIN=<ms>: kuva latauksen aikana tämän välein (_lataus_00, _01, ..., enintään 12), esim. tallennuksen jatkon
 ## vaiheittaisen rakennuksen aikana (main.gd _jatko_vaala_valmiiksi). LATAUSRUUTU=1: käynnistys kuten tallennuksen
 ## latauksen, "Päävalikkoon"-jatkon ja "Aloita päivä alusta" -valinnan jälkeen (skip_menu: latausruutu ilman valikkoa);
 ## ruutujen välit mitataan alusta latauksen valmistumiseen.
+## KAMPPA=1 (JATKA=1:n kanssa): tallennus kämppäkodiksi (Kiertotie 3) ilman paikkaa kuten vanha tallennus kämpässä, ja
+## "Jatka peliä" -valinnan jälkeen tilan pitää olla in_kamppa (V-262, main.gd _kamppa_jatka). Vaatii tallennuksen;
+## alkuperäinen palautetaan lopuksi (aja silti kopiolla, ks. docs/kehitys.md).
 ## HOME=$TMPDIR/normipaiva_ajot/home KUVA=/tmp/e godot --path . --script tools/testit/ennakkovalikko.gd
 var main: Node
 var t0 := 0
@@ -18,10 +23,18 @@ var gaps: Array[int] = []
 var kuvat := {}
 var painettu := false
 var latausruutu := OS.get_environment("LATAUSRUUTU") != ""
+var kamppa := OS.get_environment("KAMPPA") != ""
+var kamppa_alkup := PackedByteArray()  # KAMPPA: alkuperäinen tallennus, palautetaan lopuksi (_finalize)
 var t_kuva := 0
 var n_kuva := 0
+var tallennus := false  # tallennus käynnistyksessä (ilman sitä valikko odottaa valintaa, V-229)
+var t_painettu := -1  # valinnan hetki (JATKA, UUSI)
+var t_vaihtui := -1  # kohtaus vaihtui (Aloita peli, Uusi peli)
 func _initialize() -> void:
-	print("ENNAKKO tallennus on: %s" % FileAccess.file_exists("user://normipaiva.cfg"))
+	tallennus = FileAccess.file_exists("user://normipaiva.cfg")
+	print("ENNAKKO tallennus on: %s" % tallennus)
+	if kamppa:
+		_kamppakoti()
 	if latausruutu:
 		load("res://scripts/main.gd").skip_menu = true
 	main = (load("res://main.tscn") as PackedScene).instantiate()
@@ -35,6 +48,32 @@ func _kuva(nimi: String) -> void:
 	kuvat[nimi] = true
 	root.get_viewport().get_texture().get_image().save_png(OS.get_environment("KUVA") + "_" + nimi + ".png")
 
+## KAMPPA: tallennus kämppäkodiksi ilman paikkaa, tilannetta ja aamua (kuten tallennus_jatko.gd kamppa_koti).
+func _kamppakoti() -> void:
+	var polku := "user://normipaiva.cfg"
+	if not FileAccess.file_exists(polku):
+		print("TESTI VIKA KAMPPA=1 vaatii tallennuksen (kopioi testitallennus HOMEen)")
+		return
+	kamppa_alkup = FileAccess.get_file_as_bytes(polku)
+	var cfg := ConfigFile.new()
+	cfg.load(polku)
+	cfg.set_value("rikos_kamppa", "kamppa", "kiertotie")
+	cfg.set_value("rikos_kamppa", "muutto", true)
+	for s in ["paikka", "tilanne", "aamu"]:
+		if cfg.has_section(s):
+			cfg.erase_section(s)
+	cfg.save(polku)
+	print("ENNAKKO kämppäkoti: tallennus kämppäkodiksi (Kiertotie 3), ei paikkaa")
+
+## KAMPPA: alkuperäinen tallennus takaisin viimeisenä (peli tallentaa jatkon jälkeen itse ensimmäisellä vapaalla ruudulla).
+func _finalize() -> void:
+	if kamppa_alkup.is_empty():
+		return
+	var f := FileAccess.open("user://normipaiva.cfg", FileAccess.WRITE)
+	if f != null:
+		f.store_buffer(kamppa_alkup)
+		f.close()
+
 ## Jumi ja sen ruudun skriptien (process) ja fysiikan aika: erottaa skriptityön piirrosta (pipeline-käännökset, GPU).
 func _jumi(now: int) -> void:
 	print("ENNAKKO jumi %d ms (%.1f s), process %d ms, fysiikka %d ms" % [now - t_prev, (now - t0) / 1000.0,
@@ -43,6 +82,11 @@ func _jumi(now: int) -> void:
 func _process(_d: float) -> bool:
 	var now := Time.get_ticks_msec()
 	if not is_instance_valid(main):  # UUSI: kohtaus ladattiin uudelleen
+		if t_vaihtui < 0:
+			t_vaihtui = now
+			print("ENNAKKO uusi peli: kohtaus vaihtui %d ms valinnasta" % (now - t_painettu))
+			if not tallennus and t_painettu >= 0 and now - t_painettu > 5000:
+				print("TESTI VIKA uusi peli ilman tallennusta odotti taustalatausta %d ms (V-229)" % (now - t_painettu))
 		if current_scene != null and current_scene.get("_alkuvideo") != null:
 			print("ENNAKKO uusi peli: kohtaus ladattu uudelleen %d ms, alkuvideo %s" % [now - t0, is_instance_valid(current_scene._alkuvideo)])
 			var musa: AudioStreamPlayer = root.get_node("Sfx")._music
@@ -72,6 +116,9 @@ func _process(_d: float) -> bool:
 				_jumi(now)
 		t_prev = now
 		return false
+	if kamppa and menu.visible and main.state == "in_kamppa" and not has_meta("kamppa_auki"):
+		set_meta("kamppa_auki", true)
+		print("TESTI VIKA kämppäkodin jatko jo päävalikon ollessa auki (V-262)")
 	if t_valikko < 0 and menu.visible:
 		t_valikko = now
 		print("ENNAKKO valikko näkyvissä %d ms käynnistyksestä, lataa %s" % [now - t0, menu.lataa])
@@ -81,9 +128,21 @@ func _process(_d: float) -> bool:
 			_jumi(now)
 	if t_valikko >= 0 and now - t_valikko > 600:
 		_kuva("alku")
+	# Ilman tallennusta ja valintaa valikko vain odottaa (V-229): maailmaa ei rakenneta, joten latausta ei tule.
+	if not tallennus and menu.lataa and not painettu and t_valikko >= 0 and now - t_valikko > 3000 \
+			and OS.get_environment("JATKA") == "" and OS.get_environment("UUSI") == "" and OS.get_environment("LOPETA") == "":
+		painettu = true
+		if menu.odottaa_valintaa:
+			print("ENNAKKO ei tallennusta: valikko odottaa valintaa, maailmaa ei rakenneta (latauksen mittaus: LATAUSRUUTU=1)")
+		else:
+			print("TESTI VIKA ei tallennusta, mutta maailma rakentuu valikon takana ja Aloita peli odottaa sitä (V-229)")
+		main.lopeta_peli()  # ei quit(): taustarakennus voi olla kesken (sulkeutuu vaiheen jälkeen)
+		t_prev = now
+		return false
 	if OS.get_environment("JATKA") != "" and not painettu and t_valikko >= 0 and now - t_valikko > 1000:
 		painettu = true
-		print("ENNAKKO painetaan Jatka, lataa %s" % menu.lataa)
+		t_painettu = now
+		print("ENNAKKO painetaan Jatka, lataa %s, odottaa valintaa %s" % [menu.lataa, menu.odottaa_valintaa])
 		(menu._num_cbs[0] as Callable).call()
 	# LOPETA=1: "Lopeta" kesken taustarakennuksen (peli sulkeutuu vaiheen jälkeen). UUSI=1: "Uusi peli" ja vahvistus
 	# kesken latauksen (kohtaus ladataan uudelleen vasta, kun lataus on valmis, ja alkuvideo alkaa).
@@ -98,6 +157,7 @@ func _process(_d: float) -> bool:
 			looks.outfit = "farkut"  # edellisen pelin asu: uuden pelin pitää nollata se
 			looks.hat = "stetson"
 			menu._confirm_new()
+			t_painettu = now
 			(menu._num_cbs[0] as Callable).call()
 			print("ENNAKKO painettu Uusi peli ja vahvistus %d ms, odottaa %s" % [now - t0, menu._odottava.is_valid()])
 	if painettu and t_valmis < 0 and now - t_valikko > 1600:
@@ -118,6 +178,11 @@ func _process(_d: float) -> bool:
 	if t_valmis >= 0 and kaisua_valmis and now - t_valmis > 1500:
 		_kuva("valmis")
 		print("ENNAKKO loppu: valikko auki %s, tauolla %s, HUD %s" % [menu.visible, paused, main._hud.visible])
+		if kamppa:
+			if main.state == "in_kamppa" and not menu.visible:
+				print("ENNAKKO kämppäkoti: jatko kämpästä päävalikon kautta, tila %s, viesti '%s'" % [main.state, main._msg.text])
+			else:
+				print("TESTI VIKA kämppäkodin jatko päävalikon kautta: tila %s, valikko auki %s (V-262)" % [main.state, menu.visible])
 		quit()
 		return true
 	t_prev = now

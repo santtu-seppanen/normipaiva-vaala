@@ -312,7 +312,9 @@ func run() -> void:
 	main._enter_kirjasto()
 	await _frames(20)
 	var pv0: int = main.day
-	main._lose("Testi: yliannos kirjastossa.", "yliannos")
+	main._rikos_loppu("yliannos", "Testi: yliannos kirjastossa.")  # sama tie kuin rikos/yliannos.gd _lyyhistyy
+	_ok(main.state == "cutscene" and main._day_end == "ulko", "yliannos kirjastossa: ELVYTETTY-kohtaus (tila %s, päivän loppu %s)"
+		% [main.state, main._day_end])
 	var nk := 0
 	var t_lose := Time.get_ticks_msec()
 	var kuvattu := false

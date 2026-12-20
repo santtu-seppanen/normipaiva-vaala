@@ -21,8 +21,9 @@ rm -f .godot/global_script_class_cache.cfg
 
 # 300 ruutua (n. 5 s); aikaraja, jos peli jää jumiin. macOS:ssä ei ole timeoutia, joten vahti taustalla.
 # --ei-taustarakennusta: --quit-after lopettaa kesken latauksen, eikä Vaalan taustasäikeen vaihetta voi keskeyttää
-# (vaala.gd build_stepwise; ikkunan sulkeminen odottaa vaiheen loppuun, --quit-after ei).
-"$godot" --headless --path . --quit-after 300 -- --ei-taustarakennusta >"$log" 2>&1 &
+# (vaala.gd build_stepwise; ikkunan sulkeminen odottaa vaiheen loppuun, --quit-after ei). --ei-ennakkovalikkoa:
+# latausruutu rakentaa maailman myös ilman tallennusta (CI), jolloin päävalikko vain odottaisi valintaa (V-229).
+"$godot" --headless --path . --quit-after 300 -- --ei-taustarakennusta --ei-ennakkovalikkoa >"$log" 2>&1 &
 pid=$!
 ( sleep "$aikaraja" && kill -9 "$pid" 2>/dev/null && echo "AIKARAJA: peli ei sulkeutunut $aikaraja s:ssa" >>"$log" ) &
 vahti=$!

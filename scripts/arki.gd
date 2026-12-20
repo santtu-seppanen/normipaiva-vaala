@@ -22,6 +22,7 @@ const ODOTA_R := 10.0
 const JUMI_S := 25.0  # ei perillä näin kauan: Santtu siirretään kohteelle
 const KANTO_R := 1.3  # kannon keskeltä; Santun puhe näkyy 2,6 m:n päähän Santusta (kanto 2,2 m sivussa), joten kanto ensin
 const KUISTI_R := 40.0  # kuistin ilta vain mökin lähellä syötynä
+const SANTTU_KALJA_R := 8.0  # Santtu ojentaa ensimmäisen kaljan (V-231), kun hän on näin lähellä vieraan kantoa
 
 var game: Node  # main.gd
 var oma_kala := 0  # itse savustetut kalat (Santun antamat eivät ole omia), tallennetaan [arki]
@@ -129,10 +130,32 @@ func kanto(e: bool, near: Callable) -> bool:
 		game._hint.text = "Kanto: kädet täynnä. Vie kantamus ensin perille, niin pääset istumaan."
 		return true
 	var kalja: bool = game.beers > 0
-	game._hint.text = "[E] Istu kannolle%s" % (" ja avaa kalja" if kalja else "")
+	var tarjous: bool = not kalja and santun_kalja()
+	if tarjous:
+		game._hint.text = "[E] Istu kannolle (Santtu tarjoaa kaljan)"
+	elif not kalja and kalja_auki():
+		game._hint.text = "[E] Istu kannolle. Kaljaa ei ole: kauppa-auto käy pihatien päässä joka päivä."
+	else:
+		game._hint.text = "[E] Istu kannolle%s" % (" ja avaa kalja" if kalja else "")
 	if e:
-		istu(kalja)
+		if tarjous:
+			game.beers += 1  # V-231: ensimmäinen kanto-kalja Santulta, ettei vaihe jää auki ilman kauppa-autoa
+			game.mokki.say(ArkiRepliikit.KANTO_KALJA, 4.0)
+		istu(kalja or tarjous)
 	return true
+
+
+## Vaihe "kalja kannolla" auki: esittely tehty, ensikerta puuttuu, ei vanha tallennus (arki_vanha kuittaa vaiheen).
+func kalja_auki() -> bool:
+	var t = game.quests.tarina
+	return t.lippu("ilta_esitelty") and not t.lippu("arki_vanha") and not "arki_kalja" in game.tilat.firsts
+
+
+## Santtu antaa ensimmäisen kaljan (V-231): vaihe auki, omaa kaljaa ei ole ja Santtu on pihalla kannon lähellä.
+func santun_kalja() -> bool:
+	var m = game.mokki
+	return kalja_auki() and game.beers <= 0 and m.santtu != null and m.santtu.visible \
+		and _xz(m.santtu.position, Mokki.GUEST_LOCAL) < SANTTU_KALJA_R
 
 
 func istu(kalja: bool) -> void:

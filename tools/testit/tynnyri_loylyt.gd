@@ -426,4 +426,27 @@ func _l5() -> void:
 	_ok(muistaa[0] == TynnyriSauna.SANTTU_VARKAUS[0] and muistaa[1] != TynnyriSauna.SANTTU_VARKAUS[0]
 		and muistaa[2] == TynnyriSauna.SANTTU_VARKAUS[1] and muistaa[4] == TynnyriSauna.SANTTU_VARKAUS[2]
 		and not muistaa[6] in TynnyriSauna.SANTTU_VARKAUS, "L5 Santtu muistaa kolmena päivänä, sitten ei")
+	_l6()
 	main.clock_min = 17.0 * 60.0
+
+
+## L6 (V-242 e): kesken luvun 3 varastetut avaimet: luku jatkuu näytöksessä 2 (päiväkirjassa ei "(ohitettu)", luku 4
+## näkyy ja on tarinarivin kesken-luku, pääpolku Siitarissa, Santun löylyvalinta auki). Aloittamaton luku 3 on ohitettu.
+func _l6() -> void:
+	var q = main.quests
+	var f0: Array = main.tilat.firsts
+	main.tilat.firsts = f0.filter(func(x): return not x in ["siitari", "lava", "mopokisa_voitto", "kajaani"])
+	var d: Dictionary = q.build(main.tilat.firsts, main.quest_flag, [], main.quest_progress, main.day)
+	var otsikot: Array = d.chapters.map(func(c): return c.title)
+	print("TL L6 varastettu kesken luvun 3: luvut %s, rivi '%s', aktiivinen %s" % [otsikot, d.tarina_rivi, _active()])
+	_ok(otsikot == ["1. Arki", "2. Kaisua", "3. Tynnyrisauna", "4. Vaala"] and String(d.tarina_rivi).contains("4. Vaala"),
+		"L6 luku 3 jatkuu näytöksessä 2: luvut %s, rivi '%s'" % [otsikot, d.tarina_rivi])
+	_ok(_active() == "siitari", "L6 pääpolku luvussa 4: aktiivinen %s" % _active())
+	var ids: Array = main._talk_options("santtu").map(func(x: Dictionary) -> String: return x.id)
+	_ok("tynnyri_loylyt" in ids, "L6 Santun löylyvalinta näytöksessä 2: %s" % [ids])
+	q.heard.erase("t_alku")
+	var d2: Dictionary = q.build(main.tilat.firsts, main.quest_flag, [], main.quest_progress, main.day)
+	var otsikot2: Array = d2.chapters.map(func(c): return c.title)
+	_ok("3. Tynnyrisauna  (ohitettu)" in otsikot2, "L6 aloittamaton luku 3 ohitettu: %s" % [otsikot2])
+	q.heard["t_alku"] = true
+	main.tilat.firsts = f0

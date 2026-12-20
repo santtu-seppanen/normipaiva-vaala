@@ -77,6 +77,32 @@ func run() -> void:
 	main._kirjastoauto_asiointi_day = -1
 	main._kirjastoauto_laina = ""
 
+	# --- V-286: Santtu kertoo autosta ennalta (tiistaina huomisesta, keskiviikkona ennen autoa), kerran päivässä.
+	main.day = 2  # tiistai
+	main._today.clear()
+	var v_ti: String = main._kirjastoauto_vihje()
+	var v_toisto: String = main._kirjastoauto_vihje()
+	main.day = 3  # keskiviikko
+	main._today.clear()
+	var v_ke: String = main._kirjastoauto_vihje() if main.mokki.puuhat.working() else main._santtu_chat_line()
+	main._today.clear()
+	main.clock_min = 20.0 * 60.0  # keskiviikkoiltana auto ei enää tule: ei ennakkotietoa
+	var v_ilta: String = main._kirjastoauto_vihje()
+	main.clock_min = 12.0 * 60.0
+	main._kirjastoauto_day = main.day  # auto jo tullut tänään: ei enää ennakkotietoa
+	main._today.clear()
+	var v_kayty: String = main._kirjastoauto_vihje()
+	main._kirjastoauto_day = -1
+	main.day = 4  # torstai
+	main._today.clear()
+	var v_to: String = main._kirjastoauto_vihje()
+	main._today.clear()
+	print("KA Santun ennakkotieto: ti '%s', ke '%s'" % [v_ti, v_ke])
+	_ok(v_ti == main.Kirjastoauto.SANTTU_HUOMENNA and v_toisto == "" and v_ke == main.Kirjastoauto.SANTTU_TANAAN
+		and v_ilta == "" and v_kayty == "" and v_to == "",
+		"Santtu kertoo kirjastoautosta ti ja ke kerran päivässä (toisto '%s', ke-ilta '%s', auto käynyt '%s', to '%s')" % [
+		v_toisto, v_ilta, v_kayty, v_to])
+
 	# --- Väärä päivä ja kauppa-auto käymättä: ei tule.
 	main.day = 2  # tiistai
 	main._kauppa_auto_day = main.day
@@ -124,7 +150,7 @@ func run() -> void:
 	_ok(ka.state == "parked", "auto pysäkillä (%s, %.0f s)" % [ka.state, (Time.get_ticks_msec() - t0) / 1000.0])
 	if ka.state != "parked":
 		return
-	_ok(main._msg.text.contains("Kirjastoauto"), "saapumisviesti ('%s')" % main._msg.text)
+	_ok(main._msg.text.contains("Kirjastoauto") and main._msg.text.contains("Santtu:"), "saapumisviesti ('%s')" % main._msg.text)
 	# V-286 (7): pysäkillä tallennettu tilanne päästää auton jatkossa uudelleen (auton tila ei tallennu).
 	var tila_ka: Dictionary = main._tilanne_nyt()
 	_ok(int(tila_ka.get("_kirjastoauto_day", main.day)) != main.day and main._kirjastoauto_day == main.day,

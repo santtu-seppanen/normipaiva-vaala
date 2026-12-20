@@ -83,7 +83,8 @@ const CHAPTERS := [
 	# Luku 3 Tynnyrisauna (docs/tarinarunko.md, #164–#166). Santun vihje avaa keräyksen (tynnyrisauna.gd): terva, laudat ja
 	# vanteet kerätään missä järjestyksessä tahansa (ei_esta), sitten Kaisuan isäntä vie ne traktorilla laavulle. Korjaus on
 	# #165 (lippu tynnyrisauna_korjattu) ja ensilöylyt #166 (lippu tynnyrisauna_tehty), joka on avainehdon luku 3.
-	{"id": "luku_tynnyri", "title": "3. Tynnyrisauna", "naytos": 1, "steps": [
+	# varkaus_jatkuu: avaimet varastettiin kesken luvun, joten se jatkuu näytöksessä 2 ohittamatta (jatkuu, V-242).
+	{"id": "luku_tynnyri", "title": "3. Tynnyrisauna", "naytos": 1, "varkaus_jatkuu": true, "steps": [
 		{"id": "t_alku", "text": "Keskimmäisen laavun tynnyrisauna on lahonnut. Santtu lupasi sen kylälle, mutta selkä ei kestä: korjaa se itse.",
 			"done": "flag:tynnyri_kuultu", "hint": "santtu|" + TynnyriSauna.SANTTU_VIHJE},
 		{"id": "t_terva", "text": "Polta omasta tervahaudasta 20 litraa tervaa saunalle (ei myyntiin).", "done": "flag:tynnyri_terva",
@@ -447,9 +448,16 @@ func luku_tehty(ch: Dictionary, firsts: Array, flag: Callable) -> bool:
 	return true
 
 
-## Ohitettu: peli on jo luvun näytöksen jälkeen, eikä lukua tehty. Ei tallennettu merkintä.
+## Ohitettu: peli on jo luvun näytöksen jälkeen, eikä lukua tehty eikä se jatku. Ei tallennettu merkintä.
 func ohitettu(ch: Dictionary, firsts: Array, flag: Callable) -> bool:
-	return int(ch.get("naytos", 1)) < tarina.naytos and not luku_tehty(ch, firsts, flag)
+	return int(ch.get("naytos", 1)) < tarina.naytos and not luku_tehty(ch, firsts, flag) and not jatkuu(ch, firsts, flag)
+
+
+## Jatkuu myöhemmän näytöksen rinnalla (V-242, #166): avaimet varastettiin, kun luku oli jo aloitettu (ensimmäisen
+## vaiheen vihje kuultu; luku 3: main.gd _tynnyri_auki). Ei ohitettu, mutta ei pääpolkua eikä estä seuraavia lukuja.
+func jatkuu(ch: Dictionary, firsts: Array, flag: Callable) -> bool:
+	return ch.get("varkaus_jatkuu", false) and tarina.lippu("mopo_varastettu") and heard.has(ch.steps[0].id) \
+		and int(ch.get("naytos", 1)) < tarina.naytos and not luku_tehty(ch, firsts, flag)
 
 
 ## Tarinan nykyinen avoin vaihe: [luku, vaihe] tai [] (luku 1 kulkee story.gd:n kautta).
@@ -457,8 +465,8 @@ func active_step(firsts: Array, flag: Callable) -> Array:
 	for ch in CHAPTERS:
 		if int(ch.get("naytos", 1)) > tarina.naytos:
 			return []  # mopo lukossa (#160): myöhemmän näytöksen vihjeitä ei anneta
-		if ch.get("parallel", false) or ch.get("tulossa", false) or ohitettu(ch, firsts, flag):
-			continue
+		if ch.get("parallel", false) or ch.get("tulossa", false) or ohitettu(ch, firsts, flag) or jatkuu(ch, firsts, flag):
+			continue  # jatkuva luku (V-242): vaiheet avautuvat omilla ehdoillaan, pääpolku on seuraavassa luvussa
 		if check(ch.get("done", ""), firsts, flag) and ch.get("story", false):
 			continue
 		if ch.get("story", false):
@@ -579,6 +587,7 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 		var rows: Array = []
 		var ch_done := luku_tehty(ch, firsts, flag)
 		var ohi := ohitettu(ch, firsts, flag)
+		var jat := jatkuu(ch, firsts, flag)  # V-242: kesken varastetuilla avaimilla jäänyt luku näkyy, ei estä seuraavaa
 		var tulossa: bool = ch.get("tulossa", false)
 		if tulossa:
 			if not ohi:
@@ -615,9 +624,9 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 		if ch.has("ilme"):
 			entry["ilme"] = int(progress.call(ch.ilme))
 		chapters.append(entry)
-		if kesken == "" and not ch_done and not ohi and not tulossa:
+		if kesken == "" and not ch_done and not ohi and not tulossa and not jat:
 			kesken = ch.title
-		prev_done = ch_done or ohi or tulossa
+		prev_done = ch_done or ohi or tulossa or jat
 	var more := prev_done  # kaikki luvut tehty: tarina jatkuu myöhemmin
 	var side: Array = []
 	for q in SIDE:

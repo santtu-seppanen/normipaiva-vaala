@@ -1416,7 +1416,8 @@ static func _add_player_gear(c: Node3D, look: Dictionary) -> void:
 		if old != null:
 			old.name = nm + "_vanha"
 			old.queue_free()
-	Rannekello.lisaa(c)
+	if look.get("kello", true):  # saunassa ei (cutscene.gd sauna_look)
+		Rannekello.lisaa(c)
 	if look.get("letti", false):
 		_add_letti(c, look.get("hair_color", PLAYER_HAIR))
 

@@ -104,6 +104,8 @@ func _fit() -> void:
 	var best := 0.0
 	var best_h := 0.0
 	for w in WIDTHS:
+		if not is_inside_tree():
+			return  # kohtaus ladattiin uudelleen kesken mahdutuksen (esim. tallennuksen lataus aamulla)
 		_set_width(w)
 		await get_tree().process_frame  # rivit asettuvat vasta ruudun yli
 		_paper.size = Vector2(w, 0.0)
@@ -114,7 +116,11 @@ func _fit() -> void:
 		if h <= room or minf(1.0, room / h) >= GOOD_SCALE or w + 20.0 > vp.x * 0.62:
 			break  # mahtuu (lähes) sellaisenaan tai leveämpi ei enää mahdu ruudun leveyteen
 	# Rivitetyt rivit voivat kasvattaa lappua vielä seuraavalla ruudulla: mitataan todellinen korkeus uudelleen.
+	if not is_inside_tree():
+		return
 	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	best_h = maxf(best_h, maxf(_paper.size.y, _paper.get_combined_minimum_size().y))
 	var y := TOP
 	var sc := 1.0
