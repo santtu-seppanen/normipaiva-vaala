@@ -589,7 +589,14 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
 - **Kolmiomittaus (Sytkäri-mätsi, vain aikuisille):** Vaalan Tero ja Timo (Hevari-Tero ja Sivikki-Timo) auttavat mittaamaan
   Sytkäri-mätsin osoitteen: pelaaja mittaa etäisyyden eri paikoista, ympyrät piirretään paperikarttaan (M), ja ympyröiden
   leikkaus paljastaa talon. Lahjat (kerma, ruusut, mansikat) pitää tuoda, ja ovella koputetaan. Toisen illan jälkeen tulee
-  iltakivat (tuppi, disko, löyly, lettu, karaoke).
+  iltakivat (tuppi, disko, löyly, lettu, karaoke, klonkku).
+- **Klonkku (kolmiomittauksen iltakiva, vain aikuisille):** Katjan saunassa Tero ja Timo istuvat alasti ylälauteella
+  klonkkuraon kohdalla (laudasta puuttuu yksi rima), ja heidän kulkusensa roikkuvat raosta lauteiden alle. Pelaaja makaa
+  selällään lauteiden alla, jalat alalauteen alta ulkona, ja soittaa kulkusilla Ukko Nooaa kuin kellopeliä kahdella
+  kapulalla: Teron oikea ja vasen kives ovat C ja D, Timon E ja F (nuolinäppäimet tai WASD, asetuksista). Katja johtaa ja
+  lyö tahtia kauhalla alalauteeseen. Kolme kierrosta, joka kerta nopeammin (84, 104 ja 124 iskua minuutissa); väärä pallo
+  saa pojan säpsähtämään. Voitto vaatii 70 % puhtaasti (loppu Klonkkukunkku). Kulkuset heilahtavat napautuksesta
+  (sukuelinten fysiikka, `Character.gen_reunat` ja `gen_isku`), ja kilahdus on kellon ääni kiveksen sävelellä.
 
 - **Rasvanappi:** aseman länsipuolella (noin 21 m) on rapistunut tavaramakasiini. Länsipäädyn takaovella palaa punainen
   lamppu häkissä: koputa (E), niin kurkistusluukku aukeaa ja portsari kysyy salasanan. Oikea on "Rasvanappi", ja

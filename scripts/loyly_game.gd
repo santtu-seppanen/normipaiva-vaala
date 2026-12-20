@@ -126,7 +126,7 @@ func _build() -> void:
 	_bench(BENCH_TOP, 0.0, BENCH_D)
 	var step_y := _seat_people()
 	_bench(step_y, BENCH_D, 0.42)
-	for x: float in [0.25, ROOM.x / 2.0, ROOM.x - 0.25]:
+	for x: float in _post_xs():
 		B.mesh(_room, B.boxm(Vector3(0.06, BENCH_TOP - 0.03, 0.06)), Vector3(x, (BENCH_TOP - 0.03) / 2.0, BENCH_D - 0.06), dark)
 		B.mesh(_room, B.boxm(Vector3(0.06, step_y - 0.03, 0.06)), Vector3(x, (step_y - 0.03) / 2.0, BENCH_D + 0.36), dark)
 	_build_kiuas()
@@ -212,6 +212,11 @@ func _set_layers(n: Node) -> void:
 		(n as Light3D).light_cull_mask = Hall.LAYER
 	for c in n.get_children():
 		_set_layers(c)
+
+
+## Lauteiden tukipilarien x (klonkku_game.gd: keskipilari pois, pelaaja makaa lauteiden alla).
+func _post_xs() -> Array:
+	return [0.25, ROOM.x / 2.0, ROOM.x - 0.25]
 
 
 ## Paneeliseinä: pystylaudat (tai vaakalaudat sivuseinissä) ja tummat saumat.

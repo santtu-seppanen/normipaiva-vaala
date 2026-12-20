@@ -18,6 +18,7 @@ const ENDINGS := [
 	["lettukunkku", "Lettukunkku", "Eniten kermalettuja minuutissa naisen pöydässä. Voittaja nuoli vatkaimen."],
 	["loylykunkku", "Löylykunkku", "Viimeisenä lauteilla, kun kaverit pakenivat pyyhkeet kourassa. Pyyhe putosi, ego ei."],
 	["sivikkidisko", "Sivikki-disko", "Pihadisko Sivikin bassojen tahtiin. Katja tanssi sinun kanssasi, ja Timon akku loppui."],
+	["klonkkukunkku", "Klonkkukunkku", "Ukko Nooa soi Katjan saunassa poikien kulkusilla, tahdissa ja puhtaasti. Tero on basso, Timo diskantti."],
 	["karaokekunkku", "Karaokekunkku", "Olohuoneen karaokessa parhaat pisteet rivoimmalla laululla. Naapurit kuulivat sanat."],
 	["asemalaiturin_hyvastit", "Asemalaiturin hyvästit", "Tiina lähti sunnuntain junalla Ouluun, ja Jussi jäi laiturille vilkuttamaan. Reppu ehti mukaan, ja he lupasivat soittaa."],
 	["tynnyrisauna", "Tynnyrisauna", "Keskimmäisen laavun tynnyrisauna korjattu omin käsin. Ensimmäiset löylyt Santun kanssa, ja Korpi-Kalle haistoi savun."],
