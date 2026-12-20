@@ -146,7 +146,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   erä on 50 s). Ensimmäisellä erätauolla E keittää kahvit. Lopussa Santtu ja pelaaja tuulettavat. Finaali kuunnellaan kerran
   (kello +2,5 h, moraali ja stressi paranevat; kaikki neljä Suomen maalia kuultuna maine +1).
 - **Kauppa-auto:** Neittävän kyläkauppa lopetti laman alla, joten kerran päivässä mökin pihatien päähän tulee vanha
-  kauppa-auto (KAUPPA-AUTO-kyltti), josta ostetaan kauppatavaraa.
+  kauppa-auto (KAUPPA-AUTO-kyltti), josta ostetaan kauppatavaraa. Eila ostaa myös marjoja ja sieniä ja leipoo
+  mustikkapiirakan (ks. Marjat ja sienet).
 - **Kirjastoauto** (#111 idea 4, `kirjastoauto.gd`, `kirjastoauto_game.gd`, `main.gd _kirjastoauto_logic`): Vaalan
   kunnankirjaston kirjastoauto kiertää syrjäkylät ja pysähtyy mökin pihatien päähän keskiviikkoisin klo 9–19, kun
   kauppa-auto on jo käynyt (sama pysäkki Kaisuantiellä). Auto tööttää, kirjastonhoitaja Maire nousee oven viereen ja
@@ -162,8 +163,16 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   ja Santun varaukset.
 - **Marjat ja sienet:** mökin metsässä on 12 puolukka-, mustikka-, kantarelli- ja herkkutattipaikkaa (Santtu merkitsee ne
   karttaan). Jalan E: sieni poimitaan odottamalla, marjat kyykkimällä A/D-tahdissa (räpellys pudottaa marjoja, kyykkiminen
-  vie kuntoa). Ämpäriin mahtuu 8 l, ja poimittu paikka kasvaa takaisin 1–5 päivässä (tallentuu; `main.gd _forage_logic`).
-  Ostajia ei ole: marjat menevät viinisaaviin, ja marjat ja sienet syödään ämpäristä (T).
+  vie kuntoa). Marjat menevät ämpäriin (8 l) ja sienet sienikoriin (4 l), ja poimittu paikka kasvaa takaisin 1–5 päivässä
+  (tallentuu; `main.gd _forage_logic`). Marjat syödään ämpäristä (T) tai viedään viinisaaviin. Sieniä ei syödä raakoina:
+  kesäkeittiössä ne paistetaan pannulla savustimen tulipesän päällä (E lisää halon, kunnes lämpö on 60 °C, sitten E
+  paistaa koko korin, 15 min): litrasta tulee pannullinen kantarelleja voissa tai herkkutatteja (T, eväät häviävät yöllä).
+  **Myynti:** kauppa-auton Eila ostaa pihatien päässä marjoja ja sieniä noin puolella Vaalan hinnasta (puolukka 0,60,
+  mustikka 0,80, kantarelli 1,80, herkkutatti 1,50 mk/l) ja enintään 4 l päivässä, koska Neittävällä jokainen poimii itse.
+  Rahat ovat rehellisiä ansioita. Kahdesta litrasta mustikoita Eila leipoo piirakan, joka on valmis seuraavalla käynnillä:
+  mustikkapiirakka reppuun ja puolikas Santulle (luottamus +2, kerran päivässä). Vaalan ostaja ja Kajaanin torimyynti
+  maksavat enemmän, mutta vaativat matkan (tulossa). Keksittyä: hinnat (arvioita pelin hintatasolla, V-282), Eilan
+  päiväraja ja repliikit.
 - **Viiniä ja viinakätköjä:** pihan saaviin tehdään kotiviiniä (marjat ämpäristä, hiiva, sokeri); valmis viini on mökkibileet
   (onnellinen loppu, jonka jälkeen viinin teko lukitaan lupauksella). Mökin metsissä on vanhoja viinakätköjä (seitsemäs
   Ranta-Rosvolla), joiden paikat näkyvät minikartalla löydettyään.

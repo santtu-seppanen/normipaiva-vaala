@@ -372,6 +372,10 @@ vain lukkorivinä eikä Vaala-vihjettä; näytöksessä 2 Santun Vaala-vihje (`s
 ajoalueen ulkopuolella (`TESTI VIKA maastoajo` jos ei, 60–90°), ei aja veteen, ja tien näytepisteistä kuusi reittiä rantaan:
 yksikään ei saa päätyä veteen ja ainakin yhden pitää päästä alle 8 m:n päähän rannasta (puunrunko voi pysäyttää suoraan
 päin ajavan). `_surf`-arvo `SURF_ESTE` (3) merkitsee rakennukset ja pienet esteet maastoajolle (`DRIVE_CACHE_VERSION` 8).
+`--scene=mokkimarjat` (logiikka): mökin marja- ja sienipaikat kävelyalueella, sienen ja marjojen poiminta (A/D-tahti) koriin ja
+ämpäriin, astioiden rajat (ämpäri 8 l, kori 4 l), raa'at sienet eivät ole syöntivalikossa, paisto kesäkeittiön pannulla (kylmänä E
+lisää halon, kuumana E paistaa korin, kello +15 min), kauppa-auton Eilan osto (hinnat, 4 l:n päiväraja) ja mustikkapiirakka
+seuraavana päivänä (luottamus +2). Rivit `MARJA`. Tallennus palautetaan lopuksi.
 `--scene=nuotio` (`tools/testit/nuotio.gd`): pihan nuotio. Tyhjin käsin vihje eikä tulta, syli halkoja sytyttää (kantamus pois,
 paloaika `NUOTIO_SYLI`), lisäys rajaan `NUOTIO_MAX`, liekit, savu ja ääni palaessa sekä sammuminen. Kuvat `_paiva`, `_lahi`,
 `_ilta`, `_sammunut`. Rivit `NU`.
