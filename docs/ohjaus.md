@@ -9,7 +9,7 @@
 | E | toiminto (puhu, osta, ovet, poimi, aloita minipeli) |
 | F | nouse mopon selästä / takaisin mopolle (mopo jää parkkiin); mökin pihalla ja Kajaanissa mopon luona F tai E nousee selkään |
 | Q | piippari (mopolla) |
-| T | syö ja juo: valikko mukana olevista eväistä (korvapuusti, lihapiirakka, suklaa, marjat ämpäristä) ja kaljoista |
+| T | syö ja juo: valikko mukana olevista eväistä (korvapuusti, lihapiirakka, suklaa, marjat ämpäristä, paistetut sienet) ja kaljoista |
 | E (kolmiomittauksen aikana) | Sytkäri: lue etäisyys tästä paikasta (vihje näkyy, kun muuta toimintoa ei ole) |
 | M | kartta: sen kartan alue, jolla olet (Neittävä tai Vaala; rajalla merkki "Vaalaan"/"Neittävälle"; rulla tai Q/E zoomaa, WASD tai vetäminen siirtää; klikkaus asettaa oman kohteen kompassiin, oikea painike tai klikkaus kohteen päälle poistaa, ja se poistuu kartalta lähdettäessä) |
 | B | matkaopas (kun sen on saanut taksikuskilta): retkikohteet, hinnat, kestot ja leimat; A/D tai nuolet selaavat, Esc / B sulkee |

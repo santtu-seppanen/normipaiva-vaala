@@ -235,9 +235,6 @@ const Note := preload("res://scripts/note.gd")
 const Menu := preload("res://scripts/menu.gd")
 const Alkuvideo := preload("res://scripts/alkuvideo.gd")
 const Lawn := preload("res://scripts/lawn.gd")
-## Sinikan tehtävä: kaksi litraa mustikoita piirakkaan, palkaksi uunituore mustikkapiirakka (kerran päivässä).
-## Jos Santtu näkee sinut Sinikan pihalla, stressi nousee.
-const SINIKKA_BERRIES := 2
 const SAVE_PATH := "user://normipaiva.cfg"
 
 const INTERIOR_POS := Vector3(3000, 0, 0)
@@ -526,7 +523,6 @@ var _pick_meter := 0.0  # marjojen poimintamittari 0–1
 var _pick_down := false  # kyykyssä: seuraavaksi odotetaan ylös (D)
 var _pick_idle := 0.0  # aika edellisestä painalluksesta
 var _grunt_next := 0  # ms: seuraava ähkäisy aikaisintaan
-var sinikka_task := 0  # 1 = Sinikka odottaa mustikoita
 var tikka_ennatys := 0  # tikanheiton paras tulos (3 x 3 tikkaa)
 var mtikka_ennatys := 0  # mökkitikan paras tulos (3 x 5 tikkaa, max 150)
 var walker_out: CharacterBody3D
@@ -611,6 +607,10 @@ const KAUPPA_AUTO_DELAY := 50.0
 var kauppa_auto: Node3D
 var _kauppa_auto_day := -1  # päivä, jona auto on jo lähtenyt liikkeelle
 var _kauppa_auto_t := 0.0
+## Eila ostaa marjoja ja sieniä Neittävällä halvalla ja vähän kerrallaan (_eila_osta): litrat päivältä _eila_day.
+var _eila_day := -1
+var _eila_litrat := 0
+var eila_piirakka_day := -1  # päivä, jona Eilalle annettiin mustikat piirakkaan (-1 = ei kesken; tallentuu)
 ## Kirjastoauto (#111 idea 4, kirjastoauto.gd): Vaalan kunnankirjaston auto kiertää syrjäkylät ja pysähtyy mökin pihatien
 ## päähän kerran viikossa (KIRJASTOAUTO_PAIVA, klo 9–19), kun kauppa-auto on jo käynyt (_kirjastoauto_logic). Autossa
 ## hyllypeli kirjastoauto_game.gd: Santun lainat takaisin, Santun varaus hyllystä ja oma laina reppuun (luetaan kerran
@@ -829,13 +829,14 @@ const FOODS := {
 	"suklaa": {"name": "Suklaalevy", "nalka": 0.2, "stressi": 0.1, "moraali": 0.05},
 	"puolukka": {"name": "Puolukoita ämpäristä (1 l)", "nalka": 0.15, "vireys": 0.05},
 	"mustikka": {"name": "Mustikoita ämpäristä (1 l)", "nalka": 0.15, "vireys": 0.05},
-	"kantarelli": {"name": "Kantarelleja ämpäristä (1 l)", "nalka": 0.2, "moraali": 0.03},
-	"herkkutatti": {"name": "Herkkutatteja ämpäristä (1 l)", "nalka": 0.25},
+	# Sienet syödään vain paistettuina (kesäkeittiön pannu, _sieni_paisto): raakoina niitä ei ole syöntivalikossa.
+	"kantarellipannu": {"name": "Kantarellit voissa", "nalka": 0.35, "stressi": 0.05, "moraali": 0.08},
+	"tattipannu": {"name": "Herkkutatit pannulla", "nalka": 0.4, "stressi": 0.05, "moraali": 0.05},
 	"savukala": {"name": "Savukala", "nalka": 0.5, "stressi": 0.05, "moraali": 0.05},
 	"savuriista": {"name": "Savustettu riista", "nalka": 0.6, "stressi": 0.05, "moraali": 0.1},
 	"karrella": {"name": "Karrelle savustunut saalis", "nalka": 0.25},
 	"viina": {"name": "Kätköviina", "nalka": 0.0, "stressi": 0.15, "moraali": 0.05},
-	"mustikkapiirakka": {"name": "Sinikan mustikkapiirakka", "nalka": 0.45, "stressi": 0.1, "moraali": 0.15},
+	"mustikkapiirakka": {"name": "Eilan mustikkapiirakka", "nalka": 0.45, "stressi": 0.1, "moraali": 0.15},
 }
 ## Päivittäiset tilat (#18, day_stats.gd): kolme arvottua tilaa HUD:ssa, toiminnot nostavat ja laskevat niitä.
 ## Jokaisella tilalla on palkinto ja haitta (_stat_effects). Eilinen ei vaikuta, paitsi humala (krapula).
@@ -2468,7 +2469,7 @@ func _set_beer_carry() -> void:
 		w.set_carrying(beers > 0)
 
 
-## Aamulla: poimitut marja- ja sienipaikat, joiden aika on tullut, kasvavat takaisin (Vaala ja mökki).
+## Aamulla: mökin metsän poimitut marja- ja sienipaikat, joiden aika on tullut, kasvavat takaisin.
 func _regrow_forage() -> void:
 	for f in mokki_forage:
 		if f.taken and day >= int(f.get("regrow", 0)):
@@ -2477,9 +2478,10 @@ func _regrow_forage() -> void:
 				f.node.visible = true
 
 
-## Mökin metsän marjat ja sienet (Mokki.forage_positions). Poiminta poistui vahingossa Saloisten kylän mukana
-## (a04b9057), vaikka mökin paikat, ämpäri ja viinisaavi jäivät: palautettu mökille. Ostajia (Arto, Pekka) ei enää ole,
-## joten ämpärin sisältö syödään (T, FOODS) tai marjat menevät Paapelin viinisaaviin.
+## Mökin metsän marjat ja sienet (Mokki.forage_positions). Marjat ämpäriin (BUCKET_MAX), sienet sienikoriin (KORI_MAX);
+## molemmat ovat samassa bucket-sanakirjassa (tallennus "peli/ampari"). Marjat syödään ämpäristä (T) tai viedään Paapelin
+## viinisaaviin, sienet paistetaan kesäkeittiön pannulla (_sieni_paisto) ennen syömistä. Ostajat: kauppa-auton Eila
+## Neittävällä (halvin, vähän kerrallaan: _eila_osta).
 const PICK_TIME := 2.5  # sienet: pelkkä odotus
 const BERRIES := ["puolukka", "mustikka"]
 const PICK_GAIN := 0.075  # oikea painallus oikeaan tahtiin
@@ -2489,8 +2491,10 @@ const PICK_IDLE := 0.8  # s: tauon jälkeen mittari alkaa valua
 const PICK_DECAY := 0.12  # mittarin valuminen tauolla (/s)
 const GRUNT_GAP_MS := 450  # ähkäisyjen väli vähintään
 const BEND_DRAIN := 27.0  # kyykkiminen kuluttaa kuntoa (/s, kumoaa seisomisen palautumisen ja vähän päälle)
-const BUCKET_MAX := 8
-const BUCKET_KINDS := ["puolukka", "mustikka", "kantarelli", "herkkutatti"]  # ämpärin lajit syöntivalikossa ja repussa
+const BUCKET_MAX := 8  # marjojen ämpäri, l
+const KORI_MAX := 4  # sienikori, l
+const MUSHROOMS := ["kantarelli", "herkkutatti"]
+const BUCKET_KINDS := ["puolukka", "mustikka", "kantarelli", "herkkutatti"]  # kaikki lajit (ämpäri ja kori)
 const FORAGE_REGROW := Vector2i(1, 5)  # poimittu paikka kasvaa takaisin tämän päivämäärän välein
 ## Laji -> ämpäriin tulevat litrat ja nimi poimintavihjeeseen.
 const FORAGE_GOODS := {
@@ -2506,6 +2510,23 @@ func _bucket_total() -> int:
 	for k in bucket:
 		t += int(bucket[k])
 	return t
+
+
+## Marjoja ämpärissä (l).
+func _ampari_l() -> int:
+	return int(bucket.get("puolukka", 0)) + int(bucket.get("mustikka", 0))
+
+
+## Sieniä korissa (l).
+func _kori_l() -> int:
+	return int(bucket.get("kantarelli", 0)) + int(bucket.get("herkkutatti", 0))
+
+
+## Lajin astiassa vielä tilaa (l): marjat ämpäriin, sienet koriin.
+func _astia_tilaa(kind: String) -> int:
+	if kind in MUSHROOMS:
+		return KORI_MAX - _kori_l()
+	return BUCKET_MAX - _ampari_l()
 
 
 ## Marja- ja sienipaikat: pysähdy mättään viereen ja poimi E:llä. Kutsutaan mökillä (_outside_logic).
@@ -2537,8 +2558,11 @@ func _forage_logic() -> void:
 				near_d = dm
 	if near.is_empty():
 		return
-	if _bucket_total() >= BUCKET_MAX:
-		_hint.text = "Ämpäri täynnä (%d l). Marjat viinisaaviin, tai syö ämpäristä (%s)." % [BUCKET_MAX, Settings.cap("eat")]
+	if _astia_tilaa(near.kind) <= 0:
+		if near.kind in MUSHROOMS:
+			_hint.text = "Sienikori täynnä (%d l). Paista sienet kesäkeittiön pannulla tai myy kauppa-auton Eilalle." % KORI_MAX
+		else:
+			_hint.text = "Ämpäri täynnä (%d l). Marjat viinisaaviin tai Eilalle, tai syö ämpäristä (%s)." % [BUCKET_MAX, Settings.cap("eat")]
 		return
 	_hint.text = "%s Poimi %s" % [Settings.cap("interact"), FORAGE_GOODS[near.kind].name]
 	if Input.is_action_just_pressed("interact") and not player.is_stunned():
@@ -2610,7 +2634,7 @@ func _pick_berries(dt: float) -> void:
 
 
 func _pick_done() -> void:
-	var liters: int = mini(int(FORAGE_GOODS[_pick_spot.kind].liters), BUCKET_MAX - _bucket_total())
+	var liters: int = mini(int(FORAGE_GOODS[_pick_spot.kind].liters), _astia_tilaa(_pick_spot.kind))
 	bucket[_pick_spot.kind] = int(bucket.get(_pick_spot.kind, 0)) + liters
 	_pick_spot.taken = true
 	_pick_spot.regrow = day + randi_range(FORAGE_REGROW.x, FORAGE_REGROW.y)  # kasvaa takaisin 1–5 päivän päästä
@@ -2621,7 +2645,7 @@ func _pick_done() -> void:
 	tilat.add("vireys", 0.1)
 	if is_instance_valid(_pick_spot.node):
 		_pick_spot.node.visible = false
-	_show_message("+%d l %s ämpäriin" % [liters, FORAGE_GOODS[_pick_spot.kind].name], 2.0)
+	_show_message("+%d l %s %s" % [liters, FORAGE_GOODS[_pick_spot.kind].name, "sienikoriin" if _pick_spot.kind in MUSHROOMS else "ämpäriin"], 2.0)
 	Sfx.play("pickup", -4.0, 1.2)
 	if not (_pick_spot.kind in BERRIES):
 		_grunt()  # nousee ylös sienen kanssa
@@ -2891,9 +2915,10 @@ func _indoor_eat() -> void:
 		_open_eat_menu()
 
 
-func _open_eat_menu() -> void:
+## Syöntivalikon rivit [tunnus, teksti]: omat eväät, kaljat, viinat, ämpärin marjat (sienet vain paistettuina), lääkkeet.
+func _eat_items() -> Array:
 	var items: Array = []
-	for k in ["pulla", "piirakka", "mustikkapiirakka", "savukala", "savuriista", "karrella"]:
+	for k in ["pulla", "piirakka", "mustikkapiirakka", "kantarellipannu", "tattipannu", "savukala", "savuriista", "karrella"]:
 		if food.get(k, 0) > 0:
 			items.append([k, "%s (%d)" % [FOODS[k].name, food[k]]])
 	if beers > 0:
@@ -2902,7 +2927,7 @@ func _open_eat_menu() -> void:
 		items.append(["viina", "Huikka kätköviinaa (%d pulloa)" % viina_pullot])
 	if pontikka > 0:
 		items.append(["pontikka", "Huikka Korpi-Kallen pontikkaa (%d pulloa)" % pontikka])
-	for k in BUCKET_KINDS:
+	for k in BERRIES:
 		if bucket.get(k, 0) > 0:
 			items.append([k, "%s – ämpärissä %d l" % [FOODS[k].name, bucket[k]]])
 	for k in _laake_keys():
@@ -2914,6 +2939,11 @@ func _open_eat_menu() -> void:
 		items.append(["saappaat", "Kumisaappaat pois ja reppuun"])
 	elif Saappaat.bag != "":
 		items.append(["saappaat", "Kumisaappaat repusta jalkaan"])
+	return items
+
+
+func _open_eat_menu() -> void:
+	var items: Array = _eat_items()
 	if items.is_empty():
 		_show_message("Ei mitään syötävää eikä juotavaa. Kaupan leipähyllystä saa korvapuusteja ja piirakoita, metsästä marjoja, mökin savustimesta kalaa ja riistaa.", 3.0)
 		return
@@ -2994,7 +3024,7 @@ func _on_eat(id: String) -> void:
 			_take_laake(id)
 		return
 	match id:
-		"pulla", "piirakka", "savukala", "savuriista", "karrella", "mustikkapiirakka", "makkaraperunat", "piirakka_kaikilla", "hampurilainen":
+		"pulla", "piirakka", "savukala", "savuriista", "karrella", "mustikkapiirakka", "makkaraperunat", "piirakka_kaikilla", "hampurilainen", "kantarellipannu", "tattipannu":
 			if food.get(id, 0) <= 0:
 				return  # valikossa vain omat eväät; varmistus, ettei tyhjää syödä
 			food[id] -= 1
@@ -3032,7 +3062,7 @@ func _on_eat(id: String) -> void:
 				"Rohkeutta pullosta. Varpaat kyllä kärsii."].pick_random(), 2.5)
 			_own_drink_in_bar()
 			return
-		"puolukka", "mustikka", "kantarelli", "herkkutatti":
+		"puolukka", "mustikka":
 			bucket[id] -= 1
 			if bucket[id] <= 0:
 				bucket.erase(id)
@@ -5104,6 +5134,103 @@ func _kauppa_auto_buy(k: String) -> void:
 		"lehti":
 			tilat.add("moraali", -0.03)
 			note = "Iltalehden lööppi: \"%s\"" % KauppaAuto.HEADLINES.pick_random()
+	_save_game()
+
+
+## Eila ostaa Neittävällä marjoja ja sieniä: hinta on noin puolet Vaalan ostajan hinnasta, koska kylällä jokainen poimii
+## itse, ja päivässä hän ottaa enintään EILA_MAX_L litraa (piirakoihin ja muutamalle tutulle). Hinnat mk/l ovat arvioita
+## pelin hintatasolla (V-282), samoin Vaalan ja Kajaanin vertailu (docs/pelin-sisalto.md, Marjat ja sienet).
+const EILA_HINTA := {"puolukka": 0.6, "mustikka": 0.8, "kantarelli": 1.8, "herkkutatti": 1.5}
+const EILA_MAX_L := 4
+const EILA_PIIRAKKA_L := 2  # mustikoita piirakkaan; piirakka seuraavalla käynnillä
+const EILA_NIMI := {"puolukka": "puolukoita", "mustikka": "mustikoita", "kantarelli": "kantarelleja", "herkkutatti": "herkkutatteja"}
+
+
+## Eila ottaa tänään vielä näin monta litraa.
+func _eila_tila() -> int:
+	return EILA_MAX_L - (_eila_litrat if _eila_day == day else 0)
+
+
+func _eila_info() -> String:
+	var rivit := PackedStringArray(["Rahaa %s mk." % _eur(money)])
+	if _bucket_total() > 0:
+		rivit.append("Eila ottaa tänään vielä %d l." % maxi(0, _eila_tila()))
+	if eila_piirakka_day >= 0:
+		rivit.append("Mustikkapiirakka %s." % ("valmis" if day > eila_piirakka_day else "uunissa huomiseksi"))
+	return " ".join(rivit)
+
+
+## Eilan vaihtoehdot luukulla: piirakka ensin, sitten myynti lajeittain (kaikki lajin litrat tämän päivän rajaan asti).
+func _eila_options(o: Array) -> void:
+	if eila_piirakka_day >= 0 and day > eila_piirakka_day:
+		o.append(_opt("eila_piirakka_hae", "Hae mustikkapiirakka", true, "", true))
+	elif eila_piirakka_day < 0:
+		var mus := int(bucket.get("mustikka", 0))
+		o.append(_opt("eila_piirakka_anna", "Anna %d l mustikoita piirakkaan" % EILA_PIIRAKKA_L, mus >= EILA_PIIRAKKA_L,
+			"ämpärissä %d l mustikoita" % mus, mus >= EILA_PIIRAKKA_L))
+	var room := _eila_tila()
+	for k in BUCKET_KINDS:
+		var n := int(bucket.get(k, 0))
+		if n <= 0:
+			continue
+		var m := mini(n, maxi(room, 0))
+		o.append(_opt("eila_" + k, "Myy %s (%d l × %s mk)" % [EILA_NIMI[k], m if m > 0 else n, _eur(EILA_HINTA[k])], room > 0,
+			"Eila ei ota tänään enempää"))
+
+
+## Myynti Eilalle: lajin kaikki litrat tämän päivän rajaan asti, rahat rehellisinä ansioina.
+func _eila_osta(k: String) -> void:
+	var room := _eila_tila()
+	var n := mini(int(bucket.get(k, 0)), room)
+	if n <= 0:
+		_talk_box.reply("Ei mahu enää. Täällä jokainen poimii ite, en mää saa näitä kaupaksi enempää.", _talk_options(), _eila_info())
+		return
+	if _eila_day != day:
+		_eila_day = day
+		_eila_litrat = 0
+	_eila_litrat += n
+	bucket[k] = int(bucket[k]) - n
+	if int(bucket[k]) <= 0:
+		bucket.erase(k)
+	var mk: float = n * float(EILA_HINTA[k])
+	ansio(mk, "rehellinen")
+	Sfx.play("coin", -4.0)
+	tilat.first("eila_myynti", 0.2)
+	var line: String = {
+		"puolukka": "Puolukat menee hilloks. Täällä jokainen poimii ite, ni enempää en maksa.",
+		"mustikka": "Mustikoista leivon piirakkaa. Vaalassa ostoauto maksaa paremmin, jos jaksat lähtee.",
+		"kantarelli": "Kantarellit menee kesäasukkaille. Ne ei tunne sieniä, me tunnetaan.",
+		"herkkutatti": "Tatteja kuivaan talveksi. Kattoin, ettei oo sappitatteja seassa.",
+	}[k]
+	_talk_box.reply(line, _talk_options(), "%d l %s, +%s mk. %s" % [n, EILA_NIMI[k], _eur(mk), _eila_info()])
+	_save_game()
+
+
+## Mustikat piirakkaan: Eila leipoo yöllä, piirakka seuraavalla käynnillä. Puolet viet Santulle (luottamus).
+func _eila_piirakka(hae: bool) -> void:
+	if not hae:
+		var mus := int(bucket.get("mustikka", 0))
+		if mus < EILA_PIIRAKKA_L or eila_piirakka_day >= 0:
+			return
+		bucket["mustikka"] = mus - EILA_PIIRAKKA_L
+		if int(bucket["mustikka"]) <= 0:
+			bucket.erase("mustikka")
+		eila_piirakka_day = day
+		tilat.first("eila_mustikat", 0.2)
+		_talk_box.reply("No nää on kauniita! Leivon illalla, huomenna saat piirakan. Puolet Santulle, se on laihtunu.",
+			_talk_options(), _eila_info())
+		_save_game()
+		return
+	if eila_piirakka_day < 0 or day <= eila_piirakka_day:
+		return
+	eila_piirakka_day = -1
+	food["mustikkapiirakka"] = int(food.get("mustikkapiirakka", 0)) + 1
+	tilat.first("eila_piirakka", 0.3)
+	tilat.add("moraali", 0.05)
+	var d := _luottamus("eilan_piirakka")
+	Sfx.play("win_small", -6.0)
+	_talk_box.reply("Tässä, vielä lämmin. Toinen puolikas Santulle, älä syö sitä matkalla.", _talk_options(),
+		"Eilan mustikkapiirakka reppuun (T syö).%s" % (" Santtu saa puolikkaan: \"No nyt. Tätä mää oon kaivannu.\"" if d != 0.0 else ""))
 	_save_game()
 
 
@@ -9751,8 +9878,10 @@ func _talk_open_info(who: String) -> String:
 			return "Rahaa %s mk. Reseptejä %d." % [_eur(money), reseptit]
 		"apteekki_taka", "apteekki_hoitaja":
 			return "Rahaa %s mk. Hinnat x10, ei reseptiä." % _eur(money)
-		"taneli", "siitari", "zabuki", "gasthaus", "valjus", "kauppa_auto", "leirintaalue", "kaukalo_teinit", "laavu_teinit":
+		"taneli", "siitari", "zabuki", "gasthaus", "valjus", "leirintaalue", "kaukalo_teinit", "laavu_teinit":
 			return "Rahaa %s mk." % _eur(money)
+		"kauppa_auto":
+			return _eila_info()
 		"kirjastoauto":
 			return "Oma laina: %s." % (_kirjastoauto_laina if _kirjastoauto_laina != "" else "ei ole")
 		"mopopojat":
@@ -10023,6 +10152,7 @@ func _talk_options(who := "") -> Array:
 			o.append(_opt("kirjastoauto_sisaan", "Nouse autoon: palauta Santun lainat ja hae varaus", _kirjastoauto_asiointi_day != day,
 				"asioit jo tänään", true))
 		"kauppa_auto":
+			_eila_options(o)
 			for k in KauppaAuto.MENU:
 				var m: Array = KauppaAuto.MENU[k]
 				var has: bool = {"makkara": has_sausage, "tikut": has_matches, "sokeri": has_sugar, "turbohiiva": has_turbo}.get(k, false)
@@ -10289,7 +10419,12 @@ func _talk_choose(id: String) -> void:
 			var r := _on_nuoret(id)
 			_talk_box.reply(r[0], _talk_options(), r[1])
 		"kauppa_auto":
-			_kauppa_auto_buy(id.trim_prefix("auto_"))
+			if id == "eila_piirakka_anna" or id == "eila_piirakka_hae":
+				_eila_piirakka(id == "eila_piirakka_hae")
+			elif id.begins_with("eila_"):
+				_eila_osta(id.trim_prefix("eila_"))
+			else:
+				_kauppa_auto_buy(id.trim_prefix("auto_"))
 		"kirjastoauto":
 			if id == "kirjastoauto_sisaan":
 				_talk_box.close()
@@ -10603,8 +10738,8 @@ func _talk_chat_line() -> String:
 
 
 func _talk_chat_info() -> String:
-	if _talk_who == "sinikka" and sinikka_task == 1:
-		return "Sinikka odottaa %d l mustikoita (ämpärissä %d l)." % [SINIKKA_BERRIES, int(bucket.get("mustikka", 0))]
+	if _talk_who == "kauppa_auto":
+		return _eila_info()
 	return ""
 
 
@@ -14749,6 +14884,8 @@ func _smoker_logic(e: bool) -> void:
 				tilat.add("stressi", 0.1)
 				Sfx.play("whoosh", -6.0, 0.4)
 				_show_message("Savustettu makkara! Nam.", 2.5)
+		elif _kori_l() > 0:
+			_sieni_paisto(e)
 		elif not saalis.is_empty():
 			var n := mini(saalis.size(), SMOKER_LOAD_MAX)
 			_hint.text = "[E] Laita savustimeen: %s" % ", ".join(saalis.slice(0, n).map(func(c): return c.nom))
@@ -14800,6 +14937,48 @@ func _smoker_logic(e: bool) -> void:
 			_show_message("Tuli syttyy tulipesään.", 1.5)
 		smoker_fuel = minf(smoker_fuel + SMOKER_LOG, 1.2)
 		Sfx.play("whoosh", -6.0, 0.5)
+
+
+## Sienet pannulla savustimen tulipesän kannella (kesäkeittiö): ensin tuli (E lisää halon), ja kun lämpö on
+## SIENI_LAMPO, E paistaa koko korin. Litra sieniä on pannullinen: kantarellit voissa tai herkkutatit pannulla
+## (FOODS, syödään T:llä; eväät häviävät yöllä). Paisto vie SIENI_MIN pelin kellosta.
+const SIENI_LAMPO := 60.0
+const SIENI_MIN := 15.0
+
+
+func _sieni_paisto(e: bool) -> void:
+	var n := _kori_l()
+	if smoker_temp < SIENI_LAMPO:
+		_hint.text = "Sienet pannulle (%d l), mutta tulipesä on kylmä: [E] halko tulipesään (%d °C, pannu kuumenee %d °C:ssa)" % [n,
+			roundi(smoker_temp), roundi(SIENI_LAMPO)]
+		if e:
+			if smoker_fuel <= 0.01 and smoker_temp < 40.0:
+				_show_message("Tuli syttyy tulipesään. Pannu kuumenee hetken päästä.", 2.0)
+			smoker_fuel = minf(smoker_fuel + SMOKER_LOG, 1.2)
+			Sfx.play("whoosh", -6.0, 0.5)
+		return
+	_hint.text = "[E] Paista sienet pannulla tulipesän päällä (%d l, %d °C)" % [n, roundi(smoker_temp)]
+	if not e:
+		return
+	var kant := int(bucket.get("kantarelli", 0))
+	var tatti := int(bucket.get("herkkutatti", 0))
+	if kant > 0:
+		food["kantarellipannu"] = int(food.get("kantarellipannu", 0)) + kant
+	if tatti > 0:
+		food["tattipannu"] = int(food.get("tattipannu", 0)) + tatti
+	bucket.erase("kantarelli")
+	bucket.erase("herkkutatti")
+	_advance_clock(SIENI_MIN)
+	tilat.first("sienipannu", 0.3)
+	tilat.add("stressi", 0.05)
+	Sfx.play("whoosh", -6.0, 0.4)
+	var rivit := PackedStringArray()
+	if kant > 0:
+		rivit.append("kantarellit voissa (%d)" % kant)
+	if tatti > 0:
+		rivit.append("herkkutatit pannulla (%d)" % tatti)
+	_show_message("Pannu sihisee. Valmiina %s. Syö T:llä, ennen kuin ne jäähtyy." % " ja ".join(rivit), 3.5)
+	_save_game()
 
 
 ## Savustimen lämpö seuraa polttoainetta viiveellä (offset-tulipesä), ja savustus etenee lämmön mukaan.
@@ -16958,9 +17137,10 @@ func _load_game() -> void:
 	mwine_lock_day = cfg.get_value("paapeli", "lukko_paiva", day if mwine_locked else -1)
 	mwine_endings = cfg.get_value("paapeli", "bileet", 0)
 	mokki_forage_revealed = cfg.get_value("paapeli", "marjapaikat", false)
-	# Päivästä toiseen säilyvät (uusi päivä ei nollaa): ämpärin marjat ja sienet, kodan pölkyt ja halot, rikkinäinen
-	# drooni ja Sinikan nurmikon leikkuu (tarina).
+	# Päivästä toiseen säilyvät (uusi päivä ei nollaa): ämpärin marjat ja korin sienet, Eilan piirakka, kodan pölkyt ja
+	# halot ja rikkinäinen drooni.
 	bucket = cfg.get_value("peli", "ampari", {})
+	eila_piirakka_day = cfg.get_value("kauppa_auto", "piirakka", -1)
 	var fs: Array = cfg.get_value("peli", "poimitut", [])  # [indeksi, kasvaa takaisin -päivä]; paikat seedillä, järjestys pysyy
 	for e in mokki_forage:
 		e.taken = false
@@ -16981,7 +17161,6 @@ func _load_game() -> void:
 		mokki.set_sauna_fixed(cfg.get_value("paapeli", "savusauna_korjattu", false))
 		hommat.sauna_fixed = mokki.sauna_fixed
 	tarinat_kuultu = cfg.get_value("kota", "tarinat", [])
-	sinikka_task = cfg.get_value("sinikka", "tehtava", 0)
 	tikka_ennatys = cfg.get_value("mokki", "tikka_ennatys", 0)
 	var mmf: Dictionary = cfg.get_value("mokki", "mm_finaali", {})
 	mm_final_done = bool(mmf.get("kuultu", false))
@@ -17276,6 +17455,7 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("paapeli", "bileet", mwine_endings)
 	cfg.set_value("paapeli", "marjapaikat", mokki_forage_revealed)
 	cfg.set_value("peli", "ampari", bucket)
+	cfg.set_value("kauppa_auto", "piirakka", eila_piirakka_day)
 	var poimitut := []
 	for i in mokki_forage.size():
 		if mokki_forage[i].taken:
@@ -17286,7 +17466,6 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("peli", "drooni_rikki", drone_broken_day)
 	cfg.set_value("paapeli", "savusauna_korjattu", mokki.sauna_fixed if mokki != null else false)
 	cfg.set_value("kota", "tarinat", tarinat_kuultu)
-	cfg.set_value("sinikka", "tehtava", sinikka_task)
 	cfg.set_value("mokki", "tikka_ennatys", tikka_ennatys)
 	cfg.set_value("mokki", "mm_finaali", {"kuultu": mm_final_done, "maalit": mm_heard})
 	cfg.set_value("mokki", "mtikka_ennatys", mtikka_ennatys)
@@ -17810,8 +17989,8 @@ const TILANNE_MUUTTUJAT := ["sausage_done", "_night_coffee", "_humala_peak", "_h
 	"wound_big", "drone_battery", "_juna_lippu", "_bussi_lippu", "_valjus_key", "_mokki_polkyt", "_mokki_halot",
 	"_palju_draining", "_palju_overflow", "_carry_slosh", "_kalle_sold", "_beasts_today", "_beast_forest_t", "_tyokkari_day",
 	"_atm_lama_day", "_lava_courage_day", "_lapsy_day", "_heli_day", "_tanko_day", "_dingo_nimmari_day", "_dingo_tv_day", "_dingo_huikat",
-	"_dingo_huikka_day", "_nuoret_day", "_nuoret_huikat", "_rosvo_day", "_kauppa_auto_day", "_pajatso_pot", "_kirja_sivu",
-	"_kirjastoauto_day", "_kirjastoauto_asiointi_day", "_kirjastoauto_laina", "_kirjastoauto_luku_day",
+	"_dingo_huikka_day", "_nuoret_day", "_nuoret_huikat", "_rosvo_day", "_kauppa_auto_day", "_eila_day", "_eila_litrat",
+	"_pajatso_pot", "_kirja_sivu", "_kirjastoauto_day", "_kirjastoauto_asiointi_day", "_kirjastoauto_laina", "_kirjastoauto_luku_day",
 	"_pummi_tip", "_race_wins"]
 ## Rikososien päivän tila, jota osan oma tallennus (save_to) ei kata: tallennus ja palautus nimellä. Lomamiesten baretin
 ## paikka arvotaan jatkossa uudelleen (solmu sijoitetaan vain arvottaessa, lomamiehet.gd).
@@ -19217,13 +19396,16 @@ func inventory_items() -> Array:
 	add.call("polkky", "Pölkky", kota_polkyt, "Kodan halkotelineelle.")
 	add.call("halko", "Halko", kota_halot, "Kodan pesään.")
 	for k in food:
-		var icon: String = {"karrella": "karrella", "suklaa": "suklaa", "mustikkapiirakka": "piirakka", "piirakka_kaikilla": "piirakka"}.get(k, k)
+		var icon: String = {"karrella": "karrella", "suklaa": "suklaa", "mustikkapiirakka": "piirakka", "piirakka_kaikilla": "piirakka",
+			"kantarellipannu": "sienipannu", "tattipannu": "sienipannu"}.get(k, k)
 		add.call(icon, FOODS[k].name, food[k], "T syö", {"food": true, "use": k, "use_label": "syö"})
 	add.call("viina", "Kätköviina", viina_pullot, "Pulloja mökin metsän kätköistä · T ottaa huikan",
 		{"food": true, "use": "viina", "use_label": "ota huikka"})
-	for k in BUCKET_KINDS:
-		add.call(k, k.capitalize(), bucket.get(k, 0), "litraa ämpärissä · T syö litran",
+	for k in BERRIES:
+		add.call(k, k.capitalize(), bucket.get(k, 0), "litraa ämpärissä · T syö litran · kauppa-auton Eila ostaa",
 			{"food": true, "use": k, "use_label": "syö litra"})
+	for k in MUSHROOMS:
+		add.call(k, k.capitalize(), bucket.get(k, 0), "litraa sienikorissa · paista kesäkeittiön pannulla · Eila ostaa")
 	for k in _laake_keys():
 		add.call("laake_" + _laake_base(k), _laake_label(k), laake.get(k, 0), _laake_desc(k), {"food": true, "use": k, "use_label": "ota"})
 	if klaffipoyta:
@@ -26550,8 +26732,10 @@ func _maybe_screenshot() -> void:
 			_paper.toggle()
 			_paper.toggle()
 		"mokkimarjat":
-			# Mökin marja- ja sienipaikat (poiminta palautettu, poistui Saloisten mukana): sieni E:llä, marjat A/D-tahdissa,
-			# litrat ämpäriin ja ämpärin marjat Paapelin viinisaaviin (_wine_berries).
+			# Mökin marja- ja sienipaikat: sieni E:llä koriin, marjat A/D-tahdissa ämpäriin ja Paapelin viinisaaviin
+			# (_wine_berries); astioiden rajat, raakojen sienten puuttuminen syöntivalikosta, paisto kesäkeittiön pannulla
+			# (_sieni_paisto), kauppa-auton Eilan osto (päivän raja, hinnat) ja mustikkapiirakka seuraavana päivänä.
+			var _save_bak := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
 			bucket.clear()
 			var zone_ok := mokki_forage.all(func(f): return Mokki.in_area(f.local.x, f.local.y, 2.0))
 			print("MARJA paikkoja %d, kaikki kävelyalueella %s, lajit %s" % [mokki_forage.size(), zone_ok,
@@ -26565,6 +26749,13 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 				Input.action_release(action)
 				await get_tree().process_frame
+			# Neittävän maailma rakentuu taustalla mökille tultua: sillä aikaa ruudut ovat hitaita (pelin aika kulkee enintään
+			# 8 fysiikka-askelta ruudussa) ja _outside_logic voi jäädä väliin, joten poiminta odottaa rakennuksen loppuun.
+			var odotus := 0
+			while mopo_trip != null and mopo_trip.neittava != null and not mopo_trip.neittava.built and odotus < 6000:
+				await get_tree().process_frame
+				odotus += 1
+			print("MARJA Neittävä valmis %d ruudun jälkeen" % odotus)
 			for kinds: Array in [["kantarelli", "herkkutatti"], ["puolukka", "mustikka"]]:
 				var spots := mokki_forage.filter(func(f): return f.kind in kinds)
 				if spots.is_empty():
@@ -26590,9 +26781,12 @@ func _maybe_screenshot() -> void:
 							print("MARJA paina %d: mittari %.3f, kyykyssä %s, tauko %.2f, kunto %.0f, poikki %s, vihje '%s'" % [presses,
 								_pick_meter, _pick_down, _pick_idle, walker_out.stamina, walker_out.exhausted, _hint.text])
 				else:
-					var t0 := Time.get_ticks_msec()
-					while not f.taken and Time.get_ticks_msec() - t0 < int((PICK_TIME + 2.0) * 1000.0):
+					# Odotus pelin ajassa (_pick_t), ei seinäkellossa: hitaalla ohjelmallisella piirrolla 4,5 s seinäkelloa ei riittänyt.
+					var frames := 0
+					while not f.taken and _pick_t >= 0.0 and frames < 900:
 						await get_tree().process_frame
+						frames += 1
+					print("MARJA sieni: %d ruutua, pick_t %.2f" % [frames, _pick_t])
 				print("MARJA %s poimittu %s, painalluksia %d, ämpäri %d -> %d l, viesti '%s', ohjaus %s" % [f.kind, f.taken, presses,
 					b0, _bucket_total(), _msg.text, walker_out.controls_enabled])
 				if not f.taken or _bucket_total() <= b0 or not walker_out.controls_enabled:
@@ -26600,6 +26794,78 @@ func _maybe_screenshot() -> void:
 			print("MARJA ämpäri %s, viinisaaviin marjoja %d l" % [str(bucket), _wine_berries()])
 			if _wine_berries() < 2:
 				print("TESTI VIKA marjat eivät päätyneet ämpäriin viinisaavia varten")
+			print("MARJA ämpäri %d l, kori %d l" % [_ampari_l(), _kori_l()])
+			if _kori_l() < 1 or _ampari_l() < 2:
+				print("TESTI VIKA sienet eivät menneet koriin tai marjat ämpäriin")
+			# Astiat: marjoja 8 l ämpäriin ja sieniä 4 l koriin, toisistaan riippumatta.
+			bucket = {"kantarelli": 3, "herkkutatti": 1, "mustikka": 5, "puolukka": 3}
+			var tilat_t := [_astia_tilaa("kantarelli"), _astia_tilaa("mustikka")]
+			bucket = {"kantarelli": 3, "mustikka": 2}
+			tilat_t.append_array([_astia_tilaa("herkkutatti"), _astia_tilaa("puolukka")])
+			print("MARJA astioiden tila (täysi kori, täysi ämpäri, 3 l sieniä, 2 l marjoja): %s" % str(tilat_t))
+			if tilat_t != [0, 0, 1, 6]:
+				print("TESTI VIKA astioiden rajat väärin: odotettiin [0, 0, 1, 6]")
+			var syo_ids: Array = _eat_items().map(func(it): return it[0])
+			print("MARJA syöntivalikko %s" % str(syo_ids))
+			if "kantarelli" in syo_ids or not ("mustikka" in syo_ids):
+				print("TESTI VIKA raa'at sienet syöntivalikossa tai marjat puuttuvat")
+			# Paisto: kylmä tulipesä -> E lisää halon, kuumana E paistaa koko korin pannullisiksi (15 min).
+			food.clear()
+			smoker_load.clear()
+			has_sausage = false
+			smoker_temp = 20.0
+			smoker_fuel = 0.0
+			_smoker_logic(true)
+			print("MARJA paisto kylmänä: vihje '%s', polttoaine %.2f, kori %d l" % [_hint.text, smoker_fuel, _kori_l()])
+			if smoker_fuel <= 0.0 or _kori_l() != 3:
+				print("TESTI VIKA kylmä tulipesä: halko ei lisääntynyt tai sienet paistuivat")
+			smoker_temp = 85.0
+			var c0 := clock_min
+			_smoker_logic(false)
+			var paisto_vihje := _hint.text
+			_smoker_logic(true)
+			print("MARJA paisto kuumana: vihje '%s', eväät %s, kori %d l, kello +%.0f min, viesti '%s'" % [paisto_vihje, str(food),
+				_kori_l(), clock_min - c0, _msg.text])
+			if int(food.get("kantarellipannu", 0)) != 3 or _kori_l() != 0 or clock_min - c0 < SIENI_MIN - 0.1:
+				print("TESTI VIKA paisto: odotettiin 3 kantarellipannullista, tyhjä kori ja %.0f min" % SIENI_MIN)
+			if not ("kantarellipannu" in _eat_items().map(func(it): return it[0])):
+				print("TESTI VIKA paistetut sienet puuttuvat syöntivalikosta")
+			_on_eat("kantarellipannu")
+			if int(food.get("kantarellipannu", 0)) != 2:
+				print("TESTI VIKA pannullisen syönti ei vähentänyt eväitä")
+			# Eila: piirakkaan 2 l mustikoita, sitten myynti päivän rajaan (4 l) asti, raja estää loput.
+			bucket = {"mustikka": 5, "puolukka": 3, "herkkutatti": 2}
+			_eila_day = -1
+			eila_piirakka_day = -1
+			var m0 := money
+			var l0: float = quests.tarina.arvo("luottamus")
+			_talk_open("kauppa_auto", kauppa_auto.seller)
+			print("MARJA Eila valikko: %s" % str(_talk_options().map(func(o): return o.text + ("" if o.enabled else " [" + o.reason + "]"))))
+			_talk_choose("eila_piirakka_anna")
+			_talk_choose("eila_mustikka")
+			_talk_choose("eila_puolukka")
+			_talk_choose("eila_herkkutatti")
+			var myyty := money - m0
+			print("MARJA Eila: ämpäri %s, rahaa +%.2f, piirakka päivä %d (tänään %d), info '%s'" % [str(bucket), myyty, eila_piirakka_day, day,
+				_eila_info()])
+			if int(bucket.get("mustikka", 0)) != 0 or int(bucket.get("puolukka", 0)) != 2 or int(bucket.get("herkkutatti", 0)) != 2:
+				print("TESTI VIKA Eilan osto: odotettiin mustikat 0, puolukat 2, tatit 2 (raja 4 l)")
+			if absf(myyty - (3 * 0.8 + 1 * 0.6)) > 0.01 or eila_piirakka_day != day:
+				print("TESTI VIKA Eilan hinnat tai piirakan mustikat väärin (rahaa +%.2f, odotettiin 3,00)" % myyty)
+			var hae_tanaan: bool = _talk_options().any(func(o): return o.id == "eila_piirakka_hae")
+			day += 1  # seuraava käynti: piirakka valmis, uusi päivä nollaa Eilan rajan
+			var opts2: Array = _talk_options().map(func(o): return o.id)
+			_talk_choose("eila_piirakka_hae")
+			var dl: float = quests.tarina.arvo("luottamus") - l0
+			print("MARJA piirakka: tänään haettavissa %s, huomenna valikossa %s, eväät %s, luottamus +%.0f, Eila ottaa taas %d l" % [hae_tanaan,
+				"eila_piirakka_hae" in opts2, str(food), dl, _eila_tila()])
+			if hae_tanaan or int(food.get("mustikkapiirakka", 0)) != 1 or eila_piirakka_day != -1 or dl < 1.9 or _eila_tila() != EILA_MAX_L:
+				print("TESTI VIKA mustikkapiirakka: ei valmis seuraavana päivänä, ei reppuun tai luottamus ei noussut")
+			day -= 1
+			_talk_box.close()
+			var _sf := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+			_sf.store_buffer(_save_bak)
+			_sf.close()
 			get_tree().quit()
 		"mokkieat":
 			# Vaalan matkalla T: pulla mopon selässä, vauhdissa ei, viina jalan.

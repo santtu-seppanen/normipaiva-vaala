@@ -684,6 +684,15 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 			_r(img, 2, 8, 13, 8, Color(0, 0, 0, 0))
 			_r(img, 6, 8, 5, 6, Color(0.92, 0.88, 0.78))
 			_r(img, 5, 3, 2, 1, Color(0.65, 0.42, 0.22))
+		"sienipannu":
+			# Valurautapannu varrellisena, paistetut sienet (kantarellit ja tatit) erillisinä paloina voissa.
+			_r(img, 11, 8, 5, 2, Color(0.1, 0.1, 0.11))
+			_c(img, 7, 9, 6.2, Color(0.14, 0.14, 0.15))
+			_c(img, 7, 9, 4.9, Color(0.36, 0.3, 0.2))
+			for d in [Vector2i(4, 6), Vector2i(8, 5), Vector2i(4, 10), Vector2i(8, 10), Vector2i(6, 8)]:
+				_r(img, d.x, d.y, 2, 2, Color(0.93, 0.6, 0.14))
+				_r(img, d.x, d.y, 1, 1, Color(1.0, 0.8, 0.35))
+			_r(img, 10, 7, 1, 2, Color(0.55, 0.36, 0.18))
 		"kala", "savukala", "karrella":
 			var fc := Color(0.45, 0.55, 0.45)
 			if id == "savukala":
