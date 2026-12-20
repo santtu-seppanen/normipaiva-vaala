@@ -2,7 +2,8 @@ extends Node3D
 ## Kauppa-auto Paapelin mökillä: Neittävän kyläkauppa lopetti laman alla, joten kerran päivässä Kaisuantietä
 ## tulee vanha kauppa-auto (pakettiauto, katolla KAUPPA-AUTO-kyltti). Auto ajaa lännestä mökin pihatien päähän
 ## (STOP_LOCAL, Pekan auton itäpuolelle), tööttää ja odottaa WAIT s, avaa myyntiluukun kyljestä ja myy
-## tavallisia tarvikkeita (main.gd _kauppa_auto_logic, MENU). Pihalta katsottuna auto tulee vasemmalta ja jatkaa
+## tavallisia tarvikkeita (main.gd _kauppa_auto_logic, MENU). Eila ostaa myös vähän marjoja ja sieniä ja leipoo
+## mustikkapiirakan (main.gd _eila_osta, _eila_piirakka). Pihalta katsottuna auto tulee vasemmalta ja jatkaa
 ## oikealle: Kaisuantien päähän ja siitä naapurin pihaan (NEXT_LOCAL) seuraavalle asiakkaalle.
 ## Kaikki mökin paikallisessa kehyksessä (mokki.gd): lapsi mökin solmulle.
 
@@ -42,6 +43,8 @@ const LINES := [
 	"Santulle tuon aina suodatinkahvia. Se juo sitä kuin vettä.",
 	"Kunta lopettaa kohta Pelson koulunki. Mihin ne lapset sitte?",
 	"EU:sta ne puhuu, että kaikki halpenee. Mää uskon ku nään.",
+	"Marjoja otan vähän, piirakoihin. Täällä jokainen poimii ite, ni Vaalassa saat paremman hinnan.",
+	"Jos tuot pari litraa mustikoita, leivon sulle piirakan. Puolet Santulle.",
 ]
 const HELLO := ["No niin, kauppa-auto! Mitäs tänään?", "Päivää! Käteisellä, kiitos.", "Kas, Santun vieras. Mitä laitetaan?"]
 ## Iltalehden lööpit (lama ja 90-luku).
