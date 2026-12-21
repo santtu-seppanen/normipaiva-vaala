@@ -5,24 +5,41 @@ extends Node3D
 ## paina hyppyä (tai E:tä), kun merkki on vihreällä, niin seuraava liike onnistuu ja yleisö heittää seteleitä lavalle.
 ## Ohi: ote lipsuu (kolme lipsahdusta = putoat lavalle). Ruudun päällä vain tilanne, rytmipalkki ja näppäinohje.
 ## Akselit: solmun origo = tangon juuri lavan pinnalla, face = lavalta yleisöön (kamera tällä puolella).
+## Esiintymisasu tulee talon puolesta (amatoori_asu.gd): nahkaliivi, munakuppistringi, koppalakki ja pilottilasit vain
+## tämän hahmon päällä, pelaajan oma ulkonäkö ja tallennus eivät muutu.
 ## finished(tips: float, result: String): juomarahat markkoina, result "valmis", "putosi" tai "lopetti".
 
 signal finished(tips: float, result: String)
 
 const Looks := preload("res://scripts/looks.gd")
+const AmatooriAsu := preload("res://scripts/amatoori_asu.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const POLE_R := 0.025
 ## Liikkeet: nimi, animaatio, korkeus lavasta (alku, loppu), kiertonopeus (rad/s), etäisyys tangosta, kädet (1 = oikea
 ## kylki tankoon päin kävellen, 2 = kasvot tankoon), vihreän alueen leveys.
 const MOVES := [
 	{"nimi": "Kävely tangon ympäri", "anim": "Walk_Formal", "h": [0.0, 0.0], "spin": 0.9, "r": 0.5, "hands": 1, "zone": 0.2},
-	{"nimi": "Keinahdus", "anim": "Idle", "h": [0.0, 0.0], "spin": 1.6, "r": 0.42, "hands": 2, "zone": 0.18},
-	{"nimi": "Tuulimylly", "anim": "Jump", "h": [0.25, 0.35], "spin": 3.2, "r": 0.4, "hands": 2, "zone": 0.16},
-	{"nimi": "Kiipeäminen", "anim": "Jump", "h": [0.3, 1.0], "spin": 0.6, "r": 0.42, "hands": 2, "zone": 0.14},
-	{"nimi": "Palomiehen liuku", "anim": "Jump", "h": [1.0, 0.05], "spin": 2.6, "r": 0.4, "hands": 2, "zone": 0.13},
+	{"nimi": "Keinahdus", "anim": "Idle", "h": [0.0, 0.0], "spin": 1.6, "r": 0.25, "hands": 2, "zone": 0.18},
+	{"nimi": "Tuulimylly", "anim": "Idle", "h": [0.25, 0.35], "spin": 3.2, "r": 0.25, "hands": 2, "zone": 0.16},
+	{"nimi": "Kiipeäminen", "anim": "Idle", "h": [0.3, 1.0], "spin": 0.6, "r": 0.25, "hands": 2, "zone": 0.14},
+	{"nimi": "Palomiehen liuku", "anim": "Idle", "h": [1.0, 0.05], "spin": 2.6, "r": 0.25, "hands": 2, "zone": 0.13},
 	{"nimi": "Loppuposeeraus", "anim": "Dance", "h": [0.0, 0.0], "spin": 0.0, "r": 0.55, "hands": 1, "zone": 0.12},
 ]
 const MOVE_T := 2.6
+## Kahden käden otteet (Keinahdus, Tuulimylly, Kiipeäminen, Palomiehen liuku): ylempi käsi HAND_H tangon
+## korkeudesta, alempi HAND_GAP sen alla ja kyynärpää IK:n vihjeenä sivulle, hieman alas ja tangosta poispäin
+## (ELBOW_HINT = sivu, ylös, säteittäin). Aiemmin kädet olivat 1,62 m:ssä ja kyynärpään vihje osoitti eteen ja
+## keskelle: olkavarsi kulki rinnan yli, upposi olkapäähän (25–37 mm) ja peitti liivin olkahihnan (V-347).
+## Polven vihje (KNEE_HINT) suoraan sivulle ja hieman eteen (sammakko-ote tangon ympäri): vanha vihje taivutti
+## polven taakse ja sisään, ja reisi peitti pussin (27–31 mm). Ilmaliikkeiden (Tuulimylly, Kiipeäminen, Palomiehen
+## liuku) animaatio on Idle: Jumpin kumara selkä ja pää painoivat kasvot tangon käsien sekaan (käsi lasien läpi
+## 21 mm), ja jalat tulevat ilmassa IK:sta joka tapauksessa. Arvot on haettu mittaamalla asun, lakin ja lasien
+## läpimenot jokaisessa liikkeessä (amatoori_asu-testit).
+const HAND_H := 1.53
+const HAND_GAP := 0.3
+const ELBOW_HINT := Vector3(0.6, -0.2, 0.1)
+const KNEE_HINT := Vector3(0.6, 0.0, -0.1)
+const ASU_REPLIIKKI := "Esiintymisasu tulee talon puolesta."
 const CROWD := ["Pyöri!", "Hyvä Vaalan poika!", "Vielä yks kierros!", "Nyt lähti!", "Ei oo totta!", "Bravo!"]
 const BOOS := ["Hups!", "Ote lipsuu!", "Varovasti!", "Hahaa!"]
 
@@ -47,6 +64,7 @@ var _mark := 0.0
 var _hit := 0.0  # viimeisen painalluksen tarkkuus 0..1
 var _say := ""
 var _say_t := 0.0
+var _say_q: Array = []  # seuraavat kerronnat (intro)
 var _shake := 0.0
 var _bills: Array = []  # [node, from, to, t, kierto]
 var _cam_base := Transform3D()
@@ -63,7 +81,8 @@ func _r() -> Vector3:
 func _ready() -> void:
 	add_to_group("esc_lopettaa")
 	_prev_cam = get_viewport().get_camera_3d()
-	_me = Looks.make(self, Looks.player())
+	_me = Looks.make(self, AmatooriAsu.look(Looks.player()))
+	AmatooriAsu.pue(_me)
 	_theta = atan2(_f().z, _f().x) + 0.6
 	_place(0.0)
 	_me.play.call_deferred("Walk_Formal", 0.0)
@@ -73,8 +92,9 @@ func _ready() -> void:
 	_cam.current = true
 	_frame_cam.call_deferred()
 	_build_hud()
-	_say = "Amatööri-ilta! Juonto: \"Seuraavana lavalle... Vaalan poika!\""
-	_say_t = 2.6
+	_say = "Baarimikko ojensi kassin: \"%s\" Nahkaliivi, nahkastringit, koppalakki ja pilotit." % ASU_REPLIIKKI
+	_say_t = 3.0
+	_say_q = ["Amatööri-ilta! Juonto: \"Seuraavana lavalle... Vaalan poika!\""]
 
 
 ## Kamera yleisön puolelle: etäisyys haetaan niin, että tanko (lavalta kattoon) ja hahmo täyttävät noin 80 %
@@ -128,13 +148,16 @@ func _place(h: float) -> void:
 	else:
 		_me.rotation.y = atan2(radial.x, radial.z)  # kasvot tankoon (Looks katsoo -Z:aan)
 	var inv := _me.transform.affine_inverse()
-	var hh := 1.62 + h
+	var hh := (HAND_H if hands == 2 else 1.62) + h
 	var to_me := radial * (POLE_R + 0.03)
 	var hr := Vector3.UP * hh + to_me
-	_me.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * hr, inv * (hr + radial * 0.5 - Vector3.UP * 0.4 + _side(1.0) * 0.4))
 	if hands == 2:
-		var hl := Vector3.UP * (hh - 0.32) + to_me
-		_me.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", inv * hl, inv * (hl + radial * 0.5 - Vector3.UP * 0.4 + _side(-1.0) * 0.4))
+		_me.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * hr, inv * (hr + ELBOW_HINT.x * _side(1.0) + ELBOW_HINT.y * Vector3.UP + ELBOW_HINT.z * radial))
+	else:
+		_me.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * hr, inv * (hr + radial * 0.5 - Vector3.UP * 0.4 + _side(1.0) * 0.4))
+	if hands == 2:
+		var hl := Vector3.UP * (hh - HAND_GAP) + to_me
+		_me.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", inv * hl, inv * (hl + ELBOW_HINT.x * _side(-1.0) + ELBOW_HINT.y * Vector3.UP + ELBOW_HINT.z * radial))
 	else:
 		_me.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", inv * (_me.position + radial * 0.05 + Vector3.UP * (h + 0.9) + _side(-1.0) * 0.35),
 			inv * (_me.position + Vector3.UP * (h + 1.0) + _side(-1.0) * 0.8))
@@ -144,7 +167,7 @@ func _place(h: float) -> void:
 		for sd: float in [1.0, -1.0]:
 			var lr := "_r" if sd > 0.0 else "_l"
 			var foot := Vector3.UP * (h + (0.42 if sd > 0.0 else 0.22)) + _side(sd) * (POLE_R + 0.06) + radial * 0.04
-			var knee := foot + radial * 0.45 + _side(sd) * 0.3 + Vector3.UP * 0.25
+			var knee := foot + KNEE_HINT.x * _side(sd) + KNEE_HINT.y * Vector3.UP + KNEE_HINT.z * radial
 			_me.set_ik("leg" + lr, "thigh" + lr, "calf" + lr, "foot" + lr, inv * foot, inv * knee)
 	else:
 		_me._ik.erase("leg_r")
@@ -178,6 +201,7 @@ func _start_move() -> void:
 	tips += earn
 	_say = "%s! %s" % [_cur.nimi, CROWD.pick_random()]
 	_say_t = 2.0
+	_say_q.clear()  # intron juonto ei tule enää liikkeen jälkeen
 	Sfx.play("whoosh", -6.0, randf_range(0.9, 1.1))
 	Sfx.play("win_small" if _hit > 0.6 else "coin", -8.0)
 	for k in 1 + int(_hit * 3.0) + _i / 2:
@@ -189,6 +213,7 @@ func _slip() -> void:
 	_phase = "slip" if _grip > 0 else "fall"
 	_pt = 0.0
 	_shake = 0.6
+	_say_q.clear()
 	Sfx.play("grunt", -4.0)
 	if _phase == "fall":
 		_me.clear_ik()
@@ -225,6 +250,9 @@ func _process(delta: float) -> void:
 	_t += delta
 	_pt += delta
 	_say_t -= delta
+	if _say_t <= 0.0 and not _say_q.is_empty():
+		_say = _say_q.pop_front()
+		_say_t = 2.6
 	_shake = maxf(0.0, _shake - delta * 2.5)
 	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
 		_end("lopetti")
@@ -260,6 +288,7 @@ func _process(delta: float) -> void:
 					_me.rotation.y = atan2(_f().x, _f().z) + PI  # yleisöön päin
 					_say = "Kumarrus! Yleisö taputtaa, ja lavalle sataa seteleitä."
 					_say_t = 3.0
+					_say_q.clear()
 					Sfx.play("win", -4.0)
 					for n in 6:
 						_throw_bill()
@@ -309,11 +338,13 @@ func _draw_hud() -> void:
 	var ci := _hud_c
 	var s := ci.size
 	var font := ThemeDB.fallback_font
-	MG.box(ci, Rect2(20, 14, 660, 44), Color(0.1, 0.03, 0.07, 0.85), 8, 0, Color(1.0, 0.3, 0.5), 2)
 	var dots := "%d/3" % _grip
 	var nm: String = MOVES[mini(_i, MOVES.size() - 1)].nimi
-	ci.draw_string(font, Vector2(20, 44), "AMATÖÖRI-ILTA · liike %d/%d: %s · juomarahat %.2f mk · ote %s" % [mini(_i + 1, MOVES.size()),
-		MOVES.size(), nm, tips, dots], HORIZONTAL_ALIGNMENT_CENTER, 660, 18, Color(1, 0.93, 0.95))
+	var otsikko := "AMATÖÖRI-ILTA · liike %d/%d: %s · juomarahat %.2f mk · ote %s" % [mini(_i + 1, MOVES.size()),
+		MOVES.size(), nm, tips, dots]
+	var w1 := maxf(660.0, font.get_string_size(otsikko, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 40.0)  # teksti ei katkea
+	MG.box(ci, Rect2(20, 14, w1, 44), Color(0.1, 0.03, 0.07, 0.85), 8, 0, Color(1.0, 0.3, 0.5), 2)
+	ci.draw_string(font, Vector2(20, 44), otsikko, HORIZONTAL_ALIGNMENT_CENTER, w1, 18, Color(1, 0.93, 0.95))
 	if _phase == "wait":
 		var w := 460.0
 		var r := Rect2((s.x - w) / 2.0, s.y - 88, w, 22)
@@ -328,6 +359,6 @@ func _draw_hud() -> void:
 		ci.draw_string(font, Vector2(r.position.x, r.position.y - 14), "RYTMI: seuraava liike %s" % MOVES[_i].nimi,
 			HORIZONTAL_ALIGNMENT_CENTER, w, 16, Color(1, 0.93, 0.95))
 	if _say_t > 0.0:
-		var w2 := 620.0
+		var w2 := clampf(font.get_string_size(_say, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 48.0, 620.0, s.x - 40.0)
 		MG.box(ci, Rect2((s.x - w2) / 2.0, 72, w2, 46), Color(0.98, 0.93, 0.9, 0.95), 10, 4, Color(0.45, 0.1, 0.2), 2)
 		ci.draw_string(font, Vector2((s.x - w2) / 2.0, 102), _say, HORIZONTAL_ALIGNMENT_CENTER, w2, 19, Color(0.25, 0.06, 0.12))

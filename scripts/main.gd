@@ -7248,6 +7248,7 @@ func _start_tanko() -> void:
 		kbaari_int.bartender_say("Yks esitys per ilta. Anna muillekin vuoro.")
 		return
 	_tanko_day = day
+	kbaari_int.bartender_say(TankoGame.ASU_REPLIIKKI)  # asu vain esityksen hahmolle (amatoori_asu.gd)
 	var g := TankoGame.new()
 	g.drunk = tilat.value("humala")
 	g.position = KBaariInterior.POLE + Vector3(0, KBaariInterior.STAGE_Y, 0)
@@ -30309,6 +30310,200 @@ func _maybe_screenshot() -> void:
 				fc.look_at_from_position(KB.to_global(Vector3(1.5, 1.7, 1.2)), dn.global_position + Vector3.UP * 1.1)
 				await shot.call("_sali.png")
 				fc.queue_free()
+		"amatoori_asu":
+			# Amatööri-illan esiintymisasu (amatoori_asu.gd, docs/pelin-sisalto.md "Titty Twister"): Titty Twisteriin,
+			# lavalle, baarimikon repliikki, asu esityksen hahmolla (nahkaliivi, munakuppistringit, koppalakki, pilotit),
+			# kuvat edestä, sivulta, takaa ja 3/4 sekä lähikuvat pussista, takanauhasta, lakista ja laseista, läpimenot
+			# (AmatooriAsu.lapimenot ja paa_lapimenot: lakki ja lasit) jokaisessa liikkeessä neljästä kohdasta ja kuva,
+			# intron juonto ei tule enää liikkeen alettua, ja lopuksi pelaajan oma ulkonäkö palaa (kävelijällä ei asua,
+			# Looks.player() ennallaan, tallennukseen ei asua).
+			var AA = TankoGame.AmatooriAsu
+			var viat := 0
+			var shot := func(suffix: String) -> void:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
+			var tw := 0
+			while (cutscene.busy or state != "ulkona") and tw < 600:
+				await get_tree().process_frame
+				tw += 1
+			var oma0 := var_to_str(Looks.player())
+			clock_min = 21.0 * 60.0
+			_ensure_kajaani()
+			kajaani.ensure_built()
+			_enter_kajaani()
+			for i in 30:
+				await get_tree().process_frame
+			kajaani.enter_at(kajaani.spots["titty_twister"][0], 0.0)
+			for i in 10:
+				await get_tree().process_frame
+			_on_kajaani_acted("titty_twister")
+			for i in 40:
+				await get_tree().process_frame
+			if state != "in_kbaari":
+				print("TESTI VIKA amatoori_asu: Titty Twisteriin ei päästy (tila %s)" % state)
+				get_tree().quit()
+				return
+			_tanko_day = -1
+			kbaari_int.walker.position = kbaari_int.spots.lava[0]
+			for i in 10:
+				await get_tree().process_frame
+			var t_rak := Time.get_ticks_msec()
+			_on_kbaari_acted("lava")
+			print("ASU esityksen aloitus %d ms (asun rakennus mukana)" % (Time.get_ticks_msec() - t_rak))
+			var g := _tanko_game
+			if g == null:
+				print("TESTI VIKA amatoori_asu: tankotanssi ei alkanut")
+				get_tree().quit()
+				return
+			var kupla: Label3D = kbaari_int._bubbles.get(kbaari_int.bartender)
+			print("ASU baarimikko: \"%s\", tanko: \"%s\"" % [kupla.text if kupla else "", g._say])
+			if kupla == null or kupla.text != TankoGame.ASU_REPLIIKKI or not String(g._say).contains(TankoGame.ASU_REPLIIKKI):
+				print("TESTI VIKA amatoori_asu: baarimikon repliikki \"%s\" ei näkynyt" % TankoGame.ASU_REPLIIKKI)
+				viat += 1
+			var me: Node3D = g._me
+			var sk: Skeleton3D = me.skeleton
+			var osat := []
+			for nm: String in ["Nahkaliivi", "Munakuppistringi", "Koppalakki", "Pilotit"]:
+				if me.find_child(nm, true, false) != null:
+					osat.append(nm)
+			var genit := me.find_child("Genitals", true, false)
+			print("ASU osat %s, meta %s, sukuelimet %s" % [osat, me.has_meta("amatoori_asu"), genit != null])
+			if osat.size() < 4 or not me.has_meta("amatoori_asu") or genit != null:
+				print("TESTI VIKA amatoori_asu: asu ei ole päällä (osat %s) tai sukuelinverkko näkyy" % [osat])
+				viat += 1
+			if me == kbaari_int.walker or kbaari_int.walker.visible:
+				print("TESTI VIKA amatoori_asu: esityksen hahmo on kävelijä tai kävelijä näkyy")
+				viat += 1
+			for i in 20:
+				await get_tree().process_frame
+			# Asu kokonaan ja lähikuvat: tankopeli pysäytetään hetkeksi (animaatio jatkuu paikallaan).
+			g.set_process(false)
+			var prev_cam := get_viewport().get_camera_3d()  # tankopelin kamera takaisin lähikuvien jälkeen
+			var fc := Camera3D.new()
+			fc.fov = 35.0
+			kbaari_int.add_child(fc)
+			fc.current = true
+			var bp := func(n: String) -> Vector3: return sk.global_transform * sk.get_bone_global_pose(sk.find_bone(n)).origin
+			var fwd := (me.global_basis * Vector3(0, 0, -1)).normalized()
+			var rgt := (me.global_basis * Vector3(1, 0, 0)).normalized()
+			var pel: Vector3 = bp.call("pelvis")
+			var head: Vector3 = bp.call("Head")
+			var mid := (pel + head) * 0.5 + Vector3.DOWN * 0.05
+			print("ASU kamera: hahmo %s, lantio %s, pää %s, eteen %s" % [me.global_position, pel, head, fwd])
+			# Lava on seinän vieressä: kokokuvat lähempää laajalla kuvakulmalla (kamera pysyy salissa).
+			fc.fov = 62.0
+			if kupla:
+				kupla.visible = false  # baarimikon kupla (repliikki jo tarkistettu) ei peitä hahmoa eikä lähikuvia
+			var views := {"edesta": fwd, "sivulta": rgt, "takaa": -fwd, "34": (fwd + rgt).normalized()}
+			for vn: String in views:
+				fc.look_at_from_position(mid + (views[vn] as Vector3) * 1.75 + Vector3.UP * 0.1, mid, Vector3.UP)
+				await shot.call("_%s.png" % vn)
+			fc.fov = 35.0
+			var pussi := pel + Vector3.DOWN * 0.08 + fwd * 0.13
+			var lakki: Vector3 = (me.find_child("Koppalakki", true, false) as Node3D).global_position
+			var lasit: Vector3 = (me.find_child("Pilotit", true, false) as Node3D).global_position
+			var lahi := {"pussi_edesta": [pussi, fwd * 0.6 + Vector3.UP * 0.05], "pussi_34": [pussi, (fwd + rgt).normalized() * 0.6],
+				"pussi_sivulta": [pussi, rgt * 0.6], "pussi_alta": [pussi, fwd * 0.5 + Vector3.DOWN * 0.3],
+				"takanauha": [pel + Vector3.DOWN * 0.05 - fwd * 0.08, -fwd * 0.75 + Vector3.UP * 0.05],
+				"lakki_edesta": [lakki, fwd * 0.6 + Vector3.UP * 0.12], "lakki_34": [lakki, (fwd + rgt).normalized() * 0.6 + Vector3.UP * 0.1],
+				"lakki_takaa": [lakki, -fwd * 0.6 + Vector3.UP * 0.15],
+				"lasit": [lasit, fwd * 0.38], "lasit_sivulta": [lasit, (rgt * 0.9 + fwd * 0.4).normalized() * 0.38],
+				"liivi_rinta": [mid + Vector3.UP * 0.2 + fwd * 0.1, fwd * 0.8], "liivi_selka": [mid + Vector3.UP * 0.2 - fwd * 0.1, -fwd * 0.8]}
+			for ln: String in lahi:
+				var tgt: Vector3 = lahi[ln][0]
+				fc.look_at_from_position(tgt + (lahi[ln][1] as Vector3), tgt, Vector3.UP)
+				await shot.call("_lahi_%s.png" % ln)
+			fc.current = false
+			fc.queue_free()
+			if prev_cam:
+				prev_cam.current = true
+			if kupla:
+				kupla.visible = true
+			g.set_process(true)
+			# Liikkeet: painallus rytmipalkin keskellä, läpimenot neljästä kohdasta liikettä, kuva liikkeen puolivälistä.
+			var mv := 0
+			var tw2 := 0
+			var nimet := ["kavely", "keinahdus", "tuulimylly", "kiipeaminen", "liuku", "loppuposeeraus"]
+			var juonto := []  # intron juonto liikkeen 1 aikana tai sen jälkeen (jonon pitää tyhjentyä liikkeen alkaessa)
+			var juonto_tark := func(m: int) -> void:  # m = liikkeen numero (lambda ei näe mv:n muutoksia)
+				if m >= 1 and is_instance_valid(g) and String(g._say).contains("Juonto") and juonto.is_empty():
+					juonto.append("liike %d, vaihe %s: \"%s\"" % [m, g._phase, g._say])
+			while is_instance_valid(g) and tw2 < 4000:
+				tw2 += 1
+				await get_tree().process_frame
+				juonto_tark.call(mv)
+				if is_instance_valid(g) and g._phase == "wait" and absf(g._mark - 0.5) < 0.03:
+					g._press()
+					mv += 1
+					var nimi: String = nimet[mini(mv - 1, nimet.size() - 1)]
+					var pahin := {"iho": 0, "iho_mm": 0.0, "raaja": 0, "raaja_mm": 0.0, "pehmea_mm": 0.0, "missa": []}
+					var pahin_paa := {}
+					var kuva := false
+					for kohta: float in [0.25, 0.5, 0.75, 0.96]:
+						while is_instance_valid(g) and g._phase in ["move", "final"] and g._pt < TankoGame.MOVE_T * kohta:
+							await get_tree().process_frame
+							juonto_tark.call(mv)
+						if not is_instance_valid(g) or not g._phase in ["move", "final"]:
+							break
+						var r: Dictionary = AA.lapimenot(me)
+						var hl: Dictionary = AA.paa_lapimenot(me)
+						for osa: String in hl:
+							pahin_paa[osa] = maxi(int(pahin_paa.get(osa, 0)), int(hl[osa].n))
+							pahin_paa[osa + "_mm"] = maxf(float(pahin_paa.get(osa + "_mm", 0.0)), float(hl[osa].mm))
+							if int(hl[osa].pisteet) == 0:
+								pahin_paa[osa] = maxi(int(pahin_paa[osa]), 1)
+								print("TESTI VIKA amatoori_asu: %s puuttuu liikkeessä %d" % [osa, mv])
+						for k: String in ["iho", "raaja"]:
+							pahin[k] = maxi(int(pahin[k]), int(r[k]))
+						for k: String in ["iho_mm", "raaja_mm", "pehmea_mm"]:
+							pahin[k] = maxf(float(pahin[k]), float(r[k]))
+						if int(r.iho) + int(r.raaja) > 0 and (pahin.missa as Array).is_empty():
+							pahin.missa = r.missa
+						if kohta == 0.5 and not kuva:
+							kuva = true
+							await shot.call("_liike%d_%s.png" % [mv, nimi])
+					print("ASU liike %d %s: iho asun läpi %d (syvin %.1f mm), raaja asun alla %d (syvin %.1f mm), pehmeät syvin %.1f mm" % [
+						mv, nimi, pahin.iho, pahin.iho_mm, pahin.raaja, pahin.raaja_mm, pahin.pehmea_mm])
+					for m: String in (pahin.missa as Array).slice(0, 4):
+						print("  ASU liike %d %s" % [mv, m])
+					if int(pahin.iho) + int(pahin.raaja) > 0:
+						print("TESTI VIKA amatoori_asu: asun läpimeno liikkeessä %d %s: iho %d (%.1f mm), raaja %d (%.1f mm)" % [
+							mv, nimi, pahin.iho, pahin.iho_mm, pahin.raaja, pahin.raaja_mm])
+						viat += 1
+					for osa: String in ["Koppalakki", "Pilotit"]:
+						print("ASU liike %d %s: %s ihon tai tukan sisällä %d (syvin %.1f mm)" % [mv, nimi, osa,
+							int(pahin_paa.get(osa, 0)), float(pahin_paa.get(osa + "_mm", 0.0))])
+						if int(pahin_paa.get(osa, 0)) > 0:
+							print("TESTI VIKA amatoori_asu: %s menee pään tai tukan läpi liikkeessä %d %s" % [osa, mv, nimi])
+							viat += 1
+			print("ASU liikkeitä %d, tila %s, tankopeli käynnissä %s" % [mv, state, _tanko_game != null])
+			print("ASU intron juonto liikkeen 1 aikana tai jälkeen: %s" % ("ei" if juonto.is_empty() else juonto[0]))
+			if not juonto.is_empty():
+				print("TESTI VIKA amatoori_asu: intron juonto näkyi liikkeen alettua (%s)" % juonto[0])
+				viat += 1
+			if mv < 6:
+				print("TESTI VIKA amatoori_asu: liikkeet jäivät kesken (%d/6)" % mv)
+				viat += 1
+			for i in 20:
+				await get_tree().process_frame
+			# Esityksen jälkeen oma ulkonäkö: kävelijällä ei asua, Looks.player() ja tallennus ilman asua.
+			var w: Node3D = kbaari_int.walker
+			var asua := w.has_meta("amatoori_asu") or w.find_child("Nahkaliivi", true, false) != null \
+				or w.find_child("Munakuppistringi", true, false) != null or w.find_child("Koppalakki", true, false) != null
+			var oma1 := var_to_str(Looks.player())
+			var saved_asu := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			_save_game()
+			var tallennus := FileAccess.get_file_as_string(SAVE_PATH)
+			if not saved_asu.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_asu)
+			print("ASU lopuksi: kävelijä näkyy %s, asua kävelijällä %s, oma ulkonäkö ennallaan %s, tallennuksessa asu %s" % [
+				w.visible, asua, oma0 == oma1, tallennus.contains("amatoori")])
+			if not w.visible or asua or oma0 != oma1 or tallennus.contains("amatoori") or oma1.contains("amatoori"):
+				print("TESTI VIKA amatoori_asu: oma ulkonäkö ei palannut esityksen jälkeen")
+				viat += 1
+			await shot.call("_lopuksi.png")
+			print("ASU viat yhteensä %d" % viat)
+			get_tree().quit()
 		"kajaani_baarit":
 			# Kajaanin baarit 1999 sisältä (docs/pelin-sisalto.md "Baarit ja kauppa 1999"): kadun E-pisteestä sisään
 			# (tila in_kbaari), kuva sisältä, tiskiltä tuoppi (rahat vähenevät), istujat eivät mene kalusteiden läpi
