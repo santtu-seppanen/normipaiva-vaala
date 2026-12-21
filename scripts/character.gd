@@ -320,7 +320,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 	# miehillä perusverkon apugeometria, naisilla rungon pinnasta muotoiltu häpy (luo_hahmot.py make_vulva). Lisäosat samalla luurangolla (Mpfb.extras), iho samalla tekstuurilla ja sävyllä kuin runko.
 	var lisa := Mpfb.extras(kind)
 	for nm: String in ["Feet", "Genitals"]:
-		if not lisa.has(nm) or (nm == "Feet" and not look.get("barefoot", false)) or (nm == "Genitals" and pants_kind != "none"):
+		# look.genitals = false: ei sukuelimiä ilman housujakaan (amatoori_asu.gd: stringin pussi on oma muotonsa).
+		if not lisa.has(nm) or (nm == "Feet" and not look.get("barefoot", false)) or (nm == "Genitals" and (pants_kind != "none" or not look.get("genitals", true))):
 			continue
 		var e: Array = lisa[nm]
 		var emi := MeshInstance3D.new()

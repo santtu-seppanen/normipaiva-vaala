@@ -1321,6 +1321,21 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       Liike onnistuu, kun hyppy-näppäintä painaa rytmipalkin vihreällä; humala heiluttaa merkkiä. Yleisö heittää
       markan seteleitä lavalle (juomarahat markkoina). Kolme ohilyöntiä: ote pettää ja putoat. Läpi mennyt show nostaa
       mainetta ja moraalia.
+      **Esiintymisasu** (`amatoori_asu.gd`): lavalle lähtiessä baarimikko sanoo "Esiintymisasu tulee talon puolesta."
+      ja ojentaa kassin. Esityksen hahmolla on avoin musta kiiltonahkaliivi paljaan rinnan päällä (painonapit, sivu- ja
+      olkasaumat, tikkaus, kapeat olkakappaleet), mustat kiiltonahkaiset munakuppistringit (muotoiltu pussi, kapea kiila
+      haaran alla, ohut vyönauha ja nauha pakaroiden välissä, kromirenkaat pussin kulmissa; pakarat paljaat),
+      mustanahkainen koppalakki (Muir-malli: kiiltävä lakkalippa, kromiketju ja putkireunat) ja pilottilasit tummin
+      linssein. Kädet ja jalat paljaat, ja jalat paljaat myös jalkapohjista: tangossa ote otetaan jalkapohjilla ja
+      säärillä, ja pelin ainoa kenkämalli on nauhakenkä, joka ei sovi asuun. Sukuelimet on piilotettu (pussi on oma
+      kupunsa). Asu on vain esityksen hahmolla: `Looks.player()`, pelaajan omat vaatteet ja tallennus eivät muutu, ja
+      esityksen jälkeen kävelijä on omissa vaatteissaan. Liivi ja stringi tehdään hahmon omasta ihoverkosta (sama
+      luupainotus, joka tasoitetaan asun reunojen ympäriltä), ja asun alla ja stringin nauhojen vieressä oleva iho
+      painetaan hieman sisään, ettei se nouse nahan läpi. Asun rakennus vie noin 1 s esityksen alussa (välimuisti
+      hahmotyypin mukaan). Tankoasennot on sovitettu asuun: kahden käden liikkeissä kädet ovat tangossa leuan
+      korkeudella ja kyynärpäät sivuilla (olkavarsi ei kulje rinnan yli eikä peitä liivin olkakappaletta), ilmassa polvet
+      ovat ulos tangon ympäri (sammakko-ote), ja ilmaliikkeiden ylävartalo on pystyssä (Idle), ettei pää painu käsiin.
+      Avoimet: V-347, V-348 ja V-349.
     - K-market, Kauppakatu 10: ilmakuvissa 1987 ja 2001 paikalla on matala, laaja myymälä parkkeineen, ja nyt siinä on
       K-Citymarket. Ketjun nimi vuonna 1999 ei selvinnyt, joten K-market on arvaus. Kassalta saa kuutosen (sama hinta
       kuin Vaalassa), grillimakkaran, korvapuustin ja lihapiirakan. Auki 8–21.
