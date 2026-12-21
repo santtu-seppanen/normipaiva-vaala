@@ -52,8 +52,14 @@ const TASKS := {
 }
 ## Korjattu savusauna ei enää tarvitse korjausta (main.gd asettaa).
 var sauna_fixed := false
-## Hommia päivässä: toisena mökkipäivänä 3, siitä eteenpäin 4.
-const HOMMIA_N := [3, 4]
+## Hommia päivässä: ensimmäisenä hommapäivänä (heippalappu) 2, toisena 3, siitä eteenpäin 4.
+const HOMMIA_N := [2, 3, 4]
+## Ensimmäisen hommapäivän toinen homma (saunakorjauksen rinnalla) näistä helpoista.
+const HELPOT := ["puut", "nurmi", "kahvi", "palju"]
+## Savusaunan korjauksen edistys (progress "korjaus" ja "kivet") säilyy yön yli, kunnes sauna on kunnossa (V-325).
+## Tallennetaan omalla avaimella (main.gd [mokki] sauna_edistys); start_day ja stop eivät hukkaa sitä.
+const SAUNA_AVAIMET := ["korjaus", "kivet"]
+var sauna_edistys := {}
 ## Hermot nousevat sekunnissa tekemätöntä hommaa kohden (4 hommaa = noin 12 min pelivaraa).
 const HERMO_RATE := 0.035
 const HERMO_DONE := 18.0  # tehty homma rauhoittaa
@@ -216,11 +222,33 @@ var carry := 0.0
 var _hermo_level := -1
 
 
+## Saunakorjauksen edistys talteen päivän välivaiheista (ennen tyhjennystä ja tallennusta).
+func sauna_talteen() -> void:
+	if sauna_fixed:
+		sauna_edistys.clear()
+		return
+	for k in SAUNA_AVAIMET:
+		if progress.has(k):
+			var v = progress[k]
+			sauna_edistys[k] = v.duplicate() if v is Dictionary else v
+
+
+## Talteen otettu saunakorjauksen edistys takaisin päivän välivaiheisiin.
+func _sauna_palauta() -> void:
+	if sauna_fixed:
+		return
+	for k in sauna_edistys:
+		var v = sauna_edistys[k]
+		progress[k] = v.duplicate() if v is Dictionary else v
+
+
 ## Uusi päivä mökillä: hommat arvotaan, jos on oltu jo yö.
 func start_day() -> void:
+	sauna_talteen()
 	tasks.clear()
 	done.clear()
 	progress.clear()
+	_sauna_palauta()
 	hermo = carry
 	carry = 0.0
 	beer_used = false
@@ -232,17 +260,21 @@ func start_day() -> void:
 	var ids: Array = TASKS.keys()
 	ids.erase("saunakorjaus")
 	ids.shuffle()
+	if nights == 1:  # ensimmäinen hommapäivä: helppo homma saunakorjauksen rinnalle
+		ids = ids.filter(func(t): return t in HELPOT) + ids.filter(func(t): return not t in HELPOT)
 	if not sauna_fixed:
 		ids.push_front("saunakorjaus")  # tarinan luku 2: korjaus on päivän hommissa joka päivä, kunnes sauna on kunnossa
 	tasks = ids.slice(0, HOMMIA_N[mini(nights - 1, HOMMIA_N.size() - 1)])
 
 
 func stop() -> void:
+	sauna_talteen()
 	carry = 0.0
 	active = false
 	tasks.clear()
 	done.clear()
 	progress.clear()
+	_sauna_palauta()
 	hermo = 0.0
 
 
@@ -268,7 +300,13 @@ func complete(id: String) -> bool:
 	return true
 
 
+## Santun poissaolo (main.gd arki.santtu_poissa): asioilla ollessa hermot eivät nouse mistään (tulva, tiskit, läikkyminen).
+var poissa_fn := Callable()
+
+
 func add_hermo(v: float) -> void:
+	if v > 0.0 and poissa_fn.is_valid() and poissa_fn.call():
+		return
 	hermo = clampf(hermo + v, 0.0, HERMO_MAX)
 
 

@@ -166,6 +166,7 @@ func _draw_vaala() -> void:
 			Vector2.ONE * 2.0 * VAALA_RANGE * VAALA_TEX_SCALE)
 		_draw_tex_region(tx[0], src, Color(0.2, 0.3, 0.16, 0.95))
 	var marks := [] if alue == "neittava" else [[vaala.siitari, Color(0.7, 0.1, 0.08), "S"]]
+	var tavoitteet := []  # arki.gd merkit: piirretään muiden päälle valkoisella reunalla
 	# Rajan merkki: Neittävän kartassa itään Vaalaan (B), Vaalan kartassa paluuviiva Neittävälle.
 	if alue == "neittava":
 		marks.append([vaala.RAJA_B, Color(0.95, 0.85, 0.2), "V"])
@@ -197,6 +198,10 @@ func _draw_vaala() -> void:
 		if game != null and game.kalle_keikka != null:  # Kallen kantokeikka: tavarat (Ta) tai pannu (Pa), #162
 			for km in game.kalle_keikka.merkit():
 				marks.append([Mokki.to_map2(km[0]), km[1], km[2]])
+		if game != null and game.arki != null:  # ensimmäisen illan tavoite (!) ja hommapäivän hommat (H), arki.gd merkit
+			for am in game.arki.merkit():
+				var a3: Vector3 = am[0]
+				tavoitteet.append([Mokki.to_map2(Vector2(a3.x, a3.z)), am[1], am[2]])
 		for f in mokki_forage:
 			if not f.taken:
 				var fp: Vector2 = vl.call(Mokki.to_map2(f.local))
@@ -204,6 +209,11 @@ func _draw_vaala() -> void:
 					draw_circle(fp, 3.0, Mokki.FORAGE_COLORS[f.kind])
 	for m in marks:
 		_marker(_clamp_edge(vl.call(m[0])), m[1], m[2])
+	# Tavoitteet (ensimmäisen illan "!" ja hommien H) erottuvat mökin pihan tiheistä merkeistä: muiden päällä ja reunalla.
+	for m in tavoitteet:
+		var tp: Vector2 = _clamp_edge(vl.call(m[0]))
+		draw_circle(tp, 9.0, Color.WHITE)
+		_marker(tp, m[1], m[2])
 	if game != null:
 		for m in game.cache_markers():
 			if m[0] == "vaala" and alue != "neittava":

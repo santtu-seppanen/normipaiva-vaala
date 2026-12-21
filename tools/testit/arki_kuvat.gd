@@ -1,6 +1,6 @@
 extends Node
 ## Luku 1 Arki (#161), osa B: välikohtausten kuvat ja tarkistukset. Ajo: tools/testit/aja.sh scene arki_kuvat
-## 1. Ääni (K9): jokaisella ESITTELY-, LOYLY_JUTTU- ja KUISTI_JUTTU-repliikillä on tiiviste hakemisto.jsonissa oikeassa
+## 1. Ääni (K9): jokaisella LOYLY_JUTTU- ja KUISTI_JUTTU-repliikillä on tiiviste hakemisto.jsonissa oikeassa
 ##    ryhmässä (santtu/ tai pelaaja/) ja mp3-tiedosto.
 ## 2. Ensimmäiset löylyt Santun kanssa (sauna_relax + LOYLY_JUTTU): aloitus, keskustelun alku, nauru, viimeinen repliikki
 ##    ja loppu; molempien päät kuvassa keskustelun ajan (unproject), repliikkien järjestys ja valojen palautus (K10).
@@ -90,9 +90,8 @@ func run() -> void:
 
 func _aanet() -> void:
 	var idx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/aanet/hakemisto.json"))
+	# Esittelykävely (ESITTELY) poistettiin ensimmäisen illan uudistuksessa; uusien iltarepliikkien äänet: V-329.
 	var rivit: Array = []
-	for t in ArkiRepliikit.ESITTELY:
-		rivit.append(["santtu", t])
 	rivit.append_array(ArkiRepliikit.LOYLY_JUTTU)
 	rivit.append_array(ArkiRepliikit.KUISTI_JUTTU)
 	var puuttuu := 0

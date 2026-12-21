@@ -2,13 +2,11 @@ extends Node
 ## Mopon avaimet ja näytös I jalan (#160, docs/tarinarunko.md). Ajo: aja.sh scene tarina_mopo
 ## Tarkistaa: näytöksessä 1 mopoon ei nouse eikä Santun lavakyyti, taksi ja juna eivät lähde (raha ja kello ennallaan),
 ## avainten ehto (luvut, luottamus 49/50, tynnyrisaunan väliaikainen vakio), Santun avaimet kerran ja "Melekein",
-## tallennus ja vanha tallennus (V-193: Vaalassa käyneen luvut ohitetuiksi, mopo auki), alun sääntökupla kerran,
+## tallennus ja vanha tallennus (V-193: Vaalassa käyneen luvut ohitetuiksi, mopo auki), Santtu vastaan kerran (prologi),
 ## sammuminen ja _lose kuistille sekä häätö latoon (näytös 1) viimeisenä. Luvut TM-riveinä.
 
 const Quests := preload("res://scripts/quests.gd")
 const Luottamus := preload("res://scripts/luottamus.gd")
-
-const SAANTO := "Kuistilla on patja.\nHuomenna tehhään töitä."
 
 var main
 var vikoja := 0
@@ -191,70 +189,94 @@ func run() -> void:
 				main._mopo_dismount()
 				main._mopo_home()
 			await _odota(0.3)
-	# 6) K12: alun sääntö Santun kuplassa kerran.
+	# 6) K12: ensimmäinen ilta (prologi, arki.gd): sääntökupla on poistettu (V-203, V-210). Santtu tulee kerran vastaan
+	# takapihalle ja huikkaa, ja ensimmäisenä yönä avaimet eivät lähde naulasta (V-324).
 	_tuore()
 	main.tilat.firsts = ilman_vaalaa.duplicate()
 	main.mokki.sauna_fixed = sauna0
 	h.active = false
+	h.reviews = []
 	await _odota_ulkona(20.0)
-	main._alku_mokki = true
-	# Kaukana (pihatien päässä, alun paikka) kupla ei tule: Santtu ei ole kuvassa irti pelaajasta.
-	main.walker_out.global_position = main.mokki.gpos(main.Mokki.RIDE_LOCAL + Vector3(0, 0.3, 2.2))
-	var t := 0.0
-	var kaukana := false
-	while t < 12.0:
-		await get_tree().process_frame
-		t += get_process_delta_time()
-		kaukana = kaukana or main.mokki._bubble.text == SAANTO
-	_ok(not kaukana, "K12 sääntö ei tule pelaajan ollessa kaukana Santusta")
-	# Pihalla Santun edessä: Santtu kuvassa pelaajan edessä.
-	var sp: Vector3 = main.mokki.santtu.global_position
-	# Avoin piha Santun edessä järven puolella (kuisti on järven puolella, +Z mökin kehyksessä), hieman sivussa.
-	var paikka: Vector3 = main.mokki.gpos(main.Mokki.SANTTU_LOCAL + Vector3(2.5, 0, 7.0))
-	main.walker_out.global_position = paikka + Vector3(0, 0.5, 0)
-	var kohti: Vector3 = sp - paikka
-	main.walker_out.rotation.y = atan2(-kohti.x, -kohti.z)  # kasvot Santtuun (-Z eteen)
-	# Kamera ehtii pelaajan perään ennen kuin kuplaa odotetaan (pelissä pelaaja kävelee, ei hyppää).
-	main._alku_mokki = false
+	var m = main.mokki
+	main.clock_min = main.ALKU_KELLO
+	m.santtu_go_home()
+	var kt := 0.0
+	while m.santtu_out() and kt < 30.0:
+		await _odota(0.25)
+		kt += 0.25
+	# Alun paikka pihatien päässä (main.gd _resume_at_mokki), katse kuten uudessa pelissä.
+	main.walker_out.global_position = m.gpos(main.Mokki.RIDE_LOCAL + Vector3(0, 0.3, 2.2))
+	main.walker_out.rotation.y = main.alku_suunta()
+	main.walker_out.velocity = Vector3.ZERO
 	main.walker_out.activate_camera()
-	await _odota(2.0)
-	main._alku_mokki = true
-	var nahty := 0.0
-	t = 0.0
-	while t < 13.0 and nahty == 0.0:
-		# Santtu puuhastelee ja kävelee pihalla: pelaaja kävelee hänen luokseen (4,5 m) ja katsoo häntä.
-		var sn: Vector3 = main.mokki.santtu.global_position
-		var ero := Vector3(sn.x - main.walker_out.global_position.x, 0, sn.z - main.walker_out.global_position.z)
-		if ero.length() > 5.0:
-			main.walker_out.global_position = Vector3(sn.x, main.walker_out.global_position.y, sn.z) - ero.normalized() * 4.5
-		main.walker_out.rotation.y = atan2(-ero.x, -ero.z)
+	main.arki.vastaan_ok = true  # testikohtauksissa vastaankävely vain pyydettäessä (arki.gd testi_ilman_prologia)
+	var t := 0.0
+	var huikka := 0.0
+	while t < 25.0 and huikka == 0.0:
 		await get_tree().process_frame
 		t += get_process_delta_time()
-		if main.mokki._bubble.text == SAANTO:
-			nahty = t
-	# Kuva kuplasta (--shot): Santtu ja kupla kuvassa, ei pelaajan päällä.
+		if m._bubble.text == main.ArkiRepliikit.VASTAAN:
+			huikka = t
+	t = 0.0
+	while not m.santtu_arrived() and t < 10.0:  # huikka voi tulla kävellessä (pelaaja lähellä tai aikaraja)
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	var sp: Vector3 = m.santtu.position
+	var perilla := _xz(sp, main.Arki.VASTAAN_LOCAL)
+	print("TM K12 vastaan: huikka %.1f s, Santtu %.2f m vastaanpaikasta, lippu %s" % [huikka, perilla, _t().lippu("santtu_vastassa")])
+	_ok(huikka > 0.0 and _t().lippu("santtu_vastassa") and perilla < 1.5,
+		"K12 Santtu tulee vastaan ja huikkaa (%.1f s, %.2f m perillä)" % [huikka, perilla])
+	# Näkyykö Santtu alun kamerasta: pää kuvan sisällä eikä mökin takana (säde kamerasta päähän).
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	var paa: Vector3 = m.santtu.global_position + Vector3(0, 1.6, 0)
+	var kuvassa := false
+	var esteeton := false
+	if cam != null:
+		var vr: Rect2 = get_viewport().get_visible_rect()
+		kuvassa = not cam.is_position_behind(paa) and vr.has_point(cam.unproject_position(paa))
+		var sade := PhysicsRayQueryParameters3D.create(cam.global_position, paa)
+		sade.exclude = [main.walker_out.get_rid()]
+		var osuma: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(sade)
+		esteeton = osuma.is_empty() or osuma.position.distance_to(paa) < 1.0
+	print("TM K12 näkyvyys: kuvassa %s, esteetön %s" % [kuvassa, esteeton])
+	_ok(kuvassa and esteeton, "K12 Santtu näkyy alun kamerasta (kuvassa %s, esteetön %s)" % [kuvassa, esteeton])
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shot=") and nahty > 0.0 and DisplayServer.get_name() != "headless":
+		if arg.begins_with("--shot=") and DisplayServer.get_name() != "headless":
 			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(arg.substr(7).replace(".png", "_saanto.png"))
-	var lippu_s: bool = _t().lippu("santtu_saanto")
-	main.mokki._bubble.text = ""
+			get_viewport().get_texture().get_image().save_png(arg.substr(7).replace(".png", "_vastaan.png"))
+	m._bubble.text = ""
 	var toinen := false
 	t = 0.0
-	while t < 11.0:
+	while t < 6.0:
 		await get_tree().process_frame
 		t += get_process_delta_time()
-		toinen = toinen or main.mokki._bubble.text == SAANTO
-	print("TM sääntö: kupla %.1f s kohdalla, lippu %s, toistui %s" % [nahty, lippu_s, toinen])
-	_ok(nahty > 0.0 and lippu_s and not toinen, "K12 sääntö kerran Santun kuplassa (%.1f s)" % nahty)
-	main._alku_mokki = false
+		toinen = toinen or m._bubble.text == main.ArkiRepliikit.VASTAAN
+	_ok(not toinen, "K12 huikka ei toistu")
+	# Avaimet: prologissa ei yöllä, ensimmäisen yön jälkeen kyllä (näytös 1, 22–05).
+	main.clock_min = 23.5 * 60.0
+	var yo_pro: bool = main._yo_avaimet()
+	_t().aseta_lippu("yo_1")
+	var yo_jalkeen: bool = main._yo_avaimet()
+	_t().aseta_lippu("yo_1", false)
+	main.clock_min = main.ALKU_KELLO
+	_ok(not yo_pro and yo_jalkeen, "K12 avainvarkaus: prologissa %s, ensimmäisen yön jälkeen %s (V-324)" % [yo_pro, yo_jalkeen])
+	_ok(not "_santtu_saanto_tick" in src, "K12 sääntökupla poistettu lähteestä")
+	main.arki.vastaan_ok = false
+	m.santtu_go_home()
 	# 7) K6: sammuminen Kaisuan pihalla ja _lose -> kuisti (näytös 1).
 	var lh: Dictionary = main.mokki.kaisua.lato_herays()
 	main.walker_out.global_position = lh.pos + Vector3(4.0, 0.5, 0.0)
 	await _odota(0.3)
+	h.nights = 0
+	_t().aseta_lippu("yo_1", false)  # K12 nukkui jo ensimmäisen yön: takaisin prologiin
+	var yo_ennen: bool = _t().lippu("yo_1")
 	main._pass_out()
 	await _odota_ulkona(20.0)
 	await _odota(0.5)
+	# V-323: sammuminen näytöksessä 1 on ensimmäinen yö (yo_1) ja kasvattaa öitä, joten hommat alkavat aamulla.
+	print("TM K6 yö: yo_1 %s -> %s, yöt %d, hommat %s" % [yo_ennen, _t().lippu("yo_1"), h.nights, h.tasks])
+	_ok(not yo_ennen and _t().lippu("yo_1") and h.nights >= 1 and h.active,
+		"K6 sammuminen prologissa: yo_1 ja yöt %d, hommat aamulla %s (V-323)" % [h.nights, h.active])
 	var ks: Vector3 = main._koti_spawn()
 	var e1 := _xz(main.walker_out.global_position, ks)
 	main._lose("testi")

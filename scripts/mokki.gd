@@ -1079,7 +1079,7 @@ func set_pa_level(v: float) -> void:
 
 
 func say(text: String, seconds := 3.2) -> void:
-	if not built:
+	if not built or santtu_poissa():
 		return
 	_bubble.text = text
 	_bubble_t = seconds
@@ -3478,10 +3478,19 @@ var _santtu_look := Vector3.ZERO
 var _santtu_away := false
 var _santtu_walking := false
 const SANTTU_WALK := 1.6
+## Santun poissaolo (main.gd: arki.santtu_poissa, heippapäivänä asioilla Vaalassa klo 12 asti). Yksi lähde: Santtu,
+## kupla ja nimi pysyvät piilossa joka ruutu (_santtu_tick), vaikka jokin kohta asettaisi santtu.visible = true.
+var poissa_fn := Callable()
+var _poissa := false
+
+
+func santtu_poissa() -> bool:
+	return poissa_fn.is_valid() and poissa_fn.call()
+
 
 ## Santtu nousee kannolta ja kävelee paikan spot viereen (noin 1,8 m päähän) katsomaan kohti look.
 func santtu_visit(spot: Vector3, look := Vector3.INF) -> void:
-	if not built:
+	if not built or santtu_poissa():
 		return
 	var from := Vector2(santtu.position.x, santtu.position.z)
 	var to2 := Vector2(spot.x, spot.z)
@@ -3558,6 +3567,13 @@ func santtu_go_home(via: Array = []) -> void:
 		return
 	_santtu_away = false
 	_santtu_look = Vector3.INF
+	if santtu_poissa():  # asioilla: kannolle hiljaa, näkyviin vasta palatessa
+		_santtu_path.clear()
+		_santtu_walking = false
+		santtu.position = santtu_seat()
+		santtu.rotation.y = B.yaw_to(kanto_etu(SANTTU_LOCAL))
+		santtu.play("Sitting_Idle", 0.0)
+		return
 	santtu.visible = true
 	santtu_prop("")
 	_santtu_path = _route_via(via + [Vector3(SANTTU_LOCAL.x, 0, SANTTU_LOCAL.z + 0.6)])
@@ -3568,7 +3584,7 @@ func santtu_go_home(via: Array = []) -> void:
 ## Santtu kävelee tarkalleen pisteeseen (välipisteiden kautta, esim. laiturille) ja katsoo kohti look.
 func santtu_walk(points: Array, look: Vector3) -> void:
 	santtu.clear_ik()  # istumisen jalka-IK (laituri) pois, kun hän nousee
-	if not built or points.is_empty():
+	if not built or points.is_empty() or santtu_poissa():
 		return
 	_santtu_look = look
 	_santtu_path = _route_via(points)
@@ -3637,6 +3653,19 @@ func _start_walk() -> void:
 
 
 func _santtu_tick(delta: float) -> void:
+	var pois := santtu_poissa()
+	if pois != _poissa:
+		_poissa = pois
+		if not pois:  # palasi asioilta: näkyviin (nimi oppaiden asetuksen mukaan, kuten B.guide)
+			santtu.visible = true
+			_bubble.visible = true
+			_name_label.visible = Settings.get_v("show_guides")
+	if pois:
+		santtu.visible = false
+		_bubble.visible = false
+		_name_label.visible = false
+		_bubble.text = ""
+		return
 	if _santtu_walking:
 		var target: Vector2 = _santtu_path[0]
 		var p := Vector2(santtu.position.x, santtu.position.z)

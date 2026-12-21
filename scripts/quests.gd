@@ -27,17 +27,22 @@ const KETJU_TOINEN := "first:maatila_kaisua_puinti&first:maatila_kaisua_kuivuri|
 
 const CHAPTERS := [
 	{"id": "luku2", "title": "1. Arki", "naytos": 1, "steps": [
-		{"id": "santtu", "text": "Mökin isäntä Santtu kahvikuppeineen pihalla.", "done": "first:santtu", "hint": "auto"},
-		# Luku 1 Arki (#161): ensimmäisen illan esittely (arki.gd), kolme ensikertaa ja kolme hommapäivää. ei_esta = vaihe ei
+		# Ensimmäinen ilta (prologi, arki.gd): Santulle puhuminen, illan askareet ja yö mökillä. Vaihe on tehty myös, kun
+		# ensimmäinen yö on nukuttu (yo_1), vaikka pelaaja ohitti sen.
+		{"id": "santtu", "text": "Puhu Santulle pihalla.", "done": "first:santtu|flag:yo_1", "hint": "auto"},
+		# Luku 1 Arki (#161): ensimmäisen illan ohjeet, kolme ensikertaa, yö ja kolme hommapäivää. ei_esta = vaihe ei
 		# estä seuraavia (saunavihje tulee hommien rinnalla); uusi = piilossa vanhassa tallennuksessa (lippu arki_vanha).
-		{"id": "esittely", "text": "Santtu näyttää paikat: kuistin patja, savusauna ja huussi.", "done": "flag:ilta_esitelty",
+		{"id": "esittely", "text": "Kuuntele Santun ohjeet illaksi.", "done": "flag:ilta_esitelty|flag:yo_1",
 			"hint": "auto", "uusi": true},
-		{"id": "kahvi", "text": "Ota kahvia Santun pannusta.", "done": "first:arki_kahvi|flag:arki_vanha",
-			"hint": "flag:ilta_esitelty", "ei_esta": true, "uusi": true},
-		{"id": "halko", "text": "Ota halko pinosta.", "done": "first:arki_halko|flag:arki_vanha",
-			"hint": "flag:ilta_esitelty", "ei_esta": true, "uusi": true},
-		{"id": "kalja", "text": "Istu kannolle kalja kädessä.", "done": "first:arki_kalja|flag:arki_vanha",
-			"hint": "flag:ilta_esitelty", "ei_esta": true, "uusi": true},
+		{"id": "halko", "text": "Kanna halot pinosta nuotiolle.", "done": "first:arki_halko|flag:arki_vanha",
+			"hint": "flag:ilta_auki", "ei_esta": true, "uusi": true},
+		{"id": "kahvi", "text": "Keitä iltakahvit tuvan keittimellä.", "done": "first:arki_kahvi|flag:arki_vanha",
+			"hint": "flag:ilta_auki", "ei_esta": true, "uusi": true},
+		{"id": "kalja", "text": "Istu vieraan kannolle kalja kädessä.", "done": "first:arki_kalja|flag:arki_vanha",
+			"hint": "flag:ilta_auki", "ei_esta": true, "uusi": true},
+		# Hommapäivät edellyttävät öitä, joten hommat_3pv kattaa yön myös testien omilla ehdoilla.
+		{"id": "yo", "text": "Nuku yö mökillä (kerrossänky tuvassa).", "done": "flag:yo_1|flag:hommat_3pv",
+			"hint": "flag:ilta_auki", "ei_esta": true, "uusi": true},
 		{"id": "hommat", "text": "Tee Santun pihahommia kolmena päivänä, kahtena hyvin (vähintään 3 tähteä).",
 			"done": "flag:hommat_3pv", "ei_esta": true, "progress": "hommat_3pv",
 			"hint": "santtu|Pihalla ois hommia, jos kiinnostaa. Kato lista, mitä tänään pitäis tehdä."},
@@ -268,7 +273,7 @@ const SIDE := [
 		"known": "first:raahe", "done": "first:tero_voitto",
 		"idea": "Tiskin takana Tero kääntää hihat. Kädenvääntöön ois haastajaa."},
 	{"id": "santtu5", "title": "Viisi tähteä Santulta", "text": "Santtu arvostelee päivän hommat. Täydet tähdet tarvitaan.",
-		"known": "first:santtu", "done": "flag:santtu_5",
+		"known": "firstp:homma_|flag:heippalappu", "done": "flag:santtu_5",
 		"idea": "Santtu kattoo päivän hommat tarkkaan ja antaa tähtiä. Viis tähteä, se ois jotain."},
 	{"id": "viinakatkot", "title": "Mökin viinakätköt", "text": "Mökin metsissä on vanhoja viinakätköjä.",
 		"known": "first:viinakatko", "done": "flag:viina_all", "progress": "viinakatkot",
@@ -352,6 +357,7 @@ var tarina := TarinaTila.new()  # näytös, liput ja mittarit (#157)
 
 func _init() -> void:
 	tarina.aseta_lippu("arki_161")  # uusi peli: luku 1 Arki uusin vaihein, ei vanhan tallennuksen siirtoa (_siirra_arki)
+	tarina.aseta_lippu("prologi_iv")  # uusi peli: ensimmäinen ilta prologina, ei vanhan tallennuksen siirtoa (siirra_prologi)
 
 
 ## Ehto: firsts = tilat.firsts, flag = Callable(nimi) -> bool.
@@ -387,6 +393,7 @@ static func check(cond: String, firsts: Array, flag: Callable) -> bool:
 ## joten sama sääntö hoitaa uudet ja vanhat tallennukset (ajetaan latauksessa, update_done:ssa ja build:ssa).
 func sync(firsts: Array, flag: Callable) -> void:
 	_siirra_arki(firsts)
+	siirra_prologi(firsts, false, false)
 	if check("first:kajaani|flag:kajaani_auki", firsts, flag):  # luku 6 (#169): Helenan soitto avaa Kajaanin
 		tarina.nosta_naytos(3)
 	elif check("first:siitari|first:lava|first:mopokisa_voitto", firsts, flag):
@@ -408,6 +415,21 @@ func _siirra_arki(firsts: Array) -> void:
 		tarina.aseta_lippu("hommat_ok")
 	if "savusauna_loylyt" in firsts:
 		tarina.aseta_lippu("loylyt_juttu")
+
+
+## Prologin (ensimmäinen ilta) kertasiirto vanhalle tallennukselle (lippu prologi_iv puuttuu; uusi peli asettaa sen
+## _init:ssä): Santun tavannut, myöhempi päivä, nukuttu yö tai vanha Arki = ilta jo eletty (yo_1, heippalappu, ohjeet).
+## sync kutsuu ilman päivää (vanha_peli false, lopullinen false), jolloin lippua ei aseteta ennen kuin main.gd:n
+## _load_game on kutsunut tätä päivän ja öiden kanssa. Kesken ensimmäisen illan tallennettu peli jää uudelle polulle.
+func siirra_prologi(firsts: Array, vanha_peli: bool, lopullinen := true) -> void:
+	if tarina.lippu("prologi_iv"):
+		return
+	if vanha_peli or "santtu" in firsts or tarina.lippu("arki_vanha"):
+		for l in ["yo_1", "heippalappu", "ilta_auki", "ilta_esitelty"]:
+			tarina.aseta_lippu(l)
+		tarina.aseta_lippu("prologi_iv")
+	elif lopullinen:
+		tarina.aseta_lippu("prologi_iv")
 
 
 ## Hommapäivät (#161 K5): päivä = eri r.day, sen viimeisin arvio; ok = vähintään 3 päivää, joista vähintään 2 hyvää (>= 3★).
