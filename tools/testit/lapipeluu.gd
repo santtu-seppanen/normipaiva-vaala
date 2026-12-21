@@ -317,6 +317,11 @@ func _saunakorjaus() -> void:
 		if (step == "kivet" and (main.hommat.progress.get("kivet", false) or tehty.has("kiuas"))) or tehty.has(step):
 			print("LP korjaus %s: tehty jo aiemmin" % step)
 			continue
+		if step == "luukku" and main.hommat.avoin("ampiaiset", main.day):
+			# Pesä on savuluukun päällä (listalla tai lisähommana, vapaat pihahommat): pelaaja hävittää sen ensin, kuten
+			# vihje "Hävitä ampiaispesä ensin" neuvoo.
+			print("LP korjaus luukku: ampiaispesä ensin")
+			await _homma_avaa("ampiaiset")
 		await _mene(paikat[step])
 		await _s(0.5)
 		print("LP korjaus %s: vihje '%s'" % [step, main._hint.text])
@@ -427,7 +432,9 @@ func _santun_viereen(sn: Node3D) -> void:
 	for yritys in 8:
 		await _mene(sn.position + Vector3(0, 0, -1.4).rotated(Vector3.UP, yritys * PI / 4.0))
 		await _s(0.6)
-		if "Santt" in main._hint.text or "Santu" in main._hint.text:
+		var hv: String = main._hint.text
+		# "Haasta Santtu pihapingikseen" (pingismailat kannolla Santun vieressä) ei ole puhekehote: E aloittaisi pingiksen.
+		if ("Santt" in hv or "Santu" in hv) and not "pingis" in hv:
 			return
 
 
@@ -966,6 +973,11 @@ func _mopoon() -> void:
 			print("LP santtu: puhe ei auennut (vihje '%s', tila %s)" % [main._hint.text, main.state])
 			await _sulje_valikko()
 			await _sulje_minipeli()
+			for n in main.get_children():  # pingiksestä ei pääse Escillä: pelin oma lopetus (finished), kuten _quit muille
+				if n.get_script() == main.PingisGame:
+					print("LP pingis auki, lopetetaan finished-signaalilla")
+					n.finished.emit(false, 0, 0)
+					await _s(1.0)
 		await _s(0.8)
 		if main.quests.tarina.naytos >= 2:
 			print("LP mopon avaimet saatu päivänä %d" % main.day)
