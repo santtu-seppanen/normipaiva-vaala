@@ -6,7 +6,7 @@ extends Control
 ## lukien, T syö; ylimenevät näkyvät viimeisessä taskussa "+N"), esineet 16 x 16 pikselikuvakkeina lukumäärineen. Hiiren alla
 ## olevan tavaran nimi ja kuvaus kirjoitetaan ruudukon alle. Peli pysähtyy, kun reppu on auki.
 ## Sisältö kysytään pelistä: game.inventory_items() -> [{icon, name, count, desc, tint?, food?, use?}] ja
-## game.inventory_info() -> {money, lines: [], list: [], stashes: [], tasks?: []}.
+## game.inventory_info() -> {money, lines: [], list: [], stashes: [], tasks?: [], list_title?, lisa_title?, lisa_list?: []}.
 
 const MG := preload("res://scripts/mg_draw.gd")
 const SLOTS := 16
@@ -143,6 +143,30 @@ func _draw_left() -> void:
 	_draw_portrait(port)
 	draw_string(_hand, Vector2(port.position.x + 4, port.end.y + 32), "Minä", HORIZONTAL_ALIGNMENT_LEFT, port.size.x, 20, INK)
 	_tape(Vector2(port.get_center().x, port.position.y - 10), -4.0)
+	var entries := _left_entries()
+	var pg := MG.notebook_page(_book, false)
+	var lay := left_layout(entries)
+	var rh: float = lay.rh
+	var max_rows: int = lay.max_rows
+	var row := 0
+	for e in entries:
+		var fs := _fs(e[1], rh)
+		var y0 := pg.position.y + 52.0 + row * rh
+		var x := pg.position.x + 54.0
+		if y0 < port.end.y + 52.0:
+			x = port.end.x + 40.0  # polaroidin vieressä kapeampi
+		var lines := _wrap(e[0], pg.end.x - 16.0 - x, fs) if e[0] != "" else [""]
+		for l in lines:
+			if row >= max_rows:
+				return
+			y0 = pg.position.y + 52.0 + row * rh
+			draw_string(_hand, Vector2(x if y0 >= port.end.y + 52.0 else maxf(x, port.end.x + 40.0), y0 + 21.0 * rh / 30.0), l,
+				HORIZONTAL_ALIGNMENT_LEFT, pg.end.x - 16.0 - x, fs, e[2])
+			row += 1
+
+
+## Vasemman sivun kohdat [teksti, koko, väri].
+func _left_entries() -> Array:
 	var entries: Array = [["Rahaa %s mk" % _info.get("money", "0,00"), 22, RED]]
 	for l in _info.get("lines", []):
 		entries.append([str(l), 19, INK])
@@ -151,6 +175,12 @@ func _draw_left() -> void:
 		entries.append(["", 19, INK])
 		entries.append([str(_info.get("list_title", "Kauppalista")) + ":", 20, RED])
 		for l in list:
+			entries.append([str(l), 19, INK])
+	# Santun lisähommat (main.gd inventory_info, vapaat pihahommat): oma punainen otsikko listan alla.
+	var lisa: Array = _info.get("lisa_list", [])
+	if not lisa.is_empty():
+		entries.append([str(_info.get("lisa_title", "Lisähommat")) + ":", 20, RED])
+		for l in lisa:
 			entries.append([str(l), 19, INK])
 	var stashes: Array = _info.get("stashes", [])
 	if not stashes.is_empty():
@@ -164,22 +194,45 @@ func _draw_left() -> void:
 		entries.append(["Tehtävät", 20, RED])
 		for t in tasks:
 			entries.append([("✔ " if t[1] else "• ") + t[0], 19, GREEN if t[1] else INK])
+	return entries
+
+
+## Fonttikoko tiivistetylle riville: pienenee rivikorkeuden mukana, enintään 15 %.
+func _fs(base: int, rh: float) -> int:
+	return roundi(base * clampf(rh / 30.0, 0.85, 1.0))
+
+
+## Vasemman sivun rivitys: {rh, rows, max_rows}. Rivikorkeus on 30 px, mutta jos kohdat eivät mahdu (Santun pitkä
+## hommalista lisähommineen, arvostelut ja hermot), rivit tiivistetään (vähintään 22 px), ettei loppu katkea
+## näkymättömiin. Testit (tools/testit/vapaat_kuvat.gd) tarkistavat, että rows <= max_rows.
+func left_layout(entries: Array = []) -> Dictionary:
+	if entries.is_empty():
+		entries = _left_entries()
 	var pg := MG.notebook_page(_book, false)
-	var max_rows := int((pg.size.y - 60.0) / 30.0)
-	var row := 0
+	var tila := pg.size.y - 60.0
+	var rh := 30.0
+	var rows := _left_rows(entries, rh)
+	for i in 4:
+		var fit := tila / float(maxi(rows, 1))
+		if fit >= rh or rh <= 22.0:
+			break
+		rh = maxf(22.0, floorf(fit * 10.0) / 10.0)
+		rows = _left_rows(entries, rh)
+	return {"rh": rh, "rows": rows, "max_rows": int(tila / rh)}
+
+
+## Rivien määrä rivikorkeudella rh (polaroidin vieressä kapeampi kuten _draw_left).
+func _left_rows(entries: Array, rh: float) -> int:
+	var port := _portrait_rect()
+	var pg := MG.notebook_page(_book, false)
+	var rows := 0
 	for e in entries:
-		var y0 := pg.position.y + 52.0 + row * 30.0
+		var y0 := pg.position.y + 52.0 + rows * rh
 		var x := pg.position.x + 54.0
 		if y0 < port.end.y + 52.0:
-			x = port.end.x + 40.0  # polaroidin vieressä kapeampi
-		var lines := _wrap(e[0], pg.end.x - 16.0 - x, e[1]) if e[0] != "" else [""]
-		for l in lines:
-			if row >= max_rows:
-				return
-			y0 = pg.position.y + 52.0 + row * 30.0
-			draw_string(_hand, Vector2(x if y0 >= port.end.y + 52.0 else maxf(x, port.end.x + 40.0), y0 + 21.0), l,
-				HORIZONTAL_ALIGNMENT_LEFT, pg.end.x - 16.0 - x, e[1], e[2])
-			row += 1
+			x = port.end.x + 40.0
+		rows += _wrap(e[0], pg.end.x - 16.0 - x, _fs(e[1], rh)).size() if e[0] != "" else 1
+	return rows
 
 
 ## Oikea sivu: taskut ruudukossa ja hiiren alla olevan tavaran selitys käsialalla ruudukon alla.

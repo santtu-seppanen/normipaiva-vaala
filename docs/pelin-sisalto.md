@@ -70,6 +70,9 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   ("Santtu on Vaalassa klo 12 asti: keitä hänen kuppinsa, kun hän on kotona.", ei kahvimerkkiä), tervahaudan terva menee
   Santun tynnyriin lapun hinnalla, avainvihje käskee kysymään Santulta, ja ennen klo 12 nukutunkin yön hommat Santtu arvostelee palattuaan (päivä lasketaan luvun 1 hommapäiviin).
   Jos kaikki hommat tehdään poissaolon aikana, Santtu maksaa palkkion palatessaan (`arki.palkkio`, viimeistään aamulla).
+  Poissaolon aikana tehdyistä lisähommista ("Lisähomma tehty: X! Santtu maksaa, kun tulee Vaalasta klo 12.") palkka
+  tulee samoin palatessa tai aamulla (`hommat.lisa_kertyma`, main.gd `_paluu_maksut`, sama viesti kuin
+  palkkiolla). Kahvia ei tarjota lisähommaksi Santun ollessa Vaalassa (sama keittimen viesti kuin listan kahvissa).
   Klo 12 hän kävelee pihatien päästä kannolle ("No niin, Vaalasta tultiin. Kahotaas, mitä täällä on saatu aikaan."),
   jos pelaaja on pihalla puolen tunnin sisällä; muuten hän on kannolla ja huikkaa saman, kun pelaaja tulee pihalle.
   Paluu kirjataan joka ruutu missä tahansa (`arki.paluu_tick` `_process`issa), joten poissaolo ei ala uudestaan yöllä.
@@ -140,6 +143,29 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   lopuksi hän arvostelee hommat (1–5 tähteä: kaikki tehty 5, vähintään kolme neljäsosaa 4, puolet 3, jotain 2,
   ei mitään 1). Liian huono arvostelu tai pettymys saa Santun häätämään pelaajan:
   silloin yö vietetään Vaalan Gasthausissa. Täydet tähdet ovat päiväkirjan tehtävä "Viisi tähteä Santulta".
+  **Vapaat pihahommat:** lista tarkoittaa "vähintään nämä" ("Muutki pihahommat käy, niistä maksan erikseen." aamulapussa
+  ja heippalapussa). Hommapäivänä muut pihahommat (lisähommat, `santun_hommat.gd lisat`) saa tehdä milloin vain samoin
+  kuin listahommat: piha on niiden osalta tekemättä (pesä räystäässä, pitkä nurmi, likainen palju, tiskit, PA sekaisin,
+  `avoin`), vihjeen perässä lukee "· lisähomma", ja Santtu tulee katsomaan. Saunakorjaus on vain listalla ja savusaunan
+  lämmitys lisähommana vasta korjatussa saunassa. Ampiaispesä ei ole lisähomma niinä päivinä, kun saunakorjaus on
+  listalla (pesä on savuluukun päällä, joten listan tarinahomma ei saa riippua vapaaehtoisesta): silloin pesä näkyy vain,
+  jos ampiaiset on listalla. Kahvi lisähommana: ensimmäinen keitto on pelaajan oma (vireys, "Keitä toinen kupillinen, niin
+  voit viedä Santullekin"), ja Santun kuppi tulee käteen vasta toisella keitolla. Lisähommasta Santtu maksaa heti 3 mk
+  (`LISA_PALKKA`), hermot laskevat puolet listahomman verran, ja illan arviossa luottamus nousee 1,5 lisähommaa kohden
+  (`luottamus.gd lisahomma`, enintään kolme päivässä, +4,5), mutta vain jos listasta on tehty vähintään puolet
+  (3 tähteä): listan ohittamista ei paikata lisähommilla. Hermot nousevat yhä vain listasta: lisähommana sammunut saunan tuli, tulviva palju,
+  läikkynyt sanko ja rikotut astiat tuovat Santun moitteen mutta eivät hermoja.
+  Lisähommat eivät nosta tähtiä eivätkä näy HUD:n "n / m":ssä: HUD:iin tulee " · lisät n", repun Santun hommien alle oma
+  otsikko "Lisähommat (Santtu maksaa 3,00 mk/kpl):" auki olevista ja tehdyistä (✔), ja arvostelun perään "Teki vielä kaksi
+  lisähommaa pyytämättä." (päivä, jona tehtiin vain lisähommia ja lista jäi, saa oman yhden tähden tekstin:
+  "Teki kaksi lisähommaa, mutta lapun hommat jäi.") Kun lista on tehty, Santtu ehdottaa kysyttäessä ("Mitä hommia vielä on?", näytöksessä 1 myös "Mitäs nyt
+  tehtäis?") yhtä lisähommaa ("Lista on tehty. Jos vielä jaksat, … – maksan erikseen.") tai sanoo "Piha on kunnossa. Ota
+  rennosti." Kalja Santulle tekee vain listahomman. **Lepo:** tehty homma (listalta, lisänä tai kaljalla) pysyy tehtynä
+  päivät d+1 … d+LEPO (`LEPO`: kahvi 0, puut, savustus, metsästys ja savusauna 1, nurmi, huussi, palju ja PA 2, rännit 3,
+  ampiaispesä ja laituri 4; `kunnossa`, tallennetaan). Levossa oleva homma ei ole auki lisähommana, ja aamun lista arvotaan
+  ensisijaisesti levossa olemattomista; jos niitä ei riitä, levossa olevia otetaan listalle (ne ovat taas tekemättä).
+  Korjaamattoman saunan lämmitys pysyy lepojärjestyksen ulkopuolella arvotussa paikassaan (se ei voi levätä, koska se ei
+  ole lisähommana auki), joten sen todennäköisyys listalle on sama kuin ennen lepoa eikä se nouse listalle joka aamu.
 - **Savusauna:** korjataan Santun neuvoilla (kivet rannalta, kiuas, lauteet, terva, savuluukku, ovi), jonka jälkeen se
   lämmitetään halkopinosta tuoduilla halolla. Löylyt ovat välianimaatio, jossa Santtu tulee kylmien kaljojen kanssa
   (omia kaljoja ei kulu). Korjattu sauna ja löylyt ovat tarinan vaiheita ja onnellinen loppu.
@@ -1904,7 +1930,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 - **Reppu (I tai Tab):** sama nahkakantinen kierrevihko kuin Normipäiväkirja. Oikealla sivulla on 4 × 4 taskua (16):
   tavarat, kaljat, ostokset, sienet, kalat, saaliit, eväät (T, klikkaus syö tai juo), lääkkeet, huumeet ja klaffipöytä
   pikselikuvakkeina ja pinoina. Täyden repun viimeisessä taskussa näkyy "+N"-lappu. Vasemmalla sivulla ovat rahat, päivän
-  tilanne, tehtävät käsin kirjoitettuina sekä polaroid pelaajan 3D-hahmosta.
+  tilanne, tehtävät käsin kirjoitettuina sekä polaroid pelaajan 3D-hahmosta. Pitkä vasen sivu (esim. Santun hommat
+  lisähommineen) tiivistää rivivälin, ettei loppu katkea.
 - **Vaatteet:** pelaaja on vaaleahiuksinen ja pukinpartainen (kello, rannekoru ja tatuointi vasemmassa olkavarressa).
   Oletuksena tuulipuku ja Karhu-lippis (aurinkolaseja tai silmälaseja ei ole pelissä kenelläkään). Paapelin makuuhuoneen kaapista saa työhousut, flanellin ja
   Karjala-lippiksen. Ensimmäisestä kaupasta ostetusta kutosesta jää Karhu-kutosen pahvikoppa, ja pää pujotetaan sen sivun

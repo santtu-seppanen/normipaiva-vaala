@@ -205,7 +205,10 @@ func mitas_nyt(vihje := "") -> String:
 			return ArkiRepliikit.MITAS_NUKKUMAAN
 	if game.day == heippa_day:
 		return ArkiRepliikit.MITAS_HEIPPA
-	return vihje if vihje != "" else ArkiRepliikit.MITAS_VAPAA
+	if vihje != "":
+		return vihje
+	var ehdotus: String = game.hommat.ehdotus(game.day)  # lista tehty: lisähomma tai "piha on kunnossa" (vapaat pihahommat)
+	return ehdotus if ehdotus != "" else ArkiRepliikit.MITAS_VAPAA
 
 
 ## Kysyykö "Mitäs nyt tehtäis?" tarinavihjeen (main.gd: quests.hint_for merkitsee sen kuulluksi, joten vain kun
@@ -227,13 +230,14 @@ func heippa_nyt() -> bool:
 	return game.hommat.active and not _t().lippu("heippalappu")
 
 
-## Heippalapun rivit (note.gd show_note, allekirjoitus "– Santtu"): ruskeat kynärivit päivän hommista ja enintään kaksi
-## tekemätöntä koukkua. Tilavinkit eivät kuulu ensimmäiseen lappuun.
+## Heippalapun rivit (note.gd show_note, allekirjoitus "– Santtu"): ruskeat kynärivit päivän hommista, lisähommarivi
+## (Hommat.LAPPU_LISAT) ja enintään kaksi tekemätöntä koukkua. Tilavinkit eivät kuulu ensimmäiseen lappuun.
 func heippa_rivit() -> Array:
 	var rows: Array = ArkiRepliikit.HEIPPA_ALKU.duplicate()
 	for id in game.hommat.tasks:
 		var txt: String = ArkiRepliikit.HEIPPA_SAUNA if id == "saunakorjaus" else Hommat.TASKS[id].lappu
 		rows.append(["  • " + txt, KYNA])
+	rows.append(Hommat.LAPPU_LISAT)  # vapaat pihahommat: tavallinen rivi (ei kynärivi), lista on "vähintään nämä"
 	var koukut := jos_ehit()
 	if not koukut.is_empty():
 		rows.append("Jos ehit:")
@@ -301,12 +305,11 @@ func paluu_tick() -> void:
 	game.santtu_huikkaa(ArkiRepliikit.PALUU)  # kupla, ruutuviesti vain jos kupla ei näy
 
 
-## Santtu on palannut: kaikki hommat tehtiin hänen poissa ollessaan (main.gd _hommat_finished), joten palkkio nyt.
+## Santtu on palannut: jos kaikki listan hommat tehtiin hänen poissa ollessaan (main.gd _hommat_finished, palkkio) tai
+## lisähommia tehtiin (hommat.lisa_kertyma), hän maksaa nyt (main.gd _paluu_maksut, yksi viesti).
 func _palaa() -> void:
 	palannut = true
-	if palkkio:
-		palkkio = false
-		game._hommat_reward(true)
+	game._paluu_maksut()
 
 
 # --- Joka ruutu pihalla --------------------------------------------------------------------------------------------

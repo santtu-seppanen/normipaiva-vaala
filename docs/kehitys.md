@@ -413,7 +413,7 @@ prologissa (V-324), sääntökupla poistettu lähteestä; sammuminen prologissa 
 kuistille sekä häätö latoon.
 Rivit `TM`. **Testiajon näytös:** `main.gd _maybe_screenshot` nostaa muissa testikohtauksissa näytöksen 2:een (vanhat kohtaukset olettavat
 mopon ja Vaalan auki); poikkeukset `TESTIT_NAYTOS1` (`tarina_mopo`, `tarina_tila`, `luottamus`, `tie`, `tarina_arki`, `arki_kuvat`,
-`arki_a_kuvat`, `alku_logiikka`, `alku_kuvat`). Huijauskoodi `vaala` nostaa näytöksen 2 (kehittäjän pakotie, avaa mopon pysyvästi).
+`arki_a_kuvat`, `alku_logiikka`, `alku_kuvat`, `vapaat_hommat`, `vapaat_kuvat`). Huijauskoodi `vaala` nostaa näytöksen 2 (kehittäjän pakotie, avaa mopon pysyvästi).
 `--scene=tarina_arki` (`tools/testit/tarina_arki.gd`, #161, logiikka): luku 1 Arki ja ensimmäinen ilta. `quests.hommat_ehto` neljällä
 esimerkillä ja laskuri, illan rivit vasta ensimmäisen puheen (`ilta_auki`) jälkeen, `yo_1` kuittaa Santun, ohjeet ja yön, luku tehty ilman
 kuistia ja Kaisua vasta sen jälkeen, vanhan tallennuksen siirrot (Arki: tehty / kesken / uusi peli; prologi: päivä 2 ilman Santtua, kesken
@@ -444,6 +444,23 @@ prologia uudestaan, K14 vanhan tallennuksen siirto neljällä tapauksella. Rivit
 `a_vastaan`, `a2_huikkaus`, `b_puhe`, `c_askareet`, `d_halot`, `d2_nuotio`, `e0_keitin`, `e1_kuppi`, `e1z_kuppi_lahelta`,
 `e2_kahvit`, `f_kanto`, `g_ovi`, `g2_sanky`, `h_heippalappu`, `i_paluu`. Tarkistaa myös Santun näkyvyyden säteellä (ei mökin takana),
 kuplan ilman päällekkäistä ruutuviestiä, HUD-rivit, tutkan merkit ja HUD-rivit lapun oikealla. Rivit `AK`.
+`--scene=vapaat_hommat` (`tools/testit/vapaat_hommat.gd`, logiikka, `logiikkakohtaukset.txt`): vapaat pihahommat
+(`santun_hommat.gd lisat`, `kunnossa`, `lisa_kertyma`) pelin omien polkujen kautta (`_hommat_morning`, `_hommat_complete`, puhe,
+keitin, tiskipeli, kalja, `_save_game`/`_load_game`/`_resume_at_mokki`, `mokki_int.slept`): V1 lisähommat auki hommapäivänä, ei
+prologissa; V2 lisähomman teko (raha heti, HUD " · lisät 1", tähdet ennallaan, hermot puolet); V3 luottamus illan arviossa
+enintään 3 lisähommasta ja vain vähintään 3 tähdellä; V4 lepo (piha tehtynä seuraavina päivinä, lista levossa olemattomista ja täydennys levossa olevista,
+24 arvontaa; korjaamattoman saunan lämmitys ei listalle joka aamu, 240 arvontaa; saunakorjauksen päivänä ampiaispesä ei
+lisähomma); V5 heippapäivä (maksu paluussa, listan palkkion kanssa samaan viestiin, aamulla jos nukutaan ennen
+klo 12); V6 kahvi lisähommana vain Santun ollessa kotona (oma kuppi
+ensin, Santun kuppi toisella keitolla; rikotut astiat eivät nosta hermoja); V7 tallennus ja lataus (saman päivän jatko, eilinen, vanha tallennus);
+V8 kalja vain listalta; V9 arvosteluteksti; V10 Santun ehdotus listan jälkeen; V11 vihjeen pääte "  · lisähomma" (pesän kehote ei peitä saunan oviaukkoa halot sylissä);
+V12 hermot vain listasta (sammunut saunan tuli, tulva ja sangon läikkyminen lisähommana ilman hermoja). Rivit `VH`.
+`--scene=vapaat_kuvat` (`tools/testit/vapaat_kuvat.gd`): vapaat pihahommat kuvina HUD näkyvissä, kuvat `vk_<x>.png`:
+`a_heippalappu` (lapun uusi rivi, HUD "Santtu tulee klo 12 · lisät 1", suurennokset `a_hud`, `a_lappu`), `b_paluu` (maksu klo 12),
+`c_leikkuri` (vihje "  · lisähomma", suurennokset `c_hud`, `c_vihje`), `d_lisa_tehty`, `e_reppu` (repun lappu, `e_lappu`),
+`e2_reppu_pitka` (4 hommaa, arvostelut ja hermot: sivu tiivistyy, `e2_lappu`), `f_ehdotus` (puheikkuna, pihan kupla pois),
+`g_aamulappu` (`g_lappu`). Tarkistaa, että tekstit ovat ruudun sisällä eivätkä toistensa, lapun tai tutkan päällä, vihjeen
+laatta (`hint_bar.gd`) yhdellä rivillä ja että repun vasen sivu mahtuu (`inventory.gd left_layout`). Rivit `VK`.
 `--scene=arki_a_kuvat` (`tools/testit/arki_a_kuvat.gd`): kuistin penkki (ylhäältä katto piilotettuna), patja,
 ensimmäisen illan vastaantulo (Santtu kuplineen alun paikasta ja läheltä) ja vieraan kanto kuvina sekä sohvan, vieraan kannon ja Santun oman
 kannon istujien asentotarkistus (`Asento.seat_report`, `solids`; Santtu mitataan vasta, kun Sitting_Idle on asettunut). `--scene=arki_kuvat`
@@ -458,7 +475,7 @@ loppu), joten kuvat ja mittaukset osuvat samaan hetkeen hitaallakin koneella: yl
 hiilloksen yllä, vähintään 40 px, suurennos), istuma hirsipenkillä ja läpimenot tikku kädessä, asetelma kuudesta suunnasta
 (`makkara_asento_koottu`), syönti (tikku maassa, makkara kädessä), toinen haukku (kärki suussa, suurennos), loppu ja paluu peliin
 (makkara kului, viesti, pelaaja laavulla). Testikohtauksen runko
-(`main.gd`, `"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja
+(`main.gd`, `"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja
 palauttaa tallennuksen.
 `--scene=heina_kohtaus` (`tools/testit/heina_kohtaus.gd`, V-238): Kaisuan heinätalkoiden kohtaus alusta loppuun; joka ruudussa
 mitataan hahmojen päälaen paikka ruudulla (`unproject_position`), eikä yksikään pää saa jäädä yläreunan mustan palkin taakse.
@@ -873,7 +890,7 @@ jatko (luku 6) oikean päävalikon kautta (V-262). Aja omalla kodilla, jonka
 `Library/Application Support/Godot/app_userdata/Normipäivä/normipaiva.cfg` on kopio testitallennuksesta:
 `HOME=<koti> KAMPPA=1 JATKA=1 tools/testit/godot_jono.sh --path . --script tools/testit/ennakkovalikko.gd`.
 
-**Tarinan läpipeluu** `tools/testit/lapipeluu.gd` (2026-12-11): uusi peli tyhjällä HOME:lla päävalikosta ("Aloita peli", alkuvideo, avaus) ja luku 1 Arki oikeilla syötetapahtumilla (`Input.parse_input_event`, jotta myös keskusteluikkunat saavat ne): alku klo 19, Santtu vastaan, ensimmäinen puhe ja "Mitäs nyt tehtäis?", halot nuotiolle, iltakahvit tuvassa ja Santulle, kanto ja lappujuttu, yö ja päivän 2 heippalappu ja päiväkirja, sitten hommapäivät, saunakorjaus, Kaisua ja mopon avaimet (näytös 2). Siirrot kohteelle teleporttina. Ajuri toimii kuin pelaaja, kun jokin menee sivuun: auki jäänyt valintavalikko (huussi, saappaat) suljetaan Q:lla, jumiin jäänyt minipeli pelin omalla lopetuksella, Esc vain auki olevaan puheeseen (muuten taukovalikko), liikkuvan Santun viereen mennään useasta suunnasta, kunnes puhekehote näkyy, ja saunakorjauksen jo tehdyt vaiheet ohitetaan. Tulostaa vihjeet ja viestit (`LP`), jumit (`TESTI VIKA jumi`) ja kuvat KUVA-kansioon: `HOME=$(mktemp -d) KUVA=/tmp/lp godot --path . --script tools/testit/lapipeluu.gd`. Pullin jälkeen aja ensin `godot --headless --import --path .`, muuten uudet mallit (esim. `*_lisa.glb`) eivät lataudu.
+**Tarinan läpipeluu** `tools/testit/lapipeluu.gd` (2026-12-11): uusi peli tyhjällä HOME:lla päävalikosta ("Aloita peli", alkuvideo, avaus) ja luku 1 Arki oikeilla syötetapahtumilla (`Input.parse_input_event`, jotta myös keskusteluikkunat saavat ne): alku klo 19, Santtu vastaan, ensimmäinen puhe ja "Mitäs nyt tehtäis?", halot nuotiolle, iltakahvit tuvassa ja Santulle, kanto ja lappujuttu, yö ja päivän 2 heippalappu ja päiväkirja, sitten hommapäivät, saunakorjaus, Kaisua ja mopon avaimet (näytös 2). Siirrot kohteelle teleporttina. Ajuri toimii kuin pelaaja, kun jokin menee sivuun: auki jäänyt valintavalikko (huussi, saappaat) suljetaan Q:lla, jumiin jäänyt minipeli pelin omalla lopetuksella, Esc vain auki olevaan puheeseen (muuten taukovalikko), liikkuvan Santun viereen mennään useasta suunnasta, kunnes puhekehote näkyy (pingiskehote "Haasta Santtu" ei kelpaa, ja auki jäänyt pingis lopetetaan sen `finished`-signaalilla), saunakorjauksen jo tehdyt vaiheet ohitetaan ja savuluukun päällä oleva ampiaispesä (lista tai lisähomma) hävitetään ensin. Tulostaa vihjeet ja viestit (`LP`), jumit (`TESTI VIKA jumi`) ja kuvat KUVA-kansioon: `HOME=$(mktemp -d) KUVA=/tmp/lp godot --path . --script tools/testit/lapipeluu.gd`. Pullin jälkeen aja ensin `godot --headless --import --path .`, muuten uudet mallit (esim. `*_lisa.glb`) eivät lataudu.
 **Taustarakennus** (`scripts/taustarakennus.gd`): `aja` irrottaa kartan puusta ja ajaa vaiheet omassa säikeessään (Thread) (vaiheet eivät saa käyttää
 puuta: ei `to_global`, `global_transform`, kameraa), `liita` palauttaa sen ja ajaa puuta tarvitsevat vaiheet (Kajaanin liikenne, Vaalan yhdistäminen).
 Ei WorkerThreadPoolia: Godot 4.7:ssä jokainen sen tehtävässä ladattu polku jättää sulkiessa vuotovaroituksen. Sulkeminen
