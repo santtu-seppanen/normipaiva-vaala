@@ -924,6 +924,10 @@ func _ready() -> void:
 			loading = false
 		elif arg == "--nopea":  # testi: ruutu piirretään vain kuvia varten (testin _snap kytkee piirron hetkeksi)
 			RenderingServer.render_loop_enabled = false
+			Engine.max_fps = 60
+			# Moottori piirtää ruudun silti aina, kun resursseja syntyy tai vapautuu (esim. hiukkaset), ja 3D-maailma vie
+			# ilman näytönohjainta noin 6 s: 3D pois, kunnes _snap kytkee sen takaisin.
+			get_viewport().disable_3d = true
 	# Alkuvideo vain pelin aloituksesta ("Uusi peli" tai ilman tallennusta "Aloita peli", menu.gd _aloita_alusta):
 	# käynnistys avaa aina ensin päävalikon, myös ensimmäisellä kerralla (selaimessa ei ole tallennusta).
 	var video := loading and new_game_intro

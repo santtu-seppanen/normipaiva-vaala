@@ -183,8 +183,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   (painesäiliövartalo, putkijalat, puukasvot ja kesäparta, suojalasit, korvalevyt, silinterihattu), kädessä kahvikuppi ja
   silakan ruoto, rinnassa laatta "RANTAROSVO 1990". Se katsoo Pikku-Salmiselle (`mokki.gd rosvo_face`).
 - **Laiturin korjaus** (pihahomma, `laituri_game.gd`): kolme lahoa lautaa väännetään irti sorkkaraudalla ja uudet naulataan
-  polvillaan laiturilla. Tähtäin hakeutuu itse lähimpään naulaan (keltainen rengas) ja kamera kumartuu sen luo. Vasen käsi pitää
-  naulaa: ensin **kevyt napautus** kiinnittää sen. Sitten **nappi pohjassa** vasara nousee (kaari naulan ympärillä) ja irrottaessa
+  polvillaan laiturilla, pelaajan omin käsin. Tähtäin hakeutuu itse lähimpään naulaan (keltainen rengas) ja kamera kumartuu sen luo. Vasen käsi pitää
+  naulaa peukalon ja etusormen välissä: ensin **kevyt napautus** kiinnittää sen. Sitten **nappi pohjassa** vasara nousee (kaari naulan ympärillä) ja irrottaessa
   lyö: kaksi täyttä iskua upottaa naulan, ja pelkkä naputtelu riittää myös, hitaammin. Kova isku, kun peukalo vielä pitää
   naulaa, osuu peukaloon (kaari on silloin punainen). Reilusti sivuun tähdätty kova isku voi taivuttaa naulan; se vedetään pois
   kummalla tahansa napilla. Tuuli ja käsien huojunta vaikuttavat vain vähän.

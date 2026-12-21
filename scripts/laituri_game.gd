@@ -9,6 +9,8 @@ extends "res://scripts/kota_minigame.gd"
 ## mokki.gd:n laiturin (dock_body) lapsi: origo = paikkalautojen alku kannen pinnalla, +Z järvelle päin.
 
 const Mokki := preload("res://scripts/mokki.gd")
+const Looks := preload("res://scripts/looks.gd")
+const Ote := preload("res://scripts/ote.gd")
 
 signal fixed_plank
 signal thumb
@@ -28,8 +30,8 @@ const SYVEMMAS := Vector2(0.17, 0.42)  # upotus iskua kohti: napautus ja täysi 
 const ISKU_S := 0.09  # vasara alas
 const PALUU_S := 0.2  # ja takaisin koholle
 const VASARA_KANTA := Vector3(0.063, 0.343, 0.0)  # lyöntipinnan keskikohta vasaran kehyksessä
-const NAULA_H := 0.075  # pystyssä olevan naulan korkeus laudasta
-const KUMARRUS := Vector3(-0.1, 0.5, -0.5)  # silmän paikka naulaan nähden (x peilataan laudan pään mukaan)
+const NAULA_H := 0.1  # pystyssä olevan naulan korkeus laudasta
+const KUMARRUS := Vector3(-0.1, 0.5, -0.42)  # silmän paikka naulaan nähden (x peilataan laudan pään mukaan)
 const PRY_CLICKS := 3
 const EYE := Vector3(0.0, 1.0, -0.9)
 
@@ -37,8 +39,19 @@ const LAHO := Color(0.42, 0.41, 0.36)  # harmaantunut, laho
 const FRESH := Color(0.78, 0.74, 0.5)  # painekyllästetty, vihertävä
 const NAIL := Color(0.62, 0.62, 0.64)
 const STEEL := Color(0.3, 0.31, 0.34)
-const IHO := Color(0.9, 0.72, 0.6)
-const HIHA := Color(0.24, 0.3, 0.42)  # collegepaidan hiha
+const KAHVA_R := 0.017  # vasaran kahvan säde ja ottokohta
+const KAHVA_AT := Vector3(0, 0.075, 0)
+const RAUTA_R := 0.012  # sorkkaraudan varsi; oikean ja vasemman käden ottokohdat varrella
+const RAUTA_OTE := Vector2(0.03, 0.17)
+const RAUTA_KIERTO := Vector2(2.75, 0.65)
+const NAULA_R := 0.0045
+## Vasemman käden pinsettiote naulasta (Ote.pinch): naula peukalon ja etusormen päiden välissä, kämmen alaspäin. Sormenpäiden
+## korkeus laudasta, käden suunta laudan tasossa ja kyynärpään suunta on haettu niin, että ote ja naulan kanta näkyvät
+## pelaajalle, kannan ympärillä on vapaata vasaran päälle (yli 5 cm) ja ranne pysyy nivelrajoissa.
+const NAULA_PINCH := {"etu": [0.4, 0.4, 0.2], "sivu": -0.4, "kallistus": PI / 4.0}
+const NAULA_OTE_Y := 0.028
+const NAULA_KULMA := -0.6
+const NAULA_POLE := Vector3(0, 0.06, -0.2)
 
 const LINES := {
 	"start": [["santtu", "Lahot pois, uudet tilalle. Naulat on purkissa."], ["santtu", "Polvillaan ollaan, ei kumarrella. Selkä kiittää."],
@@ -78,13 +91,22 @@ var _bar_t := -1.0  # sorkkaraudan vääntö
 var _nosto := -1.0  # kuinka kauan vasaraa on nostettu (nappi pohjassa), -1 = ei nosteta
 var _voima := 0.0  # lyönnin voima (0–1)
 var _osuttu := false  # tämän heilautuksen isku on jo laskettu
+var _rauta_at := Vector3.INF  # sorkkaraudan kynnen kohta
 var _vasara_at := Vector3(0.3, 0.03, 0.2)  # mihin vasara on laskeutumassa (seuraa tähtäintä pehmeästi)
 var _hiiri_t := 9.0  # aika viimeisestä hiiren liikkeestä
+var _silma := EYE  # silmän paikka, kun ei naulata
 var _katse := Vector3.INF  # piste, johon katse liukuu itsestään (seuraava naula tai lauta), INF = ei liu'u
-var _kasi: Node3D  # vasen käsi pitää naulaa
+var _hahmo: Node3D  # pelaajan oma hahmo: kädet
+var _olka0 := Vector3.ZERO  # hartioiden keskikohta hahmon kehyksessä
+var _ote_vasara := {}
+var _ote_rauta_r := {}
+var _ote_rauta_l := {}
+var _ote_naula := {}
+var _otteet := {}  # "_r"/"_l" -> käytössä oleva ote
+var _turvotus: Node3D
+var _kasi := Transform3D()  # vasemman käden ote naulasta: +Y ylös, +Z pelaajasta poispäin, origo sormenpäiden välissä
 var _kasi_pois := 0.0  # 0 = pitää naulaa, 1 = vedetty pois
 var _kasi_kohta := Vector3(0.58, 0.03, 0.0)
-var _peukalo_mat: StandardMaterial3D
 var _peukalo_t := 0.0  # osuman jälkeen peukalo punoittaa
 var _rengas: MeshInstance3D  # tähdättävän naulan merkki
 var _haamu: Node3D  # uusi lauta läpikuultavana tyhjän kohdan päällä
@@ -182,7 +204,7 @@ func _start() -> void:
 	_mittari.anchor_bottom = 1.0
 	_mittari.draw.connect(_draw_mittari)
 	_layer.add_child(_mittari)
-	_build_kasi()
+	_build_hahmo()
 	_rengas = MeshInstance3D.new()
 	var rm := TorusMesh.new()
 	rm.inner_radius = 0.034
@@ -245,7 +267,7 @@ func _build_hammer() -> void:
 		(m as MeshInstance3D).material_override = chrome
 	# Sorkkarauta: punainen kuusikulmainen varsi, kaareva kynsipää ja taltta.
 	_bar = Node3D.new()
-	_cam.add_child(_bar)
+	add_child(_bar)  # pelin kehyksessä: kynsi laudan reunan alla, varsi pelaajaan päin (_pose_bar)
 	B.mesh(_bar, B.cyl(0.012, 0.012, 0.5, 6), Vector3(0, 0.22, 0), Color(0.75, 0.12, 0.1))
 	B.mesh(_bar, B.cyl(0.011, 0.008, 0.07, 6), Vector3(0.0, 0.49, 0.02), STEEL, Vector3(35, 0, 0))
 	B.mesh(_bar, B.cyl(0.010, 0.006, 0.06, 6), Vector3(0.0, 0.52, 0.06), STEEL, Vector3(80, 0, 0))
@@ -253,71 +275,98 @@ func _build_hammer() -> void:
 		B.mesh(_bar, B.boxm(Vector3(0.007, 0.004, 0.03)), Vector3(side * 0.005, 0.522, 0.092), STEEL.lightened(0.3))
 	B.mesh(_bar, B.boxm(Vector3(0.022, 0.03, 0.006)), Vector3(0, -0.04, 0), STEEL.lightened(0.2))  # taltta
 	_bar.visible = false
-	_build_nyrkki()
 	_pose_hammer(0.16)
 	_pose_bar(0.0)
 
 
-## Oikea nyrkki vasaran kahvassa (vasaran kehys: varsi +Y, lyöntipinta +X; pelaajan oikea = +Z): kämmen oikealla,
-## sormet kahvan alta vasemmalle, peukalo päältä, kyynärvarsi hihoineen taakse ja ylös.
-func _build_nyrkki() -> void:
-	var n := Node3D.new()
-	_hammer.add_child(n)
-	var palm := B.mesh(n, B.sphere(0.04, 14), Vector3(-0.004, 0.072, 0.026), IHO)
-	palm.scale = Vector3(0.85, 1.15, 0.62)
-	for i in 4:
-		var y := 0.036 + i * 0.0215
-		var r := 0.0095 - 0.0008 * absf(i - 1.5)
-		_nivel(n, Vector3(0.012, y, 0.038), Vector3(0.036, y, 0.012), r, IHO)
-		_nivel(n, Vector3(0.036, y, 0.012), Vector3(0.026, y, -0.022), r, IHO)
-		_nivel(n, Vector3(0.026, y, -0.022), Vector3(0.002, y + 0.002, -0.028), r * 0.95, IHO)
-	_nivel(n, Vector3(-0.022, 0.088, 0.03), Vector3(-0.032, 0.112, 0.004), 0.0115, IHO)
-	_nivel(n, Vector3(-0.032, 0.112, 0.004), Vector3(-0.014, 0.126, -0.022), 0.0105, IHO)
-	_nivel(n, Vector3(-0.012, 0.055, 0.03), Vector3(-0.07, -0.05, 0.042), 0.025, IHO, 0.03)  # ranne
-	_nivel(n, Vector3(-0.06, -0.035, 0.041), Vector3(-0.2, -0.27, 0.06), 0.041, HIHA, 0.052)
+## Pelaajan oma hahmo (sama asu kuin pelissä): näkyvät kädet ovat hahmon omat. Oikea käsi pitää vasaraa tai sorkkarautaa
+## sylinteriotteella, vasen naulaa pinsettiotteella (Ote.pinch) tai sorkkaraudan alapäätä. Hahmon etu on -Z ja pelin +Z,
+## joten runko kääntyy puoli kierrosta ja kumartuu silmän alle (_aseta_hahmo). Pää ja jalat kutistetaan piiloon: kamera on pään
+## kohdalla ja jalat jäävät katseen taakse.
+func _build_hahmo() -> void:
+	_hahmo = Looks.make(self, Looks.player())
+	_hahmo.play("Idle", 0.0)
+	_cam.near = 0.1  # oma kaulus aivan silmän alla jää pois
+	_hahmo.refresh_pose()
+	_olka0 = (_hahmo.bone_position("upperarm_l") + _hahmo.bone_position("upperarm_r")) / 2.0
+	_ote_vasara = _ote("_r", Ote.solve(_hahmo, "_r", KAHVA_R, {"oblique": 0.4}, Ote.fit(_hahmo, "_r", KAHVA_R, {"oblique": 0.4})), KAHVA_AT)
+	var vino := {"oblique": 0.5}
+	_ote_rauta_r = _ote("_r", Ote.solve(_hahmo, "_r", RAUTA_R, vino, Ote.fit(_hahmo, "_r", RAUTA_R, vino)), Vector3(0, RAUTA_OTE.x, 0), RAUTA_KIERTO.x)
+	_ote_rauta_l = _ote("_l", Ote.solve(_hahmo, "_l", RAUTA_R, vino, Ote.fit(_hahmo, "_l", RAUTA_R, vino)), Vector3(0, RAUTA_OTE.y, 0), RAUTA_KIERTO.y)
+	_ote_naula = _ote("_l", Ote.pinch_fit(_hahmo, "_l", NAULA_R, NAULA_PINCH), Vector3.ZERO)
+	# Osuman jälkeen peukalon pää turpoaa ja punoittaa hetken.
+	_turvotus = Node3D.new()
+	_turvotus.visible = false
+	B.mesh(_turvotus, B.sphere(0.0125, 14), Vector3.ZERO, Color(0.86, 0.2, 0.15))
+	var sk: Skeleton3D = _hahmo.skeleton
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = "thumb_03_l"
+	sk.add_child(ba)
+	ba.add_child(_turvotus)
+	var s: float = (_hahmo.model.transform * sk.transform).basis.get_scale().x
+	var leaf := sk.find_bone("thumb_04_leaf_l")
+	_turvotus.scale = Vector3.ONE / s
+	_turvotus.position = (sk.get_bone_rest(leaf).origin if leaf >= 0 else sk.get_bone_rest(sk.find_bone("thumb_03_l")).origin * 0.85) * 0.55
 
 
-## Vasen käsi pitää naulaa peukalolla ja etusormella. Kehys: origo = naulan juuri laudan pinnalla, -Z pelaajaan päin
-## (pelaajan oikea = -X, joten vasemman käden peukalo on -X-puolella).
-func _build_kasi() -> void:
-	_kasi = Node3D.new()
-	add_child(_kasi)
-	_peukalo_mat = StandardMaterial3D.new()
-	_peukalo_mat.albedo_color = IHO
-	_peukalo_mat.roughness = 0.75
-	var peukalo: Array = []
-	peukalo.append_array(_nivel(_kasi, Vector3(-0.0125, 0.026, -0.004), Vector3(-0.032, 0.034, -0.036), 0.0105, IHO))
-	peukalo.append_array(_nivel(_kasi, Vector3(-0.032, 0.034, -0.036), Vector3(-0.036, 0.036, -0.082), 0.0125, IHO, 0.016))
-	for m in peukalo:
-		(m as MeshInstance3D).material_override = _peukalo_mat
-	var kynsi := B.mesh(_kasi, B.sphere(0.0075, 10), Vector3(-0.0185, 0.0345, -0.0105), IHO.lightened(0.25))
-	kynsi.scale = Vector3(0.75, 0.42, 1.15)
-	kynsi.rotation = Vector3(-0.2, 0.55, 0.45)
-	# Etusormi naulan toisella puolella, muut sormet koukussa lautaa vasten.
-	_nivel(_kasi, Vector3(0.0125, 0.024, -0.003), Vector3(0.027, 0.05, -0.024), 0.0088, IHO)
-	_nivel(_kasi, Vector3(0.027, 0.05, -0.024), Vector3(0.02, 0.058, -0.068), 0.0098, IHO)
-	_nivel(_kasi, Vector3(0.02, 0.058, -0.068), Vector3(0.012, 0.054, -0.104), 0.011, IHO)
-	for i in 3:
-		var x := 0.04 + i * 0.0185
-		var z := -0.024 - i * 0.013
-		_nivel(_kasi, Vector3(x, 0.0095, z - 0.006), Vector3(x + 0.004, 0.036, z - 0.018), 0.0086, IHO)
-		_nivel(_kasi, Vector3(x + 0.004, 0.036, z - 0.018), Vector3(x - 0.003, 0.05, z - 0.052), 0.0095, IHO)
-		_nivel(_kasi, Vector3(x - 0.003, 0.05, z - 0.052), Vector3(x - 0.012, 0.046, -0.112), 0.0105, IHO)
-	var palm := B.mesh(_kasi, B.sphere(0.046, 16), Vector3(0.014, 0.042, -0.122), IHO)
-	palm.scale = Vector3(1.0, 0.46, 1.05)
-	_nivel(_kasi, Vector3(0.012, 0.044, -0.15), Vector3(0.012, 0.062, -0.215), 0.025, IHO, 0.028)
-	_nivel(_kasi, Vector3(0.012, 0.06, -0.2), Vector3(0.012, 0.15, -0.46), 0.039, HIHA, 0.05)
+## Otteen tiedot: sormien kierrot ja käden luun paikka esineestä katsoen (esineen origosta at-kohdan kautta). kierto (rad):
+## käsi kiertyy pyöreän varren ympäri, jotta ranne pysyy nivelrajoissa.
+func _ote(lr: String, g: Dictionary, at: Vector3, kierto := 0.0) -> Dictionary:
+	if g.is_empty():
+		return {}
+	var b: Basis = g.obj_basis
+	if lr == "_r" and (b.x * float(g.scale)).dot(g.f) < 0.0:
+		b = b * Basis(Vector3.UP, PI)  # vasaran lyöntipinta (+X) rystysten suuntaan
+	return {"rots": g.rots, "kasi": Transform3D(Basis(Vector3.UP, kierto), Vector3.ZERO) * Transform3D(b, (g.center as Vector3) - b * at).affine_inverse()}
 
 
-## Raajan osa kahden pisteen väliin (pyöristetyt päät). r2 = säde loppupäässä.
-func _nivel(parent: Node3D, a: Vector3, b: Vector3, r: float, col: Color, r2 := -1.0) -> Array:
-	var re := r if r2 < 0.0 else r2
-	var d := b - a
-	var m := B.mesh(parent, B.cyl(re, r, d.length(), 12), (a + b) / 2.0, col)
-	var y := d.normalized()
-	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.UP).normalized()
-	m.basis = Basis(x, y, x.cross(y))
-	return [m, B.mesh(parent, B.sphere(r, 12), a, col), B.mesh(parent, B.sphere(re, 12), b, col)]
+## Käden luu esineen mukaan (esine pelin kehyksessä) ja kyynärpään suunta (pelin kehyksessä kädestä katsoen).
+func _kasi_esineeseen(lr: String, ote: Dictionary, esine: Transform3D, kyynar: Vector3) -> void:
+	if ote.is_empty():
+		return
+	var x: Transform3D = _hahmo.transform.affine_inverse() * esine * (ote.kasi as Transform3D)
+	_hahmo.set_ik("kasi" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, x.origin, x.origin + _hahmo.transform.basis.inverse() * kyynar)
+	_hahmo.set_ik_orient("kasi" + lr, x.basis.orthonormalized(), 1.0)
+	if _otteet.get(lr) != ote:
+		_otteet[lr] = ote
+		_hahmo.set_grip(lr, ote.rots)
+
+
+## Runko silmän alle: hartiat hieman silmän taakse, kumarrus kasvaa, kun kasvot ovat lähellä lautaa.
+func _aseta_hahmo() -> void:
+	var k := clampf(inverse_lerp(EYE.y, KUMARRUS.y, eye.y), 0.0, 1.0)
+	var b := Basis(Vector3.UP, _yaw * 0.4) * Basis(Vector3.RIGHT, lerpf(0.35, 1.05, k)) * Basis(Vector3.UP, PI)
+	var hartiat := eye + Basis(Vector3.UP, _yaw * 0.4) * Vector3(0, lerpf(-0.2, -0.17, k), lerpf(-0.04, -0.1, k))
+	_hahmo.transform = Transform3D(b, hartiat - b * _olka0)
+	var sk: Skeleton3D = _hahmo.skeleton
+	for luu: String in ["neck_01", "thigh_l", "thigh_r"]:
+		var i := sk.find_bone(luu)
+		sk.set_bone_pose_scale(i, Vector3.ONE * 0.001)
+		if luu == "neck_01":  # kaula rintakehän sisään, ettei kauluksen aukko tule katseen eteen
+			sk.set_bone_pose_position(i, sk.get_bone_rest(i).origin * -0.4)
+
+
+## Kädet esineisiin joka ruutu: oikea vasaraan tai sorkkarautaan, vasen naulaan tai sorkkarautaan. Tyhjät kädet lepäävät
+## reisien vieressä katseen ulkopuolella.
+func _kadet() -> void:
+	_aseta_hahmo()
+	_hahmo.visible = _bar.visible or _hammer.visible or _kasi_pois < 0.99  # tyhjät kädet eivät jää ruudun reunaan
+	var ulos := Vector3(-1, 0, 0)  # pelaajan oikea = -X
+	if _bar.visible:
+		_kasi_esineeseen("_r", _ote_rauta_r, _bar.transform, ulos * 0.4 + Vector3(0, 0.05, -0.25))
+		_kasi_esineeseen("_l", _ote_rauta_l, _bar.transform, -ulos * 0.4 + Vector3(0, 0.3, -0.1))
+		return
+	var lepo := Transform3D(Basis(Vector3.UP, 0.0), eye + Vector3(-0.32, -0.55, -0.12))
+	if _hammer.visible:
+		_kasi_esineeseen("_r", _ote_vasara, _hammer.transform, ulos * 0.3 + Vector3(0, 0.22, -0.2))
+	else:
+		_kasi_esineeseen("_r", _ote_vasara, lepo, ulos * 0.2 + Vector3(0, 0.1, -0.3))
+	if _kasi_pois < 0.99:
+		_kasi_esineeseen("_l", _ote_naula, _kasi, -ulos * 0.35 + NAULA_POLE)
+	else:
+		_kasi_esineeseen("_l", _ote_naula, Transform3D(lepo.basis, eye + Vector3(0.32, -0.55, -0.12)), -ulos * 0.2 + Vector3(0, 0.1, -0.3))
+	_turvotus.visible = _peukalo_t > 0.0
+	_turvotus.get_child(0).scale = Vector3(1.0, 1.35, 1.0) * (0.75 + 0.35 * minf(1.0, _peukalo_t) + 0.06 * sin(_t * 16.0))
 
 
 ## Vasara kohdan _vasara_at yläpuolella. k = 0: lyöntipinta kohteessa, 1 = täysin koholla. Varsi osoittaa pelaajan oikeasta
@@ -332,13 +381,23 @@ func _vasara_asento(at: Vector3, k: float) -> Transform3D:
 	var hit := Transform3D(bs, at - bs * VASARA_KANTA)
 	var pivot := hit * Vector3(-0.05, -0.06, 0.0)
 	var up := Basis(h.cross(Vector3.UP).normalized(), k * 1.1)
-	return Transform3D(up, pivot - up * pivot + Vector3(0, 0.05 * k, 0)) * hit
+	return Transform3D(up, pivot - up * pivot + Vector3(-0.12, 0.05, 0.02) * k) * hit  # nostettu vasara oikealle pois katseen edestä
 
 
-## Sorkkarauta kameran edessä: s vääntää vartta taaksepäin (vipu).
+## Sorkkarauta kaarevalla kynnellä lahon laudan etureunan alle tähtäimen kohdalta, varsi pelaajaan päin. s painaa vartta
+## alas (vipu): kynsi nostaa laudan reunaa.
 func _pose_bar(s: float) -> void:
-	_bar.position = Vector3(0.2, -0.26 + 0.03 * s, -0.46)
-	_bar.rotation = Vector3(-0.9 + 0.5 * s, 0.2, 0.15)
+	var a := _aim()
+	var p: Vector3 = a[0]
+	var i := clampi(a[1], 0, SLOTS - 1)
+	var kynsi := Vector3(clampf(p.x, -0.45, 0.45), 0.02 + 0.03 * s, i * PITCH - 0.225)
+	_rauta_at = kynsi if _rauta_at == Vector3.INF or not _bar.visible else _rauta_at.lerp(kynsi, 0.35)
+	var taakse := Vector3((eye.x - _rauta_at.x) * 0.5, 0.0, eye.z - 0.1 - _rauta_at.z).normalized()
+	var varsi := (taakse * cos(0.85 - 0.4 * s) + Vector3.UP * sin(0.85 - 0.4 * s)).normalized()  # kynnestä kahvaan
+	var y := -varsi  # varren +Y osoittaa kynteen
+	var z := (-taakse - y * (-taakse).dot(y)).normalized()  # kynsi kaartuu +Z:aan: laudan alle, pelaajasta poispäin
+	var b := Basis(y.cross(z), y, z)
+	_bar.transform = Transform3D(b, _rauta_at - b * Vector3(0, 0.522, 0.1))
 
 
 ## Puunlastuja ja pölyä iskukohdasta (pelin kehyksessä).
@@ -363,6 +422,8 @@ func _tick(delta: float) -> void:
 	_hiiri_t += delta
 	_kohdista(delta)
 	_update_tools(delta)
+	if _bar.visible and _bar_t < 0.0:
+		_pose_bar(0.0)
 	if _bar_t >= 0.0:
 		_bar_t += delta
 		_pose_bar(sin(clampf(_bar_t / 0.18, 0.0, 1.0) * PI))
@@ -375,9 +436,9 @@ func _tick(delta: float) -> void:
 			_nosto = -1.0
 			_swing()
 	_vasara_tick(delta)
+	_kadet()
 	_flash.color.a = maxf(0.0, _flash.color.a - delta * 1.2)
 	_peukalo_t = maxf(0.0, _peukalo_t - delta)
-	_peukalo_mat.albedo_color = IHO.lerp(Color(0.85, 0.16, 0.12), clampf(_peukalo_t / 2.0, 0.0, 1.0))
 	_mittari.queue_redraw()
 	_idle_t += delta
 	if _idle_t > 14.0 and not all_done:
@@ -410,7 +471,9 @@ func _kohdista(delta: float) -> void:
 	var n := _kohde_naula(a)
 	var piste := _katsepiste()
 	# Silmä: naulan luokse, kun lautaa naulataan, muuten polvillaan perusasentoon. Katse pysyy samassa pisteessä.
-	var goal := EYE
+	if a[1] >= 0 and n.is_empty() and state[a[1]].s != "valmis":  # sorkkarauta ja uusi lauta: polvillaan laudan edessä
+		_silma = Vector3(clampf((a[0] as Vector3).x, -0.45, 0.45) * 0.85, 0.86, int(a[1]) * PITCH - 0.8)
+	var goal := _silma
 	if not n.is_empty():
 		var np := _nail_pos(n[0], n[1])
 		goal = np + Vector3(KUMARRUS.x * signf(np.x), KUMARRUS.y, KUMARRUS.z)
@@ -484,7 +547,7 @@ func _vasara_tick(delta: float) -> void:
 		_vasara_at = at
 		_isku()
 		a = _aim()
-		if not n.is_empty() and not state[n[0]].bent[n[1]] and at.distance_to(_nail_pos(n[0], n[1])) < 0.08:
+		if not n.is_empty() and not state[n[0]].bent[n[1]] and at.distance_to(_nail_pos(n[0], n[1])) < NAULA_H + 0.02:
 			_vasara_at = _kanta(n[0], n[1])  # vasara on kiinni upotetussa kannassa
 	var u := clampf((_swing_t - ISKU_S - 0.04) / PALUU_S, 0.0, 1.0)
 	_pose_hammer(0.16 * smoothstep(0.0, 1.0, u))
@@ -520,10 +583,9 @@ func _update_tools(delta: float) -> void:
 		elif pitaa:
 			pitaa = false  # käsi käy ensin pois edellisen naulan luota
 	_kasi_pois = move_toward(_kasi_pois, 0.0 if pitaa and _peukalo_t < 1.4 else 1.0, delta * 4.5)
-	_kasi.visible = _kasi_pois < 0.99
 	var e := smoothstep(0.0, 1.0, _kasi_pois)
-	var suunta := Vector3(_kasi_kohta.x - (eye.x + 0.2), 0, _kasi_kohta.z - (eye.z - 0.1)).normalized()  # kyynärpää vasemmalla
-	_kasi.transform = Transform3D(Basis(Vector3.UP.cross(suunta), Vector3.UP, suunta), _kasi_kohta - suunta * 0.42 * e + Vector3(0, 0.1 * e, 0))
+	var suunta := Vector3.BACK.rotated(Vector3.UP, NAULA_KULMA)  # ranteesta sormiin
+	_kasi = Transform3D(Basis(Vector3.UP.cross(suunta), Vector3.UP, suunta), _kasi_kohta + Vector3(0, NAULA_OTE_Y, 0) - suunta * 0.42 * e + Vector3(0, 0.12 * e, 0))
 
 
 ## Iskun voima kaarena tähdätyn naulan ympärillä: kiinni pideltävä naula haluaa napautuksen (punainen = peukalo vaarassa),
@@ -739,7 +801,7 @@ func _refresh() -> void:
 
 
 func _process(delta: float) -> void:
-	super._process(delta)
+	super._process(minf(delta, 0.1))  # hidas kone: lyhyt napautus ei saa muuttua kovaksi iskuksi
 	if not _done and Engine.get_process_frames() % 6 == 0:
 		_refresh_task()
 
