@@ -367,6 +367,26 @@ ylhäältä neljästä tanssin hetkestä (asento A, B ja siirtymät) ja lähikuv
 avaruudessa: häntä ja kaula kiinteillä kierteillä kyynärvarsien ympäri, väli pehmeillä tukipisteillä olilla ja niskassa
 ja vartalon kappaleiden pinnalla (`Lapimenot.parts`), pää ohjattu kuutiollisella Bézier-kaarella katsesuuntaan.
 
+`--scene=amatoori_asu`: amatööri-illan esiintymisasu (`amatoori_asu.gd`, `shaders/nahka.gdshader`): Titty Twisteriin,
+lavalle (`_on_kbaari_acted("lava")`), tarkistaa baarimikon repliikin "Esiintymisasu tulee talon puolesta." (kupla ja
+tankopelin kerronta), asun osat esityksen hahmolla (Nahkaliivi, Munakuppistringi, Koppalakki, Pilotit; ei
+sukuelinverkkoa) ja että kävelijä on piilossa. Kuvat edestä, sivulta, takaa ja 3/4 (`_edesta` … `_34`) ja lähikuvat
+(`_lahi_pussi_*`, `_lahi_takanauha`, `_lahi_lakki_*`, `_lahi_lasit*`, `_lahi_liivi_*`; tankopeli pysäytetään
+hetkeksi). Jokaisesta kuudesta liikkeestä (kävely, keinahdus, tuulimylly, kiipeäminen, liuku, loppuposeeraus) läpimenot
+neljästä kohdasta (`AmatooriAsu.lapimenot`: asun ulkopinta ihon takana tai raaja asun ja ihon välissä, toleranssi
+1,5 mm; kapeat osat haaran alla ja pakaroiden välissä saavat painua 9 mm; `AmatooriAsu.paa_lapimenot`: koppalakin ja
+lasien ulospäin osoittava pinta pään ihon tai tukan sisällä, neljän lähimmän pintapisteen tasoista) ja kuva
+`_liikeN_<nimi>`. Baarimikon kupla piilotetaan ennen kokokuvia, ettei se peitä hahmoa. Intron juonto ei saa näkyä
+liikkeen 1 alettua (kerrontajono tyhjenee liikkeen alussa, lipsahduksessa ja lopussa). Lopuksi kävelijällä ei asua,
+`Looks.player()` ennallaan ja tallennuksessa ei asua (tallennus palautetaan). TESTI VIKA -rivit: repliikki, asu,
+läpimeno liikkeittäin (asu, lakki, lasit), juonto liikkeen aikana, liikkeet kesken, oma ulkonäkö. Avoimet: V-347,
+V-348, V-349.
+`tools/testit/aja.sh tscn tools/testit/amatoori_asu.tscn`: sama asu neutraalissa valossa ilman baaria: rakennusaika
+(ensimmäinen ja välimuistista), asennot (seisonta, kävely, hyppy, tanssi, isku, kaatuminen ja maassa, `Death01`) ja
+tankopelin kuusi liikettä; jokaisesta läpimenot luittain (rivit `ASU <asento>`, syvimmät lepopaikkoineen) sekä lakin
+ja lasien läpimenot (rivit `ASU <asento> Koppalakki`/`Pilotit`), kuvat edestä, sivulta, 3/4 ja haarasta sekä syvimmän
+läpimenon kohdasta (`<asento>_pahin`), lähikuvat pussista, takanauhasta, lakista, laseista ja liivistä.
+
 `--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), Titty Twisterissä tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
 
 `--scene=ammunta`: kertausharjoituksen ammunta (`tools/testit/ammunta.gd`): aikaikkuna, varustus, kolme tulitehtävää (300 m ja 150 m makuulta, 50 m pystystä) tuulen korjauksella, taulu ja ruodut, hyvästä mitali ja ohi ammutusta huuti, rikkeet (ilman kuulosuojaimia, ennen TULTA), makuu- ja pystyasennon läpimenot (Asento.solids) ja kuvat `_am_*`. `--scene=sulkeiset` (`tools/testit/sulkeiset.gd`): aikaikkuna, koko kulku oikeilla vastauksilla, ennakointi ja väärä liike virheinä, rivi palaa paikalleen, lepoasennon läpimenot ja palkinto, kuvat `_su_*`.
