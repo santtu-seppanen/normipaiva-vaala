@@ -14,9 +14,11 @@ pelkkä koti (punatiilinen omakotitalo, paikkaa ei nimetä, päätetty 8.12.), j
 Hyundai). Vaimoa ei mainita nimeltä eikä kodin osoitetta näytetä (päätetty 6.12.). Kaveri Santtu ottaa sankarin Paapelin
 mökille Neittävälle. Mukana on yksi kassi ja levykelaatikko. Elämä pitää louhia takaisin uomilleen.
 
-- **Avauskohtaus** (uusi, ennen nykyistä `ALKU_TEKSTI`ä): Pekan auto jättää pihaan, kassi lentää perästä. Santtu kannolla:
-  "No. Kuistilla on patja. Huomenna tehhään töitä." Kassista putoaa levyke, jossa lukee käsin "PELI v0.9 (ÄLÄ NÄYTÄ)".
-  Välianimaatio syystä on jo tehty (`scripts/alkukohtaus.gd`, alkuperäinen peli putkinäytöllä).
+- **Avauskohtaus** (ennen `ALKU_TEKSTI`ä): alkuvideon lopussa taksi tuo Neittävälle ja jättää pihatien päähän illalla
+  (`ALKU_TEKSTI` "Ilta Paapelissa. Taksi kaarsi takaisin soratielle, ja kassi jäi jalkoihin. Pihan puolelta kuuluu Santun
+  ääni."). Santtu tulee vastaan takapihalle, ja ensimmäinen puhe kertoo illan askareet ja yösijan (ks. luku 1 alla).
+  Levyke "PELI v0.9 (ÄLÄ NÄYTÄ)" on suunnitelma. Välianimaatio syystä on jo tehty (`scripts/alkukohtaus.gd`, alkuperäinen
+  peli putkinäytöllä).
 - **Teema:** arki kantaa. Jokainen paikka opettaa yhden asian (työ, luottamus, raha, rakkaus), ja loppu kertoo, millaiseksi
   sankari on itsensä louhinut.
 - **Huumekauppa** on yksi kolmesta tiestä (päätetty 6.12.: "huunekauppa" = huumekauppa), ja rehellinen tie pidetään.
@@ -78,7 +80,7 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 
 | Luku | Id | Näytös | Tila |
 |---|---|---|---|
-| 1. Arki | `luku2` | I | tehty (#161): esittely, ensikerrat, kolme hommapäivää, savusauna, löylyjuttu, kuistin ilta |
+| 1. Arki | `luku2` | I | tehty (#161): ensimmäinen ilta (prologi), heippalappu, kolme hommapäivää, savusauna, löylyjuttu, kuistin ilta |
 | 2. Kaisua | `luku7` | I | tehty (#163): portti, pakolliset ketjut, talkooruoan valinta, pimeä keikka, vanteet |
 | 3. Tynnyrisauna | `luku_tynnyri` | I | tehty: tarvikkeet ja kuljetus (#164), korjauspeli (#165), ensilöylyt ja avaimet (#166) |
 | 4. Vaala | `luku3` | II | laajennettu (#169): kahdeksan vaihetta, Siitari ensin ja muut vapaassa järjestyksessä; työkkärin kortti, elokuvapäivien uusi peli ja akun valinta tehty, kirjasto tekemättä |
@@ -120,17 +122,25 @@ Opetellaan elämään: syöminen, nukkuminen, halot, vesi, huussi. Pelissä jo: 
 työ → häätö Gasthausiin), savusaunan korjaus, sahaus, halonhakkuu, tervahauta (terva 1,5 mk/l Santulle), kalastus,
 savustin, metsästys, kauppa-auto, pihapelit Santtua vastaan ja kiusaukset (kotiviini, viinakätköt, pontikka).
 
-1. Ensimmäinen ilta: Santtu näyttää patjan, saunan ja huussin. Tutoriaalin "ensikerrat": kahvi, halko, kalja kannolla.
-2. Santun aamulappu (nykyinen): kolme päivää hommia, joista vähintään kaksi ≥ 3 tähteä.
+1. Ensimmäinen ilta (prologi): puhu Santulle, pari askaretta (halot nuotiolle, iltakahvit Santulle), kalja vieraan
+   kannolla ja nukkumaan. Ohjaus vain tavoiterivinä ja tutkan merkkinä; vapaa maailma säilyy.
+2. Aamulla heippalappu, josta lähdetään rakentaan: Santtu on Vaalassa puoleenpäivään, savusauna ensin. Sitten kolme
+   päivää hommia, joista vähintään kaksi ≥ 3 tähteä.
 3. Savusaunan korjaus ja ensimmäiset löylyt (nykyinen). Löylyissä Santtu kysyy, mitä oikein tapahtui. Sankari kertoo pelistä.
    Santtu nauraa ensin, sitten: "Ei se peli sitä tehny. Kyllä sää sen tiiät."
 4. Ilta kuistilla: eräjorma-tyyppinen ensimmäinen oma ruoka (kala laiturilta tai kauppa-auton makkara).
 
-**Pelissä (#161, `scripts/arki.gd`, `quests.gd` luku2):** sääntökuplan jälkeen Santtu kävelee patjalle (kuistin
-itäpää), savusaunalle ja huussille ja sanoo kuplan kullakin (5 s ja odotus pelaajaa enintään 10 s, jumissa 25 s siirto
-perille; pelaajan ei tarvitse seurata). Lippu `ilta_esitelty` kolmannen kohteen jälkeen. Vasta sen jälkeen päiväkirjaan
-tulevat ensikerrat (kahvi Santun pannusta `arki_kahvi`, halko pinosta `arki_halko`, kalja vieraan kannolla Santun
-vieressä `arki_kalja`) ja kuistin ilta. Hommavaihe on `quests.hommat_ehto`: eri päivien viimeisin arvio, vähintään 3
+**Pelissä (#161, `scripts/arki.gd`, `quests.gd` luku2):** uusi peli alkaa klo 19 (`main.gd ALKU_KELLO`), ja ensimmäinen
+ilta on prologi (`arki.prologi()` = ei lippua `yo_1` eikä `arki_vanha`, näytös 1; tila tarina-lipuissa, ei
+`hommat.nights`issä, joka nollautuu häädössä). Santtu kävelee kerran vastaan takapihalle (`VASTAAN_LOCAL`, lippu
+`santtu_vastassa`) ja huikkaa. Ensimmäinen puhe (`arki.hello`, puheikkuna) asettaa `ilta_auki` ja `ilta_esitelty`, ja
+sen jälkeen päiväkirjaan tulevat illan vaiheet: iltakahvit tuvan keittimellä (`arki_kahvi`, kuppi Santulle: `ilta_kahvi`),
+halot nuotioon (`arki_halko`, kirjataan latoessa nuotioon tai saunan pesään), kalja vieraan kannolla Santun vieressä
+(`arki_kalja`) ja yö mökillä (`yo_1`, kerrossänky tai sammuminen; vaihe kuittautuu myös hommapäivistä). HUD näyttää
+tavoiterivin (`arki.tavoite_rivit`) ja tutka oranssit merkit (`arki.merkit`). Sääntökupla ja esittelykävely (patja, sauna,
+huussi) poistettiin. Ensimmäisenä hommapäivänä aamulla heippalappu (lippu `heippalappu`, `arki.heippa_day`), ja Santtu
+on Vaalassa klo 12 asti (`arki.santtu_poissa`, yksi lähde: mökki, tupa, hermot, juttelu, katsominen, puuhat, pihapelit
+ja minipelien katsoja). Luvun 1 lopussa kuistin ilta. Hommavaihe on `quests.hommat_ehto`: eri päivien viimeisin arvio, vähintään 3
 päivää ja 2 ≥ 3★ (häätö 1★ on päivä); päiväkirjassa "päivät x/3, hyviä (≥ 3★) y/2". Ensimmäisten korjatun
 savusaunan löylyjen keskustelu (lippu `loylyt_juttu`) ei toistu. Kuistin ilta (lippu `ilta_kuisti`, vapaaehtoinen):
 ensimmäinen oma ruoka (itse savustettu kala `arki.oma_kala`, tai savustimen makkara) syötynä klo 18–04 mökin lähellä,
@@ -142,6 +152,11 @@ aikaisin tai Santun ollessa poissa syödystä tulee viesti (`arki.gd kuisti_este
 - **Vanha tallennus** (siirto kerran `quests.sync`:ssä, kun lippu `arki_161` puuttuu; uusi peli asettaa sen): Santun
   tavannut saa `arki_vanha` ja `ilta_esitelty` (uudet rivit piiloon, ensikerrat eivät lukitse), tehty vanha luku
   `hommat_ok` (ei avaudu uudelleen) ja käydyt löylyt `loylyt_juttu` (keskustelua ei pelata jälkikäteen).
+- **Prologin siirto** (kerran, kun lippu `prologi_iv` puuttuu; uusi peli asettaa sen, `quests.gd siirra_prologi`):
+  Santun tavannut, `arki_vanha`, myöhempi päivä (päivä > 1) tai nukuttu yö (`hommat.nights` >= 1) saa `yo_1`,
+  `heippalappu`, `ilta_auki` ja `ilta_esitelty` (ilta on jo eletty). `quests.sync` tekee Santun ja `arki_vanha`n osan,
+  `main.gd _load_game` päivän ja öiden osan. Kesken ensimmäisen illan tallennettu peli (päivä 1, ei öitä, Santtua ei
+  tavattu) jää uudelle polulle.
 
 **Harmaa siemen:** Korpi-Kalle pyytää kantamaan pontikkapannun tavarat kuusikkoon 5 markalla. Ensimmäinen harmaa markka.
 Santtu huomaa savusta: "Kallen hommiin ei kannata sotkeutua." (luottamus −2, ei muuta).

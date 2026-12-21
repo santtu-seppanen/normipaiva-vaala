@@ -110,10 +110,12 @@ func run() -> void:
 	_ehto_luvut("A1")
 	_first("santtu")
 	_vaihe("luku2/esittely", "A2 Santtu tavattu")
+	# Santun ensimmäinen puhe (prologi, arki.gd hello) asettaa molemmat: illan askareet tiedossa ja ohjeet kuultu.
+	_t().aseta_lippu("ilta_auki")
 	_t().aseta_lippu("ilta_esitelty")
 	_vaihe("luku2/sauna", "A3 esittely tehty")
 	var avoimet: Array = main.quests.open_steps(_f(), main.quest_flag).map(func(a): return a[1].id)
-	_ok(avoimet == ["kahvi", "halko", "kalja", "hommat", "sauna"], "A3 avoimet ennen saunaa %s" % [avoimet])
+	_ok(avoimet == ["halko", "kahvi", "kalja", "yo", "hommat", "sauna"], "A3 avoimet ennen saunaa %s" % [avoimet])
 	# V-231: hommavihjeen (lappu) jälkeen Santtu kertoo saunavihjeen, ei toista hommavihjettä.
 	main.quests.heard["hommat"] = true
 	var sv: String = main.quests.hint_for("santtu", _f(), main.quest_flag)
@@ -124,6 +126,7 @@ func run() -> void:
 		"A3 saunarivit piilossa ennen korjausta")
 	for n in ["arki_kahvi", "arki_halko", "arki_kalja"]:
 		_first(n)
+	_t().aseta_lippu("yo_1")  # ensimmäinen yö nukuttu (prologi päättyy)
 	main.mokki.sauna_fixed = true
 	_vaihe("luku2/loylyt", "A4 sauna korjattu")
 	_first("savusauna_loylyt")

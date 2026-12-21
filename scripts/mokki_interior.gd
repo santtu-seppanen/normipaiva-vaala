@@ -322,6 +322,8 @@ func _santtu_hide() -> void:
 
 ## Santtu sisälle seisomapaikalle where ("" = lähin pelaajaa). Jo sisällä: siirtyy tarvittaessa ja jää pidempään.
 func santtu_come(where := "") -> void:
+	if poissa_fn.is_valid() and poissa_fn.call():
+		return
 	_santtu_stay = SANTTU_STAY
 	if where == "":
 		var bd := INF
@@ -469,8 +471,16 @@ func set_wine(stage: String) -> void:
 		bl.visible = false
 
 
+## Santun poissaolo (main.gd arki.santtu_poissa): asioilla Vaalassa Santtu ei tule sisälle eikä huuda pihalta.
+var poissa_fn := Callable()
+## Tosi, kun keitetty kuppi viedään Santulle pihalle (main.gd): silloin Santtu ei tule sisälle kahville.
+var kahvi_ulos_fn := Callable()
+
+
 ## Santun repliikki: come = Santtu tulee sisälle sanomaan sen, muuten huuto pihalta ulko-oven kohdalla.
 func say(text: String, come := true) -> void:
+	if poissa_fn.is_valid() and poissa_fn.call():
+		return
 	if come:
 		santtu_come()
 	_bubble_t = 3.2
@@ -572,7 +582,9 @@ func _process(delta: float) -> void:
 			_tv_screen.visible = true
 			acted.emit("tv")
 		"kahvi":
-			say("Suodatinkahvia! Ota mukiin, lisää löytyy.")
+			# Kuppi viedään Santulle kannolle (prologi, kahvihomma): Santtu ei tule sisälle tarjoamaan (main.gd puhuu).
+			if not (kahvi_ulos_fn.is_valid() and kahvi_ulos_fn.call()):
+				say("Suodatinkahvia! Ota mukiin, lisää löytyy.")
 			acted.emit("kahvi")
 		_:
 			acted.emit(best)

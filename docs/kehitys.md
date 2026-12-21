@@ -118,6 +118,14 @@ godot --path . -- --shot=/polku/kuva.png --scene=<nimi> [--nohud]
 ```
 
 Kuvia ottavat testit tarvitsevat näytön (tai Xvfb:n); pelkkää logiikkaa voi ajaa `--headless`.
+
+**Testikohtaukset ja ensimmäinen ilta (prologi):** `--scene=`/`--shot=` ilman lippua `--alku-ilta` alkaa ilman prologia:
+`main.gd` asettaa tarinaan lipun `yo_1` heti latauksen jälkeen (`Arki.testi_ilman_prologia()`), joten vanhat kohtaukset
+näkevät pihan kuten ennen (Santun puhe, valinnat, kauppa-auto, ideat, puuhat, avainvarkaus). Santun vastaankävely on
+testeissä pois (`arki.vastaan_ok`), ettei Santtu lähde kävelemään kesken kohtauksen. Prologia testaava kohtaus luo
+tuoreen `Quests.new()` (sillä on `prologi_iv` eikä `yo_1`) ja asettaa `vastaan_ok = true` itse (`tarina_arki` P2,
+`tarina_mopo` K12). Lisäämällä `--alku-ilta` (`godot --path . -- --shot=... --scene=<nimi> --alku-ilta`) kohtaus alkaa
+prologissa klo 19 kuten uusi peli (päivä 1), ja vastaankävely on päällä.
 `--scene=kino`: Kino Kalevala (#59): ovi kiinni klo 17, sali, lippupöytä, projektori, istujat sivulta (`Asento.solids`
 kaikille istujille ja pelaajalle), paikka ilman lippua ei käy, lippu, esitys, katko, projektorille, liimaus (ohilyönti,
 vasen ja oikea pää, teippi, puristus, valmis), jatkuu (taputus, maine kerran), loppu (kello +100 min), sitten
@@ -383,7 +391,8 @@ paloaika `NUOTIO_SYLI`), lisäys rajaan `NUOTIO_MAX`, liekit, savu ja ääni pal
 `--scene=tarina_paapeli` (`tools/testit/tarina_paapeli.gd`, #167, logiikka): näytös I uudesta pelistä mopon avaimiin. Ensikerrat
 ja liput asetetaan suoraan vaihe kerrallaan (kohtaukset testaavat `tarina_arki`, `kaisua_luku2`, `tynnyri_*`), ja jokaisen jälkeen
 tarkistetaan pääpolun avoin vaihe (`quests.active_step`), päiväkirjan luvut ja avainten ehto (`"luvut"`, vaikka luottamus olisi
-100): Arki (esittely, ei_esta-vaiheet ennen saunaa, löylyt ilman hommapäiviä eivät riitä), Kaisua (heinäketju, Raijan
+100): Arki (ensimmäinen puhe asettaa `ilta_auki` ja `ilta_esitelty`, ei_esta-vaiheet kahvi, halko, kalja ja yö ennen saunaa,
+yö `yo_1` ennen löylyjä, löylyt ilman hommapäiviä eivät riitä), Kaisua (heinäketju, Raijan
 paalikauppa pakollinen, toinen ketju: pelkkä puinti ei riitä), Tynnyrisauna (vihje, tarvikkeet missä järjestyksessä tahansa,
 kuljetus, korjaus, ensilöylyt), Vaala lukkorivinä, luottamus 49 → "Melekein", 50 → avaimet kerran, näytös 2, Vaala auki ja
 tallennus. Lopuksi tasapaino: tyypillinen peli oikeilla `main._luottamus`-syillä päivä päivältä ja avainten päivä
@@ -398,17 +407,45 @@ tehty pakollisilla ensikerroilla ilman elokuvapäiviä. Rivit `TV`.
 eivät nosta mopoon (viesti "Ansaitse se"), Santun lavakyyti ei käynnisty, `_taxi_retki` ja `_juna_laituri` eivät muuta rahaa eikä kelloa;
 avainten ehto (`quests.mopo_avaimet_ehto`: luvut, luottamus 49/50, `TYNNYRI_VALIAIKAINEN` ja lippu `tynnyrisauna_tehty`), Santun avaimet
 kerran ja "Melekein", mopon selkään samassa istunnossa, tallennuksen kierros, vanhat tallennukset `first:siitari`/`lava`/`mopokisa_voitto`
-(näytös 2, Paapelin luvut "(ohitettu)", mopo auki; V-193), alun sääntökupla kerran, sammuminen ja `_lose` kuistille sekä häätö latoon.
+(näytös 2, Paapelin luvut "(ohitettu)", mopo auki; V-193), ensimmäinen ilta: Santtu tulee kerran vastaan ja huikkaa (perillä
+`VASTAAN_LOCAL`issa, näkyy alun kamerasta: kuvassa ja säde kamerasta päähän esteetön, kuva `kuva_vastaan.png`), avainvarkaus estetty
+prologissa (V-324), sääntökupla poistettu lähteestä; sammuminen prologissa asettaa `yo_1` ja yöt (V-323) ja herättää kuistilta, `_lose`
+kuistille sekä häätö latoon.
 Rivit `TM`. **Testiajon näytös:** `main.gd _maybe_screenshot` nostaa muissa testikohtauksissa näytöksen 2:een (vanhat kohtaukset olettavat
 mopon ja Vaalan auki); poikkeukset `TESTIT_NAYTOS1` (`tarina_mopo`, `tarina_tila`, `luottamus`, `tie`, `tarina_arki`, `arki_kuvat`,
-`arki_a_kuvat`). Huijauskoodi `vaala` nostaa näytöksen 2 (kehittäjän pakotie, avaa mopon pysyvästi).
-`--scene=tarina_arki` (`tools/testit/tarina_arki.gd`, #161, logiikka): luku 1 Arki. `quests.hommat_ehto` neljällä esimerkillä ja
-laskuri, uudet rivit vasta lipun `ilta_esitelty` jälkeen, luku tehty ilman kuistia ja Kaisua vasta sen jälkeen, vanhan tallennuksen
-siirto (tehty / kesken / uusi peli), esittely pelissä pelaaja 40 m päässä (kuplat ja paikat järjestyksessä, alle 120 s, ei toistu),
-kahvi-, halko- ja kantokoukut (istuu, kasvot pihan nuotiolle kuten Santulla, nousee), kuistin ilta (aamu, Santun kala, ilta, ei toistu, makkara) ja
+`arki_a_kuvat`, `alku_logiikka`, `alku_kuvat`). Huijauskoodi `vaala` nostaa näytöksen 2 (kehittäjän pakotie, avaa mopon pysyvästi).
+`--scene=tarina_arki` (`tools/testit/tarina_arki.gd`, #161, logiikka): luku 1 Arki ja ensimmäinen ilta. `quests.hommat_ehto` neljällä
+esimerkillä ja laskuri, illan rivit vasta ensimmäisen puheen (`ilta_auki`) jälkeen, `yo_1` kuittaa Santun, ohjeet ja yön, luku tehty ilman
+kuistia ja Kaisua vasta sen jälkeen, vanhan tallennuksen siirrot (Arki: tehty / kesken / uusi peli; prologi: päivä 2 ilman Santtua, kesken
+ensimmäisen illan, vain kerran). P1 prologin logiikka: vaiheet ja HUD-rivit, tutkan merkit (ei rajan keltaista), "Mitäs nyt tehtäis?",
+klo 22 nukkumaan, avainvarkaus, ideajono, V-326-nälkävihje, heippalapun rivit (alku, ruskeat hommarivit, enintään 2 koukkua, loppu),
+Viisi tähteä vasta lapun jälkeen, Santtu poissa klo 8 / ei klo 12.30 / ei huomenna, HUD-rivi ja ruskeat hommamerkit, repun lappu,
+`HOMMIA_N` ja saunakorjauksen edistys yön yli ja tallennuksessa (V-325). P2 prologi pelissä klo 19: Santtu vastaan, ensimmäinen puhe,
+halot nuotioon (kirjataan vasta latoessa), iltakahvit ja "Anna kahvit", kehotus kannolle ja lappujuttu 6 s istumisen jälkeen, nukkumaan,
+aamulla heippalappu ja Santtu Vaalassa (hermot eivät nouse), lappu repusta, paluu klo 12. Kuvat `ta_*.png` (`--shot`-kansio, HUD
+näkyvissä). Kahvi-, halko- ja kantokoukut (istuu, kasvot pihan nuotiolle kuten Santulla, nousee), kuistin ilta (aamu, Santun kala, ilta, ei toistu, makkara) ja
 löylyjuttu ensimmäisellä kerralla sekä viimeisenä häätö latoon (aiemmat arvostelut säilyvät, häätöpäivä 1★, laskuri jatkuu).
-Rivit `TA`. `--scene=arki_a_kuvat` (`tools/testit/arki_a_kuvat.gd`): kuistin penkki (ylhäältä katto piilotettuna), patja,
-esittelyn kohteet (patja, sauna, huussi Santun kuplineen) ja vieraan kanto kuvina sekä sohvan, vieraan kannon ja Santun oman
+Rivit `TA`.
+`--scene=alku_logiikka` (`tools/testit/alku_logiikka.gd`, logiikka, `logiikkakohtaukset.txt`): uuden alun tarkistukset pelin
+omien polkujen kautta (puhe, keitin, `mokki_int.slept` kuten E kerrossängyllä, `_pass_out`, `_hommat_evict`, `_load_game`):
+K1 klo 19 vain uudessa pelissä, "Aloita päivä alusta" -pyynnössä ja `--alku-ilta`-testissä (`main.gd _ilta_alku`), K2 HUD-rivit
+vaiheittain, K3 ensimmäinen puhe (liput, ei "Mitä kuuluu?"), K4 halot kirjataan nuotiolla, K5 kahvit Santulle, K6 avainvarkaus
+estetty ensimmäisenä yönä (V-324), K7 kauppa-auto ei tule prologissa, K8 näytöksen 1 nälkä- ja savustinvihjeet (V-326), K9 ideat
+jonoon ja heippalapun jälkeen viestinä, K10 kerrossänky (2 hommaa, heippalappu kerran, enintään 2 "Jos ehit" -riviä, repun lappu,
+Santtu poissa: hermot eivät nouse edes suorista lisistä, ei kahvikuppia eikä kahvimerkkiä, palkkio odottaa paluuta; paluu klo 12,
+"Mitäs nyt" ei kuluta tarinavihjettä, huikkaus pysäyttää juttelun, paluu kirjataan tuvassakin eikä poissaolo ala yöllä uudestaan,
+paluuhuikkaus kannolta pihalle tultaessa), K11 saunakorjaus yön yli (V-325), K12 sammuminen ensimmäisenä yönä (V-323; ohitettu
+ensimmäinen puhe avaa luvun 1 rivit), K13 häätö ei aloita
+prologia uudestaan, K14 vanhan tallennuksen siirto neljällä tapauksella. Rivit `AL`.
+`--scene=alku_kuvat` (`tools/testit/alku_kuvat.gd`): oikea uusi peli kuvina. Kohtaus varmuuskopioi tallennuksen
+(`user://alku_kuvat_varmuus.bin`), asettaa `Arki.alku_testi` (testi pyysi uuden pelin: `testi_ilman_prologia` ei aseta `yo_1`:tä,
+`_apply_saved_bike` ja alkuteksti ajetaan kuten pelissä) ja kutsuu `menu._aloita_alusta()`; kentän latauduttua uudelleen
+(`main.testi_jatko`) se pelaa illan ja aamun ja palauttaa tallennuksen. HUD näkyy (`main._testi_hud`). Kuvat `alku_<x>.png`:
+`a_vastaan`, `a2_huikkaus`, `b_puhe`, `c_askareet`, `d_halot`, `d2_nuotio`, `e0_keitin`, `e1_kuppi`, `e1z_kuppi_lahelta`,
+`e2_kahvit`, `f_kanto`, `g_ovi`, `g2_sanky`, `h_heippalappu`, `i_paluu`. Tarkistaa myös Santun näkyvyyden säteellä (ei mökin takana),
+kuplan ilman päällekkäistä ruutuviestiä, HUD-rivit, tutkan merkit ja HUD-rivit lapun oikealla. Rivit `AK`.
+`--scene=arki_a_kuvat` (`tools/testit/arki_a_kuvat.gd`): kuistin penkki (ylhäältä katto piilotettuna), patja,
+ensimmäisen illan vastaantulo (Santtu kuplineen alun paikasta ja läheltä) ja vieraan kanto kuvina sekä sohvan, vieraan kannon ja Santun oman
 kannon istujien asentotarkistus (`Asento.seat_report`, `solids`; Santtu mitataan vasta, kun Sitting_Idle on asettunut). `--scene=arki_kuvat`
 (`tools/testit/arki_kuvat.gd`): Arjen repliikkien äänet hakemistossa (`arki_repliikit.gd`), ensimmäisten löylyjen keskustelu
 (`cutscene.sauna_relax(..., juttu)`: repliikit järjestyksessä, molempien päät kuvassa, valot palautuvat) ja kuistin iltaruoka
@@ -421,7 +458,7 @@ loppu), joten kuvat ja mittaukset osuvat samaan hetkeen hitaallakin koneella: yl
 hiilloksen yllä, vähintään 40 px, suurennos), istuma hirsipenkillä ja läpimenot tikku kädessä, asetelma kuudesta suunnasta
 (`makkara_asento_koottu`), syönti (tikku maassa, makkara kädessä), toinen haukku (kärki suussa, suurennos), loppu ja paluu peliin
 (makkara kului, viesti, pelaaja laavulla). Testikohtauksen runko
-(`main.gd`, `"tarina_arki", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja
+(`main.gd`, `"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus"`) lataa `tools/testit/<nimi>.gd`:n, antaa `shot_dir`in ja
 palauttaa tallennuksen.
 `--scene=heina_kohtaus` (`tools/testit/heina_kohtaus.gd`, V-238): Kaisuan heinätalkoiden kohtaus alusta loppuun; joka ruudussa
 mitataan hahmojen päälaen paikka ruudulla (`unproject_position`), eikä yksikään pää saa jäädä yläreunan mustan palkin taakse.
@@ -836,7 +873,7 @@ jatko (luku 6) oikean päävalikon kautta (V-262). Aja omalla kodilla, jonka
 `Library/Application Support/Godot/app_userdata/Normipäivä/normipaiva.cfg` on kopio testitallennuksesta:
 `HOME=<koti> KAMPPA=1 JATKA=1 tools/testit/godot_jono.sh --path . --script tools/testit/ennakkovalikko.gd`.
 
-**Tarinan läpipeluu** `tools/testit/lapipeluu.gd` (2026-12-11): uusi peli tyhjällä HOME:lla päävalikosta ("Aloita peli", alkuvideo, avaus) ja luku 1 Arki oikeilla syötetapahtumilla (`Input.parse_input_event`, jotta myös keskusteluikkunat saavat ne): Santun luo (sääntökupla ja esittely), puhe, halko, kanto, tupa, kahvi, yö ja päivän 2 aamulappu ja päiväkirja. Siirrot kohteelle teleporttina. Tulostaa vihjeet ja viestit (`LP`), jumit (`TESTI VIKA jumi`) ja kuvat KUVA-kansioon: `HOME=$(mktemp -d) KUVA=/tmp/lp godot --path . --script tools/testit/lapipeluu.gd`. Pullin jälkeen aja ensin `godot --headless --import --path .`, muuten uudet mallit (esim. `*_lisa.glb`) eivät lataudu.
+**Tarinan läpipeluu** `tools/testit/lapipeluu.gd` (2026-12-11): uusi peli tyhjällä HOME:lla päävalikosta ("Aloita peli", alkuvideo, avaus) ja luku 1 Arki oikeilla syötetapahtumilla (`Input.parse_input_event`, jotta myös keskusteluikkunat saavat ne): alku klo 19, Santtu vastaan, ensimmäinen puhe ja "Mitäs nyt tehtäis?", halot nuotiolle, iltakahvit tuvassa ja Santulle, kanto ja lappujuttu, yö ja päivän 2 heippalappu ja päiväkirja, sitten hommapäivät, saunakorjaus, Kaisua ja mopon avaimet (näytös 2). Siirrot kohteelle teleporttina. Ajuri toimii kuin pelaaja, kun jokin menee sivuun: auki jäänyt valintavalikko (huussi, saappaat) suljetaan Q:lla, jumiin jäänyt minipeli pelin omalla lopetuksella, Esc vain auki olevaan puheeseen (muuten taukovalikko), liikkuvan Santun viereen mennään useasta suunnasta, kunnes puhekehote näkyy, ja saunakorjauksen jo tehdyt vaiheet ohitetaan. Tulostaa vihjeet ja viestit (`LP`), jumit (`TESTI VIKA jumi`) ja kuvat KUVA-kansioon: `HOME=$(mktemp -d) KUVA=/tmp/lp godot --path . --script tools/testit/lapipeluu.gd`. Pullin jälkeen aja ensin `godot --headless --import --path .`, muuten uudet mallit (esim. `*_lisa.glb`) eivät lataudu.
 **Taustarakennus** (`scripts/taustarakennus.gd`): `aja` irrottaa kartan puusta ja ajaa vaiheet omassa säikeessään (Thread) (vaiheet eivät saa käyttää
 puuta: ei `to_global`, `global_transform`, kameraa), `liita` palauttaa sen ja ajaa puuta tarvitsevat vaiheet (Kajaanin liikenne, Vaalan yhdistäminen).
 Ei WorkerThreadPoolia: Godot 4.7:ssä jokainen sen tehtävässä ladattu polku jättää sulkiessa vuotovaroituksen. Sulkeminen

@@ -1,14 +1,43 @@
 extends RefCounted
-## Luku 1 Arki (#161): Santun esittelykävelyn, ensimmäisten löylyjen ja kuistin iltaruoan repliikit.
-## Äänet: assets/aanet/<ryhmä>/<tiiviste>.mp3 (tools/aanet/puheaani.py --ryhma santtu|pelaaja --vain ...).
+## Luku 1 Arki (#161): ensimmäisen illan (prologi), heippalapun, ensimmäisten löylyjen ja kuistin iltaruoan repliikit.
+## Äänet: assets/aanet/<ryhmä>/<tiiviste>.mp3 (tools/aanet/puheaani.py --ryhma santtu|pelaaja --vain ...). Prologin ja
+## heippalapun uusilla riveillä ei vielä ole ääntä (docs/avoimet-viat.md).
 ## Jutut ovat [ryhmä, teksti]: ryhmä on puheääniryhmä ja kertoo puhujan ("santtu" = Santtu, "pelaaja" = sinä).
 
-## Esittelykävely (arki.gd): kupla kohteen luona, järjestyksessä patja, sauna, huussi. Puhuu Santtu.
-const ESITTELY := [
-	"Tässä on sun patja. Kuistilla nukkuu ku tukki.",
-	"Tuossa on savusauna. Retuperällä, mutta meidän.",
-	"Ja tuossa on huussi. Paperi on naulassa.",
+## Ensimmäinen ilta (arki.gd): Santtu tulee vastaan takapihalle (kupla ja ruutuviesti).
+const VASTAAN := "No sieltähän se tulla tupsahtaa! Tuu tänne, ei täällä purra."
+## Ensimmäinen puhe (puheikkuna): tilanne, illan askareet ja sänky.
+const ILTA_HELLO := "No terve. Kuulin jo puhelimessa. Yösija löytyy, mutta täällä tehhään töitä. Kanna halot nuotiolle ja keitä meille iltakahvit, keitin on tuvassa. Sänky on tuvassa, ylempi punkka on sun."
+## Myöhemmät tervehdykset prologissa vaiheen mukaan.
+const ILTA_ASKAREET := "No? Halot nuotiolle ja iltakahvit, niin päästään istumaan."
+const ILTA_VALMIS := "Hyvä ilta tästä tuli. Sänky on tuvassa, ylempi punkka on sun."
+const ILTA_MYOHA := "Myöhä jo. Mene nukkuun, aamulla jatketaan. Ylempi punkka on sun."
+## Iltakahvit Santulle (Anna kahvit).
+const KAHVI_KIITOS := "Ahh. Musta ja kuuma, niinku pittää."
+## Askareet tehty: kehotus vieraan kannolle. Istuessa (noin 6 s) lappujuttu.
+const ISTU := "No niin. Istu siihen vieraan kannolle, ilta on vielä nuori."
+const LAPPU_JUTTU := "Mää lähen aamulla aikasin asioille, jätän sulle lapun. Sänky on tuvassa, ylempi punkka on sun."
+## "Mitäs nyt tehtäis?" vaiheen mukaan.
+const MITAS_ASKAREET := "Halot nuotiolle ja iltakahvit. Keitin on tuvassa."
+const MITAS_HALOT := "Halot pinosta nuotiolle vielä. Pino on kesäkeittiön vieressä."
+const MITAS_KAHVI := "Iltakahvit vielä. Keitin on tuvassa."
+const MITAS_NUKKUMAAN := "Nukkuun. Ylempi punkka on sun."
+const MITAS_HEIPPA := "Kato lappua. Savusauna ennen kaikkea."
+const MITAS_VAPAA := "Tee mitä huvittaa."
+## Heippalappu (aamu 2, note.gd): otsikko, ruskeat kynärivit ja loppu. Allekirjoitus "– Santtu".
+const HEIPPA_ALKU := ["Heippa!", "Lähin aamusta Vaalaan asioille. Tuun puolilta päivin.", "Tänään aletaan rakentaan:"]
+const HEIPPA_SAUNA := "Savusauna kuntoon: kiuaskivet rannan kivikasasta, sitten kiuas, lauteet, terva ja luukku. Saa jatkaa huomenna."
+const HEIPPA_LOPPU := "Ku tuun, kahon mitä on tehty."
+## "Jos ehit:" -koukut: [tehty-ehto (quests.gd check), lapun rivi]. Lappuun enintään kaksi tekemätöntä.
+const KOUKUT := [
+	["first:kalastus|first:savustin", "Soutuvene on rannassa ja savustin kesäkeittiössä. Kala savuun, niin on iltapala."],
+	["firstp:poiminta_", "Mettässä on mustikkaa ja sieniä. Kysy multa paikat."],
+	["first:kauppa_auto", "Kauppa-auto käy pihatien päässä: makkaraa ja kaljaa."],
+	["first:tervahauta", "Tervahauta on pihan laidalla. Ostan tervan, 1,5 mk litra."],
+	["first:korpikalle|first:kalle_keikka", "Korpi-Kalle asuu mettässä. Se maksaa joskus kantoavusta."],
 ]
+## Heippapäivänä klo 12: Santtu kävelee pihatien päästä kannolle.
+const PALUU := "No niin, Vaalasta tultiin. Kahotaas, mitä täällä on saatu aikaan."
 
 ## Ensimmäiset löylyt Santun kanssa (cutscene.gd sauna_relax, juttu). Naururivi heiluttaa Santun ylävartaloa.
 const LOYLY_JUTTU := [
