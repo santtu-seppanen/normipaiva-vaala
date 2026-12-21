@@ -434,6 +434,8 @@ func _restore_watchers() -> void:
 
 
 func _say_kind(kind: String) -> void:
+	if watcher_spots.is_empty() or not lines.has(kind):
+		return  # ei katsojaa (esim. Santtu asioilla Vaalassa, main.gd _katsoja)
 	var opts: Array = lines[kind].filter(func(l): return l[1] != _last_line)
 	if opts.is_empty():
 		opts = lines[kind]

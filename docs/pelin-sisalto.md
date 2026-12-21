@@ -24,19 +24,67 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   (enintään muutama sekunti) eikä tallenna. Latauksen jälkeen interact, Esc, välilyönti, hiiri tai
   kosketus ohittaa videon (ennen latausta ohitus hyppää nimiruutuun). Tallennuksen lataus ja päivän aloitus alusta
   näyttävät tavallisen latausruudun. Tarina: [tarinarunko.md](tarinarunko.md).
-- **Alku:** uusi peli alkaa Paapelin mökin kuistilta ("Sinut jätettiin Paapelin mökin pihaan vain kassi mukana.").
-  Jatko tallennuksesta on kuin tauolta: peli jatkuu tallennetusta paikasta ja tilanteesta, alkuteksti vain uudessa pelissä
-  (`main.gd ALKU_TEKSTI`, `_alku_mokki`, `_apply_saved_bike`; [ohjaus.md](ohjaus.md) "Tallennus"). Testikohtaukset
-  (`--scene=`, `--shot=`) alkavat mökiltä (paitsi `tallennus_jatko`).
+- **Alku:** uusi peli alkaa illalla klo 19 (`main.gd ALKU_KELLO`) pihatien päästä mökin takaa, katse pihalle
+  (`alku_suunta`), alkutekstinä "Ilta Paapelissa. Taksi kaarsi takaisin soratielle, ja kassi jäi jalkoihin. Pihan puolelta
+  kuuluu Santun ääni." Myös "Aloita päivä alusta" päivänä 1 ensimmäisen illan aikana alkaa klo 19. Jatko tallennuksesta on
+  kuin tauolta: peli jatkuu tallennetusta paikasta ja tilanteesta, alkuteksti vain uudessa pelissä (`main.gd ALKU_TEKSTI`,
+  `_alku_mokki`, `_apply_saved_bike`; [ohjaus.md](ohjaus.md) "Tallennus"). Testikohtaukset (`--scene=`, `--shot=`) alkavat
+  mökiltä aamusta ilman ensimmäistä iltaa (paitsi `tallennus_jatko`; lippu `--alku-ilta`, ks. [kehitys.md](kehitys.md)).
+- **Ensimmäinen ilta (prologi, `scripts/arki.gd`):** lyhyt ohjattu alku kolmessa tahdissa. Ohjaus on vain HUD:n
+  tavoiterivi ja tutkan oranssi "!"-merkki: mikään ei lukitu eikä ajastu, ja kaiken voi ohittaa. Prologi päättyy aina
+  ensimmäiseen yöhön (kerrossänky tai sammuminen mökillä), ja silloin tarinaan tulee lippu `yo_1` (`arki.yo_nukuttu`).
+  Jos pelaaja ohitti ensimmäisen puheen, yö asettaa myös sen liput (`ilta_auki`, `ilta_esitelty`): luvun 1 rivit
+  näkyvät päiväkirjassa, ja kanto-kalja ja kuistin ilta aukeavat.
+  1. **Puhu Santulle:** Santtu nousee kannolta ja kävelee kerran vastaan takapihalle pihatien varteen
+     (`VASTAAN_LOCAL`, näkyy alun paikasta) ja huikkaa "No sieltähän se tulla tupsahtaa! Tuu tänne, ei täällä purra."
+     (kupla; ruutuviesti "Santtu: ..." vain, jos kupla ei näy ruudulla, `main.gd santtu_huikkaa`, sama kannolle
+     kehotuksessa, lappujutussa ja klo 12 paluussa; Santun juttelu ja hommakommentit odottavat huikkauksen yli, etteivät
+     ne korvaa sitä kesken). Ensimmäinen puhe (puheikkuna) kertoo illan: halot nuotiolle, iltakahvit tuvan keittimellä ja
+     ylempi punkka tuvan kerrossängystä (liput `ilta_auki` ja `ilta_esitelty`). Prologissa Santun valinnoissa ei ole
+     "Mitä kuuluu?" -juttuja eikä harmaita valintoja.
+  2. **Illan askareet** (vapaa järjestys, HUD "Illan askareet:" ja ✔ tehdyille): halot pinosta nuotioon (tai saunan
+     pesään; ensikerta `arki_halko` kirjataan latoessa) ja iltakahvit: tuvan keitin, kuppi käteen ulos mennessä ("Iltakahvit!
+     Vie kuppi Santulle kannolle.") ja Santun valikosta "Anna kahvit" ("Ahh. Musta ja kuuma, niinku pittää.", lippu
+     `ilta_kahvi`). Merkit: halkopino tai nuotio (halot sylissä) ja tuvan ovi tai Santtu (kuppi kädessä). Kun molemmat
+     on tehty, Santtu kehottaa vieraan kannolle (kalja kannolla on vapaaehtoinen palkinto), ja 6 s istumisen jälkeen kertoo
+     lähtevänsä aamulla asioille ja jättävänsä lapun.
+  3. **Nukkumaan:** HUD "Tavoite: Mene nukkumaan (kerrossänky tuvassa)" ja merkki tuvan ovella, kun askareet on tehty tai
+     kello on 22. Klo 22 ruutuviesti mökillä mainitsee kerrossängyn.
+  HUD: tavoiterivit ovat kellon alla; pitkän rivistön (askareet ja "Kädessä") kohdalle osuva ruutuviesti siirtyy
+  rivistön oikealle puolelle, ja puhekuplat väistävät kelloa, rivistöä, oikean yläkulman tilapalkkeja ja ruutuviestiä
+  (`bubble.gd hud_rects`). Tutkassa tavoitemerkit piirretään muiden merkkien päälle valkoisella reunalla.
+  Prologin aikana kauppa-auto ei tule (kannon, nälän ja savustimen vihjeet sanovat "huomenna"), sivutehtävien ideaviestit odottavat jonossa (`arki.idea_jono`) heippalappuun asti
+  ja tulevat sitten yksi kerrallaan noin 20 s välein, Santun puuhastelu on pois ja avaimia ei voi varastaa ensimmäisenä
+  yönä (Santtu valvoo). Santun valinta "Mitäs nyt tehtäis?" (näytös 1, mökillä) kertoo vaiheen mukaan, mitä seuraavaksi;
+  heippapäivänä "Kato lappua. Savusauna ennen kaikkea.", myöhemmin tarinavihjeen tai "Tee mitä huvittaa." Tarinavihje
+  merkitään kuulluksi vain, kun se myös sanotaan (`arki.mitas_vihje`).
+- **Aamu 2: heippalappu:** ensimmäisenä hommapäivänä aamun lappu on Santun heippalappu (25 s): "Heippa! Lähin aamusta
+  Vaalaan asioille. Tuun puolilta päivin. Tänään aletaan rakentaan:", ruskealla kynällä savusaunan korjaus (kiuaskivet
+  rannan kivikasasta, kiuas, lauteet, terva, luukku; saa jatkaa huomenna) ja helppo homma (saunapuut, nurmi, kahvi tai
+  palju), "Jos ehit:" enintään kaksi tekemätöntä koukkua (soutuvene ja savustin, marjapaikat, kauppa-auto, tervahauta,
+  Korpi-Kalle) ja "Ku tuun, kahon mitä on tehty." Lapun saa luettua uudelleen repusta ("Santun lappu", koko päivän).
+  Lapun ollessa ruudulla kellon alla olevat HUD-rivit siirtyvät lapun oikealle puolelle.
+  Santtu on Vaalassa klo 12 asti (`arki.santtu_poissa`): ei näy pihalla, ei katso eikä kommentoi hommia, pihapelit odottavat
+  häntä, ja hermot eivät kiristy mistään (myös paljun tulva, rikotut astiat ja läikkyminen: `santun_hommat.gd
+  poissa_fn`; HUD "Santun hommat 0 / 2 · Santtu tulee klo 12"). Kahvihomman kuppia ei keitetä tyhjälle kannolle
+  ("Santtu on Vaalassa klo 12 asti: keitä hänen kuppinsa, kun hän on kotona.", ei kahvimerkkiä), tervahaudan terva menee
+  Santun tynnyriin lapun hinnalla, avainvihje käskee kysymään Santulta, ja ennen klo 12 nukutunkin yön hommat Santtu arvostelee palattuaan (päivä lasketaan luvun 1 hommapäiviin).
+  Jos kaikki hommat tehdään poissaolon aikana, Santtu maksaa palkkion palatessaan (`arki.palkkio`, viimeistään aamulla).
+  Klo 12 hän kävelee pihatien päästä kannolle ("No niin, Vaalasta tultiin. Kahotaas, mitä täällä on saatu aikaan."),
+  jos pelaaja on pihalla puolen tunnin sisällä; muuten hän on kannolla ja huikkaa saman, kun pelaaja tulee pihalle.
+  Paluu kirjataan joka ruutu missä tahansa (`arki.paluu_tick` `_process`issa), joten poissaolo ei ala uudestaan yöllä.
+  Hermot alkavat klo 12. Hommapäivinä
+  tutkassa on ruskeat "H"-merkit tekemättömien hommien aloituspaikoissa (saunakorjauksessa ensin rannan kivikasa).
+  Hommia on päivässä 2, 3 ja sitten 4 (`santun_hommat.gd HOMMIA_N`), ja kesken jäänyt saunakorjaus jatkuu seuraavana
+  päivänä (`sauna_edistys`, tallennetaan).
 - **Mopo Santulla (näytös I, #160):** alussa mopo seisoo pihassa, mutta avaimet ovat Santulla ("Mopo on mun. Ansaitse se.").
-  Vaala, taksiretket ja juna ovat kiinni, ja Santtu sanoo alussa kuplassa: "Kuistilla on patja. Huomenna tehhään töitä."
-  Santtu antaa avaimet, kun Arki, Kaisua ja Tynnyrisauna on tehty ja luottamus on vähintään 50 (tynnyrisaunan ensilöylyjen
+  Vaala, taksiretket ja juna ovat kiinni. Santtu antaa avaimet, kun Arki, Kaisua ja Tynnyrisauna on tehty ja luottamus on vähintään 50 (tynnyrisaunan ensilöylyjen
   jälkeen pihalla: "Nyt sää oot valmis.", muuten jutellessa); muuten "Melekein. Vielä pari päivää hommia." Avaimet voi myös
-  varastaa kuistin naulasta yöllä (22–05): Vaala aukeaa heti, mutta luottamus putoaa 20, kuumuus nousee 10 ja Santtu muistaa
+  varastaa kuistin naulasta yöllä (22–05, ei ensimmäisenä yönä): Vaala aukeaa heti, mutta luottamus putoaa 20, kuumuus nousee 10 ja Santtu muistaa
   sen kolmena päivänä. Avainten jälkeen ilmoitus "NÄYTÖS II VAALA" ja päiväkirjaan uusi luku. Häätö vie yöksi Kaisuan latoon, ja sammuminen ja WASTED
   herättävät mökin kuistilta. Ks. [tarinarunko.md](tarinarunko.md) "Tila pelissä".
-- **Luku 1 Arki (#161):** sääntökuplan jälkeen Santtu näyttää kuistin patjan, savusaunan ja huussin (pelaajan ei tarvitse
-  seurata). Sen jälkeen päiväkirjan ensikerrat: kahvi Santun pannusta, halko pinosta ja kalja kannolla (vieraan kanto Santun
+- **Luku 1 Arki (#161):** ensimmäinen ilta (yllä) on luvun alku: Santulle puhuminen, ohjeet, iltakahvit, halot nuotiolle,
+  kalja vieraan kannolla ja yö mökillä ovat päiväkirjan vaiheita (vieraan kanto Santun
   vieressä, molemmat kasvot pihan nuotiolle, E istuu ja avaa kaljan, E nousee; ilman omaa kaljaa kannon lähellä oleva Santtu ojentaa ensimmäisen, muuten vihje neuvoo kauppa-autoon). Hommia kolme päivää, joista kaksi vähintään 3 tähteä. Ensimmäisissä
   savusaunan löylyissä Santtu kysyy, mitä tapahtui. Kun ensimmäisen oman ruoan (itse savustettu kala tai savustimen
   makkara) syö illalla (18–04) mökillä, välikohtaus kuistin penkillä Santun kanssa. Ks. [tarinarunko.md](tarinarunko.md).

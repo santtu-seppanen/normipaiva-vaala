@@ -57,7 +57,8 @@ func run() -> void:
 	# 1) Uusi peli (K4, K10).
 	var q0 := Quests.new()
 	var d0 := _build(q0, [], [])
-	_ok(q0.tarina.naytos == 1 and q0.tarina.liput.keys() == ["arki_161"] and q0.tarina.arvo("luottamus") == 0.0,
+	# Uusi peli asettaa kertasiirtojen liput heti (arki_161 luku 1 Arki, prologi_iv ensimmäinen ilta): ei siirtoa.
+	_ok(q0.tarina.naytos == 1 and q0.tarina.liput.keys() == ["arki_161", "prologi_iv"] and q0.tarina.arvo("luottamus") == 0.0,
 		"uusi peli: näytös %d, liput %s, luottamus %.0f" % [q0.tarina.naytos, q0.tarina.liput.keys(), q0.tarina.arvo("luottamus")])
 	_ok(_titles(d0) == ["1. Arki"], "uusi peli luvut %s" % [_titles(d0)])
 	var r0: String = d0.get("tarina_rivi", "")

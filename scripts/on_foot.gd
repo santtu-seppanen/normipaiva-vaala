@@ -55,6 +55,7 @@ var recover_mult := 1.0  # väsymys: palautuminen
 var no_sprint := false  # stamina: juoksu ja spurtti eivät toimi
 ## Istuu (arki.gd kanto): ei liiku eikä putoa, Sitting_Idle. sit() asettaa ja purkaa.
 var seated := false
+var sit_cam_yaw := 0.0  # kameran lepokulma istuessa (sit(), V-336)
 var _breath_t := 0.0
 var _breath_tail := 0  # toipumisen jälkeiset hengityskierrokset
 
@@ -131,8 +132,15 @@ func set_held(node: Node3D, grip := {}, bone := "hand_r", offset := Vector3(0, -
 
 ## Istu (on) niin, että hahmon juuri on root (maailmassa) ja kasvot yaw-kulmaan (B.yaw_to); on = false nousee
 ## paikaltaan (kutsuja siirtää pelaajan istuimen eteen).
-func sit(on: bool, root := Vector3.ZERO, yaw := 0.0) -> void:
+## cam_yaw = kameran lepokulma istuessa (0 = selän takana; cam_ctl.gd rest_yaw).
+func sit(on: bool, root := Vector3.ZERO, yaw := 0.0, cam_yaw := 0.0) -> void:
 	seated = on
+	# Kamera kääntyy kerran lepokulmaan (hiirikatselussa yaw ei palaa itsestään) ja nousten takaisin selän taakse.
+	if on and cam_yaw != 0.0:
+		CamCtl.yaw = cam_yaw
+	elif not on and sit_cam_yaw != 0.0:
+		CamCtl.yaw = 0.0
+	sit_cam_yaw = cam_yaw if on else 0.0
 	speed = 0.0
 	_strafe = 0.0
 	velocity = Vector3.ZERO
@@ -322,5 +330,6 @@ func _drunk_stumble(fwd: Vector3, side: Vector3, delta: float) -> void:
 
 func _update_camera(delta: float) -> void:
 	var eye: Vector3 = _body.to_global(_body.bone_position("Head")) + Vector3.UP * 0.08
+	CamCtl.rest_yaw = sit_cam_yaw if seated else 0.0
 	CamCtl.update_camera(_cam, self, eye, 4.2, 2.6, absf(speed) > 0.5, delta, not _cam_ready)
 	_cam_ready = true

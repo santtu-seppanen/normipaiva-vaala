@@ -1,15 +1,17 @@
 extends Node
-## Luku 1 Arki (#161, docs/tarinarunko.md). Ajo: aja.sh scene tarina_arki (logiikka, ei kuvia).
-## Tarkistaa: K5 hommapäivät (neljä esimerkkiä) ja K6 laskuri, K3 uudet rivit vasta esittelyn jälkeen, K13 luku tehty
-## ilman kuistia, K15 vanha tallennus (tehty: 4 riviä; kesken: ensikerrat eivät lukitse; löylyjuttua ei), esittely
-## pelissä (kuplat patja -> sauna -> huussi, lippu, ei toistu, pelaaja 40 m päässä), K4 koukut (kahvi, halko, kalja
-## kannolla), K11 kuistin ilta (aamu ei kuluta, ilta laukaisee, ei toistu), K8 löylyjuttu ensimmäisellä kerralla ja
-## viimeisenä K7 häätö (arvostelut säilyvät, häätöpäivä on 1★ päivä, laskuri ei nollaudu).
+## Luku 1 Arki (#161, docs/tarinarunko.md) ja ensimmäinen ilta (prologi, arki.gd). Ajo: aja.sh scene tarina_arki
+## (logiikka; kuvat --shot-kansioon ta_*-nimillä, kun ikkuna on). Tarkistaa: K5 hommapäivät ja K6 laskuri, K3 uudet rivit
+## vasta ensimmäisen puheen (ilta_auki) jälkeen, K13 luku tehty ilman kuistia, K15 vanhat tallennukset (Arki ja prologi:
+## kertasiirrot), P1 prologin logiikka (vaiheet, HUD-rivit, tutkan merkit, "Mitäs nyt tehtäis?", heippalapun rivit,
+## Santun poissaolo, HOMMIA_N, saunakorjauksen edistys yön yli, ideajono), P2 prologi pelissä (Santtu vastaan, ensimmäinen
+## puhe, halot nuotiolle, iltakahvit Santulle, kannolle kehotus ja lappujuttu, nukkumaan, heippalappu ja Santtu Vaalassa
+## klo 12 asti, paluu), K4 kanto (kalja kannolla, V-231), K11 kuistin ilta, K8 löylyjuttu ja viimeisenä K7 häätö.
 ## Luvut TA-riveinä.
 
 const Quests := preload("res://scripts/quests.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
+const Hommat := preload("res://scripts/santun_hommat.gd")
 
 var main
 var vikoja := 0
@@ -85,21 +87,26 @@ func run() -> void:
 	var rev0: Array = main.hommat.reviews.duplicate()
 	var food0: Dictionary = main.food.duplicate()
 	var beers0: int = main.beers
+	var clock0: float = main.clock_min
 	# Testimaailman Vaala- ja Kajaani-käynnit pois, ettei näytös nouse kesken (kuten tarina_mopo).
 	main.tilat.firsts = firsts0.filter(func(x): return not x in ["siitari", "lava", "mopokisa_voitto", "kajaani"])
 	_k5()
 	_k3_k13()
 	_k15()
-	await _esittely()
+	_p1()
+	await _p2()
 	await _k4()
 	await _k11()
 	await _k8()
 	await _k7()  # viimeisenä: häätö vaihtaa päivän ja vie pelaajan latoon
 	main.tilat.firsts = firsts0
 	main.mokki.sauna_fixed = sauna0
+	main.hommat.sauna_fixed = sauna0
 	main.hommat.reviews = rev0
 	main.food = food0
 	main.beers = beers0
+	main.clock_min = clock0
+	main.arki.vastaan_ok = false
 	print("TA tulos: %d vikaa" % vikoja if vikoja > 0 else "TA tulos: kaikki kunnossa")
 
 
@@ -139,32 +146,43 @@ func _k5() -> void:
 	h.reviews = []
 
 
-## K3 ja K13: uudet vaiheet näkyvät vasta lipun ilta_esitelty jälkeen; kuisti ei estä lukua.
+## K3 ja K13: illan rivit näkyvät vasta ensimmäisen puheen (ilta_auki) jälkeen; kuisti ei estä lukua.
 func _k3_k13() -> void:
 	var q = Quests.new()
 	var f := _flag(q, {"sauna_fixed": false})
+	var nakyy := func(rivit: Array, alku: String) -> bool: return rivit.any(func(r): return String(r).begins_with(alku))
+	var alku := _luku2_rivit(q, [], f)
+	_ok(nakyy.call(alku, "Puhu Santulle pihalla"), "K3 uusi peli: rivi 'Puhu Santulle pihalla' (%s)" % [alku])
 	var firsts: Array = ["santtu"]
 	var ennen := _luku2_rivit(q, firsts, f)
-	var uudet := ["Ota kahvia", "Ota halko", "Istu kannolle", "Syö oma ruoka"]
-	var nakyy := func(rivit: Array, alku: String) -> bool: return rivit.any(func(r): return String(r).begins_with(alku))
+	var uudet := ["Keitä iltakahvit", "Kanna halot", "Istu vieraan kannolle", "Nuku yö mökillä"]
 	for u in uudet:
-		_ok(not nakyy.call(ennen, u), "K3 ennen esittelyä ei riviä '%s'" % u)
-	_ok(nakyy.call(ennen, "Santtu näyttää paikat"), "K3 esittelyrivi näkyy auki (%s)" % [ennen])
+		_ok(not nakyy.call(ennen, u), "K3 ennen ensimmäistä puhetta ei riviä '%s'" % u)
+	_ok(nakyy.call(ennen, "Kuuntele Santun ohjeet"), "K3 ohjerivi näkyy auki (%s)" % [ennen])
 	# Tehty ensikerta ennen lippua ei näy sekään.
 	var ennen_tehty := _luku2_rivit(q, firsts + ["arki_kahvi"], f)
-	_ok(not nakyy.call(ennen_tehty, "Ota kahvia"), "K3 tehty kahvi ei näy ennen lippua")
+	_ok(not nakyy.call(ennen_tehty, "Keitä iltakahvit"), "K3 tehty kahvi ei näy ennen ensimmäistä puhetta")
+	q.tarina.aseta_lippu("ilta_auki")  # Santun ensimmäinen puhe (arki.gd hello) asettaa molemmat
 	q.tarina.aseta_lippu("ilta_esitelty")
-	q.heard["hommat"] = true  # hommavihje kuultu Santulta
+	q.heard["hommat"] = true  # hommavihje (heippalappu/aamun lappu)
 	var jalkeen := _luku2_rivit(q, firsts, f)
 	for u in uudet:
-		_ok(nakyy.call(jalkeen, u), "K3 esittelyn jälkeen rivi '%s'" % u)
+		_ok(nakyy.call(jalkeen, u), "K3 ensimmäisen puheen jälkeen rivi '%s'" % u)
 	var hr: Array = jalkeen.filter(func(r): return String(r).begins_with("Tee Santun"))
 	_ok(not hr.is_empty() and "päivät 0/3" in hr[0], "K6 hommarivi laskurilla: %s" % [hr])
-	# Avoimet vaiheet: hommat ennen saunaa (ei_esta), kun hommavihje on auki.
+	# Avoimet vaiheet: illan askareet ja yö, sitten hommat ennen saunaa (ei_esta).
 	var os: Array = q.open_steps(firsts, f).map(func(a): return a[1].id)
-	_ok(os.find("hommat") >= 0 and os.find("hommat") < os.find("sauna"), "K3 open_steps järjestys %s" % [os])
+	_ok(os.slice(0, 4) == ["halko", "kahvi", "kalja", "yo"] and os.find("hommat") >= 0 and os.find("hommat") < os.find("sauna"),
+		"K3 open_steps järjestys %s" % [os])
 	var a: Array = q.active_step(firsts, f)
-	_ok(not a.is_empty() and a[1].id == "sauna", "aktiivinen vaihe esittelyn jälkeen: %s" % [a[1].id if not a.is_empty() else "-"])
+	_ok(not a.is_empty() and a[1].id == "sauna", "aktiivinen vaihe ensimmäisen puheen jälkeen: %s" % [a[1].id if not a.is_empty() else "-"])
+	# Ensimmäinen yö (yo_1) kuittaa Santun ja ohjeet, vaikka pelaaja ohitti ne (prologin voi ohittaa).
+	var qy = Quests.new()
+	qy.tarina.aseta_lippu("yo_1")
+	var fy := _flag(qy, {})
+	var kuitatut: Array = Quests.CHAPTERS[0].steps.filter(func(st): return st.id in ["santtu", "esittely", "yo"]).map(
+		func(st): return Quests.check(st.done, [], fy))
+	_ok(kuitatut == [true, true, true], "K3 yo_1 kuittaa santtu, esittely ja yo: %s" % [kuitatut])
 	# K13: kaikki pakolliset tehty, kuisti ei -> luku tehty; ilman yhtä ensikertaa ei.
 	var kaikki: Array = ["santtu", "arki_kahvi", "arki_halko", "arki_kalja", "savusauna_loylyt"]
 	var f13 := _flag(q, {"sauna_fixed": true, "hommat_3pv": true})
@@ -172,6 +190,7 @@ func _k3_k13() -> void:
 	_ok(q.luku_tehty(ch, kaikki, f13), "K13 luku2 tehty ilman kuistia")
 	_ok(not q.luku_tehty(ch, kaikki.filter(func(x): return x != "arki_halko"), f13), "K13 ilman halkoa luku2 kesken")
 	_ok(not q.luku_tehty(ch, kaikki, _flag(q, {"sauna_fixed": true, "hommat_3pv": false})), "K13 ilman hommapäiviä luku2 kesken")
+	q.tarina.aseta_lippu("yo_1")  # yö nukuttu: avoin vaihe on hommat, ei yö
 	var a2: Array = q.active_step(kaikki, _flag(q, {"sauna_fixed": true, "hommat_3pv": false}))
 	_ok(not a2.is_empty() and a2[1].id == "hommat", "K14 hommat kesken: aktiivinen hommat, ei Kaisua (%s)" % [a2[1].id if not a2.is_empty() else "-"])
 	var a3: Array = q.active_step(kaikki, f13)
@@ -179,116 +198,426 @@ func _k3_k13() -> void:
 	_ok(q.mopo_avaimet_ehto(kaikki, f13) != "luvut" or not q.luku_tehty(Quests.CHAPTERS[1], kaikki, f13), "K13 mopo_avaimet_ehto: %s" % q.mopo_avaimet_ehto(kaikki, f13))
 
 
-## K15: vanha tallennus siirretään kerran sync:ssä (lippu arki_161 puuttuu).
+## K15: vanha tallennus siirretään kerran sync:ssä (lippu arki_161 puuttuu) ja prologi siirra_prologi:ssa (prologi_iv).
 func _k15() -> void:
 	# Vanha tehty luku: Santtu, homma, sauna korjattu ja löylyt.
 	var q = Quests.new()
 	q.tarina.aseta_lippu("arki_161", false)
+	q.tarina.aseta_lippu("prologi_iv", false)
 	var firsts: Array = ["santtu", "homma_halot", "savusauna_loylyt"]
 	var f := _flag(q, {"sauna_fixed": true})
 	q.sync(firsts, f)
 	_ok(q.tarina.lippu("arki_vanha") and q.tarina.lippu("hommat_ok") and q.tarina.lippu("loylyt_juttu") and q.tarina.lippu("ilta_esitelty"),
 		"K15 vanha tehty: liput %s" % [q.tarina.liput.keys()])
+	_ok(q.tarina.lippu("yo_1") and q.tarina.lippu("heippalappu") and q.tarina.lippu("prologi_iv"),
+		"K15 vanha tehty: prologi eletty (yo_1, heippalappu, prologi_iv) %s" % [q.tarina.liput.keys()])
 	_ok(q.luku_tehty(Quests.CHAPTERS[0], firsts, f), "K15 vanha tehty luku pysyy tehtynä")
 	var rivit := _luku2_rivit(q, firsts, f)
 	_ok(rivit.size() == 4, "K15 vanha tehty: 4 riviä (%d: %s)" % [rivit.size(), rivit])
 	# Vanha kesken: Santtu tavattu, ei hommia.
 	var q2 = Quests.new()
 	q2.tarina.aseta_lippu("arki_161", false)
+	q2.tarina.aseta_lippu("prologi_iv", false)
 	var f2 := _flag(q2, {"sauna_fixed": false})
 	q2.sync(["santtu"], f2)
 	_ok(q2.tarina.lippu("arki_vanha") and not q2.tarina.lippu("hommat_ok") and not q2.tarina.lippu("loylyt_juttu"),
 		"K15 vanha kesken: liput %s" % [q2.tarina.liput.keys()])
-	for id in ["esittely", "kahvi", "halko", "kalja"]:
+	for id in ["esittely", "kahvi", "halko", "kalja", "yo"]:
 		var st: Dictionary = Quests.CHAPTERS[0].steps.filter(func(s): return s.id == id)[0]
 		_ok(Quests.check(st.done, ["santtu"], f2), "K15 vanha kesken: %s ei lukitse" % id)
 	var r2 := _luku2_rivit(q2, ["santtu"], f2)
-	_ok(not r2.any(func(r): return String(r).begins_with("Ota kahvia") or String(r).begins_with("Santtu näyttää")),
+	_ok(not r2.any(func(r): return String(r).begins_with("Keitä iltakahvit") or String(r).begins_with("Kuuntele Santun")),
 		"K15 vanha kesken: ei uusia rivejä (%s)" % [r2])
-	# Uusi peli: ei siirtoa.
+	# Uusi peli: ei siirtoa, prologi edessä.
 	var q3 = Quests.new()
 	q3.sync(["santtu"], _flag(q3, {}))
-	_ok(not q3.tarina.lippu("arki_vanha"), "K15 uusi peli: ei arki_vanha")
+	_ok(not q3.tarina.lippu("arki_vanha") and not q3.tarina.lippu("yo_1"), "K15 uusi peli: ei arki_vanha eikä yo_1")
+	# Prologin siirto ilman Santun tapaamista: myöhempi päivä tai nukuttu yö = eletty ilta; muuten uusi polku.
+	var q4 = Quests.new()
+	q4.tarina.aseta_lippu("prologi_iv", false)
+	q4.sync([], _flag(q4, {}))
+	var ennen_lopullista: bool = q4.tarina.lippu("prologi_iv")
+	q4.siirra_prologi([], true)
+	_ok(not ennen_lopullista and q4.tarina.lippu("yo_1") and q4.tarina.lippu("heippalappu") and q4.tarina.lippu("ilta_auki")
+		and q4.tarina.lippu("ilta_esitelty") and q4.tarina.lippu("prologi_iv"),
+		"K15 vanha päivä 2 ilman Santtua: siirretty kerran latauksessa (%s)" % [q4.tarina.liput.keys()])
+	var q5 = Quests.new()
+	q5.tarina.aseta_lippu("prologi_iv", false)
+	q5.siirra_prologi([], false)
+	_ok(q5.tarina.lippu("prologi_iv") and not q5.tarina.lippu("yo_1"),
+		"K15 kesken ensimmäisen illan (päivä 1, ei öitä): uusi polku (%s)" % [q5.tarina.liput.keys()])
+	q5.siirra_prologi(["santtu"], true)
+	_ok(not q5.tarina.lippu("yo_1"), "K15 siirto vain kerran (prologi_iv)")
 
 
-## K1, K2: esittely pelissä. Pelaaja 40 m päässä: Santtu kiertää kohteet aikarajoilla.
-func _esittely() -> void:
+## Mökin kohta tutkan merkin lähellä (vaakaetäisyys).
+func _merkki(merkit: Array, kohta: Vector3, r := 1.0) -> bool:
+	return merkit.any(func(mk: Array) -> bool:
+		var p: Vector3 = mk[0]
+		return Vector2(p.x - kohta.x, p.z - kohta.z).length() < r)
+
+
+## Kuva ruudusta --shot-kansioon (ikkunalla), nimi ta_<nimi>.png. HUD (tavoiterivit, tutka, lappu) näkyy kuvassa myös
+## --nohud-ajossa (main.gd _testi_hud).
+func _kuva(nimi: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot="):
+			main._testi_hud = true
+			main._hud.visible = true
+			await get_tree().process_frame
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var polku: String = arg.substr(7).get_base_dir().path_join("ta_%s.png" % nimi)
+			get_viewport().get_texture().get_image().save_png(polku)
+			main._testi_hud = false
+			print("TA kuva ", polku)
+
+
+## P1: prologin logiikka ilman odotuksia (arki.gd vaihe, tavoite_rivit, merkit, mitas_nyt, heippalappu, poissaolo).
+func _p1() -> void:
 	_tuore()
-	var m = main.mokki
 	var a = main.arki
-	main.clock_min = 19.0 * 60.0
-	m.santtu_go_home()
-	_pos(Vector3(-1.5, 0, 46.0))  # rannan suuntaan 40 m
-	await _odota(1.0)
-	a.esittely_alku(0.5)
-	_ok(a.esittely_kay(), "K1 esittely alkaa")
-	var nahdyt: Array = []
-	var t := 0.0
-	var paikat: Array = []
-	var tauko := 0.0  # muu välikohtaus tai tila (esittely odottaa sen ajan, ei lasketa rajaan)
-	var tila0 := ""
-	while a.esittely_kay() and t < 120.0 and tauko < 180.0:
-		await _odota(0.25)
-		var tila: String = "%s%s" % [main.state, " busy" if main.cutscene.busy else ""]
-		if tila != tila0:
-			print("TA esittelyn aikana tila '%s' (%.1f s, kohde %d)" % [tila, t, a.esittely])
-			tila0 = tila
-		if tila != "ulkona":
-			tauko += 0.25
-			continue
-		t += 0.25
-		main.clock_min = 19.0 * 60.0
-		var b: String = m._bubble.text
-		if fmod(t, 5.0) < 0.01:
-			print("TA tila %.0f s: esittely %d perillä %.1f matka %.1f santtu %s out %s" % [t,
-				a.esittely, a._perilla_t, a._matka_t, m.santtu.position, m.santtu_out()])
-		if b != "" and (nahdyt.is_empty() or nahdyt[-1] != b):
-			nahdyt.append(b)
-			paikat.append(m.santtu.position)
-	print("TA esittely %.1f s (tauko %.1f s), kuplat %s" % [t, tauko, nahdyt])
-	var odotus: Array = ArkiRepliikit.ESITTELY
-	var es: Array = nahdyt.filter(func(x): return x in odotus)
-	_ok(es == odotus, "K1 kuplat järjestyksessä patja, sauna, huussi (%s)" % [es])
-	for i in mini(es.size(), 3):
-		var k: Vector3 = preload("res://scripts/arki.gd").KOHTEET[i][0]
-		var p: Vector3 = paikat[nahdyt.find(es[i])]
-		_ok(Vector2(p.x - k.x, p.z - k.z).length() < 0.6, "K1 kupla %d kohteella (%.2f m)" % [i, Vector2(p.x - k.x, p.z - k.z).length()])
-	_ok(main.quests.tarina.lippu("ilta_esitelty"), "K2 lippu ilta_esitelty (%.0f s, raja 120 s)" % t)
-	a.esittely_alku(0.0)
-	_ok(not a.esittely_kay(), "K2 esittely ei toistu lipun jälkeen")
-	# Sääntökuplan polku latauksen jälkeen: lippu on, joten ei aloita.
-	_pos(Mokki.SANTTU_LOCAL + Vector3(0, 0, 2.0))
-	main.quests.tarina.aseta_lippu("santtu_saanto")
-	await _odota(1.0)
-	_ok(not a.esittely_kay(), "K2 ei toistu latauksen jälkeen Santun luona")
-	# Kesken ladattu (lippu santtu_saanto, ei ilta_esitelty): alkaa, kun pelaaja on Santun luona.
-	main.quests.tarina.aseta_lippu("ilta_esitelty", false)
+	var h = main.hommat
+	var m = main.mokki
+	var t = main.tilat
+	var q = main.quests.tarina
+	var c0: float = main.clock_min
+	var day0: int = main.day
+	h.reviews = []
+	h.active = false
+	t.firsts = t.firsts.filter(func(x): return not x in ["arki_kahvi", "arki_halko", "arki_kalja"])
+	main._set_carry("")
+	main.clock_min = main.ALKU_KELLO
+	_ok(a.prologi() and a.vaihe() == "puhu" and a.tavoite_rivit() == ["Tavoite: Puhu Santulle"],
+		"P1 tahti 1: prologi %s, vaihe '%s', HUD %s" % [a.prologi(), a.vaihe(), a.tavoite_rivit()])
+	var mk: Array = a.merkit()
+	_ok(mk.size() == 1 and _merkki(mk, m.santtu.position, 0.1) and mk[0][2] == "!" and mk[0][1] != Color(0.95, 0.7, 0.15),
+		"P1 tutkassa merkki Santun kohdalla, ei rajan keltainen (%s)" % [mk])
+	main._update_hud()
+	_ok(main._stats.text.begins_with("Tavoite: Puhu Santulle"), "P1 HUD-rivi '%s'" % main._stats.text.left(40))
+	_ok(main._talk_options("santtu").all(func(o: Dictionary) -> bool: return o.id != "juttu"), "P1 prologissa ei 'Mitä kuuluu?'")
+	q.aseta_lippu("ilta_auki")
+	q.aseta_lippu("ilta_esitelty")
+	var rivit: Array = a.tavoite_rivit()
+	_ok(a.vaihe() == "askareet" and rivit == ["Illan askareet:", "• Kanna halot nuotiolle", "• Keitä iltakahvit ja vie Santulle"],
+		"P1 tahti 2: %s" % [rivit])
+	mk = a.merkit()
+	_ok(mk.size() == 2 and _merkki(mk, Mokki.HALKO_LOCAL) and _merkki(mk, Mokki.DOOR_LOCAL), "P1 merkit halkopino ja tuvan ovi")
+	main._set_carry("halot")
+	mk = a.merkit()
+	_ok(_merkki(mk, Mokki.NUOTIO_LOCAL) and not _merkki(mk, Mokki.HALKO_LOCAL), "P1 halot sylissä: merkki nuotiolla")
+	main._set_carry("")
+	_ok(a.mitas_nyt("") == ArkiRepliikit.MITAS_ASKAREET, "P1 mitäs nyt: askareet")
+	t.first("arki_halko", 0.0)
+	rivit = a.tavoite_rivit()
+	_ok(rivit[1].ends_with("✔") and not rivit[2].ends_with("✔") and a.mitas_nyt("") == ArkiRepliikit.MITAS_KAHVI,
+		"P1 halot tehty: ✔ ja mitäs nyt kahvi (%s)" % [rivit])
+	q.aseta_lippu("ilta_kahvi")
+	_ok(a.vaihe() == "nukkumaan" and a.tavoite_rivit() == ["Tavoite: Mene nukkumaan (kerrossänky tuvassa)"]
+		and _merkki(a.merkit(), Mokki.DOOR_LOCAL) and a.mitas_nyt("") == ArkiRepliikit.MITAS_NUKKUMAAN,
+		"P1 tahti 3: %s" % [a.tavoite_rivit()])
+	# Myöhään (klo 22) nukkumaan, vaikka askareet ovat kesken.
+	q.aseta_lippu("ilta_kahvi", false)
+	t.firsts.erase("arki_halko")
+	main.clock_min = 22.5 * 60.0
+	_ok(a.vaihe() == "nukkumaan", "P1 klo 22.30 askareet kesken: vaihe '%s'" % a.vaihe())
+	main.clock_min = main.ALKU_KELLO
+	# Rauhoitus: avaimet ja kauppa-auto.
+	main.clock_min = 23.5 * 60.0
+	_ok(not main._yo_avaimet(), "P1 avainvarkaus estetty ensimmäisenä yönä (V-324)")
+	main.clock_min = main.ALKU_KELLO
+	var src := FileAccess.get_file_as_string("res://scripts/main.gd")
+	_ok("cutscene.busy or arki.prologi():" in src, "P1 kauppa-auto ei tule prologissa (lähde)")
+	_ok(not "Korkkikansio alkaa tästä" in src, "P1 korkin kaksoisviesti pois (lähde)")
+	_ok("nurmi_kivet" in src, "P1 nurmen kivet eivät jaa saunakorjauksen kivet-avainta (lähde)")
+	# V-326: näytöksen 1 nälkävihje ei osoita lukittuun Vaalaan (savustimen vihje samalla ehdolla, lähde).
+	var nalka0: bool = "nalka" in t.chosen
+	if not nalka0:
+		t.chosen.append("nalka")
+	var nv0: float = t.value("nalka")
+	t.add("nalka", -2.0)
+	main._today.erase("nalka_ajatus")
+	main._msg_time = 0.0
+	main._hunger_thought()
+	var nalkaviesti: String = main._msg.text
+	t.add("nalka", nv0 - t.value("nalka"))
+	if not nalka0:
+		t.chosen.erase("nalka")
+	# Prologissa kauppa-auto ei tule: vihjeet sanovat "huomenna".
+	_ok(nalkaviesti.begins_with("Vatsa kurnii") and "huomenna käy kauppa-auto" in nalkaviesti and not "Gasthaus" in nalkaviesti,
+		"P1 nälkävihje prologissa: '%s' (V-326)" % nalkaviesti)
+	_ok('"K-Marketista" if _mopo_auki() else ("huomenna kauppa-autosta" if arki.prologi() else "kauppa-autosta")' in src,
+		"P1 savustimen vihje kauppa-autoon näytöksessä 1, prologissa huomenna (lähde, V-326)")
+	# Ideaviestit jonoon heippalappuun asti (päivinä 1–2), sitten porrastetusti.
+	main._quest_ideas()  # tuore tila: tiedossa olevat kirjataan hiljaa
+	main.quests.known.erase("korkit")
+	var korkki0: bool = "korkki" in t.firsts
+	if not korkki0:
+		t.firsts.append("korkki")
+	a.idea_jono.clear()
+	main._quest_ideas()
+	if main.day < 3:
+		_ok(a.idea_jono == ["korkit"], "P1 idea jonossa prologissa: %s" % [a.idea_jono])
+	else:
+		print("TA P1 ideajono ei tarkistettu (päivä %d >= 3)" % main.day)
+	if not korkki0:
+		t.firsts.erase("korkki")
+	a.idea_jono.clear()
+	# Ensimmäinen yö: prologi päättyy.
+	q.aseta_lippu("yo_1")
+	_ok(not a.prologi() and a.vaihe() == "" and a.tavoite_rivit().is_empty() and a.merkit().is_empty(),
+		"P1 yö nukuttu: ei tavoiteriviä eikä merkkejä")
+	# Heippalappu: ensimmäinen hommapäivä.
+	_ok(Hommat.HOMMIA_N == [2, 3, 4], "P1 HOMMIA_N %s" % [Hommat.HOMMIA_N])
+	var fixed0: bool = h.sauna_fixed
+	h.sauna_fixed = false
+	var n0: int = h.nights
+	h.nights = 1
+	h.sauna_edistys = {}
+	h.start_day()
+	_ok(h.active and h.tasks.size() == 2 and h.tasks[0] == "saunakorjaus" and h.tasks[1] in Hommat.HELPOT,
+		"P1 ensimmäinen hommapäivä: %s (sauna + helppo)" % [h.tasks])
+	_ok(a.heippa_nyt(), "P1 heippalappu näytetään")
+	var hr: Array = a.heippa_rivit()
+	var tekstit: Array = hr.map(func(r) -> String: return String(r[0]) if r is Array else String(r))
+	var kyna: Array = hr.filter(func(r) -> bool: return r is Array)
+	var koukut: Array = tekstit.filter(func(x: String) -> bool: return x.begins_with("  – "))
+	print("TA P1 heippalappu: ", tekstit)
+	_ok(tekstit.slice(0, 3) == ArkiRepliikit.HEIPPA_ALKU and tekstit.back() == ArkiRepliikit.HEIPPA_LOPPU,
+		"P1 lapun alku ja loppu")
+	_ok(kyna.size() == 2 and String(kyna[0][0]).contains(ArkiRepliikit.HEIPPA_SAUNA) and kyna[0][1] == a.KYNA,
+		"P1 lapussa ruskeat hommarivit (sauna ensin): %s" % [kyna])
+	_ok(koukut.size() <= 2 and (koukut.is_empty() or "Jos ehit:" in tekstit), "P1 enintään 2 koukkua: %s" % [koukut])
+	_ok(not tekstit.any(func(x: String) -> bool: return "Tämän päivän hommat" in x or "hermot" in x), "P1 ei vanhan lapun rivejä")
+	main.quests.heard.erase("sauna")
+	var s5: Dictionary = Quests.SIDE.filter(func(x): return x.id == "santtu5")[0]
+	var ennen5: bool = Quests.check(s5.known, [], main.quest_flag)
+	a.heippa_naytetty()
+	a.heippa_lappu = hr  # main.gd _new_day tallentaa rivit (repun "Santun lappu")
+	_ok(q.lippu("heippalappu") and a.heippa_day == main.day and main.quests.heard.get("sauna", false) and not a.heippa_nyt(),
+		"P1 heippalappu kirjattu (lippu, päivä %d, saunavihje kuultu)" % a.heippa_day)
+	_ok(not ennen5 and Quests.check(s5.known, [], main.quest_flag), "P1 Viisi tähteä tiedoksi vasta heippalapun jälkeen")
+	_ok(a.mitas_nyt("vihje") == ArkiRepliikit.MITAS_HEIPPA, "P1 mitäs nyt heippapäivänä: lappu")
+	# Santtu Vaalassa klo 12 asti.
+	main.clock_min = 8.0 * 60.0
+	var p8: bool = a.santtu_poissa()
+	main.clock_min = 12.5 * 60.0
+	var p12: bool = a.santtu_poissa()
+	main.clock_min = 8.0 * 60.0
+	main.day += 1
+	var huomenna: bool = a.santtu_poissa()
+	main.day = day0
+	_ok(p8 and not p12 and not huomenna, "P1 Santtu poissa klo 8 %s, klo 12.30 %s, huomenna %s" % [p8, p12, huomenna])
+	_pos(Mokki.SANTTU_LOCAL + Vector3(0, 0, 3.0))
+	main._update_hud()
+	_ok("Santun hommat 0 / 2 · Santtu tulee klo 12" in main._stats.text, "P1 HUD poissa: '%s'" % main._stats.text.replace("\n", " | "))
+	mk = a.merkit()
+	# Kahvihomman merkki on piilossa poissaolon ajan (kuppia ei voi viedä), joten arvonta voi jättää yhden merkin.
+	var mk_n: int = 1 if "kahvi" in main.hommat.tasks else 2
+	_ok(mk.size() == mk_n and mk.all(func(x: Array) -> bool: return x[2] == "H" and x[1] == a.HOMMA_MERKKI)
+		and _merkki(mk, Mokki.KIVI_LOCAL), "P1 hommamerkit ruskeina, saunakorjaus kivikasalla: %s" % [mk])
+	_ok(main.inventory_items().any(func(it: Dictionary) -> bool: return it.get("use", "") == "santun_lappu"),
+		"P1 repussa Santun lappu heippapäivänä")
+	# Saunakorjauksen edistys säilyy yön yli (V-325), kunnes sauna on kunnossa.
+	h.progress["korjaus"] = {"kiuas": true}
+	h.progress["kivet"] = true
+	h.nights = 2
+	h.start_day()
+	var sailyi: bool = h.progress.get("kivet", false) and h.progress.get("korjaus", {}).has("kiuas")
+	h.sauna_talteen()
+	var cfg := ConfigFile.new()
+	cfg.set_value("mokki", "sauna_edistys", h.sauna_edistys)
+	var luettu: Dictionary = cfg.get_value("mokki", "sauna_edistys", {})
+	_ok(sailyi and h.tasks.size() == 3 and luettu.get("korjaus", {}).has("kiuas"),
+		"P1 saunakorjaus jatkuu seuraavana päivänä (%s, hommia %d)" % [h.progress, h.tasks.size()])
+	main._save_game()  # oma tallennusavain (V-325): pelin tallennus kirjoittaa edistyksen
+	var tal := ConfigFile.new()
+	var tal_ok: bool = tal.load(main.SAVE_PATH) == OK
+	var tal_e: Dictionary = tal.get_value("mokki", "sauna_edistys", {}) if tal_ok else {}
+	_ok(tal_e.get("kivet", false) and tal_e.get("korjaus", {}).has("kiuas"), "P1 tallennuksessa sauna_edistys %s (V-325)" % [tal_e])
+	h.sauna_fixed = true
+	h.start_day()
+	_ok(not h.progress.has("korjaus") and h.sauna_edistys.is_empty(), "P1 korjattu sauna: edistys pois")
+	# Palautus.
+	h.sauna_fixed = fixed0
+	h.nights = n0
+	h.stop()
+	h.sauna_edistys = {}
+	a.heippa_day = -1
+	a.palannut = false
+	a.heippa_lappu = []
+	main.clock_min = c0
+
+
+## P2: prologi pelissä uudesta pelistä klo 19: Santtu vastaan, ensimmäinen puhe, halot, kahvit, kanto, uni ja heippalappu.
+func _p2() -> void:
+	await _odota_ulkona(30.0)
+	_tuore()
+	var a = main.arki
+	var h = main.hommat
+	var m = main.mokki
+	var t = main.tilat
+	var q = main.quests.tarina
+	h.reviews = []
+	h.stop()
+	h.nights = 0
+	h.sauna_edistys = {}
+	m.sauna_fixed = false  # ensimmäisen hommapäivän lapussa savusauna ensin
+	h.sauna_fixed = false
+	t.firsts = t.firsts.filter(func(x): return not x in ["arki_kahvi", "arki_halko", "arki_kalja", "santtu"])
+	main._set_carry("")
+	main.clock_min = main.ALKU_KELLO
 	m.santtu_go_home()
 	var kt := 0.0
-	while m.santtu_out() and kt < 30.0:  # Santtu kannolle, pelaaja hänen vieressään
+	while m.santtu_out() and kt < 30.0:
 		await _odota(0.25)
 		kt += 0.25
+	# Tahti 1: alun paikka pihatien päässä (main.gd _resume_at_mokki), Santtu tulee vastaan.
+	main.walker_out.global_position = m.gpos(Mokki.RIDE_LOCAL + Vector3(0, 0.3, 2.2))
+	main.walker_out.rotation.y = main.alku_suunta()
+	main.walker_out.velocity = Vector3.ZERO
+	main.walker_out.activate_camera()
+	a.vastaan_ok = true
+	var tt := 0.0
+	var huikka := 0.0
+	while tt < 25.0 and huikka == 0.0:
+		await _odota(0.1)
+		tt += 0.1
+		main.clock_min = main.ALKU_KELLO
+		if m._bubble.text == ArkiRepliikit.VASTAAN:
+			huikka = tt
+	_ok(huikka > 0.0 and q.lippu("santtu_vastassa"), "P2 Santtu vastaan ja huikkaa (%.1f s)" % huikka)
 	await _odota(1.0)
-	_ok(a.esittely_kay(), "K1 esittely jatkuu latauksen jälkeen Santun luona")
-	a.esittely = -1
-	main.quests.tarina.aseta_lippu("ilta_esitelty")
+	await _kuva("vastaan")
+	# Ensimmäinen puhe: pelaaja kävelee Santun luo (1,5 m) ja puhuu; puheikkuna, illan askareet auki.
+	var sp: Vector3 = m.santtu.position
+	_pos(sp + Vector3(0, 0, -1.5))
+	var kohti: Vector3 = m.santtu.global_position - main.walker_out.global_position
+	main.walker_out.rotation.y = atan2(-kohti.x, -kohti.z)
+	main.walker_out.activate_camera()
+	await _odota(0.5)
+	main._talk_open("santtu", m.santtu)
+	await _odota(0.3)
+	var ids: Array = main._talk_options("santtu").map(func(o: Dictionary) -> String: return o.id)
+	# Puheikkuna (dialogue_box): --nohud-ajossa ikkuna voi olla piilossa, joten tarkistetaan puhuja ja liput.
+	_ok(main._talk_box.speaker == main.TALKERS.santtu[0] and q.lippu("ilta_auki") and q.lippu("ilta_esitelty") and "santtu" in t.firsts,
+		"P2 ensimmäinen puhe avaa illan (puhuja %s, ilta_auki %s, ilta_esitelty %s, santtu %s)" % [main._talk_box.speaker,
+		q.lippu("ilta_auki"), q.lippu("ilta_esitelty"), "santtu" in t.firsts])
+	_ok("mitas_nyt" in ids and not "juttu" in ids, "P2 valinnat prologissa %s" % [ids])
+	await _kuva("puhe")
+	main._talk_box.close()  # sulkeminen kutsuu main._talk_end (closed-signaali)
+	await _odota(0.5)
+	main._update_hud()
+	_ok(main._stats.text.begins_with("Illan askareet:"), "P2 HUD illan askareet: '%s'" % main._stats.text.left(60).replace("\n", " | "))
+	var paluu := 0.0
+	while (m.santtu_out() or not m.santtu.current().begins_with("Sitting")) and paluu < 40.0:
+		await _odota(0.25)
+		paluu += 0.25
+	_ok(not m.santtu_out(), "P2 Santtu palasi kannolle puheen jälkeen (%.1f s)" % paluu)
+	# Halot: poiminta ei kirjaa, nuotioon latominen kirjaa.
+	_pos(Mokki.HALKO_LOCAL + Vector3(0, 0, 1.0))
+	await _odota(0.5)
+	main._hommat_logic(true, func(l: Vector3, _r: float) -> bool: return l == Mokki.HALKO_LOCAL)
+	_ok(main._carry == "halot" and not "arki_halko" in t.firsts, "P2 halot syliin, ei vielä kirjattu (kanto %s)" % main._carry)
+	main._update_hud()
+	await _kuva("halot")
+	_pos(Mokki.NUOTIO_LOCAL + Vector3(0, 0, 1.2))
+	await _odota(0.3)
+	main._nuotio_logic(true)
+	_ok("arki_halko" in t.firsts and main._carry == "", "P2 halot nuotioon kirjaa arki_halko")
+	# Kahvi: keitin tuvassa (kuppi käteen ulos mennessä), sitten Santulle.
+	main._on_mokki_acted("kahvi")
+	_ok("arki_kahvi" in t.firsts and h.progress.get("kahvi_keitetty", false), "P2 iltakahvit keitetty (arki_kahvi, kuppi)")
+	_ok(h.progress.get("kahvi_keitetty", false) and not h.progress.get("kahvi_vietu", false), "P2 kuppi lähtee käteen ulos mennessä")
+	main._set_carry("kahvi")  # main.gd _on_mokki_exited antaa kupin samalla ehdolla
+	var mk: Array = a.merkit()
+	_ok(_merkki(mk, m.santtu.position, 0.1), "P2 kuppi kädessä: merkki Santun kohdalla")
+	_pos(Mokki.SANTTU_LOCAL + Vector3(0, 0, 1.6))
+	await _odota(0.3)
+	ids = main._talk_options("santtu").map(func(o: Dictionary) -> String: return o.id)
+	var vastaus: Array = main._on_santtu_menu("kahvi") if "kahvi" in ids else ["", ""]
+	_ok(vastaus[0] == ArkiRepliikit.KAHVI_KIITOS and q.lippu("ilta_kahvi") and main._carry == "",
+		"P2 Anna kahvit: '%s', ilta_kahvi %s" % [vastaus[0], q.lippu("ilta_kahvi")])
+	_ok(a.askareet_tehty() and a.vaihe() == "nukkumaan", "P2 askareet tehty, vaihe '%s'" % a.vaihe())
+	# Kehotus kannolle ja lappujuttu istuessa.
+	var it := 0.0
+	while (a.ilta_rivit & 1) == 0 and it < 5.0:
+		await _odota(0.1)
+		it += 0.1
+	_ok((a.ilta_rivit & 1) != 0 and m._bubble.text == ArkiRepliikit.ISTU, "P2 Santtu: istu kannolle ('%s')" % m._bubble.text.left(30))
+	main.beers = 1
+	a.istu(true)
+	var lt := 0.0
+	while (a.ilta_rivit & 2) == 0 and lt < 10.0:
+		await _odota(0.2)
+		lt += 0.2
+	_ok((a.ilta_rivit & 2) != 0 and lt >= a.ISTU_JUTTU_S - 0.5 and m._bubble.text == ArkiRepliikit.LAPPU_JUTTU,
+		"P2 lappujuttu istuessa (%.1f s)" % lt)
+	await _kuva("kanto")
+	a.nouse()
+	main._update_hud()
+	_ok(main._stats.text.begins_with("Tavoite: Mene nukkumaan"), "P2 HUD nukkumaan: '%s'" % main._stats.text.left(50))
+	await _kuva("nukkumaan")
+	# Nukkumaan: yö, aamulla heippalappu ja Santtu Vaalassa.
+	var day0: int = main.day
+	main._on_mokki_slept()
+	await _odota(2.0)
+	await _odota_ulkona(40.0)
+	await _odota(1.0)
+	print("TA P2 aamu: päivä %d -> %d, kello %.0f, hommat %s, heippa_day %d, lappu näkyy %s" % [day0, main.day,
+		main.clock_min, h.tasks, a.heippa_day, main._note.is_showing()])
+	_ok(q.lippu("yo_1") and not a.prologi() and main.day == day0 + 1, "P2 yö nukuttu: yo_1, päivä +%d" % (main.day - day0))
+	_ok(q.lippu("heippalappu") and a.heippa_day == main.day and main._note.is_showing() and not a.heippa_lappu.is_empty(),
+		"P2 heippalappu aamulla (näkyy %s)" % main._note.is_showing())
+	_ok(h.active and h.tasks.size() == 2 and h.tasks[0] == "saunakorjaus", "P2 ensimmäinen hommapäivä %s" % [h.tasks])
+	_ok(a.santtu_poissa() and not m.santtu.visible, "P2 Santtu Vaalassa (näkyvissä %s)" % m.santtu.visible)
+	# Illan repliikit (kehotus kannolle, lappujuttu) eivät tule ruutuviestinä aamulla jonosta.
+	await _odota(4.0)
+	var aamuviesti: String = main._msg.text
+	_ok(not "Santtu: " in aamuviesti, "P2 aamulla ei illan repliikkiä ruudulla ('%s')" % aamuviesti.left(60))
+	await _kuva("heippalappu")
+	main._update_hud()
+	_ok("Santtu tulee klo 12" in main._stats.text, "P2 HUD: '%s'" % main._stats.text.replace("\n", " | "))
+	var hermo0: float = h.hermo
+	await _odota(2.0)
+	_ok(h.hermo == hermo0 and not m.santtu.visible, "P2 poissa: hermot eivät nouse (%.2f -> %.2f), Santtu piilossa" % [hermo0, h.hermo])
+	main._msg.text = ""
+	main.use_item("santun_lappu")
+	_ok(main._note.is_showing(), "P2 repun lappu näyttää heippalapun uudelleen")
+	# Paluu klo 12: Santtu kävelee pihatien päästä kannolle ja huikkaa.
+	_pos(Mokki.SANTTU_LOCAL + Vector3(1.0, 0, 6.0))
+	main.clock_min = 12.0 * 60.0 + 1.0
+	var pt := 0.0
+	while not a.palannut and pt < 3.0:
+		await _odota(0.1)
+		pt += 0.1
+	await _odota(0.5)
+	_ok(a.palannut and not a.santtu_poissa() and m.santtu.visible and m._bubble.text == ArkiRepliikit.PALUU,
+		"P2 paluu klo 12 (näkyvissä %s, kupla '%s')" % [m.santtu.visible, m._bubble.text.left(30)])
+	await _kuva("paluu")
+	main._update_hud()
+	_ok("hermot" in main._stats.text, "P2 paluun jälkeen hermorivi")
+	a.vastaan_ok = false
+	h.stop()
 	m.santtu_go_home()
 
 
-## K4: kahvi, halko ja kalja kannolla kirjataan vain lipun jälkeen.
+## K4: kahvi kirjautuu keitettäessä ja halot nuotioon latoessa (ei sidontaa lippuun); kalja kannolla.
 func _k4() -> void:
 	var t = main.tilat
 	var q = main.quests.tarina
 	t.firsts = t.firsts.filter(func(x): return not x in ["arki_kahvi", "arki_halko", "arki_kalja"])
 	q.aseta_lippu("ilta_esitelty", false)
 	main._on_mokki_acted("kahvi")
-	_ok(not "arki_kahvi" in t.firsts, "K4 kahvi ennen esittelyä ei kirjaa")
+	_ok("arki_kahvi" in t.firsts, "K4 kahvi kirjaa arki_kahvi myös ennen ohjeita")
 	q.aseta_lippu("ilta_esitelty")
-	main._on_mokki_acted("kahvi")
-	_ok("arki_kahvi" in t.firsts, "K4 kahvi kirjaa arki_kahvi")
 	main._set_carry("")
 	main._hommat_logic(true, func(l: Vector3, _r: float) -> bool: return l == Mokki.HALKO_LOCAL)
-	_ok("arki_halko" in t.firsts and main._carry == "halot", "K4 halko pinosta kirjaa arki_halko (kanto %s)" % main._carry)
+	_ok(not "arki_halko" in t.firsts and main._carry == "halot", "K4 halko pinosta ei kirjaa (kanto %s)" % main._carry)
+	main._nuotio_logic(true)
+	_ok("arki_halko" in t.firsts and main._carry == "", "K4 halot nuotioon kirjaa arki_halko")
 	main._set_carry("")
 	# Kanto: vihje, istuminen kalja kädessä ja nousu.
 	_pos(Mokki.GUEST_LOCAL + Vector3(0, 0, -0.6))
@@ -346,6 +675,11 @@ func _k4() -> void:
 		main.arki._xz(main.mokki.santtu.position, Mokki.GUEST_LOCAL)])
 	main.arki.kanto(true, near)
 	await _odota(0.5)
+	# Avatun pullon korkki voi voittaa uuden kaljan (main.gd _korkki, satunnainen): voittopullo ei ole vika.
+	var voitto: bool = "VOITIT PULLON" in main._msg.text or main._msg_queue.any(func(x: Array) -> bool:
+		return "VOITIT PULLON" in str(x[0]))
+	if voitto:
+		main.beers = 0
 	_ok(main.arki.istuu and "arki_kalja" in t.firsts and main.beers == 0,
 		"V-231 Santun kalja kannolla kirjaa arki_kalja (istuu %s, oluita %d)" % [main.arki.istuu, main.beers])
 	main.arki.nouse()

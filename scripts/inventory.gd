@@ -420,6 +420,15 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 			_r(img, 6, 6, 4, 1, Color(0.92, 0.78, 0.35))
 			_r(img, 5, 9, 6, 2, Color(0.92, 0.78, 0.35))
 			_r(img, 3, 12, 2, 2, Color(0.98, 0.98, 0.95))
+		"lappu":  # Santun heippalappu: keltainen muistilappu, teippi ja ruskeat kynärivit (note.gd)
+			_r(img, 2, 3, 12, 12, Color(1.0, 0.93, 0.5))
+			_r(img, 2, 14, 12, 1, Color(0.85, 0.75, 0.32))
+			_r(img, 13, 3, 1, 12, Color(0.88, 0.78, 0.36))
+			_r(img, 6, 1, 4, 3, Color(0.93, 0.93, 0.88, 0.85))
+			_r(img, 4, 5, 5, 1, Color(0.16, 0.18, 0.42))
+			for k in 3:
+				_r(img, 4, 8 + k * 2, 8 - k * 2, 1, Color(0.5, 0.26, 0.08))
+			_r(img, 8, 13, 4, 1, Color(0.16, 0.18, 0.42))
 		"esite":  # työvoimatoimiston kurssiesite: taitettu valkoinen paperi, sininen otsake ja pieni näyttöpääte
 			_r(img, 3, 2, 10, 13, Color(0.96, 0.96, 0.93))
 			_r(img, 8, 2, 1, 13, Color(0.8, 0.8, 0.76))

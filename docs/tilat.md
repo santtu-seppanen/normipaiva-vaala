@@ -11,6 +11,12 @@ Jokaisella tilalla on oma palkinto ja haitta, jotka ovat päällä heti, kun pal
 vaikuttavat; poikkeuksena humalan ohjaushaitta, joka on aina päällä kuten mopolla. Eilinen päivä ei vaikuta tähän päivään, paitsi humala: jos illalla humala on yli 0,8, tulee
 **krapula-aamu** (vireys ja keskittyminen alkavat −0,3:sta). Aamun viesti kertoo tämän päivän tilat.
 
+**Ensimmäinen ilta ja heippapäivä.** Uusi peli alkaa klo 19 (`main.gd ALKU_KELLO`), joten päivän 1 tilat elävät vain
+illan; ensimmäinen yö (kerrossänky tai sammuminen mökillä) aloittaa päivän 2 normaalisti klo 8. Ensimmäisenä
+hommapäivänä (heippalappu) Santtu on Vaalassa klo 12 asti: Santun hermot eivät kiristy sinä aikana mistään (hermotauko,
+`main.gd _hommat_tick` ja `santun_hommat.gd add_hermo`: myös tulva, astiat ja läikkyminen), eikä nukkuminen hommat
+kesken kiristä niitä tai anna arvostelua. Hermot alkavat, kun Santtu palaa klo 12.
+
 | Tila | Palkinto (≥ +0,5) | Haitta (≤ −0,5) |
 |---|---|---|
 | Stressi | mummot suuttuvat hitaammin | (ei vaikutusta) |
@@ -101,6 +107,7 @@ Toimintojen vaikutukset tiloihin:
 | Mökin sisällä (kerran päivässä): suodatinkahvi / takka / TV | vireys ++, stressi + / stressi + / stressi +, kokemus − |
 | Mökin sisällä (kerran päivässä): suihku / sisäsauna | vireys +, kipu + / stressi ++, väsymys ++, kipu + |
 | Nukkuminen mökillä | väsymys +++ (ennen päivän tulosta), aamulla stressi − (Santtu on mökillä) |
+| Iltakahvit Santulle (ensimmäinen ilta) | moraali + (kuten kahvihomma) |
 | Pekan kyyti mökille (ensimmäinen kerta) | kokemus + |
 | Poliisilta pakoon | stressi + |
 | Kolmiomittaus: väärä ovi | moraali − (vähän) |

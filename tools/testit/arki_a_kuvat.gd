@@ -1,8 +1,8 @@
 extends Node
 ## Luku 1 Arki (#161), osa A: kuistin penkki, patja ja vieraan kanto kuvina sekä istujat mitattuina.
 ## Ajo: aja.sh scene arki_a_kuvat. Kuvat shot_dir-kansioon: penkki ylhäältä ja päädystä, kuisti pihalta, patja, kanto ja
-## istujien koottu kuva (Asento.views: edestä, päädyistä, ylhäältä, takaa), esittelyn kohteet (patja, sauna, huussi:
-## Santtu kuplineen) ja Santun oma kanto. Asento.seat_report ja solids: ASENTO-rivit. Ylhäältä-kuvissa kuistin katto
+## istujien koottu kuva (Asento.views: edestä, päädyistä, ylhäältä, takaa), ensimmäisen illan vastaantulo (Santtu
+## kuplineen alun paikasta) ja Santun oma kanto. Asento.seat_report ja solids: ASENTO-rivit. Ylhäältä-kuvissa kuistin katto
 ## piilotetaan kuvan ajaksi (_katto), jotta istujat näkyvät.
 
 const Asento := preload("res://tools/testit/asento.gd")
@@ -143,22 +143,29 @@ func _santtu_kannolla() -> void:
 		m.santtu.position.distance_to(m.santtu_seat())])
 
 
-## Esittelykävelyn kohteet (arki.gd KOHTEET): Santtu kohteella repliikkikuplineen, pelaaja vieressä. Kuva takaviistosta.
+## Ensimmäinen ilta (arki.gd, esittelykävely poistettu): Santtu vastaan takapihalla (VASTAAN_LOCAL) huikkauskuplineen,
+## kuva alun paikasta pihatien päästä (pelaajan silmän korkeudelta) ja takaviistosta.
 func _esittely() -> void:
 	var m = main.mokki
-	for i in Arki.KOHTEET.size():
-		var k: Array = Arki.KOHTEET[i]
-		main.arki.esittely = i  # perillä kohteella (arki.tick pitää Santun paikallaan, muuten hän kävelee kannolle)
-		main.arki._alku_t = 0.0
-		main.arki._perilla_t = 0.0
-		m.santtu_teleport(k[0], k[1])
-		m.say(ArkiRepliikit.ESITTELY[i], 8.0)
-		var taakse: Vector3 = Vector3(k[0].x - k[1].x, 0, k[0].z - k[1].z).normalized()
-		var sivu: Vector3 = taakse.cross(Vector3.UP)
-		main.walker_out.global_position = m.gpos(k[0] + sivu * 1.0 + taakse * 0.6 + Vector3(0, 0.4, 0))
-		var y: float = m.h(k[0].x, k[0].z)
-		var kohde: Vector3 = (k[0] + Vector3(k[1].x, 0, k[1].z)) / 2.0 + Vector3(0, y + 1.2, 0)
-		await _odota(20)
-		await _shot("esittely_%d_%s" % [i + 1, ["patja", "sauna", "huussi"][i]],
-			k[0] + taakse * 4.5 - sivu * 1.5 + Vector3(0, y + 2.4, 0), kohde)
-	main.arki.esittely = -1
+	var q = main.quests.tarina
+	var yo0: bool = q.lippu("yo_1")
+	q.aseta_lippu("yo_1", false)  # prologi kuvien ajaksi: Santun puuhat pois, ettei hän lähde kävelemään
+	var alku: Vector3 = Mokki.RIDE_LOCAL + Vector3(0, 0, 2.2)
+	m.santtu_teleport(Arki.VASTAAN_LOCAL, alku)
+	m.say(ArkiRepliikit.VASTAAN, 8.0)
+	main.walker_out.global_position = m.gpos(alku + Vector3(0, 0.4, 0))
+	var y: float = m.h(Arki.VASTAAN_LOCAL.x, Arki.VASTAAN_LOCAL.z)
+	var ya: float = m.h(alku.x, alku.z)
+	await _odota(20)
+	var suunta: Vector3 = (Arki.VASTAAN_LOCAL - alku).normalized()
+	var sivu: Vector3 = suunta.cross(Vector3.UP)
+	# Pelikameran tapaan pelaajan takaa (alun paikassa on mänty); Santtu takaisin paikalleen ennen kuvaa,
+	# koska testissä ilman prologia pihan rutiini kävelyttää hänet kotiin.
+	m.santtu_teleport(Arki.VASTAAN_LOCAL, alku)
+	await _shot("vastaan_alusta", alku - suunta * 3.0 + Vector3(0, ya + 2.2, 0), Arki.VASTAAN_LOCAL + Vector3(0, y + 1.2, 0))
+	m.santtu_teleport(Arki.VASTAAN_LOCAL, alku)
+	await _shot("vastaan_lahelta", Arki.VASTAAN_LOCAL - suunta * 5.0 + sivu * 1.5 + Vector3(0, y + 2.0, 0),
+		Arki.VASTAAN_LOCAL + Vector3(0, y + 1.2, 0))
+	m.say("", 0.1)
+	q.aseta_lippu("yo_1", yo0)
+	m.santtu_go_home()

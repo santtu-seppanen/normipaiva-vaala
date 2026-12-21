@@ -168,71 +168,43 @@ func _aja() -> void:
 	print("LP avauksen jälkeen tila %s, cutscene %s, %.0f s" % [main.state, main.cutscene.busy, (Time.get_ticks_msec() - t) / 1000.0])
 	vaihe = "esittely"
 	await _kuva("pihalla")
-	# 3. Santun esittely (pelaaja seuraa perässä teleportilla kohteelle).
-	# Pelaaja kävelee Santun luo (alle 6 m), jolloin tulee sääntökupla ja esittely alkaa.
-	var sp: Vector3 = main.mokki.santtu.global_position
-	var suunta: Vector3 = (main.walker_out.global_position - sp)
-	suunta.y = 0
-	main.walker_out.global_position = sp + suunta.normalized() * 4.0 + Vector3(0, 0.4, 0)
+	# 3. Ensimmäinen ilta (prologi, arki.gd): klo 19, Santtu tulee vastaan takapihalle ja huikkaa.
+	print("LP alku: kello %.0f (odotus %.0f), HUD '%s'" % [main.clock_min, main.ALKU_KELLO, main._stats.text.replace("\n", " | ")])
+	if absf(main.clock_min - main.ALKU_KELLO) > 30.0:
+		print("TESTI VIKA uusi peli ei alkanut illalla (kello %.0f)" % main.clock_min)
+	await _odota(func() -> bool: return main.quests.tarina.lippu("santtu_vastassa"), 20, "Santtu lähtee vastaan")
+	await _odota(func() -> bool: return main.mokki._bubble.text == main.ArkiRepliikit.VASTAAN, 30, "Santun huikkaus")
 	await _s(1.0)
-	await _kuva("santun_luo")
-	await _odota(func() -> bool: return main.quests.tarina.lippu("santtu_saanto"), 15, "sääntökupla")
-	await _s(1.0)
-	await _kuva("saanto")
-	await _odota(func() -> bool: return main.arki.esittely_kay() and main.arki._alku_t <= 0.0, 30, "esittely alkaa")
-	t = Time.get_ticks_msec()
-	k = 1
-	while main.arki.esittely_kay():
-		if Time.get_ticks_msec() - t > 90000:
-			print("TESTI VIKA esittely ei pääty 90 s:ssa (kohde %d)" % main.arki.esittely)
-			break
-		var s = main.mokki.santtu
-		if s != null and is_instance_valid(s):
-			var p: Vector3 = s.global_position + (main.walker_out.global_position - s.global_position).normalized() * 3.0
-			if main.walker_out.global_position.distance_to(s.global_position) > 6.0:
-				main.walker_out.global_position = Vector3(p.x, s.global_position.y + 0.4, p.z)
-		await _s(4.0)
-		await _kuva("esittely_%d" % k)
-		k += 1
-	print("LP esittely tehty: %s" % main.quests.tarina.lippu("ilta_esitelty"))
-	_paivakirja()
-	# 4. Santun puheille.
+	await _kuva("santtu_vastaan")
+	# 4. Santun puheille: ensimmäinen puhe avaa illan askareet (ilta_auki), "Mitäs nyt tehtäis?" kertoo ne uudelleen.
 	vaihe = "santtu"
-	await _mene(Mokki.SANTTU_LOCAL + Vector3(0, 0, -1.6))
+	await _mene(main.mokki.santtu.position + Vector3(0, 0, 1.4))
 	await _kuva("santun_luona")
 	await _paina("interact")
 	await _s(1.5)
 	await _kuva("santtu_puhe")
-	await _nappi(KEY_2)
+	print("LP ensimmäinen puhe: ilta_auki %s" % main.quests.tarina.lippu("ilta_auki"))
+	if not main.quests.tarina.lippu("ilta_auki"):
+		print("TESTI VIKA ensimmäinen puhe ei avannut iltaa")
+	await _nappi(KEY_1)  # Mitäs nyt tehtäis?
 	await _s(1.5)
-	await _kuva("santtu_kuuluu")
-	for i in 3:
-		await _paina("interact")
-		await _s(1.0)
-	await _kuva("santtu_puhe_2")
+	await _kuva("santtu_mitas_nyt")
 	await _paina("ui_cancel")
 	await _s(1.0)
-	await _kuva("santtu_lopetettu")
-	# 5. Halko pinosta.
+	_paivakirja()
+	# 5. Halot pinosta nuotiolle.
 	vaihe = "halko"
 	await _mene(Mokki.HALKO_LOCAL)
 	await _kuva("halkopino")
 	await _paina("interact")
 	await _s(1.0)
 	await _kuva("halko_sylissa")
-	await _paina("interact")
-	await _s(0.5)
-	# 6. Kannolle kalja kädessä.
-	vaihe = "kanto"
-	print("LP kaljoja %d, rahaa %.2f" % [main.beers, main.money])
-	await _mene(Mokki.GUEST_LOCAL)
-	await _kuva("kannon_luona")
-	await _paina("interact")
-	await _s(2.0)
-	await _kuva("kannolla")
+	await _mene(Mokki.NUOTIO_LOCAL + Vector3(0, 0, 1.2))
 	await _paina("interact")
 	await _s(1.0)
-	print("LP kanto: arki_kalja %s, kaljoja %d (V-231: Santtu tarjoaa ensimmäisen)" % ["arki_kalja" in main.tilat.firsts, main.beers])
+	await _kuva("nuotio")
+	print("LP halot: arki_halko %s" % ("arki_halko" in main.tilat.firsts))
+	# 6. Iltakahvit tuvan keittimellä ja kuppi Santulle.
 	vaihe = "tupa"
 	await _mene(Mokki.DOOR_LOCAL)
 	await _paina("interact")
@@ -245,10 +217,33 @@ func _aja() -> void:
 	await _paina("interact")
 	await _s(3.0)
 	await _kuva("kahvi")
-	await _s(5.0)
-	await _kuva("kahvi_2")
-	_paivakirja()
+	await _sisalla(mi.SPOTS.ovi[0])
+	await _paina("interact")
+	await _odota(func() -> bool: return main.state == "ulkona", 10, "ulos kupin kanssa")
+	print("LP kuppi kädessä: %s" % main._carry)
+	await _mene(Mokki.SANTTU_LOCAL + Vector3(0, 0, 1.6))
+	await _paina("interact")
+	await _s(1.0)
+	await _nappi(KEY_1)  # Anna kahvit
+	await _s(1.5)
+	await _kuva("kahvit_santulle")
+	await _paina("ui_cancel")
+	await _s(1.0)
+	print("LP kahvit: ilta_kahvi %s, vaihe '%s'" % [main.quests.tarina.lippu("ilta_kahvi"), main.arki.vaihe()])
+	# 7. Kannolle (Santun ensimmäinen kalja, V-231) ja lappujuttu.
+	vaihe = "kanto"
+	await _mene(Mokki.GUEST_LOCAL + Vector3(0, 0, -0.6))
+	await _paina("interact")
+	await _s(8.0)
+	await _kuva("kannolla")
+	print("LP kanto: arki_kalja %s, lappujuttu %s" % ["arki_kalja" in main.tilat.firsts, (main.arki.ilta_rivit & 2) != 0])
+	await _paina("interact")
+	await _s(1.0)
+	# 8. Nukkumaan kerrossänkyyn; aamulla heippalappu ja Santtu Vaalassa klo 12 asti.
 	vaihe = "yo"
+	await _mene(Mokki.DOOR_LOCAL)
+	await _paina("interact")
+	await _odota(func() -> bool: return main.state != "ulkona", 10, "tupaan")
 	await _sisalla(mi.SPOTS.sanky[0])
 	print("LP sänky vihje: %s" % mi.hint)
 	var paiva0: int = main.day
@@ -257,11 +252,14 @@ func _aja() -> void:
 	await _kuva("nukkumaan")
 	await _odota(func() -> bool: return main.state == "ulkona" and not main.cutscene.busy, 60, "aamu")
 	await _s(2.0)
-	await _kuva("aamu")
-	print("LP päivä %s -> %s" % [paiva0, main.day if "day" in main else -1])
+	await _kuva("aamu_heippalappu")
+	print("LP päivä %s -> %s, heippalappu %s, Santtu poissa %s" % [paiva0, main.day, main.quests.tarina.lippu("heippalappu"),
+		main.arki.santtu_poissa()])
+	if not main.quests.tarina.lippu("heippalappu"):
+		print("TESTI VIKA heippalappu ei tullut aamulla")
 	_paivakirja()
-	print("LP firsts: %s" % str(main.quests.tarina.liput if "liput" in main.quests.tarina else ""))
-	# 7. Päiväkirja.
+	print("LP liput: %s" % str(main.quests.tarina.liput.keys()))
+	# 9. Päiväkirja.
 	vaihe = "paivakirja"
 	await _paina("journal")
 	await _s(1.0)
@@ -314,6 +312,11 @@ func _saunakorjaus() -> void:
 	var paikat := {"kivet": Mokki.KIVI_LOCAL, "kiuas": Mokki.KORJAUS_IN_LOCAL, "lauteet": Mokki.KORJAUS_IN_LOCAL,
 		"terva": Mokki.KORJAUS_TERVA_LOCAL, "luukku": Mokki.KORJAUS_OVI_LOCAL}
 	for step in ["kivet", "kiuas", "lauteet", "terva", "luukku"]:
+		# Edistys säilyy yön yli (V-325): tehty vaihe ohitetaan seuraavana päivänä.
+		var tehty: Dictionary = main.hommat.progress.get("korjaus", {})
+		if (step == "kivet" and (main.hommat.progress.get("kivet", false) or tehty.has("kiuas"))) or tehty.has(step):
+			print("LP korjaus %s: tehty jo aiemmin" % step)
+			continue
 		await _mene(paikat[step])
 		await _s(0.5)
 		print("LP korjaus %s: vihje '%s'" % [step, main._hint.text])
@@ -354,8 +357,10 @@ func _saunakorjaus() -> void:
 			"terva":
 				var w: Rect2 = g._wall()
 				var lh: float = w.size.y / g.TH
-				for row in g.TH:
-					var y: float = w.position.y + (row + 0.5) * lh
+				for row in g.TH * 2:  # toinen kierros paikkaa ohueksi jääneet kohdat (peitto 92 %)
+					if not is_instance_valid(g) or g._done:
+						break
+					var y: float = w.position.y + (row % g.TH + 0.5) * lh
 					var x: float = w.position.x + 2.0
 					await _nappain(Vector2(x, y), true)
 					while x < w.end.x - 2.0 and is_instance_valid(g) and not g._done:
@@ -390,9 +395,10 @@ func _saunakorjaus() -> void:
 		if is_instance_valid(g):
 			await _kuva("korjaus_%s_lopussa" % step)
 		await _s(1.5)
-		if is_instance_valid(_korjauspeli()):
+		var auki: Node = _korjauspeli()
+		if is_instance_valid(auki):
 			print("TESTI VIKA korjaus %s: peli jäi auki" % step)
-			await _paina("ui_cancel")
+			auki._finish(false)  # peli sulkeutuu vain F:llä tai Esc-näppäimellä (is_key_pressed), ei ui_cancel-toiminnolla
 			await _s(1.0)
 	print("LP korjaus: tehty %s, sauna korjattu %s" % ["saunakorjaus" in main.hommat.done, main.mokki.sauna_fixed])
 
@@ -409,9 +415,29 @@ func _homma_avaa(id: String) -> void:
 	await _s(2.5)
 	await _kuva("homma_%s_auki" % id)
 	print("LP homma %s: tila %s (minipeliä ei pelattu, kuitataan)" % [id, main.state])
+	await _sulje_valikko()
 	await _sulje_minipeli()
 	main._hommat_complete(id)
 	await _s(2.0)
+
+
+## Santtu kävelee puuhissa: viereen useasta suunnasta, kunnes puhekehote näkyy (muuten E osuu esim. laiturin
+## korjaukseen, jonka vieressä hän seisoo, ja minipeli jää auki).
+func _santun_viereen(sn: Node3D) -> void:
+	for yritys in 8:
+		await _mene(sn.position + Vector3(0, 0, -1.4).rotated(Vector3.UP, yritys * PI / 4.0))
+		await _s(0.6)
+		if "Santt" in main._hint.text or "Santu" in main._hint.text:
+			return
+
+
+## Auki jäänyt valintavalikko (huussin "Kumpi on, pissa vai kakka?", saappaat) kiinni Q:lla kuin pelaaja: muuten
+## seuraava E valitsee siitä rivin (oven tai sängyn E meni valikolle, ja yöt jumittuivat).
+func _sulje_valikko() -> void:
+	if main._item_menu.is_open():
+		print("LP valikko auki ('%s'), Q" % main._item_menu._title.text)
+		await _paina("bell")
+		await _s(0.5)
 
 
 ## Minipeli kiinni: ensin Esc kuin pelaaja, sitten pelin oma lopetus (_quit), jos Esc ei riitä.
@@ -589,11 +615,15 @@ func _paiva() -> void:
 
 func _nuku() -> void:
 	vaihe = "yö"
-	await _mene(Mokki.DOOR_LOCAL)
-	await _paina("interact")
-	await _odota(func() -> bool: return main.state != "ulkona", 10, "tupaan")
-	await _s(1.0)
+	await _sulje_valikko()
+	await _sulje_minipeli()
+	if main.state == "ulkona":
+		await _mene(Mokki.DOOR_LOCAL)
+		await _paina("interact")
+		await _odota(func() -> bool: return main.state != "ulkona", 10, "tupaan")
+		await _s(1.0)
 	await _sisalla(main.mokki_int.SPOTS.sanky[0])
+	await _sulje_valikko()
 	var p0: int = main.day
 	await _paina("interact")
 	await _odota(func() -> bool: return main.day != p0 and main.state == "ulkona" and not main.cutscene.busy, 90, "aamu")
@@ -634,8 +664,7 @@ func _kaisua() -> void:
 	if not main.quests.heard.has("m_kaisua"):
 		var sn: Node3D = main.mokki.santtu  # Santtu liikkuu pihalla: hänen luokseen, ei kiinteään paikkaan
 		print("LP santtu: näkyy %s, paikka %s" % [sn.visible, sn.position])
-		await _mene(sn.position + Vector3(0, 0, -1.4))
-		await _s(1.0)
+		await _santun_viereen(sn)
 		await _paina("interact")
 		await _s(2.0)
 		await _kuva("santtu_vinkki")
@@ -925,12 +954,18 @@ func _mopoon() -> void:
 		vaihe = "santtu päivä %d" % main.day
 		var sn: Node3D = main.mokki.santtu  # Santtu liikkuu pihalla: hänen luokseen, ei kiinteään paikkaan
 		print("LP santtu: näkyy %s, paikka %s" % [sn.visible, sn.position])
-		await _mene(sn.position + Vector3(0, 0, -1.4))
-		await _s(1.0)
+		await _santun_viereen(sn)
 		await _paina("interact")
 		await _s(2.0)
 		await _kuva("santtu_pv%d" % main.day)
-		await _nappi(KEY_ESCAPE)
+		# Esc vain auki olevaan puheeseen: jos E osui muuhun (Santtu kävelee puuhissa), Esc avaisi taukovalikon ja
+		# pysäyttäisi loput päivät.
+		if main._talk_box.visible:
+			await _nappi(KEY_ESCAPE)
+		else:
+			print("LP santtu: puhe ei auennut (vihje '%s', tila %s)" % [main._hint.text, main.state])
+			await _sulje_valikko()
+			await _sulje_minipeli()
 		await _s(0.8)
 		if main.quests.tarina.naytos >= 2:
 			print("LP mopon avaimet saatu päivänä %d" % main.day)
