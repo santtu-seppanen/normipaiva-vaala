@@ -49,7 +49,11 @@ pystyssä.
    on pehmeä ja saa painua 3 mm esinettä vasten. Jos se painuu syvemmälle, peukalon tyvi kääntyy loivemmin. Tenari ei
    ohjaa kämmenen eikä peukalon sädettä: niihin liitettynä se veti kämmenen 2 cm ja peukalon 3 cm irti. Tulos menee
    välimuistiin hahmon kontaktiprofiilin mukaan. Ilman näyttöä (headless) korjausta ei tehdä.
-6. **Joka ruutu:** sormien kierrot asetetaan animaation päälle (`character.gd set_grip`).
+6. **Pinsettiote ohuesta tangosta** (`Ote.pinch`, `Ote.pinch_fit`): naula tai puikko peukalon ja etusormen päiden välissä,
+   muut sormet löysästi koukussa. `kallistus` kääntää kämmentä tangon suhteen (0 = alas, PI / 2 = sivulle) ja `sivu` kiertää
+   otteen etusormen kärjen ympäri. `pinch_fit` korjaa sormenpäät ihosta tangon pintaan. Tangon pitää kulkea sormien poikki:
+   sormien suuntainen tanko on mitoiltaan oikein mutta näyttää nyrkiltä, ei pinsettiotteelta.
+7. **Joka ruutu:** sormien kierrot asetetaan animaation päälle (`character.gd set_grip`).
 
 ## Pysty: ranne, kyynärvarsi ja kyynärpää ihmisen rajoissa
 
@@ -90,6 +94,8 @@ tölkkiä oikeassa ja pulloa vasemmassa kädessä.
 
 - Pelaajan kalja kannolla (`arki.gd istu`) ja kahvikuppi (`santun_hommat.gd held_grip`).
 - Santun kahvimuki (`mokki.gd`).
+- Laiturin korjaus (`laituri_game.gd`): pelaajan omat kädet vasaran kahvassa ja sorkkaraudassa (`Ote.solve`) ja naulassa
+  (`Ote.pinch_fit`). Käsi seuraa esinettä IK:lla ja `set_ik_orient`:lla (`_kasi_esineeseen`).
 - Talkoiden maljapullot (`cutscene.gd`) ja tallin kalja (`cutscene.gd`, vasen käsi).
 - Pilluralliporukan pullot (`rikos/pilluralli.gd`).
 - Saunan löylyt (`cutscene.sauna_relax`, savusauna ja mökin sisäsauna): Santun kaksi kaljaa, ojennus pelaajalle (pelaajan

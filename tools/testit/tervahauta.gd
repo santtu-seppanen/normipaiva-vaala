@@ -6,7 +6,8 @@ extends Node
 ## ja tähtäys), vahti (mittari, savu, liekki, ilmareikä, yö), tulokset (valmis, paloi, sammui, lopetus ennen sytytystä
 ## ei kuluta päivää), palkinto ja kerran päivässä, poltettu hauta, tallennus.
 ## Lisäksi paikka metsässä: puut pois aukiolta, sileä maa, Santun reitti mökiltä haudalle ja merkki karttaan.
-## Osat (voi ajaa rinnakkain omilla AJO_KANSIO- ja TMPDIR-kansioilla): --osa=paikka (paikka ja kartta), --osa=peli (muut).
+## Osat (voi ajaa rinnakkain omilla AJO_KANSIO- ja TMPDIR-kansioilla): --osa=paikka (paikka ja kartta), --osa=peli (kasaus, peite ja sytytys kuvina),
+## --osa=vahti (kasaus ilman kuvia, vahti ja tulos kuvina).
 
 const Endings := preload("res://scripts/endings.gd")
 
@@ -42,12 +43,15 @@ func _frames(n := 4) -> void:
 ## Valinnalla --nopea ruutu piirretään vain kuvia varten (ohjelmallinen piirto vie metsässä sekunteja ruutua kohti).
 func _snap(suffix: String) -> void:
 	var piirto := RenderingServer.render_loop_enabled
+	var alku := Time.get_ticks_msec()
 	RenderingServer.render_loop_enabled = true
+	get_viewport().disable_3d = false
 	await _frames(2)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_path(suffix))
 	RenderingServer.render_loop_enabled = piirto
-	print("kuva ", suffix, " ", Time.get_ticks_msec() / 1000, " s")
+	get_viewport().disable_3d = not piirto
+	print("kuva ", suffix, " ", Time.get_ticks_msec() / 1000, " s (kuvaus ", (Time.get_ticks_msec() - alku) / 1000, " s)")
 
 
 ## Poltetun haudan kuva vapaalla kameralla (pelaajan kamera ei katso hautaan).
@@ -184,7 +188,7 @@ func run() -> void:
 	main._hommat_prepare()
 	# 1) Paikka ja E-vihje.
 	var l: Vector3 = Mokki_local()
-	if not OS.get_cmdline_user_args().has("--osa=peli"):
+	if not OS.get_cmdline_user_args().has("--osa=peli") and not OS.get_cmdline_user_args().has("--osa=vahti"):
 		await _paikka_ja_kartta(l)
 	if OS.get_cmdline_user_args().has("--osa=paikka"):
 		print("TH valmis, vikoja %d" % vikoja)
@@ -271,7 +275,7 @@ func run() -> void:
 	await _frames(12)
 	_ok(g._stumps.filter(func(s): return s.done).size() == 0, "uloimpaan kerrokseen ei voi pinota ennen sisintä")
 	g.sim_press = false
-	await _build_all(g, true)
+	await _build_all(g, not OS.get_cmdline_user_args().has("--osa=vahti"))
 	_ok(g.phase == "watch", "kasa, peite ja sytytys läpi: vaihe %s" % g.phase)
 	if OS.get_cmdline_user_args().has("--osa=loppu"):
 		g.tar = g.WATCH_S * 0.9
