@@ -5,6 +5,8 @@ extends Node
 ## vaiheet kantojen pinoaminen (kerros kerrallaan, vain kuluva kerros), turvepeite ja savuaukko, sytytys (nappi pohjassa
 ## ja tähtäys), vahti (mittari, savu, liekki, ilmareikä, yö), tulokset (valmis, paloi, sammui, lopetus ennen sytytystä
 ## ei kuluta päivää), palkinto ja kerran päivässä, poltettu hauta, tallennus.
+## Lisäksi paikka metsässä: puut pois aukiolta, sileä maa, Santun reitti mökiltä haudalle ja merkki karttaan.
+## Osat (voi ajaa rinnakkain omilla AJO_KANSIO- ja TMPDIR-kansioilla): --osa=paikka (paikka ja kartta), --osa=peli (muut).
 
 const Endings := preload("res://scripts/endings.gd")
 
@@ -37,10 +39,15 @@ func _frames(n := 4) -> void:
 		await get_tree().process_frame
 
 
+## Valinnalla --nopea ruutu piirretään vain kuvia varten (ohjelmallinen piirto vie metsässä sekunteja ruutua kohti).
 func _snap(suffix: String) -> void:
+	var piirto := RenderingServer.render_loop_enabled
+	RenderingServer.render_loop_enabled = true
+	await _frames(2)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_path(suffix))
-	print("kuva ", suffix)
+	RenderingServer.render_loop_enabled = piirto
+	print("kuva ", suffix, " ", Time.get_ticks_msec() / 1000, " s")
 
 
 ## Poltetun haudan kuva vapaalla kameralla (pelaajan kamera ei katso hautaan).
@@ -162,10 +169,8 @@ func _watch_bot(g: Node3D, seconds: float, snaps := false) -> void:
 
 
 func run() -> void:
-	var tw := 0
-	while (main.cutscene.busy or main.state != "ulkona") and tw < 600:
-		await get_tree().process_frame
-		tw += 1
+	Engine.max_fps = 60
+	await _until(func(): return not main.cutscene.busy and main.state == "ulkona", 90.0)
 	main.quests = load("res://scripts/quests.gd").new()
 	main.endings = Endings.new()
 	main.money = 100.0
@@ -179,6 +184,11 @@ func run() -> void:
 	main._hommat_prepare()
 	# 1) Paikka ja E-vihje.
 	var l: Vector3 = Mokki_local()
+	if not OS.get_cmdline_user_args().has("--osa=peli"):
+		await _paikka_ja_kartta(l)
+	if OS.get_cmdline_user_args().has("--osa=paikka"):
+		print("TH valmis, vikoja %d" % vikoja)
+		return
 	_ok(mokki.terva_props != null and mokki.terva_jaannos != null, "paikka rakennettu (rekvisiitta ja poltettu hauta)")
 	_ok(not mokki.terva_jaannos.visible, "poltettu hauta piilossa ennen polttoa")
 	var yh: float = mokki.h(l.x, l.z)
@@ -376,6 +386,117 @@ func run() -> void:
 	print("TH valmis, vikoja %d" % vikoja)
 	if vikoja == 0:
 		print("TH OK kaikki tarkistukset")
+
+
+## Paikka metsässä (aukio, maa, reitti) ja merkki pelaajan karttaan (Santun juttelu, tallennus, kartat).
+func _paikka_ja_kartta(l: Vector3) -> void:
+	var mokki = main.mokki
+	var c := Vector2(l.x, l.z)
+	_ok(l.x > 30.0, "hauta mökin oikealla puolella rannasta katsottuna (x %.0f)" % l.x)
+	# Maa: korkeuserot kasan pohjan alla ja työalueella, rekvisiitan jalat maassa.
+	var lo := INF
+	var hi := -INF
+	for k in 24:
+		for rr in [0.6, 1.2, 1.85]:
+			var y: float = mokki.h(c.x + cos(TAU * k / 24.0) * rr, c.y + sin(TAU * k / 24.0) * rr)
+			lo = minf(lo, y)
+			hi = maxf(hi, y)
+	_ok(hi - lo < 0.35, "pohja lähes tasainen (ero %.2f m)" % (hi - lo))
+	var g0: float = mokki.ground_h(c.x, c.y) if mokki.has_method("ground_h") else mokki.h(c.x, c.y)
+	_ok(absf(g0 - mokki.h(c.x, c.y)) < 0.05, "näkyvä maa ja mallin korkeus samat (ero %.3f m)" % (g0 - mokki.h(c.x, c.y)))
+	# Aukio: yksikään puu ei kasva haudan päällä. Törmäyssäde maasta ylös ja sivuille ei osu runkoon.
+	var osumat := 0
+	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
+	main.walker_out.global_position = mokki.to_global(Vector3(c.x + 0.4, mokki.h(c.x, c.y) + 0.4, c.y + 3.4))
+	await _frames(30)
+	for k in 32:
+		var d := Vector2(cos(TAU * k / 32.0), sin(TAU * k / 32.0))
+		var a3: Vector3 = mokki.to_global(Vector3(c.x + d.x * 2.4, mokki.h(c.x, c.y) + 1.9, c.y + d.y * 2.4))
+		var b3: Vector3 = mokki.to_global(Vector3(c.x + d.x * 5.5, mokki.h(c.x, c.y) + 1.9, c.y + d.y * 5.5))
+		var q := PhysicsRayQueryParameters3D.create(a3, b3)
+		q.exclude = [main.walker_out.get_rid()]
+		var osuma := space.intersect_ray(q)
+		if not osuma.is_empty():
+			osumat += 1
+			print("TH osuma ", osuma.position, " ", osuma.collider)
+	_ok(osumat == 0, "aukio vapaa puista (%d osumaa 32 säteestä)" % osumat)
+	# Santun reitti pihalta haudalle: löytyy, kulkee vapaita ruutuja ja syntyy ilman nykäystä.
+	mokki.walk_free(0, 0)
+	var t0 := Time.get_ticks_usec()
+	mokki._nav_build()
+	var t1 := Time.get_ticks_usec()
+	var alku := Vector2(6.0, 9.0)
+	var reitti: Array = mokki._route(alku, c + Vector2(2.6, 1.8))
+	var t2 := Time.get_ticks_usec()
+	print("TH reitti: ruudukko %.0f ms, haku %.0f ms, %d pistettä" % [(t1 - t0) / 1000.0, (t2 - t1) / 1000.0, reitti.size()])
+	_ok(reitti.size() >= 1 and (reitti[-1] as Vector2).distance_to(c) < 4.0, "reitti haudalle löytyy")
+	var esteet := 0
+	var pituus := 0.0
+	var ed := alku
+	for p in reitti:
+		var q2: Vector2 = p
+		var n := maxi(1, ceili(ed.distance_to(q2) / 0.25))
+		for i in n:
+			var w := ed.lerp(q2, float(i) / n)
+			# Ruudun kulman hipaisu ei ole este: esteissä on jo Santun säde (NAV_BODY) mukana.
+			var kiinni := func(o: Vector2) -> bool: return not mokki.walk_free(w.x + o.x, w.y + o.y)
+			if w.distance_to(alku) > 1.0 and [Vector2(0.1, 0.1), Vector2(-0.1, 0.1), Vector2(0.1, -0.1), Vector2(-0.1, -0.1)].all(kiinni):
+				esteet += 1
+				print("TH reitin este ", w, " hautaan ", w.distance_to(c))
+		pituus += ed.distance_to(q2)
+		ed = q2
+	_ok(esteet == 0, "reitti kulkee puiden ja talojen ohi (%d estettä, %.0f m)" % [esteet, pituus])
+	# Kartta: merkkiä ei ole ennen Santtua, juttelu tuo sen, se säilyy tallennuksessa ja pelaaja voi löytää paikan itse.
+	main.quests.tarina.nosta_naytos(2)  # uusi tehtäväolio alkaa ensimmäisestä illasta, jolloin Santtu ei puhu haudasta
+	main.terva_merkitty = false
+	var ids := []
+	for o in main._talk_options("santtu"):
+		ids.append(o.id)
+	_ok("terva_paikka" in ids, "Santulta voi kysyä haudan paikkaa")
+	await _kartta(c, "kartta_ennen")
+	var r: Array = main._on_santtu_menu("terva_paikka")
+	_ok(main.terva_merkitty and r.size() == 2 and str(r[1]).contains("karttaan"), "Santtu merkitsee paikan karttaan: '%s'" % r[1])
+	ids.clear()
+	for o in main._talk_options("santtu"):
+		ids.append(o.id)
+	_ok(not ("terva_paikka" in ids), "kysymys poistuu, kun paikka on merkitty")
+	var cfg := ConfigFile.new()
+	cfg.load(main.SAVE_PATH)
+	_ok(bool(cfg.get_value("mokki", "tervahauta", {}).get("merkitty", false)), "merkki tallessa")
+	await _kartta(c, "kartta_merkki")
+	main.terva_merkitty = false
+	main._terva_day = -1
+	main.walker_out.global_position = mokki.to_global(Vector3(c.x + 0.4, mokki.h(c.x, c.y) + 0.3, c.y + 3.4))
+	await _frames(8)
+	_ok(main.terva_merkitty, "paikan löytäminen merkitsee sen")
+	# Kuvat: haudan paikka metsässä ylhäältä, polulta ja mökin suunnasta.
+	var cam := Camera3D.new()
+	cam.far = 900.0
+	main.add_child(cam)
+	for v in [["metsa_ylhaalta", Vector3(0.0, 26.0, 22.0), 0.0], ["metsa_lahelta", Vector3(-4.6, 2.2, 5.2), 0.5], ["metsa_ranta", Vector3(-70.0, 34.0, 78.0), 0.0]]:
+		var o3: Vector3 = v[1]
+		var y0: float = mokki.h(c.x, c.y)
+		cam.global_position = mokki.to_global(Vector3(c.x, y0, c.y) + o3)
+		cam.look_at(mokki.to_global(Vector3(c.x, y0 + float(v[2]), c.y)))
+		cam.current = true
+		await _frames(12)
+		await _snap(v[0])
+	cam.queue_free()
+	await _frames(3)
+
+
+## Paperikartta auki mökin ja haudan kohdalta.
+func _kartta(c: Vector2, nimi: String) -> void:
+	main._paper.toggle()
+	await _frames(3)
+	main._paper._vcenter = load("res://scripts/mokki.gd").to_map2(c * 0.5)
+	main._paper._vzoom = 4.0
+	main._paper._view.queue_redraw()
+	main._paper.queue_redraw()
+	await _frames(4)
+	await _snap(nimi)
+	main._paper.toggle()
+	await _frames(3)
 
 
 func Mokki_local() -> Vector3:

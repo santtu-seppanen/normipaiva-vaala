@@ -474,7 +474,7 @@ func _tynnyri() -> void:
 	main.clock_min = 21.0 * 60.0 + 15.0
 	var mk: Node3D = main.mokki
 	# Tervahauta savuaa.
-	await _orbit(_m(-11, 22), 7.0, 2.2, 0.8, PI * 0.9, 0.5, 2.6, "tervahauta")
+	await _orbit(_m(72, -13), 7.0, 2.2, 0.8, PI * 0.9, 0.5, 2.6, "tervahauta")
 	var nv: Node3D = main.mopo_trip.neittava
 	var hide: Array = [main.walker_out, mk.santtu]
 	if nv != null and nv.has_method("barrel_frame"):
