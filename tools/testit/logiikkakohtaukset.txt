@@ -27,3 +27,4 @@ mokkimarjat
 vapaat_hommat
 mokkiaanet
 kajaani_aanet
+mokkiaanet_pelit

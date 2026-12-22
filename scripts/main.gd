@@ -21432,12 +21432,12 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"mokkiaanet", "kajaani_aanet", "mokkiaanet_nayte":
+		"mokkiaanet", "kajaani_aanet", "mokkiaanet_pelit", "mokkiaanet_nayte":
 			# Askelten alustat ja taustaäänet pelimaailmassa (tools/testit/aanet_maailma.gd).
 			var aam: Node = load("res://tools/testit/aanet_maailma.gd").new()
 			aam.main = self
 			add_child(aam)
-			await aam.run({"mokkiaanet": "mokki", "mokkiaanet_nayte": "nayte"}.get(scene, "kajaani"))
+			await aam.run({"mokkiaanet": "mokki", "mokkiaanet_pelit": "pelit", "mokkiaanet_nayte": "nayte"}.get(scene, "kajaani"))
 			return
 		"kajaani_mopo":
 			# Kajaanin mopo (tools/testit/kajaani_mopo.gd): asemalta selkään, torille ja takaisin ilman talotörmäyksiä.
