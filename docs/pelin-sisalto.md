@@ -1341,10 +1341,26 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       1974, 1987 ja 2001; ovi ja kyltti Hoikankadun puolella. Avausvuosi ei selvinnyt
       (arvaus: auki 1999). Sisällä punaiset valot, peilit, portsari ja lava, jolla strippari (oma veistetty vartalo:
       isot lähekkäiset rinnat, kapea vyötärö, hoikat lanteet, pitkät sääret, täyteläiset huulet; kiiltävät mustat kolmiobikinit,
-      sandaalit ja kultaiset korvarenkaat) tanssii tangon vieressä **käärmetanssia** (`kaarmetanssi.gd`, `pyyttoni.gd`): 2,3-metrinen albiinotiikeripyton Make (kermanvalkoinen,
+      sandaalit ja kultaiset korvarenkaat) tanssii tangon vieressä **käärmetanssia** (`kaarmetanssi.gd`, `pyyttoni.gd`): 2,35-metrinen albiinotiikeripyton Make (kermanvalkoinen,
       voinkeltaiset laikut, punaiset silmät) kiertyy hännällään vasempaan kyynärvarteen, makaa harteilla niskan takana
       ja nousee oikean käden edestä katsomaan yleisöä; kieli lipoo. Tanssija kiertää lantiota hitaasti ja vaihtaa
       asentoa: käsivarret sivuilla tai vasen käsi pään yllä ja käärmeen pää kasvojen edessä.
+      **Maken kuristus** (`main.gd _kuristus_*`, `maken_kuristus.gd`, `kuristus_game.gd`): klo 22.00–00.30 Make alkaa kesken
+      tanssin kuristaa tanssijaa, kerran päivässä. Ensimmäisellä käynnillä tapahtuma on varma 45–90 sekunnin kuluttua,
+      sen jälkeen 30 %:n todennäköisyydellä 1–3 minuutin kuluttua; tiskillä, tankotanssissa ja muissa peleissä aika ei
+      kulu. Noin 12 s ennen baarimikko sanoo "Make on ollu levoton. Kana jäi tältä kuulta syömättä.", ja käärmeen pää
+      kääntyy tanssijaan. Sitten Make luikertelee kierteelle kaulan ympäri, valot sykkivät punaisina, yleisö huutaa ja
+      portsari Rami on tupakalla. Pelaajalla on 20 s aikaa hypätä lavalle (E lavan edessä);
+      aika ei kulu tiskikeskustelun eikä pajatson aikana.
+      Pelastus: (1) *tartu* – Maken pää huojuu ja syöksyy; E tai hiiri, kun pää pysähtyy (vihreä rengas), muuten Make
+      nuolaisee naamaan; (2) *kierrä* – A ja D vuorotellen avaavat kierrettä kolme segmenttiä, ja Maken puristuksen aikana
+      odotetaan (veto puristuksessa kiristää, sama käsi kahdesti lipsuu, kolme lipsua: Make riuhtaisee päänsä irti).
+      Tanssijan happi kuluu; jos se loppuu, pelaaja luovuttaa (F) tai ei tule lavalle, Rami ryntää tupakalta savuke
+      suussa ja hoitaa asian ("Make. Taas."). Tanssija selviää aina.
+      Palkinnot ensimmäisestä pelastuksesta: satanen talolta, juomarahat (8–20 mk hapen mukaan), maine +6, mielihyvä +5 ja Titty
+      Twisterin **kanta-asiakaskortti** (repussa; juomat −30 % tiskillä pysyvästi) ja legendaarinen hetki "Maken
+      kesyttäjä". Myöhemmistä juomarahat ja maine +2. Loppuillan tanssija tanssii ilman käärmettä, seuraavana päivänä
+      Make on taas harteilla.
       Lavan edessä E: amatööri-illan **tankotanssi** (`tanko_game.gd`, kerran illassa, 20 min): pelaaja tarttuu tankoon
       (käsien IK) ja tekee kuusi liikettä (kävely, keinahdus, tuulimylly, kiipeäminen, palomiehen liuku, kumarrus).
       Liike onnistuu, kun hyppy-näppäintä painaa rytmipalkin vihreällä; humala heiluttaa merkkiä. Yleisö heittää
