@@ -12120,7 +12120,7 @@ func _palju_logic(e: bool) -> void:
 					var dt := get_process_delta_time()
 					mokki.palju_dirt = maxf(0.0, mokki.palju_dirt - dt / 6.0)
 					if Engine.get_process_frames() % 20 == 0:
-						Sfx.play("hana_vesi", -14.0, 1.1, 0.7)
+						Sfx.play("whoosh", -10.0, 1.6)  # harjan suihkaus
 					if mokki.palju_dirt <= 0.0:
 						mokki.set_hose(true)
 						Sfx.play("pickup", -4.0)
@@ -15924,8 +15924,8 @@ func _smoker_logic(e: bool) -> void:
 	if e:
 		if smoker_fuel <= 0.01 and smoker_temp < 40.0:
 			_show_message("Tuli syttyy tulipesään.", 1.5)
+		Sfx.play("tulitikku" if smoker_fuel <= 0.01 and smoker_temp < 40.0 else "step_wood", -4.0)  # sytytys tai halko pesään
 		smoker_fuel = minf(smoker_fuel + SMOKER_LOG, 1.2)
-		Sfx.play("tulitikku", -4.0)
 
 
 ## Sienet pannulla savustimen tulipesän kannella (kesäkeittiö): ensin tuli (E lisää halon), ja kun lämpö on
@@ -15943,8 +15943,8 @@ func _sieni_paisto(e: bool) -> void:
 		if e:
 			if smoker_fuel <= 0.01 and smoker_temp < 40.0:
 				_show_message("Tuli syttyy tulipesään. Pannu kuumenee hetken päästä.", 2.0)
+			Sfx.play("tulitikku" if smoker_fuel <= 0.01 and smoker_temp < 40.0 else "step_wood", -4.0)  # sytytys tai halko pesään
 			smoker_fuel = minf(smoker_fuel + SMOKER_LOG, 1.2)
-			Sfx.play("tulitikku", -4.0)
 		return
 	_hint.text = "[E] Paista sienet pannulla tulipesän päällä (%d l, %d °C)" % [n, roundi(smoker_temp)]
 	if not e:
@@ -16679,7 +16679,8 @@ func _pummi_wading(in_water: bool) -> void:
 		_wade_splash -= get_process_delta_time()
 		if _wade_splash <= 0.0:
 			_wade_splash = 0.9
-			Sfx.play("askel_vesi", -5.0)
+			if walker_out.surface != "water":  # vedessä kävelijän omat askeleet loiskuvat (alusta.gd)
+				Sfx.play("askel_vesi", -5.0)
 		if _hint.text == "":
 			_hint.text = "Kahlaat aidan pään ympäri. Vesi on kylmää!"
 	var lp: Vector3 = mopo_trip.to_local(walker_out.global_position)
@@ -21431,12 +21432,12 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"mokkiaanet", "kajaani_aanet":
+		"mokkiaanet", "kajaani_aanet", "mokkiaanet_nayte":
 			# Askelten alustat ja taustaäänet pelimaailmassa (tools/testit/aanet_maailma.gd).
 			var aam: Node = load("res://tools/testit/aanet_maailma.gd").new()
 			aam.main = self
 			add_child(aam)
-			await aam.run("mokki" if scene == "mokkiaanet" else "kajaani")
+			await aam.run({"mokkiaanet": "mokki", "mokkiaanet_nayte": "nayte"}.get(scene, "kajaani"))
 			return
 		"kajaani_mopo":
 			# Kajaanin mopo (tools/testit/kajaani_mopo.gd): asemalta selkään, torille ja takaisin ilman talotörmäyksiä.

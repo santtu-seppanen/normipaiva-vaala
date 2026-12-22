@@ -1,7 +1,9 @@
 extends Node
 ## Askelten alustat, askeläänet ja taustaäänet oikeassa pelimaailmassa (alusta.gd, taustaaanet.gd). Kaksi osaa:
 ##   aja.sh --headless scene mokkiaanet      mökin piha, laituri, kuisti, järvi, metsä ja Vaalan kartta
-##   aja.sh --headless scene kajaani_aanet   Kajaanin kadut ja kosket, S-marketin ja mökin sisätilat
+##   aja.sh --headless scene kajaani_aanet   Kajaanin kadut ja kosket, kaupan sisätila
+## Kuunneltava näyte pelin omasta miksauksesta (piha, laituri, mopo, yö; ajat lokissa "NAYTE"):
+##   AJO_RESOLUUTIO=320x180 aja.sh --video scene mokkiaanet_nayte
 ## Kävelijä siirretään jokaiseen paikkaan ja kävelytetään; luetaan alusta, soineet askeläänet (SFX-soittimet) ja taustan tila.
 
 const Mokki := preload("res://scripts/mokki.gd")
@@ -79,7 +81,9 @@ func run(osa: String) -> void:
 		if n is AudioStreamPlayer or n is AudioStreamPlayer3D:
 			_kirjaa.call_deferred(n))
 	main.clock_min = 12.0 * 60.0
-	if osa == "mokki":
+	if osa == "nayte":
+		await _nayte()
+	elif osa == "mokki":
 		await _mokki_ja_vaala()
 	else:
 		await _kajaani_ja_sisat()
@@ -187,3 +191,54 @@ func _kajaani_ja_sisat() -> void:
 	_ok(sw.alusta == "tile" and _soineet.keys().any(func(f: String) -> bool: return f.begins_with("askel_laatta")),
 		"kauppa: alusta '%s', soineet %s" % [sw.alusta, _soineet.keys()])
 	await _odota_tausta("kauppa", "kauppa")
+
+
+func _merkki(t: String) -> void:
+	print("NAYTE %.1f s: %s" % [Engine.get_process_frames() / 30.0, t])
+
+
+func _sekunnit(s: float) -> void:
+	await _fysiikka(int(s * Engine.physics_ticks_per_second))
+
+
+func _kulje(w: CharacterBody3D, gp: Vector3, kohti: Vector3, s: float, juoksu := false) -> void:
+	w.global_position = gp
+	w.look_at(Vector3(kohti.x, gp.y, kohti.z))
+	Input.action_press("forward")
+	if juoksu:
+		Input.action_press("sprint")
+	await _sekunnit(s)
+	Input.action_release("forward")
+	Input.action_release("sprint")
+
+
+func _nayte() -> void:
+	var m: Node3D = main.mokki
+	var w: CharacterBody3D = main.walker_out
+	w.controls_enabled = true
+	w.stamina = 100.0
+	var dl: Vector3 = Mokki.DOCK_LOCAL
+	_merkki("mökin piha, kävely soralla")
+	await _kulje(w, m.gpos(Mokki.MOPO_LOCAL + Vector3(1.2, 0.4, 0.3)), m.gpos(Vector3.ZERO), 8.0)
+	_merkki("laituri")
+	await _kulje(w, m.gpos(Vector3(dl.x, 0.6, dl.z - 12.0)), m.gpos(Vector3(dl.x, 0.6, dl.z)), 6.0)
+	Sfx.play("molskahdus")
+	await _sekunnit(6.0)
+	_merkki("mopo lähtee ja kiihtyy")
+	main._start_mopo()
+	await _sekunnit(3.0)
+	main.mopo_trip.mopo.autopilot = Vector2(1, 0)
+	await _sekunnit(9.0)
+	main.mopo_trip.mopo.autopilot = Vector2(-0.4, 0)
+	await _sekunnit(3.0)
+	main.mopo_trip.mopo.autopilot = Vector2.INF
+	main._mopo_dismount()
+	_merkki("metsässä jalan")
+	await _sekunnit(1.0)
+	var k: Node3D = main.mopo_trip.world
+	var p := _lahin(k, k.to_local(w.global_position), Vaala.FOREST)
+	await _kulje(w, k.to_global(p + Vector3(0, 0.3, 0)), k.to_global(p + Vector3(1, 0, 0)), 7.0, true)
+	_merkki("yö samassa paikassa")
+	main.clock_min = 25.0 * 60.0
+	await _sekunnit(9.0)
+	_merkki("loppu")
