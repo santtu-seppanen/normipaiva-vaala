@@ -1398,7 +1398,7 @@ func _process(delta: float) -> void:
 				_hint.text = kbaari_int.hint
 				_bar_prompt(kbaari_int, {"tiski": kbaari_int.kind})
 			tilat.add("humala", -0.002 * delta)
-			tilat.add("stressi", -0.002 * delta)
+			tilat.add("stressi", 0.004 * delta)  # kuten Siitarissa ja Tanelissa
 			if not kbaari_int.busy:
 				_closing_logic(kbaari_int.kind, "Baarimikko: \"Valomerkki! Juomat loppuun, ja sitten ulos.\"",
 					func() -> void:
@@ -2113,7 +2113,7 @@ func _start_vvaala() -> void:
 			_show_message("Poistuit kesken esityksen. Uusi esitys alkaa aina.", 3.0)
 			return
 		clock_min = fmod(clock_min + 40.0, 1440.0)
-		tilat.add("stressi", -0.1)
+		tilat.add("stressi", 0.1)
 		mielihyva = clampf(mielihyva + 4.0, 0.0, 100.0)
 		tilat.first("valentin_vaala", 0.3)
 		_show_message("Valentin Vaalan elokuvapäivät: vanha arkistoelokuva ja levymusiikkia. Kunnan 17 kelaa riittää koko viikonlopuksi.", 5.0)
@@ -4009,7 +4009,7 @@ func _on_muikku_finished(r: Dictionary) -> void:
 	elif r.nets > 0:
 		lines += " \"Ei hassumpi.\""
 		if _once_today("muikku_hyva"):
-			tilat.add("stressi", -0.1)
+			tilat.add("stressi", 0.1)
 	Sfx.play("coin", -4.0)
 	_show_message(lines, 5.0)
 
@@ -5505,7 +5505,7 @@ func _on_kirjastoauto_finished(r: Dictionary) -> void:
 		maine += 1.0
 		rivit.append("Santun varaus mukana: %s. Santtu: \"Sitä minä olen odottanut.\"" % String(r.get("varaus_nimi", "")))
 	else:
-		tilat.add("stressi", 0.05)
+		tilat.add("stressi", -0.05)
 		rivit.append("Santun varaus (%s) jäi autoon. Santtu: \"No, ensi viikolla sitten.\"" % String(r.get("varaus_nimi", "")))
 	var oma := String(r.get("oma", ""))
 	if oma != "":
@@ -5530,7 +5530,7 @@ func _read_kirjastokirja() -> void:
 		return
 	_kirjastoauto_luku_day = day
 	_advance_clock(30.0)
-	tilat.add("stressi", -0.1)
+	tilat.add("stressi", 0.1)
 	tilat.add("moraali", 0.05)
 	_show_message("Luit puoli tuntia: %s. Mieli rauhoittui." % _kirjastoauto_laina, 4.0)
 
@@ -7535,7 +7535,7 @@ func _on_kbaari_acted(kind: String) -> void:
 		"tanssi":
 			kbaari_int.busy = true
 			kbaari_int.walker.controls_enabled = false
-			tilat.add("stressi", -0.08)
+			tilat.add("stressi", 0.08)
 			tilat.add("moraali", 0.05)
 			tilat.first("marilyn_tanssi", 0.2)
 			kbaari_int.say(kbaari_int._dancers.pick_random(), ["Hyvä! Vielä yks!", "Sä osaat!", "Tää on mun lempibiisi!"].pick_random(), 3.0)
@@ -7620,7 +7620,7 @@ func _on_tanko_finished(tips: float, result: String) -> void:
 		"valmis":
 			maine = clampf(maine + 3.0, 0.0, 100.0)
 			tilat.add("moraali", 0.12)
-			tilat.add("stressi", -0.1)
+			tilat.add("stressi", 0.1)
 			tilat.first("tankotanssi_valmis", 0.3)
 			kbaari_int.bartender_say("Ei hassumpi! Tuu ensi viikolla uudestaan.")
 			_show_message("Show meni läpi! Juomarahoja lavalta %s mk." % _eur(tips), 4.0)
@@ -11943,7 +11943,7 @@ func _nuotio_logic(e: bool) -> bool:
 			if syttyi:
 				_show_message("Nuotio syttyy. Kannoilta näkee tuleen.", 2.5)
 				if _once_today("nuotio"):
-					tilat.add("stressi", -0.1)
+					tilat.add("stressi", 0.1)
 					if not mokki.santtu_out():
 						_santtu_line("No niin, nuotio. Tästä sitä istutaan.", false)
 		return true
@@ -13285,7 +13285,7 @@ func _start_ronttonen() -> void:
 		if not ok:
 			return
 		tilat.first("ronttonen", 0.1)
-		tilat.add("stressi", -0.15)
+		tilat.add("stressi", 0.15)
 		mielihyva = clampf(mielihyva + 10.0, 0.0, 100.0)
 		_show_message("Kolme rönttöstä uunista! Santtu ja sinä syötte ne lämpiminä kahvin kanssa.", 3.5))
 	add_child(g)
@@ -13823,7 +13823,7 @@ func _on_pitsa_done(r: Dictionary) -> void:
 		_show_message(msg, 5.0)
 	else:
 		money -= PITSA_PRICE
-		tilat.add("stressi", 0.05)
+		tilat.add("stressi", -0.05)
 		_show_message("Pitsahaaste jäi kesken (%.1f siivua). Pitsa %s mk, loput foliossa mukaan." % [eaten, _eur(PITSA_PRICE)], 4.0)
 	if eaten >= 6.0:
 		tilat.add("vireys", -0.1)  # ähky
@@ -15518,7 +15518,7 @@ func _start_boat_vaala(from := "satama") -> void:
 		_act_end()
 		tilat.first("muskelivene", 0.3)
 		if _once_today("muskelivene"):
-			tilat.add("stressi", -0.1)
+			tilat.add("stressi", 0.1)
 		if di == 1 and _lava_pass_now() == "":
 			tilat.first("pummi_lava", 0.3)
 			_lava_pass = "pummi"
@@ -16084,7 +16084,7 @@ func _on_urheilutalo_acted(kind: String) -> void:
 			_show_message("Limsaan tarvitaan 2,50 mk. Rahaa %s mk." % _eur(money), 3.0)
 			return
 		money -= 2.5
-		tilat.add("stressi", -0.04)
+		tilat.add("stressi", 0.04)
 		Sfx.play("glass", -4.0)
 		_show_message("Limsa 2,50 mk. Kylmää ja hieman liian makeaa. Rahaa %s mk." % _eur(money), 3.0)
 	elif kind == "dj":
@@ -17189,7 +17189,7 @@ func _on_lava_finished(score: float) -> void:
 		_tv_day = day
 		_tv_gossip = true
 		maine = clampf(maine + 5.0, 0.0, 100.0)
-		tilat.add("stressi", -0.15)
+		tilat.add("stressi", 0.15)
 		tilat.first("kesaillan_valssi", 0.5)
 		msg += "
 Kesäillan valssi meni suorana koko Suomeen. Maine +5."
