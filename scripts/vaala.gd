@@ -41,6 +41,7 @@ const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const Polkupyora := preload("res://scripts/polkupyora.gd")
+const Soutuvene := preload("res://scripts/soutuvene.gd")
 ## Mökin pihapiiri Vaalan maailman alussa (mopomatkan lähtö näyttää samalta kuin mökillä): rakennukset tehdään
 ## mökin omilla rakennusfunktioilla (mokki.gd ladataan ajonaikaisesti: mokki.gd -> mopo.gd -> vaala.gd).
 const MOKKI_PATH := "res://scripts/mokki.gd"
@@ -3302,17 +3303,16 @@ func _build_satama() -> void:
 	B.mesh(dock, B.boxm(Vector3(0.26, 0.3, 0.26)), Vector3(hd.x / 2.0 - 0.4, 2.7, dl + 0.2), Color(1.0, 0.92, 0.6))
 	B.mesh(dock, B.boxm(Vector3(0.36, 0.06, 0.36)), Vector3(hd.x / 2.0 - 0.4, 2.89, dl + 0.2), Color(0.18, 0.18, 0.2))
 	# Soutuveneet pääsillan toisella kyljellä köysissä pollareihin.
-	var fish: Script = load("res://scripts/fish_game.gd")
 	for k in 2:
 		var bz := dl - 4.5 - k * 4.2
 		var rb := Node3D.new()
-		rb.transform = _sat_xf * Transform3D(Basis(Vector3.UP, PI + (0.06 if k == 0 else -0.05)), Vector3(-2.0, wy - dy, bz))
+		rb.transform = _sat_xf * Transform3D(Basis(Vector3.UP, PI + (0.06 if k == 0 else -0.05)), Vector3(-2.0, wy - dy + Soutuvene.KELLUU, bz))
 		add_child(rb)
-		fish.build_boat(rb, true)
+		Soutuvene.rakenna(rb, {"airot_sisalla": true, "vari": Soutuvene.VIHREA if k == 0 else Color(0.4, 0.12, 0.09)})
 		if k == 0:  # Aarnen vene: muikunverkoille (main.gd _start_muikku)
 			satama_rowboat = rb
 			satama_rowboat_tf = rb.transform
-		B.tube(dock, Vector3(-pw / 2.0 + 0.18, 0.3, 3.0 + 3.2 * (2 - k) - 0.1), Vector3(-1.45, wy - dy + 0.35, bz + 0.6), 0.02, Color(0.75, 0.68, 0.5))
+		B.tube(dock, Vector3(-pw / 2.0 + 0.18, 0.3, 3.0 + 3.2 * (2 - k) - 0.1), Vector3(-1.4, wy - dy + Soutuvene.KELLUU + 0.34, bz + 0.6), 0.02, Color(0.75, 0.68, 0.5))
 	# Muskelivene pääsillan kyljessä (peräpää sormilaituria vasten); main.gd käyttää satama_boat_tf:ää ajon alkuun ja loppuun.
 	satama_boat_tf = _sat_xf * Transform3D(Basis(Vector3.UP, PI), Vector3(SATAMA_BOAT_X, wy - dy, dl - 4.9))
 	satama_boat = Node3D.new()
@@ -3650,12 +3650,11 @@ func _build_uitto() -> void:
 	for k in 5:
 		B.tube(dock, Vector3(lx, 0.4 - k * 0.3, dl - 0.94), Vector3(lx, 0.4 - k * 0.3, dl - 0.46), 0.017, steel)
 	# Soutuvene köydellä pollareihin laiturin toisella kyljellä.
-	var fish: Script = load("res://scripts/fish_game.gd")
 	var rb := Node3D.new()
-	rb.transform = pier_xf * Transform3D(Basis(Vector3.UP, PI + 0.05), Vector3(-1.9, wy - dy, dl - 3.5))
+	rb.transform = pier_xf * Transform3D(Basis(Vector3.UP, PI + 0.05), Vector3(-1.9, wy - dy + Soutuvene.KELLUU, dl - 3.5))
 	add_child(rb)
-	fish.build_boat(rb, true)
-	B.tube(dock, Vector3(-pw / 2.0 + 0.14, 0.3, 2.0), Vector3(-1.35, wy - dy + 0.35, dl - 2.9), 0.02, Color(0.75, 0.68, 0.5))
+	Soutuvene.rakenna(rb, {"airot_sisalla": true, "vari": Color(0.16, 0.27, 0.36)})
+	B.tube(dock, Vector3(-pw / 2.0 + 0.14, 0.3, 2.0), Vector3(-1.3, wy - dy + Soutuvene.KELLUU + 0.34, dl - 2.9), 0.02, Color(0.75, 0.68, 0.5))
 	var keep_park := satama_park
 	_sat_park(ud, d, side, yaw)
 	satama_park = keep_park

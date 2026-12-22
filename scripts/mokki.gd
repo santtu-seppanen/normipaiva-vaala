@@ -30,6 +30,7 @@ const TREES_PATH := "res://assets/mokki/puut.bin"
 const Forest := preload("res://scripts/forest.gd")
 const Kaisua := preload("res://scripts/kaisua.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
+const Soutuvene := preload("res://scripts/soutuvene.gd")
 ## Mökin kehys karttakehyksessä: paikallisen origon paikka (m osoitepisteestä) ja kierto (OSM:n mökin mukaan).
 const YARD_C := Vector2(1.0, 2.35)
 const YARD_ROT_DEG := 17.6
@@ -775,7 +776,7 @@ func _build_keskimmainen() -> void:
 	north_boat.position = Vector3(bpos.x, wl + 0.12, bpos.y)
 	north_boat.rotation.y = face + PI
 	add_child(north_boat)
-	load("res://scripts/fish_game.gd").build_boat(north_boat, true)
+	Soutuvene.rakenna(north_boat, {"airot_sisalla": true})
 
 
 const BARREL_R := 1.05
@@ -2265,7 +2266,7 @@ func _build_lake_and_dock() -> void:
 	boat_parked.position = Vector3(DOCK_LOCAL.x + 1.75, 1.12, DOCK_LOCAL.z - 1.6)
 	boat_parked.rotation.y = PI
 	add_child(boat_parked)
-	load("res://scripts/fish_game.gd").build_boat(boat_parked, true)
+	Soutuvene.rakenna(boat_parked, {"airot_sisalla": true})
 
 
 # --- Päärakennus ---------------------------------------------------------------
