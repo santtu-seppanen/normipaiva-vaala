@@ -242,8 +242,7 @@ func run() -> void:
 	_ok(kuvassa and esteeton, "K12 Santtu näkyy alun kamerasta (kuvassa %s, esteetön %s)" % [kuvassa, esteeton])
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot=") and DisplayServer.get_name() != "headless":
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(arg.substr(7).replace(".png", "_vastaan.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, arg.substr(7).replace(".png", "_vastaan.png"))
 	m._bubble.text = ""
 	var toinen := false
 	t = 0.0

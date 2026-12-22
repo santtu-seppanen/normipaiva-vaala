@@ -7195,11 +7195,7 @@ func _build_yard_teens(c: Vector2, face: Vector2) -> void:
 		mp.position = Vector3(-1.6 + k * 3.4, 0, -1.4)
 		mp.rotation.y = 0.4 - k * 0.9
 		root.add_child(mp)
-		Mopo.build_model(mp)
-		if k == 0:
-			for n in mp.find_children("*", "MeshInstance3D", true, false):
-				if (n as MeshInstance3D).material_override == B.mat(Color(0.72, 0.08, 0.06)):
-					(n as MeshInstance3D).material_override = B.mat(Color(0.15, 0.3, 0.75))
+		Mopo.build_model(mp, ["sportti", "krossi"][k], [Color(0.12, 0.3, 0.72), Color(0.32, 0.66, 0.12)][k], {"tuki": true})
 	B.mesh(root, B.sphere(0.45, 8), Vector3(0.4, 0.2, 0.6), Color(0.5, 0.5, 0.48))  # istumakivi
 	var looks := [
 		{"shirt": Color(0.75, 0.75, 0.78), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "hair": "Hair_Buzzed",
@@ -7253,11 +7249,7 @@ func _build_race_crew(front: Vector3, out: Vector3) -> void:
 		mp.position.y = h(mp.position.x, mp.position.z)
 		mp.rotation.y = atan2(-out.x, -out.z) + 0.25 - k * 0.5
 		add_child(mp)
-		Mopo.build_model(mp)
-		if k == 1:
-			for n in mp.find_children("*", "MeshInstance3D", true, false):
-				if (n as MeshInstance3D).material_override == B.mat(Color(0.72, 0.08, 0.06)):
-					(n as MeshInstance3D).material_override = B.mat(Color(0.85, 0.72, 0.08))
+		Mopo.build_model(mp, ["sportti", "krossi"][k], [Color(0.75, 0.1, 0.07), Color(0.85, 0.72, 0.08)][k], {"tuki": true})  # samat kuin kisassa (main.gd)
 	var looks := [{"shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "hair": "Hair_Buzzed",
 		"hair_color": Color(0.7, 0.55, 0.3), "height": 1.76, "bulk": -0.6, "shoulders": -0.5, "tracksuit": {"a": Color(0.9, 0.2, 0.3), "b": Color(0.1, 0.35, 0.6)}},
 		{"shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.15, 0.15, 0.15), "shoe": "lenkkari", "hair": "Hair_Long",

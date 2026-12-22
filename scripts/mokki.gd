@@ -2977,8 +2977,7 @@ func _build_mopo() -> void:
 	mopo_parked.position = MOPO_LOCAL
 	mopo_parked.rotation.y = PI * 0.9
 	add_child(mopo_parked)
-	Mopo.build_model(mopo_parked)
-	mopo_parked.rotation.z = 0.08  # seisontatuella
+	Mopo.build_model(mopo_parked, "pappa", Mopo.MopoMalli.PUNAINEN, {"tuki": true, "kori": true})
 
 
 ## Viinakätköt: ruosteinen ammuslaatikko puoliksi kivien ja sammalen alla (kuten geokätkö), vieressä kuivunut
