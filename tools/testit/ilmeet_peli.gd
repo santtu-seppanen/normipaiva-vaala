@@ -11,6 +11,7 @@ const Mokki := preload("res://scripts/mokki.gd")
 const Cutscene := preload("res://scripts/cutscene.gd")
 const Kalle := preload("res://scripts/korpikeittaja.gd")
 const DialogueBox := preload("res://scripts/dialogue_box.gd")
+const Ratsia := preload("res://scripts/ratsia.gd")
 
 const VALI := 1.7  # hahmojen väli rivissä (m): yli kuplan säteen (Ilmeet.KUPLA_SADE)
 const AANI_REPLIIKKI := "No voi kiitos! Kippis!"  # assets/aanet/helena (hakemisto.json): äänitiedosto on olemassa
@@ -120,9 +121,9 @@ func _lopeta() -> void:
 
 
 func _run() -> void:
-	# 1) Päähahmot pelin omilla ulkonäöillä: kasvot tulevat avaimesta "kuka", sivuhahmolle (Tero) ei.
+	# 1) Päähahmot pelin omilla ulkonäöillä: kasvot tulevat avaimesta "kuka", nimettömälle sivuhahmolle (taksikuski) ei.
 	var lookit := {"pelaaja": Looks.player(), "santtu": Mokki.SANTTU_LOOK, "helena": Cutscene.HELENA, "sinikka": Looks.SINIKKA,
-		"kalle": Kalle.KALLE, "tero": Looks.TERO}
+		"kalle": Kalle.KALLE, "taksi": Looks.TAXI_DRIVER}
 	var i := 0
 	for n: String in lookit:
 		var t0 := Time.get_ticks_usec()
@@ -137,7 +138,7 @@ func _run() -> void:
 		kuplat[n] = B.bubble(kaare, Vector3(0, 2.3, 0), Color.WHITE, 0.6)
 		var ilm := c.get_node_or_null("Ilmeet")
 		print("PELI luonti %s: %.0f ms, kasvot %s, kuka '%s'" % [n, ms, ilm != null, ilm.kuka if ilm != null else ""])
-		if n == "tero":
+		if n == "taksi":
 			if ilm != null or c.ilmeet != null:
 				_vika("sivuhahmo sai kasvot")
 		elif ilm == null or c.ilmeet != ilm or ilm.kuka != n:
@@ -180,13 +181,13 @@ func _run() -> void:
 	await _lopeta()
 
 	# 3) Sivuhahmon kupla ei liikuta päähahmon suuta, vaikka päähahmo seisoo vieressä (0,6 m).
-	var tero_x: float = h.tero.get_parent().position.x
-	h.tero.get_parent().position.x = h.kalle.get_parent().position.x + 0.6
+	var taksi_x: float = h.taksi.get_parent().position.x
+	h.taksi.get_parent().position.x = h.kalle.get_parent().position.x + 0.6
 	await get_tree().process_frame
-	kuplat.tero.text = "Tero: No johan on, kuka tämän on tänne jättänyt?"
+	kuplat.taksi.text = "No johan on, kuka tämän on tänne jättänyt?"
 	await _odota(0.3)
-	_hiljaa("tero")
-	h.tero.get_parent().position.x = tero_x
+	_hiljaa("taksi")
+	h.taksi.get_parent().position.x = taksi_x
 	await _lopeta()
 
 	# 4) Keskusteluikkuna: puhuja annetaan solmuna (main.gd _talk_open), ilme repliikistä (hämmästys).
@@ -344,9 +345,142 @@ func _run() -> void:
 		if sai != t[1]:
 			_vika("sävy '%s': odotettu '%s', tuli '%s'" % [t[0], t[1], sai])
 
+	await _nimetyt()
 	_koonti()
 	print("PELI valmis ", out, " vikoja ", vikoja)
 	get_tree().quit(1 if vikoja > 0 else 0)
+
+
+## 12–17) Nimetyt sivuhahmot (kysytty yksitellen, docs/ilmeet.md): kasvot ulkonäön avaimesta, puhuja nimestä,
+## keskusteluavaimesta ja kuplan paikasta.
+func _nimetyt() -> void:
+	# 12) Toinen rivi kauempana (yli kuplan säteen ensimmäisestä): kasvot ja tunnus ulkonäöstä.
+	var lookit := {"tero": Looks.TERO, "hevari_tero": Looks.HEVARI_TERO, "sivikki_timo": Looks.SIVIKKI_TIMO, "pekka": Looks.PEKKA,
+		"roivainen": Ratsia.COP}
+	var i := 0
+	for n: String in lookit:
+		var kaare := Node3D.new()
+		kaare.position = Vector3((i - 2.0) * VALI, 0, -5.0)
+		add_child(kaare)
+		var c: Node3D = Looks.make(kaare, lookit[n])
+		c.restart("Idle", 0.0, 0.0)
+		h[n] = c
+		kuplat[n] = B.bubble(kaare, Vector3(0, 2.3, 0), Color.WHITE, 0.6)
+		var ilm := c.get_node_or_null("Ilmeet")
+		print("PELI nimetty %s: kasvot %s, kuka '%s', tyyppi %s" % [n, ilm != null, ilm.kuka if ilm != null else "", c.get("_mpfb_kind")])
+		if ilm == null or ilm.kuka != n:
+			_vika("%s: kasvot puuttuvat tai tunnus väärä" % n)
+			return
+		i += 1
+	for k in 6:
+		await get_tree().process_frame
+	await _odota(0.3)
+
+	# 13) Repliikin "Nimi: " ilman muuta vihjettä: sama etunimi kahdella (Tero ja Hevari-Tero) -> listan ensimmäinen;
+	#     kun se ei ole ruudulla, toinen. Moniosainen nimi ("Konstaapeli Roivainen") löytyy viimeisestä sanasta.
+	Sfx.speak("muu", "Tero: Terve. Valtio vei taas jotain, en tiiä vielä mitä.")
+	await _odota(0.15)
+	if h.tero.ilmeet.puhe_t <= 0.0:
+		_vika("'Tero: ' ei saanut Teroa puhumaan")
+	_hiljaa("tero")
+	await _lopeta()
+	h.tero.get_parent().visible = false
+	Sfx.speak("muu", "Tero: Kuuntele tätä kitarasooloa.")
+	await _odota(0.15)
+	if h.hevari_tero.ilmeet.puhe_t <= 0.0:
+		_vika("'Tero: ' ei saanut Hevari-Teroa puhumaan, kun Tero ei ole ruudulla")
+	_hiljaa("hevari_tero")
+	h.tero.get_parent().visible = true
+	await _lopeta()
+	Sfx.speak("muu", "Konstaapeli Roivainen: Ajokortti ja rekisteriote, olkaa hyvä.")
+	await _odota(0.15)
+	if h.roivainen.ilmeet.puhe_t <= 0.0:
+		_vika("'Konstaapeli Roivainen: ' ei saanut Roivaista puhumaan")
+	_hiljaa("roivainen")
+	await _lopeta()
+
+	# 14) Lainattu ääniryhmä: Hevari-Teron kuplalla on Pekan ääniryhmä (villager.gd voice), ja Pekka on itse ruudulla.
+	#     Kuplan paikka ratkaisee: Hevari-Tero puhuu, Pekka ei.
+	kuplat.hevari_tero.voice = "pekka"
+	kuplat.hevari_tero.text = "Hah hah, hyvä juttu! Tää on sitä oikeeta heviä."
+	_kamera(h.hevari_tero)
+	await _odota(0.2)
+	if h.hevari_tero.ilmeet.puhe_t <= 0.0:
+		_vika("Hevari-Tero ei puhu omaa kuplaansa (ääniryhmä pekka)")
+	_hiljaa("hevari_tero")
+	var r: Dictionary = await _seuraa(h.hevari_tero.ilmeet, 0.8, "hymy")
+	print("PELI lainattu ääni hevari_tero: suu %.2f..%.2f, hymy %.2f" % [r.min, r.max, r.kan])
+	h.hevari_tero.ilmeet.rapsytys = false
+	await _kuva("7_kupla_hevari_tero", "Sivuhahmon kupla: Hevari-Tero nauraa")
+	h.hevari_tero.ilmeet.rapsytys = true
+	kuplat.hevari_tero.voice = ""
+	await _lopeta()
+
+	# 15) Keskusteluikkuna ilman hahmoa (sisätilan tiski, tutka): kasvot keskusteluavaimesta (Ilmeet.PUHUJAT).
+	var box = DialogueBox.new()
+	add_child(box)
+	box.puhuja = null
+	box.avain = "poliisi"
+	box.open("Ratsupoliisi Roivainen", Color(0.55, 0.7, 1.0), "Iltaa. Rutiinitarkastus. Puhaltakaa tähän, olkaa hyvä.", [])
+	_kamera(h.roivainen, 12.0, 20.0, 1.5, 0.16)
+	await _odota(0.2)
+	if h.roivainen.ilmeet.puhe_t <= 0.0:
+		_vika("keskusteluavain poliisi ei saanut Roivaista puhumaan")
+	_hiljaa("roivainen")
+	h.roivainen.ilmeet.rapsytys = false
+	await _odota(0.25)
+	await _kuva("8_ikkuna_roivainen", "Ikkuna ilman hahmoa: Roivainen")
+	h.roivainen.ilmeet.rapsytys = true
+	box.close()
+	await get_tree().process_frame
+	if h.roivainen.ilmeet.puhe_t > 0.0:
+		_vika("Roivaisen puhe jatkuu, vaikka ikkuna suljettiin")
+	await _lopeta()
+	# Ryhmän avain: nimellinen rivi sille, jonka nimi on rivissä; nimetön rivi ryhmän ensimmäiselle.
+	box.avain = "kolmio_vaala"
+	box.open("Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45), "Timo: Moro! Kuuntele tätä tyhjäkäyntiä.", [])
+	await _odota(0.2)
+	if h.sivikki_timo.ilmeet.puhe_t <= 0.0:
+		_vika("ryhmän rivi 'Timo: ' ei saanut Sivikki-Timoa puhumaan")
+	_hiljaa("sivikki_timo")
+	box.close()
+	await _lopeta()
+	box.open("Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45), "Lahjat on hankittu. Mennään jo.", [])
+	await _odota(0.2)
+	if h.hevari_tero.ilmeet.puhe_t <= 0.0:
+		_vika("ryhmän nimetön rivi ei mennyt ryhmän ensimmäiselle (Hevari-Tero)")
+	_hiljaa("hevari_tero")
+	box.close()
+	await _lopeta()
+	# Avain, jolla ei ole kasvoja (taksikuski): kukaan ei puhu, ei myöskään pelaaja.
+	box.avain = "taksi"
+	box.open("Taksikuski", Color(1.0, 0.85, 0.2), "No mihinkäs lähetään? Mittari käy jo.", [])
+	await _odota(0.2)
+	_hiljaa("")
+	box.close()
+	box.avain = ""
+	await _lopeta()
+
+	# 16) HUD-viesti, jossa nimetty hahmo puhuu; muu viesti ei liikuta ketään.
+	Ilmeet.viesti("Roivainen: \"Tällä kertaa selvisit varoituksella.\"")
+	await get_tree().process_frame
+	if h.roivainen.ilmeet.puhe_t <= 0.0:
+		_vika("HUD-viesti 'Roivainen: ' ei saanut Roivaista puhumaan")
+	_hiljaa("roivainen")
+	await _lopeta()
+	Ilmeet.viesti("Rahaa: 5 mk. Kauppa on kiinni.")
+	Ilmeet.viesti("Tiskit tehty!")
+	await get_tree().process_frame
+	_hiljaa("")
+
+	# 17) Nimien haku: moniosaiset ja väliviivalliset nimet.
+	for t: Array in [["Alokas Kemppainen", "kemppainen"], ["Kirppis-Aili", "aili"], ["Hilma-mummo", "hilma"], ["Video-Kainuun Kimmo", "kimmo"],
+			["Työnjohtaja Pöllänen", "pollanen"], ["Salmisen Sepi", "sepi"], ["Pakoputki-Pete", "pakoputki_pete"], ["Make", "make_amis"],
+			["Taksikuski", ""], ["Rahaa", ""], ["Sinä", ""]]:
+		var tn: Array = Ilmeet.tunnukset(t[0])
+		var sai: String = tn[0] if not tn.is_empty() else ""
+		if sai != t[1]:
+			_vika("nimi '%s': odotettu '%s', tuli '%s'" % [t[0], t[1], sai])
 
 
 func _koonti() -> void:

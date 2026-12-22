@@ -26,7 +26,7 @@ const FLOOR_Y := 0.55
 const HALF_W := 1.2
 const WHITE := Color(0.93, 0.92, 0.86)
 const BLUE := Color(0.12, 0.33, 0.62)
-const MAIRE := {"model": "female", "shirt": Color(0.45, 0.2, 0.35), "pants": Color(0.22, 0.22, 0.26),
+const MAIRE := {"kuka": "maire", "model": "female", "shirt": Color(0.45, 0.2, 0.35), "pants": Color(0.22, 0.22, 0.26),
 	"shoes": Color(0.15, 0.12, 0.1), "shoe": "kavelykenka", "hair": "Hair_Long", "hair_color": Color(0.42, 0.3, 0.2), "height": 1.66}
 const HELLO := ["Päivää! Kirjastoauto. Palautuksia vai lainoja?", "No hei. Santun lainat taitaa olla tulossa takasin?",
 	"Päivää. Kymmenen minuuttia ollaan tässä, sitten Nuojualle."]

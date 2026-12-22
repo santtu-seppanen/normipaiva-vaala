@@ -72,6 +72,8 @@ räpytyksestä, ilmeiden vaihdosta ja puheesta.
 kuplasta, keskusteluikkunasta ja ääniryhmästä, sävy repliikistä, ääni, laulu, osuma-animaatio, `restyle`), PELI-rivit ja
 lähikuvat. `tools/testit/aja.sh scene ilmeet_peli`: sama oikeassa pelissä mökin pihalla (Santun kupla ja keskusteluikkuna,
 pelaajan repliikki), ILMEPELI-rivit, kuvat `_1_kupla_peli`, `_1_kupla_lahi`, `_2_ikkuna_peli`, `_2_ikkuna_lahi`, `_3_pelaaja_lahi`.
+`tools/testit/aja.sh tscn tools/testit/ilmeet_hahmot.tscn`: nimettyjen sivuhahmojen kasvot (42 hahmoa pelin omista ulkonäöistä:
+kasvot avaimesta `kuka`, tunnus, muotoavaimet, hampaat), HAHMO-rivit ja lähikuvien koonnit `koonti_1.png` ja `koonti_2.png`.
 
 `tools/testit/aja.sh tscn tools/testit/nivelet.tscn`: nivelrajat (`scripts/nivelet.gd`, [nivelet.md](nivelet.md)): kaikkien animaatioiden nivelkulmat kolmella hahmolla (NIVEL, NIVELYLI) ja mahdottomat asennot ennen ja jälkeen rajauksen (TAPAUS-rivit, kuvat `nivelet_*`). `NIVEL_LOKI=1` missä tahansa ajossa tulostaa rajaukset (NIVELRAJA).
 

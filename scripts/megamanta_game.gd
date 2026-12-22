@@ -68,7 +68,7 @@ const PAPER := Color(0.97, 0.96, 0.92)
 ## lomamiehet.gd), paperitehtaan vuoromies ja opiskelija jonosta.
 const MYYJA := {"model": "female", "shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_Long",
 	"hair_color": Color(0.25, 0.17, 0.12), "height": 1.66, "belly": 0.3}
-const HEIKKINEN := {"shirt": Color(0.42, 0.44, 0.34), "pants": Color(0.29, 0.31, 0.23), "shoes": Color(0.08, 0.08, 0.08),
+const HEIKKINEN := {"kuka": "heikkinen", "shirt": Color(0.42, 0.44, 0.34), "pants": Color(0.29, 0.31, 0.23), "shoes": Color(0.08, 0.08, 0.08),
 	"shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.4, 0.3, 0.18), "height": 1.84, "bulk": 0.3}
 const BARETTI := Color(0.2, 0.31, 0.16)
 const PAPERIMIES := {"shirt": Color(0.2, 0.32, 0.55), "pants": Color(0.22, 0.24, 0.3), "shoes": Color(0.2, 0.15, 0.1),

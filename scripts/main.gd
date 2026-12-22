@@ -3,6 +3,7 @@ extends Node3D
 ## Tilat: ulkona (mökillä ja Vaalassa), in_kajaani, in_retki tai sisätila (in_shop, in_mokki, …), cutscene, fight ja minigame.
 
 const B := preload("res://scripts/build.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Pose := preload("res://scripts/pose.gd")
 const ShopInterior := preload("res://scripts/shop_interior.gd")
 
@@ -10608,6 +10609,7 @@ func _talk_open(who: String, node: Node3D, hello := "") -> void:
 	_talk_node = node
 	if _talk_box != null:
 		_talk_box.puhuja = node
+		_talk_box.avain = who
 	# Osan hello() voi panna puhujan puheanimaatioon: muistetaan aiempi, johon palataan suljettaessa (V-142).
 	_talk_anim0 = str(node._current) if node != null and "_current" in node else ""
 	_talk_kind = _talk_state_kind()
@@ -10930,6 +10932,7 @@ func _talk_end() -> void:
 	_talk_node = null
 	if _talk_box != null:
 		_talk_box.puhuja = null
+		_talk_box.avain = ""
 
 
 func _opt(id: String, text: String, ok := true, reason := "", hot := false) -> Dictionary:
@@ -20949,6 +20952,7 @@ func _show_message(text: String, seconds: float) -> void:
 		Sfx.viesti()
 	_msg.text = text
 	_msg_time = seconds
+	Ilmeet.viesti(text)  # 'Nimi: "..."': ruudulla olevan nimetyn hahmon suu liikkuu (ilmeet.gd)
 
 
 func _eur(v: float) -> String:
@@ -22287,6 +22291,7 @@ func _maybe_screenshot() -> void:
 			_talk_kind = _talk_state_kind()  # muuten _talk_watch sulkee testin ikkunan heti (ei puhujaa)
 			_talk_node = null
 			_talk_box.puhuja = null
+			_talk_box.avain = ""
 			_talk_box.open("Testi", Color(0.95, 0.8, 0.45), "Terve. Mitäs sulle kuuluu? Kävitkö jo pellolla, vai lähetäänkö yhdessä?",
 				[{"id": "a", "text": "Hyvää kuuluu."}, {"id": "b", "text": "En vielä."}, {"id": "c", "text": "Lähetään."}])
 			await snap.call("_viesti_keskustelu.png", 20)

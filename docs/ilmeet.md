@@ -1,24 +1,54 @@
 # Kasvojen ilmeet
 
-Tehty 2026-12-22. Päähahmoilla (pelaaja, Santtu, Helena, Sinikka, Korpi-Kalle) on kasvot kaikkialla pelissä: silmät
-räpyttävät, suu liikkuu, kun hahmo puhuu, ja ilme tulee repliikistä ja tapahtumista (ks. Pelissä). Muilla hahmoilla kasvot
-ovat liikkumattomat. Avoimet puutteet ovat tiedostossa [avoimet-viat.md](avoimet-viat.md) (osio Kasvojen ilmeet).
+Tehty 2026-12-22. Päähahmoilla (pelaaja, Santtu, Helena, Sinikka, Korpi-Kalle) ja nimetyillä sivuhahmoilla (ks. Kenellä
+on kasvot) on kasvot kaikkialla pelissä: silmät räpyttävät, suu liikkuu, kun hahmo puhuu, ja ilme tulee repliikistä ja
+tapahtumista (ks. Pelissä). Muilla hahmoilla kasvot ovat liikkumattomat. Avoimet puutteet ovat tiedostossa
+[avoimet-viat.md](avoimet-viat.md) (osio Kasvojen ilmeet).
+
+## Kenellä on kasvot
+
+Nimetyt hahmot käytiin läpi yksitellen 2026-12-22 (käyttäjä päätti jokaisesta). Kasvot on 61 hahmolla; tunnus suluissa.
+
+- **Päähahmot:** pelaaja, Santtu, Helena, Sinikka, Korpi-Kalle.
+- **Vaala:** Roivainen (`roivainen`, `Ratsia.COP`: myös Kajaanin partion konstaapeli käyttää samaa ulkonäköä ja saa samat
+  kasvot), Janttu, kauppa-auton Eila, marjanostaja Toivo, kirjastoauton Maire, vastaanoton Marjatta, Dingo-yhtye (neljä
+  jäsentä, yhteinen tunnus `dingo`), Aarne, Reiska, Kake, Jere, amikset Masa, Pertza, Make (`make_amis`) ja Jipe, mopopojat
+  Tunturi-Jani ja Pakoputki-Pete, Salmisen Sepi, Hevari-Tero, Sivikki-Timo, Katja, Sari, Joni, Esa, Minttu, Verotoimiston
+  Raimo (`vero_raimo`), Pannu-Sulo (`sulo`), Raimo, Arto, Pekka, Pentti.
+- **Kajaani:** Tero, työnjohtaja Pöllänen (`pollanen`), kouluttaja Raija, Routasielun Pete, Jonna ja rumpali Make
+  (`make_rumpali`), Video-Kainuun Kimmo, Kirppis-Aili, Hilma-mummo (`hilma`), teinit Jani ja Tiina-Mari, opettaja Hilkka,
+  Jarno, Tiina ja Jussi, alokas Kemppainen, jäänhoitaja Kauko, muikkukeiton Aune, jääkäri Heikkinen, perhokalastajien
+  Reijo (`reijo`; sama tunnus on `Looks.REIJO`:lla, vahtimestari Reijolla, jota ei enää ole kartalla), teatterin Hilma
+  (`hilma_teatteri`) ja Matti, Lönnrot (Karolineburg), reserviläiset Huotari, Pasanen ja Korhonen.
+- **Ei kasvoja (päätetty):** kirjastoauton Hilja, Anna-Liisa, Hannu-Matti sekä aseman odotussalin Rane, Make, Nisse ja Jonna.
+  Nimettömiltä rooleilta (taksikuski, kauppias, baarimikot ja muut) ei kysytty.
 
 ## Pelissä
 
 - **Kuka saa kasvot:** ulkonäön avain `"kuka"` (`Looks.PLAYER` "pelaaja", `Mokki.SANTTU_LOOK` "santtu", `Cutscene.HELENA`
-  "helena", `Looks.SINIKKA` "sinikka", `korpikeittaja.gd KALLE` "kalle"). `character.gd setup` liittää kasvot
-  (`_kasvot`), joten hahmo saa ne jokaisessa paikassa, jossa se luodaan tästä ulkonäöstä tai sen kopiosta (saunan asu,
-  minipelit, välianimaatiot). Uusi päähahmo: lisää ulkonäköön `"kuka": "<tunnus>"`. Tunnus on sama kuin repliikkien
-  ääniryhmä (`assets/aanet/<ryhmä>`), jos hahmolla on oma.
+  "helena", `Looks.SINIKKA` "sinikka", `korpikeittaja.gd KALLE` "kalle", `Looks.TERO` "tero" ja niin edelleen).
+  `character.gd setup` liittää kasvot (`_kasvot`), joten hahmo saa ne jokaisessa paikassa, jossa se luodaan tästä
+  ulkonäöstä tai sen kopiosta (saunan asu, minipelit, välianimaatiot). Uusi hahmo: lisää ulkonäköön `"kuka": "<tunnus>"`
+  ja tunnus tauluihin `ilmeet.gd NIMET` (repliikin `Nimi: `) ja `PUHUJAT` (keskusteluavain). Tunnus on sama kuin
+  repliikkien ääniryhmä (`assets/aanet/<ryhmä>`), jos hahmolla on oma. Rasvanapin pyyhehalli kopioi avaimen
+  (`rasvanappi_game.gd BODY_KEYS`), ja sen oman hahmon (Sari) tunnus on pelaajarivin `"kuka"`.
 - **Puhe:** kaikki pelin puhe kulkee `Sfx.speak`:n kautta (puhekupla `bubble.gd`, keskusteluikkuna `dialogue_box.gd`,
   välianimaation tekstitys `cutscene.gd _repliikki`). Se lähettää signaalin `puhe_alkoi(ryhma, teksti, kesto, puhuja)`,
   ja `ilmeet.gd etsi` valitsee kasvot:
-  1. puhuja on solmu (keskusteluikkuna: `main.gd _talk_open` antaa hahmon): sen kasvot;
-  2. ääniryhmä on päähahmon tunnus (`_repliikki("santtu", ...)`, kuplan `voice`) tai repliikissä on etuliite
-     `Santtu: `: se hahmo, kahdesta samasta kuplaa tai kameraa lähempi;
-  3. puhuja on paikka (kupla): kuplaa lähin hahmo kaikista hahmoista (ryhmä `hahmot_3d`, säde 1 m). Jos lähin ei ole
-     päähahmo, ei kukaan puhu: sivuhahmon repliikki ei liikuta vieressä seisovan päähahmon suuta.
+  1. puhuja on solmu: sen kasvot;
+  2. puhuja on paikka (kupla): kuplaa lähin hahmo kaikista hahmoista (ryhmä `hahmot_3d`, säde 1 m). Jos sillä ei ole
+     kasvoja, ei kukaan puhu: kasvottoman repliikki ei liikuta vieressä seisovan suuta. Paikka ratkaisee ennen
+     ääniryhmää, koska ääniryhmää lainataan (Hevari-Teron kuplilla on Pekan ääni, `villager.gd voice`);
+  3. ääniryhmä on hahmon tunnus (`_repliikki("santtu", ...)`) tai repliikissä on etuliite `Santtu: `: se hahmo. Nimi
+     haetaan taulusta `NIMET` (koko nimi, viimeinen sana ja väliviivan osat: "Alokas Kemppainen", "Kirppis-Aili"). Sama
+     etunimi voi olla usealla (Tero, Make, Raimo, Hilma, Jani, Pete): se, joka on ruudulla; kahdesta kameraa lähempi.
+- **Keskusteluikkuna:** `main.gd _talk_open` antaa ikkunalle hahmon (`puhuja`) ja keskusteluavaimen (`avain`), ja
+  `Ilmeet.keskustelija` valitsee puhujan riveittäin: repliikin `Nimi: ` (ryhmäkeskustelut: "Timo: Moro!"), muuten hahmon
+  omat kasvot, muuten avaimen hahmo taulusta `PUHUJAT`. Avainta tarvitaan, koska moni keskustelu avataan ilman hahmoa
+  (hotellin vastaanotto, kurssiluokka, tutka, mopopojat). Ryhmän rivi ilman nimeä menee ryhmän ensimmäiselle. Pelaajan
+  kasvot eivät koskaan puhu ikkunan rivejä.
+- **HUD-viesti:** `main.gd _show_message` kutsuu `Ilmeet.viesti`: viesti muotoa `Reijo: "Ei se mitään."` liikuttaa sen
+  hahmon suuta, jos hahmo on ruudulla. Muut viestit eivät tee mitään.
 - **Suun liike:** jos repliikillä on äänitiedosto, puhe kestää sen pituuden ja suun avaus seuraa äänen voimakkuutta
   (repliikit soivat omalla väylällään `Puhe`, joka lähettää `SFX`:ään; `Sfx.puhe_taso`). Ilman ääntä suu liikkuu omassa
   tavutahdissaan tekstin pituuden verran (`puheaika`, noin 16 merkkiä sekunnissa). Laulu (♪) liikuttaa suuta, äänitehoste
@@ -30,8 +60,10 @@ ovat liikkumattomat. Avoimet puutteet ovat tiedostossa [avoimet-viat.md](avoimet
   tuska, lyönti (`Punch*`) = vihainen, tanssi (`Dance`) = hymy. Koodista: `hahmo.ilmeet.hetki("tuska", 1.5)`.
 - **Kerrokset:** hetkellinen ilme (`hetki`, repliikin sävy) peittää perusilmeen (`aseta`), ja perusilme peittää animaation
   ilmeen. Puhe ja räpytys tulevat aina päälle.
-- **Ruudulle piirretyt kuplat** (iltakivat `ilta_room.gd bubble`) kutsuvat `Ilmeet.sano_hahmo(hahmo, teksti)`. Minipeli,
-  joka piirtää kuplansa itse (`MG.bubble`), tekee saman, jos puhuja voi olla päähahmo.
+- **Ruudulle piirretyt kuplat** (iltakivat `ilta_room.gd bubble`: myös Megamanta, disko, lettukestit, löylykisa, klonkku)
+  kutsuvat joka ruudulla `Ilmeet.sano_hahmo(hahmo, teksti)`. Minipeli, joka asettaa oman kuplansa kerran (`_say`), kutsuu
+  `Ilmeet.repliikki(hahmo, teksti)`: kirjastoauto (Maire), muikkukeitto (Aune) ja ammunta (reserviläiset). Muut omat kuplat:
+  V-534.
 
 ## Miten se toimii
 
@@ -66,8 +98,9 @@ ilm.arvo("suu_auki")             # kanavan paino kasvoilla juuri nyt
 ```
 
 Räpytys on päällä itsestään (`rapsytys`). Kanavia on 19 (`KANAVAT`), ilmeet ovat niiden yhdistelmiä (`ILMEET`).
-Ensimmäinen `liita` runkotyyppiä kohden rakentaa verkot (noin 0,1 s pääsäikeessä); saman tyypin seuraavat hahmot saavat ne
-välimuistista.
+Ensimmäinen `liita` runkotyyppiä kohden rakentaa verkot (noin 0,1 s); saman tyypin seuraavat hahmot saavat ne
+välimuistista. Vaalan ja Kajaanin hahmot rakennetaan taustasäikeessä (`taustarakennus.gd`), joten välimuisteja käsitellään
+vain `Lukko`:n kautta (`lukko.gd`).
 
 ## Testi
 
@@ -80,8 +113,13 @@ valitaan. Naurun ja tuskan painot valittiin näin: pelkkä hymy ja avoin suu nä
 ylähuulta nostavat `suu_ylos` ja `suu_rako` ja tuskassa `huulet_auki`.
 
 `tools/testit/aja.sh tscn tools/testit/ilmeet_peli.tscn` testaa kytkennän pelin omilla ulkonäöillä: päähahmot saavat kasvot ja
-sivuhahmo ei, kupla, keskusteluikkuna ja ääniryhmä saavat oikean hahmon puhumaan (ja vain sen), sävy tulee repliikistä,
-äänitiedoston pituus rajaa puheen, laulu, kaksi samaa hahmoa, piilotettu hahmo, osuma-animaatio ja asun vaihto (`restyle`).
+nimetön sivuhahmo (taksikuski) ei, kupla, keskusteluikkuna ja ääniryhmä saavat oikean hahmon puhumaan (ja vain sen), sävy
+tulee repliikistä, äänitiedoston pituus rajaa puheen, laulu, kaksi samaa hahmoa, piilotettu hahmo, osuma-animaatio ja asun
+vaihto (`restyle`). Nimetyistä sivuhahmoista: sama etunimi kahdella, lainattu ääniryhmä, keskusteluikkuna ilman hahmoa
+(avain), ryhmän rivit, HUD-viesti ja nimien haku.
+`tools/testit/aja.sh tscn tools/testit/ilmeet_hahmot.tscn` rakentaa 42 nimettyä sivuhahmoa pelin omista ulkonäöistä,
+tarkistaa jokaiselta kasvot, tunnuksen, muotoavaimet ja hampaat ja tekee lähikuvien koonnit `koonti_1.png` ja
+`koonti_2.png` (ilmeet vuorotellen). Hahmot, joiden ulkonäkö on kirjoitettu suoraan rakentajaan, eivät ole mukana (V-533).
 `tools/testit/aja.sh scene ilmeet_peli` ajaa saman oikeassa pelissä mökin pihalla (`tools/testit/ilmeet_pelissa.gd`): Santun
 kupla, keskusteluikkuna ja pelaajan repliikki, kuvat pelin kamerasta ja lähikuvat kasvoista.
 

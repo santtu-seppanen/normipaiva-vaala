@@ -665,7 +665,7 @@ static func real_look(id: String) -> Dictionary:
 ## Pyyhehallin ulkonäkö oikeasta hahmosta: vain vartalo ja pää (pituus, muodot, hiukset, parta, iho). Vaatteet ja
 ## asusteet (lasit, hattu, rinkka, ketju, vyö, kuviot) jäävät pois: hallissa ollaan pyyhkeissä (crawler3d.gd setup).
 const BODY_KEYS := ["model", "skin", "hair", "hair_color", "beard", "height", "belly", "bulk", "shoulders", "muscle", "bust",
-	"curves", "curls", "long_hair", "fringe", "braid", "perm_col", "chest_hair", "body_hair"]
+	"curves", "curls", "long_hair", "fringe", "braid", "perm_col", "chest_hair", "body_hair", "kuka"]
 
 
 static func towel_look(base: Dictionary) -> Dictionary:
@@ -697,6 +697,8 @@ func _setup_hall() -> void:
 			for key in ["bust", "curves", "curls", "long_hair"]:  # erikoissääntöjen pelaajien muodot ja hiukset (kolmiomittaus.gd)
 				if lk.has(key):
 					look[key] = lk[key]
+			if p.has("kuka"):
+				look["kuka"] = p.kuka  # rasvanapin oma nimetty hahmo (Sari) saa kasvot (ilmeet.gd)
 		looks.append({"towel": p.towel, "woman": woman, "look": look})
 	looks.append({"towel": Color(0.95, 0.95, 0.92), "woman": false, "look": towel_look(Looks.player())})  # pelaaja itse
 	_hall = Hall.new()

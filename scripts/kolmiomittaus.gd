@@ -102,7 +102,7 @@ const RASVA_PEOPLE := {
 			"tics": ["Vrrrrr… VTEC!", "Nyt kytkeytyy!", "Iiiiihhh-VTEC!", "Seittemäntuhatta…"],
 			"snd": ["grunt", 1.25], "lick": "Kakkosvaihde.", "towel": Color(0.85, 0.1, 0.12),
 			"look": {"hair": "short", "hair_col": Color(0.55, 0.42, 0.25), "skin": Color(0.98, 0.84, 0.74)}},
-		{"id": "sari", "name": "Sari", "gen": "Sarin", "desc": "kikattaa", "bulk": 0.9, "col": Color(1.0, 0.8, 0.4),
+		{"id": "sari", "kuka": "sari", "name": "Sari", "gen": "Sarin", "desc": "kikattaa", "bulk": 0.9, "col": Color(1.0, 0.8, 0.4),
 			"tics": ["Hihii!", "Katja, sää lupasit!", "Hihihii, kuka siellä?", "Ihan kuin piirakkaa…"],
 			"snd": ["grunt", 1.7], "lick": "Hihii! Lisää!", "towel": Color(0.95, 0.7, 0.2), "woman": true,
 			"look": {"hair": "long", "hair_col": Color(0.95, 0.85, 0.55), "skin": Color(0.98, 0.82, 0.72), "bust": 2.0, "curves": 0.6}},
