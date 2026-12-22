@@ -219,12 +219,12 @@ func _resolve() -> void:
 		_flash = 1.5
 		_msg = "VOITTO %s mk" % _eur(_win)
 		if _win >= 10.0:
-			Sfx.play("win", -4.0)
+			Sfx.palaute("voitto")
 			MG.sparks_burst(_sparks, _reel_rect(1).get_center(), Color(1.0, 0.85, 0.2), 50)
 			comment.emit("Kolme %s! Koneen valot vilkkuu ja koko Siitari kuulee kellon." % NAMES[a].to_lower() if a != "bar" else
 				"Kolme BARia! Nyt kelpaa.")
 		else:
-			Sfx.play("win_small", -6.0)
+			Sfx.palaute("onnistuminen")
 			MG.sparks_burst(_sparks, _reel_rect(0).get_center(), Color(1.0, 0.4, 0.4), 16)
 	else:
 		_phase = "idle"
@@ -264,7 +264,7 @@ func _double_result() -> void:
 	if ok:
 		_win *= 2.0
 		_flash = 1.0
-		Sfx.play("win_small", -6.0, 1.1)
+		Sfx.palaute("onnistuminen")
 		_msg = "TUPLAUS %s mk" % _eur(_win)
 		if _win >= TUPLA_MAX:
 			comment.emit("Tuplausraja täynnä. Kone maksaa voiton ulos.")
@@ -272,7 +272,7 @@ func _double_result() -> void:
 			return
 		_phase = "win"
 	else:
-		Sfx.play("lose", -6.0)
+		Sfx.palaute("virhe")
 		comment.emit("Seiska! Seiska vie aina." if _card == 7 else ["Väärin arvattu. Voitto meni.", "Ahneella on paskanen loppu."].pick_random())
 		_win = 0.0
 		_msg = "PANOS 1 mk"

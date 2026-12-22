@@ -198,7 +198,7 @@ func _close(fi: int) -> void:
 	(eu().suljettu as Dictionary)[fi] = true
 	eu().auki = -1
 	_rebuild(fi)
-	Sfx.play("win_small", -8.0)
+	Sfx.palaute("onnistuminen")
 	var s := stakes(fi)
 	K.message.emit("%s mitattu: %s (%d paalua, piiri %d m). Mitattu %d/%d lohkoa." % [_pelto(fi).field_name(), ha_text(poly_area(s)), s.size(),
 		roundi(poly_len(s, true)), measured().size(), fields().size()], 5.0)

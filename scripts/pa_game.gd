@@ -480,7 +480,7 @@ func _finish(won: bool, quit := false) -> void:
 	_title.text = "PA TOIMII!" if won else ("" if quit else "SANTTU OTTI KAMAT POIS")
 	if not quit:
 		_say("win" if won else "lose")
-		Sfx.play("win_small" if won else "lose", -4.0)
+		Sfx.palaute("onnistuminen" if won else "havio")
 	await get_tree().create_timer(0.1 if quit else 2.2).timeout
 	finished.emit(won)
 

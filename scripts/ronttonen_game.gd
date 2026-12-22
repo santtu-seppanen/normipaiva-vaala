@@ -154,7 +154,7 @@ func _finish(ok: bool) -> void:
 
 func _next(m: String) -> void:
 	mode = m
-	Sfx.play("win_small", -8.0, 1.2)
+	Sfx.palaute("onnistuminen")
 	comment.emit((LINES[m] as Array).pick_random())
 
 
@@ -249,7 +249,7 @@ func _click_nyppy() -> void:
 			if _pleats.count(true) >= PLEATS:
 				MG.sparks_burst(_sparks, _center, Color(1.0, 0.9, 0.5), 30)
 				mode = "valmis"
-				Sfx.play("win", -4.0)
+				Sfx.palaute("voitto")
 				comment.emit((LINES["valmis"] as Array).pick_random())
 				_info.text = "Valmis rönttönen!"
 			return

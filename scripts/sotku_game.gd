@@ -972,7 +972,7 @@ func _arrive(n: Node3D, id: String) -> void:
 		_r.vaarin += 1
 		front.pat = maxf(0.05, float(front.pat) - 0.12)
 		_bubble_say(front.node, VAARIN[_rng.randi_range(0, VAARIN.size() - 1)], float(front.h))
-		Sfx.play("alert", -12.0)
+		Sfx.palaute("virhe", -4.0)
 	_tray_items.erase(n)
 	var tw := create_tween()
 	tw.tween_property(n, "scale", Vector3(0.01, 0.01, 0.01), 0.25)
@@ -1085,7 +1085,7 @@ func _anim(c: Dictionary, a: String) -> void:
 func _leave(c: Dictionary, line: String) -> void:
 	_r.lahti += 1
 	_bubble_say(c.node, line, float(c.h), 3.0)
-	Sfx.play("lose", -16.0)
+	Sfx.palaute("virhe", -8.0)
 	var was_front: bool = c.state == "front"
 	c.state = "leave"
 	c.path = [(c.node as Node3D).position + Vector3(-0.3, 0, -1.0), DOOR_AT + Vector3(0, 0, -0.8)]
@@ -1107,7 +1107,7 @@ func _finish() -> void:
 	else:
 		_r.arvosana = "Välttävä"
 	_r.pass = s >= 5
-	Sfx.play("win" if _r.pass else "lose", -6.0)
+	Sfx.palaute("voitto" if _r.pass else "havio")
 	_bubble_t = 0.0  # sisaren loppurepliikki on loppupaneelissa
 	_msg_t = 0.0
 

@@ -563,7 +563,7 @@ func tick(tt: float, dt: float) -> void:
 	elif not o.ilmassa:
 		o.vaihe = "voitto"
 		o.lt = 0.0
-		Sfx.play("win_small", -6.0)
+		Sfx.palaute("onnistuminen")
 	_paikalleen(o)
 
 

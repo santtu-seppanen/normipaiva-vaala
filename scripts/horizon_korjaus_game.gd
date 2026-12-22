@@ -355,13 +355,13 @@ func _error(kind: String) -> void:
 		_busy = true
 		_after = "reset"
 		_wait = 1.2
-		Sfx.play("lose", -8.0)
+		Sfx.palaute("virhe")
 
 
 func _stage_done(key: String) -> void:
 	_say(key)
 	_busy = true
-	Sfx.play("win_small", -6.0)
+	Sfx.palaute("onnistuminen")
 	vaihe_valmis.emit(vaihe)
 	_after = "next"
 	_wait = 1.1

@@ -1022,7 +1022,7 @@ func tick(delta: float) -> void:
 			if _pt > 4.5 and _flying.is_empty():
 				_phase = "loppu"
 				_pt = 0.0
-				Sfx.play("win" if _frac() >= float(GRADES[1][0]) else "win_small", -8.0)
+				Sfx.palaute("voitto" if _frac() >= float(GRADES[1][0]) else "onnistuminen")
 		"loppu":
 			if (bot and _pt > 0.8) or (not bot and not auto and _pt > 1.0 and Input.is_action_just_pressed("interact")):
 				_end(false)

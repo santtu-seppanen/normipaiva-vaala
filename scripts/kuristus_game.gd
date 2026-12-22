@@ -181,7 +181,7 @@ func tartu() -> void:
 		_snake.kahva = _kahva
 		_kerro("Sait Makea niskasta! Kierrä auki vuorokäsin.", 2.6)
 		Sfx.play("cloth", -2.0)
-		Sfx.play("win_small", -8.0)
+		Sfx.palaute("onnistuminen")
 		_frame_cam("kierra")
 		return
 	_ohi += 1
@@ -412,7 +412,7 @@ func _voitto() -> void:
 	_valahdys = 1.0
 	_tips = snappedf(randf_range(8.0, 20.0) * (0.5 + _happi / 100.0), 0.1)
 	_kerro("Make on irti! Lavalle sataa seteleitä.", 2.6)
-	Sfx.play("win", -4.0)
+	Sfx.palaute("voitto")
 	Sfx.play("coin", -6.0)
 	kb.kuristus._huuto_t = 60.0  # hätähuudot loppuivat
 	kb.say(kt.ch, "", 0.1)

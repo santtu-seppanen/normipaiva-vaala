@@ -211,6 +211,8 @@ func _finish(ok: bool) -> void:
 	if _done:
 		return
 	_done = true
+	if ok:
+		Sfx.palaute("onnistuminen")
 	finished.emit(ok)
 	queue_free()
 

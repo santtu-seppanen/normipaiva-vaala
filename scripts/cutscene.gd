@@ -241,7 +241,7 @@ func _orbit(center: Vector3, radius: float, height: float, from_a: float, to_a: 
 func _wasted_intro(at: Vector3, reason: String, cause := "") -> void:
 	_begin()
 	_cam.current = true
-	Sfx.play("lose", 0.0)
+	Sfx.palaute("havio")
 	Engine.time_scale = 0.3
 	var tw := _tween()
 	tw.tween_property(env, "adjustment_saturation", 0.0, 1.2)

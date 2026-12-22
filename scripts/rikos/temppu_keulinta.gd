@@ -527,7 +527,7 @@ func tick(tt: float, dt: float) -> void:
 		_kaadu()
 	elif float(o.keula) >= TAVOITE:
 		o.vaihe = "maali"
-		Sfx.play("win_small", -6.0)
+		Sfx.palaute("onnistuminen")
 	elif float(o.alhaalla) > ALHAALLA_AIKA:
 		t._pieleen("Keula pysyi maassa: pelkkää ajelua ei kukaan katso. Uusi otto tötsiltä.")
 	elif float(o.s) >= MATKA:

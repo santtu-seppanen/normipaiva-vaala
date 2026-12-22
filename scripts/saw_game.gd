@@ -545,6 +545,8 @@ func _cut_through() -> void:
 	if lauta and last_ok:
 		kelpaa += 1
 	sawn.emit()
+	if not last_ok:  # vino, tai lauta väärän mittainen
+		Sfx.palaute("virhe", -4.0)
 	if crooked:
 		_say_kind("crooked")
 	elif lauta:

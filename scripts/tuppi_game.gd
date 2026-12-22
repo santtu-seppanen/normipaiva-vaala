@@ -347,7 +347,7 @@ func _end_hand() -> void:
 		"  %s: %s." % [who, Tuppi.RASY[game.rasy[lt]]]]
 	if _result.tuppeen:
 		_story = "%s %s PANTU TUPPEEN!" % [_story, who.to_upper()]
-		Sfx.play("lose" if lt == 0 else "win", -4.0)
+		Sfx.palaute("havio" if lt == 0 else "voitto")
 		return
 	# Hävinnyt pari riisuu: hahmot uudelleen riisuttuina ja kummallekin oma repliikki.
 	Sfx.play("cloth", -2.0, 0.9)

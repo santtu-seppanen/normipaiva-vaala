@@ -236,7 +236,7 @@ func _process(delta: float) -> void:
 				(_p if won else _j).celebrate()
 				_announce.text = "SÄÄ VOITTI!" if won else "%s VOITTI!" % foe.short
 				_say(_bubble_p if won else _bubble_j, _p if won else _j, (PLAYER_WIN if won else foe.win).pick_random())
-				Sfx.play("win" if won else "lose", -4.0)
+				Sfx.palaute("voitto" if won else "havio")
 			if _phase_t > 3.6:
 				_end()
 				return

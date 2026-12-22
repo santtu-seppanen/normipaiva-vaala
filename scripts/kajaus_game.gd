@@ -446,7 +446,7 @@ func _finish() -> void:
 	var s := score()
 	var grade := "Kuuntelijat soittavat kiitoksia!" if s >= 0.8 else ("Ihan kelpo aamu." if s >= 0.5 else "Pomo: \"Huomenna aamuvuoroon joku muu.\"")
 	_tell("Toivekonsertti ohi: %d / %d toivetta oikein, hiljaisuutta %d s. %s" % [_right, ROUNDS, roundi(_dead), grade], 99.0)
-	Sfx.play("win_small" if s >= 0.8 else "lose", -6.0)
+	Sfx.palaute("onnistuminen" if s >= 0.8 else "havio")
 
 
 func _end(quit: bool) -> void:

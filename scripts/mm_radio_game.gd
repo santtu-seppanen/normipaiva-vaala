@@ -299,7 +299,7 @@ func _process(delta: float) -> void:
 				_end_t = 7.0
 				_known = [4, 1]
 				_say_line("Ottelu on päättynyt! Suomi on maailmanmestari! Leijonat, 4–1!")
-				Sfx.play("win", -2.0)
+				Sfx.palaute("voitto")
 				_cheer(4.0)
 				_santtu_say("MAAILMANMESTARIT! Tätä on odotettu koko ikä!", 5.0)
 			_end_t -= delta
@@ -339,12 +339,12 @@ func _goals_tick() -> void:
 			_known = g[4]
 			if g[1] == "FIN":
 				_heard += 1
-				Sfx.play("win_small", -4.0)
+				Sfx.palaute("onnistuminen")
 				Sfx.play("yleiso", lerpf(-16.0, -9.0, q))  # halli kuuluu radiosta
 				_cheer(1.6)
 				_santtu_say(SANTTU_GOAL[_goal_i % SANTTU_GOAL.size()], 2.5)
 			else:
-				Sfx.play("lose", -8.0)
+				Sfx.palaute("virhe")
 				_santtu_say("No niin, ne teki yhen. Ei haittaa.", 2.5)
 		else:
 			_missed_recap = true

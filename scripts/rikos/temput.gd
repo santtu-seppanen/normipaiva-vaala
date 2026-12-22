@@ -654,7 +654,7 @@ func _pieleen(t: String) -> void:
 	_otto_lopeta()
 	_otto = {}
 	_siivoa(o, true)
-	Sfx.play("lose", -8.0)
+	Sfx.palaute("havio", -4.0)
 	game._show_message("OTTO MENI PIELEEN. " + t, 4.0)
 
 
@@ -710,7 +710,7 @@ func _valmis() -> void:
 	var o := _otto
 	_otto_lopeta()
 	_otto = {}
-	Sfx.play("win", -4.0)
+	Sfx.palaute("voitto")
 	var id: String = o.id
 	var eka := not tehdyt.has(id)
 	tehdyt[id] = game.day
@@ -1265,7 +1265,7 @@ func _t5_tick(t: float, dt: float) -> void:
 				if n >= T5_MAX:
 					_otto.vaihe = "voitto"
 					_otto["vt"] = 0.0
-					Sfx.play("win_small", -6.0)
+					Sfx.palaute("onnistuminen")
 				else:
 					_otto.vaihe = "nosto"
 					_otto["nt"] = 0.0

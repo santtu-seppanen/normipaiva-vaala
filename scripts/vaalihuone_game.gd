@@ -400,7 +400,7 @@ func _notef(t: String, good: bool) -> void:
 	_note_col = Color(0.45, 1.0, 0.55) if good else Color(1.0, 0.45, 0.4)
 	if not good:
 		_shake = 0.3
-		Sfx.play("alert", -10.0, 1.1)
+		Sfx.palaute("virhe")
 
 
 func _queue_pos(i: int) -> Vector3:
@@ -652,7 +652,7 @@ func _finish_day() -> void:
 	_lopussa = true
 	_loppu_t = 0.0
 	_me_x = ME_POS.x
-	Sfx.play("win" if grade() == "Kiitettävä" else "win_small", -8.0)
+	Sfx.palaute("voitto" if grade() == "Kiitettävä" else "onnistuminen")
 	_pj.play("Idle_Talking", 0.2)
 
 

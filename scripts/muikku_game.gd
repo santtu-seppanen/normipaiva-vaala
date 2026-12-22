@@ -726,7 +726,7 @@ func _tear() -> void:
 			if f.node != null:
 				f.node.queue_free()
 				f.node = null
-	Sfx.play("lose", -8.0)
+	Sfx.palaute("virhe")
 	_say("Ritsch! Verkko repesi, ja muikut karkasivat reiästä. Aarne ei tykkää.", 2.4)
 
 
@@ -747,7 +747,7 @@ func _net_done() -> void:
 	_me.position = Vector3(0, 0.05, 0.25)
 	_me.rotation.y = 0.0
 	_me.play("Sitting_Idle", 0.15)
-	Sfx.play("win_small", -6.0)
+	Sfx.palaute("onnistuminen")
 	_say("Verkko nostettu. %s" % ("Seuraavan verkon lippu näkyy järvellä." if _r.nets < _nets.size() else "Kaikki verkot veneessä: takaisin laituriin."), 3.0)
 
 

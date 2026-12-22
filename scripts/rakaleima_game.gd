@@ -233,7 +233,7 @@ func _release() -> void:
 
 
 func _caught() -> void:
-	Sfx.play("alert")
+	Sfx.palaute("havio")
 	_tip.text = "Teini: \"Hei! Mitä sää teet mun kädelle?!\""
 	_end_res = {"ok": false, "caught": true}
 	_end_t = 1.8

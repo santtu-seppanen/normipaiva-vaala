@@ -242,7 +242,7 @@ func _press_step(delta: float) -> void:
 		if _press <= 0.0:
 			_press_dir = 0.0
 			_phase = "valmis"
-			Sfx.play("win_small", -4.0)
+			Sfx.palaute("onnistuminen")
 			_comment("Liitos pitää! Filmi takaisin projektoriin.")
 			_info.text = "Filmi liimattu · hukkayritykset %d" % _misses
 			_keys.set_text("")
