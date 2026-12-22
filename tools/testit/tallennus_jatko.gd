@@ -657,7 +657,7 @@ func _valmistele_vaala_jalan() -> bool:
 	# Juoksukaljat kesken: kauppias odottaa 25 m päässä (pitkä etumatka, ettei tappelu ala testin aikana).
 	main._chase_loot = {"kalja": true, "cart": [], "bag": {}}
 	main._chase_viina = 1
-	main._start_shop_chase(main.walker_out.global_position + Vector3(25.0, 0.0, 0.0), false)
+	main._start_shop_chase(main.walker_out.global_position + Vector3(25.0, 0.0, 0.0))
 	main._shop_chaser.delay = 300.0
 	await _fysiikka(5)
 	tj.odotus = {"mopo": main.mopo_trip.mopo.global_position, "kauppias": main._shop_chaser.global_position}

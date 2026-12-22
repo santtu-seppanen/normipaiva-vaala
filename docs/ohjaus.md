@@ -13,7 +13,7 @@
 | E (kolmiomittauksen aikana) | Sytkäri: lue etäisyys tästä paikasta (vihje näkyy, kun muuta toimintoa ei ole) |
 | M | kartta: sen kartan alue, jolla olet (Neittävä tai Vaala; rajalla merkki "Vaalaan"/"Neittävälle"; rulla tai Q/E zoomaa, WASD tai vetäminen siirtää; klikkaus asettaa oman kohteen kompassiin, oikea painike tai klikkaus kohteen päälle poistaa, ja se poistuu kartalta lähdettäessä) |
 | B | matkaopas (kun sen on saanut taksikuskilta): retkikohteet, hinnat, kestot ja leimat; A/D tai nuolet selaavat, Esc / B sulkee |
-| I / Tab, O | reppu ja Normipäiväkirja ovat yksi vihko: I avaa sen reppusivulta, O päiväkirjan sivulta. Auki ollessa I / O vaihtaa sivua, saman sivun näppäin ja Esc sulkevat. Välilehti: klikkaus, 1–7 tai ←/→ (5 = Korkit, korkkikansio; 7 = Riskit, huumekaupan riskit) |
+| I / Tab, O | reppu ja Normipäiväkirja ovat yksi vihko: I avaa sen reppusivulta, O päiväkirjan sivulta. Auki ollessa I / O vaihtaa sivua, saman sivun näppäin ja Esc sulkevat. Välilehti: klikkaus, 1–6 tai ←/→ (4 = Korkit, korkkikansio; 6 = Riskit, huumekaupan riskit) |
 | G | kellon kiihdytys päälle / pois (kello kulkee 8-kertaisella nopeudella; välikuvat ja minipelit sammuttavat) |
 | V | FPS-näkymä / kolmas persoona |
 | Hiiri | kamera (Esc vapauttaa hiiren valikkoon) |

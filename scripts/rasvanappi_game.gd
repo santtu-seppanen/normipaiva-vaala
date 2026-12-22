@@ -644,7 +644,7 @@ static func real_look(id: String) -> Dictionary:
 		"sinikka":
 			return Looks.SINIKKA
 		"raimo":
-			return load("res://scripts/kota.gd").RAIMO
+			return Looks.RAIMO
 		"helena":
 			return load("res://scripts/cutscene.gd").HELENA
 		"minttu":
