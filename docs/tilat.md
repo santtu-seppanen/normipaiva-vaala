@@ -82,6 +82,11 @@ Toimintojen vaikutukset tiloihin:
 | Kalja pojille / pojan kivi osuu | moraali − / kipu − |
 | Kodan tarina | stressi + |
 | Nuotion tai kodan tulen sytytys | stressi + |
+| Kirjastoauton lainan lukeminen (kerran päivässä) / Santun varaus jäi autoon | stressi +, moraali +, kello +30 min / stressi − |
+| Valentin Vaalan elokuva / rönttösten leivonta / muskeliveneajelu / muikkusaalis verkot ehjinä | stressi + |
+| Urheilutalon limsa / tanssi Marilynissa / Kajaanin baarissa olo | stressi + / stressi +, moraali + / stressi + (hitaasti, kuten Siitarissa) |
+| Maken kuristus Titty Twisterissä: tanssijan ensimmäinen pelastus | stressi +, moraali + |
+| Siitarin pitsahaaste jäi kesken | stressi − |
 | Lintujen katselu tornista (kerran päivässä) | vireys +, stressi + |
 | Sahaus ja halkominen (per pölkky) | stamina −, väsymys −, stressi + |
 | Marjojen tai sienten poiminta | väsymys −, stamina −, vireys +, kello +7–20 min; ilman hyttysmyrkkyä stressi − (suolla kaksinkertainen) |
