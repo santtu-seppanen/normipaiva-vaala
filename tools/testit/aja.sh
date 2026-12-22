@@ -16,7 +16,8 @@
 #   --video (scene ja tscn: ajaa Movie Maker -tilassa, 30 fps, <nimi>.avi ajokansioon ja tarkistaa sen; aikaraja oletus 900 s),
 #   --kiintea (scene ja tscn ilman videota: --fixed-fps 60, pelin aika kulkee 1/60 s ruudussa koneen nopeudesta riippumatta;
 #   toistettavat luvut, kun testi myös siementää satunnaisuuden)
-# Ympäristö: AJO_KANSIO (oletus ${TMPDIR:-/tmp}/normipaiva_ajot), GODOT_AIKARAJA (oletus 600 s), AJO_RESOLUUTIO (--video, oletus 1280x720),
+# Ympäristö: AJO_KANSIO (oletus ${TMPDIR:-/tmp}/normipaiva_ajot), GODOT_AIKARAJA (oletus 600 s), AJO_JATKA=1 (jatka
+# edellisen testiajon tallennuksesta, oletus tyhjä tallennus), AJO_RESOLUUTIO (--video, oletus 1280x720),
 # AJO_VIDEOMUOTO (--video scene: avi tai ogv; ogv = Godotin oma Theora-kirjoitin).
 set -uo pipefail
 
@@ -28,6 +29,9 @@ cd "$dir/../.."
 juuri="${AJO_KANSIO:-${TMPDIR:-${TMP:-/tmp}}/normipaiva_ajot}"
 mkdir -p "$juuri/home"
 export HOME="$juuri/home"  # testi ei koske pelaajan omaan tallennukseen
+# Testi alkaa tyhjästä tallennuksesta, ei edellisen ajon jäljiltä (V-482). Siirron tekee godot_jono.sh jonon lukon alla.
+# JATKA (lapipeluu.gd ja ennakkovalikko.gd: "Jatka peliä") tarvitsee edellisen tallennuksen.
+[[ "${AJO_JATKA:-0}" == 1 || -n "${JATKA:-}" ]] || export AJO_UUSI_TALLENNUS="$HOME"
 leima="$(date +%Y%m%d_%H%M%S)"
 
 headless=0
@@ -84,7 +88,7 @@ case "$laji" in
 		fi
 		;;
 	*)
-		sed -n '2,23p' "$0"
+		sed -n '2,21p' "$0"
 		exit 2
 		;;
 esac
