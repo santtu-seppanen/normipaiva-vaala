@@ -9,6 +9,7 @@ const Kajaani := preload("res://scripts/kajaani.gd")
 
 const HAIVE_DB := 18.0  # dB/s: paikan vaihtuessa vanha häipyy ja uusi nousee
 const HILJAA := -60.0
+const TASO_DB := 2.0  # kaikkien kerrosten korotus: luonto noin 14 dB puheen alla (mitattu äänityksestä mokkiaanet_nayte)
 const TUTKI_S := 0.5
 const NAYTTEET := [12.0, 30.0, 60.0]  # säteet, joilta maankäyttö luetaan kameran ympäriltä
 
@@ -70,7 +71,7 @@ func _process(delta: float) -> void:
 		var p: AudioStreamPlayer = _soi[a]
 		var db: float = _kohde.get(a, HILJAA)
 		if db > HILJAA:
-			db += 2.5 * sin(_aika * TAU / (37.0 + 11.0 * (hash(a) % 5)) + float(hash(a) % 7))  # hidas vaellus
+			db += TASO_DB + 2.5 * sin(_aika * TAU / (37.0 + 11.0 * (hash(a) % 5)) + float(hash(a) % 7))  # hidas vaellus
 		p.volume_db = move_toward(p.volume_db, db, HAIVE_DB * delta)
 		if p.volume_db <= HILJAA + 0.5 and not _kohde.has(a):
 			p.queue_free()

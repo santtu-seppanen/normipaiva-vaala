@@ -12,7 +12,7 @@ lisenssit: `assets/sounds/LICENSE.md` ja koneen kirjoittama `assets/sounds/LICEN
   `tools/aanet/ehdokkaat.json`, ja `python3 tools/aanet/rakenna_efektit.py` tekee niistä pelin tiedostot (leikkaus,
   saumaton silmukka, taso, lisenssitaulukko).
 - Tasot tiedostoissa: moottorit −18 LUFS, taustat −23 LUFS, kertaäänet −18 ja askeleet −22 (hetkellinen äänekkyys).
-  Kutsun dB asettaa voimakkuuden suhteessa näihin: iso tapahtuma 0…−4, esine kädessä −5…−8, käyttöliittymän pieni ääni
+  Puheet ovat noin −21 LUFS. Kutsun dB asettaa voimakkuuden suhteessa näihin: iso tapahtuma 0…−4, esine kädessä −5…−8, käyttöliittymän pieni ääni
   −8…−14. Vanhat Kenneyn ja OpenGameArtin tiedostot ovat eri tasoilla (`door_close` on 8 dB kovempi kuin `autonovi`).
 
 ## Koodi
