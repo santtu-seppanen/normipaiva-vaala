@@ -65,8 +65,30 @@ leivottiin vanhalla ja uudella skriptillä, ja glb:t olivat tavu tavulta samat (
 - `mpfb_rig.gd`: `HEIGHT` 1,578 → 1,648 ja `SOLE` mitattu uudelleen (`mpfb_hahmot.tscn maa`, korjauksen jälkeen 0–2 mm).
 - Hyllyntä (`character.gd _mpfb_bust_geo`), käärmetanssi (`kaarmetanssi.gd`), pyyttoni (`pyyttoni.gd`) ja `Lapimenot` lukevat mitat
   luista ja verkosta, joten koodia ei tarvinnut muuttaa. Hyllynnän säde on nyt 10,0 cm.
-- Bikinit (`make_bikini`) ovat samat kuin ennen; niiden puutteet tällä rungolla ovat rivillä V-310. Rungon omat puutteet ovat
-  riveillä V-370 ja V-371, käärmeen läpimenot V-303.
+- Bikinit: tanssijalla on omat mikrokupit ja stringi (`BIKINI_TYYLI`, kohta "Bikinit" alla); muiden naistyyppien bikinien
+  puutteet ovat rivillä V-310. Rungon omat puutteet ovat riveillä V-370 ja V-371, käärmeen läpimenot V-303.
+
+### Bikinit (`make_bikini`, `BIKINI_TYYLI`, 2026-12-22)
+
+`BIKINI_TYYLI = {"f_strippari": {"ala": "string", "yla": "mikro"}}`; muut naistyypit saavat tavalliset bikinit.
+
+- **Yläosa `mikro`** (`_bikini_mikro`): tasakylkinen kolmio, jonka sisäympyrän keskus on nännipihan keskus. Pihan ja nännin
+  reunasta kupin reunaan on vähintään 8 mm (`MG`) edestä katsottuna, ja koko valitaan lähimmäs 50 %:a tavallisten kuppien
+  pinta-alasta. Leivottuna 51 % (aiempi versio 61 %, `MG` 10,5 mm). Pienempi ei mahdu: 44 %:lla peittovara jäi 6,6 mm:iin.
+  `bikini_mitat.py` mittaa nännimateriaalista kupin reunaan 3D:nä 8,0 mm. Nauhat 5,5 mm: kupin kärjestä niskaan, alakulmista
+  selkään ja kuppien välissä.
+- **Alaosa `string`** (`_bikini_string`): etulappu, haarakaistale häpyosan alla, kapeneminen stringiksi ja string
+  pakaravaossa, sivunauhat solmuineen. Haarakaistaleen puolileveys on häpyosan puolileveys + 11 mm (`m_g`). Nivustaipeen
+  kulma rajaa sen kuitenkin enintään 1 mm kulman yli, ja kapeneminen alkaa 10 mm häpyosan takapään jälkeen. String on 10 mm
+  (`s2`). Leivottuna häpyosan peittovara kankaan reunaan on sivuilla 6,3 mm (aiemmin 5,1 mm) ja string pinnalla
+  kapeimmillaan 9,4 mm (aiemmin 8,9 mm). Kokeiltu: kulman yli 3 mm antoi 6,2 mm ja koukut haaran kulmiin, ja 7 mm rikkoi verkon
+  (piste z 1,31 m:iin), joten 10 mm:n sivuvara vaatii haarakaistaleen uudelleen tekemisen (V-391).
+- **Mittaus ja kuvat**: `blender --background --factory-startup --python tools/blender/bikini_mitat.py -- f_strippari.glb
+  f_strippari_lisa.glb` (MITTA-rivit) ja `tools/blender/glb_lahikuva.py -- <ulos> 0,0,0.84 0.26 a.glb b.glb` (lähikuvat
+  alaosasta; yläosa `0,0,1.24 0.42`). Leivonnan loki: `mikro: piha ... pihan reunasta`, `string: haara ...`.
+- Leivonta Linuxissa (Blender 5.2.6 linux-x64, MPFB 2.0.18 `extension install-file`, assetit `MPFB_DATA`:aan, erillinen
+  `BLENDER_USER_RESOURCES`) toistaa mainin `f_strippari.glb`:n: sama osien määrä, pistemäärät ja rajauslaatikot, vain pisteiden
+  järjestys voi vaihdella. `--lisat f_strippari` ei muuttunut sisällöltään, joten `_lisa.glb` jätettiin ennalleen.
 
 ## Aiempi tila 2026-12-20: 45 %:n karikatyyri (korvattu)
 

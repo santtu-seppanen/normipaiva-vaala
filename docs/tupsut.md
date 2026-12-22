@@ -25,6 +25,11 @@ palauttaa false eikä riisu, jos lappuja ei ole tai ne eivät näy (sisältövar
   reunassa punottu nauha ja harvoin välähtävä paljetti. Keskellä helmi, josta tupsu lähtee.
 - Lappu on sovitettu yläosan kuppien alle (`geo.under_cup`, `conflicts` 0), mutta kuppi peittää pihan ulkoyläreunassa
   vain 0–2 mm:llä, joten lappu, helmi ja tupsu piirretään vasta, kun yläosa lähtee (samassa ruudussa: `set_revealed`).
+  Tanssijan mikrokupeilla (2026-12-22, docs/suunnitelma-strippari-vartalo.md) lapun ulkoreunasta 20 pistettä jää kokonaan
+  kupin ulkopuolelle (`cup_miss` 20, vanhoilla kupeilla 4). Sekään ei näy, koska lappu piirretään vasta riisuttaessa.
+  Jos kupit tai yläosan selkänauha muuttuvat, aja `scene kaarmetanssi` uudelleen (rivit `TUPSU peitto` ja `RIISU kädet`):
+  lappu sovitetaan kuppien alle `Shirt_bikini`-verkosta, ja `kaarmetanssi.gd _find_knot` etsii solmun selkänauhan
+  alimmista pisteistä (z < -0,05, x ±4 cm).
 
 ## Tupsu
 
