@@ -196,7 +196,7 @@ func _changeover(at: float) -> void:
 	if errs.is_empty():
 		_results.append("perfect")
 		_comment("Täydellinen vaihto. Kukaan salissa ei huomannut mitään, ja niin sen kuuluu mennä.", 2.6, Color(0.75, 1.0, 0.7))
-		Sfx.play("win_small", -12.0)
+		Sfx.palaute("onnistuminen", -7.0)
 	else:
 		_results.append("error")
 		_comment(" ".join(errs), 2.8, Color(1.0, 0.85, 0.5))
@@ -219,7 +219,7 @@ func _runout() -> void:
 	_leader = 1.6
 	kino.set_screen(2.0, _reel)
 	kino.audience_say(["Buuu!", "*viheltää*", "Kuva!", "Hei koppi!"], 2.5)
-	Sfx.play("lose", -6.0)
+	Sfx.palaute("virhe")
 	_shake = 1.0
 	_comment("Filmi loppui ja kangas jäi valkoiseksi! Isäntä ryntäsi koppiin ja vaihtoi itse.", 3.0, Color(1.0, 0.6, 0.5))
 	_phase = "vaihdettu"

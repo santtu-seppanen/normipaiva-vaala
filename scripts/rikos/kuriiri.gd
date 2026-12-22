@@ -148,7 +148,7 @@ func _ota() -> void:
 	ratsia_tehty = false
 	torjuttu = false
 	_pakota_ms = -100000
-	Sfx.play("pickup", -6.0)
+	Sfx.nappi("poiminta")
 	game._save_game()
 	game._talk_box.reply(POMO_OTA, game._talk_options(),
 		"Paketti reppuun: Kajaanin linja-autoaseman lokero 14, tänään. Viemättä jäänyt paketti = %d mk velkaa." % VELKA)

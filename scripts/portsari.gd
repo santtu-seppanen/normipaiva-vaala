@@ -117,7 +117,7 @@ func _look(delta: float) -> void:
 		if suspicion >= 100.0:
 			suspicion = 0.0
 			_cooldown = 6.0
-			Sfx.play("alert")
+			Sfx.palaute("havio")
 			say("Leimaa ei näy! Ulos, ja heti!")
 			busted.emit()
 	else:

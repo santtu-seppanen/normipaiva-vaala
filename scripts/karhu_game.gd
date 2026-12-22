@@ -151,7 +151,7 @@ func _shoot() -> void:
 	else:
 		_say("Upea kuva! (%d)" % score, 2.0)
 		MG.sparks_burst(_sparks, _aim, Color(1.0, 0.9, 0.4), 22)
-		Sfx.play("win_small", -6.0)
+		Sfx.palaute("onnistuminen")
 
 
 # --- Piirto -------------------------------------------------------------------------------

@@ -208,7 +208,7 @@ func _sting() -> void:
 	if stings >= STINGS_MAX:
 		result = "pako"
 		_end_t = 0.0
-		Sfx.play("alert", -4.0, 1.4)
+		Sfx.palaute("vaara")
 		_task.text = "PANIIKKI! JÄRVEEN!"
 		_say_kind("panic")
 	else:
@@ -221,7 +221,7 @@ func _kill_nest() -> void:
 	result = "ok"
 	_end_t = 0.0
 	_anger = 0.0
-	Sfx.play("win_small", -4.0)
+	Sfx.palaute("onnistuminen")
 	_task.text = "Pesä tuhottu! %s lopettaa." % Settings.action_key("mount")
 	_say_kind("done")
 	var nest: Node3D = kota.wasp_nest

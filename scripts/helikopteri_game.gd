@@ -575,10 +575,10 @@ func _finish_trick() -> void:
 	print(rivi)
 	if _me.score > _sa.score:
 		_puhu(SAA_VOITTAA.pick_random(), 2.8)
-		Sfx.play("win_small", -6.0)
+		Sfx.palaute("onnistuminen")
 	elif _sa.score > _me.score:
 		_puhu(SANTTU_VOITTAA.pick_random(), 2.8)
-		Sfx.play("lose", -8.0)
+		Sfx.palaute("virhe")
 	else:
 		_puhu(TASAN.pick_random(), 2.8)
 	_info = "%s: sää %d, Santtu %d%s" % [t.nimi, _me.score, _sa.score, "  (Propelli +1)" if _me.propelli else ""]
@@ -589,10 +589,10 @@ func _final() -> void:
 	_next_phase("loppu")
 	if _me.total > _sa.total:
 		_puhu("Myönnetään. Sää oot Paapelin helikopterikuningas. Mää haen kaljat.", 4.5)
-		Sfx.play("win", -4.0)
+		Sfx.palaute("voitto")
 	elif _sa.total > _me.total:
 		_puhu("Paapelin helikopterikuningas puolusti titteliä. Kaljat, kiitos.", 4.5)
-		Sfx.play("lose", -6.0)
+		Sfx.palaute("havio")
 	else:
 		_puhu("Tasapeli. Kumpikin hakee oman kaljansa.", 4.5)
 	_info = "Loppupisteet: sää %d, Santtu %d" % [_me.total, _sa.total]

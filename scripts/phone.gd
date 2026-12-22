@@ -112,7 +112,7 @@ func _bump(key: String) -> void:
 	_press = key
 	_press_t = 0.25
 	_shake = 1.0
-	Sfx.play("pickup", -14.0, 1.6)
+	Sfx.nappi("valinta", -3.0)
 
 
 ## Kuulokkeet päässä, pelin oma musiikki tai valikon tauko: puhelin vaikenee siksi aikaa.

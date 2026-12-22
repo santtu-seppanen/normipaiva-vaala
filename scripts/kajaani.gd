@@ -7017,6 +7017,11 @@ var keittokoju: Node3D  # muikkukeittokoju torin rannan puoleisella reunalla (ke
 const TORI_ASFALTTI := 0.095  # torin asfalttikeskustan korkeus maaston (h) yllä
 var marjapoyta: Node3D  # pelaajan oma toripaikka rannan puoleisessa rivissä (torimyynti_game.gd); +Z = asiakkaiden puoli
 var tori_people: Array = []  # [hahmo, x0, x1, matka, suunta, z, juuri, maa]
+## Torikaupan osat (V-521): [solmu, paikan solmu, puolileveys]. Pöydät, teltat, pakettiautot ja myyjät ostajineen,
+## kahvikojun jono ja osa käytävän kulkijoista ovat torilla vain torikaupan aikaan (set_torikauppa).
+var tori_kauppa: Array = []
+const TORI_ILTA_VAKI := 3  # käytävän kulkijoista jäävät myös torikaupan ulkopuolella
+var _torikauppa_heti := true  # tultiin torille muualta (enter_at): vaihto kerralla, ei yksi kerrallaan
 
 
 func _build_tori() -> void:
@@ -7101,6 +7106,8 @@ func _build_tori() -> void:
 			node.position = at.call(cx, rz)
 			node.rotation.y = 0.0 if rz < 0.0 else PI  # myyntipuoli käytävälle
 			root.add_child(node)
+			if item[0] != "oma":
+				tori_kauppa.append([node, node, w / 2.0 + 1.0])
 			if item[0] == "oma":
 				_build_marjapoyta(root, cx, rz, ay)
 			match item[0]:
@@ -7151,7 +7158,8 @@ func _build_tori() -> void:
 				var cg: Vector3 = root.transform * cp
 				var ccol: Color = car_cols[rng.randi() % car_cols.size()]
 				if side < 0.0 or absf(x2) > 7.5:  # keittokojun edusta (rannan puoli) jää jonolle vapaaksi
-					B.parked_car(self, cg, root.rotation.y + (PI if side > 0.0 else 0.0), ccol)
+					# Suunta torin akselista (juuren kehys voi olla peilattu); parked_car ottaa asteita.
+					B.parked_car(self, cg, rad_to_deg(atan2(ay.x, ay.y)) + (180.0 if side > 0.0 else 0.0), ccol)
 			x2 += 2.6
 	# Kahvikoju ja grillikioski katujen puoleisissa kulmissa.
 	for e: Array in [[-hx + 3.5, "kahvi"], [hx - 3.5, "grilli"]]:
@@ -7162,8 +7170,13 @@ func _build_tori() -> void:
 		kn.rotation.y = -PI / 2.0 if kx < 0.0 else PI / 2.0  # luukku torille päin
 		root.add_child(kn)
 		_tori_kiosk(kn, e[1])
+		var jono := kn
+		if e[1] == "kahvi":  # kahvikoju palvelee torikaupan aikaan, grilli myös illalla
+			jono = Node3D.new()
+			kn.add_child(jono)
+			tori_kauppa.append([jono, kn, 3.0])
 		for q in 3:
-			var cu := Looks.make(kn, _tori_look(rng, true))
+			var cu := Looks.make(jono, _tori_look(rng, true))
 			cu.position = Vector3(-0.8 + q * 0.8, 0, 2.2 + q * 0.6)
 			cu.play("Idle", 0.0)
 			cu.anim.advance(rng.randf_range(0.0, 2.0))
@@ -7221,7 +7234,13 @@ func _build_tori() -> void:
 	# Kulkijoita käytävällä.
 	for k in 10:
 		var lz: float = -hz * 0.15 + rng.randf_range(-1.2, 1.2) if k % 2 == 0 else hz * 0.45 + rng.randf_range(-1.0, 1.0)
-		var ch := Looks.make(root, _tori_look(rng, true))
+		var vaki := root
+		if k >= TORI_ILTA_VAKI:
+			vaki = Node3D.new()
+			root.add_child(vaki)
+		var ch := Looks.make(vaki, _tori_look(rng, true))
+		if vaki != root:
+			tori_kauppa.append([vaki, ch, 1.0])
 		ch.play("Walk", 0.0)
 		tori_people.append([ch, -hx + 5.0, hx - 5.0, rng.randf_range(0.0, sz.x - 10.0), 1.0 if k % 3 else -1.0, lz, root, ground])
 	# Torin kehys (ax, ay) on peilattu, kun ranta on akselien "väärällä" puolella: tekstit (GRILLI, KAHVI, hintalaput,
@@ -7272,6 +7291,41 @@ func set_marjapoyta(auki: bool) -> void:
 	poyta.process_mode = Node.PROCESS_MODE_INHERIT if auki else Node.PROCESS_MODE_DISABLED
 	if spots.has("torimyynti"):
 		spots["torimyynti"][1] = MARJAPOYTA_AUKI if auki else MARJAPOYTA_KIINNI
+
+
+## Muu torikauppa samaan aikaan kuin oma pöytä (V-521, main.gd is_open "torimyynti"). Myyjät tulevat ja lähtevät yksi
+## kerrallaan, kun pelaaja ei katso: osa vaihtuu vasta, kun se ei ole kuvassa tai on kaukana. Torille muualta tultaessa
+## (_torikauppa_heti) kaikki vaihtuu kerralla. Kahvikoju, grilli, keittokoju, penkit ja parkkiautot ovat paikallaan aina.
+const TORIKAUPPA_KAUKANA := 90.0
+
+
+func set_torikauppa(auki: bool) -> void:
+	var heti := _torikauppa_heti
+	_torikauppa_heti = false
+	var cam: Camera3D = null
+	for osa: Array in tori_kauppa:
+		var n: Node3D = osa[0]
+		if n.visible == auki:
+			continue
+		if not heti:
+			if cam == null:
+				cam = get_viewport().get_camera_3d()
+			if cam != null and _tori_osa_kuvassa(cam, osa[1], osa[2]):
+				continue
+		n.visible = auki
+		n.process_mode = Node.PROCESS_MODE_INHERIT if auki else Node.PROCESS_MODE_DISABLED
+
+
+## Näkyykö torin osa kamerassa: keskikohta tai jokin sen reunoista (puolileveys r, kolme korkeutta) kuvakulmassa.
+func _tori_osa_kuvassa(cam: Camera3D, n: Node3D, r: float) -> bool:
+	var c := n.global_position
+	if c.distance_to(cam.global_position) > TORIKAUPPA_KAUKANA:
+		return false
+	for d: Vector3 in [Vector3.ZERO, Vector3(r, 0, 0), Vector3(-r, 0, 0), Vector3(0, 0, r), Vector3(0, 0, -r)]:
+		for y: float in [0.1, 1.2, 2.8]:
+			if cam.is_position_in_frustum(c + d + Vector3(0, y, 0)):
+				return true
+	return false
 
 
 ## Kainuun Sanomien jakelu (#111 idea 10, lehdenjako_game.gd): kyltti tolpassa talon (Kauppakatu 34) seinustalla ja
@@ -11354,6 +11408,7 @@ func enter_at(pos: Vector3, yaw: float) -> void:
 		_mopo_off(false)
 	active = true
 	busy = false
+	_torikauppa_heti = true
 	_enter_frame = Engine.get_process_frames()
 	walker.process_mode = Node.PROCESS_MODE_INHERIT
 	walker.visible = true

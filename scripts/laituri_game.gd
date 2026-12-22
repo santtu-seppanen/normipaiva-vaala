@@ -736,7 +736,7 @@ func _hammer_hit(i: int, k: int, d: float) -> void:
 	fixed_plank.emit()
 	if is_done(state):
 		all_done = true
-		Sfx.play("win_small", -4.0)
+		Sfx.palaute("onnistuminen")
 		_say_kind("done")
 		return
 	_say_kind("plank_done")

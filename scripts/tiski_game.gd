@@ -578,7 +578,7 @@ func _splash(at: Vector3, n: int) -> void:
 func _lift() -> void:
 	if _dirt > 0.15:
 		_say(LINES.lazy.pick_random())
-		Sfx.play("alert", -12.0, 1.6)
+		Sfx.palaute("virhe", -4.0)
 		return
 	# Märkä astia lipsahtaa humalassa (ja mummon kukkalautanen aina vähän helpommin): särkyy altaan reunaan.
 	var slip := drunk * 0.45 + (0.08 if _cur()[0].begins_with("mummon") else 0.02)
@@ -593,7 +593,7 @@ func _lift() -> void:
 		return
 	# Kamera kääntyy kaappiin, astia nousee paikalleen ritilälle ja katse palaa altaaseen.
 	washed += 1
-	Sfx.play("pickup", -8.0, 1.2)
+	Sfx.play("kilahdus", -12.0, 1.2)
 	_busy_t = 1.4
 	_rack_list.append(_cur())
 	var slot := _rebuild_rack()
@@ -645,5 +645,7 @@ func _finish() -> void:
 	_done = true
 	if is_instance_valid(_prev_cam):
 		_prev_cam.current = true
+	if dishes_left <= 0:
+		Sfx.palaute("onnistuminen" if washed > broken else "virhe")
 	finished.emit(washed, broken)
 	queue_free()

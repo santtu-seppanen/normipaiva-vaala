@@ -21,9 +21,13 @@ uniform vec3 jiggle_vatsa = vec3(0.0);
 uniform vec3 jiggle_pakara = vec3(0.0);
 uniform bool jiggle_debug = false;  // painot väreinä: magenta rinta, syaani vatsa, vihreä pakara
 varying vec3 jig_w;
+// Suun sisäpinta (ilmeet.gd): CUSTOM1.a = 1 suuontelon pisteissä. Ihotekstuurin punainen sisäpinta tummennetaan, koska
+// suun sisään ei tule varjoa (ilman tätä avoin suu loistaa punaisena).
+varying float suu_sisa;
 
 void vertex() {
 	jig_w = CUSTOM1.rgb;
+	suu_sisa = CUSTOM1.a;
 	VERTEX += (jiggle_rinta + jiggle_rinta_ero * clamp(dot(VERTEX, jiggle_rinta_taso.xyz) + jiggle_rinta_taso.w, -1.0, 1.0)) * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;
 }
 
@@ -91,6 +95,12 @@ void fragment() {
 			ALBEDO = mix(under, hair_color, s * 0.85);
 			ROUGHNESS = mix(rough, 0.8, s);
 		}
+	}
+	if (suu_sisa > 0.001) {
+		float ss = smoothstep(0.0, 0.6, suu_sisa);
+		ALBEDO = mix(ALBEDO, vec3(0.085, 0.022, 0.022), ss);
+		ROUGHNESS = mix(ROUGHNESS, 0.75, ss);
+		SPECULAR = mix(0.5, 0.1, ss);
 	}
 	if (jiggle_debug) {
 		ALBEDO = mix(vec3(0.5), vec3(1.0, 0.0, 1.0), jig_w.r) * (1.0 - jig_w.g) + vec3(0.0, 1.0, 1.0) * jig_w.g;

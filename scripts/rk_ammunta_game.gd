@@ -860,7 +860,7 @@ func _reveal(i: int) -> void:
 		if j <= i and k < _holes.size():
 			_holes[k].visible = true
 		k += 1
-	Sfx.play("pickup", -10.0, 1.4)
+	Sfx.nappi("puhe")
 
 
 func _end_taulu() -> void:
@@ -915,7 +915,7 @@ func _show_result() -> void:
 	_people.valvoja.rotation.y = 0.5
 	_bubbles.clear()
 	print("RK tulos: arvosana %s, pisteet %d/%d" % [grade(), score(), max_score()])
-	Sfx.play("win_small" if grade() != "Uusinta ensi kertauksessa" else "lose", -4.0)
+	Sfx.palaute("onnistuminen" if grade() != "Uusinta ensi kertauksessa" else "havio")
 
 
 func _rikos(why: String) -> void:
@@ -927,7 +927,7 @@ func _rikos(why: String) -> void:
 	_seq.clear()
 	_sight.visible = false
 	set_hold(false)
-	Sfx.play("alert", -2.0, 0.9)
+	Sfx.palaute("havio")
 	_shake = 0.4
 	var me: Node3D = _people[role]
 	_people.valvoja.position = Vector3(me.position.x - 0.9, 0, 2.2)
@@ -1066,7 +1066,7 @@ func _mitali_seremonia(id: int) -> void:
 		if v != null:
 			v.play("Interact", 0.2)
 		_kiinnita_mitali()
-		Sfx.play("win_small", -3.0))
+		Sfx.palaute("onnistuminen"))
 	_after(2.2, func() -> void:
 		if id == _ruotu_id:
 			_set_cam("ruotu_mitali"))

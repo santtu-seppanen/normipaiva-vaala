@@ -446,7 +446,7 @@ func choose(id: String) -> bool:
 			if game.tilat.first("spray_pulla", 0.4):
 				game.maine = clampf(game.maine + MAINE, 0.0, 100.0)
 				info += " Maine +1."
-			Sfx.play("win_small", -4.0)
+			Sfx.palaute("onnistuminen")
 			game._talk_box.close()
 			kahvit.call_deferred(info)
 		"sp_asia":

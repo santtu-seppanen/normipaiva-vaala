@@ -154,7 +154,7 @@ func _finish(ok: bool) -> void:
 
 func _next(m: String) -> void:
 	mode = m
-	Sfx.play("win_small", -8.0, 1.2)
+	Sfx.palaute("onnistuminen")
 	comment.emit((LINES[m] as Array).pick_random())
 
 
@@ -204,7 +204,7 @@ func _click_tayte() -> void:
 			if (kind == "muusi" and _muusi.size() >= MUUSI_N) or (kind == "puolukka" and _berries.size() >= BERRY_N * 5):
 				return
 			_held = kind
-			Sfx.play("pickup", -8.0, 1.2 if i == 0 else 1.5)
+			Sfx.nappi("poiminta", -3.0)
 			return
 	if _held == "":
 		return
@@ -227,7 +227,7 @@ func _click_tayte() -> void:
 		MG.sparks_burst(_sparks, _mouse, Color(0.75, 0.1, 0.15), 8)
 	_held = ""
 	_shake = 0.4
-	Sfx.play("pickup", -6.0, 0.7)
+	Sfx.play("cloth", -8.0, 0.7)
 	if _muusi.size() >= MUUSI_N and _berries.size() >= BERRY_N * 5:
 		_next("nypyt")
 
@@ -249,7 +249,7 @@ func _click_nyppy() -> void:
 			if _pleats.count(true) >= PLEATS:
 				MG.sparks_burst(_sparks, _center, Color(1.0, 0.9, 0.5), 30)
 				mode = "valmis"
-				Sfx.play("win", -4.0)
+				Sfx.palaute("voitto")
 				comment.emit((LINES["valmis"] as Array).pick_random())
 				_info.text = "Valmis rönttönen!"
 			return
