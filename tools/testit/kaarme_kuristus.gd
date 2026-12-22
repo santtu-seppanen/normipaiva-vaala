@@ -54,6 +54,8 @@ func _frames(n := 4) -> void:
 
 func _snap(suffix: String) -> void:
 	await get_tree().process_frame
+	if DisplayServer.get_name() == "headless":
+		return  # ilman ikkunaa frame_post_draw ei laukea (V-373)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_path(suffix))
 
@@ -210,10 +212,13 @@ func _kierre() -> void:
 	var naytteet := 0
 	var seur := 0.25
 	var kuvattu := false
+	var jalki := OS.get_environment("KUR_JALKI") != ""  # venymä joka ruudulta (V-375)
 	while kt._kt < 3.2:
 		await get_tree().process_frame
 		nop = maxf(nop, s.max_nopeus())
 		ven = maxf(ven, s.venyma().x)
+		if jalki:
+			print("KUR jälki %.3f s: venymä %.3f väli %d, ruutu %.3f s, kiristys %.2f" % [kt._kt, s.venyma().x, int(s.venyma().y), get_process_delta_time(), s.kiristys])
 		if kt._kt >= seur:
 			seur += 0.4
 			naytteet += 1
@@ -230,8 +235,8 @@ func _kierre() -> void:
 	await _snap("halytys_sali")
 	# Asento paikallaan: mitat ja kuvat joka suunnasta.
 	var iho2: Dictionary = s.syvyys_iho()
-	print("KUR kierre: iho %.1f mm, hiukset %.1f mm, venymä %.2f, itseväli %.2f, kierroksia %.2f, %.1f ms/ruutu" % [iho2.iho_mm, iho2.hius_mm,
-		s.venyma().x, s.itsevali(), s.kierrokset(), s.process_us / 1000.0])
+	print("KUR kierre: iho %.1f mm, hiukset %.1f mm, venymä %.2f (väli %d, kierre %d..%d), itseväli %.2f, kierroksia %.2f, %.1f ms/ruutu" % [iho2.iho_mm, iho2.hius_mm,
+		s.venyma().x, int(s.venyma().y), s._c0, s.LOPPU_I, s.itsevali(), s.kierrokset(), s.process_us / 1000.0])
 	_ok(s.kierrokset() >= 1.0, "kierroksia vähintään 1,0 (%.2f)" % s.kierrokset())
 	_ok(iho2.iho_mm <= IHO_MM, "kierteen ihon läpimeno %.1f mm" % iho2.iho_mm)
 	_ok(iho2.hius_mm <= HIUS_MM, "hiusten painuma %.1f mm" % iho2.hius_mm)
