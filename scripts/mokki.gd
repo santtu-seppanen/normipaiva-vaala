@@ -20,6 +20,7 @@ const DroneGame := preload("res://scripts/drone_game.gd")
 const DartsGame := preload("res://scripts/darts_game.gd")
 const TervahautaGame := preload("res://scripts/tervahauta_game.gd")
 const Halkopino := preload("res://scripts/halkopino.gd")
+const MetsanAntimet := preload("res://scripts/metsan_antimet.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const SanttuPuuhat := preload("res://scripts/santtu_puuhat.gd")
 
@@ -1141,7 +1142,7 @@ static func map_data() -> Dictionary:
 		return _map
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
 	var out := {"water": [], "water_names": [], "water_levels": [], "water_bbox": [], "fields": [], "field_bbox": [], "field_ids": [],
-		"bogs": [], "sands": [], "forests": [], "roads": [], "buildings": [], "streams": [], "dem": d.dem,
+		"bogs": [], "bog_bbox": [], "sands": [], "forests": [], "roads": [], "buildings": [], "streams": [], "dem": d.dem,
 		"dem_far": d.get("dem_far", {})}
 	var keep := Rect2(AREA_MIN, AREA_MAX - AREA_MIN).grow(VIEW_PAD + 400.0)
 	for f in d.features:
@@ -1169,6 +1170,7 @@ static func map_data() -> Dictionary:
 				out.field_ids.append(str(f.id))  # OSM-tunniste: Kaisuan tilan pellot (kaisua.gd)
 			"bog":
 				out.bogs.append(pts)
+				out.bog_bbox.append(lb)
 			"forest":
 				out.forests.append(pts)  # OSM:n metsät (vajaa kartoitus mökin ympärillä: maasto on metsää oletuksena)
 			"sand":
@@ -1286,6 +1288,15 @@ static func in_field(p: Vector2) -> bool:
 	for i in data.fields.size():
 		if data.field_bbox[i].has_point(p) and Geometry2D.is_point_in_polygon(p, data.fields[i]):
 			return true
+	return false
+
+
+## Suo (OSM ja kävelyalueella MML:n maastotietokanta, tools/kartta/mokki_suot.py); järvi suon sisällä ei ole suota.
+static func in_bog(p: Vector2) -> bool:
+	var data := map_data()
+	for i in data.bogs.size():
+		if data.bog_bbox[i].has_point(p) and Geometry2D.is_point_in_polygon(p, data.bogs[i]):
+			return not in_water(p.x, p.y)
 	return false
 
 
@@ -1410,11 +1421,14 @@ static func rosvo_stash() -> Vector2:
 
 
 ## Marja- ja sienipaikat mökin metsässä: [paikallinen x/z, laji]. Metsää kuten viinakätköillä, ei kätköjen eikä
-## Korpi-Kallen pannun päällä. Santtu merkitsee ne karttaan (main.gd).
+## Korpi-Kallen pannun päällä. Santtu merkitsee ne karttaan (main.gd). Hillat kasvavat vain soilla, eikä Santtu kerro
+## niiden paikkoja. Järjestys on tallennuksessa ("peli/poimitut" on indeksejä): uudet paikat vain listan loppuun.
 const FORAGE_N := 12
 const FORAGE_WEIGHTS := {"puolukka": 0.35, "mustikka": 0.3, "kantarelli": 0.2, "herkkutatti": 0.15}
 const FORAGE_COLORS := {"puolukka": Color(0.8, 0.08, 0.1), "mustikka": Color(0.15, 0.2, 0.55),
-	"kantarelli": Color(0.95, 0.65, 0.1), "herkkutatti": Color(0.5, 0.3, 0.15)}
+	"kantarelli": Color(0.95, 0.65, 0.1), "herkkutatti": Color(0.5, 0.3, 0.15), "hilla": Color(1.0, 0.55, 0.08)}
+const TATTI_N := 3  # arvonnan päälle: siemenellä 5150 yksikään 12 paikasta ei ole herkkutatti
+const HILLA_N := 4
 static var _forage_pos: Array = []
 
 
@@ -1455,7 +1469,32 @@ static func forage_positions() -> Array:
 				break
 		taken.append(p)
 		_forage_pos.append([p, kind])
+	_lisaa_paikkoja("herkkutatti", TATTI_N, 5151, avoid + taken)
+	_lisaa_paikkoja("hilla", HILLA_N, 5152, avoid + taken)
 	return _forage_pos
+
+
+## Lajin omat paikat: herkkutatit kankaalla lähempänä mökkiä, hillat suolla vähintään 4 m rannasta.
+static func _lisaa_paikkoja(kind: String, n: int, siemen: int, avoid: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = siemen
+	var suolla := kind == "hilla"
+	var varatut := avoid.duplicate()
+	var loytyi := 0
+	for tries in 12000:
+		if loytyi >= n:
+			return
+		var a := rng.randf() * TAU
+		var p := COTTAGE_LOCAL + Vector2(cos(a), sin(a)) * rng.randf_range(35.0, 330.0 if suolla else 170.0)
+		if _mask(p) != 0 or in_field(p) or in_bog(p) != suolla or not in_area(p.x, p.y, 12.0) or _near_building(p, 8.0):
+			continue
+		if range(8).any(func(k: int) -> bool: return in_water(p.x + cos(k * PI / 4.0) * 4.0, p.y + sin(k * PI / 4.0) * 4.0)):
+			continue
+		if varatut.any(func(q: Vector2) -> bool: return p.distance_to(q) < (45.0 if suolla else 28.0)):
+			continue
+		varatut.append(p)
+		_forage_pos.append([p, kind])
+		loytyi += 1
 
 
 ## Mättäs varpuineen ja marjoineen tai ryhmä sieniä paikallisessa pisteessä (Santun marja- ja sienipaikat).
@@ -1468,28 +1507,10 @@ func forage_visual(kind: String, local: Vector2) -> Node3D:
 	add_child(root)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(local.x * 31.0 + local.y * 17.0)
-	var col: Color = FORAGE_COLORS[kind]
-	if kind in ["puolukka", "mustikka"]:
-		var leaf := Color(0.18, 0.4, 0.16) if kind == "puolukka" else Color(0.25, 0.45, 0.2)
-		for k in 7:
-			var bp := Vector3(rng.randf_range(-1.2, 1.2), 0.1, rng.randf_range(-1.2, 1.2))
-			bp.y += ground_h(local.x + bp.x, local.y + bp.z) - root.position.y  # rinteessä jokainen mätäs omalle maalleen
-			var bush := B.mesh(root, B.sphere(0.3, 8), bp, leaf.lightened(rng.randf_range(-0.05, 0.1)))
-			bush.scale = Vector3(1.0, 0.5, 1.0)
-			for bb in 5:
-				B.mesh(root, B.sphere(0.035, 6), bp + Vector3(rng.randf_range(-0.22, 0.22), 0.12, rng.randf_range(-0.22, 0.22)), col)
-	else:
-		for k in 6:
-			var mp := Vector3(rng.randf_range(-0.9, 0.9), 0, rng.randf_range(-0.9, 0.9))
-			mp.y = ground_h(local.x + mp.x, local.y + mp.z) - root.position.y
-			var sz := rng.randf_range(0.8, 1.3)
-			if kind == "kantarelli":
-				B.mesh(root, B.cyl(0.02 * sz, 0.012 * sz, 0.06 * sz, 6), mp + Vector3(0, 0.03 * sz, 0), col.darkened(0.1))
-				B.mesh(root, B.cyl(0.07 * sz, 0.02 * sz, 0.05 * sz, 10), mp + Vector3(0, 0.08 * sz, 0), col)
-			else:
-				B.mesh(root, B.cyl(0.035 * sz, 0.045 * sz, 0.1 * sz, 8), mp + Vector3(0, 0.05 * sz, 0), Color(0.9, 0.86, 0.75))
-				var cap := B.mesh(root, B.sphere(0.08 * sz, 10), mp + Vector3(0, 0.11 * sz, 0), col)
-				cap.scale = Vector3(1.0, 0.6, 1.0)
+	# Varvikot, sienet sammaleen seassa (piilossa, kunnes löytyvät) ja hillamättäät suolla: metsan_antimet.gd.
+	MetsanAntimet.paikka(root, kind, rng, func(x: float, z: float) -> float:
+		return ground_h(local.x + x, local.y + z) - root.position.y,  # rinteessä jokainen mätäs omalle maalleen
+		func(x: float, z: float) -> bool: return in_bog(local + Vector2(x, z)) and not in_water(local.x + x, local.y + z))
 	return root
 
 

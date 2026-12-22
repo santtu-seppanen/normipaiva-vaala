@@ -48,6 +48,9 @@ alueen) ja vesistöjen pinnat ("level") mallin tasoitetusta vedenpinnasta.
    - `python tools/kartta/mokki.py --lehdet <kansio> [--osm <map.osm>] [--out <tiedosto>]`
 
    Ilman OSM-otetta nykyiset kohteet säilyvät ja vain korkeudet ja pinnat lasketaan uudelleen.
+3. **Suot**: `python mokki_suot.py --valimuisti <kansio>` (tässä kansiossa) lisää kävelyalueen kolme suota
+   MML:n maastotietokannasta (lehti R4333L, kohdeluokat 35411 ja 35412) kohteiksi "bog". OSM:ssä niitä ei ole. Aja uudestaan,
+   jos vaihe 2 tehdään uudella OSM-otteella: se korvaa kohteet. Hillapaikat (`mokki.gd forage_positions`) ovat näillä soilla.
 
 Mökin ympäristössä OSM:n metsäkartoitus on vajaa (kävelyalue lähes kartoittamatta), joten `mokki.gd` pitää maaston
 metsänä kaikkialla, missä ei ole peltoa, vettä, suota, tietä tai pihaa; metsäalueet ovat datassa tallessa.

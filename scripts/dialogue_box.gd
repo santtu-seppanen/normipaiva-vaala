@@ -9,8 +9,13 @@ signal chosen(id: String)
 signal closed
 
 const W := 760.0
+const W2 := 1080.0  # ikkunan leveys, kun valinnat ovat kahdessa palstassa
 const PAD := 18.0
 const ROW_FS := 20  # valintarivin fontti; pienenee, jos kaikki rivit eivät muuten mahdu ruutuun
+const MIN_FS := 12
+const PALSTA_MAX := 12  # tätä pidempi valintalista (kauppa-auto, taksi) jaetaan kahteen palstaan
+const RIVIVALI := 2.0
+const VALI := 6.0
 
 var speaker := ""
 var _spoken := ""
@@ -26,7 +31,8 @@ var _panel: Panel
 var _name: Label
 var _text: Label
 var _info_label: Label
-var _list: VBoxContainer
+var _list: HBoxContainer  # palstat (VBoxContainer), joissa valintarivit
+var _rows: Array[Label] = []
 var _help: Label
 
 
@@ -57,7 +63,7 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.position = Vector2(PAD, PAD - 4.0)
 	box.size = Vector2(W - PAD * 2.0, 10)
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", int(VALI))
 	_panel.add_child(box)
 	_name = _mk_label(22, Color.WHITE)
 	box.add_child(_name)
@@ -66,9 +72,10 @@ func _ready() -> void:
 	_text.custom_minimum_size = Vector2(W - PAD * 2.0, 0)
 	box.add_child(_text)
 	_info_label = _mk_label(18, Color(1.0, 0.85, 0.35))
+	_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_info_label)
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 2)
+	_list = HBoxContainer.new()
+	_list.add_theme_constant_override("separation", 0)
 	box.add_child(_list)
 	_help = _mk_label(14, Color(0.7, 0.7, 0.72))
 	box.add_child(_help)
@@ -84,25 +91,54 @@ func _mk_label(size: int, col: Color) -> Label:
 	return l
 
 
-## Paneeli kasvaa ylöspäin sisällön mukaan. Jos valintoja on niin paljon, ettei ikkuna mahdu ruutuun (taksin retkilista),
-## ikkuna lasketaan ruudun alareunaan ja valintarivien fonttia pienennetään, kunnes kaikki rivit näkyvät.
+## Paneeli kasvaa ylöspäin sisällön mukaan. Jos ikkuna ei mahdu ruutuun, se lasketaan ruudun alareunaan ja valintarivien
+## fonttia pienennetään, kunnes kaikki rivit näkyvät. Korkeus lasketaan teksteistä: solmujen omat mitat päivittyvät vasta
+## seuraavassa ruudussa, jolloin pitkän vastauksen yläreuna jäi ruudun ulkopuolelle (tools/testit/puheikkuna.gd).
 func _fit() -> void:
 	var box := _panel.get_child(0) as Control
-	var h := box.get_combined_minimum_size().y
+	var palstat := maxi(1, _list.get_child_count())
+	var w := (W2 if palstat > 1 else W) - PAD * 2.0
+	_text.custom_minimum_size.x = w
+	_info_label.custom_minimum_size.x = w
+	var muut := 0.0
+	var osia := 0
+	for l: Label in [_name, _text, _info_label, _help]:
+		if l.visible:
+			muut += _korkeus(l, w)
+			osia += 1
+	muut += VALI * osia  # listan kanssa osia on yksi enemmän, joten välejä on yhtä monta
+	var riveja := ceili(_rows.size() / float(palstat))
 	var avail := _root.size.y - 16.0 - 16.0 - PAD * 2.0 + 6.0  # 16 px marginaali ylä- ja alareunaan
-	_panel.offset_bottom = -64.0 if h <= avail - 48.0 else -16.0
-	var rows := _list.get_children()
-	if h > avail and not rows.is_empty():
-		var font: Font = (rows[0] as Control).get_theme_font("font")
-		var per := (avail - (h - _list.get_combined_minimum_size().y)) / rows.size() - 2.0  # 2 = rivien väli
-		var fs := ROW_FS
-		while fs > 12 and font.get_height(fs) > per:
+	var fs := ROW_FS
+	if not _rows.is_empty():
+		var font := _rows[0].get_theme_font("font")
+		while fs > MIN_FS and muut + riveja * (font.get_height(fs) + RIVIVALI) > avail:
 			fs -= 1
-		for r in rows:
-			(r as Control).add_theme_font_size_override("font_size", fs)
-		h = box.get_combined_minimum_size().y
-	box.size = Vector2(W - PAD * 2.0, h)
-	_panel.offset_top = _panel.offset_bottom - h - PAD * 2.0 + 6.0
+		var rivi := font.get_height(fs)
+		muut += riveja * (rivi + RIVIVALI)
+		for r in _rows:  # palstaa leveämpi rivi yksin pienemmällä
+			var oma := fs
+			while oma > MIN_FS and font.get_string_size(r.text, HORIZONTAL_ALIGNMENT_LEFT, -1, oma).x > w / palstat - 4.0:
+				oma -= 1
+			r.add_theme_font_size_override("font_size", oma)
+			r.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			r.custom_minimum_size = Vector2(w / palstat, rivi)
+	_panel.offset_left = -w / 2.0 - PAD
+	_panel.offset_right = w / 2.0 + PAD
+	_panel.offset_bottom = -64.0 if muut <= avail - 48.0 else -16.0
+	_panel.offset_top = _panel.offset_bottom - muut - PAD * 2.0 + 6.0
+	box.size = Vector2(w, muut)
+
+
+## Tekstin korkeus rivitettynä leveyteen w.
+func _korkeus(l: Label, w: float) -> float:
+	var font := l.get_theme_font("font")
+	var koko := l.get_theme_font_size("font_size")
+	var h := font.get_height(koko)
+	var n := 1
+	if l.text != "":
+		n = maxi(1, roundi(font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, w, koko).y / h))
+	return n * h + (n - 1) * l.get_theme_constant("line_spacing")
 
 
 func is_open() -> bool:
@@ -175,10 +211,16 @@ func _refresh() -> void:
 	for c in _list.get_children():
 		_list.remove_child(c)  # heti pois, ettei _fit mittaa vanhoja rivejä
 		c.queue_free()
+	_rows.clear()
 	var paging := not _pages.is_empty()
 	if paging:
 		_help.text = "E / vasen nappi / välilyönti: jatka   ·   Q lopeta"
 	else:
+		var palstat := 2 if _options.size() > PALSTA_MAX else 1
+		for i in palstat:
+			var v := VBoxContainer.new()
+			v.add_theme_constant_override("separation", int(RIVIVALI))
+			_list.add_child(v)
 		for i in _options.size():
 			var o: Dictionary = _options[i]
 			var en: bool = o.get("enabled", true)
@@ -195,7 +237,8 @@ func _refresh() -> void:
 				if i != _sel:
 					_sel = i
 					_refresh())
-			_list.add_child(row)
+			_list.get_child(i / ceili(_options.size() / float(palstat))).add_child(row)
+			_rows.append(row)
 		_help.text = "1–%d tai W/S + E valitse   ·   hiiri klikkaa   ·   Q / Esc lopeta" % mini(_options.size(), 9)
 	_fit.call_deferred()
 
