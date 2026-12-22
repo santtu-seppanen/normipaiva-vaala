@@ -7555,6 +7555,9 @@ func _on_kbaari_acted(kind: String) -> void:
 			_start_tanko()
 		"pelasta":
 			_start_kuristus()
+		"kabinetti":
+			if _kabinetti_day == day:
+				_start_kabinetti()
 		"pajatso":
 			var g := PajatsoGame.new()
 			g.pot = _pajatso_pot
@@ -7640,18 +7643,21 @@ func _on_tanko_finished(tips: float, result: String) -> void:
 
 
 ## Maken kuristus (Titty Twister, docs/pelin-sisalto.md): klo 22.00–00.30 tanssijan pyytton alkaa kuristaa. Hälytys ja
-## portsari maken_kuristus.gd, pelastus kuristus_game.gd. Kerran päivässä;
+## portsari maken_kuristus.gd, pelastus kuristus_game.gd, kiitos kabinetissa kabinetti_show.gd. Kerran päivässä;
 ## ensimmäisellä kerralla varma 45–90 s:n kuluttua, myöhemmin 30 %:n todennäköisyydellä.
 const KuristusGame := preload("res://scripts/kuristus_game.gd")
+const KabinettiShow := preload("res://scripts/kabinetti_show.gd")
 const KURISTUS_AIKA := Vector2(22 * 60, 30)
 const KURISTUS_VASTAUS := 20.0  # s aikaa hypätä lavalle
 const TT_ALENNUS := 0.7  # kanta-asiakaskortti: juomat −30 %
 var _kuristus_day := -1
+var _kabinetti_day := -1  # pelastuksen päivä: kabinetti auki tämän päivän iltana (kerran)
 var has_tt_kortti := false  # Titty Twisterin kanta-asiakaskortti (pelastuksen palkinto)
 var _kuristus_t := -1.0  # s laukaisuun (−1 = ei tulossa); kuluu vain, kun _kuristus_ehdot() on tyhjä
 var _kuristus_ennakko := false
 var _kuristus_odotus := -1.0  # s aikaa vastata hälytykseen (−1 = ei hälytystä)
 var _kuristus_game: Node3D
+var _kabinetti_show: Node3D
 
 
 ## Miksi kuristus ei voi alkaa juuri nyt ("" = voi).
@@ -7683,6 +7689,7 @@ func _kuristus_arm() -> void:
 		kbaari_int.stage_snake.palauta()
 	elif _kuristus_day == day and kbaari_int.stage_snake.tila != "lepo":  # jatko tallennuksesta: Make on jo laatikossa
 		kbaari_int.stage_snake.lepo()
+	kbaari_int.kabinetti_auki(_kabinetti_day == day)
 	if not "kaarme_kuristus" in tilat.firsts:
 		_kuristus_t = randf_range(45.0, 90.0)
 	elif randf() < 0.3:
@@ -7768,7 +7775,9 @@ func _on_kuristus_finished(result: String, stats: Dictionary) -> void:
 	match result:
 		"pelastettu":
 			var tips: float = stats.tips
-			kbaari_int.say(kbaari_int.stage_dancer, "Kiitos… Luulin jo, että tää oli tässä.", 5.0)
+			_kabinetti_day = day
+			kbaari_int.kabinetti_auki(true)
+			kbaari_int.say(kbaari_int.stage_dancer, "Kiitos… tuu kabinettiin, niin kiitän kunnolla.", 5.0)
 			if tilat.first("kaarme_pelastus", 0.5):
 				ansio(tips + 100.0, "rehellinen")
 				maine = clampf(maine + 6.0, 0.0, 100.0)
@@ -7789,6 +7798,49 @@ func _on_kuristus_finished(result: String, stats: Dictionary) -> void:
 			kbaari_int.bartender_say("Yritit sentään. Ens kerralla nopeammin.")
 		_:
 			kbaari_int.bartender_say("Kattelit vaan?")
+	_save_game()
+
+
+## Kiitos kabinetissa (kabinetti_show.gd): pelastuksen jälkeen samana iltana, kerran.
+func _start_kabinetti() -> void:
+	kbaari_int.busy = true
+	kbaari_int.walker.controls_enabled = false
+	_hud.visible = false
+	_msg.text = ""
+	_msg_time = 0.0
+	cutscene.hide_nodes = [kbaari_int.walker]
+	var s := KabinettiShow.new()
+	s.kb = kbaari_int
+	s.cs = cutscene
+	s.lyhyt = "kabinetti" in tilat.firsts
+	s.finished.connect(_on_kabinetti_finished)
+	_kabinetti_show = s
+	kbaari_int.add_child(s)
+	s.start()
+
+
+## Ajetaan ruudun ollessa musta (cutscene.kehys_loppu). cutscene._end ei palauta kameraa: walker.activate().
+func _on_kabinetti_finished(valinta: String) -> void:
+	_kabinetti_show = null
+	_kabinetti_day = -1
+	kbaari_int.kabinetti_auki(false)
+	kbaari_int.walker.position = KBaariInterior.Kabinetti.PISTE
+	kbaari_int.walker.rotation.y = B.yaw_to(Vector3(-1, 0, 0.4))
+	kbaari_int.walker.visible = true
+	kbaari_int.walker.activate()
+	kbaari_int.busy = false
+	kbaari_int.block_interact()
+	_hud.visible = true
+	tilat.first("kabinetti", 0.3)
+	if valinta == "jaa":
+		_advance_clock(60.0)
+		mielihyva = clampf(mielihyva + 8.0, 0.0, 100.0)
+		tilat.add("stressi", 0.15)  # rentouttava: isompi on parempi (docs/tilat.md)
+		kbaari_int.say(kbaari_int.bouncer, "Aika loppu, Romeo. Ja paita on nurinpäin.", 5.0)
+		_ending("kabinetti")
+	else:
+		_advance_clock(30.0)
+		tilat.add("stressi", 0.05)
 	_save_game()
 
 
@@ -19063,7 +19115,7 @@ const JATKO_KAJAANI_SISA := ["in_kino", "in_sisu", "in_museo", "in_bandi", "in_k
 const TILANNE_MUUTTUJAT := ["sausage_done", "_night_coffee", "_humala_peak", "_humala_base", "_night_warned", "bitten",
 	"wound_big", "drone_battery", "_juna_lippu", "_bussi_lippu", "_valjus_key", "_mokki_polkyt", "_mokki_halot",
 	"_palju_draining", "_palju_overflow", "_carry_slosh", "_kalle_sold", "_beasts_today", "_beast_forest_t", "_tyokkari_day",
-	"_atm_lama_day", "_lava_courage_day", "_lapsy_day", "_heli_day", "_tanko_day", "_kuristus_day", "_dingo_nimmari_day", "_dingo_tv_day", "_dingo_huikat",
+	"_atm_lama_day", "_lava_courage_day", "_lapsy_day", "_heli_day", "_tanko_day", "_kuristus_day", "_kabinetti_day", "_dingo_nimmari_day", "_dingo_tv_day", "_dingo_huikat",
 	"_dingo_huikka_day", "_nuoret_day", "_nuoret_huikat", "_rosvo_day", "_kauppa_auto_day", "_eila_day", "_eila_litrat",
 	"_pajatso_pot", "_kirja_sivu", "_kirjastoauto_day", "_kirjastoauto_asiointi_day", "_kirjastoauto_laina", "_kirjastoauto_luku_day",
 	"_pummi_tip", "_race_wins"]

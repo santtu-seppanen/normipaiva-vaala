@@ -705,6 +705,9 @@ static func nojatuoli(kv := Color(0.33, 0.38, 0.22), pv := Color(0.42, 0.26, 0.1
 	var ala_p: Vector3 = taso.call(y_ala, 0.0)
 	var tyyny := _laatikko(root, Vector3(0.58, NT_TYYNY_H, NT_PAKSUUS), ala_p + lean * (NT_TYYNY_H / 2.0) - n * (NT_PAKSUUS / 2.0), km_selka, rot)
 	tyyny.name = "Selkatyyny"
+	# Selkätyyny joustaa: nojaava selkä painuu siihen (Contact.fit_back n. 1 cm, istujan animaatio hengittää lisää). Läpimeno-
+	# tarkistus (Asento.solids) sallii 3 cm:n painuman; syvempi on vika.
+	tyyny.set_meta("pehmea", 0.03)
 	root.set_meta("selkatyyny", tyyny)
 	_osa(root, B.cyl(0.014, 0.014, 0.58, 8), ala_p + lean * 0.012 - n * 0.012, nauha, Vector3(0, 0, 90))
 	_osa(root, B.cyl(0.012, 0.012, 0.58, 8), ala_p + lean * (NT_TYYNY_H - 0.01) - n * 0.012, nauha, Vector3(0, 0, 90))

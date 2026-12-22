@@ -240,8 +240,10 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 	var found := 0
 	var tested := 0
 	for mi: MeshInstance3D in all:
-		if ch.is_ancestor_of(mi) or mi.has_meta("pehmea") or mi.has_meta("draped"):
-			continue  # oma kiinnitys (pipo, kassi), oma iho, pehmeät kappaleet (meta "pehmea") ja maaston laatat ("draped": maa tarkistetaan säteellä)
+		# Joustava pinta (meta "pehmea" lukuna, esim. nojatuolin selkätyyny 0,03): pisteet saavat painua näin syvälle.
+		var jousto := float(mi.get_meta("pehmea")) if mi.has_meta("pehmea") and typeof(mi.get_meta("pehmea")) == TYPE_FLOAT else 0.0
+		if ch.is_ancestor_of(mi) or (mi.has_meta("pehmea") and jousto <= 0.0) or mi.has_meta("draped"):
+			continue  # oma kiinnitys (pipo, kassi), oma iho, pehmeät kappaleet (meta "pehmea" = true) ja maaston laatat ("draped": maa tarkistetaan säteellä)
 		var m: Mesh = mi.mesh
 		var xf: Transform3D = mi.global_transform
 		var tri: TriangleMesh = null
@@ -293,7 +295,7 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 					o = h["position"] + inv.basis * dir * 0.0005
 				if hits % 2 == 1:
 					dep = first - (SOLID_TOP if first_up else 0.0)
-			if dep > SOLID_DEPTH:
+			if dep > maxf(SOLID_DEPTH, jousto):
 				n += 1
 				gcount[grp_of[gi]] = int(gcount.get(grp_of[gi], 0)) + 1
 				vlo = vlo.min(g)

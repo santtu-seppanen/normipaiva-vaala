@@ -410,9 +410,20 @@ loppuu ja luovutus, 5 pelastus botilla ja ohjaimen säännöt (`KUR RAJAUS`: kau
 käsi ruudulla; `KUR KESTO`), 6 palkinnot, alennus tiskillä, reppu ja tallennus, 8 ennakko kesken lavaesityksen
 riisumisen (`KUR kesken riisumisen` -rivit: solmulla keskeytetty riisuminen perutaan ja yläosa jää päälle, kädessä oleva
 yläosa heitetään lavalle ja laput näkyvät, kädet palaavat alle 2,5 m/s, kierteet takaisin kyynärvarsille, joka ruudussa
-yläosa piilossa => laput näkyvissä; kuvat `_kur_riisu_<solmu|kadessa>_<ennen|paluu|jalkeen>`).
-Kuvat `<polku>_kur_*.png` (noin 46). Ympäristö: `KUR_OSAT=2,5` ajaa vain osat,
-`KURISTUS_VIDEO=1 tools/testit/aja.sh --video scene kaarme_kuristus` tekee videon hälytyksestä pelastukseen botin pelaamana.
+yläosa piilossa => laput näkyvissä; kuvat `_kur_riisu_<solmu|kadessa>_<ennen|paluu|jalkeen>`), 9 kabinetti
+(`kabinetti_show.gd`): kaikki yhdeksän vaihetta pysäytetään (`test_pysayta`), ja joka vaiheessa kuva ja lähikuvat
+(`_kur_show_<vaihe>*`), `Asento.solids` molemmille ja `seat_report` istujalle; kämmenen rako yläpuuhun (`KUR selkänoja`)
+ja käsinojiin (`KUR käsinoja`) −4…25 mm, yläosa kädessä ja laput näkyvissä, yläosa istujan päässä (`KUR hattu`),
+tupsut (`KUR tupsut`: propelleina vähintään 1,5 kierrosta/s vastakkaisiin suuntiin, sitten samaan suuntaan, lappujen
+peitto `coverage` marginaali vähintään 9,5 mm, läpimenot), poskisuukon ihon rako 5–30 mm, valinnan näppäinohje asetuksista, "jää" (VARATTU, musta alateksti, kello +60, legenda,
+Ramin repliikki, mielihyvä, stressi, paluu, ei jääneitä solmuja) ja toinen kerta (alku tuolista, ohitus alle 3 s, "kiitä",
++30 min). Testin oma sisältövahti (`KUR SISÄLTÖ`, `process_priority` 1000) tarkistaa joka ruudun aktiivisen kameran,
+myös testin lähikuvat: alaosa näkyvissä, ei Genitals-verkkoa ja yläosatta laput näkyvissä; show'n oman vahdin rikkeet
+lasketaan myös (vahti korjaa asun joka ruudulla, rikkeeksi lasketaan vain ruutu, jolla tanssija näkyy, ja syy tulostuu
+riville `KABINETTI SISÄLTÖVAHTI`). Kabinetin hahmojen nivelrajan rajaus (`Nivelet._logged`) on vika.
+Kuvat `<polku>_kur_*.png` (noin 75). Ympäristö: `KUR_OSAT=2,5` ajaa vain osat,
+`KURISTUS_VIDEO=1 tools/testit/aja.sh --video scene kaarme_kuristus` tekee videon hälytyksestä pelastukseen ja kabinetin
+loppuun ("jää") botin pelaamana; sisältövahti on päällä myös videossa.
 Käärmeen kierre: kaulan, hiusten, hartioiden ja rinnan pinta mitataan kerran paistetusta verkosta kulma- ja korkeustauluihin
 (`pyyttoni.gd _mittaa_kaula`, noin 80 ms), joissa putken säde on mukana; kierre on venymätön spiraali, joka sulkeutuu ja kuoriutuu.
 `KAARME_LOKI=1` tulostaa taulut.
@@ -875,7 +886,13 @@ kalusteen paikallisessa avaruudessa; `Seat.collect(node)` kerää B.mesh/B.box-m
 kaluste, tyyli, opts)` istuttaa: tyylit `JAYKKA` (mummot), `SUORA` (jakkara, portaat), `RENTO` (selkä selkänojaan, jalat ojossa,
 `opts.ristissa`); `opts.hands` = kalusteen käsikohde, muuten kädet reisillä. `scripts/contact.gd` korjaa tunkeumat kapselimallilla:
 vartalo pois pöydästä, selkä 0-1 cm selkänojasta, jalkapohja tukipinnalle (korkein tuki kantapään ja päkiän alla), käsivarret pois
-jaloista. Tulosteet `KONTAKTI JÄÄ ...` kertovat yli 1 cm tunkeumasta. Kapselimalli mitataan paistetusta verkosta vasta 3 ruutua
+jaloista. RENTO-selän sovitus (`Contact.fit_back`) kallistaa nikamia alhaalta ylös; alaselän (spine_01) ojennus rajataan
+nivelrajaan 2°:n varalla (`_ojennus_raja`, kaikki selkänikamat). Kun nikama on rajallaan (ojennus tai ±0,3 rad), nojaa
+haetaan ylemmistä nikamista (nojatuolissa alaselkä meni ennen n. 6° yli, NIVELRAJA spine_01; jos ylempi nikama jäi rajalleen,
+sovitus jumittui siihen ja yläselkä painui tyynyyn). Niska kallistuu taakse vain siihen asti, kun takaraivo on nojassa
+(tavoite kuten pään sovituksessa, `_kallo_tavoite`); niskan oma takapinta ei koske nojaan, ja ennen niska meni ääriasentoon
+ja kallo jäi nojan sisään (rantatuoli −42 mm). Läpimenotarkistus `Asento.solids` ohittaa kappaleen, jolla on meta
+`"pehmea" = true`; luku (esim. nojatuolin selkätyyny `0.03`) on joustava pinta, johon saa painua niin monta metriä. Tulosteet `KONTAKTI JÄÄ ...` kertovat yli 1 cm tunkeumasta. Kapselimalli mitataan paistetusta verkosta vasta 3 ruutua
 hahmon luonnin jälkeen; sitä ennen (ja headlessissa) käytetään vakiotaulukkoa. Kokeilu: `tools/testit/kontakti_a.tscn`
 (mittaa jalkapohjan rakoa tukeen). Ei vielä: sääri/reisi kiinteän kappaleen sisällä (askelman reuna); toiset hahmot: "Hahmo hahmoa vastaan" alla.
 
