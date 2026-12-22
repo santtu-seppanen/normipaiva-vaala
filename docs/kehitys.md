@@ -89,11 +89,12 @@ vaimenemisaika; radat `rata_<hahmo>_<liike>.csv` jousen arvojen sovitukseen (`to
 tanssijasta liikkeiden ääriasennoista; `--video` tallentaa vertailun rinnakkain (ennen ja jälkeen).
 
 `tools/testit/aja.sh tscn tools/testit/liiketyyli.tscn`: liiketyyli (`scripts/liiketyyli.gd`, [liiketyyli.md](liiketyyli.md)): sama hahmo
-vierekkäin ilman tyyliä ja tyylillä (tanssija, Sinikka painolla 0,6, mies vain mittauksena). LT-rivit: raide, lantion
+vierekkäin ilman tyyliä ja tyylillä (tanssija, Sinikka, Helena, Minttu ja Katja täydellä painolla, mies vain mittauksena). LT-rivit: raide, lantion
 siirto, kallistus ja kierto, hartioiden vastaliike, pään vakaus, tukijalan liukuma, jalkapohjan korkeus, nivelrajaukset,
 käsien väli vartaloon oikeasta verkosta ja siirtymien nopeudet. Kuvat `<hahmo>_kavely_<vaihe>_<suunta>` ja
-`<hahmo>_seisonta_<tila>_<suunta>`; `--video` tekee vertailuvideon. `TYYLI_POIS=1` ottaa tyylit pois kaikilta missä tahansa
-ajossa (vertailu ilman tyyliä).
+`<hahmo>_seisonta_<tila>_<suunta>` (`LT_KUVAT=<hahmo>`: vain yhden kuvat); `--video` tekee vertailuvideon. `LT_LAPI=1`: kehon
+omat läpimenot ilman korjausta ja `Lapimenot`-mallin vertailu oikeaan verkkoon (`lapi-malli`, `lapi-sovitus`). `TYYLI_POIS=1`
+ottaa tyylit pois kaikilta missä tahansa ajossa (vertailu ilman tyyliä), `TYYLI_LOKI=1` näyttää, missä tyyli menee päälle.
 
 `tools/testit/aja.sh tscn tools/testit/saunaasu.tscn`: saunan asu (pelaaja, Santtu, Helena ja Quaterniuksen mies): näkyvät
 verkot (ASU-rivit, vika jos housut, paita tai kengät näkyvät), kuvat edestä, sivulta, takaa ja istuen sekä lähikuvat
