@@ -412,6 +412,14 @@ vain lukkorivinä eikä Vaala-vihjettä; näytöksessä 2 Santun Vaala-vihje (`s
 ajoalueen ulkopuolella (`TESTI VIKA maastoajo` jos ei, 60–90°), ei aja veteen, ja tien näytepisteistä kuusi reittiä rantaan:
 yksikään ei saa päätyä veteen ja ainakin yhden pitää päästä alle 8 m:n päähän rannasta (puunrunko voi pysäyttää suoraan
 päin ajavan). `_surf`-arvo `SURF_ESTE` (3) merkitsee rakennukset ja pienet esteet maastoajolle (`DRIVE_CACHE_VERSION` 8).
+`--scene=metsa_poiminta --nopea --osa=<osa>` (`tools/testit/metsa_poiminta.gd`): marjojen ja sienten poiminta. Osat voi ajaa
+rinnakkain omilla kansioillaan: `paikat` (vanhat 12 paikkaa ennallaan, hillat soilla, sappitattien arvonta, kasvu, tallennus,
+kartat ja reppu), `poiminta` (kello, hyttyset ja myrkky, poimuri ja käsin, hillasuo), `sienet` (tuoksu, haku katsomalla ja
+seisomalla, lähikuva, otto ja jättö) ja `ostajat` (karvas pannullinen, Eila, Toivo ja lajittelu). Rivit `MP`, kuvat `_mp_*`.
+`tools/testit/aja.sh tscn tools/testit/metsan_antimet.tscn`: poimintapaikkojen, lähikuvan tattien ja poimurin mallit ilman peliä
+(kolmiot ja rakennusaika, rivit `MA`).
+`tools/testit/aja.sh tscn tools/testit/puheikkuna.tscn`: keskusteluikkunan sovitus (`dialogue_box.gd`) pitkillä repliikeillä,
+hintariveillä ja 19 valinnalla: jokainen teksti ikkunan sisällä ja ikkuna ruudulla. Rivit `PI`.
 `--scene=mokkimarjat` (logiikka): mökin marja- ja sienipaikat kävelyalueella, sienen ja marjojen poiminta (A/D-tahti) koriin ja
 ämpäriin, astioiden rajat (ämpäri 8 l, kori 4 l), raa'at sienet eivät ole syöntivalikossa, paisto kesäkeittiön pannulla (kylmänä E
 lisää halon, kuumana E paistaa korin, kello +15 min), kauppa-auton Eilan osto (hinnat, 4 l:n päiväraja) ja mustikkapiirakka
@@ -1544,7 +1552,9 @@ ja maksu, rajaus (pöytä 700–1150 px, astiat ja litranmitta vähintään 40 p
 rajan lasku, pyyntö hintalapusta, liian kova pyyntö (asiakas korottaa puoliväliin), kauppa pyynnöllä, puolityhjän
 ämpärin pinta seinän sisällä, maksavalle ei myydä uudestaan, tarjouksen hyväksyntä, ei kauppaa, kärsivällisyys loppuu (neljäs yritys), pakkaus kesken, ämpäri ja kori,
 tulot (`ansio`), kello, ensikerta, päiväraja ja tallennus, toisen päivän loppuruutu. Asiakkaat ohjataan `rig`:llä ja
-rajat `set_raja`:lla. Rivit `TO`, kuvat `_tori_paikka`, `_paikka_ylta`, `_alku`, `_tinki`, `_kaato`, `_kauppa`, `_loppu`.
+rajat `set_raja`:lla. Kolmas päivä: viisi lajia pöydällä, hillan 50 pennin askel ja asiakas, joka tunnistaa sappitatin
+(`--osa=sappi` ajaa vain sen). Rivit `TO`, kuvat `_tori_paikka`, `_paikka_ylta`, `_alku`, `_tinki`, `_kaato`, `_kauppa`, `_loppu`,
+`_viisi_lajia`, `_sappitatti`.
 `--scene=keitto` (`tools/testit/keitto.gd`): muikkukeittokoju Kauppatorilla. Koju ja E-paikka torilla, kiinni illalla,
 aloitus, rajaus (kattila vähintään 140 px, keittäjä, kulho ja jonon kärki ruudulla), liekki lämmittää ja sammutettuna
 jäähtyy, perkaus kolmella painalluksella, kalat kattilaan, liemen lisäys (sakeus ja lämpö laskevat), kuuma annos
