@@ -286,6 +286,11 @@ func run() -> void:
 			shots["perilla_otettu"] = 99999.0
 			await _frames(60)
 			await _snap("perilla")
+		# Lisäaskelia: hitaalla koneella ruudun aika on rajattu, ja ajo (noin 130 s) ei muuten ehdi perille aikarajassa.
+		for i in 6:
+			if g.state().phase != "ajo":
+				break
+			g.tick(1.0 / 60.0)
 		await get_tree().process_frame
 	st = g.state()
 	print("PK botti: %s" % str(st))

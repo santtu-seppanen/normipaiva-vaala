@@ -22453,6 +22453,7 @@ func _maybe_screenshot() -> void:
 			hommat.done.clear()
 			hommat.progress.clear()
 			_note.visible = false
+			_beasts_today = 99  # hidas testi kerryttää metsäaikaa, ja karhu tai susi kaataisi kävelijän
 			var frames := func(n: int) -> void:
 				for i in n:
 					await get_tree().process_frame
@@ -22599,6 +22600,7 @@ func _maybe_screenshot() -> void:
 				print("KORJAUS %s: vihje '%s'" % [step, _hint.text])
 				await key.call("interact")
 				await frames.call(3)
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE  # cam_ctl.gd vapauttaa hiiren vain, kun ikkuna on aktiivinen
 				return game.call()
 			var shot := kuva
 			var routes := {"kivet": [start, Mokki.KIVI_LOCAL],
