@@ -15,12 +15,13 @@ signal finished(r: Dictionary)
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 
-const LAJIT := ["mustikka", "puolukka", "kantarelli", "herkkutatti"]
-const MARJAT := ["mustikka", "puolukka"]
-const REILU := {"puolukka": 2.0, "mustikka": 2.6, "kantarelli": 6.0, "herkkutatti": 5.0}  # hintalappu mk/l (arvio)
-const NIMI := {"puolukka": "puolukoita", "mustikka": "mustikoita", "kantarelli": "kantarelleja", "herkkutatti": "herkkutatteja"}
-const LAPPU := {"puolukka": "PUOLUKKA", "mustikka": "MUSTIKKA", "kantarelli": "KANTARELLI", "herkkutatti": "HERKKUTATTI"}
+const LAJIT := ["mustikka", "puolukka", "hilla", "kantarelli", "herkkutatti"]
+const MARJAT := ["mustikka", "puolukka", "hilla"]
+const REILU := {"puolukka": 2.0, "mustikka": 2.6, "hilla": 14.0, "kantarelli": 6.0, "herkkutatti": 5.0}  # hintalappu mk/l (arvio)
+const NIMI := {"puolukka": "puolukoita", "mustikka": "mustikoita", "hilla": "hilloja", "kantarelli": "kantarelleja", "herkkutatti": "herkkutatteja"}
+const LAPPU := {"puolukka": "PUOLUKKA", "mustikka": "MUSTIKKA", "hilla": "HILLA", "kantarelli": "KANTARELLI", "herkkutatti": "HERKKUTATTI"}
 const STEP := 0.1
+const STEP_KALLIS := 0.5  # hillan litrahinta on moninkertainen: pyyntö liikkuu isommin askelin
 const MAX_CUSTOMERS := 8
 const TOP := 0.82  # pöydän pinta
 const FRONT := Vector3(-0.95, 0, 1.0)  # asiakas pöydän edessä vasemmalla (kamera oikealta, ei peitä tavaroita)
@@ -30,21 +31,22 @@ const LAHTO: Array[Vector3] = [Vector3(-1.9, 0, 2.2), Vector3(-6.8, 0, 3.3)]
 const MITTA_KOTI := Vector3(1.12, TOP, 0.24)  # litranmitta pöydän oikeassa päässä
 const PUSSI := Vector3(-0.55, TOP, 0.34)  # täysi pussi pöydän etureunalla asiakkaan puolella
 const SLOT_X := [-0.75, -0.2, 0.35, 0.82]  # astioiden paikat pöydällä (lajijärjestyksessä)
+const SLOT_X5 := [-0.88, -0.48, -0.08, 0.34, 0.78]  # kaikki viisi lajia
 const ROSKA_HUOMIO := 0.08  # tätä roskaisemmat marjat asiakas huomaa
 const ASIAKKAAT := {
-	"mummo": {"pitaa": ["puolukka", "mustikka"], "avaus": 0.72, "raja": Vector2(0.95, 1.15), "karsiv": 3, "litrat": Vector2i(1, 2),
+	"mummo": {"pitaa": ["puolukka", "mustikka", "hilla"], "avaus": 0.72, "raja": Vector2(0.95, 1.15), "karsiv": 3, "litrat": Vector2i(1, 2),
 		"tarjous": "Ihania %s! Ottasin %s. Annatko %s litralta?",
 		"look": {"model": "female", "shirt": Color(0.55, 0.42, 0.6), "pants": Color(0.3, 0.3, 0.34), "hair": "Hair_Buns",
 			"hair_color": Color(0.82, 0.82, 0.8), "height": 1.56, "belly": 0.4}},
-	"mokkilainen": {"pitaa": ["mustikka", "kantarelli", "herkkutatti", "puolukka"], "avaus": 0.8, "raja": Vector2(1.1, 1.4), "karsiv": 2,
+	"mokkilainen": {"pitaa": ["mustikka", "kantarelli", "herkkutatti", "puolukka", "hilla"], "avaus": 0.8, "raja": Vector2(1.1, 1.4), "karsiv": 2,
 		"litrat": Vector2i(1, 3), "tarjous": "Mökille %s, %s. Käykö %s litralta?",
 		"look": {"shirt": Color(0.2, 0.55, 0.65), "pants": Color(0.75, 0.7, 0.55), "hair": "Hair_SimpleParted",
 			"hair_color": Color(0.35, 0.25, 0.15), "height": 1.78, "belly": 0.3}},
-	"kokki": {"pitaa": ["kantarelli", "herkkutatti"], "avaus": 0.75, "raja": Vector2(1.0, 1.3), "karsiv": 2, "litrat": Vector2i(2, 4),
+	"kokki": {"pitaa": ["kantarelli", "herkkutatti", "hilla"], "avaus": 0.75, "raja": Vector2(1.0, 1.3), "karsiv": 2, "litrat": Vector2i(2, 4),
 		"tarjous": "Ravintolaan %s, %s. %s litralta, niin otan heti.",
 		"look": {"shirt": Color(0.95, 0.95, 0.93), "pants": Color(0.2, 0.2, 0.22), "hair": "Hair_Buzzed",
 			"hair_color": Color(0.2, 0.15, 0.1), "height": 1.82, "belly": 0.5}},
-	"turisti": {"pitaa": ["mustikka", "kantarelli", "puolukka"], "avaus": 0.85, "raja": Vector2(1.2, 1.5), "karsiv": 1, "litrat": Vector2i(1, 1),
+	"turisti": {"pitaa": ["mustikka", "kantarelli", "puolukka", "hilla"], "avaus": 0.85, "raja": Vector2(1.2, 1.5), "karsiv": 1, "litrat": Vector2i(1, 1),
 		"tarjous": "Oho, oikeita %s! %s. Saako %s litralta?",
 		"look": {"shirt": Color(0.95, 0.8, 0.25), "pants": Color(0.82, 0.76, 0.6), "hair": "Hair_Buzzed",
 			"hair_color": Color(0.75, 0.6, 0.35), "height": 1.86, "belly": 0.2}},
@@ -58,6 +60,8 @@ const LAHTEE := ["Ei näillä hinnoilla.", "Kalliiks menee. Kattelen muualta.", 
 
 var stock := {}  # laji -> litrat (main.gd)
 var roska := 0.0  # marjojen roskaosuus (main.gd marja_roska)
+var sappi := false  # tattien joukossa on sappitatteja (main.gd kori_sappi): ensimmäinen tatin ostaja huomaa ne
+var sappi_huomattu := false
 var maksu := 0.0  # torimaksu (yhteenvetoon)
 var seed_value := 0
 
@@ -245,7 +249,7 @@ func _build_goods() -> void:
 	for k: String in LAJIT:
 		if not _alku.has(k):
 			continue
-		var x: float = SLOT_X[i] if lajit.size() > 2 else [-0.55, 0.3][i]
+		var x: float = SLOT_X5[i] if lajit.size() > 4 else (SLOT_X[i] if lajit.size() > 2 else [-0.55, 0.3][i])
 		i += 1
 		var marja: bool = k in MARJAT
 		var h := 0.28 if marja else 0.17
@@ -283,7 +287,7 @@ func _build_goods() -> void:
 		var sis := Node3D.new()
 		astia.add_child(sis)
 		_astiat[k] = [sis, h, r_top]
-		var col: Color = {"mustikka": Color(0.16, 0.18, 0.4), "puolukka": Color(0.72, 0.07, 0.1),
+		var col: Color = {"mustikka": Color(0.16, 0.18, 0.4), "puolukka": Color(0.72, 0.07, 0.1), "hilla": Color(1.0, 0.56, 0.1),
 			"kantarelli": Color(0.95, 0.66, 0.15), "herkkutatti": Color(0.5, 0.3, 0.16)}[k]
 		_cyl(sis, r_top - 0.012, r_top - 0.012, 0.02, Vector3.ZERO, _m(col.darkened(0.3), 0.6), 18)
 		for j in (16 if marja else 9):
@@ -392,6 +396,9 @@ func _sim(delta: float) -> void:
 				_c.anim = "Idle"
 				_pyynto = snappedf(float(REILU[_c.laji]), STEP)
 				var w: Dictionary = ASIAKKAAT[_c.tyyppi]
+				if sappi and _c.laji == "herkkutatti":
+					_sappi_paljastuu()
+					return
 				var alku := ""
 				if _c.laji in MARJAT and roska > ROSKA_HUOMIO:
 					alku = "Onpa lehtiä ja raakoja seassa. "
@@ -403,6 +410,18 @@ func _sim(delta: float) -> void:
 				_say("Ei tässä koko päivää jouda seistä.", 2.5)
 				Sfx.play("lose", -12.0)
 				_lahde(false)
+
+
+## Asiakas tunnistaa sappitatin: ei kauppaa, ja tatit lähtevät myynnistä (main.gd heittää sappitatit pois).
+func _sappi_paljastuu() -> void:
+	sappi_huomattu = true
+	stock["herkkutatti"] = 0
+	if _astiat.has("herkkutatti"):
+		(_astiat["herkkutatti"][0] as Node3D).visible = false
+	_say("Hei, tuohan on sappitatti! Tumma verkko ja punertavat pillit. Pane tatit pois, ennen ku joku syö!", 5.0)
+	Sfx.play("lose", -8.0)
+	_shake = 0.6
+	_lahde(false)
 
 
 func _varasto() -> int:
@@ -497,10 +516,10 @@ func press(action: String) -> void:
 		return
 	match action:
 		"forward":
-			_pyynto = snappedf(_pyynto + STEP, STEP)
+			_pyynto = snappedf(_pyynto + _askel(), STEP)
 			Sfx.play("register", -18.0, 1.5)
 		"back":
-			_pyynto = maxf(STEP, snappedf(_pyynto - STEP, STEP))
+			_pyynto = maxf(STEP, snappedf(_pyynto - _askel(), STEP))
 			Sfx.play("register", -18.0, 1.2)
 		"interact":
 			_tarjoa(_pyynto)
@@ -509,6 +528,10 @@ func press(action: String) -> void:
 		"bell":
 			_say("No ei sitten.", 2.0)
 			_lahde(false)
+
+
+func _askel() -> float:
+	return STEP_KALLIS if float(REILU[_c.laji]) > 10.0 else STEP
 
 
 func _tarjoa(hinta: float) -> void:
@@ -597,7 +620,8 @@ func _finish() -> void:
 
 
 func result() -> Dictionary:
-	return {"quit": false, "myyty": _myyty.duplicate(), "tulot": _tulot, "asiakkaat": _spawned, "kaupat": _kaupat, "tyhjin": _tyhjin}
+	return {"quit": false, "myyty": _myyty.duplicate(), "tulot": _tulot, "asiakkaat": _spawned, "kaupat": _kaupat, "tyhjin": _tyhjin,
+		"sappi": sappi_huomattu}
 
 
 func _end(q: bool) -> void:

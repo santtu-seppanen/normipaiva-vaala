@@ -33,6 +33,8 @@ const MENU := {
 	"turbohiiva": ["Turbohiiva (kotiviiniin)", 5.50],
 	"lehti": ["Iltalehti", 1.50],
 	"madot": ["Matopurkki (onkimadot)", 2.00],
+	"hyttysmyrkky": ["Hyttysmyrkky (5 päivää)", 4.50],
+	"marjapoimuri": ["Marjapoimuri (puolukoille)", 24.90],
 }
 const LINES := [
 	"Neittävän kauppa lopetti keväällä. Nyt mää kierrän nää kylät kahesti viikossa.",
@@ -45,6 +47,8 @@ const LINES := [
 	"EU:sta ne puhuu, että kaikki halpenee. Mää uskon ku nään.",
 	"Marjoja otan vähän, piirakoihin. Täällä jokainen poimii ite, ni Vaalassa saat paremman hinnan.",
 	"Jos tuot pari litraa mustikoita, leivon sulle piirakan. Puolet Santulle.",
+	"Hyttyset syö marjanpoimijan elävältä. Mulla on myrkkyä, suihkaus riittää päiväks.",
+	"Tatit pitää kattoa jalasta. Tumma verkko on sappitatti, ja se pilaa koko pannun.",
 ]
 const HELLO := ["No niin, kauppa-auto! Mitäs tänään?", "Päivää! Käteisellä, kiitos.", "Kas, Santun vieras. Mitä laitetaan?"]
 ## Iltalehden lööpit (lama ja 90-luku).
