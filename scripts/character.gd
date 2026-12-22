@@ -437,17 +437,6 @@ func top_visible() -> bool:
 	return _top_mi == null or _top_mi.visible
 
 
-## Ilman yläosaa (sauna): MPFB-hahmolla paita piiloon, muuten varjostimen topless-parametri.
-func set_topless(on := true) -> void:
-	if _mpfb_kind != "":
-		for nm in ["Shirt_short", "Shirt_long", "Shirt_tube", "Shirt_bikini"]:
-			var mi: MeshInstance3D = Mpfb.meshes(skeleton).get(nm)
-			if mi != null and on:
-				mi.visible = false
-		return
-	body_mat.set_shader_parameter("topless", on)
-
-
 ## Vartalon iho: tekstuuri ja sävy kuten _mpfb_tint ja maltillinen karvoitus (häpy, vana, harva rinta, sääret,
 ## kyynärvarret; naisilla vain häpykarvat; shaders/mpfb_skin.gdshader). Karvojen väri hiuksista tummennettuna tai
 ## look.body_hair. look.body_hair_amt ohittaa määrän (0 = ei karvoja).

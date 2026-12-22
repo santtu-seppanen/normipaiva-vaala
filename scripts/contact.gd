@@ -12,6 +12,7 @@ const Lukko := preload("res://scripts/lukko.gd")
 const Seat := preload("res://scripts/seat.gd")
 const Elastic := preload("res://scripts/elastic.gd")
 const Terrain := preload("res://scripts/terrain.gd")
+const Nivelet := preload("res://scripts/nivelet.gd")
 
 ## Kapselit: [luu a, luu b, avain]; kapseli kulkee luun a paikasta luun b paikkaan, säde luetaan verkosta.
 const TORSO := [["pelvis", "spine_01"], ["spine_01", "spine_02"], ["spine_02", "spine_03"], ["spine_03", "neck_01"]]
@@ -987,6 +988,7 @@ static func fit_back(ch: Node3D, node: Node3D, limb_points: Callable, tilt: floa
 		for b: String in ang:
 			ch.set_override(b, Vector3.RIGHT, ang[b])
 	apply.call()
+	var ylaraja := {}  # nikamien kallistuksen yläraja (_ojennus_raja), mitataan ensimmäisellä kierroksella
 	var gl := INF
 	var gu := INF
 	var moved := false
@@ -995,6 +997,9 @@ static func fit_back(ch: Node3D, node: Node3D, limb_points: Callable, tilt: floa
 	var head_g := [INF, INF, INF]  # kallon, hiusten ja hatun rako selkänojaan
 	for rd in 24:
 		ch.refresh_pose()
+		if rd == 0:
+			for c: Array in chain:
+				ylaraja[c[0]] = _ojennus_raja(ch, c[0], float(ang[c[0]]))
 		gl = INF
 		for p in world_points(ch, limb_points, ["pelvis"]):
 			gl = minf(gl, (p - bp).dot(bn))
@@ -1011,10 +1016,22 @@ static func fit_back(ch: Node3D, node: Node3D, limb_points: Callable, tilt: floa
 			var g := _foot_min(world_points(ch, limb_points, [c[0]]), bp, bn, bb, 0.15 if c[0] == "neck_01" else 0.02)
 			if c[0] != "neck_01":
 				gu = minf(gu, g)
+			else:
+				# Niska nojaa taakse vain siihen asti, kun takaraivo on nojassa (niskan takapinta ei koske nojaan, kun
+				# niska on luonnollisessa notkossa). Ilman tätä niska kallistui ääriasentoon (+0,3 rad) ja kallo jäi
+				# nojan sisään, vaikka pää taipui eteen rajaansa asti (rantatuoli -42 mm).
+				var gs0 := _foot_min(world_points(ch, limb_points, ["Head"], 1), bp, bn, bb, 0.15)
+				if gs0 < INF:
+					var gh0 := _foot_min(world_points(ch, limb_points, ["Head"], 2), bp, bn, bb, 0.15)
+					g = minf(g, gs0 - _kallo_tavoite(gs0, gh0) + c[2])
 			if g == INF:
 				continue  # alue on nojan yläreunan yli: ei kosketusta
 			if absf(g - c[2]) > 0.003:
-				ang[c[0]] = clampf(ang[c[0]] + atan2(g - c[2], c[1]) * 0.7, ang0[c[0]] - 0.3, ang0[c[0]] + 0.3)
+				var uusi := clampf(ang[c[0]] + atan2(g - c[2], c[1]) * 0.7, ang0[c[0]] - 0.3, ang0[c[0]] + 0.3)
+				uusi = minf(uusi, float(ylaraja[c[0]]))
+				if absf(uusi - float(ang[c[0]])) < 0.0005:
+					continue  # nikama rajallaan (ojennus tai ±0,3 rad): ylemmät nikamat tuovat selän nojaan
+				ang[c[0]] = uusi
 				fixed = true
 				break
 		if fixed:
@@ -1026,7 +1043,7 @@ static func fit_back(ch: Node3D, node: Node3D, limb_points: Callable, tilt: floa
 		var gh := _foot_min(world_points(ch, limb_points, ["Head"], 2), bp, bn, bb, 0.15)
 		head_g = [gs, gh, INF]
 		if gs < INF:
-			var gs_t := 0.001 if gh == INF else 0.1 * maxf(gs - gh, 0.0) + 0.001
+			var gs_t := _kallo_tavoite(gs, gh)
 			if absf(gs - gs_t) > 0.003 and absf(ang["Head"]) < 0.4:
 				ang["Head"] = clampf(ang["Head"] + atan2(gs - gs_t, 0.1) * 0.7, -0.4, 0.4)
 				apply.call()
@@ -1045,6 +1062,27 @@ static func fit_back(ch: Node3D, node: Node3D, limb_points: Callable, tilt: floa
 	ch.set_meta("selka_kulmat", ang)
 	ch.refresh_pose()
 	return [0.0, gu, gl, moved, head_g]
+
+
+## Takaraivon tavoiterako nojaan: litistynyt tukka 10 % paksuudestaan välissä (gs kallon, gh hiusten rako; INF = ei kosketusta).
+static func _kallo_tavoite(gs: float, gh: float) -> float:
+	return 0.001 if gh == INF else 0.1 * maxf(gs - gh, 0.0) + 0.001
+
+
+## Kallistuksen (hahmon x-akseli, + = taakse) yläraja luulle, jolla nikaman ojennus pysyy nivelrajan sisällä
+## (scripts/nivelet.gd, 2° vara): ojennus kasvaa kallistuksen mukana lähes asteen asteelta (mitattu: alaselkä nojatuolissa
+## 0,05 rad = 3°). Ilman rajaa fit_back vei alaselän nojatuolissa n. 6° yli (NIVELRAJA spine_01 koukistus). Ohitus on luun
+## oma (paikallinen) kierto, joten raja pätee, vaikka alemmat nikamat kääntyvät. nyt = luun nykyinen kallistus; INF, jos
+## luuta ei rajata.
+static func _ojennus_raja(ch: Node3D, bone: String, nyt: float) -> float:
+	var sk: Skeleton3D = ch.skeleton
+	var i := sk.find_bone(bone)
+	var frs: Dictionary = Nivelet.frames(ch)
+	if i < 0 or not frs.has(i):
+		return INF
+	var fr: Dictionary = frs[i]
+	var a := Nivelet.angles(fr, sk.get_bone_pose_rotation(i))
+	return nyt + deg_to_rad(a.x - (float(fr.lim[0]) + 2.0))
 
 
 # --- Painuman kontaktilaatikot ------------------------------------------------------------------------------------

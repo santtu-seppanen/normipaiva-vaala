@@ -482,7 +482,7 @@ func jatkuu(ch: Dictionary, firsts: Array, flag: Callable) -> bool:
 		and int(ch.get("naytos", 1)) < tarina.naytos and not luku_tehty(ch, firsts, flag)
 
 
-## Tarinan nykyinen avoin vaihe: [luku, vaihe] tai [] (luku 1 kulkee story.gd:n kautta).
+## Tarinan nykyinen avoin vaihe: [luku, vaihe] tai [] (story-luku: ei vaihevihjeitä).
 func active_step(firsts: Array, flag: Callable) -> Array:
 	for ch in CHAPTERS:
 		if int(ch.get("naytos", 1)) > tarina.naytos:
@@ -592,7 +592,7 @@ static func story_key(text: String) -> String:
 	return "luku1:" + out.strip_edges()
 
 
-## Päiväkirjan sisältö. story_rows = story.list() (luku 1), progress = Callable(avain) -> String, day = nykyinen päivä.
+## Päiväkirjan sisältö. story_rows = story-luvun rivit [teksti, tehty] (main.gd antaa tyhjän: story.gd on poistettu), progress = Callable(avain) -> String, day = nykyinen päivä.
 func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable, day: int) -> Dictionary:
 	sync(firsts, flag)
 	var chapters: Array = []

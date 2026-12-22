@@ -1744,23 +1744,70 @@ def _membrane(bm, ref, pinta, c_edge, c_base, c_min, iters=100, lam=0.5, kappa=0
 
 
 def _crotch_strip(bm, body, pinta, vul, y0, y1, g_half, floor_at, corner_at, xmax0, zmax0, xmax1, zmax1,
-                  c_edge, c_base, c_min, vz0, step=0.002, half_cols=10, iters=200, kappa=0.02, gap=0.0012):
+                  c_edge, c_base, c_min, vz0, step=0.002, half_cols=10, iters=200, kappa=0.02, gap=0.0012, relax=80):
     """Haarakaistale omana säännöllisenä verkkona etulapun (reuna tasossa y = y0) ja stringin (reuna tasossa y = y1)
     välissä: rivit 2 mm:n välein y:n suunnassa, sarakkeet x = v·g_half(y). Rungon kopio ei sovi tähän: haaran alapinta on
     harva ja sisäreidet pystysuoria, joten tasoleikkaukset jäävät rosoisiksi. Korkeus alhaalta: kangas c_base haaran
     alapinnan alla, reunat c_edge; kireys korkeuskenttänä (naapurien keskiarvo, heikko jousi c_base:en), rajoitteina
     vähintään c_min rungosta ja gap häpyosan pinnasta (säteet alhaalta). Ensimmäinen ja viimeinen rivi liitetään
     olemassa oleviin reunapisteisiin vetoketjukolmioin (yhtenäinen verkko). Painot lähimmästä rungon pinnasta.
-    Palauttaa uusien pisteiden indeksit (kalvo ei siirrä niitä)."""
+    Palauttaa pisteet, joita kalvo ei siirrä (uudet pisteet ja reunaketjut)."""
     bm.verts.ensure_lookup_table()
     dl = bm.verts.layers.deform.verify()
     gidx = {vg.name: vg.index for vg in body.vertex_groups}
 
     def chain(yp, xmax, zmax):
+        """Reunapisteet tasossa y = yp järjestettynä reunaa pitkin (ei x:n mukaan: nivustaipeen kulmassa reuna nousee
+        pystysuoraan, ja x-järjestys antaisi ristikkäiset vetoketjukolmiot eli koukun kulmaan)."""
         vs = {v for e in bm.edges if e.is_boundary for v in e.verts
               if abs(v.co.y - yp) < 3e-4 and abs(v.co.x) <= xmax and v.co.z < zmax}
-        return sorted(vs, key=lambda v: v.co.x)
+        adj = {v: [] for v in vs}
+        for e in bm.edges:
+            if e.is_boundary and e.verts[0] in vs and e.verts[1] in vs:
+                adj[e.verts[0]].append(e.verts[1])
+                adj[e.verts[1]].append(e.verts[0])
+        best = []
+        for s0 in sorted((v for v in vs if len(adj[v]) <= 1), key=lambda v: v.co.x)[:2]:
+            path, seen = [s0], {s0}
+            while True:
+                nxt = [u for u in adj[path[-1]] if u not in seen]
+                if not nxt:
+                    break
+                path.append(nxt[0])
+                seen.add(nxt[0])
+            if len(path) > len(best):
+                best = path
+        if len(best) < len(vs):
+            log("string: reunaketju y %.3f: %d / %d pistettä reunaa pitkin" % (yp, len(best), len(vs)))
+        if len(best) < 2:
+            return sorted(vs, key=lambda v: v.co.x)
+        return best if best[0].co.x < best[-1].co.x else best[::-1]
 
+    def arc(pts):
+        """Kaaren pituuden osuus 0..1 pistejonon kullekin pisteelle."""
+        d = [0.0]
+        for a_, b_ in zip(pts, pts[1:]):
+            d.append(d[-1] + (b_ - a_).length)
+        return [x / max(d[-1], 1e-9) for x in d]
+
+    def resample(pts, n):
+        """n pistettä tasavälein kaaren pituuden mukaan."""
+        t = arc(pts)
+        out = []
+        for k in range(n):
+            u = k / (n - 1)
+            i = 0
+            while i < len(t) - 2 and t[i + 1] < u:
+                i += 1
+            w = (u - t[i]) / max(t[i + 1] - t[i], 1e-9)
+            out.append(pts[i].lerp(pts[i + 1], min(max(w, 0.0), 1.0)))
+        return out
+
+    # Etulapun reunaketjussa on nivustaipeen kulmassa tasoleikkausten risteyksessä pisteitä 0,1–0,3 mm:n välein: niistä
+    # vetoketju tekisi suikalekolmioita, jotka kääntyvät nurin (tumma laskos kulmassa). Lähekkäiset yhdistetään.
+    A = chain(y0, xmax0, zmax0)
+    bmesh.ops.remove_doubles(bm, verts=[v for v in A if abs(v.co.x) > 0.5 * xmax0], dist=0.0008)
+    bm.verts.ensure_lookup_table()
     A = chain(y0, xmax0, zmax0)
     Z = chain(y1, xmax1, zmax1)
     if len(A) < 2 or len(Z) < 2:
@@ -1833,11 +1880,58 @@ def _crotch_strip(bm, body, pinta, vul, y0, y1, g_half, floor_at, corner_at, xma
                 z = m + kappa * (base[i][j] - m)
                 new[i][j] = min(z, lim[i][j])
         Zs = new
+    # 3D-tasoitus: korkeuskenttä mittaa etäisyyden pystysuoraan, mutta reuna on nivustaipeen kulmassa reiden
+    # sisäpinnan vieressä (rako reiteen jopa alle 0). Pisteitä siirretään pinnan normaalin suuntaan vähintään c_edge
+    # (reuna) tai c_min (muu kangas) rungosta ja gap häpyosasta, ja välissä Laplace-tasoitus x:n ja z:n suunnassa (rivin y
+    # pysyy): reuna asettuu kulmasta irti tasaisena viivana eikä pisteittäin (ei sahaa). Päätyrivit liittyvät etulapun ja
+    # stringin reunaan (kaaren pituuden mukaan tasavälein), jolloin liitos on sileä.
+    PA = resample([v.co.copy() for v in A], nC)
+    PZ = resample([v.co.copy() for v in Z], nC)
+    P = [[Vector((x, y, Zs[i][j])) for j, (x, y) in enumerate(row)] for i, row in enumerate(rows)]
+    P0 = [[p.copy() for p in r] for r in P]
+
+    def push(p, edge):
+        c_req = c_edge if edge else c_min
+        for _ in range(3):
+            loc, _n, fno, _ = pinta.nearest(p)
+            d = (p - loc).dot(fno)
+            if d >= c_req:
+                break
+            dv = Vector((fno.x, 0.0, fno.z))
+            if dv.length < 0.3:
+                dv = Vector((0.0, 0.0, -1.0))
+            dv.normalize()
+            p = p + dv * ((c_req - d) / max(dv.dot(fno), 0.3))
+        if vul is not None and not edge:
+            q, nq, _, _ = vul.find_nearest(p, 0.03)
+            if q is not None:
+                sv = (p - q).dot(nq)
+                if sv < gap and (p - q - nq * sv).length < 0.0005:
+                    dv = Vector((nq.x, 0.0, nq.z))
+                    if dv.length > 0.3:
+                        dv.normalize()
+                        p = p + dv * ((gap - sv) / max(dv.dot(nq), 0.3))
+        return p
+
+    for it in range(relax):
+        new = [r[:] for r in P]
+        for i in range(nR):
+            for j in range(nC):
+                up = PA[j] if i == 0 else P[i - 1][j]
+                dn = PZ[j] if i == nR - 1 else P[i + 1][j]
+                if j in (0, nC - 1):
+                    m = (up + dn) * 0.5
+                else:
+                    m = (up + dn + P[i][j - 1] + P[i][j + 1]) * 0.25
+                q = P[i][j] + (m - P[i][j]) * 0.5 + (P0[i][j] - P[i][j]) * 0.02
+                q.y = P0[i][j].y
+                new[i][j] = push(q, j in (0, nC - 1))
+        P = new
     grid = []
     for i, row in enumerate(rows):
         r = []
         for j, (x, y) in enumerate(row):
-            p = Vector((x, y, Zs[i][j]))
+            p = P[i][j]
             v = bm.verts.new(p)
             for name, w in pinta.weights(p):
                 if name in gidx:
@@ -1855,8 +1949,8 @@ def _crotch_strip(bm, body, pinta, vul, y0, y1, g_half, floor_at, corner_at, xma
         f.smooth = True
 
     def zipper(P, Q):
-        tp = [(v.co.x - P[0].co.x) / max(P[-1].co.x - P[0].co.x, 1e-9) for v in P]
-        tq = [(v.co.x - Q[0].co.x) / max(Q[-1].co.x - Q[0].co.x, 1e-9) for v in Q]
+        tp = arc([v.co for v in P])
+        tq = arc([v.co for v in Q])
         i = j = 0
         while i < len(P) - 1 or j < len(Q) - 1:
             if j == len(Q) - 1 or (i < len(P) - 1 and tp[i + 1] <= tq[j + 1]):
@@ -1875,7 +1969,119 @@ def _crotch_strip(bm, body, pinta, vul, y0, y1, g_half, floor_at, corner_at, xma
     log("string: haarakaistale %d riviä x %d saraketta, reunat %d ja %d pistettä (etureuna x %.3f..%.3f, z %.3f..%.3f), "
         "leveys %.1f..%.1f cm" % (nR, nC, len(A), len(Z), A[0].co.x, A[-1].co.x, min(v.co.z for v in A), max(v.co.z for v in A),
                                   200 * max(g_of(r[0][1]) for r in rows), 200 * min(g_of(r[0][1]) for r in rows)))
-    return {v.index for v in newv}
+    # Etulapun ja stringin reunaketjut pysyvät kalvossa paikallaan (kaistale on sovitettu niihin), päätypisteitä lukuun
+    # ottamatta (ne ovat reunaa ja asettuvat c_edge:n päähän kuten muu reuna).
+    return newv, set(A[1:-1]) | set(Z[1:-1])
+
+
+def _untangle(bm, pinta, centers, radius, c_edge, c_min, protect, iters=30):
+    """Paikallinen 3D-oikaisu (kankaan kulmat jyrkissä poimuissa): paksunnus normaalin suuntaan taittaa kankaan ristiin
+    poimussa, jonka säde on paksunnusta pienempi, eikä kalvo (vain normaalin suuntaan) avaa sitä. Laplace-tasoitus kaikkiin
+    suuntiin (reunapisteet vain reunaa pitkin; Taubinin vastaaskel palauttaisi laskoksen) ja työntö rungosta irti (c_edge
+    reuna, c_min muu) vuorotellen; paino laskee keskuksista säteen päähän nollaan. Työntö lähimmästä pinnan pisteestä
+    poispäin (etäisyyskentän gradientti), ei pinnan normaalin suuntaan: poimussa normaalin suuntaan työnnetty piste
+    menee kohti vastakkaista seinää ja ohi naapureistaan. protect: pisteet, joita ei siirretä. Palauttaa siirrettyjen
+    pisteiden määrän."""
+    V, W = [], {}
+    for v in bm.verts:
+        if v in protect:
+            continue
+        d = min((v.co - Vector(c)).length for c in centers)
+        if d < radius:
+            V.append(v)
+            W[v] = 1.0 - _sst(0.5 * radius, radius, d)
+    bnd = {v: [e.other_vert(v) for e in v.link_edges if e.is_boundary] for v in V}
+    nbs = {v: [e.other_vert(v) for e in v.link_edges] for v in V}
+    for _ in range(iters):
+        new = {}
+        for v in V:
+            nb = bnd[v] or nbs[v]
+            if nb:
+                m = sum((u.co for u in nb), Vector()) / len(nb)
+                new[v] = v.co + (m - v.co) * (0.5 * W[v])
+        for v, p in new.items():
+            v.co = p
+        for v in V:
+            c_req = c_edge if bnd[v] else c_min
+            p = v.co.copy()
+            for _ in range(3):
+                loc, _n, fno, _ = pinta.nearest(p)
+                r = p - loc
+                if r.dot(fno) <= 0.0:
+                    p = loc + fno * c_req
+                elif r.length < c_req:
+                    p = loc + r * (c_req / r.length)
+                else:
+                    break
+            v.co = p
+    return len(V)
+
+
+def _unflip(bm, pinta, region, c_edge, c_min, rounds=40, collapses=3):
+    """Nurin kääntyneiden kolmioiden korjaus (kangas rungon päällä, normaali rungosta poispäin): nurin olevan pinnan
+    pisteet naapureineen naapuriensa keskiarvoon (reunapisteet reunaa pitkin) ja irti rungosta kuten _untangle, kunnes
+    yksikään pinta alueella ei ole nurin. Jos tasoitus ei auta (kapea poimu, jossa etäisyysehto kokoaa pisteet samalle
+    viivalle ja ne vaihtavat järjestystä), nurin olevan pinnan lyhin särmä yhdistetään yhdeksi pisteeksi ja tasoitetaan
+    uudelleen. Alueen monikulmiot kolmioiksi ensin: viennissä taipunut nelikulmio jaetaan kolmioiksi, ja toinen
+    kolmioista voi olla nurin, vaikka monikulmion keskimääräinen normaali ei ole. Palauttaa jäljelle jääneiden nurin
+    olevien pintojen määrän ja yhdistettyjen särmien määrän."""
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3 and region(f.calc_center_median())],
+                          quad_method="BEAUTY", ngon_method="BEAUTY")
+
+    def find():
+        bm.normal_update()
+        out = []
+        for f in bm.faces:
+            c = f.calc_center_median()
+            if region(c):
+                loc, nl, fno, _ = pinta.nearest(c)
+                if f.normal.dot(nl) < 0.0 or f.normal.dot(fno) < 0.0:  # poimussa sileä ja pinnan normaali eroavat
+                    out.append(f)
+        return out
+
+    n_col = 0
+    for k in range(collapses + 1):
+        left = _unflip_smooth(bm, pinta, find, c_edge, c_min, rounds)
+        if not left or k == collapses:
+            return len(left), n_col
+        done = set()
+        for f in left:
+            if not f.is_valid or any(v in done for v in f.verts):
+                continue
+            e = min(f.edges, key=lambda e: e.calc_length())
+            a, b = e.verts
+            done |= {a, b}
+            bmesh.ops.pointmerge(bm, verts=[a, b], merge_co=(a.co + b.co) * 0.5)
+            n_col += 1
+        bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-6)
+    return 0, n_col
+
+
+def _unflip_smooth(bm, pinta, find, c_edge, c_min, rounds):
+    flipped = []
+    for _ in range(rounds):
+        flipped = find()
+        if not flipped:
+            break
+        vs = {v for f in flipped for v in f.verts}
+        vs |= {e.other_vert(v) for v in vs for e in v.link_edges}  # myös naapurit: siksakissa jumiin jäänyt piste
+        new = {}
+        for v in vs:
+            nb = [e.other_vert(v) for e in v.link_edges if e.is_boundary] or [e.other_vert(v) for e in v.link_edges]
+            new[v] = sum((u.co for u in nb), Vector()) / len(nb)
+        for v, p in new.items():
+            c_req = c_edge if v.is_boundary else c_min
+            for _ in range(3):
+                loc, _n, fno, _ = pinta.nearest(p)
+                r = p - loc
+                if r.dot(fno) <= 0.0:
+                    p = loc + fno * c_req
+                elif r.length < c_req:
+                    p = loc + r * (c_req / r.length)
+                else:
+                    break
+            v.co = p
+    return flipped
 
 
 def _bikini_string(rig, body, pel, zc, hx):
@@ -1951,6 +2157,21 @@ def _bikini_string(rig, body, pel, zc, hx):
     cs_ = [sorted(cs_[max(k - 1, 0):k + 2])[len(cs_[max(k - 1, 0):k + 2]) // 2] for k in range(9)]  # mediaani
     # Reuna enintään 3 mm kulman yli sisäreiden puolelle: kaistale ei nouse pystysuorille sisäreisille (ei korvia etukuvassa).
     gk = [min(x + m_g, c + 0.001) for x, c in zip(xs_, cs_)]
+
+    def ridge(y, xmax):
+        """Nivustaipeen harja alta katsottuna tasossa y: kohta, jossa haaran alapinta on korkeimmillaan ennen kuin pinta
+        laskee reiden sisäpinnalle (säteet alhaalta 0,25 mm:n välein)."""
+        best, bx, x = None, xmax, 0.0
+        while x <= xmax:
+            h = pinta.ray((x, y, zc - 0.10), (0, 0, 1))
+            if h is not None and h.z > zc - 0.006 and (best is None or h.z > best):
+                best, bx = h.z, x
+            x += 0.00025
+        return bx
+
+    # Etulapun alakulma (tasossa y_S) enintään harjalle: harjan yli reiden puolelle ulottuva kulma laskeutui reiden
+    # pinnalle, ja kangas taittui kulmassa laskokseksi (koukku etukuvassa). Harjan sisäpuolelle ei: peittovara pienenee.
+    gk[0] = min(gk[0], ridge(y_S, gk[0]) + 0.0005)
     for k in range(1, 9):
         gk[k] = min(gk[k], gk[k - 1])  # kapenee taaksepäin (ei kuroumaa)
     yk = list(ys)
@@ -2105,28 +2326,57 @@ def _bikini_string(rig, body, pel, zc, hx):
                 _split(bm, co, no)
         _split(bm, (0, 0, 0), (1, 0, 0), only=lambda c: c.y > 0.0 and c.z > z_tb - 0.01)  # sivunauhojen raja selässä
         _keep_region(bm, inside)
-        fixed = _crotch_strip(bm, body, pinta, vul, y_S, y_J, g_half, floor_at, corner_at, gk[0] + 0.012, z_s + 0.01,
-                              s2 + 0.002, zc + 0.03, C_EDGE, C_BASE, C_MIN, vz0)
+        strip_v, chain_v = _crotch_strip(bm, body, pinta, vul, y_S, y_J, g_half, floor_at, corner_at, gk[0] + 0.012,
+                                         z_s + 0.01, s2 + 0.002, zc + 0.03, C_EDGE, C_BASE, C_MIN, vz0)
+        fixed_v = strip_v | chain_v
+        pre = {v: v.co.copy() for v in fixed_v}
         log("string: palat %d" % _keep_region(bm, lambda c: True))
+        bm.verts.index_update()  # saarten poisto voi siirtää indeksejä: kiinteät pisteet indekseiksi vasta nyt
+        fixed = {v.index for v in fixed_v if v.is_valid}
         _membrane(bm, ref, pinta, C_EDGE, C_BASE, C_MIN, vul=vul, fixed=fixed)
+        mv = [(v.co - c).length for v, c in pre.items() if v.is_valid]
+        log("string: kalvo siirsi kiinteitä pisteitä enintään %.2f mm (%d yli 0,2 mm)" % (1000 * max(mv or [0.0]), sum(1 for d in mv if d > 2e-4)))
+        # Etulapun alakulmat nivustaipeessa: paksunnus taittoi kankaan ristiin (nurin kääntyneet kolmiot, koukku).
+        n_u = _untangle(bm, pinta, [(sx * gk[0], y_S - 0.002, z_s - 0.004) for sx in (1.0, -1.0)], 0.008, C_EDGE, C_MIN,
+                        set(), iters=40)
+        n_f, n_c = _unflip(bm, pinta, lambda c: c.y < -0.055 and abs(c.x) > 0.010 and c.z < zc + 0.045, C_EDGE, C_MIN)
+        log("string: alakulmien oikaisu %d pistettä, %d särmää yhdistetty, nurin jäi %d" % (n_u, n_c, n_f))
         # Pakaravaossa string ylittää vaon (ei painu sen pohjalle): vaon seinät ovat alle stringin leveyden päässä
         # toisistaan, ja seinien normaalien suuntaan siirretyt puoliskot painuisivat vastakkain (kaksinkertainen pinta).
-        # Pisteet vaon kohdalla siirretään taaksepäin tasoon, jonka stringin reunojen kohdalla oleva iho määrää.
+        # Pisteet vaon kohdalla siirretään taaksepäin tasoon, jonka stringin reunojen kohdalla oleva iho määrää. Siirto
+        # alkaa liukuvasti (w: 0 -> 1 haaran takana ylöspäin noustessa): portaana alkava siirto käänsi kolmioita
+        # nurin (taite, joka näkyi alta vaaleana läikkänä).
         n_br = 0
         for v in bm.verts:
             c = v.co
-            if c.y > 0.02 and abs(c.x) < s2 + 0.002 and zc + 0.015 < c.z < z_tb + 0.012:
+            if c.y > 0.010 and abs(c.x) < s2 + 0.002 and zc + 0.008 < c.z < z_tb + 0.012:
+                w = _sst(zc + 0.008, zc + 0.028, c.z) * _sst(0.010, 0.022, c.y)
+                if w <= 0.0:
+                    continue
                 b0, b1 = pinta.back_y(s2, c.z), pinta.back_y(-s2, c.z)
                 if b0 is None or b1 is None:
                     continue
                 t = min(abs(v[x0]) / s2, 1.0)
                 yb = min(b0, b1) + C_EDGE + (C_BASE - C_EDGE) * (1.0 - t * t)
+                # x paksuntamattomaksi myös pisteille, joita ei siirretä taaksepäin: paksunnus siirsi vaon seinien pisteet
+                # keskelle päin ristiin, ja ristiin jääneet pisteet käänsivät kolmioita nurin.
+                c.x += (max(-s2, min(s2, v[x0])) - c.x) * w
                 if c.y < yb:
-                    c.y = yb
-                    c.x = max(-s2, min(s2, v[x0]))
+                    c.y += (yb - c.y) * w
                     n_br += 1
         bm.verts.layers.float.remove(x0)
         log("string: vaon ylitys %d pistettä" % n_br)
+        # Kapeneminen ja stringin alku vaon reunalle asti: kaistaleen pää, stringin alku ja vaon ylityksen alku tulevat eri
+        # vaiheista, ja niiden saumaan jäi poikittainen taite ja kuoppa (alta katsottuna vaalea läikkä). Tasoitus kuin
+        # alakulmissa, keskukset stringin keskilinjalla.
+        cen = []
+        for k in range(15):
+            yk = -0.016 + 0.004 * k
+            pts = [v.co for v in bm.verts if abs(v.co.x) < 0.003 and abs(v.co.y - yk) < 0.002 and v.co.z < zc + 0.035]
+            if pts:
+                cen.append(tuple(sum(pts, Vector()) / len(pts)))
+        n_u = _untangle(bm, pinta, cen, 0.010, C_EDGE, C_MIN, set(), iters=40)
+        log("string: kapenemisen tasoitus %d pistettä, %d keskusta" % (n_u, len(cen)))
 
     part = keep_part(body, "Pants_bikini", fn)
     holder["ref"].free()
