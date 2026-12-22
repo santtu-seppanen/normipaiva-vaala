@@ -82,7 +82,8 @@ leivottiin vanhalla ja uudella skriptillä, ja glb:t olivat tavu tavulta samat (
   kulma rajaa sen kuitenkin enintään 1 mm kulman yli, ja kapeneminen alkaa 10 mm häpyosan takapään jälkeen. String on 10 mm
   (`s2`). Leivottuna häpyosan peittovara kankaan reunaan on sivuilla 6,3 mm (aiemmin 5,1 mm) ja string pinnalla
   kapeimmillaan 9,4 mm (aiemmin 8,9 mm). Kokeiltu: kulman yli 3 mm antoi 6,2 mm ja koukut haaran kulmiin, ja 7 mm rikkoi verkon
-  (piste z 1,31 m:iin), joten 10 mm:n sivuvara vaatii haarakaistaleen uudelleen tekemisen (V-391).
+  (piste z 1,31 m:iin), joten 10 mm:n sivuvara vaatisi haarakaistaleen uudelleen tekemisen. Käyttäjä hyväksyi
+  6,3 mm:n sivuvaran (2026-12-22, V-391).
 - **Mittaus ja kuvat**: `blender --background --factory-startup --python tools/blender/bikini_mitat.py -- f_strippari.glb
   f_strippari_lisa.glb` (MITTA-rivit) ja `tools/blender/glb_lahikuva.py -- <ulos> 0,0,0.84 0.26 a.glb b.glb` (lähikuvat
   alaosasta; yläosa `0,0,1.24 0.42`). Leivonnan loki: `mikro: piha ... pihan reunasta`, `string: haara ...`.
