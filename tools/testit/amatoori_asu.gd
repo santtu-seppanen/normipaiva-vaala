@@ -10,6 +10,8 @@ extends Node3D
 const Looks := preload("res://scripts/looks.gd")
 const AmatooriAsu := preload("res://scripts/amatoori_asu.gd")
 const TankoGame := preload("res://scripts/tanko_game.gd")
+const Nivelet := preload("res://scripts/nivelet.gd")
+const Asento := preload("res://tools/testit/asento.gd")
 
 var out := "user://amatoori_asu"
 var cam: Camera3D
@@ -225,19 +227,43 @@ func _tanko() -> void:
 	await _shot("tanko_alku")
 	var mv := 0
 	var tw := 0
+	var loppu := false
 	while is_instance_valid(g) and tw < 4000:
 		tw += 1
 		await get_tree().process_frame
 		if not is_instance_valid(g):
 			break
+		if g._phase == "final" and g._pt > 1.0 and not loppu:
+			# Kumarrus liikkeiden jälkeen: kasvot yleisöön (pelin kamera on yleisön puolella, face).
+			loppu = true
+			var to_cam: Vector3 = gcam.global_position - me.global_position
+			var nf: Vector3 = (me.global_basis * Vector3(0, 0, -1)).normalized()
+			print("ASU tanko loppu: etusuunta · kameraan %.2f" % nf.dot(Vector3(to_cam.x, 0, to_cam.z).normalized()))
+			if nf.dot(Vector3(to_cam.x, 0, to_cam.z).normalized()) < 0.5:
+				print("TESTI VIKA tankotanssin loppuposeeraus ei ole yleisöön päin")
+				viat += 1
+			await _shot("tanko_loppu")
 		if g._phase == "wait" and absf(g._mark - 0.5) < 0.03:
 			g._press()
 			mv += 1
+			Nivelet._logged.clear()  # NIVEL_LOKI: rajaukset uudestaan joka liikkeessä (muuten vain ensimmäinen luuta kohti)
+			print("ASU tanko liike %d alkaa" % mv)
 			while is_instance_valid(g) and g._phase in ["move", "final"] and g._pt < 1.3:
 				await get_tree().process_frame
 			if not is_instance_valid(g):
 				break
 			_check(me, "tanko_liike%d" % mv)
+			# Kiinteät kappaleet (tanko, lattia, setelit): hahmon paistettu verkko ei saa mennä niiden sisään (LÄPI-rivit).
+			var nl := Asento.solids(me, self, 1.5)
+			print("ASU tanko_liike%d kiinteät läpimenot %d" % [mv, nl])
+			if mv == 6:
+				var tc6: Vector3 = gcam.global_position - me.global_position
+				var nf6: Vector3 = (me.global_basis * Vector3(0, 0, -1)).normalized()
+				var dd: float = nf6.dot(Vector3(tc6.x, 0, tc6.z).normalized())
+				print("ASU tanko liike 6: etusuunta · kameraan %.2f (theta %.3f, tavoite %.3f, kierto %.3f, pt %.2f)" % [dd, wrapf(g._theta, -PI, PI), wrapf(g._audience_theta(), -PI, PI), me.rotation.y, g._pt])
+				if dd < 0.5:
+					print("TESTI VIKA tankotanssin loppuposeeraus (liike 6) ei ole yleisöön päin")
+					viat += 1
 			await _shot("tanko_liike%d" % mv)
 			if not pahin.is_empty():
 				g.set_process(false)
@@ -267,6 +293,18 @@ func _tanko() -> void:
 			gcam.look_at_from_position(tc + (-fwd + rgt * 0.5).normalized() * 1.6 + Vector3.UP * 0.3, tc + Vector3.UP * 0.3)
 			await _wait(2)
 			await _shot("tanko_liike%d_takaa" % mv)
+			# Koko hahmo edestä, sivulta (oikea) ja ylhäältä: polvien ja kyynärpäiden taivutustasot ja suunta yleisöön
+			# (V-349). Ylhäältä kuvan yläreuna on hahmon etusuunta.
+			var mid := (hips + sh) * 0.5
+			gcam.look_at_from_position(mid + fwd * 2.4, mid)
+			await _wait(2)
+			await _shot("tanko_liike%d_edesta" % mv)
+			gcam.look_at_from_position(mid + rgt * 2.4, mid)
+			await _wait(2)
+			await _shot("tanko_liike%d_sivulta" % mv)
+			gcam.look_at_from_position(mid + Vector3.UP * 2.6, mid, fwd)
+			await _wait(2)
+			await _shot("tanko_liike%d_ylhaalta" % mv)
 			g.set_process(true)
 	print("ASU tanko: liikkeitä %d" % mv)
 	if mv < 6:
