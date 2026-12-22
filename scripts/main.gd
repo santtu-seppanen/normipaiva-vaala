@@ -22479,6 +22479,16 @@ func _maybe_screenshot() -> void:
 					ev.pressed = pressed
 					Input.parse_input_event(ev)
 					await get_tree().process_frame
+			var kuva := func(nimi: String) -> void:
+				var piirto := RenderingServer.render_loop_enabled  # --nopea: piirto päällä vain kuvan ajan
+				RenderingServer.render_loop_enabled = true
+				get_viewport().disable_3d = false
+				await frames.call(2)
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % nimi))
+				RenderingServer.render_loop_enabled = piirto
+				get_viewport().disable_3d = not piirto
+				await get_tree().process_frame  # heti kuvan jälkeen painettu näppäin jäisi pelin ruudulta näkemättä
 			# Kävely oikeilla ohjaimilla: hahmo käännetään kohti reittipistettä ja "eteen" pohjassa (rinteet, seinät ja
 			# lauteet kuten pelaajalla). Jumiin jäädessä (ei edistystä 1,5 s) kuva ja seuraava piste.
 			var walk := func(points: Array, tag: String) -> float:
@@ -22506,9 +22516,7 @@ func _maybe_screenshot() -> void:
 								add_child(jc)
 								jc.look_at_from_position(walker_out.global_position + Vector3(0, 7, 6), walker_out.global_position)
 								jc.current = true
-								await RenderingServer.frame_post_draw
-								await RenderingServer.frame_post_draw
-								get_viewport().get_texture().get_image().save_png(path.replace(".png", "_jumi_%s.png" % tag))
+								await kuva.call("jumi_" + tag)
 								jc.queue_free()
 								walker_out.activate_camera()
 								Input.action_press("forward")
@@ -22592,9 +22600,7 @@ func _maybe_screenshot() -> void:
 				await key.call("interact")
 				await frames.call(3)
 				return game.call()
-			var shot := func(step: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % step))
+			var shot := kuva
 			var routes := {"kivet": [start, Mokki.KIVI_LOCAL],
 				"kiuas": [start, Mokki.KORJAUS_OVI_LOCAL, Mokki.KORJAUS_IN_LOCAL],
 				"lauteet": [Mokki.KORJAUS_IN_LOCAL],
@@ -22602,7 +22608,16 @@ func _maybe_screenshot() -> void:
 				"luukku": [start, Mokki.KORJAUS_OVI_LOCAL]}
 			for step in ["kivet", "kiuas", "lauteet", "terva", "luukku"]:
 				var here: Vector3 = mokki.to_local(walker_out.global_position)
-				var route: Array = find_path.call(here, routes[step][-1])
+				# Välipisteiden kautta (start = luiskan alapää): suoraan rannalta reitti menisi portaiden kylkeen, jota ei voi nousta.
+				var route: Array = []
+				var mista := here
+				for vali: Vector3 in routes[step]:
+					var osa: Array = find_path.call(mista, vali)
+					if osa.is_empty():
+						route = []
+						break
+					route.append_array(osa)
+					mista = vali
 				print("KORJAUS %s: reitti %d pistettä" % [step, route.size()] if not route.is_empty() else "KORJAUS %s: EI REITTIÄ %s -> %s" % [step, here, routes[step][-1]])
 				var miss: float = await walk.call(route if not route.is_empty() else routes[step], step)
 				print("KORJAUS %s: kävely perillä %.2f m päässä, paikka %s" % [step, miss, mokki.to_local(walker_out.global_position)])
