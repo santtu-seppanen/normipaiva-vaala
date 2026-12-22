@@ -192,7 +192,7 @@ func _copy_tick(delta: float) -> void:
 		_contact_sfx -= delta
 		if _contact_sfx <= 0.0:
 			_contact_sfx = 0.35
-			Sfx.play("pickup", -14.0, 0.5)
+			Sfx.play("cloth", -18.0, 0.8)
 	# Epäily: katse + painaminen. Käden vienti vain lähelle ei vielä paljasta, mutta vilkaisu sen yllä hieman.
 	var rate := -0.5
 	if contact:
@@ -249,7 +249,7 @@ func flip() -> void:
 	var dry_k := 0.25 + 0.75 * wet()
 	_q = clampf(_q * (0.5 + 0.5 * tq) * (0.55 + 0.45 * dry_k), 0.0, 1.0)
 	_mirror = false
-	Sfx.play("pickup", -8.0, 0.9)
+	Sfx.play("paperi", -8.0)
 	_tip.text = "Kuva kääntyi oikein päin%s." % ("" if tq > 0.6 else ", mutta jäi haaleaksi")
 	_end_res = {"ok": true, "q": _q, "mirrored": false}
 	_end_t = 1.7

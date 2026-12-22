@@ -53,6 +53,7 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and _hover >= 0:
 		var it = _slot_item(_hover)
 		if it != null and it.get("use", "") != "":
+			Sfx.nappi("valinta")
 			game.use_item(it.use)
 			_refresh()
 			queue_redraw()
@@ -90,6 +91,8 @@ func _process(_delta: float) -> void:
 		_look_at_mouse(m, _delta)
 		if h != _hover:
 			_hover = h
+			if h >= 0 and _slot_item(h) != null:
+				Sfx.nappi("liike")
 			queue_redraw()
 
 

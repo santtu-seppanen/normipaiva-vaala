@@ -481,7 +481,7 @@ func asenna() -> void:
 	asennettu = true
 	_asennus = false
 	game.tilat.first("getaway_asennus", 0.2)
-	Sfx.play("pickup", -4.0)
+	Sfx.nappi("valinta", 2.0)
 	game._show_message("Videokamera on mopon tangossa. Linssi eteen, REC-nappi peukalon alla. Lähtö: Kajaanin Kauppatori " +
 		"tai Vaalan K-marketin kohta, tötsät maassa.", 4.5)
 
@@ -588,7 +588,7 @@ func aloita(kaupunki: String) -> void:
 	_kuvaus["selfie"] = selfie
 	_kuvaus["mopo"] = mp
 	_ui_rakenna()
-	Sfx.play("pickup", -2.0, 1.4)
+	Sfx.nappi("valinta", 2.0)
 	game._show_message(("Pilottilasit päähän ja viikset ylähuuleen. " if valeasu else "Ei valeasua: poliisi tunnistaa naaman. ") +
 		"Kamera käy. Reitti: %d tarkastuspistettä, %d m." % [pisteet.size(), int(pituus)], 3.5)
 
@@ -898,7 +898,7 @@ func toista(video: Dictionary) -> void:
 	hud.visible = false
 	game._hint.text = ""
 	game.cutscene.busy = true
-	Sfx.play("pickup", -6.0, 0.7)  # kasetti pesään
+	Sfx.nappi("valinta", 2.0, 0.8)  # kasetti pesään
 	# Taustalle menevä biisi pelin biisikirjastosta (kuulokkeiden 90-luvun teknot), joka kerta arvottu.
 	var biisit: Array = VIDEO_BIISIT.filter(func(b: String) -> bool: return ResourceLoader.exists(b))
 	if not biisit.is_empty():
@@ -1326,7 +1326,7 @@ func choose(id: String) -> bool:
 				"Vaalantien kuopat.\"", game._talk_options(), "Kamerateline reppuun (−%s)." % game._eur(HINTA_REISKA))
 		"ga_reiska_lasit":
 			valeasu = true
-			Sfx.play("pickup", -4.0)
+			Sfx.nappi("poiminta")
 			game._talk_box.reply("Reiska kaivaa pakettiauton hansikaslokerosta isänsä pilottilasit ja Halloween-viikset. \"Tuo ne takasin, ja " +
 				"jos joku kysyy, et saanu niitä multa.\"", game._talk_options(), "Valeasu reppuun: pilottilasit ja tekoviikset.")
 		"ga_reiska_kamera":

@@ -236,6 +236,7 @@ func _refresh() -> void:
 			row.mouse_entered.connect(func() -> void:
 				if i != _sel:
 					_sel = i
+					Sfx.nappi("liike")
 					_refresh())
 			_list.get_child(i / ceili(_options.size() / float(palstat))).add_child(row)
 			_rows.append(row)
@@ -251,6 +252,7 @@ func _row_input(ev: InputEvent, i: int) -> void:
 
 func _choose() -> void:
 	if not _pages.is_empty():
+		Sfx.nappi("liike")
 		_line = _pages.pop_front()
 		_refresh()
 		return
@@ -259,9 +261,11 @@ func _choose() -> void:
 		return
 	var o: Dictionary = _options[_sel]
 	if not o.get("enabled", true):
+		Sfx.nappi("liike")
 		_info = o.get("reason", "Ei onnistu nyt.")
 		_refresh()
 		return
+	Sfx.nappi("puhe")
 	chosen.emit(o.id)
 
 
@@ -300,5 +304,6 @@ func _move(d: int) -> void:
 	if _options.is_empty():
 		return
 	_sel = (_sel + d + _options.size()) % _options.size()
+	Sfx.nappi("liike")
 	get_viewport().set_input_as_handled()
 	_refresh()

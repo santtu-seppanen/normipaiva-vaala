@@ -133,7 +133,7 @@ func _gui_input(event: InputEvent) -> void:
 							queue_redraw()
 					for l in _links:
 						if (l[0] as Rect2).has_point(event.position):
-							Sfx.play("pickup", -10.0, 1.3)
+							Sfx.nappi("valinta")
 							game.show_retki_on_map(l[1])
 							break
 			MOUSE_BUTTON_WHEEL_DOWN:

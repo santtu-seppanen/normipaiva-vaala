@@ -197,7 +197,7 @@ func _call_next() -> void:
 	_called[num] = true
 	_ball_age = 0.0
 	if not mute:
-		Sfx.play("pickup", -8.0, 0.9 + 0.04 * ((num - 1) / 15))
+		Sfx.play("pingis", -10.0, 0.8 + 0.04 * ((num - 1) / 15))
 	_tell("Kuuluttaja: \"%s %d.\"" % [LETTERS[(num - 1) / 15], num], 3.0)
 	if _rival_shout.is_empty():
 		for rv in _rivals:

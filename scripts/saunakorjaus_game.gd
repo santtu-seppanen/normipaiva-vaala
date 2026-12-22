@@ -303,7 +303,7 @@ func _hammer() -> void:
 			return
 		if pl.s == "tyhja" and r.has_point(_mouse):
 			pl.s = "uusi"
-			Sfx.play("pickup", -6.0, 0.8)
+			Sfx.play("step_wood", -6.0)
 			return
 		if pl.s == "uusi":
 			for k in 2:
@@ -416,7 +416,7 @@ func _luukku_tick(delta: float) -> void:
 			if Input.is_action_just_pressed("interact"):
 				if _lift > 0.62 and _lift < 0.82:
 					_phase = "ruuvit"
-					Sfx.play("pickup", -6.0, 0.7)
+					Sfx.play("step_wood", -4.0, 0.8)
 					comment.emit("Ovi suorassa. Saranaruuvit kiinni.")
 				else:
 					comment.emit("Liian %s! Nosta vihreälle." % ("alhaalla" if _lift <= 0.62 else "ylhäällä"))

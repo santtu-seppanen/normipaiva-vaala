@@ -574,7 +574,6 @@ func _gut() -> void:
 	if _gut_step >= 3:
 		_gut_step = 0
 		_perattu += 1
-		Sfx.play("pickup", -12.0, 1.3)
 
 
 func _add_fish() -> void:
@@ -591,7 +590,7 @@ func _add_fish() -> void:
 	_perattu = 0
 	_busy = 0.4
 	_me.play("Interact", 0.1)
-	Sfx.play("pickup", -8.0, 0.8)
+	Sfx.play("water", -14.0, 1.2, 0.7)
 
 
 func _add_stock() -> void:
@@ -645,7 +644,7 @@ func _serve() -> void:
 	tw.tween_property(_ladle, "position", SERVE + Vector3(-0.05, 0.22, 0), 0.26)
 	tw.tween_interval(0.14)
 	tw.tween_callback(_ladle_home)
-	Sfx.play("pickup", -8.0)
+	Sfx.play("water", -16.0, 1.5, 0.6)
 	var n: Node3D = c.node
 	var tw2 := create_tween()
 	tw2.tween_interval(0.6)

@@ -21,8 +21,11 @@ public domain, paitsi bike_ride, bike_clunk ja bike_root (CC BY-SA 4.0).
 | coins_*, door_*, cloth.ogg | Kenney "RPG Audio" – https://kenney.nl/assets/rpg-audio |
 | rattle_*.ogg, rattle_hard_*.ogg | Kenney "Impact Sounds" – https://kenney.nl/assets/impact-sounds |
 | pedal_squeak_*.ogg, pedal_creak_*.ogg | "100 CC0 metal and wood SFX" – https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
-| win*.ogg, lose.ogg (ei käytössä, tilalla palaute_*.ogg) | Kenney "Music Jingles" – https://kenney.nl/assets/music-jingles |
-| alert*.ogg, pickup*.ogg | Kenney "Interface Sounds" – https://kenney.nl/assets/interface-sounds |
+| alert*.ogg, pickup*.ogg (pickup ei käytössä, tilalla nappi_*.ogg) | Kenney "Interface Sounds" – https://kenney.nl/assets/interface-sounds |
+| nappi_liike_*.ogg | "Tape Recorder Opening and Closing" (Spring Spring) – https://opengameart.org/content/tape-recorder-opening-and-closing-sound-effects (leikattu) |
+| nappi_valinta_*.ogg | "Keyboard Soundpack #1" (unicaegames) – https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes (leikattu) |
+| nappi_puhe_*.ogg, nappi_viesti_*.ogg | "Typewriter sounds" (Cassie-OrbitGames) – https://opengameart.org/content/typewriter-sounds (leikattu, viestissä kolme lyöntiä) |
+| nappi_poiminta_*.ogg | cloth.ogg (yllä) ja "80 CC0 RPG SFX" (rubberduck) – https://opengameart.org/content/80-cc0-rpg-sfx (yhdistetty) |
 | register_*.ogg | Kenney "Casino Audio" – https://kenney.nl/assets/casino-audio |
 | swish_*.wav | "Swishes sound pack" – https://opengameart.org/content/swishes-sound-pack |
 | wind.ogg | "Wind whoosh loop" – https://opengameart.org/content/wind-whoosh-loop |

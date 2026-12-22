@@ -328,7 +328,7 @@ func _action() -> void:
 	_idle_t = 0.0
 	_mark.visible = false
 	_phase = "saw"
-	Sfx.play("pickup", -8.0, 0.6)
+	Sfx.nappi("poiminta", -2.0)
 	_update_task()
 
 

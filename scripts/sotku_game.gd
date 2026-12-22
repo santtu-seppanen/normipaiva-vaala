@@ -938,7 +938,7 @@ func take() -> void:
 	var t: Dictionary = TUOTTEET[_sel]
 	var n := _tuote(_stage, String(t.id), Vector3(float(t.x), SHOW_Y + 0.01, 0.1))
 	_me.play("Interact", 0.1)
-	Sfx.play("pickup", -10.0)
+	Sfx.nappi("poiminta", -2.0)
 	_fly(n, String(t.id))
 
 
@@ -1010,7 +1010,7 @@ func _clear_tray(delay: float) -> void:
 		tw.tween_property(n, "scale", Vector3(0.01, 0.01, 0.01), 0.25)
 		tw.tween_callback(n.queue_free)
 	if not items.is_empty():
-		get_tree().create_timer(delay).timeout.connect(func() -> void: Sfx.play("pickup", -12.0, 0.8))
+		get_tree().create_timer(delay).timeout.connect(func() -> void: Sfx.nappi("poiminta", -5.0))
 
 
 func _sisar_line(t: String) -> void:
@@ -1323,7 +1323,10 @@ func state() -> Dictionary:
 
 func select(i: int) -> void:
 	_set_pour(false)
-	_sel = clampi(i, 0, TUOTTEET.size() - 1)
+	i = clampi(i, 0, TUOTTEET.size() - 1)
+	if i != _sel:
+		Sfx.nappi("liike")
+	_sel = i
 
 
 func pour(on: bool) -> void:

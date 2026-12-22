@@ -1267,7 +1267,7 @@ func _score(pts: int, label: String, p: Vector3, stat: String) -> void:
 	var col := Color(0.5, 0.95, 0.5) if pts > 0 else (Color(1.0, 0.45, 0.4) if pts < 0 else Color(0.85, 0.88, 0.95))
 	_pops.append({"pos": p + Vector3(0, 1.2, 0), "text": txt, "col": col, "t": 0.0})
 	if pts > 0:
-		Sfx.play("pickup", -12.0, 1.0 + pts * 0.08)
+		Sfx.nappi("puhe", 0.0, 1.0 + pts * 0.04)
 	elif pts < 0 and label == "päähän":
 		Sfx.play("punch", -14.0, 1.6)
 

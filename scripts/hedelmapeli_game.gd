@@ -122,7 +122,7 @@ func _process(delta: float) -> void:
 					if Input.is_key_pressed(KEY_1 + r) and not _key_held(r):
 						_locked[r] = not _locked[r]
 						_btn_flash = "lukko%d" % r
-						Sfx.play("pickup", -12.0, 1.4)
+						Sfx.nappi("valinta", -3.0)
 				_held = [Input.is_key_pressed(KEY_1), Input.is_key_pressed(KEY_2), Input.is_key_pressed(KEY_3)]
 			if Input.is_action_just_pressed("interact"):
 				_play()
@@ -196,7 +196,7 @@ func _spin_step(delta: float) -> void:
 			_stopped[r] = true
 			_pos[r] = float(_target[r] % n)
 			_shake = 0.25
-			Sfx.play("pickup", -8.0, 0.8 + r * 0.1)
+			Sfx.nappi("valinta", 2.0, 0.7 + r * 0.06)
 	if not _stopped.has(false):
 		_resolve()
 

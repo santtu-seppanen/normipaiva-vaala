@@ -593,7 +593,7 @@ func _lift() -> void:
 		return
 	# Kamera kääntyy kaappiin, astia nousee paikalleen ritilälle ja katse palaa altaaseen.
 	washed += 1
-	Sfx.play("pickup", -8.0, 1.2)
+	Sfx.play("kilahdus", -12.0, 1.2)
 	_busy_t = 1.4
 	_rack_list.append(_cur())
 	var slot := _rebuild_rack()

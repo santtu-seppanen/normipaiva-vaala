@@ -810,7 +810,7 @@ func _take(kind: String) -> void:
 		var grip: Dictionary = Ote.solve(_c, lr, 0.02)
 		if not grip.is_empty():
 			_c.set_grip(lr, grip.rots)
-	Sfx.play("pickup", -8.0)
+	Sfx.nappi("poiminta", -2.0)
 
 
 func _drop_carry() -> void:

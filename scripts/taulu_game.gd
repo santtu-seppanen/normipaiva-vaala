@@ -139,7 +139,7 @@ func _lock() -> void:
 		_a = 0.0 if perfect else _a
 		_v = 0.0
 		museo.set_tilt(_i, _a)
-		Sfx.play("pickup", -6.0)
+		Sfx.palaute("onnistuminen", -3.0)
 		_flash = 1.0
 		_comment("Suorassa! %s" % ("Ensimmäisellä yrityksellä, kuin vatupassilla piirretty." if perfect else "Sinitarrat kulmiin, ja se pysyy."), 1.8, Color(0.75, 1.0, 0.7))
 		museo.say(museo.guests[2], ["Kaunis!", "Nyt on hyvä.", "Mikä maalaus!"][_i], 2.0)

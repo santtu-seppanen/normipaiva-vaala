@@ -556,7 +556,7 @@ func _tick_voters(delta: float) -> void:
 					c.t = 0.0
 				"uurnalle":
 					c.tila = "ulos"
-					Sfx.play("pickup", -10.0, 0.8)
+					Sfx.play("paperi", -8.0)
 					_leave(c, [Vector3(3.45, 0, -3.0)])
 				"ulos":
 					n.queue_free()

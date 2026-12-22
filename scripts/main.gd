@@ -2737,7 +2737,6 @@ func _sieni_loytyi(f: Dictionary) -> void:
 	f.etsi = 0.0
 	_nayta_paikka(f)
 	tilat.first("sieni_loytyi", 0.1)
-	Sfx.play("pickup", -10.0, 1.5)
 	_show_message("Siinähän niitä on! %s sammaleen seassa." % ("Tatteja" if f.kind == "herkkutatti" else "Kantarelleja"), 2.0)
 	for nimi in ["sato", "sappi"]:
 		var n: Node3D = f.node.get_node_or_null(nimi) if is_instance_valid(f.node) else null
@@ -2919,7 +2918,7 @@ func _pick_done() -> void:
 	var kesto := "%d min%s" % [roundi(minuutit), ", hyttyset söivät" if syotiin else ""]
 	_show_message("+%d l %s %s (%s)" % [liters, "tatteja" if _pick_spot.kind == "herkkutatti" else String(FORAGE_GOODS[_pick_spot.kind].name),
 		"sienikoriin" if _pick_spot.kind in MUSHROOMS else "ämpäriin", kesto], 2.5)
-	Sfx.play("pickup", -4.0, 1.2)
+	Sfx.nappi("poiminta")
 	if not (_pick_spot.kind in BERRIES):
 		_grunt()  # nousee ylös sienen kanssa
 	_stop_picking()
@@ -3368,7 +3367,7 @@ func _on_eat(id: String) -> void:
 		if f.has(k):
 			tilat.add(k, f[k])
 	tilat.first("syo_" + id, 0.1)
-	Sfx.play("pickup", -6.0, 0.6)
+	Sfx.nappi("poiminta", -4.0, 0.85)
 	_show_message(["Nam.", "Maistuu!", "Ei paha.", "Hyvää eväsleipää parempi."].pick_random(), 1.5)
 
 
@@ -3521,7 +3520,7 @@ func _korkki_key(key: String) -> bool:
 	if tilat.first("korkki", 0.1):
 		pass  # ensimmäinen korkki: ajatus tulee kerran sivutehtävän ideana (quests.gd SIDE korkit, _quest_ideas)
 	elif uusi and not key.ends_with(":tavallinen"):
-		Sfx.play("pickup", -8.0, 1.4)
+		Sfx.palaute("onnistuminen")
 		_queue_message("Korkkikansioon harvinainen: %s! (%d / %d)" % [Korkit.nimi(key), korkit.distinct(), Korkit.total_slots()], 3.5)
 	return uusi
 
@@ -6921,7 +6920,7 @@ func _on_kirjasto_acted(kind: String) -> void:
 				_show_message("Laitoit kirjan takaisin hyllyyn.", 2.5)
 			else:
 				kirjasto_int.set_book(true, false)
-				Sfx.play("pickup", -6.0)
+				Sfx.nappi("poiminta")
 				_show_message("Pikkukaupungin unelmia, Kajaanin kaupungin historia 4. Lainaustiskillä sen saa mukaan.", 4.0)
 		"paate":
 			_show_message("HAKU: KAJAANI HISTORIA\n1 osuma hyllyssä: Pikkukaupungin unelmia, kotiseutuosasto." if not kirjasto_int.book_out
@@ -8109,7 +8108,10 @@ func _on_kaj_tiski(who: String, id: String) -> Array:
 	tilat.add("moraali", m[4])
 	if m[5] > 0.0:
 		_eat(m[5])
-	Sfx.play("kaato" if m[2] > 0.0 else "pickup", -5.0)
+	if m[2] > 0.0:
+		Sfx.play("kaato", -5.0)
+	else:
+		Sfx.nappi("poiminta")
 	tilat.first("%s_%s" % [who, id], 0.1)
 	return [(KAJ_TISKIT[who].lines as Array).pick_random(), "%s, −%s mk." % [m[0], _eur(hinta)]]
 
@@ -8144,7 +8146,7 @@ func _on_manta(id: String) -> Array:
 	_eat(m[2])
 	tilat.add("moraali", m[3])
 	tilat.add("stressi", m[4])
-	Sfx.play("pickup", -6.0, 0.6)
+	Sfx.nappi("poiminta")
 	tilat.first("manta_" + id, 0.1)
 	var lines := ["Ole hyvä! Sinappia ja ketsuppia saa ottaa.", "Tässä. Kuuma on, varo.", "Kainuun paras, sanoo kaikki.",
 		"Syö nyt jotain kunnollista ennen bussia.", "Seuraava! Jono jatkuu nurkan taakse."]
@@ -10524,7 +10526,10 @@ func _on_taneli(id: String) -> Array:
 	tilat.add("humala", m[2])
 	tilat.add("stressi", m[3])
 	tilat.add("moraali", m[4])
-	Sfx.play("kaato" if m[2] > 0.0 else "pickup", -5.0)
+	if m[2] > 0.0:
+		Sfx.play("kaato", -5.0)
+	else:
+		Sfx.nappi("poiminta")
 	tilat.first("raahe_" + id, 0.1)
 	return [TANELI_LINES.pick_random(), "%s, −%s mk." % [m[0], _eur(m[1])]]
 
@@ -10701,7 +10706,7 @@ func _varasta_avaimet() -> void:
 	t.aseta_lippu("varkaus_kertomatta")
 	_luottamus("varastus")
 	t.muuta("kuumuus", 10.0)
-	Sfx.play("pickup", -8.0)
+	Sfx.nappi("poiminta")
 	_show_message(TynnyriSauna.VARKAUS_VIESTI, 4.5)
 	_anna_avaimet(true)
 
@@ -11565,7 +11570,7 @@ func _talk_choose(id: String) -> void:
 				_eat(1.0 - tilat.value("nalka"))
 				tilat.add("stressi", gm[2])
 				tilat.add("moraali", gm[3])
-				Sfx.play("pickup", -6.0, 0.6)
+				Sfx.nappi("poiminta")
 				_talk_box.reply("Emäntä: \"Hyvää ruokahalua.\"", _talk_options(),
 					"%s, −%s mk. Nälkä lähti. Rahaa %s mk." % [gm[0], _eur(gm[1]), _eur(money)])
 				return
@@ -12296,7 +12301,7 @@ func _palju_logic(e: bool) -> void:
 						Sfx.play("whoosh", -10.0, 1.6)  # harjan suihkaus
 					if mokki.palju_dirt <= 0.0:
 						mokki.set_hose(true)
-						Sfx.play("pickup", -4.0)
+						Sfx.palaute("onnistuminen")
 						_show_message("Palju on puhdas! Käynnistä pumppu rannassa laiturin vieressä.", 3.0)
 						_santtu_line("Kiiltää! Pumppu on rannassa, letku on jo vedetty.")
 		elif mokki.pump_on:
@@ -14421,7 +14426,7 @@ func _on_siitari(id: String) -> Array:
 	if m[2] > 0.0:
 		Sfx.play("kaato", -5.0)
 	else:
-		Sfx.play("pickup", -8.0, 0.8)
+		Sfx.nappi("poiminta")
 	tilat.first("siitari_" + id, 0.1)
 	return [SIITARI_LINES.pick_random(), "%s, −%s mk." % [m[0], _eur(m[1])]]
 
@@ -14445,14 +14450,14 @@ func _nuoret_hupi(id: String) -> void:
 			_kasetti = true
 			_advance_clock(20.0)
 			tilat.first("kasetti", 0.2)
-			Sfx.play("pickup", -6.0, 0.9)
+			Sfx.nappi("valinta")
 			_save_game()
 			_talk_box.reply("Painat REC ja PLAY yhtä aikaa ja odotat, että radiosta tulee jotain kelvollista. Juontaja puhuu biisin päälle, mutta se kuuluu asiaan.",
 				_talk_options(), "Oma kasetti äänitetty (20 min).")
 		"kasetti_soita":
 			_kasetti_day = day
 			var good := randf() < 0.65
-			Sfx.play("pickup", -6.0, 0.7)
+			Sfx.nappi("valinta")
 			if good:
 				maine = clampf(maine + 2.0, 0.0, 100.0)
 				tilat.add("moraali", 0.1)
@@ -14519,7 +14524,6 @@ func _hengaile_kioskilla() -> void:
 	tilat.add("moraali", 0.15)
 	tilat.add("stressi", 0.1)
 	mielihyva = clampf(mielihyva + 6.0, 0.0, 100.0)
-	Sfx.play("pickup", -8.0, 0.7)
 	_save_game()
 	_talk_box.reply(["Sillalla pussaa kaksi nuorta eikä huomaa kenenkään olevan kioskilla. Joku ruuvaa mopon pakoputkea valon alla.",
 		"Kioskin edessä seistään ja odotetaan kyytiä, joka ei tule. Hyvä ilta silti.", "Joku kysyy, saako setä tulla mukaan sillalle. Ei kiitos."].pick_random(),
@@ -14536,7 +14540,7 @@ func _on_zabuki(id: String) -> Array:
 	tilat.add("moraali", m[4])
 	if m[5] > 0.0:
 		_eat(m[5])
-		Sfx.play("pickup", -6.0, 0.6)
+		Sfx.nappi("poiminta")
 		tilat.first("zabuki_burgeri", 0.2)
 		return [["Rasvaa ja suolaa, juuri sitä mitä tarvittiin.", "Kastike valuu hihaan. Ei haittaa.",
 			"Paras burgeri tällä puolen Oulujokea."].pick_random(), "%s, −%s mk. Nälkä lähti." % [m[0], _eur(m[1])]]
@@ -14571,7 +14575,7 @@ func _talk_hotel(id: String) -> void:
 			_dingo_nimmari_day = day
 			tilat.add("moraali", 0.1)
 			tilat.first("dingo_nimmari", 0.4)
-			Sfx.play("pickup", -6.0)
+			Sfx.palaute("onnistuminen")
 			_talk_box.reply("Mihin? Paitaan? Otsaan? No, tähän tupakka-askiin. Ja \"Vaalan parhaalle fanille\".", _talk_options(),
 				"Dingon nimikirjoitus tupakka-askissa. Moraali +.")
 		"huikka":
@@ -15894,7 +15898,7 @@ func _open_viina(i: int) -> void:
 		tilat.add("moraali", 0.2)
 		Sfx.palaute("onnistuminen")
 	else:
-		Sfx.play("pickup", -4.0, 0.8)
+		Sfx.play("kilahdus", -6.0)
 	_show_message("Viinakätkö löytyi %s! Laatikossa %s. Kirjoitit nimesi lokikirjaan. (%d / %d)%s" % [c.spot, c.desc,
 		viina_found.size(), Mokki.VIINA.size(), "\nKaikki kätköt löydetty!" if viina_found.size() == Mokki.VIINA.size() else ""], 4.0)
 	_save_game()
@@ -16006,7 +16010,7 @@ func _start_pingis() -> void:
 	player.controls_enabled = false
 	player.speed = 0.0
 	_hud.visible = false
-	Sfx.play("pickup", -6.0, 1.3)
+	Sfx.nappi("valinta")
 	var game := PingisGame.new()
 	game.position = PINGIS_POS
 	game.finished.connect(func(won: bool, me: int, him: int) -> void:
@@ -16578,7 +16582,7 @@ func _on_apteekki(id: String, taka := false) -> Array:
 	if rx:
 		reseptit -= 1
 	laake[id] = laake.get(id, 0) + 1
-	Sfx.play("pickup", -6.0, 0.8)
+	Sfx.nappi("poiminta")
 	var note := "%s reppuun, −%s mk. Ota sitten, kun on sen aika." % [m[0], _eur(price)]
 	if taka:
 		return [["Pussiin ja taskuun. Et ole nähnyt minua.", "Luukku kiinni, kiitos."].pick_random(), note]
@@ -16603,7 +16607,7 @@ func _take_laake(key: String) -> void:
 	if m[5] > 0.0:
 		tilat.add("moraali", m[5] * pot)
 	_rikos_event("otto", {"key": key, "pot": pot})
-	Sfx.play("pickup", -6.0, 0.8)
+	Sfx.nappi("poiminta", -3.0)
 	var weak := " Jatkettu, teho %d %%." % roundi(pot * 100.0) if pot < 1.0 else ""
 	match id:
 		"opiaatti":
@@ -16666,7 +16670,7 @@ func _jatka_laake(key: String, recipe_id := "", puhdas := false) -> String:
 	var out := "%s~%d" % [base, _laake_tier(key) + int(rc.cuts)]
 	laake[out] = laake.get(out, 0) + int(rc.yield)
 	craft_known[recipe_id] = true
-	Sfx.play("pickup", -6.0, 0.7)
+	Sfx.nappi("poiminta")
 	var text := "%s → %d annosta, teho %d %%." % [rc.name, int(rc.yield), roundi(_laake_pot(out) * 100.0)]
 	_show_message(text, 3.5)
 	return text
@@ -16749,7 +16753,7 @@ func _klaffi_sync() -> void:
 func _klaffi_found() -> void:
 	klaffipoyta = true
 	_klaffi_sync()
-	Sfx.play("pickup", -4.0, 0.8)
+	Sfx.palaute("onnistuminen")
 	_craft_learn()
 	_show_message("Taitettava klaffipöytä! Se mahtuu reppuun. Pystytä se repusta tai T:llä ja jatka lääkkeitä: opitut reseptit kirjautuvat pöydän reseptikirjaan.", 5.5)
 	_save_game()
@@ -20860,6 +20864,8 @@ func _show_message(text: String, seconds: float) -> void:
 	if Engine.get_process_frames() == _queued_shown_frame and _msg_time > 0.0 and _msg.text != text and _msg.text != "":
 		_msg_queue.push_front([_msg.text, _msg_time])
 		_queued_shown_frame = -1
+	if _hud.visible and text != "" and (text != _msg.text or _msg_time <= 0.0):
+		Sfx.viesti()
 	_msg.text = text
 	_msg_time = seconds
 

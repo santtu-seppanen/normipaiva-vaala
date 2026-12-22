@@ -33,11 +33,7 @@ const FILES := {
 	"door_close": [["door_close.ogg"], false],
 	"cloth": [["cloth.ogg"], false],
 	"bike_fall": [["bike_fall.ogg"], false],
-	"win": [["win.ogg"], false],
-	"win_small": [["win_small.ogg"], false],
-	"lose": [["lose.ogg"], false],
 	"alert": [["alert.ogg", "alert_2.ogg"], false],
-	"pickup": [["pickup.ogg", "pickup_2.ogg"], false],
 	"register": [["register_1.ogg", "register_2.ogg"], false],
 	"whoosh": [["swish_1.wav", "swish_3.wav", "swish_5.wav", "swish_8.wav", "swish_10.wav", "swish_12.wav"], false],
 	"wind": [["wind.ogg"], true],
@@ -164,6 +160,12 @@ const FILES := {
 	"sorsa": [["sorsa.ogg"], false],
 	"haulikko": [["haulikko.ogg"], false],  # laukaus
 	"haulikko_lataus": [["haulikko_lataus_0.ogg", "haulikko_lataus_1.ogg"], false],
+	# Käyttöliittymä ja poiminta (soitetaan nappi()- ja viesti()-funktioilla): aitoja äänitteitä 90-luvun esineistä.
+	"liike": [["nappi_liike_nauhuri_1.ogg", "nappi_liike_nauhuri_2.ogg", "nappi_liike_nauhuri_3.ogg", "nappi_liike_nauhuri_4.ogg"], false],  # kohdistin siirtyy: kasettinauhurin pikkunaksu
+	"valinta": [["nappi_valinta_nappain_1.ogg", "nappi_valinta_nappain_2.ogg", "nappi_valinta_nappain_3.ogg", "nappi_valinta_nappain_4.ogg"], false],  # rivi tai nappi: raskas näppäin
+	"puhe": [["nappi_puhe_kirjoituskone_1.ogg", "nappi_puhe_kirjoituskone_2.ogg", "nappi_puhe_kirjoituskone_3.ogg", "nappi_puhe_kirjoituskone_4.ogg"], false],  # vastaus keskustelussa: kirjoituskoneen lyönti
+	"poiminta": [["nappi_poiminta_tasku_1.ogg", "nappi_poiminta_tasku_2.ogg", "nappi_poiminta_tasku_3.ogg"], false],  # tavara taskuun: kangas ja kolahdus
+	"viesti": [["nappi_viesti_kirjoituskone_1.ogg", "nappi_viesti_kirjoituskone_2.ogg", "nappi_viesti_kirjoituskone_3.ogg"], false],  # ruutuviesti: kolme lyöntiä
 	# Palauteäänet (soitetaan palaute()- ja aika()-funktioilla, ei play:llä): humppabändi, ysärikoneet ja pätkät pelin biiseistä.
 	"onnistuminen": [["palaute_onnistuminen_biisi_1.ogg", "palaute_onnistuminen_biisi_2.ogg", "palaute_onnistuminen_biisi_3.ogg", "palaute_onnistuminen_humppa_1.ogg", "palaute_onnistuminen_humppa_2.ogg", "palaute_onnistuminen_humppa_3.ogg", "palaute_onnistuminen_ysari_1.ogg", "palaute_onnistuminen_ysari_2.ogg", "palaute_onnistuminen_ysari_3.ogg"], false],  # hyvä heitto, osuma, myynti, homma tehty
 	"voitto": [["palaute_voitto_biisi_1.ogg", "palaute_voitto_biisi_2.ogg", "palaute_voitto_humppa_1.ogg", "palaute_voitto_humppa_2.ogg", "palaute_voitto_ysari_1.ogg", "palaute_voitto_ysari_2.ogg"], false],  # pelin voitto, pääpalkinto
@@ -448,6 +450,69 @@ func _palaute_loppui(p: AudioStreamPlayer) -> void:
 		return
 	if Time.get_ticks_msec() - int(o[2]) < PALAUTE_ODOTUS_MS:
 		palaute(o[0], o[1])
+
+
+# --- Käyttöliittymä ja poiminta ------------------------------------------------------
+# Pienet äänet valikoissa, keskusteluissa ja käsissä (docs/aanet.md). Soivat myös tauolla. Yhdestä tapahtumasta kuuluu yksi:
+# "ota pulla" -vastaus soittaa vain poiminnan, ei sekä vastausta että poimintaa.
+
+const NAPPI_TASO := {"viesti": 0, "liike": 1, "puhe": 2, "valinta": 2, "poiminta": 3}
+const NAPPI_SAMA_MS := 120  # tämän ajan vähemmän tärkeä jää pois (hiiri osuu uuden valikon riviin heti valinnan jälkeen)
+const VIESTI_VALI_MS := 1500  # ruutuviestien naputus korkeintaan näin usein
+const VIESTI_TAUKO_MS := 700  # koko ajan päivittyvä viesti (laskuri) naputtaa vain alussa
+
+var _nappi: AudioStreamPlayer
+var _nappi_nimi := "viesti"
+var _nappi_ms := -100000
+var _nappi_ruutu := -1
+var _viesti_ms := -100000  # soi viimeksi
+var _viesti_kutsu_ms := -100000
+var _viesti_tulossa := false
+
+
+## Käyttöliittymän tai poiminnan ääni: liike, valinta, puhe, poiminta (viesti: viesti()). db = poikkeama tavallisesta tasosta.
+func nappi(kohta: String, db := 0.0, pitch := 1.0) -> void:
+	var nyt := Time.get_ticks_msec()
+	var ruutu := Engine.get_process_frames()
+	var ero: int = NAPPI_TASO[kohta] - NAPPI_TASO[_nappi_nimi]
+	if (ero < 0 and nyt - _nappi_ms < NAPPI_SAMA_MS) or (ero == 0 and ruutu == _nappi_ruutu):
+		return
+	if ruutu == _nappi_ruutu and is_instance_valid(_nappi):
+		_nappi.stop()
+		_nappi.queue_free()
+	var p := AudioStreamPlayer.new()
+	p.bus = "SFX"
+	p.process_mode = Node.PROCESS_MODE_ALWAYS
+	p.stream = stream(kohta)
+	p.volume_db = db
+	p.pitch_scale = pitch
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+	_nappi = p
+	_nappi_nimi = kohta
+	_nappi_ms = nyt
+	_nappi_ruutu = ruutu
+
+
+## Ruutuviesti tuli näkyviin (main.gd _show_message). Ratkaistaan ruudun lopussa: jos samalla tapahtumalla on jo oma ääni
+## (palaute, poiminta, vastaus), viesti on hiljaa.
+func viesti() -> void:
+	var nyt := Time.get_ticks_msec()
+	var jatkuva := nyt - _viesti_kutsu_ms < VIESTI_TAUKO_MS
+	_viesti_kutsu_ms = nyt
+	if jatkuva or _viesti_tulossa or nyt - _viesti_ms < VIESTI_VALI_MS:
+		return
+	_viesti_tulossa = true
+	_viesti_soi.call_deferred()
+
+
+func _viesti_soi() -> void:
+	_viesti_tulossa = false
+	if _palaute != null or Time.get_ticks_msec() - _nappi_ms < NAPPI_SAMA_MS:
+		return
+	_viesti_ms = Time.get_ticks_msec()
+	nappi("viesti", PALAUTE_PUHE_DB if _voice_player != null and _voice_player.playing else 0.0)
 
 
 ## Minipelin viimeiset sekunnit: kutsutaan joka ruudussa jäljellä olevalla ajalla (s). Kiihtyvä ääni alkaa niin, että se

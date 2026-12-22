@@ -21,6 +21,7 @@ lisenssit: `assets/sounds/LICENSE.md` ja koneen kirjoittama `assets/sounds/LICEN
 |---|---|
 | `scripts/audio.gd` (autoload `Sfx`) | `FILES`: avain, tiedostot ja silmukka. `play` (ei paikkaa), `play_on`, `play_at`, `loop_on` (3D). Usean näytteen äänestä ei soi sama kahdesti peräkkäin. |
 | `Sfx.palaute(tilanne, dB)` ja `Sfx.aika(s)` | Palauteäänet (tulokset, tarina, varoitukset): yksi kerrallaan, ks. Palauteäänet. |
+| `Sfx.nappi(kohta, dB, pitch)` ja `Sfx.viesti()` | Käyttöliittymä ja poiminta, ks. Käyttöliittymän äänet. |
 | `scripts/moottori.gd` | Ajoneuvojen moottorit kerroksina (tyhjäkäynti, ajo, veto), kierrokset ja vaihteet nopeudesta. |
 | `scripts/alusta.gd` | Askelten ääni alustan mukaan ja alustan päättely mökillä ja Vaalassa. |
 | `scripts/taustaaanet.gd` | Taustat paikan, kellon ja sateen mukaan väylällä "Ambience" (asetusten "Ympäristö"-säädin). |
@@ -58,7 +59,7 @@ salissa `aplodit_sali`, radion jääkiekkoyleisö `yleiso`, kinojen kone `projek
 
 ## Palauteäänet
 
-Äänet, jotka eivät kuulu ympäristöstä: tulokset, tarina, varoitukset ja käyttöliittymä. Tyyli on humppabändi (kotiurut,
+Äänet, jotka eivät kuulu ympäristöstä: tulokset, tarina ja varoitukset. Tyyli on humppabändi (kotiurut,
 toiset urut, haitari, sähköbasso, rummut ja HEI!/HEP!-huudot) ja 90-luvun tanssimusiikki. Ensimmäinen kierros (kantele,
 huuliharppu, puukapulat) hylättiin, koska se kuulosti fantasiaseikkailulta: vältä helisevää näppäilyä, nousevia
 arpeggioita ja pitkää kaikua. Äänet ovat kuivia, lyhyitä ja humoristisia.
@@ -67,9 +68,7 @@ arpeggioita ja pitkää kaikua. Äänet ovat kuivia, lyhyitä ja humoristisia.
   tunnarissa: basso vuorottelee pohjasävelen ja kvintin välillä, sointu tulee iskujen väliin.
 - Pelissä on 13 tilannetta, 74 tiedostoa (`assets/sounds/palaute_*.ogg`): humppa, ysäri ja pätkä pelin omasta biisistä
   (pienissä äänissä biisin tilalla kolmas soitin). Peli arpoo niistä yhden, ei samaa kahdesti peräkkäin.
-- Hylätyt: valikossa liikkuminen, valinta, puheen valinta, poiminta ja ruutuviesti. Näissä soi vanha `pickup` tai ei mitään.
-  Uudet ehdokkaat ovat aitoja äänitteitä esineistä ilman säveltä (kasettinauhuri, näppäimistö, kirjoituskone, paperi,
-  pikkutavara; CC0): `LAHTEET=... python3 tools/aanet/rakenna_kayttoliittyma.py KANSIO`. Ne odottavat hyväksyntää.
+- Käyttöliittymään ja poimintaan soittimet eivät kelvanneet (viisi kohtaa hylättiin): ks. Käyttöliittymän äänet.
 
 | Tilanne | Milloin |
 |---|---|
@@ -113,6 +112,29 @@ Soitinten äänitteet (vain tekovaiheessa, eivät ole repossa; kirjattu myös ti
 | Lehmänkello, taputus | Hydrogen rumpf_kit_z01_h2: Emanuel Rumpf | CC BY 3.0 |
 | Kotiurut, syntikat, konerummut, rave-torvi, kännykkä | laskettu `humppabandi.py`:ssä | oma |
 | HEI!, HEP! ja biisien pätkät | pelin omat kappaleet | kuten kappaleilla |
+
+## Käyttöliittymän äänet
+
+Aitoja äänitteitä 90-luvun esineistä, ei säveliä: nämä kuuluvat koko ajan, joten ne ovat lyhyitä, kuivia ja hiljaisia
+(−29…−39 LUFS). 18 tiedostoa, `assets/sounds/nappi_*.ogg`, 3–4 muunnelmaa kohtaa kohti (hyväksytty 2026-12-22).
+
+| Kohta | Ääni | Milloin |
+|---|---|---|
+| `liike` | kasettinauhurin pikkunaksu | kohdistin siirtyy: valikko, asetusten liuku, keskustelun rivi, repun ruutu, minipelin valikko tai kohdistin; keskustelun sivu vaihtuu; estetty vastaus |
+| `valinta` | raskas näppäin | valikon rivi tai nappi, asetuksen vaihto, esineen käyttö repusta, puhelin, kameran tai nauhurin nappi, vipu ja lukitus minipelissä |
+| `puhe` | kirjoituskoneen lyönti | vastaus keskustelussa; pistelaskun naksu minipelissä |
+| `poiminta` | kangas kahahtaa ja tavara kolahtaa taskuun | tavara käteen, koriin tai reppuun, ruoka tiskiltä |
+| `viesti` | kirjoituskoneen kolme lyöntiä | ruutuviesti (`main.gd _show_message`) |
+
+- Yhdestä tapahtumasta kuuluu yksi ääni (`audio.gd nappi`): samalla hetkellä tulleista tärkein, `poiminta` > `valinta` ja
+  `puhe` > `liike` > `viesti`. Äänet soivat myös tauolla (Esc-valikko).
+- Viesti on hiljaa, jos samalla tapahtumalla on jo palauteääni, poiminta tai valinta. Se naputtaa korkeintaan 1,5 s:n
+  välein, ja koko ajan päivittyvä viesti (laskuri) naputtaa vain alussa.
+- Kartta, päiväkirja ja matkaopas käyttävät paperin ääniä. Minipelien omat kommenttirivit eivät naputa.
+- Esineen oma ääni menee edelle: lauta `step_wood`, pallo `isku`, astia `kilahdus`, paperi `paperi`. Haukulla ja hörpyllä
+  ei ole omaa ääntä (V-502).
+- `LAHTEET=... python3 tools/aanet/rakenna_kayttoliittyma.py KANSIO` hakee äänitteet ja tekee kaikki ehdokkaat (myös
+  hylätyt), `python3 tools/aanet/vie_palaute.py KANSIO --napit` vie hyväksytyt peliin.
 
 ## Testit
 

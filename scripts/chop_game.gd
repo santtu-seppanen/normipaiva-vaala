@@ -332,7 +332,7 @@ func _pick_up() -> void:
 	_flip_a = _flip_to
 	_phase = "hold"
 	_refresh_pile()
-	Sfx.play("pickup", -6.0, 0.8)
+	Sfx.nappi("poiminta")
 	_update_task()
 
 

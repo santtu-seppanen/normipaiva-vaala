@@ -463,6 +463,7 @@ func _move(d: Vector2i) -> void:
 	if _phase != "varaus" and _phase != "oma":
 		return
 	_cur = Vector2i(posmod(_cur.x + d.x, COLS), clampi(_cur.y + d.y, 0, ROWS - 1))
+	Sfx.nappi("liike")
 	Sfx.play("step_wood", -22.0, 1.5)
 
 
@@ -573,7 +574,7 @@ func _take() -> void:
 	_r.oma_tekija = String(b.tekija)
 	_r.oma_hylly = _hylly(_cur.x, _cur.y)
 	_fly_to_desk(b)
-	Sfx.play("pickup", -6.0)
+	Sfx.nappi("poiminta")
 	_busy = 1.4
 	_maire.play("Interact", 0.15)
 	var tw3 := create_tween()

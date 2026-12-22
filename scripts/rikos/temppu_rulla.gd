@@ -555,7 +555,7 @@ func tick(tt: float, dt: float) -> void:
 			return
 		if float(o.x) - L_PIT / 2.0 > float(e.x) + float(e.l) / 2.0:
 			o.seur = i + 1
-			Sfx.play("pickup", -6.0, 1.0 + 0.1 * i)
+			Sfx.palaute("mittari_ylos")
 			if i + 1 < ESTEET.size():
 				o.info = "RULLALAUTAILU   este %d/%d: %s" % [i + 2, ESTEET.size(), ESTEET[i + 1].nimi]
 			else:

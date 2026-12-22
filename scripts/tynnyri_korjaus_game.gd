@@ -477,7 +477,7 @@ func _laudat() -> void:
 		var final := b.position
 		b.position = final + Vector3(cos(p.k * STEP), sin(p.k * STEP), 0) * 0.25
 		_tween().tween_property(b, "position", final, 0.25).set_trans(Tween.TRANS_BACK)
-		Sfx.play("pickup", -6.0, 0.7)
+		Sfx.play("step_wood", -6.0)
 		_tarkista_laudat()
 		return
 	# Lauta paikallaan, mutta naula ei osunut: isku lautaan.
@@ -712,7 +712,7 @@ func _kiuas() -> void:
 						Vector3(90, 0, 0))
 					log.name = "Halko_%d" % j
 					_restore.append([log, log.transform, false])  # keskeytyksessä pois
-			Sfx.play("pickup", -6.0, 0.6)
+			Sfx.play("step_wood", -6.0, 0.9)
 		3:
 			_sytyta()
 			_santtu("tuli")

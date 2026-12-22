@@ -687,7 +687,7 @@ func pick() -> void:
 		"kiiski":
 			_r.kiisket += 1
 			_say("Kiiski! Piikit sormiin ja limaa joka paikkaan.", 1.6)
-	Sfx.play("pickup", -6.0, randf_range(1.2, 1.5))
+	Sfx.nappi("poiminta", -2.0, randf_range(0.95, 1.1))
 	if at.node != null:
 		var nd: Node3D = at.node
 		at.node = null

@@ -29,6 +29,7 @@ func _ready() -> void:
 	_palautekutsut()
 	_tehtavat()
 	await _palautteet()
+	await _napit()
 	await _vaisto()
 	print("AANET VALMIS, vikoja %d" % vikoja)
 	get_tree().quit(1 if vikoja > 0 else 0)
@@ -96,10 +97,30 @@ func _palautekutsut() -> void:
 						maara[n.get_string(1)] = int(maara.get(n.get_string(1), 0)) + 1
 					elif not n.get_string(1) in ["mitali", "clog", "voitto", "accuracy", "kakkonen"]:
 						viat.append("%s: %s" % [f, n.get_string(1)])
+	var nappi_re := RegEx.new()
+	nappi_re.compile("\\bSfx\\.nappi(?:\\.bind)?\\(\"([a-z_]+)\"")
+	var napit := {}
+	for k: String in ["res://scripts/", "res://scripts/rikos/"]:
+		for f in DirAccess.get_files_at(k):
+			if not f.ends_with(".gd") or f == "audio.gd":
+				continue
+			var s := FileAccess.get_file_as_string(k + f)
+			for a: String in Sfx.NAPPI_TASO:
+				if "Sfx.play(\"%s\"" % a in s:
+					viat.append("%s: Sfx.play %s" % [f, a])
+			for m in nappi_re.search_all(s):
+				napit[m.get_string(1)] = int(napit.get(m.get_string(1), 0)) + 1
+				if not Sfx.NAPPI_TASO.has(m.get_string(1)) or m.get_string(1) == "viesti":
+					viat.append("%s: nappi %s" % [f, m.get_string(1)])
+			if s.count("Sfx.nappi") != nappi_re.search_all(s).size():
+				viat.append("%s: nappi-kutsu ilman suoraa nimeä" % f)
+	for a: String in Sfx.NAPPI_TASO:
+		if not Sfx.FILES.has(a) or (Sfx.FILES[a][0] as Array).size() < 3:
+			viat.append("%s: ei kolmea ääntä" % a)
 	for a: String in Sfx.PALAUTE_TASO:
 		if not Sfx.FILES.has(a) or (Sfx.FILES[a][0] as Array).size() < 3:
 			viat.append("%s: ei kolmea ääntä" % a)
-	_ok(viat.is_empty(), "palauteäänten kutsut %s %s" % [maara, viat if not viat.is_empty() else ""])
+	_ok(viat.is_empty(), "palauteäänten kutsut %s, napit %s %s" % [maara, napit, viat if not viat.is_empty() else ""])
 
 
 ## Tehtävä- ja lukuääni (quests.gd update_done): alkutilanne hiljaa, uusi vaihe kerran, luvun viimeinen vaihe = luku.
@@ -181,6 +202,108 @@ func _palautteet() -> void:
 	Sfx.aika(1.5)
 	_ok(_soi() == "aika", "aika soi uudessa pelissä uudelleen (%s)" % _soi())
 	_hiljaa()
+
+
+func _nappi_soi() -> Array:
+	var r := []
+	for c in Sfx.get_children():
+		if c is AudioStreamPlayer and c.bus == "SFX" and c.playing and not c.is_queued_for_deletion():
+			for k: String in Sfx.NAPPI_TASO:
+				if (c as AudioStreamPlayer).stream in Sfx._streams[k]:
+					r.append(k)
+	return r
+
+
+## Käyttöliittymän äänet (audio.gd nappi, viesti): yksi ääni tapahtumaa kohti, soi tauolla, viestit eivät naputa jatkuvasti.
+func _napit() -> void:
+	Sfx.nappi("puhe")
+	Sfx.nappi("poiminta")
+	Sfx.nappi("valinta")
+	_ok(_nappi_soi() == ["poiminta"], "sama hetki: vain poiminta (%s)" % [_nappi_soi()])
+	await _s(0.7)
+	Sfx.nappi("valinta")
+	await _s(0.05)
+	Sfx.nappi("liike")
+	_ok(_nappi_soi() == ["valinta"], "uuden valikon rivi ei naksu valinnan päälle (%s)" % [_nappi_soi()])
+	await _s(0.6)
+	get_tree().paused = true
+	Sfx.nappi("liike")
+	var p: AudioStreamPlayer = Sfx._nappi
+	await get_tree().create_timer(0.4, true).timeout
+	_ok(not is_instance_valid(p), "tauolla (Esc-valikko) ääni soi loppuun")
+	get_tree().paused = false
+
+	var laske := func() -> int: return Sfx._viesti_ms
+	await _s(0.2)
+	Sfx.viesti()
+	await _s(0.05)
+	_ok(_nappi_soi() == ["viesti"], "ruutuviesti naputtaa (%s)" % [_nappi_soi()])
+	var ms: int = laske.call()
+	for i in 20:  # laskuri päivittyy 2 s
+		await _s(0.1)
+		Sfx.viesti()
+	await _s(0.05)
+	_ok(laske.call() == ms, "koko ajan päivittyvä viesti ei naputa uudelleen")
+	await _s(0.8)
+	Sfx.viesti()
+	Sfx.palaute("onnistuminen")
+	await _s(0.05)
+	_ok(laske.call() == ms and _soi() == "onnistuminen", "viesti on hiljaa, kun palauteääni soi")
+	_hiljaa()
+	await _s(0.8)
+	Sfx.nappi("poiminta")
+	Sfx.viesti()
+	await _s(0.05)
+	_ok(laske.call() == ms, "viesti on hiljaa, kun tavara poimitaan")
+	await _s(0.8)
+	Sfx.viesti()
+	await _s(0.05)
+	_ok(laske.call() != ms, "seuraava viesti naputtaa taas")
+	await _s(0.8)
+
+	# Keskusteluikkuna: rivin vaihto, valinta ja numeronäppäin.
+	var box: CanvasLayer = preload("res://scripts/dialogue_box.gd").new()
+	add_child(box)
+	box.open("Testi", Color.WHITE, "", [{"id": "a", "text": "Yksi"}, {"id": "b", "text": "Kaksi"}, {"id": "c", "text": "Ei", "enabled": false}])
+	var valittu := []
+	box.chosen.connect(func(id: String) -> void: valittu.append(id))
+	await _s(0.2)
+	box._move(1)
+	_ok(_nappi_soi() == ["liike"], "keskustelu: rivi vaihtuu (%s)" % [_nappi_soi()])
+	await _s(0.3)
+	box._choose()
+	_ok(_nappi_soi() == ["puhe"] and valittu == ["b"], "keskustelu: vastaus (%s, %s)" % [_nappi_soi(), valittu])
+	await _s(0.3)
+	box._sel = 2
+	box._choose()
+	_ok(_nappi_soi() == ["liike"] and valittu == ["b"], "keskustelu: estetty vastaus vain naksahtaa (%s)" % [_nappi_soi()])
+	box.queue_free()
+	await _s(0.3)
+
+	# Valikko: hiiri rivin päälle, painallus ja numeronäppäin.
+	var menu = preload("res://scripts/menu.gd").new()
+	add_child(menu)
+	menu._clear()
+	var painettu := []
+	for i in 2:
+		menu._button("Rivi %d" % i, func() -> void: painettu.append(i))
+	menu._slider(menu._box, "Tehosteet", "vol_sfx", 0.0, 1.0, 0.05, "%d %%", 100.0)
+	await _s(0.4)
+	var rivi: Button = menu._box.get_child(1)
+	rivi.mouse_entered.emit()
+	_ok(_nappi_soi() == ["liike"], "valikko: hiiri rivin päälle (%s)" % [_nappi_soi()])
+	await _s(0.3)
+	rivi.pressed.emit()
+	_ok(_nappi_soi() == ["valinta"] and painettu == [1], "valikko: painallus (%s, %s)" % [_nappi_soi(), painettu])
+	await _s(0.4)
+	menu.visible = true
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_1
+	ev.pressed = true
+	menu._unhandled_input(ev)
+	_ok(_nappi_soi() == ["valinta"] and painettu == [1, 0], "valikko: numeronäppäin (%s, %s)" % [_nappi_soi(), painettu])
+	menu.queue_free()
+	await _s(0.4)
 
 
 ## Musiikki väistyy palauteäänen ajaksi ja palaa (settings.gd _vaisto): Music-väylän huippu ennen, aikana ja jälkeen.
