@@ -215,6 +215,22 @@ func _kulje(w: CharacterBody3D, gp: Vector3, kohti: Vector3, s: float, juoksu :=
 	Input.action_release("sprint")
 
 
+## Piste suunnassa, jossa kävelijän edessä on eniten vapaata tilaa (enintään 25 m).
+func _vapaa_suunta(w: CharacterBody3D, gp: Vector3) -> Vector3:
+	var paras := gp + Vector3.FORWARD
+	var pisin := 0.0
+	for i in 16:
+		var d := Vector3(cos(TAU * i / 16.0), 0, sin(TAU * i / 16.0))
+		var q := PhysicsRayQueryParameters3D.create(gp + Vector3(0, 0.6, 0), gp + Vector3(0, 0.6, 0) + d * 25.0)
+		q.exclude = [w.get_rid()]
+		var osuma := w.get_world_3d().direct_space_state.intersect_ray(q)
+		var s := 25.0 if osuma.is_empty() else gp.distance_to(osuma.position)
+		if s > pisin:
+			pisin = s
+			paras = gp + d
+	return paras
+
+
 func _nayte() -> void:
 	var m: Node3D = main.mokki
 	var w: CharacterBody3D = main.walker_out
@@ -223,7 +239,8 @@ func _nayte() -> void:
 	var dl: Vector3 = Mokki.DOCK_LOCAL
 	get_viewport().disable_3d = true  # vain ääni: videon kuva on tyhjä, mutta äänitys on nopea
 	_merkki("mökin piha, kävely soralla")
-	await _kulje(w, m.gpos(Mokki.MOPO_LOCAL + Vector3(1.2, 0.4, 0.3)), m.gpos(Vector3.ZERO), 8.0)
+	var piha: Vector3 = m.gpos(Mokki.MOPO_LOCAL + Vector3(1.2, 0.4, 0.3))
+	await _kulje(w, piha, _vapaa_suunta(w, piha), 8.0)
 	_merkki("laituri")
 	await _kulje(w, m.gpos(Vector3(dl.x, 0.6, dl.z - 12.0)), m.gpos(Vector3(dl.x, 0.6, dl.z)), 6.0)
 	Sfx.play("molskahdus")
