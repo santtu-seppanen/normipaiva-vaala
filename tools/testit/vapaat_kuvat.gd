@@ -1,6 +1,6 @@
 extends Node
-## Vapaat pihahommat kuvina (docs/pelin-sisalto.md, Santun hommat). Ajo: aja.sh scene vapaat_kuvat. Kuvat shot_dir-
-## kansioon (vk_*.png), HUD näkyvissä koko ajon (main._testi_hud). Pelin omat polut: kerrossänky, _hommat_complete,
+## Vapaat pihahommat kuvina (docs/pelin-sisalto.md, Santun hommat). Ajo: aja.sh scene vapaat_kuvat --nopea
+## [--osa=laput] (nopea = ruutu piirretään vain kuvia varten, laput = vain a, b ja g). Kuvat shot_dir-kansioon (vk_*.png), HUD näkyvissä koko ajon (main._testi_hud). Pelin omat polut: kerrossänky, _hommat_complete,
 ## Santun paluu klo 12, leikkurin vihje joka ruudun logiikasta, reppu (I), puheikkuna.
 ##   a  heippalappu uudella rivillä (Hommat.LAPPU_LISAT) ja HUD "Santtu tulee klo 12 · lisät 1" Vaalassa ollessa tehdyn
 ##      lisähomman jälkeen (a_hud, a_lappu suurennokset)
@@ -53,10 +53,15 @@ func _kuva(nimi: String) -> Image:
 		return null
 	main._testi_hud = true
 	main._hud.visible = true
+	var piirto := RenderingServer.render_loop_enabled  # --nopea (main.gd): piirto päällä vain kuvan ajan
+	RenderingServer.render_loop_enabled = true
+	get_viewport().disable_3d = false
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
+	RenderingServer.render_loop_enabled = piirto
+	get_viewport().disable_3d = not piirto
 	var polku := shot_dir.path_join("vk_%s.png" % nimi)
 	img.save_png(polku)
 	print("VK kuva ", polku)
@@ -145,6 +150,29 @@ func _ruutu(kuva: String) -> void:
 			kuva, main._msg.text.left(40).replace("\n", " / "), mr])
 		if main._note.is_showing():
 			_ok(not mr.intersects(main._note._paper.get_global_rect()), "%s: viesti ei lapun päällä" % kuva)
+		# V-342: viesti ei tutkan eikä sen yläpuolisen Kunto-palkin päällä.
+		var tu := Rect2()
+		if main._minimap != null and main._minimap.visible:
+			tu = main._minimap.get_global_rect()
+			if main._stamina_box.visible:
+				tu = tu.merge(main._stamina_box.get_global_rect())
+		_ok(not mr.intersects(tu), "%s: viesti (%s, fontti %d) ei tutkan tai kunnon päällä (%s)" % [kuva, mr,
+			main._msg.get_theme_font_size("font_size"), tu])
+	_lappu_vapaa(kuva)
+
+
+## V-335: lappu teippeineen ei peitä kelloa eikä näppäinohjetta, ja näppäinohje on ruudun sisällä, ei tutkan päällä.
+func _lappu_vapaa(kuva: String) -> void:
+	if not main._note.is_showing():
+		return
+	var pr: Rect2 = main._note._paper.get_global_rect().merge(main._note._tape.get_global_rect())
+	var kello: Rect2 = main._clock_hud.get_global_rect()
+	_ok(not pr.intersects(kello), "%s: lappu ei kellon päällä (lapun yläreuna %.0f, kello %.0f)" % [kuva, pr.position.y, kello.end.y])
+	var hb = main._help_bar
+	if hb.visible and hb._a >= 1.0:
+		var lr: Rect2 = hb._pill.get_global_rect()
+		_ok(not pr.intersects(lr) and get_viewport().get_visible_rect().encloses(lr)
+			and not lr.intersects(main._minimap.get_global_rect()), "%s: näppäinohje %s lapun ja tutkan välissä" % [kuva, lr])
 
 
 func run() -> void:
@@ -155,9 +183,10 @@ func run() -> void:
 	main._testi_hud = true
 	main._hud.visible = true
 	await _heippapaiva()
-	await _leikkuri()
-	await _reppu()
-	await _ehdotus()
+	if not "--osa=laput" in OS.get_cmdline_user_args():
+		await _leikkuri()
+		await _reppu()
+		await _ehdotus()
 	await _aamulappu()
 	main._testi_hud = false
 	print("VK tulos: %d vikaa" % vikoja if vikoja > 0 else "VK tulos: kaikki kunnossa")
@@ -336,6 +365,20 @@ func _reppu() -> void:
 	main._inventory.toggle()
 	for k in 6:
 		await get_tree().process_frame
+	# e3: V-344: sivua pidempi sisältö (kaikki hommat listalla): viimeinen rivi kertoo, että loppu ei mahdu.
+	h.tasks = Hommat.TASKS.keys()
+	main._inventory.toggle()
+	for k in 12:
+		await get_tree().process_frame
+	var img3 := await _kuva("e3_reppu_yli")
+	_zoom(img3, sivu, "e3_lappu")
+	var lay3: Dictionary = inv.left_layout()
+	print("VK e3: rivejä %d / %d (rivikorkeus %.1f)" % [lay3.rows, lay3.max_rows, lay3.rh])
+	_ok(lay3.rows > lay3.max_rows, "e3: sivu täyttyy (%d / %d riviä), viimeisellä rivillä '%s'" % [lay3.rows, lay3.max_rows,
+		inv.loppu_teksti(lay3.rows - lay3.max_rows + 1)])
+	main._inventory.toggle()
+	for k in 6:
+		await get_tree().process_frame
 	h.tasks = tasks0
 	h.reviews = rev0
 	h.hermo = hermo0
@@ -386,4 +429,23 @@ func _aamulappu() -> void:
 	var img := await _kuva("g_aamulappu")
 	_ruutu("g")
 	_zoom(img, main._note._paper.get_global_rect(), "g_lappu")
+	_lappu_piiloon()
+	# g2: V-344: pisin aamulappu: neljä pisintä hommaa, "Eilisistä jäi", lisähommat ja kolme pitkää tilavinkkiä.
+	var pitkat: Array = Hommat.TASKS.keys()
+	pitkat.sort_custom(func(a: String, b: String) -> bool:
+		return String(Hommat.TASKS[a].lappu).length() > String(Hommat.TASKS[b].lappu).length())
+	var rivit: Array = ["Huomenta! Kahvi on keittimessä, minä lähin kattomaan verkkoja.", "Tämän päivän hommat:"]
+	for t: String in pitkat.slice(0, 4):
+		rivit.append("• " + String(Hommat.TASKS[t].lappu))
+	rivit += [Hommat.LAPPU_LISAT, "Eilisistä jäi vielä vähän hampaankoloon.",
+		"Näytät väsyneeltä: nuku kunnolla, äläkä valvo aamuun asti.", "Syö jotain, tyhjällä vatsalla ei jaksa.",
+		"Käy saunassa, niin stressi laskee."]
+	main._note.show_note(rivit, "– Santtu", 18.0)
+	await _odota(1.2)
+	main._update_hud()
+	var img2 := await _kuva("g2_aamulappu_pitka")
+	_ruutu("g2")
+	_zoom(img2, main._note._paper.get_global_rect(), "g2_lappu")
+	var koko: float = main._note._holder.scale.x * 22.0
+	_ok(koko >= 16.0, "g2: pisimmän aamulapun teksti %.1f px (mittakaava %.2f, leveys %.0f)" % [koko, main._note._holder.scale.x, main._note._width])
 	_lappu_piiloon()

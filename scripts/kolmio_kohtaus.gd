@@ -228,7 +228,7 @@ func _next() -> void:
 		var ch: Node3D = _people.get(_full(giver))
 		if ch != null:
 			ch.play("Interact", 0.2)
-		Sfx.play("pickup", -4.0, 1.0 + _given * 0.15)
+		Sfx.nappi("poiminta")
 		MG.sparks_burst(_sparks, _cam.unproject_position(_stage.to_global(_table_top)) if _cam != null else Vector2(640, 360), Color(1.0, 0.85, 0.4), 14)
 	if mode == "ovi" and not _ok and _line == lines.size() - 1:
 		_door_to = 0.0

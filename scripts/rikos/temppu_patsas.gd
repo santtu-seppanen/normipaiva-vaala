@@ -608,7 +608,7 @@ func tick(tt: float, dt: float) -> void:
 				o["irti_t"] = tt
 				o.info = "PATSAAN HATUTUS   tötsä on päässä!"
 				Sfx.play("rattle", -8.0, 1.3)
-				Sfx.play("win_small", -6.0)
+				Sfx.palaute("onnistuminen")
 				liikkuu = false
 	o.liikkuu = liikkuu
 	_hahmo_paikalleen(o)
@@ -643,7 +643,7 @@ func _kiinni(o: Dictionary) -> void:
 	hy.play("Idle", 0.15)
 	(o.hy_a as Dictionary).anim = "Idle"
 	o.info = "PATSAAN HATUTUS   konstaapeli näki!"
-	Sfx.play("alert", -4.0)
+	Sfx.palaute("vaara")
 
 
 ## Oton jälkeen (temput.gd _siivoa): pelaajan kävelijä takaisin näkyviin ja ohjaus päälle.

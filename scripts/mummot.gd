@@ -557,7 +557,7 @@ func _update_candies(delta: float) -> void:
 				and _flat(target.global_position, node.global_position) < PICK_DIST:
 			node.queue_free()
 			_ground.erase(g)
-			Sfx.play("pickup", -8.0, 1.5)
+			Sfx.nappi("poiminta")
 			candy_picked.emit()
 
 

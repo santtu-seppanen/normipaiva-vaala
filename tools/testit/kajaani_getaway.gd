@@ -8,6 +8,7 @@ const B := preload("res://scripts/build.gd")
 ## nopeus mutkan mukaan, väistö säteillä, osuma ei kaada. Ilman tekstejä.
 ## Ajo: GODOT_AIKARAJA=5400 tools/testit/aja.sh --video scene kajaani_getaway
 ## Reitti ilman videota: aja.sh --headless scene kajaani_getaway --ga=reitti
+## Vain osa reitistä (m alusta): --ga-alku=2000 --ga-loppu=2400, esim. kuiva-ajon jumin kohta uudelleen
 
 var main: Node3D
 var k: Node3D
@@ -217,22 +218,63 @@ func _clear_obstacles(pts: PackedVector2Array) -> PackedVector2Array:
 			return false  # sillan kansi ja kaiteet ovat samaa kappaletta
 		qp.transform = Transform3D(Basis(), k.to_global(Vector3(q.x, k.h(q.x, q.y) + 0.8, q.y)))
 		return not space.intersect_shape(qp, 1).is_empty()
-	var out := PackedVector2Array()
-	var moved := 0
+	var vapaa := func(c: Vector2) -> bool:
+		return k.drivable(c.x, c.y) and k._no_building(c, 1.0) and not blocked.call(c)
+	var normaali := func(i: int) -> Vector2:
+		return (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized().orthogonal()
+	var siirto := {}  # reittipiste -> siirto sivulle (m)
 	for i in pts.size():
-		var q := pts[i]
-		if blocked.call(q):
-			var dir := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
-			var n := dir.orthogonal()
-			for m in [1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0]:
-				var c: Vector2 = q + n * m
-				if k.drivable(c.x, c.y) and k._no_building(c, 1.0) and not blocked.call(c):
-					q = c
-					moved += 1
+		if blocked.call(pts[i]):
+			for m: float in [1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0]:
+				if vapaa.call(pts[i] + normaali.call(i) * m):
+					siirto[i] = m
 					break
-		out.append(q)
-	if moved > 0:
-		print("GA esteiden takia siirrettyjä reittipisteitä %d" % moved)
+	# Naapuripisteet mukaan: siirto pysyy 5 m esteen molemmin puolin ja palaa reitille 13 m:n päässä. Pelkkien osuvien
+	# pisteiden siirto jätti jyrkän mutkan, jonka mopo oikaisi esteen kulman läpi.
+	var levea := siirto.duplicate()
+	for i: int in siirto:
+		for suunta: int in [-1, 1]:
+			var d := 0.0
+			var j := i + suunta
+			while j >= 0 and j < pts.size():
+				d += pts[j].distance_to(pts[j - suunta])
+				if d > 13.0:
+					break
+				var m: float = siirto[i] * clampf((13.0 - d) / 8.0, 0.0, 1.0)
+				if not siirto.has(j) and absf(m) > absf(float(levea.get(j, 0.0))) and vapaa.call(pts[j] + normaali.call(j) * m):
+					levea[j] = m
+				j += suunta
+	var out := PackedVector2Array()
+	for i in pts.size():
+		out.append(pts[i] + normaali.call(i) * float(levea.get(i, 0.0)))
+	if not siirto.is_empty():
+		print("GA esteiden takia siirrettyjä reittipisteitä %d (naapureineen %d)" % [siirto.size(), levea.size()])
+	return out
+
+
+## Reitin osa valitsimista --ga-alku=<m> ja --ga-loppu=<m> (matka reitin alusta); ilman niitä koko reitti.
+func _osa(pts: PackedVector2Array) -> PackedVector2Array:
+	var alku := 0.0
+	var loppu := INF
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--ga-alku="):
+			alku = float(a.substr(10))
+		elif a.begins_with("--ga-loppu="):
+			loppu = float(a.substr(11))
+	if alku <= 0.0 and loppu == INF:
+		return pts
+	var out := PackedVector2Array()
+	var s := 0.0
+	for i in pts.size():
+		if i > 0:
+			s += pts[i].distance_to(pts[i - 1])
+		if s >= alku and s <= loppu:
+			out.append(pts[i])
+	if out.size() < 2:
+		print("TESTI VIKA reitin osa %.0f-%.0f m on tyhjä (reitti %.0f m)" % [alku, loppu, s])
+		return pts
+	if alku > 0.0:
+		_place_mopo(out[0], (out[1] - out[0]).normalized())
 	return out
 
 
@@ -350,6 +392,8 @@ func _plan() -> Dictionary:
 			u.append(base - a * 2.0 + n * 3.0)
 			uturns += 1
 	u.append(pts[pts.size() - 1])
+	# Esteiden väistö vasta valmiiseen reittiin: U-käännökset lasketaan harvoista pisteistä (V-522, Pitkän Tanelin terassi).
+	u = _clear_obstacles(_densify(u))
 	# Näkyvyys: jokaisen kohteen lyhin etäisyys lopulliseen reittiin.
 	for st: Array in STOPS:
 		var c: Vector2 = st[1]
@@ -594,6 +638,7 @@ func run() -> void:
 	var short := "--ga=lyhyt" in OS.get_cmdline_user_args()
 	var plan := _plan_short() if short else _plan()
 	var pts: PackedVector2Array = plan.pts
+	pts = _osa(pts)
 	print("GA reitti %d pistettä, %.0f m, piikkejä poistettu %d, U-käännöksiä %d" % [pts.size(), _route_len(pts), plan.removed, plan.uturns])
 	for m: Array in plan.marks:
 		print("GA kohde %s indeksissä %d" % [m[1], m[0]])
@@ -734,7 +779,7 @@ func run() -> void:
 		if not k._no_building(pp, 0.0) and not k.on_bridge(mp.position):
 			inside_n += 1
 			if inside_n % 30 == 1:
-				print("GA talon sisällä %s, aika %.0f s" % [mp.position.round(), t])
+				print("GA talon sisällä %s (%.0f m alusta), aika %.0f s" % [mp.position.round(), _route_len(pts.slice(0, i + 1)), t])
 		if absf(mp.speed) < 3.0:
 			slow_t += dt
 		elif slow_t > 0.0:
@@ -745,7 +790,8 @@ func run() -> void:
 		still = still + dt if absf(mp.speed) < 0.8 and reverse_t <= 0.0 else 0.0
 		if still > 0.6:
 			stuck_n += 1
-			print("GA jumi %s, piste %d/%d, aika %.0f s, ajettava %s" % [mp.position.round(), i, pts.size(), t, k.drivable(p.x, p.y)])
+			print("GA jumi %s, piste %d/%d (%.0f m alusta), aika %.0f s, ajettava %s" % [mp.position.round(), i, pts.size(),
+				_route_len(pts.slice(0, i + 1)), t, k.drivable(p.x, p.y)])
 			for cc in mp.get_slide_collision_count():
 				var col := mp.get_slide_collision(cc)
 				var ob := col.get_collider() as Node

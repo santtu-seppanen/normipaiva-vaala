@@ -723,7 +723,7 @@ func take_bale(b: Node3D) -> void:
 	var tw := create_tween()
 	tw.tween_property(b, "position", Vector3(0, -0.62, -0.68), 0.35)
 	tw.parallel().tween_property(b, "rotation", Vector3(0, PI / 2.0, 0), 0.35)
-	Sfx.play_on(self, "pickup", -4.0, 0.7)
+	Sfx.play_on(self, "cloth", -2.0, 0.7)
 
 
 func drop_bale(parent: Node3D) -> Node3D:

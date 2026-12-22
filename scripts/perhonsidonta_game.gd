@@ -176,7 +176,7 @@ func _process(delta: float) -> void:
 		"solmu":
 			_knot_t += delta
 			if _knot_t > 1.6 and _knot_t - delta <= 1.6:
-				Sfx.play("pickup", -8.0, 1.4)
+				Sfx.play("cloth", -12.0, 1.6)
 				_comment("Viimeistelysolmu ja lakkatippa. Valmis!", 2.5)
 			if _knot_t > 3.4:
 				_phase = "valmis"
@@ -294,7 +294,7 @@ func _release_wind() -> void:
 	elif _wind < WIND_OK.x:
 		_comment("Liian löysä kierto: sulka harottaa.", 2.4)
 	else:
-		Sfx.play("win_small", -12.0, 1.4)
+		Sfx.palaute("onnistuminen", -7.0)
 		_flash = 0.8
 		_flash_col = Color(0.4, 1.0, 0.5)
 		_comment("Kaunis kierto!", 2.0)

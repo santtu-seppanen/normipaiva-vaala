@@ -241,6 +241,10 @@ func _finish() -> void:
 		res.sheets = _sheets
 		res.clog = flush and _sheets >= PAPER_CLOG
 		res.done = _phase == "paper" and _sheets > 0
+	if ended:
+		var ohi: bool = res.get("clog", false) or res.get("accuracy", 1.0) < 0.6
+		if ohi or mode == "kakkonen" or res.accuracy >= 0.85:
+			Sfx.palaute("virhe" if ohi else "onnistuminen", -4.0)
 	finished.emit(mode, res)
 	queue_free()
 
