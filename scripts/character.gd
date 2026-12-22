@@ -30,6 +30,7 @@ const Anatomia := preload("res://scripts/anatomia.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Lapimenot := preload("res://scripts/lapimenot.gd")
+const Liiketyyli := preload("res://scripts/liiketyyli.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
 const Tupsut := preload("res://scripts/tupsut.gd")
 const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
@@ -75,6 +76,9 @@ var lapimenot := true  # kehon omat läpimenot korjataan (Lapimenot, docs/lapime
 var lapimeno_korjaukset := 0
 var nivel_korjaukset := 0  # viimeisen asennon rajattujen luiden määrä (testit)
 var _override_base := {}  # luu-indeksi -> animaation kierto ennen ohitusta (Nivelet.rajaa_kohti)
+## Liiketyyli (set_tyyli, docs/liiketyyli.md): hahmon tapa kävellä ja seistä, laskettuna animaation päälle ennen
+## ohituksia ja IK:ta. Tyhjä = ei tyyliä (asento tulee suoraan animaatiosta).
+var tyyli := {}
 var _current := ""
 var _sway_x := Vector3.ZERO  # hiusten heilahdus (maailma, m), jousi Elastic.spring_step
 var _sway_v := Vector3.ZERO
@@ -631,6 +635,34 @@ func anim_length(anim_name: String) -> float:
 	return anim.get_animation(anim_name).length
 
 
+## Liiketyyli nimellä (Liiketyyli.TYYLIT) ja painolla 0..1 (osuus tyylin liikkeistä). "" = pois.
+func set_tyyli(nimi: String, paino := 1.0) -> void:
+	Liiketyyli.aseta(self, nimi, paino)
+
+
+## Tyylin osat päälle tai pois (oletus molemmat päällä). Kohtaus, jonka seisontavaiheet ovat omaa koreografiaa animaation
+## perusasennon päällä (kabinetti_show.gd), pitää vain kävelyn: seisonta muuttaisi asentoa, josta koreografia lähtee.
+func set_tyyli_osat(kavely: bool, seisonta: bool) -> void:
+	if not tyyli.is_empty():
+		tyyli.kavely = kavely
+		tyyli.seisonta = seisonta
+
+
+## true, kun kohtaus ohjaa itse runkoa tai jalkoja (nollasta poikkeava ohitus lantiossa tai selässä, jalan IK-ketju):
+## liiketyyli väistyy, jotta se ei muuta kohtauksen omaa koreografiaa. Kulmalla 0 asetettu ohitus ei ohjaa mitään
+## (esim. Tanssiliike.lantio voimakkuudella 0 kävelyn aikana), joten tyyli pysyy päällä. Ohituksia ei poisteta
+## tyylin takia: ne sovelletaan lisäysjärjestyksessä, ja poisto ja uusi lisäys vaihtaisi järjestyksen (pää ennen
+## lantiota), mikä muuttaa kohtauksen asentoja.
+func runko_ohjattu() -> bool:
+	for bone: String in Liiketyyli.RUNKO:
+		if _overrides.has(bone) and not is_zero_approx(float(_overrides[bone][1])):
+			return true
+	for chain in _ik:
+		if str(_ik[chain][0]).begins_with("thigh"):
+			return true
+	return false
+
+
 ## Kiertää luuta hahmon omassa avaruudessa (esim. Vector3.RIGHT = eteen/taakse heilautus) animaation päälle.
 func set_override(bone: String, axis: Vector3, angle: float) -> void:
 	_overrides[bone] = [axis, angle]
@@ -963,6 +995,8 @@ func refresh_pose() -> void:
 
 
 func _update_pose(delta: float) -> void:
+	if not tyyli.is_empty():
+		Liiketyyli.palauta(self)  # edellisen ruudun tyyli pois ennen animaatiota (ei kerry, vaikka raitaa ei olisi)
 	# Luut, joilla ei ole animaatioraitaa, eivät nollaudu itsestään: palautetaan lepoon ennen animaatiota.
 	for bone in _overrides:
 		var bi := skeleton.find_bone(bone)
@@ -976,6 +1010,8 @@ func _update_pose(delta: float) -> void:
 	anim.advance(delta)
 	if anat_on:
 		Anatomia.pose(self)  # luiden lepoasentopainot ennen ohituksia, jotta ne pinoutuvat päälle
+	if not tyyli.is_empty():
+		Liiketyyli.kayta(self, delta)  # tyyli animaation päälle; ohitukset ja IK pinoutuvat tämän päälle
 	var to_skel := (model.transform * skeleton.transform).basis.inverse()
 	for bone in _overrides:
 		var o: Array = _overrides[bone]
@@ -1432,40 +1468,43 @@ func _apply_ik() -> void:
 		var ia := skeleton.find_bone(c[0])
 		var ib := skeleton.find_bone(c[1])
 		var ic := skeleton.find_bone(c[2])
-		var ga := skeleton.get_bone_global_pose(ia)
-		var gb := skeleton.get_bone_global_pose(ib)
-		var gc := skeleton.get_bone_global_pose(ic)
-		var t: Vector3 = to_skel * c[3]
-		var pole: Vector3 = to_skel * c[4]
-		var a := ga.origin
-		var l1 := a.distance_to(gb.origin)
-		var l2 := gb.origin.distance_to(gc.origin)
-		var to_t := t - a
-		var d := clampf(to_t.length(), 0.01, (l1 + l2) * 0.999)
-		var dir := to_t.normalized()
-		var bend := (pole - a) - dir * (pole - a).dot(dir)
-		if bend.length() < 0.001:
-			bend = (gb.origin - a) - dir * (gb.origin - a).dot(dir)
-		bend = bend.normalized()
-		var cos_a := clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)
-		var knee := a + dir * cos_a * l1 + bend * sqrt(1.0 - cos_a * cos_a) * l1
-		# Kierretään a niin, että b osuu polveen, sitten b niin, että c osuu kohteeseen.
-		var q1 := _arc(gb.origin - a, knee - a)
-		_set_global_rot(ia, Basis(q1) * ga.basis)
-		gb = skeleton.get_bone_global_pose(ib)
-		gc = skeleton.get_bone_global_pose(ic)
-		var q2 := _arc(gc.origin - gb.origin, (a + dir * d) - gb.origin)
-		_set_global_rot(ib, Basis(q2) * gb.basis)
+		ik_ratkaise(ia, ib, ic, to_skel * c[3], to_skel * c[4])
 		var tw: Basis = c[5]
 		if tw != Basis():
 			var ts := to_skel.basis.orthonormalized()
-			gc = skeleton.get_bone_global_pose(ic)
-			_set_global_rot(ic, (ts * tw * ts.inverse()) * gc.basis)
+			_set_global_rot(ic, (ts * tw * ts.inverse()) * skeleton.get_bone_global_pose(ic).basis)
 		if c.size() > 7 and c[6] != null and float(c[7]) > 0.0:
-			gc = skeleton.get_bone_global_pose(ic)
+			var gc := skeleton.get_bone_global_pose(ic)
 			var want: Basis = to_skel.basis.orthonormalized() * (c[6] as Basis)
 			var q := gc.basis.orthonormalized().get_rotation_quaternion().slerp(want.get_rotation_quaternion(), clampf(float(c[7]), 0.0, 1.0))
 			_set_global_rot(ic, Basis(q))
+
+
+## Kahden luun IK luurangon avaruudessa (_apply_ik, Liiketyyli): ketju ia -> ib -> ic kurottaa ic:n kohteeseen t ja
+## taipuu pole-pisteen suuntaan. Kiertää vain luita ia ja ib; ic:n asento jää kutsujalle.
+func ik_ratkaise(ia: int, ib: int, ic: int, t: Vector3, pole: Vector3) -> void:
+	var ga := skeleton.get_bone_global_pose(ia)
+	var gb := skeleton.get_bone_global_pose(ib)
+	var gc := skeleton.get_bone_global_pose(ic)
+	var a := ga.origin
+	var l1 := a.distance_to(gb.origin)
+	var l2 := gb.origin.distance_to(gc.origin)
+	var to_t := t - a
+	var d := clampf(to_t.length(), 0.01, (l1 + l2) * 0.999)
+	var dir := to_t.normalized()
+	var bend := (pole - a) - dir * (pole - a).dot(dir)
+	if bend.length() < 0.001:
+		bend = (gb.origin - a) - dir * (gb.origin - a).dot(dir)
+	bend = bend.normalized()
+	var cos_a := clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)
+	var knee := a + dir * cos_a * l1 + bend * sqrt(1.0 - cos_a * cos_a) * l1
+	# Kierretään a niin, että b osuu polveen, sitten b niin, että c osuu kohteeseen.
+	var q1 := _arc(gb.origin - a, knee - a)
+	_set_global_rot(ia, Basis(q1) * ga.basis)
+	gb = skeleton.get_bone_global_pose(ib)
+	gc = skeleton.get_bone_global_pose(ic)
+	var q2 := _arc(gc.origin - gb.origin, (a + dir * d) - gb.origin)
+	_set_global_rot(ib, Basis(q2) * gb.basis)
 
 
 ## Asettaa luun globaalin kierron muuttamalla vain paikallista kiertoa (paikka ja mittakaava ennallaan).
