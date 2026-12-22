@@ -682,7 +682,7 @@ func _kyytiin(kuka: String, a: Dictionary, tr: Transform3D) -> void:
 	mp.velocity = Vector3.ZERO
 	mp.set_car(true, a.vari, false, a.malli, a.kilpi)  # sama kilpi kuin pihan propissa (V-274 3)
 	k._mopo_on()
-	Sfx.play("autonovi", -4.0)
+	Sfx.play("autonovi", 1.0)
 
 
 ## Autosta ulos (kajaani.gd _mopo_off): oma auto jää siihen, koeajettu palaa pihaan; mopo takaisin paikalleen.

@@ -194,7 +194,7 @@ func kaappaa(c: Node3D) -> void:
 	_auto = mp
 	autossa = true
 	_ajo_t = 0.0
-	Sfx.play("torvi", 0.0)
+	Sfx.play("torvi", 3.0)
 	_aloita_jahti()
 
 

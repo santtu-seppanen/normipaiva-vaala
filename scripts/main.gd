@@ -6017,7 +6017,7 @@ func _juna_kajaaniin(auto := {}) -> void:
 		kajaani.rakenna_taustalla()  # matkan aikana taustasäikeessä; välianimaatio odottaa lopussa valmistumista
 	var ready := func() -> bool: return kajaani.valmis or kajaani.tausta_valmis
 	if not auto.is_empty():
-		Sfx.play("autonovi", -4.0)
+		Sfx.play("autonovi", 1.0)
 		cutscene.oma_auto_ajo("kajaani", auto, func() -> void:
 			_advance_clock(float(auto.get("min", JUNA_MIN)))
 			_enter_kajaani(auto), ready)
@@ -7072,7 +7072,7 @@ func _varuskunta_taksi() -> void:
 	kajaani.leave()
 	state = "cutscene"
 	_hud.visible = false
-	Sfx.play("autonovi", -3.0)
+	Sfx.play("autonovi", 2.0)
 	cutscene.taxi_ride("HOIKANKANKAALLE", "Taksi ajaa Sotkamontietä etelään ja kääntyy Prikaatintielle. Männikkö kasvaa harjulla.",
 		["Varuskuntaan vai? Kertaamaan, vai muuten vaan?", "Pojat tulee perjantaisin lomille, silloin on ruuhkaa.",
 			"Portilla on vartiomies. Ei sinne ihan noin vain kävellä."], _enter_varuskunta)
@@ -9085,7 +9085,7 @@ func _kolmio_drive_start() -> void:
 	mopo_trip.on_foot.visible = false
 	mopo_trip.on_foot.process_mode = Node.PROCESS_MODE_DISABLED
 	mopo_trip.menu_open = true  # E ei avaa ovia ajon aikana
-	Sfx.play("autonovi", -4.0)
+	Sfx.play("autonovi", 1.0)
 	_queue_message("Timo: \"Turvavyöt. Tero, pidä kiinni. Tää on kakkosvaihde ja VTEC.\"", 3.5)
 
 
@@ -9235,7 +9235,7 @@ func _kolmio_drive_end() -> void:
 		w.global_position = mopo_trip.vaala.to_global(at) + Vector3(0, 0.5, 0)
 	w.activate_camera()
 	mopo_trip.menu_open = false
-	Sfx.play("autonovi", -4.0)
+	Sfx.play("autonovi", 1.0)
 	_queue_message("Tero: \"Takas asemalla. Mittaa sää loput (E missä vain), ympyrät kartalle (M).\"", 4.0)
 
 
@@ -9822,7 +9822,7 @@ func _taxi_trip(escape := false) -> void:
 	money = maxf(0.0, money - fare) if escape else money - fare  # paossa kuski ottaa mitä on
 	_taneli_fare = before - money
 	_taneli_menossa = true
-	Sfx.play("autonovi", -3.0)
+	Sfx.play("autonovi", 2.0)
 	cutscene.taxi_to_taneli(_enter_taneli)
 
 
@@ -9853,7 +9853,7 @@ func _taxi_retki(id: String) -> void:
 	_retki_vaala = _in_vaala
 	_act_begin("cutscene")  # mopo parkkiin, jalan; paluu samaan paikkaan (_retki_return)
 	_retki_from = walker_out.global_position
-	Sfx.play("autonovi", -3.0)
+	Sfx.play("autonovi", 2.0)
 	cutscene.taxi_ride(r.otsikko, r.sub, r.lines, _enter_retki.bind(id))
 
 
