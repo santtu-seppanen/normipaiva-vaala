@@ -575,7 +575,7 @@ func _aloita(id: String) -> void:
 		_otto.t = 0.0  # kisan omat lähtövalot: ei lähtölaskentaa päälle
 	_ui_rakenna()
 	game.get_tree().process_frame.connect(_nauhuri)
-	Sfx.play("pickup", -2.0, 1.4)
+	Sfx.nappi("valinta", 2.0)
 	game.tilat.first("temput_rec", 0.1)
 
 

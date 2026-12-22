@@ -203,8 +203,10 @@ func _process(delta: float) -> void:
 		"valitse":
 			if Input.is_action_just_pressed("left"):
 				_sel = (_sel + 3) % 4
+				Sfx.nappi("liike")
 			if Input.is_action_just_pressed("right"):
 				_sel = (_sel + 1) % 4
+				Sfx.nappi("liike")
 			if drunk > 0.05:
 				_jitter -= delta
 				if _jitter <= 0.0:

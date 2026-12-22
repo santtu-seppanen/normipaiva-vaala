@@ -69,6 +69,7 @@ func _move(dx: int, dy: int) -> void:
 	c = posmod(c, COLS)
 	r = posmod(r, rows)
 	_cur = mini(r * COLS + c, N - 1)
+	Sfx.nappi("liike")
 
 
 ## Rasti numeroon n (1..39) tai pois. Kahdeksatta ei voi rastittaa.
@@ -112,7 +113,7 @@ func confirm() -> void:
 	if _sel.size() == PICK:
 		r = _sel.duplicate()
 		r.sort()
-		Sfx.play("pickup", -4.0, 1.2)
+		Sfx.nappi("valinta")
 	finished.emit(r)
 	queue_free()
 

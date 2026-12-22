@@ -241,7 +241,7 @@ func _nappi(id: String) -> void:
 		_valitse_vari(int(id.substr(4)))
 	elif id.begins_with("suutin"):
 		_suutin = int(id.substr(6))
-		Sfx.play("pickup", -10.0)
+		Sfx.nappi("valinta")
 	elif id == "vasen":
 		_vaihda_nakyma(-1)
 	elif id == "oikea":
@@ -258,7 +258,7 @@ func _kumoa_veto() -> void:
 	img.copy_from(_kumoa)
 	_kumoa = null
 	_likainen = true
-	Sfx.play("pickup", -8.0, 0.8)
+	Sfx.nappi("valinta", 0.0, 0.85)
 
 
 func _laske_osuus() -> float:

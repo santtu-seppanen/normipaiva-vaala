@@ -68,6 +68,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var n := k - KEY_1 if k >= KEY_1 and k <= KEY_9 else (k - KEY_KP_1 if k >= KEY_KP_1 and k <= KEY_KP_9 else -1)
 		if n >= 0 and n < _num_cbs.size():
 			get_viewport().set_input_as_handled()
+			Sfx.nappi("valinta")
 			_num_cbs[n].call()
 			return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
@@ -266,7 +267,6 @@ func _slots(kind: String, from: String) -> void:
 		_title("TALLENNA", "Valitse paikka. Automaattitallennus jatkuu omana paikkanaan.")
 		_button("Automaattitallennus (Jatka peliä)", func() -> void:
 			game._save_game()
-			Sfx.play("pickup")
 			open_pause(true))
 	else:
 		_title("LATAA", "Ladattu peli jatkuu automaattitallennuksena.")
@@ -298,7 +298,6 @@ func _save_slot(i: int) -> void:
 	var t := Time.get_datetime_dict_from_system()
 	cfg.set_value("tallennuspaikka", "aika", "%d.%d. klo %02d:%02d" % [t.day, t.month, t.hour, t.minute])
 	cfg.save(slot_path(i))
-	Sfx.play("pickup")
 	open_pause(true)
 
 
@@ -348,6 +347,7 @@ func _settings(from: String) -> void:
 		sb.set_border_width_all(2)
 		sb.set_corner_radius_all(4)
 		weak.add_theme_stylebox_override(st, sb)
+	_napin_aanet(weak)
 	weak.pressed.connect(func() -> void:
 		Settings.set_v("quality", 0)
 		Settings.set_v("render_scale", 0.7)
@@ -414,6 +414,7 @@ func _keys_tab(tabs: TabContainer) -> void:
 			b.focus_mode = Control.FOCUS_NONE
 			b.clip_text = true
 			_key_style(b)
+			_napin_aanet(b)
 			b.pressed.connect(func() -> void:
 				_capture = {"row": r, "slot": slot}
 				_key_note.text = "Paina uutta näppäintä tai hiiren nappia kohtaan %s… (Esc peruu)" % Settings.KEY_ROWS[r][1]
@@ -430,6 +431,7 @@ func _keys_tab(tabs: TabContainer) -> void:
 	reset.focus_mode = Control.FOCUS_NONE
 	reset.custom_minimum_size = Vector2(0, 34)
 	_key_style(reset)
+	_napin_aanet(reset)
 	reset.pressed.connect(func() -> void:
 		Settings.reset_keys()
 		_capture = {}
@@ -541,10 +543,18 @@ func _button(text: String, cb: Callable) -> void:
 		sb.set_border_width_all(2)
 		sb.set_corner_radius_all(4)
 		b.add_theme_stylebox_override(st, sb)
+	_napin_aanet(b)
 	b.pressed.connect(cb)
 	_box.add_child(b)
 	if _box.get_child_count() <= 3:
 		b.call_deferred("grab_focus")
+
+
+## Kohdistimen ja valinnan ääni. Ennen painikkeen omaa toimintoa: toiminto voi vaihtaa koko valikon.
+func _napin_aanet(b: BaseButton) -> void:
+	b.mouse_entered.connect(Sfx.nappi.bind("liike"))
+	b.focus_entered.connect(Sfx.nappi.bind("liike"))
+	b.pressed.connect(Sfx.nappi.bind("valinta"))
 
 
 func _tab(tabs: TabContainer, name: String) -> VBoxContainer:
@@ -574,6 +584,7 @@ func _check(parent: Control, text: String, key: String) -> void:
 	var h := _row(parent, text)
 	var c := CheckButton.new()
 	c.button_pressed = Settings.get_v(key)
+	_napin_aanet(c)
 	c.toggled.connect(func(on: bool) -> void: Settings.set_v(key, on))
 	h.add_child(c)
 
@@ -584,7 +595,9 @@ func _option(parent: Control, text: String, items: Array, sel: int, cb: Callable
 	for it in items:
 		o.add_item(it)
 	o.selected = sel
+	_napin_aanet(o)
 	o.item_selected.connect(cb)
+	o.item_selected.connect(func(_i: int) -> void: Sfx.nappi("valinta"))
 	o.custom_minimum_size = Vector2(200, 0)
 	h.add_child(o)
 
@@ -602,5 +615,6 @@ func _slider(parent: Control, text: String, key: String, lo: float, hi: float, s
 	v.custom_minimum_size = Vector2(70, 0)
 	h.add_child(v)
 	s.value_changed.connect(func(x: float) -> void:
+		Sfx.nappi("liike")
 		v.text = fmt % (x * mul)
 		Settings.set_v(key, x))

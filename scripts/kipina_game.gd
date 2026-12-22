@@ -798,8 +798,10 @@ func _rumor_tick(delta: float) -> void:
 func _tick_pick(_delta: float) -> void:
 	if Input.is_action_just_pressed("left"):
 		_cursor = (_cursor - 1 + TINDER.size()) % TINDER.size()
+		Sfx.nappi("liike")
 	elif Input.is_action_just_pressed("right"):
 		_cursor = (_cursor + 1) % TINDER.size()
+		Sfx.nappi("liike")
 	if Input.is_action_just_pressed("interact"):
 		if _cursor in _sel:
 			_sel.erase(_cursor)
@@ -809,7 +811,7 @@ func _tick_pick(_delta: float) -> void:
 			_say("Pesään mahtuu kerrallaan kaksi sytykettä.", 2.0)
 		else:
 			_sel.append(_cursor)
-			Sfx.play("pickup", -8.0)
+			Sfx.nappi("poiminta", -3.0)
 	if Input.is_action_just_pressed("jump"):
 		_strike()
 
@@ -861,7 +863,7 @@ func _tick_burn(delta: float) -> void:
 		_fuel += 0.12
 		_hand_anim = 0.6
 		_drop_t = 0.0
-		Sfx.play("pickup", -8.0)
+		Sfx.play("step_wood", -12.0, 1.3)
 	if _kindle >= KINDLE_NEED:
 		_phase = "tend"
 		_lit = true

@@ -295,8 +295,10 @@ func _playing() -> void:
 		_sel = clampi(_sel, 0, hand.size() - 1)
 		if Input.is_action_just_pressed("left"):
 			_sel = maxi(0, _sel - 1)
+			Sfx.nappi("liike")
 		if Input.is_action_just_pressed("right"):
 			_sel = mini(hand.size() - 1, _sel + 1)
+			Sfx.nappi("liike")
 		if _pressed() and hand[_sel] in game.legal(0):
 			_play(0, hand[_sel])
 		return

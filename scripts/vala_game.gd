@@ -494,7 +494,7 @@ func _begin_puhe() -> void:
 func _start_giggle(k: int) -> void:
 	tapahtumia += 1
 	_giggle = {"t": NAURU_S, "line": KUISKAUS[k % KUISKAUS.size()]}
-	Sfx.play("pickup", -12.0, 1.5)
+	Sfx.play("cloth", -10.0, 1.4)
 
 
 func _tick_puhe(delta: float) -> void:

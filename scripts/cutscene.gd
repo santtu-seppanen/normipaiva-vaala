@@ -618,7 +618,7 @@ func makkara(pit: Vector3, lake: Vector3, done: Callable) -> void:
 		var palat: Array = (st.food as Node3D).get_meta("palat")
 		if i < palat.size():
 			(palat[i] as Node3D).visible = false
-		Sfx.play("pickup", -6.0, 0.6)
+		Sfx.play("cloth", -14.0, 1.3)
 		st.bite = i + 1
 		await _wait(0.25)
 		await (glide.call("eat", 0.0, 0.7) as Tween).finished
@@ -1141,7 +1141,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	if has_beer:
 		_sub.text = "Hörppy kylmää kaljaa löylyn päälle."
 		await (glide.call("sip", 1.0, 0.7) as Tween).finished
-		Sfx.play("pickup", -4.0, 0.9)
+		Sfx.play("cloth", -14.0, 1.2)
 		await _wait(0.6)
 		await (glide.call("sip", 0.0, 0.7) as Tween).finished
 		await _wait(0.4)
@@ -1285,7 +1285,7 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	Ote.hold(hero, "_r", can, 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})
 	st.can = can
 	s.play("Idle", 0.3)
-	Sfx.play("pickup", -6.0, 1.1)
+	Sfx.nappi("poiminta")
 	var tw4 := _tween()
 	tw4.tween_method(func(v: float) -> void: st.reach = v, 1.0, 0.0, 0.8).set_trans(Tween.TRANS_SINE)
 	await _wait(1.0)
@@ -1316,7 +1316,7 @@ func _sauna_santtu(frame: Transform3D, L: Dictionary, hero: Node3D, st: Dictiona
 	_pefletti(s, (frame * Vector3(0, L.bench_y, 0)).y if L.has("bench_y") else NAN, Color(0.8, 0.86, 0.9),
 		Color(0.2, 0.35, 0.6))
 	st.santtu = s
-	Sfx.play("pickup", -4.0, 0.8)
+	Sfx.play("cloth", -6.0, 0.9)
 	if on_sit.is_valid():
 		on_sit.call()  # kamera kuvaan, jossa istuva puhuja näkyy
 	_sub.text = "%s: \"%s\"" % [who, (SAUNA_HELENA_SIT if helena else SAUNA_SANTTU_SIT).pick_random()]
@@ -1475,7 +1475,7 @@ func kuisti_ilta(lay: Dictionary, ruoka: String, lines: Array, done: Callable, h
 		await _wait(0.15)
 		if i < palat.size():
 			(palat[i] as Node3D).visible = false
-		Sfx.play("pickup", -6.0, 0.6)
+		Sfx.play("cloth", -14.0, 1.3)
 		st.bite = i + 1
 		await _wait(0.25)
 		await (glide.call("eat", 0.0, 0.7) as Tween).finished
@@ -2581,7 +2581,7 @@ func auton_avaimet(at: Vector3, ulos: Vector3, maa: Callable, myyja_look: Dictio
 	myyja.clear_ik_chain("arm_r")
 	keys.get_parent().remove_child(keys)
 	hero.attach("hand_r", keys, Vector3(0, -0.06, 0.03))
-	Sfx.play("pickup", -4.0)
+	Sfx.nappi("poiminta", 2.0)
 	# Otsikkokuva: auto kokonaan, hahmot sen vieressä.
 	_farm_title("OMA AUTO", "%s, vm %d" % [a.get("nimi", ""), int(a.get("vm", 0))])
 	_band.visible = true
@@ -2698,7 +2698,7 @@ func talon_avaimet(p: Dictionary, done: Callable) -> void:
 	va.clear_ik_chain("arm_r")
 	keys.get_parent().remove_child(keys)
 	hero.attach("hand_r", keys, Vector3(0, -0.06, 0.03))
-	Sfx.play("pickup", -4.0)
+	Sfx.nappi("poiminta", 2.0)
 	# Otsikkokuva: hahmot oven edessä, ovi ja osoitekyltti näkyvissä.
 	_farm_title("OMA TALO", "Hakakatu 14, Lehtikangas")
 	_band.visible = true

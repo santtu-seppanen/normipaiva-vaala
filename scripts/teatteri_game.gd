@@ -507,7 +507,7 @@ func _take(p: String) -> void:
 	_holding = p
 	_carry["pl"] = _props[p]
 	_props[p].rotation = Vector3.ZERO
-	Sfx.play("pickup", -8.0)
+	Sfx.nappi("poiminta", -3.0)
 	_say_narr("Otit pöydältä: %s." % PROP_NAMES[p], 2.0)
 
 
@@ -546,7 +546,7 @@ func _resolve(id: String, how: String) -> void:
 	_done[id] = how
 	if how == "ok":
 		_ok += 1
-		Sfx.play("pickup", -14.0, 1.4)
+		Sfx.palaute("onnistuminen", -8.0)
 	elif how == "myoha":
 		_late += 1
 		Sfx.palaute("virhe", -8.0)

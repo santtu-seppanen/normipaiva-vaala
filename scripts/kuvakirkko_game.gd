@@ -131,7 +131,7 @@ func click(p: Vector2) -> void:
 			_idle = 0.0
 			_glint_id = ""
 			MG.sparks_burst(_sparks, _item_pos(id), GOLD.lightened(0.3), 22)
-			Sfx.play("pickup", -4.0, 1.0 + 0.1 * found.size())
+			Sfx.palaute("onnistuminen", -3.0)
 			item_found.emit(id)
 			if found.size() >= ITEMS.size():
 				_all_t = 0.0

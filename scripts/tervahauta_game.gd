@@ -640,10 +640,10 @@ func _next_phase(p: String) -> void:
 			_build_dome()
 			_set_hand("lapio")
 			_say_kind("turf")
-			Sfx.play("pickup", -4.0, 0.7)
+			Sfx.nappi("poiminta")
 		"light":
 			_set_hand("soihtu")
-			Sfx.play("pickup", -4.0, 1.1)
+			Sfx.nappi("poiminta")
 		"watch":
 			_set_hand("lapio")
 			for h in _holes:

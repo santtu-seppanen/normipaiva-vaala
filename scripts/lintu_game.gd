@@ -459,7 +459,7 @@ func _avaa_kirja() -> void:
 
 func _valitse_siirto(d: int) -> void:
 	_valittu = posmod(_valittu + d, _valinnat.size())
-	Sfx.play("pickup", -14.0, 1.4)
+	Sfx.nappi("liike")
 	_paivita_kirja()
 
 

@@ -496,7 +496,7 @@ func _pick_book() -> void:
 		Sfx.palaute("virhe", -4.0)
 		_say(_kanttori, "Ei tämä, tässä on %s. Katso numero virsitaulusta." % VIHKOT[_sel], 4.0)
 		return
-	Sfx.play("pickup", -8.0)
+	Sfx.nappi("poiminta", -2.0)
 	_vihko3d.visible = true
 	_phase = "savel"
 	_sel = 0

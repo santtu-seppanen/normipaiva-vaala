@@ -588,7 +588,7 @@ func bite() -> bool:
 	_crumbs.restart()
 	if _heat > 0.5:
 		_steam.restart()
-	Sfx.play("pickup", -14.0, 0.6)
+	Sfx.play("paperi", -14.0, 1.2)
 	if _bite >= BITES:
 		_bite = 0
 		_new_one = 1.0

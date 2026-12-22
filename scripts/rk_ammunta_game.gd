@@ -860,7 +860,7 @@ func _reveal(i: int) -> void:
 		if j <= i and k < _holes.size():
 			_holes[k].visible = true
 		k += 1
-	Sfx.play("pickup", -10.0, 1.4)
+	Sfx.nappi("puhe")
 
 
 func _end_taulu() -> void:
