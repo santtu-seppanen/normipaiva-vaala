@@ -49,7 +49,7 @@ const RISTEILIJAT := [
 ]
 
 ## Porukka: 90-luvun nuoriso (tuulipuvut, farkut, jakkupuku-takit, lippikset), keksityt nimet. Jarno on johtaja.
-const JARNO := {"shirt": Color(0.1, 0.1, 0.12), "pants": Color(0.22, 0.3, 0.5), "jeans": true, "shoes": Color(0.92, 0.92, 0.9),
+const JARNO := {"kuka": "jarno", "shirt": Color(0.1, 0.1, 0.12), "pants": Color(0.22, 0.3, 0.5), "jeans": true, "shoes": Color(0.92, 0.92, 0.9),
 	"shoe": "lenkkari", "hair": "Hair_SimpleParted", "hair_color": Color(0.32, 0.22, 0.12), "height": 1.78, "bulk": -0.6}
 const PORUKKA := [
 	{"model": "female", "shirt": Color(0.85, 0.2, 0.5), "pants": Color(0.12, 0.12, 0.15), "shoes": Color(0.95, 0.95, 0.95), "shoe": "lenkkari",

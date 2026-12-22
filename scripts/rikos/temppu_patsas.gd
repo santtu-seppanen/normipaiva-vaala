@@ -51,7 +51,7 @@ const COP_VAROITUS := 0.6  # s: pysähtyy ja kääntyy ennen katsetta
 const KIMMO_PAIKKA := Vector2(1.9, 5.6)  # kuvaaja patsaan edessä pelaajan vastakkaisella puolella (x kerrotaan -sx:llä)
 
 ## Video-Kainuun Kimmo: sama ulkoasu kuin torikojulla (getaway.gd _k_rakenna).
-const KIMMO := {"shirt": Color(0.15, 0.15, 0.17), "pants": Color(0.25, 0.3, 0.45), "jeans": true, "shoes": Color(0.9, 0.9, 0.88),
+const KIMMO := {"kuka": "kimmo", "shirt": Color(0.15, 0.15, 0.17), "pants": Color(0.25, 0.3, 0.45), "jeans": true, "shoes": Color(0.9, 0.9, 0.88),
 	"shoe": "lenkkari", "hair": "Hair_Long", "hair_color": Color(0.3, 0.22, 0.14), "long_hair": true, "height": 1.8}
 
 const KIMMO_SOVITTU := "Kimmo: \"Lönnrotin patsas Brahenkadun puistikossa. Mää tuun sinne kameran kanssa ja tuon tötsän. " + \

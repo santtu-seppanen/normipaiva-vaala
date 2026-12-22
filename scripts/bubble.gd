@@ -125,7 +125,9 @@ func _process(_delta: float) -> void:
 	if text != _spoken:
 		_spoken = text
 		if text != "":
-			Sfx.speak(voice if voice != "" else "muu", text)
+			# Paikka ilman reunasiirtoa (rest): kuplaa lähin hahmo puhuu, ja päähahmon suu liikkuu (ilmeet.gd etsi).
+			var p := get_parent() as Node3D
+			Sfx.speak(voice if voice != "" else "muu", text, p.to_global(rest) if guard and p != null else global_position)
 	if far_limit > 0.0 or _culled:
 		var vc := get_viewport().get_camera_3d()
 		_culled = far_limit > 0.0 and vc != null and vc.global_position.distance_to(global_position) > far_limit

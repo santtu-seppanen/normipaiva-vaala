@@ -38,7 +38,7 @@ const STAMP_HZ := 0.9      # leimasimen heilunta (jaksoa/s)
 const STAMP_ZONE := 0.38   # osuma-alue (|x| < tämä, asteikko -1..1)
 const MAX_QUEUE := 5
 const PALKKA := {"Kiitettävä": 35, "Hyvä": 28, "Välttävä": 20}
-const REISKA := {"shirt": Color(0.2, 0.3, 0.5), "pants": Color(0.2, 0.3, 0.5), "shoes": Color(0.2, 0.15, 0.1), "shoe": "saapas",
+const REISKA := {"kuka": "reiska", "shirt": Color(0.2, 0.3, 0.5), "pants": Color(0.2, 0.3, 0.5), "shoes": Color(0.2, 0.15, 0.1), "shoe": "saapas",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.35, 0.2), "beard": true, "height": 1.78, "belly": 0.5}  # rikos/getaway.gd REISKA_LOOK
 const GREY := Color(0.76, 0.76, 0.74)
 ## Äänestäjät: nimi, syntymävuosi, kotikunnan äänestysalue, todistus ("" = ei ole), tuttu lautakunnalle, luettelossa,
