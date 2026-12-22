@@ -7774,7 +7774,7 @@ func _on_kuristus_finished(result: String, stats: Dictionary) -> void:
 				maine = clampf(maine + 6.0, 0.0, 100.0)
 				mielihyva = clampf(mielihyva + 5.0, 0.0, 100.0)
 				tilat.add("moraali", 0.15)
-				tilat.add("stressi", -0.1)
+				tilat.add("stressi", 0.1)
 				has_tt_kortti = true
 				kbaari_int.bartender_say("Talo kiittää. Tässä satanen, ja juomat sulle tästä lähtien 30 % halvemmalla.")
 				_show_message("Pelastit tanssijan! Satanen talolta, juomarahoja %s mk ja kanta-asiakaskortti (juomat −30 %%)." % _eur(tips), 5.0)

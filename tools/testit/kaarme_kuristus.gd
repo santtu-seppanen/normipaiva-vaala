@@ -372,6 +372,7 @@ func _pelastus() -> void:
 	var m0: float = main.money
 	var maine0: float = main.maine
 	var miel0: float = main.mielihyva
+	var stressi0: float = main.tilat.value("stressi")
 	var g = await _peli_alkaa()
 	if g == null:
 		_vika("pelastuspeli ei alkanut")
@@ -453,6 +454,7 @@ func _pelastus() -> void:
 	_ok(main.money >= m0 + 100.0 + 4.0 and main.money <= m0 + 131.0, "satanen ja juomarahat (%.2f -> %.2f)" % [m0, main.money])
 	_ok(is_equal_approx(main.maine, minf(maine0 + 6.0, 100.0)), "maine +6 (%.0f -> %.0f)" % [maine0, main.maine])
 	_ok(is_equal_approx(main.mielihyva, minf(miel0 + 5.0, 100.0)), "mielihyvä +5")
+	_ok(main.tilat.value("stressi") >= minf(stressi0 + 0.1, 1.0) - 0.001, "stressi helpottaa (%.2f -> %.2f)" % [stressi0, main.tilat.value("stressi")])
 	_ok("kaarme_pelastus" in main.tilat.firsts, "ensikerta kaarme_pelastus kirjattu")
 	_ok(int(main.endings.counts.get("maken_kesyttaja", 0)) >= 1, "legendaarinen hetki Maken kesyttäjä")
 	_ok(main.has_tt_kortti, "kanta-asiakaskortti")
