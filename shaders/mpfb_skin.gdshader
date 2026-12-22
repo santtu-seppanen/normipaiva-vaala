@@ -15,6 +15,8 @@ const float CELLS = 650.0;  // karvasoluja UV-yksikköä kohden (karva ~2 solua)
 // (r rinta, g vatsa, b pakara). MPFB:llä vain rinnat (character.gd _mpfb_jiggle_mesh); jalkaterillä ja häpyosalla ei ole
 // CUSTOM1:tä, joten paino on 0.
 uniform vec3 jiggle_rinta = vec3(0.0);
+uniform vec3 jiggle_rinta_ero = vec3(0.0);  // rinnat erikseen: vasen +ero, oikea -ero (character.gd _update_jiggle)
+uniform vec4 jiggle_rinta_taso = vec4(1.0, 0.0, 0.0, 0.0);  // taso rintojen välissä / sulautusleveys (_set_jiggle_taso)
 uniform vec3 jiggle_vatsa = vec3(0.0);
 uniform vec3 jiggle_pakara = vec3(0.0);
 uniform bool jiggle_debug = false;  // painot väreinä: magenta rinta, syaani vatsa, vihreä pakara
@@ -22,7 +24,7 @@ varying vec3 jig_w;
 
 void vertex() {
 	jig_w = CUSTOM1.rgb;
-	VERTEX += jiggle_rinta * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;
+	VERTEX += (jiggle_rinta + jiggle_rinta_ero * clamp(dot(VERTEX, jiggle_rinta_taso.xyz) + jiggle_rinta_taso.w, -1.0, 1.0)) * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;
 }
 
 vec2 hash2(vec2 p) {
