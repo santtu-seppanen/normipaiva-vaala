@@ -102,7 +102,7 @@ Toimintojen vaikutukset tiloihin:
 | Mökki: kuistin ilta Santun kanssa (ensimmäinen oma ruoka klo 18–04, kerran, #161) | moraali + (vähän) |
 | Mökki: metsästys saaliin kanssa / hirvi ammuttu | moraali + (0,05 per saalis), stressi + / moraali −−, stressi −− |
 | Mökki: savustus valmis | stressi + |
-| Mökki: pihapingis | stamina −, nälkä −; kerran päivässä voitto: moraali +, keskittyminen +, stressi + / häviö: stressi +, moraali − |
+| Mökki: pihapingis | stamina −, nälkä −; kerran päivässä voitto: moraali +, keskittyminen +, stressi + / häviö: stressi +, moraali −; Esc kesken: ei muutoksia |
 | Mökin piha (paikallaan) | kuten nuotio: stressi ++, vireys + |
 | Lava: leiman kopiointi teinin kädestä (räkäleima): onnistuu / teini huomaa | stressi − / stressi −, moraali −, maine −1 |
 | Mökki: kiukaan tai paljun kamiinan sytytys (kerran päivässä kumpikin) | stressi + |
