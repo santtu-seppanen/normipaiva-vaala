@@ -25,3 +25,4 @@ tarina_paapeli
 tarina_kajaani
 mokkimarjat
 vapaat_hommat
+tarina_vaala
