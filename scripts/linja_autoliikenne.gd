@@ -289,7 +289,7 @@ func _step(a: Dictionary, delta: float, pp: Vector3) -> void:
 		a.blocked_t = float(a.blocked_t) + delta
 		if block == "player" and a.honk <= 0.0:
 			a.honk = 4.0
-			Sfx.play_on(a.node, "horn", -4.0, 0.8)
+			Sfx.play_on(a.node, "torvi", 0.0, 0.85)
 	else:
 		a.blocked_t = 0.0
 	var rate := ACC if want > a.v else (BRAKE if block != "" else DEC)

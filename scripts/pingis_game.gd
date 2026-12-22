@@ -342,7 +342,7 @@ func _launch(i: int, dist: float, flight: float, err: float) -> void:
 		var run := absf(target_x + 0.45 - _pl[1].x)
 		_ai_miss = randf() < 0.05 + _rally * 0.012 + (0.25 if flight < 0.8 else 0.0) + maxf(0.0, run - 2.0) * 0.08 + (1.0 - opp_skill) * 0.6
 	_rally_label.text = "RALLI %d" % _rally if _rally >= 2 else ""
-	Sfx.play("step_hard", -2.0, 2.0)
+	Sfx.play("pingis", 0.0, randf_range(0.97, 1.03))
 
 
 func _update_player(i: int, delta: float) -> void:
@@ -410,7 +410,7 @@ func _step_ball(delta: float) -> void:
 	_vel.y = -_vel.y * 0.35
 	_vel.x *= 0.5
 	if first:
-		Sfx.play("step_grass", -2.0, 1.6)
+		Sfx.play("pingis", -10.0, 0.85)
 	if _phase != "rally":
 		return
 	# Erän häviää se, jonka puolelle pallo putosi; ulos (kauas yli) tai omalle puolelle lyönyt häviää itse.

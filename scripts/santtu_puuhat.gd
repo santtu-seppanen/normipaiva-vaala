@@ -95,18 +95,18 @@ func _build_spots() -> void:
 				"Tikka on keskittymislaji. Ja kaljalaji."]},
 		{"id": "onki", "use": [dock, 2.2], "weight": 1.2,
 			"steps": [{"via": dock_in, "at": dock + Vector3(0.45, 0, 0.75), "look": dock + Vector3(0.45, 0, 6.0), "anim": "Sitting_Idle",
-				"sit_deck": true, "beat": 7.0, "sound": "water", "fx": "kala", "prop": "onki"}],
+				"sit_deck": true, "beat": 7.0, "sound": "airo", "fx": "kala", "prop": "onki"}],
 			"back": dock_out,
 			"lines": ["Tärppää, tärppää... ei tärppää.", "Ahvenet on syvällä tänään.", "Onkiminen on meditaatiota.",
 				"Täällä on hauki, jonka nimi on Pertti. Ei oo vielä saatu."]},
 		{"id": "naputus", "task": "laituri", "use": [Vector3(dock.x, 0, fix_z - 0.6), 1.4],
 			"steps": [{"via": dock_in, "at": Vector3(dock.x - 0.4, 0, fix_z + 0.3), "look": Vector3(dock.x + 0.5, 0, fix_z + 0.3),
-				"anim": "Fixing_Kneeling", "beat": 1.3, "sound": "punch", "prop": "vasara"}],
+				"anim": "Fixing_Kneeling", "beat": 1.3, "sound": "vasara_metalli", "prop": "vasara"}],
 			"back": dock_out,
 			"lines": ["Naula päähän, ei peukaloon.", "Laituri on mun ylpeys.", "Tää lauta narisee. Naputellaan."]},
 		{"id": "pingis", "use": [M.PINGIS_LOCAL, 1.8],
 			"steps": [{"at": M.PINGIS_LOCAL + Vector3(1.4, 0, 0.0), "look": M.PINGIS_LOCAL + Vector3(4.0, 0, 0.0), "anim": "Idle",
-				"beat": 0.55, "sound": "punch", "fx": "pallo", "prop": "maila"}],
+				"beat": 0.55, "sound": "pingis", "fx": "pallo", "prop": "maila"}],
 			"lines": ["Pompotellaan. Syöttö on mun vahvuus.", "Kakskymmentä kertaa putkeen! Ei kun yheksäntoista.",
 				"Haasta mut, jos uskallat."]},
 		{"id": "huussi", "task": "huussi", "use": [M.HUUSSI_HATCH_LOCAL, 1.3], "weight": 0.6,
@@ -425,7 +425,7 @@ func _sound(name: String, at: Vector3) -> void:
 	if Vector2(player_local.x - at.x, player_local.z - at.z).length() > 30.0:
 		return
 	var g: Vector3 = mokki.to_global(Vector3(at.x, mokki.h(at.x, at.z) + 1.0, at.z))
-	Sfx.play_at(g, name, -4.0, randf_range(0.9, 1.1) * (1.6 if name == "punch" else 1.0))
+	Sfx.play_at(g, name, -4.0, randf_range(0.95, 1.05))
 
 
 func _effect(kind: String, st: Dictionary) -> void:

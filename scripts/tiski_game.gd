@@ -554,7 +554,7 @@ func _scrub(dir: int) -> void:
 	_last_dir = dir
 	_dirt = maxf(0.0, _dirt - SCRUB * randf_range(0.7, 1.2))
 	_wobble = 1.0
-	Sfx.play("water", -14.0, randf_range(1.3, 1.7))
+	Sfx.play("airo", -12.0, randf_range(1.2, 1.5))
 	_splash(DISH_AT + Vector3(dir * 0.06, 0.03, 0.0), 4)
 	if _dirt <= 0.0 and randf() < 0.5:
 		_say(LINES.clean.pick_random())
@@ -606,7 +606,7 @@ func _lift() -> void:
 	tw.tween_callback(func() -> void:
 		slot.visible = true
 		_dish.visible = false
-		Sfx.play("glass", -14.0, 1.6))
+		Sfx.play("kilahdus", -13.0, 1.15))
 	tw.tween_interval(0.3)
 	tw.tween_property(self, "_look_up", 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 

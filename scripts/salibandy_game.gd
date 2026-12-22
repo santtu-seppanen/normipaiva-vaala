@@ -853,6 +853,7 @@ func _goal_scored(team: int) -> void:
 	_update_board()
 	_say("MAALI! %s %d – %d %s (%s)" % [TEAM[0], _score[0], _score[1], TEAM[1], nimi], 2.4)
 	_sfx("win_small" if team == 0 else "lose", -6.0)
+	_sfx("aplodit", -8.0)
 	_sfx("alert", -10.0, 1.5)
 	if not headless_fast:
 		for pl: Dictionary in _pl:

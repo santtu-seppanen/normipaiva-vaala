@@ -365,7 +365,7 @@ func _cast() -> void:
 	_float.position = _bob
 	_float.visible = true
 	_splash(_bob, 0.6)
-	Sfx.play("water", -8.0, 1.8)
+	Sfx.play("airo", -8.0, 1.4)
 	if gear == "onki":
 		_state = "wait"
 		_bite_at = _t + (randf_range(0.8, 3.0) if stocked else randf_range(2.5, 9.0))
@@ -442,7 +442,7 @@ func rise_chance() -> float:
 
 
 func _strike() -> void:
-	Sfx.play("water", -2.0, 1.4 if _fish.get("power", 0.3) < 1.2 else 0.7)
+	Sfx.play("airo_kova", -2.0, 1.2 if _fish.get("power", 0.3) < 1.2 else 0.8)
 	_splash(_bob, 1.0 if _fish.get("power", 0.3) < 1.2 else 2.4)
 	_hook()
 
@@ -450,7 +450,7 @@ func _strike() -> void:
 func _bite() -> void:
 	_state = "bite"
 	_bite_at = _t + lerpf(0.9, 0.6, drunk)
-	Sfx.play("water", -2.0, 1.6)
+	Sfx.play("airo", -3.0, 1.3)
 	_splash(_bob, 0.5)
 	_say("NYKÄISY! %s nyt!" % Settings.action_key("interact"), 1.0)
 
@@ -542,7 +542,9 @@ func _reel(delta: float) -> void:
 	if _surge_t <= 0.0:
 		_surge_t = randf_range(0.6, 2.2) / (0.5 + p)
 		_surge = randf_range(0.4, 1.0) * p
-		Sfx.play("water", -10.0 if not ukko else -2.0, randf_range(1.0, 1.4) if not ukko else 0.6)
+		Sfx.play("airo_kova", -8.0 if not ukko else 0.0, randf_range(1.0, 1.2) if not ukko else 0.75)
+		if _surge > 0.35:
+			Sfx.play("kela", -10.0, randf_range(0.95, 1.1))  # kala vie siimaa: kelan räikkä
 		if ukko:
 			_splash(_bob, 2.0)
 			_shake = 0.8
@@ -799,7 +801,7 @@ func _show_fish(nom: String, kg: float) -> void:
 		for k in 3:
 			var u := B.mesh(_shown, B.sphere(0.03, 8), Vector3(0.1 * len * slim, -len * (0.4 + k * 0.12), -0.02), [Color(0.85, 0.86, 0.9), Color(0.9, 0.7, 0.2), Color(0.85, 0.48, 0.25)][k])
 			u.scale = Vector3(0.4, 0.2, 1.2)
-	Sfx.play("water", -6.0, 1.6)
+	Sfx.play("airo", -6.0, 1.3)
 
 
 func _update_splashes(delta: float) -> void:

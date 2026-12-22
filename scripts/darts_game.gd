@@ -181,7 +181,7 @@ func _to_aim() -> void:
 		_phase = "drink"
 		_drink_t = 0.0
 		_bottle.visible = true
-		Sfx.play("glass", -8.0, 1.2)
+		Sfx.play("tolkki", -5.0)
 		_say("Santtu ojentaa kaljan (%d/%d). Kippis!" % [beers + 1, BEERS] if beers > 0 else "Santtu ojentaa kaljan. Kippis!", 1.8)
 		return
 	_phase = "aim"
@@ -192,7 +192,7 @@ func _update_drink(delta: float) -> void:
 	var was := _drink_t
 	_drink_t += delta
 	if was < 0.5 and _drink_t >= 0.5:
-		Sfx.play("glass", -6.0, 0.6)  # "pour"-ääntä ei ole (audio.gd FILES)
+		Sfx.play("kaato", -7.0)
 	if _drink_t < DRINK_TIME:
 		return
 	_bottle.visible = false

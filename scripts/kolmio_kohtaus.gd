@@ -118,7 +118,7 @@ func _ready() -> void:
 		"ovi":
 			_door = 0.0
 			_door_to = 0.0
-			Sfx.play("punch", -6.0, 0.7)
+			Sfx.play("koputus", -2.0)
 			var smell := "bensalle ja Sivikin kytkimelle"
 			lines = [["", "KOP KOP KOP"], [woman, "Kolme miestä, kolme lahjaa. Te ootte niinku itämaan tietäjät, paitsi että te haisette %s." % smell]]
 			for g: Array in gifts:
@@ -138,7 +138,7 @@ func _ready() -> void:
 		"vaara":
 			_door = 0.0
 			_door_to = 0.0
-			Sfx.play("punch", -6.0, 0.7)
+			Sfx.play("koputus", -2.0)
 			lines = [["", "KOP KOP KOP"], [resident.who, resident.line], ["", resident.after]]
 			_build_porch()
 		"aamu":

@@ -290,6 +290,7 @@ func _process(delta: float) -> void:
 					_say_t = 3.0
 					_say_q.clear()
 					Sfx.play("win", -4.0)
+					Sfx.play("aplodit", -2.0)
 					for n in 6:
 						_throw_bill()
 				else:

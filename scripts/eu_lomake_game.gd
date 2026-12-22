@@ -112,7 +112,7 @@ func press(a: String) -> void:
 			elif _row > 0:
 				_row -= 1
 				_col = 3
-			Sfx.play("step_wood", -20.0, 2.2)
+			Sfx.play("kirjoituskone", -10.0)
 		"right", "interact":
 			if _on_sign():
 				if a == "interact":
@@ -122,7 +122,7 @@ func press(a: String) -> void:
 				if _col > 3:
 					_col = 0
 					_row += 1
-				Sfx.play("step_wood", -20.0, 2.2)
+				Sfx.play("kirjoituskone", -10.0)
 		"forward", "back":
 			if not _on_sign():
 				var d := 1 if a == "forward" else -1
@@ -130,7 +130,7 @@ func press(a: String) -> void:
 				var n := KASVIT.size() if _col == 0 else 10
 				v[_col] = posmod(int(v[_col]) + d, n)
 				_wob = 1.0
-				Sfx.play("cloth", -14.0, 1.6)
+				Sfx.play("kirjoituskone", -9.0)
 	_update_keys()
 
 

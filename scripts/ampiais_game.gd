@@ -201,6 +201,7 @@ func _sting() -> void:
 	_flash.color.a = 0.4
 	_yaw += randf_range(-0.25, 0.25)
 	_pitch += randf_range(-0.15, 0.15)
+	Sfx.play("ampiainen", 0.0, randf_range(0.95, 1.1))
 	Sfx.play("grunt", -2.0, 1.2)
 	_sub.text = "Sinä: \"%s\"" % ["AI! Pisti!", "AU! Niskaan!", "AIJAI! Korvaan!"][mini(stings - 1, 2)]
 	_sub_t = 2.0

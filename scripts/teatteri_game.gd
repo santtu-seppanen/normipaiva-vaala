@@ -239,7 +239,7 @@ func _ready() -> void:
 	_cam.current = true
 	_build_hud()
 	_thunder = _player(_noise_stream("ukkonen"), -4.0)
-	_clap = _player(_noise_stream("aplodit"), -8.0)
+	_clap = _player(Sfx.stream("aplodit_sali"), -3.0)
 	_laugh = _player(_noise_stream("nauru"), -12.0)
 	_s = _station("koysi3").s
 	_place_player(0.0)
@@ -694,7 +694,7 @@ func _finish() -> void:
 	_st = "loppu"
 	_end_t = _t
 	_clap.play()
-	_clap_t = 6.0
+	_clap_t = 9.0
 	var s := score()
 	var grade := "Aplodit eivät lopu! Ohjaaja halaa sinua kulisseissa." if s >= 0.8 else \
 		("Ihan kelpo ensi-ilta. Muutama kömmähdys, mutta kukaan ei huomannut... melkein." if s >= 0.5 else
@@ -1196,23 +1196,15 @@ func _rope_pose() -> void:
 
 # --- Äänet -----------------------------------------------------------------------------------------------------------
 
-## Tehdyt äänet: ukkonen (matala jyrinä), aplodit (taputukset kohinasta) ja nauru (lyhyet tuhahdukset).
+## Tehdyt äänet: ukkospelti (matala jyrinä) ja nauru (lyhyet tuhahdukset).
 func _noise_stream(kind: String) -> AudioStreamWAV:
 	var rate := 22050
-	var secs := {"ukkonen": 2.6, "aplodit": 5.0, "nauru": 2.2}[kind] as float
+	var secs := {"ukkonen": 2.6, "nauru": 2.2}[kind] as float
 	var n := int(rate * secs)
 	var data := PackedByteArray()
 	data.resize(n * 2)
 	var lp := 0.0
 	var lp2 := 0.0
-	var buf := PackedFloat32Array()
-	buf.resize(n)
-	if kind == "aplodit":  # taputukset suoraan puskuriin (260 lyhyttä kohinapurskausta)
-		for c in 260:
-			var at := randi() % n
-			var amp := randf_range(0.4, 1.0)
-			for j in mini(660, n - at):
-				buf[at + j] += (randf() * 2.0 - 1.0) * amp * exp(-float(j) / rate * 160.0) * 0.5
 	for i in n:
 		var t := float(i) / rate
 		var w := randf() * 2.0 - 1.0
@@ -1223,8 +1215,6 @@ func _noise_stream(kind: String) -> AudioStreamWAV:
 				lp2 += (lp - lp2) * 0.05
 				var env := minf(t * 8.0, 1.0) * exp(-t * 1.3) * (1.0 + 0.6 * sin(t * 7.0) * sin(t * 2.3))
 				v = lp2 * 9.0 * env
-			"aplodit":
-				v = buf[i] * minf(t * 2.0, 1.0) * minf((secs - t) * 1.5, 1.0)
 			"nauru":
 				lp += (w - lp) * 0.3
 				var beat := fmod(t * 6.5, 1.0)

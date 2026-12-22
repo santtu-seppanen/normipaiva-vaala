@@ -155,8 +155,9 @@ func _physics_process(delta: float) -> void:
 			want = 0.0  # pelaaja edessä: jarrutus ja tööttäys
 			_honk_t -= delta
 			if _honk_t <= 0.0:
-				Sfx.play_on(self, "horn", 0.0, randf_range(0.9, 1.1))
-				_honk_t = randf_range(1.5, 2.5)
+				# Vauhdilla kohti: torvi pohjassa ohi asti, hiljaa ajava antaa lyhyet töräykset.
+				Sfx.play_on(self, "torvi_ohi" if absf(_speed) > 14.0 else "torvi", 2.0, randf_range(0.95, 1.05))
+				_honk_t = randf_range(2.5, 4.0) if absf(_speed) <= 14.0 else 7.0
 		# Osuma: pelaaja auton ääriviivojen sisällä ja auto liikkuu.
 		# Pelaaja kaapatussa autossa (car): kolarin hoitaa rikos/autovarkaus.gd, ei alle jäämistä.
 		if tgt.get("car") != true and absf(_speed) > BUMP_SPEED and ahead > -2.4 and ahead < 2.6 and side < 1.25:
@@ -164,7 +165,7 @@ func _physics_process(delta: float) -> void:
 				hit.emit()
 			elif tgt.has_method("stun") and not tgt.is_stunned():
 				tgt.stun(to.normalized() if to.length() > 0.1 else fwd)
-				Sfx.play_on(self, "horn", 0.0, 0.8)
+				Sfx.play_on(self, "torvi", 2.0, 0.94)
 			_speed = 0.0
 	var follow := _follow_speed(fwd)
 	if tuunattu >= 0:

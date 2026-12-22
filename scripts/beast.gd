@@ -130,7 +130,7 @@ func _physics_process(delta: float) -> void:
 func _charge() -> void:
 	phase = "charge"
 	_t = 0.0
-	Sfx.play_on(self, "dog", 6.0, 0.35 if kind == "karhu" else 0.6)
+	Sfx.play_on(self, kind, 6.0)
 
 
 func _leave(scared: bool, after_attack := false) -> void:
@@ -144,9 +144,9 @@ func _roar() -> void:
 	_roar_t = randf_range(1.6, 2.6)
 	_roar_anim = 1.0
 	if kind == "karhu":
-		Sfx.play_on(self, "dog", 2.0, randf_range(0.28, 0.34))  # matala murina
+		Sfx.play_on(self, "karhu", 2.0, randf_range(0.92, 1.05))  # matala murina
 	else:
-		Sfx.play_on(self, "dog", 0.0, randf_range(0.55, 0.62))
+		Sfx.play_on(self, "hirvi", 0.0, randf_range(0.95, 1.05))
 
 
 func _ground(p: Vector3, up: float) -> float:

@@ -754,6 +754,7 @@ func _toss(pk: Dictionary) -> void:
 		if is_instance_valid(_driver):
 			_driver.play("Driving", 0.2))
 	Sfx.play("whoosh", -6.0)
+	Sfx.play("aplodit_sali", -6.0)
 	_tell("Heität kiekon katsomoon. Pikkupoika nappaa sen, ja katsomo taputtaa!", 3.0)
 
 

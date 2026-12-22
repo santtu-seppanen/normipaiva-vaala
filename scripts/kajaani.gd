@@ -1127,6 +1127,7 @@ func _build_water() -> void:
 	foam.begin(Mesh.PRIMITIVE_TRIANGLES)
 	foam.set_normal(Vector3.UP)
 	var any := false
+	var kosket: Array[Vector3] = []  # kuohun ääni: yksi soitin 60 m:n välein
 	for j in range(1, _nz - 1):
 		for i in range(1, _nx - 1):
 			var q := j * _nx + i
@@ -1138,6 +1139,8 @@ func _build_water() -> void:
 			var c := Vector3(_x0 + i * _cell, _wl[q] + 0.06, _z0 + j * _cell)
 			if _dam_upper_near(Vector2(c.x, c.z)):
 				continue  # padon yläpuolella allas on tyyni, kuohu vain padon alla
+			if kosket.all(func(q0: Vector3) -> bool: return q0.distance_to(c) > 60.0):
+				kosket.append(c)
 			var r := _cell * _rng.randf_range(0.5, 0.8)
 			for k in 6:
 				var a0 := TAU * k / 6.0
@@ -1146,6 +1149,11 @@ func _build_water() -> void:
 				foam.add_vertex(c + Vector3(cos(a1) * r, 0, sin(a1) * r))
 				foam.add_vertex(c + Vector3(cos(a0) * r, 0, sin(a0) * r))
 			any = true
+	for c: Vector3 in kosket:
+		var ks := Sfx.loop_on(self, "tausta_koski", 0.0)
+		ks.bus = "Ambience"
+		ks.position = c
+		ks.max_distance = 160.0
 	if any:
 		var fm := MeshInstance3D.new()
 		fm.mesh = foam.commit()

@@ -1051,7 +1051,7 @@ func _roiske(p: Vector3) -> void:
 	game.add_child(splash)
 	splash.global_position = p + Vector3(0, 0.05, 0)
 	splash.emitting = true
-	Sfx.play("water", -2.0, randf_range(0.9, 1.2))
+	Sfx.play("molskahdus", 0.0, randf_range(0.95, 1.05))
 	game.get_tree().create_timer(2.5).timeout.connect(splash.queue_free)
 
 
@@ -1376,7 +1376,7 @@ func _t5_korit_lento(dt: float, vesi: float) -> void:
 				c.p.y = vesi
 				c.r = signf(c.r) * PI / 2.0
 				c.lepo = true
-				Sfx.play("water", -10.0, 1.3)
+				Sfx.play("airo_kova", -6.0)
 		(korit[i] as Node3D).global_transform = vl.global_transform * xf * Transform3D(Basis(Vector3.BACK, -float(c.r)), c.p)
 
 

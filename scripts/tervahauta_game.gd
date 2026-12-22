@@ -133,7 +133,7 @@ func _start() -> void:
 	_build_gutter()
 	_build_effects()
 	_set_hand("kanto")
-	_fire_snd = Sfx.loop_on(self, "fire", -60.0)
+	_fire_snd = Sfx.loop_on(self, "nuotio", -60.0)
 	if _fire_snd != null:
 		_fire_snd.position = Vector3(0, 0.6, 0)
 	_build_game_hud()
@@ -801,7 +801,7 @@ func _update_watch_visuals(delta: float, rate: float) -> void:
 	_smoke.initial_velocity_max = 0.8 + heat * 1.2
 	_glow.light_energy = 0.5 + heat * 2.4 + 0.2 * sin(_t * 13.0)
 	if _fire_snd != null:
-		_fire_snd.volume_db = lerpf(-38.0, -8.0, heat)
+		_fire_snd.volume_db = lerpf(-36.0, -6.0, heat)
 	for f in _flares:
 		f.node.scale = Vector3(1.0 + 0.2 * sin(_t * 17.0), 1.0 + 0.3 * sin(_t * 11.0), 1.0 + 0.2 * sin(_t * 14.0))
 	for i in _holes.size():

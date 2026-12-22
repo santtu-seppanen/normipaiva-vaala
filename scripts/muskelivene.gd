@@ -547,4 +547,4 @@ func _update_fx(delta: float) -> void:
 	_splash_t -= delta
 	if sp > 6.0 and _splash_t <= 0.0:
 		_splash_t = lerpf(0.9, 0.35, clampf(sp / MAX_SPEED, 0.0, 1.0))
-		Sfx.play("water", -14.0, randf_range(1.0, 1.4))
+		Sfx.play("airo_kova", -11.0, randf_range(0.9, 1.15))

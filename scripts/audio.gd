@@ -9,7 +9,6 @@ const DIR := "res://assets/sounds/"
 ## Äänitteet: avain -> [tiedostot], silmukka?
 const FILES := {
 	"engine": [["car_engine.wav"], true],
-	"tractor_engine": [["tractor_engine.ogg"], true],
 	"bike_roll": [["bike_roll.ogg"], true],
 	"bike_ride": [["bike_ride.ogg"], true],  # vanhan pyörän räminä ajossa (äänitys pyörän päältä)
 	"bike_clunk": [["bike_clunk_0.ogg", "bike_clunk_1.ogg", "bike_clunk_2.ogg", "bike_clunk_3.ogg", "bike_clunk_4.ogg",
@@ -18,9 +17,7 @@ const FILES := {
 	"breath": [["breath_0.ogg", "breath_1.ogg", "breath_2.ogg", "breath_3.ogg", "breath_4.ogg"], false],  # raskas hengitys
 	"pant": [["pant_0.ogg", "pant_1.ogg", "pant_2.ogg"], false],  # nopea puuskutus
 	"amb_forest": [["amb_forest.mp3"], true],
-	"amb_birds": [["amb_birds.ogg"], true],
 	"water": [["water.ogg"], true],
-	"fire": [["fire_loop.wav"], true],
 	"bell": [["bike_bell.ogg"], false],
 	"spokes": [["bike_spokes.ogg"], false],
 	"crow": [["crow_1.wav", "crow_2.ogg"], false],
@@ -45,7 +42,6 @@ const FILES := {
 	"whoosh": [["swish_1.wav", "swish_3.wav", "swish_5.wav", "swish_8.wav", "swish_10.wav", "swish_12.wav"], false],
 	"wind": [["wind.ogg"], true],
 	"horn": [["horn.wav"], false],
-	"spokes_loop": [["bike_spokes.ogg"], true],
 	"pedal_squeak": [["pedal_squeak_0.ogg", "pedal_squeak_1.ogg", "pedal_squeak_2.ogg"], false],
 	"pedal_creak": [["pedal_creak_0.ogg", "pedal_creak_1.ogg"], false],
 	"rattle": [["rattle_0.ogg", "rattle_1.ogg", "rattle_2.ogg", "rattle_3.ogg", "rattle_4.ogg"], false],
@@ -59,7 +55,6 @@ const FILES := {
 	# Kaisuan työkoneet (syntetisoitu, tools/aanet/rakenna_tyokoneet.py): silmukat moottorin äänen päälle.
 	"kone_niitto": [["kone_niitto.ogg"], true],
 	"kone_karho": [["kone_karho.ogg"], true],
-	"kone_paalain": [["kone_paalain.ogg"], true],
 	"kone_maa": [["kone_maa.ogg"], true],
 	"kone_kylvo": [["kone_kylvo.ogg"], true],
 	"kone_puinti": [["kone_puinti.ogg"], true],
@@ -142,7 +137,8 @@ const FILES := {
 	"molskahdus": [["molskahdus.ogg"], false],  # hyppy veteen
 	"roiske": [["roiske.ogg"], false],  # roiskeita, 5 s
 	"narina": [["narina.ogg"], false],  # vene hankaa laituria
-	"hana": [["hana_0.ogg", "hana_1.ogg"], false],  # hana auki, hana kiinni
+	"hana_auki": [["hana_0.ogg"], false],
+	"hana_kiinni": [["hana_1.ogg"], false],
 	"vasara": [["vasara_0.ogg", "vasara_1.ogg", "vasara_2.ogg", "vasara_3.ogg"], false],  # puuhun
 	"vasara_metalli": [["vasara_metalli_0.ogg", "vasara_metalli_1.ogg", "vasara_metalli_2.ogg", "vasara_metalli_3.ogg", "vasara_metalli_4.ogg", "vasara_metalli_5.ogg"], false],  # naulaan
 	"halko": [["halko_0.ogg", "halko_1.ogg", "halko_2.ogg"], false],  # halko halkeaa
@@ -210,7 +206,18 @@ func stream(sound: String) -> AudioStream:
 	if not _streams.has(sound):
 		push_warning("Ääntä ei löydy: " + sound)
 		return null
-	return _streams[sound].pick_random()
+	var kaikki: Array = _streams[sound]
+	if kaikki.size() < 2:
+		return kaikki[0]
+	# Ei samaa näytettä kahdesti peräkkäin (askeleet, vasara): toisto kuuluu heti konekivääriltä.
+	var i := randi() % kaikki.size()
+	if i == int(_viimeksi.get(sound, -1)):
+		i = (i + 1 + randi() % (kaikki.size() - 1)) % kaikki.size()
+	_viimeksi[sound] = i
+	return kaikki[i]
+
+
+var _viimeksi := {}  # avain -> viimeksi soitettu näyte (stream)
 
 
 # --- Tunnusmusiikki ----------------------------------------------------------------

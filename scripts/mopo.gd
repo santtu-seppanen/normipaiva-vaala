@@ -284,7 +284,10 @@ func _physics_process(delta: float) -> void:
 		steer = clampf(Input.get_axis("right", "left") + CamCtl.vehicle_steer(speed), -1.0, 1.0)
 		braking = Input.is_action_pressed("brake")
 		if Input.is_action_just_pressed("bell"):
-			Sfx.play("horn", -8.0, 1.8)  # mopon piippari
+			if car:
+				Sfx.play("torvi", -4.0)
+			else:
+				Sfx.play("horn", -8.0, 1.8)  # mopon piippari
 	if controls_enabled and drunk > 0.0 and autopilot == Vector2.INF:
 		var dl := _drunk_inputs(throttle, steer, braking, delta)
 		throttle = dl.x

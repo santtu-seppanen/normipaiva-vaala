@@ -112,12 +112,12 @@ func _pull(side: String) -> void:
 	if side == _last:
 		_splash = 0.4
 		_v[0] *= 0.93
-		Sfx.play("water", -14.0, 1.4, 0.3)
+		Sfx.play("airo_kova", -10.0, 1.2)
 		return
 	_last = side
 	_stroke[0] = 1.0
 	_v[0] = minf(_v[0] + (1.05 - drunk * 0.2), 5.6)
-	Sfx.play("water", -16.0, 1.0 + randf() * 0.4, 0.3)
+	Sfx.play("airo", -9.0, randf_range(1.0, 1.25))
 	MG.sparks_burst(_sparks, Vector2(210.0 + _x[0] * 9.5, LANES[0].y + 30.0), Color(0.85, 0.95, 1.0), 3)
 
 
