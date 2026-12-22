@@ -424,7 +424,7 @@ maasto on leivottu mökin omaksi myös tilan alueella.
 
 ## Vaala
 
-Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h): pihasta pohjoiseen Kaisuantielle,
+Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h, tarakalla hihnoin kaljakori, kun kyydissä ei ole ketään): pihasta pohjoiseen Kaisuantielle,
 Uutelanperäntien sora ja Neittäväntie itään Neittävän kartan rajalle heti Keisarintien risteyksen jälkeen (noin 0,5 km pihasta).
 Rajalla alkaa **mopomatka välianimaationa** (mopo ja kuski, kyytiläinen mukana, maantie metsän läpi ja
 tienviitta "Vaala 9"), kello siirtyy 20 min, ja matka jatkuu Vaalan kartassa Vuolijoentiellä vähän ennen lavan risteystä
@@ -529,7 +529,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Kunnantalon vieressä punaisen matkustajakodin takasiivessä on Gasthaus (yöpyminen 10 mk, aamukahvi kuuluu
   hintaan; emäntä vihjaa seuraavista paikoista). Vaalantie 13:ssa Siitarin länsipuolella on Antiikki Kirppis (valkoinen peltitalo näyteikkunoineen) ja torin laidalla keltainen puinen hallitalo; matkustajakodin vieressä Vaalan Tekstiili ja sen vieressä Kalevan liiketalo (Tapiola, metsänhoitoyhdistys, parturit; katukuvien 2009 mukaan). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.
 - **Kiihdytys:** Zabukin pihan mopopojat haastavat kiihdytykseen Vaalantien suoralla (Tunturi-Jani 5 mk tai Pakoputki-Pete
-  20 mk); kolme punaista, vihreä ja ajo.
+  20 mk); kolme punaista, vihreä ja ajo. Janilla on punainen sporttimopo ja Petellä keltainen krossimopo, samat kuin
+  Zabukin pihassa. Pelaajan oma mopo on vanha punainen Pappa-mallinen (mallit `docs/muoto.md`).
 - **K-Market Tervaportti:** Siitarin vieressä Vaalantien varressa. Kaupasta saa kuutosen, grillimakkaran ja tulitikut, ja
   vasemmalla seinällä on Alkon hylly (Koskenkorva). Pankkiautomaatti (Otto., 20 mk kerran päivässä, joskus oikuttelee)
   on kaupan seinällä (toinen Otto osuuspankin seinässä, sama päiväraja). Maksamatta ulos juoksemalla (juoksukaljat) kauppias lähtee perään ja nimismies tulee

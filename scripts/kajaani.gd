@@ -10128,7 +10128,7 @@ func _build_manta() -> void:
 		mo.position = gp + Vector3(-ts * (1.9 + k * 0.95), 0, -0.6 + k * 0.4)
 		mo.position.y = gl.call(mo.position.x, mo.position.z)
 		mo.rotation.y = PI * 0.5 + k * 0.25
-		Mopo.build_model(mo)
+		Mopo.build_model(mo, ["sportti", "krossi"][k], [Color(0.1, 0.3, 0.72), Color(0.88, 0.88, 0.85)][k], {"tuki": true})
 	var car_p := gp + Vector3(ts * 0.6, 0, 3.4)
 	B.parked_car(manta_porukka, Vector3(car_p.x, gl.call(car_p.x, car_p.z), car_p.z), 90.0 + ts * 8.0, Color(0.1, 0.1, 0.12))
 	var trng := RandomNumberGenerator.new()
