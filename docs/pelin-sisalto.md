@@ -1368,6 +1368,21 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       Make on taas harteilla.
       Jos Make alkaa kuristaa kesken esityksen, riisuminen keskeytyy: päällä oleva yläosa jää päälle ja kädessä oleva
       heitetään lavalle; seuraavana päivänä esitys alkaa alusta yläosa päällä.
+      **Kabinetti** (`kabinetti.gd`, `kabinetti_show.gd`): onnistuneen pelastuksen jälkeen tanssija sanoo "Kiitos… tuu
+      kabinettiin, niin kiitän kunnolla.", ja salin perän punaisen samettiverhon edessä E aloittaa yksityisesityksen
+      (samana iltana, kerran päivässä; `_kabinetti_day` tallentuu). Kabinetissa on punainen samettinen nojatuoli, tupsulamppu ja matto.
+      Välikohtaus yhdeksässä vaiheessa (F ohittaa suoraan valintaan): (1) verho aukeaa ja Tiffany kävelee tuolin eteen
+      ("Make kiittää. Ja minä myös."), (2) tanssi kädet pään sivuilla, (3) kierros tuolin ympäri käsi selkänojalla,
+      (4) kumarrus kämmenet käsinojilla, (5) yläosan riisuminen kuten lavalla (laput jäävät), (6) yläosa pyörii kädessä ja
+      lentää pelaajan päähän ("Sopii sulle."), (7) tupsujen pyöritys pelaajan edessä kädet lanteilla: ensin propellit
+      vastakkaisiin suuntiin, sitten samaan suuntaan lantion kiertäessä ympyrää (kuten lavalla, `tupsut.gd`),
+      (8) poskisuukko, kun lamppu himmenee ja musiikki hiljenee, (9) valinta:
+      E **jää vielä hetkeksi** (lamppu sammuu, verho sulkeutuu VARATTU-kyltin kera, "...ja sitten verho vedettiin kiinni.",
+      kello +60 min, mielihyvä +8, stressi helpottaa, Rami ovella: "Aika loppu, Romeo. Ja paita on nurinpäin." ja
+      legendaarinen hetki "Titty Twisterin kabinetti") tai F tai 10 s odotus **kiitä ja lähde** ("Tule toistekin. Make
+      muistaa sut.", kello +30 min). Toisella kerralla alku hyppää tuolin kierrokseen. Yläosan lähdettyä tanssija näkyy
+      edestä nännilappuineen; sisältövahti varmistaa joka ruudulla, että alaosa on päällä ja laput näkyvät aina, kun
+      yläosa on pois (muuten yläosa palaa). Taustalla `slow_stride.ogg`.
       Lavan edessä E: amatööri-illan **tankotanssi** (`tanko_game.gd`, kerran illassa, 20 min): pelaaja tarttuu tankoon
       (käsien IK) ja tekee kuusi liikettä (kävely, keinahdus, tuulimylly, kiipeäminen, palomiehen liuku, kumarrus).
       Liike onnistuu, kun hyppy-näppäintä painaa rytmipalkin vihreällä; humala heiluttaa merkkiä. Yleisö heittää

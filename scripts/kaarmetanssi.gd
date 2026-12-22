@@ -508,9 +508,13 @@ func _toipuu() -> void:
 
 # --- Riisuminen --------------------------------------------------------------------
 
-## Yläosan selkänauhan keskikohta lepoasennon verkon avaruudessa: alimman selkänauhan pisteiden keskiarvo
-## (Shirt_bikini, z < -0,05 ja alimmat 2 cm). Ilman yläosaa arvio selän pinnasta.
 func _find_knot() -> Vector3:
+	return solmu(ch)
+
+
+## Yläosan selkänauhan keskikohta lepoasennon verkon avaruudessa: alimman selkänauhan pisteiden keskiarvo
+## (Shirt_bikini, z < -0,05 ja alimmat 2 cm). Ilman yläosaa arvio selän pinnasta. Myös kabinetti_show.gd.
+static func solmu(ch: Node3D) -> Vector3:
 	var top: MeshInstance3D = ch.get("_top_mi")
 	if top == null or top.mesh == null:
 		return Vector3(0, 1.06, -0.085)
@@ -529,13 +533,18 @@ func _find_knot() -> Vector3:
 	return sum / float(n) if n > 0 else Vector3(0, 1.06, -0.085)
 
 
-## Solmu ja selän ulkonormaali hahmon avaruudessa tämän ruudun asennosta (spine_03:n kierto lepoasennosta).
 func _knot_now() -> Array:
+	return solmu_nyt(ch, _knot)
+
+
+## Solmu ja selän ulkonormaali hahmon avaruudessa tämän ruudun asennosta (spine_03:n kierto lepoasennosta).
+## knot = solmu(ch). Myös kabinetti_show.gd.
+static func solmu_nyt(ch: Node3D, knot: Vector3) -> Array:
 	var sk: Skeleton3D = ch.skeleton
 	var i := sk.find_bone("spine_03")
 	var m := sk.get_bone_global_pose(i) * sk.get_bone_global_rest(i).affine_inverse()
 	var xf: Transform3D = ch.model.transform * sk.transform
-	var p: Vector3 = xf * (m * _knot)
+	var p: Vector3 = xf * (m * knot)
 	var n: Vector3 = (xf.basis * (m.basis * Vector3(0, 0, -1))).normalized()
 	return [p, n]
 
@@ -649,7 +658,7 @@ func _strip_targets(s: float, lt0: Vector3, rt0: Vector3, lp0: Vector3, rp0: Vec
 
 ## Kyynärpään suunta (pole kohteesta) käden kulkiessa sivukautta selän taakse: u 0 = tanssiasento (ulos ja alas),
 ## 1 = selällä (ulos ja taakse). side = hahmon sivu (oikea +X), bn = selästä ulos.
-func _elbow_out(side: Vector3, bn: Vector3, u: float) -> Vector3:
+static func _elbow_out(side: Vector3, bn: Vector3, u: float) -> Vector3:
 	return side * 0.45 + bn * (0.12 + 0.14 * u) - Vector3.UP * lerpf(0.35, 0.08, u)
 
 
