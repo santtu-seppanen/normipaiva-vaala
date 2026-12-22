@@ -363,7 +363,8 @@ static func korjaa(ch: Node3D) -> int:
 			var fin := _save(sk, bones)
 			var d := []
 			for k in 2:  # käsi pitää oman asentonsa (ote, kämmen)
-				d.append((anim[k] as Quaternion).inverse() * (fin[k] as Quaternion))
+				# Normalisoitu: paikallaan pysyvässä asennossa kierto kerrotaan joka ruutu uudelleen, ja pyöristys kertyisi.
+				d.append(((anim[k] as Quaternion).inverse() * (fin[k] as Quaternion)).normalized())
 			muisti[c] = d
 			n += 1
 			if loki:

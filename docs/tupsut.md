@@ -78,6 +78,13 @@ kiertosuuntaan ja jarruttaisi vastakkaiseen suuntaan pyörivää tupsua. Käsiva
 "tupsut"; baarin istujat puhekuplin). Esityksen lopussa (`new_show`, myös baariin tultaessa ja amatööri-illan
 alkaessa ja loppuessa) yläosa palaa ja heitetty yläosa katoaa lavalta.
 
+Maken kuristus (docs/pelin-sisalto.md, `maken_kuristus.gd`) keskeyttää esityksen (`_keskeyta_show`, kun tila vaihtuu
+"ennakko"- tai "kuristus"-tilaan): jos yläosa on vielä päällä, riisuminen perutaan. Kädet palaavat samaa reittiä
+sivukautta tanssiin, kun riisumisen aikajana kulkee taaksepäin 1,25-kertaisella nopeudella (`_peru`, `PERU_NOPEUS`), ja
+yläosa jää päälle. Kädessä oleva yläosa heitetään lavan reunalle, ja käsi palaa 0,8 s:ssa tanssiin (`_irti`). Riisuttu pysyy riisuttuna laput näkyvissä, ja tupsut
+rauhoittuvat. Esitys ja riisuminen etenevät vain tilassa "tanssi". `palauta()` (uusi päivä) aloittaa esityksen alusta
+yläosa päällä. Testi: `tools/testit/aja.sh scene kaarme_kuristus`, osa 8 (docs/kehitys.md).
+
 ## Testi
 
 `tools/testit/aja.sh scene kaarmetanssi` (`tools/testit/tupsut_testi.gd`), ks. docs/kehitys.md. Video:

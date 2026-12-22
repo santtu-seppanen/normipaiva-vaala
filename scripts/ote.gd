@@ -204,6 +204,38 @@ static func solve(ch: Node3D, lr: String, radius: float, opts := {}, adj := {}) 
 		"f": f, "n": n, "a": a}
 
 
+## Käden luun asento, kun otteen (solve) sylinteri on pisteessä p akselin suuntaan ja kämmen painaa suuntaan sisaan:
+## Transform3D (origo = käden luu, kanta = set_ik_orient) samassa avaruudessa kuin p (hahmon avaruus). Akselin etumerkki
+## valitaan niin, että sormet osoittavat mahdollisimman paljon suuntaan sormet (kyynärpäästä poispäin).
+static func kasi(g: Dictionary, p: Vector3, akseli: Vector3, sisaan: Vector3, sormet: Vector3) -> Transform3D:
+	var up: Vector3 = (g.up_axis as Vector3).normalized()
+	var n: Vector3 = g.n
+	n = (n - up * n.dot(up)).normalized()
+	var lok := Basis(up, n, up.cross(n))
+	var ax := akseli.normalized()
+	var nn := (sisaan - ax * sisaan.dot(ax)).normalized()
+	var paras := Basis()
+	var bd := -INF
+	for sg: float in [1.0, -1.0]:
+		var u: Vector3 = ax * sg
+		var b := Basis(u, nn, u.cross(nn)) * lok.transposed()
+		var d := (b * (g.f as Vector3)).dot(sormet)
+		if d > bd:
+			bd = d
+			paras = b
+	return Transform3D(paras, p - paras * (g.center as Vector3) * float(g.scale))
+
+
+## Sormien koukistus osittain: rots (solve) painolla w lepoasennosta (suorat sormet) kohti täyttä otetta; peukalon paino
+## erikseen (−1 = sama), koska puoliksi koukussa peukalo sojottaa esineen läpi.
+static func osittain(ch: Node3D, rots: Dictionary, w: float, peukalo := -1.0) -> Dictionary:
+	var out := {}
+	for i: int in rots:
+		var wi := peukalo if peukalo >= 0.0 and ch.skeleton.get_bone_name(i).begins_with("thumb") else w
+		out[i] = ch.skeleton.get_bone_rest(i).basis.get_rotation_quaternion().slerp(rots[i], clampf(wi, 0.0, 1.0))
+	return out
+
+
 ## Pinsettiote: ohut tanko (naula, tulitikku, kynä) peukalon ja etusormen päiden välissä, muut sormet löysästi koukussa.
 ## Etusormi koukistuu PINCH_ETU verran, peukalon kärkinivelen keskikohta viedään sitä vasten (CCD tyvestä kärkeen) ja
 ## tanko kulkee sormenpäiden välistä. kallistus (rad): 0 = tanko etusormen kärjen suuntainen (kämmen alaspäin, kun tanko on

@@ -1399,6 +1399,7 @@ func _process(delta: float) -> void:
 				_bar_prompt(kbaari_int, {"tiski": kbaari_int.kind})
 			tilat.add("humala", -0.002 * delta)
 			tilat.add("stressi", 0.004 * delta)  # kuten Siitarissa ja Tanelissa
+			_kuristus_tick(delta)
 			if not kbaari_int.busy:
 				_closing_logic(kbaari_int.kind, "Baarimikko: \"Valomerkki! Juomat loppuun, ja sitten ulos.\"",
 					func() -> void:
@@ -7516,10 +7517,14 @@ func _enter_kbaari(kind: String) -> void:
 	tilat.first("kajaani_" + kind, 0.2)
 	kbaari_int.enter()
 	_show_message(KBAARI_ENTER[kind], 3.5)
+	_kuristus_arm()
 
 
 func _on_kbaari_exited() -> void:
 	kbaari_int.leave()
+	if _kuristus_odotus >= 0.0:  # pelaaja lähti kesken hälytyksen
+		_kuristus_odotus = -1.0
+		_show_message("Ovelta kuului huuto. Rami hoiti käärmeen.", 3.0)
 	Sfx.play("door_close", -3.0)
 	state = "in_kajaani"
 	var sp: Array = kajaani.spots[kbaari_int.kind]
@@ -7548,6 +7553,8 @@ func _on_kbaari_acted(kind: String) -> void:
 					kbaari_int.block_interact())
 		"lava":
 			_start_tanko()
+		"pelasta":
+			_start_kuristus()
 		"pajatso":
 			var g := PajatsoGame.new()
 			g.pot = _pajatso_pot
@@ -7630,6 +7637,165 @@ func _on_tanko_finished(tips: float, result: String) -> void:
 			_show_message("Putosit tangosta. Yleisö nauroi, mutta heitti silti %s mk." % _eur(tips), 4.0)
 		_:
 			_show_message("Lopetit kesken ja hiippailit lavalta. Rahaa jäi %s mk." % _eur(tips), 3.0)
+
+
+## Maken kuristus (Titty Twister, docs/pelin-sisalto.md): klo 22.00–00.30 tanssijan pyytton alkaa kuristaa. Hälytys ja
+## portsari maken_kuristus.gd, pelastus kuristus_game.gd. Kerran päivässä;
+## ensimmäisellä kerralla varma 45–90 s:n kuluttua, myöhemmin 30 %:n todennäköisyydellä.
+const KuristusGame := preload("res://scripts/kuristus_game.gd")
+const KURISTUS_AIKA := Vector2(22 * 60, 30)
+const KURISTUS_VASTAUS := 20.0  # s aikaa hypätä lavalle
+const TT_ALENNUS := 0.7  # kanta-asiakaskortti: juomat −30 %
+var _kuristus_day := -1
+var has_tt_kortti := false  # Titty Twisterin kanta-asiakaskortti (pelastuksen palkinto)
+var _kuristus_t := -1.0  # s laukaisuun (−1 = ei tulossa); kuluu vain, kun _kuristus_ehdot() on tyhjä
+var _kuristus_ennakko := false
+var _kuristus_odotus := -1.0  # s aikaa vastata hälytykseen (−1 = ei hälytystä)
+var _kuristus_game: Node3D
+
+
+## Miksi kuristus ei voi alkaa juuri nyt ("" = voi).
+func _kuristus_ehdot() -> String:
+	if state != "in_kbaari" or kbaari_int == null or kbaari_int.kind != "titty_twister":
+		return "tila"
+	if not _between(clock_min, KURISTUS_AIKA):
+		return "kello"
+	if _kuristus_day == day:
+		return "paiva"
+	if kbaari_int.busy or not kbaari_int.walker.controls_enabled or cutscene.busy or _talk_box.is_open() \
+			or Engine.get_process_frames() <= _talk_end_frame:
+		return "busy"
+	if _tanko_game != null or not kbaari_int.stage_snake.dancing:
+		return "tanko"
+	if not kbaari_int.stage_snake.tila in ["tanssi", "ennakko"]:
+		return "kaarme"
+	return ""
+
+
+## Titty Twisteriin tultaessa: arvotaan, alkaako kuristus tällä käynnillä. Uutena päivänä Make on taas harteilla.
+func _kuristus_arm() -> void:
+	_kuristus_t = -1.0
+	_kuristus_odotus = -1.0
+	_kuristus_ennakko = false
+	if kbaari_int.kind != "titty_twister":
+		return
+	if _kuristus_day != day and kbaari_int.stage_snake.tila != "tanssi":
+		kbaari_int.stage_snake.palauta()
+	elif _kuristus_day == day and kbaari_int.stage_snake.tila != "lepo":  # jatko tallennuksesta: Make on jo laatikossa
+		kbaari_int.stage_snake.lepo()
+	if not "kaarme_kuristus" in tilat.firsts:
+		_kuristus_t = randf_range(45.0, 90.0)
+	elif randf() < 0.3:
+		_kuristus_t = randf_range(60.0, 180.0)
+
+
+func _kuristus_tick(delta: float) -> void:
+	if _kuristus_odotus >= 0.0:
+		if kbaari_int.busy or _talk_box.is_open():  # pelin tai tiskikeskustelun aikana aika ei kulu
+			return
+		_kuristus_odotus -= delta
+		kbaari_int.kuristus.aseta_aika(maxf(_kuristus_odotus, 0.0))
+		if _kuristus_odotus <= 0.0:
+			_kuristus_odotus = -1.0
+			_kuristus_ohi()
+		return
+	if _kuristus_t < 0.0 or _kuristus_ehdot() != "":
+		return
+	_kuristus_t -= delta
+	if _kuristus_t <= 12.0 and not _kuristus_ennakko:
+		_kuristus_ennakko = true
+		kbaari_int.kuristus.ennakko()
+	if _kuristus_t <= 0.0:
+		_kuristus_alku()
+
+
+func _kuristus_alku() -> void:
+	_kuristus_t = -1.0
+	_kuristus_day = day
+	tilat.first("kaarme_kuristus", 0.1)
+	kbaari_int.kuristus.alku()
+	Sfx.play("alert", -4.0)
+	_show_message("Make kuristaa tanssijaa! Portsari on tupakalla.", 4.0)
+	_kuristus_odotus = KURISTUS_VASTAUS
+
+
+## Kukaan ei tullut lavalle: Rami hoitaa.
+func _kuristus_ohi() -> void:
+	kbaari_int.busy = true
+	kbaari_int.walker.controls_enabled = false
+	kbaari_int.kuristus.portsari_pelastaa(cutscene.blink, func() -> void:
+		kbaari_int.kuristus.pisteet_ennalleen()
+		kbaari_int.busy = false
+		kbaari_int.walker.controls_enabled = true
+		kbaari_int.block_interact()
+		kbaari_int.bartender_say("Rami hoiti Maken. Missä sää olit?")
+		_save_game())
+
+
+func _start_kuristus() -> void:
+	if _kuristus_odotus < 0.0:
+		return
+	_kuristus_odotus = -1.0
+	_msg.text = ""
+	_msg_time = 0.0
+	var g := KuristusGame.new()
+	g.kb = kbaari_int
+	g.kt = kbaari_int.stage_snake
+	g.drunk = tilat.value("humala")
+	g.toisto = "kaarme_pelastus" in tilat.firsts
+	g.blink = cutscene.blink
+	kbaari_int.busy = true
+	kbaari_int.walker.controls_enabled = false
+	kbaari_int.walker.visible = false
+	_hud.visible = false
+	CamCtl.free_mouse = true
+	g.finished.connect(_on_kuristus_finished)
+	_kuristus_game = g
+	kbaari_int.add_child(g)
+
+
+func _on_kuristus_finished(result: String, stats: Dictionary) -> void:
+	_kuristus_game = null
+	CamCtl.free_mouse = false
+	_hud.visible = true
+	kbaari_int.walker.visible = true
+	kbaari_int.walker.position = Vector3(KBaariInterior.STAGE.end.x + 0.7, 0, kbaari_int.stage_dancer.position.z)
+	kbaari_int.walker.activate()
+	kbaari_int.busy = false
+	kbaari_int.block_interact()
+	kbaari_int.kuristus.pisteet_ennalleen()
+	_advance_clock(10.0)
+	match result:
+		"pelastettu":
+			var tips: float = stats.tips
+			kbaari_int.say(kbaari_int.stage_dancer, "Kiitos… Luulin jo, että tää oli tässä.", 5.0)
+			if tilat.first("kaarme_pelastus", 0.5):
+				ansio(tips + 100.0, "rehellinen")
+				maine = clampf(maine + 6.0, 0.0, 100.0)
+				mielihyva = clampf(mielihyva + 5.0, 0.0, 100.0)
+				tilat.add("moraali", 0.15)
+				tilat.add("stressi", 0.1)
+				has_tt_kortti = true
+				kbaari_int.bartender_say("Talo kiittää. Tässä satanen, ja juomat sulle tästä lähtien 30 % halvemmalla.")
+				_show_message("Pelastit tanssijan! Satanen talolta, juomarahoja %s mk ja kanta-asiakaskortti (juomat −30 %%)." % _eur(tips), 5.0)
+				_ending("maken_kesyttaja")
+			else:
+				ansio(tips, "rehellinen")
+				maine = clampf(maine + 2.0, 0.0, 100.0)
+				kbaari_int.bartender_say("Taas sää. Make tykkää susta.")
+				_show_message("Make irtosi! Juomarahoja lavalta %s mk." % _eur(tips), 4.0)
+		"portsari":
+			maine = clampf(maine + 1.0, 0.0, 100.0)
+			kbaari_int.bartender_say("Yritit sentään. Ens kerralla nopeammin.")
+		_:
+			kbaari_int.bartender_say("Kattelit vaan?")
+	_save_game()
+
+
+## Kajaanin baarin hinta: Titty Twisterissä kanta-asiakaskortilla −30 %.
+func _kaj_hinta(who: String, id: String) -> float:
+	var h: float = KAJ_TISKIT[who].menu[id][1]
+	return h * TT_ALENNUS if who == "titty_twister" and has_tt_kortti else h
 
 
 ## Lippu Matkahuollon tiskiltä tai kuljettajalta (kohde "vaala" Kajaanissa, "kajaani" Vaalassa).
@@ -7787,9 +7953,10 @@ func _bussi_kajaaniin() -> void:
 ## Juoma tai syötävä Kajaanin baarin tiskiltä (KAJ_TISKIT): [repliikki, inforivi].
 func _on_kaj_tiski(who: String, id: String) -> Array:
 	var m: Array = KAJ_TISKIT[who].menu[id]
-	if money < m[1]:
+	var hinta := _kaj_hinta(who, id)
+	if money < hinta:
 		return ["Ei riitä. Tuu ku on rahaa.", "Rahaa %s mk." % _eur(money)]
-	money -= m[1]
+	money -= hinta
 	tilat.add("humala", m[2])
 	tilat.add("stressi", m[3])
 	tilat.add("moraali", m[4])
@@ -7797,7 +7964,7 @@ func _on_kaj_tiski(who: String, id: String) -> Array:
 		_eat(m[5])
 	Sfx.play("glass" if m[2] > 0.0 else "pickup", -6.0, 0.9)
 	tilat.first("%s_%s" % [who, id], 0.1)
-	return [(KAJ_TISKIT[who].lines as Array).pick_random(), "%s, −%s mk." % [m[0], _eur(m[1])]]
+	return [(KAJ_TISKIT[who].lines as Array).pick_random(), "%s, −%s mk." % [m[0], _eur(hinta)]]
 
 
 ## Ostos Kajaanin K-marketista (KMARKET_KAJ): kuutonen kantoon, ruoka reppuun kuten kauppa-autosta.
@@ -10597,7 +10764,7 @@ func _talk_options(who := "") -> Array:
 	if KAJ_TISKIT.has(who):
 		var tm: Dictionary = KAJ_TISKIT[who].menu
 		for tid: String in tm:
-			o.append(_opt("tiski_" + tid, "%s (%s mk)" % [tm[tid][0], _eur(tm[tid][1])], money >= tm[tid][1], "rahat ei riitä"))
+			o.append(_opt("tiski_" + tid, "%s (%s mk)" % [tm[tid][0], _eur(_kaj_hinta(who, tid))], money >= _kaj_hinta(who, tid), "rahat ei riitä"))
 		o.append(_opt("lopeta", "Lähde"))
 		return o
 	if who == "kmarket_kaj":
@@ -17929,6 +18096,7 @@ func _load_game() -> void:
 	hatut_omat = Array(cfg.get_value("pelaaja", "hatut", [])).filter(func(h: Variant) -> bool: return Looks.Hatut.LISTA.has(h))
 	_set_hat(cfg.get_value("pelaaja", "hattu", ""))
 	has_liivi = cfg.get_value("pelaaja", "liivi", false)
+	has_tt_kortti = cfg.get_value("pelaaja", "tt_kortti", false)
 	# Yksi pari: vanhat tallennukset ("koti" / "mokki") luetaan jalassa olevaksi, ja jalassa oleva voittaa repun.
 	_set_boots("jalassa" if cfg.get_value("pelaaja", "saappaat", "") != "" else "")
 	Saappaat.bag = "repussa" if Looks.boots == "" and cfg.get_value("pelaaja", "saappaat_repussa", "") != "" else ""
@@ -18271,6 +18439,7 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("pelaaja", "hattu", Looks.hat)
 	cfg.set_value("pelaaja", "hatut", hatut_omat)
 	cfg.set_value("pelaaja", "liivi", has_liivi)
+	cfg.set_value("pelaaja", "tt_kortti", has_tt_kortti)
 	if cfg.has_section_key("pelaaja", "lasit"):
 		cfg.erase_section_key("pelaaja", "lasit")  # aurinkolasit poistettiin pelistä: vanhan tallennuksen avain sivuutetaan
 	cfg.set_value("pelaaja", "saappaat", Looks.boots)
@@ -18894,7 +19063,7 @@ const JATKO_KAJAANI_SISA := ["in_kino", "in_sisu", "in_museo", "in_bandi", "in_k
 const TILANNE_MUUTTUJAT := ["sausage_done", "_night_coffee", "_humala_peak", "_humala_base", "_night_warned", "bitten",
 	"wound_big", "drone_battery", "_juna_lippu", "_bussi_lippu", "_valjus_key", "_mokki_polkyt", "_mokki_halot",
 	"_palju_draining", "_palju_overflow", "_carry_slosh", "_kalle_sold", "_beasts_today", "_beast_forest_t", "_tyokkari_day",
-	"_atm_lama_day", "_lava_courage_day", "_lapsy_day", "_heli_day", "_tanko_day", "_dingo_nimmari_day", "_dingo_tv_day", "_dingo_huikat",
+	"_atm_lama_day", "_lava_courage_day", "_lapsy_day", "_heli_day", "_tanko_day", "_kuristus_day", "_dingo_nimmari_day", "_dingo_tv_day", "_dingo_huikat",
 	"_dingo_huikka_day", "_nuoret_day", "_nuoret_huikat", "_rosvo_day", "_kauppa_auto_day", "_eila_day", "_eila_litrat",
 	"_pajatso_pot", "_kirja_sivu", "_kirjastoauto_day", "_kirjastoauto_asiointi_day", "_kirjastoauto_laina", "_kirjastoauto_luku_day",
 	"_pummi_tip", "_race_wins"]
@@ -20327,6 +20496,8 @@ func inventory_items() -> Array:
 		add.call("tulitikut", "Tulitikut", 1, "Nuotion sytytykseen.")
 	add.call("pontikka", "Pontikka", pontikka, "Korpi-Kallen tavaraa · T ottaa huikan (rohkeutta lavalle)",
 		{"food": true, "use": "pontikka", "use_label": "ota huikka"})
+	add.call("tt_kortti", "Titty Twisterin kanta-asiakaskortti", 1 if has_tt_kortti else 0,
+		"Juomat −30 % Titty Twisterissä. Takana huulipunasuudelma: \"Kiitti sankari! – Tiffany (oikeesti Tuula, Sotkamosta. Älä kerro kellekään.)\"")
 	if has_yeast:
 		add.call("hiiva", "Hiiva", 1, "Kotiviiniin: kolme viikkoa käymistä.")
 	if has_turbo:
@@ -20627,6 +20798,9 @@ func _coffee() -> void:
 
 ## Kajaanin katu ja sen sisätilat: sammuminen vie Hotelli Valjukseen (_pass_out_kajaani). Uusi Kajaanin sisätila
 ## lisätään tähän, NIGHT_STATESiin ja _pass_out_kajaanin tekstiin.
+## Käärmetanssin läpimenon lähtötaso Lapimenot-kappaleisiin (testi kaarmetanssi, 2026-12-22): vapaat ja kiinteät pisteet,
+## suurin mitattu arvo. Luku vaihtelee ajosta toiseen (30–54 ja 38–88 mm), koska tanssijan lepoasennon vaihe on satunnainen.
+const KAARME_SYVYYS_MM := Vector2(55.0, 88.4)
 const KAJAANI_STATES := ["in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_talo"]
 ## Yön tikki (väsymys, sammuminen) ja kuulokkeet: ulkona ja vapaissa sisätiloissa (VAPAAT_SISATILAT); uusi tila tarvitsee
 ## myös oman haaran _pass_outiin (sisätilasta poistuminen), muuten sammuminen jättää sisätilan auki (V-266).
@@ -20707,6 +20881,8 @@ func _drunk_tick(delta: float) -> void:
 ## (saunakorjaus, Siitarin pelit) ei vaihda tilaa "minigame":ksi, joten tila ei yksin kerro sitä.
 func _minigame_open() -> bool:
 	if _heli_game != null and is_instance_valid(_heli_game):  # helikopterikisa on mökin lapsi, ei mainin
+		return true
+	if state == "in_kbaari" and kbaari_int != null and kbaari_int.busy:  # baarin minipelit (tanko, kuristus) ovat baarin lapsia
 		return true
 	for c in get_children():
 		var sc: Script = c.get_script()
@@ -20998,6 +21174,19 @@ func _maybe_screenshot() -> void:
 			await sut.run()
 			if not saved_su.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_su)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"kaarme_kuristus":
+			# Maken kuristus Titty Twisterissä (tools/testit/kaarme_kuristus.gd): laukaisu, kierre, pelastus, palkinnot.
+			var saved_ku := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			var kut: Node = load("res://tools/testit/kaarme_kuristus.gd").new()
+			kut.main = self
+			add_child(kut)
+			await kut.run()
+			if not saved_ku.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_ku)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
@@ -30714,9 +30903,14 @@ func _maybe_screenshot() -> void:
 						var eye: Vector3 = chest + (fwd * cos(ang) + rgt * sin(ang)) * dist + Vector3.UP * 0.05
 						fc.look_at_from_position(eye, chest + Vector3.DOWN * 0.05, Vector3.UP)
 						await get_tree().process_frame
+				# Käärmeen läpimeno (pyyttoni.gd syvyys, V-303): suurin arvo tanssin aikana, raja = lähtötaso + 2 mm.
+				var syv := Vector2.ZERO
 				for t_s: float in ([] if OS.get_environment("KAARME_VIDEO") != "" else [2.0, 6.5, 9.0, 13.5]):
 					while kt._t < t_s:
 						await get_tree().process_frame
+						if kt._t > 1.0:  # köysi on asettunut harteille
+							var sy: Dictionary = kt.snake.syvyys()
+							syv = Vector2(maxf(syv.x, sy.vapaat_mm), maxf(syv.y, sy.pinnatut_mm))
 					var tag := "%04.1f" % t_s
 					for vn: String in views:
 						fc.look_at_from_position(views[vn], chest + Vector3.DOWN * 0.1, Vector3.UP if vn != "ylhaalta" else fwd)
@@ -30731,6 +30925,9 @@ func _maybe_screenshot() -> void:
 				fc.look_at_from_position(KB.to_global(Vector3(1.5, 1.7, 1.2)), dn.global_position + Vector3.UP * 1.1)
 				await shot.call("_sali.png")
 				fc.queue_free()
+				print("KAARME SYVYYS vapaat %.1f pinnatut %.1f mm" % [syv.x, syv.y])
+				if OS.get_environment("KAARME_VIDEO") == "" and (syv.x > KAARME_SYVYYS_MM.x + 2.0 or syv.y > KAARME_SYVYYS_MM.y + 2.0):
+					print("TESTI VIKA kaarmetanssi: käärme uppoaa syvemmälle kuin lähtötasolla (%.1f ja %.1f mm)" % [KAARME_SYVYYS_MM.x, KAARME_SYVYYS_MM.y])
 		"amatoori_asu":
 			# Amatööri-illan esiintymisasu (amatoori_asu.gd, docs/pelin-sisalto.md "Titty Twister"): Titty Twisteriin,
 			# lavalle, baarimikon repliikki, asu esityksen hahmolla (nahkaliivi, munakuppistringit, koppalakki, pilotit),
