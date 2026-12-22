@@ -61,5 +61,9 @@ salissa `aplodit_sali`, radion jääkiekkoyleisö `yleiso`, kinojen kone `projek
   moottorien kierrokset ja vaihteet, kerrosten tasainen teho, taustat paikoittain ja kellonajoittain, askelten äänet.
 - `aja.sh --headless scene mokkiaanet` ja `scene kajaani_aanet` (noin 1 min): kävelijä mökin pihalla, kuistilla, laiturilla,
   Vaalan maastoissa, Kajaanissa ja kaupassa; oikea alusta, oikeat askeläänet ja oikeat taustat soivat.
+- `scene mokkiaanet_pelit`: puhelinten soitto, aplodit, haulikko, kela, auton torvet, laiturin narina ja järven perämoottori
+  soivat, kun pelin omat funktiot kutsuvat niitä.
+- `AJO_RESOLUUTIO=320x180 aja.sh --video scene mokkiaanet_nayte` äänittää pelin oman miksauksen (piha, laituri, mopo, metsä,
+  yö) .avi-tiedostoon ilman kuvaa; ajat ovat lokin NAYTE-riveillä. Ohjelmistopiirrolla noin 10 min.
 
 Testit eivät kuuntele: äänten sopivuus ja tasapaino arvioidaan kuulokkeilla pelissä.
