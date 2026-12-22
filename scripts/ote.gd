@@ -204,6 +204,120 @@ static func solve(ch: Node3D, lr: String, radius: float, opts := {}, adj := {}) 
 		"f": f, "n": n, "a": a}
 
 
+## Pinsettiote: ohut tanko (naula, tulitikku, kynä) peukalon ja etusormen päiden välissä, muut sormet löysästi koukussa.
+## Etusormi koukistuu PINCH_ETU verran, peukalon kärkinivelen keskikohta viedään sitä vasten (CCD tyvestä kärkeen) ja
+## tanko kulkee sormenpäiden välistä. kallistus (rad): 0 = tanko etusormen kärjen suuntainen (kämmen alaspäin, kun tanko on
+## pystyssä), PI / 2 = kämmenen poikki (kämmen sivulle). sivu (rad) kiertää otteen etusormen kärjen ympäri: 0 = tanko pehmeällä
+## puolella, + = peukalon puoleisella kyljellä. etu ja muut = sormien koukistukset. Palauttaa saman kuin solve; esineen
+## +Z = sormien suunta (ranteesta rystysiin) tangon poikki, joten kyynärvarsi tulee -Z:n puolelta. adj kuten solve
+## ("fin": index ja thumb).
+const PINCH_ETU := [1.35, 0.5, 0.12]
+const PINCH_MUUT := {"middle": [1.2, 0.85, 0.4], "ring": [1.2, 1.05, 0.5], "pinky": [1.15, 1.1, 0.5]}
+
+
+static func pinch(ch: Node3D, lr: String, radius: float, opts := {}, adj := {}) -> Dictionary:
+	var sk: Skeleton3D = ch.skeleton
+	var fr := hand_frame(sk, lr)
+	if fr.is_empty():
+		return {}
+	var s: float = (ch.model.transform * sk.transform).basis.get_scale().x
+	var hs: float = fr.len / HAND_REF
+	var r := radius / s
+	var f: Vector3 = fr.f
+	var n: Vector3 = fr.n
+	var a: Vector3 = fr.a
+	var hinge := f.cross(n).normalized()
+	var inv: Transform3D = fr.inv
+	var fin: Dictionary = adj.get("fin", {})
+	var rots := {}
+	var ketju := func(fn: String) -> Array:  # [luut, kehykset käden avaruudessa, kärki viimeisen luun avaruudessa]
+		var luut: Array = []
+		for k in ["01", "02", "03"]:
+			var bi := sk.find_bone("%s_%s%s" % [fn, k, lr])
+			if bi >= 0:
+				luut.append(bi)
+		var gs: Array = luut.map(func(bi: int) -> Transform3D: return inv * sk.get_bone_global_rest(bi))
+		var leaf := sk.find_bone("%s_04_leaf%s" % [fn, lr])
+		var tip: Vector3 = sk.get_bone_rest(leaf).origin if leaf >= 0 else sk.get_bone_rest(luut[-1]).origin * 0.85
+		return [luut, gs, tip]
+	var kierra := func(gs: Array, j: int, q: Basis) -> void:  # nivel j ja kaikki sen jälkeen
+		var jp: Vector3 = (gs[j] as Transform3D).origin
+		var rot := Transform3D(q, jp - q * jp)
+		for k in range(j, gs.size()):
+			gs[k] = rot * (gs[k] as Transform3D)
+	var talteen := func(luut: Array, gs: Array) -> void:
+		for j in luut.size():
+			var par: Transform3D = Transform3D() if j == 0 else gs[j - 1]
+			rots[luut[j]] = (par.affine_inverse() * (gs[j] as Transform3D)).basis.orthonormalized().get_rotation_quaternion()
+	# Etusormi ja muut sormet: koukistus kämmenen poikkiakselin ympäri.
+	var etu: Array = ketju.call("index")
+	for fn: String in ["index", "middle", "ring", "pinky"]:
+		var c: Array = etu if fn == "index" else ketju.call(fn)
+		var kulmat: Array = opts.get("etu", PINCH_ETU) if fn == "index" else opts.get("muut", PINCH_MUUT)[fn]
+		for j in (c[0] as Array).size():
+			kierra.call(c[1], j, Basis(hinge, kulmat[mini(j, 2)]))
+		talteen.call(c[0], c[1])
+	var kark: Transform3D = etu[1][-1]
+	var tip: Vector3 = kark * (etu[2] as Vector3)
+	var suunta := (tip - kark.origin).normalized()  # etusormen kärjen suunta
+	var pad := hinge.cross(suunta).normalized()  # sormenpään pehmeän puolen suunta (koukun sisäpuoli)
+	var kylki := a
+	var sv := float(opts.get("sivu", 0.0))
+	if sv != 0.0:
+		a = (a - suunta * a.dot(suunta) - pad * a.dot(pad)).normalized()
+		kylki = (a * cos(sv) - pad * sin(sv)).normalized()
+		pad = (pad * cos(sv) + a * sin(sv)).normalized()
+	var q0 := kark.origin.lerp(tip, 0.6)
+	var c0 := q0 + pad * (FINGER_R * hs + r + float(fin.get("index", 0.0)) / s)  # tangon akseli
+	var kohde := c0 + pad * (THUMB_R * hs + r + float(fin.get("thumb", 0.0)) / s)
+	# Peukalo: kärkinivelen keskikohta kohteeseen; tyvi kääntyy vapaasti, muut nivelet vain osan matkasta.
+	var peu: Array = ketju.call("thumb")
+	var pg: Array = peu[1]
+	for it in 40:
+		for j in range(pg.size() - 1, -1, -1):
+			var g3: Transform3D = pg[-1]
+			var kohta := g3.origin.lerp(g3 * (peu[2] as Vector3), 0.6)
+			if kohta.distance_to(kohde) < 0.0002:
+				break
+			var jp: Vector3 = (pg[j] as Transform3D).origin
+			var q := Quaternion.IDENTITY.slerp(_arc(kohta - jp, kohde - jp), [1.0, 0.35, 0.25][mini(j, 2)])
+			kierra.call(pg, j, Basis(q))
+	talteen.call(peu[0], pg)
+	var kall := float(opts.get("kallistus", 0.6))
+	var up := (-suunta * cos(kall) + kylki * sin(kall)).normalized()
+	up = (up - pad * up.dot(pad)).normalized()
+	var zv := (f - up * f.dot(up)).normalized()
+	var xv := up.cross(zv).normalized()
+	var lahin: Transform3D = pg[-1]
+	return {"rots": rots, "center": c0, "obj_basis": Basis(xv / s, up / s, zv / s), "up_local": up, "up_axis": up, "radius_sk": r,
+		"scale": s, "f": f, "n": n, "a": a, "vajaa": lahin.origin.lerp(lahin * (peu[2] as Vector3), 0.6).distance_to(kohde) * s}
+
+
+## pinch paistettuun verkkoon sovitettuna: etusormen ja peukalon iho FIT_GAP päähän tangon pinnasta (kuten fit).
+static func pinch_fit(ch: Node3D, lr: String, radius: float, opts := {}) -> Dictionary:
+	var adj := {"fin": {"index": 0.0, "thumb": 0.0}}
+	var g := pinch(ch, lr, radius, opts, adj)
+	if DisplayServer.get_name() == "headless" or g.is_empty():
+		return g
+	for it in FIT_ROUNDS:
+		ch.set_grip(lr, g.rots)
+		ch.refresh_pose()
+		var raot := gaps(ch, lr, g, 0.01)  # vain sormenpäiden kohta
+		if OS.get_environment("OTE_DEBUG") != "":
+			print("OTE pinch ", lr, " kierros ", it, " raot ", raot, " korjaus ", adj)
+		var valmis := true
+		for part in ["index", "thumb"]:
+			var corr: float = (FIT_GAP - float(raot.get(part, FIT_GAP))) * 0.85
+			if absf(corr) > 0.0005:
+				valmis = false
+			adj.fin[part] = clampf(float(adj.fin[part]) + corr, FIT_MIN, FIT_MAX)
+		if valmis:
+			break
+		g = pinch(ch, lr, radius, opts, adj)
+	ch.clear_grip(lr)
+	return g
+
+
 ## Sovittaa otteen hahmon paistettuun verkkoon: luut eivät kulje sormien ja kämmenen keskellä (MPFB: sormen kämmenpuoli
 ## n. 9 mm paksumpi kuin Quaterniuksella, Quaterniuksen peukalo paksumpi), joten kunkin sormen kiertosäde ja kämmenen
 ## etäisyys korjataan, kunnes lähin pinnan piste on FIT_GAP päässä esineestä (enintään FIT_ROUNDS kierrosta). Tulos välimuistiin
@@ -255,8 +369,8 @@ static func fit(ch: Node3D, lr: String, radius: float, opts := {}) -> Dictionary
 
 
 ## Lähimmän pinnan pisteen rako esineen kylkeen (m) osittain ("palm", "index", ..., "thumb"), solve-tuloksen g mukaan
-## (käden nykyinen asento). Vain esineen akselin suunnassa käden kohdalla olevat pisteet (±6 cm).
-static func gaps(ch: Node3D, lr: String, g: Dictionary) -> Dictionary:
+## (käden nykyinen asento). Vain esineen akselin suunnassa käden kohdalla olevat pisteet (±vali m).
+static func gaps(ch: Node3D, lr: String, g: Dictionary, vali := 0.06) -> Dictionary:
 	var bones: Array = ["hand" + lr]
 	for fn in FINGERS + ["thumb"]:
 		for k in ["01", "02", "03"]:
@@ -274,7 +388,7 @@ static func gaps(ch: Node3D, lr: String, g: Dictionary) -> Dictionary:
 	for i in pts.size():
 		var d: Vector3 = inv * pts[i] - c
 		var t := d.dot(up)
-		if absf(t) * s > 0.06:
+		if absf(t) * s > vali:
 			continue
 		var gap := ((d - up * t).length() - r) * s
 		var best := ""

@@ -7,6 +7,7 @@ extends Node
 
 const B := preload("res://scripts/build.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Halkopino := preload("res://scripts/halkopino.gd")
 ## Esineet hahmon kehyksessä (eivät käden luussa): onki osoittaa järvelle istuessa.
 const BODY_PROPS := ["onki"]
 
@@ -477,12 +478,12 @@ func _effect(kind: String, st: Dictionary) -> void:
 				_woodpile = Node3D.new()
 				M.add_child(_woodpile)
 				_woodpile.position = Vector3(5.2, M.h(5.2, 17.5), 17.5)
-			if _woodpile_n < 15:
-				for k in 3:
+			if _woodpile_n < 40:
+				for k in 5:
 					var i := _woodpile_n
-					var lg := B.mesh(_woodpile, B.cyl(0.07, 0.07, 0.4, 5), Vector3(-0.8 + (i % 6) * 0.32, 0.08 + (i / 6) * 0.15, 0),
-						Color(0.72, 0.58, 0.38) if i % 2 else Color(0.62, 0.48, 0.3))
-					lg.rotation.x = PI / 2.0
+					var lg := Halkopino.halko(i)  # tiiviisti riveihin (10 vierekkäin)
+					lg.position = Vector3(-0.55 + (i % 10) * 0.122, 0.01 + (i / 10) * Halkopino.RIVI, 0)
+					_woodpile.add_child(lg)
 					_woodpile_n += 1
 		"mopo":
 			if randf() < 0.25:

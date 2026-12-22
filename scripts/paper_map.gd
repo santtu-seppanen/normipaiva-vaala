@@ -1606,6 +1606,18 @@ func _draw_mokki_overlay(v: Control) -> void:
 			else:
 				v.draw_circle(fp, 3.2, col)
 				v.draw_arc(fp, 6.0, 0, TAU, 14, Color(0.6, 0.1, 0.05, 0.7), 1.0)
+	# Santun merkkaama tervahauta: punakynän rasti ja ympyrä käsin vedettynä.
+	if game != null and game.terva_merkitty:
+		var tp: Vector2 = at.call(Mokki.TERVA_LOCAL)
+		var pen := Color(0.75, 0.1, 0.06)
+		v.draw_line(tp + Vector2(-5, -5.5), tp + Vector2(5.5, 5), pen, 2.2, true)
+		v.draw_line(tp + Vector2(5, -5), tp + Vector2(-5.5, 5.5), pen, 2.2, true)
+		var rengas := PackedVector2Array()
+		for k in 25:
+			var a := -0.6 + k * (TAU + 0.5) / 24.0
+			rengas.append(tp + Vector2(cos(a) * 11.5, sin(a) * 9.5) * (1.0 + 0.012 * k))
+		v.draw_polyline(rengas, pen, 1.8, true)
+		_outlined(v, tp + Vector2(16, 5), "Tervahauta", 12, pen)
 	if labels:
 		v.draw_string(font, at.call(Mokki.SAUNA_LOCAL) + Vector2(10, 4), "Savusauna", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
 		v.draw_string(font, dock_b + Vector2(8, 4), "Laituri", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)

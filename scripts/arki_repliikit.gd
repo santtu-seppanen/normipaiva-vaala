@@ -33,7 +33,7 @@ const KOUKUT := [
 	["first:kalastus|first:savustin", "Soutuvene on rannassa ja savustin kesäkeittiössä. Kala savuun, niin on iltapala."],
 	["firstp:poiminta_", "Mettässä on mustikkaa ja sieniä. Kysy multa paikat."],
 	["first:kauppa_auto", "Kauppa-auto käy pihatien päässä: makkaraa ja kaljaa."],
-	["first:tervahauta", "Tervahauta on pihan laidalla. Ostan tervan, 1,5 mk litra."],
+	["first:tervahauta", "Vanha tervahauta on mettässä. Merkkaan paikan karttaan, ku kysyt. Tervasta 1,5 mk litra."],
 	["first:korpikalle|first:kalle_keikka", "Korpi-Kalle asuu mettässä. Se maksaa joskus kantoavusta."],
 ]
 ## Heippapäivänä klo 12: Santtu kävelee pihatien päästä kannolle.

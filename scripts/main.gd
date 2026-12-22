@@ -877,6 +877,7 @@ var _mokki_halot := 0
 var _terva_day := -1
 var _terva_litrat := 0
 var _terva_best := 0
+var terva_merkitty := false  # Santtu merkinnyt haudan paikan karttaan (paper_map.gd, minimap.gd)
 ## Laiturin paikkalautojen ja rännien tila päivän aikana (laituri_game.gd, ranni_game.gd).
 var _dock_state: Array = []
 var _ranni_state: Array = []
@@ -921,6 +922,12 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot="):
 			loading = false
+		elif arg == "--nopea":  # testi: ruutu piirretään vain kuvia varten (testin _snap kytkee piirron hetkeksi)
+			RenderingServer.render_loop_enabled = false
+			Engine.max_fps = 60
+			# Moottori piirtää ruudun silti aina, kun resursseja syntyy tai vapautuu (esim. hiukkaset), ja 3D-maailma vie
+			# ilman näytönohjainta noin 6 s: 3D pois, kunnes _snap kytkee sen takaisin.
+			get_viewport().disable_3d = true
 	# Alkuvideo vain pelin aloituksesta ("Uusi peli" tai ilman tallennusta "Aloita peli", menu.gd _aloita_alusta):
 	# käynnistys avaa aina ensin päävalikon, myös ensimmäisellä kerralla (selaimessa ei ole tallennusta).
 	var video := loading and new_game_intro
@@ -10309,6 +10316,8 @@ func _talk_options(who := "") -> Array:
 				chat = false  # ensimmäinen ilta: ei Airbnb-juttuja eikä harmaita valintoja, vain illan asiat
 			if not mokki_forage_revealed:
 				o.append(_opt("marjat", "Missä täällä on marja- ja sienipaikat?"))
+			if not terva_merkitty and not arki.prologi():
+				o.append(_opt("terva_paikka", "Missä se tervahauta on?"))
 			if bitten:
 				o.append(_opt("haava", "Hoida mun haava"))
 		"kalle":
@@ -11314,12 +11323,15 @@ func _kaisua_dismount(v: Node3D, pos: Vector3) -> void:
 	_set_avatar(walker_out)
 
 
+const PIHA_R := 85.0  # pihan toiminnot tätä lähempänä mökkiä (kauimpana tervahauta metsässä, 73 m)
+
+
 func _mokki_logic() -> void:
 	if mokki.avaimet_node != null:
 		mokki.avaimet_node.visible = not _mopo_auki()  # avaimet naulassa, kunnes Santtu antaa ne tai ne viedään (#166)
 	var p := player.global_position
 	var mc := mokki.global_position
-	if Vector2(p.x - mc.x, p.z - mc.z).length() > 60.0:
+	if Vector2(p.x - mc.x, p.z - mc.z).length() > PIHA_R:
 		return
 	var dt := get_process_delta_time()
 	mokki.sauna_cutaway(p)  # katto pois näkyvistä, kun pelaaja on saunan sisällä
@@ -12388,6 +12400,9 @@ func _on_santtu_menu(id: String) -> Array:
 		"mitas_nyt":
 			# hint_for merkitsee vihjeen kuulluksi: vain kun mitas_nyt palauttaa sen (ei prologissa eikä heippapäivänä)
 			var vihje: String = quests.hint_for("santtu", tilat.firsts, quest_flag) if arki.mitas_vihje() else ""
+			if quest_flag("tynnyri_kuultu") and not terva_merkitty:  # luku 3: terva tarvitaan, joten paikka karttaan samalla
+				_terva_karttaan()
+				return [arki.mitas_nyt(vihje), "Santtu merkitsi tervahaudan karttaan (%s)." % Settings.action_key("map")]
 			return [arki.mitas_nyt(vihje), ""]
 		"kahvi":
 			hommat.progress["kahvi_vietu"] = true
@@ -12409,6 +12424,10 @@ func _on_santtu_menu(id: String) -> Array:
 			_save_game()
 			return ["Puolukkaa ja mustikkaa joka mättäällä! Merkkaan sulle karttaan parhaat paikat. Kantarellit on salaisuus... no, ne kans.",
 				"Santtu merkitsi mökin metsän marja- ja sienipaikat karttaan (M)."]
+		"terva_paikka":
+			_terva_karttaan()
+			return ["Mettässä. Rannasta ku kattoo, niin mökin oikialla puolella harjanteella. Isoisä poltti siinä. Mää merkkaan sulle karttaan.",
+				"Santtu merkitsi tervahaudan karttaan (%s)." % Settings.action_key("map")]
 		"haava":
 			var care: Array = SANTTU_CARE.pick_random()
 			var big := wound_big
@@ -12761,11 +12780,20 @@ func _start_mokki_chop() -> void:
 		return "Halottu %d halkoa! Saunapuita tänään %d." % [cg.halot_made, _mokki_halot] if cg.halot_made > 0 else "", mokki)
 
 
-## Tervahauta mökin pihan reunalla (tervahauta_game.gd): kerran päivässä; ennätys litroina talteen.
+## Tervahaudan paikka pelaajan karttaan: Santtu merkkaa (juttelu tai luvun 3 vihje), tai pelaaja löytää sen itse.
+func _terva_karttaan() -> void:
+	terva_merkitty = true
+	_save_game()
+
+
+## Tervahauta metsässä mökin itäpuolella (tervahauta_game.gd): kerran päivässä; ennätys litroina talteen.
 const TERVA_PRICE := 1.5  # Santtu ostaa tervan (mk / litra)
 
 
 func _terva_logic(e: bool) -> void:
+	if not terva_merkitty:  # löytyi ilman Santun merkkiä
+		_terva_karttaan()
+		_show_message("Vanha tervahauta! Merkitsit paikan karttaan.", 3.0)
 	if _terva_day == day:
 		_hint.text = "Tervahauta on poltettu tänään: tynnyri on kaivettu maahan. Uusi hauta huomenna."
 		return
@@ -12787,7 +12815,7 @@ func _start_tervahauta() -> void:
 ## Hauta loppui (valmis, paloi, sammui tai pelaaja lopetti). Ennen sytytystä lopettaminen ei kuluta päivää.
 func _tervahauta_done(g: Node3D) -> String:
 	if not g._lit:
-		return "Hauta jäi kesken. Kannot ja turpeet odottavat pihassa."
+		return "Hauta jäi kesken. Kannot ja turpeet odottavat haudalla."
 	_terva_day = day
 	mokki.terva_jaannos.visible = true
 	_advance_clock(150.0)
@@ -17627,6 +17655,7 @@ func _load_game() -> void:
 	_terva_day = int(th.get("paiva", -1))
 	_terva_litrat = int(th.get("litrat", 0))
 	_terva_best = int(th.get("ennatys", 0))
+	terva_merkitty = bool(th.get("merkitty", _terva_day >= 0 or _terva_best > 0))  # vanha tallennus: poltettu hauta on tuttu
 	hommat.reviews = cfg.get_value("mokki", "arvostelut", [])
 	hommat.banned_day = cfg.get_value("mokki", "haatopaiva", -1)
 	_pullot_day = cfg.get_value("paivarajat", "pullot", -1)
@@ -17937,7 +17966,8 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("mokki", "tikka_ennatys", tikka_ennatys)
 	cfg.set_value("mokki", "mm_finaali", {"kuultu": mm_final_done, "maalit": mm_heard})
 	cfg.set_value("mokki", "mtikka_ennatys", mtikka_ennatys)
-	cfg.set_value("mokki", "tervahauta", {"paiva": _terva_day, "litrat": _terva_litrat, "ennatys": _terva_best})
+	cfg.set_value("mokki", "tervahauta", {"paiva": _terva_day, "litrat": _terva_litrat, "ennatys": _terva_best,
+		"merkitty": terva_merkitty})
 	if hommat != null:
 		cfg.set_value("mokki", "arvostelut", hommat.reviews)
 	cfg.set_value("koris", "ennatys", koris_best)
@@ -20490,6 +20520,7 @@ func _draw_when_hidden() -> void:
 		last[1] = last[1] + 1 if drawn == last[0] else 0
 		last[0] = drawn
 		var h: bool = last[1] >= 2
+		h = h and RenderingServer.render_loop_enabled  # --nopea: piirto on tarkoituksella pois
 		if h != hidden[0]:
 			hidden[0] = h
 			print("TESTI ikkuna %s (%d ms)" % ["peitossa: piirretään ilman ruutua" if h else "taas näkyvissä", Time.get_ticks_msec()])
