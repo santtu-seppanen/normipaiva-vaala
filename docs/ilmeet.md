@@ -119,7 +119,7 @@ vaihto (`restyle`). Nimetyistä sivuhahmoista: sama etunimi kahdella, lainattu �
 (avain), ryhmän rivit, HUD-viesti ja nimien haku.
 `tools/testit/aja.sh tscn tools/testit/ilmeet_hahmot.tscn` rakentaa 42 nimettyä sivuhahmoa pelin omista ulkonäöistä,
 tarkistaa jokaiselta kasvot, tunnuksen, muotoavaimet ja hampaat ja tekee lähikuvien koonnit `koonti_1.png` ja
-`koonti_2.png` (ilmeet vuorotellen). Hahmot, joiden ulkonäkö on kirjoitettu suoraan rakentajaan, eivät ole mukana (V-533).
+`koonti_2.png` (ilmeet vuorotellen). Hahmot, joiden ulkonäkö on kirjoitettu suoraan rakentajaan, eivät ole mukana (V-541).
 `tools/testit/aja.sh scene ilmeet_peli` ajaa saman oikeassa pelissä mökin pihalla (`tools/testit/ilmeet_pelissa.gd`): Santun
 kupla, keskusteluikkuna ja pelaajan repliikki, kuvat pelin kamerasta ja lähikuvat kasvoista.
 
