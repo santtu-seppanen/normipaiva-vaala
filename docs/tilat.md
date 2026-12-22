@@ -91,7 +91,6 @@ Toimintojen vaikutukset tiloihin:
 | Sahaus ja halkominen (per pölkky) | stamina −, väsymys −, stressi + |
 | Marjojen tai sienten poiminta | väsymys −, stamina −, vireys +, kello +7–20 min; ilman hyttysmyrkkyä stressi − (suolla kaksinkertainen) |
 | Nurmikon leikkuu (leikatessa) | väsymys −, nälkä − |
-| Siili leikkurin alle | moraali −−, stressi − |
 | Mummot suuttuvat | moraali − |
 | Tappelun voitto | moraali +, kokemus + (tappelun miinusten päälle) |
 | Kädenvääntö Raahessa: voitto / häviö | moraali + / moraali − |

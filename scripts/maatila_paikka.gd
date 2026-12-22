@@ -43,15 +43,12 @@ var naapuri := {}
 ## Apumies: {"name", "look", "start", "stop", "done", "fuel_out", "none"}; tekstit muodossa "%s" = pellon nimi.
 ## "away" = mökin Santtu piiloon ajon ajaksi (kaisua.gd helper_changed).
 var helper := {}
-var texts := {}  # "hello" (ensimmäinen juttelu), "intro" (viesti), "raining" (isännän repliikki sateella), "toinen" (vinkki
-## toisesta tilasta, luku 7: isäntä kertoo sen, kunnes toisen tilan isäntä on tavattu)
+var texts := {}  # "hello" (ensimmäinen juttelu), "intro" (viesti), "raining" (isännän repliikki sateella)
 ## Pimeä keikka (#163): pelto, jonka heinät ajetaan ilman kuittia (nimi fields-listasta; "" = ei keikkaa).
 var pimea_pelto := ""
-var toinen := ""  # toisen tilan tallennusosio (luku 7: onko sen isäntä jo tavattu, main.gd)
 var legends := {}  # työ -> legendaarinen hetki (endings.gd)
 var rain_offset := 0  # sadepäivien siemen: eri tiloilla eri päivät
 var rain_radius := 1500.0  # sade näkyy, kun kamera on näin lähellä pihaa
-var forest_clear := true  # ei luettu: mökin metsä raivataan Kaisuan pihasta aina (mokki.gd _forest_clear, KAISUA_YARD)
 
 
 ## Kaisuan tila mökillä (mökin paikallinen kehys).
@@ -202,7 +199,6 @@ static func kaisua() -> RefCounted:
 		"vanteet_annettu": "Tässä. Ja kato, että sauna tulee kuntoon. Tuun ite ensimmäisiin löylyihin.",
 	})
 	s.pimea_pelto = "Ojanvarsi"
-	s.toinen = ""  # Altaan tila ei ole tässä pelissä
 	s.legends = {"latoon": "kaisuan_heinatalkoot", "kuivuri": "kaisuan_sato", "kylvo": "kaisuan_kylvot"}
 	s.rain_offset = 0
 	s.rain_radius = 1500.0

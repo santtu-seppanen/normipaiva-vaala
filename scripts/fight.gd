@@ -55,12 +55,6 @@ const FOES := {
 		"win": ["Kaikki mulle, boomer!", "Älä tuu enää kauppaamaan!"],
 		"wave": "RAHAT TÄNNE!", "wave_cry": "KAIKKI TAVARAT MULLE!", "hp": 150.0, "dmg": 1.4, "aggr": 1.45,
 	},
-	"teens": {
-		"look": Looks.TEENS[0], "name": "TEINIJENGIN POMO – Raahe 4ever", "short": "TEINI", "voice": "teini",
-		"intro": ["Mitä sää tuijotat, setä?", "Tää on meiän mesta!", "Ok boomer."],
-		"win": ["Hähää, boomer!", "Mene kotias setä!"],
-		"wave": "TÖLKKI!", "wave_cry": "Ota energiajuomaa!", "hp": 90.0, "dmg": 0.8, "aggr": 1.25,
-	},
 }
 ## Kauppiaan kung fu -vastaiskujen huudot (torjutun lyönnin jälkeen).
 const KUNGFU_LINES := ["HIIII-YAH!", "Varaston takana treenattu!", "Kassakone-isku!", "Hinnoittelupotku!",
