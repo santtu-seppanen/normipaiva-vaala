@@ -29,6 +29,7 @@ const SoittokuntaGame := preload("res://scripts/soittokunta_game.gd")
 const LehdenjakoGame := preload("res://scripts/lehdenjako_game.gd")
 const BusTraffic := preload("res://scripts/linja_autoliikenne.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
+const Polkupyora := preload("res://scripts/polkupyora.gd")
 
 const DATA := "res://assets/kajaani/kartta.json"
 const MAASTO := "res://assets/kajaani/maasto.bin"
@@ -4276,20 +4277,11 @@ func _flower_pot(parent: Node3D, at: Vector3) -> void:
 
 
 func _bicycle(parent: Node3D, at: Vector3, yaw: float, k: int) -> void:
-	var n := Node3D.new()
+	var laji: String = ["miesten", "naisten", "jopo", "naisten", "miesten", "jopo"][k % 6]
+	var vari: Color = [Color(0.1, 0.22, 0.14), Color(0.55, 0.06, 0.08), Color(0.9, 0.62, 0.08), Color(0.1, 0.16, 0.38), Color(0.09, 0.09, 0.1), Color(0.12, 0.42, 0.62)][k % 6]
+	var n := Polkupyora.rakenna(parent, laji, vari, {"tuki": true, "kori": k % 6 == 1})
 	n.position = at
 	n.rotation.y = yaw
-	parent.add_child(n)
-	var col: Color = [Color(0.15, 0.3, 0.6), Color(0.7, 0.1, 0.1), Color(0.2, 0.2, 0.2), Color(0.85, 0.85, 0.8)][k % 4]
-	for z: float in [-0.52, 0.52]:
-		B.mesh(n, B.cyl(0.34, 0.34, 0.03, 16), Vector3(0, 0.34, z), Color(0.1, 0.1, 0.1), Vector3(0, 0, 90))
-	B.tube(n, Vector3(0, 0.34, -0.52), Vector3(0, 0.75, -0.05), 0.02, col)
-	B.tube(n, Vector3(0, 0.75, -0.05), Vector3(0, 0.78, 0.42), 0.02, col)
-	B.tube(n, Vector3(0, 0.34, 0.52), Vector3(0, 0.78, 0.42), 0.02, col)
-	B.tube(n, Vector3(0, 0.34, -0.52), Vector3(0, 0.34, 0.0), 0.02, col)
-	B.tube(n, Vector3(0, 0.34, 0.0), Vector3(0, 0.75, -0.05), 0.02, col)
-	B.mesh(n, B.boxm(Vector3(0.12, 0.05, 0.25)), Vector3(0, 0.85, -0.1), Color(0.1, 0.1, 0.1))
-	B.mesh(n, B.boxm(Vector3(0.5, 0.03, 0.03)), Vector3(0, 0.95, 0.45), Color(0.6, 0.6, 0.6))
 
 
 ## Harjakatto laatikon päälle (harja X:n suuntaan), räystäät 0,6 m, harjan koristepalkki.
