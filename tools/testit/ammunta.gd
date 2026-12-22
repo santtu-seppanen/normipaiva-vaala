@@ -166,7 +166,8 @@ func _ajo(hyva: bool, nimi: String) -> void:
 	_ok(await _until(func() -> bool: return g.phase == "loppuruotu", 5.0), "A4 loppuruotu (vaihe %s)" % g.phase)
 	var shots := 0
 	var t0 := Time.get_ticks_msec()
-	while g.phase == "loppuruotu" and Time.get_ticks_msec() - t0 < 14000:
+	# Huuti kestää 2,6 + 0,2 + 3 × 2,1 + 5,0 = 14,1 s ennen tulosruutua (mitali 10,6 s): raja 25 s.
+	while g.phase == "loppuruotu" and Time.get_ticks_msec() - t0 < 25000:
 		await _wait(1.0)
 		if shots < 8:
 			await _snap("%s_loppu_%d" % [nimi, shots])
