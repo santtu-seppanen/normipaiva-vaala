@@ -132,6 +132,9 @@ func start() -> void:
 	_valo = 1.0
 	_kab.himmennys(_valo)
 	_d = Looks.make(self, kb.STRIPPARI_LOOK)
+	# Liiketyyli (keinuva kävely) vain kävelyihin: sisääntulossa ja kierroksessa rungon ohitukset ovat nollassa, joten
+	# tyyli on päällä. Seisontavaiheet ovat esityksen omaa koreografiaa animaation perusasennon päällä.
+	_d.set_tyyli_osat(true, false)
 	_p = Looks.make(self, Looks.player())
 	_p.position = _tuoli.position + _f * 0.2
 	_p.play("Sitting_Idle", 0.0)
