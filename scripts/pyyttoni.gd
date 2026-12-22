@@ -63,11 +63,6 @@ const HIUS_PAINUMA := 0.012  # m hiukset painuvat käärmeen alla
 const RAAJA_VARA := 0.008  # m raajan pinta mitatun kappaleen ulkopuolella
 const NOPEUS_VAPAA := 4.5  # m/s vapaan pisteen suurin nopeus (kiinnityksen irrotessa köysi ei sinkoa)
 const NOPEUS := 2.4  # m/s kierteen pisteiden ja pään suurin nopeus: ylimenot liukuvat eivätkä hyppää
-## Simulaation pisin askel: pidempi ruutu jaetaan askeliin (enintään ASKELIA), jotta kiinteät pisteet ja vapaat pisteet
-## liikkuvat samalla askeleella. Ennen kierteen kohteet etenivät koko ruudun ajan mutta vapaat pisteet vain 0,05 s
-## verran, ja jokainen pitkä ruutu (kuvankaappaus, mittaus, hidas kone) venytti köyttä hetkeksi 1,2–1,4-kertaiseksi (V-375).
-const ASKEL_S := 0.05
-const ASKELIA := 4
 
 var ch: Node3D  # tanssija (character.gd)
 var head_target := Vector3.ZERO  # pään paikka luurangon avaruudessa (kaarmetanssi.gd)
@@ -285,29 +280,18 @@ func _process(delta: float) -> void:
 		return
 	var t_us := Time.get_ticks_usec()
 	_t += delta
+	var sk: Skeleton3D = ch.skeleton
 	if _pin_w.size() != N:
 		_pin_w.resize(N)
 		_pin_at.resize(N)
 	if _p.size() != N:
 		_init_chain()
-	var n := clampi(ceili(delta / ASKEL_S), 1, ASKELIA)
-	_nop = 0.0
-	for _a in n:
-		_askel(delta / n)
-	_rebuild()
-	process_us = lerpf(process_us, float(Time.get_ticks_usec() - t_us), 0.05)
-
-
-## Yksi simulaation askel h sekuntia: kohteet, verlet, rajoitteet ja vartalon pinta. dt (enintään ASKEL_S) on sama
-## kierteen kohteiden askeleelle (_targets_kurista) ja vapaiden pisteiden nopeusrajalle.
-func _askel(h: float) -> void:
-	var sk: Skeleton3D = ch.skeleton
 	_edell = _p.duplicate()
-	var dt := minf(h, ASKEL_S)
+	var dt := minf(delta, 0.05)
 	var g := (sk.global_transform.basis.inverse() * Vector3(0, -9.8, 0)) * dt * dt
 	var kur := tila == "kurista"
 	if kur:
-		_targets_kurista(h, dt)
+		_targets_kurista(delta)
 	else:
 		_targets_tanssi()
 	var n1 := N - HEAD_N  # ohjatun kaulan ensimmäinen piste
@@ -393,9 +377,12 @@ func _askel(h: float) -> void:
 		for i in N:
 			if _pin_w[i] < 0.999:
 				_p[i] = _edell[i].move_toward(_p[i], NOPEUS_VAPAA * _k * maxf(dt, 0.0001))
-	if h > 0.0001:
+	_nop = 0.0
+	if delta > 0.0001:
 		for i in N:
-			_nop = maxf(_nop, _p[i].distance_to(_edell[i]) / _k / h)
+			_nop = maxf(_nop, _p[i].distance_to(_edell[i]) / _k / delta)
+	_rebuild()
+	process_us = lerpf(process_us, float(Time.get_ticks_usec() - t_us), 0.05)
 
 
 # --- Kuristus ---------------------------------------------------------------------
@@ -673,8 +660,7 @@ func aloita_kurista() -> void:
 	_katse = head_look
 
 
-## delta = kulunut aika (kierteen aikataulu), dt = askeleen pituus pisteiden siirrolle (ASKEL_S, ks. _askel).
-func _targets_kurista(delta: float, dt: float) -> void:
+func _targets_kurista(delta: float) -> void:
 	_siirto += delta
 	_pin_w.fill(0.0)
 	var u := clampf((_siirto - 0.35) / (KIERTO_T - 0.35), 0.0, 1.0)
@@ -682,7 +668,7 @@ func _targets_kurista(delta: float, dt: float) -> void:
 	_laske_kierre(_avaus)
 	var kx := _kaulan_kehys()
 	var n := LOPPU_I - _c0 + 1
-	var askel := NOPEUS * _k * maxf(dt, 0.0001)
+	var askel := NOPEUS * _k * maxf(delta, 0.0001)
 	# Häntä irtoaa käsivarresta ja jää roikkumaan selän taakse, kaula vapautuu kyynärvarresta.
 	if _siirto < 0.4:
 		var tail := _helix("_l", TAIL_PIN, true)
