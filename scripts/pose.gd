@@ -27,6 +27,40 @@ static func palm_down(fingers: Vector3, left: bool) -> Basis:
 	return b * Basis(Vector3.UP, PI) if left else b
 
 
+## Käden luun paikalliset akselit luuston lepoasennosta (ei oletusta luun rullauksesta: MPFB-luurangon käden luussa
+## kämmenen normaali on n. (-0,6, 0, 0,8) oikealla, ei palm_on:n olettama -X): [sormet keskisormen tyveen
+## (kuten nivelet.gd:n käden kehys), kämmenen normaali kämmenpuolelle]. Rystyslinja r pikkusormen tyvestä etusormen
+## tyveen: oikea käsi n = r x f, vasen f x r. Tyhjä, jos luita ei ole. lr = "_l" tai "_r".
+static func hand_axes(ch: Node3D, lr: String) -> Array:
+	var sk: Skeleton3D = ch.skeleton
+	var ih := sk.find_bone("hand" + lr)
+	var ii := sk.find_bone("index_01" + lr)
+	var im := sk.find_bone("middle_01" + lr)
+	var ip := sk.find_bone("pinky_01" + lr)
+	if ih < 0 or ii < 0 or im < 0 or ip < 0:
+		return []
+	var hi := sk.get_bone_global_rest(ih).affine_inverse()
+	var f := (hi * sk.get_bone_global_rest(im).origin).normalized()
+	var r := hi * sk.get_bone_global_rest(ii).origin - hi * sk.get_bone_global_rest(ip).origin
+	r = (r - f * f.dot(r)).normalized()
+	var n := r.cross(f) if lr == "_r" else f.cross(r)
+	return [f, n.normalized()]
+
+
+## Käden asento hahmon avaruudessa (set_ik_orient): sormet suuntaan fingers ja kämmen suuntaan into käden luun omista
+## akseleista (hand_axes); ilman niitä palm_on.
+static func palm_basis(ch: Node3D, lr: String, fingers: Vector3, into: Vector3) -> Basis:
+	var ax := hand_axes(ch, lr)
+	if ax.is_empty():
+		return palm_on(fingers, into, lr == "_l")
+	var fl: Vector3 = ax[0]
+	var nl: Vector3 = ax[1]
+	nl = (nl - fl * nl.dot(fl)).normalized()
+	var n := into.normalized()
+	var fw := (fingers - n * fingers.dot(n)).normalized()
+	return Basis(fw, n, fw.cross(n)) * Basis(fl, nl, fl.cross(nl)).inverse()
+
+
 ## Muunnos solmun a avaruudesta solmun b avaruuteen. Jos b on a:n esivanhempi (ketjussa vain Node3D-solmuja ilman
 ## top_leveliä), tulos lasketaan paikallisista muunnoksista: kaukana origosta globaalien muunnosten float32-pyöristys on
 ## millimetrejä (Kajaanissa n. 4 mm). Muuten globaalien kautta.

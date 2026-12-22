@@ -377,6 +377,25 @@ joten ajo vie n. 5–10 min ohjelmistopiirrolla (`GODOT_AIKARAJA=1500`). Kuvia o
 ylhäältä neljästä tanssin hetkestä (asento A, B ja siirtymät) ja lähikuva käärmeen päästä. Käärme on köysi luurangon
 avaruudessa: häntä ja kaula kiinteillä kierteillä kyynärvarsien ympäri, väli pehmeillä tukipisteillä olilla ja niskassa
 ja vartalon kappaleiden pinnalla (`Lapimenot.parts`), pää ohjattu kuutiollisella Bézier-kaarella katsesuuntaan.
+Sen jälkeen riisuminen ja tupsuliike (docs/tupsut.md, `tools/testit/tupsut_testi.gd`; riisuminen alkaa tanssin ajassa
+15 s, vanhojen kuvien jälkeen). Kuvat `_riisu_0_ennen`, `_riisu_1_kurotus`, `_riisu_2_solmu`, `_riisu_2_solmu_sivu`,
+`_riisu_3_auki`, `_riisu_4_pyoritys`, `_riisu_5_heitto`, `_riisu_6_lento`, `_riisu_7_lattialla`, `_riisu_7_lattialla_lahi`,
+`_tupsut_<edesta|sivulta|ylhaalta|rinta_lahi|rinta_sivu_lahi>_<S>` (S = s riisumisen alusta: 12,0 ja 13,8 propellit,
+21,0 samaan suuntaan), `_tupsut_riippuu` (rauhallinen jakso) ja `_tupsut_debug` (törmäyspallot, vatsan taso,
+käsivarsien kapselit). Rivit ja rajat (TESTI VIKA, jos ylittyy): `TUPSU peitto ruuduissa` (joka ruudussa riisumisesta
+alkaen ja joka kuvassa: yläosa piilossa => laput näkyvissä), `TUPSU peitto` (marginaali vähintään 9,5 mm, läpi 0,
+irti 0), `TUPSU kiinnitys` (helmi vs. CPU-skinnaus alle 0,2 mm), `TUPSU tila` (propellit: molemmat vähintään
+1,5 kierrosta/s vastakkaisiin suuntiin; samaan suuntaan: sama etumerkki), `TUPSU ruudunpäivitys` (synteettinen säännöllinen
+heilunta 1,2 Hz / 14 mm, vain lapun kartio esteenä, ajettuna 30, 60 ja 144 Hz:n ruuduin: keskikulman ero enintään 15 % tai 1°), `TUPSU rako` (iho ja käärme ei negatiivinen), `TUPSU hyllyntä paikallaan`
+(tanssi pysäytetty: vaihtelu alle 0,5 mm), `RIISU kädet` (ranne 12–70 mm selän pinnasta solmun aikana, ei käden
+läpimenoja `Lapimenot.mittaa`), `RIISU käärme` (keskiosa alle 0,3 m niskasta, runko yli 0,75 m:n korkeudella) ja
+`RIISU rekvisiitta` (yläosa laskeutunut lavalle 0,1–0,5 m etureunasta). Video: `KAARME_VIDEO=1 KAARME_RIISU=3
+GODOT_AIKARAJA=1200 tools/testit/aja.sh --video scene kaarmetanssi` (riisuminen 3 s:n kohdalla, kamera vaiheiden
+mukaan, 26 s). `KAARME_RIISU=<s>` toimii myös pelissä: riisuminen alkaa s sekuntia esityksen alusta.
+Hitaalla koneella (ohjelmallinen piirto, alle 15 ruutua/s) aja `--kiintea`: tupsujen simulaatio laskee ruudussa enintään 16
+askelta (1/240 s), joten hitaissa ruuduissa tupsut hidastuvat tanssin kelloon nähden, ja `TUPSU tila` jää propelleissa alle
+1,5 kierroksen/s (V-390). Heitetyn yläosan lento (`bikini_rekvisiitta.gd`) jakaa ruudun ajan 1/60 s:n osa-askeliin, joten
+se ei hidastu.
 Rivi `KAARME SYVYYS vapaat … pinnatut … mm` on suurin läpimeno kappaleisiin tanssin aikana (`pyyttoni.gd syvyys`);
 lähtötaso 55 ja 88,4 mm (suurin mitattu 2026-12-22, `main.gd KAARME_SYVYYS_MM`), TESTI VIKA, jos yli 2 mm syvemmällä. Luku vaihtelee
 ajosta toiseen (30–54 ja 38–88 mm) tanssijan satunnaisen lepoasennon vaiheen mukaan; samalla vaiheella kuristusta varten tehty
@@ -388,8 +407,11 @@ Kiinteät pisteet lasketaan mukaan, ja syvyys on karkea (V-303): se on regressio
 -rivit: ihon läpimeno enintään 5 mm paistetusta verkosta `pyyttoni.gd syvyys_iho`, kierroksia vähintään 1, venymä,
 kierrosten väli, nopeus, kämmenten rako), 3 vastaamatta jättäminen (Rami), 4 poistuminen kesken ja uusi päivä, 7 happi
 loppuu ja luovutus, 5 pelastus botilla ja ohjaimen säännöt (`KUR RAJAUS`: kaula keskellä, kierre 85–165 px, päät ja
-käsi ruudulla; `KUR KESTO`), 6 palkinnot, alennus tiskillä, reppu ja tallennus.
-Kuvat `<polku>_kur_*.png` (noin 40). Ympäristö: `KUR_OSAT=2,5` ajaa vain osat,
+käsi ruudulla; `KUR KESTO`), 6 palkinnot, alennus tiskillä, reppu ja tallennus, 8 ennakko kesken lavaesityksen
+riisumisen (`KUR kesken riisumisen` -rivit: solmulla keskeytetty riisuminen perutaan ja yläosa jää päälle, kädessä oleva
+yläosa heitetään lavalle ja laput näkyvät, kädet palaavat alle 2,5 m/s, kierteet takaisin kyynärvarsille, joka ruudussa
+yläosa piilossa => laput näkyvissä; kuvat `_kur_riisu_<solmu|kadessa>_<ennen|paluu|jalkeen>`).
+Kuvat `<polku>_kur_*.png` (noin 46). Ympäristö: `KUR_OSAT=2,5` ajaa vain osat,
 `KURISTUS_VIDEO=1 tools/testit/aja.sh --video scene kaarme_kuristus` tekee videon hälytyksestä pelastukseen botin pelaamana.
 Käärmeen kierre: kaulan, hiusten, hartioiden ja rinnan pinta mitataan kerran paistetusta verkosta kulma- ja korkeustauluihin
 (`pyyttoni.gd _mittaa_kaula`, noin 80 ms), joissa putken säde on mukana; kierre on venymätön spiraali, joka sulkeutuu ja kuoriutuu.
@@ -408,7 +430,7 @@ lasien ulospäin osoittava pinta pään ihon tai tukan sisällä, neljän lähim
 liikkeen 1 alettua (kerrontajono tyhjenee liikkeen alussa, lipsahduksessa ja lopussa). Lopuksi kävelijällä ei asua,
 `Looks.player()` ennallaan ja tallennuksessa ei asua (tallennus palautetaan). TESTI VIKA -rivit: repliikki, asu,
 läpimeno liikkeittäin (asu, lakki, lasit), juonto liikkeen aikana, liikkeet kesken, oma ulkonäkö. Avoimet: V-347,
-V-348, V-349.
+V-348, V-360.
 `tools/testit/aja.sh tscn tools/testit/amatoori_asu.tscn`: sama asu neutraalissa valossa ilman baaria: rakennusaika
 (ensimmäinen ja välimuistista), asennot (seisonta, kävely, hyppy, tanssi, isku, kaatuminen ja maassa, `Death01`) ja
 tankopelin kuusi liikettä; jokaisesta läpimenot luittain (rivit `ASU <asento>`, syvimmät lepopaikkoineen) sekä lakin

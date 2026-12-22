@@ -3,12 +3,14 @@ extends Node
 ## pyyttoni.gd tila "kurista", kaarmetanssi.gd. Ajo: tools/testit/aja.sh scene kaarme_kuristus
 ## (kuvat <polku>_kur_*.png), video: KURISTUS_VIDEO=1 tools/testit/aja.sh --video scene kaarme_kuristus.
 ## Osat: 1 laukaisuehdot, 2 ennakko ja kierre (läpimeno, venymä, kierrokset, kämmenet), 3 vastaamatta jättäminen (Rami),
-## 4 poistuminen kesken, 5 pelastus botilla ja ohjaimen säännöt, 6 palkinnot ja tallennus, 7 epäonnistumiset.
+## 4 poistuminen kesken, 5 pelastus botilla ja ohjaimen säännöt, 6 palkinnot ja tallennus, 7 epäonnistumiset,
+## 8 kuristus keskeyttää lavaesityksen riisumisen (kaarmetanssi.gd _keskeyta_show, docs/tupsut.md).
 ## KUR_OSAT=1,2,5 ajaa vain osat.
 
 const Asento := preload("res://tools/testit/asento.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Rekvisiitta := preload("res://scripts/bikini_rekvisiitta.gd")
 
 const IHO_MM := 5.0
 const HIUS_MM := 30.0  # hiukset painuvat (HIUS_PAINUMA 12 mm) ja heiluvat pään mukana
@@ -130,6 +132,8 @@ func run() -> void:
 		await _vastaamatta()
 	if _osa(4):
 		await _poistuminen()
+	if _osa(8):
+		await _kesken_riisumisen()
 	if _osa(7):
 		await _epaonnistumiset()
 	if _osa(5):
@@ -348,6 +352,80 @@ func _poistuminen() -> void:
 	main._on_kajaani_acted("titty_twister")
 	await _frames(20)
 	_ok(kb.stage_snake.tila == "tanssi" and kb.stage_snake.snake.visible, "uutena päivänä Make on taas harteilla")
+
+
+# --- 8 Kesken riisumisen ------------------------------------------------------------
+
+## Ennakko alkaa kesken riisumisen: (a) kädet selän takana solmulla, yläosa päällä: riisuminen perutaan, yläosa jää
+## päälle ja kädet palaavat pehmeästi; (b) yläosa kädessä: se heitetään lavalle ja laput jäävät näkyviin. Uusi ilta
+## palauttaa yläosan. Joka ruudussa: yläosa piilossa => laput näkyvissä.
+func _kesken_riisumisen() -> void:
+	print("KUR --- 8 kesken riisumisen")
+	var kt = kb.stage_snake
+	var dn: Node3D = kb.stage_dancer
+	if dn.get("tupsut") == null or dn.tupsut == null:
+		_vika("tanssijalla ei lappuja: riisumista ei voi kokeilla")
+		return
+	var su := _suunnat()
+	var f: Vector3 = su[0]
+	var r: Vector3 = su[1]
+	var c := dn.global_position + Vector3.UP * 1.15
+	var paljas := [0]
+	var peitto := func() -> void:
+		if not dn.top_visible() and not dn.tupsut.pasty_visible():
+			paljas[0] += 1
+	for vaihe: Array in [["solmu", 2.0], ["kadessa", 3.5]]:
+		_uusi_ilta()
+		main._kuristus_ennakko = false
+		await _frames(2)
+		kt.strip_now()
+		await _odota(func() -> bool: return kt.stripping() >= float(vaihe[1]), 15.0, "riisuminen %.1f s" % vaihe[1])
+		await _lahi("riisu_%s_ennen" % vaihe[0], c + f * 1.5 + r * 0.9, c)
+		var piti: bool = kt.prop.state == Rekvisiitta.HELD
+		main._kuristus_t = 12.05
+		await _odota(func() -> bool: return kt.tila == "ennakko", 5.0, "ennakko kesken riisumisen")
+		var t0: float = kt._t
+		var tp: float = kt._t
+		var pl: Vector3 = dn.bone_position("hand_l")
+		var pr: Vector3 = dn.bone_position("hand_r")
+		var nopein := 0.0
+		var kuvattu := false
+		while kt._t - t0 < 3.5:  # peruutus (enintään R_OFF / PERU_NOPEUS) ja 1 s asentoon B
+			await get_tree().process_frame
+			peitto.call()
+			var dt: float = kt._t - tp
+			if dt <= 0.0:
+				continue
+			var nl: Vector3 = dn.bone_position("hand_l")
+			var nr: Vector3 = dn.bone_position("hand_r")
+			nopein = maxf(nopein, maxf(nl.distance_to(pl), nr.distance_to(pr)) / dt)
+			if OS.has_environment("KUR_LOKI"):
+				print("KUR paluu %.2f s: dt %.3f, irti %.2f, tila %s, asento %.2f, vasen %.2f m/s %s, oikea %.2f m/s %s" % [kt._t - t0, dt, kt._irti, kt.tila,
+					kt.pose_w(), nl.distance_to(pl) / dt, nl, nr.distance_to(pr) / dt, nr])
+			pl = nl
+			pr = nr
+			tp = kt._t
+			if not kuvattu and kt._t - t0 >= 0.4:
+				kuvattu = true
+				await _lahi("riisu_%s_paluu" % vaihe[0], c + f * 1.5 + r * 0.9, c)
+				tp = kt._t
+				pl = dn.bone_position("hand_l")
+				pr = dn.bone_position("hand_r")
+		main._kuristus_t = -1.0  # ei kuristusta tällä kertaa
+		await _lahi("riisu_%s_jalkeen" % vaihe[0], c + f * 1.5 + r * 0.9, c)
+		print("KUR kesken riisumisen (%s): yläosa %s, riisuminen %.2f, rekvisiitta %d (piti %s), kädet nopeimmillaan %.2f m/s, kierteet %.2f/%.2f" % [
+			vaihe[0], "päällä" if dn.top_visible() else "pois", kt.stripping(), kt.prop.state, piti, nopein, kt.snake.slide_l, kt.snake.slide_r])
+		_ok(nopein < 2.5, "kädet palaavat riisumisesta pehmeästi (%s, %.2f m/s)" % [vaihe[0], nopein])
+		_ok(kt.snake.slide_l == 0.0 and kt.snake.slide_r == 0.0, "kierteet takaisin kyynärvarsilla (%s)" % vaihe[0])
+		if vaihe[0] == "solmu":
+			_ok(dn.top_visible() and kt.stripping() < 0.0 and not piti, "solmulla keskeytetty riisuminen perutaan, yläosa päällä")
+		else:
+			_ok(piti and kt.prop.state == Rekvisiitta.LANDED and not dn.top_visible() and dn.tupsut.pasty_visible(),
+				"kädessä ollut yläosa heitetään lavalle, laput näkyvät (tila %d)" % kt.prop.state)
+	_uusi_ilta()
+	await _frames(4)
+	_ok(dn.top_visible() and kt.prop.state == Rekvisiitta.HIDDEN and kt.stripping() < 0.0, "uusi ilta: yläosa takaisin")
+	_ok(paljas[0] == 0, "yläosa piilossa => laput näkyvissä joka ruudussa (%d ruutua ilman)" % paljas[0])
 
 
 # --- 5 Pelastus --------------------------------------------------------------------

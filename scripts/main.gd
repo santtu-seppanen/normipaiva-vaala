@@ -30846,7 +30846,8 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 		"kaarmetanssi":
 			# Titty Twisterin käärmetanssija (kaarmetanssi.gd, pyyttoni.gd): kuvat edestä, sivulta ja ylhäältä tanssin
-			# vaiheista (asento A, siirtymä, asento B) ja lähikuva käärmeen päästä.
+			# vaiheista (asento A, siirtymä, asento B) ja lähikuva käärmeen päästä. Sitten riisuminen ja tupsuliike
+			# (tupsut.gd, bikini_rekvisiitta.gd, docs/tupsut.md): kuvat vaiheista ja TUPSU/RIISU-rivit (tools/testit/tupsut_testi.gd).
 			var shot := func(suffix: String) -> void:
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(path.replace(".png", suffix))
@@ -30872,6 +30873,11 @@ func _maybe_screenshot() -> void:
 				var KB = kbaari_int
 				var dn: Node3D = KB.stage_dancer
 				var kt = KB.stage_snake
+				var TT = load("res://tools/testit/tupsut_testi.gd").new()
+				# Riisuminen alkaa, kun vanhat kuvat (tanssin aika 13,5 s) on otettu; videolla KAARME_RIISU (oletus 3 s).
+				if OS.get_environment("KAARME_RIISU") == "":
+					kt.strip_at = kt._show + maxf(15.0 - kt._t, 0.5)
+				TT.watch(self, kt, dn)
 				var fc := Camera3D.new()
 				fc.fov = 40.0
 				KB.add_child(fc)
@@ -30881,7 +30887,13 @@ func _maybe_screenshot() -> void:
 				var chest := dn.global_position + Vector3.UP * 1.3
 				var views := {"edesta": chest + fwd * 2.2 + Vector3.UP * 0.1, "sivulta": chest + rgt * 2.2,
 					"ylhaalta": chest + Vector3.UP * 0.95 + fwd * 0.35}
-				if OS.get_environment("KAARME_VIDEO") != "":
+				if OS.get_environment("KAARME_VIDEO") != "" and OS.get_environment("KAARME_RIISU") != "":
+					# Videoksi riisumisen kanssa: kamera vaiheiden mukaan (TT.video_cam), 26 s.
+					var t0v: float = kt._t
+					while kt._t - t0v < 26.0:
+						TT.video_cam(fc, kt, dn)
+						await get_tree().process_frame
+				elif OS.get_environment("KAARME_VIDEO") != "":
 					# Videoksi (aja.sh --video): kamera kiertää hitaasti tanssijan edessä kaksi asentokierrosta.
 					var t0: float = kt._t
 					while kt._t - t0 < 26.0:
@@ -30907,6 +30919,9 @@ func _maybe_screenshot() -> void:
 					fc.look_at_from_position(hp + fwd * 0.45 + rgt * 0.15 + Vector3.UP * 0.08, hp, Vector3.UP)
 					await shot.call("_paa_%s.png" % tag)
 					print("KAARME %s s: asento %.2f, pää %s" % [tag, kt.pose_w(), hp - dn.global_position])
+				if OS.get_environment("KAARME_VIDEO") == "":
+					await TT.strip_shots(self, kt, dn, KB, fc, shot)
+				TT.report()
 				fc.look_at_from_position(KB.to_global(Vector3(1.5, 1.7, 1.2)), dn.global_position + Vector3.UP * 1.1)
 				await shot.call("_sali.png")
 				fc.queue_free()
