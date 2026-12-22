@@ -1603,11 +1603,12 @@ ohi, loppu, kello, ei palkkaa, päiväraja, toinen kerta estetty, keskeytys ja b
 kiitettävä). Kello siirretään `set_clock`:lla. Kuvat `_ovi`, `_nuotit`, `_vaara_vihko`, `_savel`, `_kuoro`, `_urut`,
 `_urut_sivu`, `_urut_ylta`, `_sali`, `_ylta` (lähikuvat ilman käyttöliittymää), `_vaara_savel`, `_alkusoitto`, `_virsi`,
 `_ohi`, `_loppu`, `_botti`.
-`--scene=kirjastoauto` (`tools/testit/kirjastoauto.gd`): kirjastoauto mökin pihatien päässä. Ei tule tiistaina, ei ennen
+`--scene=kirjastoauto --nopea` (`tools/testit/kirjastoauto.gd`): kirjastoauto mökin pihatien päässä. Ilman `--nopea`-valitsinta
+ohjelmallisella piirrolla auto ei ehdi pysäkille 90 sekunnissa. Ei tule tiistaina, ei ennen
 kauppa-autoa eikä illalla; keskiviikkona tulo (kuljettaja ratissa, ovi kiinni), pysäkki (ovi auki, Maire oven vieressä,
 puhevihje), valikko ja autoon nousu, hyllypelin vaiheet (palautus, varaus ja ensimmäinen vihje, Hilja edessä ja "anteeksi",
-väärä kirja ja toinen vihje, oikea kirja, oma laina, loppu), selän leveys vähintään 40 px, palkinnot, repun laina ja
-lukeminen kerran päivässä, toinen asiointi estetty, auton lähtö, aika loppuu, keskeytys ja botin läpipeluu. Kuvat
+väärä kirja ja seuraava vihje (toinen vihje voi tulla jo ajan mukaan), oikea kirja, oma laina, loppu), selän leveys vähintään
+40 px, palkinnot, repun laina ja lukeminen kerran päivässä (rauhoittaa), toinen asiointi estetty, auton lähtö, aika loppuu, keskeytys ja botin läpipeluu. Kuvat
 `_tulee`, `_kuski`, `_pysakki`, `_ovi`, `_edesta`, `_takaa`, `_valikko`, `_palautus`, `_leima`, `_varaus`, `_edessa`,
 `_vaisti`, `_vaara`, `_kohdalla`, `_loytyi`, `_oma`, `_oma_valinta`, `_loppu`, `_lahtee`, `_aika_loppui`. Testi rakentaa
 mökin itse (`mokki.ensure_built()`): ilman sitä kävelijä putoaa maan läpi.
