@@ -34,6 +34,10 @@ const BODY_PARTS := ["spine_02", "spine_03", "neck_01", "Head", "upperarm_l", "l
 var ch: Node3D  # tanssija (character.gd)
 var head_target := Vector3.ZERO  # pään paikka luurangon avaruudessa (kaarmetanssi.gd)
 var head_look := Vector3(0, 0, 1)  # pään suunta luurangon avaruudessa (pää pidetään tähän suuntaan vaakasuorana)
+## Kierteiden paikka: 0 = kyynärvarren ympäri (tavallinen), 1 = liukunut olkavarren ympäri (kaarmetanssi.gd riisuu:
+## kädet selän taakse ja yläosan heitto, kyynärvarret vapaina). Hännän kierre vasemmalla, kaulan oikealla.
+var slide_l := 0.0
+var slide_r := 0.0
 var _p := PackedVector3Array()
 var _pv := PackedVector3Array()
 var _k := 1.0  # metristä luurangon yksiköihin
@@ -171,26 +175,36 @@ func _fwd() -> Vector3:
 
 
 ## Kiinteät pisteet kierteellä kyynärvarren ympäri: ranteesta kyynärpäätä kohti (häntä) tai kyynärpäästä ranteeseen
-## (kaula), yksi kierros, säde = varren pinta + käärmeen säde.
+## (kaula), yksi kierros, säde = varren pinta + käärmeen säde. slide_l/slide_r siirtää kierteen pitkin kättä olkavarren
+## ympäri (paikka murtoviivalla olka 0 - kyynärpää 1 - ranne 2, akseli murtoviivan suunta kohdassa).
 func _helix(lr: String, n: int, from_wrist: bool) -> PackedVector3Array:
 	var sk: Skeleton3D = ch.skeleton
+	var sh := _bone("upperarm" + lr)
 	var e := _bone("lowerarm" + lr)
 	var w := _bone("hand" + lr)
-	var ax := (w - e).normalized()
+	var sl := clampf(slide_l if lr == "_l" else slide_r, 0.0, 1.0)
+	sl = sl * sl * (3.0 - 2.0 * sl)
 	var up := sk.global_transform.basis.inverse() * Vector3.UP
-	var u := (up - ax * up.dot(ax)).normalized()
-	if u.length() < 0.5:
-		u = _fwd()
-	var v := ax.cross(u)
 	var out := PackedVector3Array()
-	var rr := (0.034 + 0.03) * _k
 	var span := (0.55 if from_wrist else 0.5)  # osuus varresta
-	var turns := maxf(float(n - 1) * SEG * _k - span * (w - e).length() * 0.5, 0.05) / (TAU * rr)  # kierroksia nivelvälin mukaan
+	var rr0 := (0.034 + 0.03) * _k
+	var turns := maxf(float(n - 1) * SEG * _k - span * (w - e).length() * 0.5, 0.05) / (TAU * rr0)  # kierroksia nivelvälin mukaan
+	var arm := func(x: float) -> Vector3:
+		return sh.lerp(e, clampf(x, 0.0, 1.0)) if x < 1.0 else e.lerp(w, clampf(x - 1.0, 0.0, 1.0))
 	for i in n:
 		var f := float(i) / float(n - 1)
 		var t := (0.85 - f * span) if from_wrist else (0.35 + f * span)  # osuus kyynärpäästä ranteeseen
+		var x := lerpf(1.0 + t, t + 0.05, sl)
+		var c: Vector3 = arm.call(x)
+		var ax: Vector3 = ((arm.call(x + 0.12) as Vector3) - (arm.call(x - 0.12) as Vector3)).normalized()
+		var u := up - ax * up.dot(ax)
+		if u.length() < 0.3:
+			u = _fwd() - ax * _fwd().dot(ax)
+		u = u.normalized()
+		var v := ax.cross(u)
+		var rr := lerpf(0.047, 0.034, smoothstep(0.75, 1.25, x)) * _k + 0.03 * _k
 		var ang := f * TAU * turns * (1.0 if lr == "_r" else -1.0) + PI * 0.5
-		out.append(e.lerp(w, t) + (u * cos(ang) + v * sin(ang)) * rr)
+		out.append(c + (u * cos(ang) + v * sin(ang)) * rr)
 	return out
 
 
