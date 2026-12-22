@@ -385,7 +385,7 @@ aikainen ukkonen, väärä esine ja tuomatta jäänyt kirje (tulos < 0,6). Kuvat
 `--scene=tervahauta` (`tools/testit/tervahauta.gd`): mökin tervahauta (`tervahauta_game.gd`, `mokki.gd _build_terva_site`).
 Nopeasti: `aja.sh scene tervahauta --nopea` piirtää ruudun vain kuvia varten (`main.gd`, `RenderingServer.render_loop_enabled`; testin `_snap`
 kytkee piirron ja 3D-maailman hetkeksi; sama on testeissä metsa_poiminta, kirjastoauto, keitto, pitsa, salibandy, jaahalli,
-bingo, lehdenjako ja torimyynti, muiden testien kuvissa ei ole 3D:tä), mikä lyhentää ajoa huomattavasti ilman näytönohjainta. Osat `--osa=paikka` (paikka metsässä: tasainen maa, aukio ilman puita, Santun reitti mökiltä, merkki karttaan ja tallennukseen, kuvat
+bingo, lehdenjako, torimyynti, penkkarit, kajaani_koju ja saunakorjaus_pelaa, muiden testien kuvissa ei ole 3D:tä), mikä lyhentää ajoa huomattavasti ilman näytönohjainta. Osat `--osa=paikka` (paikka metsässä: tasainen maa, aukio ilman puita, Santun reitti mökiltä, merkki karttaan ja tallennukseen, kuvat
 `_th_metsa_*` ja `_th_kartta_*`), `--osa=peli` (kasaus, peite ja sytytys kuvina) ja `--osa=vahti` (kasaus ilman kuvia, vahti ja tulokset kuvina) voi ajaa rinnakkain omilla `AJO_KANSIO`- ja `TMPDIR`-kansioilla.
 Tarkistaa myös, että multapohja on kokonaan ruudulla ja maan päällä, ja kävelyn (sivuaskel `_th_kavely_sivu`, haudan takaa
 `_th_kavely_takaa`, kävelyrenkaan raja ja Santun este).

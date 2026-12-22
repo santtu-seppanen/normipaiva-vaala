@@ -38,8 +38,15 @@ func _frames(n := 4) -> void:
 
 
 func _snap(suffix: String) -> void:
+	var piirto := RenderingServer.render_loop_enabled  # --nopea: piirto päällä vain kuvan ajan
+	RenderingServer.render_loop_enabled = true
+	get_viewport().disable_3d = false
+	if not piirto:
+		await _frames(2)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	RenderingServer.render_loop_enabled = piirto
+	get_viewport().disable_3d = not piirto
 	print("kuva ", suffix)
 
 
@@ -195,9 +202,10 @@ func run() -> void:
 	var spot := kp + Vector3(-float(kid.side) * 0.7, 0, 0)
 	var r := await _throw_at(spot)
 	_ok(r.ok and r.d == 2 and int(kid.got) == 1 and int(r.after.stock) == 49, "karkki lapsen eteen: +2 ja säkistä yksi pois (%+d)" % r.d)
+	var huikkaus := String(kid.bubble.text)  # ennen kuvaa: kupla sammuu itsestään, ja kuva voi kestää hitaalla koneella pidempään
 	await _frames(8)
 	await _shot("kiinni", kp + Vector3(-float(kid.side) * 2.6, 1.5, 2.0), kp + Vector3(0, 0.8, 0))
-	_ok(String(kid.bubble.text) != "", "lapsi huikkaa saadessaan (%s)" % kid.bubble.text)
+	_ok(huikkaus != "", "lapsi huikkaa saadessaan (%s)" % huikkaus)
 	r = await _throw_at(spot)
 	_ok(r.d == 2 and int(kid.got) == 2, "toinen lapselle: +2 (%+d)" % r.d)
 	g.set_points(50)  # pisteet eivät mene alle nollan: miinukset näkyvät vain plussalla
@@ -278,6 +286,11 @@ func run() -> void:
 			shots["perilla_otettu"] = 99999.0
 			await _frames(60)
 			await _snap("perilla")
+		# Lisäaskelia: hitaalla koneella ruudun aika on rajattu, ja ajo (noin 130 s) ei muuten ehdi perille aikarajassa.
+		for i in 6:
+			if g.state().phase != "ajo":
+				break
+			g.tick(1.0 / 60.0)
 		await get_tree().process_frame
 	st = g.state()
 	print("PK botti: %s" % str(st))

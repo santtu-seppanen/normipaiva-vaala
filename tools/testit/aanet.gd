@@ -26,6 +26,7 @@ func _ready() -> void:
 	_moottorit()
 	_taustat()
 	_askeleet()
+	_pedot()
 	_palautekutsut()
 	_tehtavat()
 	await _palautteet()
@@ -38,7 +39,8 @@ func _ready() -> void:
 ## Kaikki lähdekoodin Sfx.play/loop_on/stream-kutsujen kiinteät nimet löytyvät FILES:stä (tai syntetisoiduista).
 func _kutsut() -> void:
 	var re := RegEx.new()
-	re.compile("(?:Sfx|sfx)\\.(?:play|play_len|loop_on|play_on|play_at|stream)\\((?:[^\"\\n]*?, )?\"([a-z_0-9]+)\"")
+	# Myös minipelien omat kääreet _sfx("nimi") ja _sound("nimi").
+	re.compile("(?:(?:Sfx|sfx)\\.(?:play|play_len|loop_on|play_on|play_at|stream)|\\b_sfx|\\b_sound)\\((?:[^\"\\n]*?, )?\"([a-z_0-9]+)\"")
 	var puuttuu := {}
 	var kaytossa := {}
 	var kansiot := ["res://scripts/", "res://scripts/rikos/"]
@@ -73,6 +75,26 @@ func _kutsut() -> void:
 			turhat.append(a)
 	_ok(rikki.is_empty(), "äänitiedostot latautuvat (%d avainta) %s" % [Sfx.FILES.size(), rikki if not rikki.is_empty() else ""])
 	print("AANET käyttämättä: ", turhat)
+
+
+## Pedot (beast.gd): murina ja hyökkäys kuuluvat kummallakin lajilla. Nimi tulee lajista, joten _kutsut ei näe sitä.
+func _pedot() -> void:
+	var viat := []
+	for laji: String in preload("res://scripts/beast.gd").CHARGE_SPEED:
+		for tapa: String in ["_roar", "_charge"]:
+			var b: Node = preload("res://scripts/beast.gd").new()
+			b.kind = laji
+			b.set_physics_process(false)
+			add_child(b)
+			b.call(tapa)
+			var soi := []
+			for c in b.get_children():
+				if c is AudioStreamPlayer3D and c.stream != null:
+					soi.append(String(c.stream.resource_path).get_file())
+			if soi.size() != 1 or String(soi[0]).begins_with("hirvi"):
+				viat.append("%s %s: %s" % [laji, tapa, soi])
+			b.queue_free()
+	_ok(viat.is_empty(), "karhu ja susi murisevat ja hyökkäävät äänen kanssa %s" % [viat if not viat.is_empty() else ""])
 
 
 ## Palauteäänet: nimet ovat olemassa, eikä niitä soiteta play:llä (vuorot ja tasot ohittuisivat).
