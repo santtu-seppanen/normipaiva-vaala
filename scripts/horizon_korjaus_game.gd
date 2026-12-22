@@ -214,7 +214,7 @@ func _continue(a: String) -> void:
 				_busy = true
 				_shake = 1.0
 				Sfx.play("rattle_hard", -2.0, 0.6)
-				Sfx.play("engine", -2.0, 0.9, 3.2)
+				Sfx.play("auto_kaynnistys", 0.0)
 				_say("kay")
 				for k in 6:
 					_puff(_bay.position + Vector2(30 + k * 14, 478), 1.4)

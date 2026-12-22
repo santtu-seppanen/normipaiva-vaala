@@ -97,6 +97,9 @@ var _dust: Array = []          # [node, ikä]
 var _rng := RandomNumberGenerator.new()
 
 
+var _kavio: AudioStreamPlayer
+
+
 func _ready() -> void:
 	add_to_group("esc_lopettaa")
 	layer = 7
@@ -721,6 +724,7 @@ func tick(delta: float) -> void:
 				_end(false)
 				return
 	_sync(delta)
+	_kaviot()
 	_update_keys()
 	_hud.queue_redraw()
 
@@ -903,6 +907,21 @@ func _bot() -> Vector2:
 
 
 # --- Näkymä -----------------------------------------------------------------------------------------------------------
+
+## Kaviot ja kärryt (silmukka): tahti ja voimakkuus vauhdin mukaan, hiljaa ennen ajoa ja sen jälkeen.
+func _kaviot() -> void:
+	if _kavio == null:
+		_kavio = AudioStreamPlayer.new()
+		_kavio.bus = "SFX"
+		_kavio.stream = Sfx.stream("hevonen")
+		add_child(_kavio)
+	var ajaa := _phase == "ajo" and _v > 0.3
+	if ajaa and not _kavio.playing:
+		_kavio.play()
+	_kavio.stream_paused = not ajaa
+	_kavio.pitch_scale = clampf(remap(_v, V_MIN, V_MAX, 0.75, 1.3), 0.75, 1.3)
+	_kavio.volume_db = remap(_v, V_MIN, V_MAX, -14.0, -5.0)
+
 
 func _sync(delta: float) -> void:
 	_rig.position = Vector3(_x, 0, -_s)

@@ -62,6 +62,7 @@ func ensure_built() -> void:
 	_build_corridor()
 	_build_people()
 	walker = Walker.new()
+	walker.alusta = "linoleum"
 	walker.position = spots.kasarmi_ulos[0]
 	walker.bounds = [KAYTAVA, Rect2(-0.5, -1.6, 1.0, 0.8), TUPA]
 	add_child(walker)

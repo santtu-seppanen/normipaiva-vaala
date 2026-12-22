@@ -576,7 +576,7 @@ func _process(delta: float) -> void:
 		"takka":
 			takka_on = true
 			_takka_fire.visible = true
-			Sfx.play("whoosh", 0.0, 0.5)
+			Sfx.play("tulitikku", -2.0)
 			acted.emit("takka")
 		"tv":
 			_tv_screen.visible = true

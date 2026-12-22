@@ -40,8 +40,8 @@ const SPOT_R := 1.4  # kohdan valintasäde
 ## enter ja block_interact estävät myös näin monta ruutua: huoneen rakennus ja varjostimien käännös voivat venyttää
 ## ensimmäiset ruudut yli 0,3 s:n, jolloin pelkkä aikaraja päästäisi saman painalluksen läpi.
 const ESTO_RUUDUT := 8
-const RING_CYCLE := 3.5  # soittojakso (s): soi RING_ON, sitten tauko
-const RING_ON := 1.1
+const RING_CYCLE := 5.0  # soittojakso (s): soi RING_ON, sitten tauko
+const RING_ON := 2.1  # äänitteen soitto-osa (puhelin.ogg), sitten jälkisointi
 const HINTS := {
 	"ovi": "[E] Ulos",
 	"sanky": "[E] Nuku (päivä vaihtuu)",
@@ -91,7 +91,6 @@ var _tarkennus := []  # [hahmo, kaluste, paikka, sukupolvi, ruutu]: istuma-asent
 var _taivaat := []  # [taivaan materiaali, metsänreunan materiaali] ikkunoiden takana: väri kellon mukaan
 var _taivas_t := -999.0
 
-static var _soitto_stream: AudioStreamWAV
 
 
 # --- Julkinen rajapinta ---------------------------------------------------------------------------------------------
@@ -369,7 +368,7 @@ func _rebuild_furniture() -> void:
 	_handset_rest = _handset.transform
 	_ring_player = AudioStreamPlayer3D.new()
 	_ring_player.name = "Soittoaani"
-	_ring_player.stream = _soitto()
+	_ring_player.stream = Sfx.stream("puhelin")
 	_ring_player.bus = "SFX"
 	_ring_player.unit_size = 6.0
 	_ring_player.max_distance = 40.0
@@ -1598,34 +1597,3 @@ func _update_ring(delta: float) -> void:
 	_handset.transform = xf
 	if _ring_bubble != null and is_instance_valid(_ring_bubble):
 		_ring_bubble.text = SOITTO_KUPLA if c < RING_ON + 0.3 else ""
-
-
-## Sähkömekaanisen puhelinkellon soitto (kaksi kelloa, vasara 24 iskua sekunnissa, 1 s), syntetisoitu kerran.
-static func _soitto() -> AudioStreamWAV:
-	if _soitto_stream != null:
-		return _soitto_stream
-	var rate := 22050
-	var dur := 1.2
-	var n := int(dur * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var iskut := 24.0
-	var viimeinen := int(1.0 * iskut) - 1
-	for i in n:
-		var t := float(i) / rate
-		var v := 0.0
-		var k1 := mini(int(t * iskut), viimeinen)
-		for k in range(maxi(k1 - 3, 0), k1 + 1):
-			var dt := t - float(k) / iskut
-			if dt < 0.0:
-				continue
-			var f := 1480.0 if k % 2 == 0 else 1760.0
-			v += exp(-dt * 18.0) * (sin(TAU * f * dt) * 0.55 + sin(TAU * f * 2.71 * dt) * 0.25 * exp(-dt * 30.0) + sin(TAU * f * 0.5 * dt) * 0.12)
-		v *= 0.32 * clampf((dur - t) / 0.05, 0.0, 1.0)
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32000.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.data = data
-	_soitto_stream = wav
-	return wav

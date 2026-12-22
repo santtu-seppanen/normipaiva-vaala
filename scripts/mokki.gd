@@ -1099,6 +1099,7 @@ func _process(delta: float) -> void:
 	_palju_tick(delta)
 	_santtu_tick(delta)
 	_nuotio_tick(delta)
+	_narina_tick(delta)
 	if tub_fire_on:
 		tub_fire_time -= delta
 		if tub_fire_time <= 0.0:
@@ -1900,7 +1901,7 @@ func _build_waters_and_roads() -> void:
 		mi.material_override = mats[e[1]]
 		mi.set_meta("ground", true)
 		add_child(mi)
-	Sfx.loop_on(self, "water", -14.0).position = Vector3(DOCK_LOCAL.x, water_y(), DOCK_LOCAL.z - 4.0)
+	Sfx.loop_on(self, "tausta_ranta_vene", -6.0).position = Vector3(DOCK_LOCAL.x, water_y(), DOCK_LOCAL.z - 4.0)
 
 
 ## Naapurit OSM-rakennuksina: seinät, harjakatto ja törmäys (oma mökki ja vaja mallinnetaan erikseen).
@@ -2160,11 +2161,24 @@ func _build_shared_roads() -> void:
 		add_child(mi)
 
 
+## Vene hankaa laituria silloin tällöin (kuuluu vain laiturin lähellä).
+var _narina_t := 12.0
+func _narina_tick(delta: float) -> void:
+	_narina_t -= delta
+	if _narina_t > 0.0:
+		return
+	_narina_t = randf_range(22.0, 60.0)
+	var cam := get_viewport().get_camera_3d()
+	var paikka := to_global(Vector3(DOCK_LOCAL.x, water_y() + 0.3, DOCK_LOCAL.z - 4.0))
+	if cam != null and cam.global_position.distance_to(paikka) < 40.0:
+		Sfx.play_at(paikka, "narina", -8.0, randf_range(0.93, 1.05))
+
+
 func _build_lake_and_dock() -> void:
 	if shared == null:
 		_build_waters_and_roads()
 	else:
-		Sfx.loop_on(self, "water", -14.0).position = Vector3(DOCK_LOCAL.x, water_y(), DOCK_LOCAL.z - 4.0)
+		Sfx.loop_on(self, "tausta_ranta_vene", -6.0).position = Vector3(DOCK_LOCAL.x, water_y(), DOCK_LOCAL.z - 4.0)
 	# Laituri: pukit ja lankut rannasta Likaselle (+Z). Rantapää maastoverkon kuivan maan pisteeseen: verkko
 	# viettää rantaviivan ruudussa suoraan järven pohjaan, joten sen keskeltä alkava laituri leijuisi ilmassa.
 	# Laituri nostetaan rantaan (ensure_built lisää y:hyn h:n); pukit ulottuvat järven pohjaan asti.
@@ -2806,7 +2820,7 @@ func _nuotio_paivita() -> void:
 	for k in _nuotio_halot.size():
 		_nuotio_halot[k].visible = k < maxi(n, 2 if on else 0)
 	if on and _nuotio_snd == null:
-		_nuotio_snd = Sfx.loop_on(_nuotio, "fire", -8.0)
+		_nuotio_snd = Sfx.loop_on(_nuotio, "nuotio", -4.0)
 	elif not on and _nuotio_snd != null:
 		_nuotio_snd.queue_free()
 		_nuotio_snd = null
@@ -3344,10 +3358,9 @@ func _build_pump() -> void:
 	B.mesh(pump, B.cyl(0.11, 0.11, 0.28, 12), Vector3(0.05, 0.47, 0), Color(0.15, 0.15, 0.16))
 	B.mesh(pump, B.cyl(0.03, 0.03, 0.08, 6), Vector3(-0.2, 0.42, 0.12), Color(0.9, 0.75, 0.1))
 	B.tube(pump, Vector3(0.0, 0.15, 0.2), Vector3(0.1, -0.3, 1.8), 0.035, Color(0.12, 0.3, 0.12))  # imuletku järveen
-	_pump_sound = Sfx.loop_on(pump, "tractor_engine", -12.0)
+	_pump_sound = Sfx.loop_on(pump, "pumppu", -8.0)
 	if _pump_sound != null:
 		_pump_sound.stop()
-		_pump_sound.pitch_scale = 1.9
 
 
 ## Täyttöletku pumpulta paljulle maaston myötäisesti (näkyy, kun palju täytetään).

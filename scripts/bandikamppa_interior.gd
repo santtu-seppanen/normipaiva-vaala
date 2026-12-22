@@ -60,6 +60,7 @@ func ensure_built() -> void:
 	_build_gear()
 	_build_people()
 	walker = Walker.new()
+	walker.alusta = "linoleum"
 	walker.position = spots.ovi[0]
 	walker.bounds = [Rect2(-HALF + Vector2(0.3, 0.3), HALF * 2.0 - Vector2(0.6, 0.6))]
 	add_child(walker)

@@ -462,7 +462,7 @@ func _place_cane(g: Node3D, t: float) -> void:
 				_swing_done = true
 				var push := target.global_position - _stand.global_position
 				push.y = 0.0
-				Sfx.play_at(body, "punch", -2.0, 0.9)
+				Sfx.play_at(body, "isku", 0.0)
 				hit.emit(push.normalized())
 				_say(2, "Mummo: Ja seuraava osuu päähän!")
 				return

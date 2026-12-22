@@ -1040,7 +1040,7 @@ func start_drive() -> void:
 	_pt = 0.0
 	_v = 0.5
 	_say("Rekka lähtee. Heitä karkit jalkakäytävälle lasten eteen: ei päähän eikä ajoradalle.", 5.0)
-	Sfx.play("horn", -8.0)
+	Sfx.play("torvi", -5.0, 0.82)
 
 
 func _drive(delta: float) -> void:

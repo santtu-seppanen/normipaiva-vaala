@@ -103,10 +103,9 @@ func _start() -> void:
 	mist.material = B.unshaded(Color(0.9, 0.95, 1.0, 0.35))
 	_spray.mesh = mist
 	_canm.add_child(_spray)
-	_buzz = Sfx.loop_on(self, "tractor_engine", -40.0)
+	_buzz = Sfx.loop_on(self, "ampiaiset", -40.0)
 	if _buzz != null:
 		_buzz.position = nest_local
-		_buzz.pitch_scale = 3.2
 	_hiss = Sfx.loop_on(_canm, "wind", -40.0)
 	if _hiss != null:
 		_hiss.pitch_scale = 2.5
@@ -188,7 +187,8 @@ func _tick(delta: float) -> void:
 	_pitch += cos(_t * 6.1) * _anger * 0.003
 	_animate_wasps(delta)
 	if _buzz != null:
-		_buzz.volume_db = lerpf(-24.0, -6.0, _anger)
+		_buzz.volume_db = lerpf(-20.0, -1.0, _anger)
+		_buzz.pitch_scale = 1.0 + 0.18 * _anger  # vihainen parvi surisee korkeammalta
 	_task.text = "Suihkuta pesän suuaukkoon (alhaalla)"
 	_count.text = "Pesä %d %% · myrkkyä %d %% · pistoja %d / %d" % [roundi(_dose / PESA_DOSE * 100.0),
 		roundi(maxf(_can, 0.0) / CAN_S * 100.0), stings, STINGS_MAX]
@@ -201,6 +201,7 @@ func _sting() -> void:
 	_flash.color.a = 0.4
 	_yaw += randf_range(-0.25, 0.25)
 	_pitch += randf_range(-0.15, 0.15)
+	Sfx.play("ampiainen", 0.0, randf_range(0.95, 1.1))
 	Sfx.play("grunt", -2.0, 1.2)
 	_sub.text = "Sinä: \"%s\"" % ["AI! Pisti!", "AU! Niskaan!", "AIJAI! Korvaan!"][mini(stings - 1, 2)]
 	_sub_t = 2.0

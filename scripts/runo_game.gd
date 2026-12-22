@@ -224,8 +224,9 @@ func _process(delta: float) -> void:
 					var n_ok := _results.count("ok")
 					_me.play("Idle", 0.4)
 					if n_ok >= OK_MIN:
-						_cheer = 2.5
-						Sfx.play("win", -6.0)
+						_cheer = 4.0
+						Sfx.play("win", -10.0)
+						Sfx.play("aplodit", -2.0)
 						_say_host("Bravo! %d runoa kolmesta soi oikein. Tervetuloa ensi vuonnakin!" % n_ok, 3.0)
 					else:
 						_say_host("Kiitos rohkeudesta. Runo ei ole kilpailu, mutta harjoitus tekee mestarin.", 3.0)
@@ -258,6 +259,7 @@ func _resolve(kind: String) -> void:
 		"ok":
 			_cheer = 1.6
 			Sfx.play("win_small", -6.0)
+			Sfx.play("aplodit", -9.0)
 			_say_host(KIITOS[_i % KIITOS.size()], 2.4)
 		"riimi":
 			Sfx.play("lose", -12.0)

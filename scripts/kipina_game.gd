@@ -549,7 +549,7 @@ func _build_stove() -> void:
 	fmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_flame_p.material_override = fmat
 	_stove.add_child(_flame_p)
-	_fire_snd = Sfx.loop_on(_stove, "fire", -40.0)
+	_fire_snd = Sfx.loop_on(_stove, "puuhella", -40.0)
 	_fire_snd.stream_paused = true
 	# Kipinät (mänty sylkee luukusta) ja savu (luukusta, kun veto ei riitä).
 	_sparks = CPUParticles3D.new()
@@ -832,7 +832,7 @@ func _strike() -> void:
 	for i in sel_copy:
 		if _stock[i] > 0:
 			_stock[i] -= 1
-	Sfx.play("whoosh", -10.0, 1.6)
+	Sfx.play("tulitikku", -4.0)
 	_match_flame.visible = true
 	get_tree().create_timer(0.5).timeout.connect(func() -> void: _match_flame.visible = false)
 	if _rng.randf() < float(c.ig):
@@ -1039,8 +1039,8 @@ func _animate(delta: float) -> void:
 	_flame_p.scale = Vector3.ONE * (0.6 + 0.9 * f)
 	if _fire_snd != null:
 		_fire_snd.stream_paused = f <= 0.05
-		_fire_snd.volume_db = lerpf(-26.0, -6.0, f)
-		_fire_snd.pitch_scale = 0.9 + 0.5 * f
+		_fire_snd.volume_db = lerpf(-14.0, 6.0, f)
+		_fire_snd.pitch_scale = 0.95 + 0.15 * f
 	var hot := clampf((_temp - 25.0) / 75.0, 0.0, 1.0)
 	var red := clampf((_temp - 72.0) / 28.0, 0.0, 1.0)  # kylki punertuu vasta liian kuumana (yli 72 °)
 	_stove_mat.emission_energy_multiplier = red * red * 0.45

@@ -17,6 +17,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const L := 40.0  # radan pituus
 const START := 18.0  # lähtöpaikat z = -START ja +START
@@ -221,11 +222,7 @@ func _ready() -> void:
 	_cam.fov = 55.0
 	add_child(_cam)
 	_cam.current = true
-	_engine = AudioStreamPlayer.new()
-	_engine.stream = Sfx.stream("engine")
-	_engine.bus = "SFX"
-	_engine.volume_db = -12.0
-	add_child(_engine)
+	_engine = Moottori.soitin(self, "mopo", -7.0)
 	_engine.play()
 	_hud = CanvasLayer.new()
 	_hud.layer = 6
@@ -479,8 +476,7 @@ func _process(delta: float) -> void:
 	_sijoita(dt)
 	_lenna(dt)
 	_kamera(delta, false)
-	var kaasu: float = float(_me.v) / V_MAX
-	_engine.pitch_scale = 0.75 + kaasu * 0.9
+	Moottori.aja(_engine, float(_me.v), 0.8 if _phase == "ajo" else 0.0, dt)
 	if _phase in ["lahto", "ajo"]:
 		_keys.set_text("%s kaasu   %s tähtää sivulle   %s %s   %s lopeta" % [Settings.cap("forward"), Settings.pair("left", "right"),
 			Settings.cap("jump"), "tähtää kilpeen" if _kohde == 1 else "tähtää sankkoon", Settings.cap("mount")])

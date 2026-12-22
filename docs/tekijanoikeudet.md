@@ -5,10 +5,12 @@
 - Kylän kartta (`scripts/map_osm.gd`): © OpenStreetMap-tekijät (ODbL); korkeudet © Maanmittauslaitos
   (korkeusmalli 2 m, CC BY 4.0).
 - Äänet: CC0- ja public domain -äänitteitä OpenGameArtista, Kenneyltä ja Wikimedia Commonsista (lähteet:
-  `assets/sounds/LICENSE.md`). Poikkeus: pyörän räminä ja kolahdukset (`bike_ride.ogg`, `bike_clunk_*.ogg`) – Frick &
+  `assets/sounds/LICENSE.md`). Moottorit, askeleet, taustat, eläimet ja esineet ovat vapaita äänitteitä Internet Archivesta
+  (radio aporee, Sunset Editorial / USC), Wikimedia Commonsista: CC0, public domain, **CC BY 3.0** ja **CC BY-SA
+  3.0/4.0**, tiedostokohtaisesti tekijöineen `assets/sounds/LICENSE_efektit.md`. Poikkeus: pyörän räminä ja kolahdukset (`bike_ride.ogg`, `bike_clunk_*.ogg`) – Frick &
   Traa, Wikimedia Commons (**CC BY-SA 4.0**, muokatut tiedostot samalla lisenssillä).
 - Kaisuan työkoneäänet (`assets/sounds/kone_*.ogg`, `sade.ogg`): syntetisoitu itse (`tools/aanet/rakenna_tyokoneet.py`), ei ulkoisia äänitteitä.
-- Lintubongauksen huudot (`assets/sounds/lintu_*.ogg`): syntetisoitu itse (`tools/aanet/rakenna_linnut.py`) lintuoppaiden sanallisten kuvausten mukaan, ei ulkoisia äänitteitä.
+- Lintubongauksen telkän huuto (`assets/sounds/lintu_telkka.ogg`): syntetisoitu itse (`tools/aanet/rakenna_linnut.py`) lintuoppaiden sanallisten kuvausten mukaan, ei ulkoisia äänitteitä.
 - Suvivirren sävelmä (`scripts/suvivirsi_game.gd`, kevätjuhla Vaalan kirkossa): ruotsalainen koraalisävelmä vuodelta 1697 (tekijä tuntematon, tekijänoikeudesta vapaa), nuotit luettu Wikimedia Commonsin nuottikuvasta `Den blomstertid nu kommer.png` ja 1. säkeen lopun suomalainen toisinto fi.wikipedian Suvivirsi-artikkelin kuvauksesta. Peli soittaa sävelmän itse syntetisoiduilla äänillä (ei äänitteitä) eikä näytä virren sanoja.
 - Tervakanavan sulkupelin lavastus (`scripts/sulku_game.gd`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): `Ämmäkoski_tar_canal_01.jpg`–`03.jpg`, `Kajaani_tar_boat_canal.JPG`, `Kajaani_tar_boat_canal_2.JPG` ja `Tar_boat_in_Kajaani.JPG`. Taustatiedot (sulun kunnostus 1984, kesän tervansoutunäytökset): visitkajaani.fi, arcticlakeland.com ja nationalparks.fi/kajaani/history.
 - 90-luvun tyyliset biisit (`assets/music/kuulokkeet/`, kuulokkeet, lavan disko ja teinien kasettisoittimet),

@@ -146,8 +146,11 @@ func _ready() -> void:
 	add_child(_music)
 	_ring = AudioStreamPlayer.new()
 	_ring.bus = "SFX"
-	_ring.stream = _ring_stream()
-	_ring.volume_db = -10.0
+	_ring.stream = Sfx.stream("puhelin")
+	_ring.volume_db = -4.0
+	_ring.finished.connect(func() -> void:  # uusi soitto, kunnes vastataan tai soittaja luovuttaa
+		if _ring_t >= 0.0:
+			_ring.play())
 	add_child(_ring)
 	# Aamun avaus: tunnari tai ensimmäinen iskelmä soi jo, kun pelaaja istuu alas.
 	_start_song({"song": _songs[0], "req": {}, "ok": true})
@@ -335,7 +338,7 @@ func _tick(delta: float, just: bool, step: int) -> void:
 			_call_t = -1.0
 			_card_open = true
 			_card_i = 0
-			Sfx.play("cloth", -10.0, 1.3)
+			Sfx.play("paperi", -7.0)
 	if _card_open:
 		if step != 0:
 			_card_i = wrapi(_card_i + step, 0, _cards.size())
@@ -408,7 +411,7 @@ func _choose(i: int) -> void:
 		_wrong += 1
 	_cue({"song": song, "req": r, "ok": ok})
 	_round += 1
-	Sfx.play("cloth", -8.0, 1.0)
+	Sfx.play("paperi", -6.0)
 
 
 func _cue(c: Dictionary) -> void:
@@ -471,28 +474,6 @@ func _clock_text() -> String:
 func _dj_anim(a: String) -> void:
 	if _dj != null:
 		_dj.play(a, 0.3)
-
-
-## Puhelimen soittoääni (kaksi lyhyttä pirinää ja tauko), tehty koodissa.
-func _ring_stream() -> AudioStreamWAV:
-	var rate := 22050
-	var n := rate * 3
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in n:
-		var t := float(i) / rate
-		var on := (t < 0.4) or (t > 0.6 and t < 1.0)
-		var v := 0.0
-		if on:
-			v = (sin(TAU * 440.0 * t) + sin(TAU * 480.0 * t)) * 0.25 * (1.0 if fmod(t * 25.0, 1.0) < 0.5 else 0.6)
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 30000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.data = data
-	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	w.loop_end = n
-	return w
 
 
 # --- Studio ----------------------------------------------------------------------------------------------------------

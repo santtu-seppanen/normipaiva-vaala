@@ -68,7 +68,7 @@ func toggle() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		size = get_viewport_rect().size
 		refresh()
-		Sfx.play("cloth", -8.0, 1.1)
+		Sfx.play("paperi", -4.0)
 	_keys.set_text("%s selaa   [Klikkaa kulmaa] käännä   %s sulje" % [Settings.pair("left", "right"), Settings.cap("guide", "Esc")] if visible else "")
 	queue_redraw()
 
@@ -88,7 +88,7 @@ func turn(d: int) -> void:
 	if s == _spread:
 		return
 	_spread = s
-	Sfx.play("cloth", -12.0, 1.6)
+	Sfx.play("paperi", -5.0)
 	queue_redraw()
 
 
@@ -128,7 +128,7 @@ func _gui_input(event: InputEvent) -> void:
 				else:
 					for t in _toc:
 						if (t[0] as Rect2).has_point(event.position):
-							Sfx.play("cloth", -12.0, 1.6)
+							Sfx.play("paperi", -5.0)
 							_spread = int(t[1]) / 2
 							queue_redraw()
 					for l in _links:

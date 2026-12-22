@@ -1,4 +1,8 @@
-# Äänitteet – CC0 1.0 / public domain, paitsi bike_ride ja bike_clunk (CC BY-SA 4.0, alla)
+# Äänitteet
+
+Vuoden 2026 efektit (moottorit, askeleet, taustat, eläimet, esineet) lähteineen ja lisensseineen ovat taulukossa
+[LICENSE_efektit.md](LICENSE_efektit.md): CC0, public domain, CC BY 3.0 ja CC BY-SA 3.0/4.0. Alla muut tiedostot: CC0 1.0 tai
+public domain, paitsi bike_ride, bike_clunk ja bike_root (CC BY-SA 4.0).
 
 | Tiedosto | Lähde |
 |---|---|
@@ -28,7 +32,7 @@
 
 - saw_0–7.wav (pokasahan vedot) ja axe_0–5.wav (kirveen iskut pölkkyyn): CC0, leikattu pidemmistä äänitteistä.
 - shotgun.wav (haulikon laukaus metsästysminipelissä): syntetisoitu tätä peliä varten (kohina, matala jyly ja kaiku), CC0.
-- lintu_kuikka.ogg, lintu_lokki.ogg, lintu_tiira.ogg, lintu_telkka.ogg, lintu_saaksi.ogg (lintubongauksen huudot): syntetisoitu tätä peliä varten (`tools/aanet/rakenna_linnut.py`), CC0.
+- lintu_telkka.ogg (lintubongaus; muut linnut ovat LICENSE_efektit.md:ssä): syntetisoitu tätä peliä varten (`tools/aanet/rakenna_linnut.py`), CC0.
 - breath_0–4.ogg (raskas hengitys): "Heavy breathing 2" – ezwa, Wikimedia Commons,
   https://commons.wikimedia.org/wiki/File:Heavy_breathing_2.ogg (public domain). Leikattu hengityskierroksiksi,
   verkkohurina ja kohina poistettu (`tools/aanet/rakenna_pyora_hengitys.py`).
