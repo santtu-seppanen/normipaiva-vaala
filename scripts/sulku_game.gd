@@ -596,7 +596,7 @@ func _mistake(t: String) -> void:
 	_virheet += 1
 	_shake = 0.35
 	_busy = 0.9
-	Sfx.play("lose", -10.0)
+	Sfx.palaute("virhe")
 	_say(t, 6.0)
 
 
@@ -837,7 +837,7 @@ func _tick_boats(delta: float) -> void:
 				b.sisalla = true
 				if _gate[gout] >= 1.0 and absf(_level - _side_level(gout)) < 0.12:
 					b.tila = "ulos"
-					Sfx.play("win_small", -8.0)
+					Sfx.palaute("onnistuminen")
 			"ulos":
 				target = dir * 44.0
 				vmax = V_LOCK if absf(float(b.x)) < 9.0 + BOAT_HALF + 1.0 else V_ROW
@@ -865,7 +865,7 @@ func _finish_show() -> void:
 	_mode = "vapaa"
 	_me.clear_ik()
 	_me.play("Idle", 0.2)
-	Sfx.play("win" if _grade() == "Kiitettävä" else "win_small", -8.0)
+	Sfx.palaute("voitto" if _grade() == "Kiitettävä" else "onnistuminen")
 	_say("Siinä meni molemmat. Kiitos avusta, tässä vähän vaivanpalkkaa." if _bi >= _boats.size() else "Aika loppui kesken: hoidan loput itse. Kiitos kuitenkin.", 8.0)
 
 

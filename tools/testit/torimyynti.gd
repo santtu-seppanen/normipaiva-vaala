@@ -39,8 +39,15 @@ func _frames(n := 4) -> void:
 
 
 func _snap(suffix: String) -> void:
+	var piirto := RenderingServer.render_loop_enabled  # --nopea: piirto päällä vain kuvan ajan
+	RenderingServer.render_loop_enabled = true
+	get_viewport().disable_3d = false
+	if not piirto:
+		await _frames(2)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	RenderingServer.render_loop_enabled = piirto
+	get_viewport().disable_3d = not piirto
 	print("kuva ", suffix)
 
 
@@ -217,8 +224,8 @@ func run() -> void:
 	await _odota(0.62)
 	await _snap("kaato")
 	await _odota(0.5)
+	var s1: Dictionary = g.state().duplicate(true)  # ennen kuvaa: hitaalla koneella kuva kestää niin kauan, että asiakas ehtii lähteä
 	await _snap("kauppa")
-	var s1: Dictionary = g.state()
 	print("TO kauppa 2,90: %s" % s1)
 	_ok(int(s1.kaupat) == 1 and is_equal_approx(float(s1.tulot), 5.8) and int(s1.varasto.mustikka) == 2, "kauppa pyynnöllä 2 × 2,90 = 5,80 mk")
 	_ok(String(s1.asiakas.get("tila", "")) == "kauppa", "maksava asiakas ei ole enää tinkimässä")

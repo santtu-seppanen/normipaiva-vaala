@@ -127,6 +127,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _phase == "hunt":
 		_time -= delta
+		Sfx.aika(_time)
 		if Input.is_action_just_pressed("mount"):
 			_finish("Lopetit jahdin.")
 		elif Input.is_action_just_pressed("interact"):
@@ -215,11 +216,11 @@ func _kill(a: Dictionary) -> void:
 	a.t = 0.0
 	if sp.get("forbidden", false):
 		_moose = true
-		Sfx.play("lose", -4.0)
+		Sfx.palaute("havio")
 		_finish("HIRVI!? Ei meillä oo hirvilupaa! Santtu ei tykkää tästä yhtään.")
 		return
 	bag.append(a.kind)
-	Sfx.play("win_small", -8.0)
+	Sfx.palaute("onnistuminen")
 	_say("%s – %s" % [sp.nom.capitalize(), HIT_LINES.pick_random()], 2.2)
 
 

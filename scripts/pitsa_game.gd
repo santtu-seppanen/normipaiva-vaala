@@ -353,6 +353,7 @@ func _process(delta: float) -> void:
 				Sfx.play("bell", -6.0, 1.0)
 		"haaste":
 			_time += delta
+			Sfx.aika(AIKA - _time)
 			_tick(delta)
 			if _time >= AIKA:
 				_end(false, false)
@@ -511,14 +512,14 @@ func _end(won: bool, quit: bool) -> void:
 	var record := won and _time < best
 	_result = {"voitto": won, "aika": _time, "siivut": eaten, "ennatys": record, "luovutti": quit}
 	if won:
-		Sfx.play("win", -4.0)
+		Sfx.palaute("voitto")
 		_story = "Koko pitsa %s:ssa! Pitsa talon piikkiin ja kuva seinälle." % _mmss(_time)
 		if record:
 			_story += " UUSI ENNÄTYS (%s oli %s)." % [best_name, _mmss(best)]
 		_cook_say(COOK_LINES.voitto.pick_random())
 		_cook.play("Interact", 0.2)
 	else:
-		Sfx.play("lose", -4.0)
+		Sfx.palaute("havio")
 		_story = ("Luovutit. " if quit else "Aika loppui. ") + "Söit %.1f siivua kahdeksasta. Pitsa maksaa." % eaten
 		_cook_say(COOK_LINES.havio.pick_random())
 	if quit:

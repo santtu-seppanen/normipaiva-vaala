@@ -194,7 +194,7 @@ func _process(delta: float) -> void:
 			if e:
 				cart[next] = EXTRAS[next][1]
 				walker.set_carrying(true)
-				Sfx.play("pickup", -2.0, 0.8)
+				Sfx.nappi("poiminta")
 		_return_logic(EXTRAS)
 	elif _flat(p, BAKERY_SPOT) < 1.2 and not has_paid:
 		var next := ""
@@ -209,7 +209,7 @@ func _process(delta: float) -> void:
 			if e:
 				cart[next] = BAKERY[next][1]
 				walker.set_carrying(true)
-				Sfx.play("pickup", -4.0, 0.9)
+				Sfx.nappi("poiminta")
 		_return_logic(BAKERY)
 	elif vaala and alko and _flat(p, ALKO_SPOT) < 1.5 and not has_paid:
 		var n := alko_count()
@@ -257,7 +257,7 @@ func _process(delta: float) -> void:
 			if e:
 				cart[next] = BREW[next][1]
 				walker.set_carrying(true)
-				Sfx.play("pickup", -4.0, 1.0)
+				Sfx.nappi("poiminta")
 		_return_logic(BREW)
 	elif _flat(p, TARVIKE_SPOT) < 1.2 and not has_paid:
 		var next := ""
@@ -272,7 +272,7 @@ func _process(delta: float) -> void:
 			if e:
 				cart[next] = TARVIKE[next][1]
 				walker.set_carrying(true)
-				Sfx.play("pickup", -4.0, 1.2)
+				Sfx.nappi("poiminta")
 		_return_logic(TARVIKE)
 	elif _flat(p, CANDY_SPOT) < 1.2 and not has_paid:
 		if cart.has(CANDY[0]):
@@ -280,19 +280,19 @@ func _process(delta: float) -> void:
 			if e:
 				cart.erase(CANDY[0])
 				_update_carry()
-				Sfx.play("pickup", -8.0, 0.7)
+				Sfx.nappi("poiminta", -3.0, 0.85)
 		else:
 			hint = "[E] Ota %s (%s mk)" % [CANDY[1], _eur(CANDY[2])]
 			if e:
 				cart[CANDY[0]] = CANDY[2]
 				walker.set_carrying(true)
-				Sfx.play("pickup", -4.0, 1.1)
+				Sfx.nappi("poiminta")
 	elif not has_paid and _flat(p, COOLER_SPOT) < 1.5:
 		hint = "[E] Ota kuutonen keskaria" if not has_beer else "[E] Palauta kuutonen kylmiöön"
 		if e:
 			has_beer = not has_beer
 			_update_carry()
-			Sfx.play("pickup", 0.0 if has_beer else -6.0, 1.0 if has_beer else 0.7)
+			Sfx.nappi("poiminta", 0.0, 1.0 if has_beer else 0.85)
 	elif not has_paid and in_queue and _queue.is_empty():
 		at_till = true  # kauppiaan kanssa puhutaan keskusteluikkunassa (main.gd): maksu, ostokset tiskille, neuvot
 	elif not has_paid and in_queue:
@@ -443,11 +443,11 @@ func _shelf_logic(prod: String, e: bool) -> void:
 	if have == col:
 		bag.erase(prod)
 		_update_carry()
-		Sfx.play("pickup", -8.0, 0.7)
+		Sfx.nappi("poiminta", -3.0, 0.85)
 	else:
 		bag[prod] = col
 		walker.set_carrying(true)
-		Sfx.play("pickup", -4.0, 1.2)
+		Sfx.nappi("poiminta")
 
 
 ## Valittu väri nousee lokerossa esiin.
@@ -463,7 +463,7 @@ func _return_logic(items: Dictionary) -> void:
 	if Input.is_action_just_pressed("bell"):
 		cart.erase(last)
 		_update_carry()
-		Sfx.play("pickup", -8.0, 0.7)
+		Sfx.nappi("poiminta", -3.0, 0.85)
 
 
 ## Kassi kädessä vain, jos siinä on jotain.

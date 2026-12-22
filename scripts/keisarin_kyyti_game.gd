@@ -708,7 +708,7 @@ func tick(delta: float) -> void:
 			if _pt > 3.0:
 				_phase = "loppu"
 				_pt = 0.0
-				Sfx.play("lose", -8.0)
+				Sfx.palaute("havio", -4.0)
 		"perilla":
 			_v = move_toward(_v, 0.0, 2.6 * delta)
 			_s = minf(_s + _v * delta, LEN - 9.0)
@@ -718,7 +718,7 @@ func tick(delta: float) -> void:
 			if _pt > 4.0:
 				_phase = "loppu"
 				_pt = 0.0
-				Sfx.play("win" if _comfort >= float(GRADES[1][0]) else "win_small", -8.0)
+				Sfx.palaute("voitto" if _comfort >= float(GRADES[1][0]) else "onnistuminen")
 		"loppu":
 			if (bot and _pt > 0.8) or (not bot and not auto and _pt > 1.0 and Input.is_action_just_pressed("interact")):
 				_end(false)
@@ -843,7 +843,7 @@ func _drive(delta: float) -> void:
 		_phase = "perilla"
 		_pt = 0.0
 		_say("Oulujärvi! Keisari nousee seisomaan ja katsoo selälle. Vene odottaa laiturissa.", 5.0)
-		Sfx.play("win_small", -8.0)
+		Sfx.palaute("onnistuminen")
 
 
 ## Mukavuuden menetys syyn mukaan (tulosruutu ja testi).

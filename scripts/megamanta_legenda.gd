@@ -243,7 +243,6 @@ func _begin(p: String) -> void:
 			for k in people:
 				var c: Node3D = people[k]
 				c.rotation.y = B.yaw_to(_flat(SEAT - c.position))
-			Sfx.play("pickup", -10.0, 0.7)
 		"paperit":
 			_story = "Heikkinen ei usko. Hän laskee rasvapaperit itse."
 			_piece.visible = false
@@ -316,7 +315,7 @@ func _begin(p: String) -> void:
 			_place(op, Vector3(_board.x - 2.1, 0, _board.z + 1.55), _me.position)
 			_place(pm, Vector3(_board.x + 1.35, 0, _board.z + 1.25), _me.position)
 			op.play("Idle_Talking", 0.1)
-			Sfx.play("win", -4.0)
+			Sfx.palaute("voitto")
 
 
 func _process(delta: float) -> void:
@@ -394,8 +393,7 @@ func _step_lasku() -> void:
 		_hands_on_belly(lean)
 	if _t > 0.95 and not _once.has("gulp"):
 		_once.gulp = true
-		Sfx.play("pickup", -8.0, 0.55)
-		Sfx.play("win_small", -8.0, 1.2)
+		Sfx.palaute("onnistuminen")
 	_me.set_override("spine_01", Vector3.RIGHT, 0.22 * lean)
 	_me.set_override("spine_02", Vector3.RIGHT, 0.16 * lean)
 	_me.set_override("neck_01", Vector3.RIGHT, -0.12 * lean)
