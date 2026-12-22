@@ -91,6 +91,9 @@ func _lista() -> Array:
 	aili["hair_color"] = Color(0.6, 0.45, 0.35)
 	aili["kuka"] = "aili"
 	var sotilas: Variant = load(r + "sotilas.gd")
+	var maatila: Variant = load(r + "maatila_paikka.gd")
+	var kaisua: RefCounted = maatila.kaisua()
+	var kyllonen: Dictionary = sotilas.look((reservi.get("valvoja", {}) as Dictionary).merged({"kuka": "kyllonen"}))
 	var pasanen: Dictionary = sotilas.look((reservi.get("a2", {}) as Dictionary).merged({"kuka": "pasanen"}))
 	return [
 		["Tero", "tero", Looks.TERO], ["Pentti", "pentti", Looks.PENTTI], ["Arto", "arto", Looks.ARTO], ["Pekka", "pekka", Looks.PEKKA],
@@ -112,6 +115,12 @@ func _lista() -> Array:
 		["Hilma (teatteri)", "hilma_teatteri", (teatteri.get("hilma", {}) as Dictionary).get("look", {})],
 		["Matti", "matti", (teatteri.get("matti", {}) as Dictionary).get("look", {})],
 		["Hilma-mummo*", "hilma", hilma, true], ["Aili*", "aili", aili], ["Pasanen*", "pasanen", pasanen],
+		# Lähikuvissa näkyvät roolihahmot (lähikuvaselvitys 2026-12-22).
+		["Kaisuan isäntä", "isanta_kaisua", kaisua.isanta_look], ["Kaisuan emäntä", "emanta_kaisua", kaisua.emanta_look],
+		["Kyllönen*", "kyllonen", kyllonen], ["Portsari", "rasva_portsari", _vakio(r + "rasvanappi_game.gd", "BOUNCER")],
+		["Myyjä", "manta_myyja", _vakio(r + "megamanta_game.gd", "MYYJA")],
+		["Paperimies", "paperimies", _vakio(r + "megamanta_game.gd", "PAPERIMIES")],
+		["Opiskelija", "opiskelija", _vakio(r + "megamanta_game.gd", "OPISKELIJA")],
 	]
 
 

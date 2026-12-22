@@ -81,7 +81,7 @@ const NIMET := {
 	"aili": "aili", "hilma": ["hilma", "hilma_teatteri"], "hilkka": "hilkka", "jarno": "jarno", "tiina": "tiina", "jussi": "jussi",
 	"kemppainen": "kemppainen", "pöllänen": "pollanen", "kauko": "kauko", "aune": "aune", "heikkinen": "heikkinen", "joni": "joni",
 	"esa": "esa", "minttu": "minttu", "matti": "matti", "lönnrot": "lonnrot", "huotari": "huotari", "pasanen": "pasanen",
-	"korhonen": "korhonen"}
+	"korhonen": "korhonen", "kyllönen": "kyllonen", "isäntä": "isanta_kaisua", "emäntä": "emanta_kaisua"}
 ## Keskusteluavain (main.gd TALKERS) -> kasvojen tunnus tai tunnukset (ryhmässä ensimmäinen puhuu rivit, joissa ei ole
 ## nimeä). Tarvitaan, kun keskusteluikkuna avataan ilman hahmoa (sisätilan tiski, tutka) tai hahmoja on monta.
 const PUHUJAT := {
@@ -93,7 +93,8 @@ const PUHUJAT := {
 	"reiska": "reiska", "reiska_laituri": "reiska", "sepi": "sepi", "amis_masa": "masa", "amis_pertza": "pertza",
 	"amis_make": "make_amis", "amis_jipe": "jipe", "pilluralli": "jarno", "hyvastit": ["tiina", "jussi"], "runoviikko": "hilkka",
 	"lomamies": "kemppainen", "kolmio_vaala": ["hevari_tero", "sivikki_timo"], "tyonjohtaja": "pollanen",
-	"mopopojat": ["tunturi_jani", "pakoputki_pete"], "vahtimestari": "reijo"}
+	"mopopojat": ["tunturi_jani", "pakoputki_pete"], "vahtimestari": "reijo", "isanta_kaisua": "isanta_kaisua",
+	"emanta_kaisua": "emanta_kaisua"}
 const RYHMA := "hahmot_3d"  # kaikki hahmot (character.gd setup), myös ne, joilla ei ole kasvoja: kuplan lähimmän haku
 const HETKI_HANTA := 0.8  # repliikin ilme jää näin pitkäksi aikaa puheen jälkeen (s)
 ## Animaatio kertoo tapahtuman: [nimen alku, ilme, voima]. Osuma ja kaatuminen = tuska, lyönti = vihainen, tanssi = hymy.

@@ -7,7 +7,8 @@ tapahtumista (ks. Pelissä). Muilla hahmoilla kasvot ovat liikkumattomat. Avoime
 
 ## Kenellä on kasvot
 
-Nimetyt hahmot käytiin läpi yksitellen 2026-12-22 (käyttäjä päätti jokaisesta). Kasvot on 61 hahmolla; tunnus suluissa.
+Nimetyt hahmot käytiin läpi yksitellen 2026-12-22 (käyttäjä päätti jokaisesta), ja sen jälkeen lisättiin roolihahmot, jotka
+näkyvät lähikuvissa. Kasvot on 68 hahmolla; tunnus suluissa.
 
 - **Päähahmot:** pelaaja, Santtu, Helena, Sinikka, Korpi-Kalle.
 - **Vaala:** Roivainen (`roivainen`, `Ratsia.COP`: myös Kajaanin partion konstaapeli käyttää samaa ulkonäköä ja saa samat
@@ -20,6 +21,9 @@ Nimetyt hahmot käytiin läpi yksitellen 2026-12-22 (käyttäjä päätti jokais
   Jarno, Tiina ja Jussi, alokas Kemppainen, jäänhoitaja Kauko, muikkukeiton Aune, jääkäri Heikkinen, perhokalastajien
   Reijo (`reijo`; sama tunnus on `Looks.REIJO`:lla, vahtimestari Reijolla, jota ei enää ole kartalla), teatterin Hilma
   (`hilma_teatteri`) ja Matti, Lönnrot (Karolineburg), reserviläiset Huotari, Pasanen ja Korhonen.
+- **Lähikuvien roolihahmot:** Kaisuan isäntä ja emäntä (`isanta_kaisua`, `emanta_kaisua`; sadonkorjuun, kylvöjen ja
+  talkoiden välianimaatiot), vääpeli Kyllönen (`kyllonen`, ammunnan loppuruotu), rasvanapin portsari (`rasva_portsari`,
+  luukku: ilme seuraa katsetta `_eyes`), Megamantan myyjä (`manta_myyja`), paperimies ja opiskelija.
 - **Ei kasvoja (päätetty):** kirjastoauton Hilja, Anna-Liisa, Hannu-Matti sekä aseman odotussalin Rane, Make, Nisse ja Jonna.
   Nimettömiltä rooleilta (taksikuski, kauppias, baarimikot ja muut) ei kysytty.
 
@@ -62,8 +66,8 @@ Nimetyt hahmot käytiin läpi yksitellen 2026-12-22 (käyttäjä päätti jokais
   ilmeen. Puhe ja räpytys tulevat aina päälle.
 - **Ruudulle piirretyt kuplat** (iltakivat `ilta_room.gd bubble`: myös Megamanta, disko, lettukestit, löylykisa, klonkku)
   kutsuvat joka ruudulla `Ilmeet.sano_hahmo(hahmo, teksti)`. Minipeli, joka asettaa oman kuplansa kerran (`_say`), kutsuu
-  `Ilmeet.repliikki(hahmo, teksti)`: kirjastoauto (Maire), muikkukeitto (Aune) ja ammunta (reserviläiset). Muut omat kuplat:
-  V-534.
+  `Ilmeet.repliikki(hahmo, teksti)`: kirjastoauto (Maire), muikkukeitto (Aune) ja ammunta (vääpeli ja reserviläiset).
+  Rasvanapin ovella luukun kupla menee portsarille (`rasvanappi_game.gd _door_step`). Muut omat kuplat: V-534.
 
 ## Miten se toimii
 
@@ -117,7 +121,7 @@ nimetön sivuhahmo (taksikuski) ei, kupla, keskusteluikkuna ja ääniryhmä saav
 tulee repliikistä, äänitiedoston pituus rajaa puheen, laulu, kaksi samaa hahmoa, piilotettu hahmo, osuma-animaatio ja asun
 vaihto (`restyle`). Nimetyistä sivuhahmoista: sama etunimi kahdella, lainattu ääniryhmä, keskusteluikkuna ilman hahmoa
 (avain), ryhmän rivit, HUD-viesti ja nimien haku.
-`tools/testit/aja.sh tscn tools/testit/ilmeet_hahmot.tscn` rakentaa 42 nimettyä sivuhahmoa pelin omista ulkonäöistä,
+`tools/testit/aja.sh tscn tools/testit/ilmeet_hahmot.tscn` rakentaa 49 sivuhahmoa pelin omista ulkonäöistä,
 tarkistaa jokaiselta kasvot, tunnuksen, muotoavaimet ja hampaat ja tekee lähikuvien koonnit `koonti_1.png` ja
 `koonti_2.png` (ilmeet vuorotellen). Hahmot, joiden ulkonäkö on kirjoitettu suoraan rakentajaan, eivät ole mukana (V-541).
 `tools/testit/aja.sh scene ilmeet_peli` ajaa saman oikeassa pelissä mökin pihalla (`tools/testit/ilmeet_pelissa.gd`): Santun
