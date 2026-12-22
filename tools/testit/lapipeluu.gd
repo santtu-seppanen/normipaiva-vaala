@@ -973,7 +973,7 @@ func _mopoon() -> void:
 			print("LP santtu: puhe ei auennut (vihje '%s', tila %s)" % [main._hint.text, main.state])
 			await _sulje_valikko()
 			await _sulje_minipeli()
-			for n in main.get_children():  # pingiksestä ei pääse Escillä: pelin oma lopetus (finished), kuten _quit muille
+			for n in main.get_children():  # auki jäänyt pingis: pelin oma lopetus (finished), kuten _quit muille (Esc toimii myös, V-345)
 				if n.get_script() == main.PingisGame:
 					print("LP pingis auki, lopetetaan finished-signaalilla")
 					n.finished.emit(false, 0, 0)

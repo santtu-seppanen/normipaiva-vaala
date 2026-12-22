@@ -12,8 +12,6 @@ var player: Node3D
 var nimismies: Node3D  # jalan jahtaava nimismies (Vaala, mökki): sama pylpyrä
 var mokki: Node3D
 var game: Node  # main.gd: cache_markers()
-var target := Vector3.ZERO
-var show_target := true
 ## Vaalan mopomatka (main.gd asettaa): vaala.gd, mopo ja onko pelaaja Vaalan maailmassa.
 var vaala: Node3D
 var vaala_mopo: Node3D
@@ -110,9 +108,6 @@ func _draw() -> void:
 		_draw_vaala()
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.35, 0.45, 0.28, 0.9))
-	if show_target:
-		var t := _clamp_edge(_w(target))
-		draw_arc(t, 8.0, 0, TAU, 20, Color(1, 0.9, 0.1), 2.5)
 	if _nimismies_ok():
 		_police_icon(_clamp_edge(_w(nimismies.global_position)))
 	if player != null:
