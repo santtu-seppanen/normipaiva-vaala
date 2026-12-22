@@ -115,7 +115,7 @@ func run() -> void:
 	kj.enter_at(at, 0.0)
 	await _frames(20)
 	print("TO vihje '%s'" % kj.hint)
-	_ok(kj.hint.contains("Oma marjapöytä"), "pöydän vihje")
+	_ok(kj.hint.contains("Toripaikka 17: torikauppa klo 8–14"), "pöydän vihje klo 18 (pöytä viety pois)")
 	# Paikka ulkoa vapaalla kameralla: käytävältä ja ylhäältä.
 	var fc := Camera3D.new()
 	fc.far = 2000.0
@@ -128,6 +128,20 @@ func run() -> void:
 	fc.look_at_from_position(pg * Vector3(0.5, 14.0, 4.0), pg * Vector3(0, 0, 1.0))
 	await _frames(4)
 	await _snap("paikka_ylta")
+	# V-321: klo 18 pöytä ja kyltti ovat poissa, klo 9 paikallaan (kajaani.gd set_marjapoyta, main.gd _process in_kajaani).
+	var pn: Node3D = poyta.get_node_or_null("Poyta")
+	var vis18: bool = pn != null and pn.visible
+	var kiinni_ok: bool = pn != null and not vis18 and kj.spots.torimyynti[1].contains("torikauppa klo 8–14")
+	main.clock_min = 9.0 * 60.0
+	await _frames(4)
+	var auki_ok: bool = pn != null and pn.visible and kj.spots.torimyynti[1].contains("Oma marjapöytä")
+	print("TO pöytä klo 18 näkyy %s, klo 9 näkyy %s, vihje '%s'" % [vis18, pn != null and pn.visible, kj.spots.torimyynti[1]])
+	_ok(kiinni_ok and auki_ok, "pöytä vain torikaupan aikaan")
+	fc.look_at_from_position(pg * Vector3(2.6, 2.0, 6.5), pg * Vector3(0, 0.9, 0))
+	await _frames(4)
+	await _snap("paikka_auki")
+	main.clock_min = 18.0 * 60.0
+	await _frames(3)
 	fc.queue_free()
 	kj.walker.visible = true
 	kj.walker.activate_camera()
@@ -256,7 +270,8 @@ func run() -> void:
 	print("TO emäntä lähti %d yrityksen jälkeen, kupla '%s'" % [yritykset, g._bubble])
 	_ok(int(g.state().tyhjin) == 2 and yritykset == 4, "kärsivällisyys loppuu neljännellä liian kovalla pyynnöllä (%d)" % yritykset)
 	var asiakkaat: int = g.state().asiakkaat
-	# Kello kulkee myös pelin aikana: pakkaus lisää pystytyksen ja asiakkaat siihen, mitä kello on nyt.
+	# Kello kulkee pelin aikana kuten muissa minipeleissä, ja pakatessa se täytetään pystytyksen ja asiakkaiden
+	# mallinnettuun kestoon (kulunut aika vähennetään, V-321).
 	var kello1: float = main.clock_min
 	g.quit()
 	await _frames(6)
@@ -265,7 +280,10 @@ func run() -> void:
 	_ok(int(main.bucket.get("mustikka", 0)) == 2 and int(main.bucket.get("puolukka", 0)) == 3 and not main.bucket.has("kantarelli"),
 		"myydyt pois ämpäristä ja korista, loput tallella")
 	_ok(is_equal_approx(main.money, 35.0 + 14.8), "tulot rahoihin (%.2f)" % main.money)
-	_ok(absf(main.clock_min - kello1 - (main.TORI_PYSTYTYS_MIN + main.TORI_ASIAKAS_MIN * asiakkaat)) < 1.0, "kello eteni pystytyksen ja asiakkaiden verran")
+	var malli: float = main.TORI_PYSTYTYS_MIN + main.TORI_ASIAKAS_MIN * asiakkaat
+	var kulunut: float = fposmod(main.clock_min - kello0, 1440.0)
+	print("TO kello: pelin aikana %.1f min, malli %.0f min, yhteensä %.1f min" % [fposmod(kello1 - kello0, 1440.0), malli, kulunut])
+	_ok(absf(kulunut - maxf(malli, fposmod(kello1 - kello0, 1440.0))) < 1.0, "kello eteni pystytyksen ja asiakkaiden verran (ei kahdesti)")
 	_ok("torimyynti" in main.tilat.firsts, "ensikerta kirjattu")
 	var cfg := ConfigFile.new()
 	cfg.load(main.SAVE_PATH)
