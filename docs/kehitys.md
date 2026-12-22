@@ -64,6 +64,11 @@ Santun kasvava pino.
 
 `tools/testit/aja.sh tscn tools/testit/ote.tscn`: sylinteriote (`scripts/ote.gd`, [ote.md](ote.md)): kolme hahmoa pitävät tölkkiä ja pulloa; sormien, peukalon, kämmenen ja tenarin rako esineeseen (OTE-rivit), lähikuvat käsistä ja pysty-otteen kallistus kyynärpään kanssa ja ilman.
 
+`tools/testit/aja.sh tscn tools/testit/ilmeet.tscn [--hahmot=santtu,sinikka] [--iso=nauru,tuska]`: kasvojen ilmeet (`scripts/ilmeet.gd`,
+[ilmeet.md](ilmeet.md)): koontikuvat kahdeksasta ilmeestä edestä, vinosta ja sivulta sekä jokainen kanava yksin; tarkistaa, että
+jokainen kanava liikuttaa kasvoja ja että ilmeet palaavat, kun rungon verkko vaihdetaan. `--video ... --esitys` tekee videon
+räpytyksestä, ilmeiden vaihdosta ja puheesta.
+
 `tools/testit/aja.sh tscn tools/testit/nivelet.tscn`: nivelrajat (`scripts/nivelet.gd`, [nivelet.md](nivelet.md)): kaikkien animaatioiden nivelkulmat kolmella hahmolla (NIVEL, NIVELYLI) ja mahdottomat asennot ennen ja jälkeen rajauksen (TAPAUS-rivit, kuvat `nivelet_*`). `NIVEL_LOKI=1` missä tahansa ajossa tulostaa rajaukset (NIVELRAJA).
 
 `tools/testit/aja.sh tscn tools/testit/rannekello.tscn`: pelaajan rannekello ja rannekoru (`scripts/rannekello.gd`, [rannekello.md](rannekello.md)): lähikuvat kellosta neljältä sivulta ja kaukaa alasti ja verryttelyasussa, seisten ja istuen (`rannekello_<hahmo>_<animaatio>_<suunta>`), rannekoru (`rannekoru_*`) ja ranteen säteet (RANNEKELLO-rivit).
