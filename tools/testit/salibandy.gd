@@ -151,10 +151,12 @@ func run() -> void:
 	var rp: Vector2 = g.players()[0].p
 	await _shot("lahi_juoksu_ylta", Vector3(rp.x + 0.5, 4.2, rp.y + 0.2), Vector3(rp.x + 0.5, 0.0, rp.y + 0.2), false, Vector3(1, 0, 0))
 	g.test_move = Vector2.ZERO
+	# Vastustaja on voinut tehdä maalin tällä välin: maalin jälkeen pelaajat eivät liiku, joten odotetaan aloitusta.
+	await _until(func() -> bool: return g.state().phase == "peli", 300)
 	g.set_player(0, Vector2(9.9, 5.4))
 	await _frames(3)
 	var cp: Vector2 = g.players()[0].p
-	_ok(absf(cp.x) + absf(cp.y) <= g.RX + g.RZ - g.CORNER + 0.01 and cp.x <= g.RX and cp.y <= g.RZ, "viistetty kulma ja laidat pitävät pelaajan kaukalossa (%s)" % cp)
+	_ok(absf(cp.x) + absf(cp.y) <= g.RX + g.RZ - g.CORNER + 0.01 and cp.x <= g.RX and cp.y <= g.RZ, "viistetty kulma ja laidat pitävät pelaajan kaukalossa (%s, %s)" % [cp, g.state().phase])
 	# Peliä tekoälyllä hetki, jotta kuvaan tulee oikea pelitilanne.
 	g.bot = true
 	await _frames(200)

@@ -28,7 +28,8 @@ const POLE := Vector3(-5.6, 0, -0.6)
 const STRIPPARI_LOOK := {"model": "female", "mpfb_kind": "f_strippari", "shirt": Color(0.05, 0.03, 0.05), "pants": Color(0.05, 0.03, 0.05),
 	"shoes": Color(0.05, 0.03, 0.05), "string_bikini": true, "shoe": "sandaali", "glam": true, "glam_hat": false, "bust": 1.8, "bulk": -0.15,
 	"skin": Color(1.0, 0.95, 0.9), "hair": "Hair_Long", "hair_color": Color(0.95, 0.85, 0.55), "height": 1.7, "shine": 0.95, "body_hair_amt": 0.0,
-	"tupsut": true}  # kultaiset nännilaput ja tupsut yläosan alla (tupsut.gd, docs/tupsut.md)
+	"tupsut": true,  # kultaiset nännilaput ja tupsut yläosan alla (tupsut.gd, docs/tupsut.md)
+	"tyyli": "viehkea"}  # liiketyyli: keinuva kävely kapealla raiteella ja seisonta paino yhdellä jalalla (docs/liiketyyli.md)
 const ENTER_LINES := {
 	"domino": "No terve. Portaissa on liukasta, kato jalkoihis.",
 	"marilyn": "Iltaa! Tanssilattia on vapaa, ja tiskillä palvellaan.",
