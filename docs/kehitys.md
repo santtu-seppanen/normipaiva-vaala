@@ -366,6 +366,21 @@ joten ajo vie n. 5–10 min ohjelmistopiirrolla (`GODOT_AIKARAJA=1500`). Kuvia o
 ylhäältä neljästä tanssin hetkestä (asento A, B ja siirtymät) ja lähikuva käärmeen päästä. Käärme on köysi luurangon
 avaruudessa: häntä ja kaula kiinteillä kierteillä kyynärvarsien ympäri, väli pehmeillä tukipisteillä olilla ja niskassa
 ja vartalon kappaleiden pinnalla (`Lapimenot.parts`), pää ohjattu kuutiollisella Bézier-kaarella katsesuuntaan.
+Sen jälkeen riisuminen ja tupsuliike (docs/tupsut.md, `tools/testit/tupsut_testi.gd`; riisuminen alkaa tanssin ajassa
+15 s, vanhojen kuvien jälkeen). Kuvat `_riisu_0_ennen`, `_riisu_1_kurotus`, `_riisu_2_solmu`, `_riisu_2_solmu_sivu`,
+`_riisu_3_auki`, `_riisu_4_pyoritys`, `_riisu_5_heitto`, `_riisu_6_lento`, `_riisu_7_lattialla`, `_riisu_7_lattialla_lahi`,
+`_tupsut_<edesta|sivulta|ylhaalta|rinta_lahi|rinta_sivu_lahi>_<S>` (S = s riisumisen alusta: 12,0 ja 13,8 propellit,
+21,0 samaan suuntaan), `_tupsut_riippuu` (rauhallinen jakso) ja `_tupsut_debug` (törmäyspallot, vatsan taso,
+käsivarsien kapselit). Rivit ja rajat (TESTI VIKA, jos ylittyy): `TUPSU peitto ruuduissa` (joka ruudussa riisumisesta
+alkaen ja joka kuvassa: yläosa piilossa => laput näkyvissä), `TUPSU peitto` (marginaali vähintään 9,5 mm, läpi 0,
+irti 0), `TUPSU kiinnitys` (helmi vs. CPU-skinnaus alle 0,2 mm), `TUPSU tila` (propellit: molemmat vähintään
+1,5 kierrosta/s vastakkaisiin suuntiin; samaan suuntaan: sama etumerkki), `TUPSU ruudunpäivitys` (synteettinen säännöllinen
+heilunta 1,2 Hz / 14 mm, vain lapun kartio esteenä, ajettuna 30, 60 ja 144 Hz:n ruuduin: keskikulman ero enintään 15 % tai 1°), `TUPSU rako` (iho ja käärme ei negatiivinen), `TUPSU hyllyntä paikallaan`
+(tanssi pysäytetty: vaihtelu alle 0,5 mm), `RIISU kädet` (ranne 12–70 mm selän pinnasta solmun aikana, ei käden
+läpimenoja `Lapimenot.mittaa`), `RIISU käärme` (keskiosa alle 0,3 m niskasta, runko yli 0,75 m:n korkeudella) ja
+`RIISU rekvisiitta` (yläosa laskeutunut lavalle 0,1–0,5 m etureunasta). Video: `KAARME_VIDEO=1 KAARME_RIISU=3
+GODOT_AIKARAJA=1200 tools/testit/aja.sh --video scene kaarmetanssi` (riisuminen 3 s:n kohdalla, kamera vaiheiden
+mukaan, 26 s). `KAARME_RIISU=<s>` toimii myös pelissä: riisuminen alkaa s sekuntia esityksen alusta.
 
 `--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), Titty Twisterissä tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
 

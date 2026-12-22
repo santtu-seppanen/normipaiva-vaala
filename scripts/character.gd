@@ -31,6 +31,7 @@ const Mpfb := preload("res://scripts/mpfb_rig.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Lapimenot := preload("res://scripts/lapimenot.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
+const Tupsut := preload("res://scripts/tupsut.gd")
 const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
 const MPFB_SKIN_SHADER := "res://shaders/mpfb_skin.gdshader"
@@ -87,6 +88,9 @@ var _jig := []  # hyllyntä (Elastic.JIGGLE): [osa, luu, piste luun avaruudessa,
 var _jig_valid := false
 var _jig_zero := true  # jiggle_*-uniformit ovat jo nolla
 var jig_mats: Array = []  # MPFB: vaatteiden materiaalit, jotka saavat samat jiggle_*-uniformit kuin iho (_set_jiggle)
+var jig_u := {}  # osa -> viimeksi asetettu jiggle_*-uniformi (verkon = luurangon avaruus; tupsut.gd skin_point)
+var tupsut: Node3D = null  # nännilaput ja tupsut (tupsut.gd, look.tupsut), MPFB-naishahmot
+var _top_mi: MeshInstance3D = null  # MPFB: näkyvä yläosa (set_top_visible)
 
 
 ## look: model, shirt, pants, shoes, skin, hair (tiedoston nimi ilman päätettä tai ""), hair_color,
@@ -97,6 +101,8 @@ func setup(look: Dictionary) -> void:
 	if Mpfb.enabled(look):
 		_setup_mpfb(look)
 		return
+	if look.has("tupsut"):
+		push_warning("look.tupsut: nännilaput ja tupsut vain MPFB-hahmoille (tupsut.gd, V-349)")
 	var kind: String = look.get("model", "male")
 	born_frame = Engine.get_process_frames()
 	shoe_type = Shoes.type_for(look)
@@ -241,6 +247,9 @@ func _setup_mpfb(look: Dictionary) -> void:
 	_jig_valid = false
 	_jig_zero = true
 	jig_mats.clear()
+	jig_u.clear()
+	tupsut = null  # vanha lähti vanhan mallin mukana (restyle)
+	_top_mi = null
 	born_frame = Engine.get_process_frames()
 	anat_on = false
 	shoe_type = String(look.get("shoe", "lenkkari"))
@@ -378,6 +387,18 @@ func _setup_mpfb(look: Dictionary) -> void:
 			if top_mi != null:
 				_mpfb_jiggle_mesh(top_mi, bg)
 				jig_mats.append(top_mi.material_override)
+	_top_mi = top_mi
+	# Nännilaput ja tupsut (tupsut.gd, docs/tupsut.md): rungon hyllyntäkopion päälle, samat luut ja hyllyntä.
+	var tv: Variant = look.get("tupsut", false)
+	if kind.begins_with("f_") and tv != null and not (tv is bool and tv == false):
+		var tp: Node3D = Tupsut.new()
+		if tp.setup(self, look, top_mi):
+			tupsut = tp
+		else:
+			push_warning("tupsut: lappuja ei voitu rakentaa (%s)" % kind)
+			if tp.get_parent() != null:
+				tp.get_parent().remove_child(tp)
+			tp.free()
 	var q: int = Settings.get_v("quality")
 	if q <= 1:
 		for gi in model.find_children("*", "GeometryInstance3D", true, false):
@@ -388,6 +409,31 @@ func _setup_mpfb(look: Dictionary) -> void:
 	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	play("Idle", 0.0)
 	anim.seek(randf() * 2.0, true)
+
+
+## Yläosa päälle tai pois (Titty Twisterin show, kaarmetanssi.gd): MPFB-hahmolla näkyvä yläosa (_top_mi) ja tupsut
+## (helmet ja tupsut esiin riisuttuna). Sisältövarmistin: yläosaa ei riisuta, jos hahmolla ei ole näkyviä nännilappuja
+## (look.tupsut); palauttaa false, kun pyyntö hylättiin.
+func set_top_visible(on: bool) -> bool:
+	if _top_mi == null:
+		return on
+	if not on and (tupsut == null or tupsut.geo.is_empty()):
+		push_warning("set_top_visible(false): hahmolla ei ole nännilappuja (look.tupsut), yläosa jää päälle")
+		return false
+	if not on:
+		tupsut.set_revealed(true)
+		if not tupsut.pasty_visible() and is_visible_in_tree():
+			tupsut.set_revealed(false)
+			push_warning("set_top_visible(false): nännilappu ei näy, yläosa jää päälle")
+			return false
+	_top_mi.visible = on
+	if tupsut != null:
+		tupsut.set_revealed(not on)
+	return true
+
+
+func top_visible() -> bool:
+	return _top_mi == null or _top_mi.visible
 
 
 ## Ilman yläosaa (sauna): MPFB-hahmolla paita piiloon, muuten varjostimen topless-parametri.
@@ -1741,8 +1787,13 @@ func _update_jiggle(delta: float) -> void:
 				_jig.append([part, bi, local, g, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 	var pts := []
 	var jump := not _jig_valid
+	# Pisteet vanhemman avaruudessa paikallisista muunnoksista: maailman koordinaateissa kaukana origosta (Titty Twister
+	# -24000, 24000) float32 pyöristää n. 2 mm:iin, ja erotuksista laskettu kiihtyvyys kohisi (hyllyntä väreili n. 0,5 mm).
+	var to_parent: Transform3D = transform * model.transform * skeleton.transform
+	var par := get_parent() as Node3D
+	var par_basis: Basis = par.global_basis if par != null else Basis()
 	for j in _jig:
-		var p: Vector3 = skeleton.global_transform * (skeleton.get_bone_global_pose(j[1]) * (j[2] as Vector3))
+		var p: Vector3 = to_parent * (skeleton.get_bone_global_pose(j[1]) * (j[2] as Vector3))
 		pts.append(p)
 		jump = jump or p.distance_to(j[6]) > 1.0
 	if jump:  # ensimmäinen ruutu tai teleportti: jousi lepoon
@@ -1760,7 +1811,7 @@ func _update_jiggle(delta: float) -> void:
 		var j: Array = _jig[i]
 		var prm: Dictionary = Elastic.JIGGLE[j[0]]
 		var vel: Vector3 = (pts[i] - j[6]) / delta
-		var acc: Vector3 = ((vel - j[7]) / delta).limit_length(150.0)
+		var acc: Vector3 = par_basis * ((vel - j[7]) / delta).limit_length(150.0)  # maailman suuntiin (painovoima pystyssä)
 		j[6] = pts[i]
 		j[7] = vel
 		var side: float = prm.side
@@ -1802,6 +1853,7 @@ func _reset_jiggle() -> void:
 
 ## Hyllynnän siirto ihoon (body_mat) ja sen mukana liikkuviin vaatteisiin (jig_mats: MPFB:n tiukka yläosa).
 func _set_jiggle(part: String, v: Vector3) -> void:
+	jig_u[part] = v
 	body_mat.set_shader_parameter("jiggle_" + part, v)
 	for m: ShaderMaterial in jig_mats:
 		m.set_shader_parameter("jiggle_" + part, v)

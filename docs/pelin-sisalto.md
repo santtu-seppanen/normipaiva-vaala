@@ -1315,7 +1315,12 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       sandaalit ja kultaiset korvarenkaat) tanssii tangon vieressä **käärmetanssia** (`kaarmetanssi.gd`, `pyyttoni.gd`): 2,3-metrinen albiinotiikeripyton Make (kermanvalkoinen,
       voinkeltaiset laikut, punaiset silmät) kiertyy hännällään vasempaan kyynärvarteen, makaa harteilla niskan takana
       ja nousee oikean käden edestä katsomaan yleisöä; kieli lipoo. Tanssija kiertää lantiota hitaasti ja vaihtaa
-      asentoa: käsivarret sivuilla tai vasen käsi pään yllä ja käärmeen pää kasvojen edessä.
+      asentoa: käsivarret sivuilla tai vasen käsi pään yllä ja käärmeen pää kasvojen edessä. Esitys kestää 2 min:
+      minuutin kohdalla käärmeen kierteet liukuvat olkavarsille, tanssija avaa yläosan solmun selän takana, pyörittää
+      yläosaa käsi ylhäällä pään korkeudella ja heittää sen lavan reunalle yleisöä kohti (yleisö huutaa: "Wuuu!", "Heitä mulle!"). Alla on
+      kultaiset paljettinännilaput, joiden helmistä roikkuvat tupsut; tupsuliikkeessä hartiat ja rinta shimmyävät ja
+      lantio kiertää, ja tupsut pyörivät propelleina vuorotellen vastakkaisiin suuntiin ja samaan suuntaan ("Kato,
+      propellit!"). Esityksen alkaessa yläosa on taas päällä (`tupsut.gd`, `bikini_rekvisiitta.gd`, docs/tupsut.md).
       Lavan edessä E: amatööri-illan **tankotanssi** (`tanko_game.gd`, kerran illassa, 20 min): pelaaja tarttuu tankoon
       (käsien IK) ja tekee kuusi liikettä (kävely, keinahdus, tuulimylly, kiipeäminen, palomiehen liuku, kumarrus).
       Liike onnistuu, kun hyppy-näppäintä painaa rytmipalkin vihreällä; humala heiluttaa merkkiä. Yleisö heittää
