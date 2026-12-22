@@ -4,9 +4,12 @@ uniform vec4 color : source_color = vec4(0.5, 0.5, 0.5, 1.0);
 uniform vec4 stripe_color : source_color = vec4(0.96, 0.96, 0.98, 1.0);
 uniform float stripes = 0.0;
 uniform float triple = 1.0;
+uniform float flannel = 0.0;  // flanellipaita: ruudutus (sama kuosi kuin character.gdshader), napit ja nappilista
 uniform float rough = 0.6;
 uniform float hem_y = 0.97;  // jalat alle tämän, hihat |x| yli sleeve_x
 uniform float sleeve_x = 0.22;
+uniform vec4 pt = vec4(0.0);  // kaarrokkeen leikkaus: V-aukon kärki y, jyrkkyys, yläreuna takana ja edessä (0 = ei leikkausta)
+uniform float lehti = 0.0;  // kauluksen lehti: COLOR.r = varjo, g ja b = tikkaus reunan lähellä
 varying vec3 lpos;
 varying vec3 lnorm;
 // Hyllyntä (V-307): tiukka yläosa liikkuu rinnan mukana (samat uniformit ja painot kuin iholla, character.gd _set_jiggle);
@@ -28,6 +31,12 @@ void vertex() {
 }
 
 void fragment() {
+	if (pt.z > 0.0) {
+		float ed = smoothstep(-0.05, 0.09, lpos.z);
+		if (lpos.y > mix(pt.z, pt.w, ed) || (lnorm.z > 0.0 && abs(lpos.x) < (lpos.y - pt.x) * pt.y)) {
+			discard;
+		}
+	}
 	vec3 c = color.rgb;
 	if (stripes > 0.5) {
 		float s = 0.0;
@@ -39,6 +48,30 @@ void fragment() {
 			s = triple > 0.5 ? max(band(lnorm.z, 0.0, 0.05), max(band(lnorm.z, 0.2, 0.05), band(lnorm.z, -0.2, 0.05))) : band(lnorm.z, 0.0, 0.16);
 		}
 		c = mix(c, stripe_color.rgb, s);
+	}
+	if (flannel > 0.5) {
+		// Ruudut paidan pituus- ja poikkisuuntaan; hihoissa (T-asento, |x| yli sleeve_x) hihan suunta on x ja ympärys z tai y.
+		float hiha = step(sleeve_x, abs(lpos.x));
+		float ymp = abs(lnorm.y) > abs(lnorm.z) ? lpos.z : lpos.y;
+		float poikki = abs(lnorm.x) > 0.75 ? lpos.z : lpos.x;
+		vec2 ck = mix(vec2(poikki, lpos.y), vec2(ymp, lpos.x), hiha) * 11.0;
+		float bx = smoothstep(0.52, 0.56, fract(ck.x)) * smoothstep(0.92, 0.88, fract(ck.x));
+		float by = smoothstep(0.52, 0.56, fract(ck.y)) * smoothstep(0.92, 0.88, fract(ck.y));
+		c *= 1.0 - 0.38 * bx - 0.38 * by;
+		float ohut = max(1.0 - smoothstep(0.012, 0.028, abs(fract(ck.x) - 0.25)), 1.0 - smoothstep(0.012, 0.028, abs(fract(ck.y) - 0.25)));
+		c = mix(c, vec3(0.7, 0.58, 0.28), ohut * 0.4);
+		if (lnorm.z > 0.2 && abs(lpos.x) < 0.016 && hiha < 0.5) {
+			c *= abs(lpos.x) > 0.0135 ? 0.55 : 0.92;  // nappilistan reuna
+			float nappi = length(vec2(lpos.x, (fract(lpos.y / 0.085) - 0.5) * 0.085));
+			c = mix(vec3(0.82, 0.78, 0.68), c, smoothstep(0.0048, 0.0058, nappi));
+		}
+	}
+	if (lehti > 0.5) {
+		c *= COLOR.r;
+		c *= 1.0 - 0.3 * COLOR.g * smoothstep(0.80, 0.84, COLOR.b) * (1.0 - smoothstep(0.86, 0.90, COLOR.b));
+	} else if (pt.z > 0.0) {
+		// Lehden varjo kaarrokkeella: kaulan juuresta alas noin 5 cm.
+		c *= 1.0 - 0.34 * smoothstep(0.062, 0.030, mix(pt.z, pt.w, smoothstep(-0.05, 0.09, lpos.z)) - lpos.y);
 	}
 	ALBEDO = c;
 	ROUGHNESS = rough;

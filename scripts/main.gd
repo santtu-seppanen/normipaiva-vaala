@@ -722,6 +722,7 @@ const TALKERS := {
 	"hakafani": ["Hakan kannattaja", Color(0.95, 0.4, 0.35)],  # Kajaanin Haka kotiottelussa Liikuntapuistossa lauantaina (#51, rikos/haka.gd)
 	"lomamies": ["Alokas Kemppainen", Color(0.65, 0.8, 0.5)],  # lomamiehet Kajaanin asemalaiturilla perjantaina (#54, rikos/lomamiehet.gd)  # Runoviikon runoilta Eino Leinon patsaalla (#55, rikos/runoviikko.gd)  # Kajaanin asemalaiturilla sunnuntai-iltana (#56, rikos/hyvastit.gd)
 	"kolmio_vaala": ["Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45)],
+	"laavun_porukka": ["Joni ja Esa", Color(0.95, 0.75, 0.4)],  # Keskimmäisen laavun nuotiolla (rikos/porukka.gd)
 	"isanta_kaisua": ["Kaisuan isäntä", Color(0.85, 0.75, 0.45)],
 	"emanta_kaisua": ["Kaisuan emäntä", Color(0.9, 0.7, 0.55)],
 	"kalle_rosvo": ["Korpi-Kalle", Color(0.85, 0.68, 0.4)],
@@ -13942,7 +13943,8 @@ func _make_mopo_trip() -> void:
 			return closed_text({"kmarket": "kauppa", "siitari": "siitari", "lava": "lava", "apteekki": "apteekki", "urheilutalo": "urheilutalo"}[id]) if id in ["kmarket", "siitari", "lava", "apteekki", "urheilutalo"] else ""
 		mopo_trip.door_hidden = func(id: String) -> bool: return (id == "kokko" and not _juhannus()) or (id == "viski" and "viski" in viina_found) or \
 			(id == "katko" and asema_katkot.get("vaala", 0) != 1) or (id == "portti" and _lava_pass_now() != "") or (id == "klaffipoyta" and klaffipoyta) or \
-			(id.begins_with("kolmio_") and _kolmio_door_hidden(id)) or (id.begins_with("kamppa_") and rikos_osa("kamppa").ovi() != id)
+			(id.begins_with("kolmio_") and _kolmio_door_hidden(id)) or (id.begins_with("kamppa_") and rikos_osa("kamppa").ovi() != id) or \
+			(id == "laavu" and rikos_osa("porukka").leirissa())  # Joni ja Esa nuotiolla: istuminen ja makkara heidän puheessaan
 		if _paper != null:
 			_paper.mopo_trip = mopo_trip
 
@@ -14014,7 +14016,10 @@ func _santtu_home() -> void:
 
 ## Vaalan omat asiat (_outside_logicista): vihje, mopon mittari, kompassin kohde ja mopon selkään/pois.
 func _vaala_logic() -> void:
-	if not mopo_trip.active or not _vaala_valmis():
+	if not mopo_trip.active:
+		return
+	if not _vaala_valmis():
+		_neittava_logic()
 		return
 	_connect_vaala_mummot()
 	if mopo_trip.vaala.mummot != null:
@@ -14040,6 +14045,25 @@ func _vaala_logic() -> void:
 	_poliisi_logic()
 	_lava_yard_logic()
 	_rikos_tick(Input.is_action_just_pressed("interact"))
+
+
+## Neittävän kartta ennen ensimmäistä Vaalan-matkaa (Vaalan kartta on vielä rakentamatta): ovien vihjeet, mopolta nousu,
+## kompassi rajalle ja ne osat, jotka toimivat ilman Vaalaa (osa.gd neittavalla).
+func _neittava_logic() -> void:
+	if mopo_trip.alue != "neittava":
+		return
+	_hint.text = mopo_trip.hint
+	_mopo_label.text = mopo_trip.status
+	if mopo_trip.target == "siitari":
+		var tg: Vector3 = mopo_trip.target_global()
+		_compass.has_cache = true
+		_compass.cache = Vector2(tg.x, tg.z)
+		_compass.cache_text = "Siitari"
+	_mopo_mount_logic()
+	var e := Input.is_action_just_pressed("interact")
+	for r in rikos:
+		if r.neittavalla:
+			r.tick(e)
 
 
 var _mopo_dry := Vector3.ZERO  # jalan: viimeisin kuiva paikka
@@ -17988,7 +18012,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri", "muutto_kajaani", "oma_auto", "omakotitalo"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; luku 8 (#170): muutto_kajaani (muutto ja loput); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16); oma_auto: auton osto Kajaanista (#131); omakotitalo: Hakakatu 14 (#130)
+const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri", "muutto_kajaani", "oma_auto", "omakotitalo", "porukka"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; luku 8 (#170): muutto_kajaani (muutto ja loput); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16); oma_auto: auton osto Kajaanista (#131); omakotitalo: Hakakatu 14 (#130)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -21719,14 +21743,15 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat":
+				"tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat", "porukka":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
 			# ja kuvat (tools/testit/kalle_keikka.gd). Luku 2 Kaisua (#163): kaisua_luku2 (tools/testit/kaisua_luku2.gd).
 			# Luku 3 tarvikkeet ja kuljetus (#164): tynnyri_tarvikkeet (tools/testit/tynnyri_tarvikkeet.gd); korjauspeli
 			# laavulla (#165): tynnyri_korjaus (tools/testit/tynnyri_korjaus.gd); ensilöylyt ja avaimet (#166): tynnyri_loylyt.
-			# laavu_makkara = laavun makkaranpaisto (V-204, tools/testit/laavu_makkara.gd).
+			# laavu_makkara = laavun makkaranpaisto (V-204, tools/testit/laavu_makkara.gd). porukka = Joni ja Esa laavulla:
+			# kohtaaminen, löylykisa ja illat (tools/testit/porukka.gd).
 			# Vapaat pihahommat: vapaat_hommat = logiikka V1–V12 (tools/testit/vapaat_hommat.gd), vapaat_kuvat = HUD, reppu,
 			# Santun ehdotus, vihje ja laput kuvina (tools/testit/vapaat_kuvat.gd).
 			# Mikään ei saa muuttaa pelaajan tallennusta.
@@ -22741,7 +22766,11 @@ func _maybe_screenshot() -> void:
 								break
 							var want := "iso" if sl.row == 0 else "pieni"
 							if g._held != want:
-								await click.call(g._bag_rect(g._bag.find(want)).get_center())
+								var bi: int = g._bag.find(want)
+								if bi < 0:  # kivet loppuivat pussista (hidas kone: klikkaus ei osunut): ei kaadeta testiä
+									print("TESTI VIKA kiuas: pussissa ei ole kiveä '%s'" % want)
+									continue
+								await click.call(g._bag_rect(bi).get_center())
 							await click.call((sl.rect as Rect2).get_center())
 					"lauteet":
 						for i in 3:

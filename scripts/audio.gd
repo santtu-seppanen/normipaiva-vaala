@@ -145,6 +145,13 @@ const FILES := {
 	"aplodit_sali": [["aplodit_sali.ogg"], false],  # sali
 	"yleiso": [["yleiso.ogg"], false],  # maali jalkapallokatsomossa
 	"pingis": [["pingis_0.ogg", "pingis_1.ogg", "pingis_2.ogg", "pingis_3.ogg", "pingis_4.ogg", "pingis_5.ogg", "pingis_6.ogg", "pingis_7.ogg"], false],  # pallo mailaan ja pöytään
+	# Golf (golf_game.gd): mallinnetut äänet, tools/aanet/rakenna_golf.py.
+	"golf_lyonti": [["golf_lyonti_0.ogg", "golf_lyonti_1.ogg", "golf_lyonti_2.ogg", "golf_lyonti_3.ogg"], false],  # rautamaila ja turve
+	"golf_ohut": [["golf_ohut_0.ogg", "golf_ohut_1.ogg"], false],  # huono osuma kilahtaa
+	"golf_putti": [["golf_putti_0.ogg", "golf_putti_1.ogg", "golf_putti_2.ogg"], false],
+	"golf_reika": [["golf_reika_0.ogg", "golf_reika_1.ogg"], false],  # pallo kahvipurkkiin
+	"golf_nurmi": [["golf_nurmi_0.ogg", "golf_nurmi_1.ogg", "golf_nurmi_2.ogg"], false],  # pallo putoaa nurmelle
+	"golf_viuhu": [["golf_viuhu_0.ogg", "golf_viuhu_1.ogg", "golf_viuhu_2.ogg"], false],
 	"kirjoituskone": [["kirjoituskone_0.ogg", "kirjoituskone_1.ogg", "kirjoituskone_2.ogg", "kirjoituskone_3.ogg", "kirjoituskone_4.ogg", "kirjoituskone_5.ogg", "kirjoituskone_6.ogg", "kirjoituskone_7.ogg"], false],  # yksi lyönti
 	"puhelin": [["puhelin.ogg"], false],  # metallikello, 4,4 s
 	"oksa": [["oksa_0.ogg", "oksa_1.ogg", "oksa_2.ogg"], false],  # katkeaa
