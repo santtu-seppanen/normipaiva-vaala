@@ -308,6 +308,15 @@ yhden ruudun lovi, `vaala.gd _fill_notches`; `--ajo=kohteet` 0 ongelmaa), V-30 p
 Tavoitetaso on hifi: osa pelaajista (myös käyttäjä) pelaa hyvillä kuulokkeilla. Mitattu tiedostoista ja koodista, ei
 kuunneltu. Ks. myös V-279 (lintujen huudot) ja V-376 (sihinä, aplodit).
 
+Korvaajaehdokkaat (87 kohtaa, 177 ehdokasta) ovat tiedostossa `tools/aanet/ehdokkaat.json`: lähde, leikkauskohdat sekunteina,
+ylipäästö, lisenssi ja tekijä. Käyttäjä hyväksyy tai hylkää ne kuuntelusivulla; peliin viedään vain hyväksytyt. Avoinna:
+
+- Vapaata äänitystä ei löytynyt telkälle, kuikalle (vain sukulaislajeja) eikä jääkoneelle; hirvestä on vain heikko riistakameran ääni.
+- 13 ehdokasta (`lataamatta`, mm. Lada 1500 S, harmaakarhu, sääksi, löyly, 16 mm projektori) on Wikimedia Commonsissa, jonka
+  `upload.wikimedia.org` antaa tästä ympäristöstä 429. Sääksen ja kaakkurin (British Library) lisenssi on tarkistamatta.
+- USC / Sunset Editorial -nauhojen yläpää loppuu noin 8–12 kHz:iin (arvio spektrogrammeista), joten ne eivät yksin täytä
+  hifi-tavoitetta. Leikkeet on tarkistettu spektrogrammeista ja mittauksista, ei kuuntelemalla.
+
 | Tunnus | Vak. | Oire | Syy tai arvaus | Toisto |
 |---|---|---|---|---|
 | V-461 | keski | Autojen, mopon, kirjastoauton, kauppa-auton ja muskeliveneen moottori on hyvillä kuulokkeilla pelkkä tasainen bassohumina, ja kannettavan tai puhelimen kaiuttimista se ei käytännössä kuulu. | `car_engine.wav` on lähes pelkkä 43 Hz:n jyly: 95 % energiasta alle 59 Hz ja yli 200 Hz:n osuus −35 dB (muskeliveneen tyhjäkäynnillä, sävel 0,5, −40 dB). Sama 0,86 s:n silmukka kaikissa. | `ffmpeg`-purku ja FFT tiedostosta; käyttö `grep -rn '"engine"' scripts` |
