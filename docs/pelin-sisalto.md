@@ -1392,7 +1392,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       edestä nännilappuineen; sisältövahti varmistaa joka ruudulla, että alaosa on päällä ja laput näkyvät aina, kun
       yläosa on pois (muuten yläosa palaa). Taustalla `slow_stride.ogg`. Kävelyissä (sisääntulo ja kierros) tanssijalla
       on oma liiketyylinsä `viehkea`: lantio keinuu, jalat kulkevat lähes samaa viivaa ja hartiat tekevät vastaliikkeen
-      (`liiketyyli.gd`, [liiketyyli.md](liiketyyli.md)).
+      (`liiketyyli.gd`, [liiketyyli.md](liiketyyli.md)). Sama tyyli on täydellä painolla myös Sinikalla, Helenalla,
+      Mintulla ja Katjalla aina, kun he kävelevät tai seisovat (Siitari, asemalaituri, Uiton laituri, kolmiomittauksen
+      ovet, sytkärin kuvat); istuessa, tanssissa ja mopon kyydissä se on poissa.
       Lavan edessä E: amatööri-illan **tankotanssi** (`tanko_game.gd`, arki-iltoina ma–pe kerran illassa, 20 min; viikonloppuna baarimikko
       kieltää: "Amatööri-ilta on arkena." ja sisääntulon viesti kertoo, onko tänään amatööri-ilta): pelaaja tarttuu tankoon
       (käsien IK) ja tekee kuusi liikettä (kävely, keinahdus, tuulimylly, kiipeäminen, palomiehen liuku, kumarrus).
