@@ -63,7 +63,7 @@ Esitys kestää `SHOW_T` 120 s. Riisuminen alkaa `strip_at` (oletus `STRIP_AT` 6
 | 2,5–3,0 | oikea käsi sivukautta rinnan eteen, vasen tanssiasentoon |
 | 3,0 | yläosa pois (`set_top_visible(false)`) ja oikeaan käteen rekvisiitaksi (kaksi kuperaa kolmiota ja nauhat) |
 | 3,0–4,6 | oikea käsi ylös sivulle pään korkeudelle ja yläosan pyöritys (pieni ympyrä 1,5 kierrosta/s; yläosa riippuu heilurina kädestä) |
-| 4,6–5,1 | heitto eteen yläkautta, irrotus 4,85 s, lentää 0,75 s lavan reunalle 0,25 m sisäpuolelle ja jää sinne |
+| 4,6–5,1 | heitto eteen yläkautta, irrotus 4,85 s, lentää 0,75 s lavan reunalle 0,25 m sisäpuolelle ja jää sinne (lento 1/60 s:n osa-askelin, ei riipu ruudunpäivityksestä) |
 | 5,1–6,6 | käsi takaisin, kierteet kyynärvarsille |
 | 6,6– | tupsuliike: 2 s rauhallinen, 6 s propellit (vastakkaiset suunnat), 2 s rauhallinen, 6 s samaan suuntaan, toistuu |
 

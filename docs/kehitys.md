@@ -392,6 +392,10 @@ läpimenoja `Lapimenot.mittaa`), `RIISU käärme` (keskiosa alle 0,3 m niskasta,
 `RIISU rekvisiitta` (yläosa laskeutunut lavalle 0,1–0,5 m etureunasta). Video: `KAARME_VIDEO=1 KAARME_RIISU=3
 GODOT_AIKARAJA=1200 tools/testit/aja.sh --video scene kaarmetanssi` (riisuminen 3 s:n kohdalla, kamera vaiheiden
 mukaan, 26 s). `KAARME_RIISU=<s>` toimii myös pelissä: riisuminen alkaa s sekuntia esityksen alusta.
+Hitaalla koneella (ohjelmallinen piirto, alle 15 ruutua/s) aja `--kiintea`: tupsujen simulaatio laskee ruudussa enintään 16
+askelta (1/240 s), joten hitaissa ruuduissa tupsut hidastuvat tanssin kelloon nähden, ja `TUPSU tila` jää propelleissa alle
+1,5 kierroksen/s (V-390). Heitetyn yläosan lento (`bikini_rekvisiitta.gd`) jakaa ruudun ajan 1/60 s:n osa-askeliin, joten
+se ei hidastu.
 
 `--scene=amatoori_asu`: amatööri-illan esiintymisasu (`amatoori_asu.gd`, `shaders/nahka.gdshader`): Titty Twisteriin,
 lavalle (`_on_kbaari_acted("lava")`), tarkistaa baarimikon repliikin "Esiintymisasu tulee talon puolesta." (kupla ja

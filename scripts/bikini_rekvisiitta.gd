@@ -78,7 +78,15 @@ func landed() -> bool:
 func _process(delta: float) -> void:
 	if state == HIDDEN:
 		return
-	var dt := minf(delta, 0.05)
+	# Koko ruudun aika tasaisina osa-askelina (enintään 1/60 s): hitaalla koneella lento ei hidastu tanssin kelloon nähden.
+	var n := clampi(ceili(delta * 60.0), 1, 30)
+	for i in n:
+		if state == HIDDEN:
+			return
+		_step(delta / float(n))
+
+
+func _step(dt: float) -> void:
 	_t += dt
 	match state:
 		HELD:
