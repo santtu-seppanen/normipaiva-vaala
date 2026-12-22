@@ -9,12 +9,14 @@ uniform bool helmi = false;
 uniform float paljetti = 0.06;  // paljetin säde levykoordinaateissa (lappu 35 mm -> n. 2,1 mm)
 uniform float valke = 1.0;  // välähdysten voimakkuus
 uniform vec3 jiggle_rinta = vec3(0.0);
+uniform vec3 jiggle_rinta_ero = vec3(0.0);  // rinnat erikseen: vasen +ero, oikea -ero (character.gd _update_jiggle)
+uniform vec4 jiggle_rinta_taso = vec4(1.0, 0.0, 0.0, 0.0);  // taso rintojen välissä / sulautusleveys (_set_jiggle_taso)
 uniform vec3 jiggle_vatsa = vec3(0.0);
 uniform vec3 jiggle_pakara = vec3(0.0);
 varying vec2 disc;
 
 void vertex() {
-	VERTEX += jiggle_rinta * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;
+	VERTEX += (jiggle_rinta + jiggle_rinta_ero * clamp(dot(VERTEX, jiggle_rinta_taso.xyz) + jiggle_rinta_taso.w, -1.0, 1.0)) * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;
 	disc = UV;
 }
 

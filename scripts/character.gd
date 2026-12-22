@@ -30,6 +30,7 @@ const Anatomia := preload("res://scripts/anatomia.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Lapimenot := preload("res://scripts/lapimenot.gd")
+const Liiketyyli := preload("res://scripts/liiketyyli.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
 const Tupsut := preload("res://scripts/tupsut.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
@@ -76,6 +77,9 @@ var lapimenot := true  # kehon omat läpimenot korjataan (Lapimenot, docs/lapime
 var lapimeno_korjaukset := 0
 var nivel_korjaukset := 0  # viimeisen asennon rajattujen luiden määrä (testit)
 var _override_base := {}  # luu-indeksi -> animaation kierto ennen ohitusta (Nivelet.rajaa_kohti)
+## Liiketyyli (set_tyyli, docs/liiketyyli.md): hahmon tapa kävellä ja seistä, laskettuna animaation päälle ennen
+## ohituksia ja IK:ta. Tyhjä = ei tyyliä (asento tulee suoraan animaatiosta).
+var tyyli := {}
 var _current := ""
 var _sway_x := Vector3.ZERO  # hiusten heilahdus (maailma, m), jousi Elastic.spring_step
 var _sway_v := Vector3.ZERO
@@ -85,11 +89,13 @@ var _sway_valid := false
 var _sway_zero := true  # hair_sway-uniformi on jo nolla
 var _sway_local := Vector3.ZERO  # hiusmassan keskipiste Head-luun avaruudessa
 var _head_bone := -1
-var _jig := []  # hyllyntä (Elastic.JIGGLE): [osa, luu, piste luun avaruudessa, voimakkuus, x, v, edell. paikka, edell. nopeus]
+var _jig := []  # hyllyntä (Elastic.JIGGLE): [osa, luu, piste luun avaruudessa, jousen arvot (Elastic.jiggle_params), x, v, edell. paikka, edell. nopeus, puoli (+1 vasen, -1 oikea, 0 yksi jousi)]
 var _jig_valid := false
 var _jig_zero := true  # jiggle_*-uniformit ovat jo nolla
 var jig_mats: Array = []  # MPFB: vaatteiden materiaalit, jotka saavat samat jiggle_*-uniformit kuin iho (_set_jiggle)
 var jig_u := {}  # osa -> viimeksi asetettu jiggle_*-uniformi (verkon = luurangon avaruus; tupsut.gd skin_point)
+var jig_taso := Vector4(1.0, 0.0, 0.0, 0.0)  # taso rintojen välissä / JIG_SAUMA (verkon avaruus, _set_jiggle_taso)
+var _jig_taso := []  # [luu, keskipiste ja vasemmalle osoittava normaali luun avaruudessa, luurangosta verkon avaruuteen]
 var tupsut: Node3D = null  # nännilaput ja tupsut (tupsut.gd, look.tupsut), MPFB-naishahmot
 var ilmeet: Node = null  # päähahmon kasvot (ilmeet.gd, look.kuka): ilmeet, räpytys ja puhuva suu; null muilla
 var _top_mi: MeshInstance3D = null  # MPFB: näkyvä yläosa (set_top_visible)
@@ -210,6 +216,7 @@ func setup(look: Dictionary) -> void:
 	_reset_sway()
 	_sway_zero = true
 	_jig.clear()
+	_jig_taso.clear()
 	_jig_valid = false
 	_jig_zero = true
 	jig_mats.clear()
@@ -260,6 +267,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 	_mpfb_kind = kind
 	# Uusi ulkonäkö (restyle): jouset ja voimakkuudet (bust) alusta, vanhan mallin vaatemateriaalit pois.
 	_jig.clear()
+	_jig_taso.clear()
 	_jig_valid = false
 	_jig_zero = true
 	jig_mats.clear()
@@ -643,6 +651,34 @@ func anim_length(anim_name: String) -> float:
 	return anim.get_animation(anim_name).length
 
 
+## Liiketyyli nimellä (Liiketyyli.TYYLIT) ja painolla 0..1 (osuus tyylin liikkeistä). "" = pois.
+func set_tyyli(nimi: String, paino := 1.0) -> void:
+	Liiketyyli.aseta(self, nimi, paino)
+
+
+## Tyylin osat päälle tai pois (oletus molemmat päällä). Kohtaus, jonka seisontavaiheet ovat omaa koreografiaa animaation
+## perusasennon päällä (kabinetti_show.gd), pitää vain kävelyn: seisonta muuttaisi asentoa, josta koreografia lähtee.
+func set_tyyli_osat(kavely: bool, seisonta: bool) -> void:
+	if not tyyli.is_empty():
+		tyyli.kavely = kavely
+		tyyli.seisonta = seisonta
+
+
+## true, kun kohtaus ohjaa itse runkoa tai jalkoja (nollasta poikkeava ohitus lantiossa tai selässä, jalan IK-ketju):
+## liiketyyli väistyy, jotta se ei muuta kohtauksen omaa koreografiaa. Kulmalla 0 asetettu ohitus ei ohjaa mitään
+## (esim. Tanssiliike.lantio voimakkuudella 0 kävelyn aikana), joten tyyli pysyy päällä. Ohituksia ei poisteta
+## tyylin takia: ne sovelletaan lisäysjärjestyksessä, ja poisto ja uusi lisäys vaihtaisi järjestyksen (pää ennen
+## lantiota), mikä muuttaa kohtauksen asentoja.
+func runko_ohjattu() -> bool:
+	for bone: String in Liiketyyli.RUNKO:
+		if _overrides.has(bone) and not is_zero_approx(float(_overrides[bone][1])):
+			return true
+	for chain in _ik:
+		if str(_ik[chain][0]).begins_with("thigh"):
+			return true
+	return false
+
+
 ## Kiertää luuta hahmon omassa avaruudessa (esim. Vector3.RIGHT = eteen/taakse heilautus) animaation päälle.
 func set_override(bone: String, axis: Vector3, angle: float) -> void:
 	_overrides[bone] = [axis, angle]
@@ -975,6 +1011,8 @@ func refresh_pose() -> void:
 
 
 func _update_pose(delta: float) -> void:
+	if not tyyli.is_empty():
+		Liiketyyli.palauta(self)  # edellisen ruudun tyyli pois ennen animaatiota (ei kerry, vaikka raitaa ei olisi)
 	# Luut, joilla ei ole animaatioraitaa, eivät nollaudu itsestään: palautetaan lepoon ennen animaatiota.
 	for bone in _overrides:
 		var bi := skeleton.find_bone(bone)
@@ -988,6 +1026,8 @@ func _update_pose(delta: float) -> void:
 	anim.advance(delta)
 	if anat_on:
 		Anatomia.pose(self)  # luiden lepoasentopainot ennen ohituksia, jotta ne pinoutuvat päälle
+	if not tyyli.is_empty():
+		Liiketyyli.kayta(self, delta)  # tyyli animaation päälle; ohitukset ja IK pinoutuvat tämän päälle
 	var to_skel := (model.transform * skeleton.transform).basis.inverse()
 	for bone in _overrides:
 		var o: Array = _overrides[bone]
@@ -1444,40 +1484,43 @@ func _apply_ik() -> void:
 		var ia := skeleton.find_bone(c[0])
 		var ib := skeleton.find_bone(c[1])
 		var ic := skeleton.find_bone(c[2])
-		var ga := skeleton.get_bone_global_pose(ia)
-		var gb := skeleton.get_bone_global_pose(ib)
-		var gc := skeleton.get_bone_global_pose(ic)
-		var t: Vector3 = to_skel * c[3]
-		var pole: Vector3 = to_skel * c[4]
-		var a := ga.origin
-		var l1 := a.distance_to(gb.origin)
-		var l2 := gb.origin.distance_to(gc.origin)
-		var to_t := t - a
-		var d := clampf(to_t.length(), 0.01, (l1 + l2) * 0.999)
-		var dir := to_t.normalized()
-		var bend := (pole - a) - dir * (pole - a).dot(dir)
-		if bend.length() < 0.001:
-			bend = (gb.origin - a) - dir * (gb.origin - a).dot(dir)
-		bend = bend.normalized()
-		var cos_a := clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)
-		var knee := a + dir * cos_a * l1 + bend * sqrt(1.0 - cos_a * cos_a) * l1
-		# Kierretään a niin, että b osuu polveen, sitten b niin, että c osuu kohteeseen.
-		var q1 := _arc(gb.origin - a, knee - a)
-		_set_global_rot(ia, Basis(q1) * ga.basis)
-		gb = skeleton.get_bone_global_pose(ib)
-		gc = skeleton.get_bone_global_pose(ic)
-		var q2 := _arc(gc.origin - gb.origin, (a + dir * d) - gb.origin)
-		_set_global_rot(ib, Basis(q2) * gb.basis)
+		ik_ratkaise(ia, ib, ic, to_skel * c[3], to_skel * c[4])
 		var tw: Basis = c[5]
 		if tw != Basis():
 			var ts := to_skel.basis.orthonormalized()
-			gc = skeleton.get_bone_global_pose(ic)
-			_set_global_rot(ic, (ts * tw * ts.inverse()) * gc.basis)
+			_set_global_rot(ic, (ts * tw * ts.inverse()) * skeleton.get_bone_global_pose(ic).basis)
 		if c.size() > 7 and c[6] != null and float(c[7]) > 0.0:
-			gc = skeleton.get_bone_global_pose(ic)
+			var gc := skeleton.get_bone_global_pose(ic)
 			var want: Basis = to_skel.basis.orthonormalized() * (c[6] as Basis)
 			var q := gc.basis.orthonormalized().get_rotation_quaternion().slerp(want.get_rotation_quaternion(), clampf(float(c[7]), 0.0, 1.0))
 			_set_global_rot(ic, Basis(q))
+
+
+## Kahden luun IK luurangon avaruudessa (_apply_ik, Liiketyyli): ketju ia -> ib -> ic kurottaa ic:n kohteeseen t ja
+## taipuu pole-pisteen suuntaan. Kiertää vain luita ia ja ib; ic:n asento jää kutsujalle.
+func ik_ratkaise(ia: int, ib: int, ic: int, t: Vector3, pole: Vector3) -> void:
+	var ga := skeleton.get_bone_global_pose(ia)
+	var gb := skeleton.get_bone_global_pose(ib)
+	var gc := skeleton.get_bone_global_pose(ic)
+	var a := ga.origin
+	var l1 := a.distance_to(gb.origin)
+	var l2 := gb.origin.distance_to(gc.origin)
+	var to_t := t - a
+	var d := clampf(to_t.length(), 0.01, (l1 + l2) * 0.999)
+	var dir := to_t.normalized()
+	var bend := (pole - a) - dir * (pole - a).dot(dir)
+	if bend.length() < 0.001:
+		bend = (gb.origin - a) - dir * (gb.origin - a).dot(dir)
+	bend = bend.normalized()
+	var cos_a := clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)
+	var knee := a + dir * cos_a * l1 + bend * sqrt(1.0 - cos_a * cos_a) * l1
+	# Kierretään a niin, että b osuu polveen, sitten b niin, että c osuu kohteeseen.
+	var q1 := _arc(gb.origin - a, knee - a)
+	_set_global_rot(ia, Basis(q1) * ga.basis)
+	gb = skeleton.get_bone_global_pose(ib)
+	gc = skeleton.get_bone_global_pose(ic)
+	var q2 := _arc(gc.origin - gb.origin, (a + dir * d) - gb.origin)
+	_set_global_rot(ib, Basis(q2) * gb.basis)
 
 
 ## Asettaa luun globaalin kierron muuttamalla vain paikallista kiertoa (paikka ja mittakaava ennallaan).
@@ -1777,6 +1820,7 @@ func _reset_sway() -> void:
 ## suurin siirto), jota ajaa osan luun pisteen kiihtyvyys; voimakkuus vartalosta (Elastic.jiggle_gain). Siirto pehmeästi
 ## rajattu (tanh) ja uniformeina jiggle_*, paino verkon CUSTOM1:ssä. Vain lähellä (LOD-väli 1); kauempana nollataan.
 const JIGGLE_STEP := 1.0 / 240.0
+const JIG_SAUMA := 0.04  # m: vasemman ja oikean rinnan siirron sulautus rintojen välissä
 
 
 func _update_jiggle(delta: float) -> void:
@@ -1787,11 +1831,23 @@ func _update_jiggle(delta: float) -> void:
 		return
 	if _jig.is_empty():
 		for part in Elastic.JIGGLE:
-			var g := Elastic.jiggle_gain(part, body_shape)
+			var jp := Elastic.jiggle_params(part, body_shape)
 			var bi := skeleton.find_bone(Elastic.JIGGLE[part].bone)
-			if g > 0.0 and bi >= 0:
-				var local: Vector3 = skeleton.get_bone_global_rest(bi).affine_inverse() * (Elastic.JIGGLE[part].center as Vector3)
-				_jig.append([part, bi, local, g, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+			if float(jp.max) > 0.0 and bi >= 0:
+				var rest_inv := skeleton.get_bone_global_rest(bi).affine_inverse()
+				var center: Vector3 = Elastic.JIGGLE[part].center
+				var pari := float(jp.pari)
+				if pari > 0.0:
+					# Rinnat erikseen: oma jousi kummallekin, ajopisteenä rinnan keskikohta (vasen = verkon +X).
+					var geo := _mpfb_bust_geo(_mpfb_kind, body_mi) if _mpfb_kind.begins_with("f_") else {}
+					if geo.has("cx"):
+						pari = geo.cx
+					for puoli: float in [1.0, -1.0]:
+						_jig.append([part, bi, rest_inv * (center + Vector3(pari * puoli, 0.0, 0.0)), jp, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, puoli])
+					_jig_taso = [bi, rest_inv * center, (rest_inv.basis * Vector3.RIGHT).normalized(),
+						_puussa(body_mi).affine_inverse() * _puussa(skeleton)]
+				else:
+					_jig.append([part, bi, rest_inv * center, jp, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, 0.0])
 	var pts := []
 	var jump := not _jig_valid
 	# Pisteet vanhemman avaruudessa paikallisista muunnoksista: maailman koordinaateissa kaukana origosta (Titty Twister
@@ -1814,22 +1870,26 @@ func _update_jiggle(delta: float) -> void:
 	var to_mesh := body_mi.global_basis.inverse()
 	var any := false
 	var steps := clampi(ceili(delta / JIGGLE_STEP), 1, 16)
+	var osat := {}  # osa -> [siirtojen summa, summa puolen etumerkillä, jousia]
 	for i in _jig.size():
 		var j: Array = _jig[i]
-		var prm: Dictionary = Elastic.JIGGLE[j[0]]
+		var prm: Dictionary = j[3]  # koon mukaan (iso rinta: matalampi taajuus, vapaampi vaakasuunta)
 		var vel: Vector3 = (pts[i] - j[6]) / delta
 		var acc: Vector3 = par_basis * ((vel - j[7]) / delta).limit_length(150.0)  # maailman suuntiin (painovoima pystyssä)
 		j[6] = pts[i]
 		j[7] = vel
 		var side: float = prm.side
-		acc = Vector3(acc.x * side, acc.y, acc.z * side)  # pääosin pystysuunta
-		var k := pow(TAU * float(prm.hz), 2.0)
-		var c := 2.0 * float(prm.zeta) * sqrt(k)
-		var m: float = float(prm.max) * float(j[3])
+		acc = Vector3(acc.x * side, acc.y, acc.z * side)  # pienellä osalla pääosin pystysuunta
+		# Pysty- ja vaakasuunnalle oma jäykkyys (maailman akselit: y = pysty); muilla osilla sama kumpaankin.
+		var kv := pow(TAU * float(prm.hz), 2.0)
+		var kh := pow(TAU * float(prm.hz_side), 2.0)
+		var k := Vector3(kh, kv, kh)
+		var c := Vector3(sqrt(kh), sqrt(kv), sqrt(kh)) * 2.0 * float(prm.zeta)
+		var m: float = prm.max
 		var x: Vector3 = j[4]
 		var v: Vector3 = j[5]
 		for s in steps:
-			var r := Elastic.spring_step(x, v, acc, k, c, delta / steps)
+			var r := Elastic.spring_step3(x, v, acc, k, c, delta / steps)
 			x = r[0]
 			v = r[1]
 		if x.length() > 3.0 * m:
@@ -1843,9 +1903,41 @@ func _update_jiggle(delta: float) -> void:
 		any = any or x != Vector3.ZERO
 		var xl := x.length()
 		var shown := x * (m * tanh(xl / m) / xl) if xl > 0.0 else Vector3.ZERO  # pehmeä raja: suurin siirto m
-		if x != Vector3.ZERO or not _jig_zero:
-			_set_jiggle(j[0], to_mesh * shown)
+		var o: Array = osat.get(j[0], [Vector3.ZERO, Vector3.ZERO, 0])
+		osat[j[0]] = [(o[0] as Vector3) + shown, (o[1] as Vector3) + shown * float(j[8]), int(o[2]) + 1]
+	if any or not _jig_zero:
+		for part: String in osat:
+			var o: Array = osat[part]
+			_set_jiggle(part, to_mesh * ((o[0] as Vector3) / float(o[2])))  # jousien keskiarvo
+			if int(o[2]) > 1:
+				_set_jiggle(part + "_ero", to_mesh * ((o[1] as Vector3) / float(o[2])))  # puoliero: vasen +, oikea -
+		if not _jig_taso.is_empty():
+			_set_jiggle_taso()
 	_jig_zero = not any
+
+
+## Taso rintojen välissä verkon avaruudessa (rintakehän luun mukana), jaettuna sulautusleveydellä JIG_SAUMA: varjostin
+## ja tupsut.gd skin_point saavat pisteen puolen suoraan (dot(p, xyz) + w, rajattu -1..1; vasen +, oikea -).
+func _set_jiggle_taso() -> void:
+	var m: Transform3D = (_jig_taso[3] as Transform3D) * skeleton.get_bone_global_pose(_jig_taso[0])
+	var c: Vector3 = m * (_jig_taso[1] as Vector3)
+	var n: Vector3 = (m.basis * (_jig_taso[2] as Vector3)).normalized() / JIG_SAUMA
+	jig_taso = Vector4(n.x, n.y, n.z, -n.dot(c))
+	body_mat.set_shader_parameter("jiggle_rinta_taso", jig_taso)
+	for mt: ShaderMaterial in jig_mats:
+		mt.set_shader_parameter("jiggle_rinta_taso", jig_taso)
+
+
+## Solmun muunnos hahmon avaruudessa paikallisista muunnoksista (ei maailman koordinaateista: kaukana origosta float32
+## pyöristää n. 2 mm:iin, ks. _update_jiggle).
+func _puussa(n: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var k: Node = n
+	while k != null and k != self:
+		if k is Node3D:
+			t = (k as Node3D).transform * t
+		k = k.get_parent()
+	return t
 
 
 ## Hyllyntä lepoon (LOD, teleportti, asennon vaihto): uniformit nollaan ja jousi alkaa alusta.
@@ -1856,6 +1948,8 @@ func _reset_jiggle() -> void:
 	_jig_zero = true
 	for part in Elastic.JIGGLE:
 		_set_jiggle(part, Vector3.ZERO)
+		if Elastic.JIGGLE[part].has("pari"):
+			_set_jiggle(part + "_ero", Vector3.ZERO)
 
 
 ## Hyllynnän siirto ihoon (body_mat) ja sen mukana liikkuviin vaatteisiin (jig_mats: MPFB:n tiukka yläosa).

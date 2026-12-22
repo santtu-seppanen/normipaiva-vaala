@@ -335,6 +335,8 @@ static func make(parent: Node3D, look: Dictionary) -> Node3D:
 	if look.get("player", false):
 		c.set_meta("player_body", true)
 		_add_player_gear(c, look)
+	if look.has("tyyli"):
+		c.set_tyyli(look.tyyli, look.get("tyyli_paino", 1.0))  # liiketyyli (liiketyyli.gd)
 	if look.get("glam", false):
 		add_glam(c, look.get("glam_hat", true))
 	if look.get("chaplin", false):
