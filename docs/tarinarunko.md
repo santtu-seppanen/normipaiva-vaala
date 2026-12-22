@@ -370,6 +370,43 @@ on toistuva tapahtuma (luottamus +2/kerta).
 kämpän puhelimeen Kajaanista. Juna, linja-auto ja taksiretket Kajaaniin aukeavat samalla (muut retket ovat auki jo
 näytöksessä II, kuten avainten välianimaatio lupaa).
 
+### Sivujuoni: Laavun porukka (Joni ja Esa)
+
+Päätetty 22.12.2026. Kun mopo on saatu, Neittävällä ei ole tarinassa muuta kuin Santun hommia ja Kaisuan töitä. Joni ja Esa
+antavat syyn palata: korjattu tynnyrisauna saa vakioporukan, ja porukasta tulee sankarin ensimmäiset omat kaverit Santun
+jälkeen. Juoni kulkee Vaalan lukujen rinnalla eikä estä niitä. Salaiseen loppuun 7 (Paapelin isäntä) se vaaditaan, kun
+Neittävän Open on tehty (vaihe 3); siihen asti lopun ehto on ennallaan.
+
+- **Joni** on golfari (hcp 26): valkoinen pikee, vaaleat chinot ja selässä Sandels-laatikosta tehty rinkka. Puhelias, haaveilee
+  isoista, ahne kisoissa.
+- **Esa** on erämies: vihreä flanelli, maastohousut, parta ja saappaat. Vähäpuheinen ja tarkka, piirtää kartat käsin.
+
+**Osa A: Neittävä** (avautuu, kun `tynnyrisauna_tehty`, näytös II ja ensilöylyistä on nukuttu yö):
+
+1. **Kohtaaminen:** laavun nuotio palaa ja saunan piippu savuaa. Joni ja Esa ovat vallanneet saunan eivätkä usko, että sankari
+   korjasi sen. Asia ratkaistaan löylykisalla: kun kestää lauteilla kauemmin kuin toinen heistä, pääsee porukkaan.
+2. **Porukka näkyy Neittävällä:** laavu on heidän leirinsä. Iltaisin nuotiolla on makkaraa ja Sandelsia, päivällä Joni lyö
+   palloja Kaisuan pellon laidassa ja Esa on metsästyslavalla.
+3. **Jonin haave:** Neittävän golfkenttä. Kaisuan isäntä on vihainen, koska heinistä löytyy palloja. Sankari sovittelee
+   (pallot pois pellolta ja talkooapua), Esa piirtää radan, ja kolme reikää rakennetaan.
+4. **Esan yövahti:** susi liikkuu laavun ja Kaisuan lähellä. Vahtiyö nuotiolla, ja Esa opettaa, miten sutta ja karhua väistetään.
+5. **Neittävän Open:** Joni, Esa, Santtu, Korpi-Kalle ja Kaisuan isäntä kisaavat, illalla saunotaan. Legendaarinen hetki.
+6. **Kisojen jälkeen:** golf, löylykisa ja laavuillat jäävät toistettaviksi, ja molemmat tulevat mökkibileisiin.
+
+**Osa B: Vaalan tuparit** (avautuu, kun kämppään on muutettu ja porukka on tuttu):
+
+1. **Kutsu** kämpän puhelimesta tai laavulla; vieraat haetaan mopolla yksi kerrallaan, Joni rinkka selässä.
+2. **Ilta kämpässä** riippuu kämpästä: Kiertotiellä naapuri koputtaa seinään ja meteli syö takuuta, matkustajakodissa vieraat
+   hiipivät emännän ohi, aseman kämpälle tulevat mopopojat kutsumatta ja Roivainen voi ratsata.
+3. **Siitari:** kolmen miehen karaoke. Esa laulaa vasta kolmannen kaljan jälkeen.
+4. **Vaalan yögolf:** Siitarilta torille keskellä yötä. Väylä on kylän raitti; ikkunat, autot ja Roivainen ovat esteitä. Sama
+   golfpeli kuin Neittävällä.
+5. **Aamu:** Joni nukkuu lattialla ja Esa ulkona ("sisällä on liian kuuma"). Lahjat jäävät kämppään näkyviin: hirvensarvet ja
+   Sandels-laatikosta tehty lamppu. Sen jälkeen he soittavat silloin tällöin.
+
+**Tekojärjestys:** (1) kohtaaminen ja porukka näkyviin, (2) golfpeli ja kolme reikää, (3) yövahti ja Neittävän Open, (4) tuparit ja
+yögolf. Golf tehdään kunnolla heti, koska sitä käytetään kahdessa paikassa.
+
 ---
 
 ## Näytös III: Kajaani
