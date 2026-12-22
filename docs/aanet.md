@@ -57,17 +57,33 @@ salissa `aplodit_sali`, radion jääkiekkoyleisö `yleiso`, kinojen kone `projek
 
 ## Palauteäänet (ehdokkaat, ei vielä pelissä)
 
-Äänet, jotka eivät kuulu ympäristöstä: tulokset, tarina, varoitukset ja käyttöliittymä. Ne tehdään kanteleella,
-haitarilla, huuliharpulla, puukapuloilla ja paperilla, ja jokaisesta on 1–4 muunnelmaa.
+Äänet, jotka eivät kuulu ympäristöstä: tulokset, tarina, varoitukset ja käyttöliittymä. Tyyli on humppabändi (kotiurut,
+toiset urut, haitari, sähköbasso, rummut ja HEI!/HEP!-huudot) ja 90-luvun tanssimusiikki. Ensimmäinen kierros (kantele,
+huuliharppu, puukapulat) hylättiin, koska se kuulosti fantasiaseikkailulta: vältä helisevää näppäilyä, nousevia
+arpeggioita ja pitkää kaikua. Äänet ovat kuivia, lyhyitä ja humoristisia.
 
-- `python3 tools/aanet/rakenna_palaute.py KANSIO [kohta ...]` tekee ehdokkaat (48 kHz, 24 bittiä, stereo; tarvitsee
-  numpyn, scipyn ja ffmpegin, noin 35 s). Tavoitetasot ovat `kohta()`-kutsuissa: iso voitto −17 LUFS, valikossa
-  liikkuminen −34 LUFS.
-- Soittimet ovat `tools/aanet/soittimet.py`:ssä. Ne lasketaan, ulkoisia äänitteitä ei ole; paperi leikataan pelin omista
-  sivunkäännöistä (`paperi_*.ogg`, CC0).
-- Sävellaji a-molli, tempo 147,5 ja sointukulku ovat tunnarista, sävelmät omia.
-- Kohdat: onnistuminen, voitto, virhe, havio; idea, tehtava, legenda, luku, paiva; vaara, aika, huono_olo; liike,
-  valinta, puhe, poiminta, viesti, mittari (muunnelma 0 nousee, 1 laskee).
+- Kaikki on a-mollissa, koska lähes kaikki pelin biisit ovat: ääni sopii soivan musiikin päälle. Humpan komppi on sama kuin
+  tunnarissa: basso vuorottelee pohjasävelen ja kvintin välillä, sointu tulee iskujen väliin.
+- 18 kohtaa, kustakin kolme ehdokasta (1–4 muunnelmaa): humppa, ysäri ja pätkä pelin omasta biisistä (pienissä äänissä
+  biisin tilalla kolmas soitin). Tasot ovat `ehdokas()`-kutsuissa: iso voitto −17 LUFS, valikossa liikkuminen −34 LUFS.
+- `tools/aanet/erota_raidat.py` erottaa biiseistä laulun, basson, rummut ja muut (Demucs, kerran, muutama minuutti).
+- `RAIDAT=... python3 tools/aanet/rakenna_humppa.py KANSIO [kohta ...]` tekee ehdokkaat (44,1 kHz, 24 bittiä, stereo; numpy,
+  scipy, soundfile, ffmpeg). Kaikki 119 tiedostoa tulevat noin minuutissa, neljässä osassa rinnakkain noin 20 sekunnissa.
+- `humppabandi.py` on soittimet ja miksaus (huone 0,35 s, ylätaajuuksien korostus biisien tasolle), `sovitin.py` komppi,
+  johtoääni ja leikkaukset, `rakenna_humppa.py` kohdat.
+
+Soitinten äänitteet (vain tekovaiheessa, eivät ole repossa). Kun ehdokas hyväksytään peliin, sen lähteet kirjataan
+tiedostoihin `assets/sounds/LICENSE.md` ja `docs/tekijanoikeudet.md`:
+
+| Soitin | Lähde | Lisenssi |
+|---|---|---|
+| Piano, toiset urut | FreePats General MIDI 2022-10-26 (`FREEPATS_SF2`): roberto@zenvoid.org, Strix SoundFont Team | CC0 (kokoelma GPLv3+, sävellyspoikkeus) |
+| Sähköbasso | FreePats General MIDI: FlameStudios (Gary Campion) | GPLv3+, sävellyspoikkeus |
+| Haitari, orkesteri-isku | MuseScore General 0.2.1 (Debian `musescore-general-soundfont-lossless`, `MUSESCORE_SF2`): Frank Wen, Michael Cowgill, S. Christian Collins | MIT |
+| Rummut | Hydrogen ColomboAcousticDrumkit (Debian `hydrogen-drumkits`, `HYDROGEN_KITS`): Marcos Guglielmetti | GPLv2+, sävellyspoikkeus |
+| Lehmänkello, taputus | Hydrogen rumpf_kit_z01_h2: Emanuel Rumpf | CC BY 3.0 |
+| Kotiurut, syntikat, konerummut, rave-torvi, kännykkä | laskettu `humppabandi.py`:ssä | oma |
+| HEI!, HEP! ja biisien pätkät | pelin omat kappaleet | kuten kappaleilla |
 
 ## Testit
 
