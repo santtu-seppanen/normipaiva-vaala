@@ -12,6 +12,8 @@ varying vec3 lnorm;
 // Hyllyntä (V-307): tiukka yläosa liikkuu rinnan mukana (samat uniformit ja painot kuin iholla, character.gd _set_jiggle);
 // muissa vaatteissa ei ole CUSTOM1:tä (paino 0).
 uniform vec3 jiggle_rinta = vec3(0.0);
+uniform vec3 jiggle_rinta_ero = vec3(0.0);  // rinnat erikseen: vasen +ero, oikea -ero (character.gd _update_jiggle)
+uniform vec4 jiggle_rinta_taso = vec4(1.0, 0.0, 0.0, 0.0);  // taso rintojen välissä / sulautusleveys (_set_jiggle_taso)
 uniform vec3 jiggle_vatsa = vec3(0.0);
 uniform vec3 jiggle_pakara = vec3(0.0);
 
@@ -22,7 +24,7 @@ float band(float n, float center, float half_w) {
 void vertex() {
 	lpos = VERTEX;
 	lnorm = NORMAL;
-	VERTEX += jiggle_rinta * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;  // raidat siirtoa edeltävästä paikasta
+	VERTEX += (jiggle_rinta + jiggle_rinta_ero * clamp(dot(VERTEX, jiggle_rinta_taso.xyz) + jiggle_rinta_taso.w, -1.0, 1.0)) * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;  // raidat siirtoa edeltävästä paikasta
 }
 
 void fragment() {

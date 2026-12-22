@@ -75,6 +75,13 @@ räpytyksestä, ilmeiden vaihdosta ja puheesta.
 
 `tools/testit/aja.sh tscn tools/testit/lapimenot.tscn`: kehon omat läpimenot (`scripts/lapimenot.gd`, [lapimenot.md](lapimenot.md)): kaikki animaatiot neljällä saunahahmolla, läpimenot ennen korjausta ja sen jälkeen (LAPIMENO-rivit, yhteenveto yli 10 mm:n jäänteistä), korjauksen hinta istuessa ja seistessä sekä kuvat kuudesta pahimmasta ennen ja jälkeen (`lapimeno_<n>_ennen/_jalkeen`). `LAPIMENOT_LOKI=1` missä tahansa ajossa tulostaa korjaukset, `LAPIMENOT_POIS=1` ohittaa ne.
 
+`tools/testit/aja.sh tscn tools/testit/hyllynta.tscn`: rintojen hyllyntä ([hyllynta.md](hyllynta.md)): tanssija, Sinikka ja
+vertailuhahmo (`bust` 1,0) pareittain, toisella vanha yhteinen jousi ja toisella koon mukaiset jouset kummallekin rinnalle.
+Liikkeet seisonta, ravistus (shimmy), ravistuksen loppu, kävely, hölkkä ja juoksu askelletaan käsin (1/60 s), joten luvut
+toistuvat. `HY`-rivit: suurin siirto akseleittain ennen ja jälkeen, näkyvä liike maailmassa, rintojen keskinäinen ero ja
+vaimenemisaika; radat `rata_<hahmo>_<liike>.csv` jousen arvojen sovitukseen (`tools/testit/hyllynta_sovitus.py`). Kuvat
+tanssijasta liikkeiden ääriasennoista; `--video` tallentaa vertailun rinnakkain (ennen ja jälkeen).
+
 `tools/testit/aja.sh tscn tools/testit/liiketyyli.tscn`: liiketyyli (`scripts/liiketyyli.gd`, [liiketyyli.md](liiketyyli.md)): sama hahmo
 vierekkäin ilman tyyliä ja tyylillä (tanssija, Sinikka painolla 0,6, mies vain mittauksena). LT-rivit: raide, lantion
 siirto, kallistus ja kierto, hartioiden vastaliike, pään vakaus, tukijalan liukuma, jalkapohjan korkeus, nivelrajaukset,
