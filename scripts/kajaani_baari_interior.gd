@@ -13,6 +13,7 @@ const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Kaarmetanssi := preload("res://scripts/kaarmetanssi.gd")
 const MakenKuristus := preload("res://scripts/maken_kuristus.gd")
+const Kabinetti := preload("res://scripts/kabinetti.gd")
 
 const HALF := Vector2(7.5, 4.6)
 const SEAT_Y := 0.48  # _chair: istuimen yläpinta
@@ -88,6 +89,7 @@ var stage_dancer: Node3D  # Titty Twisterin tanssija (piiloon amatööriesitykse
 var stage_snake: Node  # tanssijan käärmetanssi (kaarmetanssi.gd)
 var bouncer: Node3D
 var kuristus: Node  # Maken kuristus: hälytys ja portsari (maken_kuristus.gd)
+var kabinetti: Node3D  # Titty Twisterin verhottu nurkkaus (kabinetti.gd, kabinetti_show.gd)
 var _chat_t := 6.0
 var _t := 0.0
 
@@ -579,7 +581,7 @@ func _build_titty() -> void:
 		var neon := B.mesh(self, B.boxm(Vector3(2.4, 0.05, 0.05)), Vector3(1.0 + i * 0.1, 2.2 - i * 0.18, HALF.y - 0.12), Color.WHITE)
 		neon.material_override = B.unshaded([Color(1.0, 0.2, 0.6), Color(0.3, 0.6, 1.0), Color(1.0, 0.2, 0.6)][i])
 	var cocktail := B.sign_plate(self, "SHOW 22.00", Color(0.08, 0.02, 0.06), Color(1.0, 0.3, 0.55), 0.22, 40, Color(1.0, 0.3, 0.55))
-	cocktail.position = Vector3(HALF.x - 0.13, 2.0, -1.5)
+	cocktail.position = Vector3(HALF.x - 0.13, 2.0, -1.0)  # kabinetin etuseinän (z -2,0) edessä
 	cocktail.rotation.y = -PI / 2.0
 	var rules := B.sign_plate(self, "EI KOSKETA ESIINTYJÄÄ", Color(0.97, 0.95, 0.9), Color(0.6, 0.05, 0.1), 0.12, 22)
 	rules.position = Vector3(STAGE.end.x - 0.2, STAGE_Y + 2.1, STAGE.end.y + 0.02)
@@ -594,6 +596,19 @@ func _build_titty() -> void:
 		_lights.append(_light(POLE + Vector3(1.2, 2.6, -1.4 + i * 1.4), [Color(1.0, 0.15, 0.4), Color(0.6, 0.2, 1.0), Color(1.0, 0.3, 0.2)][i], 1.0, 4.5))
 	_light(Vector3(0, 2.5, -2.6), Color(1.0, 0.35, 0.45), 0.5, 6.0)
 	_light(Vector3(2.0, 2.5, 1.5), Color(0.9, 0.3, 0.5), 0.4, 6.0)
+	kabinetti = Kabinetti.new()
+	add_child(kabinetti)
+	kabinetti.rakenna()
+
+
+## Kabinetin E-piste (Maken pelastuksen jälkeen samana iltana, main.gd _kabinetti_day).
+func kabinetti_auki(on: bool) -> void:
+	if kabinetti == null:
+		return
+	if on:
+		spots["kabinetti"] = [Kabinetti.PISTE, "[E] Kabinetti (Tiffany odottaa)"]
+	else:
+		spots.erase("kabinetti")
 
 
 ## Amatööriesitys alkaa tai loppuu: tanssija väistää lavan takanurkkaan (ja palaa tankoon).
