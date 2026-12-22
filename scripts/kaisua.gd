@@ -597,7 +597,7 @@ func _rain_tick(delta: float) -> void:
 		if cam != null:
 			_rain.global_position = cam.global_position + Vector3(0, 9.0, 0) - cam.global_basis.z * 6.0
 		_rain_snd.stream_paused = rain_amount <= 0.01
-		_rain_snd.volume_db = linear_to_db(maxf(rain_amount, 0.001)) - 6.0
+		_rain_snd.volume_db = linear_to_db(maxf(rain_amount, 0.001)) + 1.0
 	var wet := snappedf(rain_amount, 0.05)
 	if wet != _wet:
 		_wet = wet
@@ -1868,7 +1868,7 @@ func _fuel_action(v: Ajoneuvo, e: bool) -> String:
 	if Vector2(vp.x - tg.x, vp.z - tg.z).length() < (6.5 if v == puimuri else 4.5) and v.fuel < 0.97:
 		if e:
 			v.fuel = 1.0
-			Sfx.play_on(v, "water", -4.0, 0.45)
+			Sfx.play_on(v, "hana_vesi", -6.0, 0.7, 4.0)
 			message.emit("Tankki täynnä dieseliä. Isäntä kirjaa litrat vihkoon.", 2.5)
 		return "%s Tankkaa diesel täyteen" % Settings.cap("interact")
 	if v.fuel <= 0.0:
@@ -1895,7 +1895,7 @@ func _diesel_walk_logic(walker: Node3D, p: Vector3, e: bool) -> String:
 					veh.fuel = minf(1.0, veh.fuel + 0.35)
 					_kanister = false
 					walker.set_kanister(false)
-					Sfx.play_on(veh, "water", -4.0, 0.6)
+					Sfx.play_on(veh, "hana_vesi", -6.0, 0.8, 3.0)
 					message.emit("Kanisterillinen tankkiin: diesel %d %%." % roundi(veh.fuel * 100.0), 2.5)
 				return "%s Kaada kanisteri %s tankkiin" % [Settings.cap("interact"), "traktorin" if veh == traktori else "puimurin"]
 		if Vector2(p.x - tl.x, p.z - tl.z).length() < 2.5:
@@ -1910,7 +1910,7 @@ func _diesel_walk_logic(walker: Node3D, p: Vector3, e: bool) -> String:
 		if e:
 			_kanister = true
 			walker.set_kanister(true)
-			Sfx.play_on(_diesel, "water", -6.0, 0.7)
+			Sfx.play_on(_diesel, "hana_vesi", -8.0, 0.8, 3.0)
 			return ""
 		return "%s Täytä dieselkanisteri (20 l)" % Settings.cap("interact")
 	return ""

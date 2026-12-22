@@ -9,6 +9,7 @@ extends CharacterBody3D
 const B := preload("res://scripts/build.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const Terrain := preload("res://scripts/terrain.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const COLORS := [Color(0.85, 0.85, 0.87), Color(0.08, 0.08, 0.1), Color(0.15, 0.25, 0.5), Color(0.55, 0.56, 0.58),
 	Color(0.5, 0.1, 0.1), Color(0.2, 0.35, 0.25), Color(0.75, 0.7, 0.55), Color(0.9, 0.9, 0.9)]
@@ -81,8 +82,8 @@ func _ready() -> void:
 		malli = Vehicles.MALLIT.pick_random()
 		Vehicles.henkiloauto(self, malli, color)
 		Vehicles.kuski(self, malli)  # kuski ratissa (ISTUIMET, kuten Volvossa)
-	_engine = Sfx.loop_on(self, "engine", -10.0)
-	_engine.pitch_scale = randf_range(0.85, 1.1)
+	_engine = Moottori.silmukka(self, "auto", -5.0)
+	_engine.set_meta("saato", randf_range(0.78, 0.86) if van else randf_range(0.88, 1.1))  # jokainen auto hieman omalla äänellään
 	if not can_process():
 		_engine.stop()
 
@@ -154,8 +155,9 @@ func _physics_process(delta: float) -> void:
 			want = 0.0  # pelaaja edessä: jarrutus ja tööttäys
 			_honk_t -= delta
 			if _honk_t <= 0.0:
-				Sfx.play_on(self, "horn", 0.0, randf_range(0.9, 1.1))
-				_honk_t = randf_range(1.5, 2.5)
+				# Vauhdilla kohti: torvi pohjassa ohi asti, hiljaa ajava antaa lyhyet töräykset.
+				Sfx.play_on(self, "torvi_ohi" if absf(_speed) > 14.0 else "torvi", 2.0, randf_range(0.95, 1.05))
+				_honk_t = randf_range(2.5, 4.0) if absf(_speed) <= 14.0 else 7.0
 		# Osuma: pelaaja auton ääriviivojen sisällä ja auto liikkuu.
 		# Pelaaja kaapatussa autossa (car): kolarin hoitaa rikos/autovarkaus.gd, ei alle jäämistä.
 		if tgt.get("car") != true and absf(_speed) > BUMP_SPEED and ahead > -2.4 and ahead < 2.6 and side < 1.25:
@@ -163,7 +165,7 @@ func _physics_process(delta: float) -> void:
 				hit.emit()
 			elif tgt.has_method("stun") and not tgt.is_stunned():
 				tgt.stun(to.normalized() if to.length() > 0.1 else fwd)
-				Sfx.play_on(self, "horn", 0.0, 0.8)
+				Sfx.play_on(self, "torvi", 2.0, 0.94)
 			_speed = 0.0
 	var follow := _follow_speed(fwd)
 	if tuunattu >= 0:
@@ -183,7 +185,7 @@ func _physics_process(delta: float) -> void:
 	elif not _nodes.is_empty():
 		_drive_graph(delta)
 	if _engine != null:
-		_engine.pitch_scale = 0.8 + clampf(_speed / 16.0, 0.0, 1.0) * 0.6
+		Moottori.aja(_engine, _speed, 1.0 if want > _speed + 0.2 else (0.3 if want > 0.5 else 0.0), delta)
 
 
 ## Edellä samaan suuntaan ajava ajoneuvo: nopeus, jolla pysähdytään FOLLOW_GAP päähän siitä.

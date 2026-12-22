@@ -371,8 +371,8 @@ func _process(delta: float) -> void:
 	if maalaa:
 		_suhina_t -= delta
 		if _suhina_t <= 0.0:
-			Sfx.play("whoosh", -14.0, 1.6 + randf() * 0.2)
-			_suhina_t = 0.16
+			Sfx.play("spray", -10.0)
+			_suhina_t = 1.3  # suihkaus kestää noin 2 s: päällekkäin yhtenäinen suhina
 	if _likainen:
 		tex.update(img)
 		_likainen = false

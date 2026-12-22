@@ -7,6 +7,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const DrunkWobble := preload("res://scripts/drunk_wobble.gd")
 const Ote := preload("res://scripts/ote.gd")
+const Alusta := preload("res://scripts/alusta.gd")
 
 const WALK := 2.3
 const RUN := 5.4
@@ -19,6 +20,9 @@ const JUMP_SPEED := 6.5
 var controls_enabled := true
 var world: Node3D
 var surface := "asphalt"
+## Alusta ilman world-kenttää (main.gd: mökki ja Vaala): func(kävelijä) -> alustan nimi. Kysytään askeleella ja joka puoli sekuntia.
+var alusta_fn := Callable()
+var _alusta_t := 0.0
 var speed := 0.0
 var _strafe := 0.0  # sivuttaisvauhti (hiiriohjauksen A/D)
 ## Kestävyys: juoksu kuluttaa, kävely ja seisominen palauttavat. Tyhjänä ei voi juosta ennen kuin palautuu.
@@ -210,6 +214,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if world != null:
 		surface = world.surface_at(global_position)
+	elif alusta_fn.is_valid():
+		_alusta_t -= delta
+		if _alusta_t <= 0.0:
+			_alusta_t = 0.5
+			surface = alusta_fn.call(self)
 	if _stun > 0.0:
 		_stun -= delta
 		_push = _push.move_toward(Vector3.ZERO, 10.0 * delta)
@@ -279,15 +288,15 @@ func _physics_process(delta: float) -> void:
 		_body.play("Walk", 0.2, signf(speed) * s / 1.6)
 	else:
 		_body.play("Sprint", 0.2, s / 6.0)
-	# Askeleet: pehmeä töminä, soralla ja metsässä vähän kovempi.
+	# Askeleet alustan mukaan (alusta.gd), juostessa kovempaa.
 	_step_t += s * delta
 	var stride := 0.75 if s < 2.8 else 1.4
 	if _step_t > stride:
 		_step_t = 0.0
-		var step := "step_hard" if surface in ["asphalt", "gravel"] else "step_grass"
-		if surface in ["bog", "water"]:
-			Sfx.play("water", -10.0, randf_range(1.4, 1.8))
-		Sfx.play(step, -8.0 + (3.0 if s > 2.8 else 0.0), randf_range(0.9, 1.1))
+		if world == null and alusta_fn.is_valid():
+			surface = alusta_fn.call(self)
+			_alusta_t = 0.5
+		Alusta.askel(surface, s > 2.8)
 	_update_camera(delta)
 
 
@@ -325,7 +334,7 @@ func _drunk_stumble(fwd: Vector3, side: Vector3, delta: float) -> void:
 	if _lurch_t <= 0.0:
 		_lurch_t = randf_range(3.5, 8.0)
 		stagger(side * (1.0 if randf() < 0.5 else -1.0) * randf_range(0.8, 1.2) + fwd * 0.3)
-		Sfx.play("step_grass", -4.0, 0.8)
+		Alusta.askel(surface, true, 2.0)
 
 
 func _update_camera(delta: float) -> void:

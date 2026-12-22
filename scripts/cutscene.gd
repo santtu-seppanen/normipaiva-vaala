@@ -12,6 +12,7 @@ const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Ruoka := preload("res://scripts/ruoka_mallit.gd")
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const GARAGE_POS := Vector3(0, 0, -3000)
 ## WASTED-otsikon tilalle syyn mukaan (huumekaupan riskit): teksti ja väri.
@@ -498,7 +499,7 @@ func makkara(pit: Vector3, lake: Vector3, done: Callable) -> void:
 	glow.omni_range = 6.0
 	fire.add_child(glow)
 	glow.position = Vector3(0, 0.6, 0)
-	var crackle := Sfx.loop_on(fire, "fire", -6.0)
+	var crackle := Sfx.loop_on(fire, "nuotio", -4.0)
 	# Hahmo penkille: lantio hirren päälle, jalat maahan (maa mitataan jalkojen kohdalta).
 	var hero: Node3D = Looks.make(_props, Looks.player())
 	Looks.add_cap(hero)
@@ -1057,7 +1058,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	var throw := func(lines: Array) -> void:
 		glide.call("lean", 1.0, 0.8)
 		await (glide.call("cup", at.call(L.kiulu), 0.8) as Tween).finished
-		Sfx.play("water", -10.0, 1.4, 0.4)
+		Sfx.play("airo", -8.0, 1.2)
 		await _wait(0.25)
 		var over: Vector3 = at.call(L.over)
 		await (glide.call("cup", over, 0.8) as Tween).finished
@@ -1071,8 +1072,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		get_tree().create_timer(puff.lifetime - 0.05, true, false, true).timeout.connect(func() -> void:
 			if is_instance_valid(puff):
 				puff.visible = false)
-		Sfx.play("water", -4.0, 2.4, 0.9)
-		Sfx.play("whoosh", -6.0, 0.45)
+		Sfx.play("loyly", -5.0)
 		_sub.text = lines[0]
 		var flare := _tween()
 		flare.tween_property(env, "glow_intensity", 1.3, 0.15)
@@ -1841,7 +1841,7 @@ func swim_dive(frame: Transform3D, wl: float, ground: Callable, done: Callable, 
 	var splash_at := func(p: Vector3) -> void:
 		splash.global_position = Vector3(p.x, wl + 0.05, p.z)
 		splash.restart()
-		Sfx.play("water", -2.0, randf_range(0.9, 1.2))
+		Sfx.play("molskahdus", 0.0, randf_range(0.95, 1.05))
 	_title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
 	_title.add_theme_font_size_override("font_size", 80)
 	# 1. Rannalta: kahlaus hiekalta veteen, kamera rannan kyltin puolelta.
@@ -1856,7 +1856,7 @@ func swim_dive(frame: Transform3D, wl: float, ground: Callable, done: Callable, 
 	await _wait(2.4)
 	_title.text = ""
 	_sub.text = "Varpaat veteen... ihan lämmintä!"
-	Sfx.play("water", -10.0, 1.3)
+	Sfx.play("roiske", -10.0)
 	await wade.finished
 	# 2. Rintauintia: kamera vedenpinnan tasolla sivusta.
 	st.wade = false
@@ -2262,9 +2262,8 @@ func train_ride(kohde: String, done: Callable, ready := Callable()) -> void:
 	smoke.mesh = sm
 	tr.add_child(smoke)
 	var rumble := AudioStreamPlayer.new()
-	rumble.stream = Sfx.stream("tractor_engine")
-	rumble.pitch_scale = 0.45
-	rumble.volume_db = -6.0
+	rumble.stream = Sfx.stream("juna_sisalla")
+	rumble.volume_db = 0.0
 	rumble.bus = "SFX"
 	_props.add_child(rumble)
 	rumble.play()
@@ -2368,12 +2367,8 @@ func bus_ride(kohde: String, done: Callable, ready := Callable()) -> void:
 	var Pose = load("res://scripts/pose.gd")
 	Pose.seat(me, Vector3(0, 0, -1), Vector3(0.92, LinjaAuto.FLOOR + 0.48, -1.98))
 	Pose.feet_to_floor(me, LinjaAuto.FLOOR, Vector3(0, 0, -1))
-	var rumble := AudioStreamPlayer.new()
-	rumble.stream = Sfx.stream("tractor_engine")
-	rumble.pitch_scale = 0.55
-	rumble.volume_db = -8.0
-	rumble.bus = "SFX"
-	_props.add_child(rumble)
+	var rumble := Moottori.soitin(_props, "bussi", -4.0)
+	Moottori.kierrokset(rumble, 1.6)
 	rumble.play()
 	_cam.current = true
 	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
@@ -2435,12 +2430,8 @@ func oma_auto_ajo(kohde: String, auto: Dictionary, done: Callable, ready := Call
 	var mitat: Dictionary = Vehicles.TUUNAUS_MITAT.get("volvo" if malli == "volvo_farmari" else malli, Vehicles.TUUNAUS_MITAT.saab)
 	var karry := _perakarry(car, float(mitat.back))
 	oma_auto_cast = {"auto": car, "karry": karry}
-	var engine := AudioStreamPlayer.new()
-	engine.stream = Sfx.stream("engine")
-	engine.bus = "SFX"
-	engine.pitch_scale = 0.7
-	engine.volume_db = -10.0
-	_props.add_child(engine)
+	var engine := Moottori.soitin(_props, "auto", -5.0)
+	Moottori.kierrokset(engine, 2.0)  # maantievauhti isolla vaihteella
 	engine.play()
 	_cam.current = true
 	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
@@ -2769,11 +2760,8 @@ func mopo_ride(suunta: String, passenger: Dictionary, done: Callable, ready := C
 	_title.add_theme_font_size_override("font_size", 90)
 	var title_y := _title.position.y
 	_title.position.y = get_viewport().get_visible_rect().size.y * 0.1  # ylös: otsikko ei peitä kuskin yläkehoa (V-04)
-	var engine := AudioStreamPlayer.new()
-	engine.stream = Sfx.stream("engine")
-	engine.bus = "SFX"
-	engine.volume_db = -10.0
-	_props.add_child(engine)
+	var engine := Moottori.soitin(_props, "mopo", -5.0)
+	Moottori.kierrokset(engine, 3.7)  # 45 km/h: lähes täydet kierrokset
 	engine.play()
 	var t0 := _now_ms()
 	var faded := false
@@ -3690,9 +3678,9 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 	_farm_person(st, Looks.player(), Vector3(0.7, 0, 8.3), Vector3(0, 0, 6.0), true)
 	if not (cast.get("santtu_look", {}) as Dictionary).is_empty():
 		_farm_person(st, cast.santtu_look, Vector3(3.6, 0, 10.2), Vector3(0, 1, 5.5))
-	var hum := Sfx.loop_on(st.g, "kone_puinti", -20.0)
+	var hum := Sfx.loop_on(st.g, "traktori", -12.0)
 	if hum != null:
-		hum.pitch_scale = 0.45
+		hum.pitch_scale = 0.62  # tyhjäkäynti
 	_fade_to(0.0, 0.8)
 	_farm_say(st, isa, who, lines[0][1])
 	var t1 := maxf(3.2, Sfx.voice_length("muu", lines[0][1]) + VOICE_TAIL)
@@ -3714,9 +3702,9 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 	var to_l := func(p_sauna: Vector3) -> Vector3: return st2.g.to_local(sauna * p_sauna)
 	var isa2 := _farm_person(st2, cast.isanta_look, to_l.call(Vector3(4.0, 0, 2.3)), to_l.call(Vector3(0, 1.5, 0)))
 	var hero2 := _farm_person(st2, Looks.player(), to_l.call(Vector3(1.4, 0, 3.7)), to_l.call(Vector3(0, 1.5, 0)), true)
-	var hum2 := Sfx.loop_on(st2.g, "kone_puinti", -22.0)
+	var hum2 := Sfx.loop_on(st2.g, "traktori", -14.0)
 	if hum2 != null:
-		hum2.pitch_scale = 0.4
+		hum2.pitch_scale = 0.62
 	_farm_say(st2, isa2, who, lines[2][1])
 	await get_tree().process_frame  # kuplan teksti rivitetty (koko rajausta varten), ruutu vielä musta
 	# Kamera laskemalla puiden väliin (V-236): rungot eivät peitä hahmoja eivätkä saunaa eikä etualalla ole runkoa.
@@ -4042,7 +4030,7 @@ func maatila_talkoot(door: Vector3, yard: Vector3, ground: Callable, cast: Dicti
 				_farm_say(st, isa, cast.isanta_name, lines[2]))
 	_farm_say(st, isa, "", "")
 	Sfx.music_play(1.2, Sfx.MUSIC_CHORUS)
-	Sfx.play_on(isa, "glass", -6.0)
+	Sfx.play_on(isa, "kilahdus", -3.0)
 	# 4. Kamera nousee pihan ylle: pöytä, pirtti ja lato.
 	var named := false
 	await _farm_move(st, Vector3(3.0, 2.2, 5.0), Vector3(9.0, 12.0, 15.0), Vector3(0, 1.0, 0), Vector3(0, 1.5, -2.0), 7.5,

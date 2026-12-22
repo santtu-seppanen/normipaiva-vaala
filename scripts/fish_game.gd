@@ -281,7 +281,7 @@ func _process(delta: float) -> void:
 			elif _t >= _bite_at:
 				_state = "bite"
 				_bite_at = _t + lerpf(0.9, 0.6, drunk)
-				Sfx.play("water", -2.0, 1.6)
+				Sfx.play("airo", -3.0, 1.3)
 				_say("NYKÄISY! %s nyt!" % Settings.action_key("interact"), 1.0)
 			elif fmod(_t, 3.0) < delta and randf() < 0.35:
 				_bobber.position.y -= 0.05  # pikku nypläys
@@ -345,7 +345,7 @@ func _row(delta: float) -> void:
 		_oars[i].rotation.y = s * (pull * 0.5 if active else 0.1)
 		_oars[i].rotation.z = s * (0.12 * maxf(pull, 0.0) if active else 0.0)
 	if rowing and fmod(_row_t, 2.4) < delta * 2.4:
-		Sfx.play("water", -12.0, randf_range(1.2, 1.5))
+		Sfx.play("airo", -8.0)
 	_boat.position = _pos + Vector3(0, 0.12 + sin(_t * 1.3) * 0.03, 0)
 	_boat.rotation = Vector3(sin(_t * 0.9) * 0.02, _yaw, sin(_t * 1.1) * 0.03 + _turn_v * 0.04)
 	# Soutajan kädet airojen kahvoille.
@@ -382,7 +382,7 @@ func _cast() -> void:
 	_bobber.position = _bob
 	_bobber.visible = true
 	Sfx.play("whoosh", -6.0, 0.8)
-	Sfx.play("water", -8.0, 1.8)
+	Sfx.play("airo", -8.0, 1.4)
 	# Kalaparven lähellä nappaa nopeasti, muualla odotellaan.
 	var near := 99.0
 	for sh in _shoals:
@@ -435,7 +435,9 @@ func _reel(delta: float) -> void:
 	if _surge_t <= 0.0:
 		_surge_t = randf_range(0.6, 2.2) / (0.5 + p)
 		_surge = randf_range(0.4, 1.0) * p
-		Sfx.play("water", -10.0, randf_range(1.0, 1.4))
+		Sfx.play("airo_kova", -8.0, randf_range(1.0, 1.2))
+		if _surge > 0.35:
+			Sfx.play("kela", -10.0, randf_range(0.95, 1.1))  # kala vie siimaa: kelan räikkä
 	_surge = move_toward(_surge, 0.0, delta * 1.2)
 	var shake := (sin(_t * 17.0) * 0.5 + sin(_t * 7.3)) * 0.04 * drunk
 	_tension += ((0.55 if reeling else -0.7) + _surge * 0.9 + shake * 10.0) * delta

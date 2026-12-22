@@ -16,29 +16,42 @@ const AmatooriAsu := preload("res://scripts/amatoori_asu.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const POLE_R := 0.025
 ## Liikkeet: nimi, animaatio, korkeus lavasta (alku, loppu), kiertonopeus (rad/s), etäisyys tangosta, kädet (1 = oikea
-## kylki tankoon päin kävellen, 2 = kasvot tankoon), vihreän alueen leveys.
+## kylki tankoon päin kävellen, 2 = kasvot tankoon), vihreän alueen leveys. yleisoon: hahmo liukuu tangon ympäri
+## kohtaan, jossa tanko on sen oikealla puolella ja kasvot yleisöön (face), ja pysyy siinä (loppuposeeraus).
 const MOVES := [
 	{"nimi": "Kävely tangon ympäri", "anim": "Walk_Formal", "h": [0.0, 0.0], "spin": 0.9, "r": 0.5, "hands": 1, "zone": 0.2},
 	{"nimi": "Keinahdus", "anim": "Idle", "h": [0.0, 0.0], "spin": 1.6, "r": 0.25, "hands": 2, "zone": 0.18},
 	{"nimi": "Tuulimylly", "anim": "Idle", "h": [0.25, 0.35], "spin": 3.2, "r": 0.25, "hands": 2, "zone": 0.16},
 	{"nimi": "Kiipeäminen", "anim": "Idle", "h": [0.3, 1.0], "spin": 0.6, "r": 0.25, "hands": 2, "zone": 0.14},
 	{"nimi": "Palomiehen liuku", "anim": "Idle", "h": [1.0, 0.05], "spin": 2.6, "r": 0.25, "hands": 2, "zone": 0.13},
-	{"nimi": "Loppuposeeraus", "anim": "Dance", "h": [0.0, 0.0], "spin": 0.0, "r": 0.55, "hands": 1, "zone": 0.12},
+	{"nimi": "Loppuposeeraus", "anim": "Dance", "h": [0.0, 0.0], "spin": 0.0, "r": 0.55, "hands": 1, "zone": 0.12, "yleisoon": true},
 ]
 const MOVE_T := 2.6
 ## Kahden käden otteet (Keinahdus, Tuulimylly, Kiipeäminen, Palomiehen liuku): ylempi käsi HAND_H tangon
 ## korkeudesta, alempi HAND_GAP sen alla ja kyynärpää IK:n vihjeenä sivulle, hieman alas ja tangosta poispäin
 ## (ELBOW_HINT = sivu, ylös, säteittäin). Aiemmin kädet olivat 1,62 m:ssä ja kyynärpään vihje osoitti eteen ja
 ## keskelle: olkavarsi kulki rinnan yli, upposi olkapäähän (25–37 mm) ja peitti liivin olkahihnan (V-347).
-## Polven vihje (KNEE_HINT) suoraan sivulle ja hieman eteen (sammakko-ote tangon ympäri): vanha vihje taivutti
-## polven taakse ja sisään, ja reisi peitti pussin (27–31 mm). Ilmaliikkeiden (Tuulimylly, Kiipeäminen, Palomiehen
-## liuku) animaatio on Idle: Jumpin kumara selkä ja pää painoivat kasvot tangon käsien sekaan (käsi lasien läpi
-## 21 mm), ja jalat tulevat ilmassa IK:sta joka tapauksessa. Arvot on haettu mittaamalla asun, lakin ja lasien
-## läpimenot jokaisessa liikkeessä (amatoori_asu-testit).
+## Polvien vihjeet (sivu, ylös, säteittäin; −säteittäin = eteen). IK kääntää reiden lyhintä kaarta, joten polven
+## mutkan taso on sitä, mitä reiden asento antaa, ja vihje valitaan niin, että mutka osuu polven saranaan.
+## Vasen (alempi jalka, KNEE_HINT_L): eteen ja vähän ulos (n. 27°): sivu −13…−23°, lonkan kierto n. −18°. Suoraan
+## sivulle (kuten oikea) se vaati lonkan kierron −64° ja taivutti polvea sivulle yli rajan (NIVELRAJA calf_l sivu −31,
+## V-349). Oikea (ylempi jalka, KNEE_HINT_R): suoraan sivulle ja hieman eteen (sammakko-ote): polvi koukussa 91°, jolloin
+## saranan sivuraja on ±43° ja mutka mahtuu siihen; eteen osoittava oikea polvi vei reiden pussin päälle (11 mm).
+## Sitä vanhempi vihje taivutti polven taakse ja sisään, ja reisi peitti pussin (27–31 mm). Mitattu 2026-12-22.
+## Ilmaliikkeiden (Tuulimylly, Kiipeäminen, Palomiehen liuku) animaatio on Idle: Jumpin kumara selkä ja pää painoivat
+## kasvot tangon käsien sekaan (käsi lasien läpi 21 mm), ja jalat tulevat ilmassa IK:sta joka tapauksessa. Arvot on
+## haettu mittaamalla asun, lakin ja lasien läpimenot jokaisessa liikkeessä (amatoori_asu-testit).
 const HAND_H := 1.53
 const HAND_GAP := 0.3
 const ELBOW_HINT := Vector3(0.6, -0.2, 0.1)
-const KNEE_HINT := Vector3(0.6, 0.0, -0.1)
+const KNEE_HINT_L := Vector3(0.3, 0.0, -0.6)
+const KNEE_HINT_R := Vector3(0.6, 0.0, -0.1)
+## Yhden käden ote (kävely ja loppuposeeraus): käsi 1,62 m:ssä, vartalo käännetty ONE_HAND_YAW kulkusuunnasta tankoa
+## kohti ja kyynärpään vihje suoraan taakse. Näin olkavarren lyhin kaari jättää kyynärpään saranan mutkan tasoon
+## (kyynärpää 90–108°, sivu 21–31°, kierto −3…19°, Walk_Formal neljästä kohdasta, mitattu 2026-12-22). Edellinen
+## asento (kylki suoraan tankoon, vihje alas ja sivulle) taittoi kyynärpään 150°:een ja sivulle (NIVELRAJA lowerarm_r
+## sivu +7…+26, V-349).
+const ONE_HAND_YAW := PI / 6.0  # 30°
 const ASU_REPLIIKKI := "Esiintymisasu tulee talon puolesta."
 const CROWD := ["Pyöri!", "Hyvä Vaalan poika!", "Vielä yks kierros!", "Nyt lähti!", "Ei oo totta!", "Bravo!"]
 const BOOS := ["Hups!", "Ote lipsuu!", "Varovasti!", "Hahaa!"]
@@ -144,7 +157,7 @@ func _place(h: float) -> void:
 		return
 	if hands == 1:
 		var tangent := Vector3(-sin(_theta), 0, cos(_theta))  # kulkusuunta: tanko oikealla kyljellä
-		_me.rotation.y = atan2(-tangent.x, -tangent.z)
+		_me.rotation.y = atan2(-tangent.x, -tangent.z) - ONE_HAND_YAW  # vartalo ONE_HAND_YAW tankoa kohti
 	else:
 		_me.rotation.y = atan2(radial.x, radial.z)  # kasvot tankoon (Looks katsoo -Z:aan)
 	var inv := _me.transform.affine_inverse()
@@ -154,7 +167,8 @@ func _place(h: float) -> void:
 	if hands == 2:
 		_me.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * hr, inv * (hr + ELBOW_HINT.x * _side(1.0) + ELBOW_HINT.y * Vector3.UP + ELBOW_HINT.z * radial))
 	else:
-		_me.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * hr, inv * (hr + radial * 0.5 - Vector3.UP * 0.4 + _side(1.0) * 0.4))
+		var back := Basis(Vector3.UP, _me.rotation.y) * Vector3(0, 0, 1)  # hahmon takasuunta (Looks katsoo -Z:aan)
+		_me.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * hr, inv * (hr + back * 0.5))
 	if hands == 2:
 		var hl := Vector3.UP * (hh - HAND_GAP) + to_me
 		_me.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", inv * hl, inv * (hl + ELBOW_HINT.x * _side(-1.0) + ELBOW_HINT.y * Vector3.UP + ELBOW_HINT.z * radial))
@@ -167,11 +181,18 @@ func _place(h: float) -> void:
 		for sd: float in [1.0, -1.0]:
 			var lr := "_r" if sd > 0.0 else "_l"
 			var foot := Vector3.UP * (h + (0.42 if sd > 0.0 else 0.22)) + _side(sd) * (POLE_R + 0.06) + radial * 0.04
-			var knee := foot + KNEE_HINT.x * _side(sd) + KNEE_HINT.y * Vector3.UP + KNEE_HINT.z * radial
+			var kh := KNEE_HINT_R if sd > 0.0 else KNEE_HINT_L
+			var knee := foot + kh.x * _side(sd) + kh.y * Vector3.UP + kh.z * radial
 			_me.set_ik("leg" + lr, "thigh" + lr, "calf" + lr, "foot" + lr, inv * foot, inv * knee)
 	else:
 		_me._ik.erase("leg_r")
 		_me._ik.erase("leg_l")
+
+
+## Kulma _theta, jossa yhden käden otteen hahmo katsoo yleisöön (face) ja tanko jää sen oikealle puolelle: kasvojen
+## suunta on kulkusuunta (-sin, cos) eli kulma _theta + 90°, käännettynä ONE_HAND_YAW tankoa kohti (xz-kulmassa +).
+func _audience_theta() -> float:
+	return atan2(_f().z, _f().x) - PI * 0.5 - ONE_HAND_YAW
 
 
 ## Hahmon oikea (+1) tai vasen (-1) sivu pelin avaruudessa.
@@ -277,6 +298,8 @@ func _process(delta: float) -> void:
 			if _cur.anim == "Jump" and _cur.h[0] < 0.5:
 				h += sin(k * PI) * 0.1
 			_theta += delta * float(_cur.spin)
+			if _cur.get("yleisoon", false):
+				_theta = lerp_angle(_theta, _audience_theta(), 1.0 - exp(-4.0 * delta))
 			_place(h)
 			if _pt > MOVE_T:
 				_i += 1
@@ -285,11 +308,12 @@ func _process(delta: float) -> void:
 					_phase = "final"
 					_me.clear_ik()
 					_me.play("Dance", 0.3)
-					_me.rotation.y = atan2(_f().x, _f().z) + PI  # yleisöön päin
+					_me.rotation.y = atan2(_f().x, _f().z) + PI  # -Z (Looksin etu) kohti face:a eli yleisöön päin
 					_say = "Kumarrus! Yleisö taputtaa, ja lavalle sataa seteleitä."
 					_say_t = 3.0
 					_say_q.clear()
 					Sfx.play("win", -4.0)
+					Sfx.play("aplodit", -2.0)
 					for n in 6:
 						_throw_bill()
 				else:

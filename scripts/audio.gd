@@ -1,14 +1,14 @@
 extends Node
-## Äänten soitto, autoload "Sfx". Kaikki äänet ovat CC0-äänitteitä (assets/sounds, ks. LICENSE.md).
+## Äänten soitto, autoload "Sfx". Äänitteet ja lisenssit: assets/sounds/LICENSE.md ja LICENSE_efektit.md. Mikä ääni
+## kuuluu mihinkin: docs/aanet.md. Moottorit: moottori.gd, taustat: taustaaanet.gd, askeleet: alusta.gd.
 
 
 
 var _streams := {}
 const DIR := "res://assets/sounds/"
-## Äänitteet (CC0, ks. assets/sounds/LICENSE.md): avain -> [tiedostot], silmukka?
+## Äänitteet: avain -> [tiedostot], silmukka?
 const FILES := {
 	"engine": [["car_engine.wav"], true],
-	"tractor_engine": [["tractor_engine.ogg"], true],
 	"bike_roll": [["bike_roll.ogg"], true],
 	"bike_ride": [["bike_ride.ogg"], true],  # vanhan pyörän räminä ajossa (äänitys pyörän päältä)
 	"bike_clunk": [["bike_clunk_0.ogg", "bike_clunk_1.ogg", "bike_clunk_2.ogg", "bike_clunk_3.ogg", "bike_clunk_4.ogg",
@@ -17,9 +17,7 @@ const FILES := {
 	"breath": [["breath_0.ogg", "breath_1.ogg", "breath_2.ogg", "breath_3.ogg", "breath_4.ogg"], false],  # raskas hengitys
 	"pant": [["pant_0.ogg", "pant_1.ogg", "pant_2.ogg"], false],  # nopea puuskutus
 	"amb_forest": [["amb_forest.mp3"], true],
-	"amb_birds": [["amb_birds.ogg"], true],
 	"water": [["water.ogg"], true],
-	"fire": [["fire_loop.wav"], true],
 	"bell": [["bike_bell.ogg"], false],
 	"spokes": [["bike_spokes.ogg"], false],
 	"crow": [["crow_1.wav", "crow_2.ogg"], false],
@@ -44,7 +42,6 @@ const FILES := {
 	"whoosh": [["swish_1.wav", "swish_3.wav", "swish_5.wav", "swish_8.wav", "swish_10.wav", "swish_12.wav"], false],
 	"wind": [["wind.ogg"], true],
 	"horn": [["horn.wav"], false],
-	"spokes_loop": [["bike_spokes.ogg"], true],
 	"pedal_squeak": [["pedal_squeak_0.ogg", "pedal_squeak_1.ogg", "pedal_squeak_2.ogg"], false],
 	"pedal_creak": [["pedal_creak_0.ogg", "pedal_creak_1.ogg"], false],
 	"rattle": [["rattle_0.ogg", "rattle_1.ogg", "rattle_2.ogg", "rattle_3.ogg", "rattle_4.ogg"], false],
@@ -55,21 +52,118 @@ const FILES := {
 	"saw": [["saw_0.wav", "saw_1.wav", "saw_2.wav", "saw_3.wav", "saw_4.wav", "saw_5.wav", "saw_6.wav", "saw_7.wav"], false],
 	"axe": [["axe_0.wav", "axe_1.wav", "axe_2.wav", "axe_3.wav", "axe_4.wav", "axe_5.wav"], false],
 	"fart": [["fart_0.wav", "fart_1.wav", "fart_2.wav"], false],
-	"shotgun": [["shotgun.wav"], false],
 	# Kaisuan työkoneet (syntetisoitu, tools/aanet/rakenna_tyokoneet.py): silmukat moottorin äänen päälle.
 	"kone_niitto": [["kone_niitto.ogg"], true],
 	"kone_karho": [["kone_karho.ogg"], true],
-	"kone_paalain": [["kone_paalain.ogg"], true],
 	"kone_maa": [["kone_maa.ogg"], true],
 	"kone_kylvo": [["kone_kylvo.ogg"], true],
 	"kone_puinti": [["kone_puinti.ogg"], true],
-	"sade": [["sade.ogg"], true],  # sadepäivä mökin seudulla (syntetisoitu)
-	# Lintubongauksen huudot (syntetisoitu, tools/aanet/rakenna_linnut.py): yksi huuto kukin.
-	"lintu_kuikka": [["lintu_kuikka.ogg"], false],
-	"lintu_lokki": [["lintu_lokki.ogg"], false],
-	"lintu_tiira": [["lintu_tiira.ogg"], false],
-	"lintu_telkka": [["lintu_telkka.ogg"], false],
-	"lintu_saaksi": [["lintu_saaksi.ogg"], false],
+	"lintu_telkka": [["lintu_telkka.ogg"], false],  # syntetisoitu (tools/aanet/rakenna_linnut.py)
+	# --- Äänitetyt efektit (tools/aanet/rakenna_efektit.py) ---
+	# Moottorien kerrokset: soitetaan moottori.gd:n kautta.
+	"auto_tyhja": [["auto_tyhja.ogg"], true],
+	"auto_ajo": [["auto_ajo.ogg"], true],
+	"auto_veto": [["auto_veto.ogg"], true],
+	"mopo_tyhja": [["mopo_tyhja.ogg"], true],
+	"mopo_ajo": [["mopo_ajo.ogg"], true],
+	"mopo_veto": [["mopo_veto.ogg"], true],
+	"muskelivene_tyhja": [["muskelivene_tyhja.ogg"], true],
+	"muskelivene_ajo": [["muskelivene_ajo.ogg"], true],
+	"bussi_tyhja": [["bussi_tyhja.ogg"], true],
+	# Koneet: yksi silmukka, kierrokset sävelkorkeudella.
+	"traktori": [["traktori.ogg"], true],
+	"puimuri": [["puimuri.ogg"], true],
+	"paalain": [["paalain.ogg"], true],
+	"peramoottori": [["peramoottori.ogg"], true],
+	"juna": [["juna.ogg"], true],
+	"juna_sisalla": [["juna_sisalla.ogg"], true],
+	"leikkuri": [["leikkuri.ogg"], true],
+	"leikkuri_kuorma": [["leikkuri_kuorma.ogg"], true],
+	"pumppu": [["pumppu.ogg"], true],
+	"jaakone": [["jaakone.ogg"], true],
+	"projektori": [["projektori.ogg"], true],
+	# Askeleet alustan mukaan (alusta.gd).
+	"askel_sora": [["askel_sora_0.ogg", "askel_sora_1.ogg", "askel_sora_2.ogg", "askel_sora_3.ogg", "askel_sora_4.ogg", "askel_sora_5.ogg", "askel_sora_6.ogg", "askel_sora_7.ogg", "askel_sora_8.ogg", "askel_sora_9.ogg"], false],
+	"askel_laatta": [["askel_laatta_0.ogg", "askel_laatta_1.ogg", "askel_laatta_2.ogg", "askel_laatta_3.ogg", "askel_laatta_4.ogg", "askel_laatta_5.ogg", "askel_laatta_6.ogg", "askel_laatta_7.ogg"], false],
+	"askel_laituri": [["askel_laituri_0.ogg", "askel_laituri_1.ogg", "askel_laituri_2.ogg", "askel_laituri_3.ogg", "askel_laituri_4.ogg", "askel_laituri_5.ogg", "askel_laituri_6.ogg", "askel_laituri_7.ogg"], false],
+	"askel_metsa": [["askel_metsa_0.ogg", "askel_metsa_1.ogg", "askel_metsa_2.ogg", "askel_metsa_3.ogg", "askel_metsa_4.ogg", "askel_metsa_5.ogg", "askel_metsa_6.ogg", "askel_metsa_7.ogg"], false],
+	"askel_nurmi": [["askel_nurmi_0.ogg", "askel_nurmi_1.ogg", "askel_nurmi_2.ogg", "askel_nurmi_3.ogg", "askel_nurmi_4.ogg", "askel_nurmi_5.ogg", "askel_nurmi_6.ogg", "askel_nurmi_7.ogg"], false],
+	"askel_puu": [["askel_puu_0.ogg", "askel_puu_1.ogg", "askel_puu_2.ogg", "askel_puu_3.ogg", "askel_puu_4.ogg", "askel_puu_5.ogg", "askel_puu_6.ogg", "askel_puu_7.ogg"], false],
+	"askel_vesi": [["askel_vesi_0.ogg", "askel_vesi_1.ogg", "askel_vesi_2.ogg", "askel_vesi_3.ogg", "askel_vesi_4.ogg", "askel_vesi_5.ogg", "askel_vesi_6.ogg", "askel_vesi_7.ogg"], false],
+	# Taustat (taustaaanet.gd) ja paikalliset jatkuvat äänet.
+	"tausta_kesailta_1": [["tausta_kesailta_1.ogg"], true],
+	"tausta_kesailta_2": [["tausta_kesailta_2.ogg"], true],
+	"tausta_metsa": [["tausta_metsa.ogg"], true],
+	"tausta_ranta_1": [["tausta_ranta_1.ogg"], true],
+	"tausta_ranta_2": [["tausta_ranta_2.ogg"], true],
+	"tausta_ranta_vene": [["tausta_ranta_vene.ogg"], true],
+	"tausta_koski": [["tausta_koski.ogg"], true],
+	"tausta_yo_1": [["tausta_yo_1.ogg"], true],
+	"tausta_yo_2": [["tausta_yo_2.ogg"], true],
+	"tausta_kyla": [["tausta_kyla.ogg"], true],
+	"tausta_kaupunki": [["tausta_kaupunki.ogg"], true],
+	"tausta_kauppa": [["tausta_kauppa.ogg"], true],
+	"tausta_baari": [["tausta_baari.ogg"], true],
+	"tausta_kirjasto": [["tausta_kirjasto.ogg"], true],
+	"sade": [["tausta_sade.ogg"], true],
+	"jaakaappi": [["jaakaappi.ogg"], true],
+	"puuhella": [["puuhella.ogg"], true],
+	"nuotio": [["nuotio.ogg"], true],
+	"ampiaiset": [["ampiaiset.ogg"], true],
+	"hana_vesi": [["hana_vesi.ogg"], true],
+	"hevonen": [["hevonen.ogg"], true],
+	# Kertaäänet.
+	"auto_kaynnistys": [["auto_kaynnistys.ogg"], false],  # Ladan starttimoottori ja moottori käyntiin
+	"auto_lahto": [["auto_lahto.ogg"], false],  # ovi kiinni, käynnistys ja lähtö (8 s)
+	"muskelivene_kaynnistys": [["muskelivene_kaynnistys.ogg"], false],
+	"autonovi": [["autonovi.ogg"], false],  # auton ovi kiinni
+	"ukkonen": [["ukkonen.ogg"], false],  # kaukainen, 26 s
+	"tolkki": [["tolkki_0.ogg", "tolkki_1.ogg", "tolkki_2.ogg", "tolkki_3.ogg"], false],  # tölkin avaus
+	"korkki": [["korkki.ogg"], false],  # korkki poksahtaa
+	"kaato": [["kaato.ogg"], false],  # pullosta lasiin
+	"kilahdus": [["kilahdus_0.ogg", "kilahdus_1.ogg", "kilahdus_2.ogg", "kilahdus_3.ogg"], false],  # pullot kilahtavat
+	"tulitikku": [["tulitikku_0.ogg", "tulitikku_1.ogg", "tulitikku_2.ogg"], false],  # raapaisu ja syttyminen
+	"loyly": [["loyly.ogg"], false],  # vesi kiukaalle, 9 s
+	"spray": [["spray_0.ogg", "spray_1.ogg", "spray_2.ogg"], false],  # maalipurkin suihkaus
+	"paperi": [["paperi_0.ogg", "paperi_1.ogg", "paperi_2.ogg", "paperi_3.ogg"], false],  # sivun kääntö
+	"paperi_taitto": [["paperi_taitto.ogg"], false],  # arkin taittelu
+	"juna_torvi": [["juna_torvi_0.ogg", "juna_torvi_1.ogg"], false],
+	"torvi": [["torvi.ogg"], false],  # auton torvi, lyhyet töräykset
+	"torvi_ohi": [["torvi_ohi.ogg"], false],  # auto ohittaa torvi pohjassa
+	"karhu": [["karhu.ogg"], false],
+	"hirvi": [["hirvi_0.ogg", "hirvi_1.ogg"], false],
+	"ampiainen": [["ampiainen.ogg"], false],  # yksi lähtee lentoon
+	"koputus": [["koputus_0.ogg", "koputus_1.ogg"], false],  # oveen
+	"molskahdus": [["molskahdus.ogg"], false],  # hyppy veteen
+	"roiske": [["roiske.ogg"], false],  # roiskeita, 5 s
+	"narina": [["narina.ogg"], false],  # vene hankaa laituria
+	"hana_auki": [["hana_0.ogg"], false],
+	"hana_kiinni": [["hana_1.ogg"], false],
+	"vasara": [["vasara_0.ogg", "vasara_1.ogg", "vasara_2.ogg", "vasara_3.ogg"], false],  # puuhun
+	"vasara_metalli": [["vasara_metalli_0.ogg", "vasara_metalli_1.ogg", "vasara_metalli_2.ogg", "vasara_metalli_3.ogg", "vasara_metalli_4.ogg", "vasara_metalli_5.ogg"], false],  # naulaan
+	"halko": [["halko_0.ogg", "halko_1.ogg", "halko_2.ogg"], false],  # halko halkeaa
+	"kela": [["kela_0.ogg", "kela_1.ogg"], false],  # onkikelan räikkä
+	"airo": [["airo_0.ogg", "airo_1.ogg", "airo_2.ogg", "airo_3.ogg", "airo_4.ogg", "airo_5.ogg"], false],  # rauhallinen soutu
+	"airo_kova": [["airo_kova_0.ogg", "airo_kova_1.ogg", "airo_kova_2.ogg", "airo_kova_3.ogg", "airo_kova_4.ogg"], false],  # kova soutu
+	"aplodit": [["aplodit.ogg"], false],  # pieni porukka
+	"aplodit_sali": [["aplodit_sali.ogg"], false],  # sali
+	"yleiso": [["yleiso.ogg"], false],  # maali jalkapallokatsomossa
+	"pingis": [["pingis_0.ogg", "pingis_1.ogg", "pingis_2.ogg", "pingis_3.ogg", "pingis_4.ogg", "pingis_5.ogg", "pingis_6.ogg", "pingis_7.ogg"], false],  # pallo mailaan ja pöytään
+	"kirjoituskone": [["kirjoituskone_0.ogg", "kirjoituskone_1.ogg", "kirjoituskone_2.ogg", "kirjoituskone_3.ogg", "kirjoituskone_4.ogg", "kirjoituskone_5.ogg", "kirjoituskone_6.ogg", "kirjoituskone_7.ogg"], false],  # yksi lyönti
+	"puhelin": [["puhelin.ogg"], false],  # metallikello, 4,4 s
+	"oksa": [["oksa_0.ogg", "oksa_1.ogg", "oksa_2.ogg"], false],  # katkeaa
+	"isku": [["isku_0.ogg", "isku_1.ogg", "isku_2.ogg", "isku_3.ogg"], false],  # nyrkki vartaloon
+	"lintu_kuikka": [["lintu_kuikka.ogg"], false],  # kahden kuikan huuto
+	"kaakkuri": [["kaakkuri_0.ogg", "kaakkuri_1.ogg", "kaakkuri_2.ogg"], false],
+	"lintu_lokki": [["lintu_lokki.ogg"], false],  # yksi läheltä
+	"lokit": [["lokit.ogg"], false],  # parvi rannalla
+	"lintu_tiira": [["lintu_tiira_0.ogg", "lintu_tiira_1.ogg"], false],
+	"lintu_saaksi": [["lintu_saaksi_0.ogg", "lintu_saaksi_1.ogg", "lintu_saaksi_2.ogg"], false],
+	"korppi": [["korppi_0.ogg", "korppi_1.ogg", "korppi_2.ogg"], false],
+	"kaki": [["kaki.ogg"], false],  # viisi kukuntaa
+	"sorsa": [["sorsa.ogg"], false],
+	"haulikko": [["haulikko.ogg"], false],  # laukaus
+	"haulikko_lataus": [["haulikko_lataus_0.ogg", "haulikko_lataus_1.ogg"], false],
 }
 
 
@@ -112,7 +206,18 @@ func stream(sound: String) -> AudioStream:
 	if not _streams.has(sound):
 		push_warning("Ääntä ei löydy: " + sound)
 		return null
-	return _streams[sound].pick_random()
+	var kaikki: Array = _streams[sound]
+	if kaikki.size() < 2:
+		return kaikki[0]
+	# Ei samaa näytettä kahdesti peräkkäin (askeleet, vasara): toisto kuuluu heti konekivääriltä.
+	var i := randi() % kaikki.size()
+	if i == int(_viimeksi.get(sound, -1)):
+		i = (i + 1 + randi() % (kaikki.size() - 1)) % kaikki.size()
+	_viimeksi[sound] = i
+	return kaikki[i]
+
+
+var _viimeksi := {}  # avain -> viimeksi soitettu näyte (stream)
 
 
 # --- Tunnusmusiikki ----------------------------------------------------------------
@@ -256,7 +361,7 @@ func _limit_loop(p: Node, sound: String, loop_secs: float) -> void:
 
 ## Sijainnillinen ääni, joka seuraa annettua solmua.
 func play_on(node: Node3D, sound: String, volume_db := 0.0, pitch := 1.0, loop_secs := 1.8) -> AudioStreamPlayer3D:
-	var p := _player3d(stream(sound), volume_db, pitch)
+	var p := soitin3d(stream(sound), volume_db, pitch)
 	node.add_child(p)
 	p.finished.connect(p.queue_free)
 	p.play()
@@ -266,7 +371,7 @@ func play_on(node: Node3D, sound: String, volume_db := 0.0, pitch := 1.0, loop_s
 
 ## Sijainnillinen ääni kiinteään pisteeseen.
 func play_at(pos: Vector3, sound: String, volume_db := 0.0, pitch := 1.0, loop_secs := 1.8) -> void:
-	var p := _player3d(stream(sound), volume_db, pitch)
+	var p := soitin3d(stream(sound), volume_db, pitch)
 	get_tree().current_scene.add_child(p)
 	p.global_position = pos
 	p.finished.connect(p.queue_free)
@@ -276,7 +381,7 @@ func play_at(pos: Vector3, sound: String, volume_db := 0.0, pitch := 1.0, loop_s
 
 ## Jatkuva silmukka solmussa (moottori). Äänenvoimakkuutta ja sävelkorkeutta säädetään kutsujassa.
 func loop_on(node: Node3D, sound: String, volume_db := 0.0) -> AudioStreamPlayer3D:
-	var p := _player3d(stream(sound), volume_db, 1.0)
+	var p := soitin3d(stream(sound), volume_db, 1.0)
 	node.add_child(p)
 	p.play()
 	return p
@@ -370,7 +475,7 @@ func _synthesize(group: String, text: String, path: String) -> void:
 	f.close()
 
 
-func _player3d(s: AudioStream, volume_db: float, pitch: float) -> AudioStreamPlayer3D:
+func soitin3d(s: AudioStream, volume_db: float, pitch: float) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
 	p.bus = "SFX"
 	p.stream = s

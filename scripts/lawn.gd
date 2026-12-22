@@ -5,6 +5,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const T := preload("res://scripts/terrain.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const CELL := 0.5
 const MAX_LEN := 0.8
@@ -57,15 +58,20 @@ func _gh(x: float, z: float) -> float:
 	return height_fn.call(x, z) if height_fn.is_valid() else T.h(x, z)
 
 
+var _kuorma := 0.0  # leikkurin moottorin kuorma 0..1 (ääni)
+
+
 func _process(delta: float) -> void:
 	if _dirty:
 		_dirty = false
 		_refresh()
 	if _cough > 0.0:
 		_cough -= delta
-		_engine.pitch_scale = 1.1 + sin(_cough * 40.0) * 0.4
+		_engine.pitch_scale = 0.72 + sin(_cough * 40.0) * 0.22
 	elif _engine.playing:
-		_engine.pitch_scale = move_toward(_engine.pitch_scale, 1.6, delta)
+		_kuorma = maxf(0.0, _kuorma - delta * 1.6)  # cut() nostaa: terä jarruttaa moottoria pitkässä ruohossa
+		Moottori.kuorma(_engine, _kuorma)
+		_engine.pitch_scale = move_toward(_engine.pitch_scale, 1.0 - 0.05 * _kuorma, delta)
 
 
 # --- Tila ------------------------------------------------------------------------
@@ -147,6 +153,7 @@ func cut(pw: Vector2, r: float) -> float:
 				lengths[k] = CUT_LEN
 	if removed > 0.0:
 		_dirty = true
+		_kuorma = minf(1.0, _kuorma + 0.35)
 	return removed
 
 
@@ -212,7 +219,7 @@ func push_mower(walker: Node3D) -> void:
 func set_running(on: bool) -> void:
 	if on and not _engine.playing:
 		_engine.play()
-		_engine.pitch_scale = 0.8
+		_engine.pitch_scale = 0.55  # käynnistyy ja nousee kierroksille
 	elif not on:
 		_engine.stop()
 		_cough = 0.0
@@ -239,7 +246,7 @@ func _build_mower() -> void:
 			B.mesh(mower, B.cyl(0.09, 0.09, 0.05, 12), Vector3(x, 0.09, z), black, Vector3(0, 0, 90))
 		B.tube(mower, Vector3(x * 0.75, 0.24, 0.3), Vector3(x * 0.75, 0.9, 0.62), 0.014, steel)
 	B.tube(mower, Vector3(-0.24, 0.9, 0.62), Vector3(0.24, 0.9, 0.62), 0.018, black)
-	_engine = Sfx.loop_on(mower, "tractor_engine", -9.0)
+	_engine = Moottori.silmukka(mower, "leikkuri", -6.0)
 	_engine.stop()
 
 

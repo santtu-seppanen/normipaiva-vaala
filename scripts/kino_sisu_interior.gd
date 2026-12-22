@@ -122,9 +122,8 @@ func ensure_built() -> void:
 	booth_cam.look_at_from_position(to_global(Vector3(HALF.x - 0.45, PORT_Y + 0.12, 0)), to_global(SCREEN_C))
 	_proj_snd = AudioStreamPlayer.new()
 	_proj_snd.bus = "SFX"
-	_proj_snd.stream = Sfx.stream("spokes_loop")
-	_proj_snd.pitch_scale = 0.55
-	_proj_snd.volume_db = -18.0
+	_proj_snd.stream = Sfx.stream("projektori")
+	_proj_snd.volume_db = -14.0
 	add_child(_proj_snd)
 
 

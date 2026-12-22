@@ -188,7 +188,7 @@ func _add_stake(fi: int, p2: Vector2) -> void:
 		d[fi] = []
 	(d[fi] as Array).append(p2)
 	_rebuild(fi)
-	Sfx.play("step_wood", -2.0, 0.8)
+	Sfx.play("vasara", 0.0)
 	Sfx.play("rattle", -14.0, 1.3)
 
 

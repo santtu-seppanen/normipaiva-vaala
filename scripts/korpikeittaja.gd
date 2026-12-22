@@ -133,4 +133,4 @@ func _build_still() -> void:
 	sm.material = mat
 	smoke.mesh = sm
 	add_child(smoke)
-	Sfx.loop_on(self, "fire", -16.0)
+	Sfx.loop_on(self, "nuotio", -12.0)

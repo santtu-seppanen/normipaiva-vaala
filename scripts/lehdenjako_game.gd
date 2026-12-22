@@ -440,7 +440,7 @@ func press() -> void:
 					mm.albedo_color = mm.albedo_color.darkened(0.3)
 					(mi as MeshInstance3D).material_override = mm
 		_wet_next = false
-		Sfx.play("cloth", -5.0)
+		Sfx.play("paperi", -3.0)
 		Sfx.play("step_wood" if String(bx.laji) == "rappu" else "door_close", -12.0, 1.4)
 		_say("%s: lehti %s%s." % [String(bx.addr), "rappuun" if String(bx.laji) == "rappu" else "luukkuun", " (kastunut)" if bool(bx.wet) else ""], 2.2)
 	if jaettu() >= tilaajia():

@@ -305,8 +305,8 @@ func _process(delta: float) -> void:
 		_stamp(_noz, delta)
 		_sfx -= delta
 		if _sfx <= 0.0:
-			_sfx = 0.28
-			Sfx.play("whoosh", -12.0 if _paine > 0.25 else -18.0, 1.6 + randf() * 0.2)
+			_sfx = 1.3  # suihkaus kestää noin 2 s: päällekkäin yhtenäinen suhina
+			Sfx.play("spray", -6.0 if _paine > 0.25 else -12.0)
 	_spray.emitting = on
 	_hilma_tick(delta, on)
 	_tex_t -= delta

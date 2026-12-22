@@ -1127,6 +1127,7 @@ func _build_water() -> void:
 	foam.begin(Mesh.PRIMITIVE_TRIANGLES)
 	foam.set_normal(Vector3.UP)
 	var any := false
+	var kosket: Array[Vector3] = []  # kuohun ääni: yksi soitin 60 m:n välein
 	for j in range(1, _nz - 1):
 		for i in range(1, _nx - 1):
 			var q := j * _nx + i
@@ -1138,6 +1139,8 @@ func _build_water() -> void:
 			var c := Vector3(_x0 + i * _cell, _wl[q] + 0.06, _z0 + j * _cell)
 			if _dam_upper_near(Vector2(c.x, c.z)):
 				continue  # padon yläpuolella allas on tyyni, kuohu vain padon alla
+			if kosket.all(func(q0: Vector3) -> bool: return q0.distance_to(c) > 60.0):
+				kosket.append(c)
 			var r := _cell * _rng.randf_range(0.5, 0.8)
 			for k in 6:
 				var a0 := TAU * k / 6.0
@@ -1146,6 +1149,11 @@ func _build_water() -> void:
 				foam.add_vertex(c + Vector3(cos(a1) * r, 0, sin(a1) * r))
 				foam.add_vertex(c + Vector3(cos(a0) * r, 0, sin(a0) * r))
 			any = true
+	for c: Vector3 in kosket:
+		var ks := Sfx.loop_on(self, "tausta_koski", 0.0)
+		ks.bus = "Ambience"
+		ks.position = c
+		ks.max_distance = 160.0
 	if any:
 		var fm := MeshInstance3D.new()
 		fm.mesh = foam.commit()
@@ -7239,10 +7247,31 @@ func _build_marjapoyta(root: Node3D, cx: float, rz: float, ay: Vector2) -> void:
 	n.position = Vector3(g.x, h(g.x, g.z) + TORI_ASFALTTI, g.z)  # jalat ja pukit asfaltin päälle, ei sen sisään
 	n.rotation.y = atan2(-ay.x, -ay.y) if rz > 0.0 else atan2(ay.x, ay.y)  # +Z torin keskelle
 	add_child(n)
-	TorimyyntiGame.build_stall(n)
+	# Pöytä ja kyltti omassa lapsessa: aukioloajan ulkopuolella (set_marjapoyta) ne viedään pois, ja ruudusta jää torin
+	# asfaltti. Peli (torimyynti_game.gd) lisätään marjapoytaan, ei tähän lapseen, joten se ei piiloudu pöydän mukana.
+	var poyta := Node3D.new()
+	poyta.name = "Poyta"
+	n.add_child(poyta)
+	TorimyyntiGame.build_stall(poyta)
+	n.set_meta("vapaa", poyta.get_meta("vapaa"))
 	marjapoyta = n
 	var sp: Vector3 = n.transform * Vector3(0, 0, 1.5)
-	spots["torimyynti"] = [Vector3(sp.x, h(sp.x, sp.z) + TORI_ASFALTTI, sp.z), "[E] Oma marjapöytä: myy marjat ja sienet torilla (8–14, torimaksu 15 mk)", 2.0]
+	spots["torimyynti"] = [Vector3(sp.x, h(sp.x, sp.z) + TORI_ASFALTTI, sp.z), MARJAPOYTA_AUKI, 2.0]
+
+
+## Pöytä ja pahvikyltti vain torikaupan aikaan (main.gd AUKIOLO "torimyynti", V-321); muulloin E-paikan vihje kertoo ajan.
+const MARJAPOYTA_AUKI := "[E] Oma marjapöytä: myy marjat ja sienet torilla (8–14, torimaksu 15 mk)"
+const MARJAPOYTA_KIINNI := "Toripaikka 17: torikauppa klo 8–14 (torimaksu 15 mk)"
+
+
+func set_marjapoyta(auki: bool) -> void:
+	var poyta: Node3D = marjapoyta.get_node_or_null("Poyta") if marjapoyta != null else null
+	if poyta == null or poyta.visible == auki:
+		return
+	poyta.visible = auki
+	poyta.process_mode = Node.PROCESS_MODE_INHERIT if auki else Node.PROCESS_MODE_DISABLED
+	if spots.has("torimyynti"):
+		spots["torimyynti"][1] = MARJAPOYTA_AUKI if auki else MARJAPOYTA_KIINNI
 
 
 ## Kainuun Sanomien jakelu (#111 idea 10, lehdenjako_game.gd): kyltti tolpassa talon (Kauppakatu 34) seinustalla ja

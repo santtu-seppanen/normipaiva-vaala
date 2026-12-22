@@ -63,7 +63,7 @@ func toggle() -> void:
 		size = get_viewport_rect().size
 		_data = game.journal_data() if game != null else {}
 		_scroll = 0.0
-		Sfx.play("cloth", -8.0, 0.9)
+		Sfx.play("paperi", -4.0)
 	game._inventory.show_page(visible and _tab in INV_TABS, _tab)
 	_update_keys()
 	queue_redraw()
@@ -133,7 +133,7 @@ func _gui_input(event: InputEvent) -> void:
 				if _tab == "korkit":
 					if _zoom_cap != "":
 						_zoom_cap = ""  # suurennos kiinni mistä tahansa
-						Sfx.play("cloth", -12.0, 1.5)
+						Sfx.play("paperi", -8.0)
 						queue_redraw()
 						accept_event()
 						return
@@ -143,7 +143,7 @@ func _gui_input(event: InputEvent) -> void:
 								_zoom_cap = String(l[1]).trim_prefix("korkki:")
 								Sfx.play("coin", -10.0, 1.6)
 							else:
-								Sfx.play("cloth", -8.0, 1.2)
+								Sfx.play("paperi", -6.0)
 								game.korkit.piilossa = not game.korkit.piilossa
 								_data["korkit_piilossa"] = game.korkit.piilossa
 							queue_redraw()
@@ -172,7 +172,7 @@ func _set_tab(t: String) -> void:
 	game._inventory.show_page(visible and t in INV_TABS, t)
 	_update_keys()
 	_scroll = 0.0
-	Sfx.play("cloth", -12.0, 1.4)
+	Sfx.play("paperi", -6.0)
 	queue_redraw()
 
 

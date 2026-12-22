@@ -8634,14 +8634,29 @@ const OSTAJA_LOOK := {
 }
 
 
+## Aukioloajan ulkopuolella (main.gd OSTAJA_AUKI, set_marjaostaja) auto, pöytä, vaaka, laatikot ja Toivo ovat poissa
+## (_marja_koju piilossa ja törmäykset pois); tolpan kyltti aukioloaikoineen jää ruutuun.
+var _marja_koju: Node3D
+
+
+func set_marjaostaja(auki: bool) -> void:
+	if _marja_koju == null or _marja_koju.visible == auki:
+		return
+	_marja_koju.visible = auki
+	_marja_koju.process_mode = Node.PROCESS_MODE_INHERIT if auki else Node.PROCESS_MODE_DISABLED
+
+
 func _build_marjaostaja(van_c: Vector2, table_c: Vector2, to_van: Vector2, front: Vector2) -> void:
 	var yaw := atan2(front.x, front.y)
 	var g := func(q: Vector2) -> Vector3: return Vector3(q.x, h(q.x, q.y) + LIFT_ASPHALT, q.y)
+	_marja_koju = Node3D.new()
+	_marja_koju.name = "MarjaKoju"
+	add_child(_marja_koju)
 	# Auto keula kauppaa kohti (Hiacen keula -Z: rotation.y = yaw kääntää +Z:n ajokaistalle).
 	var van := Node3D.new()
 	van.position = g.call(van_c)
 	van.rotation.y = yaw
-	add_child(van)
+	_marja_koju.add_child(van)
 	Vehicles.van(van, Color(0.93, 0.93, 0.9), "MRJ-118")
 	var vb := StaticBody3D.new()
 	van.add_child(vb)
@@ -8650,7 +8665,10 @@ func _build_marjaostaja(van_c: Vector2, table_c: Vector2, to_van: Vector2, front
 	var st := Node3D.new()
 	st.position = g.call(table_c)
 	st.rotation.y = yaw
-	add_child(st)
+	_marja_koju.add_child(st)
+	var kst := Node3D.new()  # sama kehys kyltille, joka jää paikalleen myös kiinni ollessa
+	kst.transform = st.transform
+	add_child(kst)
 	var side := to_van.dot(Vector2(cos(yaw), -sin(yaw)))  # paikallinen +X maailmassa (cos, -sin)
 	var sx := signf(side) if side != 0.0 else 1.0  # paikallinen x auton puolelle
 	# Kokoontaitettava pöytä: vaalea levy alumiinireunalla ja ristijalat.
@@ -8712,10 +8730,10 @@ func _build_marjaostaja(van_c: Vector2, table_c: Vector2, to_van: Vector2, front
 		laatikko.call(Vector3(px - sx * 0.65, i * 0.23, -1.25), [Color(0.2, 0.55, 0.3), Color(0.2, 0.45, 0.75)][i],
 			Color(0.75, 0.08, 0.1) if i == 1 else Color(0, 0, 0, 0))
 	# Kyltti tolpassa ostajan takana vaa'an puolella, levy pään yläpuolella (alareuna n. 1,9 m), ettei se peitä pöytää.
-	var pole := B.sign_pole(st, Vector3(-sx * 0.65, 0, -0.95), 2.4)
-	var plate := B.sign_plate(pole, "OSTETAAN\nMARJOJA JA SIENIÄ", Color(0.97, 0.95, 0.85), Color(0.12, 0.3, 0.6), 0.18, 26,
+	var pole := B.sign_pole(kst, Vector3(-sx * 0.65, 0, -0.95), 2.55)
+	var plate := B.sign_plate(pole, "OSTETAAN\nMARJOJA JA SIENIÄ\nklo 14–20", Color(0.97, 0.95, 0.85), Color(0.12, 0.3, 0.6), 0.16, 26,
 		Color(0.12, 0.3, 0.6))
-	plate.position.y = 2.4 - float(plate.get_meta("height")) / 2.0 - 0.04
+	plate.position.y = 2.55 - float(plate.get_meta("height")) / 2.0 - 0.04
 	# Ostaja pöydän takana kasvot ajokaistalle (+Z paikallisesti; hahmon etu on -Z, joten PI).
 	marja_ostaja = Looks.make(st, OSTAJA_LOOK)
 	marja_ostaja.position = Vector3(0.1, 0, tz - 0.6)
