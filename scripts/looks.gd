@@ -391,29 +391,11 @@ static func add_pentti(c: Node3D) -> void:
 	c.attach("neck_01", ch, Vector3(0, -0.035, -0.012))
 
 
-## Valeasu (getaway-video #77): kultasankaiset pilottilasit tummin linssein ja tuuheat tekoviikset. Mitat pääluun
-## lepopaikasta kuten add_pentti (kasvot -Z). Palauttaa liitokset (poisto).
+## Valeasu (getaway-video #77): pilottilasit (add_pilotit, kultasankaiset, tummat linssit) ja tuuheat tekoviikset.
+## Viiksien mitat pääluun lepopaikasta kuten add_pentti (kasvot -Z). Palauttaa liitokset (poisto).
 static func add_valeasu(c: Node3D) -> Array:
 	var out: Array = []
-	var g := Node3D.new()
-	var gold := Color(0.85, 0.68, 0.3)
-	var lens := Color(0.06, 0.07, 0.08)
-	for s in [-1.0, 1.0]:
-		var l := B.mesh(g, B.sphere(0.5, 12), Vector3(s * 0.032, 0, 0), lens)
-		l.scale = Vector3(0.046, 0.038, 0.008)
-		var r := MeshInstance3D.new()
-		var tm := TorusMesh.new()
-		tm.inner_radius = 0.021
-		tm.outer_radius = 0.025
-		r.mesh = tm
-		r.material_override = B.mat(gold)
-		r.rotation.x = PI / 2.0
-		r.scale = Vector3(1.0, 1.0, 0.85)
-		r.position = Vector3(s * 0.032, 0, 0)
-		g.add_child(r)
-		B.mesh(g, B.boxm(Vector3(0.004, 0.004, 0.1)), Vector3(s * 0.066, 0.005, 0.05), gold)  # sanka
-	B.mesh(g, B.boxm(Vector3(0.02, 0.003, 0.003)), Vector3(0, 0.012, 0), gold)  # siltä
-	out.append(c.attach("Head", g, Vector3(0, 0.064, -0.106)))
+	out.append(add_pilotit(c))
 	var m := Node3D.new()
 	var hair := Color(0.12, 0.08, 0.05)
 	# Kaksi puoliskoa nenän alta suupieliin, kärjet hieman alas (ei leualle asti).
@@ -427,6 +409,128 @@ static func add_valeasu(c: Node3D) -> Array:
 	# Ylähuuli nenän ja suun välissä: kuvassa lasien keskeltä suuhun n. 4,5 cm (lasit 0,064 silmillä).
 	out.append(c.attach("Head", m, Vector3(0, 0.027, -0.119)))  # keskiosa ylähuulen kaaren päällä
 	return out
+
+
+## Pilottiaurinkolasit (valeasu, amatööri-illan esiintymisasu amatoori_asu.gd): pisaranmuotoiset kuperat linssit
+## (yläreuna lähes suora, alaosa pullistuu ulkoreunaa kohti, tummuus liukuu ylhäältä alas), ohut metallikehys,
+## kaksoissilta (suora otsatanko ja kaareva nenäsilta) ja sangat korville. MPFB-hahmolla paikka mitataan hahmon omista
+## silmistä (low-poly) ja sangat ohjataan pään ja tukan pinnan ulkopuolelle; vanhalla mallilla pääluun lepopaikasta kuten
+## ennen. Lasien kehys: +Z eteen, origo nenäsillan kohdalla. Palauttaa liitoksen (poisto).
+static func add_pilotit(c: Node3D, frame := Color(0.85, 0.68, 0.3), lens := Color(0.06, 0.07, 0.08)) -> Node3D:
+	var sk: Skeleton3D = c.skeleton
+	var eyes: MeshInstance3D = null
+	for mi in sk.get_children():
+		if mi is MeshInstance3D and String(mi.name).ends_with("low-poly") and (mi as MeshInstance3D).visible:
+			eyes = mi
+	var eye_x := 0.032
+	var eye_z := 0.0
+	var center := Vector3.ZERO  # nenäsilta luuston avaruudessa (MPFB)
+	var head_pts := PackedVector3Array()
+	if eyes != null:
+		var lo := Vector3(INF, INF, INF)
+		var hi := -lo
+		for v: Vector3 in eyes.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			lo = lo.min(v)
+			hi = hi.max(v)
+		eye_x = (hi.x - lo.x) * 0.5 - (hi.z - lo.z) * 0.5  # silmämunan keskikohta: puolet leveydestä miinus säde
+		eye_z = hi.z
+		center = Vector3((hi.x + lo.x) * 0.5, (hi.y + lo.y) * 0.5 - 0.003, eye_z + 0.013)
+		for mi in sk.get_children():  # pään ja tukan pinta sankojen kohdalla
+			if mi is MeshInstance3D and (mi as MeshInstance3D).visible and (mi as MeshInstance3D).skin != null:
+				var bb: AABB = (mi as MeshInstance3D).mesh.get_aabb()
+				if bb.end.y < center.y - 0.05 or bb.position.y > center.y + 0.05:
+					continue
+				for v: Vector3 in (mi as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+					if v.y > center.y - 0.06 and v.y < center.y + 0.03 and v.z < center.z and v.z > center.z - 0.15 and absf(v.x) > 0.04:
+						head_pts.append(v - center)
+	var lens_cx := maxf(eye_x + 0.004, 0.034)
+	var g := Node3D.new()
+	g.name = "Pilotit"
+	var outline := func(s: float, t: float) -> Vector3:
+		var cx := cos(t)
+		var sy := sin(t)
+		var lx := 0.0285 * cx
+		var ly := 0.0185 * pow(sy, 0.7) if sy > 0.0 else -0.0235 * pow(-sy, 0.85) * (0.8 + 0.28 * cx)
+		var z := -1.5 * (lx * lx + ly * ly) - 0.14 * maxf(lx, 0.0)  # kupera linssi, ulkoreuna taaempana
+		return Vector3(s * (lens_cx + lx), ly, z)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var seg := 40
+	for s: float in [-1.0, 1.0]:
+		var mid := Vector3(s * lens_cx, -0.003, 0.0005)
+		for i in seg:
+			var a: Vector3 = outline.call(s, TAU * i / seg)
+			var b: Vector3 = outline.call(s, TAU * (i + 1) / seg)
+			var tri := [mid, b, a] if s > 0.0 else [mid, a, b]  # etupinta (myötäpäivään) katsojaan, +Z
+			for v: Vector3 in tri:
+				var k := clampf(0.5 + v.y / 0.045, 0.0, 1.0)  # ylhäältä tummempi
+				st.set_color(lens * lerpf(1.6, 0.55, k))
+				st.set_normal((Vector3(0, 0, 1) + Vector3(v.x - mid.x, v.y - mid.y, 0.0) * 6.0).normalized())
+				st.add_vertex(v)
+	var lm := StandardMaterial3D.new()
+	lm.vertex_color_use_as_albedo = true
+	lm.vertex_color_is_srgb = true
+	lm.metallic = 0.25
+	lm.roughness = 0.06
+	lm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var lmi := MeshInstance3D.new()
+	lmi.mesh = st.commit()
+	lmi.material_override = lm
+	g.add_child(lmi)
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = frame
+	fm.metallic = 0.95
+	fm.roughness = 0.2
+	var wires: Array = []
+	for s: float in [-1.0, 1.0]:
+		var ring := PackedVector3Array()
+		for i in seg + 2:
+			ring.append(outline.call(s, TAU * i / seg) + Vector3(0, 0, 0.0003))
+		wires.append(ring)
+	# Otsatanko suorana linssien yläreunojen välissä ja kaareva nenäsilta sisäreunojen välissä.
+	var tl: Vector3 = outline.call(-1.0, deg_to_rad(112.0))
+	var tr: Vector3 = outline.call(1.0, deg_to_rad(112.0))
+	wires.append(PackedVector3Array([tl + Vector3(0, 0.0012, 0), tr + Vector3(0, 0.0012, 0)]))
+	var nose := PackedVector3Array()
+	var il: Vector3 = outline.call(-1.0, deg_to_rad(165.0))
+	var ir: Vector3 = outline.call(1.0, deg_to_rad(165.0))
+	for k in 9:
+		var u := k / 8.0
+		nose.append(il.lerp(ir, u) + Vector3(0, 0.006 * sin(u * PI), 0.002 * sin(u * PI)))
+	wires.append(nose)
+	# Sangat: saranasta taakse korvalle pään ja tukan pinnan ulkopuolella, kärki taipuu korvan taakse.
+	for s: float in [-1.0, 1.0]:
+		var h: Vector3 = outline.call(s, deg_to_rad(18.0)) + Vector3(s * 0.0015, 0, -0.002)
+		var back := 0.135  # korvan takareunan taakse
+		var path := PackedVector3Array()
+		var outside := func(q: Vector3) -> Vector3:  # pään ja tukan pinnan ulkopuolelle (myös korvan taakse taipuva kärki)
+			var need := 0.0
+			for v: Vector3 in head_pts:
+				if signf(v.x) == s and absf(v.y - q.y) < 0.012 and absf(v.z - q.z) < 0.012:  # harva verkko: leveä ikkuna
+					need = maxf(need, absf(v.x) + 0.0025)
+			return Vector3(s * need, q.y, q.z) if absf(q.x) < need else q
+		# Korvan kohdalla (u 0,4...0,8) sanka nousee 5 mm korvan yläreunan yli; kärki taipuu korvan takaa alas kalloa kohti.
+		for k in 15:
+			var u := k / 14.0
+			path.append(outside.call(h + Vector3(s * 0.008 * u, -0.003 * u + 0.005 * smoothstep(0.4, 0.8, u), -back * u)))
+		var e := path[path.size() - 1]
+		for k in range(1, 6):
+			var u := k / 5.0
+			path.append(outside.call(e + Vector3(-s * 0.007 * u, -0.03 * u * u, -0.006 * u)))
+		wires.append(path)
+	for w: PackedVector3Array in wires:
+		var tube := _sweep_tube(g, w, 0.0011, frame, 6)
+		tube.material_override = fm
+	if eyes != null:
+		var ba := BoneAttachment3D.new()
+		ba.bone_name = "Head"
+		sk.add_child(ba)
+		var rest := sk.get_bone_global_rest(sk.find_bone("Head"))
+		g.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, center)
+		ba.add_child(g)
+		return ba
+	g.rotation.y = PI  # vanha malli: kasvot -Z
+	return c.attach("Head", g, Vector3(0, 0.064, -0.106))
 
 
 ## Mummon huopahattu (mummot.gd, asut-testikohtaus): matala pyöreä kupu, kapea lieri ja nauha rusetteineen.

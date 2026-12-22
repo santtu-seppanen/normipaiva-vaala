@@ -9,7 +9,7 @@ esityksessä ole seksiä.
 
 `"tupsut": true` (tai `Color`, oletus kulta) MPFB-naishahmon lookissa (`mpfb_kind` alkaa `f_`): `character.gd
 _setup_mpfb` luo `tupsut.gd`-solmun (`ch.tupsut`). `"tupsut_pituus"` (m, oletus 0,08) muuttaa tupsun pituutta.
-Quaternius-hahmolle avain antaa varoituksen (V-349). Yläosa pois ja takaisin: `ch.set_top_visible(false/true)`, joka
+Quaternius-hahmolle avain antaa varoituksen (V-360). Yläosa pois ja takaisin: `ch.set_top_visible(false/true)`, joka
 palauttaa false eikä riisu, jos lappuja ei ole tai ne eivät näy (sisältövarmistin). `ch.top_visible()` kertoo tilan.
 
 ## Lappu (`tupsut.gd`, `shaders/nannilappu.gdshader`)
@@ -45,7 +45,7 @@ palauttaa false eikä riisu, jos lappuja ei ole tai ne eivät näy (sisältövar
 (keskinopeus yli 1 kierros/s) työnnetään vähintään 35 %:n teholla, jotta se pääsee yläkohdan yli, jossa nopeus ja siten
 pumppu ovat pienimmillään. Silmukka
   pystytasossa vaatii n. 3 kierrosta/s (yläkohdassa v² / r >= g), joten käärmetanssi käyttää 3 kierrosta/s ja apua
-  enintään 7 m/s² (keskimäärin n. 3,5 m/s²; V-352).
+  enintään 7 m/s² (keskimäärin n. 3,5 m/s²; V-363).
 - Ei laskentaa, kun hahmo on piilossa, LOD-välillä yli 1 (yli 35 m) tai molemmat kiinnityspisteet ovat kameran
   näkymän ulkopuolella yli 0,5 s. Herätessä tupsu roikkuu ja esilämpenee 0,25 s.
 - Laskenta-aika n. 1 ms ruudussa (fysiikka ja piirto, `stats().ms`).
