@@ -3051,7 +3051,6 @@ func pentti_tour(stats: String, done: Callable) -> void:
 
 
 const Train := preload("res://scripts/train.gd")
-var train_cast := {}  # ravintolavaunun hahmot (testikuvat)
 const Pose := preload("res://scripts/pose.gd")  # kämmenen asento ja raajan sovitus pintaan
 
 
@@ -3062,10 +3061,6 @@ const HELENA := {
 	"mpfb_kind": "f_bust",  # iso rintakehä (luo_hahmot.py f_bust, cupsize 1,0)
 	"bust": 2.7,  # kuten Sinikalla: hyllyntä (Elastic.jiggle_gain) vaatii rinnan painon, joka tulee bust-muodosta
 }
-## Junan riisunta: kun Helena saa kossuryypyn, hän riisuu tuubimekon (ruutu pimenee hetkeksi): alla mustat
-## pitsialusvaatteet, paljaat jalat (kuten Looks.sinikka_bikini). Ilman tarjottua ryyppyä mekko pysyy päällä.
-const HELENA_LACE := Color(0.03, 0.03, 0.04)  # junan riisunnan alusvaatteet: musta pitsi (shader lace)
-const STRIP_LEN := 8.4  # riisunnan kesto (s) repliikkien alusta
 
 
 static func _hoops(c: Node3D) -> void:
