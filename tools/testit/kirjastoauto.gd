@@ -135,7 +135,8 @@ func run() -> void:
 	var t0 := Time.get_ticks_msec()
 	var tuli_kuva := false
 	Engine.time_scale = 4.0
-	while ka.state != "parked" and Time.get_ticks_msec() - t0 < 90000:
+	# Raja on vain jumin varalta: kuormitetulla koneella ilman näytönohjainta matka ja kaksi kuvaa vievät yli 90 s.
+	while ka.state != "parked" and Time.get_ticks_msec() - t0 < 300000:
 		await get_tree().process_frame
 		if not tuli_kuva and ka.state == "coming" and ka._i == ka._path.size() - 1 and ka.position.distance_to(ka._path[-1]) < 16.0:
 			tuli_kuva = true
