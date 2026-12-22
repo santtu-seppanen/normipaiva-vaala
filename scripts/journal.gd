@@ -22,7 +22,7 @@ const INV_TABS := ["reppu"]  # reppusivun piirtää inventory.gd
 
 var game: Node
 var _zoom_cap := ""  # korkkikansiossa suurennettu korkki ("merkki:taso"), tyhjä = ei suurennosta
-var _links: Array = []  # [Rect2, tehtävän id] "Näytä kartalla" -linkit, piirretty tällä ruudulla
+var _links: Array = []  # [Rect2, id] korkkisivun linkit (korkki:… ja jemman piilotus), piirretty tällä ruudulla
 
 var _tab := "tarina"
 var _last_tab := "tarina"  # viimeksi katsottu päiväkirjan (ei repun) sivu, jonka O avaa
@@ -147,12 +147,6 @@ func _gui_input(event: InputEvent) -> void:
 								game.korkit.piilossa = not game.korkit.piilossa
 								_data["korkit_piilossa"] = game.korkit.piilossa
 							queue_redraw()
-							break
-				if _tab == "tehtavat":
-					for l in _links:
-						if (l[0] as Rect2).has_point(event.position):
-							Sfx.play("pickup", -10.0, 1.3)
-							game.show_quest_on_map(l[1])
 							break
 			MOUSE_BUTTON_WHEEL_DOWN:
 				_scroll += 40.0
@@ -405,17 +399,6 @@ func _draw_side() -> void:
 		for l in _wrap(String(q.text), 17, width - 20, _hand):
 			if not wr.line(l, 17, INK, 14.0, 26.0, _hand):
 				return
-		if q.get("spot", false):
-			# Lyijykynällä tekstin alle: klikkaus asettaa kompassin (main.gd show_quest_on_map).
-			if not wr.line("", 16, INK, 14.0, 26.0):
-				return
-			if wr.last.size.x > 0.0:
-				var lt := "→ näytä kartalla"
-				var lw := _hand.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-				var lr := Rect2(wr.last.position + Vector2(-4, 2), Vector2(lw + 8, wr.last.size.y - 2))
-				draw_string(_hand, Vector2(wr.last.position.x, wr.last.end.y - 8), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.18, 0.12))
-				draw_line(Vector2(wr.last.position.x, wr.last.end.y - 5), Vector2(wr.last.position.x + lw, wr.last.end.y - 5), Color(0.6, 0.18, 0.12, 0.6), 1.0)
-				_links.append([lr, q.id])
 		wr.line("", 10, INK, 0.0, 10.0)
 
 

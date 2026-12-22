@@ -871,11 +871,12 @@ var koris_best := 0  # pisin koriputki
 var mokki: Node3D
 var _santtu_chat_t := 6.0
 var _huikkaus := ""  # Santun viimeisin huikkaus (santtu_huikkaa)
+## Huikkauksen aikana tulleet pihan repliikit (santtu_sano): [teksti, sekunnit, vanhenee msec], sanotaan huikkauksen
+## jälkeen järjestyksessä (_santtu_jono_tick), ettei homman valmis- tai hermorivi korvaa huikkausta kesken (V-337).
+var _santtu_jono: Array = []
 ## Santun hommat (santun_hommat.gd): päivän hommat, hermot ja arvostelut.
 var hommat: RefCounted
-var story: RefCounted  # tarina (story.gd): ohjaa naapurilta toiselle, Pekan kyyti Paapeliin aukeaa lopuksi
 var ebike: RefCounted  # sähköpyörä (ebike.gd, #107): osat, tarvikkeet, liitokset ja akku
-var _taxi_mokki_return := false  # taksilla Paapeliin: paluu maksettu
 ## Mökin päädyn nurmikko (lawn.gd mökin maastossa) ja nurmikko, jota leikkuri parhaillaan leikkaa.
 var mokki_lawn: Node3D
 var _mow_lawn: Node3D
@@ -2393,32 +2394,12 @@ func journal_data() -> Dictionary:
 	d["riskit"] = _rikos_riskit()
 	d["korkit"] = korkit.owned.duplicate()
 	d["korkit_piilossa"] = korkit.piilossa
-	for s in d.side:
-		s["spot"] = not s.done and not quest_spots(s.id).is_empty()
 	_save_game()
 	return d
 
 
-## Muiden paikkakuntien tehtävät: "näytä kartalla" osoittaa matkakeskuksen taksitolpalle (retket.gd, lähtö taksilla). Kartalle
-## niistä ei piirretä omia renkaita (kaikki samassa paikassa), vain kompassi.
 const TEKEMISET := ["lintubongaus", "ronttonen", "hedelmapeli", "pajatso", "muskelivene", "juhannuskokko"]  # quests.gd tekemiset
 const HANTTIHOMMAT := ["kesaduuni", "tyokkari", "pullonkeraus", "kioski_hengailu"]  # quests.gd hanttihommat
-const TAXI_QUESTS := ["kalajoki", "kalalampi", "pubivisa", "hanhikiven_rajakivi", "manamansalon_kirkko", "tietokonemuseo",
-	"kuvakirkko", "karhut", "hiidenportti", "pyhakoski", "messenius", "raate"]
-
-
-## Sivutehtävän paikat (maailman x/z) kartan lyijykynämerkintöihin ja päiväkirjan "Näytä kartalla" -linkkiin.
-## Tyhjä: ei merkkiä (liikkuva kohde, mökin homma tai salaisuus, jota ei ole vielä löydetty).
-func quest_spots(_id: String) -> Array:
-	return []  # kartalla ei tehtäväpaikkoja (retket: taksi Vaalasta)
-
-
-## Päiväkirjan "Näytä kartalla": kompassi osoittaa merkinnän keskelle (ei tarkkaan paikkaan), päiväkirja sulkeutuu.
-func show_quest_on_map(id: String) -> void:
-	if id in TAXI_QUESTS:
-		if _journal.visible:
-			_journal.toggle()
-		_show_message("Retki lähtee Vaalan matkakeskuksen taksitolpalta. Taksi vie perille.", 3.5)
 
 
 ## Matkaoppaan "taksitolppa kartalle": kompassi osoittaa retken lähtöpaikkaan, opas sulkeutuu. Vain taksilähtö.
@@ -10596,8 +10577,8 @@ func ansio(markkaa: float, tie: String, luottamus := true) -> void:
 
 
 ## Santun päiväarvostelu ja sen luottamus yhdestä kohdasta (yöuni ja häätö).
-func _santtu_arvio(st: int) -> String:
-	var rv: String = hommat.add_review(day, st)
+func _santtu_arvio(st: int, haato := "") -> String:
+	var rv: String = hommat.add_review(day, st, haato)
 	_luottamus("tahti_%d" % st)
 	# Vapaat pihahommat: lisähommat lisäävät luottamusta vasta arviossa ja vain, kun listasta on tehty vähintään puolet
 	# (3 tähteä). Lista on "vähintään nämä": sen ohittamista ei paikata lisähommilla (raha tulee silti heti).
@@ -11839,6 +11820,7 @@ func _mokki_logic() -> void:
 	mokki.sauna_cutaway(p)  # katto pois näkyvistä, kun pelaaja on saunan sisällä
 	_smoker_tick(dt)
 	_hommat_tick(dt)
+	_santtu_jono_tick()
 	_santtu_chatter(dt)
 	arki.tick(dt)
 	_santtu_watch(dt)
@@ -12685,7 +12667,7 @@ func _hommat_snitch() -> void:
 func _hommat_evict() -> void:
 	if not hommat.active:
 		return
-	var rv: String = _santtu_arvio(1)
+	var rv: String = _santtu_arvio(1, "pekka" if _mopo_auki() else "lato")  # häätö arvostelun perään (V-343)
 	_luottamus("haato")
 	hommat.banned_day = day
 	if state == "in_mokki":
@@ -12733,9 +12715,32 @@ func _santtu_line(text: String, msg := false) -> void:
 	if state == "in_mokki":
 		mokki_int.say(text)
 	else:
-		mokki.say(text, 3.8)
+		santtu_sano(text, 3.8)
 	if msg:
 		_queue_message("Santtu: \"%s\"" % text, 3.0, 10.0)  # repliikki vanhenee jonossa (ei illan riviä aamulla)
+
+
+## Santun kupla pihalla: huikkauksen (santtu_huikkaa) tai jonossa odottavan repliikin aikana rivi jonoon (V-337), muuten heti.
+func santtu_sano(text: String, seconds := 3.8) -> void:
+	if mokki == null:
+		return
+	if _huikkaus_kesken() or not _santtu_jono.is_empty():
+		if _santtu_jono.size() < 3:
+			_santtu_jono.append([text, seconds, Time.get_ticks_msec() + 20000])
+		return
+	mokki.say(text, seconds)
+
+
+## Jonossa odottavat repliikit huikkauksen jälkeen (_mokki_logic): seuraava, kun kupla on vapaa. Vanhentuneet pois.
+func _santtu_jono_tick() -> void:
+	if _santtu_jono.is_empty() or _huikkaus_kesken() or mokki._bubble_t > 0.0:
+		return
+	while not _santtu_jono.is_empty():
+		var r: Array = _santtu_jono.pop_front()
+		if Time.get_ticks_msec() < int(r[2]) and not arki.santtu_poissa():
+			mokki.say(r[0], r[1])
+			_santtu_chat_t = maxf(_santtu_chat_t, float(r[1]) + 2.0)  # juttelu ei korvaa jonon riviä
+			return
 
 
 ## Santun huikkaus pihalla (ensimmäinen ilta ja paluu Vaalasta, arki.gd): kupla aina, ruutuviesti vain, jos kupla ei
@@ -12877,13 +12882,13 @@ func _santtu_watch(dt: float) -> void:
 	if not _watch_arrived and mokki.santtu_arrived():
 		_watch_arrived = true
 		_watch_t = randf_range(7.0, 11.0)
-		if not _huikkaus_kesken():
+		if not _huikkaus_kesken() and _santtu_jono.is_empty():
 			mokki.say(hommat.line(id, "tulee"), 3.8)
 	elif _watch_arrived:
 		_watch_t -= dt
 		if _watch_t <= 0.0:
 			_watch_t = randf_range(8.0, 13.0)
-			if not _huikkaus_kesken():
+			if not _huikkaus_kesken() and _santtu_jono.is_empty():
 				mokki.say(hommat.line(id, "kesken"), 3.8)
 
 
@@ -15830,6 +15835,10 @@ func _start_pingis() -> void:
 		player.activate_camera()
 		player.controls_enabled = true
 		_hud.visible = true
+		if game.luovutti:  # Esc kesken (V-345): ei tuloksen tiloja eikä ensikertaa
+			mokki.say("Joko loppu puhti? Mailat jää kannolle.")
+			_show_message("Lopetit pihapingiksen kesken (%d–%d)." % [me, him], 3.0)
+			return
 		tilat.first("pingis", 0.3)
 		if won:
 			tilat.first("pingis_voitto", 0.3)
@@ -18028,7 +18037,7 @@ func _kauppias_fight_end(won: bool, note: String) -> void:
 	player.set_carrying(beers > 0)
 
 
-# --- Tarina (story.gd) ---------------------------------------------------------------------------------
+# --- Tarina ---------------------------------------------------------------------------------
 
 const JEMMA_GOAL := 24
 
@@ -18256,7 +18265,6 @@ func _load_game() -> void:
 	quests.sync(tilat.firsts, quest_flag)  # vanha tallennus: näytös jo käydyistä paikoista (#157)
 	# Vanha tallennus ilman prologia (lippu prologi_iv puuttuu): eletty ilta kirjataan kerran (quests.gd siirra_prologi).
 	quests.siirra_prologi(tilat.firsts, day > 1 or hommat.nights >= 1)
-	_taxi_mokki_return = cfg.get_value("tarina", "taksi_paluu", false)
 
 
 ## Kajaanin päivärajat ja ostetut liput (V-142): lataus ei avaa rajaa eikä hävitä lippua.
@@ -18501,8 +18509,6 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("koris", "ennatys", koris_best)
 	if tilat != null:
 		tilat.save_to(cfg)
-	if story != null:
-		cfg.set_value("tarina", "taksi_paluu", _taxi_mokki_return)
 	if endings != null:
 		endings.save_to(cfg)
 	if quests != null:
@@ -26455,7 +26461,7 @@ func _maybe_screenshot() -> void:
 				_talk_who = "nuoret"
 				var opt: Dictionary = _talk_options("nuoret").filter(func(o): return o.id == "jarkkari")[0]
 				print("LT %d valinta: %s (%s)" % [round_i, opt.enabled, opt.reason])
-				var st0 := state
+				var st0: String = state
 				_talk_choose("jarkkari")
 				for i in 5:
 					await get_tree().process_frame
@@ -28411,6 +28417,44 @@ func _maybe_screenshot() -> void:
 				if i % 300 == 0:
 					print("PINGIS t=%d phase=%s rounds=%s rally=%d" % [i / 60, pg._phase, pg._rounds, pg._rally])
 			print("PINGIS end state=", state, " msg=", _msg.text)
+		"mokkipingis_esc":
+			# V-345: Esc lopettaa pihapingiksen kesken: tila ja ohjaus palautuvat, ei tuloksen tiloja, taukovalikko ei aukea.
+			walker_out.global_position = mokki.to_global(Vector3(Mokki.PINGIS_LOCAL.x, Mokki.h(Mokki.PINGIS_LOCAL.x, Mokki.PINGIS_LOCAL.z) + 0.4, Mokki.PINGIS_LOCAL.z + 1.6))
+			for i in 10:
+				await get_tree().physics_frame
+			var st0: String = state
+			var f0: int = tilat.firsts.size()
+			var hud0: bool = _hud.visible
+			_start_pingis()
+			var pg: Node3D = get_children().filter(func(c): return c is PingisGame)[0]
+			var t0 := Time.get_ticks_msec()
+			while is_instance_valid(pg) and pg._phase != "serve" and Time.get_ticks_msec() - t0 < 20000:
+				await get_tree().process_frame
+			await get_tree().create_timer(0.5).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_peli.png"))
+			print("PINGIS ESC ohje: ", pg._help.get("_text") if is_instance_valid(pg) else "-")
+			var esc := InputEventKey.new()
+			esc.keycode = KEY_ESCAPE
+			esc.physical_keycode = KEY_ESCAPE
+			esc.pressed = true
+			Input.parse_input_event(esc)
+			for i in 5:
+				await get_tree().process_frame
+			var esc_up := esc.duplicate()
+			esc_up.pressed = false
+			Input.parse_input_event(esc_up)
+			for i in 5:
+				await get_tree().process_frame
+			var auki: bool = get_children().any(func(c): return c is PingisGame)
+			print("PINGIS ESC: tila %s -> %s, peli auki %s, ohjaus %s, hud %s -> %s, valikko %s, firsts %d -> %d, viesti '%s'" % [
+				st0, state, auki, player.controls_enabled, hud0, _hud.visible, menu.visible, f0, tilat.firsts.size(), _msg.text])
+			if auki or state != st0 or not player.controls_enabled or _hud.visible != hud0 or menu.visible \
+					or tilat.firsts.size() != f0 or not "kesken" in _msg.text:
+				print("TESTI VIKA pingiksen Esc-lopetus ei palauttanut tilaa")
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(path)
+			get_tree().quit()
 		"mokkielukat", "mokkielukat2":
 			# Metsästyksen eläinmallit rivissä aukealla metsästyslavan edessä.
 			var gl: Vector2 = Mokki.HUNT_GLADE

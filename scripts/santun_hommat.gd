@@ -216,13 +216,13 @@ const HERMO_LINES := [
 	["Kahvikin loppu, ku joku vaan makoilee.", "Tää ei oo mikään hotelli. Hommiin!", "Mää alan kohta hermostua."],
 	["Viimenen varotus: hommat tehdään tai lähetään!", "Pekka on yhen puhelun päässä!", "Mää soitan kohta Pekalle."],
 ]
-## Santun arvostelut (tähdet -> teksti).
+## Santun arvostelut (tähdet -> teksti). Tekstit eivät kerro häädöstä: se tulee perään (HAATO), vain kun häädettiin (V-343).
 const REVIEWS := {
 	1: ["Vieras ei tehnyt mitään. Makoili ja söi jääkaapin tyhjäksi. Ei suositella.",
-		"Laiskin vieras viiteen vuoteen. Pekka tuli hakemaan.", "Hommat jäi tekemättä. Superhost suosittelee kotiin jäämistä."],
-	# Yksi tähti, vaikka jotain tehtiin (häätö: hermot meni kesken): ei "ei tehnyt mitään".
-	-1: ["Teki pari hommaa ja jätti loput. Hermot meni. Ei suositella.",
-		"Aloitti hyvin, mutta loppu jäi kesken. Pekka tuli hakemaan.", "Vähän tehtiin, paljon makoiltiin. Superhost on pettynyt."],
+		"Laiskin vieras viiteen vuoteen.", "Hommat jäi tekemättä. Superhost suosittelee kotiin jäämistä."],
+	# Yksi tähti, vaikka jotain tehtiin: ei "ei tehnyt mitään".
+	-1: ["Teki pari hommaa ja jätti loput. Ei suositella.",
+		"Aloitti hyvin, mutta loppu jäi kesken.", "Vähän tehtiin, paljon makoiltiin. Superhost on pettynyt."],
 	# Yksi tähti, kun tehtiin vain lisähommia (lista koskematta): %s = lisa_maara ("kaksi lisähommaa").
 	-2: ["Teki %s, mutta lapun hommat jäi. Lappu ensin, sitten muut.",
 		"Ahkera vieras, mutta ei tehnyt sitä mitä pyydettiin (%s). Lue lappu."],
@@ -231,6 +231,11 @@ const REVIEWS := {
 	4: ["Melkein kaikki tehty! Yks jäi, mutta kelpo vieras.", "Neljä tähteä. Ahkera ku muurahainen, yks homma unohtu."],
 	5: ["Paras vieras ikinä! Teki kaikki hommat ja vielä pyytämättä kehui savustinta.",
 		"Viisi tähteä! Huussi tyhjä, palju puhdas ja laituri kantaa.", "Tervetuloa uudestaan! Mökki on paremmassa kunnossa ku ennen."],
+}
+## Häädön lause arvostelun perään (add_review haato): Pekka hakee Vaalaan tai näytöksessä 1 yö Kaisuan ladossa.
+const HAATO := {
+	"pekka": ["Hermot meni. Pekka tuli hakemaan.", "Pekka haki pois kesken päivän."],
+	"lato": ["Hermot meni. Yö meni naapurin ladossa.", "Loppuyö Kaisuan ladon heinillä."],
 }
 ## Kalja Santulle: Santtu tekee yhden homman (huonosti) ja leppyy.
 const BEER_LINES := [
@@ -486,14 +491,17 @@ func beer_help(paiva := -1) -> String:
 
 
 ## Päivän arvostelu: tähdet listasta, lisähommat tekstin perään ("Teki vielä kaksi lisähommaa pyytämättä.").
-func add_review(day: int, stars: int) -> String:
+## haato = "pekka" tai "lato" (häätö, main.gd _hommat_evict): häädön lause perään; "" = yöuni, ei mainintaa häädöstä.
+func add_review(day: int, stars: int, haato := "") -> String:
 	var text: String
-	if stars == 1 and done.is_empty() and not lisat.is_empty():  # vain lisähommia: ei "ei tehnyt mitään" eikä häätöä
+	if stars == 1 and done.is_empty() and not lisat.is_empty():  # vain lisähommia: ei "ei tehnyt mitään"
 		text = REVIEWS[-2].pick_random() % lisa_maara(lisat.size())
 	else:
 		text = REVIEWS[-1 if stars == 1 and not done.is_empty() else stars].pick_random()
 		if not lisat.is_empty():
 			text += " " + lisa_lause(lisat.size())
+	if HAATO.has(haato):
+		text += " " + HAATO[haato].pick_random()
 	reviews.append({"day": day, "stars": stars, "text": text})
 	return text
 
