@@ -1,11 +1,81 @@
-# Suunnitelma: stripparin karikatyyrivartalo Blenderillä (`f_strippari`)
+# Stripparin vartalo Blenderillä (`f_strippari`)
+
+## Tila 2026-12-22: malli B käytössä
+
+Titty Twisterin lavatanssijan (aikuinen, keksitty pelihahmo) runko on **malli B** (valittu 2026-12-22). Aiempi 45 %:n
+karikatyyri (alla) näytti epäluonnolliselta: kapea vyötärö, hyllymäinen lonkka ja kaukana toisistaan olevat rinnat.
+Mallissa B muoto veistetään laskemalla eikä MakeHuman-targeteilla, jotka vetävät mukanaan muutakin (rintatarget levittää
+kylkeä, lantiotarget lonkkaa); pelkillä targeteilla tehty vaihtoehto A jäi käyttämättä. Esikuvista (90-luvun
+glamour-kuvat, ei repossa) otettiin vain vartalon mittasuhteet; kasvoja ei mallinnettu.
+
+![Vanha runko ylhäällä, malli B alhaalla: edestä, 3/4, sivulta, takaa ja ylhäältä (kuvat pelistä)](kuvat/strippari_malli_b.png)
+
+### Menetelmä (`luo_hahmot.py veisto`)
+
+Runko tulee makroista (`muscle` 0,45, `weight` 0,28, `height` 0,58, `cupsize`, `proportions` ja `firmness` 1,0), ja
+targeteista jäivät vain huulet. `veisto` ajetaan T-asennon jälkeen, kun luut ja painot ovat valmiit, ja ennen ihoa,
+vaatteita ja hiuksia. Se muuttaa vain pisteiden paikkoja: topologia, pistejärjestys, UV:t ja painot säilyvät. Pituus H = 1,
+korkeudet h = korkeus / H. Funktio ajetaan vain, kun tyypillä on asetus `"veisto"` (nyt vain `f_strippari`).
+
+1. **Profiili** (`leveys`, `syvyys`, `jalat`): rungon leveys ja syvyys mitataan poikkileikkauksista korkeuden funktiona ja
+   siirretään kohti ohjauspisteiden tavoitetta (monotoninen kuutiollinen käyrä). Vain sivuilta tai erikseen edestä ja takaa,
+   joten selkä ei kuroudu rangan päälle. Siirtokenttä tasoitetaan verkon yli (Taubin), käsivarret eivät liiku.
+2. **Selkäuurre ja pakarapoimu** (`selkauurre`, `pakarapoimu`) tasoituksen jälkeen.
+3. **Rinnat** (`rinnat`, `_breasts`): alkuperäinen rinta korvataan. Rintakehä täytetään ympäristönsä mukaan
+   (biharmoninen kalvo), ja tavoitepinta on rintakehän ja kahden suunnasta riippuvan ellipsoidin pehmeä yhdiste (etäisyyskentät,
+   kuutiollinen pehmeä minimi), joten keskiviivalle tai alapoimuun ei tule leikkausreunaa. Pisteet projisoidaan pinnalle ja
+   jaetaan tasaisesti, ja siirto hiipuu kylkeä ja olkaa kohti (kainalo).
+4. **Luut** siirretään samalla profiilikentällä, ja rangan niveliä viedään 0,25 % H eteen (`ranka_eteen`), jotta ne pysyvät
+   vähintään 3 cm selän pinnasta. Koko siirto symmetrisoidaan peilipisteparien avulla.
+
+Asetukset ja niiden merkitykset ovat `ARKKITYYPIT["f_strippari"]`:n yläpuolella kommentissa. Tärkeimmät: `leveys`
+(vyötärö 0,1335 H kohdassa h 0,635, lantio 0,199 H), `rinnat.x`/`h`/`eteen` (kärjen paikka 0,051 / 0,727 / 0,125 H),
+`rx_*`/`rz_*` (säteet), `k_ala`/`k_yla`/`k_sisa` (poimun, yläreunan ja välin pyöristys) ja `reuna_siirto` (hiipuma kainaloon).
+
+### Mitat
+
+| | vanha (45 %) | malli B |
+|---|---|---|
+| pituus (m) | 1,578 | 1,648 |
+| haaran korkeus | 0,483 H | 0,480 H |
+| vyötärö, kapein kohta: leveys / syvyys | 19,3 / 13,2 cm (h 0,645) | 22,6 / 15,8 cm (h 0,625) |
+| lantio, levein kohta | 38,5 cm (h 0,53) | 32,8 cm (h 0,475) |
+| vyötärö / lantio | 0,50 | 0,69 |
+| rinnan kärkien väli | 23,5 cm | 16,8 cm |
+| syvyys rinnan kohdalta / vyötäröltä | 27,6 / 13,2 cm (2,1) | 25,3 / 15,8 cm (1,6) |
+| ympärys h 0,72 / vyötärö / lantio, 1,70 m:n pituudessa | 113 / 59 / 110 cm | 102 / 66 / 87 cm |
+| `spine_02` / `spine_03` selän pinnasta | 3,4 / 4,1 cm | 3,4 / 3,5 cm |
+
+Lähde: `glb_mitat.py` (pituus, kärki, ranka) ja verkon poikkileikkaukset T-asennossa (ympärys = kupera verho).
+
+### Leivonta
+
+```
+blender --background --python tools/blender/luo_hahmot.py -- f_strippari
+blender --background --python tools/blender/luo_hahmot.py -- --lisat f_strippari
+git checkout -- assets/characters/mpfb/tex
+godot --headless --path . --import
+```
+
+Leivonta toistuu tavu tavulta samana (Blender 5.2.6, MPFB 2.0.18). Muut tyypit eivät muutu: `f_bust`, `f_bust --lisat` ja `m_slim`
+leivottiin vanhalla ja uudella skriptillä, ja glb:t olivat tavu tavulta samat (2026-12-22).
+
+### Pelissä
+
+- `mpfb_rig.gd`: `HEIGHT` 1,578 → 1,648 ja `SOLE` mitattu uudelleen (`mpfb_hahmot.tscn maa`, korjauksen jälkeen 0–2 mm).
+- Hyllyntä (`character.gd _mpfb_bust_geo`), käärmetanssi (`kaarmetanssi.gd`), pyyttoni (`pyyttoni.gd`) ja `Lapimenot` lukevat mitat
+  luista ja verkosta, joten koodia ei tarvinnut muuttaa. Hyllynnän säde on nyt 10,0 cm.
+- Bikinit (`make_bikini`) ovat samat kuin ennen; niiden puutteet tällä rungolla ovat rivillä V-310. Rungon omat puutteet ovat
+  riveillä V-370 ja V-371, käärmeen läpimenot V-303.
+
+## Aiempi tila 2026-12-20: 45 %:n karikatyyri (korvattu)
 
 Tila 2026-12-20: **toteutettu**. `f_strippari` on pelissä Titty Twisterin lavatanssijana, ja `luo_hahmot.py` sisältää
 kohtien 4.1–4.5 muutokset. Poikkeamat suunnitelmasta:
 
 - **Voimakkuus 45 %** (käyttäjä: "vähän liian karikatyyri"): kohdan 3 targetit ja vyötärön kavennus (`waist_x` 0,099)
   ovat 45 % suunnitelman arvoista, makrot ennallaan. Täysi karikatyyri (vyötärö 0,162 m, lantio leveämpi kuin hartiat)
-  näkyy alla olevassa vertailukuvassa oikealla; käytössä on toinen vasemmalta. Pituus 1,578 m, vyötärö 0,214 → 0,193 m.
+  näkyy alla olevassa vertailukuvassa oikealla; käytössä oli toinen vasemmalta (malliin B asti). Pituus 1,578 m, vyötärö 0,214 → 0,193 m.
 
 - **Oikeat bikinit** (käyttäjän toive: tuubitoppi ja hotpantsit eivät ole stripparin asu): `make_bikini` tekee kaikille
   naistyypeille `Shirt_bikini` (kolmiokupit, alapoimun nauha selän ympäri, olkaimet) ja `Pants_bikini` (matala alaosa,
@@ -22,7 +92,7 @@ kohtien 4.1–4.5 muutokset. Poikkeamat suunnitelmasta:
 - **Haaran alapinta** keskiviivan pisteistä, joiden normaali ei osoita sivulle (kuten `make_vulva`): täyteläisillä reiden
   sisäpinnat koskettavat keskiviivaa.
 
-![Voimakkuudet: f_bust, 45 % (käytössä), 65 % ja 100 % karikatyyri](kuvat/strippari_voimakkuus.png)
+![Voimakkuudet: f_bust, 45 % (käytössä malliin B asti), 65 % ja 100 % karikatyyri](kuvat/strippari_voimakkuus.png)
 
 ![Bikinit: f_slim, f_bust ja f_strippari edestä, sivulta ja takaa](kuvat/bikinit.png)
 
