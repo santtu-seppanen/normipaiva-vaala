@@ -6,7 +6,7 @@ extends Control
 ## lukien, T syö; ylimenevät näkyvät viimeisessä taskussa "+N"), esineet 16 x 16 pikselikuvakkeina lukumäärineen. Hiiren alla
 ## olevan tavaran nimi ja kuvaus kirjoitetaan ruudukon alle. Peli pysähtyy, kun reppu on auki.
 ## Sisältö kysytään pelistä: game.inventory_items() -> [{icon, name, count, desc, tint?, food?, use?}] ja
-## game.inventory_info() -> {money, lines: [], list: [], stashes: [], tasks?: [], list_title?, lisa_title?, lisa_list?: []}.
+## game.inventory_info() -> {money, lines: [], list: [], tasks?: [], list_title?, lisa_title?, lisa_list?: []}.
 
 const MG := preload("res://scripts/mg_draw.gd")
 const SLOTS := 16
@@ -181,12 +181,6 @@ func _left_entries() -> Array:
 	if not lisa.is_empty():
 		entries.append([str(_info.get("lisa_title", "Lisähommat")) + ":", 20, RED])
 		for l in lisa:
-			entries.append([str(l), 19, INK])
-	var stashes: Array = _info.get("stashes", [])
-	if not stashes.is_empty():
-		entries.append(["", 19, INK])
-		entries.append(["Jemmat:", 20, RED])
-		for l in stashes:
 			entries.append([str(l), 19, INK])
 	var tasks: Array = _info.get("tasks", [])
 	if not tasks.is_empty():

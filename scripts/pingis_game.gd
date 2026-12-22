@@ -5,6 +5,7 @@ extends Node3D
 ## A/D liiku, W hyppy, J lyönti, K smash (kova ja matala, vain korkeasta pallosta), eteen/taakse lyödessä
 ## pitkä/lyhyt pallo. Ohi vastustajan ulottuvilta (ULOS!) lyönyt häviää erän itse.
 ## main.gd luo solmun kaukana kartan ulkopuolella ja kuuntelee finished(won, me, santtu); kutsuja poistaa solmun.
+## Esc lopettaa kesken (V-345): luovutti = true ja finished(false, ...), tila palautuu kutsujan käsittelijässä.
 
 signal finished(won: bool, my_rounds: int, santtu_rounds: int)
 
@@ -42,6 +43,7 @@ var opp_skill := 1.0  # 1 = Santtu; pienempi = hitaampi ja virheherkempi
 var opp_lines := {}  # intro / round_win / round_lose / win / lose -> repliikkilista (tyhjä = Santun omat)
 var venue := "mokki"  # "mokki" | "koulu"
 var _phase := "intro"  # intro | serve | rally | point | over | done
+var luovutti := false  # Esc kesken ottelun (main.gd ei anna tuloksen tiloja)
 var _t := 0.0
 var _rounds := [0, 0]  # erävoitot [pelaaja, Santtu]
 var _round := 1
@@ -76,6 +78,7 @@ var _shake := 0.0
 
 
 func _ready() -> void:
+	add_to_group("esc_lopettaa")  # menu.gd: Esc lopettaa pelin eikä avaa taukovalikkoa
 	Touch.set_extra([[KEY_J, "Lyönti"], [KEY_K, "Smash"]])
 	_build_stage()
 	_pl.append(_make_player(Looks.player(), -2.6, 1.0, true))
@@ -151,12 +154,7 @@ func _process(delta: float) -> void:
 					_start_round_intro()
 		"over":
 			if _t > 3.6:
-				_phase = "done"
-				if _prev_cam != null and is_instance_valid(_prev_cam):
-					_prev_cam.current = true
-				_layer.visible = false
-				Touch.set_extra([])
-				finished.emit(_rounds[0] > _rounds[1], _rounds[0], _rounds[1])
+				_finish()
 	for i in 2:
 		_update_player(i, delta)
 	if _held:
@@ -167,6 +165,25 @@ func _process(delta: float) -> void:
 	_update_trail()
 	_update_effects(delta)
 	_update_camera(delta)
+
+
+## Esc: kesken ottelun luovutus, lopputuloksen aikana tuloksen ohitus.
+func _input(ev: InputEvent) -> void:
+	if _phase == "done" or not (ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_ESCAPE):
+		return
+	get_viewport().set_input_as_handled()
+	luovutti = _phase != "over"
+	_finish()
+
+
+func _finish() -> void:
+	_phase = "done"
+	remove_from_group("esc_lopettaa")
+	if _prev_cam != null and is_instance_valid(_prev_cam):
+		_prev_cam.current = true
+	_layer.visible = false
+	Touch.set_extra([])
+	finished.emit(not luovutti and _rounds[0] > _rounds[1], _rounds[0], _rounds[1])
 
 
 func _start_round_intro() -> void:
@@ -194,7 +211,7 @@ func _start_serve() -> void:
 
 
 func _help_text() -> String:
-	return "%s lyönti   %s smash (korkeasta pallosta)   %s hyppy   eteen/taakse + lyönti: pitkä/lyhyt" % [
+	return "%s lyönti   %s smash (korkeasta pallosta)   %s hyppy   eteen/taakse + lyönti: pitkä/lyhyt   [Esc] lopeta" % [
 		Settings.cap("punch"), Settings.cap("kick"), Settings.cap("forward")]
 
 

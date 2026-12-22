@@ -34,7 +34,7 @@ static var outfit := "tuulipuku"
 ## "koppa" = Karhu-kutosen pahvikoppa (ensimmäisestä kaupasta ostetusta kutosesta).
 static var hat := ""
 ## Pelaajan kumisaappaat (#274, main.gd _set_boots): "" = asun omat kengät, "jalassa" = kumisaappaat jalassa (yksi pari,
-## joka odottaa kodin ja mökin matolla, kumisaappaat.gd). Hiihtohaalarissa pidetään aina kuukengät.
+## joka odottaa mökin matolla, kumisaappaat.gd). Hiihtohaalarissa pidetään aina kuukengät.
 static var boots := ""
 
 
@@ -193,11 +193,6 @@ static func sinikka_bikini() -> Dictionary:
 		look.erase(k)
 	return look
 
-## Sinikka ottaa aurinkoa rannalla (aurinko_sinikka.gd poistui kylän mukana, nyt vain kengat.gd-testissä): samat bikinit kuin uidessa, olkihattu hiekalla eikä päässä.
-static func sinikka_aurinko() -> Dictionary:
-	var look := sinikka_bikini()
-	look["glam_hat"] = false
-	return look
 
 ## Mirkku (luontopolku poistettu, nyt vain testeissä: mirkku_kuvat.gd): punertavan vaaleat hiukset kammattu sivulle paksuksi
 ## palmikoksi oikean olan yli rinnalle (add_braid), pisamainen vaalea iho, valkoinen väljä paita ja farkut.
@@ -255,6 +250,12 @@ const AARNE := {
 	"shirt": Color(0.92, 0.45, 0.1), "pants": Color(0.2, 0.22, 0.2), "shoes": Color(0.08, 0.1, 0.08),
 	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "height": 1.76,
 	"skin": Color(0.95, 0.76, 0.66), "belly": 0.35,
+}
+## Raimo, vanha kodan isäntä (kota.gd poistettu): vihreä paita, kumisaappaat, harmaa parta (rasvanappi, hahmokuvat).
+const RAIMO := {
+	"shirt": Color(0.2, 0.32, 0.2), "tuck": true, "pants": Color(0.22, 0.2, 0.18), "shoes": Color(0.2, 0.15, 0.1), "shoe": "kumisaapas",
+	"hair": "Hair_Buzzed", "hair_color": Color(0.8, 0.8, 0.78), "beard": true, "height": 1.76,
+	"skin": Color(1.0, 0.88, 0.82), "belly": 0.6, "bulk": 0.1,
 }
 ## Pannu-Sulo, metsän pontikankeittäjä: ruutupaita, maastohousut, harmaa parta.
 const SULO := {

@@ -121,8 +121,8 @@ func stream(sound: String) -> AudioStream:
 
 const MUSIC_FILES: Array[String] = ["res://assets/music/normipaiva.mp3"]  # "Normipäivä Vaala": päävalikko ja lavabändi
 const MUSIC_DB := -4.0
-## Junan ravintolavaunun taustabiisi: "Slow Stride" (isaiah658, CC0; docs/tekijanoikeudet.md).
-const SONG_JUNA := "res://assets/music/slow_stride.ogg"
+## Titty Twisterin kabinetin taustabiisi (kabinetti_show.gd): "Slow Stride" (isaiah658, CC0; docs/tekijanoikeudet.md).
+const SONG_KABINETTI := "res://assets/music/slow_stride.ogg"
 var _music: AudioStreamPlayer
 var _music_tw: Tween
 var _music_file := ""  # "" = tunnusmusiikki
@@ -148,7 +148,7 @@ func music_stream() -> AudioStream:
 const MUSIC_CHORUS := 25.0  # kertosäe alkaa (s): onnelliset loput soivat tästä
 
 ## Aloittaa (tai jatkaa) musiikin häivyttäen sisään; from = aloituskohta sekunteina. file = muu biisi kuin
-## tunnusmusiikki (esim. SONG_JUNA); toinen biisi vaihtaa soittimen sisällön. stream = valmis ääni (esim.
+## tunnusmusiikki (esim. SONG_KABINETTI); toinen biisi vaihtaa soittimen sisällön. stream = valmis ääni (esim.
 ## lavabändin syntetisoima humppa, humppa_synth.gd), file on silloin sen tunniste.
 func music_play(fade := 1.5, from := 0.0, file := "", stream: AudioStream = null) -> void:
 	if _music != null and file != _music_file:
@@ -189,6 +189,16 @@ func music_pos() -> float:
 	if _music == null or not _music.playing:
 		return -1.0
 	return _music.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+
+
+## Soivan musiikin voimakkuus suhteessa tavalliseen (MUSIC_DB + db) häivyttäen: kabinetti_show.gd hiljentää lähikohtauksessa.
+func music_duck(db: float, fade := 1.0) -> void:
+	if _music == null or not _music.playing:
+		return
+	if _music_tw != null:
+		_music_tw.kill()
+	_music_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_music_tw.tween_property(_music, "volume_db", MUSIC_DB + db, fade)
 
 
 ## Häivyttää musiikin pois ja pysäyttää sen.
