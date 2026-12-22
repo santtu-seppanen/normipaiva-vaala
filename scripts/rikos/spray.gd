@@ -327,7 +327,7 @@ func tick_kajaani(e: bool) -> void:
 		_sfx_t -= dt
 		if _sfx_t <= 0.0:
 			_sfx_t = randf_range(1.6, 2.6)
-			Sfx.play_at(_spray.global_position, "whoosh" if randf() < 0.7 else "rattle", -16.0, 1.4)
+			Sfx.play_at(_spray.global_position, "spray" if randf() < 0.7 else "rattle", -8.0)
 	if _lahto >= 0.0:
 		_lahto += dt
 		var away := Vector3(-LINNA_AY.x, 0, -LINNA_AY.y) * 0.4 + Vector3(-LINNA_AX.x, 0, -LINNA_AX.y)
@@ -885,7 +885,7 @@ func testi(_arg: String) -> void:
 			if _kahvit_kaynnissa or not hilma_torkkuu():
 				_vika("%s: kahvit eivät päättyneet tai Hilma ei torku" % miten)
 		print("SPRAY %s -> palkittu %s, maine %.0f -> %.0f" % [miten, palkittu, maine0, game.maine])
-		if miten == "kokeilu" and (palkittu or game.maine != maine0 - MAINE):
+		if miten == "kokeilu" and (palkittu or game.maine != maxf(0.0, maine0 - MAINE)):  # uusi peli alkaa maineesta 0
 			_vika("kokeilu: palkinto tai maine väärin")
 		if miten != "kokeilu" and not palkittu:
 			_vika("%s: pullaa ei saatu" % miten)

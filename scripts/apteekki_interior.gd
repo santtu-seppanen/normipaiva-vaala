@@ -49,6 +49,7 @@ func ensure_built() -> void:
 	_pharmacist.play("Idle", 0.0)
 	_bubble = B.bubble(_pharmacist, Vector3(0, 1.85, 0), Color.WHITE, 0.7)
 	walker = Walker.new()
+	walker.alusta = "tile"
 	walker.position = spots.ovi[0]
 	walker.bounds = [Rect2(-HALF, HALF * 2.0)]
 	add_child(walker)

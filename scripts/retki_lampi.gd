@@ -37,6 +37,7 @@ var _t := 0.0
 func _ready() -> void:
 	_build()
 	walker = Walker.new()
+	walker.alusta = "grass"
 	walker.position = spots.ovi[0]
 	# Lampi on aukko lattiassa: länsipuoli ja eteläpenkka (rectit limittyvät, ettei väliin jää juuttumiskohtaa).
 	walker.bounds = [Rect2(-HALF.x, -HALF.y, HALF.x + POND.position.x + 0.3, HALF.y * 2.0),

@@ -6,6 +6,7 @@ extends CharacterBody3D
 
 const B := preload("res://scripts/build.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const SPEED := 12.5  # perusnopeus (m/s), kuten Santun HUNT_SPEED; kerrotaan heat_mult:lla
 const NEAR := 40.0
@@ -37,7 +38,7 @@ func _ready() -> void:
 	Vehicles.saab(self, Color.WHITE, "", true)  # poliisi-Saab: väritys, tekstit ja vilkkupalkki
 	Vehicles.kuski(self, "saab", load("res://scripts/ratsia.gd").COP)  # Roivainen ratissa (kuten police_car.gd)
 	_lights = Vehicles.police_lights(self)
-	_engine = Sfx.loop_on(self, "engine", -4.0)
+	_engine = Moottori.silmukka(self, "auto", -2.0)
 
 
 ## Alkuun tien näytteeseen i (suunta dir = +1/-1 näyteindeksin kasvusuuntaan).
@@ -75,7 +76,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		# Kaukana: tietä pitkin pelaajan näytettä kohti.
 		_put_on_line(_speed * delta, 1 if goal > _t else -1)
-	_engine.pitch_scale = 0.75 + absf(_speed) / SPEED * 0.45
+	Moottori.aja(_engine, _speed, 1.0 if _speed < want else 0.5, delta)
 	if to.length() < CATCH_DIST:
 		caught.emit()
 

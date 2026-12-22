@@ -65,6 +65,7 @@ func ensure_built() -> void:
 	_build_cell()
 	_build_people()
 	walker = Walker.new()
+	walker.alusta = "tile"
 	walker.position = spots.ovi[0]
 	walker.bounds = [Rect2(-HALF, HALF * 2.0)]  # putkan seinät ja kalterit törmäävät
 	add_child(walker)

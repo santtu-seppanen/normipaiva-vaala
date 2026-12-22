@@ -510,7 +510,7 @@ func _race(delta: float) -> void:
 			if not is_instance_valid(_steam):
 				return
 			_steam.restart()
-			Sfx.play("fire", -6.0, 1.6, 0.9)
+			Sfx.play("loyly", -5.0)
 			_shake = 0.6)
 		if _rng.randf() < 0.6:
 			_say(3, _line("heitto", "Lisää löylyä!"))

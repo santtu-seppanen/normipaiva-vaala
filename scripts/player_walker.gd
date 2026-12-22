@@ -5,6 +5,7 @@ extends CharacterBody3D
 const B := preload("res://scripts/build.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Alusta := preload("res://scripts/alusta.gd")
 
 const SPEED := 4.5
 const CAM_OFFSET := Vector3(0, 10, 5.5)
@@ -15,6 +16,10 @@ var _body: Node3D
 var _cam: Camera3D
 var _bag: Node3D
 var _anim_t := 0.0
+## Lattia tai maa askelten ääneen (alusta.gd AANET); sisätila asettaa.
+var alusta := "wood"
+const ASKELVALI := 1.3  # hölkän askel (m)
+var _matka := 0.0
 
 
 func _ready() -> void:
@@ -84,8 +89,13 @@ func _physics_process(delta: float) -> void:
 		CamCtl.yaw = 0.0
 		dir = (global_transform.basis * Vector3(v.x, 0, v.y)).normalized() * minf(v.length(), 1.0)
 	velocity = dir * SPEED
+	var ennen := position
 	move_and_slide()
 	_keep_in_bounds()
+	_matka += Vector2(position.x - ennen.x, position.z - ennen.z).length()
+	if _matka > ASKELVALI:
+		_matka = 0.0
+		Alusta.askel(alusta)
 	global_position.y = Terrain.h(global_position.x, global_position.z)  # maaston pinnalla (sisätiloissa 0)
 	if dir.length() > 0.1:
 		if not steer:

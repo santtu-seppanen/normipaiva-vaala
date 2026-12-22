@@ -264,12 +264,16 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   **Käyttö:** marjat syödään ämpäristä (T) tai viedään viinisaaviin. Sieniä ei syödä raakoina:
   kesäkeittiössä ne paistetaan pannulla savustimen tulipesän päällä (E lisää halon, kunnes lämpö on 60 °C, sitten E
   paistaa koko korin, 15 min): litrasta tulee pannullinen kantarelleja voissa tai herkkutatteja (T, eväät häviävät yöllä).
+  Kun savustimessa on saalis, E hoitaa savustinta (halko, valmiiden otto) ja Q (soittokellon näppäin, vaihdettavissa
+  asetuksista) paistaa sienet samalla tulella, kun lämpö on vähintään 60 °C.
   **Myynti:** kauppa-auton Eila ostaa pihatien päässä marjoja ja sieniä noin puolella Vaalan hinnasta (puolukka 0,60,
   mustikka 0,80, hilla 4,20, kantarelli 1,80, herkkutatti 1,50 mk/l) ja enintään 4 l päivässä, koska Neittävällä jokainen poimii itse.
   Rahat ovat rehellisiä ansioita. Kahdesta litrasta mustikoita Eila leipoo piirakan, joka on valmis seuraavalla käynnillä:
   mustikkapiirakka reppuun ja puolikas Santulle (luottamus +2, kerran päivässä). **Vaalan marjanostaja Toivo** seisoo
   K-Market Tervaportin pihan perällä valkoisen pakettiauton vieressä (pöytä, lattiavaaka, laatikkopinot ja kyltti OSTETAAN
-  MARJOJA JA SIENIÄ) klo 14–20. Hän punnitsee kiloina (litra puolukoita 0,65 kg, mustikoita 0,62, hilloja 0,6, kantarelleja 0,35,
+  MARJOJA JA SIENIÄ klo 14–20) klo 14–20. Muulloin auto, pöytä ja Toivo ovat poissa ja ruudussa on vain tolpan kyltti;
+  kesken kaupan Toivo ei lähde. Puhuessa kamera rajautuu ajokaistalta niin, että Toivo, pöytä ja vaaka näkyvät
+  puhelaatikon yläpuolella (`main.gd _ostaja_kamera`). Hän punnitsee kiloina (litra puolukoita 0,65 kg, mustikoita 0,62, hilloja 0,6, kantarelleja 0,35,
   herkkutatteja 0,4) ja maksaa päivän hinnan: perushinta puolukka 1,85, mustikka 2,60, hilla 14,00, kantarelli 10,00 ja herkkutatti
   7,50 mk/kg vaihtelee sadon mukaan ±15 % (sama koko päivän), litralta noin kaksi kertaa Eilan hinta, eikä päivärajaa ole.
   Marjoissa on roskia: jokainen poiminnan räpellys tuo lehtiä ja raakoja (3 % pohja, +3 % räpellykseltä, enintään 30 %,
@@ -1053,8 +1057,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     puku, lippalakki, musta vyö ja messinkinapit) ja soitinkokoonpano ovat arvioita: kuvaa soittokunnasta ei löytynyt.
     Torin rannan puoleinen puurivi ja kaksi isoa kuusta (pelin omaa koristelua) siirrettiin väylän päältä sen viereen.
   - **Oma marjapöytä Kauppatorilla** (Marjat ja sienet, `torimyynti_game.gd`, `kajaani.gd _build_marjapoyta`, `main.gd
-    _start_torimyynti`): torin rannan puoleisessa myyntirivissä vaateteltan ja pakettiautokojun välissä on tyhjä harmaa
-    pukkipöytä ja pahvikyltti TORIPAIKKA 17 · VAPAA · 15 MK. Klo 8–14 kerran päivässä E pöydän edessä maksaa torimaksun
+    _start_torimyynti`): torin rannan puoleisessa myyntirivissä vaateteltan ja pakettiautokojun välissä on klo 8–14 tyhjä
+    harmaa pukkipöytä ja pahvikyltti TORIPAIKKA 17 · VAPAA · 15 MK; muulloin pöytä on viety pois ja vihje kertoo
+    torikaupan ajan (`kajaani.gd set_marjapoyta`). Klo 8–14 kerran päivässä E pöydän edessä maksaa torimaksun
     (15 mk etukäteen) ja levittää ämpärin marjat ja sienikorin sienet pöydälle: marjat valkoisissa ämpäreissä, sienet
     pajukorissa, pahviset hintalaput (puolukka 2,00, mustikka 2,60, hilla 14,00, kantarelli 6,00 ja herkkutatti 5,00 mk/l, noin 1,6
     kertaa Vaalan ostajan litrahinta), litranmitta ja paperipussit. Peli on pelimaailmassa 3D:nä: pelaajan hahmo seisoo
@@ -1066,8 +1071,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     kolikot), muuten ostaja korottaa puoliväliin rajaansa ja kärsivällisyys (kuplan palkki) vähenee, ja loppuun kulunut
     kärsivällisyys vie ostajan pois. Roskaiset marjat (yli 8 %) ostaja huomaa, ja raja laskee 1,5 kertaa roskaosuuden.
     Myynti päättyy, kun tavara loppuu tai kahdeksan ostajaa on käynyt (F tai Esc pakkaa pöydän kesken): myymättömät
-    palaavat ämpäriin ja koriin, tulot ovat rehellisiä ansioita, ja kello kulkee pelin ajan lisäksi 20 min ja 8 min
-    ostajaa kohti.
+    palaavat ämpäriin ja koriin, tulot ovat rehellisiä ansioita, ja kello kulkee pelin aikana kuten muissa minipeleissä;
+    pakatessa se täytetään pystytyksen ja punnituksen kestoon (20 min ja 8 min ostajaa kohti), jos peli oli sitä
+    lyhyempi (sama tapa kuin Keisarin kyydissä ja salibandyssa).
     Keksittyä: toripaikka, maksu, hinnat (V-282), ostajat ja repliikit.
   - **Muikkukeittokoju Kauppatorilla** (#111 idea 13, `keitto_game.gd`, `kajaani.gd _build_tori`, `main.gd
     _start_keitto`): torin rannan puoleisella reunalla keskimmäisten penkkien välissä on sinivalkoraitainen katos ja
@@ -1385,7 +1391,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       yläosa on pois (muuten yläosa palaa). Taustalla `slow_stride.ogg`. Kävelyissä (sisääntulo ja kierros) tanssijalla
       on oma liiketyylinsä `viehkea`: lantio keinuu, jalat kulkevat lähes samaa viivaa ja hartiat tekevät vastaliikkeen
       (`liiketyyli.gd`, [liiketyyli.md](liiketyyli.md)).
-      Lavan edessä E: amatööri-illan **tankotanssi** (`tanko_game.gd`, kerran illassa, 20 min): pelaaja tarttuu tankoon
+      Lavan edessä E: amatööri-illan **tankotanssi** (`tanko_game.gd`, arki-iltoina ma–pe kerran illassa, 20 min; viikonloppuna baarimikko
+      kieltää: "Amatööri-ilta on arkena." ja sisääntulon viesti kertoo, onko tänään amatööri-ilta): pelaaja tarttuu tankoon
       (käsien IK) ja tekee kuusi liikettä (kävely, keinahdus, tuulimylly, kiipeäminen, palomiehen liuku, kumarrus).
       Liike onnistuu, kun hyppy-näppäintä painaa rytmipalkin vihreällä; humala heiluttaa merkkiä. Yleisö heittää
       markan seteleitä lavalle (juomarahat markkoina). Kolme ohilyöntiä: ote pettää ja putoat. Läpi mennyt show nostaa
@@ -1423,6 +1430,20 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   pelkkä kamera-ajo ilman selitystekstejä: junamatka, asema, kaupunki ilmasta, joki, Kauppakatu, tori, patsaat, kirkko,
   legendaariset paikat, kävely ja kartta sekä Pitkä Taneli. Kuva jokaisen kamera-ajon puolivälistä (`kuva_NN.png`),
   ilmakuvissa ei usvaa, legendakamerat siirretään irti seinistä.
+- **Getaway-video:** `GODOT_AIKARAJA=5400 tools/testit/aja.sh --video scene kajaani_getaway` ja
+  `python3 tools/video/vhs.py <ajokansio>/kajaani_getaway.avi kajaani_getaway.mp4` (`tools/testit/kajaani_getaway.gd`):
+  yksi yhtäjaksoinen kypäräkamera-ajo viritetyllä mopolla (`boost` 1,35, n. 80 km/h, mutkissa hidastus) kaikkien hienojen
+  rakennusten ohi (39 kohdetta asemilta, kirkoilta ja kirjastolta linnaan ja Karolineburgiin, patsaat eivät). Järjestys
+  katuverkon etäisyyksillä (lähin naapuri ja 2-opt, n. 9,8 km), reitin U-käännöspiikit poistetaan. Jälkikäsittely 90-luvun
+  videokameran ilmeeseen: 4:3, 640 × 480, värivuoto, kohina, vinjetti, head switching -kaista, REC ja päivämäärä
+  "14. 6.1996" ja kellonaika. `--ga=reitti` tulostaa reitin ilman videota, `--ga=testi` (GA_TESTI s) koeajo,
+  `--ga=kuiva` nopea tarkistus ilman kuvaa (`--headless --kiintea`: jumit, talon sisällä, pyöriminen, hidastusten syyt).
+  Lyhyt versio `--ga=lyhyt` (n. 1:40): asemalta keskustaan, pillurallikierrosta 0,6 ja Linnansillan yli pohjoiseen.
+  Nimiruutu: `--ga=tausta` kuvaa ilmakuvat ilta-auringossa, `python3 tools/video/nimiruutu.py <tausta.png> nimi.mp4`
+  (KAJAANI / NORMIPÄIVÄ ESITTÄÄ / GETAWAY '96, 4 s) ja `vhs.py ... --nimi nimi.mp4 --leikkaa 2.6` (kova leikkaus
+  nimiruudusta suoraan kypäräkameraan; ajon alussa on pelikamera ja häivytys). Videoajo ohittaa mopon ajoaluesäännön
+  (sijainen `vaala`), reitin esteet siirretään sivuun ja umpikujapistot kutistetaan (pisto jää vain yli 100 m
+  kaukaiselle kohteelle, U-käännös 10 m ennen kärkeä).
 - **Mopokierros (video):** `GODOT_AIKARAJA=3600 tools/testit/aja.sh --video scene kajaani_mopovideo`
   (`tools/testit/kajaani_mopovideo.gd`, n. 6 min): Paapelin mopo ajaa autopilotilla asemalta katuverkkoa ja pysähtyy
   panostettujen paikkojen kohdalle (linja-autoasema, molemmat kirkot, tori, teatteri, patsaat, Koivukoski, Seurahuone ja

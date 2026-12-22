@@ -60,8 +60,9 @@ var _spin := 0.0
 var _load := 0.0  # moottorin kuorma 0…1 (ääni ja savu)
 ## Työkoneen ääni (moottorin päälle): kone -> silmukka. Voimanoton koneet soivat seisoessakin, maata muokkaavat vain
 ## liikkeessä (sävel nousee vauhdin mukana).
-const WORK_SOUND := {"niittokone": "kone_niitto", "karhotin": "kone_karho", "paalain": "kone_paalain", "aura": "kone_maa",
+const WORK_SOUND := {"niittokone": "kone_niitto", "karhotin": "kone_karho", "paalain": "paalain", "aura": "kone_maa",
 	"aes": "kone_maa", "kylvokone": "kone_kylvo"}
+const KIERROS_TYHJA := 0.62  # dieselin tyhjäkäynti (800 r/min) äänitteen kierroksista
 const WORK_PTO := ["niittokone", "karhotin", "paalain"]
 var _work_snd: AudioStreamPlayer3D
 ## Apumies (Santtu, kaisua.gd _start_helper) ajaa valmiin reitin: [[Vector2 paikka (Kaisuan kehys), bool työssä], ...]
@@ -109,8 +110,8 @@ func _ready() -> void:
 	_cam.far = 1600.0
 	_cam.top_level = true
 	add_child(_cam)
-	_engine = Sfx.loop_on(self, "tractor_engine", -6.0)
-	_engine.pitch_scale = 0.7 if kind == "puimuri" else 0.85
+	_engine = Sfx.loop_on(self, "traktori", -6.0)
+	_engine.pitch_scale = KIERROS_TYHJA
 	_engine.stream_paused = true
 	_smoke = _particles(Vector3(0.6, 3.8, 2.9) if kind == "puimuri" else Vector3(0.17, 2.32, -1.5), Color(0.2, 0.2, 0.2, 0.5), 0.35, Vector3.UP, 1.2)
 	# Pakokaasu laajenee ja vaalenee noustessaan (pöllähdys), tuuli vie sitä hieman taakse.
@@ -293,7 +294,7 @@ func _physics_process(delta: float) -> void:
 		steer = clampf(Input.get_axis("right", "left") + CamCtl.vehicle_steer(speed), -1.0, 1.0)
 		braking = Input.is_action_pressed("brake")
 		if Input.is_action_just_pressed("bell") and implement == null and kind == "puimuri":
-			Sfx.play_on(self, "horn", -6.0, 0.6)
+			Sfx.play_on(self, "torvi", -4.0, 0.8)
 	if autopilot != Vector2.INF:
 		throttle = autopilot.x
 		steer = autopilot.y
@@ -403,9 +404,10 @@ func _animate(delta: float, throttle: float) -> void:
 		_model.spear.rotation.x = -_loader * 0.75
 	_load = lerpf(_load, clampf(absf(throttle) * 0.6 + (0.5 if working else 0.0), 0.0, 1.0), 1.0 - exp(-3.0 * delta))
 	if driven:
-		var base := 0.7 if kind == "puimuri" else 0.85
-		_engine.pitch_scale = base + absf(speed) * 0.06 + _load * 0.25
-		_engine.volume_db = -9.0 + _load * 5.0
+		# Äänite on noin 1300 r/min (tools/aanet/rakenna_efektit.py): tyhjäkäynti 800, täysi kuorma 2000.
+		_engine.pitch_scale = lerpf(_engine.pitch_scale, minf(KIERROS_TYHJA + absf(speed) * 0.07 + _load * 0.4, 1.55), 1.0 - exp(-4.0 * delta))
+		# Puivassa puimurissa koneiston ääni (moottori mukana äänitteessä) peittää: pelkkä moottori taustalle.
+		_engine.volume_db = -8.0 + _load * 5.0 - (9.0 * _work_amt if kind == "puimuri" else 0.0)
 		# Ei amount-asetusta joka ruutu: CPUParticles3D.amount käynnistää hiukkaset alusta (savu jäi paikalleen
 		# yhdeksi pisteeksi). Kuorma näkyy nopeutena ja tummuutena.
 		_smoke.initial_velocity_max = 1.0 + _load * 2.0
@@ -417,7 +419,7 @@ func _work_sound(delta: float) -> void:
 	var key := ""
 	var pto := true
 	if kind == "puimuri":
-		key = "kone_puinti"
+		key = "puimuri"
 	elif implement != null:
 		key = WORK_SOUND.get(implement_id, "")
 		pto = implement_id in WORK_PTO

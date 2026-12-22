@@ -738,7 +738,7 @@ func _tick_lock(delta: float) -> void:
 			_flow_snd -= delta
 			if _flow_snd <= 0.0:
 				_flow_snd = 0.9
-				Sfx.play("water", -12.0, randf_range(0.7, 0.9))
+				Sfx.play("tausta_koski", -10.0, randf_range(0.85, 1.0))
 	if _sl[0] > 0.6 and _sl[1] > 0.6:
 		_both_t += delta
 		if _both_t > 2.5:
