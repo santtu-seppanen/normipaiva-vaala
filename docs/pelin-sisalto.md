@@ -808,7 +808,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   perunat, muikut jäillä, herneet, vihannekset, leipä, käsityöt) käsin maalatuin kyltein ("SUKEVAN MANSIKKAA SUORAAN
   TILALTA" pikku Suomen lipuin), kauppiaiden pakettiautot pöytien takana, kahvikoju ja grillikioski (makkaraperunat,
   lihapiirakka, höyrynakit), penkit ja roska-astiat sekä kauppiaat, asiakkaat ja kulkijat. Rannan puolella lehtipuurivi
-  ja kaksi isoa kuusta. Hinnat markoissa.
+  ja kaksi isoa kuusta. Hinnat markoissa. Torikauppa on klo 8–14 (sama kuin oma toripaikka): muulloin torilla ovat vain
+  kioskit, keittokoju, penkit, parkkiautot ja muutama kulkija. Myyjät lähtevät ja tulevat, kun pelaaja ei katso
+  (`kajaani.gd set_torikauppa`), tai kerralla, kun torille tullaan muualta.
 - **Patsaat ja muistomerkit (ennen vuotta 2000, Visit Kajaani ja Wikipedian luettelo, Commons-kuvat):** Pietari Brahe
   (Liipola 1954, torin rannassa 1976 alkaen: leveälierinen hattu, miekka, graniittikuutio, kukkapenkit; oikea käsi
   lanteella ja vasen miekan kahvalla), Eino Leino (Sailo 1980, pitkä takki, oikea käsi leualla ja vihko vasemmassa
@@ -1984,8 +1986,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   meno-paluuhinta näkyvät heti, samat luvut kuin taksivalikossa. Kuvaus (rekisterin `opas`, puuttuessa `sub`) näkyy vasta, kun
   kohteessa on käyty (`retki_<id>`) tai siitä on kuultu (rekisterin `kuultu`-ehto: taksikuskin legendat Hanhikivi ja
   Manamansalo); muuten "???". Käydyllä sivulla on KÄYTY-kumileima. Kuvaukset eivät paljasta legendojen ratkaisuja.
-  "→ taksitolppa kartalle" sulkee oppaan ja kertoo ruutuviestillä, että retki lähtee Vaalan matkakeskuksen taksitolpalta
-  (kompassia se ei aseta). Selaus A/D, nuolet, rulla ja sivunkulmat; peli on tauolla, Esc tai B sulkee.
+  "→ taksitolppa kartalle" sulkee oppaan, avaa paperikartan ja asettaa kompassin kohteen: Vaalassa matkakeskuksen
+  taksitolpalle, Neittävällä ensin Vaalan tielle (rajalle), ja kohde vaihtuu tolpaksi Vaalaan tultaessa. Muualta
+  kohde tulee, kun pelaaja on taas Neittävällä tai Vaalassa. Selaus A/D, nuolet, rulla ja sivunkulmat; peli on tauolla, Esc tai B sulkee.
 - **Teeriniemen kalalampi (retki):** taksilla 6 mk (meno-paluu, 15 min suuntaansa) Teeriniemen leirintäalueelle: tukkimökin tiskiltä
   ostetaan kalalupa (8 mk, kerran, tallentuu; hintaan kuuluu vuokraonki ja 8 matoa, jotka eivät kuluta omia matoja). Ilman lupaa lammella
   ei onkea. Istutetussa lammessa (kalat kiertävät näkyvissä) onkiminen on pelin onkimekaniikka (`shore_fish_game.gd`, tila `stocked`):

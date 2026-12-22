@@ -70,10 +70,14 @@ func _chair(x: float, tilt: float, belly: float) -> Array:
 	add_child(root)
 	B.mesh(root, B.boxm(Vector3(0.9, 0.02, 1.8)), Vector3(0, 0.07, 0), Color(0.9, 0.2, 0.2))
 	var cc := Color(0.2, 0.5, 0.9)
-	B.mesh(root, B.boxm(Vector3(0.5, 0.04, 0.45)), Vector3(0, 0.42, -0.05), cc)
+	# Kangastuoli joustaa: pakara ja alaselkä painuvat istuimeen ja nojaan enintään Elastic.sink("pakara") = 24 mm
+	# (Contact.settle_seat, fit_back), joten 4 cm:n kangas on tarkistuksessa pehmeä siihen asti.
+	B.mesh(root, B.boxm(Vector3(0.5, 0.04, 0.45)), Vector3(0, 0.42, -0.05), cc).set_meta("pehmea", 0.025)
 	var lean := Vector3(0, cos(tilt), sin(tilt))
 	var pivot := Vector3(0, 0.42, 0.2)
-	B.mesh(root, B.boxm(Vector3(0.5, 0.7, 0.04)), pivot + lean * 0.35, cc).rotation.x = tilt
+	var noja := B.mesh(root, B.boxm(Vector3(0.5, 0.7, 0.04)), pivot + lean * 0.35, cc)
+	noja.rotation.x = tilt
+	noja.set_meta("pehmea", 0.025)
 	var n := Vector3(0, sin(tilt), -cos(tilt))
 	Seat.spot(root, {"seat": Vector3(0, 0.44, -0.04), "front": Vector3(0, 0, -1),
 		"back": {"p": pivot + lean * 0.35 + n * 0.02, "n": n}})
@@ -208,8 +212,11 @@ func _vertailu() -> void:
 	var v_s: float = res["sinikka"].get("spine_01 etu", 0.0)
 	var v_h: float = res["hoikka"].get("spine_01 etu", 0.0)
 	var v_k: float = res["kaljamaha"].get("spine_01 etu", 0.0)
-	print("K12 Sinikan rinta %.1f mm vs Sinikan vatsa %.1f mm: %s" % [r_s * 1000, v_s * 1000, "OK" if r_s > v_s else "EI"])
-	print("K12 vatsa hoikka %.1f mm vs kaljamaha %.1f mm: %s" % [v_h * 1000, v_k * 1000, "OK" if v_k >= v_h else "EI"])
+	if res["sinikka"].is_empty() or res["hoikka"].is_empty() or res["kaljamaha"].is_empty():
+		print("K12 ei tarkistettu: painumaa ei mitattu")
+	else:
+		print("K12 Sinikan rinta %.1f mm vs Sinikan vatsa %.1f mm: %s" % [r_s * 1000, v_s * 1000, "OK" if r_s > v_s else "EI"])
+		print("K12 vatsa hoikka %.1f mm vs kaljamaha %.1f mm: %s" % [v_h * 1000, v_k * 1000, "OK" if v_k >= v_h else "EI"])
 	# K14: nousu -> painuma pois
 	for nm: String in sets:
 		var ch: Node3D = sets[nm][1]
@@ -229,6 +236,10 @@ func _painumat(nm: String, root: Node3D, ch: Node3D) -> Dictionary:
 	var ns: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
 	var bi: PackedInt32Array = src[Mesh.ARRAY_BONES]
 	var bw: PackedFloat32Array = src[Mesh.ARRAY_WEIGHTS]
+	if src[Mesh.ARRAY_CUSTOM0] == null:
+		# MPFB-vartalolla (kaikki nykyiset hahmot) ei ole painumarajaa CUSTOM0:ssa eikä varjostin paina ihoa.
+		print("PAINUMA %s ei tarkistettu: vartalossa ei ole painumarajaa (MPFB)" % nm)
+		return out_d
 	var c0: PackedFloat32Array = src[Mesh.ARRAY_CUSTOM0]
 	var per := bi.size() / vs.size()
 	var sk: Skin = mi.skin
