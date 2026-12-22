@@ -1,8 +1,7 @@
 extends Node3D
-## Kotipihan nurmikko: kasvaa joka päivä ja leikataan ruohonleikkurilla (main.gd: _lawn_logic).
+## Mökin nurmikko: kasvaa joka päivä ja leikataan ruohonleikkurilla (main.gd: _start_mowing, _mow).
 ## Pituus tallentuu ruuduittain (CELL m), joten puoliksi leikattu nurmikko jää seuraavaksi päiväksi kesken.
-## Siilit ja kivet arvotaan aamulla nurmikolle. Pitkässä ruohossa ne jäävät korsien alle piiloon, ja
-## leikkaamaton nurmikko houkuttelee niitä lisää.
+## Kivet arvotaan aamulla nurmikolle. Pitkässä ruohossa ne jäävät korsien alle piiloon.
 
 const B := preload("res://scripts/build.gd")
 const T := preload("res://scripts/terrain.gd")
@@ -27,12 +26,10 @@ var lengths := PackedFloat32Array()
 var cols := 0
 var rows := 0
 var mower: Node3D
-## Nurmikon yllätykset: {kind: "siili" | "kivi", pos: Vector2, r: float, node: Node3D}.
+## Nurmikon kivet: {kind: "kivi", pos: Vector2, r: float, node: Node3D}.
 var objects: Array = []
 ## Maan korkeus maailman x/z:ssä: tyhjä = terrain.gd (korkeusmalli poistettu, tasainen 0). Mökin nurmikolla mökin oma maasto.
 var height_fn: Callable
-## Aamulla arvottavat yllätykset (mökillä vain kiviä).
-var kinds: Array = ["siili", "kivi"]
 
 var _img: Image
 var _tex: ImageTexture
@@ -158,7 +155,7 @@ func head_pos() -> Vector2:
 	return Vector2(mower.global_position.x, mower.global_position.z)
 
 
-## Osuuko terä siiliin tai kiveen? Palauttaa osuman tai tyhjän.
+## Osuuko terä kiveen? Palauttaa osuman tai tyhjän.
 func hit_test(p: Vector2) -> Dictionary:
 	for o in objects:
 		if o.pos.distance_to(p) < BLADE_R + o.r:
@@ -171,19 +168,15 @@ func remove_object(o: Dictionary) -> void:
 	objects.erase(o)
 
 
-## Aamulla siilit ja kivet uusiin paikkoihin. Pitkä ruoho houkuttelee siilejä ja kätkee kiviä.
+## Aamulla kivet uusiin paikkoihin. Pitkä ruoho kätkee kiviä.
 func spawn_objects() -> void:
 	for o in objects:
 		o.node.queue_free()
 	objects.clear()
 	var avg := avg_len()
 	var want: Array[String] = []
-	if "siili" in kinds:
-		for i in 1 + int(avg / 0.25):
-			want.append("siili")
-	if "kivi" in kinds:
-		for i in 2 + int(avg / 0.2):
-			want.append("kivi")
+	for i in 2 + int(avg / 0.2):
+		want.append("kivi")
 	var inner := rect.grow(-0.6)
 	var park := Vector2(mower_park.x, mower_park.z)
 	for kind in want:
@@ -191,11 +184,11 @@ func spawn_objects() -> void:
 			var p := to_world(inner.position + Vector2(randf() * inner.size.x, randf() * inner.size.y))
 			if p.distance_to(park) < 2.5 or objects.any(func(o: Dictionary) -> bool: return o.pos.distance_to(p) < 1.4):
 				continue
-			var node := _hedgehog() if kind == "siili" else _rock()
+			var node := _rock()
 			node.position = Vector3(p.x, _gh(p.x, p.y), p.y)
 			node.rotation.y = randf() * TAU
 			add_child(node)
-			objects.append({"kind": kind, "pos": p, "r": 0.16 if kind == "siili" else 0.18, "node": node})
+			objects.append({"kind": kind, "pos": p, "r": 0.18, "node": node})
 			break
 
 
@@ -329,25 +322,6 @@ func _own_heights(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("terrain_origin", lo)
 	m.set_shader_parameter("terrain_cells", Vector2(n))
 	m.set_shader_parameter("terrain_cell", cell)
-
-
-## Siili: piikikäs ruskea kumpu, vaalea kuono ja musta nenä (-Z eteen).
-func _hedgehog() -> Node3D:
-	var n := Node3D.new()
-	var spines := Color(0.3, 0.24, 0.17)
-	var body := B.mesh(n, B.sphere(0.13, 12), Vector3(0, 0.07, 0.02), spines)
-	body.scale = Vector3(1.0, 0.7, 1.25)
-	for i in 22:
-		var a := randf() * TAU
-		var up := randf_range(0.25, 1.0)
-		var dir := Vector3(cos(a) * (1.0 - up * 0.6), up, sin(a) * (1.0 - up * 0.6) + 0.25).normalized()
-		var base := Vector3(0, 0.07, 0.03) + Vector3(dir.x * 0.11, dir.y * 0.07, dir.z * 0.14)
-		B.tube(n, base, base + dir * 0.07, 0.008, spines.lightened(randf_range(0.0, 0.4)))
-	B.mesh(n, B.sphere(0.055, 10), Vector3(0, 0.05, -0.13), Color(0.62, 0.5, 0.38))
-	B.mesh(n, B.sphere(0.015, 6), Vector3(0, 0.05, -0.185), Color(0.03, 0.03, 0.03))
-	for x in [-0.03, 0.03]:
-		B.mesh(n, B.sphere(0.009, 6), Vector3(x, 0.08, -0.15), Color(0.02, 0.02, 0.02))
-	return n
 
 
 func _rock() -> Node3D:

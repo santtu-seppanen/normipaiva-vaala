@@ -3,7 +3,7 @@ extends "res://scripts/kota_minigame.gd"
 ## (tasainen pää alas, vino pää ylös) ja aseta keskelle halkaisupölliä: väärin päin tai reunalle asetettu
 ## pölkky pyörähtää pois. Sitten tähtää kirveellä hiirellä ja iske (hiiren vasen tai E). Kädet huojuvat
 ## ja tuulenpuuskat heittävät tähtäystä. Kodan vakiovieraat Raimo ja Veikko tulevat ulos kommentoimaan.
-## kota.gd:n lapsi: paikallinen origo = pilkkomispölkyn keskipiste maan tasalla, pelaaja seisoo -Z-puolella.
+## Isännän (mökki) lapsi: paikallinen origo = pilkkomispölkyn keskipiste maan tasalla, pelaaja seisoo -Z-puolella.
 
 signal split(halot: int)
 

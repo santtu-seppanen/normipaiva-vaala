@@ -69,7 +69,8 @@ func progress(_key: String) -> String:
 	return ""
 
 
-## Uuden päivän alku (_new_day): palauttaa aamulapun lisärivin ("" = ei mitään). at_m = herätys mökillä.
+## Uuden päivän alku (_new_day): palauttaa aamun ruutuviestin rivin (main.gd _morning_info, ei aamulappuun; "" = ei mitään).
+## at_m = herätys mökillä.
 func aamu(_at_m: bool) -> String:
 	return ""
 

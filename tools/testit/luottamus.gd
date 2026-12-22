@@ -96,7 +96,7 @@ func run() -> void:
 		print("LT arvio %d tähteä: arvosteluja +%d, luottamus 50 -> %.0f" % [st, main.hommat.reviews.size() - nr, _arvo()])
 		_ok(main.hommat.reviews.size() == nr + 1 and _arvo() == 50.0 + odotus[st], "K4 arvio %d tähteä" % st)
 	_ok(src.count("hommat.add_review(") == 1 and "_santtu_arvio(st)" in _runko(src, "_on_mokki_slept")
-		and "_santtu_arvio(1)" in _runko(src, "_hommat_evict"),
+		and "_santtu_arvio(1, " in _runko(src, "_hommat_evict"),
 		"K4 lähde: add_review-kutsuja %d, yöuni ja häätö kutsuvat _santtu_arviota" % src.count("hommat.add_review("))
 	# K6: savusaunan korjaus kerran pelissä.
 	_t().aseta("luottamus", 10.0)
