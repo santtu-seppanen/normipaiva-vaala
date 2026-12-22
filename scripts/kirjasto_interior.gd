@@ -82,6 +82,7 @@ func ensure_built() -> void:
 	_build_people()
 	_build_classroom()
 	walker = Walker.new()
+	walker.alusta = "carpet"
 	walker.position = spots.ovi[0]
 	walker.bounds = [Rect2(-HALF, HALF * 2.0), Rect2(Vector2(CLS.x, CLS.z) - CLS_HALF, CLS_HALF * 2.0)]
 	add_child(walker)

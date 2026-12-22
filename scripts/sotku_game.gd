@@ -866,7 +866,7 @@ func _set_pour(on: bool) -> void:
 		return
 	_pouring = on
 	if on:
-		Sfx.play("water", -10.0, 1.3)
+		Sfx.play("kaato", -8.0)
 		_me.play("Interact", 0.15)
 	else:
 		_me.play("Idle", 0.25)
@@ -918,7 +918,7 @@ func _new_cup() -> void:
 	_cup = _cup_mesh(_stage, CUP_AT, 0.0)
 	_cup.scale = Vector3(0.2, 0.2, 0.2)
 	create_tween().tween_property(_cup, "scale", Vector3.ONE * ITEM_K, 0.2)
-	Sfx.play("glass", -14.0, 1.4)
+	Sfx.play("kilahdus", -13.0, 1.2)
 
 
 func _send_cup() -> void:

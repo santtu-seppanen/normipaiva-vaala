@@ -323,7 +323,7 @@ func _process(delta: float) -> void:
 				_place(position, _path[-1] - _path[-2])
 			_open(true)
 			_set_solid(true)
-			Sfx.play_on(self, "horn", 2.0, 0.7)
+			Sfx.play_on(self, "torvi", 3.0, 0.88)
 			arrived.emit()
 		else:
 			state = "away"

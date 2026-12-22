@@ -91,6 +91,7 @@ func ensure_built() -> void:
 	_build_furniture()
 	_build_people()
 	walker = Walker.new()
+	walker.alusta = "tile"
 	walker.position = spots.ovi0[0]
 	walker.bounds = [Rect2(-HALF, HALF * 2.0)]
 	add_child(walker)

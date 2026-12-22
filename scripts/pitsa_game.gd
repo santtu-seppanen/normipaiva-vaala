@@ -447,7 +447,7 @@ func _drink() -> void:
 	_maha = minf(1.0, _maha + 0.02)
 	_glass_liquid.scale.y = maxf(0.05, float(_sips) / KULAUKSET)
 	_glass_liquid.position.y = TABLE_TOP + 0.005 + 0.06 * _glass_liquid.scale.y
-	Sfx.play("glass", -8.0, 1.1)
+	Sfx.play("kilahdus", -8.0)
 	_nod = -0.2
 
 

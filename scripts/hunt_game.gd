@@ -80,7 +80,7 @@ func _ready() -> void:
 	_cam.current = true
 	_build_gun()
 	_build_hud()
-	_ambience = Sfx.loop_on(self, "amb_birds", -12.0)
+	_ambience = Sfx.loop_on(self, "tausta_metsa", -4.0)
 	if _ambience != null:
 		_ambience.position = _eye
 	_saved_cam = [CamCtl.yaw, CamCtl.pitch]
@@ -147,7 +147,6 @@ func _process(delta: float) -> void:
 		if _reload_t <= 0.0:
 			_loaded = mini(2, _shells)
 			_shells -= _loaded
-			Sfx.play("rattle", -8.0, 1.3)
 	_spawn(delta)
 	_update_animals(delta)
 	_update_camera(delta)
@@ -162,13 +161,17 @@ func _shoot() -> void:
 	if _loaded <= 0:
 		if _shells > 0:
 			_reload_t = RELOAD
+			Sfx.play("haulikko_lataus", -2.0)
 		else:
 			Sfx.play("rattle", -8.0, 1.8)
 		return
 	_loaded -= 1
 	if _loaded == 0 and _shells > 0:
 		_reload_t = RELOAD
-	Sfx.play("shotgun", -2.0, randf_range(0.95, 1.05))
+		get_tree().create_timer(0.45).timeout.connect(func() -> void:  # laukauksen jälkeen piiput auki ja uudet panokset
+			if is_inside_tree():
+				Sfx.play("haulikko_lataus", -2.0))
+	Sfx.play("haulikko", 1.0, randf_range(0.97, 1.03))
 	_shake = 1.0
 	_recoil = 1.0
 	_flash.visible = true

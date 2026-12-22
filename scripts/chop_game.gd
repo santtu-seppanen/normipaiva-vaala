@@ -490,7 +490,7 @@ func _split(perfect: bool, after_stuck: bool) -> void:
 	polkyt -= 1
 	halot_made += HALOT
 	split.emit(HALOT)
-	Sfx.play("rattle", -2.0, 1.1)
+	Sfx.play("halko", 1.0)
 	_say_kind("perfect" if perfect else ("stuck_split" if after_stuck else "clean"))
 	_refresh_pile()
 	if polkyt > 0:

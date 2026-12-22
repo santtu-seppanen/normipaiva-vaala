@@ -687,7 +687,7 @@ func _isku() -> void:
 	var a := _aim()
 	var n := _kohde_naula(a)
 	if n.is_empty() or (a[0] as Vector3).distance_to(_nail_pos(n[0], n[1])) > NAIL_GLANCE:
-		Sfx.play("step_wood", -5.0, 1.4)
+		Sfx.play("vasara", -6.0)
 		if a[1] >= 0:
 			_chips(a[0], FRESH, 3)
 			if randf() < 0.4 and not n.is_empty():
@@ -705,7 +705,7 @@ func _hammer_hit(i: int, k: int, d: float) -> void:
 			_peukaloon()
 			return
 		sl.nails[k] = PIDOSSA
-		Sfx.play("punch_heavy", -12.0, 1.9)
+		Sfx.play("vasara_metalli", -10.0)
 		_chips(np, FRESH, 2)
 		_say_kind("set")
 		return
@@ -721,7 +721,7 @@ func _hammer_hit(i: int, k: int, d: float) -> void:
 	sl.nails[k] = minf(1.0, sl.nails[k] + lerpf(SYVEMMAS.x, SYVEMMAS.y, teho))
 	if sl.nails[k] > 0.97:
 		sl.nails[k] = 1.0
-	Sfx.play("punch_heavy", lerpf(-10.0, -3.0, _voima), 1.35 + 0.45 * float(sl.nails[k]))  # ääni nousee, kun naula uppoaa
+	Sfx.play("vasara_metalli", lerpf(-8.0, 0.0, _voima), 0.94 + 0.14 * float(sl.nails[k]))  # ääni nousee, kun naula uppoaa
 	_shake = 0.06 + 0.16 * _voima
 	_chips(np, FRESH, 2 + roundi(3.0 * _voima))
 	if sl.nails[k] < 1.0:

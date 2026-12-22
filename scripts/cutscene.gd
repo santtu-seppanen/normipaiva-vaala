@@ -499,7 +499,7 @@ func makkara(pit: Vector3, lake: Vector3, done: Callable) -> void:
 	glow.omni_range = 6.0
 	fire.add_child(glow)
 	glow.position = Vector3(0, 0.6, 0)
-	var crackle := Sfx.loop_on(fire, "fire", -6.0)
+	var crackle := Sfx.loop_on(fire, "nuotio", -4.0)
 	# Hahmo penkille: lantio hirren päälle, jalat maahan (maa mitataan jalkojen kohdalta).
 	var hero: Node3D = Looks.make(_props, Looks.player())
 	Looks.add_cap(hero)
@@ -1058,7 +1058,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 	var throw := func(lines: Array) -> void:
 		glide.call("lean", 1.0, 0.8)
 		await (glide.call("cup", at.call(L.kiulu), 0.8) as Tween).finished
-		Sfx.play("water", -10.0, 1.4, 0.4)
+		Sfx.play("airo", -8.0, 1.2)
 		await _wait(0.25)
 		var over: Vector3 = at.call(L.over)
 		await (glide.call("cup", over, 0.8) as Tween).finished
@@ -1072,8 +1072,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		get_tree().create_timer(puff.lifetime - 0.05, true, false, true).timeout.connect(func() -> void:
 			if is_instance_valid(puff):
 				puff.visible = false)
-		Sfx.play("water", -4.0, 2.4, 0.9)
-		Sfx.play("whoosh", -6.0, 0.45)
+		Sfx.play("loyly", 0.0)
 		_sub.text = lines[0]
 		var flare := _tween()
 		flare.tween_property(env, "glow_intensity", 1.3, 0.15)
@@ -1842,7 +1841,7 @@ func swim_dive(frame: Transform3D, wl: float, ground: Callable, done: Callable, 
 	var splash_at := func(p: Vector3) -> void:
 		splash.global_position = Vector3(p.x, wl + 0.05, p.z)
 		splash.restart()
-		Sfx.play("water", -2.0, randf_range(0.9, 1.2))
+		Sfx.play("molskahdus", 0.0, randf_range(0.95, 1.05))
 	_title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
 	_title.add_theme_font_size_override("font_size", 80)
 	# 1. Rannalta: kahlaus hiekalta veteen, kamera rannan kyltin puolelta.
@@ -1857,7 +1856,7 @@ func swim_dive(frame: Transform3D, wl: float, ground: Callable, done: Callable, 
 	await _wait(2.4)
 	_title.text = ""
 	_sub.text = "Varpaat veteen... ihan lämmintä!"
-	Sfx.play("water", -10.0, 1.3)
+	Sfx.play("roiske", -10.0)
 	await wade.finished
 	# 2. Rintauintia: kamera vedenpinnan tasolla sivusta.
 	st.wade = false
@@ -4031,7 +4030,7 @@ func maatila_talkoot(door: Vector3, yard: Vector3, ground: Callable, cast: Dicti
 				_farm_say(st, isa, cast.isanta_name, lines[2]))
 	_farm_say(st, isa, "", "")
 	Sfx.music_play(1.2, Sfx.MUSIC_CHORUS)
-	Sfx.play_on(isa, "glass", -6.0)
+	Sfx.play_on(isa, "kilahdus", -3.0)
 	# 4. Kamera nousee pihan ylle: pöytä, pirtti ja lato.
 	var named := false
 	await _farm_move(st, Vector3(3.0, 2.2, 5.0), Vector3(9.0, 12.0, 15.0), Vector3(0, 1.0, 0), Vector3(0, 1.5, -2.0), 7.5,

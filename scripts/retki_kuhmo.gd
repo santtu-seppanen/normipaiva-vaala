@@ -45,6 +45,7 @@ var _bears: Array[Node3D] = []
 func _ready() -> void:
 	_build()
 	walker = Walker.new()
+	walker.alusta = "forest"
 	walker.position = spots.ovi[0]
 	walker.bounds = [Rect2(-HALF.x + 0.6, -HALF.y + 2.6, HALF.x * 2.0 - 1.2, HALF.y * 2.0 - 3.0)]
 	add_child(walker)

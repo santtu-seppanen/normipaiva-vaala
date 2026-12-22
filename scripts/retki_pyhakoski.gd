@@ -37,6 +37,7 @@ const BUBBLE_FAR := 4.5
 func _ready() -> void:
 	_build()
 	walker = Walker.new()
+	walker.alusta = "gravel"
 	walker.position = spots.ovi[0]
 	walker.bounds = [Rect2(-HALF.x + 0.6, -HALF.y + 3.4, HALF.x * 2.0 - 1.2, HALF.y * 2.0 - 3.8)]
 	add_child(walker)

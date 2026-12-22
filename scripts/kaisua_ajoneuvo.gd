@@ -294,7 +294,7 @@ func _physics_process(delta: float) -> void:
 		steer = clampf(Input.get_axis("right", "left") + CamCtl.vehicle_steer(speed), -1.0, 1.0)
 		braking = Input.is_action_pressed("brake")
 		if Input.is_action_just_pressed("bell") and implement == null and kind == "puimuri":
-			Sfx.play_on(self, "horn", -6.0, 0.6)
+			Sfx.play_on(self, "torvi", -4.0, 0.8)
 	if autopilot != Vector2.INF:
 		throttle = autopilot.x
 		steer = autopilot.y

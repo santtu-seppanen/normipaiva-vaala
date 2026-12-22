@@ -25,3 +25,5 @@ tarina_paapeli
 tarina_kajaani
 mokkimarjat
 vapaat_hommat
+mokkiaanet
+kajaani_aanet

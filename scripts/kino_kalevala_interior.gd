@@ -94,9 +94,8 @@ func ensure_built() -> void:
 	_show_cam.look_at_from_position(to_global(Vector3(2.2, 2.5, 4.6)), to_global(Vector3(-0.3, 1.7, SCREEN_Z)))
 	_proj_snd = AudioStreamPlayer.new()
 	_proj_snd.bus = "SFX"
-	_proj_snd.stream = Sfx.stream("spokes_loop")
-	_proj_snd.pitch_scale = 0.7
-	_proj_snd.volume_db = -16.0
+	_proj_snd.stream = Sfx.stream("projektori")
+	_proj_snd.volume_db = -10.0
 	add_child(_proj_snd)
 
 

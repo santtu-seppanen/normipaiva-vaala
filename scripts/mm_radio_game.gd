@@ -291,7 +291,7 @@ func _process(delta: float) -> void:
 			if _asked_coffee and not _coffee and _phase == "tauko" and ck[1] == 1 and (bot_press or (not bot and Input.is_action_just_pressed("interact"))):
 				_coffee = true
 				_cup.visible = true
-				Sfx.play("water", -6.0, 1.3)
+				Sfx.play("kaato", -6.0)
 				_santtu_say("Kahvit! Sää oot kultaa, niinku Leijonatkin tänään.", 3.0)
 		"loppu":
 			if _phase != "loppu":
@@ -340,6 +340,7 @@ func _goals_tick() -> void:
 			if g[1] == "FIN":
 				_heard += 1
 				Sfx.play("win_small", -4.0)
+				Sfx.play("yleiso", lerpf(-16.0, -9.0, q))  # halli kuuluu radiosta
 				_cheer(1.6)
 				_santtu_say(SANTTU_GOAL[_goal_i % SANTTU_GOAL.size()], 2.5)
 			else:

@@ -628,7 +628,7 @@ func soda() -> bool:
 	_soda_t = SODA_T
 	_belly = maxf(0.0, _belly - SODA)
 	_heat = maxf(0.0, _heat - SODA_COOL)
-	Sfx.play("glass", -10.0, 1.5)
+	Sfx.play("tolkki", -8.0)
 	if randf() < 0.6:
 		_event("soda")
 	return true

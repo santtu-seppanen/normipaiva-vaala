@@ -327,7 +327,7 @@ func tick_kajaani(e: bool) -> void:
 		_sfx_t -= dt
 		if _sfx_t <= 0.0:
 			_sfx_t = randf_range(1.6, 2.6)
-			Sfx.play_at(_spray.global_position, "whoosh" if randf() < 0.7 else "rattle", -16.0, 1.4)
+			Sfx.play_at(_spray.global_position, "spray" if randf() < 0.7 else "rattle", -8.0)
 	if _lahto >= 0.0:
 		_lahto += dt
 		var away := Vector3(-LINNA_AY.x, 0, -LINNA_AY.y) * 0.4 + Vector3(-LINNA_AX.x, 0, -LINNA_AX.y)

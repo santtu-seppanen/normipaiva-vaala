@@ -60,6 +60,7 @@ func ensure_built() -> void:
 	_build_guest_room()
 	_build_people()
 	walker = Walker.new()
+	walker.alusta = "carpet"
 	walker.position = spots.ovi[0]
 	walker.bounds = [Rect2(-HALF, HALF * 2.0)]
 	add_child(walker)

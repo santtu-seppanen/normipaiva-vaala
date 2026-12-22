@@ -139,7 +139,7 @@ func toggle() -> void:
 		if _osm_area():
 			_vzoom = ZOOM_OPEN_OSM
 			_center_on_me()
-		Sfx.play("whoosh", -8.0, 1.6)
+		Sfx.play("paperi_taitto", -6.0)
 	queue_redraw()
 	_view.queue_redraw()
 
@@ -333,7 +333,7 @@ func _click(local: Vector2) -> void:
 		return
 	if has_target and target_map == _v_alue and _vpx(target).distance_to(local) < SNAP_PX:
 		clear_target()
-		Sfx.play("whoosh", -14.0, 1.8)
+		Sfx.play("paperi", -12.0)
 		return
 	var best := (local - _view.size / 2.0) / _vzoom + _vcenter
 	var bd := SNAP_PX
@@ -345,7 +345,7 @@ func _click(local: Vector2) -> void:
 	target = best
 	target_map = _v_alue
 	has_target = true
-	Sfx.play("whoosh", -14.0, 2.4)
+	Sfx.play("paperi", -10.0)
 	_view.queue_redraw()
 
 

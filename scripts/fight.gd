@@ -414,14 +414,14 @@ func on_hit(attacker: Node3D, target: Node3D, blocked: bool, kind: String) -> vo
 		_effect("KUNG FU -TORJUNTA!" if kf else "TORJUTTU", pos, Color(1.0, 0.5, 0.2) if kf else Color(0.6, 0.85, 1.0),
 			1.1 if kf else 0.8)
 		Sfx.play("cloth", 0.0, 0.8)
-		Sfx.play("punch", -10.0, 0.7)
+		Sfx.play("isku", -8.0, 0.9)
 		_hitstop = 0.04
 		return
 	var big := kind in ["bag", "kick", "spin", "uppercut", "flykick", "throw"]
 	var word: String = {"bag": "KASSI-ISKU!", "spin": "KIERTOPOTKU!", "uppercut": "PYSTYKOUKKU!", "sweep": "PYYHKÄISY!",
 		"flykick": "LENTOPOTKU!", "throw": "TÖLKKI PÄIN NAAMAA!"}.get(kind, HIT_WORDS.pick_random())
 	_effect(word, pos, Color(1, 0.85, 0.1), 1.3 if big else 1.0)
-	Sfx.play("punch_heavy" if big else "punch", 0.0 if big else -2.0, randf_range(0.92, 1.08))
+	Sfx.play("isku", 3.0 if big else 0.0, randf_range(0.84, 0.92) if big else randf_range(0.96, 1.06))
 	if target.state == "ko":
 		Sfx.play("body_fall", 0.0)
 	if kind == "bag":
