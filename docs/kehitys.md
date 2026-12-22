@@ -77,6 +77,20 @@ räpytyksestä, ilmeiden vaihdosta ja puheesta.
 
 `tools/testit/aja.sh tscn tools/testit/lapimenot.tscn`: kehon omat läpimenot (`scripts/lapimenot.gd`, [lapimenot.md](lapimenot.md)): kaikki animaatiot neljällä saunahahmolla, läpimenot ennen korjausta ja sen jälkeen (LAPIMENO-rivit, yhteenveto yli 10 mm:n jäänteistä), korjauksen hinta istuessa ja seistessä sekä kuvat kuudesta pahimmasta ennen ja jälkeen (`lapimeno_<n>_ennen/_jalkeen`). `LAPIMENOT_LOKI=1` missä tahansa ajossa tulostaa korjaukset, `LAPIMENOT_POIS=1` ohittaa ne.
 
+`tools/testit/aja.sh tscn tools/testit/hyllynta.tscn`: rintojen hyllyntä ([hyllynta.md](hyllynta.md)): tanssija, Sinikka ja
+vertailuhahmo (`bust` 1,0) pareittain, toisella vanha yhteinen jousi ja toisella koon mukaiset jouset kummallekin rinnalle.
+Liikkeet seisonta, ravistus (shimmy), ravistuksen loppu, kävely, hölkkä ja juoksu askelletaan käsin (1/60 s), joten luvut
+toistuvat. `HY`-rivit: suurin siirto akseleittain ennen ja jälkeen, näkyvä liike maailmassa, rintojen keskinäinen ero ja
+vaimenemisaika; radat `rata_<hahmo>_<liike>.csv` jousen arvojen sovitukseen (`tools/testit/hyllynta_sovitus.py`). Kuvat
+tanssijasta liikkeiden ääriasennoista; `--video` tallentaa vertailun rinnakkain (ennen ja jälkeen).
+
+`tools/testit/aja.sh tscn tools/testit/liiketyyli.tscn`: liiketyyli (`scripts/liiketyyli.gd`, [liiketyyli.md](liiketyyli.md)): sama hahmo
+vierekkäin ilman tyyliä ja tyylillä (tanssija, Sinikka painolla 0,6, mies vain mittauksena). LT-rivit: raide, lantion
+siirto, kallistus ja kierto, hartioiden vastaliike, pään vakaus, tukijalan liukuma, jalkapohjan korkeus, nivelrajaukset,
+käsien väli vartaloon oikeasta verkosta ja siirtymien nopeudet. Kuvat `<hahmo>_kavely_<vaihe>_<suunta>` ja
+`<hahmo>_seisonta_<tila>_<suunta>`; `--video` tekee vertailuvideon. `TYYLI_POIS=1` ottaa tyylit pois kaikilta missä tahansa
+ajossa (vertailu ilman tyyliä).
+
 `tools/testit/aja.sh tscn tools/testit/saunaasu.tscn`: saunan asu (pelaaja, Santtu, Helena ja Quaterniuksen mies): näkyvät
 verkot (ASU-rivit, vika jos housut, paita tai kengät näkyvät), kuvat edestä, sivulta, takaa ja istuen sekä lähikuvat
 karvoituksesta ja Helenan häpystä. `tools/testit/aja.sh tscn tools/testit/hapy.tscn [f_tyyppi]`: naisen häpy lähikuvina
@@ -380,7 +394,7 @@ aikainen ukkonen, väärä esine ja tuomatta jäänyt kirje (tulos < 0,6). Kuvat
 `--scene=tervahauta` (`tools/testit/tervahauta.gd`): mökin tervahauta (`tervahauta_game.gd`, `mokki.gd _build_terva_site`).
 Nopeasti: `aja.sh scene tervahauta --nopea` piirtää ruudun vain kuvia varten (`main.gd`, `RenderingServer.render_loop_enabled`; testin `_snap`
 kytkee piirron ja 3D-maailman hetkeksi; sama on testeissä metsa_poiminta, kirjastoauto, keitto, pitsa, salibandy, jaahalli,
-bingo, lehdenjako ja torimyynti, muiden testien kuvissa ei ole 3D:tä. Uudet testit ottavat kuvan apurilla `tools/testit/ruutu.gd` (`kuva`, `otos`), joka
+bingo, lehdenjako, torimyynti, penkkarit, kajaani_koju ja saunakorjaus_pelaa, muiden testien kuvissa ei ole 3D:tä. Uudet testit ottavat kuvan apurilla `tools/testit/ruutu.gd` (`kuva`, `otos`), joka
 toimii kummallakin tavalla: näin tehty ovat mokkiratsia, mokkikiihdytys, mokkimopo, mega_manta, turnajaiset, tarina_mopo ja temppukohtaukset `temput_*`), mikä lyhentää ajoa huomattavasti ilman näytönohjainta. Osat `--osa=paikka` (paikka metsässä: tasainen maa, aukio ilman puita, Santun reitti mökiltä, merkki karttaan ja tallennukseen, kuvat
 `_th_metsa_*` ja `_th_kartta_*`), `--osa=peli` (kasaus, peite ja sytytys kuvina) ja `--osa=vahti` (kasaus ilman kuvia, vahti ja tulokset kuvina) voi ajaa rinnakkain omilla `AJO_KANSIO`- ja `TMPDIR`-kansioilla.
 Tarkistaa myös, että multapohja on kokonaan ruudulla ja maan päällä, ja kävelyn (sivuaskel `_th_kavely_sivu`, haudan takaa
