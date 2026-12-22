@@ -2,6 +2,7 @@ extends Node
 ## Askelten alustat, askeläänet ja taustaäänet oikeassa pelimaailmassa (alusta.gd, taustaaanet.gd). Kaksi osaa:
 ##   aja.sh --headless scene mokkiaanet      mökin piha, laituri, kuisti, järvi, metsä ja Vaalan kartta
 ##   aja.sh --headless scene kajaani_aanet   Kajaanin kadut ja kosket, kaupan sisätila
+##   aja.sh --headless scene mokkiaanet_pelit  minipelien, puhelinten, projektorin, torven ja veneiden äänet kutsukohdissaan
 ## Kuunneltava näyte pelin omasta miksauksesta (piha, laituri, mopo, yö; ajat lokissa "NAYTE"):
 ##   AJO_RESOLUUTIO=320x180 aja.sh --video scene mokkiaanet_nayte
 ## Kävelijä siirretään jokaiseen paikkaan ja kävelytetään; luetaan alusta, soineet askeläänet (SFX-soittimet) ja taustan tila.
@@ -83,6 +84,8 @@ func run(osa: String) -> void:
 	main.clock_min = 12.0 * 60.0
 	if osa == "nayte":
 		await _nayte()
+	elif osa == "pelit":
+		await _pelit()
 	elif osa == "mokki":
 		await _mokki_ja_vaala()
 	else:
@@ -218,6 +221,7 @@ func _nayte() -> void:
 	w.controls_enabled = true
 	w.stamina = 100.0
 	var dl: Vector3 = Mokki.DOCK_LOCAL
+	get_viewport().disable_3d = true  # vain ääni: videon kuva on tyhjä, mutta äänitys on nopea
 	_merkki("mökin piha, kävely soralla")
 	await _kulje(w, m.gpos(Mokki.MOPO_LOCAL + Vector3(1.2, 0.4, 0.3)), m.gpos(Vector3.ZERO), 8.0)
 	_merkki("laituri")
@@ -242,3 +246,109 @@ func _nayte() -> void:
 	main.clock_min = 25.0 * 60.0
 	await _sekunnit(9.0)
 	_merkki("loppu")
+
+
+func _soi(alku: String) -> bool:
+	return _soineet.keys().any(func(f: String) -> bool: return f.begins_with(alku))
+
+
+func _peli(polku: String, vanhempi: Node) -> Node:
+	var g: Node = load("res://scripts/" + polku).new()
+	if g is Node3D:
+		g.position = Vector3(0, 900, 0) if vanhempi == main else Vector3.ZERO
+	vanhempi.add_child(g)
+	await _fysiikka(5)
+	_soineet.clear()
+	return g
+
+
+func _pois(g: Node) -> void:
+	g.queue_free()
+	await _fysiikka(3)
+
+
+## Kutsupaikat, joissa ääni on enemmän kuin vaihdettu nimi: soitetaan pelin omat funktiot ja luetaan, mikä tiedosto soi.
+func _pelit() -> void:
+	var m: Node3D = main.mokki
+	var w: CharacterBody3D = main.walker_out
+	await _laituri_ja_vene(m, w)
+	var g: Node = await _peli("kajaus_game.gd", main)
+	g._ring_t = 0.0
+	g._ring.finished.emit()
+	_ok(g._ring.playing and g._ring.stream.resource_path.ends_with("puhelin.ogg"), "Radio Kajaus: puhelin soi uudelleen, kunnes vastataan")
+	g._ring.stop()
+	g._ring_t = -1.0
+	g._ring.finished.emit()
+	_ok(not g._ring.playing, "Radio Kajaus: vastattu puhelin vaikenee")
+	await _pois(g)
+	g = await _peli("teatteri_game.gd", main)
+	g._finish()
+	_ok(g._clap.playing and g._clap.stream.resource_path.ends_with("aplodit_sali.ogg"), "teatteri: salin aplodit lopuksi")
+	await _pois(g)
+	g = await _peli("hunt_game.gd", m)
+	g._loaded = 1
+	g._shells = 4
+	g._shoot()
+	await _fysiikka(45)
+	_ok(_soi("haulikko.ogg") and _soi("haulikko_lataus"), "metsästys: laukaus ja lataus, soineet %s" % [_soineet.keys()])
+	await _pois(g)
+	for f: String in ["fish_game.gd", "shore_fish_game.gd"]:
+		g = await _peli(f, m)
+		g._fish = {"power": 1.0, "nom": "hauki", "name": "hauki", "kg": 3.0}
+		g._tension = 0.5
+		for i in 12:
+			g._surge_t = 0.0
+			g._reel(0.01)
+		await _fysiikka(2)
+		_ok(_soi("airo_kova") and _soi("kela"), "%s: kala vetää, kela räksyttää, soineet %s" % [f, _soineet.keys()])
+		await _pois(g)
+	# Auto tulee kohti: hiljaa ajava antaa lyhyet töräykset, vauhdilla tuleva torvi pohjassa.
+	main._start_mopo()
+	await _fysiikka(10)
+	var auto: Node3D = main.mopo_trip._cars[0]
+	auto.process_mode = Node.PROCESS_MODE_DISABLED
+	var kohde := Node3D.new()
+	main.add_child(kohde)
+	kohde.global_position = auto.global_position - auto.global_transform.basis.z * 6.0
+	auto.target_fn = func() -> Node3D: return kohde
+	for v: Array in [[4.0, "torvi.ogg"], [17.0, "torvi_ohi.ogg"]]:
+		_soineet.clear()
+		auto._speed = v[0]
+		auto._honk_t = 0.0
+		auto._physics_process(1.0 / 60.0)
+		await _fysiikka(2)
+		_ok(_soi(v[1]), "auto %.0f m/s kohti: %s, soineet %s" % [v[0], v[1], _soineet.keys()])
+	# Kämpän puhelin (viimeisenä: sisätila vie kameran).
+	main._ensure_kamppa_int()
+	if main.kamppa_int != null:
+		main.kamppa_int.enter("ovi")
+		main.kamppa_int.phone_ring(true)
+		await _fysiikka(5)
+		var rp: AudioStreamPlayer3D = main.kamppa_int._ring_player
+		_ok(rp != null and rp.playing and rp.stream.resource_path.ends_with("puhelin.ogg"), "kämpän puhelin soi")
+		main.kamppa_int.leave()
+	else:
+		print("AM ei tarkistettu: kämppää ei ole rakennettu")
+
+
+func _laituri_ja_vene(m: Node3D, w: CharacterBody3D) -> void:
+	# Laituri narisee, ja perämoottorivene kulkee järvellä.
+	w.controls_enabled = true
+	var dl: Vector3 = Mokki.DOCK_LOCAL
+	await _kavele(w, m.gpos(Vector3(dl.x, 0.6, dl.z - 6.0)), m.gpos(Vector3(dl.x, 0.6, dl.z)))
+	_soineet.clear()
+	m._narina_t = 0.0
+	await _fysiikka(4)
+	_ok(_soi("narina"), "laituri: vene hankaa laituria")
+	main.taustat._tutki_t = 0.0
+	await _fysiikka(4)
+	main.taustat._vene(-6.0)
+	await _fysiikka(4)
+	var vene: AudioStreamPlayer3D = main.taustat.get_children().filter(func(n: Node) -> bool:
+		return n is AudioStreamPlayer3D and n.stream.resource_path.ends_with("peramoottori.ogg"))[0]
+	var p1 := vene.global_position
+	await _fysiikka(60)
+	var ml: Vector3 = m.to_local(vene.global_position)
+	_ok(vene.playing and vene.volume_db > -60.0 and vene.global_position.distance_to(p1) > 4.0,
+		"perämoottori kulkee järvellä: %.0f m kuulijasta, taso %.0f dB, veden yllä %s" % [vene.global_position.distance_to(w.global_position),
+		vene.volume_db, Mokki.in_water(ml.x, ml.z)])
