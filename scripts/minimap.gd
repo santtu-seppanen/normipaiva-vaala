@@ -195,6 +195,8 @@ func _draw_vaala() -> void:
 				[Mokki.HUNT_LOCAL, Color(0.3, 0.24, 0.15), "R"]]:
 			var l3: Vector3 = m[0]
 			marks.append([Mokki.to_map2(Vector2(l3.x, l3.z)), m[1], m[2]])
+		if game != null and game.terva_merkitty:  # Santun merkkaama tervahauta metsässä
+			marks.append([Mokki.to_map2(Vector2(Mokki.TERVA_LOCAL.x, Mokki.TERVA_LOCAL.z)), Color(0.2, 0.15, 0.1), "Te"])
 		if game != null and game.kalle_keikka != null:  # Kallen kantokeikka: tavarat (Ta) tai pannu (Pa), #162
 			for km in game.kalle_keikka.merkit():
 				marks.append([Mokki.to_map2(km[0]), km[1], km[2]])

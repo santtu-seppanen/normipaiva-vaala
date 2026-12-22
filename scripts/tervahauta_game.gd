@@ -1,5 +1,5 @@
 extends "res://scripts/kota_minigame.gd"
-## Tervahauta (issue #109, idea 5), FPS-minipeli mökin pihan reunalla (mokki.gd TERVA_LOCAL). Neljä vaihetta:
+## Tervahauta (issue #109, idea 5), FPS-minipeli metsässä mökin itäpuolella (mokki.gd TERVA_LOCAL). Neljä vaihetta:
 ## 1) kasaa pilkotut kannot ympyrään keskeltä ulospäin, 2) peitä kasa havuilla ja turpeella (savuaukko ylös),
 ## 3) sytytä ylhäältä (nappi pohjassa), 4) vahdi: hauta ei saa kuumeta eikä sammua. Savun väri ja mittari
 ## kertovat lämmön; turve (vasen nappi) jäähdyttää, ilmareikä (oikea nappi) kuumentaa. Roihuava kohta ja
