@@ -188,7 +188,7 @@ func close() -> void:
 		return
 	visible = false
 	_spoken = ""
-	Sfx.stop_speech()
+	Sfx.stop_speech(puhuja if is_instance_valid(puhuja) else null)
 	closed.emit()
 
 

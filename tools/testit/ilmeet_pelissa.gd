@@ -36,10 +36,11 @@ func _kuva(nimi: String) -> void:
 
 
 ## Lähikuva hahmon kasvoista omalla kameralla, sitten takaisin pelin kameraan.
-func _lahikuva(c: Node3D, nimi: String) -> void:
-	var paa := _g(c, "Head")
+## alas: kamera tähtää näin paljon pään alle (m), jolloin kasvot nousevat ruudun yläosaan keskusteluikkunan yläpuolelle.
+func _lahikuva(c: Node3D, nimi: String, dist := 1.1, alas := 0.0) -> void:
+	var paa := _g(c, "Head") - Vector3(0, alas, 0)
 	lahi.fov = 22.0
-	lahi.look_at_from_position(paa + _etu(c).rotated(Vector3.UP, deg_to_rad(14.0)) * 1.1, paa)
+	lahi.look_at_from_position(paa + _etu(c).rotated(Vector3.UP, deg_to_rad(14.0)) * dist, paa)
 	lahi.current = true
 	await _kuva(nimi)
 	if is_instance_valid(pelikamera):
@@ -103,9 +104,12 @@ func run() -> void:
 		_vika("hämmästys ei tullut keskusteluikkunan repliikistä (%.2f)" % ilm.arvo("kulmat_ylos"))
 	ilm.rapsytys = false
 	await _kuva("2_ikkuna_peli")
-	await _lahikuva(santtu, "2_ikkuna_lahi")
+	await _lahikuva(santtu, "2_ikkuna_lahi", 1.5, 0.16)
 	ilm.rapsytys = true
-	main._talk_end()
+	main._talk_box.close()  # sulkeminen (Esc) pysäyttää puhujan suun, vaikka repliikki olisi kesken
+	await get_tree().process_frame
+	if ilm.puhe_t > 0.0:
+		_vika("Santun puhe jatkuu, vaikka keskusteluikkuna suljettiin (%.2f)" % ilm.puhe_t)
 	await _odota(1.0)
 
 	# 3) Pelaajan oma repliikki (ääniryhmä pelaaja, kuten välianimaation tekstitys): pelaajan hahmo puhuu.

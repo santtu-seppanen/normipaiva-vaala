@@ -133,6 +133,10 @@ static func _kytke() -> void:
 					if e != ilm and is_instance_valid(e) and e._aani:
 						e.puhe_t = 0.0
 			ilm.sano(teksti, kesto))
+	sfx.connect("puhe_katkesi", func(puhuja: Variant) -> void:
+		var ilm := etsi("", puhuja) if puhuja is Node else null
+		if ilm != null:
+			ilm.vaikene())
 
 
 ## Kasvot, joille repliikki kuuluu, tai null. Järjestys:
@@ -209,35 +213,51 @@ func paa() -> Vector3:
 	return ch.global_position + Vector3(0, 1.6, 0)
 
 
-## Repliikin sävy tekstistä: [ilme, voima] tai tyhjä (neutraali). Varovainen: vain selvät merkit (nauru, kirosana,
-## kipu, hämmästys, pahoittelu, kiitos), jotta väärä ilme on harvinaisempi kuin puuttuva.
+static var _re_sanat: RegEx
+static var _re_nauru: RegEx
+static var _re_kipu: RegEx
+
+
+## Repliikin sävy tekstistä: [ilme, voima] tai tyhjä (neutraali). Varovainen: vain selvät merkit kokonaisina sanoina
+## (nauru, kipu, kirosana huudahduksena, hämmästys, pahoittelu, epäily, kiitos, tervehdys), jotta väärä ilme on
+## harvinaisempi kuin puuttuva. Kirosana ilman huutomerkkiä lopussa on pelin puheessa tavallista ("Terve terve, saatana."),
+## eikä tee kasvoista vihaisia.
 static func tunne(teksti: String) -> Array:
+	if _re_sanat == null:
+		_re_sanat = RegEx.create_from_string("[^a-zåäö0-9]+")
+		# haha, hahaa, hahhah, hehe, hihi (sama vokaali: "hiha" ei ole naurua) tai yksittäinen hah, heh, hih, kjeh
+		_re_nauru = RegEx.create_from_string(" ((hah?){2,}a*|(heh?){2,}e*|(hih?){2,}i*|(höh?){2,}ö*|(häh?){2,}ä*|hah|heh|hih|kjeh[a-z]*) ")
+		_re_kipu = RegEx.create_from_string(" (auts[a-z]*|aih|aijai[a-z]*|auh|aii+|ai ai) ")
 	var t := teksti.to_lower().strip_edges()
-	if t.begins_with("hah") or t.begins_with("heh") or t.begins_with("höh") or t.begins_with("hih") or t.contains("haha") \
-			or t.contains("hehe") or t.contains("höhö") or t.contains("hihi") or t.contains("kjeh"):
+	var s := " " + _re_sanat.sub(t, " ", true).strip_edges() + " "  # " sana " löytyy vain kokonaisena sanana
+	var on := func(lista: Array) -> bool:
+		for w: String in lista:
+			if s.contains(w):
+				return true
+		return false
+	if _re_nauru.search(s) != null:
 		return ["nauru", 0.9]
-	for s: String in ["auts", "aih", "aijai", "ai ai", "ai!", "ai,", "au!", "sattuu", "koskee"]:
-		if t.begins_with(s) or (s.length() > 3 and t.contains(s)):
-			return ["tuska", 0.9]
-	for s: String in ["perkele", "saatana", "helvetti", "jumalauta", "vittu", "painu ", "häivy", "turpa kiinni", "nyt riittää",
-			"lopeta!", "hiljaa!"]:
-		if t.contains(s):
-			return ["vihainen", 1.0]
-	for s: String in ["?!", "!?", "mitä ihmettä", "mitä?", "mitäh", "häh", "täh?", "oho", "ohhoh", "no jopas", "ei voi olla",
-			"herranjestas", "herranen aika", "hyvänen aika", "älä nyt", "ihanko totta", "ei oo totta"]:
-		if t.contains(s):
-			return ["yllattynyt", 0.85]
-	for s: String in ["voi ei", "anteeksi", "ikävä kyllä", "harmi", "valitettavasti", "pahoittelen", "otan osaa", "surullis",
-			"itkettää", "ikävä sua", "on ikävä"]:
-		if t.contains(s):
-			return ["surullinen", 0.85]
-	for s: String in ["jaa-a", "enpä tiedä", "epäilen", "tuskin", "vai niin", "en usko", "höpö"]:
-		if t.contains(s):
-			return ["epaluulo", 0.9]
-	for s: String in ["kiitos", "kiitti", "hienoa", "hyvä!", "hyvin tehty", "hyvin meni", "mahtava", "loistava", "tervetuloa",
-			"onnea", "onneksi olkoon", "mukava", "kiva ", "kiva!", "ihana", "terve!", "moro", "hei!", "morjens", "no niin!"]:
-		if t.contains(s):
-			return ["hymy", 0.8]
+	if _re_kipu.search(s) != null or (s.contains(" sattuu ") and t.contains("!")):
+		return ["tuska", 0.9]
+	if t.ends_with("!") and on.call([" perkele", " saatana", " helvet", " jumalaut", " vittu", " paska"]):
+		return ["vihainen", 0.7]
+	if t.contains("!") and on.call([" painu ", " häivy ", " turpa kiinni ", " nyt riittää ", " lopeta ", " hiljaa "]):
+		return ["vihainen", 0.9]
+	if t.contains("?!") or t.contains("!?") or t.contains("mitä?") or on.call([" mitä ihmettä ", " mitäh ", " häh ", " täh ",
+			" oho ", " ohoh ", " ohhoh ", " jopas ", " ei voi olla totta ", " herranjestas ", " herranen aika ", " hyvänen aika ",
+			" ihanko totta ", " ei oo totta "]):
+		return ["yllattynyt", 0.85]
+	if on.call([" voi ei ", " ikävä kyllä ", " harmi ", " valitettavasti ", " pahoittelen ", " otan osaa ", " itkettää ",
+			" on ikävä "]) or (s.contains(" anteeksi ") and not on.call([" anta", " anno", " anna"])):
+		return ["surullinen", 0.85]
+	if on.call([" jaa a ", " enpä tiedä ", " epäilen ", " tuskin ", " vai niin ", " en usko ", " höpö"]):
+		return ["epaluulo", 0.9]
+	if t.contains("hyvä!") or on.call([" kiitos", " kiitti", " hienoa ", " hyvä juttu ", " hyvin tehty ", " hyvin meni ", " mahtava",
+			" loistava", " tervetuloa ", " onnea ", " onneksi olkoon ", " mukava ", " kiva ", " ihana"]):
+		return ["hymy", 0.8]
+	for g: String in ["terve", "moro", "morjens", "hei", "huomenta", "päivää", "iltaa", "no terve", "no moro", "no hei"]:
+		if s.begins_with(" " + g + " "):
+			return ["hymy", 0.55]  # tervehdys: pieni hymy
 	return []
 
 
@@ -318,6 +338,13 @@ func sano(teksti: String, kesto := 0.0) -> void:
 func arvo(kanava: String) -> float:
 	var i := KANAVAT.keys().find(kanava)
 	return _viety[i] if i >= 0 and i < _viety.size() else 0.0
+
+
+## Puhe katkeaa kesken (keskusteluikkuna suljettiin): suu pysähtyy ja repliikin ilme haihtuu.
+func vaikene() -> void:
+	puhe_t = 0.0
+	_hetki_t = minf(_hetki_t, 0.4)
+	_sanottu = ""
 
 
 ## Hetkellinen ilme (nimi tai painot kuten aseta): peittää perusilmeen näin monta sekuntia ja palaa sitten siihen.

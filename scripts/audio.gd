@@ -666,9 +666,15 @@ func puhe_taso() -> float:
 	return clampf(inverse_lerp(-45.0, -8.0, db), 0.0, 1.0)
 
 
-func stop_speech() -> void:
+## Katkaisee repliikin äänen. puhuja = hahmo tai sen kääre, jonka puhe loppui (keskusteluikkuna suljettiin): sen suu
+## pysähtyy, vaikka repliikillä ei olisi ääntä (ilmeet.gd).
+signal puhe_katkesi(puhuja: Variant)
+
+
+func stop_speech(puhuja: Variant = null) -> void:
 	if _voice_player != null:
 		_voice_player.stop()
+	puhe_katkesi.emit(puhuja)
 
 
 func _synthesize(group: String, text: String, path: String) -> void:

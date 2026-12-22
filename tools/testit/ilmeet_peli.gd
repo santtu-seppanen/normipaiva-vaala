@@ -208,6 +208,9 @@ func _run() -> void:
 	await _kuva("2_ikkuna_sinikka", "Keskusteluikkuna: Sinikka hämmästyy")
 	ilm_si.rapsytys = true
 	box.close()
+	await get_tree().process_frame
+	if ilm_si.puhe_t > 0.0:
+		_vika("Sinikan puhe jatkuu, vaikka keskusteluikkuna suljettiin (%.2f)" % ilm_si.puhe_t)
 	box.puhuja = null
 	await _lopeta()
 
@@ -328,9 +331,14 @@ func _run() -> void:
 	await _lopeta()
 
 	# 11) Repliikin sävyn tunnistus tekstistä.
-	for t: Array in [["Hah hah, hyvä juttu!", "nauru"], ["Auts!", "tuska"], ["Voi perkele sentään!", "vihainen"],
-			["Mitä ihmettä?!", "yllattynyt"], ["Voi ei, anteeksi.", "surullinen"], ["Kiitos paljon!", "hymy"],
-			["Vai niin. Enpä tiedä.", "epaluulo"], ["Halot on liiterissä.", ""], ["Kaisuan pellolla on heinää.", ""]]:
+	for t: Array in [["Hah hah, hyvä juttu!", "nauru"], ["Hahaa, niin sitä pitää.", "nauru"], ["Auts!", "tuska"],
+			["Ei noin kovaa, perkele!", "vihainen"], ["Mitä ihmettä?!", "yllattynyt"], ["Missä sää oot?! ...VAALASSA?!", "yllattynyt"],
+			["Voi ei, anteeksi.", "surullinen"], ["Harmi, kauppa meni jo kiinni.", "surullinen"], ["Kiitos paljon!", "hymy"],
+			["No terve! Istu hetkeksi.", "hymy"], ["Terve terve, saatana.", "hymy"], ["Vai niin. Enpä tiedä.", "epaluulo"],
+			# ei sävyä: tavallinen puhe, kirosana ilman huutoa, sanan osa (hahmo, kohokuvio), anteeksi antaminen, "Ai" = vai niin
+			["Halot on liiterissä.", ""], ["Saatanan lattia.", ""], ["Perkele, sää oot vahva! Mää tarjoan.", ""],
+			["Se hahmo on kohokuvio hihnassa, hiha repesi.", ""], ["Moderni taide antaa anteeksi.", ""], ["Ai, sinäkö se olit.", ""],
+			["Se koskee meitä kaikkia, ja niin sattuu joskus.", ""]]:
 		var tn: Array = Ilmeet.tunne(t[0])
 		var sai: String = tn[0] if not tn.is_empty() else ""
 		if sai != t[1]:
