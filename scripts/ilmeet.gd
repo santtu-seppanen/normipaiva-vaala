@@ -1,6 +1,6 @@
 extends Node
 ## Kasvojen ilmeet MPFB-hahmoille (kokeilu 2026-12-22, docs/ilmeet.md).
-## Lähde: MakeHumanin ilmeyksiköt (CC0, 34 kpl: silmät, kulmat, suu, nenä), tools/blender/ilmeet_data.py pakkaa ne tiedostoon
+## Lähde: MakeHumanin ilmeyksiköt, hampaat ja kieli (CC0; yksiköitä 34: silmät, kulmat, suu, nenä), tools/blender/ilmeet_data.py pakkaa ne tiedostoon
 ## assets/characters/mpfb/ilmeet.bin. Rungon glb:tä ei muuteta: yksiköt lisätään rungon verkkoon muotoavaimiksi (blend shape)
 ## vasta, kun hahmolle pyydetään ilmeet (liita). Rungon piste yhdistetään MakeHumanin perusverkon pisteeseen UV:n mukaan.
 ## Kulmakarvat ja ripset ovat omia verkkojaan: ne seuraavat rungon kolmea lähintä pistettä.
@@ -32,6 +32,7 @@ const KANAVAT := {
 	"suu_torvi": {"mouth-pursing": 1.0},
 	"suu_rako": {"mouth-parling": 1.0},
 	"suu_tiukka": {"mouth-compression": 1.0},
+	"huulet_auki": {"mouth-part-later": 1.0},
 	"nena": {"nose-left-elevation": 1.0, "nose-right-elevation": 1.0},
 }
 
@@ -39,24 +40,32 @@ const KANAVAT := {
 const ILMEET := {
 	"neutraali": {},
 	"hymy": {"hymy": 0.85, "silmat_viiru": 0.35, "kulmat_ylos": 0.15},
-	"nauru": {"hymy": 1.0, "suu_auki": 0.5, "silmat_viiru": 0.7, "kulmat_ylos": 0.3, "suu_ylos": 0.25},
+	# suu_ylos ja suu_rako nostavat ylähuulen ylähampaiden edestä: pelkkä hymy + suu_auki näyttää vain alahampaat.
+	# Ei suu_irviä hymyn kanssa: yhdessä ne vetävät miehillä suupieleen tumman viivan (avoimet-viat.md, Kasvojen ilmeet).
+	"nauru": {"hymy": 1.0, "suu_auki": 0.42, "suu_ylos": 0.8, "suu_rako": 0.5, "silmat_viiru": 0.7, "kulmat_ylos": 0.3},
 	"vihainen": {"kulmat_alas": 1.0, "silmat_viiru": 0.45, "suu_tiukka": 0.7, "suu_alas": 0.5, "nena": 0.7},
 	"yllattynyt": {"kulmat_ylos": 1.0, "kulmat_ulko": 0.5, "silmat_auki": 1.0, "suu_auki": 0.45, "suu_torvi": 0.25},
 	"surullinen": {"kulmat_sisa": 1.0, "suu_alas": 0.9, "silmat_viiru": 0.2, "silma_v": 0.15, "silma_o": 0.15},
-	"tuska": {"kulmat_alas": 0.8, "kulmat_sisa": 0.7, "silma_v": 0.85, "silma_o": 0.85, "suu_auki": 0.35, "suu_leve": 1.0,
-		"nena": 0.9, "suu_irvi": 0.5},
+	# hampaat yhteen purtuina: huulet raollaan (huulet_auki), leuka lähes kiinni
+	"tuska": {"kulmat_alas": 0.8, "kulmat_sisa": 0.7, "silma_v": 0.85, "silma_o": 0.85, "suu_auki": 0.25, "suu_leve": 1.0,
+		"nena": 0.9, "huulet_auki": 0.5},
 	"epaluulo": {"kulmat_alas": 0.6, "kulmat_ulko": 0.5, "silmat_viiru": 0.8, "suu_tiukka": 0.4, "suu_ylos": 0.3},
 }
 
+const SUUN_KANAVAT := ["suu_auki", "hymy", "suu_alas", "suu_ylos", "suu_leve", "suu_irvi", "suu_torvi", "suu_rako", "huulet_auki"]
+
 static var _data := {}
+static var _lahteet := {}  # rakennetun ilmeverkon id -> lähdeverkko (välimuisti pitää molemmat elossa)
 static var _valimuisti := {}  # avain (lähdeverkon id) -> {mesh, src, ...}: vahva viite, kokeilussa ei vapauteta
 
 var ch: Node3D
 var rapsytys := true
 var nopeus := 10.0  # ilmeen vaihtumisen nopeus (1/s)
 var puhe_t := 0.0  # puhetta jäljellä (s): suu liikkuu
-var _mis: Array = []
+var _mis: Array = []  # [MeshInstance3D, kartta kanava -> muotoavain]
 var _runko: MeshInstance3D
+var _verkko: Mesh  # rungolle asetettu ilmeverkko: jos runko saa muun verkon (asu, restyle), ilmeet rakennetaan uudelleen
+var _suu: MeshInstance3D
 var _nyt := PackedFloat32Array()
 var _kohde := PackedFloat32Array()
 var _rapsy := 0.0
@@ -104,18 +113,21 @@ func puhu(sekuntia: float) -> void:
 
 func _alusta() -> void:
 	_mis.clear()
+	_suu = null
 	_runko = ch.get("body_mi")
 	var n := KANAVAT.size()
 	if _nyt.size() != n:
 		_nyt.resize(n)
 		_kohde.resize(n)
+	_verkko = _runko.mesh if _runko != null else null  # myös epäonnistuessa: _process ei yritä joka ruutu uudelleen
 	if _runko == null or not (_runko.mesh is ArrayMesh):
 		return
-	var r := _rungon_verkko(_runko.mesh as ArrayMesh)
+	var r := _rungon_verkko(_lahde(_runko.mesh as ArrayMesh))
 	if r.is_empty():
 		return
 	_runko.mesh = r.mesh
-	_mis.append(_runko)
+	_verkko = r.mesh
+	_lisaa(_runko)
 	var sk := _runko.get_parent() as Skeleton3D
 	if sk != null and r.get("suu") != null:
 		var vanha := sk.get_node_or_null("IlmeSuu")
@@ -137,24 +149,48 @@ func _alusta() -> void:
 			suu.layers = _runko.layers
 			suu.visibility_range_end = 12.0  # hampaat eivät erotu kauempaa
 			ba.add_child(suu)
-			_mis.append(suu)
+			_lisaa(suu)
+			_suu = suu
 	for mi in _runko.get_parent().get_children():
 		if not (mi is MeshInstance3D) or mi == _runko or not (mi as MeshInstance3D).visible:
 			continue  # BoneAttachment3D (IlmeSuu) ei ole MeshInstance3D
 		var nm := String(mi.name).to_lower()
 		if nm.contains("eyebrow") or nm.contains("eyelashes"):
-			var m := _lisan_verkko((mi as MeshInstance3D).mesh as ArrayMesh, _runko.transform.affine_inverse() * (mi as MeshInstance3D).transform, r)
+			var m := _lisan_verkko(_lahde((mi as MeshInstance3D).mesh as ArrayMesh), _runko.transform.affine_inverse() * (mi as MeshInstance3D).transform, r)
 			if m != null:
 				(mi as MeshInstance3D).mesh = m
-				_mis.append(mi)
+				_lisaa(mi as MeshInstance3D)
 	_vie()
+
+
+## Ilmeverkon lähdeverkko (tai verkko itse, jos se ei ole tämän skriptin rakentama): uudelleenrakennus ei kasaa
+## muotoavaimia muotoavainten päälle, ja takaisin vaihdettu ilmeverkko löytyy välimuistista. Tieto on taulussa eikä
+## verkon metatiedoissa, koska verkon kopioijat (amatoori_asu.gd _inset_body) kopioivat metatiedot kopioon.
+static func _lahde(m: ArrayMesh) -> ArrayMesh:
+	if m != null and _lahteet.has(m.get_instance_id()):
+		return _lahteet[m.get_instance_id()]
+	return m
+
+
+## Verkko ohjattavaksi: kartta kanavan indeksistä verkon muotoavaimeen (-1 = kanava ei liikuta tätä verkkoa).
+func _lisaa(mi: MeshInstance3D) -> void:
+	var nimet := KANAVAT.keys()
+	var kartta := PackedInt32Array()
+	kartta.resize(nimet.size())
+	kartta.fill(-1)
+	for j in mi.mesh.get_blend_shape_count():
+		var i := nimet.find(String(mi.mesh.get_blend_shape_name(j)))
+		if i >= 0:
+			kartta[i] = j
+	_mis.append([mi, kartta])
 
 
 func _process(delta: float) -> void:
 	if ch == null:
 		return
-	if ch.get("body_mi") != _runko:
-		_alusta()  # restyle vaihtoi mallin
+	var runko: MeshInstance3D = ch.get("body_mi")
+	if runko != _runko or (runko != null and runko.mesh != _verkko and runko.mesh is ArrayMesh):
+		_alusta()  # restyle vaihtoi mallin tai asu (amatoori_asu.gd) rungon verkon
 	var k := 1.0 - exp(-nopeus * delta)
 	for i in _nyt.size():
 		_nyt[i] = lerpf(_nyt[i], _kohde[i], k)
@@ -195,10 +231,22 @@ func _vie() -> void:
 		w[il] = maxf(w[il], 0.35 * maxf(0.0, sin(_puhe_vaihe * 4.1)))
 		var it := nimet.find("suu_torvi")
 		w[it] = maxf(w[it], 0.4 * maxf(0.0, sin(_puhe_vaihe * 4.1 + PI)))
-	for mi: MeshInstance3D in _mis:
+	for e: Array in _mis:
+		var mi: MeshInstance3D = e[0]
 		if is_instance_valid(mi):
+			var kartta: PackedInt32Array = e[1]
 			for i in w.size():
-				mi.set_blend_shape_value(i, w[i])
+				if kartta[i] >= 0:
+					mi.set_blend_shape_value(kartta[i], w[i])
+	# Hampaat ja kieli näkyviin vasta, kun suu liikkuu: levossa huulten raosta näkyisi vaalea viiva, ja suljetun suun
+	# takana niitä ei tarvita.
+	if _suu != null and is_instance_valid(_suu):
+		var auki := false
+		for nimi: String in SUUN_KANAVAT:
+			if w[nimet.find(nimi)] > 0.03:
+				auki = true
+				break
+		_suu.visible = auki
 
 
 static func _s16(x: int) -> int:
@@ -210,7 +258,7 @@ static func _lataa() -> Dictionary:
 	if not _data.is_empty():
 		return _data
 	var f := FileAccess.open(DATA, FileAccess.READ)
-	if f == null or f.get_buffer(4).get_string_from_ascii() != "ILM2":
+	if f == null or f.get_buffer(4).get_string_from_ascii() != "ILM3":
 		push_error("Ilmeet: " + DATA + " puuttuu tai on väärää muotoa (tools/blender/ilmeet_data.py)")
 		return {}
 	var n := f.get_32()
@@ -275,11 +323,20 @@ static func _lataa() -> Dictionary:
 	for i in f.get_32():
 		var ln := f.get_8()
 		var nimi := f.get_buffer(ln).get_string_from_utf8()
+		var ks := PackedInt32Array()
+		var uv := PackedVector2Array()
+		ks.resize(f.get_32())
+		uv.resize(ks.size())
+		for j in ks.size():
+			ks[j] = f.get_16()
+			var u := f.get_float()
+			var v := f.get_float()
+			uv[j] = Vector2(u, v)
 		var tri := PackedInt32Array()
 		tri.resize(f.get_32() * 3)
 		for j in tri.size():
 			tri[j] = f.get_16()
-		osat[nimi] = tri
+		osat[nimi] = {"k": ks, "uv": uv, "tri": tri}
 	_data = {"n": n, "pos": pos, "grid": grid, "uvs": uvs, "uvk": uvk, "kanavat": kan, "sisa": sisa, "osat": osat}
 	return _data
 
@@ -467,6 +524,7 @@ static func _rungon_verkko(src: ArrayMesh) -> Dictionary:
 			(src.surface_get_format(pi) & _SAILYTA & c1_maski) | c1_bitit)
 		out.surface_set_material(pi, src.surface_get_material(pi))
 	_kopioi(src, out)
+	_lahteet[out.get_instance_id()] = src
 	print("ILMEET runko: %d pintaa, %d / %d pistettä, mittakaava %.4f, sovituksen jäännös %.1f mm, %d kolmiota, %d ms" % [pinnat.size(),
 		osumia, n, s, jaannos * 1000.0, kolmioita, Time.get_ticks_msec() - t0])
 	var r := {"mesh": out, "src": src, "rep": rep, "on": on, "skaala": s}
@@ -516,9 +574,18 @@ static func _normaalit(pinnat: Array, n: int, dk: PackedVector3Array, s: float) 
 	return out
 
 
-## Hampaat ja kieli MakeHumanin apugeometriasta (pelin rungossa niitä ei ole). Paikka: perusverkon pisteet sovitetaan
+## Hampaat (ikenineen) ja kieli: MakeHumanin assetit teeth_base ja tongue01 (CC0), joiden pisteet ja yksikkösiirrot
+## ilmeet_data.py on laskenut perusverkon avaruuteen (pelin rungossa niitä ei ole). Paikka: perusverkon pisteet sovitetaan
 ## hahmon suun seutuun (mittakaava ja siirto suun ympäristön pisteistä, ei kiertoa), joten hampaat osuvat huulten taakse
-## myös eri kokoisilla päillä. Kaksi pintaa: hampaat ja kieli. Rungon verkon avaruudessa.
+## myös eri kokoisilla päillä. Kaksi pintaa: hampaat ja kieli. Rungon verkon avaruudessa. Muotoavaimia vain kanaville,
+## jotka liikuttavat osia (suu_auki: alahampaat ja kieli seuraavat leukaa).
+const SUUN_TEKSTUURIT := {
+	"hampaat": ["res://assets/characters/mpfb/tex/teeth.png", Vector3(1.32, 1.22, 0.98), 0.35],
+	"kieli": ["res://assets/characters/mpfb/tex/tongue01_diffuse.png", Vector3(1.0, 0.62, 0.62), 0.55],
+}
+const SUU_SHADER := "res://shaders/mpfb_suu.gdshader"
+
+
 static func _suun_verkko(r: Dictionary) -> ArrayMesh:
 	var d := _lataa()
 	var n: int = d.n
@@ -548,61 +615,69 @@ static func _suun_verkko(r: Dictionary) -> ArrayMesh:
 			ala += (pos[k] - cb).length_squared()
 	var s := yla / ala
 	var t := cg - cb * s
+	# Kanavat, jotka liikuttavat suun osia
+	var liikkuvat := PackedInt32Array()
+	for c in kan.size():
+		var dk: PackedVector3Array = kan[c]
+		var liikkuu := false
+		for nimi: String in osat:
+			for k: int in osat[nimi].k:
+				if dk[k] != Vector3.ZERO:
+					liikkuu = true
+					break
+			if liikkuu:
+				break
+		if liikkuu:
+			liikkuvat.append(c)
 	var out := ArrayMesh.new()
 	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
-	for nimi: String in KANAVAT:
-		out.add_blend_shape(nimi)
-	var varit := {"hampaat": [Color(0.80, 0.78, 0.70), 0.35], "kieli": [Color(0.50, 0.17, 0.17), 0.55]}
+	var nimet := KANAVAT.keys()
+	for c in liikkuvat:
+		out.add_blend_shape(nimet[c])
+	# Suussa ei ole varjoa: valo himmenee etuhampaista taaksepäin (mpfb_suu.gdshader: etu_z ja syvyysrajat), muuten
+	# takahampaat, ikenet ja kielen tyvi loistavat suusta. Syvyys mitataan etuhampaiden etupinnasta.
+	var zmax := -INF
 	for nimi: String in osat:
-		var tri: PackedInt32Array = osat[nimi]
-		var paikka := {}  # k -> pinnan piste
-		var ks := PackedInt32Array()
+		for k: int in osat[nimi].k:
+			zmax = maxf(zmax, pos[k].z * s + t.z)
+	var mk := s / 0.1  # pään mittakaava perusverkkoon nähden
+	for nimi: String in osat:
+		var ks: PackedInt32Array = osat[nimi].k
+		var tri: PackedInt32Array = osat[nimi].tri
 		var idx := PackedInt32Array()
 		idx.resize(tri.size())
 		var i := 0
 		while i < tri.size():
-			for j in 3:
-				var k := tri[i + j]
-				if not paikka.has(k):
-					paikka[k] = ks.size()
-					ks.append(k)
 			# obj: vastapäivään kierretty on etupuoli, Godot: myötäpäivään
-			idx[i] = paikka[tri[i]]
-			idx[i + 1] = paikka[tri[i + 2]]
-			idx[i + 2] = paikka[tri[i + 1]]
+			idx[i] = tri[i]
+			idx[i + 1] = tri[i + 2]
+			idx[i + 2] = tri[i + 1]
 			i += 3
 		var vs := PackedVector3Array()
 		vs.resize(ks.size())
 		for v in ks.size():
 			vs[v] = pos[ks[v]] * s + t
-		var ns := PackedVector3Array()
-		ns.resize(ks.size())
+		# Normaalit datan pisteittäin (k), jotta UV-sauman kaksoispisteet saavat saman normaalin
+		var nk := {}
 		i = 0
 		while i < idx.size():
 			var fn := (vs[idx[i + 2]] - vs[idx[i]]).cross(vs[idx[i + 1]] - vs[idx[i]])
 			for j in 3:
-				ns[idx[i + j]] += fn
+				var k := ks[idx[i + j]]
+				nk[k] = (nk.get(k, Vector3.ZERO) as Vector3) + fn
 			i += 3
-		for v in ns.size():
-			ns[v] = ns[v].normalized()
-		# Suussa ei ole varjoa: hammaskaari tummenee taaksepäin (etuhampaat täysin, kulmahampaista taakse 30 %),
-		# muuten kaaren päät loistavat suupielissä kuin torahampaat.
-		var zmax := -INF
-		for v in vs.size():
-			zmax = maxf(zmax, vs[v].z)
-		var cols := PackedColorArray()
-		cols.resize(vs.size())
-		for v in vs.size():
-			var kirkkaus := lerpf(0.3, 1.0, smoothstep(zmax - 0.016 * s / 0.1, zmax - 0.003 * s / 0.1, vs[v].z))
-			cols[v] = Color(kirkkaus, kirkkaus, kirkkaus)
+		var ns := PackedVector3Array()
+		ns.resize(ks.size())
+		for v in ks.size():
+			ns[v] = (nk.get(ks[v], Vector3.UP) as Vector3).normalized()
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = vs
 		arr[Mesh.ARRAY_NORMAL] = ns
-		arr[Mesh.ARRAY_COLOR] = cols
+		arr[Mesh.ARRAY_TEX_UV] = osat[nimi].uv
 		arr[Mesh.ARRAY_INDEX] = idx
 		var muodot := []
-		for c in kan.size():
+		for c in liikkuvat:
 			var dk: PackedVector3Array = kan[c]
 			var dv := vs.duplicate()
 			for v in ks.size():
@@ -613,12 +688,15 @@ static func _suun_verkko(r: Dictionary) -> ArrayMesh:
 			a[Mesh.ARRAY_NORMAL] = ns
 			muodot.append(a)
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, muodot)
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = varit.get(nimi, [Color.WHITE, 0.5])[0]
-		mat.roughness = varit.get(nimi, [Color.WHITE, 0.5])[1]
-		mat.metallic_specular = 0.25
-		mat.vertex_color_use_as_albedo = true
-		mat.vertex_color_is_srgb = true
+		var tx: Array = SUUN_TEKSTUURIT.get(nimi, SUUN_TEKSTUURIT.hampaat)
+		var mat := ShaderMaterial.new()
+		mat.shader = load(SUU_SHADER)
+		mat.set_shader_parameter("albedo_tex", load(tx[0]))
+		mat.set_shader_parameter("tint", tx[1])
+		mat.set_shader_parameter("rough", tx[2])
+		mat.set_shader_parameter("etu_z", zmax)
+		mat.set_shader_parameter("syvyys_alku", 0.003 * mk)
+		mat.set_shader_parameter("syvyys_loppu", 0.024 * mk)
 		out.surface_set_material(out.get_surface_count() - 1, mat)
 	return out
 
@@ -711,5 +789,6 @@ static func _lisan_verkko(src: ArrayMesh, xf: Transform3D, r: Dictionary) -> Arr
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, muodot, _lods(src, 0, vs.size()), src.surface_get_format(0) & _SAILYTA)
 	out.surface_set_material(0, src.surface_get_material(0))
 	_kopioi(src, out)
+	_lahteet[out.get_instance_id()] = src
 	_valimuisti[avain] = {"mesh": out, "src": src}
 	return out

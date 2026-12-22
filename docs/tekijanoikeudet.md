@@ -98,6 +98,8 @@
   (`assets/characters/mpfb/`) ovat MakeHuman system assets -paketista, lisenssi **CC0** (base mesh, targetit ja assetit), ja ne on
   muokattu (pienennetyt tekstuurit, rungosta leikatut paidat, housut ja bikinit; saunan jalkaterät ja perusverkon apugeometriasta
   `helper-genital` tehdyt miesten sukuelimet ja rungon haaran pinnasta muotoiltu naisen häpy, `*_lisa.glb`; MPFB:n omia ihotekstuureja ei käytetä).
+  Kasvojen ilmeet (`scripts/ilmeet.gd`, `assets/characters/mpfb/ilmeet.bin`): MakeHumanin ilmeyksiköt (`targets/expression/units`),
+  hampaat (`teeth_base`, `tex/teeth.png`) ja kieli (`tongue01`, `tex/tongue01_diffuse.png`) samasta paketista, **CC0**; tekstuurit pienennetty.
 - Animaatiot (ja vanhat Superhero-hahmomallit): [Quaternius](https://quaternius.com) — Universal Base Characters ja
   Universal Animation Library, **CC0** (lisenssit kansiossa `assets/characters/`).
 - Stripparin vartalon koeleivonnan kuva (`docs/kuvat/strippari_koeleivonta.png`), voimakkuusvertailu
