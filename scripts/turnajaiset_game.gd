@@ -718,7 +718,7 @@ func _seuraava() -> void:
 	var won := _voitin()
 	_say = "VOITTO! Ajot %d–%d, pisteet %d–%d." % [_voitot.x, _voitot.y, _pisteet.x, _pisteet.y] if won \
 		else "%s voitti. Ajot %d–%d, pisteet %d–%d." % [opp.get("nimi", "Sankkopää"), _voitot.x, _voitot.y, _pisteet.x, _pisteet.y]
-	Sfx.play("win" if won else "lose", -4.0)
+	Sfx.palaute("voitto" if won else "havio")
 	for c: Node3D in _katsojat:
 		c.play("Dance" if won else "Idle_Talking", 0.3)
 

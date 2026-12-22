@@ -741,7 +741,7 @@ func _process(delta: float) -> void:
 			if _t - _halt_t > 3.0:
 				_phase = "loppu"
 				_loppu_t = 0.0
-				Sfx.play("win" if grade() == "Kiitettävä" else "win_small", -8.0)
+				Sfx.palaute("voitto" if grade() == "Kiitettävä" else "onnistuminen")
 		"loppu":
 			_loppu_t += delta
 			if (bot and _loppu_t > 0.8) or (not bot and not auto and _loppu_t > 1.0 and Input.is_action_just_pressed("interact")):

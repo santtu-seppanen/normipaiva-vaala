@@ -356,7 +356,7 @@ func _feedback(ok: bool, t: String) -> void:
 	_flash_col = Color(0.35, 1.0, 0.45) if ok else Color(1.0, 0.35, 0.3)
 	_narrate(t, 1.6)
 	if not ok:
-		Sfx.play("alert", -10.0, 1.2)
+		Sfx.palaute("virhe")
 
 
 func _loppu() -> void:
@@ -366,7 +366,7 @@ func _loppu() -> void:
 		"Hyvä": "Ihan hyvä. Pientä hajontaa, mutta ei hävetä.",
 		"Tyydyttävä": "Menettelee. Ensi kerralla vähemmän ennakointia.",
 		"Uusinta": "Mitä tämä oli? Tänne uudestaan huomenna."}[g], 5.0)
-	Sfx.play("win_small" if g != "Uusinta" else "lose", -4.0)
+	Sfx.palaute("onnistuminen" if g != "Uusinta" else "havio")
 	print("SULKEISET loppu: oikein %d/%d, arvosana %s, virheet %s" % [oikein, komentoja, g, virheet])
 	_after(5.5 if not auto else 0.5, func() -> void: _finish(false))
 

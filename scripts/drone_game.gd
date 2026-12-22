@@ -315,7 +315,6 @@ func _crash(msg: String) -> void:
 func _finish(result: String) -> void:
 	_mode = "done"
 	_buzz.stop()
-	Sfx.play("pickup", -8.0, 0.8)
 	_say("Laskeutunut alustalle.", 1.5)
 	await get_tree().create_timer(1.0).timeout
 	finished.emit(result)
@@ -350,7 +349,7 @@ func _update_visuals(delta: float) -> void:
 func take_photo() -> void:
 	if _mode == "done":
 		return
-	Sfx.play("pickup", -6.0, 2.2)
+	Sfx.nappi("valinta", 0.0, 1.4)
 	var fwd := -_cam.global_basis.z
 	var best := ""
 	var best_name := ""

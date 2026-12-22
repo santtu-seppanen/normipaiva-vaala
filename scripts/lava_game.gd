@@ -644,7 +644,7 @@ func _dance(_delta: float) -> void:
 			_flash = 1.0
 			Sfx.play("step_wood", -6.0, 1.3 if _next == "left" else 1.1)  # askel lattiaan
 			if _hits % 4 == 0:
-				Sfx.play("pickup", -14.0, 1.4)
+				Sfx.nappi("puhe")
 			var good := near < WINDOW * 0.45
 			_pops.append(["TAHTIIN!" if good else "HYVÄ", Color(0.4, 1.0, 0.5) if good else Color(1.0, 0.9, 0.4), 0.0])
 			MG.sparks_burst(_hearts, Vector2(_pulse.size.x / 2.0, 62.0), Color(1.0, 0.35, 0.6) if _mode == "humppa" else Color(0.3, 1.0, 1.0), 10)

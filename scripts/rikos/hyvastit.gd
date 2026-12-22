@@ -392,7 +392,7 @@ func choose(id: String) -> bool:
 		"hyv_kahvi_anna":
 			kahvi_annettu_day = d
 			game.tilat.add("moraali", 0.05)
-			Sfx.play("pickup", -6.0)
+			Sfx.nappi("poiminta")
 			_nayta_tavarat()
 			game._talk_box.reply(KAHVI_KIITOS, game._talk_options(), "")
 		"hyv_juttu":
@@ -435,7 +435,7 @@ func kajaani_acted(kind: String) -> bool:
 	var rivit: Array = []
 	if pyynto_day == d and reppu_day != d:
 		reppu_day = d
-		Sfx.play("pickup", -4.0)
+		Sfx.nappi("poiminta")
 		rivit.append("Asemanbaarin myyjä nostaa tiskin takaa punaisen repun: \"Tämäkö? Se roikku tuolin selässä. Kerkeekö se vielä junaan?\" Reppu mukaan.")
 	if kahvi_pyynto_day == d and kahvi_day != d:
 		if game.money >= KAHVI_HINTA:

@@ -159,7 +159,7 @@ func _align(delta: float) -> void:
 func _align_press() -> void:
 	if absf(_off) <= ALIGN_TOL:
 		_off = 0.0
-		Sfx.play("pickup", -6.0, 0.8)
+		Sfx.nappi("valinta")
 		_flash_col = Color(0.4, 1.0, 0.5)
 		_flash = 0.6
 		_comment(LINES.snap.pick_random())
@@ -242,7 +242,7 @@ func _press_step(delta: float) -> void:
 		if _press <= 0.0:
 			_press_dir = 0.0
 			_phase = "valmis"
-			Sfx.play("win_small", -4.0)
+			Sfx.palaute("onnistuminen")
 			_comment("Liitos pitää! Filmi takaisin projektoriin.")
 			_info.text = "Filmi liimattu · hukkayritykset %d" % _misses
 			_keys.set_text("")

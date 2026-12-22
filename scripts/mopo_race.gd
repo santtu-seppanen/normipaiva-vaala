@@ -287,7 +287,7 @@ func _finish(won: bool, why: String) -> void:
 	var opp_t: float = _opp.time if _opp.time >= 0.0 else 99.0
 	_big.text = why if why != "" else ("VOITIT!" if won else "HÄVISIT!")
 	_info.text = "Sinä %s · %s %s" % ["%.2f s" % my_t if my_t < 90.0 else "–", opp_name, "%.2f s" % opp_t if opp_t < 90.0 else "–"]
-	Sfx.play("win" if won else "lose", -4.0)
+	Sfx.palaute("voitto" if won else "havio")
 	await get_tree().create_timer(2.5).timeout
 	_layer.queue_free()
 	if is_instance_valid(_prev_cam):

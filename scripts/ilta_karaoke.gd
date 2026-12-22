@@ -285,7 +285,7 @@ func _after(s: int, sc: float) -> void:
 		var own: Array = lines.get("kommentti", {}).get(String(people[s].id), [])
 		if not own.is_empty() and _rng.randf() < 0.7:
 			_say(1 if _audience[0] != null else s, own.pick_random())
-	Sfx.play("win_small" if sc >= 0.6 else "lose", -10.0)
+	Sfx.palaute("onnistuminen" if sc >= 0.6 else "virhe")
 
 
 func _winner() -> int:
@@ -300,7 +300,7 @@ func _end() -> void:
 	_phase = "loppu"
 	_t = 0.0
 	var w := _winner()
-	Sfx.play("win" if w == 0 else "lose", -4.0)
+	Sfx.palaute("voitto" if w == 0 else "havio")
 	if w == 0:
 		_story = "Voitit karaoken (%d %%)! %s nukkuu sun vieressä, ja naapurit kuuli jokaisen sanan." % [roundi(_scores[0] * 100.0),
 			people[3].name]
