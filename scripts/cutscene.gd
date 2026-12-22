@@ -190,6 +190,16 @@ func _end(done: Callable) -> void:
 	_layer.visible = false
 
 
+## Välikohtauksen kehys muille skripteille (kabinetti_show.gd): palkit, busy-lippu (estää sammumisen ja tallennuksen),
+## musiikin loppu ja done mustassa. Kohtaus itse on kutsujan solmussa; kamera ei palaudu itsestään.
+func kehys_alku() -> void:
+	_begin()
+
+
+func kehys_loppu(done: Callable) -> void:
+	await _end(done)
+
+
 ## Musta häivytys ilman palkkeja (#165: mökiltä laavulle ja takaisin): mid kutsutaan ruudun ollessa musta.
 func blink(mid: Callable, t := 0.5) -> void:
 	_layer.visible = true

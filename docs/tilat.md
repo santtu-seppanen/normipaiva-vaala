@@ -86,6 +86,7 @@ Toimintojen vaikutukset tiloihin:
 | Valentin Vaalan elokuva / rönttösten leivonta / muskeliveneajelu / muikkusaalis verkot ehjinä | stressi + |
 | Urheilutalon limsa / tanssi Marilynissa / Kajaanin baarissa olo | stressi + / stressi +, moraali + / stressi + (hitaasti, kuten Siitarissa) |
 | Maken kuristus Titty Twisterissä: tanssijan ensimmäinen pelastus | stressi +, moraali + |
+| Titty Twisterin kabinetti: jää hetkeksi / kiitä ja lähde | stressi +0,15, kello +60 min / stressi +0,05, kello +30 min (mielihyvä +8 jäädessä) |
 | Siitarin pitsahaaste jäi kesken | stressi − |
 | Lintujen katselu tornista (kerran päivässä) | vireys +, stressi + |
 | Sahaus ja halkominen (per pölkky) | stamina −, väsymys −, stressi + |

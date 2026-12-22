@@ -17,7 +17,7 @@
   - "90s Racer Techno" ja "Acid Action" – Bogart VGM, OpenGameArt (CC BY 4.0)
   - "I´m Free", "It´s Love" ja "Dance and Jump" – Snabisch, OpenGameArt (CC BY 3.0)
   - "Bitten by the Rave Spider" – Woolly Jammoth, OpenGameArt (CC BY 4.0)
-- Junamatkan taustabiisi (`assets/music/slow_stride.ogg`, ravintolavaunun välikuva ja kuulokkeiden varasoittolista):
+- Taustabiisi (`assets/music/slow_stride.ogg`): Titty Twisterin kabinetti (`kabinetti_show.gd`) ja kuulokkeiden varasoittolista:
   "Slow Stride" – isaiah658, [OpenGameArt](https://opengameart.org/content/slow-stride) (CC0; maininta ei pakollinen).
 - Alkuvideon tunnari (`assets/music/normipaiva_alkuperainen.mp3`): alkuperäisen Normipäivän (DesmondX80/normipaiva,
   `assets/music/normipaiva.mp3`) tunnusmusiikki "Normipäivä", sama tekijä; 27 s soitinosuudesta (112 s alusta, ei laulua) ilman

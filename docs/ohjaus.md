@@ -70,6 +70,12 @@
 | A / D | kierrä auki vuorokäsin; odota puristuksen yli |
 | F / Esc | anna Ramin hoitaa |
 
+| Titty Twisterin kabinetissa | |
+|---|---|
+| F | ohita suoraan valintaan |
+| E (valinnassa) | jää vielä hetkeksi |
+| F (valinnassa) | kiitä ja lähde |
+
 Tappelun alussa peli pysähtyy: alareunan paneelissa on liikkuminen (napit näppäimistön järjestyksessä, oletuksena W / A S D;
 asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (ohjaus on eri kuin muualla pelissä; yhdistelmät näkyvät ottelun aikana alareunan palkissa), ja tappelu alkaa lyöntinapista (J), jonka jälkeen ROUND 1 ja FIGHT! (`fight.gd` vaihe `ohjeet`).
 
