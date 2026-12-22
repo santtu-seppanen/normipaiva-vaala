@@ -39,10 +39,12 @@ palauttaa false eikä riisu, jos lappuja ei ole tai ne eivät näy (sisältövar
   4,9°, 4,9° ja 5,0° samassa pakotetussa heilunnassa; ennen korjausta kaoottisessa heilunnassa 37°, 41° ja 50°). Kortit piirretään kameraa kohti kääntyvinä nauhoina, joissa
   varjostin (`shaders/tupsu.gdshader`) piirtää viisi säiettä.
 - Kiinnityspiste lasketaan CPU:lla kuten näytönohjain skinnaa (`skin_point`: luiden asennot x sidonta-asennot, painot ja
-  hyllyntäsiirtymä `ch.jig_u`), joten se seuraa lapun kärkeä tarkasti (`bake_check` n. 0,002 mm).
+  hyllyntäsiirtymä `ch.jig_u`; rinnoilla on oma jousensa, ja puoli tulee samasta tasosta kuin varjostimessa,
+  `ch.jig_taso`, ks. [hyllynta.md](hyllynta.md)), joten se seuraa lapun kärkeä tarkasti (`bake_check` n. 0,002 mm).
 - Voimat: painovoima, ilmanvastus (`DRAG`), kiinnityspisteen liike (juuri liikkuu, kortit jäävät jälkeen) ja juuren
   viuhka: roikkuessa 12°, pyöriessä 32° (keskipakoisvoima levittää säikeet). Törmäys: lapun kartio, rintojen pallot
-  (sovitettu verkosta, hyllyvät mukana), vatsan taso, olka- ja kyynärvarret ja kädet (`Lapimenot.parts`) sekä
+  (sovitettu verkosta; hyllyvä rinta on kapseli, joka kattaa ihon siirron keskeltä reunaan, ks.
+  [hyllynta.md](hyllynta.md)), vatsan taso, olka- ja kyynärvarret ja kädet (`Lapimenot.parts`) sekä
   `extra_capsules` (käärmetanssi: pyyttonin runko).
 - Pyöritys: `spin_hz` (kierrosta/s lapun normaalin ympäri, etumerkki = suunta) ja `assist_max` (m/s²). Pelkkä vakio
   vääntö ei pyöritä tupsua (painovoima vain kallistaa sen), joten apu pumppaa kuin keinua: kiihtyvyys kärjen liikkeen
