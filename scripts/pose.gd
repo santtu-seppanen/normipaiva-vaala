@@ -515,14 +515,15 @@ static func _fit_hands(ch: Node3D) -> float:
 
 
 ## Kämmenet kalusteen kohteeseen (käsinoja, ratti): origin = ote, basis.y = pinnan normaali; sormet suuntaan front.
-static func _hands_on_spot(ch: Node3D, node: Node3D, t: Transform3D, front: Vector3) -> void:
-	var g := node.global_transform * t
-	var n := g.basis.y.normalized()
+static func _hands_on_spot(ch: Node3D, node: Node3D, spot: Variant, front: Vector3) -> void:
 	var inv := ch.global_transform.affine_inverse()
 	var gb := ch.global_transform.basis.inverse()
 	var right := front.cross(Vector3.UP).normalized()
 	for lr: String in ["_l", "_r"]:
 		var sgn := -1.0 if lr == "_l" else 1.0
+		var t: Transform3D = (spot as Array)[0 if lr == "_l" else 1] if spot is Array else spot  # [vasen, oikea] tai yhteinen
+		var g := node.global_transform * t
+		var n := g.basis.y.normalized()
 		var p := g.origin + n * 0.03 + right * sgn * 0.0
 		var sh: Vector3 = ch.to_global(ch.bone_position("upperarm" + lr))
 		var elbow := (sh + p) / 2.0 + Vector3(0, -0.15, 0) - front * 0.2 + right * sgn * 0.08

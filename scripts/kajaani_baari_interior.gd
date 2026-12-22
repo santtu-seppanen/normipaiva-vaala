@@ -10,6 +10,7 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Seat := preload("res://scripts/seat.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Kaarmetanssi := preload("res://scripts/kaarmetanssi.gd")
 const MakenKuristus := preload("res://scripts/maken_kuristus.gd")
@@ -79,6 +80,7 @@ var _enter_frame := -1
 var _people: Array[Node3D] = []
 var _seated: Array[Node3D] = []
 var _dancers: Array[Node3D] = []
+var _tarkennus: Array[Node3D] = []  # jakkaralle istutetut, joiden Pose.sit odottaa paistettavaa verkkoa
 var _bubbles := {}
 var _lights: Array[OmniLight3D] = []
 var _tiles: Array[MeshInstance3D] = []
@@ -184,6 +186,7 @@ func _process(delta: float) -> void:
 	if not built:
 		return
 	_t += delta
+	_tarkenna_istujat()
 	for who in _bubbles:
 		var b: Label3D = _bubbles[who]
 		if b.text == "":
@@ -365,11 +368,33 @@ func _table(at: Vector3, r := 0.5, col := Color(0.3, 0.18, 0.1)) -> void:
 	B.mesh(self, B.cyl(0.08, 0.08, 0.02, 10), at + Vector3(-0.15, 0.785, -0.1), Color(0.75, 0.75, 0.75))  # tuhkakuppi
 
 
-func _chair(at: Vector3, col := Color(0.35, 0.2, 0.12)) -> void:
-	B.mesh(self, B.boxm(Vector3(0.45, 0.06, 0.45)), at + Vector3(0, 0.45, 0), col)
+## Jakkara (ilman selkänojaa) solmuna paikassa at; -Z = istujan etupuoli (face). Seat.spot: istuimen yläpinta SEAT_Y,
+## kappaleina jakkaran osat ja pöytä (table = pöydän juuri baarin avaruudessa, INF = ei pöytää), joten Pose.sit pitää
+## jalat ja kädet niiden ulkopuolella ja läpimenotesti (Seat.registry) löytää istumapaikan.
+func _chair(at: Vector3, col := Color(0.35, 0.2, 0.12), face := Vector3(0, 0, -1), table := Vector3.INF, table_r := 0.5) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Tuoli"
+	root.position = at
+	root.rotation.y = B.yaw_to(face)
+	add_child(root)
+	# Puinen istuinlevy ja sen päällä vinyylipehmuste. Pehmuste joustaa: istujan pakarat ja reidet painuvat siihen
+	# (Pose.sit: Contact.settle_seat painaa pakaraa pintaan Elastic.sink("pakara") verran, n. 3–4 cm), joten
+	# läpimenotarkistus (Asento.solids) sallii 2 cm:n painuman; syvempi on vika.
+	B.mesh(root, B.boxm(Vector3(0.45, 0.025, 0.45)), Vector3(0, SEAT_Y - 0.0525, 0), Color(0.2, 0.13, 0.08))
+	var tyyny := B.mesh(root, B.boxm(Vector3(0.43, 0.04, 0.43)), Vector3(0, SEAT_Y - 0.02, 0), col)
+	tyyny.name = "Pehmuste"
+	tyyny.set_meta("pehmea", 0.02)
 	for dx in [-0.18, 0.18]:
 		for dz in [-0.18, 0.18]:
-			B.mesh(self, B.cyl(0.02, 0.02, 0.45, 6), at + Vector3(dx, 0.22, dz), Color(0.2, 0.2, 0.2))
+			B.mesh(root, B.cyl(0.02, 0.02, 0.45, 6), Vector3(dx, 0.22, dz), Color(0.2, 0.2, 0.2))
+	var solids := Seat.collect(root)
+	if table != Vector3.INF:  # pöydän kansi ja jalka (_table) tuolin avaruudessa
+		var inv := root.transform.affine_inverse()
+		solids.append([inv * Transform3D(Basis.IDENTITY, table + Vector3(0, 0.75, 0)), "cyl", Vector3(table_r, 0.05, 0)])
+		solids.append([inv * Transform3D(Basis.IDENTITY, table + Vector3(0, 0.37, 0)), "cyl", Vector3(0.06, 0.75, 0)])
+	Seat.spot(root, {"seat": Vector3(0, SEAT_Y, 0), "front": Vector3(0, 0, -1), "ground": 0.0, "width": 0.45, "depth": 0.45,
+		"solids": solids})
+	return root
 
 
 func _light(at: Vector3, col: Color, energy := 0.8, rng := 8.0) -> OmniLight3D:
@@ -382,14 +407,15 @@ func _light(at: Vector3, col: Color, energy := 0.8, rng := 8.0) -> OmniLight3D:
 	return l
 
 
-## Pöytä ja tuolit sen ympärillä: palauttaa tuolien paikat ja katseet [paikka, katse] istujia varten.
-func _table_set(at: Vector3, dirs: Array, col := Color(0.3, 0.18, 0.1), chair_col := Color(0.35, 0.2, 0.12)) -> Array:
+## Pöytä ja tuolit sen ympärillä: palauttaa istujille [paikka, katse, tuoli]. Katse on pöytää kohti tai, jos face_to
+## on annettu, sitä pistettä kohti (Titty Twister: lavan tanko); jakkara käännetään katseen suuntaan.
+func _table_set(at: Vector3, dirs: Array, col := Color(0.3, 0.18, 0.1), chair_col := Color(0.35, 0.2, 0.12), face_to := Vector3.INF) -> Array:
 	_table(at, 0.5, col)
 	var out := []
 	for d: Vector3 in dirs:
 		var cp := at + d * 0.8
-		_chair(cp, chair_col)
-		out.append([cp, -d])
+		var face := -d if face_to == Vector3.INF else ((face_to - cp) * Vector3(1, 0, 1)).normalized()
+		out.append([cp, face, _chair(cp, chair_col, face, at)])
 	return out
 
 
@@ -589,9 +615,8 @@ func _build_titty() -> void:
 	# Yleisön pöydät lavan edessä, tuolit lavaan päin (-X = lava).
 	var seats := []
 	for t: Vector3 in [Vector3(-1.9, 0, -1.6), Vector3(-1.9, 0, 0.8), Vector3(0.4, 0, -0.4), Vector3(0.6, 0, 2.0)]:
-		var ss := _table_set(t, [Vector3(1, 0, 0)] if t.x < 0.0 else [Vector3(1, 0, 0), Vector3(0, 0, 1)], Color(0.1, 0.06, 0.08), Color(0.45, 0.05, 0.1))
-		for se: Array in ss:
-			seats.append([se[0], Vector3(-1, 0, 0) if t.x < 0.0 else (POLE - se[0]).normalized() * Vector3(1, 0, 1)])
+		seats.append_array(_table_set(t, [Vector3(1, 0, 0)] if t.x < 0.0 else [Vector3(1, 0, 0), Vector3(0, 0, 1)], Color(0.1, 0.06, 0.08),
+			Color(0.45, 0.05, 0.1), Vector3.INF if t.x < 0.0 else POLE))
 	set_meta("seats", seats)
 	for i in 3:
 		_lights.append(_light(POLE + Vector3(1.2, 2.6, -1.4 + i * 1.4), [Color(1.0, 0.15, 0.4), Color(0.6, 0.2, 1.0), Color(1.0, 0.3, 0.2)][i], 1.0, 4.5))
@@ -618,6 +643,9 @@ func set_show(on: bool) -> void:
 		return
 	stage_dancer.position = (Vector3(STAGE.position.x + 0.5, STAGE_Y, STAGE.position.y + 0.6) if on else POLE + Vector3(0.55, STAGE_Y, 0.2))
 	stage_dancer.rotation.y = B.yaw_to(Vector3(1, 0, 0.3))
+	var body: Node3D = stage_dancer.get_meta("tormays", null)
+	if body != null:
+		body.position = stage_dancer.position
 	if stage_snake != null:
 		stage_snake.dancing = not on
 		stage_snake.new_show()
@@ -649,13 +677,18 @@ func _on_show_vaihe(nimi: String) -> void:
 
 # --- Väki -------------------------------------------------------------------------
 
-func _seat(look: Dictionary, at: Vector3, face: Vector3, sofa := false) -> Node3D:
+## Istuja: alustava asento heti (Pose.seat), ja jakkaralla (chair, Seat.spot) Pose.sit tarkentaa kontaktit, kun verkko
+## on paistettavissa (_tarkenna_istujat). Sohvalla (Marilyn) ei ole Seat.spotia, se jää alustavaan asentoon.
+func _seat(look: Dictionary, at: Vector3, face: Vector3, sofa := false, chair: Node3D = null) -> Node3D:
 	var c := Looks.make(self, look)
 	c.play("Sitting_Idle", 0.0)
 	c.anim.advance(randf_range(0.0, 2.0))
 	c.set_meta("sitting", true)
 	Pose.seat(c, face, at + Vector3(0, 0.45 if sofa else SEAT_Y, 0))
 	Pose.feet_to_floor(c, at.y, face)
+	if chair != null:
+		c.set_meta("tuoli", chair)
+		_tarkennus.append(c)
 	var body := StaticBody3D.new()
 	body.position = at
 	body.add_child(B.capsule_shape(0.3, 1.4))
@@ -663,6 +696,25 @@ func _seat(look: Dictionary, at: Vector3, face: Vector3, sofa := false) -> Node3
 	_bubbles[c] = B.bubble(c, Vector3(0, 1.85, 0), Color.WHITE, 0.7)
 	_seated.append(c)
 	return c
+
+
+## Jakkaran istujat Pose.sit:llä, kun hahmo on ollut puussa 4 ruutua (verkko paistuu, ks. kamppa_interior.gd
+## _tarkenna_vieraat). Ajetaan _process:ssa: vapautettu istuja putoaa listalta.
+func _tarkenna_istujat() -> void:
+	if _tarkennus.is_empty():
+		return
+	var f := Engine.get_process_frames()
+	var lista := _tarkennus
+	_tarkennus = []
+	for c in lista:
+		if not is_instance_valid(c) or c.is_queued_for_deletion():
+			continue
+		if not c.is_inside_tree() or f < int(c.get("born_frame")) + 4:
+			_tarkennus.append(c)
+			continue
+		var chair: Node3D = c.get_meta("tuoli")
+		Pose.sit(c, chair, Pose.SUORA)
+		c.set_meta("istuu_valmis", true)
 
 
 func _stand(look: Dictionary, at: Vector3, face: Vector3, anim := "Idle") -> Node3D:
@@ -675,6 +727,7 @@ func _stand(look: Dictionary, at: Vector3, face: Vector3, anim := "Idle") -> Nod
 	body.position = at
 	body.add_child(B.capsule_shape(0.3, 1.6))
 	add_child(body)
+	c.set_meta("tormays", body)  # set_show siirtää törmäyskappaleen hahmon mukana
 	_bubbles[c] = B.bubble(c, Vector3(0, 1.85, 0), Color.WHITE, 0.7)
 	return c
 
@@ -696,7 +749,7 @@ func _build_people() -> void:
 					"hair": "Hair_Long", "hair_color": Color(0.8, 0.7, 0.45), "height": 1.64},
 			]
 			for i in mini(seats.size(), looks.size()):
-				_seat(looks[i], seats[i][0], seats[i][1])
+				_seat(looks[i], seats[i][0], seats[i][1], false, seats[i][2] if (seats[i] as Array).size() > 2 else null)
 		"marilyn":
 			bartender = _stand({"model": "female", "shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.08, 0.08, 0.1), "shoes": Color(0.05, 0.05, 0.05),
 				"hair": "Hair_Buns", "hair_color": Color(0.9, 0.8, 0.5), "height": 1.68}, Vector3(0.6, 0, bz), Vector3(0, 0, 1))
@@ -723,7 +776,7 @@ func _build_people() -> void:
 					"hair": "Hair_Buns", "hair_color": Color(0.85, 0.5, 0.25), "height": 1.67},
 			]
 			for i in mini(seats.size(), looks.size()):
-				_seat(looks[i], seats[i][0], seats[i][1], sofa)
+				_seat(looks[i], seats[i][0], seats[i][1], sofa, seats[i][2] if (seats[i] as Array).size() > 2 else null)
 		"kympin_paikka":
 			bartender = _stand({"model": "female", "shirt": Color(0.5, 0.15, 0.2), "pants": Color(0.2, 0.2, 0.25), "shoes": Color(0.15, 0.12, 0.1),
 				"hair": "Hair_Buns", "hair_color": Color(0.75, 0.72, 0.68), "height": 1.62, "belly": 0.5}, Vector3(0.6, 0, bz), Vector3(0, 0, 1))
@@ -731,7 +784,7 @@ func _build_people() -> void:
 				{"shirt": Color(0.4, 0.45, 0.3), "pants": Color(0.25, 0.25, 0.3), "shoes": Color(0.15, 0.1, 0.08), "shoe": "tyokenka",
 					"hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "height": 1.76, "belly": 0.8}]
 			for i in mini(seats.size(), looks.size()):
-				_seat(looks[i], seats[i][0], seats[i][1])
+				_seat(looks[i], seats[i][0], seats[i][1], false, seats[i][2] if (seats[i] as Array).size() > 2 else null)
 		"titty_twister":
 			bartender = _stand({"shirt": Color(0.08, 0.08, 0.1), "pants": Color(0.08, 0.08, 0.1), "shoes": Color(0.05, 0.05, 0.05),
 				"hair": "Hair_Long", "hair_color": Color(0.1, 0.08, 0.06), "height": 1.8}, Vector3(0.6, 0, bz), Vector3(0, 0, 1))
@@ -761,5 +814,5 @@ func _build_people() -> void:
 					"hair": "Hair_Buns", "hair_color": Color(0.5, 0.25, 0.12), "height": 1.66},
 			]
 			for i in mini(seats.size(), looks.size()):
-				_seat(looks[i], seats[i][0], seats[i][1])
+				_seat(looks[i], seats[i][0], seats[i][1], false, seats[i][2] if (seats[i] as Array).size() > 2 else null)
 	_people.append(bartender)

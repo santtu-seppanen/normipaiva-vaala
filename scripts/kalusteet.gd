@@ -740,8 +740,12 @@ static func nojatuoli(kv := Color(0.33, 0.38, 0.22), pv := Color(0.42, 0.26, 0.1
 	liina.name = "Pitsiliina"
 	liina.set_meta("pehmea", true)
 	# Istumapaikka: lantio selkätyynyn tason eteen (0,13 m), polvet etureunan yli. Selkä: tyynyn etupinta.
+	# Kädet: "kasinojat" = [vasen, oikea] käsinojien yläpinnalla 7 cm etupään takana (kuten kabinetti_show.gd kasinoja);
+	# istuja katsoo +Z:aan, joten hänen vasen kätensä on +X:n käsinojalla. basis.y = pinnan normaali (ylös).
+	var kn_ote := func(sx: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0.33 * sx, kn_y, NT_ETU - 0.07))
 	Seat.spot(root, {"seat": Vector3(0, NT_ISTUIN, NT_TASO_Z + 0.13), "front": Vector3(0, 0, 1), "ground": 0.0,
-		"back": {"p": taso.call(y_ala + 0.15, 0.0), "n": n}, "width": 0.58, "depth": NT_SYVYYS})
+		"back": {"p": taso.call(y_ala + 0.15, 0.0), "n": n}, "width": 0.58, "depth": NT_SYVYYS,
+		"hands": {"kasinojat": [kn_ote.call(1.0), kn_ote.call(-1.0)]}})
 	if tormays:
 		var z_taka: float = (taso.call(py1, NT_PAKSUUS) as Vector3).z
 		_tormays(root, Vector3(0.76, py1, NT_ETU + 0.06 - z_taka), Vector3(0, py1 / 2.0, (NT_ETU + 0.06 + z_taka) / 2.0))

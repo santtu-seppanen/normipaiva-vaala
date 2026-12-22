@@ -7,7 +7,8 @@
 ## Kentät: seat (pinnan piste), n (pinnan normaali, oletus ylös), front (vaakasuunta, johon polvet osoittavat),
 ## depth, width (mitat), back {"p": selkänojan pintapiste, "n": normaali istujaa kohti}, solids (lista
 ## [Transform3D, "box"|"cyl", koko], koko box = Vector3, cyl = Vector3(säde, korkeus, 0)), ground (maan korkeus, jos
-## tukea ei löydy kappaleista), hands {nimi: Transform3D (origin = ote, basis.y = pinnan normaali)}.
+## tukea ei löydy kappaleista), hands {nimi: Transform3D (origin = ote, basis.y = pinnan normaali) tai [vasen, oikea]
+## erikseen kummallekin kädelle (esim. nojatuolin käsinojat)}.
 
 const META := "istuin"
 ## Kaikki rekisteröidyt istumapaikat (läpimenotesti käy ne läpi).
