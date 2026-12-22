@@ -642,7 +642,7 @@ func pull(hand: int) -> void:
 			tw.tween_property(nd, "position", from + Vector3(0.5, -0.8, 0), 0.4)
 			tw.tween_callback(nd.queue_free)
 			at.node = null
-		Sfx.play("airo", -4.0, 1.3)
+		Sfx.play("airo", -7.0, 1.3)
 		_say("Plumps! %s putosi järveen." % ("Muikku" if at.kind == "muikku" else at.kind.capitalize()), 1.4)
 	var ns := minf(_s + PULL, NET_LEN)
 	if n.snag >= 0.0 and _s < n.snag and ns >= n.snag:

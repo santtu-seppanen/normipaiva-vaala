@@ -675,6 +675,10 @@ gitissä). Nopea tarkistus: `tools/testit/aja.sh scene traileri --tr=kuvat` (kuv
 `--tr-osa=<alku|paapeli|kaisua|tynnyri|mopolla|vaala|tiet|helena|kamppa|kajaani|loput>`. Koko kuva-ajo kestää tässä
 ympäristössä n. 1,7 h (`GODOT_AIKARAJA=7000`), yksi osa 10–25 min.
 
+## Ääniefektit
+
+Mikä ääni kuuluu mihinkin, tasot, rakennusskripti ja testit (`aanet.tscn`, `mokkiaanet`, `kajaani_aanet`): `docs/aanet.md`.
+
 ## Hengityksen äänet
 
 Hengästyminen (`on_foot.gd tire`):

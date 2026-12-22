@@ -1,0 +1,65 @@
+# Ääniefektit
+
+Puheäänet on kuvattu tiedostossa `docs/kehitys.md` (Puheäänet), musiikki tiedostossa `docs/tekijanoikeudet.md`. Lähteet ja
+lisenssit: `assets/sounds/LICENSE.md` ja koneen kirjoittama `assets/sounds/LICENSE_efektit.md`.
+
+## Periaatteet
+
+- Tavoite on hyvät kuulokkeet: 48 kHz, oikeita äänitteitä, ei leikkautumista (huippu enintään −1,2 dBTP).
+- Ääni kuvaa sitä, mitä ruudulla tapahtuu. Vieraan äänen nopeuttaminen tai hidastaminen ei kelpaa korvikkeeksi:
+  `pitch` on vain pientä vaihtelua (noin 0,9–1,1) tai saman esineen kokoa varten.
+- Uusi ääni kuunnellaan ja hyväksytään ennen kuin se tulee peliin. Hyväksytyt ovat tiedostossa
+  `tools/aanet/ehdokkaat.json`, ja `python3 tools/aanet/rakenna_efektit.py` tekee niistä pelin tiedostot (leikkaus,
+  saumaton silmukka, taso, lisenssitaulukko).
+- Tasot tiedostoissa: moottorit −18 LUFS, taustat −23 LUFS, kertaäänet −18 ja askeleet −22 (hetkellinen äänekkyys).
+  Kutsun dB asettaa voimakkuuden suhteessa näihin: iso tapahtuma 0…−4, esine kädessä −5…−8, käyttöliittymän pieni ääni
+  −8…−14. Vanhat Kenneyn ja OpenGameArtin tiedostot ovat eri tasoilla (`door_close` on 8 dB kovempi kuin `autonovi`).
+
+## Koodi
+
+| Tiedosto | Tehtävä |
+|---|---|
+| `scripts/audio.gd` (autoload `Sfx`) | `FILES`: avain, tiedostot ja silmukka. `play` (ei paikkaa), `play_on`, `play_at`, `loop_on` (3D). Usean näytteen äänestä ei soi sama kahdesti peräkkäin. |
+| `scripts/moottori.gd` | Ajoneuvojen moottorit kerroksina (tyhjäkäynti, ajo, veto), kierrokset ja vaihteet nopeudesta. |
+| `scripts/alusta.gd` | Askelten ääni alustan mukaan ja alustan päättely mökillä ja Vaalassa. |
+| `scripts/taustaaanet.gd` | Taustat paikan, kellon ja sateen mukaan väylällä "Ambience" (asetusten "Ympäristö"-säädin). |
+
+## Mikä ääni mihinkin
+
+**Moottorit.** `auto` (Lada 1500 S): Civic, muut autot, taksi, Roivainen, amikset ja Hiace (matalampi). Sama äänite antaa myös
+käynnistyksen (`auto_kaynnistys`) ja lähdön (`auto_lahto`). `mopo`: mopot ja mopokilpailu. `vene` ja `muskelivene_kaynnistys`:
+muskelivene. `bussi`: linja-autot ja kirjastoauto. `traktori`, `puimuri`, `paalain`: Kaisuan koneet (muut työkoneet `kone_*`,
+syntetisoitu). `leikkuri` (kuorma nurmesta), `pumppu` (mökin ranta), `jaakone` (jäähalli), `juna`, `juna_sisalla`, `juna_torvi`.
+`peramoottori`: vene kulkee kaukana järvellä (taustan tapahtuma). `torvi`: auton lyhyet töräykset; `torvi_ohi`, kun auto tulee
+kohti yli 14 m/s. Mopon piippari on vanha `horn`.
+
+**Askeleet** (`alusta.gd AANET`): sora, nurmi, metsä (välillä `oksa` katkeaa), vesi, laituri, puulattia ja laattalattia.
+Asfaltilla ja linoleumilla on vanha `step_hard`, matolla vanha `step_grass`: uusia ehdokkaita ei hyväksytty. Sisätila asettaa
+lattiansa kävelijälle (`walker.alusta`), oletus on puu.
+
+**Taustat** (`taustaaanet.gd tasot`): paikka päätellään kamerasta puolen sekunnin välein, joten se toimii myös välikuvissa.
+Luonnossa kesäillan linnut aamusta iltaan ja yön hyönteiset klo 23–4, päälle metsä puuston mukaan ja ranta veden läheisyyden
+mukaan. Vaalan keskustassa kylä, Kajaanissa kaupunki ja koskien kohina vaahdon paikoissa (`kajaani.gd`), kaupassa kylmäkoneet,
+baareissa puheensorina, kirjastossa ja halleissa huminaa, mökissä ja kämpässä jääkaappi ja sateella katon rummutus.
+Yksittäiset linnut (käki, korppi, kuikka, kaakkuri, lokki, tiira, sorsa) ja ukkonen tulevat eri suunnista harvakseltaan.
+Laiturin luona vesi liplattaa venettä vasten ja vene hankaa laituria (`narina`).
+
+**Esineet.** Tölkki `tolkki`, pullon korkki `korkki`, lasiin kaataminen `kaato`, pullot ja lasit vastakkain `kilahdus`; vanha
+`glass` vain, kun lasi rikkoutuu. Sytytys `tulitikku`, nuotiot `nuotio`, liesi ja kamina `puuhella`, löylynheitto `loyly`.
+Maalipurkki `spray`, sivun kääntö `paperi`, kartan taittelu `paperi_taitto`. Hana `hana_auki`, `hana_vesi`, `hana_kiinni`
+(suihku, palju, tankkaus). Lankapuhelin `puhelin`, kirjoituskone ja näppäily `kirjoituskone`, ovelle koputus `koputus`, auton
+ovi `autonovi`. Hyppy veteen `molskahdus`, roiskeet `roiske`.
+
+**Minipelit.** Naulaus `vasara_metalli`, osuma puuhun `vasara`, halko halkeaa `halko`, kala vie siimaa `kela`, airot, melat, uinti
+ja kalan pyristely `airo` ja `airo_kova`, lyönti vartaloon `isku`, pingispallo `pingis`, aplodit pienessä tilassa `aplodit` ja
+salissa `aplodit_sali`, radion jääkiekkoyleisö `yleiso`, kinojen kone `projektori`, Keisarintien kiesit `hevonen`, haulikko
+`haulikko` ja `haulikko_lataus`, karhu ja hirvi omina ääninään, ampiaispesä `ampiaiset` ja pisto `ampiainen`.
+
+## Testit
+
+- `tools/testit/aja.sh --headless tscn tools/testit/aanet.tscn` (noin 10 s): jokainen kutsuttu nimi löytyy ja tiedosto latautuu,
+  moottorien kierrokset ja vaihteet, kerrosten tasainen teho, taustat paikoittain ja kellonajoittain, askelten äänet.
+- `aja.sh --headless scene mokkiaanet` ja `scene kajaani_aanet` (noin 1 min): kävelijä mökin pihalla, kuistilla, laiturilla,
+  Vaalan maastoissa, Kajaanissa ja kaupassa; oikea alusta, oikeat askeläänet ja oikeat taustat soivat.
+
+Testit eivät kuuntele: äänten sopivuus ja tasapaino arvioidaan kuulokkeilla pelissä.

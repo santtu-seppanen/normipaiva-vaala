@@ -1072,7 +1072,7 @@ func sauna_relax(frame: Transform3D, has_beer: bool, done: Callable, lay: Dictio
 		get_tree().create_timer(puff.lifetime - 0.05, true, false, true).timeout.connect(func() -> void:
 			if is_instance_valid(puff):
 				puff.visible = false)
-		Sfx.play("loyly", 0.0)
+		Sfx.play("loyly", -5.0)
 		_sub.text = lines[0]
 		var flare := _tween()
 		flare.tween_property(env, "glow_intensity", 1.3, 0.15)
