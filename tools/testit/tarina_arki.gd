@@ -456,6 +456,9 @@ func _p2() -> void:
 	await _odota_ulkona(30.0)
 	_tuore()
 	var a = main.arki
+	# Uusi peli: illan rivit nollaan. Ne tallentuvat (arki.gd save_to), ja testin HOME on ajojen yhteinen, joten
+	# edellisen ajon yö toi kehotuksen ja lappujutun valmiiksi sanotuiksi (P2 punaisella toisesta ajosta alkaen).
+	a.ilta_rivit = 0
 	var h = main.hommat
 	var m = main.mokki
 	var t = main.tilat
@@ -549,12 +552,18 @@ func _p2() -> void:
 	_ok((a.ilta_rivit & 1) != 0 and m._bubble.text == ArkiRepliikit.ISTU, "P2 Santtu: istu kannolle ('%s')" % m._bubble.text.left(30))
 	main.beers = 1
 	a.istu(true)
+	# Aika mitataan samoin kuin peli (arki.gd _istu_t): ruutujen deltojen summana. Ajastinsilmukka (0,2 s kierros)
+	# jäi kuormitetulla koneella lyhyeksi, kun ruutu on yli 0,2 s (V-346). Sallittu ero on yksi ruutu, koska testi
+	# ja peli aloittavat laskun eri ruuduissa.
 	var lt := 0.0
+	var pisin := 0.0
 	while (a.ilta_rivit & 2) == 0 and lt < 10.0:
-		await _odota(0.2)
-		lt += 0.2
-	_ok((a.ilta_rivit & 2) != 0 and lt >= a.ISTU_JUTTU_S - 0.5 and m._bubble.text == ArkiRepliikit.LAPPU_JUTTU,
-		"P2 lappujuttu istuessa (%.1f s)" % lt)
+		await get_tree().process_frame
+		var d := get_process_delta_time()
+		lt += d
+		pisin = maxf(pisin, d)
+	_ok((a.ilta_rivit & 2) != 0 and lt >= a.ISTU_JUTTU_S - maxf(0.5, pisin) and m._bubble.text == ArkiRepliikit.LAPPU_JUTTU,
+		"P2 lappujuttu istuessa (%.1f s, pisin ruutu %.2f s)" % [lt, pisin])
 	await _kuva("kanto")
 	a.nouse()
 	main._update_hud()
