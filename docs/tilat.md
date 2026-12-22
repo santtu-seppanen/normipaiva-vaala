@@ -68,6 +68,7 @@ Toimintojen vaikutukset tiloihin:
 | Syöminen T:llä: korvapuusti / lihapiirakka | nälkä +0,25 ja stressi + / nälkä +0,4 (ja stamina puolet nälän muutoksesta) |
 | Syöminen T:llä: suklaa / marjat (1 l) | nälkä +0,2, stressi +, moraali + / nälkä +0,15, vireys + |
 | Syöminen T:llä: kantarellit voissa / herkkutatit pannulla (paistettu litra) | nälkä +0,35, stressi +, moraali + / nälkä +0,4, stressi +, moraali + |
+| Syöminen T:llä: sappitatti pannullisessa | stressi −, moraali − (ei ravintoa, loput pannulliset roskiin) |
 | Sienten paisto kesäkeittiössä | stressi +, kello +15 min |
 | Marjojen perkaus Vaalan marjanostajan pöydällä | stressi +, kello +10 min |
 | Toripäivä omalla marjapöydällä (Kajaani) | stamina −, moraali + (jos myi), kello +20 min ja 8 min ostajaa kohti |
@@ -83,13 +84,14 @@ Toimintojen vaikutukset tiloihin:
 | Nuotion tai kodan tulen sytytys | stressi + |
 | Lintujen katselu tornista (kerran päivässä) | vireys +, stressi + |
 | Sahaus ja halkominen (per pölkky) | stamina −, väsymys −, stressi + |
-| Marjojen tai sienten poiminta | väsymys −, stamina −, vireys + |
+| Marjojen tai sienten poiminta | väsymys −, stamina −, vireys +, kello +7–20 min; ilman hyttysmyrkkyä stressi − (suolla kaksinkertainen) |
 | Nurmikon leikkuu (leikatessa) | väsymys −, nälkä − |
 | Siili leikkurin alle | moraali −−, stressi − |
 | Mummot suuttuvat | moraali − |
 | Tappelun voitto | moraali +, kokemus + (tappelun miinusten päälle) |
 | Kädenvääntö Raahessa: voitto / häviö | moraali + / moraali − |
 | Marjojen tai sienten myynti | moraali + |
+| Sappitatteja myytävissä tateissa (Toivo, Eila, torin asiakas huomaa) | moraali − |
 | Mökki: savusauna / palju (kerran päivässä) | stressi ++, väsymys ++, kipu +, vireys + / stressi ++, kipu +, stamina + |
 | Mökki: kala laiturilta / tikan täysosuma (kerran päivässä) | moraali +, stressi + / moraali +, keskittyminen + |
 | Mökki: kuistin ilta Santun kanssa (ensimmäinen oma ruoka klo 18–04, kerran, #161) | moraali + (vähän) |

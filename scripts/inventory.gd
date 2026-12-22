@@ -735,6 +735,30 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 			for c in [Vector2(5.5, 8.5), Vector2(10.5, 8.5), Vector2(8, 12), Vector2(4.5, 12.5), Vector2(11.5, 12.5)]:
 				_c(img, c.x, c.y, 2.2, bc)
 				_r(img, int(c.x) - 1, int(c.y) - 1, 1, 1, bc.lightened(0.5))
+		"hilla":  # kerrannaismarja kahden lehden päällä
+			_r(img, 7, 11, 2, 4, Color(0.5, 0.35, 0.18))
+			_c(img, 4, 11, 2.6, Color(0.35, 0.5, 0.2))
+			_c(img, 12, 11, 2.6, Color(0.4, 0.55, 0.22))
+			for c in [Vector2(5.5, 7), Vector2(10.5, 7), Vector2(8, 8.5), Vector2(6.5, 4.5), Vector2(9.5, 4.5), Vector2(8, 3)]:
+				_c(img, c.x, c.y, 2.0, Color(1.0, 0.56, 0.1))
+				_r(img, int(c.x) - 1, int(c.y) - 1, 1, 1, Color(1.0, 0.82, 0.5))
+		"hyttysmyrkky":  # suihkepullo: vihreä pullo, valkoinen korkki ja etiketissä hyttynen
+			_r(img, 4, 5, 8, 10, Color(0.16, 0.5, 0.24))
+			_r(img, 4, 5, 2, 10, Color(0.3, 0.66, 0.38))
+			_r(img, 6, 2, 4, 3, Color(0.93, 0.93, 0.9))
+			_r(img, 10, 2, 2, 1, Color(0.75, 0.75, 0.72))
+			_r(img, 5, 8, 6, 4, Color(0.95, 0.9, 0.5))
+			_r(img, 7, 9, 2, 2, Color(0.15, 0.12, 0.1))
+			_r(img, 6, 9, 1, 1, Color(0.4, 0.36, 0.3))
+			_r(img, 9, 9, 1, 1, Color(0.4, 0.36, 0.3))
+		"marjapoimuri":  # punainen kouru, musta kahva ja piikit
+			_r(img, 4, 2, 8, 2, Color(0.13, 0.13, 0.14))
+			_r(img, 5, 4, 1, 2, Color(0.6, 0.08, 0.06))
+			_r(img, 10, 4, 1, 2, Color(0.6, 0.08, 0.06))
+			_r(img, 3, 6, 10, 5, Color(0.8, 0.1, 0.08))
+			_r(img, 3, 6, 10, 1, Color(0.95, 0.35, 0.3))
+			for x in [3, 5, 7, 9, 11]:
+				_r(img, x, 11, 1, 4, Color(0.8, 0.81, 0.82))
 		"kantarelli":
 			_r(img, 7, 9, 3, 5, Color(0.95, 0.72, 0.2))
 			_r(img, 3, 5, 10, 2, Color(0.98, 0.68, 0.12))

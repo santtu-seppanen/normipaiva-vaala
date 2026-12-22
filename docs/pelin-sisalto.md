@@ -242,25 +242,41 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   väri ja tekstit, kilpi, pysähdyspäivä ja kellonaika, reitti (Neittävä, Nuojua, Veneheitto, Pelso, Säräisniemi), Maire,
   Hilja, sisustus, satutunti-juliste, hyllyn valikoima ja järjestys (kirjat ovat oikeita, tieto- ja eräkirjat yleisnimiä)
   ja Santun varaukset.
-- **Marjat ja sienet:** mökin metsässä on 12 puolukka-, mustikka-, kantarelli- ja herkkutattipaikkaa (Santtu merkitsee ne
-  karttaan). Jalan E: sieni poimitaan odottamalla, marjat kyykkimällä A/D-tahdissa (räpellys pudottaa marjoja, kyykkiminen
-  vie kuntoa). Marjat menevät ämpäriin (8 l) ja sienet sienikoriin (4 l), ja poimittu paikka kasvaa takaisin 1–5 päivässä
-  (tallentuu; `main.gd _forage_logic`). Marjat syödään ämpäristä (T) tai viedään viinisaaviin. Sieniä ei syödä raakoina:
+- **Marjat ja sienet:** mökin metsässä on 15 puolukka-, mustikka-, kantarelli- ja herkkutattipaikkaa (Santtu merkitsee ne
+  karttaan) ja Likasen rannan soilla neljä hillapaikkaa (`metsan_antimet.gd`, `main.gd _forage_logic`). Jalan E: sieni
+  poimitaan odottamalla, marjat kyykkimällä A/D-tahdissa (räpellys pudottaa marjoja, kyykkiminen vie kuntoa). Marjat menevät
+  ämpäriin (8 l) ja sienet sienikoriin (4 l), ja poimittu paikka kasvaa takaisin 1–5 päivässä (hilla 4–9, tallentuu).
+  **Aika ja hyttyset:** kaksi litraa puolukoita tai mustikoita vie kellosta 20 min, litra hilloja 20 ja litra sieniä 10 min.
+  Poimijan ympärillä inisee hyttysparvi, ja poiminta syö mieltä (suolla kaksinkertaisesti). Kauppa-auton Eila myy
+  hyttysmyrkkyä (4,50 mk, viisi suihkausta): päivän ensimmäinen poiminta käyttää yhden, ja se riittää koko päivän.
+  **Marjapoimuri** (Eilalta 24,90 mk): puolukat lähtevät E:llä kolme kertaa nopeammin (2 l 7 min), mutta ämpäriin tulee
+  12 prosenttiyksikköä enemmän roskia, mikä laskee ostajan hintaa; Q poimii samat käsin.
+  **Sienet pitää etsiä:** paikalla näkyy vain sammalmättäitä. Alle 7 metrin päässä vihje kertoo tuoksusta, ja sienet
+  erottuvat, kun ollaan noin 3 metrin päässä ja kamera katsoo alas (tai seistään kolme sekuntia paikallaan).
+  **Sappitatti:** herkkutattien paikalla kasvaa välillä (40 %) sappitatteja. Peli ei kerro lajia. Q tutkii tatit läheltä
+  (5 min): herkkutatilla on jalassa vaalea verkko ja pillit ovat vaaleat, sappitatilla verkko on tumma ja pillit punertavat.
+  E ottaa ne koriin, Q jättää metsään (jätettyjen tilalle kasvaa uusia 2–4 päivässä). Sappitatti ei ole myrkyllinen, mutta
+  yksikin tekee koko pannullisesta karvaan (loput roskiin, mieli laskee). Toivo ei osta silloin tatteja koko päivänä
+  (korin voi lajitella hänen pöydällään, 10 min), Eila heittää sappitatit ojaan ja maksaa lopuista puolet, ja torilla
+  asiakas tunnistaa ne ja tatit lähtevät myynnistä.
+  **Hilla:** Santtu ei kerro hillapaikkoja "ees kuolinvuoteella". Suo tulee omaan karttaan, kun sen on löytänyt itse. Paikat
+  ovat Maanmittauslaitoksen maastotietokannan soilla; hillaa on vähän (1 l paikalta), ja siitä maksetaan parhaiten.
+  **Käyttö:** marjat syödään ämpäristä (T) tai viedään viinisaaviin. Sieniä ei syödä raakoina:
   kesäkeittiössä ne paistetaan pannulla savustimen tulipesän päällä (E lisää halon, kunnes lämpö on 60 °C, sitten E
   paistaa koko korin, 15 min): litrasta tulee pannullinen kantarelleja voissa tai herkkutatteja (T, eväät häviävät yöllä).
   **Myynti:** kauppa-auton Eila ostaa pihatien päässä marjoja ja sieniä noin puolella Vaalan hinnasta (puolukka 0,60,
-  mustikka 0,80, kantarelli 1,80, herkkutatti 1,50 mk/l) ja enintään 4 l päivässä, koska Neittävällä jokainen poimii itse.
+  mustikka 0,80, hilla 4,20, kantarelli 1,80, herkkutatti 1,50 mk/l) ja enintään 4 l päivässä, koska Neittävällä jokainen poimii itse.
   Rahat ovat rehellisiä ansioita. Kahdesta litrasta mustikoita Eila leipoo piirakan, joka on valmis seuraavalla käynnillä:
   mustikkapiirakka reppuun ja puolikas Santulle (luottamus +2, kerran päivässä). **Vaalan marjanostaja Toivo** seisoo
   K-Market Tervaportin pihan perällä valkoisen pakettiauton vieressä (pöytä, lattiavaaka, laatikkopinot ja kyltti OSTETAAN
-  MARJOJA JA SIENIÄ) klo 14–20. Hän punnitsee kiloina (litra puolukoita 0,65 kg, mustikoita 0,62, kantarelleja 0,35,
-  herkkutatteja 0,4) ja maksaa päivän hinnan: perushinta puolukka 1,85, mustikka 2,60, kantarelli 10,00 ja herkkutatti
+  MARJOJA JA SIENIÄ) klo 14–20. Hän punnitsee kiloina (litra puolukoita 0,65 kg, mustikoita 0,62, hilloja 0,6, kantarelleja 0,35,
+  herkkutatteja 0,4) ja maksaa päivän hinnan: perushinta puolukka 1,85, mustikka 2,60, hilla 14,00, kantarelli 10,00 ja herkkutatti
   7,50 mk/kg vaihtelee sadon mukaan ±15 % (sama koko päivän), litralta noin kaksi kertaa Eilan hinta, eikä päivärajaa ole.
   Marjoissa on roskia: jokainen poiminnan räpellys tuo lehtiä ja raakoja (3 % pohja, +3 % räpellykseltä, enintään 30 %,
   ämpärin osuus litroilla painotettuna, näkyy repussa), ja ostaja vähentää ne hinnasta. Pöydällä perkaus vie 10 min ja
   jättää 3 %. Sienistä ei vähennetä. **Oma marjapöytä Kajaanin Kauppatorilla** maksaa eniten, mutta vaatii matkan ja
   torimaksun (ks. Kajaani, Kauppatori). Keksittyä: hinnat ja tiheydet (arvioita pelin hintatasolla, V-282), Eilan päiväraja,
-  Toivo, hänen autonsa ja repliikit.
+  Toivo, hänen autonsa ja repliikit, poiminta-ajat, sappitattien osuus ja se, että juuri näillä soilla kasvaa hillaa.
 - **Viiniä ja viinakätköjä:** pihan saaviin tehdään kotiviiniä (marjat ämpäristä, hiiva, sokeri); valmis viini on mökkibileet
   (onnellinen loppu, jonka jälkeen viinin teko lukitaan lupauksella). Mökin metsissä on vanhoja viinakätköjä (seitsemäs
   Ranta-Rosvolla), joiden paikat näkyvät minikartalla löydettyään.
@@ -1040,11 +1056,11 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     _start_torimyynti`): torin rannan puoleisessa myyntirivissä vaateteltan ja pakettiautokojun välissä on tyhjä harmaa
     pukkipöytä ja pahvikyltti TORIPAIKKA 17 · VAPAA · 15 MK. Klo 8–14 kerran päivässä E pöydän edessä maksaa torimaksun
     (15 mk etukäteen) ja levittää ämpärin marjat ja sienikorin sienet pöydälle: marjat valkoisissa ämpäreissä, sienet
-    pajukorissa, pahviset hintalaput (puolukka 2,00, mustikka 2,60, kantarelli 6,00 ja herkkutatti 5,00 mk/l, noin 1,6
+    pajukorissa, pahviset hintalaput (puolukka 2,00, mustikka 2,60, hilla 14,00, kantarelli 6,00 ja herkkutatti 5,00 mk/l, noin 1,6
     kertaa Vaalan ostajan litrahinta), litranmitta ja paperipussit. Peli on pelimaailmassa 3D:nä: pelaajan hahmo seisoo
     pöydän takana, ja ostajat (mummo, mökkiläinen, ravintolan kokki, turisti ja säilövä emäntä) tulevat käytävältä yksi
     kerrallaan. Ostaja haluaa litran tai muutaman yhtä lajia ja tarjoaa litrahinnan puhekuplassa; alhaalla tinkimispaneeli
-    näyttää tarjouksen ja oman pyynnön (alkaa hintalapusta). W/S nostaa ja laskee pyyntöä 10 penniä, E tarjoaa
+    näyttää tarjouksen ja oman pyynnön (alkaa hintalapusta). W/S nostaa ja laskee pyyntöä 10 penniä (hillassa 50), E tarjoaa
     pyynnöllä, välilyönti hyväksyy ostajan tarjouksen ja Q jättää kaupan tekemättä. Ostajalla on piilotettu raja
     (0,9–1,5 kertaa hintalappu tyypin mukaan): pyyntö sen alla = kauppa (mitta kaatuu pussiin, pussi ostajalle,
     kolikot), muuten ostaja korottaa puoliväliin rajaansa ja kärsivällisyys (kuplan palkki) vähenee, ja loppuun kulunut

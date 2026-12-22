@@ -1595,9 +1595,9 @@ func _draw_mokki_overlay(v: Control) -> void:
 	v.draw_circle(at.call(Mokki.SANTTU_LOCAL), 3.5, Color(0.75, 0.55, 0.12))
 	var hunt_p: Vector2 = at.call(Mokki.HUNT_LOCAL)
 	v.draw_circle(hunt_p, 4.5, Color(0.3, 0.24, 0.15))
-	# Santun kertomat marja- ja sienipaikat.
-	if game != null and game.mokki_forage_revealed:
-		for f in game.mokki_forage:
+	# Santun kertomat marja- ja sienipaikat ja itse löydetyt hillasuot.
+	if game != null:
+		for f in game._kartan_marjat():
 			var fp := _pxl(f.local)
 			var col: Color = Mokki.FORAGE_COLORS[f.kind]
 			if f.taken:

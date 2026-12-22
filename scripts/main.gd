@@ -11,6 +11,7 @@ const Inventory := preload("res://scripts/inventory.gd")
 const Compass := preload("res://scripts/compass.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const Mokki := preload("res://scripts/mokki.gd")
+const MetsanAntimet := preload("res://scripts/metsan_antimet.gd")
 const Fight := preload("res://scripts/fight.gd")
 const ChopGame := preload("res://scripts/chop_game.gd")
 const SawGame := preload("res://scripts/saw_game.gd")
@@ -522,6 +523,15 @@ var _pick_locked := false  # poiminta otti ohjauksen pois
 var _pick_spot: Dictionary = {}
 var _pick_meter := 0.0  # marjojen poimintamittari 0–1
 var _pick_fumbles := 0  # räpellykset tässä poiminnassa: lehtiä ja raakoja marjoja ämpäriin (marja_roska)
+var _pick_poimuri := false  # tämä poiminta marjapoimurilla (puolukat)
+var _tatti_kuva := {}  # tattien lähikuva (_tatti_tutki): {f, cam, malli}, tyhjä = ei auki
+var kori_sappi := 0  # korin herkkutateista sappitatteja (l): pelaaja ei tiedä, kunnes ostaja tai pannu paljastaa (tallentuu)
+var _sappi_tiedossa := false  # ostaja huomasi sappitatit: korin voi lajitella Toivon pöydällä
+var _tatti_kielto_day := -1  # Toivo ei ota tatteja tänä päivänä (sappitatti korissa)
+var marjapoimuri := false  # Eilan myymä poimuri (tallentuu)
+var hyttysmyrkky := 0  # suihkauksia jäljellä (tallentuu)
+var hyttys_day := -1  # päivä, jolle hyttysmyrkkyä on suihkittu
+var _hyttyset: Node3D  # parvi poimijan ympärillä
 var marja_roska := 0.0  # ämpärin marjojen roskaosuus 0–ROSKA_MAX (tallentuu); Vaalan ostaja vähentää sen hinnasta
 var _pick_down := false  # kyykyssä: seuraavaksi odotetaan ylös (D)
 var _pick_idle := 0.0  # aika edellisestä painalluksesta
@@ -835,8 +845,10 @@ const FOODS := {
 	"puolukka": {"name": "Puolukoita ämpäristä (1 l)", "nalka": 0.15, "vireys": 0.05},
 	"mustikka": {"name": "Mustikoita ämpäristä (1 l)", "nalka": 0.15, "vireys": 0.05},
 	# Sienet syödään vain paistettuina (kesäkeittiön pannu, _sieni_paisto): raakoina niitä ei ole syöntivalikossa.
+	"hilla": {"name": "Hilloja ämpäristä (1 l)", "nalka": 0.15, "vireys": 0.1, "moraali": 0.05},
 	"kantarellipannu": {"name": "Kantarellit voissa", "nalka": 0.35, "stressi": 0.05, "moraali": 0.08},
 	"tattipannu": {"name": "Herkkutatit pannulla", "nalka": 0.4, "stressi": 0.05, "moraali": 0.05},
+	"sappipannu": {"name": "Herkkutatit pannulla", "nalka": 0.0},  # sappitatteja joukossa: sama nimi, pelaaja huomaa vasta maistaessa
 	"savukala": {"name": "Savukala", "nalka": 0.5, "stressi": 0.05, "moraali": 0.05},
 	"savuriista": {"name": "Savustettu riista", "nalka": 0.6, "stressi": 0.05, "moraali": 0.1},
 	"karrella": {"name": "Karrelle savustunut saalis", "nalka": 0.25},
@@ -1023,7 +1035,9 @@ func _ready() -> void:
 	for fp in Mokki.forage_positions():
 		var lp: Vector2 = fp[0]
 		var node: Node3D = mokki.forage_visual(fp[1], lp)
-		mokki_forage.append({"pos": mokki.to_global(node.position), "local": lp, "kind": fp[1], "node": node, "taken": false})
+		mokki_forage.append({"pos": mokki.to_global(node.position), "local": lp, "kind": fp[1], "node": node, "taken": false,
+			"loytyi": false, "regrow": 0, "etsi": 0.0})
+		_nayta_paikka(mokki_forage[-1])
 	mokki_int = MokkiInterior.new()
 	mokki_int.position = MOKKI_INT_POS
 	add_child(mokki_int)
@@ -2534,16 +2548,47 @@ func _regrow_forage() -> void:
 	for f in mokki_forage:
 		if f.taken and day >= int(f.get("regrow", 0)):
 			f.taken = false
-			if is_instance_valid(f.node):
-				f.node.visible = true
+			if f.kind in MUSHROOMS:
+				f.loytyi = false  # uudet sienet pitää taas etsiä; löydetty hillasuo pysyy kartalla
+		elif f.has("vaihtuu") and day >= int(f.vaihtuu):  # metsään jätetyt sappitatit lahoavat, tilalle uusi kasvu
+			f.erase("vaihtuu")
+			f.regrow = day
+			f.loytyi = false
+		_nayta_paikka(f)
 
 
-## Mökin metsän marjat ja sienet (Mokki.forage_positions). Marjat ämpäriin (BUCKET_MAX), sienet sienikoriin (KORI_MAX);
+## Paikan näkyvät osat (metsan_antimet.gd paikka): sammal, varvut ja mättäät aina, "sato" kun paikkaa ei ole poimittu
+## (sienet vasta löydettyinä), ja tattipaikalla joko herkkutatit ("sato") tai sappitatit ("sappi").
+func _nayta_paikka(f: Dictionary) -> void:
+	if not is_instance_valid(f.node):
+		return
+	var sato: Node3D = f.node.get_node("sato")
+	var on: bool = not f.taken and (f.loytyi or not (f.kind in MUSHROOMS))
+	var sappi: Node3D = f.node.get_node_or_null("sappi")
+	var on_sappi := _on_sappi(f)
+	sato.visible = on and not (sappi != null and on_sappi)
+	if sappi != null:
+		sappi.visible = on and on_sappi
+
+
+## Kasvaako tattipaikalla nyt sappitatteja: arvotaan jokaiselle kasvulle (paikan indeksi ja kasvun päivä), joten tulos
+## pysyy samana tallennuksesta ladattuna eikä vaihdu yön yli.
+func _on_sappi(f: Dictionary) -> bool:
+	if f.kind != "herkkutatti":
+		return false
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("sappitatti:%s:%d" % [str(f.local), int(f.regrow)])
+	return r.randf() < SAPPI_OSUUS
+
+
+## Mökin metsän marjat ja sienet ja soiden hillat (Mokki.forage_positions). Marjat ämpäriin (BUCKET_MAX), sienet koriin (KORI_MAX);
 ## molemmat ovat samassa bucket-sanakirjassa (tallennus "peli/ampari"). Marjat syödään ämpäristä (T) tai viedään Paapelin
 ## viinisaaviin, sienet paistetaan kesäkeittiön pannulla (_sieni_paisto) ennen syömistä. Ostajat: kauppa-auton Eila
-## Neittävällä (halvin, vähän kerrallaan: _eila_osta).
+## Neittävällä (halvin, vähän kerrallaan: _eila_osta). Poiminta vie pelin aikaa (POIMINTA_MIN), ja hyttyset syövät mieltä,
+## ellei Eilalta ole ostettu hyttysmyrkkyä. Sienet ovat piilossa sammaleessa (_sieni_haku), ja herkkutattien paikalla voi
+## kasvaa sappitatteja (_tatti_tutki). Eilan marjapoimuri kerää puolukat nopeasti mutta roskaisina.
 const PICK_TIME := 2.5  # sienet: pelkkä odotus
-const BERRIES := ["puolukka", "mustikka"]
+const BERRIES := ["puolukka", "mustikka", "hilla"]
 const PICK_GAIN := 0.075  # oikea painallus oikeaan tahtiin
 const PICK_FUMBLE := 0.06  # väärä nappi tai räpellys: marjoja tippuu
 const PICK_TOO_FAST := 0.14  # s: nopeampi näpyttely on räpellystä
@@ -2554,12 +2599,26 @@ const BEND_DRAIN := 27.0  # kyykkiminen kuluttaa kuntoa (/s, kumoaa seisomisen p
 const BUCKET_MAX := 8  # marjojen ämpäri, l
 const KORI_MAX := 4  # sienikori, l
 const MUSHROOMS := ["kantarelli", "herkkutatti"]
-const BUCKET_KINDS := ["puolukka", "mustikka", "kantarelli", "herkkutatti"]  # kaikki lajit (ämpäri ja kori)
+const BUCKET_KINDS := ["puolukka", "mustikka", "hilla", "kantarelli", "herkkutatti"]  # kaikki lajit (ämpäri ja kori)
 const FORAGE_REGROW := Vector2i(1, 5)  # poimittu paikka kasvaa takaisin tämän päivämäärän välein
+const HILLA_REGROW := Vector2i(4, 9)  # hillaa on vähän ja se kasvaa hitaasti
+const POIMINTA_MIN := {"puolukka": 10.0, "mustikka": 10.0, "hilla": 20.0, "kantarelli": 10.0, "herkkutatti": 10.0}  # kello, min/l
+const POIMURI_MIN := 0.35  # poimurilla kolmasosa ajasta (2 l: 7 min)
+const POIMURI_GAIN := 3.0  # ja painalluksista
+const POIMURI_ROSKA := 0.12  # poimuri riipii lehtiä ja raakoja mukaan
+const HYTTYS_SUIHKEET := 5  # yhdessä pullossa, yksi riittää päiväksi
+const HYTTYS_STRESSI := 0.06  # 20 minuutin poiminta metsässä ilman hyttysmyrkkyä; suolla kaksinkertainen
+const SIENI_ETAISYYS := 3.2  # sienet erottuvat sammaleesta vasta näin läheltä (m)
+const SIENI_KATSE := -0.35  # ja kun kamera katsoo alas (CamCtl.pitch; vaakasuora lepo on -0,12)
+const SIENI_TUOKSU := 7.0  # tästä matkasta vihje, että paikka on lähellä
+const SAPPI_OSUUS := 0.4
+const TUTKI_MIN := 5.0
+const HILLA_LOYTO := 9.0  # hillapaikka tulee omaan karttaan, kun se on nähty näin läheltä
 ## Laji -> ämpäriin tulevat litrat ja nimi poimintavihjeeseen.
 const FORAGE_GOODS := {
 	"puolukka": {"liters": 2, "name": "puolukoita"},
 	"mustikka": {"liters": 2, "name": "mustikoita"},
+	"hilla": {"liters": 1, "name": "hilloja"},
 	"kantarelli": {"liters": 1, "name": "kantarelleja"},
 	"herkkutatti": {"liters": 1, "name": "herkkutatteja"},
 }
@@ -2574,7 +2633,7 @@ func _bucket_total() -> int:
 
 ## Marjoja ämpärissä (l).
 func _ampari_l() -> int:
-	return int(bucket.get("puolukka", 0)) + int(bucket.get("mustikka", 0))
+	return BERRIES.reduce(func(t: int, k: String) -> int: return t + int(bucket.get(k, 0)), 0)
 
 
 ## Sieniä korissa (l).
@@ -2592,6 +2651,9 @@ func _astia_tilaa(kind: String) -> int:
 ## Marja- ja sienipaikat: pysähdy mättään viereen ja poimi E:llä. Kutsutaan mökillä (_outside_logic).
 func _forage_logic() -> void:
 	var p := player.global_position
+	if not _tatti_kuva.is_empty():
+		_tatti_lahikuva()
+		return
 	if _pick_t >= 0.0:
 		var dt := get_process_delta_time()
 		_pick_t += dt
@@ -2606,17 +2668,22 @@ func _forage_logic() -> void:
 		if _pick_t >= PICK_TIME:
 			_pick_done()
 		return
-	if _hint.text != "" or player != walker_out:
+	if player != walker_out:
+		return
+	var tuoksuu := _sieni_haku(p)
+	if _hint.text != "":
 		return
 	var near: Dictionary = {}
 	var near_d := 3.2
 	for f in mokki_forage:
-		if not f.taken:
+		if not f.taken and (f.loytyi or not (f.kind in MUSHROOMS)):
 			var dm: float = Vector2(f.pos.x - p.x, f.pos.z - p.z).length()
 			if dm < near_d:
 				near = f
 				near_d = dm
 	if near.is_empty():
+		if tuoksuu:
+			_hint.text = "Tuoksuu sieneltä. Mene sammaleiden luo ja katso maahan."
 		return
 	if _astia_tilaa(near.kind) <= 0:
 		if near.kind in MUSHROOMS:
@@ -2624,21 +2691,177 @@ func _forage_logic() -> void:
 		else:
 			_hint.text = "Ämpäri täynnä (%d l). Marjat viinisaaviin tai Eilalle, tai syö ämpäristä (%s)." % [BUCKET_MAX, Settings.cap("eat")]
 		return
+	var poimurilla: bool = marjapoimuri and near.kind == "puolukka"
 	_hint.text = "%s Poimi %s" % [Settings.cap("interact"), FORAGE_GOODS[near.kind].name]
-	if Input.is_action_just_pressed("interact") and not player.is_stunned():
-		_pick_t = 0.0
-		_pick_spot = near
-		walker_out.speed = 0.0
-		if near.kind in BERRIES:
-			# A/D ovat poimiessa kyykky ja ylös, joten hahmo ei käänny niistä.
-			_pick_meter = 0.0
-			_pick_fumbles = 0
-			_pick_down = false
-			_pick_idle = PICK_IDLE
-			_pick_locked = true
-			walker_out.controls_enabled = false
-		else:
-			_grunt()  # kumartuu sienen luo
+	if poimurilla:
+		_hint.text += " poimurilla   %s Poimi käsin (ei roskia)" % Settings.cap("bell")
+	elif near.kind == "herkkutatti":
+		_hint.text = "%s Poimi tatit   %s Tutki läheltä (%d min)" % [Settings.cap("interact"), Settings.cap("bell"), int(TUTKI_MIN)]
+	if player.is_stunned():
+		return
+	if Input.is_action_just_pressed("interact"):
+		_pick_start(near, poimurilla)
+	elif Input.is_action_just_pressed("bell"):
+		if poimurilla:
+			_pick_start(near, false)
+		elif near.kind == "herkkutatti":
+			_tatti_tutki(near)
+
+
+## Poiminta alkaa: marjat kyykkimällä (käsin tai poimurilla), sienet odottamalla. Hyttyset tulevat heti.
+func _pick_start(f: Dictionary, poimurilla: bool) -> void:
+	_pick_t = 0.0
+	_pick_spot = f
+	_pick_poimuri = poimurilla
+	walker_out.speed = 0.0
+	_hyttyset_tulevat()
+	if f.kind in BERRIES:
+		# A/D ovat poimiessa kyykky ja ylös, joten hahmo ei käänny niistä.
+		_pick_meter = 0.0
+		_pick_fumbles = 0
+		_pick_down = false
+		_pick_idle = PICK_IDLE
+		_pick_locked = true
+		walker_out.controls_enabled = false
+		if poimurilla:
+			walker_out.set_held(MetsanAntimet.poimuri(), {"r": MetsanAntimet.POIMURI_KAHVA_R, "opts": {}})
+	else:
+		_grunt()  # kumartuu sienen luo
+
+
+## Sienet ovat piilossa sammaleessa: ne löytyvät, kun pelaaja on SIENI_ETAISYYS-matkan päässä ja katsoo maahan (tai seisoo
+## hetken paikallaan, jos kameraa ei voi kääntää). Hillapaikka tulee samalla omaan karttaan. Tosi, jos sieniä on lähellä.
+func _sieni_haku(p: Vector3) -> bool:
+	var dt := get_process_delta_time()
+	var tuoksuu := false
+	for f in mokki_forage:
+		if f.taken or f.loytyi:
+			continue
+		var d: float = Vector2(f.pos.x - p.x, f.pos.z - p.z).length()
+		if f.kind == "hilla":
+			if d < HILLA_LOYTO:
+				f.loytyi = true
+				_minimap.mokki_forage = _kartan_marjat()
+				tilat.first("hillapaikka", 0.2)
+				Sfx.play("win_small", -8.0)
+				_show_message("Hillapaikka! Merkitsit sen omaan karttaan. Tätä ei kerrota kellekään.", 3.5)
+			continue
+		if not (f.kind in MUSHROOMS) or d > SIENI_TUOKSU:
+			continue
+		tuoksuu = true
+		if d > SIENI_ETAISYYS:
+			f.etsi = 0.0
+			continue
+		if CamCtl.pitch < SIENI_KATSE:
+			f.etsi += dt / 0.5
+		elif absf(walker_out.speed) < 0.2:
+			f.etsi += dt / 3.0
+		if f.etsi >= 1.0:
+			_sieni_loytyi(f)
+	return tuoksuu
+
+
+## Sienet nousevat näkyviin sammaleesta yksi kerrallaan silmään osuen (koko paikka kasvaa esiin puolessa sekunnissa).
+func _sieni_loytyi(f: Dictionary) -> void:
+	f.loytyi = true
+	f.etsi = 0.0
+	_nayta_paikka(f)
+	tilat.first("sieni_loytyi", 0.1)
+	Sfx.play("pickup", -10.0, 1.5)
+	_show_message("Siinähän niitä on! %s sammaleen seassa." % ("Tatteja" if f.kind == "herkkutatti" else "Kantarelleja"), 2.0)
+	for nimi in ["sato", "sappi"]:
+		var n: Node3D = f.node.get_node_or_null(nimi) if is_instance_valid(f.node) else null
+		if n != null and n.visible:
+			n.position.y = -0.1
+			var tw := n.create_tween()
+			tw.tween_property(n, "position:y", 0.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Karttaan piirrettävät paikat: Santun kertomat (hilloista hän ei puhu) ja itse löydetyt hillapaikat.
+func _kartan_marjat() -> Array:
+	return mokki_forage.filter(func(f: Dictionary) -> bool: return f.loytyi if f.kind == "hilla" else mokki_forage_revealed)
+
+
+## Tattien tutkiminen: kamera laskeutuu sammaleelle, jossa on pystyssä oleva ja kyljelleen kaadettu tatti. Pelaaja katsoo
+## itse jalan verkon ja pillien värin ja päättää, ottaako vai jättää; peli ei kerro lajia.
+func _tatti_tutki(f: Dictionary) -> void:
+	_grunt()
+	walker_out.speed = 0.0
+	walker_out.controls_enabled = false
+	walker_out.pose = "Crouch_Idle"
+	var malli := MetsanAntimet.lahikuva(_on_sappi(f), int(f.regrow) + int(f.local.x))
+	add_child(malli)
+	malli.global_position = f.pos + Vector3(0, 0.12, 0)
+	var kohti: Vector3 = walker_out.global_position - f.pos
+	malli.rotation.y = atan2(kohti.x, kohti.z)  # +Z pelaajaan päin: kamera katsoo pelaajan suunnasta
+	f.node.visible = false
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	cam.near = 0.03
+	malli.add_child(cam)
+	cam.look_at_from_position(malli.to_global(Vector3(0.02, 0.3, 0.52)), malli.to_global(Vector3(0.02, 0.022, 0.0)))
+	cam.current = true
+	walker_out.visible = false
+	_tatti_kuva = {"f": f, "malli": malli, "t": 0.0}
+	_advance_clock(TUTKI_MIN)
+	_hyttyset_tulevat()
+
+
+func _tatti_lahikuva() -> void:
+	var f: Dictionary = _tatti_kuva.f
+	_tatti_kuva.t += get_process_delta_time()
+	_hint.text = "Herkkutatti: vaalea verkko, vaaleat pillit. Sappitatti: tumma verkko, punertavat pillit.\n%s Ota koriin   %s Jätä mettään" % [
+		Settings.cap("interact"), Settings.cap("bell")]
+	if float(_tatti_kuva.t) < 0.3:  # sama painallus ei saa sulkea kuvaa
+		return
+	var ota := Input.is_action_just_pressed("interact")
+	if not ota and not Input.is_action_just_pressed("bell"):
+		return
+	_tatti_sulje()
+	if ota:
+		_pick_start(f, false)
+		return
+	_hyttyset_pois()
+	tilat.first("tatit_jatetty", 0.1)
+	_show_message("Jätit tatit mettään.", 2.0)
+	if _on_sappi(f) and not f.has("vaihtuu"):
+		f.vaihtuu = day + randi_range(2, 4)
+
+
+func _tatti_sulje(restore := true) -> void:
+	if _tatti_kuva.is_empty():
+		return
+	(_tatti_kuva.malli as Node3D).queue_free()
+	_tatti_kuva.f.node.visible = true
+	_tatti_kuva = {}
+	walker_out.visible = true
+	walker_out.pose = ""
+	walker_out.activate_camera()
+	if restore:
+		walker_out.controls_enabled = true
+
+
+## Hyttyset tulevat poimijan ympärille, ellei tänään ole suihkittu. Ensimmäinen poiminta päivässä käyttää yhden suihkauksen
+## Eilan myrkkypullosta, ja se riittää yöhön asti.
+func _hyttyset_tulevat() -> void:
+	if hyttys_day == day:
+		return
+	if hyttysmyrkky > 0:
+		hyttysmyrkky -= 1
+		hyttys_day = day
+		Sfx.play("whoosh", -10.0, 1.8)
+		_show_message("Suihkautit hyttysmyrkkyä. Tänään saa poimia rauhassa (pullossa vielä %d)." % hyttysmyrkky, 2.5)
+		return
+	if _hyttyset == null or not is_instance_valid(_hyttyset):
+		_hyttyset = MetsanAntimet.hyttyset()
+		walker_out.add_child(_hyttyset)
+		_hyttyset.position = Vector3(0, 1.15, 0)
+
+
+func _hyttyset_pois() -> void:
+	if _hyttyset != null and is_instance_valid(_hyttyset):
+		_hyttyset.queue_free()
+	_hyttyset = null
 
 
 ## Ähkäisy kumartuessa tai noustessa (chance = todennäköisyys); lyhyt tauko ettei ähinä mene päällekkäin.
@@ -2676,11 +2899,13 @@ func _pick_berries(dt: float) -> void:
 			_pick_meter -= PICK_FUMBLE
 			_pick_fumbles += 1
 		else:
-			_pick_meter += PICK_GAIN
+			_pick_meter += PICK_GAIN * (POIMURI_GAIN if _pick_poimuri else 1.0)
 		_grunt(lerpf(0.25, 0.8, 1.0 - walker_out.stamina / 100.0))  # väsyneenä ähistään tiheämmin
 		_pick_down = not _pick_down
 		walker_out.pose = "Crouch_Idle" if _pick_down else ""
 		_pick_idle = 0.0
+		if _pick_poimuri and _pick_down:
+			Sfx.play("rattle", -14.0, 1.7)  # piikit raapivat varpuja
 	elif Input.is_action_just_pressed(other):
 		_pick_meter -= PICK_FUMBLE
 		_pick_fumbles += 1
@@ -2700,20 +2925,30 @@ func _pick_done() -> void:
 	var liters: int = mini(int(FORAGE_GOODS[_pick_spot.kind].liters), _astia_tilaa(_pick_spot.kind))
 	if _pick_spot.kind in BERRIES and liters > 0:
 		# Roskat: perusosuus ja jokainen räpellys lisää lehtiä ja raakoja; ämpärin osuus litroilla painotettuna.
-		var era := clampf(ROSKA_POHJA + _pick_fumbles * ROSKA_RAPELLYS, 0.0, ROSKA_MAX)
+		var era := clampf(ROSKA_POHJA + _pick_fumbles * ROSKA_RAPELLYS + (POIMURI_ROSKA if _pick_poimuri else 0.0), 0.0, ROSKA_MAX)
 		var vanhat := _ampari_l()
 		marja_roska = (marja_roska * vanhat + era * liters) / float(vanhat + liters)
 	bucket[_pick_spot.kind] = int(bucket.get(_pick_spot.kind, 0)) + liters
+	if _on_sappi(_pick_spot):
+		kori_sappi += liters
 	_pick_spot.taken = true
-	_pick_spot.regrow = day + randi_range(FORAGE_REGROW.x, FORAGE_REGROW.y)  # kasvaa takaisin 1–5 päivän päästä
+	_pick_spot.erase("vaihtuu")
+	var vali := HILLA_REGROW if _pick_spot.kind == "hilla" else FORAGE_REGROW
+	_pick_spot.regrow = day + randi_range(vali.x, vali.y)  # kasvaa takaisin 1–5 päivän päästä, hilla 4–9
+	var minuutit: float = float(POIMINTA_MIN[_pick_spot.kind]) * maxi(1, liters) * (POIMURI_MIN if _pick_poimuri else 1.0)
+	_advance_clock(minuutit)
+	var syotiin := _hyttyset != null
+	if syotiin:
+		tilat.add("stressi", -HYTTYS_STRESSI * minuutit / 20.0 * (2.0 if _pick_spot.kind == "hilla" else 1.0))
 	tilat.first("poiminta_" + String(_pick_spot.kind))
 	# Kyykkiminen väsyttää, mutta metsässä olo virkistää.
 	tilat.add("vasymys", -0.05)
 	tilat.add("stamina", -0.05)
 	tilat.add("vireys", 0.1)
-	if is_instance_valid(_pick_spot.node):
-		_pick_spot.node.visible = false
-	_show_message("+%d l %s %s" % [liters, FORAGE_GOODS[_pick_spot.kind].name, "sienikoriin" if _pick_spot.kind in MUSHROOMS else "ämpäriin"], 2.0)
+	_nayta_paikka(_pick_spot)
+	var kesto := "%d min%s" % [roundi(minuutit), ", hyttyset söivät" if syotiin else ""]
+	_show_message("+%d l %s %s (%s)" % [liters, "tatteja" if _pick_spot.kind == "herkkutatti" else String(FORAGE_GOODS[_pick_spot.kind].name),
+		"sienikoriin" if _pick_spot.kind in MUSHROOMS else "ämpäriin", kesto], 2.5)
 	Sfx.play("pickup", -4.0, 1.2)
 	if not (_pick_spot.kind in BERRIES):
 		_grunt()  # nousee ylös sienen kanssa
@@ -2722,11 +2957,26 @@ func _pick_done() -> void:
 
 ## Poiminta loppuu. restore = palauta ohjaus (ei, jos tappelu tai uusi päivä hoitaa sen).
 func _stop_picking(restore := true) -> void:
+	_tatti_sulje(restore)
+	_hyttyset_pois()
+	if _pick_poimuri:
+		walker_out.set_held(null)
+		_pick_poimuri = false
 	_pick_t = -1.0
 	walker_out.pose = ""
 	if _pick_locked and restore:
 		walker_out.controls_enabled = true
 	_pick_locked = false
+
+
+## Tatteja pois korista (myynti, paisto, roskiin): sappitattien määrä seuraa mukana.
+func _tatit_pois(n: int) -> void:
+	bucket["herkkutatti"] = maxi(0, int(bucket.get("herkkutatti", 0)) - n)
+	if int(bucket["herkkutatti"]) == 0:
+		bucket.erase("herkkutatti")
+	kori_sappi = mini(kori_sappi, int(bucket.get("herkkutatti", 0)))
+	if kori_sappi == 0:
+		_sappi_tiedossa = false
 
 
 ## Droonin alusta mökin pihalla: jalan E lähettää droonin ilmaan. Kutsutaan vain mökillä (_outside_logic), ja
@@ -2986,7 +3236,7 @@ func _indoor_eat() -> void:
 ## Syöntivalikon rivit [tunnus, teksti]: omat eväät, kaljat, viinat, ämpärin marjat (sienet vain paistettuina), lääkkeet.
 func _eat_items() -> Array:
 	var items: Array = []
-	for k in ["pulla", "piirakka", "mustikkapiirakka", "kantarellipannu", "tattipannu", "savukala", "savuriista", "karrella"]:
+	for k in ["pulla", "piirakka", "mustikkapiirakka", "kantarellipannu", "tattipannu", "sappipannu", "savukala", "savuriista", "karrella"]:
 		if food.get(k, 0) > 0:
 			items.append([k, "%s (%d)" % [FOODS[k].name, food[k]]])
 	if beers > 0:
@@ -3130,7 +3380,15 @@ func _on_eat(id: String) -> void:
 				"Rohkeutta pullosta. Varpaat kyllä kärsii."].pick_random(), 2.5)
 			_own_drink_in_bar()
 			return
-		"puolukka", "mustikka":
+		"sappipannu":  # sappitatti joukossa: koko pannullinen on karvasta, loputkin menevät roskiin
+			food.erase(id)
+			tilat.add("stressi", -0.05)
+			tilat.add("moraali", -0.1)
+			tilat.first("syo_sappitatti", 0.1)
+			Sfx.play("groan", -4.0)
+			_show_message("YÄK! Karvasta ku sappi! Joukossa oli sappitatti, ja yks riittää koko pannuun. Loput karhuille.", 4.0)
+			return
+		"puolukka", "mustikka", "hilla":
 			bucket[id] -= 1
 			if bucket[id] <= 0:
 				bucket.erase(id)
@@ -4320,6 +4578,7 @@ func _start_torimyynti(force := false) -> bool:
 	var g := TorimyyntiGame.new()
 	g.stock = stock
 	g.roska = marja_roska
+	g.sappi = kori_sappi > 0
 	g.maksu = TORIMAKSU
 	g.finished.connect(_on_torimyynti_finished)
 	_tori_game = g
@@ -4346,6 +4605,12 @@ func _on_torimyynti_finished(r: Dictionary) -> void:
 		if int(bucket[k]) == 0:
 			bucket.erase(k)
 		osat.append("%d l %s" % [l, TorimyyntiGame.NIMI[k]])
+	if r.get("sappi", false):  # asiakas tunnisti sappitatit: ne roskiin, loput herkkutatit takaisin koriin
+		osat.append("%d l sappitatteja roskiin" % kori_sappi)
+		bucket["herkkutatti"] = int(bucket.get("herkkutatti", 0)) - kori_sappi
+		kori_sappi = 0
+		tilat.add("moraali", -0.05)
+	_tatit_pois(0)
 	var tulot := float(r.get("tulot", 0.0))
 	_advance_clock(TORI_PYSTYTYS_MIN + TORI_ASIAKAS_MIN * int(r.get("asiakkaat", 0)))
 	tilat.add("stamina", -0.05)
@@ -5086,8 +5351,10 @@ func _on_beast_attack(kind: String, dir: Vector3) -> void:
 	if big:
 		for k in bucket.keys():
 			lost.append("%s (%d l)" % [{"puolukka": "puolukat", "mustikka": "mustikat", "kantarelli": "kantarellit",
-				"herkkutatti": "herkkutatit"}.get(k, str(k)), bucket[k]])
+				"herkkutatti": "herkkutatit", "hilla": "hillat"}.get(k, str(k)), bucket[k]])
 		bucket.clear()
+		kori_sappi = 0
+		_sappi_tiedossa = false
 	tilat.add("kipu", -0.5 if big else -0.3)
 	tilat.add("stressi", -0.25 if big else -0.15)
 	bitten = true
@@ -5295,6 +5562,12 @@ func _kauppa_auto_buy(k: String) -> void:
 			has_sugar = true
 		"turbohiiva":
 			has_turbo = true
+		"hyttysmyrkky":
+			hyttysmyrkky += HYTTYS_SUIHKEET
+			note += " Suihkaus päivässä riittää, pullossa %d." % hyttysmyrkky
+		"marjapoimuri":
+			marjapoimuri = true
+			note += " Puolukat lähtevät nyt kolme kertaa nopeammin, lehdet mukana."
 		"madot":
 			madot += 10
 			note += " Matoja %d." % madot
@@ -5307,10 +5580,10 @@ func _kauppa_auto_buy(k: String) -> void:
 ## Eila ostaa Neittävällä marjoja ja sieniä: hinta on noin puolet Vaalan ostajan hinnasta, koska kylällä jokainen poimii
 ## itse, ja päivässä hän ottaa enintään EILA_MAX_L litraa (piirakoihin ja muutamalle tutulle). Hinnat mk/l ovat arvioita
 ## pelin hintatasolla (V-282), samoin Vaalan ja Kajaanin vertailu (docs/pelin-sisalto.md, Marjat ja sienet).
-const EILA_HINTA := {"puolukka": 0.6, "mustikka": 0.8, "kantarelli": 1.8, "herkkutatti": 1.5}
+const EILA_HINTA := {"puolukka": 0.6, "mustikka": 0.8, "hilla": 4.2, "kantarelli": 1.8, "herkkutatti": 1.5}
 const EILA_MAX_L := 4
 const EILA_PIIRAKKA_L := 2  # mustikoita piirakkaan; piirakka seuraavalla käynnillä
-const EILA_NIMI := {"puolukka": "puolukoita", "mustikka": "mustikoita", "kantarelli": "kantarelleja", "herkkutatti": "herkkutatteja"}
+const EILA_NIMI := {"puolukka": "puolukoita", "mustikka": "mustikoita", "hilla": "hilloja", "kantarelli": "kantarelleja", "herkkutatti": "herkkutatteja"}
 
 
 ## Eila ottaa tänään vielä näin monta litraa.
@@ -5355,6 +5628,9 @@ func _eila_osta(k: String) -> void:
 	if _eila_day != day:
 		_eila_day = day
 		_eila_litrat = 0
+	if k == "herkkutatti" and kori_sappi > 0:
+		_eila_sappitatit(n)
+		return
 	_eila_litrat += n
 	bucket[k] = int(bucket[k]) - n
 	if int(bucket[k]) <= 0:
@@ -5366,10 +5642,32 @@ func _eila_osta(k: String) -> void:
 	var line: String = {
 		"puolukka": "Puolukat menee hilloks. Täällä jokainen poimii ite, ni enempää en maksa.",
 		"mustikka": "Mustikoista leivon piirakkaa. Vaalassa ostoauto maksaa paremmin, jos jaksat lähtee.",
+		"hilla": "Hilloja! Mistä sää nää löysit? No, eihän sitä kysytä. Nää menee mulle ite.",
 		"kantarelli": "Kantarellit menee kesäasukkaille. Ne ei tunne sieniä, me tunnetaan.",
 		"herkkutatti": "Tatteja kuivaan talveksi. Kattoin, ettei oo sappitatteja seassa.",
 	}[k]
 	_talk_box.reply(line, _talk_options(), "%d l %s, +%s mk. %s" % [n, EILA_NIMI[k], _eur(mk), _eila_info()])
+	_save_game()
+
+
+## Sappitatteja joukossa: Eila tuntee ne, heittää ojaan ja maksaa lopuista puolet.
+func _eila_sappitatit(room: int) -> void:
+	var heitto := kori_sappi
+	bucket["herkkutatti"] = int(bucket.herkkutatti) - heitto
+	kori_sappi = 0
+	_sappi_tiedossa = false
+	var n := mini(int(bucket.herkkutatti), room)
+	_tatit_pois(n)
+	_eila_litrat += n
+	tilat.add("moraali", -0.03)
+	tilat.first("eila_sappitatti", 0.1)
+	var mk: float = n * float(EILA_HINTA.herkkutatti) / 2.0
+	if mk > 0.0:
+		ansio(mk, "rehellinen")
+		Sfx.play("coin", -4.0)
+	_talk_box.reply("Voi hyvä ihminen, sappitatteja! Kato nyt: tumma verkko ja punaset pillit. Nää lentää ojaan." + (
+		" Lopuista annan puolet, ku pitää joka jalka syynätä." if n > 0 else ""), _talk_options(),
+		"Ojaan %d l sappitatteja%s. %s" % [heitto, ", %d l herkkutatteja +%s mk" % [n, _eur(mk)] if n > 0 else "", _eila_info()])
 	_save_game()
 
 
@@ -5406,10 +5704,11 @@ func _eila_piirakka(hae: bool) -> void:
 ## päivästä ja lajista). Marjojen roskat (räpellykset poimiessa, marja_roska) vähennetään hinnasta; pöydällä perkaus
 ## vie OSTAJA_PERKAUS_MIN ja jättää ROSKA_POHJA. Ei päivärajaa. Perushinnat ovat noin kaksinkertaiset Eilaan nähden
 ## litraa kohti; kilohinnat, tiheydet ja Toivo ovat arvioita ja keksittyjä (V-282, docs/pelin-sisalto.md).
-const OSTAJA_KG := {"puolukka": 1.85, "mustikka": 2.6, "kantarelli": 10.0, "herkkutatti": 7.5}  # mk/kg ennen päivän kerrointa
-const TIHEYS := {"puolukka": 0.65, "mustikka": 0.62, "kantarelli": 0.35, "herkkutatti": 0.4}  # kg/l
+const OSTAJA_KG := {"puolukka": 1.85, "mustikka": 2.6, "hilla": 14.0, "kantarelli": 10.0, "herkkutatti": 7.5}  # mk/kg ennen päivän kerrointa
+const TIHEYS := {"puolukka": 0.65, "mustikka": 0.62, "hilla": 0.6, "kantarelli": 0.35, "herkkutatti": 0.4}  # kg/l
 const OSTAJA_AUKI := Vector2(14 * 60, 20 * 60)
 const OSTAJA_PERKAUS_MIN := 10.0
+const LAJITTELU_MIN := 10.0
 const ROSKA_POHJA := 0.03
 const ROSKA_RAPELLYS := 0.03
 const ROSKA_MAX := 0.3
@@ -5420,6 +5719,8 @@ const OSTAJA_LINES := [
 	"Kantarellit menee etelän ravintoloihin. Ne maksaa hyvin, ku sienet on puhtaita.",
 	"Ku puolukkaa tulee paljon, hinta laskee. Huonona vuonna saat enemmän.",
 	"Neittävällä Eila ostaa piirakkamarjoja, mutta ei se paljon ota. Täällä vaaka kestää.",
+	"Tatit mää katon jalasta. Tumma verkko, ni se on sappitatti, ja silloin en ota koko korista yhtään.",
+	"Hillasta maksan parhaiten. Mutta ei niitä kukkaan tuo, sanovat vaan, että huono vuosi.",
 ]
 
 
@@ -5451,12 +5752,15 @@ func _ostaja_options(o: Array) -> void:
 	if _ampari_l() > 0 and marja_roska > ROSKA_POHJA + 0.005:
 		o.append(_opt("ostaja_perkaa", "Perkaa marjat pöydällä ensin (roskaa %d %%, %d min)" % [roundi(marja_roska * 100.0),
 			int(OSTAJA_PERKAUS_MIN)], true, "", true))
+	if _sappi_tiedossa and kori_sappi > 0:
+		o.append(_opt("ostaja_lajittele", "Lajittele tatit pöydällä: sappitatit pois (%d min)" % int(LAJITTELU_MIN), true, "", true))
 	for k in BUCKET_KINDS:
 		var n := int(bucket.get(k, 0))
 		if n <= 0:
 			continue
+		var kielto: bool = k == "herkkutatti" and _tatti_kielto_day == day
 		o.append(_opt("ostaja_" + k, "Punnitse %s (%d l ≈ %s kg × %s mk/kg)" % [EILA_NIMI[k], n, _eur(n * float(TIHEYS[k])).trim_suffix("0"),
-			_eur(_ostaja_hinta(k))]))
+			_eur(_ostaja_hinta(k))], not kielto, "ei tatteja sulta tänään"))
 
 
 ## Perkaus pöydällä: lehdet ja raa'at pois, aikaa kuluu.
@@ -5470,11 +5774,39 @@ func _ostaja_perkaa() -> void:
 	_save_game()
 
 
+## Tattien lajittelu pöydällä, kun Toivo on huomannut sappitatit: ne roskiin, loput kelpaavat huomenna.
+func _ostaja_lajittele() -> void:
+	var n := kori_sappi
+	bucket["herkkutatti"] = int(bucket.get("herkkutatti", 0)) - n
+	kori_sappi = 0
+	_sappi_tiedossa = false
+	_tatit_pois(0)
+	_advance_clock(LAJITTELU_MIN)
+	tilat.first("tattien_lajittelu", 0.1)
+	Sfx.play("rattle", -12.0, 0.9)
+	_talk_box.reply("No niin. Kato aina jalka ja pillit, ennen ku otat. Huomenna saat tuoda loput.", _talk_options(),
+		_ostaja_info("%d l sappitatteja roskiin" % n))
+	_save_game()
+
+
 ## Punnitus ja maksu: lajin kaikki litrat kiloina päivän hinnalla, marjoista roskaosuus pois.
 func _ostaja_osta(k: String) -> void:
 	var n := int(bucket.get(k, 0))
 	if n <= 0 or not OSTAJA_KG.has(k):
 		return
+	if k == "herkkutatti":
+		if _tatti_kielto_day == day:
+			return
+		if kori_sappi > 0:  # yksikin sappitatti pilaa erän: koko korin tatit jäävät ostamatta tänään
+			_tatti_kielto_day = day
+			_sappi_tiedossa = true
+			tilat.add("moraali", -0.05)
+			tilat.first("ostaja_sappitatti", 0.1)
+			Sfx.play("lose", -10.0)
+			_talk_box.reply("Seis! Tumma verkko ja punaset pillit. Sappitatti! Yks semmonen pilaa koko erän, ni en ota sulta tatteja tänään.",
+				_talk_options(), _ostaja_info())
+			_save_game()
+			return
 	var kg := n * float(TIHEYS[k])
 	var roska := marja_roska if k in BERRIES else 0.0
 	var mk := snappedf(kg * _ostaja_hinta(k) * (1.0 - roska), 0.05)
@@ -10440,7 +10772,8 @@ func _talk_options(who := "") -> Array:
 			_eila_options(o)
 			for k in KauppaAuto.MENU:
 				var m: Array = KauppaAuto.MENU[k]
-				var has: bool = {"makkara": has_sausage, "tikut": has_matches, "sokeri": has_sugar, "turbohiiva": has_turbo}.get(k, false)
+				var has: bool = {"makkara": has_sausage, "tikut": has_matches, "sokeri": has_sugar, "turbohiiva": has_turbo,
+					"marjapoimuri": marjapoimuri}.get(k, false)
 				var why := "on jo mukana" if has else ("rahat ei riitä" if money < m[1] else "")
 				o.append(_opt("auto_" + k, "%s (%s mk)" % [m[0], _eur(m[1])], why == "", why))
 		"vastaanotto":
@@ -10706,6 +11039,8 @@ func _talk_choose(id: String) -> void:
 		"marjaostaja":
 			if id == "ostaja_perkaa":
 				_ostaja_perkaa()
+			elif id == "ostaja_lajittele":
+				_ostaja_lajittele()
 			elif id.begins_with("ostaja_"):
 				_ostaja_osta(id.trim_prefix("ostaja_"))
 		"kauppa_auto":
@@ -12419,11 +12754,11 @@ func _on_santtu_menu(id: String) -> Array:
 			return ["Ahh. Musta ja kuuma, niinku pitää. Tiskit vielä, niin on homma tehty.", ""]
 		"marjat":
 			mokki_forage_revealed = true
-			_minimap.mokki_forage = mokki_forage
+			_minimap.mokki_forage = _kartan_marjat()
 			tilat.first("santtu_marjat", 0.2)
 			_save_game()
-			return ["Puolukkaa ja mustikkaa joka mättäällä! Merkkaan sulle karttaan parhaat paikat. Kantarellit on salaisuus... no, ne kans.",
-				"Santtu merkitsi mökin metsän marja- ja sienipaikat karttaan (M)."]
+			return ["Puolukkaa ja mustikkaa joka mättäällä! Merkkaan sulle karttaan parhaat paikat. Kantarellit on salaisuus... no, ne kans. Mutta hillapaikkoja en kerro ees kuolinvuoteella.",
+				"Santtu merkitsi mökin metsän marja- ja sienipaikat karttaan (M). Hillasuot pitää löytää ite."]
 		"terva_paikka":
 			_terva_karttaan()
 			return ["Mettässä. Rannasta ku kattoo, niin mökin oikialla puolella harjanteella. Isoisä poltti siinä. Mää merkkaan sulle karttaan.",
@@ -15443,10 +15778,11 @@ func _sieni_paisto(e: bool) -> void:
 	var tatti := int(bucket.get("herkkutatti", 0))
 	if kant > 0:
 		food["kantarellipannu"] = int(food.get("kantarellipannu", 0)) + kant
-	if tatti > 0:
-		food["tattipannu"] = int(food.get("tattipannu", 0)) + tatti
+	if tatti > 0:  # yksikin sappitatti tekee koko pannullisen karvaaksi, mutta sen huomaa vasta syödessä
+		var pannu := "sappipannu" if kori_sappi > 0 else "tattipannu"
+		food[pannu] = int(food.get(pannu, 0)) + tatti
 	bucket.erase("kantarelli")
-	bucket.erase("herkkutatti")
+	_tatit_pois(tatti)
 	_advance_clock(SIENI_MIN)
 	tilat.first("sienipannu", 0.3)
 	tilat.add("stressi", 0.05)
@@ -17626,18 +17962,30 @@ func _load_game() -> void:
 	bucket = cfg.get_value("peli", "ampari", {})
 	eila_piirakka_day = cfg.get_value("kauppa_auto", "piirakka", -1)
 	marja_roska = cfg.get_value("peli", "roska", 0.0)
+	kori_sappi = mini(cfg.get_value("peli", "kori_sappi", 0), int(bucket.get("herkkutatti", 0)))
+	_sappi_tiedossa = cfg.get_value("peli", "sappi_tiedossa", false) and kori_sappi > 0
+	marjapoimuri = cfg.get_value("peli", "marjapoimuri", false)
+	hyttysmyrkky = cfg.get_value("peli", "hyttysmyrkky", 0)
+	hyttys_day = cfg.get_value("peli", "hyttys_day", -1)
 	var fs: Array = cfg.get_value("peli", "poimitut", [])  # [indeksi, kasvaa takaisin -päivä]; paikat seedillä, järjestys pysyy
+	# Löytyneet sienet ja hillapaikat sekä kasvun päivä [indeksi, kasvu, vaihtuu] (sappitattien arvonta, _on_sappi).
 	for e in mokki_forage:
 		e.taken = false
-		if is_instance_valid(e.node):
-			e.node.visible = true
+		e.loytyi = false
+		e.regrow = 0
+		e.erase("vaihtuu")
+	for e in cfg.get_value("peli", "metsapaikat", []):
+		if e is Array and e.size() == 4 and int(e[0]) >= 0 and int(e[0]) < mokki_forage.size():
+			var mf: Dictionary = mokki_forage[int(e[0])]
+			mf.regrow = int(e[1])
+			mf.loytyi = bool(e[2])
+			if int(e[3]) >= 0:
+				mf.vaihtuu = int(e[3])
 	for e in fs:
 		if e is Array and e.size() == 2 and int(e[0]) >= 0 and int(e[0]) < mokki_forage.size():
 			var f: Dictionary = mokki_forage[int(e[0])]
 			f.taken = true
 			f.regrow = int(e[1])
-			if is_instance_valid(f.node):
-				f.node.visible = false
 	_regrow_forage()
 	kota_polkyt = cfg.get_value("kota", "polkyt", 0)
 	kota_halot = cfg.get_value("kota", "halot", 0)
@@ -17953,6 +18301,17 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("peli", "ampari", bucket)
 	cfg.set_value("kauppa_auto", "piirakka", eila_piirakka_day)
 	cfg.set_value("peli", "roska", marja_roska)
+	cfg.set_value("peli", "kori_sappi", kori_sappi)
+	cfg.set_value("peli", "sappi_tiedossa", _sappi_tiedossa)
+	cfg.set_value("peli", "marjapoimuri", marjapoimuri)
+	cfg.set_value("peli", "hyttysmyrkky", hyttysmyrkky)
+	cfg.set_value("peli", "hyttys_day", hyttys_day)
+	var metsapaikat := []
+	for i in mokki_forage.size():
+		var mf: Dictionary = mokki_forage[i]
+		if mf.loytyi or int(mf.regrow) != 0 or mf.has("vaihtuu"):
+			metsapaikat.append([i, int(mf.regrow), mf.loytyi, int(mf.get("vaihtuu", -1))])
+	cfg.set_value("peli", "metsapaikat", metsapaikat)
 	var poimitut := []
 	for i in mokki_forage.size():
 		if mokki_forage[i].taken:
@@ -19910,7 +20269,7 @@ func _update_hud() -> void:
 		_minimap.vaala = mopo_trip.world  # kartta pelaajan alueen mukaan (Neittävä tai Vaala)
 		# Kotipaikalla piilossa oleva mopo ei kartalle; toisen kartan parkkimopo (V-03) reunalle myös mökin tilassa.
 		_minimap.vaala_mopo = mopo_trip.mopo if _in_vaala or mopo_trip.mopo.visible or mopo_trip.mopo_toisella else null
-	_minimap.mokki_forage = mokki_forage if mokki_forage_revealed else []
+	_minimap.mokki_forage = _kartan_marjat()
 	_minimap.show_target = false  # ei tehtäväkohdetta: kauppa ja koti näkyvät kartalla merkkeinä
 	# Kajaanissa ja varuskunnassa kompassi näkyy vain, kun paperikartalle on merkitty oma kohde (paper_map.gd _click).
 	_compass.only_target = state == "in_kajaani" or (state == "in_retki" and _retki_id == "varuskunta")
@@ -20003,7 +20362,7 @@ func inventory_items() -> Array:
 	add.call("halko", "Halko", kota_halot, "Kodan pesään.")
 	for k in food:
 		var icon: String = {"karrella": "karrella", "suklaa": "suklaa", "mustikkapiirakka": "piirakka", "piirakka_kaikilla": "piirakka",
-			"kantarellipannu": "sienipannu", "tattipannu": "sienipannu"}.get(k, k)
+			"kantarellipannu": "sienipannu", "tattipannu": "sienipannu", "sappipannu": "sienipannu"}.get(k, k)
 		add.call(icon, FOODS[k].name, food[k], "T syö", {"food": true, "use": k, "use_label": "syö"})
 	add.call("viina", "Kätköviina", viina_pullot, "Pulloja mökin metsän kätköistä · T ottaa huikan",
 		{"food": true, "use": "viina", "use_label": "ota huikka"})
@@ -20011,7 +20370,11 @@ func inventory_items() -> Array:
 		add.call(k, k.capitalize(), bucket.get(k, 0), "litraa ämpärissä · roskaa %d %% · T syö litran · Eila ja Vaalan ostaja ostavat" % roundi(marja_roska * 100.0),
 			{"food": true, "use": k, "use_label": "syö litra"})
 	for k in MUSHROOMS:
-		add.call(k, k.capitalize(), bucket.get(k, 0), "litraa sienikorissa · paista kesäkeittiön pannulla · Eila ostaa")
+		add.call(k, k.capitalize(), bucket.get(k, 0), "litraa sienikorissa · paista kesäkeittiön pannulla · Eila ostaa"
+			+ (" · joukossa sappitatteja!" if k == "herkkutatti" and _sappi_tiedossa and kori_sappi > 0 else ""))
+	add.call("hyttysmyrkky", "Hyttysmyrkky", hyttysmyrkky, "Suihkausta jäljellä · yksi riittää päiväksi, kun poimit marjoja tai sieniä")
+	if marjapoimuri:
+		add.call("marjapoimuri", "Marjapoimuri", 1, "Puolukat kolme kertaa nopeammin · tuo lehtiä ja raakoja ämpäriin")
 	for k in _laake_keys():
 		add.call("laake_" + _laake_base(k), _laake_label(k), laake.get(k, 0), _laake_desc(k), {"food": true, "use": k, "use_label": "ota"})
 	if klaffipoyta:
@@ -20848,7 +21211,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "marjaostaja", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit":
+				"omakotitalo", "lintubongaus", "marjaostaja", "metsa_poiminta", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
@@ -20859,6 +21222,7 @@ func _maybe_screenshot() -> void:
 			# omakotitalo (#130): Hakakatu 14:n kauppa, sisätila ja aamut (rikos/omakotitalo.gd).
 			# lintubongaus (#111 idea 7): Sahanrannan luontopolku, kiikari ja muistikirja (lintubongaus.gd).
 			# marjaostaja: Vaalan marjanostaja K-Marketin pihalla, punnitus, roskat ja perkaus (marjaostaja.gd).
+			# metsa_poiminta: sienten haku, tattien lähikuva, hyttyset, poimuri, hillasuot ja sappitatit (metsan_antimet.gd).
 			# torimyynti: oma marjapöytä Kajaanin Kauppatorilla, torimaksu ja tinkiminen (torimyynti.gd).
 			# sotku (#111 idea 19): sotilaskodin linjasto, sisar ja varusmiesjono (sotku.gd).
 			# bingo (#111 idea 16): City Bingon bingoilta, kortit, leimat ja huuto (bingo.gd).
@@ -21391,8 +21755,12 @@ func _maybe_screenshot() -> void:
 			# V-240: baarimikon tervehdyskupla (salin yläreunassa) ei jää kellon alle: kuplan ruutualue vs. kello (HUD näkyviin).
 			_testi_hud = true
 			_hud.visible = true
-			await snap.call("_tervehdys.png", 20)
 			var tb: Label3D = siitari_int._bubbles[siitari_int._bartender]
+			for i in 20:  # kupla näkyy 3,2 s: pidetään se esillä kuvaan asti, vaikka ruudut olisivat hitaita
+				await get_tree().process_frame
+				if tb.text != "":
+					tb.set_meta("t", 3.2)
+			await snap.call("_tervehdys.png", 1)
 			var tcam := get_viewport().get_camera_3d()
 			var tp := tcam.unproject_position(tb.global_position)
 			var tls: float = tb.pixel_size * get_viewport().get_visible_rect().size.y / (2.0 * tan(deg_to_rad(tcam.fov) / 2.0))
@@ -27403,6 +27771,13 @@ func _maybe_screenshot() -> void:
 				walker_out.stamina = 100.0
 				for i in 20:
 					await get_tree().physics_frame
+				if f.kind in MUSHROOMS:  # sieni löytyy katsomalla alas (tai seisomalla hetken paikallaan)
+					var haku := 0
+					while not f.loytyi and haku < 900:
+						CamCtl.pitch = -0.6
+						await get_tree().process_frame
+						haku += 1
+					await get_tree().process_frame
 				print("MARJA %s vihje '%s' (tila %s, mökillä %s)" % [f.kind, _hint.text, state, _at_mokki()])
 				var b0 := _bucket_total()
 				await mpress.call("interact")
@@ -27435,7 +27810,7 @@ func _maybe_screenshot() -> void:
 			if _kori_l() < 1 or _ampari_l() < 2:
 				print("TESTI VIKA sienet eivät menneet koriin tai marjat ämpäriin")
 			# Astiat: marjoja 8 l ämpäriin ja sieniä 4 l koriin, toisistaan riippumatta.
-			bucket = {"kantarelli": 3, "herkkutatti": 1, "mustikka": 5, "puolukka": 3}
+			bucket = {"kantarelli": 3, "herkkutatti": 1, "mustikka": 4, "puolukka": 3, "hilla": 1}
 			var tilat_t := [_astia_tilaa("kantarelli"), _astia_tilaa("mustikka")]
 			bucket = {"kantarelli": 3, "mustikka": 2}
 			tilat_t.append_array([_astia_tilaa("herkkutatti"), _astia_tilaa("puolukka")])
