@@ -264,12 +264,16 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   **Käyttö:** marjat syödään ämpäristä (T) tai viedään viinisaaviin. Sieniä ei syödä raakoina:
   kesäkeittiössä ne paistetaan pannulla savustimen tulipesän päällä (E lisää halon, kunnes lämpö on 60 °C, sitten E
   paistaa koko korin, 15 min): litrasta tulee pannullinen kantarelleja voissa tai herkkutatteja (T, eväät häviävät yöllä).
+  Kun savustimessa on saalis, E hoitaa savustinta (halko, valmiiden otto) ja Q (soittokellon näppäin, vaihdettavissa
+  asetuksista) paistaa sienet samalla tulella, kun lämpö on vähintään 60 °C.
   **Myynti:** kauppa-auton Eila ostaa pihatien päässä marjoja ja sieniä noin puolella Vaalan hinnasta (puolukka 0,60,
   mustikka 0,80, hilla 4,20, kantarelli 1,80, herkkutatti 1,50 mk/l) ja enintään 4 l päivässä, koska Neittävällä jokainen poimii itse.
   Rahat ovat rehellisiä ansioita. Kahdesta litrasta mustikoita Eila leipoo piirakan, joka on valmis seuraavalla käynnillä:
   mustikkapiirakka reppuun ja puolikas Santulle (luottamus +2, kerran päivässä). **Vaalan marjanostaja Toivo** seisoo
   K-Market Tervaportin pihan perällä valkoisen pakettiauton vieressä (pöytä, lattiavaaka, laatikkopinot ja kyltti OSTETAAN
-  MARJOJA JA SIENIÄ) klo 14–20. Hän punnitsee kiloina (litra puolukoita 0,65 kg, mustikoita 0,62, hilloja 0,6, kantarelleja 0,35,
+  MARJOJA JA SIENIÄ klo 14–20) klo 14–20. Muulloin auto, pöytä ja Toivo ovat poissa ja ruudussa on vain tolpan kyltti;
+  kesken kaupan Toivo ei lähde. Puhuessa kamera rajautuu ajokaistalta niin, että Toivo, pöytä ja vaaka näkyvät
+  puhelaatikon yläpuolella (`main.gd _ostaja_kamera`). Hän punnitsee kiloina (litra puolukoita 0,65 kg, mustikoita 0,62, hilloja 0,6, kantarelleja 0,35,
   herkkutatteja 0,4) ja maksaa päivän hinnan: perushinta puolukka 1,85, mustikka 2,60, hilla 14,00, kantarelli 10,00 ja herkkutatti
   7,50 mk/kg vaihtelee sadon mukaan ±15 % (sama koko päivän), litralta noin kaksi kertaa Eilan hinta, eikä päivärajaa ole.
   Marjoissa on roskia: jokainen poiminnan räpellys tuo lehtiä ja raakoja (3 % pohja, +3 % räpellykseltä, enintään 30 %,
@@ -1053,8 +1057,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     puku, lippalakki, musta vyö ja messinkinapit) ja soitinkokoonpano ovat arvioita: kuvaa soittokunnasta ei löytynyt.
     Torin rannan puoleinen puurivi ja kaksi isoa kuusta (pelin omaa koristelua) siirrettiin väylän päältä sen viereen.
   - **Oma marjapöytä Kauppatorilla** (Marjat ja sienet, `torimyynti_game.gd`, `kajaani.gd _build_marjapoyta`, `main.gd
-    _start_torimyynti`): torin rannan puoleisessa myyntirivissä vaateteltan ja pakettiautokojun välissä on tyhjä harmaa
-    pukkipöytä ja pahvikyltti TORIPAIKKA 17 · VAPAA · 15 MK. Klo 8–14 kerran päivässä E pöydän edessä maksaa torimaksun
+    _start_torimyynti`): torin rannan puoleisessa myyntirivissä vaateteltan ja pakettiautokojun välissä on klo 8–14 tyhjä
+    harmaa pukkipöytä ja pahvikyltti TORIPAIKKA 17 · VAPAA · 15 MK; muulloin pöytä on viety pois ja vihje kertoo
+    torikaupan ajan (`kajaani.gd set_marjapoyta`). Klo 8–14 kerran päivässä E pöydän edessä maksaa torimaksun
     (15 mk etukäteen) ja levittää ämpärin marjat ja sienikorin sienet pöydälle: marjat valkoisissa ämpäreissä, sienet
     pajukorissa, pahviset hintalaput (puolukka 2,00, mustikka 2,60, hilla 14,00, kantarelli 6,00 ja herkkutatti 5,00 mk/l, noin 1,6
     kertaa Vaalan ostajan litrahinta), litranmitta ja paperipussit. Peli on pelimaailmassa 3D:nä: pelaajan hahmo seisoo
@@ -1066,8 +1071,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     kolikot), muuten ostaja korottaa puoliväliin rajaansa ja kärsivällisyys (kuplan palkki) vähenee, ja loppuun kulunut
     kärsivällisyys vie ostajan pois. Roskaiset marjat (yli 8 %) ostaja huomaa, ja raja laskee 1,5 kertaa roskaosuuden.
     Myynti päättyy, kun tavara loppuu tai kahdeksan ostajaa on käynyt (F tai Esc pakkaa pöydän kesken): myymättömät
-    palaavat ämpäriin ja koriin, tulot ovat rehellisiä ansioita, ja kello kulkee pelin ajan lisäksi 20 min ja 8 min
-    ostajaa kohti.
+    palaavat ämpäriin ja koriin, tulot ovat rehellisiä ansioita, ja kello kulkee pelin aikana kuten muissa minipeleissä;
+    pakatessa se täytetään pystytyksen ja punnituksen kestoon (20 min ja 8 min ostajaa kohti), jos peli oli sitä
+    lyhyempi (sama tapa kuin Keisarin kyydissä ja salibandyssa).
     Keksittyä: toripaikka, maksu, hinnat (V-282), ostajat ja repliikit.
   - **Muikkukeittokoju Kauppatorilla** (#111 idea 13, `keitto_game.gd`, `kajaani.gd _build_tori`, `main.gd
     _start_keitto`): torin rannan puoleisella reunalla keskimmäisten penkkien välissä on sinivalkoraitainen katos ja
