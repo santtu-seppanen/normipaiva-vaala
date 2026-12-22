@@ -407,8 +407,11 @@ Kiinteät pisteet lasketaan mukaan, ja syvyys on karkea (V-303): se on regressio
 -rivit: ihon läpimeno enintään 5 mm paistetusta verkosta `pyyttoni.gd syvyys_iho`, kierroksia vähintään 1, venymä,
 kierrosten väli, nopeus, kämmenten rako), 3 vastaamatta jättäminen (Rami), 4 poistuminen kesken ja uusi päivä, 7 happi
 loppuu ja luovutus, 5 pelastus botilla ja ohjaimen säännöt (`KUR RAJAUS`: kaula keskellä, kierre 85–165 px, päät ja
-käsi ruudulla; `KUR KESTO`), 6 palkinnot, alennus tiskillä, reppu ja tallennus.
-Kuvat `<polku>_kur_*.png` (noin 40). Ympäristö: `KUR_OSAT=2,5` ajaa vain osat,
+käsi ruudulla; `KUR KESTO`), 6 palkinnot, alennus tiskillä, reppu ja tallennus, 8 ennakko kesken lavaesityksen
+riisumisen (`KUR kesken riisumisen` -rivit: solmulla keskeytetty riisuminen perutaan ja yläosa jää päälle, kädessä oleva
+yläosa heitetään lavalle ja laput näkyvät, kädet palaavat alle 2,5 m/s, kierteet takaisin kyynärvarsille, joka ruudussa
+yläosa piilossa => laput näkyvissä; kuvat `_kur_riisu_<solmu|kadessa>_<ennen|paluu|jalkeen>`).
+Kuvat `<polku>_kur_*.png` (noin 46). Ympäristö: `KUR_OSAT=2,5` ajaa vain osat,
 `KURISTUS_VIDEO=1 tools/testit/aja.sh --video scene kaarme_kuristus` tekee videon hälytyksestä pelastukseen botin pelaamana.
 Käärmeen kierre: kaulan, hiusten, hartioiden ja rinnan pinta mitataan kerran paistetusta verkosta kulma- ja korkeustauluihin
 (`pyyttoni.gd _mittaa_kaula`, noin 80 ms), joissa putken säde on mukana; kierre on venymätön spiraali, joka sulkeutuu ja kuoriutuu.

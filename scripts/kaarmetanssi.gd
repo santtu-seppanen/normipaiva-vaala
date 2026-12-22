@@ -46,6 +46,7 @@ const SHIMMY := [0.07, 0.05, 0.07]  # rad: rinnan kierto, sivutaivutus, solislui
 const KULMA_R := deg_to_rad(-38.0)  # tanssijan oikea käsi kierteellä (0 = kurkun edessä, + = vasen)
 const KULMA_L := deg_to_rad(38.0)
 const OMA_SYKLI := 4.7  # s puristuksesta puristukseen ilman peliä
+const PERU_NOPEUS := 1.25  # keskeytetyn riisumisen aikajana taaksepäin tällä nopeudella (_peru)
 
 var ch: Node3D
 var snake: MeshInstance3D
@@ -68,6 +69,10 @@ var _head := Vector3.ZERO
 var _side_r := Vector3.RIGHT
 var _knot := Vector3.ZERO  # yläosan selkäsolmu lepoasennon verkon avaruudessa (spine_03 kantaa)
 var _tassel_mode := -1
+var _r_viim := {}  # riisumisen viimeisimmät käsien kohteet (_strip_targets)
+var _irti := 0.0  # 1 -> 0: kädet palaavat keskeytetyn riisumisen asennosta (_keskeyta_show)
+var _peru := false  # riisumisen aikajana taaksepäin: kädet palaavat samaa reittiä (_keskeyta_show)
+var _pito := 0.0  # 1 -> 0: asento A pidetään peruutuksen ajan ja vapautetaan sen jälkeen pehmeästi asentoon B
 
 
 var _wk := 0.0  # kuristusasennon paino
@@ -111,6 +116,9 @@ func new_show() -> void:
 	_cloth_i = 0
 	_thrown = false
 	_tassel_mode = -1
+	_irti = 0.0
+	_peru = false
+	_pito = 0.0
 	if ch.has_method("set_top_visible"):
 		ch.set_top_visible(true)
 	if prop != null:
@@ -143,17 +151,23 @@ func _start_strip() -> void:
 	vaihe.emit("riisuu")
 
 
-## Kuristus keskeyttää esityksen (ennakko, aloita_kuristus). Jos yläosa on vielä päällä, riisuminen perutaan ja yläosa
-## jää päälle. Jos se on kädessä, se heitetään lavan reunalle. Riisuttu pysyy riisuttuna (laput näkyvät), ja tupsut
-## rauhoittuvat. Esitys ja riisuminen etenevät vain tilassa "tanssi"; palauta() aloittaa esityksen alusta.
-func _keskeyta_show() -> void:
+## Kuristus keskeyttää esityksen (ennakko, aloita_kuristus). Jos yläosa on vielä päällä, riisuminen perutaan: kädet
+## palaavat samaa reittiä sivukautta tanssiin (aikajana taaksepäin, _peru), ja yläosa jää päälle. Kädessä oleva yläosa
+## heitetään lavan reunalle, ja käsi palaa 0,8 s:ssa tanssiin (_irti). Riisuttu pysyy riisuttuna (laput näkyvät), ja
+## tupsut rauhoittuvat. kova (aloita_kuristus ilman ennakkoa): ei peruutusta, kädet palaavat suoraan. Esitys ja
+## riisuminen etenevät vain tilassa "tanssi"; palauta() aloittaa esityksen alusta.
+func _keskeyta_show(kova := false) -> void:
 	if prop != null and prop.state == Rekvisiitta.HELD:
 		_thrown = true
 		prop.release(_land_point(), R_FLY)
-	if _strip >= 0.0 and ch.has_method("top_visible") and ch.top_visible():
+	if _strip > 0.0 and _strip < R_OFF and not kova:
+		_peru = true
+		_pito = 1.0
+	elif _strip >= 0.0 and _strip < R_BACK and not _r_viim.is_empty():
+		_irti = 1.0
+		_peru = false
+	if _strip >= 0.0 and not _peru and ch.has_method("top_visible") and ch.top_visible():
 		_strip = -1.0
-	snake.slide_l = 0.0
-	snake.slide_r = 0.0
 	_tassels(0, 0.0)
 
 
@@ -180,7 +194,7 @@ func ennakko() -> void:
 
 
 func aloita_kuristus() -> void:
-	_keskeyta_show()
+	_keskeyta_show(true)
 	tila = "kuristus"
 	_kt = 0.0
 	kiristys = 0.0
@@ -279,8 +293,17 @@ func _process(delta: float) -> void:
 		if _show >= SHOW_T:
 			vaihe.emit("loppu")
 			new_show()
-	if _strip >= 0.0 and show_on:
-		_strip += delta
+	if _peru:
+		_strip -= delta * PERU_NOPEUS
+		if _strip <= 0.0:
+			_strip = -1.0
+			_peru = false
+			snake.slide_l = 0.0
+			snake.slide_r = 0.0
+	else:
+		_pito = move_toward(_pito, 0.0, delta / 1.0)
+		if _strip >= 0.0 and show_on:
+			_strip += delta
 	_we = move_toward(_we, 1.0 if tila == "ennakko" else 0.0, delta / 1.2)
 	_wk = move_toward(_wk, 1.0 if tila == "kuristus" else 0.0, delta / 0.9)
 	var F := Vector3(0, 0, -1)
@@ -289,7 +312,7 @@ func _process(delta: float) -> void:
 	var sl := -_side_r
 	var wk := smoothstep(0.0, 1.0, _wk)
 	var k := (1.0 if dancing else 0.25) * (1.0 - wk)
-	var s := _strip if show_on else -1.0
+	var s := _strip if show_on or _peru else -1.0
 	var tassel := s >= R_BACK
 	# Lantio kahdeksikkoa, yläkroppa vastaan (Tanssiliike). Tupsuliikkeessä lantio kiertää ympyrää ja rinta shimmyää.
 	var env := 0.0
@@ -328,7 +351,7 @@ func _process(delta: float) -> void:
 		_kuristus_asento(wk)
 	elif _we > 0.0:
 		ch.set_override("Head", U, -0.35 * smoothstep(0.0, 1.0, _we) * signf(sr.x))  # vilkaisu käärmeeseen (oikealle)
-	var b := maxf(pose_w(), smoothstep(0.0, 1.0, _we))
+	var b := maxf(pose_w(), smoothstep(0.0, 1.0, _we)) * (1.0 - smoothstep(0.0, 1.0, _pito))
 	# Kädet: A sivuilla (käärme käsivarsilla), B vasen ylhäällä ja oikea kasvojen edessä.
 	var la := _sh_l + sl * 0.46 + F * 0.2 - U * 0.14
 	var lb := _head + U * 0.3 + sl * 0.1 + F * 0.06
@@ -356,6 +379,7 @@ func _process(delta: float) -> void:
 	var row := 0.0
 	if s >= 0.0 and s < R_BACK:
 		var r := _strip_targets(s, lt, rt, lpole, rpole)
+		_r_viim = r
 		lt = r.lt
 		rt = r.rt
 		lpole = r.lpole
@@ -368,6 +392,22 @@ func _process(delta: float) -> void:
 		var hs := _sh_r + sr * 0.3 + F * 0.26 + U * 0.04 + Vector3(0.03 * sin(_t * 1.3), 0.02 * sin(_t * 0.9), 0.0)
 		hp = hp.lerp(hs, r.away)
 		look = look.slerp((F + sr * 0.2).normalized(), r.away)
+	elif _irti > 0.0:
+		_irti = move_toward(_irti, 0.0, delta / 0.8)
+		var e := smoothstep(0.0, 1.0, _irti)
+		lt = lt.lerp(_r_viim.lt, e)
+		rt = rt.lerp(_r_viim.rt, e)
+		lpole = lpole.lerp(_r_viim.lpole, e)
+		rpole = rpole.lerp(_r_viim.rpole, e)
+		lorient = _r_viim.lorient
+		rorient = _r_viim.rorient
+		low = float(_r_viim.low) * e
+		row = float(_r_viim.row) * e
+		snake.slide_l = move_toward(snake.slide_l, 0.0, delta / 0.8)
+		snake.slide_r = move_toward(snake.slide_r, 0.0, delta / 0.8)
+		if _irti <= 0.0:
+			snake.slide_l = 0.0
+			snake.slide_r = 0.0
 	if wk <= 0.0:
 		ch.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", lt, lpole)
 		ch.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", rt, rpole)
