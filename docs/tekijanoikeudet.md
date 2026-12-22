@@ -74,7 +74,8 @@
   Rantarosvo_1990.jpg sekä artikkeli Rantarosvo (CC BY-SA 4.0), vaunut.org:n Tk3 1112 -kuvat 2000–2020 (Teemu Vehkaoja,
   Toni Aitta, Olavi Huotari, Ari-Pekka Lanne, Seppo Rahja). Kuvia ei ole repossa, vain niistä tehdyt mallit.
 - Mökin ympäristö (`assets/mokki/kartta.json`): © OpenStreetMap-tekijät (ODbL) ja korkeudet Maanmittauslaitoksen
-  korkeusmalli 2 m (CC BY 4.0, lehti R4333D, 2023; Kapsin peilistä).
+  korkeusmalli 2 m (CC BY 4.0, lehti R4333D, 2023; Kapsin peilistä). Kävelyalueen kolme suota (hillapaikat):
+  Maanmittauslaitoksen maastotietokanta (CC BY 4.0, lehti R4333L, Kapsin peilistä).
   (`assets/music/normipaiva.mp3`; voimakkuus Asetukset → Ääni → Musiikki).
   Karaokeversion soittoraita (`assets/music/normipaiva_lyhyt.mp3`: lyhennetty ja ristiinhäivytetty
   `normipaiva_soitto.mp3`, laulu erotettu Demucsilla) ja ajoitetut sanat (`assets/music/normipaiva_sanat_lyhyt.json`,

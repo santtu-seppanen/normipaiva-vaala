@@ -696,6 +696,8 @@ func _patch_mokki_ground_compute(M: GDScript) -> void:
 					_codes[q] = WATER
 				elif M.in_field(lp):
 					_codes[q] = FIELD  # mökin OSM-pellot (Kaisuan tila): ei puita, pellon maankäyttö
+				elif _codes[q] in [WATER, FOREST] and M.in_bog(lp):
+					_codes[q] = BOG  # kävelyalueen suot (MML): hillamaat Likasen rannalla
 				elif _codes[q] == WATER:
 					_codes[q] = FOREST
 	# Haarat (Neittäväntie) kulkevat mökin järvien ja lampien poikki: tie nostetaan penkereelle (korkeus = tien oma, koodi
@@ -1721,7 +1723,7 @@ func _build_terrain() -> void:
 	var pal := {
 		FOREST: [Color(0.28, 0.32, 0.17), Color(0.5, 0.48, 0.32), 0.0],
 		FIELD: [Color(0.45, 0.5, 0.25), Color(0.6, 0.62, 0.32), 0.0],
-		BOG: [Color(0.4, 0.38, 0.22), Color(0.55, 0.45, 0.3), 0.0],
+		BOG: [Color(0.3, 0.33, 0.14), Color(0.48, 0.45, 0.21), 0.0],  # rahkaa ja saraa: kellanvihreää ja ruosteista
 		WATER: [Color(0.3, 0.3, 0.22), Color(0.42, 0.4, 0.3), 0.3],
 		YARD: [Color(0.3, 0.42, 0.18), Color(0.42, 0.52, 0.24), 0.2],
 		SHOULDER: [Color(0.5, 0.46, 0.38), Color(0.62, 0.58, 0.48), 1.0],
@@ -1897,7 +1899,7 @@ func _coarse_road_low(lods: Array) -> Dictionary:
 
 ## Maaston lohko ruuduista [i0, i1] x [j0, j1] askeleella st (1, 2 tai 4); harvoilla tasoilla helma reunoille.
 const TCHUNK := 32
-const TERRAIN_CACHE_VERSION := 2  # nosta, kun lohkojen laskenta muuttuu
+const TERRAIN_CACHE_VERSION := 3  # nosta, kun lohkojen laskenta muuttuu
 const TLOD := [320.0, 700.0]
 
 

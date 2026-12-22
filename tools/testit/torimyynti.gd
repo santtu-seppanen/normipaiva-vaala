@@ -87,6 +87,10 @@ func run() -> void:
 	_ok(kj.spots.has("torimyynti") and kj.marjapoyta != null, "oma toripaikka ja E-paikka torilla")
 	if not kj.spots.has("torimyynti"):
 		return
+	if "--osa=sappi" in OS.get_cmdline_user_args():  # vain viiden lajin pöytä ja sappitatit
+		await _sappipaiva()
+		print("TO valmis, vikoja %d" % vikoja)
+		return
 	var poyta: Node3D = kj.marjapoyta
 	var at: Vector3 = kj.spots.torimyynti[0]
 	var pg: Transform3D = poyta.global_transform
@@ -294,6 +298,50 @@ func run() -> void:
 	g._end(false)
 	await _frames(6)
 	_ok(main._tori_game == null and main.bucket.is_empty(), "loppuruudusta pois, ämpäri tyhjä")
+	await _sappipaiva()
 	main.bucket = bucket0
 	main.marja_roska = roska0
 	print("TO valmis, vikoja %d" % vikoja)
+
+
+## Kaikki viisi lajia pöydällä, hillan isompi hinta-askel ja sappitatit: asiakas tunnistaa ne, tatit lähtevät myynnistä.
+func _sappipaiva() -> void:
+	main.day += 1
+	main.clock_min = 9.0 * 60.0
+	main.bucket = {"puolukka": 2, "mustikka": 3, "hilla": 3, "kantarelli": 1, "herkkutatti": 3}
+	main.marja_roska = 0.03
+	main.kori_sappi = 1
+	main.money = 50.0
+	main.kajaani.block_interact()
+	main._on_kajaani_acted("torimyynti")
+	await _frames(6)
+	var g = main._tori_game
+	_ok(g != null, "viiden lajin toripäivä alkoi")
+	if g == null:
+		return
+	g.rig([["turisti", "hilla", 2], ["kokki", "herkkutatti", 1], ["mummo", "hilla", 1]])
+	var xs: Array = Game.LAJIT.map(func(k: String) -> float: return g.goods_node(k).position.x)
+	print("TO viisi astiaa: %s" % str(xs))
+	for i in range(1, xs.size()):
+		if float(xs[i]) - float(xs[i - 1]) < 0.34:
+			_vika("astiat %d ja %d liian lähekkäin (%.2f m)" % [i - 1, i, float(xs[i]) - float(xs[i - 1])])
+	await _frames(20)
+	_ok(await _poydalla(g), "turisti hillaostoksilla")
+	_ok(is_equal_approx(float(g.state().pyynto), 14.0), "hillan hintalappu 14,00 mk/l")
+	g.set_raja(16.0, 11.0)
+	g.press("forward")
+	_ok(is_equal_approx(float(g.state().pyynto), 14.5), "hillan pyyntö liikkuu 50 pennin askelin (%.2f)" % float(g.state().pyynto))
+	await _snap("viisi_lajia")
+	g.press("interact")
+	_ok(await _wait(g, func() -> bool: return int(g.state().kaupat) == 1), "hillat myyty")
+	_ok(is_equal_approx(float(g.state().tulot), 29.0), "2 l × 14,50 mk (%.2f)" % float(g.state().tulot))
+	_ok(await _wait(g, func() -> bool: return g.sappi_huomattu), "kokki tunnisti sappitatin")
+	await _frames(3)
+	print("TO sappi: kupla '%s', varasto %s" % [g._bubble, g.state().varasto])
+	_ok(String(g._bubble).contains("sappitatti") and int(g.state().varasto.herkkutatti) == 0 and int(g.state().kaupat) == 1, "tatit pois myynnistä")
+	await _snap("sappitatti")
+	g.quit()
+	await _frames(6)
+	print("TO sappipäivän jälkeen: %s, sappi %d, viesti '%s'" % [main.bucket, main.kori_sappi, main._msg.text])
+	_ok(int(main.bucket.get("herkkutatti", 0)) == 2 and main.kori_sappi == 0 and int(main.bucket.get("hilla", 0)) == 1,
+		"sappitatit roskiin, loput takaisin koriin")
