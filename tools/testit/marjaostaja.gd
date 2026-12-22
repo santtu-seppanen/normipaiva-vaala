@@ -87,7 +87,8 @@ func run() -> void:
 	main._on_vaala_door("marjaostaja")
 	await _frames(2)
 	_ok(not main._talk_box.is_open(), "aamulla ei puhetta")
-	main.clock_min = 15.0 * 60.0
+	# V-320: aamulla auto, pöytä ja Toivo ovat poissa, kyltti jää (vaala.gd set_marjaostaja, main.gd _vaala_logic).
+	_ok(vl._marja_koju != null and not vl._marja_koju.visible, "klo 9 koju poissa")
 	# Kuvat: koju ajokaistalta ja vaaka lähempää. Ostajan katse = ajokaistalle (hahmon etu -Z).
 	var bp: Vector3 = vl.marja_ostaja.global_position
 	var fwd: Vector3 = -vl.marja_ostaja.global_basis.z
@@ -99,6 +100,10 @@ func run() -> void:
 	await _frames(4)
 	var cam := _cam(bp + fwd * 7.0 + right * 2.2 + Vector3(0, 2.0, 0), bp + fwd * 0.8 + right * 1.0 + Vector3(0, 1.1, 0), 62.0)
 	await _frames(8)
+	await _snap("koju_kiinni")
+	main.clock_min = 15.0 * 60.0
+	await _frames(6)
+	_ok(vl._marja_koju.visible, "klo 15 koju paikalla")
 	await _snap("koju")
 	var vg: Vector3 = vl.to_global(vl.marja_vaaka)
 	cam.queue_free()
@@ -156,6 +161,7 @@ func run() -> void:
 	_ok(opts.any(func(o): return o.id == "ostaja_perkaa") and ["puolukka", "mustikka", "kantarelli", "herkkutatti"].all(
 		func(k): return opts.any(func(o): return o.id == "ostaja_" + k)), "valikossa perkaus ja jokainen laji")
 	await _frames(4)
+	_ok(is_instance_valid(main._ostaja_cam) and main._ostaja_cam.current, "puhekamera kojulla")
 	await _snap("puhe")
 	var odota_mk := func(k: String, roska: float) -> float:
 		return snappedf(int(main.bucket[k]) * float(main.TIHEYS[k]) * main._ostaja_hinta(k) * (1.0 - roska), 0.05)
@@ -196,6 +202,7 @@ func run() -> void:
 	_ok(absf(float(cfg.get_value("peli", "roska", -1.0)) - main.marja_roska) < 0.001, "roskat tallessa")
 	main._talk_box.close()
 	await _frames(4)
+	_ok(not is_instance_valid(main._ostaja_cam), "puhekamera pois puheen jälkeen")
 	main.bucket = bucket0
 	main.marja_roska = roska0
 	print("MO valmis, vikoja %d" % vikoja)
