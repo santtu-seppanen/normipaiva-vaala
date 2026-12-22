@@ -1,6 +1,6 @@
 extends Node
 ## Kirjastoauto Neittävän pihatien päässä (#111 idea 4): scripts/kirjastoauto.gd, kirjastoauto_game.gd,
-## main.gd _kirjastoauto_logic ja _start_kirjastoauto. Ajo: aja.sh scene kirjastoauto (kuvat <polku>_kirjastoauto_*.png).
+## main.gd _kirjastoauto_logic ja _start_kirjastoauto. Ajo: aja.sh scene kirjastoauto --nopea (kuvat <polku>_kirjastoauto_*.png).
 ## Tarkistaa: auto ei tule muuna päivänä eikä ennen kauppa-autoa, tulo keskiviikkona (kuljettaja ratissa), pysäkki (ovi
 ## auki, Maire oven vieressä, vihje), puhevalikko, hyllypelin vaiheet (palautus, varaus vihjeineen, Hilja edessä ja
 ## "anteeksi", väärä kirja, oikea kirja, oma laina, loppu), selän leveys ruudulla, palkinnot, repun laina ja lukeminen,
@@ -37,8 +37,15 @@ func _frames(n := 4) -> void:
 
 
 func _snap(suffix: String) -> void:
+	var piirto := RenderingServer.render_loop_enabled  # --nopea: piirto päällä vain kuvan ajan
+	RenderingServer.render_loop_enabled = true
+	get_viewport().disable_3d = false
+	if not piirto:
+		await _frames(2)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	RenderingServer.render_loop_enabled = piirto
+	get_viewport().disable_3d = not piirto
 	print("kuva ", suffix)
 
 
@@ -261,11 +268,15 @@ func run() -> void:
 	g.set_cursor(wc.x, wc.y)
 	await _frames(30)
 	tl = g.time_left()
+	# Toinen vihje tulee myös ajan mukaan (Game.HINT_AT, 14 s): Hiljan odotukset voivat ehtiä viedä sen, joten väärä
+	# kirja antaa seuraavan vihjeen siitä, mihin oli päästy.
+	var h0: int = g.hints()
 	g.press("interact")
 	await _frames(3)
-	_ok(g.wrongs() == 1 and g.hints() == 2, "väärä kirja: virhe ja toinen vihje (%d, %d)" % [g.wrongs(), g.hints()])
+	_ok(g.wrongs() == 1 and g.hints() == mini(h0 + 1, 3), "väärä kirja: virhe ja seuraava vihje (%d, vihjeet %d -> %d)" % [g.wrongs(), h0, g.hints()])
 	_ok(tl - g.time_left() >= Game.WRONG_COST - 0.1, "väärä kirja vie %.0f s (%.1f)" % [Game.WRONG_COST, tl - g.time_left()])
-	_ok(g.bubble().contains("selkä"), "toinen vihje kertoo selän värin ('%s')" % g.bubble())
+	_ok(g.bubble().contains(g._hint_text(mini(h0, 2))), "väärän kirjan jälkeen Maire antaa vihjeen ('%s')" % g.bubble())
+	_ok(g._hint_text(1).contains("selkä"), "toinen vihje kertoo selän värin ('%s')" % g._hint_text(1))
 	await _frames(10)
 	await _snap("vaara")
 
@@ -317,7 +328,9 @@ func run() -> void:
 
 	# --- Lainan lukeminen repusta: kerran päivässä.
 	var c1: float = main.clock_min
+	main.tilat.add("stressi", -0.3 - main.tilat.value("stressi"))  # keskelle, jotta muutos näkyy kumpaankin suuntaan
 	main.use_item("kirjastokirja")
+	_ok(main.tilat.value("stressi") > -0.3, "lukeminen rauhoittaa (stressi %.2f, suurempi on parempi)" % main.tilat.value("stressi"))
 	_ok(is_equal_approx(main.clock_min - c1, 30.0) and main._msg.text.contains("Luit puoli tuntia"), "lukeminen: puoli tuntia ('%s')" % main._msg.text)
 	main.use_item("kirjastokirja")
 	_ok(is_equal_approx(main.clock_min - c1, 30.0) and main._msg.text.contains("luit jo tänään"), "toinen lukukerta samana päivänä ei kulu ('%s')" % main._msg.text)
