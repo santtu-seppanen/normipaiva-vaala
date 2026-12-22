@@ -55,6 +55,20 @@ ja kalan pyristely `airo` ja `airo_kova`, lyönti vartaloon `isku`, pingispallo 
 salissa `aplodit_sali`, radion jääkiekkoyleisö `yleiso`, kinojen kone `projektori`, Keisarintien kiesit `hevonen`, haulikko
 `haulikko` ja `haulikko_lataus`, karhu ja hirvi omina ääninään, ampiaispesä `ampiaiset` ja pisto `ampiainen`.
 
+## Palauteäänet (ehdokkaat, ei vielä pelissä)
+
+Äänet, jotka eivät kuulu ympäristöstä: tulokset, tarina, varoitukset ja käyttöliittymä. Ne tehdään kanteleella,
+haitarilla, huuliharpulla, puukapuloilla ja paperilla, ja jokaisesta on 1–4 muunnelmaa.
+
+- `python3 tools/aanet/rakenna_palaute.py KANSIO [kohta ...]` tekee ehdokkaat (48 kHz, 24 bittiä, stereo; tarvitsee
+  numpyn, scipyn ja ffmpegin, noin 35 s). Tavoitetasot ovat `kohta()`-kutsuissa: iso voitto −17 LUFS, valikossa
+  liikkuminen −34 LUFS.
+- Soittimet ovat `tools/aanet/soittimet.py`:ssä. Ne lasketaan, ulkoisia äänitteitä ei ole; paperi leikataan pelin omista
+  sivunkäännöistä (`paperi_*.ogg`, CC0).
+- Sävellaji a-molli, tempo 147,5 ja sointukulku ovat tunnarista, sävelmät omia.
+- Kohdat: onnistuminen, voitto, virhe, havio; idea, tehtava, legenda, luku, paiva; vaara, aika, huono_olo; liike,
+  valinta, puhe, poiminta, viesti, mittari (muunnelma 0 nousee, 1 laskee).
+
 ## Testit
 
 - `tools/testit/aja.sh --headless tscn tools/testit/aanet.tscn` (noin 10 s): jokainen kutsuttu nimi löytyy ja tiedosto latautuu,
