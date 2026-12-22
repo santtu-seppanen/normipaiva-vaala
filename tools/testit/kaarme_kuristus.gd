@@ -1,16 +1,22 @@
 extends Node
 ## Maken kuristus (Titty Twister, docs/pelin-sisalto.md): main.gd _kuristus_*, scripts/maken_kuristus.gd, kuristus_game.gd,
-## pyyttoni.gd tila "kurista", kaarmetanssi.gd. Ajo: tools/testit/aja.sh scene kaarme_kuristus
+## pyyttoni.gd tila "kurista", kaarmetanssi.gd, kabinetti_show.gd. Ajo: tools/testit/aja.sh scene kaarme_kuristus
 ## (kuvat <polku>_kur_*.png), video: KURISTUS_VIDEO=1 tools/testit/aja.sh --video scene kaarme_kuristus.
 ## Osat: 1 laukaisuehdot, 2 ennakko ja kierre (läpimeno, venymä, kierrokset, kämmenet), 3 vastaamatta jättäminen (Rami),
 ## 4 poistuminen kesken, 5 pelastus botilla ja ohjaimen säännöt, 6 palkinnot ja tallennus, 7 epäonnistumiset,
-## 8 kuristus keskeyttää lavaesityksen riisumisen (kaarmetanssi.gd _keskeyta_show, docs/tupsut.md).
+## 8 kuristus keskeyttää lavaesityksen riisumisen (kaarmetanssi.gd _keskeyta_show, docs/tupsut.md),
+## 9 kabinetin yksityisesitys pelastuksen palkintona (kabinetti_show.gd): kahdeksan vaihetta, läpimenot, kämmenraot,
+## suukon rako, sisältövahti joka ruudulla (myös videossa), "jää"- ja "kiitä"-valinta.
 ## KUR_OSAT=1,2,5 ajaa vain osat.
 
 const Asento := preload("res://tools/testit/asento.gd")
+const B := preload("res://scripts/build.gd")
+const Kalusteet := preload("res://scripts/kalusteet.gd")
+const Mpfb := preload("res://scripts/mpfb_rig.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Rekvisiitta := preload("res://scripts/bikini_rekvisiitta.gd")
+const Show := preload("res://scripts/kabinetti_show.gd")
 
 const IHO_MM := 5.0
 const HIUS_MM := 30.0  # hiukset painuvat (HIUS_PAINUMA 12 mm) ja heiluvat pään mukana
@@ -25,6 +31,9 @@ var kb
 var cam: Camera3D
 var _rako_osa := ""  # _kasi_rako: syvin käden luu ja käärmeen kohta
 var _nivel_id := {}
+var _show_id := {}  # kabinetin hahmot: nivelrajan rajaus on vika
+var _show_nivel := []  # kabinetin NIVELRAJA-avaimet vaiheineen (_nivelvaihe)
+var _kellojalki := []  # kabinetin kello vaiheittain (_nivelvaihe): tulostetaan, jos kulunut aika ei täsmää
 
 
 func _vika(t: String) -> void:
@@ -95,6 +104,8 @@ func _uusi_ilta() -> void:
 	main._kuristus_day = -1
 	main._kuristus_t = -1.0
 	main._kuristus_odotus = -1.0
+	main._kabinetti_day = -1
+	kb.kabinetti_auki(false)
 	kb.stage_snake.palauta()
 	main.clock_min = 22.5 * 60.0
 	kb.walker.position = Vector3(0.5, 0, -1.8)
@@ -142,6 +153,8 @@ func run() -> void:
 		await _pelastus()
 	if _osa(6):
 		await _tallennus()
+	if _osa(9):
+		await _kabinetti()
 	_nivelraportti()
 	_puheaanet()
 	print("KUR valmis: %s" % ("ei vikoja" if vikoja == 0 else "[%d vikaa]" % vikoja))
@@ -541,6 +554,7 @@ func _pelastus() -> void:
 	_ok("kaarme_pelastus" in main.tilat.firsts, "ensikerta kaarme_pelastus kirjattu")
 	_ok(int(main.endings.counts.get("maken_kesyttaja", 0)) >= 1, "legendaarinen hetki Maken kesyttäjä")
 	_ok(main.has_tt_kortti, "kanta-asiakaskortti")
+	_ok(kb.spots.has("kabinetti") and main._kabinetti_day == main.day, "kabinetti auki tänä iltana")
 	_ok(is_equal_approx(main._kaj_hinta("titty_twister", "tuoppi"), 0.7 * float(main.KAJ_TISKIT.titty_twister.menu.tuoppi[1]))
 		and is_equal_approx(main._kaj_hinta("domino", "tuoppi"), float(main.KAJ_TISKIT.domino.menu.tuoppi[1])), "alennus vain Titty Twisterissä (%.2f)" % main._kaj_hinta("titty_twister", "tuoppi"))
 	var repussa := false
@@ -641,7 +655,7 @@ func _epaonnistumiset() -> void:
 	await _snap("epaonnistui")
 	await _odota(func() -> bool: return main._kuristus_game == null, 8.0, "pelin loppu")
 	_ok(not tulos.is_empty() and tulos[0][0] == "portsari", "tulos portsari")
-	_ok(main.has_tt_kortti == kortti0, "ei korttia")
+	_ok(main.has_tt_kortti == kortti0 and not kb.spots.has("kabinetti"), "ei korttia eikä kabinettia")
 	_ok(not kb.busy and kb.walker.visible and kb.walker.controls_enabled, "ohjaus palasi")
 	await _odota(func() -> bool: return kb.kuristus._ajo == null, 25.0, "Rami ovelle")
 	g = await _peli_alkaa()
@@ -657,6 +671,285 @@ func _epaonnistumiset() -> void:
 	await _odota(func() -> bool: return kb.kuristus._ajo == null, 25.0, "Rami ovelle")
 
 
+# --- 9 Kabinetti -------------------------------------------------------------------
+
+var _sis_ruutuja := 0
+var _sis_paljas := 0
+var _sis_rikkeet := 0
+
+
+func _ready() -> void:
+	process_priority = 1000  # vahti ruudun viimeisenä: show'n ja testin kamera ovat jo paikallaan
+
+
+func _process(_delta: float) -> void:
+	if main != null and kb != null:
+		_sisalto()
+
+
+## Sisältövahti joka ruudulla show'n omasta vahdista riippumatta: alaosa näkyvissä, ei Genitals-verkkoa, ja yläosan ollessa
+## pois nännilaput näkyvät. Laput peittävät (tupsuvaiheessa tarkistetaan T.coverage), joten tanssija saa näkyä edestä
+## (käyttäjän päätös 2026-12-22; suunnitelman kohta 6 vaati alun perin kameran tanssijan taakse). Musta ruutu ja
+## piilotettu tanssija ohitetaan.
+func _sisalto() -> void:
+	var s = main._kabinetti_show
+	if s == null or not is_instance_valid(s) or s._d == null or not (s._d as Node3D).is_visible_in_tree():
+		return
+	if s._musta != null and s._musta.color.a >= 0.99:
+		return
+	var vc := get_viewport().get_camera_3d()
+	if vc == null:
+		return
+	_sis_ruutuja += 1
+	var d: Node3D = s._d
+	var osat: Dictionary = Mpfb.meshes(d.skeleton)
+	var syy := ""
+	if not (osat.has("Pants_bikini") and (osat.Pants_bikini as Node3D).visible):
+		syy = "alaosa piilossa"
+	elif osat.has("Genitals"):
+		syy = "Genitals-verkko"
+	elif not d.top_visible():
+		_sis_paljas += 1
+		if d.tupsut == null or not d.tupsut.pasty_visible():
+			syy = "yläosa pois ilman lappuja"
+	if syy != "":
+		_sis_rikkeet += 1
+		if _sis_rikkeet <= 6:
+			_vika("KUR SISÄLTÖ: %s (%s %.2f s, kamera %s)" % [syy, s._vaihe, s._vt, "show" if vc == s._cam else "testi"])
+
+
+func _kabinetti() -> void:
+	print("KUR --- 9 kabinetti")
+	if main._kabinetti_day != main.day:  # osa ajettu yksin: pelastus (osa 5) avaa kabinetin
+		_uusi_ilta()
+		main._kabinetti_day = main.day
+	kb.kabinetti_auki(true)
+	main.tilat.firsts.erase("kabinetti")
+	main.clock_min = 22.75 * 60.0
+	_sis_ruutuja = 0
+	_sis_paljas = 0
+	_sis_rikkeet = 0
+	kb.walker.position = kb.spots.kabinetti[0]
+	await _frames(6)
+	_ok(kb.spot == "kabinetti" and kb.hint.contains("Kabinetti"), "kabinetin piste \"%s\"" % kb.hint)
+	await _snap("kabinetti_sali")
+	var kp: Vector3 = kb.to_global(Vector3(5.17, 1.4, -2.0))
+	await _lahi("kabinetti_ulkoa", kp + Vector3(-0.9, 0.5, 3.1), kp)
+	var kello0: float = main.clock_min
+	var miel0: float = main.mielihyva
+	var stressi0: float = main.tilat.value("stressi")
+	var lapset0: int = kb.get_child_count()
+	var orvot0 := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	main._on_kbaari_acted("kabinetti")
+	var s = main._kabinetti_show
+	if s == null:
+		_vika("kabinetti ei alkanut")
+		return
+	for v: String in s.JARJESTYS:
+		s.test_pysayta[v] = true
+	s.test_pysayta["verho"] = true
+	for v: String in s.JARJESTYS:
+		if not await _odota(func() -> bool: return s.test_odottaa == v, 40.0, "show %s" % v):
+			return
+		await _frames(20)
+		var d: Node3D = s._d
+		var p: Node3D = s._p
+		if v == "sisaan":
+			_ok(main.cutscene.busy and s._cam.current and not kb.walker.visible and not main._hud.visible, "show: välikohtauksen kehys ja oma kamera")
+			_show_id[d.get_instance_id()] = "show tanssija"
+			_show_id[p.get_instance_id()] = "show istuja"
+			_ok(d.get("tupsut") != null and d.tupsut != null and d.top_visible(), "show'n tanssija lappuineen, yläosa päällä")
+		await _snap("show_%s" % v)
+		var a: int = Asento.solids(d, kb)
+		var b: int = Asento.solids(p, kb)
+		_ok(a == 0 and b == 0, "show %s: ei läpimenoja (tanssija %d, istuja %d)" % [v, a, b])
+		_ok(Asento.seat_report(p, kb, Kalusteet.NT_ISTUIN, 0.0, s._f, true) == 0, "show %s: istuja tuolissa" % v)
+		var ph: Vector3 = kb.to_global(p.transform * p.bone_position("Head"))
+		var dh: Vector3 = kb.to_global(d.transform * d.bone_position("Head"))
+		var f: Vector3 = kb.global_basis * s._f  # tuolista tanssijaan
+		var sv: Vector3 = kb.global_basis * s._s
+		match v:
+			"sisaan":
+				var dp: Vector3 = d.global_position
+				await _lahi("show_sisaan_lahi", ph + f * 0.25 + sv * 0.35 + Vector3.UP * 0.1, dp + Vector3.UP * 0.95)
+			"tanssi":
+				await _lahi("show_tanssi_lahi", dh - f * 0.9 + Vector3.UP * 0.05 + sv * 0.35, dh + Vector3.UP * 0.05)
+			"tuoli":
+				var rk := Show.ylapuu_rako(Pose.limb_points(d, s._tuoli, Show.kasi_luut(d, "_r")))
+				print("KUR selkänoja: oikean kämmenen rako yläpuuhun %.1f mm" % rk)
+				_ok(rk >= -4.0 and rk <= 25.0, "kämmen selkänojan yläpuulla (%.1f mm)" % rk)
+				var h: Vector3 = d.to_global(d.bone_position("hand_r"))
+				await _lahi("show_tuoli_kasi", h + f * 0.35 + sv * 0.45 + Vector3.UP * 0.3, h)
+			"nojaus":
+				var suu: Vector3 = s._suu_nyt()
+				var hd: Vector3 = p.transform * p.bone_position("Head")
+				_ok(suu.distance_to(hd) > 0.25, "nojaus: kasvojen väli %.2f m" % suu.distance_to(hd))
+				for sx: float in [-1.0, 1.0]:
+					var lr := "_l" if sx < 0.0 else "_r"
+					var rk := Show.kasinoja_rako(Pose.limb_points(d, s._tuoli, Show.kasi_luut(d, lr)), sx)
+					print("KUR käsinoja %s: kämmenen rako %.1f mm" % [lr, rk])
+					_ok(rk >= -4.0 and rk <= 25.0, "kämmen käsinojalla %s (%.1f mm)" % [lr, rk])
+				var kc: Vector3 = kb.to_global(s._tuoli.position + Vector3.UP * 0.62) + f * 0.25
+				await _lahi("show_nojaus_kadet", kc + f * 0.9 + sv * 0.9 + Vector3.UP * 0.55, kc)
+				await _lahi("show_nojaus_sivu", kc - sv * 0.95 + f * 0.2 + Vector3.UP * 0.35, kc + Vector3.UP * 0.2)
+			"yla":
+				_ok(not d.top_visible() and d.tupsut.pasty_visible() and s._prop.state == Rekvisiitta.HELD,
+					"yläosa pois, laput näkyvät ja yläosa kädessä (tila %d)" % s._prop.state)
+				await _lahi("show_yla_takaa", dh + f * 0.75 + Vector3.UP * 0.1 - sv * 0.3, ph)
+				await _lahi("show_yla_kasi", dh + f * 0.6 + sv * 0.5 + Vector3.UP * 0.05, s._prop.global_position)
+			"heitto":
+				var hk: Vector3 = s._prop.global_position
+				var kruunu: Vector3 = kb.to_global(s._kruunu()[0])
+				print("KUR hattu: rekvisiitta %.0f mm kruunusta" % (hk.distance_to(kruunu) * 1000.0))
+				_ok(s._prop.state == Rekvisiitta.PINNED and hk.distance_to(kruunu) < 0.12, "yläosa istujan päässä (tila %d)" % s._prop.state)
+				await _lahi("show_heitto_hattu", ph + f * 0.55 + Vector3.UP * 0.12 + sv * 0.12, ph + Vector3.UP * 0.07)
+				await _lahi("show_heitto_sivu", ph + sv * 0.6 + f * 0.25 + Vector3.UP * 0.1, ph + Vector3.UP * 0.07)
+			"tupsut":
+				var T = d.tupsut
+				var st: Dictionary = T.stats(2.0)
+				print("KUR tupsut propellit (tila %d): kierrosta/s %.2f / %.2f, kulma %.0f / %.0f astetta" % [s.tupsutila, st.rps[0], st.rps[1],
+					st.mean_ang[0], st.mean_ang[1]])
+				_ok(s.tupsutila == 1 and absf(st.rps[0]) >= 1.5 and absf(st.rps[1]) >= 1.5 and signf(st.rps[0]) != signf(st.rps[1]),
+					"tupsut pyörivät propelleina vastakkaisiin suuntiin (%.2f / %.2f)" % [st.rps[0], st.rps[1]])
+				var cv: Dictionary = T.coverage(false)
+				print("KUR tupsut peitto: %s" % [cv])
+				_ok(float(cv.margin_mm) >= 9.5 and int(cv.pierce) == 0 and int(cv.loose) == 0 and bool(cv.pasty),
+					"nännilaput peittävät tupsuliikkeessä (marginaali %.1f mm)" % float(cv.margin_mm))
+				var a0: Vector3 = d.skeleton.to_global(T.anchor(0)[0])
+				var a1: Vector3 = d.skeleton.to_global(T.anchor(1)[0])
+				var mid := (a0 + a1) * 0.5
+				await _lahi("show_tupsut_rinta", mid - f * 0.55 + Vector3.UP * 0.04, mid - Vector3.UP * 0.03)
+				await _lahi("show_tupsut_sivu", a1 + sv * 0.4 - f * 0.3 - Vector3.UP * 0.12, a1)
+				s.test_pysayta["tupsut"] = false
+				await _odota(func() -> bool: return s._vaihe == "tupsut" and s._vt >= 11.2, 12.0, "tupsut samaan suuntaan")
+				st = T.stats(2.0)
+				print("KUR tupsut samaan suuntaan (tila %d): kierrosta/s %.2f / %.2f" % [s.tupsutila, st.rps[0], st.rps[1]])
+				_ok(s.tupsutila == 2 and absf(st.rps[0]) >= 1.5 and absf(st.rps[1]) >= 1.5 and signf(st.rps[0]) == signf(st.rps[1]),
+					"tupsut pyörivät samaan suuntaan (%.2f / %.2f)" % [st.rps[0], st.rps[1]])
+				await _snap("show_tupsut_samaan")
+				var a3: int = Asento.solids(d, kb)
+				_ok(a3 == 0, "tupsut samaan suuntaan: ei läpimenoja (%d)" % a3)
+			"lahella":
+				var rk := _paiden_rako(s)
+				_ok(rk >= 5.0 and rk <= 30.0, "poskisuukko: päiden rako %.1f mm" % rk)
+				await _lahi("show_lahella_ylh", ph + f * 0.45 + Vector3.UP * 0.55, ph + f * 0.05)
+				var po: Vector3 = kb.to_global(s._poski_nyt())
+				var sp := signf((po - ph).dot(sv))
+				await _lahi("show_lahella_paat", ph + sv * sp * 0.5 + f * 0.15 + Vector3.UP * 0.12, ph + f * 0.08 + Vector3.UP * 0.05)
+				await _lahi("show_lahella_poski", po + f * 0.35 - sv * sp * 0.25 + Vector3.UP * 0.12, po + Vector3.UP * 0.03)
+			"valinta":
+				_ok(s._ohje_nyt().contains(Settings.cap("interact")) and s._ohje_nyt().contains(Settings.cap("mount")), "valinnan ohje \"%s\"" % s._ohje_nyt())
+				await _lahi("show_valinta_takaa", dh + f * 0.8 + Vector3.UP * 0.05 + sv * 0.35, ph)
+		_nivelvaihe(v)
+		s.test_pysayta[v] = false
+	await _frames(3)
+	Input.action_press("interact")
+	await _frames(2)
+	Input.action_release("interact")
+	await _odota(func() -> bool: return s.test_odottaa == "verho", 10.0, "verho kiinni")
+	_ok(kb.kabinetti.varattu.visible and s._teksti.text == "", "VARATTU-kyltti verhossa")
+	await _snap("show_verho")
+	s.test_pysayta["verho"] = false
+	await _odota(func() -> bool: return is_instance_valid(s) and s._teksti.text != "", 6.0, "alateksti")
+	await _frames(20)
+	_ok(s._musta.color.a >= 0.99, "ruutu on musta alatekstin aikana")
+	await _snap("show_loppu")
+	var omat_rikkeet: int = s.rikkeet
+	await _odota(func() -> bool: return main._kabinetti_show == null, 12.0, "show päättyy")
+	_nivelvaihe("jaa")
+	await get_tree().create_timer(1.4).timeout
+	await _snap("baari_jalkeen")
+	_ok(not main.cutscene.busy and not kb.busy and kb.walker.visible and kb.walker.controls_enabled and main._hud.visible and kb.walker._cam.current
+		and not CamCtl.free_mouse and kb.stage_dancer.visible, "paluu baariin")
+	var kului := fposmod(main.clock_min - kello0, 1440.0)  # kello käy myös testin pysäytyksissä
+	if not (kului >= 59.0 and kului < 120.0):
+		print("KUR kello vaiheittain (alku %s): %s" % [main._hhmm(kello0), " | ".join(_kellojalki)])
+	_ok(kului >= 59.0 and kului < 120.0, "aikaa kului tunti (%.0f min)" % kului)
+	_ok(int(main.endings.counts.get("kabinetti", 0)) >= 1, "legendaarinen hetki Titty Twisterin kabinetti")
+	_ok(kb._bubbles[kb.bouncer].text.begins_with("Aika loppu"), "Ramin repliikki")
+	_ok(not kb.spots.has("kabinetti") and main._kabinetti_day == -1, "kabinetti kiinni")
+	_ok(is_equal_approx(main.mielihyva, minf(miel0 + 8.0, 100.0)), "mielihyvä +8 (%.0f -> %.0f)" % [miel0, main.mielihyva])
+	_ok(main.tilat.value("stressi") >= minf(stressi0 + 0.15, 1.0) - 0.001, "stressi helpottaa (%.2f -> %.2f)" % [stressi0, main.tilat.value("stressi")])
+	_ok("kabinetti" in main.tilat.firsts, "ensikerta kabinetti kirjattu")
+	await _frames(4)
+	var orvot := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	_ok(kb.get_child_count() == lapset0 and orvot <= orvot0, "ei jääneitä solmuja (lapset %d -> %d, orvot %d -> %d)" % [lapset0, kb.get_child_count(), orvot0, orvot])
+	# Toinen kerta: lyhyt alku tuolista, ohitus valintaan ja "kiitä".
+	main._kabinetti_day = main.day
+	kb.kabinetti_auki(true)
+	main.clock_min = 23.0 * 60.0
+	kello0 = main.clock_min
+	main._on_kbaari_acted("kabinetti")
+	s = main._kabinetti_show
+	await _odota(func() -> bool: return s._vaihe != "", 5.0, "toinen show")
+	_show_id[s._d.get_instance_id()] = "show tanssija 2"
+	_show_id[s._p.get_instance_id()] = "show istuja 2"
+	_ok(s._vaihe == "tuoli", "toistokerta alkaa tuolista (%s)" % s._vaihe)
+	await get_tree().create_timer(1.4).timeout
+	await _frames(1)
+	Input.action_press("mount")
+	await _frames(2)
+	Input.action_release("mount")
+	var t1 := Time.get_ticks_msec()
+	await _odota(func() -> bool: return s._vaihe == "valinta" and not s._paattyy, 3.0, "ohitus valintaan alle 3 s")
+	print("KUR ohitus valintaan %d ms" % (Time.get_ticks_msec() - t1))
+	await get_tree().create_timer(0.7).timeout
+	await _snap("show_ohitettu")
+	await _frames(1)  # _snap päättyy ruudun lopussa: painallus seuraavan ruudun alkuun
+	Input.action_press("mount")
+	await _frames(2)
+	Input.action_release("mount")
+	await get_tree().create_timer(0.5).timeout
+	await _snap("show_kiitos")
+	omat_rikkeet += int(s.rikkeet)
+	await _odota(func() -> bool: return main._kabinetti_show == null, 8.0, "kiitos")
+	_nivelvaihe("toinen kerta")
+	await get_tree().create_timer(1.2).timeout
+	_ok(not main.cutscene.busy and not kb.busy and kb.walker.controls_enabled and main._hud.visible, "paluu kiitoksen jälkeen")
+	kului = fposmod(main.clock_min - kello0, 1440.0)
+	_ok(kului >= 29.0 and kului < 55.0, "aikaa kului puoli tuntia (%.0f min)" % kului)
+	print("KUR SISÄLTÖ: %d ruutua, %d yläosatta, %d rikettä; show'n oma vahti %d rikettä" % [_sis_ruutuja, _sis_paljas, _sis_rikkeet, omat_rikkeet])
+	_ok(_sis_rikkeet == 0 and omat_rikkeet == 0 and _sis_ruutuja > 200 and _sis_paljas > 50, "sisältövahti joka ruudulla")
+
+
+## Kabinetin hahmojen uudet nivelrajan rajaukset vaiheen kohdalla: tulostetaan ja poistetaan lokista, jotta sama luu
+## raportoidaan myös myöhemmässä vaiheessa (Nivelet tulostaa luun kerran).
+func _nivelvaihe(vaihe: String) -> void:
+	_kellojalki.append("%s %s%s ts %.1f %s" % [vaihe, main._hhmm(main.clock_min), " NOPEA" if main._clock_fast else "", Engine.time_scale, main.state])
+	var uudet := []
+	for key: String in Nivelet._logged.keys():
+		if _show_id.has(int(key.get_slice("|", 0))):
+			uudet.append("%s %s" % [_show_id[int(key.get_slice("|", 0))], key.substr(key.find("|") + 1)])
+			Nivelet._logged.erase(key)
+	if not uudet.is_empty():
+		print("KUR NIVELRAJA %s: %s" % [vaihe, ", ".join(uudet)])
+		for u: String in uudet:
+			_show_nivel.append("%s: %s" % [vaihe, u])
+
+
+## Tanssijan ja istujan päiden pienin rako (mm), vain iho (hiukset ja vaatteet pois).
+func _paiden_rako(s) -> float:
+	var a := _iho_pisteet(s._p, ["Head"])
+	var b := _iho_pisteet(s._d, ["Head"])
+	var m := INF
+	for q in b:
+		for p in a:
+			m = minf(m, q.distance_squared_to(p))
+	return sqrt(m) * 1000.0
+
+
+func _iho_pisteet(ch: Node3D, bones: Array) -> PackedVector3Array:
+	var piilo := []
+	for mi in ch.skeleton.get_children():
+		if mi is MeshInstance3D and String(mi.name).trim_prefix("Human_") != "Body" and mi.visible:
+			mi.visible = false
+			piilo.append(mi)
+	var out := Pose.limb_points(ch, kb, bones, 1)
+	for mi in piilo:
+		mi.visible = true
+	return out
+
+
 # --- 6 Tallennus -------------------------------------------------------------------
 
 func _tallennus() -> void:
@@ -666,7 +959,7 @@ func _tallennus() -> void:
 	main._save_game()
 	var t := FileAccess.get_file_as_string(main.SAVE_PATH)
 	_ok(t.contains("tt_kortti=true"), "kortti tallennuksessa")
-	_ok(t.contains("_kuristus_day"), "päivän raja tallennuksessa")
+	_ok(t.contains("_kuristus_day") and t.contains("_kabinetti_day"), "päivän rajat tallennuksessa")
 	main.has_tt_kortti = false
 	main._load_game()
 	_ok(main.has_tt_kortti, "kortti säilyy latauksessa")
@@ -681,12 +974,17 @@ func _nivelraportti() -> void:
 		if _nivel_id.has(id):
 			n += 1
 	print("KUR NIVELET: %d nivelrajan rajausta tanssijalla ja pelastajalla (NIVELRAJA-rivit)" % n)
+	if not _show_id.is_empty():
+		_nivelvaihe("loppu")
+		_ok(_show_nivel.is_empty(), "kabinetissa ei nivelrajan rajauksia (%s)" % ", ".join(_show_nivel))
 
 
 ## Uusien repliikkien puuttuvat äänet (tieto, docs/avoimet-viat.md).
 func _puheaanet() -> void:
 	var puuttuu := 0
-	var rep := ["Make on ollu levoton. Kana jäi tältä kuulta syömättä.", "Make. Taas.", "Rami hoiti Maken. Missä sää olit?", "Kiitos… Luulin jo, että tää oli tässä."]
+	var rep := ["Make on ollu levoton. Kana jäi tältä kuulta syömättä.", "Make. Taas.", "Rami hoiti Maken. Missä sää olit?",
+		"Kiitos… tuu kabinettiin, niin kiitän kunnolla.", "Make kiittää. Ja minä myös.", "Sopii sulle.", "Tule toistekin. Make muistaa sut.",
+		"Aika loppu, Romeo. Ja paita on nurinpäin."]
 	for h: Array in kb.kuristus.HUUDOT:
 		rep.append(h[1])
 	for t: String in rep:
@@ -716,6 +1014,24 @@ func _video() -> void:
 	await get_tree().create_timer(1.6).timeout
 	g.bot = 0.24
 	await _odota(func() -> bool: return main._kuristus_game == null, 60.0, "pelastus")
-	await get_tree().create_timer(5.0).timeout
+	await get_tree().create_timer(4.0).timeout
+	main.tilat.firsts.erase("kabinetti")  # koko esitys
+	kb.walker.position = kb.spots.kabinetti[0] + Vector3(0.6, 0, 1.2)
+	kb.walker.rotation.y = B.yaw_to(Vector3(-0.4, 0, -1))
+	await get_tree().create_timer(1.0).timeout
+	kb.walker.position = kb.spots.kabinetti[0]
+	await get_tree().create_timer(0.8).timeout
+	main._on_kbaari_acted("kabinetti")
+	var s = main._kabinetti_show
+	if s == null:
+		_vika("kabinetti ei alkanut videossa")
+		return
+	await _odota(func() -> bool: return s._vaihe == "valinta" and s._vt > 1.6, 90.0, "show")
+	Input.action_press("interact")  # pelaaja valitsee "jää"
+	await _frames(2)
+	Input.action_release("interact")
+	await _odota(func() -> bool: return main._kabinetti_show == null, 15.0, "show loppu")
+	await get_tree().create_timer(4.0).timeout
 	await _snap("video_loppu")  # aja.sh vaatii ainakin yhden kuvan
+	_ok(_sis_rikkeet == 0, "videon sisältövahti (%d ruutua, %d yläosatta, %d rikettä)" % [_sis_ruutuja, _sis_paljas, _sis_rikkeet])
 	print("KUR video valmis")

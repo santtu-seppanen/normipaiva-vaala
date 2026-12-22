@@ -487,8 +487,16 @@ func _v9() -> void:
 	var t1: String = h.add_review(main.day, 1)
 	h.lisat = []
 	var t0: String = h.add_review(main.day, 1)
+	var th: String = h.add_review(main.day, 1, "pekka")
+	var tl: String = h.add_review(main.day, 1, "lato")
 	h.reviews.resize(n0)
-	print("VH V9: '%s' / '%s' / '%s'" % [t3, t1, t0])
+	print("VH V9: '%s' / '%s' / '%s' / häätö '%s' / '%s'" % [t3, t1, t0, th, tl])
+	# V-343: yöunen yhden tähden teksti ei kerro häädöstä; häädössä lause perään (Pekka tai lato).
+	var haato_sanat := ["Pekka", "Hermot", "lado"]
+	_ok(not haato_sanat.any(func(w: String) -> bool: return w in t0 or w in t1)
+		and Hommat.HAATO.pekka.any(func(x: String) -> bool: return th.ends_with(" " + x))
+		and Hommat.HAATO.lato.any(func(x: String) -> bool: return tl.ends_with(" " + x)),
+		"V9 yksi tähti ilman häätöä ei mainitse häätöä, häädössä lause perään ('%s' / '%s')" % [t0, th])
 	_ok(t3.ends_with(" Teki vielä kaksi lisähommaa pyytämättä."), "V9 kolme tähteä ja kaksi lisähommaa: '%s'" % t3)
 	var muut: Array = Hommat.REVIEWS[1] + Hommat.REVIEWS[-1]
 	_ok("yhden lisähomman" in t1 and Hommat.REVIEWS[-2].any(func(x: String) -> bool: return t1 == x % "yhden lisähomman")

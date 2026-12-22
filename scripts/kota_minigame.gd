@@ -4,9 +4,8 @@ extends Node3D
 ## vakiovieraat Raimo ja Veikko, jotka tulevat ulos katsomaan ja kommentoivat.
 ## Aliluokka asettaa _init():ssä eye, watcher_spots, watch_at, help_text ja lines ja toteuttaa koukut
 ## _start, _tick, _action, _alt_action, _mouse_moved, _can_quit, _gust_comment_ok ja _cleanup.
-## kota.gd:n lapsi: kaikki koordinaatit ovat tämän solmun paikallisia. Isäntä (kota) voi olla myös mökki
-## (mokki.gd), jolloin katsojana on Santtu: isäntä tarjoaa silloin watcher_node(), watcher_bubble() ja
-## watcher_say() (kodalla raimo/veikko, _bubbles ja say()).
+## Isännän (mökki tai laavu; vanha kota.gd on poistettu) lapsi: kaikki koordinaatit ovat tämän solmun paikallisia.
+## Mökillä (mokki.gd) katsojana on Santtu: isäntä tarjoaa watcher_node(), watcher_bubble() ja watcher_say().
 
 signal finished
 

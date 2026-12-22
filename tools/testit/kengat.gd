@@ -309,11 +309,11 @@ func _jakauma() -> void:
 		["sauna(farkut)", Cutscene.sauna_look(Looks.player("farkut")), "paljas"],
 		["uinti(tyovaatteet)", Cutscene.swim_look(Looks.player("tyovaatteet")), "paljas"],
 		["SINIKKA", Looks.SINIKKA, "sandaali"], ["sinikka_bikini", Looks.sinikka_bikini(), "paljas"],
-		["sinikka_aurinko", Looks.sinikka_aurinko(), "paljas"], ["sinikka_seura", Looks.sinikka_seura(), "sandaali"],
+		["sinikka_seura", Looks.sinikka_seura(), "sandaali"],
 		["MINTTU", Looks.MINTTU, "sandaali"], ["KATJA", Looks.KATJA, "saapas"], ["ESA", Looks.ESA, "saapas"],
 		["sauna(SINIKKA)", Cutscene.sauna_look(Looks.SINIKKA), "paljas"]]
-	# #274: kodin tai mökin kumisaappaat jalassa (Looks.boots) kaikissa asuissa paitsi hiihtohaalarissa.
-	Looks.boots = "koti"
+	# #274: mökin kumisaappaat jalassa (Looks.boots) kaikissa asuissa paitsi hiihtohaalarissa.
+	Looks.boots = "jalassa"
 	want.append_array([["saappaat tuulipuku", Looks.player("tuulipuku"), "kumisaapas"],
 		["saappaat farkut", Looks.player("farkut"), "kumisaapas"], ["saappaat tyovaatteet", Looks.player("tyovaatteet"), "kumisaapas"],
 		["saappaat hiihtohaalari", Looks.player("hiihtohaalari"), "kuukenka"]])

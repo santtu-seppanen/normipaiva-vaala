@@ -475,6 +475,16 @@ func _k10_k11(pu: Node) -> void:
 	main._santtu_chat_t = 0.0
 	main.santtu_huikkaa("Testihuikkaus.", 4.5)
 	_ok(main._santtu_chat_t >= 6.5 and main._huikkaus_kesken(), "K10 huikkaus pysäyttää juttelun (%.1f s)" % main._santtu_chat_t)
+	# V-337: homman valmis- tai hermorivi (_santtu_line) huikkauksen aikana jonoon, kuplaan vasta huikkauksen jälkeen.
+	main._santtu_line("Testirivi jonosta.")
+	_ok(main.mokki._bubble.text == "Testihuikkaus." and main._santtu_jono.size() == 1,
+		"K10 rivi ei korvaa huikkausta kesken ('%s', jonossa %d)" % [main.mokki._bubble.text, main._santtu_jono.size()])
+	var tj := 0.0
+	while main.mokki._bubble.text != "Testirivi jonosta." and tj < 8.0:
+		await _odota(0.25)
+		tj += 0.25
+	_ok(main.mokki._bubble.text == "Testirivi jonosta." and tj >= 4.0 and main._santtu_jono.is_empty(),
+		"K10 jonon rivi kuplaan huikkauksen jälkeen (%.2f s)" % tj)
 	# Ideajono heippalapun jälkeen porrastetusti.
 	t = 0.0
 	while not a.idea_jono.is_empty() and t < 30.0:

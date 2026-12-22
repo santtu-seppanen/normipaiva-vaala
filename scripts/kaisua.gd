@@ -94,8 +94,6 @@ var vanteet_tarjolla := false
 ## voi viedä ne traktorilla laavulle (progress "tynnyri_vie", main.gd käynnistää välianimaation keskustelun jälkeen).
 var tynnyri := ""
 var emanta_vastattu := true
-var toinen_vinkki := false  # luku 7 (main.gd): toisen tilan isäntää ei ole tavattu, joten isäntä vinkkaa siitä
-var _toinen_day := -1  # päivä, jona isäntä viimeksi vinkkasi toisesta tilasta
 var _helper_checking := false  # apumiehen lopetus tarkistaa työt: valmistunut työ on apumiehen, ei pelaajan
 var helper_rate_override := 0.0  # testit: Santun aikakerroin (0 = pelaajan etäisyyden mukaan)
 var clock_min := 720.0  # kellonaika (main.gd asettaa): sade
@@ -2455,8 +2453,6 @@ func talk_options() -> Array:
 			o.append(["eu_lomake", "Täytetään EU-lomake", not eu.measured().is_empty() and eu.open_field() < 0,
 				"lohko on kesken" if eu.open_field() >= 0 else "yhtään lohkoa ei ole mitattu", eu.measured().size() == eu.fields().size()])
 	o.append(["hommat", "Mitä hommia tänään on?", true, "", false])
-	if toinen_vinkki and site.texts.has("toinen"):
-		o.append(["toinen", "Tarviiko muualla renkiä?", _toinen_day != day, "kysyit jo tänään", _toinen_day != day])
 	if not (site.naapuri as Dictionary).is_empty():
 		var why := "tilaus on jo kesken" if tila.order_left > 0 else ("Raija tilasi jo tänään" if tila.order_day == day else "ladossa alle 2 paalia")
 		o.append(["paalit", "Tarviiko naapuri paaleja?", _order_possible(), why, _order_possible()])
@@ -2485,11 +2481,6 @@ func talk_choose(id: String) -> String:
 			vanteet_tarjolla = false
 			progress.emit("vanteet")
 			return site.texts.vanteet_annettu
-		"toinen":
-			# Luku 7: toinenkin tila tarvitsee renkiä (kerran päivässä, kunnes sen isäntä on tavattu).
-			_toinen_day = day
-			progress.emit("vinkki")
-			return site.texts.toinen
 		"paalit":
 			if not _order_possible():
 				return "Ei tänään. Kysy huomenna uudestaan."
