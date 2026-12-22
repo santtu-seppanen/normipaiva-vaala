@@ -78,9 +78,16 @@ räpytyksestä, ilmeiden vaihdosta ja puheesta.
 `tools/testit/aja.sh tscn tools/testit/hyllynta.tscn`: rintojen hyllyntä ([hyllynta.md](hyllynta.md)): tanssija, Sinikka ja
 vertailuhahmo (`bust` 1,0) pareittain, toisella vanha yhteinen jousi ja toisella koon mukaiset jouset kummallekin rinnalle.
 Liikkeet seisonta, ravistus (shimmy), ravistuksen loppu, kävely, hölkkä ja juoksu askelletaan käsin (1/60 s), joten luvut
-toistuvat. `HY`-rivit: suurin siirto akseleittain ennen ja jälkeen, rintojen keskinäinen ero ja vaimenemisaika; radat
-`rata_<hahmo>_<liike>.csv` jousen arvojen sovitukseen (`tools/testit/hyllynta_sovitus.py`). Kuvat tanssijasta liikkeiden
-ääriasennoista; `--video` tallentaa vertailun rinnakkain (ennen ja jälkeen).
+toistuvat. `HY`-rivit: suurin siirto akseleittain ennen ja jälkeen, näkyvä liike maailmassa, rintojen keskinäinen ero ja
+vaimenemisaika; radat `rata_<hahmo>_<liike>.csv` jousen arvojen sovitukseen (`tools/testit/hyllynta_sovitus.py`). Kuvat
+tanssijasta liikkeiden ääriasennoista; `--video` tallentaa vertailun rinnakkain (ennen ja jälkeen).
+
+`tools/testit/aja.sh tscn tools/testit/liiketyyli.tscn`: liiketyyli (`scripts/liiketyyli.gd`, [liiketyyli.md](liiketyyli.md)): sama hahmo
+vierekkäin ilman tyyliä ja tyylillä (tanssija, Sinikka painolla 0,6, mies vain mittauksena). LT-rivit: raide, lantion
+siirto, kallistus ja kierto, hartioiden vastaliike, pään vakaus, tukijalan liukuma, jalkapohjan korkeus, nivelrajaukset,
+käsien väli vartaloon oikeasta verkosta ja siirtymien nopeudet. Kuvat `<hahmo>_kavely_<vaihe>_<suunta>` ja
+`<hahmo>_seisonta_<tila>_<suunta>`; `--video` tekee vertailuvideon. `TYYLI_POIS=1` ottaa tyylit pois kaikilta missä tahansa
+ajossa (vertailu ilman tyyliä).
 
 `tools/testit/aja.sh tscn tools/testit/saunaasu.tscn`: saunan asu (pelaaja, Santtu, Helena ja Quaterniuksen mies): näkyvät
 verkot (ASU-rivit, vika jos housut, paita tai kengät näkyvät), kuvat edestä, sivulta, takaa ja istuen sekä lähikuvat

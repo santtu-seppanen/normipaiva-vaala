@@ -78,7 +78,7 @@ radan laajuus maailmassa (puolet huipusta huippuun, sivu / pysty; mukana vartalo
 | Hahmo ja liike | Siirto ennen | Siirto jälkeen | Rintojen ero (vasen − oikea) | Näkyvä ennen | Näkyvä jälkeen |
 | --- | --- | --- | --- | --- | --- |
 | Tanssija, ravistus | 9,9 / 5,2 / 2,5 | 17,4 / 14,2 / 11,0 | 4,1 / 18,7 / 13,8 | 25,9 / 14,0 | 32,4 / 12,8 |
-| Tanssija, kävely | 1,1 / 6,2 / 0,9 | 2,3 / 12,2 / 2,3 | 0,3 / 1,0 / 1,9 | 37,1 / 30,2 | 38,0 / 35,8 |
+| Tanssija, kävely (viehkeä tyyli) | 1,2 / 8,9 / 1,1 | 2,5 / 14,7 / 3,1 | 0,6 / 2,7 / 2,3 | 43,2 / 26,5 | 44,5 / 31,1 |
 | Tanssija, hölkkä | 13,1 / 34,3 / 4,6 | 18,4 / 34,0 / 11,7 | 7,9 / 26,3 / 19,1 | 123,9 / 135,1 | 126,1 / 144,0 |
 | Tanssija, juoksu | 5,9 / 34,3 / 4,7 | 16,1 / 34,3 / 13,9 | 14,8 / 22,1 / 14,6 | 82,9 / 94,3 | 87,3 / 89,1 |
 | Sinikka, ravistus | 13,2 / 6,1 / 3,1 | 22,9 / 17,4 / 13,7 | 5,5 / 24,0 / 17,7 | 33,4 / 16,4 | 41,7 / 14,8 |
@@ -92,7 +92,9 @@ Näkyvä pystyliike on rintojen keskiarvo: ravistuksessa rinnat liikkuvat pystys
 alas, ero 19–24 mm), joten keskiarvo ei kasva, vaikka kumpikin rinta liikkuu enemmän. Juoksussa (askeltaajuus yli
 2,6 Hz ja pystysiirto rajassa) näkyvä pystyliike on 5 % pienempi kuin ennen.
 
-Ravistuksen jälkeen hyllyntä vaimenee alle 3 mm:n tanssijalla 0,72 s:ssa (ennen 0,58 s) ja Sinikalla 0,97 s:ssa (0,60 s).
+Tanssijan kävelyssä on mukana viehkeä liiketyyli ([liiketyyli.md](liiketyyli.md)); ilman sitä pystysiirto on 6,2 → 12,2 mm
+kuten Sinikalla. Ravistuksen jälkeen hyllyntä vaimenee alle 3 mm:n tanssijalla 0,70 s:ssa (ennen 0,58 s) ja Sinikalla
+0,97 s:ssa (0,60 s).
 Hölkässä ja juoksussa pystysiirto on rajassa (34,5 ja 37,5 mm) sekä ennen että jälkeen.
 
 Oikeassa käärmetanssissa (`aja.sh scene kaarmetanssi`, kolme ajoa) tupsuliikkeen hyllyntä on enintään 27,3 mm (ennen
