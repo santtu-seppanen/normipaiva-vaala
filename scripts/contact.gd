@@ -677,21 +677,12 @@ static func fit_body(ch: Node3D, node: Node3D, prof: Dictionary, seat_y: float, 
 	var left := 0.0
 	for rd in 3:
 		ch.refresh_pose()
-		var caps := _caps_world(ch, prof, ["pelvis", "spine_01", "spine_02", "spine_03"])
-		var hip: Vector3 = ch.to_global(ch.bone_position("pelvis"))
-		var pen := 0.0
-		for s in solids:
-			if _top_y(s) < seat_y + 0.03 or (s[0].origin - hip).dot(front) <= 0.0:
-				continue  # istuin, askelmat ja maa eivät ole esteitä; takana oleva ei työnnä eteenpäin
-			for c in caps:
-				for k in 5:
-					var p: Vector3 = (c[0] as Vector3).lerp(c[1], k / 4.0)
-					if p.y < seat_y + 0.04:
-						continue
-					pen = maxf(pen, depth(s, p) + (c[2] as float))
+		var pen := _body_pen(ch, prof, solids, front, seat_y)
 		if pen > 0.003:
 			_shift(ch, -front * (pen + 0.003))
-		left = maxf(pen - 0.003, 0.0) if rd == 2 else 0.0
+			if rd == 2:  # jäännös mitataan viimeisen siirron jälkeen
+				ch.refresh_pose()
+				left = maxf(_body_pen(ch, prof, solids, front, seat_y) - 0.003, 0.0)
 		if back_contact and d.has("back"):
 			var bp: Vector3 = node.to_global(d.back.p)
 			var bn: Vector3 = (node.global_transform.basis * (d.back.n as Vector3)).normalized()
@@ -708,6 +699,23 @@ static func fit_body(ch: Node3D, node: Node3D, prof: Dictionary, seat_y: float, 
 			break
 	ch.refresh_pose()
 	return left
+
+
+## Vartalon kapselien syvin tunkeuma (m) edessä oleviin kappaleisiin (pöytä, kaide).
+static func _body_pen(ch: Node3D, prof: Dictionary, solids: Array, front: Vector3, seat_y: float) -> float:
+	var caps := _caps_world(ch, prof, ["pelvis", "spine_01", "spine_02", "spine_03"])
+	var hip: Vector3 = ch.to_global(ch.bone_position("pelvis"))
+	var pen := 0.0
+	for s in solids:
+		if _top_y(s) < seat_y + 0.03 or (s[0].origin - hip).dot(front) <= 0.0:
+			continue  # istuin, askelmat ja maa eivät ole esteitä; takana oleva ei työnnä eteenpäin
+		for c in caps:
+			for k in 5:
+				var p: Vector3 = (c[0] as Vector3).lerp(c[1], k / 4.0)
+				if p.y < seat_y + 0.04:
+					continue
+				pen = maxf(pen, depth(s, p) + (c[2] as float))
+	return pen
 
 
 ## Jalkaterä tukipinnalle: nilkka vaakapaikkaan xz (maailman avaruus, y ohitetaan), pohja vaakatasoon etusuuntaan front
