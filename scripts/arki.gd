@@ -401,7 +401,7 @@ func kanto(e: bool, near: Callable) -> bool:
 	if e:
 		if tarjous:
 			game.beers += 1  # V-231: ensimmäinen kanto-kalja Santulta, ettei vaihe jää auki ilman kauppa-autoa
-			game.mokki.say(ArkiRepliikit.KANTO_KALJA, 4.0)
+			game.santtu_sano(ArkiRepliikit.KANTO_KALJA, 4.0)  # ei korvaa huikkausta kesken (V-337)
 		istu(kalja or tarjous)
 	return true
 

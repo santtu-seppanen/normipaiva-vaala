@@ -86,12 +86,12 @@ Toimintojen vaikutukset tiloihin:
 | Valentin Vaalan elokuva / rönttösten leivonta / muskeliveneajelu / muikkusaalis verkot ehjinä | stressi + |
 | Urheilutalon limsa / tanssi Marilynissa / Kajaanin baarissa olo | stressi + / stressi +, moraali + / stressi + (hitaasti, kuten Siitarissa) |
 | Maken kuristus Titty Twisterissä: tanssijan ensimmäinen pelastus | stressi +, moraali + |
+| Titty Twisterin kabinetti: jää hetkeksi / kiitä ja lähde | stressi +0,15, kello +60 min / stressi +0,05, kello +30 min (mielihyvä +8 jäädessä) |
 | Siitarin pitsahaaste jäi kesken | stressi − |
 | Lintujen katselu tornista (kerran päivässä) | vireys +, stressi + |
 | Sahaus ja halkominen (per pölkky) | stamina −, väsymys −, stressi + |
 | Marjojen tai sienten poiminta | väsymys −, stamina −, vireys +, kello +7–20 min; ilman hyttysmyrkkyä stressi − (suolla kaksinkertainen) |
 | Nurmikon leikkuu (leikatessa) | väsymys −, nälkä − |
-| Siili leikkurin alle | moraali −−, stressi − |
 | Mummot suuttuvat | moraali − |
 | Tappelun voitto | moraali +, kokemus + (tappelun miinusten päälle) |
 | Kädenvääntö Raahessa: voitto / häviö | moraali + / moraali − |
@@ -102,7 +102,7 @@ Toimintojen vaikutukset tiloihin:
 | Mökki: kuistin ilta Santun kanssa (ensimmäinen oma ruoka klo 18–04, kerran, #161) | moraali + (vähän) |
 | Mökki: metsästys saaliin kanssa / hirvi ammuttu | moraali + (0,05 per saalis), stressi + / moraali −−, stressi −− |
 | Mökki: savustus valmis | stressi + |
-| Mökki: pihapingis | stamina −, nälkä −; kerran päivässä voitto: moraali +, keskittyminen +, stressi + / häviö: stressi +, moraali − |
+| Mökki: pihapingis | stamina −, nälkä −; kerran päivässä voitto: moraali +, keskittyminen +, stressi + / häviö: stressi +, moraali −; Esc kesken: ei muutoksia |
 | Mökin piha (paikallaan) | kuten nuotio: stressi ++, vireys + |
 | Lava: leiman kopiointi teinin kädestä (räkäleima): onnistuu / teini huomaa | stressi − / stressi −, moraali −, maine −1 |
 | Mökki: kiukaan tai paljun kamiinan sytytys (kerran päivässä kumpikin) | stressi + |

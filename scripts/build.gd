@@ -683,16 +683,9 @@ static func _collect_refs(v: Variant, refs: Dictionary, depth: int) -> void:
 				_collect_refs(e, refs, depth - 1)
 
 ## Kerää monta primitiiviä yhdeksi verteksivärilliseksi meshiksi (vähemmän piirtokutsuja).
-## Lisäykset kirjataan ja kootaan vasta commitissa. Levyvälimuistin (disk) latasi ja tallensi kylän world.gd, joka on poistettu:
-## nyt disk pysyy tyhjänä ja jokainen erä kootaan (kokoaminen GDScriptillä verteksi kerrallaan on hidasta).
+## Lisäykset kirjataan ja kootaan vasta commitissa; jokainen erä kootaan (kylän world.gd:n levyvälimuisti on poistettu).
 class Batch:
 	static var _cache := {}
-	static var disk := {}  # lisäysten tiiviste -> ArrayMesh
-	static var disk_new := 0
-	static var used := {}  # tällä käynnistyksellä käytetyt (vain ne tallennetaan: välimuisti ei kasva vanhoista)
-	## Oli true vain kylän rakennuksen ajan (poistettu world.gd); nyt aina false, koottuja meshejä ei pidetä tallessa. Ennen Vaalan
-	## jokainen uudelleenrakennus jätti eränsä tänne pysyvästi (muistivuoto).
-	static var record := false
 	## Testi (tools/testit/maan_alla.gd): koottuun meshiin meta "osat" = osien rajat meshin kehyksessä, jotta yhdistetyt
 	## pienet esineet (pyörät, penkit) voi tarkistaa erikseen. Pelissä pois (muisti).
 	static var osat := false
@@ -705,11 +698,9 @@ class Batch:
 	var uvs := PackedVector2Array()
 	var idx := PackedInt32Array()
 	var _ops: Array = []
-	var _h := 0
 
 	func add(m: PrimitiveMesh, xf: Transform3D, color: Color) -> void:
 		_ops.append([m, xf, color])
-		_h = hash([_h, _mesh_key(m), m.get_class(), xf, color])
 
 	func _add_now(m: PrimitiveMesh, xf: Transform3D, color: Color) -> void:
 		var arr: Array = _arrays_for(m)
@@ -745,11 +736,6 @@ class Batch:
 		return am
 
 	func commit() -> ArrayMesh:
-		var key := "%d_%d_%s" % [_h, _ops.size(), lift]
-		if disk.has(key):
-			if record:
-				used[key] = disk[key]
-			return _osat(disk[key])
 		for op in _ops:
 			_add_now(op[0], op[1], op[2])
 		var arr := []
@@ -761,10 +747,6 @@ class Batch:
 		arr[Mesh.ARRAY_INDEX] = idx
 		var am := ArrayMesh.new()
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		if record:
-			disk[key] = am
-			used[key] = am
-			disk_new += 1
 		verts = PackedVector3Array()  # koottu: välitiedot pois muistista
 		norms = PackedVector3Array()
 		cols = PackedColorArray()

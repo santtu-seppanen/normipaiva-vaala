@@ -3,7 +3,7 @@ extends "res://scripts/kota_minigame.gd"
 ## mitta), ja sahaa pokasahalla hiiren eteen-taakse-liikkeellä (tai W/S). Kädet ja tuulenpuuskat
 ## kallistavat sahaa: pidä se suorassa hiiren sivuliikkeellä (tai A/D), muuten saha kiilaa. Liian kiivas
 ## riuhtominen saa sahan hyppäämään uralta. Raimo ja Veikko kommentoivat mittaa ja sahausta.
-## kota.gd:n lapsi sahapukin kohdalla ja kierrossa: tukki on paikallisen Z-akselin suuntainen, pelaaja -X-puolella.
+## Isännän (mökki) lapsi sahapukin kohdalla ja kierrossa: tukki on paikallisen Z-akselin suuntainen, pelaaja -X-puolella.
 ## Lauta-tila (lauta = true, tynnyrisaunan laudat #164): tukin tilalla pukilla lappeellaan oleva lauta (LAUTA_W x LAUTA_T),
 ## ja mitta on laudan pituus (lauta_min..lauta_max). last_len = viimeisen katkaistun palan pituus, last_ok = kelpaako
 ## se (mitta ja suora pää).
