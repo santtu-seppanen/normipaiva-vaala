@@ -743,7 +743,7 @@ func shoot() -> void:
 	shots.append({"p": p, "ring": ring})
 	_kick = 7.0
 	_shake = 0.25
-	Sfx.play("shotgun", -3.0, 1.35)
+	Sfx.play("haulikko", -1.0, 1.35)
 	_muzzle_fx(role)
 	_after(m / 715.0, func() -> void: _hole(p))
 	var n := shots.size()
@@ -813,7 +813,7 @@ func _npc_shot(r: String, wait: float, left: int) -> void:
 	_after(wait, func() -> void:
 		if phase != "ammunta" or left <= 0:
 			return
-		Sfx.play("shotgun", -12.0, rng.randf_range(1.25, 1.45))
+		Sfx.play("haulikko", -12.0, rng.randf_range(1.28, 1.42))
 		_muzzle_fx(r)
 		_npc_shot(r, rng.randf_range(3.0, 6.0), left - 1))
 

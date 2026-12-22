@@ -444,7 +444,7 @@ func _row(delta: float) -> void:
 		_oars[i].rotation.y = s * (pull * 0.5 if active else 0.1)
 		_oars[i].rotation.z = s * (0.12 * maxf(pull, 0.0) if active else 0.0)
 	if rowing and fmod(_row_t, 2.4) < delta * 2.4:
-		Sfx.play("water", -12.0, randf_range(1.2, 1.5))
+		Sfx.play("airo", -8.0)
 	var inv := _me.transform.affine_inverse()
 	for side in [["_l", -1.0, 0], ["_r", 1.0, 1]]:
 		var pv: Node3D = _oars[side[2]]
@@ -585,7 +585,7 @@ func _lift(delta: float) -> void:
 		if _slack_t <= 0.0 and _snagged:
 			_snagged = false
 			_say("Verkko irtosi pohjasta.", 1.5)
-			Sfx.play("water", -8.0, 0.8)
+			Sfx.play("airo_kova", -6.0)
 	_hand_t = maxf(0.0, _hand_t - delta * 4.0)
 	_update_net_visual()
 	_pose_lift()
@@ -642,7 +642,7 @@ func pull(hand: int) -> void:
 			tw.tween_property(nd, "position", from + Vector3(0.5, -0.8, 0), 0.4)
 			tw.tween_callback(nd.queue_free)
 			at.node = null
-		Sfx.play("water", -6.0, 1.6)
+		Sfx.play("airo", -7.0, 1.3)
 		_say("Plumps! %s putosi järveen." % ("Muikku" if at.kind == "muikku" else at.kind.capitalize()), 1.4)
 	var ns := minf(_s + PULL, NET_LEN)
 	if n.snag >= 0.0 and _s < n.snag and ns >= n.snag:

@@ -41,6 +41,7 @@ var _t := 0.0
 func _ready() -> void:
 	_build()
 	walker = Walker.new()
+	walker.alusta = "grass"
 	walker.position = spots.ovi[0]
 	walker.bounds = [Rect2(-HALF.x, SHORE_Z, HALF.x * 2.0, HALF.y - SHORE_Z)]
 	add_child(walker)

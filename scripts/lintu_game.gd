@@ -101,7 +101,7 @@ func _ready() -> void:
 		lajit[j] = tmp
 	lajit.append("saaksi" if _rng.randf() < 0.34 else TAVALLISET[_rng.randi_range(0, TAVALLISET.size() - 1)])
 	_jono = lajit
-	_amb = Sfx.loop_on(self, "water", -20.0)
+	_amb = Sfx.loop_on(self, "tausta_ranta_1", -8.0)
 	if _amb != null:
 		_amb.position = spot + look_dir * 6.0
 	if not bot:
@@ -453,7 +453,7 @@ func _avaa_kirja() -> void:
 		_valinnat[i] = _valinnat[j]
 		_valinnat[j] = tmp
 	_valittu = 0
-	Sfx.play("cloth", -8.0, 1.3)
+	Sfx.play("paperi", -5.0)
 	_paivita_kirja()
 
 
@@ -491,7 +491,7 @@ func _loppu() -> void:
 	_state = "loppu"
 	_t = -1.5  # hetki ennen kuin toiminto sulkee
 	_paivita_kirja()
-	Sfx.play("cloth", -8.0, 1.1)
+	Sfx.play("paperi", -5.0)
 
 
 func _lopeta() -> void:

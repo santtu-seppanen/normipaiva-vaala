@@ -635,7 +635,7 @@ func _orders_step(delta: float) -> void:
 		_song = maxf(0.0, _song - delta)
 		if _song == 0.0:
 			_say("Runo päättyi. Vieraat taputtavat.", 2.5)
-			Sfx.play("cloth", -6.0)
+			Sfx.play("aplodit", -4.0)
 	_gap -= delta
 	if _gap <= 0.0 and _active.size() < MAX_ACTIVE and not _orders.is_empty():
 		var o: Dictionary = _orders.pop_front()
@@ -843,7 +843,7 @@ func _serve(o: Dictionary) -> void:
 	(_table_items[t] as Array).append(it)
 	var who: String = GUESTS[t][slot % 3].n
 	_say("%s: \"%s\" (+%d)" % [who, "Kiitos, mutta puolet on tarjottimella." if _spilled else ("Kas, sukkelaan kävi. Kiitos!" if pts == PTS_FAST else "Kiitos. Jo oli aikakin."), pts], 3.0)
-	Sfx.play("glass" if _carry in LIQUID else "register", -8.0)
+	Sfx.play("kilahdus" if _carry in LIQUID else "register", -8.0)
 	for c: Node3D in _guests[t]:
 		c.play("Sitting_Talking", 0.2)
 	_drop_carry()

@@ -113,6 +113,7 @@ func _ready() -> void:
 	_build_alko()
 	_build_veikkaus()
 	walker = Walker.new()
+	walker.alusta = "tile"
 	walker.position = DOOR
 	walker.bounds = [Rect2(-12.0, -9.0, 24.0, 18.0)]  # myymälän seinät
 	add_child(walker)
@@ -219,13 +220,13 @@ func _process(delta: float) -> void:
 			if e:
 				cart["viina%d" % n] = ALKO[1]
 				walker.set_carrying(true)
-				Sfx.play("glass", -6.0, 1.1)
+				Sfx.play("kilahdus", -5.0)
 		if n > 0:
 			hint += "   [Q] palauta pullo hyllyyn"
 			if Input.is_action_just_pressed("bell"):
 				cart.erase("viina%d" % (n - 1))
 				_update_carry()
-				Sfx.play("glass", -8.0, 0.8)
+				Sfx.play("kilahdus", -7.0)
 	elif vaala and _flat(p, LOTTO_SPOT) < 1.3 and not has_paid:
 		if lotto_note != "":
 			hint = lotto_note

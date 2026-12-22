@@ -508,7 +508,7 @@ func _return_books() -> void:
 		tw.tween_interval(0.12 * k)
 		tw.tween_property(n, "position", DESK_AT + Vector3(0.2, 0.035 + k * 0.032, -0.14), 0.45).set_trans(Tween.TRANS_SINE)
 		tw.parallel().tween_property(n, "rotation", Vector3(0, 0.1 * (k - 1), 0), 0.45)
-	Sfx.play("cloth", -8.0)
+	Sfx.play("paperi", -5.0)
 	_maire.play("Interact", 0.15)
 	var tw2 := create_tween()
 	tw2.tween_interval(0.75)

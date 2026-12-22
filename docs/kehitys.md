@@ -688,6 +688,10 @@ gitissä). Nopea tarkistus: `tools/testit/aja.sh scene traileri --tr=kuvat` (kuv
 `--tr-osa=<alku|paapeli|kaisua|tynnyri|mopolla|vaala|tiet|helena|kamppa|kajaani|loput>`. Koko kuva-ajo kestää tässä
 ympäristössä n. 1,7 h (`GODOT_AIKARAJA=7000`), yksi osa 10–25 min.
 
+## Ääniefektit
+
+Mikä ääni kuuluu mihinkin, tasot, rakennusskripti ja testit (`aanet.tscn`, `mokkiaanet`, `kajaani_aanet`): `docs/aanet.md`.
+
 ## Hengityksen äänet
 
 Hengästyminen (`on_foot.gd tire`):
@@ -1698,4 +1702,5 @@ päiväraja tallessa, toinen vuoro estetty ja keskeytys. Kuvat `_sotku_paikka`, 
 kiinni, kolme verkkoa vapaassa vedessä, ohjelmoitu soutaja verkoille, noston rajaus laskettuna (laidan kohta keskellä,
 kala vähintään 40 px, pää ruudulla), sama käsi lipsauttaa, ohi vedetty muikku putoaa, irrotus laatikkoon, pohjaan
 takertuminen (väkisin repeää, löysäys irrottaa), kaikki verkot, paluu laituriin, maksu, päiväraja ja tallennus. Kuvat
-`_mu_aarne`, `_lahto`, `_poiju`, `_nosto`, `_muikku_laidalla`, `_pohjassa`, `_laatikko`, `_paluu`, `_lopussa`.
+`_mu_aarne`, `_lahto`, `_poiju`, `_nosto`, `_muikku_laidalla`, `_pohjassa`, `_laatikko`, `_paluu`, `_lopussa`. Ilman ikkunaa aja `--kiintea`:
+botti odottaa vetojen välissä 9 ruutua, ja yli 75 ruutua/s se on lyhyempi kuin vedon 0,12 s:n viive (verkko ei nouse).

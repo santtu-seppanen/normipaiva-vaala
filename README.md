@@ -47,5 +47,5 @@ Lisää: [docs/kehitys.md](docs/kehitys.md) ja [CLAUDE.md](CLAUDE.md).
 ## Tekijänoikeudet
 
 Koodi ja maisema on tehty tätä peliä varten. Kartat © OpenStreetMap-tekijät (ODbL), korkeudet © Maanmittauslaitos
-(CC BY 4.0), hahmot Quaternius (CC0), äänet CC0 ja musiikki CC BY / Public Domain. Täydet tiedot:
+(CC BY 4.0), hahmot Quaternius (CC0), äänet CC0, CC BY ja CC BY-SA ja musiikki CC BY / Public Domain. Täydet tiedot:
 [docs/tekijanoikeudet.md](docs/tekijanoikeudet.md).

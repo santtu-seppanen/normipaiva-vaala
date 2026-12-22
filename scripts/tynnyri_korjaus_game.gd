@@ -452,7 +452,7 @@ func _laudat() -> void:
 			if _aim_near(pos, NAULA_OSUMA):
 				nl.lyonnit += 2 if _aim_near(pos, NAULA_KESKI) else 1
 				(nl.node as Node3D).position.y = SawGame.LAUTA_T / 2.0 + (0.002 if nl.lyonnit >= 2 else 0.016)
-				Sfx.play("axe", -8.0, randf_range(1.5, 1.8))
+				Sfx.play("vasara_metalli", -3.0)
 				_shake = 0.2
 				if nl.lyonnit >= 2 and p.naulat.all(func(x: Dictionary) -> bool: return x.lyonnit >= 2):
 					_santtu("lauta")
@@ -784,7 +784,7 @@ func _sytyta() -> void:
 	sq.material = sm
 	smoke.mesh = sq
 	_fire.add_child(smoke)
-	Sfx.loop_on(_fire, "fire", -14.0)
+	Sfx.loop_on(_fire, "nuotio", -10.0)
 
 
 func _seuraava(v: String) -> void:

@@ -537,6 +537,7 @@ func palauta() -> void:
 	game.mielihyva = clampf(game.mielihyva + 2.0, 0.0, 100.0)
 	(_v.kupla as Label3D).text = "Hyvä! Kunnon kajaanilainen!"
 	_kupla_t = 3.0
+	Sfx.play("aplodit_sali", -8.0)
 	game._show_message("Rajamies nostaa lippua kiitokseksi. Kuulutus: \"Kiitos pallonhakijalle!\" Katsomosta taputetaan.%s" % info, 4.0)
 	game.kajaani.block_interact()
 

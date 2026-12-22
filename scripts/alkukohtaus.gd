@@ -17,6 +17,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Mokki := preload("res://scripts/mokki.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const STAGE := Vector3(-9000, 0, 3400)  # lavasteet kartan ulkopuolella (juna -9000, -3400; taksitie 0, -3400)
 const SUB_COLOR := Color(1, 0.97, 0.9)
@@ -788,7 +789,9 @@ func _piha() -> void:
 	Vehicles.kuski(cab, "mercedes", Looks.TAXI_DRIVER)
 	var cam: Vector3 = mk.to_global(gp.call(5.8, -5.4) + Vector3(0, 2.0, 0))  # sivummalla: sankari kokonaan ja kassi näkyvissä
 	var look: Vector3 = mk.to_global(gp.call(-0.8, -11.5) + Vector3(0, 0.9, 0))
-	Sfx.play("engine", -10.0, 1.0, 6.0)
+	var kone := Moottori.silmukka(cab, "auto", -2.0)
+	kone.set_meta("saato", 0.85)  # dieselmersu käy matalammalla
+	var edellinen := [0.0, start]  # aika ja paikka: moottorin nopeus liikkeestä
 	cs._fade_to(0.0, 0.6)
 	cs._sub.text = "Taksi jätti sinut Paapelin takapihalle vain kassi mukana."
 	await _move(cam, look, cam + Vector3(0, 0.15, 0), look, 7.5, func(u: float) -> void:
@@ -796,6 +799,11 @@ func _piha() -> void:
 		var k := clampf((t - 2.0) / 5.0, 0.0, 1.0)
 		var p: Vector3 = start.lerp(stop, k * k)
 		cab.position = gp.call(p.x, p.z)
+		if t > float(edellinen[0]):
+			var dt: float = t - float(edellinen[0])
+			Moottori.aja(kone, p.distance_to(edellinen[1]) / dt, 0.8 if t > 2.0 and t < 6.5 else 0.0, dt)
+			edellinen[0] = t
+			edellinen[1] = p
 		if t > 4.5:
 			cs._sub.text = "Nyt elämä pitää louhia takaisin uomilleen."
 		_snap(t, 1.5, "7_piha")

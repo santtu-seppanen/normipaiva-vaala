@@ -111,6 +111,9 @@ const Vaala := preload("res://scripts/vaala.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const TrafficCar := preload("res://scripts/traffic_car.gd")
 const Atm := preload("res://scripts/atm.gd")
+const Moottori := preload("res://scripts/moottori.gd")
+const Alusta := preload("res://scripts/alusta.gd")
+const TaustaAanet := preload("res://scripts/taustaaanet.gd")
 const VAALA_POS := Vector3(13000, 0, 6000)
 ## Siitarin baarin tuotteet: id -> [nimi, hinta, humala, stressi, moraali].
 const SIITARI_MENU := {
@@ -382,6 +385,7 @@ const HOP_MOPO := 20.0  # mopomatka Neittävältä Vaalaan tai takaisin
 ## Tappelun häviö ei päätä päivää: tyrmäys vie aikaa, kipu, moraali ja maine kärsivät.
 const KO_MINUTES := 60.0
 var clock_min := DAY_START
+var taustat: Node  # taustaaanet.gd
 ## Aukioloajat (#85): paikka -> [aukeaa, sulkeutuu] minuutteina vuorokauden alusta (loppu ennen alkua = yli
 ## puolenyön). Tarkistus ovella ja mopomatkan kohteessa, taksi varoittaa, ja sulkemisaikaan sisällä kehotetaan
 ## lähtemään: baareista ja lavalta ohjataan ulos CLOSE_GRACE minuutin päästä, kaupassa kauppias vain hoputtaa.
@@ -2778,7 +2782,7 @@ func _hyttyset_tulevat() -> void:
 	if hyttysmyrkky > 0:
 		hyttysmyrkky -= 1
 		hyttys_day = day
-		Sfx.play("whoosh", -10.0, 1.8)
+		Sfx.play("spray", -6.0)
 		_show_message("Suihkautit hyttysmyrkkyä. Tänään saa poimia rauhassa (pullossa vielä %d)." % hyttysmyrkky, 2.5)
 		return
 	if _hyttyset == null or not is_instance_valid(_hyttyset):
@@ -3284,7 +3288,7 @@ func _on_eat(id: String) -> void:
 			player.set_carrying(beers > 0)
 			_drink(1)
 			tilat.first("syo_kalja", 0.1)
-			Sfx.play("glass", -6.0, 1.2)
+			Sfx.play("tolkki", -3.0)
 			_own_drink_in_bar()
 			return
 		"viina":
@@ -3294,7 +3298,7 @@ func _on_eat(id: String) -> void:
 			tilat.add("stressi", FOODS.viina.stressi)
 			tilat.add("moraali", FOODS.viina.moraali)
 			tilat.first("syo_viina", 0.1)
-			Sfx.play("glass", -6.0, 0.9)
+			Sfx.play("korkki", -4.0)
 			_own_drink_in_bar()
 			return
 		"pontikka":
@@ -3304,7 +3308,7 @@ func _on_eat(id: String) -> void:
 			tilat.add("stressi", 0.1)
 			_lava_courage_day = day
 			tilat.first("syo_pontikka", 0.1)
-			Sfx.play("glass", -6.0, 0.8)
+			Sfx.play("korkki", -4.0, 0.92)
 			_show_message(["Kurkku tulessa! Nyt uskaltaa vaikka lavalle.", "Korpi-Kallen tavaraa. Silmät vettyy.",
 				"Rohkeutta pullosta. Varpaat kyllä kärsii."].pick_random(), 2.5)
 			_own_drink_in_bar()
@@ -5460,7 +5464,7 @@ func _on_kirjastoauto_finished(r: Dictionary) -> void:
 
 ## Repusta "lue": kirjastoauton laina rauhoittaa kerran päivässä (puoli tuntia lukemista).
 func _read_kirjastokirja() -> void:
-	Sfx.play("cloth", -8.0)
+	Sfx.play("paperi", -5.0)
 	if _kirjastoauto_luku_day == day:
 		_show_message("%s: luit jo tänään. Huomenna lisää." % _kirjastoauto_laina, 3.0)
 		return
@@ -6129,7 +6133,7 @@ func _juna_kajaaniin(auto := {}) -> void:
 		kajaani.rakenna_taustalla()  # matkan aikana taustasäikeessä; välianimaatio odottaa lopussa valmistumista
 	var ready := func() -> bool: return kajaani.valmis or kajaani.tausta_valmis
 	if not auto.is_empty():
-		Sfx.play("door_close", -6.0)
+		Sfx.play("autonovi", 1.0)
 		cutscene.oma_auto_ajo("kajaani", auto, func() -> void:
 			_advance_clock(float(auto.get("min", JUNA_MIN)))
 			_enter_kajaani(auto), ready)
@@ -6454,6 +6458,7 @@ func _kino_liimaus_result(ok: bool, r: Dictionary) -> void:
 			maine = clampf(maine + 1.0, 0.0, 100.0)
 		Sfx.play("win_small", -2.0)
 		kino_int.resume_show()
+		Sfx.play("aplodit", -4.0)
 		_show_message("Filmi pyörii taas! Yleisö taputtaa. (hukkayrityksiä %d)" % r.misses, 3.5)
 		return
 	kino_int.end_show()
@@ -6889,7 +6894,7 @@ func _on_kirjasto_acted(kind: String) -> void:
 func _read_kirja() -> void:
 	var i := _kirja_sivu % KIRJA_FAKTAT.size()
 	_kirja_sivu += 1
-	Sfx.play("cloth", -8.0)
+	Sfx.play("paperi", -5.0)
 	_show_message("Pikkukaupungin unelmia, luku %d / %d:\n%s" % [i + 1, KIRJA_FAKTAT.size(), KIRJA_FAKTAT[i]], 6.0)
 	if _kirja_sivu >= KIRJA_FAKTAT.size():
 		tilat.first("kirja_luettu", 0.5)
@@ -7183,7 +7188,7 @@ func _varuskunta_taksi() -> void:
 	kajaani.leave()
 	state = "cutscene"
 	_hud.visible = false
-	Sfx.play("door_close", -3.0)
+	Sfx.play("autonovi", 2.0)
 	cutscene.taxi_ride("HOIKANKANKAALLE", "Taksi ajaa Sotkamontietä etelään ja kääntyy Prikaatintielle. Männikkö kasvaa harjulla.",
 		["Varuskuntaan vai? Kertaamaan, vai muuten vaan?", "Pojat tulee perjantaisin lomille, silloin on ruuhkaa.",
 			"Portilla on vartiomies. Ei sinne ihan noin vain kävellä."], _enter_varuskunta)
@@ -8066,7 +8071,7 @@ func _on_kaj_tiski(who: String, id: String) -> Array:
 	tilat.add("moraali", m[4])
 	if m[5] > 0.0:
 		_eat(m[5])
-	Sfx.play("glass" if m[2] > 0.0 else "pickup", -6.0, 0.9)
+	Sfx.play("kaato" if m[2] > 0.0 else "pickup", -5.0)
 	tilat.first("%s_%s" % [who, id], 0.1)
 	return [(KAJ_TISKIT[who].lines as Array).pick_random(), "%s, −%s mk." % [m[0], _eur(hinta)]]
 
@@ -9200,13 +9205,13 @@ func _kolmio_drive_start() -> void:
 	cam.current = true
 	_kolmio_drive = {"d": 0.0, "dir": 1, "v": 0.0, "vtec": false, "cam": cam, "home": _kolmio_civic.transform,
 		"len": _kolmio_route_len(route), "line": 0, "line_t": 0.0,
-		"engine": Sfx.loop_on(_kolmio_civic, "engine", -6.0), "stereo": _sivikki_stereo()}
+		"engine": Moottori.silmukka(_kolmio_civic, "auto", -2.0), "stereo": _sivikki_stereo()}
 	for v: Node3D in _kolmio_vaala_npcs:
 		v.visible = false
 	mopo_trip.on_foot.visible = false
 	mopo_trip.on_foot.process_mode = Node.PROCESS_MODE_DISABLED
 	mopo_trip.menu_open = true  # E ei avaa ovia ajon aikana
-	Sfx.play("door_close", -4.0)
+	Sfx.play("autonovi", 1.0)
 	_queue_message("Timo: \"Turvavyöt. Tero, pidä kiinni. Tää on kakkosvaihde ja VTEC.\"", 3.5)
 
 
@@ -9295,7 +9300,9 @@ func _kolmio_drive_step(delta: float) -> void:
 		Sfx.play("whoosh", -2.0, 0.6)
 		_queue_message("VTEC KYTKEYTYI. Timo: \"Kuuliks! Seittemäntuhatta!\" Tero: \"Mää kuulin bensan hinnan.\"", 3.5)
 	if is_instance_valid(engine):
-		engine.pitch_scale = (0.9 + dr.v / 22.0 * 0.5) * (1.35 if dr.vtec and dr.v > 12.0 else 1.0)
+		# VTEC: kierrokset nousevat lähes 7000:een (muut autot vaihtavat 4000:ssa).
+		engine.set_meta("saato", lerpf(float(engine.get_meta("saato", 1.0)), 1.6 if dr.vtec and dr.v > 12.0 else 1.08, 1.0 - exp(-5.0 * delta)))
+		Moottori.aja(engine, dr.v, 1.0 if dr.v < top else 0.3, delta)
 	var dist: float = dr.d if dr.dir == 1 else total - dr.d
 	var at: Array = _kolmio_route_at(route, dist, dr.dir)
 	var p: Vector3 = at[0]
@@ -9354,7 +9361,7 @@ func _kolmio_drive_end() -> void:
 		w.global_position = mopo_trip.vaala.to_global(at) + Vector3(0, 0.5, 0)
 	w.activate_camera()
 	mopo_trip.menu_open = false
-	Sfx.play("door_close", -4.0)
+	Sfx.play("autonovi", 1.0)
 	_queue_message("Tero: \"Takas asemalla. Mittaa sää loput (E missä vain), ympyrät kartalle (M).\"", 4.0)
 
 
@@ -9815,7 +9822,7 @@ func _on_asema_give(id: String) -> void:
 			viina_pullot -= 1  # pullo menee kiertoon eikä palaa
 		"pontikka":
 			pontikka -= 1
-	Sfx.play("glass", -6.0, 1.1)
+	Sfx.play("kilahdus", -5.0)
 	tilat.first("asema_horppy", 0.1)
 	if asema_katkot.get(_asema_town, 0) == 0 and _cache_pos(_asema_town) != Vector3.INF:
 		asema_katkot[_asema_town] = 1
@@ -9941,7 +9948,7 @@ func _taxi_trip(escape := false) -> void:
 	money = maxf(0.0, money - fare) if escape else money - fare  # paossa kuski ottaa mitä on
 	_taneli_fare = before - money
 	_taneli_menossa = true
-	Sfx.play("door_close", -3.0)
+	Sfx.play("autonovi", 2.0)
 	cutscene.taxi_to_taneli(_enter_taneli)
 
 
@@ -9972,7 +9979,7 @@ func _taxi_retki(id: String) -> void:
 	_retki_vaala = _in_vaala
 	_act_begin("cutscene")  # mopo parkkiin, jalan; paluu samaan paikkaan (_retki_return)
 	_retki_from = walker_out.global_position
-	Sfx.play("door_close", -3.0)
+	Sfx.play("autonovi", 2.0)
 	cutscene.taxi_ride(r.otsikko, r.sub, r.lines, _enter_retki.bind(id))
 
 
@@ -10452,6 +10459,7 @@ func _taneli_karaoke() -> void:
 			Sfx.play("win", -4.0)
 			tilat.add("moraali", 0.25)
 			mielihyva = clampf(mielihyva + 10.0, 0.0, 100.0)
+			Sfx.play("aplodit_sali", -4.0)
 			_show_message("Karaoke %d %%: Takasali raikuu! \"Skooli laulajalle!\"" % pct, 3.5)
 		elif score >= KARAOKE_KELPO:
 			Sfx.play("win_small", -6.0)
@@ -10475,7 +10483,7 @@ func _on_taneli(id: String) -> Array:
 	tilat.add("humala", m[2])
 	tilat.add("stressi", m[3])
 	tilat.add("moraali", m[4])
-	Sfx.play("glass" if m[2] > 0.0 else "pickup", -6.0, 0.9)
+	Sfx.play("kaato" if m[2] > 0.0 else "pickup", -5.0)
 	tilat.first("raahe_" + id, 0.1)
 	return [TANELI_LINES.pick_random(), "%s, −%s mk." % [m[0], _eur(m[1])]]
 
@@ -11537,7 +11545,7 @@ func _talk_kalle(id: String) -> void:
 			money -= PONTIKKA_PRICE
 			pontikka += 1
 			_kalle_sold += 1
-			Sfx.play("glass", -6.0, 0.9)
+			Sfx.play("kilahdus", -5.0)
 			tilat.first("korpikalle", 0.4)
 			_luottamus("korpikalle")
 			if randf() < RAID_BUY:
@@ -12143,7 +12151,7 @@ func _sauna_logic(e: bool) -> void:
 				if mokki.sauna_add_wood():
 					_set_carry("")
 					tilat.first("arki_halko", 0.1)  # luku 1 Arki: halot perille (nuotio tai saunan pesä)
-					Sfx.play("whoosh", -2.0, 0.6)
+					Sfx.play("tulitikku", -2.0)
 					_show_message("Halot pesään. Savua tupruaa ovesta ja räppänästä.", 2.0)
 				else:
 					_show_message("Pesä on vielä täynnä. Anna palaa hetki.", 2.0)
@@ -12175,7 +12183,7 @@ func _sauna_logic(e: bool) -> void:
 			tilat.first("arki_halko", 0.1)  # luku 1 Arki: halot perille (nuotio tai saunan pesä)
 			if _once_today("kiuas"):
 				tilat.add("stressi", 0.1)  # tulen teko rauhoittaa kuten nuotiolla
-			Sfx.play("whoosh", 0.0, 0.6)
+			Sfx.play("tulitikku", -2.0)
 			_show_message("Tuli syttyi savusaunan kiukaaseen. Pidä pesä täynnä, kunnes kiuas on kuuma.", 3.0)
 	else:
 		_hint.text = "Savusaunan kiuas on %s. Hae syli halkoja halkopinosta kesäkeittiön vierestä." % (
@@ -12208,7 +12216,7 @@ func _nuotio_logic(e: bool) -> bool:
 			_set_carry("")
 			tilat.first("arki_halko", 0.1)  # luku 1 Arki: halot nuotiolle (ensimmäisen illan askare)
 			var syttyi: bool = mokki.nuotio_lisaa()
-			Sfx.play("whoosh", -2.0, 0.6 if syttyi else 0.9)
+			Sfx.play("tulitikku" if syttyi else "rattle", -3.0)
 			if syttyi:
 				_show_message("Nuotio syttyy. Kannoilta näkee tuleen.", 2.5)
 				if _once_today("nuotio"):
@@ -12234,7 +12242,8 @@ func _palju_logic(e: bool) -> void:
 				_hint.text = "[E] Avaa tyhjennysventtiili (vanha vihreä vesi pois)" + _lisa_vihje("palju")
 				if e:
 					_palju_draining = true
-					Sfx.play("water", -2.0, 0.6)
+					Sfx.play("hana_auki", -4.0, 0.85)
+					Sfx.play("hana_vesi", -6.0, 0.75, 4.0)
 					_show_message("Venttiili auki: vihreä vesi lorisee nurmelle.", 2.5)
 			else:
 				_hint.text = "Pidä E pohjassa: harjaa levät ja lehdet pois (%d %%)%s" % [roundi((1.0 - mokki.palju_dirt) * 100.0),
@@ -12243,7 +12252,7 @@ func _palju_logic(e: bool) -> void:
 					var dt := get_process_delta_time()
 					mokki.palju_dirt = maxf(0.0, mokki.palju_dirt - dt / 6.0)
 					if Engine.get_process_frames() % 20 == 0:
-						Sfx.play("whoosh", -10.0, 1.6)
+						Sfx.play("whoosh", -10.0, 1.6)  # harjan suihkaus
 					if mokki.palju_dirt <= 0.0:
 						mokki.set_hose(true)
 						Sfx.play("pickup", -4.0)
@@ -12265,7 +12274,7 @@ func _palju_logic(e: bool) -> void:
 			mokki.set_tub_fire(true)
 			if _once_today("ammeen_tuli"):
 				tilat.add("stressi", 0.1)
-			Sfx.play("whoosh", 0.0, 0.5)
+			Sfx.play("tulitikku", -2.0)
 			_show_message("Kamiina palaa paljun kyljessä. Vesi lämpiää hitaasti.", 2.5)
 	elif not mokki.tub_ready():
 		_hint.text = "Palju lämpiää... %d s" % ceili(Mokki.TUB_HEAT - (Mokki.TUB_BURN - mokki.tub_fire_time))
@@ -12274,7 +12283,7 @@ func _palju_logic(e: bool) -> void:
 		if e:
 			walker_out.stamina = 100.0
 			walker_out.exhausted = false
-			Sfx.play("water", -4.0, 0.7)
+			Sfx.play("roiske", -8.0)
 			_show_message("Palju lämmittää. Kunto palautui.", 2.5)
 			tilat.first("poreamme", 0.3)
 			if _once_today("amme"):
@@ -12463,7 +12472,7 @@ func _hommat_tick(dt: float) -> void:
 func _spill() -> void:
 	match _carry:
 		"sanko":
-			Sfx.play("water", -2.0, 0.5)
+			Sfx.play("roiske", -6.0)
 			tilat.add("stressi", -0.15)
 			tilat.add("moraali", -0.1)
 			if hommat.pending("huussi"):  # hermot vain listan hommasta (lisähommana pelkkä moite)
@@ -12540,7 +12549,7 @@ func _hommat_logic(e: bool, near: Callable) -> bool:
 					trips += 1
 					hommat.progress["sangot"] = trips
 					_set_carry("")
-					Sfx.play("water", -6.0, 0.5)
+					Sfx.play("roiske", -8.0)
 					if trips >= 3:
 						mokki.huussi_flies.emitting = false
 						_show_message("Huussi on tyhjä! Nyt komposti talikolla ympäri.", 3.0)
@@ -13033,7 +13042,7 @@ func _on_santtu_menu(id: String) -> Array:
 		"kahvi":
 			hommat.progress["kahvi_vietu"] = true
 			_set_carry("")
-			Sfx.play("glass", -8.0, 1.4)
+			Sfx.play("kilahdus", -10.0, 1.2)
 			tilat.add("moraali", 0.05)
 			if arki.prologi() and not quests.tarina.lippu("ilta_kahvi"):  # ensimmäisen illan kahvit: ei tiskejä eikä hommaa
 				quests.tarina.aseta_lippu("ilta_kahvi")
@@ -13075,7 +13084,7 @@ func _on_santtu_menu(id: String) -> Array:
 				pontikka -= 1
 			else:
 				viina_pullot -= 1
-			Sfx.play("glass", -6.0, 0.9)
+			Sfx.play("kilahdus", -5.0)
 			var t: String = hommat.beer_help(day)
 			if t != "":
 				var info := "Santtu joi %s ja hoiti homman: %s. Puolittain, mutta ei kehtaa valittaa." % [
@@ -13552,7 +13561,7 @@ func _start_ampiaiset() -> void:
 				walker_out.velocity = Vector3.ZERO
 				tilat.add("vireys", 0.2)
 				tilat.add("stressi", -0.15)
-				Sfx.play("water", 0.0, 0.8)
+				Sfx.play("molskahdus", 0.0)
 				mokki.say("Hah! Ampiaiset voitti tällä kertaa. Uusi purkki on penkillä.", 4.0)
 				return "Juoksit paniikissa suoraan Likaseen! Pistoja %d. Kylmä vesi auttoi, mutta pesä jäi." % g.stings
 			"tyhja":
@@ -14303,6 +14312,7 @@ func _start_karaoke(duet := false) -> void:
 			tilat.add("moraali", 0.25)
 			tilat.add("stressi", 0.15)
 			mielihyva = clampf(mielihyva + 10.0, 0.0, 100.0)
+			Sfx.play("aplodit_sali", -4.0)
 			_show_message("Karaoke %d %%: Siitari raikuu! Seurue taputtaa ja Sinikka huokaa." % pct, 3.5)
 		elif score >= KARAOKE_KELPO:
 			Sfx.play("win_small", -6.0)
@@ -14330,7 +14340,7 @@ func _on_siitari(id: String) -> Array:
 				if money < price:
 					return ["Ens kerralla sitten, kulta.", "Rahat ei riitä Sinikan lonkeroon (%s mk)." % _eur(money)]
 				money -= price
-				Sfx.play("glass", -6.0, 0.9)
+				Sfx.play("kaato", -5.0)
 				_sinikka_flirt()
 				return ["Sää oot kyllä herrasmies. Kippis, naapuri!", "Tarjosit Sinikalle lonkeron. Baarimikko vilkaisi puhelintaan..."]
 	if id == "lahde":
@@ -14362,7 +14372,7 @@ func _on_siitari(id: String) -> Array:
 	tilat.add("stressi", m[3])
 	tilat.add("moraali", m[4])
 	if m[2] > 0.0:
-		Sfx.play("glass", -6.0, 0.9)
+		Sfx.play("kaato", -5.0)
 	else:
 		Sfx.play("pickup", -8.0, 0.8)
 	tilat.first("siitari_" + id, 0.1)
@@ -14521,7 +14531,7 @@ func _talk_hotel(id: String) -> void:
 			_dingo_huikat += 1
 			tilat.add("humala", 0.12)
 			tilat.add("stressi", 0.05)
-			Sfx.play("glass", -6.0, 0.9)
+			Sfx.play("kilahdus", -5.0)
 			_talk_box.reply(["Kippis! Ei kerrota Porissa.", "Ota toinenki, ei tää lopu. Paitsi että loppuu.",
 				"Tuo on kiertueen viimenen pullo. Tai ensimmäinen."].pick_random(), _talk_options(), "Huikka Koskenkorvaa.")
 		"telkkari":
@@ -15410,7 +15420,9 @@ func _on_mokki_acted(kind: String) -> void:
 			if _once_today("suihku"):
 				tilat.add("vireys", 0.1)
 				tilat.add("kipu", 0.05)
-			Sfx.play("water", -6.0, 1.1, 3.0)  # suihku
+			Sfx.play("hana_auki", -4.0)
+			get_tree().create_timer(3.6).timeout.connect(Sfx.play.bind("hana_kiinni", -4.0))
+			Sfx.play("hana_vesi", -4.0, 1.0, 4.0)  # suihku
 			_show_message("Suihku virkistää.", 2.0)
 		"wc":
 			_open_wc_menu("mokki")
@@ -15581,7 +15593,7 @@ const ROSVO_TEXT := "RANTAROSVO 1990. Laatassa lukee: \"Patsaan pystyttivät lok
 
 ## Uinti (Salminen tai laiturilta): kunto palautuu, stressi laskee; saunan jälkeen vilvoittelu tuntuu parhaalta.
 func _swim(where: String, _from: Vector3) -> void:
-	Sfx.play("water", -2.0)
+	Sfx.play("molskahdus", 0.0)
 	walker_out.stamina = 100.0
 	walker_out.exhausted = false
 	var after_sauna := _barrel_sauna_t > 0.0 and Time.get_ticks_msec() / 1000.0 - _barrel_sauna_t < 180.0
@@ -16055,8 +16067,8 @@ func _smoker_logic(e: bool, b := false) -> void:
 	if e:
 		if smoker_fuel <= 0.01 and smoker_temp < 40.0:
 			_show_message("Tuli syttyy tulipesään.", 1.5)
+		Sfx.play("tulitikku" if smoker_fuel <= 0.01 and smoker_temp < 40.0 else "step_wood", -4.0)  # sytytys tai halko pesään
 		smoker_fuel = minf(smoker_fuel + SMOKER_LOG, 1.2)
-		Sfx.play("whoosh", -6.0, 0.5)
 
 
 ## Sienet pannulla savustimen tulipesän kannella (kesäkeittiö): ensin tuli (E lisää halon), ja kun lämpö on
@@ -16074,8 +16086,8 @@ func _sieni_paisto(e: bool) -> void:
 		if e:
 			if smoker_fuel <= 0.01 and smoker_temp < 40.0:
 				_show_message("Tuli syttyy tulipesään. Pannu kuumenee hetken päästä.", 2.0)
+			Sfx.play("tulitikku" if smoker_fuel <= 0.01 and smoker_temp < 40.0 else "step_wood", -4.0)  # sytytys tai halko pesään
 			smoker_fuel = minf(smoker_fuel + SMOKER_LOG, 1.2)
-			Sfx.play("whoosh", -6.0, 0.5)
 		return
 	_hint.text = "[E] Paista sienet pannulla tulipesän päällä (%d l, %d °C)" % [n, roundi(smoker_temp)]
 	if e:
@@ -16406,7 +16418,7 @@ func _on_urheilutalo_acted(kind: String) -> void:
 			return
 		money -= 2.5
 		tilat.add("stressi", 0.04)
-		Sfx.play("glass", -4.0)
+		Sfx.play("tolkki", -3.0)
 		_show_message("Limsa 2,50 mk. Kylmää ja hieman liian makeaa. Rahaa %s mk." % _eur(money), 3.0)
 	elif kind == "dj":
 		_show_message("DJ: \"Toivebiisit täytyy kysyä edellisellä viikolla. Tänään soi tää.\"", 3.5)
@@ -16769,7 +16781,7 @@ func _pummi_lava() -> void:
 	walker_out.global_position = mopo_trip.to_global(vl.pummi_in + Vector3(0, 0.5, 0))
 	walker_out.velocity = Vector3.ZERO
 	_mopo_dry = walker_out.global_position
-	Sfx.play("water", -2.0, 1.0, 1.4)
+	Sfx.play("roiske", -4.0)
 	tilat.first("pummi_lava", 0.3)
 	tilat.add("kipu", 0.05)  # vesi on kylmää
 	tilat.add("stressi", 0.05)
@@ -16825,7 +16837,8 @@ func _pummi_wading(in_water: bool) -> void:
 		_wade_splash -= get_process_delta_time()
 		if _wade_splash <= 0.0:
 			_wade_splash = 0.9
-			Sfx.play("water", -8.0, randf_range(0.9, 1.15), 0.8)
+			if walker_out.surface != "water":  # vedessä kävelijän omat askeleet loiskuvat (alusta.gd)
+				Sfx.play("askel_vesi", -5.0)
 		if _hint.text == "":
 			_hint.text = "Kahlaat aidan pään ympäri. Vesi on kylmää!"
 	var lp: Vector3 = mopo_trip.to_local(walker_out.global_position)
@@ -17150,7 +17163,7 @@ func _talk_janttu(id: String) -> Array:
 		"janttu_viina":
 			viina_pullot -= 1
 			what = "Kossua! Ihan ku -78 juhannuksena."
-	Sfx.play("glass", -6.0, 0.9)
+	Sfx.play("kilahdus", -5.0)
 	tilat.first("janttu", 0.2)
 	var tip := "Roivainen istuu tänään asemalla kahvilla. Ei ratsiaa, usko pois."
 	if _ratsia != null and is_instance_valid(_ratsia):
@@ -17451,7 +17464,7 @@ func _on_nuoret(id: String) -> Array:
 			tilat.add("stressi", 0.05)
 			tilat.add("moraali", 0.05)
 			tilat.first("nuoret_huikka", 0.2)
-			Sfx.play("glass", -6.0, 0.9)
+			Sfx.play("korkki", -4.0)
 			if _nuoret_huikat >= NUORET_HUIKAT:
 				return ["Viimeset tipat meni sulle. Hae Tervaportista uus pullo, ni jatketaan.", "Pullo tyhjä."]
 			return [["Glug. Vissyä on ihan liian vähän.", "Kurkkua polttaa? Se kuuluu asiaan.", "Noni, nyt sää oot yks meistä."].pick_random(),
@@ -17462,7 +17475,7 @@ func _on_nuoret(id: String) -> Array:
 			maine = clampf(maine + 2.0, 0.0, 100.0)
 			tilat.add("moraali", 0.1)
 			tilat.first("nuoret_kalja", 0.2)
-			Sfx.play("glass", -6.0, 1.1)
+			Sfx.play("tolkki", -3.0)
 			if not _pummi_tip:
 				_pummi_tip = true
 				return ["Sää oot legenda! Kuule: lavalle pääsee ilmaseks. Aidan pää on järvessä, kahlaa rantaa pitkin ympäri. Järkkäri vahtii yleensä porttia, ei rantaa.",
@@ -17484,7 +17497,7 @@ func _lava_bar() -> Array:
 	tilat.add("humala", 0.14)
 	tilat.add("stressi", 0.1)
 	tilat.add("moraali", 0.05)
-	Sfx.play("glass", -6.0, 0.9)
+	Sfx.play("kaato", -5.0)
 	tilat.first("lava_baari", 0.1)
 	return [LAVA_BAR_LINES.pick_random(), "Tuoppi, −%s mk. Rahaa %s mk." % [_eur(LAVA_BEER), _eur(money)]]
 
@@ -17672,7 +17685,7 @@ func _on_jukebox(id: String) -> void:
 		return
 	var sg: Array = _jukebox_songs[id]
 	money -= JUKEBOX_PRICE
-	Sfx.play("coin" if Sfx.FILES.has("coin") else "glass", -6.0)
+	Sfx.play("coin", -6.0)
 	Sfx.music_play(1.0, 0.0, sg[0])
 	_jukebox_on = true
 	_show_message("Kolikko sisään, levy vaihtuu: %s" % sg[1], 3.0)
@@ -18044,7 +18057,7 @@ func _siitari_fight_end(won: bool, bags_used: int, thrown: int) -> void:
 		tilat.add("kokemus", 0.1)
 		mielihyva = clampf(mielihyva + 10.0, 0.0, 100.0)
 		maine = clampf(maine + 3.0, 0.0, 100.0)
-		Sfx.play("pour" if Sfx.FILES.has("pour") else "glass", -6.0)
+		Sfx.play("kaato", -5.0)
 		siitari_int.bartender_say("Tuosta hyvästä talo tarjoaa! Kalja voittajalle.")
 		_show_message(("K.O.! Kajaanin jätkät häipyi pihalta. Baarimikko tarjoaa voittajalle kaljan, ja pajatso on vapaa." if raahe
 			else "K.O.! Hedelmäpelin mies istui seurueen pöytään nuolemaan haavojaan. Baarimikko tarjoaa voittajalle kaljan."), 4.0)
@@ -20214,8 +20227,14 @@ func _setup_environment() -> void:
 func _spawn_player() -> void:
 	walker_out = OnFoot.new()
 	walker_out.position = Vector3(0, 0.3, 0)
+	walker_out.alusta_fn = func(k: CharacterBody3D) -> String:
+		return Alusta.ulkona(k.global_position, mopo_trip.world if mopo_trip != null else null, mokki, Alusta.rakenteella(k))
 	add_child(walker_out)
 	player = walker_out
+	taustat = TaustaAanet.new()
+	taustat.name = "Taustaaanet"
+	taustat.game = self
+	add_child(taustat)
 
 
 ## Vaihtaa ohjattavan hahmon (pyörä / jalan) ja päivittää kaikki, jotka seuraavat pelaajaa.
@@ -21588,6 +21607,13 @@ func _maybe_screenshot() -> void:
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
+			return
+		"mokkiaanet", "kajaani_aanet", "mokkiaanet_pelit", "mokkiaanet_nayte":
+			# Askelten alustat ja taustaäänet pelimaailmassa (tools/testit/aanet_maailma.gd).
+			var aam: Node = load("res://tools/testit/aanet_maailma.gd").new()
+			aam.main = self
+			add_child(aam)
+			await aam.run({"mokkiaanet": "mokki", "mokkiaanet_pelit": "pelit", "mokkiaanet_nayte": "nayte"}.get(scene, "kajaani"))
 			return
 		"kajaani_mopo":
 			# Kajaanin mopo (tools/testit/kajaani_mopo.gd): asemalta selkään, torille ja takaisin ilman talotörmäyksiä.
@@ -33976,7 +34002,7 @@ func _mwine_start_ferment() -> void:
 	mwine_days = WINE_DAYS[yeast]
 	mokki_int.set_wine("kay")
 	tilat.first("paapelin_viini", 0.4)
-	Sfx.play("water", -6.0, 0.7)
+	Sfx.play("kaato", -6.0)
 	if mwine_endings > 0:  # viinibileet on jo pidetty ja lupaus annettu
 		mokki_int.say("Etkö sää luvannu, ettei enää ikinä? ...No, laita vaan. Mää maistan ekana.")
 	else:
@@ -34040,7 +34066,7 @@ func _on_vat_menu(id: String) -> void:
 						bucket.erase(k)
 					need -= n
 					m.marjat += n
-			Sfx.play("water", -8.0, 1.3)
+			Sfx.play("airo", -8.0, 1.2)
 			_show_message("Marjat saaviin. Saavissa: %s." % _vat_text(where), 2.5)
 		"hiiva_korpi", "hiiva_turbo", "hiiva_hiiva":
 			var y: String = id.substr(6)

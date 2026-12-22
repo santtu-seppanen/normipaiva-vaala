@@ -390,7 +390,7 @@ func _maalaus_loppu(valmis: bool) -> void:
 	maalauksia += 1
 	_paivita_auto()
 	_paikoilleen(false)
-	Sfx.play("engine", -4.0, 1.1)
+	Sfx.play("auto_lahto", -2.0)
 	Sfx.play("win", -4.0)
 	if eka:
 		game.maine = clampf(game.maine + 2.0, 0.0, 100.0)
