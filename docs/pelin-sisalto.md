@@ -808,7 +808,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   perunat, muikut jäillä, herneet, vihannekset, leipä, käsityöt) käsin maalatuin kyltein ("SUKEVAN MANSIKKAA SUORAAN
   TILALTA" pikku Suomen lipuin), kauppiaiden pakettiautot pöytien takana, kahvikoju ja grillikioski (makkaraperunat,
   lihapiirakka, höyrynakit), penkit ja roska-astiat sekä kauppiaat, asiakkaat ja kulkijat. Rannan puolella lehtipuurivi
-  ja kaksi isoa kuusta. Hinnat markoissa.
+  ja kaksi isoa kuusta. Hinnat markoissa. Torikauppa on klo 8–14 (sama kuin oma toripaikka): muulloin torilla ovat vain
+  kioskit, keittokoju, penkit, parkkiautot ja muutama kulkija. Myyjät lähtevät ja tulevat, kun pelaaja ei katso
+  (`kajaani.gd set_torikauppa`), tai kerralla, kun torille tullaan muualta.
 - **Patsaat ja muistomerkit (ennen vuotta 2000, Visit Kajaani ja Wikipedian luettelo, Commons-kuvat):** Pietari Brahe
   (Liipola 1954, torin rannassa 1976 alkaen: leveälierinen hattu, miekka, graniittikuutio, kukkapenkit; oikea käsi
   lanteella ja vasen miekan kahvalla), Eino Leino (Sailo 1980, pitkä takki, oikea käsi leualla ja vihko vasemmassa
@@ -1388,7 +1390,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       legendaarinen hetki "Titty Twisterin kabinetti") tai F tai 10 s odotus **kiitä ja lähde** ("Tule toistekin. Make
       muistaa sut.", kello +30 min). Toisella kerralla alku hyppää tuolin kierrokseen. Yläosan lähdettyä tanssija näkyy
       edestä nännilappuineen; sisältövahti varmistaa joka ruudulla, että alaosa on päällä ja laput näkyvät aina, kun
-      yläosa on pois (muuten yläosa palaa). Taustalla `slow_stride.ogg`.
+      yläosa on pois (muuten yläosa palaa). Taustalla `slow_stride.ogg`. Kävelyissä (sisääntulo ja kierros) tanssijalla
+      on oma liiketyylinsä `viehkea`: lantio keinuu, jalat kulkevat lähes samaa viivaa ja hartiat tekevät vastaliikkeen
+      (`liiketyyli.gd`, [liiketyyli.md](liiketyyli.md)).
       Lavan edessä E: amatööri-illan **tankotanssi** (`tanko_game.gd`, arki-iltoina ma–pe kerran illassa, 20 min; viikonloppuna baarimikko
       kieltää: "Amatööri-ilta on arkena." ja sisääntulon viesti kertoo, onko tänään amatööri-ilta): pelaaja tarttuu tankoon
       (käsien IK) ja tekee kuusi liikettä (kävely, keinahdus, tuulimylly, kiipeäminen, palomiehen liuku, kumarrus).
@@ -1436,6 +1440,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   videokameran ilmeeseen: 4:3, 640 × 480, värivuoto, kohina, vinjetti, head switching -kaista, REC ja päivämäärä
   "14. 6.1996" ja kellonaika. `--ga=reitti` tulostaa reitin ilman videota, `--ga=testi` (GA_TESTI s) koeajo,
   `--ga=kuiva` nopea tarkistus ilman kuvaa (`--headless --kiintea`: jumit, talon sisällä, pyöriminen, hidastusten syyt).
+  `--ga-alku=<m>` ja `--ga-loppu=<m>` ajavat vain osan reitistä (matka alusta; jumin rivi kertoo sen). Reitti väistää
+  kadulle ulottuvat esteet, esim. Pitkän Tanelin terassin (`_clear_obstacles`).
   Lyhyt versio `--ga=lyhyt` (n. 1:40): asemalta keskustaan, pillurallikierrosta 0,6 ja Linnansillan yli pohjoiseen.
   Nimiruutu: `--ga=tausta` kuvaa ilmakuvat ilta-auringossa, `python3 tools/video/nimiruutu.py <tausta.png> nimi.mp4`
   (KAJAANI / NORMIPÄIVÄ ESITTÄÄ / GETAWAY '96, 4 s) ja `vhs.py ... --nimi nimi.mp4 --leikkaa 2.6` (kova leikkaus
@@ -1984,8 +1990,9 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   meno-paluuhinta näkyvät heti, samat luvut kuin taksivalikossa. Kuvaus (rekisterin `opas`, puuttuessa `sub`) näkyy vasta, kun
   kohteessa on käyty (`retki_<id>`) tai siitä on kuultu (rekisterin `kuultu`-ehto: taksikuskin legendat Hanhikivi ja
   Manamansalo); muuten "???". Käydyllä sivulla on KÄYTY-kumileima. Kuvaukset eivät paljasta legendojen ratkaisuja.
-  "→ taksitolppa kartalle" sulkee oppaan ja kertoo ruutuviestillä, että retki lähtee Vaalan matkakeskuksen taksitolpalta
-  (kompassia se ei aseta). Selaus A/D, nuolet, rulla ja sivunkulmat; peli on tauolla, Esc tai B sulkee.
+  "→ taksitolppa kartalle" sulkee oppaan, avaa paperikartan ja asettaa kompassin kohteen: Vaalassa matkakeskuksen
+  taksitolpalle, Neittävällä ensin Vaalan tielle (rajalle), ja kohde vaihtuu tolpaksi Vaalaan tultaessa. Muualta
+  kohde tulee, kun pelaaja on taas Neittävällä tai Vaalassa. Selaus A/D, nuolet, rulla ja sivunkulmat; peli on tauolla, Esc tai B sulkee.
 - **Teeriniemen kalalampi (retki):** taksilla 6 mk (meno-paluu, 15 min suuntaansa) Teeriniemen leirintäalueelle: tukkimökin tiskiltä
   ostetaan kalalupa (8 mk, kerran, tallentuu; hintaan kuuluu vuokraonki ja 8 matoa, jotka eivät kuluta omia matoja). Ilman lupaa lammella
   ei onkea. Istutetussa lammessa (kalat kiertävät näkyvissä) onkiminen on pelin onkimekaniikka (`shore_fish_game.gd`, tila `stocked`):

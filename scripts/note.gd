@@ -6,7 +6,8 @@ const PAPER := Color(1.0, 0.95, 0.55)
 const INK := Color(0.16, 0.18, 0.42)
 const WIDTH := 400.0
 const TOP := 140.0  # lapun oletusyläreuna
-const MARGIN := 24.0  # väli ruudun reunoihin lapun mahduttamisessa
+const TOP_MIN := 112.0  # ylimmillään: vinon lapun teippi jää juuri kellon (clock_hud.gd, y 14–88) alapuolelle
+const MARGIN := 24.0  # väli ruudun alareunaan lapun mahduttamisessa
 const MIN_SCALE := 0.45  # pienin kutistus: sitä pidempi lappu leikkaantuu mieluummin kuin muuttuu lukukelvottomaksi
 const GOOD_SCALE := 0.85  # tätä pienemmäksi kutistuva lappu leveämmäksi: leveällä rivit eivät rivity niin paljon
 const WIDTHS := [400.0, 540.0, 680.0]
@@ -98,7 +99,7 @@ func show_note(lines: Array, sign := "– Santtu", seconds := 12.0) -> void:
 
 
 ## Mahduttaa lapun ruudulle (pitkät lapussa on monta muistutusta): ensin levennetään, jotta rivit rivittyvät vähemmän,
-## sitten nostetaan ylemmäs ja viimeiseksi kutistetaan.
+## sitten nostetaan ylemmäs (enintään kellon alareunaan, TOP_MIN) ja viimeiseksi kutistetaan.
 func _fit() -> void:
 	var vp := get_viewport_rect().size
 	var best := 0.0
@@ -106,31 +107,41 @@ func _fit() -> void:
 	for w in WIDTHS:
 		if not is_inside_tree():
 			return  # kohtaus ladattiin uudelleen kesken mahdutuksen (esim. tallennuksen lataus aamulla)
-		_set_width(w)
-		await get_tree().process_frame  # rivit asettuvat vasta ruudun yli
-		_paper.size = Vector2(w, 0.0)
-		var h := _paper.get_combined_minimum_size().y
-		var room := vp.y - 2.0 * MARGIN - 14.0
+		var h: float = await _korkeus(w)
+		if not is_inside_tree():
+			return
+		var room := vp.y - MARGIN - TOP_MIN
 		best = w
 		best_h = h
 		if h <= room or minf(1.0, room / h) >= GOOD_SCALE or w + 20.0 > vp.x * 0.62:
 			break  # mahtuu (lähes) sellaisenaan tai leveämpi ei enää mahdu ruudun leveyteen
-	# Rivitetyt rivit voivat kasvattaa lappua vielä seuraavalla ruudulla: mitataan todellinen korkeus uudelleen.
-	if not is_inside_tree():
-		return
-	await get_tree().process_frame
-	if not is_inside_tree():
-		return
-	best_h = maxf(best_h, maxf(_paper.size.y, _paper.get_combined_minimum_size().y))
+	best_h = maxf(best_h, _paper.size.y)
 	var y := TOP
 	var sc := 1.0
 	if y + best_h > vp.y - MARGIN:
-		y = maxf(MARGIN + 14.0, vp.y - MARGIN - best_h)  # teippi ulottuu 12 px lapun yläpuolelle
+		y = maxf(TOP_MIN, vp.y - MARGIN - best_h)
 	if y + best_h > vp.y - MARGIN:
-		sc = clampf((vp.y - 2.0 * MARGIN - 14.0) / best_h, MIN_SCALE, 1.0)
-		y = MARGIN + 14.0
+		sc = clampf((vp.y - MARGIN - TOP_MIN) / best_h, MIN_SCALE, 1.0)
+		y = TOP_MIN
 	_holder.scale = Vector2(sc, sc)
 	_holder.position = Vector2(34.0, y)
+
+
+## Lapun korkeus leveydellä w. Rivit rivittyvät ja kasvattavat lappua vasta parin ruudun päästä, joten mitataan, kunnes
+## korkeus ei enää muutu (yhden ruudun mitta oli pitkällä lapulla liian pieni: lappu ei leventynyt vaan kutistui, V-344).
+func _korkeus(w: float) -> float:
+	_set_width(w)
+	var h := 0.0
+	for i in 8:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return h
+		_paper.size = Vector2(w, 0.0)
+		var uusi := _paper.get_combined_minimum_size().y
+		if i >= 2 and is_equal_approx(uusi, h):
+			break
+		h = uusi
+	return h
 
 
 func _set_width(w: float) -> void:

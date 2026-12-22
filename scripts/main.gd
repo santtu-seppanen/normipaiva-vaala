@@ -1342,6 +1342,7 @@ func _process(delta: float) -> void:
 			_manta_tick()
 			if kajaani != null:
 				kajaani.set_marjapoyta(is_open("torimyynti"))  # V-321: oma marjapöytä vain torikaupan aikaan
+				kajaani.set_torikauppa(is_open("torimyynti"))  # V-521: myös muut myyjät ja pöydät
 			if kajaani != null and not _item_menu.is_open() and not cutscene.busy:
 				var ek := Input.is_action_just_pressed("interact")
 				for r in rikos:
@@ -2396,13 +2397,36 @@ const TEKEMISET := ["lintubongaus", "ronttonen", "hedelmapeli", "pajatso", "musk
 const HANTTIHOMMAT := ["kesaduuni", "tyokkari", "pullonkeraus", "kioski_hengailu"]  # quests.gd hanttihommat
 
 
-## Matkaoppaan "taksitolppa kartalle": kompassi osoittaa retken lähtöpaikkaan, opas sulkeutuu. Vain taksilähtö.
+## Matkaoppaan "taksitolppa kartalle" (V-400): opas sulkeutuu ja retken lähtöpaikka tulee paperikartan ja kompassin
+## kohteeksi. Tolppa on Vaalan kartalla, joten Neittävällä kohde on ensin raja (tie Vaalaan) ja vaihtuu tolpaksi, kun
+## pelaaja on Vaalassa (paper_map.gd ohjaa). Ulkona kartta avautuu kohteineen. Vain taksilähtö.
 func show_retki_on_map(id: String) -> void:
 	if not Retket.LISTA.has(id) or Retket.LISTA[id].lahto != "taksi":
 		return
 	if _matkaopas.visible:
 		_matkaopas.toggle()
-	_show_message("Retki lähtee Vaalan matkakeskuksen taksitolpalta.", 3.5)
+	_paper.ohjaa(_taksitolppa_kohde, "vaala")
+	if _paper.has_target:
+		_show_message("Retki lähtee Vaalan matkakeskuksen taksitolpalta. %s" % ("Kompassi näyttää sinne."
+			if _paper.target_map == "vaala" else "Kompassi näyttää ensin Vaalan tielle."), 3.5)
+		if state == "ulkona" and not _paper.visible:
+			_paper.toggle()
+	else:
+		_show_message("Retki lähtee Vaalan matkakeskuksen taksitolpalta. Kompassi näyttää sinne, kun olet Vaalan päässä.", 3.5)
+
+
+## Taksitolpan kohde pelaajan kartalla (paper_map.gd ohjaa): Vaalassa tolppa, Neittävällä raja, muualla null.
+func _taksitolppa_kohde(kartta: String) -> Variant:
+	if mopo_trip == null:
+		return null
+	match kartta:
+		"neittava":
+			return mopo_trip.raja_point()
+		"vaala":
+			if mopo_trip.vaala_valmis():
+				var at: Vector3 = mopo_trip.vaala.vtaxi_pos
+				return Vector2(at.x, at.z)
+	return null
 
 
 ## Vessanpönttö (mökin pesuhuone ja huussi): ensin kysytään ykkönen vai kakkonen (esinevalikko), sitten
@@ -13643,6 +13667,16 @@ func _start_ronttonen() -> void:
 	add_child(g)
 
 
+## Tiskien jälkeen, kun Santun kahvit ovat vielä viemättä (V-341): listan kahvia hän odottaa pihalla, lisähommana kahvi on
+## oma tarjous, ja Vaalassa ollessaan hän ei odota mitään ennen paluuta.
+func _tiskit_kahvi_viesti() -> String:
+	if arki.santtu_poissa():
+		return "Santtu tulee Vaalasta klo 12: keitä hänen kahvinsa sitten."
+	if hommat.pending("kahvi") or hommat.progress.get("kahvi_keitetty", false):
+		return "Santtu odottaa vielä kahveja pihalla."
+	return "Jos viet Santullekin kahvit, se on lisähomma."
+
+
 func _start_tiskit() -> void:
 	if mokki_int.dishes <= 0:
 		return
@@ -13669,8 +13703,7 @@ func _start_tiskit() -> void:
 			if hommat.progress.get("kahvi_vietu", false):
 				_hommat_complete("kahvi")
 			else:
-				_show_message("Tiskit tehty%s! Santtu odottaa vielä kahveja pihalla." % (
-					" (%d meni rikki)" % broken if broken > 0 else ""), 3.0))
+				_show_message("Tiskit tehty%s! %s" % [" (%d meni rikki)" % broken if broken > 0 else "", _tiskit_kahvi_viesti()], 3.0))
 	g.position = Vector3(MokkiInterior.SPOTS.tiskit[0].x, 0.95, MokkiInterior.KITCHEN.position.y + 0.45)
 	mokki_int.add_child(g)
 
@@ -20527,11 +20560,15 @@ func _avoid_note() -> void:
 	if _hint_bar != null:
 		_hint_bar.left = left
 		_hint_bar.right = 16.0 + 210.0 + 24.0 if _minimap != null and _minimap.visible else 0.0
+		_help_bar.left = left  # näppäinohje lapun oikealle puolelle (V-335)
+		_help_bar.right = _hint_bar.right
 	_status.offset_left = left
 	# Kellon alla olevat rivit (tavoite, hommat) lapun oikealle puolelle, ettei lappu peitä niitä (heippalappu 25 s).
 	if _stats != null:
 		_stats.position.x = 20.0 if left <= 0.0 else left - 16.0
-		_msg_hud_ohi()
+		if _mopo_label != null:
+			_mopo_label.position.x = _stats.position.x
+		_msg_sovita(left)
 
 
 ## Ruutuviestin tekstin alue ruudulla (keskitetty, rivitetty Label ankkurissa 0,3): HUD-rivien ja puhekuplien väistöön.
@@ -20546,6 +20583,46 @@ func _msg_rect() -> Rect2:
 	var korkeus := float(_msg.get_line_count() * _msg.get_line_height())
 	var keski := vp.y * 0.3 + (_msg.offset_top + _msg.offset_bottom) * 0.5
 	return Rect2(_msg.offset_left + (vapaa - leveys) * 0.5, keski - korkeus * 0.5, leveys, korkeus)
+
+
+## Ruutuviestin fonttikoko (V-342): pitkä viesti lapun ja tilarivien vieressä rivittyy korkeaksi ja ulottui tutkan
+## "Kunto"-otsikon päälle. Koko pienenee portaittain, kunnes viesti ei osu tutkaan. Koko valitaan uudestaan vain, kun
+## viesti tai sen tila muuttuu, ei joka ruudulla.
+const MSG_KOOT := [44, 38, 33, 29]
+var _msg_avain := []
+
+
+func _msg_sovita(left: float) -> void:
+	if not _msg.visible or _msg.text == "":
+		_msg_avain = []
+		return
+	var oik := _tutka_rect()
+	var avain := [_msg.text, left, _stats.text, _stats.position, _msg.offset_bottom, oik]
+	if avain == _msg_avain:
+		_msg_hud_ohi()
+		return
+	_msg_avain = avain
+	var l := _msg.offset_left
+	var t := _msg.offset_top
+	var b := _msg.offset_bottom
+	for koko: int in MSG_KOOT:
+		_msg.add_theme_font_size_override("font_size", koko)
+		_msg.offset_left = l
+		_msg.offset_top = t
+		_msg.offset_bottom = b
+		_msg_hud_ohi()
+		if not _msg_rect().intersects(oik):
+			break
+
+
+## Oikean alakulman tutka ja sen yläpuolella kunto ja akku (ruudun kehyksessä), tyhjä = ei näkyvissä.
+func _tutka_rect() -> Rect2:
+	if _minimap == null or not _minimap.visible:
+		return Rect2()
+	var r := Rect2(_minimap.position, _minimap.size)
+	if _stamina_box != null and _stamina_box.visible:
+		r = r.merge(Rect2(_stamina_box.position, _stamina_box.size))
+	return r.grow(6.0)
 
 
 ## Pitkä tilarivistö (prologin askareet ja "Kädessä") ulottuu ruutuviestin korkeudelle: viesti rivistön oikealle puolelle,

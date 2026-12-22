@@ -64,11 +64,23 @@ Santun kasvava pino.
 
 `tools/testit/aja.sh tscn tools/testit/ote.tscn`: sylinteriote (`scripts/ote.gd`, [ote.md](ote.md)): kolme hahmoa pitävät tölkkiä ja pulloa; sormien, peukalon, kämmenen ja tenarin rako esineeseen (OTE-rivit), lähikuvat käsistä ja pysty-otteen kallistus kyynärpään kanssa ja ilman.
 
+`tools/testit/aja.sh tscn tools/testit/ilmeet.tscn [--hahmot=santtu,sinikka] [--iso=nauru,tuska]`: kasvojen ilmeet (`scripts/ilmeet.gd`,
+[ilmeet.md](ilmeet.md)): koontikuvat kahdeksasta ilmeestä edestä, vinosta ja sivulta sekä jokainen kanava yksin; tarkistaa, että
+jokainen kanava liikuttaa kasvoja ja että ilmeet palaavat, kun rungon verkko vaihdetaan. `--video ... --esitys` tekee videon
+räpytyksestä, ilmeiden vaihdosta ja puheesta.
+
 `tools/testit/aja.sh tscn tools/testit/nivelet.tscn`: nivelrajat (`scripts/nivelet.gd`, [nivelet.md](nivelet.md)): kaikkien animaatioiden nivelkulmat kolmella hahmolla (NIVEL, NIVELYLI) ja mahdottomat asennot ennen ja jälkeen rajauksen (TAPAUS-rivit, kuvat `nivelet_*`). `NIVEL_LOKI=1` missä tahansa ajossa tulostaa rajaukset (NIVELRAJA).
 
 `tools/testit/aja.sh tscn tools/testit/rannekello.tscn`: pelaajan rannekello ja rannekoru (`scripts/rannekello.gd`, [rannekello.md](rannekello.md)): lähikuvat kellosta neljältä sivulta ja kaukaa alasti ja verryttelyasussa, seisten ja istuen (`rannekello_<hahmo>_<animaatio>_<suunta>`), rannekoru (`rannekoru_*`) ja ranteen säteet (RANNEKELLO-rivit).
 
 `tools/testit/aja.sh tscn tools/testit/lapimenot.tscn`: kehon omat läpimenot (`scripts/lapimenot.gd`, [lapimenot.md](lapimenot.md)): kaikki animaatiot neljällä saunahahmolla, läpimenot ennen korjausta ja sen jälkeen (LAPIMENO-rivit, yhteenveto yli 10 mm:n jäänteistä), korjauksen hinta istuessa ja seistessä sekä kuvat kuudesta pahimmasta ennen ja jälkeen (`lapimeno_<n>_ennen/_jalkeen`). `LAPIMENOT_LOKI=1` missä tahansa ajossa tulostaa korjaukset, `LAPIMENOT_POIS=1` ohittaa ne.
+
+`tools/testit/aja.sh tscn tools/testit/liiketyyli.tscn`: liiketyyli (`scripts/liiketyyli.gd`, [liiketyyli.md](liiketyyli.md)): sama hahmo
+vierekkäin ilman tyyliä ja tyylillä (tanssija, Sinikka painolla 0,6, mies vain mittauksena). LT-rivit: raide, lantion
+siirto, kallistus ja kierto, hartioiden vastaliike, pään vakaus, tukijalan liukuma, jalkapohjan korkeus, nivelrajaukset,
+käsien väli vartaloon oikeasta verkosta ja siirtymien nopeudet. Kuvat `<hahmo>_kavely_<vaihe>_<suunta>` ja
+`<hahmo>_seisonta_<tila>_<suunta>`; `--video` tekee vertailuvideon. `TYYLI_POIS=1` ottaa tyylit pois kaikilta missä tahansa
+ajossa (vertailu ilman tyyliä).
 
 `tools/testit/aja.sh tscn tools/testit/saunaasu.tscn`: saunan asu (pelaaja, Santtu, Helena ja Quaterniuksen mies): näkyvät
 verkot (ASU-rivit, vika jos housut, paita tai kengät näkyvät), kuvat edestä, sivulta, takaa ja istuen sekä lähikuvat
@@ -560,7 +572,7 @@ klo 12); V6 kahvi lisähommana vain Santun ollessa kotona (oma kuppi
 ensin, Santun kuppi toisella keitolla; rikotut astiat eivät nosta hermoja); V7 tallennus ja lataus (saman päivän jatko, eilinen, vanha tallennus);
 V8 kalja vain listalta; V9 arvosteluteksti; V10 Santun ehdotus listan jälkeen; V11 vihjeen pääte "  · lisähomma" (pesän kehote ei peitä saunan oviaukkoa halot sylissä);
 V12 hermot vain listasta (sammunut saunan tuli, tulva ja sangon läikkyminen lisähommana ilman hermoja). Rivit `VH`.
-`--scene=vapaat_kuvat` (`tools/testit/vapaat_kuvat.gd`): vapaat pihahommat kuvina HUD näkyvissä, kuvat `vk_<x>.png`:
+`--scene=vapaat_kuvat --nopea [--osa=laput]` (`tools/testit/vapaat_kuvat.gd`, nopea = piirto vain kuvia varten, laput = vain laput): vapaat pihahommat kuvina HUD näkyvissä, kuvat `vk_<x>.png`:
 `a_heippalappu` (lapun uusi rivi, HUD "Santtu tulee klo 12 · lisät 1", suurennokset `a_hud`, `a_lappu`), `b_paluu` (maksu klo 12),
 `c_leikkuri` (vihje "  · lisähomma", suurennokset `c_hud`, `c_vihje`), `d_lisa_tehty`, `e_reppu` (repun lappu, `e_lappu`),
 `e2_reppu_pitka` (4 hommaa, arvostelut ja hermot: sivu tiivistyy, `e2_lappu`), `f_ehdotus` (puheikkuna, pihan kupla pois),
@@ -627,7 +639,7 @@ tiekommentti kerran, lähdekoodin jokainen `money +=` (`ansio`-rungossa tai `# e
 (kierros, vanha tallennus nollina, tuntematon alaavain säilyy). Tulostaa `TIE r=.. h=.. d=.. osuus=.. nimi=..`.
 `--scene=kainuulista`: Gasthausin ruokalista (valinnat, nälän nollaus, köyhänä pois käytöstä).
 `--scene=kalalampi`: retkirunko ja Teeriniemen kalalampi (taksivalikko, matka, lupa, onkiminen, paluu ja kello; kuvat `_alue`, `_tiski`, `_ranta`, `_koho`, `_kirjolohi`, `_taimen`; `--shot=`).
-`--scene=matkaopas`: matkaopas B (`tools/testit/matkaopas.gd`: ei opasta, saaminen taksikuskilta kerran ja tallennus, tyhjä opas, osa kuultu, kaikki käyty: hinnat = taksivalikko ja leimat latauksen jälkeen, uusi rekisteririvi, Esc sekä O ja M oppaan kanssa; kuvat `_ei_opasta`, `_saatu`, `_tyhja_<aukeama>`, `_osa_<aukeama>`, `_kaikki_<aukeama>`, `_vertailu`, `_rajaus_sivu`, `_rajaus_leima`, `_rajaus_sisallys`; `--shot=`).
+`--scene=matkaopas [--nopea] [--osa=taksi]`: matkaopas B (`tools/testit/matkaopas.gd`: ei opasta, saaminen taksikuskilta kerran ja tallennus, tyhjä opas, osa kuultu, kaikki käyty: hinnat = taksivalikko ja leimat latauksen jälkeen, uusi rekisteririvi, Esc sekä O ja M oppaan kanssa; kuvat `_ei_opasta`, `_saatu`, `_tyhja_<aukeama>`, `_osa_<aukeama>`, `_kaikki_<aukeama>`, `_vertailu`, `_rajaus_sivu`, `_rajaus_leima`, `_rajaus_sisallys`; `--shot=`).
 `--scene=hanhikivi`: Hanhikiven rajakivi (taksikuski, kapteeni ja kyltti vihjeinä, loppu kivellä, tallennus, paluu; kuvat `_alue`, `_kivi`, `_kyltti`, `_onkija`; `--shot=`).
 `--scene=manamansalo`: Manamansalon muistokirkko (taksikuski, opas ja infotaulu vihjeinä, kivijalka avaa legendan lopun kerran, tallennus, paluu; kuvat `_alue`, `_opas`, `_infotaulu`, `_kirkko_edesta`, `_kirkko_sivusta`, `_kivijalka_ennen`, `_kivijalka_jalkeen`, `_ylhaalta`; `--shot=`).
 `--scene=kuvakirkko`: Paltaniemen kuvakirkko (taksivalinta, suntio, piilokuvapeli: huti, kolme löytöä, Esc kesken ja jatko, kaikki kuusi ja palkinto vain kerran, tallennus, paluu; kuvat `_alue`, `_alue_tyhja`, `_peli_kyltti`, `_peli_maalaukset`, `_suntio_edesta/_paadysta/_ylhaalta`, `_penkki_paadysta/_ylhaalta/_vino`, `_maalaukset`, `_ylhaalta`, `_peli_tyhja/_huti/_kolme/_valmis`; `--shot=`).
@@ -840,7 +852,9 @@ varuskunta tai muu retki; sisätiloissa, välianimaatioissa ja minipeleissä koh
 kartan "olet tässä" -kohdasta (`me_world`; Kajaanissa ja varuskunnassa kävelijä on eri kappale kuin `player`), näyttää
 matkan (`compass.gd`, alle 80 m "lähellä") ja poistaa kohteen alle 10 m:n päässä (`ARRIVE`). Kajaanissa ja varuskunnassa
 kompassi näkyy vain oman kohteen kanssa (`only_target`: ei viinakätköä eikä mopomatkan kohdetta). Kohde ei tallennu
-peliin. Testit: `aja.sh scene karttaveto` (OMAKOHDE: klikkaus asettaa, oikea painike poistaa, perillä poistuu, omalla
+peliin. **Ohjattu kohde** (`ohjaa(fn, loppukartta)`, matkaoppaan taksilinkki): `fn(kartta)` antaa kohteen pelaajan
+kartalle, joten kohde vaihtuu kartan mukana (Neittävällä raja, Vaalassa taksitolppa). Perillä välikohde poistuu mutta
+ohjaus jatkuu (`perilla`); pelaajan oma klikkaus tai poisto peruu sen (testi `scene matkaopas`, kohta 9). Testit: `aja.sh scene karttaveto` (OMAKOHDE: klikkaus asettaa, oikea painike poistaa, perillä poistuu, omalla
 kartalla säilyy ja toisen kartan kohde poistuu),
 `paperikartat` (kustakin kartasta kohde pelaajan kohdalle, ero kävelijään alle 0,5 m; Kajaanissa ja varuskunnassa kuva
 `_<alue>_kompassi.png`) ja `omakohde_kuvat` (mökin pihalta: piha, kartta, klikattu kohde, kompassi).
@@ -1521,8 +1535,10 @@ kertovat myös ruudun skriptien ja fysiikan ajan (`Performance.TIME_PROCESS`, `T
 viereiselle riville). `-- --ajastus` tulostaa vaiheiden ajat (`AJASTUS main:`), mutta hidastaa rakennusta
 (diagnostiikka päällä).
 
-Jaettu testitallennus (`$TMPDIR/normipaiva_ajot/home`, kaikki `aja.sh`-ajot): testi palauttaa löytämänsä tallennuksen
-lopuksi, eikä peli testiajossa (`--shot`) tallenna itsestään uudelleen ensimmäisellä vapaalla ruudulla (paitsi
+Jaettu testitallennus (`$TMPDIR/normipaiva_ajot/home`, kaikki `aja.sh`-ajot): jokainen ajo alkaa tyhjästä tallennuksesta,
+jottei edellisen ajon päivä tai tarinan tila vuoda seuraavaan. `aja.sh` siirtää vanhan nimelle `normipaiva.cfg.edellinen`
+(siirron tekee `godot_jono.sh` jonon lukon alla); `AJO_JATKA=1` tai `JATKA=1` jatkaa edellisestä. Testi palauttaa löytämänsä
+tallennuksen lopuksi, eikä peli testiajossa (`--shot`) tallenna itsestään uudelleen ensimmäisellä vapaalla ruudulla (paitsi
 tallennus_jatko, joka testaa sen). Jos tallennus_jatko katkeaa, aja se uudelleen: alku palauttaa varmuuskopion jonon
 lukon alla. Älä palauta tai muokkaa jaettua tallennusta käsin muuten kuin lukon alla (`godot_jono.sh`:n protokolla:
 `mkdir $TMPDIR/normipaiva_godot.lukko` ja pid-tiedosto), ettei muutos osu toisen ajon kesken.
@@ -1628,7 +1644,7 @@ kiinteällä kameralla ilman käyttöliittymää (`set_cam`): `_lahi_sivu`, `_la
 `_lahi_takarivi_v`, `_lahi_takarivi_o`, `_lahi_rivi3`, `_lahi_rivi2`, `_lahi_eturivi`, `_lahi_majuri`, `_lahi_rumpali`,
 `_lahi_rumpali_sivu` (kolmas rivi piilossa), `_lahi_yleiso`, `_lahi_sauva`, `_lahi_patsas`.
 
-`--scene=torimyynti` (`tools/testit/torimyynti.gd`): oma marjapöytä Kauppatorilla. Pöytä torin asfaltilla muiden
+`--scene=torimyynti --nopea [--osa=tori]` (`tools/testit/torimyynti.gd`, tori = vain toripaikka ja torikaupan aukiolo): oma marjapöytä Kauppatorilla. Pöytä torin asfaltilla muiden
 myyntipaikkojen ja Kimmon kojun ulkopuolella, vihje, kiinni illalla, tyhjä ämpäri, rahat eivät riitä torimaksuun, aloitus
 ja maksu, rajaus (pöytä 700–1150 px, astiat ja litranmitta vähintään 40 px, asiakkaan pää ruudulla), roskahuomautus ja
 rajan lasku, pyyntö hintalapusta, liian kova pyyntö (asiakas korottaa puoliväliin), kauppa pyynnöllä, puolityhjän
