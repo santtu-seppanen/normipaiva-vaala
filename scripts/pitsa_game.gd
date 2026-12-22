@@ -16,6 +16,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 
 const TABLE := Vector3(0.6, 0.0, -0.2)  # siitari_interior.gd _build_tables: vapaa pyöreä pöytä salin keskellä
 const TABLE_TOP := 0.775
@@ -159,10 +160,7 @@ func _build() -> void:
 	_cook.rotation.y = B.yaw_to((TABLE - COOK_AT).normalized())
 	_cook.play("Idle", 0.0)
 	# Kokin hattu päähän luuhun kiinni (valkoinen paita ja hattu: kokki).
-	var hat := Node3D.new()
-	B.mesh(hat, B.cyl(0.115, 0.1, 0.05, 16), Vector3(0, 0.0, 0), Color(0.96, 0.96, 0.95))
-	B.mesh(hat, B.cyl(0.14, 0.11, 0.13, 16), Vector3(0, 0.09, 0), Color(1, 1, 1))
-	_cook.attach("Head", hat, Vector3(0, 0.17, 0.0))
+	Lakit.kokinhattu(_cook)
 	# Pitsa alumiinivuoalla, kokis lasissa, servettipino ja mauste.
 	var top := TABLE_TOP
 	_tray = Node3D.new()
