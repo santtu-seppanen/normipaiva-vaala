@@ -7423,7 +7423,7 @@ const KBAARI_ENTER := {
 	"domino": "Domino. Portaat alas kellariin: hämärää, märkä lattia ja jukeboksi soi.",
 	"marilyn": "Marilyn. Yläkerrassa tanssilattia välkkyy ja peilipallo pyörii.",
 	"kympin_paikka": "Kympin paikka. Tuoppi kymppi, telkkarissa ravit, kantapöydässä samat äijät.",
-	"titty_twister": "Titty Twister. Punaiset valot, lava ja tanko. Tänään on amatööri-ilta.",
+	"titty_twister": "Titty Twister. Punaiset valot, lava ja tanko.",
 }
 var kbaari_int: Node3D  # nykyinen (tilassa "in_kbaari")
 var _kbaarit := {}
@@ -7444,7 +7444,7 @@ func _enter_kbaari(kind: String) -> void:
 	Sfx.play("door", -3.0)
 	tilat.first("kajaani_" + kind, 0.2)
 	kbaari_int.enter()
-	_show_message(KBAARI_ENTER[kind], 3.5)
+	_show_message(KBAARI_ENTER[kind] + ((" Tänään on amatööri-ilta." if _amatoori_ilta() else " Viikonloppuna ei amatöörejä.") if kind == "titty_twister" else ""), 3.5)
 	_kuristus_arm()
 
 
@@ -7520,7 +7520,16 @@ var _tanko_day := -1
 var _tanko_game: Node3D
 
 
+## Amatööri-ilta on arki-iltoina (ma–pe), kuten baarimikko sanoo (kajaani_baari_interior.gd BAR_LINES). Päivä vaihtuu
+## vasta nukkuessa, joten perjantain yö puolenyön jälkeen on yhä perjantain ilta.
+func _amatoori_ilta() -> bool:
+	return _weekday() < 5
+
+
 func _start_tanko() -> void:
+	if not _amatoori_ilta():
+		kbaari_int.bartender_say("Amatööri-ilta on arkena. Viikonloppuna lavalla on vain talon tanssija.")
+		return
 	if _tanko_day == day:
 		kbaari_int.bartender_say("Yks esitys per ilta. Anna muillekin vuoro.")
 		return
@@ -7568,6 +7577,7 @@ func _on_tanko_finished(tips: float, result: String) -> void:
 			_show_message("Putosit tangosta. Yleisö nauroi, mutta heitti silti %s mk." % _eur(tips), 4.0)
 		_:
 			_show_message("Lopetit kesken ja hiippailit lavalta. Rahaa jäi %s mk." % _eur(tips), 3.0)
+	_save_game()  # kuten muiden minipelien lopuissa: rahat, maine ja kello talteen
 
 
 ## Maken kuristus (Titty Twister, docs/pelin-sisalto.md): klo 22.00–00.30 tanssijan pyytton alkaa kuristaa. Hälytys ja
@@ -31159,6 +31169,27 @@ func _maybe_screenshot() -> void:
 					sm += Asento.solids(c, kbaari_int, 2.0)
 				if sm > 0:
 					print("TESTI VIKA %s: istujissa %d läpimenoa" % [kind, sm])
+				# Jakkaroilla on Seat.spot ja istujat on tarkennettu Pose.sit:llä (V-380 (4)); Marilynin sohvalla ei jakkaroita.
+				var jakkara := 0
+				for c in kbaari_int._seated:
+					var tuoli: Node3D = c.get_meta("tuoli", null)
+					if tuoli != null:
+						jakkara += 1
+						if not tuoli.has_meta("istuin") or not c.get_meta("istuu_valmis", false):
+							print("TESTI VIKA %s: jakkaran istujaa ei istutettu Pose.sit:llä (Seat.spot %s)" % [kind, tuoli.has_meta("istuin")])
+				print("KBAARI %s: istujia %d, jakkaroilla %d" % [kind, kbaari_int._seated.size(), jakkara])
+				if kind != "marilyn" and jakkara == 0:
+					print("TESTI VIKA %s: istujilla ei jakkaraa" % kind)
+				if jakkara > 0 and kind in ["domino", "titty_twister"]:
+					var c0: Node3D = kbaari_int._seated[0]
+					var t0: Node3D = c0.get_meta("tuoli")
+					var vc := Camera3D.new()
+					kbaari_int.add_child(vc)
+					vc.current = true
+					vc.fov = 45.0
+					await Asento.views(vc, path.get_base_dir(), path.get_file().get_basename() + "_%s_jakkara" % kind,
+						t0.global_position + Vector3(0, 0.7, 0), 1.1, t0.global_transform.basis * Vector3(0, 0, -1))
+					vc.queue_free()
 				# Lähikuva istujista ja tiskistä.
 				var fc := Camera3D.new()
 				kbaari_int.add_child(fc)
@@ -31196,11 +31227,33 @@ func _maybe_screenshot() -> void:
 					kbaari_int.walker.position = kbaari_int.spots.lava[0]
 					for i in 10:
 						await get_tree().process_frame
+					# V-380 (1): amatööri-ilta vain arkena. Lauantaina baarimikko kieltää eikä peli ala.
+					var day0 := day
+					day = 6  # päivä 1 = maanantai, 6 = lauantai
+					_on_kbaari_acted("lava")
+					var kielto: Label3D = kbaari_int._bubbles.get(kbaari_int.bartender)
+					print("KBAARI tanko lauantaina: peli %s, baarimikko \"%s\"" % [_tanko_game != null, kielto.text if kielto else ""])
+					if _tanko_game != null or kielto == null or not kielto.text.contains("arkena"):
+						print("TESTI VIKA tankotanssi alkoi viikonloppuna tai baarimikko ei kieltänyt")
+					day = day0
+					kbaari_int.block_interact()
+					for i in 10:
+						await get_tree().process_frame
 					var m1 := money
+					var dancer: Node3D = kbaari_int.stage_dancer
+					var dbody: Node3D = dancer.get_meta("tormays", null)
+					var dpos0 := dancer.position
+					var saved_tt := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+					DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 					_on_kbaari_acted("lava")
 					if _tanko_game == null:
 						print("TESTI VIKA tankotanssi ei alkanut")
 					else:
+						# V-380 (2): tanssijan törmäyskappale siirtyy hänen mukanaan lavan nurkkaan.
+						var dd := dbody.position.distance_to(dancer.position) if dbody != null else INF
+						print("KBAARI tanko: tanssija siirtyi %.2f m, törmäyskappaleen etäisyys tanssijaan %.3f m" % [dancer.position.distance_to(dpos0), dd])
+						if dd > 0.01 or dancer.position.distance_to(dpos0) < 0.5:
+							print("TESTI VIKA tanssijan törmäyskappale jäi alkupaikkaan")
 						var g := _tanko_game
 						for i in 40:
 							await get_tree().process_frame
@@ -31220,6 +31273,16 @@ func _maybe_screenshot() -> void:
 						print("KBAARI tanko: liikkeitä %d, rahat %.2f -> %.2f, tila %s" % [mv, m1, money, state])
 						if money <= m1 or mv < 6:
 							print("TESTI VIKA tankotanssista ei tullut juomarahoja tai liikkeet jäivät kesken")
+						# V-380 (3): esityksen loppu tallentaa; törmäyskappale palaa tanssijan mukana tankoon.
+						var tallennettu := FileAccess.file_exists(SAVE_PATH)
+						var dd2 := dbody.position.distance_to(dancer.position) if dbody != null else INF
+						print("KBAARI tanko lopuksi: tallennus %s, törmäyskappaleen etäisyys tanssijaan %.3f m" % [tallennettu, dd2])
+						if not tallennettu:
+							print("TESTI VIKA tankotanssin loppu ei tallentanut")
+						if dd2 > 0.01:
+							print("TESTI VIKA tanssijan törmäyskappale ei palannut tankoon")
+					if not saved_tt.is_empty():
+						FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_tt)
 				_on_kbaari_exited()
 				for i in 10:
 					await get_tree().process_frame

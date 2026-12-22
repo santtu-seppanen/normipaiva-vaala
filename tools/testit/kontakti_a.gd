@@ -12,6 +12,7 @@ const Asento := preload("res://tools/testit/asento.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Elastic := preload("res://scripts/elastic.gd")
 const B := preload("res://scripts/build.gd")
+const Kalusteet := preload("res://scripts/kalusteet.gd")
 
 var out := "user://kontakti_a"
 var cam: Camera3D
@@ -93,8 +94,31 @@ func _table() -> Array:
 	return [root, ch]
 
 
+## Nojatuoli (kalusteet.gd), kädet käsinojilla: Seat.spot hands "kasinojat" = [vasen, oikea] (V-380 (4)). Tulostaa
+## kämmenen etäisyyden käsinojan otteeseen; yli 8 cm = TESTI VIKA.
+func _nojatuoli() -> Array:
+	var root := Kalusteet.nojatuoli(Color(0.33, 0.38, 0.22), Color(0.42, 0.26, 0.14), false)
+	root.position = Vector3(6, 0, 0)
+	add_child(root)
+	var ch := await _person(root, Color(0.6, 0.3, 0.2), 1.8)
+	Pose.sit(ch, root, Pose.RENTO, {"hands": "kasinojat"})
+	return [root, ch]
+
+
+func _kasinojat(root: Node3D, ch: Node3D) -> void:
+	var ote: Array = Seat.of(root).hands.kasinojat
+	for i in 2:
+		var lr: String = ["_l", "_r"][i]
+		var g: Vector3 = root.to_global((ote[i] as Transform3D).origin)
+		var h: Vector3 = ch.to_global(ch.bone_position("hand" + lr))
+		var dist := Vector2(h.x - g.x, h.z - g.z).length()
+		print("NOJATUOLI käsi %s: ranne %.3f m otteesta vaakatasossa, %.3f m käsinojan yllä" % [lr, dist, h.y - g.y])
+		if dist > 0.08 or h.y - g.y < 0.0 or h.y - g.y > 0.12:
+			print("TESTI VIKA nojatuolin käsi %s ei ole käsinojalla" % lr)
+
+
 func _run() -> void:
-	var sets := [await _stairs(), await _chair(0, 0.5, 0.0), await _chair(1.5, 0.5, 0.6), await _table()]
+	var sets := [await _stairs(), await _chair(0, 0.5, 0.0), await _chair(1.5, 0.5, 0.6), await _table(), await _nojatuoli()]
 	for i in 30:
 		await get_tree().process_frame
 	for s in sets:
@@ -104,6 +128,7 @@ func _run() -> void:
 		var d := Seat.of(root)
 		var c: Vector3 = root.to_global(d.seat) + Vector3(0, 0.45, 0)
 		await Asento.views(cam, out, root.name + str(sets.find(s)), c, 1.9, root.global_transform.basis * d.front)
+	_kasinojat(sets[4][0], sets[4][1])
 	var s0: Array = sets[0]
 	var d0 := Seat.of(s0[0])
 	await Asento.views(cam, out, "portaat_lahi", (s0[0] as Node3D).to_global(d0.seat) + Vector3(0, 0.45, 0.1), 0.7, (s0[0] as Node3D).global_transform.basis * d0.front, false)
