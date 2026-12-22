@@ -7258,9 +7258,9 @@ func _build_race_crew(front: Vector3, out: Vector3) -> void:
 			for n in mp.find_children("*", "MeshInstance3D", true, false):
 				if (n as MeshInstance3D).material_override == B.mat(Color(0.72, 0.08, 0.06)):
 					(n as MeshInstance3D).material_override = B.mat(Color(0.85, 0.72, 0.08))
-	var looks := [{"shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "hair": "Hair_Buzzed",
+	var looks := [{"kuka": "tunturi_jani", "shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "hair": "Hair_Buzzed",
 		"hair_color": Color(0.7, 0.55, 0.3), "height": 1.76, "bulk": -0.6, "shoulders": -0.5, "tracksuit": {"a": Color(0.9, 0.2, 0.3), "b": Color(0.1, 0.35, 0.6)}},
-		{"shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.15, 0.15, 0.15), "shoe": "lenkkari", "hair": "Hair_Long",
+		{"kuka": "pakoputki_pete", "shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.15, 0.15, 0.15), "shoe": "lenkkari", "hair": "Hair_Long",
 		"hair_color": Color(0.2, 0.15, 0.1), "height": 1.8, "bulk": -0.7}]
 	for k in 2:
 		var ch := Looks.make(self, looks[k])
@@ -8627,7 +8627,7 @@ func _build_kmarket_yard() -> void:
 var marja_ostaja: Node3D
 var marja_ostaja_door := Vector3.ZERO
 var marja_vaaka := Vector3.ZERO  # vaa'an kellotaulun keskipiste (testikuvat)
-const OSTAJA_LOOK := {
+const OSTAJA_LOOK := {"kuka": "toivo",
 	"shirt": Color(0.28, 0.4, 0.62), "pants": Color(0.22, 0.24, 0.26), "shoes": Color(0.08, 0.1, 0.08), "shoe": "kumisaapas",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.45, 0.42, 0.38), "beard": true, "height": 1.8, "skin": Color(0.96, 0.8, 0.7),
 	"belly": 0.45,

@@ -729,7 +729,9 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
 
 - **Rasvanappi:** aseman länsipuolella (noin 21 m) on rapistunut tavaramakasiini. Länsipäädyn takaovella palaa punainen
   lamppu häkissä: koputa (E), niin kurkistusluukku aukeaa ja portsari kysyy salasanan. Oikea on "Rasvanappi", ja
-  väärästä luukku paukahtaa kiinni. Sisällä pelaajat (pelaajat) esittäytyvät pyyhkeissään.
+  väärästä luukku paukahtaa kiinni. Portsarin kasvot näkyvät luukusta (silmät, viikset ja suu; pää pidetään luukun
+  kohdalla laskemalla), ja ilme seuraa vastausta: epäluuloinen, vihainen, säikähtänyt tai hyväksyvä.
+  Sisällä pelaajat (pelaajat) esittäytyvät pyyhkeissään.
   Muista, kuka kiroilee, hyräilee, kikattaa, niiskuttaa tai huokailee, sillä pimeässä muut tunnistaa vain äänestä.
   Valojen sammuttua kontataan (WASD, Shift ripeästi mutta kolisten). Rasvanappi tökkää jotakuta takaapäin peppuun
   (E) ja huutaa nimen. Jos arvaus osuu, tökätty nuolee sormen ja on seuraava nappi. Jos ei, tökkääjä nuolee itse.
