@@ -111,6 +111,12 @@ joten toinen ajo alkaa humalassa.
 `tools/testit/aja.sh scene kanni`: kova humala (`docs/tilat.md`): kävely 12 s humalassa 0,6 / 0,85 / 0,97 (horjahdukset,
 kaatumiset, juoksun huippu), ylihumalan varoitus, sammuminen illalla (päivä vaihtuu) ja mopon `_drunk_inputs` (kaasun
 viive, silmien räpsähdys). `scene korkkikansio`: kaikki korkit kansioon, Korkit-välilehti ja suurennukset.
+`aja.sh scene korkkilapsy` (`tools/testit/korkkilapsy.gd`): korkkiläpsy Vaalan lavan pihalla (`korkki_game.gd`): valinta
+(ensimmäinen korkki, 3 tuplaa, illalla 18–23, kerran päivässä), panos, tähtäys ja voima, hyvä ja liian kova lyönti, Jeren
+vuoro, loppu ja kesken lopetus; rajaus (pino ruudun keskellä, korkki vähintään 40 px, hahmojen kädet tai jalat kuvassa,
+KL KAMERA ja KL HAHMO), näppäinohje `hint_bar.gd`:llä asetusten näppäimin, piilotettu kävelijä ei liiku pelin näppäimistä,
+korkit ja hahmot maan pinnalla (KL MAA) ja voitot kansioon. Kuvat `_kl_a_aloitus` … `_kl_i_jalkeen`, yleiskuvat
+`_kl_a2`–`_kl_a4` ja pinon suurennokset `*_lahi`.
 `aja.sh tscn tools/testit/korkit_kuvat.tscn`: kaikkien korkkien kansikuvat isona ja kansion koossa.
 `aja.sh --kiintea scene mokkihelikopteri`: helikopterikisa laiturilla (`helikopteri_game.gd`): valinta Santulla saunan jälkeen,
 pelaajan lantiota ohjaa tekoäly täydellä taidolla, kuvat vaiheista (aloitus, temppukortti, jokainen temppu, Torkun SEIS,
@@ -127,7 +133,10 @@ saa ennen/jälkeen-vertailun.
 godot --path . -- --shot=/polku/kuva.png --scene=<nimi> [--nohud]
 ```
 
-Kuvia ottavat testit tarvitsevat näytön (tai Xvfb:n); pelkkää logiikkaa voi ajaa `--headless`.
+Kuvia ottavat testit tarvitsevat näytön (tai Xvfb:n); pelkkää logiikkaa voi ajaa `--headless`. Ilman ikkunaa
+`RenderingServer.frame_post_draw` ei laukea, joten kuvan ottava apufunktio palaa heti, kun
+`DisplayServer.get_name() == "headless"` (esim. `lapimenot.gd`, `hapy.gd`, `kaarme_kuristus.gd _snap`); muuten ajo jää
+odottamaan aikarajaan asti. Paistetun verkon mittaukset (iho, kämmenen rako) eivät toimi headlessina.
 
 **Testikohtaukset ja ensimmäinen ilta (prologi):** `--scene=`/`--shot=` ilman lippua `--alku-ilta` alkaa ilman prologia:
 `main.gd` asettaa tarinaan lipun `yo_1` heti latauksen jälkeen (`Arki.testi_ilman_prologia()`), joten vanhat kohtaukset
@@ -448,7 +457,11 @@ V-348, V-360.
 (ensimmäinen ja välimuistista), asennot (seisonta, kävely, hyppy, tanssi, isku, kaatuminen ja maassa, `Death01`) ja
 tankopelin kuusi liikettä; jokaisesta läpimenot luittain (rivit `ASU <asento>`, syvimmät lepopaikkoineen) sekä lakin
 ja lasien läpimenot (rivit `ASU <asento> Koppalakki`/`Pilotit`), kuvat edestä, sivulta, 3/4 ja haarasta sekä syvimmän
-läpimenon kohdasta (`<asento>_pahin`), lähikuvat pussista, takanauhasta, lakista, laseista ja liivistä.
+läpimenon kohdasta (`<asento>_pahin`), lähikuvat pussista, takanauhasta, lakista, laseista ja liivistä. Tankoliikkeistä
+lisäksi koko hahmo edestä, sivulta ja ylhäältä (`tanko_liikeN_edesta`, `_sivulta`, `_ylhaalta`; ylhäältä kuvan yläreuna
+on hahmon etusuunta) ja kumarrus (`tanko_loppu`); loppuposeerauksen (liike 6) ja kumarruksen etusuunnan pitää osoittaa
+pelin kameraan eli yleisöön (rivit `ASU tanko liike 6` ja `ASU tanko loppu`, TESTI VIKA alle 0,5). `NIVEL_LOKI=1`
+tulostaa NIVELRAJA-rivit jokaisesta liikkeestä erikseen (muistio tyhjennetään liikkeen alussa, rivi `ASU tanko liike N alkaa`).
 
 `--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), Titty Twisterissä tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
 
@@ -1689,4 +1702,5 @@ päiväraja tallessa, toinen vuoro estetty ja keskeytys. Kuvat `_sotku_paikka`, 
 kiinni, kolme verkkoa vapaassa vedessä, ohjelmoitu soutaja verkoille, noston rajaus laskettuna (laidan kohta keskellä,
 kala vähintään 40 px, pää ruudulla), sama käsi lipsauttaa, ohi vedetty muikku putoaa, irrotus laatikkoon, pohjaan
 takertuminen (väkisin repeää, löysäys irrottaa), kaikki verkot, paluu laituriin, maksu, päiväraja ja tallennus. Kuvat
-`_mu_aarne`, `_lahto`, `_poiju`, `_nosto`, `_muikku_laidalla`, `_pohjassa`, `_laatikko`, `_paluu`, `_lopussa`.
+`_mu_aarne`, `_lahto`, `_poiju`, `_nosto`, `_muikku_laidalla`, `_pohjassa`, `_laatikko`, `_paluu`, `_lopussa`. Ilman ikkunaa aja `--kiintea`:
+botti odottaa vetojen välissä 9 ruutua, ja yli 75 ruutua/s se on lyhyempi kuin vedon 0,12 s:n viive (verkko ei nouse).
