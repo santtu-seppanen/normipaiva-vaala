@@ -463,7 +463,7 @@ on hahmon etusuunta) ja kumarrus (`tanko_loppu`); loppuposeerauksen (liike 6) ja
 pelin kameraan eli yleisöön (rivit `ASU tanko liike 6` ja `ASU tanko loppu`, TESTI VIKA alle 0,5). `NIVEL_LOKI=1`
 tulostaa NIVELRAJA-rivit jokaisesta liikkeestä erikseen (muistio tyhjennetään liikkeen alussa, rivi `ASU tanko liike N alkaa`).
 
-`--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), Titty Twisterissä tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
+`--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), jakkaroiden istujat istutettu `Seat.spot`in ja `Pose.sit`in kautta (kuvat `_domino_jakkara_koottu`, `_titty_twister_jakkara_koottu` edestä, sivuilta, ylhäältä ja takaa), Titty Twisterissä lauantaina amatööri-ilta kielletty, tanssijan törmäyskappale siirtyy hänen mukanaan, tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä ja sen loppu tallentaa, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
 
 `--scene=ammunta`: kertausharjoituksen ammunta (`tools/testit/ammunta.gd`): aikaikkuna, varustus, kolme tulitehtävää (300 m ja 150 m makuulta, 50 m pystystä) tuulen korjauksella, taulu ja ruodut, hyvästä mitali ja ohi ammutusta huuti, rikkeet (ilman kuulosuojaimia, ennen TULTA), makuu- ja pystyasennon läpimenot (Asento.solids) ja kuvat `_am_*`. `--scene=sulkeiset` (`tools/testit/sulkeiset.gd`): aikaikkuna, koko kulku oikeilla vastauksilla, ennakointi ja väärä liike virheinä, rivi palaa paikalleen, lepoasennon läpimenot ja palkinto, kuvat `_su_*`.
 `--scene=tarina_tila` (`tools/testit/tarina_tila.gd`, #157): tarinan tila ([tarinarunko.md](tarinarunko.md) "Tila pelissä"). Uusi peli
@@ -922,7 +922,7 @@ varjostimen peili GDScriptinä (testit, `Pose.limb_points`): pidä kaavat samoin
 `tools/testit/elastic_a.tscn` (Sinikka rantatuolilla ja pystylevy rinnan edessä, painumat ruumiinosittain).
 
 **Testit (kontaktit ja elastisuus):** `tools/testit/kontakti_a.tscn -- <kansio>` mittaa jalkapohjan rakoa, käsivarren rakoa reiteen ja
-vartalon rakoa pöydän reunaan, ja vertaa lopuksi Sinikkaa (`Looks.sinikka_bikini()`), hoikkaa ja kaljamahaa saman pöydän ääressä
+vartalon rakoa pöydän reunaan, istuttaa nojatuoliin kädet käsinojille (`Seat.spot` hands `kasinojat`, `NOJATUOLI`-rivit), ja vertaa lopuksi Sinikkaa (`Looks.sinikka_bikini()`), hoikkaa ja kaljamahaa saman pöydän ääressä
 (`PAINUMA`, `POYTA`, `K12`, `K14` -rivit: rinta vs vatsa mm, vatsa hoikka vs kaljamaha, painuma nousun jälkeen 0). Läpimenotesti:
 `asennot_lapimenot` (`Seat.registry`-paikat) on poistettu: pelissä ei ole enää `Seat.spot`-kalusteita (ks. "Asennot ja kalusteet").
 
