@@ -248,13 +248,14 @@ func run() -> void:
 	await _snap("loppu")
 	var r: Dictionary = g.result()
 	await _wait(g, func() -> bool: return not g.busy(), 3000)
+	var kello1: float = main.clock_min  # kello käy myös pelin aikana (0,4 min/s): hitaalla koneella ero alkuun on suurempi
 	g._end(false)
 	await _frames(6)
 	_ok(main._keitto_game == null and main.state == "in_kajaani", "paluu torille (tila %s)" % main.state)
 	_ok(main.kajaani.walker.visible and not main.kajaani.busy, "kävelijä takaisin")
 	_ok(is_equal_approx(main.money, raha0 + float(r.palkka)) and float(r.palkka) == 1.0 * Game.PALKKA + Game.TIP,
 		"palkka maksettu (%.2f, raha %.2f -> %.2f)" % [float(r.palkka), raha0, main.money])
-	_ok(main.clock_min >= kello0 + 60.0 and main.clock_min < kello0 + 75.0, "kello eteni tunnin (%.0f -> %.0f)" % [kello0, main.clock_min])
+	_ok(kello1 >= kello0 and main.clock_min >= kello1 + 60.0 and main.clock_min < kello1 + 65.0, "kello eteni tunnin (%.1f -> %.1f, alussa %.1f)" % [kello1, main.clock_min, kello0])
 	_ok(main._keitto_day == main.day, "päiväraja tallessa")
 	print("KE viesti: ", main._msg.text)
 	await _snap("paluu")
