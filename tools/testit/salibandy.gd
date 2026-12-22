@@ -36,8 +36,15 @@ func _frames(n := 4) -> void:
 
 
 func _snap(suffix: String) -> void:
+	var piirto := RenderingServer.render_loop_enabled  # --nopea: piirto päällä vain kuvan ajan
+	RenderingServer.render_loop_enabled = true
+	get_viewport().disable_3d = false
+	if not piirto:
+		await _frames(2)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_path(suffix))
+	RenderingServer.render_loop_enabled = piirto
+	get_viewport().disable_3d = not piirto
 	print("kuva ", suffix)
 
 
@@ -186,8 +193,10 @@ func run() -> void:
 	g.set_player(2, Vector2(-6.0, 3.0))
 	g.give_ball(0)
 	await _frames(2)
+	var syotot0 := int(g.state().stats.syotot)  # tekoälyn ohjaama pelaaja (g.bot yllä) on voinut jo syöttää
 	g.press("jump")
-	_ok(g.state().owner == -1 and int(g.state().stats.syotot) == 1, "syöttö lähtee lavasta")
+	st = g.state()
+	_ok(st.owner == -1 and int(st.stats.syotot) == syotot0 + 1, "syöttö lähtee lavasta (pallo %d, syötöt %d -> %d)" % [st.owner, syotot0, st.stats.syotot])
 	_ok(await _until(func() -> bool: return g.state().owner == 1, 90), "syöttö menee edessä olevalle kanssapelaajalle")
 	# Syötön pyyntö.
 	_park(1, 9.0)
@@ -215,8 +224,9 @@ func run() -> void:
 	g.players()[0].stun = 0.0
 	g.set_player(0, Vector2(-0.9, 0.0), Vector2(1, 0))
 	g.steal_force = 1.0
+	var riistot0 := int(g.state().stats.riistot)
 	g.press("interact")
-	_ok(g.state().owner == 0 and int(g.state().stats.riistot) == 1, "onnistunut riisto tuo pallon pelaajalle")
+	_ok(g.state().owner == 0 and int(g.state().stats.riistot) == riistot0 + 1, "onnistunut riisto tuo pallon pelaajalle")
 	g.steal_force = -1.0
 	# Pallo pysyy kaukalossa (laita ja kulma).
 	var sisalla := true

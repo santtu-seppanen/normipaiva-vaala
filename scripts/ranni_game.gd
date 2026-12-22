@@ -226,7 +226,7 @@ func _action() -> void:
 		_say_kind("moss_done")
 	if is_done(state):
 		all_done = true
-		Sfx.play("win_small", -4.0)
+		Sfx.palaute("onnistuminen")
 		_say_kind("done")
 	elif state[_sec].all(func(x): return x.hp <= 0):
 		_say_kind("section_done")

@@ -521,7 +521,7 @@ func tick_kajaani(e: bool) -> void:
 func nosta() -> void:
 	pallossa_day = game.day
 	(_v.yli as Node3D).visible = false
-	Sfx.play("pickup", -4.0)
+	Sfx.nappi("poiminta")
 	game._show_message("Nahkapallo, märkä nurmesta ja vähän kulunut. Vie se rajamiehelle vaihtopenkin luo.", 3.5)
 	game.kajaani.block_interact()
 

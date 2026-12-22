@@ -523,7 +523,7 @@ func otto_tick(tt: float, dt: float) -> void:
 					if s >= VYOHYKE.x and s <= VYOHYKE.y:
 						o.vaihe = "voitto"
 						o["vt"] = 0.0
-						Sfx.play("win_small", -6.0)
+						Sfx.palaute("onnistuminen")
 						o.info = "TYNNYRIMÄKI   PYSÄHTYI MAALIIN!"
 					elif s > VYOHYKE.y:
 						_aseta(o)

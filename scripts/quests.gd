@@ -351,6 +351,7 @@ const SIDE := [
 var known := {}  # sivutehtävä -> päivä, jolloin tuli tiedoksi
 var heard := {}  # tarinan vaihe -> true (vihje kuultu)
 var done_day := {}  # tehtävä tai vaihe -> päivä, jolloin valmistui (päiväkirjaan)
+var luvut := {}  # tehdyt luvut (id -> true) update_done:n luku-ääntä varten; ei tallenneta, alkutilanne kirjataan hiljaa
 var primed := false  # alkutilanne kirjattu hiljaa: idea näytetään vain sen jälkeen tiedoksi tulleille
 var tarina := TarinaTila.new()  # näytös, liput ja mittarit (#157)
 
@@ -569,18 +570,34 @@ func newly_known(firsts: Array, flag: Callable, day: int) -> Array:
 
 
 ## Valmistumispäivät kirjataan heti (main.gd _quest_ideas puolen sekunnin välein), ei vasta päiväkirjaa avattaessa.
-func update_done(firsts: Array, flag: Callable, day: int, story_rows: Array = []) -> void:
+## Palauttaa palauteäänen nimen: "luku" (luku tuli täyteen), "tehtava" (näkyvän luvun vaihe tai sivutehtävä) tai "".
+## Uuden pelin ja latauksen jälkeinen ensimmäinen kutsu on hiljaa (primed).
+func update_done(firsts: Array, flag: Callable, day: int, story_rows: Array = []) -> String:
 	sync(firsts, flag)
+	var aani := ""
+	var auki := true  # tarina on edennyt tähän lukuun asti (kuten build: prev_done)
 	for r in story_rows:
 		if r[1] and not done_day.has(story_key(r[0])):
 			done_day[story_key(r[0])] = day
 	for ch in CHAPTERS:
+		auki = auki and int(ch.get("naytos", 1)) <= tarina.naytos
 		for st in ch.get("steps", []):
 			if not done_day.has(st.id) and check(st.done, firsts, flag):
 				done_day[st.id] = day
+				if auki and aani == "":
+					aani = "tehtava"
+		var tehty := luku_tehty(ch, firsts, flag)
+		if tehty and not luvut.has(ch.id):
+			luvut[ch.id] = true
+			if auki:
+				aani = "luku"
+		auki = auki and (tehty or ch.get("tulossa", false) or ohitettu(ch, firsts, flag) or jatkuu(ch, firsts, flag))
 	for q in SIDE:
 		if not done_day.has(q.id) and known.has(q.id) and check(q.done, firsts, flag):
 			done_day[q.id] = day
+			if aani == "":
+				aani = "tehtava"
+	return aani if primed else ""
 
 
 ## Luvun 1 rivien avain valmistumispäivälle: teksti ilman lukuja (edistymisluvut vaihtuvat).
@@ -680,5 +697,6 @@ func load_from(cfg: ConfigFile) -> void:
 	known = cfg.get_value("tehtavat", "tiedossa", {})
 	heard = cfg.get_value("tehtavat", "kuultu", {})
 	done_day = cfg.get_value("tehtavat", "valmis", {})
+	luvut = {}
 	primed = false
 	tarina.load_from(cfg)  # vanha tallennus: oletukset, näytös johdetaan sync:ssä (main.gd _load_game)

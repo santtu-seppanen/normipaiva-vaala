@@ -520,14 +520,14 @@ func tick(tt: float, dt: float) -> void:
 	if kulma >= VIHREA_A and kulma <= VIHREA_B:
 		o.keula = keula0 + dt
 		if int(float(o.keula)) > int(keula0):
-			Sfx.play("pickup", -8.0, 1.0 + 0.1 * int(float(o.keula)))
+			Sfx.nappi("puhe", 2.0)
 	o.alhaalla = float(o.alhaalla) + dt if kulma < ALHAALLA else 0.0
 	o.info = "MOPON KEULINTA   keula ylhäällä %s / %s s" % [_luku(minf(float(o.keula), TAVOITE)), _luku(TAVOITE)]
 	if kulma > KAATUU:
 		_kaadu()
 	elif float(o.keula) >= TAVOITE:
 		o.vaihe = "maali"
-		Sfx.play("win_small", -6.0)
+		Sfx.palaute("onnistuminen")
 	elif float(o.alhaalla) > ALHAALLA_AIKA:
 		t._pieleen("Keula pysyi maassa: pelkkää ajelua ei kukaan katso. Uusi otto tötsiltä.")
 	elif float(o.s) >= MATKA:

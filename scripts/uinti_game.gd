@@ -170,13 +170,13 @@ func _process(delta: float) -> void:
 						_place = _order.size()
 						_phase = "done"
 						_pt = 0.0
-						Sfx.play("win" if _place == 1 else "win_small", -6.0)
+						Sfx.palaute("voitto" if _place == 1 else "onnistuminen")
 						_speak(["Voitto!", "Toinen sija, hyvä!", "Kolmas. Treenaa lisää."][_place - 1])
 			if _order.size() >= 2 and not _order.has(0) and _phase == "swim":
 				_place = 3
 				_phase = "done"
 				_pt = 0.0
-				Sfx.play("lose", -6.0)
+				Sfx.palaute("havio")
 				_speak("Kolmas. Treenaa lisää.")
 	_update_keys()
 	_root.queue_redraw()

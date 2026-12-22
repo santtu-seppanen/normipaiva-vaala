@@ -9,6 +9,13 @@
   (radio aporee, Sunset Editorial / USC), Wikimedia Commonsista: CC0, public domain, **CC BY 3.0** ja **CC BY-SA
   3.0/4.0**, tiedostokohtaisesti tekijöineen `assets/sounds/LICENSE_efektit.md`. Poikkeus: pyörän räminä ja kolahdukset (`bike_ride.ogg`, `bike_clunk_*.ogg`) – Frick &
   Traa, Wikimedia Commons (**CC BY-SA 4.0**, muokatut tiedostot samalla lisenssillä).
+- Palauteäänet (`assets/sounds/palaute_*.ogg`): tehty tätä peliä varten (`tools/aanet/rakenna_humppa.py`): itse laskettuja ääniä, pätkiä
+  pelin omista kappaleista ja vapaita soitinäänitteitä: FreePats General MIDI (piano ja urut CC0, sähköbasso FlameStudios GPLv3+
+  sävellyspoikkeuksella), MuseScore General (Frank Wen, Michael Cowgill, S. Christian Collins; MIT), Hydrogen
+  ColomboAcousticDrumkit (Marcos Guglielmetti; GPLv2+ sävellyspoikkeuksella) ja rumpf_kit_z01_h2 (Emanuel Rumpf; **CC BY 3.0**).
+  Tarkemmin: `assets/sounds/LICENSE.md`.
+- Käyttöliittymän äänet (`assets/sounds/nappi_*.ogg`): leikattu CC0-äänitteistä (OpenGameArt: Spring Spring, unicaegames,
+  Cassie-OrbitGames, rubberduck; Kenney). Taulukko: `assets/sounds/LICENSE.md`.
 - Kaisuan työkoneäänet (`assets/sounds/kone_*.ogg`, `sade.ogg`): syntetisoitu itse (`tools/aanet/rakenna_tyokoneet.py`), ei ulkoisia äänitteitä.
 - Lintubongauksen telkän huuto (`assets/sounds/lintu_telkka.ogg`): syntetisoitu itse (`tools/aanet/rakenna_linnut.py`) lintuoppaiden sanallisten kuvausten mukaan, ei ulkoisia äänitteitä.
 - Suvivirren sävelmä (`scripts/suvivirsi_game.gd`, kevätjuhla Vaalan kirkossa): ruotsalainen koraalisävelmä vuodelta 1697 (tekijä tuntematon, tekijänoikeudesta vapaa), nuotit luettu Wikimedia Commonsin nuottikuvasta `Den blomstertid nu kommer.png` ja 1. säkeen lopun suomalainen toisinto fi.wikipedian Suvivirsi-artikkelin kuvauksesta. Peli soittaa sävelmän itse syntetisoiduilla äänillä (ei äänitteitä) eikä näytä virren sanoja.
@@ -98,6 +105,8 @@
   (`assets/characters/mpfb/`) ovat MakeHuman system assets -paketista, lisenssi **CC0** (base mesh, targetit ja assetit), ja ne on
   muokattu (pienennetyt tekstuurit, rungosta leikatut paidat, housut ja bikinit; saunan jalkaterät ja perusverkon apugeometriasta
   `helper-genital` tehdyt miesten sukuelimet ja rungon haaran pinnasta muotoiltu naisen häpy, `*_lisa.glb`; MPFB:n omia ihotekstuureja ei käytetä).
+  Kasvojen ilmeet (`scripts/ilmeet.gd`, `assets/characters/mpfb/ilmeet.bin`): MakeHumanin ilmeyksiköt (`targets/expression/units`),
+  hampaat (`teeth_base`, `tex/teeth.png`) ja kieli (`tongue01`, `tex/tongue01_diffuse.png`) samasta paketista, **CC0**; tekstuurit pienennetty.
 - Animaatiot (ja vanhat Superhero-hahmomallit): [Quaternius](https://quaternius.com) — Universal Base Characters ja
   Universal Animation Library, **CC0** (lisenssit kansiossa `assets/characters/`).
 - Stripparin vartalon koeleivonnan kuva (`docs/kuvat/strippari_koeleivonta.png`), voimakkuusvertailu

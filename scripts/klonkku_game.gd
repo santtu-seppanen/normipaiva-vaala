@@ -494,7 +494,7 @@ func _end_game() -> void:
 		_establish()
 	var acc := _accuracy()
 	var win := acc >= PASS
-	Sfx.play("win" if win else "lose", -4.0)
+	Sfx.palaute("voitto" if win else "havio")
 	if win:
 		var vaarat := "eikä yhtään väärää palloa" if _wrong == 0 else "ja väärää palloa napautit %d kertaa" % _wrong
 		_story = "Ukko Nooa soi! %d %% puhtaasti, %s. Kulkuset kiittävät." % [roundi(acc * 100.0), vaarat]

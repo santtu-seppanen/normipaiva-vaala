@@ -798,8 +798,10 @@ func _rumor_tick(delta: float) -> void:
 func _tick_pick(_delta: float) -> void:
 	if Input.is_action_just_pressed("left"):
 		_cursor = (_cursor - 1 + TINDER.size()) % TINDER.size()
+		Sfx.nappi("liike")
 	elif Input.is_action_just_pressed("right"):
 		_cursor = (_cursor + 1) % TINDER.size()
+		Sfx.nappi("liike")
 	if Input.is_action_just_pressed("interact"):
 		if _cursor in _sel:
 			_sel.erase(_cursor)
@@ -809,7 +811,7 @@ func _tick_pick(_delta: float) -> void:
 			_say("Pesään mahtuu kerrallaan kaksi sytykettä.", 2.0)
 		else:
 			_sel.append(_cursor)
-			Sfx.play("pickup", -8.0)
+			Sfx.nappi("poiminta", -3.0)
 	if Input.is_action_just_pressed("jump"):
 		_strike()
 
@@ -861,7 +863,7 @@ func _tick_burn(delta: float) -> void:
 		_fuel += 0.12
 		_hand_anim = 0.6
 		_drop_t = 0.0
-		Sfx.play("pickup", -8.0)
+		Sfx.play("step_wood", -12.0, 1.3)
 	if _kindle >= KINDLE_NEED:
 		_phase = "tend"
 		_lit = true
@@ -870,7 +872,7 @@ func _tick_burn(delta: float) -> void:
 		_sel.clear()
 		_say("Kamina syttyi! Nyt pidetään kipinää: halko %s, pilke %s, venttiili %s/%s." % [Settings.cap("interact"), Settings.cap("jump"),
 			Settings.cap("forward"), Settings.cap("back")], 5.0)
-		Sfx.play("win_small", -6.0)
+		Sfx.palaute("onnistuminen")
 		return
 	if _tinder_t <= 0.0:
 		_phase = "pick"
@@ -878,7 +880,7 @@ func _tick_burn(delta: float) -> void:
 		_fuel = maxf(0.0, _fuel - 0.05)
 		_sel.clear()
 		_say("Sytyke paloi loppuun, eikä pilkkeet ottaneet tulta. Uusi yritys: %d tikkua jäljellä." % _matches, 4.0)
-		Sfx.play("lose", -10.0)
+		Sfx.palaute("virhe")
 
 
 func _add_log(big: bool) -> void:
@@ -906,7 +908,7 @@ func _add_log(big: bool) -> void:
 		_mood = maxf(0.0, _mood - 0.15)
 		_sparks.restart()
 		_sparks.emitting = true
-		Sfx.play("alert", -6.0)
+		Sfx.palaute("virhe")
 		_bubble_say(_rng.randi() % _people.size(), "KIPINÄ! Kankaaseen tuli reikä!", 3.0)
 		_say("Mänty sylki kipinöitä kattoon: reikä kankaassa.", 3.0)
 	if _fuel > 1.0 and _air < 0.3:
@@ -936,7 +938,7 @@ func _tick_tend(delta: float) -> void:
 			_say("Puut loppui! Hiillos vielä hehkuu: lisää puuta heti (%s)." % Settings.cap("interact"), 3.5)
 		else:
 			_say("Kamina sammui!", 3.0)
-		Sfx.play("lose", -8.0)
+		Sfx.palaute("virhe")
 	if not _lit and _temp < T_EMBER:
 		_phase = "pick"
 		_sel.clear()
@@ -983,7 +985,7 @@ func _finish_shift() -> void:
 	else:
 		_grade = "Välttävä: joukkue palelsi"
 		_result_pass = false
-	Sfx.play("win" if _result_pass else "lose", -4.0)
+	Sfx.palaute("voitto" if _result_pass else "havio")
 	_msg_t = 0.0
 
 

@@ -287,7 +287,7 @@ func _up() -> void:
 				if _mouse.distance_to(_plug(c)) < 30.0 and not _wire.has(c):
 					if c == FIRING[k]:
 						_wire[k] = c
-						Sfx.play("pickup", -6.0, 1.2)
+						Sfx.nappi("valinta")
 						_ring(_plug(c))
 						if not _wire.has(-1):
 							_stage_done("b_valmis")
@@ -305,7 +305,7 @@ func _up() -> void:
 			elif _tension > GREEN_HI:
 				_error("kirea")
 			else:
-				Sfx.play("pickup", -6.0, 0.8)
+				Sfx.nappi("valinta", 0.0, 0.8)
 				_ring(_alt_c())
 				_stage_done("c_valmis")
 
@@ -355,13 +355,13 @@ func _error(kind: String) -> void:
 		_busy = true
 		_after = "reset"
 		_wait = 1.2
-		Sfx.play("lose", -8.0)
+		Sfx.palaute("virhe")
 
 
 func _stage_done(key: String) -> void:
 	_say(key)
 	_busy = true
-	Sfx.play("win_small", -6.0)
+	Sfx.palaute("onnistuminen")
 	vaihe_valmis.emit(vaihe)
 	_after = "next"
 	_wait = 1.1
