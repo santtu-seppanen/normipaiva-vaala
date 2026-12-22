@@ -33,7 +33,7 @@ func _process(_delta: float) -> void:
 		var t: Variant = paper.target_world()
 		var me: Variant = paper.me_world()
 		if t != null and me != null and (t as Vector2).distance_to(me) < ARRIVE:
-			paper.clear_target()
+			paper.perilla()
 			Sfx.palaute("onnistuminen", -6.0)
 	var w := minf(440.0, get_viewport_rect().size.x * 0.36)
 	offset_left = -w / 2.0
