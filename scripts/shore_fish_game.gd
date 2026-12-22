@@ -587,7 +587,7 @@ func _land() -> void:
 		_end_reel("Vedit rantaan %s. Ei syötävää." % Mokki.FISH_JUNK.pick_random())
 		return
 	var ukko: bool = _fish.nom == "ukko"
-	Sfx.play("win" if ukko else "win_small", -4.0)
+	Sfx.palaute("voitto" if ukko else "onnistuminen")
 	_splash(_bob, 1.2 if ukko else 0.6)
 	catch.append({"nom": _fish.nom, "name": _fish.name, "kg": _fish.kg})
 	_show_fish(_fish.nom, _fish.kg)

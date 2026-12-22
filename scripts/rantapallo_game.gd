@@ -126,7 +126,7 @@ func _process(delta: float) -> void:
 				if _score.max() >= WIN_AT:
 					_phase = "over"
 					_t = 0.0
-					Sfx.play("win_small" if _score[0] > _score[1] else "lose", -4.0)
+					Sfx.palaute("onnistuminen" if _score[0] > _score[1] else "havio")
 				else:
 					_reset_play()
 					_phase = "play"

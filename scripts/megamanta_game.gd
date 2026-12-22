@@ -597,7 +597,7 @@ func bite() -> bool:
 		var eaten := _bites / BITES
 		if eaten <= _tray_mantas.size():
 			_tray_mantas[_tray_mantas.size() - eaten].visible = false
-		Sfx.play("win_small", -10.0, 1.3)
+		Sfx.palaute("onnistuminen", -5.0)
 		if _bites != record and _bites != record + 1:
 			_say("paperimies", COUNT[mini(eaten - 1, COUNT.size() - 1)], 1.8)
 	if _bites == record + 1:
@@ -637,6 +637,7 @@ func soda() -> bool:
 func _check_end() -> void:
 	if _done:
 		return
+	Sfx.aika(TIME - _t)
 	if _heat >= 1.0:
 		_say("myyja", "Suu palaa! Haaste ohi, limua!")
 		_finish("poltto", "SUU PALAA! Mantan tulinen voitti. %s." % mantas_text(_bites))

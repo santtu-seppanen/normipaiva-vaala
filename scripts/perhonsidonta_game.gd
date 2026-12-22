@@ -294,7 +294,7 @@ func _release_wind() -> void:
 	elif _wind < WIND_OK.x:
 		_comment("Liian löysä kierto: sulka harottaa.", 2.4)
 	else:
-		Sfx.play("win_small", -12.0, 1.4)
+		Sfx.palaute("onnistuminen", -7.0)
 		_flash = 0.8
 		_flash_col = Color(0.4, 1.0, 0.5)
 		_comment("Kaunis kierto!", 2.0)

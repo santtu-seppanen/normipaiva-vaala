@@ -317,7 +317,7 @@ func shout() -> void:
 		_rival_shout = {}
 		_flash = 1.0
 		_shake = 0.6
-		Sfx.play("win_small", -4.0)
+		Sfx.palaute("onnistuminen")
 		for i in 5:
 			MG.sparks_burst(_sparks, _card_pos(k) + Vector2(_rng.randf_range(30, CARD_W - 30), _rng.randf_range(40, CARD_H - 30)),
 				Color(1.0, 0.85, 0.3), 12)
@@ -326,7 +326,7 @@ func shout() -> void:
 		return
 	_vaarat += 1
 	_shake = 1.0
-	Sfx.play("alert", -8.0, 0.8)
+	Sfx.palaute("virhe")
 	var almost := false
 	for c in CARDS:
 		if _lines(_cards[c]).size() >= _need():
@@ -411,7 +411,7 @@ func _process(delta: float) -> void:
 				_call_t -= delta
 				if not _rival_shout.is_empty() and _t >= float(_rival_shout.t):
 					_winner = String(_rival_shout.nimi)
-					Sfx.play("lose", -8.0)
+					Sfx.palaute("havio", -4.0)
 					_tell("Takapöydästä huudetaan: \"BINGO!\" %s nousee seisomaan, ja valvoja kävelee hänen luokseen." % _winner, 9.0)
 					_set_phase("tarkistus")
 				elif _call_t <= 0.0:
@@ -422,7 +422,7 @@ func _process(delta: float) -> void:
 			if _phase_t > 2.4:
 				_voitot.append(_winner == "")
 				if _winner == "":
-					Sfx.play("win", -5.0)
+					Sfx.palaute("voitto")
 					_tell("Valvoja: \"Oikein on. Bingo pöydässä kuusi!\" Voitit: %s." % ROUNDS[_round].palkinto, 99.0)
 				else:
 					_tell("Valvoja: \"Oikein on.\" %s voitti: %s. Sinulta jäi %s." % [_winner, ROUNDS[_round].palkinto, _missing_text()], 99.0)

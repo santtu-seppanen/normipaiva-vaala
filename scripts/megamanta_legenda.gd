@@ -316,7 +316,7 @@ func _begin(p: String) -> void:
 			_place(op, Vector3(_board.x - 2.1, 0, _board.z + 1.55), _me.position)
 			_place(pm, Vector3(_board.x + 1.35, 0, _board.z + 1.25), _me.position)
 			op.play("Idle_Talking", 0.1)
-			Sfx.play("win", -4.0)
+			Sfx.palaute("voitto")
 
 
 func _process(delta: float) -> void:
@@ -395,7 +395,7 @@ func _step_lasku() -> void:
 	if _t > 0.95 and not _once.has("gulp"):
 		_once.gulp = true
 		Sfx.play("pickup", -8.0, 0.55)
-		Sfx.play("win_small", -8.0, 1.2)
+		Sfx.palaute("onnistuminen")
 	_me.set_override("spine_01", Vector3.RIGHT, 0.22 * lean)
 	_me.set_override("spine_02", Vector3.RIGHT, 0.16 * lean)
 	_me.set_override("neck_01", Vector3.RIGHT, -0.12 * lean)

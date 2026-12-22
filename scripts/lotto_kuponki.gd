@@ -86,7 +86,7 @@ func toggle(n: int) -> void:
 		Sfx.play("cloth", -6.0, 1.8)  # kynän raapaisu
 	else:
 		_shake = 1.0
-		Sfx.play("alert", -12.0, 0.7)
+		Sfx.palaute("virhe", -4.0)
 
 
 func quick_pick() -> void:

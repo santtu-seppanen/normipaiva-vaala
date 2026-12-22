@@ -332,7 +332,7 @@ func _feedback(good: bool, t: String) -> void:
 	_narrate(t, 1.8, _flash_col)
 	if not good:
 		_shake = 0.4
-		Sfx.play("alert", -10.0, 1.2)
+		Sfx.palaute("virhe")
 
 
 ## Lepo: kädet selän taakse ja vasen jalka sivulle; asento: kädet sivuilla (sama kuin sulkeiset_game.gd _lepo).
@@ -612,7 +612,7 @@ func _end_vala() -> void:
 	_voice = false
 	_esilukija.play("Idle", 0.3)
 	_narrate("Vala on vannottu.", 2.5)
-	Sfx.play("win_small", -8.0)
+	Sfx.palaute("onnistuminen")
 	phase = "komento"
 	_after(2.0, func() -> void:
 		_command("KÄÄNNÖS VASEMPAAN –", "PÄIN!", "left", "vas", func() -> void:
@@ -643,7 +643,7 @@ func _begin_loppu() -> void:
 	for k in _katsojat.size():
 		if k % 2 == 0:
 			(_katsojat[k] as Node3D).play("Idle_Talking", 0.3)
-	Sfx.play("win" if g == "Kiitettävä" else "win_small", -6.0)
+	Sfx.palaute("voitto" if g == "Kiitettävä" else "onnistuminen")
 	print("VALA loppu: pisteet %d, %s, asento %.2f, vala %.2f, tapahtumat %d/%d, horjahdukset %d" % [pisteet(), g, asento_osuus(), vala_osuus(), ok, tapahtumia,
 		horjahdukset])
 	_after(8.0 if not bot else 0.8, func() -> void: _finish(false))

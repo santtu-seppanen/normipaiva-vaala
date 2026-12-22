@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 		if _swiped > 0.0 and _swiped < 1.0:
 			_swiped = minf(1.0, _swiped + delta * 2.2)
 			if _swiped >= 1.0:
-				Sfx.play("win_small", -4.0, 1.2)
+				Sfx.palaute("onnistuminen")
 				for i in 26:
 					var a := randf() * TAU
 					_hearts.append([Vector2.ZERO, Vector2(cos(a), sin(a) - 0.6) * randf_range(80, 260), 0.0])

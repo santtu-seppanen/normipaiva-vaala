@@ -278,6 +278,7 @@ func _yrita_valmis() -> void:
 		_sano("Pertza: Ei tuota voi vielä sanoa maalatuksi. Vedä nyt edes raita kylkeen.")
 		_valmis_varoitus = 2.0
 		Sfx.play("groan", -10.0, 1.2)
+		Sfx.palaute("virhe", -4.0)
 		return
 	_lopeta(true)
 
@@ -289,6 +290,8 @@ func _lopeta(valmis: bool) -> void:
 	if _likainen:
 		tex.update(img)
 	maalattu_osuus = _laske_osuus()
+	if valmis:
+		Sfx.palaute("onnistuminen")
 	finished.emit(valmis)
 
 

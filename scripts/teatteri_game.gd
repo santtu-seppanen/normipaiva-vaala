@@ -496,7 +496,7 @@ func _mistake(t: String) -> void:
 	_say_narr(t, 3.0)
 	_laugh_t = 2.5
 	_laugh.play()
-	Sfx.play("lose", -14.0)
+	Sfx.palaute("virhe", -6.0)
 
 
 func _take(p: String) -> void:
@@ -549,7 +549,7 @@ func _resolve(id: String, how: String) -> void:
 		Sfx.play("pickup", -14.0, 1.4)
 	elif how == "myoha":
 		_late += 1
-		Sfx.play("lose", -16.0)
+		Sfx.palaute("virhe", -8.0)
 	var c: Dictionary = CUES[id]
 	if how != "ok" and c.kind == "rope":
 		_fly_down[int(c.rope)] = bool(c.down)  # inspisientti vetää itse
@@ -700,7 +700,7 @@ func _finish() -> void:
 		("Ihan kelpo ensi-ilta. Muutama kömmähdys, mutta kukaan ei huomannut... melkein." if s >= 0.5 else
 		"Ohjaaja: \"Huomenna joku muu vetää köysiä.\"")
 	_say_narr("Esirippu! %d / %d vihjettä ajallaan, virheitä %d. %s" % [_ok, CUES.size(), _wrong, grade], 99.0)
-	Sfx.play("win_small" if s >= 0.8 else "lose", -6.0)
+	Sfx.palaute("onnistuminen" if s >= 0.8 else "havio")
 
 
 func _end(quit: bool) -> void:

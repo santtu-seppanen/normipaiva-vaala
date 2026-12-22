@@ -135,7 +135,7 @@ func click(p: Vector2) -> void:
 			item_found.emit(id)
 			if found.size() >= ITEMS.size():
 				_all_t = 0.0
-				Sfx.play("win_small", -4.0)
+				Sfx.palaute("onnistuminen")
 				_speak("Kaikki kuusi löytyi! Hieno silmä.")
 			else:
 				_speak("Löytyi: %s (%d/%d)" % [ITEMS[id].nimi, found.size(), ITEMS.size()])

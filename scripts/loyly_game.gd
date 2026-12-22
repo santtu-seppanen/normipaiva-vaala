@@ -598,7 +598,7 @@ func _end() -> void:
 	_phase = "loppu"
 	_t = 0.0
 	var w := _winner()
-	Sfx.play("win" if w == 0 else "lose", -4.0)
+	Sfx.palaute("voitto" if w == 0 else "havio")
 	if w == 0:
 		_story = "Voitit! %d löylyä, ja kaverit pakenivat pyyhkeet lauteille. %s heittää vielä yhden sulle." % [_heat,
 			people[3].name]

@@ -643,7 +643,7 @@ func _otto_tick(pos: Vector3, riding: bool, mp: Node3D, _world: Node3D) -> void:
 			game.tilat.first("getaway_peitossa", 0.2)
 		else:
 			(_kuvaus.cop_kupla as Label3D).text = "Hei! Sehän on se...!"
-			Sfx.play("alert", -2.0)
+			Sfx.palaute("vaara")
 			_otto_kiinni()
 			return
 	_ui_c.queue_redraw()
@@ -694,7 +694,7 @@ func _otto_siivous() -> void:
 
 func _otto_pieleen(t: String) -> void:
 	_otto_siivous()
-	Sfx.play("lose", -8.0)
+	Sfx.palaute("havio", -4.0)
 	game._show_message("OTTO MENI PIELEEN. " + t, 4.0)
 
 
@@ -724,7 +724,7 @@ func _otto_valmis() -> void:
 	if _nauha.size() >= NAUHA_MIN:
 		_kuvaus.partio = null
 	_otto_siivous()
-	Sfx.play("win", -4.0)
+	Sfx.palaute("voitto")
 	var eka := not kasetit.has(kaupunki)
 	kasetit[kaupunki] = game.day
 	game.mielihyva = clampf(game.mielihyva + 5.0, 0.0, 100.0)

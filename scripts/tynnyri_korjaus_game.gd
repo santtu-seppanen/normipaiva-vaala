@@ -651,7 +651,7 @@ func _tervaa(delta: float) -> void:
 			ss.node.visible = true
 			(ss.mat as StandardMaterial3D).albedo_color.a = 0.88
 		_santtu("terva")
-		Sfx.play("win_small", -6.0)
+		Sfx.palaute("onnistuminen")
 		_seuraava("kiuas")
 	_update_task()
 
@@ -820,7 +820,7 @@ func _loppu() -> void:
 	_set_crosshair(false)
 	_aim_label.text = ""
 	set_help("%s jatka" % Settings.cap("mount"))  # pelin toiminnot pois loppuruudusta (V-241)
-	Sfx.play("win", -4.0)
+	Sfx.palaute("voitto")
 	_loppu_t = 0.0
 	_update_task()
 

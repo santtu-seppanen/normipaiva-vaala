@@ -402,6 +402,11 @@ func _sfx(n: String, db := 0.0, pitch := 1.0) -> void:
 		Sfx.play(n, db, pitch)
 
 
+func _palaute(kohta: String) -> void:
+	if not headless_fast:
+		Sfx.palaute(kohta)
+
+
 ## Kaukalon viistetty kulma: piste takaisin kulmalaidan sisäpuolelle (r = kappaleen säde).
 func _corner(p: Vector2, r: float) -> Vector2:
 	var lim := RX + RZ - CORNER - r * 1.414
@@ -478,13 +483,14 @@ func tick(delta: float) -> void:
 				_pt = 0.0
 		"peli":
 			_t -= delta
+			Sfx.aika(_t)
 			_step(delta)
 			if _t <= 0.0:
 				_t = 0.0
 				_phase = "loppu"
 				_pt = 0.0
 				_sfx("alert", -6.0, 1.2)
-				_sfx("win" if _score[0] > _score[1] else ("win_small" if _score[0] == _score[1] else "lose"), -8.0)
+				_palaute("voitto" if _score[0] > _score[1] else ("onnistuminen" if _score[0] == _score[1] else "havio"))
 		"loppu":
 			for pl: Dictionary in _pl:
 				pl.v = (pl.v as Vector2).move_toward(Vector2.ZERO, 10.0 * delta)
@@ -852,7 +858,7 @@ func _goal_scored(team: int) -> void:
 	_kick = 1 - team
 	_update_board()
 	_say("MAALI! %s %d – %d %s (%s)" % [TEAM[0], _score[0], _score[1], TEAM[1], nimi], 2.4)
-	_sfx("win_small" if team == 0 else "lose", -6.0)
+	_palaute("onnistuminen" if team == 0 else "virhe")
 	_sfx("aplodit", -8.0)
 	_sfx("alert", -10.0, 1.5)
 	if not headless_fast:

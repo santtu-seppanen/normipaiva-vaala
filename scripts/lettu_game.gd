@@ -344,6 +344,7 @@ func _process(delta: float) -> void:
 				Sfx.play("bell", -6.0, 1.0)
 		"kisa":
 			_left -= delta
+			Sfx.aika(_left)
 			_race(delta)
 			if _left <= 0.0:
 				_end_race()
@@ -490,7 +491,7 @@ func _end_race() -> void:
 	_phase = "loppu"
 	_t = 0.0
 	var w := _winner()
-	Sfx.play("win" if w == 0 else "lose", -4.0)
+	Sfx.palaute("voitto" if w == 0 else "havio")
 	if w == 0:
 		_story = "Voitit! %d lettua minuutissa. %s nuolee vatkaimen sun kanssa." % [floori(_score(0)), people[3].name]
 		_say(3, _line("voitto", "Sää nielit kaikki."))

@@ -2,11 +2,13 @@ extends Node3D
 ## Äänten logiikkatesti ilman peliä (audio.gd, moottori.gd, taustaaanet.gd, alusta.gd). Ajo:
 ##   tools/testit/aja.sh --headless tscn tools/testit/aanet.tscn
 ## Tarkistaa: jokainen Sfx-kutsun ääni on olemassa ja tiedosto latautuu, moottorin kierrokset ja vaihteet nopeuden mukaan,
-## kerrosten yhteisteho, taustat joka paikassa ja kellonaikana sekä askelten äänet. Vikarivit "TESTI VIKA".
+## kerrosten yhteisteho, taustat joka paikassa ja kellonaikana, askelten äänet sekä palauteäänet (vuorot, jono, musiikin
+## väistö, viimeiset sekunnit, tehtävien valmistuminen). Vikarivit "TESTI VIKA".
 
 const Moottori := preload("res://scripts/moottori.gd")
 const Tausta := preload("res://scripts/taustaaanet.gd")
 const Alusta := preload("res://scripts/alusta.gd")
+const Quests := preload("res://scripts/quests.gd")
 
 var vikoja := 0
 
@@ -24,6 +26,10 @@ func _ready() -> void:
 	_moottorit()
 	_taustat()
 	_askeleet()
+	_palautekutsut()
+	_tehtavat()
+	await _palautteet()
+	await _vaisto()
 	print("AANET VALMIS, vikoja %d" % vikoja)
 	get_tree().quit(1 if vikoja > 0 else 0)
 
@@ -66,6 +72,152 @@ func _kutsut() -> void:
 			turhat.append(a)
 	_ok(rikki.is_empty(), "äänitiedostot latautuvat (%d avainta) %s" % [Sfx.FILES.size(), rikki if not rikki.is_empty() else ""])
 	print("AANET käyttämättä: ", turhat)
+
+
+## Palauteäänet: nimet ovat olemassa, eikä niitä soiteta play:llä (vuorot ja tasot ohittuisivat).
+func _palautekutsut() -> void:
+	var re := RegEx.new()
+	re.compile("\\b(?:Sfx\\.|_)palaute\\((.*)")
+	var nimi := RegEx.new()
+	nimi.compile("\"([a-z_]+)\"(?! *(?:,|and|or)? *(?:in|==|\\]))")
+	var maara := {}
+	var viat := []
+	for k: String in ["res://scripts/", "res://scripts/rikos/"]:
+		for f in DirAccess.get_files_at(k):
+			if not f.ends_with(".gd") or f == "audio.gd":
+				continue
+			var s := FileAccess.get_file_as_string(k + f)
+			for a: String in Sfx.PALAUTE_TASO:
+				if "Sfx.play(\"%s\"" % a in s:
+					viat.append("%s: Sfx.play %s" % [f, a])
+			for m in re.search_all(s):
+				for n in nimi.search_all(m.get_string(1)):
+					if Sfx.PALAUTE_TASO.has(n.get_string(1)):
+						maara[n.get_string(1)] = int(maara.get(n.get_string(1), 0)) + 1
+					elif not n.get_string(1) in ["mitali", "clog", "voitto", "accuracy", "kakkonen"]:
+						viat.append("%s: %s" % [f, n.get_string(1)])
+	for a: String in Sfx.PALAUTE_TASO:
+		if not Sfx.FILES.has(a) or (Sfx.FILES[a][0] as Array).size() < 3:
+			viat.append("%s: ei kolmea ääntä" % a)
+	_ok(viat.is_empty(), "palauteäänten kutsut %s %s" % [maara, viat if not viat.is_empty() else ""])
+
+
+## Tehtävä- ja lukuääni (quests.gd update_done): alkutilanne hiljaa, uusi vaihe kerran, luvun viimeinen vaihe = luku.
+func _tehtavat() -> void:
+	var q := Quests.new()
+	var tehty := {}
+	var lippu := func(n: String) -> bool: return tehty.has("flag:" + n)
+	var luku: Dictionary = Quests.CHAPTERS[0]
+	var ekat: Array = []
+	var saadut := []
+	saadut.append(q.update_done(ekat, lippu, 1))
+	q.newly_known(ekat, lippu, 1)  # primed
+	saadut.append(q.update_done(ekat, lippu, 1))
+	for st: Dictionary in luku.steps:
+		for ehto: String in String(st.done).replace("&", "|").split("|"):
+			tehty[ehto] = true
+			if ehto.begins_with("first:"):
+				ekat.append(ehto.trim_prefix("first:"))
+		saadut.append(q.update_done(ekat, lippu, 1))
+		saadut.append(q.update_done(ekat, lippu, 1))
+	var n_luku := saadut.count("luku")
+	var n_teht := saadut.count("tehtava")
+	_ok(saadut[0] == "" and saadut[1] == "" and n_luku == 1 and n_teht >= 1 and n_teht < (luku.steps as Array).size(),
+		"tehtävien äänet: alku hiljaa, %d tehtävää ja %d luku (%d vaihetta)" % [n_teht, n_luku, (luku.steps as Array).size()])
+
+
+func _s(t: float) -> void:
+	await get_tree().create_timer(t).timeout
+
+
+func _soi() -> String:
+	return Sfx._palaute_nimi if Sfx._palaute != null else ""
+
+
+func _hiljaa() -> void:
+	Sfx._palaute_odottaa = []
+	if Sfx._palaute != null:
+		Sfx._palaute_pois(0.0)
+
+
+## Palauteäänten vuorot (audio.gd palaute).
+func _palautteet() -> void:
+	Sfx.palaute("onnistuminen")
+	Sfx.palaute("legenda")
+	_ok(_soi() == "legenda", "sama hetki: tärkein soi (%s)" % _soi())
+	Sfx.palaute("virhe")
+	_ok(_soi() == "legenda", "sama hetki: vähempiarvoinen jää pois (%s)" % _soi())
+	_hiljaa()
+	Sfx.palaute("voitto")
+	await _s(0.15)
+	Sfx.palaute("mittari_ylos")
+	Sfx.palaute("onnistuminen")
+	_ok(_soi() == "voitto", "voiton päälle ei soi pienempää (%s)" % _soi())
+	Sfx.palaute("vaara")
+	_ok(_soi() == "vaara", "vaara katkaisee voiton (%s)" % _soi())
+	await _s(0.2)
+	var soittimia := 0
+	for c in Sfx.get_children():
+		if c is AudioStreamPlayer and c.bus == "Palaute" and c.playing:
+			soittimia += 1
+	_ok(soittimia == 1, "yksi palauteääni kerrallaan (%d)" % soittimia)
+	_hiljaa()
+	Sfx.palaute("virhe")
+	await _s(0.15)
+	Sfx.palaute("tehtava")
+	_ok(_soi() == "virhe", "tehtävä odottaa vuoroaan (%s)" % _soi())
+	await _s(1.2)
+	_ok(_soi() == "tehtava", "tehtävä soi virheen jälkeen (%s)" % _soi())
+	_hiljaa()
+	var soi_kohdassa := -1.0
+	for i in 200:  # 10 s:n peli 0,05 s:n askelin
+		Sfx.aika(10.0 - i * 0.05)
+		if soi_kohdassa < 0.0 and _soi() == "aika":
+			soi_kohdassa = 10.0 - i * 0.05
+	var pituus: float = Sfx._aika_nayte.get_length()
+	_ok(absf(soi_kohdassa - pituus) < 0.06, "aika alkaa niin, että loppuu ajan loppuessa (%.2f s ennen, ääni %.2f s)" % [soi_kohdassa, pituus])
+	_hiljaa()
+	Sfx.aika(20.0)
+	Sfx.aika(1.5)
+	_ok(_soi() == "aika", "aika soi uudessa pelissä uudelleen (%s)" % _soi())
+	_hiljaa()
+
+
+## Musiikki väistyy palauteäänen ajaksi ja palaa (settings.gd _vaisto): Music-väylän huippu ennen, aikana ja jälkeen.
+func _vaisto() -> void:
+	var bi := AudioServer.get_bus_index("Music")
+	var gen := AudioStreamWAV.new()  # tasainen 220 Hz, jotta huippu on vakio
+	gen.format = AudioStreamWAV.FORMAT_16_BITS
+	gen.mix_rate = 44100
+	gen.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	gen.loop_end = 44100
+	var d := PackedByteArray()
+	d.resize(88200)
+	for i in 44100:
+		d.encode_s16(i * 2, int(sin(TAU * 220.0 * i / 44100.0) * 9000.0))
+	gen.data = d
+	var p := AudioStreamPlayer.new()
+	p.stream = gen
+	p.bus = "Music"
+	add_child(p)
+	p.play()
+	await _s(2.0)
+	var ennen := AudioServer.get_bus_peak_volume_left_db(bi, 0)
+	Sfx.palaute("voitto")
+	var alin := 0.0
+	for i in 20:
+		await _s(0.05)
+		alin = minf(alin, AudioServer.get_bus_peak_volume_left_db(bi, 0))
+	_hiljaa()
+	await _s(2.5)
+	var lopuksi := AudioServer.get_bus_peak_volume_left_db(bi, 0)
+	p.stop()
+	p.queue_free()
+	if ennen < -100.0:
+		print("AANET ei tarkistettu: äänipalvelin ei miksaa (headless), musiikin väistö jäi mittaamatta")
+		return
+	_ok(ennen - alin > 5.0 and ennen - alin < 12.0 and absf(lopuksi - ennen) < 1.5,
+		"musiikki väistyy palauteäänen ajaksi: %.1f -> %.1f -> %.1f dB" % [ennen, alin, lopuksi])
 
 
 func _teho(p: Node) -> float:

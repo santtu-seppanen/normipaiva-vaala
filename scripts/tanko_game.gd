@@ -224,7 +224,10 @@ func _start_move() -> void:
 	_say_t = 2.0
 	_say_q.clear()  # intron juonto ei tule enää liikkeen jälkeen
 	Sfx.play("whoosh", -6.0, randf_range(0.9, 1.1))
-	Sfx.play("win_small" if _hit > 0.6 else "coin", -8.0)
+	if _hit > 0.6:
+		Sfx.palaute("onnistuminen", -3.0)
+	else:
+		Sfx.play("coin", -8.0)
 	for k in 1 + int(_hit * 3.0) + _i / 2:
 		_throw_bill()
 
@@ -312,7 +315,7 @@ func _process(delta: float) -> void:
 					_say = "Kumarrus! Yleisö taputtaa, ja lavalle sataa seteleitä."
 					_say_t = 3.0
 					_say_q.clear()
-					Sfx.play("win", -4.0)
+					Sfx.palaute("voitto")
 					Sfx.play("aplodit", -2.0)
 					for n in 6:
 						_throw_bill()

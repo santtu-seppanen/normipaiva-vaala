@@ -164,6 +164,21 @@ const FILES := {
 	"sorsa": [["sorsa.ogg"], false],
 	"haulikko": [["haulikko.ogg"], false],  # laukaus
 	"haulikko_lataus": [["haulikko_lataus_0.ogg", "haulikko_lataus_1.ogg"], false],
+	# Palauteäänet (soitetaan palaute()- ja aika()-funktioilla, ei play:llä): humppabändi, ysärikoneet ja pätkät pelin biiseistä.
+	"onnistuminen": [["palaute_onnistuminen_biisi_1.ogg", "palaute_onnistuminen_biisi_2.ogg", "palaute_onnistuminen_biisi_3.ogg", "palaute_onnistuminen_humppa_1.ogg", "palaute_onnistuminen_humppa_2.ogg", "palaute_onnistuminen_humppa_3.ogg", "palaute_onnistuminen_ysari_1.ogg", "palaute_onnistuminen_ysari_2.ogg", "palaute_onnistuminen_ysari_3.ogg"], false],  # hyvä heitto, osuma, myynti, homma tehty
+	"voitto": [["palaute_voitto_biisi_1.ogg", "palaute_voitto_biisi_2.ogg", "palaute_voitto_humppa_1.ogg", "palaute_voitto_humppa_2.ogg", "palaute_voitto_ysari_1.ogg", "palaute_voitto_ysari_2.ogg"], false],  # pelin voitto, pääpalkinto
+	"virhe": [["palaute_virhe_biisi_1.ogg", "palaute_virhe_biisi_2.ogg", "palaute_virhe_biisi_3.ogg", "palaute_virhe_humppa_1.ogg", "palaute_virhe_humppa_2.ogg", "palaute_virhe_humppa_3.ogg", "palaute_virhe_ysari_1.ogg", "palaute_virhe_ysari_2.ogg", "palaute_virhe_ysari_3.ogg"], false],  # ohi, väärä valinta
+	"havio": [["palaute_havio_biisi_1.ogg", "palaute_havio_biisi_2.ogg", "palaute_havio_humppa_1.ogg", "palaute_havio_humppa_2.ogg", "palaute_havio_ysari_1.ogg", "palaute_havio_ysari_2.ogg"], false],  # peli hävitty, jäi kiinni
+	"idea": [["palaute_idea_biisi_1.ogg", "palaute_idea_biisi_2.ogg", "palaute_idea_humppa_1.ogg", "palaute_idea_humppa_2.ogg", "palaute_idea_humppa_3.ogg", "palaute_idea_ysari_1.ogg", "palaute_idea_ysari_2.ogg", "palaute_idea_ysari_3.ogg"], false],  # sivutehtävän ajatus
+	"tehtava": [["palaute_tehtava_biisi_1.ogg", "palaute_tehtava_biisi_2.ogg", "palaute_tehtava_humppa_1.ogg", "palaute_tehtava_humppa_2.ogg", "palaute_tehtava_ysari_1.ogg", "palaute_tehtava_ysari_2.ogg"], false],  # päiväkirjan tehtävä tehty
+	"legenda": [["palaute_legenda_biisi_1.ogg", "palaute_legenda_humppa_1.ogg", "palaute_legenda_humppa_2.ogg", "palaute_legenda_ysari_1.ogg", "palaute_legenda_ysari_2.ogg"], false],  # legendaarinen hetki tai loppu
+	"luku": [["palaute_luku_biisi_1.ogg", "palaute_luku_humppa_1.ogg", "palaute_luku_ysari_1.ogg"], false],  # tarinan luku täynnä
+	"paiva": [["palaute_paiva_biisi_1.ogg", "palaute_paiva_humppa_1.ogg", "palaute_paiva_ysari_1.ogg"], false],  # uusi aamu
+	"vaara": [["palaute_vaara_haitari_1.ogg", "palaute_vaara_humppa_1.ogg", "palaute_vaara_humppa_2.ogg", "palaute_vaara_ysari_1.ogg", "palaute_vaara_ysari_2.ogg"], false],  # poliisi, susi, ratsia
+	"aika": [["palaute_aika_humppa_1.ogg", "palaute_aika_ranne_1.ogg", "palaute_aika_ysari_1.ogg"], false],  # viimeiset sekunnit, sulkemisaika
+	"huono_olo": [["palaute_huono_olo_biisi_1.ogg", "palaute_huono_olo_biisi_2.ogg", "palaute_huono_olo_humppa_1.ogg", "palaute_huono_olo_humppa_2.ogg", "palaute_huono_olo_ysari_1.ogg"], false],  # liikaa kaljaa, väsymys, nälkä, purema
+	"mittari_ylos": [["palaute_mittari_haitari_1.ogg", "palaute_mittari_humppa_1.ogg", "palaute_mittari_ysari_1.ogg"], false],  # maine tai moraali nousee
+	"mittari_alas": [["palaute_mittari_haitari_2.ogg", "palaute_mittari_humppa_2.ogg", "palaute_mittari_ysari_2.ogg"], false],  # ... laskee
 }
 
 
@@ -190,6 +205,7 @@ func _exit_tree() -> void:
 		if c is AudioStreamPlayer:
 			c.stop()
 			c.stream = null
+	_aika_nayte = null
 	_streams.clear()
 
 
@@ -357,6 +373,98 @@ func _limit_loop(p: Node, sound: String, loop_secs: float) -> void:
 	tw.tween_interval(maxf(0.0, loop_secs - 0.4))
 	tw.tween_property(p, "volume_db", -40.0, 0.4)
 	tw.tween_callback(p.queue_free)
+
+
+# --- Palauteäänet ------------------------------------------------------------------
+# Äänet, jotka eivät kuulu ympäristöstä (docs/aanet.md Palauteäänet). Ne ovat pieniä sävelmiä, joten kaksi yhtä aikaa olisi
+# sekamelska: soi yksi kerrallaan. Tasot ovat tiedostoissa, kutsussa vain poikkeama (usein toistuva tai hiljainen paikka).
+
+## Tärkeysjärjestys: yhtä tärkeä tai tärkeämpi katkaisee soivan, vähemmän tärkeä jää pois (tai odottaa, PALAUTE_JONO).
+const PALAUTE_TASO := {"mittari_ylos": 0, "mittari_alas": 0, "aika": 1, "huono_olo": 1, "idea": 1, "onnistuminen": 2, "virhe": 2,
+	"paiva": 2, "tehtava": 3, "voitto": 4, "havio": 4, "vaara": 4, "legenda": 5, "luku": 6}
+## Tarinan äänet eivät katkaise soivaa vaan odottavat vuoroaan (homma tehty -> onnistuminen ja puolen sekunnin päästä tehtävä).
+const PALAUTE_JONO := ["idea", "tehtava", "legenda", "luku"]
+const PALAUTE_RIITTAA := ["voitto", "legenda", "luku"]  # näiden perään ei enää "tehtävä valmis" -ääntä
+const PALAUTE_ODOTUS_MS := 9000  # vanhentunut odottaja jää pois
+const PALAUTE_SAMA_MS := 60  # tämän sisällä tulleet ovat samaa tapahtumaa: vain tärkein kuuluu
+const PALAUTE_PUHE_DB := -5.0  # hahmo puhuu: jingle jää repliikin alle
+
+var _palaute: AudioStreamPlayer
+var _palaute_nimi := ""
+var _palaute_ms := 0  # alkoi
+var _palaute_odottaa := []  # [nimi, db, ms]
+
+
+## Palauteääni tilanteen nimellä (FILES: onnistuminen, voitto, virhe...). db = poikkeama tavallisesta tasosta.
+func palaute(kohta: String, db := 0.0, nayte: AudioStream = null) -> void:
+	var nyt := Time.get_ticks_msec()
+	if _palaute != null:
+		var uusi: int = PALAUTE_TASO[kohta]
+		var soiva: int = PALAUTE_TASO[_palaute_nimi]
+		var sama := nyt - _palaute_ms < PALAUTE_SAMA_MS
+		if (sama and kohta == _palaute_nimi) or (soiva > uusi and (sama or not kohta in PALAUTE_JONO)):
+			return
+		if not sama and soiva > 0 and kohta in PALAUTE_JONO:
+			# Odottamaan jää vain tärkein.
+			if (kohta == "tehtava" and _palaute_nimi in PALAUTE_RIITTAA) \
+					or (not _palaute_odottaa.is_empty() and PALAUTE_TASO[_palaute_odottaa[0]] > uusi):
+				return
+			_palaute_odottaa = [kohta, db, nyt]
+			return
+		_palaute_pois(0.0 if sama else 0.06)
+	var p := AudioStreamPlayer.new()
+	p.bus = "Palaute"
+	p.stream = nayte if nayte != null else stream(kohta)
+	p.volume_db = db + (PALAUTE_PUHE_DB if _voice_player != null and _voice_player.playing else 0.0)
+	add_child(p)
+	p.finished.connect(_palaute_loppui.bind(p))
+	_palaute = p
+	_palaute_nimi = kohta
+	_palaute_ms = nyt
+	p.play()
+
+
+## Soiva palauteääni hiljenee häivyttäen (napsahtamatta) ja vapautuu.
+func _palaute_pois(haivytys: float) -> void:
+	var p := _palaute
+	_palaute = null
+	if haivytys <= 0.0:
+		p.queue_free()
+		p.stop()
+		return
+	var tw := p.create_tween()
+	tw.tween_property(p, "volume_db", -50.0, haivytys)
+	tw.tween_callback(p.queue_free)
+
+
+func _palaute_loppui(p: AudioStreamPlayer) -> void:
+	p.queue_free()
+	if p != _palaute:
+		return
+	_palaute = null
+	var o := _palaute_odottaa
+	_palaute_odottaa = []
+	if o.is_empty() or (o[0] == "tehtava" and _palaute_nimi in PALAUTE_RIITTAA):
+		return
+	if Time.get_ticks_msec() - int(o[2]) < PALAUTE_ODOTUS_MS:
+		palaute(o[0], o[1])
+
+
+## Minipelin viimeiset sekunnit: kutsutaan joka ruudussa jäljellä olevalla ajalla (s). Kiihtyvä ääni alkaa niin, että se
+## loppuu ajan loppuessa.
+var _aika_nayte: AudioStream
+var _aika_ed := 0.0
+var _aika_soi := false
+
+
+func aika(jaljella: float) -> void:
+	if _aika_nayte == null or jaljella > _aika_ed + 1.0:  # uusi peli
+		_aika_nayte = stream("aika")
+		_aika_soi = false
+	_aika_ed = jaljella
+	if not _aika_soi and jaljella <= _aika_nayte.get_length() and jaljella > 0.5:
+		_aika_soi = true
+		palaute("aika", 0.0, _aika_nayte)
 
 
 ## Sijainnillinen ääni, joka seuraa annettua solmua.
