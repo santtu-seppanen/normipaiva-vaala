@@ -137,6 +137,8 @@ func enter() -> void:
 	walker.rotation.y = B.yaw_to(Vector3(-1, 0, -0.6))
 	walker.activate()
 	say(bartender, ENTER_LINES[kind])
+	if stage_snake != null:
+		stage_snake.new_show()  # esitys alkaa alusta: yläosa päällä, riisuminen STRIP_AT:n jälkeen
 
 
 func leave() -> void:
@@ -586,8 +588,31 @@ func set_show(on: bool) -> void:
 	stage_dancer.rotation.y = B.yaw_to(Vector3(1, 0, 0.3))
 	if stage_snake != null:
 		stage_snake.dancing = not on
+		stage_snake.new_show()
 	else:
 		stage_dancer.play("Idle" if on else "Dance", 0.3)
+
+
+## Riisutun yläosan heittokohta: lavan etureuna 0,25 m sisäpuolella tanssijan katsesuunnassa (lavan pinnalla).
+func _throw_target() -> Vector3:
+	var p := POLE + Vector3(0.55, STAGE_Y, 0.2)
+	var dir := Vector3(1, 0, 0.3).normalized()
+	var t := (STAGE.end.x - 0.25 - p.x) / dir.x
+	return Vector3(p.x + dir.x * t, STAGE_Y, p.z + dir.z * t)
+
+
+## Käärmetanssin vaiheet: yleisö huutaa (kaarmetanssi.gd vaihe).
+func _on_show_vaihe(nimi: String) -> void:
+	if _seated.is_empty() or not active:
+		return
+	var lines := {"riisuu": ["Wuuu!", "Jeee!", "Nyt alkaa show!"], "heitto": ["Tänne päin!", "Heitä mulle!"],
+		"tupsut": ["Pyöritä!", "Ne pyörii!", "Kato, propellit!"]}
+	if not lines.has(nimi):
+		return
+	var who := _seated.duplicate()
+	who.shuffle()
+	for i in mini(2, who.size()):
+		say(who[i], (lines[nimi] as Array).pick_random(), 2.6)
 
 
 # --- Väki -------------------------------------------------------------------------
@@ -686,11 +711,14 @@ func _build_people() -> void:
 			# kolmiobikinit, mustat sandaalit, kultaiset korvarenkaat, rusketus. bust: kosketuksen rintaraja (Elastic.part_limit).
 			stage_dancer = _stand({"model": "female", "mpfb_kind": "f_strippari", "shirt": Color(0.05, 0.03, 0.05), "pants": Color(0.05, 0.03, 0.05),
 				"shoes": Color(0.05, 0.03, 0.05), "string_bikini": true, "shoe": "sandaali", "glam": true, "glam_hat": false, "bust": 1.8, "bulk": -0.15,
-				"skin": Color(1.0, 0.95, 0.9), "hair": "Hair_Long", "hair_color": Color(0.95, 0.85, 0.55), "height": 1.7, "shine": 0.95},
+				"skin": Color(1.0, 0.95, 0.9), "hair": "Hair_Long", "hair_color": Color(0.95, 0.85, 0.55), "height": 1.7, "shine": 0.95,
+				"tupsut": true},  # kultaiset nännilaput ja tupsut yläosan alla (tupsut.gd, docs/tupsut.md)
 				POLE + Vector3(0.55, STAGE_Y, 0.2), Vector3(1, 0, 0.3), "Dance")
 			_dancers.append(stage_dancer)
 			stage_snake = Kaarmetanssi.new()  # käärmetanssi pyyttonin kanssa
 			stage_snake.setup(stage_dancer)
+			stage_snake.land_target = _throw_target()
+			stage_snake.vaihe.connect(_on_show_vaihe)
 			var looks := [
 				{"shirt": Color(0.35, 0.35, 0.4), "pants": Color(0.2, 0.22, 0.35), "shoes": Color(0.1, 0.08, 0.06), "shoe": "tyokenka",
 					"hair": "Hair_SimpleParted", "hair_color": Color(0.4, 0.32, 0.22), "beard": true, "height": 1.78, "belly": 0.6},

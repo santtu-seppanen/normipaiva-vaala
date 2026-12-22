@@ -5209,38 +5209,14 @@ func _muutto_kammen(ch: Node3D, lr: String, c: Vector3, into: Vector3, pole: Vec
 	return [lr, w, pole, _muutto_kasi_asento(ch, lr, f, into), c, into]
 
 
-## Käden luun paikalliset akselit luuston lepoasennosta (ei oletusta luun rullauksesta: MPFB-luurangon käden luussa
-## kämmenen normaali on n. (-0,6, 0, 0,8) oikealla, ei Pose.palm_on:n olettama -X): [sormet keskisormen tyveen
-## (kuten nivelet.gd:n käden kehys), kämmenen normaali kämmenpuolelle]. Rystyslinja r pikkusormen tyvestä etusormen
-## tyveen: oikea käsi n = r x f, vasen f x r. Tyhjä, jos luita ei ole.
+## Käden luun paikalliset akselit: Pose.hand_axes.
 func _muutto_kasi_akselit(ch: Node3D, lr: String) -> Array:
-	var sk: Skeleton3D = ch.skeleton
-	var ih := sk.find_bone("hand" + lr)
-	var ii := sk.find_bone("index_01" + lr)
-	var im := sk.find_bone("middle_01" + lr)
-	var ip := sk.find_bone("pinky_01" + lr)
-	if ih < 0 or ii < 0 or im < 0 or ip < 0:
-		return []
-	var hi := sk.get_bone_global_rest(ih).affine_inverse()
-	var f := (hi * sk.get_bone_global_rest(im).origin).normalized()
-	var r := hi * sk.get_bone_global_rest(ii).origin - hi * sk.get_bone_global_rest(ip).origin
-	r = (r - f * f.dot(r)).normalized()
-	var n := r.cross(f) if lr == "_r" else f.cross(r)
-	return [f, n.normalized()]
+	return Pose.hand_axes(ch, lr)
 
 
-## Käden asento hahmon avaruudessa (set_ik_orient): sormet suuntaan fingers ja kämmen suuntaan into käden luun omista
-## akseleista (_muutto_kasi_akselit); ilman niitä Pose.palm_on.
+## Käden asento hahmon avaruudessa (set_ik_orient): Pose.palm_basis.
 func _muutto_kasi_asento(ch: Node3D, lr: String, fingers: Vector3, into: Vector3) -> Basis:
-	var ax := _muutto_kasi_akselit(ch, lr)
-	if ax.is_empty():
-		return Pose.palm_on(fingers, into, lr == "_l")
-	var fl: Vector3 = ax[0]
-	var nl: Vector3 = ax[1]
-	nl = (nl - fl * nl.dot(fl)).normalized()
-	var n := into.normalized()
-	var fw := (fingers - n * fingers.dot(n)).normalized()
-	return Basis(fw, n, fw.cross(n)) * Basis(fl, nl, fl.cross(nl)).inverse()
+	return Pose.palm_basis(ch, lr, fingers, into)
 
 
 ## Käsivarsien IK määrityksistä (_muutto_kammen): ranne kohteeseen, kämmenen asento ja avoin käsi peukalo kämmenen tasossa;
