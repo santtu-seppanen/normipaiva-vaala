@@ -317,7 +317,9 @@ func run() -> void:
 
 	# --- Lainan lukeminen repusta: kerran päivässä.
 	var c1: float = main.clock_min
+	main.tilat.add("stressi", -0.3 - main.tilat.value("stressi"))  # keskelle, jotta muutos näkyy kumpaankin suuntaan
 	main.use_item("kirjastokirja")
+	_ok(main.tilat.value("stressi") > -0.3, "lukeminen rauhoittaa (stressi %.2f, suurempi on parempi)" % main.tilat.value("stressi"))
 	_ok(is_equal_approx(main.clock_min - c1, 30.0) and main._msg.text.contains("Luit puoli tuntia"), "lukeminen: puoli tuntia ('%s')" % main._msg.text)
 	main.use_item("kirjastokirja")
 	_ok(is_equal_approx(main.clock_min - c1, 30.0) and main._msg.text.contains("luit jo tänään"), "toinen lukukerta samana päivänä ei kulu ('%s')" % main._msg.text)
