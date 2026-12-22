@@ -40,6 +40,7 @@ const Muskelivene := preload("res://scripts/muskelivene.gd")
 const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
+const Polkupyora := preload("res://scripts/polkupyora.gd")
 ## Mökin pihapiiri Vaalan maailman alussa (mopomatkan lähtö näyttää samalta kuin mökillä): rakennukset tehdään
 ## mökin omilla rakennusfunktioilla (mokki.gd ladataan ajonaikaisesti: mokki.gd -> mopo.gd -> vaala.gd).
 const MOKKI_PATH := "res://scripts/mokki.gd"
@@ -6740,16 +6741,10 @@ func _build_urheilutalo() -> void:
 	for k in 6:
 		B.mesh(self, B.boxm(Vector3(0.05, 0.45, 0.05)), ground.call(rack_at.x - 1.8 + k * 0.72, rack_at.y, 0.22), Color(0.4, 0.4, 0.43), rot)
 	for k in 4:
-		var bike := Node3D.new()  # paikallinen +Z = ulospäin (f): pyörät ovat X-akselin ympäri, runko Z-suunnassa
-		bike.position = ground.call(rack_at.x - 1.4 + k * 0.9, rack_at.y + 0.5, 0.0)
-		bike.rotation.y = yaw + (0.0 if k % 2 == 0 else 0.25)
-		add_child(bike)
-		for wz in [-0.42, 0.42]:
-			var wheel := B.mesh(bike, B.cyl(0.32, 0.32, 0.035, 14), Vector3(0, 0.32, wz), Color(0.08, 0.08, 0.09))
-			wheel.rotation = Vector3(0, 0, PI / 2.0)
-		B.mesh(bike, B.boxm(Vector3(0.04, 0.04, 0.84)), Vector3(0, 0.55, 0), [Color(0.8, 0.15, 0.15), Color(0.2, 0.4, 0.8), Color(0.2, 0.6, 0.3), Color(0.9, 0.8, 0.2)][k])
-		B.mesh(bike, B.boxm(Vector3(0.04, 0.3, 0.04)), Vector3(0, 0.45, 0.25), Color(0.3, 0.3, 0.32))
-		B.mesh(bike, B.boxm(Vector3(0.45, 0.04, 0.04)), Vector3(0, 0.92, 0.42), Color(0.2, 0.2, 0.22))
+		# Paikallinen +Z = ulospäin (f): etupyörä telineen puomin yli tolppien välissä.
+		var bike := Polkupyora.rakenna(self, ["jopo", "miesten", "naisten", "jopo"][k], [Color(0.8, 0.15, 0.15), Color(0.2, 0.4, 0.8), Color(0.2, 0.6, 0.3), Color(0.9, 0.8, 0.2)][k], {"tuki": true, "kori": k == 2})
+		bike.position = ground.call(rack_at.x - 1.44 + k * 0.72, rack_at.y + 0.5, 0.0)
+		bike.rotation.y = yaw
 	# Valot: kaksi pihavaloa ja ovelta värivalo, joka vaihtaa väriä (main.gd ei tarvitse ohjata: _process ei ole, joten pysyvä sävy).
 	for lu in [-bl / 2.0 + 1.5, bl / 2.0 - 1.5]:
 		var post := ground.call(lu, front + 6.0, 0.0) as Vector3

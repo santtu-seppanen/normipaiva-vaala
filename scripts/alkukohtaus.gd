@@ -18,6 +18,7 @@ const Vehicles := preload("res://scripts/vehicles.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Moottori := preload("res://scripts/moottori.gd")
+const Polkupyora := preload("res://scripts/polkupyora.gd")
 
 const STAGE := Vector3(-9000, 0, 3400)  # lavasteet kartan ulkopuolella (juna -9000, -3400; taksitie 0, -3400)
 const SUB_COLOR := Color(1, 0.97, 0.9)
@@ -297,27 +298,13 @@ func _koti(r: Node3D) -> Dictionary:
 	for seg in [[-l / 2.0, -4.5], [6.5, l / 2.0]]:
 		var w: float = seg[1] - seg[0]
 		B.box(r, Vector3(w, 1.7, 0.9), Vector3((seg[0] + seg[1]) / 2.0, 0.85, fz + 9.0), hedge, false)
-	for bx in [-0.4, 0.2]:
-		_static_bike(r, Vector3(bx - 1.0, 0, fz + 0.35))
+	# Pyörät ikkunoiden välissä: toinen nojaa kahvastaan seinään (oikea kylki seinää kohti), toinen seisoo tuellaan.
+	var nojaa := Polkupyora.rakenna(r, "miesten", Color(0.1, 0.22, 0.45))
+	nojaa.transform = Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis(Vector3.BACK, -0.15), Vector3(-3.2, 0, fz + 0.478))
+	var tuella := Polkupyora.rakenna(r, "naisten", Color(0.5, 0.07, 0.1), {"tuki": true, "kori": true})
+	tuella.position = Vector3(-1.3, 0, fz + 1.0)
+	tuella.rotation.y = -PI / 2.0 + 0.12
 	return {"glow": glow, "hinge": hinge, "fz": fz}
-
-
-## Pyörä nojaamassa seinään (alkuperäisen world.gd _static_bike mukaan).
-func _static_bike(parent: Node3D, pos: Vector3) -> void:
-	var bk := Node3D.new()
-	bk.position = pos
-	bk.rotation = Vector3(0, 0, 0.15)
-	parent.add_child(bk)
-	var tire := TorusMesh.new()
-	tire.inner_radius = 0.28
-	tire.outer_radius = 0.33
-	tire.rings = 16
-	tire.ring_segments = 5
-	for z in [-0.5, 0.5]:
-		B.mesh(bk, tire, Vector3(z, 0.33, 0), Color(0.06, 0.06, 0.06), Vector3(90, 0, 0))
-	B.tube(bk, Vector3(-0.5, 0.33, 0), Vector3(0.05, 0.75, 0), 0.02, Color(0.2, 0.4, 0.7))
-	B.tube(bk, Vector3(0.05, 0.75, 0), Vector3(0.5, 0.33, 0), 0.02, Color(0.2, 0.4, 0.7))
-	B.tube(bk, Vector3(0.05, 0.75, 0), Vector3(0.45, 0.95, 0), 0.02, Color(0.2, 0.4, 0.7))
 
 
 ## Katu ja naapurit: katu talon edessä, katulamppu ja naapurien talot.
