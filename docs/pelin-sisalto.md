@@ -182,6 +182,12 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   protesti Holkerin hallituksen rantojensuojeluohjelmaa vastaan (fi.wikipedia Rantarosvo): romuraudasta hitsattu peikko
   (painesäiliövartalo, putkijalat, puukasvot ja kesäparta, suojalasit, korvalevyt, silinterihattu), kädessä kahvikuppi ja
   silakan ruoto, rinnassa laatta "RANTAROSVO 1990". Se katsoo Pikku-Salmiselle (`mokki.gd rosvo_face`).
+- **Laiturin korjaus** (pihahomma, `laituri_game.gd`): kolme lahoa lautaa väännetään irti sorkkaraudalla ja uudet naulataan
+  polvillaan laiturilla, pelaajan omin käsin. Tähtäin hakeutuu itse lähimpään naulaan (keltainen rengas) ja kamera kumartuu sen luo. Vasen käsi pitää
+  naulaa peukalon ja etusormen välissä: ensin **kevyt napautus** kiinnittää sen. Sitten **nappi pohjassa** vasara nousee (kaari naulan ympärillä) ja irrottaessa
+  lyö: kaksi täyttä iskua upottaa naulan, ja pelkkä naputtelu riittää myös, hitaammin. Kova isku, kun peukalo vielä pitää
+  naulaa, osuu peukaloon (kaari on silloin punainen). Reilusti sivuun tähdätty kova isku voi taivuttaa naulan; se vedetään pois
+  kummalla tahansa napilla. Tuuli ja käsien huojunta vaikuttavat vain vähän.
 - **Kalastus soutuveneellä:** laiturilla E vie veneeseen. W/S soutaa ja A/D kääntää, kalaparvet näkyvät renkaina. E heittää
   virvelin (pidempi painallus heittää kauemmas), ja väsytyksessä E kelaa: pidä siiman kireys vihreällä. Isommat kalat ovat
   parvien luona ja kauempana rannasta. Humala heiluttaa kättä. Saalis viedään savustimeen.
@@ -266,8 +272,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
 
 ### Tervahauta (issue #109, idea 5)
 
-Mökin pihan lounaisreunassa (`mokki.gd TERVA_LOCAL`, haudan keskikohta paikallisesti −11 / 22) on tervahaudan paikka: tumma
-multapohja, pilkottujen kantojen pino, turvepino, lapio, maahan kaivettu tervatynnyri, kouru ja kyltti TERVAHAUTA. E (4,4 m
+Metsässä mökin oikealla puolella rannasta katsottuna, harjanteen tasanteella noin 70 m mökiltä (`mokki.gd TERVA_LOCAL`, haudan
+keskikohta paikallisesti 72 / −13), on tervahaudan paikka pienellä aukiolla (`TERVA_AUKIO`): tumma multapohja, pilkottujen kantojen pino, turvepino, lapio, maahan kaivettu tervatynnyri, kouru ja kyltti TERVAHAUTA. E (4,4 m
 sisällä) aloittaa FPS-minipelin `tervahauta_game.gd` (kodan minipelien pohja `kota_minigame.gd`, Santtu katsojana). Kerran
 päivässä; lopetus ennen sytytystä ei kuluta päivää. Pelin aikana saa kävellä haudan ympäri liikenäppäimillä (2,2–5 m
 keskeltä, `kota_minigame.gd walk_ring`): kanto- ja turvepino, tynnyri, Santtu sekä mökin esteruudukon puut ja rakennukset
@@ -288,8 +294,12 @@ keskeltä, `kota_minigame.gd walk_ring`): kanto- ja turvepino, tynnyri, Santtu s
   `tervahauta`, `tervahauta_valmis`, `tervahauta_mestari`). Poltto vie 2,5 h kellosta ja väsyttää. Poltetun päivän paikalla on
   painunut musta kasa, hiiltyneitä kantoja ja kantinen tynnyri (`PoltettuHauta`); seuraavana päivänä hauta on taas tyhjä.
   Ennätys (litroina) ja kerran päivässä -merkintä talletetaan (`mokki/tervahauta`).
+- **Paikka kartalle:** Santulta voi kysyä "Missä se tervahauta on?" (ei ensimmäisenä iltana), ja luvussa 3 hän merkitsee
+  paikan samalla, kun kysyy "Mitäs nyt tehtäis?". Merkki on punakynän rasti ja ympyrä paperikartalla ja "Te" minikartalla. Jos pelaaja
+  löytää haudan itse, merkki tulee siitä. Merkki talletetaan (`mokki/tervahauta`, avain `merkitty`).
 - **Esikuva ja keksitty:** tervan poltto kuopassa (Turkansaari, Kainuun maaseutukeskuksen tervahanke 1997, iso hauta 2000).
-  Haudan paikka Neittävällä, vahtivuoro, mittarit ja Santun repliikit on keksitty; oikea poltto kestää päiväkausia.
+  Haudan paikka on keksitty: lähin oikea tervahauta Museoviraston rekisterissä on Hautala (kiinteä muinaisjäännös 1000031756)
+  noin 810 m pohjoiseen, eikä lähempänä ole yhtään. vahtivuoro, mittarit ja Santun repliikit on keksitty; oikea poltto kestää päiväkausia.
 
 ### Kaisuan tila (Kaisuantie 38)
 
@@ -388,6 +398,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   pysyy pystyssä vain tasainen pää alaspäin: väärin päin tai reunalle asetettu pölkky pyörähtää pois. Sitten tähtää
   kirveellä hiirellä ja iske. Keskelle osunut isku halkaisee pölkyn neljäksi haloksi, vähän sivuun osunut jää kiinni ja
   reunaan osunut lennättää pölkyn pölliltä. Mökin halot kuluvat saunaan, pesään ja savustimeen.
+- **Halkopino** kesäkeittiön vieressä (`halkopino.gd`): halkaistuja koivuhalkoja (kiiloja, puolikkaita ja pyöreitä) tuohi ja
+  kuori näkyvissä, päädyt ristiin ladottuina, alla aluspuut ja päällä ruosteinen aaltopelti kivien alla. Santun halonhakkuun pino
+  kasvaa samoista haloista.
 
 ## Vaala
 
@@ -1326,6 +1339,21 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       Liike onnistuu, kun hyppy-näppäintä painaa rytmipalkin vihreällä; humala heiluttaa merkkiä. Yleisö heittää
       markan seteleitä lavalle (juomarahat markkoina). Kolme ohilyöntiä: ote pettää ja putoat. Läpi mennyt show nostaa
       mainetta ja moraalia.
+      **Esiintymisasu** (`amatoori_asu.gd`): lavalle lähtiessä baarimikko sanoo "Esiintymisasu tulee talon puolesta."
+      ja ojentaa kassin. Esityksen hahmolla on avoin musta kiiltonahkaliivi paljaan rinnan päällä (painonapit, sivu- ja
+      olkasaumat, tikkaus, kapeat olkakappaleet), mustat kiiltonahkaiset munakuppistringit (muotoiltu pussi, kapea kiila
+      haaran alla, ohut vyönauha ja nauha pakaroiden välissä, kromirenkaat pussin kulmissa; pakarat paljaat),
+      mustanahkainen koppalakki (Muir-malli: kiiltävä lakkalippa, kromiketju ja putkireunat) ja pilottilasit tummin
+      linssein. Kädet ja jalat paljaat, ja jalat paljaat myös jalkapohjista: tangossa ote otetaan jalkapohjilla ja
+      säärillä, ja pelin ainoa kenkämalli on nauhakenkä, joka ei sovi asuun. Sukuelimet on piilotettu (pussi on oma
+      kupunsa). Asu on vain esityksen hahmolla: `Looks.player()`, pelaajan omat vaatteet ja tallennus eivät muutu, ja
+      esityksen jälkeen kävelijä on omissa vaatteissaan. Liivi ja stringi tehdään hahmon omasta ihoverkosta (sama
+      luupainotus, joka tasoitetaan asun reunojen ympäriltä), ja asun alla ja stringin nauhojen vieressä oleva iho
+      painetaan hieman sisään, ettei se nouse nahan läpi. Asun rakennus vie noin 1 s esityksen alussa (välimuisti
+      hahmotyypin mukaan). Tankoasennot on sovitettu asuun: kahden käden liikkeissä kädet ovat tangossa leuan
+      korkeudella ja kyynärpäät sivuilla (olkavarsi ei kulje rinnan yli eikä peitä liivin olkakappaletta), ilmassa polvet
+      ovat ulos tangon ympäri (sammakko-ote), ja ilmaliikkeiden ylävartalo on pystyssä (Idle), ettei pää painu käsiin.
+      Avoimet: V-347, V-348 ja V-360.
     - K-market, Kauppakatu 10: ilmakuvissa 1987 ja 2001 paikalla on matala, laaja myymälä parkkeineen, ja nyt siinä on
       K-Citymarket. Ketjun nimi vuonna 1999 ei selvinnyt, joten K-market on arvaus. Kassalta saa kuutosen (sama hinta
       kuin Vaalassa), grillimakkaran, korvapuustin ja lihapiirakan. Auki 8–21.

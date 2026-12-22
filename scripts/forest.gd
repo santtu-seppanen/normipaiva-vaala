@@ -80,7 +80,7 @@ func load_data(path: String, clear := {}) -> bool:
 	near_tab = f.get_buffer(nnx * nnz * SPECIES * 8).to_int32_array()
 	var raw_a := f.get_buffer(w * h * 16)
 	var raw_b := f.get_buffer(w * h * 4)
-	if clear.has("mask") or clear.has("thin"):
+	if clear.has("mask") or clear.has("thin") or clear.has("aukiot"):
 		raw_a = _clear_trees(raw_a, clear)
 	if clear.has("maa"):
 		raw_a = _ground_trees(raw_a, clear.maa)
@@ -90,7 +90,8 @@ func load_data(path: String, clear := {}) -> bool:
 
 ## Raivausruudukon kohdalla puut piiloon: pituus nollaan ja maan alle (lohkojen indeksit säilyvät). Valinnainen
 ## harvennus thin = {c: Vector2, r: float, keep: float}: ympyrän keskellä puista jää osuus keep, ja osuus kasvaa
-## reunaa kohti täyteen metsään (puun paikasta laskettu tiiviste: sama puu jää joka kerta).
+## reunaa kohti täyteen metsään (puun paikasta laskettu tiiviste: sama puu jää joka kerta). aukiot = [[keskipiste, säde]]:
+## tarkat pyöreät aukiot (raivausruudukko on liian karkea pienelle aukiolle).
 static func _clear_trees(raw_a: PackedByteArray, clear: Dictionary) -> PackedByteArray:
 	var a := raw_a.to_float32_array()
 	var mask: PackedByteArray = clear.get("mask", PackedByteArray())
@@ -100,6 +101,7 @@ static func _clear_trees(raw_a: PackedByteArray, clear: Dictionary) -> PackedByt
 	var nx: int = clear.get("nx", 0)
 	var nz: int = clear.get("nz", 0)
 	var thin: Dictionary = clear.get("thin", {})
+	var aukiot: Array = clear.get("aukiot", [])
 	for i in a.size() / 4:
 		var x := a[i * 4]
 		var z := a[i * 4 + 2]
@@ -116,6 +118,9 @@ static func _clear_trees(raw_a: PackedByteArray, clear: Dictionary) -> PackedByt
 			if d < 1.0:
 				var keep: float = lerpf(float(thin.keep), 1.0, d * d)
 				gone = float(absi(hash(Vector2i(roundi(x * 10.0), roundi(z * 10.0)))) % 1000) / 1000.0 >= keep
+		for au in aukiot:
+			if Vector2(x, z).distance_squared_to(au[0]) < float(au[1]) * float(au[1]):
+				gone = true
 		if gone:
 			a[i * 4 + 1] = -1000.0
 			a[i * 4 + 3] = 0.0

@@ -32,6 +32,8 @@ var walk_ring := Vector2.ZERO
 var walk_block: Array = []
 var walk_speed := 1.7
 var eye_height := 1.6
+## Käsien huojunnan ja tuulenpuuskan osuus tähtäyksessä (1 = täysi, seisova pelaaja; laituri_game.gd: polvillaan vähemmän).
+var huojunta := 1.0
 var _bob := 0.0
 
 var _cam: Camera3D
@@ -270,8 +272,8 @@ func _update_camera(delta: float) -> void:
 	var sway_y := 0.0085 * sin(_t * 1.1) + 0.005 * sin(_t * 2.7 + 1.3) + 0.0025 * sin(_t * 6.1)
 	var sway_p := 0.0065 * sin(_t * 1.6 + 0.4) + 0.004 * sin(_t * 0.7) + 0.002 * sin(_t * 5.3 + 2.0)
 	var g := _gust_offset()
-	sway_y += g.x
-	sway_p += g.y
+	sway_y = (sway_y + g.x) * huojunta
+	sway_p = (sway_p + g.y) * huojunta
 	_shake = maxf(0.0, _shake - delta * 4.0)
 	var sh := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.02
 	var roll := 0.012 * sin(_t * 0.9) + 0.02 * _gust_env() * signf(_gust_dir.x)

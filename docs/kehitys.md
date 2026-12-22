@@ -52,6 +52,14 @@ kuvat kunnossa, 2026-12-01).
 
 `tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento (läpimenotarkistus `Asento.solids` ja kuvat sivusta, edestä ja ylhäältä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
 
+`tools/testit/aja.sh tscn tools/testit/laituri_peli.tscn`: laiturin korjaus (`laituri_game.gd`) ilman koko peliä, noin minuutti: vääntö, uusi
+lauta, magneetti, napautus, peukalo, täydet iskut, pelkkä naputtelu, vino naula, puuska ja lyöntipinnan osuma kantaan; 12 kuvaa. Rivit `LG OK`.
+Osa `--osa=kadet` (n. 40 s) mittaa pelaajan hahmon otteet naulasta, vasarasta ja sorkkaraudasta (siirtymä alle 3 mm, kierto alle 5°, sormenpäiden
+rako naulaan alle 2 mm, käsi ei laudan sisällä) ja kuvaa ne viidestä suunnasta (`lg_k_*`).
+
+`tools/testit/aja.sh tscn tools/testit/halkopino_kuvat.tscn`: halkopinon kuvat (`halkopino.gd`) edestä, läheltä, päädystä ja ylhäältä sekä
+Santun kasvava pino.
+
 `tools/testit/aja.sh tscn tools/testit/ote.tscn`: sylinteriote (`scripts/ote.gd`, [ote.md](ote.md)): kolme hahmoa pitävät tölkkiä ja pulloa; sormien, peukalon, kämmenen ja tenarin rako esineeseen (OTE-rivit), lähikuvat käsistä ja pysty-otteen kallistus kyynärpään kanssa ja ilman.
 
 `tools/testit/aja.sh tscn tools/testit/nivelet.tscn`: nivelrajat (`scripts/nivelet.gd`, [nivelet.md](nivelet.md)): kaikkien animaatioiden nivelkulmat kolmella hahmolla (NIVEL, NIVELYLI) ja mahdottomat asennot ennen ja jälkeen rajauksen (TAPAUS-rivit, kuvat `nivelet_*`). `NIVEL_LOKI=1` missä tahansa ajossa tulostaa rajaukset (NIVELRAJA).
@@ -352,6 +360,9 @@ aikainen ukkonen, väärä esine ja tuomatta jäänyt kirje (tulos < 0,6). Kuvat
 `_esirippu`, `_poyta`, `_poyta_valinta`, `_ukko_vihje`, `_ukkonen`, `_koysi`, `_pimea`, `_kuu`, `_alas`, `_loppu`,
 `_huono_kuu` ja `_huono_loppu`. Peli etenee testissä `advance`-askelin (`bot`).
 `--scene=tervahauta` (`tools/testit/tervahauta.gd`): mökin tervahauta (`tervahauta_game.gd`, `mokki.gd _build_terva_site`).
+Nopeasti: `aja.sh scene tervahauta --nopea` piirtää ruudun vain kuvia varten (`main.gd`, `RenderingServer.render_loop_enabled`; testin `_snap`
+kytkee piirron ja 3D-maailman hetkeksi; muiden testien kuvissa ei siis ole 3D:tä), mikä lyhentää ajoa huomattavasti ilman näytönohjainta. Osat `--osa=paikka` (paikka metsässä: tasainen maa, aukio ilman puita, Santun reitti mökiltä, merkki karttaan ja tallennukseen, kuvat
+`_th_metsa_*` ja `_th_kartta_*`), `--osa=peli` (kasaus, peite ja sytytys kuvina) ja `--osa=vahti` (kasaus ilman kuvia, vahti ja tulokset kuvina) voi ajaa rinnakkain omilla `AJO_KANSIO`- ja `TMPDIR`-kansioilla.
 Tarkistaa myös, että multapohja on kokonaan ruudulla ja maan päällä, ja kävelyn (sivuaskel `_th_kavely_sivu`, haudan takaa
 `_th_kavely_takaa`, kävelyrenkaan raja ja Santun este).
 Tarkistaa paikan ja E-vihjeen, aloituksen ja rajauksen (`unproject_position`: kasan huippu, tyvi ja tynnyri ruudulla, kasa yli 30 %
@@ -381,6 +392,26 @@ läpimenoja `Lapimenot.mittaa`), `RIISU käärme` (keskiosa alle 0,3 m niskasta,
 `RIISU rekvisiitta` (yläosa laskeutunut lavalle 0,1–0,5 m etureunasta). Video: `KAARME_VIDEO=1 KAARME_RIISU=3
 GODOT_AIKARAJA=1200 tools/testit/aja.sh --video scene kaarmetanssi` (riisuminen 3 s:n kohdalla, kamera vaiheiden
 mukaan, 26 s). `KAARME_RIISU=<s>` toimii myös pelissä: riisuminen alkaa s sekuntia esityksen alusta.
+
+`--scene=amatoori_asu`: amatööri-illan esiintymisasu (`amatoori_asu.gd`, `shaders/nahka.gdshader`): Titty Twisteriin,
+lavalle (`_on_kbaari_acted("lava")`), tarkistaa baarimikon repliikin "Esiintymisasu tulee talon puolesta." (kupla ja
+tankopelin kerronta), asun osat esityksen hahmolla (Nahkaliivi, Munakuppistringi, Koppalakki, Pilotit; ei
+sukuelinverkkoa) ja että kävelijä on piilossa. Kuvat edestä, sivulta, takaa ja 3/4 (`_edesta` … `_34`) ja lähikuvat
+(`_lahi_pussi_*`, `_lahi_takanauha`, `_lahi_lakki_*`, `_lahi_lasit*`, `_lahi_liivi_*`; tankopeli pysäytetään
+hetkeksi). Jokaisesta kuudesta liikkeestä (kävely, keinahdus, tuulimylly, kiipeäminen, liuku, loppuposeeraus) läpimenot
+neljästä kohdasta (`AmatooriAsu.lapimenot`: asun ulkopinta ihon takana tai raaja asun ja ihon välissä, toleranssi
+1,5 mm; kapeat osat haaran alla ja pakaroiden välissä saavat painua 9 mm; `AmatooriAsu.paa_lapimenot`: koppalakin ja
+lasien ulospäin osoittava pinta pään ihon tai tukan sisällä, neljän lähimmän pintapisteen tasoista) ja kuva
+`_liikeN_<nimi>`. Baarimikon kupla piilotetaan ennen kokokuvia, ettei se peitä hahmoa. Intron juonto ei saa näkyä
+liikkeen 1 alettua (kerrontajono tyhjenee liikkeen alussa, lipsahduksessa ja lopussa). Lopuksi kävelijällä ei asua,
+`Looks.player()` ennallaan ja tallennuksessa ei asua (tallennus palautetaan). TESTI VIKA -rivit: repliikki, asu,
+läpimeno liikkeittäin (asu, lakki, lasit), juonto liikkeen aikana, liikkeet kesken, oma ulkonäkö. Avoimet: V-347,
+V-348, V-360.
+`tools/testit/aja.sh tscn tools/testit/amatoori_asu.tscn`: sama asu neutraalissa valossa ilman baaria: rakennusaika
+(ensimmäinen ja välimuistista), asennot (seisonta, kävely, hyppy, tanssi, isku, kaatuminen ja maassa, `Death01`) ja
+tankopelin kuusi liikettä; jokaisesta läpimenot luittain (rivit `ASU <asento>`, syvimmät lepopaikkoineen) sekä lakin
+ja lasien läpimenot (rivit `ASU <asento> Koppalakki`/`Pilotit`), kuvat edestä, sivulta, 3/4 ja haarasta sekä syvimmän
+läpimenon kohdasta (`<asento>_pahin`), lähikuvat pussista, takanauhasta, lakista, laseista ja liivistä.
 
 `--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), Titty Twisterissä tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
 
