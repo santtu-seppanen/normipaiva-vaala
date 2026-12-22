@@ -5,6 +5,9 @@ extends Node
 ## vasta, kun hahmolle pyydetään ilmeet (liita). Rungon piste yhdistetään MakeHumanin perusverkon pisteeseen UV:n mukaan.
 ## Kulmakarvat ja ripset ovat omia verkkojaan: ne seuraavat rungon kolmea lähintä pistettä.
 ## Käyttö: var ilm := Ilmeet.liita(hahmo); ilm.aseta("hymy"); ilm.puhu(2.5). Räpytys on päällä itsestään (rapsytys).
+## Pelissä: päähahmo saa kasvot ulkonäön avaimesta "kuka" (character.gd _kasvot), ja kun peli puhuu (Sfx.speak:
+## puhekupla, keskusteluikkuna, välianimaation tekstitys), puhujan suu liikkuu ja ilme tulee repliikistä (sano, tunne).
+## Puhuja löytyy kutsujan vihjeestä (hahmo tai kuplan paikka) tai repliikin ääniryhmästä (ryhmä = kuka), ks. etsi.
 ## Muotoavaimet ovat normalisoidussa tilassa (BLEND_SHAPE_MODE_NORMALIZED) ja taulut absoluuttisia: Godot pakkaa normaalit
 ## yksikkövektoreiksi, joten nollasiirtoa ei voi tallentaa (suhteellisessa tilassa koko kasvot tummuivat).
 ## Koordinaatit: rungon verkon avaruus, x hahmon vasen, y ylös, z kasvojen etupuoli (sama kuin MakeHumanissa), metrit.
@@ -58,7 +61,20 @@ static var _data := {}
 static var _lahteet := {}  # rakennetun ilmeverkon id -> lähdeverkko (välimuisti pitää molemmat elossa)
 static var _valimuisti := {}  # avain (lähdeverkon id) -> {mesh, src, ...}: vahva viite, kokeilussa ei vapauteta
 
+## Kuplan ja puhujan suurin väli vaakasuunnassa (m): kupla on puhujan pään yllä, ja sitä lähin hahmo on puhuja.
+const KUPLA_SADE := 1.0
+const NIMET := {"santtu": "santtu", "helena": "helena", "sinikka": "sinikka", "kalle": "kalle", "korpi-kalle": "kalle"}  # repliikin "Nimi: " -> tunnus
+const RYHMA := "hahmot_3d"  # kaikki hahmot (character.gd setup), myös ne, joilla ei ole kasvoja: kuplan lähimmän haku
+const HETKI_HANTA := 0.8  # repliikin ilme jää näin pitkäksi aikaa puheen jälkeen (s)
+## Animaatio kertoo tapahtuman: [nimen alku, ilme, voima]. Osuma ja kaatuminen = tuska, lyönti = vihainen, tanssi = hymy.
+## Alin kerros: perusilme (aseta) ja hetkellinen ilme (hetki, repliikin sävy) peittävät sen.
+const ANIM_ILMEET := [["Hit_", "tuska", 1.0], ["Death", "tuska", 1.0], ["Punch", "vihainen", 0.7], ["Dance", "hymy", 0.6]]
+
+static var _elavat: Array = []  # kaikki kasvot (päähahmoja on kerralla muutama): puhujan haku
+static var _kytketty := false
+
 var ch: Node3D
+var kuka := ""  # hahmon tunnus (look.kuka, esim. "santtu"): sama kuin repliikkien ääniryhmä, jos hahmolla on oma
 var rapsytys := true
 var nopeus := 10.0  # ilmeen vaihtumisen nopeus (1/s)
 var puhe_t := 0.0  # puhetta jäljellä (s): suu liikkuu
@@ -72,6 +88,176 @@ var _rapsy := 0.0
 var _rapsy_odotus := 2.0
 var _rapsy_vaihe := -1.0
 var _puhe_vaihe := 0.0
+var _hetki_w := PackedFloat32Array()  # hetkellinen ilme (hetki): peittää perusilmeen (aseta), kunnes _hetki_t loppuu
+var _hetki_t := 0.0
+var _sanottu := ""  # viimeksi sanottu repliikki (sama repliikki kahdesta lähteestä ei aloita puhetta alusta)
+var _kupla := ""  # ruudulle piirretyn kuplan teksti (sano_hahmo)
+var _aani := false  # repliikillä on äänitiedosto: suun avaus seuraa sen voimakkuutta (Sfx.puhe_taso)
+var _aani_t := 0.0
+var _aani_max := 0.0
+var _taso := 0.0
+var _viety := PackedFloat32Array()  # kasvoille viimeksi viedyt painot (ilme + räpytys + puhe), ks. arvo
+var _anim := ""  # hahmon animaatio viime ruudulla (character.gd _current)
+var _anim_w := PackedFloat32Array()  # animaation ilme (ANIM_ILMEET) tai tyhjä
+
+
+func _enter_tree() -> void:
+	if not self in _elavat:
+		_elavat.append(self)
+	_kytke()
+
+
+func _exit_tree() -> void:
+	_elavat.erase(self)
+
+
+static func _sfx() -> Node:
+	var ml := Engine.get_main_loop() as SceneTree
+	return ml.root.get_node_or_null("Sfx") if ml != null else null
+
+
+## Kuuntelee pelin puhetta (audio.gd puhe_alkoi). Staattisesta funktiosta, ettei kytkentä kuole ensimmäisen hahmon mukana.
+static func _kytke() -> void:
+	if _kytketty:
+		return
+	var sfx := _sfx()
+	if sfx == null or not sfx.has_signal("puhe_alkoi"):
+		return
+	_kytketty = true
+	sfx.connect("puhe_alkoi", func(ryhma: String, teksti: String, kesto: float, puhuja: Variant) -> void:
+		var ilm := etsi(ryhma, puhuja)
+		if ilm != null:
+			# Äänitiedostoja soi yksi kerrallaan: edellisen puhujan ääni katkesi tähän.
+			if kesto > 0.0:
+				for e in _elavat:
+					if e != ilm and is_instance_valid(e) and e._aani:
+						e.puhe_t = 0.0
+			ilm.sano(teksti, kesto))
+
+
+## Kasvot, joille repliikki kuuluu, tai null. Järjestys:
+## 1) puhuja on solmu (keskusteluikkunan hahmo tai sen kääre): sen kasvot, tai ei kenenkään.
+## 2) ryhma on päähahmon tunnus ("santtu", "helena", "pelaaja"; "muu" ei kerro puhujaa) tai puhuja on repliikin
+##    etuliitteen nimi ("Santtu", NIMET): se hahmo. Samaa tunnusta voi olla ruudulla kaksi (välianimaation kopio):
+##    kuplaa lähin, ilman kuplaa kameraa lähin.
+## 3) puhuja on paikka (puhekuplan paikka): kuplaa lähin hahmo kaikista hahmoista (ryhmä RYHMA) puhuu. Jos se ei ole
+##    päähahmo, ei kukaan: sivuhahmon repliikki ei liikuta vieressä seisovan päähahmon suuta.
+static func etsi(ryhma: String, puhuja: Variant = null) -> Node:
+	var elavat: Array = []
+	for e in _elavat:
+		if is_instance_valid(e) and e.is_inside_tree() and is_instance_valid(e.ch) and (e.ch as Node3D).is_visible_in_tree():
+			elavat.append(e)
+	if elavat.is_empty():
+		return null
+	if puhuja is Node:
+		if not is_instance_valid(puhuja):
+			return null
+		var oma := (puhuja as Node).get_node_or_null("Ilmeet")
+		if oma != null:
+			return oma
+		var alla: Array = elavat.filter(func(e: Node) -> bool: return (puhuja as Node).is_ancestor_of(e.ch))
+		return alla[0] if alla.size() == 1 else null
+	var tunnus := ryhma if ryhma != "muu" else ""
+	if tunnus == "" and puhuja is String:
+		tunnus = NIMET.get(String(puhuja).to_lower(), "")
+	if tunnus != "":
+		var samat: Array = elavat.filter(func(e: Node) -> bool: return e.kuka == tunnus)
+		if samat.size() == 1:
+			return samat[0]
+		if samat.size() > 1:
+			var cam := (samat[0] as Node).get_viewport().get_camera_3d()
+			var p0: Vector3 = puhuja if puhuja is Vector3 else (cam.global_position if cam != null else Vector3.ZERO)
+			var paras: Node = samat[0]
+			for e: Node in samat:
+				if p0.distance_to(e.paa()) < p0.distance_to(paras.paa()):
+					paras = e
+			return paras
+	if puhuja is Vector3:
+		var c := _lahin_hahmo(puhuja)
+		return c.get_node_or_null("Ilmeet") if c != null else null
+	return null
+
+
+## Kuplaa lähin näkyvä hahmo (vaakaetäisyys kuplasta hahmon juureen tai päähän, enintään KUPLA_SADE) tai null.
+static func _lahin_hahmo(p: Vector3) -> Node3D:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return null
+	var paras: Node3D = null
+	var d0 := KUPLA_SADE
+	for n in tree.get_nodes_in_group(RYHMA):
+		var c := n as Node3D
+		if c == null or not c.is_visible_in_tree():
+			continue
+		var o := c.global_position
+		if p.y < o.y - 0.5 or p.y > o.y + 4.5:
+			continue
+		var d := Vector2(o.x - p.x, o.z - p.z).length()
+		if d < d0 + 2.0 and c.get("skeleton") != null and c.has_method("bone_position"):
+			var paa: Vector3 = c.to_global(c.call("bone_position", "Head"))
+			d = minf(d, Vector2(paa.x - p.x, paa.z - p.z).length())
+		if d < d0:
+			d0 = d
+			paras = c
+	return paras
+
+
+## Hahmon pään paikka maailmassa.
+func paa() -> Vector3:
+	if ch.has_method("bone_position"):
+		return ch.to_global(ch.call("bone_position", "Head"))
+	return ch.global_position + Vector3(0, 1.6, 0)
+
+
+## Repliikin sävy tekstistä: [ilme, voima] tai tyhjä (neutraali). Varovainen: vain selvät merkit (nauru, kirosana,
+## kipu, hämmästys, pahoittelu, kiitos), jotta väärä ilme on harvinaisempi kuin puuttuva.
+static func tunne(teksti: String) -> Array:
+	var t := teksti.to_lower().strip_edges()
+	if t.begins_with("hah") or t.begins_with("heh") or t.begins_with("höh") or t.begins_with("hih") or t.contains("haha") \
+			or t.contains("hehe") or t.contains("höhö") or t.contains("hihi") or t.contains("kjeh"):
+		return ["nauru", 0.9]
+	for s: String in ["auts", "aih", "aijai", "ai ai", "ai!", "ai,", "au!", "sattuu", "koskee"]:
+		if t.begins_with(s) or (s.length() > 3 and t.contains(s)):
+			return ["tuska", 0.9]
+	for s: String in ["perkele", "saatana", "helvetti", "jumalauta", "vittu", "painu ", "häivy", "turpa kiinni", "nyt riittää",
+			"lopeta!", "hiljaa!"]:
+		if t.contains(s):
+			return ["vihainen", 1.0]
+	for s: String in ["?!", "!?", "mitä ihmettä", "mitä?", "mitäh", "häh", "täh?", "oho", "ohhoh", "no jopas", "ei voi olla",
+			"herranjestas", "herranen aika", "hyvänen aika", "älä nyt", "ihanko totta", "ei oo totta"]:
+		if t.contains(s):
+			return ["yllattynyt", 0.85]
+	for s: String in ["voi ei", "anteeksi", "ikävä kyllä", "harmi", "valitettavasti", "pahoittelen", "otan osaa", "surullis",
+			"itkettää", "ikävä sua", "on ikävä"]:
+		if t.contains(s):
+			return ["surullinen", 0.85]
+	for s: String in ["jaa-a", "enpä tiedä", "epäilen", "tuskin", "vai niin", "en usko", "höpö"]:
+		if t.contains(s):
+			return ["epaluulo", 0.9]
+	for s: String in ["kiitos", "kiitti", "hienoa", "hyvä!", "hyvin tehty", "hyvin meni", "mahtava", "loistava", "tervetuloa",
+			"onnea", "onneksi olkoon", "mukava", "kiva ", "kiva!", "ihana", "terve!", "moro", "hei!", "morjens", "no niin!"]:
+		if t.contains(s):
+			return ["hymy", 0.8]
+	return []
+
+
+## Äänettömän repliikin puheaika tekstin pituudesta (noin 16 merkkiä sekunnissa): lyhyempi kuin kuplan näkymisaika
+## (bubble.gd _min_aika), joten suu ehtii pysähtyä ennen kuin kupla poistuu.
+static func puheaika(teksti: String) -> float:
+	return clampf(0.35 + 0.062 * teksti.length(), 0.7, 7.0)
+
+
+## Ruudulle piirretty kupla (ilta_room.gd bubble ja muut, jotka eivät kulje Sfx.speak:n kautta): kutsutaan joka ruudulla
+## kuplan tekstillä, tyhjällä kun kuplaa ei ole. Puhe alkaa, kun teksti vaihtuu.
+static func sano_hahmo(c: Node, teksti: String) -> void:
+	if c == null or not is_instance_valid(c):
+		return
+	var ilm := c.get_node_or_null("Ilmeet")
+	if ilm == null or ilm._kupla == teksti:
+		return
+	ilm._kupla = teksti
+	if teksti.length() >= 3 and not teksti.begins_with("*"):
+		ilm.sano(teksti)
 
 
 ## Lisää hahmolle ilmeet (tai palauttaa aiemmin lisätyn). null, jos hahmo ei ole MPFB-hahmo.
@@ -109,6 +295,48 @@ func aseta(ilme: Variant, voima := 1.0, heti := false) -> void:
 ## Suu liikkuu puheen tahtiin näin monta sekuntia (ilman ääntä: tavutahti 4–6 /s).
 func puhu(sekuntia: float) -> void:
 	puhe_t = maxf(puhe_t, sekuntia)
+	_aani = false
+
+
+## Hahmo sanoo repliikin: suu liikkuu sen keston (äänitiedoston pituus, tai jos ääntä ei ole, tekstin pituudesta) ja
+## kasvoille tulee repliikin sävy (tunne). Kutsutaan itsestään, kun peli puhuu (Sfx.puhe_alkoi).
+func sano(teksti: String, kesto := 0.0) -> void:
+	if teksti == _sanottu and puhe_t > 0.0:
+		return
+	_sanottu = teksti
+	_aani = kesto > 0.0
+	_aani_t = 0.0
+	_aani_max = 0.0
+	_taso = 0.0
+	puhe_t = kesto if _aani else puheaika(teksti)
+	var t := tunne(teksti)
+	if not t.is_empty():
+		hetki(t[0], puhe_t + HETKI_HANTA, t[1])
+
+
+## Kanavan paino kasvoilla juuri nyt (ilme, räpytys ja puhe yhdessä), 0..1. Testeille ja pelin logiikalle.
+func arvo(kanava: String) -> float:
+	var i := KANAVAT.keys().find(kanava)
+	return _viety[i] if i >= 0 and i < _viety.size() else 0.0
+
+
+## Hetkellinen ilme (nimi tai painot kuten aseta): peittää perusilmeen näin monta sekuntia ja palaa sitten siihen.
+## Tapahtumille: osuma (tuska), säikähdys (yllattynyt), voitto (hymy).
+func hetki(ilme: Variant, sekuntia: float, voima := 1.0) -> void:
+	var w: Dictionary = ILMEET.get(ilme, {}) if ilme is String else ilme
+	if ilme is String and not ILMEET.has(ilme):
+		push_warning("Ilmeet: tuntematon ilme " + String(ilme))
+	_hetki_w = _painot(w, voima)
+	_hetki_t = sekuntia
+
+
+static func _painot(w: Dictionary, voima: float) -> PackedFloat32Array:
+	var nimet := KANAVAT.keys()
+	var out := PackedFloat32Array()
+	out.resize(nimet.size())
+	for i in nimet.size():
+		out[i] = float(w.get(nimet[i], 0.0)) * voima
+	return out
 
 
 func _alusta() -> void:
@@ -192,8 +420,28 @@ func _process(delta: float) -> void:
 	if runko != _runko or (runko != null and runko.mesh != _verkko and runko.mesh is ArrayMesh):
 		_alusta()  # restyle vaihtoi mallin tai asu (amatoori_asu.gd) rungon verkon
 	var k := 1.0 - exp(-nopeus * delta)
+	var hetki_on := _hetki_t > 0.0 and _hetki_w.size() == _nyt.size()
+	if _hetki_t > 0.0:
+		_hetki_t -= delta
+	var anim := String(ch.get("_current")) if "_current" in ch else ""
+	if anim != _anim:
+		_anim = anim
+		_anim_w = PackedFloat32Array()
+		for a: Array in ANIM_ILMEET:
+			if anim.begins_with(a[0]):
+				_anim_w = _painot(ILMEET[a[1]], a[2])
+				break
+	var pohja := _kohde
+	if _anim_w.size() == _nyt.size() and not hetki_on:
+		var tyhja := true
+		for v in _kohde:
+			if v != 0.0:
+				tyhja = false
+				break
+		if tyhja:
+			pohja = _anim_w
 	for i in _nyt.size():
-		_nyt[i] = lerpf(_nyt[i], _kohde[i], k)
+		_nyt[i] = lerpf(_nyt[i], _hetki_w[i] if hetki_on else pohja[i], k)
 	if rapsytys:
 		if _rapsy_vaihe < 0.0:
 			_rapsy_odotus -= delta
@@ -212,6 +460,16 @@ func _process(delta: float) -> void:
 	if puhe_t > 0.0:
 		puhe_t -= delta
 		_puhe_vaihe += delta
+		if _aani:
+			_aani_t += delta
+			var sfx := _sfx()
+			if sfx == null or not sfx.call("puhe_soi"):
+				if _aani_t > 0.25:
+					puhe_t = 0.0  # ääni loppui tai se katkaistiin (Sfx.stop_speech)
+			else:
+				var taso: float = sfx.call("puhe_taso")
+				_aani_max = maxf(_aani_max, taso)
+				_taso = lerpf(_taso, taso, 1.0 - exp(-30.0 * delta))
 	_vie()
 
 
@@ -225,12 +483,23 @@ func _vie() -> void:
 	if puhe_t > 0.0:
 		# tavut: nopea avaus ja sulku, jonka korkeus vaihtelee hitaammin; välillä leveä, välillä suppu
 		var a := (0.5 + 0.5 * sin(_puhe_vaihe * 31.0)) * (0.55 + 0.45 * sin(_puhe_vaihe * 7.3 + 1.0))
+		var muoto := 1.0
+		var pohja := 0.06
+		# Äänitiedosto: avaus seuraa äänen voimakkuutta, tauolla suu on kiinni. Jos taso pysyy nollassa (äänilaite ei
+		# miksaa: testit, mykistetty selain), jatketaan omalla tahdilla.
+		if _aani and (_aani_t < 0.3 or _aani_max > 0.02):
+			a = _taso * (0.85 + 0.15 * sin(_puhe_vaihe * 23.0)) * 1.35
+			muoto = clampf(_taso * 2.5, 0.0, 1.0)
+			pohja = 0.0
+		# Ilmeen oma avaus (nauru, hämmästys) pienenee puheen ajaksi ja tavut tulevat sen päälle: muuten suu jäisi
+		# auki paikalleen, kun ilme avaa sitä enemmän kuin puhe.
 		var ia := nimet.find("suu_auki")
-		w[ia] = maxf(w[ia], 0.06 + 0.3 * a)
+		w[ia] = clampf(w[ia] * 0.6 + pohja + 0.3 * a, 0.0, 1.0)
 		var il := nimet.find("suu_leve")
-		w[il] = maxf(w[il], 0.35 * maxf(0.0, sin(_puhe_vaihe * 4.1)))
+		w[il] = maxf(w[il], 0.35 * muoto * maxf(0.0, sin(_puhe_vaihe * 4.1)))
 		var it := nimet.find("suu_torvi")
-		w[it] = maxf(w[it], 0.4 * maxf(0.0, sin(_puhe_vaihe * 4.1 + PI)))
+		w[it] = maxf(w[it], 0.4 * muoto * maxf(0.0, sin(_puhe_vaihe * 4.1 + PI)))
+	_viety = w
 	for e: Array in _mis:
 		var mi: MeshInstance3D = e[0]
 		if is_instance_valid(mi):
@@ -247,6 +516,8 @@ func _vie() -> void:
 				auki = true
 				break
 		_suu.visible = auki
+		if is_instance_valid(_runko) and _suu.layers != _runko.layers:
+			_suu.layers = _runko.layers  # hahmo siirrettiin omalle näkyvyyskerrokselle luonnin jälkeen (ilta_room.gd set_layers)
 
 
 static func _s16(x: int) -> int:

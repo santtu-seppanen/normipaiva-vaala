@@ -10582,6 +10582,8 @@ func _talk_open(who: String, node: Node3D, hello := "") -> void:
 	elif who.begins_with("kolmio_"):
 		tilat.first("kolmio_tavattu_" + who.substr(7), 0.0)  # kolmiomittaus päiväkirjaan (quests.gd SIDE)
 	_talk_node = node
+	if _talk_box != null:
+		_talk_box.puhuja = node
 	# Osan hello() voi panna puhujan puheanimaatioon: muistetaan aiempi, johon palataan suljettaessa (V-142).
 	_talk_anim0 = str(node._current) if node != null and "_current" in node else ""
 	_talk_kind = _talk_state_kind()
@@ -10902,6 +10904,8 @@ func _talk_end() -> void:
 		_ratsia_release.call_deferred()
 	_talk_who = ""
 	_talk_node = null
+	if _talk_box != null:
+		_talk_box.puhuja = null
 
 
 func _opt(id: String, text: String, ok := true, reason := "", hot := false) -> Dictionary:
@@ -21365,6 +21369,19 @@ func _maybe_screenshot() -> void:
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_as)
 			get_tree().quit()
 			return
+		"ilmeet_peli":
+			# Kasvojen ilmeet oikeassa pelissä (docs/ilmeet.md): Santun kupla ja keskusteluikkuna mökin pihalla, pelaajan
+			# repliikki. Testi on omassa tiedostossaan kuten asennot.
+			var saved_il := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			var il_node: Node = load("res://tools/testit/ilmeet_pelissa.gd").new()
+			il_node.main = self
+			il_node.path = path
+			add_child(il_node)
+			await il_node.run()
+			if not saved_il.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_il)
+			get_tree().quit()
+			return
 		"ammunta":
 			# Kertausharjoituksen ammunta (rk_ammunta_game.gd, tools/testit/ammunta.gd): aikaikkuna, varustus, kolme tulitehtävää,
 			# tähtäys ja osumat, taulukuvat, rikkeet, loppuruodun mitali ja huuti, asennot ja läpimenot, kuvat.
@@ -22192,6 +22209,7 @@ func _maybe_screenshot() -> void:
 			_show_message("Kaisuan hommat: traktorilla ([F]) pellolle, heinät kuormaan ja kuorma latoon. Isäntä maksaa illalla.", 8.0)
 			_talk_kind = _talk_state_kind()  # muuten _talk_watch sulkee testin ikkunan heti (ei puhujaa)
 			_talk_node = null
+			_talk_box.puhuja = null
 			_talk_box.open("Testi", Color(0.95, 0.8, 0.45), "Terve. Mitäs sulle kuuluu? Kävitkö jo pellolla, vai lähetäänkö yhdessä?",
 				[{"id": "a", "text": "Hyvää kuuluu."}, {"id": "b", "text": "En vielä."}, {"id": "c", "text": "Lähetään."}])
 			await snap.call("_viesti_keskustelu.png", 20)

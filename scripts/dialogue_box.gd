@@ -18,6 +18,7 @@ const RIVIVALI := 2.0
 const VALI := 6.0
 
 var speaker := ""
+var puhuja: Node3D  # hahmo, joka puhuu ikkunan repliikit (main.gd _talk_open): päähahmon suu liikkuu (ilmeet.gd)
 var _spoken := ""
 var _color := Color.WHITE
 var _line := ""
@@ -201,7 +202,7 @@ func _first_enabled() -> int:
 func _refresh() -> void:
 	if _line != "" and (_line != _spoken or not visible):
 		_spoken = _line
-		Sfx.speak("muu", _line)
+		Sfx.speak("muu", _line, puhuja if is_instance_valid(puhuja) else null)
 	_name.text = speaker.to_upper()
 	_name.add_theme_color_override("font_color", _color)
 	# Rivi, jossa on jo omat lainausmerkit (useampi puhuja tai kerrontaa: 'Jussi: "Moi."'), näytetään sellaisenaan.

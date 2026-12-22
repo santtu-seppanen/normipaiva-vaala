@@ -11,6 +11,7 @@ const Rannekello := preload("res://scripts/rannekello.gd")
 
 ## Pelaaja: 90-luvun tuulipuku (sininen, kolme valkoista raitaa) ja kaljamaha superhero-lihasten tilalla.
 const PLAYER := {
+	"kuka": "pelaaja",  # päähahmo: kasvot, joilla on ilmeet ja puhuva suu (character.gd _kasvot, docs/ilmeet.md)
 	"shirt": Color(0.1, 0.25, 0.6), "pants": Color(0.1, 0.25, 0.6), "shoes": Color(0.9, 0.9, 0.88),
 	"shoe": "lenkkari", "hair": "Hair_SimpleParted", "hair_color": Color(0.22, 0.15, 0.1), "shine": 0.85, "height": 1.8,
 	"tracksuit": {"a": Color(0.1, 0.25, 0.6), "b": Color(0.07, 0.1, 0.3)},
@@ -171,6 +172,7 @@ const TERO := {
 ## tuubitoppi, revityt minifarkkushortsit ja punaiset sandaalit, kesärusketus; leveälierinen olkihattu
 ## ja kultaiset rengaskorvakorut (glam, ks. add_glam).
 const SINIKKA := {
+	"kuka": "sinikka",  # päähahmo: kasvot, joilla on ilmeet ja puhuva suu (character.gd _kasvot, docs/ilmeet.md)
 	"model": "female", "shirt": Color(0.82, 0.02, 0.1), "pants": Color(0.38, 0.5, 0.7), "shoes": Color(0.78, 0.02, 0.08),
 	"hair": "Hair_Long", "hair_color": Color(0.98, 0.92, 0.72), "height": 1.76, "shine": 0.85, "bulk": -0.2,
 	"curves": 1.0, "bust": 2.7, "skin": Color(1.0, 0.97, 0.93), "bare_skin": Color(0.8, 0.58, 0.46), "glam": true,

@@ -1,7 +1,37 @@
 # Kasvojen ilmeet
 
-Tehty 2026-12-22. Ilmeet ovat valmiina käytettäväksi, mutta niitä **ei ole vielä kytketty peliin**: hahmo saa ilmeet vain
-kutsulla `Ilmeet.liita`. Avoimet puutteet ovat tiedostossa [avoimet-viat.md](avoimet-viat.md) (osio Kasvojen ilmeet).
+Tehty 2026-12-22. Päähahmoilla (pelaaja, Santtu, Helena, Sinikka, Korpi-Kalle) on kasvot kaikkialla pelissä: silmät
+räpyttävät, suu liikkuu, kun hahmo puhuu, ja ilme tulee repliikistä ja tapahtumista (ks. Pelissä). Muilla hahmoilla kasvot
+ovat liikkumattomat. Avoimet puutteet ovat tiedostossa [avoimet-viat.md](avoimet-viat.md) (osio Kasvojen ilmeet).
+
+## Pelissä
+
+- **Kuka saa kasvot:** ulkonäön avain `"kuka"` (`Looks.PLAYER` "pelaaja", `Mokki.SANTTU_LOOK` "santtu", `Cutscene.HELENA`
+  "helena", `Looks.SINIKKA` "sinikka", `korpikeittaja.gd KALLE` "kalle"). `character.gd setup` liittää kasvot
+  (`_kasvot`), joten hahmo saa ne jokaisessa paikassa, jossa se luodaan tästä ulkonäöstä tai sen kopiosta (saunan asu,
+  minipelit, välianimaatiot). Uusi päähahmo: lisää ulkonäköön `"kuka": "<tunnus>"`. Tunnus on sama kuin repliikkien
+  ääniryhmä (`assets/aanet/<ryhmä>`), jos hahmolla on oma.
+- **Puhe:** kaikki pelin puhe kulkee `Sfx.speak`:n kautta (puhekupla `bubble.gd`, keskusteluikkuna `dialogue_box.gd`,
+  välianimaation tekstitys `cutscene.gd _repliikki`). Se lähettää signaalin `puhe_alkoi(ryhma, teksti, kesto, puhuja)`,
+  ja `ilmeet.gd etsi` valitsee kasvot:
+  1. puhuja on solmu (keskusteluikkuna: `main.gd _talk_open` antaa hahmon): sen kasvot;
+  2. ääniryhmä on päähahmon tunnus (`_repliikki("santtu", ...)`, kuplan `voice`) tai repliikissä on etuliite
+     `Santtu: `: se hahmo, kahdesta samasta kuplaa tai kameraa lähempi;
+  3. puhuja on paikka (kupla): kuplaa lähin hahmo kaikista hahmoista (ryhmä `hahmot_3d`, säde 1 m). Jos lähin ei ole
+     päähahmo, ei kukaan puhu: sivuhahmon repliikki ei liikuta vieressä seisovan päähahmon suuta.
+- **Suun liike:** jos repliikillä on äänitiedosto, puhe kestää sen pituuden ja suun avaus seuraa äänen voimakkuutta
+  (repliikit soivat omalla väylällään `Puhe`, joka lähettää `SFX`:ään; `Sfx.puhe_taso`). Ilman ääntä suu liikkuu omassa
+  tavutahdissaan tekstin pituuden verran (`puheaika`, noin 16 merkkiä sekunnissa). Laulu (♪) liikuttaa suuta, äänitehoste
+  (`*pirr*`) ei.
+- **Ilme repliikistä:** `tunne(teksti)` tunnistaa selvät merkit (nauru "hah hah", kipu "auts", kirosanat, hämmästys "?!"
+  ja "mitä ihmettä", pahoittelu, epäily, kiitos ja tervehdys) ja asettaa ilmeen repliikin ajaksi (`hetki`). Muuten kasvot
+  pysyvät neutraaleina.
+- **Ilme tapahtumasta:** hahmon animaatio kertoo tapahtuman (`ANIM_ILMEET`): osuma ja kaatuminen (`Hit_*`, `Death*`) =
+  tuska, lyönti (`Punch*`) = vihainen, tanssi (`Dance`) = hymy. Koodista: `hahmo.ilmeet.hetki("tuska", 1.5)`.
+- **Kerrokset:** hetkellinen ilme (`hetki`, repliikin sävy) peittää perusilmeen (`aseta`), ja perusilme peittää animaation
+  ilmeen. Puhe ja räpytys tulevat aina päälle.
+- **Ruudulle piirretyt kuplat** (iltakivat `ilta_room.gd bubble`) kutsuvat `Ilmeet.sano_hahmo(hahmo, teksti)`. Minipeli,
+  joka piirtää kuplansa itse (`MG.bubble`), tekee saman, jos puhuja voi olla päähahmo.
 
 ## Miten se toimii
 
@@ -26,10 +56,13 @@ kutsulla `Ilmeet.liita`. Avoimet puutteet ovat tiedostossa [avoimet-viat.md](avo
 
 ```gdscript
 const Ilmeet := preload("res://scripts/ilmeet.gd")
-var ilm := Ilmeet.liita(hahmo)   # null, jos hahmo ei ole MPFB-hahmo
-ilm.aseta("nauru")               # neutraali, hymy, nauru, vihainen, yllattynyt, surullinen, tuska, epaluulo
+var ilm := hahmo.ilmeet          # päähahmolla valmiina (look.kuka); muille: Ilmeet.liita(hahmo), null jos ei MPFB-hahmo
+ilm.aseta("nauru")               # perusilme: neutraali, hymy, nauru, vihainen, yllattynyt, surullinen, tuska, epaluulo
 ilm.aseta({"hymy": 0.5, "kulmat_ylos": 1.0})  # omat painot kanavittain (KANAVAT)
-ilm.puhu(2.5)                    # suu liikkuu 2,5 s
+ilm.hetki("yllattynyt", 1.5)     # hetkellinen ilme, palaa perusilmeeseen
+ilm.sano("Hah hah!")             # repliikki: suu liikkuu ja ilme tekstistä (peli kutsuu itse, kun hahmo puhuu)
+ilm.puhu(2.5)                    # pelkkä suun liike 2,5 s
+ilm.arvo("suu_auki")             # kanavan paino kasvoilla juuri nyt
 ```
 
 Räpytys on päällä itsestään (`rapsytys`). Kanavia on 19 (`KANAVAT`), ilmeet ovat niiden yhdistelmiä (`ILMEET`).
@@ -45,6 +78,12 @@ numeroina, että jokainen kanava liikuttaa kasvoja ja että ilmeet palaavat rung
 `--muunnelmat` on säätöapu: suun lähikuva usealla painoyhdistelmällä rinnakkain (`MUUNNELMAT` testissä), josta ilmeen painot
 valitaan. Naurun ja tuskan painot valittiin näin: pelkkä hymy ja avoin suu näyttää vain alahampaat, joten naurussa
 ylähuulta nostavat `suu_ylos` ja `suu_rako` ja tuskassa `huulet_auki`.
+
+`tools/testit/aja.sh tscn tools/testit/ilmeet_peli.tscn` testaa kytkennän pelin omilla ulkonäöillä: päähahmot saavat kasvot ja
+sivuhahmo ei, kupla, keskusteluikkuna ja ääniryhmä saavat oikean hahmon puhumaan (ja vain sen), sävy tulee repliikistä,
+äänitiedoston pituus rajaa puheen, laulu, kaksi samaa hahmoa, piilotettu hahmo, osuma-animaatio ja asun vaihto (`restyle`).
+`tools/testit/aja.sh scene ilmeet_peli` ajaa saman oikeassa pelissä mökin pihalla (`tools/testit/ilmeet_pelissa.gd`): Santun
+kupla, keskusteluikkuna ja pelaajan repliikki, kuvat pelin kamerasta ja lähikuvat kasvoista.
 
 ## Muut kokeillut tavat
 

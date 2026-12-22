@@ -32,6 +32,7 @@ const Nivelet := preload("res://scripts/nivelet.gd")
 const Lapimenot := preload("res://scripts/lapimenot.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
 const Tupsut := preload("res://scripts/tupsut.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
 const MPFB_SKIN_SHADER := "res://shaders/mpfb_skin.gdshader"
@@ -90,6 +91,7 @@ var _jig_zero := true  # jiggle_*-uniformit ovat jo nolla
 var jig_mats: Array = []  # MPFB: vaatteiden materiaalit, jotka saavat samat jiggle_*-uniformit kuin iho (_set_jiggle)
 var jig_u := {}  # osa -> viimeksi asetettu jiggle_*-uniformi (verkon = luurangon avaruus; tupsut.gd skin_point)
 var tupsut: Node3D = null  # nännilaput ja tupsut (tupsut.gd, look.tupsut), MPFB-naishahmot
+var ilmeet: Node = null  # päähahmon kasvot (ilmeet.gd, look.kuka): ilmeet, räpytys ja puhuva suu; null muilla
 var _top_mi: MeshInstance3D = null  # MPFB: näkyvä yläosa (set_top_visible)
 
 
@@ -98,8 +100,10 @@ var _top_mi: MeshInstance3D = null  # MPFB: näkyvä yläosa (set_top_visible)
 ## Vartalo: belly (0..1 kaljamaha), bulk (-1..1 hoikka..tukeva), shoulders (-1..1 kapeat..leveät hartiat),
 ## muscle (-1..0 lihakset pienemmiksi; oletus DEFAULT_MUSCLE).
 func setup(look: Dictionary) -> void:
+	add_to_group(Ilmeet.RYHMA)  # puhekuplan lähimmän hahmon haku (ilmeet.gd etsi)
 	if Mpfb.enabled(look):
 		_setup_mpfb(look)
+		_kasvot(look)
 		return
 	if look.has("tupsut"):
 		push_warning("look.tupsut: nännilaput ja tupsut vain MPFB-hahmoille (tupsut.gd, V-360)")
@@ -239,6 +243,18 @@ func setup(look: Dictionary) -> void:
 
 ## MPFB/MakeHuman-hahmo (mpfb_rig.gd): valmis runko, paita, housut, kengät ja hiukset glb:ssä; tässä valitaan näkyvät osat
 ## ja sävytetään ne look-arvoilla. Kosketus- ja IK-koodi toimii samalla luustolla (luunimet kuten Quaterniuksella).
+## Päähahmon kasvot: look.kuka on hahmon tunnus ("pelaaja", "santtu", "helena", ...), sama kuin repliikkien ääniryhmä.
+## Kasvot seuraavat hahmoa kaikkialle, missä se luodaan tästä ulkonäöstä (myös restyle: Ilmeet huomaa uuden rungon).
+## Muut hahmot eivät saa kasvoja: muotoavaimet ja suun verkko rakennetaan vain päähahmoille (docs/ilmeet.md).
+func _kasvot(look: Dictionary) -> void:
+	var kuka := String(look.get("kuka", ""))
+	if kuka == "":
+		return
+	ilmeet = Ilmeet.liita(self)
+	if ilmeet != null:
+		ilmeet.kuka = kuka
+
+
 func _setup_mpfb(look: Dictionary) -> void:
 	var kind := Mpfb.kind_for(look)
 	_mpfb_kind = kind
