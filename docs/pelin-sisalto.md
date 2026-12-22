@@ -1310,8 +1310,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       Suomi24 2007–2023: "strippi baari lehtikankaalla", lopetti 2010-luvulla). Pelissä oikeassa talossa: Hoikankatu 35
       (OSM way 825143728) Hoikankadun ja Lehtikankaantien kulmassa, matala tasakattoinen talo, joka näkyy ilmakuvissa
       1974, 1987 ja 2001; ovi ja kyltti Hoikankadun puolella. Avausvuosi ei selvinnyt
-      (arvaus: auki 1999). Sisällä punaiset valot, peilit, portsari ja lava, jolla strippari (oma pin-up-vartalo: isot
-      korkeat rinnat, kapea vyötärö, leveät lanteet ja pyöreät pakarat, täyteläiset huulet; kiiltävät mustat kolmiobikinit,
+      (arvaus: auki 1999). Sisällä punaiset valot, peilit, portsari ja lava, jolla strippari (oma veistetty vartalo:
+      isot lähekkäiset rinnat, kapea vyötärö, hoikat lanteet, pitkät sääret, täyteläiset huulet; kiiltävät mustat kolmiobikinit,
       sandaalit ja kultaiset korvarenkaat) tanssii tangon vieressä **käärmetanssia** (`kaarmetanssi.gd`, `pyyttoni.gd`): 2,3-metrinen albiinotiikeripyton Make (kermanvalkoinen,
       voinkeltaiset laikut, punaiset silmät) kiertyy hännällään vasempaan kyynärvarteen, makaa harteilla niskan takana
       ja nousee oikean käden edestä katsomaan yleisöä; kieli lipoo. Tanssija kiertää lantiota hitaasti ja vaihtaa

@@ -34,7 +34,7 @@ Jos `godot` ei ole PATHissa, `tools/testit/godot.sh` etsii sen (`$GODOT`, PATH, 
 Windowsilla, Macilla ja Linuxilla) ja tulostaa polun: `"$(tools/testit/godot.sh)" --path . -- --scene=<nimi>`.
 Testiajot ajetaan `tools/testit/aja.sh`:lla (`kaantyy`, `scene <nimi> [lisäargumentit]`, `tscn <polku>`, valinnat `--headless`,
 `--ei-kuvia`, `--kiintea` (scene ja tscn ilman videota: `--fixed-fps 60`, pelin aika kulkee 1/60 s ruudussa koneen nopeudesta riippumatta, joten
-siemennetyn testin luvut toistuvat) ja `--video` (vain tscn: Movie Maker, 30 fps, .avi ajokansioon; esim. `aja.sh --video tscn tools/testit/sinikka_video.tscn`, 27 s Sinikka kävelee, juoksee, hyppää ja istuu rantatuoliin)): se hoitaa eristetyn tallennuksen, jonon, aikarajan, `--shot`:n ja lokin ja tulostaa OK vain, jos ajo päättyi
+siemennetyn testin luvut toistuvat) ja `--video` (vain tscn: Movie Maker, 30 fps, .avi ajokansioon; esim. `aja.sh --video tscn tools/testit/sinikka_video.tscn`, 27 s Sinikka kävelee, juoksee, hyppää ja istuu rantatuoliin; lisäargumentti `strippari` vaihtaa Sinikan tilalle Titty Twisterin tanssijan `f_strippari`-rungolla hyllynnän ja asun tarkistukseen)): se hoitaa eristetyn tallennuksen, jonon, aikarajan, `--shot`:n ja lokin ja tulostaa OK vain, jos ajo päättyi
 itse, skriptivirheitä ei ole, testi ei löytänyt vikoja ja kuvia syntyi (kuvaton logiikkakohtaus lisätään `tools/testit/logiikkakohtaukset.txt`:hen, jolloin kuvia ei vaadita). Aikarajalla `godot_jono.sh` lopettaa myös kääreen (xvfb-run) alla olevan Godotin, ettei se jää orvoksi syömään konetta. Testit kestävät hitaan koneen (ohjelmistopiirto llvmpipe, ruutu 0,2-2 s): odota ehtoa tai pelin aikaa (`get_process_delta_time` summana), älä kiinteää ruutumäärää; älä mittaa ruutuaikaa vikarajana (piirtokutsut ja kolmiot `RenderingServer.get_rendering_info`); pelin omat ajastimet (esim. Päivin `forgive` 6 s) ehtivät laueta testin askelten välissä; ja sulje päivän alun puhe tai lappu ennen E-painallusta. Uusi testi tulostaa vikansa riville `TESTI VIKA <selitys>`
 (aja.sh tunnistaa myös vanhat merkinnät LÄPI ... ->, RAKO LÄPI, KONTAKTI JÄÄ ja VIRHE). Pelkkä jono:
 Useampi samanaikainen ajo (esim. aliagentit) jonotetaan `tools/testit/godot_jono.sh <godot-argumentit>`:llä: ajot
@@ -1155,10 +1155,15 @@ Kaikki hahmot ovat realistisia MakeHuman-ihmisiä. `tools/blender/luo_hahmot.py`
 laajennuksena, MakeHuman system assets -paketti purettu MPFB:n käyttäjädataan) tekee yksitoista ruumiintyyppiä (`m_norm`,
 `m_heavy`, `m_slim`, `m_old`, `f_norm`, `f_slim`, `f_sinikka`, `f_heavy`, `f_old`, `f_bust`, `f_strippari`) tiedostoihin
 `assets/characters/mpfb/<tyyppi>.glb` ja jaetut tekstuurit kansioon `assets/characters/mpfb/tex/`. `f_strippari` on Titty
-Twisterin tanssijan pin-up-vartalo (`docs/suunnitelma-strippari-vartalo.md`, 45 % suunnitelman karikatyyristä):
-target-painot voivat olla yli 1,0 (`slider_max` nostetaan), maadoitus tehdään jalkatargettien jälkeen ja vyötärö kavennetaan
-vain sivuilta (`waist_x`, `narrow_waist`), jotta selkä pysyy rangan päällä. Tarkista uudet vartalot `glb_mitat.py`:llä:
-rangan luut vähintään 3 cm selän pinnasta.
+Twisterin tanssijan vartalo (malli B, 2026-12-22, `docs/suunnitelma-strippari-vartalo.md`): runko tulee makroista, ja muoto
+veistetään T-asennossa laskemalla (`veisto`, tyypin asetus `"veisto"`; vain `f_strippari`illa, joten muiden tyyppien
+leivonta ei muutu). Veisto siirtää vain pisteitä: verkon topologia, painot, UV:t ja pisteiden järjestys pysyvät.
+Muut keinot: target-painot voivat olla yli 1,0 (`slider_max` nostetaan), maadoitus tehdään jalkatargettien jälkeen ja
+vyötärön voi kaventaa vain sivuilta (`waist_x`, `narrow_waist`; ei nyt käytössä millään tyypillä). Tarkista uudet
+vartalot `glb_mitat.py`:llä: rangan luut vähintään 3 cm selän pinnasta. `glb_mitat.py --taite x=0.14 0.70 0.80 0.005 a.glb`
+tulostaa etupinnan leikkauskäyrän ja sen suunnan muutokset (taitteet), ja `KUVA_ALTA=35` kuvaa `glb_kuva.py`:llä alaviistosta.
+Uuden rungon jälkeen päivitä `mpfb_rig.gd` `HEIGHT` (leivonnan loki "pituus") ja `SOLE` (`mpfb_hahmot.tscn maa`:
+uusi arvo = vanha + tulos).
 
 Naisten vaatteisiin kuuluvat bikinit (`make_bikini`): `Shirt_bikini` = kolmiokupit rintojen päälle (kolmion kärjet
 rinnan kärjestä, alapoimusta ja sivureunasta; vain rintakehän seinän etupuolelta), nauha alapoimussa selän ympäri ja

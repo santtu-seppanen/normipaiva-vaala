@@ -1,7 +1,7 @@
 """MPFB-runkojen vertailukuva Blenderissä (Workbench, ortografinen): glb:t rinnakkain T-asennossa edestä, sivulta ja takaa.
 Näkyvät vain runko, bikinit (vanhoissa glb:issä tuubitoppi ja alaosa), pitkä hius, kulmat ja silmät (muut osat piiloon).
 Ympäristömuuttuja KUVA_OSAT (pilkuin) vaihtaa näkyvät vaate-osat, esim. KUVA_OSAT=Shirt_tube,Pants_brief; KUVA_HIUS=0
-piilottaa hiukset (selän nauhat näkyviin takakuvassa).
+piilottaa hiukset (selän nauhat näkyviin takakuvassa). KUVA_ALTA=<asteet> kuvaa alaviistosta (esim. 35).
 
     blender --background --factory-startup --python tools/blender/glb_kuva.py -- <ulos> a.glb [b.glb ...]
 
@@ -52,8 +52,9 @@ scene.camera = cam
 cam.data.type = "ORTHO"
 cam.data.ortho_scale = max(1.9, len(files) * GAP)
 cx = (len(files) - 1) * GAP / 2
-cam.location = (cx, -4.0, 0.88)
-cam.rotation_euler = (math.radians(90), 0, 0)
+below = math.radians(float(os.environ.get("KUVA_ALTA", "0")))  # kamera kiertää keskikohdan alapuolelle ja katsoo ylöspäin
+cam.location = (cx, -4.0 * math.cos(below), 0.88 - 4.0 * math.sin(below))
+cam.rotation_euler = (math.radians(90) + below, 0, 0)
 scene.render.filepath = out + "_etu.png"
 bpy.ops.render.render(write_still=True)
 for r in roots:

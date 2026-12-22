@@ -66,17 +66,57 @@ ARKKITYYPIT = {
                 "targets": {}},
     "f_bust": {"macro": {"gender": 0.0, "age": 0.5, "muscle": 0.3, "weight": 0.5, "height": 0.5, "cupsize": 1.0}, "skin": "middleage_caucasian_female",
                "targets": {}},  # Helena: iso rintakehä (cupsize 1,0)
-    # Titty Twisterin lavatanssija: pin-up-vartalo (docs/suunnitelma-strippari-vartalo.md). Targetit ja vyötärön kavennus ovat
-    # 45 % suunnitelman karikatyyristä (täysi oli liikaa: vyötärö 0,162 m, lantio leveämpi kuin hartiat). Vyötärö kavennetaan
-    # vain sivuilta (waist_x): vyötärötarget litistäisi selän rangan päälle. Painot yli 1,0 toimivat (slider_max), ja
-    # jalkatargettien jälkeen maadoitus. Tarkista glb_mitat.py:llä: rangan luut vähintään 3 cm selän pinnasta.
-    "f_strippari": {"macro": {"gender": 0.0, "age": 0.45, "muscle": 0.35, "weight": 0.42, "height": 0.45, "cupsize": 1.0,
-                              "proportions": 1.0, "firmness": 1.0}, "skin": "young_caucasian_female", "waist_x": 0.099,
-                    "targets": {"measure-waist-circ-decr": 0.18, "measure-hips-circ-incr": 0.54, "buttocks-volume-incr": 0.68,
-                                "breast-point-incr": 0.45, "measure-bust-circ-incr": 0.68, "measure-underbust-circ-decr": 0.45,
-                                "breast-trans-up": 0.18, "nipple-point-incr": 0.23, "stomach-pregnant-decr": 0.36,
-                                "mouth-upperlip-volume-incr": 0.9, "mouth-lowerlip-volume-incr": 0.9,
-                                "upperlegs-height-incr": 0.23, "lowerlegs-height-incr": 0.14}},
+    # Titty Twisterin lavatanssija (docs/suunnitelma-strippari-vartalo.md): 90-luvun lavatanssijan mittasuhteet.
+    # Hoikka urheilullinen runko makroista (proportions 1,0, firmness 1,0), ja vartalo muotoillaan vapaasti
+    # (veisto) niiden mukaisiin ääriviivoihin: rinnat isot, pyöreät, korkealla ja lähellä toisiaan; vyötärö kapea
+    # ja kylkikaari poimun alla leveä (n. 0,165 H); lanteet eivät levene rintaa leveämmiksi; pakarat pienet ja pyöreät;
+    # reidet hoikat mutta eivät putkia (reikä reisien välissä säilyy). Huulet kuten ennen. Tarkista glb_mitat.py:llä:
+    # rangan luut vähintään 3 cm selän pinnasta.
+    # leveys: [h, leveys H] tai [h, None] (ei muutosta) tai [h, None, suhde] (rintojen kohdalla, missä alkuperäiset rinnat
+    # sotkevat mitatun leveyden). syvyys: [h, syvyys H, etupinnan osuus muutoksesta]. h = korkeus / H. tasoitus: Taubin-
+    # kierrokset siirtokentälle. jalat: reiden ja pohkeen leveys sisäreunan ympäri, [h, leveys H] tai [h, None, koko
+    # leveys H] (reiden ulkoreuna kapenee sileästi lantiosta polveen, reisirako ennallaan), syvyys osuutena.
+    # rinnat: nänni (x, h, eteen) H:n osina, muoto = oktanttiellipsoidi (rx_ulko, rx_sisa, rz_yla, rz_ala; eteen-säde
+    # rintakehästä), kierto ulospäin asteina, ylataivutus = yläosan loivuus. Pinta = rintakehän ja rintojen pehmeä yhdiste:
+    # k_ala/k_yla = poimun ja yläreunan pyöristys, k_sisa (keskiviivalla, leveys k_sisa_x) = laakso rintojen välissä.
+    # alue_* = alue, jonka rintakehä täytetään uudelleen (kalvo 2 = biharmoninen); etuosa ja olka_raja rajaavat kyljet ja
+    # käsivarren painot pois. jako = pisteiden tasauskierrokset pinnalla, nanni_muoto = nännin ja pihan kumpu (korkeus,
+    # säde, korkeus, säde), tasoitus = Taubin poimun yläpuolella. ylataivutus_ulko/_kulma/_alku = ylä-ulkoneljänneksen
+    # (kainalon edessä) lisätaivutus, reuna_siirto = siirron hiipuma kylki- ja olkareunaa kohti pitkin pintaa (H),
+    # keskiviiva = rintalastan kaistan tasoitus [leveys H, kierrokset, h-kaista].
+    # leveys_tasoitus = tavoiteleveyden Gaussin suodatus vyötärön kaistalla [sigma, h0, h1, h2, h3].
+    # selkauurre ja pakarapoimu: syvyys ja leveys H:n osina (leveys_ala = poimun alapuoli). ranka_eteen: rangan nivelet
+    # keskiviivalla eteen (H) h-välillä.
+    "f_strippari": {"macro": {"gender": 0.0, "age": 0.45, "muscle": 0.45, "weight": 0.28, "height": 0.58, "cupsize": 1.0,
+                              "proportions": 1.0, "firmness": 1.0}, "skin": "young_caucasian_female",
+                    "targets": {"mouth-upperlip-volume-incr": 0.9, "mouth-lowerlip-volume-incr": 0.9},
+                    "veisto": {"leveys": [[0.44, None], [0.48, 0.199], [0.51, 0.197], [0.54, 0.186], [0.57, 0.168],
+                                          [0.60, 0.150], [0.635, 0.1335], [0.675, None, 1.15], [0.71, None, 1.12],
+                                          [0.75, None]],
+                               "leveys_tasoitus": [0.016, 0.56, 0.59, 0.67, 0.70],
+                               "syvyys": [[0.45, None], [0.535, 0.108, 0.15], [0.59, 0.105, 0.3], [0.635, 0.096, 0.5],
+                                          [0.675, None]],
+                               "tasoitus": 10,
+                               "jalat": {"leveys": [[0.15, None], [0.20, 0.061], [0.235, 0.064], [0.27, None],
+                                                    [0.29, None, 0.1755], [0.32, None, 0.1825], [0.36, None, 0.1895],
+                                                    [0.40, None, 0.1935], [0.44, None, 0.1968], [0.47, None]],
+                                         "syvyys_osuus": 0.6, "pohje_taakse": 0.003},
+                               "rinnat": {"x": 0.051, "h": 0.727, "eteen": 0.125, "rx_ulko": 0.042, "rx_sisa": 0.041,
+                                          "rz_yla": 0.060, "rz_ala": 0.040, "kierto": 4, "kallistus": 0, "ylataivutus": 0.9,
+                                          "c0": 0.8, "keskus_eteen": 0.0, "k_ala": 0.018, "k_yla": 0.030,
+                                          "k_sisa": 0.05, "k_sisa_x": 0.04,
+                                          "alue_ulko": 0.08, "alue_sisa": 0.075, "alue_yla": 0.09, "alue_ala": 0.09,
+                                          "ylataivutus_ulko": 1.5, "ylataivutus_kulma": 75, "ylataivutus_alku": 0.2,
+                                          "etuosa": 0.2, "etuosa_hiipuu": 0.08, "olka_raja": 0.25, "olka_hiipuu": 0.99,
+                                          "reuna_siirto": [0.0, 0.09], "kalvo": 2, "esisiirto_r": 0.055,
+                                          "jako": 10, "jako_reuna": 2, "nanni": 0, "nanni_r": 0.014,
+                                          "nanni_muoto": [0.0012, 0.0075, 0.0005, 0.013],
+                                          "tasoitus": 10, "tasoitus_reuna": 2,
+                                          "keskiviiva": [0.02, 6, 0.64, 0.67, 0.80, 0.83]},
+                               "selkauurre": {"syvyys": 0.0025, "leveys": 0.009, "h": [0.55, 0.59, 0.68, 0.72]},
+                               "pakarapoimu": {"syvyys": 0.0045, "leveys": 0.006, "leveys_ala": 0.016, "h": 0.468,
+                                               "x": [0.008, 0.02, 0.06, 0.08]},
+                               "ranka_eteen": {"maara": 0.0025, "h": [0.57, 0.60, 0.625, 0.66]}}},
     "f_old": {"macro": {"gender": 0.0, "age": 0.85, "muscle": 0.2, "weight": 0.5, "height": 0.45, "cupsize": 0.5}, "skin": "old_caucasian_female",
               "targets": {}},
 }
@@ -200,6 +240,768 @@ def narrow_waist(rig, base, k, sigma=0.07):
     for v in torso:
         v.co.x *= 1.0 - k * math.exp(-((v.co.z - zw) / sigma) ** 2)
     log("vyötärö z %.3f leveys %.3f -> %.3f (vain sivuilta)" % (zw, w0, width(zw)))
+
+
+ARM_GROUPS = ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
+
+
+def _smoothstep(e0, e1, t):
+    import numpy as np
+    u = np.clip((t - e0) / (e1 - e0), 0.0, 1.0)
+    return u * u * (3.0 - 2.0 * u)
+
+
+def _ctrl_curve(levels, pts, sigma=0.0):
+    """Sileä käyrä ohjauspisteiden (h, arvo) läpi: monotoninen paloittain kuutiollinen (PCHIP: ei ylitystä eikä tasanteita
+    pisteiden välissä; ääriarvopisteissä ja päissä vaakasuora), pisteiden ulkopuolella päätepisteen arvo. sigma > 0: lisäksi
+    Gaussin suodatus (samoissa yksiköissä kuin levels, tasavälinen)."""
+    import numpy as np
+    pts = sorted(pts)
+    x = np.array([p[0] for p in pts], float)
+    y = np.array([p[1] for p in pts], float)
+    hk = np.diff(x)
+    dk = np.diff(y) / hk
+    m = np.zeros_like(y)
+    for k in range(1, len(x) - 1):
+        if dk[k - 1] * dk[k] > 0.0:
+            w1, w2 = 2.0 * hk[k] + hk[k - 1], hk[k] + 2.0 * hk[k - 1]
+            m[k] = (w1 + w2) / (w1 / dk[k - 1] + w2 / dk[k])
+    t = np.clip(levels, x[0], x[-1])
+    i = np.clip(np.searchsorted(x, t, side="right") - 1, 0, len(x) - 2)
+    hh = hk[i]
+    s = (t - x[i]) / hh
+    out = ((2 * s ** 3 - 3 * s ** 2 + 1) * y[i] + (s ** 3 - 2 * s ** 2 + s) * hh * m[i] + (-2 * s ** 3 + 3 * s ** 2) * y[i + 1]
+           + (s ** 3 - s ** 2) * hh * m[i + 1])
+    if sigma > 0.0:
+        step = levels[1] - levels[0]
+        r = int(3 * sigma / step) + 1
+        k_ = np.exp(-0.5 * (np.arange(-r, r + 1) * step / sigma) ** 2)
+        out = np.convolve(np.pad(out, r, mode="edge"), k_ / k_.sum(), mode="valid")
+    return out
+
+
+def _nbr_avg(d, e, deg):
+    """Naapurien keskiarvo pistekentälle d (N x k) särmien e yli (pisteillä ilman naapureita oma arvo)."""
+    import numpy as np
+    n = len(d)
+    acc = np.empty_like(d)
+    for c in range(d.shape[1]):
+        acc[:, c] = (np.bincount(e[:, 0], weights=d[e[:, 1], c], minlength=n)
+                     + np.bincount(e[:, 1], weights=d[e[:, 0], c], minlength=n))
+    return np.where(deg[:, None] > 0, acc / np.maximum(deg, 1)[:, None], d)
+
+
+def _taubin(d, e, it, lam=0.5, mu=-0.53, keep=None):
+    """Taubinin tasoitus (lambda/mu) pistekentälle d verkon särmien e yli: poistaa lyhytaaltoiset kuhmut, mutta ei kutista
+    loivaa muotoa kuten pelkkä Laplace. keep: pisteet (bool), joiden arvo ei muutu."""
+    import numpy as np
+    deg = np.bincount(e.ravel(), minlength=len(d)).astype(float)
+    d0 = d.copy()
+    for _ in range(it):
+        for f in (lam, mu):
+            d = d + f * (_nbr_avg(d, e, deg) - d)
+            if keep is not None:
+                d[keep] = d0[keep]
+    return d
+
+
+def _fill(val, region, e, n, order=2):
+    """Täytä kenttä val (N x k) alueella region (bool) Laplacen (order 1: kalvo, ei pullistu reunojen yli) tai kaksinkertaisen
+    Laplacen (order 2: jatkaa ympäristön kaltevuutta ja kaarevuutta) nollakohdaksi; alueen ulkopuolen pisteet (1 tai 2
+    rengasta) pysyvät. Tasapainoinen verkon Laplace, pienimmän neliösumman ratkaisu tiheänä (alueessa muutama sata pistettä)."""
+    import numpy as np
+    src = np.concatenate([e[:, 0], e[:, 1]])
+    dst = np.concatenate([e[:, 1], e[:, 0]])
+    o = np.argsort(src, kind="stable")
+    src, dst = src[o], dst[o]
+    start = np.searchsorted(src, np.arange(n + 1))
+    R = np.nonzero(region)[0]
+    n1 = np.unique(dst[region[src]])
+    n1 = n1[~region[n1]]
+    in1 = np.zeros(n, bool)
+    in1[n1] = True
+    n2 = np.unique(dst[in1[src]])
+    n2 = n2[~(region[n2] | in1[n2])]
+    rows = np.concatenate([R, n1]) if order == 2 else R
+    S = np.concatenate([R, n1, n2]) if order == 2 else np.concatenate([R, n1])
+    col = -np.ones(n, np.int64)
+    col[S] = np.arange(len(S))
+    Lm = np.zeros((len(rows), len(S)))
+    for ri, k in enumerate(rows):
+        nb = dst[start[k]:start[k + 1]]
+        Lm[ri, col[k]] += 1.0
+        np.add.at(Lm[ri], col[nb], -1.0 / len(nb))
+    nR = len(R)
+    A, B = Lm[:, :nR], Lm[:, nR:]
+    x = np.linalg.solve(A.T @ A, -A.T @ (B @ val[S[nR:]]))
+    out = val.copy()
+    out[R] = x
+    return out
+
+
+def _breast_F(q, radii, shear):
+    """Rinnan muotofunktio paikallisissa koordinaateissa q (N x 3; ulos, eteen, ylös; keskipiste origossa): < 0 sisällä.
+    Ellipsoidi, jonka säteet (radii = ulos, sisään, eteen, taakse, ylös, alas) vaihtuvat puolelta toiselle pehmeästi
+    (smoothstep-vyö, ei taitetta heijastuksissa), ja yläpuoli taivutettu taaksepäin neliöllisesti (eteen-koordinaattiin
+    lisätään shear * z^2 / r_ylös, z > 0): yläosa laskee kärjestä loivasti rintakehään eikä kohoa siitä pystysuorana
+    hyllynä. shear = luku tai (taivutus, ylä-ulkotaivutus, kulma rad, alku): ylä-ulkotaivutus lisää saman neliöllisen
+    taivutuksen suunnassa, joka on kulman verran ylhäältä ulospäin (kainaloa kohti), alkaen alku * säde kärjestä."""
+    import numpy as np
+
+    def blend(v, pos, neg, w):
+        return neg + (pos - neg) * _smoothstep(-w, w, v)
+
+    sh, sd, phi, u0 = shear if isinstance(shear, (tuple, list)) else (shear, 0.0, 0.0, 0.0)
+    wz = 0.3 * min(radii[4], radii[5])
+    zs = q[:, 2] * q[:, 2] * _smoothstep(-wz, wz, q[:, 2])
+    y = q[:, 1] + sh * zs / radii[4]
+    if sd:
+        # lisätaivutus ylä-ulkoneljännekseen (kainaloa kohti, kulma phi ylhäältä ulospäin): yläulkoreuna laskee loivasti
+        # rintakehään eikä kohoa siitä jyrkkänä reunana
+        ru = radii[4] * math.cos(phi) + radii[0] * math.sin(phi)
+        u = q[:, 2] * math.cos(phi) + q[:, 0] * math.sin(phi) - u0 * ru  # alkaa u0 * ru kärjestä (ei nännin kohdalla)
+        wu = 0.3 * ru
+        y = y + sd * u * u * _smoothstep(-wu, wu, u) / ru
+    rx = blend(q[:, 0], radii[0], radii[1], 0.3 * min(radii[0], radii[1]))
+    ry = blend(y, radii[2], radii[3], 0.3 * min(radii[2], radii[3]))
+    rz = blend(q[:, 2], radii[4], radii[5], wz)
+    return (q[:, 0] / rx) ** 2 + (y / ry) ** 2 + (q[:, 2] / rz) ** 2 - 1.0
+
+
+def _smin(a, b, k):
+    """Pehmeä minimi (kuutiollinen, toisen derivaatan osalta jatkuva): täsmälleen min(a, b), kun |a - b| > k; k taulukko."""
+    import numpy as np
+    hk = np.maximum(k - np.abs(a - b), 0.0) / np.maximum(k, 1e-9)
+    return np.minimum(a, b) - hk ** 3 * k / 6.0
+
+
+def _breast_dist(P, E, Rm, radii, shear, eps=0.001):
+    """Likimääräinen etumerkillinen etäisyys (m, ulkona +) muodon _breast_F pintaan: (s - 1) / |grad s|, s = sqrt(F + 1)
+    (pallolle tarkka). P (N x 3) maailmassa, E keskipiste, Rm paikalliset akselit sarakkeina."""
+    import numpy as np
+    q = (P - E) @ Rm
+
+    def s(qq):
+        return np.sqrt(np.maximum(_breast_F(qq, radii, shear) + 1.0, 0.0))
+
+    s0 = s(q)
+    gr = np.stack([(s(q + eps * e) - s(q - eps * e)) / (2.0 * eps) for e in np.eye(3)], axis=1)
+    return (s0 - 1.0) / np.maximum(np.linalg.norm(gr, axis=1), 1e-6)
+
+
+def _breast_axes(sx, kierto, kallistus):
+    """Rinnan paikalliset akselit (sarakkeet: ulos, eteen, ylös) maailman koordinaateissa (Blender: -y eteen, +x vasen):
+    eteen-akseli kääntyy kierto astetta ulospäin ja kallistus astetta ylöspäin. Oikea rinta (sx -1) on vasemman peilikuva."""
+    import numpy as np
+    a, b = math.radians(kierto), math.radians(kallistus)
+    out = np.array([sx * math.cos(a), math.sin(a), 0.0])
+    fwd = np.array([sx * math.sin(a), -math.cos(a), 0.0])
+    up = np.array([0.0, 0.0, 1.0])
+    fwd, up = fwd * math.cos(b) + up * math.sin(b), -fwd * math.sin(b) + up * math.cos(b)
+    return np.stack([out, fwd, up], axis=1)
+
+
+def _mirror_index(co, tol=0.001):
+    """Peilipari jokaiselle pisteelle (x -> -x): lähin peilattu piste tol:n (m) sisällä (KD-puu). Pari puuttuu: -1;
+    keskiviivan piste (|x| < tol / 2) on oma parinsa."""
+    import numpy as np
+    from mathutils import kdtree
+    kd = kdtree.KDTree(len(co))
+    for i, p in enumerate(co):
+        kd.insert(p, i)
+    kd.balance()
+    mir = np.full(len(co), -1, dtype=np.int64)
+    for i, p in enumerate(co):
+        _, j, dist = kd.find((-p[0], p[1], p[2]))
+        if j is not None and dist < tol:
+            mir[i] = j
+    return mir
+
+
+def _breasts(co, isbody, upper, polys, e_body, H, yc_at, fm_at, rv):
+    """Rinnat tavoitepintana (topologia ennallaan, vain pisteiden paikat). Rinta = muotofunktio _breast_F: ellipsoidi, jonka
+    säde riippuu suunnasta (ulos/sisään, ylös/alas, vaihto pehmeä) ja jonka yläosa on taivutettu loivasti rintakehään
+    (ylataivutus). Rintakehä = kalvo W, joka täyttää rinta-alueen sen ympäristön mukaan (kalvo 2 = biharmoninen; alkuperäinen
+    rinta häviää). Alue rajataan rintakehän etuosaan (etuosa) ja pois käsivarren painoilta (olka_raja; isompi raja siirtää
+    pisteitä, jotka liikkuvat käsivarren mukana, ja asennossa kainalon eteen tulee harjanne).
+    Tavoitepinta S on implisiittinen: G = smin(dW, smin(dl, dr, klr), k) = 0, missä dW on etumerkillinen etäisyys kalvoon
+    ja dl, dr likimääräiset etäisyydet kumpaankin rintaan (_breast_dist), smin kuutiollinen pehmeä minimi (_smin). S on yksi
+    symmetrinen sileä pinta: keskiviivalla ei taitetta (laakso = rintojen keskinäinen pyöristys klr, isompi keskiviivan
+    lähellä: k_sisa, k_sisa_x), alapoimu on todellinen pyöristys (k_ala) ja yläreuna pehmeä (k_yla). Pyöristys hiipuu alueen
+    reunaa kohti (hiipuu: alueen ellipsin säde, etuosa ja käsivarren paino olka_hiipuu * olka_raja .. olka_raja), joten
+    pinta liittyy alueen reunalla rintakehään ilman porrasta. Ylä-ulkoneljännes (kainalon edessä) taivutetaan lisäksi
+    loivaksi (ylataivutus_ulko, ylataivutus_kulma, ylataivutus_alku), ja koko siirto hiipuu pitkin pintaa mitatulla
+    etäisyydellä alueen kylki- ja olkareunaan (reuna_siirto [alku, loppu] H): käsivarren paino hyppää kainalon edessä
+    yhden kolmiorivin matkalla, joten pelkkä painoon perustuva rajaus jättäisi reunaan portaan.
+    Projektio: rinnalla jokainen alueen piste siirretään rinnan sisällä olevasta keskuksesta C0 lähtevää sädettä pitkin
+    ensimmäiseen G:n merkinvaihtoon (ruudukko ja puolitus); keskiviivan kaistaleella (suora_x) suunta on kalvon sileä normaali
+    (piste ei liu'u sivuttain laakson täyttyessä). Pisteiden jako: jako kierrosta tangentiaalista tasoitusta (naapurien
+    keskelle, takaisin S:lle, symmetria peilipareilla joka kierroksella), jolloin poimun ja alapuolen kolmiot eivät veny;
+    tasoitus hiipuu alueen reunaa kohti (jako_reuna rengasta, ei taitetta reunaan), ja nännin ympäristö
+    (jako_nanni * nanni_r) pysyy, jotta ihon nännipiha pysyy kärjessä. Nänni: nanni_muoto = pehmeä
+    pyörähdyssymmetrinen kumpu (nännin korkeus ja säde, pihan korkeus ja säde, H) tai nanni > 0 = alkuperäisen pinnan
+    paikallinen muoto takaisin. Lopuksi Taubin (tasoitus) alueessa ja muutamassa renkaassa sen ulkopuolella poimun yläpuolella
+    ja keskiviivan kaistan etu-takasuuntainen tasoitus (keskiviiva).
+    Palauttaa siirtokentän (N x 3)."""
+    import numpy as np
+    n = len(co)
+    h = co[:, 2] / H
+    xa, za = rv["x"] * H, rv["h"] * H
+    ya = -rv["eteen"] * H
+    deg = np.bincount(e_body.ravel(), minlength=n).astype(float)
+    front = (yc_at(h) - co[:, 1]) > rv.get("etuosa", 0.35) * (yc_at(h) - fm_at(h))  # rintakehän etuosa, ei kylkiä
+    region = np.zeros(n, bool)
+    for sx in (1.0, -1.0):
+        dx = co[:, 0] * sx - xa
+        dz = co[:, 2] - za
+        rx = np.where(dx > 0, rv.get("alue_ulko", 0.075), rv.get("alue_sisa", 0.075)) * H
+        rz = np.where(dz > 0, rv.get("alue_yla", 0.085), rv.get("alue_ala", 0.075)) * H
+        region |= ((dx / rx) ** 2 + (dz / rz) ** 2 < 1.0) & (co[:, 0] * sx > -0.003)
+    region &= isbody & front & (upper < rv.get("olka_raja", 0.05))
+    log("veisto rinnat: alueessa %d pistettä" % region.sum())
+
+    # 1. Esisiirto: alkuperäinen kärki (nänni) kohti uutta kärkeä sileällä kumpareella (alueen sisällä), jotta nänni osuu
+    # ellipsoidin kärkeen ja pisteiden jakauma on lähellä uutta muotoa.
+    p = co.copy()
+    sides = {}
+    for sx in (1.0, -1.0):
+        side = region & (co[:, 0] * sx > 0.01 * H)
+        iN = np.nonzero(side)[0][np.argmin(co[side, 1])]
+        N = co[iN].copy()
+        A = np.array([sx * xa, ya, za])
+        dx = (co[:, 0] - N[0]) / (rv.get("esisiirto_r", 0.055) * H)
+        dz = (co[:, 2] - N[2]) / (rv.get("esisiirto_r", 0.055) * H)
+        g = np.clip(1.0 - (dx * dx + dz * dz), 0.0, 1.0) ** 2 * region * (co[:, 0] * sx > 0)
+        p += g[:, None] * (A - N)[None, :]
+        sides[sx] = (iN, A)
+        log("veisto rinta %+d: nänni x %.3f h %.3f eteen %.3f -> x %.3f h %.3f eteen %.3f (H)" % (
+            sx, N[0] / H, N[2] / H, -N[1] / H, A[0] / H, A[2] / H, -A[1] / H))
+
+    # 2. Rintakehä: kalvo alueen yli (alkuperäiset paikat reunalla) ja sen BVH säteiden leikkauksia varten.
+    W = _fill(co, region, e_body, n, rv.get("kalvo", 1))
+    tris_w = np.array([(q[0], q[j], q[j + 1]) for q in polys for j in range(1, len(q) - 1)], dtype=np.int64)
+    bvh = BVHTree.FromPolygons([Vector(w) for w in W], tris_w.tolist())
+    fn_w = np.cross(W[tris_w[:, 1]] - W[tris_w[:, 0]], W[tris_w[:, 2]] - W[tris_w[:, 0]])  # pinta-alalla painotettu
+    vn_w = np.zeros_like(W)
+    for c in range(3):
+        np.add.at(vn_w, tris_w[:, c], fn_w)
+    vn_w /= np.maximum(np.linalg.norm(vn_w, axis=1), 1e-12)[:, None]
+
+    def cast(o, d, fallback):
+        hit = bvh.ray_cast(Vector(o), Vector(d), 1.0)
+        return hit[3] if hit[0] is not None else fallback
+
+    ax = {sx: _breast_axes(sx, rv.get("kierto", 0.0), rv.get("kallistus", 0.0)) for sx in (1.0, -1.0)}
+    ell = {}
+    for sx in (1.0, -1.0):
+        A = sides[sx][1]
+        fwd = ax[sx][:, 1]
+        o = A - fwd * 0.12 * H
+        proj = 0.12 * H - cast(o, fwd, 0.12 * H - 0.04 * H)
+        ry = rv.get("ry", proj / (1.0 + rv.get("keskus_eteen", 0.0)) / H) * H
+        E = A - fwd * ry
+        radii = (rv["rx_ulko"] * H, rv["rx_sisa"] * H, ry, ry, rv["rz_yla"] * H, rv["rz_ala"] * H)
+        C0 = E - fwd * rv.get("c0", 0.8) * ry
+        ell[sx] = (E, radii, C0)
+        log("veisto rinta %+d: rintakehä %.3f H kärjen takana, ellipsoidin säteet %s H, keskus %.3f H rintakehän edessä" % (
+            sx, proj / H, " ".join("%.3f" % (q / H) for q in radii), (proj - ry) / H))
+
+    # 3. Tavoitepinta S: rintakehän ja kummankin rinnan kappaleiden pehmeä yhdiste (etäisyyskentät, kuutiollinen pehmeä
+    # minimi). S on yksi symmetrinen sileä pinta: keskiviivalla ei taitetta, ja poimun ja yläreunan pyöristys on todellinen
+    # pyöristyssäde pinnan normaalin suunnassa (k_ala alhaalla, k_yla ylhäällä, k_sisa keskiviivan lähellä).
+    # Etäisyys alueen kylki- ja olkareunaan pitkin pintaa (m; Dijkstra niistä alueen ulkopuolisista naapuripisteistä,
+    # jotka on rajattu pois rintakehän etuosan tai käsivarren painon takia; ellipsin reuna ylhäällä, alhaalla ja sisällä ei
+    # ole lähde). Hiipuma alkaa aina reunan sisäpuolelta, vaikka käsivarren paino hyppää yhden kolmiorivin matkalla
+    # (kainalon edessä).
+    src_ok = ~front | (upper >= rv.get("olka_raja", 0.05))
+    import heapq
+    ein = e_body[region[e_body[:, 0]] | region[e_body[:, 1]]]
+    nbrs = {}
+    for a_, b_ in ein:
+        l_ = float(np.linalg.norm(co[a_] - co[b_]))
+        nbrs.setdefault(a_, []).append((b_, l_))
+        nbrs.setdefault(b_, []).append((a_, l_))
+    rdist = np.zeros(n)
+    rdist[region] = np.inf
+    heap = [(0.0, int(v)) for v in nbrs if not region[v] and src_ok[v]]
+    heapq.heapify(heap)
+    while heap:
+        d_, v = heapq.heappop(heap)
+        if d_ > rdist[v]:
+            continue
+        for w_, l_ in nbrs.get(v, ()):
+            if region[w_] and d_ + l_ < rdist[w_]:
+                rdist[w_] = d_ + l_
+                heapq.heappush(heap, (d_ + l_, w_))
+    rdist[np.isinf(rdist)] = 1.0
+
+    def bary(fi, q):
+        ia, ib, ic = tris_w[fi]
+        a_, b_, c_ = W[ia], W[ib], W[ic]
+        n0 = np.cross(b_ - a_, c_ - a_)
+        nn = max(float(n0 @ n0), 1e-18)
+        wb = float(np.cross(q - a_, c_ - a_) @ n0) / nn
+        wc = float(np.cross(b_ - a_, q - a_) @ n0) / nn
+        return (1.0 - wb - wc) * upper[ia] + wb * upper[ib] + wc * upper[ic]
+
+    def wall_d(P):
+        """Etumerkillinen etäisyys kalvoon ja käsivarren paino (upper). Paino luetaan
+        kalvolta kohdasta, johon säde rinnan sisäkeskuksesta C0 pisteen P kautta osuu (jatkuva P:n funktio; lähimmän
+        pisteen arvo hyppäisi rinnan yläreunan koverassa kulmassa, kun lähin kohta vaihtuu rinnan takaa sen yläpuolelle)."""
+        out = np.empty(len(P))
+        up = np.empty(len(P))
+        for i, pt in enumerate(P):
+            v = Vector(pt)
+            loc, nrm, fi, dist = bvh.find_nearest(v)
+            out[i] = dist if (v - loc).dot(nrm) >= 0.0 else -dist
+            c0 = ell[1.0 if pt[0] >= 0.0 else -1.0][2]
+            dv = pt - c0
+            hit = bvh.ray_cast(Vector(c0), Vector(dv), 0.5 * H)
+            if hit[0] is not None:
+                up[i] = bary(hit[2], np.array(hit[0]))
+            else:
+                up[i] = bary(fi, np.array(loc))
+        return out, up
+
+    def kfield(P, up):
+        """Pyöristyssäde k (m), joka hiipuu alueen reunaa kohti (alueen ellipsi, rintakehän etuosa ja käsivarren paino)."""
+        sz = _smoothstep(za - 0.6 * rv["rz_ala"] * H, za + 0.7 * rv["rz_yla"] * H, P[:, 2])
+        k = rv.get("k_ala", 0.010) + (rv.get("k_yla", 0.030) - rv.get("k_ala", 0.010)) * sz
+        # alueen ellipsin "säde" e (sileä keskiviivan yli: |x| -> sqrt(x^2 + eps^2), ei taitetta x = 0:ssa)
+        dx = np.sqrt(P[:, 0] ** 2 + (0.01 * H) ** 2) - xa
+        dz = P[:, 2] - za
+        rx = np.where(dx > 0, rv.get("alue_ulko", 0.075), rv.get("alue_sisa", 0.075)) * H
+        rz = np.where(dz > 0, rv.get("alue_yla", 0.085), rv.get("alue_ala", 0.075)) * H
+        e = np.sqrt((dx / rx) ** 2 + (dz / rz) ** 2)
+        hh = P[:, 2] / H
+        fr = (yc_at(hh) - P[:, 1]) / np.maximum(yc_at(hh) - fm_at(hh), 1e-6)
+        et = rv.get("etuosa", 0.35)
+        hp = rv.get("hiipuu", [0.6, 0.95])
+        f = (1.0 - _smoothstep(hp[0], hp[1], e)) * _smoothstep(et, et + rv.get("etuosa_hiipuu", 0.25), fr)
+        ol = rv.get("olka_raja", 0.05)
+        f *= 1.0 - _smoothstep(rv.get("olka_hiipuu", 0.5) * ol, ol, up)
+        return np.maximum(k * f, 0.002) * H
+
+    shear = (rv.get("ylataivutus", 0.0), rv.get("ylataivutus_ulko", 0.0), math.radians(rv.get("ylataivutus_kulma", 45.0)),
+             rv.get("ylataivutus_alku", 0.0))
+
+    def G(P):
+        dw, up = wall_d(P)
+        k = kfield(P, up)
+        # rintojen keskinäinen pyöristys (laakso niiden välissä) voi olla isompi keskiviivan lähellä (k_sisa)
+        klr = np.maximum(k, rv.get("k_sisa", 0.0) * H * (1.0 - _smoothstep(0.0, rv.get("k_sisa_x", 0.03) * H, np.abs(P[:, 0]))))
+        dl = _breast_dist(P, ell[1.0][0], ax[1.0], ell[1.0][1], shear)
+        dr = _breast_dist(P, ell[-1.0][0], ax[-1.0], ell[-1.0][1], shear)
+        return _smin(dw, _smin(dl, dr, klr), k)
+
+    def cast_S(C, U, t0, t1, steps):
+        """Säteiden C + t U ensimmäinen ulostulo S:stä (G < 0 -> G >= 0) väliltä t0..t1 (taulukot): ruudukko ja puolitus."""
+        ts = t0[:, None] + (t1 - t0)[:, None] * np.linspace(0.0, 1.0, steps)[None, :]
+        Gs = np.stack([G(C + U * ts[:, j:j + 1]) for j in range(steps)], axis=1)
+        out = Gs >= 0.0
+        first = np.argmax(out, axis=1)
+        ok = out.any(axis=1) & (first > 0)
+        first = np.maximum(first, 1)
+        lo = ts[np.arange(len(C)), first - 1]
+        hi = ts[np.arange(len(C)), first]
+        for _ in range(24):
+            mid = 0.5 * (lo + hi)
+            o = G(C + U * mid[:, None]) >= 0.0
+            hi = np.where(o, mid, hi)
+            lo = np.where(o, lo, mid)
+        return np.where(ok, 0.5 * (lo + hi), np.nan)
+
+    def wall_n(P):
+        """Kalvon sileä normaali (pisteiden normaalit kolmion yli painopistekoordinaatein) lähimmässä kohdassa."""
+        out = np.empty((len(P), 3))
+        for i, pt in enumerate(P):
+            loc, _, fi, _ = bvh.find_nearest(Vector(pt))
+            a_, b_, c_ = (W[j] for j in tris_w[fi])
+            q = np.array(loc)
+            n0 = np.cross(b_ - a_, c_ - a_)
+            nn = max(float(n0 @ n0), 1e-18)
+            wb = float(np.cross(q - a_, c_ - a_) @ n0) / nn
+            wc = float(np.cross(b_ - a_, q - a_) @ n0) / nn
+            out[i] = (1.0 - wb - wc) * vn_w[tris_w[fi][0]] + wb * vn_w[tris_w[fi][1]] + wc * vn_w[tris_w[fi][2]]
+        return out / np.linalg.norm(out, axis=1)[:, None]
+
+    # Projektion suunta: rinnalla säde rinnan sisällä olevasta keskuksesta C0 (kattaa alapuolen ja poimun), keskiviivan
+    # kaistaleella rintakehän normaali (piste ei liu'u sivuttain, kun laakso täyttyy; ei taitetta keskiviivalle).
+    def proj(P0, wgt, win=None):
+        sg = np.where(P0[:, 0] >= 0.0, 1.0, -1.0)
+        Cc = np.where(sg[:, None] > 0, ell[1.0][2][None, :], ell[-1.0][2][None, :])
+        vv = P0 - Cc
+        rr = np.linalg.norm(vv, axis=1)
+        dd = wgt[:, None] * vv / np.maximum(rr, 1e-9)[:, None] + (1.0 - wgt)[:, None] * wall_n(P0)
+        dd /= np.linalg.norm(dd, axis=1)[:, None]
+        if win is None:
+            back = wgt * rr + (1.0 - wgt) * 0.04 * H
+            tt = cast_S(P0 - dd * back[:, None], dd, np.zeros(len(P0)), back + 0.15 * H, 120) - back
+        else:
+            tt = cast_S(P0, dd, np.full(len(P0), -win), np.full(len(P0), win), 16)
+        ok = ~np.isnan(tt)
+        return np.where(ok[:, None], P0 + dd * np.nan_to_num(tt)[:, None], P0), dd, ok
+
+    idx = np.nonzero(region)[0]
+    wgt = _smoothstep(rv.get("suora_x", [0.006, 0.02])[0] * H, rv.get("suora_x", [0.006, 0.02])[1] * H, np.abs(p[:, 0]))
+    X = co.copy()
+    Xi, dirs, ok = proj(p[idx], wgt[idx])
+    if (~ok).any():
+        log("veisto rinnat: %d sädettä ilman osumaa (paikka ennallaan)" % (~ok).sum())
+    X[idx] = Xi
+    mir_ = _mirror_index(co)
+    has_ = mir_ >= 0
+
+    def symm(Y):
+        Ym = Y.copy()
+        Ym[has_] = Y[mir_[has_]]
+        Ym[has_, 0] *= -1.0
+        return 0.5 * (Y + Ym)
+
+    X = symm(X)
+    # 4. Pisteiden jako pinnalla: tangentiaalinen tasoitus (pisteet naapuriensa keskelle ja takaisin S:lle) ja symmetria
+    # joka kierroksella. Tasaiset särmät kaarevalle pinnalle: poimun ja alapuolen kolmiot eivät veny. Nännin ympäristö
+    # pysyy (ihon nännipiha).
+    relax = rv.get("jako", 0)
+    if relax:
+        fixed = np.zeros(n, bool)
+        for sx in (1.0, -1.0):
+            fixed |= np.linalg.norm(p - sides[sx][1], axis=1) < rv.get("jako_nanni", 1.6) * rv.get("nanni_r", 0.014) * H
+        mov = idx[~fixed[idx]]
+        # Alueen reunaa kohti tasoitus hiipuu (jako_reuna renkaan matkalla): reunan lähellä pisteet eivät liu'u kiinteiden
+        # naapuriensa suhteen (muuten reunaan tulee taite).
+        nr_ = int(rv.get("jako_reuna", 0))
+        ring = np.where(region, nr_ + 1, 0)
+        for k_ in range(1, nr_ + 1):
+            near = np.zeros(n, bool)
+            near[e_body[:, 0][ring[e_body[:, 1]] == k_ - 1]] = True
+            near[e_body[:, 1][ring[e_body[:, 0]] == k_ - 1]] = True
+            ring = np.where(near & (ring == nr_ + 1), k_, ring)
+        lam = rv.get("jako_lam", 0.5) * np.clip(ring[mov] / float(nr_ + 1), 0.0, 1.0)
+        for _ in range(relax):
+            avg = _nbr_avg(X, e_body, deg)
+            tgt = X[mov] + lam[:, None] * (avg[mov] - X[mov])
+            X[mov] = proj(tgt, wgt[mov], 0.03 * H)[0]
+            X = symm(X)
+    # 5. Nänni ja nännipiha. nanni_muoto [nännin korkeus, säde, pihan korkeus, säde] (H): pyörähdyssymmetrinen pehmeä
+    # kumpu kärjen ympärille (ei kiiltojuovaa; peli lisää nännin päälle oman pintapalan). Muuten nanni > 0: alkuperäisen
+    # pinnan säteen ero tasoitettuun (paikallinen muoto) takaisin kärjen ympärille.
+    if rv.get("nanni_muoto"):
+        nh, nr, ah, ar = (q * H for q in rv["nanni_muoto"])
+        sgn = np.where(p[:, 0] >= 0.0, 1.0, -1.0)
+        C = np.where(sgn[:, None] > 0, ell[1.0][2][None, :], ell[-1.0][2][None, :])
+        uX = X - C
+        uX /= np.maximum(np.linalg.norm(uX, axis=1), 1e-9)[:, None]
+        for sx in (1.0, -1.0):
+            dA = np.linalg.norm(p - sides[sx][1], axis=1)
+            bump = nh * np.exp(-2.0 * (dA / nr) ** 2) + ah * (1.0 - _smoothstep(0.4 * ar, ar, dA))
+            X += uX * (bump * region * (p[:, 0] * sx > 0))[:, None]
+    elif rv.get("nanni", 1.0) > 0.0:
+        sgn = np.where(p[:, 0] >= 0.0, 1.0, -1.0)
+        C = np.where(sgn[:, None] > 0, ell[1.0][2][None, :], ell[-1.0][2][None, :])
+        v = p - C
+        r = np.linalg.norm(v, axis=1)
+        rs = r[:, None].copy()
+        for _ in range(rv.get("nanni_tasoitus", 8)):
+            rs = np.where(region[:, None], rs + 0.5 * (_nbr_avg(rs, e_body, deg) - rs), rs)
+        detail = r - rs[:, 0]
+        uX = X - C
+        uX /= np.maximum(np.linalg.norm(uX, axis=1), 1e-9)[:, None]
+        for sx in (1.0, -1.0):
+            dA = np.linalg.norm(p - sides[sx][1], axis=1)
+            ma = (1.0 - _smoothstep(0.5 * rv.get("nanni_r", 0.014) * H, rv.get("nanni_r", 0.014) * H, dA)) * region
+            X += uX * (detail * ma * rv.get("nanni", 1.0))[:, None]
+    new = np.where(region[:, None], X, co)
+    D = new - co
+    # Siirto hiipuu alueen reunaa kohti (etäisyys reunaan pitkin pintaa, reuna_siirto H): rinta, joka ulottuu käsivarren
+    # painoille asti (ylä-ulkoneljännes kainalon edessä), laskee reunavyöhykkeellä loivasti rintakehään eikä katkea
+    # yhden kolmiorivin portaaksi.
+    if rv.get("reuna_siirto"):
+        D *= _smoothstep(rv["reuna_siirto"][0] * H, rv["reuna_siirto"][1] * H, rdist)[:, None]
+    # 6. Kevyt Taubin alueen sisällä (ei nännin ympärillä), vain poimun yläpuolella.
+    if rv.get("tasoitus", 0):
+        free = region.copy()
+        for _ in range(rv.get("tasoitus_reuna", 0)):
+            grow = free.copy()
+            grow[e_body[free[e_body[:, 1]], 0]] = True
+            grow[e_body[free[e_body[:, 0]], 1]] = True
+            free = grow & isbody
+        keep = ~free
+        for sx in (1.0, -1.0):
+            keep |= np.linalg.norm(p - sides[sx][1], axis=1) < 1.2 * rv.get("nanni_r", 0.014) * H
+        Ds = _taubin(D, e_body, rv["tasoitus"], keep=keep)
+        wz = _smoothstep(za - 1.1 * rv["rz_ala"] * H, za - 0.5 * rv["rz_ala"] * H, p[:, 2])
+        D = D + wz[:, None] * (Ds - D)
+    # 7. Keskiviiva: alkuperäisen verkon keskiviivan pistejono on rintalastan kohdalla hieman muita takana (taite), ja
+    # rintojen välinen laakso korostaa sitä. Etu-takasuuntainen (y) Laplace kapealla kaistalla keskiviivan ympärillä
+    # (keskiviiva: [leveys H, kierrokset, h0, h1, h2, h3]); kaista hiipuu sivuille ja korkeussuunnassa, ja vain etupinta
+    # (selän keskiviivan uurre ei muutu).
+    if rv.get("keskiviiva"):
+        kw_, kit_, k0_, k1_, k2_, k3_ = rv["keskiviiva"]
+        fr_m = (yc_at(h) - co[:, 1]) / np.maximum(yc_at(h) - fm_at(h), 1e-6)
+        wm = ((1.0 - _smoothstep(0.4 * kw_ * H, kw_ * H, np.abs(co[:, 0]))) * _smoothstep(k0_, k1_, h)
+              * (1.0 - _smoothstep(k2_, k3_, h)) * _smoothstep(0.5, 0.8, fr_m) * isbody)
+        deg_ = np.bincount(e_body.ravel(), minlength=n).astype(float)
+        Y = (co[:, 1] + D[:, 1])[:, None]
+        for _ in range(int(kit_)):
+            Y = Y + 0.5 * wm[:, None] * (_nbr_avg(Y, e_body, deg_) - Y)
+        D[:, 1] = Y[:, 0] - co[:, 1]
+    return D
+
+
+def veisto(rig, base, vc):
+    """Vapaa muotoilu T-asennossa (luut ja painot valmiina, ennen ihoa, vaatteita ja hiuksia), verkon topologia ja pisteiden
+    järjestys ennallaan (vain paikat muuttuvat). Tavoitteet esikuvista (docs/suunnitelma-strippari-vartalo.md), pituus H = 1.
+
+    1. Profiili siirtokenttänä: rungon leveys (x) ja syvyys (etu- ja takapinta erikseen) mitataan tarkoista
+       poikkileikkauksista korkeuden h = z / H funktiona. Leveys skaalataan kohti tavoitetta (vc["leveys"]: [h, leveys/H tai
+       None] tai [h, None, suhde]) ja etu- ja takapinta siirtyvät (vc["syvyys"]: [h, syvyys/H tai None, etuosuus]); ohjauspisteiden välissä sileä
+       monotoninen käyrä (PCHIP); vc["leveys_tasoitus"] suodattaa tavoiteleveyden vyötärön kaistalla (ei V-kulmaa
+       kapeimpaan kohtaan). Takapinta siirtyy kokonaisena (ei skaalausta keskitasosta), joten rangan uurre säilyy, ja
+       keskitaso mitataan keskiviivan etupinnasta (rinnat eivät vaikuta). Jalat (vc["jalat"]["leveys"]): reiden ja pohkeen
+       leveys kohti tavoitetta sisäreunan ympäri (reisirako säilyy), joko [h, leveys/H] tai [h, None, koko leveys/H] (ulkoreuna
+       koko leveyden puoliväliin: reiden ulkoreuna kapenee sileästi lantiosta polveen), syvyys samassa suhteessa (syvyys_osuus).
+       Koko kenttä tasoitetaan verkon yli
+       (Taubin), joten kuhmuja ei synny. Käsivarret rajataan pois luiden painoilla.
+       Tasoituksen jälkeen kapeat yksityiskohdat: selkäuurre (vc["selkauurre"]) ja pakarapoimu (vc["pakarapoimu"];
+       leveys_ala = loivempi alapuoli reiden puolella).
+    2. Rinnat (vc["rinnat"]) tavoitepintana profiilin jälkeen (_breasts). Koko siirto symmetrisoidaan peilipareilla.
+    3. Luut siirretään profiilikentällä (lonkkanivelet ja ranka seuraavat; syvyyssuunnassa luun paikan mukaan etu- ja
+       takapinnan siirron välillä, ja vc["ranka_eteen"] siirtää rangan niveliä eteen); käsivarsien luut ja kaikki painot
+       ennallaan."""
+    import numpy as np
+    me = base.data
+    n = len(me.vertices)
+    co = np.empty(n * 3)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    names = {vg.index: vg.name for vg in base.vertex_groups}
+    arm = np.zeros(n)
+    upper = np.zeros(n)
+    isbody = np.zeros(n, bool)
+    for v in me.vertices:
+        for g in v.groups:
+            nm = names[g.group]
+            if nm.startswith(ARM_GROUPS):
+                arm[v.index] += g.weight
+                if nm.startswith("upperarm"):
+                    upper[v.index] += g.weight
+            elif nm.startswith("clavicle"):
+                arm[v.index] += 0.5 * g.weight
+            elif nm == "body" and g.weight > 0.0:
+                isbody[v.index] = True
+    H = co[isbody, 2].max()
+    mask = np.clip(1.0 - arm, 0.0, 1.0)
+    torso = isbody & (arm < 0.3) & (np.abs(co[:, 0]) < 0.25)
+    L = np.arange(0.02, 0.90, 0.0025)
+    e_all = np.empty(len(me.edges) * 2, dtype=np.int64)
+    me.edges.foreach_get("vertices", e_all)
+    e_all = e_all.reshape(-1, 2)
+    e_body = e_all[isbody[e_all[:, 0]] & isbody[e_all[:, 1]]]
+    me.calc_loop_triangles()
+    tri = np.empty(len(me.loop_triangles) * 3, dtype=np.int64)
+    me.loop_triangles.foreach_get("vertices", tri)
+    tri = tri.reshape(-1, 3)
+    tri_edges = np.unique(np.sort(np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]), axis=1), axis=0)
+
+    def gauss(a, sigma):
+        r = int(3 * sigma / 0.0025) + 1
+        k_ = np.exp(-0.5 * (np.arange(-r, r + 1) * 0.0025 / sigma) ** 2)
+        return np.convolve(np.pad(a, r, mode="edge"), k_ / k_.sum(), mode="valid")
+
+    def slices(c, sel_, cols):
+        """Poikkileikkaukset tasoilla L: särmien (molemmat päät sel_) ja vaakatason leikkauspisteistä funktiot cols(s)."""
+        ed = tri_edges[sel_[tri_edges].all(axis=1)]
+        pa, pb = c[ed[:, 0]], c[ed[:, 1]]
+        out = [[] for _ in cols]
+        for lv in L:
+            z = lv * H
+            m = (pa[:, 2] - z) * (pb[:, 2] - z) < 0.0
+            if m.sum() < 3:
+                for o in out:
+                    o.append(np.nan)
+                continue
+            t = (z - pa[m, 2]) / (pb[m, 2] - pa[m, 2])
+            s = pa[m] + (pb[m] - pa[m]) * t[:, None]
+            for o, f in zip(out, cols):
+                o.append(f(s))
+        res = []
+        for a in out:
+            a = np.array(a)
+            ok = ~np.isnan(a)
+            res.append(gauss(np.interp(L, L[ok], a[ok]), 0.004) if ok.any() else a)
+        return res
+
+    def nmin(a):
+        return a.min() if len(a) else np.nan
+
+    def measure(c):
+        return slices(c, torso, [lambda s: s[:, 0].max() - s[:, 0].min(), lambda s: s[:, 1].min(), lambda s: s[:, 1].max(),
+                                 lambda s: nmin(s[np.abs(s[:, 0]) < 0.008 * H, 1])])
+
+    w0, f0, b0, fm0 = measure(co)
+    yc = gauss((fm0 + b0) * 0.5, 0.01)  # rungon keskitaso keskiviivan etupinnan ja selän välissä (ei rintoja)
+
+    # 1. Profiili: leveyden suhde ja etu- ja takapinnan siirto ohjauspisteistä.
+    if vc.get("leveys"):
+        # [h, leveys H] tai [h, null] (ennallaan) tai [h, null, suhde] (rintojen kohdalla, missä mitattu leveys sisältää
+        # alkuperäiset rinnat).
+        pts = [(it[0], (it[1] / np.interp(it[0], L, w0 / H)) if it[1] is not None else (it[2] if len(it) > 2 else 1.0))
+               for it in vc["leveys"]]
+        sx_c = _ctrl_curve(L, pts)
+        for hh_, r_ in pts:
+            log("veisto leveys h %.3f: %.3f -> %.3f (x %.3f)" % (hh_, np.interp(hh_, L, w0 / H), np.interp(hh_, L, w0 / H) * r_, r_))
+        if vc.get("leveys_tasoitus"):
+            # Tavoiteleveys (ei suhde) Gaussin suodatukseen kaistalla: alkuperäisen verkon terävä kapein kohta ei jää
+            # vyötärölle V-kulmaksi. [sigma, h0, h1, h2, h3] H: kaista hiipuu h0..h1 ja h2..h3.
+            sg_, h0_, h1_, h2_, h3_ = vc["leveys_tasoitus"]
+            tw = w0 / H * sx_c
+            band_ = _smoothstep(h0_, h1_, L) * (1.0 - _smoothstep(h2_, h3_, L))
+            sx_c = (tw + band_ * (gauss(tw, sg_) - tw)) / (w0 / H)
+    else:
+        sx_c = np.ones_like(L)
+    dF_pts, dB_pts = [], []
+    for item in vc.get("syvyys", []):
+        hh_, dd = item[0], item[1]
+        share = item[2] if len(item) > 2 else 0.5
+        if dd is None:
+            dF_pts.append((hh_, 0.0))
+            dB_pts.append((hh_, 0.0))
+            continue
+        cur = np.interp(hh_, L, b0 - fm0)
+        delta = dd * H - cur
+        dF_pts.append((hh_, -delta * share))
+        dB_pts.append((hh_, delta * (1.0 - share)))
+        log("veisto syvyys h %.3f: %.3f -> %.3f (etu %+.4f taka %+.4f H)" % (hh_, cur / H, dd, delta * share / H, delta * (1 - share) / H))
+    dF_c = _ctrl_curve(L, dF_pts) if dF_pts else np.zeros_like(L)
+    dB_c = _ctrl_curve(L, dB_pts) if dB_pts else np.zeros_like(L)
+
+    def field(p, m):
+        """Rungon profiilikenttä pisteille p (N x 3), maski m (N)."""
+        hh = p[:, 2] / H
+        d = np.zeros_like(p)
+        d[:, 0] = p[:, 0] * (np.interp(hh, L, sx_c) - 1.0) * m
+        wb = _smoothstep(-0.02, 0.02, p[:, 1] - np.interp(hh, L, yc))  # 1 takana (+y)
+        d[:, 1] = (np.interp(hh, L, dB_c) * wb + np.interp(hh, L, dF_c) * (1.0 - wb)) * m
+        return d
+
+    D = field(co, mask)
+    # 1b. Jalat: reisi ja pohje kumpikin erikseen, leveys sisäreunan ympäri, syvyys jalan keskitason ympäri.
+    vj = vc.get("jalat")
+    if vj:
+        for sxl in (1.0, -1.0):
+            sv = isbody & (co[:, 2] < 0.50 * H) & (co[:, 0] * sxl > 0.002)
+            xin, xout, yf, yb = slices(co, sv, [lambda s: np.abs(s[:, 0]).min(), lambda s: np.abs(s[:, 0]).max(),
+                                                lambda s: s[:, 1].min(), lambda s: s[:, 1].max()])
+            wl_ = (xout - xin) / H
+            # [h, leveys H] (sisäreunan ympäri), [h, None] (ennallaan) tai [h, None, W] (koko leveys W H: ulkoreuna W / 2,
+            # sisäreuna ja reisirako ennallaan; reiden ulkoreuna kapenee sileästi lantiosta polveen).
+            pts = []
+            for it in vj["leveys"]:
+                hh_ = it[0]
+                if it[1] is not None:
+                    pts.append((hh_, it[1] / np.interp(hh_, L, wl_)))
+                elif len(it) > 2:
+                    pts.append((hh_, (0.5 * it[2] - np.interp(hh_, L, xin) / H) / np.interp(hh_, L, wl_)))
+                else:
+                    pts.append((hh_, 1.0))
+            rt_c = _ctrl_curve(L, pts)
+            rd_c = 1.0 + (rt_c - 1.0) * vj.get("syvyys_osuus", 0.7)
+            if sxl > 0:
+                for hh_, r_ in pts:
+                    log("veisto jalka h %.3f: reisi %.3f -> %.3f (x %.3f), koko leveys %.3f -> %.3f" % (
+                        hh_, np.interp(hh_, L, wl_), np.interp(hh_, L, wl_) * r_, r_, 2 * np.interp(hh_, L, xout) / H,
+                        2 * (np.interp(hh_, L, xin) / H + np.interp(hh_, L, wl_) * r_)))
+            hh = co[sv, 2] / H
+            ycl = np.interp(hh, L, (yf + yb) * 0.5)
+            D[sv, 0] += sxl * (np.abs(co[sv, 0]) - np.interp(hh, L, xin)) * (np.interp(hh, L, rt_c) - 1.0)
+            back = _smoothstep(-0.01, 0.02, co[sv, 1] - ycl)
+            extra = vj.get("pohje_taakse", 0.0) * back * np.interp(hh, L, _ctrl_curve(L, [(0.13, 0.0), (0.22, 1.0), (0.29, 0.0)]))
+            D[sv, 1] += (co[sv, 1] - ycl) * (np.interp(hh, L, rd_c) - 1.0) + extra * H
+    if vc.get("tasoitus", 0):
+        D = _taubin(D, e_body, vc["tasoitus"], keep=~isbody)
+    # 1c. Selkäuurre ja pakarapoimu tasoituksen jälkeen (kapeita, tasoitus veisi ne).
+    hh = co[:, 2] / H
+    behind = co[:, 1] - np.interp(hh, L, yc)  # + = selän puolella
+    vs = vc.get("selkauurre")
+    if vs:
+        hs = vs["h"]
+        band = _smoothstep(hs[0], hs[1], hh) * (1.0 - _smoothstep(hs[2], hs[3], hh))
+        D[:, 1] -= (vs["syvyys"] * H * np.exp(-0.5 * (co[:, 0] / (vs["leveys"] * H)) ** 2) * band
+                    * _smoothstep(0.0, 0.03, behind) * isbody)
+    vg = vc.get("pakarapoimu")
+    if vg:
+        ax = np.abs(co[:, 0]) / H
+        xs_ = vg["x"]
+        lat = _smoothstep(xs_[0], xs_[1], ax) * (1.0 - _smoothstep(xs_[2], xs_[3], ax))
+        # leveys_ala: poimun alapuolen (reiden) leveys; loivempi alareuna ei nosta reiden yläosaa ylöspäin katsovaksi
+        # vaaleaksi vyöksi.
+        sg_g = np.where(hh < vg["h"], vg.get("leveys_ala", vg["leveys"]), vg["leveys"])
+        D[:, 1] -= (vg["syvyys"] * H * np.exp(-0.5 * ((hh - vg["h"]) / sg_g) ** 2) * lat
+                    * _smoothstep(0.01, 0.04, behind) * isbody)
+    co1 = co + D
+
+    # 2. Rinnat profiloidun rungon päälle.
+    if vc.get("rinnat"):
+        _, _, b1, fm1 = measure(co1)
+        yc1 = gauss((fm1 + b1) * 0.5, 0.01)
+        polys = [tuple(pg.vertices) for pg in me.polygons if isbody[list(pg.vertices)].all()]
+        D2 = _breasts(co1, isbody, upper, polys, e_body, H, lambda hh: np.interp(hh, L, yc1), lambda hh: np.interp(hh, L, fm1),
+                      vc["rinnat"])
+        co2 = co1 + D2
+    else:
+        co2 = co1
+    # Symmetria: peilikeskiarvo koko siirrosta (alkuperäinen verkko on symmetrinen).
+    # Pisteet ilman paria pitävät oman siirtonsa (niiden x-siirtoa ei saa nollata).
+    mir = _mirror_index(co)
+    Dt = co2 - co
+    has = mir >= 0
+    Dm = Dt.copy()
+    Dm[has] = Dt[mir[has]]
+    Dm[has, 0] *= -1.0
+    Dt = 0.5 * (Dt + Dm)
+    log("veisto symmetria: %d / %d pisteellä peilipari" % (has.sum(), n))
+    new = co + Dt
+    me.vertices.foreach_set("co", new.ravel())
+    me.update()
+
+    # 3. Luut profiilikentällä (käsivarsien luut eivät liiku). Uudet paikat lasketaan ensin kaikille: yhdistetyn luun pää on
+    # vanhemman häntä, ja peräkkäin asetettuna siirto tulisi kahdesti. Syvyyssuunnassa luu siirtyy etu- ja takapinnan
+    # siirron välillä sen mukaan, missä kohtaa syvyyttä se on (ranka lähellä selkää liikkuu lähes selän mukana, mutta
+    # paksumpi vyötärö kasvattaa rangan ja selän pinnan väliä kuten oikeassa vartalossa).
+    fm_s, b_s = gauss(fm0, 0.01), gauss(b0, 0.01)
+
+    def bone_move(p):
+        d = field(np.array([[p.x, p.y, p.z]]), np.ones(1))[0]
+        hh_ = p.z / H
+        fF, bB = np.interp(hh_, L, fm_s), np.interp(hh_, L, b_s)
+        t = float(np.clip((p.y - fF) / max(bB - fF, 1e-6), 0.0, 1.0))
+        d[1] = np.interp(hh_, L, dF_c) * (1.0 - t) + np.interp(hh_, L, dB_c) * t
+        # Rangan nivelet keskiviivalla hieman eteen (MPFB:n oma spine_02 on vain 2,9 cm selän pinnasta; vaatimus 3 cm).
+        vr = vc.get("ranka_eteen")
+        if vr and abs(p.x) < 0.03 * H:
+            hr = vr["h"]
+            d[1] -= vr["maara"] * H * _smoothstep(hr[0], hr[1], hh_) * (1.0 - _smoothstep(hr[2], hr[3], hh_))
+        return d
+
+    sel(rig)
+    bpy.ops.object.mode_set(mode="EDIT")
+    mw = rig.matrix_world
+    inv = mw.inverted()
+    moves = []
+    for eb in rig.data.edit_bones:
+        if eb.name.startswith(ARM_GROUPS) or eb.name.startswith("clavicle"):
+            continue
+        for attr in ("head", "tail"):
+            p = mw @ getattr(eb, attr)
+            moves.append((eb, attr, inv @ (p + Vector(bone_move(p)))))
+    for eb, attr, q in moves:
+        setattr(eb, attr, q)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    w1, f1, b1, fm1 = measure(new)
+    for lv in (0.48, 0.50, 0.53, 0.56, 0.60, 0.63, 0.65, 0.67, 0.69, 0.72, 0.74, 0.76):
+        log("veisto profiili h %.2f: leveys %.3f -> %.3f, syvyys %.3f -> %.3f" % (
+            lv, np.interp(lv, L, w0) / H, np.interp(lv, L, w1) / H, np.interp(lv, L, b0 - f0) / H, np.interp(lv, L, b1 - f1) / H))
 
 
 def breast_geom(rig, body, neck):
@@ -496,6 +1298,8 @@ def build(kind):
     tpose(rig, base)
     if cfg.get("waist_x", 0.0) > 0.0:
         narrow_waist(rig, base, cfg["waist_x"])
+    if cfg.get("veisto"):
+        veisto(rig, base, cfg["veisto"])
     log("jälkeen: x-väli %.3f..%.3f" % (min(v.co.x for v in base.data.vertices), max(v.co.x for v in base.data.vertices)))
     sel(rig)
     for n in ("upperarm_l", "hand_l"):
