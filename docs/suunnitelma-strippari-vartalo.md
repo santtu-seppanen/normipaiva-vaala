@@ -80,10 +80,20 @@ leivottiin vanhalla ja uudella skriptillä, ja glb:t olivat tavu tavulta samat (
 - **Alaosa `string`** (`_bikini_string`): etulappu, haarakaistale häpyosan alla, kapeneminen stringiksi ja string
   pakaravaossa, sivunauhat solmuineen. Haarakaistaleen puolileveys on häpyosan puolileveys + 11 mm (`m_g`). Nivustaipeen
   kulma rajaa sen kuitenkin enintään 1 mm kulman yli, ja kapeneminen alkaa 10 mm häpyosan takapään jälkeen. String on 10 mm
-  (`s2`). Leivottuna häpyosan peittovara kankaan reunaan on sivuilla 6,3 mm (aiemmin 5,1 mm) ja string pinnalla
-  kapeimmillaan 9,4 mm (aiemmin 8,9 mm). Kokeiltu: kulman yli 3 mm antoi 6,2 mm ja koukut haaran kulmiin, ja 7 mm rikkoi verkon
+  (`s2`). Leivottuna häpyosan peittovara kankaan reunaan on sivuilla 6,4 mm (aiemmin 5,1 mm) ja string pinnalla
+  kapeimmillaan 9,9 mm (aiemmin 8,9 mm). Kokeiltu: kulman yli 3 mm antoi 6,2 mm ja koukut haaran kulmiin, ja 7 mm rikkoi verkon
   (piste z 1,31 m:iin), joten 10 mm:n sivuvara vaatisi haarakaistaleen uudelleen tekemisen. Käyttäjä hyväksyi
   6,3 mm:n sivuvaran (2026-12-22, V-391).
+- **Haaran sileys** (2026-12-22, V-391): `_crotch_strip` järjestää etulapun ja stringin reunaketjut reunaa pitkin (ei x:n
+  mukaan, joka antoi kulmaan ristikkäiset vetoketjukolmiot) ja yhdistää ketjun lähekkäiset pisteet (alle 0,8 mm). Kaistale
+  tasoitetaan 3D:nä: Laplace x:n ja z:n suunnassa, ja pisteet työnnetään c_edge/c_min irti rungosta, jolloin reuna ei jää reiden
+  sisäpinnalle. Kalvo pitää kaistaleen ja reunaketjut paikallaan. Etulapun alakulma ulottuu enintään nivustaipeen harjalle
+  (`ridge`), koska harjan yli laskeutuva kulma taittui laskokseksi. Alakulmat ja kapeneminen tasoitetaan `_untangle`:lla
+  (Laplace ja työntö etäisyyskentän gradientin suuntaan, ei pinnan normaalin suuntaan, joka kapeassa poimussa vie pisteen
+  vastakkaista seinää kohti). Lopuksi `_unflip` kolmioi kulma-alueen ja tasoittaa nurin olevat kolmiot naapureineen. Jos
+  tasoitus ei auta, se yhdistää nurin olevan kolmion lyhimmän särmän. Vaon ylitys alkaa liukuvasti, sillä portaana alkanut
+  siirto käänsi kolmioita nurin, mikä näkyi alta vaaleana läikkänä. Mittari: yli 90°:n taitteita haara-alueella 36 → 0 ja
+  nurin olevia kolmioita 32 → 0. Jäljelle jäi vasemman saumaan loiva 73°:n taite (V-391 b).
 - **Mittaus ja kuvat**: `blender --background --factory-startup --python tools/blender/bikini_mitat.py -- f_strippari.glb
   f_strippari_lisa.glb` (MITTA-rivit) ja `tools/blender/glb_lahikuva.py -- <ulos> 0,0,0.84 0.26 a.glb b.glb` (lähikuvat
   alaosasta; yläosa `0,0,1.24 0.42`). Leivonnan loki: `mikro: piha ... pihan reunasta`, `string: haara ...`.

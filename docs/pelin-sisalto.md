@@ -200,7 +200,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   tarjoaa (tasaisesti heittojen väliin, ensimmäinen ennen ensimmäistä heittoa; humala nousee 6 x 0,12 kuten kaljasta).
   Humala imeytyy pelin aikana: käsi ja kroppa huojuvat enemmän, keskittyminen (oikea nappi) auttaa humalassa vähemmän, ja
   yli 0,3:n humalassa tulee satunnaisia isoja horjahduksia, jotka heilauttavat kuvaa ja tähtäystä (`darts_game.gd`). Pihapingis Santtua vastaan (mailat kannolla) on Street Fighter -tyylinen sivulta
-  nähty ottelu. Kainuun rönttösten leivonta tehdään mökin keittiössä (kolme vaihetta).
+  nähty ottelu; Esc lopettaa sen kesken ilman tulosta (ei tiloja), ja peli jatkuu pihalla. Kainuun rönttösten leivonta tehdään mökin keittiössä (kolme vaihetta).
 - **Helikopterikisa** (`helikopteri_game.gd`): saunan jälkeen (savusauna tai sisäsauna samana päivänä) Santulta voi
   pyytää kisaa laiturilla kerran päivässä. Pelaaja ja Santtu seisovat alasti laiturin päässä kasvot Likaselle ja
   pyörittävät kumpikin omaa lantiotaan; löysät sukuelimet heiluvat fysiikalla, ja temppu mitataan peniksen kärjen
@@ -1368,6 +1368,21 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
       Make on taas harteilla.
       Jos Make alkaa kuristaa kesken esityksen, riisuminen keskeytyy: päällä oleva yläosa jää päälle ja kädessä oleva
       heitetään lavalle; seuraavana päivänä esitys alkaa alusta yläosa päällä.
+      **Kabinetti** (`kabinetti.gd`, `kabinetti_show.gd`): onnistuneen pelastuksen jälkeen tanssija sanoo "Kiitos… tuu
+      kabinettiin, niin kiitän kunnolla.", ja salin perän punaisen samettiverhon edessä E aloittaa yksityisesityksen
+      (samana iltana, kerran päivässä; `_kabinetti_day` tallentuu). Kabinetissa on punainen samettinen nojatuoli, tupsulamppu ja matto.
+      Välikohtaus yhdeksässä vaiheessa (F ohittaa suoraan valintaan): (1) verho aukeaa ja Tiffany kävelee tuolin eteen
+      ("Make kiittää. Ja minä myös."), (2) tanssi kädet pään sivuilla, (3) kierros tuolin ympäri käsi selkänojalla,
+      (4) kumarrus kämmenet käsinojilla, (5) yläosan riisuminen kuten lavalla (laput jäävät), (6) yläosa pyörii kädessä ja
+      lentää pelaajan päähän ("Sopii sulle."), (7) tupsujen pyöritys pelaajan edessä kädet lanteilla: ensin propellit
+      vastakkaisiin suuntiin, sitten samaan suuntaan lantion kiertäessä ympyrää (kuten lavalla, `tupsut.gd`),
+      (8) poskisuukko, kun lamppu himmenee ja musiikki hiljenee, (9) valinta:
+      E **jää vielä hetkeksi** (lamppu sammuu, verho sulkeutuu VARATTU-kyltin kera, "...ja sitten verho vedettiin kiinni.",
+      kello +60 min, mielihyvä +8, stressi helpottaa, Rami ovella: "Aika loppu, Romeo. Ja paita on nurinpäin." ja
+      legendaarinen hetki "Titty Twisterin kabinetti") tai F tai 10 s odotus **kiitä ja lähde** ("Tule toistekin. Make
+      muistaa sut.", kello +30 min). Toisella kerralla alku hyppää tuolin kierrokseen. Yläosan lähdettyä tanssija näkyy
+      edestä nännilappuineen; sisältövahti varmistaa joka ruudulla, että alaosa on päällä ja laput näkyvät aina, kun
+      yläosa on pois (muuten yläosa palaa). Taustalla `slow_stride.ogg`.
       Lavan edessä E: amatööri-illan **tankotanssi** (`tanko_game.gd`, kerran illassa, 20 min): pelaaja tarttuu tankoon
       (käsien IK) ja tekee kuusi liikettä (kävely, keinahdus, tuulimylly, kiipeäminen, palomiehen liuku, kumarrus).
       Liike onnistuu, kun hyppy-näppäintä painaa rytmipalkin vihreällä; humala heiluttaa merkkiä. Yleisö heittää
@@ -1948,7 +1963,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   meno-paluuhinta näkyvät heti, samat luvut kuin taksivalikossa. Kuvaus (rekisterin `opas`, puuttuessa `sub`) näkyy vasta, kun
   kohteessa on käyty (`retki_<id>`) tai siitä on kuultu (rekisterin `kuultu`-ehto: taksikuskin legendat Hanhikivi ja
   Manamansalo); muuten "???". Käydyllä sivulla on KÄYTY-kumileima. Kuvaukset eivät paljasta legendojen ratkaisuja.
-  "→ taksitolppa kartalle" asettaa kompassin taksitolpalle. Selaus A/D, nuolet, rulla ja sivunkulmat; peli on tauolla, Esc tai B sulkee.
+  "→ taksitolppa kartalle" sulkee oppaan ja kertoo ruutuviestillä, että retki lähtee Vaalan matkakeskuksen taksitolpalta
+  (kompassia se ei aseta). Selaus A/D, nuolet, rulla ja sivunkulmat; peli on tauolla, Esc tai B sulkee.
 - **Teeriniemen kalalampi (retki):** taksilla 6 mk (meno-paluu, 15 min suuntaansa) Teeriniemen leirintäalueelle: tukkimökin tiskiltä
   ostetaan kalalupa (8 mk, kerran, tallentuu; hintaan kuuluu vuokraonki ja 8 matoa, jotka eivät kuluta omia matoja). Ilman lupaa lammella
   ei onkea. Istutetussa lammessa (kalat kiertävät näkyvissä) onkiminen on pelin onkimekaniikka (`shore_fish_game.gd`, tila `stocked`):
@@ -2113,8 +2129,8 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
   Lisäksi Teeriniemen kalalampi, Pitkän Tanelin pubivisa, ponkkarin uimakisa, Valentin Vaalan elokuvapäivät, hanttihommat
   ja Kylän tekemisiä (lintu, rönttöset, hedelmäpeli, pajatso, muskelivene, juhannuskokko).
 - **Päiväkirja (O)** ei paljasta mitään etukäteen: luku näkyy, kun siihen päästään, vaihe, kun siitä on kuultu, ja
-  sivutehtävä, kun siitä on kerrottu. Uusista vihjeistä tulee ilmoitus "Päiväkirjaan tuli uutta". Tehtävän alla "→ näytä
-  kartalla" asettaa kompassin: retkitehtävät osoittavat Vaalan matkakeskuksen taksitolpalle.
+  sivutehtävä, kun siitä on kerrottu. Uusista vihjeistä tulee ilmoitus "Päiväkirjaan tuli uutta". Tehtäväpaikkoja
+  päiväkirja ei näytä kartalla: retket lähtevät Vaalan matkakeskuksen taksitolpalta (ks. matkaopas).
 - **Onnelliset loput** (päivä päättyy loppukohtaukseen): viinibileet, mökkibileet, savusaunan löylyt, Kesäillan valssi,
   kolmiomittaus. Ilmoitus "ONNELLINEN LOPPU".
 - **Legendaariset hetket** (saavutukset, peli jatkuu): savusaunan löylyt, lavatanssit, karaokekuningas, kiihdytyksen voittaja, turnajaiskuningas, Mega Mantan kuningas

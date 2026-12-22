@@ -45,6 +45,7 @@ const ENDINGS := [
 	["karolineburg", "Illalliset Karolineburgissa", "Kartanon sali kynttilänvalossa: maljat isännän pöytään, keitto tohtori Lönnrotille ja hiljaa runon aikana. Näin sen on täytynyt mennä, ainakin melkein."],
 	["keisarin_kyyti", "Keisarin kyyti", "Vuosi 1819, metsätie Oulujärven rantaan ja ohjakset sinun käsissäsi. Kuopat kierrettiin, kapulasilta ylitettiin hiljaa, eikä keisarin hattu pudonnut."],
 	["maken_kesyttaja", "Maken kesyttäjä", "Pyyttoni kiristi, ja Vaalan poika kiersi sen auki. Rami tuli tupakalta liian myöhään ja nyökkäsi hyväksyvästi."],
+	["kabinetti", "Titty Twisterin kabinetti", "Make pelastettiin, ja Tiffany kiitti kabinetissa. Mitä tapahtui, jää Maken ja verhojen väliin."],
 	["penkkarit", "Penkkarit Kauppakadulla", "Helmikuu, pakkasta neljätoista astetta ja säkki karkkia rekan lavalla. Lapset saivat, mummot saivat ja lehtori sai yhden."],
 ]
 
