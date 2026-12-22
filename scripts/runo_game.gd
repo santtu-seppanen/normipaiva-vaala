@@ -203,8 +203,10 @@ func _process(delta: float) -> void:
 		"valitse":
 			if Input.is_action_just_pressed("left"):
 				_sel = (_sel + 3) % 4
+				Sfx.nappi("liike")
 			if Input.is_action_just_pressed("right"):
 				_sel = (_sel + 1) % 4
+				Sfx.nappi("liike")
 			if drunk > 0.05:
 				_jitter -= delta
 				if _jitter <= 0.0:
@@ -225,7 +227,7 @@ func _process(delta: float) -> void:
 					_me.play("Idle", 0.4)
 					if n_ok >= OK_MIN:
 						_cheer = 4.0
-						Sfx.play("win", -10.0)
+						Sfx.palaute("voitto", -8.0)
 						Sfx.play("aplodit", -2.0)
 						_say_host("Bravo! %d runoa kolmesta soi oikein. Tervetuloa ensi vuonnakin!" % n_ok, 3.0)
 					else:
@@ -258,17 +260,17 @@ func _resolve(kind: String) -> void:
 	match kind:
 		"ok":
 			_cheer = 1.6
-			Sfx.play("win_small", -6.0)
+			Sfx.palaute("onnistuminen")
 			Sfx.play("aplodit", -9.0)
 			_say_host(KIITOS[_i % KIITOS.size()], 2.4)
 		"riimi":
-			Sfx.play("lose", -12.0)
+			Sfx.palaute("virhe", -4.0)
 			_say_host(RIIMI_VAAN, 2.4)
 		"merkitys":
-			Sfx.play("lose", -12.0)
+			Sfx.palaute("virhe", -4.0)
 			_say_host(MERKITYS_VAAN, 2.4)
 		"muu":
-			Sfx.play("lose", -12.0)
+			Sfx.palaute("virhe", -4.0)
 			_say_host("Hmm. Ei ihan. Oikea sana oli \"%s\"." % rounds[_i][2], 2.4)
 		"henki":
 			Sfx.play("cloth", -8.0)

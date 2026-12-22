@@ -267,7 +267,7 @@ func tick_kajaani(e: bool) -> void:
 func nosta() -> void:
 	loyto_day = game.day
 	(_v.maassa as Node3D).visible = false
-	Sfx.play("pickup", -4.0)
+	Sfx.nappi("poiminta")
 	game.tilat.first("lomamies_baretti", 0.0)
 	game._show_message("Vihreä baretti, tunnus edessä. Kemppaisen nimi on kirjoitettu kuulakärjellä sisäreunaan.", 3.5)
 	if game.kajaani != null:

@@ -370,10 +370,13 @@ func _end(quit: bool) -> void:
 		_say("Lopetit tikanheiton.", 1.5)
 	elif total > _santtu:
 		_say("Yhteensä %d, Santtu %d. Voitit Santun!" % [total, _santtu], 3.0)
+		Sfx.palaute("voitto")
 	elif total == _santtu:
 		_say("Yhteensä %d, Santtu %d. Tasapeli!" % [total, _santtu], 3.0)
+		Sfx.palaute("onnistuminen")
 	else:
 		_say("Yhteensä %d, Santtu %d. Santtu vei tällä kertaa." % [total, _santtu], 3.0)
+		Sfx.palaute("havio")
 	get_tree().create_timer(2.8 if not quit else 0.8).timeout.connect(func() -> void:
 		CamCtl.yaw = _saved_cam[0]
 		CamCtl.pitch = _saved_cam[1]

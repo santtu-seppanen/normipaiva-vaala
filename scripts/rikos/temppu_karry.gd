@@ -627,10 +627,10 @@ func tick(tt: float, dt: float) -> void:
 		if absf(d) <= IKKUNA:
 			o.portti = i + 1
 			o.info = "OSTOSKÄRRYRALLI   portit %d/%d" % [i + 1, PORTTI_S.size()]
-			Sfx.play("pickup", -6.0, 1.0 + 0.12 * i)
+			Sfx.palaute("mittari_ylos")
 			if i + 1 >= PORTTI_S.size():
 				o.vaihe = "maali"
-				Sfx.play("win_small", -6.0)
+				Sfx.palaute("onnistuminen")
 		elif absf(d) < PORTTI_PUOLI + KARRY_PUOLI + TOTSA_R:
 			_kaadu(signf(d), "Tötsä kaatui portilla %d, ja kärry meni nurin." % (i + 1), i * 2 + (1 if d > 0.0 else 0))
 		else:

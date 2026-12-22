@@ -33,11 +33,7 @@ const FILES := {
 	"door_close": [["door_close.ogg"], false],
 	"cloth": [["cloth.ogg"], false],
 	"bike_fall": [["bike_fall.ogg"], false],
-	"win": [["win.ogg"], false],
-	"win_small": [["win_small.ogg"], false],
-	"lose": [["lose.ogg"], false],
 	"alert": [["alert.ogg", "alert_2.ogg"], false],
-	"pickup": [["pickup.ogg", "pickup_2.ogg"], false],
 	"register": [["register_1.ogg", "register_2.ogg"], false],
 	"whoosh": [["swish_1.wav", "swish_3.wav", "swish_5.wav", "swish_8.wav", "swish_10.wav", "swish_12.wav"], false],
 	"wind": [["wind.ogg"], true],
@@ -164,6 +160,27 @@ const FILES := {
 	"sorsa": [["sorsa.ogg"], false],
 	"haulikko": [["haulikko.ogg"], false],  # laukaus
 	"haulikko_lataus": [["haulikko_lataus_0.ogg", "haulikko_lataus_1.ogg"], false],
+	# Käyttöliittymä ja poiminta (soitetaan nappi()- ja viesti()-funktioilla): aitoja äänitteitä 90-luvun esineistä.
+	"liike": [["nappi_liike_nauhuri_1.ogg", "nappi_liike_nauhuri_2.ogg", "nappi_liike_nauhuri_3.ogg", "nappi_liike_nauhuri_4.ogg"], false],  # kohdistin siirtyy: kasettinauhurin pikkunaksu
+	"valinta": [["nappi_valinta_nappain_1.ogg", "nappi_valinta_nappain_2.ogg", "nappi_valinta_nappain_3.ogg", "nappi_valinta_nappain_4.ogg"], false],  # rivi tai nappi: raskas näppäin
+	"puhe": [["nappi_puhe_kirjoituskone_1.ogg", "nappi_puhe_kirjoituskone_2.ogg", "nappi_puhe_kirjoituskone_3.ogg", "nappi_puhe_kirjoituskone_4.ogg"], false],  # vastaus keskustelussa: kirjoituskoneen lyönti
+	"poiminta": [["nappi_poiminta_tasku_1.ogg", "nappi_poiminta_tasku_2.ogg", "nappi_poiminta_tasku_3.ogg"], false],  # tavara taskuun: kangas ja kolahdus
+	"viesti": [["nappi_viesti_kirjoituskone_1.ogg", "nappi_viesti_kirjoituskone_2.ogg", "nappi_viesti_kirjoituskone_3.ogg"], false],  # ruutuviesti: kolme lyöntiä
+	# Palauteäänet (soitetaan palaute()- ja aika()-funktioilla, ei play:llä): humppabändi, ysärikoneet ja pätkät pelin biiseistä.
+	"onnistuminen": [["palaute_onnistuminen_biisi_1.ogg", "palaute_onnistuminen_biisi_2.ogg", "palaute_onnistuminen_biisi_3.ogg", "palaute_onnistuminen_humppa_1.ogg", "palaute_onnistuminen_humppa_2.ogg", "palaute_onnistuminen_humppa_3.ogg", "palaute_onnistuminen_ysari_1.ogg", "palaute_onnistuminen_ysari_2.ogg", "palaute_onnistuminen_ysari_3.ogg"], false],  # hyvä heitto, osuma, myynti, homma tehty
+	"voitto": [["palaute_voitto_biisi_1.ogg", "palaute_voitto_biisi_2.ogg", "palaute_voitto_humppa_1.ogg", "palaute_voitto_humppa_2.ogg", "palaute_voitto_ysari_1.ogg", "palaute_voitto_ysari_2.ogg"], false],  # pelin voitto, pääpalkinto
+	"virhe": [["palaute_virhe_biisi_1.ogg", "palaute_virhe_biisi_2.ogg", "palaute_virhe_biisi_3.ogg", "palaute_virhe_humppa_1.ogg", "palaute_virhe_humppa_2.ogg", "palaute_virhe_humppa_3.ogg", "palaute_virhe_ysari_1.ogg", "palaute_virhe_ysari_2.ogg", "palaute_virhe_ysari_3.ogg"], false],  # ohi, väärä valinta
+	"havio": [["palaute_havio_biisi_1.ogg", "palaute_havio_biisi_2.ogg", "palaute_havio_humppa_1.ogg", "palaute_havio_humppa_2.ogg", "palaute_havio_ysari_1.ogg", "palaute_havio_ysari_2.ogg"], false],  # peli hävitty, jäi kiinni
+	"idea": [["palaute_idea_biisi_1.ogg", "palaute_idea_biisi_2.ogg", "palaute_idea_humppa_1.ogg", "palaute_idea_humppa_2.ogg", "palaute_idea_humppa_3.ogg", "palaute_idea_ysari_1.ogg", "palaute_idea_ysari_2.ogg", "palaute_idea_ysari_3.ogg"], false],  # sivutehtävän ajatus
+	"tehtava": [["palaute_tehtava_biisi_1.ogg", "palaute_tehtava_biisi_2.ogg", "palaute_tehtava_humppa_1.ogg", "palaute_tehtava_humppa_2.ogg", "palaute_tehtava_ysari_1.ogg", "palaute_tehtava_ysari_2.ogg"], false],  # päiväkirjan tehtävä tehty
+	"legenda": [["palaute_legenda_biisi_1.ogg", "palaute_legenda_humppa_1.ogg", "palaute_legenda_humppa_2.ogg", "palaute_legenda_ysari_1.ogg", "palaute_legenda_ysari_2.ogg"], false],  # legendaarinen hetki tai loppu
+	"luku": [["palaute_luku_biisi_1.ogg", "palaute_luku_humppa_1.ogg", "palaute_luku_ysari_1.ogg"], false],  # tarinan luku täynnä
+	"paiva": [["palaute_paiva_biisi_1.ogg", "palaute_paiva_humppa_1.ogg", "palaute_paiva_ysari_1.ogg"], false],  # uusi aamu
+	"vaara": [["palaute_vaara_haitari_1.ogg", "palaute_vaara_humppa_1.ogg", "palaute_vaara_humppa_2.ogg", "palaute_vaara_ysari_1.ogg", "palaute_vaara_ysari_2.ogg"], false],  # poliisi, susi, ratsia
+	"aika": [["palaute_aika_humppa_1.ogg", "palaute_aika_ranne_1.ogg", "palaute_aika_ysari_1.ogg"], false],  # viimeiset sekunnit, sulkemisaika
+	"huono_olo": [["palaute_huono_olo_biisi_1.ogg", "palaute_huono_olo_biisi_2.ogg", "palaute_huono_olo_humppa_1.ogg", "palaute_huono_olo_humppa_2.ogg", "palaute_huono_olo_ysari_1.ogg"], false],  # liikaa kaljaa, väsymys, nälkä, purema
+	"mittari_ylos": [["palaute_mittari_haitari_1.ogg", "palaute_mittari_humppa_1.ogg", "palaute_mittari_ysari_1.ogg"], false],  # maine tai moraali nousee
+	"mittari_alas": [["palaute_mittari_haitari_2.ogg", "palaute_mittari_humppa_2.ogg", "palaute_mittari_ysari_2.ogg"], false],  # ... laskee
 }
 
 
@@ -190,6 +207,7 @@ func _exit_tree() -> void:
 		if c is AudioStreamPlayer:
 			c.stop()
 			c.stream = null
+	_aika_nayte = null
 	_streams.clear()
 
 
@@ -357,6 +375,161 @@ func _limit_loop(p: Node, sound: String, loop_secs: float) -> void:
 	tw.tween_interval(maxf(0.0, loop_secs - 0.4))
 	tw.tween_property(p, "volume_db", -40.0, 0.4)
 	tw.tween_callback(p.queue_free)
+
+
+# --- Palauteäänet ------------------------------------------------------------------
+# Äänet, jotka eivät kuulu ympäristöstä (docs/aanet.md Palauteäänet). Ne ovat pieniä sävelmiä, joten kaksi yhtä aikaa olisi
+# sekamelska: soi yksi kerrallaan. Tasot ovat tiedostoissa, kutsussa vain poikkeama (usein toistuva tai hiljainen paikka).
+
+## Tärkeysjärjestys: yhtä tärkeä tai tärkeämpi katkaisee soivan, vähemmän tärkeä jää pois (tai odottaa, PALAUTE_JONO).
+const PALAUTE_TASO := {"mittari_ylos": 0, "mittari_alas": 0, "aika": 1, "huono_olo": 1, "idea": 1, "onnistuminen": 2, "virhe": 2,
+	"paiva": 2, "tehtava": 3, "voitto": 4, "havio": 4, "vaara": 4, "legenda": 5, "luku": 6}
+## Tarinan äänet eivät katkaise soivaa vaan odottavat vuoroaan (homma tehty -> onnistuminen ja puolen sekunnin päästä tehtävä).
+const PALAUTE_JONO := ["idea", "tehtava", "legenda", "luku"]
+const PALAUTE_RIITTAA := ["voitto", "legenda", "luku"]  # näiden perään ei enää "tehtävä valmis" -ääntä
+const PALAUTE_ODOTUS_MS := 9000  # vanhentunut odottaja jää pois
+const PALAUTE_SAMA_MS := 60  # tämän sisällä tulleet ovat samaa tapahtumaa: vain tärkein kuuluu
+const PALAUTE_PUHE_DB := -5.0  # hahmo puhuu: jingle jää repliikin alle
+
+var _palaute: AudioStreamPlayer
+var _palaute_nimi := ""
+var _palaute_ms := 0  # alkoi
+var _palaute_odottaa := []  # [nimi, db, ms]
+
+
+## Palauteääni tilanteen nimellä (FILES: onnistuminen, voitto, virhe...). db = poikkeama tavallisesta tasosta.
+func palaute(kohta: String, db := 0.0, nayte: AudioStream = null) -> void:
+	var nyt := Time.get_ticks_msec()
+	if _palaute != null:
+		var uusi: int = PALAUTE_TASO[kohta]
+		var soiva: int = PALAUTE_TASO[_palaute_nimi]
+		var sama := nyt - _palaute_ms < PALAUTE_SAMA_MS
+		if (sama and kohta == _palaute_nimi) or (soiva > uusi and (sama or not kohta in PALAUTE_JONO)):
+			return
+		if not sama and soiva > 0 and kohta in PALAUTE_JONO:
+			# Odottamaan jää vain tärkein.
+			if (kohta == "tehtava" and _palaute_nimi in PALAUTE_RIITTAA) \
+					or (not _palaute_odottaa.is_empty() and PALAUTE_TASO[_palaute_odottaa[0]] > uusi):
+				return
+			_palaute_odottaa = [kohta, db, nyt]
+			return
+		_palaute_pois(0.0 if sama else 0.06)
+	var p := AudioStreamPlayer.new()
+	p.bus = "Palaute"
+	p.stream = nayte if nayte != null else stream(kohta)
+	p.volume_db = db + (PALAUTE_PUHE_DB if _voice_player != null and _voice_player.playing else 0.0)
+	add_child(p)
+	p.finished.connect(_palaute_loppui.bind(p))
+	_palaute = p
+	_palaute_nimi = kohta
+	_palaute_ms = nyt
+	p.play()
+
+
+## Soiva palauteääni hiljenee häivyttäen (napsahtamatta) ja vapautuu.
+func _palaute_pois(haivytys: float) -> void:
+	var p := _palaute
+	_palaute = null
+	if haivytys <= 0.0:
+		p.queue_free()
+		p.stop()
+		return
+	var tw := p.create_tween()
+	tw.tween_property(p, "volume_db", -50.0, haivytys)
+	tw.tween_callback(p.queue_free)
+
+
+func _palaute_loppui(p: AudioStreamPlayer) -> void:
+	p.queue_free()
+	if p != _palaute:
+		return
+	_palaute = null
+	var o := _palaute_odottaa
+	_palaute_odottaa = []
+	if o.is_empty() or (o[0] == "tehtava" and _palaute_nimi in PALAUTE_RIITTAA):
+		return
+	if Time.get_ticks_msec() - int(o[2]) < PALAUTE_ODOTUS_MS:
+		palaute(o[0], o[1])
+
+
+# --- Käyttöliittymä ja poiminta ------------------------------------------------------
+# Pienet äänet valikoissa, keskusteluissa ja käsissä (docs/aanet.md). Soivat myös tauolla. Yhdestä tapahtumasta kuuluu yksi:
+# "ota pulla" -vastaus soittaa vain poiminnan, ei sekä vastausta että poimintaa.
+
+const NAPPI_TASO := {"viesti": 0, "liike": 1, "puhe": 2, "valinta": 2, "poiminta": 3}
+const NAPPI_SAMA_MS := 120  # tämän ajan vähemmän tärkeä jää pois (hiiri osuu uuden valikon riviin heti valinnan jälkeen)
+const VIESTI_VALI_MS := 1500  # ruutuviestien naputus korkeintaan näin usein
+const VIESTI_TAUKO_MS := 700  # koko ajan päivittyvä viesti (laskuri) naputtaa vain alussa
+
+var _nappi: AudioStreamPlayer
+var _nappi_nimi := "viesti"
+var _nappi_ms := -100000
+var _nappi_ruutu := -1
+var _viesti_ms := -100000  # soi viimeksi
+var _viesti_kutsu_ms := -100000
+var _viesti_tulossa := false
+
+
+## Käyttöliittymän tai poiminnan ääni: liike, valinta, puhe, poiminta (viesti: viesti()). db = poikkeama tavallisesta tasosta.
+func nappi(kohta: String, db := 0.0, pitch := 1.0) -> void:
+	var nyt := Time.get_ticks_msec()
+	var ruutu := Engine.get_process_frames()
+	var ero: int = NAPPI_TASO[kohta] - NAPPI_TASO[_nappi_nimi]
+	if (ero < 0 and nyt - _nappi_ms < NAPPI_SAMA_MS) or (ero == 0 and ruutu == _nappi_ruutu):
+		return
+	if ruutu == _nappi_ruutu and is_instance_valid(_nappi):
+		_nappi.stop()
+		_nappi.queue_free()
+	var p := AudioStreamPlayer.new()
+	p.bus = "SFX"
+	p.process_mode = Node.PROCESS_MODE_ALWAYS
+	p.stream = stream(kohta)
+	p.volume_db = db
+	p.pitch_scale = pitch
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+	_nappi = p
+	_nappi_nimi = kohta
+	_nappi_ms = nyt
+	_nappi_ruutu = ruutu
+
+
+## Ruutuviesti tuli näkyviin (main.gd _show_message). Ratkaistaan ruudun lopussa: jos samalla tapahtumalla on jo oma ääni
+## (palaute, poiminta, vastaus), viesti on hiljaa.
+func viesti() -> void:
+	var nyt := Time.get_ticks_msec()
+	var jatkuva := nyt - _viesti_kutsu_ms < VIESTI_TAUKO_MS
+	_viesti_kutsu_ms = nyt
+	if jatkuva or _viesti_tulossa or nyt - _viesti_ms < VIESTI_VALI_MS:
+		return
+	_viesti_tulossa = true
+	_viesti_soi.call_deferred()
+
+
+func _viesti_soi() -> void:
+	_viesti_tulossa = false
+	if _palaute != null or Time.get_ticks_msec() - _nappi_ms < NAPPI_SAMA_MS:
+		return
+	_viesti_ms = Time.get_ticks_msec()
+	nappi("viesti", PALAUTE_PUHE_DB if _voice_player != null and _voice_player.playing else 0.0)
+
+
+## Minipelin viimeiset sekunnit: kutsutaan joka ruudussa jäljellä olevalla ajalla (s). Kiihtyvä ääni alkaa niin, että se
+## loppuu ajan loppuessa.
+var _aika_nayte: AudioStream
+var _aika_ed := 0.0
+var _aika_soi := false
+
+
+func aika(jaljella: float) -> void:
+	if _aika_nayte == null or jaljella > _aika_ed + 1.0:  # uusi peli
+		_aika_nayte = stream("aika")
+		_aika_soi = false
+	_aika_ed = jaljella
+	if not _aika_soi and jaljella <= _aika_nayte.get_length() and jaljella > 0.5:
+		_aika_soi = true
+		palaute("aika", 0.0, _aika_nayte)
 
 
 ## Sijainnillinen ääni, joka seuraa annettua solmua.

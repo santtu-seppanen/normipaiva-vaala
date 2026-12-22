@@ -471,7 +471,7 @@ func _land() -> void:
 		Sfx.play("rattle", -4.0, 0.9)
 		_end_reel("Vedit ylös %s. Ei syötävää." % Mokki.FISH_JUNK.pick_random())
 		return
-	Sfx.play("win_small", -4.0)
+	Sfx.palaute("onnistuminen")
 	catch.append({"nom": _fish.nom, "name": _fish.name, "kg": _fish.kg})
 	var big := " Komea!" if _fish.nom == "hauki" or _fish.kg > 1.5 else ""
 	_end_reel("Sait %s! %s kg.%s" % [_fish.name, ("%.1f" % _fish.kg).replace(".", ","), big])

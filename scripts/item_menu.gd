@@ -76,15 +76,18 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			if i < _items.size():
 				visible = false
+				Sfx.nappi("valinta")
 				chosen.emit(_items[i][0])
 			return
 	if not visible or not (event is InputEventMouseButton) or not event.pressed or _items.is_empty():
 		return
 	if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 		_sel = (_sel - 1 + _items.size()) % _items.size()
+		Sfx.nappi("liike")
 		_refresh()
 	elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 		_sel = (_sel + 1) % _items.size()
+		Sfx.nappi("liike")
 		_refresh()
 
 
@@ -93,12 +96,15 @@ func _process(_delta: float) -> void:
 		return  # avaava E-painallus ei saa heti valita
 	if Input.is_action_just_pressed("forward"):
 		_sel = (_sel - 1 + _items.size()) % _items.size()
+		Sfx.nappi("liike")
 		_refresh()
 	elif Input.is_action_just_pressed("back"):
 		_sel = (_sel + 1) % _items.size()
+		Sfx.nappi("liike")
 		_refresh()
 	elif Input.is_action_just_pressed("interact"):
 		visible = false
+		Sfx.nappi("valinta")
 		chosen.emit(_items[_sel][0])
 	elif Input.is_action_just_pressed("bell"):
 		visible = false

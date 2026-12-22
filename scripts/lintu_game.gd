@@ -459,7 +459,7 @@ func _avaa_kirja() -> void:
 
 func _valitse_siirto(d: int) -> void:
 	_valittu = posmod(_valittu + d, _valinnat.size())
-	Sfx.play("pickup", -14.0, 1.4)
+	Sfx.nappi("liike")
 	_paivita_kirja()
 
 
@@ -475,11 +475,11 @@ func valitse(i: int) -> void:
 			_r.oikein.append(oikea)
 		if oikea == "saaksi":
 			_r.saaksi = true
-		Sfx.play("win_small", -6.0)
+		Sfx.palaute("onnistuminen")
 		_say("Muistikirjaan: %s ✓" % LAJIT[oikea].nimi + (" Harvinainen näky Oulujärvellä!" if oikea == "saaksi" else ""), 3.5)
 	else:
 		_r.vaarin += 1
-		Sfx.play("lose", -12.0)
+		Sfx.palaute("virhe", -4.0)
 		_say("Pyyhit merkinnän: se oli %s." % LAJIT[oikea].merkki, 5.0)
 	_state = "katse"
 	_paivita_kirja()

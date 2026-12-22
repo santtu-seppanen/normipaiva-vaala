@@ -313,7 +313,7 @@ func _lisaa(n: int, syy: String) -> void:
 	_piilo_t = 0.0
 	_pudotus_t = 0.0
 	if tahdet > ennen:
-		Sfx.play("alert", -2.0, 0.9 + 0.05 * tahdet)
+		Sfx.palaute("vaara")
 		if syy != "":
 			game._show_message(syy, 2.0)
 	_paivita_jahtaaja()

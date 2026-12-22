@@ -408,7 +408,7 @@ func _sim(delta: float) -> void:
 			_c.mieli = float(_c.mieli) - delta / 30.0
 			if float(_c.mieli) <= 0.0:
 				_say("Ei tässä koko päivää jouda seistä.", 2.5)
-				Sfx.play("lose", -12.0)
+				Sfx.palaute("virhe", -4.0)
 				_lahde(false)
 
 
@@ -419,7 +419,7 @@ func _sappi_paljastuu() -> void:
 	if _astiat.has("herkkutatti"):
 		(_astiat["herkkutatti"][0] as Node3D).visible = false
 	_say("Hei, tuohan on sappitatti! Tumma verkko ja punertavat pillit. Pane tatit pois, ennen ku joku syö!", 5.0)
-	Sfx.play("lose", -8.0)
+	Sfx.palaute("virhe")
 	_shake = 0.6
 	_lahde(false)
 
@@ -542,7 +542,7 @@ func _tarjoa(hinta: float) -> void:
 		return
 	# Liian kallis: asiakas korottaa puoliväliin rajaansa ja kärsivällisyys vähenee.
 	_c.mieli = float(_c.mieli) - 1.0 / (float(ASIAKKAAT[_c.tyyppi].karsiv) + 0.5)
-	Sfx.play("lose", -14.0, 1.2)
+	Sfx.palaute("virhe", -6.0)
 	_shake = 0.4
 	if float(_c.mieli) <= 0.0:
 		_say(LAHTEE[_rng.randi_range(0, LAHTEE.size() - 1)], 2.5)
@@ -614,7 +614,7 @@ func _finish() -> void:
 		return
 	_over = true
 	_busy = 1.0
-	Sfx.play("win_small" if _tulot > 0.0 else "pickup", -6.0)
+	Sfx.palaute("onnistuminen" if _tulot > 0.0 else "virhe")
 	_me.play("Idle", 0.3)
 	_update_view()
 

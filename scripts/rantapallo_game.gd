@@ -126,7 +126,7 @@ func _process(delta: float) -> void:
 				if _score.max() >= WIN_AT:
 					_phase = "over"
 					_t = 0.0
-					Sfx.play("win_small" if _score[0] > _score[1] else "lose", -4.0)
+					Sfx.palaute("onnistuminen" if _score[0] > _score[1] else "havio")
 				else:
 					_reset_play()
 					_phase = "play"
@@ -199,7 +199,7 @@ func _move_ball(delta: float) -> void:
 	if _ball.y > GROUND - BALL_R:
 		_ball.y = GROUND - BALL_R
 		if _bv.y > 120.0:
-			Sfx.play("pickup", -16.0, 0.5)
+			Sfx.play("isku", -18.0, 0.7)
 			MG.sparks_burst(_sparks, Vector2(_ball.x, GROUND), Color(0.93, 0.82, 0.55), 4)
 		_bv.y = -_bv.y * 0.6 if _bv.y > 120.0 else 0.0
 		_bv.x *= 1.0 - 1.8 * delta  # hiekka jarruttaa
@@ -213,7 +213,7 @@ func _move_ball(delta: float) -> void:
 			else:
 				_ball.y = CROSSBAR + BALL_R + 5.0
 				_bv.y = absf(_bv.y) * 0.55
-			Sfx.play("pickup", -10.0, 0.6)
+			Sfx.play("bike_clunk", -10.0)
 	if _ball.y > CROSSBAR + 5.0:
 		if _ball.x < 70.0:
 			_goal(1)
@@ -248,9 +248,9 @@ func _hit_body(p: Dictionary) -> void:
 		_bv = Vector2(p.face * 760.0, -420.0) + Vector2(p.vx * 0.3, 0)
 		_shake = 0.25
 		MG.sparks_burst(_sparks, _ball, Color(0.93, 0.82, 0.55), 12)
-		Sfx.play("pickup", -5.0, 0.9)
+		Sfx.play("isku", -6.0, 0.9)
 	else:
-		Sfx.play("pickup", -14.0, 1.1)
+		Sfx.play("isku", -16.0, 1.1)
 	if _bv.length() > 1100.0:
 		_bv = _bv.normalized() * 1100.0
 

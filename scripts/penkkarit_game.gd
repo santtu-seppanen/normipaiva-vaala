@@ -1022,7 +1022,7 @@ func tick(delta: float) -> void:
 			if _pt > 4.5 and _flying.is_empty():
 				_phase = "loppu"
 				_pt = 0.0
-				Sfx.play("win" if _frac() >= float(GRADES[1][0]) else "win_small", -8.0)
+				Sfx.palaute("voitto" if _frac() >= float(GRADES[1][0]) else "onnistuminen")
 		"loppu":
 			if (bot and _pt > 0.8) or (not bot and not auto and _pt > 1.0 and Input.is_action_just_pressed("interact")):
 				_end(false)
@@ -1267,7 +1267,7 @@ func _score(pts: int, label: String, p: Vector3, stat: String) -> void:
 	var col := Color(0.5, 0.95, 0.5) if pts > 0 else (Color(1.0, 0.45, 0.4) if pts < 0 else Color(0.85, 0.88, 0.95))
 	_pops.append({"pos": p + Vector3(0, 1.2, 0), "text": txt, "col": col, "t": 0.0})
 	if pts > 0:
-		Sfx.play("pickup", -12.0, 1.0 + pts * 0.08)
+		Sfx.nappi("puhe", 0.0, 1.0 + pts * 0.04)
 	elif pts < 0 and label == "päähän":
 		Sfx.play("punch", -14.0, 1.6)
 

@@ -511,10 +511,10 @@ func _luukku_step(delta: float) -> void:
 			return
 		if Input.is_action_just_pressed("forward") or Input.is_action_just_pressed("left"):
 			_sel = (_sel + _opts.size() - 1) % _opts.size()
-			Sfx.play("pickup", -16.0, 1.6)
+			Sfx.nappi("liike")
 		if Input.is_action_just_pressed("back") or Input.is_action_just_pressed("right"):
 			_sel = (_sel + 1) % _opts.size()
-			Sfx.play("pickup", -16.0, 1.6)
+			Sfx.nappi("liike")
 		for k in _opts.size():
 			if Input.is_key_pressed(KEY_1 + k):
 				_sel = k
@@ -1134,10 +1134,10 @@ func _name_step() -> void:
 	var n := people.size()
 	if Input.is_action_just_pressed("forward") or Input.is_action_just_pressed("left"):
 		_sel = (_sel + n - 1) % n
-		Sfx.play("pickup", -16.0, 1.6)
+		Sfx.nappi("liike")
 	if Input.is_action_just_pressed("back") or Input.is_action_just_pressed("right"):
 		_sel = (_sel + 1) % n
-		Sfx.play("pickup", -16.0, 1.6)
+		Sfx.nappi("liike")
 	var pick := -1
 	for k in n:
 		if Input.is_key_pressed(KEY_1 + k):
@@ -1162,7 +1162,7 @@ func _name_pick(pick: int) -> void:
 		if rules.get("mansikka", false):
 			strawberries += 1
 			_puff(me.pos + Vector2(0, -0.9), "+ mansikka!", Color(1.0, 0.45, 0.5), true, 2.0)
-			Sfx.play("pickup", -6.0, 1.4)
+			Sfx.palaute("onnistuminen", -3.0)
 	else:
 		licks += 1
 		_lick = {"kind": "me_self", "who": poked}

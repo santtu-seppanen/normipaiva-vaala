@@ -408,7 +408,7 @@ func choose(id: String) -> bool:
 			game.beers += PALKKA_PULLOT
 			game.tilat.add("moraali", 0.1)
 			game.tilat.first("pilluralli_kassi", 0.3)
-			Sfx.play("pickup", -4.0)
+			Sfx.nappi("poiminta")
 			if game.kajaani != null:
 				game.kajaani.walker.set_carrying(false)
 			game._talk_box.reply(KIITOS, game._talk_options(), "Palkka: %d pulloa olutta (kannossa %d). T juo." % [PALKKA_PULLOT, game.beers])
@@ -421,7 +421,7 @@ func choose(id: String) -> bool:
 			else:
 				game.money -= KASSI_HINTA
 				kassi = true
-				Sfx.play("pickup", -4.0)
+				Sfx.nappi("poiminta")
 				if game.kajaani != null:
 					game.kajaani.walker.set_carrying(true)
 				game._talk_box.reply("Kymppikassi, %s. Painava on, kanna alhaalta." % game._eur(KASSI_HINTA), game._talk_options(),

@@ -295,8 +295,10 @@ func _playing() -> void:
 		_sel = clampi(_sel, 0, hand.size() - 1)
 		if Input.is_action_just_pressed("left"):
 			_sel = maxi(0, _sel - 1)
+			Sfx.nappi("liike")
 		if Input.is_action_just_pressed("right"):
 			_sel = mini(hand.size() - 1, _sel + 1)
+			Sfx.nappi("liike")
 		if _pressed() and hand[_sel] in game.legal(0):
 			_play(0, hand[_sel])
 		return
@@ -347,7 +349,7 @@ func _end_hand() -> void:
 		"  %s: %s." % [who, Tuppi.RASY[game.rasy[lt]]]]
 	if _result.tuppeen:
 		_story = "%s %s PANTU TUPPEEN!" % [_story, who.to_upper()]
-		Sfx.play("lose" if lt == 0 else "win", -4.0)
+		Sfx.palaute("havio" if lt == 0 else "voitto")
 		return
 	# Hävinnyt pari riisuu: hahmot uudelleen riisuttuina ja kummallekin oma repliikki.
 	Sfx.play("cloth", -2.0, 0.9)

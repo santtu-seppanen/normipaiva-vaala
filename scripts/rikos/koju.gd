@@ -152,7 +152,7 @@ func choose(id: String) -> bool:
 		"koju_osat":
 			vahvistin = true
 			osat_day = game.day
-			Sfx.play("pickup", -4.0)
+			Sfx.nappi("poiminta")
 			game._talk_box.reply(VAHVISTIN, game._talk_options(), "Vahvistin reppuun. Jarno ja porukka ovat parkissa 18–24.")
 		"koju_vahvistin":
 			vahvistin = false

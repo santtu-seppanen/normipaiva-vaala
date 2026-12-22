@@ -80,6 +80,7 @@ func _process(delta: float) -> void:
 				_t = 0.0
 				_meter.visible = true
 		"wrestle":
+			Sfx.aika(TIME - _t)
 			_wrestle(delta)
 		"result":
 			if _t > 3.2:
@@ -128,7 +129,7 @@ func _finish() -> void:
 	_t = 0.0
 	var won := _angle > 0.0
 	Sfx.play("punch_heavy", -4.0)
-	Sfx.play("win_small" if won else "lose", -4.0)
+	Sfx.palaute("onnistuminen" if won else "havio")
 	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2) if won else Color(0.85, 0.08, 0.08))
 	_title.text = "VOITIT!" if won else "HÄVISIT!"
 	_info.text = "Tero tarjoaa kierroksen." if won else "Sinä tarjoat kierroksen."

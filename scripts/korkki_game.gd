@@ -399,7 +399,7 @@ func _next_turn() -> void:
 		_say = "%s Sää voitit %s, %s %d." % ["Pino on tyhjä." if _caps.is_empty() else "Kierrokset loppui, omat panokset takaisin.",
 			_kpl(_won_me.size()), opp_name, _won_teen.size()]
 		_say_t = 99.0
-		Sfx.play("win_small" if _won_me.size() >= _won_teen.size() else "lose", -4.0)
+		Sfx.palaute("onnistuminen" if _won_me.size() >= _won_teen.size() else "havio")
 		get_tree().create_timer(2.6).timeout.connect(_end.bind(false))
 		return
 	_turn = "teini" if _turn == "me" else "me"
