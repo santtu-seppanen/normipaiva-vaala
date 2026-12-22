@@ -55,7 +55,7 @@ ovi `autonovi`. Hyppy veteen `molskahdus`, roiskeet `roiske`.
 **Minipelit.** Naulaus `vasara_metalli`, osuma puuhun `vasara`, halko halkeaa `halko`, kala vie siimaa `kela`, airot, melat, uinti
 ja kalan pyristely `airo` ja `airo_kova`, lyönti vartaloon `isku`, pingispallo `pingis`, aplodit pienessä tilassa `aplodit` ja
 salissa `aplodit_sali`, radion jääkiekkoyleisö `yleiso`, kinojen kone `projektori`, Keisarintien kiesit `hevonen`, haulikko
-`haulikko` ja `haulikko_lataus`, karhu ja hirvi omina ääninään, ampiaispesä `ampiaiset` ja pisto `ampiainen`.
+`haulikko` ja `haulikko_lataus`, karhu omalla äänellään, susi hidastettuna koirana (V-502), ampiaispesä `ampiaiset` ja pisto `ampiainen`.
 
 ## Palauteäänet
 
