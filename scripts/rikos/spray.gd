@@ -885,7 +885,7 @@ func testi(_arg: String) -> void:
 			if _kahvit_kaynnissa or not hilma_torkkuu():
 				_vika("%s: kahvit eivät päättyneet tai Hilma ei torku" % miten)
 		print("SPRAY %s -> palkittu %s, maine %.0f -> %.0f" % [miten, palkittu, maine0, game.maine])
-		if miten == "kokeilu" and (palkittu or game.maine != maine0 - MAINE):
+		if miten == "kokeilu" and (palkittu or game.maine != maxf(0.0, maine0 - MAINE)):  # uusi peli alkaa maineesta 0
 			_vika("kokeilu: palkinto tai maine väärin")
 		if miten != "kokeilu" and not palkittu:
 			_vika("%s: pullaa ei saatu" % miten)
