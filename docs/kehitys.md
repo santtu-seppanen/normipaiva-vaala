@@ -377,6 +377,23 @@ joten ajo vie n. 5–10 min ohjelmistopiirrolla (`GODOT_AIKARAJA=1500`). Kuvia o
 ylhäältä neljästä tanssin hetkestä (asento A, B ja siirtymät) ja lähikuva käärmeen päästä. Käärme on köysi luurangon
 avaruudessa: häntä ja kaula kiinteillä kierteillä kyynärvarsien ympäri, väli pehmeillä tukipisteillä olilla ja niskassa
 ja vartalon kappaleiden pinnalla (`Lapimenot.parts`), pää ohjattu kuutiollisella Bézier-kaarella katsesuuntaan.
+Rivi `KAARME SYVYYS vapaat … pinnatut … mm` on suurin läpimeno kappaleisiin tanssin aikana (`pyyttoni.gd syvyys`);
+lähtötaso 55 ja 88,4 mm (suurin mitattu 2026-12-22, `main.gd KAARME_SYVYYS_MM`), TESTI VIKA, jos yli 2 mm syvemmällä. Luku vaihtelee
+ajosta toiseen (30–54 ja 38–88 mm) tanssijan satunnaisen lepoasennon vaiheen mukaan; samalla vaiheella kuristusta varten tehty
+muutos ei muuttanut tanssia (vanha ja uusi koodi rinnakkain kolmella vaiheella: samat luvut 0,1 mm:n tarkkuudella).
+Kiinteät pisteet lasketaan mukaan, ja syvyys on karkea (V-303): se on regressioraja, ei ihon läpimeno.
+
+`--scene=kaarme_kuristus` (moduuli `tools/testit/kaarme_kuristus.gd`): Maken kuristus Titty Twisterissä alusta loppuun:
+1 laukaisuehdot (klo, päivä, busy, tanko, ajastin, sammumissuoja), 2 ennakko ja kierre (`KUR siirtymä`- ja `KUR kierre`
+-rivit: ihon läpimeno enintään 5 mm paistetusta verkosta `pyyttoni.gd syvyys_iho`, kierroksia vähintään 1, venymä,
+kierrosten väli, nopeus, kämmenten rako), 3 vastaamatta jättäminen (Rami), 4 poistuminen kesken ja uusi päivä, 7 happi
+loppuu ja luovutus, 5 pelastus botilla ja ohjaimen säännöt (`KUR RAJAUS`: kaula keskellä, kierre 85–165 px, päät ja
+käsi ruudulla; `KUR KESTO`), 6 palkinnot, alennus tiskillä, reppu ja tallennus.
+Kuvat `<polku>_kur_*.png` (noin 40). Ympäristö: `KUR_OSAT=2,5` ajaa vain osat,
+`KURISTUS_VIDEO=1 tools/testit/aja.sh --video scene kaarme_kuristus` tekee videon hälytyksestä pelastukseen botin pelaamana.
+Käärmeen kierre: kaulan, hiusten, hartioiden ja rinnan pinta mitataan kerran paistetusta verkosta kulma- ja korkeustauluihin
+(`pyyttoni.gd _mittaa_kaula`, noin 80 ms), joissa putken säde on mukana; kierre on venymätön spiraali, joka sulkeutuu ja kuoriutuu.
+`KAARME_LOKI=1` tulostaa taulut.
 
 `--scene=amatoori_asu`: amatööri-illan esiintymisasu (`amatoori_asu.gd`, `shaders/nahka.gdshader`): Titty Twisteriin,
 lavalle (`_on_kbaari_acted("lava")`), tarkistaa baarimikon repliikin "Esiintymisasu tulee talon puolesta." (kupla ja

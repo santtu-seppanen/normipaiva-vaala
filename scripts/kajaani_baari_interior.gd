@@ -12,6 +12,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
 const Kaarmetanssi := preload("res://scripts/kaarmetanssi.gd")
+const MakenKuristus := preload("res://scripts/maken_kuristus.gd")
 
 const HALF := Vector2(7.5, 4.6)
 const SEAT_Y := 0.48  # _chair: istuimen yläpinta
@@ -20,6 +21,11 @@ const NAMES := {"domino": "DOMINO", "marilyn": "MARILYN", "kympin_paikka": "KYMP
 const STAGE := Rect2(-7.5, -3.4, 3.9, 5.6)
 const STAGE_Y := 0.4
 const POLE := Vector3(-5.6, 0, -0.6)
+## Strippari: oma veistetty runko f_strippari (malli B, luo_hahmot.py veisto; docs/suunnitelma-strippari-vartalo.md), kiiltävät
+## mustat kolmiobikinit, mustat sandaalit, kultaiset korvarenkaat, rusketus. bust: kosketuksen rintaraja (Elastic.part_limit).
+const STRIPPARI_LOOK := {"model": "female", "mpfb_kind": "f_strippari", "shirt": Color(0.05, 0.03, 0.05), "pants": Color(0.05, 0.03, 0.05),
+	"shoes": Color(0.05, 0.03, 0.05), "string_bikini": true, "shoe": "sandaali", "glam": true, "glam_hat": false, "bust": 1.8, "bulk": -0.15,
+	"skin": Color(1.0, 0.95, 0.9), "hair": "Hair_Long", "hair_color": Color(0.95, 0.85, 0.55), "height": 1.7, "shine": 0.95, "body_hair_amt": 0.0}
 const ENTER_LINES := {
 	"domino": "No terve. Portaissa on liukasta, kato jalkoihis.",
 	"marilyn": "Iltaa! Tanssilattia on vapaa, ja tiskillä palvellaan.",
@@ -80,6 +86,7 @@ var _tube: OmniLight3D
 var stage_dancer: Node3D  # Titty Twisterin tanssija (piiloon amatööriesityksen ajaksi)
 var stage_snake: Node  # tanssijan käärmetanssi (kaarmetanssi.gd)
 var bouncer: Node3D
+var kuristus: Node  # Maken kuristus: hälytys ja portsari (maken_kuristus.gd)
 var _chat_t := 6.0
 var _t := 0.0
 
@@ -132,6 +139,8 @@ func enter() -> void:
 		_bubbles[who].text = ""
 	active = true
 	busy = false
+	if kuristus != null and kuristus.halytys:
+		kuristus.nollaa(true)
 	_enter_frame = Engine.get_process_frames()
 	walker.position = (spots.ovi[0] as Vector3) + Vector3(-0.8, 0, -0.6)
 	walker.rotation.y = B.yaw_to(Vector3(-1, 0, -0.6))
@@ -141,6 +150,8 @@ func enter() -> void:
 
 func leave() -> void:
 	active = false
+	if kuristus != null and kuristus.halytys:
+		kuristus.nollaa(true)
 	if walker != null:
 		walker.controls_enabled = false
 
@@ -181,7 +192,7 @@ func _process(delta: float) -> void:
 	if not active or busy or not walker.controls_enabled:
 		hint = ""
 		return
-	_chat_t -= delta
+	_chat_t -= delta if kuristus == null or not kuristus.halytys else 0.0  # hälytyksen aikana vain maken_kuristus.gd:n huudot
 	if _chat_t <= 0.0:
 		_chat_t = randf_range(9.0, 16.0)
 		if randf() < 0.3:
@@ -553,7 +564,11 @@ func _build_titty() -> void:
 	for y: float in [STAGE_Y + 0.01, _wall_h() - 0.02]:
 		var flange := B.mesh(self, B.cyl(0.08, 0.08, 0.03, 16), POLE + Vector3(0, y, 0), Color.WHITE)
 		flange.material_override = pm
-	B.mesh(self, B.boxm(Vector3(STAGE.size.x + 0.4, 0.12, STAGE.size.y + 0.4)), sc + Vector3(0, _wall_h() - 0.06, 0), Color(0.06, 0.05, 0.06))  # valoraide
+	# Valoraide: alapinta näkyy vain alhaalta (lavan kamerat), jotta salin yläkamera näkee lavalle ja tanssijan.
+	var raide := B.mesh(self, PlaneMesh.new(), sc + Vector3(0, _wall_h() - 0.12, 0), Color(0.06, 0.05, 0.06))
+	(raide.mesh as PlaneMesh).size = Vector2(STAGE.size.x + 0.4, STAGE.size.y + 0.4)
+	raide.rotation.x = PI
+	B.mesh(self, B.boxm(Vector3(0.05, 0.12, STAGE.size.y + 0.4)), Vector3(STAGE.end.x + 0.2, _wall_h() - 0.06, sc.z), Color(0.06, 0.05, 0.06))
 	# Neonputket seinillä ja verhot lavan sivuilla.
 	for z: float in [STAGE.position.y + 0.1, STAGE.end.y - 0.1]:
 		B.mesh(self, B.boxm(Vector3(STAGE.size.x - 0.4, 2.4, 0.08)), Vector3(sc.x, STAGE_Y + 1.2, z), Color(0.45, 0.02, 0.1))
@@ -682,15 +697,14 @@ func _build_people() -> void:
 				"hair": "Hair_Buzzed", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.92, "bulk": 0.6, "shoulders": 0.6, "muscle": 0.4},
 				Vector3(HALF.x - 1.6, 0, HALF.y - 1.9), Vector3(-1, 0, 0))
 			_people.append(bouncer)
-			# Strippari: oma veistetty runko f_strippari (malli B, luo_hahmot.py veisto; docs/suunnitelma-strippari-vartalo.md), kiiltävät mustat
-			# kolmiobikinit, mustat sandaalit, kultaiset korvarenkaat, rusketus. bust: kosketuksen rintaraja (Elastic.part_limit).
-			stage_dancer = _stand({"model": "female", "mpfb_kind": "f_strippari", "shirt": Color(0.05, 0.03, 0.05), "pants": Color(0.05, 0.03, 0.05),
-				"shoes": Color(0.05, 0.03, 0.05), "string_bikini": true, "shoe": "sandaali", "glam": true, "glam_hat": false, "bust": 1.8, "bulk": -0.15,
-				"skin": Color(1.0, 0.95, 0.9), "hair": "Hair_Long", "hair_color": Color(0.95, 0.85, 0.55), "height": 1.7, "shine": 0.95, "body_hair_amt": 0.0},
+			stage_dancer = _stand(STRIPPARI_LOOK,
 				POLE + Vector3(0.55, STAGE_Y, 0.2), Vector3(1, 0, 0.3), "Dance")
 			_dancers.append(stage_dancer)
 			stage_snake = Kaarmetanssi.new()  # käärmetanssi pyyttonin kanssa
 			stage_snake.setup(stage_dancer)
+			kuristus = MakenKuristus.new()
+			add_child(kuristus)
+			kuristus.setup(self)
 			var looks := [
 				{"shirt": Color(0.35, 0.35, 0.4), "pants": Color(0.2, 0.22, 0.35), "shoes": Color(0.1, 0.08, 0.06), "shoe": "tyokenka",
 					"hair": "Hair_SimpleParted", "hair_color": Color(0.4, 0.32, 0.22), "beard": true, "height": 1.78, "belly": 0.6},
