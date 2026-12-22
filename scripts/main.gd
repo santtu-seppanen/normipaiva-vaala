@@ -3588,16 +3588,18 @@ func _start_korkkilapsy() -> void:
 	var g := KorkkiGame.new()
 	g.drunk = tilat.value("humala")
 	for k in mine:
-		g.stack.append({"key": k, "up": false})
+		g.stack.append({"key": k, "up": false, "oma": true})
 		g.stack.append({"key": Korkit.roll("kalja" if randf() < 0.5 else "limu", _korkki_rng, _juhannus()), "up": false})
-	# Pelipaikka teinien vierestä pihalle päin, asfaltin korkeudella; kävelijä piiloon (oma kyykkyhahmo pelissä).
+	# Pelipaikka teinien vierestä pihalle päin, maan pinnalla (pihan nurmi); kävelijä piiloon (oma kyykkyhahmo pelissä).
 	var spot: Vector3 = vl.yard_teens_pos + out * 3.0
 	spot.y = vl.h(spot.x, spot.z)
 	g.face = out
 	g.position = spot
+	g.ground = vl.h
 	mopo_trip.stop()
 	if is_instance_valid(mopo_trip.on_foot):
 		mopo_trip.on_foot.visible = false
+	walker_out.controls_enabled = false  # A/D ja hyppy ovat pelin näppäimiä: piilotettu kävelijä ei saa liikkua (_mopo_resume palauttaa)
 	_hud.visible = false
 	CamCtl.free_mouse = true
 	tilat.first("korkkilapsy", 0.3)
@@ -21400,7 +21402,7 @@ func _maybe_screenshot() -> void:
 			return
 		"tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_helena", "tarina_kamppa", "kamppa_sisa", "muutto", \
 				"tarina_kajaani", "kajaani_tehdas", "kajaani_koju", "kajaani_kuriiri", "kajaani_helena", "tarina_muutto", "oma_auto", \
-				"omakotitalo", "lintubongaus", "marjaostaja", "metsa_poiminta", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit":
+				"omakotitalo", "lintubongaus", "marjaostaja", "metsa_poiminta", "torimyynti", "sotku", "bingo", "kirjastoauto", "keitto", "suvivirsi", "sulku", "vala", "vaalihuone", "soittokunta", "lehdenjako", "eu_hakemus", "salibandy", "karolineburg", "keisarin_kyyti", "penkkarit", "korkkilapsy":
 			# Mopon avaimet ja näytös I (tools/testit/tarina_mopo.gd, #160): lukot, lato, avaimet, tallennus ja vanha tallennus.
 			# tarina_paapeli (#167): näytös I alusta avaimiin vaihe kerrallaan ja luottamuksen tasapaino.
 			# tarina_vaala (#169): luku 4 Vaala, työkkärin kortti ja elokuvapäivien uusi peli.
