@@ -9,6 +9,7 @@ signal finished(pos: Vector3)
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const L := 7.0              # rungon pituus
 const W := 2.4              # leveys
@@ -73,13 +74,11 @@ func _ready() -> void:
 	_cam.far = 1500.0
 	add_child(_cam)
 	_cam.current = true
-	_engine = AudioStreamPlayer.new()
-	_engine.stream = Sfx.stream("engine")
-	_engine.bus = "SFX"
-	_engine.volume_db = -8.0
-	_engine.pitch_scale = 0.5
-	add_child(_engine)
+	# Starttimoottori ja V8 käyntiin; tyhjäkäynti häivytetään sen alta esiin.
+	Sfx.play("muskelivene_kaynnistys", -2.0)
+	_engine = Moottori.soitin(self, "vene", -30.0)
 	_engine.play()
+	create_tween().tween_property(_engine, "volume_db", -4.0, 1.2).set_delay(0.8)
 	_build_ui()
 	_apply_pose(0.0)
 	_cam.position = _cam_target()
@@ -445,7 +444,7 @@ func _drive(delta: float) -> void:
 	_pitch = lerpf(_pitch, tp, 1.0 - exp(-4.0 * delta))
 	var troll := clampf(_turn_v * _speed * 0.045, -0.35, 0.35) + sin(_t * 1.3) * 0.015 * drunk
 	_roll = lerpf(_roll, troll, 1.0 - exp(-4.0 * delta))
-	_engine.pitch_scale = lerpf(_engine.pitch_scale, 0.5 + 0.9 * frac + 0.15 * absf(fwd_in), 1.0 - exp(-5.0 * delta))
+	Moottori.kierrokset(_engine, lerpf(_engine.pitch_scale, 1.0 + 2.1 * frac + 0.45 * absf(fwd_in), 1.0 - exp(-4.0 * delta)))
 	_spd_label.text = "%d km/h" % roundi(absf(_speed) * 3.6)
 	var near := _near_dock()
 	if near and absf(_speed) < 1.5:

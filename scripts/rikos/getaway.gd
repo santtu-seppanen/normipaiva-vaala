@@ -19,6 +19,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Ratsia := preload("res://scripts/ratsia.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const HINTA_KAMERA := 45.0
 const HINTA_TELINE := 8.0
@@ -1105,8 +1106,8 @@ func _toisto_tick(dt: float) -> void:
 	var eng: Variant = (mpv as Node3D).get("_engine") if mpv != null and is_instance_valid(mpv) else null
 	if eng != null and is_instance_valid(eng) and t >= 0.0:
 		var k := clampf(v / 14.0, 0.0, 1.2)
-		(eng as AudioStreamPlayer).pitch_scale = lerpf(1.1, 2.6, k) * (1.0 + 0.12 * (float(_toisto.k) - 1.0))
-		(eng as AudioStreamPlayer).volume_db = -16.0  # biisin alle
+		Moottori.kierrokset(eng, lerpf(1.4, 4.2, k) * (1.0 + 0.12 * (float(_toisto.k) - 1.0)))
+		(eng as AudioStreamPlayer).volume_db = -14.0  # biisin alle
 	# Poliisi reagoi nauhalla samassa kohdassa kuin otossa.
 	var cop: Node3D = _toisto.get("cop")
 	if not _toisto.cop_ohi and cop != null and is_instance_valid(cop) and t >= 0.0:

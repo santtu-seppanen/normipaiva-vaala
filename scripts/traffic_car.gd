@@ -9,6 +9,7 @@ extends CharacterBody3D
 const B := preload("res://scripts/build.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const Terrain := preload("res://scripts/terrain.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const COLORS := [Color(0.85, 0.85, 0.87), Color(0.08, 0.08, 0.1), Color(0.15, 0.25, 0.5), Color(0.55, 0.56, 0.58),
 	Color(0.5, 0.1, 0.1), Color(0.2, 0.35, 0.25), Color(0.75, 0.7, 0.55), Color(0.9, 0.9, 0.9)]
@@ -81,8 +82,8 @@ func _ready() -> void:
 		malli = Vehicles.MALLIT.pick_random()
 		Vehicles.henkiloauto(self, malli, color)
 		Vehicles.kuski(self, malli)  # kuski ratissa (ISTUIMET, kuten Volvossa)
-	_engine = Sfx.loop_on(self, "engine", -10.0)
-	_engine.pitch_scale = randf_range(0.85, 1.1)
+	_engine = Moottori.silmukka(self, "auto", -5.0)
+	_engine.set_meta("saato", randf_range(0.78, 0.86) if van else randf_range(0.88, 1.1))  # jokainen auto hieman omalla äänellään
 	if not can_process():
 		_engine.stop()
 
@@ -183,7 +184,7 @@ func _physics_process(delta: float) -> void:
 	elif not _nodes.is_empty():
 		_drive_graph(delta)
 	if _engine != null:
-		_engine.pitch_scale = 0.8 + clampf(_speed / 16.0, 0.0, 1.0) * 0.6
+		Moottori.aja(_engine, _speed, 1.0 if want > _speed + 0.2 else (0.3 if want > 0.5 else 0.0), delta)
 
 
 ## Edellä samaan suuntaan ajava ajoneuvo: nopeus, jolla pysähdytään FOLLOW_GAP päähän siitä.

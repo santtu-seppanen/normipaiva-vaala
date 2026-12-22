@@ -3344,10 +3344,9 @@ func _build_pump() -> void:
 	B.mesh(pump, B.cyl(0.11, 0.11, 0.28, 12), Vector3(0.05, 0.47, 0), Color(0.15, 0.15, 0.16))
 	B.mesh(pump, B.cyl(0.03, 0.03, 0.08, 6), Vector3(-0.2, 0.42, 0.12), Color(0.9, 0.75, 0.1))
 	B.tube(pump, Vector3(0.0, 0.15, 0.2), Vector3(0.1, -0.3, 1.8), 0.035, Color(0.12, 0.3, 0.12))  # imuletku järveen
-	_pump_sound = Sfx.loop_on(pump, "tractor_engine", -12.0)
+	_pump_sound = Sfx.loop_on(pump, "pumppu", -8.0)
 	if _pump_sound != null:
 		_pump_sound.stop()
-		_pump_sound.pitch_scale = 1.9
 
 
 ## Täyttöletku pumpulta paljulle maaston myötäisesti (näkyy, kun palju täytetään).

@@ -14,6 +14,7 @@ signal finished(won: bool, my_time: float, opp_time: float)
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mopo := preload("res://scripts/mopo.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const DIST := 150.0
 const LANE := 1.4
@@ -86,11 +87,7 @@ func _ready() -> void:
 	_cam.far = 1500.0
 	add_child(_cam)
 	_cam.current = true
-	_engine = AudioStreamPlayer.new()
-	_engine.stream = Sfx.stream("engine")
-	_engine.bus = "SFX"
-	_engine.volume_db = -8.0
-	add_child(_engine)
+	_engine = Moottori.soitin(self, "mopo", -3.0)
 	_engine.play()
 	_opp_react = lerpf(0.45, 0.17, opp_skill) + randf_range(-0.04, 0.06)
 	_opp_shift_at = clampf(lerpf(0.7, 0.92, opp_skill) + randf_range(-0.06, 0.06), 0.6, 1.0)
@@ -397,4 +394,4 @@ func _update_hud() -> void:
 	var keys := "Pidä [%s / ↑] kaasu pohjassa · [%s] vaihda ylös, kun mittari on vihreällä" % [Settings.action_key("forward"), Settings.action_key("jump")]
 	_info.text = "Vaihde %d · %d km/h · %d / %d m · %s\n%s" % [_me.gear + 1, kmh, mini(roundi(_me.s), int(DIST)), int(DIST), lead,
 		_note if _note_t > 0.0 else keys]
-	_engine.pitch_scale = 0.7 + (_rpm(_me) if _me.go else _idle_rpm) * 1.1
+	Moottori.kierrokset(_engine, 1.0 + (_rpm(_me) if _me.go else _idle_rpm) * 3.8)

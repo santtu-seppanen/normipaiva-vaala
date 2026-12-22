@@ -12,6 +12,7 @@ const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Ruoka := preload("res://scripts/ruoka_mallit.gd")
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const GARAGE_POS := Vector3(0, 0, -3000)
 ## WASTED-otsikon tilalle syyn mukaan (huumekaupan riskit): teksti ja väri.
@@ -2262,9 +2263,8 @@ func train_ride(kohde: String, done: Callable, ready := Callable()) -> void:
 	smoke.mesh = sm
 	tr.add_child(smoke)
 	var rumble := AudioStreamPlayer.new()
-	rumble.stream = Sfx.stream("tractor_engine")
-	rumble.pitch_scale = 0.45
-	rumble.volume_db = -6.0
+	rumble.stream = Sfx.stream("juna_sisalla")
+	rumble.volume_db = 0.0
 	rumble.bus = "SFX"
 	_props.add_child(rumble)
 	rumble.play()
@@ -2368,12 +2368,8 @@ func bus_ride(kohde: String, done: Callable, ready := Callable()) -> void:
 	var Pose = load("res://scripts/pose.gd")
 	Pose.seat(me, Vector3(0, 0, -1), Vector3(0.92, LinjaAuto.FLOOR + 0.48, -1.98))
 	Pose.feet_to_floor(me, LinjaAuto.FLOOR, Vector3(0, 0, -1))
-	var rumble := AudioStreamPlayer.new()
-	rumble.stream = Sfx.stream("tractor_engine")
-	rumble.pitch_scale = 0.55
-	rumble.volume_db = -8.0
-	rumble.bus = "SFX"
-	_props.add_child(rumble)
+	var rumble := Moottori.soitin(_props, "bussi", -4.0)
+	Moottori.kierrokset(rumble, 1.6)
 	rumble.play()
 	_cam.current = true
 	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
@@ -2435,12 +2431,8 @@ func oma_auto_ajo(kohde: String, auto: Dictionary, done: Callable, ready := Call
 	var mitat: Dictionary = Vehicles.TUUNAUS_MITAT.get("volvo" if malli == "volvo_farmari" else malli, Vehicles.TUUNAUS_MITAT.saab)
 	var karry := _perakarry(car, float(mitat.back))
 	oma_auto_cast = {"auto": car, "karry": karry}
-	var engine := AudioStreamPlayer.new()
-	engine.stream = Sfx.stream("engine")
-	engine.bus = "SFX"
-	engine.pitch_scale = 0.7
-	engine.volume_db = -10.0
-	_props.add_child(engine)
+	var engine := Moottori.soitin(_props, "auto", -5.0)
+	Moottori.kierrokset(engine, 2.0)  # maantievauhti isolla vaihteella
 	engine.play()
 	_cam.current = true
 	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
@@ -2769,11 +2761,8 @@ func mopo_ride(suunta: String, passenger: Dictionary, done: Callable, ready := C
 	_title.add_theme_font_size_override("font_size", 90)
 	var title_y := _title.position.y
 	_title.position.y = get_viewport().get_visible_rect().size.y * 0.1  # ylös: otsikko ei peitä kuskin yläkehoa (V-04)
-	var engine := AudioStreamPlayer.new()
-	engine.stream = Sfx.stream("engine")
-	engine.bus = "SFX"
-	engine.volume_db = -10.0
-	_props.add_child(engine)
+	var engine := Moottori.soitin(_props, "mopo", -5.0)
+	Moottori.kierrokset(engine, 3.7)  # 45 km/h: lähes täydet kierrokset
 	engine.play()
 	var t0 := _now_ms()
 	var faded := false
@@ -3690,9 +3679,9 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 	_farm_person(st, Looks.player(), Vector3(0.7, 0, 8.3), Vector3(0, 0, 6.0), true)
 	if not (cast.get("santtu_look", {}) as Dictionary).is_empty():
 		_farm_person(st, cast.santtu_look, Vector3(3.6, 0, 10.2), Vector3(0, 1, 5.5))
-	var hum := Sfx.loop_on(st.g, "kone_puinti", -20.0)
+	var hum := Sfx.loop_on(st.g, "traktori", -12.0)
 	if hum != null:
-		hum.pitch_scale = 0.45
+		hum.pitch_scale = 0.62  # tyhjäkäynti
 	_fade_to(0.0, 0.8)
 	_farm_say(st, isa, who, lines[0][1])
 	var t1 := maxf(3.2, Sfx.voice_length("muu", lines[0][1]) + VOICE_TAIL)
@@ -3714,9 +3703,9 @@ func tynnyri_kuljetus(piha: Vector3, fwd: Vector3, ground_m: Callable, sauna: Tr
 	var to_l := func(p_sauna: Vector3) -> Vector3: return st2.g.to_local(sauna * p_sauna)
 	var isa2 := _farm_person(st2, cast.isanta_look, to_l.call(Vector3(4.0, 0, 2.3)), to_l.call(Vector3(0, 1.5, 0)))
 	var hero2 := _farm_person(st2, Looks.player(), to_l.call(Vector3(1.4, 0, 3.7)), to_l.call(Vector3(0, 1.5, 0)), true)
-	var hum2 := Sfx.loop_on(st2.g, "kone_puinti", -22.0)
+	var hum2 := Sfx.loop_on(st2.g, "traktori", -14.0)
 	if hum2 != null:
-		hum2.pitch_scale = 0.4
+		hum2.pitch_scale = 0.62
 	_farm_say(st2, isa2, who, lines[2][1])
 	await get_tree().process_frame  # kuplan teksti rivitetty (koko rajausta varten), ruutu vielä musta
 	# Kamera laskemalla puiden väliin (V-236): rungot eivät peitä hahmoja eivätkä saunaa eikä etualalla ole runkoa.

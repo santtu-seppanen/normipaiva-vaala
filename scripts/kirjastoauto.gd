@@ -13,6 +13,7 @@ const Vehicles := preload("res://scripts/vehicles.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const KauppaAuto := preload("res://scripts/kauppa_auto.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const SPEED := 8.0          # m/s soratiellä (raskas auto)
 const WAIT := 150.0         # s pysäkillä
@@ -79,8 +80,7 @@ func _ready() -> void:
 	_model.add_child(_body)
 	_body.add_child(B.box_shape(Vector3(2.5, 3.0, 7.7), Vector3(0, 1.5, 0)))
 	_set_solid(false)
-	_engine = Sfx.loop_on(self, "engine", -10.0)
-	_engine.pitch_scale = 0.8
+	_engine = Moottori.silmukka(self, "bussi", -4.0)
 	_engine.stop()
 	visible = false
 
@@ -299,6 +299,7 @@ func _process(delta: float) -> void:
 	var step := SPEED * delta
 	if state == "coming" and _i == _path.size() - 1:
 		step *= clampf(position.distance_to(_path[_i]) / 14.0, 0.25, 1.0)
+	var askel := step
 	while step > 0.0 and _i < _path.size():
 		var target := _path[_i]
 		var flat := Vector3(target.x - position.x, 0, target.z - position.z)
@@ -310,6 +311,7 @@ func _process(delta: float) -> void:
 		else:
 			_place(position + flat / d * step, flat)
 			step = 0.0
+	Moottori.aja(_engine, askel / delta, 0.7 if state == "leaving" else 0.2, delta)
 	for w in _wheels:
 		w.rotation.x -= SPEED * delta / WHEEL_R
 	if _i >= _path.size():

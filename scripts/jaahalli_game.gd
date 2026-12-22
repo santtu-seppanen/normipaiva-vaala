@@ -130,7 +130,7 @@ func _ready() -> void:
 	_say = "Jäänhoitaja Kauko: \"Erätauko on %d minuuttia. Kehä laitoja pitkin ja sitten sisemmät kierrokset. Raitaa ei saa jäädä, eikä laitaan.\"" % int(PAUSE_MIN)
 	_say_t = 6.0
 	Sfx.play("horn", -8.0, 0.8)
-	_engine = Sfx.loop_on(_mach, "tractor_engine", -10.0)
+	_engine = Sfx.loop_on(_mach, "jaakone", -6.0)
 
 
 var _engine: AudioStreamPlayer3D
@@ -932,7 +932,7 @@ func _tick(delta: float) -> void:
 		l.text = txt
 	_beacon.visible = fmod(_t, 0.8) < 0.4
 	if _engine != null:
-		_engine.pitch_scale = 0.8 + absf(_v) / MAX_V * 0.5
+		_engine.pitch_scale = 0.88 + absf(_v) / MAX_V * 0.24
 	_tex_t += delta
 	if _tex_t > 0.12:
 		_tex_t = 0.0

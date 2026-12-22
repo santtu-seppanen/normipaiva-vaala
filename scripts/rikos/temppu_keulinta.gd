@@ -14,6 +14,7 @@ extends RefCounted
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mopo := preload("res://scripts/mopo.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const JANI_LOOK := {"shirt": Color(0.85, 0.2, 0.3), "pants": Color(0.1, 0.35, 0.6), "shoes": Color(0.9, 0.9, 0.9), "shoe": "lenkkari",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.55, 0.4, 0.25), "height": 1.72, "bulk": -0.5,
@@ -366,12 +367,7 @@ func alku() -> bool:
 			c.set_meta("pehmea", true)
 	malli.transform = _mopo_tf(0.0, 0.0)
 	Mopo.pose_rider(kuski)
-	var aani := AudioStreamPlayer.new()
-	aani.stream = Sfx.stream("engine")
-	aani.bus = "SFX"
-	aani.volume_db = -9.0
-	aani.pitch_scale = 1.1
-	malli.add_child(aani)
+	var aani := Moottori.soitin(malli, "mopo", -5.0)
 	aani.play()
 	var jani: Node3D = _s.jani
 	jani.rotation.y = B.yaw_to(_piste(0.0) - jani.position)
@@ -469,7 +465,7 @@ func tick(tt: float, dt: float) -> void:
 		(o.live as Camera3D).global_transform = ct[0]
 		(o.live as Camera3D).fov = ct[1]
 	if tt < 0.0:
-		aani.pitch_scale = 1.1 + 0.25 * absf(sin(tt * 4.0))  # kuski revittelee lähtölaskennan ajan
+		Moottori.kierrokset(aani, 1.2 + 1.6 * absf(sin(tt * 4.0)))  # kuski revittelee lähtölaskennan ajan
 		return
 	if _tauko:
 		return
@@ -512,8 +508,8 @@ func tick(tt: float, dt: float) -> void:
 	kuski.set_override("spine_01", Vector3.RIGHT, _nojaus(kulma))
 	if tt >= 0.0:
 		(o.kulmat as Array).append(Vector2(tt, kulma))
-	aani.pitch_scale = lerpf(1.1, 2.2, v / V_MAX) + (0.45 if kaasu else 0.0)
-	aani.volume_db = -6.0 if kaasu else -10.0
+	Moottori.kierrokset(aani, lerpf(1.4, 3.6, v / V_MAX) + (0.8 if kaasu else 0.0))
+	aani.volume_db = -2.0 if kaasu else -7.0
 	if not ajo:
 		if v <= 0.05 and kulma <= 0.01:
 			_toisto = {"kuski": kuski, "kulmat": o.kulmat, "min": INF, "max": -INF, "kulma_max": 0.0}
@@ -595,7 +591,7 @@ func _kaatuu_tick(dt: float) -> void:
 		o.aanet = 2
 		Sfx.play("bike_fall", -3.0, 1.0)
 		(o.aani as AudioStreamPlayer).stop()
-	(o.aani as AudioStreamPlayer).pitch_scale = maxf(0.6, 2.4 - 1.6 * lt)
+	Moottori.kierrokset(o.aani, maxf(0.7, 3.6 - 2.8 * lt))
 	var pyorat: Array = o.pyorat
 	(pyorat[1] as Node3D).rotation.x -= float(o.v) * dt / AKSELI.y
 	# Kuski: lentää kaaressa taakse (mopon vauhtia hitaammin), suoristuu, osuu jaloilleen, liukuu ja kaatuu selälleen.

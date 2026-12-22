@@ -111,6 +111,7 @@ const Vaala := preload("res://scripts/vaala.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const TrafficCar := preload("res://scripts/traffic_car.gd")
 const Atm := preload("res://scripts/atm.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 const VAALA_POS := Vector3(13000, 0, 6000)
 ## Siitarin baarin tuotteet: id -> [nimi, hinta, humala, stressi, moraali].
 const SIITARI_MENU := {
@@ -9074,7 +9075,7 @@ func _kolmio_drive_start() -> void:
 	cam.current = true
 	_kolmio_drive = {"d": 0.0, "dir": 1, "v": 0.0, "vtec": false, "cam": cam, "home": _kolmio_civic.transform,
 		"len": _kolmio_route_len(route), "line": 0, "line_t": 0.0,
-		"engine": Sfx.loop_on(_kolmio_civic, "engine", -6.0), "stereo": _sivikki_stereo()}
+		"engine": Moottori.silmukka(_kolmio_civic, "auto", -2.0), "stereo": _sivikki_stereo()}
 	for v: Node3D in _kolmio_vaala_npcs:
 		v.visible = false
 	mopo_trip.on_foot.visible = false
@@ -9169,7 +9170,9 @@ func _kolmio_drive_step(delta: float) -> void:
 		Sfx.play("whoosh", -2.0, 0.6)
 		_queue_message("VTEC KYTKEYTYI. Timo: \"Kuuliks! Seittemäntuhatta!\" Tero: \"Mää kuulin bensan hinnan.\"", 3.5)
 	if is_instance_valid(engine):
-		engine.pitch_scale = (0.9 + dr.v / 22.0 * 0.5) * (1.35 if dr.vtec and dr.v > 12.0 else 1.0)
+		# VTEC: kierrokset nousevat lähes 7000:een (muut autot vaihtavat 4000:ssa).
+		engine.set_meta("saato", lerpf(float(engine.get_meta("saato", 1.0)), 1.6 if dr.vtec and dr.v > 12.0 else 1.08, 1.0 - exp(-5.0 * delta)))
+		Moottori.aja(engine, dr.v, 1.0 if dr.v < top else 0.3, delta)
 	var dist: float = dr.d if dr.dir == 1 else total - dr.d
 	var at: Array = _kolmio_route_at(route, dist, dr.dir)
 	var p: Vector3 = at[0]
