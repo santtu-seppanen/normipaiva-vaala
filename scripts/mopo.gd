@@ -7,6 +7,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Vaala := preload("res://scripts/vaala.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const MAX_SPEED := 16.7  # 60 km/h
 const REVERSE_SPEED := 1.5
@@ -87,11 +88,7 @@ func _ready() -> void:
 	_cam.far = 1600.0
 	_cam.top_level = true
 	add_child(_cam)
-	_engine = AudioStreamPlayer.new()
-	_engine.stream = Sfx.stream("engine")
-	_engine.bus = "SFX"
-	_engine.volume_db = -12.0
-	add_child(_engine)
+	_engine = Moottori.soitin(self, "mopo", -12.0)
 	_engine.play()
 
 
@@ -219,6 +216,7 @@ func set_car(on: bool, color := Color.WHITE, van := false, malli := "saab", kilp
 			kyyti.play("Sitting_Idle", 0.0)
 			Vehicles.istuta(kyyti, "volvo" if istuin == "volvo_farmari" else istuin, "etu")
 	_visual.visible = not on
+	Moottori.vaihda(_engine, "auto" if on else "mopo")
 	_cap_shape.disabled = on
 	_box_shape.disabled = not on
 	fallen = false
@@ -362,8 +360,8 @@ func _physics_process(delta: float) -> void:
 		w.rotation.x -= speed * delta / 0.34
 	_pose_rider()
 	var k := clampf(absf(speed) / (car_max if car else MAX_SPEED), 0.0, 1.0)
-	_engine.pitch_scale = (lerpf(0.7, 1.6, k) if car else lerpf(1.1, 2.6, k)) + (0.25 if throttle > 0.0 else 0.0)
-	_engine.volume_db = lerpf(-14.0, -6.0, maxf(k, 0.4 if throttle > 0.0 else 0.0))
+	Moottori.aja(_engine, speed, maxf(throttle, 0.0), delta)
+	_engine.volume_db = move_toward(_engine.volume_db, lerpf(-14.0, -5.0, maxf(k, 0.6 if throttle > 0.0 else 0.0)), 24.0 * delta)
 	var eye: Vector3 = _rider.to_global(_rider.bone_position("Head")) + Vector3.UP * 0.1
 	# Kännissä kuva huojuu (katse keinuu hitaasti sivulta toiselle).
 	var dd := clampf(drunk * DRUNK_GAIN, 0.0, 1.0)

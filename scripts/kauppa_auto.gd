@@ -11,6 +11,7 @@ const B := preload("res://scripts/build.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const SPEED := 9.0          # m/s soratiellä
 const WAIT := 150.0         # s pihatien päässä (odottaa niin kauan kuin asiakas on luukulla)
@@ -119,7 +120,8 @@ func _ready() -> void:
 	_model.add_child(_body)
 	_body.add_child(B.box_shape(Vector3(2.0, 2.2, 5.0), Vector3(0, 1.1, 0)))
 	_set_solid(false)
-	_engine = Sfx.loop_on(self, "engine", -12.0)
+	_engine = Moottori.silmukka(self, "auto", -5.0)
+	_engine.set_meta("saato", 0.82)  # Hiacen diesel
 	_engine.stop()  # ei stream_paused: pausen purku nollaa sen ja ääni jatkuisi
 	visible = false
 
@@ -227,6 +229,7 @@ func _process(delta: float) -> void:
 	var step := SPEED * delta
 	if state == "coming" and _i == _path.size() - 1:
 		step *= clampf(position.distance_to(_path[_i]) / 12.0, 0.25, 1.0)  # jarruttaa pysähdyspaikalle
+	var askel := step
 	while step > 0.0 and _i < _path.size():
 		var target := _path[_i]
 		var flat := Vector3(target.x - position.x, 0, target.z - position.z)
@@ -238,6 +241,7 @@ func _process(delta: float) -> void:
 		else:
 			_place(position + flat / d * step, flat)
 			step = 0.0
+	Moottori.aja(_engine, askel / delta, 0.7 if state == "leaving" else 0.2, delta)
 	for w in _wheels:
 		w.rotation.x -= SPEED * delta / 0.31  # Hiacen renkaan säde
 	if _i >= _path.size():

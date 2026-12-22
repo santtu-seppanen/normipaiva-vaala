@@ -17,6 +17,7 @@ extends Node3D
 
 const LinjaAuto := preload("res://scripts/linja_auto.gd")
 const B := preload("res://scripts/build.gd")
+const Moottori := preload("res://scripts/moottori.gd")
 
 const YARD_V := 4.5  # pihalla (m/s)
 const STREET_V := 9.0  # kadulla
@@ -165,7 +166,7 @@ func _spawn(id: String, dest: String, livery: int) -> Dictionary:
 	body.add_child(B.box_shape(Vector3(LinjaAuto.WIDTH, 3.1, LinjaAuto.LENGTH), Vector3(0, 1.75, 0)))
 	var node := LinjaAuto.build(body, lv[0], lv[1], lv[2], dest, "%s-%d" % [["KAJ", "KAJ", "OUA", "KUH"][livery % 4], 100 + _rng.randi_range(0, 899)])
 	var a := {"node": node, "body": body, "slot": id, "s": 0.0, "v": 0.0, "state": "in", "dwell": 0.0, "door": 0.0, "honk": 0.0,
-		"blocked_t": 0.0, "called": false, "dest": dest, "engine": null}
+		"blocked_t": 0.0, "called": false, "dest": dest, "engine": Moottori.silmukka(node, "bussi", -6.0)}
 	slots[id].bus = a
 	buses.append(a)
 	return a
@@ -236,6 +237,9 @@ func _despawn(a: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	# Piilotettu asema ei hurise: 3D-soitin soisi näkymättömänäkin.
+	for a: Dictionary in buses:
+		(a.engine as AudioStreamPlayer3D).stream_paused = not is_visible_in_tree()
 	if not is_visible_in_tree():
 		return
 	for id: String in slots:
@@ -263,6 +267,7 @@ func _step(a: Dictionary, delta: float, pp: Vector3) -> void:
 				a.state = "closing"
 				Sfx.play_on(a.node, "whoosh", -10.0, 0.6)
 			LinjaAuto.set_doors(a.node, a.door)
+			Moottori.aja(a.engine, 0.0, 0.0, delta)
 			return
 		"closing":
 			a.door = maxf(float(a.door) - delta / DOOR_T, 0.0)
@@ -290,6 +295,7 @@ func _step(a: Dictionary, delta: float, pp: Vector3) -> void:
 	var rate := ACC if want > a.v else (BRAKE if block != "" else DEC)
 	a.v = move_toward(float(a.v), want, rate * delta)
 	a.s = float(a.s) + float(a.v) * delta
+	Moottori.aja(a.engine, a.v, 1.0 if want > a.v else 0.0, delta)
 	LinjaAuto.roll(a.node, a.s)
 	_place(a)
 	if a.state == "in" and dist < 0.15 and a.v < 0.3:
