@@ -111,6 +111,12 @@ joten toinen ajo alkaa humalassa.
 `tools/testit/aja.sh scene kanni`: kova humala (`docs/tilat.md`): kävely 12 s humalassa 0,6 / 0,85 / 0,97 (horjahdukset,
 kaatumiset, juoksun huippu), ylihumalan varoitus, sammuminen illalla (päivä vaihtuu) ja mopon `_drunk_inputs` (kaasun
 viive, silmien räpsähdys). `scene korkkikansio`: kaikki korkit kansioon, Korkit-välilehti ja suurennukset.
+`aja.sh scene korkkilapsy` (`tools/testit/korkkilapsy.gd`): korkkiläpsy Vaalan lavan pihalla (`korkki_game.gd`): valinta
+(ensimmäinen korkki, 3 tuplaa, illalla 18–23, kerran päivässä), panos, tähtäys ja voima, hyvä ja liian kova lyönti, Jeren
+vuoro, loppu ja kesken lopetus; rajaus (pino ruudun keskellä, korkki vähintään 40 px, hahmojen kädet tai jalat kuvassa,
+KL KAMERA ja KL HAHMO), näppäinohje `hint_bar.gd`:llä asetusten näppäimin, piilotettu kävelijä ei liiku pelin näppäimistä,
+korkit ja hahmot maan pinnalla (KL MAA) ja voitot kansioon. Kuvat `_kl_a_aloitus` … `_kl_i_jalkeen`, yleiskuvat
+`_kl_a2`–`_kl_a4` ja pinon suurennokset `*_lahi`.
 `aja.sh tscn tools/testit/korkit_kuvat.tscn`: kaikkien korkkien kansikuvat isona ja kansion koossa.
 `aja.sh --kiintea scene mokkihelikopteri`: helikopterikisa laiturilla (`helikopteri_game.gd`): valinta Santulla saunan jälkeen,
 pelaajan lantiota ohjaa tekoäly täydellä taidolla, kuvat vaiheista (aloitus, temppukortti, jokainen temppu, Torkun SEIS,
