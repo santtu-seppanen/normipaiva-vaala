@@ -2,6 +2,7 @@ extends Node3D
 ## Sinikka (bikini) videotesti, noin 27 s: kävely kameraa kohti ja sivuttain (hyllyntä, hiusten heilahdus), juoksu, hyppy,
 ## pysähdys (vaimeneminen), kävely rantatuolille, istuutuminen (Sitting_Enter -> Pose.sit RENTO), nojaus ja nousu.
 ## Kuusi still-kuvaa eri vaiheista samaan kansioon. Video: aja.sh --video tscn tools/testit/sinikka_video.tscn
+## (lisäargumentti strippari: f_strippari-tanssija Sinikan tilalle).
 
 const Pose := preload("res://scripts/pose.gd")
 const Seat := preload("res://scripts/seat.gd")
@@ -76,7 +77,15 @@ func _ready() -> void:
 	add_child(cam)
 	cam.current = true
 	cam.fov = 38.0
-	ch = Looks.make(self, Looks.sinikka_bikini())
+	# Toinen argumentti "strippari": Titty Twisterin tanssija (f_strippari, sama look kuin kajaani_baari_interior.gd) Sinikan
+	# tilalle: lavarungon hyllyntä kävelyssä, juoksussa ja hypyssä (V-307).
+	var look: Dictionary = Looks.sinikka_bikini()
+	if args.size() > 1 and args[1] == "strippari":
+		look = {"model": "female", "mpfb_kind": "f_strippari", "shirt": Color(0.05, 0.03, 0.05), "pants": Color(0.05, 0.03, 0.05),
+			"shoes": Color(0.05, 0.03, 0.05), "string_bikini": true, "shoe": "sandaali", "glam": true, "glam_hat": false, "bust": 1.8,
+			"bulk": -0.15, "skin": Color(1.0, 0.95, 0.9), "hair": "Hair_Long", "hair_color": Color(0.95, 0.85, 0.55), "height": 1.7,
+			"shine": 0.95, "body_hair_amt": 0.0}
+	ch = Looks.make(self, look)
 	# Hyllyntäpainot (V-307): näkyvien verkkojen CUSTOM1.r (rinta, 0..255), ihon varjostin ja vaatteet, jotka hyllyvät mukana.
 	for mi in ch.skeleton.get_children():
 		if mi is MeshInstance3D and (mi as MeshInstance3D).visible:

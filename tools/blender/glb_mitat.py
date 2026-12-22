@@ -3,9 +3,14 @@ bikinialaosan rajat ja selkärangan luiden etäisyys selän pinnasta (glTF: y yl
 Ei tarvitse Blenderiä.
 
     python3 -I tools/blender/glb_mitat.py a.glb [b.glb ...]
+    python3 -I tools/blender/glb_mitat.py --taite x=0.14 0.70 0.80 0.005 a.glb [b.glb ...]
+    python3 -I tools/blender/glb_mitat.py --taite h=0.75 0.00 0.16 0.010 a.glb [b.glb ...]
 
-Vyötärö on kapein ja lantio levein vartalon leveys hakuväleillä (karkea, vertailuun tyyppien välillä)."""
-import json, struct, sys
+Vyötärö on kapein ja lantio levein vartalon leveys hakuväleillä (karkea, vertailuun tyyppien välillä).
+--taite: rungon etupinnan leikkauskäyrä pystytasossa x (m; väli ja askel pituuden osina h) tai vaakatasossa h (väli ja
+askel x metreinä) ja sen suunnan muutos askelten välillä (astetta; sileällä pinnalla pieni, taite näkyy yksittäisenä
+piikkinä). Tulostaa etupinnan z:n (cm) ja muutokset sekä suurimman taitteen paikan."""
+import json, math, struct, sys
 
 def positions(path, name):
     b = open(path, 'rb').read()
@@ -48,8 +53,69 @@ def bones(path, name='Body'):
     return out
 
 
+def triangles(path, name='Body'):
+    """Verkon kolmiot pistekolmikkoina."""
+    b = open(path, 'rb').read()
+    l = struct.unpack('<I', b[12:16])[0]
+    j = json.loads(b[20:20 + l])
+    bin_ = b[28 + l:]
+    out = []
+    for n in j['nodes']:
+        if n.get('name') != name or 'mesh' not in n:
+            continue
+        for p in j['meshes'][n['mesh']]['primitives']:
+            def read(acc, fmt, size):
+                a = j['accessors'][acc]
+                v = j['bufferViews'][a['bufferView']]
+                o = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+                st = v.get('byteStride', size)
+                return [struct.unpack_from(fmt, bin_, o + i * st) for i in range(a['count'])]
+            pos = read(p['attributes']['POSITION'], '<fff', 12)
+            fmt, size = {5121: ('<B', 1), 5123: ('<H', 2), 5125: ('<I', 4)}[j['accessors'][p['indices']]['componentType']]
+            ix = [i[0] for i in read(p['indices'], fmt, size)]
+            out += [(pos[ix[k]], pos[ix[k + 1]], pos[ix[k + 2]]) for k in range(0, len(ix), 3)]
+    return out
+
+
+def fold(path, plane, a0, a1, step):
+    """Etupinnan leikkauskäyrä ja sen suunnan muutokset (--taite)."""
+    tris = triangles(path)
+    h = max(q[1] for t in tris for q in t)
+    ax, val = (0, float(plane[2:])) if plane.startswith('x=') else (1, float(plane[2:]) * h)
+    u, k = (1, h) if ax == 0 else (0, 1.0)  # käyrän muuttuja: korkeus (h) tai x (m)
+    segs = []
+    for t in tris:
+        cut = []
+        for p, q in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+            if (p[ax] - val) * (q[ax] - val) < 0:
+                s = (val - p[ax]) / (q[ax] - p[ax])
+                cut.append((p[u] + (q[u] - p[u]) * s, p[2] + (q[2] - p[2]) * s))
+        if len(cut) == 2:
+            segs.append(cut)
+    grid = [a0 + i * step for i in range(int(round((a1 - a0) / step)) + 1)]
+    z = []
+    for g in grid:
+        hit = [a[1] + (b[1] - a[1]) * (g * k - a[0]) / (b[0] - a[0]) for a, b in segs if a[0] != b[0] and (a[0] - g * k) * (b[0] - g * k) <= 0]
+        z.append(max(hit) if hit else float('nan'))
+    sl = [math.degrees(math.atan2(z[i + 1] - z[i], step * k)) for i in range(len(z) - 1)]
+    tn = [sl[i + 1] - sl[i] for i in range(len(sl) - 1)]
+    print('%s taso %s (pituus %.3f m)' % (path.split('/')[-1], plane, h))
+    print('  %-6s' % ('h' if ax == 0 else 'x m') + ''.join('%7.3f' % g for g in grid))
+    print('  %-6s' % 'z cm' + ''.join('%7.1f' % (q * 100) for q in z))
+    print('  %-13s' % 'taite' + ''.join('%7.0f' % q for q in tn))
+    ok = [i for i in range(len(tn)) if not math.isnan(tn[i])]
+    if ok:
+        i = max(ok, key=lambda n: abs(tn[n]))
+        print('  suurin taite %.0f astetta kohdassa %.3f' % (tn[i], grid[i + 1]))
+
+
 def band(pts, y0, y1, xmax=0.3):
     return [p for p in pts if y0 <= p[1] <= y1 and abs(p[0]) <= xmax]
+
+if len(sys.argv) > 1 and sys.argv[1] == '--taite':
+    for path in sys.argv[6:]:
+        fold(path, sys.argv[2], *(float(q) for q in sys.argv[3:6]))
+    sys.exit()
 
 for path in sys.argv[1:]:
     body = positions(path, 'Body')

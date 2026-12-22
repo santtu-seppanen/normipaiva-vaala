@@ -100,7 +100,7 @@
   Universal Animation Library, **CC0** (lisenssit kansiossa `assets/characters/`).
 - Stripparin vartalon koeleivonnan kuva (`docs/kuvat/strippari_koeleivonta.png`), voimakkuusvertailu
   (`docs/kuvat/strippari_voimakkuus.png`) ja bikinikuva (`docs/kuvat/bikinit.png`): MakeHuman-rungoista (CC0) Blenderin
-  Workbenchillä renderöidyt vertailukuvat.
+  Workbenchillä renderöidyt vertailukuvat. Mallin B vertailu (`docs/kuvat/strippari_malli_b.png`): kuvat pelistä.
 - Pentin BangBus -mainosjuliste (`docs/kuvat/pentin_bangbus_juliste.png`): pelin omista 3D-malleista renderöity kuva,
   tekstit [Inter](https://rsms.me/inter/)-fontilla (**SIL Open Font License 1.1**; kuvaan piirretty teksti, fonttia ei
   jaeta). Kansiossa on `.gdignore`, joten kuva ei tule pelin mukaan.

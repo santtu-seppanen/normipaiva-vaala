@@ -456,7 +456,8 @@ func _mpfb_hair(mi: MeshInstance3D, color: Color) -> void:
 ## Rintojen hyllyntäalue MPFB-rungolle (lepoasento, rungon verkon avaruus, kasvot +Z, metrit): kärki = etummainen piste
 ## nännien korkeudella (Mpfb.hair_landmarks), keskikohta cx = etupinnan pisteiden (2 cm kärjestä) |x|:n keskiarvo, seinä =
 ## rintalastan yläosan etupinta 12 cm kärjen yläpuolella ja säde ulkoneman (kärki - seinä) mukaan. Mitattu glb:istä
-## 2026-12-20: f_norm kärki z 0,164, seinä 0,102, säde 7,9 cm; f_bust 8,6 cm; f_strippari 8,9 cm.
+## 2026-12-20: f_norm kärki z 0,164, seinä 0,102, säde 7,9 cm; f_bust 8,6 cm. 2026-12-22:
+## f_strippari (malli B) kärki z 0,208, seinä 0,095, säde 10,0 cm, cx 0,083 (paino keskiviivalla n. 0,5).
 static func _mpfb_bust_geo(kind: String, body: MeshInstance3D) -> Dictionary:
 	if Lukko.on(_jig_geo, kind):
 		return Lukko.hae(_jig_geo, kind)
