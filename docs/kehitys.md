@@ -1612,9 +1612,12 @@ Uudet osat:
   tikkaus). Farkkujen saumat, taskut, sepalus, vyölenkit ja nappi ovat samat molemmissa. Tiukka yläosa saa hyllynnän:
   asun materiaali vaihdetaan `jig_mats`-listaan vanhan tilalle (`character.gd`).
 - **Silmien väri** (look `silmat: Color`, `shaders/mpfb_silma.gdshader`): MPFB:n silmätekstuurin ruskea iiris värjätään
-  uudelleen (tunnistus punaisen ja sinisen suhteesta, iiriksen kuvio säilyy). Ilman avainta silmät ovat ruskeat.
+  uudelleen (tunnistus punaisen ja sinisen suhteesta, iiriksen kuvio säilyy). Ilman avainta väri lasketaan
+  hiusten ja ihon väristä (`character.gd _iiris`): sininen, harmaa tai vihertävä, tummalla iholla ja noin joka toisella
+  tummatukkaisella ruskea. Tekstuurin oma iiris on tummanpunainen, joten sitä ei näytetä sellaisenaan.
 - **Kulmat ja ripset** (look `kulmat`, `ripset`): kulmakarvojen ja ripsien väri erikseen tukan väristä (vaalennettu
-  tukka, tummat kulmat). Meikin `kulmat` on kulmakynä: yhtenäinen kulma maalataan ihoon kulmakarvaverkon keskiviivaa
+  tukka, tummat kulmat). Ne piirretään sekoittaen (`shaders/mpfb_ripset.gdshader`), koska alfarajalla ohuista karvoista
+  jää läheltä vain täpliä. Meikin `kulmat` on kulmakynä: yhtenäinen kulma maalataan ihoon kulmakarvaverkon keskiviivaa
   pitkin (maskin alfakanava), koska hiuskortin kulma on läheltä pelkkiä täpliä.
 - **Korvakorut** (`Looks.add_glam`, look `glam`; Sinikka, tanssija ja penkkarien sulhanen): kultainen rengas (halkaisija
   5,2 cm) roikkuu korvanlehdestä. Lehden paikka mitataan rungon verkosta (`Looks.korvanlehdet`: korvan uloin piste ja

@@ -9,7 +9,8 @@ void fragment() {
 	vec3 t = texture(tex, UV).rgb;
 	// Iiris on tekstuurissa hyvin tumma punaruskea (lineaarisena r n. 0,06, b lähes 0): tunnistus värisuhteesta.
 	float ruskea = smoothstep(1.6, 3.0, t.r / (t.b + 0.004)) * smoothstep(0.004, 0.02, t.r);
-	vec3 uusi = iiris.rgb * clamp(0.3 + 7.0 * t.r, 0.0, 1.6);
+	// Yläraja 1: Vulkanilla kerroin on 0,5–0,86, mutta OpenGL:llä se nousi 1,6:een ja silmät hehkuivat.
+	vec3 uusi = iiris.rgb * clamp(0.3 + 7.0 * t.r, 0.0, 1.0);
 	ALBEDO = mix(t, uusi, ruskea);
 	ROUGHNESS = 0.25;
 	SPECULAR = 0.5;

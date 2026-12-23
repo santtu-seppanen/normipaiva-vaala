@@ -362,7 +362,7 @@ static func pronssiksi(fig: Node3D, vari: Color) -> void:
 		var sm := mi.material_override as ShaderMaterial
 		if MpfbRig.mesh_key(mi).begins_with("eyelashes"):
 			mi.visible = false
-		elif sm != null and (sm.shader.resource_path.ends_with("/mpfb_hair.gdshader") or sm.shader.resource_path.ends_with("/mpfb_parta.gdshader")):
+		elif sm != null and sm.shader.resource_path.get_file() in ["mpfb_hair.gdshader", "mpfb_ripset.gdshader", "mpfb_parta.gdshader"]:
 			sm.set_shader_parameter("color", vari)
 			sm.set_shader_parameter("metalli", PATSAS_METALLI)
 			sm.set_shader_parameter("karheus", PATSAS_KARHEUS)
