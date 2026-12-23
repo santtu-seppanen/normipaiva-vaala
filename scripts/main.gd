@@ -3653,7 +3653,8 @@ func _start_helikopteri() -> void:
 	mokki.add_child(g)
 
 
-func _on_helikopteri_finished(me: int, santtu: int, quit: bool) -> void:
+func _on_helikopteri_finished(me: int, muut: Array, quit: bool) -> void:
+	var santtu: int = muut[0]
 	var g := _heli_game
 	_heli_game = null
 	if is_instance_valid(g):
@@ -21278,6 +21279,9 @@ func _drunk_tick(delta: float) -> void:
 func _minigame_open() -> bool:
 	if _heli_game != null and is_instance_valid(_heli_game):  # helikopterikisa on mökin lapsi, ei mainin
 		return true
+	var pk = rikos_osa("porukka")  # porukan helikopterikisa on Keskimmäisen laiturin lapsi
+	if pk != null and pk.heli_peli != null and is_instance_valid(pk.heli_peli):
+		return true
 	if state == "in_kbaari" and kbaari_int != null and kbaari_int.busy:  # baarin minipelit (tanko, kuristus) ovat baarin lapsia
 		return true
 	for c in get_children():
@@ -31249,8 +31253,16 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			await shot.call("_matka_vaalaan.png")
 			var cme: Node3D = cutscene._props.find_child("Matkustaja", true, false)
-			if cme != null and Asento.solids(cme, cme.get_parent(), 1.5) > 0:
-				print("TESTI VIKA matkustaja menee penkin läpi")
+			if cme != null:
+				# Matkan bussi on yhtenä umpinaisena verkkona: penkit tarkistetaan samaan paikkaan tehdystä, osiin jätetystä bussista.
+				var cbus := cme.get_parent() as Node3D
+				for cosa: Node in cbus.get_children():
+					if cosa is MeshInstance3D:
+						cosa.set_meta("pehmea", true)
+				var ckoe: Node3D = load("res://scripts/linja_auto.gd").build(cbus, Color.WHITE, Color.RED, Color.ORANGE, "TESTI", "TES-1", false, false)
+				if Asento.solids(cme, cbus, 1.5) > 0:
+					print("TESTI VIKA matkustaja menee penkin läpi")
+				ckoe.free()
 			if not await wait_for.call(func() -> bool: return state == "ulkona" and not cutscene.busy, 120.0):
 				print("TESTI VIKA ei palattu Vaalaan bussilla (tila %s)" % state)
 			for i in 40:
@@ -34284,6 +34296,9 @@ func _maybe_screenshot() -> void:
 			await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
+	if "--nopea" in OS.get_cmdline_user_args():  # lopetus heti ensimmäisten piirrettyjen ruutujen jälkeen jäi jumiin (mokkielukat2)
+		for i in 30:
+			await get_tree().process_frame
 	get_tree().quit()
 
 
