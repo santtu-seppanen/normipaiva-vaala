@@ -2750,7 +2750,7 @@ func mopo_ride(suunta: String, passenger: Dictionary, done: Callable, ready := C
 	var bike := Node3D.new()
 	road.add_child(bike)
 	bike.position = Vector3(1.6, 0.0, 10.0)
-	var wheels: Array = Mopo.build_model(bike)
+	var wheels: Array = Mopo.build_model(bike, "pappa", Mopo.MopoMalli.PUNAINEN, {"kori": passenger.is_empty()})  # kyytiläinen istuu korin paikalla
 	var rider: Node3D = Mopo.make_rider(bike)
 	if not passenger.is_empty():
 		Mopo.make_passenger(bike, passenger)
@@ -4535,9 +4535,7 @@ func muuttopaiva(at: Vector3, out: Vector3, cast: Dictionary, done: Callable) ->
 	mopo.position = og.call(mopo_p)
 	mopo.rotation.y = sx * PI / 2.0  # keula -sx X:ään, teline (+Z) oven puolelle
 	var Mopo: GDScript = load("res://scripts/mopo.gd")
-	Mopo.build_model(mopo)
-	for s: float in [-1.0, 1.0]:
-		B.tube(mopo, Vector3(s * 0.05, 0.27, 0.1), Vector3(s * 0.12, 0.01, 0.16), 0.012, Color(0.15, 0.15, 0.16))  # keskijalka
+	Mopo.build_model(mopo, "pappa", Mopo.MopoMalli.PUNAINEN, {"tuki": true})
 	var teline_y := 0.836
 	var mopo_laatikko := MuuttoProps.muuttolaatikko(MUUTTO_MOPON_LAATIKKO)
 	mopo_laatikko.position = Vector3(0, teline_y, 0.68)

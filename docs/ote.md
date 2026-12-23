@@ -98,6 +98,7 @@ tölkkiä oikeassa ja pulloa vasemmassa kädessä.
   (`Ote.pinch_fit`). Käsi seuraa esinettä IK:lla ja `set_ik_orient`:lla (`_kasi_esineeseen`).
 - Talkoiden maljapullot (`cutscene.gd`) ja tallin kalja (`cutscene.gd`, vasen käsi).
 - Pilluralliporukan pullot (`rikos/pilluralli.gd`).
+- Mopon kahvat (`mopo.gd tartu`: kaikki mopokuskit) ja turnajaisten peitsi (`turnajaiset_game.gd`), kiinteä esine: `Ote.solve` + `Ote.kasi`.
 - Saunan löylyt (`cutscene.sauna_relax`, savusauna ja mökin sisäsauna): Santun kaksi kaljaa, ojennus pelaajalle (pelaajan
   käsi IK:lla kaljaan, ote siirtyy) ja pelaajan kalja. Levossa tölkin pohja on reiden pinnalla (`_thigh_top`, paistettu
   verkko), hörpyssä tölkin suu suulla ja tölkki kallistuu kasvoja kohti (`character.set_grip_up`). Käden paikka haetaan
