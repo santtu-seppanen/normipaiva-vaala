@@ -27,7 +27,8 @@ Laji on `muoto:merkki`.
 | `muovi` 1,5 l | 91 × 317 | jaffis, kolaa |
 
 Asetukset (`tee`, osin myös riveissä): `auki`, `taso` (0–1), `tila` (tölkki: 0 pystyssä, 1 kyljellään, 2 rutattu, 3 litistetty),
-`seg` (kehän tarkkuus, oletus 28), `etaisyys` (m, jonka päässä piiloon). `aseta_taso` muuttaa juoman määrää kesken pelin.
+`seg` (kehän tarkkuus, oletus 28), `etaisyys` (m, jonka päässä piiloon). `aseta_taso` muuttaa juoman määrää kesken pelin ja
+`aseta_kallistettu` samoin, kun pullo kallistuu yli vaakatason (juoma valuu kaulaan).
 
 ## Miten ne on tehty
 
@@ -48,5 +49,5 @@ esineestä näkyy läpi. Kuvatesti tarkistaa tämän.
   lähikuvat, mitat verkosta, ja nurin kääntyneet kannet ja pohjat.
 - `tools/testit/aja.sh tscn tools/testit/juomat_paikat.tscn` (`--vain=domino,taneli,otteet,…`): juomat paikoillaan baareissa, kaupoissa,
   kohtauksissa ja käsissä; laskee juomat, tyhjä paikka on vika.
-
-Minipelit käyttävät vielä omia pullojaan: V-616.
+- `tools/testit/aja.sh tscn tools/testit/juomat_pelit.tscn` (`--vain=vaanto,lava,tuppi,darts,manta,tappelu`): juomat minipeleissä
+  (kädenvääntö, lavan baari, tuppi, tikka, Mega Manta ja tappelun tölkinheitto).

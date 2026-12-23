@@ -20,6 +20,7 @@ const MG := preload("res://scripts/mg_draw.gd")
 const Room := preload("res://scripts/ilta_room.gd")
 const Legenda := preload("res://scripts/megamanta_legenda.gd")
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const TIME := 60.0
@@ -440,15 +441,8 @@ func _build_hand() -> void:
 		_manta.add_child(s)
 		manta_slice(s, k)
 		_slices.append(s)
-	_bottle = Node3D.new()
+	_bottle = Juomat.tee("limu:jaffis", {"auki": true, "taso": 0.85, "seg": 40})
 	_cam.add_child(_bottle)
-	var gc := Color(0.55, 0.3, 0.08)
-	var glass := B.mesh(_bottle, B.cyl(0.026, 0.028, 0.16, 14), Vector3(0, 0.08, 0), gc)
-	glass.material_override = _gloss(gc, 0.1)
-	glass.transparency = 0.2
-	B.mesh(_bottle, B.cyl(0.01, 0.024, 0.06, 12), Vector3(0, 0.19, 0), gc).material_override = _gloss(gc, 0.1)
-	B.mesh(_bottle, B.cyl(0.011, 0.011, 0.012, 10), Vector3(0, 0.225, 0), Color(0.85, 0.82, 0.2))  # korkki
-	B.mesh(_bottle, B.cyl(0.029, 0.029, 0.06, 14), Vector3(0, 0.075, 0), Color(0.98, 0.55, 0.1))  # oranssi etiketti
 	_crumbs = _particles(Vector3(0.0, -0.09, -0.22), 14, 0.6, Vector3(0, -0.3, -1), Vector3(0, -3, 0), CRUST.darkened(0.1), 0.008)
 	_steam = _particles(Vector3(0.0, -0.1, -0.18), 10, 1.2, Vector3(0, 1, -0.4), Vector3(0, 0.25, 0), Color(1, 1, 1, 0.35), 0.03)
 	_steam.initial_velocity_min = 0.08
@@ -664,6 +658,13 @@ func _finish(reason: String, text: String) -> void:
 		queue_free())
 
 
+## Limsapullo levossa vasemmalla (u = 0) ja suulla (u = 1): pohja nousee eteen ylös, ja suu jää juuri ruudun alareunan alle.
+func _pullon_paikka(u: float) -> void:
+	_bottle.position = Vector3(-0.24, -0.27, -0.42).lerp(Vector3(-0.03, 0.004, -0.29), u)
+	_bottle.rotation = Vector3(u * 2.2, 0, 0.1 * (1.0 - u))
+	Juomat.aseta_kallistettu(_bottle, 0.85 - 0.25 * u, _bottle.rotation.x)
+
+
 ## Mega Mantan kuninkaan lavastettu hetki (megamanta_legenda.gd): FPS-käsi ja HUD piiloon, kuplat tyhjiksi ja tarjotin
 ## pois (legendassa oma tyhjä tarjotin ja paperit). Lopuksi kuten tavallinen loppu.
 func _legend_begin() -> void:
@@ -707,8 +708,7 @@ func _animate(delta: float) -> void:
 	var mouth := Vector3(-front - 0.03, -0.075, -0.17)
 	_manta.position = rest.lerp(mouth, bite_u)
 	_manta.rotation = Vector3(0.62 - bite_u * 0.2, 0.08 + bite_u * 0.35, 0.0)
-	_bottle.position = Vector3(-0.24, -0.27, -0.42).lerp(Vector3(-0.05, -0.1, -0.2), drink)
-	_bottle.rotation = Vector3(-drink * 1.7, 0, 0.1)
+	_pullon_paikka(drink)
 	for k in _bub.keys():
 		_bub[k][1] -= delta
 		if _bub[k][1] <= 0.0:
