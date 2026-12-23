@@ -139,6 +139,7 @@ pelkkä `look.beard = true` saa tyylin `lyhyt` tai `taysi` ulkonäön mukaan. V�
 | `lyhyt`, `taysi`, `pitka` | poskiparta, leuka ja viikset; leuan karva 1,2, 3,2 ja 9,5 cm | sivuhahmot; `pitka` Kallella |
 | `pukinparta`, `leukaparta` | leuka ja viikset suupielistä yhdistettynä; `leukaparta` ilman viiksiä | pelaaja (`leukaparta` valeasun alla) |
 | `viikset`, `mursu` | viikset suupielten yli; `mursu` peittää ylähuulen | valeasu, Pentti |
+| `tuuhea mursu` | pidempi ja tiheämpi mursu, päät roikkuvat suupielten ohi | laavun Joni |
 | `chaplin` | kapea tiheä harja nenän alla, suora alareuna huulen yläpuolella | rasvanapin portsari, penkkareiden Chaplin |
 
 - **Paikka mitataan kasvoista** (`_mitat`): huulet ja korvat ovat ihoverkossa omia pintojaan, joten suupielet, huulten reunat,

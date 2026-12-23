@@ -15,6 +15,8 @@ lasketaan kerran lajia ja pään kokoa kohden.
 | `pipo(c, väri, valinnat)` | neulottu resori ja tupsu, valintana raita, käänteen väri tai ilman tupsua | Janttu, penkkarit, spraykohtauksen Jani |
 | `kokinhattu`, `kaksikolkka`, `kypara`, `kenttalakki` | kokki, tsaari, varusmiehet | pitsa, keisarin kyyti, varuskunta |
 | `olkihattu`, `huopahattu` | lierihattu punotuista oljista ja mummon huopahattu (`Looks.add_glam`, `Looks.add_felt_hat`) | Sinikka, mummot, sulku, Karolineburg, teatteri |
+| `latsa` | Jonin tweed-lätsä: kahdeksan kiilaa, laki valuu lyhyen lipan päälle | laavun Joni ([porukan-varusteet.md](porukan-varusteet.md)) |
+| `erahattu` | Esan kulunut huopahattu: nahkapunos, metson sulka ja perho | laavun Esa |
 
 - **Kallistus:** pään luu on noin yhdeksän astetta etukenossa, joten suora hattu tarvitsee `_sovita`:n kallistukseksi 9. Lipallinen
   lakki istuu hieman eteen (5).
