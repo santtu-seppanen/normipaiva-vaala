@@ -2,7 +2,8 @@ extends Node
 ## Vaalan tuparit (rikos/porukka_tuparit.gd, docs/tarinarunko.md "Laavun porukka", osa B) koko pelissä.
 ## haku: kutsu puhelimella ja laavulla, Joni mopon kyytiin, Esan vastaus, leiri tyhjenee, tallennus, yö purkaa kyydin.
 ## ilta: ovi, tuparit kämpässä, seuraukset, Siitari, karaoke, yögolf, vieraspeli, aamu, lahjat, päiväkirja, soitto ja uudet tuparit.
-## Ajo: tools/testit/aja.sh scene tuparit [--osa=haku|ilta] [--kamppa=kiertotie|gasthaus|asema]. Kuvat --shot-kansioon.
+## aamu: vain ilta-osan loppu suoraan yön jälkeen (nopea): uusi päivä, aamukohtaus, lahjat, soitto ja uudet tuparit.
+## Ajo: tools/testit/aja.sh scene tuparit [--osa=haku|ilta|aamu] [--kamppa=kiertotie|gasthaus|asema]. Kuvat --shot-kansioon.
 
 const Looks := preload("res://scripts/looks.gd")
 const Lahjat := preload("res://scripts/tupari_lahjat.gd")
@@ -78,6 +79,8 @@ func run() -> void:
 		await _haku(kamppa)
 	if osa in ["", "ilta"]:
 		await _ilta(kamppa)
+	if osa == "aamu":
+		await _aamu_osa(kamppa)
 	print("TUPARIT %s: %d vikaa" % ["OK" if _viat == 0 else "TESTI VIKA", _viat])
 
 
@@ -253,8 +256,31 @@ func _ilta(k: String) -> void:
 	match k:
 		"kiertotie": _ok(is_equal_approx(_ko.takuu, takuu0 - 25.0 * n), "takuu %s -> %s (%d valitusta)" % [takuu0, _ko.takuu, n])
 		"asema": _ok(_t.arvo("kuumuus") >= kuumuus0 + 8.0 * n - 0.1 or n == 0, "kuumuus %s -> %s (%d)" % [kuumuus0, _t.arvo("kuumuus"), n])
+	await _aamu(paiva, raha0)
+
+
+## Yön loppu suoraan: ilta on pelattu ja Vaalan kartta auki.
+func _aamu_osa(k: String) -> void:
+	_t.aseta_lippu("porukka_loyly")
+	_t.aseta_lippu("tuparit_kutsu")
+	_t.aseta_lippu("yogolf_tehty")
+	_koti(k)
+	await _vaalaan()
+	_pikaa(true)
+	_o._kesken = true
+	_o.ilta = {"seuraus": "testi", "maksu": 0.0}
+	var paiva: int = main.day
+	var t0 := Time.get_ticks_msec()
+	_o._yo_ohi()
+	print("TU aamun vaihto %d ms" % (Time.get_ticks_msec() - t0))
+	await _aamu(paiva, main.money)
+
+
+func _aamu(paiva: int, raha0: float) -> void:
+	var cs: Node = main.cutscene
 	cs.test_pysayta["tupa_aamu"] = true
-	_ok(await _odota(func() -> bool: return cs.test_odottaa == "tupa_aamu", 180.0), "aamukohtaus")
+	_ok(await _odota(func() -> bool: return cs.test_odottaa == "tupa_aamu", 200.0), "aamukohtaus (tila %s, kohtaus %s, kiire %s, peitto %s, %d ruutua/s)" % [main.state, _o.kohtaus != null, cs.busy, cs._layer.visible,
+		Engine.get_frames_per_second()])
 	_ok(main.day == paiva + 1, "uusi päivä (%d -> %d)" % [paiva, main.day])
 	await _kuva("tu_aamu")
 	cs.test_pysayta.clear()
