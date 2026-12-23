@@ -123,6 +123,8 @@ var _kyyti_auto: Node3D  # testin lähikuvat
 var _on := false
 var _on_kierros := false
 var _on_vkl := false
+var _kam_suunta := Quaternion.IDENTITY  # kyydin kameran pehmennetty suunta ja korkeus
+var _kam_y := 0.0
 var _deck: Array = []
 var _last := -1
 
@@ -612,9 +614,15 @@ func _kyytilaiset(car: Node3D) -> Array:
 
 ## Kuvakulmat vuorotellen (8 s kukin): takaa yläviistosta, kyljestä takaikkunan kohdalta (pelaaja takapenkillä),
 ## edestä (tuulilasin nauha ja kuski) ja takaa matalalta (spoileri ja hattuhyllyn kaiuttimet).
+## Suunta ja korkeus seuraavat autoa pehmeästi: auto kääntyy reitin pisteissä kerralla useita asteita, eikä kuva saa nykäistä.
 func _kamera(cam: Camera3D, car: Node3D, t: float, dt: float) -> void:
-	var b: Basis = car.global_transform.basis
 	var p: Vector3 = car.global_position
+	var vaihto := fmod(t, 8.0) < dt * 1.5 or t < dt * 1.5  # kuvakulma vaihtuu: suoraan uuteen paikkaan
+	var suunta := car.global_basis.get_rotation_quaternion()
+	_kam_suunta = suunta if vaihto else _kam_suunta.slerp(suunta, 1.0 - exp(-5.0 * dt)).normalized()
+	_kam_y = p.y if vaihto else lerpf(_kam_y, p.y, 1.0 - exp(-8.0 * dt))
+	p.y = _kam_y
+	var b := Basis(_kam_suunta)
 	var from: Vector3
 	var at: Vector3
 	match int(t / 8.0) % 4:
@@ -630,10 +638,7 @@ func _kamera(cam: Camera3D, car: Node3D, t: float, dt: float) -> void:
 		_:
 			from = p + b * Vector3(-0.9, 0.8, 5.2)
 			at = p + b * Vector3(0, 1.0, 1.0)
-	# Kuvan vaihtuessa hyppy, sen jälkeen pehmeä seuranta (ruudunpäivityksestä riippumaton).
-	var vaihto := fmod(t, 8.0) < dt * 1.5 or t < dt * 1.5
-	cam.global_position = from if vaihto else cam.global_position.lerp(from, 1.0 - exp(-8.0 * dt))
-	cam.look_at(at, Vector3.UP)
+	cam.look_at_from_position(from, at, Vector3.UP)
 
 
 ## Kyydin ruutu: pimennys, otsikko ja näppäinohje (oma kerros: kyyti on Kajaanin maailmassa, ei välianimaation lavalla).

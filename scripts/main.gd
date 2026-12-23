@@ -895,6 +895,8 @@ func _ready() -> void:
 	_setup_environment()
 	_humala_fx = HumalaFx.new()
 	add_child(_humala_fx)
+	if OS.get_environment("NYKIMISVAHTI") != "":  # testi: kameran nykäykset lokiin (docs/kehitys.md)
+		add_child(load("res://tools/testit/nykimisvahti.gd").new())
 	# Latausruutu: maailma rakennetaan vaiheittain, ja ruutu päivittyy vaiheiden välissä (selaimessa rakennus kestää).
 	# Testiajot (--shot) rakentavat kaiken kerralla ilman ruudunpäivityksiä kuten ennenkin.
 	var loading := true
@@ -4191,7 +4193,7 @@ func _start_keisarin_kyyti(force := false) -> bool:
 
 func _on_keisarin_kyyti_finished(r: Dictionary) -> void:
 	var vl: Node3D = mopo_trip.neittava
-	walker_out.global_position = vl.to_global(vl.keisari_spot + Vector3(0, 0.6, 0))
+	walker_out.global_position = vl.to_global(vl.keisari_spot + Vector3(0, 0.02, 0))  # maassa: 60 cm ylempää kuva putosi yhdessä ruudussa
 	walker_out.velocity = Vector3.ZERO
 	_mopo_dry = walker_out.global_position
 	_kyyti_game = null

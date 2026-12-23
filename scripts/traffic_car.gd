@@ -245,8 +245,15 @@ func _place_on_line(dist: float) -> void:
 	var a: Vector3 = _line[i]
 	var b: Vector3 = _line[i + 1]
 	var p := a.lerp(b, u)
-	var d := (b - a)
+	# Suunta liukuu pisteestä toiseen (pisteen suunta = naapurien väli). Pelkkä välin suunta vaihtui pisteessä kerralla, ja
+	# kaistan verran sivussa kulkeva auto hypähti kadunkulmassa jopa puoli metriä.
+	var ennen: Vector3 = _line[maxi(i - 1, 0)]
+	var jalkeen: Vector3 = _line[mini(i + 2, _line.size() - 1)]
+	var d := (b - ennen).lerp(jalkeen - a, u)
 	d.y = 0.0
+	if d.length() < 0.2:  # viiva kääntyy pisteessä takaisin: välin oma suunta
+		d = b - a
+		d.y = 0.0
 	d = d.normalized() * _dir
 	var right := d.cross(Vector3.UP)
 	position = p + right * lane
