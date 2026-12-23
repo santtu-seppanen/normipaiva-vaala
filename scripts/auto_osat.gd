@@ -9,6 +9,7 @@ const B := preload("res://scripts/build.gd")
 const UMPIO := preload("res://shaders/auto_umpio.gdshader")
 const VALOLASI := preload("res://shaders/auto_valolasi.gdshader")
 const LASI := preload("res://shaders/auto_lasi.gdshader")
+const MAALI := preload("res://shaders/auto_maali.gdshader")
 
 const PUNAINEN := Color(0.62, 0.012, 0.03)
 const ORANSSI := Color(0.80, 0.25, 0.015)
@@ -36,6 +37,24 @@ static func _vakio(avain: String, vari: Color, metalli: float, karheus: float, k
 		m.metallic_specular = kiilto
 		Lukko.aseta(_mats, avain, m)
 	return Lukko.hae(_mats, avain)
+
+
+## Auton kunto: [lika, ruoste, kulunut] 0–1. Mallin iän mukaan: taksi ja poliisi pestään, Lada ja Pony ruostuvat, Santun ja Pentin autot ovat
+## vanhoja. Muiden autojen lika vaihtelee värin mukaan, joten samanväriset jakavat yhä verkon.
+const KUNTO := {
+	"saab": [0.45, 0.0, 0.15], "poliisi": [0.22, 0.0, 0.0], "lada": [0.6, 0.45, 0.5], "volvo": [0.5, 0.15, 0.25], "civic": [0.35, 0.0, 0.1],
+	"taxi": [0.2, 0.0, 0.0], "horizon": [0.6, 0.5, 0.6], "pony": [0.65, 0.5, 0.5], "hiace": [0.6, 0.3, 0.3], "pentti": [0.8, 0.55, 0.6],
+	"auto": [0.4, 0.0, 0.1], "rekka": [0.55, 0.0, 0.1],
+}
+
+
+## Auton maalipinta: väri, mallin kunto (KUNTO), akselien z ja pyörän säde kuran ja ruosteen paikaksi.
+static func maali(vari: Color, malli: String, akseli_z: float, sade: float) -> ShaderMaterial:
+	var k: Array = KUNTO[malli]
+	var arpa := fmod(vari.r * 7.13 + vari.g * 3.71 + vari.b * 5.37, 1.0)  # sama väri = sama kunto
+	var lika: float = clampf(k[0] * (0.7 + 0.6 * arpa), 0.0, 1.0)
+	return _varjostin("maali%s%s" % [malli, vari.to_html()], MAALI, {"vari": vari, "lika": lika, "ruoste": k[1] * (0.6 + 0.6 * arpa) if k[1] > 0.0 else 0.0,
+		"kulunut": k[2], "akselit": Vector2(-akseli_z, akseli_z), "sade": sade})
 
 
 ## Ikkunalasi: sisusta näkyy läpi, viistosta taivas heijastuu.
