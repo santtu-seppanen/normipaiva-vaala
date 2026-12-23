@@ -793,10 +793,12 @@ func restart(anim_name: String, blend := 0.1, speed := 1.0) -> void:
 ## Malli kengänpohjan verran ylös animaation mukaan (SOLE).
 func _lift_sole(anim_name: String) -> void:
 	var lift: float = _sole[""]
+	var ryhma := ""
 	for pre: String in _sole:
 		if pre != "" and anim_name.begins_with(pre):
 			lift = _sole[pre]
-	if lift > 0.0:
+			ryhma = pre
+	if lift > 0.0 and ryhma != "Sitting":
 		lift += _shoe_lift  # kengänpohja (istuen, ajaessa ja uidessa kontakti nostaa jalan tukeen ft.sole:lla)
 	model.position.y = lift * _scale
 
