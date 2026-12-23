@@ -1304,13 +1304,15 @@ func _draw_hud() -> void:
 ## Väylän puukyltti vasemmassa yläkulmassa: numero, nimi, par, lyönti, matka kuppiin ja tuuli viirinä.
 func _piirra_vaylakyltti(ci: CanvasItem) -> void:
 	var v: Dictionary = rata.vayla()
-	var r := Rect2(18, 16, 290, 108)
+	var nimi := "%d  %s" % [rata.nyt + 1, String(v.nimi).to_upper()]
+	# Kyltti nimen mukaan: tuuliviiri (68 px oikeassa reunassa) ei jää pitkän nimen päälle.
+	var r := Rect2(18, 16, maxf(290.0, 18.0 + ThemeDB.fallback_font.get_string_size(nimi, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 82.0), 108)
 	MG.wood(ci, r, PUU, 38.0, 3)
 	ci.draw_rect(r, Color(0.2, 0.12, 0.06), false, 3.0)
 	for q: Vector2 in [Vector2(9, 9), Vector2(r.size.x - 9, 9), Vector2(9, r.size.y - 9), Vector2(r.size.x - 9, r.size.y - 9)]:
 		ci.draw_circle(r.position + q, 3.5, Color(0.72, 0.72, 0.7))
 		ci.draw_line(r.position + q - Vector2(2.4, 1.2), r.position + q + Vector2(2.4, 1.2), Color(0.3, 0.3, 0.3), 1.2)
-	_kirj(ci, r.position + Vector2(18, 34), "%d  %s" % [rata.nyt + 1, String(v.nimi).to_upper()], 22)
+	_kirj(ci, r.position + Vector2(18, 34), nimi, 22)
 	_kirj(ci, r.position + Vector2(18, 62), "Par %d   %d m" % [v.par, roundi(rata.pituus())], 18, Color(0.95, 0.85, 0.62))
 	if not _vuorossa.is_empty() and _vaihe != "esittely":
 		var d := _etaisyys(_vuorossa.pallo)
