@@ -192,7 +192,9 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   virvelin (pidempi painallus heittää kauemmas), ja väsytyksessä E kelaa: pidä siiman kireys vihreällä. Isommat kalat ovat
   parvien luona ja kauempana rannasta. Humala heiluttaa kättä. Saalis viedään savustimeen.
 - **Offset-savustin:** laiturin kalat ja jahdin riista savustetaan (E, enintään 4 kerralla) halkojen lämmöllä: sopiva lämpö
-  (80–120 °C) savustaa, yli 135 °C saalis palaa karrelle.
+  (80–120 °C) savustaa, yli 135 °C saalis palaa karrelle. Malli (`savustin.gd`): lieriökammio kannella ja puukahvalla,
+  mittari, jonka viisari näyttää oikean lämmön, piippu katoksen läpi, tulipesä, jonka luukku on auki ja hiillos hehkuu, kun
+  pesässä palaa, ja kannella valurautapannu.
 - **Metsästys:** metsän riistapolulla on metsästyslava (E), josta ammutaan haulikolla (FPS) aukealle tulevaa riistaa, kaksi
   piippua ja lataus. Oikea nappi pohjassa tarkentaa.
 - **Pihapelit:** tikanheittotaulun viereen on naulattu mökkitikkataulu (kolme kierrosta, Santtu heittää vastaan; ennätykset
@@ -265,6 +267,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   **Käyttö:** marjat syödään ämpäristä (T) tai viedään viinisaaviin. Sieniä ei syödä raakoina:
   kesäkeittiössä ne paistetaan pannulla savustimen tulipesän päällä (E lisää halon, kunnes lämpö on 60 °C, sitten E
   paistaa koko korin, 15 min): litrasta tulee pannullinen kantarelleja voissa tai herkkutatteja (T, eväät häviävät yöllä).
+  Paisto näkyy läheltä muutaman sekunnin: käsi on pannun varressa, sienet ruskistuvat voissa ja pannua ravistetaan.
+  Syömättä olevat annokset jäävät pannulle näkyviin.
   Kun savustimessa on saalis, E hoitaa savustinta (halko, valmiiden otto) ja Q (soittokellon näppäin, vaihdettavissa
   asetuksista) paistaa sienet samalla tulella, kun lämpö on vähintään 60 °C.
   **Myynti:** kauppa-auton Eila ostaa pihatien päässä marjoja ja sieniä noin puolella Vaalan hinnasta (puolukka 0,60,
@@ -274,7 +278,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   K-Market Tervaportin pihan perällä valkoisen pakettiauton vieressä (pöytä, lattiavaaka, laatikkopinot ja kyltti OSTETAAN
   MARJOJA JA SIENIÄ klo 14–20) klo 14–20. Muulloin auto, pöytä ja Toivo ovat poissa ja ruudussa on vain tolpan kyltti;
   kesken kaupan Toivo ei lähde. Puhuessa kamera rajautuu ajokaistalta niin, että Toivo, pöytä ja vaaka näkyvät
-  puhelaatikon yläpuolella (`main.gd _ostaja_kamera`). Hän punnitsee kiloina (litra puolukoita 0,65 kg, mustikoita 0,62, hilloja 0,6, kantarelleja 0,35,
+  puhelaatikon yläpuolella (`main.gd _ostaja_kamera`). Ämpäri nostetaan vaa'alle ja osoitin heilahtaa kiloihin
+  (`marjavaaka.gd`), ja puhelaatikko väistyy punnituksen ajaksi (`dialogue_box.gd vaisty`). Hän punnitsee kiloina (litra puolukoita 0,65 kg, mustikoita 0,62, hilloja 0,6, kantarelleja 0,35,
   herkkutatteja 0,4) ja maksaa päivän hinnan: perushinta puolukka 1,85, mustikka 2,60, hilla 14,00, kantarelli 10,00 ja herkkutatti
   7,50 mk/kg vaihtelee sadon mukaan ±15 % (sama koko päivän), litralta noin kaksi kertaa Eilan hinta, eikä päivärajaa ole.
   Marjoissa on roskia: jokainen poiminnan räpellys tuo lehtiä ja raakoja (3 % pohja, +3 % räpellykseltä, enintään 30 %,

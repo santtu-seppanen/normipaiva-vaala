@@ -12,6 +12,7 @@ extends Node3D
 
 signal finished(r: Dictionary)
 
+const Ote := preload("res://scripts/ote.gd")
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 
@@ -581,12 +582,10 @@ func _kauppa(hinta: float) -> void:
 	tw.tween_property(_mitta, "rotation:z", 1.6, 0.18)
 	tw.tween_property(_mitta, "rotation:z", 0.0, 0.15)
 	tw.tween_property(_mitta, "position", MITTA_KOTI, 0.25)
-	var pussi := Node3D.new()
-	pussi.position = PUSSI
+	var pussi := Pussi.new()
+	pussi.tee(_m(Color(0.74, 0.57, 0.36), 0.9), _m(Color(0.63, 0.48, 0.3), 0.9))
+	pussi.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2.0), PUSSI + Vector3(0, Pussi.SUU, 0))
 	add_child(pussi)
-	var pc := Color(0.74, 0.57, 0.36)
-	_box(pussi, Vector3(0.16, 0.2, 0.1), Vector3(0, 0.1, 0), _m(pc, 0.9))
-	_box(pussi, Vector3(0.165, 0.03, 0.06), Vector3(0, 0.205, 0), _m(pc.darkened(0.15), 0.9))  # taitettu suu
 	pussi.scale = Vector3.ONE * 0.05
 	var tw2 := create_tween()
 	tw2.tween_interval(0.55)
@@ -597,9 +596,7 @@ func _kauppa(hinta: float) -> void:
 		_floats.append(["+%s mk" % _mk(summa), to_global(PUSSI + Vector3(0, 0.5, 0)), 0.0])
 		if is_instance_valid(c.node):
 			(c.node as Node3D).play("Interact", 0.15)
-			pussi.reparent(c.node)
-			pussi.position = Vector3(0.24, 0.82, -0.08)
-			pussi.rotation = Vector3.ZERO
+			Ote.hold(c.node, "_r", pussi, Pussi.R)  # rullattu suu nyrkissä, pussi roikkuu
 			c.pussi = pussi
 			_say(tyyt, 2.5)
 		_me.play("Idle", 0.3))
@@ -840,3 +837,65 @@ func size_px(center: Vector3, r: float) -> float:
 	var g := to_global(center)
 	var right := _cam.global_basis.x * r
 	return _cam.unproject_position(g - right).distance_to(_cam.unproject_position(g + right))
+
+
+## Paperipussi, jonka suu on rullattu kiinni: rulla on otteen sylinteri (+Y = rullan suunta, ote.gd), ja pussi roikkuu sen
+## alla painovoiman suuntaan, kääntyi käsi miten tahansa.
+class Pussi extends Node3D:
+	const R := 0.013
+	const SUU := 0.215  # rullan korkeus pussin pohjasta
+	const KALLISTUS := 0.52  # rad: nyrkin ollessa pystymmässä paperi taipuu rullan alta, eikä pussi käänny kyljelleen
+	var _riippu: Node3D
+	var _sivu := Vector3.RIGHT  # pussin suun suunta vaakatasossa
+
+	func tee(paperi: Material, taite: Material) -> void:
+		process_priority = 10  # luurangon jälkeen
+		var rulla := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = R
+		c.bottom_radius = R
+		c.height = 0.15
+		rulla.mesh = c
+		rulla.material_override = taite
+		add_child(rulla)
+		_riippu = Node3D.new()
+		add_child(_riippu)
+		# Runko: pohja levyinen, suuta kohti litistyvä (leveys Z, paksuus X), kyljissä taitokset.
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var tasot := [[-SUU, 0.05, 0.075], [-SUU + 0.1, 0.053, 0.077], [-0.05, 0.034, 0.076], [-0.004, 0.006, 0.074]]
+		var reuna := func(k: Array) -> Array:
+			return [Vector3(k[1], k[0], k[2]), Vector3(-k[1], k[0], k[2]), Vector3(-k[1] * 0.72, k[0], 0),
+				Vector3(-k[1], k[0], -k[2]), Vector3(k[1], k[0], -k[2]), Vector3(k[1] * 0.92, k[0], 0)]
+		for i in tasot.size() - 1:
+			var a: Array = reuna.call(tasot[i])
+			var b: Array = reuna.call(tasot[i + 1])
+			for j in 6:
+				var j2 := (j + 1) % 6
+				_nelio(st, a[j], a[j2], b[j2], b[j])
+		var p: Array = reuna.call(tasot[0])
+		_nelio(st, p[0], p[1], p[3], p[4])
+		st.generate_normals()
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		var m: StandardMaterial3D = (paperi as StandardMaterial3D).duplicate()
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mi.material_override = m
+		_riippu.add_child(mi)
+
+	static func _nelio(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+		st.set_smooth_group(-1)
+		for v: Vector3 in [a, c, b, a, d, c]:
+			st.add_vertex(v)
+
+	func _process(_delta: float) -> void:
+		var g := global_basis
+		var s := g.get_scale().x
+		var a := g.y.normalized()
+		var vaaka := Vector3(a.x, 0, a.z)
+		if vaaka.length() > 0.05:
+			_sivu = vaaka.normalized()
+		var kulma := clampf(asin(clampf(a.y, -1.0, 1.0)), -KALLISTUS, KALLISTUS)
+		var z := _sivu * cos(kulma) + Vector3.UP * sin(kulma)
+		var ylos := Vector3.UP * cos(kulma) - _sivu * sin(kulma)
+		_riippu.global_basis = Basis(ylos.cross(z), ylos, z).scaled(Vector3.ONE * s)

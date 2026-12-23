@@ -31,6 +31,7 @@ var _pages: Array = []
 var _options: Array = []
 var _sel := 0
 var _open_frame := -1
+var _vaisto := 0.0  # s: ikkuna on hetken poissa toiminnan edestä (vaisty)
 var _root: Control
 var _panel: Panel
 var _name: Label
@@ -86,6 +87,7 @@ func _ready() -> void:
 	box.add_child(_help)
 	box.resized.connect(_fit)
 	visible = false
+	set_process(false)
 
 
 func _mk_label(size: int, col: Color) -> Label:
@@ -161,6 +163,7 @@ func open(who: String, color: Color, line: String, options: Array, info := "") -
 	_sel = _first_enabled()
 	_open_frame = Engine.get_process_frames()
 	visible = true
+	_esiin()
 	_refresh()
 
 
@@ -174,6 +177,26 @@ func reply(line: String, options: Array, info := "") -> void:
 		_sel = _first_enabled()
 	_open_frame = Engine.get_process_frames()
 	_refresh()
+
+
+## Ikkuna pois toiminnan edestä sek sekunniksi (marjojen punnitus: ämpäri ja vaaka jäävät muuten ikkunan taakse).
+## Repliikki kuuluu heti, ja mikä tahansa painallus tuo ikkunan takaisin (se painallus ei vielä valitse mitään).
+func vaisty(sek: float) -> void:
+	_vaisto = sek
+	_root.visible = false
+	set_process(true)
+
+
+func _esiin() -> void:
+	_vaisto = 0.0
+	_root.visible = true
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	_vaisto -= delta
+	if _vaisto <= 0.0:
+		_esiin()
 
 
 ## Pidempi puhe: rivit painallus kerrallaan, lopuksi vaihtoehdot.
@@ -278,6 +301,11 @@ func _choose() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not visible or Engine.get_process_frames() == _open_frame:
+		return
+	if _vaisto > 0.0:
+		if (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed):
+			get_viewport().set_input_as_handled()
+			_esiin()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k: int = event.physical_keycode

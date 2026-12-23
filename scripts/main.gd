@@ -5805,6 +5805,11 @@ const OSTAJA_KAMERA_FOV := 50.0
 var _ostaja_cam: Camera3D
 
 
+func _ostaja_vaaka() -> Node3D:
+	var vl: Node3D = mopo_trip.vaala if mopo_trip != null and _vaala_valmis() else null
+	return vl.marja_punnitus if vl != null and is_instance_valid(vl.marja_punnitus) else null
+
+
 func _ostaja_kamera() -> void:
 	var vl: Node3D = mopo_trip.vaala if mopo_trip != null else null
 	if vl == null or not is_instance_valid(vl.marja_ostaja) or not _talk_box.is_open():
@@ -5950,6 +5955,11 @@ func _ostaja_osta(k: String) -> void:
 	var roska := marja_roska if k in BERRIES else 0.0
 	var mk := snappedf(kg * _ostaja_hinta(k) * (1.0 - roska), 0.05)
 	bucket.erase(k)
+	if _ostaja_vaaka() != null:  # ämpäri vaa'alle ja osoitin kiloihin
+		_ostaja_vaaka().punnitse(k, n, kg)
+		_talk_box.vaisty(1.7)
+		if _active_walker() == walker_out:
+			walker_out._body.play("Interact", 0.15)
 	ansio(mk, "rehellinen")
 	Sfx.play("coin", -4.0)
 	tilat.first("marjaostaja", 0.3)
@@ -10898,6 +10908,8 @@ func _talk_watch() -> void:
 
 func _talk_end() -> void:
 	_talk_end_frame = Engine.get_process_frames()
+	if _talk_who == "marjaostaja" and _ostaja_vaaka() != null:
+		_ostaja_vaaka().tyhjaksi()
 	if is_instance_valid(_ostaja_cam):  # Toivon puhekamera (_ostaja_kamera) pois, kävelijän kamera takaisin
 		_ostaja_cam.queue_free()
 		_ostaja_cam = null
@@ -16310,6 +16322,48 @@ func _sieni_paista() -> void:
 		rivit.append("herkkutatit pannulla (%d)" % tatti)
 	_show_message("Pannu sihisee. Valmiina %s. Syö T:llä, ennen kuin ne jäähtyy." % " ja ".join(rivit), 3.5)
 	_save_game()
+	_sieni_pannulla(kant, tatti)
+
+
+## Paisto näkyviin (savustin.gd paista): pelaaja pannun eteen, käsi varressa ja kamera läheltä pannuun, kunnes sienet ovat
+## ruskistuneet. Ruoka on jo saatu, joten kesken jäänyt kohtaus (muu tila, kulkupeli) ei muuta mitään.
+var _pannu_cam: Camera3D
+
+
+func _sieni_pannulla(kant: int, tatti: int) -> void:
+	var sv: Node3D = mokki.savustin
+	if sv == null:
+		return
+	if player != walker_out or state != "ulkona":
+		sv.paista(kant, tatti)
+		return
+	walker_out.speed = 0.0
+	walker_out.velocity = Vector3.ZERO
+	walker_out.controls_enabled = false
+	var at: Vector3 = sv.to_global(sv.KOKKI)
+	walker_out.global_position = at
+	walker_out.rotation.y = sv.global_rotation.y + PI
+	sv.paista(kant, tatti, walker_out._body)
+	if not is_instance_valid(_pannu_cam):
+		_pannu_cam = Camera3D.new()
+		_pannu_cam.fov = 45.0
+		_pannu_cam.near = 0.03
+		add_child(_pannu_cam)
+	var p: Vector3 = sv.pannun_paikka()
+	_pannu_cam.look_at_from_position(p + sv.global_basis * PANNU_KAMERA, p + sv.global_basis * Vector3(-0.03, 0.02, -0.07))
+	_pannu_cam.current = true
+
+
+const PANNU_KAMERA := Vector3(0.36, 0.5, -0.42)  # pannun yläviistosta kokin vasemmalta puolelta: pannu, käsi ja varsi näkyvät
+
+
+func _sieni_pannu_sulje() -> void:
+	_pannu_cam.queue_free()
+	_pannu_cam = null
+	mokki.savustin.lopeta()
+	if player == walker_out and state == "ulkona":
+		walker_out.controls_enabled = true
+		walker_out.activate_camera()
 
 
 ## Savustimen lämpö seuraa polttoainetta viiveellä (offset-tulipesä), ja savustus etenee lämmön mukaan.
@@ -16320,6 +16374,10 @@ func _smoker_tick(delta: float) -> void:
 	var target := 18.0 + 200.0 * smoker_fuel
 	smoker_temp += (target - smoker_temp) * (1.0 - exp(-delta / 4.0))
 	mokki.set_smoker(smoker_temp)
+	# Pannussa näkyy syömättä oleva sieniruoka.
+	mokki.savustin.annokset(int(food.get("kantarellipannu", 0)), int(food.get("tattipannu", 0)) + int(food.get("sappipannu", 0)))
+	if _pannu_cam != null and (not mokki.savustin.paistaa or player != walker_out or state != "ulkona"):
+		_sieni_pannu_sulje()
 	if smoker_load.is_empty() or smoker_progress >= 1.0:
 		return
 	var rate := 0.0
@@ -16432,6 +16490,10 @@ func _on_vaala_door(id: String) -> void:
 				return
 			_talk_open("marjaostaja", mopo_trip.vaala.marja_ostaja)
 			_ostaja_kamera.call_deferred()  # puhelaatikon koko asettuu ensin
+			for k in BUCKET_KINDS:  # ämpäri vaa'an viereen odottamaan
+				if int(bucket.get(k, 0)) > 0 and _ostaja_vaaka() != null:
+					_ostaja_vaaka().ampari(k, int(bucket[k]))
+					break
 		"lintu":
 			_start_lintu()
 		"keisarintie":
@@ -28450,6 +28512,10 @@ func _maybe_screenshot() -> void:
 					b0, _bucket_total(), _msg.text, walker_out.controls_enabled])
 				if not f.taken or _bucket_total() <= b0 or not walker_out.controls_enabled:
 					print("TESTI VIKA poiminta ei onnistunut: %s" % f.kind)
+				var maasta: float = walker_out.global_position.y - f.pos.y
+				print("MARJA kävelijä %.2f m paikan yllä, maassa %s" % [maasta, walker_out.is_on_floor()])
+				if absf(maasta) > 1.5:
+					print("TESTI VIKA kävelijä putosi marjapaikalla %s: %.1f m" % [f.kind, maasta])
 			print("MARJA ämpäri %s, viinisaaviin marjoja %d l" % [str(bucket), _wine_berries()])
 			if _wine_berries() < 2:
 				print("TESTI VIKA marjat eivät päätyneet ämpäriin viinisaavia varten")
@@ -28479,6 +28545,9 @@ func _maybe_screenshot() -> void:
 			if smoker_fuel <= 0.0 or _kori_l() != 3:
 				print("TESTI VIKA kylmä tulipesä: halko ei lisääntynyt tai sienet paistuivat")
 			smoker_temp = 85.0
+			walker_out.global_position = mokki.savustin.to_global(Vector3(-0.6, 0.3, -1.3))
+			for i in 20:
+				await get_tree().physics_frame
 			var c0 := clock_min
 			_smoker_logic(false)
 			var paisto_vihje := _hint.text
@@ -28487,6 +28556,26 @@ func _maybe_screenshot() -> void:
 				_kori_l(), clock_min - c0, _msg.text])
 			if int(food.get("kantarellipannu", 0)) != 3 or _kori_l() != 0 or clock_min - c0 < SIENI_MIN - 0.1:
 				print("TESTI VIKA paisto: odotettiin 3 kantarellipannullista, tyhjä kori ja %.0f min" % SIENI_MIN)
+			# Paisto näkyy (savustin.gd, V-319 1): kokki pannun edessä käsi varressa, lähikamera ja lopuksi ohjaus takaisin.
+			var sv: Node3D = mokki.savustin
+			if not sv.paistaa or not is_instance_valid(_pannu_cam) or not _pannu_cam.current or walker_out.controls_enabled:
+				print("TESTI VIKA paistokohtaus ei alkanut")
+			while sv.paistaa and sv._t < 1.75:
+				await get_tree().process_frame
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_paisto.png"))
+			var ote_ok: bool = walker_out._body.has_grip("_r")
+			var kokin_paikka: Vector3 = sv.to_local(walker_out.global_position).snappedf(0.01)
+			while sv.paistaa and sv._t < 4.2:
+				await get_tree().process_frame
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_paisto_loppu.png"))
+			while sv.paistaa or _pannu_cam != null:
+				await get_tree().process_frame
+			print("MARJA paistokohtaus: ote %s, sitten ote %s, ohjaus %s, palat pannulla %d, kokki %s" % [ote_ok, walker_out._body.has_grip("_r"),
+				walker_out.controls_enabled, sv._palat.size(), kokin_paikka])
+			if not ote_ok or kokin_paikka.distance_to(sv.KOKKI) > 0.12 or walker_out._body.has_grip("_r") or not walker_out.controls_enabled or sv._palat.is_empty() \
+					or not get_viewport().get_camera_3d() == walker_out._cam:
+				print("TESTI VIKA paistokohtaus: ote, ohjaus, kamera tai palat väärin")
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_paisto_jalkeen.png"))
 			if not ("kantarellipannu" in _eat_items().map(func(it): return it[0])):
 				print("TESTI VIKA paistetut sienet puuttuvat syöntivalikosta")
 			_on_eat("kantarellipannu")
