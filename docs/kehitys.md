@@ -1389,7 +1389,7 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
   nivelkappaleet pois) ja miehillä sukuelimet (`Genitals`, perusverkon apugeometria `helper-genital`, CC0). `Mpfb.extras`
   lataa ne, ja `_setup_mpfb` kiinnittää jalkaterät, kun `look.barefoot`, ja sukuelimet, kun `mpfb_pants` on `none`.
   `Cutscene.sauna_look` on suomalaiseen tapaan alasti ja paljain jaloin, kaikki aikuiset: mökin saunat, Helena Uiton
-  saunassa ja löylypeli (istutaan pyyhkeen tai pefletin päällä). Uimarannalla (`swim_look`) uimahousut; saunan
+  saunassa, löylypeli ja Keskimmäisen tynnyrisaunan löylykisa ja Openin iltasauna (istutaan pyyhkeen tai pefletin päällä). Uimarannalla (`swim_look`) uimahousut; saunan
   ulkopuolella bikinihahmot pitävät kenkänsä.
 - **Karvoitus ja häpy**: MPFB-iho piirretään `shaders/mpfb_skin.gdshader`illa: miehillä maltillinen karvoitus (häpy, ohut
   vana, harva rinta, sääret ja kyynärvarret), naisilla häpykarvat UV-avaruuden maskista (`Mpfb.hair_mask`, laskettu kerran tyyppiä kohden lepoasennosta ja
@@ -1468,7 +1468,7 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
 - Helenalla on oma ruumiintyyppi `f_bust` (`luo_hahmot.py`, cupsize 1,0; `HELENA.mpfb_kind`): isommat rinnat kuin muilla naisilla.
 - Sinikalla on oma `f_sinikka` (2026-12-20): `f_slim` cupsizella 0,95 ja firmnessillä 0,8 (`Looks.SINIKKA.mpfb_kind`), jotta
   muut hoikat naiset pysyvät `f_slim`inä. Jalat ja pituus ovat samat kuin `f_slim`issä (SOLE kopioitu, `maa`-mittaus). Uusi glb: `Blender --background --python tools/blender/luo_hahmot.py -- f_bust`.
-- `Cutscene.sauna_look` (miehet saunassa): ei toppia (`mpfb_shirt: none`), vain siniset uimahousut.
+- `Cutscene.sauna_look` (saunassa): ei toppia eikä housuja (`mpfb_shirt` ja `mpfb_pants`: `none`), paljain jaloin.
 
 ### Mekko, kiharat, sandaalit ja pisamat (Minttu)
 
