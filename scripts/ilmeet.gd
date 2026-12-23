@@ -77,7 +77,7 @@ const NIMET := {
 	"toivo": "toivo", "maire": "maire", "marjatta": "marjatta", "dingo": "dingo", "aarne": "aarne",
 	"raimo": ["raimo", "vero_raimo"], "sulo": "sulo", "pannu-sulo": "sulo", "katja": "katja", "sari": "sari", "reiska": "reiska",
 	"sepi": "sepi", "kake": "kake", "jani": ["jani", "tunturi_jani"], "tunturi-jani": "tunturi_jani", "tiina-mari": "tiina_mari",
-	"jere": "jere", "reijo": "reijo", "masa": "masa", "pertza": "pertza", "make": ["make_amis", "make_rumpali"], "jipe": "jipe",
+	"jere": "jere", "reijo": ["reijo", "perho_reijo"], "masa": "masa", "pertza": "pertza", "make": ["make_amis", "make_rumpali"], "jipe": "jipe",
 	"raija": "raija", "pete": ["pete", "pakoputki_pete"], "pakoputki-pete": "pakoputki_pete", "jonna": "jonna", "kimmo": "kimmo",
 	"aili": "aili", "hilma": ["hilma", "hilma_teatteri"], "hilkka": "hilkka", "jarno": "jarno", "tiina": "tiina", "jussi": "jussi",
 	"kemppainen": "kemppainen", "pöllänen": "pollanen", "kauko": "kauko", "aune": "aune", "heikkinen": "heikkinen", "joni": "joni",
