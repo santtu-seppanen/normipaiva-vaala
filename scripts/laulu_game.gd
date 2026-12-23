@@ -1,11 +1,13 @@
 extends CanvasLayer
-## Karaoken laulupeli (karaoke_game.gd käynnistää, kun biisillä on "savel" ja lava on annettu): pelaaja ohjaa omaa ääntään.
+## Karaoken laulupeli (karaoke_game.gd käynnistää, kaikki karaokepaikat): pelaaja ohjaa omaa ääntään.
 ## Sanat kulkevat sävelviivana oikealta vasemmalle; hiiri (tai eteen/taakse-näppäimet) nostaa ja laskee ääntä, ja
 ## välilyönti tai hiiren nappi laulaa. Vireessä biisin oma lauluraita kuuluu puhtaana, ohi laulettuna se vääntyy yhtä monta
-## puolisävelaskelta väärään (PitchShift omalla väylällä), ja hiljaa ollessa kuuluu vain säestys. Ilma loppuu, jos
+## puolisävelaskelta väärään (PitchShift omalla väylällä), ja hiljaa ollessa kuuluu vain säestys. Paikan oma kappale
+## (tavuista()) syntetisoidaan: rumpu, basso ja lauluääni, joka liukuu pelaajan sävelellä. Ilma loppuu, jos
 ## nappia ei päästä säkeiden välissä. Jokainen säe arvioidaan; kolme hyvää peräkkäin saa salin hurmokseen (valot, yleisö).
 ## Humala: yksi tuoppi vakauttaa jännittävän äänen, useampi saa sen vaeltamaan ja nikottelemaan.
-## Lava näkyy 3D:nä (siitari_interior.gd): laulaja mikin takana, välillä kuva saliin. Ruudulla vain sävelkaista.
+## Lava näkyy 3D:nä: sali (siitari_interior.gd, taneli_interior.gd) antaa laulu_paikka()-tiedoissa laulajan, kamerat ja
+## ruudun: laulaja mikin takana, välillä kuva saliin. Ilman lavaa kamera on kutsujan (ilta_karaoke.gd).
 
 signal finished(score: float)
 signal line(text: String)
@@ -29,10 +31,16 @@ const HYVA := 0.72
 const KELPO := 0.45
 const HURMA_LISA := 0.012  # hurmoksessa lauletun säkeen lisäpisteet
 const VAYLA := "Laulu"
+const SYL := 0.42  # syntetisoidun kappaleen tavun perusmitta (s)
+const LEAD := 2.4  # sen sisääntulo ennen ensimmäistä tavua (s)
+const RATE := 22050.0
+const C4 := 261.63
 
 var drunk := 0.0
 var biisi := {}  # oulujarvibiisit.gd SONGS-rivi: karaoke, laulu, lines, savel
-var lava: Node3D  # siitari_interior.gd
+var lava: Node3D  # sali, jolla on laulu_paikka(), hurma ja yleiso_mukana(), tai null
+var paikka := {}  # lava.laulu_paikka(): laulaja, kohta, katto, kuva, sali, spotti, ruutu, huuto
+var laulaja: Node3D  # ilman lavaa: hahmo, jonka suu liikkuu
 var score := 0.0
 
 var _n: Array = []  # nuotit: {t, e, a, b, text, rivi, sae}
@@ -70,6 +78,12 @@ var _ruutu := [30, 380.0]  # baarin ruudun fontti ja leveys ennen peliä
 var _ui: Control
 var _keys: Control
 var _vanha_hiiri := Input.MOUSE_MODE_VISIBLE
+var _pb: AudioStreamGeneratorPlayback  # syntetisoitu kappale
+var _synt := false
+var _audio_t := 0.0
+var _vaihe := [0.0, 0.0, 0.0]  # laulu, basso, rumpu
+var _suodin := [0.0, 0.0, 0.0, 0.0]  # kaksi äänitien resonanssia
+var _voima := 0.0
 var botti := false  # testi ohjaa: botti_savel ja botti_laulaa
 var botti_savel := 0.0
 var botti_laulaa := false
@@ -96,7 +110,10 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_oma = float(_n[0].a)
 	_saestys.play()
-	_laulu.play()
+	if _synt:
+		_pb = _saestys.get_stream_playback()
+	else:
+		_laulu.play()
 
 
 func _exit_tree() -> void:
@@ -109,8 +126,8 @@ func _exit_tree() -> void:
 	if is_instance_valid(lava):
 		lava.hurma = 0.0
 		lava.walker._cam.current = true
-		lava._screen.font_size = _ruutu[0]
-		lava._screen.width = _ruutu[1]
+		paikka.ruutu.font_size = _ruutu[0]
+		paikka.ruutu.width = _ruutu[1]
 
 
 # --- Rakennus -------------------------------------------------------------------------------------------------------
@@ -137,35 +154,76 @@ func _rakenna_nuotit() -> void:
 	_loppu = float(_n[_n.size() - 1].e) + 1.4
 
 
-## Kamera lavan eteen ja katto (sali on pelissä avoin ylhäältä kuvaavalle kameralle). Laulaja kääntyy saliin päin.
+## Tavuista tehty kappale ([[tavu, puolisävelaskelia G3:sta, kesto tavuina], ...] riveittäin) biisiksi: tavu = nuotti.
+static func tavuista(song: Array, nimi: String) -> Dictionary:
+	var lines := []
+	var savel := []
+	var t := LEAD
+	for rivi: Array in song:
+		var out := []
+		for s: Array in rivi:
+			var d := float(s[2]) * SYL
+			out.append([s[0], t, t + d * 0.92])
+			savel.append([float(s[1]) - 5.0, float(s[1]) - 5.0])
+			t += d
+		lines.append(out)
+		t += SYL * 2.0  # hengitystauko
+	return {"title": nimi, "lines": lines, "savel": savel}
+
+
+## Rivin sanat tekstinä: "Mo-" jatkuu seuraavaan tavuun.
+static func rivi_teksti(rivi: Array) -> String:
+	var out := ""
+	for w: Array in rivi:
+		var s: String = w[0]
+		out += s.trim_suffix("-") + ("" if s.ends_with("-") else " ")
+	return out.strip_edges()
+
+
+## Kamera lavan eteen ja katto (salit ovat pelissä avoimia ylhäältä kuvaavalle kameralle). Laulaja kääntyy saliin päin.
 func _rakenna_lava() -> void:
+	if lava == null:
+		return
+	paikka = lava.laulu_paikka()
 	_katto = Node3D.new()
 	lava.add_child(_katto)
 	var puu := Color(0.24, 0.17, 0.12)
-	B.mesh(_katto, B.boxm(Vector3(16.2, 0.1, 11.2)), Vector3(0, 3.05, 0), puu)
-	B.mesh(_katto, B.boxm(Vector3(16.2, 2.5, 0.1)), Vector3(0, 1.8, 5.62), puu.darkened(0.3))
+	for k: Array in paikka.katto:
+		B.mesh(_katto, B.boxm(k[0]), k[1], puu.darkened(k[2]))
 	_cam = Camera3D.new()
 	_cam.near = 0.05
 	lava.add_child(_cam)
 	_cam.current = true
+	var kohta: Vector3 = paikka.kohta
 	var spotti := SpotLight3D.new()  # laulajan valo salin puolelta
-	spotti.position = Vector3(-3.7, 2.85, 4.0)
+	spotti.position = kohta + Vector3(2.4, 2.25, 1.0)
 	spotti.light_color = Color(1.0, 0.88, 0.7)
 	spotti.light_energy = 2.6
 	spotti.spot_range = 5.0
 	spotti.spot_angle = 26.0
 	_katto.add_child(spotti)
-	spotti.look_at(lava.to_global(Vector3(-6.0, 1.5, 3.0)))
-	lava.walker.position = Vector3(-6.12, 0.35, 3.0)  # eleet eivät osu mikkitelineeseen (x -5,5)
-	_ruutu = [lava._screen.font_size, lava._screen.width]
-	lava._screen.width = 240.0
-	lava._screen.font_size = 24  # pitkätkin rivit mahtuvat ruudun levylle
+	spotti.look_at(lava.to_global(kohta + Vector3(0.1, 1.15, 0)))
+	lava.walker.position = kohta
+	_ruutu = [paikka.ruutu.font_size, paikka.ruutu.width]
+	paikka.ruutu.width = 240.0
+	paikka.ruutu.font_size = 24  # pitkätkin rivit mahtuvat ruudun levylle
 	lava.walker.rotation.y = B.yaw_to(Vector3(1, 0, 0))  # mikkiteline on laulajan +X-puolella
 	lava.walker._body.play("Idle_Talking", 0.3)
 	_kuvaa(0.0)
 
 
 func _rakenna_aani() -> void:
+	_saestys = AudioStreamPlayer.new()
+	_saestys.bus = "Music" if AudioServer.get_bus_index("Music") >= 0 else "Master"
+	add_child(_saestys)
+	_synt = not biisi.has("karaoke")
+	if _synt:
+		var gen := AudioStreamGenerator.new()
+		gen.mix_rate = RATE
+		gen.buffer_length = 0.12
+		_saestys.stream = gen
+		_saestys.volume_db = -4.0
+		return
 	var bi := AudioServer.get_bus_index(VAYLA)
 	if bi < 0:
 		bi = AudioServer.bus_count
@@ -175,11 +233,8 @@ func _rakenna_aani() -> void:
 		AudioServer.add_bus_effect(bi, AudioEffectPitchShift.new())
 	_fx = AudioServer.get_bus_effect(bi, 0)
 	_fx.pitch_scale = 1.0
-	_saestys = AudioStreamPlayer.new()
 	_saestys.stream = load(biisi.karaoke)
 	_saestys.volume_db = -5.0
-	_saestys.bus = "Music" if AudioServer.get_bus_index("Music") >= 0 else "Master"
-	add_child(_saestys)
 	_laulu = AudioStreamPlayer.new()
 	_laulu.stream = load(biisi.laulu)
 	_laulu.volume_db = -60.0
@@ -215,8 +270,9 @@ func _process(delta: float) -> void:
 	if _done:
 		return
 	_t += delta
-	if _saestys.playing:
-		var tp := _saestys.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+	if not _synt and _saestys.playing:
+		# Miksauksesta kulunut aika rajataan: jos ääni katkeaa (kone nukkuu, välilehti taustalla), laulu odottaa eikä hyppää loppuun.
+		var tp := _saestys.get_playback_position() + minf(AudioServer.get_time_since_last_mix(), 0.2) - AudioServer.get_output_latency()
 		if absf(tp - _t) > 0.08:
 			_t = lerpf(_t, tp, 0.25)
 	_ohjaus(delta)
@@ -225,7 +281,7 @@ func _process(delta: float) -> void:
 	_nayta(delta)
 	if _t > _loppu:
 		_lopeta()
-	elif not botti and _t > 0.3 and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
+	elif _t > 0.3 and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
 		_lopeta()
 
 
@@ -296,7 +352,7 @@ func _arvioi(s: Dictionary) -> void:
 		if _hurma > 0.0:
 			_lisa += HURMA_LISA
 		if _putki == 3:
-			_kerro("SIITARI RAIKUU!", Color(1.0, 0.85, 0.25))
+			_kerro(paikka.get("huuto", "KOKO TALO RAIKUU!"), Color(1.0, 0.85, 0.25))
 			_hurmos(true)
 		else:
 			_kerro(["Komeasti!", "Osuu ja uppoaa!", "Vireessä!"].pick_random(), Color(0.5, 1.0, 0.5))
@@ -314,11 +370,12 @@ func _arvioi(s: Dictionary) -> void:
 
 func _hurmos(on: bool) -> void:
 	_hurma = 1.0 if on else 0.0
-	lava.hurma = _hurma
 	if on:
 		_sali_t = 2.6
-		Sfx.play("aplodit_sali", -10.0)
-	lava.yleiso_mukana(on)
+		Sfx.play("aplodit_sali" if lava != null else "aplodit", -10.0)
+	if lava != null:
+		lava.hurma = _hurma
+		lava.yleiso_mukana(on)
 
 
 func _kerro(teksti: String, col: Color) -> void:
@@ -329,6 +386,9 @@ func _kerro(teksti: String, col: Color) -> void:
 
 ## Lauluraita: kuuluu vain laulaessa, ja sävelvirhe vääntää sitä.
 func _kuulu(delta: float) -> void:
+	if _synt:
+		_syntetisoi()
+		return
 	var db := -1.0 if _laulaa else -60.0
 	_laulu.volume_db = move_toward(_laulu.volume_db, db, delta * (900.0 if _laulaa else 400.0))
 	var v := 0.0 if absf(_virhe) < TARKKA else _virhe - signf(_virhe) * TARKKA * 0.5
@@ -336,22 +396,54 @@ func _kuulu(delta: float) -> void:
 	_fx.pitch_scale = lerpf(_fx.pitch_scale, tavoite, 1.0 - exp(-25.0 * delta))
 
 
+## Paikan oma kappale: rumpu ja basso tahdissa, hiljainen ohjausmelodia ja pelaajan ääni (saha ja kaksi äänitien
+## resonanssia, "aa") omalla sävelellään.
+func _syntetisoi() -> void:
+	if _pb == null:
+		return
+	var i := nuotti(_t)
+	var opas := C4 * pow(2.0, savel(_n[i], _t) / 12.0) if i >= 0 else 0.0
+	var hz := C4 * pow(2.0, _aani / 12.0) * (1.0 + 0.006 * sin(_t * 34.0))
+	var tahti := SYL * 2.0
+	var kohde := 1.0 if _laulaa else 0.0
+	var k1 := 2.0 * sin(PI * 720.0 / RATE)
+	var k2 := 2.0 * sin(PI * 1180.0 / RATE)
+	for k in _pb.get_frames_available():
+		_audio_t += 1.0 / RATE
+		var bt := fmod(_audio_t, tahti)
+		var s := sin(_vaihe[2]) * exp(-bt * 18.0) * 0.45
+		_vaihe[2] = fmod(_vaihe[2] + TAU * (55.0 + 90.0 * exp(-bt * 30.0)) / RATE, TAU)
+		var basso: float = [98.0, 130.8, 110.0, 146.8][int(_audio_t / (tahti * 4.0)) % 4]
+		_vaihe[1] = fmod(_vaihe[1] + basso / RATE, 1.0)
+		s += (absf(_vaihe[1] * 2.0 - 1.0) * 2.0 - 1.0) * 0.16
+		if opas > 0.0:
+			s += sin(_audio_t * opas * TAU) * 0.03
+		_voima += (kohde - _voima) * 0.003
+		if _voima > 0.001:
+			_vaihe[0] = fmod(_vaihe[0] + hz / RATE, 1.0)
+			var saha: float = (_vaihe[0] * 2.0 - 1.0) * _voima
+			_suodin[1] += k1 * (saha - _suodin[0] - 0.22 * _suodin[1])
+			_suodin[0] += k1 * _suodin[1]
+			_suodin[3] += k2 * (saha - _suodin[2] - 0.2 * _suodin[3])
+			_suodin[2] += k2 * _suodin[3]
+			s += _suodin[1] * 0.1 + _suodin[3] * 0.06 + _suodin[0] * 0.05
+		_pb.push_frame(Vector2(s, s))
+
+
 func _nayta(delta: float) -> void:
 	_arvio_t = maxf(_arvio_t - delta, 0.0)
 	_jalki.append([_t, _aani, _q if _laulaa else -1.0])
 	while not _jalki.is_empty() and _t - float(_jalki[0][0]) > 1.3:
 		_jalki.pop_front()
-	var il: Node = lava.walker._body.get("ilmeet")
+	var c: Node3D = lava.walker._body if lava != null else laulaja
+	var il: Node = c.get("ilmeet") if is_instance_valid(c) else null
 	if il != null and _laulaa:
 		il.puhu(0.12)
 	for n: Dictionary in _n:
 		if _t < float(n.e) + 0.3:
 			if int(n.rivi) != _rivi:
 				_rivi = n.rivi
-				var osat := PackedStringArray()
-				for w: Array in biisi.lines[_rivi]:
-					osat.append(w[0])
-				line.emit(" ".join(osat))
+				line.emit(rivi_teksti(biisi.lines[_rivi]))
 			break
 	_kuvaa(delta)
 	_ui.queue_redraw()
@@ -360,20 +452,20 @@ func _nayta(delta: float) -> void:
 ## Kuva: laulaja viistosti edestä (kasvot kaistan yläpuolella), alkusoiton ja hurmoksen alun ajan laulajan takaa saliin.
 func _kuvaa(delta: float) -> void:
 	_sali_t = maxf(_sali_t - delta, 0.0)
-	if _t < float(_n[0].t) - 1.2 or _sali_t > 0.0:
-		_cam.fov = 58.0
-		_cam.position = Vector3(-7.3, 2.35 + 0.03 * sin(_t), 4.35)
-		_cam.look_at(lava.to_global(Vector3(-1.6, 0.35, 0.6)))
-	else:
-		_cam.fov = 40.0
-		_cam.position = Vector3(-3.6 + 0.12 * sin(_t * 0.35), 1.95, 4.45 + 0.2 * sin(_t * 0.23))
-		_cam.look_at(lava.to_global(Vector3(-5.95, 1.42, 3.05)))
+	if lava == null:
+		return
+	var salissa := _t < float(_n[0].t) - 1.2 or _sali_t > 0.0
+	var k: Array = paikka.sali if salissa else paikka.kuva  # [kameran paikka, katseen kohta, fov]
+	_cam.fov = k[2]
+	_cam.position = k[0] + (Vector3(0, 0.03 * sin(_t), 0) if salissa else Vector3(0.12 * sin(_t * 0.35), 0, 0.2 * sin(_t * 0.23)))
+	_cam.look_at(lava.to_global(k[1]))
 
 
 func _lopeta() -> void:
 	_done = true
 	_saestys.stop()
-	_laulu.stop()
+	if _laulu != null:  # syntetisoidussa kappaleessa ei ole lauluraitaa
+		_laulu.stop()
 	finished.emit(score)
 
 
@@ -463,7 +555,7 @@ func _piirra() -> void:
 		c.draw_circle(pp, 8.0, Color(1.0, 0.82, 0.25) if _putki > k else Color(0.3, 0.3, 0.38))
 	if _arvio_t > 0.0:
 		var a := clampf(_arvio_t / 0.4, 0.0, 1.0)
-		var koko := 46 if _arvio == "SIITARI RAIKUU!" else 34
+		var koko := 46 if _arvio.ends_with("RAIKUU!") else 34
 		var ay := 456.0 - (1.5 - _arvio_t) * 10.0
 		c.draw_string_outline(f, Vector2(0, ay), _arvio, HORIZONTAL_ALIGNMENT_CENTER, W, koko, 10, Color(0, 0, 0, a))
 		c.draw_string(f, Vector2(0, ay), _arvio, HORIZONTAL_ALIGNMENT_CENTER, W, koko, Color(_arvio_col, a))

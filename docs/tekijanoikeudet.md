@@ -32,8 +32,8 @@
 - Taustabiisi (`assets/music/slow_stride.ogg`): Titty Twisterin kabinetti (`kabinetti_show.gd`) ja kuulokkeiden varasoittolista:
   "Slow Stride" – isaiah658, [OpenGameArt](https://opengameart.org/content/slow-stride) (CC0; maininta ei pakollinen).
 - Oulujärven biisit (`assets/music/oulujarvi/`, Kajaanin yökerhot ja karaoke): "Seppo on kova mies (2026)" ja "Kajaanin
-  Kaduilla" – Children of the Lake Oulujarvi (Suno, @oulujarviofficial), tehty Sunolla. Tekijä jakoi tiedostot pelin
-  tekijälle; lupa julkiseen jakeluun varmistetaan tekijältä (V-524). Uudelleenkoodattu (MP3 128 kbps), kansikuva ja tiedot
+  Kaduilla" – Children of the Lake Oulujarvi (Suno, @oulujarviofficial), tehty Sunolla. Käytetään tekijän
+  luvalla (pelin tekijä vahvisti luvan 2026-12-23). Uudelleenkoodattu (MP3 128 kbps), kansikuva ja tiedot
   poistettu. `*_karaoke.mp3`: laulu erotettu Demucsilla (htdemucs), leikattu ensimmäisen kertosäkeen loppuun (`*_laulu.mp3`: samalta
   kohdalta erotettu laulu laulupeliin, sävelet mitattu librosan pyin-menetelmällä); sanojen ajat
   (`scripts/oulujarvibiisit.gd`) kohdistettu wav2vec2-suomi-mallilla.
