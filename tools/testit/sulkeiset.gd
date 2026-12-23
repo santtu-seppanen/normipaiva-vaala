@@ -95,6 +95,12 @@ func run() -> void:
 	main.clock_min = 9.0 * 60.0
 	main._open_varuskunta()
 	await _frames(30)
+	if "--naiset" in OS.get_cmdline_user_args():  # video: pelin naiset sulkeisissa (naiset_sulkeiset.gd)
+		var ns: Node3D = load("res://tools/testit/naiset_sulkeiset.gd").new()
+		ns.main = main
+		add_child(ns)
+		await ns.run()
+		return
 	var vain := -1
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ohjelma="):
