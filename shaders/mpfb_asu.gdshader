@@ -320,7 +320,7 @@ void fragment() {
 				c = mix(c, c * 0.55, kg_viiva(length(tq + vec2(0.0, 0.013)) - 0.003, 0.002) * 0.8);
 			}
 		}
-		if (tyo > 0.5 && lahje && d.x > 0.0) {
+		if (tyo > 0.5 && tyo < 2.5 && lahje && d.x > 0.0) {
 			// Reisitasku ulkosivulla (oikeassa lahkeessa mittatasku), läppä ja tikkaus.
 			vec2 tq = vec2((kulma - 1.5708) * 0.085, rp.y - mix(jalka.y, haara_y, 0.5));
 			float sd3 = kg_laatikko(tq, s > 0.0 ? vec2(0.062, 0.078) : vec2(0.03, 0.075));
@@ -329,7 +329,41 @@ void fragment() {
 			c = mix(c, c * 0.5, kg_viiva(tq.y - 0.045, 0.0010) * step(sd3, 0.0) * step(0.0, s));
 			korko += 0.002 * (1.0 - smoothstep(-0.003, 0.0, sd3));
 		}
-		if (tyo > 1.5) {
+		if (tyo > 2.5) {
+			// Erähousut: tummemmat vahvikkeet polvissa, sisäreisissä ja istuimessa, isot läpälliset reisitaskut ja kulunut kangas.
+			vec3 vahva = color.rgb * vec3(0.50, 0.47, 0.44) * (0.86 + 0.26 * kg_vn(rp * 48.0));
+			float pv = max(kg_laatikko(vec2(kaari, rp.y - jalka.y + 0.015), vec2(0.070, 0.125)), -cos(kulma) * 0.2);
+			float ist = max(rp.y - (haara_y + 0.115 - 0.5 * abs(abs(rp.x) - jalka.x) * abs(abs(rp.x) - jalka.x) / 0.05), haara_y - 0.13 - rp.y);
+			ist = max(ist, (rp.z - kz + 0.022) * 0.8);
+			float sis = max(max(rp.y - haara_y - 0.01, haara_y - 0.21 - rp.y), max(abs(d.y) - 0.045, d.x));
+			float va = min(pv, min(ist, sis));
+			float paalla = 1.0 - smoothstep(-0.0005, 0.0005, va);
+			c = mix(c, vahva, paalla);
+			c = mix(c, c * 0.45, kg_viiva(va, 0.0010) * 0.85);
+			c = mix(c, color.rgb * 1.9, max(kg_tikki(va + 0.004, kaari + rp.y), kg_tikki(va + 0.0095, kaari + rp.y)) * step(va, 0.0) * 0.7);
+			korko += 0.0020 * (1.0 - smoothstep(-0.0020, 0.0003, va));
+			if (lahje && d.x > 0.0) {
+				vec2 tq = vec2((kulma - 1.5708) * 0.088, rp.y - mix(jalka.y, haara_y, 0.50));
+				float sd3 = kg_laatikko(tq, vec2(0.068, 0.082));
+				c = mix(c, color.rgb * (0.90 + 0.18 * kg_vn(rp * 48.0)), 1.0 - smoothstep(-0.0005, 0.0005, sd3));
+				c = mix(c, c * 0.42, kg_viiva(sd3, 0.0011) * 0.9);
+				c = mix(c, lanka, kg_tikki(sd3 + 0.004, tq.x + tq.y) * step(sd3, 0.0) * 0.8);
+				c = mix(c, c * 0.5, kg_viiva(abs(tq.x) - 0.012, 0.0009) * step(sd3, -0.002) * step(tq.y, 0.03) * 0.8);
+				korko += 0.0036 * (1.0 - smoothstep(-0.0030, 0.0004, sd3));
+				float la = kg_laatikko(tq - vec2(0.0, 0.066), vec2(0.072, 0.024));
+				c = mix(c, c * 0.5, (1.0 - smoothstep(0.0, 0.007, la)) * step(0.0, la) * step(tq.y, 0.05) * 0.6);
+				c = mix(c, color.rgb * (0.98 + 0.16 * kg_vn(rp * 52.0)), 1.0 - smoothstep(-0.0005, 0.0005, la));
+				c = mix(c, c * 0.45, kg_viiva(la, 0.0009) * 0.8);
+				c = mix(c, lanka, max(kg_tikki(la + 0.004, tq.x + tq.y), kg_tikki(la + 0.0095, tq.x + tq.y)) * step(la, 0.0) * 0.8);
+				korko += 0.0030 * (1.0 - smoothstep(-0.0024, 0.0004, la));
+				float nd = length(vec2(abs(tq.x) - 0.046, tq.y - 0.056));
+				c = mix(c, vec3(0.055, 0.045, 0.035) * (1.0 + 2.2 * kg_viiva(nd - 0.0052, 0.0007)), 1.0 - smoothstep(0.0070, 0.0076, nd));
+				korko += 0.0018 * (1.0 - smoothstep(0.0060, 0.0076, nd));
+			}
+			// Kuluma etureisissä ja saumojen reunoissa.
+			c *= 1.0 + 0.16 * smoothstep(0.5, 0.9, cos(kulma)) * smoothstep(0.45, 0.75, kg_vn(rp * vec3(26.0, 9.0, 26.0)));
+			karheus = 0.93;
+		} else if (tyo > 1.5) {
 			// Polvivahvikkeet, tummat riipputaskut ja heijastinnauha säären ympäri.
 			float pv = kg_laatikko(vec2(kaari, rp.y - jalka.y + 0.01), vec2(0.066, 0.12));
 			c = mix(c, vec3(0.055, 0.055, 0.06), step(pv, 0.0) * step(0.0, cos(kulma)));

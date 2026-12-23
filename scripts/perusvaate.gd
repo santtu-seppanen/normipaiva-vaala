@@ -25,6 +25,7 @@ const VARRET := {
 	"kumi": {"kor": 0.66, "vali": Vector2(0.004, 0.011), "min": 0.055, "karheus": 0.34, "pohja": Color(0.86, 0.83, 0.74), "laji": 0},
 	"nahka": {"kor": 0.70, "vali": Vector2(0.002, 0.006), "min": 0.0, "karheus": 0.42, "pohja": Color(0.06, 0.05, 0.045), "laji": 1},
 	"maihari": {"kor": 0.36, "vali": Vector2(0.002, 0.004), "min": 0.0, "karheus": 0.6, "pohja": Color(0.05, 0.05, 0.05), "laji": 2, "matala": true},
+	"lapikas": {"kor": 0.64, "vali": Vector2(0.003, 0.009), "min": 0.0, "karheus": 0.52, "pohja": Color(0.035, 0.028, 0.022), "laji": 4, "sukka": 0.046, "karki": 0.024},
 	"kuu": {"kor": 0.50, "vali": Vector2(0.016, 0.022), "min": 0.07, "karheus": 0.5, "pohja": Color(0.3, 0.3, 0.33), "laji": 3},
 }
 
@@ -38,6 +39,8 @@ const PAIDAT := {
 	"verkkatakki": {"paita": 4, "aukko": Vector2(0.004, 0.002), "pysty": 0.022},
 	"verkko": {"paita": 5, "aukko": Vector2(0.036, 0.014)},
 	"haalari": {"paita": 6, "aukko": Vector2(0.004, 0.002), "pysty": 0.022},
+	"pikee": {"paita": 8, "kaulus": true},
+	"eraflanelli": {"paita": 9, "kaulus": true},
 	"maasto": {"paita": 0, "kaulus": true},  # kuvion piirtää sotilas.gd; istuvuus kuten ennen (sulkeisten kädet on sovitettu siihen)
 	"virka": {"paita": 0, "kaulus": true},  # napit, taskut, merkit ja vyön tekee virkapuku.gd
 }
@@ -108,6 +111,7 @@ static func paita(mi: MeshInstance3D, sk: Skeleton3D, look: Dictionary, nimi: St
 	sm.set_shader_parameter("paita", PAIDAT[nimi].paita)
 	sm.set_shader_parameter("pmitat", Vector4(absf(o.x), o.y, ab.position.y, ab.end.x))
 	sm.set_shader_parameter("etu_z", o.z)
+	sm.set_shader_parameter("kyynar", absf(sk.get_bone_global_rest(sk.find_bone("lowerarm_l")).origin.x))
 	if nimi == "verkko":
 		sm.set_shader_parameter("iho", (look.get("skin", Color(1.0, 0.95, 0.92)) as Color) * Color(0.86, 0.66, 0.55))
 	sm.set_shader_parameter("lika", float(look.get("grime", 0.0)) * 0.7)
@@ -129,7 +133,7 @@ static func housut(c: Node3D, mi: MeshInstance3D, look: Dictionary, nimi: String
 		hs.set_shader_parameter("kutistus", -0.008)
 		KangasLepo.lisaa(mi, sk, false)
 		return
-	if not nimi in ["farkut", "suorat", "tyo"]:
+	if not nimi in ["farkut", "suorat", "tyo", "era"]:
 		return
 	var Asu: GDScript = load("res://scripts/asu.gd")  # load: asu.gd lataa saman ketjun
 	var siirto := body.transform.affine_inverse() * mi.transform
@@ -185,7 +189,7 @@ static func housut(c: Node3D, mi: MeshInstance3D, look: Dictionary, nimi: String
 	if nimi == "farkut":
 		m.set_shader_parameter("pesu", 0.65)
 	else:
-		m.set_shader_parameter("tyo", 0.0 if nimi == "suorat" else 2.0 if look.get("workwear", false) else 1.0)
+		m.set_shader_parameter("tyo", 0.0 if nimi == "suorat" else 3.0 if nimi == "era" else 2.0 if look.get("workwear", false) else 1.0)
 		m.set_shader_parameter("prassi", 1.0 if nimi == "suorat" and String(look.get("shoe", "")) in ["nauhakenka", "kavelykenka"] and String(c.get("_mpfb_kind")).begins_with("m_") else 0.0)
 	if vyolla and String(c.get("_mpfb_kind")).begins_with("m_") and not look.get("suspenders", false) and not look.has("virkapuku"):
 		var vv: Color = look.get("belt_col", VYO)
@@ -575,7 +579,12 @@ static func _saapas(j: Jalka, d: Dictionary) -> ArrayMesh:
 			for e: int in j.lahde.per:
 				w.append_array([j.lahde.bi[i * j.lahde.per + e], j.lahde.bw[i * j.lahde.per + e]])
 			var no: Vector3 = nor[Vector3i((p * 20000.0).round())]
-			kartta[i] = k.piste(p + Vector3(no.x, no.y * ylos, no.z) * paisu, w, 0.0)
+			p += Vector3(no.x, no.y * ylos, no.z) * paisu
+			if d.has("karki"):  # lapikkaan kippura ja kapeneva kärki
+				var t := clampf((p.z - 0.085) / 0.125, 0.0, 1.0)
+				p = Vector3(0.11 + (p.x - 0.11) * (1.0 - 0.20 * t * t), p.y + float(d.karki) * t * t * t, p.z + 0.010 * t * t) if p.x > 0.0 \
+					else Vector3(-0.11 + (p.x + 0.11) * (1.0 - 0.20 * t * t), p.y + float(d.karki) * t * t * t, p.z + 0.010 * t * t)
+			kartta[i] = k.piste(p, w, 0.0)
 		k.idx.append(kartta[i])
 	j.lahde.rajaa(AABB(Vector3(0.0, 0.03, -0.25), Vector3(0.3, 0.16, 0.5)))
 	# Varsi: rivit suusta alas. Alareuna seuraa terän pintaa rinnalla ja kannassa.
@@ -662,6 +671,24 @@ static func _saapas(j: Jalka, d: Dictionary) -> ArrayMesh:
 		for q in n:
 			var a := alku + m * (n + 1) + q
 			k.nelio(a, a + 1, a + n + 2, a + n + 1)
+	if d.has("sukka"):  # villasukan käänne suun yli: ulkopinta alhaalta ylös, taite ja sisäpuoli lahkeen viereen
+		var alas: float = d.sukka
+		var prof := [[-alas - 0.001, 0.0008], [-alas, 0.0048], [-alas + 0.004, 0.0066], [-alas * 0.55, 0.0070], [-alas * 0.2, 0.0072], [0.006, 0.0070],
+			[0.014, 0.0052], [0.017, 0.0020], [0.015, -0.0016], [0.004, -0.0040], [-0.02, -0.0050]]
+		alku = k.v.size()
+		for e: Array in prof:
+			for q in n + 1:
+				var qq := q % n
+				var th := TAU * qq / n
+				var y: float = suu + float(e[0]) + 0.0025 * sin(th * 3.0 + 0.7) * smoothstep(0.0, -alas, float(e[0]))
+				var mm := clampi(roundi((minf(y, suu) - ala[qq]) / (suu - ala[qq]) * M), 0, M)
+				var r: float = float(sade.call(qq, mm, minf(y, suu))) + float(e[1])
+				var ke := j.keski(y)
+				k.piste(Vector3(ke.x + sin(th) * r, y, ke.y + cos(th) * r), [j.saari, 1.0], 3.0)
+		for m in prof.size() - 1:
+			for q in n:
+				var a := alku + m * (n + 1) + q
+				k.nelio(a, a + 1, a + n + 2, a + n + 1)
 	k.peilaa(tera.size(), pari)
 	var out := k.verkko()
 	out.set_meta("maa", j.maa)

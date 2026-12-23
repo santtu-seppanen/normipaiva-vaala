@@ -620,6 +620,29 @@ static func rajaa_ketju(ch: Node3D, a: String, b: String, c: String) -> int:
 	return n
 
 
+## Ketju, jonka asento on annettu nivelkulmina (character.gd set_joint_pose): jokainen luu rajataan erikseen. Pieni ylitys
+## avainasentojen välillä korjautuu pienellä siirrolla, kun taas rajaa_ketju etsisi kyynärpäälle uuden paikan ja käsi hyppäisi.
+static func rajaa_kulmina(ch: Node3D, a: String, b: String, c: String) -> int:
+	var sk: Skeleton3D = ch.skeleton
+	var frs := frames(ch)
+	var ia := sk.find_bone(a)
+	var ib := sk.find_bone(b)
+	var n := 0
+	for luu: String in [a, b, c]:
+		var i := sk.find_bone(luu)
+		if not frs.has(i):
+			continue
+		var fr: Dictionary = _sum_twist(frs, ia, ib, sk) if i == ib else frs[i]
+		var q := sk.get_bone_pose_rotation(i)
+		if excess(fr, q).is_empty():
+			continue
+		if loki:
+			_log(ch, fr, q, "kulmina")
+		sk.set_bone_pose_rotation(i, clamp_rot(fr, q))
+		n += 1
+	return n
+
+
 ## Saranaluun kehys, jonka kierron rajoja siirretään ylemmän luun (olkavarsi, reisi) oman kierron verran: olkavarren
 ## ja lonkan kierto = ylemmän luun kierto + saranaluun kierto, ja vain summa on anatomisesti rajattu.
 ## Kuinka monta astetta saranan rajaus kääntäisi kyynärvartta (säärtä): iso luku = mutka väärään suuntaan.
