@@ -29,6 +29,7 @@ const Shoes := preload("res://scripts/shoes.gd")
 const Anatomia := preload("res://scripts/anatomia.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
 const MpfbParta := preload("res://scripts/mpfb_parta.gd")
+const Otsatukka := preload("res://scripts/otsatukka.gd")
 const MpfbKaulus := preload("res://scripts/mpfb_kaulus.gd")
 const Mekko := preload("res://scripts/mekko.gd")
 const Sandaali := preload("res://scripts/sandaali.gd")
@@ -336,6 +337,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 		if nm.begins_with("short") or nm.begins_with("long") or nm.begins_with("bob") or nm.begins_with("ponytail") or nm.begins_with("braid") or nm.begins_with("afro"):
 			show = nm == hair_name
 			if show:
+				if nm.begins_with("short") or nm.begins_with("bob"):
+					Otsatukka.sovita(mi, parts.get("eyebrow001"), nm.begins_with("bob"))
 				_mpfb_hair(mi, hair_color)
 		elif nm.begins_with("shoes"):
 			show = nm == "shoes%02d" % shoe_n

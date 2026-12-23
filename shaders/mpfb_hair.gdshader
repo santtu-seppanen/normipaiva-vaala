@@ -5,6 +5,7 @@ uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform vec4 color : source_color = vec4(0.25, 0.18, 0.12, 1.0);
 uniform float karheus = 0.55;
 uniform vec3 hohde : source_color = vec3(0.0);  // suortuvien kiilto mustassa tukassa (väri * kirkkaus ei erotu, kun väri on musta)
+uniform float metalli = 0.0;  // patsas (looks.gd pronssiksi)
 uniform float kiilto = 0.4;  // heijastus; pienempi, kun päällä on kiharat.gd:n tukka (looks.gd add_tukka: sama himmeys)
 
 void fragment() {
@@ -16,4 +17,5 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = karheus;
 	SPECULAR = kiilto;
+	METALLIC = metalli;
 }

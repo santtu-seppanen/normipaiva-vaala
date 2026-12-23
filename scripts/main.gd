@@ -22692,10 +22692,15 @@ func _maybe_screenshot() -> void:
 				get_viewport().disable_3d = not piirto
 				await get_tree().process_frame  # heti kuvan jälkeen painettu näppäin jäisi pelin ruudulta näkemättä
 			# Kävely oikeilla ohjaimilla: hahmo käännetään kohti reittipistettä ja "eteen" pohjassa (rinteet, seinät ja
-			# lauteet kuten pelaajalla). Jumiin jäädessä (ei edistystä 1,5 s) kuva ja seuraava piste.
-			var walk := func(points: Array, tag: String) -> float:
+			# lauteet kuten pelaajalla). Jumiin jäädessä (ei edistystä 1,5 s) este kierretään kuten pelaaja tekisi: ruutu
+			# merkitään varatuksi ja haetaan uusi reitti (kierra), enintään 6 kertaa. Ensimmäisestä jumista kuva ja esteen nimi.
+			var walk := func(points: Array, tag: String, kierra: Callable) -> float:
 				Input.action_press("forward")
-				for wp in points:
+				var kierroksia := 0
+				var wi := -1
+				while wi < points.size() - 1:
+					wi += 1
+					var wp: Vector3 = points[wi]
 					var goal: Vector3 = mokki.gpos(wp)
 					var best := INF
 					var still := 0
@@ -22714,13 +22719,24 @@ func _maybe_screenshot() -> void:
 								print("KORJAUS %s: jumissa paikassa %s (kohde %s, matkaa %.1f m)" % [tag,
 									mokki.to_local(walker_out.global_position), wp, d.length()])
 								Input.action_release("forward")
-								var jc := Camera3D.new()
-								add_child(jc)
-								jc.look_at_from_position(walker_out.global_position + Vector3(0, 7, 6), walker_out.global_position)
-								jc.current = true
-								await kuva.call("jumi_" + tag)
-								jc.queue_free()
-								walker_out.activate_camera()
+								for si in walker_out.get_slide_collision_count():
+									var osuma := walker_out.get_slide_collision(si)
+									print("KORJAUS %s: este %s, kohta %s, normaali %s" % [tag, osuma.get_collider().get_path(),
+										mokki.to_local(osuma.get_position()), osuma.get_normal().snapped(Vector3.ONE * 0.01)])
+								if kierroksia == 0:
+									var jc := Camera3D.new()
+									add_child(jc)
+									jc.look_at_from_position(walker_out.global_position + Vector3(0, 7, 6), walker_out.global_position)
+									jc.current = true
+									await kuva.call("jumi_" + tag)
+									jc.queue_free()
+									walker_out.activate_camera()
+								if kierroksia < 6:
+									kierroksia += 1
+									var uusi: Array = kierra.call(mokki.to_local(walker_out.global_position), wp, points[-1])
+									if not uusi.is_empty():
+										points = uusi
+										wi = -1
 								Input.action_press("forward")
 								break
 						await get_tree().physics_frame
@@ -22791,6 +22807,12 @@ func _maybe_screenshot() -> void:
 						prev[n] = c
 						queue.append(n)
 				return []
+			# Este edessä: ruutu puoli metriä kävelijästä kohti jumiin jäänyttä pistettä (naapureineen) varatuksi ja uusi reitti.
+			var kierra := func(tassa: Vector3, wp: Vector3, loppu: Vector3) -> Array:
+				var su := Vector2(wp.x - tassa.x, wp.z - tassa.z).normalized()
+				for m: float in [0.4, 0.7]:
+					ground[roundi((tassa.x + su.x * m - x0) / CELL) * 1000 + roundi((tassa.z + su.y * m - z0) / CELL)] = INF
+				return find_path.call(tassa, loppu)
 			var start: Vector3 = Mokki.KORJAUS_OVI_LOCAL + Vector3(-4.0, 0, 0)
 			walker_out.global_position = mokki.gpos(start) + Vector3(0, 0.5, 0)
 			await frames.call(10)
@@ -22822,7 +22844,7 @@ func _maybe_screenshot() -> void:
 					route.append_array(osa)
 					mista = vali
 				print("KORJAUS %s: reitti %d pistettä" % [step, route.size()] if not route.is_empty() else "KORJAUS %s: EI REITTIÄ %s -> %s" % [step, here, routes[step][-1]])
-				var miss: float = await walk.call(route if not route.is_empty() else routes[step], step)
+				var miss: float = await walk.call(route if not route.is_empty() else routes[step], step, kierra)
 				print("KORJAUS %s: kävely perillä %.2f m päässä, paikka %s" % [step, miss, mokki.to_local(walker_out.global_position)])
 				if miss > 0.6:
 					walker_out.global_position = mokki.gpos(routes[step][-1]) + Vector3(0, 0.3, 0)  # jatketaan, vika kirjattu
@@ -26704,10 +26726,7 @@ func _maybe_screenshot() -> void:
 				else:
 					c.play(anim, 0.0)
 				if i == 0 and "--karki" in OS.get_cmdline_user_args():  # rinnan kärki: muotoillun verkon uloin piste (z)
-					var bm: MeshInstance3D = null
-					for mi in c.skeleton.get_children():
-						if mi is MeshInstance3D and (bm == null or mi.mesh.surface_get_array_len(0) > bm.mesh.surface_get_array_len(0)):
-							bm = mi
+					var bm: MeshInstance3D = c.body_mi
 					var arrs: Array = bm.mesh.surface_get_arrays(0)
 					var sv: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX]
 					var ru: PackedVector2Array = arrs[Mesh.ARRAY_TEX_UV2]
@@ -26718,10 +26737,7 @@ func _maybe_screenshot() -> void:
 								best = k
 						print("KARKI puoli %d: muotoiltu %s lepo %s" % [side, sv[best], ru[best]])
 				if i == 0 and "--mittaa" in OS.get_cmdline_user_args():
-					var body: MeshInstance3D = null
-					for mi in c.skeleton.get_children():
-						if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
-							body = mi
+					var body: MeshInstance3D = c.body_mi
 					var verts: PackedVector3Array = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 					for y in [0.85, 0.9, 0.95, 1.1, 1.3]:
 						var lo := 9.0
@@ -28800,6 +28816,12 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			await get_tree().create_timer(0.5).timeout
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_peli.png"))
+			# --odota=N: peli seisoo N peliruutua ennen Esciä (seisovan pelin virheet, esim. kertyvä asennon kierto).
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--odota="):
+					for i in int(a.trim_prefix("--odota=")):
+						await get_tree().process_frame
+					print("PINGIS ESC odotettu %s ruutua" % a.trim_prefix("--odota="))
 			print("PINGIS ESC ohje: ", pg._help.get("_text") if is_instance_valid(pg) else "-")
 			var esc := InputEventKey.new()
 			esc.keycode = KEY_ESCAPE
@@ -30243,7 +30265,9 @@ func _maybe_screenshot() -> void:
 			for v in kviews + [["_ylhaalta", Vector3(-330, 520, 60), Vector3(-330, 0, 60)], ["_piha", Vector3(-185, 22, 150), Vector3(-215, 2, 118)],
 					["_piha_matala", Vector3(-190, 2.2, 140), Vector3(-225, 3, 118)], ["_pelto", Vector3(-300, 6, 20), Vector3(-420, 0, 50)],
 					["_mokilta", Vector3(-20, 3, 40), Vector3(-200, 3, 110)], ["_tie", Vector3(-150, 4, 60), Vector3(-260, 1, 100)]]:
-				kc.look_at_from_position(mokki.gpos(Vector3(v[1].x, 0, v[1].z)) + Vector3(0, v[1].y, 0), mokki.gpos(Vector3(v[2].x, 0, v[2].z)) + Vector3(0, v[2].y, 0))
+				kc.look_at_from_position(mokki.gpos(Vector3(v[1].x, 0, v[1].z)) + Vector3(0, v[1].y, 0), mokki.gpos(Vector3(v[2].x, 0, v[2].z)) + Vector3(0, v[2].y, 0),
+						Vector3.FORWARD if v[0] == "_ylhaalta" else Vector3.UP)
+				_env.fog_enabled = v[0] != "_ylhaalta"  # 520 metristä usva peittäisi koko pihan
 				for i in 8:
 					await get_tree().process_frame
 				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", v[0] + ".png"))

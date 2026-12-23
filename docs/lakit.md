@@ -8,6 +8,7 @@ lasketaan kerran lajia ja pään kokoa kohden.
 |---|---|---|
 | `koppalakki(c, "poliisi")` | poliisin koppalakki: hopeinen seppele ja punainen leijonakilpi, punos, kiiltävä lippa | moporatsia, Roivainen, patsastemppu |
 | `koppalakki(c, "nimismies" / "soittokunta" / "kapteeni")` | samat osat eri väreissä: kultapunos, sotilassoittokunnan harmaa ja kokardi, laivan valkoinen ja ankkuri | nimismies, soittokunta, Pitkä Taneli |
+| `koppalakki(c, "laskumies")` | matala pullea kipparin lakki ilman merkkiä (`pehmea`) | Laskumies-patsas |
 | `suikka(c, "metalli")` | vanha poliisin suikka: pitkittäinen painauma, vaaleansininen tere S-mutkalla edessä, leukahihna ja nappi, metallimerkki | moporatsian tarkastava konstaapeli |
 | `suikka(c, "kangas")` | uudempi suikka ilman hihnaa: kangasmerkki, jossa sinivalkoinen kokardi, seppele ja leijonakilpi | getaway-partio |
 | `karvalakki(c, turkis, kangas, merkki)` | läpät nostettuina ja nyörillä sidottuina; merkki "poliisi" lisää seppeleen | penkkarit |
