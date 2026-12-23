@@ -3,7 +3,9 @@ extends Node3D
 ## 1999"): Domino (Kauppakatu 30:n kellari), Marilyn (Kauppakatu 21:n yläkerta, tanssiravintola) ja Kympin paikka
 ## (saman talon 2. kerros, halpa kantapaikka). Yksi skripti, kind valitsee kalustuksen ja väen; main.gd tila
 ## "in_kbaari". Sisustus on keksitty (kuvia ei löytynyt) muistojen mukaan: Domino halpa ja rähjäinen (märkä lattia,
-## rikkinäiset vessanpöntöt, Suomi24 2007–2025), Kympin paikka 10 markan tuoppi, Marilyn tanssipaikka.
+## rikkinäiset vessanpöntöt, Suomi24 2007–2025) yökerho, jossa soi disko ja jossa varusmiehet käyvät (käyttäjän muisti),
+## Kympin paikka baari, jossa tuoppi maksaa 12 mk ja soi iskelmä (käyttäjän muisti), Marilyn tanssipaikka. Musiikki:
+## baarimusiikki.gd.
 ## Kävely player_walker.gd:llä ylhäältä kuvattuna (kamera +Z:n puolelta, etuseinä matala). Paikallinen -Z = takaseinä
 ## ja baaritiski, ovi +X-etunurkassa (portaat kadulle). Tiski, tanssi ja pajatso -> acted (main.gd), muut täällä.
 
@@ -16,6 +18,7 @@ const Walker := preload("res://scripts/player_walker.gd")
 const Kaarmetanssi := preload("res://scripts/kaarmetanssi.gd")
 const MakenKuristus := preload("res://scripts/maken_kuristus.gd")
 const Kabinetti := preload("res://scripts/kabinetti.gd")
+const Baarimusiikki := preload("res://scripts/baarimusiikki.gd")
 
 const HALF := Vector2(7.5, 4.6)
 const SEAT_Y := 0.48  # _chair: istuimen yläpinta
@@ -37,37 +40,35 @@ const STRIPPARI_LOOK := {"model": "female", "mpfb_kind": "f_strippari", "shirt":
 	"tupsut": true,  # kultaiset nännilaput ja tupsut yläosan alla (tupsut.gd, docs/tupsut.md)
 	"tyyli": "viehkea"}  # liiketyyli: keinuva kävely kapealla raiteella ja seisonta paino yhdellä jalalla (docs/liiketyyli.md)
 const ENTER_LINES := {
-	"domino": "No terve. Portaissa on liukasta, kato jalkoihis.",
+	"domino": "No terve. Halpaa kaljaa ja diskoa. Kato jalkoihis, on liukasta.",
 	"marilyn": "Iltaa! Tanssilattia on vapaa, ja tiskillä palvellaan.",
-	"kympin_paikka": "Päivää. Kymppi tuoppi, niinku ovessa lukee.",
+	"kympin_paikka": "Päivää. Ovessa lukee kymppi, mutta tuoppi on kakstoista.",
 	"titty_twister": "Iltaa. Lava on vapaa amatööreille, jos uskallat.",
 }
 const BAR_LINES := {
-	"domino": ["Lattia on märkä. Ei se mua haittaa.", "Vessa on taas rikki. Mene ulos, jos on hätä.", "Täällä ei kysellä. Mitä otat?",
+	"domino": ["Lattia on märkä. Ei se mua haittaa.", "Vessa on taas rikki. Mene ulos, jos on hätä.", "Kalja on halpaa ja disko soi. Mitä muuta sitä tarvii?",
+		"Prikaatin pojat tulee aina lomilla. Lattia on niiden jäljiltä tuommonen.",
 		"Kellarissa on aina hämärää. Hyvä niin."],
 	"marilyn": ["Musiikki alkaa yhdeksältä, mutta jo nyt saa tanssia.", "Narikka on oven vieressä, viis markkaa.",
 		"Perjantaina tuolla lattialla ei mahdu kääntymään.", "Drinkkilistalla on talon oma Marilyn."],
-	"kympin_paikka": ["Kymppi on kymppi. Ei oo nostettu, eikä nosteta.", "Telkkarista tulee ravit, jos joku haluaa katsoa.",
-		"Keskustaan on matkaa, mutta täällä tuoppi on halvempi.", "Pöydässä istuu samat äijät kuin eilen."],
+	"kympin_paikka": ["Kakstoista markkaa tuoppi. Kyltti on vanha, hinta ei.", "Telkkarista tulee ravit, jos joku haluaa katsoa.",
+		"Täällä soi iskelmä. Diskoon pitää mennä Dominoon.", "Pöydässä istuu samat äijät kuin eilen."],
 	"titty_twister": ["Amatööri-ilta joka arki-ilta. Juomarahat jää esiintyjälle.", "Lavalla ei kosketa tanssijaa. Portsari katsoo.",
 		"Kuohari on talon hinnalla. Talon hinta on kova.", "Täällä on käyny Oulusta asti porukkaa.",
 		"Käärme on Make. Se syö kerran kuussa kanan, ja sitten se nukkuu viikon.", "Älä mene käärmeen eteen. Se ei pure, mutta se tuijottaa."],
 }
 const PORUKKA_LINES := {
-	"domino": ["Viiden markan tuopit oli joskus. Ne oli aikoja.", "Älä mee vessaan, ei siellä oo yhtään ehjää pönttöä.",
-		"Joku heitti lasin seinään eilen. Siitä tuo lommo.", "Laita jukeboksiin Eppu Normaali, niin tarjoan.", "Domino on paras paikka kautta aikojen. Melkein."],
+	"domino": ["Aamuja on vielä, mutta ei tänä iltana! Tuoppi on halpa.", "Älä mee vessaan, ei siellä oo yhtään ehjää pönttöä.",
+		"Joku heitti lasin seinään eilen. Siitä tuo lommo.", "Laita jukeboksista seuraava, niin tarjoan.", "Domino on paras paikka kautta aikojen. Melkein."],
 	"marilyn": ["Tule tanssimaan! Ei täällä ketään katota.", "Me tultiin Sotkamosta asti. Kajaanissa on parempi meno.",
 		"Tämä oli ennen Vanha Välskäri. Mummo kävi täällä syömässä.", "DJ soittaa Dr. Albania vielä kerran, lupasi.", "Taksijono on Raatihuoneentorilla, kun lähetään."],
-	"kympin_paikka": ["Kymppi tuoppi. Missä muualla?", "Tehtaalla tuli taas lappua. Ei tässä mitään.",
+	"kympin_paikka": ["Ennen tää oli kymppi. Nyt kakstoista. Kaikki kallistuu.", "Tehtaalla tuli taas lappua. Ei tässä mitään.",
 		"Ravit alkaa kohta. Mää pelasin Toto-kuutosen.", "Sampola oli ennen ihan ykkönen. Nyt tää.", "Istu alas, Vaalan poika. Kerro mitä sinne kuuluu."],
 	"titty_twister": ["Mene sääkin lavalle! Viime viikolla yks tehtaan äijä kiipes kattoon asti.", "Nimi on jostain leffasta. Siinä oli vampyyrejä.",
 		"Älä kerro mun akalle, että olin täällä.", "Juomarahat heitetään lavalle, ei kouraan.", "Tankoon tarttuu paremmin, kun ottaa kossun ensin.",
 		"Toi käärme on pidempi ku mää.", "Ootko nähny, kun se käärme kattoo yleisöä? Mää en ainakaan mee eturiviin."],
 }
-const JUKEBOX_SONGS := ["♪ Eppu Normaali: Murheellisten laulujen maa ♪", "♪ Popeda: Kuka mä oon ♪", "♪ Dingo: Autiotalo ♪",
-	"♪ Sielun Veljet: Peltirumpu ♪", "♪ Leevi and the Leavings: Mikan faijan BMW ♪"]
-const DJ_LINES := ["Toive vastaanotettu! Seuraavaksi jotain lattialle.", "Tämä on Haddaway. Kaikki lattialle!",
-	"Joo joo, Dr. Alban tulee kohta.", "Hidas tulee puolenyön jälkeen. Hae pari."]
+const DJ_LINES := ["Toive vastaanotettu! Kaikki lattialle!", "Dr. Alban tulee kohta. Ensin tämä.", "Hidas tulee puolenyön jälkeen. Nyt soi:"]
 const TV_LINES := ["Telkkari: \"Lähdössä Vermon toinen lähtö, suosikki rata kolme...\"", "Telkkari: \"Ja maalissa Huikari! Kertoimeksi 4,20.\"",
 	"Telkkari: \"Ravit jatkuvat mainosten jälkeen.\"", "Telkkari: \"MTV3 Uutiset. Lama hellittää, sanoo valtiovarainministeri.\""]
 
@@ -99,6 +100,7 @@ var stage_snake: Node  # tanssijan käärmetanssi (kaarmetanssi.gd)
 var bouncer: Node3D
 var kuristus: Node  # Maken kuristus: hälytys ja portsari (maken_kuristus.gd)
 var kabinetti: Node3D  # Titty Twisterin verhottu nurkkaus (kabinetti.gd, kabinetti_show.gd)
+var musiikki: Node  # soittolista (baarimusiikki.gd)
 var _chat_t := 6.0
 var _t := 0.0
 
@@ -113,7 +115,7 @@ func ensure_built() -> void:
 	}
 	match kind:
 		"domino":
-			spots["jukeboksi"] = [Vector3(-HALF.x + 1.1, 0, -1.8), "[E] Jukeboksi (laita biisi)"]
+			spots["jukeboksi"] = [Vector3(-HALF.x + 1.1, 0, -1.8), "[E] Jukeboksi (vaihda biisi)"]
 			spots["pajatso"] = [Vector3(HALF.x - 1.1, 0, -1.2), "[E] Pelaa pajatsoa"]
 			spots["porukka"] = [Vector3(-2.6, 0, 1.0), "[E] Juttele kantapöydän porukan kanssa"]
 		"marilyn":
@@ -139,6 +141,9 @@ func ensure_built() -> void:
 		"titty_twister":
 			_build_titty()
 	_build_people()
+	musiikki = Baarimusiikki.new()
+	musiikki.kind = kind
+	add_child(musiikki)
 	walker = Walker.new()
 	walker.alusta = "tile"
 	walker.position = spots.ovi[0]
@@ -159,12 +164,15 @@ func enter() -> void:
 	walker.rotation.y = B.yaw_to(Vector3(-1, 0, -0.6))
 	walker.activate()
 	say(bartender, ENTER_LINES[kind])
+	musiikki.aloita()
 	if stage_snake != null:
 		stage_snake.new_show()  # esitys alkaa alusta: yläosa päällä, riisuminen STRIP_AT:n jälkeen
 
 
 func leave() -> void:
 	active = false
+	if musiikki != null:
+		musiikki.lopeta()
 	if kuristus != null and kuristus.halytys:
 		kuristus.nollaa(true)
 	if walker != null:
@@ -236,9 +244,11 @@ func _process(delta: float) -> void:
 				say(_seated.pick_random(), PORUKKA_LINES[kind].pick_random(), 4.0)
 		"jukeboksi":
 			Sfx.play("coin", -6.0)
-			say(_seated[0] if not _seated.is_empty() else bartender, JUKEBOX_SONGS.pick_random(), 5.0)
+			musiikki.seuraava()
+			say(_seated[0] if not _seated.is_empty() else bartender, "♪ %s ♪" % musiikki.nimi(), 5.0)
 		"dj":
-			say(_people[0], DJ_LINES.pick_random(), 4.0)
+			musiikki.seuraava()
+			say(_people[0], "%s ♪ %s ♪" % [DJ_LINES.pick_random(), musiikki.nimi()], 5.0)
 		"telkkari":
 			_tv.text = TV_LINES.pick_random().trim_prefix("Telkkari: ").replace("\"", "")
 			say(_seated[0] if not _seated.is_empty() else bartender, "Hiljaa, nyt lähetään!", 3.0)
@@ -444,7 +454,8 @@ func _build_domino() -> void:
 	lappu.rotation.z = 0.12
 	# Pöydät: kantapöytä ja pari muuta, lasinsiruja lattialla.
 	var seats := _table_set(Vector3(-2.6, 0, 1.8), [Vector3(-1, 0, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)])
-	_table_set(Vector3(2.0, 0, 1.6), [Vector3(-1, 0, 0), Vector3(0, 0, 1)])
+	seats += _table_set(Vector3(3.0, 0, 2.0), [Vector3(-1, 0, 0), Vector3(1, 0, 0)])  # varusmiesten pöytä
+	_tanssilattia(Vector3(1.6, 0, -0.6), 3, 2, 2.1)
 	_table_set(Vector3(-5.0, 0, 2.6), [Vector3(1, 0, 0)])
 	set_meta("seats", seats)
 	for k in 6:
@@ -462,15 +473,14 @@ func _pajatso(at: Vector3) -> void:
 	kone.rotation.y = -PI / 2.0
 
 
-func _build_marilyn() -> void:
-	# Tanssilattia: valaistut ruudut, peilipallo ja värivalot.
-	var df := Vector3(-2.6, 0, 1.0)
+## Tanssilattia: valaistut ruudut (nx × nz, 0,8 m), peilipallo korkeudella pallo_y katosta riippuen ja kolme värivaloa.
+func _tanssilattia(df: Vector3, nx: int, nz: int, pallo_y: float) -> void:
 	var cols := [Color(0.95, 0.2, 0.5), Color(0.25, 0.45, 1.0), Color(1.0, 0.8, 0.2), Color(0.3, 0.9, 0.5)]
-	for ix in 5:
-		for iz in 3:
+	for ix in nx:
+		for iz in nz:
 			var tile := MeshInstance3D.new()
 			tile.mesh = B.boxm(Vector3(0.78, 0.02, 0.78))
-			tile.position = df + Vector3(-1.6 + ix * 0.8, 0.012, -0.8 + iz * 0.8)
+			tile.position = df + Vector3((ix - (nx - 1) / 2.0) * 0.8, 0.012, (iz - (nz - 1) / 2.0) * 0.8)
 			var m := StandardMaterial3D.new()
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			var c: Color = cols[(ix + iz * 2) % 4]
@@ -480,17 +490,22 @@ func _build_marilyn() -> void:
 			add_child(tile)
 			_tiles.append(tile)
 	_ball = Node3D.new()
-	_ball.position = df + Vector3(0, 2.6, 0)
+	_ball.position = df + Vector3(0, pallo_y, 0)
 	add_child(_ball)
-	var ballm := B.mesh(_ball, B.sphere(0.25, 12), Vector3.ZERO, Color(0.85, 0.85, 0.9))
+	var ballm := B.mesh(_ball, B.sphere(0.25 if nx > 3 else 0.18, 12), Vector3.ZERO, Color(0.85, 0.85, 0.9))
 	var bm := StandardMaterial3D.new()
 	bm.albedo_color = Color(0.85, 0.87, 0.92)
 	bm.metallic = 1.0
 	bm.roughness = 0.1
 	ballm.material_override = bm
-	B.mesh(self, B.cyl(0.01, 0.01, 0.4, 4), df + Vector3(0, 2.95, 0), Color(0.3, 0.3, 0.3))
+	var vaijeri := _wall_h() - pallo_y
+	B.mesh(self, B.cyl(0.01, 0.01, vaijeri, 4), df + Vector3(0, pallo_y + vaijeri / 2.0, 0), Color(0.3, 0.3, 0.3))
 	for i in 3:
-		_lights.append(_light(df + Vector3(-1.5 + i * 1.5, 2.4, -0.6), [Color(1.0, 0.25, 0.6), Color(0.3, 0.4, 1.0), Color(1.0, 0.8, 0.3)][i], 0.9, 4.0))
+		_lights.append(_light(df + Vector3((i - 1) * nx * 0.3, pallo_y - 0.2, -0.6), [Color(1.0, 0.25, 0.6), Color(0.3, 0.4, 1.0), Color(1.0, 0.8, 0.3)][i], 0.9, 4.0))
+
+
+func _build_marilyn() -> void:
+	_tanssilattia(Vector3(-2.6, 0, 1.0), 5, 3, 2.6)
 	# DJ-koppi -X-nurkassa: pöytä, levysoittimet ja kaiuttimet.
 	var dj := Vector3(-HALF.x + 0.9, 0, -2.4)
 	B.solid(self, Vector3(1.0, 1.05, 1.6), dj + Vector3(-0.1, 0.52, 0), Color(0.12, 0.12, 0.14))
@@ -537,7 +552,7 @@ func _build_kympin() -> void:
 	# Liitutaulu: hinnat.
 	B.mesh(self, B.boxm(Vector3(1.4, 1.0, 0.05)), Vector3(-4.6, 1.9, -HALF.y + 0.1), Color(0.45, 0.3, 0.15))
 	B.mesh(self, B.boxm(Vector3(1.28, 0.88, 0.06)), Vector3(-4.6, 1.9, -HALF.y + 0.11), Color(0.08, 0.12, 0.08))
-	var chalk := B.label(self, "TUOPPI 10 MK\nKAKS 20 MK\nMAKKARA 12 MK", Vector3(-4.6, 1.9, -HALF.y + 0.16), 22, Color(0.95, 0.95, 0.9))
+	var chalk := B.label(self, "TUOPPI 12 MK\nKAKS 24 MK\nMAKKARA 12 MK", Vector3(-4.6, 1.9, -HALF.y + 0.16), 22, Color(0.95, 0.95, 0.9))
 	chalk.outline_size = 0
 	# Telkkari seinätelineessä +X-takanurkassa: ravit.
 	var tv := Vector3(4.4, 2.2, -HALF.y + 0.5)
@@ -728,6 +743,12 @@ func _stand(look: Dictionary, at: Vector3, face: Vector3, anim := "Idle") -> Nod
 	return c
 
 
+## Kainuun prikaatin varusmies iltalomalla palvelusasussa (värit kuten rikos/lomamiehet.gd), baretti taskussa.
+static func _varusmies(tukka: Color, pituus: float) -> Dictionary:
+	return {"shirt": Color(0.42, 0.44, 0.34), "pants": Color(0.29, 0.31, 0.23), "shoes": Color(0.08, 0.08, 0.08), "shoe": "tyokenka",
+		"hair": "Hair_Buzzed", "hair_color": tukka, "height": pituus}
+
+
 func _build_people() -> void:
 	var seats: Array = get_meta("seats", [])
 	var sofa: bool = get_meta("sofa", false)
@@ -743,7 +764,14 @@ func _build_people() -> void:
 					"hair": "Hair_Long", "hair_color": Color(0.25, 0.18, 0.1), "height": 1.82},
 				{"model": "female", "shirt": Color(0.55, 0.1, 0.15), "pants": Color(0.12, 0.12, 0.2), "shoes": Color(0.1, 0.1, 0.1),
 					"hair": "Hair_Long", "hair_color": Color(0.8, 0.7, 0.45), "height": 1.64},
+				_varusmies(Color(0.35, 0.25, 0.15), 1.8), _varusmies(Color(0.6, 0.45, 0.25), 1.75),
 			]
+			for d: Array in [[_varusmies(Color(0.2, 0.14, 0.1), 1.83), Vector3(1.1, 0.02, -0.6), Vector3(1, 0, 0.4)],
+				[{"model": "female", "shirt": Color(0.9, 0.2, 0.55), "pants": Color(0.1, 0.1, 0.15), "shoes": Color(0.9, 0.9, 0.9),
+					"hair": "Hair_Buns", "hair_color": Color(0.9, 0.8, 0.5), "height": 1.66}, Vector3(2.2, 0.02, -0.6), Vector3(-1, 0, 0.4)]]:
+				var c := _stand(d[0], d[1], d[2], "Dance")
+				_dancers.append(c)
+				_people.append(c)
 			for i in mini(seats.size(), looks.size()):
 				_seat(looks[i], seats[i][0], seats[i][1], false, seats[i][2] if (seats[i] as Array).size() > 2 else null)
 		"marilyn":
