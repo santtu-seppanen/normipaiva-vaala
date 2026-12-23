@@ -10,6 +10,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
+const Osat := preload("res://scripts/auto_osat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const KauppaAuto := preload("res://scripts/kauppa_auto.gd")
@@ -124,19 +125,17 @@ func _build_bus() -> void:
 	for kz: float in [-1.6, 1.4]:
 		P.part(_model, B.boxm(Vector3(0.7, 0.06, 0.7)), Vector3(0, 3.18, kz), dark)
 	# Keula: tuulilasi, sen yllä linjakilpi, säleikkö, ajovalot, vilkut ja puskuri.
-	var lasi := StandardMaterial3D.new()  # läpinäkyvä: kuljettaja näkyy (Vehicles.glass on umpitumma)
-	lasi.albedo_color = Color(0.5, 0.62, 0.7, 0.28)
-	lasi.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	lasi.roughness = 0.08
-	lasi.metallic = 0.3
+	var lasi := Osat.lasi()  # läpinäkyvä: kuljettaja näkyy (Vehicles.glass on umpitumma)
 	P.part(_model, B.boxm(Vector3(2.24, 1.08, 0.03)), Vector3(0, 2.06, -3.79), lasi)
 	P.part(_model, B.boxm(Vector3(0.05, 1.05, 0.06)), Vector3(0, 2.05, -3.8), dark)  # tuulilasin keskipuite
 	P.part(_model, B.boxm(Vector3(1.3, 0.3, 0.05)), Vector3(0, 1.1, -3.8), dark)
 	for k in 3:
 		P.part(_model, B.boxm(Vector3(1.26, 0.03, 0.06)), Vector3(0, 1.02 + k * 0.08, -3.81), chrome)
 	for sx: float in [-1.0, 1.0]:
-		P.part(_model, B.boxm(Vector3(0.34, 0.2, 0.06)), Vector3(sx * 0.9, 1.1, -3.8), P.lamp(Color(1.0, 0.98, 0.9)))
-		P.part(_model, B.boxm(Vector3(0.12, 0.12, 0.06)), Vector3(sx * 1.12, 1.1, -3.8), P.lamp(Color(1.0, 0.5, 0.1)))
+		P.part(_model, B.boxm(Vector3(0.35, 0.22, 0.05)), Vector3(sx * 0.87, 1.1, -3.8), dark)
+		Osat.umpio(_model, Vector3(sx * 0.87, 1.1, -3.826), Vector2(0.32, 0.19))
+		Osat.kehys(_model, Vector3(sx * 0.87, 1.1, -3.822), Vector2(0.32, 0.19), 0.014, 0.022, chrome)
+		P.part(_model, B.boxm(Vector3(0.12, 0.12, 0.06)), Vector3(sx * 1.12, 1.1, -3.8), Osat.valolasi(Osat.ORANSSI))
 		# Peilit varsineen.
 		P.part(_model, B.boxm(Vector3(0.3, 0.05, 0.05)), Vector3(sx * 1.33, 2.5, -3.7), dark)
 		P.part(_model, B.boxm(Vector3(0.05, 0.42, 0.2)), Vector3(sx * 1.48, 2.3, -3.7), dark)
@@ -144,8 +143,8 @@ func _build_bus() -> void:
 		for wz: float in [-2.45, 2.2]:
 			P.part(_model, B.boxm(Vector3(0.03, 0.16, 1.24)), Vector3(sx * 1.212, 1.02, wz), dark)
 		# Perävalot.
-		P.part(_model, B.boxm(Vector3(0.2, 0.34, 0.05)), Vector3(sx * 0.98, 1.25, 3.8), P.lamp(Color(0.8, 0.04, 0.03)))
-		P.part(_model, B.boxm(Vector3(0.2, 0.12, 0.05)), Vector3(sx * 0.98, 1.52, 3.8), P.lamp(Color(1.0, 0.5, 0.1)))
+		P.part(_model, B.boxm(Vector3(0.2, 0.34, 0.05)), Vector3(sx * 0.98, 1.25, 3.8), Osat.valolasi(Osat.PUNAINEN))
+		P.part(_model, B.boxm(Vector3(0.2, 0.12, 0.05)), Vector3(sx * 0.98, 1.52, 3.8), Osat.valolasi(Osat.ORANSSI))
 		# Kapeat yläikkunat: kyljet ovat hyllyseinää, valo tulee räystään alta ja kattoluukuista.
 		for wz: float in [-1.15, 0.25, 1.65, 3.05]:
 			P.part(_model, B.boxm(Vector3(0.03, 0.34, 1.16)), Vector3(sx * 1.2, 2.7, wz), P.glass())
