@@ -141,6 +141,9 @@ Muut päähineet (`lakit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Common
 karvalakki `Blue_fox_cap_(1).jpg`, `Brown_leather_cap_with_ear_flaps,_lined_with_fur,_1920.jpg` ja `Шапка-ушанка,_сшита_из_собачьего_меха.JPG` ja kokinhattu
 `Chef_Hat.JPG`. Lakeissa ei ole oikeiden joukko-osastojen tai varustamojen merkkejä.
 
+Polkupyörien mallit (`polkupyora.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin luokkaa Category:Helkama bicycles (ei käytetty pelissä):
+`Helkama_Ainotar_Finnish_bike.jpg`, `Helkama_Kulkuri.jpg` ja `14-08-12-Helsinki-Helkama-RalfR-029.jpg`. Malleissa ei ole valmistajien merkkejä.
+
 ## Talbot Horizon ja amiksen piha (#104)
 
 Auton malli (`vehicles.gd horizon`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
