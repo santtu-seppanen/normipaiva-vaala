@@ -567,6 +567,12 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   nuotit tulevat A S K L -näppäimillä tai nuolilla. Paikan oman kappaleen (syntetisoitu melodia) lisäksi valittavana ovat
   "Seppo on kova mies" ja "Kajaanin kaduilla" (`oulujarvibiisit.gd`): oikea säestys ilman laulua ensimmäisen
   kertosäkeen loppuun ja sanat laulun tahdissa.
+- **Laulupeli (`laulu_game.gd`, kokeilu):** Siitarissa "Seppo on kova mies" lauletaan eikä näppäillä. Sanat kulkevat
+  sävelviivana, hiiri tai W/S nostaa ja laskee ääntä ja välilyönti tai hiiren nappi laulaa. Vireessä kuuluu biisin oma
+  laulu, ohi laulettuna se vääntyy yhtä paljon väärään. Ilmaa riittää noin 7 sekunniksi, joten säkeiden välissä pitää
+  hengittää. Säe arvioidaan ("Vireessä!", "Ihan jees", "Korvat soi..."), ja kolme hyvää peräkkäin saa Siitarin
+  raikumaan: valot, Sinikka tanssii, yleisö huutaa ja säkeistä saa lisäpisteitä. Yksi tuoppi vakauttaa äänen, useampi
+  saa sen vaeltamaan ja nikottelemaan. Muut kappaleet ja Pitkä Taneli ovat vielä näppäilyä.
 - **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki matkakeskuksen eteläpäädyssä torin laidalla: olut ja
   hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Kunnantalon vieressä punaisen matkustajakodin takasiivessä on Gasthaus (yöpyminen 10 mk, aamukahvi kuuluu
   hintaan; emäntä vihjaa seuraavista paikoista). Vaalantie 13:ssa Siitarin länsipuolella on Antiikki Kirppis (valkoinen peltitalo näyteikkunoineen) ja torin laidalla keltainen puinen hallitalo; matkustajakodin vieressä Vaalan Tekstiili ja sen vieressä Kalevan liiketalo (Tapiola, metsänhoitoyhdistys, parturit; katukuvien 2009 mukaan). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.
