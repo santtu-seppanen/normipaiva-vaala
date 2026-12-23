@@ -328,6 +328,10 @@ func _setup_mpfb(look: Dictionary) -> void:
 	# Bikinit: naisilla oikeat bikinit (luo_hahmot.py make_bikini: kolmiokupit, olkaimet, matala alaosa), miehillä toppi ja alaosa.
 	var bikini_parts := bikini and kind.begins_with("f_")
 	var shirt_kind := String(look.get("mpfb_shirt", "bikini" if bikini_parts else "tube" if (bikini or look.has("tube_y")) else "long" if (look.has("tracksuit") or look.has("flannel") or look.get("ski_suit", false)) else "short"))
+	# Avonainen nahkaliivi (pelaajan nahkaliiviasu, Pentti): liivi leikataan rungon pinnasta (amatoori_asu.gd liivi), ei paitaa.
+	var avoliivi: bool = look.get("vest_open", false) and not look.has("mpfb_shirt") and kind.begins_with("m_")
+	if avoliivi:
+		shirt_kind = "none"
 	var pants_kind := String(look.get("mpfb_pants", "bikini" if bikini_parts else "brief" if bikini else "short" if look.has("shorts_y") else "long"))
 	var hair_name: String = Mpfb.HAIR.get(String(look.get("hair", "Hair_SimpleParted")), "")
 	if look.has("mpfb_hair"):
@@ -389,6 +393,9 @@ func _setup_mpfb(look: Dictionary) -> void:
 				_mpfb_tint(mi, Color.WHITE, 0.25)
 		mi.visible = show
 	body_mi.set_meta("body", true)
+	if avoliivi:
+		# load eikä preload: amatoori_asu.gd lataa looks.gd:n, joka lataa tämän.
+		load("res://scripts/amatoori_asu.gd").liivi(self, look.get("shirt", Color(0.37, 0.205, 0.09)))
 	if look.get("beard", false) and kind.begins_with("m_"):
 		MpfbParta.lisaa(skeleton, body_mi, parts.get("low-poly"), kind, hair_color)
 	if look.get("kaulus", look.get("flannel", false)) and top_mi != null and (shirt_kind == "long" or shirt_kind == "short"):

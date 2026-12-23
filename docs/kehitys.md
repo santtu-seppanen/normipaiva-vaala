@@ -216,6 +216,14 @@ aika kulkee oikean kellon mukaan, hidas ruutu myös kaatoi testejä (botti ehti 
 `RenderingServer.frame_post_draw` silloin tule. Suoraan sitä odottava testi seisoo, kunnes ikkuna on taas näkyvissä, ja
 näyttää jumiutuneelta. `ruutu.gd` (`kuva`, `otos` ja `piirra(self)`) piirtää ruudun silloin itse: käytä sitä.
 
+**Nykivä kamera (`NYKIMISVAHTI=1`):** `tools/testit/nykimisvahti.gd` seuraa missä tahansa testissä jokaista käytössä olevaa
+kameraa ja laskee nykäykset: yksittäiset ruudut, joiden siirtymä tai kääntymä on paljon naapureita suurempi. Ajo:
+`NYKIMISVAHTI=1 tools/testit/aja.sh --kiintea scene <nimi>`, erillinen kohtaus `NYKI_KOHTAUS=res://tools/testit/<x>.tscn` ja
+`tscn tools/testit/nykimisvahti.tscn`. Rivit `NYKIMINEN <kameran omistaja>: nykäyksiä n (enintään mm, astetta), sarjassa n`.
+Sarja (useita alle sekunnin välein) on oikea vika; yksittäinen on usein testin oma siirto tai pikakelaus (`advance`,
+tähtäyksen asetus). Tavallinen syy on haku, joka siirtää kameraa portain (`while ...: y -= 0.25`) tai paikka, joka vaihtuu
+kerralla: laske kohta puolittamalla ja liu'uta kamera siihen (`lerp`, `1 - exp(-k * delta)`).
+
 **Testikohtaukset ja ensimmäinen ilta (prologi):** `--scene=`/`--shot=` ilman lippua `--alku-ilta` alkaa ilman prologia:
 `main.gd` asettaa tarinaan lipun `yo_1` heti latauksen jälkeen (`Arki.testi_ilman_prologia()`), joten vanhat kohtaukset
 näkevät pihan kuten ennen (Santun puhe, valinnat, kauppa-auto, ideat, puuhat, avainvarkaus). Santun vastaankävely on
