@@ -147,6 +147,10 @@ karvalakki `Blue_fox_cap_(1).jpg`, `Brown_leather_cap_with_ear_flaps,_lined_with
 Polkupyörien mallit (`polkupyora.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin luokkaa Category:Helkama bicycles (ei käytetty pelissä):
 `Helkama_Ainotar_Finnish_bike.jpg`, `Helkama_Kulkuri.jpg` ja `14-08-12-Helsinki-Helkama-RalfR-029.jpg`. Malleissa ei ole valmistajien merkkejä.
 
+Soutuvene (`soutuvene.gd`) ja virveli (`vapa.gd`) on tehty itse. Veneen esikuvina katsottu Wikimedia Commonsin luokkaa Category:Rowboats in Finland (ei käytetty
+pelissä): `A_rowboat_on_the_Eerolanlahti_beach_of_lake_Tuomiojärvi.jpg`, `Boat_Pikisaari_Oulu_20151011.jpg`, `Old_rowboat.JPG`,
+`Jarvikalastusmuseo_kerimaki_04.jpg` ja `BoatInari1.jpg`.
+
 ## Talbot Horizon ja amiksen piha (#104)
 
 Auton malli (`vehicles.gd horizon`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
