@@ -1,7 +1,8 @@
 extends RefCounted
 ## Parta MPFB-hahmoille (look.beard, V-528): kasvojen ihosta leuan, poskien ja ylähuulen alueelta kopioituja kuoria (KERROKSIA
 ## kpl), joita siirretään normaalin suuntaan ja alas. Varjostin (mpfb_parta.gdshader) leikkaa kuorista karvat kohinalla, joten
-## parta on pörröinen eikä kova kappale. Pisteillä on ihon luupainot: parta seuraa leukaa ja poskia.
+## parta on pörröinen eikä kova kappale. Pisteillä on ihon luupainot, ja ilmeet.gd _parran_verkko lisää niille ihon muotoavaimet:
+## parta seuraa leukaa, suuta ja poskia.
 ## Alue rajataan kasvojen mitoista: silmien korkeus silmäverkosta, leuan kärki ja suu niiden mukaan.
 
 const KERROKSIA := 9
@@ -98,6 +99,11 @@ static func _tee(body: MeshInstance3D, silmat: MeshInstance3D) -> ArrayMesh:
 	a[Mesh.ARRAY_INDEX] = st.i
 	var me := ArrayMesh.new()
 	me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
+	# Kuoren pisteiden paikat ihossa: ilmeet.gd _parran_verkko hakee niillä suun ja poskien liikkeen.
+	var iho := PackedVector3Array()
+	for q: int in kaytossa:
+		iho.append(v[q])
+	me.set_meta("iho", iho)
 	return me
 
 

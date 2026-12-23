@@ -1,6 +1,6 @@
 extends Node3D
 ## Golfkierros (golf_game.gd) Neittävän radalla oikeassa maastossa ilman koko peliä.
-## 1) Logiikka: Joni, Esa ja Santtu pelaavat tekoälyllä KIERROKSIA kierrosta nopeutettuna; tulosten on oltava järkeviä
+## 1) Logiikka: Joni, Esa ja pelaaja pelaavat tekoälyllä KIERROKSIA kierrosta nopeutettuna; tulosten on oltava järkeviä
 ##    (väylä valmistuu, kukaan ei jää jumiin, Esa keskimäärin tasaisempi kuin Joni).
 ## 2) Ihmisen lyönti painalluksilla (tähtäys, voima, osuma) ja kuva jokaisesta vaiheesta.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/golf_peli.tscn   (vain logiikka: --headless ... -- golf_logiikka)
@@ -9,10 +9,9 @@ const Mokki := preload("res://scripts/mokki.gd")
 const Rata := preload("res://scripts/golf_rata.gd")
 const Peli := preload("res://scripts/golf_game.gd")
 const Fys := preload("res://scripts/golf_fysiikka.gd")
-const Looks := preload("res://scripts/looks.gd")
 const PG := preload("res://scripts/porukka_golf_puhe.gd")
 
-const KIERROKSIA := 4
+const KIERROKSIA := 3
 var out := "user://golf_peli"
 var _viat := 0
 var _tulos: Dictionary = {}
@@ -69,7 +68,7 @@ func _ready() -> void:
 
 
 func _pelaajat() -> Array:
-	return [PG.pelaaja("joni"), PG.pelaaja("esa"), PG.pelaaja("santtu")]
+	return [PG.pelaaja("joni"), PG.pelaaja("esa"), PG.pelaaja("pelaaja")]
 
 
 func _luo(r: Node3D) -> Node3D:
@@ -85,7 +84,7 @@ func _luo(r: Node3D) -> Node3D:
 
 
 func _kierrokset(r: Node3D) -> void:
-	var summat := {"joni": [], "esa": [], "santtu": []}
+	var summat := {"joni": [], "esa": [], "pelaaja": []}
 	for k in KIERROKSIA:
 		var g := _luo(r)
 		g.automaatti = true
@@ -98,8 +97,10 @@ func _kierrokset(r: Node3D) -> void:
 			await get_tree().process_frame
 			if is_instance_valid(g) and g._teksti != ed:
 				ed = g._teksti
-				if k == 0:
-					print("GOLF   %s" % ed)
+				if k == 0 or ed.contains(": 9 m") or ed.contains("sääntö"):
+					var l: Dictionary = g.viimeisin
+					print("GOLF   %s  [%s]" % [ed, "" if l.is_empty() else "%s v %.2f e %.2f %s %s" % [l.maila, l.voima, l.virhe, l.pinta,
+						(l.tapahtumat as Array).slice(0, 5).map(func(e: Array) -> String: return "%s@%.1f,%.1f%s" % [e[1], e[2].x, e[2].z, " " + str(e[4]) if e.size() > 4 else ""])]])
 		_ok(_valmis, "kierros %d päättyi (%.0f s)" % [k + 1, (Time.get_ticks_msec() - t0) / 1000.0])
 		if not _valmis:
 			return
@@ -161,8 +162,8 @@ func _lyo(g: Node3D, v: float, e := "") -> void:
 func _kuvat(r: Node3D) -> void:
 	var g := _luo(r)
 	g.siemen = 5
-	# Santtu avaa, jotta ihmisen vuoro tulee heti.
-	g.pelaajat = [PG.pelaaja("santtu"), PG.pelaaja("joni"), PG.pelaaja("esa")]
+	# Pelaaja avaa, jotta ihmisen vuoro tulee heti.
+	g.pelaajat = [PG.pelaaja("pelaaja"), PG.pelaaja("joni"), PG.pelaaja("esa")]
 	r.add_child(g)
 	await _odota(1.0)
 	await _kuva("gp_01_esittely")

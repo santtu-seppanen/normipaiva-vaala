@@ -4,14 +4,24 @@ Hahmon oma tapa kävellä ja seistä valmiin animaation päällä. Tyyli ei ole 
 `Walk_Formal` ja `Idle` pyörii alla, ja tyyli muuttaa lantion, selän ja jalkojen asentoa joka ruudulla. Siksi sama tyyli
 käy jokaiselle hahmolle ja vartalolle: mitat otetaan hahmon omasta luurangosta (lonkkien väli, jalan pituus).
 
-Nyt käytössä on yksi tyyli, **`viehkea`**, ja se on Titty Twisterin tanssijalla (`kajaani_baari_interior.gd
-STRIPPARI_LOOK`): keinuva kävely kapealla raiteella ja seisonta paino yhdellä jalalla.
+Nyt käytössä on yksi tyyli, **`viehkea`**: keinuva kävely kapealla raiteella ja seisonta paino yhdellä jalalla. Se on
+täydellä painolla pelin päänaisilla:
+
+| Hahmo | Look | Vartalo |
+|---|---|---|
+| Titty Twisterin tanssija | `kajaani_baari_interior.gd STRIPPARI_LOOK` | `f_strippari` |
+| Sinikka | `Looks.SINIKKA` (myös `sinikka_seura` ja `sinikka_bikini`) | `f_sinikka` |
+| Helena | `cutscene.gd HELENA` (myös saunan asu `sauna_look` ja laukun bikinit) | `f_bust` |
+| Minttu | `Looks.MINTTU` | `f_norm` |
+| Katja | `Looks.KATJA` | `f_norm` |
+
+Välimalleja ei ole: jokaisella paino on 1,0 (käyttäjä 2026-12-22).
 
 ## Käyttö
 
 ```gdscript
 # Lookissa: kaikki tästä lookista tehdyt hahmot saavat tyylin (Looks.make).
-const LOOK := {"body": "f_slim", ..., "tyyli": "viehkea", "tyyli_paino": 0.6}
+const LOOK := {"body": "f_slim", ..., "tyyli": "viehkea"}  # "tyyli_paino": 0.6 antaisi hillityn version
 
 # Tai suoraan hahmolle; "" poistaa tyylin.
 hahmo.set_tyyli("viehkea", 0.6)
@@ -20,10 +30,12 @@ hahmo.set_tyyli("viehkea", 0.6)
 hahmo.set_tyyli_osat(true, false)
 ```
 
-- **`tyyli_paino`** (0..1) skaalaa kaiken: 1,0 on tanssijan täysi tyyli, 0,5–0,6 on hillitty versio arkihahmolle.
+- **`tyyli_paino`** (0..1) skaalaa kaiken: 1,0 (oletus) on täysi tyyli, ja se on kaikilla pelin hahmoilla, joilla tyyli
+  on. Pienempi paino (0,5–0,6 = hillitty versio) on tuettu, mutta ei käytössä.
 - **`TYYLI_POIS=1`** (ympäristömuuttuja) ottaa tyylit pois kaikilta: vertailuajot ja -kuvat ilman tyyliä.
 - Tyylittömälle hahmolle kerros ei maksa mitään (`tyyli` on tyhjä). Tyylillä asennon lasku kasvaa noin 0,15–0,18 ms
-  hahmoa kohti ruudussa (mitattu: tanssija 95 → 249 µs), joten tyyliä ei kannata antaa kymmenille taustahahmoille.
+  hahmoa kohti ruudussa (mitattu: tanssija 104 → 273 µs, Sinikka 138 → 300 µs), joten tyyliä ei kannata antaa kymmenille
+  taustahahmoille.
 
 ## Mitä `viehkea` tekee
 
@@ -75,6 +87,10 @@ kohtauksen myöhempiä asentoja (kabinetin suukon rako oli näin kiinteällä ru
 rivin aina, kun tyyli alkaa vaikuttaa hahmoon tai väistyy (`TYYLI <polku> viehkea: päälle|pois`): jos riviä ei tule,
 tyyli ei ole päässyt päälle.
 
+Häivytys etenee vain ajan mukana. Kun asento lasketaan ajan kulumatta (`refresh_pose`, testin silmukka `play` + `seek`),
+tyylin paino jää siihen, missä se oli, ja tyyli pysyy päällä muissakin animaatioissa. Testi, joka mittaa animaatioita
+pelin lookeilla ajan kulumatta, ottaa siksi tyylin pois (`hahmo.set_tyyli("")`, esim. `tools/testit/lapimenot.gd`).
+
 Kohtaus, joka rakentaa koreografiansa seisonnan perusasennon päälle (mittaa jalkojen paikat, asettaa IK-kohteet), ottaa
 seisonnan pois: kabinetin yksityisesitys (`kabinetti_show.gd`) käyttää tyyliä vain kävelyihin (sisääntulo verhosta ja
 kierros tuolin ympäri, `set_tyyli_osat(true, false)`), ja tanssi, nojaus ja muut vaiheet ovat ennallaan.
@@ -82,7 +98,9 @@ kierros tuolin ympäri, `set_tyyli_osat(true, false)`), ja tanssi, nojaus ja muu
 Pelissä tyyli näkyy nyt näissä: kabinetin kaksi kävelyä ja tanssijan seisonta lavan sivussa amatööri-illan aikana
 (`kajaani_baari_interior.gd`, `Idle`). Lavalla hän tanssii (`Dance` ja käärmetanssin koreografia), jolloin tyyli on poissa.
 
-## Mitattu (tanssija, `Walk_Formal` nopeudella 0,8)
+## Mitattu
+
+Tanssija, `Walk_Formal` nopeudella 0,8:
 
 | | Animaatio | `viehkea` |
 |---|---|---|
@@ -98,17 +116,36 @@ Pelissä tyyli näkyy nyt näissä: kabinetin kaksi kävelyä ja tanssijan seiso
 
 Nivelrajauksia 0, kehon omia läpimenokorjauksia 0, jalkapohjan korkeus ennallaan.
 
+Kaikki hahmot täydellä painolla (animaatio → `viehkea`; käsien väli = kyynärvarren ja käden pienin väli vartaloon ja reisiin
+oikeasta verkosta):
+
+| Hahmo | Raide `Walk_Formal` | Lantion sivusiirto, seisonta | Nilkkojen väli, seisonta | Käsien väli `Walk_Formal` / `Walk` / seisonta | Lantion lasku enint. (`Walk`) |
+|---|---|---|---|---|---|
+| Tanssija | 19,5 → 3,9 cm | ±5,0 cm | 57,7 → 26,0 cm | 72 → 60 / 64 → 57 / 68 → 68 mm | 7,7 mm |
+| Sinikka | 22,1 → 4,4 cm | ±5,8 cm | 60,1 → 27,2 cm | 56 → 55 / 48 → 66 / 57 → 56 mm | 9,7 mm |
+| Helena | 22,4 → 4,5 cm | ±5,9 cm | 59,3 → 26,9 cm | 44 → 43 / 36 → 43 / 44 → 43 mm | 10,2 mm |
+| Minttu | 21,9 → 4,4 cm | ±5,7 cm | 57,9 → 26,3 cm | 42 → 42 / 28 → 35 / 37 → 38 mm | 10,0 mm |
+| Katja | 22,8 → 4,6 cm | ±6,0 cm | 60,4 → 27,4 cm | 42 → 43 / 24 → 41 / 34 → 37 mm | 10,5 mm |
+
+Jokaisella nivelrajauksia 0, kehon omia läpimenokorjauksia 0 (myös ilman korjausta mallissa ei päällekkäisyyttä) ja
+jalkapohjan alin kohta sama kuin animaatiossa. Lantion kallistus (±9,8° kävely, ±9,0° seisonta) ja kierto (±5,8°) ovat
+kaikilla samat: ne ovat tyylin kulmia, ja vain siirrot skaalautuvat vartalon mittoihin.
+
 ## Tyyli toiselle hahmolle
 
-1. Lisää lookiin `"tyyli": "viehkea"` ja sopiva `"tyyli_paino"`.
+1. Lisää lookiin `"tyyli": "viehkea"` (ja `"tyyli_paino"` vain, jos halutaan hillitty versio).
 2. Lisää hahmo testikohtaukseen (`tools/testit/liiketyyli.gd _run`: `_pari(nimi, look, paino)`) ja aja se
    `NIVEL_LOKI=1`:llä. Katso rivit: nivelrajauksia 0, käsien väli vartaloon ei pienene, jalkapohja ei painu lattiaan.
 3. Katso kuvat edestä, takaa, sivulta ja ylhäältä (kävelyn kahdeksan vaihetta ja seisonnan kolme tilaa).
 4. Jos hahmo esiintyy kohtauksessa, joka ohjaa runkoa vasta seisonnan jälkeen, harkitse `set_tyyli_osat`.
 
-Sinikan vartalolla (`f_bust`, paino 0,6) liike näyttää oikealta ja oikean verkon väli käden ja vartalon välillä säilyy
-(56 mm), mutta läpimenokorjaus hälyttää väärin ja siirtää kättä turhaan: ks. `docs/avoimet-viat.md` V-399. Se on
-korjattava ennen kuin tyyli annetaan muille vartaloille pelissä.
+Aiemmin kehon läpimenokorjaus (`Lapimenot`) hälytti muilla vartaloilla väärin ja siirsi kättä turhaan (Sinikka:
+kyynärvarsi "alaselässä" 12–19 mm, vaikka oikean verkon väli oli 82 mm). Syy oli mallin kylkipää, ei tyyli: vartalon
+kappaleen pää oli pallo, joka ulottui Sinikan kyljestä 130 mm (iho 25 mm), ja lantion keinu vei sen käden kohdalle.
+Kylkipäät ovat nyt litteitä ([lapimenot.md](lapimenot.md)), ja hälytys on poissa kaikilta testin vartaloilta.
+
+Miehen vartalolla (`Looks.player`, testissä vain mittauksena) käsien väli vartaloon pienenee kävelyssä 31 → 23 mm
+(`Walk_Formal`): mittaa ja katso kuvat ennen kuin tyyli annetaan miehelle.
 
 Uusi tyyli on uusi rivi `TYYLIT`-taulukkoon samoilla avaimilla (esim. jäykkä, laahustava tai keikaroiva kävely).
 Uusi kävelyanimaatio lisätään `KAVELY`-taulukkoon: `v0` = kohta, jossa vasen jalka osuu maahan, ja `ohi` = kohta
@@ -116,9 +153,11 @@ tukivaiheen alusta, jossa heilahtava jalka ohittaa tukijalan (testikohtaus tulos
 
 ## Testi
 
-`tools/testit/aja.sh tscn tools/testit/liiketyyli.tscn`: sama hahmo vierekkäin ilman tyyliä ja tyylillä (tanssija täydellä
-painolla, Sinikka painolla 0,6, mies vain mittauksena). Mittaa raiteen, lantion, hartiat, pään, tukijalan liukuman,
+`tools/testit/aja.sh tscn tools/testit/liiketyyli.tscn`: sama hahmo vierekkäin ilman tyyliä ja tyylillä (tanssija, Sinikka,
+Helena, Minttu ja Katja täydellä painolla, mies vain mittauksena). Mittaa raiteen, lantion, hartiat, pään, tukijalan liukuman,
 jalkapohjan korkeuden, ylettämisen, nivelrajaukset, käsien välin vartaloon oikeasta verkosta ja siirtymät (seisonta →
 kävely → seisonta → kohtaus ohjaa → vapautus) ja ottaa kuvat `<hahmo>_kavely_<vaihe>_<suunta>` ja
-`<hahmo>_seisonta_<tila>_<suunta>`. `--video` tekee vertailuvideon (`liiketyyli.avi`). `LT_LAPI=1` tulostaa lisäksi kehon
-omat läpimenot ilman korjausta.
+`<hahmo>_seisonta_<tila>_<suunta>` jokaisesta naisesta (`LT_KUVAT=<hahmo>`: vain yhden kuvat). `--video` tekee
+vertailuvideon (`liiketyyli.avi`; `LT_VIDEO=sinikka,helena` rajaa hahmot). `LT_LAPI=1` tulostaa lisäksi kehon omat läpimenot ilman korjausta, `Lapimenot`-mallin
+pahimman kohdan oikeaa verkkoa vasten (`lapi-malli`: mallin säde ja ihon ulottuma samaan suuntaan) ja vartalon mallin
+sovituksen ihoon (`lapi-sovitus`).

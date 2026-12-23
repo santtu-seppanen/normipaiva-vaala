@@ -20,7 +20,7 @@ const NAKYY_R := 200.0
 const MIELIHYVA := 3.0
 const MAINE := 1.0
 
-const HILKKA := {"model": "female", "height": 1.62, "shirt": Color(0.45, 0.3, 0.5), "pants": Color(0.25, 0.25, 0.3),
+const HILKKA := {"kuka": "hilkka", "model": "female", "height": 1.62, "shirt": Color(0.45, 0.3, 0.5), "pants": Color(0.25, 0.25, 0.3),
 	"hair": "Hair_SimpleParted", "hair_color": Color(0.78, 0.78, 0.76), "shoes": Color(0.25, 0.18, 0.12), "belly": 0.3}
 ## Kuulijat kaaressa, keskellä käytävä (lausujasta suoraan yleisöön), jotta minipelin kamera näkee lausujan.
 const KUULIJAT := [

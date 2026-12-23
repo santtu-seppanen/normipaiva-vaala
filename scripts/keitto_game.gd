@@ -13,6 +13,7 @@ signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const SHIFT := 100.0  # ruuhkan pituus (s)
 const MAX_CUSTOMERS := 10
@@ -49,7 +50,7 @@ const ASIAKKAAT := {
 		"look": {"shirt": Color(0.9, 0.5, 0.1), "pants": Color(0.2, 0.22, 0.3), "hair": "Hair_Buzzed",
 			"hair_color": Color(0.15, 0.12, 0.1), "height": 1.8, "belly": 0.35}},
 }
-const AUNE := {"model": "female", "shirt": Color(0.92, 0.92, 0.9), "pants": Color(0.2, 0.3, 0.5), "hair": "Hair_Buns",
+const AUNE := {"kuka": "aune", "model": "female", "shirt": Color(0.92, 0.92, 0.9), "pants": Color(0.2, 0.3, 0.5), "hair": "Hair_Buns",
 	"hair_color": Color(0.5, 0.4, 0.3), "height": 1.62, "belly": 0.55}
 
 var bot := false
@@ -403,6 +404,7 @@ func _front() -> Dictionary:
 func _aune_say(t: String, secs := 3.5) -> void:
 	_aune_line = t
 	_aune_t = secs
+	Ilmeet.repliikki(_aune, t)  # Aunen suu liikkuu omasta kuplasta (kupla piirretään ruudulle, ei Sfx.speak)
 
 
 func _say(who: Node3D, t: String, secs := 3.0) -> void:

@@ -606,33 +606,82 @@ func voice_length(group: String, text: String) -> float:
 	return (load(path) as AudioStream).get_length() if ResourceLoader.exists(path) else 0.0
 
 
-func speak(group: String, text: String) -> void:
+## Repliikki alkoi (läpäisi alla olevan suodatuksen): kesto = äänitiedoston pituus sekunteina tai 0, jos ääntä ei ole.
+## puhuja = kutsujan vihje siitä, kuka puhuu: hahmo, sen kääre tai paikka maailmassa (puhekuplan paikka); ilman vihjettä
+## repliikin "Nimi: " -etuliitteen nimi (String) tai null. Päähahmojen kasvot kuuntelevat tätä (ilmeet.gd: suu liikkuu ja ilme tulee repliikistä).
+signal puhe_alkoi(ryhma: String, teksti: String, kesto: float, puhuja: Variant)
+const PUHE_BUS := "Puhe"  # repliikkien oma väylä (SFX:n alla): sen huipputasosta suun liike (puhe_taso)
+
+
+func speak(group: String, text: String, puhuja: Variant = null) -> void:
 	var tgt := _voice_target(group, text)
+	# "Nimi: " -etuliite kertoo puhujan, jos kutsuja ei kerro (puhelu, kerrontarivi): vihjeeksi kasvoille.
+	var raaka := text.strip_edges()
+	if puhuja == null and tgt[1] != raaka:
+		puhuja = raaka.substr(0, raaka.find(": "))
 	group = tgt[0]
 	text = tgt[1]
-	if text.length() < 3 or text.begins_with("*") or text.contains("♪"):
-		return  # äänitehosteet ("*pirr pirr*") ja laulun sanat (♪) eivät ole puhetta
+	if text.length() < 3 or text.begins_with("*"):
+		return  # äänitehosteet ("*pirr pirr*") eivät ole puhetta
+	if text.contains("♪"):
+		puhe_alkoi.emit(group, text, 0.0, puhuja)  # laulun sanoja ei lueta ääneen, mutta laulajan suu liikkuu
+		return
 	var now := Time.get_ticks_msec()
 	if text == _last_spoken and now - _last_spoken_ms < 800:
 		return  # sama repliikki kuplasta ja babblesta yhtä aikaa
 	_last_spoken = text
 	_last_spoken_ms = now
 	var path := "%s%s/%s.mp3" % [VOICE_DIR, group, voice_key(text)]
+	var kesto := 0.0
 	if ResourceLoader.exists(path):
 		if _voice_player == null:
 			_voice_player = AudioStreamPlayer.new()
-			_voice_player.bus = "SFX"
+			_voice_player.bus = _puhe_bus()
 			_voice_player.volume_db = 2.0
 			add_child(_voice_player)
 		_voice_player.stream = load(path)
 		_voice_player.play()
+		kesto = _voice_player.stream.get_length()
 	elif OS.get_cmdline_user_args().has("--aanisynteesi"):
 		_synthesize(group, text, path)
+	puhe_alkoi.emit(group, text, kesto, puhuja)
 
 
-func stop_speech() -> void:
+## Repliikkien väylä: lähettää SFX:ään (voimakkuus ja mykistys kuten ennen), mutta sen oma huipputaso kertoo puheen
+## voimakkuuden muista äänistä erillään.
+func _puhe_bus() -> String:
+	if AudioServer.get_bus_index(PUHE_BUS) < 0:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, PUHE_BUS)
+		AudioServer.set_bus_send(i, "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master")
+	return PUHE_BUS
+
+
+## Soiko repliikin ääni juuri nyt.
+func puhe_soi() -> bool:
+	return _voice_player != null and _voice_player.playing
+
+
+## Soivan repliikin hetkellinen voimakkuus 0..1 (Puhe-väylän huippu: -45 dB = 0, -8 dB = 1). 0, jos ääni ei soi tai
+## äänilaite ei miksaa (testit ilman ääntä): kutsuja käyttää silloin omaa tahtiaan.
+func puhe_taso() -> float:
+	var i := AudioServer.get_bus_index(PUHE_BUS)
+	if i < 0 or not puhe_soi():
+		return 0.0
+	var db := maxf(AudioServer.get_bus_peak_volume_left_db(i, 0), AudioServer.get_bus_peak_volume_right_db(i, 0))
+	return clampf(inverse_lerp(-45.0, -8.0, db), 0.0, 1.0)
+
+
+## Katkaisee repliikin äänen. puhuja = hahmo tai sen kääre, jonka puhe loppui (keskusteluikkuna suljettiin): sen suu
+## pysähtyy, vaikka repliikillä ei olisi ääntä (ilmeet.gd).
+signal puhe_katkesi(puhuja: Variant)
+
+
+func stop_speech(puhuja: Variant = null) -> void:
 	if _voice_player != null:
 		_voice_player.stop()
+	puhe_katkesi.emit(puhuja)
 
 
 func _synthesize(group: String, text: String, path: String) -> void:

@@ -198,7 +198,7 @@ func _pohja(ch: Node3D) -> float:
 
 
 ## Käsien ja kyynärvarsien pienin väli omaan vartaloon ja reisiin oikeasta paistetusta verkosta (m). Lapimenot-moduulin
-## kappalemalli on arvio ja hälyttää väärin, kun alaselkä kallistuu (V-399), joten todellinen väli mitataan verkosta.
+## kappalemalli on arvio (kappale on lihan sisällä ja päät karkeita, docs/lapimenot.md), joten todellinen väli mitataan verkosta.
 func _kasivali(ch: Node3D) -> float:
 	if DisplayServer.get_name() == "headless":
 		return INF
@@ -433,6 +433,157 @@ func _lapi_selvitys(p: Dictionary) -> void:
 	p.b.lapimenot = true
 
 
+## Selvitys (LT_LAPI=1): Lapimenot-mallin pahin hälytys tyylillä ja sama kohta oikeasta paistetusta verkosta. Malli:
+## pen = ro (esteen säde) + rl (raajan säde) - akselien etäisyys. Verkko: sama säde mitattuna pinnan pisteistä säteen
+## (lähtö akselin pisteestä, suunta toista akselia kohti) ympäriltä 2,5 cm:n lieriöstä.
+func _lapi_malli(p: Dictionary) -> void:
+	var ch: Node3D = p.b
+	var sk: Skeleton3D = ch.skeleton
+	var ps: Dictionary = Lapimenot.parts(ch)
+	_lapi_sovitus(p)
+	for nm: String in Lapimenot.TORSO:
+		if ps.has(nm):
+			var pt: Dictionary = ps[nm]
+			var g := sk.get_bone_global_rest(pt.bi)
+			var r: PackedFloat32Array = pt.r
+			var paat := []
+			for sg in Lapimenot.SEGS:
+				var lo := INF
+				var hi := 0.0
+				for bn in Lapimenot.BINS:
+					lo = minf(lo, r[sg * Lapimenot.BINS + bn])
+					hi = maxf(hi, r[sg * Lapimenot.BINS + bn])
+				paat.append("%.0f-%.0f" % [lo * 1000.0, hi * 1000.0])
+			print("LT lapi-malli %s kappale %s: akseli (luurangon lepoavaruus) %s, pituus %.0f mm, säteet kohdittain mm %s" % [
+				p.nimi, nm, (g.basis * (pt.a as Vector3)).normalized().snappedf(0.01), (float(pt.t1) - float(pt.t0)) * 1000.0, paat])
+	for clip: String in ["Walk_Formal", "Idle"]:
+		ch.lapimenot = false
+		ch.play("Walk", 0.0)
+		ch.play(clip, 0.0, 0.8)
+		var pahin := {"pen": 0.0}
+		for i in 900:
+			_askel(p)
+			if i <= 150 or i % 2 != 0:
+				continue
+			for lr: String in ["_l", "_r"]:
+				for part: String in ["hand" + lr, "lowerarm" + lr]:
+					for obs: String in Lapimenot.TORSO + ["thigh_l", "thigh_r"]:
+						if not ps.has(part) or not ps.has(obs):
+							continue
+						var t := _lapi_tiedot(ch, part, obs)
+						if float(t.pen) > float(pahin.pen):
+							pahin = t
+							pahin["ruutu"] = i
+							var runko := Pose.limb_points(ch, sk, ["pelvis", "spine_01", "spine_02", "spine_03", "thigh_l", "thigh_r"], 1)
+							var kasi := Pose.limb_points(ch, sk, ["lowerarm" + lr, "hand" + lr], 1)
+							pahin["ro_v"] = _ulottuma(runko, t.q, t.dir)
+							pahin["rl_v"] = _ulottuma(kasi, t.p, -(t.dir as Vector3))
+		ch.lapimenot = true
+		if float(pahin.pen) <= 0.0:
+			print("LT lapi-malli %s %s: ei päällekkäisyyttä mallissa" % [p.nimi, clip])
+			continue
+		print("LT lapi-malli %s %s: %s / %s ruutu %d: malli pen %.1f mm = ro %.1f + rl %.1f - etäisyys %.1f | verkko ro %.1f rl %.1f -> väli %.1f mm | esteen akseli %s, q akselilla t %.0f (t0 %.0f..t1 %.0f mm), suunnan ja akselin kulma %.0f°, suunta %s" % [
+			p.nimi, clip, pahin.part, pahin.obs, pahin.ruutu, float(pahin.pen) * 1000.0, float(pahin.ro) * 1000.0, float(pahin.rl) * 1000.0,
+			float(pahin.dist) * 1000.0, float(pahin.ro_v) * 1000.0, float(pahin.rl_v) * 1000.0,
+			(float(pahin.dist) - float(pahin.ro_v) - float(pahin.rl_v)) * 1000.0, (pahin.akseli as Vector3).snappedf(0.01),
+			float(pahin.t) * 1000.0, float(pahin.t0) * 1000.0, float(pahin.t1) * 1000.0, pahin.kulma, (pahin.dir as Vector3).snappedf(0.01)])
+
+
+## Vartalon kappaleiden yhdiste ihoa vasten nykyasennossa: jokaiselle vartalon ihon pisteelle p peitto = suurin
+## (kappaleen säde suuntaan p - etäisyys akselista) kappaleiden yli. Peitto > 0: malli ulottuu ihon ulkopuolelle sen
+## verran (väärä hälytys, jos raaja on siinä välissä); peitto < 0: iho on mallin ulkopuolella (läpimeno jää näkemättä).
+## Säteet ovat tarkoituksella ihon sisäpuolella (Lapimenot.PCT), joten pieni alipeitto kuuluu malliin. Vertailu: vanha
+## pää (pallo, Lapimenot._radius) | uusi pää (litteä, Lapimenot._este_sade).
+func _lapi_sovitus(p: Dictionary) -> void:
+	var ch: Node3D = p.b
+	var sk: Skeleton3D = ch.skeleton
+	var ps: Dictionary = Lapimenot.parts(ch)
+	var bodies := []
+	for nm: String in Lapimenot.TORSO:
+		if ps.has(nm):
+			bodies.append(Lapimenot._body(sk, ps, nm))
+	var pts := Pose.limb_points(ch, sk, Lapimenot.TORSO, 1)
+	if pts.is_empty() or bodies.is_empty():
+		return
+	var yli := [0.0, 0.0]  # suurin ylipeitto: vanha, uusi
+	var ali := [0.0, 0.0]  # suurin alipeitto
+	var ali10 := [0, 0]  # pisteitä, joissa alipeitto yli 10 mm
+	var yli20 := [0, 0]  # pisteitä, joissa ylipeitto yli 20 mm
+	var missa := ["", ""]
+	for v in pts:
+		var c := [-INF, -INF]
+		for O: Dictionary in bodies:
+			var q := Geometry3D.get_closest_point_to_segment(v, O.p0, O.p1)
+			var d := v - q
+			var dist := d.length()
+			if dist < 0.0001:
+				continue
+			var dir := d / dist
+			var pt: Dictionary = O.pt
+			var oinv: Transform3D = O.inv
+			var vanha: float = Lapimenot._radius(pt, (oinv * q - (pt.c as Vector3)).dot(pt.a), oinv.basis * dir)
+			c[0] = maxf(c[0], vanha - dist)
+			c[1] = maxf(c[1], Lapimenot._este_sade(O, q, dir) - dist)
+		for k in 2:
+			if c[k] > yli[k]:
+				yli[k] = c[k]
+			if c[k] < -ali[k]:
+				ali[k] = -c[k]
+				missa[k] = str(v.snappedf(0.01))
+			if c[k] < -0.01:
+				ali10[k] += 1
+			if c[k] > 0.02:
+				yli20[k] += 1
+	var e := []
+	for O: Dictionary in bodies:
+		e.append("%.0f/%.0f" % [float(O.pt.e0) * 1000.0, float(O.pt.e1) * 1000.0])
+	print("LT lapi-sovitus %s (%d ihon pistettä, vanha | uusi pää): malli ihon ulkopuolella enint. %.0f | %.0f mm (yli 20 mm: %d | %d pistettä), iho mallin ulkopuolella enint. %.0f | %.0f mm (yli 10 mm: %d | %d pistettä, pahin kohta %s | %s); päiden ylitykset e0/e1 mm %s" % [
+		p.nimi, pts.size(), yli[0] * 1000.0, yli[1] * 1000.0, yli20[0], yli20[1], ali[0] * 1000.0, ali[1] * 1000.0, ali10[0], ali10[1],
+		missa[0], missa[1], e])
+
+
+## Lapimenot._pen auki kirjoitettuna yhdelle parille: pahimman näytepisteen osat (luurangon avaruus, m).
+func _lapi_tiedot(ch: Node3D, part: String, obs: String) -> Dictionary:
+	var sk: Skeleton3D = ch.skeleton
+	var ps: Dictionary = Lapimenot.parts(ch)
+	var L: Dictionary = Lapimenot._body(sk, ps, part)
+	var O: Dictionary = Lapimenot._body(sk, ps, obs)
+	var lp: Dictionary = L.pt
+	var op: Dictionary = O.pt
+	var best := {"pen": 0.0}
+	for k in Lapimenot.SAMPLES:
+		var f := float(k) / (Lapimenot.SAMPLES - 1)
+		var pt: Vector3 = (L.p0 as Vector3).lerp(L.p1, f)
+		var q := Geometry3D.get_closest_point_to_segment(pt, O.p0, O.p1)
+		var d := pt - q
+		var dist := d.length()
+		if dist < 0.0001:
+			continue
+		var dir := d / dist
+		if part.begins_with("hand") and obs == "pelvis" and dir.dot(Vector3.FORWARD) > 0.35:
+			continue  # pakarat sallittu kuten Lapimenot._limb_pen
+		var to := ((O.inv as Transform3D) * q - (op.c as Vector3)).dot(op.a)
+		var ro: float = Lapimenot._este_sade(O, q, dir)
+		var rl: float = Lapimenot._radius(lp, lerpf(float(lp.t0), float(lp.t1), f), (L.inv as Transform3D).basis * -dir)
+		var pen := ro + rl - dist
+		if pen > float(best.pen):
+			var oa: Vector3 = ((O.p1 as Vector3) - (O.p0 as Vector3)).normalized()
+			best = {"pen": pen, "part": part, "obs": obs, "p": pt, "q": q, "dir": dir, "dist": dist, "ro": ro, "rl": rl, "t": to,
+				"t0": op.t0, "t1": op.t1, "akseli": oa, "kulma": rad_to_deg(acos(clampf(absf(dir.dot(oa)), 0.0, 1.0)))}
+	return best
+
+
+## Pinnan pisteiden suurin ulottuma pisteestä o suuntaan dir (m), pisteistä, jotka ovat alle sade-etäisyydellä säteestä.
+func _ulottuma(pts: PackedVector3Array, o: Vector3, dir: Vector3, sade := 0.025) -> float:
+	var hi := 0.0
+	for v in pts:
+		var d := v - o
+		var t := d.dot(dir)
+		if t > hi and (d - dir * t).length() < sade:
+			hi = t
+	return hi
+
+
 func _aika(p: Dictionary) -> void:
 	var t := [0, 0]
 	for k in 2:
@@ -514,8 +665,9 @@ func _video() -> void:
 		_nimi(p.b, "viehkeä" if p.paino >= 1.0 else "viehkeä %d %%" % int(round(p.paino * 100)))
 		for ch: Node3D in [p.a, p.b]:
 			ch.set_process(true)
+	var vain := OS.get_environment("LT_VIDEO").split(",", false)  # LT_VIDEO=sinikka,helena: vain nämä videoon
 	for p: Dictionary in parit:
-		if p.nimi == "mies":
+		if p.nimi == "mies" or (not vain.is_empty() and not vain.has(p.nimi)):
 			continue
 		_nayta(p)
 		var a: Node3D = p.a
@@ -562,7 +714,11 @@ func _video() -> void:
 func _run() -> void:
 	_piirra_piilossa()
 	var tanssija := _pari("tanssija", KBaari.STRIPPARI_LOOK, 1.0)
-	var sinikka := _pari("sinikka", Looks.sinikka_seura(), 0.6)
+	# Pelin päänaiset täydellä painolla (lookissa "tyyli": "viehkea"): jokaisella oma vartalo, kengät ja asu.
+	var sinikka := _pari("sinikka", Looks.sinikka_seura(), 1.0)
+	var helena := _pari("helena", load("res://scripts/cutscene.gd").HELENA, 1.0)
+	var minttu := _pari("minttu", Looks.MINTTU, 1.0)
+	var katja := _pari("katja", Looks.KATJA, 1.0)
 	var mies := _pari("mies", Looks.player(), 1.0)  # vain mittaus: sama laskenta toisella luurangon mitoituksella
 	for i in 4:
 		await get_tree().process_frame
@@ -581,8 +737,10 @@ func _run() -> void:
 		_siirtymat(p)
 		if OS.has_environment("LT_LAPI"):
 			_lapi_selvitys(p)
+			_lapi_malli(p)
 		_aika(p)
-	await _kuvat(tanssija)
-	await _kuvat(sinikka)
+	for p: Dictionary in [tanssija, sinikka, helena, minttu, katja]:
+		if OS.get_environment("LT_KUVAT") in ["", p.nimi]:  # LT_KUVAT=<nimi>: vain yhden hahmon kuvat
+			await _kuvat(p)
 	print("LT valmis: %s" % ("ei vikoja" if viat == 0 else "%d vikaa" % viat))
 	get_tree().quit()

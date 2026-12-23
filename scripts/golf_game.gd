@@ -57,6 +57,7 @@ var _vana_p := PackedVector3Array()
 var _lyo: RefCounted  # golf_lyonti.gd: lyövä hahmo
 var _vuorossa: Dictionary = {}
 var _vaihe := ""  # esittely, tahtays, voima, osuma, lento, tulos, kortti
+var viimeisin := {}  # viimeisin lyönti (testi)
 var _ohi := false
 var _maila := "rauta"
 var _suunta := Vector3(0, 0, 1)
@@ -545,6 +546,7 @@ func _lyonti(p: Dictionary) -> void:
 	var pn: String = rata.pinta(alku.x, alku.z)
 	var l: Array = Fys.lahto(_maila, _voima, _suunta, _virhe, pn)
 	var r: Dictionary = Fys.laske(rata, alku, l[0], l[1], rata.tuuli if _maila != "putti" else Vector3.ZERO)
+	viimeisin = {"maila": _maila, "voima": _voima, "virhe": _virhe, "pinta": pn, "tapahtumat": r.tapahtumat, "tila": r.tila}
 	var kova := clampf(_voima, 0.15, 1.0)
 	if _maila == "putti":
 		Sfx.play("golf_putti", lerpf(-16.0, -6.0, kova))
@@ -691,7 +693,8 @@ func _tulos(p: Dictionary, r: Dictionary, alku: Vector3) -> void:
 					_kommentti(p, "huono" if d > 2.0 else "putti", 0.35)
 				else:
 					_kommentti(p, "hyva" if pn in ["griini", "vayla", "asfaltti"] and absf(_virhe) < 0.6 else "huono", 0.6)
-				_sano_teksti("%s: %d m, %s. Kuppiin %s." % [p.nimi, roundi(matka), PINTANIMI.get(pn, pn),
+				var siirto := _vapautus(p)
+				_sano_teksti("Esan sääntö: kuusen alta saa siirtää." if siirto else "%s: %d m, %s. Kuppiin %s." % [p.nimi, roundi(matka), PINTANIMI.get(pn, pn),
 					"%.1f m" % d if d < 10.0 else "%d m" % roundi(d)] if matka > 1.0 or d > 1.0 else "%s: kuppiin %.1f m." % [p.nimi, d], 1.8)
 				await _odota(1.0)
 	if not p.valmis and p.lyonnit >= par * 2 + 2:
@@ -699,6 +702,34 @@ func _tulos(p: Dictionary, r: Dictionary, alku: Vector3) -> void:
 		p.lyonnit += 1
 		_sano_teksti("%s nostaa pallon. %d lyöntiä." % [p.nimi, p.lyonnit], 1.8)
 		await _odota(1.4)
+
+
+## Paikallissääntö: pallo aivan rungon tai seinän vieressä siirretään rangaistuksetta mailanmitan päähän, ei lähemmäs kuppia.
+func _vapautus(p: Dictionary) -> bool:
+	var q: Vector3 = p.pallo
+	if _vapaa(q):
+		return false
+	var pois := _vaaka(q - rata.kuppi)
+	for r: float in [1.2, 1.8, 2.6, 3.4]:
+		for k in 12:
+			var s := pois.rotated(Vector3.UP, (k + 1) / 2 * (0.5 if k % 2 == 0 else -0.5))
+			var u := q + s * r
+			u.y = rata.maa(u.x, u.z) + Fys.R
+			if _vapaa(u) and rata.vesi(u.x, u.z) < u.y - 5.0:
+				p.pallo = u
+				return true
+	return false
+
+
+func _vapaa(q: Vector3) -> bool:
+	for t: Vector4 in rata.puuruudut.get(Vector2i(floori(q.x / 4.0), floori(q.z / 4.0)), []):
+		if Vector2(q.x - t.x, q.z - t.z).length() < 0.9:
+			return false
+	for k in 8:
+		var s := Vector3(0, 0, 1).rotated(Vector3.UP, k * TAU / 8.0)
+		if not rata.este(q + Vector3.UP * 0.4, q + Vector3.UP * 0.4 + s * 0.9).is_empty():
+			return false
+	return true
 
 
 func _harjoitus() -> void:

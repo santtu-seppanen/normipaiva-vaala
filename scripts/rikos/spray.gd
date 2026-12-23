@@ -118,9 +118,9 @@ func _rakenna(k: Node3D) -> void:
 	_root.add_child(_decal)
 	# Teinit: Jani maalaa (Interact), Tiina-Mari ravistaa purkkia vieressä.
 	var looks := [
-		{"shirt": Color(0.2, 0.22, 0.3), "pants": Color(0.25, 0.3, 0.45), "jeans": true, "shoes": Color(0.92, 0.92, 0.9),
+		{"kuka": "jani", "shirt": Color(0.2, 0.22, 0.3), "pants": Color(0.25, 0.3, 0.45), "jeans": true, "shoes": Color(0.92, 0.92, 0.9),
 			"shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.35, 0.25, 0.15), "height": 1.72},
-		{"model": "female", "shirt": Color(0.55, 0.2, 0.45), "pants": Color(0.12, 0.12, 0.14), "shoes": Color(0.1, 0.1, 0.1),
+		{"kuka": "tiina_mari", "model": "female", "shirt": Color(0.55, 0.2, 0.45), "pants": Color(0.12, 0.12, 0.14), "shoes": Color(0.1, 0.1, 0.1),
 			"shoe": "lenkkari", "hair": "Hair_Long", "hair_color": Color(0.15, 0.1, 0.08), "height": 1.64},
 	]
 	var spots := [Vector2(TAGI_U - 0.2, SEINA_V - 0.85), Vector2(TAGI_U + 2.3, SEINA_V - 1.8)]
@@ -196,6 +196,7 @@ func _rakenna(k: Node3D) -> void:
 	bb.add_child(B.box_shape(Vector3(1.8, 0.47, 0.5), Vector3(0, 0.235, -0.05)))
 	var look: Dictionary = (Looks.MUMMOT[1] as Dictionary).duplicate()
 	look["shirt"] = Color(0.42, 0.3, 0.5)  # liila villatakki
+	look["kuka"] = "hilma"  # kasvot (ilmeet.gd)
 	_hilma = Looks.make(bench, look)
 	# Harmaa permanentti kuten kaupan edustan mummoilla (mummot.gd): add_perm peittää nyt myös päälaen (V-129 e, V-132 e).
 	Looks.add_perm(_hilma, look.perm, float(look.get("height", 1.8)) / 1.8)

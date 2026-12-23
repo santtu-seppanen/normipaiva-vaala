@@ -41,7 +41,7 @@ const STAND_Z := -17.2  # katsomon etureuna
 const STEP := 0.05  # fysiikan aliaskel (hitaalla koneella ruutu voi kestää sekunnin)
 const FRESH := Color(0.66, 0.76, 0.86)  # märkä uusi jää: tumma, sinertävä, kiiltävä
 const SCRAPED := Color(0.93, 0.94, 0.95)  # luistinten raapima jää: himmeä valkoinen
-const KAUKO := {"shirt": Color(0.2, 0.3, 0.55), "pants": Color(0.18, 0.2, 0.28), "shoes": Color(0.1, 0.08, 0.07), "shoe": "nauhakenka",
+const KAUKO := {"kuka": "kauko", "shirt": Color(0.2, 0.3, 0.55), "pants": Color(0.18, 0.2, 0.28), "shoes": Color(0.1, 0.08, 0.07), "shoe": "nauhakenka",
 	"hair": "Hair_Buzzed", "hair_color": Color(0.55, 0.5, 0.45), "height": 1.74, "belly": 0.6}
 
 var drunk := 0.0

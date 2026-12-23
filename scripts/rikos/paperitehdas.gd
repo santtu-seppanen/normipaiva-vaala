@@ -249,7 +249,7 @@ func _rakenna(k: Node3D) -> void:
 	_kyltti_upm = game.day >= game.UPM_PAIVA
 	_kyltti = _paa_kyltti(sx, sy, sz)
 	# Työnjohtaja Pöllänen kopin edessä kadun puolella: Kajaani Oy:n sininen työtakki, harmaat hiukset.
-	_pollanen = Looks.make(_root, {"shirt": Color(0.1, 0.18, 0.42), "pants": Color(0.16, 0.17, 0.2), "shoes": Color(0.08, 0.07, 0.06),
+	_pollanen = Looks.make(_root, {"kuka": "pollanen", "shirt": Color(0.1, 0.18, 0.42), "pants": Color(0.16, 0.17, 0.2), "shoes": Color(0.08, 0.07, 0.06),
 		"shoe": "tyokenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.55, 0.52, 0.48), "beard": false, "belly": 0.7,
 		"height": 1.78})
 	_pollanen.name = "Pollanen"

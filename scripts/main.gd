@@ -3,6 +3,7 @@ extends Node3D
 ## Tilat: ulkona (mökillä ja Vaalassa), in_kajaani, in_retki tai sisätila (in_shop, in_mokki, …), cutscene, fight ja minigame.
 
 const B := preload("res://scripts/build.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Pose := preload("res://scripts/pose.gd")
 const ShopInterior := preload("res://scripts/shop_interior.gd")
 
@@ -10607,6 +10608,9 @@ func _talk_open(who: String, node: Node3D, hello := "") -> void:
 	elif who.begins_with("kolmio_"):
 		tilat.first("kolmio_tavattu_" + who.substr(7), 0.0)  # kolmiomittaus päiväkirjaan (quests.gd SIDE)
 	_talk_node = node
+	if _talk_box != null:
+		_talk_box.puhuja = node
+		_talk_box.avain = who
 	# Osan hello() voi panna puhujan puheanimaatioon: muistetaan aiempi, johon palataan suljettaessa (V-142).
 	_talk_anim0 = str(node._current) if node != null and "_current" in node else ""
 	_talk_kind = _talk_state_kind()
@@ -10927,6 +10931,9 @@ func _talk_end() -> void:
 		_ratsia_release.call_deferred()
 	_talk_who = ""
 	_talk_node = null
+	if _talk_box != null:
+		_talk_box.puhuja = null
+		_talk_box.avain = ""
 
 
 func _opt(id: String, text: String, ok := true, reason := "", hot := false) -> Dictionary:
@@ -20969,6 +20976,7 @@ func _show_message(text: String, seconds: float) -> void:
 		Sfx.viesti()
 	_msg.text = text
 	_msg_time = seconds
+	Ilmeet.viesti(text)  # 'Nimi: "..."': ruudulla olevan nimetyn hahmon suu liikkuu (ilmeet.gd)
 
 
 func _eur(v: float) -> String:
@@ -21464,6 +21472,19 @@ func _maybe_screenshot() -> void:
 			await as_node.run()
 			if not saved_as.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_as)
+			get_tree().quit()
+			return
+		"ilmeet_peli":
+			# Kasvojen ilmeet oikeassa pelissä (docs/ilmeet.md): Santun kupla ja keskusteluikkuna mökin pihalla, pelaajan
+			# repliikki. Testi on omassa tiedostossaan kuten asennot.
+			var saved_il := FileAccess.get_file_as_bytes(SAVE_PATH)  # testi ei saa muuttaa pelaajan tallennusta
+			var il_node: Node = load("res://tools/testit/ilmeet_pelissa.gd").new()
+			il_node.main = self
+			il_node.path = path
+			add_child(il_node)
+			await il_node.run()
+			if not saved_il.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_il)
 			get_tree().quit()
 			return
 		"ammunta":
@@ -22294,6 +22315,8 @@ func _maybe_screenshot() -> void:
 			_show_message("Kaisuan hommat: traktorilla ([F]) pellolle, heinät kuormaan ja kuorma latoon. Isäntä maksaa illalla.", 8.0)
 			_talk_kind = _talk_state_kind()  # muuten _talk_watch sulkee testin ikkunan heti (ei puhujaa)
 			_talk_node = null
+			_talk_box.puhuja = null
+			_talk_box.avain = ""
 			_talk_box.open("Testi", Color(0.95, 0.8, 0.45), "Terve. Mitäs sulle kuuluu? Kävitkö jo pellolla, vai lähetäänkö yhdessä?",
 				[{"id": "a", "text": "Hyvää kuuluu."}, {"id": "b", "text": "En vielä."}, {"id": "c", "text": "Lähetään."}])
 			await snap.call("_viesti_keskustelu.png", 20)
