@@ -38,6 +38,13 @@ const SHOE := {"lenkkari": 5, "saapas": 1, "tyokenka": 1, "kavelykenka": 1, "nau
 ## Kengän alimman kohdan nousu lenkkariin (shoes05) nähden, jolla SOLE on mitattu (m, mallin mittakaava): malli lasketaan
 ## sen verran (character.gd _shoe_lift). shoes01: kengat.tscn --e3 19.12. oikea jalka 13,4–14,2 mm lattiasta, lenkkari 0,3–0,5 mm.
 const SHOE_DROP := {1: 0.013}
+## Paljas jalka tai sukka ilman kenkää: malli laskee lenkkarin pohjan verran (character.gd _setup_mpfb; sandaalilla on oma nostonsa).
+## Ero riippuu liikkeestä: lenkkarissa alimpana on kaarevan pohjan kärki tai kanta, paljaassa jalassa päkiä tai kantapää. Mitattu
+## 23.12.2026 kaikilla vartaloilla (tools/testit/asun_vaihto.tscn, POHJA-rivit: paljas - lenkkari); ennen seisottiin 4–17 mm ilmassa.
+const PALJAS_DROP := {
+	"m": {"": 0.016, "Walk": 0.013, "Jog": 0.018, "Sprint": 0.015, "Crouch": 0.0115},
+	"f": {"": 0.0045, "Walk": 0.013, "Jog": 0.011, "Sprint": 0.0085, "Crouch": 0.004},
+}
 ## Runkoon ja päähän kiinnitettyjen asusteiden luut: paikka on absoluuttinen Quaterniuksen mukaan (attach_shift).
 const CORE_BONES := ["Head", "neck_01", "spine_03", "spine_02", "spine_01", "pelvis"]
 const LEAF_FINGERS := ["thumb", "index", "middle", "ring", "pinky"]

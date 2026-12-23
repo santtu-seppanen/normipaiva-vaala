@@ -7268,10 +7268,7 @@ func _build_race_crew(front: Vector3, out: Vector3) -> void:
 		mp.rotation.y = atan2(-out.x, -out.z) + 0.25 - k * 0.5
 		add_child(mp)
 		Mopo.build_model(mp, ["sportti", "krossi"][k], [Color(0.75, 0.1, 0.07), Color(0.85, 0.72, 0.08)][k], {"tuki": true})  # samat kuin kisassa (main.gd)
-	var looks := [{"kuka": "tunturi_jani", "shirt": Color(0.1, 0.35, 0.6), "pants": Color(0.25, 0.32, 0.5), "shoes": Color(0.9, 0.9, 0.9), "hair": "Hair_Buzzed",
-		"hair_color": Color(0.7, 0.55, 0.3), "height": 1.76, "bulk": -0.6, "shoulders": -0.5, "tracksuit": {"a": Color(0.9, 0.2, 0.3), "b": Color(0.1, 0.35, 0.6)}},
-		{"kuka": "pakoputki_pete", "shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.15, 0.15, 0.15), "shoe": "lenkkari", "hair": "Hair_Long",
-		"hair_color": Color(0.2, 0.15, 0.1), "height": 1.8, "bulk": -0.7}]
+	var looks: Array = (load("res://scripts/mopo_race.gd").VASTUSTAJAT as Dictionary).values()  # Tunturi-Jani, Pakoputki-Pete
 	for k in 2:
 		var ch := Looks.make(self, looks[k])
 		ch.position = c + side * (k * 2.4 - 1.2) - out * 0.4

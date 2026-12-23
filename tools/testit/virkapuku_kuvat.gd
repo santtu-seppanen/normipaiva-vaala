@@ -47,6 +47,7 @@ func _ready() -> void:
 	var hahmot := {
 		"roivainen": func() -> Node3D: return Ratsia.konstaapeli(self),
 		"toinen": func() -> Node3D: return Ratsia.konstaapeli(self, Ratsia.COP2, "metalli"),
+		"partio": func() -> Node3D: return Ratsia.konstaapeli(self, Ratsia.PARTIO, "kangas"),
 		"nimismies": func() -> Node3D:
 			var n := Looks.make(self, preload("res://scripts/nimismies.gd").LOOK)
 			Lakit.koppalakki(n, "nimismies")

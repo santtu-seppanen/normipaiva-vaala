@@ -8,22 +8,23 @@ tapahtumista (ks. Pelissä). Muilla hahmoilla kasvot ovat liikkumattomat. Avoime
 ## Kenellä on kasvot
 
 Nimetyt hahmot käytiin läpi yksitellen 2026-12-22 (käyttäjä päätti jokaisesta), ja sen jälkeen lisättiin roolihahmot, jotka
-näkyvät lähikuvissa. Kasvot on 68 hahmolla; tunnus suluissa.
+näkyvät lähikuvissa. Kasvot on 73 hahmolla; tunnus suluissa.
 
 - **Päähahmot:** pelaaja, Santtu, Helena, Sinikka, Korpi-Kalle.
-- **Vaala:** Roivainen (`roivainen`, `Ratsia.COP`: myös Kajaanin partion konstaapeli käyttää samaa ulkonäköä ja saa samat
-  kasvot), Janttu, kauppa-auton Eila, marjanostaja Toivo, kirjastoauton Maire, vastaanoton Marjatta, Dingo-yhtye (neljä
+- **Vaala:** Roivainen (`roivainen`, `Ratsia.COP`), Janttu, kauppa-auton Eila, marjanostaja Toivo, kirjastoauton Maire, vastaanoton Marjatta, Dingo-yhtye (neljä
   jäsentä, yhteinen tunnus `dingo`), Aarne, Reiska, Kake, Jere, amikset Masa, Pertza, Make (`make_amis`) ja Jipe, mopopojat
   Tunturi-Jani ja Pakoputki-Pete, Salmisen Sepi, Hevari-Tero, Sivikki-Timo, Katja, Sari, Joni, Esa, Minttu, Verotoimiston
   Raimo (`vero_raimo`), Pannu-Sulo (`sulo`), Raimo, Arto, Pekka, Pentti.
 - **Kajaani:** Tero, työnjohtaja Pöllänen (`pollanen`), kouluttaja Raija, Routasielun Pete, Jonna ja rumpali Make
   (`make_rumpali`), Video-Kainuun Kimmo, Kirppis-Aili, Hilma-mummo (`hilma`), teinit Jani ja Tiina-Mari, opettaja Hilkka,
   Jarno, Tiina ja Jussi, alokas Kemppainen, jäänhoitaja Kauko, muikkukeiton Aune, jääkäri Heikkinen, perhokalastajien
-  Reijo (`reijo`; sama tunnus on `Looks.REIJO`:lla, vahtimestari Reijolla, jota ei enää ole kartalla), teatterin Hilma
+  Reijo (`perho_reijo`; vahtimestari Reijo, jota ei enää ole kartalla, on `reijo`), partion konstaapeli (`partio_kajaani`,
+  `Ratsia.PARTIO`), teatterin Hilma
   (`hilma_teatteri`) ja Matti, Lönnrot (Karolineburg), reserviläiset Huotari, Pasanen ja Korhonen.
 - **Lähikuvien roolihahmot:** Kaisuan isäntä ja emäntä (`isanta_kaisua`, `emanta_kaisua`; sadonkorjuun, kylvöjen ja
   talkoiden välianimaatiot), vääpeli Kyllönen (`kyllonen`, ammunnan loppuruotu), rasvanapin portsari (`rasva_portsari`,
-  luukku: ilme seuraa katsetta `_eyes`), Megamantan myyjä (`manta_myyja`), paperimies ja opiskelija.
+  luukku: ilme seuraa katsetta `_eyes`), Megamantan myyjä (`manta_myyja`), paperimies ja opiskelija,
+  sulkeisten kersantti ja luutnantti (`kersantti`, `luutnantti`) sekä valan komentaja ja esilukija (`komentaja`, `esilukija`).
 - **Ei kasvoja (päätetty):** kirjastoauton Hilja, Anna-Liisa, Hannu-Matti sekä aseman odotussalin Rane, Make, Nisse ja Jonna.
   Nimettömiltä rooleilta (taksikuski, kauppias, baarimikot ja muut) ei kysytty.
 

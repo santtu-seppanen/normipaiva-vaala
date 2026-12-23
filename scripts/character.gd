@@ -39,6 +39,8 @@ const Asu := preload("res://scripts/asu.gd")
 const Perusvaate := preload("res://scripts/perusvaate.gd")
 const Niitit := preload("res://scripts/niitit.gd")
 const Meikki := preload("res://scripts/meikki.gd")
+const Varpaankynnet := preload("res://scripts/varpaankynnet.gd")
+const Sukka := preload("res://scripts/sukka.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
 const Lapimenot := preload("res://scripts/lapimenot.gd")
 const Liiketyyli := preload("res://scripts/liiketyyli.gd")
@@ -292,6 +294,9 @@ func _setup_mpfb(look: Dictionary) -> void:
 	jig_mats.clear()
 	jig_u.clear()
 	tupsut = null  # vanha lähti vanhan mallin mukana (restyle)
+	shoe_mi = null  # samoin: kengättömässä asussa (sauna) viite jäi poistettuun kenkään ja rakennus katkesi
+	_gen_chains = []  # samoin: uudessa luurangossa ei ole vanhan lisäluita
+	_override_base.clear()
 	_top_mi = null
 	born_frame = Engine.get_process_frames()
 	anat_on = false
@@ -317,6 +322,10 @@ func _setup_mpfb(look: Dictionary) -> void:
 	model.scale = Vector3.ONE * (height / float(Mpfb.HEIGHT[kind]))
 	_scale = model.scale.y
 	_sole = (Mpfb.SOLE[kind] as Dictionary).duplicate()
+	if look.get("barefoot", false) and not sandaali:
+		var pudotus: Dictionary = Mpfb.PALJAS_DROP[kind.left(1)]
+		for liike: String in pudotus:
+			_sole[liike] = float(_sole[liike]) - float(pudotus[liike])
 	_sole.merge({"Sitting": 0.0, "Driving": 0.0, "Swim": 0.0})
 	model.position.y = float(_sole[""]) * _scale
 	skeleton = model.find_children("*", "Skeleton3D")[0]
@@ -433,15 +442,15 @@ func _setup_mpfb(look: Dictionary) -> void:
 		skeleton.add_child(emi)
 		emi.skeleton = emi.get_path_to(skeleton)
 		if nm == "Feet" and look.has("sukat"):
-			# Sukkasillaan (tuppi_game.gd rasy_look): jalkaterä sukan värisenä kankaana, MPFB:llä ei ole sukkaverkkoa.
-			var sk := StandardMaterial3D.new()
-			sk.albedo_color = look.sukat
-			sk.roughness = 0.95
-			emi.material_override = sk
+			# Sukkasillaan (tuppi_game.gd rasy_look): sukan verkko jalkaterästä (sukka.gd).
+			Sukka.liita(emi, look.sukat, look.get("sukka_raidat", Color(0, 0, 0, 0)))
 			continue
 		if nm == "Feet" or kind.begins_with("f_"):
 			# Sama verkko ja UV kuin rungolla (jalkaterät, naisen häpy: rungon pinnasta muotoiltu): sama materiaali.
 			emi.material_override = body_mi.material_override
+			if nm == "Feet":  # lakka: look.nails tai meikin kynsiväri, muuten luonnonkynnet (V-562)
+				var kynnet: Color = (look.get("meikki", {}) as Dictionary).get("kynnet", Color(0, 0, 0, 0))
+				Varpaankynnet.liita(emi, skin, look.get("nails", kynnet))
 			if nm == "Feet" and sandaali:
 				shoe_mi = Sandaali.liita(self, emi, parts.get("shoes05"), look.get("shoes", Color(0.95, 0.93, 0.88)))
 				if shoe_mi != null:
@@ -501,12 +510,15 @@ func _setup_mpfb(look: Dictionary) -> void:
 			jig_mats[jig_mats.find(vanha)] = top_mi.material_override  # hyllyntä uudelle materiaalille (samat uniformit)
 	if look.get("niitit", false):
 		Niitit.liita(self, fit_pants_mi)
-	if look.has("meikki"):
+	var meikki: Dictionary = look.get("meikki", {})
+	if look.has("nails") and not meikki.has("kynnet"):  # sama lakka sormiin kuin varpaisiin
+		meikki = meikki.merged({"kynnet": look.nails})
+	if not meikki.is_empty():
 		var kulma_mi: MeshInstance3D = null
 		for pn: String in parts:
 			if pn.begins_with("eyebrow"):
 				kulma_mi = parts[pn]
-		Meikki.liita(self, look.meikki, parts.get("low-poly"), kulma_mi)
+		Meikki.liita(self, meikki, parts.get("low-poly"), kulma_mi)
 	# Nännilaput ja tupsut (tupsut.gd, docs/tupsut.md): rungon hyllyntäkopion päälle, samat luut ja hyllyntä.
 	var tv: Variant = look.get("tupsut", false)
 	if kind.begins_with("f_") and tv != null and not (tv is bool and tv == false):
