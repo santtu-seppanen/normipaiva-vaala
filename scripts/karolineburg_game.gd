@@ -18,6 +18,7 @@ extends Node3D
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Ote := preload("res://scripts/ote.gd")
@@ -424,10 +425,10 @@ func _item(kind: String) -> Node3D:
 			for k in 3:
 				var gx := (k - 1) * 0.13
 				var gz := 0.04 if k == 1 else -0.03
-				B.mesh(n, B.cyl(0.03, 0.03, 0.006, 10), Vector3(gx, 0.025, gz), Color(0.9, 0.93, 0.96))
-				B.mesh(n, B.cyl(0.005, 0.005, 0.07, 6), Vector3(gx, 0.06, gz), Color(0.9, 0.93, 0.96))
-				B.mesh(n, B.cyl(0.036, 0.016, 0.06, 10), Vector3(gx, 0.125, gz), Color(0.62, 0.08, 0.14))
-				B.mesh(n, B.cyl(0.038, 0.036, 0.012, 10), Vector3(gx, 0.16, gz), Color(0.92, 0.95, 0.98))
+				var malja := Juomalasit.tee("viinilasi", {"juoma": "punaviini"})
+				malja.position = Vector3(gx, 0.022, gz)
+				malja.scale = Vector3.ONE * 0.84
+				n.add_child(malja)
 		"keitto":
 			var white := Color(0.97, 0.97, 0.99)
 			B.mesh(n, B.cyl(0.07, 0.085, 0.03, 14), Vector3(0, 0.035, 0), white)

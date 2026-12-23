@@ -79,8 +79,8 @@ Santun kasvava pino.
 
 `tools/testit/aja.sh tscn tools/testit/ote.tscn`: sylinteriote (`scripts/ote.gd`, [ote.md](ote.md)): kolme hahmoa pitävät tölkkiä ja pulloa; sormien, peukalon, kämmenen ja tenarin rako esineeseen (OTE-rivit), lähikuvat käsistä ja pysty-otteen kallistus kyynärpään kanssa ja ilman.
 
-`tools/testit/aja.sh tscn tools/testit/juomat_kuvat.tscn`, `juomat_paikat.tscn` ja `juomat_pelit.tscn` (`--vain=` rajaa): pullot ja tölkit läheltä,
-paikoillaan baareissa, kaupoissa, kohtauksissa ja käsissä sekä minipeleissä ([juomat.md](juomat.md)).
+`tools/testit/aja.sh tscn tools/testit/juomat_kuvat.tscn`, `juomalasit_kuvat.tscn`, `juomat_paikat.tscn` ja `juomat_pelit.tscn` (`--vain=` rajaa):
+pullot, tölkit ja juomalasit läheltä, paikoillaan baareissa, kaupoissa, kohtauksissa ja käsissä sekä minipeleissä ([juomat.md](juomat.md)).
 
 `tools/testit/aja.sh tscn tools/testit/ilmeet.tscn [--hahmot=santtu,sinikka] [--iso=nauru,tuska]`: kasvojen ilmeet (`scripts/ilmeet.gd`,
 [ilmeet.md](ilmeet.md)): koontikuvat kahdeksasta ilmeestä edestä, vinosta ja sivulta sekä jokainen kanava yksin; tarkistaa, että

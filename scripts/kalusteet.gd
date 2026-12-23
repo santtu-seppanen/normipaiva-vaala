@@ -8,6 +8,7 @@
 ## Käyttö: const K := preload("res://scripts/kalusteet.gd"); var tuoli := K.nojatuoli(); add_child(tuoli)
 
 const B := preload("res://scripts/build.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Seat := preload("res://scripts/seat.gd")
 
 # --- Mitat, joihin istuminen ja sijoittelu nojaavat ----------------------------------------------------------------
@@ -1247,7 +1248,10 @@ static func pesuallas() -> Node3D:
 	_puu(root, Vector3(0.48, 0.62, 0.02), Vector3(0, 1.5, 0.01), Color(0.45, 0.3, 0.18))
 	_laatikko(root, Vector3(0.42, 0.56, 0.004), Vector3(0, 1.5, 0.022), peili()).name = "Peili"
 	_laatikko(root, Vector3(0.42, 0.012, 0.11), Vector3(0, 1.14, 0.055), lasi(Color(0.75, 0.88, 0.88), 0.5))
-	_osa(root, B.cyl(0.028, 0.024, 0.09, 12), Vector3(-0.11, 1.191, 0.06), lasi(Color(0.85, 0.92, 0.95), 0.45))
+	var muki := Juomalasit.tee("juomalasi")
+	muki.position = Vector3(-0.11, 1.146, 0.06)
+	muki.scale = Vector3.ONE * 0.85
+	root.add_child(muki)
 	_laatikko(root, Vector3(0.012, 0.15, 0.012), Vector3(-0.1, 1.24, 0.06), B.mat(Color(0.2, 0.55, 0.85)), Vector3(0, 0, -12))
 	_laatikko(root, Vector3(0.075, 0.025, 0.045), Vector3(0.1, 1.159, 0.06), B.mat(Color(0.92, 0.86, 0.5)))
 	return root
