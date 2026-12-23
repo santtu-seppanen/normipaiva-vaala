@@ -32,6 +32,11 @@ const Rekvisiitta := preload("res://scripts/bikini_rekvisiitta.gd")
 const VAIHEET := {"sisaan": [5.5, 4.6], "tanssi": [12.0, 7.5], "tuoli": [10.5, 4.5], "nojaus": [7.5, 5.0], "yla": [8.0, 5.8],
 	"heitto": [5.0, 3.7], "tupsut": [12.5, 5.5], "lahella": [7.0, 4.4], "valinta": [10.0, 2.5]}
 const JARJESTYS := ["sisaan", "tanssi", "tuoli", "nojaus", "yla", "heitto", "tupsut", "lahella", "valinta"]
+## Tanssijan perusilme vaiheittain (ilmeet.gd ILMEET, docs/ilmeet.md). Lisäksi: kumarruksessa silmänisku (NISKU_T s
+## vaiheen alusta), poskisuukossa pusu (_w.suukko) ja lähtiessä silmänisku repliikin perään.
+const ILME := {"sisaan": "hymy", "tanssi": "vietteleva", "tuoli": "vietteleva", "nojaus": "vietteleva", "yla": "vietteleva",
+	"heitto": "nauru", "tupsut": "hymy", "lahella": "hymy", "valinta": "hymy"}
+const NISKU_T := 2.2
 ## Tupsuliikkeen jaksot [kesto s, tila] (0 rauhallinen, 1 propellit, 2 samaan suuntaan), lavan TASSEL_BLOCKS lyhennettynä.
 const TUPSU_JAKSOT := [[1.5, 0], [5.0, 1], [1.0, 0], [5.0, 2]]
 const EDESSA := 1.2  # m tuolin keskeltä tanssijan paikkaan tuolin edessä
@@ -84,6 +89,10 @@ var _s := Vector3(0, 0, 1)  # tuolin sivu (paikallinen +X)
 var _eye := Vector3.ZERO
 var _look := Vector3.ZERO
 var _suu := Vector3.ZERO  # tanssijan huulet pään luun avaruudessa
+var _suu_eteen := Vector3.ZERO  # kasvojen etusuunta (hahmon -Z) pään luun avaruudessa
+## Pusun (ilmeet.gd suu_torvi) huulten ulkonema täydellä painolla (m): ilmetestin suurin siirto 15 mm, huulten keskellä
+## noin 12 mm. Mitattu pinta (Pose.limb_points) on ilman muotoavaimia, joten suukon kohde lasketaan ulkoneman kanssa.
+const PUSU_ULKONEMA := 0.012
 var _poski := Vector3.ZERO  # istujan poski pään luun avaruudessa
 var _juuri := Vector3.ZERO  # nojauksen vartalon siirto (säätö suusta poskeen)
 var _jalat := {}  # lr -> [alku, kohde] jalkaterän paikka baarin avaruudessa (nojaus)
@@ -180,6 +189,7 @@ func _edessa() -> Vector3:
 func _vaihda(v: String) -> void:
 	_vaihe = v
 	_vt = 0.0
+	_ilme(ILME.get(v, "neutraali"))
 	if v != "tupsut":
 		_tupsut_lepo()
 	match v:
@@ -237,6 +247,7 @@ func _process(delta: float) -> void:
 				valitse("kiitos")
 				return
 	_koreografia(delta)
+	_ilmeet_nyt(delta)
 	_istujan_katse(delta)
 	_kamera(delta)
 	_vahti()
@@ -279,6 +290,7 @@ func valitse(v: String) -> void:
 	_keys.set_text("")
 	if v == "jaa":
 		# Tanssija ojentaa kätensä, lamppu sammuu, kuva siirtyy verhon ulkopuolelle, verho sulkeutuu ja ruutu pimenee.
+		_ilme("vietteleva")
 		var tk := create_tween()
 		tk.tween_method(_ojenna, 0.0, 1.0, 0.7)
 		tk.tween_interval(0.5)
@@ -308,7 +320,10 @@ func valitse(v: String) -> void:
 		_teksti.text = ""
 	else:
 		_sano("Tule toistekin. Make muistaa sut.")
-		await get_tree().create_timer(2.6).timeout
+		await get_tree().create_timer(1.9).timeout
+		if _d.ilmeet != null:
+			_d.ilmeet.hetki("silmanisku", 0.9)
+		await get_tree().create_timer(0.7).timeout
 	cs.kehys_loppu(_valmis.bind(v))
 
 
@@ -347,14 +362,29 @@ func _valmis(v: String) -> void:
 	queue_free()
 
 
-## Tanssijan repliikki tekstityksenä palkin yläpuolella (kupla leikkautuisi yläpalkkiin).
+## Tanssijan repliikki tekstityksenä palkin yläpuolella (kupla leikkautuisi yläpalkkiin). Suu liikkuu tanssijalla.
 func _sano(t: String) -> void:
 	if t == _repliikki:
 		return
 	_repliikki = t
 	cs._sub.text = "Tiffany: \"%s\"" % t if t != "" else ""
 	if t != "":
-		Sfx.speak("muu", t)
+		Sfx.speak("muu", t, _d)
+
+
+func _ilme(i: String) -> void:
+	if _d != null and is_instance_valid(_d) and _d.ilmeet != null:
+		_d.ilmeet.aseta(i)
+
+
+## Vaiheen sisäiset ilmeet: silmänisku kumarruksen pohjalla ja pusu poskisuukon ajan.
+func _ilmeet_nyt(delta: float) -> void:
+	if _d == null or _d.ilmeet == null:
+		return
+	if _vaihe == "nojaus" and _vt >= NISKU_T and _vt - delta < NISKU_T:
+		_d.ilmeet.hetki("silmanisku", 1.1)
+	elif _vaihe == "lahella":
+		_ilme("pusu" if _w.suukko > 0.35 else "hymy")
 
 
 # --- Sisältövahti ------------------------------------------------------------------
@@ -1045,11 +1075,16 @@ func _mittaa_suu() -> void:
 			bz = q.z
 			best = q
 	_suu = (to_ch * hb).affine_inverse() * best
+	_suu_eteen = ((to_ch * hb).basis.inverse() * Vector3(0, 0, -1)).normalized()
 
 
 func _suu_nyt() -> Vector3:
 	var sk: Skeleton3D = _d.skeleton
-	return _d.transform * (_d.model.transform * sk.transform) * sk.get_bone_global_pose(sk.find_bone("Head")) * _suu
+	var hx: Transform3D = _d.transform * (_d.model.transform * sk.transform) * sk.get_bone_global_pose(sk.find_bone("Head"))
+	var p: Vector3 = hx * _suu
+	if _d.ilmeet != null:
+		p += (hx.basis * _suu_eteen).normalized() * PUSU_ULKONEMA * _d.ilmeet.arvo("suu_torvi")
+	return p
 
 
 ## Istujan oikea poski: pinnan uloin piste suun korkeudella, 14 mm irti. Talteen pään kehyksessä, koska istuja kääntää

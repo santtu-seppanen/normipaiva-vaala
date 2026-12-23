@@ -53,6 +53,15 @@ const ILMEET := {
 	"tuska": {"kulmat_alas": 0.8, "kulmat_sisa": 0.7, "silma_v": 0.85, "silma_o": 0.85, "suu_auki": 0.25, "suu_leve": 1.0,
 		"nena": 0.9, "huulet_auki": 0.5},
 	"epaluulo": {"kulmat_alas": 0.6, "kulmat_ulko": 0.5, "silmat_viiru": 0.8, "suu_tiukka": 0.4, "suu_ylos": 0.3},
+	# Titty Twisterin tanssija (Tiffany): lavan ja kabinetin ilmeet (kaarmetanssi.gd, kabinetti_show.gd).
+	# viettelevä: luomet puoliksi alhaalla, kulmat koholla, huulet raollaan ja suupielissä hymy
+	"vietteleva": {"silmat_viiru": 0.55, "silma_v": 0.2, "silma_o": 0.2, "kulmat_ylos": 0.35, "kulmat_ulko": 0.3, "hymy": 0.45,
+		"huulet_auki": 0.3, "suu_torvi": 0.15},
+	"silmanisku": {"silma_v": 1.0, "silmat_viiru": 0.3, "hymy": 0.75, "kulmat_ulko": 0.4, "suu_irvi": 0.2},
+	"pusu": {"suu_torvi": 1.0, "silma_v": 0.8, "silma_o": 0.8, "kulmat_ylos": 0.3},
+	# kuristus: silmät selällään, kulmat hädässä ylös ja sisään, suu auki haukkoen
+	"kauhu": {"silmat_auki": 1.0, "kulmat_sisa": 0.9, "kulmat_ylos": 0.6, "suu_auki": 0.55, "huulet_auki": 0.6, "suu_leve": 0.4},
+	"helpotus": {"kulmat_sisa": 0.6, "hymy": 0.55, "silma_v": 0.45, "silma_o": 0.45, "suu_rako": 0.3},
 }
 
 const SUUN_KANAVAT := ["suu_auki", "hymy", "suu_alas", "suu_ylos", "suu_leve", "suu_irvi", "suu_torvi", "suu_rako", "huulet_auki"]
@@ -81,7 +90,7 @@ const NIMET := {
 	"aili": "aili", "hilma": ["hilma", "hilma_teatteri"], "hilkka": "hilkka", "jarno": "jarno", "tiina": "tiina", "jussi": "jussi",
 	"kemppainen": "kemppainen", "pöllänen": "pollanen", "kauko": "kauko", "aune": "aune", "heikkinen": "heikkinen", "joni": "joni",
 	"esa": "esa", "minttu": "minttu", "matti": "matti", "lönnrot": "lonnrot", "huotari": "huotari", "pasanen": "pasanen",
-	"korhonen": "korhonen", "kyllönen": "kyllonen", "isäntä": "isanta_kaisua", "emäntä": "emanta_kaisua"}
+	"korhonen": "korhonen", "kyllönen": "kyllonen", "isäntä": "isanta_kaisua", "emäntä": "emanta_kaisua", "tiffany": "tiffany"}
 ## Keskusteluavain (main.gd TALKERS) -> kasvojen tunnus tai tunnukset (ryhmässä ensimmäinen puhuu rivit, joissa ei ole
 ## nimeä). Tarvitaan, kun keskusteluikkuna avataan ilman hahmoa (sisätilan tiski, tutka) tai hahmoja on monta.
 const PUHUJAT := {
