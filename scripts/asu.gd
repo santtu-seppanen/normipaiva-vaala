@@ -1,17 +1,28 @@
 extends RefCounted
-## Hevariasu MPFB-vartalolle (look "asu": "hevari"; Katja, looks.gd): bändipaita ja kivipestyt revityt farkut.
+## Asut MPFB-vartalolle (look "asu": "<nimi>", ASUT): valmiit vaatteet saavat kuvionsa varjostimessa.
+## "hevari" (Katja): bändipaita ja kivipestyt revityt farkut. "pommi" (Sinikka): resorineuleinen tuubitoppi ja
+## farkuista leikatut rispaantuneet minishortsit. "raita" (Helena): merimiesraitainen neuletuubi (look "raita" = raidan
+## väri) ja siistit korkeavyötäröiset shortsit käännetyin lahkein.
 ##
 ## Esikuva: 80- ja 90-luvun hevarityttö: hihaton, saksilla lyhyeksi ja väljäkauluksiseksi leikattu musta bändipaita, tiukat
 ## kivipestyt farkut, joissa polvet rikki, niittivyö ja -rannekkeet (niitit.gd) ja mustat saappaat. Paidan painatus on
 ## pelin oman bändin Routasielun (bandikamppa_interior.gd) logo: kulmikkaat piikkikirjaimet, miekkaviiva, jääkiteen päällä
 ## pääkallo, jonka silmäkuopissa hehkuu punainen. Oikeiden bändien logoja ei käytetä.
 ## Toteutus: MPFB:n valmiit vaatteet (Shirt_short, Pants_long: vartalon pinnan paisutettuja kopioita) saavat varjostimen
-## shaders/mpfb_hevari.gdshader, joka laskee leikkaukset, painatuksen, pesun, saumat ja repeämät lepoasennon paikasta.
+## shaders/mpfb_asu.gdshader, joka laskee leikkaukset, painatuksen, pesun, saumat ja repeämät lepoasennon paikasta.
 ## Lepoasennon paikka on verkon kopiossa pistekohtaisena tietona (CUSTOM0, rungon verkon avaruus), ja mitat (olkapää, kaula,
 ## polvi, haara, vyötärö) luetaan hahmon omasta luurangosta ja housuista, joten asu sopii eri ruumiintyypeille.
-const VARJOSTIN := preload("res://shaders/mpfb_hevari.gdshader")
+const VARJOSTIN := preload("res://shaders/mpfb_asu.gdshader")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
 const AVAIN := "hevari_v1"  # verkon kopion välimuisti (lähdeverkon metassa)
+## yla: "bandi" (leikattu bändipaita painatuksella) tai "neule" (resorineule); ala: "farkut" (pitkät, revityt) tai
+## "shortsit" (leikatut farkkushortsit; lahje = sisäsauman pituus haarasta, m).
+const ASUT := {
+	"hevari": {"yla": "bandi", "ala": "farkut"},
+	"pommi": {"yla": "neule", "ala": "shortsit", "lahje": 0.03},
+	"raita": {"yla": "neule", "raita": true, "ala": "shortsit", "lahje": 0.03, "siisti": true},
+}
+const SHORTSI_LAHJE := 0.04
 const LAHJE_LISA := 0.05  # lahkeen jatko saappaan varren päälle (m)
 const HELMA := 0.055  # m: paidan leikattu helma housujen yläreunan yläpuolella (napa näkyy)
 const KUVA := 384  # painatuksen koko kuvapisteinä
@@ -36,13 +47,14 @@ static var _painatus: ImageTexture = null
 
 ## Pukee asun: paita = näkyvä MPFB-paita (Shirt_short), housut = näkyvät pitkät housut. Kumpikin voi olla null.
 static func pue(c: Node3D, paita: MeshInstance3D, housut: MeshInstance3D, look: Dictionary) -> void:
+	var asu: Dictionary = ASUT.get(String(look.get("asu", "")), {})
 	var body: MeshInstance3D = c.body_mi
 	var sk: Skeleton3D = c.skeleton
-	if body == null or sk == null:
+	if asu.is_empty() or body == null or sk == null:
 		return
 	for nm: String in ["upperarm_l", "neck_01", "thigh_l", "calf_l", "foot_l"]:
 		if sk.find_bone(nm) < 0:
-			push_warning("hevariasu: luu %s puuttuu" % nm)
+			push_warning("asu: luu %s puuttuu" % nm)
 			return
 	var to_mesh := body.transform.affine_inverse()
 	var luu := func(nm: String) -> Vector3:
@@ -68,29 +80,39 @@ static func pue(c: Node3D, paita: MeshInstance3D, housut: MeshInstance3D, look: 
 				haara = minf(haara, p.y)
 		if haara == INF:
 			haara = reisi.y - 0.08
-	if paita != null and paita.mesh != null:
+	var yla_laji := String(asu.get("yla", ""))
+	if paita != null and paita.mesh != null and yla_laji != "":
+		# Paidan ylä- ja alareuna (rungon avaruudessa): neuleen resorit.
+		var p_ylin := -INF
+		var p_alin := INF
+		for v in (paita.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var py := (to_mesh * paita.transform * v).y
+			p_ylin = maxf(p_ylin, py)
+			p_alin = minf(p_alin, py)
 		_lepo_kopio(paita, to_mesh * paita.transform)
 		var m := ShaderMaterial.new()
 		m.shader = VARJOSTIN
-		m.set_shader_parameter("laji", 0)
 		m.set_shader_parameter("color", look.get("shirt", Color(0.045, 0.043, 0.048)))
-		m.set_shader_parameter("painatus", painatus())
-		# Painatus kaula-aukon alareunasta rinnan alakaarelle: sen alla kangas kääntyy alaspäin eikä etuprojektio näy.
-		var p_yla := kaula.y - 0.094
-		var nanni: float = Mpfb.hair_landmarks(String(c._mpfb_kind), body).nipple
-		var p_kork := clampf(p_yla - (nanni - 0.085), 0.16, 0.25)
-		m.set_shader_parameter("painatus_alue", Vector4(0.0, p_yla, minf(0.25, p_kork * 1.25), p_kork))
 		m.set_shader_parameter("etu_z", olka.z)
 		m.set_shader_parameter("olka", Vector2(absf(olka.x), olka.y))
 		m.set_shader_parameter("kaula", Vector3(0.0, kaula.y, kaula.z))
-		m.set_shader_parameter("helma_y", yla + HELMA)
+		if yla_laji == "bandi":
+			m.set_shader_parameter("laji", 0)
+			m.set_shader_parameter("painatus", painatus())
+			# Painatus kaula-aukon alareunasta rinnan alakaarelle: sen alla kangas kääntyy alaspäin eikä etuprojektio näy.
+			var p_yla := kaula.y - 0.094
+			var nanni: float = Mpfb.hair_landmarks(String(c._mpfb_kind), body).nipple
+			var p_kork := clampf(p_yla - (nanni - 0.085), 0.16, 0.25)
+			m.set_shader_parameter("painatus_alue", Vector4(0.0, p_yla, minf(0.25, p_kork * 1.25), p_kork))
+			m.set_shader_parameter("helma_y", yla + HELMA)
+		else:  # neule: resorineuleinen tuubitoppi tai toppi
+			m.set_shader_parameter("laji", 2)
+			m.set_shader_parameter("reunat", Vector2(p_ylin, p_alin))
+			if asu.get("raita", false):
+				m.set_shader_parameter("raita_vari", look.get("raita", Color(0.07, 0.1, 0.28)))
 		paita.material_override = m
-	if housut != null and housut.mesh != null:
-		# Lahje saappaan varren päälle: MPFB:n housut loppuvat varren suun korkeudelle, jolloin väliin jää rako ihoa.
-		# Alin 14 cm venytetään säären suuntaan LAHJE_LISA verran (verkon kopiossa, painot ennallaan).
-		var lahje_y := lahje if lahje < INF else nilkka.y + 0.13
-		_lepo_kopio(housut, to_mesh * housut.transform, Vector3(lahje_y + 0.14, 0.14, LAHJE_LISA), polvi, (nilkka - polvi).normalized())
-		housut.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # reikien iho ei jää kankaan varjoon (varjokartta ei erota 3 cm reikää); maan varjon tekee vartalo
+	var ala_laji := String(asu.get("ala", ""))
+	if housut != null and housut.mesh != null and ala_laji != "":
 		var m := ShaderMaterial.new()
 		m.shader = VARJOSTIN
 		m.set_shader_parameter("laji", 1)
@@ -98,12 +120,25 @@ static func pue(c: Node3D, paita: MeshInstance3D, housut: MeshInstance3D, look: 
 		m.set_shader_parameter("jalka", Vector3(absf(reisi.x), polvi.y, (reisi.z + polvi.z) * 0.5))
 		m.set_shader_parameter("vyotaro_y", yla)
 		m.set_shader_parameter("haara_y", haara)
-		m.set_shader_parameter("lahje_y", lahje_y - LAHJE_LISA)  # lahkeen suu: päärmeen tikkaus tästä ylöspäin
+		if ala_laji == "farkut":
+			# Lahje saappaan varren päälle: MPFB:n housut loppuvat varren suun korkeudelle, jolloin väliin jää rako ihoa.
+			# Alin 14 cm venytetään säären suuntaan LAHJE_LISA verran (verkon kopiossa, painot ennallaan).
+			var lahje_y := lahje if lahje < INF else nilkka.y + 0.13
+			_lepo_kopio(housut, to_mesh * housut.transform, Vector3(lahje_y + 0.14, 0.14, LAHJE_LISA), polvi, (nilkka - polvi).normalized())
+			housut.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # reikien iho ei jää kankaan varjoon (varjokartta ei erota 3 cm reikää); maan varjon tekee vartalo
+			m.set_shader_parameter("lahje_y", lahje_y - LAHJE_LISA)  # lahkeen suu: päärmeen tikkaus tästä ylöspäin
+			m.set_shader_parameter("revitty", 1.0)
+		else:  # shortsit: polvipituiset housut leikattu minishortseiksi, reuna rispaantunut
+			_lepo_kopio(housut, to_mesh * housut.transform)
+			m.set_shader_parameter("katko_y", haara - float(asu.get("lahje", SHORTSI_LAHJE)))
+			m.set_shader_parameter("revitty", 0.0)
+			if asu.get("siisti", false):
+				m.set_shader_parameter("siisti", 1.0)
+				m.set_shader_parameter("pesu", 0.25)
+				m.set_shader_parameter("tikkaus", Color(0.95, 0.93, 0.88))  # valkoinen koristetikkaus
 		housut.material_override = m
 
 
-## Verkon kopio, jossa CUSTOM0 = pisteen lepoasennon paikka rungon verkon avaruudessa (siirto: verkon avaruus -> runko).
-## Varjoverkkoa ei kopioida: varjostin jättää osia piirtämättä paikan mukaan, ja varjoverkossa paikkaa ei ole.
 ## venytys = (yläraja y, matka, lisäpituus): tämän rajan alla kärjet siirtyvät suuntaan `suunta` (vasemman säären akseli,
 ## peilataan toiselle puolelle; `puoli` = vasemman polven paikka) lineaarisesti kasvavan matkan, alimmillaan lisäpituuden.
 static func _lepo_kopio(mi: MeshInstance3D, siirto: Transform3D, venytys := Vector3.ZERO, puoli := Vector3.ZERO, suunta := Vector3.DOWN) -> void:

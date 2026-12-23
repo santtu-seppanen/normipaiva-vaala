@@ -1045,10 +1045,7 @@ class Kuori:
 static func add_lakki(c: Node3D) -> Node3D:
 	Looks.tuck_hair(c)
 	var sk: Skeleton3D = c.skeleton
-	var body: MeshInstance3D = null
-	for mi in sk.get_children():
-		if mi is MeshInstance3D and (body == null or mi.mesh.surface_get_array_len(0) > body.mesh.surface_get_array_len(0)):
-			body = mi
+	var body := Looks.vartalo(c)
 	var grid: Array = Lukko.hae(Looks._cap_cache, "grid/" + str(body.mesh.get_rid()))
 	var CC: Vector3 = Looks.CAP_C
 	var nt := 48

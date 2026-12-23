@@ -116,15 +116,16 @@ käsien väli vartaloon oikeasta verkosta ja siirtymien nopeudet. Kuvat `<hahmo>
 omat läpimenot ilman korjausta ja `Lapimenot`-mallin vertailu oikeaan verkkoon (`lapi-malli`, `lapi-sovitus`). `TYYLI_POIS=1`
 ottaa tyylit pois kaikilta missä tahansa ajossa (vertailu ilman tyyliä), `TYYLI_LOKI=1` näyttää, missä tyyli menee päälle.
 
-`tools/testit/aja.sh tscn tools/testit/hahmotarkistus.tscn`: yhden hahmon tarkistus (`HT_HAHMO=minttu|katja|sinikka|helena|tanssija|minttu_pyyhe`,
-oletus Minttu; `minttu_pyyhe` = rasvanapin hallin look pyyhkeessä): kuvat kahdeksasta suunnasta (`ht_ymp_<n>`), lähikuvat päästä, rinnasta, lantiosta, jaloista ja mekon halkiosta
+`tools/testit/aja.sh tscn tools/testit/hahmotarkistus.tscn`: yhden hahmon tarkistus (`HT_HAHMO=minttu|katja|sinikka|sinikka_hattu|sinikka_bikini|helena|helena_bikini|tanssija|glam_mies|minttu_pyyhe`,
+oletus Minttu; `minttu_pyyhe` = rasvanapin hallin look pyyhkeessä, `glam_mies` = miesrunko olkihatussa ja korvakoruissa): kuvat kahdeksasta suunnasta (`ht_ymp_<n>`), lähikuvat päästä, rinnasta, lantiosta, jaloista ja mekon halkiosta
 (`ht_paa_*`, `ht_rinta_*`, `ht_lantio_*`, `ht_jalat_*`, `ht_jalka_<v|o>_*`, `ht_halkio_*`), asennot (kävelyn neljä vaihetta, istuu,
 kyykky, tanssi, juoksu, liiketyylin seisonta ja kävely: `ht_asento_<asento>_<suunta>`) ja mitat paistetusta verkosta (pituus, rinta,
 vyötärö, lantio; HT-rivit). Mekon tarkistus kahdella tavalla: (1) säteet näkyvän ihon pisteistä kankaan ruutuihin (`HT asu`:
 läpimenot ja syvin kohta lepopaikkoineen), (2) vuoto kuvasta: mekon alle kuuluva iho hohtaa magentana (`mpfb_skin.gdshader
 peitto_debug`), ja yli 6 magentaa pikseliä on vika (`HT VIKA`). `HT_OSAT=ymp,lahi,asennot,mitat` rajaa osat,
-`HT_RUNGOT=f_norm,f_bust,f_sinikka` tekee vartalovertailun (sama look eri rungoilla, mitat rinnakkain), `HT_HIUS=<hair>` ja
-`HT_KIHARAT=0` vaihtavat hiukset vertailukuviin, `HT_ASU_LOKI=1` tulostaa läpimenojen pisteet, `MEKKO_LOKI=1` mekon rivien
+`HT_RUNGOT=f_norm,f_bust,f_sinikka` tekee vartalovertailun (sama look eri rungoilla, mitat rinnakkain), `HT_KAMPAUS=<tyyli>`
+vaihtaa kampauksen (`kampaus.gd TYYLIT`), `HT_HIUS=<hair>` hiusmallin ja `HT_KIHARAT=0` jättää tukan kokonaan pois (korvat ja korvakorut näkyviin), `KORVA_LOKI=1` tulostaa
+korvanlehden mittauksen ja korvakorun varan eri kulmilla, `HT_ASU_LOKI=1` tulostaa läpimenojen pisteet, `MEKKO_LOKI=1` mekon rivien
 leveydet, `MEKKO_VARIT=1` värjää halkion reunat ja `SANDAALI_LOKI=1` tulostaa sandaalin pohjan mitat. `SANDAALI_POIS=1` antaa missä tahansa
 ajossa sandaalihahmoille lenkkarit kuten ennen (vertailuajo).
 
@@ -1484,10 +1485,10 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
   muut hoikat naiset pysyvät `f_slim`inä. Jalat ja pituus ovat samat kuin `f_slim`issä (SOLE kopioitu, `maa`-mittaus). Uusi glb: `Blender --background --python tools/blender/luo_hahmot.py -- f_bust`.
 - `Cutscene.sauna_look` (saunassa): ei toppia eikä housuja (`mpfb_shirt` ja `mpfb_pants`: `none`), paljain jaloin.
 
-### Mekko, kiharat, sandaalit ja pisamat (Minttu)
+### Mekko, sandaalit ja pisamat (Minttu)
 
 Mintun look (`Looks.MINTTU`, tarkistettu 2026-12-23 `hahmotarkistus.tscn`:llä): runko `f_bust` (rinta 95, vyötärö 72, lantio 108 cm
-pituudella 1,68) nuorella iholla, punaiset kiharat, pisamat, keltainen olkaimeton satiinimekko ja valkoiset sandaalit. Osat:
+pituudella 1,68) nuorella iholla, punaiset glamour-laineet (kampaus `glamour`), pisamat, keltainen olkaimeton satiinimekko ja valkoiset sandaalit. Osat:
 
 - **Mekko** (`scripts/mekko.gd`, `Looks.add_gown` MPFB-rungolla; `shaders/mpfb_mekko.gdshader`): yksi verkko rintojen yläpuolelta
   polviin. Rungon lepoasennon vaakaleikkeiden kuperat kehät 72 suuntaan, irti ihosta 4–14 mm, kireys pystysuunnassa (rintojen
@@ -1497,16 +1498,6 @@ pituudella 1,68) nuorella iholla, punaiset kiharat, pisamat, keltainen olkaimeto
   kiinteä luupainotus ei seuraa lonkan taitetta eikä ristiaskelta millilleen, joten kankaan alla ei saa olla ihoa, joka voisi
   tulla läpi. Näkyväksi jäävät helman tuntuma ja vasemman reiden etupinta halkion kohdalla. Hyllyntä kuten iholla
   (`c.jig_mats`). Välimuisti rungon verkon metassa (`Mekko.AVAIN`: nosta numeroa, kun laskenta muuttuu).
-- **Kiharat** (`scripts/kiharat.gd`, `Looks.add_curls` MPFB-rungolla; look `curls: true` ja `mpfb_hair: "none"`): pehmeät
-  glamour-kiharat olkapäille. Hiusmassa (kupu kallon sovituksesta `Looks.skull_fit` ja verho korvien ja niskan ympäri) on
-  näkyvä sileä päälaki sivujakauksineen, ja siitä lähtee noin 35 leveää suortuvaa kahdessa kerroksessa: suortuva nousee
-  kuvun pinnasta, laineilee (vierekkäisten laineet samassa vaiheessa korkeuden mukaan) ja päättyy löysään kierrekiharaan
-  pystyakselin ympäri; otsalla suortuvat kaartuvat jakaukselta ohimoille. Alareuna lasketaan hartioiden korkeudesta
-  (`OLKAVARA`). Pinta piirretään hiuksina eikä nauhoina (`shaders/hiukset.gdshader`): hiuskimput omin sävyin (UV.x poikki
-  suortuvan, UV.y juuresta latvaan), ja hiusraja, suortuvien sivureunat ja latvat harvenevat rasterina. Päänahka saa
-  hiusten sävyn ihon varjostimessa (`hiusraja_mask`: maski rungon UV-avaruudessa, `Kiharat._juurimaski`), joten hiusrajalla
-  harvenevan tukan alta näkyy hiusta eikä tukka näytä päälle liimatulta. Hiukset ovat jäykästi pääluussa (ei heiluntaa).
-  `mpfb_hair: "<malli>"` valitsee muuten MPFB:n hiusmallin suoraan (`long01`, `bob02`).
 - **Sandaalit** (`scripts/sandaali.gd`, `"shoe": "sandaali"` kaikilla MPFB-hahmoilla, joilla on Feet-lisäosa): paljaat jalkaterät
   ja niiden alle 9 mm pohja jalanjäljen ääriviivasta, kaksi hihnaa jalkapöydän yli ja kantakuppi; väri `look.shoes`. Mitat
   lasketaan jalkaterän verkosta ja luupainot lähimmästä jalan pisteestä (pohja taipuu päkiästä). Malli nousee pohjan ja
@@ -1516,29 +1507,23 @@ pituudella 1,68) nuorella iholla, punaiset kiharat, pisamat, keltainen olkaimeto
   rungon pisteissä (`CUSTOM2.b`, `character.gd _mpfb_pisama_w`: nenänvarsi, posket, otsa ja hartiat). Painot kirjoitetaan
   hyllyntäverkkoon, joten pisamat toimivat vain naisilla, joilla hyllyntä on päällä (ei väljää paitaa).
 
-### Hevariasu, tukkatyylit, meikki ja niitit (Katja)
+### Hevariasu, meikki ja niitit (Katja)
 
 Katjan look (`Looks.KATJA`, tarkistettu 2026-12-23 `HT_HAHMO=katja`): hevarikaunotar. Runko `f_sinikka` (rinta 97, vyötärö 68,
-lantio 102 cm), iso musta tukka, tumma silmämeikki, punaiset huulet ja mustat kynnet, hihaton lyhyeksi leikattu bändipaita,
+lantio 102 cm), pitkä musta tukka selkään (kampaus `hevari`), tumma silmämeikki, punaiset huulet ja mustat kynnet, hihaton lyhyeksi leikattu bändipaita,
 kivipestyt revityt farkut, niittivyö, niittirannekkeet, kaulapanta ja mustat saappaat. Oikeiden bändien logoja ei käytetä:
 paidassa on pelin oma Routasielu (`bandikamppa_interior.gd`). Osat:
 
-- **Tukkatyylit** (`scripts/kiharat.gd TYYLIT`, look `tukka: "<tyyli>"`, `Looks.add_tukka`): sama rakentaja kuin Mintun
-  kiharoilla (`"glamour"` = oletusarvot, `curls: true`), tyyli antaa mitat. `"hevari"`: ei jakausta, korkeampi kupu, kolme
-  kerrosta leveitä laineilevia suortuvia, otsalla sivuille kaartuvat suortuvat, karhea pinta. Musta tukka: heijastus pieneksi
-  (`kiilto`, muuten taivas heijastuu ja tukka näyttää harmaalta) ja laineen harjalle lisätty kiilto (`hohde`), koska väri *
-  kirkkaus ei erotu mustassa. Tyylin kanssa MPFB:n hiusmalli (Katjalla `long01`, pitkä takatukka selässä) jää alle ja saa saman
-  himmeyden ja kiillon (`mpfb_hair.gdshader kiilto`, `karheus`, `hohde`); `add_long_hair`in levyjä ei lisätä.
-- **Meikki** (`scripts/meikki.gd`, look `meikki: {"huulet": Color, "luomi": Color, "kynnet": Color}`, alfa = peittävyys):
-  maski rungon UV-avaruudessa (r huulet, g luomiväri, b kynnet; 1024 px, välimuisti rungon verkon metassa) ja sekoitus ihon
+- **Meikki** (`scripts/meikki.gd`, look `meikki: {"huulet": Color, "luomi": Color, "kynnet": Color, "kulmat": Color}`, alfa =
+  peittävyys): maski rungon UV-avaruudessa (r huulet, g luomiväri, b kynnet, a kulmakynä; 1024 px, välimuisti rungon verkon metassa) ja sekoitus ihon
   varjostimessa (`mpfb_skin.gdshader meikki_*`). Huulet ja kynnet rungon omista pinnoista (2 ja 3), luomiväri soikiona silmän
   ympärillä (silmien paikat silmämunien verkosta, ulkonurkka nousee). Maalaus kolmio kerrallaan: `scripts/uv_maalaus.gd`
   (`piirra`: kolmiot UV-avaruuteen, arvo lepopaikan funktiona).
-- **Hevariasu** (`scripts/hevariasu.gd`, `shaders/mpfb_hevari.gdshader`, look `asu: "hevari"`): MPFB:n paita (`Shirt_short`) ja
+- **Hevariasu** (`scripts/asu.gd`, `shaders/mpfb_asu.gdshader`, look `asu: "hevari"`): MPFB:n paita (`Shirt_short`) ja
   housut (`Pants_long`) samoina verkkoina, kuviot varjostimessa lepoasennon paikasta. Luutus tehdään ennen varjostinta, joten
   lepopaikka on kärkikanavassa `CUSTOM0` (verkon kopio, `_lepo_kopio`). Paita: hihat, kaula-aukko ja helma leikattu pois
   (`discard`, alla näkyy iho, koska vaate on vartalon pinnan paisutettu kopio), haalistunut musta ja Routasielun painatus
-  etuprojektiona (kuva piirretään kerran, `Hevariasu.painatus`: logo kulmikkain viivakirjaimin, jääkide ja pääkallo).
+  etuprojektiona (kuva piirretään kerran, `Asu.painatus`: logo kulmikkain viivakirjaimin, jääkide ja pääkallo).
   Farkut: kivipesun juovat ja laikut, kulumat reisissä, polvissa ja takamuksessa, sivusaumat tikkauksineen, vyötärökaitale,
   sepalus, etu- ja takataskut, lahkeen päärme sekä repeämät etupinnalla (vasen polvi ja reisi, oikeassa kolme viiltoa):
   reikä jätetään piirtämättä, yli jäävät valkoiset kudelangat piirretään ja reuna on haalistunut. Lahkeen alin 14 cm
@@ -1549,6 +1534,86 @@ paidassa on pelin oma Routasielu (`bandikamppa_interior.gd`). Osat:
   ympäri lepoasennossa, luupainot lähimmästä rungon pisteestä.
 - **Kengän suu**: MPFB-kenkien materiaali on kaksipuolinen (`character.gd`, kengät): varren tai suun sisäpinta piirretään,
   muuten suusta näkyi kengän läpi maahan (vaalea rengas nilkan ympärillä).
+
+### Sinikan, Helenan ja tanssijan lookit
+
+Kolmen muun päähahmonaisen look tehtiin samoilla osilla (tarkistettu 2026-12-23 `HT_HAHMO=sinikka|sinikka_hattu|sinikka_bikini|helena|helena_bikini|tanssija`).
+Ennen kaikilla oli MPFB:n sileä pitkä tukka (kypärä), ei meikkiä ja yksiväriset kiiltävät vaatteet.
+
+- **Sinikka** (`Looks.SINIKKA`): kylän seksipommi. Iso föönattu platinablondi tukka olkapäille (`kampaus: "pommi"`), siniset silmät,
+  tummat kulmat ja ripset, punaiset huulet ja kynnet, punainen resorineuleinen tuubitoppi ja farkuista leikatut
+  rispaantuneet minishortsit (`asu: "pommi"`), punaiset sandaalit, korvarenkaat ja pihalla olkihattu.
+- **Helena** (`cutscene.gd HELENA`): tumma kastanjanruskea poninhäntä (`kampaus: "ponnari"`), hillitty meikki,
+  merimiesraitainen neuletuubi (valkoinen, tummansiniset raidat) ja punaiset shortsit käännetyin lahkein ja valkoisin
+  tikkauksin (`asu: "raita"`, raidan väri look `raita`), punaiset sandaalit. Laukun bikinit (`rikos/helena.gd uitto_look`)
+  ovat edelleen punaiset.
+- **Tanssija** (`kajaani_baari_interior.gd STRIPPARI_LOOK`): ysärin permanentti lapaluille (`kampaus: "permis"`),
+  lavameikki (pinkit huulet ja kynnet, sininen luomiväri), vihreät silmät.
+  Bikinit, tupsut ja sandaalit ennallaan.
+
+Uudet osat:
+
+- **Asut** (`scripts/asu.gd ASUT`, `shaders/mpfb_asu.gdshader`; ennen `hevariasu.gd`): asu on yläosan ja alaosan laji.
+  Yläosa `bandi` (Katjan bändipaita) tai `neule`: resorineule tuubitopin verkkoon (pystyresori vartalon ympäri, tiheämpi
+  kaista ylä- ja alareunassa, valinnaiset vaakaraidat `raita`). Alaosa `farkut` (pitkät, revityt) tai `shortsit`:
+  polvipituiset `Pants_short` leikataan varjostimessa lyhyiksi (`lahje` = sisäsauman pituus haarasta, ulkosivulla
+  korkeampi), joko rispaantunut leikkaus (irtonaiset loimilangat, taskupussin kulma) tai `siisti` (2 cm käänne ja
+  tikkaus). Farkkujen saumat, taskut, sepalus, vyölenkit ja nappi ovat samat molemmissa. Tiukka yläosa saa hyllynnän:
+  asun materiaali vaihdetaan `jig_mats`-listaan vanhan tilalle (`character.gd`).
+- **Silmien väri** (look `silmat: Color`, `shaders/mpfb_silma.gdshader`): MPFB:n silmätekstuurin ruskea iiris värjätään
+  uudelleen (tunnistus punaisen ja sinisen suhteesta, iiriksen kuvio säilyy). Ilman avainta silmät ovat ruskeat.
+- **Kulmat ja ripset** (look `kulmat`, `ripset`): kulmakarvojen ja ripsien väri erikseen tukan väristä (vaalennettu
+  tukka, tummat kulmat). Meikin `kulmat` on kulmakynä: yhtenäinen kulma maalataan ihoon kulmakarvaverkon keskiviivaa
+  pitkin (maskin alfakanava), koska hiuskortin kulma on läheltä pelkkiä täpliä.
+- **Korvakorut** (`Looks.add_glam`, look `glam`; Sinikka, tanssija ja penkkarien sulhanen): kultainen rengas (halkaisija
+  5,2 cm) roikkuu korvanlehdestä. Lehden paikka mitataan rungon verkosta (`Looks.korvanlehdet`: korvan uloin piste ja
+  siitä alaspäin korvan ulkoreunan profiili, lehti loppuu siihen, missä profiili putoaa kaulan pintaan; välimuistissa
+  rungon ja mittakaavan mukaan), ei kiinteä mitta: f_sinikka 7,5 cm, f_strippari 7,6 cm ja m_norm 4,1 cm pääluun
+  kiinnityskohdan yläpuolella. Rengas on pystyssä, yläkaari lehden läpi 5 mm lehden alareunan yläpuolelta, ja sen
+  taso on lähes pään sivun suuntainen, etureuna 20° ulospäin. Kulma on mitattu (`Looks.koru_vara`): 20° vara ihoon on
+  1,6–2,4 mm, 30° rengas painuu lehden juureen ja yli 50° kaulaan. Ennen rengas oli vaakatasossa leuan alla: `attach()`
+  asettaa kiinnitettävän solmun muunnoksen itse, joten renkaan oma kierto katosi (nyt rengas on kiinnitetyn solmun
+  lapsi), ja paikka oli kiinteä mitta 6 cm lehden alapuolella. Hahmotarkistus tulostaa `HT koru` -rivit (lehden paikka ja
+  vara) ja antaa vian, jos vara on alle 1 mm, koruja ei ole kaksi tai lehdet ovat eri korkeudella.
+
+### Kampaukset (naisten tukat)
+
+`scripts/kampaus.gd`: naisten tukka on yksi MPFB:n hiusverkko (`long01`, `bob02`, `ponytail01`), joka muotoillaan tyylin
+mukaan. Hiusraja, jakaus ja luupainot ovat mallin omia, joten tukka kasvaa päänahasta (ei peruukkia), seuraa selkää ja
+hartioita, eikä sen alla tai päällä ole toista tukkaa. Aiempi rakentaja (`kiharat.gd`: kupu ja irtosuortuvat pääluussa, alla
+leikattu MPFB-tukka) poistettiin 2026-12-23: se näytti peruukilta, ja takaa näkyi kaksi tai kolme tukkaa päällekkäin.
+
+- **Valinta**: look `kampaus: "<tyyli>"`, tai ilman sitä `Kampaus.valitse` antaa naisrungolle tyylin taulusta `VAIHTELU`
+  lookin pysyvistä arvoista (hiusmalli, hiusten väri, pituus, iho): sama hahmo saa aina saman tukan. Lookit, joilla on
+  `mpfb_hair`, `curls`, `perm_col` tai `old`, jäävät ennalleen, paitsi `old` + `Hair_Buns` saa otsatukan (`otsis`).
+  `braid` antaa letin. `kampaus: ""` pitää mallin oman muodon. `curls`, `long_hair` ja `Looks.add_braid` koskevat enää vain
+  vanhaa hahmomallia (ei MPFB-runkoa).
+- **Tyylit** (`TYYLIT`): `glamour` (Minttu), `hevari` (Katja), `pommi` (Sinikka), `ponnari` (Helena), `permis` (tanssija),
+  `suora`, `laine`, `olkapaa`, `polkka`, `otsis`, `nuttura`, `letti` ja `mummo`. Avaimet on selitetty tiedostossa.
+- **Muotoilu** (`Character.setup` -> `Kampaus.pue`, ennen hattuja): pisteet siirretään lepoasennossa paikan funktiolla
+  (`_kentta`: tuuheus, päälaen kohotus, laineet, latvojen kääntö; otsan hiusrajalla siirtymä on nolla) ja normaalit
+  lasketaan kentän derivaatasta. Tiheillä laineilla kolmiot jaetaan neljään (`_tihenna`). Valmis verkko on välimuistissa
+  rungon ja tyylin mukaan (`Lukko`: hahmoja rakennetaan myös taustasäikeessä): ensimmäinen kerta 15–45 ms, tiheät laineet
+  (`glamour`, `permis`) n. 140 ms. `KAMPAUS_LOKI=1` tulostaa keston.
+- **Pituus** leikataan varjostimessa lepokorkeuden mukaan (`mpfb_hair.gdshader katko_y`, `CUSTOM0` = lepopaikka), joten
+  leikattu osa on edelleen verkossa.
+- **Nuttura** (`_nuttura`): poninhännän irralliset osat poistetaan, solmuun nouseva suppilo painetaan päätä vasten ja päälle
+  tehdään kiepille kierretty nuttura, joka on kiinni pääluussa.
+- **Mummot** (`mummo`): `look.perm` tai `look.perm_col` antaa lyhyen tiheälaineisen permanentin, jonka väri on avaimen arvo.
+  Vanha `Looks.add_perm` (valkoiset pallot päässä) koskee enää vanhaa hahmomallia. `kaarella` mittaa laineen päälaelta hiusta
+  pitkin, joten laineet näkyvät myös päälaella; verkko tihennetään kahdesti, kun `jakso` on alle 6 cm.
+- **Hatut ja kallo:** kallo mitataan vartaloverkosta (`Looks.vartalo`), ei suurimmasta verkosta: parrassa ja tihennetyssä
+  tukassa on enemmän pisteitä kuin vartalossa, ja lakki istui partaisella miehellä silmien päällä.
+- **Letti** (`_letti`): hännän tilalle kolmen suortuvan palmikko solmusta selkään, hännän keskilinjaa ja luupainoja pitkin.
+  Aiempi letti (`Looks.add_braid`, kovakoodatut paikat vanhan mallin mukaan) lähti MPFB-päässä ohimolta korvan edestä.
+  Nutturan ja letin urat tummennetaan (`laine_varjo`, `CUSTOM0.a`).
+- **Pinta** (`mpfb_hair.gdshader`): `suortuvat` piirtää hiuskimput tekstuurin pituussuunnassa (vain `long01`: muissa malleissa
+  UV ei kulje juuresta latvaan), `laine_varjo` tummentaa laineen pohjat, `hehku` on valon kuultaminen vaalean tukan läpi ja
+  `sisus` jättää tukan sisäpinnan varjoon.
+- **Testi**: `tools/testit/aja.sh tscn tools/testit/kampaukset.tscn`: jokainen tyyli neljästä suunnasta
+  (`kampaus_<tyyli>_<kulma>`), sivuhahmojen vaihtelu (`vaihtelu_*`) sekä olkihattu, pipo ja lippis tyylien päällä (`lakki_*`).
+  Tarkistaa, että hahmolla on yksi hiusverkko, ettei `curls`, `long_hair` tai `braid` lisää toista, että sama look antaa saman tyylin ja
+  ettei hiuksia ole kasvojen edessä. `KA_OSAT=tyylit,vaihtelu,lakit,mummot` rajaa osat.
 
 ## Kaisuan tila (portattu normipaiva-reposta)
 
