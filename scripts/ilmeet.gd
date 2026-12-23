@@ -950,25 +950,22 @@ static func _rungon_verkko(src: ArrayMesh) -> Dictionary:
 	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	for nimi: String in KANAVAT:
 		out.add_blend_shape(nimi)
-	var c1_bitit := Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
-	var c1_maski := ~(Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	var c3_bitit := Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT
+	var c3_maski := ~(Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
 	for pi in pinnat.size():
 		var p: Dictionary = pinnat[pi]
 		var arr: Array = p.arr
 		var vs: PackedVector3Array = p.vs
 		var kartta: PackedInt32Array = p.kartta
-		# Suun sisäpinta varjostimelle: CUSTOM1.a (r, g, b = hyllynnän painot, character.gd _mpfb_jiggle_mesh)
-		var c1 := PackedByteArray()
-		if arr[Mesh.ARRAY_CUSTOM1] is PackedByteArray and (arr[Mesh.ARRAY_CUSTOM1] as PackedByteArray).size() == vs.size() * 4:
-			c1 = arr[Mesh.ARRAY_CUSTOM1]
-		else:
-			c1.resize(vs.size() * 4)
+		# Suun sisäpinta varjostimelle: CUSTOM3.r. Ei alfaa: OpenGL-piirto antaa puuttuvalle alfalle arvon 1 (V-601).
+		var c3 := PackedFloat32Array()
+		c3.resize(vs.size())
 		for v in vs.size():
 			if kartta[v] >= 0 and sisa[kartta[v]] == 1:
-				c1[v * 4 + 3] = 255
-		arr[Mesh.ARRAY_CUSTOM1] = c1
+				c3[v] = 1.0
+		arr[Mesh.ARRAY_CUSTOM3] = c3
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, muodot[pi], _lods(src, pi, vs.size()),
-			(src.surface_get_format(pi) & _SAILYTA & c1_maski) | c1_bitit)
+			(src.surface_get_format(pi) & _SAILYTA & c3_maski) | c3_bitit)
 		out.surface_set_material(pi, src.surface_get_material(pi))
 	_kopioi(src, out)
 	Lukko.aseta(_lahteet, out.get_instance_id(), src)

@@ -103,6 +103,11 @@ muodot, kaarto, juoksu, poistuminen). Osat ovat toisistaan riippumattomia: aja n
 
 `tools/testit/aja.sh scene katuvalot --nopea [--vain=vaala|kajaani]`: katuvalot kellon mukaan (`scripts/katuvalot.gd`): kuva Vaalantieltä ja Kauppakadulta viitenä kellonaikana, valot palavat vain auringon ollessa alle 9° ja sammuvat yögolfin oman valon ajaksi. Hehku on jokaisessa valaisimessa, mutta oikeita valoja on kuusi, ja ne siirtyvät kameran lähimpiin valaisimiin.
 
+`godot --path . --rendering-method gl_compatibility tools/testit/iho_opengl.tscn -- <kansio>`: iho, verkkarit, pisamat ja avoin suu
+OpenGL-piirrolla, jota selainversio käyttää (ajetaan aina, kun hahmojen varjostimiin tai verkon kanaviin kosketaan; muut testit
+piirtävät Vulkanilla eivätkä näe eroa). OpenGL lukee kanavista `CUSTOM0–3` oikein vain liukulukumuodot (`R_FLOAT`–`RGBA_FLOAT`):
+tavumuodosta (`RGBA8_UNORM`) saa vain r:n, puolitarkasta (`RGBA_HALF`) vain x:n ja y:n, ja puuttuva alfa on 1 (Vulkanilla 0).
+
 `tools/testit/aja.sh tscn tools/testit/kankaat_kuvat.tscn [--vain=tuulipuku|raita|flanelli|kaulus]`: kankaan kuosi seisten, istuen, kyykyssä ja kävellen (raidat ja ruudut pysyvät samassa kohdassa kangasta, `scripts/kangas_lepo.gd`) ja pikeen kauluksen raidat läheltä.
 
 `tools/testit/aja.sh tscn tools/testit/vaatteet_kuvat.tscn [--osa=0/4] [--vain=arto,pelaaja] [--rajaus=jalat|yla] [--anim=Walk --hetki=0.3] [--suunta=0,90,180]`: 80 hahmon vaatteet edestä ja takaa sekä VAATE-rivit (malli, kenkä). Vaate, joka jää piirtymättä, on vika (`docs/vaatteet.md`).
