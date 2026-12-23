@@ -221,8 +221,10 @@ static func _interior(bn: Node3D, driver: bool) -> void:
 			for i in 2:
 				await ch.get_tree().process_frame
 			if is_instance_valid(ch):
+				ch.refresh_pose()  # kaukana kamerasta asento päivittyy vain joka 8. ruutu (character.gd _lod_interval)
 				Pose.feet_to_floor(ch, DRIVER_FLOOR, Vector3(0, 0, -1))
 				Vehicles.kadet_rattiin(ch, RATTI, RATTI_R)
+				ch.refresh_pose()
 		if ch.is_inside_tree():
 			settle.call()
 		else:
