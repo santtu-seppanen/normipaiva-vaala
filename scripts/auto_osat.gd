@@ -44,17 +44,19 @@ static func _vakio(avain: String, vari: Color, metalli: float, karheus: float, k
 const KUNTO := {
 	"saab": [0.45, 0.0, 0.15], "poliisi": [0.22, 0.0, 0.0], "lada": [0.6, 0.45, 0.5], "volvo": [0.5, 0.15, 0.25], "civic": [0.35, 0.0, 0.1],
 	"taxi": [0.2, 0.0, 0.0], "horizon": [0.6, 0.5, 0.6], "pony": [0.65, 0.5, 0.5], "hiace": [0.6, 0.3, 0.3], "pentti": [0.8, 0.55, 0.6],
-	"auto": [0.4, 0.0, 0.1], "rekka": [0.55, 0.0, 0.1],
+	"auto": [0.4, 0.0, 0.1], "rekka": [0.55, 0.0, 0.1], "bussi": [0.45, 0.0, 0.15], "kirjastoauto": [0.45, 0.12, 0.3],
+	"traktori": [0.75, 0.4, 0.6], "kuormain": [0.0, 0.1, 0.6],
 }
 
 
 ## Auton maalipinta: väri, mallin kunto (KUNTO), akselien z ja pyörän säde kuran ja ruosteen paikaksi.
-static func maali(vari: Color, malli: String, akseli_z: float, sade: float) -> ShaderMaterial:
+static func maali(vari: Color, malli: String, akseli_z: float, sade: float, taka := INF) -> ShaderMaterial:
 	var k: Array = KUNTO[malli]
 	var arpa := fmod(vari.r * 7.13 + vari.g * 3.71 + vari.b * 5.37, 1.0)  # sama väri = sama kunto
 	var lika: float = clampf(k[0] * (0.7 + 0.6 * arpa), 0.0, 1.0)
-	return _varjostin("maali%s%s" % [malli, vari.to_html()], MAALI, {"vari": vari, "lika": lika, "ruoste": k[1] * (0.6 + 0.6 * arpa) if k[1] > 0.0 else 0.0,
-		"kulunut": k[2], "akselit": Vector2(-akseli_z, akseli_z), "sade": sade})
+	var taka_z := taka if taka != INF else -akseli_z  # henkilöauton origo on akselien puolivälissä
+	return _varjostin("maali%s%s%s" % [malli, vari.to_html(), akseli_z], MAALI, {"vari": vari, "lika": lika, "ruoste": k[1] * (0.6 + 0.6 * arpa) if k[1] > 0.0 else 0.0,
+		"kulunut": k[2], "akselit": Vector2(taka_z, akseli_z), "sade": sade})
 
 
 ## Ikkunalasi: sisusta näkyy läpi, viistosta taivas heijastuu.
@@ -166,7 +168,7 @@ static func aukot(pts: PackedVector2Array, wzs: Array, r: float, y: float, satee
 		jarj.sort()
 		if suunta < 0.0:
 			jarj.reverse()
-		var a0 := asin(clampf((y - alin) / r, 0.0, 1.0))
+		var a0 := asin(clampf((y - alin) / r, -0.95, 1.0))
 		for wz: float in jarj:
 			for k in N + 1:
 				var a := lerpf(PI + a0, -a0, float(k) / N) if suunta > 0.0 else lerpf(-a0, PI + a0, float(k) / N)
@@ -183,7 +185,7 @@ static func kotelo(parent: Node3D, sx: float, side: float, alin: float, wz: floa
 	const N := 14
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var a0 := asin(clampf((y - alin) / r, 0.0, 1.0))
+	var a0 := asin(clampf((y - alin) / r, -0.95, 1.0))
 	var rr := r - 0.006
 	var x0 := sx * (side - 0.004)
 	var x1 := sx * (side - syv)
@@ -211,6 +213,86 @@ static func kotelo(parent: Node3D, sx: float, side: float, alin: float, wz: floa
 		for j: int in kierto:
 			st.add_index(j)
 	_osa(parent, st.commit(), alusta())
+
+
+## Raita kyljen (x = sx * side) pinnalla z0..z1, y0..y1: katkeaa pyöränkaarien (akselit z, säde r, keskikorkeus yk) kohdalla
+## kaaren mukaan pyöristettyyn päähän.
+static func raita(parent: Node3D, sx: float, side: float, z0: float, z1: float, y0: float, y1: float, akselit: Array, r: float, yk: float,
+		mat: Material) -> void:
+	const N := 6
+	var alku := z0
+	var alku_kaari := INF
+	var valit: Array = []
+	for az: float in akselit:
+		if az > z0 and az < z1 and y0 < yk + r:
+			valit.append([alku, alku_kaari, az, az])
+			alku = az
+			alku_kaari = az
+	valit.append([alku, alku_kaari, z1, INF])
+	for v: Array in valit:
+		var pts := PackedVector2Array()
+		for k in N + 1:  # etupää alhaalta ylös
+			var y := lerpf(y0, y1, float(k) / N)
+			pts.append(Vector2(v[0] if v[1] == INF else v[1] + sqrt(maxf(r * r - (y - yk) * (y - yk), 0.0)), y))
+		for k in N + 1:  # takapää ylhäältä alas
+			var y := lerpf(y1, y0, float(k) / N)
+			pts.append(Vector2(v[2] if v[3] == INF else v[3] - sqrt(maxf(r * r - (y - yk) * (y - yk), 0.0)), y))
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var x := sx * (side + 0.006)
+		# Päissä tiheä jako: kulman pyöristys (auto_muoto.gd) kaareutuu samalla tavalla kuin kori, eikä kori puhkaise raitaa.
+		var pit := absf(float(v[2]) - float(v[0]))
+		var jako: Array[float] = [0.0, 1.0]
+		for k in range(1, 11):
+			if v[1] == INF and k * 0.07 < pit * 0.5:
+				jako.append(k * 0.07 / pit)
+			if v[3] == INF and k * 0.07 < pit * 0.5:
+				jako.append(1.0 - k * 0.07 / pit)
+		jako.sort()
+		for k in N:
+			for h in jako.size() - 1:
+				var a := pts[k].lerp(pts[2 * N + 1 - k], jako[h])
+				var b := pts[k + 1].lerp(pts[2 * N - k], jako[h])
+				var c := pts[k].lerp(pts[2 * N + 1 - k], jako[h + 1])
+				var d := pts[k + 1].lerp(pts[2 * N - k], jako[h + 1])
+				for q: Vector2 in ([a, d, b, a, c, d] if sx > 0.0 else [a, b, d, a, d, c]):
+					st.set_normal(Vector3(sx, 0, 0))
+					st.set_uv(q)
+					st.set_tangent(Plane(0, 0, 1, 1))
+					st.add_vertex(Vector3(x, q.y, q.x))
+		st.index()  # yhdistettäessä kaikilla saman materiaalin osilla on oltava indeksit, muuten raita katoaa
+		_osa(parent, st.commit(), mat)
+
+
+## Kaareva pelti (lokasuoja) akselin (y, z) ympäri kulmasta a0 kulmaan a1 (0 = +Z, PI/2 = ylös): keskikohta x, leveys lev, ulkosäde r.
+static func kaaripelti(parent: Node3D, x: float, lev: float, r: float, paksu: float, y: float, z: float, a0: float, a1: float, mat: Material) -> void:
+	const N := 24
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var piste := func(k: int, sivu: float, sade: float) -> Vector3:
+		var a := lerpf(a0, a1, float(k) / N)
+		return Vector3(x + sivu * lev / 2.0, y + sin(a) * sade, z + cos(a) * sade)
+	var nelio := func(p: Array, n: Array) -> void:  # p ja n: neljä kulmaa kehän järjestyksessä
+		var kierto := [0, 1, 2, 0, 2, 3] if (p[1] - p[0]).cross(p[2] - p[0]).dot(n[0]) < 0.0 else [0, 2, 1, 0, 3, 2]
+		for i: int in kierto:
+			st.set_normal(n[i])
+			st.set_uv(Vector2(p[i].x, p[i].z))
+			st.add_vertex(p[i])
+	for k in N:
+		var n0: Vector3 = (piste.call(k, 0.0, 1.0) - Vector3(x, y, z)).normalized()
+		var n1: Vector3 = (piste.call(k + 1, 0.0, 1.0) - Vector3(x, y, z)).normalized()
+		for sade: Array in [[r, 1.0], [r - paksu, -1.0]]:
+			nelio.call([piste.call(k, -1.0, sade[0]), piste.call(k, 1.0, sade[0]), piste.call(k + 1, 1.0, sade[0]), piste.call(k + 1, -1.0, sade[0])],
+				[n0 * sade[1], n0 * sade[1], n1 * sade[1], n1 * sade[1]])
+		for sivu: float in [-1.0, 1.0]:
+			var n := Vector3(sivu, 0, 0)
+			nelio.call([piste.call(k, sivu, r), piste.call(k, sivu, r - paksu), piste.call(k + 1, sivu, r - paksu), piste.call(k + 1, sivu, r)], [n, n, n, n])
+	for paa: Array in [[0, a0 - PI / 2.0], [N, a1 + PI / 2.0]]:
+		var n := Vector3(0, sin(paa[1]), cos(paa[1]))
+		nelio.call([piste.call(paa[0], -1.0, r), piste.call(paa[0], 1.0, r), piste.call(paa[0], 1.0, r - paksu), piste.call(paa[0], -1.0, r - paksu)], [n, n, n, n])
+	st.index()
+	st.generate_tangents()
+	_osa(parent, st.commit(), mat)
 
 
 # --- Pyörät ---
@@ -360,6 +442,14 @@ static func vanne(parent: Node3D, sx: float, w: float, rv: float, malli: String,
 			reikarengas(parent, sx, pr, pr[5].x, pr[7].x, n, R * 0.13, R * minf(0.075, 1.15 / n), 3.0, R * 0.06, mat, 0.22 * sx if n >= 12 else 0.0)
 			sorvi(parent, pr.slice(7), 20, mat, sx)
 			sorvi(parent, PackedVector2Array([Vector2(R * 0.93, x - R * 0.1), Vector2(R * 0.45, x - R * 0.1)]), 20, pohja, sx)
+		"traktori":  # syvä umpilevy, pulttikehä ja napa
+			var pr: PackedVector2Array = P.call([[1.03, -0.10], [1.03, 0.0], [0.98, 0.02], [0.945, 0.0], [0.90, -0.15], [0.85, -0.20], [0.78, -0.21],
+				[0.62, -0.09], [0.55, -0.08], [0.44, -0.16], [0.28, -0.17], [0.26, -0.03], [0.21, 0.02], [0.0, 0.03]])
+			sorvi(parent, pr, 32, mat, sx)
+			for k in 8:
+				var a := TAU * k / 8.0
+				_osa(parent, B.cyl(R * 0.04, R * 0.04, R * 0.1, 6), kromi,
+					Transform3D(Basis(Vector3(0, 0, 1), PI / 2.0), Vector3(sx * (x - R * 0.15), cos(a) * R * 0.36, sin(a) * R * 0.36)))
 		"raskas":
 			var pr: PackedVector2Array = P.call([[1.04, -0.12], [1.03, -0.02], [0.98, 0.0], [0.94, -0.03], [0.90, -0.16], [0.86, -0.30], [0.80, -0.30], [0.56, -0.24],
 				[0.50, -0.22], [0.38, -0.22], [0.34, -0.20], [0.33, 0.02], [0.29, 0.06], [0.12, 0.08], [0.0, 0.08]])

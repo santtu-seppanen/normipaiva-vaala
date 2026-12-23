@@ -234,11 +234,11 @@ func _rakenna(k: Node3D) -> void:
 	# Kyltti seinään (B.sign_plate, CLAUDE.md "Kyltit") ja aukiolo oven viereen.
 	var gy: float = k.h(m.x + n.x, m.y + n.y)
 	var kyl := B.sign_plate(root, "VAIHTOAUTOT", Color(0.1, 0.2, 0.5), Color(1.0, 0.88, 0.25), 0.62, 72, Color(0.95, 0.95, 0.9))
-	kyl.position = Vector3(m.x + n.x * 0.06, gy + 3.1, m.y + n.y * 0.06)
+	kyl.position = Vector3(m.x + n.x * 0.08, gy + 2.4, m.y + n.y * 0.08)  # kerrosten ikkunarivien välissä: ikkunankehys peittäisi tekstin reunat
 	kyl.rotation.y = atan2(n.x, n.y)
 	var auk := B.sign_plate(root, "AVOINNA 9–18\nKOEAJOT · OSAMAKSU", Color(0.96, 0.95, 0.9), Color(0.1, 0.1, 0.12), 0.13, 26,
 		Color(0.1, 0.2, 0.5))
-	var ap := m + u * 4.5 + n * 0.06
+	var ap := m + u * 3.6 + n * 0.08  # ikkunoiden välissä
 	auk.position = Vector3(ap.x, gy + 1.5, ap.y)
 	auk.rotation.y = atan2(n.x, n.y)
 	# Viirinauha pihan ulkoreunassa kahden tolpan välissä.
