@@ -41,7 +41,6 @@ var peli: Node = null
 
 
 func _init() -> void:
-	talkers = [PUHUJA]
 	neittavalla = true
 
 
@@ -72,8 +71,9 @@ func choose(id: String) -> bool:
 	return true
 
 
-func hello(who: String) -> String:
-	if who == PUHUJA and avoinna() and not tehty() and game._between(game.clock_min, Vector2(15.0 * 60.0, 2.0 * 60.0)):
+## Tervehdys ennen vahtia: porukka.gd hello kysyy tämän ensin (puhujalla on yksi osa).
+func terve() -> String:
+	if avoinna() and not tehty() and game._between(game.clock_min, Vector2(15.0 * 60.0, 2.0 * 60.0)):
 		return ["Esa: \"Jäljet meni taas ojan yli. Tänä yönä joku valvoo.\"", "Joni: \"Mää kuulin jotain. Se oli iso. Tai pieni.\""].pick_random()
 	return ""
 

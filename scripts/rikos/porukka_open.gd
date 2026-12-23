@@ -43,7 +43,6 @@ var sauna_peli: Node = null
 
 
 func _init() -> void:
-	talkers = [JONI]
 	neittavalla = true
 
 
@@ -73,8 +72,9 @@ func aamu(_at_m: bool) -> String:
 	return ""
 
 
-func hello(who: String) -> String:
-	if who == JONI and kisapaiva() and game._between(game.clock_min, KELLO):
+## Tervehdys kisapäivänä: porukka_golf.gd hello kysyy tämän ensin (puhujalla on yksi osa).
+func terve() -> String:
+	if kisapaiva() and game._between(game.clock_min, KELLO):
 		return "Joni: \"Kisapäivä! Näitkö banderollin? Se on äitin lakana.\""
 	return ""
 

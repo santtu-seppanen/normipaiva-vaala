@@ -268,7 +268,8 @@ func _porukkaan() -> void:
 func hello(who: String) -> String:
 	if who != PUHUJA:
 		return ""
-	return (TERVE.mukana if mukana() else TERVE.ennen).pick_random()
+	var yo: String = game.rikos_osa("porukka_yo").terve()
+	return yo if yo != "" else (TERVE.mukana if mukana() else TERVE.ennen).pick_random()
 
 
 func options(who: String, o: Array) -> void:
