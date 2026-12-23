@@ -238,7 +238,7 @@ func _rakenna(k: Node3D) -> void:
 	kyl.rotation.y = atan2(n.x, n.y)
 	var auk := B.sign_plate(root, "AVOINNA 9–18\nKOEAJOT · OSAMAKSU", Color(0.96, 0.95, 0.9), Color(0.1, 0.1, 0.12), 0.13, 26,
 		Color(0.1, 0.2, 0.5))
-	var ap := m + u * 3.6 + n * 0.08  # ikkunoiden välissä
+	var ap := m + u * 3.25 + n * 0.08  # ikkunoiden välissä
 	auk.position = Vector3(ap.x, gy + 1.5, ap.y)
 	auk.rotation.y = atan2(n.x, n.y)
 	# Viirinauha pihan ulkoreunassa kahden tolpan välissä.
