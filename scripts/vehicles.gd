@@ -170,22 +170,18 @@ static func wheel(parent: Node3D, pos: Vector3, r: float, w: float, lugs: int, r
 				Osat.sisakylki(piv, -side, w, r * rim_r)
 		_merge_parts(piv, 0, "tiepyora/%s/%s/%s/%s/%s/%d/%s" % [r, w, puolet, rim_mat.get_instance_id(), rim_r, slots, pelti])
 		return piv
-	part(piv, B.cyl(r * 0.94, r * 0.94, w, 20), Vector3.ZERO, rubber(), Vector3(0, 0, PI / 2.0))
-	for side in [-1.0, 1.0]:
-		part(piv, B.cyl(r * rim_r, r * rim_r, 0.02, 16), Vector3(side * (w / 2.0 + 0.005), 0, 0), rim_mat, Vector3(0, 0, PI / 2.0))
-		# Keskiö ja pultit satiinikromia: chrome() näkyy ilman heijastuksia mustana.
-		var cap := _mat("ponykromi", Color(0.86, 0.87, 0.89), 0.45, 0.3)
-		part(piv, B.cyl(r * 0.14, r * 0.14, 0.04, 12), Vector3(side * (w / 2.0 + 0.02), 0, 0), cap, Vector3(0, 0, PI / 2.0))
-		for k in 5:
-			var a := TAU * k / 5.0
-			part(piv, B.cyl(r * 0.035, r * 0.035, 0.03, 6), Vector3(side * (w / 2.0 + 0.02), cos(a) * r * 0.25, sin(a) * r * 0.25),
-				cap, Vector3(0, 0, PI / 2.0))
+	# Työkoneen kuviopyörä: renkaan pyöreä kylki, syvä umpivanne ja V-kuvion harjanteet.
+	Osat.rengas(piv, r * 0.95, w, r * rim_r, 28)
+	for side: float in puolet:
+		Osat.vanne(piv, side, w, r * rim_r, "traktori", 8, rim_mat)
+		if puolet.size() == 1:
+			Osat.sisakylki(piv, -side, w, r * rim_r)
 	for k in lugs:
 		var a := TAU * k / lugs
 		for side in [-1.0, 1.0]:
 			var lug := part(piv, B.boxm(Vector3(w * 0.46, r * 0.11, r * 0.2)), Vector3(side * w * 0.24, cos(a) * r * 0.97, sin(a) * r * 0.97), rubber())
 			lug.basis = Basis(Vector3.RIGHT, a) * Basis(Vector3.UP, side * 0.45)
-	_merge_parts(piv, 0, "wheel/%s/%s/%d/%s/%s" % [r, w, lugs, rim_mat.get_instance_id(), rim_r])
+	_merge_parts(piv, 0, "wheel/%s/%s/%s/%d/%s/%s" % [r, w, puolet, lugs, rim_mat.get_instance_id(), rim_r])
 	return piv
 
 

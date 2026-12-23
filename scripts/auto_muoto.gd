@@ -105,6 +105,13 @@ static func mitat(m: Dictionary) -> Dictionary:
 	return o
 
 
+## Ei taivuteta, vain pehmennetään särmät (silota): työkoneet, joiden pellit ovat viistettyjä ja kaaret levyistä koottuja.
+static func pehmea(avain: String) -> Dictionary:
+	return mitat({"avain": avain, "kylki": 9.0, "vyo": 90.0, "katto": 91.0, "lasi_x": 9.0, "levein": 90.0, "kupera": 0.0, "keula": -99.0, "pera": 99.0,
+		"tl0": -99.0, "tl1": -99.0, "hl0": 99.0, "hl1": 99.0, "nokka_kap": 0.0, "pera_kap": 0.0, "pelti_kup": 0.0, "katto_kup": 0.0,
+		"tl_kaari": 0.0, "hl_kaari": 0.0, "suora": Vector2(-98.0, 98.0)})
+
+
 ## Yhden pinnan taulukot (Mesh.ARRAY_*) taivutettuina: särmät > PISIN puolitetaan (sama särmä samasta kohdasta molemmissa kolmioissa,
 ## joten rakoja ei tule) ja pisteet siirretään. Särmien pehmennys lasketaan ennen jakoa ja tasoittuu suoraan pitkin särmää: jaon
 ## jälkeen laskettuna kolmioiden koko vaihtelisi ja viisteisiin tulisi aaltoja.
