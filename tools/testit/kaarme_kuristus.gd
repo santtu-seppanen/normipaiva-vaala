@@ -887,6 +887,7 @@ func _kabinetti() -> void:
 			"lahella":
 				# Pinta on ilman muotoavaimia: pusun huulet ulottuvat lähemmäs (kabinetti_show.gd PUSU_ULKONEMA).
 				var ulk: float = s.PUSU_ULKONEMA * 1000.0 * (d.ilmeet.arvo("suu_torvi") if d.ilmeet != null else 0.0)
+				print("KUR pusu: suun etusuunta pään luussa %s (pään kasvoakseli %s)" % [s._suu_eteen, _kasvo_akseli])
 				var rk := _paiden_rako(s) - ulk
 				_ok(rk >= 5.0 and rk <= 30.0, "poskisuukko: päiden rako %.1f mm (pusun ulkonema %.1f mm vähennetty)" % [rk, ulk])
 				await _lahi("show_lahella_ylh", ph + f * 0.45 + Vector3.UP * 0.55, ph + f * 0.05)

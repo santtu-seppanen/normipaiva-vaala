@@ -89,7 +89,7 @@ var _s := Vector3(0, 0, 1)  # tuolin sivu (paikallinen +X)
 var _eye := Vector3.ZERO
 var _look := Vector3.ZERO
 var _suu := Vector3.ZERO  # tanssijan huulet pään luun avaruudessa
-var _suu_eteen := Vector3.ZERO  # kasvojen etusuunta (hahmon -Z) pään luun avaruudessa
+var _suu_eteen := Vector3.ZERO  # kasvojen etusuunta pään luun avaruudessa (huulten vaakasuunta luusta, _mittaa_suu)
 ## Pusun (ilmeet.gd suu_torvi) huulten ulkonema täydellä painolla (m): ilmetestin suurin siirto 15 mm, huulten keskellä
 ## noin 12 mm. Mitattu pinta (Pose.limb_points) on ilman muotoavaimia, joten suukon kohde lasketaan ulkoneman kanssa.
 const PUSU_ULKONEMA := 0.012
@@ -1075,7 +1075,9 @@ func _mittaa_suu() -> void:
 			bz = q.z
 			best = q
 	_suu = (to_ch * hb).affine_inverse() * best
-	_suu_eteen = ((to_ch * hb).basis.inverse() * Vector3(0, 0, -1)).normalized()
+	# Etusuunta huulista: huulet ovat pään luun (kallon tyvi) edessä, joten luun avaruudessa huulten vaakasuunta on eteen
+	# (luun y = ylös). Ei hahmon -Z:sta, joka käännettiin väärin päin mallin kierron takia (V-599).
+	_suu_eteen = Vector3(_suu.x, 0.0, _suu.z).normalized()
 
 
 func _suu_nyt() -> Vector3:
