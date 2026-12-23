@@ -56,7 +56,7 @@ func _ready() -> void:
 			var lapa: Vector3 = (ly.maila.get_node("Lapa") as Node3D).global_position
 			if t in [0.0, 2.0]:
 				print("GOLF %s u %.2f: lapa %s, pallosta %.3f m" % [laji, t, lapa.snapped(Vector3.ONE * 0.001), Vector2(lapa.x, lapa.z).length()])
-				if Vector2(lapa.x, lapa.z).length() > 0.06 or absf(lapa.y - pal.position.y) > 0.02:  # korkeus pallon keskeltä
+				if Vector2(lapa.x, lapa.z).length() > 0.06 or absf(lapa.y) > 0.03:
 					vika += 1
 					print("TESTI VIKA lapa ei osu palloon (%s, u %.1f)" % [laji, t])
 			for lr: String in ["_l", "_r"]:

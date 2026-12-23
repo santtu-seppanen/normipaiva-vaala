@@ -120,10 +120,19 @@ func _mittaa() -> void:
 	ch.position = Vector3.ZERO
 	ch.rotation = Vector3.ZERO
 	_vartalo(_avain(0.0))
+	_lukitse()
 	ch.refresh_pose()
 	_c0 = (ch.bone_position("upperarm_l") + ch.bone_position("upperarm_r")) / 2.0
+	_c0.y -= _lapa(_avain(0.0), 0.0).y - 0.004  # maila on pystyssä enintään 0,97: loput korkeudesta käsistä, lapa maassa
 	pallo = _lapa(_avain(0.0), 0.0)
 	pallo.y = 0.0
+
+
+## Lyönti tehdään aina samasta hengityksen vaiheesta: hartiat elävät Idle-animaatiossa sentin, ja mailan paikka on laskettu
+## kerran (_mittaa). Muuten lapa olisi milloin irti maasta, milloin maan sisällä.
+func _lukitse() -> void:
+	if ch.anim != null and ch.anim.is_playing():
+		ch.anim.seek(0.0, false)
 
 
 func _avain(t: float) -> Array:
@@ -206,6 +215,7 @@ func asento(t: float, k := 1.0) -> void:
 	ch.position = _paikka + b * Vector3(float(a[5]), -POLVI, 0)
 	_vartalo(a)
 	_jalat(a)
+	_lukitse()
 	ch.refresh_pose()
 	var siirto := Vector3(float(a[5]), -POLVI, 0)  # hahmon juuri siirtyi: kiinteät pisteet lasketaan takaisin
 	var g := _kadet(a) - siirto * Vector3(1, 0, 1) + Vector3(0, POLVI, 0)
@@ -240,6 +250,7 @@ func asento(t: float, k := 1.0) -> void:
 		var pole := (sh + x.origin) / 2.0 + Basis(v, deg_to_rad(float(a[7 if lr == "_l" else 8]))) * viite * 0.4
 		ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, x.origin, pole)
 		ch.set_ik_orient("arm" + lr, x.basis.orthonormalized(), 1.0)
+	_lukitse()
 	ch.refresh_pose()
 	for lr: String in _kasi:
 		var x: Transform3D = maila.transform * (_kasi[lr] as Transform3D)
