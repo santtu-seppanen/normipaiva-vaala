@@ -606,29 +606,7 @@ func _kaarto_alkaa() -> void:
 				sul[i].katse((-su if sisin else su) * KATSE_KAARTO)
 
 
-## Sama askel kaikille: vaiheet eroavat lähdön ja juoksun jälkeen alle ruudun verran, mutta jos isku osuu eri ruuduille,
-## pysähdys jää eri kohtaan (hitaalla koneella yli 10 cm). Tahdistus keskellä askelta, ettei yksikään isku jää väliin tai toistu.
-func _tahdista() -> void:
-	if OS.get_environment("SULKEIS_EI_TAHTIA") != "":
-		return
-	var c0: Node3D = sul[0].ch
-	if sul[0].tila != "mars" or not (sul[0]._lahto as Dictionary).is_empty() or c0.current() != sul[0].MARSSI:
-		return
-	var pit: float = c0.anim_length(sul[0].MARSSI)
-	var t0: float = c0.anim.current_animation_position
-	var v := fposmod(t0 / pit, 0.5)
-	if v < 0.12 or v > 0.38:
-		return
-	for i in range(1, n):
-		var c: Node3D = sul[i].ch
-		if sul[i].tila == "mars" and (sul[i]._lahto as Dictionary).is_empty() and c.current() == sul[i].MARSSI:
-			var ero := absf(float(c.anim.current_animation_position) - t0)
-			if ero > 0.001 and ero < pit * 0.1:
-				c.anim.seek(t0, true)
-
-
 func _marssi_paivita(delta: float) -> void:
-	_tahdista()
 	var s0: RefCounted = sul[0]
 	var isku: bool = int(s0.vasen_n) != _vasen_ed
 	_vasen_ed = int(s0.vasen_n)

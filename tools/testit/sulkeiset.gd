@@ -23,9 +23,10 @@ var _kam_hyppyja := 0
 var _kam_t := ""
 var _ruudut: PackedFloat32Array = []
 var _ruutu_ed := 0
+var _tasaisia := 0
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _peli == null or not is_instance_valid(_peli):
 		return
 	if _nyky != null and _nyky.randf() < 0.06:
@@ -34,9 +35,11 @@ func _process(_delta: float) -> void:
 	if _ruutu_ed > 0:
 		_ruudut.append((nyt - _ruutu_ed) / 1000.0)
 	_ruutu_ed = nyt
-	# Kameran nykiminen: paljonko ruudun aikana kuljettu matka muuttuu edellisestä ruudusta.
+	# Kameran nykiminen: paljonko ruudun aikana kuljettu matka muuttuu edellisestä ruudusta. Kuvakaappaus venyttää ruudun, ja
+	# kamera kulkee sen aikana pidemmän matkan: vain tasaiset ruudut mitataan.
+	_tasaisia = _tasaisia + 1 if delta < 0.02 else 0
 	var p: Vector3 = _peli._cam.global_position
-	if _kam.size() == 2 and _peli._shake <= 0.0:
+	if _kam.size() == 2 and _peli._shake <= 0.0 and _tasaisia >= 4:
 		var h := ((p - _kam[1]) - (_kam[1] - _kam[0])).length()
 		if h > 0.03:
 			_kam_hyppyja += 1
