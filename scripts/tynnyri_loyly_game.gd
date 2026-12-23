@@ -2,7 +2,8 @@ extends "res://scripts/loyly_game.gd"
 ## Laavun löylykisa Keskimmäisen tynnyrisaunassa (docs/tarinarunko.md "Laavun porukka", rikos/porukka.gd): sankari istuu
 ## ylälauteen oven puoleisessa päässä, Joni ja Esa kiukaan puolella, ja Korpi-Kalle heittää löylyä alalauteelta. Säännöt ja hengitysrengas ovat samat kuin
 ## iltakivan löylykisassa (loyly_game.gd), mutta sauna on oikea tynnyri: sisusta cutscene.gd tynnyrihuone, mitat TYN_*.
-## Porukkaan pääsee, kun kestää kauemmin kuin edes toinen kavereista (tulos "paasi"). Kaikilla on uimahousut.
+## Porukkaan pääsee, kun kestää kauemmin kuin edes toinen kavereista (tulos "paasi"). Saunotaan suomalaiseen tapaan alasti
+## kuten pelin muissakin saunoissa (loyly_game.gd _nude_look), pyyhe istuimena.
 ## Huoneen akselit = tynnyrin kehys (mokki.gd barrel_frame): +Z ovelle ja järvelle, ylälaude -X-kyljellä (istujat kasvot +X),
 ## alalaude +X-kyljellä, kiuas takanurkassa. Kamera on pukuhuoneessa ja katsoo sisään; väliseinä piilotetaan.
 
@@ -15,7 +16,6 @@ const ISTUJA_Z := [-0.07, -0.62, -1.17]  # 0 pelaaja oven puolella (lähinnä ka
 const KALLE_AT := Vector3(0.63, 1.1, -0.2)  # lantio alalauteella (pinta 0,42 m lattiasta)
 const KAUHA := 0.78  # kauha pienempi kuin isossa saunassa: tynnyrissä ei mahdu heilumaan
 const PIIPPU := Vector3(0.38, 1.23, -1.25)
-const HOUSUT := [Color(0.1, 0.28, 0.62), Color(0.88, 0.86, 0.8), Color(0.2, 0.31, 0.17), Color(0.36, 0.25, 0.16)]
 
 var paasi_jo := false  # porukassa jo ennen kisaa: tulos ja repliikit sen mukaan
 var _sovitettu := 0  # 0 = istutus kesken, 1 = lantio ja jalat paikoillaan, 2 = myös kädet
@@ -98,13 +98,6 @@ func _seat_people() -> float:
 	_sitters[2].sisu = 0.85  # Esa: sisukas erämies
 	_sitters[2].skill = 0.8
 	return LATTIA
-
-
-## Uimahousut, kullakin oma väri (people-järjestys: pelaaja, Joni, Esa, Kalle).
-func _asu(base: Dictionary, i := -1) -> Dictionary:
-	var look := Cutscene.swim_look(base)
-	look["pants"] = HOUSUT[clampi(i, 0, 3)]
-	return look
 
 
 ## Lantio lauteen pintaan paistetusta verkosta, jalkapohjat lattialle ja kädet reisille. Kolme ruutua hahmojen luonnista

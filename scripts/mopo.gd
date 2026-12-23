@@ -504,21 +504,9 @@ func _pose_rider() -> void:
 ## kyynärpää ulos. Sormien ote ratkaistaan kerran (meta), käden paikka joka kutsulla. Hahmon pitää olla puussa.
 static func tartu(ch: Node3D, lr: String) -> void:
 	var s := -1.0 if lr == "_l" else 1.0
-	var avain := "mopo_ote" + lr
-	if not ch.has_meta(avain):
-		var opts := {"oblique": 0.12}
-		var uusi := Ote.solve(ch, lr, MopoMalli.OTE_R, opts, Ote.fit(ch, lr, MopoMalli.OTE_R, opts))
-		ch.set_meta(avain, uusi)
-		if not uusi.is_empty():
-			ch.set_grip(lr, uusi.rots)
-	var g: Dictionary = ch.get_meta(avain)
-	if g.is_empty():
-		return
 	var inv := ch.transform.affine_inverse()
-	var p := MopoMalli.OTE * Vector3(s, 1, 1)
-	var k := Ote.kasi(g, inv * p, inv.basis * Vector3.RIGHT, inv.basis * OTE_KAMMEN, inv.basis * Vector3.FORWARD)
-	ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, k.origin, inv * Vector3(0.62 * s, 1.08, 0.05))
-	ch.set_ik_orient("arm" + lr, k.basis, 1.0)
+	Ote.tartu(ch, lr, MopoMalli.OTE_R, inv * (MopoMalli.OTE * Vector3(s, 1, 1)), inv.basis * Vector3.RIGHT, inv.basis * OTE_KAMMEN,
+		inv.basis * Vector3.FORWARD, inv * Vector3(0.62 * s, 1.08, 0.05))
 
 
 ## Kädet tangolle ja jalat jalkatapeille (IK kuten pyörällä).
