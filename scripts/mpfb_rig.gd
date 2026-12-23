@@ -10,7 +10,7 @@ const KINDS := ["m_norm", "m_heavy", "m_slim", "m_old", "f_norm", "f_slim", "f_h
 	"f_sinikka"]
 const TEX := DIR + "tex/"
 ## Runkojen pituudet (m, luo_hahmot.py:n loki); look.height skaalaa niistä.
-const HEIGHT := {"m_norm": 1.793, "m_heavy": 1.781, "m_slim": 1.736, "m_old": 1.724, "f_norm": 1.603, "f_slim": 1.557, "f_heavy": 1.603, "f_old": 1.567, "f_bust": 1.604, "f_strippari": 1.648,
+const HEIGHT := {"m_norm": 1.793, "m_heavy": 1.781, "m_slim": 1.736, "m_old": 1.715, "f_norm": 1.603, "f_slim": 1.557, "f_heavy": 1.603, "f_old": 1.564, "f_bust": 1.604, "f_strippari": 1.648,
 	"f_sinikka": 1.557}
 ## Jalkapohjan nosto (m, mallin mittakaava) animaatioryhmittäin, mitattu `mpfb_hahmot.tscn maa` (alin jalan/kengän piste y = 0:n alla).
 ## Avain on animaation nimen alku, "" = muut jaloilla tehtävät. Istuessa, ajaessa ja uidessa ei nostoa (sovitus kontaktilla).
