@@ -10,9 +10,11 @@ const Looks := preload("res://scripts/looks.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const Lakit := preload("res://scripts/lakit.gd")
 
-const COP := {"kuka": "roivainen", "shirt": Color(0.12, 0.16, 0.3), "pants": Color(0.1, 0.12, 0.22), "shoes": Color(0.05, 0.05, 0.05),
+const COP := {"kuka": "roivainen", "shirt": Color(0.52, 0.68, 0.86), "kaulus": true, "tuck": true, "pants": Color(0.05, 0.06, 0.12), "shoes": Color(0.05, 0.05, 0.05),
+	"virkapuku": {"nimi": "ROIVAINEN", "arvo": "vanhempi"},
 	"shoe": "nauhakenka", "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15), "height": 1.84, "belly": 0.3}
-const COP2 := {"shirt": Color(0.12, 0.16, 0.3), "pants": Color(0.1, 0.12, 0.22), "shoes": Color(0.05, 0.05, 0.05),
+const COP2 := {"shirt": Color(0.52, 0.68, 0.86), "kaulus": true, "tuck": true, "pants": Color(0.05, 0.06, 0.12), "shoes": Color(0.05, 0.05, 0.05),
+	"virkapuku": {"nimi": "VIRTANEN", "arvo": "nuorempi"},
 	"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.55, 0.5, 0.45), "beard": true, "height": 1.78, "belly": 0.6}
 const TEEN := {"shirt": Color(0.12, 0.12, 0.14), "pants": Color(0.3, 0.38, 0.55), "shoes": Color(0.9, 0.9, 0.9),
 	"hair": "Hair_Long", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.74, "bulk": -0.7, "shoulders": -0.6}
@@ -76,6 +78,15 @@ func setup(at: Vector3, dir: Vector3, side: Vector3, half_w: float, ground: Call
 	_cop_check.play("Idle_Talking", 0.0)
 	for who in [_cop_wave, _cop_check, _teen]:
 		_bubbles[who] = B.bubble(who, Vector3(0, 2.0, 0), Color.WHITE, 1.0)
+
+
+## Sama konstaapeli pakkasella (penkkarit helmikuussa): tummansininen talvitakki, ei kesäpaitaa.
+static func talviasu() -> Dictionary:
+	var l := COP.duplicate(true)
+	l.erase("tuck")
+	l.shirt = Color(0.05, 0.06, 0.12)
+	l.virkapuku["talvi"] = true
+	return l
 
 
 ## Konstaapeli virkalakki päässä (lakit.gd). Sama kaikille pelin poliiseille: Roivainen, getaway-partio, patsas.

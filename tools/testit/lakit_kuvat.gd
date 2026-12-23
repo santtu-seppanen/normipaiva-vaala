@@ -31,6 +31,8 @@ static func lajit() -> Dictionary:
 		"kypara": func(c: Node3D) -> Node3D: return Lakit.kypara(c, Color(0.24, 0.27, 0.17)),
 		"kentta": func(c: Node3D) -> Node3D: return Lakit.kenttalakki(c, Color(0.27, 0.31, 0.2)),
 		"kaksikolkka": func(c: Node3D) -> Node3D: return Lakit.kaksikolkka(c),
+		"latsa": func(c: Node3D) -> Node3D: return Lakit.latsa(c),
+		"erahattu": func(c: Node3D) -> Node3D: return Lakit.erahattu(c),
 	}
 
 var vikoja := 0

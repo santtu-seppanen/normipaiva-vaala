@@ -163,6 +163,7 @@ func _k_rakenna(k: Node3D) -> void:
 	_poyta(root, k, kirppis, fk)
 	var aili_look: Dictionary = (Looks.MUMMOT[0] as Dictionary).duplicate()
 	aili_look.erase("perm")
+	aili_look["old"] = true
 	aili_look["hair"] = "Hair_Buns"
 	aili_look["hair_color"] = Color(0.6, 0.45, 0.35)
 	aili_look["kuka"] = "aili"  # kasvot (ilmeet.gd)

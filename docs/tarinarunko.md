@@ -377,9 +377,9 @@ antavat syyn palata: korjattu tynnyrisauna saa vakioporukan, ja porukasta tulee 
 jälkeen. Juoni kulkee Vaalan lukujen rinnalla eikä estä niitä. Salaiseen loppuun 7 (Paapelin isäntä) vaaditaan pelattu
 Neittävän Open (`rikos/muutto_kajaani.gd`). Kaikki neljä vaihetta on tehty (23.12.2026); sisältö: [pelin-sisalto.md](pelin-sisalto.md).
 
-- **Joni** on golfari (hcp 26): valkoinen pikee, vaaleat chinot ja selässä Sandels-laatikosta tehty rinkka. Puhelias, haaveilee
-  isoista, ahne kisoissa.
-- **Esa** on erämies: vihreä flanelli, maastohousut, parta ja saappaat. Vähäpuheinen ja tarkka, piirtää kartat käsin.
+- **Joni** on golfari (hcp 26): mursunviikset, tweed-lätsä, valkoinen pikee, neuleliivi, prässihousut ja selässä Sandels-laatikosta
+  tehty rinkka. Puhelias, haaveilee isoista, ahne kisoissa.
+- **Esa** on erämies: vihreä flanelli, erähousut, parta, huopahattu ja lapikkaat. Vähäpuheinen ja tarkka, piirtää kartat käsin.
 
 **Osa A: Neittävä** (avautuu, kun `tynnyrisauna_tehty`, näytös II ja ensilöylyistä on nukuttu yö):
 

@@ -5,6 +5,7 @@ extends Node3D
 
 const Mummot := preload("res://scripts/mummot.gd")
 const B := preload("res://scripts/build.gd")
+const Pose := preload("res://scripts/pose.gd")
 
 var out := "user://mummot"
 var cam: Camera3D
@@ -53,6 +54,8 @@ func _run() -> void:
 		print("MUMMO %s pelvis %s foot_l %s ball_r %s head %s" % [c.name, c.global_transform * c.bone_position("pelvis"),
 			c.global_transform * c.bone_position("foot_l"), c.global_transform * c.bone_position("ball_r"),
 			c.global_transform * c.bone_position("Head")])
+	for i in 2:
+		_kasi_pinnalla(m, i)
 	if not "--vain=huitaisu" in OS.get_cmdline_user_args():
 		await _shot("edesta", Vector3(0.6, 1.3, 5.0), Vector3(0.6, 0.75, 0))
 		await _shot("sivulta", Vector3(-4.5, 0.8, 0.3), Vector3(0, 0.6, 0.3))
@@ -65,8 +68,26 @@ func _run() -> void:
 			var fw: Vector3 = -m._grans[i].global_basis.z
 			await _shot("kasvot_%d" % i, hd + fw * 0.7 + Vector3(0.15, 0.05, 0), hd, 30.0)
 			await _shot("lahi_sivu_%d" % i, h + Vector3(-1.8, 0.9, 0.5), h + Vector3(0, 0.7, 0.2), 35.0)
-	# Pelaaja kävelee rollaattorimummon eteen ja jää siihen: huitaisu osuu päähän.
+	# Suuttuneena istuvien kädet elehtivät, rauhoituttua ne palaavat syliin.
 	m.target = dummy
+	dummy.position = m._grans[0].global_position + Vector3(-2.0, 0, 5.0)
+	m.anger()
+	for f in 90:
+		await get_tree().process_frame
+		if f in [40, 89]:
+			for i in 2:
+				_kasi_pinnalla(m, i, false)
+			var hv: Vector3 = m._grans[0].global_position
+			await _shot("vihaiset_%d" % f, hv + Vector3(1.2, 1.25, 2.4), hv + Vector3(0.45, 0.85, 0), 35.0)
+	m._angry = 0.0
+	for f in 40:
+		await get_tree().process_frame
+	for i in 2:
+		_kasi_pinnalla(m, i)
+	if "--vain=istujat" in OS.get_cmdline_user_args():
+		get_tree().quit()
+		return
+	# Pelaaja kävelee rollaattorimummon eteen ja jää siihen: huitaisu osuu päähän.
 	var killed := [0]
 	var hits := [0]
 	m.killed.connect(func() -> void: killed[0] += 1)
@@ -154,3 +175,27 @@ func _shot(name: String, from: Vector3, to: Vector3, fov := 50.0) -> void:
 	for i in 4:
 		await get_tree().process_frame
 	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(name + ".png"))
+
+
+## Istuvan mummon kädet ovat hameen tai housujen päällä: käden pisteiden syvyys vaatteen yläpinnan alla (raja 8 mm),
+## eikä käsi leiju yli 30 mm vaatteen yläpuolella.
+func _kasi_pinnalla(mum: Node3D, i: int, raja := true) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var g: Node3D = mum._grans[i]
+	var syli := Pose.limb_points(g, mum, ["thigh_l", "thigh_r"])
+	for lr: String in ["_l", "_r"]:
+		var luut := ["hand" + lr]
+		for s: String in ["thumb", "index", "middle", "ring", "pinky"]:
+			for n in 3:
+				luut.append("%s_0%d%s" % [s, n + 1, lr])
+		var syvin := -INF
+		for q in Pose.limb_points(g, mum, luut):
+			var y := Pose.top_y(syli, q, 0.012)
+			if y > -INF:
+				syvin = maxf(syvin, y - q.y)
+		print("MUMMO %d käsi%s: syvin kohta vaatteen pinnasta %.1f mm" % [i, lr, syvin * 1000.0])
+		if raja and syvin > -INF and syvin < -0.03:
+			print("TESTI VIKA mummon %d käsi%s leijuu %.0f mm vaatteen yläpuolella" % [i, lr, -syvin * 1000.0])
+		if raja and (syvin == -INF or syvin > 0.008):
+			print("TESTI VIKA mummon %d käsi%s %s" % [i, lr, "ei ole sylissä" if syvin == -INF else "on vaatteen sisällä %.0f mm" % (syvin * 1000.0)])

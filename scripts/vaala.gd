@@ -6,6 +6,7 @@ extends Node3D
 ## Paikallinen kehys = leivonnan kehys: origo mökin osoitepisteessä (Kaisuantie 62), x itään, z etelään, y mpy.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Marjavaaka := preload("res://scripts/marjavaaka.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
@@ -2858,9 +2859,8 @@ func _build_party(c: Vector2, away: Vector2) -> void:
 		if i == 2:
 			Looks.add_cap(ch)
 	# Pullot ja tölkit.
-	for q in [Vector3(-0.9, 0.12, 1.4), Vector3(0.9, 0.12, 1.3), Vector3(1.3, 0.12, -0.2), Vector3(-1.5, 0.05, 0.6)]:
-		B.mesh(root, B.cyl(0.04, 0.05, 0.25, 8), q, Color(0.25, 0.45, 0.25) if q.y > 0.1 else Color(0.85, 0.85, 0.9))
-	B.mesh(root, B.cyl(0.035, 0.04, 0.12, 8), Vector3(0.2, 0.06, 1.45), Color(0.15, 0.35, 0.75))  # lonkerotölkki
+	_porukan_juomat(root, [["pullo:lapin_kuuma", Vector2(-0.9, 1.4)], ["pullo:koffi", Vector2(0.9, 1.3)], ["pullo:lapin_kuuma", Vector2(1.3, -0.2)],
+		["viina:kossu", Vector2(-1.5, 0.6), true], ["tolkki:lonkero", Vector2(0.2, 1.45)]])
 	# Kasettisoitin tukilla ja musiikki (aidan takaa kuuluva humppa).
 	var bb := B.mesh(root, B.boxm(Vector3(0.5, 0.22, 0.14)), Vector3(-1.0, 0.52, 1.9), Color(0.12, 0.12, 0.14))
 	for sx: float in [-0.15, 0.15]:
@@ -7190,6 +7190,18 @@ func open_gate(on: bool) -> void:
 		_gate_block.set_deferred("disabled", on)
 
 
+## Porukan juomat maassa: [laji, paikka root-avaruudessa (x, z), kyljellään]. Pohja on maan pinnalla (h), ei rootin tasolla.
+func _porukan_juomat(root: Node3D, lista: Array) -> void:
+	for i in lista.size():
+		var q: Array = lista[i]
+		var kaatunut: bool = q.size() > 2
+		var n := Juomat.tee(q[0], {"auki": true, "taso": 0.0 if kaatunut else 0.7 - 0.15 * (i % 4), "seg": 20, "etaisyys": 45.0})
+		var w: Vector3 = root.position + root.basis * Vector3(q[1].x, 0, q[1].y)
+		var p := Vector3(q[1].x, h(w.x, w.z) - root.position.y, q[1].y)
+		n.transform = Juomat.maassa(Juomat.muoto(q[0]), p, 0.6 + i * 1.7, 1.5) if kaatunut else Juomat.pysty(p, 0.4 + i * 1.3)
+		root.add_child(n)
+
+
 func _build_yard_teens(c: Vector2, face: Vector2) -> void:
 	var root := Node3D.new()
 	root.position = Vector3(c.x, h(c.x, c.y), c.y)
@@ -7221,8 +7233,8 @@ func _build_yard_teens(c: Vector2, face: Vector2) -> void:
 		if i == 2:
 			Looks.add_cap(ch)
 		party_people.append(ch)
-	for q in [Vector3(-0.5, 0.12, 1.0), Vector3(0.9, 0.12, 1.1), Vector3(1.8, 0.05, 0.7), Vector3(-1.3, 0.05, 0.9)]:
-		B.mesh(root, B.cyl(0.04, 0.05, 0.25, 8), q, Color(0.25, 0.45, 0.25) if q.y > 0.1 else Color(0.85, 0.85, 0.9))
+	_porukan_juomat(root, [["pullo:koffi", Vector2(-0.5, 1.0)], ["pullo:kontio", Vector2(0.9, 1.1)], ["viina:kossu", Vector2(1.8, 0.7), true],
+		["tolkki:lonkero", Vector2(-1.3, 0.9), true]])
 	var bb := B.mesh(root, B.boxm(Vector3(0.5, 0.22, 0.14)), Vector3(0.0, 0.11, 1.4), Color(0.12, 0.12, 0.14))  # kasettisoitin
 	var mus := AudioStreamPlayer3D.new()
 	var st90: AudioStream = load("res://scripts/headphones.gd").random_90s()

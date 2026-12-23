@@ -10,6 +10,7 @@ const Liiketyyli := preload("res://scripts/liiketyyli.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Leiri := preload("res://scripts/laavu_porukka.gd")
+const Tavarat := preload("res://scripts/leirin_tavarat.gd")
 const Korpikeittaja := preload("res://scripts/korpikeittaja.gd")
 
 var cs: Node  # cutscene.gd
@@ -45,6 +46,7 @@ func _lavasta() -> void:
 	_kehys = (_st.g as Node3D).global_transform
 	var tuli: Node3D = cs.nuotio(_st.g)
 	Sfx.loop_on(tuli, "nuotio", -4.0)
+	Tavarat.lisaa(_st.g, func(x: float, z: float) -> float: return (_st.on_ground.call(Vector3(x, 0, z)) as Vector3).y)
 	cs._piippu_savu(_st.g, (vl.barrel_frame() as Transform3D) * Vector3(0.45, 3.85, -1.2))
 	_puut = PackedVector4Array()
 	for fo in _metsat:

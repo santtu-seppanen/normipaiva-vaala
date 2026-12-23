@@ -28,6 +28,7 @@ const MG := preload("res://scripts/mg_draw.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Sulkeis := preload("res://scripts/sulkeis.gd")
 const Ote := preload("res://scripts/ote.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const COLS := 7
 const ROWS := 2
@@ -688,6 +689,8 @@ func _begin_loppu() -> void:
 	for k in _katsojat.size():
 		if k % 2 == 0:
 			(_katsojat[k] as Node3D).play("Idle_Talking", 0.3)
+	if g in ["Kiitettävä", "Hyvä"]:  # omaiset taputtavat; ei tuuletusta, tilaisuus on arvokas
+		Riemu.juhli(self, _katsojat, 2, 5.0 if g == "Kiitettävä" else 3.0)
 	Sfx.palaute("voitto" if g == "Kiitettävä" else "onnistuminen")
 	print("VALA loppu: pisteet %d, %s, asento %.2f, vala %.2f, tapahtumat %d/%d, horjahdukset %d" % [pisteet(), g, asento_osuus(), vala_osuus(), ok, tapahtumia,
 		horjahdukset])

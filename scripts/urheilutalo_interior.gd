@@ -7,6 +7,7 @@ extends Node3D
 ## Paikallinen +X = ulko-ovi, -Z = takaseinä (DJ, kahvio), +Z = kameran puoli (matala etuseinä).
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Shoes := preload("res://scripts/shoes.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -261,8 +262,11 @@ func _build_kiosk() -> void:
 	_solid(Vector3(1.0, 1.1, 5.6), Vector3(HALF.x - 1.2, 0.55, -HALF.y + 3.4), Color(0.85, 0.85, 0.8))
 	B.mesh(self, B.boxm(Vector3(1.2, 0.07, 5.8)), Vector3(HALF.x - 1.2, 1.12, -HALF.y + 3.4), Color(0.55, 0.15, 0.12))
 	B.mesh(self, B.cyl(0.35, 0.35, 0.3, 14), Vector3(HALF.x - 1.2, 1.3, -HALF.y + 2.2), Color(0.7, 0.7, 0.72))  # makkarakeitin
-	for k in 8:
-		B.mesh(self, B.cyl(0.07, 0.07, 0.38, 8), Vector3(HALF.x - 1.2, 1.4, -HALF.y + 3.5 + k * 0.3), [Color(0.9, 0.5, 0.1), Color(0.8, 0.15, 0.2), Color(0.3, 0.7, 0.3), Color(0.95, 0.9, 0.2)][k % 4])
+	# Limsat tiskillä, etiketit saliin päin: isot pullot takana, pikkupullot ja tölkit edessä.
+	Juomat.baaririvi(self, Vector3(HALF.x - 1.05, 1.155, -HALF.y + 3.5), Vector3(HALF.x - 1.05, 1.155, -HALF.y + 5.6), -PI / 2.0, 5,
+		["muovi:jaffis", "muovi:kolaa"], 0.15, {"seg": 20, "sama": [2, 4]})
+	Juomat.baaririvi(self, Vector3(HALF.x - 1.3, 1.155, -HALF.y + 3.55), Vector3(HALF.x - 1.3, 1.155, -HALF.y + 5.5), -PI / 2.0, 8,
+		["limu:jaffis", "limu:kolaa", "tolkki:pantteri"], 0.13, {"seg": 20, "sama": [2, 4]})
 	B.sign_plate(self, "KAHVIO", Color(0.65, 0.12, 0.1), Color(1, 0.95, 0.85), 0.45, 60, Color.WHITE, "Helvetica Neue").position = Vector3(HALF.x - 1.0, 2.9, -HALF.y + 0.18)
 	var price := B.sign_plate(self, "Limsa 2,50 · Makkara 3,00", Color(0.97, 0.97, 0.95), Color(0.1, 0.1, 0.1), 0.2, 30, Color(0.5, 0.5, 0.5), "Helvetica Neue")
 	price.position = Vector3(HALF.x - 0.2, 2.1, -HALF.y + 3.4)

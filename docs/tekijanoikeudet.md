@@ -70,7 +70,8 @@
 - Vaalan talojen räystäät, harjat ja kattotyypit (`assets/vaala/yksi/tie.json` "ez", "rz", "lroof", "lrd";
   `tools/vaala_katot.py`) Maanmittauslaitoksen laserkeilauksesta 2011 (CC BY 4.0, ruudut R4334E1, R4334E3, R4333F2,
   R4333F4; Funetin ja Kapsin peilistä) ja kattojen värit ("rc"; `tools/vaala_katot_varit.py`) MML:n ortokuvasta
-  (värikuva 0,5 m 2010, lehdet R4334E ja R4333F, CC BY 4.0; Kapsin peilistä).
+  (värikuva 0,5 m 2010, lehdet R4334E ja R4333F, Neittävä (`assets/vaala/neittava/tie.json`) R4333D, CC BY 4.0;
+  Kapsin peilistä).
 - Vaalan vanha kunnantalo (`scripts/vaala_kunnantalo.gd`): pohja © OpenStreetMap-tekijät (ODbL, way 225699563),
   korkeudet Maanmittauslaitoksen laserkeilauksesta (CC BY 4.0, Terratec Vaala kesä 2022, harvennettu, ruutu R4334E3;
   Kapsin peilistä; repossa vain mitat koodissa). Ulkoasu mallinnettu Ylen kuvan (yle.fi/a/3-7440522, 2014) ja
@@ -148,6 +149,10 @@ Poliisien päähineet (`lakit.gd`) on tehty itse. Koppalakin esikuvina katsottu 
 of Finland (ei käytetty pelissä): `HKMS000005_km002ezb.jpg` ja `Mobile_police_in_action_1966_(JOKAVN4A2G58-1).tif`. Suikat on tehty
 käyttäjän kahdesta valokuvasta (2026-12-22), jotka eivät ole repossa. Leijonakilpi ja seppele on piirretty itse yksinkertaistettuina.
 
+Poliisin virkapuku (`virkapuku.gd`) on tehty itse. Lähteinä käytetty Poliisimuseon sivustoa Virkapukuhistoria (sisäasiainministeriön
+päätös 1057/1993, `https://www.virkapukuhistoria.fi/1990/1993-1057/`, ja paidat, `https://www.virkapukuhistoria.fi/paidat/`).
+Museon kuvia ei ole pelissä eikä repossa. Hihamerkki, laatat ja olkalaatat on piirretty itse yksinkertaistettuina.
+
 Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
 `Pajatso.JPG` (CC BY 4.0) ja `Payazzo.jpg` (CC BY-SA 4.0, molemmat Santeri Viinamäki), `Pajatso_Forum_Marinum.JPG`,
 `NSM_Prestige_2_Jukebox.jpg` ja `NSM_Prestige_2_Jukebox_2.jpg` (public domain). Malleissa ei ole valmistajien merkkejä.
@@ -184,6 +189,21 @@ Mallit on tehty koodilla; esikuvina käyttäjän lähettämät tuotekuvat (kalja
 Kaljakypärän kuosi on yleinen sinivalkoinen vinoruutu ilman vaakunaa. Sankoissa ja laatikossa on kauppojen ja oluen
 nimet (Puuilo, Tokmanni, Karhu) pelkkänä tekstinä järjestelmäfontilla; logoja ei ole käytetty. Nimet ovat omistajiensa
 tavaramerkkejä.
+
+Laavun porukan vaatteet ja tarvikkeet (`scripts/porukan_varusteet.gd`, `porukan_asu.gd`, `lakit.gd`): kaikki mallit ja kuosit on tehty
+koodilla. Sandels-laatikon, -salkun ja -tölkin painokuva (`assets/porukka/`, `tools/porukka_painatus.py`) on oma kaiverrustyylinen piirros
+(kenraali, kuusimetsä ja kirkko), ei jäljennös etiketistä. Sandels on omistajansa tavaramerkki. Esan kartta on keksitty.
+
+Pullot ja tölkit (`scripts/juomat.gd`, `assets/juomat/`, `tools/juomat_painatus.py`): mallit, etiketit ja varjostimet ovat omaa työtä, ja
+merkit ovat pelin omia. Mitat ja muodot on katsottu museoesineistä ja tuotetiedoista, kuvia ei ole kopioitu: 0,33 l vakiopullo
+(Väinö Paasonen 1953, Karhulan lasitehdas 1968, Kymenlaakson museo KarhE1304:1, Finna, CC BY 4.0), 0,5 l viinapullo (Riihimäen Lasi,
+Keski-Suomen museo, Finna `ksm.158470062728000`) ja 0,33 l juomatölkki (66 × 115 mm, tölkkivalmistajien mitat).
+
+Juomalasit (`scripts/juomalasit.gd`, `assets/juomat/lasi_*.png`): mallit, painatukset ja varjostimet ovat omaa työtä. Mitat ja muodot on
+katsottu museoesineistä Finnassa (kaikki CC BY 4.0, kuvia ei ole kopioitu eikä ladattu): 12-särmäinen puolen litran tuoppi 1990–93
+(Satakunnan museo, `satakunnanmuseo.08B4CBB7-CD48-40F9-AFF2-4F11020585F0`), olutlasi (Turun kaupunginmuseo, `tmk.175213862840000`),
+punaviinilasi (`tmk.175325498650500`), kuohuviinilasi (`tmk.175326347989200`) ja rengaskuvioinen juomalasi (Aino Aalto,
+`ekm.173342255579200`). Kolalasin kellomuoto on tehty yleistiedon mukaan ilman yksittäistä lähdettä.
 
 EU-tukihakemuksen lomake (`eu_lomake_game.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Sen kulmassa on koodilla
 piirretty Euroopan lippu (kaksitoista keltaista tähteä sinisellä pohjalla), jota saa käyttää, kun käyttö ei anna

@@ -8,6 +8,7 @@ extends Node3D
 
 signal finished(bag: Array, moose: bool)
 
+const Roiskeet := preload("res://scripts/roiskeet.gd")
 const B := preload("res://scripts/build.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Riista := preload("res://scripts/riista.gd")
@@ -204,6 +205,11 @@ func _shoot() -> void:
 			_kill(best)
 	else:
 		_say(MISS_LINES.pick_random(), 1.5)
+		# Hauliparvi lehvistöön: oksanpätkiä ja lehtiä tähtäyskohdasta.
+		var pudotus := to_local(o + fwd * 9.0)
+		Roiskeet.palat3d(self, pudotus, Color(0.3, 0.42, 0.16), 14, 1.6, Vector3(0.09, 0.01, 0.05), Vector3.UP)
+	# Ruudinsavu piipun suulla.
+	Roiskeet.polly3d(self, to_local(o + fwd * 1.3 - _cam.global_transform.basis.y * 0.12), Color(0.8, 0.8, 0.78), 16, 0.9, 0.05, false, 0.4, 1.1)
 	# Laukaus säikäyttää lähistön eläimet.
 	for a in _animals:
 		if a.state in ["walk", "pause"] and a.pos.distance_to(_eye) < 38.0:
@@ -220,6 +226,12 @@ func _kill(a: Dictionary) -> void:
 		_finish("HIRVI!? Ei meillä oo hirvilupaa! Santtu ei tykkää tästä yhtään.")
 		return
 	bag.append(a.kind)
+	var osuma: Vector3 = a.pos + Vector3(0, sp.cy * SIZE, 0)
+	if a.kind == "janis":
+		Roiskeet.polly3d(self, osuma, Color(0.66, 0.6, 0.5), 18, 1.4, 0.05, false, -4.0, 0.9)
+	else:  # linnusta pöllähtää höyheniä
+		var sulka: Color = {"riekko": Color(0.95, 0.94, 0.9), "metso": Color(0.16, 0.17, 0.2)}.get(a.kind, Color(0.6, 0.64, 0.72))
+		Roiskeet.palat3d(self, osuma, sulka, 26, 2.0, Vector3(0.12, 0.006, 0.04), Vector3.UP)
 	Sfx.palaute("onnistuminen")
 	_say("%s – %s" % [sp.nom.capitalize(), HIT_LINES.pick_random()], 2.2)
 
@@ -336,8 +348,7 @@ func _asento(a: Dictionary) -> void:
 
 ## Kaadettu eläin kellahtaa kyljelleen (k 0..1) ja jää maan pinnalle, ei puoliksi maan sisään.
 func _kaatunut(kind: String, node: Node3D, k: float) -> void:
-	node.rotation.z = k * PI / 2.0
-	(node.get_node("Body") as Node3D).position.x = Riista.PUOLI[kind] * k
+	Riista.kaada(node, kind, k)
 
 
 # --- Loppu -----------------------------------------------------------------------------

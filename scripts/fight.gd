@@ -3,6 +3,7 @@ extends Node3D
 ## Areena on kaukana kartan ulkopuolella; main.gd käynnistää start()-kutsulla ja kuuntelee finished-signaalia.
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Fighter := preload("res://scripts/fighter.gd")
 const Looks := preload("res://scripts/looks.gd")
 
@@ -615,8 +616,10 @@ func spawn_can(owner: Node3D) -> void:
 	var node := Node3D.new()
 	add_child(node)
 	node.position = owner.position + Vector3(owner.facing * 0.6, 1.6, 0)
-	B.mesh(node, B.cyl(0.05, 0.05, 0.18, 12), Vector3.ZERO, Color(0.85, 0.78, 0.2))
-	B.mesh(node, B.cyl(0.05, 0.05, 0.02, 12), Vector3(0, 0.09, 0), Color(0.75, 0.75, 0.78))
+	var can := Juomat.tee("tolkki:kontio", {"seg": 20})  # hieman oikeaa isompi, jotta lentävä tölkki erottuu
+	can.scale = Vector3.ONE * 1.5
+	can.position.y = -Juomat.korkeus("tolkki") * 0.75  # pyörii keskikohtansa ympäri
+	node.add_child(can)
 	_cans.append({"node": node, "vel": Vector2(owner.facing * 9.0, 2.0), "owner": owner, "dodge": "", "spent": false})
 	Sfx.play("whoosh", -2.0, 1.3)
 
