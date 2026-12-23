@@ -1765,7 +1765,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   autohallit ja katokset, Lippukenttä kolmella lipputangolla, Prikaatinkenttä juoksuratoineen, Prikaatintie ja
   sisätiet. Maasto MML:n korkeusmallista (harju, 35 m korkeuseroa). Talojen räystäs- ja harjakorkeudet ja kattomuodot (tasa-, harja- ja aumakatto suorakulmaisille pohjille) sekä puiden paikat, pituudet ja lajit (mänty, kuusi, koivu) MML:n laserkeilauksesta 2020. Portilla kyltti KAINUUN PRIKAATI
   tiilimuurissa, puna-valkoinen vartiopuomi, PÄÄPORTTI-kyltti, vartiosto ja vartiomies maastopuvussa baretti päässä ja
-  kivääri olalla: seisoo levossa ja ottaa asennon, kun tulija on lähellä (`sulkeis.gd`). **Aita:** varuskunta-alue on aidattu OSM:n aitalinjojen mukaan (2,1 m verkkoaita, piikkilangat,
+  rynnäkkökivääri olalla hihnasta: seisoo levossa, ottaa asennon ja kääntää katseen tulijaan, kun tämä on lähellä (`sulkeis.gd`). **Aita:** varuskunta-alue on aidattu OSM:n aitalinjojen mukaan (2,1 m verkkoaita, piikkilangat,
   tolpat 3 m välein; kulkee vartioston kautta portin poikki ja Prikaatinkentän itälaitaa). Portin aukko on suljettu
   (puomi, pyörätien verkkoportti): sisään ja ulos pääsee vain vartiomiehen kautta (E aukon ulko- tai sisäpuolella).
   Sotilaskodissa munkkikahvit (2 mk), Hoikanhovi vain varusmiehille.
@@ -1812,9 +1812,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   (VALATILAISUUS PE JA LA KLO 12) perjantaisin ja lauantaisin klo 12–15, kerran päivässä, ei humalassa. Pelataan
   pelimaailmassa lipputankojen edessä: kaksi seitsemän miehen riviä maastopuvuissa (pelaaja eturivissä), komentaja
   puhujanpöntössä, valan esilukija mikrofonilla, lippuvartio Suomen lipun kanssa ja omaiset katsomossa rivistön takana
-  (Reiska mukana). Neljä osaa: (1) ASENTO-komento, (2) komentajan puhe (28 s): tuulenpuuskat huojuttavat, vasen/oikea
+  (Reiska mukana). Neljä osaa: (1) ASENTO-komento ja kunnianosoitus (HUOMIO, KATSE OIKEAAN – PÄIN: komentaja tervehtii,
+  joukko vastaa; KATSE ETEEN – PÄIN), (2) komentajan puhe (28 s): tuulenpuuskat huojuttavat, vasen/oikea
   korjaa ja mittari näyttää huojunnan ja tuulen suunnan; yli reunan = horjahdus; kahdesti vierustoveri kuiskii ja nauru
-  pidätetään taakse-näppäimellä 1,5 sekunnissa, (3) vala: esilukija lukee säkeen ja joukko toistaa, kahdeksan säettä;
+  pidätetään taakse-näppäimellä 1,5 sekunnissa, (3) vala paljain päin (LAKKI – PÄÄSTÄ, lopuksi LAKKI – PÄÄHÄN): esilukija lukee säkeen ja joukko toistaa, kahdeksan säettä;
   toiminto pidetään pohjassa vain joukon vuorolla (aikajana näyttää vuorot, esilukijan päälle huutaminen on virhe),
   (4) KÄÄNNÖS VASEMPAAN – PÄIN ja TAHDISSA – MARS (valmistava osa ja toimeenpano-osa kuten sulkeisissa: ennakointi ja
   väärä näppäin ovat virheitä) ja osasto marssii kenttälounaalle ja pysähtyy. Rivistö, komentaja, esilukija ja
@@ -1859,13 +1860,17 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   pelin omia. Testi `--scene=ammunta`.
 - **Kertausharjoitus: sulkeiset (`sulkeiset_game.gd`, main.gd `_start_sulkeiset`):** takakentän sulkeiskentällä arkisin
   klo 8–16, kerran päivässä. Pelataan pelimaailmassa: kahdeksan reserviläisen rivi (pelaaja kuudes vasemmalta) ja
-  kersantti edessä. Komennot Sulkeisjärjestysoppaan (SULKOPAS 2016) muodoissa: ASENTO, LEPO, KÄÄNNÖS OIKEAAN – PÄIN,
+  kersantti edessä. Ohjelmia on viisi, ja seuraava tulee vuoroon, kun edellinen on suoritettu: (1) perusliikkeet,
+  (2) ojennus, lakkiotteet, rukousasento ja luutnantin tervehtiminen, (3) aseotteet rynnäkkökiväärillä, (4) kaarto ja
+  tahtijuoksu parijonossa, (5) muodonmuutokset, poistuminen ja järjestyminen. Perusliikkeiden komennot Sulkeisjärjestysoppaan (SULKOPAS 2016) muodoissa: ASENTO, LEPO, KÄÄNNÖS OIKEAAN – PÄIN,
   KÄÄNNÖS VASEMPAAN – PÄIN, TÄYSKÄÄNNÖS VASEMPAAN – PÄIN, TAHDISSA – MARS, OSASTO – SEIS. Asennot ja liikkeet ovat oppaan
   mukaiset (`sulkeis.gd`, [sulkeisjarjestys.md](sulkeisjarjestys.md)): asennossa kantapäät yhdessä ja nyrkit reisien
   sivuilla, levossa vasen jalka jalkaterän mitan sivulla, käännös kantapäällä ja jalka viereen, marssi alkaa lyhyellä
   lähtöaskeleella vasemmalla ja käsien ääriasennoilla, ja SEIS annetaan oikean jalan osuessa maahan (vielä askel
   vasemmalla ja oikea viereen). Rivi on pituusjärjestyksessä ja kersantti seisoo asennossa. Liike vasta
-  toimeenpano-osasta: E = asento ja seis, Välilyönti = lepo, ←/→ = käännökset, ↓ = täyskäännös, ↑ = tahdissa mars.
+  toimeenpano-osasta: E = asento ja seis, Välilyönti = lepo, ←/→ = käännökset, ↓ = täyskäännös, ↑ = tahdissa mars
+  (muiden ohjelmien näppäimet ovat ruudun ohjerivillä ja [ohjaus.md](ohjaus.md):ssä). Koko osaston liikkeet (marssi,
+  kaarto, muodot) alkavat pelaajan vastauksesta.
   Valmistavan osan aikana painettu on ennakointi, väärä liike tai yli 1,3 s on virhe, ja kahdesti kersantti jättää
   toimeenpano-osan sanomatta (ansa). Muut kääntyvät pienellä viiveellä, Pelkonen erehtyy joskus. Läpi ≥ 70 % oikein:
   palkka 5 mk ja maine +1 (Kiitettävä ≥ 95 %: +3), kello +1 h, lippu `sulkeiset_lapi`. Testi `--scene=sulkeiset`.

@@ -821,6 +821,29 @@ func set_ik_orient(chain: String, orient: Basis, w: float) -> void:
 		c[7] = w
 
 
+## Ketjun paino (0 = animaatio sellaisenaan, 1 = IK): ketjun kolmen luun kierrot häivytetään animaation ja ratkaisun
+## välillä, kun IK otetaan käyttöön tai päästetään irti liikkeen aikana (esim. marssista juoksuun). Kutsu set_ik:n ja
+## set_ik_orient:n jälkeen joka ruutu; set_ik palauttaa painon ykköseksi.
+func set_ik_weight(chain: String, w: float) -> void:
+	if _ik.has(chain):
+		var c: Array = _ik[chain]
+		if c.size() < 9:
+			c.resize(9)
+		c[8] = clampf(w, 0.0, 1.0)
+
+
+## Päähineen alle painettu tukka (looks.gd _tuck_hair) takaisin omaan muotoonsa, kun lakki on kädessä (vapaa), tai painetuksi,
+## kun se on taas päässä. Verkko, jonka joku muu on sillä välin vaihtanut, jää rauhaan.
+func tukka_vapaaksi(vapaa: bool) -> void:
+	for mi in skeleton.get_children():
+		if not mi is MeshInstance3D or not mi.has_meta("tukka_vapaa"):
+			continue
+		if vapaa and mi.mesh == mi.get_meta("tukka_painettu"):
+			mi.mesh = mi.get_meta("tukka_vapaa")
+		elif not vapaa and mi.mesh == mi.get_meta("tukka_vapaa"):
+			mi.mesh = mi.get_meta("tukka_painettu")
+
+
 ## Avoin kämmen kontaktiin: sormien paikalliset kierrot animaatiosta kohti lepoasentoa (suorat sormet) painolla w,
 ## peukalo puolella painolla (lepoasennossa se sojottaisi kämmenpuolelle). Lr "_l"/"_r"; kutsu joka ruutu otteen ajan,
 ## clear_ik nollaa. Paikallinen kierto kohti lepoa, joten vasen ja oikea ovat peilikuvat ilman etumerkkejä.
@@ -1599,6 +1622,10 @@ func _apply_ik() -> void:
 		var ia := skeleton.find_bone(c[0])
 		var ib := skeleton.find_bone(c[1])
 		var ic := skeleton.find_bone(c[2])
+		var paino := 1.0 if c.size() < 9 or c[8] == null else float(c[8])
+		var ennen: Array = []
+		if paino < 1.0:
+			ennen = [skeleton.get_bone_pose_rotation(ia), skeleton.get_bone_pose_rotation(ib), skeleton.get_bone_pose_rotation(ic)]
 		ik_ratkaise(ia, ib, ic, to_skel * c[3], to_skel * c[4])
 		var tw: Basis = c[5]
 		if tw != Basis():
@@ -1609,6 +1636,10 @@ func _apply_ik() -> void:
 			var want: Basis = to_skel.basis.orthonormalized() * (c[6] as Basis)
 			var q := gc.basis.orthonormalized().get_rotation_quaternion().slerp(want.get_rotation_quaternion(), clampf(float(c[7]), 0.0, 1.0))
 			_set_global_rot(ic, Basis(q))
+		if paino < 1.0:
+			var luut := [ia, ib, ic]
+			for k in 3:
+				skeleton.set_bone_pose_rotation(luut[k], (ennen[k] as Quaternion).slerp(skeleton.get_bone_pose_rotation(luut[k]), paino))
 
 
 ## Kahden luun IK luurangon avaruudessa (_apply_ik, Liiketyyli): ketju ia -> ib -> ic kurottaa ic:n kohteeseen t ja
