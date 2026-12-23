@@ -4295,6 +4295,7 @@ const PITSA_PRICE := 16.0
 var pitsa_day := -1
 var pitsa_best := PitsaGame.ENNATYS
 var pitsa_best_name := "Rane"
+var pitsa_kuva := false  # voitettu ainakin kerran: polaroid sankaritaululla
 var _pitsa: Node3D
 var _lotto_kup: CanvasLayer
 var _lotto_draw: Node3D
@@ -14279,7 +14280,8 @@ func _on_pitsa_done(r: Dictionary) -> void:
 			msg += " Uusi ennätys: %s rikki." % pitsa_best_name
 			pitsa_best = r.aika
 			pitsa_best_name = "Santtu"
-		siitari_int.set_pitsa_taulu(pitsa_best, pitsa_best_name)
+		pitsa_kuva = true
+		siitari_int.set_pitsa_taulu(pitsa_best, pitsa_best_name, pitsa_kuva)
 		_show_message(msg, 5.0)
 	else:
 		money -= PITSA_PRICE
@@ -18619,7 +18621,8 @@ func _load_game() -> void:
 	pitsa_day = int(pz.get("paiva", -1))
 	pitsa_best = float(pz.get("ennatys", PitsaGame.ENNATYS))
 	pitsa_best_name = str(pz.get("nimi", "Rane"))
-	siitari_int.set_pitsa_taulu(pitsa_best, pitsa_best_name)
+	pitsa_kuva = bool(pz.get("kuva", pitsa_best_name != "Rane"))  # vanha tallennus: ennätys on omissa nimissä
+	siitari_int.set_pitsa_taulu(pitsa_best, pitsa_best_name, pitsa_kuva)
 	_ammunta_day = cfg.get_value("paivarajat", "ammunta", -1)
 	_sulkeiset_day = cfg.get_value("paivarajat", "sulkeiset", -1)
 	_sulkeiset_kerta = cfg.get_value("paivarajat", "sulkeiset_kerta", 0)
@@ -18790,7 +18793,7 @@ func _save_game_kirjoita() -> void:
 	cfg.set_value("paivarajat", "tv_lahetys", _tv_day)
 	cfg.set_value("paivarajat", "kokko", _kokko_day)
 	cfg.set_value("veikkaus", "lotto", {"rivi": lotto_rivi, "paiva": lotto_day})
-	cfg.set_value("siitari", "pitsahaaste", {"paiva": pitsa_day, "ennatys": pitsa_best, "nimi": pitsa_best_name})
+	cfg.set_value("siitari", "pitsahaaste", {"paiva": pitsa_day, "ennatys": pitsa_best, "nimi": pitsa_best_name, "kuva": pitsa_kuva})
 	cfg.set_value("paivarajat", "ammunta", _ammunta_day)
 	cfg.set_value("paivarajat", "sulkeiset", _sulkeiset_day)
 	cfg.set_value("paivarajat", "sulkeiset_kerta", _sulkeiset_kerta)

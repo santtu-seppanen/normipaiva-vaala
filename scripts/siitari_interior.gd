@@ -854,9 +854,11 @@ func lavalle(looks: Array) -> void:
 ## Pitsahaasteen sankaritaulu takaseinällä hedelmäpelin ja jukeboksin välissä (pitsa_game.gd, main.gd päivittää).
 var _pitsa_taulu: Node3D
 var _pitsa_text := ["1.12", "Rane"]
+var _pitsa_kuva := false  # pelaajan polaroid taulun alla (voitettu haaste)
 
 
-func set_pitsa_taulu(aika: float, nimi: String) -> void:
+func set_pitsa_taulu(aika: float, nimi: String, kuva := false) -> void:
+	_pitsa_kuva = kuva
 	_pitsa_text = ["%d.%02d" % [floori(aika / 60.0), floori(fmod(aika, 60.0))], nimi]
 	if built:
 		_build_pitsa_taulu()
@@ -870,12 +872,25 @@ func _build_pitsa_taulu() -> void:
 	var plate := B.sign_plate(_pitsa_taulu, "PITSAHAASTE\nperhepitsa 1,5 min\nENNÄTYS %s  %s" % _pitsa_text,
 		Color(0.12, 0.1, 0.08), Color(1.0, 0.85, 0.4), 0.1, 18, Color(0.75, 0.2, 0.12))
 	plate.position = Vector3(3.0, 1.66, -HALF.y + 0.12)  # SIITARI-kyltin alla (kyltti y 2,0..2,7)
-	# Polaroidit sankareista taulun alla (valkoinen kehys, ruskeasävyinen kuva).
-	for i in 4:
-		var px := 2.6 + i * 0.27
-		B.mesh(_pitsa_taulu, B.boxm(Vector3(0.2, 0.24, 0.01)), Vector3(px, 1.22, -HALF.y + 0.11), Color(0.96, 0.95, 0.92))
-		B.mesh(_pitsa_taulu, B.boxm(Vector3(0.18, 0.17, 0.012)), Vector3(px, 1.25, -HALF.y + 0.118),
-			Color(0.55, 0.4, 0.3).lerp(Color(0.8, 0.55, 0.35), i * 0.25))
+	# Polaroidit sankareista taulun alla (tools/pitsa_polaroidit.gd): neljä vanhaa sankaria ja pelaaja, kun hän on
+	# voittanut haasteen.
+	var kuvat := StandardMaterial3D.new()
+	kuvat.albedo_texture = load("res://assets/pitsa_polaroidit.png")
+	kuvat.roughness = 0.35
+	for i in 5 if _pitsa_kuva else 4:
+		var kehys := B.mesh(_pitsa_taulu, B.boxm(Vector3(0.2, 0.24, 0.006)), Vector3(2.5 + i * 0.25, 1.22, -HALF.y + 0.11), Color(0.96, 0.95, 0.92),
+			Vector3(0, 0, [2.0, -3.0, 1.0, -1.5, 3.5][i]))
+		var kuva := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.18, 0.17)
+		kuva.mesh = q
+		var m := kuvat.duplicate() as StandardMaterial3D
+		m.uv1_scale = Vector3(0.2, 1, 1)
+		m.uv1_offset = Vector3(0.2 * i, 0, 0)
+		kuva.material_override = m
+		kuva.position = Vector3(0, 0.02, 0.004)
+		kehys.add_child(kuva)
+		B.mesh(kehys, B.sphere(0.006), Vector3(0, 0.108, 0.005), [Color(0.8, 0.1, 0.1), Color(0.1, 0.3, 0.8), Color(0.9, 0.75, 0.1), Color(0.1, 0.6, 0.2), Color(0.8, 0.1, 0.1)][i])
 
 
 func _build_tables() -> void:

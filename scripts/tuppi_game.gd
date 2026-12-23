@@ -18,6 +18,7 @@ const B := preload("res://scripts/build.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Riemu := preload("res://scripts/riemu.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const CENTER := Vector3(6.0, 0.0, 3.6)  # pöydän keskipiste olohuoneessa (maton keskellä)
 const TABLE_H := 0.72
@@ -445,6 +446,7 @@ func _say(s: int, text: String) -> void:
 		return
 	_bubbles[s] = "%s: %s" % [seats[s].name, text]
 	_bubble_t[s] = 3.2
+	Ilmeet.repliikki(_chars[s], text)
 	if _ui != null:
 		_ui.queue_redraw()
 
