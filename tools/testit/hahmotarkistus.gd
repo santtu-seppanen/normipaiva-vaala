@@ -121,7 +121,7 @@ func _vuoto(ch: Node3D) -> int:
 	mat.set_shader_parameter("peitto_debug", true)
 	for i in 2:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 	var img := get_viewport().get_texture().get_image()
 	mat.set_shader_parameter("peitto_debug", false)
 	var n := 0

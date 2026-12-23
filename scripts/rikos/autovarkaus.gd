@@ -68,6 +68,7 @@ var _delta_ms := 0
 
 
 func setup() -> void:
+	neittavalla = true  # liikenneautot, tie ja Roivainen ovat aktiivisella kartalla (mt.world): Vaalan karttaa ei tarvita
 	_hud = TahdetHud.new()
 	_hud.game = game
 	game.add_child(_hud)
@@ -365,6 +366,8 @@ func _kolarit(delta: float) -> void:
 
 ## Jahtaaja (Roivainen) seuraa tähtiä: vauhti, näkyvyys, kuminauha ja pako.
 func _jahti(delta: float) -> void:
+	if _roivainen != null and is_instance_valid(_roivainen) and _roivainen.vaala != game.mopo_trip.world:
+		_luo_roivainen()  # kartta vaihtui rajalla kesken jahdin: vanhan kartan tie ja maasto eivät päde uudella
 	var ajajat := _jahtaajat()
 	nakyy = false
 	for a in ajajat:
@@ -549,8 +552,7 @@ func _kuva(suffix: String) -> void:
 		if a.begins_with("--shot="):
 			path = a.substr(7).replace(".png", "_autovarkaus%s.png" % suffix)
 	await _tf(3)
-	await RenderingServer.frame_post_draw
-	game.get_viewport().get_texture().get_image().save_png(path)
+	await load("res://tools/testit/ruutu.gd").kuva(game, path)  # myös --nopea-ajossa
 	print("AUTOVARKAUS kuva " + path)
 
 
@@ -596,6 +598,30 @@ func testi(_arg: String) -> void:
 	print("AUTOVARKAUS testi valmis, %d vikaa" % _vikoja)
 
 
+## Kartan vaihto kesken jahdin (raja B) ja takaisin: Roivainen tulee perässä uuden kartan tielle.
+func _testi_raja(mt: Node3D, mp: Node3D) -> void:
+	var kotona: Transform3D = mp.transform
+	for alue: String in ["vaala", "neittava"]:
+		var w: Node3D = mt.world_node(alue)
+		if alue == "vaala":
+			var i: int = w.nearest(w.siitari_door)[0]
+			mp.position = w.road_pos(maxi(i, 100)) + Vector3.UP * 0.4
+		else:
+			mp.transform = kotona
+		mp.velocity = Vector3.ZERO
+		mt.set_world(alue)
+		await _tf(4)
+		if _roivainen == null or not is_instance_valid(_roivainen):
+			_vika("raja %s: jahti päättyi" % alue)
+			return
+		var rp: Vector3 = _roivainen.position
+		var ero: float = rp.y - w.h(rp.x, rp.z)
+		var tielle: float = w.nearest(rp)[1]
+		print("AUTOVARKAUS raja %s: Roivainen %.0f m päässä, %.2f m maasta, %.1f m tiestä" % [alue, rp.distance_to(mp.position), ero, tielle])
+		if _roivainen.vaala != w or absf(ero) > 1.0 or tielle > 6.0 or rp.distance_to(mp.position) > 250.0:
+			_vika("raja %s: Roivainen ei ole uuden kartan tiellä" % alue)
+
+
 func _testi_vaala() -> void:
 	if game.player != game.walker_out:
 		game._toggle_mount()
@@ -635,6 +661,8 @@ func _testi_vaala() -> void:
 	if not autossa or not mp.car or game.player != mp or _roivainen == null:
 		_vika("Vaala: kaappaus")
 	await _kuva("_vaala_kaappaus")
+	if _roivainen == null:
+		return  # kaappaus ei alkanut: vika on jo kirjattu, loppua ei voi mitata
 	# Roivaisen lähestyminen ja nopeus: enintään 6 s tai kunnes 20 m päässä. Pelaaja seisoo paikallaan, joten 5 tähden
 	# Roivainen (n. 74 m:stä) ehtisi muuten pidättää hänet jo n. 4 s:ssa, jolloin jahti päättyy ja _roivainen on null.
 	var d0: float = _roivainen.global_position.distance_to(mp.global_position)
@@ -666,6 +694,9 @@ func _testi_vaala() -> void:
 	var rp: Vector3 = _roivainen.global_position + Vector3(0, 0.8, 0)
 	await _lahikuva("_roivainen_sivulta", rp, _roivainen.global_basis * Vector3(1, 0.25, -0.5), 7.0)
 	_roivainen.process_mode = Node.PROCESS_MODE_INHERIT
+	await _testi_raja(mt, mp)
+	if _roivainen == null or not is_instance_valid(_roivainen):
+		return
 	# Kiinni: pidätys, mopo takaisin paikalleen.
 	_roivainen.position = mt.to_local(mp.global_position + fwd * 2.0)
 	await _odota(3.0, func() -> bool: return game.state == "cutscene")

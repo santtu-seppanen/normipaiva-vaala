@@ -42,7 +42,7 @@ func _ready() -> void:
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 
 
 func _shot(tag: String, pos: Vector3, look: Vector3) -> void:
