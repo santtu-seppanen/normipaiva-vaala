@@ -3,6 +3,7 @@ extends RefCounted
 
 const Lukko := preload("res://scripts/lukko.gd")
 const Character := preload("res://scripts/character.gd")
+const ClothFit := preload("res://scripts/cloth_fit.gd")
 const B := preload("res://scripts/build.gd")
 const MpfbRig := preload("res://scripts/mpfb_rig.gd")
 const MpfbParta := preload("res://scripts/mpfb_parta.gd")
@@ -232,13 +233,13 @@ const POJAT := [
 ## Kaupan edustan mummot (kettukarkit taskussa): suomalaisen mummon esikuvan mukaan tiivis valkoinen permanentti,
 ## villatakki, polvipituinen hame ja ruskeat sukkahousut (shorts_y polvessa, bare_skin = sukkahousut)
 ## tai housut ja kävelykengät (kaikilla "shoe": "kavelykenka", kolmannella mokka: shoe_rough). Kaksi ensimmäistä istuu penkillä, kolmas seisoo rollaattorin takana kävelytakissa
-## ja huopahatussa. Asusteet (perm, hat, skirt, lap_skirt) rakentaa mummot.gd.
+## ja huopahatussa. Asusteet (hat, coat_hem) rakentaa mummot.gd.
 const MUMMOT := [
 	{"model": "female", "shirt": Color(0.56, 0.36, 0.55), "pants": Color(0.32, 0.24, 0.2), "shoes": Color(0.22, 0.14, 0.1),
-		"shoe": "kavelykenka", "hair": "", "perm": Color(0.93, 0.92, 0.9), "lap_skirt": true, "shorts_y": 0.5,
+		"shoe": "kavelykenka", "hair": "", "perm": Color(0.93, 0.92, 0.9), "kaulus": true, "skirt": Color(0.32, 0.24, 0.2), "skirt_sit": true, "shorts_y": 0.62,
 		"bare_skin": Color(0.62, 0.48, 0.4), "hair_color": Color(0.85, 0.85, 0.83), "height": 1.56,
 		"skin": Color(1.0, 0.9, 0.86), "bulk": 0.35, "belly": 0.3, "shoulders": -0.4, "muscle": -1.0},
-	{"model": "female", "shirt": Color(0.36, 0.5, 0.66), "pants": Color(0.4, 0.4, 0.42), "shoes": Color(0.15, 0.12, 0.1),
+	{"model": "female", "shirt": Color(0.36, 0.5, 0.66), "kaulus": true, "tuck": true, "pants": Color(0.4, 0.4, 0.42), "shoes": Color(0.15, 0.12, 0.1),
 		"shoe": "kavelykenka", "hair": "", "perm": Color(0.78, 0.78, 0.8), "hair_color": Color(0.75, 0.75, 0.75), "height": 1.6,
 		"skin": Color(1.0, 0.9, 0.86), "bulk": 0.15, "belly": 0.2, "shoulders": -0.4, "muscle": -1.0},
 	{"model": "female", "shirt": Color(0.66, 0.58, 0.44), "pants": Color(0.2, 0.24, 0.32), "shoes": Color(0.12, 0.1, 0.1),
@@ -346,12 +347,6 @@ const KATJA := {"kuka": "katja",
 	"skin": Color(0.98, 0.86, 0.78), "curves": 1.0, "bust": 2.7, "long_hair": true, "shoe": "saapas",
 	"tyyli": "viehkea",  # liiketyyli täydellä painolla: keinuva kävely ja seisonta paino yhdellä jalalla (docs/liiketyyli.md)
 }
-## Sandels-päkkirinkan värit esikuvan (Sandels 4,7 % 24-pakkaus, käyttäjän kuva) mukaan: kermanvalkoinen pahvi,
-## mustat kaiverrusviivat (kenraalin muotokuva, kirkko, kuusimetsä, pelto) ja oliivinkultainen "Sandels" mustin
-## ääriviivoin. Pakkauksen taidetta ei käytetä kuvana: ulkonäkö on mallinnettu.
-const SANDELS_BOX := Color(0.95, 0.9, 0.72)
-const SANDELS_INK := Color(0.08, 0.07, 0.05)
-const SANDELS_GOLD := Color(0.62, 0.58, 0.2)
 const JESARI := Color(0.66, 0.68, 0.7)
 
 
@@ -392,6 +387,8 @@ static func make(parent: Node3D, look: Dictionary) -> Node3D:
 		add_fringe(c, look.get("hair_color", Color(0.05, 0.04, 0.04)))
 	if look.get("army", false):
 		add_army_uniform(c, look)
+	if look.has("virkapuku"):
+		load("res://scripts/virkapuku.gd").pue(c, look.virkapuku)  # poliisin virkapaita (load: ei kehää)
 	if look.get("braid", false) and c._mpfb_kind == "":  # MPFB-rungolla letti on osa tukkaa (kampaus.gd)
 		add_braid(c, look.get("hair_color", Color(0.78, 0.5, 0.28)))
 	# Kiharat ja irtosuortuvat vain vanhalle mallille (polkkamittainen Hair_Long). MPFB-rungon tukka on yksi verkko, jonka
@@ -401,7 +398,7 @@ static func make(parent: Node3D, look: Dictionary) -> Node3D:
 	if look.get("long_hair", false) and c._mpfb_kind == "":
 		add_long_hair(c, look.get("hair_color", Color(0.05, 0.04, 0.05)))
 	if look.has("skirt"):
-		add_skirt(c, look.skirt, look.get("skirt_long", false))
+		add_skirt(c, look.skirt, look.get("skirt_long", false), look.get("skirt_sit", false))
 	if look.has("gown"):
 		add_gown(c, look.gown)
 	if look.has("perm_col"):
@@ -893,8 +890,8 @@ static func add_long_hair(c: Node3D, col: Color) -> void:
 
 
 ## Laskostettu hame vartalon mitoista, luustoon sidottuna (hame.gd): polvipituinen, long = nilkkoihin (look.skirt_long).
-static func add_skirt(c: Node3D, col: Color, long := false) -> void:
-	load("res://scripts/hame.gd").lisaa(c, col, long)
+static func add_skirt(c: Node3D, col: Color, long := false, sit := false) -> void:
+	load("res://scripts/hame.gd").lisaa(c, col, long, sit)  # sit = hahmo istuu aina (look.skirt_sit)
 
 
 ## Olkaimeton satiinimekko polviin (Minttu, Jessica Rabbit -tyylinen siluetti omin värein): yläosa maalataan vartaloon
@@ -3322,7 +3319,7 @@ static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin
 		# maksaisi hahmoa kohti enemmän kuin tukan (soittokunta, sotilaat).
 		if (Transform3D(mb, -(mb * origin) - CAP_OFFSET) * src.get_aabb()).end.y < CAP_C.y - 0.12:
 			continue
-		var out := ArrayMesh.new()
+		var pinnat: Array = []
 		var changed := false  # vain verkko, jonka pisteitä painettiin, rakennetaan uudelleen (ei vaatteita, ripsiä)
 		for si in src.get_surface_count():
 			var arr := src.surface_get_arrays(si)
@@ -3383,11 +3380,13 @@ static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin
 			arr[Mesh.ARRAY_VERTEX] = verts
 			if c0.size() > 0:
 				arr[Mesh.ARRAY_CUSTOM0] = c0
-			var fmt: int = (src as ArrayMesh).surface_get_format(si)
-			var keep := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & keep)  # CUSTOM0 säilyy
-			out.surface_set_material(si, src.surface_get_material(si))
+			pinnat.append(arr)
 		if changed:
+			var out := ArrayMesh.new()
+			for si in pinnat.size():
+				# Kaikkien CUSTOM-kanavien muoto säilyy: muuten liukulukukanava (kankaan lepopaikka) hylätään ja pinta jää pois.
+				out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, pinnat[si], [], {}, (src as ArrayMesh).surface_get_format(si) & ClothFit.KANAVAT)
+				out.surface_set_material(si, src.surface_get_material(si))
 			# Lakki voi lähteä päästä (character.gd tukka_vapaaksi): molemmat verkot talteen.
 			if not mi.has_meta("tukka_vapaa"):
 				mi.set_meta("tukka_vapaa", src)

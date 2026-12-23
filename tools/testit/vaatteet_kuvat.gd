@@ -121,6 +121,17 @@ func _rivi(e: Array, c: Node3D) -> void:
 		if mi.visible and (mi.mesh == null or mi.mesh.get_surface_count() == 0):
 			print("VIKA: %s: osassa %s ei ole pintaa" % [e[0], mi.name])
 			vikoja += 1
+			continue
+		# Rikkinäinen piste (NaN, INF) piirtyy repaleisena tai ei lainkaan (sandaalit ja pitkät housut 2026-12-23).
+		if mi.visible and mi.mesh is ArrayMesh:
+			var rikki := 0
+			for s in mi.mesh.get_surface_count():
+				for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+					if not v.is_finite():
+						rikki += 1
+			if rikki > 0:
+				print("VIKA: %s: osassa %s on %d rikkinäistä pistettä" % [e[0], mi.name, rikki])
+				vikoja += 1
 	var kenka := String(look.get("shoe", "-"))
 	var malli: Dictionary = {} if look.has("asu") else Perusvaate.malli(look, c._mpfb_kind)
 	print("VAATE %-20s %-8s paita %s, housut %s, kenkä %s -> %s%s" % [e[0], c._mpfb_kind, malli.get("paita", "asu"), malli.get("housut", "asu"), kenka,
@@ -133,6 +144,9 @@ func _lista() -> Array:
 	var r: Array = []
 	for o: String in Looks.OUTFITS:
 		r.append(["Pelaaja: " + o, "pelaaja", Looks.player(o)])
+	for m: String in ["male", "female"]:  # taneli_interior.gd laulaja ja muut sandaalit pitkien housujen kanssa
+		r.append(["Sandaalit " + m, "sandaalit", {"model": m, "shirt": Color(0.2, 0.55, 0.75), "pants": Color(0.35, 0.33, 0.28),
+			"shoes": Color(0.3, 0.18, 0.1), "shoe": "sandaali", "hair": "Hair_Buns" if m == "female" else "Hair_Buzzed", "height": 1.7}])
 	var t: Node = load("res://tools/testit/ilmeet_hahmot.gd").new()
 	var tunnetut := {}
 	for e: Array in t._lista():

@@ -12,6 +12,12 @@ const VARJO := preload("res://shaders/elain.gdshader")
 ## Puolileveys maassa makaavalle (kaadettu eläin on kyljellään): vartalo nousee sen verran maasta.
 const PUOLI := {"janis": 0.1, "riekko": 0.085, "metso": 0.155, "kyyhky": 0.062, "hirvi": 0.34}
 
+## Kaadetun hirven kaula (V-573): pää kiertyy kaulan ympäri ja painuu maahan, joten alempi sarvi ja leuka lepäävät maan
+## pinnalla eivätkä mene sen sisään. Kulmat on laskettu niin, että kumpikin osuu PUOLI-korkeudelle.
+const KAULA_KIERTO := deg_to_rad(36.0)
+const KAULA_TAIVE := deg_to_rad(8.0)
+const KAULA_NAPA := Vector3(0, 1.6, 0.55)
+
 static var _verkot := {}
 static var _aineet := {}
 
@@ -170,6 +176,45 @@ static func _osa(parent: Node3D, avain: String, tee: Callable, vari := Callable(
 	mi.mesh = _verkot[avain]
 	parent.add_child(mi)
 	return mi
+
+
+## Kaadetun eläimen asento: k 0..1 kellahtaa kyljelleen ja jää maan pinnalle, ei puoliksi maan sisään. Hirvellä kaula kääntyy.
+static func kaada(node: Node3D, laji: String, k: float) -> void:
+	node.rotation.z = k * PI / 2.0
+	var body: Node3D = node.get_node("Body")
+	body.position.x = PUOLI[laji] * k
+	if laji == "hirvi":
+		for mi in body.get_children():
+			if mi is MeshInstance3D and (mi as MeshInstance3D).get_blend_shape_count() > 0:
+				(mi as MeshInstance3D).set_blend_shape_value(0, k)
+
+
+## Verkko, jossa on muotoavain "kaatunut": kaula kierrettynä ja taivutettuna. Pään osat (sarvet, korvat) liikkuvat jäykkinä.
+static func _kaulan_taive(avain: String, mi: MeshInstance3D, jaykka: bool) -> void:
+	var vanha: ArrayMesh = _verkot[avain]
+	if vanha.get_blend_shape_count() == 0:
+		var am := ArrayMesh.new()
+		am.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+		am.add_blend_shape("kaatunut")
+		for i in vanha.get_surface_count():
+			var a := vanha.surface_get_arrays(i)
+			var v: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+			var n: PackedVector3Array = (a[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
+			for k in v.size():
+				var w := 1.0 if jaykka else smoothstep(0.5, 1.02, v[k].z)
+				var b := Basis(Vector3.UP, -KAULA_TAIVE * w) * Basis(Vector3.BACK, -KAULA_KIERTO * w)
+				v[k] = KAULA_NAPA + b * (v[k] - KAULA_NAPA)
+				n[k] = b * n[k]
+			var muoto := []
+			muoto.resize(Mesh.ARRAY_MAX)
+			muoto[Mesh.ARRAY_VERTEX] = v
+			muoto[Mesh.ARRAY_NORMAL] = n
+			if a[Mesh.ARRAY_TANGENT] != null:
+				muoto[Mesh.ARRAY_TANGENT] = a[Mesh.ARRAY_TANGENT]
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [muoto])
+			am.surface_set_material(i, vanha.surface_get_material(i))
+		_verkot[avain] = am
+	mi.mesh = _verkot[avain]
 
 
 ## Selkälinja tiheäksi: pisteet [z, y, puolileveys, ylös, alas], Catmull-Rom jokaiselle luvulle.
@@ -678,7 +723,7 @@ static func _hirvi_vari(p: Vector3, n: Vector3) -> Color:
 
 static func _hirvi(body: Node3D) -> void:
 	var t := _turkki(1.0, 0.03, 0.4)
-	_osa(body, "hirvi/runko", func(m: Muoto) -> void:
+	var runko := _osa(body, "hirvi/runko", func(m: Muoto) -> void:
 		_ruumis(m, HIRVI, t, 28)
 		# Leukaparta ja häntä.
 		_ruumis(m, [[1.1, 1.66, 0.02, 0.05, 0.05], [1.12, 1.58, 0.03, 0.06, 0.055], [1.125, 1.5, 0.024, 0.045, 0.045], [1.115, 1.42, 0.012, 0.02, 0.02], [1.11, 1.39, 0.003, 0.004, 0.004]], t, 14)
@@ -686,13 +731,16 @@ static func _hirvi(body: Node3D) -> void:
 		for s: float in [-1.0, 1.0]:
 			_silma(m, Vector3(s * (HIRVI_SILMA.x - 0.004), HIRVI_SILMA.y, HIRVI_SILMA.z), 0.021, Color(0.12, 0.07, 0.04), s), _hirvi_vari,
 		func(p: Vector3) -> float: return smoothstep(0.35, 0.6, p.z) * smoothstep(1.15, 1.0, p.z))
+	_kaulan_taive("hirvi/runko", runko, false)
 	for s: float in [-1.0, 1.0]:
-		_osa(body, "hirvi/korva%d" % int(s), func(m: Muoto) -> void:
+		var korva := _osa(body, "hirvi/korva%d" % int(s), func(m: Muoto) -> void:
 			_korva(m, Vector3(s * 0.085, 1.845, 1.04), Vector3(s * 0.15, 0.13, -0.07), Vector3(s * 0.55, -0.15, 1), 0.052, t),
 			func(_p: Vector3, n: Vector3) -> Color: return Color(0.2, 0.15, 0.115).lerp(Color(0.45, 0.38, 0.31), smoothstep(0.2, 0.7, n.z)), 1.0)
-		_osa(body, "hirvi/sarvi%d" % int(s), func(m: Muoto) -> void: _lapiosarvi(m, s, _turkki(0.7, 0.03, 0.3)),
+		_kaulan_taive("hirvi/korva%d" % int(s), korva, true)
+		var sarvi := _osa(body, "hirvi/sarvi%d" % int(s), func(m: Muoto) -> void: _lapiosarvi(m, s, _turkki(0.7, 0.03, 0.3)),
 			func(p: Vector3, _n: Vector3) -> Color:
-				return Color(0.36, 0.26, 0.17).lerp(Color(0.78, 0.68, 0.52), smoothstep(0.25, 0.85, absf(p.x) + 0.5 * absf(p.z - 1.12)))).name = "Sarvi%d" % maxi(int(s), 0)
+				return Color(0.36, 0.26, 0.17).lerp(Color(0.78, 0.68, 0.52), smoothstep(0.25, 0.85, absf(p.x) + 0.5 * absf(p.z - 1.12))))
+		_kaulan_taive("hirvi/sarvi%d" % int(s), sarvi, true)
 	var jalka_vari := func(p: Vector3, _n: Vector3) -> Color:
 		return Color(0.19, 0.14, 0.105).lerp(Color(0.5, 0.45, 0.39), smoothstep(-0.2, -0.45, p.y))
 	var sorkka_vari := func(p: Vector3, _n: Vector3) -> Color:

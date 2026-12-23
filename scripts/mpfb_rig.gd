@@ -72,7 +72,7 @@ static func kind_for(look: Dictionary) -> String:
 	var belly := float(look.get("belly", 0.0))
 	var bulk := float(look.get("bulk", 0.0))
 	var shape := "norm"
-	if bool(look.get("old", false)) or look.has("perm_col"):
+	if bool(look.get("old", false)) or look.has("perm_col") or look.has("perm"):  # permanentti = mummo (kampaus.gd)
 		shape = "old"
 	elif belly >= 0.55 or bulk >= 0.45:
 		shape = "heavy"
