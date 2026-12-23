@@ -5,6 +5,7 @@ const Lukko := preload("res://scripts/lukko.gd")
 const Character := preload("res://scripts/character.gd")
 const B := preload("res://scripts/build.gd")
 const MpfbRig := preload("res://scripts/mpfb_rig.gd")
+const MpfbParta := preload("res://scripts/mpfb_parta.gd")
 const PATSAS_METALLI := 0.4  # patsaiden pronssi (pronssiksi, vaala_patsaat.gd bronze_mat)
 const PATSAS_KARHEUS := 0.58
 const Pose := preload("res://scripts/pose.gd")
@@ -52,7 +53,7 @@ static func player(which := "") -> Dictionary:
 	match o:
 		"nahkaliivi":
 			# Kuten Pentti (PENTTI): avonainen ruskea nahkaliivi paljaan karvaisen rinnan päällä, paljaat käsivarret, farkut
-			# mustalla vyöllä, cowboybootsit. Ei Pentin viiksiä eikä ketjua: pelaaja pysyy omana itsenään.
+			# kuviovyöllä ja kultasoljella, cowboybootsit. Ei Pentin viiksiä eikä koruja: pelaaja pysyy omana itsenään.
 			for k in ["tracksuit", "stripe_color"]:
 				look.erase(k)
 			look.merge({"shirt": Color(0.37, 0.205, 0.09), "shine": 0.6, "sleeve_x": 0.18, "vest_open": true, "chest_hair": true,
@@ -122,7 +123,7 @@ const ANNA_LIISA := {
 ## K-Marketin kauppias: juoksukaljojen perään juokseva kung fu -mies (shop_chaser.gd, fight.gd "kauppias").
 const KAUPPIAS := {
 	"shirt": Color(1.0, 0.42, 0.0), "tuck": true, "pants": Color(0.12, 0.12, 0.16), "shoes": Color(0.9, 0.9, 0.92),
-	"shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.55, 0.55, 0.55), "beard": true, "height": 1.86, "belly": 0.3,
+	"shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.55, 0.55, 0.55), "beard": true, "parta": "lyhyt", "height": 1.86, "belly": 0.3,
 	"muscle": 0.4,
 }
 const CASHIER := {
@@ -156,11 +157,11 @@ const TEENS := [
 
 const ARTO := {"kuka": "arto",
 	"shirt": Color(0.62, 0.12, 0.1), "pants": Color(0.22, 0.3, 0.5), "shoes": Color(0.3, 0.22, 0.15),
-	"shoe": "tyokenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.45, 0.38, 0.3), "beard": true, "height": 1.8,
+	"shoe": "tyokenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.45, 0.38, 0.3), "beard": true, "parta": "lyhyt", "height": 1.8,
 }
 const JEMMARI := {
 	"shirt": Color(0.2, 0.3, 0.55), "pants": Color(0.2, 0.3, 0.55), "shoes": Color(0.12, 0.1, 0.08),
-	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.4, 0.3), "beard": true, "height": 1.84, "skin": Color(1.0, 0.85, 0.78), "belly": 0.8, "bulk": 0.35, "shoulders": 0.3,
+	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.4, 0.3), "beard": true, "parta": "sanki", "height": 1.84, "skin": Color(1.0, 0.85, 0.78), "belly": 0.8, "bulk": 0.35, "shoulders": 0.3,
 }
 ## Taksikuski ja Kajaanin baarin kädenvääntäjä (paperitehtaan duunari).
 const TAXI_DRIVER := {
@@ -169,7 +170,7 @@ const TAXI_DRIVER := {
 }
 const TERO := {"kuka": "tero",
 	"shirt": Color(0.95, 0.5, 0.05), "pants": Color(0.15, 0.2, 0.35), "shoes": Color(0.2, 0.15, 0.1),
-	"shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15), "beard": true, "height": 1.88,
+	"shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15), "beard": true, "parta": "taysi", "height": 1.88,
 	"belly": 0.6, "bulk": 0.6, "shoulders": 0.6, "muscle": 0.3,
 }
 ## Sinikka, kylän seksipommi (Siitarissa, siitari_interior.gd): platinablondi, tiimalasivartalo, punainen ysärin
@@ -216,7 +217,7 @@ const MIRKKU := {
 
 const PEKKA := {"kuka": "pekka",
 	"shirt": Color(0.3, 0.36, 0.2), "pants": Color(0.35, 0.33, 0.22), "shoes": Color(0.15, 0.12, 0.1),
-	"shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.35, 0.28, 0.2), "beard": true, "height": 1.78, "shine": 0.2, "belly": 0.65, "bulk": 0.1,
+	"shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.35, 0.28, 0.2), "beard": true, "parta": "lyhyt", "height": 1.78, "shine": 0.2, "belly": 0.65, "bulk": 0.1,
 }
 
 ## Jalkapalloa pelaavat pojat (#29): lyhyitä ja hoikkia.
@@ -249,41 +250,41 @@ const MUMMOT := [
 const SEPPO := {
 	"model": "male", "shirt": Color(0.2, 0.3, 0.5), "tuck": true, "pants": Color(0.12, 0.12, 0.14), "shoes": Color(0.3, 0.2, 0.12),
 	"shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.5, 0.45, 0.4), "height": 1.76,
-	"skin": Color(0.93, 0.74, 0.62), "belly": 0.9, "beard": true,
+	"skin": Color(0.93, 0.74, 0.62), "belly": 0.9, "beard": true, "parta": "lyhyt",
 }
 ## Hongan koulun vahtimestari Reijo (koulu poistui kylän mukana; nyt vain kengat.gd-testissä): harmaa työtakki, mustat työkengät.
 const REIJO := {"kuka": "reijo",
 	"model": "male", "shirt": Color(0.45, 0.48, 0.5), "pants": Color(0.2, 0.22, 0.3), "shoes": Color(0.1, 0.1, 0.1),
 	"shoe": "tyokenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.75, 0.75, 0.75), "height": 1.78,
-	"skin": Color(0.92, 0.74, 0.64), "belly": 0.5, "beard": true,
+	"skin": Color(0.92, 0.74, 0.64), "belly": 0.5, "beard": true, "parta": "taysi",
 }
 ## Aarne, Vaalan sataman muikkukalastaja (keksitty): oranssi paita, kumisaappaat, harmaa tukka ja parta.
 const AARNE := {"kuka": "aarne",
 	"shirt": Color(0.92, 0.45, 0.1), "pants": Color(0.2, 0.22, 0.2), "shoes": Color(0.08, 0.1, 0.08),
-	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "height": 1.76,
+	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "beard": true, "parta": "lyhyt", "height": 1.76,
 	"skin": Color(0.95, 0.76, 0.66), "belly": 0.35,
 }
 ## Raimo, vanha kodan isäntä (kota.gd poistettu): vihreä paita, kumisaappaat, harmaa parta (rasvanappi, hahmokuvat).
 const RAIMO := {"kuka": "raimo",
 	"shirt": Color(0.2, 0.32, 0.2), "tuck": true, "pants": Color(0.22, 0.2, 0.18), "shoes": Color(0.2, 0.15, 0.1), "shoe": "kumisaapas",
-	"hair": "Hair_Buzzed", "hair_color": Color(0.8, 0.8, 0.78), "beard": true, "height": 1.76,
+	"hair": "Hair_Buzzed", "hair_color": Color(0.8, 0.8, 0.78), "beard": true, "parta": "taysi", "height": 1.76,
 	"skin": Color(1.0, 0.88, 0.82), "belly": 0.6, "bulk": 0.1,
 }
 ## Pannu-Sulo, metsän pontikankeittäjä: ruutupaita, maastohousut, harmaa parta.
 const SULO := {"kuka": "sulo",
 	"shirt": Color(0.55, 0.12, 0.1), "tuck": true, "pants": Color(0.25, 0.3, 0.2), "shoes": Color(0.12, 0.1, 0.08),
-	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "hair_color": Color(0.7, 0.7, 0.68), "beard": true, "height": 1.72,
+	"shoe": "kumisaapas", "hair": "Hair_Buzzed", "hair_color": Color(0.7, 0.7, 0.68), "beard": true, "parta": "taysi", "height": 1.72,
 	"skin": Color(1.0, 0.84, 0.78), "belly": 0.45, "bulk": -0.2, "shoulders": -0.3,
 }
 
 ## Pentti (#299): keski-ikäinen viiksimies, avonainen ruskea nahkaliivi paljaan karvaisen rinnan päällä, paljaat käsivarret, farkut vyöllä, cowboybootsit,
-## harveneva tukka. Viikset ja kultaketju: add_pentti. Keksitty hahmo, ei oikea henkilö.
+## harveneva tukka. Vyö ja bootsit ("asu") sekä korut: pentin_asu.gd. Keksitty hahmo, ei oikea henkilö.
 const PENTTI := {"kuka": "pentti",
 	"shirt": Color(0.37, 0.205, 0.09), "shine": 0.6, "sleeve_x": 0.18, "pants": Color(0.125, 0.17, 0.27), "jeans": true,
 	"belt_y": 0.99, "belt_col": Color(0.3, 0.16, 0.07), "shoes": Color(0.34, 0.18, 0.075), "shoe": "saapas", "asu": "pentti", "hair": "Hair_SimpleParted",
 	"hair_color": Color(0.22, 0.15, 0.1), "height": 1.78, "belly": 0.75, "bulk": 0.2, "skin": Color(1.0, 0.86, 0.76),
 	"vest_open": true, "chest_hair": true, "body_hair": Color(0.17, 0.11, 0.07), "bare_skin": Color(0.84, 0.62, 0.48),  # avonainen liivi ja rintakarvat
-	"pentti": true,
+	"pentti": true, "parta": "mursu", "parta_vari": Color(0.2, 0.13, 0.08),
 }
 
 ## Kolmiomittaus (#255): Vaalan Hevari-Tero ja Sivikki-Timo sekä Sytkäri-mätsi Katja; Joni, Esa ja Minttu jäivät poistetusta kohteesta.
@@ -296,13 +297,13 @@ const JONI := {"kuka": "joni",
 ## Esa: erämies: vihreä flanellipaita, maastohousut, ruskea parta ja pitkävartiset saappaat.
 const ESA := {"kuka": "esa",
 	"shirt": Color(0.24, 0.36, 0.2), "flannel": true, "pants": Color(0.33, 0.3, 0.2), "shoes": Color(0.12, 0.1, 0.08),
-	"hair": "Hair_Buzzed", "hair_color": Color(0.42, 0.3, 0.18), "beard": true, "height": 1.83, "belly": 0.2, "bulk": 0.35,
+	"hair": "Hair_Buzzed", "hair_color": Color(0.42, 0.3, 0.18), "beard": true, "parta": "taysi", "height": 1.83, "belly": 0.2, "bulk": 0.35,
 	"shoulders": 0.4, "skin": Color(0.95, 0.76, 0.64), "muscle": 0.2, "shoe": "saapas", "tyyli": "rento",
 }
 ## Hevari-Tero: musta bändipaita, mustat farkut, pitkät hiukset ja parta.
 const HEVARI_TERO := {"kuka": "hevari_tero",
 	"shirt": Color(0.06, 0.06, 0.07), "pants": Color(0.1, 0.1, 0.12), "jeans": true, "shoes": Color(0.05, 0.05, 0.05),
-	"shoe": "saapas", "hair": "Hair_Long", "hair_color": Color(0.2, 0.15, 0.12), "beard": true, "height": 1.82, "belly": 0.55, "bulk": 0.2,
+	"shoe": "saapas", "hair": "Hair_Long", "hair_color": Color(0.2, 0.15, 0.12), "beard": true, "parta": "taysi", "height": 1.82, "belly": 0.55, "bulk": 0.2,
 	"skin": Color(0.97, 0.84, 0.76), "long_hair": true,
 }
 ## Sivikki-Timo: punainen tuulitakki kuin Hondan värit, farkut, valkoiset lenkkarit.
@@ -362,7 +363,7 @@ static func pronssiksi(fig: Node3D, vari: Color) -> void:
 		var sm := mi.material_override as ShaderMaterial
 		if MpfbRig.mesh_key(mi).begins_with("eyelashes"):
 			mi.visible = false
-		elif sm != null and sm.shader.resource_path.ends_with("/mpfb_hair.gdshader"):
+		elif sm != null and (sm.shader.resource_path.ends_with("/mpfb_hair.gdshader") or sm.shader.resource_path.ends_with("/mpfb_parta.gdshader")):
 			sm.set_shader_parameter("color", vari)
 			sm.set_shader_parameter("metalli", PATSAS_METALLI)
 			sm.set_shader_parameter("karheus", PATSAS_KARHEUS)
@@ -381,7 +382,7 @@ static func make(parent: Node3D, look: Dictionary) -> Node3D:
 		c.set_tyyli(look.tyyli, look.get("tyyli_paino", 1.0))  # liiketyyli (liiketyyli.gd)
 	if look.get("glam", false):
 		add_glam(c, look.get("glam_hat", true))
-	if look.get("chaplin", false):
+	if look.get("chaplin", false) and c._mpfb_kind == "":  # MPFB-hahmolla viikset tulevat kasvojen verkosta (mpfb_parta.gd)
 		add_chaplin(c)
 	if look.get("fringe", false):
 		add_fringe(c, look.get("hair_color", Color(0.05, 0.04, 0.04)))
@@ -411,6 +412,9 @@ static func make(parent: Node3D, look: Dictionary) -> Node3D:
 ## Pentti (#299, rikos/pentti.gd): 80-luvun tuuheat mursunviikset suupielistä alas ja kultaketju avonaisen nahkaliivin
 ## kaula-aukossa. Mitat pääluun lepopaikasta kuten add_chaplin.
 static func add_pentti(c: Node3D) -> void:
+	if c._mpfb_kind != "":  # mursunviikset kasvojen verkosta (look.parta, mpfb_parta.gd), ketju, kello ja sormukset pentin_asu.gd
+		load("res://scripts/pentin_asu.gd").korut(c)
+		return
 	var hair := Color(0.2, 0.13, 0.08)
 	var m := Node3D.new()
 	# Viikset: leveä paksu harja ylähuulen päällä, päät roikkuvat suupielistä leuan tasolle.
@@ -422,16 +426,37 @@ static func add_pentti(c: Node3D) -> void:
 	for k in 9:  # karvan suunta: tummemmat urat alaspäin
 		var ux := -0.028 + k * 0.007  # ura seuraa harjan kaarevaa etupintaa (reunoilla harja on ohuempi)
 		B.mesh(m, B.boxm(Vector3(0.0014, 0.013, 0.002)), Vector3(ux, 0.001, -0.011 * sqrt(1.0 - pow(ux / 0.036, 2.0)) + 0.0006), hair.darkened(0.25))
-	c.attach("Head", m, Vector3(0, 0.038, -0.116))  # ylähuulen pinnassa kuten valeasun viikset (V-39: -0,1 jäi kasvojen sisään)
-	# Kultaketju ja riipus, kultakello, ranneketju ja sormukset (pentin_asu.gd).
-	load("res://scripts/pentin_asu.gd").korut(c)
+	c.attach("Head", m, Vector3(0, 0.038, -0.116))
+	var gold := B.mat(Color(0.95, 0.76, 0.3)).duplicate() as StandardMaterial3D
+	gold.metallic = 0.95
+	gold.roughness = 0.22
+	# Paksu kultaketju kaulassa.
+	var ch := MeshInstance3D.new()
+	var tmc := TorusMesh.new()
+	tmc.inner_radius = 0.068
+	tmc.outer_radius = 0.075
+	tmc.rings = 24
+	tmc.ring_segments = 5
+	ch.mesh = tmc
+	ch.material_override = gold
+	ch.scale = Vector3(1.0, 1.0, 0.85)
+	ch.rotation.x = deg_to_rad(-18)
+	c.attach("neck_01", ch, Vector3(0, -0.035, -0.012))
 
 
 ## Valeasu (getaway-video #77): pilottilasit (add_pilotit, kultasankaiset, tummat linssit) ja tuuheat tekoviikset.
-## Viiksien mitat pääluun lepopaikasta kuten add_pentti (kasvot -Z). Palauttaa liitokset (poisto).
+## Viiksien mitat pääluun lepopaikasta kuten add_pentti (kasvot -Z). Palauttaa liitokset (poista_valeasu).
 static func add_valeasu(c: Node3D) -> Array:
 	var out: Array = []
 	out.append(add_pilotit(c))
+	var oma: MeshInstance3D = c.skeleton.get_node_or_null("Parta") if c._mpfb_kind != "" else null
+	var vm := MpfbParta.hahmolle(c, "viikset", Color(0.12, 0.08, 0.05))
+	if vm != null:
+		if oma != null and oma.get_meta("tyyli") == "pukinparta":  # omat vaaleat viikset eivät saa paistaa tekoviiksien läpi
+			oma.visible = false
+			out.append(MpfbParta.hahmolle(c, "leukaparta", oma.get_meta("vari")))
+		out.append(vm)
+		return out
 	var m := Node3D.new()
 	var hair := Color(0.12, 0.08, 0.05)
 	# Kaksi puoliskoa nenän alta suupieliin, kärjet hieman alas (ei leualle asti).
@@ -445,6 +470,19 @@ static func add_valeasu(c: Node3D) -> Array:
 	# Ylähuuli nenän ja suun välissä: kuvassa lasien keskeltä suuhun n. 4,5 cm (lasit 0,064 silmillä).
 	out.append(c.attach("Head", m, Vector3(0, 0.027, -0.119)))  # keskiosa ylähuulen kaaren päällä
 	return out
+
+
+## Valeasu pois: add_valeasun osat vapautetaan ja hahmon oma parta näkyviin.
+static func poista_valeasu(c: Node3D, osat: Array) -> void:
+	for n: Node in osat:
+		if is_instance_valid(n):
+			n.get_parent().remove_child(n)
+			n.queue_free()
+	var oma: MeshInstance3D = c.skeleton.get_node_or_null("Parta") if c._mpfb_kind != "" else null
+	if oma != null and not oma.visible:
+		oma.visible = true
+		if c.ilmeet != null:
+			c.ilmeet.uudet_osat()
 
 
 ## Pilottiaurinkolasit (valeasu, amatööri-illan esiintymisasu amatoori_asu.gd): pisaranmuotoiset kuperat linssit
@@ -1686,6 +1724,8 @@ static func face_marks(c: Node3D) -> Dictionary:
 ## (ei huulelle asti: huuli liikkuu ilmeissä, viikset eivät). Jokainen kaista sovitetaan kasvojen pintaan: syvyys,
 ## huulen kaltevuus ja kaarevuus sivuille, joten viikset eivät jää ihon sisään eivätkä leiju eri kokoisilla päillä.
 static func add_chaplin(c: Node3D) -> void:
+	if MpfbParta.hahmolle(c, "chaplin", Color(0.05, 0.045, 0.04)) != null:
+		return
 	var o := rest_origin(c, "Head")
 	var fm := face_marks(c)
 	var keski := Vector3(o.x, float(fm.sub), o.z - 0.08)
@@ -2442,14 +2482,17 @@ static func _add_player_gear(c: Node3D, look: Dictionary) -> void:
 	var gold := B.mat(Color(0.95, 0.76, 0.3)).duplicate() as StandardMaterial3D  # jaettu materiaali: kopio ennen muokkausta
 	gold.metallic = 0.95
 	gold.roughness = 0.22
-	# Pukinparta: leukatupsu ja ohuet viikset suupielistä alas.
+	# Pukinparta tulee kasvojen verkosta (mpfb_parta.gd); vanhalla mallilla leukatupsu ja ohuet viikset suupielistä alas.
 	var beard := Node3D.new()
 	var bc: Color = (look.get("hair_color", PLAYER_HAIR) as Color).darkened(0.25)
 	# Leuan pinnalla: leukaparta (litistetty pallo), alahuulen tupsu ja ohuet viikset; suupielet yhdistävät.
 	B.mesh(beard, B.sphere(0.5, 12), Vector3(0, -0.006, 0.002), bc).scale = Vector3(0.042, 0.036, 0.018)
 	B.mesh(beard, B.sphere(0.5, 8), Vector3(0, 0.02, -0.004), bc).scale = Vector3(0.014, 0.014, 0.008)
 	B.mesh(beard, B.sphere(0.5, 10), Vector3(0, 0.046, -0.009), bc).scale = Vector3(0.044, 0.008, 0.009)
-	c.attach("Head", beard, Vector3(0, -0.005, -0.088))
+	if c._mpfb_kind == "":
+		c.attach("Head", beard, Vector3(0, -0.005, -0.088))
+	else:
+		beard.free()
 	if look.get("chain", false):
 		# Kultaketju kaulassa paidan päällä.
 		var ch := MeshInstance3D.new()

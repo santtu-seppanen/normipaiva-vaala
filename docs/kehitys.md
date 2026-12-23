@@ -302,7 +302,11 @@ ei suoraan `attach("Head", ...)`: naisten ja miesten kallot ovat kiinnitysavaruu
 vartaloverkosta (`Looks.vartalo`), ei hahmon tiheimmästä verkosta: parta on vartaloa tiheämpi. Hatun alle painettu tukka
 palautuu `Character.tukka_vapaaksi(true)`:lla, kun hattu otetaan pois päästä.
 
-Kasvojen ja vartalon lisäosat (viikset `add_chaplin`, otsasuortuva `add_fringe`, sotilaspuku `add_army_uniform`: kaulus,
+Parta ja viikset (`mpfb_parta.gd`, tyylit `docs/ilmeet.md`): `tools/testit/aja.sh tscn tools/testit/parta_kuvat.tscn
+[--vain=esa,chaplin]` kuvaa pelin parrakkaat hahmot, jokaisen tyylin, pelaajan, Pentin, valeasun ja naamiaisten Chaplinin edestä,
+viistosta, sivulta, alhaalta, puhuessa ja nauraessa, ja tarkistaa, että parta on paikallaan ja seuraa suuta.
+
+Kasvojen ja vartalon lisäosat (otsasuortuva `add_fringe`, sotilaspuku `add_army_uniform`: kaulus,
 olkalaput, rintataskut, napitus, vyö ja käsivarsinauha) sovitetaan hahmon omaan pintaan laskemalla, ei kiinteillä
 siirroilla: `Looks.surface_points(c, osat, keski, puoli)` antaa ihon, paidan, kaikkien vaatteiden tai hiusten pisteet
 lepoasennossa, `Looks.rest_origin(c, luu)` luun paikan samassa kehyksessä ja `Looks.face_marks(c)` kasvojen keskilinjan
