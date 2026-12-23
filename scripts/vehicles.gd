@@ -15,6 +15,8 @@ const SAAB_DOMES := [Vector3(-0.4, 1.555, 0.0), Vector3(0.4, 1.555, 0.0)]
 const SAAB_DOME_SIZE := Vector3(0.42, 0.11, 0.21)
 
 static var _mats := {}
+## Sisusta ilman ohjauspyörää (ralli_game.gd: oma kääntyvä ratti). Aseta vain mallin luonnin ajaksi.
+static var ilman_rattia := false
 static var _merged := {}  # avain -> ArrayMesh (yksi pinta materiaalia kohden)
 
 
@@ -23,6 +25,11 @@ static var _merged := {}  # avain -> ArrayMesh (yksi pinta materiaalia kohden)
 ## mukaan (sama malli ja väri = sama mesh). Osiin ei viitata myöhemmin, joten ne vapautetaan.
 ## muoto: korin kaarevuus (auto_muoto.gd): verkko taivutetaan, ja muut lapset (kilvet) siirtyvät samalla funktiolla.
 static func _merge_parts(parent: Node3D, from: int, key: String, muoto := {}) -> MeshInstance3D:
+	if ilman_rattia:
+		key += "/er"
+		if muoto.has("avain"):
+			muoto = muoto.duplicate()
+			muoto.avain = str(muoto.avain) + "/er"
 	var parts: Array[MeshInstance3D] = []
 	for c in parent.get_children().slice(from):
 		if c is MeshInstance3D and c.get_child_count() == 0:
@@ -879,6 +886,15 @@ static func _cabin(parent: Node3D, belt: float, top: float, ws0: float, ws1: flo
 		# Säädetty ratti: mittariston kotelo ratin yläkehän takana (ei ratin päällä) ja ohjausakseli kojelautaan akselin suunnassa.
 		part(parent, B.boxm(Vector3(0.36, 0.06, 0.13)), Vector3(hub_p.x, maxf(belt + 0.12, hub_p.y + 0.08), hub_p.z - 0.2), trim)
 		slab(parent, hub_p - akseli * 0.3, hub_p, 0.05, 0.05, trim)
+	if not ilman_rattia:
+		_sisustan_ratti(parent, hub_p, trim)
+	for sx in [-1.0, 1.0]:
+		_etupenkki(parent, sx, belt, seat_top, seat_z, seat, bar)
+	slab(parent, Vector3(0, belt + 0.01, rear_z), Vector3(0, seat_top, rear_z + 0.08), cab_w - 0.04, 0.12, seat)  # takapenkin selkänoja
+	part(parent, B.boxm(Vector3(cab_w, 0.012, hat_len)), Vector3(0, ht_y - 0.006, hat_z), trim)  # hattuhylly
+
+
+static func _sisustan_ratti(parent: Node3D, hub_p: Vector3, trim: Material) -> void:
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.165
 	ring.outer_radius = 0.19
@@ -887,16 +903,16 @@ static func _cabin(parent: Node3D, belt: float, top: float, ws0: float, ws1: flo
 	part(parent, ring, hub_p, trim, Vector3(deg_to_rad(60.0), 0, 0))  # ratti: akseli (0; 0,5; 0,87) kohti kuljettajaa
 	part(parent, B.boxm(Vector3(0.34, 0.03, 0.02)), hub_p, trim, Vector3(deg_to_rad(-30.0), 0, 0))  # puolat
 	part(parent, B.cyl(0.05, 0.05, 0.04, 12), hub_p, trim, Vector3(deg_to_rad(60.0), 0, 0))  # napa
-	for sx in [-1.0, 1.0]:
-		# Etupenkki: taakse kallistuva selkänoja ja niskatuki kahdella tangolla.
-		var b0 := Vector3(sx * 0.36, belt + 0.01, seat_z)
-		var b1 := Vector3(sx * 0.36, seat_top, seat_z + 0.07)
-		slab(parent, b0, b1, 0.48, 0.11, seat)
-		for px in [-0.07, 0.07]:
-			part(parent, B.cyl(0.008, 0.008, 0.05, 6), b1 + Vector3(px, 0.025, 0.0), bar)
-		_bevel_box(parent, Vector3(0.26, 0.15, 0.09), b1 + Vector3(0, 0.125, 0.01), 0.025, seat)  # niskatuki
-	slab(parent, Vector3(0, belt + 0.01, rear_z), Vector3(0, seat_top, rear_z + 0.08), cab_w - 0.04, 0.12, seat)  # takapenkin selkänoja
-	part(parent, B.boxm(Vector3(cab_w, 0.012, hat_len)), Vector3(0, ht_y - 0.006, hat_z), trim)  # hattuhylly
+
+
+## Etupenkki: taakse kallistuva selkänoja ja niskatuki kahdella tangolla.
+static func _etupenkki(parent: Node3D, sx: float, belt: float, seat_top: float, seat_z: float, seat: Material, bar: Material) -> void:
+	var b0 := Vector3(sx * 0.36, belt + 0.01, seat_z)
+	var b1 := Vector3(sx * 0.36, seat_top, seat_z + 0.07)
+	slab(parent, b0, b1, 0.48, 0.11, seat)
+	for px in [-0.07, 0.07]:
+		part(parent, B.cyl(0.008, 0.008, 0.05, 6), b1 + Vector3(px, 0.025, 0.0), bar)
+	_bevel_box(parent, Vector3(0.26, 0.15, 0.09), b1 + Vector3(0, 0.125, 0.01), 0.025, seat)  # niskatuki
 
 
 ## Tuulilasi (wf0 ala, wf1 ylä), takalasi (wr0 ylä, wr1 ala) ja katto korin tasalla: auto_lasit.gd. roof_x = pilarien ulkopinnan x, y = katon

@@ -16463,6 +16463,8 @@ func _on_vaala_door(id: String) -> void:
 			_lava_gate()
 		"kiihdytys":
 			_talk_open("mopopojat", null)
+		"ralli":
+			_start_ralli()
 		"kamppa_kiertotie", "kamppa_asema":
 			_kamppa_ovi()
 		"pummi":
@@ -17614,6 +17616,93 @@ func _on_race_finished(won: bool, my_time: float, opp_time: float) -> void:
 		money -= _race_bet
 		tilat.add("moraali", -0.05)
 		_show_message("Hävisit kiihdytyksen (%s). Panos %s mk meni. \"Hanki parempi mopo, ukko.\"" % [t, _eur(_race_bet)], 4.0)
+
+
+## Vaala–Jaalanka-ralli (ralli_game.gd): ilmoittautuminen torilla (ralli_piste.gd), 14 km Ravintola Ihmeeseen. Kartan jatko
+## rakennetaan pelin ajaksi Vaalan kehykseen, ja kylän liikenne ja kaukomaasto ovat silloin poissa.
+const RalliGame := preload("res://scripts/ralli_game.gd")
+const RALLI_MAKSU := 20.0
+const RALLI_PALKINNOT := [150.0, 80.0, 40.0]
+const RALLI_AUKI := Vector2(9 * 60, 21 * 60)
+var _ralli: Node3D
+var _ralli_paras := 0.0
+
+
+func _start_ralli() -> void:
+	if _ralli != null:
+		return
+	if clock_min < RALLI_AUKI.x or clock_min > RALLI_AUKI.y:
+		_show_message("Rallin toimitsija: \"Lähdöt on klo 9–21. Yöllä tiellä on hirviä. Enemmän hirviä.\"", 3.5)
+		return
+	if money < RALLI_MAKSU:
+		_show_message("Ilmoittautuminen maksaa %s mk. Rahat ei riitä." % _eur(RALLI_MAKSU), 2.5)
+		return
+	var vl: Node3D = mopo_trip.vaala
+	money -= RALLI_MAKSU
+	mopo_trip.stop()
+	_mopo_foot_inside()
+	_vaala_state = state
+	state = "ralli"
+	_hud.visible = false
+	_mopo_label.visible = false
+	_compass.visible = false
+	tilat.first("ralli", 0.3)
+	_ralli_liikenne(false)
+	_ralli = RalliGame.new()
+	_ralli.vaala = vl
+	_ralli.drunk = tilat.value("humala")
+	_ralli.paras = _ralli_paras
+	_ralli.finished.connect(_on_ralli_finished)
+	mopo_trip.add_child(_ralli)
+	_ralli.transform = vl.transform
+
+
+func _ralli_liikenne(on: bool) -> void:
+	for car in mopo_trip._cars:
+		car.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+		car.visible = on
+	for k: Node3D in mopo_trip.vaala.kauko:
+		k.visible = on
+
+
+func _on_ralli_finished(t: Dictionary) -> void:
+	_ralli.queue_free()
+	_ralli = null
+	mopo_trip.vaala.visible = true
+	_ralli_liikenne(true)
+	state = _vaala_state
+	_hud.visible = true
+	_mopo_label.visible = true
+	_compass.visible = true
+	_mopo_resume()
+	mopo_trip._resume_frame = Engine.get_process_frames()
+	if t.is_empty():
+		money += RALLI_MAKSU  # ei ansio: osallistumismaksun palautus
+		_show_message("Peruit lähdön. Osallistumismaksu takaisin.", 2.5)
+		return
+	if t.get("keskeytti", false):
+		_advance_clock(20.0)
+		tilat.add("moraali", -0.05)
+		_show_message("Keskeytit rallin. Huoltoauto haki teidät takaisin torille.", 3.5)
+		return
+	_advance_clock(75.0)  # ajo, muikut Ihmeessä ja paluukyyti
+	var a: float = t.aika
+	var ennatys: bool = _ralli_paras <= 0.0 or a < _ralli_paras
+	if ennatys:
+		_ralli_paras = a
+	mielihyva = clampf(mielihyva + 6.0, 0.0, 100.0)
+	tilat.first("ralli_maali", 0.3)
+	var palkinto: float = RALLI_PALKINNOT[t.sija - 1] if t.sija <= 3 else 0.0
+	if palkinto > 0.0:
+		ansio(palkinto, "rehellinen")
+		maine = clampf(maine + 5.0 - t.sija, 0.0, 100.0)
+		tilat.add("moraali", 0.15)
+	if t.sija == 1:
+		_ending("ralli")
+	Sfx.palaute("voitto" if t.sija <= 3 else "onnistuminen")
+	_show_message("Ralli: %d. sija, %s%s.%s Söitte Santun kanssa muikut Ihmeessä ja tulitte kyydillä takaisin torille." % [t.sija, RalliGame._aika(a),
+		" (uusi ennätys)" if ennatys else "", " Palkinto +%s mk." % _eur(palkinto) if palkinto > 0.0 else ""], 6.0)
+	_save_game()
 
 
 ## Räkäleima (rakaleima_game.gd): pummilla lavan pihalle päässyt kopioi tuoreen leiman pihalla juovan teinin kädestä.
@@ -19480,7 +19569,7 @@ const TILANNE_MUUTTUJAT := ["sausage_done", "_night_coffee", "_humala_peak", "_h
 	"_atm_lama_day", "_lava_courage_day", "_lapsy_day", "_heli_day", "_tanko_day", "_kuristus_day", "_kabinetti_day", "_dingo_nimmari_day", "_dingo_tv_day", "_dingo_huikat",
 	"_dingo_huikka_day", "_nuoret_day", "_nuoret_huikat", "_rosvo_day", "_kauppa_auto_day", "_eila_day", "_eila_litrat",
 	"_pajatso_pot", "_kirja_sivu", "_kirjastoauto_day", "_kirjastoauto_asiointi_day", "_kirjastoauto_laina", "_kirjastoauto_luku_day",
-	"_pummi_tip", "_race_wins"]
+	"_pummi_tip", "_race_wins", "_ralli_paras"]
 ## Rikososien päivän tila, jota osan oma tallennus (save_to) ei kata: tallennus ja palautus nimellä. Lomamiesten baretin
 ## paikka arvotaan jatkossa uudelleen (solmu sijoitetaan vain arvottaessa, lomamiehet.gd).
 const TILANNE_OSAT := {"helena": ["vierailu_day"], "kamppa": ["nojatuoli_day", "jaakaappi_day"], "haka": ["_kuulutus_day"],
@@ -25226,6 +25315,10 @@ func _maybe_screenshot() -> void:
 					(", end_t %.2f, done %s, result %s, can_quit %s" % [g2._end_t, g2._done, g2.result, g2._can_quit()]) if is_instance_valid(g2) else ""])
 			if not saved.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved)
+			get_tree().quit()
+		"ralli":
+			# Vaala–Jaalanka-ralli (tools/testit/ralli.gd): botti ajaa koko matkan, kuvat matkan varrelta ja mittaukset.
+			await load("res://tools/testit/ralli.gd").aja(self, path)
 			get_tree().quit()
 		"karaokeaito", "karaokesim":
 			# Karaoken laulupeli kaikissa paikoissa ja vaikeuden kalibrointi (tools/testit/laulupaikat.gd).
