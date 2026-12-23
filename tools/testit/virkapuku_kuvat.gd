@@ -11,7 +11,7 @@ const Pose := preload("res://scripts/pose.gd")
 const Ratsia := preload("res://scripts/ratsia.gd")
 const ASENNOT := ["Idle", "Walk", "Jog_Fwd", "Interact", "Crouch_Idle", "Sitting_Idle", "Idle_Talking"]
 const RAJA := 0.003
-const RAJA_JUOKSU := 0.004  # juostessa nappilistan alapää painuu vyön yläpuolella paidan poimuun (V-602)
+const RAJA_JUOKSU := 0.004  # juostessa nappilistan alapää painuu vyön yläpuolella paidan poimuun (V-606)
 const RAJA_KYYKKY := 0.015  # syvässä kyykyssä paita taittuu vatsan alle, ja nappilista jää poimun sisään (reisien takana)
 
 var vikoja := 0
