@@ -81,7 +81,7 @@ func _puhu(id: String, teksti: String, up := 2.0, kohta := "") -> void:
 	var c: Node3D = hahmot[id]
 	cs._farm_say(_st, c, NIMET[id], teksti, up)
 	_kupla_ruutuun()
-	var seisoo: bool = c.current() == "Idle"
+	var seisoo: bool = c.current() == "Idle" and not c.has_meta("kadessa")  # esine kämmenellä: ei puhe-eleitä
 	if seisoo:
 		c.play("Idle_Talking", 0.2)
 	if kohta != "":
@@ -488,7 +488,7 @@ func tiilla(luo: Callable, maa: Callable, rep: Array, done: Callable) -> void:
 	(_st.g as Node3D).add_child(pallo)
 	var valo := OmniLight3D.new()
 	valo.light_color = Color(0.4, 1.0, 0.45)
-	valo.light_energy = 0.7
+	valo.light_energy = 0.26
 	valo.omni_range = 1.7
 	pallo.add_child(valo)
 	await _ruudut(3)
@@ -512,7 +512,8 @@ func tiilla(luo: Callable, maa: Callable, rep: Array, done: Callable) -> void:
 	(joni.skeleton as Skeleton3D).add_child(kiinni)
 	kiinni.global_transform = joni.skeleton.global_transform * joni.skeleton.get_bone_global_pose(joni.skeleton.find_bone("hand_r"))
 	pallo.reparent(kiinni)
-	_vapaa_kamera([Vector3(0.2, 1.6, -4.4), Vector3(-2.2, 1.6, -4.0), Vector3(2.4, 1.6, -4.2)], Vector3(0.45, 1.42, 0.4),
+	joni.set_meta("kadessa", true)
+	_vapaa_kamera([Vector3(0.2, 1.6, -4.4), Vector3(-2.2, 1.6, -4.0), Vector3(2.4, 1.6, -4.2)], Vector3(0.45, 1.33, 0.4),
 		[Vector3(-0.75, 1.6, 0.35), Vector3(1.75, 1.6, 0.55), Vector3(0.75, 1.6, 1.0)], 44.0)
 	cs._fade_to(0.0, 0.6)
 	for i in rep.size():
