@@ -403,6 +403,9 @@ func _juoksu() -> void:
 	var n0 := 0
 	var t1 := 0.0
 	var z1 := 0.0
+	var iskuja := 0  # tahti mitataan iskusta iskuun, ei mittausajan loppuun (vajaa askel laskisi luvun)
+	var t2 := 0.0
+	var z2 := 0.0
 	while kello - t0 < 4.0:
 		await _ruutu()
 		if kj < 3 and kello - t0 > [0.08, 0.2, 0.32][kj]:
@@ -412,9 +415,12 @@ func _juoksu() -> void:
 			n0 = m.vasen_n + m.oikea_n
 			t1 = kello
 			z1 = c.position.z
-	var iskuja: int = m.vasen_n + m.oikea_n - n0
-	var tahti := iskuja / (kello - t1)
-	_ok(tahti > 2.5 and tahti < 3.0, "tahtijuoksu: %.2f askelta/s, vauhti %.2f m/s" % [tahti, (z1 - c.position.z) / (kello - t1)])
+		if n0 > 0 and m.vasen_n + m.oikea_n - n0 > iskuja:
+			iskuja = m.vasen_n + m.oikea_n - n0
+			t2 = kello
+			z2 = c.position.z
+	var tahti := iskuja / maxf(t2 - t1, 0.001)
+	_ok(tahti > 2.65 and tahti < 2.85, "tahtijuoksu: %.2f askelta/s, vauhti %.2f m/s" % [tahti, (z1 - z2) / maxf(t2 - t1, 0.001)])
 	_ok(_luisto < 0.04, "tahtijuoksu: tukijalan luisto %.0f mm" % (_luisto * 1000.0))
 	for i in 4:
 		while not (float(m.vaihe) >= i * 0.25 and float(m.vaihe) < i * 0.25 + 0.12):
