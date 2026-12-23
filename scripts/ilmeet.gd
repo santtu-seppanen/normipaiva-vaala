@@ -94,7 +94,7 @@ const PUHUJAT := {
 	"amis_make": "make_amis", "amis_jipe": "jipe", "pilluralli": "jarno", "hyvastit": ["tiina", "jussi"], "runoviikko": "hilkka",
 	"lomamies": "kemppainen", "kolmio_vaala": ["hevari_tero", "sivikki_timo"], "tyonjohtaja": "pollanen",
 	"mopopojat": ["tunturi_jani", "pakoputki_pete"], "vahtimestari": "reijo", "isanta_kaisua": "isanta_kaisua",
-	"emanta_kaisua": "emanta_kaisua", "golf_joni": "joni", "golf_esa": "esa"}
+	"emanta_kaisua": "emanta_kaisua", "tuparit": ["joni", "esa"], "golf_joni": "joni", "golf_esa": "esa"}
 const RYHMA := "hahmot_3d"  # kaikki hahmot (character.gd setup), myös ne, joilla ei ole kasvoja: kuplan lähimmän haku
 const HETKI_HANTA := 0.8  # repliikin ilme jää näin pitkäksi aikaa puheen jälkeen (s)
 ## Animaatio kertoo tapahtuman: [nimen alku, ilme, voima]. Osuma ja kaatuminen = tuska, lyönti = vihainen, tanssi = hymy.

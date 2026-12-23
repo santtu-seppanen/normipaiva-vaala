@@ -237,7 +237,7 @@ func _partio(viime: Dictionary) -> void:
 		_kepit.append(Ote.hold(c, "_r", Mallit.maila("putti"), Mallit.OTE_R, Vector3.ZERO, {"pysty": 1.0}))
 	partio_auto = Node3D.new()
 	add_child(partio_auto)
-	Vehicles.saab(partio_auto, Color(0.1, 0.16, 0.34), "", true)
+	Vehicles.saab(partio_auto, Color.WHITE, "", true, true)
 	Vehicles.kuski(partio_auto, "saab", preload("res://scripts/ratsia.gd").COP)
 	for sx: float in [-0.6, 0.6]:
 		var v := SpotLight3D.new()
@@ -260,12 +260,7 @@ func _partio(viime: Dictionary) -> void:
 	Sfx.palaute("vaara")
 	var s0: float = pk.s
 	var s: float = s0 + PARTIO_ALKU
-	var moottori := AudioStreamPlayer3D.new()
-	var kuorma: AudioStream = Sfx.silmukka("auto_ajo") if Sfx.has_method("silmukka") else null
-	partio_auto.add_child(moottori)
-	if kuorma != null:
-		moottori.stream = kuorma
-		moottori.play()
+	Sfx.loop_on(partio_auto, "auto_ajo", -2.0)
 	var juttu := 0
 	var seis := false
 	while not _ohi and s > s0 - PARTIO_LOPPU and not seis:
@@ -341,11 +336,11 @@ func _pysaytys(oma: Dictionary, s: float, _s0: float) -> void:
 	sini.omni_range = 14.0
 	partio_auto.add_child(sini)
 	sini.position = Vector3(0, 1.9, 0)
-	Sfx.play("alert", -6.0)
+	Sfx.palaute("virhe")
 	_iso_teksti("SEIS SIINÄ", 1.6)
 	var k := B.bubble(partio_auto, Vector3(0, 2.3, 0), Color(0.75, 0.85, 1.0), 1.1)
 	k.text = "Miksi kävelykepissä on lapa? Kuuskymppiä."
-	Sfx.speak("roivainen", k.text)
+	Sfx.speak("muu", k.text, "Roivainen")
 	_sano_teksti("Sakko %d mk ja yksi rangaistuslyönti." % int(SAKKO), 3.2)
 	var t := 0.0
 	_ohita = false
@@ -358,6 +353,11 @@ func _pysaytys(oma: Dictionary, s: float, _s0: float) -> void:
 			(vilkut[q] as MeshInstance3D).material_override = Vehicles.vilkku_mat(pa == (q % 2 == 0))
 		sini.light_energy = 4.0 if pa else 0.6
 	_ohita = false
+
+
+func _lisatulos() -> Dictionary:
+	return {"ikkunat": ikkunoita, "omat_ikkunat": omat_ikkunat, "pellit": peltia, "partiot": partioita, "kiinni": kiinni,
+		"sakko": sakko, "lasit": omat_ikkunat * LASI}
 
 
 # --- Käyttöliittymä ---------------------------------------------------------------------------------------------------

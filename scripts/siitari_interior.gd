@@ -238,7 +238,17 @@ func leave() -> void:
 	_place_sinikka()
 
 
+## Salin väki ei puhu välikohtauksen päälle (tupari_kohtaus.gd).
+var hiljaa := false:
+	set(on):
+		hiljaa = on
+		for who: Node3D in _bubbles:
+			(_bubbles[who] as Label3D).text = ""
+
+
 func say(who: Node3D, text: String, t := 3.2) -> void:
+	if hiljaa:
+		return
 	var b: Label3D = _bubbles[who]
 	b.text = text
 	b.set_meta("t", t)
@@ -647,6 +657,23 @@ func helena_lavalle(on: bool) -> void:
 	else:
 		helena.play("Sitting_Idle", 0.3)
 		_sit(helena)
+
+
+## Porukka lavalle pelaajan viereen (rikos/porukka_tuparit.gd): Joni ja Esa mikin molemmin puolin. Tyhjä lista = pois lavalta.
+const LAVALLA := [Vector3(-6.05, 0.35, 2.15), Vector3(-6.0, 0.35, 3.9)]
+var lavalla: Array[Node3D] = []
+
+
+func lavalle(looks: Array) -> void:
+	for c in lavalla:
+		c.queue_free()
+	lavalla.clear()
+	for i in looks.size():
+		var c := Looks.make(self, looks[i])
+		c.position = LAVALLA[i]
+		c.rotation.y = B.yaw_to(Vector3(-1, 0, -0.3 if i == 0 else -0.45))
+		c.play("Idle_Talking" if i == 0 else "Idle", 0.0)
+		lavalla.append(c)
 
 
 ## Pitsahaasteen sankaritaulu takaseinällä hedelmäpelin ja jukeboksin välissä (pitsa_game.gd, main.gd päivittää).

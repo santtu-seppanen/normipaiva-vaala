@@ -10,6 +10,7 @@ extends Node3D
 
 signal finished(r: Dictionary)
 
+const Lahjat := preload("res://scripts/tupari_lahjat.gd")
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Liiketyyli := preload("res://scripts/liiketyyli.gd")
@@ -149,7 +150,7 @@ func _rakenna_radio() -> void:
 	n.add_child(kori)
 	B.mesh(kori, B.boxm(Vector3(0.4, 0.26, 0.28)), Vector3(0, 0.13, 0), Looks.SANDELS_BOX)
 	B.mesh(kori, B.boxm(Vector3(0.405, 0.05, 0.285)), Vector3(0, 0.2, 0), Looks.SANDELS_GOLD)
-	B.label(kori, "SANDELS", Vector3(0, 0.1, 0.142), 8, Looks.SANDELS_INK)
+	Lahjat.painatus(kori, "SANDELS", Vector3(0, 0.1, 0.1415), 0.075, Looks.SANDELS_INK)
 	_radio = Node3D.new()  # kasettiradio: kuori, kaiuttimet, kasettiluukku, kahva, antenni ja valot; etu +Z
 	n.add_child(_radio)
 	_radio.position.y = 0.26

@@ -96,6 +96,8 @@ func avoinna() -> bool:
 
 ## Onko porukka nyt laavulla kellon mukaan.
 func laavulla() -> bool:
+	if game.rikos_osa("porukka_tuparit").poissa():  # mopon kyydissä tai kämpässä
+		return false
 	return avoinna() and game._between(game.clock_min, ILTA if mukana() else HEREILLA)
 
 

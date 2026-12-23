@@ -231,6 +231,8 @@ func tarkista_puhelu() -> String:
 		puhelu = "vaimo"
 	elif (game.day - 1) % 7 == 4 and santtu_soitti_vko != _viikko(game.day):
 		puhelu = "santtu"
+	elif game.rikos_osa("porukka_tuparit").soittaa():
+		puhelu = "porukka"
 	else:
 		puhelu = ""
 	return puhelu
@@ -248,6 +250,10 @@ func vastaa() -> String:
 		"vaimo":
 			puhelu = ""  # soitettu vasta vastauksesta (choose kamppa_vaimo): lopetus ennen sitä, niin puhelin soi uudelleen
 			return "puhelin_vaimo"
+		"porukka":  # Joni ja Esa tuparien jälkeen (rikos/porukka_tuparit.gd)
+			puhelu = ""
+			game.rikos_osa("porukka_tuparit").vastattu()
+			return "puhelin_porukka"
 	return ""
 
 
