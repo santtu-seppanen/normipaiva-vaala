@@ -19,6 +19,17 @@ tavarat ovat käytössä kuluneita. Asut puetaan jokaisessa kohtauksessa samasta
 **Sandels-rinkka** (`porukan_varusteet.gd rinkka`, hihnat `porukan_hihnat.gd`): 24 tölkin pahvipakkaus, jonka läpät on revitty auki.
 Tölkit näkyvät sisällä, ja laatikko on kolhuilla ja jesarilla koossa. Kylkien tavarat ovat Jonin elämää:
 
+**Sandels-salkku** (`scripts/sandels_salkku.gd`): sama 24-pakkaus umpinaisena, 0,41 x 0,17 x 0,27 m, origo pohjan keskellä. Pahvi
+pullistuu tölkkien kohdalta, kulmat ovat kolhiintuneet (kolme eri lajia), taitteet kuluneet ja päädyissä on kantokahvan reikä,
+josta näkyy pimeä sisus. Painatukset ovat kuvassa `assets/porukka/sandels_salkku.png` (`tools/porukka_painatus.py`).
+
+- **Klubitalo** (`pino`): kolme päällekkäin. Alin on tummunut kosteudesta, ylin on revitty auki ja vajaa.
+- **Tuparit** (`jalusta`): kasettiradio seisoo kahden salkun päällä.
+- **Sandels-lamppu** (`lampun_jalka`): salkku seisoo päädyllään, eversti eteenpäin. Seiska-raudan ote menee kantokahvan reiästä
+  sisään ja on teipattu jesarilla.
+- **Neittävän Open** (`koroke`): puhujakoroke on ladottu limittäin seitsemästä salkusta kahden aluspuun päälle, kannessa on kolme
+  lankkua. Korokkeen korkeus on `KOROKE_H` (0,39 m).
+
 - **termospullo** hihnalla (kahvi kentälle), **kaksi tölkkiä** jesarilla (varalla) ja **pullonavaaja** narussa
 - **golfpallot** vihreässä verkkopussissa ja **golfpyyhe** karabiinihaassa
 - **mailat** tyhjässä tölkinpaikassa: wedge ja ykköspuu, jonka lapaa suojaa Jonin äidin neuloma tupsupipo

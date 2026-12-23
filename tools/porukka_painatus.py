@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Sandels-laatikon ja -tölkin painokuvat (scripts/porukan_varusteet.gd): kaiverrustyylinen piirros, oma työ.
+"""Sandels-laatikon, -salkun ja -tölkin painokuvat (scripts/porukan_varusteet.gd, sandels_salkku.gd): kaiverrustyylinen piirros, oma työ.
 
 Ajo: python3 tools/porukka_painatus.py [kansio]   (tarvitsee rsvg-convert)
 Tulos: assets/porukka/sandels_laatikko.png (1536 x 1024: kansi 0..648, kylki 656..1064, läppä 1072..1480 x 0..648)
+       assets/porukka/sandels_salkku.png (1648 x 984: kansi 0..648, pitkä kylki 656..1640 x 0..408, pääty 656..1304 x 416..824, paljas pahvi)
        assets/porukka/sandels_tolkki.png (1024 x 720: vaippa ympäri)
 Laatikossa 2400 px/m: kansi 0,27 x 0,41 m, kylki 0,17 x 0,41 m, läppä 0,17 x 0,27 m.
 """
@@ -254,6 +255,54 @@ def laatikko():
     return svg(1536, 1024, s, defs)
 
 
+def pitka(w, h, rnd):
+    """Salkun pitkä kylki (984 x 408 px = 0,41 x 0,17 m): eversti medaljongissa ja nimi maiseman päällä."""
+    y0 = h * 0.40
+    o = ['<rect width="%d" height="%d" fill="%s"/>' % (w, h, KERMA)]
+    o.append('<g clip-path="url(#pitka)">%s%s</g>' % (maisema(w, y0, rnd, 0.40, (0.0, 0.26)), pelto(w, y0, h * 0.90)))
+    for y, d in ((0, 1), (h, -1)):
+        o.append('<rect x="0" y="%.1f" width="%d" height="26" fill="%s"/><rect x="0" y="%.1f" width="%d" height="6" fill="%s"/>' % (y if d > 0 else y - 26, w, KULTA, y + 26 if d > 0 else y - 32, w, MUSTE))
+    # Nimen pohja: kaareva nauha, joka lähtee medaljongin takaa.
+    o.append('<path d="M190 %.1f q380 -30 762 0 v203 q-382 16 -762 0 z" fill="%s" stroke="%s" stroke-width="4"/>' % (h * 0.385, KERMA, MUSTE))
+    o.append('<path d="M190 %.1f q380 -30 751 0 v182 q-382 16 -751 0 z" fill="none" stroke="%s" stroke-width="3"/>' % (h * 0.411, KULTA))
+    o.append(nimi(622, h * 0.385 + 124, 166, leveys=560))
+    o.append(rivi(622, h * 0.838, 27, "VAHVA JA PEHMEÄ OLUT / 24 x 0,5 L", MUSTE, 2.6, 700))
+    o.append('<ellipse cx="172" cy="%.1f" rx="128" ry="160" fill="%s" stroke="%s" stroke-width="16"/>' % (h * 0.5, KERMA, MUSTE))
+    o.append('<ellipse cx="172" cy="%.1f" rx="128" ry="160" fill="none" stroke="%s" stroke-width="9"/>' % (h * 0.5, KULTA2))
+    o.append('<g clip-path="url(#soikio)">%s</g>' % eversti(172, h * 0.5 + 24, 1.12, rnd))
+    return "".join(o)
+
+
+def paaty(w, h, rnd):
+    """Salkun pääty (648 x 408 px = 0,27 x 0,17 m): kantokahvan reikä y 0,28 (reikä on mallissa, sandels_salkku.gd KAHVA)."""
+    o = ['<rect width="%d" height="%d" fill="%s"/>' % (w, h, KERMA)]
+    o.append('<rect x="0" y="0" width="%d" height="26" fill="%s"/><rect x="0" y="26" width="%d" height="6" fill="%s"/>' % (w, KULTA, w, MUSTE))
+    o.append('<rect x="0" y="%d" width="%d" height="26" fill="%s"/><rect x="0" y="%d" width="%d" height="6" fill="%s"/>' % (h - 26, w, KULTA, h - 32, w, MUSTE))
+    for x in (92, w - 92):  # kuuset ja napit kahvan sivuilla
+        for k in range(3):
+            o.append(kuusi(x - 40 + k * 40, h * 0.40, 58 + 22 * (k == 1), rnd))
+    o.append(nimi(w * 0.5, h * 0.725, 142, leveys=500))
+    o.append(rivi(w * 0.5, h * 0.865, 28, "24 x 0,5 L / KANNA SUORASSA", MUSTE, 2.0, 700))
+    # Päällekkäin liimatut läpät: sauma ja sen varjo.
+    o.append(viiva("M0 %.1f L%d %.1f" % (h * 0.462, w, h * 0.462), 2.4, "#8a7450", 0.9))
+    o.append(viiva("M0 %.1f L%d %.1f" % (h * 0.462 + 3, w, h * 0.462 + 3), 3.0, MUSTE, 0.18))
+    return "".join(o)
+
+
+def salkku():
+    """Umpinainen 24-pakkaus (scripts/sandels_salkku.gd): kansi, pitkä kylki, pääty ja paljas pahvi."""
+    rnd = random.Random(24)
+    w, h = 648, 984
+    defs = ('<clipPath id="kuva"><rect x="30" y="30" width="%d" height="%.1f"/></clipPath>' % (w - 60, h * 0.565)
+            + '<clipPath id="pitka"><rect x="0" y="32" width="984" height="344"/></clipPath>'
+            + '<clipPath id="soikio"><ellipse cx="172" cy="204" rx="121" ry="153"/></clipPath>')
+    s = '<rect width="1648" height="984" fill="#a98a5b"/>'
+    s += '<svg width="648" height="984">%s%s</svg>' % (kansi(w, h, rnd), kuluma(w, h, rnd, 90))
+    s += '<svg x="656" width="984" height="408">%s%s</svg>' % (pitka(984, 408, rnd), kuluma(984, 408, rnd, 50))
+    s += '<svg x="656" y="416" width="648" height="408">%s%s</svg>' % (paaty(648, 408, rnd), kuluma(648, 408, rnd, 40))
+    return svg(1648, 984, s, defs)
+
+
 def tolkki():
     """Tölkin vaippa: 1024 px kiertää tölkin (0,207 m), 720 px = 0,1457 m."""
     rnd = random.Random(5)
@@ -278,7 +327,7 @@ def tolkki():
 def main():
     kohde = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "porukka")
     os.makedirs(kohde, exist_ok=True)
-    for nimi_, s in (("sandels_laatikko", laatikko()), ("sandels_tolkki", tolkki())):
+    for nimi_, s in (("sandels_laatikko", laatikko()), ("sandels_salkku", salkku()), ("sandels_tolkki", tolkki())):
         ulos = os.path.join(kohde, nimi_ + ".png")
         subprocess.run(["rsvg-convert", "-o", ulos], input=s.encode(), check=True)
         print(ulos)
