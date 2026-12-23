@@ -32,7 +32,7 @@ func _kuva(nimi: String) -> void:
 	var pois := get_viewport().disable_3d
 	get_viewport().disable_3d = false
 	await _ruudut(2)
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 	get_viewport().get_texture().get_image().save_png(shot_dir.path_join(nimi + ".png"))
 	get_viewport().disable_3d = pois
 	RenderingServer.render_loop_enabled = piirto
