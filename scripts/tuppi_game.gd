@@ -15,6 +15,7 @@ const Hall := preload("res://scripts/rasvanappi_hall.gd")
 const Rasva := preload("res://scripts/rasvanappi_game.gd")
 const Looks := preload("res://scripts/looks.gd")
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 
@@ -104,8 +105,10 @@ func _build_room() -> void:
 			B.mesh(_hall, B.boxm(Vector3(0.05, TABLE_H - 0.04, 0.05)), CENTER + Vector3(sx * (TABLE_W / 2.0 - 0.06), (TABLE_H - 0.04) / 2.0,
 				sz * (TABLE_W / 2.0 - 0.06)), wood.darkened(0.15))
 	# Pöydällä: kaljat ja tuhkakuppi (lämmin iltavalo pöydän yllä).
-	B.mesh(_hall, B.cyl(0.033, 0.033, 0.12, 10), CENTER + Vector3(0.36, TABLE_H + 0.06, -0.34), Color(0.25, 0.4, 0.18))
-	B.mesh(_hall, B.cyl(0.033, 0.033, 0.12, 10), CENTER + Vector3(-0.35, TABLE_H + 0.06, 0.33), Color(0.45, 0.25, 0.1))
+	for q: Array in [["tolkki:erikoinen", Vector3(0.36, TABLE_H + 0.005, -0.34), 0.6], ["tolkki:kontio", Vector3(-0.35, TABLE_H + 0.005, 0.33), -0.5]]:
+		var can := Juomat.tee(q[0], {"auki": true})
+		can.transform = Juomat.pysty(CENTER + q[1], q[2])
+		_hall.add_child(can)
 	B.mesh(_hall, B.cyl(0.06, 0.05, 0.025, 12), CENTER + Vector3(-0.34, TABLE_H + 0.013, -0.33), Color(0.75, 0.75, 0.78))
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.86, 0.62)

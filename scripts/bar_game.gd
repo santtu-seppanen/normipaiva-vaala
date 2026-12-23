@@ -7,6 +7,7 @@ extends Node3D
 signal finished(won: bool)
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 
 const TIME := 20.0  # s
@@ -212,9 +213,7 @@ func _build_room() -> void:
 	# Baaritiski ja pullohylly takaseinällä.
 	B.box(self, Vector3(4.5, 1.1, 0.6), Vector3(-0.8, 0.55, -2.6), wood, false)
 	B.box(self, Vector3(4.6, 0.06, 0.7), Vector3(-0.8, 1.12, -2.6), Color(0.2, 0.12, 0.06), false)
-	for i in 14:
-		var c: Color = [Color(0.2, 0.45, 0.2), Color(0.55, 0.35, 0.1), Color(0.8, 0.8, 0.85)][i % 3]
-		B.mesh(self, B.cyl(0.04, 0.04, 0.3, 8), Vector3(-2.6 + i * 0.28, 1.75, -3.3), c)
+	Juomat.baaririvi(self, Vector3(-2.8, 1.6, -3.3), Vector3(1.2, 1.6, -3.3), 0.0, 17, Juomat.BAARI, 0.12)
 	B.box(self, Vector3(4.2, 0.04, 0.25), Vector3(-0.8, 1.58, -3.3), wood, false)
 	# Pöytä, jonka ääressä väännetään, ja tuopit sivussa.
 	B.box(self, Vector3(1.0, 0.06, 0.7), Vector3(0, TABLE_Y, 0), wood, false)
