@@ -325,6 +325,11 @@ func _ruutunopeus(tyyli: String, b: Node3D) -> void:
 				hi = hi.max(_latva(b))
 		alueet.append((hi - lo).length() * 1000.0)
 	print("HEILUNTA %s ruutunopeus 30/60/144: %.0f %.0f %.0f mm" % [tyyli, alueet[0], alueet[1], alueet[2]])
+	var t0 := Time.get_ticks_usec()
+	for i in 500:
+		b.heilunta.paivita(b, 1.0 / 60.0)
+	print("HEILUNTA %s kesto %.0f µs ruudussa (60 ruutua/s)" % [tyyli, (Time.get_ticks_usec() - t0) / 500.0])
+	b.heilunta.nollaa()
 	if (alueet.max() as float) > 1.25 * (alueet.min() as float) + 3.0:
 		_vika("%s: heilunta riippuu ruutunopeudesta %s" % [tyyli, alueet])
 
