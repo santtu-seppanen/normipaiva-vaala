@@ -7,6 +7,7 @@ extends Node3D
 signal finished(won: bool)
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Ote := preload("res://scripts/ote.gd")
@@ -14,7 +15,7 @@ const Pose := preload("res://scripts/pose.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const Roiskeet := preload("res://scripts/roiskeet.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
-const Tupari := preload("res://scripts/tupari_kohtaus.gd")  # tuoppi
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 
 const TIME := 20.0  # s
 const PUSH := 0.07  # oikea painallus oikeaan tahtiin
@@ -461,8 +462,10 @@ func _build_room() -> void:
 		B.mesh(h, B.boxm(Vector3(0.36, 0.035, 0.06)), Vector3(0, 0.02, 0), rauta, Vector3(0, 45.0 * k, 0))
 	for tk: Vector2 in [Vector2(-0.45, -0.1), Vector2(0.45, 0.1)]:  # tuopit pöydän päässä, ei kameran, otteen eikä käsien tiellä
 		B.mesh(h, B.cyl(0.05, 0.05, 0.004, 20), Vector3(tk.x, TABLE_Y + 0.033, tk.y), Color(0.9, 0.87, 0.75))
-		var tp: Node3D = Tupari.tuoppi()
+		# Teron lasissa ei ole kahvaa: hänen vasen kätensä kulkee siitä läheltä, kun hän häviää.
+		var tp := Juomalasit.tee("tuoppi" if tk.x < 0.0 else "olutlasi", {"juoma": "olut", "taso": 0.9 if tk.x < 0.0 else 0.7})
 		tp.position = Vector3(tk.x, TABLE_Y + 0.035, tk.y)
+		tp.rotation.y = -signf(tk.x) * 0.5  # kahva pöydän reunalle, painatus kameraan
 		add_child(tp)
 		_tuopit.append(tp)
 	var kulho := Vector3(0.2, TABLE_Y + 0.05, -0.21)  # sivussa käsien ja kaatuvan otteen reiteiltä
@@ -520,30 +523,15 @@ func _tiski(h: Node3D, wood: Color) -> void:
 	peili.metallic = 0.85
 	peili.roughness = 0.18
 	B.mesh(self, B.boxm(Vector3(4.1, 0.82, 0.012)), Vector3(-0.8, 1.97, -3.37), Color.WHITE).material_override = peili
-	var lajit := [[Color(0.16, 0.36, 0.16), Color(0.92, 0.88, 0.7)], [Color(0.45, 0.24, 0.07), Color(0.85, 0.2, 0.14)], [Color(0.78, 0.82, 0.86), Color(0.2, 0.35, 0.7)],
-		[Color(0.62, 0.36, 0.1), Color(0.95, 0.93, 0.85)], [Color(0.3, 0.08, 0.08), Color(0.85, 0.7, 0.3)]]
 	for rivi in 2:
 		var y := 1.56 + rivi * 0.42
 		B.mesh(h, B.boxm(Vector3(4.2, 0.03, 0.2)), Vector3(-0.8, y, -3.27), wood.lightened(0.08))
-		for k in 22:
-			if rivi == 1 and k % 7 == 6:
-				continue
-			var l: Array = lajit[(k * 3 + rivi * 2) % 5]
-			_pullo(h, Vector3(-2.75 + k * 0.186, y + 0.015, -3.27), l[0], l[1], 0.88 + 0.06 * (k * 5 % 4))
+		Juomat.baaririvi(self, Vector3(-2.8, y + 0.015, -3.26), Vector3(1.2, y + 0.015, -3.26), 0.0, 41 + rivi, Juomat.BAARI, 0.118)
 	for k in 6:  # puhtaat tuopit tiskillä nurin
-		var g := StandardMaterial3D.new()
-		g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		g.albedo_color = Color(0.85, 0.92, 0.95, 0.28)
-		g.roughness = 0.05
-		B.mesh(self, B.cyl(0.031, 0.036, 0.15, 14), Vector3(-1.9 + (k % 3) * 0.085, 1.215, -2.62 + (k / 3) * 0.09), Color.WHITE).material_override = g
-
-
-func _pullo(h: Node3D, p: Vector3, lasi: Color, etiketti: Color, k: float) -> void:
-	B.mesh(h, B.cyl(0.036, 0.036, 0.17 * k, 12), p + Vector3(0, 0.085 * k, 0), lasi)
-	B.mesh(h, B.cyl(0.014, 0.036, 0.05 * k, 12), p + Vector3(0, 0.195 * k, 0), lasi)
-	B.mesh(h, B.cyl(0.013, 0.014, 0.07 * k, 10), p + Vector3(0, 0.255 * k, 0), lasi)
-	B.mesh(h, B.cyl(0.0155, 0.0155, 0.02 * k, 10), p + Vector3(0, 0.295 * k, 0), etiketti.darkened(0.25))
-	B.mesh(h, B.cyl(0.0368, 0.0368, 0.075 * k, 12), p + Vector3(0, 0.08 * k, 0), etiketti)
+		var g := Juomalasit.tee("olutlasi")
+		g.position = Vector3(-1.9 + (k % 3) * 0.088, 1.14 + Juomalasit.korkeus("olutlasi"), -2.62 + (k / 3) * 0.092)
+		g.rotation = Vector3(PI, 0.4 * k, 0)
+		add_child(g)
 
 
 ## Vihreä emalilamppu pöydän yllä (varjot), hyllyn hehku ja huoneen himmeä täyte.

@@ -196,6 +196,12 @@ merkit ovat pelin omia. Mitat ja muodot on katsottu museoesineistä ja tuotetied
 (Väinö Paasonen 1953, Karhulan lasitehdas 1968, Kymenlaakson museo KarhE1304:1, Finna, CC BY 4.0), 0,5 l viinapullo (Riihimäen Lasi,
 Keski-Suomen museo, Finna `ksm.158470062728000`) ja 0,33 l juomatölkki (66 × 115 mm, tölkkivalmistajien mitat).
 
+Juomalasit (`scripts/juomalasit.gd`, `assets/juomat/lasi_*.png`): mallit, painatukset ja varjostimet ovat omaa työtä. Mitat ja muodot on
+katsottu museoesineistä Finnassa (kaikki CC BY 4.0, kuvia ei ole kopioitu eikä ladattu): 12-särmäinen puolen litran tuoppi 1990–93
+(Satakunnan museo, `satakunnanmuseo.08B4CBB7-CD48-40F9-AFF2-4F11020585F0`), olutlasi (Turun kaupunginmuseo, `tmk.175213862840000`),
+punaviinilasi (`tmk.175325498650500`), kuohuviinilasi (`tmk.175326347989200`) ja rengaskuvioinen juomalasi (Aino Aalto,
+`ekm.173342255579200`). Kolalasin kellomuoto on tehty yleistiedon mukaan ilman yksittäistä lähdettä.
+
 EU-tukihakemuksen lomake (`eu_lomake_game.gd`) on keksitty, ei jäljennös oikeasta lomakkeesta. Sen kulmassa on koodilla
 piirretty Euroopan lippu (kaksitoista keltaista tähteä sinisellä pohjalla), jota saa käyttää, kun käyttö ei anna
 kuvaa EU:n tuesta tai hyväksynnästä.

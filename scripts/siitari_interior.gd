@@ -11,6 +11,7 @@ extends Node3D
 ## seinää vasten). Sisään vain hotellin omasta ovesta (main.gd "hotelli"), baarista ei ole käyntiä hotelliin.
 
 const B := preload("res://scripts/build.gd")
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -908,9 +909,9 @@ func _build_tables() -> void:
 		body.add_child(cs)
 		add_child(body)
 		# Kahvikupit ja tuopit pöydälle.
-		var tuoppi := Juomat.tuoppi()
-		tuoppi.position = t + Vector3(0.2, 0.78, 0.1)
-		add_child(tuoppi)
+		var lasi := Juomalasit.poytaan(roundi(t.x * 3.0 + t.z * 5.0))
+		lasi.position = t + Vector3(0.2, 0.775, 0.1)
+		add_child(lasi)
 		B.mesh(self, B.cyl(0.045, 0.04, 0.08, 8), t + Vector3(-0.2, 0.82, -0.1), Color(0.95, 0.95, 0.95))
 	for ch in [Vector3(2.0, 0, 3.4), Vector3(3.6, 0, 3.4), Vector3(2.0, 0, 1.8), Vector3(3.6, 0, 1.8), Vector3(4.4, 0, 2.6),
 			Vector3(3.6, 0, -1.1), Vector3(3.6, 0, -2.7), Vector3(0.6, 0, 0.6)]:
