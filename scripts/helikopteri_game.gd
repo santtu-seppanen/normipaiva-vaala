@@ -17,6 +17,7 @@ signal finished(me: int, muut: Array, quit: bool)
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const AMP := 0.1  # lantion siirtymä (m) täydellä ohjauksella (heiluntatestiä isompi: temput näkyvät)
 const TILT := 0.3  # lantion kallistus (rad) täydellä ohjauksella
@@ -243,6 +244,8 @@ func _puhu(s: String, t := 2.6, kuka: Esiintyja = null) -> void:
 	_say = s
 	_say_t = t
 	_say_e = kuka if kuka != null else _sa
+	if _say_e != null:
+		Ilmeet.repliikki(_say_e.ch, s)
 
 
 func _temppu() -> Dictionary:

@@ -737,7 +737,7 @@ func _wave(ch: Node3D, t: float, amp := 1.0) -> void:
 # --- Yleisö -----------------------------------------------------------------------------------------------------------
 
 func _build_crowd() -> void:
-	var cop: Dictionary = preload("res://scripts/ratsia.gd").COP
+	var cop: Dictionary = preload("res://scripts/ratsia.gd").talviasu()
 	for gi in GROUPS.size():
 		var g: Array = GROUPS[gi]
 		var s0 := float(g[0])

@@ -37,7 +37,7 @@ static func taydenna(look: Dictionary) -> Dictionary:
 		oma = oma or look.has(avain)
 	if not oma:
 		lisa["mpfb_shirt"] = "long"
-		if not mies:
+		if not mies and not look.get("kaulus", false):
 			lisa["paita"] = "kaulus" if n % 3 == 0 else "mummo"
 	return lisa.merged(look, true)
 

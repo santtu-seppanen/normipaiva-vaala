@@ -66,8 +66,9 @@ näkyvät lähikuvissa. Kasvot on 68 hahmolla; tunnus suluissa.
   ilmeen. Puhe ja räpytys tulevat aina päälle.
 - **Ruudulle piirretyt kuplat** (iltakivat `ilta_room.gd bubble`: myös Megamanta, disko, lettukestit, löylykisa, klonkku)
   kutsuvat joka ruudulla `Ilmeet.sano_hahmo(hahmo, teksti)`. Minipeli, joka asettaa oman kuplansa kerran (`_say`), kutsuu
-  `Ilmeet.repliikki(hahmo, teksti)`: kirjastoauto (Maire), muikkukeitto (Aune) ja ammunta (vääpeli ja reserviläiset).
-  Rasvanapin ovella luukun kupla menee portsarille (`rasvanappi_game.gd _door_step`). Muut omat kuplat: V-558.
+  `Ilmeet.repliikki(hahmo, teksti)`: kirjastoauto (Maire), muikkukeitto (Aune), ammunta (vääpeli ja reserviläiset),
+  tuppi, pitsahaaste (kokki), helikopterikisa ja sotilaskoti (sisar). Rasvanapissa luukun kupla menee portsarille
+  (`rasvanappi_game.gd _door_step`) ja esittelyrivin tunnuslauseet sanojalleen (`_draw_lineup_tags`). Loput: V-558.
 
 ## Miten se toimii
 
@@ -127,6 +128,8 @@ tarkistaa jokaiselta kasvot, tunnuksen, muotoavaimet ja hampaat ja tekee lähiku
 `koonti_2.png` (ilmeet vuorotellen). Hahmot, joiden ulkonäkö on kirjoitettu suoraan rakentajaan, eivät ole mukana (V-541).
 `tools/testit/aja.sh scene ilmeet_peli` ajaa saman oikeassa pelissä mökin pihalla (`tools/testit/ilmeet_pelissa.gd`): Santun
 kupla, keskusteluikkuna ja pelaajan repliikki, kuvat pelin kamerasta ja lähikuvat kasvoista.
+`tools/testit/aja.sh tscn tools/testit/pelien_suu.tscn [--peli=tuppi|sotku|helikopteri|pitsa]` avaa minipelit yksin ja mittaa,
+että puhujan suu aukeaa pelin oman kuplan aikana. Rasvanapin esittelyrivin suut mittaa `rasvanappi_kuvat.tscn`.
 
 ## Parta ja viikset
 
