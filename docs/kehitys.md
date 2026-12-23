@@ -1416,6 +1416,9 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
   `scripts/mpfb_rig.gd` siistii luunimet (`root`, `Head`, lehtiluut `ball_leaf`, `*_04_leaf`), siirtää luuston niin, että lantio on
   Quaterniuksen paikalla, ja sovittaa kaikki UAL-animaatiot luurankoon (maailmankierron muutos lepoasennosta, 30 Hz) kerran
   per tyyppi. Pään asusteet (lippis, hatut) siirretään absoluuttiseen paikkaan (`attach_shift`).
+- **Pään nosto:** UAL-animaatiot on tehty taisteluasennoiksi, joissa katse on 13–17° alaviistossa. Arkisissa liikkeissä (seisominen,
+  puhe, kävely, istuminen) kaulaa ja päätä nostetaan sovituksessa (`mpfb_rig.gd PAAN_NOSTO`, astetta), jolloin katse on noin 3–6°
+  vaakatason alapuolella. Työ-, isku- ja tanssiliikkeet ovat ennallaan. Uusi arkinen animaatio lisätään samaan taulukkoon.
 - **Osat glb:ssä**: `Body`, silmät, kulmat, ripset sekä vaihdettavat `Shirt_short|long|tube`, `Pants_long|short|brief`
   (naisilla myös `Shirt_bikini` ja `Pants_bikini`), kengät `Human.shoes01|03|04|05` ja hiukset `Human.<hius>`. Paita ja housut leikataan rungon pinnasta (`make_clothes`), joten ne sopivat jokaiseen
   vartaloon. `character.gd _setup_mpfb` näyttää look-arvojen mukaiset osat ja sävyttää ne (`shaders/mpfb_cloth.gdshader`
