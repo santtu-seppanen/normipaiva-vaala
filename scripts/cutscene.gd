@@ -2104,10 +2104,8 @@ func taxi_ride(title: String, sub: String, lines: Array, done: Callable, truck :
 	var taxi := Node3D.new()
 	road.add_child(taxi)
 	if truck:
-		Vehicles.truck(taxi, Color(0.15, 0.3, 0.65))
-		var driver := Looks.make(taxi, Looks.TAXI_DRIVER)
-		driver.position = Vector3(-0.55, 1.55, -7.0)
-		driver.play("Driving", 0.0)
+		load("res://scripts/rekka.gd").rakenna(taxi, Color(0.15, 0.3, 0.65))
+		Vehicles.kuski(taxi, "rekka", Looks.TAXI_DRIVER)
 	else:
 		Vehicles.taxi(taxi)
 		Vehicles.kuski(taxi, "mercedes", Looks.TAXI_DRIVER)  # taksikuski ratissa (repliikit hänen)

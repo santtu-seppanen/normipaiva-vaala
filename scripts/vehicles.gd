@@ -738,6 +738,12 @@ const ISTUIMET := {
 		"lattia": 1.01,
 		"ratti": Vector3(-0.62, 1.88, -3.27),
 	},
+	"rekka": {  # rekka.gd: ikkunan alareuna 2,16, katon ala 3,03, tuulilasin alareuna z -7,89
+		"kuski": {"p": Vector3(-0.56, 1.93, -6.84), "nojaus": 0.15},
+		"lattia": 1.55,
+		"ratti": Vector3(-0.56, 2.5, -7.22),
+		"ratti_r": 0.2125,
+	},
 }
 
 
@@ -789,18 +795,38 @@ static func istuta(ch: Node3D, malli: String, paikka: String) -> void:
 		var pole := (hip + tgt) / 2.0 + Vector3(0, 0.4, 0)  # polvi ylös
 		ch.set_ik("leg" + lr, "thigh" + lr, "calf" + lr, "foot" + lr, inv_l * tgt, inv_l * pole)
 	if paikka == "kuski" and auto.has("ratti"):
-		# Kädet ratin kehälle kello 9 ja 3 (hieman ylempänä), kyynärpäät alas ja sivulle: ratti säädetään kuljettajalle,
-		# kädet seuraavat rattia eivätkä animaation kiinteää paikkaa.
-		var hub: Vector3 = auto.ratti
-		var akseli := Vector3(0, 0.5, 0.866)  # _cabin: ratti kierretty 60° X:n ympäri
-		var ylos := akseli.cross(Vector3.RIGHT)
-		var inv := ch.transform.affine_inverse()
-		for lr: String in ["_l", "_r"]:
-			var sx := -1.0 if lr == "_l" else 1.0
-			var ote: Vector3 = hub + Vector3.RIGHT * sx * RATTI_R * cos(0.25) + ylos * RATTI_R * sin(0.25)
-			var olka: Vector3 = ch.transform * ch.bone_position("upperarm" + lr)
-			var kyynar := (olka + ote) / 2.0 + Vector3(sx * 0.2, -0.25, 0.05)
-			ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, inv * ote, inv * kyynar)
+		kadet_rattiin(ch, auto.ratti, auto.get("ratti_r", RATTI_R))
+
+
+## Kädet ratin kehälle kello 9 ja 3 (hieman ylempänä): sormet kehän ympäri (Ote.tartu, kehän paksuus 25 mm), kämmen painaa ulkoa
+## napaa kohti ja eteen, kyynärpäät alas ja sivulle. hub = ratin keskiö auton kehyksessä, r = kehän keskisäde.
+static func kadet_rattiin(ch: Node3D, hub: Vector3, r: float) -> void:
+	var Ote = load("res://scripts/ote.gd")
+	var akseli := Vector3(0, 0.5, 0.866)  # kohti kuljettajaa: ratti kierretty 60° X:n ympäri (_cabin, ohjauspyora)
+	var ylos := akseli.cross(Vector3.RIGHT)
+	var inv := ch.transform.affine_inverse()
+	for lr: String in ["_l", "_r"]:
+		var sx := -1.0 if lr == "_l" else 1.0
+		var ulos := Vector3.RIGHT * sx * cos(0.25) + ylos * sin(0.25)
+		var ote := hub + ulos * r
+		var olka: Vector3 = ch.transform * ch.bone_position("upperarm" + lr)
+		var kyynar := (olka + ote) / 2.0 + Vector3(sx * 0.2, -0.25, 0.05)
+		Ote.tartu(ch, lr, 0.0125, inv * ote, inv.basis * akseli.cross(ulos), inv.basis * (-ulos * 0.8 - akseli * 0.6),
+			inv.basis * (ulos * 0.6 - akseli * 0.8), inv * kyynar)
+
+
+## Ison auton ohjauspyörä: kehä (keskisäde r), napa, puolat ja ohjausakseli eteen alas (pituus akseli).
+static func ohjauspyora(parent: Node3D, hub: Vector3, r: float, m: Material, akseli: float) -> void:
+	var ring := TorusMesh.new()
+	ring.inner_radius = r - 0.0125
+	ring.outer_radius = r + 0.0125
+	ring.rings = 28
+	ring.ring_segments = 8
+	var rot := Vector3(deg_to_rad(60.0), 0, 0)
+	part(parent, ring, hub, m, rot)
+	part(parent, B.cyl(0.05, 0.06, 0.05, 14), hub, m, rot)
+	part(parent, B.boxm(Vector3(r * 2.0 - 0.01, 0.02, 0.035)), hub, m, rot)
+	part(parent, B.cyl(0.0175, 0.0175, akseli, 10), hub + Vector3(0, -0.5, -0.866) * akseli / 2.0, m, rot)
 
 
 ## Sisusta lasien läpi (vasemmanpuoleinen ohjaus: kuljettaja -X:ssä, etu -Z): lattia vyölinjalla, kattoverhoilu,
@@ -1823,21 +1849,28 @@ static func horizon(parent: Node3D, color: Color, plate := "", maali: Material =
 			return lerpf(NOSE_Y, HOOD_MID.y, (z - nose_top.x) / (HOOD_MID.x - nose_top.x))
 		return lerpf(HOOD_MID.y, BELT, (z - HOOD_MID.x) / (WS0 - HOOD_MID.x))
 	# Alakori, konepelti, keulapinta, pysty peräpaneeli ja luukun viettävä alaosa yhtenä viistettynä sivuprofiilina.
-	var prof := PackedVector2Array([Vector2(FRONT, SILL + CF), Vector2(FRONT + CF, SILL), Vector2(BACK - CF, SILL),
-		Vector2(BACK, SILL + CF), Vector2(BACK, TAIL_TOP), Vector2(HT1 - 0.04, HT_Y), Vector2(HT1 - 0.04, BELT), Vector2(WS0, BELT)])
-	if romu:
-		# Konepelti auki: profiilissa on moottoritilan kuoppa koko leveydeltä, ja lokasuojat tehdään erikseen sen reunoille.
-		prof.append_array(PackedVector2Array([Vector2(BAY_Z1, BELT - 0.012), Vector2(BAY_Z1, BAY), Vector2(BAY_Z0, BAY),
-			Vector2(BAY_Z0, NOSE_Y), nose_top - face_dir * CF, Vector2(FRONT, NOSE_LO)]))
+	var pera := PackedVector2Array([Vector2(BACK - CF, SILL), Vector2(BACK, SILL + CF), Vector2(BACK, TAIL_TOP), Vector2(HT1 - 0.04, HT_Y),
+		Vector2(HT1 - 0.04, BELT), Vector2(WS0, BELT)])
+	var keula := PackedVector2Array([nose_top - face_dir * CF, Vector2(FRONT, NOSE_LO), Vector2(FRONT, SILL + CF), Vector2(FRONT + CF, SILL)])
+	if not romu:
+		var prof := pera.duplicate()
+		prof.append_array(PackedVector2Array([HOOD_MID, nose_top + hood_dir * CF]))
+		prof.append_array(keula)
+		_bevel(parent, Osat.aukot(prof, [-WHEEL_Z, WHEEL_Z], ARCH_R, ARCH_Y), SIDE, SC, body)
 	else:
-		prof.append_array(PackedVector2Array([HOOD_MID, nose_top + hood_dir * CF, nose_top - face_dir * CF, Vector2(FRONT, NOSE_LO)]))
-	_bevel(parent, Osat.aukot(prof, [-WHEEL_Z, WHEEL_Z], ARCH_R, ARCH_Y), SIDE, SC, body)
-	if romu:
+		# Konepelti auki: ohjaamo ja perä, keula ja etulokasuojat omina kappaleinaan moottoritilan ympärillä. Yhdessä profiilissa
+		# pyöränkaari leikkaisi moottoritilan pohjaa, eikä kylki täyttyisi. Lokasuoja peittää naapurien viisteet (SC).
+		pera.append_array(PackedVector2Array([Vector2(BAY_Z1, BELT - 0.012), Vector2(BAY_Z1, SILL)]))
+		_bevel(parent, Osat.aukot(pera, [WHEEL_Z], ARCH_R, ARCH_Y), SIDE, SC, body)
+		keula.append_array(PackedVector2Array([Vector2(BAY_Z0, SILL), Vector2(BAY_Z0, NOSE_Y)]))
+		_bevel(parent, keula, SIDE, SC, body)
 		var fw := (SIDE - BAY_X) / 2.0
+		var lz0 := BAY_Z0 - SC - 0.005
+		var lz1 := BAY_Z1 + SC + 0.005
 		for sx in [-1.0, 1.0]:
-			_bevel(parent, PackedVector2Array([Vector2(BAY_Z0 - 0.01, BAY - 0.01), Vector2(BAY_Z1 + 0.01, BAY - 0.01),
-				Vector2(BAY_Z1 + 0.01, hood_y.call(BAY_Z1)), HOOD_MID, Vector2(BAY_Z0 - 0.01, NOSE_Y)]), fw, 0.012, body,
-				Vector3(sx * (BAY_X + fw), 0, 0))
+			_bevel(parent, Osat.aukot(PackedVector2Array([Vector2(lz1, SILL), Vector2(lz1, hood_y.call(lz1)), HOOD_MID, Vector2(lz0, hood_y.call(lz0)),
+				Vector2(lz0, SILL)]), [-WHEEL_Z], ARCH_R, ARCH_Y), fw, 0.012, body, Vector3(sx * (BAY_X + fw), 0, 0))
+		part(parent, B.boxm(Vector3(1.19, BAY - SILL - 0.02, BAY_Z1 - BAY_Z0)), Vector3(0, (BAY + SILL) / 2.0, (BAY_Z0 + BAY_Z1) / 2.0), frame)  # alusta
 		# Avoin konepelti saranoituna tuulilasin alareunasta ja tukitanko.
 		var sarana := Vector3(0, BELT + 0.01, BAY_Z1 + 0.02)
 		var karki := sarana + Vector3(0, sin(deg_to_rad(52.0)), -cos(deg_to_rad(52.0))) * (BAY_Z1 - nose_top.x)
@@ -2545,69 +2578,6 @@ static func mercedes(parent: Node3D, color: Color, plate := "", taksi := false) 
 ## Taksi: kermanvärinen Mercedes-Benz W123 keltaisella TAXI-kuvulla (mercedes, TAKSI_VARI). Palauttaa pyörät pyöritystä varten.
 static func taxi(parent: Node3D, plate := "") -> Array[Node3D]:
 	return mercedes(parent, TAKSI_VARI, plate, true)
-
-
-## Rekka -Z-suuntaan: eurooppalainen nokaton veturi ja umpikoripuoliperävaunu (n. 2,55 × 4,0 × 16 m),
-## kyljissä RAAHEN KULJETUS -kyltti. Palauttaa pyörät pyöritystä varten.
-static func truck(parent: Node3D, color: Color, text := "RAAHEN KULJETUS") -> Array[Node3D]:
-	var first := parent.get_child_count()
-	var cab := Osat.maali(color, "rekka", 5.3, 0.52)
-	var white := Osat.maali(Color(0.93, 0.93, 0.91), "rekka", 5.3, 0.52)
-	var dark := plastic()
-	# Alusta ja runko.
-	part(parent, B.boxm(Vector3(1.0, 0.3, 15.6)), Vector3(0, 0.75, 0.2), dark)
-	# Ohjaamo: kori, tuulilasi, katon spoileri, aurinkolippa ja sivuikkunat.
-	part(parent, B.boxm(Vector3(2.5, 2.3, 2.3)), Vector3(0, 2.15, -6.75), cab)
-	part(parent, B.boxm(Vector3(2.44, 0.5, 2.0)), Vector3(0, 3.55, -6.6), cab)  # makuuhytin korotus
-	slab(parent, Vector3(0, 3.8, -6.2), Vector3(0, 3.95, -5.6), 2.4, 0.06, cab)  # spoileri
-	part(parent, B.boxm(Vector3(2.2, 1.0, 0.04)), Vector3(0, 2.75, -7.91), glass())  # tuulilasi
-	part(parent, B.boxm(Vector3(2.42, 0.16, 0.28)), Vector3(0, 3.33, -7.98), cab)  # aurinkolippa
-	part(parent, B.boxm(Vector3(2.52, 0.08, 0.06)), Vector3(0, 2.22, -7.92), chrome())  # tuulilasin alalista
-	# Keula: säleikkö kromisäleillä, ajovalot, puskuri ja kilpi.
-	part(parent, B.boxm(Vector3(1.6, 0.8, 0.05)), Vector3(0, 1.6, -7.92), dark)
-	for k in 5:
-		part(parent, B.boxm(Vector3(1.56, 0.05, 0.06)), Vector3(0, 1.3 + k * 0.15, -7.94), chrome())
-	for sx in [-1.0, 1.0]:
-		part(parent, B.boxm(Vector3(0.45, 0.23, 0.05)), Vector3(sx * 0.98, 1.2, -7.93), plastic())
-		Osat.umpio(parent, Vector3(sx * 0.98, 1.2, -7.956), Vector2(0.42, 0.2))
-		part(parent, B.boxm(Vector3(0.14, 0.12, 0.06)), Vector3(sx * 1.2, 1.42, -7.93), Osat.valolasi(Osat.ORANSSI))
-		# Sivuikkuna, peilit varsineen, astinlauta ja ovisauma.
-		part(parent, B.boxm(Vector3(0.03, 0.8, 1.2)), Vector3(sx * 1.25, 2.7, -7.1), glass())
-		part(parent, B.boxm(Vector3(0.08, 0.06, 0.5)), Vector3(sx * 1.4, 2.95, -7.75), dark, Vector3(0, sx * 0.5, 0))
-		part(parent, B.boxm(Vector3(0.12, 0.55, 0.22)), Vector3(sx * 1.62, 2.7, -7.6), dark)
-		part(parent, B.boxm(Vector3(0.02, 0.45, 0.16)), Vector3(sx * 1.685, 2.7, -7.6), Osat.peili())
-		part(parent, B.boxm(Vector3(0.3, 0.06, 0.6)), Vector3(sx * 1.22, 0.75, -6.9), chrome())
-		part(parent, B.boxm(Vector3(0.012, 1.7, 0.012)), Vector3(sx * 1.256, 2.1, -6.0), dark)
-		part(parent, B.cyl(0.3, 0.3, 1.1, 14), Vector3(sx * 0.85, 0.95, -4.6), chrome(), Vector3(PI / 2.0, 0, 0))  # polttoainetankki
-		# Lokasuojat ja roiskeläpät.
-		for wz in [-6.55, -4.05, 4.6, 5.9]:
-			part(parent, B.boxm(Vector3(0.62, 0.06, 1.3)), Vector3(sx * 0.98, 1.22, wz), dark)
-		part(parent, B.boxm(Vector3(0.5, 0.55, 0.03)), Vector3(sx * 0.98, 0.65, 6.65), dark)
-	part(parent, B.boxm(Vector3(2.56, 0.4, 0.2)), Vector3(0, 0.82, -7.95), dark)  # puskuri
-	_plate(parent, Vector3(0, 0.9, -8.07), false, "RAH-1870")
-	# Pakoputki ohjaamon takana.
-	part(parent, B.cyl(0.07, 0.07, 1.4, 8), Vector3(1.05, 3.4, -5.5), chrome())
-	# Perävaunu: valkoinen kori, alareunan lista, takaovien saumat ja valot.
-	part(parent, B.boxm(Vector3(2.55, 2.9, 12.4)), Vector3(0, 2.6, 0.55), white)
-	part(parent, B.boxm(Vector3(2.57, 0.18, 12.42)), Vector3(0, 1.18, 0.55), cab)
-	part(parent, B.boxm(Vector3(2.57, 0.08, 12.42)), Vector3(0, 4.02, 0.55), dark)
-	part(parent, B.boxm(Vector3(0.012, 2.7, 0.02)), Vector3(0, 2.6, 6.76), dark)
-	for sx in [-1.0, 1.0]:
-		part(parent, B.boxm(Vector3(0.012, 2.7, 0.02)), Vector3(sx * 1.2, 2.6, 6.76), chrome())
-		part(parent, B.boxm(Vector3(0.3, 0.14, 0.05)), Vector3(sx * 1.05, 1.05, 6.77), Osat.valolasi(Osat.PUNAINEN))
-	_plate(parent, Vector3(0, 1.05, 6.8), true, "RAH-1870")
-	_merge_parts(parent, first, "truck/" + color.to_html())
-	# Kylkien kyltit (eivät yhdisty: tekstit).
-	for sx in [-1.0, 1.0]:
-		var sp := B.sign_plate(parent, text, color, Color.WHITE, 1.3, 120, Color.WHITE, "Helvetica Neue")
-		sp.position = Vector3(sx * 1.29, 2.7, 0.55)
-		sp.rotation.y = PI / 2.0 if sx > 0.0 else -PI / 2.0
-	var wheels: Array[Node3D] = []
-	for sx in [-0.98, 0.98]:
-		for wz in [-6.55, -4.05, 4.6, 5.9]:
-			wheels.append(wheel(parent, Vector3(sx, 0.52, wz), 0.52, 0.34, 0, chrome(), 0.55))
-	return wheels
-
 
 
 ## Volvo 240 (1986–93) -Z-suuntaan: 244 sedan tai 245 farmari (farmari = true) n. 1,71 × 1,44 × 4,74 m puskureineen,
