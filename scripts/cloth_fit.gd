@@ -80,6 +80,34 @@ static func shirt_tucked(mi: MeshInstance3D, pants_mi: MeshInstance3D) -> void:
 	mi.mesh = Lukko.hae(_cache, key)
 
 
+## Paita hameen sisässä (hame.gd): alapää kapenee vyötärönauhan sisään ja leikataan nauhan alareunan kohdalta.
+## vyo = [nauhan yläreunan korkeus, leikkauskorkeus, keskipiste Vector2, sisäsäteet PackedFloat32Array] verkon avaruudessa.
+static func shirt_in_skirt(mi: MeshInstance3D, vyo: Array) -> void:
+	if mi.mesh == null:
+		return
+	var y0: float = vyo[0]
+	var y_cut: float = vyo[1]
+	var kesk: Vector2 = vyo[2]
+	var sade: PackedFloat32Array = vyo[3]
+	var key := "hame/%s/%.3f/%.4f" % [_id(mi.mesh), y0, sade[0]]
+	if not Lukko.on(_cache, key):
+		Lukko.aseta(_cache, key, _bake(mi.mesh, func(pos: Array[Vector3]) -> void:
+			for u in pos.size():
+				var p := pos[u]
+				var t := smoothstep(y0 + 0.04, y0 + 0.004, p.y)
+				if t <= 0.0:
+					continue
+				var d := Vector2(p.x, p.z) - kesk
+				var a := fposmod(d.angle(), TAU) / TAU * sade.size()
+				var k := int(a) % sade.size()
+				var raja := lerpf(sade[k], sade[(k + 1) % sade.size()], a - floorf(a))
+				if d.length() > raja:
+					d = d.normalized() * lerpf(d.length(), raja, t)
+				pos[u] = Vector3(kesk.x + d.x, maxf(p.y, y_cut), kesk.y + d.y), y_cut))
+		(Lukko.hae(_cache, key) as Mesh).set_meta("fit_id", key)
+	mi.mesh = Lukko.hae(_cache, key)
+
+
 ## Korkeus, jonka alapuolelta housuissa oleva paita leikataan: housujen yläreunan matalin kohta (kulmittain) - 2 cm.
 static func tuck_cut(pants: Mesh) -> float:
 	var rim := []
