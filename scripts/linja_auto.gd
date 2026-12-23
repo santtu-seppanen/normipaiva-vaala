@@ -9,6 +9,7 @@ extends RefCounted
 
 const B := preload("res://scripts/build.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
+const Osat := preload("res://scripts/auto_osat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 
@@ -269,9 +270,10 @@ static func _front(bn: Node3D, paint: Material, stripe_m: Material, glass: Mater
 	for sx: float in [-1.0, 1.0]:
 		for k in 2:
 			var lx := sx * (0.78 + k * 0.26)
-			Vehicles.part(bn, B.boxm(Vector3(0.22, 0.16, 0.04)), Vector3(lx, 0.62, zf - 0.01), Vehicles.chrome())
-			Vehicles.part(bn, B.boxm(Vector3(0.18, 0.12, 0.05)), Vector3(lx, 0.62, zf - 0.015), Vehicles.lamp(Color(1.0, 0.97, 0.85)))
-		Vehicles.part(bn, B.boxm(Vector3(0.14, 0.08, 0.05)), Vector3(sx * 1.08, 0.8, zf - 0.015), Vehicles.lamp(Color(1.0, 0.55, 0.08)))
+			Vehicles.part(bn, B.boxm(Vector3(0.23, 0.17, 0.04)), Vector3(lx, 0.62, zf - 0.01), Vehicles.plastic())
+			Osat.umpio(bn, Vector3(lx, 0.62, zf - 0.031), Vector2(0.2, 0.14))
+			Osat.kehys(bn, Vector3(lx, 0.62, zf - 0.03), Vector2(0.2, 0.14), 0.012, 0.02, Vehicles.chrome())
+		Vehicles.part(bn, B.boxm(Vector3(0.14, 0.08, 0.05)), Vector3(sx * 1.08, 0.8, zf - 0.015), Osat.valolasi(Osat.ORANSSI))
 		# Peilit: varsi katon etukulmasta eteen ja alas, peili varren päässä (jäniksenkorvat).
 		var a := Vector3(sx * (hw - 0.05), 2.95, zf + 0.25)
 		var m := Vector3(sx * (hw + 0.22), 2.95, zf - 0.2)
@@ -279,7 +281,7 @@ static func _front(bn: Node3D, paint: Material, stripe_m: Material, glass: Mater
 		B.tube(bn, a, m, 0.025, Color(0.1, 0.1, 0.1))
 		B.tube(bn, m, e, 0.025, Color(0.1, 0.1, 0.1))
 		Vehicles.part(bn, B.boxm(Vector3(0.22, 0.4, 0.05)), e + Vector3(0, -0.15, 0), B.mat(Color(0.1, 0.1, 0.1)))
-		Vehicles.part(bn, B.boxm(Vector3(0.18, 0.34, 0.01)), e + Vector3(0, -0.15, 0.03), Vehicles.chrome())
+		Vehicles.part(bn, B.boxm(Vector3(0.18, 0.34, 0.01)), e + Vector3(0, -0.15, 0.03), Osat.peili())
 	Vehicles.part(bn, B.boxm(Vector3(WIDTH + 0.04, 0.22, 0.2)), Vector3(0, 0.36, zf - 0.02), B.mat(Color(0.18, 0.18, 0.19)))
 	Vehicles._plate(bn, Vector3(0, 0.37, zf - 0.13), false, plate)
 
@@ -298,8 +300,8 @@ static func _rear(bn: Node3D, paint: Material, stripe_m: Material, glass: Materi
 	for sx: float in [-1.0, 1.0]:
 		var lx := sx * (hw - 0.17)
 		Vehicles.part(bn, B.boxm(Vector3(0.2, 0.62, 0.04)), Vector3(lx, 0.95, zb + 0.01), B.mat(Color(0.12, 0.12, 0.12)))
-		Vehicles.part(bn, B.boxm(Vector3(0.16, 0.18, 0.05)), Vector3(lx, 1.14, zb + 0.015), Vehicles.lamp(Color(0.85, 0.08, 0.05)))
-		Vehicles.part(bn, B.boxm(Vector3(0.16, 0.14, 0.05)), Vector3(lx, 0.95, zb + 0.015), Vehicles.lamp(Color(1.0, 0.55, 0.08)))
-		Vehicles.part(bn, B.boxm(Vector3(0.16, 0.12, 0.05)), Vector3(lx, 0.78, zb + 0.015), Vehicles.lamp(Color(0.95, 0.95, 0.9)))
+		Vehicles.part(bn, B.boxm(Vector3(0.16, 0.18, 0.05)), Vector3(lx, 1.14, zb + 0.015), Osat.valolasi(Osat.PUNAINEN))
+		Vehicles.part(bn, B.boxm(Vector3(0.16, 0.14, 0.05)), Vector3(lx, 0.95, zb + 0.015), Osat.valolasi(Osat.ORANSSI))
+		Vehicles.part(bn, B.boxm(Vector3(0.16, 0.12, 0.05)), Vector3(lx, 0.78, zb + 0.015), Osat.valolasi(Osat.KIRKAS))
 	Vehicles.part(bn, B.boxm(Vector3(WIDTH + 0.04, 0.22, 0.18)), Vector3(0, 0.36, zb + 0.02), B.mat(Color(0.18, 0.18, 0.19)))
 	Vehicles._plate(bn, Vector3(0, 0.37, zb + 0.12), true, plate)

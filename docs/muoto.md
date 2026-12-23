@@ -57,6 +57,26 @@ Testit:
   että ranne yltää kahvaan. Jos nojaa muutetaan (keulinta, osuma turnajaisissa), tarkista, että käsi yltää yhä.
 - **Jalat:** kengänpohja vaakaan jalkatapin päälle; polvet tankin sivuille. Tankin takapää on reisien kohdalla kapea.
 
+## Autojen yhteiset osat (`auto_osat.gd`)
+
+Kaikki `vehicles.gd`:n autot, bussi (`linja_auto.gd`), kirjastoauto ja penkkarirekka käyttävät samoja osia. Osat ovat tavallisia
+`MeshInstance3D`-solmuja, jotka `vehicles.gd _merge_parts` yhdistää yhdeksi verkoksi (pinta materiaalia kohden) ja jolle se tekee
+LOD-tasot, joten kaukana ajava auto piirtyy kevyempänä.
+
+| Funktio | Tekee |
+|---|---|
+| `umpio(auto, keskipiste, koko, kierto)` | ajovalo: kupera lasi, jonka takana varjostin (`auto_umpio.gdshader`) piirtää syvän heijastinkupin, polttimon ja lasin urat |
+| `kehys(auto, keskipiste, aukko, lev, syv, mat)` | valon tai kilven kehys neljästä listasta |
+| `valolasi(vari)` | vilkun, takavalon ja peruutusvalon muovi (`PUNAINEN`, `ORANSSI`, `KIRKAS`), prismakuvio auton koordinaateista |
+| `maali(vari, malli, akseli_z, sade)` | lakattu maali, jossa on kuraa helmoissa ja pyörien takana, pölyä vaakapinnoilla ja vanhoissa autoissa ruostetta (`auto_maali.gdshader`); mallin kunto taulukossa `KUNTO` [lika, ruoste, kulunut] |
+| `lasi()`, `peili()` | ikkunalasi, joka heijastaa viistosta taivasta, ja peilin lasi |
+| `aukot(profiili, [z…], r, y)` ja `kotelo(…)` | pyöränaukko korin sivuprofiiliin ja sen musta sisäpinta |
+| `rengas`, `vanne`, `sorvi`, `reikarengas` | pyörä: renkaan kylki ja urat, syvä vanne ja oikeat reiät |
+
+Pyörä tehdään `Vehicles.wheel`-funktiolla: uria (`slots`) = pölykapseli, `pelti` = peltivanne pyörein rei'in, muuten soikein rei'in, ja
+säde yli 0,42 m = kuorma-auton syvä vanne. Kilpi on vuoden 1972 mallia (397 × 118 mm) ilman sinistä EU-tunnusta, joka tuli
+Suomeen toukokuussa 2001. Kuvat: `tools/testit/aja.sh tscn tools/testit/autot_kuvat.tscn --jokainen [--auto=lada,saab]`.
+
 ## Univormun osat hahmon pintaan (`univormu.gd`)
 
 `Univormu.keisari(hahmo, takin_vari)` tekee keisarin kyydin tsaarille pystykauluksen, kaksi nappiriviä, olkanauhan koko vartalon ympäri,
