@@ -9,6 +9,7 @@ extends RefCounted
 ## derivaatasta eikä mallin omista normaaleista (hiuskorttien normaalit osoittavat pituuksissa minne sattuu).
 
 const Lukko := preload("res://scripts/lukko.gd")
+const Heilunta := preload("res://scripts/heilunta.gd")
 
 static var _verkot := {}  # lähdeverkon tunnus + tyyli -> muotoiltu verkko (Lukko: hahmoja rakennetaan myös taustasäikeessä)
 
@@ -29,19 +30,21 @@ static var _verkot := {}  # lähdeverkon tunnus + tyyli -> muotoiltu verkko (Luk
 ## - suortuvat: suortuvakuvion vahvuus (0 = vain mallin tekstuuri)
 ## - takaa: takaraivon tukan kohotus (hännän alta paljastuvassa kohdassa päänahka näkyisi läpi)
 ## - kiilto, karheus, hohde, hehku: varjostimen arvot (mpfb_hair.gdshader)
+## - jaykka: heilunnan taajuuskerroin (heilunta.gd): kiharat ja lakattu tukka heiluvat nopeammin ja vähemmän
 const TYYLIT := {
 	# Katja: pitkä musta hevaritukka selkään, loivat laineet ja tuuheutta, latvat epätasaiset.
 	"hevari": {"malli": "long01", "pituus": 0.6, "ripsu": 0.06, "kaari": 1.2, "tuuhea": 0.016, "laki": 0.008, "laine": 0.008,
 		"jakso": 0.17, "sivu": 0.006, "alku": 0.14, "kiilto": 0.16, "hohde": Color(0.27, 0.28, 0.33)},
 	# Minttu: pehmeät glamour-kiharat olkapäiden alle (Hollywood-laineet: päälaki sileä, laineet silmien tasolta alas).
 	"glamour": {"malli": "long01", "pituus": 0.42, "ripsu": 0.025, "kaari": 2.0, "tuuhea": 0.022, "laki": 0.01, "laine": 0.019,
-		"jakso": 0.1, "sivu": 0.014, "alku": 0.09, "kaanto": 0.012, "kiilto": 0.28, "varjo": 0.3},
+		"jakso": 0.1, "sivu": 0.014, "alku": 0.09, "kaanto": 0.012, "kiilto": 0.28, "varjo": 0.3, "jaykka": 1.12},
 	# Sinikka: iso föönattu vaalea tukka olkapäille, latvat käännetty ulos.
 	"pommi": {"malli": "long01", "pituus": 0.33, "ripsu": 0.02, "kaari": 1.0, "tuuhea": 0.028, "tuuhea_alku": 0.03, "laki": 0.016,
-		"laine": 0.009, "jakso": 0.14, "sivu": 0.006, "alku": 0.1, "kaanto": 0.02, "kiilto": 0.2, "hehku": 0.12},
+		"laine": 0.009, "jakso": 0.14, "sivu": 0.006, "alku": 0.1, "kaanto": 0.02, "kiilto": 0.2, "hehku": 0.12, "jaykka": 1.15},
 	# Tanssija: 90-luvun permanentti lapaluille: tiheä laine tyvestä asti ja paljon tuuheutta.
 	"permis": {"malli": "long01", "pituus": 0.44, "ripsu": 0.04, "kaari": 1.0, "tuuhea": 0.03, "tuuhea_alku": 0.03, "laki": 0.014,
-		"laine": 0.014, "jakso": 0.085, "sivu": 0.012, "alku": 0.05, "sekaisin": 1.5, "kiilto": 0.2, "hehku": 0.12, "varjo": 0.3},
+		"laine": 0.014, "jakso": 0.085, "sivu": 0.012, "alku": 0.05, "sekaisin": 1.5, "kiilto": 0.2, "hehku": 0.12, "varjo": 0.3,
+		"jaykka": 1.15},
 	# Helena: poninhäntä. Mallin tekstuurissa hiukset kulkevat säteittäin solmuun: suortuvakuvio (UV.y) ei sovi siihen.
 	"ponnari": {"malli": "ponytail01", "suortuvat": 0.0},
 	# Nuttura: poninhännän päänmyötäinen tukka, hännän tilalla kiepille kierretty nuttura takaraivolla (säde m).
@@ -109,12 +112,14 @@ static func pue(c: Node3D, tyyli: String) -> void:
 			(n as MeshInstance3D).mesh = n.get_meta("kampaus_alku")
 			n.remove_meta("kampaus_alku")
 	var ty: Dictionary = TYYLIT.get(tyyli, {})
-	if ty.is_empty():
-		return
 	var mi: MeshInstance3D = null
 	for n in c.skeleton.get_children():
-		if n is MeshInstance3D and (n as MeshInstance3D).visible and String(n.name).trim_prefix("Human_") == String(ty.malli):
-			mi = n
+		if n is MeshInstance3D and (n as MeshInstance3D).visible:
+			var malli := String(n.name).trim_prefix("Human_")
+			if ty.is_empty() and malli in ["long01", "ponytail01"]:
+				ty = {"malli": malli, "oma": true}  # ei kampausta (miehet): mallin oma muoto, vain heilunnan tiedot verkkoon
+			if not ty.is_empty() and malli == String(ty.malli):
+				mi = n
 	if mi == null or not (mi.mesh is ArrayMesh) or not (mi.material_override is ShaderMaterial):
 		return
 	var src := mi.mesh as ArrayMesh
@@ -131,11 +136,18 @@ static func pue(c: Node3D, tyyli: String) -> void:
 			if nimi.to_lower().begins_with("head") or nimi.to_lower().begins_with("neck"):
 				paa[i] = nimi.to_lower().begins_with("head")
 		var t0 := Time.get_ticks_usec()
-		Lukko.aseta(_verkot, avain, _muotoile(src, (c.body_mi as MeshInstance3D).transform.affine_inverse() * mi.transform, ty, paa))
+		var out0 := _muotoile(src, (c.body_mi as MeshInstance3D).transform.affine_inverse() * mi.transform, ty, paa)
+		if out0.has_meta("heilu"):  # sidontojen numerot luiden nimiksi (heilunta.gd)
+			for solmu: Array in out0.get_meta("heilu").solmut:
+				for l: Array in solmu:
+					l[0] = String(mi.skin.get_bind_name(l[0])) if mi.skin != null and mi.skin.get_bind_name(l[0]) != &"" else sk.get_bone_name(mi.skin.get_bind_bone(l[0]) if mi.skin != null else int(l[0]))
+		Lukko.aseta(_verkot, avain, out0)
 		if OS.get_environment("KAMPAUS_LOKI") != "":
 			print("KAMPAUS %s %s: %.0f ms" % [c._mpfb_kind, tyyli, (Time.get_ticks_usec() - t0) / 1000.0])
 	var out: ArrayMesh = Lukko.hae(_verkot, avain)
 	mi.mesh = out
+	if ty.has("oma"):
+		return
 	var hm := mi.material_override as ShaderMaterial
 	if ty.has("pituus"):
 		hm.set_shader_parameter("katko_y", float(out.get_meta("laki_y")) - float(ty.pituus))
@@ -172,10 +184,15 @@ static func _muotoile(src: ArrayMesh, to_body: Transform3D, ty: Dictionary, paa:
 	var takaisin := to_body.affine_inverse()
 	var out := ArrayMesh.new()
 	var e := 0.004
+	var hanta_malli := String(ty.malli) == "ponytail01" and not ty.has("nuttura")  # poninhäntä tai letti
+	var heiluva := []  # pinnoittain: [lepopaikat (CUSTOM0), heiluuko (CUSTOM1), sidonnat, painot, luita pistettä kohti]
 	for s in src.get_surface_count():
 		var arr := src.surface_get_arrays(s)
 		var fmt: int = src.surface_get_format(s)
 		var luita := 8 if (fmt & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) != 0 else 4
+		var irti := PackedByteArray()  # 1 = häntä (heiluu), 0 = päänmyötäinen tukka; tyhjä = irtotukka
+		if hanta_malli:
+			irti = _hanta(arr, to_body, g, paa).get("hanta", PackedByteArray())
 		if ty.has("nuttura"):
 			arr = _nuttura(arr, luita, to_body, g, float(ty.nuttura), paa)
 		elif ty.has("letti"):
@@ -193,13 +210,20 @@ static func _muotoile(src: ArrayMesh, to_body: Transform3D, ty: Dictionary, paa:
 		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var lepo := PackedFloat32Array()
 		lepo.resize(vs.size() * 4)
+		var heilu := PackedByteArray()  # CUSTOM1.r: 1 = heiluu (heilunta.gd)
+		heilu.resize(vs.size() * 4)
 		for k in vs.size():
 			var p := to_body * vs[k]
+			# Hännän omat pisteet tai letin lisätyt pisteet (verkon lopussa); irtotukassa kaikki, tyvi rajautuu korkeudesta.
+			if not hanta_malli or (not irti.is_empty() and (k >= irti.size() or irti[k] == 1)):
+				heilu[k * 4] = 255
 			lepo[k * 4] = p.x
 			lepo[k * 4 + 1] = p.y
 			lepo[k * 4 + 2] = p.z
 			# Laineen vaihe varjostukseen: harja +1, pohja -1 (letissä ja nutturassa ura -1).
 			lepo[k * 4 + 3] = _laine(p, g, ty).x if urat.is_empty() else urat[k].r * 2.0 - 1.0
+			if ty.has("oma"):
+				continue
 			var q := _kentta(p, g, ty)
 			vs[k] = takaisin * q
 			if ns.size() == vs.size():
@@ -218,13 +242,81 @@ static func _muotoile(src: ArrayMesh, to_body: Transform3D, ty: Dictionary, paa:
 		arr[Mesh.ARRAY_VERTEX] = vs
 		arr[Mesh.ARRAY_NORMAL] = ns
 		arr[Mesh.ARRAY_CUSTOM0] = lepo
+		heiluva.append([lepo, heilu, arr[Mesh.ARRAY_BONES], arr[Mesh.ARRAY_WEIGHTS], luita])
+		arr[Mesh.ARRAY_CUSTOM1] = heilu  # tavuina (oletusmuoto): kulkee hattujen verkkokopioiden läpi (Looks._tuck_hair)
 		var liput := (fmt & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, liput)
 		out.surface_set_material(s, src.surface_get_material(s))
 	out.set_meta("laki_y", top)
 	out.set_meta("kallo_z", float(g.zc))
 	out.set_meta("hevari_lepo", true)  # lepopaikka on jo CUSTOM0:ssa (Asu._lepo_kopio ei kopioi uudestaan)
+	var hd := _heilu(heiluva, g, ty, hanta_malli)
+	if not hd.is_empty():
+		out.set_meta("heilu", hd)
 	return out
+
+
+## Heilunnan tiedot (heilunta.gd): mistä korkeudesta tukka heiluu, heiluvan osan pituus ja kahden solmun (puoliväli, latva)
+## paikat luittain: [[sidonta, paino, lepopaikka]]. Tyhjä, jos heiluva osa on alle 10 cm (lyhyt tukka, nuttura).
+static func _heilu(pinnat: Array, g: Dictionary, ty: Dictionary, hanta_malli: bool) -> Dictionary:
+	if String(ty.malli) not in ["long01", "ponytail01"] or ty.has("nuttura"):
+		return {}
+	var top: float = g.top
+	var yla := -INF
+	var ala := INF
+	for pi: Array in pinnat:
+		var lepo: PackedFloat32Array = pi[0]
+		var irti: PackedByteArray = pi[1]
+		for k in range(0, lepo.size(), 4):
+			if irti[k] > 0:
+				yla = maxf(yla, lepo[k + 1])
+				ala = minf(ala, lepo[k + 1])
+	if yla == -INF:
+		return {}
+	var alku := yla if hanta_malli else top - Heilunta.TYVI
+	var loppu := maxf(ala, top - float(ty.get("pituus", INF)))
+	var pituus := alku - loppu
+	if pituus < 0.1:
+		return {}
+	var solmut := []
+	for osa: float in [0.5, 0.92]:
+		var y := alku - pituus * osa
+		var keski := Vector3.ZERO
+		var luut := {}
+		var n := 0
+		for pi: Array in pinnat:
+			var lepo: PackedFloat32Array = pi[0]
+			var irti: PackedByteArray = pi[1]
+			var bs: PackedInt32Array = pi[2]
+			var ws: PackedFloat32Array = pi[3]
+			var luita: int = pi[4]
+			for k in lepo.size() / 4:
+				if irti[k * 4] == 0 or absf(lepo[k * 4 + 1] - y) > 0.03:
+					continue
+				keski += Vector3(lepo[k * 4], lepo[k * 4 + 1], lepo[k * 4 + 2])
+				n += 1
+				for j in luita:
+					if ws[k * luita + j] > 0.0:
+						luut[bs[k * luita + j]] = float(luut.get(bs[k * luita + j], 0.0)) + ws[k * luita + j]
+		if n == 0:
+			return {}
+		keski /= n
+		keski.x = 0.0  # solmu keskilinjalla: mallin epäsymmetria ei saa heiluttaa sivulle
+		var summa := 0.0
+		for b: int in luut:
+			summa += luut[b]
+		var lista := []
+		for b: int in luut:
+			if float(luut[b]) / summa > 0.03:
+				lista.append([b, float(luut[b]) / summa, keski])
+		var s2 := 0.0
+		for l: Array in lista:
+			s2 += l[1]
+		for l: Array in lista:
+			l[1] /= s2
+		solmut.append(lista)
+	return {"alku": alku, "pituus": pituus, "akseli": float(g.zc), "hanta": hanta_malli, "jaykkyys": float(ty.get("jaykka", 1.0)),
+		"solmut": solmut}
 
 
 ## Kolmiot, joista jokin piste on korkeuden y yläpuolella (rungon avaruus): leikattua osaa ei turhaan tihennetä.
