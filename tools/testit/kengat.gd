@@ -542,7 +542,7 @@ func _shot(tag: String, pos: Vector3, look: Vector3) -> void:
 	cam.look_at_from_position(pos, look)
 	for i in 3:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 	cam.get_viewport().get_texture().get_image().save_png(out.path_join(tag + ".png"))
 
 
@@ -591,7 +591,7 @@ func _ruutu() -> void:
 		ms.sort()
 		res[shod] = [sum / 60.0, ms[56]]
 		print("RUUTU %s ka %.2f ms p95 %.2f ms max %.2f ms (24 hahmoa)" % ["kengat" if shod else "paljain", sum / 60.0, ms[56], ms[59]])
-		await RenderingServer.frame_post_draw
+		await load("res://tools/testit/ruutu.gd").piirra(self)
 		cam.get_viewport().get_texture().get_image().save_png(out.path_join("ruutu_%s.png" % ("kengat" if shod else "paljain")))
 		for ch in crowd:
 			ch.queue_free()

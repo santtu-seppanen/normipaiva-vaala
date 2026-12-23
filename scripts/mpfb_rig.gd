@@ -34,13 +34,21 @@ const HAIR := {
 }
 ## look.shoe -> MPFB-kenkä (1..6). MakeHumanin kengät ovat kaikki umpikenkiä (01/04 nauhakenkä, 03 juhlakenkä, 02/05/06
 ## lenkkareita), joten sandaali on lenkkari, kunnes sille tehdään oma malli (V-232).
-const SHOE := {"lenkkari": 5, "saapas": 1, "tyokenka": 1, "kavelykenka": 1, "kuukenka": 5, "kumisaapas": 1, "sandaali": 5}
+const SHOE := {"lenkkari": 5, "saapas": 1, "tyokenka": 1, "kavelykenka": 1, "nauhakenka": 1, "kuukenka": 1, "kumisaapas": 1, "sandaali": 5}
 ## Kengän alimman kohdan nousu lenkkariin (shoes05) nähden, jolla SOLE on mitattu (m, mallin mittakaava): malli lasketaan
 ## sen verran (character.gd _shoe_lift). shoes01: kengat.tscn --e3 19.12. oikea jalka 13,4–14,2 mm lattiasta, lenkkari 0,3–0,5 mm.
 const SHOE_DROP := {1: 0.013}
 ## Runkoon ja päähän kiinnitettyjen asusteiden luut: paikka on absoluuttinen Quaterniuksen mukaan (attach_shift).
 const CORE_BONES := ["Head", "neck_01", "spine_03", "spine_02", "spine_01", "pelvis"]
 const LEAF_FINGERS := ["thumb", "index", "middle", "ring", "pinky"]
+
+## Pään nosto arkisissa animaatioissa (astetta: [kaula, pää]). UAL-animaatioissa katse on alaviistossa (taisteluasento:
+## Idle -12,7°, Walk -14,8°, Sitting_Talking -17,3°), joten hahmot katselivat jalkoihinsa ja kasvot jäivät varjoon.
+## Noston jälkeen katse on noin 3–6° vaakatason alapuolella. Työ-, isku- ja tanssiliikkeisiin ei kosketa.
+const PAAN_NOSTO := {
+	"Idle": [3.0, 9.5], "Idle_Talking": [3.0, 9.5], "Idle_Torch": [3.0, 9.5], "Interact": [3.0, 9.5],
+	"Walk": [3.5, 10.0], "Walk_Formal": [3.0, 9.0], "Sitting_Idle": [3.0, 7.0], "Sitting_Talking": [3.5, 11.0],
+}
 
 static var _libs := {}  # tyyppi -> AnimationLibrary
 ## tyyppi -> PackedScene. Pidetään muistissa: muuten glb luetaan levyltä jokaiselle hahmolle (6 ms/hahmo, kun mikään
@@ -779,6 +787,7 @@ static func library(kind: String, model: Node3D, sk: Skeleton3D, base: Animation
 		dst.loop_mode = src.loop_mode
 		var rot_track := {}
 		var pos_track := -1
+		var nosto: Array = PAAN_NOSTO.get(String(an).get_file(), [0.0, 0.0])
 		for t in src.get_track_count():
 			var path := str(src.track_get_path(t))
 			var bn := path.get_slice(":", 1)
@@ -818,6 +827,8 @@ static func library(kind: String, model: Node3D, sk: Skeleton3D, base: Animation
 				var q: Quaternion
 				if is_src[i]:
 					q = (gu[m_name[i]] as Quaternion) * (s_rg[m_name[i]] as Quaternion).inverse() * m_rg[i]
+					if m_name[i] == "neck_01" or m_name[i] == "Head":  # maailman kierto: pään nosto ei kertaudu kaulan nostosta
+						q = Quaternion(Vector3.RIGHT, -deg_to_rad(nosto[0 if m_name[i] == "neck_01" else 1])) * q
 				else:
 					q = (gm[m_par[i]] if m_par[i] >= 0 else Quaternion.IDENTITY) * m_rest_local[i]
 				gm.append(q)

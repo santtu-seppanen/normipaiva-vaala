@@ -1,6 +1,7 @@
 extends Node
 ## Asentojen tarkistus, osa F (Vaala ja mökki): lavan ulkopöytä, lavan yleisö, nuotiopiiri, pihabileet, Santtu kannolla ja laiturilla.
 ## "$(tools/testit/godot.sh)" --path . --resolution 1280x720 -- --shot=x.png --nohud --scene=asennot --asento=f
+## --vain=vaala_6: vain yksi istuja (mokki_kanto_0, mokki_laituri_0, vaala_0 … vaala_6), muut ohitetaan kuvaamatta.
 
 const Asento := preload("res://tools/testit/asento.gd")
 
@@ -8,6 +9,7 @@ var main: Node3D
 var _cam: Camera3D
 var _out := "user://asennot_f"
 var _seen := {}
+var _vain := ""
 
 
 ## Kaikki istuvat hahmot solmun alla (rekursiivisesti); vain puussa näkyvät.
@@ -19,6 +21,8 @@ func _sitters(node: Node, out: Array) -> void:
 
 
 func _shoot(name: String, ch: Node3D, size := 1.8) -> void:
+	if _vain not in ["", name]:
+		return
 	var front: Vector3 = -ch.global_basis.z
 	front.y = 0
 	front = front.normalized()
@@ -47,6 +51,9 @@ func _wait(n := 8) -> void:
 
 func run() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--vain="):
+			_vain = a.trim_prefix("--vain=")
 	await _wait(10)
 	_cam = Camera3D.new()
 	_cam.fov = 40.0

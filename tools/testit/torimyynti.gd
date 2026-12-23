@@ -38,13 +38,48 @@ func _frames(n := 4) -> void:
 		await get_tree().process_frame
 
 
+## Pussi asiakkaan kädessä (V-321 6): rullattu suu nyrkissä myös kävellessä, ja pussi roikkuu pystyssä.
+func _pussi(g: Node3D) -> void:
+	await _wait(g, func() -> bool: return g._c.get("pussi") != null)
+	if g._c.get("pussi") == null:
+		_vika("asiakas ei saanut pussia")
+		return
+	var ch: Node3D = g._c.node
+	var pussi: Node3D = g._c.pussi
+	var pahin := 0.0
+	var kallistus := 0.0
+	for i in 70:
+		await get_tree().process_frame
+		if not is_instance_valid(pussi) or not is_instance_valid(ch):
+			break
+		var kasi: Vector3 = ch.skeleton.global_transform * ch.skeleton.get_bone_global_pose(ch.skeleton.find_bone("hand_r")).origin
+		pahin = maxf(pahin, kasi.distance_to(pussi.global_position))
+		kallistus = maxf(kallistus, rad_to_deg((pussi._riippu as Node3D).global_basis.y.angle_to(Vector3.UP)))
+		if i in [12, 40, 66]:
+			var c := Camera3D.new()
+			main.add_child(c)
+			c.fov = 45.0
+			var vanha := get_viewport().get_camera_3d()
+			var p := pussi.global_position
+			var sivu := (p - (ch.global_position + Vector3(0, p.y - ch.global_position.y, 0))).normalized()
+			c.look_at_from_position(p + sivu * 1.1 + Vector3(0, 0.25, 0) - ch.global_basis.z * 0.5, p + Vector3(0, 0.0, 0))
+			c.current = true
+			await get_tree().process_frame
+			await _snap("pussi_%d" % i)
+			c.queue_free()
+			if is_instance_valid(vanha):
+				vanha.current = true
+	print("TO pussi: ranteesta otteeseen enintään %.1f cm, kallistus enintään %.0f°" % [pahin * 100.0, kallistus])
+	_ok(pahin < 0.16 and kallistus < 35.0, "pussi pysyy kädessä ja roikkuu")
+
+
 func _snap(suffix: String) -> void:
 	var piirto := RenderingServer.render_loop_enabled  # --nopea: piirto päällä vain kuvan ajan
 	RenderingServer.render_loop_enabled = true
 	get_viewport().disable_3d = false
 	if not piirto:
 		await _frames(2)
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 	get_viewport().get_texture().get_image().save_png(_path(suffix))
 	RenderingServer.render_loop_enabled = piirto
 	get_viewport().disable_3d = not piirto
@@ -265,6 +300,7 @@ func run() -> void:
 	print("TO kauppa 2,90: %s" % s1)
 	_ok(int(s1.kaupat) == 1 and is_equal_approx(float(s1.tulot), 5.8) and int(s1.varasto.mustikka) == 2, "kauppa pyynnöllä 2 × 2,90 = 5,80 mk")
 	_ok(String(s1.asiakas.get("tila", "")) == "kauppa", "maksava asiakas ei ole enää tinkimässä")
+	await _pussi(g)
 	# Puolityhjä ämpäri: pinnan säde alareunan korkeudella pienempi kuin sisäseinän (kapeneva CylinderMesh) säde siinä.
 	var amp: Node3D = g.goods_node("mustikka")
 	var pinta: MeshInstance3D = null

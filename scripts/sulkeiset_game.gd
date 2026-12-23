@@ -121,6 +121,7 @@ var _os: RefCounted  # osasto (sulkeis_osasto.gd)
 var _kulku: Array = []
 var _ohj := {}
 var _luutnantti: Node3D  # tervehdittävä (ojennusohjelma)
+var _kupla_siirto := {}  # puhuja -> kuplan siirto (px), _kupla_vaisto
 var _sul_l: RefCounted
 var _l_lahti := false  # luutnantti on lähtenyt
 var _seuraa := false  # rivi seuraa luutnanttia katseellaan
@@ -826,6 +827,53 @@ func _build_hud() -> void:
 	_hud.add_child(_keys)
 
 
+## Kuplan siirto (px), jolla se ei peitä muiden päitä eikä lopun tulosruutua (V-584): pienin siirto ylös tai sivulle.
+## Edellinen siirto pidetään niin kauan kuin se kelpaa, jottei kupla hypi osaston liikkuessa.
+func _kupla_vaisto(br: Rect2, kuka: Node3D, k: float) -> Vector2:
+	var esteet: Array[Rect2] = []
+	for h: Node3D in _people + [_kersantti, _luutnantti]:
+		if h == null or h == kuka or not h.is_visible_in_tree():
+			continue
+		var ylos := to_global(h.position + Vector3(0, 1.95, 0))
+		var alas := to_global(h.position + Vector3(0, 1.5, 0))
+		if _cam.is_position_behind(ylos) or _cam.is_position_behind(alas):
+			continue
+		var y0 := _cam.unproject_position(ylos)
+		var y1 := _cam.unproject_position(alas)
+		var r := absf(y1.y - y0.y) * 0.5
+		esteet.append(Rect2(y0.x - r, minf(y0.y, y1.y), r * 2.0, r * 2.0))
+	if phase == "loppu":
+		esteet.append(_loppuruutu())
+	esteet.append(Rect2(14 * k, 14 * k, 290 * k, 88 * k))  # tilanne
+	var vapaa := func(d: Vector2) -> bool:
+		var r := Rect2(br.position + d, br.size)
+		if r.position.x < 8 * k or r.end.x > _ui.size.x - 8 * k or r.position.y < 8 * k:
+			return false
+		return esteet.all(func(e: Rect2) -> bool: return not e.intersects(r))
+	var ennen: Vector2 = _kupla_siirto.get(kuka, Vector2.ZERO)
+	if vapaa.call(ennen) and (ennen == Vector2.ZERO or not vapaa.call(Vector2.ZERO)):
+		return ennen
+	var paras := Vector2.ZERO
+	var matka := INF
+	for iy in 16:
+		for ix in range(-12, 13):
+			var d := Vector2(ix * 25.0, iy * -20.0) * k
+			var m := d.length() + absf(d.x) * 0.3  # mieluummin ylös kuin sivulle
+			if m < matka and vapaa.call(d):
+				matka = m
+				paras = d
+	_kupla_siirto[kuka] = paras
+	return paras
+
+
+## Lopun tulosruutu eri korkeudella kuin kersantin loppupuhe, joka on hänen päänsä yläpuolella (kuvakulma riippuu ohjelmasta).
+func _loppuruutu() -> Rect2:
+	var s := _ui.size
+	var k := s.y / 720.0
+	var kp := _cam.unproject_position(to_global(_kersantti.position + Vector3(0, 1.8, 0)))
+	return Rect2((s.x - 560 * k) * 0.5, s.y * (0.05 if kp.y > s.y * 0.45 else 0.72), 560 * k, 100 * k)
+
+
 ## Puhekupla hahmon pään yläpuolella, nokka puhujaan.
 func _kupla(teksti: String, kuka: Node3D, k: float, korkeus: float) -> void:
 	var s := _ui.size
@@ -837,6 +885,7 @@ func _kupla(teksti: String, kuka: Node3D, k: float, korkeus: float) -> void:
 	var fs := int(22 * k)
 	var w := font.get_string_size(teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 30 * k
 	var br := Rect2(clampf(tip.x - w * 0.5, 8 * k, s.x - w - 8 * k), maxf(8 * k, tip.y - korkeus * k), w, 46 * k)
+	br.position += _kupla_vaisto(br, kuka, k)
 	var base := Vector2(clampf(tip.x, br.position.x + 16 * k, br.end.x - 16 * k), br.end.y)
 	_ui.draw_colored_polygon(PackedVector2Array([base + Vector2(-10 * k, 0), base + Vector2(10 * k, 0), tip]), Color.WHITE)
 	MG.box(_ui, br, Color.WHITE, int(12 * k), int(3 * k), Color(0.12, 0.1, 0.08), 2)
@@ -874,10 +923,8 @@ func _draw_ui() -> void:
 		MG.box(_ui, nr, Color(0.07, 0.08, 0.06, 0.88), int(10 * k), int(3 * k), _flash_col, 2)
 		_ui.draw_string(font, nr.position + Vector2(0, 27 * k), _note, HORIZONTAL_ALIGNMENT_CENTER, nw, int(19 * k), _flash_col)
 	if phase == "loppu":
-		var bw := 560 * k
-		# Ruutu eri korkeudelle kuin kersantin loppupuhe, joka on hänen päänsä yläpuolella (kuvakulma riippuu ohjelmasta).
-		var kp := _cam.unproject_position(to_global(_kersantti.position + Vector3(0, 1.8, 0)))
-		var bp := Vector2((s.x - bw) * 0.5, s.y * (0.05 if kp.y > s.y * 0.45 else 0.72))
+		var bw := _loppuruutu().size.x
+		var bp := _loppuruutu().position
 		MG.box(_ui, Rect2(bp, Vector2(bw, 100 * k)), Color(0.96, 0.92, 0.8, 0.95), 8, 0, Color(0.35, 0.25, 0.15), 3)
 		_ui.draw_string(font, bp + Vector2(20, 42) * k, "Sulkeiset: %d / %d oikein" % [oikein, komentoja], HORIZONTAL_ALIGNMENT_LEFT, bw - 40 * k, int(26 * k), Color(0.12, 0.08, 0.05))
 		_ui.draw_string(font, bp + Vector2(20, 78) * k, "Arvosana: %s" % grade(), HORIZONTAL_ALIGNMENT_LEFT, bw - 40 * k, int(22 * k), Color(0.35, 0.22, 0.1))

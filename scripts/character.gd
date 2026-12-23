@@ -29,11 +29,14 @@ const Shoes := preload("res://scripts/shoes.gd")
 const Anatomia := preload("res://scripts/anatomia.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
 const MpfbParta := preload("res://scripts/mpfb_parta.gd")
+const PentinAsu := preload("res://scripts/pentin_asu.gd")
 const Otsatukka := preload("res://scripts/otsatukka.gd")
 const MpfbKaulus := preload("res://scripts/mpfb_kaulus.gd")
+const KangasLepo := preload("res://scripts/kangas_lepo.gd")
 const Mekko := preload("res://scripts/mekko.gd")
 const Sandaali := preload("res://scripts/sandaali.gd")
 const Asu := preload("res://scripts/asu.gd")
+const Perusvaate := preload("res://scripts/perusvaate.gd")
 const Niitit := preload("res://scripts/niitit.gd")
 const Meikki := preload("res://scripts/meikki.gd")
 const Nivelet := preload("res://scripts/nivelet.gd")
@@ -342,6 +345,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 	var shoe_n: int = -1 if look.get("barefoot", false) else Mpfb.SHOE.get(shoe_type, 5)  # barefoot: sauna, uinti
 	# SOLE on mitattu lenkkarilla (shoes05): muun kengän ohuempi pohja laskee mallia (_lift_sole, V-299).
 	_shoe_lift = -float(Mpfb.SHOE_DROP.get(shoe_n, 0.0))
+	var vaatteet := {} if look.has("asu") else Perusvaate.malli(look, kind)  # perusvaatteiden mallit (perusvaate.gd)
 	var fit_shirt_mi: MeshInstance3D = null
 	var fit_pants_mi: MeshInstance3D = null
 	var top_mi: MeshInstance3D = null  # näkyvä yläosa (hyllyntä)
@@ -366,6 +370,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 			show = nm == "Shirt_" + shirt_kind and shirt_kind != "none"
 			if show:
 				_mpfb_cloth(mi, look.get("shirt", Color(0.5, 0.5, 0.5)), look)
+				if vaatteet.has("paita") and shirt_kind in ["short", "long"]:
+					Perusvaate.paita(mi, skeleton, look, vaatteet.paita)
 				top_mi = mi
 				if shirt_kind != "tube" and shirt_kind != "bikini":
 					fit_shirt_mi = mi
@@ -399,7 +405,10 @@ func _setup_mpfb(look: Dictionary) -> void:
 	var parta := MpfbParta.tyyli(look)
 	if parta != "" and kind.begins_with("m_"):
 		MpfbParta.lisaa(skeleton, body_mi, parts.get("low-poly"), kind, MpfbParta.vari(look, hair_color), parta)
-	if look.get("kaulus", look.get("flannel", false)) and top_mi != null and (shirt_kind == "long" or shirt_kind == "short"):
+	var pv: Dictionary = Perusvaate.PAIDAT.get(vaatteet.get("paita", ""), {})
+	if top_mi != null and pv.has("aukko") and (shirt_kind == "long" or shirt_kind == "short"):
+		MpfbKaulus.lisaa(skeleton, body_mi, kind, top_mi, Color(0, 0, 0, 0), pv.aukko, pv.get("pysty", 0.0))
+	elif (look.get("kaulus", look.get("flannel", false)) or pv.get("kaulus", false)) and top_mi != null and (shirt_kind == "long" or shirt_kind == "short"):
 		MpfbKaulus.lisaa(skeleton, body_mi, kind, top_mi, look.get("kaulus_raita", Color(0, 0, 0, 0)))
 	# Paljas vartalo (sauna, uinti): jalkaterät ilman kenkiä (barefoot) ja sukuelimet ilman housuja (mpfb_pants "none"):
 	# miehillä perusverkon apugeometria, naisilla rungon pinnasta muotoiltu häpy (luo_hahmot.py make_vulva). Lisäosat samalla luurangolla (Mpfb.extras), iho samalla tekstuurilla ja sävyllä kuin runko.
@@ -448,7 +457,7 @@ func _setup_mpfb(look: Dictionary) -> void:
 	# Paidan helma (cloth_fit.gd): roikkuu housujen päällä. look.tuck = paita housuissa: vain silloin housut vedetään
 	# paidan helman päälle.
 	# Takki ei mene housuihin: verkkatakki, haalari, avoliivi ja takin helma ohittavat avaimen.
-	var tuck: bool = look.get("tuck", false) and fit_shirt_mi != null and fit_pants_mi != null
+	var tuck: bool = look.get("tuck", look.get("suspenders", false)) and fit_shirt_mi != null and fit_pants_mi != null
 	for jk in ["tracksuit", "ski_suit", "vest_open", "coat_hem"]:
 		var jv: Variant = look.get(jk)
 		if jv != null and not (jv is bool and jv == false):  # avain arvolla false ei ole takki
@@ -457,7 +466,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 		ClothFit.pants_over(fit_pants_mi, skeleton, fit_shirt_mi)
 		ClothFit.shirt_tucked(fit_shirt_mi, fit_pants_mi)
 	elif fit_shirt_mi != null:
-		ClothFit.shirt(fit_shirt_mi, skeleton, float(look.get("fit_shirt", 1.0)), fit_pants_mi)
+		ClothFit.shirt(fit_shirt_mi, skeleton, float(look.get("fit_shirt", 1.0)), fit_pants_mi,
+			Perusvaate.kavennus(vaatteet.get("paita", ""), kind))
 	# Hyllyntä (V-307): naisilla rintojen painot (CUSTOM1) runkoon ja tiukkaan yläosaan (bikinit, tuubi: rungon pinnan kopio
 	# 6–8 mm irti), jonka materiaali saa samat jiggle_*-uniformit kuin iho (_set_jiggle). Väljän paidan kanssa ei hyllyntää:
 	# paita on 17 mm irti, painot eroavat rinnan reunoilla ja rinta voisi työntyä läpi.
@@ -469,9 +479,23 @@ func _setup_mpfb(look: Dictionary) -> void:
 				_mpfb_jiggle_mesh(top_mi, bg)
 				jig_mats.append(top_mi.material_override)
 	_top_mi = top_mi
+	# Suorat lahkeet kengän päälle ja varrelliset jalkineet (perusvaate.gd). Asuilla on omat housunsa (asu.gd).
+	if not look.has("asu"):
+		Perusvaate.jalat(self, fit_pants_mi, shoe_mi, look)
+		Perusvaate.housut(self, fit_pants_mi, look, vaatteet.housut, tuck)
+	# Raidat ja ruudut lepoasennosta (kangas_lepo.gd), muuten ne liukuvat kankaalla, kun raaja taipuu.
+	if look.get("stripes", false) or look.get("flannel", false) or not pv.is_empty():
+		if top_mi != null and top_mi.material_override is ShaderMaterial:
+			KangasLepo.lisaa(top_mi, skeleton, true)
+		if fit_pants_mi != null and look.get("stripes", false):
+			KangasLepo.lisaa(fit_pants_mi, skeleton, false)
+	if look.get("suspenders", false) and tuck and not look.has("asu"):
+		Perusvaate.Henkselit.lisaa(self, fit_shirt_mi, fit_pants_mi, look.get("strap_col", Perusvaate.HENKSELIT))
 	# Asu (look "asu": "<nimi>", asu.gd ASUT): paita ja housut omalla varjostimellaan (bändipaita ja revityt farkut, neuletoppi
 	# ja farkkushortsit). Niitit (niitit.gd): vyö housujen päälle, rannekkeet ja kaulapanta. Meikki (meikki.gd): huulet,
 	# luomet ja kynnet ihon varjostimessa.
+	if look.get("asu", "") == "pentti":
+		PentinAsu.pue(self, fit_pants_mi, shoe_mi, look)
 	if look.has("asu"):
 		var vanha: Material = top_mi.material_override if top_mi != null else null
 		Asu.pue(self, top_mi, fit_pants_mi, look)
@@ -658,25 +682,26 @@ func _mpfb_jiggle_mesh(mi: MeshInstance3D, g: Dictionary) -> void:
 			var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 			var jig := PackedByteArray()
 			jig.resize(vs.size() * 4)  # g, b, a = 0
-			var peitto := PackedByteArray()
+			var peitto := PackedFloat32Array()  # liukulukuina: OpenGL-piirto lukee tavukanavasta vain r:n
 			if not rj.is_empty():
 				peitto.resize(vs.size() * 4)
 			for v in vs.size():
 				jig[v * 4] = roundi(_mpfb_bust_w(to_body * vs[v], g) * 255.0)
 				if not rj.is_empty():
-					peitto[v * 4] = roundi(maxf(Mekko.peitto_w(vs[v].y, rj), Mekko.peitto_reisi(vs[v], rj)) * 255.0)
-					peitto[v * 4 + 1] = roundi(Mekko.peitto_tiukka(vs[v].y, rj) * 255.0)  # testin vuototarkistus
+					peitto[v * 4] = maxf(Mekko.peitto_w(vs[v].y, rj), Mekko.peitto_reisi(vs[v], rj))
+					peitto[v * 4 + 1] = Mekko.peitto_tiukka(vs[v].y, rj)  # testin vuototarkistus
 					if s == 0 and not pm.is_empty():  # pisamat vain ihopinnalla (ei huulet, nännit, korvat, kynnet)
 						var pw := _mpfb_pisama_w(vs[v], ns[v], pm)
-						peitto[v * 4 + 2] = roundi(pw.x * 255.0)
-						peitto[v * 4 + 3] = roundi(pw.y * 255.0)
+						peitto[v * 4 + 2] = pw.x
+						peitto[v * 4 + 3] = pw.y
 			for c in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
 				arr[c] = null
 			if not rj.is_empty():
-				arr[Mesh.ARRAY_CUSTOM2] = peitto  # RGBA8 (muodon bitit 0 kuten CUSTOM1:llä)
+				arr[Mesh.ARRAY_CUSTOM2] = peitto
 			arr[Mesh.ARRAY_CUSTOM1] = jig
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], _source_lods("mpfb|" + key, src, s, vs.size()),
-				(src.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+				(src.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+				| (0 if rj.is_empty() else Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT))
 			out.surface_set_material(s, src.surface_get_material(s))
 		out.shadow_mesh = src.shadow_mesh
 		out.set_meta("fit_id", key)
@@ -1025,6 +1050,38 @@ func clear_ik_chain(chain: String) -> void:
 	_ik.erase(chain)
 
 
+var _nivelasento := {}  # nimi -> [luu a, luu b, luu c, [kierrot], siirto] (set_joint_pose)
+
+
+## Raaja nivelkulmina: ketjun kolmen luun paikalliset kierrot suoraan (rots, Quaternion). Kun liike lasketaan nivelkulmissa
+## avainasentojen välillä (pingis_pelaaja.gd), käsi kulkee luonnollista kaarta eikä välille osu asentoja, joista nivelraja
+## heittäisi käden sivuun. siirto = pieni korjaus loppuluun paikkaan (hahmon avaruus), loppuluun suunta säilyy.
+func set_joint_pose(chain: String, a: String, b: String, c: String, rots: Array, siirto := Vector3.ZERO) -> void:
+	_nivelasento[chain] = [a, b, c, rots, siirto]
+
+
+func clear_joint_pose(chain: String) -> void:
+	_nivelasento.erase(chain)
+
+
+func _apply_joint_poses() -> void:
+	for chain: String in _nivelasento:
+		var c: Array = _nivelasento[chain]
+		var luut: Array = []
+		for k in 3:
+			var i := skeleton.find_bone(c[k])
+			luut.append(i)
+			skeleton.set_bone_pose_position(i, skeleton.get_bone_rest(i).origin)
+			skeleton.set_bone_pose_scale(i, Vector3.ONE)
+			skeleton.set_bone_pose_rotation(i, c[3][k])
+		if (c[4] as Vector3).length() < 0.0005:
+			continue
+		var to_skel := (model.transform * skeleton.transform).affine_inverse()
+		var kasi := skeleton.get_bone_global_pose(luut[2])
+		ik_ratkaise(luut[0], luut[1], luut[2], kasi.origin + to_skel.basis * (c[4] as Vector3), skeleton.get_bone_global_pose(luut[1]).origin)
+		_set_global_rot(luut[2], kasi.basis)
+
+
 func clear_ik() -> void:
 	_ik.clear()
 	_open.clear()
@@ -1196,6 +1253,8 @@ func _update_pose(delta: float) -> void:
 		skeleton.set_bone_pose_rotation(i, parent_rot.inverse() * q * parent_rot * base)
 	_open_fingers()
 	_apply_grip_fingers()
+	if not _nivelasento.is_empty():
+		_apply_joint_poses()
 	_apply_ik()
 	_apply_grip_upright()
 	nivel_korjaukset = 0 if vapaat_nivelet or Nivelet.pois else _rajaa_nivelet()
@@ -1555,10 +1614,15 @@ func _gen_reisivoima(c: Dictionary, q: Vector3, k: int, fwd: Vector3) -> Vector3
 ## Nivelrajat (Nivelet) luille, joita koodi on kääntänyt animaation päälle: IK-ketjut, otteet ja ohitukset. Animaatiot
 ## itse on mitattu (tools/testit/nivelet.tscn), joten niitä ei rajata joka ruudulla. Palauttaa korjattujen luiden määrän.
 func _rajaa_nivelet() -> int:
-	if _ik.is_empty() and _grip.is_empty() and _overrides.is_empty():
+	if _ik.is_empty() and _grip.is_empty() and _overrides.is_empty() and _nivelasento.is_empty():
 		return 0
 	var n := 0
 	var done := {}
+	for chain: String in _nivelasento:
+		var c: Array = _nivelasento[chain]
+		n += Nivelet.rajaa_kulmina(self, c[0], c[1], c[2])
+		for k in 3:
+			done[c[k]] = true
 	for chain in _ik:
 		var c: Array = _ik[chain]
 		n += Nivelet.rajaa_ketju(self, c[0], c[1], c[2])

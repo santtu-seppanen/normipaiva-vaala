@@ -6,6 +6,7 @@ extends Node3D
 ## Paikallinen kehys = leivonnan kehys: origo mökin osoitepisteessä (Kaisuantie 62), x itään, z etelään, y mpy.
 
 const B := preload("res://scripts/build.gd")
+const Marjavaaka := preload("res://scripts/marjavaaka.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -33,6 +34,7 @@ const VaalaAmis := preload("res://scripts/vaala_amis.gd")
 const Patsaat := preload("res://scripts/vaala_patsaat.gd")
 const Kunnantalo := preload("res://scripts/vaala_kunnantalo.gd")
 const Raitti := preload("res://scripts/vaala_raitti.gd")
+const Katuvalot := preload("res://scripts/katuvalot.gd")
 const Talot := preload("res://scripts/vaala_talot.gd")
 const Kiertotie := preload("res://scripts/vaala_kiertotie.gd")
 const Ahmala := preload("res://scripts/vaala_ahmala.gd")
@@ -8613,6 +8615,7 @@ func _build_kmarket_yard() -> void:
 ## van_c ja table_c = ruutujen keskipisteet, to_van = rivin suunta pöydältä autolle, front = kaupasta pois.
 var marja_ostaja: Node3D
 var marja_ostaja_door := Vector3.ZERO
+var marja_punnitus: Node3D  # marjavaaka.gd
 var marja_vaaka := Vector3.ZERO  # vaa'an kellotaulun keskipiste (testikuvat)
 const OSTAJA_LOOK := {"kuka": "toivo",
 	"shirt": Color(0.28, 0.4, 0.62), "pants": Color(0.22, 0.24, 0.26), "shoes": Color(0.08, 0.1, 0.08), "shoe": "kumisaapas",
@@ -8676,27 +8679,11 @@ func _build_marjaostaja(van_c: Vector2, table_c: Vector2, to_van: Vector2, front
 	# Lattiavaaka pöydän ajokaistan puoleisella kulmalla: lavetti, pylväs ja kellotaulu ajokaistalle.
 	var vx := sx * -0.95
 	var vz := tz + 0.55
-	var grey := Color(0.4, 0.45, 0.42)
-	B.mesh(st, B.boxm(Vector3(0.55, 0.09, 0.55)), Vector3(vx, 0.045, vz), grey)
-	B.mesh(st, B.boxm(Vector3(0.5, 0.012, 0.5)), Vector3(vx, 0.096, vz), Color(0.25, 0.27, 0.26))
-	B.mesh(st, B.boxm(Vector3(0.06, 0.85, 0.06)), Vector3(vx, 0.52, vz - 0.24), grey)
-	var dial := Vector3(vx, 1.02, vz - 0.24)
-	B.mesh(st, B.cyl(0.17, 0.17, 0.08, 24), dial, Color(0.85, 0.2, 0.15), Vector3(90, 0, 0))
-	B.mesh(st, B.cyl(0.145, 0.145, 0.085, 24), dial, Color(0.97, 0.96, 0.92), Vector3(90, 0, 0))
-	for i in 10:  # asteikon viivat
-		var a := TAU * i / 10.0
-		B.mesh(st, B.boxm(Vector3(0.008, 0.025, 0.004)), dial + Vector3(sin(a) * 0.12, cos(a) * 0.12, 0.044), Color(0.1, 0.1, 0.1),
-			Vector3(0, 0, -rad_to_deg(a)))
-	B.mesh(st, B.boxm(Vector3(0.008, 0.11, 0.004)), dial + Vector3(0.03, 0.045, 0.047), Color(0.8, 0.1, 0.1), Vector3(0, 0, -35.0))
-	# Punnittavana ämpärillinen mustikoita lavetilla: marjapinta keoksi ämpärin suun yläpuolelle (ämpärin kansi y 0,34).
-	var amp := Vector3(vx, 0.22, vz + 0.04)
-	B.mesh(st, B.cyl(0.14, 0.11, 0.24, 16), amp, Color(0.9, 0.9, 0.86))
-	B.mesh(st, B.cyl(0.145, 0.145, 0.012, 16), amp + Vector3(0, 0.122, 0), Color(0.82, 0.82, 0.78))  # reunus
-	B.mesh(st, B.cyl(0.13, 0.13, 0.016, 16), amp + Vector3(0, 0.128, 0), Color(0.14, 0.16, 0.36))
-	for j in 14:
-		var ka := TAU * j / 14.0 * 2.0
-		var kr := 0.03 + 0.085 * fmod(j * 0.37, 1.0)
-		B.mesh(st, B.sphere(0.017, 6), amp + Vector3(cos(ka) * kr, 0.138, sin(ka) * kr), Color(0.2, 0.22, 0.5))
+	marja_punnitus = Marjavaaka.new()  # ämpäri ja osoitin kaupassa (main.gd _ostaja_osta)
+	marja_punnitus.position = Vector3(vx, 0, vz)
+	st.add_child(marja_punnitus)
+	marja_punnitus.rakenna()
+	var dial: Vector3 = marja_punnitus.position + Marjavaaka.TAULU
 	marja_vaaka = st.transform * dial
 	# Marjalaatikot pinoissa pöydän takana auton puolella: muovilaatikot, päällimmäisissä marjoja.
 	var laatikko := func(at: Vector3, col: Color, marja: Color) -> void:
@@ -8810,8 +8797,11 @@ func _build_trees() -> void:
 
 ## Katuvalot keskustan tien varteen (30 m välein).
 func _build_lamps() -> void:
+	var paat := PackedVector3Array()  # valaisimien lasit (katuvalot.gd: valo illalla ja yöllä)
 	if yksi and alue == "vaala":
 		Raitti.rakenna_lyhdyt(self)
+		for l: Dictionary in get_meta("raitin_lyhdyt", []):
+			paat.append((l["pää"] as Vector3) + Vector3(0, -0.05, 0))
 	var last := -INF
 	for i in road.size():
 		var s: float = road[i][3]
@@ -8826,6 +8816,8 @@ func _build_lamps() -> void:
 		var head: Vector3 = at + Vector3(0, 7.4, 0) + right * 1.2
 		B.tube(self, at + Vector3(0, 7.4, 0), head, 0.05, Color(0.5, 0.52, 0.55))
 		B.mesh(self, B.boxm(Vector3(0.6, 0.12, 0.3)), head, Color(0.85, 0.85, 0.8))
+		paat.append(head + Vector3(0, -0.06, 0))
+	Katuvalot.lisaa(self, paat)
 
 
 ## Katujen ja asuintalojen lähikuva: katuvalot ja kadunnimikyltit asfalttikaduille (street 1), ja jokaiselle ovelle

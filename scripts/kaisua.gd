@@ -361,6 +361,7 @@ func _build_gravel() -> void:
 	for j in nz + 1:
 		for i in nx + 1:
 			hs[j * (nx + 1) + i] = _gy(lo.x + i * gs, lo.y + j * gs) + 0.03
+	var ruudut := PackedVector2Array()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
@@ -373,6 +374,7 @@ func _build_gravel() -> void:
 					inside = true
 			if not inside:
 				continue
+			ruudut.append(lo + Vector2(i, j) * gs)
 			var v := func(di: int, dj: int) -> Vector3:
 				return Vector3(lo.x + (i + di) * gs, hs[(j + dj) * (nx + 1) + i + di], lo.y + (j + dj) * gs)
 			var corners: Array = [v.call(0, 0), v.call(1, 0), v.call(1, 1), v.call(0, 0), v.call(1, 1), v.call(0, 1)] if site.diag_main \
@@ -380,7 +382,9 @@ func _build_gravel() -> void:
 			for corner in corners:
 				st.add_vertex(corner)
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	# Yhteisessä maailmassa näkyvä maa on Vaalan maastoverkko (4 m:n ruutu eri kulmassa), joten sora leikataan sen ruutuihin.
+	var maassa: Mesh = get_parent().conform_ruudut(ruudut, gs, 0.03) if get_parent() != null and get_parent().has_method("conform_ruudut") else null
+	mi.mesh = maassa if maassa != null else st.commit()
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/kaisua_piha.gdshader")
 	var cv: Array[Vector3] = []

@@ -41,12 +41,20 @@ Kaikilla on samat mitat, koska ajoasento (`pose_rider`), keulintatemppu ja tavar
 (0; 0,3; −0,58) ja (0; 0,3; 0,6), renkaan säde 0,3, kahvojen päät (±0,35; 1,08; −0,46), penkin pinta 0,89, jalkatapit
 y 0,213 (kengänpohjan alla) ja papan telineen kansi 0,835.
 
+**Kääntyvä etupää:** haarukka, etulokasuoja, lyhty, tanko, kahvat, peilit ja etupyörä ovat solmussa `Keula`, jonka origo on
+ohjausakselilla (`MopoMalli.KEULA`, suunta `OHJAUS`). `MopoMalli.kaanna(parent, kulma)` kääntää (+ = vasemmalle), ja
+`MopoMalli.etupaa(parent)` antaa asennon, jolla suoran tangon pisteestä saa käännetyn. Verkot ovat mopon kehyksessä, joten uusi
+tankoon kiinnitettävä osa pannaan solmuun `Keula` paikkaan `p - KEULA` (esim. getaway-videon kamera, `mopo.gd set_kamera`).
+Ajossa kulma lasketaan kaarteen jyrkkyydestä ja akselivälistä (enintään `OHJAUS_MAX` 21°): hiljaa ajettaessa tanko kääntyy
+paljon, kovassa vauhdissa vain vähän. Seisontatuella etupää on kääntyneenä vasemmalle (`PARKKI`).
+
 Testit:
 
 - `tools/testit/aja.sh tscn tools/testit/mopo_kuvat.tscn [--tyyli=pappa]`: kuvat joka suunnasta, mittojen tarkistus ja verkon koko.
-- `tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn [--osa=pappa|sportti|krossi|kyyti|ritari]`: kuljettaja jokaisen mallin
+- `tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn [--osa=pappa|sportti|krossi|kyyti|ritari|ajo]`: kuljettaja jokaisen mallin
   satulassa, kyytiläinen ja turnajaisten ritari: läpimenotarkistus, ote kahvoista (ranne tavoitteessa, sormet kahvan ympärillä) ja
-  lähikuvat käsistä.
+  lähikuvat käsistä, sama tanko käännettynä 10° ja 21° kumpaankin suuntaan. `ajo`: pelin mopo tasaisella alustalla suoraan,
+  hitaissa kaarteissa ja nopeassa kaarteessa (tangon suunta ja kulma, kädet kahvoilla).
 
 ### Ajoasento
 
@@ -54,7 +62,8 @@ Testit:
 
 - **Kädet:** `Mopo.tartu(hahmo, "_l" tai "_r")` laskee sylinteriotteen (`ote.gd`) kahvan akselille (`MopoMalli.OTE`, `OTE_R`): kämmen
   painaa päältä, sormet kiertyvät kumin ympäri. Käsivarsi on olkapäästä ranteeseen 0,53 m, joten lantio ja etunoja on valittu niin,
-  että ranne yltää kahvaan. Jos nojaa muutetaan (keulinta, osuma turnajaisissa), tarkista, että käsi yltää yhä.
+  että ranne yltää kahvaan. Kun tanko kääntyy, `pose_rider` kiertää hartioita (`spine_03`) ja lisää etunojaa
+  (`spine_02`) sen mukana. Jos nojaa muutetaan (keulinta, osuma turnajaisissa), tarkista, että käsi yltää yhä.
 - **Jalat:** kengänpohja vaakaan jalkatapin päälle; polvet tankin sivuille. Tankin takapää on reisien kohdalla kapea.
 
 ## Autojen yhteiset osat (`auto_osat.gd`)

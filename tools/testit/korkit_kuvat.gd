@@ -20,7 +20,7 @@ func _ready() -> void:
 		r = pass_r
 		queue_redraw()
 		for i in 3:
-			await RenderingServer.frame_post_draw
+			await load("res://tools/testit/ruutu.gd").piirra(self)
 		get_viewport().get_texture().get_image().save_png(out.path_join("korkit_%s.png" % ("iso" if r > 50.0 else "pieni")))
 	print("KORKIT kuvat %s" % out)
 	get_tree().quit()
