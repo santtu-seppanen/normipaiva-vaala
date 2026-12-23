@@ -127,6 +127,9 @@ tarkistaa jokaiselta kasvot, tunnuksen, muotoavaimet ja hampaat ja tekee lähiku
 `tools/testit/aja.sh scene ilmeet_peli` ajaa saman oikeassa pelissä mökin pihalla (`tools/testit/ilmeet_pelissa.gd`): Santun
 kupla, keskusteluikkuna ja pelaajan repliikki, kuvat pelin kamerasta ja lähikuvat kasvoista.
 
+**Parta** (`scripts/mpfb_parta.gd`, `look.beard`): kasvojen ihosta kopioituja kuoria, joista varjostin leikkaa karvat. Kuorilla on
+ihon luupainot ja muotoavaimet (`ilmeet.gd _parran_verkko`), joten parta seuraa leukaa ja suuta puheessa ja ilmeissä.
+
 ## Muut kokeillut tavat
 
 Samana päivänä kokeiltiin kolmea muuta tapaa samoilla hahmoilla ja ilmeillä. Ne jäivät paikallisiin haaroihin eikä niitä viety:

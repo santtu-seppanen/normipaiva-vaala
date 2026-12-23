@@ -58,3 +58,7 @@ public domain, paitsi bike_ride, bike_clunk ja bike_root (CC BY-SA 4.0).
   (**CC BY-SA 4.0**). Muokattu (silmukka ristiinhäivytetty, kolina korostettu `tools/aanet/korosta_kolina.py`, kolahdukset leikattu, taso sovitettu); muokatut tiedostot
   ovat samalla lisenssillä CC BY-SA 4.0. Samoin bike_root_0–3.ogg (juurakon rämähdys): saman äänitteen kolahduksista koottu, tätä
   peliä varten syntetisoitu tömähdys ja hiljainen helähdys bike_bell.ogg:sta (`tools/aanet/rakenna_ramahdys.py`), CC BY-SA 4.0.
+- golf_*.ogg (golfin lyönti, putti, reikä, nurmi ja viuhahdus): mallinnettu tätä peliä varten (`tools/aanet/rakenna_golf.py`), CC0.
+- susi_ulvonta_0–2.ogg: "Wolf howls" – U.S. Fish and Wildlife Service, Wikimedia Commons,
+  https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg (public domain). Leikattu kolmeksi ulvonnaksi ja lisätty metsän kaiku
+  (`tools/aanet/rakenna_susi.py`).

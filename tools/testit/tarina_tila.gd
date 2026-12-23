@@ -64,6 +64,15 @@ func run() -> void:
 	var r0: String = d0.get("tarina_rivi", "")
 	_ok(r0 != "" and not "Vaala" in r0 and not "Kajaani" in r0, "uusi peli tarinarivi '%s'" % r0)
 	print("TT uusi peli rivi: ", r0)
+	# Luku 3 ohitettu vanhassa tallennuksessa (V-565): tynnyrisauna on korjattu, joten Santtu tarjoaa ensilöylyjä ja laavun
+	# porukka pääsee mukaan. Ei näytöksessä 1 eikä varastetulla mopolla, jolloin luku jatkuu.
+	_ok(_vanha(["siitari"], [])[0].tarina.lippu("tynnyrisauna_korjattu"), "vanha tallennus Vaalassa: tynnyrisauna korjattu")
+	_ok(not _vanha(["santtu"], [])[0].tarina.lippu("tynnyrisauna_korjattu"), "vanha tallennus Paapelissa: tynnyrisauna rikki")
+	var qr := Quests.new()
+	qr.tarina.aseta_lippu("mopo_varastettu")
+	qr.tarina.nosta_naytos(2)
+	qr.sync([], func(_n: String) -> bool: return false)
+	_ok(not qr.tarina.lippu("tynnyrisauna_korjattu"), "varastettu mopo: tynnyrisauna yhä rikki")
 	# 2) Mittarit ja näytös (K1, K2) pelin omaan tilaan. Testimaailmassa voi olla käyty Kajaanissa (näytös 3), joten pelille
 	# vaihdetaan tuore tila velkalähteineen; kohdat 2-3 ajetaan ilman odotusta, ettei _quest_ideas ehdi synkata väliin.
 	var vanha_q = main.quests

@@ -1,6 +1,6 @@
 extends Node
 ## Luku 3 Tynnyrisauna, ensilöylyt ja mopon avaimet (#166, main.gd _tynnyri_loylyt, _kalle_rosvo, _tynnyri_avaimet,
-## _avain_varkaus; cutscene.gd tynnyri_saapuminen, mopon_avaimet). Ajo: aja.sh scene tynnyri_loylyt.
+## _avain_varkaus; cutscene.gd tynnyri_saapuminen, mopon_avaimet). Ajo: aja.sh scene tynnyri_loylyt [--nopea].
 ## Tarkistaa: L1 Santun valinta korjauksen jälkeen ja luku 3 ei enää väliaikaisesti tehty; L2 ansaittu reitti: saapuminen
 ## (Santtu ja Korpi-Kalle), löylyt ja Santun suora puhe, lippu tynnyrisauna_tehty ja legendaarinen hetki, Kallen kysymys,
 ## kieltäytyminen -> avaimet pihalla, näytös 2 ja ilmoitus; L3 Rosvon pullo: luottamus -5, viskikätkö tyhjä, avaimet vasta
@@ -8,6 +8,7 @@ extends Node
 ## avaimet pois naulasta, Santtu muistaa kolmena päivänä. Kuvat shot_dir-kansioon (tl_*).
 
 const Quests := preload("res://scripts/quests.gd")
+const Ruutu := preload("res://tools/testit/ruutu.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Asento := preload("res://tools/testit/asento.gd")
@@ -47,8 +48,7 @@ func _shot(nimi: String) -> void:
 	if shot_dir == "":
 		return
 	await _frames(4)
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(shot_dir.path_join(nimi + ".png"))
+	await Ruutu.kuva(self, shot_dir.path_join(nimi + ".png"))
 	print("kuva ", nimi)
 
 

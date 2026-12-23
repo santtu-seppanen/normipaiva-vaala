@@ -60,6 +60,11 @@ const TYYLIT := {
 		"s_keinu": 0.5, "s_kallistus": 9.0, "s_kierto": 4.0, "s_kapeus": 0.5, "s_porras": 0.6, "s_polvi": 12.0, "s_vaihto": 6.0,
 		"ryhti": 4.0, "paa": 0.85, "kadet": 0.0, "sormet": 0.6,
 	},
+	"rento": {  # miesten arkiseisonta: jalat hartioiden alla, paino hieman toisella jalalla; kävely on animaation oma
+		"kapeus": 0.0, "keinu": 0.0, "kallistus": 0.0, "kierto": 0.0, "pito": 0.0, "hartiat": 0.6, "hartia_kallistus": 0.25,
+		"s_keinu": 0.28, "s_kallistus": 2.5, "s_kierto": 3.0, "s_kapeus": 0.6, "s_porras": 0.45, "s_polvi": 0.0, "s_vaihto": 9.0,
+		"ryhti": 0.0, "paa": 0.85, "kadet": -4.0, "sormet": 0.5,
+	},
 }
 
 
@@ -94,6 +99,15 @@ static func aseta(ch: Node3D, nimi: String, paino := 1.0) -> void:
 		"alku": {},  # luu -> [paikka, kierto] ennen tyyliä (palauta)
 		"kurotus": 0.0, "rajattu": 0,  # testeille: lantion lasku jalan ylettämiseksi (luurangon yksikköä), rajatut luut
 	}
+
+
+## Rento seisonta heti täydellä painolla (kohtaukset ja minipelit, joissa hahmo luodaan juuri ennen kuvaa): ilman häivytystä
+## jalat liukuisivat ensimmäisen puolen sekunnin ajan lähemmäs toisiaan. Hahmon oma tyyli (look) pysyy.
+static func rento(ch: Node3D) -> void:
+	if ch.tyyli.is_empty():
+		aseta(ch, "rento")
+	if not ch.tyyli.is_empty() and ch.current() in SEISONTA:
+		ch.tyyli.ws = 1.0
 
 
 ## Edellisen ruudun tyyli pois: luut takaisin siihen, mistä kayta() ne otti. Animaatio kirjoittaa raitansa tämän päälle;

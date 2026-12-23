@@ -31,6 +31,7 @@ const Seat := preload("res://scripts/seat.gd")
 const Contact := preload("res://scripts/contact.gd")
 const Elastic := preload("res://scripts/elastic.gd")
 const K := preload("res://scripts/kalusteet.gd")
+const Lahjat := preload("res://scripts/tupari_lahjat.gd")
 
 const VARIANTS := ["kiertotie", "gasthaus", "asema", "talo", "kerrostalo"]
 const KALUSTEET := ["sanky", "poyta", "jaakaappi", "nojatuoli"]
@@ -76,6 +77,8 @@ var _guest_root: Node3D
 var _L := {}  # vaihtoehdon pohjapiirros: rajat, kalusteiden paikat ja suunnat
 var _room_osat := {}
 var _kal := {"sanky": false, "poyta": false, "jaakaappi": false, "nojatuoli": false}
+var kyltti: Node3D = null  # ULOS-kyltti etuseinällä (tupari_kohtaus.gd piilottaa omasta kuvastaan)
+var _lahjat := false  # tuparilahjat esillä (set_lahjat)
 var _seat_nodes := {}  # "sanky" / "nojatuoli" -> kaluste, jolla on Seat.spot
 var _guests := {}  # paikka -> hahmo
 var _enter_frame := -1
@@ -135,6 +138,15 @@ func set_kalusteet(k: Dictionary) -> void:
 			_kal[key] = bool(k[key])
 			changed = true
 	if _built and changed:
+		_rebuild_furniture()
+
+
+## Tuparilahjat (rikos/porukka_tuparit.gd): Esan hirvensarvet seinälle ja Jonin Sandels-lamppu lattialle, jokaisessa kodissa.
+func set_lahjat(on: bool) -> void:
+	if on == _lahjat:
+		return
+	_lahjat = on
+	if _built:
 		_rebuild_furniture()
 
 
@@ -387,6 +399,10 @@ func _rebuild_furniture() -> void:
 		_aseta(a, nt[0], nt[1])
 		osat["nojatuoli"] = a
 		_seat_nodes["nojatuoli"] = a
+	if _lahjat:
+		var l := Lahjat.aseta(_furn, variant)
+		_s(l.sarvet)
+		osat.merge(l)
 	_ring_cycle = -1
 	_rebuild_spots()
 	_replace_guests()
@@ -528,7 +544,7 @@ func _etuseina(hx: float, hz: float, ovi_x: float, ovi_w: float, mat: ShaderMate
 	_box(Vector3(ovi_w, 0.02, T), Vector3(ovi_x, 0.01, z), K.puu(Color(0.48, 0.32, 0.18), 0))
 	for sx: float in [-1.0, 1.0]:
 		_s(_box(Vector3(0.06, ETU_H + 0.05, T + 0.03), Vector3(ovi_x + sx * (ovi_w / 2.0 + 0.03), (ETU_H + 0.05) / 2.0, z), pieli))
-	var kyltti := B.sign_plate(_room, "ULOS", Color(0.16, 0.32, 0.2), Color(0.96, 0.96, 0.9), 0.2, 40)
+	kyltti = B.sign_plate(_room, "ULOS", Color(0.16, 0.32, 0.2), Color(0.96, 0.96, 0.9), 0.2, 40)
 	kyltti.position = Vector3(ovi_x, 0.85, hz - 0.04)
 	kyltti.rotation.x = -0.6
 	_s(kyltti)
