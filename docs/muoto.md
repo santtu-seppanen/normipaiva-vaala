@@ -103,6 +103,15 @@ Tuuli- ja takalasi ovat korin pinnan tasalla niin kuin esikuvissa, eivät syvenn
 - Pyöränkaaren huuli on 12 mm korin ulkopuolella, ja renkaan kylki on 22 mm korin sisäpuolella (raide on lähellä oikeaa).
 - Vilkkujen väri on `Osat.ORANSSI` (meripihka). Etu- ja takahelma viistoutuvat puskurien alla sisään.
 
+Mallikohtaiset esikuvat (Wikimedia Commons) ja tuntomerkit, joista auton tunnistaa:
+
+- **Taksi**, Mercedes W123: leveä kromimaski vaakasälein ja pystyssä seisova tähti, pyöreät kaksoisvalot, uritetut takavalot ja
+  kromipuskurit kumikulmin (`Osat.rengaslista`, `Osat.tahti`, `Osat.kehyslevy`).
+- **Saab** ja poliisin Saab, 900i vm 1987–93: kalteva keula, kolmiosainen maski, kulman kiertävät vilkut, joiden alla on kirkas parkkivalo.
+  Poliisiauton katolla on kokosininen valopalkki.
+- **HiAce** ja Pentin pakettiauto, vm 1989–: keula jatkaa tuulilasin kaarta (`_hiace_keula`), pyöreä katto, matala korin värinen maski,
+  prässätyt kylkipaneelit (`_hiace_paneeli`) ja kylkilista pyöränkaarten korkeudella.
+
 ### Rekka (`rekka.gd`)
 
 `rakenna(parent, väri, teksti)` tekee nokattoman puoliperävaunurekan, esikuvana vuoden 1992 Scania 3-sarja (Wikimedia Commons,
