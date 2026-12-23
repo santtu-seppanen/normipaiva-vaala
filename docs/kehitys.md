@@ -52,7 +52,10 @@ kuvat kunnossa, 2026-12-01).
 
 `tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen.
 
-`tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento (läpimenotarkistus `Asento.solids` ja kuvat sivusta, edestä ja ylhäältä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
+`tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento jokaisella mopomallilla, kyytiläinen ja turnajaisten ritari (`--osa=pappa|sportti|krossi|kyyti|ritari` ajaa yhden; läpimenotarkistus `Asento.solids`, ote kahvoista ja kuvat sivusta, edestä, ylhäältä ja käsistä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
+
+`tools/testit/aja.sh tscn tools/testit/mopo_kuvat.tscn [--tyyli=pappa]`: mopomallit (pappa, sportti, krossi) joka suunnasta ja mittojen tarkistus (`docs/muoto.md`).
+`tools/testit/aja.sh tscn tools/testit/lakit_kuvat.tscn [--laji=suikka]`: päähineet (`lakit.gd`) neljässä päässä neljästä suunnasta ja tukan läpitulon tarkistus (`docs/lakit.md`).
 
 `tools/testit/aja.sh tscn tools/testit/laituri_peli.tscn`: laiturin korjaus (`laituri_game.gd`) ilman koko peliä, noin minuutti: vääntö, uusi
 lauta, magneetti, napautus, peukalo, täydet iskut, pelkkä naputtelu, vino naula, puuska ja lyöntipinnan osuma kantaan; 12 kuvaa. Rivit `LG OK`.
@@ -74,6 +77,13 @@ lähikuvat. `tools/testit/aja.sh scene ilmeet_peli`: sama oikeassa pelissä mök
 pelaajan repliikki), ILMEPELI-rivit, kuvat `_1_kupla_peli`, `_1_kupla_lahi`, `_2_ikkuna_peli`, `_2_ikkuna_lahi`, `_3_pelaaja_lahi`.
 `tools/testit/aja.sh tscn tools/testit/ilmeet_hahmot.tscn`: sivuhahmojen kasvot (49 hahmoa pelin omista ulkonäöistä:
 kasvot avaimesta `kuka`, tunnus, muotoavaimet, hampaat), HAHMO-rivit ja lähikuvien koonnit `koonti_1.png` ja `koonti_2.png`.
+
+`tools/testit/aja.sh --kiintea tscn tools/testit/sulkeisasennot.tscn [--vain=hoikka]`: sulkeisjärjestyksen asennot ja liikkeet
+(`scripts/sulkeis.gd`, [sulkeisjarjestys.md](sulkeisjarjestys.md)) kolmella vartalolla (hoikka, pelaaja, portin vartiomies): asento, lepo, käännökset, lähtöaskel,
+tahtimarssi ja pysähdys mitataan verkon pinnasta (kantojen väli, pohjat maassa, nyrkin rako reiteen, peukalo, käsien
+ääriasennot, luisto, läpimenot) ja kuvataan edestä, sivulta, takaa ja ylhäältä sekä lähikuvina. `SULKEIS_LOKI=1` tulostaa
+sovituksen mitat. Aja `--kiintea`-valinnalla: liikkeen mittaukset (lähtöaskel, luisto) otetaan tietyllä ruudulla, ja
+kuormitetulla koneella pitkä ruutu siirtää mittauksen askeleen ohi (vääriä TESTI VIKA -rivejä).
 
 `tools/testit/aja.sh tscn tools/testit/nivelet.tscn`: nivelrajat (`scripts/nivelet.gd`, [nivelet.md](nivelet.md)): kaikkien animaatioiden nivelkulmat kolmella hahmolla (NIVEL, NIVELYLI) ja mahdottomat asennot ennen ja jälkeen rajauksen (TAPAUS-rivit, kuvat `nivelet_*`). `NIVEL_LOKI=1` missä tahansa ajossa tulostaa rajaukset (NIVELRAJA).
 
@@ -429,7 +439,8 @@ aikainen ukkonen, väärä esine ja tuomatta jäänyt kirje (tulos < 0,6). Kuvat
 `--scene=tervahauta` (`tools/testit/tervahauta.gd`): mökin tervahauta (`tervahauta_game.gd`, `mokki.gd _build_terva_site`).
 Nopeasti: `aja.sh scene tervahauta --nopea` piirtää ruudun vain kuvia varten (`main.gd`, `RenderingServer.render_loop_enabled`; testin `_snap`
 kytkee piirron ja 3D-maailman hetkeksi; sama on testeissä metsa_poiminta, kirjastoauto, keitto, pitsa, salibandy, jaahalli,
-bingo, lehdenjako, torimyynti, penkkarit, kajaani_koju ja saunakorjaus_pelaa, muiden testien kuvissa ei ole 3D:tä), mikä lyhentää ajoa huomattavasti ilman näytönohjainta. Osat `--osa=paikka` (paikka metsässä: tasainen maa, aukio ilman puita, Santun reitti mökiltä, merkki karttaan ja tallennukseen, kuvat
+bingo, lehdenjako, torimyynti, penkkarit, kajaani_koju ja saunakorjaus_pelaa, muiden testien kuvissa ei ole 3D:tä. Uudet testit ottavat kuvan apurilla `tools/testit/ruutu.gd` (`kuva`, `otos`), joka
+toimii kummallakin tavalla: näin tehty ovat mokkiratsia, mokkikiihdytys, mokkimopo, mega_manta, turnajaiset, tarina_mopo ja temppukohtaukset `temput_*`), mikä lyhentää ajoa huomattavasti ilman näytönohjainta. Osat `--osa=paikka` (paikka metsässä: tasainen maa, aukio ilman puita, Santun reitti mökiltä, merkki karttaan ja tallennukseen, kuvat
 `_th_metsa_*` ja `_th_kartta_*`), `--osa=peli` (kasaus, peite ja sytytys kuvina) ja `--osa=vahti` (kasaus ilman kuvia, vahti ja tulokset kuvina) voi ajaa rinnakkain omilla `AJO_KANSIO`- ja `TMPDIR`-kansioilla.
 Tarkistaa myös, että multapohja on kokonaan ruudulla ja maan päällä, ja kävelyn (sivuaskel `_th_kavely_sivu`, haudan takaa
 `_th_kavely_takaa`, kävelyrenkaan raja ja Santun este).

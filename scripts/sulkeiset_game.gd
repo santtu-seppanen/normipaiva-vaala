@@ -10,6 +10,10 @@ extends Node3D
 ## täyskäännös, eteen = TAHDISSA MARS. Valmistavan osan aikana painettu = ennakointi (virhe), väärä = virhe, yli 1,3 s =
 ## myöhässä. Joskus toimeenpano-osaa ei tule (ansa). Muut tekevät liikkeen pienellä viiveellä; Pelkonen erehtyy välillä.
 ## Arvosana oikeiden osuudesta (läpi vähintään 70 %).
+## Asennot ja liikkeet tulevat oppaan mukaan moduulista sulkeis.gd (docs/sulkeisjarjestys.md): asento, lepo, käännökset
+## kantapäällä kahdessa vaiheessa, tahtimarssi lähtöaskelineen ja pysähdys. Rivi on pituusjärjestyksessä (pisin rivin oikealla
+## sivustalla), kersantti seisoo asennossa. SEIS-käskyn toimeenpano-osa annetaan oikean jalan osuessa maahan; koko osasto
+## lähtee ja pysähtyy pelaajan tahdissa (rivi pysyy koossa).
 ## finished(r): {"quit", "pass", "grade", "oikein", "komentoja"}.
 
 signal finished(r: Dictionary)
@@ -19,13 +23,17 @@ const Looks := preload("res://scripts/looks.gd")
 const Sotilas := preload("res://scripts/sotilas.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
+const Sulkeis := preload("res://scripts/sulkeis.gd")
 
 const N := 8
 const ME := 5  # pelaajan paikka rivissä (0 = vasen reuna kouluttajasta katsoen oikealla)
 const DX := 0.95
 const KERSANTTI := Vector3(0, 0, 4.6)
-const STEP := 0.7  # askel (m)
-const TAHTI := 1.9  # askelta sekunnissa (n. 114 / min)
+const STEP := 0.66  # marssin askel (m), koko osastolla sama
+const TAHTI := Sulkeis.TAHTI  # askelta sekunnissa (n. 117 / min)
+const PYSAHDYS := 0.95  # matka SEIS-käskyn toimeenpano-osasta pysähdykseen (m): askel vasemmalla ja oikea viereen
+## Rivin pituudet oikealta sivustalta (indeksi 0) vasemmalle: rivi järjestyy pituusjärjestykseen. Pelaaja (ME) 1,80.
+const PITUUDET := [1.88, 1.86, 1.85, 1.83, 1.82, 1.80, 1.77, 1.74]
 const IKKUNA := 1.3  # vastausaika toimeenpano-osasta (s)
 const PELKONEN := 2
 ## Komennot: valmistava osa, toimeenpano-osa, näppäin, liike. Liike: "asento", "lepo", "oik", "vas", "taakse", "mars", "seis".
@@ -53,6 +61,9 @@ var oikein := 0
 var komentoja := 0
 var virheet: Array = []  # [komennon nimi, syy]
 var _people: Array = []  # rivin hahmot
+var _sul: Array = []  # Sulkeis per rivin hahmo
+var _pend: Array = []  # odottavat liikkeet per hahmo (edellinen käännös tai pysähdys kesken)
+var _sul_k: RefCounted  # kersantin Sulkeis
 var _yaw: Array = []  # tavoitesuunta (rad) per hahmo
 var _state: Array = []  # "lepo" / "asento" / "mars"
 var _kersantti: Node3D
@@ -73,9 +84,10 @@ var _exe_t := -1.0  # toimeenpano-osan hetki
 var _answered := false
 var _ended := false
 var _march := false
-var _march_dir := Vector3.ZERO
-var _march_left := 0.0  # marssin matka jäljellä (m): kuusi askelta, sitten tahti paikallaan SEIS-käskyyn asti
-const ASKELIA := 6
+var _marsseja := 0
+var _matka_ed := 0.0  # edellisen marssin matka (m): paluumatkalla SEIS ajoitetaan niin, että rivi palaa paikalleen
+var _seis_kasky := false  # SEIS-käskyn toimeenpano-osa odottaa oikean jalan osumista maahan
+var _oikea_ed := 0
 var _shake := 0.0
 var _flash := 0.0
 var _flash_col := Color.WHITE
@@ -86,7 +98,7 @@ func _ready() -> void:
 		rng.randomize()
 	for i in N:
 		var base := {"skin": Color(1.0, 0.86, 0.76).lerp(Color(0.9, 0.72, 0.6), float(i % 3) / 2.0), "hair": "Hair_Buzzed",
-			"hair_color": [Color(0.45, 0.35, 0.22), Color(0.15, 0.12, 0.1), Color(0.8, 0.65, 0.4)][i % 3], "height": 1.72 + float((i * 7) % 5) * 0.035,
+			"hair_color": [Color(0.45, 0.35, 0.22), Color(0.15, 0.12, 0.1), Color(0.8, 0.65, 0.4)][i % 3], "height": PITUUDET[i],
 			"belly": float((i * 3) % 4) * 0.2}
 		if i == ME:
 			base = {"skin": Color(1.0, 0.92, 0.84), "hair": "Hair_Buzzed", "hair_color": Looks.PLAYER_HAIR, "height": 1.8, "belly": 0.75,
@@ -96,18 +108,21 @@ func _ready() -> void:
 		Sotilas.cap(ch)
 		ch.position = Vector3(_x(i), 0, 0)
 		ch.rotation.y = PI  # kasvot +Z (kouluttajaan)
-		ch.play("Idle", 0.0)
 		_people.append(ch)
 		_yaw.append(PI)
 		_state.append("lepo")
-		_lepo(ch, true)
+		_pend.append([])
+		var su := Sulkeis.new(ch, {"aani": i == ME, "askel": STEP})
+		su.lepo(true)
+		_sul.append(su)
 	_kersantti = Looks.make(self, Sotilas.look({"skin": Color(0.92, 0.75, 0.64), "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15),
 		"height": 1.84, "belly": 0.2}))
 	Sotilas.dress(_kersantti, false, false)
 	Looks.add_beret(_kersantti, Color(0.2, 0.31, 0.16))
 	_kersantti.position = KERSANTTI
 	_kersantti.rotation.y = 0.0  # kasvot -Z (riviin)
-	_kersantti.play("Idle", 0.0)
+	_sul_k = Sulkeis.new(_kersantti)
+	_sul_k.asento(true)  # komentaja antaa käskyt asennossa
 	_prev_cam = get_viewport().get_camera_3d()
 	_cam = Camera3D.new()
 	_cam.fov = 48.0
@@ -130,7 +145,6 @@ func _after(t: float, f: Callable) -> void:
 func _kersantti_say(t: String, secs := 2.5) -> void:
 	_say = t
 	_say_t = secs
-	_kersantti.play("Idle_Talking", 0.2)
 
 
 func _narrate(t: String, secs := 3.0) -> void:
@@ -157,8 +171,13 @@ func _next() -> void:
 		_execute()
 		return
 	phase = "valmistava"
-	_kersantti_say(k[0], 2.0)
 	var wait := rng.randf_range(0.9, 1.8)
+	if _current == "seis" and _march:
+		wait = rng.randf_range(0.9, 1.4)
+		if _marsseja % 2 == 0 and _matka_ed > 0.0:
+			# Paluumatka: toimeenpano-osa niin, että rivi pysähtyy lähtöpaikalleen.
+			wait = clampf((_matka_ed - PYSAHDYS - float(_sul[ME].matka)) / (STEP * TAHTI) - 0.25, 0.9, 3.2)
+	_kersantti_say(k[0], maxf(2.0, wait + 0.8))
 	_after(wait, func() -> void:
 		if _ended:
 			return
@@ -174,6 +193,8 @@ func _next() -> void:
 					_feedback(true, "Ansa: pysyit paikallasi.")
 				_npc_trap_mistake()
 				_after(2.0, _next))
+		elif _current == "seis" and _march:
+			_seis_kasky = true  # toimeenpano-osa, kun oikea jalka osuu maahan (_process)
 		else:
 			_execute())
 
@@ -213,11 +234,12 @@ func press(action: String) -> void:
 			_shake = 0.5
 			_kersantti_say("KUKA LIIKAHTI?! Valmistava osa on valmistava osa! Uudestaan.", 2.6)
 			_seq.clear()
+			_seis_kasky = false
 			_after(2.8, func() -> void:
 				komento_i -= 1
 				_next())
-			# ennakoitu liike näkyy: hahmo nytkähtää
-			(_people[ME] as Node3D).restart("Hit_Head", 0.1)
+			# ennakoitu liike näkyy: hahmo nytkähtää (seistessä; marssissa ei)
+			_sul[ME].nytkahda()
 		"toimeenpano":
 			_answered = true
 			var k: Array = KOMENNOT[_current]
@@ -230,7 +252,11 @@ func press(action: String) -> void:
 				virheet.append([_current, "väärä liike"])
 				_feedback(false, "Väärä liike!")
 				_shake = 0.4
-				var mv := _action_move(action)
+				# Väärä liike näkyy seistessä; marssissa ja väärän marssiinlähdön kohdalla hahmo vain nytkähtää.
+				var mv := _action_move(action) if not _march else ""
+				if mv == "mars":
+					mv = ""
+					_sul[ME].nytkahda()
 				if mv != "":
 					_do(ME, mv)
 				_kersantti_say("Toinen %s! Korjaa!" % ("oikea" if _current == "oik" else "vasen" if _current == "vas" else "kerta"), 2.0)
@@ -252,11 +278,11 @@ func _action_move(action: String) -> String:
 func _undo_wrong(mv: String) -> void:
 	match mv:
 		"oik":
-			_turn(ME, PI * 0.5)
+			_do(ME, "vas")
 		"vas":
-			_turn(ME, -PI * 0.5)
+			_do(ME, "oik")
 		"taakse":
-			_turn(ME, PI)
+			_do(ME, "taakse")
 
 
 func _npc_move(i: int, delay: float, wrong: bool) -> void:
@@ -270,7 +296,7 @@ func _npc_move(i: int, delay: float, wrong: bool) -> void:
 				if _ended:
 					return
 				_kersantti_say("PELKONEN! Toinen %s!" % ("oikea" if mv == "oik" else "vasen"), 1.8)
-				_turn(i, -PI if mv == "oik" else PI))  # väärästä suunnasta oikeaan
+				_do(i, "taakse"))  # väärästä suunnasta oikeaan: täyskäännös
 		else:
 			_do(i, mv))
 
@@ -278,77 +304,69 @@ func _npc_move(i: int, delay: float, wrong: bool) -> void:
 ## Ansakomennossa Pelkonen joskus lähtee liikkeelle ja palaa nolona.
 func _npc_trap_mistake() -> void:
 	if rng.randf() < 0.5:
-		(_people[PELKONEN] as Node3D).restart("Hit_Head", 0.1)
+		_sul[PELKONEN].nytkahda()
 
 
-## Liike hahmolle i.
+## Liike hahmolle i. Liikkeet tehdään järjestyksessä: uusi alkaa vasta, kun edellinen käännös tai pysähdys on valmis.
 func _do(i: int, mv: String) -> void:
-	var ch: Node3D = _people[i]
 	match mv:
-		"asento":
-			_lepo(ch, false)
-			_state[i] = "asento"
-			if i == ME:
-				Sfx.play("step_hard", -6.0)
-		"lepo":
-			_lepo(ch, true)
-			_state[i] = "lepo"
 		"oik":
-			_turn(i, -PI * 0.5)
+			_yaw[i] = wrapf(float(_yaw[i]) - PI * 0.5, -PI, PI)
 		"vas":
-			_turn(i, PI * 0.5)
+			_yaw[i] = wrapf(float(_yaw[i]) + PI * 0.5, -PI, PI)
 		"taakse":
-			_turn(i, PI)
-		"mars":
-			_state[i] = "mars"
-			if i == ME:
-				_start_march()
-		"seis":
-			_state[i] = "asento"
-			if i == ME:
-				_stop_march()
+			_yaw[i] = wrapf(float(_yaw[i]) + PI, -PI, PI)
+	(_pend[i] as Array).append(mv)
+	_pump(i)
 
 
-## Käännös kantapäällä (0,3 s); hahmon etu on -Z, joten suunta yaw = rotation.y.
-func _turn(i: int, d: float) -> void:
-	_yaw[i] = wrapf(float(_yaw[i]) + d, -PI, PI)
-	var ch: Node3D = _people[i]
-	var tw := create_tween()
-	tw.tween_property(ch, "rotation:y", ch.rotation.y + d, 0.3).set_trans(Tween.TRANS_SINE)
-	if i == ME:
-		Sfx.play("step_hard", -8.0, 1.1)
+func _pump(i: int) -> void:
+	var su: RefCounted = _sul[i]
+	var q: Array = _pend[i]
+	while not q.is_empty():
+		if su.tila in ["kaannos", "seis"] or (su.tila in ["asento", "lepo"] and su.liikkeessa()):
+			return
+		var mv: String = q.pop_front()
+		match mv:
+			"asento":
+				su.asento()
+				_state[i] = "asento"
+			"lepo":
+				su.lepo()
+				_state[i] = "lepo"
+			"oik", "vas", "taakse":
+				if su.tila == "lepo":  # käännös tehdään asennossa
+					q.push_front(mv)
+					su.asento()
+					_state[i] = "asento"
+					return
+				su.kaannos({"oik": -PI * 0.5, "vas": PI * 0.5, "taakse": PI}[mv])
+			"mars":
+				_state[i] = "mars"
+				if i == ME:
+					_start_march()
+			"seis":
+				_state[i] = "asento"
+				if i == ME:
+					_stop_march()
 
 
-## Koko rivi marssii tahdissa nykyiseen suuntaansa (kaikki samaan suuntaan); SEIS pysäyttää.
+## Koko osasto lähtee tahtimarssiin samalla hetkellä (lähtöaskel vasemmalla) nykyiseen suuntaansa.
 func _start_march() -> void:
+	if _march:
+		return
 	_march = true
-	_march_left = STEP * ASKELIA
-	var y := float(_yaw[ME])
-	_march_dir = Vector3(-sin(y), 0, -cos(y))
-	for ch: Node3D in _people:
-		ch.play("Walk_Formal", 0.2, 1.0)
+	_marsseja += 1
+	_matka_ed = float(_sul[ME].matka) if _marsseja > 1 else 0.0
+	for su: RefCounted in _sul:
+		su.mars()
 
 
+## OSASTO – SEIS: vielä askel vasemmalla, oikea viereen ja asento (koko osasto yhtä aikaa).
 func _stop_march() -> void:
 	_march = false
-	for i in N:
-		_people[i].play("Idle", 0.25)
-		_lepo(_people[i], _state[i] == "lepo")
-
-
-## Lepo: kädet selän taakse (ranteet ristissä ristiselän kohdalla) ja vasen jalka 25 cm sivulle; asento: kädet sivuilla
-## (animaatio), kantapäät yhdessä. Hahmon avaruudessa (etu -Z, vasen -X).
-func _lepo(ch: Node3D, on: bool) -> void:
-	ch.clear_ik()
-	if not on:
-		return
-	var pel: Vector3 = ch.bone_position("pelvis")
-	for lr in ["_l", "_r"]:
-		var sd := -1.0 if lr == "_l" else 1.0
-		var wrist := pel + Vector3(sd * 0.035, 0.06, 0.2)
-		ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, wrist, ch.bone_position("upperarm" + lr) + Vector3(sd * 0.45, -0.35, 0.35))
-	var foot: Vector3 = ch.bone_position("foot_l")
-	ch.set_ik("leg_l", "thigh_l", "calf_l", "foot_l", foot + Vector3(-0.12, 0, 0), ch.bone_position("calf_l") + Vector3(-0.1, 0, -0.5))
+	for su: RefCounted in _sul:
+		su.seis()
 
 
 func _feedback(ok: bool, t: String) -> void:
@@ -398,7 +416,6 @@ func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 2.0)
 	if _say_t <= 0.0 and _say != "":
 		_say = ""
-		_kersantti.play("Idle", 0.3)
 	var qi := 0
 	while qi < _seq.size():
 		_seq[qi][0] -= delta
@@ -410,11 +427,16 @@ func _process(delta: float) -> void:
 				return
 		else:
 			qi += 1
-	if _march and _march_left > 0.0:
-		var dm := minf(_march_left, STEP * TAHTI * delta)
-		_march_left -= dm
-		for i in N:
-			(_people[i] as Node3D).position += _march_dir * dm
+	for i in N:
+		_sul[i].paivita(delta)
+		_pump(i)
+	_sul_k.paivita(delta)
+	if _seis_kasky:
+		var me: RefCounted = _sul[ME]
+		if me.tila != "mars" or int(me.oikea_n) != _oikea_ed:
+			_seis_kasky = false
+			_execute()
+	_oikea_ed = int(_sul[ME].oikea_n)
 	if not auto and not _ended:
 		_read_input()
 	_update_cam(delta)
