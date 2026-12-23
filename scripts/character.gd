@@ -29,6 +29,7 @@ const Shoes := preload("res://scripts/shoes.gd")
 const Anatomia := preload("res://scripts/anatomia.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
 const MpfbParta := preload("res://scripts/mpfb_parta.gd")
+const PentinAsu := preload("res://scripts/pentin_asu.gd")
 const Otsatukka := preload("res://scripts/otsatukka.gd")
 const MpfbKaulus := preload("res://scripts/mpfb_kaulus.gd")
 const KangasLepo := preload("res://scripts/kangas_lepo.gd")
@@ -479,6 +480,8 @@ func _setup_mpfb(look: Dictionary) -> void:
 	# Asu (look "asu": "<nimi>", asu.gd ASUT): paita ja housut omalla varjostimellaan (bändipaita ja revityt farkut, neuletoppi
 	# ja farkkushortsit). Niitit (niitit.gd): vyö housujen päälle, rannekkeet ja kaulapanta. Meikki (meikki.gd): huulet,
 	# luomet ja kynnet ihon varjostimessa.
+	if look.get("asu", "") == "pentti":
+		PentinAsu.pue(self, fit_pants_mi, shoe_mi, look)
 	if look.has("asu"):
 		var vanha: Material = top_mi.material_override if top_mi != null else null
 		Asu.pue(self, top_mi, fit_pants_mi, look)
