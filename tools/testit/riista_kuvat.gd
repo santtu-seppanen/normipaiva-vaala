@@ -114,7 +114,7 @@ func _hehku(laji: String, node: Node3D, peli: Node, cam: Camera3D, env: Environm
 			for h: bool in [false, true]:
 				env.glow_enabled = h
 				await get_tree().process_frame
-				await RenderingServer.frame_post_draw
+				await load("res://tools/testit/ruutu.gd").piirra(self)
 				kuvat.append(vp.get_texture().get_image())
 			var ero := 0.0
 			for y in range(0, kuvat[0].get_height(), 3):

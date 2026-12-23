@@ -54,7 +54,7 @@ kuvat kunnossa, 2026-12-01).
 
 `tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen. `--odota=9000` antaa pelin seistä ensin N ruutua (lokiin ei saa tulla kvaternionivirheitä).
 
-`tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento jokaisella mopomallilla, kyytiläinen ja turnajaisten ritari (`--osa=pappa|sportti|krossi|kyyti|ritari` ajaa yhden; läpimenotarkistus `Asento.solids`, ote kahvoista ja kuvat sivusta, edestä, ylhäältä ja käsistä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
+`tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento jokaisella mopomallilla, kyytiläinen ja turnajaisten ritari (`--osa=pappa|sportti|krossi|kyyti|ritari|ajo` ajaa yhden, `ajo` = pelin mopo suoraan ja kaarteissa; läpimenotarkistus `Asento.solids`, ote kahvoista ja kuvat sivusta, edestä, ylhäältä ja käsistä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
 
 `tools/testit/aja.sh tscn tools/testit/mopo_kuvat.tscn [--tyyli=pappa]`: mopomallit (pappa, sportti, krossi) joka suunnasta ja mittojen tarkistus (`docs/muoto.md`).
 `tools/testit/aja.sh tscn tools/testit/hame_kuvat.tscn`: laskostettu hame (`hame.gd`) käyttäjillään seistessä, kävellessä ja istuessa (`docs/muoto.md`).
@@ -1019,7 +1019,7 @@ Osat: `0` (apujen kokeilu tuolilla), `c` (sisätilat: Pitkä Taneli, Siitari, as
 laiturilla; Vaala: lavan ulkopöytä, yleisö, nuotio, pihabileet) ja `koti` (kolmiomittauksen kohtaukset `kolmio_kohtaus.gd`
 Vaalan kohteella: Katja ovella, Tero ja Timo lahjat käsissä, lahjat kuistin pöydällä, väärä ovi mummon kepin kanssa ja
 Katjan keittiöaamu; `Asento.solids` jokaiselle hahmolle ja käsien kuvat edestä, päädyistä ja ylhäältä,
-`koti_<tila>_<rivi>_<nimi>_koottu.png`). Aja `tools/testit/aja.sh --kiintea scene asennot --asento=<osa>`.
+`koti_<tila>_<rivi>_<nimi>_koottu.png`). Aja `tools/testit/aja.sh --kiintea scene asennot --asento=<osa>`; osassa `f` `--vain=vaala_6` ajaa yhden istujan.
 Poistetut osat: `h` (junan riisunta; riisunta ja Helenan junakohtaus poistuivat 3d30b56:ssa, uusi `cutscene.train_ride(kohde,
 done)` on Vaalan ja Kajaanin välinen junamatka ilman Helenaa) ja `lapimenot` (`Seat.registry`-istumapaikat: kaikki `Seat.spot`-kalusteet
 olivat vanhalla kartalla ja poistuivat a04b905:ssa, joten testi ei tarkistanut mitään; istujien läpimenot katetaan osissa `c` ja `f`

@@ -12,6 +12,9 @@ extends Node
 
 const Asento := preload("res://tools/testit/asento.gd")
 
+const JUMI_RUUTUJA := 1800  # ruutua samassa komennossa = jumi (30 s pelin aikaa)
+const RUUTUJA_YHT := 15000
+
 var main: Node3D
 var vikoja := 0
 var _nyky: RandomNumberGenerator = null
@@ -173,13 +176,16 @@ func _ohjelma(k: int) -> void:
 	var lahin_t := ""
 	var ulkona := 0.0
 	var t0 := Time.get_ticks_msec()
-	var edennyt := [-1, t0]  # komento ja aika, jolloin siihen päästiin: jumi löytyy 30 sekunnissa eikä vasta aikarajalla
-	while is_instance_valid(g) and g.phase != "loppu" and Time.get_ticks_msec() - t0 < 260000:
+	# Komento, aika ja ruutu, jolloin siihen päästiin: jumi löytyy 30 sekunnissa eikä vasta aikarajalla. Kuormitetulla koneella
+	# ruutu voi kestää sekunteja (peli etenee silloinkin enintään ruudun verran), joten jumiin vaaditaan myös JUMI_RUUTUJA.
+	var f0 := Engine.get_process_frames()
+	var edennyt := [-1, t0, f0]
+	while is_instance_valid(g) and g.phase != "loppu" and (Time.get_ticks_msec() - t0 < 260000 or Engine.get_process_frames() - f0 < RUUTUJA_YHT):
 		if g.komento_i != int(edennyt[0]):
 			if g._os.levossa():
 				print("PAIKAT ennen komentoa %d: %s" % [g.komento_i, _poikkeamat(g)])
-			edennyt = [g.komento_i, Time.get_ticks_msec()]
-		elif Time.get_ticks_msec() - int(edennyt[1]) > 30000:
+			edennyt = [g.komento_i, Time.get_ticks_msec(), Engine.get_process_frames()]
+		elif Time.get_ticks_msec() - int(edennyt[1]) > 30000 and Engine.get_process_frames() - int(edennyt[2]) > JUMI_RUUTUJA:
 			print("ohjelma %d jumissa komennossa %d (%s, vaihe %s), tauko %s, valikko %s, vihko %s, aika %.1f" % [k, g.komento_i, g._current, g.phase,
 				get_tree().paused, main.menu != null and is_instance_valid(main.menu) and main.menu.visible, main._journal.visible, g._t])
 			break

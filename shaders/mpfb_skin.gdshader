@@ -38,6 +38,7 @@ varying vec3 jig_w;
 // Suun sisäpinta (ilmeet.gd): CUSTOM1.a = 1 suuontelon pisteissä. Ihotekstuurin punainen sisäpinta tummennetaan, koska
 // suun sisään ei tule varjoa (ilman tätä avoin suu loistaa punaisena).
 varying float suu_sisa;
+const float SUU_TAKSE = 0.006;
 
 void vertex() {
 	jig_w = CUSTOM1.rgb;
@@ -46,6 +47,13 @@ void vertex() {
 	VERTEX -= NORMAL * (peitto * CUSTOM2.r);
 	peitto_w = CUSTOM2.g;  // tiukka alue: ei saa näkyä mistään suunnasta
 	pisama_w = CUSTOM2.ba;
+	// Suun sisäpinta SUU_TAKSE metriä taaemmas katselusuunnassa: paikka ruudulla ei muutu, mutta ohuen posken tai huulen läpi
+	// työntyvä sisäpinta jää ihon taakse (muuten leveässä hymyssä ja nauravassa puheessa suupielen vieressä näkyi tummia viiruja).
+	if (suu_sisa > 0.001) {
+		mat3 mv = mat3(MODELVIEW_MATRIX);
+		vec3 katse = normalize((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+		VERTEX += transpose(mv) * katse * (SUU_TAKSE * suu_sisa / dot(mv[0], mv[0]));
+	}
 }
 
 vec2 hash2(vec2 p) {

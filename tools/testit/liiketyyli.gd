@@ -602,7 +602,7 @@ func _shot(tag: String, pos: Vector3, look: Vector3, up := Vector3.UP) -> void:
 	cam.look_at_from_position(pos, look, up)
 	for i in 3:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 	cam.get_viewport().get_texture().get_image().save_png(out.path_join(tag + ".png"))
 
 
