@@ -10,6 +10,7 @@ extends Node3D
 ## Koordinaatit: paikallinen kehys on mökin kehys (mökin pitkä sivu X-akselilla, kuisti +Z eli järvelle päin).
 ## Karttadata on osoitepisteen kehyksessä (x itään, z etelään); mökki on kiertynyt siihen nähden YARD_ROT_DEG.
 
+const Puupinta := preload("res://scripts/puupinta.gd")
 const B := preload("res://scripts/build.gd")
 const Savustin := preload("res://scripts/savustin.gd")
 const Taustarakennus := preload("res://scripts/taustarakennus.gd")
@@ -2748,12 +2749,7 @@ func _build_savusauna() -> void:
 	wasp_nest.position = WASP_NEST_LOCAL - SAUNA_C
 	wasp_nest.visible = false
 	sauna.add_child(wasp_nest)
-	var paper := Color(0.62, 0.58, 0.5)
-	for k in 5:
-		var ring := B.mesh(wasp_nest, B.sphere(0.13 - absf(k - 2) * 0.025, 12), Vector3(0, -k * 0.055, 0), paper.darkened(0.06 * (k % 2)))
-		ring.scale = Vector3(1.0, 0.6, 1.0)
-	B.mesh(wasp_nest, B.sphere(0.03, 8), Vector3(0, -0.27, 0), Color(0.08, 0.07, 0.06))  # suuaukko
-	B.mesh(wasp_nest, B.cyl(0.015, 0.02, 0.12, 6), Vector3(0, 0.08, 0), paper.darkened(0.2))
+	make_wasp_nest(wasp_nest)
 	# Rannan kivikasa (kiuaskivet) ja korjaamattoman saunan vino ovi.
 	var pile := Node3D.new()
 	pile.name = "Kiuaskivet"
@@ -3235,6 +3231,18 @@ func _build_terva_site() -> void:
 
 # --- Santun hommat: puupaikka, huussi, komposti, tikkaat, pumppu ja letku ---------------------
 
+## Ampiaisen paperipesä solmuun; origo pesän yläosassa, suuaukko y = -0,27 (ampiais_game.gd).
+static func make_wasp_nest(solmu: Node3D) -> void:
+	var paper := Color(0.62, 0.58, 0.5)
+	var pesa := B.mesh(solmu, B.sphere(0.5, 28), Vector3(0, -0.1, 0), paper)  # paperipesä raitoineen
+	pesa.scale = Vector3(0.27, 0.36, 0.27)
+	pesa.material_override = ShaderMaterial.new()
+	(pesa.material_override as ShaderMaterial).shader = preload("res://shaders/ampiaispesa.gdshader")
+	B.mesh(solmu, B.cyl(0.042, 0.034, 0.03, 14), Vector3(0, -0.274, 0), paper.darkened(0.25))  # aukon kaulus
+	B.mesh(solmu, B.sphere(0.03, 8), Vector3(0, -0.277, 0), Color(0.05, 0.04, 0.035))  # suuaukko
+	B.mesh(solmu, B.cyl(0.015, 0.02, 0.12, 6), Vector3(0, 0.08, 0), paper.darkened(0.2))
+
+
 ## Puupaikka (sahapukki ja pilkkomispölkky kuten kodalla, solmujen nimet samat: saw_game.gd ja chop_game.gd
 ## piilottavat ne pelin ajaksi), huussi, komposti ja tikkaat takaseinällä.
 func _build_chore_spots() -> void:
@@ -3247,7 +3255,8 @@ func _build_chore_spots() -> void:
 			var leg := B.mesh(saw, B.boxm(Vector3(0.07, 1.0, 0.07)), Vector3(0, 0.45, z), dark)
 			leg.rotation.z = sgn * 0.5
 	B.mesh(saw, B.boxm(Vector3(0.08, 0.08, 1.0)), Vector3(0, 0.45, 0), dark)
-	var sawlog := B.mesh(saw, B.cyl(0.13, 0.14, 1.6, 10), Vector3(0, 0.88, 0), Color(0.85, 0.83, 0.78))
+	var sawlog := B.mesh(saw, B.cyl(0.13, 0.14, 1.6, 20), Vector3(0, 0.88, 0), Color(0.85, 0.83, 0.78))
+	sawlog.material_override = Puupinta.koivu(0.135, 3)
 	sawlog.rotation.x = PI / 2.0
 	sawlog.name = "SawLog"
 	var bow := Node3D.new()
@@ -3266,12 +3275,13 @@ func _build_chore_spots() -> void:
 	for i in 5:
 		var l := B.mesh(self, B.cyl(0.14, 0.16, 3.0, 10), PUU_SAW_LOCAL + Vector3(-2.3 - (i % 3) * 0.3, 0.16 + (i / 3) * 0.26, 1.0),
 			Color(0.85, 0.83, 0.78))
+		l.material_override = Puupinta.koivu(0.15, i % 3)
 		l.rotation.x = PI / 2.0
 	var chop := Node3D.new()
 	chop.position = PUU_CHOP_LOCAL
 	add_child(chop)
-	B.mesh(chop, B.cyl(0.3, 0.34, 0.5, 12), Vector3(0, 0.25, 0), Color(0.5, 0.36, 0.22))
-	B.mesh(chop, B.cyl(0.29, 0.29, 0.02, 12), Vector3(0, 0.51, 0), Color(0.8, 0.68, 0.48))
+	B.mesh(chop, B.cyl(0.3, 0.34, 0.5, 24), Vector3(0, 0.25, 0), Color(0.5, 0.36, 0.22)).material_override = Puupinta.manty(0.3)
+	B.mesh(chop, B.cyl(0.29, 0.29, 0.02, 24), Vector3(0, 0.51, 0), Color(0.8, 0.68, 0.48)).material_override = Puupinta.manty(0.29)
 	var axe := Node3D.new()
 	axe.position = Vector3(0.05, 0.52, 0)
 	axe.rotation.z = -0.45

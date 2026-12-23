@@ -14,6 +14,7 @@ signal finished(r: Dictionary)
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const VIRSI := "571"
 const VIHKOT: Array[String] = ["517", "571", "577"]
@@ -225,15 +226,16 @@ func _build_stage() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.75, 0.8, 0.86)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(1.0, 0.97, 0.9)
-	env.ambient_light_energy = 0.75
+	env.ambient_light_color = Color(0.86, 0.88, 0.96)
+	env.ambient_light_energy = 0.46
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = env
 	_stage.add_child(we)
 	var sun := DirectionalLight3D.new()  # kevätaamun valo kattoikkunanauhasta (itä = +X)
-	sun.rotation_degrees = Vector3(-38, -62, 0)
-	sun.light_energy = 0.9
-	sun.light_color = Color(1.0, 0.96, 0.86)
+	sun.rotation_degrees = Vector3(-33, 62, 0)
+	sun.light_energy = 1.05
+	sun.light_color = Color(1.0, 0.91, 0.74)
+	sun.directional_shadow_max_distance = 30.0
 	sun.shadow_enabled = true
 	_stage.add_child(sun)
 	var white := _m(Color(0.93, 0.92, 0.88))
@@ -244,18 +246,35 @@ func _build_stage() -> void:
 	_box(_stage, Vector3(12.4, 0.1, 18.4), Vector3(0, -0.05, 0), floor_m)
 	_box(_stage, Vector3(1.8, 0.012, 18.0), Vector3(0, 0.006, 0), _m(Color(0.5, 0.16, 0.16), 0.95))  # käytävämatto
 	_box(_stage, Vector3(0.2, 5.0, 18.4), Vector3(-6.1, 2.5, 0), white)
-	_box(_stage, Vector3(0.2, 7.4, 18.4), Vector3(6.1, 3.7, 0), white)
+	_box(_stage, Vector3(0.2, 7.4, 18.4), Vector3(6.1, 3.7, 0), white).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_box(_stage, Vector3(12.4, 7.4, 0.2), Vector3(0, 3.7, -9.1), white)
-	_box(_stage, Vector3(12.4, 7.4, 0.2), Vector3(0, 3.7, 9.1), white)
+	_box(_stage, Vector3(12.4, 7.4, 0.2), Vector3(0, 3.7, 9.1), white).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var katto := _box(_stage, Vector3(12.6, 0.12, 18.4), Vector3(0, 6.26, 0), _m(Color(0.78, 0.64, 0.44), 0.7))
 	katto.rotation.z = atan2(2.4, 12.0)
+	# Aurinko paistaa vain ikkunanauhasta: seinän umpiosat ja ikkunoiden välit varjostavat, itse seinä ei.
+	for v: Array in [[Vector3(0.1, 5.25, 26), Vector3(6.1, 2.62, 3.0)], [Vector3(0.1, 1.2, 26), Vector3(6.1, 7.15, 3.0)]]:
+		_box(_stage, v[0], v[1], white).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	for k in 11:
+		_box(_stage, Vector3(0.1, 1.4, 0.5), Vector3(6.1, 5.9, -9.1 + k * 2.2), white).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	var tayte := OmniLight3D.new()  # kynttilöiden ja kattolamppujen lämmin täyte alttarilla
+	tayte.position = Vector3(0, 4.2, -5.6)
+	tayte.light_color = Color(1.0, 0.86, 0.66)
+	tayte.light_energy = 0.7
+	tayte.omni_range = 8.0
+	_stage.add_child(tayte)
+	for k in 48:  # lattialautojen saumat ja seinien paneeliraot
+		_box(_stage, Vector3(0.012, 0.004, 18.0), Vector3(-5.9 + k * 0.25, 0.003, 0), wood_d)
+	for k in 40:
+		_box(_stage, Vector3(0.012, 1.1, 0.012), Vector3(-5.85 + k * 0.3, 0.55, -8.995), wood_d)
+	_box(_stage, Vector3(12.0, 1.1, 0.02), Vector3(0, 0.55, -9.0), wood)
+	_box(_stage, Vector3(12.0, 0.06, 0.05), Vector3(0, 1.12, -8.98), wood_d)
 	for k in 7:  # kattopalkit
 		var pk := _box(_stage, Vector3(12.5, 0.26, 0.16), Vector3(0, 6.08, -7.8 + k * 2.6), wood_d)
 		pk.rotation.z = atan2(2.4, 12.0)
 	# Kattoikkunanauha idän korkealla seinällä ja lännen kapeat ikkunat.
 	var lasi := B.unshaded(Color(0.93, 0.96, 1.0))
 	for k in 8:
-		_box(_stage, Vector3(0.04, 1.3, 1.7), Vector3(5.98, 5.9, -8.0 + k * 2.2), lasi)
+		_box(_stage, Vector3(0.04, 1.3, 1.7), Vector3(5.98, 5.9, -8.0 + k * 2.2), lasi).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for k in 5:
 		_box(_stage, Vector3(0.04, 2.2, 0.6), Vector3(-5.98, 2.3, -7.0 + k * 3.2), lasi)
 	# Alttarikoroke, alttaripöytä, kynttilät, risti ja alttarikaide.
@@ -281,14 +300,11 @@ func _build_stage() -> void:
 		for k in 5:
 			var oksa := _box(_stage, Vector3(0.02, 1.0, 0.02), Vector3(sx + 0.06 * (k - 2), 1.2, -8.5), _m(Color(0.9, 0.9, 0.86)))
 			oksa.rotation.z = 0.12 * (k - 2)
-			var lehdet := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = 0.16
-			sm.height = 0.3
-			lehdet.mesh = sm
-			lehdet.material_override = _m(Color(0.45, 0.7, 0.3))
-			lehdet.position = Vector3(sx + 0.16 * (k - 2), 1.65 + 0.06 * (k % 2), -8.5)
-			_stage.add_child(lehdet)
+			for i in 26:  # koivun pienet lehdet oksan yläosassa
+				var u := rng.randf()
+				var lehti := _box(_stage, Vector3(0.055, 0.004, 0.04), Vector3(sx + 0.06 * (k - 2) - 0.13 * (k - 2) * (u - 0.4) * -1.0, 1.25 + u * 0.55, -8.5)
+					+ Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.05, _m(Color(0.33, 0.55, 0.2).lerp(Color(0.62, 0.8, 0.36), rng.randf())))
+				lehti.rotation = Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)
 	# Saarnatuoli vasemmalla ja virsitaulu sen yläpuolella seinällä.
 	_box(_stage, Vector3(1.1, 1.25, 1.1), Vector3(-4.6, 0.62, -7.9), wood)
 	_box(_stage, Vector3(0.6, 0.04, 0.4), Vector3(-4.6, 1.33, -7.5), wood_d, Vector3(0.4, 0, 0))
@@ -566,6 +582,8 @@ func _tick_hymn(delta: float) -> void:
 		_busy = 1.2
 		for kid: Node3D in _kids:
 			kid.play("Idle", 0.3)
+		if accuracy() >= 0.6:  # kirkossa: pienet taputukset, ei tuuletusta
+			Riemu.juhli(self, _kids + [_ope], 2, 3.0)
 		Sfx.palaute("onnistuminen" if accuracy() >= 0.6 else "virhe")
 		_say(_ope, "Kiitos! Ja sitten jaetaan todistukset.", 6.0)
 		_update_keys()

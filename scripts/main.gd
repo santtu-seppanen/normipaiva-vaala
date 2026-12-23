@@ -22262,6 +22262,27 @@ func _maybe_screenshot() -> void:
 					["_kourat3.png", Vector3(0.05, 0.3, 0.02)]]:
 				sc.look_at_from_position(grip_c + v[1], grip_c, Vector3.FORWARD if v[0] == "_kourat3.png" else Vector3.UP)
 				await vsnap.call(v[0])
+			# Pelin omat vaiheet: vääntö mittareineen, paukahdus pöytään ja tuuletus voiton ja tappion jälkeen.
+			vb._cam.current = true
+			vb._kerro("")
+			vb._keys.set_text("")
+			for voitto in [true, false]:
+				vb._irti = false
+				vb._phase = "wrestle"
+				vb._title.text = ""
+				vb._meter.visible = true
+				vb._t = 6.0
+				vb._angle = 0.45 if voitto else -0.45
+				await vsnap.call("_vaanto_%s.png" % ("voitto" if voitto else "havio"))
+				vb._angle = 1.5 if voitto else -1.5
+				while vb._phase == "wrestle":
+					await get_tree().process_frame
+				await vsnap.call("_paukku_%s.png" % ("voitto" if voitto else "havio"))
+				while vb._t < 1.6:
+					await get_tree().process_frame
+				await vsnap.call("_tulos_%s.png" % ("voitto" if voitto else "havio"))
+				while vb._t < 3.4:
+					await get_tree().process_frame
 			get_tree().quit()
 		"bikeside":
 			var cam := Camera3D.new()
@@ -28936,6 +28957,10 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			Input.action_release("interact")
 			print("FISH väsytys ohi: tila %s, saalis %s, viesti %s" % [fg._state, fg.catch, fg._msg.text])
+			fg._fish = {"nom": "ahven", "name": "ahvenen", "kg": 0.9, "power": 0.4}  # saalis nousee kuvaan
+			fg._nosta_kala()
+			await get_tree().create_timer(0.9).timeout
+			await shot2.call("_3.png")
 			Input.action_press("ui_accept")
 			var fk := InputEventKey.new()
 			fk.keycode = KEY_F
@@ -32412,10 +32437,12 @@ func _maybe_screenshot() -> void:
 				g._eq = 0.0
 				g._lock()
 				await wait.call(3)
-				if k == 1:
-					await shot.call("_taulu_toinen.png")
+				await get_tree().create_timer(0.3).timeout
+				await shot.call(["_taulu_maisema.png", "_taulu_toinen.png", "_taulu_kolmas.png"][k])
 				g._pause = 0.0
 				await wait.call(5)
+			await get_tree().create_timer(1.0).timeout
+			await shot.call("_taulu_loppu.png")
 			g._pause = 0.0
 			await wait.call(8)
 			print("MUSEO tulos 2: maine %.0f -> %.0f, suorassa %s, viesti '%s'" % [m0, maine, mi.straight, _msg.text])

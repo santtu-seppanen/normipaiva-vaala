@@ -21,6 +21,7 @@ const Room := preload("res://scripts/ilta_room.gd")
 const Legenda := preload("res://scripts/megamanta_legenda.gd")
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 const TIME := 60.0
 const BITES := 8  # haukkua (paloja) Mega Mantaa kohti
 const CHEWS := 2  # pureskeluja haukun jälkeen (vasen ja oikea vuorotellen)
@@ -602,6 +603,7 @@ func bite() -> bool:
 			_say("paperimies", COUNT[mini(eaten - 1, COUNT.size() - 1)], 1.8)
 	if _bites == record + 1:
 		_story = "UUSI ENNÄTYS! Myyjä hakee tussin."
+		Riemu.juhli(self, _people.values(), 3, 3.0)  # Heikkisen kädet ovat puuskassa: hän vain nyökkää
 		_event("record")
 	elif _bites == record:
 		_event("tie")

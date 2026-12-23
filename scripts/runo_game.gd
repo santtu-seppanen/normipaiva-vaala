@@ -13,6 +13,7 @@ signal finished(ok: bool, result: Dictionary)
 const Looks := preload("res://scripts/looks.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const B := preload("res://scripts/build.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 const BEAT := 0.42  # sanan väli lausunnassa (s)
 const HENKI := 8.0  # aikaa valita sana (s)
 const OK_MIN := 2
@@ -56,7 +57,6 @@ var _results: Array = []  # "ok" / "riimi" / "merkitys" / "muu" / "henki"
 var _picked := ""
 var _say := ""
 var _say_t := 0.0
-var _cheer := 0.0
 var _jitter := 0.0
 var _done := false
 var _card_rects: Array = []
@@ -177,10 +177,8 @@ func _start_round(i: int) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_say_t -= delta
-	_cheer = maxf(0.0, _cheer - delta)
 	if _say_t <= 0.0 and host_bubble != null:
 		host_bubble.text = ""
-	_crowd_react()
 	_c.queue_redraw()
 	if _done:
 		return
@@ -226,7 +224,7 @@ func _process(delta: float) -> void:
 					var n_ok := _results.count("ok")
 					_me.play("Idle", 0.4)
 					if n_ok >= OK_MIN:
-						_cheer = 4.0
+						Riemu.juhli(self, crowd, 2, 3.6, false)
 						Sfx.palaute("voitto", -8.0)
 						Sfx.play("aplodit", -2.0)
 						_say_host("Bravo! %d runoa kolmesta soi oikein. Tervetuloa ensi vuonnakin!" % n_ok, 3.0)
@@ -259,7 +257,7 @@ func _resolve(kind: String) -> void:
 	_t = 0.0
 	match kind:
 		"ok":
-			_cheer = 1.6
+			Riemu.juhli(self, crowd, 1)
 			Sfx.palaute("onnistuminen")
 			Sfx.play("aplodit", -9.0)
 			_say_host(KIITOS[_i % KIITOS.size()], 2.4)
@@ -275,30 +273,6 @@ func _resolve(kind: String) -> void:
 		"henki":
 			Sfx.play("cloth", -8.0)
 			_say_host(HENKI_LOPPUI, 2.4)
-
-
-## Yleisö: hyvästä sanasta kädet ylös ja keinunta (taputus), muuten paikallaan.
-func _crowd_react() -> void:
-	for i in crowd.size():
-		var ch: Node3D = crowd[i]
-		if not is_instance_valid(ch):
-			continue
-		if _cheer > 0.0:
-			var sh: Vector3 = ch.bone_position("upperarm_r")
-			var sl: Vector3 = ch.bone_position("upperarm_l")
-			var clap := absf(sin(_t * 9.0 + i)) * 0.06
-			var mid := Vector3(0, sh.y + 0.05, -0.32)
-			# Kädet rinnan eteen vastakkain (puoli olkaluun x:n etumerkistä), kyynärpäät ulos ja alas.
-			var rs := signf(sh.x)
-			var ls := signf(sl.x)
-			ch.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", mid + Vector3(rs * (clap + 0.03), 0, 0), sh + Vector3(rs * 0.4, -0.3, 0.1))
-			ch.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", mid + Vector3(ls * (clap + 0.03), 0, 0), sl + Vector3(ls * 0.4, -0.3, 0.1))
-		elif ch.has_meta("taputti"):
-			ch.clear_ik()
-		if _cheer > 0.0:
-			ch.set_meta("taputti", true)
-		elif ch.has_meta("taputti"):
-			ch.remove_meta("taputti")
 
 
 func _finish(completed: bool) -> void:
