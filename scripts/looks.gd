@@ -168,7 +168,7 @@ const JEMMARI := {
 ## Taksikuski ja Kajaanin baarin kädenvääntäjä (paperitehtaan duunari).
 const TAXI_DRIVER := {
 	"shirt": Color(0.9, 0.9, 0.88), "tuck": true, "pants": Color(0.12, 0.12, 0.14), "shoes": Color(0.08, 0.08, 0.08),
-	"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.6, 0.58, 0.55), "height": 1.76, "belly": 0.5,
+	"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "iakas": true, "hair_color": Color(0.6, 0.58, 0.55), "height": 1.76, "belly": 0.5,
 }
 const TERO := {"kuka": "tero",
 	"shirt": Color(0.95, 0.5, 0.05), "pants": Color(0.15, 0.2, 0.35), "shoes": Color(0.2, 0.15, 0.1),

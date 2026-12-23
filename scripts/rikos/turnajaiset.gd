@@ -16,7 +16,7 @@ const PAIKAT := [
 		"opp": {"nimi": "Sankko-Sakke", "hattu": "sankko_puuilo", "vari": Color(0.2, 0.45, 0.25), "v": 7.4, "sigma": 0.31, "p_sankko": 0.4, "vaisto": 0.04,
 			"look": {"shirt": Color(0.25, 0.4, 0.25), "pants": Color(0.25, 0.3, 0.42), "jeans": true, "shoe": "tyokenka", "hair": "Hair_Buzzed",
 				"hair_color": Color(0.45, 0.3, 0.15), "height": 1.74, "bulk": 0.5}},
-		"airut": {"shirt": Color(0.55, 0.2, 0.2), "pants": Color(0.2, 0.2, 0.22), "shoe": "tyokenka", "hair": "Hair_Buzzed", "hair_color": Color(0.7, 0.7, 0.7),
+		"airut": {"shirt": Color(0.55, 0.2, 0.2), "pants": Color(0.2, 0.2, 0.22), "shoe": "tyokenka", "hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.7, 0.7, 0.7),
 			"height": 1.72, "bulk": 0.9, "glasses": true}},
 	{"id": "vaala", "nimi": "Vaala", "missa": "Vaalan torilla", "raha": 10.0, "maine": 2.0,
 		"opp": {"nimi": "Tokmannin Tane", "hattu": "sankko_tokmanni", "vari": Color(0.1, 0.12, 0.14), "v": 8.6, "sigma": 0.15, "p_sankko": 0.65, "vaisto": 0.11,

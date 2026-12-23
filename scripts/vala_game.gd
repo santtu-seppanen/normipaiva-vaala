@@ -174,7 +174,7 @@ func _build_people() -> void:
 			su.lepo(true)
 			_sul.append(su)
 	# Komentaja (eversti) puhujanpöntössä ja valan esilukija: maastopuku ja baretti, kasvot -Z (rivistöön).
-	_komentaja = _soldier({"skin": Color(0.92, 0.75, 0.64), "hair": "Hair_Buzzed", "hair_color": Color(0.6, 0.6, 0.58), "height": 1.82, "belly": 0.45})
+	_komentaja = _soldier({"skin": Color(0.92, 0.75, 0.64), "hair": "Hair_Buzzed", "iakas": true, "hair_color": Color(0.6, 0.6, 0.58), "height": 1.82, "belly": 0.45})
 	Looks.add_beret(_komentaja, Color(0.2, 0.31, 0.16))
 	_komentaja.position = KOMENTAJA
 	_esilukija = _soldier({"skin": Color(0.95, 0.8, 0.7), "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15), "height": 1.78, "belly": 0.15})
