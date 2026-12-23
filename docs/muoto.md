@@ -57,6 +57,70 @@ Testit:
   että ranne yltää kahvaan. Jos nojaa muutetaan (keulinta, osuma turnajaisissa), tarkista, että käsi yltää yhä.
 - **Jalat:** kengänpohja vaakaan jalkatapin päälle; polvet tankin sivuille. Tankin takapää on reisien kohdalla kapea.
 
+## Autojen yhteiset osat (`auto_osat.gd`)
+
+Kaikki `vehicles.gd`:n autot, bussi (`linja_auto.gd`), kirjastoauto ja penkkarirekka käyttävät samoja osia. Osat ovat tavallisia
+`MeshInstance3D`-solmuja, jotka `vehicles.gd _merge_parts` yhdistää yhdeksi verkoksi (pinta materiaalia kohden) ja jolle se tekee
+LOD-tasot, joten kaukana ajava auto piirtyy kevyempänä.
+
+| Funktio | Tekee |
+|---|---|
+| `umpio(auto, keskipiste, koko, kierto)` | ajovalo: kupera lasi, jonka takana varjostin (`auto_umpio.gdshader`) piirtää syvän heijastinkupin, polttimon ja lasin urat |
+| `kehys(auto, keskipiste, aukko, lev, syv, mat)` | valon tai kilven kehys neljästä listasta |
+| `valolasi(vari)` | vilkun, takavalon ja peruutusvalon muovi (`PUNAINEN`, `ORANSSI`, `KIRKAS`), prismakuvio auton koordinaateista |
+| `maali(vari, malli, akseli_z, sade)` | lakattu maali, jossa on kuraa helmoissa ja pyörien takana, pölyä vaakapinnoilla ja vanhoissa autoissa ruostetta (`auto_maali.gdshader`); mallin kunto taulukossa `KUNTO` [lika, ruoste, kulunut] |
+| `lasi()`, `peili()` | ikkunalasi, joka heijastaa viistosta taivasta, ja peilin lasi |
+| `aukot(profiili, [z…], r, y)` ja `kotelo(…)` | pyöränaukko korin sivuprofiiliin ja sen musta sisäpinta |
+| `rengas`, `vanne`, `sorvi`, `reikarengas` | pyörä: renkaan kylki ja urat, syvä vanne ja oikeat reiät |
+
+Pyörä tehdään `Vehicles.wheel`-funktiolla: uria (`slots`) = pölykapseli, `pelti` = peltivanne pyörein rei'in, muuten soikein rei'in, ja
+säde yli 0,42 m = kuorma-auton syvä vanne. Kilpi on vuoden 1972 mallia (397 × 118 mm) ilman sinistä EU-tunnusta, joka tuli
+Suomeen toukokuussa 2001. Kuvat: `tools/testit/aja.sh tscn tools/testit/autot_kuvat.tscn --jokainen [--auto=lada,saab]`.
+
+### Korin kaarevuus (`auto_muoto.gd`)
+
+Henkilöautot ja HiAce rakennetaan suorista levyistä ja laatikoista (mitat blueprinteista), ja valmis verkko taivutetaan lopuksi yhdellä
+paikan funktiolla (`Muoto.taivuta`): ohjaamo kapenee kattoa kohti, kyljet ovat kuperat, keula ja perä kapenevat, konepelti, kansi ja
+katto ovat holvatut ja tuuli- ja takalasi kaartuvat. Koska kaikki osat (kori, lasit, valot, listat, saumat, kilvet) taipuvat samalla
+funktiolla, ne pysyvät toisissaan kiinni. `Muoto.pinta` jakaa isot kolmiot (`PISIN`), siirtää pisteet ja laskee normaalit pintojen
+alalla painottaen (`silota`), joten 45° viisteet näyttävät pyöreiltä.
+
+- Uusi auto: anna `_merge_parts`-kutsuun `Muoto.mitat({"avain": "malli", "kylki": …, "vyo": …, "katto": …, "lasi_x": …, …})`.
+  Avaimessa on oltava kaikki, mikä muuttaa verkkoa (esim. `volvo/farmari`), mutta ei väriä: värit jakavat saman verkon.
+- Korin pintaan myöhemmin lisätty osa (raita, valo): `Muoto.mukaan(mesh_instance, "malli")`; lisäosien oma `_merge_parts`:
+  `Muoto.osan("malli", "osan avain")`. Muuten osa jää irti kaarevasta pinnasta.
+- Taivutus vie noin 0,1–0,3 s mallia kohti kerran pelissä.
+
+### Lasit, katto ja kulmavalot (`auto_lasit.gd`)
+
+Tuuli- ja takalasi ovat korin pinnan tasalla niin kuin esikuvissa, eivät syvennyksessä pilarien välissä:
+
+- `ikkuna(…)`: maalattu kehys (pilarit ja palkit yhtä levyä), pyöristetty aukko, kumitiiviste ja sen päällä halutessa kromilista
+  (Lada, taksi) ja lasi. A-pilari on edestä 48 mm, takapilari 70–75 mm.
+- `katto(…)`: katon etu- ja takareuna alkavat lasin tasosta ja kääntyvät kaarella kattoon, joten lasin yllä ei ole lippaa.
+- `kulmavalo(…)`: yksi linssi, joka kiertää korin kulman. Volvossa alaosa on vilkku ja yläosa kirkas parkkivalo.
+- `vehicles.gd _ohjaamo(…)` kokoaa lasit ja katon: Lada, Volvo, taksi, Civic, Horizon ja Pony. Saabissa on oma kiertävä tuulilasi.
+- Pyöränkaaren huuli on 12 mm korin ulkopuolella, ja renkaan kylki on 22 mm korin sisäpuolella (raide on lähellä oikeaa).
+- Vilkkujen väri on `Osat.ORANSSI` (meripihka). Etu- ja takahelma viistoutuvat puskurien alla sisään.
+
+### Rekka (`rekka.gd`)
+
+`rakenna(parent, väri, teksti)` tekee nokattoman puoliperävaunurekan, esikuvana vuoden 1992 Scania 3-sarja (Wikimedia Commons,
+`1992 Scania (K927 UWL)`), ilman merkkejä: makuuhytti sisustuksineen, vaakasäleinen maski, aurinkolippa, ilmanohjain, ilmanottokotelo,
+portaat, peilit, tankki, vetopöytä ja umpikori lukkotankoineen, seisontatukineen ja alleajosuojineen. Hytti taivutetaan
+`auto_muoto.gd`:llä, perävaunu ei. Kuljettaja: `Vehicles.kuski(auto, "rekka", …)`. Käyttö: `cutscene.gd taxi_ride(truck = true)`. Penkkarirekan ohjaamo on sama hytti: `veturi(parent, väri, kilpi, false)`.
+
+### Bussi ja kirjastoauto (`linja_auto.gd`, `kirjastoauto.gd`)
+
+Kyljet ovat profiileja, joihin pyöränaukot leikataan (`Osat.aukot`), ja raidat (`Osat.raita`) päättyvät pyöränkaaren muotoon. Keulan ja
+perän kulmat pyöristyvät ja tuulilasi kaartuu `_merge_parts`-kutsussa; avain `suora` on z-väli, jota ei taivuteta eikä jaeta pieniin
+kolmioihin. Bussin `merge = false` jättää osat erillisiksi ja suoriksi läpimenotarkistusta varten. Kirjastoauton etuakseli on oven takana.
+
+### Traktori ja työkoneet (`kaisua_koneet.gd`)
+
+`Vehicles.wheel(…, lugs > 0)` tekee kuviopyörän: pyöreä renkaan kylki, syvä umpivanne pultteineen ja V-harjanteet (traktori, puimuri,
+paalain, kärry). Lokasuojat ovat `Osat.kaaripelti`-peltejä. `Muoto.pehmea("avain")` pehmentää viisteet taivuttamatta muotoa.
+
 ## Univormun osat hahmon pintaan (`univormu.gd`)
 
 `Univormu.keisari(hahmo, takin_vari)` tekee keisarin kyydin tsaarille pystykauluksen, kaksi nappiriviä, olkanauhan koko vartalon ympäri,

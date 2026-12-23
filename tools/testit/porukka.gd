@@ -2,7 +2,9 @@ extends Node
 ## Laavun porukka (rikos/porukka.gd, docs/tarinarunko.md): Joni ja Esa Keskimmäisen laavulla pelin läpi. Ehdot ja päiväkirja,
 ## leirin rakennus ja istujat (läpimenot), kohtaaminen, löylykisan hylky ja pääsy, porukan illat (makkara, Sandels, juttu),
 ## laavun oman E-kohteen väistyminen, kellonajat ja tallennus. Kuvat --shot-kansioon.
-## Ajo: tools/testit/aja.sh scene porukka [--osa=logiikka|kohtaus|illat]
+## --osa=heli: porukkaan helikopterikisalla Keskimmäisen laiturilla (helikopteri_game.gd, pelaajan lantiota ohjaa tekoäly
+## täydellä taidolla): valinta, kuvat vaiheista, penis kuvassa, läpimenot ja pääsy.
+## Ajo: tools/testit/aja.sh --kiintea scene porukka [--osa=logiikka|kohtaus|illat|heli] [--nopea]
 
 const Asento := preload("res://tools/testit/asento.gd")
 const Quests := preload("res://scripts/quests.gd")
@@ -82,7 +84,9 @@ func run() -> void:
 		await _kohtaaminen()
 	else:
 		t.aseta_lippu("porukka_tavattu")
-	if osa in ["", "kohtaus"]:
+	if osa == "heli":
+		await _heli()
+	elif osa in ["", "kohtaus"]:
 		await _kisa(true)
 	else:
 		t.aseta_lippu("porukka_loyly")
@@ -251,6 +255,110 @@ func _kisa(kuvat: bool) -> void:
 	_ok(_p.mukana() and rivit.size() == 3 and bool(rivit[1][1]) and not bool(rivit[2][1]) and String(rivit[2][0]).begins_with("Joni lyö päivisin"),
 		"porukassa, luku jatkuu golfiin (%s)" % [rivit])
 	_ok(main.clock_min > klo, "kisa vie aikaa")
+
+
+## Helikopterikisa laiturilla: valinta nuotiolla (korostettu ennen porukkaa), kisa Keskimmäisen laiturilla, kuvat
+## vaiheista, penis vähintään 40 px, sukuelimet eivät reisien sisällä (3 cm), naapurin kädet eivät osu toisiinsa, voitto
+## edes toisesta vie jälkikohtaukseen ja porukkaan, ja toinen kisa vasta huomenna.
+func _heli() -> void:
+	await _siirry(Vector3(0.9, 0, 2.2))
+	main._talk_open("laavun_porukka", _p._leiri)
+	await _ruudut(3)
+	var opt: Array = main._talk_options().filter(func(x: Dictionary) -> bool: return x.id == "porukka_heli")
+	_ok(opt.size() == 1 and opt[0].enabled and opt[0].hot, "helikopterikisa valintana nuotiolla, korostettu (%s)" % [opt])
+	await _kuva("po_heli_valinta")
+	var klo: float = main.clock_min
+	main._talk_choose("porukka_heli")
+	await _ruudut(10)
+	var g: Node3D = _p.heli_peli
+	_ok(g != null and main.state == "minigame" and main._minigame_open(), "helikopterikisa käynnissä (tila %s)" % main.state)
+	if g == null:
+		return
+	_ok(not _p._leiri.visible and not main.walker_out.visible, "leirin pojat ja kävelijä piilossa kisan ajan")
+	var vl: Node3D = main.mopo_trip.neittava
+	var dk: Array = vl.north_dock_local()
+	var paa: Vector3 = vl.to_global(vl.north_frame * (dk[0] as Vector3))
+	print("PO heli laiturin pää %s, kisan keskipiste %s (%.1f m), korkeusero %.2f m" % [paa, g.global_position,
+		paa.distance_to(g.global_position), g.global_position.y - paa.y])
+	_ok(absf(g.global_position.y - paa.y - 0.04) < 0.05, "kisa laiturin kannella")
+	g.autopilot = true
+	var otetut := {}
+	var px := {}
+	var reisi := 0.0
+	var reisi_kohta := ""
+	var kasi := INF
+	var kasi_kohta := ""
+	var f := 0
+	while is_instance_valid(g) and f < 60 * 160:
+		await get_tree().process_frame
+		f += 1
+		if not is_instance_valid(g):
+			break
+		var ph: String = g._phase
+		var pt: float = g._pt
+		var ti: int = g._ti
+		var key := ""
+		if ph == "intro" and pt > 2.5:
+			key = "intro"
+		elif ph == "kortti" and pt > 1.2 and ti == 0:
+			key = "kortti"
+		elif ph == "tee" and pt > 3.5 and ti in [0, 2, 3]:
+			key = "tee_%d" % ti
+		elif ph == "tulos" and pt > 1.2 and ti == 2:
+			key = "tulos_%d" % ti
+		elif ph == "loppu" and pt > 1.5:
+			key = "loppu"
+		if key != "" and not otetut.has(key):
+			otetut[key] = true
+			await _kuva("po_heli_" + key)
+			if key == "intro":
+				var cam := get_viewport().get_camera_3d()
+				for e in g._kaikki():
+					var chs = e.ch.get("_gen_chains")
+					if chs != null and not (chs as Array).is_empty():
+						var pp: PackedVector3Array = (chs as Array)[0].p
+						px[e.nimi] = cam.unproject_position(pp[0]).distance_to(cam.unproject_position(pp[pp.size() - 1]))
+		if ph == "tee" and f % 6 == 0:
+			var kaikki: Array = g._kaikki()
+			for e in kaikki:
+				var syv: float = Asento.reidet(e.ch, false)
+				if syv > reisi:
+					reisi = syv
+					reisi_kohta = "%s temppu %d %.1f s" % [e.nimi, ti, pt]
+			# Vierekkäisten kädet ja kyynärpäät (kädet lanteilla) eivät osu toisiinsa.
+			for i in kaikki.size() - 1:
+				for a in ["lowerarm_r", "hand_r", "upperarm_r"]:
+					for b in ["lowerarm_l", "hand_l", "upperarm_l"]:
+						var ea = kaikki[i]
+						var eb = kaikki[i + 1]
+						var pa: Vector3 = ea.ch.to_global(ea.ch.bone_position(a))
+						var pb: Vector3 = eb.ch.to_global(eb.ch.bone_position(b))
+						var dd := pa.distance_to(pb)
+						if dd < kasi:
+							kasi = dd
+							kasi_kohta = "%s %s - %s %s" % [ea.nimi, a, eb.nimi, b]
+	var cs: Node = main.cutscene
+	print("PO heli kuvat %s, penis kuvassa (px) %s, reidet syvin %.3f m (%s), naapurien kädet lähimmillään %.2f m (%s)" % [
+		otetut.keys(), px, reisi, reisi_kohta, kasi, kasi_kohta])
+	print("PO heli tulokset [temppu, pelaaja, Joni, Esa]: ", g.tulokset if is_instance_valid(g) else "-")
+	for k: String in px:
+		_ok(float(px[k]) >= 40.0, "%s: penis kuvassa %.0f px (vähintään 40)" % [k, px[k]])
+	_ok(px.size() == 3, "penis mitattu kolmelta (%d)" % px.size())
+	_ok(reisi <= 0.03, "sukuelimet eivät reisien sisällä (%.3f m)" % reisi)
+	_ok(kasi > 0.12, "naapurien kädet eivät osu (%.2f m)" % kasi)
+	_ok(otetut.size() == 7, "kuvat kaikista vaiheista (%s)" % [otetut.keys()])
+	_ok(await _odota(func() -> bool: return not cs.busy and main.state != "minigame" and main.state != "cutscene", 90.0),
+		"kisan ja jälkikohtauksen jälkeen takaisin laavulla (tila %s)" % main.state)
+	await _ruudut(10)
+	_ok(_p.mukana(), "helikopterikisa toisen pojan yli: porukkaan")
+	_ok(_p._leiri.visible and main.walker_out.visible, "leiri ja kävelijä näkyvät taas")
+	_ok(main.clock_min > klo, "kisa vie aikaa")
+	await _kuva("po_heli_jalkeen")
+	main._talk_open("laavun_porukka", _p._leiri)
+	await _ruudut(3)
+	opt = main._talk_options().filter(func(x: Dictionary) -> bool: return x.id == "porukka_heli")
+	_ok(opt.size() == 1 and not opt[0].enabled, "toinen helikopterikisa vasta huomenna")
+	main._talk_box.close()
 
 
 func _illat() -> void:

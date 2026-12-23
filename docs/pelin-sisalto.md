@@ -210,7 +210,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   pisteet, kun penis on paikallaan 1,4 s:ssa; vrt. Sleeper). Nopea ympyrä (lantio kaksi kierrosta sekunnissa kahden sekunnin ajan) antaa tyylipisteen **Propelli**. Kumpikin tekee tempun yhtä aikaa,
   Santun lantiota ohjaa tekoäly samalla fysiikalla (taito ja tahti vaihtelevat tempusta toiseen), pisteet 0–10 tempulta.
   Ohjaus liikenappeina tai hiirellä (lantio seuraa osoitinta), humala huojuttaa. Ruudulla heiluntamittarit (kärjen rata
-  ylhäältä) kummallekin. Voitto: päiväkirjaan "helikopterikisa_voitto" ja moraali; häviäjä hakee kaljat.
+  ylhäältä) kummallekin. Voitto: päiväkirjaan "helikopterikisa_voitto" ja moraali; häviäjä hakee kaljat. Samaa kisaa
+  pyöritetään Keskimmäisen laiturilla Jonia ja Esaa vastaan (laavun porukka, alla).
 - **Santtu puuhastelee:** kannolla kahvikupin kanssa istumisen välillä Santtu kävelee pihan puuhapaikoille ja palaa
   kannolle. Hänen PA-laitteensa tuvassa soittavat musiikkia, ja Korpi-Kalle keittää pontikkaa: hän myy sitä päivän aikana.
 - **Korpi-Kallen kantokeikka (#162):** kerran päivässä Kalle maksaa käteen (harmaa raha, 5 mk ja +2 mk joka keikalta, enintään
@@ -432,6 +433,8 @@ Sivujuoni Vaalan lukujen rinnalla (päiväkirjan luku "Laavun porukka", `quests.
 
 1. **Kohtaaminen:** Keskimmäisen laavulla palaa nuotio, ja saunan piippu savuaa. Pojat eivät usko, että sankari korjasi saunan.
    Löylykisa (`tynnyri_loyly_game.gd`): Korpi-Kalle heittää löylyä, ja porukkaan pääsee, kun kestää kauemmin kuin edes toinen.
+   Tai helikopterikisa (`helikopteri_game.gd`, nuotiolta kerran päivässä): pelaaja, Joni ja Esa alasti rivissä Keskimmäisen
+   laiturilla kasvot järvelle, samat viisi temppua kuin Santun kanssa, ja porukkaan pääsee, kun voittaa edes toisen.
    Leiri on laavulla klo 15–02, ja kisan voi ottaa uudestaan.
 2. **Jonin haave:** päivisin klo 9.30–15 Joni lyö palloja Kotipellolle. Isännän niittokone löytää pallon, ja sankari kerää 12
    palloa (Esa on merkannut ne risuilla). Isäntä antaa kesannon, Santtu kolme kahvipurkkia, ja talkoissa syntyy **Neittävä Golf**.

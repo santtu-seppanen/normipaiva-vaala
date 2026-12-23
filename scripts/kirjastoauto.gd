@@ -10,6 +10,8 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
+const Osat := preload("res://scripts/auto_osat.gd")
+const Muoto := preload("res://scripts/auto_muoto.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const KauppaAuto := preload("res://scripts/kauppa_auto.gd")
@@ -18,6 +20,8 @@ const Moottori := preload("res://scripts/moottori.gd")
 const SPEED := 8.0          # m/s soratiellä (raskas auto)
 const WAIT := 150.0         # s pysäkillä
 const WHEEL_R := 0.48
+const AKSELIT := [-1.86, 2.2]  # etuakseli oven takana (pitkä etuylitys kuten linja-autossa)
+const KAARI := 0.57  # pyöränaukon säde
 const CAB_Z := -2.45  # ohjaamon takaseinä: tästä perään kirjasto-osa (ovi on ohjaamon oikealla kyljellä)
 const DOOR_Z := -2.95       # etuoven keskikohta
 const DOOR_W := 0.9
@@ -88,18 +92,25 @@ func _ready() -> void:
 func _build_bus() -> void:
 	var P := Vehicles
 	var first := _model.get_child_count()
-	var white := P.paint(WHITE)
-	var blue := P.paint(BLUE)
+	var white := Osat.maali(WHITE, "kirjastoauto", AKSELIT[0], WHEEL_R, AKSELIT[1])
+	var blue := Osat.maali(BLUE, "kirjastoauto", AKSELIT[0], WHEEL_R, AKSELIT[1])
 	var dark := P.plastic()
 	var chrome := P.chrome()
-	# Kori: kirjasto-osa on umpinainen viistetty laatikko (CAB_Z:sta perään), ohjaamo sen edessä on ontto (lattia, katto,
-	# keulan alaosa, vasen kylki ja pilarit), jotta kuljettaja näkyy lasien läpi. Sininen helma ja raita ikkunalinjan alla.
-	var takaz := (CAB_Z + 3.8) / 2.0
-	P._bevel_box(_model, Vector3(2.4, 2.6, 3.8 - CAB_Z), Vector3(0, 1.8, takaz), 0.16, white)
+	# Kori: kirjasto-osa on umpinainen (CAB_Z:sta perään, pyöränaukot profiilissa), ohjaamo sen edessä on ontto (lattia,
+	# keulan alaosa, vasen kylki ja pilarit), jotta kuljettaja näkyy lasien läpi. Pyöristetty katto on yhteinen.
+	var sateet: Array = [0.012, 0.1, 0.0, 0.0]
+	var prof := Osat.aukot(PackedVector2Array([Vector2(CAB_Z, 0.5), Vector2(3.8, 0.5), Vector2(3.8, 2.62), Vector2(CAB_Z, 2.62)]), AKSELIT, KAARI, WHEEL_R, sateet)
+	P._round(_model, prof, PackedFloat32Array(sateet), HALF_W, 4, white)
+	var kp := PackedVector2Array([Vector2(-HALF_W, 2.6), Vector2(HALF_W, 2.6), Vector2(HALF_W, 2.9)])
+	for k in range(1, 6):
+		kp.append(Vector2(HALF_W - 0.2 + cos(PI / 10.0 * k) * 0.2, 2.9 + sin(PI / 10.0 * k) * 0.2))
+	for k in range(5, 0, -1):
+		kp.append(Vector2(-HALF_W + 0.2 - cos(PI / 10.0 * k) * 0.2, 2.9 + sin(PI / 10.0 * k) * 0.2))
+	kp.append(Vector2(-HALF_W, 2.9))
+	P._loft(_model, kp, Vector2(-3.8, 0), Vector2(3.8 + 0.35 * 2.6, -0.35), white)
 	var cz := (CAB_Z - 3.8) / 2.0  # ohjaamon keskikohta
 	var cl := CAB_Z + 3.8          # ohjaamon pituus
 	P.part(_model, B.boxm(Vector3(2.4, 0.26, cl)), Vector3(0, 0.63, cz), white)       # lattia (yläpinta 0,76)
-	P.part(_model, B.boxm(Vector3(2.4, 0.5, cl)), Vector3(0, 2.85, cz), white)        # katto
 	P.part(_model, B.boxm(Vector3(2.4, 0.78, 0.06)), Vector3(0, 1.13, -3.77), white)  # keulan alaosa
 	P.part(_model, B.boxm(Vector3(0.06, 0.78, cl)), Vector3(-1.17, 1.13, cz), white)  # vasen kylki ikkunan alla
 	P.part(_model, B.boxm(Vector3(0.06, 0.78, -3.8 - (DOOR_Z - DOOR_W / 2.0))), Vector3(1.17, 1.13, (-3.8 + DOOR_Z - DOOR_W / 2.0) / 2.0), white)
@@ -107,51 +118,55 @@ func _build_bus() -> void:
 		P.part(_model, B.boxm(Vector3(0.08, 1.1, 0.08)), Vector3(sx, 2.06, -3.76), white)
 	# Sisäpuoli tummana (ohjaamon takaseinä ja oviaukon tausta), ettei valkoinen laatikko loista lasin läpi.
 	P.part(_model, B.boxm(Vector3(2.3, 1.84, 0.02)), Vector3(0, 1.68, CAB_Z - 0.012), P.paint(Color(0.42, 0.44, 0.47)))
-	# Helma ja raita: kirjasto-osassa koko leveydeltä, ontossa ohjaamossa vain pinnassa (ei kuljettajan läpi).
+	# Helma ja raita kylkien pinnassa (katkeavat pyöränkaariin ja oveen) sekä keulassa ja perässä.
 	var dz0 := DOOR_Z - DOOR_W / 2.0  # oven etureuna
-	for nauha: Array in [[0.78, 0.42, 0.15], [1.5, 0.12, 0.05]]:
-		var ny: float = nauha[0]
-		var nh: float = nauha[1]
-		var lyh: float = nauha[2]  # viisteen verran lyhyempi päistä
-		P.part(_model, B.boxm(Vector3(2.42, nh, 3.8 - lyh - CAB_Z)), Vector3(0, ny, (CAB_Z + 3.8 - lyh) / 2.0), blue)
-		P.part(_model, B.boxm(Vector3(0.02, nh, cl)), Vector3(-1.205, ny, cz), blue)
-		P.part(_model, B.boxm(Vector3(0.02, nh, dz0 + 3.8)), Vector3(1.205, ny, (dz0 - 3.8) / 2.0), blue)
-		P.part(_model, B.boxm(Vector3(2.42, nh, 0.02)), Vector3(0, ny, -3.806), blue)
+	for nauha: Array in [[0.57, 0.99], [1.44, 1.56]]:
+		var y0: float = nauha[0]
+		var y1: float = nauha[1]
+		var ak: Array = AKSELIT if y0 < 1.0 else []
+		Osat.raita(_model, -1.0, HALF_W, -3.806, 3.8, y0, y1, ak, KAARI + 0.06, WHEEL_R, blue)
+		Osat.raita(_model, 1.0, HALF_W, -3.806, dz0, y0, y1, [], KAARI, WHEEL_R, blue)
+		Osat.raita(_model, 1.0, HALF_W, CAB_Z, 3.8, y0, y1, ak, KAARI + 0.06, WHEEL_R, blue)
+		for ez: float in [-3.806, 3.804]:
+			P.part(_model, B.boxm(Vector3(2.41, y1 - y0, 0.02)), Vector3(0, (y0 + y1) / 2.0, ez), blue)
 	# Oven yläpuoli ja takapieli oikealla kyljellä.
 	P.part(_model, B.boxm(Vector3(0.06, 0.2, DOOR_W + 0.1)), Vector3(1.17, 2.52, DOOR_Z), white)
 	P.part(_model, B.boxm(Vector3(0.06, 2.0, CAB_Z - (DOOR_Z + DOOR_W / 2.0) + 0.02)), Vector3(1.17, 1.6, (CAB_Z + DOOR_Z + DOOR_W / 2.0) / 2.0), white)
-	P.part(_model, B.boxm(Vector3(2.0, 0.08, 7.0)), Vector3(0, 3.12, 0), white)  # katon korotus (kattoluukut)
+	P._bevel_box(_model, Vector3(1.9, 0.1, 6.6), Vector3(0, 3.11, 0.2), 0.035, white)  # katon korotus (kattoluukut)
 	for kz: float in [-1.6, 1.4]:
-		P.part(_model, B.boxm(Vector3(0.7, 0.06, 0.7)), Vector3(0, 3.18, kz), dark)
+		P._bevel_box(_model, Vector3(0.7, 0.08, 0.7), Vector3(0, 3.18, kz), 0.025, dark)
 	# Keula: tuulilasi, sen yllä linjakilpi, säleikkö, ajovalot, vilkut ja puskuri.
-	var lasi := StandardMaterial3D.new()  # läpinäkyvä: kuljettaja näkyy (Vehicles.glass on umpitumma)
-	lasi.albedo_color = Color(0.5, 0.62, 0.7, 0.28)
-	lasi.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	lasi.roughness = 0.08
-	lasi.metallic = 0.3
+	var lasi := Osat.lasi()  # läpinäkyvä: kuljettaja näkyy (Vehicles.glass on umpitumma)
 	P.part(_model, B.boxm(Vector3(2.24, 1.08, 0.03)), Vector3(0, 2.06, -3.79), lasi)
 	P.part(_model, B.boxm(Vector3(0.05, 1.05, 0.06)), Vector3(0, 2.05, -3.8), dark)  # tuulilasin keskipuite
 	P.part(_model, B.boxm(Vector3(1.3, 0.3, 0.05)), Vector3(0, 1.1, -3.8), dark)
 	for k in 3:
 		P.part(_model, B.boxm(Vector3(1.26, 0.03, 0.06)), Vector3(0, 1.02 + k * 0.08, -3.81), chrome)
 	for sx: float in [-1.0, 1.0]:
-		P.part(_model, B.boxm(Vector3(0.34, 0.2, 0.06)), Vector3(sx * 0.9, 1.1, -3.8), P.lamp(Color(1.0, 0.98, 0.9)))
-		P.part(_model, B.boxm(Vector3(0.12, 0.12, 0.06)), Vector3(sx * 1.12, 1.1, -3.8), P.lamp(Color(1.0, 0.5, 0.1)))
-		# Peilit varsineen.
-		P.part(_model, B.boxm(Vector3(0.3, 0.05, 0.05)), Vector3(sx * 1.33, 2.5, -3.7), dark)
-		P.part(_model, B.boxm(Vector3(0.05, 0.42, 0.2)), Vector3(sx * 1.48, 2.3, -3.7), dark)
-		# Pyöränkotelot ja roiskeläpät.
-		for wz: float in [-2.45, 2.2]:
-			P.part(_model, B.boxm(Vector3(0.03, 0.16, 1.24)), Vector3(sx * 1.212, 1.02, wz), dark)
+		P.part(_model, B.boxm(Vector3(0.35, 0.22, 0.05)), Vector3(sx * 0.87, 1.1, -3.8), dark)
+		Osat.umpio(_model, Vector3(sx * 0.87, 1.1, -3.826), Vector2(0.32, 0.19))
+		Osat.kehys(_model, Vector3(sx * 0.87, 1.1, -3.822), Vector2(0.32, 0.19), 0.014, 0.022, chrome)
+		P.part(_model, B.boxm(Vector3(0.12, 0.12, 0.06)), Vector3(sx * 1.12, 1.1, -3.8), Osat.valolasi(Osat.ORANSSI))
+		# Peilit: varsi ovenpielestä eteen, kotelo ja peilipinta taakse päin.
+		P.slab(_model, Vector3(sx * 1.2, 2.5, -3.62), Vector3(sx * 1.201, 2.5, -3.7), 0.04, 0.04, dark)
+		P.part(_model, B.boxm(Vector3(0.3, 0.03, 0.03)), Vector3(sx * 1.34, 2.5, -3.7), dark)
+		P._bevel_box(_model, Vector3(0.22, 0.44, 0.09), Vector3(sx * 1.46, 2.3, -3.71), 0.025, dark)
+		P.part(_model, B.boxm(Vector3(0.18, 0.39, 0.01)), Vector3(sx * 1.46, 2.3, -3.662), Osat.peili())
+		# Pyöränaukkojen reunukset ja kotelot.
+		for wz: float in AKSELIT:
+			Osat.kotelo(_model, sx, HALF_W, 0.5, wz, KAARI, WHEEL_R, 0.42)
+			P._arch(_model, sx * HALF_W, sx, Vector2(wz, WHEEL_R), KAARI, KAARI + 0.055, 0.02, asin(0.02 / (KAARI + 0.055)), dark)
 		# Perävalot.
-		P.part(_model, B.boxm(Vector3(0.2, 0.34, 0.05)), Vector3(sx * 0.98, 1.25, 3.8), P.lamp(Color(0.8, 0.04, 0.03)))
-		P.part(_model, B.boxm(Vector3(0.2, 0.12, 0.05)), Vector3(sx * 0.98, 1.52, 3.8), P.lamp(Color(1.0, 0.5, 0.1)))
+		P.part(_model, B.boxm(Vector3(0.2, 0.34, 0.05)), Vector3(sx * 0.98, 1.25, 3.8), Osat.valolasi(Osat.PUNAINEN))
+		P.part(_model, B.boxm(Vector3(0.2, 0.12, 0.05)), Vector3(sx * 0.98, 1.52, 3.8), Osat.valolasi(Osat.ORANSSI))
 		# Kapeat yläikkunat: kyljet ovat hyllyseinää, valo tulee räystään alta ja kattoluukuista.
 		for wz: float in [-1.15, 0.25, 1.65, 3.05]:
-			P.part(_model, B.boxm(Vector3(0.03, 0.34, 1.16)), Vector3(sx * 1.2, 2.7, wz), P.glass())
-	P.part(_model, B.boxm(Vector3(2.46, 0.26, 0.16)), Vector3(0, 0.72, -3.8), dark)  # etupuskuri
-	P.part(_model, B.boxm(Vector3(2.46, 0.22, 0.14)), Vector3(0, 0.72, 3.8), dark)  # takapuskuri
-	P.part(_model, B.boxm(Vector3(1.5, 0.6, 0.05)), Vector3(0, 2.25, 3.79), P.glass())  # takaikkuna
+			P.part(_model, B.boxm(Vector3(0.02, 0.34, 1.16)), Vector3(sx * HALF_W, 2.7, wz), dark)
+			P.part(_model, B.boxm(Vector3(0.01, 0.29, 1.11)), Vector3(sx * (HALF_W + 0.009), 2.7, wz), lasi)
+	P._bevel_box(_model, Vector3(2.46, 0.28, 0.2), Vector3(0, 0.68, -3.8), 0.045, dark)  # etupuskuri
+	P._bevel_box(_model, Vector3(2.46, 0.24, 0.18), Vector3(0, 0.68, 3.8), 0.045, dark)  # takapuskuri
+	P.part(_model, B.boxm(Vector3(1.5, 0.6, 0.03)), Vector3(0, 2.2, 3.8), dark)  # takaikkuna: kumilista ja lasi
+	P.part(_model, B.boxm(Vector3(1.42, 0.52, 0.01)), Vector3(0, 2.2, 3.818), lasi)
 	# Kuljettajan sivuikkuna (vasen) ja oikean puolen ikkuna oven edessä.
 	P.part(_model, B.boxm(Vector3(0.03, 1.08, cl - 0.08)), Vector3(-1.185, 2.06, cz - 0.04), lasi)
 	P.part(_model, B.boxm(Vector3(0.03, 1.08, -3.72 - (DOOR_Z - DOOR_W / 2.0))), Vector3(1.185, 2.06, (-3.72 + DOOR_Z - DOOR_W / 2.0) / 2.0), lasi)
@@ -170,13 +185,22 @@ func _build_bus() -> void:
 	P.part(_model, tm, ratti, dark, Vector3(PI / 3.0, 0, 0))
 	P.part(_model, B.boxm(Vector3(0.3, 0.03, 0.04)), ratti, dark, Vector3(PI / 3.0, 0, 0))
 	P.part(_model, B.cyl(0.025, 0.025, 0.5, 8), ratti - Vector3(0, 0.125, 0.2165), dark, Vector3(PI / 3.0, 0, 0))
-	P._plate(_model, Vector3(0, 0.72, -3.89), false, "OXA-584")
+	P._plate(_model, Vector3(0, 0.68, -3.91), false, "OXA-584")
 	P._plate(_model, Vector3(0, 0.95, 3.83), true, "OXA-584")
-	P._merge_parts(_model, first, "kirjastoauto")
+	var fp := B.sign_plate(_model, "KIRJASTOAUTO", Color(0.08, 0.08, 0.09), Color(1.0, 0.85, 0.3), 0.2, 46, Color(0.08, 0.08, 0.09))
+	fp.position = Vector3(0, 2.83, -3.82)
+	fp.rotation.y = PI
+	P._merge_parts(_model, first, "kirjastoauto", Muoto.mitat({"avain": "kirjastoauto", "kylki": HALF_W, "vyo": 1.56, "katto": 3.1,
+		"lasi_x": HALF_W, "vyo_x": HALF_W, "katto_x": HALF_W, "levein": 1.56, "kupera": 0.0, "keula": -3.8, "pera": 3.8, "tl0": -3.8, "tl1": -3.8,
+		"hl0": 3.8, "hl1": 3.8, "nokka_kap": 0.12, "nokka_pit": 0.38, "pera_kap": 0.06, "pera_pit": 0.3, "pelti_kup": 0.0, "katto_kup": 0.0,
+		"tl_kaari": 0.07, "hl_kaari": 0.03, "suora": Vector2(-3.2, 3.28)}))
 	# Etuovi oikealla: kiinni tumma lasiovi kumitiivisteineen; auki ovi on taittunut sivuun ja aukosta näkyvät askelmat,
 	# lämmin valo ja kirjahyllyn pää (_aukko).
 	_door = B.mesh(_model, B.boxm(Vector3(0.03, DOOR_H, DOOR_W)), Vector3(HALF_W + 0.012, FLOOR_Y - 0.1 + DOOR_H / 2.0, DOOR_Z), Color(0.16, 0.2, 0.24))
 	B.mesh(_door, B.boxm(Vector3(0.034, DOOR_H, 0.03)), Vector3.ZERO, Color(0.08, 0.08, 0.09))  # ovilehtien sauma
+	for sz: float in [-1.0, 1.0]:  # lehtien lasit ja kahvatanko
+		P.part(_door, B.boxm(Vector3(0.036, DOOR_H - 0.3, DOOR_W / 2.0 - 0.12)), Vector3(0, 0.05, sz * DOOR_W / 4.0), lasi)
+		P.part(_door, B.boxm(Vector3(0.05, 0.03, DOOR_W / 2.0 - 0.12)), Vector3(0, -0.05, sz * DOOR_W / 4.0), chrome)
 	_aukko = Node3D.new()
 	_aukko.position = Vector3(HALF_W + 0.012, FLOOR_Y - 0.1, DOOR_Z)
 	_model.add_child(_aukko)
@@ -203,12 +227,10 @@ func _build_bus() -> void:
 		var sp2 := B.sign_plate(_model, "VAALAN KUNNANKIRJASTO", BLUE, WHITE, 0.2, 56, BLUE)
 		sp2.position = Vector3(sx * (HALF_W + 0.025), 1.22, 0.95)
 		sp2.rotation.y = PI / 2.0 if sx > 0.0 else -PI / 2.0
-	var fp := B.sign_plate(_model, "KIRJASTOAUTO", Color(0.08, 0.08, 0.09), Color(1.0, 0.85, 0.3), 0.2, 56, Color(0.08, 0.08, 0.09))
-	fp.position = Vector3(0, 2.82, -3.82)
-	fp.rotation.y = PI
-	for sx: float in [-1.05, 1.05]:
-		for wz: float in [-2.45, 2.2]:
-			_wheels.append(P.wheel(_model, Vector3(sx, WHEEL_R, wz), WHEEL_R, 0.3, 0, chrome, 0.55))
+	var vanne := P._mat("rekkavanne", Color(0.8, 0.8, 0.78), 0.35, 0.45)
+	for sx: float in [-1.03, 1.03]:
+		for wz: float in AKSELIT:
+			_wheels.append(P.wheel(_model, Vector3(sx, WHEEL_R, wz), WHEEL_R, 0.3, 0, vanne, 0.55))
 
 
 ## Tulomatka kuten kauppa-autolla: Kaisuantie lännestä pysähdyspaikalle ja jatko tien päähän.

@@ -2104,10 +2104,8 @@ func taxi_ride(title: String, sub: String, lines: Array, done: Callable, truck :
 	var taxi := Node3D.new()
 	road.add_child(taxi)
 	if truck:
-		Vehicles.truck(taxi, Color(0.15, 0.3, 0.65))
-		var driver := Looks.make(taxi, Looks.TAXI_DRIVER)
-		driver.position = Vector3(-0.55, 1.55, -7.0)
-		driver.play("Driving", 0.0)
+		load("res://scripts/rekka.gd").rakenna(taxi, Color(0.15, 0.3, 0.65))
+		Vehicles.kuski(taxi, "rekka", Looks.TAXI_DRIVER)
 	else:
 		Vehicles.taxi(taxi)
 		Vehicles.kuski(taxi, "mercedes", Looks.TAXI_DRIVER)  # taksikuski ratissa (repliikit hänen)
@@ -2383,7 +2381,7 @@ func bus_ride(kohde: String, done: Callable, ready := Callable()) -> void:
 	var bus := Node3D.new()
 	stage.add_child(bus)
 	var lv: Array = LinjaAuto.LIVERIES[0]
-	var bn := LinjaAuto.build(bus, lv[0], lv[1], lv[2], "OULU" if kohde == "vaala" else "KAJAANI", "KAJ-412", true, false)
+	var bn := LinjaAuto.build(bus, lv[0], lv[1], lv[2], "OULU" if kohde == "vaala" else "KAJAANI", "KAJ-412", true)
 	# Pelaaja ikkunapaikalla ovien puolella (+X), kolmannella penkkirivillä.
 	var me := Looks.make(bn, Looks.player())
 	me.name = "Matkustaja"
@@ -3327,11 +3325,7 @@ func _build_garage(party := false) -> void:
 	car.position = Vector3(0.6, 0, -0.6)
 	car.rotation.y = PI  # keula ovelle päin
 	g.add_child(car)
-	Vehicles.car(car, Color(0.55, 0.12, 0.1), "SLN-73")
-	var hood := Vehicles.slab(car, Vector3(0, 0.95, -0.95), Vector3(0, 1.9, -1.4), 1.7, 0.06, Vehicles.paint(Color(0.55, 0.12, 0.1)))
-	hood.name = "Hood"
-	B.box(car, Vector3(0.9, 0.3, 0.8), Vector3(0, 0.95, -1.5), Color(0.2, 0.2, 0.22), false)  # moottori
-	B.mesh(car, B.cyl(0.14, 0.14, 0.18, 12), Vector3(0, 1.15, -1.5), Color(0.6, 0.6, 0.62))  # karburaattori
+	Vehicles.horizon(car, Color(0.55, 0.12, 0.1), "SLN-73", null, true)  # keskeneräinen projekti: konepelti auki, ovi irti
 	if party:
 		_build_wine_party(g)
 	else:
