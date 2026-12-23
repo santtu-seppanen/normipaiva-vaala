@@ -689,10 +689,14 @@ func aamu(huone: Node3D, variantti: String, ovi: Array, maa: Callable, rep: Dict
 			var q: Array = rep.lahjat[i]
 			if i == 1:  # koko lamppu Sandels-korista varjostimeen
 				var lp: Vector3 = (l.lamppu as Node3D).position
-				var sivu := Vector3(1.85, 0, 0.4) if variantti != "kiertotie" else Vector3(1.95, 0, 0.25)
+				var sivu := Vector3(2.13, 0, 0.46)
+				var katse := lp + Vector3(0.0, 0.84, 0) + sivu.cross(Vector3.UP).normalized() * -0.25
+				if variantti == "kiertotie":  # nurkassa etuseinän vieressä: kamera viistoon, ettei avoin etuseinä näy
+					sivu = Vector3(1.7, 0, 0.75)
+					katse = lp + Vector3(0.0, 0.76, -0.67)
 				hahmot.pelaaja.visible = false
-				_kamera(lp + sivu * 1.15 + Vector3(0, 1.35, 0), lp + Vector3(0.0, 0.84, 0) + sivu.cross(Vector3.UP).normalized() * -0.25, 58.0)
-			await _kerro(q[0], q[1], Vector2(0.5, 0.85) if i == 0 else Vector2(0.66, 0.6), "tupa_sarvet" if i == 0 else "tupa_lamppu" if i == 1 else "")
+				_kamera(lp + sivu + Vector3(0, 1.35, 0), katse, 58.0)
+			await _kerro(q[0], q[1], Vector2(0.5, 0.85) if i == 0 else Vector2(0.68, 0.36), "tupa_sarvet" if i == 0 else "tupa_lamppu" if i == 1 else "")
 	if huone.kyltti != null:
 		huone.kyltti.visible = true
 	if not ovi.is_empty():
