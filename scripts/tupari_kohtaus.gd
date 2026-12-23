@@ -691,6 +691,22 @@ func aamu(huone: Node3D, variantti: String, ovi: Array, maa: Callable, rep: Dict
 	await _loppu(done)
 
 
+## Ulkovalo oven yllä ja yön sinertävä vastavalo: Esa, makuupussi ja sankari erottuvat pimeästä pihasta.
+func _ulkovalo(paa: Vector3) -> void:
+	var g: Node3D = _st.g
+	var at := Vector3(0.0, 2.32, -0.16)
+	B.mesh(g, B.boxm(Vector3(0.12, 0.16, 0.05)), at + Vector3(0, 0.02, 0.04), Color(0.12, 0.12, 0.12))
+	var kupu := B.mesh(g, B.sphere(0.085, 14), at + Vector3(0, -0.03, -0.09), Color.WHITE)
+	kupu.material_override = B.unshaded(Color(1.6, 1.3, 0.85))
+	for v: Array in [[at + Vector3(0, -0.1, -0.35), Color(1.0, 0.78, 0.5), 2.2, 6.5], [Vector3(paa.x * 1.3, 2.6, paa.z - 2.6), Color(0.55, 0.68, 1.0), 0.9, 6.0]]:
+		var l := OmniLight3D.new()
+		l.light_color = v[1]
+		l.light_energy = v[2]
+		l.omni_range = v[3]
+		g.add_child(l)
+		l.position = v[0]
+
+
 ## Esa makuupussissa pihalla oven vieressä, silmät auki, kuksa pään vieressä. Sankari tulee ulos ovesta.
 func _ulkona(ovi: Array, maa: Callable, rep: Array) -> void:
 	_lava(ovi[0], ovi[1], maa)
@@ -718,6 +734,7 @@ func _ulkona(ovi: Array, maa: Callable, rep: Array) -> void:
 	_hahmo("pelaaja", Vector3(paa.x * 0.45, 0, paa.z - 0.15 if absf(paa.x) > 0.6 else -1.2), paa)
 	var keski := Vector3((paa.x + hahmot.pelaaja.position.x) * 0.5, 0.75, paa.z)
 	var sx := signf(paa.x) if absf(paa.x) > 0.1 else 1.0
+	_ulkovalo(paa)
 	_vapaa_kamera([Vector3(keski.x + sx * 0.5, 1.7, paa.z - 3.6), Vector3(keski.x - sx * 1.6, 1.7, paa.z - 3.4), Vector3(keski.x + sx * 2.4, 1.8, paa.z - 3.0), Vector3(keski.x, 2.4, paa.z - 4.6)],
 		keski, [paa + Vector3(0, 0.4, 0), hahmot.pelaaja.position + Vector3(0, 1.6, 0)], 44.0)
 	await _ruudut(3)

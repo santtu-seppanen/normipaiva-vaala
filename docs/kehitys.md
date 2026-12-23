@@ -844,6 +844,45 @@ gitissä). Nopea tarkistus: `tools/testit/aja.sh scene traileri --tr=kuvat` (kuv
 `--tr-osa=<alku|paapeli|kaisua|tynnyri|mopolla|vaala|tiet|helena|kamppa|kajaani|loput>`. Koko kuva-ajo kestää tässä
 ympäristössä n. 1,7 h (`GODOT_AIKARAJA=7000`), yksi osa 10–25 min.
 
+### Välianimaatioiden kuvat
+
+`tools/testit/aja.sh scene cutscenet` ajaa välianimaatiot peräkkäin oikeissa paikoissaan (`--cut=` nimet tai ryhmät
+`matkat`, `mokki`, `neittava`, `vaala`, `kajaani`). Kun ympäristömuuttuja `CUT_KUVAT` on kansio, jokaisesta välianimaatiosta tallentuu
+kuva `CUT_VALI` sekunnin välein (oletus 2,5; `tools/testit/cut_kuvaaja.gd`, kytketty `cutscene.gd _begin`:iin), myös muissa testeissä
+(`porukka`, `tuparit`, `yovahti`...). `tools/testit/cut_arkki.sh ulos.png kuvat...` kokoaa ne arkiksi. Saunomista ei kuvata.
+
+Puhekuplat pysyvät yläpalkin alla ja ruudun sivujen sisällä (`bubble.gd _palkin_alle`), eivätkä ne kasva kaukopolttovälillä, joten
+kohtauksen koodin ei tarvitse varoa pitkää repliikkiä lähikuvassa.
+
+Otsikko on ruudun keskellä, ellei kohtaus nosta sitä yläpalkin alle (`cutscene.gd _otsikko_nosta`; `_farm_title` nostaa aina). Nosta se,
+kun hahmot ovat kuvan keskellä. `_begin` palauttaa keskelle. Kohtauksen aikana valo ei seuraa kelloa: testissä kutsutaan `main._day_rhythm()`
+ennen aloitusta, ja `_iltavalo()` antaa matalan auringon värin (linnan ilta).
+
+### Matkojen välianimaatiot
+
+Mopo, taksi, rekka, bussi, oma auto ja juna ajetaan samassa kehyksessä (`scripts/matkakohtaus.gd`; kutsut `cutscene.gd mopo_ride`, `taxi_ride`,
+`bus_ride`...). Matka on lista kuvia (`_aja`): kesto, kamera ajoneuvon kehyksessä, alateksti ja kupla. Tavallinen järjestys on ohiajo
+pientareelta (`_ohiajo`, pitkä polttoväli), lähikuva (tuulilasi tai vaunun sisus) ja lähtevä laaja kuva. [E] ohittaa. Jos
+kohdekartta rakentuu taustalla, viimeinen kuva jatkuu, kunnes `ready` on tosi.
+
+Maisema on `scripts/matkamaisema.gd` (`Matkamaisema.luo(isa, paikka, valinnat)`): kaarteleva tie tai rata, metsä pelin puilla
+(`forest.gd`, `lahi_kerroin` pitää yksityiskohdat kauempana), piennar kukkineen, pellot, järvi saarineen, lato, sähkölinja, kyltti, katuvalot ja
+Kajaanin tehtaan piiput. Valinnat ovat tiedoston alussa. `aukot` jättää puut pois kameran reitiltä ja `ohiajo` raivaa pientareen
+ohiajokameran edestä.
+
+### Uinti (Salminen)
+
+`cutscene.gd swim_dive`: ranta, rintauinti, sukellus ja pinnalle. Vedenpinta on `vaala.gd beach_wl` (`water_y` rannan edestä, ei `tie.json`:n
+järvitaso), ja `cutscenet`-testi (`--cut=uinti`) tarkistaa, että se on sama koko uintimatkalla. Vedenalainen lavaste `_underwater`: hiekkapohja ja valoverkko
+`shaders/jarvenpohja.gdshader`, ahvenparvi ja hauki kalastuksen malleista (`kala3d.gd`), kaislat, ulpukat ja valokiilat.
+
+### Loppujen jälkikuvat
+
+Tarinan jokaisella lopulla on oma jälkikuva otsikon ja jälkikirjoituksen alla (`scripts/loppukuvat.gd`, kutsu `cutscene.gd tarina_loppu`): 1 putka,
+2 Paapelin piha ja kassi, 3 yksin pelaava kuriiri, 4 kahvit, jotka Santtu jätti kesken, 5 Helena kadulla, 6 peli-ilta, 7 kanto ja
+kahvikuppi. Huoneet ovat omia lavasteita kaukana kartasta, ja niillä on oma valo (kameran ympäristö). Kuvat 2 ja 7 kuvataan oikealla mökillä,
+joka tuodaan näkyviin kuvan ajaksi. `tarina_muutto` tarkistaa, että päät ovat tekstien alapuolella.
+
 ## Ääniefektit
 
 Mikä ääni kuuluu mihinkin, tasot, rakennusskripti ja testit (`aanet.tscn`, `mokkiaanet`, `kajaani_aanet`): `docs/aanet.md`.

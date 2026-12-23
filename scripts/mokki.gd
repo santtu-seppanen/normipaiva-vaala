@@ -521,9 +521,16 @@ func _build_salminen_beach() -> void:
 	add_child(sign)
 	for x in [-1.3, 1.3]:
 		B.mesh(sign, B.cyl(0.06, 0.06, 2.4, 8), Vector3(x, 1.2, 0), Color(0.4, 0.3, 0.2))
+	B.mesh(sign, B.boxm(Vector3(3.3, 1.1, 0.06)), Vector3(0, 2.0, 0), Color(0.93, 0.93, 0.9))  # valkoinen reunus
 	B.mesh(sign, B.boxm(Vector3(3.2, 1.0, 0.08)), Vector3(0, 2.0, 0), Color(0.1, 0.3, 0.6))
-	B.label(sign, "SALMINEN", Vector3(0, 2.25, 0.05), 56, Color(1, 1, 1))
-	B.label(sign, "maailman paras uimaranta", Vector3(0, 1.85, 0.05), 32, Color(1.0, 0.9, 0.4))
+	for puoli: float in [0.0, PI]:  # teksti myös järvelle päin: välianimaatio kuvaa rantaa vedestä
+		var zp := 0.045 if puoli == 0.0 else -0.045
+		var isot := B.label(sign, "SALMINEN", Vector3(0, 2.22, zp), 56, Color(1, 1, 1))
+		var ala := B.label(sign, "maailman paras uimaranta", Vector3(0, 1.8, zp), 21, Color(1.0, 0.9, 0.4))
+		for l: Label3D in [isot, ala]:
+			l.double_sided = false
+			l.rotation.y = puoli
+			l.outline_size = 0
 	# Penkki rannan reunalla.
 	var bp := q - d * 4.0 - side * 1.0
 	var bench := Node3D.new()
@@ -700,10 +707,8 @@ func _build_keskimmainen() -> void:
 	var pit := Node3D.new()
 	pit.position = Vector3(fire.x, 0, fire.y)
 	add_child(pit)
-	for k in 9:
-		var a := k * TAU / 9.0
-		B.mesh(pit, B.sphere(0.16, 6), Vector3(cos(a) * 0.6, 0.08, sin(a) * 0.6), Color(0.5, 0.5, 0.48))
-	B.mesh(pit, B.cyl(0.05, 0.05, 0.7, 6), Vector3(0, 0.1, 0), Color(0.2, 0.15, 0.1), Vector3(0, 30, 90))
+	B.nuotiokivet(pit, Vector3.ZERO, 0.6)
+	B.mesh(pit, B.cyl(0.05, 0.05, 0.7, 14), Vector3(0, 0.1, 0), Color(0.2, 0.15, 0.1), Vector3(0, 30, 90))
 	for sgn: float in [-1.0, 1.0]:
 		var bpos := fire + side * sgn * 1.8
 		B.mesh(self, B.cyl(0.18, 0.18, 1.8, 8), Vector3(bpos.x, 0.2, bpos.y), silver, Vector3(90, rad_to_deg(face), 0))
