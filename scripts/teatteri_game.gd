@@ -20,6 +20,7 @@ extends Node3D
 signal finished(score: float, quit: bool, info: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
@@ -192,6 +193,8 @@ var _dark := false
 var _st := "esitys"  # esitys | loppu
 var _end_t := -1.0
 var _clap_t := 0.0
+var _kumarrukset := 0  # lopun kumarrukset: 2 = loistava ensi-ilta (ruusut), 1 = kelpo, 0 = esirippu pysyy kiinni
+var _ruusut: Array = []  # [solmu, lähtö, maali, alkuhetki, pyörintä]
 
 var _cam: Camera3D
 var _prev_cam: Camera3D
@@ -361,13 +364,15 @@ func _step(delta: float, just: bool, step: int) -> void:
 	_flash_t -= delta
 	_clap_t -= delta
 	if _st == "loppu":
-		if _end_t >= 0.0 and _t - _end_t > 4.0 and not bot:
+		if _end_t >= 0.0 and _t - _end_t > [4.0, 5.4, 7.6][_kumarrukset] and not bot:
 			_end(false)
 	else:
 		_player_tick(delta, just, step)
 		_script_tick(delta)
 		_cue_tick(delta)
 	_animate(delta)
+	if _st == "loppu" and _kumarrukset > 0:
+		_kumarrus_tick()
 	_frame_cam(delta)
 	_hud_c.queue_redraw()
 
@@ -696,11 +701,79 @@ func _finish() -> void:
 	_clap.play()
 	_clap_t = 9.0
 	var s := score()
+	_kumarrukset = 2 if s >= 0.8 else (1 if s >= 0.5 else 0)
+	if _kumarrukset > 0:
+		_kumarrus_alkaa()
+	else:
+		_clap.volume_db = -14.0  # vaisut kohteliaat taputukset
 	var grade := "Aplodit eivät lopu! Ohjaaja halaa sinua kulisseissa." if s >= 0.8 else \
 		("Ihan kelpo ensi-ilta. Muutama kömmähdys, mutta kukaan ei huomannut... melkein." if s >= 0.5 else
 		"Ohjaaja: \"Huomenna joku muu vetää köysiä.\"")
 	_say_narr("Esirippu! %d / %d vihjettä ajallaan, virheitä %d. %s" % [_ok, CUES.size(), _wrong, grade], 99.0)
 	Sfx.palaute("onnistuminen" if s >= 0.8 else "havio")
+
+
+## Esiripun eteen kumartamaan: esirippu nousee, näyttelijät ovat rivissä rampin edessä, ja loistavasta ensi-illasta
+## katsomosta lentää ruusuja. Ohjaaja ja pelaaja iloitsevat kulisseissa.
+func _kumarrus_alkaa() -> void:
+	_walk.clear()
+	_dark = false
+	var k := 0
+	for id: String in ["matti", "hilma", "neuvos"]:
+		var a: Node3D = _actors[id]
+		a.visible = true
+		a.position = Vector3(-1.35 + 1.35 * k, 0, -0.75)
+		a.rotation.y = B.yaw_to(Vector3(0, 0, 1))
+		a.play("Idle", 0.0)
+		k += 1
+	for id: String in _carry.keys():
+		if id != "pl":
+			(_carry[id] as Node3D).visible = false
+			_carry.erase(id)
+	if _kumarrukset == 2:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		for i in 11:
+			var n := _ruusu()
+			add_child(n)
+			n.visible = false
+			_ruusut.append([n, Vector3(rng.randf_range(-3.0, 3.0), 0.6, 5.0), Vector3(rng.randf_range(-2.3, 2.3), 0.03, rng.randf_range(-0.15, 0.3)),
+				2.6 + i * 0.26, rng.randf_range(5.0, 9.0), rng.randf() * TAU])
+
+
+func _ruusu() -> Node3D:
+	var n := Node3D.new()
+	B.mesh(n, B.cyl(0.006, 0.006, 0.42, 6), Vector3.ZERO, Color(0.16, 0.42, 0.18))
+	B.mesh(n, B.cyl(0.045, 0.02, 0.06, 10), Vector3(0, 0.23, 0), Color(0.78, 0.05, 0.1))
+	B.mesh(n, B.sphere(0.034, 10), Vector3(0, 0.255, 0), Color(0.62, 0.02, 0.07))
+	for k in 5:
+		var a := TAU * k / 5.0
+		B.mesh(n, B.boxm(Vector3(0.035, 0.05, 0.008)), Vector3(cos(a) * 0.035, 0.25, sin(a) * 0.035), Color(0.88, 0.1, 0.15), Vector3(0, 90.0 - rad_to_deg(a), 0))
+	for k in 3:
+		B.mesh(n, B.boxm(Vector3(0.07, 0.004, 0.035)), Vector3(0.035 if k % 2 == 0 else -0.035, -0.08 + k * 0.08, 0), Color(0.2, 0.5, 0.22), Vector3(0, 0, 25 if k % 2 == 0 else -25))
+	return n
+
+
+## Kumarrusten ja ruusujen liike loppukohtauksen kellosta.
+func _kumarrus_tick() -> void:
+	var u := _t - _end_t
+	if u >= 0.7 and _fly_down[3]:  # esirippu nousee, kulisseissa iloitaan
+		_fly_down[3] = false
+		Riemu.juhli(self, [_dir_node, _pl], 3 if _kumarrukset == 2 else 2, 3.6, false)
+	var b := smoothstep(2.4, 2.9, u) * (1.0 - smoothstep(3.5, 4.1, u))
+	if _kumarrukset == 2:
+		b += smoothstep(5.0, 5.5, u) * (1.0 - smoothstep(6.2, 6.8, u))
+	for id: String in _actors:
+		var a: Node3D = _actors[id]
+		a.set_override("spine_01", Vector3.RIGHT, -0.42 * b)
+		a.set_override("spine_02", Vector3.RIGHT, -0.3 * b)
+		a.set_override("neck_01", Vector3.RIGHT, -0.2 * b)
+	for r: Array in _ruusut:
+		var k := clampf((u - float(r[3])) / 0.85, 0.0, 1.0)
+		var n: Node3D = r[0]
+		n.visible = k > 0.0
+		n.position = (r[1] as Vector3).lerp(r[2], k) + Vector3.UP * 4.0 * 1.35 * k * (1.0 - k)
+		n.rotation = Vector3(PI / 2.0 + (1.0 - k) * float(r[4]), float(r[5]), 0.0)
 
 
 func _end(quit: bool) -> void:
@@ -1087,7 +1160,12 @@ func _frame_cam(delta: float) -> void:
 		# Etäisyys: 16 m leveä kaista mahtuu ruutuun (kuvakulmasta ja kuvasuhteesta): koko näyttämöaukko ja
 		# pelaajan puoleinen kulissi näkyvät.
 		var hfov := 2.0 * atan(tan(deg_to_rad(_cam.fov) / 2.0) * size.x / maxf(size.y, 1.0))
-		var dist := 16.0 / 2.0 / tan(hfov / 2.0)
+		var leveys := 16.0
+		if _st == "loppu" and _kumarrukset > 0:  # kumarrus: lähemmäs, näyttelijät ja kulissin väki kuvassa
+			var reuna := maxf(absf(_pl.position.x), absf(_dir_node.position.x)) + 0.7  # kulissin puoli, toisella näyttelijärivin pää
+			leveys = reuna + 2.5
+			look = Vector3((reuna - 2.5) / 2.0 * signf(px), 0.35, -0.75)  # rivi keskikorkeuden yläpuolelle, tekstilaatikko jää alle
+		var dist := leveys / 2.0 / tan(hfov / 2.0)
 		eye = look + Vector3(0, 0.38, 1.0).normalized() * dist
 	if delta >= 1.0 or _cam_pos == Vector3.ZERO:
 		_cam_pos = eye
@@ -1116,6 +1194,9 @@ func _animate(delta: float) -> void:
 	# Valot: pimeä vaihto, metsä sinisenä yönä.
 	var night: bool = bool(_fly_down[1]) and not bool(_fly_down[0])
 	var lvl := 0.08 if _dark else (2.2 if night else 3.0)
+	if _st == "loppu" and _kumarrukset > 0:  # kumarrukseen täydet lämpimät valot
+		night = false
+		lvl = 4.2
 	for sl: SpotLight3D in _stage_lights:
 		sl.light_energy = lerpf(sl.light_energy, lvl + (6.0 if _flash_t > 0.0 else 0.0), minf(1.0, delta * 6.0))
 		sl.light_color = Color(0.55, 0.65, 1.0) if night else Color(1.0, 0.9, 0.75)

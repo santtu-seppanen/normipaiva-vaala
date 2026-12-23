@@ -24,6 +24,7 @@ signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const SHIFT := 150.0  # vuoron pituus sekunteina
@@ -1109,6 +1110,8 @@ func _finish() -> void:
 	else:
 		_r.arvosana = "Välttävä"
 	_r.pass = s >= 5
+	if _r.pass:
+		Riemu.juhli(self, [_sisar], 2 if _r.arvosana == "Kiitettävä" else 1, 3.0)
 	Sfx.palaute("voitto" if _r.pass else "havio")
 	_bubble_t = 0.0  # sisaren loppurepliikki on loppupaneelissa
 	_msg_t = 0.0
@@ -1273,7 +1276,7 @@ func _draw_hud() -> void:
 				_text(lines2[i], Vector2(brc.position.x + 10, brc.position.y + 20 + i * 22.0), 18, Color(0.1, 0.1, 0.12))
 	if _phase == "loppu":
 		var cw := 460.0
-		var cr := Rect2((sz.x - cw) / 2.0, sz.y * 0.2, cw, 276.0)
+		var cr := Rect2((sz.x - cw) / 2.0, sz.y - 276.0 - 66.0, cw, 276.0)  # tiskin etulevyn päällä: hahmot näkyvät
 		_panel(cr, Color(0.05, 0.06, 0.08, 0.92))
 		_text("VUORO PÄÄTTYI", Vector2(cr.position.x, cr.position.y + 40), 26, Color(1, 0.9, 0.6), cw, HORIZONTAL_ALIGNMENT_CENTER)
 		_text(String(_r.arvosana), Vector2(cr.position.x, cr.position.y + 82), 24, Color(0.5, 1, 0.55) if _r.pass else Color(1, 0.45, 0.4),

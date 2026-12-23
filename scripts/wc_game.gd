@@ -5,6 +5,8 @@ extends CanvasLayer
 ## kertaa; punaisella sattuu. Sitten paperia (E repäisee arkin, välilyönti valmis): liian vähän on säästeliäs,
 ## liian paljon tukkii pöntön (huussissa ei tukkeudu). F / Esc lopettaa kesken.
 
+const MG := preload("res://scripts/mg_draw.gd")
+
 signal finished(mode: String, result: Dictionary)
 signal comment(text: String)
 
@@ -253,21 +255,21 @@ func _draw_root() -> void:
 	var sz := _root.size
 	var c := sz / 2.0 + Vector2(0, 30)
 	var t := Time.get_ticks_msec() / 1000.0
-	_root.draw_rect(Rect2(Vector2.ZERO, sz), Color(0, 0, 0, 0.55))
-	var room := Rect2(c - Vector2(360, 260), Vector2(720, 520))
-	_box(room.grow(8.0), Color(0.12, 0.12, 0.13), 14, Color(0, 0, 0, 0.5), 18)
+	var room := Rect2(Vector2.ZERO, sz)
 	if flush:
 		# Lattia: vaaleat laatat, hieman eri sävyjä ja tummempi sauma.
 		_root.draw_rect(room, Color(0.66, 0.68, 0.7))
-		for i in 10:
-			for j in 8:
-				var tile := Rect2(room.position + Vector2(i * 72 + 2, j * 72 + 2), Vector2(68, 68)).intersection(room)
+		for i in int(sz.x / 72.0) + 1:
+			for j in int(sz.y / 72.0) + 1:
+				var tile := Rect2(Vector2(i * 72 + 2, j * 72 + 2), Vector2(68, 68))
 				var v := 0.03 * sin(i * 12.9 + j * 7.3)
 				_root.draw_rect(tile, Color(0.84 + v, 0.86 + v, 0.87 + v))
 				_root.draw_rect(Rect2(tile.position, Vector2(tile.size.x, 6)), Color(1, 1, 1, 0.12))
+				_root.draw_rect(Rect2(tile.position + Vector2(0, 65), Vector2(tile.size.x, 3)), Color(0, 0, 0, 0.07))
+		_vessan_tavarat(c)
 	else:
 		# Huussin lankkulattia: lankut syineen ja nauloineen.
-		for i in 8:
+		for i in int(sz.y / 65.0) + 1:
 			var plank := Rect2(room.position + Vector2(0, i * 65), Vector2(room.size.x, 63))
 			_root.draw_rect(plank, Color(0.5, 0.35, 0.2).darkened(0.05 * (i % 3)))
 			for k in 4:
@@ -275,6 +277,18 @@ func _draw_root() -> void:
 				_root.draw_line(Vector2(plank.position.x, y), Vector2(plank.end.x, y + 4.0 * sin(i + k)), Color(0.35, 0.22, 0.12, 0.35), 2.0)
 			for x in [24.0, room.size.x - 24.0]:
 				_root.draw_circle(plank.position + Vector2(x, 31), 4.0, Color(0.25, 0.25, 0.27))
+			_root.draw_rect(Rect2(plank.position + Vector2(0, 62), Vector2(plank.size.x, 3)), Color(0.12, 0.07, 0.04))
+		_huussin_tavarat(c, t)
+	# Reunat hämärtyvät, lamppu on pöntön yllä.
+	for e: Array in [[Rect2(0, 0, sz.x, 110), 0], [Rect2(0, sz.y - 110, sz.x, 110), 1]]:
+		var r: Rect2 = e[0]
+		var ca := [Color(0, 0, 0, 0.42), Color(0, 0, 0, 0.0)] if e[1] == 0 else [Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.42)]
+		_root.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([ca[0], ca[0], ca[1], ca[1]]))
+	for e: float in [0.0, 1.0]:
+		var x0 := e * sz.x
+		var x1 := x0 + (200.0 if e < 0.5 else -200.0)
+		_root.draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, sz.y), Vector2(x0, sz.y)]),
+			PackedColorArray([Color(0, 0, 0, 0.3), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.3)]))
 	# Varjo pöntön alla.
 	_ellipse_fill(c + Vector2(14, 18), BOWL + Vector2(40, 40), Color(0, 0, 0, 0.22))
 	if flush:
@@ -302,11 +316,22 @@ func _draw_root() -> void:
 		_ring(c + Vector2(-20, -8), WATER * 0.75, 0.6, 1.4, Color(1, 1, 1, 0.45), 3.0)
 	else:
 		# Huussin penkki ja reikä.
-		_box(Rect2(c - Vector2(BOWL.x + 70, BOWL.y + 70), (BOWL + Vector2(70, 70)) * 2.0), Color(0.58, 0.42, 0.26), 10, Color(0, 0, 0, 0.35), 12)
+		var penkki := Rect2(c - Vector2(BOWL.x + 70, BOWL.y + 70), (BOWL + Vector2(70, 70)) * 2.0)
+		_box(penkki, Color(0.58, 0.42, 0.26), 10, Color(0, 0, 0, 0.45), 16)
+		MG.wood(_root, penkki.grow(-3), Color(0.66, 0.48, 0.3), 94.0, 6, true)
+		_root.draw_rect(penkki.grow(-3), Color(0.82, 0.64, 0.42), false, 3.0)
+		for x in [18.0, penkki.size.x - 18.0]:
+			for k in 4:
+				_root.draw_circle(penkki.position + Vector2(x, 48 + k * 92), 4.0, Color(0.28, 0.27, 0.28))
+		_ellipse_fill(c + Vector2(0, 3), BOWL + Vector2(17, 17), Color(0.8, 0.62, 0.4))
 		_ellipse_fill(c, BOWL + Vector2(10, 10), Color(0.4, 0.28, 0.16))
 		_ellipse_fill(c, BOWL, Color(0.1, 0.07, 0.05))
 		_ellipse_fill(c + Vector2(0, 10), WATER, Color(0.05, 0.04, 0.03))
-		_box(Rect2(c + Vector2(-BOWL.x - 40, -BOWL.y - 120), Vector2(BOWL.x * 2 + 80, 50)), Color(0.45, 0.32, 0.2), 6)  # kansi
+		var kansi := Rect2(c + Vector2(-BOWL.x - 40, -BOWL.y - 128), Vector2(BOWL.x * 2 + 80, 62))  # pystyyn nostettu kansi ja kahva
+		_box(kansi, Color(0.45, 0.32, 0.2), 6, Color(0, 0, 0, 0.4), 8)
+		MG.wood(_root, kansi.grow(-3), Color(0.55, 0.38, 0.23), 56.0, 9, true)
+		_root.draw_line(kansi.position + Vector2(4, 4), Vector2(kansi.end.x - 4, kansi.position.y + 4), Color(0.78, 0.58, 0.37), 3.0)
+		_box(Rect2(kansi.get_center() + Vector2(-34, -8), Vector2(68, 15)), Color(0.76, 0.56, 0.34), 7, Color(0, 0, 0, 0.35), 4)
 	if mode == "ykkonen":
 		for pd in _puddles:
 			_ellipse_fill(c + pd, Vector2(13, 9), Color(0.95, 0.85, 0.25, 0.45))
@@ -334,7 +359,7 @@ func _draw_root() -> void:
 		_root.draw_circle(tip, 8.0, Color(1.0, 0.95, 0.6))
 		# Osumatarkkuus.
 		var acc := _inside / maxf(_total, 0.01)
-		_meter_h(Rect2(c + Vector2(-335, -225), Vector2(190, 18)), acc, Color(0.3, 0.8, 0.45), "Osumatarkkuus %d %%" % roundi(acc * 100.0))
+		_meter_h(Rect2(c + Vector2(-385, -290), Vector2(190, 18)), acc, Color(0.3, 0.8, 0.45), "Osumatarkkuus %d %%" % roundi(acc * 100.0))
 		return
 	# Kakkonen: ponnistusmittari (pystysuora, asteikolla) ja paperirulla seinätelineessä.
 	var m := Rect2(c + Vector2(262, -200), Vector2(46, 400))
@@ -381,6 +406,82 @@ func _draw_root() -> void:
 		_root.draw_rect(Rect2(Vector2.ZERO, sz), Color(_flash_col, _flash * 0.25))
 
 
+## Kodin vessan tavarat ylhäältä: nukkamatto, harja telineessä, roskis, tohvelit ja lehtipino.
+func _vessan_tavarat(c: Vector2) -> void:
+	var m := Rect2(c + Vector2(-290, 40), Vector2(580, 300))
+	_box(m, Color(0.24, 0.42, 0.56), 60, Color(0, 0, 0, 0.3), 10)
+	_box(m.grow(-16), Color(0.31, 0.5, 0.64), 48)
+	for i in 26:
+		for j in 12:
+			var p := m.position + Vector2(38 + i * 20 + (j % 2) * 10, 34 + j * 21)
+			_root.draw_line(p, p + Vector2(4.0 * sin(i * 2.3 + j), 9), Color(0.42, 0.62, 0.75, 0.75) if (i * 3 + j) % 4 else Color(0.2, 0.36, 0.48, 0.8), 4.0)
+	var h := c + Vector2(-455, -170)
+	_ellipse_fill(h + Vector2(8, 10), Vector2(46, 46), Color(0, 0, 0, 0.22))
+	_ellipse_fill(h, Vector2(44, 44), Color(0.86, 0.88, 0.9))
+	_ellipse_fill(h, Vector2(34, 34), Color(0.5, 0.53, 0.56))
+	for k in 28:
+		var a := TAU * k / 28.0
+		_root.draw_line(h + Vector2(cos(a), sin(a)) * 11, h + Vector2(cos(a), sin(a)) * 30, Color(0.95, 0.96, 0.97), 3.0)
+	_ellipse_fill(h, Vector2(13, 13), Color(0.2, 0.45, 0.7))
+	_root.draw_circle(h + Vector2(-4, -4), 4.0, Color(1, 1, 1, 0.6))
+	var r := c + Vector2(470, -165)
+	_ellipse_fill(r + Vector2(12, 14), Vector2(72, 72), Color(0, 0, 0, 0.22))
+	_ellipse_fill(r, Vector2(70, 70), Color(0.62, 0.64, 0.67))
+	_ellipse_fill(r, Vector2(62, 62), Color(0.8, 0.82, 0.84))
+	_ring(r, Vector2(48, 48), 3.4, 4.6, Color(1, 1, 1, 0.8), 7.0)
+	_box(Rect2(r + Vector2(-20, 62), Vector2(40, 22)), Color(0.2, 0.2, 0.22), 6)
+	for s: float in [-1.0, 1.0]:
+		var t := c + Vector2(-470 + s * 36, 170 + s * 8)
+		_ellipse_fill(t + Vector2(6, 9), Vector2(29, 70), Color(0, 0, 0, 0.22))
+		_ellipse_fill(t, Vector2(28, 69), Color(0.42, 0.3, 0.22))
+		_ellipse_fill(t + Vector2(0, 4), Vector2(21, 60), Color(0.86, 0.78, 0.66))
+		_ellipse_fill(t + Vector2(0, -28), Vector2(29, 42), Color(0.55, 0.16, 0.16))
+		_ellipse_fill(t + Vector2(0, -34), Vector2(22, 32), Color(0.66, 0.22, 0.2))
+	for k in 4:
+		_root.draw_set_transform(c + Vector2(468 + 5 * sin(k * 2.0), 165 - k * 5), 0.1 * sin(k * 5.0 + 1.0), Vector2.ONE)
+		_box(Rect2(-58, -78, 116, 156), [Color(0.8, 0.8, 0.76), Color(0.3, 0.5, 0.35), Color(0.85, 0.7, 0.3), Color(0.95, 0.94, 0.9)][k], 3, Color(0, 0, 0, 0.25), 4)
+	_root.draw_rect(Rect2(-48, -46, 96, 66), Color(0.35, 0.58, 0.75))
+	_root.draw_colored_polygon(PackedVector2Array([Vector2(-48, 20), Vector2(-20, -18), Vector2(4, 8), Vector2(24, -8), Vector2(48, 20)]), Color(0.16, 0.36, 0.2))
+	_root.draw_string(ThemeDB.fallback_font, Vector2(-48, -54), "KALASTAJA", HORIZONTAL_ALIGNMENT_CENTER, 96, 16, Color(0.7, 0.1, 0.1))
+	for k in 3:
+		_root.draw_line(Vector2(-46, 34 + k * 12), Vector2(46 - k * 14, 34 + k * 12), Color(0.4, 0.4, 0.4), 3.0)
+	_root.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Huussin tavarat ylhäältä: kuivikesanko kauhoineen, myrskylyhty ja sanomalehdet.
+func _huussin_tavarat(c: Vector2, t: float) -> void:
+	var s := c + Vector2(-465, -60)
+	_ellipse_fill(s + Vector2(12, 14), Vector2(98, 98), Color(0, 0, 0, 0.3))
+	_ellipse_fill(s, Vector2(96, 96), Color(0.55, 0.57, 0.6))
+	_ellipse_fill(s, Vector2(88, 88), Color(0.3, 0.31, 0.33))
+	_ellipse_fill(s, Vector2(83, 83), Color(0.42, 0.26, 0.14))
+	for k in 110:
+		var a := k * 2.399
+		var p := s + Vector2(cos(a), sin(a)) * 7.6 * sqrt(k)
+		_root.draw_line(p, p + Vector2(cos(k * 1.7), sin(k * 1.7)) * 8.0, Color(0.62, 0.42, 0.24) if k % 3 else Color(0.27, 0.16, 0.08), 4.0)
+	_root.draw_line(s + Vector2(18, 14), s + Vector2(108, 92), Color(0.66, 0.46, 0.27), 15.0, true)
+	_root.draw_line(s + Vector2(20, 11), s + Vector2(107, 87), Color(0.8, 0.6, 0.38), 4.0, true)
+	_ellipse_fill(s + Vector2(-2, -4), Vector2(36, 32), Color(0.66, 0.68, 0.7))
+	_ellipse_fill(s + Vector2(-4, -6), Vector2(29, 25), Color(0.5, 0.33, 0.18))
+	var l := c + Vector2(465, -160)
+	MG.glow(_root, l, 330.0 + 8.0 * sin(t * 7.0), Color(1.0, 0.7, 0.3, 0.5))
+	_ellipse_fill(l + Vector2(9, 12), Vector2(56, 56), Color(0, 0, 0, 0.3))
+	_ellipse_fill(l, Vector2(54, 54), Color(0.55, 0.13, 0.1))
+	_ellipse_fill(l, Vector2(43, 43), Color(1.0, 0.82, 0.42))
+	_ellipse_fill(l, Vector2(24, 24), Color(1.0, 0.95, 0.75))
+	_ellipse_fill(l, Vector2(15, 15), Color(0.62, 0.17, 0.12))
+	_ring(l, Vector2(66, 26), 0.0, TAU, Color(0.35, 0.35, 0.37), 4.0)
+	for k in 3:
+		_root.draw_set_transform(c + Vector2(462, 130 - k * 5), 0.16 - 0.13 * k, Vector2.ONE)
+		_box(Rect2(-72, -92, 144, 184), Color(0.84, 0.82, 0.75).darkened(0.08 * (2 - k)), 2, Color(0, 0, 0, 0.3), 5)
+	_root.draw_string(ThemeDB.fallback_font, Vector2(-66, -64), "SANOMAT", HORIZONTAL_ALIGNMENT_CENTER, 132, 25, Color(0.13, 0.12, 0.12))
+	_root.draw_line(Vector2(-62, -54), Vector2(62, -54), Color(0.13, 0.12, 0.12), 2.0)
+	_root.draw_rect(Rect2(-62, -44, 70, 54), Color(0.45, 0.45, 0.44))
+	for k in 9:
+		_root.draw_line(Vector2(16 if k < 4 else -62, -40 + k * 14), Vector2(62, -40 + k * 14), Color(0.35, 0.34, 0.33), 3.0)
+	_root.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 func _ellipse_fill(c: Vector2, r: Vector2, col: Color) -> void:
 	var pts := PackedVector2Array()
 	for i in 48:
@@ -415,5 +516,6 @@ func _meter_h(r: Rect2, v: float, col: Color, text: String) -> void:
 	_box(r.grow(4.0), Color(0.08, 0.08, 0.09, 0.9), 10)
 	if v > 0.01:
 		_box(Rect2(r.position, Vector2(r.size.x * clampf(v, 0.0, 1.0), r.size.y)), col, 8)
-	_root.draw_string(ThemeDB.fallback_font, r.position + Vector2(0, r.size.y + 22), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18,
-		Color(0.15, 0.15, 0.17))
+	var at := r.position + Vector2(-40, r.size.y + 25)
+	_root.draw_string_outline(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 80, 18, 6, Color(0.08, 0.08, 0.09))
+	_root.draw_string(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 80, 18, Color.WHITE)

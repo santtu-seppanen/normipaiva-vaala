@@ -6,6 +6,9 @@ extends RefCounted
 const OUTLINE := Color(0.08, 0.06, 0.05, 0.9)
 
 
+const Roiskeet := preload("res://scripts/roiskeet.gd")
+
+
 ## Pyöristetty laatikko varjolla ja valinnaisella reunuksella.
 static func box(ci: CanvasItem, r: Rect2, col: Color, radius := 8, shadow := 0, border := Color(0, 0, 0, 0), bw := 0) -> void:
 	var sb := StyleBoxFlat.new()
@@ -77,11 +80,9 @@ static func wood(ci: CanvasItem, r: Rect2, col: Color, plank := 70.0, seed_i := 
 			ci.draw_line(pr.position, pr.position + Vector2(0, r.size.y), col.darkened(0.45), 2.0)
 
 
-## Valokeila tai lampun hehku: säteittäinen läpikuultava ympyräsarja.
+## Valokeila tai lampun hehku: pehmeä säteittäinen liukuma.
 static func glow(ci: CanvasItem, c: Vector2, rad: float, col: Color) -> void:
-	for k in 8:
-		var t := 1.0 - k / 8.0
-		ci.draw_circle(c, rad * t, Color(col.r, col.g, col.b, col.a * 0.14))
+	Roiskeet.tapla(ci, c, rad, Color(col.r, col.g, col.b, minf(col.a * 0.75, 1.0)))
 
 
 ## Kyltti: levy, reunus, ruuvit kulmissa ja teksti keskellä.

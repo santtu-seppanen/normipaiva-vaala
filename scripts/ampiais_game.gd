@@ -35,6 +35,7 @@ var drunk := 0.0
 ## Pesä (mokki.gd wasp_nest) pelin kehyksessä.
 var nest_local := Vector3(1.8, 1.95, 1.2)
 
+var _osumatahti := 0.0  # osuman pöllähdys ja prosentti ruudulle vain välillä
 var _dose := 0.0
 var _can := CAN_S
 var _anger := 0.0
@@ -76,7 +77,11 @@ func _start() -> void:
 	for k in WASPS:
 		var w := Node3D.new()
 		add_child(w)
-		B.mesh(w, B.sphere(0.012, 6), Vector3.ZERO, Color(0.95, 0.75, 0.05))
+		var takaruumis := B.mesh(w, B.sphere(0.011, 8), Vector3(0, 0, -0.006), Color(0.98, 0.76, 0.04))
+		takaruumis.scale = Vector3(1, 1, 1.7)
+		for raita in 3:  # mustat raidat
+			B.mesh(w, B.cyl(0.0114 - raita * 0.0012, 0.0114 - raita * 0.0012, 0.004, 8), Vector3(0, 0, -0.005 - raita * 0.007),
+				Color(0.06, 0.05, 0.04), Vector3(90, 0, 0))
 		B.mesh(w, B.sphere(0.009, 6), Vector3(0, 0, 0.016), Color(0.05, 0.05, 0.05))
 		var wing := B.mesh(w, B.boxm(Vector3(0.03, 0.002, 0.012)), Vector3(0, 0.01, 0), Color.WHITE)
 		wing.material_override = B.unshaded(Color(1, 1, 1, 0.5))
@@ -85,7 +90,21 @@ func _start() -> void:
 	_cam.add_child(_canm)
 	_canm.position = Vector3(0.2, -0.18, -0.4)
 	B.mesh(_canm, B.cyl(0.03, 0.03, 0.17, 10), Vector3.ZERO, Color(0.85, 0.85, 0.1))
-	B.mesh(_canm, B.cyl(0.02, 0.025, 0.03, 8), Vector3(0, 0.1, 0), Color(0.9, 0.1, 0.1))
+	for nauha in [[-0.076, 0.012, Color(0.1, 0.1, 0.1)], [-0.058, 0.006, Color(0.1, 0.1, 0.1)], [0.062, 0.008, Color(0.85, 0.12, 0.08)]]:
+		B.mesh(_canm, B.cyl(0.0304, 0.0304, nauha[1], 20), Vector3(0, nauha[0], 0), nauha[2])
+	B.mesh(_canm, B.cyl(0.0303, 0.0303, 0.075, 20), Vector3(0, 0.002, 0), Color(0.96, 0.94, 0.86))  # etiketti
+	for teksti in [["AMPIAIS-", 0.022, Color(0.75, 0.08, 0.05)], ["MYRKKY", 0.004, Color(0.75, 0.08, 0.05)], ["✕", -0.02, Color(0.08, 0.08, 0.08)]]:
+		var l := Label3D.new()
+		l.text = teksti[0]
+		l.font_size = 40
+		l.pixel_size = 0.00019
+		l.modulate = teksti[2]
+		l.outline_size = 0
+		l.position = Vector3(sin(-0.4) * 0.0325, teksti[1], cos(-0.4) * 0.0325)  # etiketti kohti pelaajaa
+		l.rotation.y = -0.4
+		_canm.add_child(l)
+	B.mesh(_canm, B.cyl(0.024, 0.0295, 0.014, 20), Vector3(0, 0.091, 0), Color(0.75, 0.77, 0.8))  # metallinen olake
+	B.mesh(_canm, B.cyl(0.014, 0.017, 0.026, 12), Vector3(0, 0.11, 0), Color(0.9, 0.1, 0.1))
 	_spray = CPUParticles3D.new()
 	_spray.position = Vector3(0, 0.11, -0.02)
 	_spray.emitting = false
@@ -155,6 +174,10 @@ func _tick(delta: float) -> void:
 		var miss := (v - d * v.dot(d)).length()
 		if miss < HIT_R:
 			_dose += delta
+			_osumatahti += delta
+			if _osumatahti > 0.28:
+				_osumatahti = 0.0
+				Roiskeet.polly3d(self, mouth, Color(0.92, 0.97, 1.0, 0.4), 6, 0.6, 0.12, false, 0.3, 0.8)
 			if _hit_said <= 0.0:
 				_hit_said = 5.0
 				_say_kind("hit")
@@ -198,7 +221,7 @@ func _sting() -> void:
 	stings += 1
 	_sting_cd = 1.2
 	_shake = 1.0
-	_flash.color.a = 0.4
+	_flash.color.a = 0.25
 	_yaw += randf_range(-0.25, 0.25)
 	_pitch += randf_range(-0.15, 0.15)
 	Sfx.play("ampiainen", 0.0, randf_range(0.95, 1.1))
@@ -221,6 +244,7 @@ func _kill_nest() -> void:
 	result = "ok"
 	_end_t = 0.0
 	_anger = 0.0
+	Roiskeet.palat3d(self, nest_local + Vector3(0, -0.12, 0), Color(0.55, 0.48, 0.38), 40, 2.0, Vector3(0.05, 0.004, 0.035), Vector3.DOWN)
 	Sfx.palaute("onnistuminen")
 	_task.text = "Pesä tuhottu! %s lopettaa." % Settings.action_key("mount")
 	_say_kind("done")

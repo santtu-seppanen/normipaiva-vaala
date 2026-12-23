@@ -18,6 +18,7 @@ signal finished(r: Dictionary)
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const GX: Array[float] = [-9.0, 9.0]  # porttien x: [ylä, ala]
 const CH := 1.8         # sulkukammion puolileveys
@@ -61,6 +62,7 @@ var _cam_x := 6.0
 var _hud_c: Control
 var _keys: Control
 var _me: Node3D
+var _katsojat: Array = []  # näytöksen yleisö pohjoisen aidan takana
 var _vahti: Node3D
 var _water: MeshInstance3D
 var _pivot: Array[Node3D] = []    # porttien saranat
@@ -488,6 +490,7 @@ func _build_people() -> void:
 		c.rotation.y = PI + rng.randf_range(-0.3, 0.3)
 		c.play("Idle_Talking" if k % 3 == 0 else "Idle", 0.0)
 		c.anim.advance(rng.randf_range(0.0, 2.0))
+		_katsojat.append(c)
 
 
 # --- Kulku --------------------------------------------------------------------------------------------------------
@@ -865,6 +868,7 @@ func _finish_show() -> void:
 	_mode = "vapaa"
 	_me.clear_ik()
 	_me.play("Idle", 0.2)
+	Riemu.juhli(self, _katsojat, {"Kiitettävä": 3, "Hyvä": 2}.get(_grade(), 1), 4.0)
 	Sfx.palaute("voitto" if _grade() == "Kiitettävä" else "onnistuminen")
 	_say("Siinä meni molemmat. Kiitos avusta, tässä vähän vaivanpalkkaa." if _bi >= _boats.size() else "Aika loppui kesken: hoidan loput itse. Kiitos kuitenkin.", 8.0)
 

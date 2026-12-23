@@ -10,6 +10,8 @@ extends Node3D
 
 signal finished(catch: Array)
 
+const Roiskeet := preload("res://scripts/roiskeet.gd")
+const Kala := preload("res://scripts/kala3d.gd")
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
@@ -51,6 +53,11 @@ var _shoals: Array[Vector3] = []
 var _shoal_nodes: Array[Node3D] = []
 var _bob := Vector3.ZERO
 var _msg_t := 0.0
+var _saalis: Node3D  # juuri saatu kala siiman päässä (_nosta_kala)
+var _saalis_t := 0.0
+var _saalis_pit := 0.3
+var _saalis_alku := Vector3.ZERO
+var _kamera_heti := false  # leikkaus takaisin veneen taakse ilman ajoa
 
 var _boat: Node3D
 var _oars: Array[Node3D] = []
@@ -218,6 +225,7 @@ func _process(delta: float) -> void:
 			var k := fmod(_t * 0.4 + i / 3.0, 1.0)
 			r.scale = Vector3(0.5 + k, 0.05, 0.5 + k)
 	_row(delta)
+	_paivita_saalis(delta)
 	match _state:
 		"row":
 			_hint.set_text("%s soutu   %s käännös   %s heitä virveli (pidä pohjassa)   %s takaisin laiturille" % [
@@ -243,6 +251,7 @@ func _process(delta: float) -> void:
 				_state = "bite"
 				_bite_at = _t + lerpf(0.9, 0.6, drunk)
 				Sfx.play("airo", -3.0, 1.3)
+				_roiskahdus(0.8)
 				_say("NYKÄISY! %s nyt!" % Settings.action_key("interact"), 1.0)
 			elif fmod(_t, 3.0) < delta and randf() < 0.35:
 				_bobber.position.y -= 0.05  # pikku nypläys
@@ -312,7 +321,16 @@ func _row(delta: float) -> void:
 	if _state in ["wait", "bite", "reel"]:
 		cam_to = (_pos + _bob) / 2.0
 		want = _pos - (_bob - _pos).normalized() * 5.0 + Vector3(0, 3.0, 0)
-	_cam.position = _cam.position.lerp(want, 1.0 - exp(-3.0 * delta)) if _t > 0.1 else want
+	var leikkaus := _t <= 0.1 or _kamera_heti
+	_kamera_heti = false
+	if is_instance_valid(_saalis):
+		leikkaus = _saalis_t < delta * 2.0
+		var sivu := fwd.cross(Vector3.UP)
+		var karki := to_local(_rod.to_global(Vector3(0, Vapa.PITUUS, 0)))
+		var kala := karki - Vector3(0, 0.42 + _saalis_pit * 0.5, 0)  # kalan keskikohta: katse sen ja soutajan kasvojen väliin
+		cam_to = kala.lerp(_pos + Vector3(0, 1.0, 0) - fwd * 0.3, 0.42)
+		want = kala + fwd * (1.0 + _saalis_pit * 0.9) + sivu * 1.35 - Vector3(0, 0.25, 0)
+	_cam.position = want if leikkaus else _cam.position.lerp(want, 1.0 - exp(-3.0 * delta))
 	_cam.look_at(to_global(cam_to), Vector3.UP)
 
 
@@ -349,6 +367,7 @@ func _cast() -> void:
 	_bobber.visible = true
 	Sfx.play("whoosh", -6.0, 0.8)
 	Sfx.play("airo", -8.0, 1.4)
+	_roiskahdus(0.7)
 	# Kalaparven lähellä nappaa nopeasti, muualla odotellaan.
 	var near := 99.0
 	for sh in _shoals:
@@ -402,6 +421,7 @@ func _reel(delta: float) -> void:
 		_surge_t = randf_range(0.6, 2.2) / (0.5 + p)
 		_surge = randf_range(0.4, 1.0) * p
 		Sfx.play("airo_kova", -8.0, randf_range(1.0, 1.2))
+		_roiskahdus(0.6 + _surge * 1.4)
 		if _surge > 0.35:
 			Sfx.play("kela", -10.0, randf_range(0.95, 1.1))  # kala vie siimaa: kelan räikkä
 	_surge = move_toward(_surge, 0.0, delta * 1.2)
@@ -437,10 +457,62 @@ func _land() -> void:
 		Sfx.play("rattle", -4.0, 0.9)
 		_end_reel("Vedit ylös %s. Ei syötävää." % Mokki.FISH_JUNK.pick_random())
 		return
+	_roiskahdus(1.6)
 	Sfx.palaute("onnistuminen")
 	catch.append({"nom": _fish.nom, "name": _fish.name, "kg": _fish.kg})
 	var big := " Komea!" if _fish.nom == "hauki" or _fish.kg > 1.5 else ""
 	_end_reel("Sait %s! %s kg.%s" % [_fish.name, ("%.1f" % _fish.kg).replace(".", ","), big])
+	_nosta_kala()
+
+
+## Saalis nousee vedestä siiman päässä keulan päälle ja sätkii: lähikuva edestä, soutaja vapoineen kalan takana.
+func _nosta_kala() -> void:
+	_saalis_pois()
+	_saalis = Node3D.new()
+	_saalis.position = _bob
+	add_child(_saalis)
+	_saalis_pit = clampf(0.16 + pow(float(_fish.kg), 0.33) * 0.32, 0.2, 0.85)
+	var k := Kala.luo(_saalis, _fish.nom, _saalis_pit)
+	k.rotation.x = PI  # koukku suussa: pää ylös, pyrstö alas; solmun origo suussa
+	k.position.y = -_saalis_pit
+	_saalis_t = 0.0
+	_saalis_alku = _bob
+	_rod.visible = true
+	var ilm := _rower.get_node_or_null("Ilmeet")
+	if ilm != null:
+		ilm.hetki("hymy", 3.4)
+
+
+func _saalis_pois() -> void:
+	if is_instance_valid(_saalis):
+		_saalis.queue_free()
+		_saalis = null
+		if _state == "row":
+			_rod.visible = false
+		_kamera_heti = true
+
+
+func _paivita_saalis(delta: float) -> void:
+	if not is_instance_valid(_saalis):
+		return
+	_saalis_t += delta
+	if _saalis_t > 2.9 or _state != "row" or absf(_speed) > 0.5:  # soutamaan lähtevä pelaaja ei odota
+		_saalis_pois()
+		return
+	var nousu := smoothstep(0.0, 0.5, _saalis_t)
+	var satky := sin(_saalis_t * 19.0) * 0.32 * (1.0 - smoothstep(0.8, 2.0, _saalis_t))
+	var heilu := sin(_saalis_t * 2.6) * 0.1 * (1.0 - 0.3 * _saalis_t)
+	var karki := to_local(_rod.to_global(Vector3(0, Vapa.PITUUS, 0)))
+	_saalis.position = _saalis_alku.lerp(karki + Vector3(heilu, -0.42, 0), nousu)
+	_saalis.rotation = Vector3(satky * 0.5, _yaw + PI / 2.0 - 0.75 + sin(_saalis_t * 1.7) * 0.25, satky + heilu)
+	if fmod(_saalis_t, 0.16) < delta and _saalis_t < 2.2:
+		Roiskeet.polly3d(self, _saalis.position - Vector3(0, _saalis_pit, 0), Color(0.85, 0.93, 1.0), 4, 0.5, 0.022, false, -9.0, 0.5)
+
+
+## Vesiroiske kohon kohdalla (kala, koho tai syöksy).
+func _roiskahdus(voima: float) -> void:
+	Roiskeet.polly3d(self, _bob + Vector3(0, 0.05, 0), Color(0.85, 0.93, 1.0), int(10 + voima * 16), 1.4 + voima, 0.03 + voima * 0.012,
+		false, -9.0, 0.8)
 
 
 func _end_reel(text: String) -> void:
@@ -461,13 +533,14 @@ func _reel_in(text: String) -> void:
 ## Siima vavan kärjestä kohoon (taipuu keskeltä alas).
 func _update_line() -> void:
 	_line_mesh.clear_surfaces()
-	if not _bobber.visible or not _rod.visible:
+	var saalis := is_instance_valid(_saalis)
+	if not (_bobber.visible or saalis) or not _rod.visible:
 		return
 	var tip := _rod.to_global(Vector3(0, Vapa.PITUUS, 0))
 	tip = to_local(tip)
-	var end := _bobber.position + Vector3(0, 0.2, 0)
+	var end := _saalis.position if saalis else _bobber.position + Vector3(0, 0.2, 0)
 	_line_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	var sag := 0.6 if _state != "reel" else 0.1 + (1.0 - _tension) * 0.3
+	var sag := 0.0 if saalis else 0.6 if _state != "reel" else 0.1 + (1.0 - _tension) * 0.3
 	var prev := tip
 	for i in range(1, 11):
 		var t := i / 10.0

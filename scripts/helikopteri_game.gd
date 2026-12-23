@@ -17,6 +17,7 @@ signal finished(me: int, muut: Array, quit: bool)
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 
 const AMP := 0.1  # lantion siirtymä (m) täydellä ohjauksella (heiluntatestiä isompi: temput näkyvät)
@@ -94,6 +95,7 @@ class Esiintyja:
 	var ai_hz := 1.6
 	var ai_ph := 0.0
 	var sparks: Array = []
+	var juhlii := false  # lopputulos: kädet ovat riemulla (riemu.gd)
 	var col := ME_C
 	var r_max := 0.0
 	var lepo_liike := 0.0  # kärjen heilunnan laajuus seistessä paikallaan (intron loppu)
@@ -440,7 +442,8 @@ func _drive(e: Esiintyja, target: Vector2, delta: float) -> void:
 		var tgt: Vector3 = e.feet[lr]
 		var knee: Vector3 = tgt + Vector3(0.15 * (-1.0 if lr == "_l" else 1.0), 0.5, -0.45)  # polvet eteen ja hieman ulos
 		ch.set_ik("leg" + lr, "thigh" + lr, "calf" + lr, "foot" + lr, inv * tgt, inv * knee)
-	_kadet_lanteille(e)
+	if not e.juhlii:
+		_kadet_lanteille(e)
 
 
 ## Kädet lanteilla (hahmon kehyksessä: eteen -Z, oikea +X): kämmen lantion sivulla sormet eteen ja alas, kyynärpää
@@ -671,6 +674,14 @@ func _final() -> void:
 		Sfx.palaute("havio")
 	else:
 		_puhu(repliikit.loppu_tasan, 4.5, paras)
+	# Voittaja tuulettaa ja muut taputtavat: kädet pois lanteilta (_kadet_lanteille).
+	var voittaja := _me if _me.total >= paras.total else paras
+	for e: Esiintyja in _kaikki():
+		e.juhlii = true
+		e.ch.clear_ik_chain("arm_l")
+		e.ch.clear_ik_chain("arm_r")
+	Riemu.juhli(self, [voittaja.ch], 3, 4.0)
+	Riemu.juhli(self, _kaikki().filter(func(e: Esiintyja) -> bool: return e != voittaja).map(func(e: Esiintyja) -> Node3D: return e.ch), 2, 4.0, false)
 	_info = "Loppupisteet: %s" % _pisteet("total")
 	print("HELI loppu: %s" % _pisteet("total").to_lower())
 
