@@ -895,7 +895,7 @@ func _draw_hud() -> void:
 			_draw_staff()
 		"loppu":
 			var cw := 540.0
-			var cr := Rect2((sz.x - cw) / 2.0, sz.y * 0.5, cw, 190.0)
+			var cr := Rect2((sz.x - cw) / 2.0, sz.y - 246.0, cw, 172.0)  # alhaalla: kuoro näkyy kokonaan
 			_panel(cr, Color(0.05, 0.06, 0.08, 0.93))
 			var res := result()
 			_text("SUVIVIRSI LAULETTU: %s" % String(res.arvosana).to_upper(), Vector2(cr.position.x, cr.position.y + 40), 24, Color(1, 0.9, 0.6), cw, HORIZONTAL_ALIGNMENT_CENTER)

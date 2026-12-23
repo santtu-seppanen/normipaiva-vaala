@@ -1983,11 +1983,17 @@ ohi, loppu, kello, ei palkkaa, päiväraja, toinen kerta estetty, keskeytys ja b
 kiitettävä). Kello siirretään `set_clock`:lla. Kuvat `_ovi`, `_nuotit`, `_vaara_vihko`, `_savel`, `_kuoro`, `_urut`,
 `_urut_sivu`, `_urut_ylta`, `_sali`, `_ylta` (lähikuvat ilman käyttöliittymää), `_vaara_savel`, `_alkusoitto`, `_virsi`,
 `_ohi`, `_loppu`, `_botti`.
-`tscn tools/testit/minipelit_3d.tscn [--peli=rotko,karhu,uinti,rantapallo,rakaleima,wc,pajatso,hedelma]`: 3D-lavastetut ja
+`tscn tools/testit/minipelit_3d.tscn [--peli=rotko,karhu,uinti,rantapallo,rakaleima,wc,pajatso,hedelma,tiski]`: 3D-lavastetut ja
 taustaltaan uusitut minipelit yksinään ilman pelimaailmaa (noin minuutti kaikki). Kuva jokaisesta vaiheesta, ja tarkistaa, että
 peli etenee (otteet, kuvat, maali vain kerran, leiman kopio tarttuu). Ks. [minipelien-grafiikka.md](minipelien-grafiikka.md).
 `tscn tools/testit/minipelit_pihatyot.tscn [--peli=halko,saha,ranni,ampiaiset]`: pihatöiden osumat, huti ja kiinni jäänyt kirves
 ilman mökkiä; kuvista näkyvät lastut, puru, lehdet ja pesän palat (`mokkihommat` kuvaa vain alkutilanteet).
+`tscn tools/testit/riemu.tscn`: juhlinnan tasot 1–3 (`riemu.gd`) seisovalla, istuvalla ja lapsella edestä, sivusta ja läheltä;
+mittaa taputuksen kämmenten välin (−2…3 cm) ja paluun lepoasentoon. `RIEMU_KUVAT=<kansio>` toimii kaikissa kohtauksissa: kuva
+jokaisesta juhlinnasta ja rivi `RIEMU rajaus` (pään paikka ruudulla, hahmon pituus kuvapisteinä).
+`tscn tools/testit/kolikkokasa.tscn`: voittokourun 3, 12 ja 40 kolikkoa asettuvat, kasa kasvaa ja pienenee oikein.
+`tscn tools/testit/kalat_kuvat.tscn`: saaliskalat (`kala3d.gd`) rivissä kyljestä, yläviistosta ja läheltä.
+`--scene=vaanto`: kädenvääntö; voiton ja häviön kuvat `_vaanto_*`, `_paukku_*` (käsi pöytään) ja `_tulos_*`.
 `--scene=kirjastoauto --nopea` (`tools/testit/kirjastoauto.gd`): kirjastoauto mökin pihatien päässä. Ohjelmallisella
 piirrolla `--nopea` on tarpeen: ilman sitä ajo ei valmistu aikarajassa. Ei tule tiistaina, ei ennen
 kauppa-autoa eikä illalla; keskiviikkona tulo (kuljettaja ratissa, ovi kiinni), pysäkki (ovi auki, Maire oven vieressä,
