@@ -320,8 +320,7 @@ func _shot(nimi: String, from_local: Vector3, at_local: Vector3) -> void:
 	cam.current = true
 	cam.look_at_from_position(m.to_global(from_local), m.to_global(at_local), Vector3.UP)
 	await _frames(4)
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(shot_dir.path_join(nimi + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, shot_dir.path_join(nimi + ".png"))
 	print("kuva ", nimi)
 	if prev != null:
 		prev.current = true

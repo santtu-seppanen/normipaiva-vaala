@@ -88,8 +88,7 @@ func _ready() -> void:
 				cam.look_at_from_position(paa + (k[1] as Vector3).normalized() * 1.05, paa)
 				for f in 2:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png("%s/%s_%s_%d.png" % [out, laji, k[0], i])
+				await load("res://tools/testit/ruutu.gd").kuva(self, "%s/%s_%s_%d.png" % [out, laji, k[0], i])
 		for h: Array in hahmot:
 			(h[0] as Node3D).free()
 	print("TESTI valmis, vikoja %d" % vikoja)

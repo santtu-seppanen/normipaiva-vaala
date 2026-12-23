@@ -29,7 +29,7 @@ func _shot(nimi: String, from_local: Vector3, at_local: Vector3) -> void:
 	cam.look_at_from_position(m.to_global(from_local), m.to_global(at_local), ylos)
 	_kiinni()
 	await _odota(4)
-	get_viewport().get_texture().get_image().save_png(shot_dir.path_join(nimi + ".png"))
+	(await load("res://tools/testit/ruutu.gd").otos(self)).save_png(shot_dir.path_join(nimi + ".png"))
 	print("kuva ", nimi)
 
 

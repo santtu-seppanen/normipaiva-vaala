@@ -63,8 +63,7 @@ func _frames(n := 4) -> void:
 
 
 func _snap(suffix: String) -> Image:
-	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
+	var img: Image = await load("res://tools/testit/ruutu.gd").otos(self)
 	img.save_png(_path(suffix))
 	print("kuva ", suffix)
 	return img
@@ -476,8 +475,7 @@ func _koonti(cam: Camera3D, prefix: String, center: Vector3, size: float, front:
 		cam.near = clampf(lahin - 0.15, near0, d)
 		for i in 3:
 			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		imgs.append(get_viewport().get_texture().get_image())
+		imgs.append(await load("res://tools/testit/ruutu.gd").otos(self))
 	cam.near = near0
 	cam.global_transform = tr
 	var w: int = imgs[0].get_width() / 2
