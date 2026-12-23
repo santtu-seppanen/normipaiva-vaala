@@ -42,6 +42,7 @@ const ClothFit := preload("res://scripts/cloth_fit.gd")
 const Tupsut := preload("res://scripts/tupsut.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Kampaus := preload("res://scripts/kampaus.gd")
+const Heilunta := preload("res://scripts/heilunta.gd")
 const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
 const MPFB_SKIN_SHADER := "res://shaders/mpfb_skin.gdshader"
@@ -105,6 +106,7 @@ var jig_mats: Array = []  # MPFB: vaatteiden materiaalit, jotka saavat samat jig
 var jig_u := {}  # osa -> viimeksi asetettu jiggle_*-uniformi (verkon = luurangon avaruus; tupsut.gd skin_point)
 var jig_taso := Vector4(1.0, 0.0, 0.0, 0.0)  # taso rintojen välissä / JIG_SAUMA (verkon avaruus, _set_jiggle_taso)
 var _jig_taso := []  # [luu, keskipiste ja vasemmalle osoittava normaali luun avaruudessa, luurangosta verkon avaruuteen]
+var heilunta: RefCounted = null  # pitkän MPFB-tukan heilunta (heilunta.gd); null = lyhyt tukka tai vanha malli
 var tupsut: Node3D = null  # nännilaput ja tupsut (tupsut.gd, look.tupsut), MPFB-naishahmot
 var ilmeet: Node = null  # päähahmon kasvot (ilmeet.gd, look.kuka): ilmeet, räpytys ja puhuva suu; null muilla
 var _top_mi: MeshInstance3D = null  # MPFB: näkyvä yläosa (set_top_visible)
@@ -116,9 +118,11 @@ var _top_mi: MeshInstance3D = null  # MPFB: näkyvä yläosa (set_top_visible)
 ## muscle (-1..0 lihakset pienemmiksi; oletus DEFAULT_MUSCLE).
 func setup(look: Dictionary) -> void:
 	add_to_group(Ilmeet.RYHMA)  # puhekuplan lähimmän hahmon haku (ilmeet.gd etsi)
+	heilunta = null  # uusi ulkonäkö (restyle): vanha tukka lähti mallin mukana
 	if Mpfb.enabled(look):
 		_setup_mpfb(look)
 		Kampaus.pue(self, kampaus)  # ennen hattuja (Looks.make): hattu painaa muotoillun tukan alleen
+		heilunta = Heilunta.liita(self)
 		_kasvot(look)
 		return
 	if look.has("tupsut"):
@@ -1187,6 +1191,11 @@ func _update_pose(delta: float) -> void:
 	lapimeno_korjaukset = Lapimenot.korjaa(self) if lapimenot and not vapaat_nivelet else 0
 	_drape_genitals(delta)
 	_update_hair_sway(delta)
+	if heilunta != null:
+		if _lod_interval() > 1:
+			heilunta.nollaa()
+		else:
+			heilunta.paivita(self, delta)
 	_update_jiggle(delta)
 
 
@@ -2089,6 +2098,8 @@ func _puussa(n: Node3D) -> Transform3D:
 ## Hyllyntä lepoon (LOD, teleportti, asennon vaihto): uniformit nollaan ja jousi alkaa alusta.
 func _reset_jiggle() -> void:
 	_jig_valid = false
+	if heilunta != null:
+		heilunta.nollaa()
 	if _jig_zero:
 		return
 	_jig_zero = true
