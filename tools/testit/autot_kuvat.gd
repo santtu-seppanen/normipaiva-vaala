@@ -1,7 +1,7 @@
 extends Node3D
 ## Kaikki henkilöautomallit rivissä (vehicles.gd saab, saab poliisi, lada, volvo sedan ja farmari, civic, taksi, Santun pony ja pakettiauto Hiace): kuva vinosti
 ## edestä, sivulta ja takaa. Ajo: tools/testit/aja.sh tscn tools/testit/autot_kuvat.tscn
-## --jokainen: jokainen ajoneuvo yksin läheltä (<nimi>_etu, _sivu, _taka, _nokka) pelin MSAA:lla; --auto=<nimi>[,<nimi>] vain ne.
+## --jokainen: jokainen ajoneuvo yksin läheltä (<nimi>_etu, _sivu, _taka, _nokka, _katto) pelin MSAA:lla; --auto=<nimi>[,<nimi>] vain ne.
 
 const Vehicles := preload("res://scripts/vehicles.gd")
 const B := preload("res://scripts/build.gd")
@@ -176,6 +176,8 @@ func _jokainen() -> void:
 		await _shot(nimi + "_sivu", kesk + Vector3(-1.45, 0.12, 0.0) * k, kesk, 40.0)
 		await _shot(nimi + "_taka", kesk + Vector3(0.75, 0.3, 1.0) * k, kesk, 40.0)
 		await _shot(nimi + "_nokka", kesk + Vector3(-0.3, 0.12, -0.78) * k, kesk + Vector3(0, 0, -0.33) * k, 32.0)
+		if k < 6.0:  # pilarien ja katon kulmat ja ikkunalistat
+			await _shot(nimi + "_katto", Vector3(-2.3, 1.85, 0.3), Vector3(-0.6, 1.25, 0.3), 50.0)
 		n.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()
