@@ -277,6 +277,7 @@ func _aamu_osa(k: String) -> void:
 
 
 func _aamu(paiva: int, raha0: float) -> void:
+	main._testi_hud = true  # --nohud ei piilota HUDia: paluun tarkistus näkee sen
 	var cs: Node = main.cutscene
 	cs.test_pysayta["tupa_aamu"] = true
 	_ok(await _odota(func() -> bool: return cs.test_odottaa == "tupa_aamu", 200.0), "aamukohtaus (tila %s, kohtaus %s, kiire %s, peitto %s, %d ruutua/s)" % [main.state, _o.kohtaus != null, cs.busy, cs._layer.visible,
