@@ -52,8 +52,11 @@ static func cached(song: Dictionary) -> AudioStreamWAV:
 
 
 ## Renderöi (raskas: kutsu säikeessä) ja tallentaa välimuistiin. Palauttaa PCM-tavut.
-static func render_bytes(song: Dictionary) -> PackedByteArray:
-	var pcm := _render(song)
+## tila.seis = true keskeyttää renderöinnin: palauttaa tyhjän eikä tallenna.
+static func render_bytes(song: Dictionary, tila := {}) -> PackedByteArray:
+	var pcm := _render(song, tila)
+	if pcm.is_empty():
+		return pcm
 	DirAccess.make_dir_recursive_absolute(CACHE_DIR)
 	var f := FileAccess.open("%s/%s.pcm" % [CACHE_DIR, song_key(song)], FileAccess.WRITE)
 	if f != null:
@@ -148,7 +151,7 @@ static func _score(song: Dictionary) -> Array:
 	return notes
 
 
-static func _render(song: Dictionary) -> PackedByteArray:
+static func _render(song: Dictionary, tila := {}) -> PackedByteArray:
 	var spb := 60.0 / float(song.bpm)
 	var total := int(BARS * 4 * spb * RATE)
 	var buf := PackedFloat32Array()
@@ -156,6 +159,8 @@ static func _render(song: Dictionary) -> PackedByteArray:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(song.seed) * 7 + 1
 	for n in _score(song):
+		if tila.get("seis", false):
+			return PackedByteArray()
 		var start := int(n[0] * spb * RATE)
 		var len := int(n[1] * spb * RATE)
 		var voice: int = n[3]
