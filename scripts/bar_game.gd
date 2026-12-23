@@ -15,7 +15,7 @@ const Pose := preload("res://scripts/pose.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const Roiskeet := preload("res://scripts/roiskeet.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
-const Tupari := preload("res://scripts/tupari_kohtaus.gd")  # tuoppi
+const Juomalasit := preload("res://scripts/juomalasit.gd")
 
 const TIME := 20.0  # s
 const PUSH := 0.07  # oikea painallus oikeaan tahtiin
@@ -462,8 +462,10 @@ func _build_room() -> void:
 		B.mesh(h, B.boxm(Vector3(0.36, 0.035, 0.06)), Vector3(0, 0.02, 0), rauta, Vector3(0, 45.0 * k, 0))
 	for tk: Vector2 in [Vector2(-0.45, -0.1), Vector2(0.45, 0.1)]:  # tuopit pöydän päässä, ei kameran, otteen eikä käsien tiellä
 		B.mesh(h, B.cyl(0.05, 0.05, 0.004, 20), Vector3(tk.x, TABLE_Y + 0.033, tk.y), Color(0.9, 0.87, 0.75))
-		var tp: Node3D = Tupari.tuoppi()
+		# Teron lasissa ei ole kahvaa: hänen vasen kätensä kulkee siitä läheltä, kun hän häviää.
+		var tp := Juomalasit.tee("tuoppi" if tk.x < 0.0 else "olutlasi", {"juoma": "olut", "taso": 0.9 if tk.x < 0.0 else 0.7})
 		tp.position = Vector3(tk.x, TABLE_Y + 0.035, tk.y)
+		tp.rotation.y = -signf(tk.x) * 0.5  # kahva pöydän reunalle, painatus kameraan
 		add_child(tp)
 		_tuopit.append(tp)
 	var kulho := Vector3(0.2, TABLE_Y + 0.05, -0.21)  # sivussa käsien ja kaatuvan otteen reiteiltä
@@ -526,11 +528,10 @@ func _tiski(h: Node3D, wood: Color) -> void:
 		B.mesh(h, B.boxm(Vector3(4.2, 0.03, 0.2)), Vector3(-0.8, y, -3.27), wood.lightened(0.08))
 		Juomat.baaririvi(self, Vector3(-2.8, y + 0.015, -3.26), Vector3(1.2, y + 0.015, -3.26), 0.0, 41 + rivi, Juomat.BAARI, 0.118)
 	for k in 6:  # puhtaat tuopit tiskillä nurin
-		var g := StandardMaterial3D.new()
-		g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		g.albedo_color = Color(0.85, 0.92, 0.95, 0.28)
-		g.roughness = 0.05
-		B.mesh(self, B.cyl(0.031, 0.036, 0.15, 14), Vector3(-1.9 + (k % 3) * 0.085, 1.215, -2.62 + (k / 3) * 0.09), Color.WHITE).material_override = g
+		var g := Juomalasit.tee("olutlasi")
+		g.position = Vector3(-1.9 + (k % 3) * 0.088, 1.14 + Juomalasit.korkeus("olutlasi"), -2.62 + (k / 3) * 0.092)
+		g.rotation = Vector3(PI, 0.4 * k, 0)
+		add_child(g)
 
 
 ## Vihreä emalilamppu pöydän yllä (varjot), hyllyn hehku ja huoneen himmeä täyte.

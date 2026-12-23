@@ -6,6 +6,8 @@ extends Node3D
 const Juomat := preload("res://scripts/juomat.gd")
 const B := preload("res://scripts/build.gd")
 
+const Pose := preload("res://scripts/pose.gd")
+const Lasit := preload("res://scripts/juomalasit.gd")
 var _cam: Camera3D
 var _viat := 0
 var _out := "user://juomat_paikat"
@@ -46,7 +48,7 @@ func _paikat() -> Dictionary:
 		"alko": _alko, "oluet": _oluet, "domino": _baari.bind("domino"), "marilyn": _baari.bind("marilyn"), "kympin_paikka": _baari.bind("kympin_paikka"),
 		"siitari": _siitari, "hotelli": _hotelli, "taneli": _taneli, "asema": _asema, "kahvio": _kahvio, "bandikamppa": _bandikamppa,
 		"korpi": _korpi, "makasiini": _makasiini, "autotalli": _autotalli, "viinibileet": _viinibileet, "alku": _alku, "kassi": _kassi,
-		"kuohari": _kuohari, "kauppa_auto": _kauppa_auto, "kamppa": _kamppa, "otteet": _otteet}
+		"kuohari": _kuohari, "kotilasit": _kotilasit, "viinikadet": _viinikadet, "kauppa_auto": _kauppa_auto, "kamppa": _kamppa, "otteet": _otteet}
 
 
 func _huone(juuri: Node3D, polku: String, arvot := {}) -> Node3D:
@@ -211,6 +213,41 @@ func _viinibileet(j: Node3D) -> void:
 	await _kuva("viinibileet", g, Vector3(-1.2, 1.3, 0.2), Vector3(-1.5, 0.0, -1.55), 45.0, 6)
 
 
+## Viinilasit käsissä: jokainen juhlija edestä ja lasin käsi läheltä.
+func _viinikadet(j: Node3D) -> void:
+	_aurinko(j)
+	var cs := _valikohtaus(j)
+	var g := Node3D.new()
+	j.add_child(g)
+	cs.call("_build_wine_party", g)
+	var juhlijat: Dictionary = cs.get("_party")
+	for nimi: String in juhlijat:
+		var ch: Node3D = juhlijat[nimi]
+		for i in 20:
+			await get_tree().process_frame
+		var lasi: Node3D = null
+		for q: Node in ch.find_children("*", "Node3D", true, false):
+			if q.has_meta("lasi"):
+				lasi = q
+		if lasi == null:
+			print("PAIKKA viini_%s: ei lasia VIKA" % nimi)
+			_viat += 1
+			continue
+		var c := lasi.to_global(Vector3(0, 0.10, 0))
+		var eteen := -ch.global_basis.z.normalized()
+		await _kuva("viini_%s" % nimi, g, c + eteen * 0.60 + Vector3(0, 0.12, 0), c, 38.0, 0)
+		var pahin := 9.0
+		for i in 12:
+			for k in 6:
+				await get_tree().process_frame
+			for q: Vector3 in Pose.limb_points(ch, lasi, ["pelvis", "spine_01", "spine_02", "spine_03", "thigh_r", "thigh_l"], 1, null, null, true):
+				if q.y > 0.0 and q.y < 0.19:
+					pahin = minf(pahin, Vector2(q.x, q.z).length() - Lasit._ulko_r(Lasit.U_VIINI, q.y))
+		print("PAIKKA viini_%s: lasista vartaloon %.0f mm%s" % [nimi, pahin * 1000.0, " VIKA" if pahin < 0.0 else ""])
+		_viat += 1 if pahin < 0.0 else 0
+		print("PAIKKA viini_%s: kallistus %.0f astetta" % [nimi, rad_to_deg(lasi.global_basis.y.normalized().angle_to(Vector3.UP))])
+
+
 func _alku(j: Node3D) -> void:
 	var cs := _valikohtaus(j)
 	var a: RefCounted = load("res://scripts/alkukohtaus.gd").new()
@@ -234,13 +271,28 @@ func _kuohari(j: Node3D) -> void:
 	j.add_child(k)
 	k.call("_kuohari", Vector3.ZERO)
 	await _kuva("kuohari", k, Vector3(0.25, 0.35, 0.75), Vector3(0.02, 0.17, 0), 35.0, 1)
+	await _kuva("kuohari_lasit", k, Vector3(0.05, 0.28, 0.62), Vector3(0.0, 0.09, 0.08), 30.0, 1)
+
+
+## Kotien ja linnan lasit: kylpyhuoneen hammasmuki ja maljatarjotin.
+func _kotilasit(j: Node3D) -> void:
+	_aurinko(j)
+	const Kalusteet := preload("res://scripts/kalusteet.gd")
+	var a: Node3D = Kalusteet.pesuallas()
+	j.add_child(a)
+	await _kuva("hammasmuki", a, Vector3(0.05, 1.42, 0.75), Vector3(-0.05, 1.2, 0.05), 30.0, 0)
+	a.visible = false
+	var n: Node3D = load("res://scripts/karolineburg_game.gd").new().call("_item", "maljat")
+	n.position = Vector3(0, 0.02, 0)
+	j.add_child(n)
+	await _kuva("maljat", n, Vector3(0.1, 0.36, 0.72), Vector3(0, 0.09, 0), 30.0, 0)
 
 
 ## Lähin pöytätuoppi: seisoo pöydällä (pohjan alla pinta).
 func _tuoppi(nimi: String, s: Node3D) -> void:
 	var t: Node3D = null
 	for q: Node in s.find_children("*", "Node3D", true, false):
-		if q.name.begins_with("Tuoppi") or (q.has_node("Olut") and q.has_node("Vaahto")):
+		if q.has_meta("lasi"):
 			t = q
 			break
 	if t == null:
