@@ -17,6 +17,7 @@ farkut, suorat housut tai työhousut, paidan mallin, varrelliset jalkineet, vyö
 | Ruutupaita | `flannel` |
 | Työtakki | samanvärinen paita ja housut miehellä (työhaalari) |
 | Verkkatakki, hiihtohaalari, verkkopaita | `tracksuit`, `ski_suit`, `net_shirt` |
+| Poliisin virkapaita (`virkapuku.gd`) | `virkapuku`: kangas ja kaulus; napit, taskut, merkit ja vyö ks. `docs/virkapuku.md` |
 | Maastopuku (`sotilas.gd look`) | `paita: "maasto"`, `varsi: "maihari"`: maastokuvioinen kaulus, lahkeet maihareiden varressa |
 
 Avaimilla `paita` ja `housut` mallin voi määrätä suoraan ja avaimella `varsi` varren (`kumi`, `nahka`, `maihari`, `kuu`, `""` = ei
@@ -27,6 +28,10 @@ vartta). Värit: `strap_col` henkselit, `belt_col` vyö. Miehellä, jolla on pai
 MPFB:n housut loppuvat sukan suun kohdalle, joten väliin jäi rako. Lahje putoaa polven alla suorana ja jatkuu kengän päälle:
 säteet mitataan hahmon omista housuista ja kengästä. Kumisaapas, nahkasaapas, maihari ja kuukenkä saavat varren, jonka sisällä
 lahje on (`VARRET`).
+
+Sandaalissa on vain pohja ja hihnat, joten lahkeen väljyys ja suun liike mitataan paljaasta nilkasta ja jalkaterästä (`Feet`).
+Ennen lahkeisiin tuli rikkinäisiä pisteitä (NaN). `vaatteet_kuvat` ilmoittaa rikkinäiset pisteet vikana
+(`--vain=sandaalit --rajaus=jalat --suunta=0,90,150,180,210`).
 
 ## Paidan istuvuus
 
