@@ -1,7 +1,8 @@
 extends Node3D
 ## Riistaeläimet läheltä (scripts/riista.gd, hirvi hunt_game.gd): jokainen laji ja tila (seisoo, kävelee, pakenee, syö, lentää,
 ## kaadettu) sivulta, viistosti edestä, edestä ja ylhäältä. Tarkistaa jalkojen korkeuden maasta seistessä ja kaadetun eläimen
-## paikan maan pinnalla. Ajo: tools/testit/aja.sh tscn tools/testit/riista_kuvat.tscn [kansio] [--laji=metso]
+## paikan maan pinnalla sekä kaukaa pelin MSAA:lla, ettei varjostin anna NaN-pikseliä (hehkuisi valkoisena pallona).
+## Ajo: tools/testit/aja.sh tscn tools/testit/riista_kuvat.tscn [kansio] [--laji=metso] [--vain=hehku]
 
 const Ruutu := preload("res://tools/testit/ruutu.gd")
 const HuntGame := preload("res://scripts/hunt_game.gd")
@@ -20,6 +21,7 @@ var vikoja := 0
 func _ready() -> void:
 	var out := "user://riista_kuvat"
 	var vain := ""
+	var vain_hehku := "--vain=hehku" in OS.get_cmdline_user_args()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--laji="):
 			vain = a.trim_prefix("--laji=")
@@ -63,6 +65,10 @@ func _ready() -> void:
 		print("RIISTA %s: malli %d ms" % [laji, Time.get_ticks_msec() - alku])
 		add_child(node)
 		var k: float = KOKO[laji]
+		await _hehku(laji, node, peli, cam, env, k, out)
+		if vain_hehku:
+			node.queue_free()
+			continue
 		for i in (TILAT[laji] as Array).size():
 			var tila: Array = TILAT[laji][i]
 			node.position = Vector3.ZERO
@@ -86,6 +92,43 @@ func _ready() -> void:
 	peli.free()
 	print("TESTI valmis, vikoja %d" % vikoja)
 	get_tree().quit(1 if vikoja > 0 else 0)
+
+
+## Sama kuva pelin MSAA:lla ilman hehkua ja sen kanssa: ero yli 0,25 = NaN- tai ylivalottunut pikseli, josta hehku tekee
+## valkoisen pallon. Pienenä (n. 60 ja 150 px korkea) kahdeksasta suunnasta, koska virhe syntyy ohuiden kolmioiden reunoilla.
+func _hehku(laji: String, node: Node3D, peli: Node, cam: Camera3D, env: Environment, k: float, out: String) -> void:
+	var vp := get_viewport()
+	var msaa := vp.msaa_3d
+	vp.msaa_3d = Viewport.MSAA_4X
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.05
+	env.glow_hdr_threshold = 1.1
+	peli._asento({"kind": laji, "node": node, "state": "walk", "t": 0.0, "dir": Vector3(0, 0, 1)})
+	var pahin := 0.0
+	for matka: float in [12.0, 30.0]:
+		for i in 8:
+			var kesk := Vector3(0, k * 0.42, 0)
+			cam.position = kesk + Vector3(sin(i * TAU / 8.0), 0.22, cos(i * TAU / 8.0)) * k * matka
+			cam.look_at(kesk, Vector3.UP)
+			var kuvat: Array[Image] = []
+			for h: bool in [false, true]:
+				env.glow_enabled = h
+				await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				kuvat.append(vp.get_texture().get_image())
+			var ero := 0.0
+			for y in range(0, kuvat[0].get_height(), 3):
+				for x in range(kuvat[0].get_width() / 4, kuvat[0].get_width() * 3 / 4, 3):
+					ero = maxf(ero, kuvat[1].get_pixel(x, y).get_luminance() - kuvat[0].get_pixel(x, y).get_luminance())
+			if ero > pahin:
+				pahin = ero
+				kuvat[1].save_png("%s/%s_hehku.png" % [out, laji])
+	env.glow_enabled = false
+	vp.msaa_3d = msaa
+	print("RIISTA %s: hehkun ero enintään %.2f" % [laji, pahin])
+	if pahin > 0.25:
+		vikoja += 1
+		print("TESTI VIKA riista: %s hehkuu (NaN-pikseli varjostimesta), ero %.2f" % [laji, pahin])
 
 
 ## Alin piste maasta: seistessä jalat maassa (alle 6 mm), kaadettuna kylki maassa (ei yli 25 mm sisällä eikä ilmassa).

@@ -9,6 +9,7 @@ kokoisia; peli suurentaa ne kertoimella `HuntGame.SIZE`, jotta ne erottaa täht�
   ravaa paetessa, linnut taittavat siivet kyljille ja levittävät ne lentoon, metsolla on soidinpyrstö.
 - `Riista.PUOLI` on eläimen puolileveys: kaadettu eläin makaa kyljellään sen verran maanpinnan yläpuolella.
 - **Testi:** `tools/testit/aja.sh tscn tools/testit/riista_kuvat.tscn` kuvaa jokaisen lajin ja tilan neljästä suunnasta ja tarkistaa, ettei
-  mikään osa mene maahan. Pelissä `--scene=mokkielukat` (rivi aukealla), `mokkielukat2` (hirvi läheltä) ja `mokkijahti`.
+  mikään osa mene maahan. Lisäksi jokainen laji kuvataan kaukaa pelin MSAA:lla ilman hehkua ja sen kanssa: ero paljastaa NaN-pikselin, joka
+  hehkuisi pelissä valkoisena pallona (nopea ajo `--vain=hehku`). Pelissä `--scene=mokkielukat` (rivi aukealla), `mokkielukat2` (hirvi läheltä) ja `mokkijahti`.
 
 Esikuvat: `docs/tekijanoikeudet.md`. Vanha hirvimalli `assets/animals/Stag.glb` on jäänyt käyttämättä.

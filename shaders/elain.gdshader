@@ -29,7 +29,9 @@ void fragment() {
 	vec3 an = abs(normalize(pn));
 	vec2 q = an.y > 0.75 ? vec2(p.x, p.z) : vec2(p.y, p.z);
 	float px = length(fwidth(p));
-	vec3 c = COLOR.rgb;
+	// MSAA laskee värin myös kolmion ulkopuolella: jyrkässä väriliukumassa se menee alle nollan, ja pow antaisi NaN:n (hehku).
+	vec3 c = clamp(COLOR.rgb, 0.0, 1.0);
+	float sileys = clamp(COLOR.a, 0.0, 1.0);
 	vec2 qv = q * mitta;
 	vec2 qp = vec2(an.z > an.x ? p.x : p.z, p.y) * mitta;
 	float saie = mix(kohina(qv * vec2(520.0, 90.0)) * 0.6 + kohina(qv * vec2(230.0, 45.0)) * 0.4,
@@ -43,7 +45,7 @@ void fragment() {
 	vec2 f = vec2(fract(r.x) - 0.5, fract(r.y));
 	float kaari = length(vec2(f.x, (f.y - 1.0) * 0.55)) * 2.0;
 	float reuna = smoothstep(0.62, 0.95, kaari);
-	c *= mix(1.0, mix(1.18, 0.42, reuna), (1.0 - COLOR.a) * (1.0 - smoothstep(0.35, 0.9, px / ruutu)));
+	c *= mix(1.0, mix(1.18, 0.42, reuna), (1.0 - sileys) * (1.0 - smoothstep(0.35, 0.9, px / ruutu)));
 	ALBEDO = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 	ROUGHNESS = 0.82;
 	SPECULAR = 0.25;
