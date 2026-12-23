@@ -70,7 +70,8 @@
 - Vaalan talojen räystäät, harjat ja kattotyypit (`assets/vaala/yksi/tie.json` "ez", "rz", "lroof", "lrd";
   `tools/vaala_katot.py`) Maanmittauslaitoksen laserkeilauksesta 2011 (CC BY 4.0, ruudut R4334E1, R4334E3, R4333F2,
   R4333F4; Funetin ja Kapsin peilistä) ja kattojen värit ("rc"; `tools/vaala_katot_varit.py`) MML:n ortokuvasta
-  (värikuva 0,5 m 2010, lehdet R4334E ja R4333F, CC BY 4.0; Kapsin peilistä).
+  (värikuva 0,5 m 2010, lehdet R4334E ja R4333F, Neittävä (`assets/vaala/neittava/tie.json`) R4333D, CC BY 4.0;
+  Kapsin peilistä).
 - Vaalan vanha kunnantalo (`scripts/vaala_kunnantalo.gd`): pohja © OpenStreetMap-tekijät (ODbL, way 225699563),
   korkeudet Maanmittauslaitoksen laserkeilauksesta (CC BY 4.0, Terratec Vaala kesä 2022, harvennettu, ruutu R4334E3;
   Kapsin peilistä; repossa vain mitat koodissa). Ulkoasu mallinnettu Ylen kuvan (yle.fi/a/3-7440522, 2014) ja
