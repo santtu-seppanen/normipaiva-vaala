@@ -577,8 +577,8 @@ func _draw_ui() -> void:
 		var pr := maxf(24.0, absf(_cam.unproject_position(head + _cam.global_basis.x * 0.13 + Vector3(0, 0.03, 0)).x - suu.x))
 		var tw := font.get_string_size(_bubble, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var w := minf(tw + 28.0, 380.0)
-		var lines := clampi(ceili(tw * 1.08 / (w - 28.0)), 1, 3)
-		var bh := 22.0 * lines + 18.0
+		var lines := 1 if tw + 28.0 <= 380.0 else clampi(ceili(tw * 1.08 / (w - 28.0)), 2, 3)
+		var bh := font.get_height(18) * lines + 16.0
 		var puoli := 1.0 if suu.x + pr + 34.0 + w < vs.x - 10.0 else -1.0
 		var hp := Vector2(suu.x + puoli * pr, clampf(suu.y, 150.0, vs.y - 220.0))  # pää voi rajautua ruudun yli: nuoli jää reunaan
 		var br := Rect2(hp.x + 34.0 if puoli > 0.0 else hp.x - 34.0 - w, clampf(hp.y - bh * 0.6, 130.0, vs.y - bh - 200.0), w, bh)
