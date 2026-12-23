@@ -47,8 +47,7 @@ func _kiinni() -> void:
 
 func _snap(suffix: String) -> void:
 	await _frames(3)
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(_shot_path(suffix))
+	await load("res://tools/testit/ruutu.gd").kuva(self, _shot_path(suffix))
 	print("kuva ", suffix)
 
 

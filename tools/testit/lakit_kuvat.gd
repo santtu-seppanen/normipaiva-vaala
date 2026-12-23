@@ -72,7 +72,9 @@ func _ready() -> void:
 			var c := Looks.make(self, PAAT[i])
 			c.position = Vector3(i * 0.62, 0, 0)
 			c.play("Idle", 0.0)
+			var t0 := Time.get_ticks_usec()
 			hahmot.append([c, (kaikki[laji] as Callable).call(c)])
+			print("AIKA %s pää %d: puku %.1f ms" % [laji, i, (Time.get_ticks_usec() - t0) / 1000.0])
 		for i in 6:
 			await get_tree().process_frame
 		for i in hahmot.size():

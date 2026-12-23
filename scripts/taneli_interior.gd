@@ -29,6 +29,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Walker := preload("res://scripts/player_walker.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 
 const HALF := Vector2(9.0, 5.5)
 const WALL_H := 3.0
@@ -188,7 +189,6 @@ func set_upm(on: bool) -> void:
 
 func tero_say(text: String) -> void:
 	say(_tero, text)
-
 
 
 func _process(delta: float) -> void:
@@ -729,25 +729,6 @@ func _add_bubble(c: Node3D) -> void:
 	_bubbles[c] = b
 
 
-## Kapteenin lakki: tummansininen kupu, valkoinen yläosa, musta lippa ja kultainen ankkurimerkki.
-func _captain_cap(c: Node3D) -> void:
-	# Lakki pään mittojen mukaan (Looks.head_band kuten baretti): nauhan alareuna n. 7 cm laesta ja tukka kuvun alle.
-	# Kiinteällä 0,1 m:n alasäteellä valkoinen tukka pisti nauhan etureunan läpi (V-124 e). Kasvot -Z: lippa ja merkki eteen.
-	var drop := 0.07 * float(Looks.skull_fit(c).r.y) / 0.1
-	var hb := Looks.head_band(c, drop)
-	Looks.tuck_hair(c)
-	var rx := float(hb.rx) + 0.012  # tukan vara
-	var rz := float(hb.rz) + 0.012
-	var cap := Node3D.new()
-	var band := B.mesh(cap, B.cyl(rx + 0.012, rx, 0.08, 20), Vector3(0, 0.04, 0), Color(0.06, 0.08, 0.18))
-	band.scale = Vector3(1.0, 1.0, rz / rx)
-	var top := B.mesh(cap, B.cyl(rx + 0.03, rx + 0.014, 0.04, 20), Vector3(0, 0.1, 0.01), Color(0.95, 0.95, 0.93))
-	top.scale = Vector3(1.0, 1.0, rz / rx)
-	B.mesh(cap, B.boxm(Vector3(0.18, 0.015, 0.08)), Vector3(0, 0.01, -rz - 0.025), Color(0.04, 0.04, 0.04), Vector3(15, 0, 0))
-	B.mesh(cap, B.sphere(0.02, 6), Vector3(0, 0.05, -rz - 0.008), Color(0.95, 0.75, 0.25))
-	c.attach("Head", cap, hb.pos)
-
-
 func _build_people() -> void:
 	var hivis := {"shirt": Color(1.0, 0.45, 0.05), "pants": Color(0.1, 0.12, 0.2), "shoes": Color(0.1, 0.08, 0.06), "shoe": "tyokenka",
 		"stripes": true, "stripe_color": Color(0.85, 0.85, 0.8)}
@@ -768,7 +749,7 @@ func _build_people() -> void:
 		"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.92, 0.92, 0.9), "beard": true, "height": 1.74,
 		"skin": Color(1.0, 0.86, 0.8), "belly": 0.4, "stripes": true, "stripe_color": Color(0.9, 0.75, 0.3)},
 		Vector3(-7.8, 0, 1.4), Vector3(1, 0, 0))
-	_captain_cap(_kapteeni)
+	Lakit.koppalakki(_kapteeni, "kapteeni")
 	# Visamestari visapöydän luona kysymyspapereineen.
 	_quizmaster = _stand({"shirt": Color(0.55, 0.12, 0.12), "pants": Color(0.25, 0.25, 0.3), "shoes": Color(0.2, 0.15, 0.1),
 		"shoe": "nauhakenka", "hair": "Hair_SimpleParted", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.76}, Vector3(-1.6, 0, 0.0), Vector3(0, 0, 1))

@@ -136,6 +136,11 @@ Poliisien päähineet (`lakit.gd`) on tehty itse. Koppalakin esikuvina katsottu 
 of Finland (ei käytetty pelissä): `HKMS000005_km002ezb.jpg` ja `Mobile_police_in_action_1966_(JOKAVN4A2G58-1).tif`. Suikat on tehty
 käyttäjän kahdesta valokuvasta (2026-12-22), jotka eivät ole repossa. Leijonakilpi ja seppele on piirretty itse yksinkertaistettuina.
 
+Muut päähineet (`lakit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): pipot
+`2018-01-01_(215)_Bobble_hat.jpg`, `Beanie_1.jpg`, `2016-10-22_Addison_Russell_Cubs_knit_hat_tuque.jpg` ja `2_st_röda_toppluvor,_A-B._A_-_Nordiska_museet_-_NM.0026010A_(1).jpg`,
+karvalakki `Blue_fox_cap_(1).jpg`, `Brown_leather_cap_with_ear_flaps,_lined_with_fur,_1920.jpg` ja `Шапка-ушанка,_сшита_из_собачьего_меха.JPG` ja kokinhattu
+`Chef_Hat.JPG`. Lakeissa ei ole oikeiden joukko-osastojen tai varustamojen merkkejä.
+
 ## Talbot Horizon ja amiksen piha (#104)
 
 Auton malli (`vehicles.gd horizon`) on tehty itse; esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
