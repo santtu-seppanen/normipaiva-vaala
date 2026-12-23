@@ -59,7 +59,43 @@ static func maali(vari: Color, malli: String, akseli_z: float, sade: float, taka
 		"kulunut": k[2], "akselit": Vector2(taka_z, akseli_z), "sade": sade})
 
 
-## Ikkunalasi: sisusta näkyy läpi, viistosta taivas heijastuu.
+## Korin osat, jotka likaantuvat maalin mukana (vehicles.gd _mat avain): puskurit, listat, peilikuoret ja säleiköt. Sisustan osat eivät.
+const LIKAANTUVAT := ["plastic", "chrome", "ponykromi", "saabraita", "saabsale", "ladapuskuri", "civicpuskuri2", "horizonpuskuri", "hiaceharmaa",
+	"mb_rima", "mb_uurre", "rekkarunko", "rekka_alu", "pakoputki"]
+const PYORAN_LIKA := 0.55
+
+
+## Yhdistetyn verkon materiaalit likaisina, samassa järjestyksessä: kori saa lian maalistaan (KUNTO), joten ikkunat, puskurit ja listat ovat
+## yhtä likaisia kuin pelti. pyora = (vanteen säde, leveyden puolikas): pyörä, jonka vanteeseen ja renkaaseen kertyy jarrupölyä.
+static func likaiset(mats: Array, pyora := Vector2.ZERO) -> Array:
+	var maali_m: ShaderMaterial = null
+	for m: Material in mats:
+		if m is ShaderMaterial and (m as ShaderMaterial).shader == MAALI and maali_m == null:
+			maali_m = m
+	if pyora == Vector2.ZERO and maali_m == null:
+		return mats
+	var arvot := {"lika": PYORAN_LIKA, "sade": pyora.x, "puolilev": pyora.y, "pyora": 1.0}
+	if pyora == Vector2.ZERO:
+		arvot = {}
+		for k: String in ["lika", "akselit", "sade"]:
+			arvot[k] = maali_m.get_shader_parameter(k)
+	var ulos := []
+	for m: Material in mats:
+		var s := m as StandardMaterial3D
+		if m is ShaderMaterial and (m as ShaderMaterial).shader == LASI and pyora == Vector2.ZERO:
+			var l := snappedf(arvot.lika, 0.05)
+			ulos.append(_varjostin("lasi%.2f" % l, LASI, {"lika": l}))
+		elif s != null and s.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and not s.emission_enabled and s.albedo_texture == null \
+				and (pyora != Vector2.ZERO or s.resource_name in LIKAANTUVAT):
+			var a := arvot.duplicate()
+			a.merge({"vari": s.albedo_color, "lakka": 0.0, "metalli": s.metallic, "karheus": s.roughness})
+			ulos.append(_varjostin("likainen%d/%s" % [s.get_instance_id(), str(arvot)], MAALI, a))
+		else:
+			ulos.append(m)
+	return ulos
+
+
+## Ikkunalasi: sisusta näkyy läpi, viistosta taivas heijastuu. Puhdas: likaiset() vaihtaa tilalle auton kunnon mukaisen.
 static func lasi() -> ShaderMaterial:
 	return _varjostin("lasi", LASI, {})
 
