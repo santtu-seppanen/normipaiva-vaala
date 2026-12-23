@@ -21,6 +21,7 @@ const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Ote := preload("res://scripts/ote.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const HALF := Vector2(7.0, 4.6)
 const WALL_H := 3.6
@@ -618,6 +619,7 @@ func tick(delta: float) -> void:
 				_phase = "loppu"
 				_pt = 0.0
 				_song = 0.0
+				_taputukset(4.0 if _score >= int(GRADES[1][0]) else 2.4)
 				Sfx.palaute("voitto" if _score >= int(GRADES[1][0]) else "onnistuminen")
 		"loppu":
 			if (bot and _pt > 0.8) or (not bot and not auto and _pt > 1.0 and Input.is_action_just_pressed("interact")):
@@ -637,7 +639,7 @@ func _orders_step(delta: float) -> void:
 		_song = maxf(0.0, _song - delta)
 		if _song == 0.0:
 			_say("Runo päättyi. Vieraat taputtavat.", 2.5)
-			Sfx.play("aplodit", -4.0)
+			_taputukset(2.4)
 	_gap -= delta
 	if _gap <= 0.0 and _active.size() < MAX_ACTIVE and not _orders.is_empty():
 		var o: Dictionary = _orders.pop_front()
@@ -655,6 +657,15 @@ func _orders_step(delta: float) -> void:
 			_stats.myohassa += 1
 			_say("%s jäi ilman: %s ei ehtinyt." % [TABLES[int(o.table)].name, String(KIND_NAME[o.kind]).to_lower()], 3.0)
 			Sfx.palaute("virhe")
+
+
+## Vieraat taputtavat runolle paikoiltaan (kartanon väki ei tuuleta).
+func _taputukset(secs: float) -> void:
+	var vaki: Array = []
+	for row: Array in _guests:
+		vaki.append_array(row)
+	Riemu.juhli(self, vaki, 2, secs, false)
+	Sfx.play("aplodit", -4.0)
 
 
 func _allative(t: int) -> String:

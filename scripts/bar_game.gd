@@ -8,6 +8,11 @@ signal finished(won: bool)
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
+const MG := preload("res://scripts/mg_draw.gd")
+const Riemu := preload("res://scripts/riemu.gd")
+const Roiskeet := preload("res://scripts/roiskeet.gd")
+const HintBar := preload("res://scripts/hint_bar.gd")
+const Tupari := preload("res://scripts/tupari_kohtaus.gd")  # tuoppi
 
 const TIME := 20.0  # s
 const PUSH := 0.07  # oikea painallus oikeaan tahtiin
@@ -43,7 +48,12 @@ var _bubble: Label3D
 var _layer: CanvasLayer
 var _title: Label
 var _info: Label
-var _meter: ProgressBar
+var _meter: Control
+var _keys: Node
+var _katsojat: Array[Node3D] = []  # baarimikko ja kaksi asiakasta: taputtavat voittajalle
+var _tuopit: Array[Node3D] = []
+var _irti := false  # tulos: ote on irronnut
+var _tarina := 0.0  # s vääntöä jäljellä (mittarin kello)
 
 
 func _ready() -> void:
@@ -58,9 +68,9 @@ func _ready() -> void:
 	_cam.current = true
 	_build_hud()
 	_title.text = "PITKÄ TANELI"
-	_info.text = "Paperitehtaan Tero haastaa kädenvääntöön. Häviäjä tarjoaa kierroksen.\n" \
-		+ "Vuorottele %s ja %s tasaiseen tahtiin. Räpellys ei auta.\n\n%s Tartu Teron kättä" % [
-			Settings.action_key("left"), Settings.action_key("right"), Settings.cap("interact")]
+	_kerro("Paperitehtaan Tero haastaa kädenvääntöön. Häviäjä tarjoaa kierroksen.\nVuorottele %s ja %s tasaiseen tahtiin. Räpellys ei auta." % [
+			Settings.action_key("left"), Settings.action_key("right")])
+	_keys.set_text("%s tartu Teron käteen" % Settings.cap("interact"))
 	_update_arms()
 
 
@@ -71,26 +81,35 @@ func _process(delta: float) -> void:
 			if Input.is_action_just_pressed("interact"):
 				_phase = "count"
 				_t = 0.0
-				_info.text = ""
+				_kerro("")
+				_keys.set_text("")
 				Sfx.play("punch", -10.0, 0.8)
 		"count":
 			_title.text = ["3", "2", "1"][mini(int(_t), 2)] if _t < 3.0 else "VÄÄNNÄ!"
 			if _t >= 3.0:
 				_phase = "wrestle"
 				_t = 0.0
+				for ch: Node3D in [_me, _tero]:  # irvistys koko väännön ajan
+					var ilm := ch.get_node_or_null("Ilmeet")
+					if ilm != null:
+						ilm.hetki("vihainen", TIME + 1.0, 0.8)
 				_meter.visible = true
 		"wrestle":
 			Sfx.aika(TIME - _t)
 			_wrestle(delta)
 		"result":
-			if _t > 3.2:
+			if _t > 3.6:
 				_phase = "done"
 				if _prev_cam != null and is_instance_valid(_prev_cam):
 					_prev_cam.current = true
 				finished.emit(_angle > 0.0)
-	_update_arms()
-	_fist(_me, CURL)
-	_fist(_tero, CURL)
+	if _phase == "result" and _t > 0.75 and not _irti:
+		_ote_irti()
+	if not _irti:
+		_update_arms()
+		_fist(_me, CURL)
+		_fist(_tero, CURL)
+	_meter.queue_redraw()
 
 
 func _wrestle(delta: float) -> void:
@@ -112,8 +131,7 @@ func _wrestle(delta: float) -> void:
 	var wave := 1.0 + 0.6 * sin(_t * 1.3) + 0.35 * sin(_t * 3.1 + 1.0)
 	_angle -= TERO_FORCE * wave * (1.0 + _t / TIME * 0.8) * delta
 	_angle = clampf(_angle, -1.0, 1.0)
-	_meter.value = (_angle + 1.0) * 50.0
-	_info.text = "%s   %d s" % [Settings.cap(_next), ceili(TIME - _t)]
+	_tarina = TIME - _t
 	_talk_t -= delta
 	if _talk_t <= 0.0:
 		_talk_t = randf_range(2.5, 4.0)
@@ -132,9 +150,31 @@ func _finish() -> void:
 	Sfx.palaute("onnistuminen" if won else "havio")
 	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2) if won else Color(0.85, 0.08, 0.08))
 	_title.text = "VOITIT!" if won else "HÄVISIT!"
-	_info.text = "Tero tarjoaa kierroksen." if won else "Sinä tarjoat kierroksen."
+	_meter.visible = false
+	_kerro("Tero tarjoaa kierroksen." if won else "Sinä tarjoat kierroksen.")
+	# Käsi paukahtaa pöytään: tuopit hyppäävät ja olut läikkyy.
+	for i in _tuopit.size():
+		var tp := _tuopit[i]
+		var y := tp.position.y
+		var tw := tp.create_tween()
+		tw.tween_property(tp, "position:y", y + 0.05, 0.07).set_ease(Tween.EASE_OUT)
+		tw.tween_property(tp, "position:y", y, 0.1).set_ease(Tween.EASE_IN)
+		Roiskeet.polly3d(self, tp.position + Vector3(0, 0.15, 0), Color(0.97, 0.86, 0.55, 0.9), 14, 1.3, 0.02, false, -7.0, 0.55)
 	_bubble.text = "Tero: " + ("Perkele, sää oot vahva! Mää tarjoan." if won else "Heh. Sää tarjoot.")
 	_tero.play("Sitting_Talking", 0.2)
+
+
+## Ote irti: voittaja tuulettaa, häviäjä nyökkää, ja baarin väki taputtaa.
+func _ote_irti() -> void:
+	_irti = true
+	for ch: Node3D in [_me, _tero]:
+		ch.clear_ik_chain("arm_r")
+		ch.set_override("spine_01", Vector3.RIGHT, 0.0)
+		ch.set_override("spine_03", Vector3.RIGHT, 0.0)
+	var won := _angle > 0.0
+	Riemu.juhli(self, [_me if won else _tero], 3, 2.3, false)
+	Riemu.juhli(self, [_tero if won else _me], 0, 1.3, false)
+	Riemu.juhli(self, _katsojat, 2, 2.4)
 
 
 ## Kädet: kyynärpäät pöydällä omalla puolellaan, kyynärvarret pystyssä otteeseen; kulma kaataa otetta
@@ -202,39 +242,158 @@ func _fist(ch: Node3D, curl: float) -> void:
 		ch._set_global_rot(i, Basis(t_axis, THUMB_CURL) * sk.get_bone_global_pose(i).basis)
 
 
+## Kajaanilainen kulmabaari iltavalossa: puupaneeli ja punainen tapetti, tiski, pullohylly peilin edessä, vääntöpöytä
+## vihreän lampun alla ja kolme katsojaa.
 func _build_room() -> void:
-	var wood := Color(0.35, 0.22, 0.12)
-	B.box(self, Vector3(8, 0.1, 8), Vector3(0, -0.05, 0), Color(0.25, 0.18, 0.12), false)
-	B.box(self, Vector3(8, 3, 0.2), Vector3(0, 1.5, -3.5), Color(0.45, 0.2, 0.15), false)
-	B.box(self, Vector3(0.2, 3, 8), Vector3(-3.5, 1.5, 0), Color(0.45, 0.2, 0.15), false)
-	B.box(self, Vector3(0.2, 3, 8), Vector3(3.5, 1.5, 0), Color(0.45, 0.2, 0.15), false)
-	B.box(self, Vector3(8, 0.2, 8), Vector3(0, 3.0, 0), Color(0.12, 0.1, 0.08), false)
-	# Baaritiski ja pullohylly takaseinällä.
-	B.box(self, Vector3(4.5, 1.1, 0.6), Vector3(-0.8, 0.55, -2.6), wood, false)
-	B.box(self, Vector3(4.6, 0.06, 0.7), Vector3(-0.8, 1.12, -2.6), Color(0.2, 0.12, 0.06), false)
-	for i in 14:
-		var c: Color = [Color(0.2, 0.45, 0.2), Color(0.55, 0.35, 0.1), Color(0.8, 0.8, 0.85)][i % 3]
-		B.mesh(self, B.cyl(0.04, 0.04, 0.3, 8), Vector3(-2.6 + i * 0.28, 1.75, -3.3), c)
-	B.box(self, Vector3(4.2, 0.04, 0.25), Vector3(-0.8, 1.58, -3.3), wood, false)
-	# Pöytä, jonka ääressä väännetään, ja tuopit sivussa.
-	B.box(self, Vector3(1.0, 0.06, 0.7), Vector3(0, TABLE_Y, 0), wood, false)
-	B.box(self, Vector3(0.12, TABLE_Y, 0.12), Vector3(0, TABLE_Y / 2.0, 0), Color(0.15, 0.15, 0.15), false)
-	for z in [-0.2, 0.2]:  # tuopit pöydän päässä, ei kameran ja otteen välissä
-		B.mesh(self, B.cyl(0.045, 0.04, 0.15, 10), Vector3(-0.4, TABLE_Y + 0.1, z), Color(0.9, 0.7, 0.2))
+	var wood := Color(0.38, 0.23, 0.12)
+	var h := Node3D.new()  # paikallaan pysyvä sisustus: yhdistetään lopuksi
+	add_child(h)
+	for k in 27:  # lattialankut
+		B.mesh(h, B.boxm(Vector3(0.292, 0.1, 8.0)), Vector3(-3.9 + k * 0.3, -0.05, 0), Color(0.27, 0.18, 0.11).lightened(0.03 * (k * 7 % 4)))
+	for s: Array in [[Vector3(8, 3, 0.2), Vector3(0, 1.5, -3.5)], [Vector3(0.2, 3, 8), Vector3(-3.5, 1.5, 0)], [Vector3(0.2, 3, 8), Vector3(3.5, 1.5, 0)]]:
+		B.mesh(h, B.boxm(s[0]), s[1], Color(0.42, 0.16, 0.12))
+	B.mesh(h, B.boxm(Vector3(8, 0.2, 8)), Vector3(0, 3.0, 0), Color(0.16, 0.12, 0.09))
+	for k in 4:
+		B.mesh(h, B.boxm(Vector3(7.0, 0.16, 0.14)), Vector3(0, 2.84, -2.7 + k * 1.6), wood.darkened(0.35))
+	for k in 36:  # paneeli rintakorkeuteen, tapetin raidat ja listat
+		var v := wood.lightened(0.03 * (k * 5 % 3))
+		var u := -3.4 + k * 0.194
+		B.mesh(h, B.boxm(Vector3(0.186, 1.05, 0.03)), Vector3(u, 0.52, -3.385), v)
+		B.mesh(h, B.boxm(Vector3(0.03, 1.05, 0.186)), Vector3(-3.385, 0.52, u), v)
+		if k % 2 == 0:
+			B.mesh(h, B.boxm(Vector3(0.03, 1.75, 0.012)), Vector3(-3.392, 1.98, u), Color(0.5, 0.21, 0.15))
+			B.mesh(h, B.boxm(Vector3(0.03, 1.75, 0.012)), Vector3(u, 1.98, -3.392), Color(0.5, 0.21, 0.15), Vector3(0, 90, 0))
+	B.mesh(h, B.boxm(Vector3(7.0, 0.07, 0.07)), Vector3(0, 1.08, -3.37), wood.lightened(0.12))
+	B.mesh(h, B.boxm(Vector3(0.07, 0.07, 7.0)), Vector3(-3.37, 1.08, 0), wood.lightened(0.12))
+	_tiski(h, wood)
+	# Seinän kuvat ja kyltit.
+	for s: Array in [["VÄÄNTÖKISA\nLA KLO 20", Color(0.95, 0.85, 0.3), Color(0.2, 0.08, 0.05), Vector3(-3.36, 1.95, -2.35)],
+			["TAPPARA–HOKKI\nTV:STÄ PE", Color(0.93, 0.92, 0.86), Color(0.1, 0.2, 0.5), Vector3(-3.36, 1.8, 0.75)]]:
+		var k := B.sign_plate(self, s[0], s[1], s[2], 0.4, 56)
+		k.scale = Vector3.ONE * 0.4
+		k.position = s[3]
+		k.rotation.y = PI / 2.0
+	# Vääntöpöytä: paksu kansi, vaalea reuna, valurautajalka ja olutaluset.
+	B.mesh(h, B.boxm(Vector3(1.0, 0.045, 0.7)), Vector3(0, TABLE_Y + 0.0075, 0), wood.lightened(0.1))
+	for k in 6:
+		B.mesh(h, B.boxm(Vector3(1.0, 0.0012, 0.004)), Vector3(0, TABLE_Y + 0.0305, -0.29 + k * 0.116), wood.darkened(0.3))
+	for sz: float in [-1.0, 1.0]:
+		B.mesh(h, B.boxm(Vector3(1.02, 0.06, 0.02)), Vector3(0, TABLE_Y, sz * 0.355), wood.darkened(0.15))
+	for sx: float in [-1.0, 1.0]:
+		B.mesh(h, B.boxm(Vector3(0.02, 0.06, 0.73)), Vector3(sx * 0.505, TABLE_Y, 0), wood.darkened(0.15))
+	var rauta := Color(0.12, 0.12, 0.13)
+	B.mesh(h, B.cyl(0.035, 0.045, TABLE_Y - 0.05, 14), Vector3(0, TABLE_Y / 2.0, 0), rauta)
+	for k in 4:
+		B.mesh(h, B.boxm(Vector3(0.36, 0.035, 0.06)), Vector3(0, 0.02, 0), rauta, Vector3(0, 45.0 * k, 0))
+	for z: float in [-0.2, 0.2]:  # tuopit pöydän päässä, ei kameran ja otteen välissä
+		B.mesh(h, B.cyl(0.05, 0.05, 0.004, 20), Vector3(-0.4, TABLE_Y + 0.033, z), Color(0.9, 0.87, 0.75))
+		var tp: Node3D = Tupari.tuoppi()
+		tp.position = Vector3(-0.4, TABLE_Y + 0.035, z)
+		add_child(tp)
+		_tuopit.append(tp)
+	var kulho := Vector3(-0.42, TABLE_Y + 0.05, 0.0)
+	B.mesh(h, B.cyl(0.055, 0.035, 0.035, 18), kulho, Color(0.85, 0.83, 0.78))
+	for k in 16:  # suolapähkinät
+		var a := k * 2.4
+		B.mesh(h, B.sphere(0.0075, 6), kulho + Vector3(cos(a) * 0.012 * sqrt(k), 0.018, sin(a) * 0.012 * sqrt(k)), Color(0.86, 0.66, 0.36))
 	# Tero ja pelaaja jakkaroillaan vastakkain; istuma-animaatio vie lantion origon taakse, joten hahmo
 	# asetetaan lantion mukaan (kuten bingossa).
-	B.box(self, Vector3(0.45, 0.45, 0.4), Vector3(0, 0.22, -SEAT_Z - 0.05), wood, false)
-	B.box(self, Vector3(0.45, 0.45, 0.4), Vector3(0, 0.22, SEAT_Z + 0.05), wood, false)
+	for s: float in [-1.0, 1.0]:
+		var o := Vector3(0, 0, s * (SEAT_Z + 0.05))
+		B.mesh(h, B.boxm(Vector3(0.44, 0.06, 0.4)), o + Vector3(0, 0.42, 0), wood.lightened(0.05))
+		for dx: float in [-0.17, 0.17]:
+			for dz: float in [-0.15, 0.15]:
+				B.mesh(h, B.boxm(Vector3(0.045, 0.4, 0.045)), o + Vector3(dx, 0.2, dz), wood.darkened(0.2))
+			B.mesh(h, B.boxm(Vector3(0.03, 0.03, 0.3)), o + Vector3(dx, 0.14, 0), wood.darkened(0.2))
 	_tero = _seat(Looks.TERO, -1.0)
 	_bubble = B.bubble(self, Vector3(0.35, 1.72, -SEAT_Z), Color.WHITE)
 	_me = _seat(Looks.player(), 1.0)
 	Looks.add_cap(_me)
-	for p in [Vector3(-1.5, 2.6, -1.5), Vector3(1.2, 2.6, 0.8)]:
+	for s: Array in [[{"shirt": Color(0.92, 0.92, 0.9), "pants": Color(0.1, 0.1, 0.12), "shoes": Color(0.08, 0.08, 0.08), "hair": "Hair_SimpleParted",
+				"hair_color": Color(0.35, 0.3, 0.27), "height": 1.78, "belly": 0.5}, Vector3(-0.35, 0, -3.02), Vector3(0.1, 0, 1)],
+			[{"shirt": Color(0.23, 0.3, 0.24), "pants": Color(0.16, 0.2, 0.32), "shoes": Color(0.2, 0.14, 0.1), "shoe": "tyokenka", "hair": "Hair_Buzzed",
+				"hair_color": Color(0.5, 0.42, 0.3), "beard": true, "height": 1.8, "belly": 0.7}, Vector3(-1.75, 0, -0.95), Vector3(1.75, 0, 0.9)],
+			[{"model": "female", "shirt": Color(0.42, 0.26, 0.42), "pants": Color(0.13, 0.13, 0.17), "shoes": Color(0.1, 0.1, 0.1), "hair": "Hair_Long",
+				"hair_color": Color(0.62, 0.42, 0.24), "height": 1.67}, Vector3(-1.9, 0, 0.05), Vector3(1.9, 0, -0.1)]]:
+		var c := Looks.make(self, s[0])
+		c.position = s[1]
+		c.rotation.y = B.yaw_to(s[2])
+		c.play("Idle", 0.0)
+		c.anim.advance(_katsojat.size() * 0.7)
+		_katsojat.append(c)
+	_valot(h)
+	B.merge_static(h, 0.0)
+
+
+## Tiski hanoineen ja takahylly: peili, kaksi riviä pulloja ja lasit.
+func _tiski(h: Node3D, wood: Color) -> void:
+	B.mesh(h, B.boxm(Vector3(4.5, 1.08, 0.5)), Vector3(-0.8, 0.54, -2.55), wood.darkened(0.1))
+	for k in 6:
+		B.mesh(h, B.boxm(Vector3(0.62, 0.72, 0.02)), Vector3(-2.65 + k * 0.74, 0.56, -2.295), wood.lightened(0.06))
+		B.mesh(h, B.boxm(Vector3(0.5, 0.6, 0.012)), Vector3(-2.65 + k * 0.74, 0.56, -2.282), wood.darkened(0.05))
+	B.mesh(h, B.boxm(Vector3(4.6, 0.06, 0.66)), Vector3(-0.8, 1.11, -2.55), Color(0.24, 0.13, 0.07))
+	B.mesh(h, B.cyl(0.02, 0.02, 4.5, 10), Vector3(-0.8, 0.2, -2.2), Color(0.8, 0.62, 0.28), Vector3(0, 0, 90))  # jalkatanko
+	var kromi := Color(0.82, 0.83, 0.86)
+	B.mesh(h, B.cyl(0.03, 0.035, 0.3, 14), Vector3(0.55, 1.29, -2.55), kromi)  # hana
+	B.mesh(h, B.cyl(0.028, 0.028, 0.34, 12), Vector3(0.55, 1.45, -2.55), kromi, Vector3(0, 0, 90))
+	for sx: float in [-0.1, 0.1]:
+		B.mesh(h, B.cyl(0.009, 0.007, 0.08, 8), Vector3(0.55 + sx, 1.4, -2.49), kromi)
+		B.mesh(h, B.cyl(0.013, 0.009, 0.13, 10), Vector3(0.55 + sx, 1.54, -2.55), Color(0.1, 0.1, 0.12) if sx < 0.0 else Color(0.7, 0.12, 0.1))
+	B.mesh(h, B.boxm(Vector3(4.3, 1.0, 0.02)), Vector3(-0.8, 1.95, -3.385), wood.darkened(0.3))
+	var peili := StandardMaterial3D.new()
+	peili.albedo_color = Color(0.5, 0.46, 0.42)
+	peili.metallic = 0.85
+	peili.roughness = 0.18
+	B.mesh(self, B.boxm(Vector3(4.1, 0.82, 0.012)), Vector3(-0.8, 1.97, -3.37), Color.WHITE).material_override = peili
+	var lajit := [[Color(0.16, 0.36, 0.16), Color(0.92, 0.88, 0.7)], [Color(0.45, 0.24, 0.07), Color(0.85, 0.2, 0.14)], [Color(0.78, 0.82, 0.86), Color(0.2, 0.35, 0.7)],
+		[Color(0.62, 0.36, 0.1), Color(0.95, 0.93, 0.85)], [Color(0.3, 0.08, 0.08), Color(0.85, 0.7, 0.3)]]
+	for rivi in 2:
+		var y := 1.56 + rivi * 0.42
+		B.mesh(h, B.boxm(Vector3(4.2, 0.03, 0.2)), Vector3(-0.8, y, -3.27), wood.lightened(0.08))
+		for k in 22:
+			if rivi == 1 and k % 7 == 6:
+				continue
+			var l: Array = lajit[(k * 3 + rivi * 2) % 5]
+			_pullo(h, Vector3(-2.75 + k * 0.186, y + 0.015, -3.27), l[0], l[1], 0.88 + 0.06 * (k * 5 % 4))
+	for k in 6:  # puhtaat tuopit tiskillä nurin
+		var g := StandardMaterial3D.new()
+		g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		g.albedo_color = Color(0.85, 0.92, 0.95, 0.28)
+		g.roughness = 0.05
+		B.mesh(self, B.cyl(0.031, 0.036, 0.15, 14), Vector3(-1.9 + (k % 3) * 0.085, 1.215, -2.62 + (k / 3) * 0.09), Color.WHITE).material_override = g
+
+
+func _pullo(h: Node3D, p: Vector3, lasi: Color, etiketti: Color, k: float) -> void:
+	B.mesh(h, B.cyl(0.036, 0.036, 0.17 * k, 12), p + Vector3(0, 0.085 * k, 0), lasi)
+	B.mesh(h, B.cyl(0.014, 0.036, 0.05 * k, 12), p + Vector3(0, 0.195 * k, 0), lasi)
+	B.mesh(h, B.cyl(0.013, 0.014, 0.07 * k, 10), p + Vector3(0, 0.255 * k, 0), lasi)
+	B.mesh(h, B.cyl(0.0155, 0.0155, 0.02 * k, 10), p + Vector3(0, 0.295 * k, 0), etiketti.darkened(0.25))
+	B.mesh(h, B.cyl(0.0368, 0.0368, 0.075 * k, 12), p + Vector3(0, 0.08 * k, 0), etiketti)
+
+
+## Vihreä emalilamppu pöydän yllä (varjot), hyllyn hehku ja huoneen himmeä täyte.
+func _valot(h: Node3D) -> void:
+	var y := 2.2
+	B.mesh(h, B.cyl(0.006, 0.006, 0.75, 6), Vector3(0, y + 0.45, 0), Color(0.08, 0.08, 0.08))
+	B.mesh(h, B.cyl(0.045, 0.2, 0.13, 24), Vector3(0, y + 0.03, 0), Color(0.08, 0.3, 0.18))
+	B.mesh(self, B.cyl(0.19, 0.19, 0.006, 24), Vector3(0, y - 0.034, 0), Color.WHITE).material_override = B.unshaded(Color(1.0, 0.93, 0.74))
+	var sp := SpotLight3D.new()
+	sp.position = Vector3(0, y - 0.06, 0)
+	sp.rotation_degrees.x = -90.0
+	sp.spot_angle = 68.0
+	sp.spot_angle_attenuation = 1.8
+	sp.spot_range = 4.0
+	sp.light_color = Color(1.0, 0.86, 0.62)
+	sp.light_energy = 4.0
+	sp.shadow_enabled = true
+	add_child(sp)
+	for v: Array in [[Vector3(-0.8, 2.3, -2.9), Color(1.0, 0.72, 0.4), 1.5, 3.2], [Vector3(1.6, 2.2, 1.6), Color(1.0, 0.78, 0.55), 1.1, 5.0],
+			[Vector3(-2.4, 2.3, 0.4), Color(1.0, 0.7, 0.45), 0.8, 4.0]]:
 		var l := OmniLight3D.new()
-		l.position = p
-		l.light_color = Color(1.0, 0.75, 0.45)
-		l.light_energy = 1.6
-		l.omni_range = 6.0
+		l.position = v[0]
+		l.light_color = v[1]
+		l.light_energy = v[2]
+		l.omni_range = v[3]
 		add_child(l)
 
 
@@ -257,6 +416,7 @@ func _build_hud() -> void:
 	_title = Label.new()
 	_title.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_title.offset_top = 40
+	_title.anchor_right = 0.72  # Teron kupla on oikealla ylhäällä
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", 64)
 	_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
@@ -264,27 +424,59 @@ func _build_hud() -> void:
 	_title.add_theme_constant_override("outline_size", 12)
 	_layer.add_child(_title)
 	_info = Label.new()
-	_info.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_info.offset_top = -200
-	_info.offset_bottom = -70
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_info.add_theme_font_size_override("font_size", 24)
-	_info.add_theme_color_override("font_outline_color", Color.BLACK)
-	_info.add_theme_constant_override("outline_size", 8)
+	_info.add_theme_font_size_override("font_size", 20)
+	_info.add_theme_color_override("font_color", Color(0.16, 0.11, 0.07))
+	var levy := StyleBoxFlat.new()
+	levy.bg_color = Color(0.97, 0.94, 0.85, 0.96)
+	levy.border_color = Color(0.35, 0.22, 0.12)
+	levy.set_border_width_all(2)
+	levy.set_corner_radius_all(9)
+	levy.set_content_margin_all(12)
+	_info.add_theme_stylebox_override("normal", levy)
+	_info.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_info.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_info.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_info.offset_bottom = -78
 	_layer.add_child(_info)
-	_meter = ProgressBar.new()
-	_meter.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_meter.offset_left = -220
-	_meter.offset_right = 220
-	_meter.offset_top = -50
-	_meter.offset_bottom = -32
-	_meter.show_percentage = false
-	_meter.value = 50.0
+	_meter = Control.new()
+	_meter.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_meter.visible = false  # näkyviin väännön alkaessa
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.3, 0.8, 0.4)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.85, 0.2, 0.15, 0.8)
-	_meter.add_theme_stylebox_override("fill", fill)
-	_meter.add_theme_stylebox_override("background", bg)
+	_meter.draw.connect(_draw_meter)
 	_layer.add_child(_meter)
+	_keys = HintBar.new()
+	_keys.compact = true
+	_keys.centered = true
+	_layer.add_child(_keys)
+
+
+func _kerro(t: String) -> void:
+	_info.text = t
+	_info.visible = t != ""
+
+
+## Vääntömittari: oma puoli oikealla, Teron vasemmalla; vuorossa oleva näppäin on koholla ja kirkas.
+func _draw_meter() -> void:
+	var ci := _meter
+	var f := ThemeDB.fallback_font
+	var c := Vector2(ci.size.x / 2.0, ci.size.y - 62.0)
+	var w := 440.0
+	MG.box(ci, Rect2(c.x - w / 2.0 - 6, c.y - 17, w + 12, 34), Color(0.12, 0.08, 0.06, 0.9), 9, 4, Color(0.75, 0.55, 0.28), 2)
+	var x := c.x - w / 2.0 + w * (1.0 - _angle) / 2.0  # raja siirtyy voittajan vastapuolelle
+	for v: Array in [[c.x - w / 2.0, x, Color(0.85, 0.42, 0.1)], [x, c.x + w / 2.0, Color(0.18, 0.42, 0.85)]]:
+		if v[1] - v[0] > 1.0:
+			ci.draw_rect(Rect2(v[0], c.y - 11, v[1] - v[0], 22), v[2])
+			ci.draw_rect(Rect2(v[0], c.y - 11, v[1] - v[0], 7), Color(1, 1, 1, 0.22))
+	ci.draw_line(Vector2(c.x, c.y - 15), Vector2(c.x, c.y + 15), Color(1, 1, 1, 0.55), 2.0)
+	ci.draw_line(Vector2(x, c.y - 14), Vector2(x, c.y + 14), Color(1.0, 0.93, 0.6), 4.0)
+	ci.draw_string(f, Vector2(c.x - w / 2.0 + 8, c.y + 6), "Tero", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+	ci.draw_string(f, Vector2(c.x + w / 2.0 - 68, c.y + 6), "sinä", HORIZONTAL_ALIGNMENT_RIGHT, 60, 15, Color.WHITE)
+	ci.draw_string_outline(f, Vector2(c.x - 40, c.y - 26), "%d s" % ceili(_tarina), HORIZONTAL_ALIGNMENT_CENTER, 80, 20, 6, Color(0, 0, 0, 0.8))
+	ci.draw_string(f, Vector2(c.x - 40, c.y - 26), "%d s" % ceili(_tarina), HORIZONTAL_ALIGNMENT_CENTER, 80, 20, Color(1, 0.95, 0.8))
+	for v: Array in [["left", -1.0], ["right", 1.0]]:
+		var on: bool = _next == v[0]
+		var o := c + Vector2(float(v[1]) * (w / 2.0 + 44.0), -4.0 if on else 0.0)
+		MG.box(ci, Rect2(o.x - 23, o.y - 22, 46, 44), Color(1.0, 0.97, 0.88) if on else Color(0.62, 0.6, 0.56), 8, 7 if on else 2,
+			Color(0.95, 0.7, 0.2) if on else Color(0.35, 0.33, 0.3), 3)
+		ci.draw_string(f, Vector2(o.x - 23, o.y + 9), Settings.action_key(v[0]), HORIZONTAL_ALIGNMENT_CENTER, 46, 24, Color(0.15, 0.1, 0.06))

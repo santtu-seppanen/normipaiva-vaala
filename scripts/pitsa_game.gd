@@ -17,6 +17,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Lakit := preload("res://scripts/lakit.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const TABLE := Vector3(0.6, 0.0, -0.2)  # siitari_interior.gd _build_tables: vapaa pyöreä pöytä salin keskellä
 const TABLE_TOP := 0.775
@@ -515,7 +516,9 @@ func _end(won: bool, quit: bool) -> void:
 		if record:
 			_story += " UUSI ENNÄTYS (%s oli %s)." % [best_name, _mmss(best)]
 		_cook_say(COOK_LINES.voitto.pick_random())
-		_cook.play("Interact", 0.2)
+		_cook.play("Idle", 0.2)
+		Riemu.juhli(self, [_me], 3, 3.4, false)
+		Riemu.juhli(self, [_cook], 3 if record else 2, 3.4)
 	else:
 		Sfx.palaute("havio")
 		_story = ("Luovutit. " if quit else "Aika loppui. ") + "Söit %.1f siivua kahdeksasta. Pitsa maksaa." % eaten

@@ -22,6 +22,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")  # nappien sovitus rinnan pintaan (limb_points)
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Lakit := preload("res://scripts/lakit.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const BPM := 116.0
 const BEAT := 60.0 / BPM
@@ -120,6 +121,7 @@ var _narr_t := 0.0
 var _mace_up := 0.0
 var _seq8 := -99999           # viimeksi soitettu kahdeksasosa
 var _loppu_t := 0.0
+var _loppu_cam := Vector2(INF, 0)  # loppukameran paikka (_vapaa_kulma)
 var _done := false
 var _cars_hidden: Array = []
 var _anim_speed := 1.0
@@ -731,6 +733,7 @@ func _process(delta: float) -> void:
 			if _t - _halt_t > 3.0:
 				_phase = "loppu"
 				_loppu_t = 0.0
+				_yleiso_juhlii()
 				Sfx.palaute("voitto" if grade() == "Kiitettävä" else "onnistuminen")
 		"loppu":
 			_loppu_t += delta
@@ -968,17 +971,49 @@ func _place_all() -> void:
 	var mid := sm - 4.0
 	for c: Dictionary in _crowd:
 		var ch: Node3D = c.node
-		var near := absf(float(c.s) - mid) < 16.0 and _tahti > 0.55 and (moving or _phase == "seis" or _phase == "loppu")
+		var near := absf(float(c.s) - mid) < 16.0 and _tahti > 0.55 and (moving or _phase == "seis")
 		if near:
-			var g := 0.11 * absf(sin(PI * fposmod(b + float(c.ph), 1.0)))
-			if _phase != "marssi":
-				g = 0.11 * absf(sin(_t * 9.0 + float(c.ph) * 40.0))  # loppuaplodit omaan tahtiin
-			_arm(ch, false, Vector3(-0.03 - g, 1.27, -0.3), 0.3)
-			_arm(ch, true, Vector3(0.03 + g, 1.27, -0.3), 0.3)
+			Riemu.taputus(ch, absf(sin(PI * fposmod(b + float(c.ph), 1.0))) if _phase == "marssi" else absf(sin(_t * 9.0 + float(c.ph) * 40.0)))
 			c.clap = true
 		elif bool(c.clap):
-			ch.clear_ik()
+			if _phase != "loppu":  # lopussa kädet ovat riemulla (_yleiso_juhlii)
+				Riemu.taputus_pois(ch)
 			c.clap = false
+
+
+## Marssin loppu: torin väki arvosanan mukaan.
+func _yleiso_juhlii() -> void:
+	var lahella := _crowd.filter(func(c: Dictionary) -> bool: return absf(float(c.s) - major_s()) < 24.0)
+	for c: Dictionary in lahella:
+		Riemu.taputus_pois(c.node)
+	Riemu.juhli(self, lahella.map(func(c: Dictionary) -> Node3D: return c.node), {"Kiitettävä": 3, "Hyvä": 2}.get(grade(), 1), 4.5)
+
+
+## Loppukameran paikka (matka rivin keskeltä, sivuetäisyys), josta katsoen yksikään runko ei ole rivin edessä.
+func _vapaa_kulma(mid: float) -> Vector2:
+	var metsa := K.get_node_or_null("KajaaninPuut")
+	if metsa == null:
+		return Vector2(0, 9)
+	var rungot: PackedVector4Array = metsa.trunks_near(to_global(frame_point(mid, 4.0)), 22.0, 2.0)
+	var paras := Vector2(0, 9)
+	var paras_h := INF
+	for ds: float in [0.0, 1.5, -1.5, 3.0, -3.0, 4.5, -4.5, 6.0, -6.0]:
+		for lat: float in [9.0, 8.0, 10.0, 7.0, 11.0]:
+			var silma := to_global(frame_point(mid + ds, lat))
+			var haitta := absf(ds) * 0.12 + absf(lat - 9.0) * 0.15
+			for r in rungot:
+				var p := Vector2(r.x, r.z)
+				var s := Vector2(silma.x, silma.z)
+				if p.distance_to(s) < 1.6:  # oksat kameran edessä
+					haitta += 4.0
+				for sivu: float in [-5.0, -2.5, 0.0, 2.5, 5.0]:  # näkösäteet rivin eri kohtiin
+					var m := to_global(frame_point(mid + sivu, 0.0))
+					if Geometry2D.get_closest_point_to_segment(p, s, Vector2(m.x, m.z)).distance_to(p) < 0.35:
+						haitta += 2.0 - absf(sivu) * 0.2
+			if haitta < paras_h:
+				paras_h = haitta
+				paras = Vector2(ds, lat)
+	return paras
 
 
 func _place_cam(k: float) -> void:
@@ -990,7 +1025,9 @@ func _place_cam(k: float) -> void:
 		# Pysähdyksen jälkeen kamera kiertää torin puolelle: osasto edessä ja Brahen patsas sen takana.
 		var mid := major_s() - 3.9
 		var k2 := 1.0 - exp(-2.2 * get_process_delta_time()) if k < 1.0 else 1.0
-		_cam_pos = _cam_pos.lerp(frame_point(mid, 9.0, 3.1), k2)
+		if _loppu_cam.x == INF:
+			_loppu_cam = _vapaa_kulma(mid)
+		_cam_pos = _cam_pos.lerp(frame_point(mid + _loppu_cam.x, _loppu_cam.y, 3.1), k2)
 		_cam_tgt = _cam_tgt.lerp(frame_point(mid, -4.0, 1.4), k2)
 		_cam.look_at_from_position(to_global(_cam_pos), to_global(_cam_tgt))
 		return
@@ -1135,7 +1172,7 @@ func _draw_hud() -> void:
 				dr.position + Vector2(0, 27), 18, Color(1.0, 0.92, 0.6), dr.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if _phase == "loppu":
 		var cw := 640.0
-		var er := Rect2((sz.x - cw) * 0.5, sz.y * 0.28, cw, 230.0)
+		var er := Rect2((sz.x - cw) * 0.5, sz.y - 230.0 - 66.0, cw, 230.0)  # nurmen päällä: rivi ja yleisö näkyvät
 		_panel(er, Color(0.05, 0.06, 0.08, 0.94))
 		_text("MARSSI TORILLE: %s" % grade().to_upper(), er.position + Vector2(0, 42), 24, Color(1, 0.9, 0.6), cw, HORIZONTAL_ALIGNMENT_CENTER)
 		var seis := "tamburimajuri pysäytti (ohi viivan)" if _seis_auto else "%.1f m viivasta" % absf(_seis_m)

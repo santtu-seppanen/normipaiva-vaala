@@ -19,6 +19,7 @@ const Mopo := preload("res://scripts/mopo.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Moottori := preload("res://scripts/moottori.gd")
+const Riemu := preload("res://scripts/riemu.gd")
 
 const L := 40.0  # radan pituus
 const START := 18.0  # lähtöpaikat z = -START ja +START
@@ -713,7 +714,9 @@ func _seuraava() -> void:
 		else "%s voitti. Ajot %d–%d, pisteet %d–%d." % [opp.get("nimi", "Sankkopää"), _voitot.x, _voitot.y, _pisteet.x, _pisteet.y]
 	Sfx.palaute("voitto" if won else "havio")
 	for c: Node3D in _katsojat:
-		c.play("Dance" if won else "Idle_Talking", 0.3)
+		c.play("Idle" if won else "Idle_Talking", 0.3)
+	if won:
+		Riemu.juhli(self, _katsojat, 3, 4.5)
 
 
 func _voitin() -> bool:
