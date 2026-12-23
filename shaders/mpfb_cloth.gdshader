@@ -11,7 +11,7 @@ uniform float rough = 0.6;
 uniform float raita_hiha = 0.0;  // 1 = paita: raidat hihan ulkosivulla kaulalta ranteeseen, 0 = housut: vyötäröltä nilkkaan
 uniform float raita_z = 0.0;  // raajan akselin z lepoasennossa: keskimmäinen raita kulkee sen kohdalla
 uniform float sleeve_x = 0.22;
-uniform vec4 pt = vec4(0.0);  // kauluksen kaarroke: V-aukon kärki y, jyrkkyys, 1 = leikkaus päällä; 2 = pyöreä pääntie: etäisyys kaulasta edessä ja takana, w = neuleisen pystykauluksen korkeus (takit)
+uniform vec4 pt = vec4(0.0);  // kauluksen kaarroke: V-aukon kärki y, jyrkkyys, 1 = leikkaus päällä; 2 = pyöreä pääntie: etäisyys kaulasta edessä ja takana, w = neuleisen pystykauluksen korkeus (takit); 3 = pääntie kaulan juuressa joka puolella (UV2.x)
 uniform vec4 kaulam = vec4(0.0);  // kaulan rengas: juuren y, keskikohdan z, säde sivulle ja eteen (mpfb_kaulus.gd)
 uniform float reuna_alas = 0.0;  // paidan venepääntien reuna alas kaarrokkeen tasoon (m)
 uniform float lehti = 0.0;  // kauluksen lehti: COLOR.r = varjo, g = yläpinta, UV = matka etureunasta ja ulkoreunasta (m)
@@ -119,7 +119,7 @@ void fragment() {
 		if (pt.z > 1.5) {
 			// Pyöreä pääntie: reuna pt.x (edessä) ja pt.y (takana) kaulan juuresta.
 			vec3 k = kaulasta(lpos);
-			reunasta = pt.w > 0.0 ? pt.w - k.z : min(k.x - mix(pt.y, pt.x, k.y), k.z > 0.004 ? -1.0 : 1.0);
+			reunasta = pt.z > 2.5 ? -UV2.x : pt.w > 0.0 ? pt.w - k.z : min(k.x - mix(pt.y, pt.x, k.y), k.z > 0.004 ? -1.0 : 1.0);
 			if (reunasta < 0.0) {
 				discard;
 			}

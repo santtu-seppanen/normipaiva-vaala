@@ -39,7 +39,7 @@ const S_SAKEA := 0.9
 const ASIAKKAAT := {
 	"mummo": {"toive": "Saisko oikein kuumaa keittoa.", "lyhyt": "kuumaa", "tmin": 82.0, "tmax": 96.0, "smin": S_LAIHA,
 		"look": {"model": "female", "shirt": Color(0.55, 0.42, 0.6), "pants": Color(0.3, 0.3, 0.34), "hair": "Hair_Buns",
-			"hair_color": Color(0.8, 0.8, 0.78), "height": 1.56, "belly": 0.4}},
+			"old": true, "hair_color": Color(0.8, 0.8, 0.78), "height": 1.56, "belly": 0.4}},
 	"lyseolainen": {"toive": "Ei liian kuumaa, ruokkis loppuu kohta!", "lyhyt": "ei liian kuumaa", "tmin": 58.0, "tmax": 76.0, "smin": S_LAIHA,
 		"look": {"shirt": Color(0.2, 0.35, 0.7), "pants": Color(0.18, 0.25, 0.45), "hair": "Hair_SimpleParted",
 			"hair_color": Color(0.75, 0.65, 0.4), "height": 1.68, "belly": 0.0}},

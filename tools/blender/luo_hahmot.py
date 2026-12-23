@@ -2,8 +2,8 @@
 
 Ajo (Blender 5.2 LTS tai 4.5 LTS, MPFB 2.0.18 laajennuksena, MakeHuman system assets purettu MPFB:n käyttäjädataan):
     blender --background --python tools/blender/luo_hahmot.py -- [tyyppi ...]
-Tyypit (ARKKITYYPIT): m_norm, m_heavy, m_slim, m_old, f_norm, f_slim, f_sinikka, f_heavy, f_old, f_bust, f_strippari. Ilman argumentteja
-kaikki. Blender 5.2 kirjoittaa jaettuihin tekstuureihin (tex/) eri metatiedot: palauta ne (git checkout) ja lisää vain uudet.
+Tyypit (ARKKITYYPIT): m_norm, m_heavy, m_slim, m_old, f_norm, f_slim, f_sinikka, f_heavy, f_old, f_bust, f_strippari,
+m_heavy_old, f_heavy_old. Ilman argumentteja kaikki. Vanhojen ihot tehdään tämän jälkeen: vanha_iho.py. Blender 5.2 kirjoittaa jaettuihin tekstuureihin (tex/) eri metatiedot: palauta ne (git checkout) ja lisää vain uudet.
 Tulos: assets/characters/mpfb/<tyyppi>.glb
 Lisäosat: ... -- --lisat [tyyppi ...] -> assets/characters/mpfb/<tyyppi>_lisa.glb (paljaat jalkaterät, sukuelimet, naisilla make_vulva;
 varsinainen glb ei muutu). Aineiston polku: ympäristömuuttuja MPFB_DATA (oletus uusimman Blenderin MPFB-käyttäjädata macOS:ssä).
@@ -56,7 +56,8 @@ def _vanhat_kasvot(**muutos):
          "eyebrows-trans-down": 0.35, "nose-point-down": 0.1, "nose-scale-vert-incr": 0.2, "nose-hump-incr": 0.12,
          "lr:ear-scale-incr": 0.35, "lr:ear-lobe-incr": 0.6, "mouth-upperlip-volume-decr": 0.8,
          "mouth-lowerlip-volume-decr": 0.7, "mouth-upperlip-height-decr": 0.6, "mouth-angles-down": 0.6,
-         "mouth-laugh-lines-in": 0.8, "mouth-trans-backward": 0.35, "neck-double-incr": 0.6, "chin-prominent-incr": 0.25}
+         "mouth-laugh-lines-in": 0.8, "mouth-trans-backward": 0.35, "neck-double-incr": 0.6, "chin-prominent-incr": 0.25,
+         "mouth-trans-down": 0.6, "nose-base-up": 0.3}  # ylähuuli pitenee iän myötä (viikset tarvitsevat tilan)
     t.update(muutos)
     out = {}
     for k, v in t.items():
@@ -144,6 +145,20 @@ ARKKITYYPIT = {
     "f_old": {"macro": {"gender": 0.0, "age": 1.0, "muscle": 0.2, "weight": 0.5, "height": 0.45, "cupsize": 0.5}, "skin": "old_caucasian_female",
               "targets": _vanhat_kasvot(**{"lr:eye-bag-incr": 0.45, "lr:ear-scale-incr": 0.15, "nose-scale-vert-incr": 0.1, "lr:cheek-bones-incr": 0.5,
                                           "mouth-angles-down": 0.45, "eyebrows-trans-down": 0.15})},
+    # Tukevat vanhukset (belly, bulk): pyöreämmät kasvot, riippuvat posket ja kaksoisleuka. Ihotekstuuri on sama kuin
+    # m_old:lla ja f_old:lla (mpfb_rig.gd texture_for).
+    "m_heavy_old": {"macro": {"gender": 1.0, "age": 1.0, "muscle": 0.25, "weight": 0.74, "height": 0.52}, "skin": "old_caucasian_male",
+                    "targets": {"stomach-pregnant-incr": 0.55, **_vanhat_kasvot(**{
+                        "head-fat-incr": 0.35, "lr:cheek-inner-decr": 0.1, "lr:cheek-volume-incr": 0.45, "lr:cheek-bones-incr": 0.0,
+                        "forehead-temple-decr": 0.2, "neck-double-incr": 1.0, "lr:eye-bag-incr": 0.8, "nose-volume-incr": 0.35,
+                        "nose-width2-incr": 0.35, "nose-hump-incr": 0.0, "nose-point-down": 0.0, "nose-scale-vert-incr": 0.0, "chin-width-incr": 0.3, "chin-prominent-incr": 0.0,
+                        "lr:eye-push2-in": 0.2, "mouth-angles-down": 0.4})}},
+    "f_heavy_old": {"macro": {"gender": 0.0, "age": 1.0, "muscle": 0.25, "weight": 0.72, "height": 0.45, "cupsize": 0.6}, "skin": "old_caucasian_female",
+                    "targets": _vanhat_kasvot(**{
+                        "head-fat-incr": 0.3, "lr:cheek-inner-decr": 0.1, "lr:cheek-volume-incr": 0.45, "lr:cheek-bones-incr": 0.2,
+                        "forehead-temple-decr": 0.2, "neck-double-incr": 1.0, "lr:eye-bag-incr": 0.6, "nose-volume-incr": 0.25,
+                        "nose-width2-incr": 0.25, "nose-hump-incr": 0.0, "chin-prominent-incr": 0.0, "lr:ear-scale-incr": 0.15,
+                        "nose-scale-vert-incr": 0.0, "eyebrows-trans-down": 0.15, "mouth-angles-down": 0.25})},
 }
 RACE = {"african": 0.05, "asian": 0.05, "caucasian": 0.9}
 HAIRS = ["short02", "short03", "short04", "long01", "bob02", "ponytail01"]
