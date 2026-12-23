@@ -10,6 +10,7 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Moottori := preload("res://scripts/moottori.gd")
 const Muoto := preload("res://scripts/auto_muoto.gd")
@@ -103,8 +104,13 @@ func _ready() -> void:
 	B.mesh(_aukko, B.boxm(Vector3(0.012, HATCH_H - 0.03, 1.56)), Vector3.ZERO, Color(0.12, 0.1, 0.09))  # aukko, pimeä sisus
 	for k in 2:
 		var hy := -0.17 + k * 0.25  # hyllyn korkeus aukon keskeltä
-		B.mesh(_aukko, B.boxm(Vector3(0.04, 0.025, 1.5)), Vector3(0.012, hy, 0), Color(0.55, 0.42, 0.28))  # hylly
+		B.mesh(_aukko, B.boxm(Vector3(0.056, 0.025, 1.5)), Vector3(0.02, hy, 0), Color(0.55, 0.42, 0.28))  # hylly
+		if k == 0:  # kaljatölkit alahyllyn keskellä, takapuoli pimeän aukon sisällä
+			Juomat.rivi(_aukko, "tolkki:kontio", range(6).map(func(q: int) -> Transform3D:
+				return Juomat.pysty(Vector3(0.013, hy + 0.0125, -0.175 + q * 0.07), PI / 2.0)), {"seg": 14, "etaisyys": 40.0})
 		for j in 6:
+			if k == 0 and j in [2, 3]:
+				continue
 			var c: Color = [Color(0.85, 0.2, 0.15), Color(0.95, 0.85, 0.2), Color(0.2, 0.5, 0.85), Color(0.95, 0.95, 0.9),
 				Color(0.3, 0.65, 0.3), Color(0.6, 0.35, 0.15)][(j + k * 2) % 6]
 			var ph := 0.11 + 0.04 * ((j + k) % 3)  # pakkausten korkeus vaihtelee
