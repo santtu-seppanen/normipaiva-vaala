@@ -8811,6 +8811,8 @@ func _build_trees() -> void:
 
 ## Katuvalot keskustan tien varteen (30 m välein).
 func _build_lamps() -> void:
+	if yksi and alue == "vaala":
+		Raitti.rakenna_lyhdyt(self)
 	var last := -INF
 	for i in road.size():
 		var s: float = road[i][3]

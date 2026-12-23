@@ -112,7 +112,8 @@ func arvot() -> Dictionary:
 	return {"kuumuus": t.arvo("kuumuus"), "ratsattu": t.lippu("kamppa_ratsattu"),
 		"velka": int(ve.velka) if ve != null else 0, "tie": TarinaTila.tien_nimi(t.tie_osuus()),
 		"helena": 0.0 if he != null and he.lahtenyt else t.arvo("helena"), "luottamus": t.arvo("luottamus"),
-		"tynnyrisauna": t.lippu("tynnyrisauna_tehty") or "tynnyrisauna" in game.endings.counts, "legendat": legendat}
+		"tynnyrisauna": t.lippu("tynnyrisauna_tehty") or "tynnyrisauna" in game.endings.counts, "legendat": legendat,
+		"open": t.lippu("open_pelattu")}
 
 
 ## Loppu mittareista (docs/tarinarunko.md "Loput"), ensimmäinen täyttyvä. Salainen 7 ennen 6:ta (sen ehdot sisältävät
@@ -128,7 +129,7 @@ static func valitse(a: Dictionary) -> int:
 		return 3
 	var helena: float = a.get("helena", 0.0)
 	var luottamus: float = a.get("luottamus", 0.0)
-	if luottamus >= ISANTA_LUOTTAMUS and helena >= ISANTA_HELENA and a.get("tynnyrisauna", false) and a.get("legendat", false):
+	if luottamus >= ISANTA_LUOTTAMUS and helena >= ISANTA_HELENA and a.get("tynnyrisauna", false) and a.get("legendat", false) and a.get("open", false):
 		return 7
 	if tie == "puhdas" and helena >= HELENA_RAJA and luottamus >= LUOTTAMUS_RAJA:
 		return 6

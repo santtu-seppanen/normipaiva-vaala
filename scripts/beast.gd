@@ -68,6 +68,14 @@ func shout() -> bool:
 	return true
 
 
+## Rauhallinen puhe (Esan oppi, rikos/porukka_yo.gd): karhu luopuu nopeammin. Palauttaa true, jos karhu kuunteli.
+func puhu() -> bool:
+	if kind != "karhu" or phase != "standoff":
+		return false
+	_calm += 2.6
+	return true
+
+
 func _physics_process(delta: float) -> void:
 	if target == null:
 		return

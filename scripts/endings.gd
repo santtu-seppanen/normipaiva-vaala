@@ -31,6 +31,8 @@ const ENDINGS := [
 	["getaway_vaala", "Getaway-video: Vaala", "Pilottilasit, tekoviikset ja täysi kaasu Vaalantiellä. Roivainen raapi päätään, ja kasetti kiersi koko kylän."],
 	["vhs_kuuluisuus", "Paikallinen VHS-kuuluisuus", "Temppukasetti kiersi Vaalasta Kajaanin torille, ja mummot tunnistivat. Kimmon mukaan se on mennyt Seinäjoellekin."],
 	["turnajaiskuningas", "Turnajaiskuningas", "Sankko päässä ja pömpelipeitsi tanassa joka kylän ritari nurin, Neittävältä Kajaaniin. Sir Seppo luovutti kannen."],
+	["neittavan_open", "Neittävän Open", "Kolme väylää Kaisuan kesannolla, pokaalina Santun kahvipurkki. Joni, Esa, Kalle, Santtu ja isäntä kisasivat, ja illalla pokaalista heitettiin löylyt."],
+	["tuparit", "Tuparit", "Joni kyydissä, Esa suon yli. Humppa soi kämpässä, Esa lauloi Siitarissa, yögolf päättyi torille ja Roivainen puttasi. Aamulla sarvet olivat seinällä ja Esa pihalla."],
 	["oma_kamppa", "Oma kämppä", "Muutto pois Santun mökiltä: muuttolaatikot mopolla, mummon nojatuoli ja ensimmäinen yö omassa kämpässä Vaalassa."],
 	["oma_talo", "Oma talo", "Hakakatu 14 Lehtikankaalla: välittäjä ojensi avaimet, ja ensimmäisenä iltana lattia natisi omaa natinaansa."],
 	# Tarinan loput (luku 8, docs/tarinarunko.md "Loput", rikos/muutto_kajaani.gd): muuttopäivän aamu ratkaisee.
@@ -59,7 +61,7 @@ const TARINA := ["tarina_pidatetty", "tarina_perinta", "tarina_kuriiri", "tarina
 
 ## Legendaariset hetket, jotka koetaan lavastettuna kohtauksena (cutscene.gd): ei erillistä ilmoitusta, vaan kohtauksen
 ## jälkeen hillitty rivi päiväkirjan uudesta tarinasta.
-const STAGED := ["kaisuan_sato", "kaisuan_heinatalkoot", "kaisuan_kylvot", "oma_kamppa", "oma_talo"]
+const STAGED := ["kaisuan_sato", "kaisuan_heinatalkoot", "kaisuan_kylvot", "oma_kamppa", "oma_talo", "tuparit"]
 
 var counts := {}  # id -> kerrat
 var first_day := {}  # id -> päivä, jolloin saatu ensimmäisen kerran

@@ -32,6 +32,7 @@ const PAIKAT := [
 			"height": 1.82, "bulk": -0.2}},
 ]
 const KAISUA_PELLOT := ["1074444652", "1074444653", "1074444678", "1074444679"]  # Kaisuan tilan viljelypellot (maatila_paikka.gd): ei kenttää niille
+const GOLF_PELLOT := ["1074850766", "1074850767"]  # Neittävä Golf (golf_rata.gd NEITTAVA)
 const AUKI := Vector2(12.0, 22.0)  # kellonajat (h)
 const AIRUT_AT := Vector3(-5.6, 0, -9.0)  # kentän kehyksessä: kyltin vieressä radan sivussa
 
@@ -101,7 +102,7 @@ func _etsi_pelto(world: Node3D, ohi: Array) -> Array:
 	var half := Peli.L / 2.0 + 1.0
 	var ehdokkaat: Array = []
 	for i in data.fields.size():
-		if str(data.field_ids[i]) in KAISUA_PELLOT:
+		if str(data.field_ids[i]) in KAISUA_PELLOT or str(data.field_ids[i]) in GOLF_PELLOT:
 			continue
 		var bb: Rect2 = data.field_bbox[i]
 		var poly: PackedVector2Array = data.fields[i]
