@@ -257,6 +257,14 @@ static func _tee(sk: Skeleton3D, body: MeshInstance3D, paita_mi: MeshInstance3D,
 			x.append([ulko[j][r], Color(1, 1, 0), Vector2(ed_m, pituus[j] * (1.0 - float(r) / (RIVIT - 1)))])
 		rivit.append(x)
 	_pinta(g, rivit, kaula, false)
+	# Pystyosan ulkopinta: lehden alta katsottuna kauluksen läpi näkyi tausta.
+	var ulkoa: Array = []
+	for j in N + 1:
+		var x := []
+		for k in 3:
+			x.append([pysty[j][k], Color([0.35, 0.4, 0.45][k], 0, 0), Vector2(1, 1)])
+		ulkoa.append(x)
+	_pinta(g, ulkoa, kaula, false)
 	# Alapinta ja reunat: lehti on oikea levy, jonka reuna erottuu paidasta.
 	var ala: Array = []
 	for j in N + 1:

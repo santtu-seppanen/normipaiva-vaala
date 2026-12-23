@@ -12,6 +12,7 @@ const Lukko := preload("res://scripts/lukko.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
 const PentinAsu := preload("res://scripts/pentin_asu.gd")
 const KangasLepo := preload("res://scripts/kangas_lepo.gd")
+const Henkselit := preload("res://scripts/henkselit.gd")
 
 const KULMIA := 36  # mitattavat suunnat jalan ympäri
 const RIVEJA := 6  # lahkeen jatkon vaakarivit
@@ -19,11 +20,11 @@ const HELMA_MAA := 0.042  # lahkeen suu takana maasta (m)
 const HELMA_YLIN := 0.135  # korkeintaan näin korkealla kengän rinnalla
 const VARA := 0.005  # lahkeen ja kengän väli
 ## Varrelliset jalkineet: kor = varren suu polven ja nilkan välissä (0..1), vali = varren väli housuihin nilkassa ja suussa (m),
-## min = varren pienin säde, kiilto = karheus, pohja = pohjan väri (a 0 = kengän väri), laji = saapas.gdshader.
+## min = varren pienin säde, matala = varsi loppuu pohkeen alle: säde mitataan suun korkeudelta eikä pohkeen leveimmästä kohdasta, pohja = pohjan väri (a 0 = kengän väri), laji = saapas.gdshader.
 const VARRET := {
 	"kumi": {"kor": 0.66, "vali": Vector2(0.004, 0.011), "min": 0.055, "karheus": 0.34, "pohja": Color(0.86, 0.83, 0.74), "laji": 0},
 	"nahka": {"kor": 0.70, "vali": Vector2(0.002, 0.006), "min": 0.0, "karheus": 0.42, "pohja": Color(0.06, 0.05, 0.045), "laji": 1},
-	"maihari": {"kor": 0.36, "vali": Vector2(0.002, 0.004), "min": 0.0, "karheus": 0.6, "pohja": Color(0.05, 0.05, 0.05), "laji": 2},
+	"maihari": {"kor": 0.36, "vali": Vector2(0.002, 0.004), "min": 0.0, "karheus": 0.6, "pohja": Color(0.05, 0.05, 0.05), "laji": 2, "matala": true},
 	"kuu": {"kor": 0.50, "vali": Vector2(0.016, 0.022), "min": 0.07, "karheus": 0.5, "pohja": Color(0.3, 0.3, 0.33), "laji": 3},
 }
 
@@ -37,6 +38,7 @@ const PAIDAT := {
 	"verkkatakki": {"paita": 4, "aukko": Vector2(0.004, 0.002), "pysty": 0.022},
 	"verkko": {"paita": 5, "aukko": Vector2(0.036, 0.014)},
 	"haalari": {"paita": 6, "aukko": Vector2(0.004, 0.002), "pysty": 0.022},
+	"maasto": {"paita": 0, "kaulus": true},  # kuvion piirtää sotilas.gd; istuvuus kuten ennen (sulkeisten kädet on sovitettu siihen)
 }
 ## Paidan väljyys: kuinka jyrkästi kangas saa kaventua rinnalta alaspäin (m/m, pieni = väljä), ks. cloth_fit.gd shirt.
 const KAVENNUS := {"m": 0.05, "f": 0.20, "takki": 0.02}
@@ -88,7 +90,7 @@ static func malli(look: Dictionary, kind: String) -> Dictionary:
 
 
 static func kavennus(nimi: String, kind: String) -> float:
-	if nimi in ["", "haalari"] or not kind.length() > 1:
+	if nimi in ["", "haalari", "maasto"] or not kind.length() > 1:
 		return -1.0
 	return KAVENNUS.takki if nimi in ["verkkatakki", "tyotakki"] else KAVENNUS.f if kind.begins_with("f_") else KAVENNUS.m
 
@@ -103,9 +105,6 @@ static func paita(mi: MeshInstance3D, sk: Skeleton3D, look: Dictionary, nimi: St
 	sm.set_shader_parameter("paita", PAIDAT[nimi].paita)
 	sm.set_shader_parameter("pmitat", Vector4(absf(o.x), o.y, ab.position.y, ab.end.x))
 	sm.set_shader_parameter("etu_z", o.z)
-	if look.get("suspenders", false):
-		var hv: Color = look.get("strap_col", HENKSELIT)
-		sm.set_shader_parameter("henkselit", Color(hv.r, hv.g, hv.b, 1.0))
 	if nimi == "verkko":
 		sm.set_shader_parameter("iho", (look.get("skin", Color(1.0, 0.95, 0.92)) as Color) * Color(0.86, 0.66, 0.55))
 	sm.set_shader_parameter("lika", float(look.get("grime", 0.0)) * 0.7)
@@ -131,7 +130,7 @@ static func housut(c: Node3D, mi: MeshInstance3D, look: Dictionary, nimi: String
 		return
 	var Asu: GDScript = load("res://scripts/asu.gd")  # load: asu.gd lataa saman ketjun
 	var siirto := body.transform.affine_inverse() * mi.transform
-	if not mi.mesh.has_meta("housumitat"):
+	if not mi.mesh.has_meta("keskilinja"):
 		var yla := -INF
 		var ala := INF
 		var haara := INF
@@ -141,7 +140,7 @@ static func housut(c: Node3D, mi: MeshInstance3D, look: Dictionary, nimi: String
 			ala = minf(ala, p.y)
 			if absf(p.x) < 0.008:
 				haara = minf(haara, p.y)
-		mi.mesh.set_meta("housumitat", Vector3(yla, haara, ala))
+		mi.mesh.set_meta("perusmitat", Vector3(yla, haara, ala))
 		# Lahkeen keskilinja: z-suunnan puoliväli haaran alla, polvessa ja pohkeessa.
 		var ky := (body.transform.affine_inverse() * sk.get_bone_global_rest(sk.find_bone("calf_l")).origin).y
 		var lo := Vector3(INF, INF, INF)
@@ -157,7 +156,8 @@ static func housut(c: Node3D, mi: MeshInstance3D, look: Dictionary, nimi: String
 				lo[k] = lo[maxi(k - 1, 0)]
 				hi[k] = hi[maxi(k - 1, 0)]
 		mi.mesh.set_meta("keskilinja", (lo + hi) * 0.5)
-	var mitat: Vector3 = mi.mesh.get_meta("housumitat")
+	var mitat: Vector3 = mi.mesh.get_meta("perusmitat")
+	var linja: Vector3 = mi.mesh.get_meta("keskilinja")  # ennen kopiota: verkon metatiedot eivät siirry siihen
 	var inv := body.transform.affine_inverse()
 	var reisi := inv * sk.get_bone_global_rest(sk.find_bone("thigh_l")).origin
 	var polvi := inv * sk.get_bone_global_rest(sk.find_bone("calf_l")).origin
@@ -169,7 +169,7 @@ static func housut(c: Node3D, mi: MeshInstance3D, look: Dictionary, nimi: String
 	m.set_shader_parameter("color", look.get("pants", Color(0.2, 0.25, 0.4)))
 	m.set_shader_parameter("rough", lerpf(0.88, 0.3, clampf(float(look.get("shine", 0.0)), 0.0, 1.0)))
 	m.set_shader_parameter("jalka", Vector3(absf(reisi.x), polvi.y, (reisi.z + polvi.z) * 0.5))
-	m.set_shader_parameter("keskilinja", mi.mesh.get_meta("keskilinja"))
+	m.set_shader_parameter("keskilinja", linja)
 	m.set_shader_parameter("vyotaro_y", mitat.x)
 	m.set_shader_parameter("haara_y", mitat.y if mitat.y < INF else reisi.y - 0.08)
 	m.set_shader_parameter("revitty", 0.0)
@@ -234,6 +234,7 @@ class Jalka:
 	var c_yla := Vector2.ZERO  # pohkeen keskikohta
 	var y_yla := 0.4
 	var putki := PackedFloat32Array()  # suoran lahkeen säde suunnittain
+	var saari_p := PackedVector3Array()  # housujen (tai paljaan säären) pisteet polven alla
 	var kenka: Array[PackedFloat32Array] = []  # kengän säde: rivi = Y0 + DY * i
 	var lahde: RefCounted  # kengän pisteet ja painot (PentinAsu.Lahde)
 	var saari := 0  # säären sidontaluu
@@ -252,6 +253,7 @@ class Jalka:
 				kp.append(p)
 		# Pohje housujen (tai paljaan säären) pinnasta, särmät tihennettyinä: verkon rivit ovat 4–5 cm:n välein.
 		var pohje := _pisteet(housut if housut != null else c.body_mi, inv, polvi - 0.24, polvi + 0.02)
+		saari_p = pohje
 		y_yla = polvi - 0.12
 		c_yla = _keski(pohje, y_yla, 0.03)
 		c_ala = _keski(kp, 0.10, 0.012)
@@ -574,13 +576,18 @@ static func _saapas(j: Jalka, d: Dictionary) -> ArrayMesh:
 		ala.append(minf(h, 0.12))
 	for kierros in 4:
 		ala = Jalka._pehmenna(ala)
+	var pohje_s: PackedFloat32Array = j.putki
+	if d.get("matala", false):
+		pohje_s = j._sateet(j.saari_p, suu, 0.02)
+		for kierros in 3:
+			pohje_s = Jalka._pehmenna(pohje_s)
 	var sateet: Array[PackedFloat32Array] = []
 	for m in M + 1:
 		var rivi := PackedFloat32Array()
 		for q in n:
 			var th := TAU * q / n
 			var y := lerpf(ala[q], suu, float(m) / M)
-			var pohje := j.putki[q] * lerpf(0.97, 1.0, smoothstep(0.2, j.y_yla, y))
+			var pohje := pohje_s[q] * lerpf(0.97, 1.0, smoothstep(0.2, j.y_yla, y))
 			rivi.append(maxf(lerpf(j.kengan_sade(th, minf(y, 0.17)), pohje, smoothstep(0.12, 0.27, y)) + lerpf(vali.x, vali.y, smoothstep(0.10, suu, y)),
 				float(d.min) * smoothstep(0.075, 0.12, y)))
 		sateet.append(rivi)
@@ -625,6 +632,9 @@ static func _saapas(j: Jalka, d: Dictionary) -> ArrayMesh:
 				r += [0.0016, -0.0012, -0.0035][m - M - 1]
 				y += [0.002, 0.004, -0.07][m - M - 1]
 				osa = 1.0 if m < M + 3 else 2.0
+				if m == M + 3:  # sisäpinta varren mukaan: suun säteellä se työntyi kapenevan varren läpi
+					var mm := clampi(roundi((y - ala[qq]) / (suu - ala[qq]) * M), 0, M)
+					r = minf(r, float(sade.call(qq, mm, y)) - 0.0035)
 			var w := smoothstep(0.19, 0.095, y)
 			var su := {j.saari: 1.0 - w}
 			if w > 0.0:

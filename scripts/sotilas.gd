@@ -21,7 +21,8 @@ static var _camo: Shader
 static func look(base: Dictionary) -> Dictionary:
 	var out := base.duplicate()
 	out.merge({"model": "male", "shirt": M91[1], "pants": M91[1], "shoes": Color(0.06, 0.05, 0.05), "shoe": "saapas",
-		"mpfb_shirt": "long", "mpfb_pants": "long"}, true)
+		"mpfb_shirt": "long", "mpfb_pants": "long",
+		"paita": "maasto", "housut": "", "varsi": "maihari"}, true)  # perusvaate.gd: kauluksellinen takki, lahkeet maihareiden varressa
 	return out
 
 
@@ -35,6 +36,10 @@ static func dress(ch: Node3D, helmet := true, muffs := false) -> Node3D:
 		for mi in sk.get_children():
 			if mi is MeshInstance3D and String(mi.name).trim_prefix("Human_") == nm:
 				(mi as MeshInstance3D).material_override = m
+			elif mi is MeshInstance3D and String(mi.name) in ["Kaulus", "Kaarroke"]:  # kaulus samaa kangasta (mpfb_kaulus.gd)
+				var sm := (mi as MeshInstance3D).material_override as ShaderMaterial
+				sm.set_shader_parameter("maasto", 1.0)
+				sm.set_shader_parameter("maastovarit", PackedColorArray(M91))
 	if helmet:
 		ch.set_meta("kypara", Lakit.kypara(ch, OLIVE))
 	if not muffs:

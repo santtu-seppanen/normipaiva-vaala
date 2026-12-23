@@ -13,6 +13,10 @@ float kg_vn(vec3 p) {
 		mix(mix(kg_h(i + vec3(0.0, 0.0, 1.0)), kg_h(i + vec3(1.0, 0.0, 1.0)), f.x), mix(kg_h(i + vec3(0.0, 1.0, 1.0)), kg_h(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
 }
 
+float kg_fbm(vec2 p) {
+	return kg_vn(vec3(p, 0.5)) * 0.6 + kg_vn(vec3(p * 2.3 + 7.1, 0.5)) * 0.3 + kg_vn(vec3(p * 5.1 + 3.3, 0.5)) * 0.1;
+}
+
 // Viiva (puolileveys m), jonka reuna pehmenee kuvapisteen levyiseksi ja häipyy kaukaa.
 float kg_viiva(float d, float puoli) {
 	float w = max(fwidth(d), 0.0003);
