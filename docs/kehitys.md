@@ -1829,6 +1829,16 @@ tekoäly syö koko pitsan ajassa, voitto (ei maksua, uusi ennätys taululle), to
 luovutus seuraavana päivänä maksaa pitsan. Rajaus lasketaan (`pitsa_game.gd _frame_cam`: pitsa y 64 %, pelaajan pää ja
 kokin rinta ruudussa). Kuvat `_pitsa_taulu`, `_alku`, `_haaste`, `_yska`, `_lahikuva`, `_puolivali`, `_loppu`, `_taulu_uusi`.
 
+`tools/testit/aja.sh tscn tools/testit/vaala_katot.tscn`: Vaalan keskustan katot neljästä suunnasta ja kaksi esimerkkiä
+jokaisesta laserin kattotyypistä läheltä (KATOT-rivit: räystäs ja harja metreinä).
+
+`godot --path . tools/pitsa_polaroidit.tscn`: kuvaa pitsahaasteen sankaritaulun polaroidit pelin hahmoista tiedostoon
+`assets/pitsa_polaroidit.png`. Aja uudelleen, kun hahmojen ulkonäkö muuttuu.
+
+`tools/testit/aja.sh tscn tools/testit/pitsa_siivu.tscn`: pitsahaasteen siivu kädessä ilman kaupunkia. Siivu nousee vuoalta
+käteen, kärki käy suulla ja siivu lyhenee pala kerrallaan (kärki, keski, reuna). Mittaa siivun kärjen matkan suuhun ja käden
+läpimenot; kuvat joka vaiheesta pelin kamerasta, edestä ja sivulta.
+
 `--scene=lotto` (`tools/testit/lotto.gd`): Lotto. Veikkaus-piste ja vihje Vaalan K-Marketissa, kupongin täyttö (rastit, kahdeksas
 ei mene, pikapoiminta), kuponki koriin, maksu ja arvontapäivä (maanantaina ostettu käy lauantaina), tallennus, Siitarin
 telkkari arkena (ei arvontaa) ja lauantaina 20.50, rajaus laskettuna (kuvaruudun leveys ja paikka, pelaajan pää ruudulla),
