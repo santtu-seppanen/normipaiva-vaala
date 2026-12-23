@@ -226,6 +226,24 @@ static func kasi(g: Dictionary, p: Vector3, akseli: Vector3, sisaan: Vector3, so
 	return Transform3D(paras, p - paras * (g.center as Vector3) * float(g.scale))
 
 
+## Käsi kiinteään tankoon (mopon kahva, tankotanssin tanko): sormet sovitetaan säteeseen kerran hahmoa kohden, ja käsivarren IK
+## tuo käden paikalleen. Kaikki hahmon avaruudessa: p = kohta tangon akselilla, akseli, sisaan = kämmenen painosuunta,
+## sormet = suunta kyynärpäästä poispäin, vihje = kyynärpään paikka. Kutsu joka ruutu; irrota: clear_ik ja clear_grip.
+static func tartu(ch: Node3D, lr: String, sade: float, p: Vector3, akseli: Vector3, sisaan: Vector3, sormet: Vector3, vihje: Vector3,
+		opts := {"oblique": 0.12}) -> void:
+	var avain := "tanko_ote%s_%d" % [lr, roundi(sade * 10000.0)]
+	if not ch.has_meta(avain):
+		ch.set_meta(avain, solve(ch, lr, sade, opts, fit(ch, lr, sade, opts)))
+	var g: Dictionary = ch.get_meta(avain)
+	if g.is_empty():
+		return
+	if not ch.has_grip(lr):
+		ch.set_grip(lr, g.rots)
+	var k := kasi(g, p, akseli, sisaan, sormet)
+	ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, k.origin, vihje)
+	ch.set_ik_orient("arm" + lr, k.basis, 1.0)
+
+
 ## Sormien koukistus osittain: rots (solve) painolla w lepoasennosta (suorat sormet) kohti täyttä otetta; peukalon paino
 ## erikseen (−1 = sama), koska puoliksi koukussa peukalo sojottaa esineen läpi.
 static func osittain(ch: Node3D, rots: Dictionary, w: float, peukalo := -1.0) -> Dictionary:

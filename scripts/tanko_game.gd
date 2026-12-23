@@ -11,6 +11,7 @@ extends Node3D
 
 signal finished(tips: float, result: String)
 
+const Ote := preload("res://scripts/ote.gd")
 const Looks := preload("res://scripts/looks.gd")
 const AmatooriAsu := preload("res://scripts/amatoori_asu.gd")
 const MG := preload("res://scripts/mg_draw.gd")
@@ -43,6 +44,7 @@ const MOVE_T := 2.6
 ## haettu mittaamalla asun, lakin ja lasien läpimenot jokaisessa liikkeessä (amatoori_asu-testit).
 const HAND_H := 1.53
 const HAND_GAP := 0.3
+const OTE_SIVU := 1.0  # kahden käden ote: kämmen painaa tankoa sivulta tämän verran suhteessa eteen
 const ELBOW_HINT := Vector3(0.6, -0.2, 0.1)
 const KNEE_HINT_L := Vector3(0.3, 0.0, -0.6)
 const KNEE_HINT_R := Vector3(0.6, 0.0, -0.1)
@@ -153,7 +155,7 @@ func _place(h: float) -> void:
 	_me.position = radial * r + Vector3.UP * h
 	var hands: int = _cur.hands
 	if _phase in ["fall", "final"] or (_phase == "slip" and _pt > 0.5):
-		_me.clear_ik()
+		_irrota()
 		return
 	if hands == 1:
 		var tangent := Vector3(-sin(_theta), 0, cos(_theta))  # kulkusuunta: tanko oikealla kyljellä
@@ -162,17 +164,15 @@ func _place(h: float) -> void:
 		_me.rotation.y = atan2(radial.x, radial.z)  # kasvot tankoon (Looks katsoo -Z:aan)
 	var inv := _me.transform.affine_inverse()
 	var hh := (HAND_H if hands == 2 else 1.62) + h
-	var to_me := radial * (POLE_R + 0.03)
-	var hr := Vector3.UP * hh + to_me
+	var hr := Vector3.UP * hh  # tangon akselilla
 	if hands == 2:
-		_me.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * hr, inv * (hr + ELBOW_HINT.x * _side(1.0) + ELBOW_HINT.y * Vector3.UP + ELBOW_HINT.z * radial))
+		_tartu("_r", hr, (-_side(1.0) * OTE_SIVU - radial).normalized(), hr + ELBOW_HINT.x * _side(1.0) + ELBOW_HINT.y * Vector3.UP + ELBOW_HINT.z * radial)
+		var hl := Vector3.UP * (hh - HAND_GAP)
+		_tartu("_l", hl, (-_side(-1.0) * OTE_SIVU - radial).normalized(), hl + ELBOW_HINT.x * _side(-1.0) + ELBOW_HINT.y * Vector3.UP + ELBOW_HINT.z * radial)
 	else:
 		var back := Basis(Vector3.UP, _me.rotation.y) * Vector3(0, 0, 1)  # hahmon takasuunta (Looks katsoo -Z:aan)
-		_me.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * hr, inv * (hr + back * 0.5))
-	if hands == 2:
-		var hl := Vector3.UP * (hh - HAND_GAP) + to_me
-		_me.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", inv * hl, inv * (hl + ELBOW_HINT.x * _side(-1.0) + ELBOW_HINT.y * Vector3.UP + ELBOW_HINT.z * radial))
-	else:
+		_tartu("_r", hr, -back, hr + back * 0.5)
+		_me.clear_grip("_l")
 		_me.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", inv * (_me.position + radial * 0.05 + Vector3.UP * (h + 0.9) + _side(-1.0) * 0.35),
 			inv * (_me.position + Vector3.UP * (h + 1.0) + _side(-1.0) * 0.8))
 	# Ilmassa jalat saksiotteeseen tangon ympäri: oikea jalkaterä tangon oikealla puolella ylempänä, vasen vasemmalla
@@ -187,6 +187,19 @@ func _place(h: float) -> void:
 	else:
 		_me._ik.erase("leg_r")
 		_me._ik.erase("leg_l")
+
+
+## Käsi tangon ympäri (Ote.tartu): p = kohta tangon akselilla, sisaan = kämmenen painosuunta, vihje = kyynärpää. Sormet
+## osoittavat hahmosta tangon taakse ja kiertyvät siitä takaisin.
+func _tartu(lr: String, p: Vector3, sisaan: Vector3, vihje: Vector3) -> void:
+	var inv := _me.transform.affine_inverse()
+	Ote.tartu(_me, lr, POLE_R, inv * p, inv.basis * Vector3.UP, inv.basis * sisaan, inv.basis * -Vector3(cos(_theta), 0, sin(_theta)), inv * vihje)
+
+
+func _irrota() -> void:
+	_me.clear_ik()
+	_me.clear_grip("_r")
+	_me.clear_grip("_l")
 
 
 ## Kulma _theta, jossa yhden käden otteen hahmo katsoo yleisöön (face) ja tanko jää sen oikealle puolelle: kasvojen
@@ -240,7 +253,7 @@ func _slip() -> void:
 	_say_q.clear()
 	Sfx.play("grunt", -4.0)
 	if _phase == "fall":
-		_me.clear_ik()
+		_irrota()
 		_me.play("Death", 0.15)
 		_say = "Ote petti! Tömähdys lavalle, ja yleisö ulvoo."
 		_say_t = 3.0
@@ -309,7 +322,7 @@ func _process(delta: float) -> void:
 				_pt = 0.0
 				if _i >= MOVES.size():
 					_phase = "final"
-					_me.clear_ik()
+					_irrota()
 					_me.play("Dance", 0.3)
 					_me.rotation.y = atan2(_f().x, _f().z) + PI  # -Z (Looksin etu) kohti face:a eli yleisöön päin
 					_say = "Kumarrus! Yleisö taputtaa, ja lavalle sataa seteleitä."
