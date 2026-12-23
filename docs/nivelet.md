@@ -62,6 +62,8 @@ asin(sin(koukistus) · sin(kierto)). Kyynärvarren tai sääriluun kierto koukis
 - **Ohitukset (`set_override`):** luu kääntyy animaation asennosta pyydettyä asentoa kohti vain niin pitkälle kuin nivel
   sallii, samaa reittiä (puolitushaku, `Nivelet.rajaa_kohti`). Esimerkiksi 180°:n pään kääntö pysähtyy n. 95°:een pää
   pystyssä. Jos kulmat rajattaisiin yksitellen, pää jäisi kallistumaan olkapäätä kohti.
+- **Nivelkulmina annettu käsi (`character.gd set_joint_pose`, `Nivelet.rajaa_kulmina`):** jokainen luu rajataan erikseen eikä
+  kyynärpäätä kierretä, joten pieni ylitys ei saa kättä hyppäämään (pihapingiksen mailakäsi).
 - **IK-ketjut ja otteet (`Nivelet.rajaa_ketju`):** järjestys on ylin luu (olkapään alue tai lonkka), sitten sarana ja
   lopuksi kärkiluu.
   - Sarana korjataan ensin kiertämällä luuta sen oman akselin ympäri, kunnes mutkan taso osuu saranaan. Käden tai jalan

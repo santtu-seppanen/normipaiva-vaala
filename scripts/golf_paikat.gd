@@ -7,6 +7,7 @@ extends Node3D
 ## maa(x, z) -> y ja target (pelaaja) annetaan ennen kutsuja. quiet = keskustelu auki: ei omia kuplia eikä uutta lyöntiä.
 
 const B := preload("res://scripts/build.gd")
+const Salkku := preload("res://scripts/sandels_salkku.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Mallit := preload("res://scripts/golf_mallit.gd")
@@ -71,7 +72,14 @@ func lyomapaikka(p: Vector2, suunta: Vector2) -> void:
 	var amp := ampari(kehys, true)
 	amp.position = Vector3(1.0, 0, 0.35)
 	amp.position.y = to_local(kehys.to_global(Vector3.ZERO)).y - _p3(p).y
-	joni = Looks.make(self, Looks.JONI)
+	# Rinkka on lyönnin ajan maassa ämpärin vieressä, etiketti katsojaan päin.
+	var look := Looks.JONI.duplicate()
+	look.erase("sandels")
+	joni = Looks.make(self, look)
+	var rinkka: Node3D = preload("res://scripts/porukan_varusteet.gd").rinkka(true)
+	kehys.add_child(rinkka)
+	rinkka.position = Vector3(1.05, amp.position.y + 0.206, -0.12)
+	rinkka.rotation.y = 0.5
 	_k_joni = B.bubble(joni, Vector3(0, 2.08, 0))
 	_lyo = Lyonti.new(joni, "rauta")
 	_lyo.aseta(_lyo_p, _lyo_s, func(q: Vector3) -> float: return maa.call(q.x, q.z))
@@ -276,14 +284,10 @@ func klubi(p: Vector2, etu: Vector2) -> Node3D:
 	for x: float in [0.12, 0.98]:
 		B.mesh(n, B.cyl(0.12, 0.125, 0.375, 14), Vector3(x, 0.332, 0.48), Color(0.42, 0.32, 0.22))
 	# Sandels-laatikot, ämpäri, mailat ja viikate.
-	for k in 3:
-		var l := Node3D.new()
-		n.add_child(l)
-		l.position = Vector3(-0.86 + 0.02 * k, 0.144 + 0.17 * k, 0.42)
-		l.rotation.y = 0.12 * (k - 1)
-		B.mesh(l, B.boxm(Vector3(0.4, 0.165, 0.27)), Vector3(0, 0.083, 0), Looks.SANDELS_BOX)
-		B.mesh(l, B.boxm(Vector3(0.403, 0.035, 0.273)), Vector3(0, 0.06, 0), Looks.SANDELS_GOLD)
-		B.mesh(l, B.boxm(Vector3(0.1, 0.07, 0.274)), Vector3(0, 0.115, 0), Looks.SANDELS_INK)
+	var pino := Salkku.pino()
+	n.add_child(pino)
+	pino.position = Vector3(-0.84, 0.144, 0.42)
+	pino.rotation.y = PI
 	var am := ampari(n, true)
 	am.position = Vector3(-0.42, 0.144, -0.45)
 	var i := 0

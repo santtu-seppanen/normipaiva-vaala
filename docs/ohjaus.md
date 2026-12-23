@@ -70,7 +70,7 @@
 | A / D | kierrä auki vuorokäsin; odota puristuksen yli |
 | F / Esc | anna Ramin hoitaa |
 
-| Karaoken laulupelissä (Siitari, Seppo on kova mies) | |
+| Karaokessa (kaikki paikat) | |
 |---|---|
 | Hiiri tai W / S | ääni ylös ja alas |
 | Välilyönti tai hiiren nappi (pohjassa) | laula; päästä irti ja hengitä |
