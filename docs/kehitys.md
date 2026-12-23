@@ -1998,6 +1998,8 @@ jokaisesta juhlinnasta ja rivi `RIEMU rajaus` (pään paikka ruudulla, hahmon pi
 `--scene=vaanto`: kädenvääntö; voiton ja häviön kuvat `_vaanto_*`, `_paukku_*` (käsi pöytään) ja `_tulos_*`. Joka vaiheessa
   tarkistetaan läpimenot (`tools/testit/vaanto.gd`): kädet, varret ja vartalo eivät mene pöydän kannen, tuoppien, kulhon,
   oman vartalon eivätkä toistensa läpi (`VÄÄNTÖ <vaihe>: ei läpimenoja` tai `TESTI VIKA`).
+  Väännön aikana tarkistetaan myös ote: kourat pari, sormenpäät toisen kämmenselällä (ei irti eikä sisällä) ja vasen nyrkki
+  tapin ympärillä. Otteen malli ja kulmat: [minipelien-grafiikka.md](minipelien-grafiikka.md).
 `--scene=kirjastoauto --nopea` (`tools/testit/kirjastoauto.gd`): kirjastoauto mökin pihatien päässä. Ohjelmallisella
 piirrolla `--nopea` on tarpeen: ilman sitä ajo ei valmistu aikarajassa. Ei tule tiistaina, ei ennen
 kauppa-autoa eikä illalla; keskiviikkona tulo (kuljettaja ratissa, ovi kiinni), pysäkki (ovi auki, Maire oven vieressä,
