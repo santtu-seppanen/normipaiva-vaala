@@ -5,6 +5,7 @@ extends Node3D
 const Mopo := preload("res://scripts/mopo.gd")
 const Asento := preload("res://tools/testit/asento.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Looks := preload("res://scripts/looks.gd")
 
 
 const Peli := preload("res://scripts/turnajaiset_game.gd")
@@ -15,14 +16,17 @@ const KUVAT := {"sivu": [Vector3(3.2, 1.2, 0.0), Vector3(0, 0.85, -0.1)], "edest
 
 var _cam: Camera3D
 var _out := "user://mopo_asento"
+var _look := {}  # kuljettajan ulkonäkö (tyhjä = oletus)
 
 
-## --osa=pappa|sportti|krossi|kyyti|ritari: vain yksi osa.
+## --osa=pappa|sportti|krossi|kyyti|ritari: vain yksi osa. --asu=nahkaliivi: kuljettajalla pelaajan asu (Looks.OUTFITS).
 func _ready() -> void:
 	var osa := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--osa="):
 			osa = a.trim_prefix("--osa=")
+		elif a.begins_with("--asu="):
+			_look = Looks.player(a.trim_prefix("--asu="))
 		elif not a.begins_with("--"):
 			_out = a
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -48,7 +52,7 @@ func _kuljettaja(osa: String) -> void:
 	var bike := Node3D.new()
 	add_child(bike)
 	Mopo.build_model(bike, tyyli, Mopo.MopoMalli.PUNAINEN, {"kori": osa == "pappa"})
-	var rider: Node3D = Mopo.make_rider(bike, {}, tyyli)
+	var rider: Node3D = Mopo.make_rider(bike, _look, tyyli)
 	var hahmot := [rider]
 	if osa == "kyyti":
 		hahmot.append(Mopo.make_passenger(bike, Mokki.SANTTU_LOOK))

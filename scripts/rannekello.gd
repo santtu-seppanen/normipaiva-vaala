@@ -228,7 +228,7 @@ static func _band(rad: PackedFloat32Array, w: float, t: float, wave := 0.0, wave
 			var p11: Vector3 = ring.call(k + 1, b[0], b[1])
 			var n := (p10 - p00).cross(p01 - p00).normalized()
 			for p in [p00, p11, p10, p00, p01, p11]:
-				st.set_normal(-n)
+				st.set_normal(n)
 				st.add_vertex(p)
 	return st.commit()
 
