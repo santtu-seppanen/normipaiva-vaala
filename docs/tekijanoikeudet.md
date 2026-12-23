@@ -145,6 +145,10 @@ Poliisien päähineet (`lakit.gd`) on tehty itse. Koppalakin esikuvina katsottu 
 of Finland (ei käytetty pelissä): `HKMS000005_km002ezb.jpg` ja `Mobile_police_in_action_1966_(JOKAVN4A2G58-1).tif`. Suikat on tehty
 käyttäjän kahdesta valokuvasta (2026-12-22), jotka eivät ole repossa. Leijonakilpi ja seppele on piirretty itse yksinkertaistettuina.
 
+Poliisin virkapuku (`virkapuku.gd`) on tehty itse. Lähteinä käytetty Poliisimuseon sivustoa Virkapukuhistoria (sisäasiainministeriön
+päätös 1057/1993, `https://www.virkapukuhistoria.fi/1990/1993-1057/`, ja paidat, `https://www.virkapukuhistoria.fi/paidat/`).
+Museon kuvia ei ole pelissä eikä repossa. Hihamerkki, laatat ja olkalaatat on piirretty itse yksinkertaistettuina.
+
 Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
 `Pajatso.JPG` (CC BY 4.0) ja `Payazzo.jpg` (CC BY-SA 4.0, molemmat Santeri Viinamäki), `Pajatso_Forum_Marinum.JPG`,
 `NSM_Prestige_2_Jukebox.jpg` ja `NSM_Prestige_2_Jukebox_2.jpg` (public domain). Malleissa ei ole valmistajien merkkejä.
