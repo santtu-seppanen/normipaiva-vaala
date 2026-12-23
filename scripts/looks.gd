@@ -65,7 +65,7 @@ static func player(which := "") -> Dictionary:
 				look.erase(k)
 			# Rähjäinen maamies kuten Uuno kyntämässä (viitekuva): rispaantunut valkoinen verkkopaita isoine repeämineen,
 			# ruskeat henkselit, tummat kuluneet työhousut, tuprukka vaalea tukka, nokinen iho, ei ketjua.
-			look.merge({"shirt": Color(0.88, 0.86, 0.8), "net_shirt": true, "shirt_puff": 0.006, "suspenders": true,
+			look.merge({"shirt": Color(0.88, 0.86, 0.8), "net_shirt": true, "shirt_puff": 0.006, "suspenders": true, "tuck": true, "paita": "verkko",
 				"strap_col": Color(0.26, 0.19, 0.13), "grime": 0.8,
 				"pants": Color(0.2, 0.21, 0.25), "jeans": true, "belt_y": 0.99, "pants_puff": 0.016,
 				"shoes": Color(0.3, 0.2, 0.12), "shoe": "tyokenka", "stripes": false, "shine": 0.0, "hair": "Hair_SimpleParted",

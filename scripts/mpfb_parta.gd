@@ -312,6 +312,9 @@ static func _tee(iho: ArrayMesh, silmat: MeshInstance3D, tyyli: String) -> Array
 		0.0035: ik.slice(0, pohjan + yhden * int(t.karvoja * 0.4)),
 		0.012: ik.slice(0, pohjan + yhden * int(t.karvoja * 0.12)),
 	}
+	for raja: float in lods.keys():  # lyhyt parta: karsittu versio ei ole kokonaista pienempi
+		if (lods[raja] as PackedInt32Array).size() >= ik.size():
+			lods.erase(raja)
 	var me := ArrayMesh.new()
 	me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
 	# Juuret ihossa: ilmeet.gd _parran_verkko hakee niillä suun ja poskien liikkeen.
