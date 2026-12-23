@@ -176,10 +176,10 @@ func _aamu() -> void:
 		await get_tree().process_frame
 
 
-func _maa(p: Vector3) -> float:
+func _maa(p: Vector3) -> Vector3:
 	var l := _v.to_local(p)
 	var y: float = _rata.maa(l.x, l.z) if _rata != null else _v.h(l.x, l.z) + (_v.LIFT_ASPHALT if _v.drive_code(l) == _v.ROAD else 0.0)
-	return _v.to_global(Vector3(l.x, y, l.z)).y
+	return _v.to_global(Vector3(l.x, y, l.z))
 
 
 func _ovi() -> void:

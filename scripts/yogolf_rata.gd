@@ -16,6 +16,7 @@ const TIE := [Vector2(8110.0, -5909.0), Vector2(8140.0, -5932.0), Vector2(8192.0
 const AUTOT := [["lada", Color(0.75, 0.2, 0.14), 62.0, 1.0], ["volvo_farmari", Color(0.86, 0.85, 0.8), 96.0, -1.0],
 	["saab", Color(0.2, 0.34, 0.26), 131.0, 1.0], ["pony", Color(0.82, 0.68, 0.24), 166.0, -1.0], ["lada", Color(0.62, 0.66, 0.7), 193.0, 1.0]]
 const LAITA := 4.9  # auton keskilinja tien keskeltä
+const NURMI := 0.022  # torikauppiaan tekonurmen paksuus: pallo ja kengät ovat sen päällä
 
 var vaala: Node3D
 var autot: Array = []
@@ -32,6 +33,12 @@ func rakenna_yo(vl: Node3D) -> void:
 	for a: Array in AUTOT:
 		_auto(a)
 	_katuvalot()
+
+
+## Tekonurmi torin pinnan päällä; reuna loivenee 15 cm:n matkalla.
+func maa(x: float, z: float) -> float:
+	var v := vayla(0)
+	return super(x, z) + NURMI * (1.0 - smoothstep(v.griini, v.griini + 0.15, Vector2(x, z).distance_to(v.kuppi)))
 
 
 ## Pinnan korkeus: asfaltti on kartassa maaston yläpuolella (vaala.gd LIFT_ASPHALT, _build_tori), ja pallo, jalat ja tekonurmi
@@ -94,14 +101,14 @@ func _yo_tii() -> void:
 func _yo_griini() -> void:
 	var v := vayla(0)
 	var c: Vector2 = v.kuppi
-	_kiekko(c, float(v.griini) / 1.2, 1.0, "Griini1", 0.022)
-	var y := maa(c.x, c.y) + 0.022
+	_kiekko(c, float(v.griini) / 1.2, 1.0, "Griini1", 0.003)
+	var y := maa(c.x, c.y)
 	var k := Mallit.kuppi()
 	k.position = Vector3(c.x, y, c.y)
 	add_child(k)
 	var l := Mallit.lippu(19, Color(0.86, 0.16, 0.12))
 	l.name = "Lippu1"
-	l.position = Vector3(c.x, y - 0.02, c.y)
+	l.position = Vector3(c.x, y - NURMI, c.y)
 	add_child(l)
 	_viirit.append(l.get_node("Viiri"))
 	var valo := OmniLight3D.new()  # Zabukin mainosvalo torille: griini näkyy tiiltä asti

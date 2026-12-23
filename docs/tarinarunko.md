@@ -374,8 +374,8 @@ näytöksessä II, kuten avainten välianimaatio lupaa).
 
 Päätetty 22.12.2026. Kun mopo on saatu, Neittävällä ei ole tarinassa muuta kuin Santun hommia ja Kaisuan töitä. Joni ja Esa
 antavat syyn palata: korjattu tynnyrisauna saa vakioporukan, ja porukasta tulee sankarin ensimmäiset omat kaverit Santun
-jälkeen. Juoni kulkee Vaalan lukujen rinnalla eikä estä niitä. Salaiseen loppuun 7 (Paapelin isäntä) se vaaditaan, kun
-Neittävän Open on tehty (vaihe 3); siihen asti lopun ehto on ennallaan.
+jälkeen. Juoni kulkee Vaalan lukujen rinnalla eikä estä niitä. Salaiseen loppuun 7 (Paapelin isäntä) vaaditaan pelattu
+Neittävän Open (`rikos/muutto_kajaani.gd`). Kaikki neljä vaihetta on tehty (23.12.2026); sisältö: [pelin-sisalto.md](pelin-sisalto.md).
 
 - **Joni** on golfari (hcp 26): valkoinen pikee, vaaleat chinot ja selässä Sandels-laatikosta tehty rinkka. Puhelias, haaveilee
   isoista, ahne kisoissa.
@@ -395,7 +395,9 @@ Neittävän Open on tehty (vaihe 3); siihen asti lopun ehto on ennallaan.
 
 **Osa B: Vaalan tuparit** (avautuu, kun kämppään on muutettu ja porukka on tuttu):
 
-1. **Kutsu** kämpän puhelimesta tai laavulla; vieraat haetaan mopolla yksi kerrallaan, Joni rinkka selässä.
+1. **Kutsu** kämpän puhelimesta tai laavulla; Joni haetaan mopolla rinkka selässä. *Muutos suunnitelmaan (23.12.2026): alun perin
+   molemmat piti hakea yksi kerrallaan. Toinen samanlainen ajo olisi ollut toistoa, joten Esa ei istu moottorin päälle, vaan
+   oikaisee suon yli ja on kämpän ovella ennen mopoa.*
 2. **Ilta kämpässä** riippuu kämpästä: Kiertotiellä naapuri koputtaa seinään ja meteli syö takuuta, matkustajakodissa vieraat
    hiipivät emännän ohi, aseman kämpälle tulevat mopopojat kutsumatta ja Roivainen voi ratsata.
 3. **Siitari:** kolmen miehen karaoke. Esa laulaa vasta kolmannen kaljan jälkeen.
@@ -464,7 +466,7 @@ Tarkistetaan ylhäältä alas, ja ensimmäinen täyttyvä valitaan. Jokainen lop
 | 4 | **Harmaa mies** | tie harmaa, Helena ≥ 60 | Yhteinen kämppä, koju torilla. Helena katsoo kassalaatikkoa pitkään: "Mistä nää tavarat oikein tulee?" Elämä on uomissaan, melkein. Santtu tulee tupaantuliaisiin, mutta jättää kahvit kesken. |
 | 5 | **Yksin Kajaanissa** | kaikki muu: Helena < 60 (tai lähti), tai puhdas tie ilman Santun luottamusta 70 | Yksiö, työvuoro tehtaalla, illalla puhelu Santulle. "Ens lauantaina saunaan?" Hiljainen, mutta toiveikas: Helena ohittaa kadulla ja hymyilee. |
 | 6 | **Normipäivä** | tie puhdas, Helena ≥ 60, Santun luottamus ≥ 70 | Lauantai: muuttokuorma Talbotissa, Masa ajaa, Santtu tuo savukalaa. Illalla kerrostalon saunassa sankari näyttää Helenalle uuden pelinsä, jossa Helena on mukana. Helena: "No, ihan näytän ittelleni." Paras loppu. |
-| 7 | **Paapelin isäntä** (salainen) | luottamus 100, tynnyrisauna ja kaikki Paapelin legendat (savusauna, tynnyrisauna, mökkibileet), Helena ≥ 80; tarkistetaan ennen 6:ta | Muuttoaamuna Santtu ilmoittaa lähtevänsä siskonsa luo Ouluun ja ojentaa mökin avaimet. Valinta: Kajaani (loppu 6) tai jäädä. Jäädessä Helena muuttaa Paapeliin, ja sankarista tulee se, joka istuu kannolla kahvikupin kanssa. |
+| 7 | **Paapelin isäntä** (salainen) | luottamus 100, tynnyrisauna, pelattu Neittävän Open ja kaikki Paapelin legendat (savusauna, tynnyrisauna, mökkibileet), Helena ≥ 80; tarkistetaan ennen 6:ta | Muuttoaamuna Santtu ilmoittaa lähtevänsä siskonsa luo Ouluun ja ojentaa mökin avaimet. Valinta: Kajaani (loppu 6) tai jäädä. Jäädessä Helena muuttaa Paapeliin, ja sankarista tulee se, joka istuu kannolla kahvikupin kanssa. |
 
 Loppujen 1–3 jälkeen jatko alkaa Paapelista: velka on nollattu ja kuumuus 0, ja vain päiväkirja muistaa.
 Salaisen lopun ehdot sisältävät 6:n ehdot, joten se tarkistetaan ennen 6:ta (Santun avaimet ensin, sitten valinta);
