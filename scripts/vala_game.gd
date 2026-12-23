@@ -4,9 +4,10 @@ extends Node3D
 ## Kehys: +X rivin suunta, +Z eteen (lipputankoihin ja komentajaan päin); rivistö seisoo origossa kasvot +Z:aan.
 ## Kaksi seitsemän miehen riviä maastopuvuissa (pelaaja eturivissä viides vasemmalta), komentaja puhujanpöntössä, valan
 ## esilukija, lippuvartio Suomen lipun kanssa ja omaiset katsomossa rivistön takana (Reiska mukana).
-## Kulku: (1) ASENTO-komento, (2) komentajan puhe: pysy asennossa tuulenpuuskissa (vasen/oikea korjaa huojuntaa, mittari
-## alhaalla) ja pidätä nauru, kun vierustoveri kuiskii (taakse-näppäin), (3) vala: esilukija lukee säkeen ja joukko toistaa,
-## toiminto pidetään pohjassa vain joukon vuorolla, (4) KÄÄNNÖS VASEMPAAN – PÄIN ja TAHDISSA – MARS (osasto marssii
+## Kulku: (1) ASENTO-komento ja komentajan tervehtiminen (KATSE OIKEAAN – PÄIN, komentaja vie käden lakkiin, KATSE ETEEN –
+## PÄIN), (2) komentajan puhe: pysy asennossa tuulenpuuskissa (vasen/oikea korjaa huojuntaa, mittari
+## alhaalla) ja pidätä nauru, kun vierustoveri kuiskii (taakse-näppäin), (3) LAKKI – PÄÄSTÄ ja vala: esilukija lukee säkeen ja joukko toistaa,
+## toiminto pidetään pohjassa vain joukon vuorolla, (4) LAKKI – PÄÄHÄN, KÄÄNNÖS VASEMPAAN – PÄIN ja TAHDISSA – MARS (osasto marssii
 ## kenttälounaalle +X:ään, poispäin lippuvartiosta).
 ## Komentojen muoto ja vastausaika kuten sulkeiset_game.gd (valmistava osa, toimeenpano-osa, 1,3 s).
 ## Asennot Sulkeisjärjestysoppaan mukaan moduulista sulkeis.gd (docs/sulkeisjarjestys.md): rivistö levossa ja asennossa,
@@ -135,7 +136,7 @@ func _ready() -> void:
 	_cam.current = true
 	_build_hud()
 	_narrate("Kertausharjoituksen osasto seisoo valajoukon jatkona. Tee, mitä komennetaan.", 4.0)
-	_after(3.6, func() -> void: _command("", "ASENTO!", "interact", "asento", _begin_puhe))
+	_after(3.6, func() -> void: _command("", "ASENTO!", "interact", "asento", _begin_tervehdys))
 
 
 # --- Lavastus -------------------------------------------------------------------------------------------------------
@@ -161,11 +162,12 @@ func _build_people() -> void:
 				base = {"skin": Color(1.0, 0.92, 0.84), "hair": "Hair_Buzzed", "hair_color": Looks.PLAYER_HAIR, "height": 1.8, "belly": 0.75,
 					"sag": 1.0, "beard": true}
 			var ch := _soldier(base)
-			Sotilas.cap(ch)
+			var lakki := Sotilas.cap(ch)
 			ch.position = Vector3(_x(c), 0, -r * DZ)
 			ch.rotation.y = PI  # kasvot +Z (komentajaan ja lippuihin)
 			_people.append(ch)
 			var su := Sulkeis.new(ch, {"aani": i == ME, "askel": STEP})
+			su.lakki = lakki
 			su.lepo(true)
 			_sul.append(su)
 	# Komentaja (eversti) puhujanpöntössä ja valan esilukija: maastopuku ja baretti, kasvot -Z (rivistöön).
@@ -373,6 +375,17 @@ func _do(i: int, mv: String) -> void:
 			su.kaannos(-PI * 0.5)
 		"vas":
 			su.kaannos(PI * 0.5)
+		"katse_oik":
+			# Katse komentajaan: kulma lasketaan sotilaan paikasta (eri kohdissa riviä eri kulma).
+			var c: Node3D = _people[i]
+			var v := KOMENTAJA - c.position
+			su.katse(wrapf(atan2(-v.x, -v.z) - c.rotation.y, -PI, PI))
+		"katse_eteen":
+			su.katse_eteen()
+		"lakki_pois":
+			su.lakki_paasta()
+		"lakki_paahan":
+			su.lakki_paahan()
 		"mars":
 			if i == ME and not _marssii:
 				_marssii = true
@@ -382,22 +395,24 @@ func _do(i: int, mv: String) -> void:
 
 # --- Komennot -------------------------------------------------------------------------------------------------------
 
-func _command(valm: String, toim: String, key: String, move: String, next: Callable) -> void:
+## kuka: komennon antaja (oletus komentaja; komentajalle tehtävän kunnianosoituksen komentaa esilukija, kapteeni).
+func _command(valm: String, toim: String, key: String, move: String, next: Callable, kuka: Node3D = null) -> void:
 	if _ended:
 		return
 	phase = "komento"
-	_cmd = {"valm": valm, "toim": toim, "key": key, "move": move, "tila": "valmistava", "t": 0.0, "answered": false, "next": next}
+	_cmd = {"valm": valm, "toim": toim, "key": key, "move": move, "tila": "valmistava", "t": 0.0, "answered": false, "next": next,
+		"kuka": kuka if kuka != null else _komentaja}
 	if valm == "":
 		_execute()
 		return
-	_speak(_komentaja, valm, 2.2)
+	_speak(_cmd.kuka, valm, 2.2)
 	_after(rng.randf_range(1.0, 1.7), _execute)
 
 
 func _execute() -> void:
 	if _ended or _cmd.is_empty():
 		return
-	_speak(_komentaja, ("%s %s" % [_cmd.valm, _cmd.toim]).strip_edges(), 1.6)
+	_speak(_cmd.kuka, ("%s %s" % [_cmd.valm, _cmd.toim]).strip_edges(), 1.6)
 	Sfx.play("whoosh", -14.0, 0.7)
 	_cmd.tila = "toimeenpano"
 	_cmd.t = _t
@@ -477,6 +492,25 @@ func set_voice(on: bool) -> void:
 	_ext_voice = on
 
 
+# --- Komentajan tervehtiminen -----------------------------------------------------------------------------------------
+
+## Sulkeisjärjestysopas 2.13: kaikki kääntävät katseen komentajaan, komentaja vie käden lakkiin ja tervehtii, joukko vastaa.
+## Että valassa tervehditään näin ja kapteeni komentaa, on pelin oma järjestys.
+func _begin_tervehdys() -> void:
+	if _ended:
+		return
+	_command("HUOMIO, KATSE OIKEAAN –", "PÄIN!", "right", "katse_oik", func() -> void:
+		_muut[0].tervehdi()
+		_after(0.5, func() -> void: _speak(_komentaja, "Hyvää päivää, alokkaat ja reserviläiset!", 2.0))
+		_after(2.7, func() -> void:
+			_speak(_people[ME], "HYVÄÄ PÄIVÄÄ, HERRA EVERSTI!", 1.8)
+			_snd[1].play())
+		_after(4.7, func() -> void:
+			_snd[1].stop()
+			_command("KATSE ETEEN –", "PÄIN!", "forward", "katse_eteen", _begin_puhe, _esilukija)
+			_after(1.6, func() -> void: _muut[0].kasi_alas())), _esilukija)
+
+
 # --- Puhe: asento tuulessa ----------------------------------------------------------------------------------------
 
 func _begin_puhe() -> void:
@@ -495,7 +529,7 @@ func _begin_puhe() -> void:
 		_after(8.5 + k * 10.5 + rng.randf_range(0.0, 2.0), func() -> void:
 			if phase == "puhe":
 				_start_giggle(k))
-	_after(PUHE_S, _begin_vala)
+	_after(PUHE_S, _ennen_valaa)
 
 
 func _start_giggle(k: int) -> void:
@@ -545,15 +579,22 @@ func _axis() -> float:
 
 # --- Vala -----------------------------------------------------------------------------------------------------------
 
-func _begin_vala() -> void:
+## Lakki pois päästä ennen valaa (2.8). Että vala vannotaan paljain päin, on yleinen käytäntö, ei sulkeisjärjestysoppaasta.
+func _ennen_valaa() -> void:
 	if _ended:
 		return
-	phase = "vala"
 	sway = 0.0
 	sway_v = 0.0
 	wind = 0.0
 	_giggle = {}
 	_dust.emitting = false
+	_command("LAKKI –", "PÄÄSTÄ!", "back", "lakki_pois", _begin_vala)
+
+
+func _begin_vala() -> void:
+	if _ended:
+		return
+	phase = "vala"
 	_speak(_komentaja, "Valan esilukija, kapteeni Tolonen.", 2.4)
 	_narrate("Esilukija lukee säkeen, joukko toistaa. Huuda vain joukon vuorolla.", 4.5)
 	var t := 3.2
@@ -621,8 +662,9 @@ func _end_vala() -> void:
 	Sfx.palaute("onnistuminen")
 	phase = "komento"
 	_after(2.0, func() -> void:
-		_command("KÄÄNNÖS VASEMPAAN –", "PÄIN!", "left", "vas", func() -> void:
-			_command("TAHDISSA –", "MARS!", "forward", "mars", _begin_marssi)))
+		_command("LAKKI –", "PÄÄHÄN!", "back", "lakki_paahan", func() -> void:
+			_command("KÄÄNNÖS VASEMPAAN –", "PÄIN!", "left", "vas", func() -> void:
+				_command("TAHDISSA –", "MARS!", "forward", "mars", _begin_marssi))))
 
 
 func _begin_marssi() -> void:
@@ -764,7 +806,7 @@ func _apply(_delta: float) -> void:
 		for i in _people.size():
 			if i != ME:
 				(_people[i] as Node3D).rotation.z = sin(_t * 0.9 + i * 1.7) * 0.012 + wind * 0.015
-	elif phase == "vala":
+	elif phase in ["vala", "komento"]:
 		for ch: Node3D in _people:
 			ch.rotation.z = move_toward(ch.rotation.z, 0.0, 0.01)
 	_flag.rotation.y = -0.5 * wind + sin(_t * 3.1) * (0.08 + 0.1 * absf(wind))
@@ -785,8 +827,8 @@ func _hint_text() -> String:
 			return "%s jatka" % Settings.cap("interact")
 		"marssi":
 			return ""
-	return "%s asento   %s käännös   %s tahdissa mars   %s lopeta" % [Settings.cap("interact"), Settings.pair("left", "right"), Settings.cap("forward"),
-		Settings.cap("mount")]
+	return "%s asento   %s käännös / katse   %s katse eteen / mars   %s lakki   %s lopeta" % [Settings.cap("interact"), Settings.pair("left", "right"),
+		Settings.cap("forward"), Settings.cap("back"), Settings.cap("mount")]
 
 
 # --- Kamera ---------------------------------------------------------------------------------------------------------
