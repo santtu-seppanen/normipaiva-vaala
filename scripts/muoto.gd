@@ -44,6 +44,20 @@ func solmu(parent: Node3D, nimi := "") -> MeshInstance3D:
 	return mi
 
 
+## Toisen Muodon osat tähän kuvattuina: kuvaus(piste, normaali) -> [piste, normaali], esim. litteä merkki kaarevalle pinnalle.
+func liita(m: RefCounted, kuvaus: Callable) -> void:
+	for mat: Material in m._jarj:
+		var o := _pinta(mat)
+		var v: PackedVector3Array = m._osat[mat][0]
+		var n: PackedVector3Array = m._osat[mat][1]
+		var v2: PackedVector3Array = o[0]
+		var n2: PackedVector3Array = o[1]
+		for i in v.size():
+			var q: Array = kuvaus.call(v[i], n[i])
+			v2.append(q[0])
+			n2.append(q[1])
+
+
 # --- Perusosat ------------------------------------------------------------------------------------------------------
 
 ## Kolmio, jonka etupuoli on normaalin n puolella (Godotissa etupuoli = kärjet myötäpäivään katsojasta).
@@ -60,8 +74,8 @@ static func _kolmio(o: Array, a: Vector3, b: Vector3, c: Vector3, na: Vector3, n
 
 ## Ruudukko: g[i] on rengas (PackedVector3Array, kaikissa sama pistemäärä). Rengas kiertyy umpeen, ja kierto_i sulkee myös
 ## polun (rengas, kehä). Ulkopuoli päätellään renkaan kiertosuunnasta polun suuntaan nähden. Normaali on niiden viereisten
-## tahkojen keskiarvo, joiden kulma tahkoon on alle taite.
-func hila(g: Array, mat: Material, kierto_i := false, taite := TAITE) -> void:
+## tahkojen keskiarvo, joiden kulma tahkoon on alle taite. raita = toinen materiaali: kaksi riviä mat, kaksi raita jne.
+func hila(g: Array, mat: Material, kierto_i := false, taite := TAITE, raita: Material = null) -> void:
 	var ni := g.size()
 	var nj: int = (g[0] as PackedVector3Array).size()
 	var r: Array = []
@@ -92,6 +106,8 @@ func hila(g: Array, mat: Material, kierto_i := false, taite := TAITE) -> void:
 	var raja := cos(deg_to_rad(taite))
 	var o := _pinta(mat)
 	for i in fi:
+		if raita != null:
+			o = _pinta(raita if (i / 2) % 2 == 1 else mat)
 		var a: PackedVector3Array = r[i]
 		var b: PackedVector3Array = r[(i + 1) % ni]
 		for j in nj:
@@ -157,8 +173,8 @@ static func soikio(kesk: Vector3, x: Vector3, y: Vector3, n := 16, eks := 2.0, y
 
 
 ## Kappale poikkileikkauksista (renkaat samassa järjestyksessä), päädyt umpeen.
-func loft(renkaat: Array, mat: Material, paadyt := true, taite := TAITE) -> void:
-	hila(renkaat, mat, false, taite)
+func loft(renkaat: Array, mat: Material, paadyt := true, taite := TAITE, raita: Material = null) -> void:
+	hila(renkaat, mat, false, taite, raita)
 	if paadyt:
 		for e in [0, renkaat.size() - 1]:
 			var r: PackedVector3Array = renkaat[e]
