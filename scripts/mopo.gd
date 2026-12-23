@@ -23,6 +23,8 @@ const ACCEL := 3.4
 const BRAKE := 9.0
 const DRAG := 0.9
 const STEER_SPEED := 1.9
+const AKSELIVALI := 1.18  # m, etu- ja taka-akselin väli (mopo_malli.gd ETU ja TAKA)
+const OHJAUS_MAX := 0.36  # rad, etupään suurin kulma: isommalla ulkokaarteen ranne ylittää nivelrajan
 const GRAVITY := 20.0
 const SLOPE := 5.0
 
@@ -51,6 +53,7 @@ var _bump_t := 0.0
 var _code := Vaala.ROAD
 var _sway_t := 0.0
 var _steer_lag := 0.0
+var _ohjaus := 0.0  # etupään kulma, rad (+ = vasemmalle)
 var _yank := 0.0
 var _yank_t := 4.0
 var _wobble := 0.0  # horjunta ojassa kännissä; 1 = kaatuu
@@ -136,8 +139,8 @@ func set_kamera(on: bool, rec := false) -> void:
 		B.mesh(_kamera, B.cyl(0.024, 0.024, 0.004, 14), Vector3(0, 0.025, -0.147), Color(0.15, 0.2, 0.35), Vector3(90, 0, 0))  # linssi
 		B.mesh(_kamera, B.boxm(Vector3(0.03, 0.03, 0.05)), Vector3(0.0, 0.085, 0.04), black)  # etsin
 		_rec_valo = B.mesh(_kamera, B.sphere(0.008, 6), Vector3(0.03, 0.06, -0.08), Color(0.3, 0.05, 0.05))
-		_kamera.position = Vector3(0, 1.1, -0.47)
-		_visual.add_child(_kamera)
+		_kamera.position = Vector3(0, 1.1, -0.47) - MopoMalli.KEULA
+		_visual.get_node("Keula").add_child(_kamera)  # kääntyy tangon mukana
 	elif not on and _kamera != null:
 		_kamera.queue_free()
 		_kamera = null
@@ -330,6 +333,11 @@ func _physics_process(delta: float) -> void:
 	_visual.position.y = lerpf(_visual.position.y, bump, 1.0 - exp(-14.0 * delta))
 	for w in _wheels:
 		w.rotation.x -= speed * delta / 0.3
+	if not car:
+		# Etupään kulma sen mukaan, kuinka jyrkkää kaarta mopo ajaa; paikallaan tanko kääntyy ohjauksen mukana.
+		var kaarre := steer * STEER_SPEED * lerpf(1.0, 0.6, clampf(absf(speed) / MAX_SPEED, 0.0, 1.0)) / maxf(absf(speed), 3.0)  # 1/m
+		_ohjaus = lerpf(_ohjaus, clampf(atan(AKSELIVALI * kaarre), -OHJAUS_MAX, OHJAUS_MAX), 1.0 - exp(-8.0 * delta))
+		MopoMalli.kaanna(_visual, _ohjaus)
 	for w in _car_wheels:
 		w.rotation.x -= speed * delta / 0.34
 	_pose_rider()
@@ -503,13 +511,20 @@ func _pose_rider() -> void:
 static func tartu(ch: Node3D, lr: String) -> void:
 	var s := -1.0 if lr == "_l" else 1.0
 	var inv := ch.transform.affine_inverse()
-	Ote.tartu(ch, lr, MopoMalli.OTE_R, inv * (MopoMalli.OTE * Vector3(s, 1, 1)), inv.basis * Vector3.RIGHT, inv.basis * OTE_KAMMEN,
-		inv.basis * Vector3.FORWARD, inv * Vector3(0.62 * s, 1.08, 0.05))
+	var k := inv * MopoMalli.etupaa(ch.get_parent())  # käännetty tanko vie kädet mukanaan
+	Ote.tartu(ch, lr, MopoMalli.OTE_R, k * (MopoMalli.OTE * Vector3(s, 1, 1)), k.basis * Vector3.RIGHT, k.basis * OTE_KAMMEN,
+		k.basis * Vector3.FORWARD, inv * Vector3(0.62 * s, 1.08, 0.05))
 
 
-## Kädet tangolle ja jalat jalkatapeille (IK kuten pyörällä).
+## Kädet tangolle ja jalat jalkatapeille (IK kuten pyörällä). Kun tanko kääntyy, hartiat kiertyvät ja vartalo kumartuu
+## sen mukana: muuten ulkokaarteen käsi ei yllä kahvaan.
 static func pose_rider(_rider: Node3D) -> void:
 	var inv := _rider.transform.affine_inverse()
+	var kulma := MopoMalli.kulma(_rider.get_parent())
+	if not is_equal_approx(kulma, _rider.get_meta("ohjaus", 0.0)):
+		_rider.set_meta("ohjaus", kulma)
+		_rider.set_override("spine_02", Vector3.RIGHT, -0.35 * absf(kulma))  # spine_01 on etukumarassa jo nivelrajan lähellä
+		_rider.set_override("spine_03", Vector3.UP, 0.8 * kulma)
 	# Jalkapohja vaakaan tapin päälle: nilkan korkeus pohjasta lepoasennosta.
 	var sk: Skeleton3D = _rider.skeleton
 	var nilkka: float = (_rider.model.transform * sk.transform * sk.get_bone_global_rest(sk.find_bone("foot_l")).origin).y

@@ -104,5 +104,5 @@ func _vika(s: String) -> void:
 func _kuva(polku: String) -> void:
 	for i in 3:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await load("res://tools/testit/ruutu.gd").piirra(self)
 	get_viewport().get_texture().get_image().save_png(polku)

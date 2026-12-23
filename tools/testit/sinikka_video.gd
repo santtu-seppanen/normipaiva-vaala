@@ -253,7 +253,7 @@ func _stills() -> void:
 			var dbg: bool = k == 1.0  # hyllyntäpainot väreinä (magenta rinta, syaani vatsa, vihreä pakara)
 			if dbg:
 				ch.body_mat.set_shader_parameter("jiggle_debug", true)
-			await RenderingServer.frame_post_draw
+			await load("res://tools/testit/ruutu.gd").piirra(self)
 			var f: String = out.path_join("kuva_%s.png" % name)
 			var img := cam.get_viewport().get_texture().get_image()
 			img.save_png(f)
@@ -270,8 +270,8 @@ func _stills() -> void:
 					who.body_mat.set_shader_parameter("jiggle_" + part, Vector3.ZERO)
 					for m: ShaderMaterial in who.jig_mats:  # MPFB: tiukka yläosa hyllyy rungon mukana
 						m.set_shader_parameter("jiggle_" + part, Vector3.ZERO)
-				await RenderingServer.frame_post_draw
-				await RenderingServer.frame_post_draw
+				await load("res://tools/testit/ruutu.gd").piirra(self)
+				await load("res://tools/testit/ruutu.gd").piirra(self)
 				var ilman := _crop(cam.get_viewport().get_texture().get_image(), who)
 				for part in keep:
 					who.body_mat.set_shader_parameter("jiggle_" + part, keep[part])

@@ -198,7 +198,7 @@ func _tapaukset(ch: Node3D, rig: String, kuvat: bool) -> void:
 					cam.look_at_from_position(cc + dir * size * 1.6, cc, Vector3.UP)
 					for k in 2:
 						await get_tree().process_frame
-					await RenderingServer.frame_post_draw
+					await load("res://tools/testit/ruutu.gd").piirra(self)
 					imgs.append(get_viewport().get_texture().get_image())
 		print("TAPAUS %s %s: %s" % [rig, nimi, " | ".join(rivi)])
 		if kuvat:
@@ -315,7 +315,7 @@ func _syonti(ch: Node3D, rig: String, kuvat: bool) -> void:
 						cam.look_at_from_position(cc + dir * 1.1 + Vector3(0, 0.1, 0), cc, Vector3.UP)
 						for k in 2:
 							await get_tree().process_frame
-						await RenderingServer.frame_post_draw
+						await load("res://tools/testit/ruutu.gd").piirra(self)
 						imgs.append(get_viewport().get_texture().get_image())
 			print("SYÖNTI %s %s %s: %s" % [rig, ruoka, "haukku" if e > 0.5 else "lepo", " | ".join(rivi)])
 			if kuvat:

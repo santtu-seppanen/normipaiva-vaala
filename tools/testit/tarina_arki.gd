@@ -268,7 +268,7 @@ func _kuva(nimi: String) -> void:
 			main._hud.visible = true
 			await get_tree().process_frame
 			await get_tree().process_frame
-			await RenderingServer.frame_post_draw
+			await load("res://tools/testit/ruutu.gd").piirra(self)
 			var polku: String = arg.substr(7).get_base_dir().path_join("ta_%s.png" % nimi)
 			(await load("res://tools/testit/ruutu.gd").otos(self)).save_png(polku)
 			main._testi_hud = false

@@ -54,7 +54,7 @@ func _run() -> void:
 			cam.look_at_from_position(hub + suunnat[i], hub + Vector3(0, 0, 0.1))
 			for k in 2:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
+			await load("res://tools/testit/ruutu.gd").piirra(self)
 			var s := get_viewport().get_texture().get_image()
 			var kork := s.get_height()
 			if img == null:

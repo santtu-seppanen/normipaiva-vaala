@@ -89,7 +89,7 @@ func run() -> void:
 		cam.make_current()
 		for i in 6:
 			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
+		await load("res://tools/testit/ruutu.gd").piirra(self)
 		var path := "user://parkit_zabuki.png"
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--shot="):
@@ -120,7 +120,7 @@ func run() -> void:
 				pt.tick(false)
 			for i in 6:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
+			await load("res://tools/testit/ruutu.gd").piirra(self)
 			var path3 := "user://parkit_zabuki_%s.png" % v[0]
 			for a in OS.get_cmdline_user_args():
 				if a.begins_with("--shot="):

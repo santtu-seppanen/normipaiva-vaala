@@ -82,16 +82,17 @@ func _mitat(tyyli: String, m: Node3D, pyorat: Array[Node3D], ms: int) -> void:
 	for n in m.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		pintoja += mi.mesh.get_surface_count()
+		var tf := m.global_transform.affine_inverse() * mi.global_transform
 		for i in mi.mesh.get_surface_count():
 			kolmioita += (mi.mesh as ArrayMesh).surface_get_array_len(i) / 3
-		var b := m.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
-		raja = b if raja.size == Vector3.ZERO else raja.merge(b)
+			for v: Vector3 in mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:  # pisteistä: käännetyn etupään AABB olisi liian iso
+				raja = AABB(tf * v, Vector3.ZERO) if raja == AABB() else raja.expand(tf * v)
 	print("MOPO %s: %d ms, %d kolmiota, %d pintaa, koko %s, ala %.3f" % [tyyli, ms, kolmioita, pintoja, raja.size.snapped(Vector3.ONE * 0.01), raja.position.y])
 	if raja.position.y < -0.01 or raja.position.y > 0.02:
 		_vika("%s: alin piste %.3f m, piti olla maassa" % [tyyli, raja.position.y])
-	if pyorat[0].position != Malli.ETU or pyorat[1].position != Malli.TAKA:
+	if not (Malli.etupaa(m) * Malli.ETU).is_equal_approx((m.get_node("Keula") as Node3D).transform * pyorat[0].position) or pyorat[1].position != Malli.TAKA:
 		_vika("%s: pyörien akselit %s %s" % [tyyli, pyorat[0].position, pyorat[1].position])
-	var kahvat: AABB = (m.get_node("Kahvat") as MeshInstance3D).get_aabb()
+	var kahvat: AABB = (m.get_node("Keula/Kahvat") as MeshInstance3D).get_aabb()
 	if absf(kahvat.end.x - Malli.KAHVA.x) > 0.01 or absf(kahvat.get_center().y - Malli.KAHVA.y) > 0.01 or absf(kahvat.get_center().z - Malli.KAHVA.z) > 0.01:
 		_vika("%s: kahvat %s" % [tyyli, kahvat])
 	var penkki := _pinta_y(m.get_node("Penkki"), Vector2(0.0, 0.25))
