@@ -1713,6 +1713,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Keskuskoulu sai ilmakuvien mukaiset ruskeat aumakatot.
 - **Kartat:** tutka ja paperikartta (M) näyttävät leivotun Kajaanin kartan (`assets/kajaani/kartta.png`, 1 px = 1 m;
   J = asema, T = Pitkä Taneli). Katuvalot ja kadunnimikyltit.
+  Katuvalot palavat Kajaanissa ja Vaalantiellä illalla ja yöllä (noin klo 22–5, `katuvalot.gd`).
 - **Ihmiset ja liikenne:** 70 kävelijää jalkakäytävillä ja poluilla (keskustassa tiheämmin, osa pareittain, joukossa
   lapsia, 90-luvun vaatteet), torin kauppiaat ja asiakkaat sekä 22 liikkuvaa autoa ja pakettiautoa katuverkossa
   (`traffic_car.gd setup_graph`: OSM-autokatujen pisteet solmuina, risteyksissä satunnainen suunta, oikea kaista,

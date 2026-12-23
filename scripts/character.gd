@@ -32,6 +32,7 @@ const MpfbParta := preload("res://scripts/mpfb_parta.gd")
 const PentinAsu := preload("res://scripts/pentin_asu.gd")
 const Otsatukka := preload("res://scripts/otsatukka.gd")
 const MpfbKaulus := preload("res://scripts/mpfb_kaulus.gd")
+const KangasLepo := preload("res://scripts/kangas_lepo.gd")
 const Mekko := preload("res://scripts/mekko.gd")
 const Sandaali := preload("res://scripts/sandaali.gd")
 const Asu := preload("res://scripts/asu.gd")
@@ -470,6 +471,12 @@ func _setup_mpfb(look: Dictionary) -> void:
 				_mpfb_jiggle_mesh(top_mi, bg)
 				jig_mats.append(top_mi.material_override)
 	_top_mi = top_mi
+	# Raidat ja ruudut lepoasennosta (kangas_lepo.gd), muuten ne liukuvat kankaalla, kun raaja taipuu.
+	if look.get("stripes", false) or look.get("flannel", false):
+		if top_mi != null and top_mi.material_override is ShaderMaterial:
+			KangasLepo.lisaa(top_mi, skeleton, true)
+		if fit_pants_mi != null and look.get("stripes", false):
+			KangasLepo.lisaa(fit_pants_mi, skeleton, false)
 	# Asu (look "asu": "<nimi>", asu.gd ASUT): paita ja housut omalla varjostimellaan (bändipaita ja revityt farkut, neuletoppi
 	# ja farkkushortsit). Niitit (niitit.gd): vyö housujen päälle, rannekkeet ja kaulapanta. Meikki (meikki.gd): huulet,
 	# luomet ja kynnet ihon varjostimessa.
