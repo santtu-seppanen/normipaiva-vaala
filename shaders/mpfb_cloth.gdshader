@@ -1,18 +1,21 @@
 shader_type spatial;
-// MPFB-paita ja -housut: väri, kiilto ja tuulipuvun sivuraidat (lepoasennon normaalin mukaan, T-asento: kädet +-X).
+// MPFB-paita ja -housut: väri, kiilto, tuulipuvun sivuraidat ja flanellin ruudut. Kuosi lasketaan lepoasennosta (T-asento:
+// kädet +-X), joka on verkon kanavissa CUSTOM2 ja CUSTOM3 (scripts/kangas_lepo.gd): VERTEX on täällä jo asennon mukainen.
 uniform vec4 color : source_color = vec4(0.5, 0.5, 0.5, 1.0);
 uniform vec4 stripe_color : source_color = vec4(0.96, 0.96, 0.98, 1.0);
 uniform float stripes = 0.0;
 uniform float triple = 1.0;
 uniform float flannel = 0.0;  // flanellipaita: ruudutus (sama kuosi kuin character.gdshader), napit ja nappilista
 uniform float rough = 0.6;
-uniform float hem_y = 0.97;  // jalat alle tämän, hihat |x| yli sleeve_x
+uniform float raita_hiha = 0.0;  // 1 = paita: raidat hihan ulkosivulla kaulalta ranteeseen, 0 = housut: vyötäröltä nilkkaan
+uniform float raita_z = 0.0;  // raajan akselin z lepoasennossa: keskimmäinen raita kulkee sen kohdalla
 uniform float sleeve_x = 0.22;
 uniform vec4 pt = vec4(0.0);  // kauluksen kaarroke: V-aukon kärki y, jyrkkyys, 1 = leikkaus päällä
 uniform float lehti = 0.0;  // kauluksen lehti: COLOR.r = varjo, g = yläpinta, UV = matka etureunasta ja ulkoreunasta (m)
 uniform vec4 raita : source_color = vec4(0.0);  // pikeen neulekauluksen reunaraidat (a = 0: ei raitoja, tikkaus)
 varying vec3 lpos;
 varying vec3 lnorm;
+varying float ulko;  // 1 = raajan ulkosivu, -1 = sisäsivu
 // Hyllyntä (V-307): tiukka yläosa liikkuu rinnan mukana (samat uniformit ja painot kuin iholla, character.gd _set_jiggle);
 // muissa vaatteissa ei ole CUSTOM1:tä (paino 0).
 uniform vec3 jiggle_rinta = vec3(0.0);
@@ -23,13 +26,15 @@ uniform vec3 jiggle_pakara = vec3(0.0);
 // Mekon alle jäävät alushousut sisään ihon mukana (m, scripts/mekko.gd PEITTO): muuten ne tulisivat mekon läpi.
 uniform float kutistus = 0.0;
 
-float band(float n, float center, float half_w) {
-	return 1.0 - smoothstep(half_w, half_w + 0.012, abs(n - center));
+// Raita, jonka keskikohta on center ja puolileveys half_w (m); reuna pehmenee pikselin levyiseksi.
+float band(float n, float center, float half_w, float reuna) {
+	return 1.0 - smoothstep(half_w - reuna, half_w + reuna, abs(n - center));
 }
 
 void vertex() {
-	lpos = VERTEX;
-	lnorm = NORMAL;
+	lpos = CUSTOM2.w > 0.5 ? CUSTOM2.xyz : VERTEX;
+	lnorm = CUSTOM2.w > 0.5 ? CUSTOM3.xyz : NORMAL;
+	ulko = CUSTOM2.w > 0.5 ? CUSTOM3.w : -1.0;
 	VERTEX += (jiggle_rinta + jiggle_rinta_ero * clamp(dot(VERTEX, jiggle_rinta_taso.xyz) + jiggle_rinta_taso.w, -1.0, 1.0)) * CUSTOM1.r + jiggle_vatsa * CUSTOM1.g + jiggle_pakara * CUSTOM1.b;  // raidat siirtoa edeltävästä paikasta
 	VERTEX -= NORMAL * kutistus;
 }
@@ -44,12 +49,10 @@ void fragment() {
 	vec3 c = color.rgb;
 	if (stripes > 0.5) {
 		float s = 0.0;
-		float leg_outer = lnorm.x * sign(lpos.x);
-		float arm_top = lnorm.y;
-		if (lpos.y < hem_y && leg_outer > 0.6) {
-			s = triple > 0.5 ? max(band(lnorm.z, 0.0, 0.05), max(band(lnorm.z, 0.2, 0.05), band(lnorm.z, -0.2, 0.05))) : band(lnorm.z, 0.0, 0.16);
-		} else if (abs(lpos.x) > sleeve_x && arm_top > 0.6) {
-			s = triple > 0.5 ? max(band(lnorm.z, 0.0, 0.05), max(band(lnorm.z, 0.2, 0.05), band(lnorm.z, -0.2, 0.05))) : band(lnorm.z, 0.0, 0.16);
+		float z = lpos.z - raita_z;
+		if (ulko > 0.3 && (raita_hiha < 0.5 || abs(lpos.x) > 0.085)) {
+			float r = clamp(fwidth(z), 0.0006, 0.004);
+			s = triple > 0.5 ? max(band(z, 0.0, 0.0055, r), max(band(z, 0.019, 0.0055, r), band(z, -0.019, 0.0055, r))) : band(z, 0.0, 0.015, r);
 		}
 		c = mix(c, stripe_color.rgb, s);
 	}
