@@ -1,11 +1,12 @@
 extends "res://scripts/golf_kohtaus.gd"
 ## Neittävän Openin välikohtaukset klubitalon edessä (rikos/porukka_open.gd): avajaiset (banderolli, pokaali kannolla, Joni puhuu
-## Sandels-laatikon päältä ja ryhmät jaetaan) ja palkintojenjako voittajan mukaan. Testikohdat: "open_avaus", "open_pokaali",
+## Sandels-salkuista ladotulta korokkeelta ja ryhmät jaetaan) ja palkintojenjako voittajan mukaan. Testikohdat: "open_avaus", "open_pokaali",
 ## "open_ryhma", "open_palkinto", "open_nosto".
 
+const Salkku := preload("res://scripts/sandels_salkku.gd")
 const KANTO := Vector3(-0.55, 0, -2.35)  # pokaalin kanto
 const KOROKE := Vector3(-1.45, 0, -2.0)
-const KOROKE_H := 0.30
+const KOROKE_H := Salkku.KOROKE_H
 const PUOLET := Vector2(-1.0, -0.1)
 
 const AVAUS := [
@@ -56,7 +57,7 @@ func _juhla(pokaali_kannolla: bool) -> Dictionary:
 	return st
 
 
-## Banderolli, kanto ja Sandels-laatikoista tehty koroke klubitalon kehykseen (myös kisapäivänä paikalla, golf_paikat.gd).
+## Banderolli, kanto ja Sandels-salkuista ladottu koroke klubitalon kehykseen (myös kisapäivänä paikalla, golf_paikat.gd).
 static func juhlapaikka(g: Node3D, on_ground: Callable) -> void:
 	var ba := Mallit.banderolli("NEITTÄVÄN OPEN", 3.6, 4.25)  # katon yläpuolelle, ettei klubitalon kyltti peitä tekstiä
 	g.add_child(ba)
@@ -66,12 +67,9 @@ static func juhlapaikka(g: Node3D, on_ground: Callable) -> void:
 	for i in 6:
 		B.mesh(g, B.boxm(Vector3(0.09, 0.02, 0.02)), k + Vector3(sin(i * 1.9) * 0.182, 0.12 + i * 0.075, -absf(cos(i * 1.9)) * 0.182), Color(0.12, 0.11, 0.1), Vector3(0, rad_to_deg(-atan2(sin(i * 1.9), absf(cos(i * 1.9)))), 0))
 	B.mesh(g, B.cyl(0.165, 0.165, 0.006, 20), k + Vector3(0, 0.617, 0), Color(0.80, 0.66, 0.46))
-	var q: Vector3 = on_ground.call(KOROKE)
-	for x: float in [-0.21, 0.21]:  # kaksi olutlaatikkoa rinnakkain, päällä lauta
-		B.mesh(g, B.boxm(Vector3(0.4, KOROKE_H - 0.03 + 0.12, 0.42)), q + Vector3(x, (KOROKE_H - 0.03) / 2.0 - 0.06, 0), Looks.SANDELS_BOX)
-		B.mesh(g, B.boxm(Vector3(0.404, 0.05, 0.424)), q + Vector3(x, 0.10, 0), Looks.SANDELS_GOLD)
-		B.mesh(g, B.boxm(Vector3(0.12, 0.09, 0.426)), q + Vector3(x, 0.19, 0), Looks.SANDELS_INK)
-	B.mesh(g, B.boxm(Vector3(0.9, 0.03, 0.48)), q + Vector3(0, KOROKE_H - 0.015, 0), Color(0.62, 0.48, 0.32))
+	var koroke := Salkku.koroke()
+	g.add_child(koroke)
+	koroke.position = on_ground.call(KOROKE)
 
 
 ## Osallistujat kaaressa: Joni korokkeella ruudun vasemmassa laidassa, muut oikealla, kasvot Joniin päin ja osin kameraan.
