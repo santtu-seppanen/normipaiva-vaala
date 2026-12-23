@@ -111,6 +111,14 @@ Mallikohtaiset esikuvat (Wikimedia Commons) ja tuntomerkit, joista auton tunnist
   Poliisiauton katolla on kokosininen valopalkki.
 - **HiAce** ja Pentin pakettiauto, vm 1989–: keula jatkaa tuulilasin kaarta (`_hiace_keula`), pyöreä katto, matala korin värinen maski,
   prässätyt kylkipaneelit (`_hiace_paneeli`) ja kylkilista pyöränkaarten korkeudella.
+- **Civic** vm 1990: takana tumma valokaista laidasta laitaan ja sen päissä vilkku ja peruutusvalo, isot mustat puskurit, edessä kapea
+  säleikkö vilkkujen välissä ja korkeat ajovalot, joiden kirkas kylkiosa kiertää kulman.
+- **Horizon** 1983: vaakasäleinen maski ja pyöreä merkki, takavaloissa ylhäällä oranssi ja valkoinen, alhaalla punainen. Takalasi on
+  luukun tasalla. Romu (`romu = true`) kootaan ohjaamosta, keulasta ja lokasuojista avoimen moottoritilan ympärille.
+- **Volvo 240**: maskin vino palkki nousee edestä katsottuna vasemmalta oikealle, takavaloissa on kuusi ruutua, puskureissa kromilista
+  ja takaoven lasissa pystyjako.
+- **Lada 2105** ja **Pony**: konepellin takareunan ilmaraot (`_pellin_raot`), Ladassa myös keskiprässi (`_pellin_prassi`) ja Ponyssa
+  pesusuuttimet.
 
 ### Rekka (`rekka.gd`)
 
