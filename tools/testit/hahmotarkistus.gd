@@ -5,7 +5,8 @@ extends Node3D
 ##   glam_mies (miesrunko korvakoruissa) | minttu_pyyhe (rasvanapin hallin look pyyhkeessä)
 ##   HT_RUNGOT=f_norm,f_bust,f_sinikka: vartalovertailu (sama look eri rungoilla bikineissä ja omassa asussa), ei muuta
 ##   HT_OSAT=ymp,lahi,asennot,mitat (oletus kaikki): vain osa kuvista
-##   HT_KIHARAT=0: ilman tukkaa (korvat ja korvakorut näkyvät), HT_HIUS=<look.hair>: toinen hiusmalli
+##   HT_KIHARAT=0: ilman tukkaa (korvat ja korvakorut näkyvät), HT_HIUS=<look.hair>: toinen hiusmalli,
+##   HT_KAMPAUS=<tyyli>: toinen kampaus (scripts/kampaus.gd TYYLIT)
 ## Kuvat: ht_ymp_<k> (koko hahmo 8 suunnasta), ht_paa_*, ht_rinta_*, ht_lantio_*, ht_jalat_* (lähikuvat),
 ## ht_asento_* (kävely, istuminen, kyykky, tanssi). HT-rivit: mitat ja asun tarkistukset; "HT VIKA" = löydös.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/hahmotarkistus.tscn
@@ -153,17 +154,20 @@ func _run() -> void:
 	if nimi == "":
 		nimi = "minttu"
 	var look := _look(nimi)
-	# Kokeilut: HT_HIUS=<look.hair> vaihtaa hiusmallin ja HT_KIHARAT=0 jättää tukan kokonaan pois (vertailukuviin).
-	if OS.get_environment("HT_HIUS") != "" or OS.get_environment("HT_KIHARAT") == "0":
+	# Kokeilut: HT_KAMPAUS=<tyyli> vaihtaa kampauksen (kampaus.gd), HT_HIUS=<look.hair> vaihtaa hiusmallin ilman
+	# kampausta ja HT_KIHARAT=0 jättää tukan kokonaan pois (vertailukuviin).
+	if OS.get_environment("HT_HIUS") != "" or OS.get_environment("HT_KIHARAT") == "0" or OS.get_environment("HT_KAMPAUS") != "":
 		look = look.duplicate()
-		if OS.get_environment("HT_HIUS") != "":
+		for avain: String in ["curls", "kampaus"]:
+			look.erase(avain)
+		if OS.get_environment("HT_KAMPAUS") != "":
+			look.erase("mpfb_hair")
+			look["kampaus"] = OS.get_environment("HT_KAMPAUS")
+		elif OS.get_environment("HT_HIUS") != "":
 			look["hair"] = OS.get_environment("HT_HIUS")
 			look.erase("mpfb_hair")  # lookin oma MPFB-hiusmalli (esim. "none") ei ohita kokeiltavaa
-		if OS.get_environment("HT_KIHARAT") == "0":
-			# Ilman tukkaa: kiharat ja tukkatyyli pois ja MPFB:n hiusmalli pois (korvat ja korvakorut näkyviin).
-			look.erase("curls")
-			look.erase("tukka")
-			look["mpfb_hair"] = "none"
+		else:
+			look["mpfb_hair"] = "none"  # kalju: korvat ja korvakorut näkyviin
 	var rungot := OS.get_environment("HT_RUNGOT").split(",", false)
 	if not rungot.is_empty():
 		await _rungot(nimi, look, rungot)

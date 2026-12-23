@@ -9,7 +9,6 @@ const Pose := preload("res://scripts/pose.gd")
 const Hatut := preload("res://scripts/hatut.gd")
 const Rannekello := preload("res://scripts/rannekello.gd")
 const Mekko := preload("res://scripts/mekko.gd")
-const Kiharat := preload("res://scripts/kiharat.gd")
 const Asu := preload("res://scripts/asu.gd")
 
 ## Pelaaja: 90-luvun tuulipuku (sininen, kolme valkoista raitaa) ja kaljamaha superhero-lihasten tilalla.
@@ -181,7 +180,7 @@ const SINIKKA := {
 	"curves": 1.0, "bust": 2.7, "skin": Color(1.0, 0.97, 0.93), "bare_skin": Color(0.8, 0.58, 0.46), "glam": true,
 	"shorts_y": 0.8, "crop_y": 1.23, "tube_y": 1.41, "sleeve_x": 0.2, "denim": true,
 	"asu": "pommi",  # resorineuleinen tuubitoppi ja farkuista leikatut rispaantuneet minishortsit (asu.gd)
-	"tukka": "pommi",  # iso föönattu platinablondi tukka (kiharat.gd), alla MPFB:n pitkä takatukka
+	"kampaus": "pommi",  # iso föönattu platinablondi tukka olkapäille (kampaus.gd)
 	"kulmat": Color(0.42, 0.3, 0.18), "ripset": Color(0.05, 0.04, 0.04), "silmat": Color(0.22, 0.5, 0.78),
 	"meikki": {"huulet": Color(0.8, 0.04, 0.1, 0.9), "luomi": Color(0.34, 0.2, 0.14, 0.55), "kynnet": Color(0.8, 0.03, 0.08, 1.0),
 		"kulmat": Color(0.34, 0.24, 0.15, 0.65)},
@@ -205,12 +204,12 @@ static func sinikka_bikini() -> Dictionary:
 	return look
 
 
-## Mirkku (luontopolku poistettu, nyt vain testeissä: mirkku_kuvat.gd): punertavan vaaleat hiukset kammattu sivulle paksuksi
-## palmikoksi oikean olan yli rinnalle (add_braid), pisamainen vaalea iho, valkoinen väljä paita ja farkut.
+## Mirkku (luontopolku poistettu, nyt vain testeissä: mirkku_kuvat.gd): punertavan vaaleat hiukset paksulla
+## letillä selässä (kampaus "letti"), pisamainen vaalea iho, valkoinen väljä paita ja farkut.
 const MIRKKU := {
 	"model": "female", "shirt": Color(0.95, 0.93, 0.88), "pants": Color(0.32, 0.42, 0.6), "shoes": Color(0.55, 0.42, 0.3),
 	"shoe": "kavelykenka", "hair": "Hair_Long", "hair_color": Color(0.78, 0.5, 0.28), "height": 1.68, "skin": Color(1.0, 0.95, 0.9),
-	"denim": true, "braid": true, "bust": 1.4, "curves": 0.4,
+	"denim": true, "braid": true, "kampaus": "letti", "bust": 1.4, "curves": 0.4,
 }
 
 const PEKKA := {"kuka": "pekka",
@@ -310,7 +309,7 @@ const SIVIKKI_TIMO := {"kuka": "sivikki_timo",
 	"shoe": "lenkkari", "hair": "Hair_Buzzed", "hair_color": Color(0.55, 0.42, 0.25), "height": 1.74, "belly": 0.3, "bulk": -0.2,
 	"skin": Color(0.98, 0.84, 0.74), "shine": 0.6,
 }
-## Minttu: punaiset kiharat olkapäille (add_curls), pisamainen vaalea iho ja kullankeltainen olkaimeton satiinimekko
+## Minttu: punaiset glamour-laineet olkapäille (kampaus.gd), pisamainen vaalea iho ja kullankeltainen olkaimeton satiinimekko
 ## polviin (add_gown: vartalonmyötäinen, halkio vasemmassa reidessä), valkoiset sandaalit. Muodot Sinikan tasoa (issue: vähintään yhtä
 ## hemaiseva), mutta selvästi eri näköinen: punakiharainen ja pisamainen kesämekossa, ei platinablondi tuubitopissa.
 const MINTTU := {"kuka": "minttu",
@@ -321,20 +320,20 @@ const MINTTU := {"kuka": "minttu",
 	"gown": Color(1.0, 0.78, 0.16), "shoe": "sandaali", "nails": Color(0.92, 0.45, 0.5),
 	"mpfb_kind": "f_bust",  # hemaiseva tiimalasi (rinta 95, vyötärö 72 cm pituudella 1,68); tavallinen f_norm oli liian pieni
 	"mpfb_shirt": "none", "mpfb_pants": "bikini",  # mekko on yksi verkko (mekko.gd): alla ei toppia, vain alushousut
-	"mpfb_hair": "none",  # hiukset ovat kokonaan kiharat (curls, kiharat.gd): ei MPFB:n suoraa pitkää tukkaa alle
+	"kampaus": "glamour",  # pehmeät glamour-laineet olkapäiden alle (kampaus.gd); curls vain vanhalle mallille
 	"mpfb_iho": "f_sinikka",  # nuori iho (f_bust:n oma ihotekstuuri on keski-ikäinen: juonteet ja harmaa sävy)
 	"pisamat": 1.0,  # nenänvarsi, posket, otsa ja hartiat (mpfb_skin.gdshader)
 	"tyyli": "viehkea",  # liiketyyli täydellä painolla: keinuva kävely ja seisonta paino yhdellä jalalla (docs/liiketyyli.md)
 }
-## Katja: hevarikaunotar ja motoristi (käyttäjän ohje 2026-12-23: "enemmän hevari kaunottaren"). Iso musta tukka (tukka
-## "hevari": kiharat.gd, alla MPFB:n pitkä takatukka), tumma silmämeikki, punaiset huulet ja mustat kynnet (meikki.gd),
+## Katja: hevarikaunotar ja motoristi (käyttäjän ohje 2026-12-23: "enemmän hevari kaunottaren"). Pitkä musta tukka
+## selkään (kampaus "hevari"), tumma silmämeikki, punaiset huulet ja mustat kynnet (meikki.gd),
 ## hihaton lyhyeksi leikattu Routasielun bändipaita ja kivipestyt revityt farkut (asu "hevari": asu.gd), niittivyö,
 ## -rannekkeet ja kaulapanta (niitit.gd) ja mustat saappaat. Muodot Sinikan tasoa (runko f_sinikka).
 ## Vanhan mallin avaimet (shine, denim, belt_*, long_hair) ovat mukana vain, jos MPFB-vartaloa ei ole.
 const KATJA := {"kuka": "katja",
 	"model": "female", "mpfb_kind": "f_sinikka", "shirt": Color(0.05, 0.045, 0.05), "shine": 0.95, "pants": Color(0.3, 0.4, 0.56),
 	"denim": true, "belt_y": 1.0, "belt_col": Color(0.45, 0.42, 0.38),
-	"asu": "hevari", "niitit": true, "tukka": "hevari",
+	"asu": "hevari", "niitit": true, "kampaus": "hevari",
 	"meikki": {"huulet": Color(0.56, 0.03, 0.08, 0.85), "luomi": Color(0.05, 0.04, 0.07, 0.9), "kynnet": Color(0.03, 0.03, 0.035, 1.0)},
 	"shoes": Color(0.04, 0.04, 0.04), "hair": "Hair_Long", "hair_color": Color(0.03, 0.025, 0.03), "height": 1.75,
 	"skin": Color(0.98, 0.86, 0.78), "curves": 1.0, "bust": 2.7, "long_hair": true, "shoe": "saapas",
@@ -366,14 +365,13 @@ static func make(parent: Node3D, look: Dictionary) -> Node3D:
 		add_fringe(c, look.get("hair_color", Color(0.05, 0.04, 0.04)))
 	if look.get("army", false):
 		add_army_uniform(c, look)
-	if look.get("braid", false):
+	if look.get("braid", false) and c._mpfb_kind == "":  # MPFB-rungolla letti on osa tukkaa (kampaus.gd)
 		add_braid(c, look.get("hair_color", Color(0.78, 0.5, 0.28)))
-	if look.get("curls", false):
+	# Kiharat ja irtosuortuvat vain vanhalle mallille (polkkamittainen Hair_Long). MPFB-rungon tukka on yksi verkko, jonka
+	# Character.setup muotoilee (kampaus.gd): mikään sen päälle lisätty olisi toinen tukka.
+	if look.get("curls", false) and c._mpfb_kind == "":
 		add_curls(c, look.get("hair_color", Color(0.72, 0.2, 0.07)))
-	var tukka: bool = look.has("tukka") and c._mpfb_kind != ""
-	if tukka:
-		add_tukka(c, look.get("hair_color", Color(0.05, 0.04, 0.05)), String(look.tukka))
-	if look.get("long_hair", false) and not tukka:  # tukka (kiharat.gd) korvaa vanhan mallin irtosuortuvat
+	if look.get("long_hair", false) and c._mpfb_kind == "":
 		add_long_hair(c, look.get("hair_color", Color(0.05, 0.04, 0.05)))
 	if look.has("skirt"):
 		add_skirt(c, look.skirt, look.get("skirt_long", false))
@@ -715,7 +713,7 @@ static func korvanlehdet(c: Node3D) -> Dictionary:
 	return out
 
 
-## Sivupalmikko: korvan takaa kaulan sivua olan yli ja rintaa alas; kolmen säikeen lomittuvat lenkit vuorotellen
+## Sivupalmikko vanhalle hahmomallille (MPFB-rungolla kampaus "letti"): korvan takaa kaulan sivua olan yli ja rintaa alas; kolmen säikeen lomittuvat lenkit vuorotellen
 ## vinossa, kapenee loppua kohti, tumma hiuslenkki ja tupsu. Kiinni rintakehan luussa (spine_03), jotta palmikko
 ## pysyy olan päällä; mitat hahmon avaruudessa pääluun lepopaikasta (kasvot −Z, oikea puoli +X).
 static func add_braid(c: Node3D, col: Color) -> void:
@@ -755,53 +753,11 @@ static func add_braid(c: Node3D, col: Color) -> void:
 	c.attach("spine_03", braid, head - chest)
 
 
-## Tukka kiharat.gd:n tyylillä MPFB-päähän (look "tukka": "<tyyli>" tai curls = "glamour"): hiusmassa ja suortuvat, mitat
-## hahmon omasta kallosta ja hartioista. "hevari" = iso musta rokkitukka (Katja; alla MPFB:n pitkä takatukka).
-static func add_tukka(c: Node3D, col: Color, tyyli: String) -> void:
-	if c._mpfb_kind == "" or c.body_mi == null:
-		return
-	var mb: Basis = (c.model.transform * c.skeleton.transform).basis
-	var rest := _head_rest_raw(c)
-	var pts := PackedVector3Array()
-	for v in (c.body_mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
-		var q: Vector3 = mb * (v - rest.origin)
-		if absf(q.x) < 0.3 and q.y > -0.3:
-			pts.append(q)
-	Kiharat.liita(c, col, skull_fit(c), pts, Transform3D(mb, -(mb * rest.origin)), tyyli)
-	# Alle jäävä MPFB:n hiusmalli (pitkä takatukka) samaan himmeyteen: muuten se kiiltää tukan raoista eri sävyisenä.
-	var ty: Dictionary = Kiharat.TYYLIT.get(tyyli, {})
-	if ty.has("kiilto") or ty.has("alla"):
-		for mi in c.skeleton.get_children():
-			var nimi := String(mi.name).trim_prefix("Human_")
-			if mi is MeshInstance3D and (mi as MeshInstance3D).material_override is ShaderMaterial and (nimi.begins_with("long")
-					or nimi.begins_with("bob") or nimi.begins_with("short") or nimi.begins_with("ponytail")):
-				((mi as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("kiilto", float(ty.kiilto))
-				((mi as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("hohde", ty.get("hohde", Color(0.0, 0.0, 0.0)))
-				((mi as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("karheus", float(ty.get("karheus", 0.55)) + 0.07)
-				((mi as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("hehku", float(ty.get("hehku", 0.0)))
-				if ty.has("alla"):
-					var ak := float(ty.alla)
-					((mi as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("color", Color(col.r * ak, col.g * ak, col.b * ak))
-				if ty.has("alla_katko"):
-					# Lyhyt tyyli (permanentti): alle jäävä pitkä tukka leikataan varjostimessa kaulan tyven korkeudelle
-					# (lepopaikka CUSTOM0:ssa kuten asuissa). Verkko pysyy kokonaisena: käärmeen kaulataulu
-					# (pyyttoni.gd _pisteet) mittaa niskan hiukset siitä, ja tukka täyttää niskan kiharoiden alla.
-					var to_mesh: Transform3D = c.body_mi.transform.affine_inverse()
-					Asu._lepo_kopio(mi as MeshInstance3D, to_mesh * (mi as MeshInstance3D).transform)
-					var kaula_y: float = (to_mesh * c.skeleton.get_bone_global_rest(c.skeleton.find_bone("neck_01")).origin).y
-					((mi as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("katko_y", kaula_y + float(ty.alla_katko))
-
-
-## Kiharat (Minttu): yhtenäiset suortuvat putkina (ei palloja): kukin lähtee päälaelta, kulkee kallon pintaa
-## myöten aaltoillen taakse tai sivulle ja jatkuu korkkiruuvikiharana hartioille ja lapaluille. Kasvojen puoli (-Z)
+## Kiharat vanhalle hahmomallille (MPFB-rungolla kampaus.gd): yhtenäiset suortuvat putkina: kukin lähtee päälaelta,
+## kulkee kallon pintaa myöten aaltoillen taakse tai sivulle ja jatkuu korkkiruuvikiharana hartioille ja lapaluille. Kasvojen puoli (-Z)
 ## jää vapaaksi (otsalla polkkamallin Hair_Long hiukset). Kiiltävä materiaali, suortuvittain värivaihtelu.
 ## Mitat hahmon avaruudessa pääluusta.
 static func add_curls(c: Node3D, col: Color) -> void:
-	if c._mpfb_kind != "":
-		# MPFB-pää: pehmeät glamour-kiharat olkapäille (kiharat.gd: laineet päälaella, löysät kierteet latvoissa).
-		# Alla ei MPFB:n hiusmallia (look mpfb_hair "none").
-		add_tukka(c, col, "glamour")
-		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var radii := Vector3(0.112, 0.124, 0.12)
@@ -3563,7 +3519,7 @@ static func _tuck_hair(sk: Skeleton3D, body: MeshInstance3D, grid: Array, origin
 							q = q.lerp(ulos, clampf(0.0028 / float(reuna.rx) / maxf(eu - 1.0, 0.0001), 0.0, 1.0))
 					verts[v] = origin + inv * (q + CAP_OFFSET)
 					changed = true
-					if c0.size() == verts.size() * 4:
+					if c0.size() == verts.size() * 4 and mi.has_meta("hair_press"):  # ei MPFB-tukan lepopaikkaan (kampaus.gd)
 						c0[v * 4] = 0.0  # lippiksen alla tukka on jäykkä (ei painu, ei heilu)
 						c0[v * 4 + 3] = 0.0
 			arr[Mesh.ARRAY_VERTEX] = verts

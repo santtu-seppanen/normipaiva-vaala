@@ -41,6 +41,7 @@ const Liiketyyli := preload("res://scripts/liiketyyli.gd")
 const ClothFit := preload("res://scripts/cloth_fit.gd")
 const Tupsut := preload("res://scripts/tupsut.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
+const Kampaus := preload("res://scripts/kampaus.gd")
 const MPFB_HAIR_SHADER := "res://shaders/mpfb_hair.gdshader"
 const MPFB_CLOTH_SHADER := "res://shaders/mpfb_cloth.gdshader"
 const MPFB_SKIN_SHADER := "res://shaders/mpfb_skin.gdshader"
@@ -67,6 +68,7 @@ var body_shape := {}  # belly, bulk, bust (Elastic.sink)
 var press_boxes: Array = []  # [[Transform3D verkko -> laatikko, puolikoko], ...] verkon avaruudessa (Elastic.press)
 var hair_mats: Array = []  # hiusten ShaderMaterialit (hair.gdshader): samat painumalaatikot kuin vartalolla
 var hair_mis: Array = []  # hiusverkot (meta "hair_press"; Pose.limb_points)
+var kampaus := ""  # MPFB-tukan tyyli (kampaus.gd): lookin oma tai naisille valittu; "" = hiusmallin oma muoto
 var shoe_type := "paljas"  # Shoes.TYPES-avain
 var shoe_mi: MeshInstance3D  # kenkäverkko (meta "kenka"), null paljain jaloin
 var shoe_sole := 0.0  # kengän pohja jalkapohjan alla (m, hahmon mittakaavassa; Pose.FOOT_H:n lisä)
@@ -116,6 +118,7 @@ func setup(look: Dictionary) -> void:
 	add_to_group(Ilmeet.RYHMA)  # puhekuplan lähimmän hahmon haku (ilmeet.gd etsi)
 	if Mpfb.enabled(look):
 		_setup_mpfb(look)
+		Kampaus.pue(self, kampaus)  # ennen hattuja (Looks.make): hattu painaa muotoillun tukan alleen
 		_kasvot(look)
 		return
 	if look.has("tupsut"):
@@ -323,7 +326,10 @@ func _setup_mpfb(look: Dictionary) -> void:
 	var pants_kind := String(look.get("mpfb_pants", "bikini" if bikini_parts else "brief" if bikini else "short" if look.has("shorts_y") else "long"))
 	var hair_name: String = Mpfb.HAIR.get(String(look.get("hair", "Hair_SimpleParted")), "")
 	if look.has("mpfb_hair"):
-		hair_name = String(look.mpfb_hair)  # MPFB:n hiusmalli suoraan (long01, bob02, ...) tai "none": hiukset tehdään muualla (kiharat.gd)
+		hair_name = String(look.mpfb_hair)  # MPFB:n hiusmalli suoraan (long01, bob02, ...) tai "none": ei hiusverkkoa
+	kampaus = Kampaus.valitse(look, kind)
+	if kampaus != "":
+		hair_name = Kampaus.malli(kampaus)  # kampaus (kampaus.gd) valitsee mallin ja muotoilee sen (setup)
 	var shoe_n: int = -1 if look.get("barefoot", false) else Mpfb.SHOE.get(shoe_type, 5)  # barefoot: sauna, uinti
 	# SOLE on mitattu lenkkarilla (shoes05): muun kengän ohuempi pohja laskee mallia (_lift_sole, V-299).
 	_shoe_lift = -float(Mpfb.SHOE_DROP.get(shoe_n, 0.0))
