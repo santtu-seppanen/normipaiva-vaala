@@ -470,6 +470,7 @@ func _karaokeen() -> void:
 	si.lavalle([Looks.JONI, Looks.ESA])
 	var g := Karaoke.new()
 	g.drunk = minf(game._hand_shake(), 0.5)
+	g.lava = si
 	g.song = LAULU
 	g._title = LAULUN_NIMI
 	g.line.connect(func(teksti: String) -> void:

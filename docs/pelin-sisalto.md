@@ -571,16 +571,15 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   ilmaiseksi, saa mainetta ja pääsee takaseinän sankaritaululle (paras aika ja nimi tallennetaan; alkuperäinen ennätys
   Rane 1.12); muuten pitsa maksaa 16 mk ja loput lähtevät foliossa. Kerran päivässä, vain baarin aukioloaikana. Syöty määrä
   vie nälkää, ja yli kuusi siivua väsyttää.
-- **Karaoke (Frets on Fire -näppäily):** Siitarin ja Pitkän Tanelin takasalin karaokessa kappale valitaan ennen laulua (W/S ja E);
-  nuotit tulevat A S K L -näppäimillä tai nuolilla. Paikan oman kappaleen (syntetisoitu melodia) lisäksi valittavana ovat
-  "Seppo on kova mies" ja "Kajaanin kaduilla" (`oulujarvibiisit.gd`): oikea säestys ilman laulua ensimmäisen
-  kertosäkeen loppuun ja sanat laulun tahdissa.
-- **Laulupeli (`laulu_game.gd`, kokeilu):** Siitarissa "Seppo on kova mies" lauletaan eikä näppäillä. Sanat kulkevat
-  sävelviivana, hiiri tai W/S nostaa ja laskee ääntä ja välilyönti tai hiiren nappi laulaa. Vireessä kuuluu biisin oma
-  laulu, ohi laulettuna se vääntyy yhtä paljon väärään. Ilmaa riittää noin 7 sekunniksi, joten säkeiden välissä pitää
-  hengittää. Säe arvioidaan ("Vireessä!", "Ihan jees", "Korvat soi..."), ja kolme hyvää peräkkäin saa Siitarin
-  raikumaan: valot, Sinikka tanssii, yleisö huutaa ja säkeistä saa lisäpisteitä. Yksi tuoppi vakauttaa äänen, useampi
-  saa sen vaeltamaan ja nikottelemaan. Muut kappaleet ja Pitkä Taneli ovat vielä näppäilyä.
+- **Karaoke (`karaoke_game.gd`, `laulu_game.gd`):** kaikissa karaokepaikoissa lauletaan samalla tavalla: Siitarissa (myös
+  Helenan duetto ja tuparien ilta), Pitkän Tanelin takasalissa ja karaokeillassa naisen olohuoneessa. Baareissa kappale
+  valitaan ensin (W/S ja E): paikan oma kappale (säestys ja lauluääni syntetisoidaan) tai "Seppo on kova mies" ja "Kajaanin
+  kaduilla" (`oulujarvibiisit.gd`: oikea säestys ensimmäisen kertosäkeen loppuun).
+  Sanat kulkevat sävelviivana, hiiri tai W/S nostaa ja laskee ääntä ja välilyönti tai hiiren nappi laulaa. Vireessä
+  kuuluu biisin oma laulu, ohi laulettuna se vääntyy yhtä paljon väärään. Ilmaa riittää noin 7 sekunniksi, joten säkeiden
+  välissä pitää hengittää. Säe arvioidaan ("Vireessä!", "Ihan jees", "Korvat soi..."), ja kolme hyvää peräkkäin saa salin
+  raikumaan: valot, yleisö huutaa, Siitarissa Sinikka tanssii, ja säkeistä saa lisäpisteitä. Yksi tuoppi vakauttaa äänen,
+  useampi saa sen vaeltamaan ja nikottelemaan. Olohuoneessa kaverit laulavat omat vuoronsa tekoälyllä.
 - **Zabuki ja tori:** Siitarin ohi Vaalantie vie kaakkoon torille (Zabuki matkakeskuksen eteläpäädyssä torin laidalla: olut ja
   hampurilaiset, mopopojat, Pakoputki-Pete), ja Asematie vie asemalle. Kunnantalon vieressä punaisen matkustajakodin takasiivessä on Gasthaus (yöpyminen 10 mk, aamukahvi kuuluu
   hintaan; emäntä vihjaa seuraavista paikoista). Vaalantie 13:ssa Siitarin länsipuolella on Antiikki Kirppis (valkoinen peltitalo näyteikkunoineen) ja torin laidalla keltainen puinen hallitalo; matkustajakodin vieressä Vaalan Tekstiili ja sen vieressä Kalevan liiketalo (Tapiola, metsänhoitoyhdistys, parturit; katukuvien 2009 mukaan). Zabukin parkissa seisovat autot, ja kioskilla voi hengailla illalla.

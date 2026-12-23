@@ -118,6 +118,7 @@ var _screen: Label3D
 var _lights: Array[OmniLight3D] = []
 var _sing_t := 10.0
 var _singing := 0.0
+var hurma := 0.0  # karaoken hurmos 0..1 (laulu_game.gd): lavavalot
 var _chat_t := 5.0
 var _t := 0.0
 func _ready() -> void:
@@ -204,7 +205,7 @@ func _process(delta: float) -> void:
 			if not (who == _singer and _singing > 0.0):
 				who.play("Sitting_Idle" if who.has_meta("sitting") else "Idle", 0.3)
 	for i in _lights.size():
-		_lights[i].light_energy = 0.8 + 0.6 * maxf(sin(_t * 2.6 + i * 2.1), 0.0)
+		_lights[i].light_energy = 0.8 + 0.6 * maxf(sin(_t * 2.6 + i * 2.1), 0.0) + 2.0 * hurma * maxf(sin(_t * 8.5 + i * 2.1), 0.0)
 	# Takasalin vakiolaulaja käy lavalla, kun pelaaja ei laula.
 	if not busy:
 		_sing_t -= delta
@@ -340,15 +341,35 @@ func set_helena(on: bool, look: Dictionary) -> void:
 func to_stage() -> void:
 	busy = true
 	walker.controls_enabled = false
+	walker.set_physics_process(false)  # kävelyn fysiikka painaisi laulajan lattian tasoon lavan sisään
 	walker.position = TAKASALI + Vector3(-5.4, 0.3, 2.6)
+	walker._update_camera()
 	walker.rotation.y = B.yaw_to(Vector3(-1, 0, -0.3))
 	walker._body.play("Idle", 0.2)
 	if _singing > 0.0:
 		_singing = 0.01
 
 
+## Laulupelin (laulu_game.gd) näyttämö takasalissa, ks. siitari_interior.gd laulu_paikka.
+func laulu_paikka() -> Dictionary:
+	var c := TAKASALI
+	return {"kohta": c + Vector3(-5.52, 0.3, 2.6), "mikki": c + Vector3(-4.9, 0, 2.6), "ruutu": _screen, "huuto": "TAKASALI RAIKUU!",
+		"katto": [[Vector3(14.2, 0.1, 9.2), c + Vector3(0, 2.63, 0), 0.0], [Vector3(14.2, 2.1, 0.1), c + Vector3(0, 1.62, 4.55), 0.3]],
+		"kuva": [c + Vector3(-3.55, 1.9, 4.2), c + Vector3(-5.6, 1.4, 2.72), 42.0],
+		"sali": [c + Vector3(-6.7, 2.25, 3.9), c + Vector3(-0.6, 0.35, 0.4), 58.0]}
+
+
+## Yleisö mukaan karaoken hurmokseen.
+func yleiso_mukana(on: bool) -> void:
+	if on:
+		say(_takasali[0], "Anna mennä!")
+		say(_takasali[1], "Tää on parempi ku radio!")
+
+
 func from_stage(cheer: bool, quiet := false) -> void:
 	busy = false
+	hurma = 0.0
+	walker.set_physics_process(true)
 	walker.position = spots.karaoke[0]
 	walker.controls_enabled = active
 	_screen.text = SCREEN_IDLE

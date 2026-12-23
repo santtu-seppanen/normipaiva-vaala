@@ -594,6 +594,12 @@ tulostaa NIVELRAJA-rivit jokaisesta liikkeestä erikseen (muistio tyhjennetään
 huitaisu vaiheittain, joka vaiheesta lähikuva kädestä. Tarkistaa, että keppi pysyy kämmenessä (rivit `KEPPI`), lyönti osuu
 paikallaan seisovan päähän eikä osu perääntyneeseen.
 
+`--scene=karaokeaito --paikka=siitari|taneli|olohuone` (`tools/testit/laulupaikat.gd`): karaoken laulupeli joka paikassa.
+Botti laulaa kaikki kappaleet puhtaasti ja lisäksi yhden epävireisesti ja yhden humalassa; mittaa tuloksen, lauluväylän
+tason, sävelen väännön ja käden etäisyyden mikkitelineeseen (kuvat `_valikko`, `_oma_*`, `_seppo_*`, `_kaduilla_*`,
+`_olohuone_vuoroN`). `--scene=karaokesim`: vaikeus ihmismäisellä botilla kolmella taitotasolla (ei kuvia). Uusi paikka
+antaa `laulu_paikka()`-tiedot (`siitari_interior.gd`) ja `yleiso_mukana()`-metodin sekä `hurma`-muuttujan.
+
 `--scene=kajaani_baarit`: Kajaanin baarit 1999 sisältä (Domino, Marilyn, Kympin paikka, Titty Twister): kadun E-pisteestä sisään (tila `in_kbaari`), yleiskuva ja lähikuvat pöydästä ja tiskistä, tiskiltä ostos (rahat vähenevät), istujien läpimenotarkistus (`Asento.solids`), jakkaroiden istujat istutettu `Seat.spot`in ja `Pose.sit`in kautta (kuvat `_domino_jakkara_koottu`, `_titty_twister_jakkara_koottu` edestä, sivuilta, ylhäältä ja takaa), Titty Twisterissä lauantaina amatööri-ilta kielletty, tanssijan törmäyskappale siirtyy hänen mukanaan, tankotanssi (`tanko_game.gd`) painalluksin rytmipalkin keskellä ja sen loppu tallentaa, kuva jokaisesta liikkeestä, ja ovesta takaisin kadulle oven eteen (kuvat `_<baari>`, `_<baari>_poyta`, `_<baari>_tiski`, `_<baari>_osto`, `_tanko_alku`, `_tanko_liikeN`).
 
 `--scene=ammunta`: kertausharjoituksen ammunta (`tools/testit/ammunta.gd`): aikaikkuna, varustus, kolme tulitehtävää (300 m ja 150 m makuulta, 50 m pystystä) tuulen korjauksella, taulu ja ruodut, hyvästä mitali ja ohi ammutusta huuti, rikkeet (ilman kuulosuojaimia, ennen TULTA), makuu- ja pystyasennon läpimenot (Asento.solids) ja kuvat `_am_*`. `--scene=sulkeiset [--ohjelma=0..4]` (`tools/testit/sulkeiset.gd`; ilman valintaa kaikki viisi ohjelmaa; `--ei-kuvia` mittaa ruutuajat ja kameran nykimisen ilman kuvakaappauksia, `--nyky` lisää 110 ms:n nykäyksiä ja `--pelkonen` pakottaa Pelkosen kääntymään ensin väärin): aikaikkuna, koko kulku oikeilla vastauksilla, ennakointi ja väärä liike virheinä, rivi palaa paikalleen, lepoasennon läpimenot ja palkinto, kuvat `_su_*`.

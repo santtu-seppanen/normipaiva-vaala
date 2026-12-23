@@ -3,13 +3,14 @@ extends RefCounted
 ## soivat Kajaanin yökerhoissa (baarimusiikki.gd) ja ovat laulettavina karaokessa (karaoke_game.gd menu_for).
 ## "file" = koko kappale, "karaoke" = säestys ilman laulua (Demucs) ensimmäisen kertosäkeen loppuun.
 ## "lines" = karaokeraidan sanat riveittäin [[sana tai sanapari, alku s, loppu s], ...]: ajat kohdistettu lauluraitaan
-## (wav2vec2-suomi), lähekkäiset sanat (alle 0,45 s) samassa nuotissa. "bpm" ja "isku" (ensimmäinen isku s) tahtiviivoille.
+## (wav2vec2-suomi), lähekkäiset sanat (alle 0,45 s) samassa nuotissa. "savel" = nuottien [alku, loppu] puolisävelaskelina
+## lauluraidasta "laulu" (librosa pyin), siirretty laulupelin näkyvälle alueelle (laulu_game.gd ALA..YLA).
 
 const DIR := "res://assets/music/oulujarvi/"
 const SONGS := [
 	{
-		"key": "seppo", "title": "Seppo on kova mies", "kuvaus": "Ysäri ei mee pois. Oikea säestys, laulu puuttuu: se olet sinä.",
-		"file": DIR + "seppo_on_kova_mies.mp3", "karaoke": DIR + "seppo_on_kova_mies_karaoke.mp3", "bpm": 161.5, "isku": 0.32,
+		"key": "seppo", "title": "Seppo on kova mies", "kuvaus": "Ysäri ei mee pois. Oikea säestys, laulajana sinä.",
+		"file": DIR + "seppo_on_kova_mies.mp3", "karaoke": DIR + "seppo_on_kova_mies_karaoke.mp3",
 		"laulu": DIR + "seppo_on_kova_mies_laulu.mp3",
 		"savel": [
 			[-1, 0], [0, 1], [3, -2], [2, 0], [0, -1], [0, 3], [3, 3], [5, 5], [5, 5], [3, 3], [3, 4], [-1, 0],
@@ -45,8 +46,15 @@ const SONGS := [
 		],
 	},
 	{
-		"key": "kaduilla", "title": "Kajaanin kaduilla", "kuvaus": "Kaksi sivikkiä ja subbari. Oikea säestys, laulu puuttuu: se olet sinä.",
-		"file": DIR + "kajaanin_kaduilla.mp3", "karaoke": DIR + "kajaanin_kaduilla_karaoke.mp3", "bpm": 143.6, "isku": 0.58,
+		"key": "kaduilla", "title": "Kajaanin kaduilla", "kuvaus": "Kaksi sivikkiä ja subbari. Oikea säestys, laulajana sinä.",
+		"file": DIR + "kajaanin_kaduilla.mp3", "karaoke": DIR + "kajaanin_kaduilla_karaoke.mp3",
+		"laulu": DIR + "kajaanin_kaduilla_laulu.mp3",
+		"savel": [
+			[3, 0], [-2, 0], [2, 3], [1, -4], [-2, 0], [0, -2], [-1, 0], [0, 0], [0, 1], [0, 1], [0, 0], [0, 3],
+			[3, -2], [0, 0], [-2, 0], [-2, 0], [-4, -4], [3, 2], [3, 5], [-5, 3], [2, -5], [0, -5], [3, -4], [3, 3],
+			[3, -4], [3, 1], [0, 2], [2, 1], [-1, 0], [-5, -5], [-5, 0], [3, -4], [-4, -4], [5, 5], [3, 2], [0, 0],
+			[-4, -4], [5, 7], [2, 2], [2, 3], [3, 2],
+		],
 		"lines": [
 			[["Kajaanin", 6.14, 6.70], ["kaduilla", 6.76, 7.46], ["kaksi sivikkiä", 8.20, 9.32], ["viilettää,", 9.46, 10.84]],
 			[["Pojat kaahaa,", 12.96, 14.52], ["Opo ja", 14.64, 14.94], ["Uffe", 15.14, 15.52], ["menossa", 15.66, 16.34], ["määrittelemättä.", 16.70, 18.44]],
