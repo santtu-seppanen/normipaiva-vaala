@@ -13,6 +13,7 @@ extends RefCounted
 ## Ilman videotallennusta (--scene=alkuvideo) kohtaus tallentaa tarkistuskuvat (kuva(nimi)).
 
 const B := preload("res://scripts/build.gd")
+const Juomat := preload("res://scripts/juomat.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -446,9 +447,9 @@ func _build_room() -> void:
 
 
 func _can(r: Node3D, p: Vector3, tipped: bool) -> void:
-	var c := B.mesh(r, B.cyl(0.033, 0.033, 0.12, 12), p + Vector3(0, 0.06 if not tipped else 0.033, 0), Color(0.95, 0.78, 0.25),
-		Vector3(0, 0, 90) if tipped else Vector3.ZERO)
-	B.mesh(c, B.cyl(0.034, 0.034, 0.04, 12), Vector3.ZERO, Color(0.15, 0.2, 0.5))
+	var c := Juomat.tee("tolkki:kontio", {"auki": true})
+	c.transform = Juomat.maassa("tolkki", p, 0.35, 0.9) if tipped else Juomat.pysty(p, -0.4 + p.x)
+	r.add_child(c)
 
 
 func _kone() -> void:

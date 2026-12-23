@@ -261,14 +261,17 @@ static func _tolkki_vaippa() -> ArrayMesh:
 	return k.verkko()
 
 
-static func _tolkki_metalli(auki: bool) -> ArrayMesh:
+## korkeus: 0,157 (0,5 l) tai 0,1152 (0,33 l, juomat.gd): kaula ja kansi ovat samat, vain runko lyhenee.
+static func _tolkki_metalli(auki: bool, korkeus := 0.157) -> ArrayMesh:
+	var dy := Vector3(0, korkeus - 0.157, 0)
 	var m := Muoto.new()
 	var alu := kiilto(Color(0.80, 0.81, 0.83), 0.9, 0.3)
 	m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.0, 0.0075), Vector2(0.018, 0.0045), Vector2(0.0235, 0.0), Vector2(0.0262, 0.0), Vector2(0.0291, 0.0063)], alu, 32)
-	m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.0272, 0.1508), Vector2(0.0283, 0.1528), Vector2(0.0285, 0.1562), Vector2(0.0276, 0.1570), Vector2(0.0267, 0.1560),
-		Vector2(0.0257, 0.1518), Vector2(0.0248, 0.1512), Vector2(0.0242, 0.1524)], alu, 32)
-	m.sorvi(Vector3.ZERO, Vector3.UP, [Vector2(0.0242, 0.1524), Vector2(0.0215, 0.1522), Vector2(0.0205, 0.1516), Vector2(0.0, 0.1516)], kiilto(Color(0.52, 0.53, 0.55), 0.85, 0.42), 32)
-	var kansi := 0.1516
+	m.sorvi(dy, Vector3.UP, [Vector2(0.0272, 0.1508), Vector2(0.0283, 0.1528), Vector2(0.0285, 0.1562), Vector2(0.0276, 0.1570), Vector2(0.0267, 0.1560),
+		Vector2(0.0257, 0.1518), Vector2(0.0248, 0.1512), Vector2(0.0242, 0.1524), Vector2(0.0215, 0.1522), Vector2(0.0205, 0.1516)], alu, 32)
+	# Kannen levy: keskikohta hiuksen verran ylempänä, jotta sorvi tulkitsee pinnan yläpuoleksi (alaspäin viettävä levy kääntyi nurin).
+	m.sorvi(dy, Vector3.UP, [Vector2(0.0205, 0.1516), Vector2(0.0, 0.15165)], kiilto(Color(0.52, 0.53, 0.55), 0.85, 0.42), 32)
+	var kansi := 0.1516 + dy.y
 	var korva := kiilto(Color(0.93, 0.93, 0.94), 0.75, 0.22)
 	# Korva: soikea levy, jossa on sormen reikä (tumma), ja niitti.
 	for e: Array in [[0.0082, 0.0125, 0.0017, Vector3(0, kansi, -0.0045), korva], [0.0050, 0.0048, 0.00185, Vector3(0, kansi, -0.0100), kiilto(Color(0.22, 0.22, 0.24), 0.6, 0.6)],
