@@ -11,12 +11,15 @@ const Vehicles := preload("res://scripts/vehicles.gd")
 
 const SEG := 40
 
-## Koppalakit: kangas = kupu, nauha = reunus, tere = reunojen tereet, punos = lipan yläpuolen punos, merkki = kokardin laji.
+## Koppalakit: kangas = kupu, nauha = reunus, tere = reunojen tereet, punos = lipan yläpuolen punos, merkki = kokardin laji
+## tai "" (ei merkkiä), pehmea = matala pullea kupu (kipparin
+## lakki) leveän jäykän laen sijaan.
 const KOPAT := {
 	"poliisi": {"kangas": Color(0.07, 0.085, 0.17), "nauha": Color(0.035, 0.04, 0.07), "tere": Color(0.07, 0.085, 0.17), "punos": Color(0.72, 0.73, 0.75), "merkki": "poliisi"},
 	"nimismies": {"kangas": Color(0.07, 0.085, 0.17), "nauha": Color(0.035, 0.04, 0.07), "tere": Color(0.8, 0.62, 0.2), "punos": Color(0.8, 0.62, 0.2), "merkki": "poliisi"},
 	"soittokunta": {"kangas": Color(0.45, 0.48, 0.47), "nauha": Color(0.3, 0.32, 0.32), "tere": Color(0.72, 0.74, 0.74), "punos": Color(0.75, 0.76, 0.78), "merkki": "kokardi"},
 	"kapteeni": {"kangas": Color(0.93, 0.93, 0.91), "nauha": Color(0.03, 0.035, 0.06), "tere": Color(0.93, 0.93, 0.91), "punos": Color(0.8, 0.62, 0.2), "merkki": "ankkuri"},
+	"laskumies": {"kangas": Color(0.1, 0.11, 0.14), "nauha": Color(0.05, 0.055, 0.07), "tere": Color(0.1, 0.11, 0.14), "punos": Color(0.05, 0.05, 0.05), "merkki": "", "pehmea": true},
 }
 
 static var _verkot := {}
@@ -87,15 +90,18 @@ static func _koppa(o: Dictionary, rx: float, rz: float, drop: float) -> ArrayMes
 	var h := 0.04
 	u.loft([ren.call(-0.003, 0.0), ren.call(0.0025, 0.0), ren.call(0.003, 0.003), ren.call(0.003, h - 0.002), ren.call(-0.002, h)], nauha, false)
 	# Kupu: levenee ylös, etuosa korkeampi, laki loivasti kupera. top = laen korkeus pään päällä.
-	var laki := maxf(drop + 0.02, 0.085)
+	var pehmea: bool = o.get("pehmea", false)
+	var laki := maxf(drop + (0.012 if pehmea else 0.02), 0.085)
 	var reuna_y := func(th: float) -> float: return laki - 0.012 + 0.016 * pow(etu.call(th), 1.5)
-	var leve := func(th: float) -> float: return 0.026 + 0.006 * absf(sin(th))
+	var leve := func(th: float) -> float: return (0.02 if pehmea else 0.026) + 0.006 * absf(sin(th))
 	var kupu := func(k: float, t: float, dy: float) -> PackedVector3Array:  # k = laajuus, t = korkeus reunuksesta reunaan
 		return _rengas(func(th: float) -> Vector2: return Vector2(rx, rz) + Vector2.ONE * ((leve.call(th) as float) * k + 0.001),
 			func(th: float) -> float: return lerpf(h - 0.002, reuna_y.call(th), t) + dy)
 	var osat := [kupu.call(0.0, 0.0, 0.0), kupu.call(0.12, 0.16, 0.0), kupu.call(0.34, 0.4, 0.0), kupu.call(0.66, 0.7, 0.0), kupu.call(0.95, 0.94, 0.0), kupu.call(1.0, 1.0, 0.0)]
+	if pehmea:  # pullein kohta heti reunuksen yllä, siitä pyöreästi lakeen
+		osat = [kupu.call(0.0, 0.0, 0.0), kupu.call(0.45, 0.03, 0.0), kupu.call(0.85, 0.14, 0.0), kupu.call(1.0, 0.32, 0.0), kupu.call(1.0, 0.55, 0.0), kupu.call(0.8, 0.76, 0.0), kupu.call(0.4, 0.92, 0.0), kupu.call(-0.1, 1.0, 0.0)]
 	for s: float in [0.96, 0.82, 0.6, 0.35, 0.1, 0.0005]:
-		osat.append(_rengas(func(th: float) -> Vector2: return (Vector2(rx, rz) + Vector2.ONE * (leve.call(th) as float)) * s,
+		osat.append(_rengas(func(th: float) -> Vector2: return (Vector2(rx, rz) + Vector2.ONE * (leve.call(th) as float) * (-0.1 if pehmea else 1.0)) * s,
 			func(th: float) -> float: return lerpf(laki + 0.004, reuna_y.call(th), pow(s, 2.0)) + 0.006 * (1.0 - pow(s, 6.0))))
 	u.loft(osat, kangas, false, 60.0)
 	var tere := []
@@ -103,7 +109,8 @@ static func _koppa(o: Dictionary, rx: float, rz: float, drop: float) -> ArrayMes
 		var th := TAU * i / SEG
 		var l: float = (leve.call(th) as float) + 0.0012
 		tere.append(Vector3(sin(th) * (rx + l), reuna_y.call(th), -cos(th) * (rz + l)))
-	u.putki(tere, 0.0021, _kangas(o.tere), 6, 1, true)
+	if not pehmea:
+		u.putki(tere, 0.0021, _kangas(o.tere), 6, 1, true)
 	# Lippa: kiiltonahkaa, kaartuu otsan myötä ja laskee eteen.
 	var lev := deg_to_rad(66.0)
 	_lippa(u, rx, rz, 0.056, 66.0, 0.5, _kiilto())
@@ -123,7 +130,8 @@ static func _koppa(o: Dictionary, rx: float, rz: float, drop: float) -> ArrayMes
 		u.putki(sae, 0.0021, punos, 5, 1)
 	for p: Vector3 in [pts[0], pts[18]]:
 		u.sorvi(p, Vector3(p.x, 0, p.z), [Vector2(0.0065, -0.002), Vector2(0.0065, 0.002), Vector2(0.004, 0.004), Vector2(0, 0.0045)], punos, 12)
-	_merkki(u, o.merkki, Vector3(0, h + 0.016, -(rz + 0.0145)), Vector3(0, -0.32, -1.0))
+	if o.merkki != "":
+		_merkki(u, o.merkki, Vector3(0, h + 0.016, -(rz + 0.0145)), Vector3(0, -0.32, -1.0))
 	return u.verkko()
 
 
