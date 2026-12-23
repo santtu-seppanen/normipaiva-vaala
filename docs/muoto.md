@@ -158,9 +158,10 @@ eivät leiju eivätkä uppoa, vaikka hahmon koko muuttuu. Kutsu vasta, kun hahmo
 `Hame.lisaa(hahmo, vari)` (kutsuja `looks.gd add_skirt`, ulkoasun avain `skirt`) laskee polvihameen hahmon omasta vartalosta ja
 sitoo sen luustoon, joten hame seuraa lantiota ja reisiä kävellessä ja istuessa. Joka korkeudella mitataan vartalon ympäri kupera
 kehä, siitä alas helma levenee (`LEVENEE`), ja laskokset (`LASKOS`, 22 kpl) avautuvat vyötärönauhasta helmaan. Paita leikataan
-nauhan alta (`cloth_fit.gd shirt_in_skirt`). `skirt_long: true` = nilkkapituinen (keisarin kyydin kyläläiset). `Hame.takki` tekee
+nauhan alta (`cloth_fit.gd shirt_in_skirt`). `skirt_long: true` = nilkkapituinen (keisarin kyydin kyläläiset). `skirt_sit: true` = istujan
+hame: takahelma seuraa reisiä eikä mene istuimen läpi (kaupan penkin mummo). `Hame.takki` tekee
 samasta mitasta kävelytakin helman (`mummot.gd`, avain `coat_hem`). Valmis verkko jaetaan samanlaisten hahmojen kesken.
-Käyttäjät: K-Marketin seisova mummo, sotilaskotisisar, Hilma, asunnonvälittäjä ja keisarin kyydin naiset. Testi: `tools/testit/aja.sh tscn tools/testit/hame_kuvat.tscn [--hahmo=mummo]`
+Käyttäjät: K-Marketin mummoista kaksi, sotilaskotisisar, Hilma, asunnonvälittäjä ja keisarin kyydin naiset. Testi: `tools/testit/aja.sh tscn tools/testit/hame_kuvat.tscn [--hahmo=mummo]`
 (mittaa, tuleeko lantio tai reisi kankaan läpi seistessä, kävellessä ja istuessa).
 
 ## Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`)

@@ -1470,8 +1470,12 @@ func _draw_lineup_tags() -> void:
 			Color.BLACK)
 		_top.draw_string(font, feet + Vector2(-w, 54 * k), "(%s)" % p.desc, HORIZONTAL_ALIGNMENT_CENTER, w * 2.0, int(17 * k),
 			Color(0.98, 0.92, 0.8))
-		if fmod(_t + i * 0.7, 3.5) < 1.2:
+		var puhuu := fmod(_t + i * 0.7, 3.5) < 1.2
+		if not puhuu:
+			Ilmeet.sano_hahmo(c.ch, "")
+		else:
 			var tic: String = p.tics[int(_t / 3.5 + i) % p.tics.size()]
+			Ilmeet.sano_hahmo(c.ch, tic)
 			var tw := font.get_string_size(tic, HORIZONTAL_ALIGNMENT_LEFT, -1, int(18 * k)).x + 26 * k
 			MG.bubble(_top, Rect2(head + Vector2(-tw / 2.0, -46 * k), Vector2(tw, 40 * k)), head + Vector2(0, 6 * k), tic, int(18 * k))
 
