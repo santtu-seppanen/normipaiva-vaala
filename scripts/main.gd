@@ -17085,6 +17085,22 @@ func _on_portsari_busted() -> void:
 
 
 ## Poliisin moporatsia (ratsia.gd) mopomatkan varrella: joka matkalla mahdollinen, iltaisin todennäköisempi.
+## Testikuva hahmon päästä ja hartioista viistosti edestä (päähineet, kasvot): kuva = Callable, joka tallentaa ruudun.
+func _test_paakuva(hahmo: Node3D, kuva: Callable) -> void:
+	var ennen := get_viewport().get_camera_3d()
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.fov = 30.0
+	cam.near = 0.05
+	var paa := hahmo.global_position + Vector3(0, 1.62, 0)
+	cam.look_at_from_position(paa - hahmo.global_basis.z * 1.7 + hahmo.global_basis.x * 0.7 + Vector3(0, 0.1, 0), paa)
+	cam.make_current()
+	await kuva.call()
+	cam.queue_free()
+	if ennen != null and is_instance_valid(ennen):
+		ennen.make_current()
+
+
 ## Mopolla ohi ajettaessa konstaapeli viittoo sivuun; pysähdyttäessä puhalluskoe ja mopon tarkastus. Promillet
 ## humalatilasta: alle 0,5 ‰ huomautus tai pieni sakko mopon vioista, 0,5–1,2 ‰ rattijuopumus (sakko ja avaimet
 ## tunniksi pois), yli 1,2 ‰ törkeä rattijuopumus (iso sakko). Ratsian ohittaminen pysähtymättä
@@ -17210,7 +17226,7 @@ func _tutka_roll() -> void:
 	if vl.poliisi_yard == Vector3.INF:
 		return
 	if _roivainen == null or not is_instance_valid(_roivainen):
-		_roivainen = Looks.make(vl, Ratsia.COP)
+		_roivainen = Ratsia.konstaapeli(vl)
 		var gun := Node3D.new()  # tutkapistooli: tumma runko, linssi ja kahva
 		B.mesh(gun, B.boxm(Vector3(0.07, 0.09, 0.2)), Vector3(0, 0.04, -0.05), Color(0.15, 0.15, 0.17))
 		B.mesh(gun, B.cyl(0.035, 0.035, 0.03, 12), Vector3(0, 0.05, -0.16), Color(0.5, 0.1, 0.1), Vector3(90, 0, 0))
@@ -17466,6 +17482,8 @@ func _start_race(bet: float, big: bool, temppu := false) -> void:
 	_race.drunk = tilat.value("humala")
 	_race.opp_skill = randf_range(0.6, 0.85) if big else randf_range(0.15, 0.45)
 	_race.opp_name = "Pakoputki-Pete" if big else "Tunturi-Jani"
+	_race.opp_mopo = "krossi" if big else "sportti"
+	_race.opp_vari = Color(0.85, 0.72, 0.08) if big else Color(0.75, 0.1, 0.07)
 	_race.finished.connect(_on_race_finished)
 	vl.add_child(_race)
 
@@ -22999,15 +23017,15 @@ func _maybe_screenshot() -> void:
 			cam.current = true
 			for i in 30:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_pannu.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_pannu.png"))
 			# Ratsia 1: juostaan karkuun poispäin nimismiehestä.
 			_nimismies_raid()
 			await frames.call(10)
 			cam.global_position = _nimismies.global_position + Vector3(3, 2.5, 3)
 			cam.look_at(_nimismies.global_position + Vector3(0, 1.0, 0), Vector3.UP)
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_nimismies.png"))
+			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_nimismies.png"))
+			await _test_paakuva(_nimismies, func(): await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_nimismies_lahi.png")))
+			cam.current = true
 			cam.current = false
 			walker_out.activate_camera()
 			var away: Vector3 = walker_out.global_position - _nimismies.global_position
@@ -24890,8 +24908,7 @@ func _maybe_screenshot() -> void:
 			var snap := func(name: String) -> void:
 				for i in 10:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			ratsia_force = true
 			_note.visible = false
 			for case in [["selva", 0.0], ["ratti", 0.3], ["ohitus", 0.0], ["torkea", 0.6]]:
@@ -24916,6 +24933,8 @@ func _maybe_screenshot() -> void:
 				print("RATSIA %s: vaihe '%s', viesti '%s'" % [case[0], _ratsia_stage, _msg.text])
 				if case[0] == "selva":
 					await snap.call("_lahestyy.png")
+					for kuka in [["_viittova.png", rz._cop_wave], ["_tarkastava.png", rz._cop_check]]:
+						await _test_paakuva(kuka[1], snap.bind(kuka[0]))
 				if case[0] == "ohitus":
 					mp.position = sp + Vector3(0, 0.6, 0)
 					mp.speed = 12.0
@@ -24950,8 +24969,7 @@ func _maybe_screenshot() -> void:
 			# Mopojen kiihdytys: Zabukin pihan mopopojat, kisa (botti lähtee vihreällä ja vaihtaa vihreällä alueella).
 			var saved := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var snap := func(name: String) -> void:
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			_start_mopo()
 			var vl: Node3D = mopo_trip.vaala
 			_note.visible = false
@@ -28601,8 +28619,7 @@ func _maybe_screenshot() -> void:
 			var snap := func(name: String) -> void:
 				for i in 30:
 					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(path.replace(".png", name))
+				await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", name))
 			Input.action_press("forward")
 			for i in 240:
 				await get_tree().physics_frame
@@ -30802,6 +30819,23 @@ func _maybe_screenshot() -> void:
 			var gfwd := -gd.global_transform.basis.z
 			await look.call("_vartiomies.png", gd.global_position + gfwd * 3.2 + Vector3(0, 1.6, 0) + gd.global_transform.basis.x * 0.8, gd.global_position + Vector3(0, 1.2, 0), 40.0)
 			await look.call("_vartiomies_sivu.png", gd.global_position + gd.global_transform.basis.x * 3.0 + Vector3(0, 1.5, 0), gd.global_position + Vector3(0, 1.1, 0), 40.0)
+			await look.call("_vartiomies_takaa.png", gd.global_position - gfwd * 3.0 + Vector3(0, 1.5, 0), gd.global_position + Vector3(0, 1.1, 0), 40.0)
+			# Vartiomies seisoo levossa ja ottaa asennon, kun tulija on lähellä (sulkeis.gd, Sulkeisjärjestysopas 2.1–2.2).
+			if vk.guard_sul == null or vk.guard_sul.tila != "lepo":
+				print("TESTI VIKA vartiomies ei ole levossa, kun tulija on kaukana (tila %s)" % ("-" if vk.guard_sul == null else vk.guard_sul.tila))
+			else:
+				var vw_ed := vw.position
+				vw.position = gd.position + gd.transform.basis * Vector3(0.6, 0.3, -2.6)
+				await frames.call(50)
+				print("VK vartiomies tulijan lähellä: tila %s" % vk.guard_sul.tila)
+				if vk.guard_sul.tila != "asento":
+					print("TESTI VIKA vartiomies ei ottanut asentoa, kun tulija on lähellä (tila %s)" % vk.guard_sul.tila)
+				await look.call("_vartiomies_asento.png", gd.global_position + gfwd * 3.2 + Vector3(0, 1.6, 0) - gd.global_transform.basis.x * 1.4, gd.global_position + Vector3(0, 1.1, 0), 40.0)
+				await look.call("_vartiomies_asento_sivu.png", gd.global_position + gd.global_transform.basis.x * 3.0 + Vector3(0, 1.5, 0), gd.global_position + Vector3(0, 1.1, 0), 40.0)
+				vw.position = vw_ed
+				await frames.call(40)
+				if vk.guard_sul.tila != "lepo":
+					print("TESTI VIKA vartiomies ei palannut lepoon (tila %s)" % vk.guard_sul.tila)
 			await look.call("_puomi.png", G.call(gate + out * 10.0 - out.orthogonal() * 7.0, 2.0), G.call(gate, 0.8), 45.0)
 			var sw: Vector2 = vk.sign_wall
 			await look.call("_kyltti.png", G.call(sw + out * 9.0 + out.orthogonal() * 2.0, 1.8), G.call(sw, 1.0), 50.0)

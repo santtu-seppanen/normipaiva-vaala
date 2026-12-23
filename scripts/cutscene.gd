@@ -814,7 +814,7 @@ static func sauna_look(base: Dictionary) -> Dictionary:
 	var look: Dictionary = base.duplicate()
 	for k in ["tracksuit", "jeans", "belt_y", "net_shirt", "suspenders", "workwear", "flannel", "chain", "shirt_puff", "pants_puff",
 			"shoe", "shoe_rough", "vest_open", "ski_suit", "glam", "crop_y", "tube_y", "denim", "skirt", "gown", "cap", "sandels",
-			"stripe_color", "lap_skirt", "coat_hem", "string_bikini"]:  # ei vaatteita, kenkiä eikä päähinettä saunassa
+			"stripe_color", "lap_skirt", "coat_hem", "string_bikini", "asu", "niitit"]:  # ei vaatteita, kenkiä, päähinettä eikä niittirannekkeita saunassa
 		look.erase(k)
 	# Suomalaiseen tapaan saunaan alasti ja paljain jaloin, miehet ja naiset (ei uimapukua, paitaa eikä kenkiä tai sukkia).
 	# Pelaajan rannekello ja -koru jäävät pois (kello: false, looks.gd _add_player_gear).
@@ -2774,7 +2774,7 @@ func mopo_ride(suunta: String, passenger: Dictionary, done: Callable, ready := C
 	var bike := Node3D.new()
 	road.add_child(bike)
 	bike.position = Vector3(1.6, 0.0, 10.0)
-	var wheels: Array = Mopo.build_model(bike)
+	var wheels: Array = Mopo.build_model(bike, "pappa", Mopo.MopoMalli.PUNAINEN, {"kori": passenger.is_empty()})  # kyytiläinen istuu korin paikalla
 	var rider: Node3D = Mopo.make_rider(bike)
 	if not passenger.is_empty():
 		Mopo.make_passenger(bike, passenger)
@@ -4404,6 +4404,7 @@ const MuuttoProps := preload("res://scripts/muutto_props.gd")
 const MuuttoMaasto := preload("res://scripts/terrain.gd")
 const MuuttoMaali := preload("res://scripts/horizon_maali.gd")
 const MuuttoOhje := preload("res://scripts/hint_bar.gd")
+const Lakit := preload("res://scripts/lakit.gd")
 const MUUTTO_ALA := {"kiertotie": "Kiertotie 3", "gasthaus": "Gasthaus Vaala", "asema": "Aseman yläkerta"}
 const MUUTTO_SANTTU := "Mummon nojatuoli. Älä polta tupakkaa siinä."
 const MUUTTO_MASA := "Talbot veti kuorman ku juna!"
@@ -4574,9 +4575,7 @@ func muuttopaiva(at: Vector3, out: Vector3, cast: Dictionary, done: Callable) ->
 	mopo.position = og.call(mopo_p)
 	mopo.rotation.y = sx * PI / 2.0  # keula -sx X:ään, teline (+Z) oven puolelle
 	var Mopo: GDScript = load("res://scripts/mopo.gd")
-	Mopo.build_model(mopo)
-	for s: float in [-1.0, 1.0]:
-		B.tube(mopo, Vector3(s * 0.05, 0.27, 0.1), Vector3(s * 0.12, 0.01, 0.16), 0.012, Color(0.15, 0.15, 0.16))  # keskijalka
+	Mopo.build_model(mopo, "pappa", Mopo.MopoMalli.PUNAINEN, {"tuki": true})
 	var teline_y := 0.836
 	var mopo_laatikko := MuuttoProps.muuttolaatikko(MUUTTO_MOPON_LAATIKKO)
 	mopo_laatikko.position = Vector3(0, teline_y, 0.68)
@@ -6574,6 +6573,8 @@ func tarina_loppu(n: int, p: Dictionary, cast: Dictionary, done: Callable) -> vo
 	for h: Array in spec.hahmot:
 		var lk: Dictionary = looks.get(h[0], {})
 		hahmot.append(_farm_person(st, lk if not lk.is_empty() else Looks.player(), h[1], Vector3.ZERO, h[0] == "pelaaja"))
+		if h[0] == "poliisi":
+			Lakit.koppalakki(hahmot.back(), "poliisi")
 	# Katseet: ensimmäinen (pelaaja) toiseen, muut pelaajaan; yksin ollessa kadulle.
 	for i in hahmot.size():
 		var ch: Node3D = hahmot[i]
