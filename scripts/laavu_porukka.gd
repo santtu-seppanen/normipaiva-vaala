@@ -104,7 +104,9 @@ static func makuupussissa(parent: Node3D, look: Dictionary, jalat: Vector3, paa:
 	parent.add_child(n)
 	n.position = jalat
 	var ylos := paa.normalized()
-	n.basis = Basis(Vector3.UP.cross(ylos) * -1.0, ylos, Vector3(0, -1, 0))  # pituus päätä kohti, kasvot (-Z) ylös
+	# Pituus päätä kohti, kasvot (-Z) ylös. Ei peilausta (determinantti +1): peilattu kaksipuolinen kangas kääntää
+	# normaalinsa sisään, ja pussi näyttää lampun valossa mustalta.
+	n.basis = Basis(Vector3.UP.cross(ylos), ylos, Vector3(0, -1, 0))
 	var c := Looks.make(n, look)
 	c.play("Idle", 0.0)
 	c.position = Vector3(0, 0, -0.17)
@@ -255,7 +257,7 @@ static func _vetoketju(mesh: ArrayMesh, alku: int) -> void:
 	var nn: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var j := roundi(PUSSI_M * 0.61)  # yläkylki
+	var j := roundi(PUSSI_M * 0.89)  # yläkylki
 	for i in range(alku + 6, alku + PUSSI_N - 5):
 		var a := v[i * PUSSI_M + j]
 		var nrm := nn[i * PUSSI_M + j] * signf(nn[i * PUSSI_M + j].dot(a - Vector3(0, a.y, -0.15)))
