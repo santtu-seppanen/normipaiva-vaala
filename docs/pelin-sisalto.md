@@ -422,6 +422,43 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   kuori näkyvissä, päädyt ristiin ladottuina, alla aluspuut ja päällä ruosteinen aaltopelti kivien alla. Santun halonhakkuun pino
   kasvaa samoista haloista.
 
+### Laavun porukka: Joni ja Esa
+
+Sivujuoni Vaalan lukujen rinnalla (päiväkirjan luku "Laavun porukka", `quests.gd luku_porukka`; suunnitelma
+[tarinarunko.md](tarinarunko.md)). Avautuu, kun tynnyrisauna on korjattu, näytös II on alkanut ja ensilöylyistä on nukuttu yö.
+**Joni** on golfari (hcp 26, valkoinen pikee, Sandels-laatikosta tehty rinkka), **Esa** vähäpuheinen erämies.
+
+**Neittävä** (`rikos/porukka*.gd`):
+
+1. **Kohtaaminen:** Keskimmäisen laavulla palaa nuotio, ja saunan piippu savuaa. Pojat eivät usko, että sankari korjasi saunan.
+   Löylykisa (`tynnyri_loyly_game.gd`): Korpi-Kalle heittää löylyä, ja porukkaan pääsee, kun kestää kauemmin kuin edes toinen.
+   Leiri on laavulla klo 15–02, ja kisan voi ottaa uudestaan.
+2. **Jonin haave:** päivisin klo 9.30–15 Joni lyö palloja Kotipellolle. Isännän niittokone löytää pallon, ja sankari kerää 12
+   palloa (Esa on merkannut ne risuilla). Isäntä antaa kesannon, Santtu kolme kahvipurkkia, ja talkoissa syntyy **Neittävä Golf**.
+3. **Golf** (`golf_game.gd`): lyönti kolmella painalluksella (heilahdus, voima, osuma). Aikainen osuma vetää vasempaan ja
+   myöhäinen oikeaan. Pallo lentää, pomppii ja vierii maaston muotojen mukaan, ja tuuli vaikuttaa. Kaverit pelaavat samalla fysiikalla.
+4. **Esan yövahti** (`yovahti_game.gd`, laavulla klo 20–01): ääni kertoo suunnan, lampun valossa kiiltävät silmät lajin. Sudelle ja
+   ketulle huudetaan, karhulle puhutaan rauhassa, hirvelle ja jänikselle ollaan hiljaa, ja Korpi-Kalle kulkee omilla asioillaan.
+   Tuli kuluu, ja halkoja on yhdeksän. Palkintona Esan petokartta: pedot näkyvät tutkassa, ja metsässä karhulle voi puhua.
+5. **Neittävän Open** (klubitalolla klo 9–16, viikon välein uudestaan): Esa, Kalle ja Santtu pelaavat ensin, sankari
+   viimeisessä ryhmässä Jonin ja isännän kanssa. Pokaali on Santun kahvipurkki. Illalla siitä heitetään löylyt. Legendaarinen
+   hetki; vaaditaan salaiseen loppuun 7. Tämän jälkeen molemmat tulevat myös mökkibileisiin.
+
+**Vaalan tuparit** (`rikos/porukka_tuparit.gd`; avautuu, kun omaan kämppään on muutettu ja löylykisa on käyty):
+
+1. **Kutsu** kämpän puhelimella Kaisualle tai laavulla. Joni haetaan mopolla klo 15–21. Esa ei istu moottorin päälle: hän
+   oikaisee suon yli ja on ovella ensin.
+2. **Ilta kämpässä** (`tuparit_game.gd`): kova musiikki nostaa tunnelmaa nopeammin, mutta oven takana kuunnellaan. Kiertotiellä
+   naapurin jokainen valitus vie takuusta 25 mk, matkustajakodissa emäntä ottaa lisähenkilöstä 20 mk, ja aseman kämpällä Roivaisen
+   käynti nostaa kuumuutta 8:lla. Joni yrittää chipata sisällä: kiellä ajoissa tai anna mennä, jos käytävä on tyhjä.
+3. **Siitari:** kolme kierrosta (45 mk) ja kolmen miehen karaoke "Suo on hiljaa". Esa ei laula, ennen kuin laulaa.
+4. **Vaalan yögolf** (`yogolf_game.gd`): väylä Siitarin parkista Vaalantietä torille, noin 240 metriä, par 5. Asfaltilla pallo
+   pomppii ja vierii kauas. Kolahdukset, ikkunat ja autojen pellit herättävät kylää (rikottu ikkuna 40 mk). Kun kylä herää, Roivaisen
+   partioauto ajaa ohi: maila kävelykepiksi ja vatupassi keskelle, muuten 60 mk ja rangaistuslyönti. Lopuksi Roivainen puttaa itse.
+5. **Aamu:** Joni nukkuu lattialla ja Esa pihalla ("Sisällä on liian kuuma."). **Lahjat** jäävät kämppään ja muuttavat mukana:
+   hirvensarvet seinälle ja lattialamppu seiska-raudasta ja Sandels-laatikosta. Legendaarinen hetki **Tuparit**.
+6. **Sen jälkeen** pojat soittavat kämpälle noin viiden päivän välein, ja uudet tuparit saa puhelimella viikon välein.
+
 ## Vaala
 
 Mökiltä pääsee Vaalaan mökin pihan mopolla (huippunopeus 60 km/h, tarakalla hihnoin kaljakori, kun kyydissä ei ole ketään): pihasta pohjoiseen Kaisuantielle,
@@ -1962,8 +1999,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   on Hotelli Valjuksessa, ja muuttopäivän aamuna mittarit valitsevat lopun (ensimmäinen täyttyvä): 1 Pidätetty
   (kuumuus vähintään 90, tai ratsattu kämppä ja kuumuus vähintään 50: Roivainen odottaa kuorman vieressä), 2 Perintä
   (velka auki: pomo ovella, kassi lentää ikkunasta), 3 Kuriiri (tie pimeä: hiljainen hieno kämppä ja loppukortti), 7
-  Paapelin isäntä (salainen: luottamus 100, Helena vähintään 80, tynnyrisauna sekä savusaunan, tynnyrisaunan ja
-  mökkibileiden legendat; Santtu tuo mökin avaimet, ja valinta on Kajaani = loppu 6 tai Paapeli, jolloin kohtaus on
+  Paapelin isäntä (salainen: luottamus 100, Helena vähintään 80, tynnyrisauna, pelattu Neittävän Open sekä savusaunan,
+  tynnyrisaunan ja mökkibileiden legendat; Santtu tuo mökin avaimet, ja valinta on Kajaani = loppu 6 tai Paapeli, jolloin kohtaus on
   mökin pihalla), 6 Normipäivä (puhdas tie, Helena vähintään 60, luottamus vähintään 70: Helena, Santtu savukaloineen,
   Masa ja mummon nojatuoli, Talbot kadulla, jos se on maalattu), 4 Harmaa mies (harmaa tie, Helena vähintään 60) ja 5
   Yksin Kajaanissa (kaikki muu). Lopuissa 4–6 jälkikirjoitus vaimon puhelusta, jos se on käyty. Loppu on päiväkirjan
@@ -2171,7 +2208,7 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
   päiväkirja ei näytä kartalla: retket lähtevät Vaalan matkakeskuksen taksitolpalta (ks. matkaopas).
 - **Onnelliset loput** (päivä päättyy loppukohtaukseen): viinibileet, mökkibileet, savusaunan löylyt, Kesäillan valssi,
   kolmiomittaus. Ilmoitus "ONNELLINEN LOPPU".
-- **Legendaariset hetket** (saavutukset, peli jatkuu): savusaunan löylyt, lavatanssit, karaokekuningas, kiihdytyksen voittaja, turnajaiskuningas, Mega Mantan kuningas
+- **Legendaariset hetket** (saavutukset, peli jatkuu): savusaunan löylyt, Neittävän Open, Tuparit, lavatanssit, karaokekuningas, kiihdytyksen voittaja, turnajaiskuningas, Mega Mantan kuningas
   sekä retkien legendat. Ilmoitus "LEGENDAARINEN HETKI". Loput-välilehdellä onnelliset loput vasemmalla ja legendaariset
   hetket oikealla, löytämättömät ???. Testi `--scene=paivakirja`.
 

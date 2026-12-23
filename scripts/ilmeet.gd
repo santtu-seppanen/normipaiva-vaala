@@ -94,7 +94,7 @@ const PUHUJAT := {
 	"amis_make": "make_amis", "amis_jipe": "jipe", "pilluralli": "jarno", "hyvastit": ["tiina", "jussi"], "runoviikko": "hilkka",
 	"lomamies": "kemppainen", "kolmio_vaala": ["hevari_tero", "sivikki_timo"], "tyonjohtaja": "pollanen",
 	"mopopojat": ["tunturi_jani", "pakoputki_pete"], "vahtimestari": "reijo", "isanta_kaisua": "isanta_kaisua",
-	"emanta_kaisua": "emanta_kaisua"}
+	"emanta_kaisua": "emanta_kaisua", "tuparit": ["joni", "esa"], "golf_joni": "joni", "golf_esa": "esa"}
 const RYHMA := "hahmot_3d"  # kaikki hahmot (character.gd setup), myös ne, joilla ei ole kasvoja: kuplan lähimmän haku
 const HETKI_HANTA := 0.8  # repliikin ilme jää näin pitkäksi aikaa puheen jälkeen (s)
 ## Animaatio kertoo tapahtuman: [nimen alku, ilme, voima]. Osuma ja kaatuminen = tuska, lyönti = vihainen, tanssi = hymy.
@@ -546,6 +546,11 @@ func _alusta() -> void:
 		var nm := String(mi.name).to_lower()
 		if nm.contains("eyebrow") or nm.contains("eyelashes"):
 			var m := _lisan_verkko(_lahde((mi as MeshInstance3D).mesh as ArrayMesh), _runko.transform.affine_inverse() * (mi as MeshInstance3D).transform, r)
+			if m != null:
+				(mi as MeshInstance3D).mesh = m
+				_lisaa(mi as MeshInstance3D)
+		elif nm.begins_with("parta"):
+			var m := _parran_verkko(_lahde((mi as MeshInstance3D).mesh as ArrayMesh), r)
 			if m != null:
 				(mi as MeshInstance3D).mesh = m
 				_lisaa(mi as MeshInstance3D)
@@ -1139,6 +1144,63 @@ static func _suun_verkko(r: Dictionary) -> ArrayMesh:
 
 ## Kulmakarvat ja ripset: piste seuraa rungon kolmea lähintä yhdistettyä pistettä (paino 1 / d²).
 ## xf = lisäverkon avaruus -> rungon verkon avaruus.
+## Parta (mpfb_parta.gd) on kopioita ihon pisteistä (metatieto "iho" = yhden kuoren pisteiden paikat): muotoavaimet saadaan
+## suoraan samoista ihon pisteistä. Mukaan vain kanavat, jotka liikuttavat partaa.
+static func _parran_verkko(src: ArrayMesh, r: Dictionary) -> ArrayMesh:
+	if src == null or not src.has_meta("iho"):
+		return null
+	var avain := "p%d_%d" % [src.get_instance_id(), (r.mesh as ArrayMesh).get_instance_id()]
+	var vanha: Variant = Lukko.hae(_valimuisti, avain)
+	if vanha != null:
+		return vanha.mesh
+	var d := _lataa()
+	var rep: PackedVector3Array = r.rep
+	var on: PackedByteArray = r.on
+	var paikat := {}
+	for k in rep.size():
+		if on[k] == 1:
+			paikat[rep[k]] = k
+	var iho: PackedVector3Array = src.get_meta("iho")
+	var kk := PackedInt32Array()
+	kk.resize(iho.size())
+	for i in iho.size():
+		kk[i] = paikat.get(iho[i], -1)
+	var arr := src.surface_get_arrays(0)
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var out := ArrayMesh.new()
+	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	var nimet := KANAVAT.keys()
+	var kan: Array = d.kanavat
+	var s: float = r.skaala
+	var muodot := []
+	for c in kan.size():
+		var dk: PackedVector3Array = kan[c]
+		var suurin := 0.0
+		for k in kk:
+			if k >= 0:
+				suurin = maxf(suurin, dk[k].length_squared())
+		if sqrt(suurin) * s < 0.0003:
+			continue
+		var dv := vs.duplicate()
+		for i in vs.size():
+			var k := kk[i % iho.size()]
+			if k >= 0:
+				dv[i] = vs[i] + dk[k] * s
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = dv
+		a[Mesh.ARRAY_NORMAL] = arr[Mesh.ARRAY_NORMAL]
+		muodot.append(a)
+		out.add_blend_shape(nimet[c])
+	if muodot.is_empty():
+		return null
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, muodot, {}, src.surface_get_format(0) & _SAILYTA)
+	_kopioi(src, out)
+	Lukko.aseta(_lahteet, out.get_instance_id(), src)
+	Lukko.aseta(_valimuisti, avain, {"mesh": out, "src": src})
+	return out
+
+
 static func _lisan_verkko(src: ArrayMesh, xf: Transform3D, r: Dictionary) -> ArrayMesh:
 	if src == null:
 		return null

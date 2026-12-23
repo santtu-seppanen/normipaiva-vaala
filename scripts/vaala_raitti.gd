@@ -31,6 +31,66 @@ const ROOF_DARK := Color(0.2, 0.2, 0.22)
 const FRAME := Color(0.95, 0.95, 0.93)
 
 
+## Vaalantien katulyhdyt kylänraitilla: vuorotellen tien kummallakin puolella pyörätien ulkoreunalla. Paikat ovat
+## arvio (kartta-aineistossa ei ole pylväitä). Yögolfin rata (yogolf_rata.gd) lukee samat paikat ja sytyttää lamput.
+const LYHTY_VALI := 34.0
+const LYHTY_ALKU := 22.0
+const LYHTY_SIVU := 7.5  # pylväs tien keskeltä (pyörätien keskilinja kulkee noin 5,3 metrissä)
+const LYHTY_KORKEUS := 6.6
+const LYHTY_VARSI := 2.2
+
+
+## [{"at": pylvään juuri maassa, "pää": lampun paikka, "tie": suunta tielle}]. Risteyksissä ja talojen kohdalla ei pylvästä.
+static func lyhdyt(v: Node3D) -> Array:
+	var ulos: Array = []
+	var matka := LYHTY_ALKU
+	var puoli := 1.0
+	for i in ROAD.size() - 1:
+		var a: Vector2 = ROAD[i]
+		var b: Vector2 = ROAD[i + 1]
+		var d := (b - a).normalized()
+		while matka < a.distance_to(b):
+			var oikea := Vector2(-d.y, d.x) * puoli
+			for siirto: Vector2 in [Vector2.ZERO, Vector2(0, 1.0), Vector2(4, 0), Vector2(-4, 0), Vector2(8, 0), Vector2(-8, 0), Vector2(0, -2.1)]:  # tieliittymän kohdalla pylväs siirtyy sen viereen
+				var q := a + d * (matka + siirto.x) + oikea * (LYHTY_SIVU + siirto.y)
+				if v._in_building(q, 0.8) or v.wet(q.x, q.y, 1.0) or _liittyma(v, q):
+					continue
+				var at := Vector3(q.x, v.h(q.x, q.y), q.y)
+				var tie := Vector3(-oikea.x, 0, -oikea.y)
+				ulos.append({"at": at, "pää": at + Vector3(0, LYHTY_KORKEUS, 0) + tie * LYHTY_VARSI, "tie": tie})
+				break
+			puoli = -puoli
+			matka += LYHTY_VALI
+		matka -= a.distance_to(b)
+	return ulos
+
+
+static func _liittyma(v: Node3D, q: Vector2) -> bool:
+	for r in v.data.side_roads:
+		if r.kind == "rail" or r.name == "Vaalantie":
+			continue
+		var raja: float = 4.6 if v._ajotie(r) else 1.3  # ajotie tai jalkakäytävä
+		for k in r.pts.size() - 1:
+			if Geometry2D.get_closest_point_to_segment(q, Vector2(r.pts[k][0], r.pts[k][1]), Vector2(r.pts[k + 1][0], r.pts[k + 1][1])).distance_to(q) < raja:
+				return true
+	return false
+
+
+## Pylväät kartalle (vaala.gd _build_lamps: talot ja tiet on silloin jo rakennettu). Paikat talteen yögolfia varten.
+static func rakenna_lyhdyt(v: Node3D) -> void:
+	var metalli := Color(0.5, 0.52, 0.55)
+	var paikat := lyhdyt(v)
+	v.set_meta("raitin_lyhdyt", paikat)
+	for l: Dictionary in paikat:
+		var at: Vector3 = l.at
+		B.mesh(v, B.cyl(0.13, 0.13, 0.5, 10), at + Vector3(0, 0.2, 0), Color(0.42, 0.43, 0.45))
+		B.mesh(v, B.cyl(0.055, 0.09, LYHTY_KORKEUS, 10), at + Vector3(0, LYHTY_KORKEUS / 2.0, 0), metalli)
+		B.tube(v, at + Vector3(0, LYHTY_KORKEUS - 0.03, 0), (l["pää"] as Vector3) + Vector3(0, 0.03, 0), 0.04, metalli)
+		var yaw := rad_to_deg(B.yaw_to(l.tie))
+		B.mesh(v, B.boxm(Vector3(0.26, 0.1, 0.62)), (l["pää"] as Vector3) + Vector3(0, 0.03, 0), Color(0.62, 0.64, 0.66), Vector3(0, yaw, 0))
+		B.mesh(v, B.boxm(Vector3(0.2, 0.04, 0.5)), (l["pää"] as Vector3) + Vector3(0, -0.03, 0), Color(0.88, 0.87, 0.8), Vector3(0, yaw, 0))
+
+
 static func build(v: Node3D) -> Array:
 	var polys: Array = []
 	polys.append(_matkustajakoti(v))

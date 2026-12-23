@@ -28,6 +28,8 @@ const Elastic := preload("res://scripts/elastic.gd")
 const Shoes := preload("res://scripts/shoes.gd")
 const Anatomia := preload("res://scripts/anatomia.gd")
 const Mpfb := preload("res://scripts/mpfb_rig.gd")
+const MpfbParta := preload("res://scripts/mpfb_parta.gd")
+const MpfbKaulus := preload("res://scripts/mpfb_kaulus.gd")
 const Mekko := preload("res://scripts/mekko.gd")
 const Sandaali := preload("res://scripts/sandaali.gd")
 const Hevariasu := preload("res://scripts/hevariasu.gd")
@@ -366,6 +368,10 @@ func _setup_mpfb(look: Dictionary) -> void:
 			_mpfb_tint(mi, Color.WHITE, 0.25)
 		mi.visible = show
 	body_mi.set_meta("body", true)
+	if look.get("beard", false) and kind.begins_with("m_"):
+		MpfbParta.lisaa(skeleton, body_mi, parts.get("low-poly"), kind, hair_color)
+	if look.get("kaulus", look.get("flannel", false)) and top_mi != null and (shirt_kind == "long" or shirt_kind == "short"):
+		MpfbKaulus.lisaa(skeleton, body_mi, kind, top_mi, look.get("kaulus_raita", Color(0, 0, 0, 0)))
 	# Paljas vartalo (sauna, uinti): jalkaterät ilman kenkiä (barefoot) ja sukuelimet ilman housuja (mpfb_pants "none"):
 	# miehillä perusverkon apugeometria, naisilla rungon pinnasta muotoiltu häpy (luo_hahmot.py make_vulva). Lisäosat samalla luurangolla (Mpfb.extras), iho samalla tekstuurilla ja sävyllä kuin runko.
 	var lisa := Mpfb.extras(kind)
@@ -532,6 +538,8 @@ func _mpfb_cloth(mi: MeshInstance3D, color: Color, look: Dictionary) -> void:
 		sm.set_shader_parameter("stripes", 1.0)
 		sm.set_shader_parameter("stripe_color", look.stripe_color)
 		sm.set_shader_parameter("triple", 1.0 if look.get("triple_stripe", false) else 0.0)
+	if look.get("flannel", false) and String(mi.name).contains("Shirt_"):
+		sm.set_shader_parameter("flannel", 1.0)
 	mi.material_override = sm
 
 

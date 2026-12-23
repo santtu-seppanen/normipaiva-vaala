@@ -379,30 +379,12 @@ func _testikohta(nimi: String) -> void:
 	test_odottaa = ""
 
 
-## Makkaranpaisto Keskimmäisen laavulla (main.gd _laavu_rest; poistui vahingossa 3d30b56:ssa, palautettu V-204): nuotio
-## rätisee, hahmo istuu nuotion vieressä hirsipenkillä kasvot nuotiolle ja kääntelee tikun nokassa raakaa makkaraa
-## hiilloksen yllä, kunnes kuori ruskistuu, laskee tikun maahan ja syö makkaran sinapin kanssa kolmella haukulla
-## (Ruoka.makkara: umpinaiset palat, haukku = pala piiloon). pit = nuotion paikka maailmassa (maan tasolla), lake = suunta
-## järvelle. Hirsipenkit ovat nuotion molemmin puolin (mokki.gd _build_keskimmainen: sivusuunta = järven suunta x ylös),
-## pitkä akseli järvelle. Ei kirjoita pelin tilaa (done tekee sen).
-func makkara(pit: Vector3, lake: Vector3, done: Callable) -> void:
-	_begin()
-	await _fade_to(1.0, 0.4)
-	_cam.current = true
-	_cam.fov = 52.0
-	for n in hide_nodes:
-		if is_instance_valid(n):
-			n.visible = false
-	var d := Vector3(lake.x, 0, lake.z).normalized()
-	var side := d.cross(Vector3.UP)
-	# Penkki nuotion side-puolella; hahmo istuu sen keskellä kasvot nuotiolle (front = -side).
-	var front := -side
-	var bench := pit + side * MAKKARA_PENKKI
-	var ground := _maa(bench, pit.y)
-	# Nuotio: halot, hiillos, liekit ja lepattava valo.
+## Palava nuotio (halot, hiillos, liekit, savu ja lepattava valo "Hehku"), origo maassa. Laavun makkaranpaisto ja Jonin ja
+## Esan leiri (laavu_porukka.gd). Ääni ja valon lepatus kutsujalla.
+static func nuotio(parent: Node3D) -> Node3D:
 	var fire := Node3D.new()
-	_props.add_child(fire)
-	fire.global_position = pit
+	fire.name = "Nuotio"
+	parent.add_child(fire)
 	for k in 5:
 		var a := k * TAU / 5.0
 		var lg := B.mesh(fire, B.cyl(0.05, 0.06, 0.6, 8), Vector3(cos(a) * 0.12, 0.12, sin(a) * 0.12), Color(0.3, 0.2, 0.12))
@@ -494,11 +476,38 @@ func makkara(pit: Vector3, lake: Vector3, done: Callable) -> void:
 	fire.add_child(smoke)
 	smoke.position = Vector3(0, 0.6, 0)
 	var glow := OmniLight3D.new()
+	glow.name = "Hehku"
 	glow.light_color = Color(1.0, 0.55, 0.2)
 	glow.light_energy = 2.0
 	glow.omni_range = 6.0
 	fire.add_child(glow)
 	glow.position = Vector3(0, 0.6, 0)
+	return fire
+
+
+## Makkaranpaisto Keskimmäisen laavulla (main.gd _laavu_rest; poistui vahingossa 3d30b56:ssa, palautettu V-204): nuotio
+## rätisee, hahmo istuu nuotion vieressä hirsipenkillä kasvot nuotiolle ja kääntelee tikun nokassa raakaa makkaraa
+## hiilloksen yllä, kunnes kuori ruskistuu, laskee tikun maahan ja syö makkaran sinapin kanssa kolmella haukulla
+## (Ruoka.makkara: umpinaiset palat, haukku = pala piiloon). pit = nuotion paikka maailmassa (maan tasolla), lake = suunta
+## järvelle. Hirsipenkit ovat nuotion molemmin puolin (mokki.gd _build_keskimmainen: sivusuunta = järven suunta x ylös),
+## pitkä akseli järvelle. Ei kirjoita pelin tilaa (done tekee sen).
+func makkara(pit: Vector3, lake: Vector3, done: Callable) -> void:
+	_begin()
+	await _fade_to(1.0, 0.4)
+	_cam.current = true
+	_cam.fov = 52.0
+	for n in hide_nodes:
+		if is_instance_valid(n):
+			n.visible = false
+	var d := Vector3(lake.x, 0, lake.z).normalized()
+	var side := d.cross(Vector3.UP)
+	# Penkki nuotion side-puolella; hahmo istuu sen keskellä kasvot nuotiolle (front = -side).
+	var front := -side
+	var bench := pit + side * MAKKARA_PENKKI
+	var ground := _maa(bench, pit.y)
+	var fire := nuotio(_props)
+	fire.global_position = pit
+	var glow: OmniLight3D = fire.get_node("Hehku")
 	var crackle := Sfx.loop_on(fire, "nuotio", -4.0)
 	# Hahmo penkille: lantio hirren päälle, jalat maahan (maa mitataan jalkojen kohdalta).
 	var hero: Node3D = Looks.make(_props, Looks.player())
@@ -1620,6 +1629,12 @@ func _sauna_shell(frame: Transform3D, shell: Array) -> void:
 ## ja päätyihin, lautalattia, laude takapäädyssä, kiuas kivineen ja hehkuvine luukkuineen, piippu
 ## kattoon, takapäädyn ikkuna ja ovesta päivänvalo. barrel = [säde, keskiviiva y, puolipituus].
 func _barrel_room(frame: Transform3D, barrel: Array) -> void:
+	tynnyrihuone(_props, frame, barrel)
+
+
+## Sama sisusta mihin tahansa solmuun (löylykisa tynnyrissä: tynnyri_loyly_game.gd). Väliseinä ja lasiovi ovat lapsi
+## "Kuori/Valiseina": kisassa kamera katsoo pukuhuoneesta väliseinän läpi.
+static func tynnyrihuone(parent: Node3D, frame: Transform3D, barrel: Array) -> Node3D:
 	# Kuten tavallinen tynnyrisauna, tässä 3,2 m kuoressa ilman terassia: löylyhuone takapäädystä väliseinään
 	# (TYN_PART_Z, 1,8 m) ja pukuhuone väliseinästä ulko-oveen tynnyrin päädyssä (TYN_DOOR_WALL_Z, 1,4 m).
 	# Löylyhuoneessa pitkä ylälaude -X-kyljellä (istujat kasvot +X:ään), alalaude +X-kyljellä ja kiuas takanurkassa
@@ -1633,11 +1648,14 @@ func _barrel_room(frame: Transform3D, barrel: Array) -> void:
 	var part_z := TYN_PART_Z
 	var room := Node3D.new()
 	room.name = "Tynnyrihuone"
-	_props.add_child(room)
+	parent.add_child(room)
 	room.global_transform = frame
 	var shell := Node3D.new()
 	shell.name = "Kuori"
 	room.add_child(shell)
+	var vali := Node3D.new()
+	vali.name = "Valiseina"
+	shell.add_child(vali)
 	var benches := Node3D.new()
 	benches.name = "Lauteet"
 	room.add_child(benches)
@@ -1652,12 +1670,14 @@ func _barrel_room(frame: Transform3D, barrel: Array) -> void:
 			pine.darkened(0.05 * (k % 3)), Vector3(0, 0, rad_to_deg(a + PI / 2.0)))
 	var fw := 2.0 * sqrt(r * r - 0.87 * 0.87) + 0.12
 	B.mesh(shell, B.boxm(Vector3(fw, 0.05, len_z)), Vector3(0, floor_y - 0.025, (front_z - hl) / 2.0), Color(0.5, 0.38, 0.26))
+	for sx: float in [-1.0, 1.0]:  # jalkalista lattian ja kaarevan seinän rakoon
+		B.mesh(shell, B.boxm(Vector3(0.07, 0.06, len_z)), Vector3(sx * (fw / 2.0 + 0.01), floor_y + 0.012, (front_z - hl) / 2.0), pine.darkened(0.3))
 	for k in 7:  # lattiaritilä löylyhuoneessa
 		B.mesh(benches, B.boxm(Vector3(0.09, 0.025, hl + part_z - 0.08)), Vector3(-0.33 + k * 0.11, floor_y + 0.0125, (part_z - hl) / 2.0),
 			pine.darkened(0.12 + 0.03 * (k % 2)))
 	# Päädyt ja väliseinä pystylaudoista: takana ikkuna, väliseinässä lasiovi, edessä ulko-ovi (päivänvalo raosta).
 	# Laudan päät kaaren jänteinä (B.plank_quad): kuoren kaari ja lattia reunoilla ilman porrasta.
-	var wall := func(z: float, hole: Rect2, col: Color) -> void:
+	var wall := func(into: Node3D, z: float, hole: Rect2, col: Color) -> void:
 		var x := -r
 		while x < r - 0.005:
 			var x0 := x + 0.0025
@@ -1673,11 +1693,11 @@ func _barrel_room(frame: Transform3D, barrel: Array) -> void:
 					[minf(cy + s0, hole.end.y), minf(cy + s1, hole.end.y), cy + s0, cy + s1]]
 			for sp: Array in spans:
 				if maxf(sp[2] - sp[0], sp[3] - sp[1]) > 0.02:
-					B.plank_quad(shell, x0, x1, sp[0], sp[1], sp[2], sp[3], z, 0.03, col.darkened(0.04 * (absi(int(x * 10.0)) % 3)))
+					B.plank_quad(into, x0, x1, sp[0], sp[1], sp[2], sp[3], z, 0.03, col.darkened(0.04 * (absi(int(x * 10.0)) % 3)))
 			x += 0.12
-	wall.call(-hl, Rect2(0, 0, 0, 0), pine)
-	wall.call(part_z, Rect2(-0.36, floor_y, 0.62, 1.9), pine.darkened(0.04))
-	wall.call(front_z, Rect2(-0.26, floor_y, 0.62, 1.6), pine.darkened(0.08))
+	wall.call(shell, -hl, Rect2(0, 0, 0, 0), pine)
+	wall.call(vali, part_z, Rect2(-0.36, floor_y, 0.62, 1.9), pine.darkened(0.04))
+	wall.call(shell, front_z, Rect2(-0.26, floor_y, 0.62, 1.6), pine.darkened(0.08))
 	var day := B.mesh(shell, B.boxm(Vector3(0.62, 1.6, 0.01)), Vector3(0.05, floor_y + 0.8, front_z + 0.03), Color.WHITE)
 	day.material_override = B.unshaded(Color(1.0, 0.96, 0.86))
 	var glass := B.mesh(shell, B.boxm(Vector3(0.42, 0.3, 0.01)), Vector3(0, 1.85, -hl + 0.03), Color.WHITE)
@@ -1687,7 +1707,7 @@ func _barrel_room(frame: Transform3D, barrel: Array) -> void:
 	# Lasiovi väliseinässä: sarana x -0,36, auki pukuhuoneeseen päin (-75°), pronssinen lasi puukehyksessä.
 	var gdoor := Node3D.new()
 	gdoor.name = "Lasiovi"
-	shell.add_child(gdoor)
+	vali.add_child(gdoor)
 	gdoor.position = Vector3(-0.36, floor_y + 0.95, part_z + 0.02)
 	gdoor.rotation.y = -1.3
 	var gm := StandardMaterial3D.new()
@@ -1722,9 +1742,12 @@ func _barrel_room(frame: Transform3D, barrel: Array) -> void:
 	for i in 4:
 		B.mesh(benches, B.boxm(Vector3(0.09, 0.035, front_z - part_z - 0.12)), Vector3(-lx_back + 0.045 + i * 0.1, low_y - 0.0175, (part_z + front_z) / 2.0),
 			bench.darkened(0.08))
-	B.mesh(shell, B.boxm(Vector3(0.04, 0.05, 0.6)), Vector3(0.82, 1.75, (part_z + front_z) / 2.0), pine.darkened(0.3))
+	var naulakko := Node3D.new()
+	naulakko.name = "Naulakko"
+	shell.add_child(naulakko)
+	B.mesh(naulakko, B.boxm(Vector3(0.04, 0.05, 0.6)), Vector3(0.82, 1.75, (part_z + front_z) / 2.0), pine.darkened(0.3))
 	for k in 2:
-		B.mesh(shell, B.boxm(Vector3(0.03, 0.55, 0.22)), Vector3(0.8, 1.48, (part_z + front_z) / 2.0 - 0.15 + k * 0.3),
+		B.mesh(naulakko, B.boxm(Vector3(0.03, 0.55, 0.22)), Vector3(0.8, 1.48, (part_z + front_z) / 2.0 - 0.15 + k * 0.3),
 			[Color(0.85, 0.3, 0.25), Color(0.3, 0.5, 0.75)][k])
 	# Kiuas takanurkassa: musta pesä, kivikori, hehkuva luukku istujiin päin (-X) ja piippu kattoon (ulkona mokki.gd).
 	var stove := Node3D.new()
@@ -1747,6 +1770,7 @@ func _barrel_room(frame: Transform3D, barrel: Array) -> void:
 	hatch.material_override = B.unshaded(Color(1.6, 0.55, 0.12))
 	var top_y := cy + sqrt(r * r - 0.38 * 0.38)
 	B.mesh(stove, B.cyl(0.06, 0.06, top_y - (floor_y + 0.55), 10), Vector3(0.38, (top_y + floor_y + 0.55) / 2.0, sp.z), Color(0.7, 0.7, 0.72))
+	return room
 
 
 # --- Salmisen uinti ja sukeltelu ----------------------------------------------------
@@ -3126,7 +3150,8 @@ const MOKKI_FLASHBACKS := [
 ]
 
 
-func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable) -> void:
+## porukka: myös Joni ja Esa (laavun porukka, rikos/porukka.gd): Joni tanssii Sandels kourassa, Esa seisoo ja katsoo tuleen.
+func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable, porukka := false) -> void:
 	_begin()
 	Sfx.music_play(0.8, Sfx.MUSIC_CHORUS)
 	await _fade_to(1.0, 0.5)
@@ -3170,6 +3195,16 @@ func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable) -> 
 		ch.play(c[3], 0.0)
 		ch.attach("hand_r", _wine_glass(), Vector3(0, -0.03, 0.04))
 		_party[c[0]] = ch
+	if porukka:
+		for c: Array in [["joni", Looks.JONI, Vector3(0.45, 0, 0.0), "Dance"], ["esa", Looks.ESA, Vector3(-1.75, 0, 1.75), "Idle"]]:
+			var ch := Looks.make(g, c[1])
+			ch.position = c[2]
+			ch.play(c[3], 0.0)
+			_face(ch, Vector3(0.8, 0, 1.5))
+			_party[c[0]] = ch
+		var Leiri := load("res://scripts/laavu_porukka.gd")
+		preload("res://scripts/ote.gd").hold(_party.joni, "_r", Leiri.sandels(), 0.033, Vector3(0, 0.06, 0), {"pysty": 1.0})
+		preload("res://scripts/ote.gd").hold(_party.esa, "_r", Leiri.kuksa(), 0.036, Vector3(0, 0.035, 0), {"pysty": 1.0})
 	_face(_party.hero, Vector3(0.8, 0, 1.5))
 	_face(_party.santtu, Vector3(0.8, 0, 1.5))
 	_face(_party.sinikka, _party.kalle.position)
@@ -3181,6 +3216,10 @@ func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable) -> 
 	await _fade_to(0.0, 0.8)
 	_title.text = "MÖKKIBILEET!"
 	_sub.text = stats
+	if test_pysayta.has("bileet"):
+		_cam.global_position = tg.call(Vector3(3.5, 2.2, 5.8))
+		_cam.look_at(tg.call(Vector3(0.2, 1.0, 1.2)), Vector3.UP)
+		await _testikohta("bileet")
 	var t0 := _now_ms()
 	while _now_ms() - t0 < 6500:
 		var u := (_now_ms() - t0) / 6500.0
@@ -3202,7 +3241,7 @@ func mokki_party(center: Vector3, yaw: float, stats: String, done: Callable) -> 
 				_face(_party.sinikka, _party.kalle.position)
 				_face(_party.kalle, _party.sinikka.position)
 			2:
-				for k in ["hero", "santtu", "sinikka", "kalle"]:
+				for k: String in _party:
 					_party[k].visible = false
 			3:
 				_party.santtu.visible = true
@@ -4150,7 +4189,7 @@ func maatila_kylvot(edge: Vector3, into: Vector3, ground: Callable, cast: Dictio
 
 
 ## Savuvana piipusta (#166): harmaat läikät nousevat ja laajenevat. Origo piipun suulla.
-func _piippu_savu(parent: Node3D, at: Vector3) -> CPUParticles3D:
+static func _piippu_savu(parent: Node3D, at: Vector3) -> CPUParticles3D:
 	var smoke := CPUParticles3D.new()
 	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	smoke.amount = 18
@@ -4188,7 +4227,7 @@ func _piippu_savu(parent: Node3D, at: Vector3) -> CPUParticles3D:
 
 
 ## Pehmeä pyöreä läikkä savuun (säteittäinen gradientti).
-func _savu_tex() -> Texture2D:
+static func _savu_tex() -> Texture2D:
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 1))
 	g.set_color(1, Color(1, 1, 1, 0))
