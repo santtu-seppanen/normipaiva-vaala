@@ -6,6 +6,7 @@ extends RefCounted
 ## ja laskeutuu paidan pinnalle (säteet ihoon ja paitaan), ja levy, jolla on paksuus ja oma reuna. Pisteet saavat luupainonsa
 ## ympäröivästä ihosta, joten kaulus seuraa kaulaa ja hartioita. Pikeellä (look.kaulus_raita) on lisäksi nappilista.
 
+const KangasLepo := preload("res://scripts/kangas_lepo.gd")
 const N := 44  # pisteitä kaulan ympäri
 const RIVIT := 9  # pisteitä lehden pituudella
 const AUKKO := 0.50  # kauluksen aukon puolikas edessä (rad)
@@ -18,6 +19,7 @@ const KARKI := 0.064
 const RUUTU := 0.03
 const PAKSU := 0.0035  # lehden paksuus
 const IRTI := 0.0060  # lehden yläpinta paidan pinnasta
+const TASOITUS := 4  # lehden luupainojen tasoitus: kaistoja kummallekin puolelle
 const KAARROKE := 0.0165  # kaarroke ihosta (paita on mitattuna 17 mm irti ihosta)
 
 static var _verkot := {}  # tyyppi -> {"kaarroke": ArrayMesh, "lehti": ArrayMesh, "pt": Vector4}
@@ -120,8 +122,19 @@ static func _tee(sk: Skeleton3D, body: MeshInstance3D, paita_mi: MeshInstance3D,
 				if not auki.has(q) and paidasta[q] == INF:
 					auki[q] = true
 					kasvoi = true
+	# Kaarroke jatkuu kolmiorivin verran paidan alle, muuten iho pilkottaa niiden välistä hartialla, kun käsivarsi laskee.
+	var reunus := auki.duplicate()
 	for t in kolmiot:
-		if not (auki.has(t[0]) or auki.has(t[1]) or auki.has(t[2])):
+		if auki.has(t[0]) or auki.has(t[1]) or auki.has(t[2]):
+			for q in t:
+				reunus[q] = true
+	for t in kolmiot:
+		if not (reunus.has(t[0]) or reunus.has(t[1]) or reunus.has(t[2])):
+			continue
+		var ohi := false  # piste, josta säde menee paidan ohi muualla kuin pääntiellä
+		for q in t:
+			ohi = ohi or (paidasta[q] == INF and not auki.has(q))
+		if ohi:
 			continue
 		for q in t:
 			if not uusi.has(q):
@@ -129,7 +142,7 @@ static func _tee(sk: Skeleton3D, body: MeshInstance3D, paita_mi: MeshInstance3D,
 				# Kaarroke jatkaa paidan pintaa pääntien yli ja kapenee kaulaa kohti; paidan kohdalla se jää paidan alle.
 				var yr := yj - EDESSA * smoothstep(-0.05, 0.09, v[q].z)
 				var ulos := lerpf(KAARROKE, 0.002, smoothstep(yr - 0.035, yr + 0.002, v[q].y))
-				kv.append(v[q] + n[q] * minf(ulos, paidasta[q] - 0.002))
+				kv.append(v[q] + n[q] * minf(ulos, paidasta[q] - (0.002 if auki.has(q) else 0.007)))  # paidan alle jäävä rivi syvemmälle
 				kc.append(Color.WHITE)
 				kn.append(n[q])
 				kuv.append(Vector2(v[q].x, v[q].y))
@@ -146,6 +159,7 @@ static func _tee(sk: Skeleton3D, body: MeshInstance3D, paita_mi: MeshInstance3D,
 	var pysty: Array[PackedVector3Array] = []  # [juuri, yläreunan sisäpuoli, taite] joka suunnassa
 	var ulko: Array[PackedVector3Array] = []  # lehden yläpinta taitteesta reunaan
 	var nor: Array[PackedVector3Array] = []
+	var pituus := PackedFloat32Array()  # lehden pituus joka suunnassa
 	for j in N + 1:
 		var a := lerpf(AUKKO, TAU - AUKKO, float(j) / N)
 		var puoli := -signf(a - PI)  # +1 = +X-puoli
@@ -160,6 +174,7 @@ static func _tee(sk: Skeleton3D, body: MeshInstance3D, paita_mi: MeshInstance3D,
 		pysty.append(PackedVector3Array([c + dir * (sade + 0.004) + Vector3(0, -ylos - 0.012, 0), c + dir * (sade + 0.004) + Vector3(0, -0.005, 0), c + dir * (sade + 0.0075)]))
 		var karki := pow(clampf(1.0 - (minf(a, TAU - a) - AUKKO) / 0.75, 0.0, 1.0), 1.4)  # kärki aukon vieressä
 		var l := lerpf(lerpf(LEHTI_TAKA, LEHTI_SIVU, absf(sin(a))), KARKI, karki)
+		pituus.append(l)
 		var q := c + dir * (sade + 0.0125) + Vector3(0, -0.002, 0)
 		var ulos := dir.rotated(Vector3.UP, puoli * 0.6 * karki)  # etureuna kääntyy viistoon sivulle
 		var t := (ulos * 0.75 + Vector3.DOWN * 0.65).normalized()
@@ -195,6 +210,25 @@ static func _tee(sk: Skeleton3D, body: MeshInstance3D, paita_mi: MeshInstance3D,
 			var w := _pinnalle(ulko[j][r], v, n, alue, tm, tp)
 			if w[1] != Vector3.ZERO:
 				ulko[j][r] = w[0]
+	# Pisteet tasavälein lehden pintaa pitkin: paidalle painetut pisteet kasautuvat hartialla, ja reunasta mitattu raita
+	# leveni ja kapeni siinä (V-571). pituus = lehden todellinen pituus.
+	for j in N + 1:
+		var matka := PackedFloat32Array([0.0])
+		for r in range(1, RIVIT):
+			matka.append(matka[r - 1] + ulko[j][r].distance_to(ulko[j][r - 1]))
+		pituus[j] = matka[RIVIT - 1]
+		var uv := PackedVector3Array()
+		var un := PackedVector3Array()
+		var s := 0
+		for r in RIVIT:
+			var m := pituus[j] * r / (RIVIT - 1)
+			while s < RIVIT - 2 and matka[s + 1] < m:
+				s += 1
+			var f := clampf((m - matka[s]) / maxf(matka[s + 1] - matka[s], 0.00001), 0.0, 1.0)
+			uv.append(ulko[j][s].lerp(ulko[j][s + 1], f))
+			un.append(nor[j][s].lerp(nor[j][s + 1], f).normalized())
+		ulko[j] = uv
+		nor[j] = un
 	var g := {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "uv": PackedVector2Array(), "i": PackedInt32Array()}
 	# Pystyosa ja lehden yläpinta: sisäpuoli tummempi, taite pyöreä.
 	var rivit: Array = []
@@ -203,12 +237,8 @@ static func _tee(sk: Skeleton3D, body: MeshInstance3D, paita_mi: MeshInstance3D,
 		var x := []
 		for k in 3:
 			x.append([pysty[j][k], Color([0.5, 0.62, 0.9][k], 0, 0), Vector2(1, 1)])
-		var matka := PackedFloat32Array()  # reunasta kangasta pitkin (raidat ja tikkaus)
-		matka.resize(RIVIT)
-		for r in range(RIVIT - 2, -1, -1):
-			matka[r] = matka[r + 1] + ulko[j][r].distance_to(ulko[j][r + 1])
-		for r in RIVIT:
-			x.append([ulko[j][r], Color(1, 1, 0), Vector2(ed_m, matka[r])])
+		for r in RIVIT:  # UV.y = matka reunasta (raidat ja tikkaus)
+			x.append([ulko[j][r], Color(1, 1, 0), Vector2(ed_m, pituus[j] * (1.0 - float(r) / (RIVIT - 1)))])
 		rivit.append(x)
 	_pinta(g, rivit, kaula, false)
 	# Alapinta ja reunat: lehti on oikea levy, jonka reuna erottuu paidasta.
@@ -233,8 +263,36 @@ static func _tee(sk: Skeleton3D, body: MeshInstance3D, paita_mi: MeshInstance3D,
 		_nappilista(g, tp, yj, kaula)
 	var lb := PackedInt32Array()
 	var lw := PackedFloat32Array()
+	# Lehden luupainot: joka kaistalla yhdet painot, tasoitettuna kaulan ympäri. Pistekohtaiset painot venyttivät lehteä
+	# eri tavalla vierekkäisissä pisteissä, kun käsivarret laskivat, ja raita levisi läikiksi (V-571).
+	var kaista := {}  # lehden piste -> kaista
+	var kaistat: Array[Dictionary] = []
+	for j in N + 1:
+		var s := {}
+		for r in range(1, RIVIT):
+			_kertyma(ulko[j][r], v, bo, we, per, alue, s)
+		var yht := 0.0
+		for luu: int in s:
+			yht += s[luu]
+		for luu: int in s:
+			s[luu] /= yht
+		kaistat.append(s)
+		for r in RIVIT:
+			kaista[ulko[j][r]] = j
+			kaista[ala[j][r][0]] = j
+	var tasaiset: Array[Dictionary] = []
+	for j in N + 1:
+		var s := {}
+		for d in range(-TASOITUS, TASOITUS + 1):
+			var o := kaistat[clampi(j + d, 0, N)]
+			for luu: int in o:
+				s[luu] = float(s.get(luu, 0.0)) + o[luu] * (TASOITUS + 1 - absi(d))
+		tasaiset.append(s)
 	for p: Vector3 in g.v:
-		_painot(p, v, bo, we, per, alue, lb, lw)
+		if kaista.has(p) and not tasaiset[kaista[p]].is_empty():
+			_luut(tasaiset[kaista[p]], per, lb, lw)
+		else:
+			_painot(p, v, bo, we, per, alue, lb, lw)
 	return {"kaarroke": _verkko(kv, kn, kc, kb, kw, ki, per, kuv, kuv2), "lehti": _verkko(g.v, g.n, g.c, lb, lw, g.i, per, g.uv),
 		"pt": Vector4(yj - 0.122, 0.36, 1.0, 0.0)}  # V-aukon kärki (y) ja jyrkkyys (varjostimen leikkaus, mpfb_cloth.gdshader)
 
@@ -297,6 +355,18 @@ static func _nappilista(g: Dictionary, tp: TriangleMesh, yj: float, kaula: Vecto
 ## ja kangas venyisi laikuittain, kun käsivarret laskeutuvat lepoasennosta.
 static func _painot(p: Vector3, v: PackedVector3Array, bo: PackedInt32Array, we: PackedFloat32Array, per: int, alue: Dictionary, lb: PackedInt32Array, lw: PackedFloat32Array) -> void:
 	var summa := {}
+	_kertyma(p, v, bo, we, per, alue, summa)
+	if summa.is_empty():
+		var q := _lahin(v, alue, p)
+		for b in per:
+			lb.append(bo[q * per + b])
+			lw.append(we[q * per + b])
+		return
+	_luut(summa, per, lb, lw)
+
+
+## Ihon luupainot pisteen ympäriltä (luu -> paino) summaan.
+static func _kertyma(p: Vector3, v: PackedVector3Array, bo: PackedInt32Array, we: PackedFloat32Array, per: int, alue: Dictionary, summa: Dictionary) -> void:
 	var ru := Vector3i((p / RUUTU).floor())
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):
@@ -309,12 +379,10 @@ static func _painot(p: Vector3, v: PackedVector3Array, bo: PackedInt32Array, we:
 							var w := we[q * per + b]
 							if w > 0.0:
 								summa[bo[q * per + b]] = float(summa.get(bo[q * per + b], 0.0)) + w * k
-	if summa.is_empty():
-		var q := _lahin(v, alue, p)
-		for b in per:
-			lb.append(bo[q * per + b])
-			lw.append(we[q * per + b])
-		return
+
+
+## Suurimmat painot (per kpl) verkon taulukoihin.
+static func _luut(summa: Dictionary, per: int, lb: PackedInt32Array, lw: PackedFloat32Array) -> void:
 	var luut := summa.keys()
 	luut.sort_custom(func(a: int, b: int) -> bool: return summa[a] > summa[b])
 	var yht := 0.0
@@ -393,6 +461,7 @@ static func _verkko(v: PackedVector3Array, n: PackedVector3Array, c: PackedColor
 		a[Mesh.ARRAY_TEX_UV] = uv
 	if not uv2.is_empty():
 		a[Mesh.ARRAY_TEX_UV2] = uv2
+	KangasLepo.kanavat(a)  # flanellin ruudut lepoasennosta kuten paidassa
 	var me := ArrayMesh.new()
-	me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
+	me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, (Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0) | KangasLepo.MUOTO)
 	return me

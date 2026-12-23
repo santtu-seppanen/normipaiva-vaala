@@ -101,6 +101,10 @@ muodot, kaarto, juoksu, poistuminen). Osat ovat toisistaan riippumattomia: aja n
 
 `tools/testit/aja.sh tscn tools/testit/patsaat_kuvat.tscn [--patsas=laskumies|kajaani]`: pronssipatsaiden hahmot läheltä ilman pelimaailmaa: Vaalan Laskumies (`vaala_patsaat.gd`; läpimenotarkistus ja otteen rako melan varteen, rivit `PATSAS` ja `OTE`, myös kuva Wikipedian kuvan suunnasta) ja Kajaanin hahmot (`kajaani.gd _bronze_figure`). Pronssi: `Looks.pronssiksi` (iho, silmät, vaatteet ja tukka yhtä metallia).
 
+`tools/testit/aja.sh scene katuvalot --nopea [--vain=vaala|kajaani]`: katuvalot kellon mukaan (`scripts/katuvalot.gd`): kuva Vaalantieltä ja Kauppakadulta viitenä kellonaikana, valot palavat vain auringon ollessa alle 9° ja sammuvat yögolfin oman valon ajaksi. Hehku on jokaisessa valaisimessa, mutta oikeita valoja on kuusi, ja ne siirtyvät kameran lähimpiin valaisimiin.
+
+`tools/testit/aja.sh tscn tools/testit/kankaat_kuvat.tscn [--vain=tuulipuku|raita|flanelli|kaulus]`: kankaan kuosi seisten, istuen, kyykyssä ja kävellen (raidat ja ruudut pysyvät samassa kohdassa kangasta, `scripts/kangas_lepo.gd`) ja pikeen kauluksen raidat läheltä.
+
 `tools/testit/aja.sh tscn tools/testit/baaripelit_kuvat.tscn`: Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`) joka suunnasta, rajat seinään ja lattiaan sekä törmäyslaatikko (`docs/muoto.md`).
 
 `tools/testit/aja.sh tscn tools/testit/lapimenot.tscn`: kehon omat läpimenot (`scripts/lapimenot.gd`, [lapimenot.md](lapimenot.md)): kaikki animaatiot neljällä saunahahmolla, läpimenot ennen korjausta ja sen jälkeen (LAPIMENO-rivit, yhteenveto yli 10 mm:n jäänteistä), korjauksen hinta istuessa ja seistessä sekä kuvat kuudesta pahimmasta ennen ja jälkeen (`lapimeno_<n>_ennen/_jalkeen`). `LAPIMENOT_LOKI=1` missä tahansa ajossa tulostaa korjaukset, `LAPIMENOT_POIS=1` ohittaa ne.
@@ -1417,6 +1421,9 @@ myös muita `.import`-tiedostoja (V-309). Vertailukuva (edestä, sivulta ja taka
   vartaloon. `character.gd _setup_mpfb` näyttää look-arvojen mukaiset osat ja sävyttää ne (`shaders/mpfb_cloth.gdshader`
   tuulipuvun raidat, `shaders/mpfb_hair.gdshader` hiusten väri). Lyhyen tukan ja polkan otsatukka siirretään silmien päältä
   (`scripts/otsatukka.gd`: short03 nousee kulmakarvojen yläpuolelle, bob02:n vino otsatukka oikealle sivulle), jotta ilmeet näkyvät.
+- **Kuosi lepoasennosta:** Godot taivuttaa verkon ennen varjostimen `vertex()`-funktiota, joten `VERTEX` ja `NORMAL` ovat siellä
+  jo asennon mukaisia. Kuosi, joka lasketaan niistä, liukuu kankaalla. `scripts/kangas_lepo.gd` tallentaa raidallisten ja
+  ruudullisten vaatteiden lepoasennon paikan ja normaalin verkkoon (CUSTOM2, CUSTOM3), ja varjostin käyttää niitä.
 - **Paljas vartalo (sauna)**: `luo_hahmot.py -- --lisat <tyyppi>` (ympäristömuuttuja `MPFB_DATA` = assets-kansio, jos ei
   oletuspaikassa) vie tiedostoon `<tyyppi>_lisa.glb` jalkaterät (`Feet`, ne rungon pinnat, jotka kenkien alta poistetaan; apu- ja
   nivelkappaleet pois) ja miehillä sukuelimet (`Genitals`, perusverkon apugeometria `helper-genital`, CC0). `Mpfb.extras`
