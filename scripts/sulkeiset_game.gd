@@ -14,7 +14,11 @@ extends Node3D
 ## kantapäällä kahdessa vaiheessa, tahtimarssi lähtöaskelineen ja pysähdys. Rivi on pituusjärjestyksessä (pisin rivin oikealla
 ## sivustalla), kersantti seisoo asennossa. SEIS-käskyn toimeenpano-osa annetaan oikean jalan osuessa maahan; koko osasto
 ## lähtee ja pysähtyy pelaajan tahdissa (rivi pysyy koossa).
-## finished(r): {"quit", "pass", "grade", "oikein", "komentoja"}.
+## Harjoitusohjelmia on viisi (OHJELMAT), ja main.gd valitsee niistä seuraavan aina, kun edellinen on suoritettu: perusliikkeet;
+## ojennus, lakkiotteet, rukousasento ja luutnantin tervehtiminen; aseotteet (sulkeis_ase.gd); kaarto ja tahtijuoksu;
+## muodonmuutokset, poistuminen ja järjestyminen (sulkeis_osasto.gd). Näppäimet riippuvat ohjelmasta (_hint_text). Koko
+## osaston liikkeet (marssi, kaarto, muodot) alkavat pelaajan vastauksesta, jotta osasto pysyy koossa.
+## finished(r): {"quit", "pass", "grade", "oikein", "komentoja", "ohjelma"}.
 
 signal finished(r: Dictionary)
 
@@ -24,10 +28,11 @@ const Sotilas := preload("res://scripts/sotilas.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Sulkeis := preload("res://scripts/sulkeis.gd")
+const Osasto := preload("res://scripts/sulkeis_osasto.gd")
 
 const N := 8
 const ME := 5  # pelaajan paikka rivissä (0 = vasen reuna kouluttajasta katsoen oikealla)
-const DX := 0.95
+const DX := Osasto.VALI  # rivin väli: ojennuksessa nyrkki yltää naapurin olkapäälle
 const KERSANTTI := Vector3(0, 0, 4.6)
 const STEP := 0.66  # marssin askel (m), koko osastolla sama
 const TAHTI := Sulkeis.TAHTI  # askelta sekunnissa (n. 117 / min)
@@ -45,15 +50,63 @@ const KOMENNOT := {
 	"taakse": ["TÄYSKÄÄNNÖS VASEMPAAN –", "PÄIN!", "back", "taakse"],
 	"mars": ["TAHDISSA –", "MARS!", "forward", "mars"],
 	"seis": ["OSASTO –", "SEIS!", "interact", "seis"],
+	"ojennus": ["", "OJENNUS!", "right", "ojennus"],
+	"katse_eteen": ["KATSE ETEEN –", "PÄIN!", "forward", "katse_eteen"],
+	"katse_oik": ["HUOMIO, KATSE OIKEAAN –", "PÄIN!", "right", "katse_oik"],
+	"lakki_pois": ["LAKKI –", "PÄÄSTÄ!", "back", "lakki_pois"],
+	"lakki_paahan": ["LAKKI –", "PÄÄHÄN!", "back", "lakki_paahan"],
+	"rukous": ["", "RUKOILKAAMME!", "left", "rukous"],
+	"aamen": ["", "AAMEN!", "left", "aamen"],
+	"eteen": ["ETEEN –", "VIE!", "forward", "eteen"],
+	"olalle": ["OLALLE –", "VIE!", "right", "olalle"],
+	"selkaan": ["SELKÄÄN –", "VIE!", "back", "selkaan"],
+	"v_eteen": ["VAIHEITTAIN ETEEN –", "YKS!", "forward", "v_eteen"],
+	"v_olalle": ["VAIHEITTAIN OLALLE –", "YKS!", "right", "v_olalle"],
+	"kaks": ["", "KAKS!", "left", "kaks"],
+	"kaarto_o": ["KAARTO OIKEAAN –", "MARS!", "right", "kaarto_o"],
+	"kaarto_v": ["KAARTO VASEMPAAN –", "MARS!", "left", "kaarto_v"],
+	"eteenpain": ["ETEEN –", "PÄIN!", "forward", "eteenpain"],
+	"juoksuun": ["JUOKSUUN –", "MARS!", "forward", "juoksuun"],
+	"kayntiin": ["KÄYNTIIN –", "MARS!", "back", "kayntiin"],
+	"nelja": ["NELJÄ ASKELTA –", "MARS!", "forward", "nelja"],
+	"paririviin": ["PARIRIVIIN –", "MARS!", "forward", "paririvi"],
+	"riviin": ["RIVIIN –", "MARS!", "forward", "rivi"],
+	"parijonoon": ["PARIJONOON –", "MARS!", "forward", "parijono"],
+	"jonoon": ["JONOON –", "MARS!", "forward", "jono"],
+	"poistu": ["TAAKSE –", "POISTU!", "back", "poistu"],
+	"jarjesty": ["RIVIIN –", "JÄRJESTY!", "forward", "jarjesty"],
 }
+## Koko osaston yhteiset liikkeet: alkavat, kun pelaaja vastaa.
+const YHTEISET := ["mars", "seis", "kaarto_o", "kaarto_v", "eteenpain", "juoksuun", "kayntiin", "nelja", "paririvi", "rivi", "parijono", "jono",
+	"poistu", "jarjesty"]
 ## Harjoituksen kulku (ansat "!..." : valmistava osa ilman toimeenpanoa). Rivi palaa lopussa alkuasemiin kasvot kouluttajaan.
 const KULKU := ["asento", "oik", "vas", "taakse", "!vas", "taakse", "lepo", "asento", "vas", "mars", "seis", "taakse", "mars", "seis",
 	"!oik", "vas", "oik", "oik", "taakse", "lepo"]
+## Ohjelmat: kulku, alkumuoto ja suuntamiehen paikka, kersantin paikka, alkupuhe ja ehdot (komennon järjestysnumero ->
+## [akseli, suunta, raja]: valmistava osa annetaan vasta, kun osaston kärki on ohittanut rajan kentällä).
+const OHJELMAT := [
+	{"nimi": "Perusliikkeet", "kulku": KULKU, "muoto": "rivi", "alku": Vector3(-3.5 * DX, 0, 0), "kersantti": KERSANTTI, "ehdot": {},
+		"puhe": "Ryhmä, kuulkaa! Sulkeiset. Komento valmistavalla osalla, liike vasta toimeenpano-osasta. Ei ennakoida!"},
+	{"nimi": "Ojennus ja lakki", "kulku": ["asento", "ojennus", "katse_eteen", "lepo", "asento", "lakki_pois", "rukous", "aamen", "asento", "!lakki_paahan",
+		"lakki_paahan", "katse_oik", "katse_eteen", "ojennus", "katse_eteen", "lepo"], "muoto": "rivi", "alku": Vector3(-3.5 * DX, 0, 0),
+		"kersantti": KERSANTTI, "ehdot": {}, "puhe": "Tänään ojennus ja lakkiotteet. Rivi suoraksi kuin viivoitin, ja lakki päästä vasta käskystä!"},
+	{"nimi": "Aseotteet", "kulku": ["asento", "v_eteen", "kaks", "v_olalle", "kaks", "eteen", "olalle", "!eteen", "lepo", "asento", "selkaan", "lepo", "asento", "olalle",
+		"!selkaan", "eteen", "olalle", "lepo"], "muoto": "rivi", "alku": Vector3(-3.5 * DX, 0, 0), "kersantti": KERSANTTI, "ehdot": {}, "ase": true,
+		"puhe": "Aseotteet! Vain kädet liikkuvat, vartalo ja pää eivät. Ensin vaiheittain: YKS – KAKS."},
+	{"nimi": "Kaarto ja tahtijuoksu", "kulku": ["asento", "oik", "juoksuun", "kayntiin", "seis", "taakse", "mars", "kaarto_o", "eteenpain", "kaarto_o",
+		"eteenpain", "seis", "oik", "lepo"], "muoto": "paririvi", "alku": Vector3(7.0, 0, -2.4), "kersantti": Vector3(-4.6, 0, 2.6),
+		"ehdot": {3: ["x", -1.0, 1.5], 4: ["x", -1.0, -4.5], 7: ["x", 1.0, -4.6], 9: ["z", 1.0, 3.2], 11: ["x", -1.0, -3.0]},
+		"puhe": "Paririvistä parijonoon, juosten ja kaartaen. Kaarteessa sisämies lyhentää askelta, ulkomies ei!"},
+	{"nimi": "Muodonmuutokset", "kulku": ["asento", "paririviin", "riviin", "paririviin", "oik", "jonoon", "parijonoon", "mars", "jonoon", "seis", "vas", "lepo", "asento",
+		"poistu", "asento", "jarjesty", "lepo"], "muoto": "rivi", "alku": Vector3(4.5, 0, 4.4), "kersantti": Vector3(1.0, 0, 8.8),
+		"ehdot": {}, "puhe": "Muodonmuutokset! Ensimmäinen puoliryhmä pysyy, toinen marssii paikalleen. Suuntamies on pisin, oikealla."},
+]
 const NIMET := ["Huotari", "Pasanen", "Pelkonen", "Korhonen", "Kemppainen", "sinä", "Heikkinen", "Moilanen"]
 
 var drunk := 0.0
 var auto := false  # testi: syöte press()-kutsuilla
 var rng := RandomNumberGenerator.new()
+var ohjelma := 0  # OHJELMAT-indeksi (main.gd: suoritettujen harjoitusten mukaan)
 
 var phase := "alku"  # alku | valmistava | odotus | toimeenpano | liike | loppu
 var komento_i := -1
@@ -64,6 +117,15 @@ var _people: Array = []  # rivin hahmot
 var _sul: Array = []  # Sulkeis per rivin hahmo
 var _pend: Array = []  # odottavat liikkeet per hahmo (edellinen käännös tai pysähdys kesken)
 var _sul_k: RefCounted  # kersantin Sulkeis
+var _os: RefCounted  # osasto (sulkeis_osasto.gd)
+var _kulku: Array = []
+var _ohj := {}
+var _luutnantti: Node3D  # tervehdittävä (ojennusohjelma)
+var _sul_l: RefCounted
+var _l_lahti := false  # luutnantti on lähtenyt
+var _seuraa := false  # rivi seuraa luutnanttia katseellaan
+var _kuoro := ""  # koko rivin vastaus
+var _kuoro_t := 0.0
 var _yaw: Array = []  # tavoitesuunta (rad) per hahmo
 var _state: Array = []  # "lepo" / "asento" / "mars"
 var _kersantti: Node3D
@@ -96,6 +158,8 @@ var _flash_col := Color.WHITE
 func _ready() -> void:
 	if rng.seed == 0:
 		rng.randomize()
+	_ohj = OHJELMAT[posmod(ohjelma, OHJELMAT.size())]
+	_kulku = _ohj.kulku
 	for i in N:
 		var base := {"skin": Color(1.0, 0.86, 0.76).lerp(Color(0.9, 0.72, 0.6), float(i % 3) / 2.0), "hair": "Hair_Buzzed",
 			"hair_color": [Color(0.45, 0.35, 0.22), Color(0.15, 0.12, 0.1), Color(0.8, 0.65, 0.4)][i % 3], "height": PITUUDET[i],
@@ -105,22 +169,27 @@ func _ready() -> void:
 				"sag": 1.0, "beard": true}
 		var ch := Looks.make(self, Sotilas.look(base))
 		Sotilas.dress(ch, false, false)
-		Sotilas.cap(ch)
-		ch.position = Vector3(_x(i), 0, 0)
-		ch.rotation.y = PI  # kasvot +Z (kouluttajaan)
+		var lakki := Sotilas.cap(ch)
 		_people.append(ch)
 		_yaw.append(PI)
 		_state.append("lepo")
 		_pend.append([])
 		var su := Sulkeis.new(ch, {"aani": i == ME, "askel": STEP})
-		su.lepo(true)
+		su.lakki = lakki
 		_sul.append(su)
+	_os = Osasto.new(_sul, {"askel": STEP})
+	_os.aseta(String(_ohj.muoto), _ohj.alku, PI)  # kasvot +Z (kouluttajaan)
+	for su: RefCounted in _sul:
+		if _ohj.has("ase"):
+			su.asento(true)
+			su.ota_ase("olalla")
+		su.lepo(true)
 	_kersantti = Looks.make(self, Sotilas.look({"skin": Color(0.92, 0.75, 0.64), "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.22, 0.15),
 		"height": 1.84, "belly": 0.2}))
 	Sotilas.dress(_kersantti, false, false)
 	Looks.add_beret(_kersantti, Color(0.2, 0.31, 0.16))
-	_kersantti.position = KERSANTTI
-	_kersantti.rotation.y = 0.0  # kasvot -Z (riviin)
+	_kersantti.position = _ohj.kersantti
+	_kersantti.rotation.y = _yaw_kohti(_kersantti.position, _os.keskipaikka())  # kasvot riviin
 	_sul_k = Sulkeis.new(_kersantti)
 	_sul_k.asento(true)  # komentaja antaa käskyt asennossa
 	_prev_cam = get_viewport().get_camera_3d()
@@ -130,12 +199,49 @@ func _ready() -> void:
 	add_child(_cam)
 	_cam.current = true
 	_build_hud()
-	_kersantti_say("Ryhmä, kuulkaa! Sulkeiset. Komento valmistavalla osalla, liike vasta toimeenpano-osasta. Ei ennakoida!", 4.5)
+	_kersantti_say(String(_ohj.puhe), 4.5)
 	_after(4.8, _next)
 
 
 static func _x(i: int) -> float:
 	return (i - (N - 1) * 0.5) * DX
+
+
+static func _yaw_kohti(mista: Vector3, minne: Vector3) -> float:
+	return atan2(-(minne.x - mista.x), -(minne.z - mista.z))
+
+
+## Saako seuraavan komennon antaa: paikalla tehtävä vasta, kun kaikki ovat valmiit, liikkeessä annettava vasta, kun osasto on
+## suorassa ja (ohjelman ehto) kärki on oikeassa kohdassa kenttää.
+func _vuoro(i: int) -> bool:
+	if _sul_l != null and _seuraa and _sul_l.liikkeessa():
+		return false
+	if not _os.liikkeella():
+		if not _os.levossa() or _os._ele_kesken() or _os.ase_kesken():
+			return false
+		for q: Array in _pend:
+			if not q.is_empty():
+				return false
+		if _sul_l != null and not _l_lahti and _sul_l.liikkeessa():
+			return false
+		return not _sul_k.liikkeessa()
+	var id := String(_kulku[i]).trim_prefix("!")
+	if _os.vaihtuu():
+		return false
+	if id == "eteenpain":
+		return _os.puolin_askelin()
+	if id in ["seis", "kaarto_o", "kaarto_v", "jonoon", "parijonoon"] and (not _os.suorassa() or _os.puolin_askelin()):
+		return false
+	if id == "kayntiin" and _sul[ME].tila != "juoksu":
+		return false
+	if id == "seis" and _sul[ME].tila == "juoksu":
+		return false
+	var ehdot: Dictionary = _ohj.ehdot
+	if ehdot.has(i):
+		var e: Array = ehdot[i]
+		var p: Vector3 = _os.karjen_paikka()
+		return (p.x if String(e[0]) == "x" else p.z) * float(e[1]) >= float(e[2]) * float(e[1])
+	return true
 
 
 func _after(t: float, f: Callable) -> void:
@@ -157,11 +263,19 @@ func _narrate(t: String, secs := 3.0) -> void:
 func _next() -> void:
 	if _ended:
 		return
-	komento_i += 1
-	if komento_i >= KULKU.size():
+	if komento_i + 1 >= _kulku.size():
+		if not _os.levossa():
+			_after(0.2, _next)
+			return
+		komento_i += 1
 		_loppu()
 		return
-	var id: String = KULKU[komento_i]
+	if not _vuoro(komento_i + 1):
+		phase = "odota"
+		_after(0.1, _next)
+		return
+	komento_i += 1
+	var id: String = _kulku[komento_i]
 	_trap = id.begins_with("!")
 	_current = id.trim_prefix("!")
 	var k: Array = KOMENNOT[_current]
@@ -174,9 +288,11 @@ func _next() -> void:
 	var wait := rng.randf_range(0.9, 1.8)
 	if _current == "seis" and _march:
 		wait = rng.randf_range(0.9, 1.4)
-		if _marsseja % 2 == 0 and _matka_ed > 0.0:
+		if _marsseja % 2 == 0 and _matka_ed > 0.0 and posmod(ohjelma, OHJELMAT.size()) == 0:
 			# Paluumatka: toimeenpano-osa niin, että rivi pysähtyy lähtöpaikalleen.
 			wait = clampf((_matka_ed - PYSAHDYS - float(_sul[ME].matka)) / (STEP * TAHTI) - 0.25, 0.9, 3.2)
+	if _os.liikkeella() and _current != "seis":
+		wait = rng.randf_range(0.9, 1.2)  # liikkeessä komento annetaan ripeästi: kenttä loppuu
 	_kersantti_say(k[0], maxf(2.0, wait + 0.8))
 	_after(wait, func() -> void:
 		if _ended:
@@ -206,8 +322,13 @@ func _execute() -> void:
 	phase = "toimeenpano"
 	_exe_t = _t
 	komentoja += 1
+	if _current in ["oik", "vas", "taakse"]:
+		_os.kaannetty(_current)
+	if _os.levossa() and _current != "jarjesty":
+		_os.paivita_kehys()
+	_komento_annettu()
 	for i in N:
-		if i == ME:
+		if i == ME or String(k[3]) in YHTEISET:
 			continue
 		var wrong := i == PELKONEN and rng.randf() < 0.2 and _current in ["oik", "vas"]
 		_npc_move(i, rng.randf_range(0.12, 0.42), wrong)
@@ -216,7 +337,7 @@ func _execute() -> void:
 			_answered = true
 			virheet.append([_current, "myöhässä"])
 			_feedback(false, "Myöhässä!")
-			_kersantti_say("Herätys, %s! Muut on jo käännetty." % "reserviläinen", 2.2)
+			_kersantti_say("Herätys, reserviläinen! Muut tekivät jo." if not String(k[3]) in YHTEISET else "Herätys, reserviläinen! Koko osasto odottaa.", 2.2)
 			_do(ME, String(k[3]))
 			_after(1.8, _next))
 
@@ -254,12 +375,14 @@ func press(action: String) -> void:
 				_shake = 0.4
 				# Väärä liike näkyy seistessä; marssissa ja väärän marssiinlähdön kohdalla hahmo vain nytkähtää.
 				var mv := _action_move(action) if not _march else ""
-				if mv == "mars":
+				if not mv in ["oik", "vas", "taakse", "lepo"] or not String(k[3]) in ["oik", "vas", "taakse", "asento", "lepo"]:
 					mv = ""
-					_sul[ME].nytkahda()
+					if not _march:
+						_sul[ME].nytkahda()
 				if mv != "":
 					_do(ME, mv)
-				_kersantti_say("Toinen %s! Korjaa!" % ("oikea" if _current == "oik" else "vasen" if _current == "vas" else "kerta"), 2.0)
+				_kersantti_say("Toinen %s! Korjaa!" % ("oikea" if _current == "oik" else "vasen" if _current == "vas" else "kerta") if _current in ["oik", "vas"] or
+					String(k[3]) in ["asento", "lepo", "taakse"] else "Väärin! Kuuntele komento loppuun!", 2.0)
 				_after(1.0, func() -> void:
 					if mv != "":
 						_undo_wrong(mv)
@@ -268,8 +391,8 @@ func press(action: String) -> void:
 
 
 func _action_move(action: String) -> String:
-	for key: String in KOMENNOT:
-		if String(KOMENNOT[key][2]) == action and key != "seis":
+	for key: String in ["asento", "lepo", "oik", "vas", "taakse"]:
+		if String(KOMENNOT[key][2]) == action and key in _kulku:
 			return String(KOMENNOT[key][3])
 	return ""
 
@@ -303,7 +426,7 @@ func _npc_move(i: int, delay: float, wrong: bool) -> void:
 
 ## Ansakomennossa Pelkonen joskus lähtee liikkeelle ja palaa nolona.
 func _npc_trap_mistake() -> void:
-	if rng.randf() < 0.5:
+	if rng.randf() < 0.5 and not _os.liikkeella():
 		_sul[PELKONEN].nytkahda()
 
 
@@ -349,6 +472,124 @@ func _pump(i: int) -> void:
 				_state[i] = "asento"
 				if i == ME:
 					_stop_march()
+			"ojennus":
+				_os.ojennus_yksi(i)
+			"katse_eteen":
+				su.katse_eteen()
+			"katse_oik":
+				su.katse(_katse_luutnanttiin(i))
+			"lakki_pois":
+				su.lakki_paasta()
+			"lakki_paahan":
+				su.lakki_paahan()
+			"rukous":
+				su.rukous()
+			"aamen":
+				su.aamen()
+			"eteen", "v_eteen":
+				su.ase.eteen(mv == "v_eteen")
+			"olalle", "v_olalle":
+				su.ase.olalle(mv == "v_olalle")
+			"kaks":
+				su.ase.jatka()
+			"selkaan":
+				su.ase.selkaan()
+			_:
+				if i == ME:
+					_yhteinen(mv)
+
+
+## Koko osaston liike pelaajan vastauksesta.
+func _yhteinen(mv: String) -> void:
+	match mv:
+		"kaarto_o":
+			_os.kaarto(-1.0)
+		"kaarto_v":
+			_os.kaarto(1.0)
+		"eteenpain":
+			_os.eteenpain()
+		"juoksuun":
+			_march = true
+			_os.juoksuun()
+		"kayntiin":
+			_os.kayntiin()
+		"nelja":
+			_os.siirry_askelia(4)
+		"paririvi", "rivi", "parijono", "jono":
+			if _os.liikkeella():
+				_os.muutos_liikkeessa(mv)
+			else:
+				_os.muutos(mv)
+		"poistu":
+			_os.poistu(10)
+		"jarjesty":
+			# Suuntamies kolmen askeleen päähän komennon antajan eteen.
+			var y := _kersantti.rotation.y
+			var p := _kersantti.position + Vector3(-sin(y), 0, -cos(y)) * STEP * 3.0
+			p.y = 0.0
+			_os.jarjesty("rivi", p, wrapf(y + PI, -PI, PI))
+
+
+## Komennon hetkellä muualla tapahtuva: luutnantti tulee ja tervehtii, kersantti vie käden lakkiin.
+func _komento_annettu() -> void:
+	match _current:
+		"katse_oik":
+			_seuraa = true
+			_after(0.5, func() -> void:
+				_sul_k.tervehdi()
+				_sul_l.tervehdi())
+			_after(1.6, func() -> void:
+				_luutnantin_puhe("Hyvää päivää, reserviläiset!"))
+			_after(3.0, func() -> void:
+				_kuoro = "HYVÄÄ PÄIVÄÄ, HERRA LUUTNANTTI!"
+				_kuoro_t = 2.2)
+			_after(4.6, func() -> void:
+				if _sul_l != null:
+					_sul_l.kasi_alas())
+		"katse_eteen":
+			if _seuraa:
+				_seuraa = false
+				_sul_k.kasi_alas()
+				_after(1.2, func() -> void:
+					if _sul_l != null:
+						_l_lahti = true
+						_sul_l.mars_polku(PackedVector3Array([Vector3(5.0, 0, 3.4), Vector3(10.0, 0, 5.0)]), true))
+		"lakki_paahan":
+			if not _trap and "katse_oik" in _kulku:
+				_luutnantti_tulee()
+
+
+const LUUTNANTTI_AT := Vector3(-4.6, 0, 3.2)  # rivin oikean sivustan edessä
+
+
+func _luutnantti_tulee() -> void:
+	if _luutnantti != null:
+		return
+	_luutnantti = Looks.make(self, Sotilas.look({"skin": Color(0.96, 0.8, 0.7), "hair": "Hair_Buzzed", "hair_color": Color(0.2, 0.15, 0.1), "height": 1.82, "belly": 0.1}))
+	Sotilas.dress(_luutnantti, false, false)
+	_luutnantti.position = Vector3(-10.5, 0, 5.0)
+	_luutnantti.rotation.y = _yaw_kohti(_luutnantti.position, LUUTNANTTI_AT)
+	_sul_l = Sulkeis.new(_luutnantti)
+	_sul_l.lakki = Sotilas.cap(_luutnantti)
+	_sul_l.asento(true)
+	_sul_l.mars_polku(PackedVector3Array([LUUTNANTTI_AT + Vector3(-1.2, 0, 0.6), LUUTNANTTI_AT]), true)
+
+
+var _l_say := ""
+var _l_say_t := 0.0
+
+
+func _luutnantin_puhe(t: String) -> void:
+	_l_say = t
+	_l_say_t = 2.4
+
+
+## Katseen kulma luutnanttiin ("seuraa tätä katseellaan"), enintään 80° sivulle.
+func _katse_luutnanttiin(i: int) -> float:
+	if _luutnantti == null:
+		return -deg_to_rad(60.0)
+	var c: Node3D = _people[i]
+	return clampf(wrapf(_yaw_kohti(c.position, _luutnantti.position) - c.rotation.y, -PI, PI), -deg_to_rad(80.0), deg_to_rad(80.0))
 
 
 ## Koko osasto lähtee tahtimarssiin samalla hetkellä (lähtöaskel vasemmalla) nykyiseen suuntaansa.
@@ -358,15 +599,13 @@ func _start_march() -> void:
 	_march = true
 	_marsseja += 1
 	_matka_ed = float(_sul[ME].matka) if _marsseja > 1 else 0.0
-	for su: RefCounted in _sul:
-		su.mars()
+	_os.mars()
 
 
 ## OSASTO – SEIS: vielä askel vasemmalla, oikea viereen ja asento (koko osasto yhtä aikaa).
 func _stop_march() -> void:
 	_march = false
-	for su: RefCounted in _sul:
-		su.seis()
+	_os.seis()
 
 
 func _feedback(ok: bool, t: String) -> void:
@@ -404,7 +643,8 @@ func _finish(quit: bool) -> void:
 	_ended = true
 	if _prev_cam != null and is_instance_valid(_prev_cam):
 		_prev_cam.current = true
-	finished.emit({"quit": quit, "pass": not quit and osuus() >= 0.7, "grade": grade(), "oikein": oikein, "komentoja": komentoja})
+	finished.emit({"quit": quit, "pass": not quit and osuus() >= 0.7, "grade": grade(), "oikein": oikein, "komentoja": komentoja,
+		"ohjelma": String(_ohj.nimi)})
 	queue_free()
 
 
@@ -416,21 +656,34 @@ func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 2.0)
 	if _say_t <= 0.0 and _say != "":
 		_say = ""
-	var qi := 0
-	while qi < _seq.size():
-		_seq[qi][0] -= delta
-		if _seq[qi][0] <= 0.0:
-			var f: Callable = _seq[qi][1]
-			_seq.remove_at(qi)
-			f.call()
-			if _ended:
-				return
-		else:
-			qi += 1
+	# Vain ennen tätä ruutua lisätyt: kutsuttu voi ajastaa itsensä uudelleen (_next 0,1 s), ja pitkällä ruudulla (delta yli
+	# 0,1 s) samalla kierroksella käsitelty uusi ajastus jäisi ikuiseen silmukkaan.
+	var ajat := _seq.duplicate()
+	for e: Array in ajat:
+		e[0] -= delta
+		if e[0] > 0.0:
+			continue
+		var paikka := _seq.find(e)
+		if paikka < 0:  # aiempi kutsu tyhjensi ajastukset
+			continue
+		_seq.remove_at(paikka)
+		(e[1] as Callable).call()
+		if _ended:
+			return
+	_os.paivita(delta)
 	for i in N:
-		_sul[i].paivita(delta)
 		_pump(i)
+	_l_say_t -= delta
+	_kuoro_t -= delta
+	_kersantti_katsoo(delta)
 	_sul_k.paivita(delta)
+	if _sul_l != null:
+		_sul_l.paivita(delta)
+		if not _seuraa and not _sul_l.liikkeessa() and _luutnantti.position.x > 9.0:
+			_sul_l.vapauta()
+			_luutnantti.queue_free()
+			_luutnantti = null
+			_sul_l = null
 	if _seis_kasky:
 		var me: RefCounted = _sul[ME]
 		if me.tila != "mars" or int(me.oikea_n) != _oikea_ed:
@@ -455,8 +708,33 @@ func _read_input() -> void:
 
 
 func _hint_text() -> String:
-	return "%s asento / seis   %s lepo   %s käännös   %s täyskäännös   %s tahdissa mars   %s lopeta" % [Settings.cap("interact"),
-		Settings.cap("jump"), Settings.pair("left", "right"), Settings.cap("back"), Settings.cap("forward"), Settings.cap("mount")]
+	var e := Settings.cap("interact")
+	var j := Settings.cap("jump")
+	var lo := Settings.cap("mount")
+	match posmod(ohjelma, OHJELMAT.size()):
+		1:
+			return "%s asento   %s lepo   %s ojennus / katse oikeaan   %s katse eteen   %s lakki   %s rukous / aamen   %s lopeta" % [e, j, Settings.cap("right"),
+				Settings.cap("forward"), Settings.cap("back"), Settings.cap("left"), lo]
+		2:
+			return "%s asento   %s lepo   %s eteen vie   %s olalle vie   %s selkään vie   %s kaks   %s lopeta" % [e, j, Settings.cap("forward"),
+				Settings.cap("right"), Settings.cap("back"), Settings.cap("left"), lo]
+		3:
+			return "%s asento / seis   %s lepo   %s käännös / kaarto   %s taakse / käyntiin   %s mars / juoksuun / eteenpäin   %s lopeta" % [e, j,
+				Settings.pair("left", "right"), Settings.cap("back"), Settings.cap("forward"), lo]
+		4:
+			return "%s asento / seis   %s lepo   %s käännös   %s mars / järjesty   %s poistu   %s lopeta" % [e, j, Settings.pair("left", "right"),
+				Settings.cap("forward"), Settings.cap("back"), lo]
+	return "%s asento / seis   %s lepo   %s käännös   %s täyskäännös   %s tahdissa mars   %s lopeta" % [e, j, Settings.pair("left", "right"),
+		Settings.cap("back"), Settings.cap("forward"), lo]
+
+
+## Kersantti pitää rintamasuunnan osastoon: kun se on siirtynyt, hän kääntyy (käännökset kantapäällä) sitä kohti.
+func _kersantti_katsoo(_delta: float) -> void:
+	if posmod(ohjelma, OHJELMAT.size()) in [0, 1, 2] or _sul_k.tila != "asento" or _sul_k.liikkeessa() or _sul_k.ele_kesken():
+		return
+	var ero := wrapf(_yaw_kohti(_kersantti.position, _os.keskipaikka()) - _kersantti.rotation.y, -PI, PI)
+	if absf(ero) > deg_to_rad(28.0):
+		_sul_k.kaannos(ero)
 
 
 # --- Kamera ---------------------------------------------------------------------------------------------------------
@@ -513,6 +791,23 @@ func _build_hud() -> void:
 	_hud.add_child(_keys)
 
 
+## Puhekupla hahmon pään yläpuolella, nokka puhujaan.
+func _kupla(teksti: String, kuka: Node3D, k: float, korkeus: float) -> void:
+	var s := _ui.size
+	var font := ThemeDB.fallback_font
+	var head := to_global(kuka.position + Vector3(0, 2.05, 0))
+	if _cam.is_position_behind(head):
+		return
+	var tip := _cam.unproject_position(head)
+	var fs := int(22 * k)
+	var w := font.get_string_size(teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 30 * k
+	var br := Rect2(clampf(tip.x - w * 0.5, 8 * k, s.x - w - 8 * k), maxf(8 * k, tip.y - korkeus * k), w, 46 * k)
+	var base := Vector2(clampf(tip.x, br.position.x + 16 * k, br.end.x - 16 * k), br.end.y)
+	_ui.draw_colored_polygon(PackedVector2Array([base + Vector2(-10 * k, 0), base + Vector2(10 * k, 0), tip]), Color.WHITE)
+	MG.box(_ui, br, Color.WHITE, int(12 * k), int(3 * k), Color(0.12, 0.1, 0.08), 2)
+	_ui.draw_string(font, br.position + Vector2(15 * k, 31 * k), teksti, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.12, 0.1, 0.08))
+
+
 func _draw_ui() -> void:
 	var s := _ui.size
 	var font := ThemeDB.fallback_font
@@ -520,23 +815,17 @@ func _draw_ui() -> void:
 	# Tilanne vasemmalla ylhäällä.
 	var r := Rect2(14 * k, 14 * k, 290 * k, 88 * k)
 	MG.box(_ui, r, Color(0.07, 0.08, 0.06, 0.85), int(10 * k), int(4 * k), Color(0.6, 0.6, 0.45), 1)
-	_ui.draw_string(font, r.position + Vector2(12, 26) * k, "SULKEISET · komento %d/%d" % [mini(komento_i + 1, KULKU.size()), KULKU.size()],
-		HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * k), Color(1.0, 0.88, 0.5))
+	_ui.draw_string(font, r.position + Vector2(12, 26) * k, "%s · %d/%d" % [String(_ohj.nimi).to_upper(), clampi(komento_i + 1, 1, _kulku.size()), _kulku.size()],
+		HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24 * k, int(17 * k), Color(1.0, 0.88, 0.5))
 	_ui.draw_string(font, r.position + Vector2(12, 52) * k, "Oikein %d / %d" % [oikein, komentoja], HORIZONTAL_ALIGNMENT_LEFT, -1, int(16 * k), Color(0.95, 0.94, 0.88))
 	_ui.draw_string(font, r.position + Vector2(12, 76) * k, "Virheitä %d" % virheet.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(16 * k),
 		Color(1.0, 0.55, 0.45) if not virheet.is_empty() else Color(0.95, 0.94, 0.88))
-	# Kersantin puhekupla pään yläpuolella, nokka puhujaan.
 	if _say != "":
-		var head := to_global(_kersantti.position + Vector3(0, 2.05, 0))
-		if not _cam.is_position_behind(head):
-			var tip := _cam.unproject_position(head)
-			var fs := int(22 * k)
-			var w := font.get_string_size(_say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 30 * k
-			var br := Rect2(clampf(tip.x - w * 0.5, 8 * k, s.x - w - 8 * k), maxf(8 * k, tip.y - 80 * k), w, 46 * k)
-			var base := Vector2(clampf(tip.x, br.position.x + 16 * k, br.end.x - 16 * k), br.end.y)
-			_ui.draw_colored_polygon(PackedVector2Array([base + Vector2(-10 * k, 0), base + Vector2(10 * k, 0), tip]), Color.WHITE)
-			MG.box(_ui, br, Color.WHITE, int(12 * k), int(3 * k), Color(0.12, 0.1, 0.08), 2)
-			_ui.draw_string(font, br.position + Vector2(15 * k, 31 * k), _say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.12, 0.1, 0.08))
+		_kupla(_say, _kersantti, k, 80.0)
+	if _l_say_t > 0.0 and _l_say != "" and _luutnantti != null:
+		_kupla(_l_say, _luutnantti, k, 80.0)
+	if _kuoro_t > 0.0 and _kuoro != "":
+		_kupla(_kuoro, _people[ME], k, 130.0)
 	# Nuoli oman hahmon yläpuolelle, väri palautteen mukaan.
 	var me := to_global((_people[ME] as Node3D).position + Vector3(0, 2.1, 0))
 	if not _cam.is_position_behind(me):

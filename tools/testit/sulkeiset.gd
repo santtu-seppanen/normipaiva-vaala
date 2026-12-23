@@ -3,7 +3,9 @@ extends Node
 ## tools/testit/aja.sh scene sulkeiset. Tarkistaa: S1 aikaikkuna, S2 kulku oikeilla vastauksilla (kaikki komennot, ansat,
 ## marssi ja seis), S3 ennakointi ja väärä liike ovat virheitä, S4 rivi palaa lopussa kasvot kouluttajaan ja suunnilleen
 ## paikalleen, S5 lepoasento ilman läpimenoja (kädet sivuilla, vasen jalka sivulla), S6 palkinto (lippu sulkeiset_lapi),
-## S7 rivi pysyy koossa (välit ja suunnat marssin ja käännösten jälkeen). Kuvat: <shot>_su_*.png.
+## S7 rivi pysyy koossa (välit ja suunnat marssin ja käännösten jälkeen). Sitten muut ohjelmat (OHJELMAT 1–4: ojennus ja lakki,
+## aseotteet, kaarto ja tahtijuoksu, muodonmuutokset): O1 kulku loppuun oikeilla vastauksilla, O2 sotilaat eivät mene toistensa
+## läpi, O3 muoto on lopussa oikea ja O4 osasto pysyy kentällä. Vain yksi ohjelma: --ohjelma=<0..4>. Kuvat: <shot>_su_*.png.
 
 const Asento := preload("res://tools/testit/asento.gd")
 
@@ -53,6 +55,102 @@ func run() -> void:
 	main.clock_min = 9.0 * 60.0
 	main._open_varuskunta()
 	await _frames(30)
+	var vain := -1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--ohjelma="):
+			vain = int(a.substr(10))
+	if vain <= 0:
+		await _perusliikkeet()
+	for k in range(1, 5):
+		if vain < 0 or vain == k:
+			await _ohjelma(k)
+	print("SULKEISET yhteensä vikoja: ", vikoja)
+
+
+## Ohjelma k oikeilla vastauksilla; kuva jokaisen komennon jälkeen ja aseotteista, lakista ja ojennuksesta lähikuvat.
+## Oikea vastaus 0,25 s toimeenpano-osasta.
+func _vastaa(g: Node3D) -> void:
+	if g.phase == "toimeenpano" and not g._answered and g._t - g._exe_t > 0.25:
+		g.press(String(g.KOMENNOT[g._current][2]))
+
+
+## Odotus, jonka aikana komentoihin vastataan (muuten kuvien välissä annettu komento myöhästyisi).
+func _odota_vastaten(g: Node3D, sek: float) -> void:
+	var t: float = g._t + sek
+	while is_instance_valid(g) and g._t < t and g.phase != "loppu":
+		_kiinni()
+		_vastaa(g)
+		await get_tree().process_frame
+
+
+func _ohjelma(k: int) -> void:
+	main._sulkeiset_kerta = k
+	main.day = 1
+	main.clock_min = 9.0 * 60.0
+	_ok(main._start_sulkeiset(true), "O1 ohjelma %d alkaa" % k)
+	var g: Node3D = main._sulkeiset_game
+	g.auto = true
+	var nimi := "o%d" % k
+	await _frames(30)
+	await _snap(nimi + "_00_alku")
+	var ed := -1
+	var lahin := INF
+	var lahin_t := ""
+	var ulkona := 0.0
+	var t0 := Time.get_ticks_msec()
+	var edennyt := [-1, t0]  # komento ja aika, jolloin siihen päästiin: jumi löytyy 30 sekunnissa eikä vasta aikarajalla
+	while is_instance_valid(g) and g.phase != "loppu" and Time.get_ticks_msec() - t0 < 260000:
+		if g.komento_i != int(edennyt[0]):
+			edennyt = [g.komento_i, Time.get_ticks_msec()]
+		elif Time.get_ticks_msec() - int(edennyt[1]) > 30000:
+			print("ohjelma %d jumissa komennossa %d (%s, vaihe %s)" % [k, g.komento_i, g._current, g.phase])
+			break
+		_kiinni()
+		_vastaa(g)
+		for i in g.N:
+			var a: Vector3 = (g._people[i] as Node3D).position
+			ulkona = maxf(ulkona, maxf(absf(a.x) - 11.0, maxf(a.z - 11.0, -5.0 - a.z)))
+			for j in range(i + 1, g.N):
+				var d := Vector2(a.x - g._people[j].position.x, a.z - g._people[j].position.z).length()
+				if d < lahin:
+					lahin = d
+					lahin_t = "%d ja %d komennossa %s" % [i, j, g._current]
+		if g._answered and g.komento_i != ed and g._t - g._exe_t > 0.9:
+			ed = g.komento_i
+			var id: String = g._current
+			await _snap("%s_%02d_%s" % [nimi, ed, id])
+			if id in ["ojennus", "lakki_pois", "rukous", "katse_oik", "v_eteen", "kaks", "eteen", "selkaan", "olalle", "lakki_paahan"]:
+				await _odota_vastaten(g, 0.7)
+				var c: Node3D = g._people[3]
+				await _kuva(g, c, "%s_%02d_%s_lahi" % [nimi, ed, id], Vector3(-1.6, 1.5, -2.9), Vector3(0, 1.1, 0))
+			elif id in ["kaarto_o", "juoksuun", "paririviin", "riviin", "jonoon", "parijonoon", "poistu", "jarjesty", "eteenpain"]:
+				for q in 3:
+					await _odota_vastaten(g, 0.8)
+					if g.phase == "loppu":
+						break
+					if g.phase != "toimeenpano" and g.komento_i == ed:
+						await _snap("%s_%02d_%s_%d" % [nimi, ed, id, q])
+		await get_tree().process_frame
+	_ok(g.phase == "loppu" and g.virheet.is_empty(), "O1 ohjelma %d (%s) loppuun: vaihe %s, komento %d/%d, oikein %d/%d, virheet %s" % [k, g._ohj.nimi, g.phase, g.komento_i,
+		g._kulku.size(), g.oikein, g.komentoja, g.virheet])
+	_ok(lahin > 0.3, "O2 ohjelma %d: sotilaiden lähin väli %.2f m (%s)" % [k, lahin, lahin_t])
+	var pahin := 0.0
+	for i in range(1, g.N):
+		var os: RefCounted = g._os
+		os.paivita_kehys()
+		var p: Vector3 = os.kehys * (os.paikka(i) as Vector3)
+		var q2: Vector3 = (g._people[i] as Node3D).position
+		pahin = maxf(pahin, Vector2(p.x - q2.x, p.z - q2.z).length())
+	_ok(pahin < 0.12, "O3 ohjelma %d: muoto %s%s, suurin poikkeama paikasta %.0f mm" % [k, g._os.muoto, " (nurin)" if g._os.nurin else "", pahin * 1000.0])
+	_ok(ulkona < 1.5, "O4 ohjelma %d: kentän reunan yli enintään %.1f m" % [k, ulkona])
+	await _snap(nimi + "_99_loppu")
+	g._finish(false)
+	await _frames(20)
+	_ok(main._sulkeiset_game == null and main.state == "in_retki", "O1 ohjelma %d: takaisin varuskuntaan" % k)
+	main.state = "in_retki"
+
+
+func _perusliikkeet() -> void:
 	var vk: Node3D = main.retki_int
 	main.day = 6
 	_ok(not main._start_sulkeiset(), "S1 lauantaina ei sulkeisia")
@@ -122,7 +220,6 @@ func run() -> void:
 	_ok(main._sulkeiset_game == null and main.state == "in_retki", "S6 takaisin varuskuntaan (tila %s)" % main.state)
 	_ok(("sulkeiset_lapi" in main.tilat.firsts) == (grade != "Uusinta"), "S6 lippu sulkeiset_lapi (%s)" % grade)
 	_ok(vk.walker.visible and vk.walker.controls_enabled, "S6 kävelijä ohjattavissa")
-	print("SULKEISET yhteensä vikoja: ", vikoja)
 
 
 func _kuva(g: Node3D, ch: Node3D, nimi: String, off: Vector3, look: Vector3) -> void:
