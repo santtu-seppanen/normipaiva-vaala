@@ -24,6 +24,7 @@ const KIERTO := 9.0  # yksi lyönti (s)
 var maa: Callable
 var target: Node3D
 var quiet := false
+var hiljaa := Callable()  # () -> onko keskusteluikkuna auki
 var joni: Node3D
 var esa: Node3D
 var jutut_joni: Array = []
@@ -100,6 +101,20 @@ static func ampari(parent: Node3D, palloja: bool) -> Node3D:
 	return n
 
 
+## Viikate pystyssä: varsi +Y, kädensijat ja kaareva terä -Z:aan maan tasossa.
+static func viikate(vi: Node3D) -> void:
+	vi.name = "Viikate"
+	B.tube(vi, Vector3(0, 0, 0), Vector3(0, 1.62, 0), 0.017, Color(0.66, 0.5, 0.33))
+	B.tube(vi, Vector3(0, 0.78, 0), Vector3(0.0, 0.8, -0.14), 0.013, Color(0.5, 0.36, 0.24))
+	B.tube(vi, Vector3(0, 1.3, 0), Vector3(0.0, 1.32, 0.13), 0.013, Color(0.5, 0.36, 0.24))
+	var ed := Vector3(0, 0.05, 0)
+	for k in 6:  # terä kaartuu ja kapenee kärkeen
+		var seur := ed + Vector3(sin(0.12 + k * 0.13), 0, -cos(0.12 + k * 0.13)) * 0.13
+		var pala := B.mesh(vi, B.boxm(Vector3(0.004, 0.055 - 0.008 * k, 0.135)), (ed + seur) / 2.0, Color(0.72, 0.74, 0.76))
+		pala.rotation.y = -(0.12 + k * 0.13)
+		ed = seur
+
+
 func _kappale(p: Vector3, r: float) -> void:
 	var body := StaticBody3D.new()
 	add_child(body)
@@ -132,6 +147,7 @@ func _lyonti(delta: float) -> void:
 			_lyoty = false
 			_lento = -1.0
 			_pallo.position = _lyo_p
+			_pallo.scale = Vector3.ONE
 	if _lento >= 0.0:
 		_lento += delta
 		var x := minf(_lento * 60.0, _polku.size() - 1.0)
@@ -244,11 +260,11 @@ func klubi(p: Vector2, etu: Vector2) -> Node3D:
 	katto.rotation.x = atan2(0.40, 1.56)
 	for k in 17:
 		var x := -1.44 + k * 0.18
-		B.mesh(katto, B.cyl(0.062, 0.062, 2.1, 10), Vector3(x, 0.0, 0), Color(0.60, 0.62, 0.62) if k % 5 != 3 else Color(0.52, 0.42, 0.34), Vector3(PI / 2.0, 0, 0))
+		B.mesh(katto, B.cyl(0.062, 0.062, 2.1, 10), Vector3(x, 0.0, 0), Color(0.60, 0.62, 0.62) if k % 5 != 3 else Color(0.52, 0.42, 0.34), Vector3(90, 0, 0))
 	B.mesh(katto, B.boxm(Vector3(2.98, 0.03, 2.08)), Vector3(0, -0.02, 0), Color(0.45, 0.47, 0.47))
 	# Kyltti etureunassa ja tasoitustaulu takaseinällä.
 	var ky := B.sign_plate(n, "NEITTÄVÄ GOLF\nKLUBITALO", Color(0.5, 0.36, 0.22), Color(0.97, 0.93, 0.82), 0.22, 40, Color(0.33, 0.22, 0.12), "Helvetica Neue")
-	ky.position = Vector3(0, 2.27, -0.88)
+	ky.position = Vector3(0, 2.12, -1.11)  # katon etureunan edessä: pelti ei peitä ylintä riviä
 	ky.rotation.y = PI
 	var tau := B.sign_plate(n, "TASOITUKSET\nJONI 26\nESA ei kerro\nKALLE lasketaan\nSINÄ katsotaan", Color(0.13, 0.17, 0.14), Color(0.93, 0.93, 0.88), 0.14, 24, Color(0.4, 0.28, 0.17), "Helvetica Neue")
 	tau.position = Vector3(-0.62, 1.25, 0.69)
@@ -281,15 +297,10 @@ func klubi(p: Vector2, etu: Vector2) -> Node3D:
 		ma.position.z = 0.40 + h * sin(0.22)
 		i += 1
 	var vi := Node3D.new()
-	vi.name = "Viikate"
 	n.add_child(vi)
+	viikate(vi)
 	vi.position = Vector3(1.36, -0.02, 0.2)
 	vi.rotation.z = 0.14
-	B.tube(vi, Vector3(0, 0, 0), Vector3(0, 1.62, 0), 0.017, Color(0.66, 0.5, 0.33))
-	B.tube(vi, Vector3(0, 0.78, 0), Vector3(0.0, 0.8, -0.14), 0.013, Color(0.5, 0.36, 0.24))
-	for k in 5:  # terä kaartuu
-		var a0 := k * 0.12
-		B.mesh(vi, B.boxm(Vector3(0.004, 0.05 - 0.007 * k, 0.16)), Vector3(0.02 * k * k * 0.12, 0.05, -0.08 - k * 0.145), Color(0.72, 0.74, 0.76), Vector3(0, a0 * 0.35, 0))
 	# Törmäys: lattia, takaseinä ja pylväät.
 	var body := StaticBody3D.new()
 	n.add_child(body)
@@ -332,7 +343,7 @@ func merkit(lista: Array) -> void:
 		na.position = kallo * 0.93
 		B.mesh(na, B.cyl(0.02, 0.02, 0.05, 8), Vector3.ZERO, NAUHA)
 		for k in 2:
-			var h := B.mesh(na, B.boxm(Vector3(0.34 - 0.07 * k, 0.045, 0.003)), Vector3(0.17 - 0.03 * k, -0.03 - 0.03 * k, 0.012 * k), NAUHA.lightened(0.08 * k), Vector3(0, 0.25 * k, -0.22 - 0.2 * k))
+			var h := B.mesh(na, B.boxm(Vector3(0.34 - 0.07 * k, 0.045, 0.003)), Vector3(0.17 - 0.03 * k, -0.03 - 0.03 * k, 0.012 * k), NAUHA.lightened(0.08 * k), Vector3(0, 14.0 * k, -13.0 - 11.0 * k))
 			h.name = "Hanta%d" % k
 		var p := Mallit.pallo(1.0)
 		p.name = "Pallo"
@@ -380,6 +391,8 @@ func _process(delta: float) -> void:
 		na.rotation.z = sin(t * 3.7 + float(e[1]) * 1.7) * 0.12
 	if esa != null and not _istuin.is_empty() and _istuin.vaihe < 2:
 		_sovita_istuja()
+	if hiljaa.is_valid():
+		quiet = hiljaa.call()
 	if target == null or not is_instance_valid(target):
 		return
 	var p := to_local(target.global_position)

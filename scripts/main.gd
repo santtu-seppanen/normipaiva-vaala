@@ -724,6 +724,8 @@ const TALKERS := {
 	"lomamies": ["Alokas Kemppainen", Color(0.65, 0.8, 0.5)],  # lomamiehet Kajaanin asemalaiturilla perjantaina (#54, rikos/lomamiehet.gd)  # Runoviikon runoilta Eino Leinon patsaalla (#55, rikos/runoviikko.gd)  # Kajaanin asemalaiturilla sunnuntai-iltana (#56, rikos/hyvastit.gd)
 	"kolmio_vaala": ["Hevari-Tero ja Sivikki-Timo", Color(1.0, 0.55, 0.45)],
 	"laavun_porukka": ["Joni ja Esa", Color(0.95, 0.75, 0.4)],  # Keskimmäisen laavun nuotiolla (rikos/porukka.gd)
+	"golf_joni": ["Joni", Color(0.95, 0.75, 0.4)],  # Kotipellon laidalla ja Neittävä Golfissa (rikos/porukka_golf.gd)
+	"golf_esa": ["Esa", Color(0.62, 0.8, 0.5)],
 	"isanta_kaisua": ["Kaisuan isäntä", Color(0.85, 0.75, 0.45)],
 	"emanta_kaisua": ["Kaisuan emäntä", Color(0.9, 0.7, 0.55)],
 	"kalle_rosvo": ["Korpi-Kalle", Color(0.85, 0.68, 0.4)],
@@ -1518,6 +1520,8 @@ func _outside_logic() -> void:
 			return
 		if rikos_osa("turnajaiset").tick_mokki():
 			return  # Neittävän turnajaiskentän airut (mökin kävelyalueella osien tick ei muuten pyöri)
+		if rikos_osa("porukka_golf").tick_mokki():
+			return  # Joni ja Esa päivällä pellolla tai kentällä
 		_mopo_zone_logic()
 		_drone_logic()
 		_viina_logic()
@@ -18019,7 +18023,7 @@ func _teini_tulos(won: bool) -> String:
 # päivänä, tallennuksessa ja päiväkirjassa. Osat eivät koske main.gd:hen; tapahtumat kulkevat _rikos_eventin kautta.
 ## pentti: sivujuoni (#299) samalla rajapinnalla. paivi*: luku 6 "Santtu epäilee" (#326) ennen Penttiä, jotta Pentin
 ## Santtu-vihje (paivi_tutkii.hello) voittaa Pentin oman tervehdyksen.
-const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri", "muutto_kajaani", "oma_auto", "omakotitalo", "porukka"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; luku 8 (#170): muutto_kajaani (muutto ja loput); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16); oma_auto: auton osto Kajaanista (#131); omakotitalo: Hakakatu 14 (#130)
+const RIKOS_OSAT := ["kuumuus", "velka", "valeostaja", "yliannos", "autovarkaus", "pentti", "helena", "pilluralli", "hyvastit", "runoviikko", "lomamiehet", "haka", "tunneli", "spray", "koju", "temput", "getaway", "turnajaiset", "amikset", "kamppa", "paperitehdas", "kuriiri", "muutto_kajaani", "oma_auto", "omakotitalo", "porukka", "porukka_golf"]  # kuumuus: poliisin mittari ja Riskit-osio (#169); kamppa: luku 6 Oma kämppä (#169); luku 7 Kajaani (#170): paperitehdas, koju (ennen tempuja ja getawayta: serkun tervehdys voittaa Kimmon oman) ja kuriiri; luku 8 (#170): muutto_kajaani (muutto ja loput); temput (#103) ennen getawayta: sen tervehdys voittaa Reiskan, Kimmon ja Ailin omat; helena: asemalaiturilta Uiton saunaan; pilluralli: Kajaanin parkissa (#16); oma_auto: auton osto Kajaanista (#131); omakotitalo: Hakakatu 14 (#130)
 const RIKOS_PIDATYS_MAINE := 10.0
 var rikos: Array = []  # osien instanssit (osa.gd)
 var _rikos_fight: Object = null  # osa, joka aloitti diilitappelun (_start_teini_fight): fight_end antaa loppuviestin
@@ -21764,7 +21768,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat", "porukka":
+				"tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "vapaat_hommat", "vapaat_kuvat", "porukka", "porukka_golf":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka

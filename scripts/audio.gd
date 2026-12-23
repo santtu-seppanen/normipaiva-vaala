@@ -128,6 +128,7 @@ const FILES := {
 	"torvi_ohi": [["torvi_ohi.ogg"], false],  # auto ohittaa torvi pohjassa
 	"karhu": [["karhu.ogg"], false],
 	"hirvi": [["hirvi_0.ogg", "hirvi_1.ogg"], false],
+	"susi_ulvonta": [["susi_ulvonta_0.ogg", "susi_ulvonta_1.ogg", "susi_ulvonta_2.ogg"], false],  # kaukaa, 8-10 s
 	"ampiainen": [["ampiainen.ogg"], false],  # yksi lähtee lentoon
 	"koputus": [["koputus_0.ogg", "koputus_1.ogg"], false],  # oveen
 	"molskahdus": [["molskahdus.ogg"], false],  # hyppy veteen

@@ -195,6 +195,9 @@ func _draw_vaala() -> void:
 		if game != null and game.kalle_keikka != null:  # Kallen kantokeikka: tavarat (Ta) tai pannu (Pa), #162
 			for km in game.kalle_keikka.merkit():
 				marks.append([Mokki.to_map2(km[0]), km[1], km[2]])
+		if game != null and game.has_method("rikos_osa"):  # Neittävä Golf: Joni (G), kadonneet pallot ja klubitalo
+			for gm: Array in game.rikos_osa("porukka_golf").merkit():
+				marks.append([Mokki.to_map2(Vector2(gm[0].x, gm[0].z)), gm[1], gm[2]])
 		if game != null and game.arki != null:  # ensimmäisen illan tavoite (!) ja hommapäivän hommat (H), arki.gd merkit
 			for am in game.arki.merkit():
 				var a3: Vector3 = am[0]

@@ -3,6 +3,10 @@ render_mode depth_draw_opaque, cull_back;
 // Golfradan leikatut pinnat (golf_rata.gd): laji 0 väylä, 1 griini, 2 tii, 3 räsymatto.
 // UV.x = poikittain -1..1 (väylä) tai säde / reunan säde (kiekot), UV.y = matka väylää pitkin tai kulma, UV2 = metrejä.
 uniform float laji = 0.0;
+// Niitto kesken (golf_kohtaus.gd talkoot): väylästä näkyy kaikki, mikä on kaistan vasemmalla puolella (UV2.x < kaista), ja itse
+// kaistasta matkaan asti (UV.y).
+uniform float asti = 1e6;
+uniform float kaista = 1e6;
 varying vec3 paikka;
 
 float h21(vec2 p) {
@@ -23,6 +27,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (UV2.x > kaista && UV.y > asti) {
+		discard;
+	}
 	vec2 p = paikka.xz;
 	float etais = length(VERTEX);
 	float hieno = 1.0 - smoothstep(6.0, 28.0, etais);
