@@ -54,6 +54,10 @@ kuvat kunnossa, 2026-12-01).
 
 `tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen. `--odota=9000` antaa pelin seistä ensin N ruutua (lokiin ei saa tulla kvaternionivirheitä).
 
+`tools/testit/aja.sh tscn tools/testit/pihapingis_vaiheet.tscn` ja `pihapingis.tscn`: pihapingiksen lyönnit vaiheittain ja kokonainen ottelu näppäimillä; mittaa osuman, luiston, läpimenot ja nykäykset ([pihapingis.md](pihapingis.md)).
+
+Videon kuvanopeus: `AJO_KUVANOPEUS=60` (`aja.sh --video`, oletus 30). Liikkeen sulavuutta arvioidaan 60 ruudulla.
+
 `tools/testit/aja.sh tscn tools/testit/mopo_asento.tscn`: mopon kuljettajan asento jokaisella mopomallilla, kyytiläinen ja turnajaisten ritari (`--osa=pappa|sportti|krossi|kyyti|ritari|ajo` ajaa yhden, `ajo` = pelin mopo suoraan ja kaarteissa; läpimenotarkistus `Asento.solids`, ote kahvoista ja kuvat sivusta, edestä, ylhäältä ja käsistä); polvet ohjataan tankin sivuille (`mopo.gd pose_rider`, entinen V-23).
 
 `tools/testit/aja.sh tscn tools/testit/mopo_kuvat.tscn [--tyyli=pappa]`: mopomallit (pappa, sportti, krossi) joka suunnasta ja mittojen tarkistus (`docs/muoto.md`).
