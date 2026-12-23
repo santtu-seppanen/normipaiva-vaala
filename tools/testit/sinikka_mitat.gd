@@ -70,8 +70,7 @@ func _ready() -> void:
 		cam.look_at_from_position(v[1], v[2])
 		for i in 3:
 			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(out.path_join("rinnat_%s.png" % v[0]))
+		await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join("rinnat_%s.png" % v[0]))
 	# Pihan Sinikan kasvot lähikuvina edestä ja vinosti: ei aurinkolaseja (poistettu pelistä).
 	sk.visible = false
 	piha.visible = true
@@ -82,8 +81,7 @@ func _ready() -> void:
 		cam.look_at_from_position(v[1], hd)
 		for i in 3:
 			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(out.path_join("%s.png" % v[0]))
+		await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join("%s.png" % v[0]))
 	var sh := piha.find_child("Aurinkolasit", true, false)
 	print("PIHA aurinkolasit %s" % ["TESTI VIKA lasit päässä" if sh != null else "poissa OK"])
 	print("kuvat: ", out)

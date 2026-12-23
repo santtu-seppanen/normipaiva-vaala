@@ -92,8 +92,7 @@ func _kuva(nimi: String) -> void:
 	get_viewport().disable_3d = false
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out.path_join(nimi + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(nimi + ".png"))
 	get_viewport().disable_3d = true
 
 

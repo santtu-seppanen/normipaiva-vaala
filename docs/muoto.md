@@ -91,12 +91,52 @@ alalla painottaen (`silota`), joten 45° viisteet näyttävät pyöreiltä.
   `Muoto.osan("malli", "osan avain")`. Muuten osa jää irti kaarevasta pinnasta.
 - Taivutus vie noin 0,1–0,3 s mallia kohti kerran pelissä.
 
+### Lasit, katto ja kulmavalot (`auto_lasit.gd`)
+
+Tuuli- ja takalasi ovat korin pinnan tasalla niin kuin esikuvissa, eivät syvennyksessä pilarien välissä:
+
+- `ikkuna(…)`: maalattu kehys (pilarit ja palkit yhtä levyä), pyöristetty aukko, kumitiiviste ja sen päällä halutessa kromilista
+  (Lada, taksi) ja lasi. A-pilari on edestä 48 mm, takapilari 70–75 mm.
+- `katto(…)`: katon etu- ja takareuna alkavat lasin tasosta ja kääntyvät kaarella kattoon, joten lasin yllä ei ole lippaa.
+- `kulmavalo(…)`: yksi linssi, joka kiertää korin kulman. Volvossa alaosa on vilkku ja yläosa kirkas parkkivalo.
+- `vehicles.gd _ohjaamo(…)` kokoaa lasit ja katon: Lada, Volvo, taksi, Civic, Horizon ja Pony. Saabissa on oma kiertävä tuulilasi.
+- Pyöränkaaren huuli on 12 mm korin ulkopuolella, ja renkaan kylki on 22 mm korin sisäpuolella (raide on lähellä oikeaa).
+- Vilkkujen väri on `Osat.ORANSSI` (meripihka). Etu- ja takahelma viistoutuvat puskurien alla sisään.
+
+Mallikohtaiset esikuvat (Wikimedia Commons) ja tuntomerkit, joista auton tunnistaa:
+
+- **Taksi**, Mercedes W123: leveä kromimaski vaakasälein ja pystyssä seisova tähti, pyöreät kaksoisvalot, uritetut takavalot ja
+  kromipuskurit kumikulmin (`Osat.rengaslista`, `Osat.tahti`, `Osat.kehyslevy`).
+- **Saab** ja poliisin Saab, 900i vm 1987–93: kalteva keula, kolmiosainen maski, kulman kiertävät vilkut, joiden alla on kirkas parkkivalo.
+  Poliisiauton katolla on kokosininen valopalkki.
+- **HiAce** ja Pentin pakettiauto, vm 1989–: keula jatkaa tuulilasin kaarta (`_hiace_keula`), pyöreä katto, matala korin värinen maski,
+  prässätyt kylkipaneelit (`_hiace_paneeli`) ja kylkilista pyöränkaarten korkeudella.
+- **Civic** vm 1990: takana tumma valokaista laidasta laitaan ja sen päissä vilkku ja peruutusvalo, isot mustat puskurit, edessä kapea
+  säleikkö vilkkujen välissä ja korkeat ajovalot, joiden kirkas kylkiosa kiertää kulman.
+- **Horizon** 1983: vaakasäleinen maski ja pyöreä merkki, takavaloissa ylhäällä oranssi ja valkoinen, alhaalla punainen. Takalasi on
+  luukun tasalla. Romu (`romu = true`) kootaan ohjaamosta, keulasta ja lokasuojista avoimen moottoritilan ympärille.
+- **Volvo 240**: maskin vino palkki nousee edestä katsottuna vasemmalta oikealle, takavaloissa on kuusi ruutua, puskureissa kromilista
+  ja takaoven lasissa pystyjako.
+- **Lada 2105** ja **Pony**: konepellin takareunan ilmaraot (`_pellin_raot`), Ladassa myös keskiprässi (`_pellin_prassi`) ja Ponyssa
+  pesusuuttimet.
+
 ### Rekka (`rekka.gd`)
 
 `rakenna(parent, väri, teksti)` tekee nokattoman puoliperävaunurekan, esikuvana vuoden 1992 Scania 3-sarja (Wikimedia Commons,
 `1992 Scania (K927 UWL)`), ilman merkkejä: makuuhytti sisustuksineen, vaakasäleinen maski, aurinkolippa, ilmanohjain, ilmanottokotelo,
 portaat, peilit, tankki, vetopöytä ja umpikori lukkotankoineen, seisontatukineen ja alleajosuojineen. Hytti taivutetaan
 `auto_muoto.gd`:llä, perävaunu ei. Kuljettaja: `Vehicles.kuski(auto, "rekka", …)`. Käyttö: `cutscene.gd taxi_ride(truck = true)`. Penkkarirekan ohjaamo on sama hytti: `veturi(parent, väri, kilpi, false)`.
+
+### Bussi ja kirjastoauto (`linja_auto.gd`, `kirjastoauto.gd`)
+
+Kyljet ovat profiileja, joihin pyöränaukot leikataan (`Osat.aukot`), ja raidat (`Osat.raita`) päättyvät pyöränkaaren muotoon. Keulan ja
+perän kulmat pyöristyvät ja tuulilasi kaartuu `_merge_parts`-kutsussa; avain `suora` on z-väli, jota ei taivuteta eikä jaeta pieniin
+kolmioihin. Bussin `merge = false` jättää osat erillisiksi ja suoriksi läpimenotarkistusta varten. Kirjastoauton etuakseli on oven takana.
+
+### Traktori ja työkoneet (`kaisua_koneet.gd`)
+
+`Vehicles.wheel(…, lugs > 0)` tekee kuviopyörän: pyöreä renkaan kylki, syvä umpivanne pultteineen ja V-harjanteet (traktori, puimuri,
+paalain, kärry). Lokasuojat ovat `Osat.kaaripelti`-peltejä. `Muoto.pehmea("avain")` pehmentää viisteet taivuttamatta muotoa.
 
 ## Univormun osat hahmon pintaan (`univormu.gd`)
 
@@ -113,3 +153,17 @@ nauhan alta (`cloth_fit.gd shirt_in_skirt`). `skirt_long: true` = nilkkapituinen
 samasta mitasta kävelytakin helman (`mummot.gd`, avain `coat_hem`). Valmis verkko jaetaan samanlaisten hahmojen kesken.
 Käyttäjät: K-Marketin seisova mummo, sotilaskotisisar, Hilma, asunnonvälittäjä ja keisarin kyydin naiset. Testi: `tools/testit/aja.sh tscn tools/testit/hame_kuvat.tscn [--hahmo=mummo]`
 (mittaa, tuleeko lantio tai reisi kankaan läpi seistessä, kävellessä ja istuessa).
+
+## Kajaanin baarien jukeboksi ja pajatso (`baaripelit.gd`)
+
+`Baaripelit.jukeboksi(parent, nimi)` ja `Baaripelit.pajatso(parent, nimi, tausta, teksti)` tekevät koneen törmäyksineen.
+Origo on lattiassa seinän vieressä: selkä z = 0, etupuoli +Z, joten kutsuja antaa vain paikan seinän sisäpinnassa ja
+kierron. Käytössä Kajaanin baareissa (`kajaani_baari_interior.gd`: Domino, Kympin paikka). Siitarissa on omat koneensa
+(`siitari_interior.gd _build_pajatso`, `_build_jukeboksi`).
+
+- **Jukeboksi:** 80-luvun singlelevyautomaatti. Valokehys on yksi polku (`KEHYS`, x ja y) ja sen syvyys korkeuden mukaan
+  (`SYVYYS`); kotelo, lasi, nimilaput ja näppäimet lasketaan samoista taulukoista, joten ne seuraavat kehystä, kun sitä
+  säädetään. Valot ovat hehkuvia materiaaleja, oikean valon lisää huone.
+- **Pajatso:** lauta piirretään `pajatso_game.gd`:n vakioista (`SLOTS`, `TUBE_X`, `BAND_Y`, `GUIDES`, kehyksen leveydet)
+  mittakaavassa `PX`, joten seinällä oleva kone ja minipelin lähikuva ovat sama kone. Pelin rakoja muutettaessa malli
+  muuttuu mukana.

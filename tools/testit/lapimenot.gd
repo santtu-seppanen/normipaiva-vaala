@@ -140,5 +140,4 @@ func _kuva(nimi: String) -> void:
 		await get_tree().process_frame
 	if DisplayServer.get_name() == "headless":
 		return  # ilman ikkunaa frame_post_draw ei laukea eikä kuvaa ole (V-373); mittaukset tulostuvat silti
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out.path_join(nimi + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(nimi + ".png"))

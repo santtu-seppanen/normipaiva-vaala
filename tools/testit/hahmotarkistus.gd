@@ -109,8 +109,7 @@ func _asento(ch: Node3D, animaatio: String, t: float) -> void:
 func _kuva(nimi: String) -> void:
 	for i in 3:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out.path_join(nimi + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(nimi + ".png"))
 
 
 ## Vuoto kuvasta: vaatteen alle kuuluva iho (mpfb_skin.gdshader peitto_debug: magenta hohto) ei saa näkyä nykyisestä

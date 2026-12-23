@@ -34,8 +34,7 @@ func _etu(c: Node3D) -> Vector3:
 
 func _kuva(nimi: String) -> void:
 	await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(path.replace(".png", "_%s.png" % nimi))
+	await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_%s.png" % nimi))
 
 
 ## Lähikuva hahmon kasvoista omalla kameralla, sitten takaisin pelin kameraan.

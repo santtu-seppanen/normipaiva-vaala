@@ -860,8 +860,7 @@ func _title_backdrops() -> void:
 		cam.look_at(k.to_global(Vector3(t.x, k.h(t.x, t.z) + float(sh[4]), t.z)), Vector3.UP)
 		await _frames(6)
 		if shot_path != "":
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(shot_path.replace(".png", "_tausta_%s.png" % sh[0]))
+			await load("res://tools/testit/ruutu.gd").kuva(self, shot_path.replace(".png", "_tausta_%s.png" % sh[0]))
 
 
 ## Puiden tasot (--ga=lod): kuvat samasta paikasta tavallisena ja tasot värjättyinä (lähi vihreä, keski punainen,
@@ -938,5 +937,4 @@ func _lod_test() -> void:
 			for f in 40:  # lohkojen rakennus kameran ympärille (8 lohkoa ruudussa)
 				await get_tree().process_frame
 			if shot_path != "":
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png(shot_path.replace(".png", "_lod_%s_%s.png" % [sh[0], ["tavallinen", "varit"][pass_i]]))
+				await load("res://tools/testit/ruutu.gd").kuva(self, shot_path.replace(".png", "_lod_%s_%s.png" % [sh[0], ["tavallinen", "varit"][pass_i]]))
