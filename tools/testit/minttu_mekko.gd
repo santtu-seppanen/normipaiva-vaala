@@ -37,8 +37,7 @@ func _ready() -> void:
 	cam.current = true
 	for i in 20:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out.path_join("kuva_mekko.png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join("kuva_mekko.png"))
 	print("MEKKO kuva valmis")
 	# Joka puolelta: yksi Minttu keskellä, kamera kiertää kahdeksaan suuntaan (koko vartalo ja lähikuva lantiosta).
 	for n in get_children():
@@ -59,7 +58,6 @@ func _ready() -> void:
 			cam.look_at_from_position(Vector3(sin(a) * dist, look_y + 0.15, cos(a) * dist), Vector3(0, look_y, 0))
 			for i in 3:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(out.path_join("kuva_ymp_%d%s.png" % [k, "_lahi" if close else ""]))
+			await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join("kuva_ymp_%d%s.png" % [k, "_lahi" if close else ""]))
 	print("MEKKO ympäri valmis")
 	get_tree().quit()

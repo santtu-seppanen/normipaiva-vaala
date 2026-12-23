@@ -21,6 +21,7 @@ const OLETUS := {
 	"katto_kup": 0.028,
 	"tl_kaari": 0.045,  # tuulilasin ja keulan kaari keskellä eteenpäin
 	"hl_kaari": 0.035,
+	"suora": Vector2.ZERO,  # z-väli, jolla taivutus ei muuta mitään (bussin keskiosa): isoja kolmioita ei jaeta turhaan
 }
 
 
@@ -104,6 +105,13 @@ static func mitat(m: Dictionary) -> Dictionary:
 	return o
 
 
+## Ei taivuteta, vain pehmennetään särmät (silota): työkoneet, joiden pellit ovat viistettyjä ja kaaret levyistä koottuja.
+static func pehmea(avain: String) -> Dictionary:
+	return mitat({"avain": avain, "kylki": 9.0, "vyo": 90.0, "katto": 91.0, "lasi_x": 9.0, "levein": 90.0, "kupera": 0.0, "keula": -99.0, "pera": 99.0,
+		"tl0": -99.0, "tl1": -99.0, "hl0": 99.0, "hl1": 99.0, "nokka_kap": 0.0, "pera_kap": 0.0, "pelti_kup": 0.0, "katto_kup": 0.0,
+		"tl_kaari": 0.0, "hl_kaari": 0.0, "suora": Vector2(-98.0, 98.0)})
+
+
 ## Yhden pinnan taulukot (Mesh.ARRAY_*) taivutettuina: särmät > PISIN puolitetaan (sama särmä samasta kohdasta molemmissa kolmioissa,
 ## joten rakoja ei tule) ja pisteet siirretään. Särmien pehmennys lasketaan ennen jakoa ja tasoittuu suoraan pitkin särmää: jaon
 ## jälkeen laskettuna kolmioiden koko vaihtelisi ja viisteisiin tulisi aaltoja.
@@ -114,6 +122,7 @@ static func pinta(arr: Array, m: Dictionary) -> Array:
 	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
 	var uv2: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2] if arr[Mesh.ARRAY_TEX_UV2] != null else PackedVector2Array()
 	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+	var suora: Vector2 = m.suora
 	n = _omat(v, n, idx)  # levyn oma normaali, sileä = pehmennetty
 	var silea := silota(v, n, idx)
 	var puolivali := {}
@@ -127,7 +136,7 @@ static func pinta(arr: Array, m: Dictionary) -> Array:
 		var bc := v[k.y].distance_squared_to(v[k.z])
 		var ca := v[k.z].distance_squared_to(v[k.x])
 		var pit := maxf(ab, maxf(bc, ca))
-		if pit <= PISIN * PISIN:
+		if pit <= PISIN * PISIN or (minf(v[k.x].z, minf(v[k.y].z, v[k.z].z)) > suora.x and maxf(v[k.x].z, maxf(v[k.y].z, v[k.z].z)) < suora.y):
 			ulos.append(k.x)
 			ulos.append(k.y)
 			ulos.append(k.z)

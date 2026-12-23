@@ -46,8 +46,7 @@ func _headless() -> bool:
 func _snap(suffix: String) -> void:
 	if _headless():
 		return
-	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
+	var img: Image = await load("res://tools/testit/ruutu.gd").otos(self)
 	img.save_png(_path(suffix))
 	if is_instance_valid(g):
 		var c: Vector2 = g._cam.unproject_position(g.to_global(Vector3.UP * 0.02))
@@ -241,8 +240,7 @@ func run() -> void:
 			yc.current = true
 			g.set_process(false)
 			await _frames(4)
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(_path(k[0]))
+			await load("res://tools/testit/ruutu.gd").kuva(self, _path(k[0]))
 		g.set_process(true)
 		yc.queue_free()
 		g._cam.current = true

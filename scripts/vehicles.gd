@@ -6,6 +6,7 @@ extends RefCounted
 const Lukko := preload("res://scripts/lukko.gd")
 const B := preload("res://scripts/build.gd")
 const Muoto := preload("res://scripts/auto_muoto.gd")  # korin kaarevuus
+const Lasit := preload("res://scripts/auto_lasit.gd")  # tuuli- ja takalasi, katto ja kulmavalot
 const Osat := preload("res://scripts/auto_osat.gd")  # umpiovalot, valolasit, ikkunalasi, pyörät ja pyöränaukot
 
 ## Poliisi-Saabin (saab(police = true)) vilkkupalkin kupujen keskipisteet ja koko: vilkkuvat valot (police_lights) peittävät
@@ -141,6 +142,14 @@ static func part(parent: Node3D, m: Mesh, pos: Vector3, mat: Material, rot := Ve
 	return mi
 
 
+## Pakoputken loppupää: teräsputki kulkee perän alta ja sen päässä on nokinen aukko. paa = putken pään keskikohta, etupuoli -Z.
+static func _pakoputki(parent: Node3D, paa: Vector3, r: float) -> void:
+	var pituus := 0.45
+	var kierto := Vector3(PI / 2.0, 0, 0)
+	part(parent, B.cyl(r, r, pituus, 14), paa - Vector3(0, 0, pituus / 2.0), _mat("pakoputki", Color(0.46, 0.44, 0.42), 0.35, 0.5), kierto)
+	part(parent, B.cyl(r * 0.8, r * 0.8, 0.01, 14), paa - Vector3(0, 0, 0.0035), _mat("pakoputken_noki", Color(0.03, 0.03, 0.03), 0.0, 0.95), kierto)
+
+
 ## Laatta kahden pisteen välille YZ-tasossa (tuulilasi, takalasi, pilarit).
 static func slab(parent: Node3D, p0: Vector3, p1: Vector3, width: float, thick: float, mat: Material) -> MeshInstance3D:
 	var z := (p1 - p0).normalized()
@@ -170,22 +179,18 @@ static func wheel(parent: Node3D, pos: Vector3, r: float, w: float, lugs: int, r
 				Osat.sisakylki(piv, -side, w, r * rim_r)
 		_merge_parts(piv, 0, "tiepyora/%s/%s/%s/%s/%s/%d/%s" % [r, w, puolet, rim_mat.get_instance_id(), rim_r, slots, pelti])
 		return piv
-	part(piv, B.cyl(r * 0.94, r * 0.94, w, 20), Vector3.ZERO, rubber(), Vector3(0, 0, PI / 2.0))
-	for side in [-1.0, 1.0]:
-		part(piv, B.cyl(r * rim_r, r * rim_r, 0.02, 16), Vector3(side * (w / 2.0 + 0.005), 0, 0), rim_mat, Vector3(0, 0, PI / 2.0))
-		# Keskiö ja pultit satiinikromia: chrome() näkyy ilman heijastuksia mustana.
-		var cap := _mat("ponykromi", Color(0.86, 0.87, 0.89), 0.45, 0.3)
-		part(piv, B.cyl(r * 0.14, r * 0.14, 0.04, 12), Vector3(side * (w / 2.0 + 0.02), 0, 0), cap, Vector3(0, 0, PI / 2.0))
-		for k in 5:
-			var a := TAU * k / 5.0
-			part(piv, B.cyl(r * 0.035, r * 0.035, 0.03, 6), Vector3(side * (w / 2.0 + 0.02), cos(a) * r * 0.25, sin(a) * r * 0.25),
-				cap, Vector3(0, 0, PI / 2.0))
+	# Työkoneen kuviopyörä: renkaan pyöreä kylki, syvä umpivanne ja V-kuvion harjanteet.
+	Osat.rengas(piv, r * 0.95, w, r * rim_r, 28)
+	for side: float in puolet:
+		Osat.vanne(piv, side, w, r * rim_r, "traktori", 8, rim_mat)
+		if puolet.size() == 1:
+			Osat.sisakylki(piv, -side, w, r * rim_r)
 	for k in lugs:
 		var a := TAU * k / lugs
 		for side in [-1.0, 1.0]:
 			var lug := part(piv, B.boxm(Vector3(w * 0.46, r * 0.11, r * 0.2)), Vector3(side * w * 0.24, cos(a) * r * 0.97, sin(a) * r * 0.97), rubber())
 			lug.basis = Basis(Vector3.RIGHT, a) * Basis(Vector3.UP, side * 0.45)
-	_merge_parts(piv, 0, "wheel/%s/%s/%d/%s/%s" % [r, w, lugs, rim_mat.get_instance_id(), rim_r])
+	_merge_parts(piv, 0, "wheel/%s/%s/%s/%d/%s/%s" % [r, w, puolet, lugs, rim_mat.get_instance_id(), rim_r])
 	return piv
 
 
@@ -288,6 +293,7 @@ static func _bevel(parent: Node3D, pts: PackedVector2Array, half_w: float, c: fl
 static func _arch(parent: Node3D, x0: float, sx: float, center: Vector2, r0: float, r1: float, depth: float, a0: float, mat: Material) -> MeshInstance3D:
 	var crest := r0 + (r1 - r0) * 0.35  # kapea tasainen harja sisäreunassa, siitä loiva lasku kylkeen: erottuu varjostuksena
 	var prof: Array[Vector2] = [Vector2(r0, 0.0), Vector2(r0, depth), Vector2(crest, depth), Vector2(r1, 0.0)]  # (r, ulos)
+	var haipyy := func(a: float) -> float: return smoothstep(0.0, 0.5, minf(a - a0, PI - a0 - a))  # reunus laskee kylkeen alapäissä
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var seg := 32
@@ -302,12 +308,47 @@ static func _arch(parent: Node3D, x0: float, sx: float, center: Vector2, r0: flo
 			var q: Array[Vector3] = []
 			for a: float in ang:
 				for pr: Vector2 in [prof[k], prof[k + 1]]:
-					q.append(Vector3(x0 + sx * pr.y, center.y + sin(a) * pr.x, center.x + cos(a) * pr.x))
+					q.append(Vector3(x0 + sx * pr.y * haipyy.call(a), center.y + sin(a) * pr.x, center.x + cos(a) * pr.x))
 			_tri(st, q[0], q[1], q[3], n3)
 			_tri(st, q[0], q[3], q[2], n3)
 	st.index()
 	st.generate_tangents()
 	return part(parent, st.commit(), Vector3.ZERO, mat)
+
+
+## Konepellin ilmaraot: n poikittaista rakoa z:sta keulaan päin, pinta korkeus(z). x = ryhmän keskikohta, w = leveys.
+static func _pellin_raot(parent: Node3D, korkeus: Callable, x: float, w: float, z: float, n: int, mat: Material) -> void:
+	for k in n:
+		var rz := z - k * 0.02
+		slab(parent, Vector3(x, float(korkeus.call(rz - 0.004)) + 0.0005, rz - 0.004), Vector3(x, float(korkeus.call(rz + 0.004)) + 0.0025, rz + 0.004), w, 0.004, mat)
+
+
+## Konepellin keskiprässi: matala viistereunainen koroke z0..z1, puolileveys edessä w0 ja takana w1.
+static func _pellin_prassi(parent: Node3D, korkeus: Callable, z0: float, z1: float, w0: float, w1: float, mat: Material) -> void:
+	const KORKO := 0.012
+	const VIISTE := 0.012
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var p := func(x: float, z: float, nosto: float) -> Vector3: return Vector3(x, float(korkeus.call(z)) + nosto, z)
+	var ala: Array[Vector3] = [p.call(-w0, z0, -0.002), p.call(w0, z0, -0.002), p.call(w1, z1, -0.002), p.call(-w1, z1, -0.002)]
+	var yla: Array[Vector3] = [p.call(-w0 + VIISTE, z0 + VIISTE, KORKO), p.call(w0 - VIISTE, z0 + VIISTE, KORKO),
+		p.call(w1 - VIISTE, z1 - VIISTE, KORKO), p.call(-w1 + VIISTE, z1 - VIISTE, KORKO)]
+	var pinnat: Array = [yla]
+	for k in 4:
+		pinnat.append([ala[k], ala[(k + 1) % 4], yla[(k + 1) % 4], yla[k]])
+	for q: Array in pinnat:
+		var nor: Vector3 = (q[2] - q[0]).cross(q[1] - q[0]).normalized()
+		if nor.y < 0.0:
+			nor = -nor
+			q = [q[3], q[2], q[1], q[0]]
+		st.set_normal(nor)
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			st.add_vertex(q[i])
+	st.index()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	parent.add_child(mi)
 
 
 ## Laatikko, jonka kaikki 12 reunaa on viistetty c:n verran (ulkomitat = size).
@@ -530,12 +571,11 @@ static func pony(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 		plate = "%s%s%s-%d" % [char(65 + randi() % 26), char(65 + randi() % 26), char(65 + randi() % 26), 100 + randi() % 900]
 	var top := ROOF - ROOF_T  # lasien yläreuna
 	var roof_x := GLASS_W / 2.0 + 0.03  # katon alareunan x = pilarien ja sadevesilistojen ulkopinta
-	const ROOF_C := 0.02  # katon reunojen viiste: katto on viisteen verran leveämpi, jotta alareuna on roof_x:ssä
 	# Alakori, konepelti ja takaluukun pystyosa yhtenä sivuprofiilina: kyljen reunat viistetty SC:n verran
 	# (vyölinja, keulan ja perän pystykulmat, helma) ja profiilin kulmat CF:n verran (keulan ja perän yläreuna).
 	var nose_cf: float = NOSE_Y + (BELT - NOSE_Y) * CF / (WS0 - FRONT)  # konepellin pinta CF:n päässä keulasta
-	_bevel(parent, Osat.aukot(PackedVector2Array([Vector2(FRONT, SILL + CF), Vector2(FRONT + CF, SILL), Vector2(BACK - CF, SILL),
-		Vector2(BACK, SILL + CF), Vector2(BACK, HT_Y - CF), Vector2(BACK - CF, HT_Y), Vector2(HT1 - 0.04, HT_Y),
+	_bevel(parent, Osat.aukot(PackedVector2Array([Vector2(FRONT, SILL + 0.11), Vector2(FRONT + 0.1, SILL), Vector2(BACK - 0.1, SILL),
+		Vector2(BACK, SILL + 0.11), Vector2(BACK, HT_Y - CF), Vector2(BACK - CF, HT_Y), Vector2(HT1 - 0.04, HT_Y),
 		Vector2(HT1 - 0.04, BELT), Vector2(WS0, BELT), Vector2(FRONT + CF, nose_cf), Vector2(FRONT, NOSE_Y - CF)]),
 		[-WHEEL_Z, WHEEL_Z], ARCH_R, ARCH_Y), SIDE, SC, body)
 	# Ikkunat ohuina läpinäkyvinä levyinä: tuulilasi, takalasi ja sivulasit (takasivuikkunan takana C-pilarin levy).
@@ -548,36 +588,28 @@ static func pony(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	# Sisusta lasien läpi (vasemmanpuoleinen ohjaus: kuljettaja -X:ssä, etu -Z). Kori on umpinainen vyölinjaan asti,
 	# joten istuinosat jäävät sen sisään; näkyvissä ovat selkänojat niskatukineen, kojelauta, ratti ja verhoilu.
 	_cabin(parent, BELT, top, WS0, WS1, HT0, HT1, HT_Y, GLASS_W, bar, 0.36, 1.02, 1.5, 0.62, ISTUIMET.pony.ratti)
-	slab(parent, wf0, wf1, GLASS_W + 0.02, 0.04, win)  # tuulilasi
-	slab(parent, wr0, wr1, GLASS_W + 0.02, 0.04, win)  # takaluukun lasi
+	_ohjaamo(parent, wf0, wf1, wr0, wr1, roof_x, ROOF, body, frame, win, null, 0.07)
 	# Luukun lyhyen pystyn peltiosan (takavalot ja kilpi, alakorin profiilissa) yläreunassa pieni musta huulispoileri.
 	slab(parent, Vector3(0, HT_Y + 0.012, HT1 - 0.02), Vector3(0, HT_Y + 0.035, BACK + 0.04), GLASS_W + 0.04, 0.025, frame)
-	_bevel_box(parent, Vector3((roof_x + ROOF_C) * 2.0, ROOF_T, HT0 - WS1 + 0.04), Vector3(0, ROOF - ROOF_T / 2.0, (WS1 + HT0) / 2.0), ROOF_C, body)  # katto
 	# Takalasin musta kehys ja pyyhin, konepellin takareunan tuuletusritilät, tuulilasin pyyhkimet.
 	var hat := (wr1 - wr0).normalized()
-	slab(parent, wr0, wr0.lerp(wr1, 0.05), GLASS_W, 0.05, frame)
-	slab(parent, wr0.lerp(wr1, 0.96), wr1, GLASS_W, 0.05, frame)
+	var pelti := func(z: float) -> float: return lerpf(NOSE_Y, BELT, (z - FRONT) / (WS0 - FRONT))
 	# Katon liitokset: tuulilasin yläreunan kumilista (muuten kattoverhoilu näkyy raosta vaaleana juovana) ja
 	# sadevesilistat katon kyljissä katon alareunan ja ikkunakehyksen välisen sauman päällä, pilarien välissä.
-	slab(parent, wf0.lerp(wf1, 0.95), wf1 + (wf1 - wf0).normalized() * 0.01, GLASS_W + 0.02, 0.05, frame)
 	for sx in [-1.0, 1.0]:
-		var rz0 := WS1 + 0.015  # A-pilarin yläpää on tuulilasin linjassa: lista alkaa heti sen takaa, ettei verhoilu näy raosta
+		var rz0 := WS1 + 0.06  # katon pyöristetyn kulman takaa: pää pisti katosta läpi
 		var rz1 := HT0 - 0.04
-		part(parent, B.boxm(Vector3(0.025, 0.035, rz1 - rz0)), Vector3(sx * (roof_x - 0.0125), top + 0.005, (rz0 + rz1) / 2.0), frame)
+		part(parent, B.boxm(Vector3(0.025, 0.035, rz1 - rz0)), Vector3(sx * (roof_x - 0.010), top + 0.005, (rz0 + rz1) / 2.0), frame)
 	part(parent, B.boxm(Vector3(0.5, 0.012, 0.02)), wr0.lerp(wr1, 0.75) + hat.cross(Vector3.RIGHT) * 0.03, frame)
 	for sx in [-1.0, 1.0]:
-		part(parent, B.boxm(Vector3(0.38, 0.012, 0.06)), Vector3(sx * 0.38, BELT - 0.12 * (BELT - NOSE_Y) / (WS0 - FRONT) + 0.008, WS0 - 0.12), frame)  # tuuletusritilä konepellin pinnassa
+		_pellin_raot(parent, pelti, sx * 0.37, 0.36, WS0 - 0.07, 4, frame)  # ilmaraot konepellin takareunassa
+		part(parent, B.boxm(Vector3(0.035, 0.014, 0.022)), Vector3(sx * 0.3, pelti.call(WS0 - 0.19) + 0.006, WS0 - 0.19), frame)  # pesusuutin
 		var wp := part(parent, B.boxm(Vector3(0.5, 0.015, 0.02)), wf0.lerp(wf1, 0.08) + Vector3(sx * 0.3 - 0.06, 0.03, 0), frame)  # pyyhin tuulilasin päällä
 		wp.rotation.z = 0.08 * sx
 	for sx in [-1.0, 1.0]:
 		# Pilarien ulkopinta katon alareunan tasossa (roof_x) ja yläpää katon alle: muuten pilari porrastuu katon reunasta ulos.
-		var ax: float = sx * (roof_x - 0.035)
-		slab(parent, wf0 + Vector3(ax, 0, 0), wf1 + Vector3(ax, 0, 0) + (wf1 - wf0).normalized() * 0.02, 0.07, 0.06, body)  # A-pilari
-		var ex: float = sx * (roof_x - 0.05)
-		slab(parent, wr0 + Vector3(ex, 0, 0) - hat * 0.03, wr1 + Vector3(ex, 0, 0), 0.1, 0.06, body)  # takaluukun reuna
-		slab(parent, wr0 + Vector3(sx * (GLASS_W / 2.0 - 0.01), 0, 0), wr1 + Vector3(sx * (GLASS_W / 2.0 - 0.01), 0, 0), 0.03, 0.05, frame)  # takalasin sivukehys
 		# Leveä C-pilari: maalattu levy sivulasin päällä takasivuikkunan viistosta takareunasta takaluukkuun.
-		var cx: float = sx * (GLASS_W / 2.0 + 0.012)
+		var cx: float = sx * (roof_x - 0.001)
 		_side_panel(parent, cx, [Vector2(QA, top), Vector2(HT0, top), Vector2(HT1, HT_Y), Vector2(HT1, BELT), Vector2(QB, BELT)], body)
 		# Mustat ikkunakehykset: yläreuna, vyölista, B-pilari, takaoven ikkunan takareuna ja takasivuikkunan viisto reuna.
 		var fx: float = sx * (GLASS_W / 2.0 + 0.016)
@@ -586,7 +618,6 @@ static func pony(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 		slab(parent, Vector3(fx, top, QA), Vector3(fx, BELT, QB), 0.02, 0.03, frame)
 		part(parent, B.boxm(Vector3(0.05, top - BELT, 0.09)), Vector3(fx, (BELT + top) / 2.0, BP), frame)  # B-pilari
 		part(parent, B.boxm(Vector3(0.02, top - BELT, 0.03)), Vector3(fx, (BELT + top) / 2.0, RW), frame)
-		slab(parent, wf0 + Vector3(fx, 0, 0.01), wf1 + Vector3(fx, 0, 0.01), 0.02, 0.03, frame)  # oven etureunan kehys
 		# Kylki: ovisaumat (2 ovea), kromiset kahvat, musta kylkilista ovien keskikorkeudella, kromilista helmassa,
 		# peili, pyöränkaaret (musta kotelo ja maalattu reunus).
 		var sz: float = sx * (SIDE + 0.001)
@@ -630,10 +661,7 @@ static func pony(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 		part(parent, B.boxm(Vector3(0.31, 0.17, 0.025)), Vector3(sx * 0.50, LAMP_Y, FRONT - 0.005), frame)
 		Osat.kehys(parent, Vector3(sx * 0.50, LAMP_Y, FRONT - 0.014), Vector2(0.292, 0.152), 0.014, 0.028, bar)
 		Osat.umpio(parent, Vector3(sx * 0.50, LAMP_Y, FRONT - 0.0185), Vector2(0.29, 0.15))
-		part(parent, B.boxm(Vector3(0.09, 0.16, 0.03)), Vector3(sx * (SIDE - SC - 0.045), LAMP_Y, FRONT - 0.01), amber)  # kulmavilkku viisteen sisäpuolella
-		part(parent, B.boxm(Vector3(0.02, 0.16, 0.08)), Vector3(sx * (SIDE + 0.005), LAMP_Y, FRONT + SC + 0.045), amber)
-		part(parent, B.boxm(Vector3(SC * 1.414 + 0.012, 0.16, 0.02)), Vector3(sx * (SIDE - SC / 2.0 + 0.004), LAMP_Y, FRONT + SC / 2.0 - 0.004),
-			amber, Vector3(0, -sx * PI / 4.0, 0))  # korin pystyviisteessä etu- ja sivuvilkun välissä
+		Lasit.kulmavalo(parent, sx, SIDE, FRONT, -1.0, 0.12, 0.10, LAMP_Y, 0.16, amber)  # kulmavilkku
 	# Perä: vaakatakavalot kilven molemmin puolin (punainen yläosa, alhaalla vilkku ulkona ja peruutusvalo sisällä).
 	part(parent, B.boxm(Vector3(0.58, 0.2, 0.03)), Vector3(0, TAIL_Y, BACK + 0.01), frame)  # kilven syvennys
 	for sx in [-1.0, 1.0]:
@@ -654,19 +682,19 @@ static func pony(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 		for sx in [-1.0, 1.0]:
 			_bevel_box(parent, Vector3(0.04, 0.2, 0.28), Vector3(sx * SIDE, BUMP_Y, wrap_z), 0.015, frame)  # ei kaaren reunukseen
 			part(parent, B.boxm(Vector3(0.005, 0.015, absf(za - zb))), Vector3(sx * (SIDE + 0.022), BUMP_Y + 0.04, (za + zb) / 2.0), stripe)
-	part(parent, B.cyl(0.03, 0.03, 0.16, 8), Vector3(0.35, 0.21, BACK + 0.04), bar, Vector3(PI / 2.0, 0, 0))  # pakoputki
+	_pakoputki(parent, Vector3(0.35, 0.21, BACK + 0.12), 0.03)
 	for sx in [-1.0, 1.0]:
 		for wz in [-WHEEL_Z, WHEEL_Z]:
 			part(parent, B.boxm(Vector3(0.18, 0.24, 0.012)), Vector3(sx * 0.71, 0.18, wz + WHEEL_R + 0.08), frame)  # kuraläppä
 	_plate(parent, Vector3(0, BUMP_Y - 0.01, FRONT - 0.14), false, plate)
 	_plate(parent, Vector3(0, TAIL_Y, BACK + 0.03), true, plate)
-	_merge_parts(parent, first, "pony/" + color.to_html(), Muoto.mitat({"avain": "pony", "kylki": SIDE, "vyo": BELT, "katto": ROOF, "lasi_x": GLASS_W / 2.0,
+	_merge_parts(parent, first, "pony2/" + color.to_html(), Muoto.mitat({"avain": "pony", "kylki": SIDE, "vyo": BELT, "katto": ROOF, "lasi_x": GLASS_W / 2.0,
 		"vyo_x": 0.71, "katto_x": 0.585, "keula": FRONT, "pera": BACK, "tl0": WS0, "tl1": WS1, "hl0": HT0, "hl1": HT1}))
 	var hub := _mat("ponyvanne", Color(0.78, 0.79, 0.8), 0.5, 0.35)
 	var wheels: Array[Node3D] = []
-	for sx in [-0.74, 0.74]:
+	for sx in [-1.0, 1.0]:
 		for wz in [-WHEEL_Z, WHEEL_Z]:
-			wheels.append(wheel(parent, Vector3(sx, WHEEL_R, wz), WHEEL_R, 0.16, 0, hub, 0.7))
+			wheels.append(wheel(parent, Vector3(sx * (SIDE - 0.022 - 0.16 / 2.0), WHEEL_R, wz), WHEEL_R, 0.16, 0, hub, 0.7))
 	return wheels
 
 
@@ -871,13 +899,48 @@ static func _cabin(parent: Node3D, belt: float, top: float, ws0: float, ws1: flo
 	part(parent, B.boxm(Vector3(cab_w, 0.012, hat_len)), Vector3(0, ht_y - 0.006, hat_z), trim)  # hattuhylly
 
 
+## Tuulilasi (wf0 ala, wf1 ylä), takalasi (wr0 ylä, wr1 ala) ja katto korin tasalla: auto_lasit.gd. roof_x = pilarien ulkopinnan x, y = katon
+## pinta, lista = kromilista tiivisteissä ja etuoven kehyksessä (null = musta), taka = takapilarin leveys takaa katsottuna.
+static func _ohjaamo(parent: Node3D, wf0: Vector3, wf1: Vector3, wr0: Vector3, wr1: Vector3, roof_x: float, y: float, body: Material,
+		frame: Material, win: Material, lista: Material = null, taka := 0.075) -> void:
+	Lasit.ikkuna(parent, wf0, wf1, Vector2(roof_x, roof_x), 0.048, Vector2(0.012, 0.012), 0.05, body, frame, win, lista)
+	Lasit.ikkuna(parent, wr1, wr0, Vector2(roof_x, roof_x), taka, Vector2(0.014, 0.014), 0.06, body, frame, win, lista)
+	Lasit.katto(parent, wf0, wf1, wr1, wr0, roof_x, y, body)
+	var sis := (wf1 - wf0).normalized().cross(Vector3.RIGHT) * 0.042  # A-pilarin takareunaan
+	if sis.y > 0.0:
+		sis = -sis
+	for sx: float in [-1.0, 1.0]:
+		var x := Vector3(sx * (roof_x - 0.014), 0, 0)
+		slab(parent, wf0 + x + sis, wf1 + x + sis + (wf1 - wf0).normalized() * 0.014, 0.02, 0.025, frame if lista == null else lista)  # etuoven ikkunan etureuna, ylälistaan asti
+
+
 ## Pyöränkaari kyljessä sx (esikuva_pony2_sivu.jpg): pyöreä maalattu reunus, joka nousee kyljestä ja jatkuu helman
 ## alareunaan asti, ja sen sisällä syvä musta kotelo (auto_osat.gd). Korin profiilissa on samassa kohdassa aukko (Osat.aukot).
 static func _wheel_arch(parent: Node3D, sx: float, side: float, sill: float, wz: float, arch_r: float, arch_y: float,
 		lip_r: float, _frame: Material, body: Material) -> void:  # body = reunuksen materiaali (poliisi-Saabissa musta)
-	var a0: float = -asin((arch_y - sill) / lip_r)
+	var a0: float = -asin(maxf(arch_y - sill - 0.045, 0.0) / lip_r)  # päättyy helman viisteen yläpuolelle
 	Osat.kotelo(parent, sx, side, sill, wz, arch_r, arch_y)
-	_arch(parent, sx * side, sx, Vector2(wz, arch_y), arch_r, lip_r, 0.028, a0, body)
+	_arch(parent, sx * side, sx, Vector2(wz, arch_y), arch_r, lip_r, 0.012, a0, body)
+
+
+## Ohut maalattu levy sivuprofiilin (z, y) päällä koko leveydeltä (±puoli): poliisin valkoinen takaluukku. nosto = irti alla olevasta pinnasta.
+static func _profiililevy(parent: Node3D, pts: PackedVector2Array, puoli: float, nosto: float, mat: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ulos: Array[Vector2] = []
+	for i in pts.size():
+		var d := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		ulos.append(Vector2(-d.y, d.x) if -d.y * 1.0 + d.x > 0.0 else Vector2(d.y, -d.x))  # ylös ja taakse
+	for i in pts.size() - 1:
+		var a := pts[i] + ulos[i] * nosto
+		var b := pts[i + 1] + ulos[i + 1] * nosto
+		var n := Vector3(0, ulos[i].y + ulos[i + 1].y, ulos[i].x + ulos[i + 1].x).normalized()
+		var q: Array[Vector3] = [Vector3(-puoli, a.y, a.x), Vector3(puoli, a.y, a.x), Vector3(puoli, b.y, b.x), Vector3(-puoli, b.y, b.x)]
+		_tri(st, q[0], q[1], q[2], n)
+		_tri(st, q[0], q[2], q[3], n)
+	st.index()
+	st.generate_tangents()
+	return part(parent, st.commit(), Vector3.ZERO, mat)
 
 
 ## Tasainen monikulmio sivuprofiilina x:n kohdalla (pisteet (z, y), saa olla kovera), molemmin puolin näkyvä:
@@ -897,7 +960,7 @@ static func _flat_panel(parent: Node3D, x: float, pts: PackedVector2Array, mat: 
 	return part(parent, st.commit(), Vector3(x, 0, 0), mat)
 
 
-## Saab 900 GLi/GLS (pystykeula, 1979–87; poliisilla Valmetin autoja 1990-luvulle) -Z-suuntaan: 4-ovinen sedan
+## Saab 900i (kalteva keula, 1987–93; poliisilla Valmetin autoja 1990-luvulle) -Z-suuntaan: 4-ovinen sedan
 ## n. 1,69 × 1,42 × 4,69 m puskureineen, akseliväli 2,517 m, raide 1430/1440, renkaat 185/65R15. Rakennettiin myös
 ## Uudenkaupungin Saab-Valmetilla. Sama kori liikenteessä ja poliisilla. Mitat 1981 Saab 900 GLS 4-door
 ## -blueprintista (getoutlines.com, sivukuva 129,5 px/m akselivälistä) ja 1988 Saab 900 -mittapiirroksesta (pituus
@@ -935,7 +998,8 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 	const QA := 0.98  # takasivuikkunan takareuna ylhäällä z
 	const QB := 1.14  # takasivuikkunan takareuna vyölinjalla z
 	const GLASS_W := 1.40
-	const LAMP_Y := 0.62  # ajovalojen keskikorkeus (yläreuna konepellin pyöristyksen alla)
+	const LAMP_Y := 0.625  # ajovalojen keskikorkeus (yläreuna konepellin pyöristyksen alla)
+	const RAKA := 0.30  # kalteva keula (vm. 1987–): keulapinta siirtyy 0,30 m taakse metriä kohti ylöspäin
 	const OLKA := 0.09  # vyölinjan ja konepellin reunan pyöristyssäde (kylki kaartuu ikkunoita kohti)
 	const NOSE_R := 0.10  # konepellin etureunan pyöristys sivuprofiilissa
 	const TUMBLE := 0.10  # sivulasien kallistus sisäänpäin: lasin x on vyölinjalla GLASS_W/2, katon rajassa 0,10 m sisempänä
@@ -993,7 +1057,8 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 	prof.append_array([deck1, Vector2(HT1 - 0.04, BELT), Vector2(WS0, BELT)])
 	prad.append_array([OLKA, OLKA, OLKA])
 	var hood_a: float = PI / 2.0 + atan2(BELT - NOSE_Y, WS0 - FRONT)
-	var nose_c := Vector2(FRONT - NOSE_R * cos(deg_to_rad(135.0)), NOSE_Y - NOSE_R * sin(hood_a))
+	var nose_y0: float = NOSE_Y - NOSE_R * sin(hood_a)
+	var nose_c := Vector2(FRONT + RAKA * (nose_y0 + NOSE_R * sin(deg_to_rad(135.0)) - NOSE_LO) - NOSE_R * cos(deg_to_rad(135.0)), nose_y0)
 	var nose0: Vector2 = nose_c + Vector2(cos(hood_a), sin(hood_a)) * NOSE_R  # keulan kaaren alku konepellin suunnassa
 	var hood_y := func(z: float) -> float:
 		var t: float = clampf((z - nose0.x) / (WS0 - nose0.x), 0.0, 1.0)
@@ -1007,6 +1072,8 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 		var na: float = lerpf(hood_a, deg_to_rad(135.0), k / 4.0)
 		prof.append(nose_c + Vector2(cos(na), sin(na)) * NOSE_R)
 		prad.append(OLKA if k < 4 else 0.04)  # viimeinen reuna = pysty keulapinta
+	prof.append(Vector2(FRONT, NOSE_LO))  # keulapinnan alareuna puskurin takana
+	prad.append(0.04)
 	var sateet: Array = Array(prad)
 	prof = Osat.aukot(prof, [-WHEEL_Z, WHEEL_Z], ARCH_R, ARCH_Y, sateet)  # pyöränaukot: täydentää myös reunojen säteet
 	_round(parent, prof, PackedFloat32Array(sateet), SIDE, 5, body)
@@ -1028,8 +1095,8 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 	_wrap_glass(parent, GLASS_W / 2.0 + 0.02, BELT, WS0, AP0 - 0.03 - WS0, top, WS1, AP1 - 0.03 - WS1, win, gxt + 0.02)
 	for sx in [-1.0, 1.0]:  # lasin reunan musta tiiviste A-pilarin etureunassa: pilari ei kuulla lasin kulman läpi
 		slab(parent, Vector3(sx * (roof_x - 0.024), BELT, AP0 - 0.04), Vector3(sx * (roof_xt - 0.024), top, AP1 - 0.04), 0.052, 0.04, frame)
-	# Takalasi: alhaalla leveämpi kuin ylhäällä (kalteva kylki), kulmat pyöristetty.
-	_wrap_glass(parent, gx.call(HT_Y) + 0.01, HT_Y, HT1, 0.06, top, HT0, 0.04, win, gxt + 0.01)
+	# Takalasi korin tasalla (auto_lasit.gd): alhaalla leveämpi kuin ylhäällä (kalteva kylki).
+	Lasit.ikkuna(parent, wr1, wr0, Vector2(gx.call(HT_Y) + 0.028, gxt + 0.028), 0.07, Vector2(0.012, 0.03), 0.07, body, frame, win)
 	# Kaareva katto: sivuprofiili (z, y) nousee tuulilasilta loivana kaarena, laskee takalasiin, reunat pyöristetty.
 	var rz0: float = WS1 - 0.02
 	var rz1: float = HT0 + 0.03
@@ -1044,9 +1111,7 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 	roof_p.append_array([Vector2(rz1, ROOF - 0.035), Vector2(rz1, top - 0.005)])
 	roof_r.append_array([0.03, 0.012, 0.0])  # takareunan kaari, takapääty, alareuna
 	_round(parent, roof_p, roof_r, roof_xt + 0.012, 4, body)
-	# Takalasin musta kehys, tavaratilan kannen saumat, tuulilasin pyyhkimet ja konepellin takareunan ilmanottoritilä.
-	slab(parent, wr0, wr0.lerp(wr1, 0.05), gxt * 2.0, 0.05, frame)
-	slab(parent, wr0.lerp(wr1, 0.95), wr1, gx.call(HT_Y) * 2.0, 0.05, frame)
+	# Tavaratilan kannen saumat, tuulilasin pyyhkimet ja konepellin takareunan ilmanottoritilä.
 	# Katon liitokset: tuulilasin yläreunan kumilista (muuten kattoverhoilu näkyy raosta vaaleana juovana) ja
 	# sadevesilistat katon kyljissä katon alaviisteen ja ikkunakehyksen välisen sauman päällä.
 	slab(parent, wf0.lerp(wf1, 0.95), wf1, gxt * 2.0, 0.04, frame)
@@ -1077,8 +1142,6 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 		var ap0 := Vector3(sx * (roof_x - 0.0225), BELT, AP0)
 		slab(parent, ap0, ap1 - Vector3(0, 0.008, 0), 0.045, 0.06, body)
 		slab(parent, Vector3(fx, BELT, AP0 + 0.035), Vector3(fxt, top, AP1 + 0.035), 0.02, 0.03, frame)  # etuoven ikkunakehys
-		slab(parent, wr0 + Vector3(sx * (roof_xt - 0.05), -0.012, 0), wr1 + Vector3(sx * (gx.call(HT_Y) + 0.03 - 0.05), 0, 0), 0.1, 0.06, body)  # C-pilarin takareuna
-		slab(parent, wr0 + Vector3(sx * (gxt - 0.01), 0, 0), wr1 + Vector3(sx * (gx.call(HT_Y) - 0.01), 0, 0), 0.03, 0.05, frame)
 		# C-pilari: leveä maalattu levy takasivuikkunan pyöristetystä takareunasta takalasin reunaan, kallistuu lasin mukana.
 		_lean_panel(parent, sx, [Vector2(QA, top), Vector2(HT0, top), Vector2(HT1, HT_Y), Vector2(HT1, BELT), Vector2(QB, BELT)],
 			GLASS_W / 2.0, gxt, BELT, top, 0.012, body)
@@ -1110,25 +1173,26 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 					Vector3(0, 0, atan2(-(pb.x - pa.x), pb.y - pa.y)))
 		slab(parent, Vector3(sz, seam0.y, seam0.x), Vector3(sz, seam1.y, seam1.x), 0.01, 0.012, frame)
 		for hz in [BP - 0.1, RW - 0.08]:
-			part(parent, B.boxm(Vector3(0.03, 0.035, 0.14)), Vector3(sx * (SIDE + 0.01), 0.80, hz), bar)  # kahvat
+			part(parent, B.boxm(Vector3(0.03, 0.03, 0.14)), Vector3(sx * (SIDE + 0.006), 0.825, hz), frame)  # mustat kahvat olan alla
 		part(parent, B.boxm(Vector3(0.12, 0.09, 0.16)), Vector3(sx * (SIDE + 0.06), BELT + 0.09, AP0 + 0.06), frame)  # peili
 		part(parent, B.boxm(Vector3(0.13, 0.03, 0.05)), Vector3(sx * (SIDE - 0.055), BELT + 0.06, AP0 + 0.06), frame)  # peilin jalka ikkunan kulmasta
 		part(parent, B.boxm(Vector3(0.02, 0.07, 0.13)), Vector3(sx * (SIDE + 0.12), BELT + 0.09, AP0 + 0.06), Osat.peili())
 		if police:
 			# Valkoinen etulokasuoja konepellin saumaan asti ja takakylki, molemmat pyöränkaaren kohdalta lovettuina.
-			var fz0: float = FRONT + 0.04
+			var fz0: float = FRONT + 0.15  # vilkun kylkiosan takaa: kaltevan keulan edessä levy pistäisi läpi
 			var fz1: float = seam0.x
 			var t0: float = (fz0 - seam1.x) / (seam0.x - seam1.x)
-			var front_pts := PackedVector2Array([Vector2(fz0, SILL + SC)])
+			var front_pts := PackedVector2Array([Vector2(fz0, SILL + SILL_RISE + 0.03), Vector2(FRONT + 0.3, SILL + SC)])
 			var rear_pts := PackedVector2Array([Vector2(rear_seam + 0.006, SILL + SC)])
 			for k in 17:
 				var a: float = lerpf(PI - a0, a0, k / 16.0)
 				front_pts.append(Vector2(-WHEEL_Z + cos(a) * (LIP_R + 0.004), ARCH_Y + sin(a) * (LIP_R + 0.004)))
 				rear_pts.append(Vector2(WHEEL_Z + cos(a) * (LIP_R + 0.004), ARCH_Y + sin(a) * (LIP_R + 0.004)))
 			front_pts.append_array([Vector2(fz1, SILL + SC), Vector2(fz1, seam0.y - 0.008), Vector2(fz0, lerpf(seam1.y, seam0.y, t0) - 0.008)])
-			rear_pts.append_array([Vector2(BACK - SC, SILL + SC), Vector2(BACK - SC, WHITE_Y), Vector2(rear_seam + 0.006, WHITE_Y)])
+			rear_pts.append_array([Vector2(BACK - 0.3, SILL + SC), Vector2(BACK - SC, SILL + SILL_RISE + 0.03), Vector2(BACK - SC, WHITE_Y), Vector2(rear_seam + 0.006, WHITE_Y)])
 			_flat_panel(parent, sx * SIDE, front_pts, white)
 			_flat_panel(parent, sx * SIDE, rear_pts, white)
+			part(parent, B.boxm(Vector3(0.012, 0.014, BACK - SC - rear_seam)), Vector3(sx * (SIDE + 0.004), WHITE_Y + 0.004, (BACK - SC + rear_seam) / 2.0), frame)  # koristelista valkoisen yläreunassa
 		# Kylkilista puskurien linjassa pyöränkaaresta toiseen, hopearaita keskellä.
 		var z0: float = -WHEEL_Z + lip_z + 0.02
 		var z1: float = WHEEL_Z - lip_z - 0.02
@@ -1147,64 +1211,69 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 	# Tankkiluukku oikeassa takakyljessä.
 	part(parent, B.cyl(0.065, 0.065, 0.012, 20), Vector3(SIDE + 0.006, 0.66, 1.78), frame, Vector3(0, 0, PI / 2.0))
 	part(parent, B.cyl(0.058, 0.058, 0.014, 20), Vector3(SIDE + 0.007, 0.66, 1.78), white if police else body, Vector3(0, 0, PI / 2.0))
-	# Pysty keula: isot suorakaidevalot vaakaurin, oranssi vilkku kulman ympäri, musta vaakasäleikkö ja merkki konepellissä.
-	var fz: float = FRONT - 0.01
+	# Kalteva keula (Commons: poliisin 900i, Helsinki): vinot umpiot, kolmiosainen kromimaski ja kulman kiertävä vilkku, jonka
+	# alaosa on kirkas parkkivalo.
+	var kalt := Basis(Vector3.RIGHT, atan(RAKA))
+	var keula := func(x: float, y: float, ulos: float) -> Vector3:  # piste keulapinnalla, ulos = matka pinnasta eteen
+		return Vector3(x, y, FRONT + RAKA * (y - NOSE_LO)) + kalt * Vector3(0, 0, -ulos)
+	var kr := Vector3(atan(RAKA), 0, 0)
+	part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.3, 0.19, 0.02)), keula.call(0.0, LAMP_Y, 0.0), frame, kr)
 	for sx in [-1.0, 1.0]:
-		part(parent, B.boxm(Vector3(0.42, 0.19, 0.02)), Vector3(sx * 0.47, LAMP_Y, fz), frame)
-		Osat.umpio(parent, Vector3(sx * 0.47, LAMP_Y, fz - 0.011), Vector2(0.40, 0.17))
-		Osat.kehys(parent, Vector3(sx * 0.47, LAMP_Y, fz - 0.008), Vector2(0.40, 0.17), 0.008, 0.024, frame)
-		part(parent, B.boxm(Vector3(0.10, 0.17, 0.05)), Vector3(sx * (SIDE - SC - 0.05), LAMP_Y, fz + 0.01), amber)
-		part(parent, B.boxm(Vector3(0.05, 0.17, 0.12)), Vector3(sx * (SIDE - 0.011), LAMP_Y, FRONT + SC + 0.06), amber)  # kulman ympäri
-		part(parent, B.boxm(Vector3(SC * 1.414 + 0.012, 0.17, 0.05)), Vector3(sx * (SIDE - SC / 2.0 - 0.006), LAMP_Y, FRONT + SC / 2.0 + 0.006),
-			amber, Vector3(0, -sx * PI / 4.0, 0))  # korin pystyviisteessä etu- ja sivuvilkun välissä
+		Osat.umpio(parent, keula.call(sx * 0.505, LAMP_Y, 0.016), Vector2(0.31, 0.168), kr)
+		Osat.kehys(parent, keula.call(sx * 0.505, LAMP_Y, 0.014), Vector2(0.31, 0.168), 0.007, 0.02, frame, kr)
+		Lasit.kulmavalo(parent, sx, SIDE, FRONT + RAKA * (LAMP_Y + 0.03 - NOSE_LO), -1.0, 0.145, 0.16, LAMP_Y + 0.03, 0.105, amber, 0.05, 0.014, RAKA)
+		Lasit.kulmavalo(parent, sx, SIDE, FRONT + RAKA * (LAMP_Y - 0.054 - NOSE_LO), -1.0, 0.145, 0.16, LAMP_Y - 0.054, 0.06, Osat.valolasi(Osat.KIRKAS), 0.05, 0.014, RAKA)
 	var slat := _mat("saabsale", Color(0.2, 0.2, 0.21), 0.3, 0.5)
-	part(parent, B.boxm(Vector3(0.50, 0.21, 0.02)), Vector3(0, LAMP_Y, fz), frame)
-	for k in 6:
-		var gy: float = LAMP_Y - 0.08 + k * 0.03 + (0.02 if k >= 3 else 0.0)
-		part(parent, B.boxm(Vector3(0.46, 0.012, 0.02)), Vector3(0, gy, fz - 0.006), slat)
-	part(parent, B.boxm(Vector3(0.12, 0.025, 0.02)), Vector3(0, LAMP_Y + 0.0, fz - 0.01), bar)  # SAAB-merkin listake
-	part(parent, B.cyl(0.035, 0.035, 0.01, 20), Vector3(0, hood_y.call(FRONT + 0.08) + 0.004, FRONT + 0.08), _mat("saabsininen", Color(0.08, 0.2, 0.55), 0.2, 0.4))
-	part(parent, B.cyl(0.018, 0.018, 0.012, 14), Vector3(0, hood_y.call(FRONT + 0.08) + 0.006, FRONT + 0.08), _mat("merkinpuna", Color(0.7, 0.06, 0.05), 0.2, 0.4))
-	# Peräpaneeli: vaakatakavalot (punainen yläosa, alhaalla vilkku ulkona ja peruutusvalo sisällä) ja kilpi välissä.
+	var maskin := Transform3D(kalt, keula.call(0.0, LAMP_Y, 0.0))
+	var puolikas := func(x0: float, x1: float, x2: float, x3: float, h: float) -> PackedVector2Array:  # puolisuunnikas: alhaalla x0–x1, ylhäällä x3–x2
+		return Muoto.pyorista(PackedVector2Array([Vector2(x0, -h), Vector2(x1, -h), Vector2(x2, h), Vector2(x3, h)]), 0.012, 3)
+	Osat.kehyslevy(parent, puolikas.call(-0.225, 0.225, 0.255, -0.255, 0.088), puolikas.call(-0.207, 0.207, 0.237, -0.237, 0.070), -0.034, 0.034, bar, maskin)
+	for sx in [-1.0, 1.0]:  # sivuosat
+		Osat.kehyslevy(parent, puolikas.call(minf(sx * 0.235, sx * 0.325), maxf(sx * 0.235, sx * 0.325), maxf(sx * 0.265, sx * 0.335), minf(sx * 0.265, sx * 0.335), 0.088),
+			puolikas.call(minf(sx * 0.249, sx * 0.311), maxf(sx * 0.249, sx * 0.311), maxf(sx * 0.279, sx * 0.321), minf(sx * 0.279, sx * 0.321), 0.072), -0.026, 0.026, bar, maskin)
+	for k in 7:
+		part(parent, B.boxm(Vector3(0.43 + k * 0.006, 0.008, 0.02)), keula.call(0.0, LAMP_Y - 0.057 + k * 0.019, 0.014), slat, kr)
+	part(parent, B.boxm(Vector3(0.445, 0.017, 0.018)), keula.call(0.0, LAMP_Y, 0.026), bar, kr)
+	part(parent, B.boxm(Vector3(0.09, 0.026, 0.02)), keula.call(0.0, LAMP_Y, 0.029), bar, kr)  # merkin laatta
+	part(parent, B.cyl(0.035, 0.035, 0.01, 20), Vector3(0, hood_y.call(FRONT + 0.2) + 0.004, FRONT + 0.2), _mat("saabsininen", Color(0.08, 0.2, 0.55), 0.2, 0.4))
+	part(parent, B.cyl(0.018, 0.018, 0.012, 14), Vector3(0, hood_y.call(FRONT + 0.2) + 0.006, FRONT + 0.2), _mat("merkinpuna", Color(0.7, 0.06, 0.05), 0.2, 0.4))
+	# Peräpaneeli: takavalot kiertävät kulman, ylhäällä sisällä peruutusvalo ja ulkona vilkku, alhaalla punainen; kilpi välissä.
 	part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.1, 0.22, 0.02)), Vector3(0, TAIL_Y, BACK + 0.005), frame)
 	for sx in [-1.0, 1.0]:
-		part(parent, B.boxm(Vector3(0.44, 0.1, 0.03)), Vector3(sx * 0.57, TAIL_Y + 0.05, BACK + 0.01), Osat.valolasi(Osat.PUNAINEN))
-		part(parent, B.boxm(Vector3(0.26, 0.08, 0.03)), Vector3(sx * 0.66, TAIL_Y - 0.05, BACK + 0.01), amber)
-		part(parent, B.boxm(Vector3(0.16, 0.08, 0.03)), Vector3(sx * 0.44, TAIL_Y - 0.05, BACK + 0.01), Osat.valolasi(Osat.KIRKAS))
-		for k in 4:
-			part(parent, B.boxm(Vector3(0.44, 0.004, 0.032)), Vector3(sx * 0.57, TAIL_Y + 0.012 + k * 0.022, BACK + 0.01), frame)
+		part(parent, B.boxm(Vector3(0.15, 0.084, 0.03)), Vector3(sx * 0.41, TAIL_Y + 0.047, BACK + 0.01), Osat.valolasi(Osat.KIRKAS))
+		Lasit.kulmavalo(parent, sx, SIDE, BACK, 1.0, 0.32, 0.15, TAIL_Y + 0.047, 0.084, amber, 0.05, 0.024)
+		Lasit.kulmavalo(parent, sx, SIDE, BACK, 1.0, 0.475, 0.19, TAIL_Y - 0.047, 0.09, Osat.valolasi(Osat.PUNAINEN), 0.05, 0.024)
+		for x: float in [0.475, 0.62]:
+			part(parent, B.boxm(Vector3(0.006, 0.09, 0.006)), Vector3(sx * x, TAIL_Y - 0.047, BACK + 0.024), frame)
+	if police:  # valkoinen takaluukku olkien välissä kannesta takavalojen yläreunaan
+		var luukku := PackedVector2Array([Vector2(HT1 + 0.035, deck_y.call(HT1 + 0.035))])
+		luukku.append(Vector2(lerpf(HT1, BACK, 0.5), deck_y.call(lerpf(HT1, BACK, 0.5))))
+		for k in 7:
+			var ta: float = lerpf(ta1, 0.0, k / 6.0)
+			luukku.append(tail_c + Vector2(cos(ta), sin(ta)) * TAIL_R)
+		luukku.append(Vector2(BACK, TAIL_Y + 0.112))
+		_profiililevy(parent, luukku, GLASS_W / 2.0 - 0.036, 0.004, white)
 	# Puskurit eteen ja taakse hopearaidalla, pakoputki, kuraläpät.
 	for bz in [FRONT - 0.03, BACK + 0.03]:
 		_bevel_box(parent, Vector3(SIDE * 2.0 + 0.06, BUMP_H, 0.16), Vector3(0, BUMP_Y, bz), 0.035, frame)
 		part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.02, 0.014, 0.005)), Vector3(0, BUMP_Y + 0.012, bz + signf(bz) * 0.08), silver)
-	part(parent, B.cyl(0.03, 0.03, 0.14, 8), Vector3(0.4, 0.24, BACK + 0.05), bar, Vector3(PI / 2.0, 0, 0))
+	_pakoputki(parent, Vector3(0.4, 0.24, BACK + 0.12), 0.03)
 	for sx in [-1.0, 1.0]:
 		for wz in [-WHEEL_Z, WHEEL_Z]:
 			part(parent, B.boxm(Vector3(0.18, 0.2, 0.012)), Vector3(sx * 0.72, 0.17, wz + WHEEL_R + 0.1), frame)
 	if police:
-		# Valkoinen alaosa etupuskurin alla (helmapelti).
-		part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.1, BUMP_Y - BUMP_H / 2.0 - SILL - 0.03, 0.012)),
-			Vector3(0, (BUMP_Y - BUMP_H / 2.0 + SILL + 0.03) / 2.0, FRONT - 0.004), white)
-		# Lisävalot puskurin päällä säleikön edessä.
-		for sx in [-1.0, 1.0]:
-			var lp := Vector3(sx * 0.27, BUMP_Y + BUMP_H / 2.0 + 0.075, FRONT - 0.06)
-			part(parent, B.boxm(Vector3(0.03, 0.06, 0.03)), lp - Vector3(0, 0.07, -0.02), frame)
-			part(parent, B.cyl(0.075, 0.075, 0.06, 20), lp, bar, Vector3(PI / 2.0, 0, 0))
-			part(parent, B.cyl(0.062, 0.062, 0.01, 20), lp - Vector3(0, 0, 0.031), _mat("ponyvalo", Color(0.74, 0.76, 0.75), 0.2, 0.1), Vector3(PI / 2.0, 0, 0))
-			part(parent, B.cyl(0.025, 0.025, 0.01, 12), lp - Vector3(0, 0, 0.034), lamp(Color(1.0, 0.98, 0.9)), Vector3(PI / 2.0, 0, 0))
-		# Vilkkupalkki katolla: musta runko jaloilla, siniset kuvut ja keskellä valkoinen POLIISI-kyltti.
+		# Vilkkupalkki katolla: musta runko jaloilla ja yhtenäinen sininen kupu, jonka keskellä lukee POLIISI.
 		var by := ROOF + 0.06
 		var bz := 0.0
 		for fx in [-0.45, 0.45]:
 			part(parent, B.boxm(Vector3(0.05, 0.05, 0.16)), Vector3(fx, ROOF + 0.02, bz), frame)
 		part(parent, B.boxm(Vector3(1.24, 0.04, 0.24)), Vector3(0, by, bz), frame)
 		for sx in [-1.0, 1.0]:
-			_bevel_box(parent, SAAB_DOME_SIZE, Vector3(sx * 0.4, by + 0.075, bz), 0.03, Osat.valolasi(Color(0.03, 0.12, 0.75)))  # = SAAB_DOMES
-		part(parent, B.boxm(Vector3(0.36, 0.12, 0.2)), Vector3(0, by + 0.08, bz), _mat("saabkyltti", Color(0.96, 0.96, 0.95), 0.0, 0.4))
-		part(parent, B.cyl(0.04, 0.04, 0.05, 12), Vector3(0.62, by + 0.06, bz), Osat.valolasi(Osat.PUNAINEN), Vector3(0, 0, PI / 2.0))
+			_bevel_box(parent, SAAB_DOME_SIZE, Vector3(sx * 0.4, by + 0.075, bz), 0.02, Osat.valolasi(Color(0.03, 0.09, 0.6)))  # = SAAB_DOMES
+		part(parent, B.boxm(Vector3(0.4, 0.106, 0.2)), Vector3(0, by + 0.075, bz), _mat("saabkyltti", Color(0.03, 0.07, 0.4), 0.1, 0.25))
 	_plate(parent, Vector3(0, BUMP_Y - 0.01, FRONT - 0.12), false, plate)
 	_plate(parent, Vector3(0, TAIL_Y - 0.04, BACK + 0.02), true, plate)
-	_merge_parts(parent, first, "saab2/" + color.to_html() + ("/poliisi" if police else ""), Muoto.mitat({"avain": "saab" + ("/poliisi" if police else ""), "kylki": SIDE, "vyo": BELT, "katto": ROOF, "lasi_x": GLASS_W / 2.0,
+	_merge_parts(parent, first, "saab3/" + color.to_html() + ("/poliisi" if police else ""), Muoto.mitat({"avain": "saab" + ("/poliisi" if police else ""), "kylki": SIDE, "vyo": BELT, "katto": ROOF, "lasi_x": GLASS_W / 2.0,
 		"vyo_x": 0.725, "katto_x": 0.69, "keula": FRONT, "pera": BACK, "tl0": WS0, "tl1": WS1, "hl0": HT0, "hl1": HT1}))
 	if police:
 		# Tekstit eivät kuulu yhdistettyyn verkkoon: ovien yli ja vilkkupalkin kyltissä edessä ja takana.
@@ -1212,22 +1281,22 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 			var l := Label3D.new()
 			l.text = "POLIISI"
 			l.font_size = 96
-			l.pixel_size = 0.0036
+			l.pixel_size = 0.0031
 			l.outline_size = 0
 			l.modulate = Color(0.95, 0.96, 0.96)
 			l.double_sided = false
-			l.position = Vector3(sx * (SIDE + 0.004), 0.64, (AP0 + RW) / 2.0 + 0.04)
+			l.position = Vector3(sx * (SIDE + 0.004), 0.635, (AP0 + RW) / 2.0 + 0.04)
 			l.rotation.y = sx * PI / 2.0
 			parent.add_child(l)
 		for face_z in [-1.0, 1.0]:
 			var s := Label3D.new()
 			s.text = "POLIISI"
-			s.font_size = 40
-			s.pixel_size = 0.0016
+			s.font_size = 64
+			s.pixel_size = 0.0014
 			s.outline_size = 0
-			s.modulate = Color(0.05, 0.1, 0.4)
+			s.modulate = Color(0.95, 0.96, 0.97)
 			s.double_sided = false
-			s.position = Vector3(0, ROOF + 0.14, face_z * 0.102)
+			s.position = Vector3(0, ROOF + 0.135, face_z * 0.112)
 			s.rotation.y = 0.0 if face_z > 0.0 else PI
 			parent.add_child(s)
 	var badge := Label3D.new()
@@ -1252,12 +1321,12 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 		parent.add_child(fb)
 	var hub := _mat("ponyvanne", Color(0.78, 0.79, 0.8), 0.5, 0.35)
 	var wheels: Array[Node3D] = []
-	for sx in [-0.73, 0.73]:  # raide 1460 (esikuva 1430/1440): pyörä ulottuu kotelon mustan levyn ulkopuolelle
+	for sx in [-1.0, 1.0]:
 		for wz in [-WHEEL_Z, WHEEL_Z]:
 			if peltivanteet:
-				wheels.append(wheel(parent, Vector3(sx, WHEEL_R, wz), WHEEL_R, 0.19, 0, hub, 0.68, 0, true))
+				wheels.append(wheel(parent, Vector3(sx * (SIDE - 0.022 - 0.19 / 2.0), WHEEL_R, wz), WHEEL_R, 0.19, 0, hub, 0.68, 0, true))
 			else:
-				wheels.append(wheel(parent, Vector3(sx, WHEEL_R, wz), WHEEL_R, 0.19, 0, hub, 0.72, 14))  # aero-pölykapselit
+				wheels.append(wheel(parent, Vector3(sx * (SIDE - 0.022 - 0.19 / 2.0), WHEEL_R, wz), WHEEL_R, 0.19, 0, hub, 0.72, 14))  # aero-pölykapselit
 	return wheels
 
 
@@ -1408,7 +1477,7 @@ static func tuunaa(parent: Node3D, malli: String, variant := 0) -> Dictionary:
 	var n := Vector3(0, dz, -dy) / gl  # lasista ulos (eteen ja ylös)
 	var band := Node3D.new()
 	band.basis = Basis(Vector3.RIGHT, t, -n)
-	band.position = Vector3(0, float(m.belt), float(m.ws0)) + t * (gl - 0.07) + n * 0.006
+	band.position = Vector3(0, float(m.belt), float(m.ws0)) + t * (gl - 0.075) + n * 0.024
 	parent.add_child(band)
 	var bw: float = float(m.glass_w) - 0.12
 	var strip := MeshInstance3D.new()
@@ -1470,7 +1539,6 @@ static func lada(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	const LIP_R := ARCH_R + 0.04
 	const SC := 0.03
 	const CF := 0.035
-	const ROOF_C := 0.02
 	var first := parent.get_child_count()
 	var body := Osat.maali(color, "lada", WHEEL_Z, WHEEL_R)
 	var win := Osat.lasi()
@@ -1483,8 +1551,8 @@ static func lada(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	var top := ROOF - ROOF_T
 	var roof_x := GLASS_W / 2.0 + 0.03  # katon alareunan x = pilarien ja sadevesilistojen ulkopinta
 	# Alakori, konepelti, pysty keula, viettävä tavaratilan kansi ja peräpaneeli yhtenä viistettynä sivuprofiilina.
-	_bevel(parent, Osat.aukot(PackedVector2Array([Vector2(FRONT, SILL + CF), Vector2(FRONT + CF, SILL), Vector2(BACK - CF, SILL),
-		Vector2(BACK, SILL + CF), Vector2(BACK, TAIL_TOP - CF), Vector2(BACK - CF, TAIL_TOP), Vector2(HT1 - 0.04, HT_Y),
+	_bevel(parent, Osat.aukot(PackedVector2Array([Vector2(FRONT, SILL + 0.11), Vector2(FRONT + 0.1, SILL), Vector2(BACK - 0.1, SILL),
+		Vector2(BACK, SILL + 0.11), Vector2(BACK, TAIL_TOP - CF), Vector2(BACK - CF, TAIL_TOP), Vector2(HT1 - 0.04, HT_Y),
 		Vector2(HT1 - 0.04, BELT), Vector2(WS0, BELT), Vector2(FRONT + CF, NOSE_Y), Vector2(FRONT, NOSE_Y - CF)]),
 		[-WHEEL_Z, WHEEL_Z], ARCH_R, ARCH_Y), SIDE, SC, body)
 	var hood_y := func(z: float) -> float: return lerpf(NOSE_Y, BELT, (z - FRONT) / (WS0 - FRONT))
@@ -1494,42 +1562,35 @@ static func lada(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	var wf1 := Vector3(0, top, WS1)
 	var wr0 := Vector3(0, top, HT0)
 	var wr1 := Vector3(0, HT_Y, HT1)
-	var hat := (wr1 - wr0).normalized()
 	for sx in [-1.0, 1.0]:
 		_side_panel(parent, sx * GLASS_W / 2.0, [Vector2(WS0, BELT), Vector2(WS1, top), Vector2(QA, top), Vector2(QB, BELT)], win)
 	_cabin(parent, BELT, top, WS0, WS1, HT0, HT1, HT_Y, GLASS_W, bar, 0.15, 0.82, 1.15, 0.36, ISTUIMET.lada.ratti)
-	slab(parent, wf0, wf1, GLASS_W + 0.02, 0.04, win)  # tuulilasi
-	slab(parent, wr0, wr1, GLASS_W + 0.02, 0.04, win)  # takalasi
-	_bevel_box(parent, Vector3((roof_x + ROOF_C) * 2.0, ROOF_T, HT0 - WS1 + 0.04), Vector3(0, ROOF - ROOF_T / 2.0, (WS1 + HT0) / 2.0), ROOF_C, body)  # katto
+	_ohjaamo(parent, wf0, wf1, wr0, wr1, roof_x, ROOF, body, frame, win, bar, 0.075)
 	# Kumilistat tuuli- ja takalasin reunoissa, kromiset sadevesilistat katon kyljissä pilarien välissä, tavaratilan
 	# kannen saumat, konepellin takareunan ilmanottoritilä ja pyyhkimet.
-	slab(parent, wr0, wr0.lerp(wr1, 0.06), GLASS_W, 0.05, frame)
-	slab(parent, wr0.lerp(wr1, 0.94), wr1, GLASS_W, 0.05, frame)
-	slab(parent, wf0.lerp(wf1, 0.95), wf1 + (wf1 - wf0).normalized() * 0.01, GLASS_W + 0.02, 0.05, frame)
-	slab(parent, wf0, wf0.lerp(wf1, 0.04), GLASS_W + 0.02, 0.05, frame)
 	part(parent, B.boxm(Vector3(GLASS_W - 0.06, 0.004, 0.012)), Vector3(0, deck_y.call(HT1 + 0.04) + 0.003, HT1 + 0.04), frame)
 	for sx in [-1.0, 1.0]:
 		var lx: float = sx * (GLASS_W / 2.0 - 0.02)
 		slab(parent, Vector3(lx, deck_y.call(HT1 + 0.04) + 0.003, HT1 + 0.04), Vector3(lx, deck_y.call(BACK - 0.05) + 0.003, BACK - 0.05), 0.012, 0.004, frame)
-		var rz0 := WS1 + 0.015
-		var rz1 := HT0 - 0.04
-		part(parent, B.boxm(Vector3(0.025, 0.035, rz1 - rz0)), Vector3(sx * (roof_x - 0.0125), top + 0.005, (rz0 + rz1) / 2.0), bar)
+		var rz0 := WS1 + 0.06  # katon pyöristetyn kulman takaa: pää pisti katosta läpi
+		var rz1 := QA + 0.0125  # ikkunan takareunaan: pää jäi törröttämään takapilarin päälle
+		part(parent, B.boxm(Vector3(0.025, 0.035, rz1 - rz0)), Vector3(sx * (roof_x - 0.010), top + 0.005, (rz0 + rz1) / 2.0), bar)
 		var wp := part(parent, B.boxm(Vector3(0.45, 0.015, 0.02)), wf0.lerp(wf1, 0.08) + Vector3(sx * 0.28 - 0.06, 0.03, 0), frame)
 		wp.rotation.z = 0.08 * sx
-	part(parent, B.boxm(Vector3(GLASS_W - 0.1, 0.012, 0.06)), Vector3(0, hood_y.call(WS0 - 0.06) + 0.006, WS0 - 0.06), frame)
+	# Konepelti (Commons: Lada 2105): keskellä keulaa kohti kapeneva prässi, takareunassa ilmaraot kahtena ryhmänä.
+	part(parent, B.boxm(Vector3(GLASS_W - 0.1, 0.012, 0.035)), Vector3(0, hood_y.call(WS0 - 0.03) + 0.006, WS0 - 0.03), frame)
+	for sx in [-1.0, 1.0]:
+		_pellin_raot(parent, hood_y, sx * 0.36, 0.3, WS0 - 0.1, 3, frame)
+	_pellin_prassi(parent, hood_y, FRONT + 0.05, WS0 - 0.2, 0.2, 0.27, body)
 	var lip_z: float = sqrt(LIP_R * LIP_R - pow(0.36 - ARCH_Y, 2.0))
 	for sx in [-1.0, 1.0]:
 		var fx: float = sx * (GLASS_W / 2.0 + 0.016)
 		# Pilarit: ulkopinta katon alareunan tasossa ja yläpää katon alle (ei porrasta katon reunaan).
-		var ax: float = sx * (roof_x - 0.03)
-		slab(parent, wf0 + Vector3(ax, 0, 0), wf1 + Vector3(ax, 0, 0) + (wf1 - wf0).normalized() * 0.02, 0.06, 0.06, body)  # A-pilari
-		var ex: float = sx * (roof_x - 0.05)
-		slab(parent, wr0 + Vector3(ex, 0, 0) - hat * 0.03, wr1 + Vector3(ex, 0, 0), 0.1, 0.06, body)  # C-pilarin takareuna
-		# C-pilari: musta muovinen levy takaoven ikkunasta takalasiin (2105, sivukuva Krakova), alaosassa tuuletusritilä.
-		_side_panel(parent, sx * (GLASS_W / 2.0 + 0.012), [Vector2(QA, top), Vector2(HT0, top), Vector2(HT1, HT_Y), Vector2(HT1, BELT), Vector2(QB, BELT)], frame)
-		part(parent, B.boxm(Vector3(0.012, 0.06, 0.13)), Vector3(sx * (GLASS_W / 2.0 + 0.016), BELT + 0.1, 1.08), frame)
+		# C-pilari: korin värinen levy takaoven ikkunasta takalasiin, alaosassa pieni musta tuuletusritilä (2105).
+		_side_panel(parent, sx * (roof_x - 0.001), [Vector2(QA, top), Vector2(HT0, top), Vector2(HT1, HT_Y), Vector2(HT1, BELT), Vector2(QB, BELT)], body)
+		part(parent, B.boxm(Vector3(0.012, 0.06, 0.13)), Vector3(sx * (roof_x + 0.002), BELT + 0.1, 1.08), frame)
 		for k in 3:
-			part(parent, B.boxm(Vector3(0.014, 0.006, 0.12)), Vector3(sx * (GLASS_W / 2.0 + 0.018), BELT + 0.08 + k * 0.02, 1.08), bar)
+			part(parent, B.boxm(Vector3(0.014, 0.006, 0.12)), Vector3(sx * (roof_x + 0.004), BELT + 0.08 + k * 0.02, 1.08), bar)
 		# Ikkunalistat: kromi ylhäällä ja vyölinjalla, musta B-pilari, tuuletusikkunan ja takaoven ikkunan pystylistat.
 		part(parent, B.boxm(Vector3(0.02, 0.025, QA - WS1)), Vector3(fx, top - 0.0125, (WS1 + QA) / 2.0), bar)
 		part(parent, B.boxm(Vector3(0.02, 0.025, QB - WS0)), Vector3(fx, BELT + 0.0125, (WS0 + QB) / 2.0), bar)
@@ -1583,12 +1644,12 @@ static func lada(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 		part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.2, 0.035, 0.01)), Vector3(0, BUMP_Y, bz + face), frame)
 		for sx in [-1.0, 1.0]:
 			_bevel_box(parent, Vector3(0.12, BUMP_H + 0.01, 0.24), Vector3(sx * (SIDE - 0.04), BUMP_Y, bz - signf(bz) * 0.06), 0.03, frame)
-	part(parent, B.cyl(0.025, 0.025, 0.1, 8), Vector3(-0.45, 0.3, BACK + 0.03), bar, Vector3(PI / 2.0, 0, 0))
+	_pakoputki(parent, Vector3(-0.45, 0.3, BACK + 0.08), 0.025)
 	for sx in [-1.0, 1.0]:
 		part(parent, B.boxm(Vector3(0.16, 0.2, 0.012)), Vector3(sx * 0.7, 0.2, WHEEL_Z + WHEEL_R + 0.09), frame)
 	_plate(parent, Vector3(0, BUMP_Y - 0.11, FRONT - 0.04), false, plate)
 	_plate(parent, Vector3(0, TAIL_Y - 0.01, BACK + 0.02), true, plate)
-	_merge_parts(parent, first, "lada/" + color.to_html(), Muoto.mitat({"avain": "lada", "kylki": SIDE, "vyo": BELT, "katto": ROOF, "lasi_x": GLASS_W / 2.0,
+	_merge_parts(parent, first, "lada2/" + color.to_html(), Muoto.mitat({"avain": "lada", "kylki": SIDE, "vyo": BELT, "katto": ROOF, "lasi_x": GLASS_W / 2.0,
 		"vyo_x": 0.70, "katto_x": 0.575, "keula": FRONT, "pera": BACK, "tl0": WS0, "tl1": WS1, "hl0": HT0, "hl1": HT1}))
 	var badge := Label3D.new()
 	badge.text = "LADA"
@@ -1601,9 +1662,9 @@ static func lada(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	parent.add_child(badge)
 	var steel := _mat("ladavanne", Color(0.75, 0.76, 0.77), 0.4, 0.4)
 	var wheels: Array[Node3D] = []
-	for sx in [-0.71, 0.71]:  # raide 1420 (esikuva 1365/1321): pyörä ulottuu kotelon mustan levyn ulkopuolelle
+	for sx in [-1.0, 1.0]:
 		for wz in [-WHEEL_Z, WHEEL_Z]:
-			wheels.append(wheel(parent, Vector3(sx, WHEEL_R, wz), WHEEL_R, 0.175, 0, steel, 0.6))  # peltivanteet
+			wheels.append(wheel(parent, Vector3(sx * (SIDE - 0.022 - 0.175 / 2.0), WHEEL_R, wz), WHEEL_R, 0.175, 0, steel, 0.6))  # peltivanteet
 	return wheels
 
 
@@ -1618,7 +1679,7 @@ static func civic(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	const SIDE := 0.82  # kyljen x: listoineen leveys 1666 mm
 	const SILL := 0.20  # alakorin alapinta
 	const NOSE_LO := 0.50  # kaltevan keulapinnan alareuna (puskurin yläreuna peittää)
-	const NOSE_Y := 0.66  # konepellin etureuna
+	const NOSE_Y := 0.70  # konepellin etureuna
 	const NOSE_RAKE := 0.10  # keulapinnan yläreuna on näin paljon alareunaa takana
 	const HOOD_MID := Vector2(-1.40, 0.815)  # konepellin kaari blueprintista
 	const BELT := 0.88  # vyötärölinja, ikkunoiden alareuna
@@ -1635,7 +1696,9 @@ static func civic(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	const QA := 1.42  # takasivuikkunan takareuna ylhäällä z
 	const QB := 1.66  # takasivuikkunan takareuna vyölinjalla z
 	const GLASS_W := 1.36
-	const LAMP_Y := 0.585  # ajovalojen keskikorkeus kaltevalla keulapinnalla
+	const LAMP_Y := 0.603  # ajovalojen keskikorkeus kaltevalla keulapinnalla
+	const BUMP_Y := 0.365
+	const BUMP_H := 0.35
 	const TAIL_Y := 0.80  # takavalonauhan keskikorkeus
 	const WHEEL_R := 0.29  # 175/70R13
 	const WHEEL_Z := 1.25  # akseliväli 2500 mm
@@ -1644,13 +1707,12 @@ static func civic(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	const LIP_R := ARCH_R + 0.04
 	const SC := 0.03
 	const CF := 0.035
-	const ROOF_C := 0.024
 	var first := parent.get_child_count()
 	var body := Osat.maali(color, "civic", WHEEL_Z, WHEEL_R)
 	var win := Osat.lasi()
 	var frame := plastic()
 	var bar := _mat("ponykromi", Color(0.86, 0.87, 0.89), 0.45, 0.3)
-	var dark := _mat("civicpuskuri", Color(0.2, 0.21, 0.22), 0.0, 0.7)  # tummanharmaat puskurit ja listat
+	var dark := _mat("civicpuskuri2", Color(0.12, 0.12, 0.13), 0.0, 0.55)  # mustat puskurit ja listat
 	var amber := Osat.valolasi(Osat.ORANSSI)
 	if plate == "":
 		plate = "%s%s%s-%d" % [char(65 + randi() % 26), char(65 + randi() % 26), char(65 + randi() % 26), 100 + randi() % 900]
@@ -1674,19 +1736,14 @@ static func civic(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	for sx in [-1.0, 1.0]:
 		_side_panel(parent, sx * GLASS_W / 2.0, [Vector2(WS0, BELT), Vector2(WS1, top), Vector2(QA, top), Vector2(QB, BELT)], win)
 	_cabin(parent, BELT, top, WS0, WS1, HT0, HT1, HT_Y, GLASS_W, bar, 0.25, 1.1, 1.45, 0.6)
-	slab(parent, wf0, wf1, GLASS_W + 0.02, 0.04, win)  # tuulilasi
-	slab(parent, wr0, wr1, GLASS_W + 0.02, 0.04, win)  # takalasi
-	_bevel_box(parent, Vector3((roof_x + ROOF_C) * 2.0, ROOF_T, HT0 - WS1 + 0.04), Vector3(0, ROOF - ROOF_T / 2.0, (WS1 + HT0) / 2.0), ROOF_C, body)  # katto
+	_ohjaamo(parent, wf0, wf1, wr0, wr1, roof_x, ROOF, body, frame, win, null, 0.07)
 	# Kattospoileri luukun yläreunassa, kumilistat, sadevesilistat pilarien välissä, pyyhkimet ja ilmanottoritilä.
 	slab(parent, Vector3(0, ROOF + 0.006, HT0 - 0.14), Vector3(0, ROOF - 0.012, HT0 + 0.1), GLASS_W + 0.04, 0.025, frame)  # katon päällä, ei upotettuna
-	slab(parent, wr0, wr0.lerp(wr1, 0.08), GLASS_W, 0.05, frame)
-	slab(parent, wr0.lerp(wr1, 0.95), wr1, GLASS_W, 0.05, frame)
-	slab(parent, wf0.lerp(wf1, 0.96), wf1 + (wf1 - wf0).normalized() * 0.01, GLASS_W + 0.02, 0.05, frame)
 	part(parent, B.boxm(Vector3(0.5, 0.012, 0.02)), wr0.lerp(wr1, 0.7) + hat.cross(Vector3.RIGHT) * 0.03, frame)  # takapyyhin
 	for sx in [-1.0, 1.0]:
-		var rz0 := WS1 + 0.015
+		var rz0 := WS1 + 0.06  # katon pyöristetyn kulman takaa: pää pisti katosta läpi
 		var rz1 := HT0 - 0.13
-		part(parent, B.boxm(Vector3(0.025, 0.035, rz1 - rz0)), Vector3(sx * (roof_x - 0.0125), top + 0.005, (rz0 + rz1) / 2.0), frame)
+		part(parent, B.boxm(Vector3(0.025, 0.035, rz1 - rz0)), Vector3(sx * (roof_x - 0.010), top + 0.005, (rz0 + rz1) / 2.0), frame)
 		var wp := part(parent, B.boxm(Vector3(0.55, 0.015, 0.02)), wf0.lerp(wf1, 0.06) + Vector3(sx * 0.3 - 0.06, 0.03, 0), frame)
 		wp.rotation.z = 0.06 * sx
 	var hood_y := func(z: float) -> float: return lerpf(BELT, HOOD_MID.y, (z - WS0) / (HOOD_MID.x - WS0))
@@ -1695,11 +1752,7 @@ static func civic(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	for sx in [-1.0, 1.0]:
 		var fx: float = sx * (GLASS_W / 2.0 + 0.016)
 		# Pilarit katon alareunan tasossa ja yläpää katon alle (ei porrasta katon reunaan).
-		var ax: float = sx * (roof_x - 0.035)
-		slab(parent, wf0 + Vector3(ax, 0, 0), wf1 + Vector3(ax, 0, 0) + (wf1 - wf0).normalized() * 0.02, 0.07, 0.06, body)  # A-pilari
-		var ex: float = sx * (roof_x - 0.05)
-		slab(parent, wr0 + Vector3(ex, 0, 0) - hat * 0.03, wr1 + Vector3(ex, 0, 0), 0.1, 0.06, body)  # takaluukun reuna
-		_side_panel(parent, sx * (GLASS_W / 2.0 + 0.012), [Vector2(QA, top), Vector2(HT0, top), Vector2(HT1, HT_Y), Vector2(HT1, BELT), Vector2(QB, BELT)], body)
+		_side_panel(parent, sx * (roof_x - 0.001), [Vector2(QA, top), Vector2(HT0, top), Vector2(HT1, HT_Y), Vector2(HT1, BELT), Vector2(QB, BELT)], body)
 		# Mustat ikkunakehykset ja B-pilari.
 		part(parent, B.boxm(Vector3(0.02, 0.03, QA - WS1)), Vector3(fx, top - 0.015, (WS1 + QA) / 2.0), frame)
 		part(parent, B.boxm(Vector3(0.02, 0.03, QB - WS0)), Vector3(fx, BELT + 0.015, (WS0 + QB) / 2.0), frame)
@@ -1727,41 +1780,41 @@ static func civic(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 		return Vector3(x, y, FRONT + (y - NOSE_LO) / (NOSE_Y - NOSE_LO) * NOSE_RAKE) + out_n * d
 	var rot := Vector3(tilt, 0, 0)
 	var rot_c := Vector3(tilt + PI / 2.0, 0, 0)
-	for sx in [-1.0, 1.0]:
-		part(parent, B.boxm(Vector3(0.52, 0.11, 0.02)), face.call(sx * 0.49, LAMP_Y, 0.0), frame, rot)
-		Osat.umpio(parent, face.call(sx * 0.49, LAMP_Y, 0.011), Vector2(0.5, 0.09), rot)
-	part(parent, B.boxm(Vector3(0.44, 0.04, 0.02)), face.call(0.0, LAMP_Y - 0.02, 0.0), frame, rot)  # säleikkörako
+	var raka: float = NOSE_RAKE / (NOSE_Y - NOSE_LO)
+	for sx in [-1.0, 1.0]:  # korkea umpio ja kulman kiertävä kirkas kylkiosa (Commons: Civic 1990)
+		part(parent, B.boxm(Vector3(0.4, 0.135, 0.02)), face.call(sx * 0.5, LAMP_Y, 0.0), frame, rot)
+		Osat.umpio(parent, face.call(sx * 0.505, LAMP_Y, 0.012), Vector2(0.37, 0.118), rot)
+		Osat.kehys(parent, face.call(sx * 0.505, LAMP_Y, 0.01), Vector2(0.37, 0.118), 0.006, 0.018, frame, rot)
+		Lasit.kulmavalo(parent, sx, SIDE, FRONT + (LAMP_Y - NOSE_LO) * raka, -1.0, 0.125, 0.17, LAMP_Y, 0.118, Osat.valolasi(Color(0.62, 0.66, 0.7)), 0.05, 0.012, raka)
 	part(parent, B.boxm(Vector3(0.06, 0.045, 0.02)), face.call(0.0, NOSE_Y - 0.03, 0.006), bar, rot)  # H-merkki
 	part(parent, B.boxm(Vector3(0.04, 0.03, 0.02)), face.call(0.0, NOSE_Y - 0.03, 0.009), frame, rot)
-	# Puskurit: keulassa korinvärinen yläosa punaisella raidalla ja tumma alaosa, jossa aukot ja kulmien vilkut;
-	# perässä iso tumma puskuri, jossa kilpi. Molemmat kiertävät kylkeen pyöränkaareen asti.
-	var stripe := _mat("ponyraita", Color(0.75, 0.08, 0.06), 0.0, 0.5)
-	_bevel_box(parent, Vector3(SIDE * 2.0, 0.1, 0.12), Vector3(0, 0.47, FRONT + 0.0), 0.03, body)
-	part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.04, 0.012, 0.005)), Vector3(0, 0.45, FRONT - 0.062), stripe)
-	_bevel_box(parent, Vector3(SIDE * 2.0, 0.2, 0.12), Vector3(0, 0.32, FRONT + 0.0), 0.03, dark)
+	# Puskurit: isot mustat, kulmat kiertävät pyöränkaareen asti. Edessä leveä säleikkö ja sen päissä vilkut, takana kilpi.
+	var kylki_e: float = -WHEEL_Z - LIP_R - 0.006 - FRONT
+	var kylki_t: float = BACK - (WHEEL_Z + LIP_R + 0.006)
 	for sx in [-1.0, 1.0]:
-		part(parent, B.boxm(Vector3(0.28, 0.07, 0.02)), Vector3(sx * 0.32, 0.32, FRONT - 0.065), frame)  # ilma-aukot
-		part(parent, B.boxm(Vector3(0.16, 0.06, 0.02)), Vector3(sx * 0.66, 0.33, FRONT - 0.066), amber)  # vilkut puskurin kulmissa
-		var fz0: float = FRONT + 0.05
-		var fz1: float = -WHEEL_Z - lip_z - 0.015
-		_bevel_box(parent, Vector3(0.04, 0.3, fz1 - fz0), Vector3(sx * SIDE, 0.37, (fz0 + fz1) / 2.0), 0.015, dark)
-		var rz0b: float = WHEEL_Z + lip_z + 0.015
-		_bevel_box(parent, Vector3(0.04, 0.3, BACK - rz0b), Vector3(sx * SIDE, 0.37, (rz0b + BACK) / 2.0), 0.015, dark)
-	_bevel_box(parent, Vector3(SIDE * 2.0, 0.32, 0.12), Vector3(0, 0.38, BACK + 0.0), 0.035, dark)
+		Lasit.kulmavalo(parent, sx, SIDE - 0.04, FRONT, -1.0, 0.146, kylki_e, BUMP_Y, BUMP_H, dark, 0.07, 0.065)
+		Lasit.kulmavalo(parent, sx, SIDE - 0.04, BACK, 1.0, 0.146, kylki_t, BUMP_Y, BUMP_H, dark, 0.07, 0.065)
+	_bevel_box(parent, Vector3(SIDE * 2.0 - 0.37, BUMP_H, 0.12), Vector3(0, BUMP_Y, FRONT - 0.005), 0.007, dark)
+	_bevel_box(parent, Vector3(SIDE * 2.0 - 0.37, BUMP_H, 0.12), Vector3(0, BUMP_Y, BACK + 0.005), 0.007, dark)
+	part(parent, B.boxm(Vector3(0.86, 0.12, 0.02)), Vector3(0, 0.4, FRONT - 0.056), _mat("civicaukko", Color(0.012, 0.012, 0.014), 0.0, 0.95))
+	for k in 4:
+		part(parent, B.boxm(Vector3(0.86, 0.011, 0.022)), Vector3(0, 0.361 + k * 0.026, FRONT - 0.062), dark)
+	for sx in [-1.0, 1.0]:
+		part(parent, B.boxm(Vector3(0.18, 0.055, 0.02)), Vector3(sx * 0.53, 0.42, FRONT - 0.06), amber)  # vilkut säleikön päissä
 	# Takavalonauha koko perän levyltä: kulmissa punaiset valot (alhaalla vilkku ja peruutusvalo), keskellä tumma
 	# punainen paneeli CIVIC-tekstillä, H-merkki yläpuolella.
 	part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.06, 0.15, 0.02)), Vector3(0, TAIL_Y, BACK + 0.005), frame)
-	for sx in [-1.0, 1.0]:
-		part(parent, B.boxm(Vector3(0.36, 0.07, 0.03)), Vector3(sx * 0.6, TAIL_Y + 0.03, BACK + 0.01), Osat.valolasi(Osat.PUNAINEN))
-		part(parent, B.boxm(Vector3(0.2, 0.05, 0.03)), Vector3(sx * 0.68, TAIL_Y - 0.035, BACK + 0.01), amber)
-		part(parent, B.boxm(Vector3(0.14, 0.05, 0.03)), Vector3(sx * 0.5, TAIL_Y - 0.035, BACK + 0.01), Osat.valolasi(Osat.KIRKAS))
-		part(parent, B.boxm(Vector3(0.02, 0.12, 0.1)), Vector3(sx * (SIDE + 0.002), TAIL_Y, BACK - SC - 0.05), Osat.valolasi(Osat.PUNAINEN))  # kulman ympäri kyljen tasaisella osalla
-	part(parent, B.boxm(Vector3(0.7, 0.11, 0.03)), Vector3(0, TAIL_Y, BACK + 0.01), _mat("civicpaneeli", Color(0.35, 0.03, 0.05), 0.3, 0.3))
+	for sx in [-1.0, 1.0]:  # yhtenäinen punainen kaista laidasta laitaan; lamppujen sisällä alhaalla vilkku ja peruutusvalo
+		Lasit.kulmavalo(parent, sx, SIDE, BACK, 1.0, 0.36, 0.178, TAIL_Y, 0.146, frame, 0.05, 0.014)  # musta reuna erottaa lasin punaisesta korista
+		Lasit.kulmavalo(parent, sx, SIDE, BACK, 1.0, 0.355, 0.17, TAIL_Y, 0.128, Osat.valolasi(Color(0.36, 0.008, 0.02)), 0.05, 0.022)
+		part(parent, B.boxm(Vector3(0.13, 0.05, 0.03)), Vector3(sx * 0.68, TAIL_Y - 0.032, BACK + 0.009), amber)
+		part(parent, B.boxm(Vector3(0.1, 0.05, 0.03)), Vector3(sx * 0.545, TAIL_Y - 0.032, BACK + 0.009), Osat.valolasi(Osat.KIRKAS))
+	part(parent, B.boxm(Vector3(0.9, 0.128, 0.03)), Vector3(0, TAIL_Y, BACK + 0.007), Osat.valolasi(Color(0.36, 0.008, 0.02)))
 	part(parent, B.boxm(Vector3(0.06, 0.045, 0.02)), Vector3(0, TAIL_Y + 0.1, BACK + 0.005), bar)  # H-merkki
-	part(parent, B.cyl(0.028, 0.028, 0.06, 8), Vector3(-0.5, 0.24, BACK + 0.04), bar, Vector3(PI / 2.0, 0, 0))  # pakoputki
-	_plate(parent, Vector3(0, 0.3, FRONT - 0.068), false, plate)
-	_plate(parent, Vector3(0, 0.36, BACK + 0.068), true, plate)
-	_merge_parts(parent, first, "civic/" + color.to_html(), Muoto.mitat({"avain": "civic", "kylki": SIDE, "vyo": BELT, "katto": ROOF, "lasi_x": GLASS_W / 2.0,
+	_pakoputki(parent, Vector3(-0.5, 0.16, BACK + 0.07), 0.028)  # puskurin alareuna 0,19 m
+	_plate(parent, Vector3(0, 0.27, FRONT - 0.076), false, plate)
+	_plate(parent, Vector3(0, 0.36, BACK + 0.075), true, plate)
+	_merge_parts(parent, first, "civic5/" + color.to_html(), Muoto.mitat({"avain": "civic", "kylki": SIDE, "vyo": BELT, "katto": ROOF, "lasi_x": GLASS_W / 2.0,
 		"vyo_x": 0.725, "katto_x": 0.58, "keula": FRONT, "pera": BACK, "tl0": WS0, "tl1": WS1, "hl0": HT0, "hl1": HT1, "nokka_kap": 0.075, "tl_kaari": 0.06}))
 	var badge := Label3D.new()
 	badge.text = "CIVIC"
@@ -1770,13 +1823,13 @@ static func civic(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	badge.outline_size = 0
 	badge.modulate = Color(0.85, 0.86, 0.88)
 	badge.double_sided = false
-	badge.position = Vector3(0, TAIL_Y, BACK + 0.027)
+	badge.position = Vector3(0, TAIL_Y, BACK + 0.028)
 	parent.add_child(badge)
 	var hub := _mat("ponyvanne", Color(0.78, 0.79, 0.8), 0.5, 0.35)
 	var wheels: Array[Node3D] = []
-	for sx in [-0.74, 0.74]:  # raide 1480 (esikuva n. 1450): pyörä ulottuu kotelon mustan levyn ulkopuolelle
+	for sx in [-1.0, 1.0]:
 		for wz in [-WHEEL_Z, WHEEL_Z]:
-			wheels.append(wheel(parent, Vector3(sx, WHEEL_R, wz), WHEEL_R, 0.18, 0, hub, 0.68, 8))
+			wheels.append(wheel(parent, Vector3(sx * (SIDE - 0.022 - 0.18 / 2.0), WHEEL_R, wz), WHEEL_R, 0.18, 0, hub, 0.68, 8))
 	return wheels
 
 
@@ -1822,7 +1875,6 @@ static func horizon(parent: Node3D, color: Color, plate := "", maali: Material =
 	const LIP_R := ARCH_R + 0.04
 	const SC := 0.03
 	const CF := 0.035
-	const ROOF_C := 0.024
 	const BAY := 0.52  # moottoritilan pohja (romu)
 	const BAY_Z0 := FRONT + 0.16  # moottoritilan etureuna (lukkopalkin takana)
 	const BAY_Z1 := WS0 - 0.05  # ja takareuna (tuulilasin alapalkin edessä)
@@ -1905,14 +1957,8 @@ static func horizon(parent: Node3D, color: Color, plate := "", maali: Material =
 	for sx in [-1.0, 1.0]:
 		_side_panel(parent, sx * GLASS_W / 2.0, [Vector2(WS0, BELT), Vector2(WS1, top), Vector2(QA, top), Vector2(QB, BELT)], win)
 	_cabin(parent, BELT, top, WS0, WS1, HT0, HT1, HT_Y, GLASS_W, bar, 0.2, 1.0, 1.4, 0.5, ISTUIMET.horizon.ratti)
-	slab(parent, wf0, wf1, GLASS_W + 0.02, 0.04, win)
-	slab(parent, wr0, wr1, GLASS_W + 0.02, 0.04, win)
-	_bevel_box(parent, Vector3((roof_x + ROOF_C) * 2.0, ROOF_T, HT0 - WS1 + 0.04), Vector3(0, ROOF - ROOF_T / 2.0, (WS1 + HT0) / 2.0), ROOF_C, body)
-	# Takalasin kumilistat, musta spoilerilista lasin alareunassa, tuulilasin yläreuna ja takapyyhin.
-	slab(parent, wr0, wr0.lerp(wr1, 0.07), GLASS_W, 0.05, frame)
-	slab(parent, wr0.lerp(wr1, 0.95), wr1, GLASS_W, 0.05, frame)
-	slab(parent, wr1 + Vector3(0, 0.022, -0.03), wr1 + Vector3(0, 0.0, 0.07), GLASS_W + 0.06, 0.03, dark)
-	slab(parent, wf0.lerp(wf1, 0.96), wf1 + (wf1 - wf0).normalized() * 0.01, GLASS_W + 0.02, 0.05, frame)
+	_ohjaamo(parent, wf0, wf1, wr0, wr1, roof_x, ROOF, body, frame, win, null, 0.07)
+	# Takaluukun pyyhin: lasi on luukun tasalla ja pelti jatkuu sen alla ilman hyllyä (Commons: Horizon GLS 1983).
 	slab(parent, wr0.lerp(wr1, 0.93) + hat.cross(Vector3.RIGHT) * 0.03 + Vector3(-0.04, 0, 0),
 		wr0.lerp(wr1, 0.55) + hat.cross(Vector3.RIGHT) * 0.03 + Vector3(0.22, 0, 0), 0.02, 0.012, frame)
 	if not romu:
@@ -1920,16 +1966,12 @@ static func horizon(parent: Node3D, color: Color, plate := "", maali: Material =
 	var lip_z: float = sqrt(LIP_R * LIP_R - pow(0.56 - ARCH_Y, 2.0))
 	for sx in [-1.0, 1.0]:
 		var fx: float = sx * (GLASS_W / 2.0 + 0.016)
-		var rz0 := WS1 + 0.015
+		var rz0 := WS1 + 0.06  # katon pyöristetyn kulman takaa: pää pisti katosta läpi
 		var rz1 := HT0 - 0.05
-		part(parent, B.boxm(Vector3(0.025, 0.035, rz1 - rz0)), Vector3(sx * (roof_x - 0.0125), top + 0.005, (rz0 + rz1) / 2.0), frame)  # sadevesilista
+		part(parent, B.boxm(Vector3(0.025, 0.035, rz1 - rz0)), Vector3(sx * (roof_x - 0.010), top + 0.005, (rz0 + rz1) / 2.0), frame)  # sadevesilista
 		var wp := part(parent, B.boxm(Vector3(0.5, 0.015, 0.02)), wf0.lerp(wf1, 0.06) + Vector3(sx * 0.3 - 0.06, 0.03, 0), frame)  # pyyhin
 		wp.rotation.z = 0.06 * sx
-		var ax: float = sx * (roof_x - 0.035)
-		slab(parent, wf0 + Vector3(ax, 0, 0), wf1 + Vector3(ax, 0, 0) + (wf1 - wf0).normalized() * 0.02, 0.07, 0.06, body)  # A-pilari
-		var ex: float = sx * (roof_x - 0.05)
-		slab(parent, wr0 + Vector3(ex, 0, 0) - hat * 0.03, wr1 + Vector3(ex, 0, 0), 0.1, 0.06, body)  # takaluukun reuna
-		_side_panel(parent, sx * (GLASS_W / 2.0 + 0.012), [Vector2(QA, top), Vector2(HT0, top), Vector2(HT1, HT_Y), Vector2(HT1, BELT), Vector2(QB, BELT)], body)  # D-pilari
+		_side_panel(parent, sx * (roof_x - 0.001), [Vector2(QA, top), Vector2(HT0, top), Vector2(HT1, HT_Y), Vector2(HT1, BELT), Vector2(QB, BELT)], body)  # D-pilari
 		# Mustat ikkunakehykset, B- ja C-pilari.
 		part(parent, B.boxm(Vector3(0.02, 0.03, QA - WS1)), Vector3(fx, top - 0.015, (WS1 + QA) / 2.0), frame)
 		part(parent, B.boxm(Vector3(0.02, 0.03, QB - WS0)), Vector3(fx, BELT + 0.015, (WS0 + QB) / 2.0), frame)
@@ -1959,14 +2001,14 @@ static func horizon(parent: Node3D, color: Color, plate := "", maali: Material =
 	var face := func(x: float, y: float, d: float) -> Vector3:
 		return Vector3(x, y, FRONT + (y - NOSE_LO) / (NOSE_Y - NOSE_LO) * NOSE_RAKE) + out_n * d
 	var rot := Vector3(tilt, 0, 0)
-	part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.05, 0.17, 0.02)), face.call(0.0, LAMP_Y, 0.0), frame, rot)
+	part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.29, 0.17, 0.02)), face.call(0.0, LAMP_Y, 0.0), frame, rot)
 	for sx in [-1.0, 1.0]:
 		Osat.umpio(parent, face.call(sx * 0.5, LAMP_Y, 0.011), Vector2(0.3, 0.14), rot)
 		Osat.kehys(parent, face.call(sx * 0.5, LAMP_Y, 0.01), Vector2(0.3, 0.14), 0.008, 0.02, bar, rot)
-		part(parent, B.boxm(Vector3(0.13, 0.14, 0.02)), face.call(sx * 0.73, LAMP_Y, 0.006), amber, rot)
-		part(parent, B.boxm(Vector3(0.02, 0.13, 0.09)), Vector3(sx * (SIDE + 0.002), LAMP_Y, FRONT + SC + 0.065), amber)  # vilkku kulman ympäri
+		Lasit.kulmavalo(parent, sx, SIDE, FRONT + (LAMP_Y - NOSE_LO) / (NOSE_Y - NOSE_LO) * NOSE_RAKE, -1.0, 0.145, 0.11, LAMP_Y, 0.14, amber, 0.035, 0.012,
+			NOSE_RAKE / (NOSE_Y - NOSE_LO))  # vilkku kulman ympäri
 	for k in 5:
-		part(parent, B.boxm(Vector3(0.66, 0.012, 0.02)), face.call(0.0, LAMP_Y - 0.056 + k * 0.028, 0.008), _mat("horizonsale", Color(0.2, 0.2, 0.21), 0.2, 0.5), rot)
+		part(parent, B.boxm(Vector3(0.66, 0.006, 0.02)), face.call(0.0, LAMP_Y - 0.056 + k * 0.028, 0.008), _mat("horizonsale2", Color(0.62, 0.63, 0.65), 0.4, 0.4), rot)
 	part(parent, B.cyl(0.042, 0.042, 0.02, 18), face.call(0.0, LAMP_Y, 0.014), bar, Vector3(tilt + PI / 2.0, 0, 0))
 	part(parent, B.cyl(0.032, 0.032, 0.02, 18), face.call(0.0, LAMP_Y, 0.017), frame, Vector3(tilt + PI / 2.0, 0, 0))
 	part(parent, B.boxm(Vector3(0.04, 0.008, 0.02)), face.call(0.0, LAMP_Y + 0.008, 0.02), bar, rot)  # T-merkin poikkiviiva
@@ -1983,12 +2025,14 @@ static func horizon(parent: Node3D, color: Color, plate := "", maali: Material =
 		_bevel_box(parent, Vector3(0.04, 0.17, BACK - 0.05 - rz0b), Vector3(sx * SIDE, 0.46, (rz0b + BACK - 0.05) / 2.0), 0.015, dark)
 	# Perä: vaakasuorat takavalot kilven molemmin puolin (ulkoa oranssi vilkku, punainen, sisin valkoinen peruutusvalo).
 	for sx in [-1.0, 1.0]:
-		part(parent, B.boxm(Vector3(0.5, 0.15, 0.02)), Vector3(sx * 0.55, TAIL_Y, BACK + 0.004), frame)
-		part(parent, B.boxm(Vector3(0.15, 0.13, 0.03)), Vector3(sx * 0.715, TAIL_Y, BACK + 0.008), amber)
-		part(parent, B.boxm(Vector3(0.21, 0.13, 0.03)), Vector3(sx * 0.53, TAIL_Y, BACK + 0.008), red)
-		part(parent, B.boxm(Vector3(0.1, 0.13, 0.03)), Vector3(sx * 0.37, TAIL_Y, BACK + 0.008), Osat.valolasi(Osat.KIRKAS))
-		part(parent, B.boxm(Vector3(0.02, 0.13, 0.08)), Vector3(sx * (SIDE + 0.002), TAIL_Y, BACK - SC - 0.045), red)  # kulman ympäri
-	part(parent, B.cyl(0.026, 0.026, 0.07, 8), Vector3(-0.48, 0.25, BACK + 0.03), bar, Vector3(PI / 2.0, 0, 0))  # pakoputki
+		part(parent, B.boxm(Vector3(0.5, 0.17, 0.02)), Vector3(sx * 0.53, TAIL_Y, BACK + 0.004), frame)
+		Lasit.kulmavalo(parent, sx, SIDE, BACK, 1.0, 0.23, 0.05, TAIL_Y + 0.042, 0.066, amber, 0.032, 0.022)
+		Lasit.kulmavalo(parent, sx, SIDE, BACK, 1.0, 0.4, 0.05, TAIL_Y - 0.033, 0.08, red, 0.032, 0.022)
+		part(parent, B.boxm(Vector3(0.1, 0.066, 0.03)), Vector3(sx * 0.525, TAIL_Y + 0.042, BACK + 0.007), Osat.valolasi(Osat.KIRKAS))
+		part(parent, B.boxm(Vector3(0.155, 0.15, 0.03)), Vector3(sx * 0.392, TAIL_Y, BACK + 0.007), red)
+		for x: float in [0.47, 0.6, 0.71]:
+			part(parent, B.boxm(Vector3(0.005, 0.08, 0.006)), Vector3(sx * x, TAIL_Y - 0.033, BACK + 0.021), frame)
+	_pakoputki(parent, Vector3(-0.48, 0.25, BACK + 0.065), 0.026)
 	_plate(parent, Vector3(0, 0.46, FRONT - 0.073), false, plate)
 	_plate(parent, Vector3(0, TAIL_Y, BACK + 0.012), true, plate)
 	_merge_parts(parent, first, "horizon/%s/%s" % [color.to_html() if maali == null else "m%d" % maali.get_instance_id(), romu], Muoto.mitat({"avain": "horizon/%s" % romu, "kylki": SIDE, "vyo": BELT, "katto": ROOF, "lasi_x": GLASS_W / 2.0,
@@ -2005,9 +2049,9 @@ static func horizon(parent: Node3D, color: Color, plate := "", maali: Material =
 		parent.add_child(badge)
 	var steel := _mat("horizonvanne", Color(0.74, 0.75, 0.77), 0.6, 0.4)
 	var wheels: Array[Node3D] = []
-	for sx in [-0.735, 0.735]:  # pyörä ulottuu kotelon mustan levyn ulkopuolelle
+	for sx in [-1.0, 1.0]:
 		for wz in [-WHEEL_Z, WHEEL_Z]:
-			wheels.append(wheel(parent, Vector3(sx, WHEEL_R, wz), WHEEL_R, 0.165, 0, steel, 0.64, 0, true))
+			wheels.append(wheel(parent, Vector3(sx * (SIDE - 0.022 - 0.165 / 2.0), WHEEL_R, wz), WHEEL_R, 0.165, 0, steel, 0.64, 0, true))
 	return wheels
 
 
@@ -2053,6 +2097,8 @@ const HIACE_KATTO_KORKEA := 2.20  # korotetun katon yläpinta
 const HIACE_KEULA := -2.20  # keulapaneeli z (puskuri -2,30)
 const HIACE_PERA := 2.28  # takaluukku z (puskuri 2,32)
 const HIACE_WS := Vector2(-2.845, 0.7625)  # tuulilasin taso z = x + y * korkeus: alareuna (1,20; -1,93), loiva kuten esikuvassa
+const HIACE_VALO0 := 0.715  # valojen alareuna = puskurin yläreuna
+const HIACE_RAKA := 0.30  # keulapinnan kaltevuus valojen kohdalla (m taakse / m ylös)
 
 
 ## Hiacen kyljen x korkeudella y (alakori pysty, vyölinjan yläpuolella kallistuu): kylkeen kiinnitettävät kuviot.
@@ -2117,6 +2163,62 @@ static func _hiace_skin(parent: Node3D, sx: float, pts: PackedVector2Array, lift
 	return part(parent, st.commit(), Vector3.ZERO, mat)
 
 
+## Hiacen keulan sivuprofiili tuulilasin alareunasta puskuriin (z, y): pullea kaari, joka jatkaa tuulilasin linjaa (Commons: HiAce H100).
+static func _hiace_keula(n := 8) -> PackedVector2Array:
+	var w := Vector2(_hiace_ws(HIACE_VYO), HIACE_VYO)
+	var f := Vector2(HIACE_KEULA, HIACE_VALO0)
+	var k := Vector2(HIACE_KEULA, HIACE_VYO - (w.x - HIACE_KEULA) / HIACE_WS.y)  # tuulilasin linjan ja pystypinnan leikkaus
+	var out := PackedVector2Array()
+	for i in n + 1:
+		var t := float(i) / n
+		out.append(w * (1.0 - t) * (1.0 - t) + k * 2.0 * t * (1.0 - t) + f * t * t)
+	return out
+
+
+## Keulapinnan z korkeudella y (puskurista vyölinjaan).
+static func _hiace_keula_z(y: float) -> float:
+	var pr := _hiace_keula(24)
+	for i in pr.size() - 1:
+		if y >= pr[i + 1].y:
+			return lerpf(pr[i + 1].x, pr[i].x, clampf((y - pr[i + 1].y) / (pr[i].y - pr[i + 1].y), 0.0, 1.0))
+	return HIACE_KEULA
+
+
+## Prässätty paneeli kyljessä: pyöristetty suorakaide (z0…z1, y0…y1), jonka viistetty reuna nousee kyljestä.
+static func _hiace_paneeli(parent: Node3D, sx: float, z0: float, z1: float, y0: float, y1: float, mat: Material) -> void:
+	const NOSTO := 0.007
+	const REUNA := 0.016
+	var ulko := Muoto.pyorista(PackedVector2Array([Vector2(z0, y0), Vector2(z1, y0), Vector2(z1, y1), Vector2(z0, y1)]), 0.06, 4)
+	var sisa := Muoto.pyorista(PackedVector2Array([Vector2(z0 + REUNA, y0 + REUNA), Vector2(z1 - REUNA, y0 + REUNA), Vector2(z1 - REUNA, y1 - REUNA),
+		Vector2(z0 + REUNA, y1 - REUNA)]), 0.045, 4)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var piste := func(q: Vector2, lift: float) -> Vector3: return Vector3(sx * (hiace_kylki(q.y) + lift), q.y, q.x)
+	for i in ulko.size():
+		var j := (i + 1) % ulko.size()
+		var a: Vector3 = piste.call(ulko[i], 0.0)
+		var b: Vector3 = piste.call(ulko[j], 0.0)
+		var c: Vector3 = piste.call(sisa[j], NOSTO)
+		var d: Vector3 = piste.call(sisa[i], NOSTO)
+		var n := (b - a).cross(c - a).normalized()
+		n = n if n.x * sx > 0.0 else -n
+		_tri(st, a, b, c, n)
+		_tri(st, a, c, d, n)
+	st.index()
+	st.generate_tangents()
+	part(parent, st.commit(), Vector3.ZERO, mat)
+	_hiace_skin(parent, sx, sisa, NOSTO, mat)
+
+
+## Ikkunan pyöristetty kulma kyljessä: c = kulmapiste, d1 ja d2 = suunnat kulmasta ikkunan reunoja pitkin (z, y).
+static func _hiace_kulma(parent: Node3D, sx: float, c: Vector2, d1: Vector2, d2: Vector2, r: float, mat: Material) -> void:
+	var pts := PackedVector2Array([c])
+	for i in 6:
+		var t := i / 5.0
+		pts.append((c + d1 * r) * (1.0 - t) * (1.0 - t) + c * 2.0 * t * (1.0 - t) + (c + d2 * r) * t * t)
+	_hiace_skin(parent, sx, pts, 0.002, mat)
+
+
 ## Tuulilasin tason z korkeudella y.
 static func _hiace_ws(y: float) -> float:
 	return HIACE_WS.x + HIACE_WS.y * y
@@ -2136,7 +2238,6 @@ static func _hiace_strip(parent: Node3D, sx: float, z0: float, z1: float, y0: fl
 static func hiace(parent: Node3D, color: Color, plate := "", korkea := false) -> Array[Node3D]:
 	const SIDE := HIACE_KYLKI
 	const SILL := 0.33  # alakorin alareuna (nokaton: korkea maavara)
-	const NOSE_Y := 0.98  # keulapaneelin yläreuna: viisto pelti nousee tästä tuulilasin alareunaan
 	const BELT := HIACE_VYO
 	const WT := 1.76  # ikkunoiden ja tuulilasin yläreuna
 	const ROOF := HIACE_KATTO
@@ -2144,8 +2245,10 @@ static func hiace(parent: Node3D, color: Color, plate := "", korkea := false) ->
 	const BACK := HIACE_PERA
 	const BP := -0.76  # B-pilari = ohjaamon takaseinä z
 	const SLIDE := 0.69  # liukuoven takareuna z
-	const LAMP_Y := 0.885  # ajovalojen keskikorkeus
-	const BUMP_Y := 0.55
+	const LAMP_Y := 0.79  # ajovalojen keskikorkeus
+	const BUMP_Y := 0.52
+	const BUMP_H := 0.38
+	const LISTA_Y := 0.655  # musta kylkilista pyöränkaarten yläreunan korkeudella
 	const WHEEL_R := 0.31  # 195R14C
 	const WHEEL_Z := 1.28  # akseliväli 2560 mm (blueprint)
 	const ARCH_R := WHEEL_R + 0.05
@@ -2161,22 +2264,33 @@ static func hiace(parent: Node3D, color: Color, plate := "", korkea := false) ->
 	var red := Osat.valolasi(Osat.PUNAINEN)
 	if plate == "":
 		plate = "%s%s%s-%d" % [char(65 + randi() % 26), char(65 + randi() % 26), char(65 + randi() % 26), 100 + randi() % 900]
+	var sauma := _mat("hiacesauma", Color(0.05, 0.05, 0.055), 0.0, 1.0)  # täysmatta: kiiltävä yläreuna kimmelsi auringossa pisteinä
+	sauma.metallic_specular = 0.0
 	var xw := hiace_kylki(WT)
-	# Kori neljänä pursotuksena: alakori (pysty keula), viisto pelti tuulilasin alle, kallistuva kylkivyöhyke
-	# ohjaamon takaa perään (ohjaamon kohdalla lasit) ja katto tuulilasista perään pyöristetyin kulmin.
-	var c := 0.03
-	var sateet: Array = [c, 0.0, 0.0, 0.0]
-	var ala := Osat.aukot(PackedVector2Array([Vector2(FRONT, SILL), Vector2(BACK, SILL), Vector2(BACK, NOSE_Y), Vector2(FRONT, NOSE_Y)]),
-		[-WHEEL_Z, WHEEL_Z], ARCH_R, ARCH_Y, sateet)
-	_round(parent, ala, PackedFloat32Array(sateet), SIDE, 2, body)
-	var nb := (_hiace_ws(BELT) - FRONT) / (BELT - NOSE_Y)
-	_loft(parent, PackedVector2Array([Vector2(-SIDE, NOSE_Y), Vector2(SIDE, NOSE_Y), Vector2(SIDE, BELT), Vector2(-SIDE, BELT)]),
-		Vector2(FRONT - nb * NOSE_Y, nb), Vector2(BACK, 0), body)
+	# Kori kolmena osana: alakori vyölinjaan asti (keula kaartuu tuulilasin linjaan), kallistuva kylkivyöhyke ohjaamon takaa perään
+	# (ohjaamon kohdalla lasit) ja katto, jonka etu- ja takareuna ja kyljet pyöristyvät.
+	var c := 0.04
+	var sateet: Array = [0.03, 0.03, 0.0]
+	var ala := PackedVector2Array([Vector2(FRONT, SILL), Vector2(BACK, SILL), Vector2(BACK, BELT)])
+	for q in _hiace_keula():
+		ala.append(q)
+		sateet.append(c)  # sama säde koko kaarella: eri säteillä sisennys menee solmuun ja kylki jää auki
+	ala = Osat.aukot(ala, [-WHEEL_Z, WHEEL_Z], ARCH_R, ARCH_Y, sateet)
+	_round(parent, ala, PackedFloat32Array(sateet), SIDE, 4, body)
 	_loft(parent, PackedVector2Array([Vector2(-SIDE, BELT), Vector2(SIDE, BELT), Vector2(xw, WT), Vector2(-xw, WT)]),
 		Vector2(BP, 0), Vector2(BACK, 0), body)
-	var roof_sec := PackedVector2Array([Vector2(-xw, WT), Vector2(xw, WT), Vector2(HIACE_OLKA_X, HIACE_OLKA), Vector2(0.71, ROOF - 0.025),
-		Vector2(0.67, ROOF), Vector2(-0.67, ROOF), Vector2(-0.71, ROOF - 0.025), Vector2(-HIACE_OLKA_X, HIACE_OLKA)])
-	_loft(parent, roof_sec, HIACE_WS, Vector2(BACK, 0), body)
+	var kat := PackedVector2Array([Vector2(_hiace_ws(WT), WT), Vector2(BACK, WT)])
+	for k in 5:
+		var ra := PI / 2.0 * k / 4.0
+		kat.append(Vector2(BACK - 0.09 + 0.09 * cos(ra), ROOF - 0.09 + 0.09 * sin(ra)))
+	var ke := Vector2(_hiace_ws(ROOF), ROOF)
+	for k in 7:
+		var t := k / 6.0
+		kat.append((ke + Vector2(0.2, 0)) * (1.0 - t) * (1.0 - t) + ke * 2.0 * t * (1.0 - t) + Vector2(_hiace_ws(ROOF - 0.12), ROOF - 0.12) * t * t)
+	var kr := PackedFloat32Array([0.0])
+	while kr.size() < kat.size():
+		kr.append(0.055)  # pienempi kuin profiilin omat kaaret: muuten sisennys kääntyy ympäri ja kylki jää auki
+	_round(parent, kat, kr, xw, 5, body)
 	if korkea:
 		# Lasikuituinen korotettu katto: etuosa viettää taakse tuulilasin yläreunan takaa, takaosa pyöristyy luukun yllä.
 		var hr := HIACE_KATTO_KORKEA
@@ -2188,16 +2302,15 @@ static func hiace(parent: Node3D, color: Color, plate := "", korkea := false) ->
 	# Ohjaamo: tuulilasi ja sivulasit kallistuvalla kyljellä, A-pilarit, sisusta (kojelauta, ratti, etupenkit).
 	_cabin(parent, BELT, WT, _hiace_ws(BELT), _hiace_ws(WT), BP - 0.01, BP - 0.01, BELT, xw * 2.0, bar, -0.85, -0.72, BP + 0.02, 0.02,
 		ISTUIMET.hiace.ratti)
-	var wsec := PackedVector2Array([Vector2(-SIDE + 0.07, BELT + 0.01), Vector2(SIDE - 0.07, BELT + 0.01), Vector2(xw - 0.07, WT - 0.005),
-		Vector2(-xw + 0.07, WT - 0.005)])
-	_loft(parent, wsec, HIACE_WS - Vector2(0.012, 0), HIACE_WS, win)  # tuulilasi
+	var wt := Vector3(0, 1.0, HIACE_WS.y).normalized().cross(Vector3.RIGHT)  # tuulilasin normaali
+	wt = (wt if wt.y > 0.0 else -wt) * (0.01 - Lasit.KOHO)
+	Lasit.ikkuna(parent, Vector3(0, BELT, _hiace_ws(BELT)) + wt, Vector3(0, WT, _hiace_ws(WT)) + wt, Vector2(SIDE, xw), 0.06, Vector2(0.012, 0.012), 0.08,
+		body, frame, win)
 	for sx in [-1.0, 1.0]:
 		var ax0: float = sx * SIDE
 		var ax1: float = sx * xw
 		var ap := PackedVector2Array([Vector2(ax0 - sx * 0.075, BELT), Vector2(ax0, BELT), Vector2(ax1, WT), Vector2(ax1 - sx * 0.075, WT)])
-		_loft(parent, ap, HIACE_WS - Vector2(0.005, 0), HIACE_WS + Vector2(0.09, 0), body)  # A-pilari
-		_loft(parent, PackedVector2Array([Vector2(ax0 - sx * 0.075, BELT), Vector2(ax0 - sx * 0.065, BELT), Vector2(ax1 - sx * 0.065, WT),
-			Vector2(ax1 - sx * 0.075, WT)]), HIACE_WS - Vector2(0.008, 0), HIACE_WS + Vector2(0.01, 0), frame)  # lasin kumilista
+		_loft(parent, ap, HIACE_WS + Vector2(0.002, 0), HIACE_WS + Vector2(0.09, 0), body)  # A-pilarin syvyys sivulta
 		var wz0: float = _hiace_ws(BELT) + 0.09
 		var wz1: float = _hiace_ws(WT) + 0.09
 		_hiace_skin(parent, sx, PackedVector2Array([Vector2(wz0, BELT), Vector2(BP, BELT), Vector2(BP, WT), Vector2(wz1, WT)]), -0.004, win)
@@ -2205,9 +2318,15 @@ static func hiace(parent: Node3D, color: Color, plate := "", korkea := false) ->
 		_hiace_skin(parent, sx, PackedVector2Array([Vector2(wz1 - 0.01, WT - 0.025), Vector2(BP, WT - 0.025), Vector2(BP, WT), Vector2(wz1 - 0.01, WT)]), 0.002, frame)
 		_hiace_skin(parent, sx, PackedVector2Array([Vector2(wz0 - 0.02, BELT - 0.004), Vector2(BP, BELT - 0.004), Vector2(BP, BELT + 0.02), Vector2(wz0 - 0.02, BELT + 0.02)]), 0.002, frame)
 		_hiace_skin(parent, sx, PackedVector2Array([Vector2(BP - 0.07, BELT), Vector2(BP + 0.005, BELT), Vector2(BP + 0.005, WT), Vector2(BP - 0.07, WT)]), 0.002, frame)
+		_hiace_skin(parent, sx, PackedVector2Array([Vector2(wz0 - 0.004, BELT), Vector2(wz0 + 0.022, BELT), Vector2(wz1 + 0.022, WT), Vector2(wz1 - 0.004, WT)]), 0.002, frame)
+		var viisto := Vector2(wz1 - wz0, WT - BELT).normalized()
+		_hiace_kulma(parent, sx, Vector2(BP - 0.069, WT - 0.026), Vector2(-1, 0), Vector2(0, -1), 0.07, frame)
+		_hiace_kulma(parent, sx, Vector2(BP - 0.069, BELT + 0.019), Vector2(-1, 0), Vector2(0, 1), 0.07, frame)
+		_hiace_kulma(parent, sx, Vector2(wz0 + 0.033, BELT + 0.019), Vector2(1, 0), viisto, 0.07, frame)
+		_hiace_kulma(parent, sx, Vector2(wz1 + 0.003, WT - 0.026), Vector2(1, 0), -viisto, 0.06, frame)
 		# Kattokouru olan yläpuolella tuulilasista perään.
 		var gz0: float = _hiace_ws(HIACE_OLKA) + 0.03
-		part(parent, B.boxm(Vector3(0.025, 0.02, BACK - 0.03 - gz0)), Vector3(sx * (HIACE_OLKA_X + 0.005), HIACE_OLKA + 0.012, (gz0 + BACK - 0.03) / 2.0), frame)
+		part(parent, B.boxm(Vector3(0.025, 0.02, BACK - 0.03 - gz0)), Vector3(sx * (xw - 0.007), HIACE_OLKA - 0.01, (gz0 + BACK - 0.03) / 2.0), sauma)
 		# Isot mustat peilit varressa ohjaamon oven etukulmassa.
 		var mz := _hiace_ws(1.35) + 0.16
 		var arm_x: float = hiace_kylki(1.33) - 0.01
@@ -2224,8 +2343,13 @@ static func hiace(parent: Node3D, color: Color, plate := "", korkea := false) ->
 		part(parent, B.boxm(Vector3(0.01, BELT - SILL - 0.08, 0.012)), Vector3(sz, (SILL + BELT) / 2.0 + 0.02, dz0), frame)
 		part(parent, B.boxm(Vector3(0.01, BELT - SILL - 0.08, 0.012)), Vector3(sz, (SILL + BELT) / 2.0 + 0.02, BP), frame)
 		part(parent, B.boxm(Vector3(0.03, 0.035, 0.15)), Vector3(sx * (SIDE + 0.012), 1.12, BP - 0.2), frame)  # kahva
-		part(parent, B.boxm(Vector3(0.01, 0.008, BACK - FRONT - 0.1)), Vector3(sz, 0.905, (FRONT + BACK) / 2.0), frame)  # kylkiviiva
-		part(parent, B.boxm(Vector3(0.02, 0.05, 0.22)), Vector3(sx * (SIDE + 0.004), LAMP_Y, FRONT + 0.14), amber)  # kulmavilkku kyljessä
+		# Musta kylkilista pyöränkaaresta toiseen ja takapuskuriin (esikuvassa kaarten yläreunan korkeudella) ja prässätyt paneelit.
+		var lz: float = sqrt(LIP_R * LIP_R - pow(LISTA_Y - 0.03 - ARCH_Y, 2.0)) + 0.015
+		for li: Array in [[-WHEEL_Z + lz, WHEEL_Z - lz], [WHEEL_Z + lz, BACK - 0.05]]:
+			_bevel_box(parent, Vector3(0.024, 0.055, li[1] - li[0]), Vector3(sx * (SIDE + 0.006), LISTA_Y, (li[0] + li[1]) / 2.0), 0.008, frame)
+		if not (korkea and sx > 0.0):  # kauppa-auton myyntiluukku on oikealla
+			_hiace_paneeli(parent, sx, BP + 0.09, SLIDE - 0.05, 1.25, 1.70, body)
+			_hiace_paneeli(parent, sx, SLIDE + 0.05, BACK - 0.14, 1.25, 1.70, body)
 		for wz in [-WHEEL_Z, WHEEL_Z]:
 			_wheel_arch(parent, sx, SIDE, SILL, wz, ARCH_R, ARCH_Y, LIP_R, frame, body)
 	_hiace_strip(parent, 1.0, BP + 0.03, BP + 0.042, SILL + 0.06, WT - 0.03, 0.003, frame)  # liukuoven etusauma
@@ -2237,51 +2361,47 @@ static func hiace(parent: Node3D, color: Color, plate := "", korkea := false) ->
 	part(parent, B.cyl(0.054, 0.054, 0.014, 20), Vector3(-SIDE - 0.005, 1.0, 1.85), body, Vector3(0, 0, PI / 2.0))
 	# Alusta pyörien välissä: korkean korin alta ei näy läpi.
 	part(parent, B.boxm(Vector3(1.3, 0.14, BACK - FRONT - 0.5)), Vector3(0, SILL - 0.06, (FRONT + BACK) / 2.0), frame)
-	# Keula: tummanharmaa valopaneeli (ajovalot, vaakasäleikkö, kulmavilkut), iso puskuri ilmanottoaukkoineen.
-	var fz := FRONT - 0.005
-	part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.02, NOSE_Y - 0.79, 0.02)), Vector3(0, (NOSE_Y + 0.79) / 2.0, fz), grey)
-	for k in 3:
-		part(parent, B.boxm(Vector3(0.84, 0.012, 0.025)), Vector3(0, LAMP_Y - 0.045 + k * 0.045, fz - 0.008), frame)
-	for k in 6:
-		part(parent, B.boxm(Vector3(0.012, 0.11, 0.025)), Vector3(-0.35 + k * 0.14, LAMP_Y, fz - 0.009), frame)
-	part(parent, B.boxm(Vector3(0.1, 0.035, 0.02)), Vector3(0, LAMP_Y + 0.0, fz - 0.016), bar)  # merkki
+	# Keula: ajovalot, kulman kiertävä vilkku ja parkkivalo, kapea korin värinen maski ja iso puskuri, jonka kulmat kiertävät kylkeen.
+	var kalt := Basis(Vector3.RIGHT, atan(HIACE_RAKA))
+	var kr3 := Vector3(atan(HIACE_RAKA), 0, 0)
+	var keula := func(x: float, y: float, ulos: float) -> Vector3: return Vector3(x, y, _hiace_keula_z(LAMP_Y) + HIACE_RAKA * (y - LAMP_Y)) + kalt * Vector3(0, 0, -ulos)
+	part(parent, B.boxm(Vector3(0.62, 0.105, 0.02)), keula.call(0.0, LAMP_Y + 0.01, 0.0), frame, kr3)
+	for k in 4:
+		_bevel_box(parent, Vector3(0.62, 0.014, 0.022), keula.call(0.0, LAMP_Y - 0.03 + k * 0.027, 0.006), 0.004, body)
+	part(parent, B.cyl(0.03, 0.03, 0.012, 20), keula.call(0.0, LAMP_Y + 0.01, 0.018), bar, Vector3(PI / 2.0 + atan(HIACE_RAKA), 0, 0))  # merkki
 	for sx in [-1.0, 1.0]:
-		part(parent, B.boxm(Vector3(0.25, 0.15, 0.02)), Vector3(sx * 0.615, LAMP_Y, fz - 0.006), frame)
-		Osat.umpio(parent, Vector3(sx * 0.615, LAMP_Y, fz - 0.017), Vector2(0.23, 0.13))
-		Osat.kehys(parent, Vector3(sx * 0.615, LAMP_Y, fz - 0.014), Vector2(0.23, 0.13), 0.009, 0.024, bar)
-		part(parent, B.boxm(Vector3(0.05, 0.1, 0.02)), Vector3(sx * (SIDE - 0.035), LAMP_Y, fz - 0.008), amber)
-	_bevel_box(parent, Vector3(SIDE * 2.0 + 0.03, 0.44, 0.1), Vector3(0, BUMP_Y, FRONT - 0.05), 0.03, grey)
-	part(parent, B.boxm(Vector3(0.84, 0.13, 0.02)), Vector3(0, 0.55, FRONT - 0.096), frame)  # ilmanottoaukko
+		part(parent, B.boxm(Vector3(0.37, 0.15, 0.02)), keula.call(sx * 0.5, LAMP_Y, 0.0), frame, kr3)
+		Osat.umpio(parent, keula.call(sx * 0.5, LAMP_Y, 0.014), Vector2(0.34, 0.132), kr3)
+		Osat.kehys(parent, keula.call(sx * 0.5, LAMP_Y, 0.012), Vector2(0.34, 0.132), 0.007, 0.02, bar, kr3)
+		Lasit.kulmavalo(parent, sx, SIDE, _hiace_keula_z(LAMP_Y) + HIACE_RAKA * -0.024, -1.0, 0.16, 0.20, LAMP_Y - 0.024, 0.096, amber, 0.06, 0.014, HIACE_RAKA)
+		Lasit.kulmavalo(parent, sx, SIDE, _hiace_keula_z(LAMP_Y) + HIACE_RAKA * 0.05, -1.0, 0.16, 0.20, LAMP_Y + 0.05, 0.046, Osat.valolasi(Osat.KIRKAS), 0.06, 0.014, HIACE_RAKA)
+		Lasit.kulmavalo(parent, sx, SIDE + 0.004, FRONT - 0.07, -1.0, 0.2, 0.66, BUMP_Y, BUMP_H, grey, 0.13, 0.03)
+		Lasit.kulmavalo(parent, sx, SIDE + 0.004, BACK + 0.07, 1.0, 0.2, 0.42, 0.44, 0.2, grey, 0.1, 0.03)
+	_bevel_box(parent, Vector3(SIDE * 2.0 - 0.36, BUMP_H, 0.1), Vector3(0, BUMP_Y, FRONT - 0.05), 0.007, grey)
+	part(parent, B.boxm(Vector3(0.9, 0.1, 0.02)), Vector3(0, 0.6, FRONT - 0.094), frame)  # ilmanottoaukko
 	for k in 2:
-		part(parent, B.boxm(Vector3(0.82, 0.014, 0.02)), Vector3(0, 0.53 + k * 0.04, FRONT - 0.1), grey)
-	for sx in [-1.0, 1.0]:
-		_bevel_box(parent, Vector3(0.05, 0.4, 0.42), Vector3(sx * (SIDE - 0.01), BUMP_Y, FRONT + 0.17), 0.02, grey)  # puskurin kulma
-	_plate(parent, Vector3(0, 0.4, FRONT - 0.11), false, plate)
+		part(parent, B.boxm(Vector3(0.88, 0.014, 0.02)), Vector3(0, 0.583 + k * 0.034, FRONT - 0.097), grey)
+	_plate(parent, Vector3(0, 0.44, FRONT - 0.112), false, plate)
 	# Perä: takaluukku saumoineen ja ikkunoineen, pystyt kulmatakavalot kylkeen asti, porraspuskuri, kilpi valojen välissä.
 	var bz := BACK + 0.004
 	var gate_top := ROOF - 0.05
-	part(parent, B.boxm(Vector3(1.28, 0.44, 0.012)), Vector3(0, 1.53, bz), frame)
-	part(parent, B.boxm(Vector3(1.22, 0.39, 0.012)), Vector3(0, 1.53, bz + 0.002), glass())  # takaikkuna (tavaratila pimeä)
+	Lasit.ikkuna(parent, Vector3(0, 1.30, BACK - 0.012), Vector3(0, 1.76, BACK - 0.012), Vector2(0.69, 0.665), 0.055, Vector2(0.012, 0.012), 0.07,
+		body, frame, glass())  # takaikkuna (tavaratila pimeä)
 	for sx in [-1.0, 1.0]:
 		part(parent, B.boxm(Vector3(0.012, gate_top - 0.6, 0.01)), Vector3(sx * 0.71, (gate_top + 0.6) / 2.0, bz), frame)
-		var lx: float = sx * (SIDE - 0.065)
-		part(parent, B.boxm(Vector3(0.13, 0.4, 0.02)), Vector3(lx, 0.9, bz), frame)
-		part(parent, B.boxm(Vector3(0.11, 0.13, 0.03)), Vector3(lx, 1.025, bz + 0.004), red)
-		part(parent, B.boxm(Vector3(0.11, 0.09, 0.03)), Vector3(lx, 0.91, bz + 0.004), amber)
-		part(parent, B.boxm(Vector3(0.11, 0.05, 0.03)), Vector3(lx, 0.84, bz + 0.004), Osat.valolasi(Osat.KIRKAS))
-		part(parent, B.boxm(Vector3(0.11, 0.08, 0.03)), Vector3(lx, 0.765, bz + 0.004), red)
-		part(parent, B.boxm(Vector3(0.02, 0.38, 0.06)), Vector3(sx * (SIDE + 0.004), 0.9, BACK - 0.025), red)  # kiertää kylkeen
-	part(parent, B.boxm(Vector3(1.43, 0.012, 0.01)), Vector3(0, gate_top, bz), frame)
+		for va: Array in [[1.02, 0.13, red], [0.905, 0.09, amber], [0.83, 0.05, Osat.valolasi(Osat.KIRKAS)], [0.755, 0.09, red]]:
+			Lasit.kulmavalo(parent, sx, SIDE, BACK, 1.0, 0.125, 0.09, va[0], va[1], va[2], 0.03, 0.014)
+	part(parent, B.boxm(Vector3(1.43, 0.012, 0.01)), Vector3(0, gate_top, bz), sauma)
 	part(parent, B.boxm(Vector3(1.43, 0.012, 0.01)), Vector3(0, 0.6, bz), frame)
 	part(parent, B.boxm(Vector3(0.16, 0.035, 0.03)), Vector3(0, 1.24, bz + 0.01), bar)  # luukun kahva
 	var rw := part(parent, B.boxm(Vector3(0.4, 0.015, 0.02)), Vector3(0.05, 1.4, bz + 0.012), frame)  # takapyyhkijä
 	rw.rotation.z = 0.5
-	_bevel_box(parent, Vector3(SIDE * 2.0 + 0.02, 0.2, 0.12), Vector3(0, 0.44, BACK + 0.04), 0.03, grey)
+	_bevel_box(parent, Vector3(SIDE * 2.0 - 0.36, 0.2, 0.12), Vector3(0, 0.44, BACK + 0.04), 0.007, grey)
 	part(parent, B.boxm(Vector3(0.7, 0.012, 0.1)), Vector3(0, 0.546, BACK + 0.04), frame)  # porras
-	part(parent, B.cyl(0.03, 0.03, 0.12, 8), Vector3(0.55, 0.27, BACK - 0.02), bar, Vector3(PI / 2.0, 0, 0))  # pakoputki
+	_pakoputki(parent, Vector3(0.55, 0.27, BACK + 0.04), 0.03)
 	_plate(parent, Vector3(0, 0.8, BACK + 0.012), true, plate)
 	# Kylki kallistuu jo rakennettaessa (hiace_kylki), joten ohjaamoa ei kavenneta: vain keulan, katon ja lasien kaaret.
-	_merge_parts(parent, first, "hiace/" + color.to_html() + ("/korkea" if korkea else ""), Muoto.mitat({
+	_merge_parts(parent, first, "hiace2/" + color.to_html() + ("/korkea" if korkea else ""), Muoto.mitat({
 		"avain": "hiace" + ("/korkea" if korkea else ""), "kylki": SIDE, "vyo": BELT, "katto": ROOF, "lasi_x": SIDE - 0.1, "levein": BELT,
 		"kupera": 0.03, "keula": FRONT, "pera": BACK, "tl0": _hiace_ws(BELT), "tl1": _hiace_ws(WT), "hl0": BACK, "hl1": BACK,
 		"nokka_kap": 0.07, "nokka_pit": 0.8, "tl_kaari": 0.07, "pera_kap": 0.025, "pera_pit": 0.4, "hl_kaari": 0.02, "katto_kup": 0.035}))
@@ -2315,7 +2435,11 @@ static func pentin_auto(parent: Node3D, plate := "PNT-69") -> Dictionary:
 		for layer in 2:
 			var k := 1.0 if layer == 0 else 0.62  # sisäliekki pienempi ja lyhyempi
 			var y0 := 0.94
-			var pts := PackedVector2Array([Vector2(HIACE_KEULA + 0.08, y0 - 0.17 * k), Vector2(HIACE_KEULA + 0.08, y0 + 0.17 * k)])
+			var pts := PackedVector2Array([Vector2(HIACE_KEULA + 0.24, y0 - 0.17 * k), Vector2(HIACE_KEULA + 0.24, 0.88)])
+			for h: float in [0.92, 0.98, 1.04, 1.11]:  # etureuna keulan kaarta pitkin
+				if h < y0 + 0.17 * k:
+					pts.append(Vector2(_hiace_keula_z(h) + 0.09, h))
+			pts.append(Vector2(_hiace_keula_z(y0 + 0.17 * k) + 0.09, y0 + 0.17 * k))
 			# Neljä kieltä yläreunasta takaisin alareunaan: kärki, kuoppa, kärki...
 			var tips := [[0.55, 0.15], [0.95, 0.06], [1.25, -0.02], [1.0, -0.12]]
 			var x := HIACE_KEULA + 0.08
@@ -2368,13 +2492,13 @@ static func pentin_auto(parent: Node3D, plate := "PNT-69") -> Dictionary:
 	var belt := HIACE_VYO
 	var wt := 1.76
 	var xw := hiace_kylki(wt)
-	_loft(huuru, PackedVector2Array([Vector2(-HIACE_KYLKI + 0.07, belt + 0.01), Vector2(HIACE_KYLKI - 0.07, belt + 0.01),
-		Vector2(xw - 0.07, wt - 0.005), Vector2(-xw + 0.07, wt - 0.005)]), HIACE_WS - Vector2(0.016, 0), HIACE_WS - Vector2(0.013, 0), fog)
+	_loft(huuru, Muoto.pyorista(PackedVector2Array([Vector2(-HIACE_KYLKI + 0.07, belt + 0.015), Vector2(HIACE_KYLKI - 0.07, belt + 0.015),
+		Vector2(xw - 0.07, wt - 0.015), Vector2(-xw + 0.07, wt - 0.015)]), 0.08), HIACE_WS - Vector2(0.016, 0), HIACE_WS - Vector2(0.013, 0), fog)
 	for sx in [-1.0, 1.0]:
 		var wz0 := _hiace_ws(belt) + 0.09
 		var wz1 := _hiace_ws(wt) + 0.09
 		_hiace_skin(huuru, sx, PackedVector2Array([Vector2(wz0, belt), Vector2(-0.76, belt), Vector2(-0.76, wt), Vector2(wz1, wt)]), 0.001, fog)
-	part(huuru, B.boxm(Vector3(1.22, 0.39, 0.004)), Vector3(0, 1.53, HIACE_PERA + 0.022), fog)
+	part(huuru, B.boxm(Vector3(1.12, 0.38, 0.004)), Vector3(0, 1.53, HIACE_PERA + 0.022), fog)
 	return {"wheels": wheels, "huuru": huuru}
 
 
@@ -2414,8 +2538,8 @@ static func mercedes(parent: Node3D, color: Color, plate := "", taksi := false) 
 	const QA := 1.12  # takaoven ikkunan takareuna ylhäällä z
 	const QB := 1.18  # ... vyölinjalla z
 	const GLASS_W := 1.48
-	const LAMP_Y := 0.73
-	const TAIL_Y := 0.76
+	const LAMP_Y := 0.74
+	const TAIL_Y := 0.70
 	const BUMP_Y := 0.52
 	const WHEEL_R := 0.321  # 175SR14
 	const WHEEL_Z := 1.3975  # akseliväli 2795 mm
@@ -2424,7 +2548,6 @@ static func mercedes(parent: Node3D, color: Color, plate := "", taksi := false) 
 	const LIP_R := ARCH_R + 0.04
 	const SC := 0.03
 	const CF := 0.035
-	const ROOF_C := 0.024
 	var first := parent.get_child_count()
 	var body := Osat.maali(color, "taxi" if taksi else "auto", WHEEL_Z, WHEEL_R)
 	var win := Osat.lasi()
@@ -2436,8 +2559,8 @@ static func mercedes(parent: Node3D, color: Color, plate := "", taksi := false) 
 		plate = "%s%s%s-%d" % [char(65 + randi() % 26), char(65 + randi() % 26), char(65 + randi() % 26), 100 + randi() % 900]
 	var top := ROOF - ROOF_T
 	var roof_x := GLASS_W / 2.0 + 0.03
-	_bevel(parent, Osat.aukot(PackedVector2Array([Vector2(FRONT, SILL + CF), Vector2(FRONT + CF, SILL), Vector2(BACK - CF, SILL),
-		Vector2(BACK, SILL + CF), Vector2(BACK, TAIL_TOP - CF), Vector2(BACK - CF, TAIL_TOP), Vector2(HT1 - 0.04, HT_Y),
+	_bevel(parent, Osat.aukot(PackedVector2Array([Vector2(FRONT, SILL + 0.11), Vector2(FRONT + 0.1, SILL), Vector2(BACK - 0.1, SILL),
+		Vector2(BACK, SILL + 0.11), Vector2(BACK, TAIL_TOP - CF), Vector2(BACK - CF, TAIL_TOP), Vector2(HT1 - 0.04, HT_Y),
 		Vector2(HT1 - 0.04, BELT), Vector2(WS0, BELT), Vector2(FRONT + CF, NOSE_Y), Vector2(FRONT, NOSE_Y - CF)]),
 		[-WHEEL_Z, WHEEL_Z], ARCH_R, ARCH_Y), SIDE, SC, body)
 	var hood_y := func(z: float) -> float: return lerpf(NOSE_Y, BELT, (z - FRONT) / (WS0 - FRONT))
@@ -2446,109 +2569,98 @@ static func mercedes(parent: Node3D, color: Color, plate := "", taksi := false) 
 	var wf1 := Vector3(0, top, WS1)
 	var wr0 := Vector3(0, top, HT0)
 	var wr1 := Vector3(0, HT_Y, HT1)
-	var hat := (wr1 - wr0).normalized()
 	for sx in [-1.0, 1.0]:
 		_side_panel(parent, sx * GLASS_W / 2.0, [Vector2(WS0, BELT), Vector2(WS1, top), Vector2(QA, top), Vector2(QB, BELT)], win)
 	_cabin(parent, BELT, top, WS0, WS1, HT0, HT1, HT_Y, GLASS_W, bar, 0.2, 1.08, 1.4, 0.45, ISTUIMET.mercedes.ratti)
-	slab(parent, wf0, wf1, GLASS_W + 0.02, 0.04, win)
-	slab(parent, wr0, wr1, GLASS_W + 0.02, 0.04, win)
-	_bevel_box(parent, Vector3((roof_x + ROOF_C) * 2.0, ROOF_T, HT0 - WS1 + 0.04), Vector3(0, ROOF - ROOF_T / 2.0, (WS1 + HT0) / 2.0), ROOF_C, body)
+	_ohjaamo(parent, wf0, wf1, wr0, wr1, roof_x, ROOF, body, frame, win, bar, 0.075)
 	# Kumilistat, kromiset sadevesilistat pilarien välissä, tavaratilan kannen saumat, pyyhkimet ja ilmanottoritilä.
-	slab(parent, wr0, wr0.lerp(wr1, 0.05), GLASS_W, 0.05, frame)
-	slab(parent, wr0.lerp(wr1, 0.95), wr1, GLASS_W, 0.05, frame)
-	slab(parent, wf0.lerp(wf1, 0.95), wf1 + (wf1 - wf0).normalized() * 0.01, GLASS_W + 0.02, 0.05, frame)
 	part(parent, B.boxm(Vector3(GLASS_W - 0.06, 0.004, 0.012)), Vector3(0, deck_y.call(HT1 + 0.04) + 0.003, HT1 + 0.04), frame)
 	part(parent, B.boxm(Vector3(GLASS_W - 0.1, 0.012, 0.07)), Vector3(0, hood_y.call(WS0 - 0.07) + 0.006, WS0 - 0.07), frame)
 	for sx in [-1.0, 1.0]:
 		var lx: float = sx * (GLASS_W / 2.0 - 0.02)
 		slab(parent, Vector3(lx, deck_y.call(HT1 + 0.04) + 0.003, HT1 + 0.04), Vector3(lx, deck_y.call(BACK - 0.05) + 0.003, BACK - 0.05), 0.012, 0.004, frame)
-		var rz0 := WS1 + 0.015
-		var rz1 := HT0 - 0.04
-		part(parent, B.boxm(Vector3(0.025, 0.035, rz1 - rz0)), Vector3(sx * (roof_x - 0.0125), top + 0.005, (rz0 + rz1) / 2.0), bar)
+		var rz0 := WS1 + 0.06  # katon pyöristetyn kulman takaa: pää pisti katosta läpi
+		var rz1 := QA + 0.0125  # ikkunan takareunaan: pää jäi törröttämään takapilarin päälle
+		part(parent, B.boxm(Vector3(0.025, 0.035, rz1 - rz0)), Vector3(sx * (roof_x - 0.010), top + 0.005, (rz0 + rz1) / 2.0), bar)
 		var wp := part(parent, B.boxm(Vector3(0.55, 0.015, 0.02)), wf0.lerp(wf1, 0.08) + Vector3(sx * 0.3 - 0.06, 0.03, 0), frame)
 		wp.rotation.z = 0.08 * sx
-	var lip_z: float = sqrt(LIP_R * LIP_R - pow(0.62 - ARCH_Y, 2.0))
+	var lip_z: float = sqrt(LIP_R * LIP_R - pow(BUMP_Y - ARCH_Y, 2.0))
+	const LISTA_Y := 0.80  # ohut kylkilista ovenkahvojen alla koko auton mitalla
 	for sx in [-1.0, 1.0]:
 		var fx: float = sx * (GLASS_W / 2.0 + 0.016)
-		var ax: float = sx * (roof_x - 0.035)
-		slab(parent, wf0 + Vector3(ax, 0, 0), wf1 + Vector3(ax, 0, 0) + (wf1 - wf0).normalized() * 0.02, 0.07, 0.06, body)  # A-pilari
-		var ex: float = sx * (roof_x - 0.05)
-		slab(parent, wr0 + Vector3(ex, 0, 0) - hat * 0.03, wr1 + Vector3(ex, 0, 0), 0.1, 0.06, body)  # C-pilarin takareuna
-		_side_panel(parent, sx * (GLASS_W / 2.0 + 0.012), [Vector2(QA, top), Vector2(HT0, top), Vector2(HT1, HT_Y), Vector2(HT1, BELT), Vector2(QB, BELT)], body)
+		_side_panel(parent, sx * (roof_x - 0.001), [Vector2(QA, top), Vector2(HT0, top), Vector2(HT1, HT_Y), Vector2(HT1, BELT), Vector2(QB, BELT)], body)
 		# Kromiset ikkunalistat, musta B-pilari.
 		part(parent, B.boxm(Vector3(0.02, 0.025, QA - WS1)), Vector3(fx, top - 0.0125, (WS1 + QA) / 2.0), bar)
 		part(parent, B.boxm(Vector3(0.02, 0.025, QB - WS0)), Vector3(fx, BELT + 0.0125, (WS0 + QB) / 2.0), bar)
 		slab(parent, Vector3(fx, top, QA), Vector3(fx, BELT, QB), 0.02, 0.025, bar)
 		part(parent, B.boxm(Vector3(0.05, top - BELT, 0.08)), Vector3(fx, (BELT + top) / 2.0, BP), frame)
-		slab(parent, wf0 + Vector3(fx, 0, 0.01), wf1 + Vector3(fx, 0, 0.01), 0.02, 0.025, bar)  # A-pilarin kromilista
 		# Kylki: ovisaumat, kromikahvat, kromipeili, leveä musta kylkilista kromireunoin, kromihelma, pyöränkaaret.
 		var sz: float = sx * (SIDE + 0.003)
 		for dz in [WS0 + 0.08, BP + 0.05, WHEEL_Z - LIP_R - 0.03]:
 			part(parent, B.boxm(Vector3(0.01, BELT - SILL - SC * 2.0 - 0.04, 0.012)), Vector3(sz, (SILL + BELT) / 2.0, dz), frame)
 		for hz in [BP - 0.12, QB - 0.2]:
-			part(parent, B.boxm(Vector3(0.03, 0.035, 0.15)), Vector3(sx * (SIDE + 0.012), 0.84, hz), bar)
+			part(parent, B.boxm(Vector3(0.03, 0.035, 0.15)), Vector3(sx * (SIDE + 0.012), 0.845, hz), bar)
 		part(parent, B.boxm(Vector3(0.1, 0.09, 0.14)), Vector3(sx * (SIDE + 0.05), BELT + 0.08, WS0 + 0.12), bar)  # peili
 		part(parent, B.boxm(Vector3(0.02, 0.07, 0.11)), Vector3(sx * (SIDE + 0.1), BELT + 0.08, WS0 + 0.12), Osat.peili())
-		for seg in [[FRONT + 0.06, -WHEEL_Z - lip_z - 0.02], [-WHEEL_Z + lip_z + 0.02, WHEEL_Z - lip_z - 0.02], [WHEEL_Z + lip_z + 0.02, BACK - 0.06]]:
-			var za: float = seg[0]
-			var zb: float = seg[1]
-			_bevel_box(parent, Vector3(0.03, 0.09, zb - za), Vector3(sx * (SIDE + 0.01), 0.62, (za + zb) / 2.0), 0.012, frame)
-			part(parent, B.boxm(Vector3(0.01, 0.01, zb - za - 0.03)), Vector3(sx * (SIDE + 0.026), 0.665, (za + zb) / 2.0), bar)
-			part(parent, B.boxm(Vector3(0.01, 0.01, zb - za - 0.03)), Vector3(sx * (SIDE + 0.026), 0.575, (za + zb) / 2.0), bar)
+		_bevel_box(parent, Vector3(0.02, 0.022, BACK - FRONT - 0.26), Vector3(sx * (SIDE + 0.004), LISTA_Y, (FRONT + BACK) / 2.0 + 0.07), 0.006, frame)
+		part(parent, B.boxm(Vector3(0.012, 0.005, BACK - FRONT - 0.28)), Vector3(sx * (SIDE + 0.006), LISTA_Y + 0.013, (FRONT + BACK) / 2.0 + 0.07), bar)
+		slab(parent, Vector3(sx * (GLASS_W / 2.0 + 0.016), top, 0.86), Vector3(sx * (GLASS_W / 2.0 + 0.016), BELT, 0.92), 0.02, 0.018, bar)  # takaoven kiinteä ikkuna
 		part(parent, B.boxm(Vector3(0.015, 0.03, 2.0 * (WHEEL_Z - LIP_R) - 0.06)), Vector3(sx * (SIDE + 0.006), SILL + 0.05, 0), bar)  # helmalista
-		part(parent, B.boxm(Vector3(0.02, 0.05, 0.1)), Vector3(sx * (SIDE + 0.004), LAMP_Y, FRONT + SC + 0.05), amber)  # sivuvilkku
 		for wz in [-WHEEL_Z, WHEEL_Z]:
 			_wheel_arch(parent, sx, SIDE, SILL, wz, ARCH_R, ARCH_Y, LIP_R, frame, body)
-	part(parent, B.cyl(0.06, 0.06, 0.012, 20), Vector3(SIDE + 0.004, 0.8, 1.95), frame, Vector3(0, 0, PI / 2.0))  # tankkiluukku
-	part(parent, B.cyl(0.054, 0.054, 0.014, 20), Vector3(SIDE + 0.005, 0.8, 1.95), body, Vector3(0, 0, PI / 2.0))
-	# Keula: korkea kromisäleikkö pystysäleineen ja tähtineen, tähti konepellin kärjessä, isot ajovalot ja vilkut.
+	# Keula (Commons: W123 1979–82, kuva edestä oikealta): leveä kromikuorinen maski, jossa vaakasäleet ja pystypalkki, tähti konepellillä,
+	# pyöreä lamppupari uurretussa kehyksessä ja kulman kiertävä vilkku.
 	var fz: float = FRONT - 0.01
-	part(parent, B.boxm(Vector3(0.4, 0.34, 0.04)), Vector3(0, LAMP_Y + 0.0, fz - 0.01), bar)  # säleikön kehys
-	part(parent, B.boxm(Vector3(0.34, 0.28, 0.04)), Vector3(0, LAMP_Y, fz - 0.013), frame)
-	for k in 9:
-		part(parent, B.boxm(Vector3(0.012, 0.28, 0.04)), Vector3(-0.16 + k * 0.04, LAMP_Y, fz - 0.016), bar)
-	part(parent, B.boxm(Vector3(0.34, 0.03, 0.04)), Vector3(0, LAMP_Y + 0.04, fz - 0.018), bar)  # vaakapalkki
-	part(parent, B.cyl(0.05, 0.05, 0.02, 24), Vector3(0, LAMP_Y + 0.04, fz - 0.035), bar, Vector3(PI / 2.0, 0, 0))  # tähti säleikössä
-	part(parent, B.cyl(0.04, 0.04, 0.022, 24), Vector3(0, LAMP_Y + 0.04, fz - 0.036), frame, Vector3(PI / 2.0, 0, 0))
-	for k in 3:
-		var sp := part(parent, B.boxm(Vector3(0.008, 0.04, 0.024)), Vector3(0, LAMP_Y + 0.04, fz - 0.037), bar)
-		sp.rotation.z = TAU * k / 3.0
-		sp.position += Vector3(-sin(TAU * k / 3.0), cos(TAU * k / 3.0), 0) * 0.02
-	var hs := Vector3(0, NOSE_Y + 0.04, FRONT + 0.06)  # seisova tähti konepellin kärjessä
-	part(parent, B.cyl(0.006, 0.006, 0.04, 6), hs - Vector3(0, 0.02, 0), bar)
-	part(parent, B.cyl(0.025, 0.025, 0.006, 20), hs + Vector3(0, 0.025, 0), bar, Vector3(PI / 2.0, 0, 0))
+	var maski := func(reuna: float, ylos: float, sade: float) -> PackedVector2Array:
+		return Muoto.pyorista(PackedVector2Array([Vector2(-0.25 + reuna, 0.585 + reuna), Vector2(0.25 - reuna, 0.585 + reuna), Vector2(0.275 - reuna, 0.90 - ylos),
+			Vector2(0, 0.912 - ylos), Vector2(-0.275 + reuna, 0.90 - ylos)]), sade, 4)
+	Osat.kehyslevy(parent, maski.call(0.0, 0.0, 0.03), maski.call(0.02, 0.048, 0.015), fz - 0.045, 0.07, bar)
+	part(parent, B.boxm(Vector3(0.52, 0.27, 0.02)), Vector3(0, 0.728, fz - 0.005), frame)
+	var rima := _mat("mb_rima", Color(0.17, 0.18, 0.2), 0.5, 0.4)
+	for k in 15:
+		part(parent, B.boxm(Vector3(0.475 + 0.00135 * k, 0.005, 0.014)), Vector3(0, 0.617 + k * 0.0165, fz - 0.02), rima)
+	for k in 5:
+		part(parent, B.boxm(Vector3(0.478 + 0.004 * k, 0.007, 0.016)), Vector3(0, 0.638 + k * 0.045, fz - 0.032), bar)
+	part(parent, B.boxm(Vector3(0.009, 0.255, 0.016)), Vector3(0, 0.73, fz - 0.034), bar)
+	part(parent, B.cyl(0.016, 0.016, 0.006, 16), Vector3(0, 0.888, fz - 0.047), rima, Vector3(PI / 2.0, 0, 0))  # merkki kuoressa
+	part(parent, B.cyl(0.005, 0.009, 0.035, 8), Vector3(0, NOSE_Y + 0.045, FRONT + 0.0), bar)
+	Osat.tahti(parent, Vector3(0, NOSE_Y + 0.095, FRONT + 0.0), 0.036, bar)  # seisova tähti
+	var uurre := _mat("mb_uurre", Color(0.46, 0.49, 0.52), 0.35, 0.28)
 	for sx in [-1.0, 1.0]:
-		part(parent, B.boxm(Vector3(0.44, 0.22, 0.02)), Vector3(sx * 0.45, LAMP_Y, fz), frame)
-		Osat.umpio(parent, Vector3(sx * 0.39, LAMP_Y, fz - 0.011), Vector2(0.3, 0.2))
-		Osat.kehys(parent, Vector3(sx * 0.45, LAMP_Y, fz - 0.008), Vector2(0.422, 0.202), 0.01, 0.026, bar)
-		part(parent, B.boxm(Vector3(0.12, 0.2, 0.02)), Vector3(sx * 0.6, LAMP_Y, fz - 0.005), amber)
-		part(parent, B.boxm(Vector3(0.45, 0.012, 0.025)), Vector3(sx * 0.45, LAMP_Y + 0.115, fz - 0.002), bar)  # valojen kromireunus
-	# Perä: kulmien vaakaurilliset takavalot (punainen, oranssi, valkoinen, punainen) ja kilpi välissä kromilistan alla.
-	part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.1, 0.012, 0.02)), Vector3(0, TAIL_Y + 0.14, BACK + 0.005), bar)
+		part(parent, B.boxm(Vector3(0.45, 0.215, 0.02)), Vector3(sx * 0.495, LAMP_Y, fz + 0.002), frame)
+		part(parent, B.boxm(Vector3(0.43, 0.2, 0.02)), Vector3(sx * 0.49, LAMP_Y, fz - 0.002), uurre)
+		for k in 9:
+			part(parent, B.boxm(Vector3(0.43, 0.011, 0.02)), Vector3(sx * 0.49, LAMP_Y - 0.088 + k * 0.022, fz - 0.006), uurre)
+		for valo: Vector2 in [Vector2(0.60, 0.168), Vector2(0.415, 0.128)]:  # (x, halkaisija): ajovalo ja sumuvalo
+			part(parent, B.cyl(valo.y / 2.0 + 0.004, valo.y / 2.0 + 0.004, 0.02, 28), Vector3(sx * valo.x, LAMP_Y, fz - 0.008), frame, Vector3(PI / 2.0, 0, 0))
+			Osat.umpio(parent, Vector3(sx * valo.x, LAMP_Y, fz - 0.0185), Vector2(valo.y, valo.y), Vector3.ZERO, true)
+			Osat.rengaslista(parent, Vector3(sx * valo.x, LAMP_Y, fz - 0.018), valo.y / 2.0 + 0.003, 0.008, bar)
+		Lasit.kulmavalo(parent, sx, SIDE, FRONT, -1.0, 0.155, 0.10, LAMP_Y, 0.205, amber, 0.05, 0.016)
+	# Perä: lista kiertää kyljistä valojen yläpuolelle; uurretut takavalot (sisältä punainen, valkoinen, punainen ja kulmassa vilkku).
+	_bevel_box(parent, Vector3(SIDE * 2.0 - 0.06, 0.022, 0.02), Vector3(0, LISTA_Y, BACK + 0.004), 0.006, frame)
+	part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.08, 0.005, 0.012)), Vector3(0, LISTA_Y + 0.013, BACK + 0.007), bar)
+	Osat.tahti(parent, Vector3(0, 0.865, BACK + 0.004), 0.034, bar)
 	for sx in [-1.0, 1.0]:
-		var lx: float = sx * 0.57
-		part(parent, B.boxm(Vector3(0.5, 0.24, 0.02)), Vector3(lx, TAIL_Y, BACK + 0.005), frame)
-		part(parent, B.boxm(Vector3(0.48, 0.06, 0.03)), Vector3(lx, TAIL_Y + 0.085, BACK + 0.01), red)
-		part(parent, B.boxm(Vector3(0.48, 0.05, 0.03)), Vector3(lx, TAIL_Y + 0.03, BACK + 0.01), amber)
-		part(parent, B.boxm(Vector3(0.48, 0.05, 0.03)), Vector3(lx, TAIL_Y - 0.025, BACK + 0.01), Osat.valolasi(Osat.KIRKAS))
-		part(parent, B.boxm(Vector3(0.48, 0.06, 0.03)), Vector3(lx, TAIL_Y - 0.083, BACK + 0.01), red)
-		for k in 6:
-			part(parent, B.boxm(Vector3(0.48, 0.004, 0.032)), Vector3(lx, TAIL_Y - 0.1 + k * 0.04, BACK + 0.012), frame)
-		part(parent, B.boxm(Vector3(0.02, 0.22, 0.08)), Vector3(sx * (SIDE + 0.004), TAIL_Y, BACK - SC - 0.04), red)
-		part(parent, B.boxm(Vector3(SC * 1.414 + 0.012, 0.22, 0.02)), Vector3(sx * (SIDE - SC / 2.0 + 0.004), TAIL_Y, BACK - SC / 2.0 + 0.004),
-			red, Vector3(0, sx * PI / 4.0, 0))
-	# Kromipuskurit mustalla kumilla, kulmat kiertävät kylkeen.
-	for bz in [FRONT - 0.035, BACK + 0.035]:
-		_bevel_box(parent, Vector3(SIDE * 2.0 + 0.04, 0.1, 0.07), Vector3(0, BUMP_Y, bz), 0.02, bar)
-		part(parent, B.boxm(Vector3(SIDE * 2.0, 0.05, 0.075)), Vector3(0, BUMP_Y, bz), frame)
-		part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.1, 0.12, 0.05)), Vector3(0, BUMP_Y - 0.11, bz - signf(bz) * 0.03), frame)  # helma
+		part(parent, B.boxm(Vector3(0.4, 0.165, 0.02)), Vector3(sx * 0.59, TAIL_Y, BACK + 0.002), frame)
+		part(parent, B.boxm(Vector3(0.335, 0.012, 0.034)), Vector3(sx * 0.565, TAIL_Y - 0.083, BACK + 0.012), frame)
+		Lasit.kulmavalo(parent, sx, SIDE, BACK, 1.0, 0.15, 0.10, TAIL_Y - 0.083, 0.012, frame, 0.05, 0.03)
+		for k in 5:
+			var ry: float = TAIL_Y - 0.06 + k * 0.03
+			part(parent, B.boxm(Vector3(0.1, 0.026, 0.034)), Vector3(sx * 0.45, ry, BACK + 0.008), red)
+			part(parent, B.boxm(Vector3(0.05, 0.026, 0.034)), Vector3(sx * 0.525, ry, BACK + 0.008), Osat.valolasi(Osat.KIRKAS))
+			part(parent, B.boxm(Vector3(0.17, 0.026, 0.034)), Vector3(sx * 0.635, ry, BACK + 0.008), red)
+			Lasit.kulmavalo(parent, sx, SIDE, BACK, 1.0, 0.15, 0.10, ry, 0.026, amber, 0.05, 0.024)
+	# Kromipuskurit, joissa musta kumilista; kulmat ovat mustaa kumia ja kiertävät kylkeen. Etupuskurin alla ilmanottoaukko.
+	for bz: float in [FRONT - 0.035, BACK + 0.035]:
+		var ulos := signf(bz)
+		_bevel_box(parent, Vector3(SIDE * 2.0 - 0.2, 0.125, 0.07), Vector3(0, BUMP_Y, bz), 0.025, bar)
+		_bevel_box(parent, Vector3(SIDE * 2.0 - 0.24, 0.042, 0.03), Vector3(0, BUMP_Y + 0.018, bz + ulos * 0.032), 0.012, frame)
 		for sx in [-1.0, 1.0]:
-			var zc: float = bz - signf(bz) * 0.15
-			_bevel_box(parent, Vector3(0.05, 0.1, 0.3), Vector3(sx * (SIDE + 0.005), BUMP_Y, zc), 0.015, bar)
-			part(parent, B.boxm(Vector3(0.055, 0.05, 0.3)), Vector3(sx * (SIDE + 0.005), BUMP_Y, zc), frame)
-	part(parent, B.cyl(0.03, 0.03, 0.08, 8), Vector3(0.5, 0.3, BACK + 0.05), bar, Vector3(PI / 2.0, 0, 0))
-	_plate(parent, Vector3(0, BUMP_Y - 0.0, FRONT - 0.08), false, plate)
-	_plate(parent, Vector3(0, TAIL_Y - 0.0, BACK + 0.02), true, plate)
+			Lasit.kulmavalo(parent, sx, SIDE + 0.004, bz + ulos * 0.012, ulos, 0.17, WHEEL_Z * -1.0 + absf(bz) - lip_z - 0.02, BUMP_Y, 0.13, frame, 0.075, 0.03)
+	part(parent, B.boxm(Vector3(1.1, 0.07, 0.03)), Vector3(0, BUMP_Y - 0.115, FRONT + 0.0), frame)
+	_pakoputki(parent, Vector3(0.5, 0.3, BACK + 0.09), 0.03)
+	_plate(parent, Vector3(0, BUMP_Y - 0.01, FRONT - 0.092), false, plate)
+	_plate(parent, Vector3(0, TAIL_Y - 0.01, BACK + 0.012), true, plate)
 	if taksi:
 		# Keltainen valaistu TAXI-kupu katon keskellä jaloillaan.
 		part(parent, B.boxm(Vector3(0.36, 0.03, 0.14)), Vector3(0, ROOF + 0.015, 0.3), frame)
@@ -2569,9 +2681,9 @@ static func mercedes(parent: Node3D, color: Color, plate := "", taksi := false) 
 			parent.add_child(l)
 	var hub := _mat("ponyvanne", Color(0.78, 0.79, 0.8), 0.5, 0.35)
 	var wheels: Array[Node3D] = []
-	for sx in [-0.79, 0.79]:  # raide 1580 (esikuva 1488/1446): pyörä ulottuu kotelon mustan levyn ulkopuolelle
+	for sx in [-1.0, 1.0]:
 		for wz in [-WHEEL_Z, WHEEL_Z]:
-			wheels.append(wheel(parent, Vector3(sx, WHEEL_R, wz), WHEEL_R, 0.175, 0, hub, 0.66, 12))
+			wheels.append(wheel(parent, Vector3(sx * (SIDE - 0.022 - 0.175 / 2.0), WHEEL_R, wz), WHEEL_R, 0.175, 0, hub, 0.66, 12))
 	return wheels
 
 
@@ -2614,7 +2726,6 @@ static func volvo(parent: Node3D, color: Color, plate := "", farmari := false) -
 	const LIP_R := ARCH_R + 0.04
 	const SC := 0.03
 	const CF := 0.035
-	const ROOF_C := 0.024
 	# Sedan: katto päättyy z 1,20, takalasi laskee tavaratilan kanteen (1,60; 1,04), kansi viettää perään 0,99:ään.
 	# Farmari: katto jatkuu z 2,20:een, takaluukun lasi lähes pysty (2,37; 0,98), takasivuikkuna takaovesta D-pilariin.
 	var ht0 := 2.20 if farmari else 1.20  # takalasin yläreuna z (katon takareuna)
@@ -2636,8 +2747,8 @@ static func volvo(parent: Node3D, color: Color, plate := "", farmari := false) -
 	var top := ROOF - ROOF_T
 	var roof_x := GLASS_W / 2.0 + 0.03  # katon alareunan x = pilarien ja sadevesilistojen ulkopinta
 	# Alakori, konepelti, pysty keula, (sedanissa viettävä tavaratilan kansi) ja peräpaneeli yhtenä viistettynä profiilina.
-	_bevel(parent, Osat.aukot(PackedVector2Array([Vector2(FRONT, SILL + CF), Vector2(FRONT + CF, SILL), Vector2(BACK - CF, SILL),
-		Vector2(BACK, SILL + CF), Vector2(BACK, tail_top - CF), Vector2(BACK - CF, tail_top), Vector2(ht1 - 0.04, ht_y),
+	_bevel(parent, Osat.aukot(PackedVector2Array([Vector2(FRONT, SILL + 0.11), Vector2(FRONT + 0.1, SILL), Vector2(BACK - 0.1, SILL),
+		Vector2(BACK, SILL + 0.11), Vector2(BACK, tail_top - CF), Vector2(BACK - CF, tail_top), Vector2(ht1 - 0.04, ht_y),
 		Vector2(ht1 - 0.04, BELT), Vector2(WS0, BELT), Vector2(FRONT + CF, NOSE_Y), Vector2(FRONT, NOSE_Y - CF)]),
 		[-WHEEL_Z, WHEEL_Z], ARCH_R, ARCH_Y), SIDE, SC, body)
 	var hood_y := func(z: float) -> float: return lerpf(NOSE_Y, BELT, (z - FRONT) / (WS0 - FRONT))
@@ -2654,17 +2765,12 @@ static func volvo(parent: Node3D, color: Color, plate := "", farmari := false) -
 		_cabin(parent, BELT, top, WS0, WS1, ht0, ht1, ht_y, GLASS_W, bar, 0.2, 1.08, 1.72, 1.1, ISTUIMET.volvo.ratti)  # hylly = tavaratilan lattia
 	else:
 		_cabin(parent, BELT, top, WS0, WS1, ht0, ht1, ht_y, GLASS_W, bar, 0.2, 1.02, 1.32, 0.48, ISTUIMET.volvo.ratti)
-	slab(parent, wf0, wf1, GLASS_W + 0.02, 0.04, win)  # tuulilasi
-	slab(parent, wr0, wr1, GLASS_W + 0.02, 0.04, win)  # takalasi
-	_bevel_box(parent, Vector3((roof_x + ROOF_C) * 2.0, ROOF_T, ht0 - WS1 + 0.04), Vector3(0, ROOF - ROOF_T / 2.0, (WS1 + ht0) / 2.0), ROOF_C, body)  # katto
+	_ohjaamo(parent, wf0, wf1, wr0, wr1, roof_x, ROOF, body, frame, win, null, 0.075)
 	# Kumilistat, sadevesilistat pilarien välissä, pyyhkimet ja konepellin takareunan ilmanottoritilä.
-	slab(parent, wr0, wr0.lerp(wr1, 0.05), GLASS_W, 0.05, frame)
-	slab(parent, wr0.lerp(wr1, 0.95), wr1, GLASS_W, 0.05, frame)
-	slab(parent, wf0.lerp(wf1, 0.95), wf1 + (wf1 - wf0).normalized() * 0.01, GLASS_W + 0.02, 0.05, frame)
 	for sx in [-1.0, 1.0]:
-		var rz0 := WS1 + 0.015
+		var rz0 := WS1 + 0.06  # katon pyöristetyn kulman takaa: pää pisti katosta läpi
 		var rz1 := ht0 - 0.04
-		part(parent, B.boxm(Vector3(0.025, 0.035, rz1 - rz0)), Vector3(sx * (roof_x - 0.0125), top + 0.005, (rz0 + rz1) / 2.0), frame)
+		part(parent, B.boxm(Vector3(0.025, 0.035, rz1 - rz0)), Vector3(sx * (roof_x - 0.010), top + 0.005, (rz0 + rz1) / 2.0), frame)
 		var wp := part(parent, B.boxm(Vector3(0.5, 0.015, 0.02)), wf0.lerp(wf1, 0.08) + Vector3(sx * 0.3 - 0.06, 0.03, 0), frame)
 		wp.rotation.z = 0.08 * sx
 	part(parent, B.boxm(Vector3(GLASS_W - 0.1, 0.012, 0.07)), Vector3(0, hood_y.call(WS0 - 0.07) + 0.006, WS0 - 0.07), frame)
@@ -2686,17 +2792,16 @@ static func volvo(parent: Node3D, color: Color, plate := "", farmari := false) -
 	for sx in [-1.0, 1.0]:
 		var fx: float = sx * (GLASS_W / 2.0 + 0.016)
 		# Pilarit katon alareunan tasossa ja yläpää katon alle (ei porrasta katon reunaan).
-		var ax: float = sx * (roof_x - 0.035)
-		slab(parent, wf0 + Vector3(ax, 0, 0), wf1 + Vector3(ax, 0, 0) + (wf1 - wf0).normalized() * 0.02, 0.07, 0.06, body)  # A-pilari
-		var ex: float = sx * (roof_x - 0.05)
-		slab(parent, wr0 + Vector3(ex, 0, 0) - hat * 0.03, wr1 + Vector3(ex, 0, 0), 0.1, 0.06, body)  # C/D-pilarin takareuna
-		_side_panel(parent, sx * (GLASS_W / 2.0 + 0.012), [Vector2(qa, top), Vector2(ht0, top), Vector2(ht1, ht_y), Vector2(ht1, BELT), Vector2(qb, BELT)], body)
+		_side_panel(parent, sx * (roof_x - 0.001), [Vector2(qa, top), Vector2(ht0, top), Vector2(ht1, ht_y), Vector2(ht1, BELT), Vector2(qb, BELT)], body)
 		# Mustat ikkunakehykset, B-pilari ja takaoven ikkunan takareuna (farmarissa leveä C-pilari).
 		part(parent, B.boxm(Vector3(0.02, 0.03, qa - WS1)), Vector3(fx, top - 0.015, (WS1 + qa) / 2.0), frame)
 		part(parent, B.boxm(Vector3(0.02, 0.03, qb - WS0)), Vector3(fx, BELT + 0.015, (WS0 + qb) / 2.0), frame)
 		slab(parent, Vector3(fx, top, qa), Vector3(fx, BELT, qb), 0.02, 0.03, frame)
 		part(parent, B.boxm(Vector3(0.05, top - BELT, 0.08)), Vector3(fx, (BELT + top) / 2.0, BP), frame)  # B-pilari
-		part(parent, B.boxm(Vector3(0.05, top - BELT, 0.09 if farmari else 0.03)), Vector3(fx, (BELT + top) / 2.0, RW + (0.03 if farmari else 0.0)), frame)
+		if farmari:
+			part(parent, B.boxm(Vector3(0.05, top - BELT, 0.09)), Vector3(fx, (BELT + top) / 2.0, RW + 0.03), frame)
+		else:  # takaoven lasin pystyjako: kiinteä kolmioikkuna takana
+			part(parent, B.boxm(Vector3(0.03, top - BELT, 0.022)), Vector3(fx, (BELT + top) / 2.0, RW - 0.17), frame)
 		# Kylki: ovisaumat, kahvat, peili, musta kylkilista vyön alla ja helmalista, merkki etulokasuojassa.
 		var sz: float = sx * (SIDE + 0.003)
 		var rear_seam: float = WHEEL_Z - LIP_R - 0.03
@@ -2718,6 +2823,7 @@ static func volvo(parent: Node3D, color: Color, plate := "", farmari := false) -
 			var za: float = end[0]
 			var zb: float = end[1]
 			_bevel_box(parent, Vector3(0.05, BUMP_H, absf(za - zb)), Vector3(sx * (SIDE + 0.005), BUMP_Y, (za + zb) / 2.0), 0.015, frame)
+			part(parent, B.boxm(Vector3(0.01, 0.014, absf(za - zb) - 0.03)), Vector3(sx * (SIDE + 0.029), BUMP_Y + BUMP_H / 2.0 - 0.036, (za + zb) / 2.0), bar)
 	part(parent, B.boxm(Vector3(0.012, 0.11, 0.13)), Vector3(SIDE + 0.004, 0.84, 1.96), frame)  # tankkiluukku oikeassa takakyljessä
 	part(parent, B.boxm(Vector3(0.014, 0.095, 0.115)), Vector3(SIDE + 0.005, 0.84, 1.96), body)
 	# Pysty keula: ajovalot, kulman ympäri kiertävät vilkut, kromikehyksinen musta pystysäleikkö, vino palkki ja merkki.
@@ -2726,17 +2832,15 @@ static func volvo(parent: Node3D, color: Color, plate := "", farmari := false) -
 		part(parent, B.boxm(Vector3(0.36, 0.19, 0.02)), Vector3(sx * 0.53, LAMP_Y, fz), frame)
 		Osat.umpio(parent, Vector3(sx * 0.53, LAMP_Y, fz - 0.011), Vector2(0.34, 0.17))
 		Osat.kehys(parent, Vector3(sx * 0.53, LAMP_Y, fz - 0.008), Vector2(0.34, 0.17), 0.008, 0.024, bar)
-		part(parent, B.boxm(Vector3(0.09, 0.17, 0.02)), Vector3(sx * (SIDE - SC - 0.045), LAMP_Y, fz - 0.005), amber)
-		part(parent, B.boxm(Vector3(SC * 1.414 + 0.012, 0.17, 0.02)), Vector3(sx * (SIDE - SC / 2.0 + 0.004), LAMP_Y, FRONT + SC / 2.0 - 0.004),
-			amber, Vector3(0, -sx * PI / 4.0, 0))  # korin pystyviisteessä
-		part(parent, B.boxm(Vector3(0.02, 0.17, 0.09)), Vector3(sx * (SIDE + 0.004), LAMP_Y, FRONT + SC + 0.045), amber)  # kyljen puolella
+		Lasit.kulmavalo(parent, sx, SIDE, FRONT, -1.0, 0.125, 0.10, LAMP_Y - 0.028, 0.115, amber)  # kulmavilkku, sen yllä kirkas parkkivalo
+		Lasit.kulmavalo(parent, sx, SIDE, FRONT, -1.0, 0.125, 0.10, LAMP_Y + 0.058, 0.055, Osat.valolasi(Osat.KIRKAS))
 	part(parent, B.boxm(Vector3(0.62, 0.22, 0.02)), Vector3(0, LAMP_Y, fz), bar)  # säleikön kehys
 	part(parent, B.boxm(Vector3(0.58, 0.18, 0.02)), Vector3(0, LAMP_Y, fz - 0.004), frame)
 	var slat := _mat("saabsale", Color(0.2, 0.2, 0.21), 0.3, 0.5)
 	for k in 13:
 		part(parent, B.boxm(Vector3(0.012, 0.17, 0.02)), Vector3(-0.27 + k * 0.045, LAMP_Y, fz - 0.007), slat)
 	var diag := part(parent, B.boxm(Vector3(0.66, 0.02, 0.02)), Vector3(0, LAMP_Y, fz - 0.012), bar)
-	diag.rotation.z = 0.3  # vino palkki rautamerkin halki
+	diag.rotation.z = -0.3  # vino palkki rautamerkin halki: edestä katsottuna vasemmasta alakulmasta oikeaan yläkulmaan
 	part(parent, B.cyl(0.04, 0.04, 0.02, 20), Vector3(0.0, LAMP_Y, fz - 0.016), bar, Vector3(PI / 2.0, 0, 0))
 	part(parent, B.cyl(0.03, 0.03, 0.02, 20), Vector3(0.0, LAMP_Y, fz - 0.019), _mat("saabsininen", Color(0.08, 0.2, 0.55), 0.2, 0.4), Vector3(PI / 2.0, 0, 0))
 	# Perä: sedanissa vaakaurilliset takavalot kulmissa ja kilpi välissä, farmarissa korkeat valot D-pilareissa ja kilpi luukussa.
@@ -2757,22 +2861,20 @@ static func volvo(parent: Node3D, color: Color, plate := "", farmari := false) -
 	else:
 		part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.1, 0.26, 0.02)), Vector3(0, tail_y, BACK + 0.005), frame)
 		for sx in [-1.0, 1.0]:
-			part(parent, B.boxm(Vector3(0.44, 0.09, 0.03)), Vector3(sx * 0.6, tail_y + 0.07, BACK + 0.01), red)  # ulkoreuna viisteeseen asti
-			part(parent, B.boxm(Vector3(0.44, 0.06, 0.03)), Vector3(sx * 0.6, tail_y, BACK + 0.01), amber)
-			part(parent, B.boxm(Vector3(0.44, 0.07, 0.03)), Vector3(sx * 0.6, tail_y - 0.07, BACK + 0.01), red)
-			part(parent, B.boxm(Vector3(0.12, 0.06, 0.032)), Vector3(sx * 0.42, tail_y - 0.07, BACK + 0.012), Osat.valolasi(Osat.KIRKAS))
-			for k in 5:
-				part(parent, B.boxm(Vector3(0.44, 0.004, 0.032)), Vector3(sx * 0.6, tail_y - 0.09 + k * 0.045, BACK + 0.012), frame)  # urat
-			part(parent, B.boxm(Vector3(0.02, 0.22, 0.08)), Vector3(sx * (SIDE + 0.004), tail_y, BACK - SC - 0.04), red)  # kulman ympäri
-			part(parent, B.boxm(Vector3(SC * 1.414 + 0.012, 0.22, 0.02)), Vector3(sx * (SIDE - SC / 2.0 + 0.004), tail_y, BACK - SC / 2.0 + 0.004),
-				red, Vector3(0, sx * PI / 4.0, 0))  # korin pystyviisteessä
+			# Kuusi ruutua (Commons: Volvo 240 GL takaa): ylhäällä vilkku kulman ympäri, punainen, punainen; alhaalla punainen, valkoinen, punainen.
+			var kirkas := Osat.valolasi(Osat.KIRKAS)
+			Lasit.kulmavalo(parent, sx, SIDE, BACK, 1.0, 0.16, 0.09, tail_y + 0.058, 0.108, amber, 0.035, 0.024)
+			Lasit.kulmavalo(parent, sx, SIDE, BACK, 1.0, 0.16, 0.09, tail_y - 0.058, 0.108, red, 0.035, 0.024)
+			for ru: Array in [[0.585, 0.058, red], [0.455, 0.058, red], [0.585, -0.058, kirkas], [0.455, -0.058, red]]:
+				part(parent, B.boxm(Vector3(0.122, 0.108, 0.034)), Vector3(sx * ru[0], tail_y + ru[1], BACK + 0.007), ru[2])
 	# Isot mustat puskurit, pakoputki.
 	for bz in [FRONT - 0.03, BACK + 0.03]:
 		_bevel_box(parent, Vector3(SIDE * 2.0 + 0.06, BUMP_H, 0.16), Vector3(0, BUMP_Y, bz), 0.035, frame)
-	part(parent, B.cyl(0.03, 0.03, 0.08, 8), Vector3(-0.45, 0.28, BACK + 0.08), bar, Vector3(PI / 2.0, 0, 0))
+		part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.02, 0.014, 0.012)), Vector3(0, BUMP_Y + BUMP_H / 2.0 - 0.036, bz + signf(bz) * 0.079), bar)  # kromilista
+	_pakoputki(parent, Vector3(-0.45, 0.28, BACK + 0.12), 0.03)
 	_plate(parent, Vector3(0, BUMP_Y, FRONT - 0.115), false, plate)
 	_plate(parent, Vector3(0, 0.82 if farmari else tail_y - 0.0, BACK + 0.02), true, plate)
-	_merge_parts(parent, first, "volvo/" + color.to_html() + ("/farmari" if farmari else ""), Muoto.mitat({"avain": "volvo" + ("/farmari" if farmari else ""), "kylki": SIDE, "vyo": BELT, "katto": ROOF, "lasi_x": GLASS_W / 2.0,
+	_merge_parts(parent, first, "volvo2/" + color.to_html() + ("/farmari" if farmari else ""), Muoto.mitat({"avain": "volvo" + ("/farmari" if farmari else ""), "kylki": SIDE, "vyo": BELT, "katto": ROOF, "lasi_x": GLASS_W / 2.0,
 		"vyo_x": 0.755, "katto_x": 0.645, "keula": FRONT, "pera": BACK, "tl0": WS0, "tl1": WS1, "hl0": ht0, "hl1": ht1}))
 	var badge := Label3D.new()
 	badge.text = "VOLVO"
@@ -2785,7 +2887,7 @@ static func volvo(parent: Node3D, color: Color, plate := "", farmari := false) -
 	parent.add_child(badge)
 	var hub := _mat("ponyvanne", Color(0.78, 0.79, 0.8), 0.5, 0.35)
 	var wheels: Array[Node3D] = []
-	for sx in [-0.755, 0.755]:  # raide 1510 (esikuva 1430/1360): pyörä ulottuu kotelon mustan levyn ulkopuolelle
+	for sx in [-1.0, 1.0]:
 		for wz in [-WHEEL_Z, WHEEL_Z]:
-			wheels.append(wheel(parent, Vector3(sx, WHEEL_R, wz), WHEEL_R, 0.185, 0, hub, 0.7, 10))
+			wheels.append(wheel(parent, Vector3(sx * (SIDE - 0.022 - 0.185 / 2.0), WHEEL_R, wz), WHEEL_R, 0.185, 0, hub, 0.7, 10))
 	return wheels

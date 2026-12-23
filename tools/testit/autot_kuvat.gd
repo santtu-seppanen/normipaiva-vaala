@@ -1,7 +1,7 @@
 extends Node3D
 ## Kaikki henkilöautomallit rivissä (vehicles.gd saab, saab poliisi, lada, volvo sedan ja farmari, civic, taksi, Santun pony ja pakettiauto Hiace): kuva vinosti
 ## edestä, sivulta ja takaa. Ajo: tools/testit/aja.sh tscn tools/testit/autot_kuvat.tscn
-## --jokainen: jokainen ajoneuvo yksin läheltä (<nimi>_etu, _sivu, _taka, _nokka) pelin MSAA:lla; --auto=<nimi>[,<nimi>] vain ne.
+## --jokainen: jokainen ajoneuvo yksin läheltä (<nimi>_etu, _sivu, _taka, _nokka, _katto) pelin MSAA:lla; --auto=<nimi>[,<nimi>] vain ne.
 
 const Vehicles := preload("res://scripts/vehicles.gd")
 const B := preload("res://scripts/build.gd")
@@ -77,8 +77,7 @@ func _shot(name: String, from: Vector3, to: Vector3, fov := 40.0) -> void:
 	cam.look_at_from_position(from, to)
 	for i in 2:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")
+	await load("res://tools/testit/ruutu.gd").kuva(self, out + "/" + name + ".png")
 	print("AUTOT_KUVAT kuva " + out + "/" + name + ".png")
 
 
@@ -143,7 +142,7 @@ func _autot() -> Dictionary:
 			cs.free(), 7.0],
 		"rekka": [func(n: Node3D): load("res://scripts/rekka.gd").rakenna(n, Color(0.75, 0.12, 0.1)), 15.0],
 		"bussi": [func(n: Node3D): load("res://scripts/linja_auto.gd").build(n, Color(0.95, 0.95, 0.93), Color(0.75, 0.1, 0.1),
-			Color(0.95, 0.6, 0.1), "KAJAANI", "KAJ-412", true, false), 12.0],
+			Color(0.95, 0.6, 0.1), "KAJAANI", "KAJ-412", true), 12.0],
 		"kirjastoauto": [func(n: Node3D):
 			var ka: Node3D = load("res://scripts/kirjastoauto.gd").new()  # ei puuhun: vain kori
 			ka._model = n
@@ -176,6 +175,8 @@ func _jokainen() -> void:
 		await _shot(nimi + "_sivu", kesk + Vector3(-1.45, 0.12, 0.0) * k, kesk, 40.0)
 		await _shot(nimi + "_taka", kesk + Vector3(0.75, 0.3, 1.0) * k, kesk, 40.0)
 		await _shot(nimi + "_nokka", kesk + Vector3(-0.3, 0.12, -0.78) * k, kesk + Vector3(0, 0, -0.33) * k, 32.0)
+		if k < 6.0:  # pilarien ja katon kulmat ja ikkunalistat
+			await _shot(nimi + "_katto", Vector3(-2.3, 1.85, 0.3), Vector3(-0.6, 1.25, 0.3), 50.0)
 		n.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()

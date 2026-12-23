@@ -12,7 +12,7 @@ const LASI := preload("res://shaders/auto_lasi.gdshader")
 const MAALI := preload("res://shaders/auto_maali.gdshader")
 
 const PUNAINEN := Color(0.62, 0.012, 0.03)
-const ORANSSI := Color(0.80, 0.25, 0.015)
+const ORANSSI := Color(0.93, 0.46, 0.03)  # meripihka
 const KIRKAS := Color(0.86, 0.87, 0.85)
 
 static var _mats := {}
@@ -117,7 +117,7 @@ static func umpio(parent: Node3D, kesk: Vector3, koko: Vector2, rot := Vector3.Z
 		for i in ny:
 			for k in n:
 				var a := i * (n + 1) + k
-				_nelio(st, a, a + 1, a + n + 1, a + n + 2)
+				_nelio(st, a, a + n + 1, a + 1, a + n + 2)  # säde ensin, kulma sitten: etupinta -Z:aan
 	else:
 		for j in ny + 1:
 			for i in nx + 1:
@@ -143,6 +143,66 @@ static func kehys(parent: Node3D, kesk: Vector3, aukko: Vector2, lev: float, syv
 	for s: float in [-1.0, 1.0]:
 		_osa(parent, B.boxm(Vector3(aukko.x + lev * 2.0, lev, syv)), mat, xf * Transform3D(Basis(), Vector3(0, s * (aukko.y + lev) / 2.0, 0)))
 		_osa(parent, B.boxm(Vector3(lev, aukko.y, syv)), mat, xf * Transform3D(Basis(), Vector3(s * (aukko.x + lev) / 2.0, 0, 0)))
+
+
+## Rengas pystytasossa (XY): pyöreän valon kromireunus tai merkin kehä. r = keskisäde, paksu = langan paksuus.
+static func rengaslista(parent: Node3D, kesk: Vector3, r: float, paksu: float, mat: Material) -> void:
+	var m := TorusMesh.new()
+	m.inner_radius = r - paksu / 2.0
+	m.outer_radius = r + paksu / 2.0
+	m.rings = 28
+	m.ring_segments = 6
+	_osa(parent, m, mat, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), kesk))
+
+
+## Kolmisakarainen tähti kehässä pystytasossa (XY).
+static func tahti(parent: Node3D, kesk: Vector3, r: float, mat: Material) -> void:
+	rengaslista(parent, kesk, r, r * 0.16, mat)
+	for k in 3:
+		var a := TAU * k / 3.0
+		var suunta := Vector3(-sin(a), cos(a), 0.0)
+		_osa(parent, B.cyl(r * 0.03, r * 0.15, r * 0.95, 6), mat, Transform3D(Basis(Vector3.BACK, a), kesk + suunta * r * 0.47))
+
+
+## Kehys kahden monikulmion (x, y; yhtä monta pistettä vastapäivään) välissä, etupinta -Z:aan tasossa z ja syvyys syv: maskin kuori.
+static func kehyslevy(parent: Node3D, ulko: PackedVector2Array, sisa: PackedVector2Array, z: float, syv: float, mat: Material,
+		xf := Transform3D.IDENTITY) -> void:
+	const V := 0.007
+	var n := ulko.size()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var kesk := Vector2.ZERO
+	for p in sisa:
+		kesk += p / n
+	var nelio := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, ulos: Vector3) -> void:
+		var nr := (b - a).cross(c - a).normalized()
+		if nr.dot(ulos) < 0.0:
+			nr = -nr
+		for t: Array in [[a, b, c], [a, c, d]]:
+			if (t[1] - t[0]).cross(t[2] - t[0]).dot(nr) > 0.0:
+				t = [t[0], t[2], t[1]]
+			for p: Vector3 in t:
+				st.set_normal(nr)
+				st.set_uv(Vector2(p.x + p.z, p.y))
+				st.add_vertex(p)
+	for i in n:
+		var j := (i + 1) % n
+		var os := (ulko[i] + ulko[j]) / 2.0 - kesk
+		var e := (ulko[j] - ulko[i]).normalized()
+		var uo := Vector2(e.y, -e.x) * signf(Vector2(e.y, -e.x).dot(os))
+		var ua := ulko[i].move_toward(kesk, V)
+		var ub := ulko[j].move_toward(kesk, V)
+		var sa := sisa[i].move_toward(kesk, -V)
+		var sb := sisa[j].move_toward(kesk, -V)
+		var ulos := Vector3(uo.x, uo.y, 0)
+		nelio.call(Vector3(ua.x, ua.y, z), Vector3(ub.x, ub.y, z), Vector3(sb.x, sb.y, z), Vector3(sa.x, sa.y, z), Vector3.FORWARD)
+		nelio.call(Vector3(ulko[i].x, ulko[i].y, z + V), Vector3(ulko[j].x, ulko[j].y, z + V), Vector3(ub.x, ub.y, z), Vector3(ua.x, ua.y, z), ulos + Vector3.FORWARD)
+		nelio.call(Vector3(ulko[i].x, ulko[i].y, z + V), Vector3(ulko[j].x, ulko[j].y, z + V), Vector3(ulko[j].x, ulko[j].y, z + syv), Vector3(ulko[i].x, ulko[i].y, z + syv), ulos)
+		nelio.call(Vector3(sisa[i].x, sisa[i].y, z + V), Vector3(sisa[j].x, sisa[j].y, z + V), Vector3(sb.x, sb.y, z), Vector3(sa.x, sa.y, z), -ulos + Vector3.FORWARD)
+		nelio.call(Vector3(sisa[i].x, sisa[i].y, z + V), Vector3(sisa[j].x, sisa[j].y, z + V), Vector3(sisa[j].x, sisa[j].y, z + syv), Vector3(sisa[i].x, sisa[i].y, z + syv), -ulos)
+	st.index()
+	st.generate_tangents()
+	_osa(parent, st.commit(), mat, xf)
 
 
 # --- Pyöränaukot ---

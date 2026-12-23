@@ -49,8 +49,7 @@ func _ready() -> void:
 			box.open("Kauppa-auton Eila", Color(0.5, 0.75, 1.0), t[1], t[2], t[3])
 		for i in 4:
 			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(out.path_join("pi_%s.png" % t[0]))
+		await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join("pi_%s.png" % t[0]))
 		_tarkista(box, t[0])
 	box.say_lines(["Eka rivi.", pitka], lyhyt)
 	for i in 4:

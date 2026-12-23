@@ -94,7 +94,7 @@ func run() -> void:
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--shot="):
 				path = a.substr(7).replace(".png", "_zabuki.png")
-		get_viewport().get_texture().get_image().save_png(path)
+		(await load("res://tools/testit/ruutu.gd").otos(self)).save_png(path)
 		print("PARKIT kuva " + path)
 	# Zabuki joka suunnasta perjantai-iltana (Pentin auto parkissa): kuvat _zabuki_<suunta>.
 	if vl._zabuki != Vector3.INF:
@@ -125,6 +125,6 @@ func run() -> void:
 			for a in OS.get_cmdline_user_args():
 				if a.begins_with("--shot="):
 					path3 = a.substr(7).replace(".png", "_zabuki_%s.png" % v[0])
-			get_viewport().get_texture().get_image().save_png(path3)
+			(await load("res://tools/testit/ruutu.gd").otos(self)).save_png(path3)
 			print("PARKIT kuva " + path3)
 	print("PARKIT valmis, %d vikaa" % vikoja)

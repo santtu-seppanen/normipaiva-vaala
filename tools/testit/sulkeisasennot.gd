@@ -104,8 +104,7 @@ func _shot(tiedosto: String, kohde: Vector3, suunta: Vector3, matka: float, fov:
 	cam.fov = fov
 	cam.look_at_from_position(kohde + suunta.normalized() * matka, kohde, Vector3.UP if absf(suunta.normalized().y) < 0.95 else Vector3(0, 0, -1))
 	await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out.path_join(tiedosto + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(tiedosto + ".png"))
 
 
 ## Kuvat hahmon omassa suunnassa (etu = hahmon edestä), jotta käännösten ja marssin kuvat ovat vertailukelpoisia.

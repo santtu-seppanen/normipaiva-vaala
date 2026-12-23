@@ -20,7 +20,7 @@ func _vika(t: String) -> void:
 func _kuva(nimi: String) -> void:
 	if shot_dir == "" or DisplayServer.get_name() == "headless":
 		return
-	get_viewport().get_texture().get_image().save_png(shot_dir.path_join(nimi + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, shot_dir.path_join(nimi + ".png"))
 
 
 ## Kohtauksen hahmot (Looks.make -> character.gd) kohtauksen esineiden alta.

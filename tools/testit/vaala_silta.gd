@@ -30,8 +30,7 @@ func _shot(tag: String, from: Vector3, to: Vector3) -> void:
 	cam.current = true
 	for i in 6:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out + "/%s.png" % tag)
+	await load("res://tools/testit/ruutu.gd").kuva(self, out + "/%s.png" % tag)
 
 
 func _run() -> void:

@@ -57,6 +57,5 @@ func _shot(name: String, from: Vector3, to: Vector3, fov := 50.0) -> void:
 	cam.look_at_from_position(from, to)
 	for i in 2:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(name + ".png"))
 	print("kuva ", name)

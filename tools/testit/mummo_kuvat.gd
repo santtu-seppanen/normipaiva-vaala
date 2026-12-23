@@ -94,8 +94,7 @@ func _run() -> void:
 			cam.look_at_from_position(mid + side * 3.6 + Vector3(0, 0.6, 0), mid + Vector3(0, 1.2, 0))
 		await get_tree().process_frame
 		if shots < marks.size() and m._swing_t >= marks[shots]:
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(out.path_join("huitaisu_%d.png" % shots))
+			await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join("huitaisu_%d.png" % shots))
 			await _keppi_lahelta(shots)
 			shots += 1
 	print("HUITAISU jää paikalleen: kuoli=%d kylkeen=%d kuvia=%d" % [killed[0], hits[0], shots])
@@ -154,5 +153,4 @@ func _shot(name: String, from: Vector3, to: Vector3, fov := 50.0) -> void:
 	cam.current = true
 	for i in 4:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
+	await load("res://tools/testit/ruutu.gd").kuva(self, out.path_join(name + ".png"))
