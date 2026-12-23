@@ -201,9 +201,9 @@ func _yksi_ilta(kuvat: bool, tapa: String) -> void:
 	await _ruudut(20)
 	_ok(main.siitari_int.lavalla.size() == 2 and _o.peli._title == "Suo on hiljaa", "kolme miestä lavalla ja oma laulu")
 	if kuvat:
-		await _odota(func() -> bool: return _o.peli._t > 6.0, 20.0)
+		await _odota(func() -> bool: return _o.peli.laulu._t > 8.0, 20.0)
 		await _kuva("tu_karaoke")
-	_o.peli._finish()
+	_o.peli.laulu._lopeta()
 	_ok(await _odota(func() -> bool: return _o.rata != null and _o.peli != null, 90.0), "yögolf alkaa")
 	await _ruudut(10)
 	var g: Node3D = _o.peli
