@@ -895,6 +895,8 @@ func _ready() -> void:
 	_setup_environment()
 	_humala_fx = HumalaFx.new()
 	add_child(_humala_fx)
+	if OS.get_environment("NYKIMISVAHTI") != "":  # testi: kameran nykäykset lokiin (docs/kehitys.md)
+		add_child(load("res://tools/testit/nykimisvahti.gd").new())
 	# Latausruutu: maailma rakennetaan vaiheittain, ja ruutu päivittyy vaiheiden välissä (selaimessa rakennus kestää).
 	# Testiajot (--shot) rakentavat kaiken kerralla ilman ruudunpäivityksiä kuten ennenkin.
 	var loading := true

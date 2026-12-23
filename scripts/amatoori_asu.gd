@@ -26,6 +26,25 @@ const LINSSI := Color(0.05, 0.06, 0.055)
 ## Liivi: ulkopinta ja vuori ihosta (m). Stringi: nauha ja pussin pohja, pussin kupu (PUSSI_D) lisää.
 const LIIVI_ULKO := 0.009
 const LIIVI_SISA := 0.004
+# Avonainen liivi omien housujen päällä (liivi): helma HELMA_VYO vyötärön yläreunan alla, ja helmassa liivi on
+# HELMA_VALJA irti ihosta (housujen pinta on 11 mm ihosta, vuori jää sen päälle), väljyys loppuu HELMA_NOUSU:n matkalla.
+const HELMA_VYO := 0.022
+const HELMA_VALJA := 0.0105
+const HELMA_NOUSU := 0.07
+const HELMA_ETU := 0.028  # helma nousee edessä vyötärön yläpuolelle: istuessa ja juostessa reisi ei osu siihen
+const KADENTIE := 0.185  # kädentien syvyys olkanivelestä alas
+# Kultanapit: neljä kummassakin etureunassa, säde, etäisyys etuaukon reunasta (x), alimman korkeus helmasta ja väli.
+const KULTA := Color(1.0, 0.74, 0.3)
+const KULTA_TUMMA := Color(0.5, 0.28, 0.07)  # patina kohokuvion ympärillä
+const NAPPI_R := 0.0105
+const NAPPI_REUNA := 0.0225
+const NAPPI_ALIN := 0.053  # rinnan alla oleva taite (y noin 1,25) jää kolmannen ja neljännen napin väliin
+const NAPPI_VALI := 0.068
+const NAPPI_N := 4
+const TASKUNAPPI := Vector3(0.163, 1.1305, 0.72)  # läpän kärki kuviokartassa (x, y) ja napin koko isoihin verrattuna
+const KARTTA_HELMA := 1.0368
+const KARTTA_NISKA := 1.5336
+const KARTTA_OLKA := 0.1891
 const STRINGI_ULKO := 0.0032
 const STRINGI_SISA := 0.0008
 const PUSSI_D := 0.04
@@ -95,6 +114,28 @@ static func pue(c: Node3D) -> Array:
 	out.append(_skinned(c, "Munakuppistringi", meshes.stringi))
 	c.set_meta("amatoori_asu", true)
 	return out
+
+
+## Pelkkä avonainen nahkaliivi asun värillä vari (look.vest_open: pelaajan nahkaliiviasu ja Pentti, character.gd
+## _setup_mpfb): sama leikkaus kuin esiintymisasussa, mutta alla omat housut. Iho painetaan sisään vain liivin alla.
+static func liivi(c: Node3D, vari: Color) -> MeshInstance3D:
+	var L := _landmarks(c)
+	L["vain_liivi"] = true
+	for mi in c.skeleton.get_children():  # helma roikkuu housujen vyötärön päällä
+		if mi is MeshInstance3D and mi.visible and String(mi.name).begins_with("Pants_"):
+			L["vyo"] = (mi as MeshInstance3D).mesh.get_aabb().end.y
+			L["hem"] = float(L.vyo) - HELMA_VYO
+	var key := "%s/%s/liivi %s %.3f" % [c.get("_mpfb_kind"), c.body_mi.mesh.get_rid(), vari.to_html(), L.get("vyo", 0.0)]
+	if not Lukko.on(_cache, key):
+		var w := _smooth_weights(c.body_mi.mesh, L)
+		var m := _vest_mesh(c.body_mi.mesh, L, w)
+		m.surface_set_material(0, _liivimateriaali(vari, L))
+		m.surface_set_material(1, _kultamateriaali())
+		Lukko.aseta(_cache, key, {"liivi": m, "painot": w})
+	var osat: Dictionary = Lukko.hae(_cache, key)
+	_inset_body(c, L, key, osat.painot)
+	c.set_meta("asu_L", L)
+	return _skinned(c, "Nahkaliivi", osat.liivi)
 
 
 static func _mat(vest: bool) -> ShaderMaterial:
@@ -174,6 +215,8 @@ static func _inset_body(c: Node3D, L: Dictionary, key: String, w: Array) -> void
 ## stringin ulkopuolella IHO_REUNA vähenee nollaan REUNA_LEVEYS:n matkalla: tiukka nauha painaa vierestä ihoa, joten
 ## nivustaipeen ja lonkan poimu ei nouse nauhan reunan yli. Reunan rako peittyy nauhan reunapinnalla (commit edge_drop).
 static func _iho_d(p: Vector3, L: Dictionary) -> float:
+	if L.has("vain_liivi"):
+		return IHO_LIIVI * smoothstep(0.004, 0.03, _vest_f(p, L))
 	var tf := _thong_f(p, L)
 	var r := _reuna_d(p, L)
 	var dt := 0.0
@@ -223,7 +266,7 @@ static func _smooth_weights(src: Mesh, L: Dictionary) -> Array:
 		if canon[i] != i or absf(V[i].x) > 0.26 or V[i].y < float(L.yb) - 0.1 or V[i].y > float(L.N) + 0.06:
 			continue
 		var sv := 1.0 - smoothstep(0.0, PAINO_KAISTA, absf(_vest_f(V[i], L)))
-		var st := 1.0 - smoothstep(0.0, PAINO_KAISTA, absf(_thong_f(V[i], L)))
+		var st := 0.0 if L.has("vain_liivi") else 1.0 - smoothstep(0.0, PAINO_KAISTA, absf(_thong_f(V[i], L)))
 		s[i] = maxf(sv, st)
 		if s[i] > 0.0:
 			slot[i] = band.size()
@@ -326,6 +369,28 @@ static func _materials(mesh: ArrayMesh, vest: bool) -> void:
 		mesh.surface_set_material(s, cm)
 
 
+## Liivin nahka (shaders/nahkaliivi.gdshader) ja kuviokartta (tools/liivi/kuvio.py). Kartta on piirretty m_heavy-rungon
+## mitoilla (helma 1,0368, niska 1,5336, olkanivel 0,1891 m): muilla rungoilla se venytetään helman ja niskan väliin.
+static func _liivimateriaali(vari: Color, L: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/nahkaliivi.gdshader")
+	m.set_shader_parameter("nahka", vari)
+	m.set_shader_parameter("tumma", vari.darkened(0.32))
+	m.set_shader_parameter("kuvio", load("res://assets/characters/nahkaliivi_kuvio.png"))
+	var ky := (KARTTA_NISKA - KARTTA_HELMA) / (float(L.N) - float(L.hem))
+	m.set_shader_parameter("kartta_mitta", Vector3(KARTTA_OLKA / float(L.sx), ky, KARTTA_HELMA - float(L.hem) * ky))
+	return m
+
+
+static func _kultamateriaali() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.metallic = 0.9
+	m.roughness = 0.24
+	return m
+
+
 ## Vartalon mitat lepoasennossa (verkon avaruus): luiden paikat ja haaran alin kohta verkosta.
 static func _landmarks(c: Node3D) -> Dictionary:
 	var sk: Skeleton3D = c.skeleton
@@ -354,6 +419,8 @@ static func _landmarks(c: Node3D) -> Dictionary:
 
 ## Liivin alue: helma, kaula-aukko, etuaukko ja kädentiet (f > 0 = liiviä, arvot noin metreinä).
 static func _vest_f(p: Vector3, L: Dictionary) -> float:
+	if L.has("vain_liivi"):
+		return _avoliivi_f(p, L)
 	var x := absf(p.x)
 	var f_hem: float = p.y - float(L.hem)
 	var f_top: float = float(L.N) - p.y
@@ -367,6 +434,39 @@ static func _vest_f(p: Vector3, L: Dictionary) -> float:
 	var f_arm := maxf(float(L.ax) - x, (sqrt(dy * dy + dz * dz) - 1.0) * 0.1)
 	var f_arm2: float = maxf(float(L.ax2) - x, (float(L.sy) - 0.06) - p.y)  # olkasauma ei ulotu olkapään päälle
 	return minf(minf(minf(f_hem, f_top), minf(f_neck, f_open)), minf(f_arm, f_arm2))
+
+
+## Avonaisen liivin leikkaus: helma, pyöreä kaula-aukko, joka jatkuu loivasti levenevänä etureunana helmaan, ja
+## U-muotoinen kädentie (olkapäällä kapea, kainalon alla pyöreä pohja). Kulmat pyöristetään (_smin), ettei olkapäille
+## jää teräviä siivekkeitä.
+static func _avoliivi_f(p: Vector3, L: Dictionary) -> float:
+	var x := absf(p.x)
+	var f_hem: float = p.y - float(L.hem) - HELMA_ETU * smoothstep(0.03, 0.15, p.z)
+	var f_top: float = float(L.N) - p.y
+	var ell := sqrt(pow(p.x / 0.08, 2.0) + pow((p.z - float(L.nz)) / 0.074, 2.0)) - 1.0
+	var f_neck := maxf(ell * 0.075, (float(L.N) - 0.075) - p.y)
+	var f_open := 1.0
+	if p.z > float(L.open_z):
+		f_open = x - _aukko_x(p.y, L)
+	# Kädentien reuna: olkapäällä 2,2 cm olkanivelestä sisään, rinnan kohdalla 4,5 cm (edessä enemmän kuin takana).
+	var u := smoothstep(float(L.sy) - 0.13, float(L.sy) + 0.04, p.y)
+	var sisa := lerpf(0.055 if p.z > float(L.sz) else 0.048, 0.036, u)
+	var f_arm := _smax(float(L.sx) - sisa - x, float(L.sy) - KADENTIE - p.y, 0.05)
+	return _smin(_smin(minf(f_hem, f_top), minf(f_neck, f_open), 0.03), f_arm, 0.02)
+
+
+## Avonaisen liivin etuaukon puolileveys korkeudella y: rinnalla kapein, helmaa kohti levenee.
+static func _aukko_x(y: float, L: Dictionary) -> float:
+	return lerpf(0.092, 0.052, smoothstep(float(L.hem), float(L.hem) + 0.3, y))
+
+
+static func _smin(a: float, b: float, k: float) -> float:
+	var h := maxf(k - absf(a - b), 0.0) / k
+	return minf(a, b) - h * h * k * 0.25
+
+
+static func _smax(a: float, b: float, k: float) -> float:
+	return -_smin(-a, -b, k)
 
 
 ## Pussin puolileveys pisteessä p (kulma al astetta haaran keskuksesta: 0 = alas, + = eteen, - = taakse; haaran
@@ -418,10 +518,15 @@ static func _pouch_push(p: Vector3, _n: Vector3, d: float, L: Dictionary) -> Vec
 static func _vest_mesh(src: Mesh, L: Dictionary, w: Array) -> ArrayMesh:
 	var k := Kuori.new()
 	k.build(src, func(p: Vector3) -> float: return _vest_f(p, L), 1, w)
+	if L.has("vyo"):
+		k.pingota(float(L.vyo) + HELMA_NOUSU)
+		k.loysaa(func(p: Vector3) -> float: return HELMA_VALJA * (1.0 - smoothstep(float(L.vyo) + 0.004, float(L.vyo) + HELMA_NOUSU, p.y)))
 	# Reunassa paksumpi kantti (1,2 cm).
 	var mesh := k.commit(func(_p: Vector3, d: float) -> float:
 		return LIIVI_ULKO + 0.003 * (1.0 - smoothstep(0.0, 0.012, d)),
 		LIIVI_SISA, Callable(), Callable())
+	if L.has("vain_liivi"):
+		return _kultanapit(k, mesh, L)
 	# Painonapit etukappaleiden reunoissa (kromi): kolme kummallakin puolella, 2 cm reunasta.
 	var studs := SurfaceTool.new()
 	studs.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
@@ -435,6 +540,96 @@ static func _vest_mesh(src: Mesh, L: Dictionary, w: Array) -> ArrayMesh:
 	mesh = studs.commit(mesh)
 	mesh.set_meta("paksuus", k.thick)
 	return mesh
+
+
+## Avonaisen liivin kultanapit etureunoissa: jokainen haetaan pinnan kolmioista tarkasti riviin (ei lähimpään
+## pisteeseen), ja nappi istuu pinnan suuntaisena tähden kärki ylöspäin.
+static func _kultanapit(k: Kuori, mesh: ArrayMesh, L: Dictionary) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nappi := _nappi_verkko()
+	for s: float in [-1.0, 1.0]:
+		for i in NAPPI_N:
+			var y := float(L.hem) + NAPPI_ALIN + NAPPI_VALI * i
+			var x := _aukko_x(y, L) + NAPPI_REUNA
+			var paikka: Array = k.pinnalta(func(p: Vector3, _d: float) -> float:
+				return absf(p.y - y) + absf(absf(p.x) - x) + (0.0 if p.z > 0.05 and signf(p.x) == s else 10.0), y, 0.03)
+			if not paikka.is_empty():
+				k.add_nappi(st, nappi, paikka, 1.0)
+		var ty := float(L.hem) + (TASKUNAPPI.y - KARTTA_HELMA) * (float(L.N) - float(L.hem)) / (KARTTA_NISKA - KARTTA_HELMA)
+		var tasku: Array = k.pinnalta(func(p: Vector3, _d: float) -> float:
+			return absf(p.y - ty) + absf(atan2(absf(p.x), p.z - 0.02) * 0.15 - TASKUNAPPI.x) + (0.0 if signf(p.x) == s else 10.0), ty, 0.03)
+		if not tasku.is_empty():
+			k.add_nappi(st, nappi, tasku, TASKUNAPPI.z)
+	mesh = st.commit(mesh)
+	mesh.set_meta("paksuus", k.thick)
+	return mesh
+
+
+## Kultanapin verkko (y = ulos pinnasta, +z = ylös, m): pyöreä punottu köysireunus, sen sisällä tummempi kupera pohja,
+## pohjalla viistotahkoinen viisisakarainen tähti ja sakaroiden väleissä helmet. Palauttaa [pisteet, normaalit, värit]
+## kolmioittain.
+static func _nappi_verkko() -> Array:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var R := NAPPI_R
+	var seg := 48
+	# Poikkileikkaus ulkoa keskelle: [säde (R:stä), korkeus m, köyden punonnan voima, kulta 0..1]
+	var prof := [[0.96, -0.0065, 0.0, 0.3], [1.0, 0.0010, 0.3, 0.6], [0.985, 0.0026, 1.0, 1.0], [0.92, 0.0034, 1.0, 1.0], [0.84, 0.0031, 1.0, 0.9],
+		[0.79, 0.0021, 0.0, 0.0], [0.7, 0.0022, 0.0, 0.1], [0.45, 0.0028, 0.0, 0.25], [0.2, 0.0031, 0.0, 0.3], [0.0, 0.0032, 0.0, 0.3]]
+	var piste := func(i: int, j: int) -> Vector3:
+		var a := TAU * i / seg
+		var pr: Array = prof[clampi(j, 0, prof.size() - 1)]
+		var punos := sin(a * 12.0 + j * 1.1) * 0.00032 * float(pr[2])  # 12 kierrettä, vinot urat
+		var rr := R * float(pr[0]) + punos * 0.6
+		return Vector3(sin(a) * rr, float(pr[1]) + punos, cos(a) * rr)
+	var norm := func(i: int, j: int) -> Vector3:
+		if j >= prof.size() - 1:
+			return Vector3.UP
+		var du: Vector3 = piste.call(i + 1, j) - piste.call(i - 1, j)
+		var dv: Vector3 = piste.call(i, j + 1) - piste.call(i, maxi(j - 1, 0))
+		var nn := dv.cross(du).normalized()
+		return nn if nn.dot(Vector3(sin(TAU * i / seg), 1.2, cos(TAU * i / seg))) > 0.0 else -nn
+	for i in seg:
+		for j in prof.size() - 1:
+			for t: Array in ([[0, 0], [1, 0], [1, 1]] + ([[0, 0], [1, 1], [0, 1]] if j < prof.size() - 2 else [])) as Array:
+				v.append(piste.call(i + t[0], j + t[1]))
+				n.append(norm.call(i + t[0], j + t[1]))
+				c.append(KULTA_TUMMA.lerp(KULTA, float(prof[j + t[1]][3])))
+	# Tähti: kärjet ja lovet pohjan tasalla, harja keskellä: tahkot kiiltävät eri suuntiin (tasaiset normaalit).
+	var huippu := Vector3(0, 0.0052, 0)
+	for i in 10:
+		var pr: Array = []
+		for e in 2:
+			var a := TAU * (i + e) / 10.0
+			var rr := R * (0.66 if (i + e) % 2 == 0 else 0.27)
+			pr.append(Vector3(sin(a) * rr, 0.0022 if (i + e) % 2 == 0 else 0.0029, cos(a) * rr))
+		var nn: Vector3 = (pr[0] - huippu).cross(pr[1] - huippu).normalized()
+		if nn.y < 0.0:
+			nn = -nn
+		for q: Vector3 in [huippu, pr[0], pr[1]]:
+			v.append(q)
+			n.append(nn)
+			c.append(KULTA.lightened(0.15))
+	# Helmet tähden sakaroiden väleissä.
+	for i in 5:
+		var a := TAU * (i + 0.5) / 5.0
+		var keski := Vector3(sin(a), 0, cos(a)) * R * 0.58 + Vector3(0, 0.0024, 0)
+		var hr := R * 0.085
+		for s in 6:
+			for lev in 2:
+				var q: Array = []
+				for ij: Array in [[s, lev], [s + 1, lev], [s + 1, lev + 1], [s, lev + 1]]:
+					var al := TAU * float(ij[0]) / 6.0
+					var be := PI * 0.5 * float(ij[1]) / 2.0
+					q.append(Vector3(cos(al) * cos(be), sin(be), sin(al) * cos(be)))
+				for h: int in ([0, 1, 2, 0, 2, 3] if lev == 0 else [0, 1, 2]):
+					v.append(keski + (q[h] as Vector3) * hr)
+					n.append(q[h])
+					c.append(KULTA)
+	return [v, n, c]
 
 
 static func _thong_mesh(src: Mesh, L: Dictionary, w: Array) -> ArrayMesh:
@@ -837,6 +1032,125 @@ class Kuori:
 			dist[o] = best
 			arc[o] = best_arc
 
+	var valja := PackedFloat32Array()
+
+	## Selän helma pingottuu suoraksi pakaroiden välisen painanteen yli (nahka ei seuraa selkärangan uraa): |x| alle 5 cm
+	## ja y alle yla siirtyy taaksepäin painanteen reunojen tasalle.
+	func pingota(yla: float) -> void:
+		var z := {}
+		for o in ov.size():
+			if ov[o].z < 0.0 and absf(absf(ov[o].x) - 0.055) < 0.012 and ov[o].y < yla + 0.03:
+				var k := roundi(ov[o].y / 0.01)
+				z[k] = minf(z.get(k, 0.0), ov[o].z)
+		for o in ov.size():
+			if ov[o].z < 0.0 and absf(ov[o].x) < 0.055 and ov[o].y < yla:
+				var k := roundi(ov[o].y / 0.01)
+				var tz: float = z.get(k, minf(z.get(k - 1, 0.0), z.get(k + 1, 0.0)))
+				if tz < ov[o].z:
+					ov[o].z = lerpf(ov[o].z, tz, 1.0 - smoothstep(yla - 0.03, yla, ov[o].y))
+				on[o] = on[o].lerp(Vector3(on[o].x * 0.3, on[o].y, minf(on[o].z, -0.8)), 1.0 - smoothstep(yla - 0.03, yla, ov[o].y)).normalized()
+
+	## Kuori irti ihosta: jokainen piste siirtyy normaalinsa suuntaan matka(paikka) metriä (helma housujen päälle).
+	func loysaa(matka: Callable) -> void:
+		valja.resize(ov.size())
+		for o in ov.size():
+			valja[o] = matka.call(ov[o])
+			ov[o] += on[o] * valja[o]
+
+	## Tarkka kohta ulkopinnalta: kolmiot, joiden keskikohta on enintään rako korkeudesta y, näytteistetään, ja pienin
+	## score(lepopaikka, etäisyys reunasta) voittaa. Palauttaa [paikka, normaali, lähin piste] tai tyhjän.
+	func pinnalta(score: Callable, y: float, rako: float) -> Array:
+		var best: Array = []
+		var bs := 5.0
+		for t in range(0, tris.size(), 3):
+			var a := tris[t]
+			var b := tris[t + 1]
+			var c := tris[t + 2]
+			if absf((ov[a].y + ov[b].y + ov[c].y) / 3.0 - y) > rako or ov[a].z < 0.03:
+				continue
+			for i in 7:
+				for j in 7 - i:
+					var u := i / 6.0
+					var w := j / 6.0
+					var q := 1.0 - u - w
+					var s: float = score.call(ov[a] * q + ov[b] * u + ov[c] * w, dist[a] * q + dist[b] * u + dist[c] * w)
+					if s < bs:
+						bs = s
+						best = [outer[a] * q + outer[b] * u + outer[c] * w, (onrm[a] * q + onrm[b] * u + onrm[c] * w).normalized(),
+							a if q >= u and q >= w else (b if u >= w else c)]
+		return best
+
+	func add_nappi(st: SurfaceTool, nappi: Array, paikka: Array, koko: float) -> void:
+		var o: int = paikka[2]
+		# Napin alle jäävä pinta: normaali sen keskiarvona ja pohja sen korkeimman kohdan tasalla, ettei kaareva nahka
+		# (rinnan kaari) nouse napin reunan yli.
+		var nrm := Vector3.ZERO
+		var alla := PackedVector3Array()
+		var alla_w: Array[Dictionary] = []  # luiden painot samoissa kohdissa
+		var sade := NAPPI_R * koko
+		for t in range(0, tris.size(), 3):
+			var a := outer[tris[t]]
+			if a.distance_to(paikka[0]) > 0.06:
+				continue
+			for i in 9:
+				for j in 9 - i:
+					var q := a + (outer[tris[t + 1]] - a) * (i / 8.0) + (outer[tris[t + 2]] - a) * (j / 8.0)
+					if q.distance_to(paikka[0]) < sade:
+						alla.append(q)
+						var pw := {}
+						for h: Array in [[tris[t], 1.0 - i / 8.0 - j / 8.0], [tris[t + 1], i / 8.0], [tris[t + 2], j / 8.0]]:
+							for m in 4:
+								var b := obi[int(h[0]) * 4 + m]
+								pw[b] = float(pw.get(b, 0.0)) + obw[int(h[0]) * 4 + m] * float(h[1])
+						alla_w.append(pw)
+						nrm += onrm[tris[t]] * (1.0 - i / 8.0 - j / 8.0) + onrm[tris[t + 1]] * (i / 8.0) + onrm[tris[t + 2]] * (j / 8.0)
+		nrm = nrm.normalized() if nrm.length_squared() > 0.0 else paikka[1]
+		var nosto := 0.0
+		for q in alla:
+			nosto = maxf(nosto, (q - (paikka[0] as Vector3)).dot(nrm))
+		var pohja: Vector3 = (paikka[0] as Vector3) + nrm * minf(nosto, 0.0065)
+		var yl := (Vector3.UP - nrm * nrm.y).normalized()
+		var bs := Basis(nrm.cross(yl), nrm, yl)
+		# Nappi taipuu alla olevan nahan mukana: luiden painot muuttuvat napin yli tasaisesti (keskiarvo ja kaltevuus sivu- ja
+		# pystysuunnassa). Yhden pisteen painoilla nahka nousi seistessä jopa 8 mm napin reunan yli.
+		var w0 := {}
+		var wx := {}
+		var wz := {}
+		for i in alla.size():
+			var d := alla[i] - (paikka[0] as Vector3)
+			for b: int in alla_w[i]:
+				var w: float = alla_w[i][b] / alla.size()
+				w0[b] = float(w0.get(b, 0.0)) + w
+				wx[b] = float(wx.get(b, 0.0)) + w * d.dot(bs.x) * 4.0 / (sade * sade)  # kiekon yli x²:n keskiarvo on r²/4
+				wz[b] = float(wz.get(b, 0.0)) + w * d.dot(bs.z) * 4.0 / (sade * sade)
+		if w0.is_empty():
+			for m in 4:
+				w0[obi[o * 4 + m]] = float(w0.get(obi[o * 4 + m], 0.0)) + obw[o * 4 + m]
+		var luut: Array = w0.keys()
+		luut.sort_custom(func(x: int, y: int) -> bool: return w0[x] > w0[y])
+		luut = luut.slice(0, 4)
+		var bones := PackedInt32Array(luut)
+		bones.resize(4)  # puuttuvat luut 0 painolla 0
+		var v: PackedVector3Array = nappi[0]
+		var n: PackedVector3Array = nappi[1]
+		var c: PackedColorArray = nappi[2]
+		for t in range(0, v.size(), 3):
+			var fn := (v[t + 1] - v[t]).cross(v[t + 2] - v[t])
+			var ok := signf(fn.dot(n[t] + n[t + 1] + n[t + 2])) == face_sign
+			for h: int in ([t, t + 1, t + 2] if ok else [t, t + 2, t + 1]):
+				st.set_normal(bs * n[h])
+				st.set_color(c[h])
+				st.set_bones(bones)
+				var wts := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+				var summa := 0.0
+				for m in luut.size():
+					wts[m] = maxf(0.0, float(w0[luut[m]]) + (float(wx.get(luut[m], 0.0)) * v[h].x + float(wz.get(luut[m], 0.0)) * v[h].z) * koko)
+					summa += wts[m]
+				for m in 4:
+					wts[m] /= summa
+				st.set_weights(wts)
+				st.add_vertex(pohja + bs * v[h] * koko)
+
 	## Ulkopinnan piste, jolla score(lepopaikka, etäisyys reunasta) on pienin (painonapit, renkaat).
 	func find_outer(score: Callable) -> int:
 		var best := -1
@@ -916,7 +1230,7 @@ class Kuori:
 			var d: Vector3 = push.call(ov[o], on[o], dist[o]) if push.is_valid() else Vector3.ZERO
 			var off: float = out_off.call(ov[o], dist[o])
 			outer[o] = ov[o] + on[o] * off + d
-			thick[o] = off + d.length()
+			thick[o] = off + d.length() + (valja[o] if o < valja.size() else 0.0)
 		if smooth > 0 and pouch.is_valid():
 			_smooth_pouch(pouch, out_off, smooth)
 		# Ulkopinnan normaalit muodosta (pussin kupu), topologisittain keskiarvona.
